@@ -37,7 +37,7 @@
 
   // ============================================================================================ OS 10 TIMES
   //   setores: a média que cada setor tem (1 a 10) — gk goleiro, def defesa, mid meio, fwd ataque. forte/fraco: o comentário
-  //   da pré-partida. formacao: as chaves do motor (com 6 na linha: '4-4-2' = 2-3-1, '4-3-3' = 2-2-2, '5-3-2' = 3-2-1,
+  //   da pré-partida. formacao: as chaves do motor (com 6 na linha: '4-4-2' = 2-2-2, '4-3-3' = 2-1-3, '5-3-2' = 3-2-1,
   //   '3-5-2' = 2-3-1, '4-2-3-1' = 2-1-2-1). As mulheres do elenco têm um F no fim do nome (ex.: 'Gali:F').
   const TIMES_VZ = [
     { k: 'trovao', nome: 'Trovão da Serra', sigla: 'TDS', tecnico: 'Professor Anísio', setores: { gk: 7.4, def: 7.2, mid: 7.6, fwd: 8.6 }, formacao: '4-4-2', tatica: 'falso9',
@@ -88,7 +88,7 @@
   const IDX = {}; TIMES_VZ.forEach((t, i) => { IDX[t.k] = i; });
   const NOSSO_I = IDX[NOSSO];
   // as linhas de cada formação com 6 jogadores de linha (as mesmas do motor, montarFormacao)
-  const LINHAS6 = { '4-4-2': [2, 3, 1], '4-3-3': [2, 2, 2], '5-3-2': [3, 2, 1], '3-5-2': [2, 3, 1], '4-2-3-1': [2, 1, 2, 1] };
+  const LINHAS6 = { '4-4-2': [2, 2, 2], '4-3-3': [2, 1, 3], '5-3-2': [3, 2, 1], '3-5-2': [2, 3, 1], '4-2-3-1': [2, 1, 2, 1], '4-1-2-1-2': [2, 1, 1, 2], '3-4-3': [1, 3, 2] };   // (7.6.9) os mesmos de FORMACOES (jogo.js)
   const papeisDa = (formacao) => { const L = LINHAS6[formacao] || LINHAS6['4-4-2'], r = ['GK']; L.forEach((m, li) => { for (let i = 0; i < m; i++) r.push(li === 0 ? 'DEF' : li === L.length - 1 ? 'FWD' : 'MID'); }); return r; };
   const nomeFormacao = (formacao) => (LINHAS6[formacao] || [2, 3, 1]).join('-');
   // o que conta para a MÉDIA de cada posição (a média "geral" que aparece em cima do jogador: 55 = 5,5)

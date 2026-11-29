@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '7.6.8';
+const VERSAO_JOGO = '7.6.9';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -140,14 +140,14 @@ const CONFIG = {
   STAMINA_REGEN_TIME: 10,    // segundos para encher a barra do zero
   STAMINA_REGEN_DELAY: 0.6,  // espera depois de parar de correr antes de recuperar
   STAMINA_MIN_TO_RUN: 0.15,  // depois de esgotar, precisa recuperar isso para correr de novo
-  AI_SPEED: 4.8, 
+  AI_SPEED: 5.76,            // (7.6.9) a arrancada da IA na MESMA régua da sua (USER_RUN; era 4,8: ela "corria" quase no trote e nunca alcançava ninguém)
   // RITMO DA IA: por padrão ela ANDA (trote, AI_WALK m/s — o triplo do passo lento de antes, sem gastar fôlego) e só
   // CORRE (até AI_SPEED) quando vale a pena: voltar para marcar, atacar o espaço, bola dividida, receber passe, dar o bote...
   // Quem decide é aiThink (querCorrer: 1 = útil, 2 = importante, 3 = urgente) e ritmoIA (com pouco fôlego, só corre no urgente).
   AI_WALK: 3.2,
   AI_RUN_TIME: 16,           // segundos de arrancada da IA com resistência 7 (cai com resistência baixa/velocidade alta; sobe com resistência alta)
   AI_REGEN_TIME: 14,         // segundos para a IA recarregar a barra do zero (com recuperação 7)
-  AI_MIN_TO_RUN: 0.3,        // depois de esgotar, a IA só volta a correr com isso recuperado
+  AI_MIN_TO_RUN: 0.15,       // depois de esgotar, a IA só volta a correr com isso recuperado (7.6.9: o mesmo que o seu, STAMINA_MIN_TO_RUN)
   // PARTIDA LIVRE (fora da história): você E a IA têm 15 s de corrida e recuperam 1 s de corrida a cada 1 s sem correr.
   //   Cada vez que alguém corre até esgotar (ou até sobrar só FADIGA_LIMIAR segundos), perde de vez (nesta partida) FADIGA_PERDA s de corrida.
   LIVRE_CORRIDA: 15,         // segundos de corrida com resistência 7 (resistência/velocidade de cada um ainda mudam um pouco)
@@ -158,7 +158,7 @@ const CONFIG = {
   CRIANCA_VEL: 4,            // partida das crianças (Fase 1): velocidade 4 na mesma escala do seu personagem (você: 5)
   CRIANCA_CORRIDA: 15,       // ...e 15 s de corrida (mais que os 5 s do seu iniciante)
   VEL_CORRIDA_BASE: 5.76,    // corrida de quem tem velocidade 7 (USER_RUN de base) — a régua da velocidade das crianças
-  AI_SPEED_BALL: 4.16,
+  AI_SPEED_BALL: 4.96,       // (7.6.9) arrancada com a bola = a sua (USER_RUN_BALL; era 4,16)
   GK_SPEED: 4.4,
 
   CAM: { back: 6.4, height: 4.3, ahead: 3.0, lookY: 0.9, turn: 2.2 }, // turn = rapidez do giro da câmera da bola
@@ -465,12 +465,17 @@ const ehArena = (t) => (t || 'arena') === 'arena' || t === 'arenaB' || t === 'ar
 // número de jogadores de LINHA (sem o goleiro). Se o número não estiver na lista, o jogo divide
 // proporcionalmente (ver montarFormacao). A primeira linha é zaga (DEF), a última é ataque
 // (FWD), as do meio são meio-campo (MID).
+// (7.6.9) cada formação com um desenho PRÓPRIO também no society (5 na linha) e no 7 x 7 (6 na linha) — antes quase todas viravam
+//   2-2-1 no society e o 4-4-2 era igual ao 3-5-2 no 7 x 7. E duas novas: o losango e o 3-4-3. (Os desenhos de 6 na linha estão
+//   repetidos em varzea.js e serieb.js: LINHAS6.)
 const FORMACOES = {
-  '4-4-2':   { nome: '4-4-2 (clássica)',    linhas: { 3: [1, 1, 1], 4: [2, 1, 1], 6: [2, 3, 1], 10: [4, 4, 2] } },
-  '4-3-3':   { nome: '4-3-3 (ofensiva)',    linhas: { 3: [1, 2], 4: [1, 2, 1], 6: [2, 2, 2], 10: [4, 3, 3] } },
-  '5-3-2':   { nome: '5-3-2 (defensiva)',   linhas: { 3: [2, 1], 4: [2, 1, 1], 6: [3, 2, 1], 10: [5, 3, 2] } },
-  '3-5-2':   { nome: '3-5-2 (meio forte)',  linhas: { 3: [1, 2], 4: [1, 2, 1], 6: [2, 3, 1], 10: [3, 5, 2] } },
-  '4-2-3-1': { nome: '4-2-3-1 (compacta)',  linhas: { 3: [1, 1, 1], 4: [1, 1, 1, 1], 6: [2, 1, 2, 1], 10: [4, 2, 3, 1] } },
+  '4-4-2':     { nome: '4-4-2 (clássica)',    linhas: { 3: [1, 1, 1], 4: [2, 1, 1], 5: [2, 2, 1], 6: [2, 2, 2], 10: [4, 4, 2] } },
+  '4-3-3':     { nome: '4-3-3 (ofensiva)',    linhas: { 3: [1, 2], 4: [1, 2, 1], 5: [2, 1, 2], 6: [2, 1, 3], 10: [4, 3, 3] } },
+  '5-3-2':     { nome: '5-3-2 (defensiva)',   linhas: { 3: [2, 1], 4: [2, 1, 1], 5: [3, 1, 1], 6: [3, 2, 1], 10: [5, 3, 2] } },
+  '3-5-2':     { nome: '3-5-2 (meio forte)',  linhas: { 3: [1, 2], 4: [1, 2, 1], 5: [1, 3, 1], 6: [2, 3, 1], 10: [3, 5, 2] } },
+  '4-2-3-1':   { nome: '4-2-3-1 (compacta)',  linhas: { 3: [1, 1, 1], 4: [1, 1, 1, 1], 5: [2, 1, 1, 1], 6: [2, 1, 2, 1], 10: [4, 2, 3, 1] } },
+  '4-1-2-1-2': { nome: '4-1-2-1-2 (losango)', linhas: { 3: [1, 1, 1], 4: [1, 1, 1, 1], 5: [1, 1, 2, 1], 6: [2, 1, 1, 2], 10: [4, 1, 2, 1, 2] } },
+  '3-4-3':     { nome: '3-4-3 (ataque total)', linhas: { 3: [1, 2], 4: [1, 1, 2], 5: [1, 2, 2], 6: [1, 3, 2], 10: [3, 4, 3] } },
 };
 
 // ---- Táticas. Valores 1 = normal. Usados em aiCarry, bestPassReceiver, formationTarget,
@@ -506,28 +511,30 @@ const TATICAS = {
 // As 5 táticas antigas continuam valendo como PARES (PAR_TATICA): os times, as fases e os saves não mudam.
 const TATICAS_COM = {
   posse:  { nome: 'Toque de bola',  dica: 'Passes curtos e pacientes; perde pouco a bola, chuta menos.',
-            passe: 0.35, pressao: 0.85, chute: 0.75, distIdeal: 10, bloco: 2, largura: 0.95, apoio: 0.7, corridas: 0.25, drible: 0.85, longe: 0.15, chegada: 0, lateral: 0.6,
+            passe: 0.35, pressao: 0.85, chute: 0.75, distIdeal: 10, bloco: 4, largura: 0.95, apoio: 0.7, corridas: 0.25, drible: 0.85, longe: 0.15, chegada: 0, lateral: 0.6,
             planos: { tabela: 1.8, lado: 0.7, enfiada: 0.6, paciencia: 1.7 } },
   direto: { nome: 'Jogo direto',    dica: 'Bola longa nas costas da zaga; chega rápido, mas erra mais passe.',
-            passe: 0.16, pressao: 0.7, chute: 1.15, distIdeal: 24, bloco: 0, largura: 1.0, apoio: 1.1, corridas: 0.6, drible: 1, longe: 0.4, chegada: 2, lateral: 0.45, lanca: true,
+            passe: 0.16, pressao: 0.7, chute: 1.15, distIdeal: 24, bloco: 0, largura: 1.0, apoio: 1.1, corridas: 0.6, drible: 1, longe: 0.4, chegada: 2, lateral: 0.45, lanca: true, transicao: 3,
             planos: { tabela: 0.5, lado: 0.7, enfiada: 2.4, paciencia: 0.3 } },
   pontas: { nome: 'Pelas pontas',   dica: 'Abre o campo, lateral apoia e cruza para a área cheia.',
-            passe: 0.14, pressao: 0.65, chute: 0.9, distIdeal: 16, bloco: 1, largura: 1.35, apoio: 1, corridas: 0.3, drible: 1, longe: 0.2, chegada: 4, lateral: 1, cruzar: 0.55,
+            passe: 0.14, pressao: 0.65, chute: 0.9, distIdeal: 16, bloco: 2, largura: 1.45, apoio: 1, corridas: 0.3, drible: 1, longe: 0.2, chegada: 4, lateral: 1, cruzar: 0.55, transicao: 2,
             planos: { tabela: 0.6, lado: 2.6, enfiada: 0.6, paciencia: 0.5 } },
   centro: { nome: 'Por dentro',     dica: 'Tabelas pelo meio, o 9 sai da área e os meias infiltram.',
-            passe: 0.26, pressao: 0.75, chute: 1.05, distIdeal: 13, bloco: 1, largura: 0.88, apoio: 0.85, corridas: 0.6, drible: 1.05, longe: 0.45, chegada: 4, lateral: 0.3, falso9: true,
+            passe: 0.26, pressao: 0.75, chute: 1.05, distIdeal: 13, bloco: 2, largura: 0.8, apoio: 0.85, corridas: 0.6, drible: 1.05, longe: 0.45, chegada: 4, lateral: 0.3, falso9: true, transicao: 2,
             planos: { tabela: 1.8, lado: 0.4, enfiada: 1.2, paciencia: 1.0 } },
   contra: { nome: 'Contra-ataque',  dica: 'Roubou, lançou: poucos sobem, mas sobem rápido.',
             passe: 0.1, pressao: 0.6, chute: 1.1, distIdeal: 22, bloco: -2, largura: 0.95, apoio: 1, corridas: 0.4, drible: 1, longe: 0.3, chegada: -2, lateral: 0.25, contra: true, zagaFica: true, frenteFica: true,
+            tetoZagaC: -12, tetoMeioC: 10, recuoDefC: -7, transicao: 5,   // (7.6.9) espera atrás; roubou, os da frente disparam
             planos: { tabela: 0.6, lado: 0.8, enfiada: 2.0, paciencia: 0.3 } },
 };
 const TATICAS_SEM = {
   alta:  { nome: 'Pressão alta',        dica: 'Dois no bote lá na frente; rouba perto do gol, cansa e deixa espaço atrás.',
-           blocoDef: 4, larguraDef: 1.0, linha: 2, pressAte: 45, pressers: 2, bote: 0.68, marcRaio: 1.1 },
+           blocoDef: 7, larguraDef: 1.0, linha: 4, pressAte: 45, pressers: 2, bote: 0.68, marcRaio: 1.1 },   // (7.6.9) mais alta
   media: { nome: 'Bloco médio',         dica: 'Espera no meio-campo e marca por zona: o equilíbrio.',
            blocoDef: 0, larguraDef: 0.9, linha: 0, pressAte: 10, pressers: 1, bote: 0.55, marcRaio: 1 },
   baixa: { nome: 'Retranca',            dica: 'Todos atrás da bola, fechados; difícil de furar, mas entrega o campo.',
-           blocoDef: -8, larguraDef: 0.72, linha: -5, pressAte: -6, pressers: 1, bote: 0.45, marcRaio: 0.9, voltaTodos: true },
+           blocoDef: -11, larguraDef: 0.66, linha: -7, pressAte: -6, pressers: 1, bote: 0.45, marcRaio: 0.9, voltaTodos: true,
+           tetoZagaS: -20, tetoMeioS: 2 },   // (7.6.9) mais fechada e, com a bola, sobe pouco: a zaga fica no nosso campo e o meio não passa do meio-campo
   homem: { nome: 'Marcação individual', dica: 'Cada um cola no seu; sufoca o passe, mas um drible desmonta tudo.',
            blocoDef: 1, larguraDef: 1.0, linha: 0, pressAte: 22, pressers: 1, bote: 0.65, marcRaio: 1.5, colado: true },
 };
@@ -952,6 +959,11 @@ if (typeof THREE === 'undefined') {
 const canvas = $('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
+// (7.6.9) dois planos de corte fixos (desligados = bem longe). Nas SUAS cobranças de lateral e escanteio eles passam para logo atrás
+//   da linha (ver gradeCine): tudo o que fica do lado de fora do campo, entre a câmera e o lance (placas, arquibancada, banco,
+//   bandeirinha), some. Ficam sempre na lista para os shaders não serem recompilados na hora da cobrança.
+const CLIP_COB = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e6), new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e6)];
+renderer.clippingPlanes = CLIP_COB;
 
 const scene = new THREE.Scene();
 const SKY = 0x0c1b2b;
@@ -6717,6 +6729,13 @@ function formationTarget(p, attacking) {
     if (TT.cruzar && phase === 'ataque') rx = clamp(bRel + 16, 0, 48 - 6); // bola aérea: o 9 vive dentro da área
     rz = bz * 0.4 + bz0 * 0.6;
   }
+  // (7.6.9) O DESENHO DA FORMAÇÃO (7 x 7 e society): antes a profundidade de cada um vinha só da bola e do papel (DEF/MID/FWD), e
+  //   toda formação virava o mesmo bloco. Agora a linha de cada um na formação (base.x: o volante do 4-2-3-1 atrás do meia, o
+  //   líbero do 3-4-3 sozinho, os dois atacantes do losango) desloca a posição em relação à linha "padrão" do papel dele.
+  if (!cruz && !campoGrande()) {
+    const padrao = p.role === 'DEF' ? -31.7 : p.role === 'MID' ? -13 : -1.4;
+    rx += clamp(bx0 - padrao, -12, 9) * (phase === 'ataque' ? 0.6 : 0.75);
+  }
   // (7.1.22) CHEGADA NA ÁREA: a bola do time entrou no terço final pelo MEIO → quem é de frente ataca a área (ver chegadaNaArea)
   if (!cruz && phase === 'ataque' && hC && hC !== p && hC.team === p.team && G.state === 'play' && !G.sp) { const ch = chegadaNaArea(p, hC, TT, bRel, bz, bz0); if (ch) ({ rx, rz } = ch); }
   // CAMPO MÉDIO (7 x 7, várzea): o bloco se espremia na faixa da bola (todo mundo puxado para o lado dela). Metade do
@@ -6729,6 +6748,22 @@ function formationTarget(p, attacking) {
   if (LD != null && phase === 'defesa' && G.state === 'play' && !G.sp && (p.funcao ? (p.funcao === 'zagueiro' || p.funcao === 'lateral') : p.role === 'DEF')) rx = lerp(rx, LD, 0.65);
   const zagaB = p.funcao ? (p.funcao === 'zagueiro' || p.funcao === 'lateral') : p.role === 'DEF';
   rx += bloco * (phase === 'ataque' ? 0.5 : (bloco > 0 && zagaB ? 0.45 : 1));   // (7.1.22) pressão alta: quem sobe é a frente; a zaga sobe menos da metade
+  // (7.6.9) A TÁTICA MANDA NO POSICIONAMENTO (ver tetoZaga/tetoMeio/recuoDef/transicao em TATICAS_COM e TATICAS_SEM):
+  //   · com a bola, a zaga e o meio têm um TETO: no contra-ataque e na retranca quase ninguém passa do meio (a não ser na transição);
+  //   · sem a bola, o contra-ataque espera mais atrás (só o 9 fica lá na frente);
+  //   · TRANSIÇÃO: acabou de roubar a bola e a tática pede (contra-ataque, jogo direto) → os da frente (e um meia) DISPARAM para o
+  //     ataque, na arrancada (aiSemBola vê p.transT e corre).
+  if (!cruz && p.role !== 'GK') {
+    const frenteB = p.funcao ? (p.funcao === 'centroavante' || p.funcao === 'ponta') : p.role === 'FWD';
+    const trans = phase === 'ataque' && (TT.transicao || 0) > 0 && G.timeComBola === p.team && G.time - (G.recuperouEm || 0) < TT.transicao && G.state === 'play' && !G.sp;
+    if (phase === 'ataque') {
+      if (trans && (frenteB || p.funcao === 'aberto' || (p.role === 'MID' && !zagaB && p.id % 2 === 0))) { rx = Math.max(rx, Math.min(bRel + 18, 48 - 7)); p.transT = G.time; }
+      else if (!frenteB) {
+        const teto = zagaB ? Math.min(TT.tetoZagaC ?? 99, TT.tetoZagaS ?? 99) : Math.min(TT.tetoMeioC ?? 99, TT.tetoMeioS ?? 99);
+        rx = Math.min(rx, teto);
+      }
+    } else if (!(frenteB && TT.frenteFica)) rx += TT.recuoDefC || 0;
+  }
   const dK = phase === 'ataque' ? 0.6 : 0.3;                            // (7.6.3) defendendo, cada um fica mais quieto na posição (0,6)
   rx += p.drift.x * dK + (p.runT > 0 && !(campoGrande() && p.funcao) ? 8 : 0);
   rz += p.drift.z * dK;
@@ -6935,9 +6970,13 @@ function ritmoIA(p, des, dt) {
   const st = p.stamina ?? 1, precisa = st > 0.55 ? 1 : st > 0.28 ? 2 : 3;
   const q = p.querCorrer || 0;
   if (q >= precisa && !p.exhausted) { p.corridaT = Math.max(p.corridaT || 0, q >= 3 ? 0.35 : 0.6); p.corridaNivel = q; }   // uma arrancada dura um pouco (não fica liga-desliga)
-  if (p.corridaT > 0) { p.corridaT -= dt; return des; }
+  // (7.6.9) as mesmas velocidades do seu jogador: arrancando, no máximo a corrida (com ou sem a bola); sem arrancar, o trote — e com
+  //   a bola no pé, o passo com bola (USER_WALK_BALL), como você sem segurar a corrida
+  const comBola = G.possession === p, sm = clamp(p.speedMul || 1, 0.6, 1.25);
+  if (p.corridaT > 0) { p.corridaT -= dt; const vmax = (comBola ? CONFIG.AI_SPEED_BALL : CONFIG.AI_SPEED) * sm * 1.02; return v > vmax ? { vx: des.vx / v * vmax, vz: des.vz / v * vmax } : des; }
   // Bola parada / saída de bola: anda para o lugar (só corre se estiver bem longe).
-  if (v > andar) return { vx: des.vx / v * andar, vz: des.vz / v * andar };
+  const lim = comBola ? Math.min(andar, CONFIG.USER_WALK_BALL * clamp(sm, 0.75, 1.08)) : andar;
+  if (v > lim) return { vx: des.vx / v * lim, vz: des.vz / v * lim };
   return des;
 }
 function aiDecide(p, dt) {
@@ -7084,7 +7123,9 @@ function aiSemBola(p, dt, holder) {
   const vivo = G.state === 'play' && !G.sp && !G.kickoffPending;
   if (vivo && myTeamHas) {
     // Com a bola do time: corrida em profundidade (na linha do impedimento até o passe sair) ou desmarque.
-    if (p.profT > 0 && p.profAlvo) {
+    const transicao = p.transT && G.time - p.transT < 0.3 && (t.x - p.x) * p.dir > 3;   // (7.6.9) roubou a bola e a tática pede: dispara para o ataque
+    if (transicao && !(p.profT > 0 && p.profAlvo)) { far = 1.0; corrida(p, 3); }
+    else if (p.profT > 0 && p.profAlvo) {
       const lim = PARTIDA.regras.impedimento ? limiteLegal(p.team) - 0.4 : Infinity;
       t = { x: Math.min(p.profAlvo.rx, lim) * p.dir, z: p.profAlvo.z };
       far = 1.0; corrida(p, 3);                      // ataque ao espaço: arrancada
@@ -11276,7 +11317,8 @@ const FK2 = { V0: 11, V1: 19, VY0: 0.4, VY1: 9.4, EXP_VY: 1.35, ENCHE: 0.62, ISO
 function fkParametros(u, F, p) {
   const fF = clamp(fh(u, 'forca'), 0.5, 1.45), fE = clamp(Atributos.fator('efeito'), 0.45, 1.45), q = clamp(p, 0, FK2.ISOLA);
   const v = (FK2.V0 + FK2.V1 * q) * clamp(0.82 + 0.18 * fF, 0.75, 1.08), vy = FK2.VY0 + FK2.VY1 * Math.pow(q, FK2.EXP_VY);
-  return { v, vy, ss: -F.curva * FK.CURVA * fE, sv: FK.TOPSPIN * clamp(fE, 0.6, 1.2) * clamp(q, 0.3, 1) };   // efeito > 0 (barra para a direita) = curva para a direita
+  const al = clamp(F.alto || 0, -1, 1);                                     // (7.6.9) onde o pé pega na bola: em cima = desce mais; embaixo = sobe e boia
+  return { v, vy: vy * (1 - 0.16 * al), ss: -F.curva * FK.CURVA * fE, sv: (FK.TOPSPIN - 0.2 * al) * clamp(fE, 0.6, 1.2) * clamp(q, 0.3, 1) };   // curva > 0 = curva para a direita
 }
 // o caminho de verdade (a mesma física da bola) com a direção, o efeito e a força escolhidos — e onde ela cruza a linha do gol
 function fkCalcular(u, F) {
@@ -11296,13 +11338,12 @@ function fkCalcular(u, F) {
   F.arriscado = !F.barreira && (folga < 0.4 || Math.abs(fim.z) > GOAL_HALF - 0.5 || fim.y > CONFIG.GOAL_H - 0.35);
   // (7.6.3) O PONTILHADO SÓ VAI ATÉ A BARREIRA: mostrar o caminho inteiro (e o anel colorido onde ela ia entrar) entregava o resultado.
   //   Agora ele para na linha da barreira (um pouco depois dela); sem barreira, a ~60% do caminho até o gol (no máximo 9,15 m).
-  let dLim = Infinity; for (const w of W) dLim = Math.min(dLim, Math.hypot(w.x - b0.x, w.z - b0.z) + 0.7);
-  if (!isFinite(dLim)) dLim = Math.min(9.15, Math.hypot(HALF_L - b0.x, b0.z) * 0.6);
-  let lim = sim.pts.length; for (let i = 1; i < sim.pts.length; i++) if (Math.hypot(sim.pts[i].x - b0.x, sim.pts[i].z - b0.z) > dLim) { lim = i + 1; break; }
-  F.limite = Math.max(2, Math.min(sim.pts.length, lim));
+  // (7.6.9) O PONTILHADO É O CAMINHO INTEIRO: até a linha do gol (ou até onde ela bate na barreira, em vermelho). Antes parava na
+  //   barreira e, somado ao erro grande da batida, a bola ia para um lugar que a linha não mostrava.
+  F.limite = Math.max(2, Math.min(sim.pts.length, corte < sim.pts.length ? corte + 3 : sim.pts.length));
 }
 function fkAtualizarMalhas(F) {
-  const M = fkGarantirMalhas(), P = F.pts || [], n = Math.round(FK.DOTS * 0.5), L = Math.min(P.length, F.limite || P.length);   // (7.6.3) só até a barreira
+  const M = fkGarantirMalhas(), P = F.pts || [], L = Math.min(P.length, F.limite || P.length), n = clamp(Math.round(L / 2.6), 6, FK.DOTS);   // (7.6.9) o caminho inteiro, um ponto a cada ~0,9 m
   for (let i = 0; i < FK.DOTS; i++) {
     const m = M.pontos[i], k = Math.min(L - 1, Math.round((i + 1) / n * (L - 1)));
     if (!P.length || F.chutou || i >= n) { m.visible = false; continue; }
@@ -11315,7 +11356,11 @@ function fkAtualizarMalhas(F) {
   const cor = !F.dentro || F.barreira ? 0xff4d4d : F.arriscado ? 0xffd23a : 0x6cff6c;   // verde: boa · amarelo: arriscada · vermelho: barreira/fora
   M.anel.material.color.setHex(cor); for (const c of M.cruz.children) c.material.color.setHex(cor);
 }
-// a tela: o aviso de cima, a barra do EFEITO, CHUTAR e PASSAR; arrastar em qualquer outro lugar move a mira
+// (7.6.9) A TELA DA FALTA, LIMPA: sem texto em cima, sem barra de força com marca de "ponto certo". Só três coisas redondas:
+//   · a BOLA (canto esquerdo, onde fica o joystick): toque/arraste nela para marcar ONDE o pé pega — do lado direito da bola ela
+//     curva para a esquerda (e vice-versa); em cima ela desce mais (efeito de cima), embaixo ela sobe e "boia";
+//   · CHUTAR (canto direito, redondo): segure para a força — o botão vai enchendo e o pontilhado sobe; solte para bater;
+//   · PASSAR (redondo, menor). Arrastar em qualquer outro lugar da tela muda a direção.
 function fkUI() {
   let el = $('faltaUI');
   if (el) return el;
@@ -11323,59 +11368,58 @@ function fkUI() {
   css.textContent = `
 #faltaUI { position: fixed; inset: 0; z-index: 1; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
 #faltaUI[hidden] { display: none; }
-#faltaUI .fkTopo { position: absolute; left: 50%; top: calc(54px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); max-width: min(560px, 92vw); text-align: center;
-  font: 700 12px/1.35 var(--font-body); color: #fff6d8; background: rgba(20,12,4,.72); border: 2px solid #f0a020; padding: 6px 10px; pointer-events: none; }
-#faltaUI .fkPainel { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(620px, 96vw); box-sizing: border-box;
-  display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: rgba(20,12,4,.82); border: 3px solid #f0a020; cursor: default; }
-#faltaUI .fkLinha { display: flex; gap: 8px; align-items: center; }
-#faltaUI .fkRot { font: 700 11px/1 var(--font-display); color: #f2c230; letter-spacing: .06em; min-width: 58px; }
-#faltaUI .fkTrilho { position: relative; flex: 1; height: 26px; background: linear-gradient(90deg, #2a72d6, #3a3a3a 50%, #d6582a); border: 2px solid #fff0c8; cursor: pointer; touch-action: none; }
-#faltaUI .fkTrilho::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,240,200,.6); }
-#faltaUI .fkPino { position: absolute; top: -5px; width: 14px; height: 32px; margin-left: -7px; background: #fff0c8; border: 2px solid #2a1206; box-sizing: border-box; pointer-events: none; }
-#faltaUI .fkInfo { font: 600 11px/1.3 var(--font-body); color: #fff0c8; flex: 1; }
-#faltaUI .fkBtns { display: flex; gap: 8px; }
-#faltaUI .fkBtns button { height: 40px; padding: 0 16px; font: 700 13px/1 var(--font-display); letter-spacing: .06em; border: 3px solid #2a1206; cursor: pointer; }
-#faltaUI .fkChutar { background: #f0a020; color: #2a1206; flex: 1; touch-action: none; }
-#faltaUI .fkChutar.segura { background: #ffd23a; transform: translateY(2px); }
-#faltaUI .fkForca { position: relative; flex: 1; height: 16px; background: #3a3a3a; border: 2px solid #fff0c8; overflow: hidden; }
-#faltaUI .fkForca i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #6cff6c, #f2c230 70%, #ff7a2a); }
-#faltaUI .fkForca b { position: absolute; top: -2px; bottom: -2px; width: 3px; background: #ff4d4d; left: calc(100% / 1.15); }
-#faltaUI .fkPassar { background: #3a3a3a; color: #fff0c8; }
-body.faltaMira #joy, body.faltaMira #actions { visibility: hidden; }
-body.noDesafio #faltaUI .fkTopo { top: calc(92px + env(safe-area-inset-top, 0px)); }   /* (7.6.3) no treino: abaixo do quadro do desafio */
-@media (max-height: 420px) { #faltaUI .fkTopo { top: 46px; font-size: 11px; } body.noDesafio #faltaUI .fkTopo { top: 84px; } #faltaUI .fkBtns button { height: 34px; } #faltaUI .fkPainel { padding: 6px 8px; gap: 4px; } #faltaUI .fkTrilho { height: 22px; } }`;
+#faltaUI .fkBola { position: absolute; left: calc(26px + env(safe-area-inset-left, 0px)); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); width: 96px; height: 96px;
+  border-radius: 50%; box-sizing: border-box; cursor: pointer; touch-action: none;
+  background: radial-gradient(circle at 36% 30%, #fff 0 16%, transparent 17%), radial-gradient(circle at 50% 50%, #f4f2ea 0 58%, #c9c6ba 100%);
+  border: 4px solid #1b1d1a; box-shadow: 0 4px 0 rgba(0,0,0,.45); }
+#faltaUI .fkBola::before, #faltaUI .fkBola::after { content: ''; position: absolute; background: rgba(27,29,26,.28); pointer-events: none; }
+#faltaUI .fkBola::before { left: 50%; top: 10%; bottom: 10%; width: 2px; margin-left: -1px; }
+#faltaUI .fkBola::after { top: 50%; left: 10%; right: 10%; height: 2px; margin-top: -1px; }
+#faltaUI .fkPonto { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #d9483b; border: 3px solid #1b1d1a; box-sizing: border-box; pointer-events: none; }
+#faltaUI .fkChutar, #faltaUI .fkPassar { position: absolute; border-radius: 50%; box-sizing: border-box; padding: 0; overflow: hidden; touch-action: none; cursor: pointer;
+  font: 700 12px/1.15 var(--font-display); letter-spacing: .04em; border: 4px solid rgba(255,255,255,.55); box-shadow: 0 4px 0 rgba(0,0,0,.45); }
+#faltaUI .fkChutar { right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); width: 98px; height: 98px;
+  background: rgba(247,148,29,.85); color: #fff; border-color: #071430; }
+#faltaUI .fkChutar i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(255,210,58,.85); pointer-events: none; }
+#faltaUI .fkChutar span { position: relative; }
+#faltaUI .fkChutar.segura { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+#faltaUI .fkPassar { right: calc(132px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); width: 70px; height: 70px;
+  background: rgba(14,37,71,.72); color: #fff; font-size: 10px; }
+body.faltaMira #joy, body.faltaMira #actions, body.faltaMira #stamina, body.faltaMira #hint, body.faltaMira #toast { visibility: hidden; }
+@media (max-height: 420px) { #faltaUI .fkBola { width: 80px; height: 80px; } #faltaUI .fkChutar { width: 84px; height: 84px; } #faltaUI .fkPassar { width: 60px; height: 60px; right: calc(116px + env(safe-area-inset-right, 0px)); } }`;
   document.head.appendChild(css);
   el = document.createElement('div'); el.id = 'faltaUI'; el.hidden = true;
-  el.innerHTML = '<div class="fkTopo"></div><div class="fkPainel"><div class="fkLinha"><span class="fkRot"></span><div class="fkTrilho"><div class="fkPino"></div></div></div>'
-    + '<div class="fkLinha"><span class="fkRot fkRotF"></span><div class="fkForca"><i></i><b></b></div></div>'
-    + '<div class="fkLinha"><span class="fkInfo"></span><div class="fkBtns"><button type="button" class="fkPassar"></button><button type="button" class="fkChutar"></button></div></div></div>';
+  el.innerHTML = '<div class="fkBola"><div class="fkPonto"></div></div><button type="button" class="fkPassar"></button><button type="button" class="fkChutar"><i></i><span></span></button>';
   ($('raizJogo') || document.body).appendChild(el);
-  const painel = el.querySelector('.fkPainel'), trilho = el.querySelector('.fkTrilho');
-  let arrasto = null, arrastoEf = null;
-  const efeitoDe = (x) => { const r = trilho.getBoundingClientRect(); return clamp(((x - r.left) / Math.max(1, r.width)) * 2 - 1, -1, 1); };
+  const bola = el.querySelector('.fkBola');
+  let arrasto = null, arrastoB = null;
+  // o ponto na bola: x de -1 (esquerda) a 1 (direita), y de -1 (embaixo) a 1 (em cima); preso dentro do círculo
+  const pontoDe = (e) => { const r = bola.getBoundingClientRect(); let x = ((e.clientX - r.left) / r.width) * 2 - 1, y = -(((e.clientY - r.top) / r.height) * 2 - 1); const m = Math.hypot(x, y); if (m > 0.82) { x *= 0.82 / m; y *= 0.82 / m; } return { x: x / 0.82, y: y / 0.82 }; };
+  const marca = (F, e) => { const q = pontoDe(e); F.curva = Math.abs(q.x) < 0.08 ? 0 : -q.x; F.alto = Math.abs(q.y) < 0.08 ? 0 : q.y; F.sujo = true; };   // do lado direito da bola: curva para a esquerda
   el.addEventListener('pointerdown', (e) => {
     const F = G.kick && G.kick.faltaMira; if (!F || F.chutou) return;
     e.preventDefault(); e.stopPropagation();
-    if (trilho.contains(e.target)) { arrastoEf = e.pointerId; F.curva = Math.abs(efeitoDe(e.clientX)) < 0.06 ? 0 : efeitoDe(e.clientX); F.sujo = true; return; }
-    if (painel.contains(e.target)) return;
+    if (bola.contains(e.target)) { arrastoB = e.pointerId; marca(F, e); return; }
+    if (e.target.closest('button')) return;
     arrasto = { id: e.pointerId, x: e.clientX, y: e.clientY };
   });
   window.addEventListener('pointermove', (e) => {
     const F = G.kick && G.kick.faltaMira; if (!F || F.chutou) return;
-    if (e.pointerId === arrastoEf) { const c = efeitoDe(e.clientX); F.curva = Math.abs(c) < 0.06 ? 0 : c; F.sujo = true; return; }
+    if (e.pointerId === arrastoB) { marca(F, e); return; }
     if (!arrasto || e.pointerId !== arrasto.id) return;
     const dx = e.clientX - arrasto.x, dy = e.clientY - arrasto.y; arrasto.x = e.clientX; arrasto.y = e.clientY;
     fkMoverMira(F, dx, dy, true);
   });
-  const solta = (e) => { if (arrasto && e.pointerId === arrasto.id) arrasto = null; if (e.pointerId === arrastoEf) arrastoEf = null; };
+  const solta = (e) => { if (arrasto && e.pointerId === arrasto.id) arrasto = null; if (e.pointerId === arrastoB) arrastoB = null; };
   window.addEventListener('pointerup', solta); window.addEventListener('pointercancel', solta);
-  // (7.6.2) CHUTAR: segure para a força (o pontilhado vai subindo), solte para bater
   const bt = el.querySelector('.fkChutar');
   bt.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); try { bt.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } faltaSegurar({ toque: e.pointerId }); });
   const soltaBt = (e) => { const F = G.kick && G.kick.faltaMira; if (F && F.hold && F.por && F.por.toque === e.pointerId) faltaChutar(); };
   bt.addEventListener('pointerup', soltaBt); bt.addEventListener('pointercancel', soltaBt); bt.addEventListener('lostpointercapture', soltaBt);
   bt.addEventListener('click', (e) => e.stopPropagation());
-  el.querySelector('.fkPassar').addEventListener('click', (e) => { e.stopPropagation(); faltaPassar(); });
+  const ps = el.querySelector('.fkPassar');
+  ps.addEventListener('pointerdown', (e) => e.stopPropagation());
+  ps.addEventListener('click', (e) => { e.stopPropagation(); faltaPassar(); });
   return el;
 }
 // move a DIREÇÃO: dx em pixels da tela (arrastando) — o lado na tela é o da câmera (direita na tela = direita no gol). (7.6.2) A altura
@@ -11395,23 +11439,20 @@ function fkLadoTela() {
 function iniciarFaltaMira() {
   const S = G.sp, k = G.kick, u = user; if (!S || !k) return;
   const lado = Math.sign(S.ballSpot.z) || 1, tz = -lado * (GOAL_HALF - 0.9);   // a barreira fecha o lado da trave mais perto: começa mirando o outro
-  k.faltaMira = { bola: { x: S.ballSpot.x, z: S.ballSpot.z }, a: Math.atan2(tz - S.ballSpot.z, HALF_L - S.ballSpot.x), tz, ty: 1.2, curva: 0, sujo: true, chutou: false,
+  k.faltaMira = { bola: { x: S.ballSpot.x, z: S.ballSpot.z }, a: Math.atan2(tz - S.ballSpot.z, HALF_L - S.ballSpot.x), tz, ty: 1.2, curva: 0, alto: 0, sujo: true, chutou: false,
     p: null, pPrevia: 0.62, hold: false, por: null };
   k.aimed = true;
   hideKickUI();
   const el = fkUI(); el.hidden = false;
-  el.querySelector('.fkRot').textContent = T('EFEITO'); el.querySelector('.fkRotF').textContent = T('FORÇA');
-  el.querySelector('.fkChutar').textContent = T('SEGURE PARA CHUTAR');
+  el.querySelector('.fkChutar span').textContent = T('CHUTAR'); el.querySelector('.fkChutar').classList.remove('segura');
   el.querySelector('.fkPassar').textContent = T('PASSAR');
-  const est = (f) => '★'.repeat(clamp(Math.round(f * 3), 1, 5));
-  el.querySelector('.fkInfo').textContent = Tf('Força {0} · Efeito {1}', est(fh(u, 'forca')), est(Atributos.fator('efeito')));
   atualizarFaltaMira(0);
 }
 // começa a encher a força: por toque (o botão), tecla (a de chutar/Enter) ou controle (o botão do chute)
 function faltaSegurar(por) {
   const F = G.kick && G.kick.faltaMira; if (!F || F.chutou || F.hold || G.state !== 'aim') return;
   F.hold = true; F.p = 0; F.por = por; F.sujo = true;
-  const b = $('faltaUI') && $('faltaUI').querySelector('.fkChutar'); if (b) { b.classList.add('segura'); b.textContent = T('SOLTE PARA BATER'); }
+  const b = $('faltaUI') && $('faltaUI').querySelector('.fkChutar'); if (b) b.classList.add('segura');
 }
 function faltaAindaSegura(F) {
   const P = F.por || {};
@@ -11432,23 +11473,20 @@ function atualizarFaltaMira(rdt) {
   if (mx && !F.hold) { F.a += mx * 0.32 * rdt * fkLadoTela(); fkMoverMira(F, 0, 0, false); }
   let mc = (keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0) + (Pad.ativo ? (Pad.rx || 0) : 0);
   if (Math.abs(mc) > 0.15) { F.curva = clamp(F.curva + mc * 1.2 * rdt, -1, 1); F.sujo = true; }
+  const ma = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0) - (Pad.ativo ? (Pad.ry || 0) : 0);   // (7.6.9) cima/baixo: onde o pé pega na bola
+  if (Math.abs(ma) > 0.15) { F.alto = clamp((F.alto || 0) + ma * 1.2 * rdt, -1, 1); F.sujo = true; }
   // a força: enche enquanto segura (o pontilhado vai subindo); soltou, bate; passou do ponto, isola sozinha
   if (F.hold) {
     F.p = Math.min(FK2.ISOLA, F.p + rdt * FK2.ENCHE); F.sujo = true;
     if (!faltaAindaSegura(F) || F.p >= FK2.ISOLA) { faltaChutar(); return; }
   }
   if (el) {
-    const pino = el.querySelector('.fkPino'); if (pino) pino.style.left = ((F.curva + 1) / 2 * 100).toFixed(1) + '%';
-    const fill = el.querySelector('.fkForca i'); if (fill) fill.style.width = ((F.hold ? F.p : 0) / FK2.ISOLA * 100).toFixed(1) + '%';
+    const pt = el.querySelector('.fkPonto'); if (pt) { pt.style.left = ((-F.curva * 0.82 + 1) / 2 * 100).toFixed(1) + '%'; pt.style.top = ((-(F.alto || 0) * 0.82 + 1) / 2 * 100).toFixed(1) + '%'; }
+    const fill = el.querySelector('.fkChutar i'); if (fill) fill.style.height = ((F.hold ? F.p : 0) / FK2.ISOLA * 100).toFixed(1) + '%';   // o botão enche com a força
   }
   if (F.sujo && (F.hold || performance.now() - (F.tSolve || 0) > 50)) {
     F.sujo = false; F.tSolve = performance.now(); fkCalcular(user, F);
     G.kick.dirX = Math.cos(F.a); G.kick.dirZ = Math.sin(F.a);             // a corrida e a câmera seguem a direção da batida
-    const ox = -F.curva;
-    const txt = Math.abs(F.curva) < 0.06 ? T('Batida reta, sem efeito') : Tf('A bola {0}', T(ox > 0 ? 'curva para a esquerda' : 'curva para a direita'));
-    const situ = F.hold ? (F.p > 1 ? T('forte demais: vai isolar!') : F.barreira ? T('assim bate na barreira!') : '') : '';   // (7.6.3) não diz mais se vai no gol, para fora ou arriscado
-    if (el) el.querySelector('.fkTopo').textContent = T('FALTA: arraste para os lados para a direção · a barra é o efeito · segure CHUTAR para a força (a bola sobe) e solte')
-      + ' — ' + txt + (situ ? ' · ' + situ : '');
   }
   fkAtualizarMalhas(F);
 }
@@ -11475,8 +11513,10 @@ function chuteDeFaltaMira(k, u) {
   if (u.isUser && typeof Historia !== 'undefined' && Historia.emPartida()) f *= Espectros.precisao('chute');
   const erro = clamp(1.35 - 0.35 * f, 0.6, 1.6) * difDominio();      // (a dificuldade da partida também pesa: difícil = erra mais)
   const dK = Math.hypot(HALF_L - F.bola.x, F.tz - F.bola.z), amb = (1 + 0.9 * Math.abs(F.curva)) * Math.sqrt(clamp(dK / 22, 0.6, 1.6));   // mais efeito e mais longe: mais difícil de acertar
-  const a = S0.a + gauss() * 0.017 * erro * amb, vy = Math.max(0, S0.vy + gauss() * 0.3 * erro * amb), v = S0.v * (1 + gauss() * 0.03 * erro);
-  const ss = S0.ss * clamp(1 + gauss() * 0.08 * erro, 0.75, 1.2);
+  // (7.6.9) A BOLA SEGUE O PONTILHADO: o erro do jogador ficou bem pequeno (antes chegava a ~0,7 m de lado e ~0,5 m de altura a 18 m,
+  //   e a linha "mentia"). O que separa o bom batedor do ruim agora é a força e a curva que ele consegue dar (fkParametros).
+  const a = S0.a + gauss() * 0.0035 * erro * amb, vy = Math.max(0, S0.vy + gauss() * 0.05 * erro * amb), v = S0.v * (1 + gauss() * 0.006 * erro);
+  const ss = S0.ss * clamp(1 + gauss() * 0.02 * erro, 0.9, 1.1);
   kickBall(u, Math.cos(a) * v, vy, Math.sin(a) * v, ss, S0.sv);
   u.angle = a;
   ball.isShot = true; ball.userShot = true; ball.userCabeca = false; ball.faltaDireta = true; G.stats.chutes++;
@@ -12124,7 +12164,7 @@ function releasePower() {
   if (k.kind === 'pass') { executeUserKick(); return; }   // passe: só 2 etapas
   G.state = 'spin'; k.spinT = 0; k.spinChosen = false;
   $('spinDot').hidden = true;
-  $('spinInfo').textContent = T('Toque na bola');
+  $('spinInfo').textContent = '';                  // (7.6.9) sem "toque na bola": a bolinha já diz
   showStage('spin');
 }
 
@@ -12478,6 +12518,16 @@ function cameraPreChute() {
 let gradeCineEscondida = false;
 function gradeCine() {
   const esc = (!!(G.shotCine && G.shotCine.seg === 2) || camCobrancaAtiva()) && !G.replay;   // (7.6.0) e no seu lateral/escanteio: a câmera fica do lado de fora da grade e a tela tapava a quadra
+  // (7.6.9) e tudo do lado de fora da linha atrás de você fica invisível para a câmera (antes só sumia o que estava a menos de 3,5 m
+  //   dela, e as placas/arquibancada logo atrás da linha ainda tapavam o lance — só o círculo do jogador aparecia por cima).
+  //   O corte acompanha você e a bola (na corrida para o escanteio você fica mais para fora que a linha).
+  const S = G.sp;
+  if (esc && camCobrancaAtiva() && S && user) {
+    const zs = Math.sign(S.zs || (S.spot && S.spot.z) || user.z) || 1;
+    CLIP_COB[0].normal.set(0, 0, -zs); CLIP_COB[0].constant = Math.max(HALF_W + 0.9, user.z * zs + 0.9, ball.z * zs + 0.6);   // mantém z·zs <= constante
+    if (S.kind === 'escanteio') { const sd = Math.sign(S.side || (S.spot && S.spot.x) || user.x) || 1; CLIP_COB[1].normal.set(-sd, 0, 0); CLIP_COB[1].constant = Math.max(HALF_L + 0.9, user.x * sd + 0.9, ball.x * sd + 0.6); }
+    else { CLIP_COB[1].normal.set(0, 1, 0); CLIP_COB[1].constant = 1e6; }
+  } else if (CLIP_COB[0].constant < 1e5) for (const P of CLIP_COB) { P.normal.set(0, 1, 0); P.constant = 1e6; }
   if (esc === gradeCineEscondida || G.replay) return;
   gradeCineEscondida = esc;
   if (TELA_MESH) TELA_MESH.visible = !esc;
@@ -13015,8 +13065,7 @@ function startReceive(pr) {
     if (R.chute1) botao('CHUTE DE 1ª', 'chute1', R.op1 ? 's3' : 's2', false);
     if (R.fin === 'peixinho') botao('PEIXINHO', 'finalizar', R.op1 && R.chute1 ? 's4' : R.op1 || R.chute1 ? 's3' : 's2', false);   // (7.6.8) bola na altura do peito na área
   }
-  $('recvInfo').textContent = T(kind === 'alto' ? 'Bata na faixa verde. Cabecear toca no companheiro mais perto.'
-    : dificil ? 'Passe difícil: acerte o ponto AZUL' : R.op1 || R.chute1 ? 'Bata na faixa verde: domine ou toque de primeira' : 'Bata quando o marcador estiver na faixa verde');
+  $('recvInfo').textContent = '';                  // (7.6.9) sem a instrução ("bata na faixa verde..."); só aparece o resultado do toque
   $('recvInfo').className = '';
   G.recvHideT = 0;
   $('recvLayer').hidden = false;
@@ -15034,8 +15083,10 @@ const COB_UI = (() => {
     + ' display: grid; grid-template-columns: 86px 104px; grid-template-rows: 104px; gap: 12px; grid-template-areas: "s2 s1"; pointer-events: none; }'
     + ' #cobUI .act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; }'
     + ' #cobUI .act b { font-weight: 400; font-size: 12px; } #cobUI .act small { font-family: var(--font-body); font-size: 9px; line-height: 1.1; opacity: 0.85; }'
+    + ' #cobUI .act { width: 104px; height: 104px; aspect-ratio: 1; border-radius: 50%; padding: 0; box-sizing: border-box; align-self: end; justify-self: center; }'   // (7.6.9) redondos de verdade (a grade esticava o menor: ficava oval)
+    + ' #cobUI .act.s2 { width: 86px; height: 86px; } #cobUI .act small:empty { display: none; }'
     + ' #cobUI #cobAereo.on { background: rgba(107, 240, 142, 0.85); color: #071430; border-color: #071430; }'
-    + ' @media (max-height: 430px) { #cobUI { right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); grid-template-columns: 70px 84px; grid-template-rows: 84px; gap: 8px; } }';
+    + ' @media (max-height: 430px) { #cobUI { right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); grid-template-columns: 70px 84px; grid-template-rows: 84px; gap: 8px; } #cobUI .act { width: 84px; height: 84px; } #cobUI .act.s2 { width: 70px; height: 70px; } }';
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'cobUI'; el.hidden = true;
   el.innerHTML = '<button type="button" class="act s2" id="cobAereo"><b></b><small></small></button><button type="button" class="act s1 primary" id="cobOk"><b></b><small></small></button>';
@@ -15051,15 +15102,15 @@ const COB_UI = (() => {
     if (tm) {                                        // (7.6.6) tiro de meta: o botão troca entre a bola ALTA e o passe RASTEIRO
       ae.hidden = false; ae.classList.toggle('on', !k.lancar);
       ae.querySelector('b').textContent = k.lancar ? T('BOLA ALTA') : T('RASTEIRO');
-      ae.querySelector('small').textContent = T('toque para trocar');
+      ae.querySelector('small').textContent = '';   // (7.6.9) sem texto de instrução
       return;
     }
     ok.querySelector('b').textContent = L.kind === 'penalti' ? T('CHUTAR') : L.kind === 'escanteio' ? (k.kind === 'shot' && !k.cruzar ? T('CHUTAR') : T('CRUZAR')) : k.throwIn ? T('LANÇAR') : T('COBRAR');
-    ok.querySelector('small').textContent = T('arraste para girar');
+    ok.querySelector('small').textContent = '';
     ae.hidden = L.kind !== 'lateral';
     ae.classList.toggle('on', !!k.aereo);
     ae.querySelector('b').textContent = T('AÉREO');
-    ae.querySelector('small').textContent = k.throwIn ? T('arremesso alto') : T('por baixo da bola');
+    ae.querySelector('small').textContent = '';
   }
   return { atualizar, el };
 })();
@@ -15763,12 +15814,9 @@ function updateHUD() {
   // sem a contagem de faltas na tela: só o cartão (amarelo/vermelho)
   const chip = user.red ? '<i class="vm"></i> ' + Tg('EXPULSO') : user.yellow ? '<i class="am"></i> ' + T('AMARELO') : '';
   if (hudCache.chip !== chip) { hudCache.chip = chip; $('cardChip').innerHTML = chip; $('cardChip').hidden = !chip; }
-  let hint = '';
-  if (mode === 'celebrate') hint = Tf('Comemore! {0} s', Math.max(0, Math.ceil(G.celebT)));
-  else if (mode === 'loose') hint = T('Bola livre: corra até ela');
-  else if (mode === 'primeira' || mode === 'primeiraC') hint = T('A bola vem em você: dá para tocar de primeira');
-  else if (mode === 'defend' && G.possession && dist2D(user, G.possession) > 2.4) hint = T('Chegue perto para desarmar');
-  setText('hint', hint);
+  // (7.6.9) SEM TEXTO DE "O QUE FAZER" NA PARTIDA: nada de "bola livre: corra até ela", "chegue perto para desarmar",
+  //   "dá para tocar de primeira"... A linha de baixo fica sempre vazia.
+  setText('hint', '');
 }
 
 // Radar: gol adversário em cima. A linha laranja mostra para onde a câmera está olhando.
@@ -18790,6 +18838,7 @@ function frame(now) {
   Torcida.atualizar(rdt);                                   // (7.4.9) cantos, vaias (a torcida reage ao jogo)
   Musica.menu(G.state === 'menu' && !GANCHO_RENDER && !Abertura.ativa && !!document.getElementById('startScreen') && !document.getElementById('startScreen').hidden);   // (7.4.16) não por cima da vinheta do Harbor         // criador/fase: sem barulho de torcida
   // torcida: só o relógio do shader (o resto é na placa de vídeo)
+  if (CLIP_COB[0].constant < 1e5 && (G.replay || GANCHO_RENDER || !camCobrancaAtiva())) { for (const P of CLIP_COB) { P.normal.set(0, 1, 0); P.constant = 1e6; } }   // (7.6.9) os planos da cobrança nunca vazam para fora dela (replay, menu, cidade)
   if (!RENDER_PAUSADO) { renderer.render(scene, camera); if (ReplayVideo.gravando) ReplayVideo.quadro(); }   // (7.6.6) o vídeo do replay copia o quadro logo depois de desenhar                // (uma tela inteira por cima, como a vinheta das copas: não desenha o 3D escondido)
   radarT += rdt;
   if (radarT > 0.066) { radarT = 0; drawRadar(); }
@@ -21605,6 +21654,8 @@ const Idioma = {
   '5-3-2 (defensiva)': ['5-3-2 (defensive)', '5-3-2 (defensiva)', '5-3-2 (difensiva)', '5-3-2 (défensive)'],
   '3-5-2 (meio forte)': ['3-5-2 (strong midfield)', '3-5-2 (medio fuerte)', '3-5-2 (centrocampo forte)', '3-5-2 (milieu fort)'],
   '4-2-3-1 (compacta)': ['4-2-3-1 (compact)', '4-2-3-1 (compacta)', '4-2-3-1 (compatta)', '4-2-3-1 (compacte)'],
+  '4-1-2-1-2 (losango)': ['4-1-2-1-2 (diamond)', '4-1-2-1-2 (rombo)', '4-1-2-1-2 (rombo)', '4-1-2-1-2 (losange)'],
+  '3-4-3 (ataque total)': ['3-4-3 (all-out attack)', '3-4-3 (ataque total)', '3-4-3 (attacco totale)', '3-4-3 (attaque totale)'],
   'Tiki-taka': ['Tiki-taka', 'Tiki-taka', 'Tiki-taka', 'Tiki-taka'],
   'Falso 9': ['False 9', 'Falso 9', 'Falso 9', 'Faux 9'],
   'Retranca': ['Park the bus', 'Cerrojo', 'Catenaccio', 'Verrou'],
