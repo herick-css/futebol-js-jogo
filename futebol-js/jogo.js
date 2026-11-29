@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '7.6.9';
+const VERSAO_JOGO = '7.6.10';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -10116,18 +10116,24 @@ function diretoAtivo() {
 function handleBallOut() {
   const R = CONFIG.BALL_R;
   if (G.sp || G.apito || G.golPend || G.treinoGol > 0) return;       // bola parada de propósito / juiz já marcando / gol sendo mostrado
+  // (7.6.10) A BOLA QUE SAIU POR FORA NÃO VIRA GOL DEPOIS: a que passava por cima do travessão (ou ao lado da trave) e caía atrás do
+  //   gol podia ser checada de novo e estar "na boca do gol" (z e altura dentro) — contava gol e a rede puxava a bola para dentro.
+  //   O gol só vale se a bola cruzar a linha DENTRO do gol; saiu por fora, fica marcado até ela voltar ao campo.
+  if (Math.abs(ball.x) <= HALF_L + R && Math.abs(ball.z) <= HALF_W + R) ball.saiuPorFora = false;
+  const naBocaDoGol = () => !ball.saiuPorFora && Math.abs(ball.z) < GOAL_HALF && (G.possession || ball.y < CONFIG.GOAL_H);
   // TREINO DO SEU NONATO: gol e bola fora só avisam o desafio (sem juiz, escanteio, lateral nem comemoração). No gol a rede segura a bola
   // (G.treinoGol) até a próxima tentativa; fora, ela segue até a grade.
   if (G.desafio) {
     if (Math.abs(ball.x) <= HALF_L + R && Math.abs(ball.z) <= HALF_W + R) return;
-    const gol = ball.x > HALF_L + R && Math.abs(ball.z) < GOAL_HALF && (G.possession || ball.y < CONFIG.GOAL_H);
+    const gol = ball.x > HALF_L + R && naBocaDoGol();
+    if (!gol) ball.saiuPorFora = true;
     if (gol) { G.treinoGol = 999; G.possession = null; hideKickUI(); }
     if (G.desafio.evento) G.desafio.evento(gol ? 'gol' : 'saiu');
     return;
   }
   // TUTORIAL: a bola nunca sai da quadra (só o gol vale). Passou da linha lateral ou de fundo (fora do gol): volta rebatendo, como se houvesse uma parede.
   if (typeof Historia !== 'undefined' && Historia.emTreino()) {
-    const noGol = Math.abs(ball.x) > HALF_L + R && Math.abs(ball.z) < GOAL_HALF && (G.possession || ball.y < CONFIG.GOAL_H);
+    const noGol = Math.abs(ball.x) > HALF_L + R && naBocaDoGol();
     if (!noGol) {
       const h = G.possession;                                       // quem está conduzindo a bola também não passa da linha
       if (Math.abs(ball.x) > HALF_L + R) { ball.x = Math.sign(ball.x) * (HALF_L - R * 1.5); ball.vx *= -0.45; ball.vz *= 0.7; if (h) h.x = clamp(h.x, -HALF_L + 0.9, HALF_L - 0.9); }
@@ -10137,7 +10143,7 @@ function handleBallOut() {
   }
   if (Math.abs(ball.x) > HALF_L + R) {
     const side = Math.sign(ball.x);
-    if (Math.abs(ball.z) < GOAL_HALF && (G.possession || ball.y < CONFIG.GOAL_H)) {
+    if (naBocaDoGol()) {
       const DI = !G.pen && !G.possession ? diretoAtivo() : null;
       if (DI && G.lastTouch === DI.taker) {         // gol direto de lateral / tiro livre indireto não vale
         const marcou = side > 0 ? 0 : 1, zsg0 = Math.sign(ball.z || 1);
@@ -10150,9 +10156,10 @@ function handleBallOut() {
         return;
       }
       // Gol de um chute bom (câmera lenta): o gol só é CONTADO depois de ~3 s da cena.
-      if (G.shotCine && !G.pen) { G.golPend = { team: side > 0 ? 0 : 1, t: 0, tGol: G.time }; return; }
+      if ((G.shotCine || G.faltaCine) && !G.pen) { G.golPend = { team: side > 0 ? 0 : 1, t: 0, tGol: G.time }; return; }
       scoreGoal(side > 0 ? 0 : 1); return;
     }
+    ball.saiuPorFora = true;                       // (7.6.10) saiu pela linha de fundo fora do gol: não vira gol depois
     if (ball.isShot || ball.distChute > 0) Torcida.fora(ball.lastKicker ? ball.lastKicker.team : null);   // chute para fora: "óóh..." e as palmas de quem atacou (7.4.9)
     const defending = side > 0 ? 1 : 0, attacking = 1 - defending;
     const touchTeam = G.lastTouch ? G.lastTouch.team : attacking;
@@ -10832,7 +10839,7 @@ function kickoff(team) {
   G.kickoffPending = { team, taker, partner };
   if (window.__semApito) window.__apitoPendente = true; else Som.apito(0.5);   // apito da saída de bola (espera a tela de carregando sumir)
   G.userRequest = 0;
-  G.cine = null; G.rampa = null; G.corrida = null; G.dominioPerfeito = false; G.sp = null; G.focus = null; G.roleT = 0; G.shotCine = null; G.fintaCine = null; G.chuteCine = null; G.recv = null; G.recvFx = null; G.passTarget = null; G.apito = null; G.golPend = null; G.direto = null;
+  G.cine = null; G.rampa = null; G.corrida = null; G.dominioPerfeito = false; G.sp = null; G.focus = null; G.roleT = 0; G.shotCine = null; G.faltaCine = null; G.fintaCine = null; G.chuteCine = null; G.recv = null; G.recvFx = null; G.passTarget = null; G.apito = null; G.golPend = null; G.direto = null;
   esconderRecepcao(); user.recvPose = null;
   for (const sp of spares.concat(conesBola)) if (!sp.present) { sp.present = true; sp.fade = 1; }
   lostBall.life = 0; ball.hidden = false;
@@ -10863,6 +10870,7 @@ function foraDaArea(t, side) {
 function startRestart(kind, team, spot, motivo) {
   if (G.pen && motivo !== 'disputa') { registrarCobranca(false); return; }   // pênaltis: bola para fora = perdeu
   const aposPenalti = !!ball.penalti;             // o pênalti foi para fora: você está dentro da área
+  ball.tocadaPor = null;                          // (7.6.10) quem tocou no lance anterior não vale para a reposição (o batedor marca de novo ao bater)
   if (kind === 'penalti') Torcida.pressao(team);   // (7.4.9) pênalti do visitante: a casa vaia e assobia
   G.paradas = (G.paradas || 0) + 1;                // conta para os acréscimos
   G.possession = null;
@@ -11338,12 +11346,18 @@ function fkCalcular(u, F) {
   F.arriscado = !F.barreira && (folga < 0.4 || Math.abs(fim.z) > GOAL_HALF - 0.5 || fim.y > CONFIG.GOAL_H - 0.35);
   // (7.6.3) O PONTILHADO SÓ VAI ATÉ A BARREIRA: mostrar o caminho inteiro (e o anel colorido onde ela ia entrar) entregava o resultado.
   //   Agora ele para na linha da barreira (um pouco depois dela); sem barreira, a ~60% do caminho até o gol (no máximo 9,15 m).
-  // (7.6.9) O PONTILHADO É O CAMINHO INTEIRO: até a linha do gol (ou até onde ela bate na barreira, em vermelho). Antes parava na
-  //   barreira e, somado ao erro grande da batida, a bola ia para um lugar que a linha não mostrava.
-  F.limite = Math.max(2, Math.min(sim.pts.length, corte < sim.pts.length ? corte + 3 : sim.pts.length));
+  // (7.6.10) O PONTILHADO VAI SÓ UM POUCO DEPOIS DA BARREIRA (2 m; sem barreira, até 2 m depois de onde ela ficaria, a 9,15 m) — o
+  //   caminho inteiro entregava o resultado. No TREINO do seu Nonato: METADE do caminho até o gol. A bola continua seguindo o pontilhado
+  //   (o erro da batida é pequeno: 7.6.9); o resto da curva você descobre batendo.
+  let dLim;
+  if (G.desafio) { let tot = 0; for (let i = 1; i < sim.pts.length; i++) tot += Math.hypot(sim.pts[i].x - sim.pts[i - 1].x, sim.pts[i].z - sim.pts[i - 1].z); dLim = tot * 0.5; }
+  else { let dB = Infinity; for (const w of W) dB = Math.min(dB, Math.hypot(w.x - b0.x, w.z - b0.z)); dLim = (isFinite(dB) ? dB : 9.15) + 2; }
+  let lim = sim.pts.length, acc = 0;
+  for (let i = 1; i < sim.pts.length; i++) { acc += Math.hypot(sim.pts[i].x - sim.pts[i - 1].x, sim.pts[i].z - sim.pts[i - 1].z); if (acc > dLim) { lim = i + 1; break; } }
+  F.limite = Math.max(2, Math.min(sim.pts.length, lim, corte < sim.pts.length ? corte + 3 : sim.pts.length));
 }
 function fkAtualizarMalhas(F) {
-  const M = fkGarantirMalhas(), P = F.pts || [], L = Math.min(P.length, F.limite || P.length), n = clamp(Math.round(L / 2.6), 6, FK.DOTS);   // (7.6.9) o caminho inteiro, um ponto a cada ~0,9 m
+  const M = fkGarantirMalhas(), P = F.pts || [], L = Math.min(P.length, F.limite || P.length), n = clamp(Math.round(L / 2.6), 5, FK.DOTS);   // um ponto a cada ~0,9 m, até o limite (fkCalcular)
   for (let i = 0; i < FK.DOTS; i++) {
     const m = M.pontos[i], k = Math.min(L - 1, Math.round((i + 1) / n * (L - 1)));
     if (!P.length || F.chutou || i >= n) { m.visible = false; continue; }
@@ -11450,7 +11464,7 @@ function iniciarFaltaMira() {
 }
 // começa a encher a força: por toque (o botão), tecla (a de chutar/Enter) ou controle (o botão do chute)
 function faltaSegurar(por) {
-  const F = G.kick && G.kick.faltaMira; if (!F || F.chutou || F.hold || G.state !== 'aim') return;
+  const F = G.kick && G.kick.faltaMira; if (!F || F.chutou || F.hold || G.state !== 'aim' || entradaTravada()) return;
   F.hold = true; F.p = 0; F.por = por; F.sujo = true;
   const b = $('faltaUI') && $('faltaUI').querySelector('.fkChutar'); if (b) b.classList.add('segura');
 }
@@ -11498,17 +11512,98 @@ function faltaChutar() {
   try { Som.clique && Som.clique(); } catch (e) { /* sem som */ }
   k.power = clamp(F.p, 0.2, 1); k.faixa = 4; k.ox = -F.curva; k.oy = 0; k.spinChosen = true;
   k.dirX = Math.cos(F.sol.a); k.dirZ = Math.sin(F.sol.a);
+  F.real = fkSortearBatida(user, F);
+  if (faltaPerigosa(F)) { iniciarFaltaCine(F); return; }                  // (7.6.10) vai passar da barreira e chegar perto do gol: cena de cinema
   executeUserKick();                                                       // a corrida até a bola (updateCobrador) e a batida (chuteDeFaltaMira)
 }
+// =====================================================================================================================
+// (7.6.10) A CENA DA FALTA PERIGOSA. Só quando a batida de verdade (com o erro já sorteado) PASSA DA BARREIRA e chega PERTO DO GOL
+//   (no gol, na trave/travessão ou saindo por pouco). Na barreira ou longe do gol, nada muda.
+//   pre ...... câmera em terceira pessoa DE FRENTE para o seu jogador, que se ajeita (um instante)
+//   corrida .. a mesma câmera, ele correndo para a bola em câmera meio lenta
+//   voo ...... bateu: câmera lenta seguindo a bola (atrás dela) → corte para o lado do caminho → corte para trás do gol, até o fim
+//              do lance (gol, defesa, trave, fora); segura um pouco e volta ao normal. O gol só conta no fim da cena (G.golPend).
+// =====================================================================================================================
+const FCINE = { PRE: 0.7, LENTO_CORRIDA: 0.4, LENTO_VOO: 0.2, FIM: 1.1, FIM_GOL: 2.2, MAX_VOO: 4.5, PERTO_Z: 1.5, PERTO_Y: 1.0 };
+function faltaPerigosa(F) {
+  const B = F.real; if (!B || G.desafio || G.pulando || G.replay) return false;
+  const sim = fkSimular(F.bola, B.a, B.vy, B.v, B.ss, B.sv, true);
+  const W = (G.sp && G.sp.wall) || [];
+  for (const q of sim.pts) for (const w of W) if (Math.hypot(q.x - w.x, q.z - w.z) < 0.62 && q.y < 2.2) return false;   // pega na barreira: como sempre
+  if (!sim.chegou) return false;                                                                                      // nem chega no gol
+  const fim = sim.pts[sim.pts.length - 1];
+  if (Math.abs(fim.z) > GOAL_HALF + FCINE.PERTO_Z || fim.y > CONFIG.GOAL_H + FCINE.PERTO_Y) return false;             // longe do gol: como sempre
+  F.cineSim = sim; return true;
+}
+function iniciarFaltaCine(F) {
+  const B = F.real, W = (G.sp && G.sp.wall) || [];
+  let dBar = 9.15; for (const w of W) dBar = Math.min(dBar, Math.hypot(w.x - F.bola.x, w.z - F.bola.z));
+  const pts = F.cineSim.pts; let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+  const lado = ((user.x - F.bola.x) * -Math.sin(B.a) + (user.z - F.bola.z) * Math.cos(B.a)) >= 0 ? 1 : -1;   // de que lado da linha da batida ele está
+  G.faltaCine = { fase: 'pre', t: 0, bola: { x: F.bola.x, z: F.bola.z }, a: B.a, lado, fim: pts[pts.length - 1], dBar, L, ang: 0, cut: true, fimT: null, tVoo: 0 };
+  G.timeScale = G.targetScale = 1;
+  setLetterbox(true);
+}
+function faltaCineChutou() {                                  // o contato: começa a câmera lenta seguindo a bola
+  const C = G.faltaCine; if (!C) return;
+  C.fase = 'voo'; C.t = 0; C.tVoo = G.time; C.ang = 0; C.cut = true;
+  G.timeScale = G.targetScale = FCINE.LENTO_VOO;
+}
+function fimFaltaCine() {
+  G.faltaCine = null;
+  setLetterbox(G.state === 'restart');
+  if (G.state === 'play' || G.state === 'restart') G.timeScale = G.targetScale = 1;
+  const GP = G.golPend; if (GP) { G.golPend = null; scoreGoal(GP.team, GP.tGol); }
+}
+function updateFaltaCine(rdt) {
+  const C = G.faltaCine; if (!C) return;
+  C.t += rdt;
+  if (C.fase === 'pre') {
+    if (G.state !== 'aim' || !G.kick || !G.kick.faltaMira) { fimFaltaCine(); return; }
+    if (C.t >= FCINE.PRE) { C.fase = 'corrida'; C.t = 0; G.timeScale = G.targetScale = FCINE.LENTO_CORRIDA; executeUserKick(); }
+    return;
+  }
+  if (C.fase === 'corrida') { if (!G.corrida && !(G.kick && G.kick.faltaMira)) fimFaltaCine(); return; }   // (a batida chama faltaCineChutou)
+  // VOO: os dois cortes acompanham o caminho da bola (fração do caminho, e o primeiro só depois de passar a barreira)
+  const d = Math.hypot(ball.x - C.bola.x, ball.z - C.bola.z);
+  const ang = d < Math.max(C.dBar + 1.2, C.L * 0.45) ? 0 : d < C.L * 0.8 ? 1 : 2;
+  if (ang > C.ang) {
+    C.ang = ang; C.cut = true;
+    if (ang === 1) {                                          // câmera do lado do caminho, do lado contrário ao do batedor, perto da parte final
+      const k = 0.72, px = lerp(C.bola.x, C.fim.x, k), pz = lerp(C.bola.z, C.fim.z, k), nx = -Math.sin(C.a), nz = Math.cos(C.a);
+      C.camB = { x: px + nx * -C.lado * 5.5, z: pz + nz * -C.lado * 5.5 };
+    }
+  }
+  if (C.fimT == null) {
+    const GK = G.possession && G.possession.role === 'GK';
+    const acabou = G.golPend || Math.abs(ball.x) > HALF_L + 0.4 || GK || (ballSpeed() < 2.5 && ball.y < 0.5) || ball.vx < -0.5 || G.state !== 'play' || G.time - C.tVoo > FCINE.MAX_VOO;
+    if (acabou) C.fimT = C.t;
+  } else if (C.t - C.fimT >= (G.golPend ? FCINE.FIM_GOL : FCINE.FIM) || (G.state !== 'play' && !G.golPend)) fimFaltaCine();
+}
+function cameraFaltaCine() {
+  const C = G.faltaCine, fx = Math.cos(C.a), fz = Math.sin(C.a), nx = -fz, nz = fx, s = C.lado, B = C.bola;
+  if (C.fase !== 'voo') {                                     // de frente para ele, entre a bola e a barreira, um pouco para o lado dele
+    const tx = lerp(user.x, B.x, 0.3), tz = lerp(user.z, B.z, 0.3);
+    return { px: B.x + fx * 3.6 + nx * s * 1.7, py: 1.3, pz: B.z + fz * 3.6 + nz * s * 1.7, tx, ty: 0.95, tz };
+  }
+  if (C.ang === 0) {                                          // atrás da bola, seguindo, do lado contrário ao do batedor (ele não tapa a bola)
+    const hs = Math.hypot(ball.vx, ball.vz) || 1, dx = ball.vx / hs, dz = ball.vz / hs;
+    return { px: ball.x - dx * 3.2 + nx * -s * 1.4, py: ball.y + 1.0, pz: ball.z - dz * 3.2 + nz * -s * 1.4, tx: ball.x + dx * 5, ty: ball.y * 0.9, tz: ball.z + dz * 5 };
+  }
+  if (C.ang === 1) return { px: C.camB.x, py: 1.35, pz: C.camB.z, tx: ball.x, ty: ball.y, tz: ball.z };   // do lado, girando com a bola
+  const zs = Math.sign(C.fim.z) || 1;                         // ao lado da trave para onde a bola vai, rente à linha do gol: a bola chega no gol de frente para a câmera
+  return { px: HALF_L - 1.2, py: 1.3, pz: zs * (GOAL_HALF + 4.2), tx: ball.x, ty: ball.y, tz: ball.z };
+}
 function faltaPassar() {
-  const k = G.kick; if (!k || !k.faltaMira || k.faltaMira.chutou) return;
+  const k = G.kick; if (!k || !k.faltaMira || k.faltaMira.chutou || entradaTravada()) return;
   k.faltaMira = null; fkEsconderMalhas(); const el = $('faltaUI'); if (el) el.hidden = true;
   G.kick = null; G.state = 'play'; hideKickUI();
   startKick('pass');                                                       // o passe de sempre (seta e força)
 }
-// a batida (no contato da corrida): o que o pontilhado mostrou, mais o erro do jogador
-function chuteDeFaltaMira(k, u) {
-  const F = k.faltaMira, S0 = F.sol;
+// (7.6.10) o erro da batida é sorteado UMA vez, quando você solta o CHUTAR (antes da corrida): assim o jogo já sabe o caminho de
+//   verdade da bola e decide se a falta ganha a cena de cinema (faltaPerigosa)
+function fkSortearBatida(u, F) {
+  const S0 = F.sol;
   let f = fh(u, 'chute');
   if (u.isUser && typeof Historia !== 'undefined' && Historia.emPartida()) f *= Espectros.precisao('chute');
   const erro = clamp(1.35 - 0.35 * f, 0.6, 1.6) * difDominio();      // (a dificuldade da partida também pesa: difícil = erra mais)
@@ -11517,12 +11612,17 @@ function chuteDeFaltaMira(k, u) {
   //   e a linha "mentia"). O que separa o bom batedor do ruim agora é a força e a curva que ele consegue dar (fkParametros).
   const a = S0.a + gauss() * 0.0035 * erro * amb, vy = Math.max(0, S0.vy + gauss() * 0.05 * erro * amb), v = S0.v * (1 + gauss() * 0.006 * erro);
   const ss = S0.ss * clamp(1 + gauss() * 0.02 * erro, 0.9, 1.1);
-  kickBall(u, Math.cos(a) * v, vy, Math.sin(a) * v, ss, S0.sv);
+  return { a, vy, v, ss, sv: S0.sv };
+}
+// a batida (no contato da corrida): o que o pontilhado mostrou, mais o erro do jogador (sorteado em fkSortearBatida)
+function chuteDeFaltaMira(k, u) {
+  const F = k.faltaMira, B = F.real || fkSortearBatida(u, F), a = B.a;
+  kickBall(u, Math.cos(a) * B.v, B.vy, Math.sin(a) * B.v, B.ss, B.sv);
   u.angle = a;
   ball.isShot = true; ball.userShot = true; ball.userCabeca = false; ball.faltaDireta = true; G.stats.chutes++;
   ball.distChute = Math.hypot(HALF_L - u.x, u.z); ball.cavadinha = false;
   prepararBloqueios(u);
-  checarCenaDoAngulo(true);
+  if (!G.faltaCine) checarCenaDoAngulo(true);                            // (7.6.10) com a cena da falta, a câmera é a dela
 }
 // A IA cobra só depois de o time se posicionar e escolhe a melhor opção (nada aleatório, nem sempre você).
 function aiSetPiece(p, dt) {
@@ -12076,8 +12176,11 @@ function setAimDir(dirX, dirZ) {
   if (k.cobranca && typeof COB_UI !== 'undefined') COB_UI.atualizar();
 }
 
+// (7.6.10) com o cartão do treino aberto (ou na abertura dele) a entrada da cobrança fica travada: antes um toque fora do cartão (ou
+//   na tela durante a abertura) caía no #touch e confirmava a mira — a bola saía reta, sem você conseguir mirar (chute, passe e cruzamento)
+function entradaTravada() { return document.body.classList.contains('desafioCartao'); }
 function confirmAim() {
-  if (G.state !== 'aim') return;
+  if (G.state !== 'aim' || entradaTravada()) return;
   if (G.kick && G.kick.faltaMira) { faltaChutar(); return; }   // (7.5.11) (7.6.2: tecla/botão seguram a força em faltaSegurar; aqui só quem chama direto)
   enterPower();
 }
@@ -12141,7 +12244,7 @@ function enterPower() {
 }
 
 function startPowerHold(id) {
-  if (G.state !== 'power' || power.holding) return;
+  if (G.state !== 'power' || power.holding || entradaTravada()) return;
   power.holding = true; power.t0 = performance.now(); power.value = 0; power.id = id;
 }
 
@@ -12275,7 +12378,7 @@ function executeUserKick() {
   const fEf = Atributos.fator('efeito');
   const ang0 = Math.atan2(k.dirZ, k.dirX);
   const fim = () => { G.kick = null; G.state = 'play'; G.targetScale = 1; hideKickUI(); };
-  if (k.faltaMira) { chuteDeFaltaMira(k, u); fim(); return; }   // (7.5.11) a falta da mira pontilhada
+  if (k.faltaMira) { chuteDeFaltaMira(k, u); fim(); if (G.faltaCine) faltaCineChutou(); return; }   // (7.5.11) a falta da mira pontilhada; (7.6.10) a cena segue a bola
   // ---- (7.4.17) CRUZAMENTO RASTEIRO (toque no meio) ou QUICANDO (toque em cima) ----
   if (k.kind === 'shot' && k.cruzar && !k.throwIn && (k.oy || 0) <= TOQUE_MEIO) {
     const oy = k.oy || 0, quica = oy < -TOQUE_MEIO;
@@ -15018,6 +15121,7 @@ function drawAimKnob() {
 
 $('touch').addEventListener('pointerdown', (e) => {
   e.preventDefault();
+  if (entradaTravada()) return;                      // (7.6.10) cartão do treino aberto
   if ((G.state === 'play' || G.state === 'celebrate' || G.state === 'trap') && joy.id === null && e.clientX < AREA.w * 0.5) {
     const r = $('joy').getBoundingClientRect();
     const bx = r.left + r.width / 2, by = r.top + r.height / 2;
@@ -15227,6 +15331,7 @@ window.addEventListener('keydown', (e) => {
   if (G.state === 'restart' && (e.code === 'Enter' || e.code === 'Escape')) { skipRestart(); return; }
   if (G.state === 'cenaGol' && (e.code === 'Enter' || e.code === 'Escape')) { CenaPosGol.terminar(); return; }   // (7.6.6) pula para o replay
   if (G.state === 'foul' && (e.code === 'Enter' || e.code === 'Escape')) { pularParalisacao(); return; }
+  if (entradaTravada() && KICK_STATES.includes(G.state)) return;   // (7.6.10) cartão do treino aberto: nada de cobrar pelo teclado
   if (G.state === 'aim' && G.kick && G.kick.faltaMira && !G.kick.faltaMira.chutou && K('passar')) { faltaPassar(); return; }   // (7.5.11)
   if (G.state === 'aim' && G.kick && G.kick.faltaMira && !G.kick.faltaMira.chutou && (e.code === 'Enter' || e.code === 'Space' || K('chutar'))) { faltaSegurar({ tecla: e.code }); return; }   // (7.6.2) segura a tecla: a força
   if (G.state === 'aim' && G.kick && ((G.kick.cobranca && G.kick.cobranca.kind === 'lateral') || (G.kick.tiroMeta && !G.kick.cobranca)) && K('cruzar')) { alternarLateralAereo(); return; }   // (7.6.4); (7.6.6) tiro de meta
@@ -15461,6 +15566,7 @@ function padApertou(b) {
   if (G.state === 'dribble' && G.timing) { tocarDribleComBotao(b); return; }
   if (KICK_STATES.includes(G.state) && G.kick) {
     const k = G.kick;
+    if (entradaTravada()) return;                    // (7.6.10)
     if (G.state === 'spin') { if (b <= 3) { const sp = padEfeito(); chooseSpin(sp.x, sp.y); } return; }
     if (G.state === 'aim' && k.faltaMira && !k.faltaMira.chutou && (eh('chutar') || b === Pad.botaoChute)) { faltaSegurar({ pad: b }); return; }   // (7.6.2) a falta: segura o chute para a força
     if (G.state === 'aim' && k.tiroMeta && !k.cobranca && eh('cruzar')) { alternarLateralAereo(); return; }   // (7.6.6) tiro de meta: B troca alto/rasteiro
@@ -15982,7 +16088,7 @@ function intervalo() {
   G.targetScale = G.timeScale = 1;
   if (G.kick) G.kick = null;
   hideKickUI(); esconderRecepcao(); $('timingLayer').hidden = true;
-  G.cine = null; G.rampa = null; G.corrida = null; G.recv = null; G.recvFx = null; G.shotCine = null; G.fintaCine = null; G.chuteCine = null; G.sp = null; G.foul = null; G.passTarget = null; G.apito = null; G.golPend = null;
+  G.cine = null; G.rampa = null; G.corrida = null; G.recv = null; G.recvFx = null; G.shotCine = null; G.faltaCine = null; G.fintaCine = null; G.chuteCine = null; G.sp = null; G.foul = null; G.passTarget = null; G.apito = null; G.golPend = null;
   G.possession = null; ball.vx *= 0.3; ball.vz *= 0.3;
   for (const p of players) if (!p.out) Object.assign(p, { scripted: true, vx: 0, vz: 0, stun: 0, fall: 0, falling: false, slideT: 0, slidePose: 0, jumpT: 0, diveT: 0, tackle: 0, guard: 0, kickT: 0, celeb: null, lamento: null });
   const r = referee; r.angle = Math.atan2(-r.z, -r.x); r.refPose = 'apito'; r.refPoseT = 1.6;
@@ -16289,7 +16395,7 @@ function apitoFinal() {
   G.targetScale = G.timeScale = 1;
   if (G.kick) { G.kick = null; }
   hideKickUI(); esconderRecepcao(); $('timingLayer').hidden = true;
-  G.cine = null; G.rampa = null; G.corrida = null; G.recv = null; G.recvFx = null; G.shotCine = null; G.fintaCine = null; G.chuteCine = null; G.sp = null; G.foul = null; G.passTarget = null; G.apito = null; G.golPend = null;
+  G.cine = null; G.rampa = null; G.corrida = null; G.recv = null; G.recvFx = null; G.shotCine = null; G.faltaCine = null; G.fintaCine = null; G.chuteCine = null; G.sp = null; G.foul = null; G.passTarget = null; G.apito = null; G.golPend = null;
   if (G.dominioPerfeito) { G.dominioPerfeito = false; }
   G.possession = null; ball.vx *= 0.3; ball.vz *= 0.3;
   setLetterbox(true);
@@ -16640,7 +16746,7 @@ function abrirCena(modo, tom) {
   G.fimIni = 0; G.fimTom = tom; G.fimTomadas = []; G.fimPula = false; G.monteJunto = 0;
   G.targetScale = G.timeScale = 1;
   G.kick = null; hideKickUI(); esconderRecepcao(); $('timingLayer').hidden = true;
-  G.cine = null; G.rampa = null; G.corrida = null; G.recv = null; G.recvFx = null; G.shotCine = null; G.fintaCine = null; G.chuteCine = null; G.sp = null; G.foul = null; G.passTarget = null; G.apito = null; G.golPend = null;
+  G.cine = null; G.rampa = null; G.corrida = null; G.recv = null; G.recvFx = null; G.shotCine = null; G.faltaCine = null; G.fintaCine = null; G.chuteCine = null; G.sp = null; G.foul = null; G.passTarget = null; G.apito = null; G.golPend = null;
   G.possession = null;
   setLetterbox(true); $('skipBtn').hidden = false; $('cineLabel').textContent = '';
 }
@@ -17389,6 +17495,7 @@ function cameraGoal() {
     }
     return { px: mx + C.px * s * 6.4, py: 1.8, pz: mz + C.pz * s * 6.4, tx: mx, ty: 1.0, tz: mz };
   }
+  if (G.faltaCine) return cameraFaltaCine();        // (7.6.10)
   if (G.acroCine) return cameraAcro();
   if (G.furaoCine) return cameraFurao();            // (7.4.14)
   if (G.chuteCine && G.chuteCine.fase === 'prep') return cameraPreChute();
@@ -17467,8 +17574,8 @@ function updateCamera(rdt) {
   { const nr = camCobrancaAtiva() && !G.cine && !G.shotCine ? NEAR_COBRANCA : NEAR_PADRAO; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); } }   // (7.4.19) a grade/placa entre a câmera e você não tapa
   const g = cameraGoal();
   let k = 1 - Math.exp(-rdt * (G.state === 'celebrate' ? 8 : G.cine || G.shotCine || G.state === 'restart' || G.state === 'foul' ? 6 : 5));   // na comemoração ela acompanha mais de perto
-  const corte = (G.acroCine && G.acroCine.cut) || (G.cine && G.cine.cut) || (G.shotCine && G.shotCine.cut) || (G.fintaCine && G.fintaCine.cut) || (G.chuteCine && G.chuteCine.cut) || (G.foul && G.foul.cut) || (G.furaoCine && G.furaoCine.cut) || (G.state === 'fim' && G.fimCorte) || (G.state === 'intervalo' && G.intCorte);   // corte seco de câmera
-  if (corte) { k = 1; G.fimCorte = false; G.intCorte = false; if (G.acroCine) G.acroCine.cut = false; if (G.cine) G.cine.cut = false; if (G.shotCine) G.shotCine.cut = false; if (G.fintaCine) G.fintaCine.cut = false; if (G.chuteCine) G.chuteCine.cut = false; if (G.foul) G.foul.cut = false; if (G.furaoCine) G.furaoCine.cut = false; }
+  const corte = (G.acroCine && G.acroCine.cut) || (G.cine && G.cine.cut) || (G.shotCine && G.shotCine.cut) || (G.fintaCine && G.fintaCine.cut) || (G.chuteCine && G.chuteCine.cut) || (G.foul && G.foul.cut) || (G.furaoCine && G.furaoCine.cut) || (G.state === 'fim' && G.fimCorte) || (G.state === 'intervalo' && G.intCorte) || (G.faltaCine && G.faltaCine.cut);   // corte seco de câmera
+  if (corte) { k = 1; G.fimCorte = false; G.intCorte = false; if (G.acroCine) G.acroCine.cut = false; if (G.cine) G.cine.cut = false; if (G.shotCine) G.shotCine.cut = false; if (G.fintaCine) G.fintaCine.cut = false; if (G.chuteCine) G.chuteCine.cut = false; if (G.foul) G.foul.cut = false; if (G.furaoCine) G.furaoCine.cut = false; if (G.faltaCine) G.faltaCine.cut = false; }
   cam.px = lerp(cam.px, g.px, k); cam.py = lerp(cam.py, g.py, k); cam.pz = lerp(cam.pz, g.pz, k);
   cam.tx = lerp(cam.tx, g.tx, k); cam.ty = lerp(cam.ty, g.ty, k); cam.tz = lerp(cam.tz, g.tz, k);
   const sp = Math.hypot(user.vx, user.vz);
@@ -18256,6 +18363,7 @@ function stepGame(dt, rdt) {
   updateDribbleWindow(dt);
   updateKickClock(rdt);
   updateShotCine(rdt);
+  updateFaltaCine(rdt);
   updateChuteCine(rdt);
   updateAcroCine(rdt);
   updateFuraoCine(rdt);                             // (7.4.14)
@@ -23505,7 +23613,7 @@ const Historia = (() => {
     else { const i = l1.indexOf(j); if (i >= 0) l1.splice(i, 1); if (!l0.includes(j)) l0.push(j); }
   }
   function devolverBola() {
-    G.rampa = null; G.sp = null; G.kickoffPending = null; G.apito = null; G.golPend = null; G.passTarget = null; G.foul = null; G.offside = null; G.cine = null; G.shotCine = null; G.fintaCine = null; G.chuteCine = null; G.recv = null; G.corrida = null;
+    G.rampa = null; G.sp = null; G.kickoffPending = null; G.apito = null; G.golPend = null; G.passTarget = null; G.foul = null; G.offside = null; G.cine = null; G.shotCine = null; G.faltaCine = null; G.fintaCine = null; G.chuteCine = null; G.recv = null; G.corrida = null;
     esconderRecepcao(); hideKickUI(); user.recvPose = null; user.throwIn = false; user.setPiece = null; user.scripted = false; user.stun = 0; user.bolaFixa = null; G.kick = null;
     $('skipBtn').hidden = true; $('cineLabel').textContent = '';
     for (const p of players) { p.scripted = false; p.carry = false; p.throwIn = false; p.goalKick = false; p.setPiece = null; if (p !== user) p.parado = true; }
@@ -24021,7 +24129,7 @@ const Historia = (() => {
     let r = null;
     try { r = await op.rodar({ armar: armarDesafio, zerar: zerarJogador }); } catch (e) { console.error(e); }
     G.desafio = null; G.treinoGol = 0; G.sp = null; G.kick = null; G.corrida = null; G.possession = null;
-    document.body.classList.remove('noDesafio', 'desafioCartao');
+    document.body.classList.remove('noDesafio', 'desafioCartao', 'faltaMira');   // (7.6.10) sem sobrar a classe da falta (ela some com o joystick)
     hideKickUI(); esconderRecepcao(); setLetterbox(false); $('skipBtn').hidden = true; $('cineLabel').textContent = '';
     G.state = 'menu'; modo = null; sair();
     return r;

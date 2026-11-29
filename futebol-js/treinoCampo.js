@@ -190,7 +190,7 @@
       U.desc.textContent = trf(D.desc, ...D.descA);
     }
     function dicaDoToque(D) {
-      if (D.tipo === 'chute') return tr('Cobrança de falta como na partida: arraste para a direção, a barra é o efeito e segure CHUTAR para a força.');
+      if (D.tipo === 'chute') return tr('Cobrança de falta como na partida: arraste para a direção, toque na bolinha para escolher onde o pé pega e segure CHUTAR para a força.');
       if (D.toque === 'pass') return tr('Use PASSAR: a força decide até onde a bola vai.');
       return tr('Use CHUTAR / CRUZAR mirando fora do gol: a bola vai pelo alto.');
     }
@@ -374,7 +374,8 @@
 
     // ---- o que vem depois: outra bola, outro desafio, o fim -------------------------------------------------------------
     function comecarDesafio(k) {
-      M.k = k; M.D = Sit.desafios[k]; M.bolas = 3; M.tD = 0;
+      M.k = k; M.D = Sit.desafios[k]; M.tD = 0;
+      if (k === 0) M.bolas = 3;                                            // (7.6.10) 3 bolas para a SITUAÇÃO inteira (os 3 desafios): não voltam a 3 a cada desafio
       montarProps(); armar(); atualizarHud();
       cartao('<h3>' + esc(trf('Desafio {0}/3', k + 1)) + '</h3><p>' + esc(trf(M.D.desc, ...M.D.descA)) + '</p><p>' + esc(dicaDoToque(M.D)) + '</p><div class="trBt">' + botao(tr('Bora!'), true) + '</div>',
         () => { fecharCartao(); });
