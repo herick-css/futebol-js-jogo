@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '7.6.10';
+const VERSAO_JOGO = '7.6.11';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -3514,7 +3514,7 @@ function buildGoal(side) {
   const A = new Lote();
   for (const z of [-GOAL_HALF, GOAL_HALF]) A.caixa(pr * 2, CONFIG.GOAL_H, pr * 2, 0xffffff, gx, CONFIG.GOAL_H / 2, z);
   A.caixa(pr * 2, pr * 2, CONFIG.GOAL_W + pr * 2, 0xffffff, gx, CONFIG.GOAL_H, 0);
-  A.caixa(0.6, 0.5, 0.6, 0x2c3340, gx + side * 1.6, 0.25, GOAL_HALF + 2.5);
+  A.caixa(0.6, 0.5, 0.6, 0x2c3340, gx + side * recuoReserva(1.6), 0.25, GOAL_HALF + 2.5);
   const arm = A.malha(MAT_CORES); ESTADIO.add(arm); freeze(arm);
   // Rede (fundo, teto e laterais): 1 chamada de desenho.
   const net = new THREE.MeshBasicMaterial({
@@ -5756,7 +5756,8 @@ CELEBRACOES.camisa = { nome: 'Tirar a camisa', dur: 4.4, giro: 0, swing: 0.3, ve
     [3.6, { aLz: 0.4, aLx: 0.7, aRz: 2.7, aRx: -0.9, lean: -0.03 }],
     [4.4, { aLz: 0.1, aLx: 0.25, aRz: 0.25, aRx: -0.3 }],                                       // braços descem (a camisa na mão)
   ],
-  aoQuadro: (p, m, t) => { if (t >= 0.9 && !p.semCamisa) trocarCamisa(p, true); if (p.semCamisa) moverCamisaNaMao(p, m, t); } };
+  aoQuadro: (p, m, t) => { if (t >= 0.9 && !p.semCamisa) trocarCamisa(p, true); if (p.semCamisa) moverCamisaNaMao(p, m, t); },
+  anda: true };   // (7.6.11) ANDA: você continua controlando o jogador (joystick) enquanto ele tira e gira a camisa (os braços são da animação)
 CELEBRACOES.camisa.keys.forEach(([, q]) => { if (q.lLx) q.lLx = -q.lLx; if (q.lRx) q.lRx = -q.lRx; });   // (mesma convenção das outras: aqui não há pernas para o lado)
 const CAMISA_ALVO = new Set(['camisa']);
 // quem é "ela": a ficha da jogadora, o seu personagem ou a partida feminina
@@ -5841,8 +5842,22 @@ function vestirCamisasSeAcabou() {
 }
 // o AMARELO da comemoração (tirar a camisa / subir na torcida): o juiz vem até ele e mostra o cartão; segundo amarelo = vermelho
 //   (a expulsão acontece no recomeço, para não cortar a festa no meio)
+// (7.6.11) DUAS NO MESMO GOL (tirou a camisa e depois subiu na torcida): é o segundo amarelo, vermelho. Antes a segunda era ignorada
+//   (já tinha um cartão da festa pendente).
 function cartaoDaComemoracao(p, motivo) {
-  if (!p || G.cartaoFesta || G.desafio || (typeof Historia !== 'undefined' && Historia.emTreino && Historia.emTreino())) return;
+  if (!p || G.desafio || (typeof Historia !== 'undefined' && Historia.emTreino && Historia.emTreino())) return;
+  const CF = G.cartaoFesta;
+  if (CF) {
+    if (CF.p !== p) return;
+    if (!CF.mostrado) CF.extra = (CF.extra | 0) + 1;                // o juiz ainda não mostrou: vai ser amarelo + vermelho
+    else if (!CF.expulsar) {                                         // o amarelo já foi mostrado nesta festa: agora o vermelho
+      CF.expulsar = true; CF.tm = CF.t; CF.motivo = motivo;
+      const ref = officials.find((o) => o.role === 'REF'); if (ref) { ref.refPose = 'cartao'; ref.refPoseT = 2.6; ref.cartao.material.color.setHex(0xffd400); }
+      if (p.isUser) G.stats.cartoes += 'V';
+      showToast(T('Segundo amarelo: vermelho para') + ' ' + nomeDe(p) + ' (' + T(motivo === 'torcida' ? 'comemorou na torcida' : 'tirou a camisa') + ')', p.team === 0 ? 'bad' : 'good');
+    }
+    return;
+  }
   G.cartaoFesta = { p, motivo, t: 0, mostrado: false };
 }
 function atualizarCartaoFesta(dt) {
@@ -5851,7 +5866,7 @@ function atualizarCartaoFesta(dt) {
   const festa = G.state === 'celebrate' || G.state === 'goal' || G.state === 'cenaGol';
   const mostrar = () => {
     CF.mostrado = true; CF.tm = CF.t;
-    CF.expulsar = !!CF.p.yellow; CF.p.yellow = true;
+    CF.expulsar = !!CF.p.yellow || (CF.extra | 0) > 0; CF.p.yellow = true;
     const ref = officials.find((o) => o.role === 'REF');
     if (ref && festa) { ref.refPose = 'cartao'; ref.refPoseT = CF.expulsar ? 2.6 : 1.8; ref.cartao.material.color.setHex(0xffd400); }   // o segundo: mostra o amarelo e depois o vermelho
     if (CF.p.isUser) G.stats.cartoes += CF.expulsar ? 'V' : 'A';
@@ -6008,6 +6023,9 @@ function bolaDoJoao(on) {
 // a reserva (ela some do suporte) e, depois da cobrança, aparece outra aos poucos (3 s).
 // A bola que saiu fica lá fora e some devagar.
 const RESERVA_FADE = 3;
+// (7.6.11) as reservas (suporte atrás do gol e cones das laterais) ficam SEMPRE entre a linha e a tela/mureta: na quadra de futsal a tela
+//   fica a 2,4 m da linha e os cones (a 2,6 m) ficavam do lado de fora, alguns atravessando o muro. Até 55% da folga até a tela.
+const recuoReserva = (d) => Math.min(d, Math.max(0.9, (CONFIG.BOARD_GAP || 4) * 0.55));
 const spares = [-1, 1].map((side) => {
   const m = new THREE.Mesh(BALL_GEO, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true }));
   m.position.set(side * (HALF_L + 1.6), 0.5 + CONFIG.BALL_R, GOAL_HALF + 2.5);
@@ -6027,7 +6045,7 @@ for (let i = 0; i < 4; i++) {
 function montarCones() {
   const L = new Lote();
   conesBola.forEach((c, i) => {
-    c.x = (i % 2 ? 1 : -1) * HALF_L * 0.42; c.z = c.zs * (HALF_W + 2.6);
+    c.x = (i % 2 ? 1 : -1) * HALF_L * 0.42; c.z = c.zs * (HALF_W + recuoReserva(2.6));
     c.present = true; c.fade = 1;
     L.caixa(0.42, 0.06, 0.42, 0xf26a1b, c.x, 0.03, c.z);         // base
     L.caixa(0.26, 0.22, 0.26, 0xf26a1b, c.x, 0.17, c.z);
@@ -7889,6 +7907,14 @@ function planoDePasse(from, to, style) {
     T = clamp(0.48 + d * 0.03, 0.55, 1.05);
     vy = (0.5 - 2.15 + 0.5 * CONFIG.GRAVITY * T * T) / T; speed = Math.min(CONFIG.THROW_MAX * 1.15, d / T);
   }
+  // (7.6.11) o LATERAL DA IA com as mesmas opções que você: no arremesso, curto (no peito/pé) ou AÉREO (sobe bem e cai na cabeça);
+  //   com o pé (society/futsal), RASTEIRO com a força que a distância pede (antes era o toque curto, no máximo 10 m/s: morria no
+  //   caminho e o adversário cortava) ou POR CIMA ('lob'). A força sai da distância até o ponto do passe.
+  if (style === 'throwAlto') {
+    T = clamp(1.25 + d * 0.05, 1.35, 2.1);
+    vy = (0.5 - 2.15 + 0.5 * CONFIG.GRAVITY * T * T) / T; speed = Math.min(CONFIG.THROW_MAX * 1.15, d / T);
+  }
+  if (style === 'pe') { speed = clamp(velRasteira(d, clamp(4 + d * 0.12, 5, 8)), 6, 24); vy = 0.3; }
   if (style === 'cross') { T = clamp(0.95 + d * 0.022, 1.05, 1.75); vy = (0.9 - 0.22 + 0.5 * CONFIG.GRAVITY * T * T) / T; speed = vArrasto(d, T); }
   if (style === 'short') { speed = clamp(velRasteira(d, 3.5), 5, 10); vy = 0.2; }        // toque curto (saída de bola)
   if (style === 'long') { T = clamp(1.05 + d * 0.021, 1.2, 2.15); vy = CONFIG.GRAVITY * T / 2; speed = vArrasto(d, T); }   // chutão do goleiro: cai em quem vai receber
@@ -7904,7 +7930,7 @@ function planoDePasse(from, to, style) {
 function margemPasse(from, P, rec) {
   const opps = opponentsOf(from);
   let m = 9, tFim = 0;
-  const alto = P.style === 'lob' || P.style === 'cross' || P.style === 'long' || P.style === 'throw';
+  const alto = P.style === 'lob' || P.style === 'cross' || P.style === 'long' || P.style === 'throw' || P.style === 'throwAlto';
   const vOpp = (o) => (o.role === 'GK' ? CONFIG.GK_SPEED * 1.15 : CONFIG.AI_SPEED * (o.speedMul || 1) * 0.95);
   const fimZona = Math.max(0, P.d - 2.5);
   if (!alto) {
@@ -7963,7 +7989,7 @@ function passTo(from, to, broken, style) {
     speed *= 1 + gauss() * 0.06 * ajuste;
   }
   from.angle = Math.atan2(dz, dx);
-  kickBall(from, dx * speed, vy, dz * speed, 0, 0, style === 'throw');
+  kickBall(from, dx * speed, vy, dz * speed, 0, 0, style === 'throw' || style === 'throwAlto');
   ball.broken = broken;
   // O companheiro sabe que o passe é para ele e corre até o ponto onde a bola vai chegar.
   G.passTarget = { p: to, x: tx, z: tz, t: 4 };
@@ -9048,7 +9074,7 @@ function userDesired(u, dt) {
     const t = formationTarget(u, false);
     return seek(u, t.x, t.z, CONFIG.USER_WALK * 0.6);
   }
-  if (G.state === 'celebrate' && u.celeb && !CELEBRACOES[u.celeb.name].controlado) {   // comemoração: o movimento é da animação
+  if (G.state === 'celebrate' && u.celeb && !CELEBRACOES[u.celeb.name].controlado && !CELEBRACOES[u.celeb.name].anda) {   // comemoração: o movimento é da animação (anda: é você)
     const c = CELEBRACOES[u.celeb.name];
     u.angle += c.giro * dt;
     const v = celebVel(c, u.celeb.t);
@@ -10239,6 +10265,8 @@ function startCelebration(name) {
   if (name === 'camisa') { const b4 = document.querySelector('#actions .act.s4'); if (b4) b4.hidden = true; }
   showToast(T(CELEBRACOES[name].nome) + '!', 'good');
   // (7.4.1) às vezes 1 ou 2 companheiros que já chegaram perto fazem a MESMA comemoração junto com você (no mesmo ritmo e direção)
+  //   (7.6.11) menos as que dão cartão (tirar a camisa): seria amarelo para todo mundo
+  if (CELEBRACOES[name].cartao) return;
   const perto = TEAMS[user.team].filter((p) => p !== user && !p.out && p.role !== 'GK' && !p.celeb && dist2D(p, user) < 5.5).sort((a, b) => dist2D(a, user) - dist2D(b, user));
   if (perto.length && Math.random() < 0.6) for (const p of perto.slice(0, perto.length > 1 && Math.random() < 0.5 ? 2 : 1)) { clearFlags(p); p.celeb = { name, t: 0 }; p.angle = user.angle; }
 }
@@ -11635,7 +11663,7 @@ function aiSetPiece(p, dt) {
   const R = escolherReposicao(p, S.kind === 'falta' ? 'goleiro' : S.kind);   // passe avaliado (ver escolherReposicao)
   const r = R.alvo;
   if (!r) return { vx: 0, vz: 0 };
-  if (S.kind === 'lateral') passTo(p, r, false, S.pe ? 'short' : 'throw');
+  if (S.kind === 'lateral') passTo(p, r, false, R.estilo || (S.pe ? 'pe' : 'throw'));   // (7.6.11) curto/aéreo (mão) ou rasteiro/por cima (pé)
   else if (S.kind === 'escanteio') passTo(p, r, false, 'cross');
   else passTo(p, r, false, R.estilo);
   if (r === user) G.userRequest = 0;
@@ -11662,9 +11690,15 @@ function escolherReposicao(p, kind) {
     if (t === p || t.role === 'GK' || t.out || t.stun > 0.5) continue;
     const d = dist2D(p, t);
     if (kind === 'lateral') {
-      const pe = PARTIDA.regras.lateral === 'pe';
-      if (d < (pe ? 3 : 3.5) || d > (pe ? 24 : 19)) continue;
-      considerar(t, pe ? 'short' : 'throw', (m, open, fwd) => clamp(m, -1, 1.2) * 7 + Math.min(open, 8) * 0.6 + fwd * 0.12 - (Math.abs(t.z) > HALF_W - 1.5 ? 3 : 0));
+      const pe = PARTIDA.regras.lateral === 'pe', base = (m, open, fwd) => clamp(m, -1, 1.2) * 7 + Math.min(open, 8) * 0.6 + fwd * 0.12 - (Math.abs(t.z) > HALF_W - 1.5 ? 3 : 0);
+      const ataque = (t.x * p.dir) > HALF_L * 0.35;                 // no terço de ataque a bola alta na área vale mais
+      if (pe) {
+        if (d >= 3 && d <= 26) considerar(t, 'pe', base);
+        if (d >= 8 && d <= 30) considerar(t, 'lob', (m, open, fwd) => base(m, open, fwd) - 5.5 + (ataque ? 1.5 : 0) + (d > 18 ? 1.5 : 0));   // por cima só quando o rasteiro não serve (ou é longe/na área)
+      } else {
+        if (d >= 3.5 && d <= 19) considerar(t, 'throw', base);
+        if (d >= 7 && d <= 22) considerar(t, 'throwAlto', (m, open, fwd) => base(m, open, fwd) - 3 + (ataque ? 1.8 : 0) + (d > 14 ? 1 : 0));
+      }
     } else if (kind === 'escanteio') {
       const inBox = Math.abs(t.x - Math.sign(p.x) * HALF_L) < BOX.depth && Math.abs(t.z) < BOX.half;
       if (!inBox) continue;
@@ -11676,7 +11710,7 @@ function escolherReposicao(p, kind) {
       if (d >= Math.max(10, longa * 0.6)) considerar(t, 'long', (m, open, fwd) => 4 + fwd * 0.14 + clamp(m, -1, 1.2) * 6 + Math.min(open, 8) * 0.35 - (m < 0.15 ? 6 : 0));
     }
   }
-  if (!best) { const n = nearestOf(teamOf(p).filter((t) => !t.out && t !== p), p).p; best = { alvo: n, estilo: kind === 'lateral' ? (PARTIDA.regras.lateral === 'pe' ? 'short' : 'throw') : kind === 'escanteio' ? 'cross' : 'long', margem: -1 }; }
+  if (!best) { const n = nearestOf(teamOf(p).filter((t) => !t.out && t !== p), p).p; best = { alvo: n, estilo: kind === 'lateral' ? (PARTIDA.regras.lateral === 'pe' ? 'pe' : 'throw') : kind === 'escanteio' ? 'cross' : 'long', margem: -1 }; }
   return best;
 }
 function pickSetPieceTarget(p, kind) { const r = escolherReposicao(p, kind); p._estiloRepo = r.estilo; return r.alvo; }
@@ -16429,7 +16463,7 @@ function apitoFinal() {
     const usados = new Set(), usa = (p) => usados.add(p);
     const livresDe = (t) => linha(t).filter((p) => !usados.has(p));
     const perto = (a, L) => L.slice().sort((x, y) => dist2D(x, a) - dist2D(y, a));
-    const CELEB_FIM = Object.keys(CELEBRACOES).filter((k) => !CELEBRACOES[k].controlado);
+    const CELEB_FIM = Object.keys(CELEBRACOES).filter((k) => !CELEBRACOES[k].controlado && !CELEBRACOES[k].cartao);   // (7.6.11) nada de tirar a camisa no apito final
     const aperto = (a, b, t0) => {                                      // a e b vão um até o outro e apertam a mão (cada um um pouco para a esquerda: as mãos direitas se encontram)
       for (const q of [a, b]) if (q.lamento) q.lamento = 'cintura';     // quem vai cumprimentar fica de pé (mão na cintura) até a hora
       const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2; let ux = b.x - a.x, uz = b.z - a.z; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
@@ -17455,7 +17489,7 @@ function updateYaw(rdt) {
     // (7.6.3) MAS NÃO enquanto você segura o direcional: a câmera girando atrás de você mudava o "para cima" da tela no meio da corrida
     //   e o controle parecia travado (segurando para o lado, ele acabava sempre correndo para o fundo). Segurando, a câmera só
     //   acompanha (anda junto, sem girar) e o direcional vale direto para a tela; soltou (ou é a animação da comemoração), ela vira.
-    const sp = Math.hypot(user.vx, user.vz), segurando = readMove().mag > 0.01 && !(user.celeb && !CELEBRACOES[user.celeb.name].controlado);
+    const sp = Math.hypot(user.vx, user.vz), segurando = readMove().mag > 0.01 && !(user.celeb && !CELEBRACOES[user.celeb.name].controlado && !CELEBRACOES[user.celeb.name].anda);
     want = sp > 1.5 && !segurando ? Math.atan2(user.vz, user.vx) : cam.yaw; rapidez = 4.2;
   } else if (cam.mode === 'livre') return;               // (7.4.13) câmera livre: quem gira é você (arrastando a tela)
   else if (cam.mode === 'frente') want = 0;
@@ -18224,7 +18258,7 @@ function syncMeshes(dt) {
         p.rollAviao = lerp(p.rollAviao || 0, roll, Math.min(1, dt * 8));
         P = { y: 0, lean: sp > 0.5 ? -0.18 : -0.05, roll: p.rollAviao * ab, aLz: 0, aRz: 0, aLx: lerp(0.2, 1.5, ab), aRx: lerp(-0.2, -1.5, ab), lLz: 0, lRz: 0 };
         corre = sp > 0.5 ? Math.sin(p.anim) * 0.9 : 0;
-      }
+      } else if (p.isUser && c.anda) corre = sp > 0.5 ? Math.sin(p.anim) * 0.9 : 0;   // (7.6.11) as pernas acompanham o seu movimento
       if (P.yaw === undefined) P = Object.assign({}, POSE0, P);       // (o aviãozinho controlado monta a pose na mão)
       aplicarPoseCeleb(m, c, P, corre, { x: p.x, y: 0, z: p.z }, p.angle); p.celebP = P;   // (7.1.9) a mesma função da loja (cambalhotas, giros...)
     } else if (p.celebP) { p.celebP = null; m.raiz.rotation.order = 'YXZ'; m.raiz.rotation.x = 0; m.raiz.rotation.z = 0; m.corpo.rotation.y = 0; }   // (a ordem do boneco: gira e depois inclina; com 'XYZ' as quedas e os mergulhos depois de comemorar inclinavam em volta do eixo do campo)
@@ -18268,7 +18302,7 @@ function syncMeshes(dt) {
     if (p.perda) aplicarPerda(p, m);
     if (p.impacto) aplicarImpacto(p, m);
     if (p.driblePose) aplicarDriblePose(p, m); else if (m.pernaE.rotation.x || m.pernaD.rotation.x) { m.pernaE.rotation.x = 0; m.pernaD.rotation.x = 0; }
-    if (p.celeb && p.celebP) { aplicarPoseCelebExtras(m, p.celebP); if (!(p.isUser && CELEBRACOES[p.celeb.name].controlado)) celebNoChao(m, CELEBRACOES[p.celeb.name], p.celeb.t, p.celebP); }   // (7.1.9) cotovelos, cabeça e pernas para o lado; (7.4.14) os pés no chão
+    if (p.celeb && p.celebP) { aplicarPoseCelebExtras(m, p.celebP); if (!(p.isUser && (CELEBRACOES[p.celeb.name].controlado || CELEBRACOES[p.celeb.name].anda))) celebNoChao(m, CELEBRACOES[p.celeb.name], p.celeb.t, p.celebP); }   // (7.1.9) cotovelos, cabeça e pernas para o lado; (7.4.14) os pés no chão
     if (p.celeb && CELEBRACOES[p.celeb.name].aoQuadro) CELEBRACOES[p.celeb.name].aoQuadro(p, m, p.celeb.t);   // (7.6.6) tirar a camisa: troca o boneco e leva a camisa na mão
     else if (p.semCamisa) moverCamisaNaMao(p, m, 9);
     if (p.bloqueio) aplicarBloqueio(p, m); else if (m.cabeca.rotation.y) m.cabeca.rotation.y = 0;
@@ -19157,7 +19191,7 @@ function montarEstadio() {
   buildGoal(-1); buildGoal(1);
   if (PARTIDA.campo.visual === 'futsal') BANCOS.length = 0; else construirBancos();   // quadra de futsal: sem banco
   montarCones();
-  for (const sp of spares) sp.mesh.position.set(sp.side * (HALF_L + 1.6), 0.5 + CONFIG.BALL_R, GOAL_HALF + 2.5);
+  for (const sp of spares) sp.mesh.position.set(sp.side * (HALF_L + recuoReserva(1.6)), 0.5 + CONFIG.BALL_R, GOAL_HALF + 2.5);
 }
 
 // ---------------------------------------------------------------------

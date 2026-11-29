@@ -584,6 +584,9 @@
     'Ah... obrigada pelo convite, mas acho que não vai dar. Fica pra uma próxima, tá?': ['Ah... thanks for the invite, but I don’t think I can. Maybe next time, okay?', 'Ah... gracias por la invitación, pero creo que no voy a poder. Para la próxima, ¿sí?', 'Ah... grazie dell’invito, ma credo di non poter venire. Alla prossima, va bene?', 'Ah... merci pour l’invitation, mais je crois que je ne pourrai pas. Une prochaine fois, d’accord ?'],
     'Haha, achei que você ia me chamar para um encontro... mas isso também serve!': ['Haha, I thought you were going to ask me on a date... but this works too!', 'Jaja, pensé que me ibas a invitar a una cita... ¡pero esto también sirve!', 'Haha, pensavo che mi avresti chiesto un appuntamento... ma va bene anche così!', 'Haha, je pensais que tu allais m’inviter à un rendez-vous... mais ça me va aussi !'],
     'Sério? Eu topo! Faz tempo que eu não jogo.': ['Really? I’m in! I haven’t played in a while.', '¿En serio? ¡Me apunto! Hace tiempo que no juego.', 'Davvero? Ci sto! È da tanto che non gioco.', 'Sérieux ? Je suis partante ! Ça fait longtemps que je n’ai pas joué.'],
+    'Oi, {0}! Só tô esperando começar... e o colete pra eu vestir!': ['Hi, {0}! Just waiting for it to start... and for a bib to put on!', '¡Hola, {0}! Solo estoy esperando que empiece... ¡y el peto para ponérmelo!', 'Ciao, {0}! Sto solo aspettando che inizi... e la casacca da mettere!', 'Salut, {0} ! J’attends juste que ça commence... et la chasuble à enfiler !'],
+    'Fechei o café mais cedo hoje! Agora é só esperar o jogo começar e me darem um colete.': ['I closed the café early today! Now I just need the game to start and someone to hand me a bib.', '¡Hoy cerré el café más temprano! Ahora solo falta que empiece el partido y que me den un peto.', 'Oggi ho chiuso il bar prima! Ora devo solo aspettare che inizi la partita e che mi diano una casacca.', 'J’ai fermé le café plus tôt aujourd’hui ! Maintenant il ne reste qu’à attendre le début du match et qu’on me donne une chasuble.'],
+    'Tô aqui esperando a galera, {0}! Já até alonguei. Só falta o colete.': ['Waiting for the crew here, {0}! I’ve even stretched already. All I need is the bib.', '¡Aquí esperando a la banda, {0}! Hasta ya estiré. Solo falta el peto.', 'Sono qui ad aspettare la compagnia, {0}! Mi sono già pure riscaldata. Manca solo la casacca.', 'J’attends la bande ici, {0} ! Je me suis même déjà étirée. Il ne manque que la chasuble.'],
     'Pode deixar: no dia eu fecho o café no horário e vou direto pra lá!': ['Count on me: on the day I’ll close the café on time and go straight there!', '¡Cuenta conmigo: ese día cierro el café a tiempo y voy directo!', 'Contaci: quel giorno chiudo il bar in tempo e vengo dritta lì!', 'Compte sur moi : ce jour-là je ferme le café à l’heure et j’y vais direct !'],
     'Minha casa': ['My place', 'Mi casa', 'Casa mia', 'Chez moi'],
     'o restaurante': ['the restaurant', 'el restaurante', 'il ristorante', 'le restaurant'], 'a pizzaria': ['the pizzeria', 'la pizzería', 'la pizzeria', 'la pizzeria'], 'a minha casa': ['my place', 'mi casa', 'casa mia', 'chez moi'],
@@ -3058,6 +3061,7 @@
     const subiu = S.ultimaEvolucao ? S.ultimaEvolucao.txt : '';           // (7.1.14) a evolução agora é a evoluirPartida (chamada no registrarCarreira)
     const primeiroRacha = !(f.jogos | 0) && !fsal().convidado;           // o 1º racha: o Biel estava assistindo e convida para o futsal
     A.feito = true; f.jogos = (f.jogos | 0) + 1; d.precisaBanho = true; if (!f.primeiroDia) f.primeiroDia = d.dia;
+    if (comLucia && d.luciaJogo) d.luciaJogo.feito = true;            // (7.6.11) jogou: a Lúcia da rua some (a da cena volta para casa)
     tickHorario(1 / H_POR_S);                                          // sai da partida 1h depois
     f.joaoSai = d.hora;                                                // o João volta para casa a partir de agora
     S.missao = ''; recolherMissao(); definirMarca(null);
@@ -3080,7 +3084,7 @@
       else if (av === 'bem') await fala('caio', T('Mandou muito bem hoje! A gente joga aqui toda segunda e quarta. Aparece, que eu gostei do seu jogo!'));
       else if (av === 'ok') await fala('caio', T('Jogou direitinho! Dá pra melhorar, mas tá no caminho. A gente joga aqui toda segunda e quarta: aparece!'));
       else await fala('caio', T('Hoje não foi o seu dia, hein? Mas a gente joga aqui toda segunda e quarta. Aparece pra aprender: futebol se aprende jogando!'));
-      if (comLucia) { await fala('lucia', Tf('Foi muito divertido, {0}! Obrigada por me chamar.', nomeJog())); d.luciaJogo = null; }
+      if (comLucia) await fala('lucia', Tf('Foi muito divertido, {0}! Obrigada por me chamar.', nomeJog()));
       if (BI) await conviteBielRacha(BI, J);
       if (subiu) await fala('jog', Tf('Sinto que estou evoluindo: {0}.', subiu));
       await fala('jog', T('Ufa... depois dessa eu preciso tomar um banho.'));
@@ -3551,6 +3555,7 @@
     const subiu = S.ultimaEvolucao ? S.ultimaEvolucao.txt : '';           // (7.1.14) a evolução agora é a evoluirPartida (chamada no registrarCarreira)
     const primeiro = !F.convidado;
     F.jogos = (F.jogos | 0) + 1; F.jogouDia = d.dia; F.convidado = true; d.precisaBanho = true;
+    if (comLucia && d.luciaJogo) d.luciaJogo.feito = true;            // (7.6.11)
     tickHorario(1 / H_POR_S);                                          // sai da partida 1h depois
     if (/futsal/i.test(S.missao || '')) { S.missao = ''; recolherMissao(); definirMarca(null); }
     // a cena depois do jogo: na frente do portão da quadra, com o Biel
@@ -3558,7 +3563,7 @@
     if (!S.biel) criarBiel();
     const B = S.biel; if (B.via) { B.via = null; B.tipo = B.tipoFixo || 'parado'; B.indoEmbora = false; } B.andando = false; B.m.raiz.visible = true; B.x = BIEL.x; B.z = BIEL.z; B.yaw = B.yawAlvo = Math.atan2(-(J.z - B.z), J.x - B.x);
     J.yaw = J.yawAlvo = Math.atan2(-(B.z - J.z), B.x - J.x); S.cam.snap = true;
-    const LJ = comLucia ? luciaDepoisDoJogo(BIEL.x - 0.5, BIEL.z + 0.9, J, ['#1f7a4d', '#1c1c1f', '#f2f2ee', '#f2f2ee']) : null;
+    const LJ = comLucia ? luciaDepoisDoJogo(BIEL.x - 0.6, BIEL.z - 0.95, J, ['#1f7a4d', '#1c1c1f', '#f2f2ee', '#f2f2ee']) : null;   // (7.6.11) na calçada: antes ficava dentro da grade da quadra e travava lá para sempre
     Musica.tocar('jazz');
     await preto(false, 900);
     try {
@@ -3568,7 +3573,7 @@
         : av === 'ok' ? Tf('Boa, {0}! Jogou direitinho hoje.', nome) : Tf('Valeu, {0}! Hoje não encaixou muito, mas futsal é assim mesmo.', nome));
       if (primeiro) await fala('biel', T('A gente joga aqui toda terça e quinta. Cola com a gente sempre que quiser!'));
       else await fala('biel', T('Terça e quinta tem mais, hein? Te espero!'));
-      if (comLucia) { await fala('lucia', Tf('Foi muito divertido, {0}! Obrigada por me chamar.', nomeJog())); d.luciaJogo = null; }
+      if (comLucia) await fala('lucia', Tf('Foi muito divertido, {0}! Obrigada por me chamar.', nomeJog()));
       if (subiu) await fala('jog', Tf('Sinto que estou evoluindo: {0}.', subiu));
       await fala('jog', T('Ufa... depois dessa eu preciso tomar um banho.'));
       Dialogo.esconder();
@@ -3595,8 +3600,11 @@
   //   A posição dela na rua sai direto da hora (sem estado): funciona também ao carregar e ao sair de dentro de um lugar.
   const H_CAFE_ABRE = 8, H_CAFE_FECHA = 16, H_LUCIA_SAI = 17, H_LUCIA_CHEGA = 7 + 50 / 60, VEL_LUCIA = 2.0;   // fecha às 16h; a Lúcia fecha o caixa e sai às 17h
   // no dia em que a Lúcia combinou de jogar, ela fecha o café 1h antes do jogo e sai 45 min antes (nunca depois do horário normal)
-  const cafeFecha = () => (luciaJogaHoje() ? Math.max(H_CAFE_ABRE + 0.5, Math.min(H_CAFE_FECHA, horaDoFutebol() - 1)) : H_CAFE_FECHA);
-  const luciaSai = () => (luciaJogaHoje() ? Math.max(H_CAFE_ABRE + 0.75, Math.min(H_LUCIA_SAI, horaDoFutebol() - 0.75)) : H_LUCIA_SAI);
+  //   (7.6.11) agora ela vai ANDANDO do café até o jogo: sai a tempo de chegar meia hora antes (o tempo da caminhada conta) e fecha o café
+  //   15 min antes de sair
+  const idaLuciaJogo = () => { const L = luciaJogo(); if (!L) return 0; const RJ = rotasLuciaJogo(L.tipo); return RJ ? RJ.ida.dur : 0; };
+  const cafeFecha = () => (luciaJogaHoje() ? Math.max(H_CAFE_ABRE + 0.5, Math.min(H_CAFE_FECHA, horaDoFutebol() - 0.75 - idaLuciaJogo())) : H_CAFE_FECHA);
+  const luciaSai = () => (luciaJogaHoje() ? Math.max(H_CAFE_ABRE + 0.75, Math.min(H_LUCIA_SAI, horaDoFutebol() - 0.5 - idaLuciaJogo())) : H_LUCIA_SAI);
   const cafeAberto = () => S.dados.hora >= H_CAFE_ABRE && S.dados.hora < cafeFecha();
   const luciaNoCafe = () => S.dados.hora >= H_LUCIA_CHEGA && S.dados.hora < luciaSai();
   function rotaLucia() { return S.rotaLucia || (S.rotaLucia = rotaCasaPorta('alves', 'cafeteria', VEL_LUCIA)); }
@@ -3655,7 +3663,68 @@
   function criarLuciaRua(f2) {
     const A = criarLucia(f2); A.tipo = 'luciaRua'; S.npcs.push(A); S.luciaRua = A; sumirV(A);
   }
+  // (7.6.11) NO DIA DO JOGO COMBINADO (sintético ou futsal): ela fecha o café mais cedo (cafeFecha), sai (luciaSai) e vai ANDANDO até o
+  //   portão do jogo, espera lá (dá para falar com ela: "só esperando começar e o colete") e, se o jogo não acontece, volta andando
+  //   para casa quando a galera desiste. Jogou: some (está na partida) e depois do jogo é a da cena que volta para casa (luciaVaiParaCasa).
+  //   Como o resto da rotina dela, a posição sai da hora.
+  const LUCIA_ESPERA = [
+    'Oi, {0}! Só tô esperando começar... e o colete pra eu vestir!',
+    'Fechei o café mais cedo hoje! Agora é só esperar o jogo começar e me darem um colete.',
+    'Tô aqui esperando a galera, {0}! Já até alonguei. Só falta o colete.',
+  ];
+  function pontoLuciaJogo(tipo) {
+    if (tipo === 'futsal') return { x: BIEL.x + 0.9, z: BIEL.z - 0.75, yaw: Math.PI / 2 };   // do lado do Biel, na calçada (a grade da quadra fica atrás)
+    const P = sintetico(); return P ? { x: P.x - 1.65, z: P.z - 0.4, yaw: Math.PI / 2 } : null;   // ao lado do portão do sintético, perto do João
+  }
+  function rotaDePontos(pts, vel) { const acc = [0]; for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z)); const L = acc[acc.length - 1] || 0.01; return { pts, acc, L, dur: L / vel * H_POR_S }; }
+  function rotasLuciaJogo(tipo) {
+    S.rotasLuciaJogo = S.rotasLuciaJogo || {};
+    if (S.rotasLuciaJogo[tipo]) return S.rotasLuciaJogo[tipo];
+    const P = pontoLuciaJogo(tipo), C = PORTAS.find((p) => p.nome === 'cafeteria'); if (!P || !C || !S.rede) return null;
+    let ida = null, volta = null;
+    try { ida = rotaDePontos([{ x: C.x, z: C.z }].concat(rotaGente(C.x, C.z, P.x, P.z)).concat([{ x: P.x, z: P.z }]), VEL_LUCIA); } catch (e) { ida = null; }
+    try { volta = rotaCasaPonto('alves', P.x, P.z, VEL_LUCIA); if (volta) { volta.pts.push({ x: P.x, z: P.z }); volta = rotaDePontos(volta.pts, VEL_LUCIA); } } catch (e) { volta = null; }
+    return ida && volta ? (S.rotasLuciaJogo[tipo] = { ida, volta, P }) : null;
+  }
+  // null: dia normal (ou ainda antes de ela sair do café) · { modo: 'some' } · { modo: 'anda', R, k, ida } · { modo: 'espera', P }
+  function luciaJogoAgora() {
+    const L = luciaJogo(), d = S.dados, h = d.hora; if (!L || L.dia !== (d.dia || 1)) return null;
+    const sai = luciaSai(); if (h < sai) return null;
+    if (L.feito) return { modo: 'some' };
+    const RJ = rotasLuciaJogo(L.tipo); if (!RJ) return null;
+    const chega = sai + RJ.ida.dur, fim = Math.max(chega, horaDoFutebol() + (L.tipo === 'futsal' ? 1 : 1.5));
+    if (h < chega) return { modo: 'anda', R: RJ.ida, k: (h - sai) / RJ.ida.dur, ida: true };
+    if (h < fim) return { modo: 'espera', P: RJ.P };
+    if (h < fim + RJ.volta.dur) return { modo: 'anda', R: RJ.volta, k: 1 - (h - fim) / RJ.volta.dur, ida: false };
+    return { modo: 'some' };
+  }
+  const luciaEsperandoJogo = () => !!(S.luciaRua && !S.luciaRua.oculto && S.luciaRua.estado === 'espera');
+  function alvosLuciaJogo(v) {
+    const A = S.luciaRua; if (S.dentro || !luciaEsperandoJogo()) return;
+    v.push({ x: A.x, z: A.z, r: 2.1, txt: T('Falar com a Lúcia'), fn: conversarLuciaJogo, y: 2.7, pri: true });
+  }
+  async function conversarLuciaJogo() {
+    const A = S.luciaRua, J = S.jog; if (!A) return;
+    A.fala = true; A.yawAlvo = Math.atan2(-(J.z - A.z), J.x - A.x); J.yawAlvo = Math.atan2(-(A.z - J.z), A.x - J.x);
+    S.falantesExtra = S.falantesExtra || {}; const antes = S.falantesExtra.lucia; S.falantesExtra.lucia = { A, nome: T('Lúcia Alves'), voz: 0 };
+    try { S.luciaEsperaI = ((S.luciaEsperaI | 0) + 1) % LUCIA_ESPERA.length; await fala('lucia', Tf(LUCIA_ESPERA[S.luciaEsperaI], nomeJog())); Dialogo.esconder(); }
+    finally { A.fala = false; if (antes) S.falantesExtra.lucia = antes; else delete S.falantesExtra.lucia; }
+  }
   function tickLuciaRua(A, dt = 1 / 60) {
+    const LJ = luciaJogoAgora();
+    if (LJ) {
+      if (LJ.modo === 'some') { if (!A.oculto) { sumirV(A); A.andando = false; } A.estado = null; return; }
+      if (LJ.modo === 'espera') {
+        const P = LJ.P; if (A.oculto) surgirV(A, P.x, P.z, P.yaw);
+        A.x = P.x; A.z = P.z; A.andando = false; A.correndo = false; A.estado = 'espera';
+        if (S.modo === 'livre' && !A.fala) A.yawAlvo = Math.hypot(S.jog.x - A.x, S.jog.z - A.z) < 4 ? Math.atan2(-(S.jog.z - A.z), S.jog.x - A.x) : P.yaw;   // olha para quem chega perto
+        return;
+      }
+      const p = A.oculto ? pontoNaRota(LJ.R, LJ.k) : pontoComDesvio(A, LJ.R, LJ.k, LJ.ida, VEL_LUCIA, dt); if (A.oculto) { surgirV(A, p.x, p.z, p.yaw); A.atrasoM = 0; A.offDJ = 0; }
+      A.x = p.x; A.z = p.z; A.yawAlvo = LJ.ida ? p.yaw : p.yaw + Math.PI; A.andando = true; A.correndo = !!p.pressa; A.vel = VEL_LUCIA * (p.pressa ? DJ.PRESSA : 1); A.estado = 'anda';
+      return;
+    }
+    A.estado = null;
     const R = rotaLucia(), h = S.dados.hora; if (!R) { if (!A.oculto) sumirV(A); return; }
     let k = -1, ida = true; const t0 = H_LUCIA_CHEGA - R.dur;
     if (h >= t0 && h < H_LUCIA_CHEGA) k = (h - t0) / R.dur;
@@ -5479,7 +5548,7 @@
         v.push({ x: e.x, z: e.z, r: e.r, txt: T(e.txt), fn: e.acao === 'ficha' ? abrirFicha : e.acao === 'farmacia' ? abrirFarmacia : e.acao === 'caixa' ? falarComLucia : async () => {}, y: 2.4 });   // acao:'caixa' = caixa da cafeteria (Lúcia Alves)
       }
       alvosTurno(v);
-    } else if (S.interiores) { alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosPortaLucia(v); alvosRacha(v); if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
+    } else if (S.interiores) { alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
       if (P.nome === 'cinema' && !cinemaAberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Cinema fechado. Abre às 6h.'), fn: async () => {}, y: 3 }); continue; }   // o cinema abre das 6h às 22h
       if (P.nome === 'barbearia' && !(S.barbearia && S.barbearia.aberto())) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.barbearia ? T('Barbearia fechada. Abre às 8h.') : T('Barbearia'), fn: async () => {}, y: 3 }); continue; }   // a barbearia abre das 8h às 20h (sem o barbearia.js, só o nome)
       if (P.nome === 'pizzaria' && S.pizzaria && !S.pizzaria.aberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Pizzaria fechada. Abre às 17h.'), fn: async () => {}, y: 3 }); continue; }   // (6.1.0) a pizzaria abre das 17h à meia-noite
@@ -6995,7 +7064,7 @@
   async function convidarLuciaJogar() {
     const d = S.dados, js = jogosMistos(); if (!js.length) return;
     const L = luciaJogo();
-    if (L) { await fala('lucia', Tf('Já tá combinado, lembra? Eu vou no dia {0}!', DIAS_SEM[(((L.dia - 1) % 7) + 7) % 7])); Dialogo.esconder(); return; }
+    if (L && !L.feito) { await fala('lucia', Tf('Já tá combinado, lembra? Eu vou no dia {0}!', DIAS_SEM[(((L.dia - 1) % 7) + 7) % 7])); Dialogo.esconder(); return; }
     let J = js[0];
     if (js.length > 1) { const r = await Escolha.mostrar(T('Qual jogo?'), js.map((j) => j.opc)); J = js[r] || js[0]; }
     await fala('jog', Tf('Ei, você não quer jogar {0} com a gente?', J.nome));
@@ -10118,5 +10187,5 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   window.FutebolJS.registrarFase({ id: 'cidade', nome: 'Cidadezinha', nucleoMinimo: '5.0.0', iniciar, encontro: encontroApi,
     icones: { coxa: iconeCoxa, fedor: iconeFedor, comida: nivelComidaDe },   // o fase2.js (o prédio) mostra a fome e o fedor com os mesmos ícones
     _estado: () => S, _planta: { R, PX, PZ, LAGO, PIER, SPAWN },
-    _fns: { novoCliente, pedirGarcom, reorganizarRua, janelaTurma, turmaAgora, turmaVai, idaTurma, missaoTrabalho, missaoBanho, textoMissoes, atendimento, conversarRacha, alvosRacha, linhaAmizade, falaAmizade, precoAmizade, checarAtendimento, abrirFarmacia, tomarRemedio, REMEDIOS, desenharRemedio, aplicarDiaHora, evoluirPartida, prepararDia, processarDias, checarFome, desmaio, chamarLuciaSair, livre, livreNPC, caminhoRede, joaoAgora, tickJoao, conversarJoao, pontoJoaoSintetico, rotaJoao, cruzar, passoNPC, faixaLivre, encontroAgora, despedidaLucia, cenaEncontroPredio, encontroMarcado, cafeAberto, luciaNoCafe, cafeFecha, luciaSai, Amizade, luciaJogaHoje, jogarFutsal, jogarSintetico, tocarCelular, atenderLigacao, perdeuLigacao, agendarHoje, cfgSintetico, horaDoFutebol, lugarDoEmprego, fut, MusicaCafe, SomCafe, interagir, falarComLucia, iniciarTurno, encerrarTurno, abrirBancada, anotarPedido, entregarPedido, clientesDoTurno, rotaLucia, menuBalcao, alvoAtual, alvos, tickDescobertas, gravar, virarDia, madrugada, avisoDormir, entrarEm, sairDoLugar, abrirMapa, fecharMapa, marcarEntrou, PORTAS, vomitar, gotaVomito, fase1Lucia, luciaDepoisDoJogo, criarNPCFixo, irEmbora, chegarDeFora, luciaVaiParaCasa, empregoEscolhido, liberar, TIERS, atributosJogador, apiAcademia, abrirDev, climaDev, dukeDev, comecarPapo, comecarPedra, comecarFoto, comecarSelfieDupla, entrarNaRoda, rodas, fimAtiv, darCel, tirarCel, flashCel, bordaLago, dentroLago, LAGO, tickLojas, viagem, lojaGente, maoDireita, grosseria, falaGrossa, conversaLucia, apresentacaoLuciaVisitante, janelaTurma, turmaAgora, proximaTurma, PORTAS, abrirPorta, dentroDaPorta, irParaArvore, acharSlot, costasAtor, trasNoTronco, cenaConfeitaria, comprarBolo, montarConfeitaria, iconeBolo, BOLOS, CONF, garcom, pedirNamoro, chamarLuciaSair, convidarLuciaJogar, iniciarTurno, encerrarTurno, pegarBoloTurno, bolosAnotados, mostrarAgendaEncontro, falarComLucia, checarFaltaEncontro, alvosPortaLucia, portaCasaLucia, pedirDesculpasLucia, chamarLuciaDeNovo, apiNamoro, dobrarPagamento, regraNoite, apiMercado, reacaoVisual, sigVisual, falaAmizade } });   // (_estado/_planta/_fns: para testes)
+    _fns: { luciaJogoAgora, conversarLuciaJogo, luciaJogo, cafeFecha, luciaSai, novoCliente, pedirGarcom, reorganizarRua, janelaTurma, turmaAgora, turmaVai, idaTurma, missaoTrabalho, missaoBanho, textoMissoes, atendimento, conversarRacha, alvosRacha, linhaAmizade, falaAmizade, precoAmizade, checarAtendimento, abrirFarmacia, tomarRemedio, REMEDIOS, desenharRemedio, aplicarDiaHora, evoluirPartida, prepararDia, processarDias, checarFome, desmaio, chamarLuciaSair, livre, livreNPC, caminhoRede, joaoAgora, tickJoao, conversarJoao, pontoJoaoSintetico, rotaJoao, cruzar, passoNPC, faixaLivre, encontroAgora, despedidaLucia, cenaEncontroPredio, encontroMarcado, cafeAberto, luciaNoCafe, cafeFecha, luciaSai, Amizade, luciaJogaHoje, jogarFutsal, jogarSintetico, tocarCelular, atenderLigacao, perdeuLigacao, agendarHoje, cfgSintetico, horaDoFutebol, lugarDoEmprego, fut, MusicaCafe, SomCafe, interagir, falarComLucia, iniciarTurno, encerrarTurno, abrirBancada, anotarPedido, entregarPedido, clientesDoTurno, rotaLucia, menuBalcao, alvoAtual, alvos, tickDescobertas, gravar, virarDia, madrugada, avisoDormir, entrarEm, sairDoLugar, abrirMapa, fecharMapa, marcarEntrou, PORTAS, vomitar, gotaVomito, fase1Lucia, luciaDepoisDoJogo, criarNPCFixo, irEmbora, chegarDeFora, luciaVaiParaCasa, empregoEscolhido, liberar, TIERS, atributosJogador, apiAcademia, abrirDev, climaDev, dukeDev, comecarPapo, comecarPedra, comecarFoto, comecarSelfieDupla, entrarNaRoda, rodas, fimAtiv, darCel, tirarCel, flashCel, bordaLago, dentroLago, LAGO, tickLojas, viagem, lojaGente, maoDireita, grosseria, falaGrossa, conversaLucia, apresentacaoLuciaVisitante, janelaTurma, turmaAgora, proximaTurma, PORTAS, abrirPorta, dentroDaPorta, irParaArvore, acharSlot, costasAtor, trasNoTronco, cenaConfeitaria, comprarBolo, montarConfeitaria, iconeBolo, BOLOS, CONF, garcom, pedirNamoro, chamarLuciaSair, convidarLuciaJogar, iniciarTurno, encerrarTurno, pegarBoloTurno, bolosAnotados, mostrarAgendaEncontro, falarComLucia, checarFaltaEncontro, alvosPortaLucia, portaCasaLucia, pedirDesculpasLucia, chamarLuciaDeNovo, apiNamoro, dobrarPagamento, regraNoite, apiMercado, reacaoVisual, sigVisual, falaAmizade } });   // (_estado/_planta/_fns: para testes)
 })();

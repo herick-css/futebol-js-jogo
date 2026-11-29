@@ -312,7 +312,11 @@
   //        uni (uniforme do motor), jogadores: [{ ...aparência, numero, nomeCamisa, voce }], trofeu, cores, io: { preto, esperar } }
   async function campeao(o) {
     const io = o.io, s = o.lado || 1, L = [], extras = [];
-    montarPartida(o.cfg); kickoff(0); G.state = 'menu'; snapCamera();
+    // (7.6.11) SEM APITO NA FESTA: o kickoff() apitava a saída de bola (e a cena 1 apitava de novo) — as cenas vêm uma depois da outra,
+    //   sem juiz. __semApito guarda o apito da saída como "pendente" e ele é descartado aqui.
+    const semApitoAntes = window.__semApito; window.__semApito = true;
+    try { montarPartida(o.cfg); kickoff(0); } finally { window.__semApito = semApitoAntes; window.__apitoPendente = false; }
+    G.kickoffPending = null; G.state = 'menu'; snapCamera();
     const voltaHud = esconderHudPartida();
     const lista = o.jogadores.slice(), iv = Math.max(0, lista.findIndex((j) => j.voce)), voce = jogador(L, o.uni, lista[iv]);
     const outros = lista.filter((j, i) => i !== iv).map((j) => jogador(L, o.uni, j));
@@ -342,7 +346,6 @@
       const N = outros.length + 1, roda = [voce].concat(outros);
       roda.forEach((A, i) => { const a = i / N * Math.PI * 2; A.x = Math.cos(a) * 1.5; A.z = ZC + Math.sin(a) * 1.5; A.pose = 'pula'; virar(A, 0, ZC); });
       corta({ p: [-3.8, 1.0, ZC - s * 5.4], p2: [3.0, 1.15, ZC - s * 5.6], t: [0, 1.2, ZC], dur: 3.4 }); torcida();
-      try { Som.apito(0.5); } catch (e) { /* nada */ }
       await io.preto(false, 500); await io.esperar(3300);
       // 2) o jogador de joelhos, os outros gritando atrás dele
       voce.x = 0; voce.z = ZC - s * 0.6; voce.pose = 'ajoelha'; virar(voce, 0, ZC - s * 5);

@@ -886,10 +886,10 @@
     lago.rotation.x = -Math.PI / 2; lago.position.set((xL0 + xL1) / 2, -0.005, 0); (E.extras = E.extras || []).push(lago);
     caixa(E.L, xL0 - 2, 0.15, 0, 4, 0.3, 900, 0xa9a394, 0, ['y0']);       // a orla do lado do estádio
     for (let z = -440; z <= 440; z += 12) if (Math.abs(z) > E.pegada[1] + 30) arvore(E.L, xL0 - 2, z, 3, 1, 0x3d7a36);
-    for (let k = 0; k < 17; k++) {
-      const z = -220 + k * 27.5, h = 12 + hash(k, 9, 9) * 12, x = xM - 6 + hash(k, 4, 4) * 8;
-      caixa(E.L, x, h / 2, z, 30, h, 30, k % 2 ? 0x4f7a3c : 0x5a8744);
-      for (let t = 0; t < 3; t++) arvore(E.L, x - 9 + t * 9, z + (t - 1) * 8, h - 0.5, 1.3, 0x3d6f33);
+    for (let k = 0; k < 17; k++) {   // (7.6.11) os morros arredondados (eram caixas de 30 m) com a mata no alto
+      const z = -220 + k * 27.5, h = 12 + hash(k, 9, 9) * 12, x = xM - 4 + hash(k, 4, 4) * 3;   // entre o lago e a cidade (E.livre)
+      const alt = morro(E, x, z, 16 + hash(k, 5, 5) * 3, 17 + hash(k, 6, 6) * 4, h, k % 2 ? 0x4f7a3c : 0x5a8744);
+      for (let t = 0; t < 4; t++) { const tx = x + (hash(k, t, 21) - 0.5) * 16, tz = z + (hash(k, t, 22) - 0.5) * 16; arvore(E.L, tx, tz, alt(tx, tz) + 1.2 + hash(k, t, 23) * 1.5, 1.2, 0x3d6f33); }
     }
     E.livre = [[xL0 - 4, -999, xM + 18, 999]];
     E.chaoCor = 0x2b5a2e;
@@ -1506,6 +1506,13 @@
   //   op = { recuo, rb, nArc, lados, cantos, dy: [por anel], dz, vao: [por anel], assento(r, i, info, anel), concreto, camarotes,
   //          teto: { lados ('todos' ou lista), cor, baixo, folga, frente, desce }, fora, organizada, forro, corFundo }
   function tribunas(E, op) {
+    if (E.pista) {   // com pista de atletismo em volta: a arquibancada fica do lado de fora da borda da pista, também nos cantos
+      const P = E.pista, rec0 = Math.max(P.ox - E.HL, P.oz - E.HW) + 1;
+      if (op.recuo < rec0) op = Object.assign({}, op, { recuo: rec0 });
+      // as duas curvas são concêntricas na diagonal: com d metros de folga no lado reto, o raio do canto cabe até ro + (√2·d − m)/(√2 − 1)
+      const d = Math.min(E.HL + op.recuo - P.ox, E.HW + op.recuo - P.oz), m = Math.min(0.9, d), lim = P.ro + (Math.SQRT2 * d - m) / (Math.SQRT2 - 1);
+      if (op.rb > lim) op = Object.assign({}, op, { rb: Math.max(1, lim) });
+    }
     const HL = E.HL, HW = E.HW, C = caminho(HL + op.recuo, HW + op.recuo, op.rb, { nArc: op.nArc || 6, passo: op.passo || 4 });
     const fora = op.fora || ((r, i, x, z, lado) => lado === 'x+' && z > 6);
     const org = op.organizada || 'x-';
@@ -1831,37 +1838,96 @@
   function cordilheira(E, op) {
     if (!E.pegada) E.pegada = medir(E);                                  // as montanhas não entram na pegada (o pátio e a cidade não vão até elas)
     const n = op.n || 12, salva = semente; semente = (semente ^ 0x2545f491) >>> 0 || 3;
-    const pico = (x, z, h, r, cor, neve) => {
-      const a = Math.atan2(z, x), q = [[x + Math.cos(a) * r, z + Math.sin(a) * r], [x - Math.sin(a) * r, z + Math.cos(a) * r], [x - Math.cos(a) * r, z - Math.sin(a) * r], [x + Math.sin(a) * r, z - Math.cos(a) * r]];
-      const topo = [x, h, z];
-      for (let k = 0; k < 4; k++) {
-        const p = q[k], s = q[(k + 1) % 4], c = k % 2 ? tom(cor, 0.86) : cor;
-        if (neve > 0) {
-          const t = 1 - neve, pm = [p[0] + (x - p[0]) * t, h * t, p[1] + (z - p[1]) * t], sm = [s[0] + (x - s[0]) * t, h * t, s[1] + (z - s[1]) * t];
-          face(E.L, [p[0], -0.2, p[1]], [s[0], -0.2, s[1]], sm, pm, [x, h * 0.3, z], c);
-          face(E.L, pm, sm, topo, topo, [x, h * 0.5, z], k % 2 ? 0xdfe6ee : 0xf6f8fb);
-        } else face(E.L, [p[0], -0.2, p[1]], [s[0], -0.2, s[1]], topo, topo, [x, h * 0.3, z], c);
+    // (7.6.11) a base de cada montanha fica do lado de fora do caminho da câmera da apresentação (que voa até ~1,1·(1,75·pegada + 70)):
+    //   antes elas nasciam a 200 m e entravam na cidade, nas casas e na frente da câmera. Os quarteirões que a base cobre não são
+    //   construídos (E.montes, lido pelo entorno)
+    const rCam = (Math.max(E.pegada[0], E.pegada[1]) * 1.75 + 70) * 1.1 + 18, montes = E.montes || (E.montes = []);
+    // a montanha: anéis irregulares (base, encosta, ombro) com o cume fora do centro, em facetas; a neve desce em línguas pelas facetas
+    const pico = (a, dMin, h, r, cor, neve) => {
+      const d = Math.max(dMin, rCam + r * 1.1), x = Math.cos(a) * d, z = Math.sin(a) * d, m = 9, g0 = rnd() * Math.PI * 2;
+      montes.push({ x, z, r: r * 1.12 });
+      const ox = (rnd() - 0.5) * r * 0.3, oz = (rnd() - 0.5) * r * 0.3, fr = [0, 0.4, 0.72], esc = [1, 0.58, 0.27];
+      const aneis = fr.map((f, j) => {
+        const pts = [];
+        for (let k = 0; k < m; k++) {
+          const g = g0 + (k + (rnd() - 0.5) * 0.55) / m * Math.PI * 2, rr = r * esc[j] * (0.78 + rnd() * 0.32);
+          pts.push([x + ox * f + Math.cos(g) * rr, j === 0 ? -0.3 : h * (f + (rnd() - 0.5) * 0.1), z + oz * f + Math.sin(g) * rr]);
+        }
+        return pts;
+      });
+      const cume = [x + ox, h, z + oz], dentro = [x + ox * 0.4, h * 0.25, z + oz * 0.4], yNeve = neve > 0 ? h * (1 - neve) : Infinity;
+      const corDe = (y, j) => (y > yNeve * (0.9 + rnd() * 0.2) ? (rnd() < 0.5 ? 0xe4eaf1 : 0xf6f8fb) : tom(cor, (j === 0 ? 0.9 : j === 1 ? 0.97 : 1.04) + (rnd() - 0.5) * 0.12));
+      for (let j = 0; j < 3; j++) for (let k = 0; k < m; k++) {
+        const A = aneis[j], p = A[k], q = A[(k + 1) % m];
+        if (j < 2) {
+          const B = aneis[j + 1], s2 = B[(k + 1) % m], t = B[k];
+          face(E.L, p, q, s2, s2, dentro, corDe((p[1] + q[1] + s2[1]) / 3, j));
+          face(E.L, p, s2, t, t, dentro, corDe((p[1] + s2[1] + t[1]) / 3, j));
+        } else face(E.L, p, q, cume, cume, dentro, corDe((p[1] + q[1] + h) / 3, j));
       }
     };
     const a0 = op.ang, ab = (op.abre || 50) / GRAU;
     for (let i = 0; i < n; i++) {
-      const a = a0 - ab + 2 * ab * (i + rnd() * 0.6) / n, d = op.dist + rnd() * 40, h = op.alt * (0.55 + rnd() * 0.5), r = h * (1.1 + rnd() * 0.5);
-      pico(Math.cos(a) * d, Math.sin(a) * d, h, r, mistura(op.cor || 0x6f7a62, 0x8a8f96, rnd() * 0.4), (op.neve || 0) * (h > op.alt * 0.8 ? 1 : 0.45));
-      if (rnd() < 0.6) { const d2 = d - 30 - rnd() * 20, a2 = a + (rnd() - 0.5) * 0.08, h2 = h * 0.45; pico(Math.cos(a2) * d2, Math.sin(a2) * d2, h2, h2 * 1.5, tom(op.cor || 0x6f7a62, 0.9), 0); }
+      const a = a0 - ab + 2 * ab * (i + rnd() * 0.6) / n, d = op.dist + rnd() * 40, h = op.alt * (0.55 + rnd() * 0.5), r = h * (1.05 + rnd() * 0.4);
+      pico(a, d, h, r, mistura(op.cor || 0x6f7a62, 0x8a8f96, rnd() * 0.4), (op.neve || 0) * (h > op.alt * 0.8 ? 1 : 0.45));
+      if (rnd() < 0.6) { const a2 = a + (rnd() - 0.5) * 0.08, h2 = h * 0.45; pico(a2, 0, h2, h2 * 1.5, tom(op.cor || 0x6f7a62, 0.9), 0); }   // o morro da frente
     }
-    if (op.grande) pico(Math.cos(a0) * (op.dist + 60), Math.sin(a0) * (op.dist + 60), op.grande, op.grande * 1.2, 0x7a7f86, 0.42);   // o pico maior (nevado)
+    if (op.grande) pico(a0, op.dist + 120, op.grande, op.grande * 1.05, 0x7a7f86, 0.42);   // o pico maior (nevado)
     semente = salva;
+  }
+  // (7.6.11) um morro arredondado em facetas (para as matas e os morros verdes): anéis irregulares cada vez mais estreitos e o topo
+  //   chato. Devolve alt(x, z): a altura do chão do morro naquele ponto (para pôr as árvores em cima, e não enterradas nem voando)
+  function morro(E, x, z, rx, rz, h, cor) {
+    const m = 10, g0 = rnd() * Math.PI * 2, fr = [0, 0.5, 0.84, 1], esc = [1, 0.74, 0.44, 0.16], aneis = [];
+    for (let j = 0; j < fr.length; j++) {
+      const pts = [];
+      for (let k = 0; k < m; k++) {
+        const g = g0 + (k + (rnd() - 0.5) * 0.4) / m * Math.PI * 2, e = esc[j] * (0.88 + rnd() * 0.2);
+        pts.push([x + Math.cos(g) * rx * e, j === 0 ? -0.2 : h * fr[j] * (0.95 + rnd() * 0.1), z + Math.sin(g) * rz * e]);
+      }
+      aneis.push(pts);
+    }
+    const dentro = [x, h * 0.3, z];
+    for (let j = 0; j < fr.length - 1; j++) for (let k = 0; k < m; k++) {
+      const A = aneis[j], B = aneis[j + 1], p = A[k], q = A[(k + 1) % m], s2 = B[(k + 1) % m], t = B[k];
+      face(E.L, p, q, s2, s2, dentro, tom(cor, 0.94 + rnd() * 0.12));
+      face(E.L, p, s2, t, t, dentro, tom(cor, 0.94 + rnd() * 0.12));
+    }
+    const topo = aneis[fr.length - 1], cy = topo.reduce((a, p) => a + p[1], 0) / m;
+    for (let k = 0; k < m; k++) face(E.L, topo[k], topo[(k + 1) % m], [x, cy, z], [x, cy, z], [x, -10, z], tom(cor, 1.05));
+    return (px, pz) => {   // o perfil médio dos anéis (uma elipse), um pouco para baixo (a árvore entra no chão, não flutua)
+      const r = Math.hypot((px - x) / rx, (pz - z) / rz);
+      for (let j = 0; j < fr.length - 1; j++) if (r >= esc[j + 1]) { const u = (esc[j] - r) / (esc[j] - esc[j + 1]); return Math.max(0, h * (fr[j] + (fr[j + 1] - fr[j]) * Math.max(0, u)) * 0.88 - 0.3); }
+      return h * 0.95;
+    };
   }
   // a pista de atletismo (vermelha, com as raias brancas) entre o campo e as arquibancadas
   function pistaAtletismo(E, ax, az, rb, larg, cor) {
-    // a curva da pista não pode entrar no gramado: o canto do campo (com 0,8 m de folga para a bandeirinha) fica do lado de dentro do
-    //   arco interno. Com a pista a "a" metros da linha, o raio cabe até a·√2/(√2 − 1) (o que passa disso vai para baixo das arquibancadas)
-    const folga = 0.8, rMax = (Math.min(ax, az) - folga) * Math.SQRT2 / (Math.SQRT2 - 1);
-    rb = Math.max(1, Math.min(rb, rMax));
-    const C = caminho(E.HL + ax, E.HW + az, rb, { nArc: 10, passo: 6 });
+    // (7.6.11) a pista fica inteira do lado de fora das placas de publicidade (com 2 m de grama entre elas): não passa por baixo das
+    //   placas nem entra no campo. Do lado dos bancos a placa é mais recuada, então a pista anda um pouco para lá (dz) e fica com a
+    //   mesma distância das placas nos quatro lados. A curva do canto tem o raio que cabe sem chegar perto do canto das placas.
+    const HL = E.HL, HW = E.HW, M = 2;
+    const gx = (typeof BOARD_X === 'number' ? BOARD_X : HL + 4) - HL, gz = (typeof BOARD_Z === 'number' ? BOARD_Z : HW + 4) - HW;
+    const gzn = Math.max(gz, (typeof BOARD_ZN === 'number' ? BOARD_ZN : HW + gz) - HW);
+    ax = Math.max(ax, gx + M);
+    const z0 = Math.max(az, gz + M), z1 = Math.max(az, gzn + M);    // da linha até a borda de dentro da pista, do lado z+ e do lado z-
+    az = (z0 + z1) / 2; const dz = (z0 - z1) / 2;
+    const dx = ax - gx, dzP = Math.min(z0 - gz, z1 - gzn), folga = (r) => r - Math.hypot(Math.max(0, r - dx), Math.max(0, r - dzP));
+    let lo = 0.5, hi = Math.max(0.5, rb);
+    if (folga(hi) < 0.5) { for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (folga(m) >= 0.5) lo = m; else hi = m; } rb = lo; }
+    const n0 = E.L.pos.length;
+    const C = caminho(HL + ax, HW + az, rb, { nArc: 10, passo: 6 });
     laje(E, C, 0, larg, 0.03, 0.03, 0.04, cor || 0xb04a32);
     for (let k = 1; k < 6; k++) laje(E, C, k * larg / 6 - 0.03, k * larg / 6 + 0.03, 0.035, 0.035, 0.01, 0xe9e2d6);
+    for (let k = n0 + 2; k < E.L.pos.length; k += 3) E.L.pos[k] += dz;   // o deslocamento para o lado dos bancos
+    E.pista = { ox: HL + ax + larg, oz: HW + az + Math.abs(dz) + larg, ro: C.rb + larg };   // a borda de fora (as arquibancadas não podem passar por cima)
     return C;
+  }
+  // as torres de luz nos quatro cantos, por fora das arquibancadas (a curva do canto da arquibancada decide quanto)
+  function torresNoCanto(E, T, H, folga) {
+    let o = 0; for (const l in T.res) o = Math.max(o, T.res[l].R.oFim);
+    const rb = T.C.rb, t = Math.max(4, (rb + o + (folga || 3)) / Math.SQRT2 - rb);
+    torresDeLuz(E, T.C.ax + t, T.C.az + t, H);
   }
   // as faixas de concreto pintadas das populares (a cada 3 degraus muda a cor)
   const pintada = (E, cA, cB) => (r) => (Math.floor(r / 3) % 2 ? cA : cB);
@@ -1905,7 +1971,7 @@
       teto: { lados: 'todos', cor: 0xe4e7ea, baixo: 0xb2b8bf, folga: 7, frente: 6, desce: 1.2 } });
     const r = T.res['z-'];
     laminas(E, T.C, r.oT1 + 0.3, r.yT - 1, 3.2, 0xd8d8d2, 0xc4c6c4);
-    for (const s of [-1, 1]) telao(E, s * (E.HL + 12 + 6 + 1.2), r.yT - 4.6, 0, 15, 6.5, s > 0 ? Math.PI / 2 : -Math.PI / 2, { cabos: 0.9 });   // pendurados logo atrás da beira da cobertura (lá no fundo ela os escondia)
+    for (const s of [-1, 1]) telao(E, s * (T.C.ax + 6 + 1.2), r.yT - 4.6, 0, 15, 6.5, s > 0 ? Math.PI / 2 : -Math.PI / 2, { cabos: 0.9 });   // pendurados logo atrás da beira da cobertura (lá no fundo ela os escondia)
     E.txtTelao = 'LIGA'; E.chaoAte = [E.HL + 3, E.HW + 3]; E.chaoCor = 0x2a5a2e;
   };
 
@@ -1935,8 +2001,8 @@
       concreto: (r, j, lado) => (lado === 'z-' ? (r % 2 ? 0x6a6d73 : 0x63666c) : r % 2 ? 0x8a8a84 : 0x82827c),
       assento: (r, i, info, a) => (info.lado === 'z-' ? (a === 1 ? c2 : cc) : hash(Math.floor(info.s / 8), r, 2) < 0.5 ? cc : c2),
       teto: { lados: ['z-'], folga: 6, cor: 0xdfe2e6, baixo: 0x9aa0a8 } });
-    torresDeLuz(E, E.HL + 26, E.HW + 24, 42);
-    telao(E, E.HL + 10 + T.res['x+'].R.oFim + 2, T.res['x+'].R.yTopo + 5, 0, 14, 6, Math.PI / 2, { pernas: true });
+    torresNoCanto(E, T, 42);
+    telao(E, T.C.ax + T.res['x+'].R.oFim + 2, T.res['x+'].R.yTopo + 5, 0, 14, 6, Math.PI / 2, { pernas: true });
     cordilheira(E, { ang: Math.PI * 0.5, abre: 70, dist: 230, alt: 70, neve: 0.3, cor: 0x7a7660, n: 14 });
     E.txtTelao = 'LIGA'; E.chaoAte = [E.HL + 3, E.HW + 3]; E.chaoCor = 0x2a5a2e;
   };
@@ -1967,7 +2033,7 @@
       concreto: (r, j, lado) => (lado === 'x-' || lado === 'x+' ? pintada(E, tom(cc, 0.95), 0x8a8a84)(r) : r % 2 ? 0x6a6d73 : 0x63666c),
       assento: (r, i, info, a) => (info.lado === 'x-' || info.lado === 'x+' ? null : a === 1 ? (r % 2 ? c2 : tom(c2, 0.9)) : cc),
       teto: { lados: ['z-'], folga: 6, cor: 0xd6d9de, baixo: 0x8f949b } });
-    torresDeLuz(E, E.HL + 24, E.HW + 22, 40);
+    torresNoCanto(E, T, 40);
     // a cidade subindo os morros dos dois lados (casas de tijolo em patamares) e a montanha nevada atrás da cabeceira
     E.pegada = medir(E);
     for (const s of [-1, 1]) for (let k = 0; k < 6; k++) {
@@ -2012,7 +2078,7 @@
       teto: { lados: [], propria: true } });
     // a cobertura em arco por cima das duas laterais (a casca curva de concreto)
     for (const l of ['z-', 'z+']) {
-      const r = T.res[l].R, s = l === 'z-' ? -1 : 1, z0 = s * (E.HW + 11 + 2), z1 = s * (E.HW + 11 + r.oFim + 1), yb = r.yTopo + 6;
+      const r = T.res[l].R, s = l === 'z-' ? -1 : 1, z0 = s * (T.C.az + 2), z1 = s * (T.C.az + r.oFim + 1), yb = r.yTopo + 6;
       for (let k = 0; k < 10; k++) {
         const x0 = -E.HL - 6 + k * (2 * E.HL + 12) / 10, x1 = x0 + (2 * E.HL + 12) / 10;
         const yA = yb + 3 * Math.sin(Math.PI * k / 10), yB = yb + 3 * Math.sin(Math.PI * (k + 1) / 10);
@@ -2022,7 +2088,7 @@
         if (k % 2 === 0) caixa(E.L, x0, (yA - 1) / 2, z1 + s * 0.4, 0.7, yA - 1, 0.7, 0xc8c6c0);
       }
     }
-    torresDeLuz(E, E.HL + 22, E.HW + 20, 38);
+    torresNoCanto(E, T, 38);
     cordilheira(E, { ang: -Math.PI * 0.5, abre: 90, dist: 200, alt: 70, neve: 0, cor: 0x4a7440, n: 18 });
     cordilheira(E, { ang: Math.PI * 0.5, abre: 60, dist: 230, alt: 55, neve: 0, cor: 0x527a46, n: 10 });
     E.txtTelao = 'LIGA'; E.chaoAte = [E.HL + 3, E.HW + 3]; E.chaoCor = 0x2a5a2e;
@@ -2039,7 +2105,7 @@
       teto: { lados: ['z-'], folga: 5.5, cor: 0xf0f0ea, baixo: 0xb8bcc2 } });
     const R = T.res['z+'].R;
     pele(E, T.C, R.oFim + 0.4, 0, R.yTopo + 1.6, (i) => (i % 2 ? 0xf0ece0 : 0xe6e0d0), (i, lado) => lado !== 'z-');
-    torresDeLuz(E, E.HL + 24, E.HW + 22, 40);
+    torresNoCanto(E, T, 40);
     E.pegada = medir(E);
     for (let k = 0; k < 44; k++) { const a = k / 44 * Math.PI * 2, d = 1.1; palmeira(E.L, Math.cos(a) * (E.pegada[0] + 4) * d, Math.sin(a) * (E.pegada[1] + 4) * d, 9 + (k % 3) * 2); }
     E.txtTelao = 'LIGA'; E.bairro = 'bairro'; E.chaoAte = [E.HL + 3, E.HW + 3]; E.chaoCor = 0x2a5a2e;
@@ -2165,6 +2231,7 @@
     const L = E.L, Lp = E.Lp, [ax, az] = E.pegada || [E.HL + 44, E.HW + 44], livre = E.livre || [], bairro = E.bairro || 'cidade';
     const salva = semente; semente = (semente ^ 0x5bd1e995) >>> 0 || 7;    // o entorno tem a sua própria sequência (não mexe no estádio)
     const bate = (x0, z0, x1, z1) => livre.some(([a, b, c, d]) => x0 < c && x1 > a && z0 < d && z1 > b);
+    const montes = E.montes || [], noMonte = (x0, z0, x1, z1) => montes.some((M) => Math.hypot(Math.max(x0 - M.x, 0, M.x - x1), Math.max(z0 - M.z, 0, M.z - z1)) < M.r);
     // piso em ladrilhos (pula o que bate nas áreas livres)
     const piso = (x0, z0, x1, z1, y, cor, passo) => {
       passo = passo || 24;
@@ -2249,7 +2316,7 @@
     for (let gx = -X1; gx < X1; gx += CEL) for (let gz = -Z1; gz < Z1; gz += CEL) {
       const x0 = gx + 5, z0 = gz + 5, x1 = gx + CEL - 5, z1 = gz + CEL - 5, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
       if (x1 > -(ax + R0) && x0 < ax + R0 && z1 > -(az + R0) && z0 < az + R0) continue;     // dentro da avenida
-      if (bate(x0, z0, x1, z1)) continue;
+      if (bate(x0, z0, x1, z1) || noMonte(x0, z0, x1, z1)) continue;   // (7.6.11) nem no pé das montanhas
       const d = Math.max(Math.abs(cx) - ax, Math.abs(cz) - az);                  // distância até o estádio
       const sorte = rnd();
       caixa(L, cx, 0.12, cz, x1 - x0, 0.24, z1 - z0, 0xa29c8f, 0, ['y0']);       // a calçada do quarteirão
