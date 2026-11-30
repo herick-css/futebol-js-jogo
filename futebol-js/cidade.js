@@ -8219,7 +8219,7 @@
 #cdMapa .cdCard, #cdPausa .cdCard { background: #2a1206; border: 4px solid #f0a020; color: #fff0c8; padding: 10px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; max-height: 96%; overflow: auto; --mx-ink: #2a1206; --mx-creme: #fff0c8; }
 #cdMapa .cdCard { width: min(760px, 100%); }
 #cdMapa h3, #cdPausa h3 { margin: 0; font: 700 15px/1.2 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: #f0a020; }
-#cdMapa canvas { width: auto; height: auto; max-width: 100%; max-height: calc(100vh - 215px); align-self: center; image-rendering: pixelated; border: 2px solid #f2e6c8; cursor: crosshair; touch-action: pan-x pan-y; display: block; }
+#cdMapa canvas { width: auto; height: auto; max-width: 100%; max-height: calc(calc(100 * var(--avh, 1vh)) - 215px); align-self: center; image-rendering: pixelated; border: 2px solid #f2e6c8; cursor: crosshair; touch-action: pan-x pan-y; display: block; }
 #cdMapa p { margin: 0; font: 400 12px/1.3 var(--font-body); color: #e8d8b0; }
 #cdMapa .cdLinha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 #cdMapa .cdCores { display: flex; gap: 6px; }

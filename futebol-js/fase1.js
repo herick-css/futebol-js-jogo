@@ -44,7 +44,7 @@ const Fase1 = (() => {
 #f1Preto { position: fixed; inset: 0; z-index: 20; background: #000; opacity: 1; transition: opacity 0.9s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: #fff; text-align: center; padding: 0 20px; box-sizing: border-box; }
 #f1Preto[hidden] { display: none; }
 #f1Preto.claro { opacity: 0; pointer-events: none; }
-#f1Preto .f1Leg { margin: 0; font: 700 clamp(15px, 4.6vh, 26px)/1.35 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0; transition: opacity 0.8s ease; }
+#f1Preto .f1Leg { margin: 0; font: 700 clamp(15px, calc(4.6 * var(--avh, 1vh)), 26px)/1.35 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0; transition: opacity 0.8s ease; }
 #f1Preto .f1Leg.on { opacity: 1; }
 #f1Preto .pxBtn { width: min(320px, 90%); --p: var(--p3, 3px); height: 46px; white-space: nowrap; font-size: 14px; }
 #f1Missao { position: fixed; z-index: 9; left: max(10px, env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); max-width: min(46vw, 420px); box-sizing: border-box; --p: var(--p2, 2px); padding: 3px 8px;
@@ -64,7 +64,7 @@ const Fase1 = (() => {
   border: solid transparent; border-width: calc(var(--p) * 4); border-image: var(--sp-slot) 4 fill / calc(var(--p) * 4) stretch; image-rendering: pixelated; }
 #f1Prova .pTit { margin: 4px 0 2px; font: 700 15px/1.2 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
 #f1Prova .pNome { margin: 0 0 6px; font: 600 12px/1.2 var(--font-body); color: #5a3a1c; display: flex; justify-content: space-between; gap: 8px; }
-#f1Prova .pQ { margin: 8px 0; font: 700 clamp(16px, 4.6vh, 22px)/1.25 var(--font-body); }
+#f1Prova .pQ { margin: 8px 0; font: 700 clamp(16px, calc(4.6 * var(--avh, 1vh)), 22px)/1.25 var(--font-body); }
 #f1Prova .pOps { display: grid; gap: 6px; grid-template-columns: repeat(3, 1fr); }
 #f1Prova .pxBtn { --p: var(--p2, 2px); height: 44px; font-size: 18px; padding: 0 4px; }
 #f1Prova .pxBtn.on { border-image-source: var(--sp-laranja); color: #fff; }

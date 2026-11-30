@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '7.6.12';
+const VERSAO_JOGO = '7.6.13';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -1002,6 +1002,9 @@ function ajustarArea() {
     raizJogo.style.top = topo + 'px'; raizJogo.style.height = altura + 'px';
     // "1% da altura VISÍVEL": substitui o "vh" do CSS (que mede o iframe inteiro, mesmo a parte
     // fora da tela — era isso que deixava as faixas pretas das cenas compridas demais).
+    // (7.6.13) REGRA: nenhum arquivo usa "vh" puro; é sempre calc(N * var(--avh, 1vh)) ou % do #raizJogo. Um painel medido em vh
+    //   passava da borda de baixo no Canva e escondia os botões (o celular da demissão e o convite da Lúcia apareciam vazios e o
+    //   jogo ficava esperando um toque que não dava para dar).
     document.documentElement.style.setProperty('--avh', (altura / 100).toFixed(2) + 'px');
     if (typeof resize === 'function') resize();
   }
@@ -17285,7 +17288,7 @@ function ajMontarPausa() {
     '#ajExtra .ajLinha{display:flex;flex-direction:column;gap:6px;font-size:12px}.ajCores{display:flex;flex-wrap:wrap;gap:6px}' +
     '.ajCor{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.45);padding:0;cursor:pointer;box-sizing:border-box}' +
     '.ajCor.on{border-color:#fff;box-shadow:0 0 0 2px #f7941d}.ajCor.nada{background:repeating-linear-gradient(45deg,#333,#333 4px,#777 4px,#777 8px);}' +
-    '.ajBtn{font-size:12px;padding:8px 10px}#pauseScreen .settings{max-height:min(72vh,520px);overflow-y:auto;-webkit-overflow-scrolling:touch}';
+    '.ajBtn{font-size:12px;padding:8px 10px}#pauseScreen .settings{max-height:min(calc(72 * var(--avh, 1vh)),520px);overflow-y:auto;-webkit-overflow-scrolling:touch}';
   document.head.appendChild(css);
   const alt = extra.querySelector('#ajAlt'), dist = extra.querySelector('#ajDist'), alto = extra.querySelector('#ajH');
   const pinta = () => { extra.querySelector('#ajAltV').textContent = Math.round(AJ.camAlt * 100) + '%'; extra.querySelector('#ajDistV').textContent = Math.round(AJ.camDist * 100) + '%'; extra.querySelector('#ajHV').textContent = (AJ.camH > 0 ? '+' : '') + AJ.camH.toFixed(2).replace(/\.?0+$/, '') + ' m'; };
@@ -17347,7 +17350,7 @@ function ajAbrirFormacao() {
       T('Técnico') + ': <b>' + tec + '</b><br>' + T('Estratégia') + ': <b>' + esc(tat) + '</b> · ' + T('formação') + ' <b>' + esc(P.formacoes[t]) + '</b><br>' + T('Banco') + ': ' + reservas + '</div>';
   };
   ov.innerHTML = '<div style="font-family:var(--font-display);font-size:14px;margin-bottom:8px">' + T('FORMAÇÃO') + '</div>' +
-    '<canvas id="ajFormCv" width="720" height="400" style="width:min(94vw,720px,calc(54vh * 9 / 5));max-width:100%;height:auto;aspect-ratio:9/5;border:3px solid rgba(255,255,255,.5);background:#1f6b2e"></canvas>' +
+    '<canvas id="ajFormCv" width="720" height="400" style="width:min(94vw,720px,calc(calc(54 * var(--avh, 1vh)) * 9 / 5));max-width:100%;height:auto;aspect-ratio:9/5;border:3px solid rgba(255,255,255,.5);background:#1f6b2e"></canvas>' +
     '<div style="max-width:720px;margin:10px auto 0;font-size:13px;line-height:1.5;text-align:left;display:flex;flex-wrap:wrap;gap:12px">' + bloco(casa, T('Casa')) + bloco(fora, T('Fora')) + '</div>' +
     '<button type="button" id="ajFormVoltar" style="margin-top:12px;font:inherit;font-family:var(--font-display);font-size:12px;padding:10px 18px;background:#f7941d;color:#071430;border:2px solid #071430">' + T('Voltar') + '</button>';
   const cv = ov.querySelector('#ajFormCv'), g = cv.getContext('2d');
@@ -19654,7 +19657,7 @@ const AvisoTatica = (() => {
       'background:var(--panel);border:2px solid var(--flood);color:var(--flood);font-family:var(--font-display);font-size:18px;line-height:1}' +
       '#tatAviso.novo{animation:tatPulsa 0.9s ease-in-out infinite}#tatAviso i{position:absolute;right:-7px;top:-7px;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;font-style:normal;line-height:16px;text-align:center;padding:0 3px;box-sizing:border-box}' +
       '@keyframes tatPulsa{50%{transform:scale(1.18);background:var(--flood);color:#071430}}' +
-      '#tatPainel{pointer-events:auto;position:absolute;top:calc(50px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));width:min(300px,calc(100vw - 24px));max-height:46vh;overflow-y:auto;' +
+      '#tatPainel{pointer-events:auto;position:absolute;top:calc(50px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));width:min(300px,calc(100vw - 24px));max-height:calc(46 * var(--avh, 1vh));overflow-y:auto;' +
       'background:var(--panel-solid);border:2px solid var(--flood);padding:8px 10px;font-size:12px;box-sizing:border-box}' +
       '#tatPainel h4{margin:0 0 6px;font-family:var(--font-display);font-size:11px;color:var(--flood);display:flex;justify-content:space-between;align-items:center}' +
       '#tatPainel h4 button{background:none;border:0;color:var(--chalk);font-size:14px;padding:0 2px}#tatPainel ul{list-style:none;margin:0;padding:0}' +
@@ -21988,15 +21991,15 @@ function telaIdioma(aoEscolher) {
   --mx-ink: #2a1206; --mx-creme: #fff0c8; --mx-laranja: #f0a020; color: var(--mx-creme); background-color: #150d06;
   background-image: radial-gradient(ellipse 70% 55% at 50% 36%, rgba(240, 160, 32, 0.18), rgba(240, 160, 32, 0) 70%), repeating-conic-gradient(rgba(0, 0, 0, 0.24) 0 25%, rgba(0, 0, 0, 0) 0 50%); background-size: auto, 8px 8px; }
 #idiomaTela[hidden] { display: none; }
-#idiomaTela .idCaixa { display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 4vh, 26px); width: min(760px, 100%); }
+#idiomaTela .idCaixa { display: flex; flex-direction: column; align-items: center; gap: clamp(10px, calc(4 * var(--avh, 1vh)), 26px); width: min(760px, 100%); }
 #idiomaTela .idTitulo { --p: var(--p3, 3px); box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 12px; height: calc(var(--p) * 20); padding: 0 calc(var(--p) * 6); white-space: nowrap;
   border: solid transparent; border-width: calc(var(--p) * 4); border-image: var(--sp-madeira) 4 fill / calc(var(--p) * 4) stretch; image-rendering: pixelated;
-  font: 700 clamp(26px, 8vh, 44px)/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 0 3px 0 var(--mx-ink), 0 0 0 var(--mx-ink); }
-#idiomaTela .idGrade { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 2.5vh, 16px); width: 100%; }
+  font: 700 clamp(26px, calc(8 * var(--avh, 1vh)), 44px)/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 0 3px 0 var(--mx-ink), 0 0 0 var(--mx-ink); }
+#idiomaTela .idGrade { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, calc(2.5 * var(--avh, 1vh)), 16px); width: 100%; }
 #idiomaTela .idBtn { --p: var(--p3, 3px); appearance: none; -webkit-appearance: none; box-sizing: border-box; margin: 0; padding: 4px 4px 6px; flex: 0 0 auto; width: clamp(92px, 17vw, 128px);
   display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; color: var(--mx-creme); cursor: pointer; touch-action: manipulation;
   border: solid transparent; border-width: calc(var(--p) * 4); border-image: var(--sp-madeira) 4 fill / calc(var(--p) * 4) stretch; image-rendering: pixelated;
-  font: 700 clamp(11px, 3.2vh, 14px)/1.1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 2px 0 var(--mx-ink); }
+  font: 700 clamp(11px, calc(3.2 * var(--avh, 1vh)), 14px)/1.1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 2px 0 var(--mx-ink); }
 #idiomaTela .idBtn img { display: block; width: 100%; height: auto; aspect-ratio: 32 / 21; image-rendering: pixelated; border: 3px solid var(--mx-ink); box-sizing: border-box; background: #000; }
 #idiomaTela .idBtn:active { transform: translateY(var(--p)); }
 #idiomaTela .idBtn:focus-visible, #idiomaTela .idBtn.on { outline: none; border-image-source: var(--sp-laranja); color: #fff; }
@@ -22111,7 +22114,7 @@ const Dialogo = (() => {
 #dialogo .dlgNome { --p: var(--p2, 2px); position: absolute; left: 6px; top: calc(var(--p) * -14); box-sizing: border-box; display: flex; align-items: center; height: calc(var(--p) * 13); padding: 0 8px;
   border: solid transparent; border-width: calc(var(--p) * 4); border-image: var(--sp-madeira) 4 fill / calc(var(--p) * 4) stretch; image-rendering: pixelated;
   font: 700 14px/1 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 2px 0 var(--mx-ink); }
-#dialogo .dlgTexto { margin: 0; padding: 6px 8px 14px; min-height: 3.6em; font: 600 clamp(15px, 4.2vh, 21px)/1.35 var(--font-body); white-space: pre-wrap; }
+#dialogo .dlgTexto { margin: 0; padding: 6px 8px 14px; min-height: 3.6em; font: 600 clamp(15px, calc(4.2 * var(--avh, 1vh)), 21px)/1.35 var(--font-body); white-space: pre-wrap; }
 #dialogo .dlgSeta { position: absolute; right: 12px; bottom: 6px; font: 700 14px/1 var(--font-display); color: var(--mx-laranja); animation: dlgPisca 0.7s steps(1) infinite; }
 @keyframes dlgPisca { 50% { opacity: 0; } }`;
     document.head.appendChild(css);
@@ -22903,7 +22906,7 @@ const Escolha = (() => {                              // caixa de ESCOLHAS (reut
 #escolha .escTit[hidden] { display: none; }
 #escolha .escCaixa { --p: var(--p3, 3px); box-sizing: border-box; width: min(720px, 100%); padding: 4px 6px 8px; display: flex; flex-direction: column; gap: 8px;
   border: solid transparent; border-width: calc(var(--p) * 7); border-image: var(--sp-escuro) 7 fill / calc(var(--p) * 7) stretch; image-rendering: pixelated; }
-#escolha .escTit { margin: 0; font: 600 clamp(14px, 3.8vh, 19px)/1.3 var(--font-body); }
+#escolha .escTit { margin: 0; font: 600 clamp(14px, calc(3.8 * var(--avh, 1vh)), 19px)/1.3 var(--font-body); }
 #escolha .pxBtn { --p: var(--p2, 2px); width: 100%; height: auto; min-height: 38px; padding: 4px 10px; font-size: 13px; line-height: 1.15; text-transform: none; letter-spacing: 0.02em; flex: 0 0 auto; }
 /* (6.6.18) a lista de opções tem no máximo a altura de 3 opções: o resto fica embaixo, rolando (a caixa não cresce e não cobre a tela) */
 #escolha .escLista { position: relative; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
@@ -23193,15 +23196,15 @@ const Anuncios = (() => {
 #anuncioTela[hidden] { display: none; }
 #anuncioTela .papel { --p: var(--p3, 3px); box-sizing: border-box; width: min(540px, 100%); max-height: 100%; overflow-y: auto; padding: 4px 10px 10px; color: #2a1206; text-align: center;
   border: solid transparent; border-width: calc(var(--p) * 4); border-image: var(--sp-slot) 4 fill / calc(var(--p) * 4) stretch; image-rendering: pixelated; }
-#anuncioTela .aTit { margin: 6px 0 2px; font: 700 clamp(15px, 4.4vh, 20px)/1.2 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
-#anuncioTela .aTxt { margin: 6px 0; font: 600 clamp(13px, 3.8vh, 18px)/1.35 var(--font-body); }
-#anuncioTela .aAviso { margin: 8px 0; padding: 6px 8px; background: #f0a020; color: #2a1206; border: 3px solid #2a1206; font: 700 clamp(12px, 3.6vh, 16px)/1.3 var(--font-display); letter-spacing: 0.03em; }
-#anuncioTela .aConta { margin: 6px 0 2px; min-height: 1.2em; font: 700 clamp(12px, 3.4vh, 15px)/1.2 var(--font-display); letter-spacing: 0.04em; color: #7a3a10; }
+#anuncioTela .aTit { margin: 6px 0 2px; font: 700 clamp(15px, calc(4.4 * var(--avh, 1vh)), 20px)/1.2 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
+#anuncioTela .aTxt { margin: 6px 0; font: 600 clamp(13px, calc(3.8 * var(--avh, 1vh)), 18px)/1.35 var(--font-body); }
+#anuncioTela .aAviso { margin: 8px 0; padding: 6px 8px; background: #f0a020; color: #2a1206; border: 3px solid #2a1206; font: 700 clamp(12px, calc(3.6 * var(--avh, 1vh)), 16px)/1.3 var(--font-display); letter-spacing: 0.03em; }
+#anuncioTela .aConta { margin: 6px 0 2px; min-height: 1.2em; font: 700 clamp(12px, calc(3.4 * var(--avh, 1vh)), 15px)/1.2 var(--font-display); letter-spacing: 0.04em; color: #7a3a10; }
 #anuncioTela .aBar { height: 10px; margin: 4px 0 6px; background: #2a1206; }
 #anuncioTela .aBar i { display: block; width: 100%; height: 100%; background: #f0a020; transform-origin: left center; }
 #anuncioTela .aBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
 #anuncioTela .aBtns .pxBtn { --p: var(--p2, 2px); width: auto; min-width: 150px; height: 44px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
-#anuncioTela .aCaixa { margin: 8px 0; height: clamp(70px, 26vh, 150px); display: grid; place-items: center; background: repeating-linear-gradient(45deg, #3a2a18 0 10px, #2e2012 10px 20px); color: #fff0c8; font: 700 clamp(12px, 3.4vh, 15px)/1.3 var(--font-display); letter-spacing: 0.05em; padding: 0 10px; border: 3px solid #2a1206; }`;
+#anuncioTela .aCaixa { margin: 8px 0; height: clamp(70px, calc(26 * var(--avh, 1vh)), 150px); display: grid; place-items: center; background: repeating-linear-gradient(45deg, #3a2a18 0 10px, #2e2012 10px 20px); color: #fff0c8; font: 700 clamp(12px, calc(3.4 * var(--avh, 1vh)), 15px)/1.3 var(--font-display); letter-spacing: 0.05em; padding: 0 10px; border: 3px solid #2a1206; }`;
     document.head.appendChild(css);
     el = document.createElement('div'); el.id = 'anuncioTela'; el.hidden = true;
     (document.getElementById('raizJogo') || document.body).appendChild(el);
@@ -24263,7 +24266,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
 #criador.cena .crTopo, #criador.cena .crPainel, #criador.cena .crGiro { opacity: 0; pointer-events: none; }
 #anoTela { position: fixed; inset: 0; z-index: 16; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #000; color: #fff; opacity: 0; transition: opacity 0.9s ease; --mx-ink: #2a1206; --mx-creme: #fff0c8; }
 #anoTela.on { opacity: 1; }
-#anoTela .anoNum { font: 700 clamp(56px, 24vh, 130px)/1 var(--font-display); letter-spacing: 0.06em; color: #fff; font-variant-numeric: tabular-nums; }
+#anoTela .anoNum { font: 700 clamp(56px, calc(24 * var(--avh, 1vh)), 130px)/1 var(--font-display); letter-spacing: 0.06em; color: #fff; font-variant-numeric: tabular-nums; }
 #anoTela .anoTxt { margin: 0; font: 700 14px/1.2 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: #fff; text-align: center; }
 #anoTela .pxBtn { width: min(320px, 90%); --p: var(--p3, 3px); height: 46px; white-space: nowrap; font-size: 14px; }
 @media (max-height: 460px) and (min-aspect-ratio: 5/4) {

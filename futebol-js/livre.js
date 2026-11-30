@@ -153,19 +153,19 @@
 #livre .lvLista li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid rgba(255,240,200,.12); }
 #livre .lvLista li.nos { color: var(--mx-laranja); }
 /* o confronto (a encarada) */
-#livre .lvPalco { position: relative; height: clamp(190px, 44vh, 360px); margin: 0 0 8px; overflow: hidden; background: linear-gradient(90deg, var(--c1), #120c06 50%, var(--c2)); }
+#livre .lvPalco { position: relative; height: clamp(190px, calc(44 * var(--avh, 1vh)), 360px); margin: 0 0 8px; overflow: hidden; background: linear-gradient(90deg, var(--c1), #120c06 50%, var(--c2)); }
 #livre .lvPalco canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #livre .lvPalco .lado { position: absolute; top: 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 30%; text-align: center; z-index: 1; text-shadow: 0 2px 0 #000; }
 #livre .lvPalco .lado.a { left: 6px; } #livre .lvPalco .lado.b { right: 6px; }
-#livre .lvPalco .lado img { width: clamp(40px, 9vh, 64px); height: auto; image-rendering: pixelated; }
-#livre .lvPalco .lado b { font: 700 clamp(11px, 2.2vh, 15px)/1.15 var(--font-display); letter-spacing: .05em; }
+#livre .lvPalco .lado img { width: clamp(40px, calc(9 * var(--avh, 1vh)), 64px); height: auto; image-rendering: pixelated; }
+#livre .lvPalco .lado b { font: 700 clamp(11px, calc(2.2 * var(--avh, 1vh)), 15px)/1.15 var(--font-display); letter-spacing: .05em; }
 #livre .lvPausa { border-color: var(--mx-laranja); margin-bottom: 10px; }
 #livre .lvPausa h3 { justify-content: center; font-size: 15px; }
 #livre .lvKits { display: flex; gap: 6px; margin-top: 4px; }
 #livre .lvKit { position: relative; width: 40px; height: 40px; padding: 2px; display: grid; place-items: center; background: rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.35); cursor: pointer; }
 #livre .lvKit.on { border-color: var(--mx-laranja); background: rgba(247,148,29,.25); box-shadow: 0 0 0 2px #000; }
 #livre .lvKit small { position: absolute; right: 1px; bottom: 0; font: 700 9px/1 var(--font-display); color: #fff; text-shadow: 0 1px 0 #000; }
-#livre .lvPalco .xx { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font: 700 clamp(16px, 4vh, 26px)/1 var(--font-display); color: #fff; text-shadow: 0 3px 0 #000; z-index: 1; white-space: nowrap; }
+#livre .lvPalco .xx { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font: 700 clamp(16px, calc(4 * var(--avh, 1vh)), 26px)/1 var(--font-display); color: #fff; text-shadow: 0 3px 0 #000; z-index: 1; white-space: nowrap; }
 #livre .lvBarra { display: grid; grid-template-columns: 62px 1fr 32px; gap: 6px; align-items: center; font: 600 11px/1 var(--font-body); margin: 3px 0; }
 #livre .lvBarra i { display: block; height: 8px; background: rgba(255,255,255,.12); }
 #livre .lvBarra b { display: block; height: 100%; background: #3f9d2a; }
@@ -182,7 +182,7 @@
 #lvPreto.on { opacity: 1; pointer-events: auto; }
 #lvPular { position: fixed; z-index: 46; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: auto !important; min-width: 110px; --p: var(--p2, 2px) !important; min-height: 40px !important; font-size: 12px !important; }
 #lvLegenda { position: fixed; z-index: 44; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 160px); text-align: center;
-  font: 700 clamp(12px, 2.6vh, 17px)/1.25 var(--font-display); letter-spacing: .08em; color: #fff; text-shadow: 0 2px 0 #000, 0 0 6px #000; pointer-events: none; }
+  font: 700 clamp(12px, calc(2.6 * var(--avh, 1vh)), 17px)/1.25 var(--font-display); letter-spacing: .08em; color: #fff; text-shadow: 0 2px 0 #000, 0 0 6px #000; pointer-events: none; }
 /* a Copa dos Campeões: azul-noite, estrelas e prata */
 #livre.lvChamp { background-color: #020718; background-image: radial-gradient(ellipse 75% 55% at 50% 22%, rgba(52,92,214,.42), rgba(2,7,24,0) 70%),
   radial-gradient(circle at 12% 18%, rgba(255,255,255,.95) 0 1px, rgba(255,255,255,0) 1.6px), radial-gradient(circle at 63% 71%, rgba(255,255,255,.75) 0 1px, rgba(255,255,255,0) 1.6px),
@@ -243,7 +243,7 @@
 #livre .lvPalco.liberta .xx { color: #f6d77a; text-shadow: 0 3px 0 #050302, 0 0 12px rgba(242,170,48,.8); }
 #livre .lvPalco.liberta .lvTag { background: #a8700e; } #livre .lvPalco.liberta .lvTag.fora { background: #5a4a3a; }
 #livre .lvPalco.liberta .lado { top: 40px; }
-@media (max-height: 460px) { #livre .lvPalco { height: 56vh; } #livre .lvTime { min-height: 88px; } #livre .lvTipo { min-height: 72px; } }
+@media (max-height: 460px) { #livre .lvPalco { height: calc(56 * var(--avh, 1vh)); } #livre .lvTime { min-height: 88px; } #livre .lvTipo { min-height: 72px; } }
 @media (orientation: portrait) { #livre .lvCampo { height: 150px; } }`;
     document.head.appendChild(st);
   }

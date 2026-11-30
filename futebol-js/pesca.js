@@ -2067,7 +2067,7 @@
 #pcHud .pcPular{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(11% + 8px);font:600 10px/1 var(--font-body);color:#fff0c8;opacity:.7}
 #pcHud .pcPerf{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.55);opacity:0;font:700 clamp(20px,5.4vw,42px)/1.1 var(--font-display);color:#ffd84a;text-shadow:0 3px 0 #7a3a06,0 0 16px rgba(255,200,60,.75);letter-spacing:.06em;white-space:nowrap;transition:transform .4s cubic-bezier(.2,1.6,.4,1),opacity .2s}
 #pcHud .pcPerf.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-#pcHud .pcFisgado{position:absolute;left:50%;top:calc(11% + 2.5vh);transform:translateX(-50%) scale(.4);opacity:0;font:700 clamp(24px,6.2vw,56px)/1.05 var(--font-display);letter-spacing:.07em;white-space:nowrap;text-shadow:0 4px 0 #2a1206,0 0 3px #2a1206,0 0 26px currentColor;transition:transform .5s cubic-bezier(.2,1.7,.4,1),opacity .25s}
+#pcHud .pcFisgado{position:absolute;left:50%;top:calc(11% + calc(2.5 * var(--avh, 1vh)));transform:translateX(-50%) scale(.4);opacity:0;font:700 clamp(24px,6.2vw,56px)/1.05 var(--font-display);letter-spacing:.07em;white-space:nowrap;text-shadow:0 4px 0 #2a1206,0 0 3px #2a1206,0 0 26px currentColor;transition:transform .5s cubic-bezier(.2,1.7,.4,1),opacity .25s}
 #pcHud .pcFisgado.on{opacity:1;transform:translateX(-50%) scale(1)}
 #pcHud .pcFisgado.sai{opacity:0;transform:translateX(-50%) scale(1.15);transition:transform .6s,opacity .6s}
 #pcHud.cine .pcEsq,#pcHud.cine .pcDir,#pcHud.cine .pcAcao,#pcHud.cine .pcBarra,#pcHud.cine .pcDica,#pcHud.cine .pcRecado,#pcHud.cine .pcBriga,#pcHud.cine .pcNota{display:none}

@@ -1591,7 +1591,7 @@
         await new Promise((ok) => {
           const el = document.createElement('div'); el.id = 'barEmail';
           el.style.cssText = 'position:fixed;inset:0;z-index:24;display:grid;place-items:center;background:rgba(4,8,14,.55);padding:12px;box-sizing:border-box;';
-          const jan = document.createElement('div'); jan.style.cssText = 'width:min(460px,100%);background:#f4f6f8;border:4px solid #1c2a36;color:#1c2a36;box-shadow:0 8px 0 #0008;display:flex;flex-direction:column;font-family:var(--font-body);';
+          const jan = document.createElement('div'); jan.style.cssText = 'width:min(460px,100%);max-height:100%;overflow:auto;background:#f4f6f8;border:4px solid #1c2a36;color:#1c2a36;box-shadow:0 8px 0 #0008;display:flex;flex-direction:column;font-family:var(--font-body);';
           const barra = document.createElement('div'); barra.style.cssText = 'background:#2f6aa8;color:#fff;font:700 12px/1 var(--font-display);letter-spacing:.06em;padding:8px 10px;display:flex;justify-content:space-between;';
           barra.innerHTML = '<span>✉ ' + Tx('Caixa de entrada') + '</span><span>1</span>';
           const cab = document.createElement('div'); cab.style.cssText = 'padding:8px 12px;border-bottom:2px solid #c8d4de;font:600 12px/1.45 var(--font-body);color:#3a4a58;';

@@ -438,9 +438,9 @@
 #f2Preto { position: fixed; inset: 0; z-index: 20; background: #000; opacity: 1; transition: opacity 0.9s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; color: #fff; text-align: center; padding: 0 20px; box-sizing: border-box; --mx-ink: #2a1206; --mx-creme: #fff0c8; }
 #f2Preto[hidden] { display: none; }
 #f2Preto.claro { opacity: 0; pointer-events: none; }
-#f2Preto .f2Num { margin: 0; font: 700 clamp(56px, 24vh, 130px)/1 var(--font-display); letter-spacing: 0.06em; color: #fff; font-variant-numeric: tabular-nums; display: none; }
+#f2Preto .f2Num { margin: 0; font: 700 clamp(56px, calc(24 * var(--avh, 1vh)), 130px)/1 var(--font-display); letter-spacing: 0.06em; color: #fff; font-variant-numeric: tabular-nums; display: none; }
 #f2Preto .f2Num.on { display: block; }
-#f2Preto .f2Leg { margin: 0; font: 700 clamp(15px, 4.6vh, 26px)/1.35 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0; transition: opacity 0.8s ease; }
+#f2Preto .f2Leg { margin: 0; font: 700 clamp(15px, calc(4.6 * var(--avh, 1vh)), 26px)/1.35 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0; transition: opacity 0.8s ease; }
 #f2Preto .f2Leg.on { opacity: 1; }
 #f2Preto .pxBtn { width: min(320px, 90%); --p: var(--p3, 3px); height: 46px; white-space: nowrap; font-size: 14px; }
 #f2Missao { position: fixed; z-index: 9; left: max(10px, env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); max-width: min(46vw, 420px); box-sizing: border-box; --p: var(--p2, 2px); padding: 3px 8px;
@@ -2160,7 +2160,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
       const el = document.createElement('div'); el.id = 'f2Celular';
       el.style.cssText = 'position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(0,0,0,.35);';
       const cel = document.createElement('div');
-      cel.style.cssText = 'width:min(250px,70vw);height:min(330px,92vh);background:#1c1c1f;border:4px solid #3a3a3e;border-radius:18px;padding:10px 8px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;font-family:var(--font-body);box-shadow:0 6px 0 rgba(0,0,0,.4);';
+      cel.style.cssText = 'width:min(250px,70vw);height:min(330px,calc(92 * var(--avh, 1vh)));background:#1c1c1f;border:4px solid #3a3a3e;border-radius:18px;padding:10px 8px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;font-family:var(--font-body);box-shadow:0 6px 0 rgba(0,0,0,.4);';
       const topo = document.createElement('div'); topo.textContent = T(contato);
       topo.style.cssText = 'flex:0 0 auto;font:700 13px/1.2 var(--font-display);color:#fff0c8;text-align:center;padding:4px 0 6px;border-bottom:2px solid #3a3a3e;';
       const lista = document.createElement('div'); lista.style.cssText = 'flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto;overscroll-behavior:contain;padding-top:4px;';

@@ -335,15 +335,19 @@
 
   // ------------------------------------------------------------------ o CELULAR com respostas (as mensagens da Lúcia)
   //   const C = abrirChat(contato); await C.ela(txt); await C.eu(txt); const i = await C.escolher([...]); C.visto(); await C.fechar();
+  //   (7.6.13) O celular cabe sempre na parte VISÍVEL da tela: a altura é limitada pelo #raizJogo (max-height:100%), nunca por "vh"
+  //   (no Canva o vh mede o iframe inteiro, até a parte fora da tela, e o fim do chat com as respostas ficava escondido embaixo:
+  //   o celular aparecia vazio e o jogo esperava uma resposta que não dava para tocar). As respostas nunca saem do celular: a lista
+  //   das mensagens encolhe e rola, os botões ficam sempre embaixo dela.
   function abrirChat(contato) {
     const raiz = document.getElementById('raizJogo') || document.body;
     const el = document.createElement('div'); el.id = 'nmChat';
-    el.style.cssText = 'position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,.35);padding:calc(6px + env(safe-area-inset-top,0px)) 8px calc(6px + env(safe-area-inset-bottom,0px));box-sizing:border-box;';
+    el.style.cssText = 'position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:calc(6px + env(safe-area-inset-top,0px)) 8px calc(6px + env(safe-area-inset-bottom,0px));box-sizing:border-box;';
     const cel = document.createElement('div');
-    cel.style.cssText = 'width:min(560px,94vw);height:min(440px,96vh);background:#1c1c1f;border:4px solid #3a3a3e;border-radius:18px;padding:8px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;font-family:var(--font-body);box-shadow:0 6px 0 rgba(0,0,0,.4);';
+    cel.style.cssText = 'width:min(560px,100%);height:440px;max-height:100%;flex:none;background:#1c1c1f;border:4px solid #3a3a3e;border-radius:18px;padding:8px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;font-family:var(--font-body);box-shadow:0 6px 0 rgba(0,0,0,.4);';
     const topo = document.createElement('div'); topo.textContent = contato;
     topo.style.cssText = 'font:700 13px/1.2 var(--font-display);color:#fff0c8;text-align:center;padding:2px 0 5px;border-bottom:2px solid #3a3a3e;flex:none;';
-    const lista = document.createElement('div'); lista.style.cssText = 'flex:1;min-height:96px;display:flex;flex-direction:column;gap:5px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;';
+    const lista = document.createElement('div'); lista.style.cssText = 'flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:5px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;';
     const botoes = document.createElement('div'); botoes.style.cssText = 'flex:none;display:grid;grid-template-columns:1fr;gap:4px;';   // 3 ou mais respostas numa tela larga: duas colunas
     cel.append(topo, lista, botoes); el.appendChild(cel); raiz.appendChild(el);
     const vivo = () => !!el.parentNode;

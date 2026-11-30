@@ -1945,7 +1945,7 @@
       return new Promise((fim) => {
         const el = document.createElement('div'); el.id = 'sbAno';
         el.style.cssText = 'position:fixed;inset:0;z-index:31;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#000;color:#fff;opacity:0;transition:opacity .8s ease';
-        el.innerHTML = '<div style="font:700 clamp(56px,24vh,130px)/1 var(--font-display,monospace);letter-spacing:.06em;font-variant-numeric:tabular-nums">' + (a0 == null ? '' : a0) + '</div><p style="margin:0;font:700 14px/1.2 var(--font-display,monospace);letter-spacing:.14em;text-transform:uppercase;opacity:0;transition:opacity .6s">' + escH(txt || '') + '</p>';
+        el.innerHTML = '<div style="font:700 clamp(56px,calc(24 * var(--avh, 1vh)),130px)/1 var(--font-display,monospace);letter-spacing:.06em;font-variant-numeric:tabular-nums">' + (a0 == null ? '' : a0) + '</div><p style="margin:0;font:700 14px/1.2 var(--font-display,monospace);letter-spacing:.14em;text-transform:uppercase;opacity:0;transition:opacity .6s">' + escH(txt || '') + '</p>';
         (document.getElementById('raizJogo') || document.body).appendChild(el);
         const num = el.firstChild, leg = el.lastChild;
         requestAnimationFrame(() => { el.style.opacity = '1'; });
