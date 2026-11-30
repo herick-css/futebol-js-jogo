@@ -557,8 +557,10 @@
     function naPonta(A, lado, obj) { const b = lado === 'E' ? A.m.bracoE : A.m.bracoD, ant = b.cotovelo || b; obj.position.set(0, -0.65 - (b.cotovelo ? b.cotovelo.position.y : 0), 0); ant.add(obj); M.props.push(obj); return obj; }
     function soltarDaMao(obj) { if (obj && obj.parent) obj.parent.remove(obj); }
     function xicaraMesh(cor) {
-      const G = geo(); G.box(0.075, 0.085, 0.075, cor, 0, 0, 0); G.box(0.064, 0.008, 0.064, '#3a2213', 0, 0.079, 0); G.box(0.012, 0.045, 0.03, cor, 0, 0.02, 0.048);   // a caneca, o café e a alça
-      const m = malha(G), g = new THREE.Group(); m.position.set(0.045, -0.015, 0); g.add(m); return g;    // a caneca fica à frente da ponta dos dedos (x+ = para a frente da mão)
+      const G = geo(); G.box(0.075, 0.085, 0.075, cor, 0, 0.1, 0); G.box(0.064, 0.008, 0.064, '#3a2213', 0, 0.179, 0); G.box(0.012, 0.045, 0.03, cor, 0, 0.12, 0.048);   // a caneca, o café e a alça
+      // (7.6.14) a caneca na ponta dos dedos: antes ela ficava quase toda dentro do cubo da mão (que vai do encaixe, y 0, até 16 cm
+      //   para o cotovelo); agora fica para fora, entrando 1,5 cm. Montada 10 cm acima e descida (a face de baixo só sai acima de 5 cm).
+      const m = malha(G), g = new THREE.Group(); m.position.set(0.02, -0.1 - 0.07, 0); g.add(m); return g;
     }
 
     // ---------------------------------------------------------------- GESTOS das cenas (a cidade chama antes dos dela: true = tratado)

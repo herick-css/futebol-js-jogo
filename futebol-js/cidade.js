@@ -382,6 +382,7 @@
     'Campo de Várzea Henrique Antônio': ['Henrique Antônio Field', 'Campo Henrique Antônio', 'Campo Henrique Antônio', 'Terrain Henrique Antônio'],
     'Society do Seu Nonato': ["Seu Nonato's Society", 'Society de don Nonato', 'Society di Seu Nonato', 'Society de Seu Nonato'],
     'Society Doutor Bryan': ['Doctor Bryan Society', 'Society del Doctor Bryan', 'Society del Dottor Bryan', 'Society du Docteur Bryan'],
+    'Cemitério da Saudade': ['Saudade Cemetery', 'Cementerio de la Saudade', 'Cimitero della Saudade', 'Cimetière de la Saudade'],   // (7.6.14)
     'Casa do João': ["João's house", 'Casa de João', 'Casa di João', 'Maison de João'],
     'Casa dos Alves': ['The Alves house', 'Casa de los Alves', 'Casa degli Alves', 'Maison des Alves'],
     // emprego da cafeteria: a Lúcia Alves no caixa e o Merge Game do expediente
@@ -1358,6 +1359,9 @@
   const VARZEA = R(905, 135, 285, 205), VARZEA_L = R(925, 168, 245, 150);   // a cerca do lado norte foi 3 m para trás: espaço para os bancos de reserva e a casinha da escada do vestiário
   const SOCIETY = R(925, 535, 260, 175), SOCIETY_L = R(945, 553, 220, 140);
   const FUTSAL = R(335, 438, 140, 92), FUTSAL_L = R(346, 449, 118, 70);
+  // (7.6.14) o CEMITÉRIO DA SAUDADE (cemiterio.js): o gramado vazio atrás da várzea, no canto nordeste (nenhuma casa saiu); o portão
+  //   no oeste, de frente para a rua de terra. CEMITERIO_CAM = o caminho de cascalho da rua até o portão.
+  const CEMITERIO = { x0: 66, x1: 110, z0: -73, z1: -53 }, CEMITERIO_CAM = { x0: 59.6, x1: 66, z0: -64.4, z1: -61.6 };
   const LAGO = { cx: PX(260), cz: PZ(670), rx: 30, rz: 14 };
   // o lago não é mais uma elipse perfeita: a borda tem "lóbulos" (soma de senoides no ângulo). Perto do píer (leste, ângulo ~0)
   //   ela volta a ser a elipse, para o píer continuar encostando na água. a = ângulo no espaço normalizado (x/rx, z/rz).
@@ -2561,7 +2565,7 @@
     if (x < LIM.x0 + 2 || x > LIM.x1 - 2 || z < LIM.z0 + 2 || z > LIM.z1 - 2) return false;
     if (z > -6 && z < 11) return false;                                   // avenida e calçadas
     for (const r of RUAS_TERRA) if (x > r.x0 - 1 && x < r.x1 + 1 && z > r.z0 - 1 && z < r.z1 + 1) return false;
-    for (const r of [PRACA, VARZEA, SOCIETY, FUTSAL]) if (x > r.x0 - 1 && x < r.x1 + 1 && z > r.z0 - 1 && z < r.z1 + 1) return false;
+    for (const r of [PRACA, VARZEA, SOCIETY, FUTSAL, CEMITERIO, CEMITERIO_CAM]) if (x > r.x0 - 1 && x < r.x1 + 1 && z > r.z0 - 1 && z < r.z1 + 1) return false;   // (7.6.14) o cemitério
     for (const b of S.col) if (x > b.x0 - 0.8 && x < b.x1 + 0.8 && z > b.z0 - 0.8 && z < b.z1 + 0.8) return false;
     if (dentroLago(x, z, 3)) return false;
     if (distTrilha(x, z) < 1.1) return false;                             // (6.6.0) a trilha do lago
@@ -3221,7 +3225,7 @@
       if (h >= sai && h < sai + R.dur) return { modo: 'anda', k: 1 - (h - sai) / R.dur, ida: false };
       return null;                                                       // dia de jogo: fora disso ele fica em casa
     }
-    return h >= 18 && h < 20 ? { modo: 'casa' } : null;
+    return !S.joaoMod && h >= 18 && h < 20 ? { modo: 'casa' } : null;   // (7.6.14) com o joao.js, o resto da rotina é dele
   }
   const joaoEsperando = () => !!(S.joao && !S.joao.oculto && S.joao.estado === 'espera');
   function criarJoao(roupa) {
@@ -3387,7 +3391,7 @@
       const r = await Escolha.mostrar(p, [T('Bora jogar!'), T('Vou dar uma volta e já volto.'), T('Esse racha de vocês é muito fraco.')]);
       if (r === 2) { await falaGrossa('joao', 'joao', T('Esse racha de vocês é muito fraco.'), Tg('Fraco? Nossa, acordou de mau humor, hein... Quando quiser jogar, a gente tá aqui.')); Dialogo.esconder(); return; }
       await fala('jog', r === 0 ? T('Bora jogar!') : T('Vou dar uma volta e já volto.'));
-      papoAmizade('joao');
+      if (r === 0) papoAmizade('joao');                                   // (7.6.14) só aceitar o racha aproxima: "vou dar uma volta" não dá coração (dava, e dava para repetir)
       if (r === 0) { await fala('joao', gl.todos ? T('Bora! A galera já tá esperando lá dentro.') : gl.n ? T('Bora! O resto da galera já tá chegando.') : T('Olha a galera chegando aí! Bora!')); Dialogo.esconder(); await jogarSintetico(); return; }
       await fala('joao', T('Beleza, mas não demora!'));
     } else {
@@ -4721,7 +4725,8 @@
       else if (A.tipo === 'clienteRs') { if (S.restaurante) S.restaurante.tickCliente(A, dt); }   // (7.1.3) clientes do restaurante.js (self-service)
       else if (A.tipo === 'clienteBar') { if (S.bar) S.bar.tickCliente(A, dt); }
       else if (A.tipo === 'pagode') { if (S.pagode) try { S.pagode.tickAtor(A, dt); } catch (e) { if (!S.erroPagode) { S.erroPagode = true; console.warn('[Cidade] pagode:', e); } } }
-      else if (A.tipo === 'feira') { if (S.feira) try { S.feira.tickAtor(A, dt); } catch (e) { if (!S.erroFeira) { S.erroFeira = true; console.warn('[Cidade] feira:', e); } } }   // (7.6.12) os feirantes e os fregueses
+      else if (A.tipo === 'feira') { if (S.feira) try { S.feira.tickAtor(A, dt); } catch (e) { if (!S.erroFeira) { S.erroFeira = true; console.warn('[Cidade] feira:', e); } } }
+      else if (A.tipo === 'cemiterio') { if (S.cemiterio) try { S.cemiterio.tickAtor(A, dt); } catch (e) { if (!S.erroCemit) { S.erroCemit = true; console.warn('[Cidade] cemitério:', e); } } }   // (7.6.14) as visitas do cemitério   // (7.6.12) os feirantes e os fregueses
       else if (A.tipo === 'clienteEsp') { if (S.esportiva) S.esportiva.tickCliente(A, dt); }   // (7.1.9) os pseudo-clientes da loja esportiva   // (7.1.5) o povo do bar.js (bebe, dança, fuma, joga sinuca)
       else if (A.tipo === 'esteira') { A.andando = true; A.correndo = true; A.vel = 3; }
       else if (A.tipo === 'valdemar') tickValdemar(A, dt);
@@ -5010,7 +5015,7 @@
   function atualizarCamera(dt) {
     const J = S.jog, C = S.cam, P = Math.max(0.12, Math.min(1.25, (C.pitch || 0.48) + grafCidade('camAlt') * Math.PI / 180));   // (7.6.1) + a altura escolhida
     if (S.camParada) return;                                          // cutscene das 2h: ele sai correndo da câmera
-    if (S.camCena) { const c = S.camCena; camera.position.set(OX + c.px, c.py, c.pz); camera.lookAt(OX + c.tx, c.ty, c.tz); return; }   // câmera fixa de cena (encontro)
+    if (S.camCena) { const c = S.camCena; camera.position.set(OX + c.px, c.py, c.pz); camera.lookAt(OX + c.tx, c.ty, c.tz); atualizarOclusao(dt, c.px, -50, c.pz, c.px, -50, c.pz); return; }   // câmera fixa de cena (encontro) · (7.6.14) nas cenas nada fica translúcido (antes ficava o que já estava translúcido antes da cena: uma casa "fantasma" no fundo)
     const tx = J.x, ty = J.y + 1.35, tz = J.z;
     C.dAt = C.snap ? C.dist : C.dAt + (C.dist - C.dAt) * (1 - Math.exp(-dt * 4)); C.snap = false;
     const ux = Math.sin(C.yaw) * Math.cos(P), uy = Math.sin(P), uz = Math.cos(C.yaw) * Math.cos(P);
@@ -5066,6 +5071,7 @@
       { id: 'varzea', nome: T('Campo de Várzea Henrique Antônio'), x: (VARZEA.x0 + VARZEA.x1) / 2, z: (VARZEA.z0 + VARZEA.z1) / 2, raio: 22 },
       { id: 'society1', nome: T('Society do Seu Nonato'), x: S.societys[0].cx, z: S.societys[0].cz, raio: 16 },
       { id: 'society2', nome: T('Society Doutor Bryan'), x: S.societys[1].cx, z: S.societys[1].cz, raio: 16 },
+      { id: 'cemiterio', nome: T('Cemitério da Saudade'), x: (CEMITERIO.x0 + CEMITERIO.x1) / 2, z: (CEMITERIO.z0 + CEMITERIO.z1) / 2, raio: 18, sempre: true, lmax: 124 },   // (7.6.14) no mapa desde o começo, numa linha só (a segunda linha da fonte de 7 px ficava borrada)
     ];
     return MARCOS_CACHE;
   }
@@ -5120,16 +5126,16 @@
     // nomes descobertos (lago, societys, várzea) e casas de NPCs já reveladas
     // o nome fica numa CAIXINHA centralizada no lugar (fonte menor; quebra em até 2 linhas e nunca sai do mapa)
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "bold 7px Silkscreen, 'Courier New', monospace";
-    const rotulo = (x, z, txt) => {
+    const rotulo = (x, z, txt, lmax) => {                             // lmax: a largura antes de quebrar a linha (84 px; o cemitério, largo, cabe numa linha só)
       const pal = String(txt).split(' '), linhas = []; let at = '';
-      for (const p of pal) { const t = at ? at + ' ' + p : p; if (at && g.measureText(t).width > 84) { linhas.push(at); at = p; } else at = t; }
+      for (const p of pal) { const t = at ? at + ' ' + p : p; if (at && g.measureText(t).width > (lmax || 84)) { linhas.push(at); at = p; } else at = t; }
       if (at) linhas.push(at);
       const L = linhas.slice(0, 2), lw = Math.max(...L.map((l) => g.measureText(l).width)), bw = Math.round(lw + 8), bh = L.length * 9 + 4;
       const bx = Math.round(Math.max(1, Math.min(W - bw - 1, X(x) - bw / 2))), by = Math.round(Math.max(1, Math.min(H - bh - 1, Z(z) - bh / 2)));
       g.fillStyle = 'rgba(42,18,6,0.86)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = '#f0a020'; g.lineWidth = 1; g.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
       g.fillStyle = '#fff0c8'; L.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 6.5 + i * 9));
     };
-    for (const m of marcos()) if (S.dados.descobertos[m.id]) rotulo(m.x, m.z, m.nome);
+    for (const m of marcos()) if (S.dados.descobertos[m.id] || m.sempre) rotulo(m.x, m.z, m.nome, m.lmax);
     const ent = S.dados.entrou || {}, RP = rotuloPortas();
     for (const nome in ent) if (ent[nome] && RP[nome] && NOME_LUGAR[nome]) rotulo(RP[nome].x, RP[nome].z, T(NOME_LUGAR[nome]));
     for (const cs of S.casas || []) {
@@ -5145,6 +5151,9 @@
   function abrirMapa() {
     if (!S || S.modo !== 'livre') return; som();
     S.pausado = true; UI.mapa.hidden = false; atualizarCoresMapa(); desenharMapa();
+    // (7.6.14) o mapa (720 × 456) quase sempre aparece MENOR na tela; "pixelado" ao reduzir joga fora linhas inteiras e os nomes
+    //   (fonte de 7 px) perdiam metade das letras, uns mais que outros conforme a posição. Reduzido: suave; ampliado: pixelado.
+    requestAnimationFrame(() => { const c = UI.mapaCv; if (!c) return; const w = c.getBoundingClientRect().width; if (w > 0) c.style.imageRendering = w < c.width - 1 ? 'auto' : ''; });
   }
   function fecharMapa() { if (!S) return; som(); UI.mapa.hidden = true; S.pausado = !UI.pausa.hidden; }
   function atualizarCoresMapa() { for (const b of UI.cores.children) b.classList.toggle('on', b.dataset.cor === (S.dados.corMarca || CORES_MARCA[0])); UI.remover.disabled = !S.marca; }
@@ -5567,7 +5576,7 @@
         v.push({ x: e.x, z: e.z, r: e.r, txt: T(e.txt), fn: e.acao === 'ficha' ? abrirFicha : e.acao === 'farmacia' ? abrirFarmacia : e.acao === 'caixa' ? falarComLucia : async () => {}, y: 2.4 });   // acao:'caixa' = caixa da cafeteria (Lúcia Alves)
       }
       alvosTurno(v);
-    } else if (S.interiores) { alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
+    } else if (S.interiores) { alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.joaoMod) try { S.joaoMod.alvos(v); } catch (e) { console.warn('[Cidade] joão:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
       if (P.nome === 'cinema' && !cinemaAberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Cinema fechado. Abre às 6h.'), fn: async () => {}, y: 3 }); continue; }   // o cinema abre das 6h às 22h
       if (P.nome === 'barbearia' && !(S.barbearia && S.barbearia.aberto())) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.barbearia ? T('Barbearia fechada. Abre às 8h.') : T('Barbearia'), fn: async () => {}, y: 3 }); continue; }   // a barbearia abre das 8h às 20h (sem o barbearia.js, só o nome)
       if (P.nome === 'pizzaria' && S.pizzaria && !S.pizzaria.aberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Pizzaria fechada. Abre às 17h.'), fn: async () => {}, y: 3 }); continue; }   // (6.1.0) a pizzaria abre das 17h à meia-noite
@@ -6117,6 +6126,10 @@
   function apiFeira() {
     return Object.assign(apiPagode(), { darLanche, tirarLanche });
   }
+  // (7.6.14) o que o cemiterio.js (o Cemitério da Saudade: o muro, os túmulos, a capela, as velas e as visitas) usa daqui
+  function apiCemiterio() {
+    return Object.assign(apiPagode(), { CEMITERIO });
+  }
   // o que o varzea.js (o campeonato de várzea) usa daqui: o da barbearia e mais a partida (sair/voltar), a carreira, o mapa da várzea e o celular
   function apiVarzea() {
     return Object.assign(apiBarbearia(), { evoluirPartida, VZ, VARZEA, VARZEA_L, sairParaPartida, voltarDaPartida, aparenciaNaPartida, carreira, registrarCarreira, mensagemCelular, gerarAparencia, criarPessoa, PORTAO_VARZEA: VZ.portao, chegarDeFora, irEmbora });
@@ -6153,8 +6166,12 @@
   function apiJulia() {
     return Object.assign(apiFds(), { apJulia, fut, fsal, BIEL, bielNaHora, horaFutsalHoje, chegarDeFora, irEmbora, rotaGente, caminhoRede, sintetico, PRACA_C, LAGO, trilhaLago, DEQUE_OESTE, PIER, LANCHE,
       PONTO: { x: -114.6, z: 9.0 }, apFixa, lojaAberta, definirMarca, mostrarMissao, recolherMissao, liberar, preto, esperar, aviso, andar, sairDoLugar, entrarEm, marcarArrogancia,
-      namorandoLucia: () => !!(S.dados && S.dados.namorando), DIAS_SEM, fmtHora, H_ACORDAR, Musica: typeof Musica !== 'undefined' ? Musica : null, recado,
+      namorandoLucia: () => !!(S.dados && S.dados.namorando), namorandoJoao: () => !!(S.dados && S.dados.joao && S.dados.joao.namorando), DIAS_SEM, fmtHora, H_ACORDAR, Musica: typeof Musica !== 'undefined' ? Musica : null, recado,
       rodas: () => rodas(), cenaNoLimpo: () => { for (const A of S.npcs) if (A && !A.oculto && A.tipo === 'anda') A.fantasma = 2; } });
+  }
+  // (7.6.14) o que o joao.js (o João fora do racha: o degrau, o fim de semana, os encontros, as cenas e o namoro) usa daqui
+  function apiJoao() {
+    return Object.assign(apiJulia(), { apJoao, casaJoao, VZ, VARZEA_L, PORTAS, dentroLago, namorandoJulia: () => !!(S.dados && S.dados.julia && S.dados.julia.namorando) });
   }
   // REFAZ o boneco do jogador com a aparência atual (PERSONAGEM.aparencia: corte novo na barbearia) e a roupa salva; troca no mesmo lugar
   //   (7.1.10) extra = { chuteira } → o boneco sai com essa chuteira (provar na Golaço Esportes); sem extra volta ao normal
@@ -6932,7 +6949,7 @@
     ops.push(['papo', T('Conversar')]);
     if (jogosMistos().length) ops.push(['jogar', T('Convidar para jogar')]);
     if (Amizade.valor('lucia') >= 50 && !encontroMarcado()) ops.push(['sair', T('Chamar para sair')]);
-    if (Amizade.valor('lucia') >= 100 && !d.namorando && !(d.julia && d.julia.namorando)) ops.push(['namoro', T('Pedir em namoro')]);   // (6.6.18) 100 corações · (7.6.12) não namorando a Júlia
+    if (Amizade.valor('lucia') >= 100 && !d.namorando && !(d.julia && d.julia.namorando) && !(d.joao && d.joao.namorando)) ops.push(['namoro', T('Pedir em namoro')]);   // (6.6.18) 100 corações · (7.6.12) não namorando a Júlia · (7.6.14) nem o João
     ops.push(['tchau', T('Tchau')]);
     if (ab && ab.l) await fala('lucia', ab.l);
     const r = await Escolha.mostrar(ab && ab.l ? ab.l : ab && ab.est === 'neg' ? T('O que você quer?') : T('Oi! O que vai ser hoje?'), ops.map((o) => o[1]));
@@ -10093,7 +10110,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (S.pizzaria) S.pizzaria.tick(dt);                            // (6.1.0) idem (bicicleta, caixa de pizza, Carla e Mário)
         if (S.bar) try { S.bar.tick(dt); } catch (e) { if (!S.erroBar) { S.erroBar = true; console.warn('[Cidade] bar:', e); } }
         if (S.pagode) try { S.pagode.tick(dt); } catch (e) { if (!S.erroPagode) { S.erroPagode = true; console.warn('[Cidade] pagode:', e); } }   // (7.1.5) o bar, o e-mail do bicho e o capuz chegando
-        if (S.feira) try { S.feira.tick(dt); } catch (e) { if (!S.erroFeira) { S.erroFeira = true; console.warn('[Cidade] feira:', e); } }   // (7.6.12) a feira de domingo na praça
+        if (S.feira) try { S.feira.tick(dt); } catch (e) { if (!S.erroFeira) { S.erroFeira = true; console.warn('[Cidade] feira:', e); } }
+        if (S.cemiterio) try { S.cemiterio.tick(dt); } catch (e) { if (!S.erroCemit) { S.erroCemit = true; console.warn('[Cidade] cemitério:', e); } }   // (7.6.14) o cemitério   // (7.6.12) a feira de domingo na praça
         if (S.esportiva) try { S.esportiva.tick(dt); } catch (e) { if (!S.erroEsp) { S.erroEsp = true; console.warn('[Cidade] esportiva:', e); } }   // (7.1.9) a prévia das comemorações, o Dedé e os clientes
         if (S.restaurante) try { S.restaurante.tick(dt); } catch (e) { if (!S.erroRest) { S.erroRest = true; console.warn('[Cidade] restaurante:', e); } }   // (7.1.3) a Dona Cida, o Renan, os clientes e a chegada deles de manhã
         if (S.academia) S.academia.tick(dt);                            // (6.2.0) idem (catracas, poses dos aparelhos, minigames)
@@ -10102,7 +10120,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (S.barbearia) try { S.barbearia.tick(dt); } catch (e) { if (!S.erroBarb) { S.erroBarb = true; console.warn('[Cidade] barbearia:', e); } }
         if (S.namoro) try { S.namoro.tick(dt); } catch (e) { if (!S.erroNam) { S.erroNam = true; console.warn('[Cidade] namoro:', e); } }
         if (S.fds) try { S.fds.tick(dt); } catch (e) { if (!S.erroFds) { S.erroFds = true; console.warn('[Cidade] fim de semana:', e); } }   // (7.6.12) a Lúcia no sábado e no domingo
-        if (S.julia) try { S.julia.tick(dt); } catch (e) { if (!S.erroJulia) { S.erroJulia = true; console.warn('[Cidade] júlia:', e); } }   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
+        if (S.julia) try { S.julia.tick(dt); } catch (e) { if (!S.erroJulia) { S.erroJulia = true; console.warn('[Cidade] júlia:', e); } }
+        if (S.joaoMod) try { S.joaoMod.tick(dt); } catch (e) { if (!S.erroJoao) { S.erroJoao = true; console.warn('[Cidade] joão:', e); } }   // (7.6.14) o João fora do racha   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
         if (S.varzea) try { S.varzea.tick(dt); } catch (e) { if (!S.erroVz) { S.erroVz = true; console.warn('[Cidade] várzea:', e); } }
         if (S.torneios) try { S.torneios.tick(dt); } catch (e) { if (!S.erroTn) { S.erroTn = true; console.warn('[Cidade] torneios:', e); } }   // os torneios do sintético e do futsal   // o campeonato de várzea (olheiro, torcida, rodadas)
         if (S.serieb) try { S.serieb.tick(dt); } catch (e) { if (!S.erroSb) { S.erroSb = true; console.warn('[Cidade] série B:', e); } }   // a peneira e a carreira profissional (ônibus, hábitos, rodadas)
@@ -10132,6 +10151,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (S.bar) try { S.bar.limpar(); } catch (e) { console.warn('[Cidade] bar:', e); }
     if (S.pagode) try { S.pagode.limpar(); } catch (e) { console.warn('[Cidade] pagode:', e); }
     if (S.feira) try { S.feira.limpar(); } catch (e) { console.warn('[Cidade] feira:', e); }
+    if (S.cemiterio) try { S.cemiterio.limpar(); } catch (e) { console.warn('[Cidade] cemitério:', e); }
     if (S.esportiva) try { S.esportiva.limpar(); } catch (e) { console.warn('[Cidade] esportiva:', e); }
     if (S.academia) try { S.academia.limpar(); } catch (e) { console.warn('[Cidade] academia:', e); }
     if (S.cinema) try { S.cinema.limpar(); } catch (e) { console.warn('[Cidade] cinema:', e); }
@@ -10139,6 +10159,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (S.namoro) try { S.namoro.limpar(); } catch (e) { console.warn('[Cidade] namoro:', e); }
     if (S.fds) try { S.fds.limpar(); } catch (e) { console.warn('[Cidade] fim de semana:', e); }
     if (S.julia) try { S.julia.limpar(); } catch (e) { console.warn('[Cidade] júlia:', e); }
+    if (S.joaoMod) try { S.joaoMod.limpar(); } catch (e) { console.warn('[Cidade] joão:', e); }
     if (S.treinoMod) try { S.treinoMod.limpar(); } catch (e) { console.warn('[Cidade] treino:', e); }
     for (const m of S.meus) ATLETAS.delete(m);
     if (S.dentro && S.grupo && S.grupo !== S.grupoCidade) { scene.remove(S.grupo); S.grupo.traverse((o) => { if (o.geometry && o.geometry !== SHADOW_GEO) o.geometry.dispose(); }); S.grupo = S.grupoCidade; }
@@ -10200,14 +10221,16 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('barbearia').then((m) => { if (S && m && m.criar) S.barbearia = m.criar(apiBarbearia()); }, (e) => console.warn('[Cidade] barbearia.js não veio:', e)));
       mods.push(Fases.carregar('namoro').then((m) => { if (S && m && m.criar) S.namoro = m.criar(apiNamoro()); }, (e) => console.warn('[Cidade] namoro.js não veio:', e)));   // os encontros seguintes com a Lúcia, a casa dela, os bolos
       mods.push(Fases.carregar('fimdesemana').then((m) => { if (S && m && m.criar) S.fds = m.criar(apiFds()); }, (e) => console.warn('[Cidade] fimdesemana.js não veio:', e)));   // (7.6.12) a Lúcia no sábado e no domingo
-      mods.push(Fases.carregar('julia').then((m) => { if (S && m && m.criar) S.julia = m.criar(apiJulia()); }, (e) => console.warn('[Cidade] julia.js não veio:', e)));   // (7.6.12) a Júlia   // os encontros seguintes com a Lúcia, a casa dela, os bolos
+      mods.push(Fases.carregar('julia').then((m) => { if (S && m && m.criar) S.julia = m.criar(apiJulia()); }, (e) => console.warn('[Cidade] julia.js não veio:', e)));
+      mods.push(Fases.carregar('joao').then((m) => { if (S && m && m.criar) S.joaoMod = m.criar(apiJoao()); }, (e) => console.warn('[Cidade] joao.js não veio:', e)));   // (7.6.14) o João: a rotina, os encontros, as cenas   // (7.6.12) a Júlia   // os encontros seguintes com a Lúcia, a casa dela, os bolos
       mods.push(Fases.carregar('varzea').then((m) => { if (S && m && m.criar) S.varzea = m.criar(apiVarzea()); }, (e) => console.warn('[Cidade] varzea.js não veio:', e)));
       mods.push(Fases.carregar('torneios').then((m) => { if (S && m && m.criar) S.torneios = m.criar(apiTorneios()); }, (e) => console.warn('[Cidade] torneios.js não veio:', e)));   // os torneios do sintético e do futsal
       mods.push(Fases.carregar('serieb').then((m) => { if (S && m && m.criar) S.serieb = m.criar(apiSerieB()); }, (e) => console.warn('[Cidade] serieb.js não veio:', e)));   // a peneira e o Brasileirão B   // o campeonato de várzea   // a barbearia (cortes da loja)
       mods.push(Fases.carregar('pesca').then((m) => { if (S && m && m.criar) { S.pesca = m.criar(apiPesca()); montarRuaPesca(); } }, (e) => console.warn('[Cidade] pesca.js não veio:', e)));   // (6.4.0) pesca no lago
       mods.push(Fases.carregar('treino').then((m) => { if (S && m && m.criar && S.treino) { S.treinoMod = m.criar(apiTreino()); } }, (e) => console.warn('[Cidade] treino.js não veio:', e)));
       mods.push(Fases.carregar('pagode').then((m) => { if (S && m && m.criar) S.pagode = m.criar(apiPagode()); }, (e) => console.warn('[Cidade] pagode.js não veio:', e)));
-      mods.push(Fases.carregar('feira').then((m) => { if (S && m && m.criar) S.feira = m.criar(apiFeira()); }, (e) => console.warn('[Cidade] feira.js não veio:', e)));   // (7.6.12) a feira de domingo na praça   // a roda de pagode da praça (sábado à noite)   // (6.6.16) o treino com a turma do Nonato
+      mods.push(Fases.carregar('feira').then((m) => { if (S && m && m.criar) S.feira = m.criar(apiFeira()); }, (e) => console.warn('[Cidade] feira.js não veio:', e)));
+      mods.push(Fases.carregar('cemiterio').then((m) => { if (S && m && m.criar) S.cemiterio = m.criar(apiCemiterio()); }, (e) => console.warn('[Cidade] cemiterio.js não veio:', e)));   // (7.6.14) o Cemitério da Saudade   // (7.6.12) a feira de domingo na praça   // a roda de pagode da praça (sábado à noite)   // (6.6.16) o treino com a turma do Nonato
       prepararDia(dados);
       montarCidade(); if (S.vidros) { const v = S.vidros.malha(S.matJanela = guardar(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 }))); S.grupo.add(v); S.vidros = null; } montarLuzes(); criarCarros(); montarMarca(); criarBolaQuadra();
       S.planta.push({ r: FUTSAL, cor: '#d07a33', chao: true }, { r: SOCIETY, cor: '#4f9a3f', chao: true });

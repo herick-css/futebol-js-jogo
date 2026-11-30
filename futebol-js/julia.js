@@ -195,8 +195,34 @@
     function comecarEmbaixa(A, max, f) { const b = A.emb && A.emb.bola ? A.emb.bola : prop(bolaMesh()); A.emb = { bola: b, t: 0, f: f || 2.0, max: max == null ? null : max, n: 0 }; A.poseFn = poseEmbaixa; A.gesto = null; A.andando = false; return A.emb; }
     function pararEmbaixa(A, tirarBola) { if (A.emb && tirarBola && A.emb.bola && A.emb.bola.parent) A.emb.bola.parent.remove(A.emb.bola); if (tirarBola) A.emb = null; if (A.poseFn === poseEmbaixa) A.poseFn = null; }
     // estudando: o caderno no colo (por cima da pose de sentado)
-    function poseEstuda(A, m) { for (const [b, s] of [[m.bracoE, -1], [m.bracoD, 1]]) { b.rotation.z = 0.62; b.rotation.x = s * 0.3; usarCotovelo(b, 0, 1.05); } if (m.cabecaLigada) usarCabeca(m, -0.42); if (A.livro) A.livro.visible = true; }
-    function livroMesh() { const G = new api.Geo(); G.box(0.22, 0.03, 0.3, '#3a64b8', 0, 0, 0); G.box(0.2, 0.032, 0.28, '#f4f4ec', 0.008, 0.001, 0); return G.malha(api.MAT); }
+    // (7.6.14) O CADERNO ABERTO NAS DUAS MÃOS. Antes ele era preso no meio da ponta da mão direita, de lado, e a mão atravessava o
+    //   caderno. Agora ele fica preso no boneco (A.m.raiz), entre as duas mãos: a largura sai da distância entre elas (cada mão segura uma
+    //   beirada, entrando só 2 cm, como os dedos), as páginas viradas para o rosto dela (inclinadas 40°) e um pouco abaixo do centro
+    //   das mãos (apoiado nas palmas). A conta é refeita a cada quadro a partir das mãos de verdade (vale para qualquer pose).
+    function poseEstuda(A, m) {
+      for (const [b, s] of [[m.bracoE, -1], [m.bracoD, 1]]) { b.rotation.z = 0.62; b.rotation.x = s * 0.24; usarCotovelo(b, 0, 1.05); }
+      if (m.cabecaLigada) usarCabeca(m, -0.42);
+      if (A.livro) { A.livro.visible = true; ajustarLivro(A, m); }
+    }
+    const _vL = new THREE.Vector3(), _vR = new THREE.Vector3(), _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3(), _mb = new THREE.Matrix4();
+    function centroMao(b, v) { const c = b.cotovelo && b.cotovelo.visible ? b.cotovelo : b; v.set(0, c === b ? -0.57 : -0.27, 0); c.localToWorld(v); return v; }
+    function ajustarLivro(A, m) {
+      const L = A.livro, R = m.raiz; if (L.parent !== R) R.add(L);
+      R.updateMatrixWorld(true);
+      centroMao(m.bracoE, _vL); centroMao(m.bracoD, _vR); R.worldToLocal(_vL); R.worldToLocal(_vR);
+      _bz.subVectors(_vR, _vL); const d = _bz.length() || 0.5; _bz.divideScalar(d);
+      const inc = 0.7; _by.set(-Math.sin(inc), Math.cos(inc), 0); _by.addScaledVector(_bz, -_by.dot(_bz)).normalize();   // as páginas para o rosto (ela olha para +x)
+      _bx.crossVectors(_by, _bz); _mb.makeBasis(_bx, _by, _bz); L.quaternion.setFromRotationMatrix(_mb);
+      L.position.addVectors(_vL, _vR).multiplyScalar(0.5).addScaledVector(_by, -0.05);
+      L.scale.set(1, 1, Math.max(0.2, d - 0.17 + 0.04));                 // as beiradas entram 2 cm em cada mão
+    }
+    function livroMesh() {                                               // largura 1 no eixo z (a escala dá a largura de verdade); a lombada no meio
+      // (o Geo só faz a face de baixo de caixas acima de 5 cm: tudo é montado 10 cm acima e a malha desce de volta)
+      const G = new api.Geo(); G.box(0.27, 0.02, 1, '#3a64b8', 0, 0.1, 0);
+      G.box(0.25, 0.012, 0.47, '#f4f4ec', 0, 0.12, -0.255); G.box(0.25, 0.012, 0.47, '#f4f4ec', 0, 0.12, 0.255); G.box(0.25, 0.013, 0.02, '#c9c9bd', 0, 0.12, 0);
+      for (const z of [-0.4, -0.32, -0.24, -0.16, 0.16, 0.24, 0.32]) G.box(0.17, 0.0125, 0.012, '#9aa3b0', 0, 0.12, z);   // as linhas escritas
+      const mm = G.malha(api.MAT); mm.position.y = -0.12; const g = new THREE.Group(); g.add(mm); return g;
+    }
 
     // ================================================================ OS LUGARES dela
     const casaAvo = () => (S().casas || []).find((c) => c.especial === 'avoJulia') || null;
@@ -304,7 +330,10 @@
     function soltarLivro(A) { if (A.livro && A.livro.parent) A.livro.parent.remove(A.livro); A.livro = null; }
     function liberarAssento(A) { if (A.assentoUsado && A.assentoUsado.ocupado === A) A.assentoUsado.ocupado = null; A.assentoUsado = null; }
     function naPonta(A, lado, obj) { const b = lado === 'E' ? A.m.bracoE : A.m.bracoD, ant = b.cotovelo || b; obj.position.set(0, -0.65 - (b.cotovelo ? b.cotovelo.position.y : 0), 0); ant.add(obj); return obj; }
-    function lancheMesh() { const G = new api.Geo(); G.box(0.13, 0.04, 0.1, '#e8b86a', 0.06, 0, 0); G.box(0.135, 0.025, 0.105, '#7a3a1a', 0.06, 0.03, 0); G.box(0.13, 0.04, 0.1, '#e8b86a', 0.06, 0.05, 0); return G.malha(api.MAT); }
+    // (7.6.14) o lanche na PONTA dos dedos: antes ele ficava dentro do cubo da mão (de 0 a 9 cm para dentro dela). A mão vai do ponto
+    //   de encaixe (y 0, a ponta dos dedos) até 16 cm para o cotovelo (y+); agora o lanche fica para fora dos dedos, entrando só
+    //   1,5 cm (os dedos segurando). Montado 10 cm acima e descido (o Geo só faz a face de baixo de caixas acima de 5 cm).
+    function lancheMesh() { const G = new api.Geo(); G.box(0.13, 0.04, 0.1, '#e8b86a', 0, 0.1, 0); G.box(0.135, 0.025, 0.105, '#7a3a1a', 0, 0.13, 0); G.box(0.13, 0.04, 0.1, '#e8b86a', 0, 0.15, 0); const m = G.malha(api.MAT); m.position.y = -0.1 - 0.075; const g = new THREE.Group(); g.add(m); return g; }
 
     // ================================================================ todo quadro
     function tick(dt) {
@@ -346,7 +375,7 @@
       }
       if (e.onde === 'estuda') {                                         // sentada na grama com o caderno
         if (!A.sentado) { sentarEm(A, L0.x, L0.z, L0.yaw, 0.17, api.altura(L0.x, L0.z)); A.chao = true; }
-        if (!A.livro) A.livro = naPonta(A, 'D', livroMesh());
+        if (!A.livro) { A.livro = livroMesh(); A.m.raiz.add(A.livro); }
         A.poseFn = poseEstuda; return;
       }
       if (e.onde === 'lanche') {
@@ -915,6 +944,11 @@
     // ---- PEDIR EM NAMORO (100 corações e a cena dos 100): no lugar onde ela está
     async function pedirNamoro(A) {
       if (M.cena) return; const j = JU(), s = S(), J = s.jog;
+      if (api.namorandoJoao && api.namorandoJoao()) {                     // (7.6.14) namorando o João: ela recusa do mesmo jeito
+        await fala('jog', T(X('Júlia... você quer namorar comigo?', 'Júlia... will you be my girlfriend?', 'Júlia... ¿quieres ser mi novia?', 'Júlia... vuoi stare con me?', 'Júlia... tu veux sortir avec moi ?')));
+        await fala('julia', T(X('Ei... você namora o João, né? Eu não vou ser a vilã da novela. Amigas, e das boas. Combinado?', 'Hey... you’re dating João, right? I’m not going to be the villain in this soap opera. Friends, good ones. Deal?', 'Oye... estás de novia con João, ¿no? No voy a ser la villana de la novela. Amigas, y de las buenas. ¿Trato?', 'Ehi... stai con João, vero? Non farò la cattiva della telenovela. Amiche, e di quelle vere. Affare fatto?', 'Hé... tu sors avec João, non ? Je ne vais pas jouer la méchante du feuilleton. Amies, et des bonnes. Marché conclu ?')));
+        Dialogo.esconder(); return;
+      }
       if (api.namorandoLucia()) {                                        // namorando a Lúcia: ela recusa e fica a amizade
         await fala('jog', T(X('Júlia... você quer namorar comigo?', 'Júlia... will you be my girlfriend?', 'Júlia... ¿quieres ser mi novia?', 'Júlia... vuoi stare con me?', 'Júlia... tu veux sortir avec moi ?')));
         await fala('julia', T(X('Ei... você namora a Lúcia, né? Eu não vou ser a vilã da novela. Amigos, e dos bons. Combinado?', 'Hey... you’re dating Lúcia, right? I’m not going to be the villain in this soap opera. Friends, good ones. Deal?', 'Oye... estás de novio con Lúcia, ¿no? No voy a ser la villana de la novela. Amigos, y de los buenos. ¿Trato?', 'Ehi... stai con Lúcia, vero? Non farò la cattiva della telenovela. Amici, e di quelli veri. Affare fatto?', 'Hé... tu sors avec Lúcia, non ? Je ne vais pas jouer la méchante du feuilleton. Amis, et des bons. Marché conclu ?')));

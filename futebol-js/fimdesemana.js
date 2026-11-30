@@ -549,7 +549,8 @@
       if (A.flor) { m.bracoE.rotation.z = 0.42; m.bracoE.rotation.x = -0.1; usarCotovelo(m.bracoE, 0, 1.15); }
       if (A.sacola) { m.bracoD.rotation.z *= 0.35; m.bracoD.rotation.x = 0.12; usarCotovelo(m.bracoD, 0, 0.08); }
     }
-    function sanduiche() { const G = new api.Geo(); G.box(0.11, 0.025, 0.08, '#e8c88a', 0.05, 0, 0); G.box(0.11, 0.012, 0.082, '#6cae3e', 0.05, 0.022, 0); G.box(0.11, 0.025, 0.08, '#e8c88a', 0.05, 0.035, 0); return G.malha(api.MAT); }
+    // (7.6.14) o sanduíche na ponta dos dedos (antes ficava dentro do cubo da mão): para fora dela, entrando só 1,5 cm
+    function sanduiche() { const G = new api.Geo(); G.box(0.11, 0.025, 0.08, '#e8c88a', 0, 0.1, 0); G.box(0.11, 0.012, 0.082, '#6cae3e', 0, 0.122, 0); G.box(0.11, 0.025, 0.08, '#e8c88a', 0, 0.135, 0); const m = G.malha(api.MAT); m.position.y = -0.1 - 0.045; const g = new THREE.Group(); g.add(m); return g; }
     // a pose de pintar (por cima do poseAtor): a direita no quadro, mexendo o pincel; a esquerda com a paleta na frente da barriga.
     //   De vez em quando ela dá um passinho para trás para olhar (a cabeça inclina).
     function posePintar(A, m) {
@@ -803,7 +804,7 @@
         else if (vistos[chave] == null && OI[ctx]) { const L = OI[ctx]; vistos[chave] = 1; for (const k of Object.keys(vistos)) if (!k.startsWith(dd.dia + ':')) delete vistos[k]; await fala('lucia', Tf(L[dd.dia % L.length], api.nomeJog())); }
         if (ctx === 'pinta') await fala('lucia', T(estagioQuadro()));
         const ops = [['papo', T('Conversar')]];
-        if (api.Amizade.valor('lucia') >= 50 && !(api.encontroMarcado && api.encontroMarcado()) && !dd.luciaFechou && api.chamarLuciaSair && !(dd.julia && dd.julia.namorando)) ops.push(['sair', T('Chamar para sair')]);
+        if (api.Amizade.valor('lucia') >= 50 && !(api.encontroMarcado && api.encontroMarcado()) && !dd.luciaFechou && api.chamarLuciaSair && !(dd.julia && dd.julia.namorando) && !(dd.joao && dd.joao.namorando)) ops.push(['sair', T('Chamar para sair')]);   // (7.6.14) nem namorando o João
         if (api.jogosMistos && api.jogosMistos().length) ops.push(['jogar', T('Convidar para jogar')]);
         ops.push(['tchau', T('Tchau')]);
         const r = await Escolha.mostrar(T('O que você quer conversar?'), ops.map((o) => o[1])); Dialogo.esconder();

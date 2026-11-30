@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '7.6.13';
+const VERSAO_JOGO = '7.6.14';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -2532,7 +2532,7 @@ const crowd = (() => {
 //   ~700 papeizinhos saem de lugares dessa amostra, voam para a frente (para o campo), freiam no ar, caem devagar balançando e
 //   assentam no degrau/gramado (o degrau é estimado pela inclinação da arquibancada: ninguém atravessa o chão) e somem aos poucos.
 //   DESEMPENHO: 1 malha de pontos (1 chamada de desenho) e TODA a conta no shader (o processador só troca o tempo, 1 número
-//   por quadro); só existe por ~7 s depois do gol e some no replay. Sem arquibancada (várzea, quadra): não sai confete.
+//   por quadro); só existe por ~7 s depois do gol e some no replay. (7.6.14) Só nos estádios e na várzea; sintético e futsal, nunca.
 // =====================================================================
 const Confete = (() => {
   const N = 1500, AMOSTRA = 260, VIDA = 7.5;
@@ -2581,9 +2581,14 @@ const Confete = (() => {
   }
   function esconder() { ativo = false; if (pontos) pontos.visible = false; }
   function limpar() { amostras[0].length = amostras[1].length = 0; vistos[0] = vistos[1] = 0; esconder(); }
+  // (7.6.14) Só nos ESTÁDIOS e na VÁRZEA: no sintético e no futsal (estadio 'society') a torcida não joga papel. Sem torcida desse
+  //   time (menos de 12 torcedores) não sai nada, e com pouca gente sai pouco papel (8 por torcedor, até os 1500).
+  function permitido() { const c = typeof PARTIDA !== 'undefined' && PARTIDA ? PARTIDA.campo : null; return !!c && !c.semTorcida && (c.estadio || 'arena') !== 'society'; }
   function disparar(time, cor0, cor1) {
     const A = amostras[time ? 1 : 0];
+    if (!permitido()) return false;
     if (A.length < 12) return false;                   // sem torcida desse time (ou estádio sem arquibancada)
+    const nUsa = Math.min(N, vistos[time ? 1 : 0] * 8);
     if (!pontos) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));   // (só para o three saber quantos pontos; a posição vem do aP0)
@@ -2602,7 +2607,7 @@ const Confete = (() => {
       P[i * 3] = a[0] + rand(-0.4, 0.4); P[i * 3 + 1] = a[1] + 1.7 + rand(0, 0.3); P[i * 3 + 2] = a[2] + rand(-0.4, 0.4);   // da mão (acima da cabeça)
       const onda2 = Math.random() >= 0.55;
       V[i * 3] = vx * vh; V[i * 3 + 1] = onda2 ? rand(2.8, 4.6) : rand(1.2, 3.2); V[i * 3 + 2] = vz * vh;   // a 2ª onda sobe mais (passa na frente das placas, contra o céu); ~1,8 m no máximo: não chega na cobertura
-      J[i * 3] = Math.random() < 0.5 ? 0 : 1; J[i * 3 + 1] = Math.random(); J[i * 3 + 2] = onda2 ? rand(0.5, 1.8) : rand(0, 0.5);   // em 2 ondas
+      J[i * 3] = Math.random() < 0.5 ? 0 : 1; J[i * 3 + 1] = Math.random(); J[i * 3 + 2] = i >= nUsa ? 99 : onda2 ? rand(0.5, 1.8) : rand(0, 0.5);   // em 2 ondas (os que sobram de uma torcida pequena nunca saem)
       // quando ele pousa (a mesma conta do shader, feita uma vez aqui): dali em diante fica parado onde caiu
       { const k = 0.55, gg = 6, vt = 0.9, vy = V[i * 3 + 1], t1 = (vy + vt) / gg, vh2 = Math.hypot(V[i * 3], V[i * 3 + 2]); let tp = 9;
         for (let tt = 0.1; tt < 9; tt += 0.05) {
@@ -2623,7 +2628,7 @@ const Confete = (() => {
     U.uEsc.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
     if (t > VIDA) esconder();
   }
-  return { registrar, disparar, atualizar, limpar, esconder, amostra: (time) => amostras[time ? 1 : 0], get estado() { return { ativo, t, amostra: [amostras[0].length, amostras[1].length] }; } };
+  return { registrar, disparar, atualizar, limpar, esconder, permitido, amostra: (time) => amostras[time ? 1 : 0], get estado() { return { ativo, t, amostra: [amostras[0].length, amostras[1].length] }; } };
 })();
 
 // =====================================================================
@@ -11319,11 +11324,14 @@ function updateCobrador(dt) {
 //   ela isola. A bola sai com essa velocidade, essa subida e esse efeito e segue só a física (passoBola), igual ao pontilhado —
 //   menos o erro do jogador.
 // =====================================================================================================================
-const FK = { DOTS: 30, CURVA: 1.05, TOPSPIN: -0.22, DIST_MAX: 36 };
+// (7.6.14) LINHA_MIN: colada na linha de fundo a falta continua com o chute/cruzamento antigo (a seta). Os 6 m são do campo grande;
+//   no society (62 m) e no futsal (65 m) eles valiam ~9 m de campo grande, e uma falta perto da área, do lado, caía no sistema antigo.
+//   Agora encolhem com o campo (ESC): ~3,9 m no society e ~4,1 m no futsal.
+const FK = { DOTS: 30, CURVA: 1.05, TOPSPIN: -0.22, DIST_MAX: 36, LINHA_MIN: 6 };
 function faltaMiraPossivel(S) {
   const treino = !!(G.desafio && G.desafio.faltaMira && S && S.motivo === 'desafio');   // (7.6.3) o treino do seu Nonato (CHUTE) usa a mesma cobrança
   return !!S && S.kind === 'falta' && S.motivo !== 'impedimento' && (treino || (S.motivo !== 'desafio' && !G.desafio)) && !G.espectador && S.taker === user
-    && S.dGoal != null && S.dGoal < FK.DIST_MAX && HALF_L - S.ballSpot.x > (treino ? 2 : 6);
+    && S.dGoal != null && S.dGoal < FK.DIST_MAX && HALF_L - S.ballSpot.x > (treino ? 2 : FK.LINHA_MIN * Math.min(1, ESC));
 }
 let fkMalhas = null;
 function fkGarantirMalhas() {

@@ -897,7 +897,13 @@
       return new Promise((ok) => { el.querySelector('button').onclick = () => { el.remove(); ok(); }; });
     }
 
-    return { tick, alvos, missao, ocupado, campoOcupado, horaNoDia, _M: M,
+    // (7.6.14) a hora do jogo do NOSSO time num torneio ('sin' | 'fut') nesse dia (o joao.js tira o João da rotina na hora do jogo)
+    function horaDe(id, dia) {
+      const D = DEF[id], C = D && camp(id); if (!C || C.etapa !== 'ativo') return null;
+      const g = (C.jogos || []).find((x) => !x.feito && ehNosso(D, x) && x.r >= (C.feitas | 0) && diaDa(C, x.r) === dia && !(x.r > 8 && C.cortado));
+      return g ? horaDa(C, g.r, D) : null;
+    }
+    return { tick, alvos, missao, ocupado, campoOcupado, horaNoDia, horaDe, _M: M,
       _fns: { camp, iniciar, jogoDeHoje, fecharRodadas, fecharRodada, encerrar, classificacao, diaDeJogo, telaPrePartida, painelFinal, depoisDoJogo, registrarJogo, cfgPartida, timeMotor, titulares, elenco, geo, vagas, tickTorcida, checarConvites, desempenhoRachas, mensagemJoao, conviteMensagem, conviteNaCena, jogarMoeda, diaDa, horaDa, simularPlacar, DEF } };
   }
 
