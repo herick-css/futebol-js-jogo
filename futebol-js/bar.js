@@ -98,6 +98,9 @@
     'Belisquei e matei a fome.': ['A little snack and I’m not hungry anymore.', 'Piqué algo y se me fue el hambre.', 'Ho spiluccato e mi è passata la fame.', 'J’ai grignoté et je n’ai plus faim.'],
     'Acho que eu exagerei...': ['I think I overdid it...', 'Creo que me pasé...', 'Credo di aver esagerato...', 'Je crois que j’ai exagéré...'],
     // Valdemar no bar
+    'Sábado eu fecho pro almoço e ainda reclamo do juiz da várzea. Cansa! Mereço uma gelada.': ['On Saturday I close for lunch and still yell at the amateur-league ref. Exhausting! I deserve a cold one.', 'El sábado cierro para almorzar y encima me quejo del árbitro del barrio. ¡Cansa! Me merezco una fría.', 'Il sabato chiudo per pranzo e mi lamento pure dell’arbitro del campetto. Che fatica! Mi merito una birra fresca.', 'Le samedi je ferme pour déjeuner et je râle encore contre l’arbitre du quartier. Épuisant ! Je mérite une bière fraîche.'],
+    'Domingo é dia de descanso. Menos pra chapa e pra gelada.': ['Sunday is a day of rest. Except for the griddle and the cold beer.', 'El domingo es día de descanso. Menos para la plancha y la fría.', 'La domenica è giorno di riposo. Tranne che per la piastra e la birra fresca.', 'Le dimanche, c’est jour de repos. Sauf pour la plaque et la bière fraîche.'],
+    'Segunda-feira é sempre mais pesada pra mim. Mas passa. Sempre passa.': ['Mondays are always heavier for me. But it passes. It always passes.', 'Los lunes siempre me pesan más. Pero pasa. Siempre pasa.', 'Il lunedì per me è sempre più pesante. Ma passa. Passa sempre.', 'Le lundi est toujours plus lourd pour moi. Mais ça passe. Ça passe toujours.'],
     'Ô, {0}! Depois de doze horas na chapa, eu mereço uma gelada, né?': ['Hey, {0}! After twelve hours at the griddle, I deserve a cold one, right?', '¡Eh, {0}! Después de doce horas en la plancha, me merezco una helada, ¿no?', 'Ehi, {0}! Dopo dodici ore alla piastra, mi merito una birra fresca, no?', 'Hé, {0} ! Après douze heures au grill, je mérite une bonne bière, non ?'],
     'Isso aqui é que é vida! Bora dançar, {0}!': ['This is the life! Let’s dance, {0}!', '¡Esto sí es vida! ¡Vamos a bailar, {0}!', 'Questa sì che è vita! Balliamo, {0}!', 'Ça, c’est la vie ! Allez, on danse, {0} !'],
     'Tá querendo apanhar na sinuca? Tô com o taco quente hoje!': ['Looking to get beaten at pool? My cue is on fire tonight!', '¿Quieres que te gane al billar? ¡Hoy tengo el taco caliente!', 'Vuoi prenderle a biliardo? Stasera la mia stecca è bollente!', 'Tu veux te prendre une raclée au billard ? Ma queue est en feu ce soir !'],
@@ -1429,7 +1432,8 @@
         const ab = api.falaAmizade ? api.falaAmizade('val') : null;   // de folga, com a amizade negativa ele nem convida para nada
         if (ab && (ab.est === 'corte' || ab.est === 'neg')) { const l = ab.l || api.linhaAmizade('val', ab.est); if (l) await api.fala('valb', l); return; }
         if (ab && ab.l) await api.fala('valb', ab.l);
-        if (f === 'bebe') await api.fala('valb', Tfx('Ô, {0}! Depois de doze horas na chapa, eu mereço uma gelada, né?', nome));
+        if (f === 'bebe') { const dsv = api.diaSemana ? api.diaSemana() : 1;   // (7.6.15) no fim de semana e na segunda o dia dele é outro (valdemar.js)
+          await api.fala('valb', dsv === 5 ? Tx('Sábado eu fecho pro almoço e ainda reclamo do juiz da várzea. Cansa! Mereço uma gelada.') : dsv === 6 ? Tx('Domingo é dia de descanso. Menos pra chapa e pra gelada.') : dsv === 0 ? Tx('Segunda-feira é sempre mais pesada pra mim. Mas passa. Sempre passa.') : Tfx('Ô, {0}! Depois de doze horas na chapa, eu mereço uma gelada, né?', nome)); }
         else if (f === 'danca') await api.fala('valb', Tfx('Isso aqui é que é vida! Bora dançar, {0}!', nome));
         else if (f === 'fuma') await api.fala('valb', Tx('Só um cigarrinho e eu vou pra casa. Não conta pra ninguém que eu fumo, hein?'));
         else if (f === 'sinuca') {

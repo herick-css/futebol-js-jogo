@@ -1294,6 +1294,14 @@
     'Amanhã tem de novo': ['Another one tomorrow', 'Mañana hay otro', 'Domani ce n’è un altro', 'Un autre demain'],
   };
   for (const k of Object.keys(TRAD_LANCHE_CD)) if (!I18N[k]) I18N[k] = TRAD_LANCHE_CD[k];
+  const TRAD_VAL_CD = {   // (7.6.15) o balcão com o valdemar.js: pedir, conversar e o prêmio do campeonato de podrão
+    'Pedir um lanche': ['Order something', 'Pedir algo', 'Ordinare qualcosa', 'Commander quelque chose'],
+    'Grátis hoje (campeão)': ['Free today (champion)', 'Gratis hoy (campeón)', 'Gratis oggi (campione)', 'Gratuit aujourd’hui (champion)'],
+    'Grátis hoje (campeã)': ['Free today (champion)', 'Gratis hoy (campeona)', 'Gratis oggi (campionessa)', 'Gratuit aujourd’hui (championne)'],
+    'Um {0} pro campeão! Por conta da casa, como combinado.': ['One {0} for the champion! On the house, as agreed.', '¡Un {0} para el campeón! Invita la casa, como quedamos.', 'Un {0} per il campione! Offre la casa, come d’accordo.', 'Un {0} pour le champion ! Offert par la maison, comme convenu.'],
+    'Um {0} pra campeã! Por conta da casa, como combinado.': ['One {0} for the champion! On the house, as agreed.', '¡Un {0} para la campeona! Invita la casa, como quedamos.', 'Un {0} per la campionessa! Offre la casa, come d’accordo.', 'Un {0} pour la championne ! Offert par la maison, comme convenu.'],
+  };
+  for (const k of Object.keys(TRAD_VAL_CD)) if (!I18N[k]) I18N[k] = TRAD_VAL_CD[k];
   if (typeof FEM_TRAD !== 'undefined') Object.assign(FEM_TRAD, {
     'Aí, {0}! Você veio mesmo! Falei que a gente jogava aqui.': [null, null, 'Eccoti, {0}! Sei venuta davvero! Te l’avevo detto che giocavamo qui.', 'Te voilà, {0} ! Tu es vraiment venue ! Je t’avais dit qu’on jouait ici.'],
     'Vim jogar!': [null, null, null, 'Je suis venue jouer !'],
@@ -3784,9 +3792,10 @@
     return { m, opt, blob: sombraAtor(0.3), x: 0, z: 0, y: 0, yaw: 0, yawAlvo: 0, fase: 0, vel: 1, t: 0, andando: false, fala: false, sentado: false, assento: 0.52, espera: 0, bloq: 0, tipo: 'parado' };
   }
   // ------------------------------------------------------------------ o SEU VALDEMAR, atrás do balcão do lanche
+  const apValdemar = () => ({ pele: '#c98e65', cabelo: '#b9b6ae', estilo: 2, rosto: 0, labio: 3, corBarba: '#9a968c', barba: Math.max(0, ESTILOS_BARBA.findIndex((b) => /bigode/i.test(b.nome))) });   // (7.6.15) o rosto dele (o valdemar.js usa)
   function criarValdemar(f2) {
     const rnd = semente(1960);
-    const ap = { pele: '#c98e65', cabelo: '#b9b6ae', estilo: 2, rosto: 0, labio: 3, corBarba: '#9a968c', barba: Math.max(0, ESTILOS_BARBA.findIndex((b) => /bigode/i.test(b.nome))) };
+    const ap = apValdemar();
     let m = null, opt = null;
     try { if (f2 && f2.modeloPessoa) { const r = f2.modeloPessoa({ ap, fem: false, roupa: 0, cores: ['#f2f2ee', '#2a3f66', '#f2f2ee', '#f2f2ee'] }); m = r.m; opt = r.opt; } } catch (e) { console.warn('[Cidade] Valdemar:', e); }
     if (!m) { opt = Object.assign({ camisa: '#f2f2ee', listra: '#f2f2ee', gola: '#f2f2ee', calcao: '#2a3f66', meia: '#2a3f66', sola: '#e6e6e0', corTexto: '#F2F2EE', numero: '', nome: ' ', fundoNome: 'rgba(0,0,0,0)', manga: 0, meiao: 1, cabecao: 1, escala: 1 }, ap); m = makeAthlete(opt); m.etiqueta.visible = false; m.sombra.visible = false; }
@@ -3809,7 +3818,11 @@
     return [{ t: 'surgir', x: P.x, z: 10.6, yaw: Math.PI / 2 }, { t: 'ir', pts: [[P.x, 8.1], [57, 8.1], [57, 38.2], [C.sx, 38.2], [C.sx, C.sz]], vel: VEL_V * 0.9 }, { t: 'sumir' }, { t: 'estado', e: 'casa' }];
   }
   const H_TRAB_INI = 8, H_TRAB_FIM = 16, PAGA_BASE = 20, PAGA_PEDIDO = 5;   // expediente da cafeteria: 20 fakes pelo dia + 5 por pedido atendido (ver falarComLucia/turnoTrabalho)
-  const lojaAberta = () => S.dados.hora >= H_ABRE && S.dados.hora < H_FECHA;
+  // (7.6.15) no sábado, no domingo e na segunda (e na semana da reforma) quem diz o horário é o valdemar.js: null = o de sempre
+  const lojaAberta = () => { const m = valMod('lancheAberto'); return m != null ? m : S.dados.hora >= H_ABRE && S.dados.hora < H_FECHA; };
+  function valMod(fn, ...a) { try { return S && S.valMod && S.valMod[fn] ? S.valMod[fn](...a) : null; } catch (e) { if (!S.erroValMod) { S.erroValMod = true; console.warn('[Cidade] valdemar:', e); } return null; } }
+  const valModo = () => valMod('modo');                                  // null (o de sempre) | 'lanche' | 'bar' | 'mod' (o valdemar.js anda com ele)
+  const textoLancheFechado = () => valMod('textoFechado') || T('Lanche fechado. Abre às 8h.');
   const sumirV = (V) => { V.puxa = false; V.oculto = true; V.x = 0; V.z = -500; V.andando = false; V.fala = false; S.meus.delete(V.m); V.blob.visible = false; };
   const surgirV = (V, x, z, yaw) => { V.oculto = false; V.x = x; V.z = z; V.yaw = V.yawAlvo = yaw; S.meus.add(V.m); V.blob.visible = true; };
   // pontos da rua: da porta de serviço até a porta da casa dele (calçada → rua de terra leste → rua de terra sul → porta)
@@ -3825,8 +3838,9 @@
     return [{ t: 'ir', pts: [[B.x, B.z - 0.35]], vel: 1.2 }, { t: 'virar', yaw: Math.PI / 2 }, { t: 'espera', s: 0.5 }, { t: 'puxa', a: true }, { t: 'persiana', a: 1 }, { t: 'ate', f: persianaPronta(1) }, { t: 'puxa', a: false }, { t: 'espera', s: 0.5 },
       { t: 'ir', pts: [[D.px, D.z]], vel: 1.5 }, { t: 'porta2', a: 1 }, { t: 'espera', s: 0.6 }, { t: 'ir', pts: [[D.x, D.z]], vel: 1.2 }, { t: 'sumir' }, { t: 'porta2', a: 0 },
       { t: 'espera', s: 2.4 }, { t: 'porta', a: 1 }, { t: 'espera', s: 0.7 },
-      { t: 'surgir', x: L.portaX, z: L.portaZ + 0.1, yaw: Math.PI / 2 }, { t: 'ir', pts: [[L.portaX, L.portaZ - 1.6]], vel: 1.5 }, { t: 'porta', a: 0 },
-      { t: 'ir', pts: rotaBarV(), vel: VEL_V }, { t: 'sumir' }, { t: 'estado', e: 'bar' }];   // (7.1.5) do trabalho direto para o bar
+      { t: 'surgir', x: L.portaX, z: L.portaZ + 0.1, yaw: Math.PI / 2 }, { t: 'ir', pts: [[L.portaX, L.portaZ - 1.6]], vel: 1.5 }, { t: 'porta', a: 0 }].concat(
+      valModo() && valMod('depoisDeFechar') === 'mod' ? [{ t: 'sumir' }, { t: 'estado', e: 'mod' }]   // (7.6.15) fim de semana: fechou e o valdemar.js leva ele (várzea, a conversa dos 50...)
+        : [{ t: 'ir', pts: rotaBarV(), vel: VEL_V }, { t: 'sumir' }, { t: 'estado', e: 'bar' }]);   // (7.1.5) do trabalho direto para o bar
   }
   // da hora de abrir até ele estar no balcão com a persiana levantada (usado ao chegar e ao carregar já de manhã cedo)
   function planoAbrirLoja() {
@@ -3848,7 +3862,9 @@
     // para trás — ele andava no lugar para sempre no balcão ou, no próximo plano, seguia os pontos velhos (andando "no nada")
     V.rotaV = null; V.andando = false; V.correndo = false; V.fala = false; V.timer = 0; V.passo = 0;
     V.puxa = false; L.k2 = L.alvo2 = 0;
-    if (h >= H_ABRE && h < H_FECHA) { L.pk = L.palvo = 0; L.k = L.alvo = 0; surgirV(V, B.x, B.z, Math.PI / 2); V.estado = 'balcao'; }
+    const mm = valModo();                                                 // (7.6.15) o valdemar.js manda nele agora (fim de semana, segunda, reforma)
+    if (mm === 'mod' || mm === 'bar' || (mm === 'lanche' && !lojaAberta())) { L.pk = L.palvo = 1; L.k = L.alvo = 0; sumirV(V); V.estado = mm === 'bar' ? 'bar' : mm === 'mod' ? 'mod' : 'espera'; if (V.estado === 'espera') V.plano = planoAbrirLoja(); tickLoja(0, true); return; }
+    if (mm === 'lanche' || (!mm && h >= H_ABRE && h < H_FECHA)) { L.pk = L.palvo = 0; L.k = L.alvo = 0; surgirV(V, B.x, B.z, Math.PI / 2); V.estado = 'balcao'; }
     else { L.pk = L.palvo = 1; L.k = L.alvo = 0; sumirV(V); V.estado = h >= H_ACORDA_V && h < H_FECHA ? 'espera' : noBarV(h) ? 'bar' : 'casa'; if (V.estado === 'espera') V.plano = planoAbrirLoja(); }   // (7.1.5) de noite ele está no bar
     tickLoja(0, true);
   }
@@ -3861,13 +3877,19 @@
   }
   function tickValdemar(V, dt) {
     const L = S.loja; if (!L) return;
+    const mm = valModo();                                                 // (7.6.15) o valdemar.js: fim de semana, segunda e a semana da reforma
+    if (mm && mm !== 'lanche' && V.plano && V.estado === 'espera') { V.plano = null; V.rotaV = null; V.andando = false; }   // esperava para abrir, mas a agenda levou ele para outro lugar
     if (!V.plano) {
       if (V.andando || V.rotaV) { V.andando = false; V.rotaV = null; }   // sem plano ele não anda (rede de segurança contra "andar no nada")
       if (V.estado === 'balcao' && !lojaAberta()) {
         const J = S.jog;
-        if (J.sentado && S.sentadoEm && S.sentadoEm.lanche) { if (S.modo === 'livre' && !V.avisando) { V.avisando = true; avisoFechar().then(() => { V.avisando = false; }); } return; }
+        if (J.sentado && S.sentadoEm && S.sentadoEm.lanche && !S.dentro) { if (S.modo === 'livre' && !V.avisando) { V.avisando = true; avisoFechar().then(() => { V.avisando = false; }); } return; }
         if (!V.avisando) { V.plano = planoFechar(); V.passo = 0; V.timer = 0; V.estado = 'fechando'; }
-      } else if (V.estado === 'casa' && S.dados.hora >= H_ACORDA_V && S.dados.hora < H_FECHA) { V.plano = planoAbrir(); V.passo = 0; V.timer = 0; V.estado = 'vindo'; }
+      } else if (mm === 'mod') { if (V.estado !== 'mod') { sumirV(V); V.estado = 'mod'; } return; }
+      else if (mm === 'bar') { if (V.estado !== 'bar') { sumirV(V); V.estado = 'bar'; } return; }
+      else if (mm === 'lanche') { if (V.estado !== 'balcao' && V.estado !== 'espera') { if (!V.oculto) sumirV(V); V.plano = planoAbrirLoja(); V.passo = 0; V.timer = 0; V.estado = 'espera'; } return; }
+      else if (!mm && V.estado === 'mod') { V.estado = noBarV(S.dados.hora) ? 'bar' : 'casa'; return; }   // o valdemar.js largou ele (virou dia de semana): volta para a rotina de sempre
+      else if (V.estado === 'casa' && S.dados.hora >= H_ACORDA_V && S.dados.hora < H_FECHA) { V.plano = planoAbrir(); V.passo = 0; V.timer = 0; V.estado = 'vindo'; }
       else if (V.estado === 'bar' && S.dados.hora >= H_ACORDA_V && S.dados.hora < H_FECHA) { V.estado = 'casa'; return; }   // (pulou a madrugada dormindo)
       else if (V.estado === 'bar' && !noBarV(S.dados.hora)) { V.plano = planoBarCasa(); V.passo = 0; V.timer = 0; V.estado = 'voltandoBar'; }   // (7.1.5) 1h20: do bar para casa
       else return;
@@ -3913,7 +3935,7 @@
   // 20h com o jogador sentado no balcão: ele avisa, levanta o jogador e fecha
   async function avisoFechar() {
     S.modo = 'cena'; UI.ctl.hidden = true; aviso('');
-    try { await fala('val', T('Opa, já são 20h! Vou fechar a loja. Volta amanhã, a gente abre às 8h!')); Dialogo.esconder(); levantar(); } catch (e) { console.error(e); }
+    try { await fala('val', valMod('falaFechar') || T('Opa, já são 20h! Vou fechar a loja. Volta amanhã, a gente abre às 8h!')); Dialogo.esconder(); levantar(); } catch (e) { console.error(e); }
     if (S && S.ativo && S.modo === 'cena') liberar();
   }
 
@@ -5296,7 +5318,8 @@
   async function entrarEm(P) {
     const I = S.interiores, J = S.jog; if (!I) return;
     await preto(true, 380);
-    const R = I.construir(P.nome, { Geo, MAT, guardar, texCanvas, granular, semente, texLetreiro, remedios: { lista: REMEDIOS, desenhar: desenharRemedio } });
+    const apiInt = { Geo, MAT, guardar, texCanvas, granular, semente, texLetreiro, remedios: { lista: REMEDIOS, desenhar: desenharRemedio } };
+    const R = P.nome === 'lanche' && S.valMod && S.valMod.construirSalao ? S.valMod.construirSalao(apiInt) : I.construir(P.nome, apiInt);   // (7.6.15) o salão novo do lanche (depois da reforma) é do valdemar.js
     if (!R) { await preto(false, 300); return; }
     for (const V of (S.viagens || []).slice()) if (V.A.length) perderBoneco(V);   // (6.6.6) quem vinha andando pela rua continua só na conta enquanto ele está lá dentro
     S.fora = { seta: S.setaAlvo, col: S.col, circ: S.circ, pisos: S.pisos, assentos: S.assentos, npcs: S.npcs, conversas: S.conversas, camBox: S.camBox, oclusores: S.oclusores, grupo: S.grupo, x: J.x, z: J.z, cam: { yaw: S.cam.yaw, dist: S.cam.dist, pitch: S.cam.pitch }, porta: P, t0: tAbs() };
@@ -5306,7 +5329,7 @@
     marcarEntrou(P.nome);                                             // (7.5.11) o nome do lugar passa a aparecer no mapa
     for (const o of R.ocl || []) oclusor(o.b, o.mesh);
     R.grupo.add(J.m.raiz, J.blob, J.anel);                            // o jogador vai junto para a sala
-    const idx = R.assentos.map((a) => assento(a.x, a.z, a.fx, a.fz, a.h, a.tipo));
+    const idx = R.assentos.map((a) => { const q = assento(a.x, a.z, a.fx, a.fz, a.h, a.tipo); if (a.lanche) q.lanche = true; if (a.semFluxo) q.semFluxo = true; return q; });   // (7.6.15) as banquetas do balcão do salão novo
     // as cadeiras são sólidas para o jogador (só para ele: os clientes seguem as rotas deles até o assento)
     S.dentro.colJog = (R.colJog || []).concat(R.assentos.filter((a) => !R.col.some((b) => a.x > b.x0 && a.x < b.x1 && a.z > b.z0 && a.z < b.z1)).map((a) => ({ x0: a.x - 0.17, x1: a.x + 0.17, z0: a.z - 0.17, z1: a.z + 0.17 })));
     const rnd = semente(P.nome.length * 31 + 7);
@@ -5332,7 +5355,7 @@
       S.npcs.push(A);
     }
     const enc = encontroAgora(P.nome) ? reservarMesaEncontro(P.nome) : null;   // encontro com a Lúcia: a mesa dela fica reservada
-    S.fluxo = comFluxo ? montarFluxo(P.nome, idx, areaCli[0] || null, R.entrada) : null;
+    S.fluxo = comFluxo ? montarFluxo(P.nome, idx.filter((a) => !a.semFluxo), areaCli[0] || null, R.entrada) : null;
     if (P.nome === 'supermercado' && S.mercado) S.mercado.entrou(R);     // (5.3.1) Cadu, caixa, estoque (mercado.js)
     if (pizzaJs) S.pizzaria.entrou(R, idx);                              // (6.1.0)
     if (restJs) try { S.restaurante.entrou(R, idx); } catch (e) { console.warn('[Cidade] restaurante:', e); }   // (7.1.3)
@@ -5342,6 +5365,7 @@
     if (barbJs) try { S.barbearia.entrou(R, idx); } catch (e) { console.warn('[Cidade] barbearia:', e); }
     if (P.nome === 'cinema' && S.cinema && R.cinema) try { S.cinema.entrou(R, idx); } catch (e) { console.warn('[Cidade] cinema:', e); }
     if (P.nome === 'casaLucia' && S.namoro) try { S.namoro.entrouCasa(R, idx); } catch (e) { console.warn('[Cidade] namoro:', e); }
+    if (S.valMod && S.valMod.entrou) try { S.valMod.entrou(P.nome, R, idx); } catch (e) { console.warn('[Cidade] valdemar:', e); }   // (7.6.15) o seu Valdemar no salão novo / fazendo compra no mercado
     S.npcs.filter((A) => A.sentado).reduce((ant, A) => { if (ant && Math.hypot(ant.x - A.x, ant.z - A.z) < 1.8) { S.conversas.push({ a: ant, b: A, t: 0, quem: 0, prox: 2 }); return null; } return A; }, null);
     if (enc) { enc.L = criarLuciaEncontro(); sentarAtor(enc.L, enc.aL); }
     J.sentado = false; J.x = R.entrada.x; J.z = R.entrada.z; J.yaw = J.yawAlvo = R.entrada.yaw; J.y = 0; J.rota = null;
@@ -5517,6 +5541,7 @@
     if (S.cinema && S.dentro && S.dentro.nome === 'cinema') try { S.cinema.saiu(); } catch (e) { console.warn('[Cidade] cinema:', e); }
     if (S.barbearia && S.dentro && S.dentro.nome === 'barbearia') try { S.barbearia.saiu(); } catch (e) { console.warn('[Cidade] barbearia:', e); }
     if (S.namoro && S.dentro && S.dentro.nome === 'casaLucia') try { S.namoro.saiuCasa(); } catch (e) { console.warn('[Cidade] namoro:', e); }
+    if (S.valMod && S.valMod.saiu && S.dentro) try { S.valMod.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] valdemar:', e); }   // (7.6.15)
     if (J.sentado) levantar();
     for (const A of S.npcs) { if (A.congelado) descongelar(A); ATLETAS.delete(A.m); S.meus.delete(A.m); }
     S.grupoCidade.add(J.m.raiz, J.blob, J.anel);
@@ -5549,7 +5574,7 @@
       return [{ x: J.x, z: J.z, r: 9, txt: T('Levantar'), fn: async () => { levantar(); } }];
     }
     if (!S.turno && !S.turnoMercado && !S.turnoPizza) for (const a of S.assentos) if (!a.ocupado) {      // no turno ele trabalha: nada de sentar
-      if (a.lanche && !lojaAberta()) { v.push({ x: a.x, z: a.z, r: 1.15, txt: T('Lanche fechado. Abre às 8h.'), fn: async () => {}, y: a.h + 1.3 }); continue; }
+      if (a.lanche && !lojaAberta()) { v.push({ x: a.x, z: a.z, r: 1.15, txt: textoLancheFechado(), fn: async () => {}, y: a.h + 1.3 }); continue; }   // (7.6.15) o horário do dia (ou a reforma)
       v.push({ x: a.x, z: a.z, r: 1.15, txt: a.lanche ? T('Sentar no balcão') : T('Sentar'), fn: () => sentar(a), y: a.h + 1.3 });
     }
     if (!S.dentro && !S.intro) v.push({ x: SPAWN.x, z: -3.55, r: 1.35, txt: S.luciaPredio ? T('Encontrar a Lúcia') : T('Entrar no prédio'), fn: S.luciaPredio ? cenaEncontroPredio : S.turnoPizza && S.pizzaria ? async () => { if (await S.pizzaria.encerrarAntes()) await entrarNoPredio(); } : entrarNoPredio, y: 2.7 });       // dá para voltar ao prédio (e ao apartamento) a qualquer hora
@@ -5568,6 +5593,7 @@
       if (D.nome === 'barbearia' && S.barbearia) S.barbearia.alvos(v);    // o Toninho
       if (D.nome === 'casaLucia' && S.namoro) S.namoro.alvosCasa(v);
       if (S.julia && S.julia.alvosDentro) try { S.julia.alvosDentro(v); } catch (e) { console.warn('[Cidade] júlia:', e); }
+      if (S.valMod && S.valMod.alvosDentro) try { S.valMod.alvosDentro(v); } catch (e) { console.warn('[Cidade] valdemar:', e); }   // (7.6.15) o salão novo e o mercado
       for (const e of D.extras) {
         if (e.acao === 'caixa' && !S.lucia) continue;
         if (e.acao === 'caixa' && !S.turno && !luciaLivreNoCaixa()) { v.push({ x: e.x, z: e.z, r: e.r, txt: T('A Lúcia está atendendo as mesas...'), fn: async () => {}, y: 2.4 }); continue; }   // (6.6.18)
@@ -5576,13 +5602,14 @@
         v.push({ x: e.x, z: e.z, r: e.r, txt: T(e.txt), fn: e.acao === 'ficha' ? abrirFicha : e.acao === 'farmacia' ? abrirFarmacia : e.acao === 'caixa' ? falarComLucia : async () => {}, y: 2.4 });   // acao:'caixa' = caixa da cafeteria (Lúcia Alves)
       }
       alvosTurno(v);
-    } else if (S.interiores) { alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.joaoMod) try { S.joaoMod.alvos(v); } catch (e) { console.warn('[Cidade] joão:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
+    } else if (S.interiores) { alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.joaoMod) try { S.joaoMod.alvos(v); } catch (e) { console.warn('[Cidade] joão:', e); } if (S.valMod) try { S.valMod.alvos(v); } catch (e) { console.warn('[Cidade] valdemar:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
       if (P.nome === 'cinema' && !cinemaAberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Cinema fechado. Abre às 6h.'), fn: async () => {}, y: 3 }); continue; }   // o cinema abre das 6h às 22h
       if (P.nome === 'barbearia' && !(S.barbearia && S.barbearia.aberto())) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.barbearia ? T('Barbearia fechada. Abre às 8h.') : T('Barbearia'), fn: async () => {}, y: 3 }); continue; }   // a barbearia abre das 8h às 20h (sem o barbearia.js, só o nome)
       if (P.nome === 'pizzaria' && S.pizzaria && !S.pizzaria.aberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Pizzaria fechada. Abre às 17h.'), fn: async () => {}, y: 3 }); continue; }   // (6.1.0) a pizzaria abre das 17h à meia-noite
       if (P.nome === 'academia' && S.academia && S.academia.aberto && !S.academia.aberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.academia.rotuloFechada(), fn: async () => {}, y: 3 }); continue; }   // (6.3.0) a academia abre das 7h às 11h e das 13h às 22h
       if (P.nome === 'supermercado' && S.mercado && !S.mercado.aberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Mercado fechado. Abre às 8h.'), fn: async () => {}, y: 3 }); continue; }   // (5.4.0) o mercado abre das 8h às 22h (o turno do jogador é 14h–22h)
       if ((P.nome === 'bar' || P.nome === 'restaurante') && !lojaAbertaMov(P.nome) && !(S.dados.encontroLucia && S.dados.encontroLucia.lugar === P.nome && !S.dados.encontroLucia.feito)) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T(P.nome === 'bar' ? 'Bar fechado. Abre às 16h.' : 'Restaurante fechado. Abre às 11h.'), fn: async () => {}, y: 3 }); continue; }   // (6.6.5) bar 16h–2h, restaurante 11h–23h
+      if (P.nome === 'lanche' && !lojaAberta()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: textoLancheFechado(), fn: async () => {}, y: 3 }); continue; }   // (7.6.15) o salão novo abre junto com o balcão
       if (P.nome === 'cafeteria' && !cafeAberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: fimDeSemana() ? T('Cafeteria fechada no fim de semana. Abre segunda às 8h.') : T('Cafeteria fechada. Abre às 8h.'), fn: async () => {}, y: 3 }); continue; }   // (5.2.0) a cafeteria abre às 8h
       v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Entrar') + ': ' + T(NOME_LUGAR[P.nome]), fn: () => entrarEm(P), y: 3 });
     } }
@@ -5624,8 +5651,13 @@
     if (S.fimRes) S.fimRes();
   }
   async function menuBalcao() {
-    const i = await Escolha.mostrar(T('No balcão'), [T('Valdemar'), T('Sair')], { centro: true });   // no balcão do lanche fica no meio da tela, não embaixo
-    if (i === 0) { if (S.valdemar && !S.valdemar.oculto) await atendimento(); }
+    // (7.6.15) "Valdemar" virou "Pedir um lanche" e entrou o "Conversar" (o valdemar.js: as falas dele e os corações); no salão novo, o de dentro atende
+    const comMod = !!(S.valMod && S.valMod.conversarBalcao), dentro = !!(S.dentro && S.dentro.salaoValdemar);
+    const ops = comMod ? [T('Pedir um lanche'), T('Conversar'), T('Sair')] : [T('Valdemar'), T('Sair')];
+    const i = await Escolha.mostrar(T('No balcão'), ops, { centro: true });   // no balcão do lanche fica no meio da tela, não embaixo
+    const temV = dentro ? !!valMod('atendeDentro') : !!(S.valdemar && !S.valdemar.oculto);
+    if (i === 0) { if (temV) await atendimento(); }
+    else if (comMod && i === 1) { if (temV) await valMod('conversarBalcao'); }
     else levantar();
   }
   function levantar() {
@@ -5656,7 +5688,8 @@
   ];
   // quem ganha do seu Valdemar na sinuca (bar.js) ganha um lanche com o próprio nome no cardápio: de graça, um por dia
   const lancheComNome = () => (S.dados.bar && S.dados.bar.venceuValdemar ? { id: 'xnome', nome: Tf('X-{0}', nomeJog()), preco: 0, enche: 1.5, gratis: true } : null);
-  const cardapioHoje = () => { const L = CARDAPIO.filter((c) => !c.saudavel || !!(S.dados.pro && S.dados.pro.clube)), X = lancheComNome(); return X ? [X].concat(L) : L; };
+  const cardapioHoje = () => { const L = CARDAPIO.filter((c) => !c.saudavel || !!(S.dados.pro && S.dados.pro.clube)), X = lancheComNome(), N = valMod('cardapioExtra') || []; return (X ? [X] : []).concat(N, L); };   // (7.6.15) N: a linha nova depois da reforma
+  const gratisCampeao = () => !!valMod('gratisHoje');                     // (7.6.15) ganhou o campeonato de podrão: uma comida por dia de graça
   const FOME_DO_DIA = 2;
   // um "dia livre" = um dia em que dá para andar pela cidade; a fome vem UMA vez por dia (o avanço dos dias ainda não existe: hoje é sempre o dia 1)
   // ---------------------------------------------------------------------------------------------------------------------- (7.1.14)
@@ -5951,6 +5984,9 @@
       if (d.lancheNomeDia === d.dia) { await fala('val', T('O seu já saiu hoje! É um por dia, combinado é combinado. Amanhã tem de novo.')); Dialogo.esconder(); return; }
       d.lancheNomeDia = d.dia;
       await fala('val', Tf('Saindo um {0}, por conta da casa!', c.nome)); Dialogo.esconder(); papoAmizade('val', 1);
+    } else if (gratisCampeao()) {                                      // (7.6.15) o prêmio do campeonato: uma por dia, qualquer uma
+      valMod('usarGratis');
+      await fala('val', Tf(fem() ? 'Um {0} pra campeã! Por conta da casa, como combinado.' : 'Um {0} pro campeão! Por conta da casa, como combinado.', T(c.nome))); Dialogo.esconder(); papoAmizade('val', 1);
     } else {
       const preco = precoDe(c);
       if (d.fakes < preco) { await fala('val', T('Ih... tá faltando dinheiro aí, hein?')); Dialogo.esconder(); return; }
@@ -5958,7 +5994,7 @@
       await fala('val', Tf('Saindo um {0}!', T(c.nome))); Dialogo.esconder(); papoAmizade('val', 1);
     }
     await esperar(1400);
-    darLanche(J, c.id);                                              // o lanche aparece entre as mãos
+    darLanche(J, c.icone ? c.icone() : c.id);                         // o lanche aparece entre as mãos (os pratos novos trazem o próprio ícone)
     J.comendo = 3.6; await esperar(3700);
     for (let w = 0; w < 50 && S && S.ativo && J.comendo > 0; w++) await esperar(100);   // o relógio do jogo pode andar mais devagar que o de parede: o lanche some junto com a pose de comer
     tirarLanche(J);
@@ -6172,6 +6208,11 @@
   // (7.6.14) o que o joao.js (o João fora do racha: o degrau, o fim de semana, os encontros, as cenas e o namoro) usa daqui
   function apiJoao() {
     return Object.assign(apiJulia(), { apJoao, casaJoao, VZ, VARZEA_L, PORTAS, dentroLago, namorandoJulia: () => !!(S.dados && S.dados.julia && S.dados.julia.namorando) });
+  }
+  // (7.6.15) o que o valdemar.js (o seu Valdemar fora do balcão: o fim de semana, o cemitério, a reforma e o campeonato) usa daqui
+  function apiValdemar() {
+    return Object.assign(apiJoao(), { apValdemar, CEMITERIO, loja: () => S.loja, casaValdemar: () => S.casaValdemar, valdemarCidade: () => S.valdemar, PORTA_BAR_V,
+      iconePx, darLanche, tirarLanche, sentar, portaCasa, abrirPorta, atendimento, semente, diaSemanaDe, coracoes, snapValdemar });
   }
   // REFAZ o boneco do jogador com a aparência atual (PERSONAGEM.aparencia: corte novo na barbearia) e a roupa salva; troca no mesmo lugar
   //   (7.1.10) extra = { chuteira } → o boneco sai com essa chuteira (provar na Golaço Esportes); sem extra volta ao normal
@@ -8120,11 +8161,12 @@
       const fim = (i) => { el.remove(); res(i); };
       cardapioHoje().forEach((c, i) => {
         const b = document.createElement('button'); b.type = 'button';
-        const pr = c.gratis ? 0 : precoDe(c), jaComeu = c.gratis && S.dados.lancheNomeDia === S.dados.dia;
+        const camp = !c.gratis && gratisCampeao(), pr = c.gratis || camp ? 0 : precoDe(c), jaComeu = c.gratis && S.dados.lancheNomeDia === S.dados.dia;
         b.style.cssText = 'flex:0 0 124px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;align-items:center;padding:8px 4px;background:#3a1c0a;border:3px solid ' + (c.gratis ? '#f2c230' : '#8a5a2a') + ';color:#fff0c8;cursor:pointer;font:700 12px/1.2 var(--font-display);text-align:center;' + (fakes < pr || jaComeu ? 'opacity:.55;' : '');
-        b.appendChild(iconePx(c.id));
+        b.appendChild(c.icone ? c.icone() : iconePx(c.id));
         const n = document.createElement('span'); n.textContent = c.gratis ? c.nome : T(c.nome); const p = document.createElement('span'); p.style.color = c.gratis ? '#8fe04a' : '#f2c230';
         if (c.gratis) p.textContent = jaComeu ? T('Amanhã tem de novo') : T('Grátis (1 por dia)');
+        else if (camp) { p.style.color = '#8fe04a'; p.textContent = fem() ? T('Grátis hoje (campeã)') : T('Grátis hoje (campeão)'); }
         else { p.textContent = pr + ' ' + T('fakes'); if (pr !== c.preco) { const v = document.createElement('s'); v.style.cssText = 'color:#a88a5a;margin-right:4px;'; v.textContent = c.preco; p.prepend(v); } }
         b.append(n, p); b.onclick = () => fim(i); grade.appendChild(b);
       });
@@ -10121,7 +10163,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (S.namoro) try { S.namoro.tick(dt); } catch (e) { if (!S.erroNam) { S.erroNam = true; console.warn('[Cidade] namoro:', e); } }
         if (S.fds) try { S.fds.tick(dt); } catch (e) { if (!S.erroFds) { S.erroFds = true; console.warn('[Cidade] fim de semana:', e); } }   // (7.6.12) a Lúcia no sábado e no domingo
         if (S.julia) try { S.julia.tick(dt); } catch (e) { if (!S.erroJulia) { S.erroJulia = true; console.warn('[Cidade] júlia:', e); } }
-        if (S.joaoMod) try { S.joaoMod.tick(dt); } catch (e) { if (!S.erroJoao) { S.erroJoao = true; console.warn('[Cidade] joão:', e); } }   // (7.6.14) o João fora do racha   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
+        if (S.joaoMod) try { S.joaoMod.tick(dt); } catch (e) { if (!S.erroJoao) { S.erroJoao = true; console.warn('[Cidade] joão:', e); } }
+        if (S.valMod) try { S.valMod.tick(dt); } catch (e) { if (!S.erroVal) { S.erroVal = true; console.warn('[Cidade] valdemar:', e); } }   // (7.6.15) o seu Valdemar fora do balcão   // (7.6.14) o João fora do racha   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
         if (S.varzea) try { S.varzea.tick(dt); } catch (e) { if (!S.erroVz) { S.erroVz = true; console.warn('[Cidade] várzea:', e); } }
         if (S.torneios) try { S.torneios.tick(dt); } catch (e) { if (!S.erroTn) { S.erroTn = true; console.warn('[Cidade] torneios:', e); } }   // os torneios do sintético e do futsal   // o campeonato de várzea (olheiro, torcida, rodadas)
         if (S.serieb) try { S.serieb.tick(dt); } catch (e) { if (!S.erroSb) { S.erroSb = true; console.warn('[Cidade] série B:', e); } }   // a peneira e a carreira profissional (ônibus, hábitos, rodadas)
@@ -10160,6 +10203,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (S.fds) try { S.fds.limpar(); } catch (e) { console.warn('[Cidade] fim de semana:', e); }
     if (S.julia) try { S.julia.limpar(); } catch (e) { console.warn('[Cidade] júlia:', e); }
     if (S.joaoMod) try { S.joaoMod.limpar(); } catch (e) { console.warn('[Cidade] joão:', e); }
+    if (S.valMod) try { S.valMod.limpar(); } catch (e) { console.warn('[Cidade] valdemar:', e); }
     if (S.treinoMod) try { S.treinoMod.limpar(); } catch (e) { console.warn('[Cidade] treino:', e); }
     for (const m of S.meus) ATLETAS.delete(m);
     if (S.dentro && S.grupo && S.grupo !== S.grupoCidade) { scene.remove(S.grupo); S.grupo.traverse((o) => { if (o.geometry && o.geometry !== SHADOW_GEO) o.geometry.dispose(); }); S.grupo = S.grupoCidade; }
@@ -10222,7 +10266,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('namoro').then((m) => { if (S && m && m.criar) S.namoro = m.criar(apiNamoro()); }, (e) => console.warn('[Cidade] namoro.js não veio:', e)));   // os encontros seguintes com a Lúcia, a casa dela, os bolos
       mods.push(Fases.carregar('fimdesemana').then((m) => { if (S && m && m.criar) S.fds = m.criar(apiFds()); }, (e) => console.warn('[Cidade] fimdesemana.js não veio:', e)));   // (7.6.12) a Lúcia no sábado e no domingo
       mods.push(Fases.carregar('julia').then((m) => { if (S && m && m.criar) S.julia = m.criar(apiJulia()); }, (e) => console.warn('[Cidade] julia.js não veio:', e)));
-      mods.push(Fases.carregar('joao').then((m) => { if (S && m && m.criar) S.joaoMod = m.criar(apiJoao()); }, (e) => console.warn('[Cidade] joao.js não veio:', e)));   // (7.6.14) o João: a rotina, os encontros, as cenas   // (7.6.12) a Júlia   // os encontros seguintes com a Lúcia, a casa dela, os bolos
+      mods.push(Fases.carregar('joao').then((m) => { if (S && m && m.criar) S.joaoMod = m.criar(apiJoao()); }, (e) => console.warn('[Cidade] joao.js não veio:', e)));
+      mods.push(Fases.carregar('valdemar').then((m) => { if (S && m && m.criar) { S.valMod = m.criar(apiValdemar()); try { snapValdemar(); } catch (e) { /* ainda sem o boneco */ } } }, (e) => console.warn('[Cidade] valdemar.js não veio:', e)));   // (7.6.15) o seu Valdemar: o fim de semana, a segunda no cemitério, a reforma e o campeonato   // (7.6.14) o João: a rotina, os encontros, as cenas   // (7.6.12) a Júlia   // os encontros seguintes com a Lúcia, a casa dela, os bolos
       mods.push(Fases.carregar('varzea').then((m) => { if (S && m && m.criar) S.varzea = m.criar(apiVarzea()); }, (e) => console.warn('[Cidade] varzea.js não veio:', e)));
       mods.push(Fases.carregar('torneios').then((m) => { if (S && m && m.criar) S.torneios = m.criar(apiTorneios()); }, (e) => console.warn('[Cidade] torneios.js não veio:', e)));   // os torneios do sintético e do futsal
       mods.push(Fases.carregar('serieb').then((m) => { if (S && m && m.criar) S.serieb = m.criar(apiSerieB()); }, (e) => console.warn('[Cidade] serieb.js não veio:', e)));   // a peneira e o Brasileirão B   // o campeonato de várzea   // a barbearia (cortes da loja)

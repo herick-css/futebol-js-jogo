@@ -265,8 +265,11 @@
       const fim = []; for (const V of L) { const juntos = fim.filter((W) => W.tChega + W.dur + 0.3 > V.tChega).length; if (juntos < MAX_JUNTOS) fim.push(V); }
       return fim;
     }
+    // (7.6.15) RESERVADO: o túmulo da Cida, a esposa do seu Valdemar (valdemar.js): as visitas não usam ele nem os vizinhos de fileira
+    const RESERVADOS = new Set([7]);
     function tumuloLivre(flor) {
       const usados = new Set((P.plano || []).filter((V) => V.T && V.estado !== 'foi' && V.estado !== 'plano').map((V) => V.T.i));
+      for (const i of RESERVADOS) usados.add(i);
       const L = TUMULOS.filter((T) => !usados.has(T.i) && !(flor && T.tipo === 'jazigo') && ![...usados].some((i) => Math.abs(TUMULOS[i].x - T.x) < 2.5 && TUMULOS[i].f === T.f && TUMULOS[i].cab === T.cab));
       return L.length ? pk(L) : null;
     }
@@ -436,7 +439,7 @@
       P.tex = []; P.flores.clear(); P.grupo = null; P.plano = null;
     }
     if (typeof window !== 'undefined') window.__cemiterio = { P, TUMULOS, CAPELA, TRAVES, ALEIA, caminhoDentro, criarVisita, planejar, irEmbora };
-    return { tick, tickAtor, limpar, _P: P };
+    return { tick, tickAtor, limpar, _P: P, TUMULOS, caminhoDentro, DENTRO, FORA, RUA, RESERVADOS };   // (7.6.15) o valdemar.js anda até o túmulo da Cida pelos caminhos de dentro
   }
 
   window.FutebolJS.registrarFase({ id: 'cemiterio', nome: 'Cemitério da Saudade', nucleoMinimo: '7.6', iniciar: async () => {}, criar, dados: { TRAD } });

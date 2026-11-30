@@ -340,6 +340,24 @@ ARQUIVOS
                           (7.6.14) No portão do racha, "Vou dar uma volta" não dá mais coração (dava, e dava para repetir).
                           (7.6.14) cidade.js: durante as cenas (câmera de cena) nenhum prédio fica translúcido; antes ficava
                           congelado o que estava translúcido antes da cena (uma casa "fantasma" no fundo).
+  valdemar.js ........... (7.6.15) O SEU VALDEMAR fora do balcão (baixado pela cidade): de terça a sexta continua o de sempre
+                          (cidade.js: lanche das 8h às 20h e depois o bar). Segunda: o Cemitério da Saudade de manhã (troca as
+                          margaridas no túmulo da esposa, a Cida, e reza) e o lanche das 9h30 às 20h. Sábado: compras no mercado
+                          (dá para ver ele lá dentro, com a cesta), lanche das 9h15 às 14h, a arquibancada da várzea, o lanche das
+                          17h às 20h. Domingo: a feira (tomates da Neide e margaridas da Zefa), o jornal na praça, casa, o lanche
+                          das 15h às 20h. Depois de fechar às 20h, o bar (o bar.js de sempre; as falas do balcão do bar mudam no
+                          sábado, no domingo e na segunda). Falas de cada lugar, papos com grosseria (+2, duas por dia) e o
+                          "Conversar" no balcão do lanche. A 1ª conversa no cemitério conta da Cida (doença autoimune; ele nunca
+                          quis mais ninguém). Ele NÃO namora ninguém.
+                          50: o conselho (sábado 14h, no balcão fechado): sanduíches mais saudáveis ou hambúrguer artesanal.
+                          70 (depois do conselho): a reforma (segunda a sexta, tapume, andaime e operário; ele vigia a obra) e a
+                          inauguração no sábado às 10h: o lanche fica maior (um andar, o salão dos fundos, o toldo, a entrada) e
+                          dá para ENTRAR (o salão novo com o cardápio da linha escolhida, 4 pratos novos com pixel art).
+                          100 (depois da reforma): o Campeonato de Podrão (sábado 15h, no salão; 25 s de mordidas no ritmo).
+                          Ganhou: uma comida dele de graça por dia (qualquer uma do cardápio), o troféu e o mural. Perdeu:
+                          revanche no sábado seguinte.
+                          (7.6.15) cidade.js: o horário do lanche, o "Pedir um lanche / Conversar" do balcão, o cardápio novo e o
+                          salão novo vêm do valdemar.js. cemiterio.js: o túmulo da Cida é reservado (as visitas não usam).
   varzea.js ............. o campeonato de várzea: o olheiro, os 10 times (emblemas em pixel art), a torcida, o vestiário
                           subterrâneo, a pré-partida e as estatísticas/prêmios (baixado pela cidade; o app Carreira usa a tabela)
                           (7.5.11) O convite vem do Rafa no fim do torneio de futsal (inscrição automática); quem falta leva bronca com o placar e o
