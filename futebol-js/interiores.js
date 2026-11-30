@@ -1034,7 +1034,14 @@
           g.fillStyle = '#c8352b'; g.fillRect(2, 16, 12, 1); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(5, 3, 1, 4); g.fillRect(8, 2, 1, 5); g.fillRect(6, 6, 1, 1); g.fillRect(9, 6, 1, 1); }));
         G.box(0.05, 0.84, 0.68, '#5b3a22', xO + 0.04, 1.3, -0.9); quadroParede(tex, 0.6, 0.76, xO + 0.075, 1.72, -0.9, Math.PI / 2); }
       // plantas nos cantos
-      for (const [x, z] of [[-0.42, zN + 0.35], [-4.1, 2.9], [4.05, 2.95]]) { G.box(0.3, 0.32, 0.3, '#c8682a', x, 0, z); G.box(0.5, 0.55, 0.5, '#4f8a3a', x, 0.32, z); G.box(0.32, 0.35, 0.32, '#5f9a44', x + 0.05, 0.82, z - 0.03); bloq(x, z, 0.4, 0.4); }
+      // (7.6.12) a porta do QUARTO (parede oeste: ela vai dormir por aqui), o FORNO embaixo do balcão (os bolos de domingo) e a CAIXA DE
+      //   AREIA do Grão (no canto sudeste). A planta que ficava na frente da porta do quarto foi para o lado da mesa.
+      G.box(0.06, 2.12, 0.98, '#5b3a22', xO + 0.035, 0, 2.55); G.box(0.04, 2.02, 0.86, '#8a5a2b', xO + 0.07, 0.04, 2.55); G.box(0.05, 0.05, 0.05, '#d8c070', xO + 0.1, 1.0, 2.2);
+      for (const z of [2.24, 2.86]) G.box(0.02, 0.8, 0.3, '#7a4a24', xO + 0.09, 0.25, z);
+      G.box(0.82, 0.62, 0.03, '#3a3a3e', -3.16, 0.1, zN + 0.665); G.box(0.62, 0.32, 0.012, '#1a1410', -3.16, 0.2, zN + 0.682); G.box(0.52, 0.03, 0.04, '#c9ced4', -3.16, 0.6, zN + 0.705);
+      for (const x of [-3.42, -3.26, -3.06, -2.9]) G.box(0.05, 0.05, 0.03, '#c9ced4', x, 0.66, zN + 0.69);
+      G.box(0.52, 0.14, 0.42, '#3a8ab0', 3.15, 0, 3.0); G.box(0.46, 0.012, 0.36, '#e0cfa0', 3.15, 0.125, 3.0); G.box(0.14, 0.02, 0.06, '#f2c230', 3.52, 0.14, 2.8); bloq(3.15, 3.0, 0.52, 0.42);
+      for (const [x, z] of [[-0.42, zN + 0.35], [-4.1, 3.18], [4.05, 2.95]]) { G.box(0.3, 0.32, 0.3, '#c8682a', x, 0, z); G.box(0.5, 0.55, 0.5, '#4f8a3a', x, 0.32, z); G.box(0.32, 0.35, 0.32, '#5f9a44', x + 0.05, 0.82, z - 0.03); bloq(x, z, 0.4, 0.4); }
       R.casaLucia = {
         sofaJ: { x: 1.02, z: -0.86 }, sofaL: { x: 1.98, z: -0.86 }, h: 0.46,                // os dois lugares do sofá (de frente para +z)
         colo: { y: 0.6, dz: 0.2 },                                                           // o Grão deitado no colo de quem senta no sofaJ
@@ -1042,6 +1049,12 @@
         balcao: { x: -1.45, z: -2.5 },                                                      // onde a Lúcia fica no balcão (a bandeja fica na frente dela)
         caminha: { x: 3.85, z: 0.95, yaw: Math.PI },
         esconde: { x: MX, z: MZ },                                                          // embaixo da mesa redonda (o Grão foge para cá)
+        // (7.6.12) a rotina dela fora dos encontros (namoro.js) e a do Grão
+        cadeiraMesa: { x: MX, z: MZ + 0.78, h: 0.5, yaw: Math.PI / 2 }, forno: { x: -3.16, z: zN + 1.15 }, quarto: { x: xO + 0.55, z: 2.55 },
+        caixaAreia: { x: 3.15, z: 3.0 }, potes: { racao: { x: 4.05, z: 2.12 }, agua: { x: 4.05, z: 2.38 } }, arranhador: { x: AX, z: AZ },
+        // os quadros prontos da Lúcia (fimdesemana.js): 6 na parede oeste e 4 na leste, olhando para dentro da sala
+        galeria: [[-0.05, 1.32], [0.68, 1.32], [1.41, 1.32], [-0.05, 1.92], [0.68, 1.92], [1.41, 1.92]].map(([z, y]) => ({ x: xO + 0.075, y, z, ry: Math.PI / 2 }))
+          .concat([[-1.62, 1.32], [-0.55, 1.32], [-1.62, 1.92], [-0.55, 1.92]].map(([z, y]) => ({ x: xL - 0.075, y, z, ry: -Math.PI / 2 }))),
       };
     } else return null;
 

@@ -289,6 +289,34 @@
       const agora = hora();
       M.slots = FREQ.map((f, i) => ({ i, f, P: null, foi: null }));
       for (const sl of M.slots) { const j = janelaFreq(sl.i, M.base, agora); if (j && agora >= j[0] && agora < j[1]) noAparelho(sl, j); }
+      M.lucia = null; if (api.luciaTreinando && api.luciaTreinando()) luciaNoColchonete();
+    }
+    // (7.6.12) A LÚCIA no sábado e no domingo de manhã (fimdesemana.js decide a hora): faz abdominal no colchonete livre do meio
+    //   (x −6,4). Quem entra com ela já treinando encontra ela lá; se ela chega com o jogador lá dentro, entra pela catraca e vai até
+    //   o colchonete; na hora de ir embora (10h15), levanta e sai pela catraca de saída (a mesma saída dos frequentadores).
+    const colchLucia = () => M.A && M.A.colchonetes.find((q) => !q.jog && q.x > -7 && q.x < -6);
+    function criarLuciaTreino() {
+      const { m, opt } = modelo(api.apLucia(), true, 18, ['#f4a6c0', '#1c1c1f', '#f2f2ee']);
+      const A = api.atorDe(m, opt, 'acadNPC'); A.lucia = true; A.naoVira = true; return A;
+    }
+    function luciaNoColchonete() {
+      const c = colchLucia(); if (!c) return null;
+      const P = colocar(criarLuciaTreino(), c.x, c.z, -Math.PI / 2); P.tipo = 'parado'; P.poseA = 'abdominal'; P.colch = c; P.fase0 = 2.3; P.saiH = 10.25; M.npcs.push(P); M.lucia = P;
+      registrarLucia(P); return P;
+    }
+    function registrarLucia(P) { const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.lucia = { A: P, nome: T('Lúcia Alves'), voz: 0 }; }
+    function tickLucia(dt) {
+      const quer = !!(api.luciaTreinando && api.luciaTreinando()), L = M.lucia, e = M.R && M.R.entrada;
+      if (quer && !L && e && !M.luciaFoi) {                              // chegou agora: entra pela porta e vai até o colchonete
+        const c = colchLucia(); if (!c) return;
+        const P = colocar(criarLuciaTreino(), e.x, e.z, Math.PI / 2); P.tipo = 'parado'; P.saiH = 10.25; M.lucia = P; registrarLucia(P);
+        P.rota = [[-1.55, e.z - 0.6], [-1.55, 2.3]].concat(rotaLivre(-1.55, 2.3, c.x + 0.75, c.z + 0.2)); P.lucChega = c; M.npcs.push(P);
+        return;
+      }
+      if (!L) return;
+      if (L.lucChega) { if (passoRota(L, dt, 1.25)) { const c = L.lucChega; L.lucChega = null; L.x = c.x; L.z = c.z; L.yaw = L.yawAlvo = -Math.PI / 2; L.poseA = 'abdominal'; L.colch = c; L.fase0 = 2.3; } return; }
+      if (L.saindo) { if (!M.npcs.includes(L)) { M.lucia = null; M.luciaFoi = true; } return; }
+      L.fixo = L.fala ? 0.9 : null;                                     // conversando: senta no colchonete
     }
     // os 6 frequentadores (a ordem é a do i da agenda): esteiras (as duas que não são do jogador), supino, abdominal, rosca e o que anda
     const FREQ = [{ tipo: 'esteira', k: 0, fem: true, s: 11 }, { tipo: 'esteira', k: 1, fem: false, s: 18 }, { tipo: 'supinoNPC', fem: false, s: 41 },
@@ -355,7 +383,8 @@
     }
     function saiu() {
       const s = S();
-      if (s && s.falantesExtra) { delete s.falantesExtra.diego; delete s.falantesExtra.fernanda; }
+      if (s && s.falantesExtra) { delete s.falantesExtra.diego; delete s.falantesExtra.fernanda; if (M.lucia && s.falantesExtra.lucia && s.falantesExtra.lucia.A === M.lucia) delete s.falantesExtra.lucia; }
+      M.lucia = null; M.luciaFoi = false;
       if (M.mg || M.esp) fecharOverlay();
       M.mg = null; M.esp = null; M.R = null; M.A = null; M.diego = null; M.fer = null; M.npcs = []; M.halteres = []; M.slots = null; M.espN = null; M.tEspN = null;
     }
@@ -387,6 +416,7 @@
       const E = A.catracas.find((q) => q.tipo === 'entrada');
       if (E && !temAcesso() && s.jog.z > E.z) v.push({ x: E.x, z: E.z + 0.55, r: 0.9, txt: T('Catraca travada: pague o plano na recepção'), fn: catracaTravada, y: 1.8, pri: true });
       if (M.fer && !M.mg) v.push({ x: M.fer.x, z: M.fer.z, r: 1.6, txt: T('Falar com a Fernanda'), fn: falarComFernanda, y: 2.4 });
+      if (M.lucia && !M.lucia.saindo && !M.lucia.lucChega && !M.mg && api.falarLuciaAcademia) { const L = M.lucia; v.push({ x: L.x + 0.6, z: L.z + 0.4, r: 1.5, txt: T('Falar com a Lúcia'), fn: () => api.falarLuciaAcademia(L), y: 1.6 }); }   // (7.6.12)
       if (s.jog.z > A.ZC) return;                                        // os aparelhos ficam do lado de dentro
       if (!M.mg && !M.esp && s.jog.z < -5.4 && s.jog.x > -7.8 && s.jog.x < 4.8) v.push({ x: s.jog.x, z: -6.9, r: 1.6, txt: T('Posar no espelho'), fn: espelho, y: 2.2 });   // (6.3.0) o espelho (a parede norte inteira)
       const feitos = treinosHoje(), cheio = feitos >= TREINOS_DIA;
@@ -1229,7 +1259,7 @@
     // ---- a cada quadro (depois do tickJogador e do tickPessoas)
     function tick(dt) {
       const s = S(); if (!s || !dentroAcad()) return;
-      tickCatracas(dt); tickChegadas(dt); tickSaidas(dt); tickFernanda(dt); tickEspelhoNPC(dt); posesNPC(dt); poseEspelhoNPC(); tickEspelho(dt); poseEspelho(dt);
+      tickCatracas(dt); tickChegadas(dt); tickLucia(dt); tickSaidas(dt); tickFernanda(dt); tickEspelhoNPC(dt); posesNPC(dt); poseEspelhoNPC(); tickEspelho(dt); poseEspelho(dt);
       if (!M.mg && !M.esp && !M.fechando && !aberto() && s.modo === 'livre') { M.fechando = true; fecharAcademia().finally(() => { M.fechando = false; }); }   // (6.3.0)
       const G = M.mg;
       if (G) {

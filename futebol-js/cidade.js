@@ -850,7 +850,7 @@
     "\"Café da Lúcia\" é muito óbvio, né? Tô pensando em \"Grão de Afeto\". Gostou?": ["\"Lúcia’s Café\" is too obvious, right? I’m thinking \"Bean of Affection\". Do you like it?", "\"Café de Lúcia\" es muy obvio, ¿no? Estoy pensando en \"Grano de Cariño\". ¿Te gusta?", "\"Caffè di Lúcia\" è troppo ovvio, no? Pensavo a \"Chicco d’Affetto\". Ti piace?", "« Le Café de Lúcia », c’est trop évident, non ? Je pense à « Grain de Tendresse ». Ça te plaît ?"],
     "Com esse salário? Vai sonhando.": ["On that salary? Keep dreaming.", "¿Con ese sueldo? Sigue soñando.", "Con quello stipendio? Continua a sognare.", "Avec ce salaire ? Continue de rêver."],
     "É por isso que se chama sonho. Mas eu vou chegar lá, você vai ver.": ["That’s why it’s called a dream. But I’ll get there, you’ll see.", "Por eso se llama sueño. Pero voy a llegar, ya vas a ver.", "Per questo si chiama sogno. Ma ci arriverò, vedrai.", "C’est pour ça qu’on appelle ça un rêve. Mais j’y arriverai, tu verras."],
-    "Domingo tem feira na praça. Você vai? Eu sempre passo lá cedinho.": ["There’s a market in the square on Sunday. Are you going? I always stop by early.", "El domingo hay feria en la plaza. ¿Vas a ir? Yo siempre paso tempranito.", "Domenica c’è il mercato in piazza. Ci vai? Io ci passo sempre presto.", "Dimanche, il y a le marché sur la place. Tu y vas ? J’y passe toujours de bonne heure."],
+    "Domingo tem feira na praça. Você vai? Eu sempre passo lá de noitinha, umas sete.": ["There’s a market in the square on Sunday. Are you going? I always stop by in the evening, around seven.", "El domingo hay feria en la plaza. ¿Vas a ir? Yo siempre paso al anochecer, como a las siete.", "Domenica c’è il mercato in piazza. Ci vai? Io ci passo sempre la sera, verso le sette.", "Dimanche, il y a le marché sur la place. Tu y vas ? J’y passe toujours le soir, vers sept heures."],
     "Vou sim! O que tem de bom?": ["I will! What’s good there?", "¡Sí! ¿Qué hay de bueno?", "Sì! Cosa c’è di buono?", "Oui ! Qu’est-ce qu’il y a de bon ?"],
     "Pastel de queijo, caldo de cana e a barraca de flores da Dona Zefa. Eu sempre levo uma margarida.": ["Cheese pastel, sugarcane juice and Mrs. Zefa’s flower stall. I always take a daisy.", "Pastel de queso, jugo de caña y el puesto de flores de doña Zefa. Siempre me llevo una margarita.", "Pastel al formaggio, succo di canna e la bancarella di fiori della signora Zefa. Prendo sempre una margherita.", "Pastel au fromage, jus de canne et le stand de fleurs de Mme Zefa. Je prends toujours une marguerite."],
     "Eu durmo até tarde no domingo.": ["I sleep in on Sundays.", "El domingo duermo hasta tarde.", "La domenica dormo fino a tardi.", "Le dimanche, je fais la grasse matinée."],
@@ -897,7 +897,19 @@
     "O Caio fala, mas organiza tudo. Sem ele não tinha racha. Só não conta que eu elogiei.": ["Caio talks, but he organizes everything. Without him there’d be no game. Just don’t tell him I praised him.", "Caio habla, pero organiza todo. Sin él no habría picadito. Solo no le cuentes que lo elogié.", "Caio parla, ma organizza tutto. Senza di lui non ci sarebbe la partitella. Solo non dirgli che l’ho lodato.", "Caio parle, mais il organise tout. Sans lui, il n’y aurait pas de match. Ne lui dis pas que je l’ai complimenté."],
     "Vocês todos falam demais.": ["You all talk too much.", "Todos ustedes hablan demasiado.", "Parlate tutti troppo.", "Vous parlez tous trop."],
     "E você fala de menos e joga de menos. Empate.": ["And you talk too little and play too little. A draw.", "Y tú hablas poco y juegas poco. Empate.", "E tu parli poco e giochi poco. Pareggio.", "Et toi, tu parles peu et tu joues peu. Match nul."],
-    "Eu moro com a minha avó. Ela vê todo racha da janela e no fim me diz tudo que eu errei.": ["I live with my grandma. She watches every game from the window and afterwards tells me everything I did wrong.", "Vivo con mi abuela. Mira todos los picaditos desde la ventana y al final me dice todo lo que hice mal.", "Vivo con mia nonna. Guarda ogni partitella dalla finestra e alla fine mi dice tutto quello che ho sbagliato.", "J’habite avec ma grand-mère. Elle regarde chaque match depuis la fenêtre et à la fin, elle me dit tout ce que j’ai raté."],
+    "Na semana eu fico na cidade vizinha, por causa da faculdade. Fim de semana é na casa da minha avó, aqui. Ela vem ver o racha sempre que pode e no fim me diz tudo que eu errei.": ["During the week I stay in the next town, because of college. Weekends are at my grandma’s, here. She comes to watch the game whenever she can and afterwards tells me everything I did wrong.", "Entre semana me quedo en la ciudad vecina, por la facultad. El fin de semana estoy en casa de mi abuela, aquí. Viene a ver el picadito siempre que puede y al final me dice todo lo que hice mal.", "In settimana sto nella città vicina, per l’università. Il weekend sono da mia nonna, qui. Viene a vedere la partitella quando può e alla fine mi dice tutto quello che ho sbagliato.", "En semaine, je reste dans la ville voisine, pour la fac. Le week-end, je suis chez ma grand-mère, ici. Elle vient voir le match dès qu’elle peut et à la fin, elle me dit tout ce que j’ai raté."],
+    "Cafeteria fechada no fim de semana. Abre segunda às 8h.": ["Café closed on weekends. Opens Monday at 8 AM.", "Cafetería cerrada el fin de semana. Abre el lunes a las 8h.", "Caffetteria chiusa nel weekend. Apre lunedì alle 8.", "Café fermé le week-end. Ouvre lundi à 8 h."],
+    "Casa da avó da Júlia": ["Júlia’s grandma’s house", "Casa de la abuela de Júlia", "Casa della nonna di Júlia", "Maison de la grand-mère de Júlia"],
+    "Entrar na casa da Lúcia": ["Go into Lúcia’s house", "Entrar en la casa de Lúcia", "Entrare in casa di Lúcia", "Entrer chez Lúcia"],
+    "Você ainda não é tão próximo da Lúcia para entrar na casa dela.": ["You’re not close enough to Lúcia yet to go into her house.", "Todavía no eres tan cercano a Lúcia como para entrar en su casa.", "Non sei ancora abbastanza vicino a Lúcia per entrare in casa sua.", "Tu n’es pas encore assez proche de Lúcia pour entrer chez elle."],
+    "Você ainda não é tão próxima da Lúcia para entrar na casa dela.": ["You’re not close enough to Lúcia yet to go into her house.", "Todavía no eres tan cercana a Lúcia como para entrar en su casa.", "Non sei ancora abbastanza vicina a Lúcia per entrare in casa sua.", "Tu n’es pas encore assez proche de Lúcia pour entrer chez elle."],
+    "A Lúcia foi na feira da praça. Deve voltar daqui a pouco.": ["Lúcia went to the market in the square. She should be back soon.", "Lúcia fue a la feria de la plaza. Debe volver dentro de poco.", "Lúcia è andata al mercato in piazza. Dovrebbe tornare tra poco.", "Lúcia est allée au marché sur la place. Elle devrait bientôt rentrer."],
+    "A Lúcia está pintando no gramado aqui em frente.": ["Lúcia is painting on the lawn right across the street.", "Lúcia está pintando en el césped aquí enfrente.", "Lúcia sta dipingendo sul prato qui di fronte.", "Lúcia est en train de peindre sur la pelouse juste en face."],
+    "A Lúcia está na academia.": ["Lúcia is at the gym.", "Lúcia está en el gimnasio.", "Lúcia è in palestra.", "Lúcia est à la salle de sport."],
+    "A Lúcia não está em casa agora.": ["Lúcia isn’t home right now.", "Lúcia no está en casa ahora.", "Lúcia non è in casa adesso.", "Lúcia n’est pas chez elle pour le moment."],
+    "A Lúcia já está dormindo. Melhor não incomodar.": ["Lúcia is already asleep. Better not disturb her.", "Lúcia ya está durmiendo. Mejor no molestar.", "Lúcia sta già dormendo. Meglio non disturbare.", "Lúcia dort déjà. Mieux vaut ne pas la déranger."],
+    "A Lúcia está se arrumando para o encontro!": ["Lúcia is getting ready for your date!", "¡Lúcia se está arreglando para la cita!", "Lúcia si sta preparando per l’appuntamento!", "Lúcia se prépare pour le rendez-vous !"],
+    "Casa da Lúcia": ["Lúcia’s house", "Casa de Lúcia", "Casa di Lúcia", "Maison de Lúcia"],
     "Ela entende de futebol?": ["Does she know football?", "¿Ella entiende de fútbol?", "Se ne intende di calcio?", "Elle s’y connaît en foot ?"],
     "Mais que muito técnico! Ela jogava descalça no campinho quando era menina.": ["More than a lot of coaches! She played barefoot on the little pitch when she was a girl.", "¡Más que muchos técnicos! Jugaba descalza en la canchita cuando era chica.", "Più di tanti allenatori! Giocava scalza nel campetto quando era bambina.", "Plus que beaucoup d’entraîneurs ! Elle jouait pieds nus sur le petit terrain quand elle était petite."],
     "Que avó incrível.": ["What an amazing grandma.", "Qué abuela increíble.", "Che nonna incredibile.", "Quelle grand-mère incroyable."],
@@ -2109,7 +2121,7 @@
         [440, 600, -1], [492, 600, -1], [544, 600, -1], [648, 600, -1], [700, 600, -1], [752, 600, -1], [804, 600, -1],
         [440, 656, 1], [492, 656, 1], [544, 656, 1], [648, 656, 1], [700, 656, 1], [752, 656, 1],
         [170, 510, 1], [222, 510, 1], [30, 510, 1]];
-      const DONOS = { '824,150': 'cadu', '544,656': 'rosa', '752,600': 'diego', '700,600': 'fernanda' };          // o Cadu mora pertinho do mercado; a Rosa, do outro lado da avenida; (6.3.0) o Diego e a Fernanda (da academia), cada um na sua casa
+      const DONOS = { '824,150': 'cadu', '544,656': 'rosa', '752,600': 'diego', '700,600': 'fernanda', '492,600': 'avoJulia' };   // (7.6.12) a avó da Júlia (julia.js)          // o Cadu mora pertinho do mercado; a Rosa, do outro lado da avenida; (6.3.0) o Diego e a Fernanda (da academia), cada um na sua casa
       for (const [l, t, f] of lista) casa(R(l, t, 34, 26), f, cores[Math.floor(rnd() * cores.length)], rnd, false, l === 804 && t === 600 ? 'valdemar' : null, DONOS[l + ',' + t]);   // a casa do seu Valdemar é a [804, 600]
       casa(R(82, 148, 36, 28), 1, '#f6e7c8', rnd, 'joao');              // casa do João
       casa(R(596, 598, 36, 28), -1, '#cfe3f2', rnd, 'alves');          // casa dos Alves
@@ -2958,6 +2970,9 @@
   // altura do topo do cabelo (o boneco tem a mesma altura em todo mundo; quem parece mais alto é o cabelo)
   function topoCabelo(estilo) { const e = ESTILOS_CABELO[estilo | 0]; const t = e && e.caixas.length ? Math.max(...e.caixas.map((c) => c[4] + c[1] / 2)) : 0; return Math.max(1.88, t); }
   // a Júlia do outro time com a mesma altura do jogador: o penteado dela (de menina) cujo topo fica mais perto do topo do cabelo dele
+  // (7.6.12) as habilidades dela (média 6,6 na linha): melhor que a maioria do racha (5–6)
+  const HAB_JULIA = { defesa: 6, desarme: 6, forca: 6, resistencia: 7, recuperacao: 7, velocidade: 7, chute: 7, efeito: 6, passe: 7, cruzamento: 6, drible: 7, dominio: 7, cabeceio: 6, finalizacao: 7, goleiro: 2 };
+  const juliaNoJogo = () => Object.assign({ nome: 'Júlia' }, apJulia(), { hab: Object.assign({}, HAB_JULIA) });
   function apJulia() {
     const ap = apFixa(7171, 'F'), alvo = topoCabelo((PERSONAGEM.aparencia || {}).estilo);
     let melhor = ap.estilo, md = 1e9;
@@ -3010,7 +3025,7 @@
       elenco: [g('Tiago', 4141, 'M'), Object.assign({}, HIST.joao, { nome: 'João' }), g('Rafa', 6161, 'M'), (luciaJogaHoje('sintetico') ? Object.assign({ nome: 'Lúcia' }, apLucia()) : g('Carol', 5151, 'F')), g('Bruno', 4747, 'M')] };   // o 1º do elenco vai para o gol: o Tiago (o João joga na linha); a Lúcia, se foi convidada, entra no lugar da Carol
     const t1 = { id: 's_caio', nome: T('Time do Caio'), sigla: 'CAI', forca: 50, popularidade: 0.1, formacao: '4-4-2', tatica: 'tikitaka', uniforme: UNI_AZUL, uniforme2: UNI_COLETE,
       emblema: { forma: 'circulo', cor1: '#3a64b8', cor2: '#f2f2ee', letras: 'CA' }, tecnico: tec,
-      elenco: [g('Marcos', 8181, 'M'), Object.assign({ nome: 'Caio' }, AP_CAIO), Object.assign({ nome: 'Júlia' }, apJulia()), g('Dani', 9191, 'F'), g('Vitinho', 3131, 'M'), g('Lia', 9797, 'F')] };   // o Marcos no gol: o Caio e a Júlia jogam na linha
+      elenco: [g('Marcos', 8181, 'M'), Object.assign({ nome: 'Caio' }, AP_CAIO), juliaNoJogo(), g('Dani', 9191, 'F'), g('Vitinho', 3131, 'M'), g('Lia', 9797, 'F')] };   // o Marcos no gol: o Caio e a Júlia jogam na linha
     const eu = { nome: PERSONAGEM.apelido || PERSONAGEM.nome || T('Você'), posicao: PERSONAGEM.posicaoHist || 'FWD', numero: PERSONAGEM.numero, aparencia: aparenciaNaPartida() };
     return { campo: 'society', times: [t0, t1], mandante: 0, competicao: { tipo: 'amistoso', nome: T('Racha do sintético'), rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null },
       dificuldade: 'normal', clima, gramado: 'baixo', horario, duracao, usuario: eu, atributos: atributosJogador(), taticas: [null, null], formacoes: [null, null] };
@@ -3303,7 +3318,7 @@
       ['No bar do Jairo?', 'Às vezes! O Jairo provoca todo mundo por causa de time. Comigo ele não ganha uma discussão.'], ['No lago?', 'O lago é meu lugar de correr. Dez voltas no domingo. A Fernanda da academia vai junto e quase me mata, haha.']],
       c: ['Não quero saber de sair com vocês.', 'Beleza. Mas não reclama quando ninguém te passar a bola.'] },
     { p: 'Você já reparou que o João fala sem parar no racha? Ele narra o próprio lance!', ops: [['Haha, ele é demais!', 'É o melhor amigo de todo mundo. Mas se ele narrar meu drible errado de novo, eu juro que...'], ['O Caio também fala bastante.', 'O Caio fala, mas organiza tudo. Sem ele não tinha racha. Só não conta que eu elogiei.']], c: ['Vocês todos falam demais.', 'E você fala de menos e joga de menos. Empate.'] },
-    { p: 'Eu moro com a minha avó. Ela vê todo racha da janela e no fim me diz tudo que eu errei.', ops: [['Ela entende de futebol?', 'Mais que muito técnico! Ela jogava descalça no campinho quando era menina.'], ['Que avó incrível.', 'É a melhor. Ela que pagou minha primeira chuteira, vendendo bolo de puba.']], c: ['Que vergonha, sua avó te vigiando.', 'Vergonha nenhuma. Pena que ninguém te assiste.'] },
+    { p: 'Na semana eu fico na cidade vizinha, por causa da faculdade. Fim de semana é na casa da minha avó, aqui. Ela vem ver o racha sempre que pode e no fim me diz tudo que eu errei.', ops: [['Ela entende de futebol?', 'Mais que muito técnico! Ela jogava descalça no campinho quando era menina.'], ['Que avó incrível.', 'É a melhor. Ela que pagou minha primeira chuteira, vendendo bolo de puba.']], c: ['Que vergonha, sua avó te vigiando.', 'Vergonha nenhuma. Pena que ninguém te assiste.'] },
     { p: 'Sabe qual é o meu sonho? Jogar num time grande. E depois abrir uma escolinha só pra meninas aqui na cidade.', ops: [['Você vai conseguir!', 'Vou mesmo. E quando eu conseguir, a primeira turma vai treinar no sintético, igual eu.'], ['Por que só pra meninas?', 'Porque quando eu era pequena, os meninos não me deixavam jogar. Eu quero que nenhuma menina passe por isso.']], c: ['Futebol feminino não dá dinheiro.', 'Ainda. E você vai ver quem vai mudar isso.'] },
     { p: 'Hoje eu tive prova de anatomia na faculdade de Educação Física. Acho que fui bem!', ops: [['Que bom! Qual é a matéria mais difícil?', 'Fisiologia! Mas o Diego da academia me empresta os resumos de fisioterapia. Ajuda demais.'], ['Você estuda e joga? Que pique!', 'Durmo pouco e como muito, haha. É o segredo.']], c: ['Educação Física? Isso é faculdade?', 'É sim. E dá mais trabalho do que você imagina.'] },
   ];
@@ -3523,7 +3538,7 @@
     const tec = { nome: 'Biel', aparencia: { pele: ap.pele, cabelo: ap.cabelo, estilo: ap.estilo, roupa: '#222222' } };
     const t0 = { id: 'q_biel', nome: T('Time do Biel'), sigla: 'BIE', forca: 50, popularidade: 0.1, formacao: '4-4-2', tatica: 'tikitaka', uniforme: UNI_VERDE, uniforme2: UNI_BRANCO,
       emblema: { forma: 'escudo', cor1: '#1f7a4d', cor2: '#f2f2ee', letras: 'BI' }, tecnico: tec,
-      elenco: [g('Duda', 2525, 'M'), Object.assign({ nome: 'Biel' }, ap), g('Léo', 2121, 'M'), (luciaJogaHoje('futsal') ? Object.assign({ nome: 'Lúcia' }, apLucia()) : g('Bruna', 2323, 'F')), g('Kauã', 2929, 'M')] };   // (7.4.19) 6 x 6: + o Kauã   // você completa os 5 (o Duda vai no gol)
+      elenco: [g('Duda', 2525, 'M'), Object.assign({ nome: 'Biel' }, ap), g('Léo', 2121, 'M'), (luciaJogaHoje('futsal') ? Object.assign({ nome: 'Lúcia' }, apLucia()) : g('Bruna', 2323, 'F')), (S.dados.julia && S.dados.julia.futsal ? juliaNoJogo() : g('Kauã', 2929, 'M'))] };   // (7.6.12) a Júlia convidada entra no lugar do Kauã   // (7.4.19) 6 x 6: + o Kauã   // você completa os 5 (o Duda vai no gol)
     const t1 = { id: 'q_quadra', nome: T('Galera da Quadra'), sigla: 'QDR', forca: 50, popularidade: 0.1, formacao: '4-4-2', tatica: 'tikitaka', uniforme: UNI_BRANCO, uniforme2: UNI_VERDE,
       emblema: { forma: 'circulo', cor1: '#c8352b', cor2: '#f2f2ee', letras: 'QC' }, tecnico: tec,
       elenco: [g('Neto', 3434, 'M'), g('Paty', 3636, 'F'), g('Juninho', 3838, 'M'), g('Rafinha', 4040, 'M'), g('Gui', 4242, 'M'), g('Mel', 4646, 'F')] };   // (7.4.19) 6 x 6: + a Mel
@@ -3605,8 +3620,9 @@
   const idaLuciaJogo = () => { const L = luciaJogo(); if (!L) return 0; const RJ = rotasLuciaJogo(L.tipo); return RJ ? RJ.ida.dur : 0; };
   const cafeFecha = () => (luciaJogaHoje() ? Math.max(H_CAFE_ABRE + 0.5, Math.min(H_CAFE_FECHA, horaDoFutebol() - 0.75 - idaLuciaJogo())) : H_CAFE_FECHA);
   const luciaSai = () => (luciaJogaHoje() ? Math.max(H_CAFE_ABRE + 0.75, Math.min(H_LUCIA_SAI, horaDoFutebol() - 0.5 - idaLuciaJogo())) : H_LUCIA_SAI);
-  const cafeAberto = () => S.dados.hora >= H_CAFE_ABRE && S.dados.hora < cafeFecha();
-  const luciaNoCafe = () => S.dados.hora >= H_LUCIA_CHEGA && S.dados.hora < luciaSai();
+  // (7.6.12) sábado e domingo o café NÃO abre e a Lúcia não trabalha (a rotina dela é a do fimdesemana.js)
+  const cafeAberto = () => !fimDeSemana() && S.dados.hora >= H_CAFE_ABRE && S.dados.hora < cafeFecha();
+  const luciaNoCafe = () => !fimDeSemana() && S.dados.hora >= H_LUCIA_CHEGA && S.dados.hora < luciaSai();
   function rotaLucia() { return S.rotaLucia || (S.rotaLucia = rotaCasaPorta('alves', 'cafeteria', VEL_LUCIA)); }
   // caminho de uma casa (casa.especial) até a porta de um lugar, pela rede de calçadas. dur = horas de jogo andando a vel m/s.
   //   (6.4.0) lugar também pode ser um PONTO fora da rede: { x, z, fim: [[x, z], ...] } — vai pela rede até (x, z) e depois segue os
@@ -3711,6 +3727,7 @@
     finally { A.fala = false; if (antes) S.falantesExtra.lucia = antes; else delete S.falantesExtra.lucia; }
   }
   function tickLuciaRua(A, dt = 1 / 60) {
+    if (fimDeSemana()) { if (!A.oculto) { sumirV(A); A.andando = false; } A.estado = null; return; }   // (7.6.12) sábado e domingo: fimdesemana.js
     const LJ = luciaJogoAgora();
     if (LJ) {
       if (LJ.modo === 'some') { if (!A.oculto) { sumirV(A); A.andando = false; } A.estado = null; return; }
@@ -4357,7 +4374,7 @@
     S.rede = nos;
   }
   // quem tem ROTINA (horário e destino certos) não para por causa do jogador: passa e o jogador é que cambaleia
-  const temRotina = (A) => !!A && (A.tipo === 'morador' || A.tipo === 'valdemar' || A.tipo === 'luciaRua' || A.tipo === 'rua' || A.tipo === 'joao');
+  const temRotina = (A) => !!A && (A.tipo === 'morador' || A.tipo === 'valdemar' || A.tipo === 'luciaRua' || A.tipo === 'rua' || A.tipo === 'joao' || !!A.rotina);   // (7.6.12) A.rotina: a Lúcia do fim de semana, a Júlia
   function pessoaNoCaminho(x, z, A) {
     for (const B of S.npcs) { if (B === A || B.oculto) continue; const dn = Math.hypot(x - B.x, z - B.z); if (dn < 0.58 && dn < Math.hypot(A.x - B.x, A.z - B.z) - 1e-4) return B; }
     return null;
@@ -4704,6 +4721,7 @@
       else if (A.tipo === 'clienteRs') { if (S.restaurante) S.restaurante.tickCliente(A, dt); }   // (7.1.3) clientes do restaurante.js (self-service)
       else if (A.tipo === 'clienteBar') { if (S.bar) S.bar.tickCliente(A, dt); }
       else if (A.tipo === 'pagode') { if (S.pagode) try { S.pagode.tickAtor(A, dt); } catch (e) { if (!S.erroPagode) { S.erroPagode = true; console.warn('[Cidade] pagode:', e); } } }
+      else if (A.tipo === 'feira') { if (S.feira) try { S.feira.tickAtor(A, dt); } catch (e) { if (!S.erroFeira) { S.erroFeira = true; console.warn('[Cidade] feira:', e); } } }   // (7.6.12) os feirantes e os fregueses
       else if (A.tipo === 'clienteEsp') { if (S.esportiva) S.esportiva.tickCliente(A, dt); }   // (7.1.9) os pseudo-clientes da loja esportiva   // (7.1.5) o povo do bar.js (bebe, dança, fuma, joga sinuca)
       else if (A.tipo === 'esteira') { A.andando = true; A.correndo = true; A.vel = 3; }
       else if (A.tipo === 'valdemar') tickValdemar(A, dt);
@@ -5116,7 +5134,7 @@
     for (const nome in ent) if (ent[nome] && RP[nome] && NOME_LUGAR[nome]) rotulo(RP[nome].x, RP[nome].z, T(NOME_LUGAR[nome]));
     for (const cs of S.casas || []) {
       const k = cs.marca || cs.especial; if (!k) continue;                // (7.5.11) a casa dos Alves é "especial", não "marca"
-      const nome = k === 'valdemar' ? T('Seu Valdemar') : (S.dados.casasConhecidas[k] ? NOME_CASA[k] : null);
+      const nome = k === 'valdemar' ? T('Seu Valdemar') : (S.dados.casasConhecidas[k] ? (k === 'avoJulia' ? T('Casa da avó da Júlia') : k === 'alves' ? T('Casa da Lúcia') : NOME_CASA[k]) : null);
       if (nome) rotulo(cs.x, cs.z, nome);
     }
     if (S.marca) { const mx = X(S.marca.x), mz = Z(S.marca.z); g.fillStyle = S.dados.corMarca || CORES_MARCA[0]; g.strokeStyle = '#2a1206'; g.lineWidth = 2; g.beginPath(); g.arc(mx, mz, 7, 0, Math.PI * 2); g.fill(); g.stroke(); g.beginPath(); g.moveTo(mx - 4, mz + 9); g.lineTo(mx + 4, mz + 9); g.lineTo(mx, mz + 16); g.closePath(); g.fill(); }
@@ -5540,6 +5558,7 @@
       if (D.nome === 'cinema' && S.cinema) try { S.cinema.alvos(v); } catch (e) { erroCinema(e); }
       if (D.nome === 'barbearia' && S.barbearia) S.barbearia.alvos(v);    // o Toninho
       if (D.nome === 'casaLucia' && S.namoro) S.namoro.alvosCasa(v);
+      if (S.julia && S.julia.alvosDentro) try { S.julia.alvosDentro(v); } catch (e) { console.warn('[Cidade] júlia:', e); }
       for (const e of D.extras) {
         if (e.acao === 'caixa' && !S.lucia) continue;
         if (e.acao === 'caixa' && !S.turno && !luciaLivreNoCaixa()) { v.push({ x: e.x, z: e.z, r: e.r, txt: T('A Lúcia está atendendo as mesas...'), fn: async () => {}, y: 2.4 }); continue; }   // (6.6.18)
@@ -5548,14 +5567,14 @@
         v.push({ x: e.x, z: e.z, r: e.r, txt: T(e.txt), fn: e.acao === 'ficha' ? abrirFicha : e.acao === 'farmacia' ? abrirFarmacia : e.acao === 'caixa' ? falarComLucia : async () => {}, y: 2.4 });   // acao:'caixa' = caixa da cafeteria (Lúcia Alves)
       }
       alvosTurno(v);
-    } else if (S.interiores) { alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
+    } else if (S.interiores) { alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
       if (P.nome === 'cinema' && !cinemaAberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Cinema fechado. Abre às 6h.'), fn: async () => {}, y: 3 }); continue; }   // o cinema abre das 6h às 22h
       if (P.nome === 'barbearia' && !(S.barbearia && S.barbearia.aberto())) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.barbearia ? T('Barbearia fechada. Abre às 8h.') : T('Barbearia'), fn: async () => {}, y: 3 }); continue; }   // a barbearia abre das 8h às 20h (sem o barbearia.js, só o nome)
       if (P.nome === 'pizzaria' && S.pizzaria && !S.pizzaria.aberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Pizzaria fechada. Abre às 17h.'), fn: async () => {}, y: 3 }); continue; }   // (6.1.0) a pizzaria abre das 17h à meia-noite
       if (P.nome === 'academia' && S.academia && S.academia.aberto && !S.academia.aberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.academia.rotuloFechada(), fn: async () => {}, y: 3 }); continue; }   // (6.3.0) a academia abre das 7h às 11h e das 13h às 22h
       if (P.nome === 'supermercado' && S.mercado && !S.mercado.aberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Mercado fechado. Abre às 8h.'), fn: async () => {}, y: 3 }); continue; }   // (5.4.0) o mercado abre das 8h às 22h (o turno do jogador é 14h–22h)
       if ((P.nome === 'bar' || P.nome === 'restaurante') && !lojaAbertaMov(P.nome) && !(S.dados.encontroLucia && S.dados.encontroLucia.lugar === P.nome && !S.dados.encontroLucia.feito)) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T(P.nome === 'bar' ? 'Bar fechado. Abre às 16h.' : 'Restaurante fechado. Abre às 11h.'), fn: async () => {}, y: 3 }); continue; }   // (6.6.5) bar 16h–2h, restaurante 11h–23h
-      if (P.nome === 'cafeteria' && !cafeAberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Cafeteria fechada. Abre às 8h.'), fn: async () => {}, y: 3 }); continue; }   // (5.2.0) a cafeteria abre às 8h
+      if (P.nome === 'cafeteria' && !cafeAberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: fimDeSemana() ? T('Cafeteria fechada no fim de semana. Abre segunda às 8h.') : T('Cafeteria fechada. Abre às 8h.'), fn: async () => {}, y: 3 }); continue; }   // (5.2.0) a cafeteria abre às 8h
       v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Entrar') + ': ' + T(NOME_LUGAR[P.nome]), fn: () => entrarEm(P), y: 3 });
     } }
     return v;
@@ -6069,7 +6088,9 @@
   }
   // (6.2.0) o que o academia.js (recepção, catracas, Fernanda e os treinos) usa daqui
   function apiAcademia() {
-    return Object.assign(apiPizzaria(), { atributosJogador, tickHorario, H_POR_S, andar, poseAtor });
+    return Object.assign(apiPizzaria(), { atributosJogador, tickHorario, H_POR_S, andar, poseAtor,
+      luciaTreinando: () => !!(S.fds && S.fds.estado() && S.fds.estado().onde === 'academia'), apLucia,   // (7.6.12) a Lúcia treina no fim de semana de manhã
+      falarLuciaAcademia: (A) => (S.fds ? S.fds.conversarLucia('academia', A) : null) });
   }
   // o que o cinema.js (o Herick, a Joana, o segurança, as cordas e as sessões pagas) usa daqui
   function erroCinema(e) { if (!S.erroCinema) { S.erroCinema = true; console.warn('[Cidade] cinema:', e); } }   // um erro no cinema.js não trava a cidade (avisa uma vez só)
@@ -6092,13 +6113,17 @@
   function apiPagode() {
     return Object.assign(apiBar(), { PRACA, PRACA_C, rotaGente, pontaPara, irEmbora, chegarDeFora });
   }
+  // (7.6.12) o que o feira.js (a feira de domingo na praça: as barracas, os feirantes, os fregueses e o rádio do pastel) usa daqui
+  function apiFeira() {
+    return Object.assign(apiPagode(), { darLanche, tirarLanche });
+  }
   // o que o varzea.js (o campeonato de várzea) usa daqui: o da barbearia e mais a partida (sair/voltar), a carreira, o mapa da várzea e o celular
   function apiVarzea() {
     return Object.assign(apiBarbearia(), { evoluirPartida, VZ, VARZEA, VARZEA_L, sairParaPartida, voltarDaPartida, aparenciaNaPartida, carreira, registrarCarreira, mensagemCelular, gerarAparencia, criarPessoa, PORTAO_VARZEA: VZ.portao, chegarDeFora, irEmbora });
   }
   // o que o torneios.js (os torneios do sintético e do futsal) usa daqui: o da várzea e mais o futebol da cidade (racha, futsal, os rostos)
   function apiTorneios() {
-    return Object.assign(apiVarzea(), { fut, fsal, horaDoFutebol, FUTSAL, apFixa, apJulia, AP_CAIO, apBiel: AP_BIEL, avaliarJogo, tickHorario, H_POR_S });
+    return Object.assign(apiVarzea(), { fut, fsal, horaDoFutebol, FUTSAL, apFixa, apJulia, HAB_JULIA, AP_CAIO, apBiel: AP_BIEL, avaliarJogo, tickHorario, H_POR_S });
   }
   // o que o serieb.js (a peneira e a carreira no Brasileirão B) usa daqui: o da várzea, o ponto de ônibus, a Lúcia (cenas do presente) e a ida
   //   para o quarto com uma cena pronta (a carta da peneira)
@@ -6114,10 +6139,22 @@
   // o que o namoro.js (a casa da Lúcia com o Grão, o píer, o jantar em cortes, os bolos) usa daqui
   function apiNamoro() {
     return Object.assign(apiBarbearia(), { apLucia, criarLuciaEncontro, soltarLuciaEncontro, despedidaLucia, coracoes, sentarAtor, PIER, LAGO, PRACA_C, casaAlves, portaCasaLucia,
-      entrarEm, sairDoLugar, reservarMesaEncontro, pratosNaMesa, MESA_ENC, grosseria, falaGrossa, marcarArrogancia, mensagemCelular, encontroMarcado, ROUPA_ENC, ABRACO_D, BEIJO_D, BEIJO_MIN, mariposa, namorando: () => !!(S && S.dados && S.dados.namorando), diaSemanaDe,   // (7.5.11) o romance na casa dela
+      entrarEm, sairDoLugar, reservarMesaEncontro, pratosNaMesa, MESA_ENC, grosseria, falaGrossa, marcarArrogancia, mensagemCelular, encontroMarcado, ROUPA_ENC, ABRACO_D, BEIJO_D, BEIJO_MIN, mariposa, namorando: () => !!(S && S.dados && S.dados.namorando), diaSemanaDe, fds: () => S.fds, luciaFalaCasa: (ctx, A) => (S.fds ? S.fds.conversarLucia(ctx, A) : null),   // (7.5.11) o romance na casa dela
      
       conheceLucia: conheceLuciaH, prepararDia, agendarHoje, mostrarAgendaEncontro, H_ACORDAR, GROSSO_CORACOES, Musica, somPortao, descartarPessoa, NOME_AMIGO,
       encontroFeito: () => { const d = S.dados; if (d.encontroLucia) d.encontroLucia.feito = true; } });
+  }
+  // (7.6.12) o que o fimdesemana.js (a Lúcia no sábado e no domingo: academia, piquenique, os quadros) usa daqui
+  function apiFds() {
+    return Object.assign(apiNamoro(), { rotaDePontos, VEL_LUCIA, revelarCasaNPC, fimDeSemana, apresentacaoLucia: apresentacaoLuciaVisitante, chamarLuciaSair, convidarLuciaJogar, jogosMistos,
+      luciaJogaHoje, horaDoFutebol, luciaSai, rotaLucia, pontoComDesvio, altura, pontoNaRota, encontroMarcado, rotaCasaPonto, rotaGente, PRACA_C });
+  }
+  // (7.6.12) o que o julia.js (a Júlia na cidade no fim de semana, os encontros, as cenas, o namoro e o futsal) usa daqui
+  function apiJulia() {
+    return Object.assign(apiFds(), { apJulia, fut, fsal, BIEL, bielNaHora, horaFutsalHoje, chegarDeFora, irEmbora, rotaGente, caminhoRede, sintetico, PRACA_C, LAGO, trilhaLago, DEQUE_OESTE, PIER, LANCHE,
+      PONTO: { x: -114.6, z: 9.0 }, apFixa, lojaAberta, definirMarca, mostrarMissao, recolherMissao, liberar, preto, esperar, aviso, andar, sairDoLugar, entrarEm, marcarArrogancia,
+      namorandoLucia: () => !!(S.dados && S.dados.namorando), DIAS_SEM, fmtHora, H_ACORDAR, Musica: typeof Musica !== 'undefined' ? Musica : null, recado,
+      rodas: () => rodas(), cenaNoLimpo: () => { for (const A of S.npcs) if (A && !A.oculto && A.tipo === 'anda') A.fantasma = 2; } });
   }
   // REFAZ o boneco do jogador com a aparência atual (PERSONAGEM.aparencia: corte novo na barbearia) e a roupa salva; troca no mesmo lugar
   //   (7.1.10) extra = { chuteira } → o boneco sai com essa chuteira (provar na Golaço Esportes); sem extra volta ao normal
@@ -6527,7 +6564,7 @@
   // (elas sobem juntas até a boca na pose "comendo" do poseAtor). Sai quando termina de comer.
   function darLanche(A, id) {
     tirarLanche(A);
-    const tex = new THREE.CanvasTexture(String(id).startsWith('bolo:') ? iconeBolo(id.slice(5)) : iconePx(id));
+    const tex = new THREE.CanvasTexture(id && id.getContext ? id : String(id).startsWith('bolo:') ? iconeBolo(id.slice(5)) : iconePx(id));   // (7.6.12) ou um canvas pronto (o ícone da feira)
     tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.1 }));
     sp.scale.set(0.3, 0.3, 1); sp.position.set(LANCHE_MAO.x, LANCHE_MAO.y, LANCHE_MAO.z);
@@ -6895,7 +6932,7 @@
     ops.push(['papo', T('Conversar')]);
     if (jogosMistos().length) ops.push(['jogar', T('Convidar para jogar')]);
     if (Amizade.valor('lucia') >= 50 && !encontroMarcado()) ops.push(['sair', T('Chamar para sair')]);
-    if (Amizade.valor('lucia') >= 100 && !d.namorando) ops.push(['namoro', T('Pedir em namoro')]);   // (6.6.18) 100 corações
+    if (Amizade.valor('lucia') >= 100 && !d.namorando && !(d.julia && d.julia.namorando)) ops.push(['namoro', T('Pedir em namoro')]);   // (6.6.18) 100 corações · (7.6.12) não namorando a Júlia
     ops.push(['tchau', T('Tchau')]);
     if (ab && ab.l) await fala('lucia', ab.l);
     const r = await Escolha.mostrar(ab && ab.l ? ab.l : ab && ab.est === 'neg' ? T('O que você quer?') : T('Oi! O que vai ser hoje?'), ops.map((o) => o[1]));
@@ -7014,7 +7051,7 @@
     { p: 'Você já conheceu a Rosa, do mercado? Ela sabe de tudo que acontece na cidade antes de todo mundo!', ops: [['Já! Ela fala muito, né?', 'Fala! Mas ela é um doce. Estuda enfermagem de noite e ainda chega sorrindo no caixa.'], ['Ainda não.', 'Passa lá! Em cinco minutos ela te conta a vida da cidade inteira, haha.']], c: ['Fofoqueira desse jeito? Prefiro distância.', 'Ela não é fofoqueira, ela é... bem informada. Hunf.'] },
     { p: 'Sabia que eu moro sozinha? Minha família ficou no interior. Às vezes bate uma saudade...', ops: [['Deve ser difícil.', 'É... mas aí eu ligo pra minha mãe e ela me manda receita de bolo pelo telefone. Ajuda!'], ['Você é corajosa.', 'Você acha? Eu vim pra cá com uma mala e um sonho. Ainda tô construindo o resto.']], c: ['Ninguém mandou sair de casa.', 'Eu sei... mas eu quis tentar. Não precisava falar assim.'] },
     { p: 'Posso te contar um sonho meu? Um dia eu quero ter a minha própria cafeteria, com o meu nome na fachada.', ops: [['Você vai conseguir!', 'Ai, obrigada! Já até desenhei o cardápio num caderninho. Tem um café com o nome do Grão, haha.'], ['Qual vai ser o nome?', '"Café da Lúcia" é muito óbvio, né? Tô pensando em "Grão de Afeto". Gostou?']], c: ['Com esse salário? Vai sonhando.', 'É por isso que se chama sonho. Mas eu vou chegar lá, você vai ver.'] },
-    { p: 'Domingo tem feira na praça. Você vai? Eu sempre passo lá cedinho.', ops: [['Vou sim! O que tem de bom?', 'Pastel de queijo, caldo de cana e a barraca de flores da Dona Zefa. Eu sempre levo uma margarida.'], ['Eu durmo até tarde no domingo.', 'Haha, então você perde o melhor pastel! Ele acaba antes das nove.']], c: ['Feira é coisa de velho.', 'Velho? Metade da cidade vai lá! Tudo bem, mais pastel pra mim.'] },
+    { p: 'Domingo tem feira na praça. Você vai? Eu sempre passo lá de noitinha, umas sete.', ops: [['Vou sim! O que tem de bom?', 'Pastel de queijo, caldo de cana e a barraca de flores da Dona Zefa. Eu sempre levo uma margarida.'], ['Eu durmo até tarde no domingo.', 'Haha, então você perde o melhor pastel! Ele acaba antes das nove.']], c: ['Feira é coisa de velho.', 'Velho? Metade da cidade vai lá! Tudo bem, mais pastel pra mim.'] },
     { p: 'O Toninho, da barbearia, cortou o meu cabelo uma vez. Ficou torto, mas ele jurou que era moda!', ops: [['Haha, e era?', 'Era nada! Mas ele é tão simpático que eu nem fiquei brava.'], ['O seu cabelo tá lindo agora.', 'Para... assim eu fico vermelha. Mas obrigada!']], c: ['Por isso que ele tá torto até hoje.', 'Ei! Não tá torto... tá? Hunf.'] },
     { p: 'Antes de trabalhar aqui eu queria ser jogadora, sabia? Joguei até os dezesseis.', ops: [['Por que parou?', 'Machuquei o tornozelo e tive que trabalhar. Mas a bola ainda mora no meu coração.'], ['Ainda dá tempo!', 'Você acha? Quem sabe eu apareço num racha qualquer dia desses...']], c: ['Ainda bem que parou.', 'Nossa... você nem me viu jogar.'], so: 'estranho' },
   ];
@@ -7507,12 +7544,33 @@
   // os encontros que começam na porta da casa dela (namoro.js): "Bater na porta" (a casa dela) / "Buscar a Lúcia" (o lago e o jantar)
   const NA_PORTA_DELA = { casaLucia: 1, lago: 1, jantar: 1 };
   function alvosPortaLucia(v) {
-    const E = encontroMarcado(), C = casaAlves(); if (!E || E.feito || !C || !NA_PORTA_DELA[E.lugar] || E.dia !== (S.dados.dia || 1)) return;
+    const E = encontroMarcado(), C = casaAlves();
+    if (!E || E.feito || !C || !NA_PORTA_DELA[E.lugar] || E.dia !== (S.dados.dia || 1)) { alvoEntrarCasaLucia(v, C); return; }
     const casa = E.lugar === 'casaLucia';
     if (!encontroAgora(E.lugar)) { if (S.dados.hora < E.hora - ENC_ANTES) v.push({ x: C.sx, z: C.sz, r: 1.6, txt: casa ? Tf('A Lúcia te espera às {0}', fmtHora(E.hora)) : T('Volte às 19h para buscar a Lúcia'), fn: async () => {}, y: 2.8 }); return; }
     if (!S.namoro) { v.push({ x: C.sx, z: C.sz, r: 1.6, txt: T('Carregando...'), fn: async () => {}, y: 2.8 }); return; }
     const fn = E.lugar === 'lago' ? () => S.namoro.encontroLago(E) : E.lugar === 'jantar' ? () => S.namoro.jantar(E) : () => S.namoro.visitaCasa(E);
     v.push({ x: C.sx, z: C.sz, r: 1.8, txt: casa ? T('Bater na porta') : T('Buscar a Lúcia'), fn, y: 2.8, pri: true });
+  }
+  // (7.6.12) ENTRAR NA CASA DA LÚCIA fora dos encontros: só namorando ou com 100 corações (antes disso, o recado). Lá dentro ela está na
+  //   rotina dela (namoro.js: sofá, almoço, o Grão, os bolos, a série...) — se estiver em casa e acordada.
+  function alvoEntrarCasaLucia(v, C) {
+    const d = S.dados; if (!C || !d.luciaConheceu || S.encontroRodando) return;
+    v.push({ x: C.sx, z: C.sz, r: 1.3, txt: T('Entrar na casa da Lúcia'), fn: entrarCasaLucia, y: 2.8 });
+  }
+  function recado(txt) { aviso(txt); setTimeout(() => { if (S && UI && UI.aviso && UI.aviso.textContent === txt) aviso(''); }, 2800); }
+  async function entrarCasaLucia() {
+    const d = S.dados;
+    if (!d.namorando && Amizade.valor('lucia') < 100) { recado(fem() ? T('Você ainda não é tão próxima da Lúcia para entrar na casa dela.') : T('Você ainda não é tão próximo da Lúcia para entrar na casa dela.')); return; }
+    const st = S.fds ? S.fds.luciaEmCasa() : 'fora';
+    if (st === 'dorme') { recado(T('A Lúcia já está dormindo. Melhor não incomodar.')); return; }
+    if (st === 'encontro') { recado(T('A Lúcia está se arrumando para o encontro!')); return; }
+    if (st && S.fds) { const e = S.fds.estado(); const a = e && e.ativ;   // (7.6.12) onde ela está, quando dá para saber
+      if (/^(feiraIda|flores|troca|frutas|feiraVolta)$/.test(a || '')) { recado(T('A Lúcia foi na feira da praça. Deve voltar daqui a pouco.')); return; }
+      if (e && (e.onde === 'piq' || a === 'piqIda' || a === 'piqVolta')) { recado(T('A Lúcia está pintando no gramado aqui em frente.')); return; }
+      if (e && (e.onde === 'academia' || a === 'acadIda' || a === 'acadVolta')) { recado(T('A Lúcia está na academia.')); return; } }
+    if (st || !S.namoro) { recado(T('A Lúcia não está em casa agora.')); return; }
+    await entrarEm(portaCasaLucia());
   }
   // ================================================================== CAFÉS À VENDA: deixam o personagem mais rápido NA CIDADE por um tempo
   //   tier (o café do joguinho) · mult (velocidade) · horas (de jogo; 0 = o dia inteiro, até ele dormir/o dia virar) · preço
@@ -10035,13 +10093,16 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (S.pizzaria) S.pizzaria.tick(dt);                            // (6.1.0) idem (bicicleta, caixa de pizza, Carla e Mário)
         if (S.bar) try { S.bar.tick(dt); } catch (e) { if (!S.erroBar) { S.erroBar = true; console.warn('[Cidade] bar:', e); } }
         if (S.pagode) try { S.pagode.tick(dt); } catch (e) { if (!S.erroPagode) { S.erroPagode = true; console.warn('[Cidade] pagode:', e); } }   // (7.1.5) o bar, o e-mail do bicho e o capuz chegando
+        if (S.feira) try { S.feira.tick(dt); } catch (e) { if (!S.erroFeira) { S.erroFeira = true; console.warn('[Cidade] feira:', e); } }   // (7.6.12) a feira de domingo na praça
         if (S.esportiva) try { S.esportiva.tick(dt); } catch (e) { if (!S.erroEsp) { S.erroEsp = true; console.warn('[Cidade] esportiva:', e); } }   // (7.1.9) a prévia das comemorações, o Dedé e os clientes
         if (S.restaurante) try { S.restaurante.tick(dt); } catch (e) { if (!S.erroRest) { S.erroRest = true; console.warn('[Cidade] restaurante:', e); } }   // (7.1.3) a Dona Cida, o Renan, os clientes e a chegada deles de manhã
         if (S.academia) S.academia.tick(dt);                            // (6.2.0) idem (catracas, poses dos aparelhos, minigames)
         if (S.cinema) try { S.cinema.tick(dt); } catch (e) { erroCinema(e); }                                // o Herick (na rua ou lá dentro), as cordas e a sessão
         if (S.pesca) S.pesca.tick(dt);
         if (S.barbearia) try { S.barbearia.tick(dt); } catch (e) { if (!S.erroBarb) { S.erroBarb = true; console.warn('[Cidade] barbearia:', e); } }
-        if (S.namoro) try { S.namoro.tick(dt); } catch (e) { if (!S.erroNam) { S.erroNam = true; console.warn('[Cidade] namoro:', e); } }   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
+        if (S.namoro) try { S.namoro.tick(dt); } catch (e) { if (!S.erroNam) { S.erroNam = true; console.warn('[Cidade] namoro:', e); } }
+        if (S.fds) try { S.fds.tick(dt); } catch (e) { if (!S.erroFds) { S.erroFds = true; console.warn('[Cidade] fim de semana:', e); } }   // (7.6.12) a Lúcia no sábado e no domingo
+        if (S.julia) try { S.julia.tick(dt); } catch (e) { if (!S.erroJulia) { S.erroJulia = true; console.warn('[Cidade] júlia:', e); } }   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
         if (S.varzea) try { S.varzea.tick(dt); } catch (e) { if (!S.erroVz) { S.erroVz = true; console.warn('[Cidade] várzea:', e); } }
         if (S.torneios) try { S.torneios.tick(dt); } catch (e) { if (!S.erroTn) { S.erroTn = true; console.warn('[Cidade] torneios:', e); } }   // os torneios do sintético e do futsal   // o campeonato de várzea (olheiro, torcida, rodadas)
         if (S.serieb) try { S.serieb.tick(dt); } catch (e) { if (!S.erroSb) { S.erroSb = true; console.warn('[Cidade] série B:', e); } }   // a peneira e a carreira profissional (ônibus, hábitos, rodadas)
@@ -10070,11 +10131,14 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (S.restaurante) try { S.restaurante.limpar(); } catch (e) { console.warn('[Cidade] restaurante:', e); }
     if (S.bar) try { S.bar.limpar(); } catch (e) { console.warn('[Cidade] bar:', e); }
     if (S.pagode) try { S.pagode.limpar(); } catch (e) { console.warn('[Cidade] pagode:', e); }
+    if (S.feira) try { S.feira.limpar(); } catch (e) { console.warn('[Cidade] feira:', e); }
     if (S.esportiva) try { S.esportiva.limpar(); } catch (e) { console.warn('[Cidade] esportiva:', e); }
     if (S.academia) try { S.academia.limpar(); } catch (e) { console.warn('[Cidade] academia:', e); }
     if (S.cinema) try { S.cinema.limpar(); } catch (e) { console.warn('[Cidade] cinema:', e); }
     if (S.pesca) try { S.pesca.limpar(); } catch (e) { console.warn('[Cidade] pesca:', e); }
     if (S.namoro) try { S.namoro.limpar(); } catch (e) { console.warn('[Cidade] namoro:', e); }
+    if (S.fds) try { S.fds.limpar(); } catch (e) { console.warn('[Cidade] fim de semana:', e); }
+    if (S.julia) try { S.julia.limpar(); } catch (e) { console.warn('[Cidade] júlia:', e); }
     if (S.treinoMod) try { S.treinoMod.limpar(); } catch (e) { console.warn('[Cidade] treino:', e); }
     for (const m of S.meus) ATLETAS.delete(m);
     if (S.dentro && S.grupo && S.grupo !== S.grupoCidade) { scene.remove(S.grupo); S.grupo.traverse((o) => { if (o.geometry && o.geometry !== SHADOW_GEO) o.geometry.dispose(); }); S.grupo = S.grupoCidade; }
@@ -10135,12 +10199,15 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('cinema').then((m) => { if (S && m && m.criar) S.cinema = m.criar(apiCinema()); }, (e) => console.warn('[Cidade] cinema.js não veio:', e)));   // o cinema que paga (Herick, Joana, segurança)
       mods.push(Fases.carregar('barbearia').then((m) => { if (S && m && m.criar) S.barbearia = m.criar(apiBarbearia()); }, (e) => console.warn('[Cidade] barbearia.js não veio:', e)));
       mods.push(Fases.carregar('namoro').then((m) => { if (S && m && m.criar) S.namoro = m.criar(apiNamoro()); }, (e) => console.warn('[Cidade] namoro.js não veio:', e)));   // os encontros seguintes com a Lúcia, a casa dela, os bolos
+      mods.push(Fases.carregar('fimdesemana').then((m) => { if (S && m && m.criar) S.fds = m.criar(apiFds()); }, (e) => console.warn('[Cidade] fimdesemana.js não veio:', e)));   // (7.6.12) a Lúcia no sábado e no domingo
+      mods.push(Fases.carregar('julia').then((m) => { if (S && m && m.criar) S.julia = m.criar(apiJulia()); }, (e) => console.warn('[Cidade] julia.js não veio:', e)));   // (7.6.12) a Júlia   // os encontros seguintes com a Lúcia, a casa dela, os bolos
       mods.push(Fases.carregar('varzea').then((m) => { if (S && m && m.criar) S.varzea = m.criar(apiVarzea()); }, (e) => console.warn('[Cidade] varzea.js não veio:', e)));
       mods.push(Fases.carregar('torneios').then((m) => { if (S && m && m.criar) S.torneios = m.criar(apiTorneios()); }, (e) => console.warn('[Cidade] torneios.js não veio:', e)));   // os torneios do sintético e do futsal
       mods.push(Fases.carregar('serieb').then((m) => { if (S && m && m.criar) S.serieb = m.criar(apiSerieB()); }, (e) => console.warn('[Cidade] serieb.js não veio:', e)));   // a peneira e o Brasileirão B   // o campeonato de várzea   // a barbearia (cortes da loja)
       mods.push(Fases.carregar('pesca').then((m) => { if (S && m && m.criar) { S.pesca = m.criar(apiPesca()); montarRuaPesca(); } }, (e) => console.warn('[Cidade] pesca.js não veio:', e)));   // (6.4.0) pesca no lago
       mods.push(Fases.carregar('treino').then((m) => { if (S && m && m.criar && S.treino) { S.treinoMod = m.criar(apiTreino()); } }, (e) => console.warn('[Cidade] treino.js não veio:', e)));
-      mods.push(Fases.carregar('pagode').then((m) => { if (S && m && m.criar) S.pagode = m.criar(apiPagode()); }, (e) => console.warn('[Cidade] pagode.js não veio:', e)));   // a roda de pagode da praça (sábado à noite)   // (6.6.16) o treino com a turma do Nonato
+      mods.push(Fases.carregar('pagode').then((m) => { if (S && m && m.criar) S.pagode = m.criar(apiPagode()); }, (e) => console.warn('[Cidade] pagode.js não veio:', e)));
+      mods.push(Fases.carregar('feira').then((m) => { if (S && m && m.criar) S.feira = m.criar(apiFeira()); }, (e) => console.warn('[Cidade] feira.js não veio:', e)));   // (7.6.12) a feira de domingo na praça   // a roda de pagode da praça (sábado à noite)   // (6.6.16) o treino com a turma do Nonato
       prepararDia(dados);
       montarCidade(); if (S.vidros) { const v = S.vidros.malha(S.matJanela = guardar(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 }))); S.grupo.add(v); S.vidros = null; } montarLuzes(); criarCarros(); montarMarca(); criarBolaQuadra();
       S.planta.push({ r: FUTSAL, cor: '#d07a33', chao: true }, { r: SOCIETY, cor: '#4f9a3f', chao: true });
@@ -10187,5 +10254,5 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   window.FutebolJS.registrarFase({ id: 'cidade', nome: 'Cidadezinha', nucleoMinimo: '5.0.0', iniciar, encontro: encontroApi,
     icones: { coxa: iconeCoxa, fedor: iconeFedor, comida: nivelComidaDe },   // o fase2.js (o prédio) mostra a fome e o fedor com os mesmos ícones
     _estado: () => S, _planta: { R, PX, PZ, LAGO, PIER, SPAWN },
-    _fns: { luciaJogoAgora, conversarLuciaJogo, luciaJogo, cafeFecha, luciaSai, novoCliente, pedirGarcom, reorganizarRua, janelaTurma, turmaAgora, turmaVai, idaTurma, missaoTrabalho, missaoBanho, textoMissoes, atendimento, conversarRacha, alvosRacha, linhaAmizade, falaAmizade, precoAmizade, checarAtendimento, abrirFarmacia, tomarRemedio, REMEDIOS, desenharRemedio, aplicarDiaHora, evoluirPartida, prepararDia, processarDias, checarFome, desmaio, chamarLuciaSair, livre, livreNPC, caminhoRede, joaoAgora, tickJoao, conversarJoao, pontoJoaoSintetico, rotaJoao, cruzar, passoNPC, faixaLivre, encontroAgora, despedidaLucia, cenaEncontroPredio, encontroMarcado, cafeAberto, luciaNoCafe, cafeFecha, luciaSai, Amizade, luciaJogaHoje, jogarFutsal, jogarSintetico, tocarCelular, atenderLigacao, perdeuLigacao, agendarHoje, cfgSintetico, horaDoFutebol, lugarDoEmprego, fut, MusicaCafe, SomCafe, interagir, falarComLucia, iniciarTurno, encerrarTurno, abrirBancada, anotarPedido, entregarPedido, clientesDoTurno, rotaLucia, menuBalcao, alvoAtual, alvos, tickDescobertas, gravar, virarDia, madrugada, avisoDormir, entrarEm, sairDoLugar, abrirMapa, fecharMapa, marcarEntrou, PORTAS, vomitar, gotaVomito, fase1Lucia, luciaDepoisDoJogo, criarNPCFixo, irEmbora, chegarDeFora, luciaVaiParaCasa, empregoEscolhido, liberar, TIERS, atributosJogador, apiAcademia, abrirDev, climaDev, dukeDev, comecarPapo, comecarPedra, comecarFoto, comecarSelfieDupla, entrarNaRoda, rodas, fimAtiv, darCel, tirarCel, flashCel, bordaLago, dentroLago, LAGO, tickLojas, viagem, lojaGente, maoDireita, grosseria, falaGrossa, conversaLucia, apresentacaoLuciaVisitante, janelaTurma, turmaAgora, proximaTurma, PORTAS, abrirPorta, dentroDaPorta, irParaArvore, acharSlot, costasAtor, trasNoTronco, cenaConfeitaria, comprarBolo, montarConfeitaria, iconeBolo, BOLOS, CONF, garcom, pedirNamoro, chamarLuciaSair, convidarLuciaJogar, iniciarTurno, encerrarTurno, pegarBoloTurno, bolosAnotados, mostrarAgendaEncontro, falarComLucia, checarFaltaEncontro, alvosPortaLucia, portaCasaLucia, pedirDesculpasLucia, chamarLuciaDeNovo, apiNamoro, dobrarPagamento, regraNoite, apiMercado, reacaoVisual, sigVisual, falaAmizade } });   // (_estado/_planta/_fns: para testes)
+    _fns: { Amizade, fimDeSemana, diaSemana, entrarCasaLucia, alvoEntrarCasaLucia, cfgFutsal, cfgSintetico, encontroMarcado, PORTAS, casaAlves, portaCasaLucia, entrarEm, sairDoLugar, luciaJogoAgora, conversarLuciaJogo, luciaJogo, cafeFecha, luciaSai, novoCliente, pedirGarcom, reorganizarRua, janelaTurma, turmaAgora, turmaVai, idaTurma, missaoTrabalho, missaoBanho, textoMissoes, atendimento, conversarRacha, alvosRacha, linhaAmizade, falaAmizade, precoAmizade, checarAtendimento, abrirFarmacia, tomarRemedio, REMEDIOS, desenharRemedio, aplicarDiaHora, evoluirPartida, prepararDia, processarDias, checarFome, desmaio, chamarLuciaSair, livre, livreNPC, caminhoRede, joaoAgora, tickJoao, conversarJoao, pontoJoaoSintetico, rotaJoao, cruzar, passoNPC, faixaLivre, encontroAgora, despedidaLucia, cenaEncontroPredio, encontroMarcado, cafeAberto, luciaNoCafe, cafeFecha, luciaSai, Amizade, luciaJogaHoje, jogarFutsal, jogarSintetico, tocarCelular, atenderLigacao, perdeuLigacao, agendarHoje, cfgSintetico, horaDoFutebol, lugarDoEmprego, fut, MusicaCafe, SomCafe, interagir, falarComLucia, iniciarTurno, encerrarTurno, abrirBancada, anotarPedido, entregarPedido, clientesDoTurno, rotaLucia, menuBalcao, alvoAtual, alvos, tickDescobertas, gravar, virarDia, madrugada, avisoDormir, entrarEm, sairDoLugar, abrirMapa, fecharMapa, marcarEntrou, PORTAS, vomitar, gotaVomito, fase1Lucia, luciaDepoisDoJogo, criarNPCFixo, irEmbora, chegarDeFora, luciaVaiParaCasa, empregoEscolhido, liberar, TIERS, atributosJogador, apiAcademia, abrirDev, climaDev, dukeDev, comecarPapo, comecarPedra, comecarFoto, comecarSelfieDupla, entrarNaRoda, rodas, fimAtiv, darCel, tirarCel, flashCel, bordaLago, dentroLago, LAGO, tickLojas, viagem, lojaGente, maoDireita, grosseria, falaGrossa, conversaLucia, apresentacaoLuciaVisitante, janelaTurma, turmaAgora, proximaTurma, PORTAS, abrirPorta, dentroDaPorta, irParaArvore, acharSlot, costasAtor, trasNoTronco, cenaConfeitaria, comprarBolo, montarConfeitaria, iconeBolo, BOLOS, CONF, garcom, pedirNamoro, chamarLuciaSair, convidarLuciaJogar, iniciarTurno, encerrarTurno, pegarBoloTurno, bolosAnotados, mostrarAgendaEncontro, falarComLucia, checarFaltaEncontro, alvosPortaLucia, portaCasaLucia, pedirDesculpasLucia, chamarLuciaDeNovo, apiNamoro, dobrarPagamento, regraNoite, apiMercado, reacaoVisual, sigVisual, falaAmizade } });   // (_estado/_planta/_fns: para testes)
 })();

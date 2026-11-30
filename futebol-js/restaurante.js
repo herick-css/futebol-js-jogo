@@ -21,6 +21,13 @@
      feijão com caldo, grelhados com as marcas da grelha, salada com as folhas...), em 4 estados (cheio → comendo → quase → vazio), e o
      mesmo desenho monta o prato aos poucos no bufê. As cubas (36 x 22) têm 3 níveis.
    - Salva em historia.cidade: restaurante = { conheceu, papoR, papoC, pratos: { id: vezes } }.
+   7.6.12 — PREÇOS E O QUANTO ENCHE (a fome do dia vale 2): as saladas, a sopa e a omelete são o preço padrão (70) e enchem 1 (metade);
+     os pratos completos (frango, peixe, salmão, PF, moqueca, escondidinho, arroz com feijão) ficaram mais caros (130 a 180) e enchem
+     tudo (2); os pesados (feijoada, lasanha, parmegiana) ficaram baratos (55 a 60), enchem tudo e deixam a refeição pesada para o
+     próximo jogo. O cardápio mostra "Mata a fome" / "Leve".
+     A FILA DO CAIXA: quem paga sai PELO LADO (um passo para o sul, longe da fila, e daí para a porta) em vez de atravessar a fila; quando
+     a fila anda, cada um espera o da frente sair (um depois do outro, sem desviar de lado nem passar por dentro); o jogador chega no caixa
+     por trás do balcão (pelo norte), sem cortar a fila.
    ===================================================================== */
 (function () {
   'use strict';
@@ -38,6 +45,7 @@
     'Self-service ({0} fakes)': ['Self-service ({0} fakes)', 'Autoservicio ({0} fakes)', 'Self-service ({0} fakes)', 'Self-service ({0} fakes)'],
     'Saladas': ['Salads', 'Ensaladas', 'Insalate', 'Salades'], 'Pratos': ['Dishes', 'Platos', 'Piatti', 'Plats'], 'Sobremesas': ['Desserts', 'Postres', 'Dolci', 'Desserts'],
     'Saudável': ['Healthy', 'Saludable', 'Sano', 'Sain'], 'Pesado': ['Heavy', 'Pesado', 'Pesante', 'Lourd'], 'Doce': ['Sweet', 'Dulce', 'Dolce', 'Sucré'],
+    'Mata a fome': ['Fills you up', 'Quita el hambre', 'Ti sazia', 'Cale bien'], 'Leve': ['Light', 'Ligero', 'Leggero', 'Léger'],
     'Nada, obrigado': ['Nothing, thanks', 'Nada, gracias', 'Niente, grazie', 'Rien, merci'],
     'Ih... com esse dinheiro não dá esse prato, hein?': ['Oops... you don’t have enough for this dish, huh?', 'Uy... con ese dinero no te alcanza para ese plato, ¿eh?', 'Ehi... con questi soldi questo piatto non ci sta, eh?', 'Oh là... avec cet argent, ce plat ne passe pas, hein ?'],
     'Não tem mesa livre agora... vou comer em pé mesmo.': ['There’s no free table right now... I’ll eat standing up.', 'No hay mesa libre ahora... voy a comer de pie.', 'Non c’è un tavolo libero adesso... mangio in piedi.', 'Pas de table libre pour l’instant... je vais manger debout.'],
@@ -110,35 +118,35 @@
   const PRATOS = [
     { id: 'salada', nome: 'Salada verde', preco: 70, tipo: 'salada', saude: 3, enche: 1, vaso: 'prato', paradas: ['alface', 'tomate', 'cenoura'],
       porcoes: [['alface', 20, 20, 13, 12, 0], ['pepino', 26, 14, 4, 4, 0], ['pepino', 13, 26, 4, 4, 0], ['tomate', 13, 15, 5, 5, 1], ['tomate', 22, 27, 4, 4, 1], ['cenoura', 27, 24, 5, 4, 2]] },
-    { id: 'caesar', nome: 'Salada Caesar com frango', preco: 85, tipo: 'salada', saude: 2, enche: 1.5, vaso: 'prato', paradas: ['alface', 'frango'],
+    { id: 'caesar', nome: 'Salada Caesar com frango', preco: 70, tipo: 'salada', saude: 2, enche: 1, vaso: 'prato', paradas: ['alface', 'frango'],
       porcoes: [['alface', 20, 20, 13, 12, 0], ['croutons', 13, 25, 5, 4, 0], ['parmesao', 15, 13, 5, 3, 0], ['frango', 24, 18, 8, 6, 1], ['molho', 22, 21, 9, 6, 1]] },
-    { id: 'quinoa', nome: 'Salada de quinoa', preco: 85, tipo: 'salada', saude: 3, enche: 1.5, vaso: 'prato', paradas: ['quinoa', 'tomate'],
+    { id: 'quinoa', nome: 'Salada de quinoa', preco: 70, tipo: 'salada', saude: 3, enche: 1, vaso: 'prato', paradas: ['quinoa', 'tomate'],
       porcoes: [['quinoa', 20, 20, 12, 11, 0], ['pepino', 13, 26, 4, 4, 0], ['salsinha', 18, 17, 7, 6, 0], ['tomate', 27, 14, 4, 4, 1], ['tomate', 27, 25, 4, 4, 1]] },
-    { id: 'frangoInt', nome: 'Frango grelhado com arroz integral', preco: 100, tipo: 'prato', saude: 3, enche: 2, vaso: 'prato', paradas: ['integral', 'brocolis', 'frango'],
+    { id: 'frangoInt', nome: 'Frango grelhado com arroz integral', preco: 140, tipo: 'prato', saude: 3, enche: 2, vaso: 'prato', paradas: ['integral', 'brocolis', 'frango'],
       porcoes: [['integral', 13, 14, 7, 6, 0], ['brocolis', 13, 26, 6, 5, 1], ['frango', 25, 20, 8, 7, 2]] },
-    { id: 'peixe', nome: 'Peixe grelhado com purê de abóbora', preco: 115, tipo: 'prato', saude: 3, enche: 2, vaso: 'prato', paradas: ['abobora', 'peixe'],
+    { id: 'peixe', nome: 'Peixe grelhado com purê de abóbora', preco: 150, tipo: 'prato', saude: 3, enche: 2, vaso: 'prato', paradas: ['abobora', 'peixe'],
       porcoes: [['abobora', 14, 20, 7, 8, 0], ['salsinha', 13, 18, 3, 3, 0], ['peixe', 26, 18, 7, 6, 1], ['limao', 27, 27, 3, 3, 1]] },
-    { id: 'salmao', nome: 'Salmão com legumes', preco: 140, tipo: 'prato', saude: 3, enche: 2, vaso: 'prato', paradas: ['brocolis', 'cenoura', 'salmao'],
+    { id: 'salmao', nome: 'Salmão com legumes', preco: 180, tipo: 'prato', saude: 3, enche: 2, vaso: 'prato', paradas: ['brocolis', 'cenoura', 'salmao'],
       porcoes: [['brocolis', 13, 14, 6, 5, 0], ['cenoura', 13, 26, 5, 4, 1], ['salmao', 25, 20, 8, 7, 2], ['limao', 29, 29, 3, 3, 2]] },
-    { id: 'pf', nome: 'Prato feito', preco: 95, tipo: 'prato', saude: 2, enche: 2, vaso: 'prato', paradas: ['arroz', 'feijao', 'bife', 'alface'],
+    { id: 'pf', nome: 'Prato feito', preco: 130, tipo: 'prato', saude: 2, enche: 2, vaso: 'prato', paradas: ['arroz', 'feijao', 'bife', 'alface'],
       porcoes: [['arroz', 13, 14, 7, 6, 0], ['feijao', 13, 26, 6, 5, 1], ['bife', 26, 16, 7, 6, 2], ['alface', 26, 27, 6, 4, 3], ['tomate', 22, 29, 3, 3, 3]] },
-    { id: 'omelete', nome: 'Omelete com salada', preco: 75, tipo: 'prato', saude: 2, enche: 1, vaso: 'prato', paradas: ['omelete', 'alface'],
+    { id: 'omelete', nome: 'Omelete com salada', preco: 70, tipo: 'prato', saude: 2, enche: 1, vaso: 'prato', paradas: ['omelete', 'alface'],
       porcoes: [['omelete', 17, 18, 10, 7, 0], ['alface', 25, 28, 7, 4, 1], ['tomate', 29, 22, 3, 3, 1]] },
-    { id: 'escondidinho', nome: 'Escondidinho de batata-doce', preco: 105, tipo: 'prato', saude: 2, enche: 2, vaso: 'prato', paradas: ['escondidinho', 'alface'],
+    { id: 'escondidinho', nome: 'Escondidinho de batata-doce', preco: 140, tipo: 'prato', saude: 2, enche: 2, vaso: 'prato', paradas: ['escondidinho', 'alface'],
       porcoes: [['travessa', 17, 18, 10, 9, 0, 'rect'], ['escondidinho', 17, 18, 8, 7, 0, 'rect'], ['alface', 28, 28, 5, 4, 1]] },
     { id: 'sopa', nome: 'Sopa de legumes', preco: 70, tipo: 'sopa', saude: 2, enche: 1, vaso: 'tigela', paradas: ['sopa'],
       porcoes: [['sopa', 20, 20, 13, 13, 0], ['salsinha', 18, 18, 6, 5, 0]] },
-    { id: 'moqueca', nome: 'Moqueca de peixe', preco: 120, tipo: 'prato', saude: 2, enche: 2, vaso: 'prato', paradas: ['arroz', 'moqueca'],
+    { id: 'moqueca', nome: 'Moqueca de peixe', preco: 160, tipo: 'prato', saude: 2, enche: 2, vaso: 'prato', paradas: ['arroz', 'moqueca'],
       porcoes: [['arroz', 13, 14, 7, 6, 0], ['moqueca', 23, 22, 10, 9, 1]] },
-    { id: 'vegetariano', nome: 'Arroz integral com feijão e legumes', preco: 80, tipo: 'prato', saude: 3, enche: 1.5, vaso: 'prato', paradas: ['integral', 'feijao', 'brocolis', 'cenoura'],
+    { id: 'vegetariano', nome: 'Arroz integral com feijão e legumes', preco: 130, tipo: 'prato', saude: 3, enche: 2, vaso: 'prato', paradas: ['integral', 'feijao', 'brocolis', 'cenoura'],
       porcoes: [['integral', 13, 14, 7, 6, 0], ['feijao', 13, 26, 6, 5, 1], ['brocolis', 26, 15, 6, 5, 2], ['cenoura', 26, 26, 6, 4, 3]] },
     { id: 'frutas', nome: 'Salada de frutas', preco: 60, tipo: 'sobremesa', saude: 2, enche: 0.5, vaso: 'tigela', paradas: ['doces'], saudavel: true,
       porcoes: [['frutas', 20, 20, 13, 13, 0], ['hortela', 23, 15, 2, 2, 0]] },
-    { id: 'feijoada', nome: 'Feijoada completa', preco: 120, tipo: 'pesado', saude: -3, enche: 2, vaso: 'prato', paradas: ['arroz', 'feijoada'],
+    { id: 'feijoada', nome: 'Feijoada completa', preco: 60, tipo: 'pesado', saude: -3, enche: 2, vaso: 'prato', paradas: ['arroz', 'feijoada'],
       porcoes: [['arroz', 12, 13, 6, 5, 0], ['feijoada', 22, 21, 10, 9, 1], ['couve', 11, 26, 5, 4, 1], ['farofa', 27, 10, 5, 3, 1], ['laranja', 30, 28, 3, 3, 1]] },
-    { id: 'lasanha', nome: 'Lasanha à bolonhesa', preco: 110, tipo: 'pesado', saude: -3, enche: 2, vaso: 'prato', paradas: ['lasanha'],
+    { id: 'lasanha', nome: 'Lasanha à bolonhesa', preco: 55, tipo: 'pesado', saude: -3, enche: 2, vaso: 'prato', paradas: ['lasanha'],
       porcoes: [['molhoV', 20, 21, 12, 10, 0], ['lasanha', 19, 19, 9, 7, 0, 'rect']] },
-    { id: 'parmegiana', nome: 'Parmegiana com fritas', preco: 115, tipo: 'pesado', saude: -3, enche: 2, vaso: 'prato', paradas: ['parmegiana', 'fritas', 'arroz'],
+    { id: 'parmegiana', nome: 'Parmegiana com fritas', preco: 60, tipo: 'pesado', saude: -3, enche: 2, vaso: 'prato', paradas: ['parmegiana', 'fritas', 'arroz'],
       porcoes: [['arroz', 12, 13, 6, 5, 2], ['fritas', 13, 25, 7, 6, 1], ['parmegiana', 25, 20, 8, 8, 0], ['manjericao', 25, 17, 2, 2, 0]] },
     { id: 'pudim', nome: 'Pudim de leite', preco: 60, tipo: 'sobremesa', saude: -2, enche: 0.5, vaso: 'pratinho', paradas: ['doces'],
       porcoes: [['calda', 20, 21, 11, 10, 0], ['pudim', 20, 20, 9, 9, 0]] },
@@ -466,8 +474,9 @@
       const tenta = (ux, uz, fantasma) => { const nx = A.x + ux * v, nz = A.z + uz * v; fantasma = fantasma || A.livreP; if (!fantasma && !livreEst(nx, nz) && livreEst(A.x, A.z)) return false; if (!fantasma && genteNaFrente(A, nx, nz)) return false; A.x = nx; A.z = nz; A.yawAlvo = Math.atan2(-uz, ux); return true; };
       const ux = dx / d, uz = dz / d, esp = A.esperaP || 0;
       let ok = tenta(ux, uz, false);
-      if (!ok && esp > 0.3) for (const ang of [0.6, -0.6, 1.1, -1.1]) { const c = Math.cos(ang), s2 = Math.sin(ang); if (tenta(ux * c - uz * s2, ux * s2 + uz * c, false)) { ok = true; break; } }
-      if (!ok && esp > 1.4) ok = tenta(ux, uz, true);
+      const naFila = A.rs && (A.rs.fase === 'fila' || A.rs.fase === 'paga') && A.rs.chegouFila;   // (7.6.12) na fila: espera o da frente andar (sem passo para o lado nem atravessar)
+      if (!ok && !naFila && esp > 0.3) for (const ang of [0.6, -0.6, 1.1, -1.1]) { const c = Math.cos(ang), s2 = Math.sin(ang); if (tenta(ux * c - uz * s2, ux * s2 + uz * c, false)) { ok = true; break; } }
+      if (!ok && esp > (naFila ? 7 : 1.4)) ok = tenta(ux, uz, true);
       A.andando = ok; A.correndo = false; A.esperaP = ok ? Math.max(0, esp - dt * 2) : esp + dt;
       return false;
     }
@@ -599,13 +608,30 @@
     }
     // a FILA DO CAIXA: até 4 lugares para oeste do tapetinho (o 1.º paga). O jogador pagando passa na frente.
     function vagaFila(k) { const P = M.D.pagar; return pontoLivre(P.x - k * 0.8, P.z); }
+    // (7.6.12) A VEZ É DE QUEM CHEGA NA FILA (antes era de quem levantou da mesa primeiro: quem vinha de uma mesa mais longe passava
+    //   por dentro de quem já estava parado na fila). Quem levantou vai para o fim da fila; ao chegar, entra na ordem. Quando a fila anda,
+    //   cada um sai quando o da frente já saiu (para a frente: o 1.º sai primeiro; para trás, quando o jogador passa na frente: o último).
     function tickFila() {
-      const fila = []; for (const g of M.grupos) for (const A of g.membros) if (A.rs && (A.rs.fase === 'fila' || A.rs.fase === 'paga')) fila.push(A);
-      fila.sort((a, b) => a.rs.ordem - b.rs.ordem);
+      const todos = []; for (const g of M.grupos) for (const A of g.membros) if (A.rs && (A.rs.fase === 'fila' || A.rs.fase === 'paga')) todos.push(A);
+      const naFila = todos.filter((A) => A.rs.chegouFila).sort((a, b) => a.rs.ordem - b.rs.ordem);
+      const indo = todos.filter((A) => !A.rs.chegouFila).sort((a, b) => a.rs.ordem0 - b.rs.ordem0);
       const desloca = M.jogPagando ? 1 : 0;
-      fila.forEach((A, k0) => { const k = k0 + desloca; if (A.rs.vaga !== k) { A.rs.vaga = k; const q = vagaFila(k); A.rotaP = caminho(A.x, A.z, q.x, q.z); } if (k === 0 && A.rs.fase === 'fila') { A.rs.fase = 'paga'; A.rs.tc = 0; } });
+      naFila.forEach((A, k0) => {
+        const k = k0 + desloca; if (k === 0 && A.rs.fase === 'fila') { A.rs.fase = 'paga'; A.rs.tc = 0; }
+        if (A.rs.vaga === k) return;
+        const frente = k < A.rs.vaga; A.rs.vaga = k;
+        A.rs.atrasoFila = frente ? k0 * 0.45 : (naFila.length - 1 - k0) * 0.45; A.rotaP = [vagaFila(k)];
+      });
+      indo.forEach((A, j) => { const k = naFila.length + desloca + j; if (A.rs.alvoFila === k) return; A.rs.alvoFila = k; const q = vagaFila(k); A.rotaP = caminho(A.x, A.z, q.x, q.z); });
     }
-    function rotaSaida(A) { const sd = M.R.saida; const r = caminho(A.x, A.z, sd.x + 0.5, sd.z - 1.4); r.push({ x: sd.x + 0.4, z: sd.z }); return r; }
+    // (7.6.12) quem sai da fila (pagou, ou cansou de esperar) dá um passo para o SUL, para longe da fila, e vai para a porta pelo
+    //   corredor do lado da parede (antes o caminho voltava por cima da fila e um atravessava o outro)
+    function rotaSaida(A) {
+      const sd = M.R.saida, P = M.D.pagar, zLado = P.z + 1.45;
+      const naFila = Math.abs(A.z - P.z) < 0.9 && A.x > P.x - 4 * 0.8 - 0.6 && A.x < P.x + 0.6;
+      const ini = naFila ? pontoLivre(A.x, zLado) : { x: A.x, z: A.z };
+      const r = (naFila ? [ini] : []).concat(caminho(ini.x, ini.z, sd.x + 0.5, sd.z - 0.5)); r.push({ x: sd.x + 0.4, z: sd.z }); return r;
+    }
     function sairCliente(A) {
       const s = S(), g = A.rs && A.rs.g; tirarPrato(A); tirarGarfo(A); pratoNaMesa(A, null, null, null);
       if (A.rs && A.rs.a && A.rs.a.ocupado === A) A.rs.a.ocupado = null;
@@ -643,11 +669,17 @@
           if (naFila < 4) {
             A.fala = false; const p = pontoDaCadeira(C.a); A.sentado = false; A.assento = 0.52; A.x = p.x; A.z = p.z; if (C.a.ocupado === A) C.a.ocupado = null;
             setTimeout(() => pratoNaMesa(A, null, null, null), 6000);
-            C.fase = 'fila'; C.t = 0; C.ordem = ++M.ordemFila; C.vaga = -1; tickFila();
+            C.fase = 'fila'; C.t = 0; C.ordem0 = ++M.ordemFila; C.chegouFila = false; C.vaga = -1; C.alvoFila = -1; tickFila();
           }
         }
       } else if (C.fase === 'fila' || C.fase === 'paga') {
-        if (A.rotaP && A.rotaP.length) andarP(A, dt); else { A.andando = false; A.yawAlvo = 0; }   // olhando o caixa (a leste)
+        if (!C.chegouFila) {                                           // (7.6.12) indo para o fim da fila: entra na ordem quando chega
+          const q = vagaFila(Math.max(0, C.alvoFila));
+          if (andarP(A, dt) || Math.hypot(A.x - q.x, A.z - q.z) < 0.35 || C.t > 20) { C.chegouFila = true; C.ordem = ++M.ordemFila; C.vaga = C.alvoFila; A.rotaP = null; tickFila(); }
+          return;
+        }
+        if (C.atrasoFila > 0) { C.atrasoFila -= dt; A.andando = false; }   // (7.6.12) espera o da frente sair do lugar
+        else if (A.rotaP && A.rotaP.length) andarP(A, dt); else { A.andando = false; A.yawAlvo = 0; }   // olhando o caixa (a leste)
         if (C.fase === 'paga' && !(A.rotaP && A.rotaP.length) && !M.jogPagando) {
           const P = M.D.pagar; if (Math.hypot(A.x - P.x, A.z - P.z) > 1.2) { if (C.t > 30) { C.fase = 'sai'; A.rotaP = rotaSaida(A); tickFila(); } return; }
           C.tc = (C.tc || 0) + dt; if (M.renan) { pose(M.renan, C.tc < 2 ? 'cobra' : 'balcao'); M.renan.fala = C.tc > 1.6 && C.tc < 2.4; } A.fala = C.tc < 0.9;
@@ -730,7 +762,9 @@
             etq.style.cssText = 'font:600 9.5px/1 var(--font-body);padding:2px 5px;background:' + (sau ? '#2f6a2a' : doce ? '#8a3a5a' : '#8a5a1a') + ';';
             etq.textContent = sau ? T('Saudável') : doce ? T('Doce') : T('Pesado');
             const pr = document.createElement('span'); pr.style.color = '#f2c230'; pr.textContent = precoR(p) + ' ' + T('fakes');
-            b.append(n, etq, pr); b.onclick = () => fim(p.id); grade.appendChild(b);
+            const en = document.createElement('span'); en.style.cssText = 'font:600 9.5px/1 var(--font-body);color:' + (p.enche >= 2 ? '#f2e6b0' : '#b8d8b0') + ';';   // (7.6.12) o quanto enche
+            en.textContent = p.tipo === 'sobremesa' ? '' : p.enche >= 2 ? T('Mata a fome') : T('Leve');
+            b.append(n, etq, pr); if (en.textContent) b.appendChild(en); b.onclick = () => fim(p.id); grade.appendChild(b);
           });
           card.appendChild(grade);
         }
@@ -784,7 +818,7 @@
         if (a) { api.levantar(); const k2 = chave; setTimeout(() => pratoNaMesa(k2, null, null, null), 7000); } else tirarPrato(J);
         if (M.renan) {
           M.jogPagando = true; tickFila();
-          await andarJog(D.pagar.x, D.pagar.z, 2.4);   // (7.1.6) 1,5x mais rápido e pelo caminho dos corredores (as cadeiras entram na navegação) J.yawAlvo = 0; await api.esperar(300);
+          await andarJog(D.pagar.x, D.pagar.z - 1.1, 2.4); await andarJog(D.pagar.x, D.pagar.z, 2.0);   // (7.6.12) por trás (norte), sem atravessar a fila   // (7.1.6) 1,5x mais rápido e pelo caminho dos corredores (as cadeiras entram na navegação) J.yawAlvo = 0; await api.esperar(300);
           pose(M.renan, 'cobra'); await api.fala('renan', Tf('{0}: {1} fakes.', T(p.nome), precoR(p)));
           const pr = precoR(p); d.fakes = Math.max(0, d.fakes - pr); api.somCaixa(); api.somDinheiro(); api.mostrarDinheiro(false); api.gastoNaTela(pr); if (api.papoAmizade) { api.papoAmizade('renan', 1); api.papoAmizade('cida', 1); }
           pose(M.renan, 'balcao'); await api.fala('renan', T('Obrigado! Volte sempre!')); Dialogo.esconder();

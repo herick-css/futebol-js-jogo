@@ -228,6 +228,13 @@
     "Sabia que essa é a minha parte preferida do domingo? Você aqui do meu lado, o café, o Grão...": ["You know this is my favorite part of Sunday? You here by my side, the coffee, Grão...", "¿Sabías que esta es mi parte favorita del domingo? Tú aquí a mi lado, el café, Grão...", "Lo sai che questa è la mia parte preferita della domenica? Tu qui accanto a me, il caffè, Grão...", "Tu sais que c’est mon moment préféré du dimanche ? Toi à côté de moi, le café, Grão..."],
     "Eu podia ficar assim a noite inteira...": ["I could stay like this all night...", "Podría quedarme así toda la noche...", "Potrei restare così tutta la notte...", "Je pourrais rester comme ça toute la nuit..."],
     "A-ah... você tá pertinho, hein? N-não que eu esteja reclamando...": ["O-oh... you’re pretty close, huh? N-not that I’m complaining...", "A-ah... estás muy cerquita, ¿eh? N-no es que me queje...", "O-oh... sei proprio vicino, eh? N-non che mi stia lamentando...", "O-oh... tu es tout près, hein ? C-ce n’est pas que je me plaigne..."],
+    // (7.6.12) a casa fora dos encontros e o Grão
+    'Já vou me arrumar pro nosso encontro! Me espera lá fora, tá?': ['I’m going to get ready for our date! Wait for me outside, okay?', '¡Me voy a arreglar para nuestra cita! Espérame afuera, ¿sí?', 'Vado a prepararmi per il nostro appuntamento! Aspettami fuori, ok?', 'Je vais me préparer pour notre rendez-vous ! Attends-moi dehors, d’accord ?'],
+    'Hora do meu piquenique! Vou fechar a casa, tá? Passa lá no gramado depois!': ['Time for my picnic! I’m going to lock up, okay? Come by the grass later!', '¡Hora de mi pícnic! Voy a cerrar la casa, ¿sí? ¡Pasa por el césped después!', 'È l’ora del mio picnic! Chiudo casa, ok? Passa sul prato dopo!', 'C’est l’heure de mon pique-nique ! Je ferme la maison, d’accord ? Passe sur la pelouse après !'],
+    'Fazer carinho no Grão': ['Pet Grão', 'Acariciar a Grão', 'Accarezzare Grão', 'Caresser Grão'],
+    'Ele gostou de você! Olha o ronrono.': ['He likes you! Listen to that purr.', '¡Le gustas! Escucha cómo ronronea.', 'Gli piaci! Senti come fa le fusa.', 'Il t’aime bien ! Écoute ce ronron.'],
+    'Viu? Ele só deixa quem é de casa fazer carinho.': ['See? He only lets family pet him.', '¿Viste? Solo deja que lo acaricien los de casa.', 'Visto? Si fa accarezzare solo da chi è di casa.', 'Tu vois ? Il ne se laisse caresser que par ceux de la maison.'],
+    'Ih... ele não foi com a sua cara hoje. Dá um tempo pra ele.': ['Uh-oh... he’s not in the mood for you today. Give him some space.', 'Uy... hoy no le caíste bien. Dale un tiempo.', 'Ehm... oggi non gli vai a genio. Lascialo un po’ in pace.', 'Oh là... il ne t’aime pas trop aujourd’hui. Laisse-lui un peu d’espace.'],
   };
   for (const k of Object.keys(TR)) if (!I18N[k]) I18N[k] = TR[k];
   const fem = () => PERSONAGEM.genero === 'F';
@@ -455,6 +462,20 @@
       G.cauda.forEach((s, i) => { s.rotation.set(0, Math.sin(t * 9 + i) * 0.05, i === 0 ? 1.45 : 0.04); s.scale.set(1, 1.7, 1.7); });
       G.boca.visible = Math.sin(t * 3) > -0.3;
       if (e === 'arranha') { const k = G.patada || 0; P[0].rotation.z = -0.18 + Math.sin(Math.min(1, k) * Math.PI) * 1.6; P[0].rotation.x = Math.sin(Math.min(1, k) * Math.PI) * 0.4; }
+    } else if (e === 'come' || e === 'bebe') {                           // (7.6.12) a cabeça baixa no pote (a cauda em pé, balançando a ponta)
+      c.rotation.z = -0.12; cab.position.set(0.2, -0.02, 0); cab.rotation.z = -0.75 + Math.sin(t * (e === 'bebe' ? 9 : 5)) * 0.06;
+      P[0].rotation.z = P[1].rotation.z = 0.18; P[2].rotation.z = P[3].rotation.z = -0.1;
+      caudaCurva(1.2, -0.3, 2.2, 0.12);
+    } else if (e === 'cava') {                                           // (7.6.12) na caixa de areia: sentado, a pata da frente cavando
+      c.rotation.z = 0.4; c.position.set(-0.03, 0.16, 0);
+      P[1].rotation.z = -0.4; P[2].rotation.z = P[3].rotation.z = 0.95; P[2].position.y = P[3].position.y = -0.05;
+      const k = Math.sin((G.tAcao || t) * 11); P[0].rotation.z = -0.2 + k * 0.6; P[0].rotation.x = 0.25;
+      cab.rotation.z = -0.6; G.cauda.forEach((s, i) => { s.rotation.set(0, i === 0 ? 0.5 : 0.25, i === 0 ? -0.6 : 0.05); });
+    } else if (e === 'afia') {                                           // (7.6.12) afiando as unhas no arranhador: em pé nas patas de trás
+      c.rotation.z = 1.15; c.position.set(-0.1, 0.24, 0);
+      P[2].rotation.z = P[3].rotation.z = -1.05; P[2].position.y = P[3].position.y = -0.05;
+      const k = Math.sin((G.tAcao || t) * 9); P[0].rotation.z = -1.2 + k * 0.35; P[1].rotation.z = -1.2 - k * 0.35;
+      cab.rotation.z = -1.0; G.cauda.forEach((s, i) => { s.rotation.set(0, Math.sin(t * 3 + i) * 0.08, i === 0 ? -1.2 : 0.1); });
     } else if (e === 'estica') {                                         // espreguiçando ao acordar
       const k = Math.min(1, G.tEst || 0);
       c.rotation.z = -0.35 * Math.sin(k * Math.PI); P[0].rotation.z = P[1].rotation.z = 0.9 * Math.sin(k * Math.PI); c.position.y = 0.17;
@@ -573,8 +594,8 @@
         return true;
       }
       if (g === 'ombro') {                                              // (7.5.11) sentada, encostando a cabeça no ombro de quem está do lado (A.ladoOmbro: ±1)
-        const ld = A.ladoOmbro || 1; m.corpo.rotation.z = ld * 0.2;
-        for (const [b, s] of [[m.bracoE, -1], [m.bracoD, 1]]) { b.rotation.z = 0.5; b.rotation.x = s * 0.42; usarCotovelo(b, 0, 0.55); }
+        const ld = A.ladoOmbro || 1, kO = A.ombroK || 0.2; m.corpo.rotation.z = ld * kO;   // (7.6.12) ombroK: quanto ela inclina (a Júlia no deque)
+        for (const [b, s] of [[m.bracoE, -1], [m.bracoD, 1]]) { b.rotation.z = 0.5; b.rotation.x = s * (A.ombroK ? 0.18 : 0.42); usarCotovelo(b, 0, 0.55); }
         if (m.cabecaLigada) { usarCabeca(m, -0.12); m.cabeca.rotation.z = ld * 0.28; } A.nmTilt = true;
         return true;
       }
@@ -587,6 +608,23 @@
       if (g === 'come') {                                               // leva o brigadeiro à boca
         const k = Math.max(0, Math.sin(t * 2.2)); m.bracoD.rotation.z = 1.0 + k * 0.32; m.bracoD.rotation.x = 0.3; usarCotovelo(m.bracoD, 0, 1.3 + k * 0.4);
         if (A.pier) gestoPier(A, m, t);
+        return true;
+      }
+      if (g === 'mexe') {                                               // (7.6.12) a tigela na esquerda, a direita batendo a massa em círculos
+        m.bracoE.rotation.z = 0.78; m.bracoE.rotation.x = -0.3; usarCotovelo(m.bracoE, 0, 1.45);
+        if (A.tigela) { A.tigela.rotation.z = -(0.78 + 1.45); A.tigela.rotation.x = 0.3; }
+        const c2 = Math.cos(t * 7), s2 = Math.sin(t * 7); m.bracoD.rotation.z = 0.95 + s2 * 0.1; m.bracoD.rotation.x = 0.22 + c2 * 0.12; usarCotovelo(m.bracoD, 0, 1.3 + s2 * 0.1);
+        if (m.cabecaLigada) usarCabeca(m, -0.25);
+        return true;
+      }
+      if (g === 'forno') {                                              // (7.6.12) abaixada na frente do forno, olhando o bolo
+        m.corpo.rotation.z = -0.38; usarJoelhos(m, -0.6, -0.6); m.bracoD.rotation.z = 0.9; m.bracoE.rotation.z = 0.9; usarCotovelo(m.bracoD, 0, 0.3); usarCotovelo(m.bracoE, 0, 0.3); if (m.cabecaLigada) usarCabeca(m, -0.2); A.nmTilt = true;
+        return true;
+      }
+      if (g === 'varinha') {                                            // (7.6.12) sentada no tapete balançando a varinha de pena para o Grão
+        const k = Math.sin(t * 4.2); m.bracoD.rotation.z = 1.35 + k * 0.35; m.bracoD.rotation.x = Math.sin(t * 2.6) * 0.3; usarCotovelo(m.bracoD, 0, 0.15);
+        if (A.varinha) A.varinha.rotation.z = -1.3 - k * 0.2;
+        m.bracoE.rotation.z = 0.35; m.bracoE.rotation.x = -0.3; usarCotovelo(m.bracoE, 0, 0.5);
         return true;
       }
       if (g === 'balcao') { for (const [b, s] of [[m.bracoE, -1], [m.bracoD, 1]]) { b.rotation.z = 0.9 + Math.sin(t * 6 + s) * 0.08; b.rotation.x = s * 0.2; usarCotovelo(b, 0, 0.5); } return true; }
@@ -966,13 +1004,16 @@
         const L = api.criarLuciaEncontro(ROUPA_CASA); M.L = L;
         L.x = 0.65; L.z = R.entrada.z - 0.25; L.yaw = L.yawAlvo = Math.PI * 0.75; L.y = 0;
       }
+      try { galeria(); } catch (e) { console.warn('[Namoro] galeria:', e); }   // (7.6.12) os quadros dela na parede
+      if (!M.visita) try { iniciarLivre(R); } catch (e) { console.warn('[Namoro] casa:', e); }   // (7.6.12) a casa fora dos encontros
     }
     function saiuCasa() {
       if (M.ronrono) { M.ronrono.parar(); M.ronrono = null; }
+      if (M.livre) { if (M.livre.L) api.soltarLuciaEncontro(M.livre.L); M.livre = null; M.carinho = false; }
       const s = S(); if (s && s.falantesExtra) delete s.falantesExtra.lucia;
       M.G = null; M.R = null; M.L = null; M.bandeja = null; M.props = M.props.filter((o) => o.parent && o.parent !== (s && s.grupo));
     }
-    function alvosCasa() { /* a visita é toda roteirizada: lá dentro só sobra o "Sair" da cidade */ }
+    function alvosCasa(v) { if (M.livre && !M.rodando) alvosLivre(v); }   // a visita do encontro é roteirizada; fora dela: falar com ela e o carinho no Grão
 
     async function cenaGrao(J, L, C) {
       const G = M.G, tranquilo = (typeof Espectros !== 'undefined' ? Espectros.valor('tranquilo') : 0) >= 0;
@@ -1183,16 +1224,222 @@
       api.liberar();
     }
 
+    // ================================================================ (7.6.12) A CASA DELA FORA DOS ENCONTROS (namorando ou com 100 corações)
+    //   Quando ela está em casa (fimdesemana.js: luciaEmCasa), cada momento do dia tem o seu lugar e o seu jeito:
+    //   deitada no sofá depois da academia · fazendo o almoço no balcão · almoçando na mesa da avó · brincando com o Grão no tapete
+    //   (a varinha de pena) · treinando bolos (a tigela, o forno) · o café da tarde no sofá · a série no celular · arrumando a cozinha ·
+    //   22h20 vai dormir (a porta do quarto) e, se o jogador ainda está lá, dá boa noite e ele sai. O GRÃO tem a rotina dele: dorme
+    //   na caminha, espreguiça, come, bebe água, vai na caixa de areia, afia as unhas no arranhador, senta e se lambe — e, nos momentos
+    //   certos, vai deitar em cima dela no sofá ou brinca com a varinha. Dá para fazer CARINHO nele (tranquilo: ronrona; problemático: chia).
+    const ROTINA_CASA = [[0, 12.0, 'sofa'], [12.0, 12.6, 'cozinha'], [12.6, 13.15, 'mesa'], [13.15, 13.8, 'brinca'], [13.8, 16.5, 'bolos'], [16.5, 17.5, 'cafeTarde'],
+      [17.5, 18.4, 'brinca'], [18.4, 19.0, 'cozinha'], [19.0, 19.5, 'mesa'], [19.5, 21.6, 'serie'], [21.6, 22.3, 'arruma'], [22.3, 99, 'dormir']];
+    // (7.6.12) no DOMINGO ela janta mais cedo e às 19h vai na feira (fimdesemana.js): na volta guarda as frutas na cozinha e põe a margarida na mesa
+    const ROTINA_DOM = ROTINA_CASA.filter((r) => r[1] <= 17.5).concat([[17.5, 17.9, 'brinca'], [17.9, 18.4, 'cozinha'], [18.4, 19.0, 'mesa'], [19.0, 21.4, 'cozinha'], [21.4, 21.9, 'serie'], [21.9, 22.3, 'arruma'], [22.3, 99, 'dormir']]);
+    const momentoCasa = (h) => { const L = api.diaSemana && api.diaSemana() === 6 ? ROTINA_DOM : ROTINA_CASA; return (L.find((r) => h >= r[0] && h < r[1]) || L[0])[2]; };
+    const HUB = [0.3, 1.6];
+    // o caminho de chegada em cada lugar (a partir do meio da sala); para sair, o mesmo ao contrário
+    function chegadaDe(C, id) {
+      const cm = C.cadeiraMesa || { x: -3.0, z: -0.12 }, fo = C.forno || { x: -3.16, z: -2.35 };
+      if (id === 'sofa' || id === 'cafeTarde' || id === 'serie') return [[2.75, 1.0], [2.75, -0.3], [C.sofaL.x + 0.1, C.sofaL.z + 0.52]];
+      if (id === 'cozinha' || id === 'arruma') return [[C.balcao.x, C.balcao.z]];
+      if (id === 'bolos') return [[C.balcao.x, C.balcao.z + 0.05], [-2.3, -2.45]];
+      if (id === 'forno') return [[C.balcao.x, C.balcao.z + 0.05], [fo.x, fo.z]];
+      if (id === 'mesa') return [[-2.2, 0.6], [cm.x, cm.z + 0.62]];
+      if (id === 'brinca') return [[1.0, 1.15]];
+      if (id === 'dormir') return [[C.quarto ? C.quarto.x : -3.95, C.quarto ? C.quarto.z : 2.55]];
+      return [];
+    }
+    function caminhoCasa(C, de, para) { return chegadaDe(C, de).slice(0, -1).reverse().concat([HUB]).concat(chegadaDe(C, para)); }
+    function soltarDaLucia(L) { for (const k of ['tigela', 'varinha', 'xicara', 'prato']) { if (L[k]) { soltarDaMao(L[k]); L[k] = null; } } L.gesto = null; L.poseFn = null; L.comendo = 0; L.sentado = false; L.chao = false; }
+    function tigelaMesh() { const G = geo(); G.box(0.2, 0.09, 0.2, '#f2f2ee', 0, 0, 0); G.box(0.17, 0.01, 0.17, '#f2c86a', 0, 0.085, 0); G.box(0.012, 0.16, 0.012, '#c9ced4', 0.04, 0.08, 0.02); const m = malha(G), g = new THREE.Group(); m.position.set(0.07, -0.05, 0); g.add(m); return g; }
+    function varinhaMesh() { const G = geo(); G.box(0.5, 0.012, 0.012, '#8a5a2b', 0.25, 0, 0); G.box(0.012, 0.18, 0.012, '#e8e8e0', 0.5, -0.09, 0); G.box(0.05, 0.08, 0.02, '#d95fa0', 0.5, -0.2, 0); G.box(0.03, 0.06, 0.02, '#3fb7b0', 0.53, -0.17, 0); return malha(G); }
+    function posePerto(L, C, id) {                                       // a pose de cada lugar (ela já chegou)
+      soltarDaLucia(L);
+      if (id === 'sofa') { L.sentado = true; L.x = C.sofaJ.x + 1.31; L.z = C.sofaL.z; L.y = 0; L.yaw = L.yawAlvo = 0; L.poseFn = poseDeitadaSofa; }
+      else if (id === 'cafeTarde' || id === 'serie') { sentarEm(L, C.sofaL.x, C.sofaL.z, -Math.PI / 2, C.h); if (id === 'cafeTarde') { L.xicara = naPonta(L, 'D', xicaraMesh('#e8742a')); L.gesto = 'xicara'; L.fase = 1.3; } else L.gesto = 'olhaCel'; }
+      else if (id === 'cozinha' || id === 'arruma') { L.yawAlvo = Math.PI / 2; L.gesto = 'balcao'; }
+      else if (id === 'bolos') { L.yawAlvo = Math.PI / 2; L.tigela = naPonta(L, 'E', tigelaMesh()); L.gesto = 'mexe'; }
+      else if (id === 'forno') { L.yawAlvo = Math.PI / 2; L.gesto = 'forno'; }
+      else if (id === 'mesa') { const cm = C.cadeiraMesa; sentarEm(L, cm.x, cm.z, cm.yaw, cm.h); L.comendo = 1; }
+      else if (id === 'brinca') { sentarEm(L, 1.0, 1.15, 0, 0.17); L.chao = true; L.varinha = naPonta(L, 'D', varinhaMesh()); L.gesto = 'varinha'; }
+    }
+    // deitada no sofá (de barriga para cima, a cabeça no braço oeste): A.x/A.z é o lugar dos PÉS (a raiz do boneco)
+    function poseDeitadaSofa(A, m, r) {
+      r.rotation.z = Math.PI / 2; r.position.y = (M.R ? M.R.h : 0.46) + 0.17;
+      m.pernaE.rotation.z = m.pernaD.rotation.z = 0; usarJoelhos(m, -0.18, 0); m.bracoE.rotation.z = 0.25; m.bracoD.rotation.z = 2.6; m.bracoD.rotation.x = 0.3; usarCotovelo(m.bracoD, 0, 1.9);
+      if (A.fala) { m.bracoD.rotation.z = 0.6; usarCotovelo(m.bracoD, 0, 0.8 + Math.sin((A.t || 0) * 5) * 0.2); }
+    }
+    function iniciarLivre(R) {
+      const C = M.R; if (!C) return;
+      const dd = dados(), st = api.fds && api.fds() ? api.fds().luciaEmCasa() : 'fora';
+      const Lv = M.livre = { L: null, id: null, indo: false, t: 0, forno: 0, oi: false, dormiu: false, rotG: [], gT: 0 };
+      if (st) return;                                                    // ela não está (o jogador entrou na casa vazia? não acontece: a porta avisa)
+      const L = api.criarLuciaEncontro(ROUPA_CASA); Lv.L = L; L.rotina = true;
+      const id = momentoCasa(dd.hora); Lv.id = id;
+      const ch = chegadaDe(C, id), p = ch.length ? ch[ch.length - 1] : HUB; L.x = p[0]; L.z = p[1]; L.y = 0;
+      if (id === 'dormir') { sumir(L); Lv.dormiu = true; } else posePerto(L, C, id);
+      bolinhoDaMesa(dd.hora); margaridaDaMesa(dd.hora);
+    }
+    // o bolo de laranja do domingo: sai do forno às 14h30 e fica na mesa da avó
+    function bolinhoDaMesa(h) {
+      const C = M.R; if (!C || !M.livre) return;
+      const quer = api.diaSemana() === 6 && h >= 14.5;
+      if (quer && !M.livre.bolo) {
+        const g = new THREE.Group(), G2 = geo(); G2.box(0.34, 0.02, 0.34, '#f4f4ec', 0, 0, 0); G2.box(0.26, 0.12, 0.26, '#f2a030', 0, 0.02, 0); G2.box(0.27, 0.025, 0.27, '#fff4dc', 0, 0.14, 0);
+        for (let i = 0; i < 6; i++) G2.box(0.03, 0.03, 0.03, '#f28a20', Math.cos(i) * 0.08, 0.165, Math.sin(i) * 0.08);
+        g.add(malha(G2)); const cm = C.esconde; g.position.set(cm.x + 0.12, 0.74, cm.z - 0.05); C.grupo.add(g); M.props.push(g); M.livre.bolo = g;
+      }
+    }
+    // (7.6.12) a margarida da feira num copinho na mesa (do domingo à noite em diante: fica até a outra semana)
+    function margaridaDaMesa(h) {
+      const C = M.R; if (!C || !M.livre || M.livre.flor || !C.esconde) return;
+      const F = api.fds && api.fds(), HF = F && F.horasFeira ? F.horasFeira() : null, dd = dados();
+      const tem = (dd.dia || 1) >= 8 || (HF && h >= HF.volta);
+      if (!tem) return;
+      const G2 = geo(), cm = C.esconde;
+      G2.box(0.08, 0.12, 0.08, '#bfe0e8', 0, 0, 0); G2.box(0.06, 0.08, 0.06, '#8cc8d8', 0, 0.01, 0);   // o copo com água
+      G2.box(0.014, 0.26, 0.014, '#3f8a3a', 0.0, 0.1, 0); G2.box(0.06, 0.016, 0.025, '#4f9a3f', 0.03, 0.2, 0);
+      G2.box(0.1, 0.025, 0.1, '#f8f8f0', 0, 0.36, 0); G2.box(0.14, 0.02, 0.045, '#f8f8f0', 0, 0.362, 0); G2.box(0.045, 0.02, 0.14, '#f8f8f0', 0, 0.362, 0); G2.box(0.045, 0.03, 0.045, '#f2c230', 0, 0.372, 0);
+      const g = new THREE.Group(); g.add(malha(G2)); g.position.set(cm.x - 0.22, 0.74, cm.z + 0.14); C.grupo.add(g); M.props.push(g); M.livre.flor = g;
+    }
+    // a galeria: os quadros que ela já pintou (fimdesemana.js), pendurados nas paredes da sala
+    function galeria() {
+      const C = M.R, F = api.fds && api.fds(); if (!C || !C.galeria || !F) return;
+      const n = F.prontas();
+      for (let i = 0; i < Math.min(n, C.galeria.length); i++) {
+        const P = C.galeria[i], cv = document.createElement('canvas'); cv.width = 40; cv.height = 30; F.desenharPintura(cv.getContext('2d'), i, 1);
+        const tx = new THREE.CanvasTexture(cv); tx.magFilter = tx.minFilter = THREE.NearestFilter; tx.generateMipmaps = false; api.guardar(tx);
+        const g = new THREE.Group(), fr = geo(); fr.box(0.04, 0.46, 0.6, '#6a4428', 0, -0.23, 0); g.add(malha(fr));
+        const q = new THREE.Mesh(api.guardar(new THREE.PlaneGeometry(0.52, 0.39)), api.guardar(new THREE.MeshLambertMaterial({ map: tx }))); q.position.set(0.025, 0, 0); q.rotation.y = Math.PI / 2; g.add(q);
+        g.position.set(P.x - Math.sign(Math.sin(P.ry)) * 0.02, P.y, P.z); g.rotation.y = P.ry - Math.PI / 2; C.grupo.add(g); M.props.push(g);
+      }
+    }
+    // todo quadro, com o jogador lá dentro fora dos encontros
+    function tickLivre(dt) {
+      const Lv = M.livre, C = M.R, s = S(); if (!Lv || !C || !s) return;
+      tickGraoLivre(dt);
+      const L = Lv.L; if (!L || Lv.dormiu) return;
+      const dd = dados(), h = dd.hora;
+      bolinhoDaMesa(h); margaridaDaMesa(h);
+      // o "oi" quando ele entra (uma vez por dia)
+      if (!Lv.oi && s.modo === 'livre') { Lv.oi = true; const k = 'oiCasa' + (dd.dia || 1); if (!dd[k]) { for (const q of Object.keys(dd)) if (/^oiCasa\d+$/.test(q)) delete dd[q]; dd[k] = 1; cenaCurta(async () => { L.yawAlvo = yawPara(s.jog.x - L.x, s.jog.z - L.z); await fala('lucia', api.namorando() ? T('Oi, amor! Que surpresa boa. Entra!') : Tf(fem() ? 'Oi, {0}! Entra, fica à vontade! Só não pisa no rabo do Grão, haha.' : 'Oi, {0}! Entra, fica à vontade. Só não pisa no rabo do Grão, haha.', api.nomeJog())); }); } }
+      if (L.fala || Lv.indo) return;
+      // ela vai sair (o piquenique de sábado / se arrumar para o encontro): avisa e os dois saem
+      const st = api.fds && api.fds() ? api.fds().luciaEmCasa() : null;
+      if (st && st !== 'dorme' && s.modo === 'livre') { Lv.indo = true; cenaCurta(async () => { soltarDaLucia(L); L.yawAlvo = yawPara(s.jog.x - L.x, s.jog.z - L.z);
+        const ef = api.fds().estado(), naFeira = !!(ef && /^feira/.test(ef.ativ || ''));
+        await fala('lucia', st === 'encontro' ? T('Já vou me arrumar pro nosso encontro! Me espera lá fora, tá?') : naFeira ? T('Vou dar um pulo na feira antes que feche! Vou fechar a casa, tá? Se quiser, me encontra lá na praça.') : T('Hora do meu piquenique! Vou fechar a casa, tá? Passa lá no gramado depois!')); Dialogo.esconder();
+        await preto(true, 500); sumir(L); Lv.dormiu = true; await api.sairDoLugar(); }); return; }
+      let id = momentoCasa(h);
+      if (id === 'bolos') { Lv.forno = (Lv.forno || 0) + dt; if (Lv.id === 'bolos' && Lv.forno > 26) { Lv.forno = 0; id = 'forno'; } else if (Lv.id === 'forno') { if (Lv.forno < 5) id = 'forno'; else Lv.forno = 0; } }
+      if (id === Lv.id) return;
+      // a hora de dormir: com o jogador lá dentro, ela dá boa noite e ele sai
+      if (id === 'dormir' && s.modo === 'livre') { Lv.indo = true; cenaCurta(async () => { soltarDaLucia(L); L.yawAlvo = yawPara(s.jog.x - L.x, s.jog.z - L.z); await fala('lucia', Tf('Já são quase dez e meia... vou dormir, {0}. Boa noite! Fecha a porta quando sair?', api.nomeJog())); await fala('jog', T('Boa noite, Lúcia!')); Dialogo.esconder();
+        await andar(L, caminhoCasa(C, Lv.id, 'dormir'), 1.2); sumir(L); Lv.dormiu = true; Lv.id = 'dormir'; await esperar(400); await api.sairDoLugar(); }); return; }
+      if (id === 'dormir') return;
+      const de = Lv.id; Lv.indo = true; soltarDaLucia(L); L.yawAlvo = L.yaw;
+      andar(L, caminhoCasa(C, de === 'forno' ? 'bolos' : de, id), 1.15).then(() => { Lv.indo = false; Lv.id = id; if (M.livre === Lv && Lv.L) { posePerto(L, C, id); if (/^(brinca|sofa|serie)$/.test(id) || /^(brinca|sofa|serie)$/.test(de || '')) Lv.rotG = []; } });   // o Grão muda de plano com ela
+    }
+    // uma cena curtinha no meio do passeio livre (o jogador para; depois volta ao normal)
+    function cenaCurta(fn) {
+      const s = S(); if (!s || s.modo !== 'livre') return;
+      s.modo = 'cena'; hud(true); api.aviso('');
+      Promise.resolve().then(fn).catch((e) => console.error(e)).finally(() => { try { Dialogo.esconder(); } catch (e) { /* nada */ } const s2 = S(); if (s2 && s2.modo === 'cena' && !M.rodando) api.liberar(); });
+    }
+    // ---- a ROTINA DO GRÃO (passos: ir / ficar / pular). Sem passos, planeja os próximos pelo momento dela.
+    function planoGrao() {
+      const C = M.R, Lv = M.livre, L = Lv && Lv.L, G = M.G, id = Lv && !Lv.dormiu ? Lv.id : null;
+      const P = [], ir = (pts, vel, depois) => P.push({ t: 'ir', pts, vel: vel || 0.6, depois: depois || 'senta' }), fica = (estado, dur, extra) => P.push(Object.assign({ t: 'fica', estado, dur }, extra || {}));
+      const daCaminha = G.x > 3.5 && Math.abs(G.z - C.caminha.z) < 0.4;
+      if (G.y > 0.2 && !(G.x > 3.5 && Math.abs(G.z - C.caminha.z) < 0.4)) P.push({ t: 'pula', x: G.x, z: Math.min(G.z + 0.55, -0.28), y: 0, depois: 'anda' });   // em cima do sofá: desce primeiro
+      if (L && id === 'brinca') {                                         // brinca com a varinha: corre em volta e pula atrás da pena
+        ir([[1.85, 1.0], [2.15, 1.55], [1.7, 1.75]], 2.0, 'senta'); fica('senta', 0.6); P.push({ t: 'pula', x: 1.75, z: 1.35, y: 0, depois: 'senta' }); fica('senta', 1.2); ir([[2.2, 0.85], [1.8, 1.25]], 2.0, 'senta'); P.push({ t: 'pula', x: 1.7, z: 1.2, y: 0, depois: 'senta' }); fica('senta', 1.6);
+        return P;
+      }
+      if (L && (id === 'sofa' || id === 'serie') && Math.random() < 0.7) {   // vai deitar com ela no sofá (em cima dela / no colo)
+        const alvo = id === 'sofa' ? { x: C.sofaJ.x + 0.45, z: C.sofaL.z + 0.02, y: C.h + 0.2 } : { x: C.sofaL.x, z: C.sofaL.z + 0.2, y: C.colo.y };
+        if (daCaminha) { fica('estica', 1.2); }
+        ir([[3.4, 1.0], [2.9, 0.75], [alvo.x + 0.35, 0.05]], 0.65, 'senta'); fica('senta', 0.5);
+        P.push({ t: 'pula', x: alvo.x, z: alvo.z, y: alvo.y, depois: id === 'sofa' ? 'dorme' : 'colo', yaw: Math.PI }); fica(id === 'sofa' ? 'dorme' : 'colo', 30 + Math.random() * 20, { ronrona: true });
+        P.push({ t: 'pula', x: alvo.x + 0.35, z: 0.05, y: 0, depois: 'anda' }); ir([[2.9, 0.75], [3.4, 1.0], [C.caminha.x, C.caminha.z]], 0.6, 'dorme'); fica('dorme', 25 + Math.random() * 20, { yaw: C.caminha.yaw });
+        return P;
+      }
+      // o ciclo de sempre
+      const pr = (C.potes && C.potes.racao) || { x: 4.05, z: 2.12 }, ag = (C.potes && C.potes.agua) || { x: 4.05, z: 2.38 }, cx = C.caixaAreia || { x: 3.15, z: 3.0 }, ar = C.arranhador || { x: 3.95, z: -2.6 };
+      if (!daCaminha) ir([[3.4, 1.0], [C.caminha.x, C.caminha.z]], 0.6, 'dorme');
+      fica('dorme', 35 + Math.random() * 25, { yaw: C.caminha.yaw }); fica('estica', 1.3);
+      ir([[3.4, 1.4], [pr.x - 0.42, pr.z]], 0.6, 'come'); fica('come', 6, { yaw: 0 });
+      ir([[ag.x - 0.42, ag.z]], 0.4, 'come'); fica('bebe', 4, { yaw: 0 });
+      ir([[3.4, 2.6], [cx.x, cx.z - 0.05]], 0.55, 'senta'); fica('senta', 2.5, { yaw: Math.PI / 2, yAreia: true }); fica('cava', 2.2, { yAreia: true });
+      ir([[3.4, 2.5], [3.4, -1.6], [ar.x - 0.32, ar.z + 0.5]], 0.62, 'senta'); fica('afia', 4.5, { yaw: Math.atan2(-(ar.z - (ar.z + 0.5)), ar.x - (ar.x - 0.32)) });
+      ir([[3.4, -1.6], [3.4, 0.4], [2.2, 1.6]], 0.6, 'senta'); fica('senta', 6);
+      return P;
+    }
+    function tickGraoLivre(dt) {
+      const Lv = M.livre, G = M.G; if (!Lv || !G || M.carinho) return;
+      if (!Lv.rotG.length) Lv.rotG = planoGrao();
+      const p = Lv.rotG[0]; if (!p) return;
+      if (p.t === 'ir') {
+        if (!p.ini) { p.ini = true; G.y = 0; G.sombraY = 0; G.rota = p.pts.map((q) => ({ x: q[0], z: q[1] })); G.vel = p.vel; G.depois = p.depois; G.rotaOk = null; G.estado = p.vel > 1.5 ? 'corre' : 'anda'; }
+        if (!G.rota || !G.rota.length) Lv.rotG.shift();
+      } else if (p.t === 'pula') {
+        if (!p.ini) { p.ini = true; G.rota = null; G.estado = 'pula'; if (p.yaw != null) G.yaw = p.yaw; G.pulo = { x0: G.x, y0: G.y, z0: G.z, x1: p.x, y1: p.y, z1: p.z, t: 0, dur: 0.48, h: 0.28 + Math.abs(p.y - G.y) * 0.4, depois: p.depois }; if (p.y > 0.3) Sons.miau(false); }
+        if (!G.pulo) Lv.rotG.shift();
+      } else {
+        if (!p.ini) { p.ini = true; p.tt = 0; G.estado = p.estado; if (p.yaw != null) G.yaw = p.yaw; if (p.estado === 'estica') G.tEst = 0; if (p.estado === 'dorme') { G.caudaLado = 1; if (Math.abs(G.x - M.R.caminha.x) < 0.2 && Math.abs(G.z - M.R.caminha.z) < 0.2) { G.y = 0.07; G.sombraY = 0.06; } }
+          if (p.yAreia) { G.y = 0.13; G.sombraY = 0.13; } if (p.ronrona && dist(S().jog, G) < 4 && !M.ronrono) M.ronrono = Sons.ronronar(); }
+        p.tt += dt; if (p.estado === 'cava' || p.estado === 'afia') G.tAcao = (G.tAcao || 0) + dt;
+        if (p.tt >= p.dur) { if (p.yAreia) { G.y = 0; G.sombraY = 0; } if (p.ronrona && M.ronrono) { M.ronrono.parar(); M.ronrono = null; } Lv.rotG.shift(); }
+      }
+    }
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+    // ---- o carinho no Grão
+    async function carinhoGrao() {
+      const s = S(), J = s.jog, G = M.G, Lv = M.livre; if (!G || M.carinho) return;
+      M.carinho = true; G.rota = null; if (G.pulo) { G.x = G.pulo.x1; G.z = G.pulo.z1; G.y = G.pulo.y1; G.pulo = null; }
+      try {
+        const alto = G.y > 0.3, ang = yawPara(J.x - G.x, J.z - G.z), dd = alto ? 0.62 : 0.5;
+        if (dist(J, G) > dd + 0.15) await andar(J, [[G.x + Math.cos(ang) * dd, G.z - Math.sin(ang) * dd]], 1.6);
+        J.yawAlvo = yawPara(G.x - J.x, G.z - J.z); await esperar(250);
+        const tranquilo = (typeof Espectros !== 'undefined' ? Espectros.valor('tranquilo') : 0) >= 0, L = Lv && Lv.L && !Lv.dormiu ? Lv.L : null;
+        J.gesto = alto ? 'bate' : 'estende';
+        if (tranquilo) {
+          if (G.estado !== 'colo') G.estado = alto ? 'dorme' : 'senta';
+          const rr = Sons.ronronar(); api.coracoes(G.x, (G.y || 0) + 0.55, G.z);
+          await esperar(2200); if (rr) rr.parar();
+          const k = 'carinhoGrao', dd2 = dados(); if (dd2[k] !== (dd2.dia || 1)) { dd2[k] = dd2.dia || 1; if (L) api.Amizade.somar('lucia', 1); }   // a Lúcia vendo: +1 (uma vez por dia)
+          J.gesto = null;
+          if (L && !L.fala) { L.fala = true; L.yawAlvo = L.sentado ? L.yawAlvo : yawPara(J.x - L.x, J.z - L.z); await fala('lucia', pk([T('Ele gostou de você! Olha o ronrono.'), T('Viu? Ele só deixa quem é de casa fazer carinho.')])); Dialogo.esconder(); L.fala = false; }
+        } else {
+          G.estado = 'arrepia'; Sons.chiar(); await esperar(900); J.gesto = 'susto'; await esperar(500); J.gesto = null;
+          if (L && !L.fala) { L.fala = true; await fala('lucia', T('Ih... ele não foi com a sua cara hoje. Dá um tempo pra ele.')); Dialogo.esconder(); L.fala = false; }
+          if (G.y > 0.3) { G.y = 0; G.sombraY = 0; }
+          G.estado = 'corre'; G.rota = [{ x: M.R.esconde.x + 0.6, z: M.R.esconde.z + 0.3 }, { x: M.R.esconde.x, z: M.R.esconde.z }]; G.vel = 2.4; G.depois = 'arrepia'; G.rotaOk = null;
+          await esperar(2600);
+        }
+      } finally { J.gesto = null; M.carinho = false; if (Lv) Lv.rotG = []; if (M.ronrono) { M.ronrono.parar(); M.ronrono = null; } }
+    }
+    function alvosLivre(v) {
+      const Lv = M.livre, s = S(); if (!Lv || !s) return;
+      const G = M.G; if (G && !M.carinho && !G.pulo) v.push({ x: G.x, z: G.z, r: 1.25, txt: T('Fazer carinho no Grão'), fn: carinhoGrao, y: (G.y || 0) + 0.75 });
+      const L = Lv.L; if (L && !Lv.dormiu && !Lv.indo && !L.fala && api.luciaFalaCasa) {
+        const id = Lv.id === 'forno' ? 'bolos' : Lv.id;
+        v.push({ x: L.x, z: L.z, r: 1.6, txt: T('Falar com a Lúcia'), fn: () => api.luciaFalaCasa(id, L), y: L.sentado ? 1.8 : 2.3, pri: true });
+      }
+    }
+
     // ================================================================ todo quadro
     function tick(dt) {
       const s = S(); if (!s) return;
       if (M.zona) esconderPerto(M.zona.x, M.zona.z, M.zona.r, M.zona.menos);
       for (const A of M.ocultos) { s.meus.delete(A.m); if (A.blob) A.blob.visible = false; }
       if (M.L && M.L.nmSome) { s.meus.delete(M.L.m); M.L.blob.visible = false; }
-      for (const A of [M.L, s.jog]) if (A && A.nmTilt && A.gesto !== 'timida' && A.gesto !== 'ombro') { A.m.corpo.rotation.x = 0; A.m.corpo.rotation.z = 0; if (A.m.cabeca) { A.m.cabeca.rotation.x = 0; A.m.cabeca.rotation.z = 0; } A.nmTilt = false; }   // a pose da cidade não zera a inclinação de lado
+      if (M.livre && M.livre.L && M.livre.L.nmSome) { s.meus.delete(M.livre.L.m); M.livre.L.blob.visible = false; }
+      for (const A of [M.L, M.livre && M.livre.L, s.jog]) if (A && A.nmTilt && A.gesto !== 'timida' && A.gesto !== 'ombro' && A.gesto !== 'forno') { A.m.corpo.rotation.x = 0; A.m.corpo.rotation.z = 0; if (A.m.cabeca) { A.m.cabeca.rotation.x = 0; A.m.cabeca.rotation.z = 0; } A.nmTilt = false; }   // a pose da cidade não zera a inclinação de lado
       if (s.jog && s.jog.nmSome) { s.meus.delete(s.jog.m); s.jog.blob.visible = false; if (s.jog.anel) s.jog.anel.visible = false; }
       if (M.roda) tickRoda(dt);
       if (M.reflexo) { const mp = M.reflexo.material.map; mp.offset.y = (mp.offset.y + dt * 0.18) % 1; M.reflexo.material.opacity = 0.5 + Math.sin(s.t * 2.3) * 0.12; }
+      if (M.livre && !M.rodando) tickLivre(dt);
       const G = M.G; if (G) { if (G.estado === 'estica') G.tEst = (G.tEst || 0) + dt; if (G.estado === 'arranha') G.patada = (G.patada || 0) + dt * 3; moverGrao(G, dt); poseGrao(G, dt); }
       // o convite para a casa dela: chega de manhã no dia seguinte ao 1º encontro (com o jogador livre e fora do expediente)
       const d = s.dados, cv = d.conviteCasa;
@@ -1206,9 +1453,9 @@
       if (M.musica) { M.musica.parar(); M.musica = null; }
       if (M.ronrono) { M.ronrono.parar(); M.ronrono = null; }
       const c = document.getElementById('nmChat'); if (c) c.remove();
-      M.G = null; M.L = null; M.R = null; M.props = []; M.luzes = []; M.ocultos = []; M.roda = null; M.zona = null; M.rodando = false;
+      M.G = null; M.L = null; M.R = null; M.props = []; M.luzes = []; M.ocultos = []; M.roda = null; M.zona = null; M.rodando = false; M.livre = null; M.carinho = false;
     }
-    return { encontroLago, jantar, visitaCasa, entrouCasa, saiuCasa, alvosCasa, mensagemBolo, convite, tick, gesto, limpar, _M: M, _criarGrao: criarGrao };
+    return { encontroLago, jantar, visitaCasa, entrouCasa, saiuCasa, alvosCasa, mensagemBolo, convite, tick, gesto, limpar, carinhoGrao, momentoCasa, _M: M, _criarGrao: criarGrao };
   }
 
   window.FutebolJS.registrarFase({ id: 'namoro', nome: 'Namoro', nucleoMinimo: '7.5.9', iniciar: async () => {}, criar });

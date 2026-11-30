@@ -278,6 +278,8 @@ ARQUIVOS
                           (7.6.3) SINUCA: a aposta sobe com as estrelas do oponente (de 50 → 100 até 400 → 1000 fakes; APOSTA) e o seu Valdemar
                           promete, antes da partida, o lanche com o seu nome se você ganhar dele.
   pagode.js ............. a roda de pagode da praça, sábado das 18h à meia-noite (baixado pela cidade)
+  feira.js .............. (7.6.12) a feira de domingo na praça: sete barracas, feirantes, fregueses, o rádio do pastel e as
+                          compras do jogador (baixado pela cidade)
                           (7.6.3) A música da roda é gravada antes (OfflineAudioContext, mono, 22 kHz) e tocada pronta, volta por volta: sintetizar
                           na hora, somado à música da cidade, fazia o áudio do celular chiar. Enquanto uma volta não fica pronta, toca ao vivo.
   sinuca.js ............. o minigame de sinuca (mesa em pixel art, física, regras da bola 8 e os oponentes; baixado pelo bar.js)
@@ -301,6 +303,30 @@ ARQUIVOS
                           mais perto dela (com corações de sobra ela deita a cabeça no seu ombro) e a despedida tem abraço, beijo (60
                           corações ou namorando) ou toca aqui; namorando, as falas dela deixam isso claro (amor, saudade, agarradinho no
                           sofá).
+                          (7.6.12) A CASA DELA FORA DOS ENCONTROS: namorando ou com 100 corações dá para entrar ("Entrar na casa da
+                          Lúcia"; antes disso, o recado de que você ainda não é tão próximo dela; dormindo/fora/se arrumando, o recado
+                          certo). Lá dentro ela segue a rotina (deitada no sofá, almoço no balcão e na mesa da avó, brincando com o Grão
+                          com a varinha de pena, treinando bolos com a tigela e o forno, café da tarde, série no celular, arruma a
+                          cozinha e às 22h20 dá boa noite e vai para o quarto). O GRÃO tem rotina (dorme, espreguiça, come, bebe água,
+                          caixa de areia, afia as unhas no arranhador, senta, sobe no sofá com ela) e dá para fazer CARINHO nele
+                          (tranquilo: ronrona e corações; problemático: chia e foge). Os quadros que ela pintou ficam na parede da sala.
+                          A casa dela aparece no mapa assim que você conhece a Lúcia.
+  fimdesemana.js ........ (7.6.12) O FIM DE SEMANA DA LÚCIA (baixado pela cidade): o café não abre no sábado e no domingo; de
+                          manhã ela vai a pé para a academia (abdominal no colchonete do meio; dá para falar com ela lá dentro);
+                          no SÁBADO à tarde, no gramado em frente à casa dela, estende o paninho de piquenique, monta o cavalete
+                          e reveza entre PINTAR (pincel e paleta) e COMER no paninho. São 10 quadros (um por sábado), que
+                          aparecem aos poucos na tela (esboço e depois as camadas de tinta) enquanto ela pinta. Falas próprias de
+                          cada momento (reagem ao quadro e a quanto dele já está pronto) e as de dentro de casa.
+                          No DOMINGO às 19h ela sai para a FEIRA DA PRAÇA (feira.js): corta pelo gramado e pelo vão entre os
+                          prédios, escolhe a margarida da semana na barraca da Dona Zefa, compra frutas na da Dona Neide (ocupa
+                          um dos lugares de freguês da barraca) e volta para casa com a flor e a sacola (~21h15); a margarida
+                          fica num copinho na mesa da sala. Falas próprias da feira; a porta da casa diz onde ela foi.
+  julia.js .............. (7.6.12) A JÚLIA (baixado pela cidade): a rotina de fim de semana na cidade (ônibus, corrida no lago,
+                          embaixadinhas, estudo, lanche do seu Valdemar, fim de tarde no deque, a casa da avó Dona Nazaré), as
+                          falas de cada momento (a 1ª conta que ela passa a maior parte dos fins de semana na cidade), chamar para
+                          sair (50: lanche, desafio de embaixadinhas no sintético, corrida no lago e o deque, depois o rolê sem
+                          falas), a cena dos 50 (a peneira), a dos 100 (o almoço com a avó), o pedido de namoro (um namoro de
+                          cada vez com a Lúcia) e o convite para o futsal do Biel (30). Joga com média 6,6 nas habilidades.
   varzea.js ............. o campeonato de várzea: o olheiro, os 10 times (emblemas em pixel art), a torcida, o vestiário
                           subterrâneo, a pré-partida e as estatísticas/prêmios (baixado pela cidade; o app Carreira usa a tabela)
                           (7.5.11) O convite vem do Rafa no fim do torneio de futsal (inscrição automática); quem falta leva bronca com o placar e o

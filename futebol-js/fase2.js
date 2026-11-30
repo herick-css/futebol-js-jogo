@@ -1845,7 +1845,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
   // CARREGADOR ESCONDIDO: enquanto ele está no quarto e na escada, os arquivos da cidade baixam e ficam prontos aos poucos (um por
   //   vez, com folga entre eles, quando o celular está livre). Na porta da rua a cidade já não espera download nem leitura de arquivo.
   function preCarregarCidade() {
-    const fila = ['cidade', 'interiores', 'falas', 'mercado', 'pizzaria', 'restaurante', 'bar', 'esportiva', 'academia', 'cinema', 'barbearia', 'varzea', 'serieb', 'pesca', 'treino', 'pagode'];
+    const fila = ['cidade', 'interiores', 'falas', 'mercado', 'pizzaria', 'restaurante', 'bar', 'esportiva', 'academia', 'cinema', 'barbearia', 'varzea', 'serieb', 'pesca', 'treino', 'pagode', 'namoro', 'fimdesemana', 'julia'];
     const depois = (f) => setTimeout(() => (window.requestIdleCallback ? window.requestIdleCallback(f, { timeout: 1500 }) : f()), 350);
     const proximo = () => { if (!S || !fila.length) return; const id = fila.shift(); Fases.carregar(id).catch(() => null).then(() => depois(proximo)); };
     setTimeout(proximo, 1500);
