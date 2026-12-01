@@ -298,6 +298,15 @@ ARQUIVOS
   treinoCampo.js ........ o campo de treino (mundo à parte, sem relógio) onde acontece o treino de chute, passe e cruzamento
                           (7.6.3) O campo é o da várzea (varzeaCidade); no CHUTE a cobrança é a de falta da partida (direção, efeito e força).
   barbearia.js .......... a Barbearia do Toninho: compra e troca dos cortes da loja (baixado pela cidade)
+                          (7.6.16) Na cadeira, "◀ GIRAR A CADEIRA ▶" (passos de 45°) ou arrastar na tela à esquerda do painel gira o
+                          jogador para ver o corte de lado e de costas. Antes do PRESENTE (pro.presente, a peneira "dois anos
+                          depois") a aba de barba só mostra o aviso "a barba ainda está crescendo" e o Toninho não faz barba.
+                          Personagem feminina não tem aba de barba nem bigode.
+                          (7.6.16) jogo.js: mais 6 tons de pele (intermediários da escala de Fitzpatrick; a paleta é mostrada do mais
+                          claro ao mais escuro) e mais 20 cores de cabelo (agrupadas por família, com fantasia no fim). As novas
+                          entram no FIM das listas (os índices salvos continuam valendo). O criador avisa que a barba só aparece no
+                          presente. fase2.js/cidade.js: a barba do criador só aparece no modelo (cidade e partidas) depois do
+                          presente e nunca na personagem feminina.
   namoro.js ............. os encontros seguintes com a Lúcia (baixado pela cidade). 
                           (7.5.11) O convite para a casa dela é para o DOMINGO às 19h (no domingo, hoje à noite). No sofá dá para chegar
                           mais perto dela (com corações de sobra ela deita a cabeça no seu ombro) e a despedida tem abraço, beijo (60

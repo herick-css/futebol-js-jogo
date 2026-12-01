@@ -161,6 +161,29 @@
     'Nossa... tá bom, chefe. Nem precisava disso.': ['Wow... okay, boss. There was no need for that.', 'Vaya... está bien, jefe. No hacía falta.', 'Wow... va bene, capo. Non ce n’era bisogno.', 'Waouh... d’accord, chef. Pas besoin de ça.'],
     'Valeu, Carla!': ['Thanks, Carla!', '¡Gracias, Carla!', 'Grazie, Carla!', 'Merci, Carla !'],
   });
+  Object.assign(TRAD, {                                                 // (7.6.16) a Carla esgotada, o folguista e a Forno a Lenha depois que ela sai (carla.js)
+    'Pizzaiolo': ['Pizza maker', 'Pizzero', 'Pizzaiolo', 'Pizzaïolo'],
+    'E eu sou a Carla, a pizzaiola. Desculpa a cara de cansada. É a de sempre.': ['And I’m Carla, the pizza maker. Sorry about the tired face. It’s the usual one.', 'Y yo soy Carla, la pizzera. Perdón por la cara de cansada. Es la de siempre.', 'E io sono Carla, la pizzaiola. Scusa la faccia stanca. È quella di sempre.', 'Et moi, c’est Carla, la pizzaïola. Désolée pour la tête fatiguée. C’est celle de tous les jours.'],
+    'Bem-vindo à Forno a Lenha! Senta aí que já te atendem.': ['Welcome to the Wood Oven! Have a seat, someone will be right with you.', '¡Bienvenido a Horno a Leña! Siéntate, que ya te atienden.', 'Benvenuto al Forno a Legna! Siediti, che ti servono subito.', 'Bienvenue au Feu de Bois ! Assieds-toi, on s’occupe de toi tout de suite.'],
+    'Você soube? A Carla pediu as contas. Abriu uma pizzariazinha na casa dela, do lado do píer.': ['Did you hear? Carla quit. She opened a little pizzeria at her house, next to the pier.', '¿Te enteraste? Carla renunció. Abrió una pizzería chiquita en su casa, al lado del muelle.', 'Hai sentito? Carla si è licenziata. Ha aperto una piccola pizzeria a casa sua, accanto al pontile.', 'Tu es au courant ? Carla a démissionné. Elle a ouvert une petite pizzeria chez elle, à côté du ponton.'],
+    'Eu fiz drama, mas fiquei feliz por ela. ...Não conta pra ela que eu disse isso.': ['I made a scene, but I was happy for her. ...Don’t tell her I said that.', 'Hice un drama, pero me alegré por ella. ...No le cuentes que dije eso.', 'Ho fatto una scenata, ma sono stato felice per lei. ...Non dirle che l’ho detto.', 'J’ai fait tout un drame, mais j’étais content pour elle. ...Ne lui dis pas que j’ai dit ça.'],
+    'O movimento caiu desde que a Carla saiu. Sexta passada sobrou mesa. SOBROU MESA, você acredita?': ['Business has dropped since Carla left. Last Friday we had empty tables. EMPTY TABLES, can you believe it?', 'Bajó el movimiento desde que se fue Carla. El viernes pasado sobraron mesas. ¡SOBRARON MESAS! ¿Lo puedes creer?', 'Il lavoro è calato da quando Carla se n’è andata. Venerdì scorso c’erano tavoli vuoti. TAVOLI VUOTI, ci credi?', 'L’affluence a baissé depuis que Carla est partie. Vendredi dernier, il restait des tables. DES TABLES VIDES, tu y crois ?'],
+    'Logo melhora, Mário.': ['It’ll get better soon, Mário.', 'Ya va a mejorar, Mário.', 'Migliorerà presto, Mario.', 'Ça va vite s’arranger, Mário.'],
+    'Tomara. O rapaz novo é esforçado, mas a massa dele... sei lá. Falta alguma coisa.': ['I hope so. The new guy tries hard, but his dough... I don’t know. Something’s missing.', 'Ojalá. El muchacho nuevo se esfuerza, pero su masa... no sé. Le falta algo.', 'Speriamo. Il ragazzo nuovo si impegna, ma il suo impasto... non so. Manca qualcosa.', 'J’espère. Le nouveau fait des efforts, mais sa pâte... je ne sais pas. Il manque quelque chose.'],
+    'Vai lá provar a dela.': ['Go try hers.', 'Ve a probar la de ella.', 'Vai ad assaggiare la sua.', 'Va goûter la sienne.'],
+    'Já fui. Duas vezes. Disfarçado. Não conta pra ninguém.': ['I already did. Twice. In disguise. Don’t tell anyone.', 'Ya fui. Dos veces. Disfrazado. No le cuentes a nadie.', 'Ci sono già andato. Due volte. Travestito. Non dirlo a nessuno.', 'J’y suis déjà allé. Deux fois. Déguisé. Ne le dis à personne.'],
+    'Bem feito, quem mandou explorar a moça.': ['Serves you right for working her to the bone.', 'Te lo merecés, por explotar a la chica.', 'Ben ti sta, chi ti ha detto di sfruttare la ragazza.', 'Bien fait, fallait pas exploiter la petite.'],
+    'Explorar?! ...Hunf. Talvez eu tenha puxado demais. Mas eu pagava em dia!': ['Working her to the bone?! ...Hmph. Maybe I pushed too hard. But I always paid on time!', '¡¿Explotar?! ...Hmpf. Quizás le exigí demasiado. ¡Pero pagaba al día!', 'Sfruttare?! ...Hmpf. Forse ho tirato troppo la corda. Ma pagavo puntuale!', 'Exploiter ?! ...Pff. J’ai peut-être trop tiré sur la corde. Mais je payais à l’heure !'],
+    'Sabe que a pizza piorou um pouco? Ninguém fala, mas eu sei. A borda não fica igual.': ['You know the pizza got a little worse? Nobody says it, but I know. The crust isn’t the same.', '¿Sabes que la pizza empeoró un poco? Nadie lo dice, pero yo lo sé. El borde no queda igual.', 'Sai che la pizza è un po’ peggiorata? Nessuno lo dice, ma io lo so. Il bordo non viene uguale.', 'Tu sais que la pizza est un peu moins bonne ? Personne ne le dit, mais je le sais. La croûte n’est plus pareille.'],
+    'Tá boa ainda, Mário.': ['It’s still good, Mário.', 'Todavía está buena, Mário.', 'È ancora buona, Mario.', 'Elle est encore bonne, Mário.'],
+    'Tá boa. Boa não é o que a Carla fazia. Era ótima.': ['It’s good. Good isn’t what Carla made. Hers was great.', 'Está buena. Buena no es lo que hacía Carla. La suya era excelente.', 'È buona. Buona non è quello che faceva Carla. La sua era ottima.', 'Elle est bonne. Bonne, ce n’est pas ce que faisait Carla. La sienne était excellente.'],
+    'Pede a receita pra ela.': ['Ask her for the recipe.', 'Pídele la receta.', 'Chiedile la ricetta.', 'Demande-lui la recette.'],
+    'Pedir receita pra minha ex-pizzaiola? Nunca! ...Talvez numa segunda-feira, sem ninguém ver.': ['Ask my ex-pizza maker for a recipe? Never! ...Maybe on a Monday, when nobody’s looking.', '¿Pedirle la receta a mi ex pizzera? ¡Nunca! ...Quizás un lunes, sin que nadie vea.', 'Chiedere la ricetta alla mia ex pizzaiola? Mai! ...Forse di lunedì, senza che nessuno veda.', 'Demander la recette à mon ex-pizzaïola ? Jamais ! ...Peut-être un lundi, sans que personne ne voie.'],
+    'Tá horrível mesmo.': ['It really is awful.', 'Está horrible, la verdad.', 'Fa proprio schifo.', 'Elle est vraiment horrible.'],
+    'Horrível também não! Rapaz, você é exagerado.': ['Not awful either! Boy, you exaggerate.', '¡Horrible tampoco! Muchacho, eres exagerado.', 'Schifo no! Ragazzo, sei esagerato.', 'Pas horrible non plus ! Mon garçon, tu exagères.'],
+    'Horrível também não! Menina, você é exagerada.': ['Not awful either! Girl, you exaggerate.', '¡Horrible tampoco! Muchacha, eres exagerada.', 'Schifo no! Ragazza, sei esagerata.', 'Pas horrible non plus ! Ma fille, tu exagères.'],
+    'Ih... tá faltando dinheiro aí, hein?': ['Uh... you’re a little short, huh?', 'Uy... te falta plata, ¿eh?', 'Eh... ti mancano soldi, eh?', 'Oh... il te manque de l’argent, hein ?'],
+  });
   for (const k of Object.keys(TRAD)) if (!I18N[k]) I18N[k] = TRAD[k];
   // (7.6.0) os textos novos (en, es, it, fr)
   const TRAD_760 = {
@@ -389,15 +412,21 @@
       m.corpo.add(G.malha(api.MAT));
       const A = api.atorDe(m, opt, 'equipePz'); A.vel = 1.3; A.poseP = 'caixa'; return A;
     }
+    // (7.6.16) a Carla (carla.js): a aparência (o cabelo azul depois dos 60 corações), a folga (segunda e terça) e a saída (a Carla's Pizza)
+    const carlaMod = () => { const s = S(); return s && s.carlaMod ? s.carlaMod : null; };
+    const carlaFolga = () => { const c = carlaMod(); try { return !!(c && c.folga()); } catch (e) { return false; } };
+    const carlaSaiu = () => { const c = carlaMod(); try { return !!(c && c.saiu()); } catch (e) { return false; } };
+    // no lugar dela: o FOLGUISTA (segunda e terça) e, depois que ela sai, o funcionário novo. Faz o mesmo trabalho e não conversa.
     function criarCarla() {
-      const ap = Object.assign(gerarAparencia(8812, 'F'), { pele: PELES_FITZ[3].cor, cabelo: CORES_CABELO[1].cor });
-      const { m, opt } = modelo(ap, true, 1, ['#f4f4ec', '#2a2a2e', '#c8352b', '#c8352b']);
+      const gen = carlaFolga(), cm = carlaMod();
+      const ap = gen ? gerarAparencia(5521, 'M') : (cm && cm.ap ? cm.ap() : Object.assign(gerarAparencia(8812, 'F'), { pele: PELES_FITZ[3].cor, cabelo: CORES_CABELO[1].cor }));
+      const { m, opt } = modelo(ap, !gen, gen ? 0 : 1, ['#f4f4ec', '#2a2a2e', '#c8352b', '#c8352b']);
       const kc = (opt && opt.cabecao) || 1, G = new api.Geo();
       G.box(0.05, 0.62, 0.46, '#c8352b', 0.17, 0.5, 0); G.box(0.04, 0.05, 0.56, '#f4f4ec', 0.18, 0.95, 0);                        // avental vermelho
       const yc = 1.36 + 0.49 * kc;                                                                                              // CHAPÉU de pizzaiola (touca branca)
       G.box(0.5 * kc, 0.12, 0.5 * kc, '#f4f4f0', 0, yc - 0.03, 0); G.box(0.58 * kc, 0.2, 0.58 * kc, '#ffffff', 0, yc + 0.08, 0); G.box(0.5 * kc, 0.06, 0.5 * kc, '#e8e8e2', 0, yc + 0.28, 0);
       m.corpo.add(G.malha(api.MAT));
-      const A = api.atorDe(m, opt, 'equipePz'); A.vel = 2.0; A.poseP = 'massa'; return A;
+      const A = api.atorDe(m, opt, 'equipePz'); A.vel = 2.0; A.poseP = 'massa'; A.generico = gen; return A;
     }
     // objetos de mão da Carla: bloquinho, lápis, a pá do forno e a pizza
     function objetosCarla(A) {
@@ -510,7 +539,7 @@
       montarCardapio();
       if (equipeLa()) {
         M.mario = colocar('mario', criarMario, T('Mário'), 1, M.D.mario);
-        M.carla = colocar('carla', criarCarla, T('Carla'), 0, M.D.carla);
+        M.carla = colocar('carla', criarCarla, carlaFolga() ? T('Pizzaiolo') : T('Carla'), carlaFolga() ? 2 : 0, M.D.carla);
         objetosCarla(M.carla); M.carla.estP = 'livre';
         if (aberto() && api.lojaGente) {                                 // (6.6.5) quem já está lá dentro é quem ENTROU (o registro da cidade): nada de gente inventada
           const porG = new Map(); for (const e of api.lojaGente('pizzaria')) { if (!porG.has(e.g)) porG.set(e.g, []); porG.get(e.g).push(e); }
@@ -567,7 +596,7 @@
 
     // ---------------------------------------------------------------- CLIENTES (grupos de 1 ou 2 por mesa)
     const FLUXO = ['vazio', 'vazio', 'vazio', 'medio', 'cheio', 'cheio', 'cheio'];
-    function alvoGrupos() { const f = FLUXO[api.diaSemana()], n = M.mesas ? M.mesas.length : 8; return Math.min(n - 1, f === 'vazio' ? 3 : f === 'medio' ? 4 : 5); }   // (6.6.6) 3/4/5 (6.6.5: 2/3/4; antes, 2/4/6 lotava e travava)
+    function alvoGrupos() { const f = FLUXO[api.diaSemana()], n = M.mesas ? M.mesas.length : 8; return Math.max(1, Math.min(n - 1, f === 'vazio' ? 3 : f === 'medio' ? 4 : 5) - (carlaSaiu() ? 1 : 0)); }   // (7.6.16) sem a Carla: um grupo a menos   // (6.6.6) 3/4/5 (6.6.5: 2/3/4; antes, 2/4/6 lotava e travava)
     const mesaLivre = (T0) => !T0.grupo && T0.assentos.every((a) => !a.ocupado);
     // onde a pessoa fica de pé ao lado da cadeira (do lado do corredor do meio)
     function pontoDaCadeira(a, T0) { const lado = T0.z < 1.4 ? 1 : -1; return pontoLivre(a.x, a.z + lado * 0.72); }
@@ -806,7 +835,7 @@
     function alvos(v) {
       const s = S(), J = s.jog, D = M.D; if (!D) return;
       if (M.mario && equipeLa()) v.push({ x: M.mario.x, z: M.mario.z, r: 2.6, txt: T('Falar com o Mário'), fn: falarComMario, y: 2.5 });
-      if (M.carla && !M.carla.tarefa) v.push({ x: M.carla.x, z: M.carla.z, r: 1.8, txt: T('Falar com a Carla'), fn: falarComCarla, y: 2.4 });
+      if (M.carla && !M.carla.tarefa && !M.carla.generico) v.push({ x: M.carla.x, z: M.carla.z, r: 1.8, txt: T('Falar com a Carla'), fn: falarComCarla, y: 2.4 });   // (o folguista não conversa)
       if (podeComecar()) v.push({ x: D.pagar.x, z: D.pagar.z, r: 2.0, txt: T('Começar o turno'), fn: comecarTurno, y: 2.3, pri: true });
       if (U() && !M.pedido && !(U().fechando)) v.push({ x: D.retirada.x, z: D.retirada.z, r: 1.6, txt: M.caixaPronta ? T('Pegar o pedido') : T('O pedido ainda está no forno...'), fn: M.caixaPronta ? pegarPedido : async () => {}, y: 2.2, pri: M.caixaPronta });
     }
@@ -821,13 +850,14 @@
     const mesaDoAssento = (a) => (M.mesas || []).find((T0) => T0.assentos.includes(a)) || null;
     async function pedirPizza() {
       const s = S(), d = s.dados, J = s.jog, a = s.sentadoEm, mesa = mesaDoAssento(a); if (!mesa) return;
-      if (api.checarAtendimento && await api.checarAtendimento('carla', 'carla')) { Dialogo.esconder(); return; }   // -50: a Carla não te atende · -25: avisa que ficou mais caro
+      const gen = !!(M.carla && M.carla.generico);
+      if (!gen && api.checarAtendimento && await api.checarAtendimento('carla', 'carla')) { Dialogo.esconder(); return; }   // -50: a Carla não te atende · -25: avisa que ficou mais caro
       Dialogo.esconder();
       const i = await cardapioUI(d.fakes);
       const sb = SABORES[i]; if (!sb) return;
       const preco = precoPizza(sb);
       if (d.fakes < preco) { await api.fala('carla', T('Ih... tá faltando dinheiro aí, hein?')); Dialogo.esconder(); return; }
-      d.fakes -= preco; api.somDinheiro(); api.mostrarDinheiro(false); api.gastoNaTela(preco); if (api.papoAmizade) api.papoAmizade('carla', 1);
+      d.fakes -= preco; api.somDinheiro(); api.mostrarDinheiro(false); api.gastoNaTela(preco); if (api.papoAmizade && !gen) api.papoAmizade('carla', 1);
       M.pagouPizza = preco;
       M.pedJog = { sabor: sb.id, mesa, fase: 'espera', t: 0, estado: 0 }; J.esperaPedido = true;
       if (mesa.grupo == null) mesa.grupo = { jogador: true, membros: [], fase: 'jogador' };
@@ -859,16 +889,17 @@
       } catch (e) { console.error(e); }
       const ss = S(); if (ss && ss.ativo && ss.modo === 'cena') api.liberar();
     }
-    const precoPizza = (sb) => { const v = (sb && sb.preco) || PRECO_PIZZA; return api.precoAmizade ? api.precoAmizade('carla', v) : v; };   // amizade com a Carla -25 ou menos: +25%
+    const precoPizza = (sb) => { const v = (sb && sb.preco) || PRECO_PIZZA; return api.precoAmizade && !(M.carla && M.carla.generico) ? api.precoAmizade('carla', v) : v; };   // amizade com a Carla -25 ou menos: +25%
     // o cardápio (8 sabores com a pixel art), como o do seu Valdemar
-    function cardapioUI(fakes) {
+    function cardapioUI(fakes, o) {                                        // (7.6.16) o = { preco, titulo, cor }: o cardápio da Carla's Pizza (carla.js)
+      o = o || {}; const precoDe = o.preco || precoPizza;
       return new Promise((res) => {
         const el = document.createElement('div'); el.id = 'pzCardapio';
         el.style.cssText = 'position:fixed;inset:0;z-index:22;display:grid;place-items:center;background:rgba(6,4,2,.6);padding:10px;box-sizing:border-box;';
         const card = document.createElement('div');
-        card.style.cssText = 'width:min(620px,100%);max-height:96%;overflow:auto;background:#2a1206;border:4px solid #c8352b;color:#fff0c8;padding:10px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;font-family:var(--font-body);';
+        card.style.cssText = 'width:min(620px,100%);max-height:96%;overflow:auto;background:#2a1206;border:4px solid ' + (o.cor || '#c8352b') + ';color:#fff0c8;padding:10px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;font-family:var(--font-body);';
         const h = document.createElement('div'); h.style.cssText = 'font:700 14px/1.2 var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:#f2c230;';
-        h.textContent = Tf('Cardápio da Forno a Lenha (você tem {0} fakes)', fakes);
+        h.textContent = o.titulo || Tf('Cardápio da Forno a Lenha (você tem {0} fakes)', fakes);
         const grade = document.createElement('div'); grade.className = 'pzGrade';
         grade.style.cssText = 'display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;touch-action:pan-x;padding-bottom:6px;';
         const fim = (i) => { el.remove(); res(i); };
@@ -876,7 +907,7 @@
           const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i;
           b.style.cssText = 'flex:0 0 118px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;align-items:center;padding:8px 4px;background:#3a1c0a;border:3px solid #8a5a2a;color:#fff0c8;cursor:pointer;font:700 11px/1.2 var(--font-display);text-align:center;';
           b.appendChild(iconePizza(sb.id, 8, 72));
-          const n = document.createElement('span'); n.textContent = T(sb.nome); const p = document.createElement('span'); p.style.color = '#f2c230'; p.textContent = precoPizza(sb) + ' ' + T('fakes');
+          const n = document.createElement('span'); n.textContent = T(sb.nome); const p = document.createElement('span'); p.style.color = '#f2c230'; p.textContent = precoDe(sb) + ' ' + T('fakes');
           b.append(n, p); b.onclick = () => fim(i); grade.appendChild(b);
         });
         const nada = document.createElement('button'); nada.type = 'button'; nada.className = 'pxBtn'; nada.textContent = T('Nada, obrigado'); nada.style.cssText = 'align-self:center;--p:var(--p2,2px);height:38px;padding:0 14px;font-size:12px;'; nada.onclick = () => fim(-1);
@@ -890,6 +921,11 @@
       { p: 'Sexta e sábado isso aqui vira uma loucura!', a: ['Imagino!', 'Ainda bem que a Carla é rápida no forno.'], b: ['E dá conta?', 'Com pizza boa, a gente dá conta de tudo!'], c: ['Loucura é o tanto que vocês demoram pra entregar.', 'Hunf. Se acha que faz melhor, a bicicleta tá ali fora.'] },
       { p: 'Qual é o seu sabor preferido?', a: ['Calabresa, sempre!', 'Clássico! Não tem erro.'], b: ['A doce de chocolate!', 'A da Carla com morango? Ela capricha nessa!'], c: ['Nenhum. A pizza daqui é bem mais ou menos.', 'Mais ou menos?! Então pode ir comer na esquina.'] },
     ];
+    // (7.6.16) depois que a Carla sai: o movimento caiu e a pizza piorou um pouco (o Mário admite)
+    const PAPOS_MARIO_DEPOIS = [
+      { p: 'O movimento caiu desde que a Carla saiu. Sexta passada sobrou mesa. SOBROU MESA, você acredita?', a: ['Logo melhora, Mário.', 'Tomara. O rapaz novo é esforçado, mas a massa dele... sei lá. Falta alguma coisa.'], b: ['Vai lá provar a dela.', 'Já fui. Duas vezes. Disfarçado. Não conta pra ninguém.'], c: ['Bem feito, quem mandou explorar a moça.', 'Explorar?! ...Hunf. Talvez eu tenha puxado demais. Mas eu pagava em dia!'] },
+      { p: 'Sabe que a pizza piorou um pouco? Ninguém fala, mas eu sei. A borda não fica igual.', a: ['Tá boa ainda, Mário.', 'Tá boa. Boa não é o que a Carla fazia. Era ótima.'], b: ['Pede a receita pra ela.', 'Pedir receita pra minha ex-pizzaiola? Nunca! ...Talvez numa segunda-feira, sem ninguém ver.'], c: ['Tá horrível mesmo.', 'Horrível também não! Rapaz, você é exagerado.'] },
+    ];
     async function falarComMario() {
       const s = S(), C = M.mario, J = s.jog;
       if (C) { C.yawAlvo = Math.atan2(-(J.z - C.z), J.x - C.x); C.conversando = true; }
@@ -898,15 +934,16 @@
     async function conversaMario() {
       const s = S(), d = s.dados, dp = dadosP();
       if (!ehMeuEmprego()) {
-        if (!dp.conheceu) { await api.fala('mario', T('Bem-vindo à Forno a Lenha! Senta aí que a Carla já te atende.')); dp.conheceu = true; api.gravar(d.ponto || 'chegada'); return; }
+        if (!dp.conheceu) { await api.fala('mario', T(M.carla && M.carla.generico ? 'Bem-vindo à Forno a Lenha! Senta aí que já te atendem.' : 'Bem-vindo à Forno a Lenha! Senta aí que a Carla já te atende.')); dp.conheceu = true; api.gravar(d.ponto || 'chegada'); return; }
+        if (carlaSaiu() && !dp.soubeCarla) { dp.soubeCarla = true; await api.fala('mario', T('Você soube? A Carla pediu as contas. Abriu uma pizzariazinha na casa dela, do lado do píer.')); await api.fala('mario', T('Eu fiz drama, mas fiquei feliz por ela. ...Não conta pra ela que eu disse isso.')); api.gravar(d.ponto || 'chegada'); return; }
         const ab = api.falaAmizade ? api.falaAmizade('mario') : null;
         if (ab && ab.est === 'corte') { if (ab.l) await api.fala('mario', ab.l); return; }   // -80: o Mário não perde mais tempo com você
         if (api.recusaPapo && await api.recusaPapo('mario')) { return; }   // já conversaram 2 vezes hoje
         if (ab && ab.l) await api.fala('mario', ab.l);
-        const Q = PAPOS_MARIO[(dp.papo | 0) % PAPOS_MARIO.length]; dp.papo = (dp.papo | 0) + 1;
+        const LP = carlaSaiu() && (dp.papo | 0) % 2 === 0 ? PAPOS_MARIO_DEPOIS : PAPOS_MARIO, Q = LP === PAPOS_MARIO_DEPOIS ? LP[(dp.papoD | 0) % LP.length] : LP[(dp.papo | 0) % LP.length]; if (LP === PAPOS_MARIO_DEPOIS) dp.papoD = (dp.papoD | 0) + 1; dp.papo = (dp.papo | 0) + 1;
         await api.fala('mario', T(Q.p));
         const r = await Escolha.mostrar(T(Q.p), [T(Q.a[0]), T(Q.b[0]), T(Q.c[0])]);
-        if (r === 2) { const re = PERSONAGEM.genero === 'F' && Q.c[1].includes('Rapaz') ? Q.c[1].replace('Rapaz', 'Menina') : Q.c[1]; await api.falaGrossa('mario', 'mario', T(Q.c[0]), T(re)); return; }   // a grosseria
+        if (r === 2) { const re = PERSONAGEM.genero === 'F' && Q.c[1].includes('Rapaz') ? Q.c[1].replace('Rapaz', 'Menina').replace('exagerado', 'exagerada') : Q.c[1]; await api.falaGrossa('mario', 'mario', T(Q.c[0]), T(re)); return; }   // a grosseria
         const R = r === 1 ? Q.b : Q.a; await api.fala('jog', T(R[0])); await api.fala('mario', T(R[1]));
         if (api.papoAmizade) api.papoAmizade('mario', 2);
         return;
@@ -917,7 +954,7 @@
         await api.fala('mario', T('Pega o pedido ali na ponta do balcão, põe na bicicleta lá fora e voa! O cliente fica esperando na frente de casa.'));
         await api.fala('mario', Tf('São {3} segundos para chegar. São {0} fakes por noite, mais {1} de gorjeta por entrega no prazo, e menos {2} por entrega atrasada.', PAGA, GORJETA, ATRASO, PRAZO));
         await api.fala('mario', T('E cuidado com a bicicleta! Se cair, a pizza amassa e o cliente não dá gorjeta.'));
-        if (M.carla) { const C = M.carla; C.conversando = true; C.yawAlvo = Math.atan2(-(s.jog.z - C.z), s.jog.x - C.x); await api.fala('carla', T('E eu sou a Carla, a pizzaiola! Pode deixar que as pizzas saem quentinhas.')); C.conversando = false; }
+        if (M.carla && !M.carla.generico) { const C = M.carla; C.conversando = true; C.yawAlvo = Math.atan2(-(s.jog.z - C.z), s.jog.x - C.x); await api.fala('carla', T('E eu sou a Carla, a pizzaiola. Desculpa a cara de cansada. É a de sempre.')); C.conversando = false; }
         dp.apresentou = true; dp.conheceu = true; api.gravar('chegada');
       }
       if (U()) { await api.fala('mario', T('Bom trabalho! O próximo pedido tá saindo.')); return; }
@@ -932,13 +969,14 @@
       Dialogo.esconder(); await perguntarEComecar();
     }
     async function falarComCarla() {
-      const s = S(), C = M.carla, J = s.jog; if (!C) return;
+      const s = S(), C = M.carla, J = s.jog; if (!C || C.generico) return;
       C.conversando = true; C.yawAlvo = Math.atan2(-(J.z - C.z), J.x - C.x);
+      const cm = carlaMod(); if (cm && cm.conversar) { try { await cm.conversar('pizzaria', C); } finally { if (M.carla) { M.carla.conversando = false; M.carla.fala = false; } Dialogo.esconder(); } return; }   // (7.6.16) a conversa é do carla.js
       try {
         const ab = api.falaAmizade ? api.falaAmizade('carla') : null;
         if (ab && ab.est === 'corte') { if (ab.l) await api.fala('carla', ab.l); return; }   // -80: a Carla não perde mais tempo com você
         if (api.recusaPapo && await api.recusaPapo('carla')) { return; }   // já conversaram 2 vezes hoje
-        const q = ab && ab.l ? ab.l : T(pk(['Oi! Tô com as mãos na massa, literalmente!', 'O segredo é o forno bem quente!', U() ? 'Corre que essa tá quentinha!' : 'Tô no forno, já já sai mais uma!']));
+        const q = ab && ab.l ? ab.l : T(pk(['Oi! Tô com as mãos na massa, literalmente!', 'O segredo é o forno bem quente!', U() ? 'Corre que essa tá quentinha!' : 'Tô no forno, já já sai mais uma!']));   // (sem o carla.js)
         await api.fala('carla', q);
         const r = await Escolha.mostrar(q, [T('Valeu, Carla!'), T('Fala menos e faz a pizza mais rápido.')]);   // a grosseria
         if (r === 1) await api.falaGrossa('carla', 'carla', T('Fala menos e faz a pizza mais rápido.'), T('Nossa... tá bom, chefe. Nem precisava disso.'));
@@ -1502,7 +1540,7 @@
     return {
       aberto, entrou, saiu, alvos, alvosSentado, alvosRua, alvosMontado, montado, tick, tickCliente, limpar, encerrarAntes, liberarMesa, meshPizza, chegou,
       emTurno: () => !!U(), _M: M,
-      _f: { iniciarTurno, pegarPedido, subir, descer, bater, entregar, encerrar, comecarCorrida, escolherCasa, garantirBike, guardarBike, novoGrupo, mostrarPizzaMesa, pedirPizza, falarComMario, alvoGrupos, cardapioUI },
+      _f: { iniciarTurno, pegarPedido, subir, descer, bater, entregar, encerrar, comecarCorrida, escolherCasa, garantirBike, guardarBike, novoGrupo, mostrarPizzaMesa, pedirPizza, falarComMario, alvoGrupos, cardapioUI, comeuPizza, darFatia, tirarFatia, texPizza },
       _regras: { H_ABRE, H_FECHA, PAGA, GORJETA, ATRASO, PRAZO, PRECO_PIZZA, VEL_BIKE, DIAS_TRABALHO },
     };
   }

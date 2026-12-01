@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '7.6.14';
+const VERSAO_JOGO = '7.6.16';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -3563,12 +3563,30 @@ const PELES_FITZ = [   // escala de Fitzpatrick (I a VI), na ordem da imagem de 
   { id: 'IV',  nome: 'Tipo IV · morena',           cor: '#A8734C' },
   { id: 'V',   nome: 'Tipo V · parda escura',      cor: '#7C4A2A' },
   { id: 'VI',  nome: 'Tipo VI · negra',            cor: '#3E2723' },
+  // (7.6.16) mais 6 tons, entre os da escala e nas pontas (ficam no FIM da lista: o save guarda o número; o criador mostra do mais claro ao mais escuro)
+  { id: 'I+',   nome: 'Tipo I · rosada',            cor: '#F7E0D2' },
+  { id: 'II+',  nome: 'Tipo II · dourada',          cor: '#ECC7A2' },
+  { id: 'III+', nome: 'Tipo III · oliva',           cor: '#BFA078' },
+  { id: 'IV+',  nome: 'Tipo IV · canela',           cor: '#93603A' },
+  { id: 'V+',   nome: 'Tipo V · café',              cor: '#5E3622' },
+  { id: 'VI+',  nome: 'Tipo VI · retinta',          cor: '#2A1813' },
 ];
 const CORES_CABELO = [
   { nome: 'Preto', cor: '#15100D' }, { nome: 'Castanho escuro', cor: '#3B2416' }, { nome: 'Castanho', cor: '#6B4423' },
   { nome: 'Castanho claro', cor: '#8E6A3F' }, { nome: 'Loiro', cor: '#C9A15A' }, { nome: 'Ruivo', cor: '#A4482A' },
   { nome: 'Grisalho', cor: '#8D8F93' }, { nome: 'Branco', cor: '#D8D8D8' },
+  // (7.6.16) mais 20 cores (no FIM da lista: o save guarda o número; o criador mostra agrupado por ORDEM_CABELO)
+  { nome: 'Preto azulado', cor: '#141A28' }, { nome: 'Castanho chocolate', cor: '#4A2C1C' }, { nome: 'Castanho avermelhado', cor: '#5E2A1C' },
+  { nome: 'Caramelo', cor: '#9A6630' }, { nome: 'Mel', cor: '#B5823F' }, { nome: 'Loiro escuro', cor: '#A88A56' }, { nome: 'Loiro dourado', cor: '#D6AE5C' },
+  { nome: 'Loiro claro', cor: '#E6CF90' }, { nome: 'Loiro platinado', cor: '#EEE7D2' }, { nome: 'Loiro acinzentado', cor: '#B5A889' },
+  { nome: 'Ruivo acobreado', cor: '#B5582A' }, { nome: 'Ruivo vivo', cor: '#C8401E' }, { nome: 'Acaju', cor: '#7A2A2A' }, { nome: 'Bordô', cor: '#5E1428' },
+  { nome: 'Grafite', cor: '#46484D' }, { nome: 'Prata', cor: '#B8BCC3' }, { nome: 'Azul', cor: '#2A5AC8' }, { nome: 'Roxo', cor: '#6A3AB0' },
+  { nome: 'Rosa', cor: '#E060A0' }, { nome: 'Verde', cor: '#2F9A5A' },
 ];
+// (7.6.16) a ordem em que as cores aparecem no criador (os números continuam os da lista): pretos, castanhos, loiros, ruivos, cinzas, coloridos
+const ORDEM_CABELO = [0, 8, 1, 9, 10, 2, 3, 11, 12, 13, 4, 14, 15, 16, 17, 5, 18, 19, 20, 21, 6, 22, 23, 7, 24, 25, 26, 27];
+// os tons de pele, do mais claro ao mais escuro (pela luminância)
+const ORDEM_PELE = PELES_FITZ.map((p, i) => { const n = parseInt(p.cor.slice(1), 16); return [i, 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)]; }).sort((a, b) => b[1] - a[1]).map((q) => q[0]);
 // Cada corte tem: caixas (volumes 3D, sempre ENCOSTANDO uns nos outros: topo + frente/atrás/laterais se sobrepõem) e a pintura
 // na textura da cabeça (laterais e nuca): a = linha onde o cabelo começa, s = até onde ele é cheio, f = até onde vai o tom mais
 // opaco (faixa lisa, sem quadradinhos), n/nf = o mesmo para a nuca, t = linhas de testa/franja, p = patilha (cabelo na lateral
@@ -21382,6 +21400,19 @@ const I18N = {
   'Tipo I · muito clara': ['Type I · very fair', 'Tipo I · muy clara', 'Tipo I · molto chiara', 'Type I · très claire'], 'Tipo II · clara': ['Type II · fair', 'Tipo II · clara', 'Tipo II · chiara', 'Type II · claire'],
   'Tipo III · média': ['Type III · medium', 'Tipo III · media', 'Tipo III · media', 'Type III · moyenne'], 'Tipo IV · morena': ['Type IV · olive', 'Tipo IV · morena', 'Tipo IV · olivastra', 'Type IV · mate'],
   'Tipo V · parda escura': ['Type V · dark brown', 'Tipo V · marrón oscura', 'Tipo V · bruna scura', 'Type V · brune foncée'], 'Tipo VI · negra': ['Type VI · black', 'Tipo VI · negra', 'Tipo VI · nera', 'Type VI · noire'],
+  // (7.6.16) os tons e as cores novas
+  'Tipo I · rosada': ['Type I · rosy', 'Tipo I · rosada', 'Tipo I · rosata', 'Type I · rosée'], 'Tipo II · dourada': ['Type II · golden', 'Tipo II · dorada', 'Tipo II · dorata', 'Type II · dorée'],
+  'Tipo III · oliva': ['Type III · olive', 'Tipo III · oliva', 'Tipo III · oliva', 'Type III · olive'], 'Tipo IV · canela': ['Type IV · cinnamon', 'Tipo IV · canela', 'Tipo IV · cannella', 'Type IV · cannelle'],
+  'Tipo V · café': ['Type V · coffee', 'Tipo V · café', 'Tipo V · caffè', 'Type V · café'], 'Tipo VI · retinta': ['Type VI · deep', 'Tipo VI · retinta', 'Tipo VI · ebano', 'Type VI · ébène'],
+  'Escala de Fitzpatrick (tipos I a VI), com tons intermediários.': ['Fitzpatrick scale (types I to VI), with in-between tones.', 'Escala de Fitzpatrick (tipos I a VI), con tonos intermedios.', 'Scala di Fitzpatrick (tipi da I a VI), con toni intermedi.', 'Échelle de Fitzpatrick (types I à VI), avec des tons intermédiaires.'],
+  'No modo história, a barba ainda está crescendo: ela só aparece quando a história chegar no presente.': ['In story mode, the beard is still growing: it only shows up once the story reaches the present.', 'En el modo historia, la barba todavía está creciendo: solo aparece cuando la historia llega al presente.', 'Nella modalità storia la barba sta ancora crescendo: compare solo quando la storia arriva al presente.', 'En mode histoire, la barbe pousse encore : elle n’apparaît que lorsque l’histoire arrive au présent.'],
+  'Preto azulado': ['Blue-black', 'Negro azulado', 'Nero bluastro', 'Noir bleuté'], 'Castanho chocolate': ['Chocolate brown', 'Castaño chocolate', 'Castano cioccolato', 'Châtain chocolat'],
+  'Castanho avermelhado': ['Auburn', 'Castaño rojizo', 'Castano ramato', 'Châtain roux'], 'Caramelo': ['Caramel', 'Caramelo', 'Caramello', 'Caramel'], 'Mel': ['Honey', 'Miel', 'Miele', 'Miel'],
+  'Loiro escuro': ['Dark blond', 'Rubio oscuro', 'Biondo scuro', 'Blond foncé'], 'Loiro dourado': ['Golden blond', 'Rubio dorado', 'Biondo dorato', 'Blond doré'], 'Loiro claro': ['Light blond', 'Rubio claro', 'Biondo chiaro', 'Blond clair'],
+  'Loiro platinado': ['Platinum blond', 'Rubio platino', 'Biondo platino', 'Blond platine'], 'Loiro acinzentado': ['Ash blond', 'Rubio ceniza', 'Biondo cenere', 'Blond cendré'],
+  'Ruivo acobreado': ['Copper red', 'Pelirrojo cobrizo', 'Rosso ramato', 'Roux cuivré'], 'Ruivo vivo': ['Bright red', 'Pelirrojo vivo', 'Rosso acceso', 'Roux vif'],
+  'Acaju': ['Mahogany', 'Caoba', 'Mogano', 'Acajou'], 'Bordô': ['Burgundy', 'Burdeos', 'Bordeaux', 'Bordeaux'], 'Grafite': ['Graphite', 'Grafito', 'Grafite', 'Graphite'],
+  'Prata': ['Silver', 'Plateado', 'Argento', 'Argenté'], 'Azul': ['Blue', 'Azul', 'Blu', 'Bleu'], 'Roxo': ['Purple', 'Morado', 'Viola', 'Violet'], 'Rosa': ['Pink', 'Rosa', 'Rosa', 'Rose'], 'Verde': ['Green', 'Verde', 'Verde', 'Vert'],
   'Preto': ['Black', 'Negro', 'Nero', 'Noir'], 'Castanho escuro': ['Dark brown', 'Castaño oscuro', 'Castano scuro', 'Châtain foncé'], 'Castanho': ['Brown', 'Castaño', 'Castano', 'Châtain'],
   'Castanho claro': ['Light brown', 'Castaño claro', 'Castano chiaro', 'Châtain clair'], 'Loiro': ['Blond', 'Rubio', 'Biondo', 'Blond'], 'Ruivo': ['Red', 'Pelirrojo', 'Rosso', 'Roux'], 'Grisalho': ['Gray', 'Canoso', 'Grigio', 'Gris'], 'Branco': ['White', 'Blanco', 'Bianco', 'Blanc'],
   'Volumoso': ['Voluminous', 'Voluminoso', 'Voluminoso', 'Volumineux'], 'Ralo': ['Thin', 'Ralo', 'Rado', 'Clairsemé'], 'Careca': ['Bald', 'Calvo', 'Calvo', 'Chauve'], 'Raspado': ['Buzzed', 'Rapado', 'Rasato', 'Rasé'],
@@ -24310,6 +24341,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
   // ----- dados do personagem -----
   const aparencia = () => {
     const corH = CORES_CABELO[E.corCabelo] || CORES_CABELO[0];
+    if (!PELES_FITZ[E.pele]) E.pele = 2;
     const corB = E.corBarba >= 0 && CORES_CABELO[E.corBarba] ? CORES_CABELO[E.corBarba].cor : corH.cor;
     return { pele: PELES_FITZ[E.pele].cor, cabelo: corH.cor, estilo: E.estilo, barba: E.genero === 'F' ? 0 : E.barba, rosto: E.rosto, labio: E.labio, corBarba: corB, manga: E.manga, meiao: E.meiao, chuteira: E.chuteira };
   };
@@ -24402,8 +24434,8 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
   // ----- telas dos passos -----
   const chipsIdx = (itens, atual, a) => '<div class="crGrade">' + itens.map(([i, n]) => '<button type="button" class="pxBtn crChip' + (i === atual ? ' on' : '') + '" data-a="' + a + '" data-i="' + i + '">' + esc(n) + '</button>').join('') + '</div>';   // itens: [índice de verdade, nome]
   const chips = (lista, atual, a) => '<div class="crGrade">' + lista.map((n, i) => '<button type="button" class="pxBtn crChip' + (i === atual ? ' on' : '') + '" data-a="' + a + '" data-i="' + i + '">' + esc(n) + '</button>').join('') + '</div>';
-  const cores = (lista, atual, a, comIgual) => '<div class="crCores">' + (comIgual ? '<button type="button" class="crCor igual' + (atual < 0 ? ' on' : '') + '" data-a="' + a + '" data-i="-1" title="' + esc(T('Igual ao cabelo')) + '" aria-label="' + esc(T('Igual ao cabelo')) + '">=</button>' : '') +
-    lista.map((c, i) => '<button type="button" class="crCor' + (i === atual ? ' on' : '') + '" data-a="' + a + '" data-i="' + i + '" style="background:' + (c.cor) + '" title="' + esc(T(c.nome)) + '" aria-label="' + esc(T(c.nome)) + '"></button>').join('') + '</div>';
+  const cores = (lista, atual, a, comIgual, ordem) => '<div class="crCores">' + (comIgual ? '<button type="button" class="crCor igual' + (atual < 0 ? ' on' : '') + '" data-a="' + a + '" data-i="-1" title="' + esc(T('Igual ao cabelo')) + '" aria-label="' + esc(T('Igual ao cabelo')) + '">=</button>' : '') +
+    (ordem || lista.map((c, i) => i)).map((i) => { const c = lista[i]; return '<button type="button" class="crCor' + (i === atual ? ' on' : '') + '" data-a="' + a + '" data-i="' + i + '" style="background:' + (c.cor) + '" title="' + esc(T(c.nome)) + '" aria-label="' + esc(T(c.nome)) + '"></button>'; }).join('') + '</div>';   // (7.6.16) ordem = em que ordem mostrar (o data-i continua o número da lista)
   const ABAS = {
     2: [['pele', 'Pele'], ['cabelo', 'Cabelo'], ['barba', 'Barba'], ['rosto', 'Rosto']],
     3: [['blusa', 'Blusa'], ['meiao', 'Meião'], ['chuteira', 'Chuteira']],
@@ -24428,13 +24460,14 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
       if (!abas.some(([k]) => k === aba)) aba = abas[0][0];
       h = '<div class="crAbas' + (abas.length === 3 ? ' tres' : '') + '">' + abas.map(([k, n]) => '<button type="button" class="pxBtn' + (aba === k ? ' on' : '') + '" data-a="aba" data-k="' + k + '">' + T(n) + '</button>').join('') + '</div>';
       if (aba === 'pele') {
-        h += '<p class="crSecao">' + T('Tom de pele') + '</p>' + cores(PELES_FITZ, E.pele, 'pele', false) + '<p class="crNomeSel">' + esc(T(PELES_FITZ[E.pele].nome)) + '</p><p class="crDica">' + T('Escala de Fitzpatrick, do tipo I ao VI.') + '</p>';
+        h += '<p class="crSecao">' + T('Tom de pele') + '</p>' + cores(PELES_FITZ, E.pele, 'pele', false, ORDEM_PELE) + '<p class="crNomeSel">' + esc(T((PELES_FITZ[E.pele] || PELES_FITZ[2]).nome)) + '</p><p class="crDica">' + T('Escala de Fitzpatrick (tipos I a VI), com tons intermediários.') + '</p>';
       } else if (aba === 'cabelo') {
-        h += '<p class="crSecao">' + T('Corte') + '</p>' + chipsIdx(ESTILOS_CABELO.map((c, i) => [i, T(c.nome)]).filter(([i]) => !ESTILOS_CABELO[i].cosmetico), E.estilo, 'corte') + '<p class="crSecao">' + T('Cor do cabelo') + '</p>' + cores(CORES_CABELO, E.corCabelo, 'corCabelo', false) + '<p class="crNomeSel">' + esc(T(CORES_CABELO[E.corCabelo].nome)) + '</p>';
+        h += '<p class="crSecao">' + T('Corte') + '</p>' + chipsIdx(ESTILOS_CABELO.map((c, i) => [i, T(c.nome)]).filter(([i]) => !ESTILOS_CABELO[i].cosmetico), E.estilo, 'corte') + '<p class="crSecao">' + T('Cor do cabelo') + '</p>' + cores(CORES_CABELO, E.corCabelo, 'corCabelo', false, ORDEM_CABELO) + '<p class="crNomeSel">' + esc(T((CORES_CABELO[E.corCabelo] || CORES_CABELO[0]).nome)) + '</p>';
       } else if (aba === 'barba') {
         const grupoB = (g) => '<div class="crGrade">' + ESTILOS_BARBA.map((b, i) => (b.grupo === g && !b.cosmetico ? '<button type="button" class="pxBtn crChip' + (i === E.barba ? ' on' : '') + '" data-a="barba" data-i="' + i + '">' + esc(T(b.nome)) + '</button>' : '')).join('') + '</div>';
         h += '<p class="crSecao">' + T('Barba') + '</p>' + grupoB('barba') + '<p class="crSecao">' + T('Só bigodinho') + '</p>' + grupoB('bigode') +
-          '<p class="crSecao">' + T('Cor da barba') + '</p>' + cores(CORES_CABELO, E.corBarba, 'corBarba', true) + '<p class="crNomeSel">' + (E.corBarba < 0 ? T('Igual ao cabelo') : esc(T(CORES_CABELO[E.corBarba].nome))) + '</p>';
+          '<p class="crSecao">' + T('Cor da barba') + '</p>' + cores(CORES_CABELO, E.corBarba, 'corBarba', true, ORDEM_CABELO) + '<p class="crNomeSel">' + (E.corBarba < 0 ? T('Igual ao cabelo') : esc(T(CORES_CABELO[E.corBarba].nome))) + '</p>'
+          + '<p class="crDica">' + T('No modo história, a barba ainda está crescendo: ela só aparece quando a história chegar no presente.') + '</p>';   // (7.6.16)
       } else if (aba === 'rosto') {
         h += '<p class="crSecao">' + T('Rosto') + '</p>' + chips(ROSTOS.map((x) => T(x.nome)), E.rosto, 'rosto') + '<p class="crSecao">' + T('Cor dos lábios') + '</p>' + cores(LABIOS.map((c, i) => ({ cor: c, nome: Tf('Lábios {0}', i + 1) })), E.labio, 'labio', false);
       } else if (aba === 'blusa') {

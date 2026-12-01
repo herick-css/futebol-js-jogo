@@ -685,9 +685,17 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     A.m.raiz.traverse((o) => { if (o.geometry && o.geometry !== SHADOW_GEO) o.geometry.dispose(); if (o.material && o.material !== SHADOW_MAT && o.material !== MAT_CORES) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   }
   // aparência do jogador (a que ele criou) com 16 anos: proporção de adolescente, sem barba
+  // (7.6.16) a barba do criador só aparece quando a história chega no PRESENTE (cidade: pro.presente, a peneira "dois anos depois");
+  //   antes disso ela "ainda está crescendo". Personagem feminina nunca tem barba nem bigode.
+  function barbaNoPresente() {
+    if (PERSONAGEM.genero === 'F') return false;
+    let c = null;
+    try { c = API ? API.historia.ler('cidade') : (typeof HistoriaSave !== 'undefined' ? HistoriaSave.ler('cidade') : null); } catch (e) { c = null; }   // a cidade pode chamar antes da Fase 2 ter rodado (API ainda nula)
+    return !!(c && c.pro && c.pro.presente);
+  }
   function aparenciaJogador() {
-    const ap = PERSONAGEM.aparencia || {};
-    return { pele: ap.pele || '#946042', cabelo: ap.cabelo || '#1C140F', estilo: ap.estilo | 0, rosto: ap.rosto | 0, labio: ap.labio == null ? 3 : ap.labio, corBarba: ap.cabelo || '#1C140F', barba: 0, cabecao: 1.08, escala: 0.9 };
+    const ap = PERSONAGEM.aparencia || {}, comBarba = barbaNoPresente();
+    return { pele: ap.pele || '#946042', cabelo: ap.cabelo || '#1C140F', estilo: ap.estilo | 0, rosto: ap.rosto | 0, labio: ap.labio == null ? 3 : ap.labio, corBarba: (comBarba && ap.corBarba) || ap.cabelo || '#1C140F', barba: comBarba ? ap.barba | 0 : 0, cabecao: 1.08, escala: 0.9 };
   }
   // troca a roupa (refaz o modelo, como o vestir() da Fase 1) — R: roupa, c: 3 cores
   function vestirRoupa(A, R, c) {

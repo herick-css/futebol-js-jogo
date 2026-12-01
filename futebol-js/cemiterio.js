@@ -266,7 +266,8 @@
       return fim;
     }
     // (7.6.15) RESERVADO: o túmulo da Cida, a esposa do seu Valdemar (valdemar.js): as visitas não usam ele nem os vizinhos de fileira
-    const RESERVADOS = new Set([7]);
+    // (7.6.16) e o 46: o Seu Ângelo, o pai da Carla (carla.js)
+    const RESERVADOS = new Set([7, 46]);
     function tumuloLivre(flor) {
       const usados = new Set((P.plano || []).filter((V) => V.T && V.estado !== 'foi' && V.estado !== 'plano').map((V) => V.T.i));
       for (const i of RESERVADOS) usados.add(i);

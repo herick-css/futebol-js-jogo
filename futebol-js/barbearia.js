@@ -108,6 +108,13 @@
     'Essa é a sua barba agora.': ['That’s your beard right now.', 'Esa es tu barba ahora.', 'È la tua barba adesso.', 'C’est ta barbe actuelle.'],
     'Faltam {0} fakes para esse visual.': ['You need {0} more fakes for this look.', 'Te faltan {0} fakes para este look.', 'Ti mancano {0} fakes per questo look.', 'Il te manque {0} fakes pour ce look.'],
     'Barba nova: {0}': ['New beard: {0}', 'Barba nueva: {0}', 'Barba nuova: {0}', 'Nouvelle barbe : {0}'],
+    // (7.6.16) a barba antes do presente e o giro da cadeira
+    'A barba ainda está crescendo! Ela só aparece quando a história chegar no presente.': ['Your beard is still growing! It only shows up once the story reaches the present.', '¡La barba todavía está creciendo! Solo aparece cuando la historia llega al presente.', 'La barba sta ancora crescendo! Compare solo quando la storia arriva al presente.', 'La barbe pousse encore ! Elle n’apparaît que lorsque l’histoire arrive au présent.'],
+    'Ainda não tem barba pra fazer, chefe. Volta daqui a uns anos!': ['No beard to trim yet, boss. Come back in a few years!', 'Todavía no hay barba para hacer, jefe. ¡Vuelve en unos años!', 'Non c’è ancora barba da fare, capo. Torna tra qualche anno!', 'Pas encore de barbe à tailler, chef. Reviens dans quelques années !'],
+    'Girar a cadeira': ['Spin the chair', 'Girar la silla', 'Gira la poltrona', 'Tourner le fauteuil'],
+    'Arraste para girar': ['Drag to spin', 'Arrastra para girar', 'Trascina per girare', 'Fais glisser pour tourner'],
+    'Girar para a esquerda': ['Spin left', 'Girar a la izquierda', 'Gira a sinistra', 'Tourner à gauche'],
+    'Girar para a direita': ['Spin right', 'Girar a la derecha', 'Gira a destra', 'Tourner à droite'],
     'E MAIS...': ['AND MORE...', 'Y MÁS...', 'E ALTRI...', 'ET PLUS...'],
   };
   Object.assign(TRAD, {
@@ -207,12 +214,19 @@
 #bbPainel .pxBtn[disabled] { opacity: 0.5; }
 #bbPainel .bVazio { margin: 12px 4px; font: 400 12px/1.4 system-ui, sans-serif; opacity: 0.85; }
 #bbPainel .bMsg { margin: 0 0 0 14px; min-height: 15px; font: 400 12px/1.3 system-ui, sans-serif; color: #ffd27a; }
-#bbPainel .bFim { margin-left: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }`;
+#bbPainel .bFim { margin-left: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+/* (7.6.16) girar a cadeira: arrastar na parte livre da tela (onde está o jogador) ou os botões embaixo */
+#bbArrasta { position: fixed; z-index: 11; left: 0; top: calc(52px + env(safe-area-inset-top, 0px)); bottom: calc(64px + env(safe-area-inset-bottom, 0px)); right: min(46vw, 400px); touch-action: none; cursor: grab; }
+#bbGiro { position: fixed; z-index: 12; left: max(10px, env(safe-area-inset-left, 0px)); right: min(46vw, 400px); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: center; gap: 8px; --mx-ink: #2a1206; color: #fff0c8; pointer-events: none; }
+#bbGiro .pxBtn { --p: var(--p2, 2px); pointer-events: auto; width: 46px; min-width: 0; height: 40px; font-size: 16px; padding: 0; }
+#bbGiro span { font: 700 11px/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 2px 0 #2a1206; text-align: center; }`;
   function estilo() { if (document.getElementById('bbCss')) return; const st = document.createElement('style'); st.id = 'bbCss'; st.textContent = CSS; document.head.appendChild(st); }
   const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function criar(api) {
     const S = api.S, T_ = (t) => T(t), Tf_ = (t, ...a) => Tf(t, ...a);
+    // (7.6.16) a barba só existe no PRESENTE (depois da peneira "dois anos depois"); antes disso ela ainda está crescendo
+    const presente = () => { const d = S() && S().dados; return !!(d && d.pro && d.pro.presente); };
     const M = { R: null, B: null, T: null, cortando: 0, fios: [], tTes: 0, quadro: null, tesoura: null, pente: null, cadeiraM: null, anim: null };
     const dadosB = () => { const d = S().dados; d.barbearia = d.barbearia || { conheceu: false, cortes: [] }; d.barbearia.cortes = d.barbearia.cortes || []; d.barbearia.barbas = d.barbearia.barbas || []; return d.barbearia; };
     const hora = () => S().dados.hora;
@@ -377,13 +391,33 @@
     }
     // o PAINEL: Cabelo | Barba (barba só para personagem masculino) e três abas em cada; tocar num item já mostra no jogador.
     //   Dá para escolher corte E barba na mesma sentada (paga a soma). Resolve com { cabelo, barba } (o que mudou) ou null (desistiu).
-    function fecharPainel() { const el = document.getElementById('bbPainel'); if (el) el.remove(); }
+    function fecharPainel() { for (const id of ['bbPainel', 'bbGiro', 'bbArrasta']) { const el = document.getElementById(id); if (el) el.remove(); } pararGiro(); }
+    // (7.6.16) GIRAR A CADEIRA durante a escolha: o jogador gira junto (dá para ver o corte de lado e a nuca). Arrastar a tela ou os
+    //   botões ◀ ▶ (45° por toque, suave). Ao fechar o painel a cadeira volta de frente para a sala.
+    const BASE_CAD = -Math.PI / 2;
+    function aplicarGiro(a) { girarCadeira(BASE_CAD + a); const J = S().jog; if (J && J.sentado && M.cadeira) { J.yaw = J.yawAlvo = M.cadeira.yaw; } }
+    function pararGiro() { if (M.giro) { cancelAnimationFrame(M.giro.raf); M.giro = null; aplicarGiro(0); } }
+    function montarGiro() {
+      pararGiro();
+      const G = M.giro = { ang: 0, alvo: 0, raf: 0, arr: null };
+      const ar = document.createElement('div'); ar.id = 'bbArrasta'; ar.setAttribute('aria-label', T_('Arraste para girar'));
+      const gi = document.createElement('div'); gi.id = 'bbGiro';
+      gi.innerHTML = '<button type="button" class="pxBtn" data-g="-1" aria-label="' + escH(T_('Girar para a esquerda')) + '">◀</button><span>' + escH(T_('Girar a cadeira')) + '</span><button type="button" class="pxBtn" data-g="1" aria-label="' + escH(T_('Girar para a direita')) + '">▶</button>';
+      const raiz = document.getElementById('raizJogo') || document.body; raiz.appendChild(ar); raiz.appendChild(gi);
+      gi.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (typeof Som !== 'undefined' && Som.clique) Som.clique(); G.alvo = Math.round(G.alvo / (Math.PI / 4)) * (Math.PI / 4) + Number(b.dataset.g) * Math.PI / 4; };
+      ar.addEventListener('pointerdown', (e) => { G.arr = { x: e.clientX, a: G.ang }; try { ar.setPointerCapture(e.pointerId); } catch (er) { /* ok */ } ar.style.cursor = 'grabbing'; });
+      ar.addEventListener('pointermove', (e) => { if (!G.arr) return; G.ang = G.alvo = G.arr.a + (e.clientX - G.arr.x) * 0.012; });
+      const solta = () => { G.arr = null; ar.style.cursor = 'grab'; }; ar.addEventListener('pointerup', solta); ar.addEventListener('pointercancel', solta);
+      const passo = () => { if (M.giro !== G) return; if (!G.arr) G.ang += (G.alvo - G.ang) * 0.18; aplicarGiro(G.ang); G.raf = requestAnimationFrame(passo); };
+      G.raf = requestAnimationFrame(passo);
+    }
     function painel(antes) {
       estilo();
       return new Promise((fim) => {
         const s = S(), el = document.createElement('div'); el.id = 'bbPainel';
         (document.getElementById('raizJogo') || document.body).appendChild(el);
         const comBarba = !fem();
+        montarGiro();
         let modo = 'cabelo', aba = 'padrao', msg = T_('Toque num corte para ver como fica.');
         const sel = { cabelo: null, barba: null };
         const lista = () => { const Tp = TIPOS[modo]; return aba === 'padrao' ? Tp.padroes() : aba === 'meus' ? Tp.meus() : Tp.especiais(); };
@@ -396,14 +430,15 @@
         const render = (manter) => {
           const ant = el.querySelector('.bCorpo'), sc = manter && ant ? ant.scrollTop : 0, L = lista();
           let corpo;
-          if (!L.length) corpo = '<p class="bVazio">' + escH(aba === 'especiais' ? T_('Os especiais ainda estão chegando. Volta daqui a pouco!') : '') + '</p>';
+          if (modo === 'barba' && !presente()) corpo = '<p class="bVazio">' + escH(T_('A barba ainda está crescendo! Ela só aparece quando a história chegar no presente.')) + '</p>';   // (7.6.16) antes do presente não tem barba para fazer
+          else if (!L.length) corpo = '<p class="bVazio">' + escH(aba === 'especiais' ? T_('Os especiais ainda estão chegando. Volta daqui a pouco!') : '') + '</p>';
           else if (modo === 'barba' && aba !== 'especiais') {                // barba e bigodinho separados (como no criador)
             corpo = [['barba', 'Barba'], ['bigode', 'Só bigodinho']].map(([g, n]) => { const sub = L.filter((c) => (ESTILOS_BARBA[c.i].grupo || 'barba') === g); return sub.length ? '<p class="bSub">' + escH(T_(n)) + '</p><div class="bGrade">' + sub.map(botao).join('') + '</div>' : ''; }).join('');
           } else corpo = '<div class="bGrade">' + L.map(botao).join('') + '</div>';
           const p = custo('cabelo') + custo('barba');
           el.innerHTML = '<p class="bTit">' + escH(T_('Barbearia do Toninho')) + '</p><p class="bGrana">' + escH(Tf_('Você tem {0} fakes', s.dados.fakes)) + '</p>'
             + (comBarba ? '<div class="bModo">' + [['cabelo', 'Cabelo'], ['barba', 'Barba e bigode']].map(([k, n]) => '<button type="button" class="pxBtn' + (modo === k ? ' on' : '') + '" data-modo="' + k + '">' + escH(T_(n)) + '</button>').join('') + '</div>' : '')
-            + '<div class="bAbas">' + [['padrao', 'Padrão'], ['meus', modo === 'barba' ? 'Minhas barbas' : 'Meus cortes'], ['especiais', 'Especiais']].map(([k, n]) => '<button type="button" class="pxBtn' + (aba === k ? ' on' : '') + '" data-aba="' + k + '">' + escH(T_(n)) + '</button>').join('') + '</div>'
+            + (modo === 'barba' && !presente() ? '' : '<div class="bAbas">' + [['padrao', 'Padrão'], ['meus', modo === 'barba' ? 'Minhas barbas' : 'Meus cortes'], ['especiais', 'Especiais']].map(([k, n]) => '<button type="button" class="pxBtn' + (aba === k ? ' on' : '') + '" data-aba="' + k + '">' + escH(T_(n)) + '</button>').join('') + '</div>')
             + '<div class="bCorpo">' + corpo + '</div>'
             + '<p class="bMsg">' + escH(msg) + '</p>'
             + '<div class="bFim"><button type="button" class="pxBtn" data-fim="nao">' + escH(T_('Desistir')) + '</button><button type="button" class="pxBtn pxPrim" data-fim="sim"' + (muda() ? '' : ' disabled') + '>' + escH(p ? Tf_('Cortar · {0} fakes', p) : T_('Cortar · grátis')) + '</button></div>';
@@ -413,7 +448,7 @@
         el.onclick = (e) => {
           const bt = e.target.closest('button'); if (!bt || bt.disabled) return;
           if (typeof Som !== 'undefined' && Som.clique) Som.clique();
-          if (bt.dataset.modo) { modo = bt.dataset.modo; aba = 'padrao'; msg = modo === 'barba' ? T_('Toque numa barba para ver como fica.') : T_('Toque num corte para ver como fica.'); render(false); return; }
+          if (bt.dataset.modo) { modo = bt.dataset.modo; aba = 'padrao'; msg = modo === 'barba' ? (presente() ? T_('Toque numa barba para ver como fica.') : T_('Ainda não tem barba pra fazer, chefe. Volta daqui a uns anos!')) : T_('Toque num corte para ver como fica.'); render(false); return; }
           if (bt.dataset.aba) { aba = bt.dataset.aba; render(false); return; }
           if (bt.dataset.fim === 'nao') { el.onclick = null; fim(null); return; }
           if (bt.dataset.fim === 'sim') {

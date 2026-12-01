@@ -827,7 +827,7 @@
     "O cinema do Herick.": ["Herick’s cinema.", "El cine de Herick.", "Il cinema di Herick.", "Le cinéma de Herick."],
     "O cinema que paga a gente pra ver filme! A Joana da bilheteria é um amor, ela quer escrever roteiro, sabia?": ["The cinema that pays us to watch movies! Joana at the ticket booth is a sweetheart, she wants to write screenplays, did you know?", "¡El cine que nos paga por ver películas! Joana, la de la boletería, es un amor, quiere escribir guiones, ¿sabías?", "Il cinema che ci paga per guardare i film! Joana della biglietteria è un tesoro, vuole scrivere sceneggiature, lo sapevi?", "Le cinéma qui nous paie pour regarder des films ! Joana, à la billetterie, est adorable, elle veut écrire des scénarios, tu savais ?"],
     "A pizzaria Forno a Lenha.": ["The Wood Oven pizzeria.", "La pizzería Horno a Leña.", "La pizzeria Forno a Legna.", "La pizzeria Feu de Bois."],
-    "A massa é receita da avó do Mário! A Carla é que faz hoje, e ela sonha em ir pra Itália.": ["The dough is Mário’s grandma’s recipe! Carla is the one who makes it now, and she dreams of going to Italy.", "¡La masa es receta de la abuela de Mário! Ahora la hace Carla, y ella sueña con ir a Italia.", "L’impasto è la ricetta della nonna di Mário! Adesso lo fa Carla, che sogna di andare in Italia.", "La pâte, c’est la recette de la grand-mère de Mário ! C’est Carla qui la fait maintenant, et elle rêve d’aller en Italie."],
+    "A massa é receita da avó do Mário! Quem faz hoje é a Carla. Ela anda tão cansada, coitada... trabalha demais.": ["The dough is Mário’s grandma’s recipe! Carla is the one who makes it now. She’s been so tired lately, poor thing... she works too much.", "¡La masa es receta de la abuela de Mário! Ahora la hace Carla. Anda tan cansada, pobre... trabaja demasiado.", "L’impasto è la ricetta della nonna di Mário! Adesso lo fa Carla. È così stanca ultimamente, poverina... lavora troppo.", "La pâte, c’est la recette de la grand-mère de Mário ! C’est Carla qui la fait maintenant. Elle est tellement fatiguée ces temps-ci, la pauvre... elle travaille trop."],
     "Nenhum. Essa cidade não tem nada.": ["None. This town has nothing.", "Ninguno. Esta ciudad no tiene nada.", "Nessuno. Questa città non ha niente.", "Aucun. Cette ville n’a rien."],
     "Nada? Tem um monte de gente boa aqui... você só não deu chance ainda.": ["Nothing? There are lots of good people here... you just haven’t given them a chance yet.", "¿Nada? Hay un montón de gente buena aquí... solo que todavía no le diste una oportunidad.", "Niente? Qui c’è un sacco di brava gente... solo che non le hai ancora dato una possibilità.", "Rien ? Il y a plein de gens bien ici... tu ne leur as juste pas encore laissé une chance."],
     "Você já conheceu a Rosa, do mercado? Ela sabe de tudo que acontece na cidade antes de todo mundo!": ["Have you met Rosa from the market? She knows everything that happens in town before anyone else!", "¿Ya conociste a Rosa, la del mercado? ¡Se entera de todo lo que pasa en la ciudad antes que nadie!", "Hai già conosciuto Rosa del supermercato? Sa tutto quello che succede in città prima di tutti!", "Tu as déjà rencontré Rosa, du supermarché ? Elle sait tout ce qui se passe en ville avant tout le monde !"],
@@ -901,6 +901,7 @@
     "Na semana eu fico na cidade vizinha, por causa da faculdade. Fim de semana é na casa da minha avó, aqui. Ela vem ver o racha sempre que pode e no fim me diz tudo que eu errei.": ["During the week I stay in the next town, because of college. Weekends are at my grandma’s, here. She comes to watch the game whenever she can and afterwards tells me everything I did wrong.", "Entre semana me quedo en la ciudad vecina, por la facultad. El fin de semana estoy en casa de mi abuela, aquí. Viene a ver el picadito siempre que puede y al final me dice todo lo que hice mal.", "In settimana sto nella città vicina, per l’università. Il weekend sono da mia nonna, qui. Viene a vedere la partitella quando può e alla fine mi dice tutto quello che ho sbagliato.", "En semaine, je reste dans la ville voisine, pour la fac. Le week-end, je suis chez ma grand-mère, ici. Elle vient voir le match dès qu’elle peut et à la fin, elle me dit tout ce que j’ai raté."],
     "Cafeteria fechada no fim de semana. Abre segunda às 8h.": ["Café closed on weekends. Opens Monday at 8 AM.", "Cafetería cerrada el fin de semana. Abre el lunes a las 8h.", "Caffetteria chiusa nel weekend. Apre lunedì alle 8.", "Café fermé le week-end. Ouvre lundi à 8 h."],
     "Casa da avó da Júlia": ["Júlia’s grandma’s house", "Casa de la abuela de Júlia", "Casa della nonna di Júlia", "Maison de la grand-mère de Júlia"],
+    "Casa da Carla": ["Carla’s house", "Casa de Carla", "Casa di Carla", "Maison de Carla"],
     "Entrar na casa da Lúcia": ["Go into Lúcia’s house", "Entrar en la casa de Lúcia", "Entrare in casa di Lúcia", "Entrer chez Lúcia"],
     "Você ainda não é tão próximo da Lúcia para entrar na casa dela.": ["You’re not close enough to Lúcia yet to go into her house.", "Todavía no eres tan cercano a Lúcia como para entrar en su casa.", "Non sei ancora abbastanza vicino a Lúcia per entrare in casa sua.", "Tu n’es pas encore assez proche de Lúcia pour entrer chez elle."],
     "Você ainda não é tão próxima da Lúcia para entrar na casa dela.": ["You’re not close enough to Lúcia yet to go into her house.", "Todavía no eres tan cercana a Lúcia como para entrar en su casa.", "Non sei ancora abbastanza vicina a Lúcia per entrare in casa sua.", "Tu n’es pas encore assez proche de Lúcia pour entrer chez elle."],
@@ -2133,7 +2134,7 @@
         [440, 600, -1], [492, 600, -1], [544, 600, -1], [648, 600, -1], [700, 600, -1], [752, 600, -1], [804, 600, -1],
         [440, 656, 1], [492, 656, 1], [544, 656, 1], [648, 656, 1], [700, 656, 1], [752, 656, 1],
         [170, 510, 1], [222, 510, 1], [30, 510, 1]];
-      const DONOS = { '824,150': 'cadu', '544,656': 'rosa', '752,600': 'diego', '700,600': 'fernanda', '492,600': 'avoJulia' };   // (7.6.12) a avó da Júlia (julia.js)          // o Cadu mora pertinho do mercado; a Rosa, do outro lado da avenida; (6.3.0) o Diego e a Fernanda (da academia), cada um na sua casa
+      const DONOS = { '824,150': 'cadu', '544,656': 'rosa', '752,600': 'diego', '700,600': 'fernanda', '492,600': 'avoJulia', '440,656': 'carla' };   // (7.6.16) a Carla (carla.js), do lado do píer   // (7.6.12) a avó da Júlia (julia.js)          // o Cadu mora pertinho do mercado; a Rosa, do outro lado da avenida; (6.3.0) o Diego e a Fernanda (da academia), cada um na sua casa
       for (const [l, t, f] of lista) casa(R(l, t, 34, 26), f, cores[Math.floor(rnd() * cores.length)], rnd, false, l === 804 && t === 600 ? 'valdemar' : null, DONOS[l + ',' + t]);   // a casa do seu Valdemar é a [804, 600]
       casa(R(82, 148, 36, 28), 1, '#f6e7c8', rnd, 'joao');              // casa do João
       casa(R(596, 598, 36, 28), -1, '#cfe3f2', rnd, 'alves');          // casa dos Alves
@@ -2978,7 +2979,8 @@
     return d.atributos;
   }
   // o jogador na partida da cidade tem 16 anos, como na cidade e na Fase 2: sem barba (antes vinha a aparência do criador, com a barba)
-  function aparenciaNaPartida() { return Object.assign(personagemAparencia(), { barba: 0 }); }
+  //   (7.6.16) depois do salto para o presente (18 anos) a barba do criador aparece (personagem masculino)
+  function aparenciaNaPartida() { const ap = personagemAparencia(), barba = !fem() && S && S.dados && S.dados.pro && S.dados.pro.presente ? ap.barba | 0 : 0; return Object.assign(ap, { barba }); }
   // altura do topo do cabelo (o boneco tem a mesma altura em todo mundo; quem parece mais alto é o cabelo)
   function topoCabelo(estilo) { const e = ESTILOS_CABELO[estilo | 0]; const t = e && e.caixas.length ? Math.max(...e.caixas.map((c) => c[4] + c[1] / 2)) : 0; return Math.max(1.88, t); }
   // a Júlia do outro time com a mesma altura do jogador: o penteado dela (de menina) cujo topo fica mais perto do topo do cabelo dele
@@ -4344,7 +4346,7 @@
     if (!m) {
       const ap = PERSONAGEM.aparencia || {};
       opt = { camisa: '#3a64b8', listra: '#f2f2ee', gola: '#f2f2ee', calcao: '#8c9199', meia: ap.pele || '#946042', sola: '#e6e6e0', corTexto: '#F2F2EE', numero: '', nome: ' ', fundoNome: 'rgba(0,0,0,0)',
-        barba: 0, manga: 0, meiao: 1, labio: ap.labio == null ? 3 : ap.labio, cabecao: 1.08, escala: 0.9, pele: ap.pele || '#946042', cabelo: ap.cabelo || '#1C140F', estilo: ap.estilo | 0, rosto: ap.rosto | 0, corBarba: ap.cabelo || '#1C140F', enfeites: ap.enfeites || null };
+        barba: aparenciaNaPartida().barba, manga: 0, meiao: 1, labio: ap.labio == null ? 3 : ap.labio, cabecao: 1.08, escala: 0.9, pele: ap.pele || '#946042', cabelo: ap.cabelo || '#1C140F', estilo: ap.estilo | 0, rosto: ap.rosto | 0, corBarba: ap.corBarba || ap.cabelo || '#1C140F', enfeites: ap.enfeites || null };   // (7.6.16) barba só no presente
       if (extra) Object.assign(opt, extra);   // (7.1.10) provando chuteira na Golaço Esportes
       m = makeAthlete(opt); m.etiqueta.visible = false; m.sombra.visible = false;
     }
@@ -5162,7 +5164,7 @@
     for (const nome in ent) if (ent[nome] && RP[nome] && NOME_LUGAR[nome]) rotulo(RP[nome].x, RP[nome].z, T(NOME_LUGAR[nome]));
     for (const cs of S.casas || []) {
       const k = cs.marca || cs.especial; if (!k) continue;                // (7.5.11) a casa dos Alves é "especial", não "marca"
-      const nome = k === 'valdemar' ? T('Seu Valdemar') : (S.dados.casasConhecidas[k] ? (k === 'avoJulia' ? T('Casa da avó da Júlia') : k === 'alves' ? T('Casa da Lúcia') : NOME_CASA[k]) : null);
+      const nome = k === 'valdemar' ? T('Seu Valdemar') : (S.dados.casasConhecidas[k] ? (k === 'avoJulia' ? T('Casa da avó da Júlia') : k === 'alves' ? T('Casa da Lúcia') : k === 'carla' ? (S.dados.carla && S.dados.carla.loja ? 'Carla’s Pizza' : T('Casa da Carla')) : NOME_CASA[k]) : null);   // (7.6.16) a casa da Carla vira a Carla's Pizza
       if (nome) rotulo(cs.x, cs.z, nome);
     }
     if (S.marca) { const mx = X(S.marca.x), mz = Z(S.marca.z); g.fillStyle = S.dados.corMarca || CORES_MARCA[0]; g.strokeStyle = '#2a1206'; g.lineWidth = 2; g.beginPath(); g.arc(mx, mz, 7, 0, Math.PI * 2); g.fill(); g.stroke(); g.beginPath(); g.moveTo(mx - 4, mz + 9); g.lineTo(mx + 4, mz + 9); g.lineTo(mx, mz + 16); g.closePath(); g.fill(); }
@@ -5602,7 +5604,7 @@
         v.push({ x: e.x, z: e.z, r: e.r, txt: T(e.txt), fn: e.acao === 'ficha' ? abrirFicha : e.acao === 'farmacia' ? abrirFarmacia : e.acao === 'caixa' ? falarComLucia : async () => {}, y: 2.4 });   // acao:'caixa' = caixa da cafeteria (Lúcia Alves)
       }
       alvosTurno(v);
-    } else if (S.interiores) { alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.joaoMod) try { S.joaoMod.alvos(v); } catch (e) { console.warn('[Cidade] joão:', e); } if (S.valMod) try { S.valMod.alvos(v); } catch (e) { console.warn('[Cidade] valdemar:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
+    } else if (S.interiores) { alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.joaoMod) try { S.joaoMod.alvos(v); } catch (e) { console.warn('[Cidade] joão:', e); } if (S.valMod) try { S.valMod.alvos(v); } catch (e) { console.warn('[Cidade] valdemar:', e); } if (S.carlaMod) try { S.carlaMod.alvos(v); } catch (e) { console.warn('[Cidade] carla:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
       if (P.nome === 'cinema' && !cinemaAberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Cinema fechado. Abre às 6h.'), fn: async () => {}, y: 3 }); continue; }   // o cinema abre das 6h às 22h
       if (P.nome === 'barbearia' && !(S.barbearia && S.barbearia.aberto())) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.barbearia ? T('Barbearia fechada. Abre às 8h.') : T('Barbearia'), fn: async () => {}, y: 3 }); continue; }   // a barbearia abre das 8h às 20h (sem o barbearia.js, só o nome)
       if (P.nome === 'pizzaria' && S.pizzaria && !S.pizzaria.aberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Pizzaria fechada. Abre às 17h.'), fn: async () => {}, y: 3 }); continue; }   // (6.1.0) a pizzaria abre das 17h à meia-noite
@@ -6202,7 +6204,7 @@
   function apiJulia() {
     return Object.assign(apiFds(), { apJulia, fut, fsal, BIEL, bielNaHora, horaFutsalHoje, chegarDeFora, irEmbora, rotaGente, caminhoRede, sintetico, PRACA_C, LAGO, trilhaLago, DEQUE_OESTE, PIER, LANCHE,
       PONTO: { x: -114.6, z: 9.0 }, apFixa, lojaAberta, definirMarca, mostrarMissao, recolherMissao, liberar, preto, esperar, aviso, andar, sairDoLugar, entrarEm, marcarArrogancia,
-      namorandoLucia: () => !!(S.dados && S.dados.namorando), namorandoJoao: () => !!(S.dados && S.dados.joao && S.dados.joao.namorando), DIAS_SEM, fmtHora, H_ACORDAR, Musica: typeof Musica !== 'undefined' ? Musica : null, recado,
+      namorandoLucia: () => !!(S.dados && S.dados.namorando), namorandoJoao: () => !!(S.dados && S.dados.joao && S.dados.joao.namorando), namorandoCarla: () => !!(S.dados && S.dados.carla && S.dados.carla.namorando), DIAS_SEM, fmtHora, H_ACORDAR, Musica: typeof Musica !== 'undefined' ? Musica : null, recado,
       rodas: () => rodas(), cenaNoLimpo: () => { for (const A of S.npcs) if (A && !A.oculto && A.tipo === 'anda') A.fantasma = 2; } });
   }
   // (7.6.14) o que o joao.js (o João fora do racha: o degrau, o fim de semana, os encontros, as cenas e o namoro) usa daqui
@@ -6213,6 +6215,10 @@
   function apiValdemar() {
     return Object.assign(apiJoao(), { apValdemar, CEMITERIO, loja: () => S.loja, casaValdemar: () => S.casaValdemar, valdemarCidade: () => S.valdemar, PORTA_BAR_V,
       iconePx, darLanche, tirarLanche, sentar, portaCasa, abrirPorta, atendimento, semente, diaSemanaDe, coracoes, snapValdemar });
+  }
+  // (7.6.16) o que o carla.js (a Carla fora da pizzaria: a rotina, as cenas, os encontros e a Carla's Pizza) usa daqui
+  function apiCarla() {
+    return Object.assign(apiValdemar(), { casaCarla: () => (S.casas || []).find((c) => c.especial === 'carla') || null, somDinheiro, mostrarDinheiro, gastoNaTela });
   }
   // REFAZ o boneco do jogador com a aparência atual (PERSONAGEM.aparencia: corte novo na barbearia) e a roupa salva; troca no mesmo lugar
   //   (7.1.10) extra = { chuteira } → o boneco sai com essa chuteira (provar na Golaço Esportes); sem extra volta ao normal
@@ -6990,7 +6996,7 @@
     ops.push(['papo', T('Conversar')]);
     if (jogosMistos().length) ops.push(['jogar', T('Convidar para jogar')]);
     if (Amizade.valor('lucia') >= 50 && !encontroMarcado()) ops.push(['sair', T('Chamar para sair')]);
-    if (Amizade.valor('lucia') >= 100 && !d.namorando && !(d.julia && d.julia.namorando) && !(d.joao && d.joao.namorando)) ops.push(['namoro', T('Pedir em namoro')]);   // (6.6.18) 100 corações · (7.6.12) não namorando a Júlia · (7.6.14) nem o João
+    if (Amizade.valor('lucia') >= 100 && !d.namorando && !(d.julia && d.julia.namorando) && !(d.joao && d.joao.namorando) && !(d.carla && d.carla.namorando)) ops.push(['namoro', T('Pedir em namoro')]);   // (6.6.18) 100 corações · (7.6.12) não namorando a Júlia · (7.6.14) nem o João
     ops.push(['tchau', T('Tchau')]);
     if (ab && ab.l) await fala('lucia', ab.l);
     const r = await Escolha.mostrar(ab && ab.l ? ab.l : ab && ab.est === 'neg' ? T('O que você quer?') : T('Oi! O que vai ser hoje?'), ops.map((o) => o[1]));
@@ -7105,7 +7111,7 @@
     // a cidade de verdade (os lugares e quem está neles), a vida dela e os sonhos: { p, ops: [[resposta, ela]...], c: [GROSSERIA, ela] }
     { p: 'E aí, já deu uma volta pela cidade? Qual lugar você mais gostou até agora?', ops: [['A lanchonete do seu Valdemar.', 'O seu Valdemar reclama de tudo, mas guarda o último pão de queijo pra quem ele gosta. Se ele te guardar um, é sinal de amizade!'],
       ['O lago do Sapo Cururu.', 'Lá é lindo no fim da tarde! O seu Bené jura que tem um pirarucu gigante lá. Eu nunca vi, mas também nunca duvidei.'], ['O cinema do Herick.', 'O cinema que paga a gente pra ver filme! A Joana da bilheteria é um amor, ela quer escrever roteiro, sabia?'],
-      ['A pizzaria Forno a Lenha.', 'A massa é receita da avó do Mário! A Carla é que faz hoje, e ela sonha em ir pra Itália.']], c: ['Nenhum. Essa cidade não tem nada.', 'Nada? Tem um monte de gente boa aqui... você só não deu chance ainda.'] },
+      ['A pizzaria Forno a Lenha.', 'A massa é receita da avó do Mário! Quem faz hoje é a Carla. Ela anda tão cansada, coitada... trabalha demais.']], c: ['Nenhum. Essa cidade não tem nada.', 'Nada? Tem um monte de gente boa aqui... você só não deu chance ainda.'] },
     { p: 'Você já conheceu a Rosa, do mercado? Ela sabe de tudo que acontece na cidade antes de todo mundo!', ops: [['Já! Ela fala muito, né?', 'Fala! Mas ela é um doce. Estuda enfermagem de noite e ainda chega sorrindo no caixa.'], ['Ainda não.', 'Passa lá! Em cinco minutos ela te conta a vida da cidade inteira, haha.']], c: ['Fofoqueira desse jeito? Prefiro distância.', 'Ela não é fofoqueira, ela é... bem informada. Hunf.'] },
     { p: 'Sabia que eu moro sozinha? Minha família ficou no interior. Às vezes bate uma saudade...', ops: [['Deve ser difícil.', 'É... mas aí eu ligo pra minha mãe e ela me manda receita de bolo pelo telefone. Ajuda!'], ['Você é corajosa.', 'Você acha? Eu vim pra cá com uma mala e um sonho. Ainda tô construindo o resto.']], c: ['Ninguém mandou sair de casa.', 'Eu sei... mas eu quis tentar. Não precisava falar assim.'] },
     { p: 'Posso te contar um sonho meu? Um dia eu quero ter a minha própria cafeteria, com o meu nome na fachada.', ops: [['Você vai conseguir!', 'Ai, obrigada! Já até desenhei o cardápio num caderninho. Tem um café com o nome do Grão, haha.'], ['Qual vai ser o nome?', '"Café da Lúcia" é muito óbvio, né? Tô pensando em "Grão de Afeto". Gostou?']], c: ['Com esse salário? Vai sonhando.', 'É por isso que se chama sonho. Mas eu vou chegar lá, você vai ver.'] },
@@ -10164,7 +10170,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (S.fds) try { S.fds.tick(dt); } catch (e) { if (!S.erroFds) { S.erroFds = true; console.warn('[Cidade] fim de semana:', e); } }   // (7.6.12) a Lúcia no sábado e no domingo
         if (S.julia) try { S.julia.tick(dt); } catch (e) { if (!S.erroJulia) { S.erroJulia = true; console.warn('[Cidade] júlia:', e); } }
         if (S.joaoMod) try { S.joaoMod.tick(dt); } catch (e) { if (!S.erroJoao) { S.erroJoao = true; console.warn('[Cidade] joão:', e); } }
-        if (S.valMod) try { S.valMod.tick(dt); } catch (e) { if (!S.erroVal) { S.erroVal = true; console.warn('[Cidade] valdemar:', e); } }   // (7.6.15) o seu Valdemar fora do balcão   // (7.6.14) o João fora do racha   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
+        if (S.valMod) try { S.valMod.tick(dt); } catch (e) { if (!S.erroVal) { S.erroVal = true; console.warn('[Cidade] valdemar:', e); } }
+        if (S.carlaMod) try { S.carlaMod.tick(dt); } catch (e) { if (!S.erroCarla) { S.erroCarla = true; console.warn('[Cidade] carla:', e); } }   // (7.6.16) a Carla fora da pizzaria   // (7.6.15) o seu Valdemar fora do balcão   // (7.6.14) o João fora do racha   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
         if (S.varzea) try { S.varzea.tick(dt); } catch (e) { if (!S.erroVz) { S.erroVz = true; console.warn('[Cidade] várzea:', e); } }
         if (S.torneios) try { S.torneios.tick(dt); } catch (e) { if (!S.erroTn) { S.erroTn = true; console.warn('[Cidade] torneios:', e); } }   // os torneios do sintético e do futsal   // o campeonato de várzea (olheiro, torcida, rodadas)
         if (S.serieb) try { S.serieb.tick(dt); } catch (e) { if (!S.erroSb) { S.erroSb = true; console.warn('[Cidade] série B:', e); } }   // a peneira e a carreira profissional (ônibus, hábitos, rodadas)
@@ -10204,6 +10211,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (S.julia) try { S.julia.limpar(); } catch (e) { console.warn('[Cidade] júlia:', e); }
     if (S.joaoMod) try { S.joaoMod.limpar(); } catch (e) { console.warn('[Cidade] joão:', e); }
     if (S.valMod) try { S.valMod.limpar(); } catch (e) { console.warn('[Cidade] valdemar:', e); }
+    if (S.carlaMod) try { S.carlaMod.limpar(); } catch (e) { console.warn('[Cidade] carla:', e); }
     if (S.treinoMod) try { S.treinoMod.limpar(); } catch (e) { console.warn('[Cidade] treino:', e); }
     for (const m of S.meus) ATLETAS.delete(m);
     if (S.dentro && S.grupo && S.grupo !== S.grupoCidade) { scene.remove(S.grupo); S.grupo.traverse((o) => { if (o.geometry && o.geometry !== SHADOW_GEO) o.geometry.dispose(); }); S.grupo = S.grupoCidade; }
@@ -10268,6 +10276,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('julia').then((m) => { if (S && m && m.criar) S.julia = m.criar(apiJulia()); }, (e) => console.warn('[Cidade] julia.js não veio:', e)));
       mods.push(Fases.carregar('joao').then((m) => { if (S && m && m.criar) S.joaoMod = m.criar(apiJoao()); }, (e) => console.warn('[Cidade] joao.js não veio:', e)));
       mods.push(Fases.carregar('valdemar').then((m) => { if (S && m && m.criar) { S.valMod = m.criar(apiValdemar()); try { snapValdemar(); } catch (e) { /* ainda sem o boneco */ } } }, (e) => console.warn('[Cidade] valdemar.js não veio:', e)));   // (7.6.15) o seu Valdemar: o fim de semana, a segunda no cemitério, a reforma e o campeonato   // (7.6.14) o João: a rotina, os encontros, as cenas   // (7.6.12) a Júlia   // os encontros seguintes com a Lúcia, a casa dela, os bolos
+      mods.push(Fases.carregar('carla').then((m) => { if (S && m && m.criar) S.carlaMod = m.criar(apiCarla()); }, (e) => console.warn('[Cidade] carla.js não veio:', e)));   // (7.6.16) a Carla
       mods.push(Fases.carregar('varzea').then((m) => { if (S && m && m.criar) S.varzea = m.criar(apiVarzea()); }, (e) => console.warn('[Cidade] varzea.js não veio:', e)));
       mods.push(Fases.carregar('torneios').then((m) => { if (S && m && m.criar) S.torneios = m.criar(apiTorneios()); }, (e) => console.warn('[Cidade] torneios.js não veio:', e)));   // os torneios do sintético e do futsal
       mods.push(Fases.carregar('serieb').then((m) => { if (S && m && m.criar) S.serieb = m.criar(apiSerieB()); }, (e) => console.warn('[Cidade] serieb.js não veio:', e)));   // a peneira e o Brasileirão B   // o campeonato de várzea   // a barbearia (cortes da loja)
