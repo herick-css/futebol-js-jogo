@@ -563,6 +563,11 @@
     // o jogador trabalha HOJE no caixa? (se não: outro emprego, fim de semana ou 1º dia → o Cadu cobre o 2º turno)
     const jogadorTrabalhaHoje = () => ehMeuEmprego() && !fimDeSemana() && (S().dados.dia || 1) >= 2;
     const rosaLiberadaHoje = () => { const L = dadosM().rosaLib; return !!(L && L.dia === S().dados.dia); };
+    // (7.6.18) o rosa.js: a rua dela é de lá; terça e quinta de estágio ela sai até as 16h; depois dos 100 ela é enfermeira e o caixa é da CAIXA NOVA (não conversa)
+    const rosaMod = () => { const s = S(); return s && s.rosaMod ? s.rosaMod : null; };
+    const rosaCedo = () => { const r = rosaMod(); try { return !!(r && r.saiCedo && r.saiCedo()); } catch (e) { return false; } };
+    const rosaSaiu = () => { const r = rosaMod(); try { return !!(r && r.saiuDoMercado && r.saiuDoMercado()); } catch (e) { return false; } };
+    const nomeCaixa = () => (rosaSaiu() ? T('Caixa nova') : T('Rosa'));
     const salario = () => PAGA + (dadosM().aumento ? AUMENTO : 0);
 
     // ---------------------------------------------------------------- as pessoas do mercado (modelos)
@@ -576,12 +581,12 @@
       const A = api.atorDe(m, opt, 'parado'); A.vel = 1.5; return A;
     }
     function criarRosa() {
-      const s = S(), ap = Object.assign(gerarAparencia(7310, 'F'), { pele: PELES_FITZ[2].cor });
+      const gen = rosaSaiu(), s = S(), ap = gen ? Object.assign(gerarAparencia(7466, 'F'), { pele: PELES_FITZ[4].cor }) : Object.assign(gerarAparencia(7310, 'F'), { pele: PELES_FITZ[2].cor });   // (7.6.18) depois dos 100: a caixa nova
       let m = null, opt = null;
       try { if (s.f2 && s.f2.modeloPessoa) { const r = s.f2.modeloPessoa({ ap, fem: true, roupa: 1, cores: ['#f2f2ee', '#1c1c1f', '#c8352b', '#c8352b'] }); m = r.m; opt = r.opt; } } catch (e) { console.warn('[Mercado] Rosa:', e); }
       if (!m) { opt = Object.assign({ camisa: '#f2f2ee', listra: '#c8352b', gola: '#c8352b', calcao: '#1c1c1f', meia: '#1c1c1f', sola: '#e6e6e0', corTexto: '#F2F2EE', numero: '', nome: ' ', fundoNome: 'rgba(0,0,0,0)', manga: 0, meiao: 1, cabecao: 1, escala: 1 }, ap); m = makeAthlete(opt); m.etiqueta.visible = false; m.sombra.visible = false; }
       avental(m, '#1f7a4d');
-      const A = api.atorDe(m, opt, 'parado'); A.vel = 1.4; return A;
+      const A = api.atorDe(m, opt, 'parado'); A.vel = 1.4; A.generico = gen; return A;
     }
     // (6.4.0) o SEU RAIMUNDO, pai do Cadu e dono do mercado: fica na loja no sábado e no domingo (o Cadu vai pescar no lago).
     //   Grisalho, cavanhaque com bigode, os mesmos óculos do filho, camisa clara e o avental verde.
@@ -631,8 +636,8 @@
       if (!jogadorTrabalhaHoje()) return [{ ida: true, chega: H_CADU_CHEGA }, { ida: false, sai: H_CADU_FICA }];
       return [{ ida: true, chega: H_CADU_CHEGA }, { ida: false, sai: H_CADU_SAI }, { ida: true, chega: H_CADU_VOLTA }, { ida: false, sai: H_CADU_FICA }];
     }
-    function saidaRosa() { if (!jogadorTrabalhaHoje()) return H_CADU_SAI; const L = dadosM().rosaLib; return L && L.dia === S().dados.dia ? L.h : H_FECHA; }
-    function viagensRosa() { return [{ ida: true, chega: H_ROSA_CHEGA }, { ida: false, sai: saidaRosa() }]; }
+    function saidaRosa() { if (!jogadorTrabalhaHoje()) return H_CADU_SAI; const L = dadosM().rosaLib; return L && L.dia === S().dados.dia ? L.h : rosaCedo() ? 16 : H_FECHA; }   // (7.6.18) dia de estágio: no máximo 16h
+    function viagensRosa() { if (rosaMod()) return []; return [{ ida: true, chega: H_ROSA_CHEGA }, { ida: false, sai: saidaRosa() }]; }   // (7.6.18) com o rosa.js a rua dela é de lá (uma Rosa só)
     function viagensPai() { return fimDeSemana() ? [{ ida: true, chega: H_CADU_CHEGA }, { ida: false, sai: H_CADU_FICA }] : []; }   // (6.4.0) mora com o Cadu
     function montarRua() {
       api.criarRuaAgendada(criarCadu(), 'cadu', 'supermercado', viagensCadu, 1.6);
@@ -720,12 +725,12 @@
     function aoMudar(chave, de, para) {                                   // o que eles falam quando o horário muda (com o jogador lá dentro)
       if (chave === 'pai') {                                              // (6.4.0)
         if (para === 'caixa2') falaRapida(T('Seu Raimundo'), T('Vou fechar o caixa aqui do fundo.'));
-        else if (para === 'caixa1' && de === 'caixa2') { falaRapida(T('Seu Raimundo'), T('Rosa, pode ir que eu fico no caixa!')); if (M.rosa) falaRapida(T('Rosa'), T('Valeu, seu Raimundo! Bom fim de semana!')); }
+        else if (para === 'caixa1' && de === 'caixa2') { const g = M.rosa && M.rosa.generico; falaRapida(T('Seu Raimundo'), g ? T('Pode ir, menina, que eu fico no caixa!') : T('Rosa, pode ir que eu fico no caixa!')); if (M.rosa) falaRapida(nomeCaixa(), T('Valeu, seu Raimundo! Bom fim de semana!')); }
         return;
       }
       if (chave !== 'cadu') return;
       if (para === 'caixa2') falaRapida(T('Cadu'), T('Vou fechar o caixa aqui do fundo. Fico até as 15h!'));
-      else if (para === 'caixa1' && de === 'caixa2') { falaRapida(T('Cadu'), T('Rosa, pode ir! Eu assumo o caixa.')); if (M.rosa) falaRapida(T('Rosa'), T('Valeu, Cadu! Até amanhã!')); }
+      else if (para === 'caixa1' && de === 'caixa2') { const g = M.rosa && M.rosa.generico; falaRapida(T('Cadu'), g ? T('Pode ir! Eu assumo o caixa.') : T('Rosa, pode ir! Eu assumo o caixa.')); if (M.rosa) falaRapida(nomeCaixa(), T('Valeu, Cadu! Até amanhã!')); }
       else if (para === 'libera') falaRapida(T('Cadu'), T('Cheguei! Às 22h eu fecho com você.'));
       else if (para === null && de === 'caixa2') falaRapida(T('Cadu'), T('Tô indo nessa! Volto às 21h50 pra fechar com você.'));
     }
@@ -841,7 +846,7 @@
       s.falantesExtra = s.falantesExtra || {}; M.nav = null; montarNav();
       M.avisos = []; M.tAviso = 0;
       tickPessoal('cadu', estadoCadu, criarCadu, T('Cadu'), 2, 0, true);
-      tickPessoal('rosa', estadoRosa, criarRosa, T('Rosa'), 0, 0, true);
+      tickPessoal('rosa', estadoRosa, criarRosa, nomeCaixa(), 0, 0, true);
       tickPessoal('pai', estadoPai, criarPai, T('Seu Raimundo'), 3, 0, true);   // (6.4.0)
       M.filaN = []; M.vende = null; M.tPasseio = 3;
       if (api.lojaGente) { if (!s.turnoMercado) for (const e of api.lojaGente('supermercado')) novoPasseio(true, e.ref); }   // (6.6.5) já tem gente comprando: SÓ quem entrou (o registro da cidade)
@@ -873,7 +878,7 @@
     function alvos(v) {
       const s = S(), J = s.jog, U = s.turnoMercado, D = M.D; if (!D) return;
       const C = M.cadu; if (C && C.estM !== 'sai') v.push({ x: C.x, z: C.z, r: 2.6, txt: T('Falar com o Cadu'), fn: falarComCadu, y: 2.5 });   // dá do outro lado do balcão
-      const Ro = M.rosa; if (Ro && Ro.estM !== 'sai' && !(U && !U.fim)) v.push({ x: Ro.x, z: Ro.z, r: 2.6, txt: T('Falar com a Rosa'), fn: falarComRosa, y: 2.5 });   // do outro lado do caixa
+      const Ro = M.rosa; if (Ro && !Ro.generico && Ro.estM !== 'sai' && !(U && !U.fim)) v.push({ x: Ro.x, z: Ro.z, r: 2.6, txt: T('Falar com a Rosa'), fn: falarComRosa, y: 2.5 });   // do outro lado do caixa
       const Pa = M.pai; if (Pa && Pa.estM !== 'sai') v.push({ x: Pa.x, z: Pa.z, r: 2.6, txt: T('Falar com o seu Raimundo'), fn: falarComPai, y: 2.5 });   // (6.4.0)
       if ((!U || U.fim) && podeComecar()) for (const q of [{ x: D.caixa.x, z: D.caixa.z }, { x: D.cadu.x - 0.95, z: D.caixa.z }]) v.push({ x: q.x, z: q.z, r: 2.1, txt: T('Começar o turno'), fn: comecarTurno, y: 2.3, pri: true });
       if (!U || U.fim) return;
@@ -983,6 +988,12 @@
     })) if (!I18N[k]) I18N[k] = v;
     async function conversaCadu() {
       const s = S(), d = s.dados, dm = dadosM();
+      if ((dm.conheceu || dm.apresentou) && rosaSaiu() && d.rosa && !d.rosa.caduSoube) {   // (7.6.18) a 1ª conversa depois que a Rosa virou enfermeira
+        d.rosa.caduSoube = true; api.gravar(d.ponto || 'chegada');
+        await api.fala('cadu', T('Você soube? A Rosa agora é enfermeira do hospital! De branco e tudo.'));
+        await api.fala('cadu', T('O caixa ficou tão quieto... A moça nova é ótima, mas não sabe de uma fofoca sequer. Eu sinto falta até disso.'));
+        Dialogo.esconder(); return;
+      }
       const h1 = api.historia().ler('fase1') || {}, cad = h1.cadu || null, salvou = !!(cad && cad.salvou);
       const fim = () => { Dialogo.esconder(); };
       if (!ehMeuEmprego()) {                                          // quem não trabalha no mercado: o Cadu reconhece (ou não) e depois puxa papo
@@ -1099,6 +1110,12 @@
     ];
     for (const [k, v] of Object.entries({
       'Falar com a Rosa': ['Talk to Rosa', 'Hablar con Rosa', 'Parla con Rosa', 'Parler à Rosa'],
+      'Caixa nova': ['New cashier', 'Cajera nueva', 'Nuova cassiera', 'Nouvelle caissière'],
+      'Pode ir, menina, que eu fico no caixa!': ['You can go, dear, I’ll take the register!', '¡Puedes irte, chica, que yo me quedo en la caja!', 'Puoi andare, ragazza, resto io alla cassa!', 'Tu peux y aller, ma petite, je prends la caisse !'],
+      'Pode ir! Eu assumo o caixa.': ['You can go! I’ll take over the register.', '¡Puedes irte! Yo me encargo de la caja.', 'Puoi andare! Prendo io la cassa.', 'Tu peux y aller ! Je prends la caisse.'],
+      'Pode ir, tá liberada do expediente já.': ['You can go, your shift is over.', 'Puedes irte, ya terminó tu turno.', 'Puoi andare, il tuo turno è finito.', 'Tu peux y aller, ton service est terminé.'],
+      'Você soube? A Rosa agora é enfermeira do hospital! De branco e tudo.': ['Did you hear? Rosa is a nurse at the hospital now! All in white and everything.', '¿Te enteraste? ¡Rosa ahora es enfermera del hospital! De blanco y todo.', 'Hai saputo? Rosa adesso è infermiera all’ospedale! Vestita di bianco e tutto.', 'Tu as appris ? Rosa est infirmière à l’hôpital maintenant ! Tout en blanc et tout.'],
+      'O caixa ficou tão quieto... A moça nova é ótima, mas não sabe de uma fofoca sequer. Eu sinto falta até disso.': ['The register got so quiet... The new girl is great, but she doesn’t know a single piece of gossip. I even miss that.', 'La caja quedó tan silenciosa... La chica nueva es excelente, pero no sabe ni un chisme. Extraño hasta eso.', 'La cassa è diventata così silenziosa... La ragazza nuova è bravissima, ma non sa nemmeno un pettegolezzo. Mi manca perfino quello.', 'La caisse est devenue si calme... La nouvelle est super, mais elle ne connaît pas un seul ragot. Même ça, ça me manque.'],
       'Oi! Eu sou a Rosa, a outra caixa daqui. Qualquer coisa que você quiser saber da cidade, é só perguntar pra mim!': ['Hi! I’m Rosa, the other cashier here. Anything you want to know about the town, just ask me!', '¡Hola! Soy Rosa, la otra cajera de aquí. ¡Cualquier cosa que quieras saber de la ciudad, pregúntame!', 'Ciao! Sono Rosa, l’altra cassiera. Qualsiasi cosa tu voglia sapere sulla città, chiedi a me!', 'Coucou ! Moi c’est Rosa, l’autre caissière. Tout ce que tu veux savoir sur la ville, demande-moi !'],
       'Prazer, Rosa! Eu sou {0}.': ['Nice to meet you, Rosa! I’m {0}.', '¡Un gusto, Rosa! Soy {0}.', 'Piacere, Rosa! Sono {0}.', 'Enchanté, Rosa ! Moi, c’est {0}.'],
       'Ai, que nome bonito! Bem-vindo à cidade!': ['Oh, what a nice name! Welcome to town!', '¡Ay, qué nombre bonito! ¡Bienvenido a la ciudad!', 'Oh, che bel nome! Benvenuto in città!', 'Oh, quel joli prénom ! Bienvenue en ville !'],
@@ -1171,8 +1188,18 @@
       }
       const ab = api.falaAmizade ? api.falaAmizade('rosa') : null;
       if (ab && ab.est === 'corte') { if (ab.l) await api.fala('rosa', ab.l); return; }   // -80: ela não perde mais tempo com você
+      const rm = rosaMod();
+      if (rm && rm.conversar && M.rosa) {                                  // (7.6.18) o cumprimento daqui, o menu do rosa.js e o papo do caixa
+        if (ab && ab.l) await api.fala('rosa', ab.l);
+        await rm.conversar('mercado', M.rosa, { papo: async () => { if (api.recusaPapo && await api.recusaPapo('rosa')) return; await papoCaixa(); } });
+        return;
+      }
       if (api.recusaPapo && await api.recusaPapo('rosa')) { return; }   // já conversaram 2 vezes hoje
       if (ab && ab.l) await api.fala('rosa', ab.l);
+      await papoCaixa();
+    }
+    async function papoCaixa() {
+      const dm = dadosM();
       const Q = PAPOS_ROSA[(dm.papoRosa | 0) % PAPOS_ROSA.length]; dm.papoRosa = (dm.papoRosa | 0) + 1;
       await api.fala('rosa', T(Q.p));
       const r = await Escolha.mostrar(T(Q.p), [T(Q.a[0]), T(Q.b[0]), T(Q.c[0])]);
@@ -1201,7 +1228,7 @@
       if (R) {
         const C = M.cadu; if (C) C.yawAlvo = Math.atan2(-(R.z - C.z), R.x - C.x);
         R.poseM = null; R.conversando = true; R.yawAlvo = C ? Math.atan2(-(C.z - R.z), C.x - R.x) : R.yawAlvo;
-        await api.fala('cadu', T('Rosa, você tá liberada do expediente já.'));
+        await api.fala('cadu', R.generico ? T('Pode ir, tá liberada do expediente já.') : T('Rosa, você tá liberada do expediente já.'));
         await api.fala('rosa', T('Beleza! Bom trabalho aí, viu?'));
         Dialogo.esconder(); R.conversando = false;
       }
@@ -1656,7 +1683,7 @@
       if (s.turnoMercado) tickTurno(dt);
       if (dentro) {
         tickPessoal('cadu', estadoCadu, criarCadu, T('Cadu'), 2, dt, false);
-        tickPessoal('rosa', estadoRosa, criarRosa, T('Rosa'), 0, dt, false);
+        tickPessoal('rosa', estadoRosa, criarRosa, nomeCaixa(), 0, dt, false);
         tickPessoal('pai', estadoPai, criarPai, T('Seu Raimundo'), 3, dt, false);   // (6.4.0) sábado e domingo
         tickCaixaNPC(dt); posesTrabalho(); tickAvisos(dt); tickPasseio(dt);
         poseCaixa(s.jog);
@@ -1666,7 +1693,7 @@
     }
     function limpar() { fecharUI(); if (M.painel) { M.painel.remove(); M.painel = null; } for (const t of M.tex.values()) t.dispose(); M.tex.clear(); }
 
-    return { aberto, recebe, chegou, entrou, saiu, alvos, tick, tickCliente, sairNoTurno, limpar, montarRua, _M: M, _f: { darCaixaNaMao, tirarCaixaDaMao, comecarTurno, podeComecar, caminho, estadoCadu, estadoRosa, estadoPai, conversaPai, viagensCadu, viagensPai, pagamentoDe, jogadorTrabalhaHoje, iniciarTurno, liberarRosa, falarComCadu, encerrar }, _regras: { H_ABRE, H_TURNO, H_FECHA, PAGA, AUMENTO, DESCONTO, FALTA, EST_MAX, REPOR_EM } };
+    return { aberto, recebe, chegou, entrou, saiu, alvos, tick, tickCliente, sairNoTurno, limpar, montarRua, saidaRosa, _M: M, _f: { darCaixaNaMao, tirarCaixaDaMao, comecarTurno, podeComecar, caminho, estadoCadu, estadoRosa, estadoPai, conversaPai, viagensCadu, viagensPai, pagamentoDe, jogadorTrabalhaHoje, iniciarTurno, liberarRosa, falarComCadu, encerrar }, _regras: { H_ABRE, H_TURNO, H_FECHA, PAGA, AUMENTO, DESCONTO, FALTA, EST_MAX, REPOR_EM } };
   }
 
   window.FutebolJS.registrarFase({ id: 'mercado', nome: 'Mercado', nucleoMinimo: '5.0.0', iniciar: async () => {}, criar, PRODUTOS });

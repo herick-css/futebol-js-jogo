@@ -804,7 +804,7 @@
         else if (vistos[chave] == null && OI[ctx]) { const L = OI[ctx]; vistos[chave] = 1; for (const k of Object.keys(vistos)) if (!k.startsWith(dd.dia + ':')) delete vistos[k]; await fala('lucia', Tf(L[dd.dia % L.length], api.nomeJog())); }
         if (ctx === 'pinta') await fala('lucia', T(estagioQuadro()));
         const ops = [['papo', T('Conversar')]];
-        if (api.Amizade.valor('lucia') >= 50 && !(api.encontroMarcado && api.encontroMarcado()) && !dd.luciaFechou && api.chamarLuciaSair && !(dd.julia && dd.julia.namorando) && !(dd.joao && dd.joao.namorando) && !(dd.carla && dd.carla.namorando)) ops.push(['sair', T('Chamar para sair')]);   // (7.6.16) nem a Carla   // (7.6.14) nem namorando o João
+        if (api.Amizade.valor('lucia') >= 50 && !(api.encontroMarcado && api.encontroMarcado()) && !dd.luciaFechou && api.chamarLuciaSair && !(dd.julia && dd.julia.namorando) && !(dd.joao && dd.joao.namorando) && !(dd.carla && dd.carla.namorando) && !(dd.rosa && dd.rosa.namorando)) ops.push(['sair', T('Chamar para sair')]);   // (7.6.18) nem a Rosa   // (7.6.16) nem a Carla   // (7.6.14) nem namorando o João
         if (api.jogosMistos && api.jogosMistos().length) ops.push(['jogar', T('Convidar para jogar')]);
         ops.push(['tchau', T('Tchau')]);
         const r = await Escolha.mostrar(T('O que você quer conversar?'), ops.map((o) => o[1])); Dialogo.esconder();

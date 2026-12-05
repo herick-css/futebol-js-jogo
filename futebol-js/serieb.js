@@ -2339,7 +2339,7 @@
     function criarOnibus(estado, x) {
       const s = S(), t = clube(); if (!t || !s.grupo) return null;
       const m = modeloOnibus(t); s.grupo.add(m);
-      const O = { m, x: x != null ? x : X_ENTRA, v: estado === 'parado' ? 0 : 11, estado, t: 0, obst: [{ x: 0, z: PISTA_Z }, { x: 0, z: PISTA_Z }, { x: 0, z: PISTA_Z }] };
+      const O = { m, x: x != null ? x : X_ENTRA, v: estado === 'parado' ? 0 : 11, estado, t: 0, obst: [{ x: 0, z: PISTA_Z, veiculo: true }, { x: 0, z: PISTA_Z, veiculo: true }, { x: 0, z: PISTA_Z, veiculo: true }] };   // (7.6.18) veiculo: os carros não param na faixa por ele
       s.atoresExtra = s.atoresExtra || []; for (const o of O.obst) s.atoresExtra.push(o);
       posOnibus(O); M.onibus = O; return O;
     }
@@ -2381,6 +2381,7 @@
       const d = dados(), pv = proximaVaga(); if (M.cena || !contratado()) return;
       if (!pv || pv.v.dia !== d.dia || foraDoJogo()) return;
       const hb = pv.v.h - ANTES_ONIBUS;
+      if (api.linhaNoPonto && api.linhaNoPonto()) return;              // (7.6.18) o ônibus da linha está no ponto: espera ele sair
       if (!M.onibus && d.hora >= hb - 0.4 && d.hora < hb + 0.2) criarOnibus('chegando');
     }
     // ---- os alvos: esperar o ônibus no ponto e entrar nele

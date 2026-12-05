@@ -351,6 +351,7 @@
       tickFutsal(dt);
       if (s.dentro) { if (M.A) M.A.andando = false; return; }
       const e = estado();
+      if (tickLinhaJulia(e, dt)) return;                                  // (7.6.18) o ônibus da linha (desce no sábado, sobe no domingo)
       if (e.onde === 'fora' || e.onde === 'casa') { some(); return; }
       const A = ator(roupaDe(e)); A.ctx = e.onde === 'anda' ? (e.de === 'onibus' ? 'chega' : e.para === 'onibus' ? 'ponto' : 'anda') : e.onde;
       if (A.fala) { A.andando = false; return; }
@@ -394,6 +395,73 @@
       if (e.onde === 'pordosol') { const a = L0.a; if (a && !A.sentado) { if (a.ocupado && a.ocupado !== A) { A.x = L0.x; A.z = L0.z; A.yawAlvo = 0; A.andando = false; return; } api.sentarAtor(A, a); A.assentoUsado = a; } return; }
       if (e.onde === 'onibus') { A.x = L0.x; A.z = L0.z; A.yawAlvo = L0.yaw; A.andando = false; return; }
       if (e.onde === 'varanda') { A.x = L0.x; A.z = L0.z; A.yawAlvo = L0.yaw; A.andando = false; return; }
+    }
+
+    // ================================================================ (7.6.18) O ÔNIBUS DA LINHA (o do cidade.js)
+    //   Sábado de manhã: o ônibus chega um pouco antes; na hora ela desce pela porta e vai até o ponto (de lá, a agenda de sempre).
+    //   Domingo à tarde: ela espera no ponto; quando ele para e abre a porta, ela anda até lá e entra. Atrasado, ela continua esperando.
+    //   Sem ônibus (o jogador longe, dentro de algum lugar, a hora pulou), a agenda de sempre.
+    function viagensLinha() {
+      const Ag = agendaDoDia(); if (!Ag) return [];
+      const out = [], ult = Ag.L[Ag.L.length - 1];
+      if (Ag.L[0][0] === 'onibus') out.push({ quem: 'julia', tipo: 'desce', h: Ag.ini });
+      if (Ag.vai != null && ult[0] === 'onibus') out.push({ quem: 'julia', tipo: 'sobe', h: ult[1] });
+      return out;
+    }
+    function passoAte(A, alvo, dt) {                                      // anda reto até o alvo (true: chegou) · o jogador na frente: espera
+      const dx = alvo.x - A.x, dz = alvo.z - A.z, d = Math.hypot(dx, dz), J = S().jog;
+      if (d < 0.08) { A.andando = false; return true; }
+      const p = Math.min(d, VEL_J * 0.8 * dt), nx = A.x + dx / d * p, nz = A.z + dz / d * p;
+      if (J && Math.hypot(J.x - nx, J.z - nz) < 0.55) { A.andando = false; return false; }
+      A.x = nx; A.z = nz; A.y = api.altura(nx, nz); A.yawAlvo = Math.atan2(-dz, dx); A.andando = true; A.correndo = false; A.vel = VEL_J * 0.8;
+      return false;
+    }
+    function tickLinhaJulia(e, dt) {
+      const Lh = api.linha; if (!Lh) return false;
+      const V = viagensLinha(); if (!V.length) return false;
+      const h = dd().hora, n = dia(), L0 = lugar('onibus');
+      if (M.noOnibus === n + ':s' && e.onde === 'onibus') { some(); return true; }   // já entrou: vai dentro dele
+      for (const p of V) {
+        if (p.tipo === 'sobe') {
+          const k = n + ':s'; if (M.subiu === k || h < p.h - 0.45 || h >= p.h + 0.7) continue;
+          if (!(e.onde === 'onibus' || (e.onde === 'fora' && h >= p.h))) continue;
+          const st = Lh.estado('julia', 'sobe', p.h), vis = M.A && !M.A.oculto;
+          if ((st === 'feito' || st === 'foi' || st === null) && !M.entrando) { if (st !== null || h >= p.h) M.subiu = k; continue; }
+          if (e.onde !== 'onibus' && !vis) { M.subiu = k; continue; }
+          const A = ator(roupaDe({ onde: 'onibus' })); if (A.oculto) return false;
+          Lh.esperando('julia', 'sobe', p.h); A.ctx = 'ponto';
+          if (A.fala) { A.andando = false; return true; }
+          if (M.entrando || st === 'parado') {
+            if (!M.entrando) { M.entrando = true; A.ondeAtual = 'onibus'; A.poseFn = null; A.gesto = null; }
+            if (passoAte(A, Lh.porta(), dt)) { some(); M.entrando = false; M.subiu = k; M.noOnibus = k; Lh.feito('julia', 'sobe', p.h); }
+            return true;
+          }
+          if (e.onde === 'onibus') return false;                          // no horário: em pé no ponto (a agenda de sempre)
+          A.ondeAtual = 'onibus'; A.x = L0.x; A.z = L0.z; A.yawAlvo = L0.yaw; A.andando = false;   // atrasou: continua esperando
+          return true;
+        }
+        if (p.tipo === 'desce') {
+          const k = n + ':d'; if (M.desceu === k || h < p.h - 0.3 || h >= p.h + 0.7) continue;
+          if (e.onde !== 'onibus') { if (M.descendo) { M.descendo = false; M.desceu = k; } continue; }
+          if (M.descendo) {
+            const A = M.A; if (!A || A.oculto) { M.descendo = false; M.desceu = k; continue; }
+            if (A.fala) { A.andando = false; return true; }
+            if (passoAte(A, L0, dt)) { M.descendo = false; M.desceu = k; }
+            return true;
+          }
+          const st = Lh.estado('julia', 'desce', p.h);
+          if (st === 'vem') { some(); return true; }                      // ainda dentro do ônibus (ele está chegando)
+          if (st === 'parado') {
+            const A = ator(roupaDe(e)), D = Lh.porta();
+            api.surgirV(A, D.x, D.z, Math.atan2(-(L0.z - D.z), L0.x - D.x)); registrarFala(A);
+            A.ondeAtual = 'onibus'; A.ctx = 'chega'; M.descendo = true; Lh.feito('julia', 'desce', p.h);
+            return true;
+          }
+          M.desceu = k;
+        }
+      }
+      if (M.entrando) M.entrando = false;
+      return false;
     }
 
     // ================================================================ CONVERSAR (fim de semana)
@@ -984,6 +1052,11 @@
         await fala('julia', T(X('Ei... você namora o João, né? Eu não vou ser a vilã da novela. Amigas, e das boas. Combinado?', 'Hey... you’re dating João, right? I’m not going to be the villain in this soap opera. Friends, good ones. Deal?', 'Oye... estás de novia con João, ¿no? No voy a ser la villana de la novela. Amigas, y de las buenas. ¿Trato?', 'Ehi... stai con João, vero? Non farò la cattiva della telenovela. Amiche, e di quelle vere. Affare fatto?', 'Hé... tu sors avec João, non ? Je ne vais pas jouer la méchante du feuilleton. Amies, et des bonnes. Marché conclu ?')));
         Dialogo.esconder(); return;
       }
+      if (api.namorandoRosa && api.namorandoRosa()) {                     // (7.6.18) namorando a Rosa: ela recusa do mesmo jeito
+        await fala('jog', T(X('Júlia... você quer namorar comigo?', 'Júlia... will you be my girlfriend?', 'Júlia... ¿quieres ser mi novia?', 'Júlia... vuoi stare con me?', 'Júlia... tu veux sortir avec moi ?')));
+        await fala('julia', T(X('Ei... você namora a Rosa, né? A cidade inteira sabe, ela fez questão. Eu não vou ser a vilã da novela. Amigas, e das boas. Combinado?', 'Hey... you’re dating Rosa, right? The whole town knows, she made sure of it. I’m not going to be the villain in this soap opera. Friends, good ones. Deal?', 'Oye... estás de novia con Rosa, ¿no? Toda la ciudad lo sabe, ella se encargó. No voy a ser la villana de la novela. Amigas, y de las buenas. ¿Trato?', 'Ehi... stai con Rosa, vero? Lo sa tutta la città, ci ha pensato lei. Non farò la cattiva della telenovela. Amiche, e di quelle vere. D’accordo?', 'Hé... tu sors avec Rosa, non ? Toute la ville le sait, elle y a veillé. Je ne vais pas être la méchante du feuilleton. Amies, et des vraies. Ça marche ?')));
+        Dialogo.esconder(); return;
+      }
       if (api.namorandoCarla && api.namorandoCarla()) {                   // (7.6.16) namorando a Carla: ela recusa do mesmo jeito
         await fala('jog', T(X('Júlia... você quer namorar comigo?', 'Júlia... will you be my girlfriend?', 'Júlia... ¿quieres ser mi novia?', 'Júlia... vuoi stare con me?', 'Júlia... tu veux sortir avec moi ?')));
         await fala('julia', T(X('Ei... você namora a Carla, né? Eu não vou ser a vilã da novela. Amigos, e dos bons. Combinado?', 'Hey... you’re dating Carla, right? I’m not going to be the villain in this soap opera. Friends, good ones. Deal?', 'Oye... estás de novio con Carla, ¿no? No voy a ser la villana de la novela. Amigos, y de los buenos. ¿Trato?', 'Ehi... stai con Carla, vero? Non farò la cattiva della telenovela. Amici, e di quelli veri. D’accordo?', 'Hé... tu sors avec Carla, non ? Je ne vais pas être la méchante du feuilleton. Amis, et des vrais. Ça marche ?')));
@@ -1036,9 +1109,9 @@
     function limpar() {
       limparProps();
       if (M.A) { try { api.descartarPessoa(M.A); } catch (e) { /* nada */ } } if (M.F) { try { api.descartarPessoa(M.F); } catch (e) { /* nada */ } }
-      M.A = null; M.F = null; M.roupa = null; M.cena = false; M.rotas = {}; M.trAcc = null; M.trIni = null;
+      M.A = null; M.F = null; M.roupa = null; M.cena = false; M.rotas = {}; M.trAcc = null; M.trIni = null; M.entrando = false; M.descendo = false;
     }
-    return { tick, alvos, alvosDentro, limpar, estado, agendaDoDia, lugar, _M: M,
+    return { tick, viagensLinha, alvos, alvosDentro, limpar, estado, agendaDoDia, lugar, _M: M,
       cenas: { encontro, encontroLanche, encontroSintetico, encontroLago, encontroRole, cena50, cena100, pedirNamoro, conversar, despedida }, JU };
   }
 

@@ -133,6 +133,7 @@
     X('Oi, meu bem! Eu tava aqui pensando em você. E no jogo. Mas mais em você.', 'Hi, babe! I was just thinking about you. And about the game. But more about you.', '¡Hola, mi amor! Estaba pensando en ti. Y en el partido. Pero más en ti.', 'Ciao, tesoro! Stavo pensando a te. E alla partita. Ma più a te.', 'Salut, mon cœur ! Je pensais à toi. Et au match. Mais plus à toi.')];
   // as amigas: o João comenta o namoro do jogador com a Lúcia ou com a Júlia
   const OI_AMIGA = { lucia: X('E a Lúcia, hein? Você cuida bem dela, senão eu narro o seu vacilo pra cidade inteira.', 'And Lúcia, huh? You take good care of her, or I’ll commentate your slip-up for the whole town.', '¿Y Lúcia, eh? Cuídala bien, si no narro tu metida de pata para toda la ciudad.', 'E Lúcia, eh? Trattala bene, sennò racconto la tua figuraccia a tutta la città.', 'Et Lúcia, hein ? Prends bien soin d’elle, sinon je commente ta bourde pour toute la ville.'),
+    rosa: X('Você e a Rosa, hein? Agora a cidade inteira vai saber das coisas antes de mim. Até da minha narração!', 'You and Rosa, huh? Now the whole town will know things before me. Even my commentary!', 'Tú y Rosa, ¿eh? Ahora toda la ciudad se va a enterar de las cosas antes que yo. ¡Hasta de mi narración!', 'Tu e Rosa, eh? Adesso tutta la città saprà le cose prima di me. Perfino la mia telecronaca!', 'Toi et Rosa, hein ? Maintenant, toute la ville saura les choses avant moi. Même mes commentaires !'),
     julia: X('Você e a Júlia, hein? A dupla mais perigosa do racha. Eu tô morrendo de orgulho.', 'You and Júlia, huh? The most dangerous duo in the pickup game. I’m so proud.', 'Tú y Júlia, ¿eh? La dupla más peligrosa del picadito. Me muero de orgullo.', 'Tu e Júlia, eh? La coppia più pericolosa della partitella. Sono orgogliosissimo.', 'Toi et Júlia, hein ? Le duo le plus dangereux du match. Je suis tellement fier.') };
 
   // ------------------------------------------------------------------ roupas (fase2.js ROUPAS.M)
@@ -499,7 +500,7 @@
       else if (A.ctx === 'sintetico' && j.convite100 && j.convite100.dia === hoje && !j.cena100 && h >= 20.5) v.push({ x: A.x, z: A.z, r: 2.4, txt: T(TX.encontrar), fn: cena100, y: yA, pri: true });
       else v.push({ x: A.x, z: A.z, r: 2.1, txt: T(TX.falar), fn: () => conversar(A.ctx || 'anda', A), y: yA, pri: true });
     }
-    const namoraLucia = () => !!(api.namorandoLucia && api.namorandoLucia()), namoraJulia = () => !!(api.namorandoJulia && api.namorandoJulia());
+    const namoraLucia = () => !!(api.namorandoLucia && api.namorandoLucia()), namoraJulia = () => !!(api.namorandoJulia && api.namorandoJulia()), namoraRosa = () => !!(api.namorandoRosa && api.namorandoRosa());   // (7.6.18) a Rosa
     async function conversar(ctx, A) {
       const s = S(), d = dd(), J = s.jog, j = JO();
       registrarFala(A); A.fala = true; A.andando = false;
@@ -514,7 +515,7 @@
         for (const q of Object.keys(vistos)) if (!q.startsWith(dia() + ':')) delete vistos[q];
         if (ab && ab.l) await fala('joao', ab.l);
         else if (j.namorando) await fala('joao', tt(pk(OI_NAMORO)));
-        else if ((namoraLucia() || namoraJulia()) && !vistos[dia() + ':amiga']) { vistos[dia() + ':amiga'] = 1; await fala('joao', tt(namoraLucia() ? OI_AMIGA.lucia : OI_AMIGA.julia)); }
+        else if ((namoraLucia() || namoraJulia() || namoraRosa()) && !vistos[dia() + ':amiga']) { vistos[dia() + ':amiga'] = 1; await fala('joao', tt(namoraLucia() ? OI_AMIGA.lucia : namoraJulia() ? OI_AMIGA.julia : OI_AMIGA.rosa)); }
         else if (!vistos[k] && OI[ctx]) { vistos[k] = 1; const L = OI[ctx]; await fala('joao', tt(L[dia() % L.length])); }
         const ops = [['papo', T(TX.conversar)]], val = api.Amizade.valor('joao');
         if (val >= 50 && !j.fechou && !j.recusou && !j.namorando && !(j.encontro && !j.encontro.feito)) ops.push(['sair', T(TX.sair)]);
@@ -557,7 +558,7 @@
         await fala('joao', tt(X('É isso aí! Agora bora, que eu te pago um caldo de cana pra gente esquecer esse climão. Brincadeira, climão nenhum.', 'That’s it! Now come on, I’ll buy you a sugarcane juice so we forget this awkwardness. Kidding, there’s no awkwardness.', '¡Así es! Ahora vamos, que te invito un jugo de caña para olvidar este momento raro. Es broma, no hay nada raro.', 'Così si fa! Ora andiamo, ti offro un succo di canna così dimentichiamo l’imbarazzo. Scherzo, nessun imbarazzo.', 'C’est ça ! Allez, je te paie un jus de canne pour oublier ce moment gênant. Je rigole, rien de gênant.')));
         j.recusou = true; api.gravar(dd().ponto || 'chegada'); return;
       }
-      if (namoraLucia() || namoraJulia()) {                             // namorando outra pessoa: ele não entra nessa
+      if (namoraLucia() || namoraJulia() || namoraRosa()) {             // namorando outra pessoa: ele não entra nessa
         await fala('joao', tt(X('Ei, ei... você tá namorando, esqueceu? Eu sou o amigo leal, não o vilão da novela. Bora como amigos, sempre.', 'Hey, hey... you’re in a relationship, remember? I’m the loyal friend, not the soap-opera villain. Let’s hang out as friends, always.', 'Eh, eh... estás de novia, ¿te olvidaste? Yo soy el amigo leal, no el villano de la novela. Como amigos, siempre.', 'Ehi, ehi... sei fidanzata, te lo sei dimenticato? Io sono l’amico leale, non il cattivo della telenovela. Da amici, sempre.', 'Hé, hé... tu es en couple, tu as oublié ? Moi, je suis l’ami fidèle, pas le méchant du feuilleton. Entre amis, toujours.')));
         return;
       }
@@ -1041,9 +1042,10 @@
     // ---- PEDIR EM NAMORO (só jogadora; 100 corações e a cena dos 100): no lugar onde ele está
     async function pedirNamoro(A) {
       if (M.cena) return; const j = JO(), s = S(), J = s.jog;
-      if (namoraLucia() || namoraJulia()) {                             // namorando a Lúcia ou a Júlia: ele recusa e fica a amizade
+      if (namoraLucia() || namoraJulia() || namoraRosa()) {             // namorando a Lúcia, a Júlia ou a Rosa: ele recusa e fica a amizade
         await fala('jog', tt(X('João... você quer namorar comigo?', 'João... will you be my boyfriend?', 'João... ¿quieres ser mi novio?', 'João... vuoi stare con me?', 'João... tu veux sortir avec moi ?')));
         await fala('joao', tt(namoraLucia() ? X('Ei... você namora a Lúcia. Eu não vou ser o vilão da novela, nem com toda a narração do mundo. Amigos, e dos bons.', 'Hey... you’re dating Lúcia. I’m not going to be the soap-opera villain, not with all the commentary in the world. Friends, good ones.', 'Oye... estás con Lúcia. No voy a ser el villano de la novela, ni con toda la narración del mundo. Amigos, y de los buenos.', 'Ehi... stai con Lúcia. Non farò il cattivo della telenovela, nemmeno con tutta la telecronaca del mondo. Amici, e di quelli veri.', 'Hé... tu sors avec Lúcia. Je ne vais pas jouer le méchant du feuilleton, même avec tous les commentaires du monde. Amis, et des bons.')
+          : namoraRosa() ? X('Ei... você namora a Rosa. Eu não vou ser o vilão da novela, nem com toda a narração do mundo. Amigos, e dos bons.', 'Hey... you’re dating Rosa. I’m not going to be the soap-opera villain, not with all the commentary in the world. Friends, good ones.', 'Oye... estás con Rosa. No voy a ser el villano de la novela, ni con toda la narración del mundo. Amigos, y de los buenos.', 'Ehi... stai con Rosa. Non farò il cattivo della telenovela, nemmeno con tutta la telecronaca del mondo. Amici, e di quelli veri.', 'Hé... tu sors avec Rosa. Je ne vais pas être le méchant du feuilleton, même avec tous les commentaires du monde. Amis, et des vrais.')
           : X('Ei... você namora a Júlia. Eu não vou ser o vilão da novela, nem com toda a narração do mundo. Amigos, e dos bons.', 'Hey... you’re dating Júlia. I’m not going to be the soap-opera villain, not with all the commentary in the world. Friends, good ones.', 'Oye... estás con Júlia. No voy a ser el villano de la novela, ni con toda la narración del mundo. Amigos, y de los buenos.', 'Ehi... stai con Júlia. Non farò il cattivo della telenovela, nemmeno con tutta la telecronaca del mondo. Amici, e di quelli veri.', 'Hé... tu sors avec Júlia. Je ne vais pas jouer le méchant du feuilleton, même avec tous les commentaires du monde. Amis, et des bons.')));
         Dialogo.esconder(); return;
       }

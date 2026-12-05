@@ -754,7 +754,7 @@
       const dx = casa.sx - casa.x, dz = casa.sz - casa.z, d = Math.hypot(dx, dz) || 1; A.x = casa.x + dx / d * 0.35; A.z = casa.z + dz / d * 0.35; A.y = api.altura(A.x, A.z);
       A.pg.rota = [{ x: casa.sx, z: casa.sz }].concat(api.rotaGente(casa.sx, casa.sz, slot.x, slot.z)).map((p) => ({ x: p.x, z: p.z })).concat([{ x: slot.x, z: slot.z }]);
       A.pg.chegou = () => chegouRosa(ev); try { api.portaCasa(casa, 1.6); } catch (e) { /* sem porta */ }
-      if (ev.rosaTV > 0) adiantar(A, (tAbs() - (ev.base + H_ROSA_VEM - ev.rosaTV)) / ev.rosaTV);
+      if (ev.rosaTV > 0) adiantar(A, (tAbs() - saiRosa(ev)) / ev.rosaTV);
       if (A.pg.rota.length) A.yaw = A.yawAlvo = yawPara(A.pg.rota[0].x - A.x, A.pg.rota[0].z - A.z);
     }
     function chegouRosa(ev) {
@@ -763,10 +763,12 @@
     }
     function falaRosa(ev) { const s = S(); if (!ev.rosa || !ev.rosa.A) return; s.falantesExtra = s.falantesExtra || {}; const X = s.falantesExtra.rosa; if (!X || X.A !== ev.rosa.A) s.falantesExtra.rosa = { A: ev.rosa.A, nome: 'Rosa', voz: 0 }; }
     function tirarFalaRosa(ev) { const s = S(); if (s && s.falantesExtra && ev.rosa && s.falantesExtra.rosa && s.falantesExtra.rosa.A === ev.rosa.A) delete s.falantesExtra.rosa; }
+    // (7.6.18) a saída dela de casa: a conta da caminhada, mas nunca antes de ela chegar do mercado (o rosa.js diz a hora)
+    function saiRosa(ev) { let t = ev.base + H_ROSA_VEM - ev.rosaTV; const rm = S().rosaMod; if (rm && rm.livreAs) { try { const h = rm.livreAs(); if (typeof h === 'number') t = Math.max(t, ev.base + h); } catch (e) { /* sem agenda */ } } return t; }
     function tickRosa(ev, abs, snap) {
       const R = ev.rosa;
       if (!R && ev.rosaTV == null && abs >= ev.base + H_ROSA_VEM - 3) { const c = (S().casas || []).find((q) => q.especial === 'rosa'); ev.rosaTV = c ? horasDeViagem(c.sx, c.sz, ev.B.x, ev.B.z, 1.4) : 0; }
-      if (!R && !ev.cancelado && ev.rosaTV != null && abs >= ev.base + H_ROSA_VEM - ev.rosaTV && abs < ev.base + H_ROSA_VAI) criarRosa(ev, abs >= ev.base + H_ROSA_VEM && (snap || distJog(ev.B.x, ev.B.z) > LONGE));
+      if (!R && !ev.cancelado && ev.rosaTV != null && abs >= saiRosa(ev) && abs < ev.base + H_ROSA_VAI) criarRosa(ev, abs >= ev.base + H_ROSA_VEM && (snap || distJog(ev.B.x, ev.B.z) > LONGE));
       if (!ev.rosa || !ev.rosa.A) return;
       const A = ev.rosa.A;
       if (ev.rosa.estado !== 'indo') falaRosa(ev);
@@ -785,7 +787,8 @@
         const ab = api.falaAmizade ? api.falaAmizade('rosa') : null;
         if (ab && ab.est === 'corte') { if (ab.l) await api.fala('rosa', ab.l); return; }
         if (api.papoEsgotado && api.papoEsgotado('rosa')) { await api.fala('rosa', Tx('Agora deixa eu dançar um pouquinho! Amanhã a gente conversa mais.')); return; }   // as 2 conversas do dia já foram
-        if (ab && ab.l) await api.fala('rosa', ab.l);
+        { const rm = S().rosaMod, nova = rm && rm.fase && rm.fase() === 'enfermeira' && ab && ab.est === 'amigo' && rm.oiAgora ? rm.oiAgora('praca') : null;   // (7.6.18) formada: nada de falar de prova
+          if (nova) await api.fala('rosa', nova); else if (ab && ab.l) await api.fala('rosa', ab.l); }
         if (!ev.falouRosa) {
           ev.falouRosa = true;
           const p = Tx('Você veio! Eu falei que o pagode da praça era a coisa mais animada da cidade!');
