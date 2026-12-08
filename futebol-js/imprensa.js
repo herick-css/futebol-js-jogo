@@ -1,16 +1,18 @@
 /* =====================================================================
-   FUTEBOL JS · imprensa.js · (7.6.20) A IMPRENSA (arquivo SEPARADO, baixado pelo serieb.js só quando tem entrevista)
+   FUTEBOL JS · imprensa.js · (7.6.20/7.6.21) A IMPRENSA (arquivo SEPARADO, baixado pelo serieb.js só quando tem entrevista)
    ---------------------------------------------------------------------
    UM SISTEMA DE CENÁRIOS (CENARIOS): cada cenário diz em que série acontece, o gatilho, o lugar que é montado, quantos repórteres,
    quais emissoras podem aparecer, as câmeras, o figurino, o peso e se está "pronto". O motor (cena) é um só: lê o cenário, monta o
    lugar (entrarLugarExtra do cidade.js), escolhe o repórter e as perguntas (as situações de verdade: tabela, sequência, clássico,
    gols, nota...), mostra as 4 respostas (Humilde, Tranquilo, Problemático, Boçal) e devolve o que foi respondido. Os EFEITOS
    (Espectros, confiança do técnico, popularidade) ficam no serieb.js, que conhece a tabela e o resultado.
-   - Série B (prontos): CHEGADA (o ônibus chega ao estádio; antes do jogo), ZONA MISTA (depois do jogo) e COLETIVA (a sala de imprensa
-     do clube: fim da temporada e títulos).
-   - Série A (configurados, "pronto: false": enquanto isso o motor usa o equivalente da B): entrada de estádio rica, zona mista de
-     luxo, estúdio de TV, programa de auditório, aeroporto (jogos fora do país) e a coletiva de clube grande. Cada um já tem um
-     construtor de lugar simples; o acabamento visual fica para a rodada da Série A.
+   - Série B (prontos): CHEGADA (o ônibus chega ao estádio; antes do jogo), (7.6.21) AEROPORTO (antes do jogo fora, em outro estado; um
+     pouco mais raro que a chegada), ZONA MISTA (depois do jogo) e COLETIVA (a sala de imprensa do clube: fim da temporada e títulos).
+   - Série A: (7.6.21) prontos a entrada com tapete vermelho, a zona mista de luxo, o aeroporto e a coletiva do clube grande; o estúdio de
+     TV e o programa de auditório têm o lugar montado, mas o gatilho deles ("convite") ainda não é chamado pelo jogo.
+   - (7.6.21) OS LUGARES têm vida: decoração (luzes, plantas, quadros, troféus, faixas, bandeiras, a van da TV, o avião, a esteira de
+     malas) e gente (fotógrafos com flash, seguranças, torcedores com bandeira, passageiros, os outros repórteres esperando a vez). O
+     microfone fica em pé na mão (para cima e para dentro, apontado para quem fala) e nenhuma placa sai esticada.
    - 10 EMISSORAS de paródia (Esférico, Band-Aid, GravaçãoTV, Rede de Peixe TV, SóBateTV, ESPNeu, EsporTreva, TV Agricultura, CNNada,
      Velha Panela), cada uma com o logo em pixel art feito por código (a Grade e a fonte das Marcas do jogo.js), no cubo do microfone,
      no peito do repórter e na câmera do cinegrafista. 10 repórteres (5 mulheres, 5 homens), cada um com um jeito de perguntar;
@@ -29,70 +31,109 @@
   // ------------------------------------------------------------------ AS EMISSORAS (paródias) e os LOGOS em pixel art
   //   Cada logo é um ícone 32 x 32 (a Grade das Marcas: elipse, disco, arco, polígono, linhas e o contorno) + o nome na fonte de pixels.
   const EMISSORAS = [
-    { id: 'esferico', nome: 'Esférico', txt: 'ESFERICO', cor: '#1f5fbf', cor2: '#f2f2ee', parodia: 'Globo' },
+    { id: 'esferico', nome: 'Esférico', txt: 'ESFÉRICO', cor: '#1f5fbf', cor2: '#f2f2ee', parodia: 'Globo' },
     { id: 'bandaid', nome: 'Band-Aid', txt: 'BAND-AID', cor: '#e8a33a', cor2: '#7a3e12', parodia: 'Band' },
-    { id: 'gravacao', nome: 'GravaçãoTV', txt: 'GRAVACAO', cor: '#c8202e', cor2: '#f2f2ee', parodia: 'Record' },
-    { id: 'redepeixe', nome: 'Rede de Peixe TV', txt: 'REDE PEIXE', cor: '#1d8a9c', cor2: '#f2f2ee', parodia: 'RedeTV' },
-    { id: 'sobate', nome: 'SóBateTV', txt: 'SOBATE', cor: '#7a3fb0', cor2: '#f2c230', parodia: 'SBT' },
+    { id: 'gravacao', nome: 'GravaçãoTV', txt: 'GRAVAÇÃO', cor: '#c8202e', cor2: '#f2f2ee', parodia: 'Record' },
+    { id: 'redepeixe', nome: 'Rede de Peixe TV', txt: 'REDE DE PEIXE', cor: '#1d8a9c', cor2: '#f2f2ee', parodia: 'RedeTV' },
+    { id: 'sobate', nome: 'SóBateTV', txt: 'SÓBATE', cor: '#7a3fb0', cor2: '#f2c230', parodia: 'SBT' },
     { id: 'espneu', nome: 'ESPNeu', txt: 'ESPNEU', cor: '#d11f26', cor2: '#1c1c1f', parodia: 'ESPN' },
     { id: 'esportreva', nome: 'EsporTreva', txt: 'ESPORTREVA', cor: '#1f2a44', cor2: '#7ad04a', parodia: 'SporTV' },
-    { id: 'agricultura', nome: 'TV Agricultura', txt: 'AGRICULTURA', cor: '#3f8a2a', cor2: '#f2d860', parodia: 'TV Cultura' },
+    { id: 'agricultura', nome: 'TV Agricultura', txt: 'TV AGRICULTURA', cor: '#3f8a2a', cor2: '#f2d860', parodia: 'TV Cultura' },
     { id: 'cnnada', nome: 'CNNada', txt: 'CNNADA', cor: '#cc1414', cor2: '#f4f4f0', parodia: 'CNN' },
     { id: 'velhapanela', nome: 'Velha Panela', txt: 'VELHA PANELA', cor: '#f07a1a', cor2: '#2a2a30', parodia: 'Jovem Pan' },
   ];
   const EMI = (id) => EMISSORAS.find((e) => e.id === id) || EMISSORAS[0];
   const M_ = () => window.Marcas;
   function grade() { const Mc = M_(); return Mc && Mc._Grade ? new Mc._Grade(32, 32) : null; }
-  // os desenhos (G = Grade 32 x 32)
+  // os desenhos (G = Grade 32 x 32). (7.6.21) Mais detalhe e mais contraste: cada logo tem um contorno escuro grosso, luz e sombra
+  //   (o volume) e as cores fortes da emissora contra um miolo claro, para ser lido de longe no cubo do microfone e no peito.
   const DESENHO = {
-    esferico(G) {                                                     // a esfera azul com o brilho e as faixas (o "globo" redondo)
-      G.disco(16, 16, 14, '#1f5fbf', (x, y, u, v) => (u * u + v * v < 0.35 ? '#5fa8f0' : u + v < -0.6 ? '#8cc6ff' : '#1f5fbf'));
-      G.disco(16, 16, 7.5, '#f4f4f0'); G.disco(16, 16, 5, '#1f5fbf', (x, y, u, v) => (u + v < -0.5 ? '#3c84dc' : '#1f5fbf'));
-      G.arco(16, 16, 10, 11.2, -2.6, -0.9, '#f4f4f0'); G.contorno('#0b2552', true);
+    esferico(G) {                                                     // a esfera azul com o brilho, a "tela" branca no meio e a bolinha dentro (o globo redondo)
+      G.disco(16, 16, 14.5, '#1f5fbf', (x, y, u, v) => (u + v < -1.05 ? '#9fd6ff' : u + v < -0.45 ? '#5aa8f2' : u + v < 0.55 ? '#2a70d8' : u + v < 1.1 ? '#1a54b0' : '#0f3c88'));
+      G.elip(16, 16, 9.2, 7.6, '#ffffff', (x, y, u, v) => (v > 0.55 ? '#d8e4f2' : '#ffffff'));
+      G.disco(16, 16, 5.6, '#1f5fbf', (x, y, u, v) => (u + v < -0.6 ? '#6ab4f8' : u + v < 0.4 ? '#2a70d8' : '#123f8e'));
+      G.px(14, 13, '#ffffff'); G.px(13, 14, '#ffffff'); G.px(14, 14, '#cfe8ff');
+      G.arco(16, 16, 11.2, 12.6, -2.75, -1.75, '#e8f4ff'); G.px(7, 9, '#ffffff'); G.px(8, 8, '#ffffff');
+      G.contorno('#061a40', true);
     },
-    bandaid(G) {                                                      // o curativo inclinado, com os furinhos e a gaze no meio
-      G.poli([[3, 21], [21, 3], [29, 11], [11, 29]], '#e8a33a'); G.poli([[11, 13], [13, 11], [21, 19], [19, 21]], '#f6e2c0');
-      for (const [x, y] of [[7, 20], [9, 22], [10, 17], [12, 19], [20, 10], [22, 12], [17, 10], [19, 12]]) G.px(x, y, '#b5742a');
-      G.contorno('#7a3e12', true);
+    bandaid(G) {                                                      // o curativo inclinado (com luz e sombra), a gaze branca com a cruz vermelha e os furinhos
+      G.poli([[2, 21], [21, 2], [30, 11], [11, 30]], '#f0a848', (x, y) => (x + y < 25 ? '#ffc672' : x + y > 39 ? '#c47a26' : '#f0a848'));
+      for (let k = 0; k < 2; k++) { G.lin(4 + k, 21 - k, 21, 4 + k, '#ffd894'); }
+      G.poli([[10, 13], [13, 10], [22, 19], [19, 22]], '#ffffff', (x, y) => (x - y > 2 ? '#e6e6e0' : '#ffffff'));
+      G.ret(15, 13, 2, 6, '#e0262e'); G.ret(13, 15, 6, 2, '#e0262e');
+      for (const [x, y] of [[6, 20], [8, 22], [9, 17], [11, 19], [20, 9], [22, 11], [17, 8], [19, 10], [23, 14], [14, 23]]) G.px(x, y, '#9a5a1a');
+      G.contorno('#3a1806', true);
     },
-    gravacao(G) {                                                     // a bolinha vermelha do REC e os três quadradinhos coloridos
-      G.disco(11, 11, 8, '#c8202e', (x, y, u, v) => (u + v < -0.7 ? '#f0606a' : '#c8202e'));
-      G.ret(20, 4, 8, 8, '#2a72d6'); G.ret(20, 14, 8, 8, '#2bb673'); G.ret(4, 22, 24, 6, '#1c1c1f');
-      G.contorno('#5a0a10', true);
+    gravacao(G) {                                                     // o quadro preto, a bolinha vermelha do REC acesa e os três quadradinhos coloridos
+      G.ret(2, 2, 28, 28, '#16181c'); G.ret(3, 3, 26, 1, '#30343c'); G.ret(3, 3, 1, 26, '#30343c');
+      G.disco(11, 12, 7.5, '#d8202e', (x, y, u, v) => (u * u + v * v < 0.18 && u + v < 0 ? '#ff8a92' : u + v < -0.5 ? '#f0404c' : u + v > 0.8 ? '#a0141e' : '#d8202e'));
+      G.px(8, 9, '#ffffff'); G.px(9, 9, '#ffffff'); G.px(8, 10, '#ffffff');
+      G.ret(21, 5, 7, 6, '#2a72e6'); G.ret(21, 5, 7, 1, '#7ab0ff'); G.ret(21, 13, 7, 6, '#22c47a'); G.ret(21, 13, 7, 1, '#7ef0b4');
+      G.ret(4, 22, 24, 7, '#c8202e'); G.ret(4, 28, 24, 1, '#7a0a12'); G.ret(4, 22, 24, 1, '#f0505a');
+      G.contorno('#000000', true);
     },
-    redepeixe(G) {                                                    // a rede (grade) e o peixe preso nela
-      for (let i = 3; i <= 29; i += 4) { G.lin(i, 3, i, 29, '#1d8a9c'); G.lin(3, i, 29, i, '#1d8a9c'); }
-      G.elip(16, 17, 8, 4.5, '#f2c230', (x, y, u) => (u > 0.4 ? '#e8742a' : '#f2c230')); G.poli([[6, 13], [9, 17], [6, 21]], '#e8742a'); G.px(20, 16, '#1c1c1f');
-      G.contorno('#0c3c44', false);
+    redepeixe(G) {                                                    // o mar (degradê), a rede branca e o peixe laranja com olho, barbatanas e escamas
+      G.disco(16, 16, 14.5, '#1d8a9c', (x, y, u, v) => (v < -0.4 ? '#3ec8dc' : v < 0.3 ? '#1d9cb0' : '#126a7a'));
+      for (let i = -32; i <= 32; i += 9) { G.lin(i, 0, i + 31, 31, '#d8f8ff'); G.lin(i + 31, 0, i, 31, '#d8f8ff'); }
+      const fora = []; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if ((x + 0.5 - 16) ** 2 + (y + 0.5 - 16) ** 2 > 14.5 * 14.5) fora.push([x, y]);
+      for (const [x, y] of fora) G.d[y * 32 + x] = null;
+      G.elip(16, 17, 9, 5.2, '#ff8c1a', (x, y, u, v) => (v < -0.45 ? '#ffc04a' : v > 0.5 ? '#d8601a' : (x + y) % 3 === 0 && u < 0.5 ? '#f07812' : '#ff8c1a'));
+      G.poli([[4, 12], [8, 17], [4, 22]], '#ff8c1a'); G.poli([[4, 12], [6, 15], [4, 16]], '#ffc04a');
+      G.poli([[13, 12], [17, 9], [19, 12]], '#ffb030'); G.poli([[14, 21], [17, 24], [18, 21]], '#d8601a');
+      G.disco(21.5, 15.5, 1.8, '#ffffff'); G.px(22, 15, '#101014'); G.px(22, 16, '#101014'); G.lin(24, 19, 25, 18, '#7a2a06');
+      G.contorno('#04303a', true);
     },
-    sobate(G) {                                                       // o disco de fatias coloridas e o balão de fofoca
-      const C = ['#e0312b', '#f2c230', '#2bb673', '#2a72d6', '#7a3fb0', '#f07a1a'];
-      G.disco(14, 15, 11, '#fff', (x, y, u, v) => C[Math.floor(((Math.atan2(v, u) + Math.PI) / (2 * Math.PI)) * 6) % 6]);
-      G.disco(14, 15, 4, '#f4f4f0'); G.poli([[20, 22], [29, 23], [24, 29]], '#f4f4f0'); G.contorno('#2a1a3a', true);
+    sobate(G) {                                                       // o disco de fatias (com as linhas pretas entre elas e o brilho) e o balão de fofoca com os três pontinhos
+      const C = ['#ff3a30', '#ffcc22', '#22c45a', '#2a7aff', '#9a44e0', '#ff8a1a'];
+      G.disco(14, 14, 12, '#fff', (x, y, u, v) => { const a = (Math.atan2(v, u) + Math.PI) / (2 * Math.PI) * 6, i = Math.floor(a) % 6, f = a - Math.floor(a); return f < 0.08 ? '#1a1024' : C[i]; });
+      G.arco(14, 14, 9.6, 10.8, -2.7, -1.9, '#ffffff');
+      G.disco(14, 14, 4.6, '#1a1024'); G.disco(14, 14, 3.6, '#ffffff'); G.px(13, 13, '#d8d8e0');
+      G.elip(24, 24, 6.4, 4.6, '#ffffff'); G.poli([[19, 26], [17, 31], [23, 27]], '#ffffff');
+      for (const x of [21, 24, 27]) { G.px(x, 24, '#1a1024'); G.px(x, 25, '#1a1024'); }
+      G.contorno('#1a1024', true);
     },
-    espneu(G) {                                                       // o pneu (preto, com os sulcos) e o aro vermelho
-      G.disco(16, 16, 14, '#1c1c1f'); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; G.lin(16 + Math.cos(a) * 11, 16 + Math.sin(a) * 11, 16 + Math.cos(a) * 14, 16 + Math.sin(a) * 14, '#3a3a40'); }
-      G.disco(16, 16, 8, '#d11f26'); G.disco(16, 16, 3.5, '#9aa0a6'); G.contorno('#000000', false);
+    espneu(G) {                                                       // o pneu preto com os sulcos claros, o aro vermelho com brilho e o cubo prata com as porcas
+      G.disco(16, 16, 14.5, '#202024', (x, y, u, v) => (u + v < -1.0 ? '#3a3a42' : '#202024'));
+      for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; G.lin(16 + Math.cos(a) * 11.5, 16 + Math.sin(a) * 11.5, 16 + Math.cos(a) * 14, 16 + Math.sin(a) * 14, '#8a8a96'); }
+      G.disco(16, 16, 9.4, '#e0242c', (x, y, u, v) => (u + v < -0.7 ? '#ff6a6a' : u + v > 0.8 ? '#a0141a' : '#e0242c'));
+      G.disco(16, 16, 4.6, '#c9ced4', (x, y, u, v) => (u + v < -0.3 ? '#f4f6f8' : '#9aa0a8'));
+      for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k * 2 * Math.PI / 5; G.px(16 + Math.cos(a) * 2.6, 16 + Math.sin(a) * 2.6, '#2a2a30'); }
+      G.arco(16, 16, 9.6, 10.4, 0, 2 * Math.PI, '#101012');
+      G.contorno('#000000', true);
     },
-    esportreva(G) {                                                   // a noite (a treva) com a lua e o risco verde de esporte
-      G.disco(16, 16, 14, '#1f2a44'); G.disco(20, 11, 5, '#f4f0d0'); G.disco(22, 9, 4.5, '#1f2a44');
-      G.lin(5, 24, 27, 18, '#7ad04a'); G.lin(5, 25, 27, 19, '#7ad04a'); G.lin(6, 26, 26, 21, '#4fae2a');
-      for (const [x, y] of [[8, 8], [12, 5], [9, 14]]) G.px(x, y, '#f4f4f0'); G.contorno('#0a0f1c', true);
+    esportreva(G) {                                                   // a noite (a treva) com as estrelas, a lua amarela forte e o risco verde-limão de esporte
+      G.disco(16, 16, 14.5, '#141c36', (x, y, u, v) => (v < -0.5 ? '#22305a' : '#141c36'));
+      G.disco(20, 11, 5.6, '#ffe45a', (x, y, u, v) => (u + v < -0.5 ? '#fff6b8' : '#ffe45a')); G.disco(22.6, 9.2, 4.8, '#141c36');
+      for (const [x, y] of [[8, 8], [12, 5], [7, 14], [25, 18], [11, 11]]) G.px(x, y, '#ffffff');
+      G.px(8, 7, '#9fb0e0'); G.px(8, 9, '#9fb0e0'); G.px(7, 8, '#9fb0e0'); G.px(9, 8, '#9fb0e0');
+      G.poli([[3, 25], [28, 16], [29, 19], [5, 28]], '#6ef03a'); G.lin(4, 25, 28, 17, '#c8ff8a'); G.poli([[5, 28], [29, 19], [29, 21], [8, 29]], '#2a9a1a');
+      G.contorno('#04060e', true);
     },
-    agricultura(G) {                                                  // o broto saindo da terra e o milho
-      G.ret(3, 24, 26, 5, '#7a4a2a'); G.lin(16, 24, 16, 9, '#3f8a2a'); G.lin(15, 24, 15, 10, '#3f8a2a');
-      G.elip(10, 13, 5, 2.5, '#5fb83a'); G.elip(22, 11, 5, 2.5, '#5fb83a'); G.elip(24, 19, 2.6, 5, '#f2d860', (x, y, u, v) => ((x + y) % 2 ? '#e8c040' : '#f2d860'));
-      G.contorno('#1f4a14', true);
+    agricultura(G) {                                                  // o céu claro, a terra arada, o broto com duas folhas e a espiga de milho com os grãos
+      G.disco(16, 16, 14.5, '#9fdcff', (x, y, u, v) => (v < -0.3 ? '#bfe8ff' : '#8ad0f8'));
+      G.poli([[0, 21], [32, 21], [32, 32], [0, 32]], '#7a4a2a'); for (let x = 0; x < 32; x += 3) G.lin(x, 21, x + 2, 31, '#5a321a');
+      const fora = []; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if ((x + 0.5 - 16) ** 2 + (y + 0.5 - 16) ** 2 > 14.5 * 14.5) fora.push([x, y]);
+      for (const [x, y] of fora) G.d[y * 32 + x] = null;
+      G.ret(12, 10, 2, 12, '#2a8a2a'); G.ret(12, 10, 1, 12, '#58c048');
+      G.poli([[12, 13], [4, 9], [6, 14], [12, 16]], '#3fb83a'); G.lin(11, 14, 6, 11, '#1f7a1f');
+      G.poli([[14, 11], [21, 5], [21, 10], [14, 14]], '#58d04a'); G.lin(15, 12, 20, 7, '#2a8a2a');
+      G.elip(23, 16, 3.2, 6.2, '#ffd23a', (x, y, u, v) => ((x + y) % 2 ? '#f0b81a' : '#ffe06a')); G.poli([[19, 22], [21, 12], [22, 22]], '#3fb83a'); G.poli([[27, 22], [26, 13], [24, 22]], '#2a8a2a');
+      G.contorno('#0e3a0e', true);
     },
-    cnnada(G) {                                                       // o quadrado vermelho e o "nada" (o círculo vazio)
-      G.ret(3, 3, 26, 26, '#cc1414'); G.arco(16, 16, 6, 9, -Math.PI, Math.PI, '#f4f4f0'); G.lin(9, 23, 23, 9, '#f4f4f0');
-      G.contorno('#5a0000', false);
+    cnnada(G) {                                                       // o quadrado vermelho com relevo e o "nada" (o círculo cortado) branco e grosso
+      G.ret(2, 2, 28, 28, '#d8141c'); G.ret(2, 2, 28, 2, '#ff5a5a'); G.ret(2, 2, 2, 28, '#ff5a5a'); G.ret(2, 28, 28, 2, '#8a0a0e'); G.ret(28, 2, 2, 28, '#8a0a0e');
+      G.arco(16, 16, 6.2, 10, -Math.PI, Math.PI, '#ffffff');
+      for (let k = -1; k <= 1; k++) G.lin(9 + k, 23, 23 + k, 9, '#ffffff');
+      G.arco(16, 16, 9.6, 10.2, 0.2, 1.6, '#d8d8d8');
+      G.contorno('#2a0000', true);
     },
-    velhapanela(G) {                                                  // a panela com o vapor e o cabo
-      G.ret(6, 15, 20, 11, '#9aa0a6'); G.ret(5, 13, 22, 3, '#c9ced4'); G.ret(26, 17, 5, 3, '#2a2a30'); G.ret(1, 17, 5, 3, '#2a2a30');
-      G.ret(6, 22, 20, 2, '#f07a1a');
-      for (const x of [11, 16, 21]) { G.px(x, 10, '#dcdcd6'); G.px(x + 1, 8, '#dcdcd6'); G.px(x, 6, '#dcdcd6'); G.px(x + 1, 4, '#dcdcd6'); }
-      G.contorno('#3a3a40', true);
+    velhapanela(G) {                                                  // o fundo laranja, a panela de aço com brilho, a tampa com o pegador, as alças pretas e o vapor
+      G.disco(16, 16, 14.5, '#ff8a1a', (x, y, u, v) => (u + v < -0.8 ? '#ffb45a' : u + v > 1.0 ? '#d8600a' : '#ff8a1a'));
+      G.ret(7, 15, 18, 11, '#5a6068'); G.ret(7, 15, 3, 11, '#c9ced4'); G.ret(10, 15, 2, 11, '#8a9098'); G.ret(22, 15, 3, 11, '#3a3f45');
+      G.ret(6, 13, 20, 3, '#dfe3e8'); G.ret(6, 15, 20, 1, '#8a9098'); G.ret(14, 11, 4, 2, '#1c1c1f');
+      G.ret(2, 17, 5, 3, '#1c1c1f'); G.ret(25, 17, 5, 3, '#1c1c1f'); G.ret(7, 22, 18, 2, '#ffffff');
+      for (const x of [11, 16, 21]) { G.px(x, 9, '#ffffff'); G.px(x + 1, 8, '#ffffff'); G.px(x + 1, 7, '#ffffff'); G.px(x, 6, '#ffffff'); G.px(x, 5, '#ffffff'); G.px(x + 1, 4, '#ffffff'); }
+      G.contorno('#2a1404', true);
     },
   };
   const _cacheLogo = {};
@@ -101,18 +142,31 @@
     esc = esc || 4; const k = id + '|i|' + esc; if (_cacheLogo[k]) return _cacheLogo[k];
     const c = document.createElement('canvas'); c.width = c.height = 32 * esc; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     const G = grade(); if (G) { DESENHO[id](G); G.desenhar(g, 0, 0, esc); } else { g.fillStyle = EMI(id).cor; g.fillRect(0, 0, c.width, c.height); }
-    if (id === 'gravacao' && M_() && M_()._texto) M_()._texto(g, 5 * esc, 23 * esc, [{ t: 'REC', c: '#f4f4f0' }], { esc });
+    if (id === 'gravacao' && M_() && M_()._texto) M_()._texto(g, 9 * esc, 22 * esc, [{ t: 'REC', c: '#ffffff' }], { esc });
     return (_cacheLogo[k] = c);
   }
   function crachaEmi(id, esc) {                                       // 128 x 40 (·esc): o ícone à esquerda e o nome (pixel) à direita
     esc = esc || 2; const k = id + '|c|' + esc; if (_cacheLogo[k]) return _cacheLogo[k];
     const E = EMI(id), w = 128, h = 40, c = document.createElement('canvas'); c.width = w * esc; c.height = h * esc; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.fillStyle = E.cor2 === '#f2f2ee' || E.cor2 === '#f4f4f0' ? '#16181c' : E.cor2; g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = E.cor; g.fillRect(0, (h - 3) * esc, c.width, 3 * esc);
-    g.drawImage(iconeEmi(id, esc), 4 * esc, 4 * esc);
+    g.fillStyle = '#121418'; g.fillRect(0, 0, c.width, c.height);                         // (7.6.21) fundo sempre escuro: o nome branco aparece em qualquer emissora
+    g.fillStyle = E.cor; g.fillRect(0, 0, 40 * esc, c.height); g.fillRect(0, (h - 4) * esc, c.width, 4 * esc);
+    g.fillStyle = E.cor2; g.fillRect(40 * esc, 0, c.width - 40 * esc, 2 * esc);
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(2 * esc, 2 * esc, 36 * esc, 34 * esc);
+    g.drawImage(iconeEmi(id, esc), 4 * esc, 3 * esc);
     const Mc = M_(); if (Mc && Mc._texto && Mc._largura) {
-      const palavras = E.txt.split(' '), linhas = palavras.length > 1 && Mc._largura(E.txt) > 84 ? palavras : [E.txt];
-      linhas.forEach((t, i) => { const lw = Mc._largura(t), ex = Math.max(1, Math.min(2, Math.floor(86 / Math.max(1, lw)))); Mc._texto(g, (40 + (86 - lw * ex) / 2) * esc, ((linhas.length > 1 ? 7 + i * 13 : 14)) * esc, [{ t, c: '#f4f4f0' }], { esc: esc * ex / 1, sombra: '#000' }); });
+      const palavras = E.txt.split(' '), linhas = palavras.length > 1 && Mc._largura(E.txt) > 80 ? palavras : [E.txt];
+      const ex = 1;                                                       // (a mesma letra em todos os crachás)
+      const sem = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // (7.6.21) a fonte de pixels não tem acento: as letras saem sem e o acento é desenhado por cima
+      linhas.forEach((t, i) => {
+        const b = sem(t), lw = Mc._largura(b), x0 = (43 + (82 - lw * ex) / 2) * esc, y0 = (linhas.length > 1 ? 6 + i * 14 : 13) * esc, k = esc * ex;
+        Mc._texto(g, x0, y0, [{ t: b, c: '#ffffff' }], { esc: k, contorno: '#000000', passo: esc });
+        [...t].forEach((ch, j) => {
+          const d = ch.normalize('NFD'); if (d.length < 2) return;
+          const cx = x0 + (j ? Mc._largura(b.slice(0, j)) + 1 : 0) * k, w = Mc._largura(b[j]), px = (a, c) => { g.fillStyle = '#000'; g.fillRect(cx + a * k - k, y0 + c * k - k, 3 * k, 3 * k); }, pb = (a, c) => { g.fillStyle = '#fff'; g.fillRect(cx + a * k, y0 + c * k, k, k); };
+          const M = d[1] === '\u0301' ? [[Math.floor(w / 2), -2], [Math.floor(w / 2) + 1, -3]] : d[1] === '\u0303' ? [[0, -2], [1, -3], [2, -2], [3, -3]] : d[1] === '\u0327' ? [[Math.floor(w / 2), 7], [Math.floor(w / 2) - 1, 8]] : d[1] === '\u0302' ? [[Math.floor(w / 2) - 1, -2], [Math.floor(w / 2), -3], [Math.floor(w / 2) + 1, -2]] : [];
+          M.forEach(([a, c]) => px(a, c)); M.forEach(([a, c]) => pb(a, c));
+        });
+      });
     }
     return (_cacheLogo[k] = c);
   }
@@ -120,7 +174,7 @@
   // ------------------------------------------------------------------ OS 10 REPÓRTERES (um por emissora; aparências fixas)
   //   estilo: séria · sensacionalista · estatistico · piadista · fofoqueira (só elas perguntam da vida pessoal)
   const REPORTERES = [
-    { id: 'renata', nome: 'Renata Valente', fem: true, emi: 'esferico', estilo: 'seria', voz: 0, sem: 51017, cabelo: '#3a2a1c', estiloCab: 12 },
+    { id: 'renata', nome: 'Renata Valente', fem: true, emi: 'esferico', estilo: 'seria', voz: 0, sem: 51017, cabelo: '#0e0a08', estiloCab: 12, pele: '#8a5a3a' },
     { id: 'geraldo', nome: 'Geraldo Brito', fem: false, emi: 'bandaid', estilo: 'piadista', voz: 3, sem: 51029, cabelo: '#2a1c12' },
     { id: 'marcos', nome: 'Marcos Sentinela', fem: false, emi: 'gravacao', estilo: 'sensacionalista', voz: 1, sem: 51031, cabelo: '#1c1c1f' },
     { id: 'kelly', nome: 'Kelly Anzol', fem: true, emi: 'redepeixe', estilo: 'fofoqueira', voz: 0, sem: 51043, cabelo: '#c8902a', estiloCab: 14 },
@@ -150,6 +204,39 @@
     assessora: X('Assessora do clube', 'Club press officer', 'Jefa de prensa del club', 'Addetta stampa del club', 'Attachée de presse du club'),
     abre: X('Pessoal, vamos começar. Uma pergunta por veículo, por favor.', 'Okay, everyone, let’s begin. One question per outlet, please.', 'Bueno, empezamos. Una pregunta por medio, por favor.', 'Bene, cominciamo. Una domanda per testata, per favore.', 'Bien, on commence. Une question par média, s’il vous plaît.'),
     fecha: X('Obrigada a todos. A coletiva está encerrada.', 'Thank you all. The press conference is over.', 'Gracias a todos. La conferencia terminó.', 'Grazie a tutti. La conferenza è conclusa.', 'Merci à tous. La conférence est terminée.'),
+    // (7.6.21) as placas dos lugares e o aeroporto
+    vestiario: X('VESTIÁRIO', 'LOCKER ROOM', 'VESTUARIO', 'SPOGLIATOIO', 'VESTIAIRE'),
+    saidaOnibus: X('SAÍDA · ÔNIBUS', 'EXIT · BUSES', 'SALIDA · AUTOBUSES', 'USCITA · PULLMAN', 'SORTIE · BUS'),
+    saida: X('SAÍDA', 'EXIT', 'SALIDA', 'USCITA', 'SORTIE'),
+    imprensa: X('IMPRENSA', 'PRESS', 'PRENSA', 'STAMPA', 'PRESSE'),
+    bilheteria: X('BILHETERIA', 'TICKETS', 'TAQUILLA', 'BIGLIETTERIA', 'BILLETTERIE'),
+    vai: X('VAI, {0}!', 'GO, {0}!', '¡VAMOS, {0}!', 'FORZA, {0}!', 'ALLEZ, {0} !'),
+    desembarque: X('DESEMBARQUE', 'ARRIVALS', 'LLEGADAS', 'ARRIVI', 'ARRIVÉES'),
+    bemVindo: X('BEM-VINDOS A {0}', 'WELCOME TO {0}', 'BIENVENIDOS A {0}', 'BENVENUTI A {0}', 'BIENVENUE À {0}'),
+    cafe: X('CAFÉ', 'COFFEE', 'CAFÉ', 'CAFFÈ', 'CAFÉ'),
+    // (7.6.21) os programas: a abertura (o {9} é o nome do programa) e a despedida
+    abreTV1: X('Boa noite! Começa agora o {9}, e o convidado de hoje é {0}!|Boa noite! Começa agora o {9}, e a convidada de hoje é {0}!', 'Good evening! {9} starts now, and today’s guest is {0}!', '¡Buenas noches! Empieza ahora {9}, y el invitado de hoy es {0}!|¡Buenas noches! Empieza ahora {9}, y la invitada de hoy es {0}!', 'Buonasera! Inizia ora {9}, e l’ospite di oggi è {0}!', 'Bonsoir ! {9} commence maintenant, et l’invité du jour est {0} !|Bonsoir ! {9} commence maintenant, et l’invitée du jour est {0} !'),
+    abreTV2: X('Está no ar o {9}! E aqui no estúdio: {0}. Seja bem-vindo!|Está no ar o {9}! E aqui no estúdio: {0}. Seja bem-vinda!', '{9} is on the air! And here in the studio: {0}. Welcome!', '¡Está al aire {9}! Y aquí en el estudio: {0}. ¡Bienvenido!|¡Está al aire {9}! Y aquí en el estudio: {0}. ¡Bienvenida!', 'È in onda {9}! E qui in studio: {0}. Benvenuto!|È in onda {9}! E qui in studio: {0}. Benvenuta!', '{9} est à l’antenne ! Et ici, sur le plateau : {0}. Bienvenue !'),
+    abreTV3: X('Atenção, pessoal de casa: {0} está aqui no {9}! Palmas!', 'Attention, folks at home: {0} is here on {9}! A round of applause!', 'Atención, gente de casa: ¡{0} está aquí en {9}! ¡Aplausos!', 'Attenzione, gente a casa: {0} è qui a {9}! Applausi!', 'Attention, chers téléspectateurs : {0} est ici dans {9} ! On applaudit !'),
+    abreTV4: X('No {9} de hoje, ninguém menos que {0}! Que honra!', 'On today’s {9}, none other than {0}! What an honor!', 'En {9} de hoy, ¡nada menos que {0}! ¡Qué honor!', 'A {9} di oggi, nientemeno che {0}! Che onore!', 'Dans {9} aujourd’hui, rien de moins que {0} ! Quel honneur !'),
+    fechaTV1: X('Obrigado por vir ao {9}! A casa é sua.§Obrigada por vir ao {9}! A casa é sua.', 'Thanks for coming to {9}! Make yourself at home.', '¡Gracias por venir a {9}! Esta es tu casa.', 'Grazie per essere venuto a {9}! Sei a casa tua.|Grazie per essere venuta a {9}! Sei a casa tua.', 'Merci d’être venu dans {9} ! Tu es ici chez toi.|Merci d’être venue dans {9} ! Tu es ici chez toi.'),
+    fechaTV2: X('E foi isso! Uma salva de palmas para {0}! Até a próxima, pessoal.', 'And that’s it! A round of applause for {0}! See you next time, folks.', '¡Y eso fue todo! ¡Un aplauso para {0}! Hasta la próxima, gente.', 'Ed è tutto! Un applauso per {0}! Alla prossima, gente.', 'Et voilà ! Une salve d’applaudissements pour {0} ! À la prochaine, tout le monde.'),
+    gramado: X('GRAMADO', 'PITCH', 'CAMPO', 'CAMPO', 'TERRAIN'),
+    camarim: X('CAMARIM', 'BACKSTAGE', 'CAMERINO', 'CAMERINO', 'LOGES'),
+    noAr: X('NO AR', 'ON AIR', 'AL AIRE', 'IN ONDA', 'À L’ANTENNE'),
+    aplausos: X('APLAUSOS', 'APPLAUSE', 'APLAUSOS', 'APPLAUSI', 'APPLAUDISSEMENTS'),
+    chegadas: X('CHEGADAS', 'ARRIVALS', 'LLEGADAS', 'ARRIVI', 'ARRIVÉES'),
+    voo: X('VOO', 'FLIGHT', 'VUELO', 'VOLO', 'VOL'),
+    origem: X('ORIGEM', 'FROM', 'ORIGEN', 'DA', 'PROVENANCE'),
+    hora: X('HORA', 'TIME', 'HORA', 'ORA', 'HEURE'),
+    situacao: X('SITUAÇÃO', 'STATUS', 'ESTADO', 'STATO', 'STATUT'),
+    pousou: X('POUSOU', 'LANDED', 'ATERRIZÓ', 'ATTERRATO', 'ATTERRI'),
+    noHorario: X('NO HORÁRIO', 'ON TIME', 'A TIEMPO', 'IN ORARIO', 'À L’HEURE'),
+    atrasado: X('ATRASADO', 'DELAYED', 'RETRASADO', 'IN RITARDO', 'EN RETARD'),
+    desembarcando: X('DESEMBARCANDO', 'DEPLANING', 'DESEMBARCANDO', 'SBARCO', 'DÉBARQUEMENT'),
+    chamaAero: X('{0}! {0}! Bem-vindo a {8}! Uma palavrinha antes do jogo?|{0}! {0}! Bem-vinda a {8}! Uma palavrinha antes do jogo?', '{0}! {0}! Welcome to {8}! A quick word before the game?',
+      '¡{0}! ¡{0}! ¡Bienvenido a {8}! ¿Unas palabritas antes del partido?|¡{0}! ¡{0}! ¡Bienvenida a {8}! ¿Unas palabritas antes del partido?', '{0}! {0}! Benvenuto a {8}! Una parolina prima della partita?|{0}! {0}! Benvenuta a {8}! Una parolina prima della partita?',
+      '{0} ! {0} ! Bienvenue à {8} ! Juste un mot avant le match ?'),
   };
   // como cada um abre a pergunta (o jeito do repórter); 2 de cada
   const ABRE = {
@@ -200,6 +287,11 @@
       X('Tranquilo. A gente se preparou a semana toda para isso.', 'Calm. We prepared all week for this.', 'Tranquilo. Nos preparamos toda la semana para esto.', 'Tranquillo. Ci siamo preparati tutta la settimana per questo.', 'Serein. On s’est préparés toute la semaine pour ça.'),
       X('O grupo está pronto. Se alguém tremer, que fique no banco.', 'The squad is ready. If anyone’s shaking, they can stay on the bench.', 'El grupo está listo. Si alguien tiembla, que se quede en el banco.', 'Il gruppo è pronto. Se qualcuno trema, resti in panchina.', 'Le groupe est prêt. Si quelqu’un tremble, qu’il reste sur le banc.'),
       X('Decisão? Para mim é treino com torcida. Pode escrever o placar.', 'A decider? For me it’s practice with a crowd. You can write down the score.', '¿Decisión? Para mí es un entrenamiento con hinchada. Ya puedes anotar el marcador.', 'Decisiva? Per me è un allenamento col pubblico. Puoi già scrivere il risultato.', 'Décisif ? Pour moi, c’est un entraînement avec du public. Tu peux déjà écrire le score.')]),
+    S_('viagem', 'antes', X('Foram horas de viagem até {8}. O cansaço pesa no jogo de hoje?', 'Hours of travel to {8}. Will the tiredness weigh on today’s game?', 'Fueron horas de viaje hasta {8}. ¿El cansancio pesará en el partido de hoy?', 'Ore di viaggio fino a {8}. La stanchezza peserà sulla partita di oggi?', 'Des heures de voyage jusqu’à {8}. La fatigue va peser sur le match d’aujourd’hui ?'), [
+      X('O clube cuidou de tudo. Agora é descansar e respeitar o adversário.', 'The club took care of everything. Now we rest and respect the opponent.', 'El club se encargó de todo. Ahora toca descansar y respetar al rival.', 'Il club ha pensato a tutto. Ora si riposa e si rispetta l’avversario.', 'Le club s’est occupé de tout. Maintenant on se repose et on respecte l’adversaire.'),
+      X('Viagem faz parte. Dormi no avião e estou inteiro.|Viagem faz parte. Dormi no avião e estou inteira.', 'Travel is part of it. I slept on the plane and I’m fine.', 'Viajar es parte del trabajo. Dormí en el avión y estoy entero.|Viajar es parte del trabajo. Dormí en el avión y estoy entera.', 'Il viaggio fa parte del lavoro. Ho dormito in aereo e sto benissimo.', 'Le voyage, ça fait partie du métier. J’ai dormi dans l’avion et je suis en forme.'),
+      X('Cansaço é desculpa. Quem reclamar da viagem nem devia ter embarcado.', 'Tiredness is an excuse. Whoever complains about the trip shouldn’t have boarded.', 'El cansancio es una excusa. El que se queje del viaje ni debería haber subido al avión.', 'La stanchezza è una scusa. Chi si lamenta del viaggio non doveva nemmeno salire sull’aereo.', 'La fatigue, c’est une excuse. Celui qui se plaint du voyage n’aurait pas dû embarquer.'),
+      X('Cansado? Eu vim de avião, não a pé. O {2} que se prepare.|Cansada? Eu vim de avião, não a pé. O {2} que se prepare.', 'Tired? I came by plane, not on foot. {2} had better get ready.', '¿Cansado? Vine en avión, no a pie. Que {2} se prepare.|¿Cansada? Vine en avión, no a pie. Que {2} se prepare.', 'Stanco? Sono venuto in aereo, non a piedi. Il {2} si prepari.|Stanca? Sono venuta in aereo, non a piedi. Il {2} si prepari.', 'Fatigué ? Je suis venu en avion, pas à pied. Que {2} se prépare.|Fatiguée ? Je suis venue en avion, pas à pied. Que {2} se prépare.')]),
     S_('classico', 'antes', X('Clássico contra o {2}. A cidade para. O que esse jogo significa para você?', 'Derby against {2}. The whole city stops. What does this game mean to you?', 'Clásico contra {2}. La ciudad se paraliza. ¿Qué significa este partido para ti?', 'Derby contro {2}. La città si ferma. Cosa significa per te questa partita?', 'Derby contre {2}. La ville s’arrête. Qu’est-ce que ce match représente pour toi ?'), [
       X('Significa muito para a torcida, e eu jogo por ela. Respeito o {2}.', 'It means a lot to the fans, and I play for them. I respect {2}.', 'Significa mucho para la hinchada, y yo juego por ella. Respeto a {2}.', 'Significa molto per i tifosi, e io gioco per loro. Rispetto {2}.', 'Ça compte énormément pour les supporters, et je joue pour eux. Je respecte {2}.'),
       X('São três pontos como os outros, só que com mais barulho.', 'It’s three points like any other, just louder.', 'Son tres puntos como los demás, solo que con más ruido.', 'Sono tre punti come gli altri, solo con più rumore.', 'Ce sont trois points comme les autres, juste avec plus de bruit.'),
@@ -260,6 +352,37 @@
       X('Faz parte. Eu treino e espero a minha chance.', 'It’s part of it. I train and wait for my chance.', 'Es parte del juego. Entreno y espero mi oportunidad.', 'Fa parte del gioco. Mi alleno e aspetto la mia occasione.', 'Ça fait partie du jeu. Je m’entraîne et j’attends ma chance.'),
       X('Insatisfeito, sim. Quem está jogando no meu lugar sabe disso.|Insatisfeita, sim. Quem está jogando no meu lugar sabe disso.', 'Unhappy, yes. Whoever’s playing in my place knows it.', 'Insatisfecho, sí. El que juega en mi lugar lo sabe.|Insatisfecha, sí. El que juega en mi lugar lo sabe.', 'Insoddisfatto, sì. Chi gioca al posto mio lo sa.|Insoddisfatta, sì. Chi gioca al posto mio lo sa.', 'Mécontent, oui. Celui qui joue à ma place le sait.|Mécontente, oui. Celui qui joue à ma place le sait.'),
       X('O banco está bem quentinho. Por mim, eu já tinha mudado de clube.', 'The bench is nice and warm. If it were up to me, I’d have changed clubs already.', 'El banco está calentito. Por mí, ya me habría cambiado de club.', 'La panchina è bella calda. Per me, avrei già cambiato squadra.', 'Le banc est bien chaud. Si ça ne tenait qu’à moi, j’aurais déjà changé de club.')]),
+    // (7.6.21) os PROGRAMAS DE TV (estúdio e auditório): perguntas de bate-papo, fora do jogo
+    S_('tvSonho', 'tv', X('Qual é o seu maior sonho no futebol?', 'What’s your biggest dream in football?', '¿Cuál es tu mayor sueño en el fútbol?', 'Qual è il tuo sogno più grande nel calcio?', 'Quel est ton plus grand rêve dans le football ?'), [
+      X('Ajudar o {1} a ganhar algo grande. O resto vem depois.', 'Helping {1} win something big. The rest comes later.', 'Ayudar al {1} a ganar algo grande. Lo demás viene después.', 'Aiutare il {1} a vincere qualcosa di grande. Il resto viene dopo.', 'Aider {1} à gagner quelque chose de grand. Le reste viendra après.'),
+      X('Jogar uma Copa do Mundo. Mas um passo de cada vez.', 'Playing in a World Cup. But one step at a time.', 'Jugar un Mundial. Pero paso a paso.', 'Giocare un Mondiale. Ma un passo alla volta.', 'Jouer une Coupe du monde. Mais étape par étape.'),
+      X('Ser reconhecido de verdade. Aqui pouca gente dá valor.|Ser reconhecida de verdade. Aqui pouca gente dá valor.', 'Being truly recognized. Few people here value me.', 'Ser reconocido de verdad. Aquí poca gente me valora.|Ser reconocida de verdad. Aquí poca gente me valora.', 'Essere riconosciuto davvero. Qui pochi mi danno valore.|Essere riconosciuta davvero. Qui pochi mi danno valore.', 'Être vraiment reconnu. Ici, peu de gens me donnent de la valeur.|Être vraiment reconnue. Ici, peu de gens me donnent de la valeur.'),
+      X('Sonho? Eu já sou o sonho de muita gente.', 'Dream? I’m already a lot of people’s dream.', '¿Sueño? Yo ya soy el sueño de mucha gente.', 'Sogno? Io sono già il sogno di tanta gente.', 'Un rêve ? Je suis déjà le rêve de beaucoup de gens.')]),
+    S_('tvIdolo', 'tv', X('Quem foi o seu ídolo de infância?', 'Who was your childhood idol?', '¿Quién fue tu ídolo de la infancia?', 'Chi era il tuo idolo da bambino?', 'Qui était ton idole d’enfance ?'), [
+      X('Meu pai, que me levava no campinho todo domingo.', 'My dad, who took me to the local pitch every Sunday.', 'Mi papá, que me llevaba a la canchita todos los domingos.', 'Mio padre, che mi portava al campetto ogni domenica.', 'Mon père, qui m’emmenait au terrain tous les dimanches.'),
+      X('Vários. Eu via os jogos e tentava imitar tudo no quintal.', 'Several. I watched the games and tried to copy everything in the backyard.', 'Varios. Veía los partidos e intentaba imitar todo en el patio.', 'Tanti. Guardavo le partite e provavo a imitare tutto in cortile.', 'Plusieurs. Je regardais les matchs et j’essayais de tout imiter dans la cour.'),
+      X('Ídolo? Hoje todo mundo vira ídolo por um lance no celular.', 'Idol? These days everyone becomes an idol from one clip on a phone.', '¿Ídolo? Hoy cualquiera es ídolo por una jugada en el celular.', 'Idolo? Oggi tutti diventano idoli per una giocata sul telefono.', 'Une idole ? Aujourd’hui, tout le monde devient une idole pour une action sur téléphone.'),
+      X('Eu mesmo, no espelho. Desde pequeno.|Eu mesma, no espelho. Desde pequena.', 'Myself, in the mirror. Since I was little.', 'Yo mismo, en el espejo. Desde chico.|Yo misma, en el espejo. Desde chica.', 'Io stesso, allo specchio. Da piccolo.|Io stessa, allo specchio. Da piccola.', 'Moi-même, dans le miroir. Depuis tout petit.|Moi-même, dans le miroir. Depuis toute petite.')]),
+    S_('tvRecado', 'tv', X('Manda um recado para a torcida do {1} que está em casa!', 'Send a message to the {1} fans watching at home!', '¡Manda un mensaje a la hinchada del {1} que está en casa!', 'Manda un messaggio ai tifosi del {1} che sono a casa!', 'Envoie un message aux supporters de {1} qui sont à la maison !'), [
+      X('Obrigado pelo carinho de sempre. É tudo por vocês.|Obrigada pelo carinho de sempre. É tudo por vocês.', 'Thank you for the constant support. It’s all for you.', 'Gracias por el cariño de siempre. Todo es por ustedes.', 'Grazie per l’affetto di sempre. È tutto per voi.', 'Merci pour votre affection de toujours. Tout est pour vous.'),
+      X('Fica tranquila, torcida. A gente está trabalhando forte.', 'Don’t worry, fans. We’re working hard.', 'Tranquila, hinchada. Estamos trabajando fuerte.', 'Tranquilli, tifosi. Stiamo lavorando sodo.', 'Soyez tranquilles, les supporters. On travaille dur.'),
+      X('Torcida que vaia não ajuda. Ou apoia até o fim, ou fica em casa.', 'Fans who boo don’t help. Either support us to the end or stay home.', 'La hinchada que silba no ayuda. O apoya hasta el final, o se queda en casa.', 'I tifosi che fischiano non aiutano. O sostengono fino alla fine, o restano a casa.', 'Les supporters qui sifflent n’aident pas. Soit ils soutiennent jusqu’au bout, soit ils restent chez eux.'),
+      X('Pode comprar o ingresso que o show é garantido.', 'Go ahead and buy the ticket, the show is guaranteed.', 'Compren la entrada, que el show está garantizado.', 'Comprate il biglietto, lo spettacolo è garantito.', 'Achetez votre billet, le spectacle est garanti.')]),
+    S_('tvBastidor', 'tv', X('Conta um segredo do vestiário pra gente!', 'Tell us a locker room secret!', '¡Cuéntanos un secreto del vestuario!', 'Raccontaci un segreto dello spogliatoio!', 'Raconte-nous un secret du vestiaire !'), [
+      X('O segredo é que o grupo é unido de verdade. Só isso.', 'The secret is the group is truly united. That’s all.', 'El secreto es que el grupo está realmente unido. Nada más.', 'Il segreto è che il gruppo è davvero unito. Tutto qui.', 'Le secret, c’est que le groupe est vraiment uni. C’est tout.'),
+      X('O roupeiro canta pagode antes de todo jogo. Agora todo mundo sabe.', 'The kit man sings pagode before every game. Now everyone knows.', 'El utilero canta pagode antes de cada partido. Ahora todos lo saben.', 'Il magazziniere canta pagode prima di ogni partita. Ora lo sanno tutti.', 'L’intendant chante du pagode avant chaque match. Maintenant, tout le monde le sait.'),
+      X('Tem gente que treina pouco e reclama muito. Não vou dar nome.', 'Some people train little and complain a lot. I won’t name names.', 'Hay gente que entrena poco y se queja mucho. No voy a dar nombres.', 'C’è chi si allena poco e si lamenta tanto. Non faccio nomi.', 'Il y en a qui s’entraînent peu et se plaignent beaucoup. Je ne donnerai pas de noms.'),
+      X('O segredo sou eu. Sem mim, aquele vestiário é um velório.', 'The secret is me. Without me, that locker room is a funeral.', 'El secreto soy yo. Sin mí, ese vestuario es un velorio.', 'Il segreto sono io. Senza di me, quello spogliatoio è un funerale.', 'Le secret, c’est moi. Sans moi, ce vestiaire est une veillée funèbre.')]),
+    S_('tvRotina', 'tv', X('Como é um dia normal na sua vida?', 'What’s a normal day in your life like?', '¿Cómo es un día normal en tu vida?', 'Com’è una giornata normale nella tua vita?', 'À quoi ressemble une journée normale dans ta vie ?'), [
+      X('Treino, casa e família. Bem simples.', 'Training, home and family. Very simple.', 'Entrenamiento, casa y familia. Muy simple.', 'Allenamento, casa e famiglia. Molto semplice.', 'Entraînement, maison et famille. Très simple.'),
+      X('Acordo cedo, treino, como bem e descanso. Rotina de atleta.', 'I wake up early, train, eat well and rest. An athlete’s routine.', 'Me levanto temprano, entreno, como bien y descanso. Rutina de atleta.', 'Mi sveglio presto, mi alleno, mangio bene e riposo. Routine da atleta.', 'Je me lève tôt, je m’entraîne, je mange bien et je me repose. Une routine d’athlète.'),
+      X('Um dia normal é aguentar cobrança de todo lado.', 'A normal day is putting up with pressure from every side.', 'Un día normal es aguantar presión de todos lados.', 'Una giornata normale è sopportare pressioni da ogni parte.', 'Une journée normale, c’est supporter la pression de tous les côtés.'),
+      X('Um dia normal é eu sendo melhor do que ontem. Todo dia.', 'A normal day is me being better than yesterday. Every day.', 'Un día normal es ser mejor que ayer. Todos los días.', 'Una giornata normale è essere migliore di ieri. Ogni giorno.', 'Une journée normale, c’est être meilleur qu’hier. Tous les jours.|Une journée normale, c’est être meilleure qu’hier. Tous les jours.')]),
+    S_('tvDesafio', 'tv', X('Topa um desafio de embaixadinhas aqui no palco?', 'Up for a keepy-uppy challenge here on stage?', '¿Te animas a un desafío de jueguitos aquí en el escenario?', 'Ci stai a una sfida di palleggi qui sul palco?', 'Tu relèves un défi de jongles ici sur scène ?'), [
+      X('Topo, mas vai com calma comigo!', 'I’m in, but go easy on me!', '¡Me animo, pero tranquilo conmigo!', 'Ci sto, ma andateci piano con me!', 'J’accepte, mais doucement avec moi !'),
+      X('Claro. Bola no pé é comigo mesmo.', 'Sure. Ball at my feet is my thing.', 'Claro. La pelota en el pie es lo mío.', 'Certo. Il pallone tra i piedi è roba mia.', 'Bien sûr. Le ballon au pied, c’est mon truc.'),
+      X('Não vim aqui para fazer palhaçada.', 'I didn’t come here to clown around.', 'No vine aquí a hacer payasadas.', 'Non sono venuto qui a fare il pagliaccio.|Non sono venuta qui a fare la pagliaccia.', 'Je ne suis pas venu ici pour faire le clown.|Je ne suis pas venue ici pour faire le clown.'),
+      X('Cem embaixadinhas de olho fechado. Pode contar.', 'A hundred keepy-uppies with my eyes closed. Start counting.', 'Cien jueguitos con los ojos cerrados. Empiecen a contar.', 'Cento palleggi a occhi chiusi. Contate pure.', 'Cent jongles les yeux fermés. Vous pouvez compter.')]),
     S_('normalAntes', 'antes', X('Jogo contra o {2} hoje. Como está a preparação?', 'Game against {2} today. How’s the preparation?', 'Partido contra {2} hoy. ¿Cómo está la preparación?', 'Partita contro {2} oggi. Come va la preparazione?', 'Match contre {2} aujourd’hui. Comment se passe la préparation ?'), [
       X('Boa. O grupo trabalhou bem a semana toda.', 'Good. The squad worked well all week.', 'Bien. El grupo trabajó bien toda la semana.', 'Buona. Il gruppo ha lavorato bene tutta la settimana.', 'Bonne. Le groupe a bien travaillé toute la semaine.'),
       X('Tranquila. Mais um jogo, mais um passo.', 'Calm. Another game, another step.', 'Tranquila. Un partido más, un paso más.', 'Tranquilla. Un’altra partita, un altro passo.', 'Sereine. Un match de plus, un pas de plus.'),
@@ -412,27 +535,27 @@
       lugar: 'sala de imprensa do clube: mesa com toalha na cor do clube, backdrop com o escudo e as Marcas, microfones com logo, cadeiras dos repórteres, cinegrafistas no fundo, flashes',
       cams: ['a sala', 'quem pergunta', 'o jogador', 'o técnico'], figurino: { jogador: 'a roupa do dia', reporter: 'camisa da emissora', tecnico: 'agasalho do clube' }, monta: 'coletiva' },
     // ---- Série A (configurados; pronto: false até a rodada da Série A)
-    { id: 'chegadaRica', nome: 'Entrada de estádio da Série A', serie: ['A'], gatilho: 'antes', reps: 3, emissoras: null, peso: 1, pronto: false, equivalente: 'chegada',
+    { id: 'chegadaRica', nome: 'Entrada de estádio da Série A', serie: ['A'], gatilho: 'antes', reps: 3, emissoras: null, peso: 1, pronto: true, equivalente: 'chegada',
       lugar: 'tapete, backdrop iluminado com os logos das emissoras, cordão de isolamento, vários repórteres e flashes', cams: ['tapete', 'repórter', 'jogador'],
       figurino: { jogador: 'agasalho de viagem do clube', reporter: 'terno/tailleur com o crachá' }, monta: 'chegadaRica' },
-    { id: 'zonaLuxo', nome: 'Zona mista de luxo', serie: ['A'], gatilho: 'depois', reps: 3, emissoras: null, peso: 1, pronto: false, equivalente: 'zonaMista',
+    { id: 'zonaLuxo', nome: 'Zona mista de luxo', serie: ['A'], gatilho: 'depois', reps: 3, emissoras: null, peso: 1, pronto: true, equivalente: 'zonaMista',
       lugar: 'painel grande de LED, piso de borracha, 2 a 3 repórteres disputando a vez', cams: ['aberta', 'repórter', 'jogador'],
       figurino: { jogador: 'agasalho do clube', reporter: 'camisa da emissora' }, monta: 'zonaLuxo' },
-    { id: 'estudio', nome: 'Estúdio de TV (mesa-redonda de domingo)', serie: ['A'], gatilho: 'convite', reps: 3, emissoras: ['esferico', 'esportreva', 'espneu'], peso: 1, pronto: false, equivalente: 'zonaMista',
+    { id: 'estudio', nome: 'Estúdio de TV (mesa-redonda de domingo)', serie: ['A'], gatilho: 'convite', reps: 3, emissoras: ['esferico', 'bandaid', 'espneu', 'esportreva', 'agricultura', 'cnnada', 'velhapanela'], peso: 1, pronto: false, equivalente: 'zonaMista',
       lugar: 'bancada, telões, apresentador e comentaristas', cams: ['estúdio', 'apresentador', 'jogador'], figurino: { jogador: 'social', reporter: 'terno' }, monta: 'estudio' },
     { id: 'auditorio', nome: 'Programa de auditório / talk show', serie: ['A'], gatilho: 'convite', reps: 1, emissoras: ['sobate', 'redepeixe', 'gravacao'], peso: 1, pronto: false, equivalente: 'zonaMista',
       lugar: 'sofá, plateia, banda; o apresentador puxa brincadeira', cams: ['palco', 'sofá', 'plateia'], figurino: { jogador: 'social', reporter: 'figurino de palco' }, monta: 'auditorio' },
-    { id: 'aeroporto', nome: 'Aeroporto (jogo fora do país)', serie: ['A'], gatilho: 'exterior', reps: 2, emissoras: null, peso: 1, pronto: false, equivalente: 'chegada',
-      lugar: 'saguão de desembarque, esteira de malas, torcedores com faixa, repórteres esperando no portão', cams: ['portão', 'repórter', 'jogador'],
+    { id: 'aeroporto', nome: 'Aeroporto (jogo fora, em outro estado)', serie: ['A', 'B'], gatilho: 'antes', requer: 'viagem', reps: 2, emissoras: null, peso: 0.75, pronto: true, equivalente: 'chegada',
+      lugar: 'saguão de desembarque: a porta de vidro, o corredor de pedestais com a torcida, a janela da pista com o avião do clube, a esteira de malas, o painel de chegadas', cams: ['portão', 'repórter', 'jogador'],
       figurino: { jogador: 'agasalho de viagem do clube', reporter: 'casaco' }, monta: 'aeroporto' },
-    { id: 'coletivaGrande', nome: 'Coletiva de clube grande', serie: ['A'], gatilho: 'coletiva', reps: 5, emissoras: null, peso: 1, pronto: false, equivalente: 'coletiva',
+    { id: 'coletivaGrande', nome: 'Coletiva de clube grande', serie: ['A'], gatilho: 'coletiva', reps: 5, emissoras: null, peso: 1, pronto: true, equivalente: 'coletiva',
       lugar: 'auditório de imprensa com palco, telão, duas fileiras de câmeras', cams: ['a sala', 'quem pergunta', 'o jogador'], figurino: { jogador: 'agasalho do clube', reporter: 'crachá' }, monta: 'coletivaGrande' },
   ];
   const CEN = (id) => CENARIOS.find((c) => c.id === id) || null;
   // o cenário de um momento (série + gatilho); se não estiver pronto, o equivalente (ex.: a Série A usa os da B por enquanto)
   function resolverCenario(ctx) {
     if (ctx.forcarCenario && CEN(ctx.forcarCenario)) return { cfg: CEN(ctx.forcarCenario), pedido: ctx.forcarCenario };
-    const L = CENARIOS.filter((c) => c.serie.includes(ctx.serie || 'B') && c.gatilho === ctx.quando);
+    const L = CENARIOS.filter((c) => c.serie.includes(ctx.serie || 'B') && c.gatilho === ctx.quando && (!c.requer || ctx[c.requer]));   // (7.6.21) requer: o aeroporto só quando é viagem
     let c = L.length ? pesoDe(L) : CENARIOS.find((x) => x.gatilho === ctx.quando && x.pronto);
     const pedido = c ? c.id : null;
     while (c && !c.pronto && c.equivalente) c = CEN(c.equivalente);
@@ -456,6 +579,7 @@
     if (ctx.quando === 'antes') {
       if (ctx.final) add('final');
       if (ctx.decisao) add('decisao');
+      if (ctx.noAeroporto && ctx.viagem) add('viagem', { 8: ctx.viagem.cidade });
       if (ctx.classico) add('classico');
       if (ctx.zona) add('zona');
       if (ctx.lider) add('lider'); else if (ctx.g4) add('g4');
@@ -492,6 +616,10 @@
   }
   // as perguntas de uma entrevista: a 1ª da lista, às vezes uma 2ª; a fofoqueira pode trocar a 2ª pela pessoal
   function escolherPerguntas(ctx, rep) {
+    if (ctx.naTV && !ctx.forcarSit) {                                  // (7.6.21) no programa: 2 de bate-papo (o desafio só no auditório) e, às vezes, uma do jogo
+      const tv = ['tvSonho', 'tvIdolo', 'tvRecado', 'tvBastidor', 'tvRotina'].concat(ctx.naTV === 'auditorio' ? ['tvDesafio', 'tvDesafio'] : []).sort(() => Math.random() - 0.5);
+      const out = [{ id: tv[0], v: {} }]; const seg = tv.find((x) => x !== tv[0]); out.push(Math.random() < 0.35 ? (situacoes(ctx)[0] || { id: seg, v: {} }) : { id: seg, v: {} }); return out;
+    }
     const L = situacoes(ctx); if (ctx.forcarSit) { const f = ctx.forcarSit.map((id) => L.find((x) => x.id === id) || { id, v: id === 'namoro' && ctx.parceiro ? { 5: ctx.parceiro.nome } : {} }); return f.slice(0, 2); }
     const out = L.slice(0, 1);
     const resto = L.slice(1).filter((x) => x.id !== 'normalAntes' || out[0].id === 'polemica');
@@ -500,13 +628,17 @@
     return out;
   }
 
-  // ------------------------------------------------------------------ OS BONECOS (repórter, cinegrafista, público)
+  // ------------------------------------------------------------------ OS BONECOS (repórter, cinegrafista, fotógrafo, segurança, público)
   const mat = (cor) => new THREE.MeshLambertMaterial({ color: cor });
+  const matLuz = (cor) => new THREE.MeshBasicMaterial({ color: cor });
   const texDe = (cv) => { if (cv && cv.isTexture) return cv; const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; return t; };
+  // (7.6.21) placas grandes vistas de longe (o painel de patrocinadores, as faixas): com mipmap, para não "tremer" com a distância
+  const texMip = (cv) => { if (cv && cv.isTexture) return cv; const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; return t; };
   const matLogo = (id) => new THREE.MeshLambertMaterial({ map: texDe(iconeEmi(id, 4)) });
-  function pessoa(api, sem, fem, cores, roupa, ap0) {
+  function pessoa(api, sem, fem, cores, roupa, ap0, extra) {
     const ap = ap0 || api.gerarAparencia(sem, fem ? 'F' : 'M');
-    const A = api.criarNPCFixo(ap, fem, roupa == null ? 4 : roupa, cores);
+    if (fem && !ap0) { ap.barba = 0; if ([2, 4, 6, 8, 20].includes(ap.estilo)) ap.estilo = [12, 14, 31, 23][sem % 4]; }   // as mulheres da cena: cabelo comprido ou preso (nada careca)
+    const A = api.criarNPCFixo(ap, fem, roupa == null ? 4 : roupa, cores, extra);
     A.ph = (sem % 97) * 0.37; A.y = 0; return A;
   }
   // o logo no peito (um quadradinho na frente do tronco)
@@ -516,51 +648,109 @@
     p.rotation.y = Math.PI / 2; p.position.set(0.168, 1.2, 0.0);   // (a frente do tronco fica em x = 0,16)
     (m.raiz).add(p); A.logo = p;
   }
-  // o microfone: o cabo preto, o cubo com o logo nos 4 lados e a espuma; preso no antebraço direito (vai junto com a mão)
+  // (7.6.21) O MICROFONE DE MÃO, em pé (o eixo em +y): o cabo embaixo, o cubo com o logo nos 4 lados e a espuma em cima.
+  //   Ele NÃO fica pendurado no antebraço: a cada quadro vai para a ponta da mão (micNaMao), em pé, um pouco inclinado para dentro
+  //   (o lado do polegar) e para a boca de quem fala, como se segura um microfone de verdade.
   function microfone(id) {
-    const g = new THREE.Group();
-    const cabo = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.2, 0.034), mat(0x1c1c1f)); cabo.position.y = -0.05; g.add(cabo);
-    const mats = [matLogo(id), matLogo(id), mat(new THREE.Color(EMI(id).cor)), mat(new THREE.Color(EMI(id).cor)), matLogo(id), matLogo(id)];
-    const cubo = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, 0.085), mats); cubo.position.y = -0.17; g.add(cubo);
-    const esp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 0.06), mat(0x3a3a40)); esp.position.y = -0.245; g.add(esp);
+    const g = new THREE.Group(), E = EMI(id);
+    const cabo = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.2, 0.036), mat(0x1c1c1f)); cabo.position.y = 0.1; g.add(cabo);
+    const anel = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.022, 0.044), mat(0x5a5e66)); anel.position.y = 0.012; g.add(anel);
+    const mats = [matLogo(id), matLogo(id), mat(new THREE.Color(E.cor)), mat(new THREE.Color(E.cor)), matLogo(id), matLogo(id)];
+    const cubo = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, 0.085), mats); cubo.position.y = 0.243; g.add(cubo);
+    const esp = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.076, 0.068), mat(0x34363c)); esp.position.y = 0.324; g.add(esp);
+    const topo = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.012, 0.052), mat(0x50545c)); topo.position.y = 0.368; g.add(topo);
     return g;
   }
-  function darMicrofone(A, id) {
-    const b = A.m && A.m.bracoD; if (!b) return;
-    const mic = microfone(id); mic.position.set(0.02, -0.36, 0); (b.cotovelo || b).add(mic); A.mic = mic;
+  const _h = new THREE.Vector3(), _b = new THREE.Vector3(), _t = new THREE.Vector3(), _dm = new THREE.Vector3(), _qm = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _UP = new THREE.Vector3(0, 1, 0);
+  function maoMundo(b, out) {
+    const c = b.cotovelo;
+    if (c) { out.set(0, -0.65 - c.position.y, 0); c.localToWorld(out); } else { out.set(0, -0.65, 0); b.localToWorld(out); }
+    return out;
   }
+  // a boca de um boneco (no mundo): o alvo do microfone
+  function bocaDe(B, out) { if (!B || !B.m) return null; B.m.raiz.getWorldPosition(out); out.y += 1.5 * (B.m.raiz.scale.y || 1); return out; }
+  const _alvo = new THREE.Vector3();
+  function micNaMao(A, alvoB) {
+    const mic = A.mic, m = A.m; if (!mic || !m) return;
+    const pai = m.raiz.parent; if (!pai) return;
+    if (mic.parent !== pai) pai.add(mic);
+    m.raiz.updateMatrixWorld(true);
+    maoMundo(m.bracoD, _h); m.raiz.getWorldPosition(_b);
+    _dm.set(_b.x - _h.x, 0, _b.z - _h.z); const l = _dm.length(); if (l > 1e-4) _dm.multiplyScalar(0.3 / l);   // para dentro (o lado do polegar)
+    _dm.y = 1;
+    const alvo = bocaDe(alvoB || A, _alvo);
+    if (alvo) { _t.copy(alvo).sub(_h); _t.y = Math.max(0, _t.y) * 0.4; const lt = _t.length(); if (lt > 1e-4) _dm.addScaledVector(_t, 0.42 / lt); }   // e para a boca de quem fala
+    _dm.normalize();
+    _qm.setFromUnitVectors(_UP, _dm);
+    pai.updateMatrixWorld(true);
+    mic.position.copy(_h).addScaledVector(_dm, -0.09); pai.worldToLocal(mic.position);   // a mão fecha no meio do cabo
+    pai.getWorldQuaternion(_qp); mic.quaternion.copy(_qp.invert().multiply(_qm));
+  }
+  function darMicrofone(A, id, alvo) {
+    if (!A.m || !A.m.bracoD) return;
+    tirarMicrofone(A);
+    A.mic = microfone(id); A.micAlvo = alvo || null;
+  }
+  function tirarMicrofone(A) { if (A.mic && A.mic.parent) A.mic.parent.remove(A.mic); A.mic = null; }
   // a câmera de ombro (com o logo dos dois lados e a lente na frente)
   function cameraOmbro(A, id) {
     const m = A.m; if (!m) return;
     const g = new THREE.Group(), z = (m.bracoD && m.bracoD.position.z) || 0.2;
     const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.15), mat(0x2a2a30)); g.add(corpo);
+    const alca = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.04, 0.04), mat(0x18181c)); alca.position.set(0, 0.13, 0); g.add(alca);
     const lente = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), mat(0x111114)); lente.position.x = 0.26; g.add(lente);
     const vidro = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.08, 0.08), mat(0x3a64b8)); vidro.position.x = 0.325; g.add(vidro);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.05), mat(0x111114)); visor.position.set(-0.2, 0.02, -0.1); g.add(visor);
     for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.13), matLogo(id)); p.position.set(-0.02, 0.01, s * 0.077); if (s < 0) p.rotation.y = Math.PI; g.add(p); }
     const luz = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.05), new THREE.MeshBasicMaterial({ color: 0xff3030 })); luz.position.set(0.12, 0.12, 0); g.add(luz);
     g.position.set(0.12, 1.58, z * 0.95); m.raiz.add(g); A.cam = g;
   }
-  // as poses (poseFn: depois da pose base do cidade.js)
-  function poseMic(A, m) {                                             // o braço direito estendido com o microfone na altura do rosto do outro
-    m.bracoD.rotation.set(0.1, 0, 1.15 + Math.sin(agora() * 1.3 + A.ph) * 0.03); cot(m.bracoD, 0.1, 0.95);
-    m.bracoE.rotation.set(0, 0, 0.12); cot(m.bracoE, 0, 0.25);
+  // a câmera de foto na frente do rosto (o fotógrafo): o corpo, a lente e o flash em cima
+  function cameraFoto(A) {
+    const m = A.m; if (!m) return null;
+    const g = new THREE.Group();
+    const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.16), mat(0x1c1c1f)); g.add(corpo);
+    const lente = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.08), mat(0x2a2a30)); lente.position.x = 0.1; g.add(lente);
+    const vidro = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.06, 0.06), mat(0x30508a)); vidro.position.x = 0.165; g.add(vidro);
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.07), mat(0x2a2a30)); fl.position.set(0, 0.075, 0); g.add(fl);
+    const fv = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.035, 0.055), new THREE.MeshBasicMaterial({ color: 0xf4f4f0 })); fv.position.set(0.03, 0.078, 0); g.add(fv);
+    g.position.set(0.3, 1.56, 0); m.raiz.add(g); A.foto = g;
+    return g;
   }
-  function poseMicFala(A, m) {                                          // falando para a câmera: o microfone perto da própria boca
-    m.bracoD.rotation.set(0.25, 0, 0.55); cot(m.bracoD, 0.15, 2.1);
+  // as poses (poseFn: depois da pose base do cidade.js)
+  function poseMic(A, m) {                                             // o braço direito à frente, o cotovelo dobrado: o microfone em pé na altura do queixo do outro
+    m.bracoD.rotation.set(-0.15, 0, 1.2 + Math.sin(agora() * 1.3 + A.ph) * 0.03); cot(m.bracoD, 0.45, 1.3);
+    m.bracoE.rotation.set(0, 0, 0.12); cot(m.bracoE, 0, 0.25);
+    micNaMao(A, A.micAlvo);
+  }
+  function poseMicFala(A, m) {                                          // falando: o microfone perto da própria boca
+    m.bracoD.rotation.set(-0.05, 0, 0.5); cot(m.bracoD, 0.45, 1.95);
     m.bracoE.rotation.set(0, 0, 0.1); cot(m.bracoE, 0, 0.2);
+    micNaMao(A, null);
+  }
+  function poseMicEspera(A, m) {                                        // esperando a vez: o microfone no peito, já apontado
+    m.bracoD.rotation.set(-0.1, 0, 0.62 + Math.sin(agora() * 0.9 + A.ph) * 0.04); cot(m.bracoD, 0.4, 1.35);
+    m.bracoE.rotation.set(0, 0, 0.1); cot(m.bracoE, 0, 0.3);
+    micNaMao(A, A.micAlvo);
   }
   function poseCinegrafista(A, m) {                                     // a mão direita segura a câmera no ombro, a esquerda no foco
     m.bracoD.rotation.set(0.15, 0, 2.15); cot(m.bracoD, 0.2, 1.6);
     m.bracoE.rotation.set(-0.35, 0, 1.45); cot(m.bracoE, -0.3, 0.9);
   }
+  function poseFotografo(A, m) {                                        // as duas mãos na câmera, na frente do rosto
+    m.bracoD.rotation.set(0.12, 0, 1.25); cot(m.bracoD, 0.55, 1.55);
+    m.bracoE.rotation.set(-0.12, 0, 1.25); cot(m.bracoE, -0.55, 1.55);
+  }
   function poseMaoLevantada(A, m) { m.bracoD.rotation.set(0.3, 0, 3.05); cot(m.bracoD, 0, 0.1); m.bracoE.rotation.set(-0.2, 0, 0.5); cot(m.bracoE, -0.3, 1.2); }
   function poseBloco(A, m) { m.bracoD.rotation.set(0.2, 0, 0.85); cot(m.bracoD, 0.4, 1.4); m.bracoE.rotation.set(-0.2, 0, 0.85); cot(m.bracoE, -0.4, 1.4); }   // anotando no bloquinho (sentado)
   function poseBracos(A, m) { m.bracoE.rotation.set(-0.32, 0, 0.62); m.bracoD.rotation.set(0.32, 0, 0.62); cot(m.bracoE, -1.05, 1.5); cot(m.bracoD, 1.05, 1.5); }
   function poseMesa(A, m) { m.bracoE.rotation.set(-0.15, 0, 1.05); m.bracoD.rotation.set(0.15, 0, 1.05); cot(m.bracoE, -0.2, 0.75); cot(m.bracoD, 0.2, 0.75); }   // os antebraços na mesa
+  function poseCelular(A, m) { m.bracoD.rotation.set(0.05, 0, 0.75); cot(m.bracoD, 0.5, 1.45); m.bracoE.rotation.set(0, 0, 0.08); cot(m.bracoE, 0, 0.2); }   // olhando o celular
   function criarReporter(api, rep, cores) {
     const E = EMI(rep.emi), ap = api.gerarAparencia(rep.sem, rep.fem ? 'F' : 'M');
     if (rep.cabelo) { ap.cabelo = rep.cabelo; ap.corBarba = rep.cabelo; }
     if (rep.fem && rep.estiloCab != null) ap.estilo = rep.estiloCab;
+    if (rep.pele) ap.pele = rep.pele;
     if (rep.fem) ap.barba = 0;
     const A = pessoa(api, rep.sem, rep.fem, cores || [E.cor, '#2a2c32', E.cor2 === '#f2f2ee' || E.cor2 === '#f4f4f0' ? '#f2f2ee' : E.cor2, '#2a2c32'], 0, ap);
     logoNoPeito(A, rep.emi); A.rep = rep;
@@ -570,128 +760,536 @@
     const E = EMI(rep.emi), A = pessoa(api, sem, false, ['#2a2c32', '#23262d', E.cor, '#2a2c32'], 1);
     cameraOmbro(A, rep.emi); A.poseFn = poseCinegrafista; return A;
   }
+  // o fotógrafo (de colete): a câmera no rosto e o flash que dispara de vez em quando (o motor da cena pisca)
+  function criarFotografo(api, X0, sem, x, z, alvo) {
+    const A = pessoa(api, sem, sem % 3 === 0, ['#3a3f45', '#23262d', '#c9a227', '#3a3f45'], 1);
+    A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(alvo[0] - x, alvo[1] - z); A.poseFn = poseFotografo; cameraFoto(A);
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFlash(), color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const dx = Math.cos(A.yaw), dz = -Math.sin(A.yaw);
+    f.scale.set(0.75, 0.75, 1); f.position.set(x + dx * 0.36, 1.66, z + dz * 0.36); f.visible = false; X0.L.grupo.add(f);
+    X0.flashes.push({ f, prox: 0.6 + Math.random() * 2.5 }); X0.atores.push(A);
+    return A;
+  }
+  // o segurança de colete (braços cruzados, olhando o movimento)
+  function criarSeguranca(api, X0, sem, x, z, yaw) {
+    const A = pessoa(api, sem, sem % 4 === 1, ['#f2d22a', '#23262d', '#1c1c1f', '#f2d22a'], 1);
+    A.x = x; A.z = z; A.yaw = A.yawAlvo = yaw; A.poseFn = poseBracos; X0.atores.push(A); return A;
+  }
+  // a bandeira na mão (o mastro segue o antebraço levantado: aponta para cima)
+  function bandeiraNaMao(A, c1, c2) {
+    const b = A.m && A.m.bracoD; if (!b || !b.cotovelo) return;
+    const g = new THREE.Group(), y0 = -0.65 - b.cotovelo.position.y;
+    const mastro = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.0, 0.05), mat(0x4a3018)); mastro.position.y = y0 - 0.38; g.add(mastro);   // (escuro e grosso: a bandeira nunca parece solta no ar)
+    const pano = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.4, 0.58), [mat(new THREE.Color(c1)), mat(new THREE.Color(c1)), mat(new THREE.Color(c2)), mat(new THREE.Color(c2)), mat(new THREE.Color(c1)), mat(new THREE.Color(c1))]);
+    pano.position.set(0, y0 - 0.66, 0.31); g.add(pano);
+    const faixa = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.1, 0.58), mat(new THREE.Color(c2))); faixa.position.set(0, y0 - 0.66, 0.31); g.add(faixa);
+    b.cotovelo.add(g); A.bandeira = g;
+  }
 
   // ------------------------------------------------------------------ OS LUGARES
-  const placa = (grupo, w, h, cv, x, y, z, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: texDe(cv), transparent: true, alphaTest: 0.1 })); p.position.set(x, y, z); if (ry) p.rotation.y = ry; grupo.add(p); return p; };
+  //   (7.6.21) Nada esticado: toda placa sai com a proporção do seu canvas (placa(..., h = null) calcula a altura) e o painel de
+  //   patrocinadores é uma grade de quadrados de 128 px do tamanho exato da placa. E os lugares ganharam vida: decoração (luzes,
+  //   plantas, quadros, troféus, faixas, bandeiras, a van da TV, o avião, a esteira de malas) e gente (fotógrafos com flash,
+  //   seguranças, torcedores com bandeira, passageiros, os outros repórteres esperando a vez).
+  const placa = (grupo, w, h, cv, x, y, z, ry, mip) => {
+    const t = mip === false ? texDe(cv) : texMip(cv), im = t.image || cv;
+    if (h == null) h = w * (im.height || 1) / (im.width || 1);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.1 }));
+    p.position.set(x, y, z); if (ry) p.rotation.y = ry; grupo.add(p); return p;
+  };
+  const placaLuz = (grupo, w, h, cv, x, y, z, ry) => {                 // uma tela que acende (não depende da luz da cena)
+    const t = texMip(cv), im = t.image || cv; if (h == null) h = w * im.height / im.width;
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t })); p.position.set(x, y, z); if (ry) p.rotation.y = ry; grupo.add(p); return p;
+  };
+  const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; f(g, w, h); return c; };
   function cvTexto(api, s, w, h, fundo, cor, px) {
-    return api.texCanvas(w, h, (g) => { g.fillStyle = fundo; g.fillRect(0, 0, w, h); g.fillStyle = cor; g.font = 'bold ' + (px || Math.round(h * 0.56)) + 'px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, w / 2, h / 2 + 2, w - 8); });
+    return canvas(w, h, (g) => { g.fillStyle = fundo; g.fillRect(0, 0, w, h); g.fillStyle = cor; g.font = 'bold ' + (px || Math.round(h * 0.56)) + 'px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, w / 2, h / 2 + 2, w - 8); });
   }
-  // o painel de patrocinadores: a grade com o escudo do clube e as Marcas (e os logos das emissoras, se pedir)
-  function cvBackdrop(c, colunas, linhas, comEmissoras) {
-    const cw = 256, ch = 112, W = cw * colunas, H = ch * linhas, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, W, H);
-    const Mc = M_(), marcas = Mc && Mc.ids ? Mc.ids() : [], emis = EMISSORAS.map((e) => e.id);
-    let k = 0;
-    for (let j = 0; j < linhas; j++) for (let i = 0; i < colunas; i++, k++) {
-      const x = i * cw, y = j * ch;
-      if ((i + j) % 3 === 0) { try { if (typeof desenharEmblema === 'function') desenharEmblema(g, x + cw / 2 - 44, y + 8, 88, 96, c.clube.emb); else throw 0; } catch (e) { g.fillStyle = (c.clube.uni || {}).camisa || '#c8352b'; g.fillRect(x + cw / 2 - 40, y + 12, 80, 88); } }
-      else if (comEmissoras && (i + j) % 3 === 2) g.drawImage(crachaEmi(emis[k % emis.length], 1), x + (cw - 128 * 1.6) / 2, y + (ch - 40 * 1.6) / 2, 128 * 1.6, 40 * 1.6);
-      else if (marcas.length) { try { const ic = Mc.icone(marcas[k % marcas.length], 3); g.drawImage(ic, x + cw / 2 - 48, y + 8, 96, 96); } catch (e) { /* nada */ } }
-    }
-    return cv;
+  const emblemaEm = (g, x, y, w, h, c) => { try { desenharEmblema(g, x, y, w, h, c.clube.emb); } catch (e) { g.fillStyle = (c.clube.uni || {}).camisa || '#c8352b'; g.fillRect(x + w * 0.1, y, w * 0.8, h); } };
+  // o painel de patrocinadores: uma grade de quadrados (o escudo do clube, as Marcas e, se pedir, os logos das emissoras), com a
+  //   proporção EXATA da placa w x h (metros): nada esticado
+  function cvBackdrop(c, w, h, comEmissoras) {
+    const lin = Math.max(2, Math.round(h / 0.5)), H = lin * 128, W = Math.round(H * w / h), col = Math.max(2, Math.round(W / 176)), cw = W / col;
+    return canvas(W, H, (g) => {
+      g.fillStyle = '#f6f5f0'; g.fillRect(0, 0, W, H);
+      const Mc = M_(), marcas = Mc && Mc.ids ? Mc.ids() : [], emis = EMISSORAS.map((e) => e.id);
+      let km = 0, ke = 0;
+      for (let j = 0; j < lin; j++) for (let i = 0; i < col; i++) {
+        const x = i * cw, y = j * 128, cx = x + cw / 2, tipo = (i + j) % 3;     // (7.6.21) o escudo, a marca (o cartão com o ícone E o nome: lê como patrocinador) e a emissora
+        if (tipo === 0) emblemaEm(g, cx - 42, y + 14, 84, 100, c);
+        else if (tipo === 2 && comEmissoras) g.drawImage(crachaEmi(emis[ke++ % emis.length], 1), cx - 77, y + 40, 154, 48);
+        else if (marcas.length && Mc.cartao) { try { g.drawImage(Mc.cartao(marcas[km++ % marcas.length], 1), cx - 72, y + 16, 144, 96); } catch (e) { /* nada */ } }
+      }
+    });
+  }
+  // a faixa de torcida (pano com as cores do clube e o texto)
+  function cvFaixa(txt, c1, c2, w, h) {
+    return canvas(w, h, (g) => {
+      g.fillStyle = c1; g.fillRect(0, 0, w, h); g.fillStyle = c2; g.fillRect(0, 0, w, h * 0.12); g.fillRect(0, h * 0.88, w, h * 0.12);
+      const claro = (c) => { const n = parseInt(String(c).slice(1), 16); return ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 150; };
+      g.font = 'bold ' + Math.round(h * 0.5) + 'px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = claro(c1) ? '#1c1c1f' : '#f4f4f0'; g.strokeStyle = claro(c1) ? '#f4f4f0' : '#1c1c1f'; g.lineWidth = Math.max(2, h * 0.04);
+      g.strokeText(txt, w / 2, h / 2 + 2, w - 16); g.fillText(txt, w / 2, h / 2 + 2, w - 16);
+    });
+  }
+  // o relógio de parede
+  function cvRelogio(h) {
+    return canvas(64, 64, (g) => {
+      g.fillStyle = '#1c1c1f'; g.beginPath(); g.arc(32, 32, 31, 0, Math.PI * 2); g.fill(); g.fillStyle = '#f6f5f0'; g.beginPath(); g.arc(32, 32, 27, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#1c1c1f'; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.fillRect(32 + Math.cos(a) * 22 - 1.5, 32 + Math.sin(a) * 22 - 1.5, 3, 3); }
+      const hh = (h % 12) / 12 * Math.PI * 2 - Math.PI / 2, mm = (h % 1) * Math.PI * 2 - Math.PI / 2;
+      g.strokeStyle = '#1c1c1f'; g.lineWidth = 3; g.beginPath(); g.moveTo(32, 32); g.lineTo(32 + Math.cos(hh) * 13, 32 + Math.sin(hh) * 13); g.stroke();
+      g.lineWidth = 2; g.beginPath(); g.moveTo(32, 32); g.lineTo(32 + Math.cos(mm) * 20, 32 + Math.sin(mm) * 20); g.stroke(); g.fillStyle = '#c8202e'; g.fillRect(30, 30, 4, 4);
+    });
+  }
+  // a foto do elenco (pixel art: três fileiras de jogadores com a camisa do clube) e o quadro de um ídolo
+  function cvFotoTime(c) {
+    const u = c.clube.uni || {};
+    return canvas(96, 64, (g) => {
+      g.fillStyle = '#2f7a3a'; g.fillRect(0, 0, 96, 64); g.fillStyle = '#7ab8e8'; g.fillRect(0, 0, 96, 22); g.fillStyle = '#9aa0a6'; g.fillRect(0, 14, 96, 8);
+      const PELE = ['#f1c9a5', '#d9a57a', '#a8714a', '#6b4128'];
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 8; i++) {
+        const x = 6 + i * 11 + (r % 2) * 4, y = 18 + r * 14;
+        g.fillStyle = PELE[(i * 3 + r) % 4]; g.fillRect(x + 2, y, 5, 5); g.fillStyle = '#1c1c1f'; g.fillRect(x + 2, y, 5, 1);
+        g.fillStyle = u.camisa || '#c8352b'; g.fillRect(x, y + 5, 9, 6); g.fillStyle = u.listra || '#f4f4f0'; g.fillRect(x + 4, y + 5, 1, 6);
+      }
+      emblemaEm(g, 80, 46, 14, 16, c);
+    });
+  }
+  // a tela da TV com o placar do jogo (zona mista) ou o logo de uma emissora
+  function cvTV(c, emi) {
+    return canvas(192, 108, (g) => {
+      const E = EMI(emi); g.fillStyle = '#0b0d12'; g.fillRect(0, 0, 192, 108);
+      g.fillStyle = '#1f6a2a'; g.fillRect(0, 54, 192, 54); for (let i = 0; i < 192; i += 24) { g.fillStyle = i % 48 ? '#237a30' : '#1f6a2a'; g.fillRect(i, 54, 24, 54); }
+      g.drawImage(iconeEmi(emi, 1), 6, 6, 26, 26);
+      const r = c.res;
+      if (r && c.adv) {
+        g.fillStyle = 'rgba(10,12,18,0.85)'; g.fillRect(38, 6, 150, 30);
+        g.font = 'bold 17px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f4f4f0';
+        g.fillText((c.clube.sigla || '') + ' ' + r.nos + ' x ' + r.eles + ' ' + (c.adv.sigla || ''), 113, 21, 144);
+        g.fillStyle = E.cor; g.fillRect(38, 36, 150, 4);
+      } else { g.fillStyle = E.cor; g.fillRect(40, 14, 146, 14); }
+      g.fillStyle = '#f4f4f0'; g.fillRect(90, 70, 6, 6); g.fillStyle = '#1c1c1f'; g.fillRect(91, 71, 2, 2);   // a bola no gramado
+    });
+  }
+  // ---- os objetos (na Geo: caixas; a base em y)
+  const D = {
+    planta(G, x, z, k) {
+      k = k || 1; G.box(0.46 * k, 0.42 * k, 0.46 * k, '#8a5a3a', x, 0, z); G.box(0.5 * k, 0.05 * k, 0.5 * k, '#6a4028', x, 0.42 * k, z); G.box(0.4 * k, 0.03 * k, 0.4 * k, '#3a2a1c', x, 0.44 * k, z);
+      G.box(0.72 * k, 0.34 * k, 0.72 * k, '#2f7a3a', x, 0.46 * k, z); G.box(0.56 * k, 0.32 * k, 0.56 * k, '#3f9a48', x + 0.04 * k, 0.78 * k, z - 0.03 * k); G.box(0.34 * k, 0.26 * k, 0.34 * k, '#58b85a', x - 0.03 * k, 1.08 * k, z + 0.02 * k);
+      G.box(0.18 * k, 0.4 * k, 0.1 * k, '#3f9a48', x + 0.36 * k, 0.6 * k, z + 0.1 * k); G.box(0.1 * k, 0.36 * k, 0.18 * k, '#2f7a3a', x - 0.3 * k, 0.7 * k, z - 0.22 * k);
+    },
+    lixeira(G, x, z, cor) { G.box(0.4, 0.72, 0.4, cor || '#2a72d6', x, 0, z); G.box(0.44, 0.06, 0.44, '#1c1c1f', x, 0.72, z); G.box(0.2, 0.02, 0.06, '#0b0b0d', x, 0.78, z + 0.1); },
+    cone(G, x, z) { G.box(0.42, 0.04, 0.42, '#e8742a', x, 0, z); G.box(0.26, 0.16, 0.26, '#e8742a', x, 0.04, z); G.box(0.2, 0.1, 0.2, '#f4f4f0', x, 0.2, z); G.box(0.13, 0.16, 0.13, '#e8742a', x, 0.3, z); },
+    extintor(G, x, y, z) { G.box(0.18, 0.46, 0.16, '#c8202e', x, y, z); G.box(0.1, 0.08, 0.1, '#1c1c1f', x, y + 0.46, z); G.box(0.04, 0.2, 0.04, '#1c1c1f', x + 0.11, y + 0.3, z); },
+    bebedouro(G, x, z) { G.box(0.42, 0.95, 0.36, '#e8e8e2', x, 0, z); G.box(0.3, 0.42, 0.3, '#7ab8e8', x, 0.95, z); G.box(0.32, 0.05, 0.32, '#3a64b8', x, 1.37, z); G.box(0.1, 0.06, 0.06, '#2a72d6', x - 0.06, 0.7, z + 0.2); },
+    poste(G, x, z, h, cor) { G.box(0.18, h, 0.18, cor || '#5c6066', x, 0, z); G.box(0.34, 0.1, 0.34, cor || '#5c6066', x, 0, z); },
+    banco(G, x, z, n, eixoX) {                                          // a fileira de cadeiras de espera (aeroporto)
+      for (let i = 0; i < n; i++) { const a = x + (eixoX ? i * 0.62 : 0), b = z + (eixoX ? 0 : i * 0.62);
+        G.box(0.56, 0.06, 0.5, '#2a3f66', a, 0.44, b); G.box(eixoX ? 0.56 : 0.06, 0.48, eixoX ? 0.06 : 0.5, '#2a3f66', eixoX ? a : a - 0.25, 0.5, eixoX ? b - 0.24 : b); }
+      const L = (n - 1) * 0.62; G.box(eixoX ? L + 0.5 : 0.1, 0.06, eixoX ? 0.1 : L + 0.5, '#9aa0a6', x + (eixoX ? L / 2 : 0), 0.36, z + (eixoX ? 0 : L / 2));
+      for (const t of [0, 1]) G.box(0.08, 0.36, 0.4, '#9aa0a6', x + (eixoX ? t * L : 0), 0, z + (eixoX ? 0 : t * L));
+    },
+    tripe(G, x, z, dir) {                                               // a câmera de TV no tripé (dir: para onde a lente olha, [dx, dz])
+      for (const [a, b] of [[-0.22, -0.12], [0.22, -0.12], [0, 0.25]]) G.box(0.035, 1.25, 0.035, '#2a2a30', x + a, 0, z + b);
+      G.box(0.16, 0.08, 0.16, '#2a2a30', x, 1.25, z);
+      const lx = dir[0] * 0.26, lz = dir[1] * 0.26;
+      G.box(Math.abs(dir[0]) > 0.5 ? 0.46 : 0.2, 0.24, Math.abs(dir[0]) > 0.5 ? 0.2 : 0.46, '#2a2a30', x, 1.33, z); G.box(0.14, 0.14, 0.14, '#111114', x + lx, 1.36, z + lz);
+      G.box(0.06, 0.04, 0.06, '#c8202e', x - lx * 0.6, 1.58, z - lz * 0.6);
+    },
+    caixas(G, x, z, cores) { let y = 0; (cores || ['#2a72d6', '#e8742a', '#2a72d6']).forEach((c, i) => { G.box(0.5, 0.3, 0.38, c, x + (i % 2) * 0.03, y, z); G.box(0.52, 0.03, 0.4, '#f4f4f0', x, y + 0.27, z); y += 0.3; }); },
+    vaso(G, x, z) { G.box(0.3, 0.6, 0.3, '#d8d4cc', x, 0, z); G.box(0.42, 0.55, 0.42, '#3f9a48', x, 0.6, z); G.box(0.3, 0.3, 0.3, '#58b85a', x, 1.15, z); },
+  };
+  // a luminária do teto (acesa: não depende da luz da cena)
+  function luzTeto(grupo, x, y, z, w, d) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), matLuz(0xfffbe8)); m.position.set(x, y - 0.025, z); grupo.add(m); return m; }
+  // a van da TV: a carroceria com a faixa da emissora, a cabine, as rodas, a antena parabólica e o logo dos dois lados
+  function vanTV(grupo, G, x, z, emi, sentido) {
+    const E = EMI(emi), s = sentido || 1;
+    G.box(4.6, 2.1, 2.0, '#eeeeea', x, 0.42, z); G.box(4.62, 0.36, 2.02, E.cor, x, 1.02, z); G.box(1.3, 1.55, 1.96, '#eeeeea', x + s * 2.95, 0.42, z);
+    G.box(0.06, 0.6, 1.7, '#22364a', x + s * 3.6, 1.25, z); for (const zz of [-1, 1]) G.box(0.9, 0.55, 0.04, '#22364a', x + s * 2.95, 1.25, z + zz * 0.99);
+    for (const [a, b] of [[-1.5, -1], [-1.5, 1], [2.9, -1], [2.9, 1]]) G.box(0.72, 0.72, 0.3, '#1c1c1f', x + s * a, 0, z + b * 0.92);
+    G.box(0.3, 0.5, 0.3, '#9aa0a6', x - s * 1.2, 2.52, z); G.box(0.12, 0.6, 0.12, '#9aa0a6', x - s * 1.2, 3.0, z + 0.2);
+    G.box(0.1, 1.3, 1.3, '#d8d8d2', x - s * 1.05, 2.9, z); G.box(0.12, 0.2, 0.2, '#9aa0a6', x - s * 0.85, 3.45, z);
+    G.box(0.5, 0.3, 0.5, '#9aa0a6', x + s * 1.0, 2.52, z); G.box(0.05, 1.1, 0.05, '#9aa0a6', x + s * 1.0, 2.82, z);
+    for (const zz of [-1, 1]) { const p = placa(grupo, 1.9, null, crachaEmi(emi, 2), x - s * 0.2, 1.75, z + zz * 1.012, zz < 0 ? Math.PI : 0); p.material.transparent = false; }
+  }
+  // o avião (o voo fretado do clube): a fuselagem, as asas, a cauda com o escudo e a faixa nas cores do clube
+  function aviao(grupo, G, x, y, z, c) {
+    const u = c.clube.uni || {}, c1 = u.camisa || '#c8352b', c2 = u.listra || '#f2f2ee';
+    G.box(16, 2.6, 2.6, '#f2f2ee', x, y, z); G.box(16.02, 0.4, 2.62, c1, x, y + 0.9, z); G.box(16.02, 0.12, 2.62, c2, x, y + 1.32, z);
+    G.box(1.6, 2.2, 2.2, '#f2f2ee', x + 8.6, y + 0.2, z); G.box(0.9, 1.4, 1.6, '#f2f2ee', x + 9.6, y + 0.5, z); G.box(0.1, 0.5, 1.2, '#22364a', x + 9.9, y + 1.4, z);
+    G.box(2.4, 1.6, 1.8, '#f2f2ee', x - 8.8, y + 0.8, z); G.box(2.2, 3.6, 0.3, c1, x - 9.0, y + 2.2, z); G.box(1.4, 0.6, 0.32, c2, x - 9.3, y + 4.6, z);
+    G.box(3.6, 0.25, 11, '#d8d8d2', x - 0.6, y + 0.3, z); G.box(1.6, 0.2, 4.6, '#d8d8d2', x - 8.9, y + 1.9, z);
+    for (const zz of [-3, 3]) { G.box(2.2, 1.0, 1.0, '#c9ced4', x + 0.4, y - 0.7, z + zz); G.box(0.1, 0.8, 0.8, '#3a3f45', x + 1.52, y - 0.6, z + zz); }
+    for (let i = -6; i <= 6; i += 0.9) G.box(0.4, 0.34, 0.04, '#22364a', x + i, y + 1.55, z + 1.31);
+    G.box(0.2, 1.95, 0.2, '#3a3f45', x + 6, y - 1.95, z); G.box(0.6, 0.6, 0.5, '#1c1c1f', x + 6, y - 2.55, z); for (const zz of [-1.6, 1.6]) { G.box(0.2, 1.95, 0.2, '#3a3f45', x - 0.5, y - 1.95, z + zz); G.box(0.7, 0.6, 0.5, '#1c1c1f', x - 0.5, y - 2.55, z + zz); }
+    const emb = canvas(64, 64, (g) => emblemaEm(g, 6, 2, 52, 60, c));
+    for (const s of [1, -1]) placa(grupo, 1.7, 1.7, emb, x - 9.0, y + 3.3, z + s * 0.17, s < 0 ? Math.PI : 0);
   }
   const LUZ_DIA = { ceu: '#ffffff', chao: '#55604a', hi: 0.76, sol: '#fff4e0', si: 0.78, sp: [18, 60, 28] };
   const LUZ_NOITE = { ceu: '#5a6a9a', chao: '#22252c', hi: 0.62, sol: '#ffe6bc', si: 0.62, sp: [6, 30, 26] };
   const LUZ_DENTRO = { ceu: '#fff8ec', chao: '#4a4a52', hi: 0.86, sol: '#fff4e0', si: 0.55, sp: [4, 20, 10] };
+  const nomeArena = (c) => 'ARENA ' + String(c.clube.nome || '').toUpperCase().replace(/^(GRÊMIO|ATLÉTICO|EC|FC|SC|AA|AC)\s+/, '').replace(/\s+(EC|FC|SC|AC|AA)$/, '');
+  // (7.6.21) OS PROGRAMAS: a "pele" de cada emissora sobre o molde do estúdio ou do auditório (o nome do programa é nome próprio: não traduz)
+  const PROGRAMAS = {
+    esferico: { formato: 'estudio', nome: 'Bola Redonda', fundo: '#0a1430', piso: '#16243e', parede: '#14203a', bancada: '#1f5fbf', tampo: '#0f2a5a', tapete: '#1f3a66', luz: 0x9fd0ff },
+    bandaid: { formato: 'estudio', nome: 'Curativo Esportivo', fundo: '#1a0f06', piso: '#2e1e12', parede: '#2a1a10', bancada: '#e08a2a', tampo: '#4a2a10', tapete: '#5a3414', luz: 0xffd8a0 },
+    espneu: { formato: 'estudio', nome: 'Linha de Fundo', fundo: '#120608', piso: '#241214', parede: '#1e1012', bancada: '#e0242c', tampo: '#2a1416', tapete: '#3a1418', luz: 0xff9a9a },
+    esportreva: { formato: 'estudio', nome: 'Treva Total', fundo: '#04060e', piso: '#121a32', parede: '#0e1428', bancada: '#2a9a1a', tampo: '#0a2a10', tapete: '#16304a', luz: 0xb8ff9a },
+    agricultura: { formato: 'estudio', nome: 'Roda de Milho', fundo: '#14200a', piso: '#4a3018', parede: '#2a3a14', bancada: '#f0b81a', tampo: '#3a5a1a', tapete: '#5a7a2a', luz: 0xfff0a0 },
+    cnnada: { formato: 'estudio', nome: 'Nada a Declarar', fundo: '#100406', piso: '#1e1012', parede: '#1a0a0e', bancada: '#d8141c', tampo: '#1a0a0e', tapete: '#3a0e12', luz: 0xffb0b0 },
+    velhapanela: { formato: 'estudio', nome: 'Panela de Pressão', fundo: '#160a02', piso: '#2e1a0c', parede: '#2a1608', bancada: '#ff8a1a', tampo: '#3a2414', tapete: '#5a2e10', luz: 0xffc890 },
+    gravacao: { formato: 'auditorio', nome: 'Domingo Gravado', fundo: '#0e0a10', piso: '#1e1420', palco: '#2a2a32', sofa: '#c8202e', sofa2: '#8a1018', cortina: ['#5a0f16', '#7a1820'], cadeira: '#3a2a30', luz: 0xffa0a0, luzes: [0xff3a3a, 0xffffff, 0x3a8aff] },
+    redepeixe: { formato: 'auditorio', nome: 'Pescaria da Bola', fundo: '#04121a', piso: '#0e2630', palco: '#1d6a7a', sofa: '#ff8c1a', sofa2: '#d8601a', cortina: ['#0f4a5a', '#1d8a9c'], cadeira: '#1a3a44', luz: 0xa0f0ff, luzes: [0x3ec8dc, 0xffc04a, 0xffffff, 0x7aff8a] },
+    sobate: { formato: 'auditorio', nome: 'Show do Sobate', fundo: '#12081a', piso: '#3a1c4a', palco: '#5a2a7a', sofa: '#e8742a', sofa2: '#c85a1a', cortina: ['#7a1f3a', '#8a2a4a'], cadeira: '#7a2a3a', luz: 0xffd0f0, luzes: [0xff5a8a, 0xffd23a, 0x5ab4ff, 0x7aff8a] },
+  };
+  // a vinheta do programa (o nome, o logo e as faixas da emissora)
+  function cvPrograma(Q, emi, w, h) {
+    const E = EMI(emi);
+    return canvas(w, h, (g) => {
+      g.fillStyle = '#0b0d12'; g.fillRect(0, 0, w, h); g.fillStyle = E.cor; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8); g.fillStyle = E.cor2; g.fillRect(0, 8, w, 3); g.fillRect(0, h - 11, w, 3);
+      g.drawImage(iconeEmi(emi, 1), 10, (h - 32) / 2, 32, 32); g.drawImage(iconeEmi(emi, 1), w - 42, (h - 32) / 2, 32, 32);
+      g.font = 'bold ' + Math.round(h * 0.46) + 'px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#ffffff';
+      g.strokeText(Q.nome.toUpperCase(), w / 2, h / 2 + 1, w - 110); g.fillText(Q.nome.toUpperCase(), w / 2, h / 2 + 1, w - 110);
+    });
+  }
   const MONTA = {
-    // ---- a entrada das delegações (antes do jogo): o corredor do ônibus até o portão, o gradil com a torcida atrás
+    // ---- a entrada das delegações (antes do jogo): o corredor do ônibus até o portão, o gradil com a torcida atrás, a fachada do
+    //   estádio com as janelas, as bandeiras e o nome, os refletores, a van da TV, os seguranças e os fotógrafos
     chegada(api, c, noite) {
       const G = new api.Geo(), grupo = new THREE.Group(), u = c.clube.uni || {}, c1 = u.camisa || '#c8352b', c2 = u.listra || '#f2f2ee';
-      G.box(80, 0.1, 40, '#3c3f45', 0, -0.1, 2); G.box(80, 0.02, 0.14, '#e8c547', 0, 0.001, 5.4);
+      G.box(90, 0.1, 44, '#3c3f45', 0, -0.1, 2); G.box(90, 0.02, 0.14, '#e8c547', 0, 0.001, 5.4);
+      for (let x = -40; x <= 40; x += 4) G.box(2, 0.02, 0.14, '#e8e8e2', x, 0.001, 9.5);   // a faixa tracejada da rua
       G.box(26, 0.03, 2.0, c1, -2, 0.002, 0.6); G.box(26, 0.035, 0.1, c2, -2, 0.002, -0.42); G.box(26, 0.035, 0.1, c2, -2, 0.002, 1.62);
-      G.box(80, 0.02, 7, '#8d8a83', 0, 0, -5.2);
+      G.box(90, 0.14, 7, '#8d8a83', 0, 0, -5.2); G.box(90, 0.16, 0.25, '#b8b4aa', 0, 0, -1.7);   // a calçada e o meio-fio
+      for (let x = -44; x <= 44; x += 1.5) G.box(0.04, 0.005, 7, '#7d7a73', x, 0.14, -5.2);
       const fz = -8.2;
-      G.box(60, 9, 0.6, '#9c9890', 0, 0, fz - 0.3); G.box(60, 0.8, 0.06, c1, 0, 4.0, fz + 0.02); G.box(60, 0.12, 0.06, c2, 0, 4.85, fz + 0.02);
-      for (let x = -27; x <= 27; x += 6) if (Math.abs(x - 10) > 3) G.box(0.8, 9, 0.5, '#8a867f', x, 0, fz + 0.2);
-      G.box(3.4, 3.2, 0.08, '#08090b', 10, 0, fz + 0.04);
+      // a fachada: a parede, as colunas, as janelas em duas fileiras, a faixa nas cores do clube e a marquise
+      G.box(64, 9, 0.6, '#a8a49b', 0, 0, fz - 0.3); G.box(64, 0.8, 0.06, c1, 0, 4.0, fz + 0.02); G.box(64, 0.12, 0.06, c2, 0, 4.85, fz + 0.02);
+      G.box(64, 0.5, 0.9, '#8a867f', 0, 8.6, fz - 0.2);
+      for (let x = -30; x <= 30; x += 6) if (Math.abs(x - 10) > 3) G.box(0.8, 9, 0.5, '#8a867f', x, 0, fz + 0.2);
+      for (let x = -27; x <= 27; x += 6) {
+        if (Math.abs(x - 10) < 4 || Math.abs(x + 3) < 3) continue;
+        for (const [y, h] of [[1.3, 1.6], [5.2, 1.6]]) { G.box(3.6, h + 0.2, 0.08, '#e8e4da', x, y - 0.1, fz + 0.03); G.box(3.3, h, 0.1, noite ? '#f2d58a' : '#2e4258', x, y, fz + 0.04); G.box(0.1, h, 0.12, '#e8e4da', x, y, fz + 0.05); }
+      }
+      // a marquise da entrada (por cima do portão) e as catracas
+      G.box(6, 0.25, 2.2, '#5c6066', 10, 3.6, fz + 1.0); G.box(6.1, 0.12, 0.08, c1, 10, 3.7, fz + 2.1);
+      G.box(3.4, 3.2, 0.08, '#08090b', 10, 0, fz + 0.04); G.box(3.6, 0.2, 0.2, '#5c6066', 10, 3.2, fz + 0.1); for (const s of [-1, 1]) G.box(0.2, 3.2, 0.2, '#5c6066', 10 + s * 1.8, 0, fz + 0.1);
+      // as arquibancadas por trás da fachada (o volume do estádio) e as torres de refletores
+      for (let k = 0; k < 4; k++) G.box(64 - k * 2, 1.4, 3, k % 2 ? '#9a968e' : '#8e8a82', 0, 9 + k * 1.3, fz - 2.2 - k * 2.6);
+      G.box(66, 0.4, 8, '#6a6e74', 0, 14.6, fz - 6);
+      for (const x of [-30, 30]) { G.box(0.7, 22, 0.7, '#5c6066', x, 0, fz - 9); G.box(4.4, 2.4, 0.5, '#3a3f45', x, 21, fz - 8.8); }
+      // os postes de luz na calçada (na frente da fachada, longe da câmera) e as lixeiras, as árvores e os cones
+      for (const x of [-26, -16, 4, 18]) { D.poste(G, x, -6.6, 5.2); G.box(1.1, 0.12, 0.3, '#5c6066', x, 5.1, -6.35); }
+      for (const x of [-26.5, -17.2, 15.5, 22]) D.planta(G, x, -7.2, 1.3);
+      D.lixeira(G, -13.8, -2.2, '#2bb673'); D.lixeira(G, 9.8, -2.0, '#2a72d6');
+      for (let x = -7; x <= 9; x += 4) D.cone(G, x, 3.3);
+      // o gradil e a bilheteria
       const ferro = '#c3c8cf', zg = -2.2;
       G.box(22, 0.06, 0.06, ferro, -2, 1.02, zg); G.box(22, 0.05, 0.05, ferro, -2, 0.25, zg);
       for (let x = -13; x <= 9; x += 0.22) G.box(0.035, 1.0, 0.035, ferro, x, 0.04, zg);
-      for (const x of [-12, -2, 8]) { G.box(0.16, 6.2, 0.16, '#5c6066', x, 0, 4.8); G.box(1.1, 0.12, 0.3, '#5c6066', x - 0.45, 6.1, 4.8); }
+      for (let x = -13; x <= 9; x += 2.2) G.box(0.5, 0.06, 0.3, '#9aa0a6', x, 0.0, zg);
+      G.box(4.8, 2.8, 1.2, '#d8d4cc', -22, 0, fz + 0.9); for (const x of [-23.4, -20.6]) { G.box(1.0, 0.8, 0.06, '#2e4258', x, 1.1, fz + 1.52); G.box(1.2, 0.08, 0.3, '#8a867f', x, 1.0, fz + 1.6); }
+      vanTV(grupo, G, -19, -4.4, c.repEmi || 'esferico', 1);
       grupo.add(G.malha(api.MAT));
-      if (noite) { const pl = new THREE.PointLight(0xfff0d8, 0.9, 14, 1.6); pl.position.set(0, 4, 1.5); grupo.add(pl); }
-      placa(grupo, 3.6, 0.45, cvTexto(api, api.T(TX.delegacao), 512, 64, '#16181c', '#f2f2ee', 30), 10, 3.75, fz + 0.06);
-      const emb = api.texCanvas(128, 128, (g) => { try { desenharEmblema(g, 8, 4, 112, 120, c.clube.emb); } catch (e) { g.fillStyle = c1; g.fillRect(16, 8, 96, 112); } }, true);
-      placa(grupo, 3.2, 3.2, emb, -3, 6.6, fz + 0.06);
+      // as luzes que acendem: os postes, as janelas, os refletores (de noite) e as luminárias da marquise
+      for (const x of [-26, -16, 4, 18]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.24), matLuz(noite ? 0xfff2c8 : 0xe8e6de)); l.position.set(x, 5.08, -6.3); grupo.add(l); }
+      for (const x of [-30, 30]) { const l = new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.0, 0.06), matLuz(noite ? 0xffffff : 0xd8dce2)); l.position.set(x, 21.2, fz - 8.5); grupo.add(l); }
+      luzTeto(grupo, 10, 3.6, fz + 1.2, 4, 0.3);
+      if (noite) { const pl = new THREE.PointLight(0xfff0d8, 0.9, 14, 1.6); pl.position.set(-4, 4, 1.5); grupo.add(pl); const p2 = new THREE.PointLight(0xfff0d8, 0.6, 16, 1.6); p2.position.set(8, 4, -3); grupo.add(p2); }
+      placa(grupo, 3.6, null, cvTexto(api, api.T(TX.delegacao), 512, 64, '#16181c', '#f2f2ee', 30), 10, 3.95, fz + 2.13);
+      placa(grupo, 12, null, cvTexto(api, nomeArena(c), 1024, 96, '#16181c', '#f2f2ee', 64), -3, 7.6, fz + 0.06, 0, true);
+      placa(grupo, 3.2, null, cvTexto(api, api.T(TX.bilheteria), 384, 64, '#2a72d6', '#f4f4f0', 34), -22, 2.95, fz + 1.52);
+      const emb = canvas(128, 128, (g) => emblemaEm(g, 8, 4, 112, 120, c));
+      placa(grupo, 2.6, 2.6, emb, -3, 4.95, fz + 0.06, 0, true);
+      // as bandeiras no alto da fachada e os estandartes entre as colunas
+      for (let x = -27; x <= 27; x += 9) { const B = new api.Geo(); B.box(0.08, 2.4, 0.08, '#d8d8d2', x, 9.1, fz - 0.1); B.box(1.2, 0.7, 0.03, c1, x + 0.64, 10.6, fz - 0.1); B.box(1.2, 0.22, 0.036, c2, x + 0.64, 10.84, fz - 0.1); grupo.add(B.malha(api.MAT)); }
+      const est = canvas(48, 128, (g) => { g.fillStyle = c1; g.fillRect(0, 0, 48, 128); g.fillStyle = c2; g.fillRect(0, 0, 48, 10); g.fillRect(0, 118, 48, 10); g.fillRect(20, 10, 8, 108); emblemaEm(g, 6, 40, 36, 42, c); });
+      for (const x of [-18, -6, 6, 18]) placa(grupo, 1.2, null, est, x, 5.2, fz + 0.16, 0, true);
+      // as faixas da torcida penduradas no gradil
+      const fx1 = cvFaixa(api.T(TX.vai).replace('{0}', c.clube.sigla || ''), c1, c2, 384, 64), fx2 = cvFaixa(String(c.clube.nome || '').toUpperCase(), c2, c1, 512, 64);
+      placa(grupo, 3.4, null, fx1, -9.2, 0.62, zg + 0.07, 0, true); placa(grupo, 4.4, null, fx2, 3.9, 0.62, zg + 0.07, 0, true);
       let bus = null; try { bus = c.onibus && c.onibus(); if (bus) { bus.position.set(-15.5, 0, 2.4); grupo.add(bus); } } catch (e) { /* sem ônibus */ }
-      return { grupo, bus, fundo: noite ? '#0b1322' : '#8ec5ea', luz: noite ? LUZ_NOITE : LUZ_DIA, P: { jIni: [-12.5, 2.6], jPara: [-0.7, 0.6], rep: [0.02, -0.12], cin: [1.9, -1.05], porta: [10, -7.6], publico: { z: [-2.75, -3.6], x: [-12, 8] } } };
+      return { grupo, bus, fundo: noite ? '#0b1322' : '#8ec5ea', luz: noite ? LUZ_NOITE : LUZ_DIA,
+        P: { jIni: [-12.5, 2.6], jRota: [[-9.4, 0.6]], jPara: [-0.7, 0.6], rep: [0.02, -0.12], porta: [[-0.7, 1.15], [10.6, 1.15], [10.6, -3.2], [10, -7.6]], publico: { z: [-2.75, -3.6], x: [-12, 8] },
+          seg: [[5.2, -1.55, yawPara(-1, 0.5)], [-10.6, -1.4, yawPara(0.6, 1)]], foto: [[3.2, -1.65], [-4.4, -1.6]], extras: [[1.5, -1.5], [2.4, -1.35]] } };
     },
-    // ---- a zona mista (depois do jogo): o corredor coberto, o painel atrás do jogador, o cordão da imprensa
+    // ---- a zona mista (depois do jogo): o túnel do gramado, o corredor com o painel atrás do jogador, o cordão da imprensa, os outros
+    //   repórteres esperando, a TV com o placar, a porta do vestiário, as caixas de isotônico, as luzes do teto
     zonaMista(api, c) {
-      const G = new api.Geo(), grupo = new THREE.Group(), u = c.clube.uni || {};
-      G.box(22, 0.06, 12, '#2a2c30', 0, -0.06, 0); G.box(22, 0.012, 2.2, '#3a3c42', 0, 0, -2.2);
-      G.box(22, 4, 0.3, '#d8d4cc', 0, 0, -3.6); G.box(0.3, 4, 12, '#cfcac0', -11, 0, 0); G.box(0.3, 4, 12, '#cfcac0', 11, 0, 0);
-      G.box(22, 0.2, 12, '#e8e4dc', 0, 4, 0);
-      for (const x of [-6, -2, 2, 6]) G.box(1.6, 0.06, 0.4, '#f4f0e0', x, 3.92, -0.5);
-      for (let x = -5; x <= 5; x += 2.5) { G.box(0.07, 1.0, 0.07, '#c9a227', x, 0, -0.85); G.box(0.3, 0.04, 0.3, '#2a2c30', x, 0, -0.85); }
-      G.box(10.2, 0.05, 0.03, u.camisa || '#c8352b', 0, 0.92, -0.85);
-      G.box(1.6, 2.6, 0.08, '#1c1c1f', -9.4, 0, -3.42); G.box(1.4, 0.3, 0.04, '#2bb673', -9.4, 2.7, -3.38);
+      const G = new api.Geo(), grupo = new THREE.Group(), u = c.clube.uni || {}, c1 = u.camisa || '#c8352b', c2 = u.listra || '#f2f2ee';
+      G.box(22, 0.06, 12, '#2a2c30', 0, -0.06, 0); G.box(22, 0.012, 2.2, '#34363c', 0, 0, -2.4);
+      for (let x = -10.5; x <= 10.5; x += 1.5) G.box(0.04, 0.014, 12, '#24262a', x, 0, 0);
+      G.box(22, 4, 0.3, '#d8d4cc', 0, 0, -3.6); G.box(22, 0.9, 0.04, '#5c6066', 0, 0, -3.44); G.box(22, 0.16, 0.04, c1, 0, 0.9, -3.43);
+      // a parede da esquerda com a boca do túnel (o gramado aceso lá no fundo)
+      G.box(0.3, 4, 5.4, '#cfcac0', -11, 0, 3.3); G.box(0.3, 4, 0.75, '#cfcac0', -11, 0, -3.375); G.box(0.3, 1.0, 3.6, '#cfcac0', -11, 3.0, -1.2);
+      G.box(6, 0.06, 3.6, '#2a2c30', -14, -0.06, -1.2); G.box(6, 0.3, 3.6, '#3a3c42', -14, 3.0, -1.2); for (const z of [-3.15, 0.75]) G.box(6, 3.0, 0.3, '#b8b4aa', -14, 0, z);
+      G.box(0.3, 4, 12, '#cfcac0', 11, 0, 0); G.box(22, 4, 0.3, '#cfcac0', 0, 0, 6);
+      G.box(22, 0.2, 12, '#e8e4dc', 0, 4, 0); for (const x of [-7.5, -2.5, 2.5, 7.5]) G.box(0.3, 0.3, 12, '#d8d4cc', x, 3.7, 0);
+      // o cordão (os pedestais dourados e a fita do clube) e a fita amarela e preta no chão
+      for (let x = -5; x <= 5; x += 2.5) { G.box(0.07, 1.0, 0.07, '#c9a227', x, 0, -0.95); G.box(0.3, 0.04, 0.3, '#2a2c30', x, 0, -0.95); }
+      G.box(10.2, 0.05, 0.03, c1, 0, 0.92, -0.95);
+      for (let x = -5; x < 5; x += 0.5) G.box(0.25, 0.01, 0.1, Math.round(x * 2) % 2 ? '#1c1c1f' : '#f2c230', x + 0.125, 0.001, -0.8);
+      // a porta do vestiário, a saída dos ônibus, o extintor, o bebedouro, as caixas de isotônico, as plantas
+      G.box(1.6, 2.6, 0.08, '#1c1c1f', -8.6, 0, -3.42); G.box(1.7, 0.1, 0.1, '#5c6066', -8.6, 2.6, -3.42); G.box(0.06, 0.3, 0.06, '#c9c9c9', -8.0, 1.1, -3.36);
+      G.box(1.8, 2.6, 0.08, '#3a3f45', 8.9, 0, -3.42); G.box(0.8, 2.5, 0.02, '#4a5058', 8.5, 0.05, -3.37); G.box(0.8, 2.5, 0.02, '#4a5058', 9.3, 0.05, -3.37);
+      D.extintor(G, -6.8, 0.95, -3.36); D.bebedouro(G, 10.55, -0.9); D.caixas(G, 10.3, -3.05); D.caixas(G, 10.3, -2.5, ['#e8742a', '#2a72d6']);
+      D.planta(G, -10.3, 5.2); D.planta(G, 10.2, 1.2); D.lixeira(G, -10.3, -3.25, '#5c6066');
+      D.tripe(G, 5.6, 0.7, [-0.8, -0.6]);
       grupo.add(G.malha(api.MAT));
+      for (const x of [-6, -2, 2, 6]) for (const z of [-1.8, 1.5]) luzTeto(grupo, x, 4, z, 1.6, 0.5);
+      { const T2 = new api.Geo(); for (const z of [-3.15, 0.75]) T2.box(0.42, 3.3, 0.36, c1, -10.86, 0, z); T2.box(0.42, 0.36, 4.26, c1, -10.86, 2.95, -1.2);   // a moldura da boca do túnel (cor do clube)
+        for (let x = -16.5; x < -11; x += 1.5) T2.box(0.7, 0.012, 3.0, '#3a3c42', x, 0.002, -1.2); grupo.add(T2.malha(api.MAT)); }
+      for (const x of [-15.5, -13]) luzTeto(grupo, x, 3.0, -1.2, 1.2, 0.4);
+      { const p = placa(grupo, 1.8, null, cvTexto(api, api.T(TX.gramado), 256, 48, '#1f7a3a', '#f4f4f0', 26), -10.62, 3.45, -1.2, Math.PI / 2); p.renderOrder = 1; }
+      const verde = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.0), matLuz(0x58c25a)); verde.rotation.y = Math.PI / 2; verde.position.set(-16.9, 1.5, -1.2); grupo.add(verde);
+      const ceu = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.0), matLuz(0x0b1322)); ceu.rotation.y = Math.PI / 2; ceu.position.set(-16.88, 2.6, -1.2); grupo.add(ceu);
       const L1 = new THREE.PointLight(0xfff4e0, 0.7, 12, 1.4); L1.position.set(0, 3.4, 0.5); grupo.add(L1);
-      placa(grupo, 9.6, 2.8, cvBackdrop(c, 7, 2, false), 0, 1.85, -3.43);
-      placa(grupo, 1.4, 0.3, cvTexto(api, api.T(TX.zonaMista), 256, 48, '#1c1c1f', '#f2f2ee', 26), -9.4, 2.85, -3.36);
-      return { grupo, fundo: '#16181c', luz: LUZ_DENTRO, P: { jIni: [-8.6, -2.1], jPara: [-0.35, -1.55], rep: [0.05, -0.5], cin: [1.6, 0.55], sai: [8.5, -2.1], passa: { z: -2.75, x: [-10, 10] } } };
+      const bdz = placa(grupo, 9.6, 2.8, cvBackdrop(c, 9.6, 2.8, false), 0, 1.97, -3.37, 0, true);
+      placa(grupo, 1.6, null, cvTexto(api, api.T(TX.zonaMista), 256, 48, '#1c1c1f', '#f2f2ee', 26), -6.3, 3.35, -3.43);
+      placa(grupo, 1.6, null, cvTexto(api, api.T(TX.vestiario), 256, 48, c1, '#f4f4f0', 26), -8.6, 2.95, -3.36);
+      placa(grupo, 1.8, null, cvTexto(api, api.T(TX.saidaOnibus), 320, 48, '#1f7a3a', '#f4f4f0', 24), 8.9, 2.95, -3.36);
+      placa(grupo, 1.4, null, cvTexto(api, api.T(TX.imprensa), 256, 48, '#1c1c1f', '#f2c230', 26), 3.4, 1.25, -0.93, 0, false);
+      placa(grupo, 0.5, 0.5, cvRelogio(c.h + 2), 6.5, 3.05, -3.43);
+      { const tv = placaLuz(grupo, 1.6, null, cvTV(c, c.repEmi || 'esferico'), 6.4, 2.35, -3.4); const B = new api.Geo(); B.box(1.7, 0.98, 0.06, '#111114', 6.4, 1.86, -3.44); grupo.add(B.malha(api.MAT)); tv.position.z = -3.4; }
+      return { grupo, backdrop: bdz, fundo: '#16181c', luz: LUZ_DENTRO, P: { jIni: [-16.2, -1.2], jRota: [[-9.4, -1.6]], jPara: [-0.25, -1.45], rep: [0.45, -0.55], sai: [[-1.0, -1.9], [-8.6, -1.9], [-8.6, -3.2]],
+        passa: { ini: [-8.4, -2.75], rota: [[-7.6, -2.85], [8.2, -2.85], [8.9, -3.3]], atraso: 0, vel: 1.45, some: true }, extras: [[2.6, -0.25], [3.5, -0.45]], foto: [[4.4, -0.3]], seg: [[-10.4, 3.4, yawPara(1, -0.6)]],
+        assessora: [1.9, -2.2, yawPara(-1, 0.4)], camIni: { p: [-7.2, 1.85, 0.9], ate: -9.2 }, camX0: -10.2 } };
     },
-    // ---- a sala de imprensa do clube (a coletiva)
+    // ---- a sala de imprensa do clube (a coletiva): o tablado, a mesa com a toalha e os microfones de mesa, o painel de patrocinadores,
+    //   a parede do fundo com a porta, os quadros, a estante de troféus, a bandeira, as plantas, a TV, as luzes do teto e os fotógrafos
     coletiva(api, c) {
-      const G = new api.Geo(), grupo = new THREE.Group(), u = c.clube.uni || {}, c1 = u.camisa || '#c8352b';
-      G.box(14, 0.06, 13, '#5a4632', 0, -0.06, 0); G.box(14, 3.8, 0.3, '#e4e0d6', 0, 0, -5.2); G.box(0.3, 3.8, 13, '#dcd8ce', -7, 0, 0); G.box(0.3, 3.8, 13, '#dcd8ce', 7, 0, 0);
-      G.box(14, 0.2, 13, '#efece4', 0, 3.8, 0);
-      G.box(5.4, 0.25, 1.6, '#3a3a40', 0, 0, -3.6);                                       // o tablado
-      G.box(4.6, 0.05, 0.95, c1, 0, 0.98, -3.15); G.box(4.6, 0.72, 0.04, c1, 0, 0.26, -2.68); G.box(4.62, 0.02, 0.97, '#f4f4f0', 0, 1.03, -3.15);   // a mesa com a toalha
-      for (const x of [-0.8, 0.8]) { G.box(0.5, 0.06, 0.5, '#2a2a30', x, 0.73, -3.75); G.box(0.5, 0.6, 0.06, '#2a2a30', x, 0.79, -4.0); }   // as cadeiras da mesa
+      const G = new api.Geo(), grupo = new THREE.Group(), u = c.clube.uni || {}, c1 = u.camisa || '#c8352b', c2 = u.listra || '#f2f2ee';
+      G.box(14, 0.06, 12.4, '#5a4632', 0, -0.06, 0.95); for (let z = -5; z <= 7; z += 0.7) G.box(14, 0.012, 0.03, '#4e3c2a', 0, 0, z);
+      G.box(1.0, 0.014, 9.2, c1, 0, 0.002, 2.4); G.box(1.04, 0.012, 9.2, c2, 0, 0.001, 2.4);   // o tapete do corredor
+      G.box(14, 3.8, 0.3, '#e4e0d6', 0, 0, -5.2); G.box(0.3, 3.8, 12.4, '#dcd8ce', -7, 0, 0.95); G.box(0.3, 3.8, 12.4, '#dcd8ce', 7, 0, 0.95); G.box(14, 3.8, 0.3, '#dcd8ce', 0, 0, 7.0);
+      for (const [x, d] of [[-6.83, 12.4], [6.83, 12.4]]) { G.box(0.04, 0.9, d, '#5a4632', x, 0, 0.95); G.box(0.04, 0.12, d, c1, x, 0.9, 0.95); }
+      G.box(14, 0.9, 0.04, '#5a4632', 0, 0, 6.83); G.box(14, 0.12, 0.04, c1, 0, 0.9, 6.83);
+      G.box(14, 0.2, 12.4, '#efece4', 0, 3.8, 0.95);
+      // a porta do fundo (dupla, com a placa de saída) e o relógio
+      G.box(2.0, 2.4, 0.08, '#6a4a2a', 0, 0, 6.82); G.box(0.04, 2.3, 0.02, '#3a2818', 0, 0.05, 6.77); for (const s of [-1, 1]) G.box(0.06, 0.3, 0.06, '#c9c9c9', s * 0.2, 1.1, 6.74);
+      // o tablado, a mesa com a toalha (o escudo na frente) e as cadeiras da mesa
+      G.box(5.4, 0.25, 1.6, '#3a3a40', 0, 0, -3.6); G.box(5.42, 0.04, 0.04, c1, 0, 0.22, -2.8);
+      G.box(4.6, 0.05, 0.95, c1, 0, 0.98, -3.15); G.box(4.6, 0.72, 0.04, c1, 0, 0.26, -2.68); G.box(4.62, 0.02, 0.97, '#f4f4f0', 0, 1.03, -3.15);
+      for (const x of [-0.8, 0.8]) { G.box(0.5, 0.06, 0.5, '#2a2a30', x, 0.73, -3.75); G.box(0.5, 0.6, 0.06, '#2a2a30', x, 0.79, -4.0); }
+      // as garrafas de água e os copos na mesa
+      for (const x of [-1.25, 1.25]) { G.box(0.07, 0.22, 0.07, '#9ad0f0', x, 1.05, -3.3); G.box(0.05, 0.03, 0.05, '#2a72d6', x, 1.27, -3.3); G.box(0.07, 0.1, 0.07, '#e8f4fa', x + 0.14, 1.05, -3.22); }
+      // as cadeiras dos repórteres
       for (let r = 0; r < 3; r++) for (const x of [-2.6, -0.9, 0.9, 2.6]) { const z = 0.2 + r * 1.35; G.box(0.48, 0.05, 0.48, '#3a5a8c', x, 0.45, z); G.box(0.48, 0.5, 0.05, '#3a5a8c', x, 0.5, z + 0.24); for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) G.box(0.04, 0.45, 0.04, '#2a2a30', x + a, 0, z + b); }
-      for (const x of [-2.2, 2.2]) { for (const a of [-0.25, 0, 0.25]) G.box(0.03, 1.3, 0.03, '#2a2a30', x + a, 0, 4.9 + (a === 0 ? 0.25 : -0.1)); }   // os tripés
+      // os tripés com as câmeras, a estante de troféus, os quadros, a bandeira, as plantas, a TV, o bebedouro
+      for (const x of [-1.5, 1.5]) D.tripe(G, x, 5.2, [0, -1]);
+      G.box(0.5, 2.2, 2.4, '#4a3020', -6.6, 0, 1.6); for (const y of [0.5, 1.15, 1.8]) G.box(0.46, 0.04, 2.3, '#6a4a2a', -6.58, y, 1.6);
+      const ouro = '#e8c040', prata = '#c9ced4';
+      for (const [y, z, k, cor] of [[0.54, 0.8, 1, ouro], [0.54, 1.6, 1.3, ouro], [0.54, 2.4, 0.9, prata], [1.19, 1.0, 1.1, prata], [1.19, 2.1, 1.2, ouro], [1.84, 1.6, 1.4, ouro]]) {
+        G.box(0.16 * k, 0.06, 0.16 * k, '#3a2818', -6.6, y, z); G.box(0.06 * k, 0.14 * k, 0.06 * k, cor, -6.6, y + 0.06, z); G.box(0.2 * k, 0.16 * k, 0.2 * k, cor, -6.6, y + 0.06 + 0.14 * k, z);
+        G.box(0.04, 0.08 * k, 0.04, cor, -6.6, y + 0.12 + 0.18 * k, z - 0.13 * k); G.box(0.04, 0.08 * k, 0.04, cor, -6.6, y + 0.12 + 0.18 * k, z + 0.13 * k);
+      }
+      D.planta(G, -3.1, -4.6, 1.1); D.planta(G, 3.5, -4.6, 1.1); D.planta(G, -6.3, 6.3); D.planta(G, 6.3, 6.3); D.bebedouro(G, 6.55, 4.2);
+      G.box(0.08, 3.0, 0.08, '#c9a227', 2.95, 0, -4.75); G.box(0.3, 0.1, 0.3, '#3a3a40', 2.95, 0, -4.75);   // o mastro da bandeira do clube
+      for (const z of [-2.5, 3.0]) { G.box(0.06, 1.6, 2.4, '#e8e4da', 6.84, 1.2, z); G.box(0.08, 1.4, 2.2, '#9ec8e4', 6.8, 1.3, z); for (let y = 1.4; y < 2.7; y += 0.18) G.box(0.1, 0.06, 2.2, '#f4f4f0', 6.78, y, z); }   // as janelas com persiana
       grupo.add(G.malha(api.MAT));
+      for (const x of [-4.2, 0, 4.2]) for (const z of [-2.6, 0.8, 4.2]) luzTeto(grupo, x, 3.8, z, 1.4, 0.6);
+      { const v = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.9), new THREE.MeshBasicMaterial({ color: 0xcfe6f4, transparent: true, opacity: 0.22, depthWrite: false })); v.rotation.y = Math.PI / 2; v.position.set(-6.33, 1.15, 1.6); grupo.add(v); }
       const L1 = new THREE.PointLight(0xfff4e0, 0.8, 12, 1.3); L1.position.set(0, 3.3, -2); grupo.add(L1);
-      placa(grupo, 7.2, 2.6, cvBackdrop(c, 6, 2, true), 0, 2.05, -5.03);
-      placa(grupo, 2.2, 0.32, cvTexto(api, api.T(TX.salaImprensa), 384, 56, '#1c1c1f', '#f2f2ee', 28), 0, 3.55, -5.02);
-      // os microfones das emissoras na mesa, cada um com o seu cubo
+      placa(grupo, 7.2, 2.6, cvBackdrop(c, 7.2, 2.6, true), 0, 2.05, -5.03, 0, true);
+      placa(grupo, 2.2, null, cvTexto(api, api.T(TX.salaImprensa), 384, 56, '#1c1c1f', '#f2f2ee', 28), 0, 3.55, -5.02);
+      placa(grupo, 0.66, null, canvas(64, 64, (g) => emblemaEm(g, 4, 2, 56, 60, c)), 0, 0.62, -2.65, 0, false);   // o escudo na toalha
+      placa(grupo, 1.0, null, cvTexto(api, api.T(TX.saida), 192, 48, '#1f7a3a', '#f4f4f0', 26), 0, 2.75, 6.83, Math.PI);
+      placa(grupo, 0.5, 0.5, cvRelogio(c.h + 0.3), 3.2, 2.7, 6.83, Math.PI);
+      const ft = cvFotoTime(c); for (const [z, k] of [[-2.6, 1.6], [4.4, 1.2]]) { const B = new api.Geo(); B.box(0.06, k * 0.72, k * 1.08, '#3a2818', -6.83, 1.55, z); grupo.add(B.malha(api.MAT)); placa(grupo, k, null, ft, -6.79, 1.55 + k * 0.36, z, Math.PI / 2); }
+      { const B = new api.Geo(); B.box(0.08, 0.95, 1.65, '#111114', 6.82, 1.55, 0.3); grupo.add(B.malha(api.MAT)); placaLuz(grupo, 1.5, null, cvTV(c, c.repEmi || 'esportreva'), 6.77, 2.02, 0.3, -Math.PI / 2); }
+      { const bd = canvas(32, 48, (g) => { g.fillStyle = c1; g.fillRect(0, 0, 32, 48); g.fillStyle = c2; g.fillRect(0, 18, 32, 12); emblemaEm(g, 9, 12, 14, 22, c); }); const p = placa(grupo, 0.7, null, bd, 3.32, 2.4, -4.75); p.material.side = THREE.DoubleSide; }
+      // os microfones de mesa: 3 na frente de cada um (no pedestal curto, apontados para a boca)
       const mics = [];
-      EMISSORAS.slice(0, 6).forEach((e, i) => { const m = microfone(e.id); m.rotation.z = Math.PI; m.position.set(-1.6 + i * 0.64 + (i > 2 ? 0.2 : 0), 1.26, -2.85); m.rotation.x = -0.35; grupo.add(m); mics.push(m); });
-      return { grupo, fundo: '#16181c', luz: LUZ_DENTRO, P: { jog: [-0.8, -3.75], tec: [0.8, -3.75], assessora: [3.1, -3.4], filas: { z0: 0.2, dz: 1.35, x: [-2.6, -0.9, 0.9, 2.6] }, cin: [[-2.2, 4.9], [2.2, 4.9]] } };
+      [-0.8, 0.8].forEach((xs, si) => EMISSORAS.slice(si * 3, si * 3 + 3).forEach((e, i) => {
+        const g = new THREE.Group(), base = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.12), mat(0x1c1c1f));
+        base.position.y = 0.015; g.add(base);
+        const m = microfone(e.id); m.scale.setScalar(0.8); m.position.set(0, 0.03, 0.03); const dx = (i - 1) * 0.15; m.rotation.set(-1.0, 0, dx * 1.4); g.add(m);   // quase deitado, a espuma para a boca de quem está sentado
+        g.position.set(xs + dx, 1.05, -2.78); grupo.add(g); mics.push(g);
+      }));
+      return { grupo, fundo: '#16181c', luz: LUZ_DENTRO, P: { jog: [-0.8, -3.75], tec: [0.8, -3.75], assessora: [3.5, -2.6], filas: { z0: 0.2, dz: 1.35, x: [-2.6, -0.9, 0.9, 2.6] }, cin: [[-3.4, 4.6], [3.4, 4.6]],
+        foto: [[-5.4, -1.6], [5.6, -3.5], [-5.6, 2.6]] } };
     },
-    // ---- a Série A (esboços simples; pronto: false)
+    // ---- (7.6.21) O AEROPORTO (jogo fora, em outro estado): o saguão do desembarque, a porta de vidro que abre, o corredor de pedestais
+    //   com a torcida e as faixas, a janela da pista com o avião fretado do clube, a esteira de malas girando, o painel de chegadas,
+    //   as cadeiras de espera, o café, os passageiros passando
+    aeroporto(api, c, noite) {
+      const G = new api.Geo(), grupo = new THREE.Group(), u = c.clube.uni || {}, c1 = u.camisa || '#c8352b', c2 = u.listra || '#f2f2ee';
+      G.box(32, 0.06, 18, '#c9ccd0', 0, -0.06, 1); for (let x = -16; x < 16; x += 2) for (let z = -8; z < 10; z += 2) if ((x + z) / 2 % 2 === 0) G.box(2, 0.008, 2, '#bcc0c4', x + 1, 0, z + 1);
+      G.box(9.8, 0.06, 4, '#bcc0c4', -11.1, -0.06, -8);                                   // o corredor de trás da porta (a área restrita)
+      // a parede do fundo: à esquerda a parede da porta do desembarque, à direita a janela da pista (do chão ao teto)
+      G.box(5.4, 6, 0.3, '#e4e2dc', -13.3, 0, -6); G.box(1.4, 6, 0.3, '#e4e2dc', -6.7, 0, -6); G.box(3.2, 3.4, 0.3, '#e4e2dc', -9, 2.6, -6); G.box(10, 0.7, 0.05, c1, -11, 3.3, -5.84);
+      G.box(9.8, 4, 0.3, '#d8d6d0', -11.1, 0, -10.15); G.box(0.3, 4, 4, '#d8d6d0', -6.2, 0, -8); G.box(0.3, 4, 4, '#d8d6d0', -16, 0, -8); G.box(9.8, 0.2, 4.3, '#eceae4', -11.1, 4, -8);
+      G.box(22, 0.4, 0.4, '#9aa0a6', 5, 0, -6); G.box(22, 0.6, 0.4, '#9aa0a6', 5, 5.4, -6);
+      for (let x = -6; x <= 16; x += 2.75) G.box(0.18, 5.0, 0.3, '#7d8894', x, 0.4, -6);
+      // lá fora: o pátio, as faixas da pista, o avião e a ponte de embarque
+      G.box(60, 0.05, 41, '#5e646a', 10, -0.3, -26.7); for (let x = -12; x <= 30; x += 5) G.box(2.6, 0.02, 0.25, '#f2f2ee', x, -0.25, -18);
+      G.box(40, 0.02, 0.3, '#f2c230', 10, -0.25, -12.5);
+      aviao(grupo, G, 6, 2.3, -15.5, c);
+      G.box(2.4, 2.6, 7, '#b8bcc0', 15.5, 2.0, -10.55); G.box(0.4, 2.25, 0.4, '#7d8894', 15.5, -0.25, -12.2);
+      G.box(3.4, 1.6, 2.0, '#f2c230', -2, -0.25, -11); for (const s of [-1, 1]) G.box(0.5, 0.5, 0.3, '#1c1c1f', -2 + s * 1.1, -0.25, -10);   // o carrinho de bagagem
+      // a porta de vidro do desembarque (as folhas abrem quando ele passa) e o corredor de pedestais
+      G.box(3.0, 0.3, 0.32, '#5c6066', -9, 2.6, -5.95); for (const s of [-1, 1]) G.box(0.25, 2.6, 0.32, '#5c6066', -9 + s * 1.62, 0, -5.95);
+      for (const x of [-10.6, -7.4]) for (let z = -5.4; z <= -2.6; z += 1.4) { G.box(0.06, 1.0, 0.06, '#9aa0a6', x, 0, z); G.box(0.28, 0.04, 0.28, '#5c6066', x, 0, z); }
+      for (const x of [-10.6, -7.4]) G.box(0.03, 0.06, 2.8, '#1c3f8a', x, 0.9, -4.0);
+      // a esteira de malas (a borda, a lona e a placa do voo), o café, as cadeiras, as colunas, as plantas, as lixeiras
+      G.box(8, 0.45, 1.6, '#9aa0a6', 7, 0, -3.4); G.box(7.8, 0.04, 1.2, '#2a2a30', 7, 0.45, -3.4); G.box(0.2, 2.2, 0.2, '#5c6066', 2.6, 0, -4.4); G.box(0.8, 0.5, 0.1, '#1c1c1f', 2.6, 2.2, -4.4);
+      G.box(3.2, 1.1, 1.0, '#6a4a2a', -12.8, 0, 3.4); G.box(3.3, 0.06, 1.1, '#e8e4da', -12.8, 1.1, 3.4); G.box(3.4, 0.3, 1.3, '#c8352b', -12.8, 2.6, 3.2); for (const s of [-1, 1]) G.box(0.08, 1.5, 0.08, '#5c6066', -12.8 + s * 1.5, 1.1, 3.6);
+      G.box(0.8, 0.3, 0.5, '#2a2a30', -13.6, 1.16, 3.3); G.box(0.2, 0.14, 0.2, '#f4f4f0', -12.4, 1.16, 3.3); G.box(0.2, 0.14, 0.2, '#f4f4f0', -12.0, 1.16, 3.3);
+      D.banco(G, 6.2, 3.0, 8, true); D.banco(G, 6.2, 4.6, 8, true);
+      for (const [x, z, cor] of [[-5.8, 1.0, '#2a72d6'], [4.6, 1.4, '#c8352b'], [-7.6, 3.2, '#3a3f45']]) {   // os carrinhos de mala, com as malas em cima
+        G.box(1.0, 0.06, 0.6, '#9aa0a6', x, 0.3, z); G.box(0.06, 0.9, 0.6, '#9aa0a6', x - 0.5, 0.3, z); G.box(0.08, 0.08, 0.7, '#1c1c1f', x - 0.55, 1.15, z);
+        for (const [a, b] of [[-0.4, -0.25], [-0.4, 0.25], [0.4, -0.25], [0.4, 0.25]]) G.box(0.1, 0.12, 0.06, '#1c1c1f', x + a, 0.0, z + b);
+        G.box(0.8, 0.32, 0.5, cor, x + 0.05, 0.36, z); G.box(0.5, 0.22, 0.4, '#e8e4da', x + 0.1, 0.68, z);
+      }
+      for (let x = -14; x <= 14; x += 0.5) G.box(0.4, 0.008, 0.3, '#f2c230', x + 0.25, 0, 7.0);   // a faixa tátil da saída
+      G.box(0.1, 1.3, 0.1, '#5c6066', -6, 4.7, 2); G.box(1.6, 0.5, 0.1, '#1c1c1f', -6, 4.2, 2);
+      for (const [x, z] of [[-14.5, 6], [12.5, -0.6], [-14.5, -1]]) G.box(0.7, 6, 0.7, '#e4e2dc', x, 0, z);
+      D.planta(G, -6.8, -5.4, 1.2); D.planta(G, -14.6, -5.2, 1.2); D.planta(G, 14.6, 2.2, 1.2); D.lixeira(G, -4.5, 3.3, '#5c6066'); D.lixeira(G, 12.5, 0.2, '#5c6066');
+      G.box(32, 0.2, 18, '#eceae4', 0, 6, 1); for (let x = -14; x <= 14; x += 4) G.box(0.4, 0.5, 18, '#d8d6d0', x, 5.5, 1);
+      grupo.add(G.malha(api.MAT));
+      // o vidro da janela (um pouco azulado e transparente)
+      const vidro = new THREE.Mesh(new THREE.PlaneGeometry(22, 5), new THREE.MeshBasicMaterial({ color: 0xbfe0f4, transparent: true, opacity: 0.18, depthWrite: false })); vidro.position.set(5, 2.9, -5.86); grupo.add(vidro);
+      const folhas = [-1, 1].map((s) => { const f = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.55, 0.05), new THREE.MeshLambertMaterial({ color: 0xa8d0e8, transparent: true, opacity: 0.55 })); f.position.set(-9 + s * 0.75, 1.3, -5.9); f.userData.x0 = f.position.x; f.userData.s = s; grupo.add(f); return f; });
+      for (let x = -12; x <= 12; x += 4) for (const z of [-3, 3]) luzTeto(grupo, x, 6, z, 2.4, 0.5);
+      const L1 = new THREE.PointLight(0xfff4e0, 0.6, 16, 1.3); L1.position.set(0, 5, 0); grupo.add(L1);
+      placa(grupo, 3.0, null, cvTexto(api, api.T(TX.desembarque), 384, 64, '#f2c230', '#1c1c1f', 36), -9, 3.25, -5.78);
+      placa(grupo, 5.4, null, cvTexto(api, api.T(TX.bemVindo).replace('{0}', String((c.viagem && c.viagem.cidade) || '').toUpperCase()), 768, 80, '#1c3f8a', '#f4f4f0', 40), -11, 4.6, -5.82, 0, true);
+      placa(grupo, 2.4, null, cvTexto(api, api.T(TX.cafe), 256, 64, '#c8352b', '#f4f4f0', 38), -12.8, 3.25, 3.86);
+      placa(grupo, 1.5, null, cvTexto(api, 'TAXI', 256, 80, '#f2c230', '#1c1c1f', 52), -6, 4.45, 2.06);
+      placaLuz(grupo, 4.2, null, cvPainelVoos(api, c), 3.2, 4.0, -4.6);
+      { const B = new api.Geo(); B.box(4.4, 1.5, 0.12, '#1c1c1f', 3.2, 3.22, -4.68); B.box(0.08, 1.2, 0.08, '#5c6066', 2.0, 4.72, -4.68); B.box(0.08, 1.2, 0.08, '#5c6066', 4.4, 4.72, -4.68); grupo.add(B.malha(api.MAT)); }
+      placa(grupo, 0.75, null, cvTexto(api, (c.viagem && c.viagem.voo) || 'FJ 2026', 160, 64, '#1c1c1f', '#f2c230', 30), 2.6, 2.45, -4.34);
+      const fx1 = cvFaixa(api.T(TX.vai).replace('{0}', c.clube.sigla || ''), c1, c2, 384, 64); const pf = placa(grupo, 2.4, null, fx1, -11.85, 1.15, -3.8, Math.PI / 2, true); pf.material.side = THREE.DoubleSide;
+      // as malas na esteira (andam em volta) e as malas paradas no chão
+      const malas = []; const CORES = ['#1c1c1f', '#c8352b', '#2a72d6', '#3a3f45', '#e8742a', '#2a6a4a'];
+      for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.26, 0.38), mat(new THREE.Color(CORES[i % 6]))); m.position.set(3.4 + i * 1.05, 0.62, -3.4); grupo.add(m); malas.push(m); }
+      for (const [x, z, cor, h] of [[5.2, -2.2, '#1c1c1f', 0.62], [5.6, -2.15, '#c8352b', 0.48], [9.4, -2.25, '#2a72d6', 0.6], [-11.8, 2.2, '#3a3f45', 0.55]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, h, 0.26), mat(new THREE.Color(cor))); m.position.set(x, h / 2, z); grupo.add(m); const a = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.3, 0.04), mat(0x2a2a2a)); a.position.set(x, h + 0.15, z); grupo.add(a); }
+      return { grupo, fundo: noite ? '#0b1322' : '#a8d0ee', luz: LUZ_DENTRO, folhas, malas,
+        P: { jIni: [-9, -8.6], jRota: [[-9, -2.4]], jPara: [-0.6, -0.55], rep: [0.45, -0.3], porta: [[-0.6, 1.6], [9, 1.8]], extras: [[2.8, 0.4], [3.5, -0.6]],
+          publico: { linhas: [[[-12.2, -5.0], [-12.2, -2.6]], [[-5.8, -5.0], [-5.8, -2.6]]], olha: [-9, -4] }, seg: [[-6.6, -5.5, yawPara(-0.5, 1)]], foto: [[-4.6, -3.2]],
+          time: [[6.0, -1.9], [8.2, -1.85], [9.8, -1.95]], passa: { ini: [15, -2.0], rota: [[11.6, -1.6], [4.6, -1.4]], atraso: 1.5 }, passa2: { ini: [14, -5.1], rota: [[-4.4, -5.1]], atraso: 0.5, some: true },
+          sentados: [[7.44, 3.0], [9.3, 3.0], [6.82, 4.6]] } };
+    },
+    // ---- a Série A: a entrada com o tapete vermelho, a zona mista de luxo, o estúdio, o programa de auditório e a coletiva do clube grande
     chegadaRica(api, c, noite) {
       const R = MONTA.chegada(api, c, noite), G = new api.Geo();
       G.box(26.2, 0.04, 2.3, '#8a1020', -2, 0.03, 0.6); for (let x = -8; x <= 4; x += 2) { G.box(0.07, 1.0, 0.07, '#d8b84a', x, 0, -0.4); G.box(0.07, 1.0, 0.07, '#d8b84a', x, 0, 1.6); }
       for (const z of [-0.4, 1.6]) G.box(12, 0.05, 0.05, '#8a1020', -2, 0.88, z);   // as cordas de veludo
-      R.grupo.add(G.malha(api.MAT)); placa(R.grupo, 6, 2.4, cvBackdrop(c, 5, 2, true), -2, 1.5, -1.6); return R;
+      for (const x of [-9.5, 5.5]) { G.box(0.1, 2.2, 0.1, '#2a2a30', x, 0, -1.1); G.box(0.7, 0.7, 0.2, '#f4f4f0', x, 2.2, -1.1); }   // os refletores de foto
+      G.box(6.2, 2.6, 0.12, '#1c1c1f', -2, 0.2, -1.72);
+      R.grupo.add(G.malha(api.MAT)); placa(R.grupo, 6, 2.4, cvBackdrop(c, 6, 2.4, true), -2, 1.5, -1.64, 0, true);
+      for (const x of [-9.5, 5.5]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.04), matLuz(0xffffff)); l.position.set(x, 2.55, -0.99); R.grupo.add(l); }
+      R.P.foto = R.P.foto.concat([[-6.5, -1.3], [4.6, -1.3]]); R.P.extras = [[1.4, -1.25], [2.3, -1.3]];
+      R.P.jPara = [-0.5, -0.02]; R.P.rep = [0.25, -0.82];                // (a imprensa fica atrás da corda; o jogador para do lado de dentro, perto dela)
+      return R;
     },
-    zonaLuxo(api, c) { const R = MONTA.zonaMista(api, c), G = new api.Geo(); G.box(9.8, 2.9, 0.06, '#0a0c10', 0, 0.4, -3.46);
-      G.box(21.6, 0.015, 11.6, '#3a2418', 0, 0.001, 0); G.box(21.6, 0.08, 0.08, '#d8b84a', 0, 3.6, -3.4); for (const x of [-10.7, 10.7]) G.box(0.06, 4, 11.6, '#4a3020', x, 0, 0);   /* carpete, frisos dourados, madeira */ R.grupo.add(G.malha(api.MAT)); placa(R.grupo, 9.4, 2.7, cvBackdrop(c, 7, 2, true), 0, 1.85, -3.42); return R; },
+    zonaLuxo(api, c) {
+      const R = MONTA.zonaMista(api, c), G = new api.Geo(); G.box(9.8, 2.9, 0.04, '#0a0c10', 0, 0.45, -3.42);
+      G.box(21.6, 0.015, 11.6, '#3a2418', 0, 0.001, 0); G.box(9.9, 0.08, 0.08, '#d8b84a', 0, 3.33, -3.4); for (const x of [-4.92, 4.92]) G.box(0.08, 2.9, 0.08, '#d8b84a', x, 0.45, -3.4); G.box(0.06, 4, 11.6, '#4a3020', 10.7, 0, 0); G.box(0.06, 4, 5.2, '#4a3020', -10.8, 0, 3.2); G.box(0.06, 4, 0.4, '#4a3020', -10.8, 0, -3.2); G.box(0.06, 1.0, 3.6, '#4a3020', -10.8, 3.0, -1.2);   /* carpete, frisos dourados, madeira (sem tapar a boca do túnel) */
+      R.grupo.add(G.malha(api.MAT)); if (R.backdrop) R.backdrop.visible = false; placa(R.grupo, 9.4, 2.7, cvBackdrop(c, 9.4, 2.7, true), 0, 1.92, -3.39, 0, true);
+      const L2 = new api.Geo(); for (const x of [-5.6, 5.6]) L2.box(0.4, 0.04, 0.4, '#d8b84a', x, 0, -3.0); D.vaso(L2, -5.6, -3.0); D.vaso(L2, 5.6, -3.0);
+      L2.box(2.4, 0.45, 0.9, '#5a2a1c', 8.0, 0, 2.4); L2.box(2.4, 0.5, 0.2, '#5a2a1c', 8.0, 0.45, 2.85); L2.box(1.0, 0.42, 0.6, '#d8b84a', 8.0, 0, 1.3); R.grupo.add(L2.malha(api.MAT));
+      { const q = new THREE.PointLight(0xffd8a0, 0.6, 10, 1.4); q.position.set(-3, 3.2, -1.5); R.grupo.add(q); }
+      const led = canvas(512, 32, (g) => { g.fillStyle = '#05060a'; g.fillRect(0, 0, 512, 32); for (let i = 0; i < 8; i++) g.drawImage(iconeEmi(EMISSORAS[i].id, 1), 8 + i * 64, 0, 32, 32); });
+      placaLuz(R.grupo, 9.6, null, led, 0, 3.55, -3.4);
+      R.P.extras = [[2.0, -0.35], [2.9, -0.5], [3.8, -0.4]];
+      return R;
+    },
+    // ---- (7.6.21) OS PROGRAMAS DE TV: um MOLDE só para o estúdio e outro para o auditório; as cores, o logo, o nome do programa e as
+    //   luzes vêm da emissora (PROGRAMAS), então cada emissora parece um programa diferente. Para criar outro: uma linha em PROGRAMAS.
     estudio(api, c) {
-      const G = new api.Geo(), grupo = new THREE.Group();
-      G.box(16, 0.06, 12, '#1c2a44', 0, -0.06, 0); G.box(16, 4, 0.3, '#16203a', 0, 0, -4); G.box(5, 0.9, 1.2, '#2a72d6', 0, 0, -1.5); G.box(5.2, 0.06, 1.4, '#e8e4dc', 0, 0.9, -1.5);
+      const G = new api.Geo(), grupo = new THREE.Group(), emi = c.repEmi || 'espneu', E = EMI(emi), Q = PROGRAMAS[emi] || PROGRAMAS.espneu;
+      G.box(16, 0.06, 12, Q.piso, 0, -0.06, 0); G.box(16, 4.5, 0.3, Q.parede, 0, 0, -4); G.box(0.3, 4.5, 12, Q.parede, 8, 0, 0);
+      G.box(0.3, 4.5, 5.4, Q.parede, -8, 0, 3.3); G.box(0.3, 4.5, 2.8, Q.parede, -8, 0, -2.6); G.box(0.3, 1.7, 1.8, Q.parede, -8, 2.8, -0.3);   // a parede da esquerda com a porta do camarim
+      G.box(3, 0.06, 1.8, Q.piso, -9.5, -0.06, -0.3); G.box(3, 2.8, 0.2, '#3a3a40', -9.5, 0, -1.3); G.box(3, 2.8, 0.2, '#3a3a40', -9.5, 0, 0.7); G.box(0.2, 2.8, 2.2, '#3a3a40', -11, 0, -0.3);
+      for (const z of [-1.25, 0.65]) G.box(0.34, 2.9, 0.12, E.cor, -7.84, 0, z); G.box(0.34, 0.16, 2.0, E.cor, -7.84, 2.82, -0.3);   // a moldura da porta
+      G.box(5, 0.9, 1.2, Q.bancada, 0, 0, -1.5); G.box(5.2, 0.06, 1.4, Q.tampo, 0, 0.9, -1.5); G.box(5.02, 0.1, 1.22, E.cor2, 0, 0.75, -1.5); G.box(7, 0.012, 3.4, Q.tapete, 0, 0, -1.6);
       for (const x of [-4.5, 4.5]) G.box(3, 2, 0.1, '#0a0c10', x, 1.2, -3.8);
-      grupo.add(G.malha(api.MAT)); placa(grupo, 2.8, 1.8, crachaEmi('esferico', 3), -4.5, 2.2, -3.74); placa(grupo, 2.8, 1.8, crachaEmi('esportreva', 3), 4.5, 2.2, -3.74); placa(grupo, 2.4, 0.75, crachaEmi(c.repEmi || 'espneu', 3), 0, 2.9, -3.8);
-      return { grupo, fundo: '#0a0c14', luz: LUZ_DENTRO, P: { jIni: [-3, -0.6], jPara: [-0.8, -0.6], rep: [0.8, -0.6], cin: [0, 3] } };
+      for (const x of [-6.5, -3.2, 3.2, 6.5]) { G.box(0.08, 3.4, 0.08, '#2a2a30', x, 0, 5.6); G.box(0.8, 0.6, 0.2, '#2a2a30', x, 3.4, 5.6); }   // os refletores (atrás das câmeras: não cruzam o quadro)
+      for (const x of [-2.4, 2.4]) D.tripe(G, x, 4.4, [0, -1]);
+      G.box(16, 0.3, 12, '#0a0c14', 0, 4.5, 0); for (let x = -7; x <= 7; x += 2) G.box(0.12, 0.12, 12, '#2a2a30', x, 4.3, 0);   // as treliças de luz
+      for (const x of [-1.6, 1.6]) { G.box(0.6, 0.35, 0.3, '#1c1c1f', x, 0, 1.0); G.box(0.5, 0.26, 0.02, E.cor, x, 0.06, 0.84); }   // os monitores de retorno no chão
+      for (let a = 0; a < 24; a++) G.box(0.2, 0.006, 0.2, E.cor, Math.cos(a / 24 * Math.PI * 2) * 2.4, 0, -0.4 + Math.sin(a / 24 * Math.PI * 2) * 1.2);
+      D.planta(G, -6.8, -3.4, 1.2); D.planta(G, 6.8, -3.4, 1.2);
+      grupo.add(G.malha(api.MAT));
+      for (const x of [-6.5, -3.2, 3.2, 6.5]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.04), matLuz(0xfff6e0)); l.position.set(x, 3.7, 5.48); grupo.add(l); }
+      for (let x = -6; x <= 6; x += 3) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.3), matLuz(Q.luz)); l.position.set(x, 4.16, -2.6); grupo.add(l); }
+      luzTeto(grupo, -9.5, 2.8, -0.3, 2.4, 0.5);
+      const L1 = new THREE.PointLight(0xfff4e0, 0.9, 14, 1.3); L1.position.set(0, 3.6, 1.5); grupo.add(L1);
+      const L2 = new THREE.PointLight(Q.luz, 0.5, 10, 1.5); L2.position.set(0, 3, -3); grupo.add(L2);
+      for (const x of [-4.5, 4.5]) placaLuz(grupo, 2.8, null, crachaEmi(emi, 3), x, 2.2, -3.74);
+      const led = canvas(384, 144, (g) => { g.fillStyle = '#1f6a2a'; g.fillRect(0, 0, 384, 144); for (let i = 0; i < 384; i += 32) { g.fillStyle = (i / 32) % 2 ? '#237a30' : '#1f6a2a'; g.fillRect(i, 0, 32, 144); }
+        g.strokeStyle = '#e8f4e8'; g.lineWidth = 2; g.strokeRect(8, 8, 368, 128); g.beginPath(); g.moveTo(192, 8); g.lineTo(192, 136); g.stroke(); g.beginPath(); g.arc(192, 72, 22, 0, Math.PI * 2); g.stroke();
+        g.strokeRect(8, 40, 44, 64); g.strokeRect(332, 40, 44, 64); emblemaEm(g, 120, 46, 40, 50, c); g.drawImage(iconeEmi(emi, 2), 224, 40);
+        g.fillStyle = E.cor; g.fillRect(0, 0, 384, 6); g.fillRect(0, 138, 384, 6); });
+      placaLuz(grupo, 5.2, null, led, 0, 2.6, -3.84);
+      placaLuz(grupo, 4.4, null, cvPrograma(Q, emi, 512, 72), 0, 3.95, -3.84);
+      const fita = canvas(512, 24, (g) => { g.fillStyle = E.cor; g.fillRect(0, 0, 512, 24); g.font = 'bold 15px monospace'; g.textBaseline = 'middle'; g.textAlign = 'center';
+        g.fillStyle = '#ffffff'; g.fillText(((c.clube.sigla || '') + '  x  ' + (c.adv ? c.adv.nome || '' : '')).toUpperCase(), 256, 13, 500); });
+      placa(grupo, 5.0, null, fita, 0, 0.5, -0.89);
+      placa(grupo, 1.5, null, cvTexto(api, api.T(TX.camarim), 256, 56, E.cor, '#ffffff', 28), -7.8, 3.25, -0.3, Math.PI / 2);
+      placaLuz(grupo, 1.1, null, cvTexto(api, api.T(TX.noAr), 192, 64, '#c8202e', '#ffffff', 36), 5.6, 3.6, -3.84);
+      return { grupo, fundo: Q.fundo, luz: LUZ_DENTRO,
+        P: { jIni: [-10.2, -0.3], jRota: [[-7.2, -0.4]], jPara: [-0.8, -0.6], rep: [0.4, -0.6], cinPos: [2.3, 0.6], camIni: { p: [-2.2, 2.1, 2.0], ate: -6.4 }, seg: [[6.4, 2.6, yawPara(-0.6, -1)]], bancada: [[-1.5, -2.2], [1.5, -2.2]] } };
     },
     auditorio(api, c) {
-      const G = new api.Geo(), grupo = new THREE.Group();
-      G.box(18, 0.06, 14, '#3a1c4a', 0, -0.06, 0); G.box(10, 0.4, 4, '#5a2a7a', 0, 0, -3); G.box(2.4, 0.45, 0.8, '#e8742a', -1, 0.4, -3.4); G.box(2.4, 0.6, 0.2, '#e8742a', -1, 0.6, -3.8);
+      const G = new api.Geo(), grupo = new THREE.Group(), emi = c.repEmi || 'sobate', E = EMI(emi), Q = PROGRAMAS[emi] || PROGRAMAS.sobate, H = 0.45;
+      G.box(18, 0.06, 14, Q.piso, 0, -0.06, 0);
+      // o PALCO de verdade (0,45 m): a frente com a faixa da emissora, a escada da esquerda (por onde o convidado sobe) e o piso do palco
+      G.box(10, H, 4, Q.palco, 0, 0, -3); G.box(10.04, 0.08, 0.04, E.cor2, 0, H - 0.08, -0.99); G.box(10.04, 0.12, 0.04, E.cor, 0, 0.12, -0.99);
+      G.box(1.2, H / 2, 1.8, Q.palco, -5.6, 0, -3); G.box(0.6, H / 2, 1.8, Q.palco, -5.3, H / 2, -3);
+      for (let x = -4.6; x <= 4.6; x += 0.8) G.box(0.3, 0.06, 0.04, '#ffe9a0', x, 0.24, -0.98);   // as luzinhas da frente do palco
+      // o sofá e a poltrona do apresentador, em cima do palco
+      G.box(2.4, 0.45, 0.8, Q.sofa, -1, H, -4.2); G.box(2.4, 0.7, 0.2, Q.sofa, -1, H + 0.45, -4.55); for (const s of [-1, 1]) G.box(0.25, 0.65, 0.8, Q.sofa2, -1 + s * 1.3, H, -4.2);
+      G.box(0.9, 0.42, 0.8, Q.sofa2, 1.4, H, -4.2); G.box(0.9, 0.6, 0.2, Q.sofa2, 1.4, H + 0.42, -4.55); G.box(0.7, 0.35, 0.5, '#f4f4f0', 0.3, H, -3.7);
+      // a cortina, as coxias (as abas dos lados, de onde se entra) e a banda
+      G.box(18, 5, 0.3, '#1a0a12', 0, 0, -5.2); for (let x = -8; x <= 8; x += 1.0) G.box(0.5, 4.6, 0.08, x % 2 ? Q.cortina[0] : Q.cortina[1], x, H, -5.0);
+      for (const s of [-1, 1]) { G.box(1.6, 4.6, 0.12, Q.cortina[1], s * 6.3, 0, -3.9); G.box(1.6, 4.6, 0.12, Q.cortina[0], s * 6.3, 0, -1.9); }
+      G.box(1.0, 0.06, 1.6, Q.piso, -7.6, -0.06, -2.9);
+      for (const [x, cor] of [[3.4, '#c8202e'], [4.2, '#f2c230'], [5.0, '#2a72d6']]) { G.box(0.5, 0.5, 0.5, cor, x, H, -4.2); G.box(0.06, 0.8, 0.06, '#c9ced4', x, H + 0.5, -4.2); }
+      G.box(0.1, 1.5, 0.1, '#2a2a30', 3.0, H, -2.6); G.box(0.3, 0.2, 0.2, '#2a2a30', 3.0, H + 1.5, -2.6);
+      // a plateia do fundo (de caixa, longe) e os lugares da frente (as pessoas sentam ali)
       const PELE = ['#f1c9a5', '#d9a57a', '#a8714a', '#6b4128'], ROUPA = ['#e84a5f', '#2a9df4', '#f2c230', '#3bb273', '#f2f2ee', '#9b59b6'];
-      for (const lado of [-1, 1]) for (let r = 0; r < 3; r++) for (let z = -0.6; z <= 2.2; z += 0.7) { const x = lado * (4.4 + r * 0.9), k = Math.round((z + 0.6) / 0.7) + r * 5 + (lado > 0 ? 17 : 0), y = r * 0.3; G.box(0.5, 0.45 + y, 0.5, '#7a2a3a', x, 0, z); G.box(0.3, 0.5, 0.42, ROUPA[k % 6], x, y + 0.45, z); G.box(0.3, 0.3, 0.3, PELE[(k * 7) % 4], x, y + 0.95, z); }   // a plateia nos dois lados do palco
-      grupo.add(G.malha(api.MAT)); placa(grupo, 4, 1.2, crachaEmi(c.repEmi || 'sobate', 3), 0, 3, -4.9);
-      return { grupo, fundo: '#12081a', luz: LUZ_DENTRO, P: { jIni: [-5, -3], jPara: [-1.4, -3.2], rep: [0.8, -3.2], cin: [0, 4] } };
+      for (const lado of [-1, 1]) for (let r = 1; r < 3; r++) for (let z = -0.6; z <= 2.2; z += 0.7) { const x = lado * (5.4 + r * 0.9), k = Math.round((z + 0.6) / 0.7) + r * 5 + (lado > 0 ? 17 : 0), y = r * 0.3; G.box(0.5, 0.45 + y, 0.5, Q.cadeira, x, 0, z); G.box(0.3, 0.5, 0.42, ROUPA[k % 6], x, y + 0.45, z); G.box(0.3, 0.3, 0.3, PELE[(k * 7) % 4], x, y + 0.95, z); }
+      for (const lado of [-1, 1]) for (let z = -0.6; z <= 2.2; z += 0.7) G.box(0.5, 0.45, 0.5, Q.cadeira, lado * 5.4, 0, z);
+      grupo.add(G.malha(api.MAT));
+      for (let i = 0; i < 8; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.04), matLuz(Q.luzes[i % Q.luzes.length])); l.position.set(-7 + i * 2, 4.4, -4.9); grupo.add(l); }
+      const L1 = new THREE.PointLight(0xffe4f0, 0.9, 14, 1.3); L1.position.set(0, 3.6, -1); grupo.add(L1);
+      const L2 = new THREE.PointLight(Q.luz, 0.6, 10, 1.5); L2.position.set(-1, 3, -3); grupo.add(L2);
+      luzTeto(grupo, -7.6, 3.0, -2.9, 0.8, 1.2);
+      placaLuz(grupo, 3.6, null, crachaEmi(emi, 3), 0, 2.55, -4.9);
+      placaLuz(grupo, 4.6, null, cvPrograma(Q, emi, 512, 72), 0, 3.6, -4.9);
+      placa(grupo, 2.0, null, cvTexto(api, api.T(TX.aplausos), 384, 64, '#c8202e', '#ffffff', 36), 0, 4.45, -4.88);
+      return { grupo, fundo: Q.fundo, luz: LUZ_DENTRO, pisos: [{ x0: -5, x1: 5, z0: -5, z1: -1, y: H }, { x0: -5.6, x1: -5, z0: -3.9, z1: -2.1, y: H }, { x0: -6.2, x1: -5.6, z0: -3.9, z1: -2.1, y: H / 2 }],
+        P: { jIni: [-8.0, -2.9], jRota: [[-5.6, -2.95]], jPara: [-1.4, -3.0], rep: [-0.2, -3.0], cinPos: [1.9, -1.6], yPalco: H, camIni: { p: [-2.2, 2.6, 0.6], ate: -1.5 },
+          plateia: { x: [-5.4, 5.4], z: [-0.6, 0.1, 0.8, 1.5, 2.2] } } };
     },
-    aeroporto(api, c) {
-      const G = new api.Geo(), grupo = new THREE.Group();
-      G.box(30, 0.06, 16, '#9ba4ae', 0, -0.06, 0); G.box(30, 6, 0.3, '#7d8894', 0, 0, -6); G.box(18, 2.2, 0.05, '#8ec5ea', -4, 1.6, -5.82); for (let x = -13; x <= 5; x += 3) G.box(0.12, 2.2, 0.1, '#5a6470', x, 1.6, -5.8);   // a janela da pista
-      for (const [x, z, cor] of [[-2.5, -2.2, '#1c1c1f'], [-2.0, -2.4, '#c8352b'], [3.6, -2.8, '#2a72d6'], [-7, -1.8, '#3a3f45']]) { G.box(0.45, 0.6, 0.28, cor, x, 0, z); G.box(0.05, 0.4, 0.05, '#2a2a2a', x, 0.6, z); }   // malas G.box(6, 0.8, 1.2, '#3a3f45', -6, 0, -3.5); G.box(4, 2.8, 0.2, '#1c1c1f', 6, 0, -5.8);
-      for (let x = -10; x <= 10; x += 2.5) { G.box(0.07, 1.0, 0.07, '#9aa0a6', x, 0, -1); }
-      grupo.add(G.malha(api.MAT)); placa(grupo, 4, 0.5, cvTexto(api, 'DESEMBARQUE · ARRIVALS', 512, 64, '#f2c230', '#1c1c1f', 28), 6, 3.2, -5.65);
-      return { grupo, fundo: '#a8c8e8', luz: LUZ_DIA, P: { jIni: [6, -4.5], jPara: [0.5, 0.2], rep: [1.6, 0.6], cin: [2.8, 1.4] } };
-    },
-    coletivaGrande(api, c) {                                            // (esboço) a sala do clube grande: o praticável das câmeras no fundo e os painéis de LED nas laterais
+    coletivaGrande(api, c) {                                            // a sala do clube grande: o praticável das câmeras no fundo e os painéis de LED nas laterais
       const R = MONTA.coletiva(api, c), G = new api.Geo(), c1 = (c.clube.uni || {}).camisa || '#c8352b';
       G.box(12, 0.4, 1.4, '#2a2a30', 0, 0, 5.6);
-      for (const x of [-6.8, 6.8]) { G.box(0.08, 1.6, 9, '#0a0c10', x, 1.2, 0); G.box(0.1, 0.12, 9, c1, x, 2.85, 0); }
+      for (const x of [-6.7, 6.7]) { G.box(0.12, 1.7, 4.3, '#0a0c10', x, 1.15, -2.6); G.box(0.14, 0.12, 4.3, c1, x, 2.85, -2.6); }
       R.grupo.add(G.malha(api.MAT));
-      for (const x of [-6.74, 6.74]) placa(R.grupo, 3.2, 1.4, crachaEmi(x < 0 ? 'esferico' : 'espneu', 3), x, 1.95, 0, x < 0 ? Math.PI / 2 : -Math.PI / 2);
+      for (const x of [-6.62, 6.62]) placaLuz(R.grupo, 3.6, null, crachaEmi(x < 0 ? 'esferico' : 'espneu', 3), x, 2.0, -2.6, x < 0 ? Math.PI / 2 : -Math.PI / 2);
+      R.P.cin = [[-3.4, 5.6], [3.4, 5.6], [-0.3, 6.0]]; R.P.cinY = 0.4; R.P.foto = R.P.foto.concat([[5.6, 2.6]]);
       return R;
     },
   };
+  // o painel de chegadas (os voos, a cidade de origem, a hora e a situação; o voo do clube "desembarcando")
+  function cvPainelVoos(api, c) {
+    const T = api.T;
+    return canvas(512, 168, (g) => {
+      g.fillStyle = '#0b0f1a'; g.fillRect(0, 0, 512, 168); g.fillStyle = '#1c3f8a'; g.fillRect(0, 0, 512, 26);
+      g.textBaseline = 'middle'; g.textAlign = 'left';
+      const tx = (s, x, y, cor, px, max) => { g.font = 'bold ' + (px || 15) + 'px monospace'; g.fillStyle = cor; g.fillText(String(s).toUpperCase(), x, y, max || 200); };
+      tx(T(TX.chegadas), 10, 14, '#f4f4f0', 17, 300);
+      tx(T(TX.voo), 10, 38, '#9aa0a6', 12, 76); tx(T(TX.origem), 92, 38, '#9aa0a6', 12, 190); tx(T(TX.hora), 290, 38, '#9aa0a6', 12, 64); tx(T(TX.situacao), 362, 38, '#9aa0a6', 12, 146);
+      const V = (c.viagem && c.viagem.voos) || [];
+      V.slice(0, 5).forEach((v, i) => { const y = 60 + i * 22, cor = v.nosso ? '#f2c230' : '#f4f4f0';
+        if (i % 2) { g.fillStyle = '#121828'; g.fillRect(0, y - 11, 512, 22); }
+        tx(v.cod, 10, y, cor, 15, 78); tx(v.de, 92, y, cor, 15, 192); tx(v.h, 290, y, cor, 15, 66); tx(T(v.st), 362, y, v.st === TX.atrasado ? '#ff6a5a' : v.nosso ? '#7ad04a' : cor, 15, 146); });
+    });
+  }
 
   // ------------------------------------------------------------------ O MOTOR DA CENA
   function textos(api, c) {
@@ -701,7 +1299,7 @@
       let s = T(k);
       if (s.indexOf('§') >= 0) { const q = s.split('§'); s = rep && rep.fem ? (q[1] || q[0]) : q[0]; }
       if (s.indexOf('|') >= 0) { const q = s.split('|'); s = c.fem ? (q[1] || q[0]) : q[0]; }
-      const V = Object.assign({ 0: c.nome, 1: c.clube ? c.clube.nome : '', 2: c.adv ? c.adv.nome : '', 4: c.compNome || '', 7: c.tecnico ? c.tecnico.nome : '' }, v || {});
+      const V = Object.assign({ 0: c.nome, 1: c.clube ? c.clube.nome : '', 2: c.adv ? c.adv.nome : '', 4: c.compNome || '', 7: c.tecnico ? c.tecnico.nome : '', 8: c.viagem ? c.viagem.cidade : '', 9: c.programa || '' }, v || {});
       return s.replace(/\{(\d)\}/g, (m, i) => { const x = V[i]; if (x == null) return m; if (typeof x === 'object' && x.k) return fx(x.k, {}, rep);
         if (typeof x === 'object' && x.pol) { const z = SIT_DE(x.pol.sit); return z && z.r[x.pol.i] ? fx(z.r[x.pol.i], x.pol.v || {}, rep).replace(/[.!…]+$/, '') : ''; } return String(x); });   // (a frase polêmica de antes, no idioma de agora)
     };
@@ -710,8 +1308,8 @@
   async function preparar(api, c, M) {
     const S = api.S(), J = S.jog, noite = c.h >= 18 || c.h < 6;
     const L = MONTA[M](api, c, noite);
-    const R = { nome: 'imprensa_' + M, grupo: L.grupo, col: [], pisos: [], entrada: { x: 0, z: 2, yaw: 0 }, cam: { dist: 6, pitch: 0.4, yaw: 0 },
-      fundo: L.fundo, lim: { x0: -40, x1: 40, z0: -20, z1: 20 }, semRelogio: true, semSaida: true, alvos: () => {}, luz: L.luz };
+    const R = { nome: 'imprensa_' + M, grupo: L.grupo, col: [], pisos: L.pisos || [], entrada: { x: 0, z: 2, yaw: 0 }, cam: { dist: 6, pitch: 0.4, yaw: 0 },
+      fundo: L.fundo, lim: { x0: -40, x1: 40, z0: -30, z1: 30 }, semRelogio: true, semSaida: true, alvos: () => {}, luz: L.luz };
     api.entrarLugarExtra(R);
     const antes = { meus: S.meus.has(J.m), vis: J.m.raiz.visible, modo: S.modo, ctl: null };
     S.meus.add(J.m); J.m.raiz.visible = true; J.rota = null; J.sentado = false; J.gesto = null; J.poseFn = null;
@@ -719,13 +1317,28 @@
     try { const U = api.UI && api.UI(); if (U && U.ctl) { antes.ctl = U.ctl.hidden; U.ctl.hidden = true; } } catch (e) { /* nada */ }
     try { if (api.esconderHud) { api.esconderHud(true); antes.hud = true; } } catch (e) { /* nada */ }
     S.falantesExtra = S.falantesExtra || {};
-    return { S, J, L, antes, atores: [], noite };
+    const X0 = { S, J, L, antes, atores: [], noite, flashes: [], vivo: true, extrasJ: [] };
+    // (7.6.21) o que se mexe sozinho no lugar: os flashes dos fotógrafos, a porta de vidro do aeroporto e as malas na esteira
+    const t0 = agora();
+    const quadro = () => {
+      if (!X0.vivo) return;
+      const t = agora() - t0;
+      for (const F of X0.flashes) { F.f.visible = t > F.prox && t < F.prox + 0.12; if (t > F.prox + 0.12) F.prox = t + 0.6 + Math.random() * 2.6; }
+      if (L.folhas) { const d = Math.hypot(J.x - (-9), J.z - (-5.9)), alvo = d < 3.2 ? 1.45 : 0; for (const f of L.folhas) { const a = f.userData.a || 0, n = a + (alvo - a) * 0.12; f.userData.a = n; f.position.x = f.userData.x0 + f.userData.s * n; } }
+      if (L.malas) L.malas.forEach((m, i) => { const p = ((t * 0.45 + i * 1.05) % 7.35); m.position.x = 3.4 + p; });
+      requestAnimationFrame(quadro);
+    };
+    requestAnimationFrame(quadro);
+    return X0;
   }
   async function desmontar(api, X0) {
     const { S, J, antes } = X0;
+    X0.vivo = false;
     try { api.Dialogo.esconder(); } catch (e) { /* nada */ }
     for (const k of ['rep', 'tec', 'ass', 'rep2', 'rep3', 'rep4', 'rep5']) try { delete S.falantesExtra[k]; } catch (e) { /* nada */ }
     J.poseFn = null; J.gesto = null; J.sentado = false;
+    for (const o of X0.extrasJ) try { if (o.parent) o.parent.remove(o); } catch (e) { /* nada */ }   // a mochila de viagem do jogador
+    for (const A of X0.atores) try { tirarMicrofone(A); } catch (e) { /* nada */ }
     try { if (X0.L.bus && X0.L.bus.userData && X0.L.bus.userData.descartar) X0.L.bus.userData.descartar(); } catch (e) { /* nada */ }
     S.camCena = null;
     await api.sairDoLugar(true);
@@ -734,62 +1347,120 @@
     S.modo = antes.modo; if (!antes.meus) S.meus.delete(J.m); J.m.raiz.visible = antes.vis;
   }
   const camDe = (S) => (o) => { S.camCena = o; if (S.cam) S.cam.snap = true; };
-  // o público atrás do gradil / os que passam na zona mista
+  // o público: atrás do gradil (chegada) ou nos dois lados do corredor do desembarque (aeroporto). Uns acenam, uns batem palma, uns
+  //   gravam com o celular, uns balançam a bandeira do clube; crianças na frente; dois seguram uma faixa
   function publico(api, X0, c) {
-    const P = X0.L.P, u = c.clube.uni || {}, cores = [u.camisa || '#c8352b', '#2a3f66', u.listra || '#f2f2ee', u.listra || '#f2f2ee'];
-    if (P.publico) {
-      let n = 0;
-      for (const z of P.publico.z) for (let x = P.publico.x[0]; x <= P.publico.x[1]; x += 1.15) {
-        if (n++ % 2 && z < -3) continue;
-        const A = pessoa(api, 6100 + n * 17, n % 3 === 1, n % 4 === 3 ? ['#f2f2ee', '#23262d', cores[0], cores[0]] : cores, n % 5 === 4 ? 0 : 4);
-        A.x = x + Math.sin(n * 5.1) * 0.15; A.z = z; A.yaw = A.yawAlvo = yawPara(0.1, 1); const k = n % 3;
-        A.poseFn = k === 0 ? ((B, m) => { const f = agora() * 7 + B.ph; m.bracoD.rotation.set(-0.3 + Math.sin(f) * 0.3, 0, 2.7); cot(m.bracoD, 0, 0.3); })
-          : k === 1 ? ((B, m) => { const f = agora() * 8 + B.ph, q = (Math.sin(f) + 1) / 2; m.bracoE.rotation.set(-0.15 - 0.3 * q, 0, 1.2); m.bracoD.rotation.set(0.15 + 0.3 * q, 0, 1.2); cot(m.bracoE, -0.6, 0.6); cot(m.bracoD, 0.6, 0.6); })
-            : ((B, m) => { m.bracoD.rotation.set(0.1, 0, 2.2); cot(m.bracoD, 0.35, 0.9); });
-        X0.atores.push(A);
-      }
+    const P = X0.L.P, u = c.clube.uni || {}, c1 = u.camisa || '#c8352b', c2 = u.listra || '#f2f2ee', cores = [c1, '#2a3f66', c2, c2];
+    if (!P.publico) return;
+    const lugares = [];
+    if (P.publico.linhas) for (const [[x0, z0], [x1, z1]] of P.publico.linhas) { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.78)); for (let i = 0; i <= n; i++) lugares.push([x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, P.publico.olha]); }
+    else for (const z of P.publico.z) for (let x = P.publico.x[0]; x <= P.publico.x[1]; x += 1.15) lugares.push([x, z, null]);
+    let n = 0;
+    for (const [x, z, olha] of lugares) {
+      n++;
+      if (!olha && n % 2 && z < -3) continue;
+      const crianca = !olha && z > -3 && n % 7 === 3, fem = n % 3 === 1;
+      const A = pessoa(api, 6100 + n * 17, fem, n % 4 === 3 ? ['#f2f2ee', '#23262d', c1, c1] : cores, n % 5 === 4 ? 0 : 4, null, crianca ? { cabecao: 1.5, escala: 0.68 } : null);
+      A.x = x + (olha ? 0 : Math.sin(n * 5.1) * 0.15); A.z = z; A.yaw = A.yawAlvo = olha ? yawPara(olha[0] - x, olha[1] - z) : yawPara(0.1, 1);
+      const k = n % 5;
+      A.poseFn = k === 0 ? ((B, m) => { const f = agora() * 7 + B.ph; m.bracoD.rotation.set(-0.3 + Math.sin(f) * 0.3, 0, 2.7); cot(m.bracoD, 0, 0.3); })
+        : k === 1 ? ((B, m) => { const f = agora() * 8 + B.ph, q = (Math.sin(f) + 1) / 2; m.bracoE.rotation.set(-0.15 - 0.3 * q, 0, 1.2); m.bracoD.rotation.set(0.15 + 0.3 * q, 0, 1.2); cot(m.bracoE, -0.6, 0.6); cot(m.bracoD, 0.6, 0.6); })
+          : k === 2 ? ((B, m) => { m.bracoD.rotation.set(0.1, 0, 2.2); cot(m.bracoD, 0.35, 0.9); })
+            : k === 3 && !crianca ? ((B, m) => { const f = agora() * 3 + B.ph; m.bracoD.rotation.set(-0.15 + Math.sin(f) * 0.35, 0, 2.85); cot(m.bracoD, 0, 0.12); })
+              : ((B, m) => { const f = agora() * 5 + B.ph; m.bracoE.rotation.set(-0.2, 0, 2.6 + Math.sin(f) * 0.15); m.bracoD.rotation.set(0.2, 0, 2.6 - Math.sin(f) * 0.15); cot(m.bracoE, 0, 0.2); cot(m.bracoD, 0, 0.2); });
+      if (k === 3 && !crianca) bandeiraNaMao(A, n % 2 ? c1 : c2, n % 2 ? c2 : c1);
+      if (olha && P.publico.faixa !== false && x < -11.5 && z > -4.6 && z < -3.0) A.poseFn = poseSeguraFaixa;
+      X0.atores.push(A);
     }
   }
-  // ---- UMA ENTREVISTA (chegada, zona mista e os esboços da Série A): o jogador vem andando, o repórter chama, 1 ou 2 perguntas
+  function poseSeguraFaixa(A, m) { m.bracoE.rotation.set(-0.2, 0, 1.2); m.bracoD.rotation.set(0.2, 0, 1.2); cot(m.bracoE, -0.2, 0.3); cot(m.bracoD, 0.2, 0.3); }
+  // a gente que dá vida ao lugar: seguranças, fotógrafos, os outros repórteres esperando a vez, a assessora, o time na esteira,
+  //   os passageiros sentados e os que passam andando
+  function figurantes(api, X0, c, cfg, rep, J) {
+    const P = X0.L.P, u = c.clube.uni || {};
+    (P.seg || []).forEach(([x, z, yaw], i) => criarSeguranca(api, X0, 7600 + i * 13, x, z, yaw));
+    (P.foto || []).forEach(([x, z], i) => criarFotografo(api, X0, 7700 + i * 29, x, z, P.jPara || P.jog || [0, 0]));
+    if (P.assessora && P.jPara) { const [x, z, yaw] = P.assessora; const A = pessoa(api, 7377, true, ['#1c1c1f', '#23262d', '#f2f2ee', '#1c1c1f'], 0); A.x = x; A.z = z; A.yaw = A.yawAlvo = yaw; A.poseFn = poseCelular; X0.atores.push(A); }
+    if (P.extras && (cfg.reps > 1 || Math.random() < 0.7)) {             // os outros repórteres esperando a vez (com o microfone já apontado)
+      const outros = REPORTERES.filter((r) => r !== rep && r.emi !== rep.emi).sort(() => Math.random() - 0.5);
+      P.extras.slice(0, cfg.reps > 1 ? P.extras.length : 1).forEach(([x, z], i) => {
+        const r = outros[i]; if (!r) return; const A = criarReporter(api, r); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(P.jPara[0] - x, P.jPara[1] - z);
+        darMicrofone(A, r.emi, J); A.poseFn = poseMicEspera; X0.atores.push(A);
+      });
+    }
+    if (P.time) P.time.forEach(([x, z], i) => { const A = pessoa(api, 7900 + i * 41, false, [u.camisa || '#c8352b', u.camisa || '#c8352b', u.listra || '#f2f2ee', '#23262d'], 1); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(0.2, -1); A.poseFn = i === 1 ? poseCelular : null; X0.atores.push(A); });
+    if (P.sentados) P.sentados.forEach(([x, z], i) => { const A = pessoa(api, 8000 + i * 23, i % 2 === 0, null, 4); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(0, 1); A.sentado = true; A.assento = 0.47; A.poseFn = i === 0 ? poseCelular : null; X0.atores.push(A); });
+    const ke = Math.max(0, EMISSORAS.findIndex((e) => e.id === c.repEmi));
+    if (P.bancada) P.bancada.forEach(([x, z], i) => { const r = REPORTERES.filter((q) => q.emi !== c.repEmi)[(ke * 2 + i * 4) % (REPORTERES.length - 1)], A = criarReporter(api, r); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(0, 1); A.sentado = true; A.assento = 0.5; A.poseFn = poseMesa; X0.atores.push(A); });   // os comentaristas na bancada
+    if (P.plateia) { let k = 0; for (const x of P.plateia.x) for (const z of P.plateia.z) { const A = pessoa(api, 8100 + ke * 211 + (k++) * 19, k % 2 === 0, null, 4); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(-x, -3 - z); A.sentado = true; A.assento = 0.45; A.poseFn = k % 3 ? null : ((B, m) => { const f = agora() * 8 + B.ph, q = (Math.sin(f) + 1) / 2; m.bracoE.rotation.set(-0.15 - 0.3 * q, 0, 1.2); m.bracoD.rotation.set(0.15 + 0.3 * q, 0, 1.2); cot(m.bracoE, -0.6, 0.6); cot(m.bracoD, 0.6, 0.6); }); X0.atores.push(A); } }
+  }
+  // os que passam andando (o companheiro indo para o vestiário, o passageiro): saem depois de um tempo, somem no fim se pedir
+  function passantes(api, X0, c) {
+    const P = X0.L.P, u = c.clube.uni || {};
+    [P.passa, P.passa2].forEach((Q, qi) => {
+      if (!Q) return;
+      const n = qi === 0 && !X0.L.malas ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const time = qi === 0 && !X0.L.malas, B = pessoa(api, 6600 + qi * 97 + i * 31, !time && i % 2 === 1, time ? [u.camisa || '#c8352b', '#23262d', u.listra || '#f2f2ee', u.camisa || '#c8352b'] : null, time ? 1 : 4);
+        B.x = Q.ini[0]; B.z = Q.ini[1]; B.vel = Q.vel || 1.1; B.tipo = 'cena'; B.yaw = B.yawAlvo = yawPara(Q.rota[0][0] - Q.ini[0], Q.rota[0][1] - Q.ini[1]); X0.atores.push(B);
+        const ver = (v) => { B.m.raiz.visible = v; if (B.blob) B.blob.visible = v; };
+        ver(false);
+        setTimeout(() => { if (!X0.vivo) return; ver(true); api.andar(B, Q.rota, Q.vel || 1.1).then(() => { if (Q.some && X0.vivo) ver(false); }).catch(() => {}); }, ((Q.atraso || 0) + i * 1.6) * 1000);
+      }
+    });
+  }
+  // a mochila de viagem do jogador (no aeroporto): presa nas costas, sai junto com a cena
+  function mochila(X0, J) {
+    const g = new THREE.Group(), u = X0.cor || '#2a3f66';   // (na cor do clube)
+    const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 0.34), mat(new THREE.Color(u))); g.add(corpo);
+    const bolso = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.26), mat(0x1c1c1f)); bolso.position.set(-0.1, -0.08, 0); g.add(bolso);
+    for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.05), mat(0x1c1c1f)); a.position.set(0.16, 0.12, s * 0.12); g.add(a); }
+    g.position.set(-0.24, 1.18, 0); J.m.raiz.add(g); X0.extrasJ.push(g);
+  }
+  // ---- UMA ENTREVISTA (chegada, zona mista, aeroporto e os da Série A): o jogador vem andando, o repórter chama, 1 ou 2 perguntas
   async function entrevista(api, c, cfg) {
     const [rep] = escolherReps(c, cfg, 1); c.repEmi = rep.emi;
+    if (cfg.id === 'aeroporto') c.noAeroporto = true;
+    if (cfg.monta === 'estudio' || cfg.monta === 'auditorio') { c.naTV = cfg.monta; c.programa = (PROGRAMAS[rep.emi] || {}).nome || EMI(rep.emi).nome; }
     const fx = textos(api, c), M = cfg.monta, X0 = await preparar(api, c, M), { S, J, L } = X0, P = L.P, cam = camDe(S);
     const perguntas = escolherPerguntas(c, rep), out = { cenario: cfg.id, rep: rep.id, emi: rep.emi, respostas: [] };
-    let vivo = true;
     try {
       publico(api, X0, c);
-      const A = criarReporter(api, rep); A.x = P.rep[0]; A.z = P.rep[1]; A.yaw = A.yawAlvo = yawPara(P.jPara[0] - P.rep[0], P.jPara[1] - P.rep[1]); darMicrofone(A, rep.emi); A.poseFn = poseMicFala; X0.atores.push(A);
+      const A = criarReporter(api, rep); A.x = P.rep[0]; A.z = P.rep[1]; A.yaw = A.yawAlvo = yawPara(P.jPara[0] - P.rep[0], P.jPara[1] - P.rep[1]); darMicrofone(A, rep.emi, J); A.poseFn = poseMicFala; X0.atores.push(A);
       const C = criarCinegrafista(api, rep, rep.sem + 7);
       { const ex = P.jPara[0] - P.rep[0], ez = P.jPara[1] - P.rep[1], en = Math.hypot(ex, ez) || 1, qx = -ez / en, qz = ex / en, sg = qz >= 0 ? 1 : -1;
-        C.x = P.rep[0] - qx * sg * 1.1 - ex / en * 0.45; C.z = P.rep[1] - qz * sg * 1.1 - ez / en * 0.45; }   // ao lado do repórter, do lado oposto ao da câmera da cena C.yaw = C.yawAlvo = yawPara(P.jPara[0] - C.x, P.jPara[1] - C.z); X0.atores.push(C);
+        C.x = P.rep[0] - qx * sg * 0.5 - ex / en * 1.05; C.z = P.rep[1] - qz * sg * 0.5 - ez / en * 1.05;   // (7.6.21) AO LADO do repórter (1 m mais longe do jogador): nunca colado nas costas dele
+        if (P.cinPos) { C.x = P.cinPos[0]; C.z = P.cinPos[1]; } }
+      C.yaw = C.yawAlvo = yawPara(P.jPara[0] - C.x, P.jPara[1] - C.z); X0.atores.push(C);
+      figurantes(api, X0, c, cfg, rep, J);
       S.falantesExtra.rep = { A, nome: rep.nome + ' · ' + EMI(rep.emi).nome, voz: rep.voz };
       if (X0.noite) { const lz = new THREE.PointLight(0xfff6e8, 1.1, 7, 1.4); lz.position.set(C.x, 2.0, C.z); L.grupo.add(lz); }   // a luz da câmera (de noite)
-      // os companheiros passando ao fundo (zona mista)
-      if (P.passa) {
-        const u = c.clube.uni || {};
-        for (let i = 0; i < 2; i++) { const B = pessoa(api, 6600 + i * 31, false, [u.camisa || '#c8352b', '#23262d', u.listra || '#f2f2ee', u.camisa || '#c8352b'], 1); B.x = P.passa.x[0] - i * 3; B.z = P.passa.z; B.vel = 1.1; B.tipo = 'cena'; X0.atores.push(B); api.andar(B, [[P.passa.x[1], P.passa.z]], 1.1).catch(() => {}); }
-      }
+      if (M === 'aeroporto') { X0.cor = (c.clube.uni || {}).camisa; mochila(X0, J); }
+      passantes(api, X0, c);
       // 1. o jogador chega andando
-      J.x = P.jIni[0]; J.z = P.jIni[1]; J.y = 0; J.yaw = J.yawAlvo = yawPara(P.jPara[0] - P.jIni[0], P.jPara[1] - P.jIni[1]);
+      const ini = P.jIni, rota = (P.jRota || []).concat([P.jPara]);
+      J.x = ini[0]; J.z = ini[1]; J.y = 0; J.yaw = J.yawAlvo = yawPara(rota[0][0] - ini[0], rota[0][1] - ini[1]);
       const dx = P.jPara[0] - P.rep[0], dz = P.jPara[1] - P.rep[1], mx = (P.jPara[0] + P.rep[0]) / 2, mz = (P.jPara[1] + P.rep[1]) / 2, nn = Math.hypot(dx, dz) || 1;
       const ux = dx / nn, uz = dz / nn, px = -uz, pz = ux;                      // u: do repórter para o jogador · p: o lado da câmera
       const lado = pz >= 0 ? 1 : -1;                                             // a câmera fica do lado aberto (+z: os gradis e as paredes ficam sempre em −z)
-      const camL = { px: mx + px * lado * 5.4, py: 2.2, pz: mz + pz * lado * 5.4, tx: mx, ty: 1.0, tz: mz };
-      cam({ px: P.jIni[0] + px * lado * 6 + 2, py: 2.4, pz: P.jIni[1] + pz * lado * 6, tx: P.jIni[0] + 3, ty: 1.2, tz: P.jIni[1] });
+      const yb = P.yPalco || 0;                                                   // (no palco do auditório, tudo sobe junto)
+      const camL = { px: mx + px * lado * 5.4, py: 2.2 + yb, pz: mz + pz * lado * 5.4, tx: mx, ty: 1.0 + yb, tz: mz };
+      const segue = () => (P.camIni && J.x < P.camIni.ate ? { px: P.camIni.p[0], py: P.camIni.p[1], pz: P.camIni.p[2], tx: J.x, ty: 1.1 + (J.y || 0), tz: J.z }   // (de dentro da sala: ele saindo do túnel)
+        : { px: Math.max(P.camX0 == null ? -99 : P.camX0, J.x + px * lado * 5 + 1.2), py: 2.2, pz: Math.max(J.z + pz * lado * 5, J.z + 3.2), tx: J.x + 0.6, ty: 1.1, tz: J.z });   // (camX0: não sai da sala)
+      cam(segue());
       await api.preto(false, 650);
-      const anda = api.andar(J, [P.jPara], 1.35);
-      const t0 = agora(); while (agora() - t0 < 6 && Math.hypot(J.x - P.jPara[0], J.z - P.jPara[1]) > 0.08) { cam({ px: J.x + px * lado * 5 + 1.2, py: 2.2, pz: J.z + pz * lado * 5, tx: J.x + 0.6, ty: 1.1, tz: J.z }); await api.esperar(40); }
+      const anda = api.andar(J, rota, 1.35);
+      const t0 = agora(); while (agora() - t0 < 12 && Math.hypot(J.x - P.jPara[0], J.z - P.jPara[1]) > 0.08) { cam(segue()); await api.esperar(40); }
       await anda.catch(() => {});
       cam(camL);
-      await api.fala('rep', fx(M === 'estudio' || M === 'auditorio' ? TX.apresenta : TX.chama, {}, rep));
+      await api.fala('rep', fx(c.naTV ? [TX.abreTV1, TX.abreTV2, TX.abreTV3, TX.abreTV4][Math.floor(Math.random() * 4)] : M === 'aeroporto' ? TX.chamaAero : TX.chama, {}, rep));
       J.yawAlvo = yawPara(-dx, -dz); A.poseFn = poseMic;
-      // os planos: o repórter por cima do ombro do jogador; o jogador por cima do ombro do repórter (rosto no terço de cima)
       // os planos: dois-planos a 2,5 m, do lado aberto (a cabeça de quem está de costas não tapa o quadro)
-      const camRep = { px: mx + ux * 0.95 + px * lado * 2.4, py: 1.6, pz: mz + uz * 0.95 + pz * lado * 2.4, tx: mx - ux * 0.22, ty: 1.4, tz: mz - uz * 0.22 };   // os dois no quadro, a favor de quem pergunta
-      const camJ = { px: mx - ux * 0.95 + px * lado * 2.4, py: 1.6, pz: mz - uz * 0.95 + pz * lado * 2.4, tx: mx + ux * 0.22, ty: 1.4, tz: mz + uz * 0.22 };       // a favor de quem responde
+      const camRep = { px: mx + ux * 0.7 + px * lado * 2.6, py: 1.62 + yb, pz: mz + uz * 0.7 + pz * lado * 2.6, tx: mx - ux * 0.4, ty: 1.42 + yb, tz: mz - uz * 0.4 };   // os dois no quadro, a favor de quem pergunta
+      const camJ = { px: mx - ux * 0.7 + px * lado * 2.6, py: 1.62 + yb, pz: mz - uz * 0.7 + pz * lado * 2.6, tx: mx + ux * 0.4, ty: 1.42 + yb, tz: mz + uz * 0.4 };       // a favor de quem responde (o repórter fica de lado)
       await api.esperar(350);
       cam(camRep); A.poseFn = poseMicFala;
-      await api.fala('rep', fx(ABRE[rep.estilo][Math.floor(Math.random() * 2)], {}, rep));
+      if (!c.naTV) await api.fala('rep', fx(ABRE[rep.estilo][Math.floor(Math.random() * 2)], {}, rep));
       for (const q of perguntas) {
         const sit = SIT_DE(q.id); if (!sit) continue;
         cam(camRep); A.poseFn = poseMicFala;
@@ -807,12 +1478,13 @@
           await api.fala('rep', ultima ? fx(REAGE[rep.estilo][pol ? 1 : 0], {}, rep) : fx(MEIO[rep.estilo], {}, rep));
         }
       }
+      if (c.naTV) { cam(camRep); A.poseFn = poseMicFala; await api.fala('rep', fx(Math.random() < 0.5 ? TX.fechaTV1 : TX.fechaTV2, {}, rep)); }
       api.Dialogo.esconder();
-      // 3. o jogador segue (para o portão ou para o vestiário); a câmera aberta
-      A.poseFn = poseMicFala; cam(camL);
-      const fim = P.porta || P.sai; if (fim) { const rota = P.porta ? [[P.jPara[0] + px * lado * 1.4 + 0.6, P.jPara[1] + pz * lado * 1.4], fim] : [fim]; api.andar(J, rota, 1.4).catch(() => {}); await api.esperar(1600); }   // na chegada, contorna pelo lado aberto
+      // 3. o jogador segue (para o portão, para o vestiário, para a saída do aeroporto); a câmera aberta
+      A.poseFn = poseMicEspera; A.micAlvo = J; cam(camL);
+      const fim = P.porta || P.sai; if (fim) { api.andar(J, fim, 1.4).catch(() => {}); await api.esperar(1700); }
       await api.preto(true, 600);
-    } finally { vivo = false; await desmontar(api, X0); }
+    } finally { await desmontar(api, X0); }
     return out;
   }
   // ---- A COLETIVA: 3 a 5 perguntas de emissoras diferentes; o técnico responde uma
@@ -822,14 +1494,13 @@
   async function coletiva(api, c, cfg) {
     const fx = textos(api, c), X0 = await preparar(api, c, cfg.monta), { S, J, L } = X0, P = L.P, cam = camDe(S), out = { cenario: cfg.id, reps: [], respostas: [] };
     const sits = situacoes(c).slice(0, 4), n = Math.max(3, Math.min(5, sits.length + 1)), reps = escolherReps(c, cfg, n);
-    let vivo = true; const flashes = [];
     try {
       // a mesa: o jogador e o técnico sentados; a assessora em pé ao lado
       J.x = P.jog[0]; J.z = P.jog[1]; J.y = 0; J.yaw = J.yawAlvo = yawPara(0, 1); J.sentado = true; J.assento = 0.75; J.poseFn = poseMesa;   // (o cidade.js zera J.y sentado: o tablado vai no assento)
       const tc = c.tecnico || { nome: 'Técnico', fem: false }, u = c.clube.uni || {};
       const TEC_A = pessoa(api, 7311, !!tc.fem, [u.camisa || '#c8352b', '#23262d', u.listra || '#f2f2ee', u.camisa || '#c8352b'], 1, tc.ap);
       TEC_A.x = P.tec[0]; TEC_A.z = P.tec[1]; TEC_A.y = 0.25; TEC_A.yaw = TEC_A.yawAlvo = yawPara(0, 1); TEC_A.sentado = true; TEC_A.assento = 0.5; TEC_A.poseFn = poseMesa; X0.atores.push(TEC_A);
-      const AS = pessoa(api, 7377, true, ['#1c1c1f', '#23262d', '#f2f2ee', '#1c1c1f'], 0); AS.x = P.assessora[0]; AS.z = P.assessora[1]; AS.y = 0.25; AS.yaw = AS.yawAlvo = yawPara(-1, 0.4); X0.atores.push(AS);
+      const AS = pessoa(api, 7377, true, ['#1c1c1f', '#23262d', '#f2f2ee', '#1c1c1f'], 0); AS.x = P.assessora[0]; AS.z = P.assessora[1]; AS.y = 0; AS.yaw = AS.yawAlvo = yawPara(-1, 0.4); X0.atores.push(AS);
       S.falantesExtra.tec = { A: TEC_A, nome: tc.nome + ' · ' + api.T(TX.tecnico), voz: tc.fem ? 0 : 3 };
       S.falantesExtra.ass = { A: AS, nome: api.T(TX.assessora), voz: 0 };
       // os repórteres sentados nas fileiras (os que perguntam + figurantes de outras emissoras)
@@ -838,14 +1509,14 @@
       const RA = {};
       const ORDEM = [0, 1, 2, 3, 5, 6, 9, 10, 4, 7, 8, 11];                         // quem pergunta senta na 1ª fileira (a 5ª pergunta, na 2ª)
       quem.forEach((rep, i) => { const [x, z] = lugares[ORDEM[i % ORDEM.length]]; const A = criarReporter(api, rep); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(0, -1); A.sentado = true; A.assento = 0.5; A.poseFn = poseBloco; X0.atores.push(A); RA[rep.id] = A; });
-      for (const [k, [x, z]] of P.cin.entries()) { const r = REPORTERES[(k * 3 + 2) % REPORTERES.length], C = criarCinegrafista(api, r, 7400 + k); C.x = x; C.z = z; C.yaw = C.yawAlvo = yawPara(0, -1); X0.atores.push(C); }
-      // os flashes (sprites que piscam na frente dos fotógrafos)
-      for (const [x, z] of [[-3.3, 3.6], [3.3, 3.6], [-3.4, 1.8]]) { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFlash(), color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); f.scale.set(0.7, 0.7, 1); f.position.set(x, 1.7, z); f.visible = false; L.grupo.add(f); flashes.push({ f, prox: 1 + Math.random() }); }
-      const t0 = agora(); const quadro = () => { if (!vivo) return; const t = agora() - t0; for (const F of flashes) { F.f.visible = t > F.prox && t < F.prox + 0.14; if (t > F.prox + 0.14) F.prox = t + 0.35 + Math.random() * 1.1; } requestAnimationFrame(quadro); }; requestAnimationFrame(quadro);
+      for (const [k, [x, z]] of P.cin.entries()) { const r = REPORTERES[(k * 3 + 2) % REPORTERES.length], C = criarCinegrafista(api, r, 7400 + k); C.x = x; C.z = z; C.y = P.cinY || 0; C.yaw = C.yawAlvo = yawPara(-x * 0.15, -1); X0.atores.push(C); }
+      // os fotógrafos dos lados (com o flash na câmera) e o segurança da porta
+      (P.foto || []).forEach(([x, z], i) => criarFotografo(api, X0, 7700 + i * 29, x, z, [0, -3.6]));
+      criarSeguranca(api, X0, 7650, 5.3, 5.5, yawPara(-0.3, -1));
       const camSala = { px: 0.3, py: 3.3, pz: 6.3, tx: 0, ty: 1.0, tz: -2.6 };   // do fundo, por cima dos cinegrafistas
       const camPlateia = { px: 0, py: 3.2, pz: -3.1, tx: 0, ty: 1.05, tz: 2.2 };
-      const camJ = { px: P.jog[0] + 0.15, py: 1.45, pz: P.jog[1] + 2.3, tx: P.jog[0], ty: 1.32, tz: P.jog[1] };
-      const camT = { px: P.tec[0] - 0.15, py: 1.45, pz: P.tec[1] + 2.3, tx: P.tec[0], ty: 1.32, tz: P.tec[1] };
+      const camJ = { px: P.jog[0] + 0.25, py: 1.66, pz: P.jog[1] + 2.5, tx: P.jog[0], ty: 1.42, tz: P.jog[1] };
+      const camT = { px: P.tec[0] - 0.25, py: 1.66, pz: P.tec[1] + 2.5, tx: P.tec[0], ty: 1.42, tz: P.tec[1] };
       cam(camSala); await api.preto(false, 650); await api.esperar(500);
       cam({ px: P.assessora[0] - 1.6, py: 1.75, pz: P.assessora[1] + 2.4, tx: P.assessora[0], ty: 1.55, tz: P.assessora[1] });
       await api.fala('ass', fx(TX.abre));
@@ -859,35 +1530,37 @@
         cam(camPlateia); await api.esperar(300);
         await api.fala('ass', fx(qi ? TX.proxima : TX.primeira)); api.Dialogo.esconder();
         for (const B of outros) B.poseFn = poseBloco;
-        A.z0 = A.z; A.sentado = false; A.poseFn = null; A.z -= 0.4; await api.esperar(350);   // de pé, um passo à frente da cadeira
+        A.z0 = A.z; A.sentado = false; A.z -= 0.4; await api.esperar(350);   // de pé, um passo à frente da cadeira
+        // (7.6.21) quem pergunta recebe o microfone da emissora e aponta para quem vai responder
+        darMicrofone(A, rep.emi, q.id === '__tec' ? TEC_A : J); A.poseFn = poseMicFala;
         // quem pergunta, de pé: a câmera no alto, uma fileira e meia na frente (passa por cima das cabeças sentadas)
         const naFrente = A.z <= P.filas.z0 + 0.1;                              // na 2ª fileira: a câmera entra no corredor entre as fileiras
-        const camR = naFrente ? { px: A.x + (A.x > 0 ? -1.0 : 1.0), py: 2.05, pz: A.z - 2.7, tx: A.x, ty: 1.45, tz: A.z }
-          : { px: A.x + (A.x > 0 ? -1.15 : 1.15), py: 1.8, pz: A.z - 1.2, tx: A.x, ty: 1.45, tz: A.z };
+        const camR = naFrente ? { px: A.x + (A.x > 0 ? -0.45 : 0.45), py: 2.05, pz: A.z - 2.6, tx: A.x, ty: 1.48, tz: A.z }
+          : { px: A.x + (A.x > 0 ? -0.4 : 0.4), py: 2.35, pz: A.z - 2.3, tx: A.x, ty: 1.5, tz: A.z };   // (7.6.21) mais alta: passa por cima das cabeças da 1ª fileira
         cam(camR);
         if (q.id === '__tec') {
           await api.fala('rep', fx(TEC.q, {}, rep));
-          cam(camT); const tt = c.temp || {}, cf = (tt.titulos || []).length || tt.subiu ? 100 : (c.conf == null ? 40 : c.conf);   // título/acesso: o técnico elogia
+          A.poseFn = poseMicEspera; cam(camT); const tt = c.temp || {}, cf = (tt.titulos || []).length || tt.subiu ? 100 : (c.conf == null ? 40 : c.conf);   // título/acesso: o técnico elogia
           await api.fala('tec', fx(cf >= 60 ? TEC.boa : cf >= 35 ? TEC.media : TEC.ruim));
           out.respostas.push({ sit: '__tec', estilo: null });
         } else {
           const sit = SIT_DE(q.id), pergunta = fx(sit.q, q.v, rep);
           await api.fala('rep', pergunta);
-          cam(camJ);
+          A.poseFn = poseMicEspera; cam(camJ);
           const ordem = [0, 1, 2, 3].sort(() => Math.random() - 0.5), ops = ordem.map((i) => fx(sit.r[i], q.v, rep));
           const k = await api.Escolha.mostrar(pergunta, ops), est = ordem[k];
           api.Dialogo.esconder();
           await api.fala('jog', ops[k]);
           out.respostas.push({ sit: q.id, estilo: ESTILOS[est], i: est, txt: ops[k], v: q.v });
-          if (est >= 2) { cam(camR); await api.fala('rep', fx(REAGE[rep.estilo][1], {}, rep)); }
+          if (est >= 2) { cam(camR); A.poseFn = poseMicFala; await api.fala('rep', fx(REAGE[rep.estilo][1], {}, rep)); }
         }
         api.Dialogo.esconder();
-        A.z = A.z0; A.sentado = true; A.poseFn = poseBloco; out.reps.push(rep.id);
+        tirarMicrofone(A); A.z = A.z0; A.sentado = true; A.poseFn = poseBloco; out.reps.push(rep.id);
       }
       cam(camSala); await api.fala('ass', fx(TX.fecha)); api.Dialogo.esconder();
       await api.esperar(500);
       await api.preto(true, 600);
-    } finally { vivo = false; J.y = 0; J.sentado = false; await desmontar(api, X0); }
+    } finally { J.y = 0; J.sentado = false; await desmontar(api, X0); }
     return out;
   }
   async function cena(api, c) {

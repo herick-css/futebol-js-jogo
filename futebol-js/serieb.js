@@ -218,6 +218,32 @@
   const timesDaFaixa = (f) => TIMES_B.filter((t) => t.faixa === f);
   TIMES_B.forEach((t) => { t.div0 = 'B'; });
 
+  // ============================================================================================ (7.6.21) OS 4 TIMES RESERVAS (a "Série C")
+  //   Não existe uma Série C jogável: no fim de cada temporada os 4 últimos do Brasileirão B CAEM e os 4 que estavam "na C" voltam no
+  //   lugar deles. No 1º ano os que voltam são estes 4 (paródias de clubes da Série C de 2026); depois, os que caíram no ano anterior.
+  //   Ou seja, sempre voltam os 4 que estão lá, e quem cai muda. O time do jogador que cai para a C tem o contrato cancelado e recebe
+  //   propostas de outros clubes (serieb: fluxoRebaixado). A força: a do meio para baixo do Brasileirão B (quem volta da C não é saco de
+  //   pancada: briga para ficar, e assim quem cai muda de um ano para o outro).
+  const TIMES_C = [
+    { k: 'papao', nome: 'Papão do Norte SC', sigla: 'PNS', uf: 'PA', reg: 'N', tecnico: 'Seu Raimundo', formacao: '4-3-3', tatica: 'contra', estilo: 'Torcida enorme e time raçudo: aperta no começo e vive de contra-ataque.',
+      uni: ['#4aa8e0', '#f4f4f0', '#14285a', '#14285a', '#4aa8e0', '#f4f4f0', '#f2c230'], uni2: ['#f4f4f0', '#4aa8e0', '#4aa8e0', '#4aa8e0', '#f4f4f0', '#4aa8e0', '#1c1c1f'],
+      hist: [['B', 12, 38, 44, 38], ['B', 17, 33, 49, 38], ['C', 6, 24, 21, 19]], forca: { ov: 0.42, atk: 0.6, def: 0.4, rank: 0.45 } },
+    { k: 'onca', nome: 'Onça do Rio Negro AC', sigla: 'ORN', uf: 'AM', reg: 'N', tecnico: 'Professor Adalberto', formacao: '4-4-2', tatica: 'retranca', estilo: 'Forte em casa, no calor: fecha o meio e espera o erro do rival.',
+      uni: ['#f2b81a', '#1c1c1f', '#1c1c1f', '#1c1c1f', '#f2b81a', '#1c1c1f', '#2a7a3a'], uni2: ['#1c1c1f', '#f2b81a', '#f2b81a', '#1c1c1f', '#1c1c1f', '#f2b81a', '#2a7a3a'],
+      hist: [['C', 3, 27, 18, 19], ['B', 18, 31, 52, 38], ['C', 8, 21, 22, 19]], forca: { ov: 0.36, atk: 0.35, def: 0.6, rank: 0.35 } },
+    { k: 'locomotiva', nome: 'Locomotiva Grená AE', sigla: 'LGA', uf: 'SP', reg: 'SE', tecnico: 'Dona Iracema', formacao: '4-2-3-1', tatica: 'tikitaka', estilo: 'Toca a bola com paciência; a defesa é baixa e sofre no jogo aéreo.',
+      uni: ['#7a1f2b', '#f4f4f0', '#f4f4f0', '#f4f4f0', '#7a1f2b', '#f4f4f0', '#1c1c1f'], uni2: ['#f4f4f0', '#7a1f2b', '#7a1f2b', '#7a1f2b', '#f4f4f0', '#7a1f2b', '#1c1c1f'],
+      hist: [['C', 9, 22, 20, 19], ['C', 4, 26, 17, 19], ['B', 19, 30, 55, 38]], forca: { ov: 0.3, atk: 0.5, def: 0.3, rank: 0.3 } },
+    { k: 'quadricolor', nome: 'Quadricolor do Vale FC', sigla: 'QVF', uf: 'SC', reg: 'S', tecnico: 'Mister Guido', formacao: '4-4-2', tatica: 'aerea', estilo: 'Cruzamento e bola parada: o zagueirão é o artilheiro do time.',
+      uni: ['#1f8a3a', '#f2c230', '#e0262e', '#f4f4f0', '#1f8a3a', '#f2c230', '#1c1c1f'], uni2: ['#f4f4f0', '#1f8a3a', '#e0262e', '#1f8a3a', '#f4f4f0', '#1f8a3a', '#1c1c1f'],
+      hist: [['B', 16, 36, 47, 38], ['C', 11, 19, 24, 19], ['C', 7, 23, 22, 19]], forca: { ov: 0.26, atk: 0.45, def: 0.45, rank: 0.25 } },
+  ];
+  TIMES_C.forEach((t, i) => {                                           // a força: na régua do Brasileirão B, abaixo dos mais fracos
+    const F = t.forca, base = BASE_B0[0] + F.ov * BASE_B0[1], fx = (v) => r1(clampN(v, FAIXA.B[0], FAIXA.B[1]));
+    Object.assign(t, { div0: 'C', ov: F.ov, atk: F.atk, def: F.def, rank: F.rank, faixa: 'ruim', forcaPos: 21 + i, estrelas: F.ov >= 0.42 ? 3 : 2 });
+    t.setores = { gk: fx(base + (F.def - 0.5) * 0.9), def: fx(base + (F.def - 0.5) * 1.1), mid: fx(base + (F.rank - 0.5) * 0.6), fwd: fx(base + (F.atk - 0.5) * 1.1) };
+  });
+
   // ---- (7.3.0) A FORÇA DA SÉRIE A PELOS ÚLTIMOS 10 ANOS. O padrão que aparece nas tabelas de 2016 a 2025:
   //   · a posição na escada das divisões (A 1–20, B 21–40, C 41–60, D 61–80) é o que mais pesa, com os anos recentes valendo mais
   //     (pesos de 2016 a 2025: 3, 4, 5, 6, 8, 9, 11, 13, 17 e 24%): quem foi campeão há 8 anos e caiu depois não é favorito hoje;
@@ -1005,7 +1031,7 @@
   nivelarEuropa(LIGAS_EU.ES, 'ES'); nivelarEuropa(LIGAS_EU.EN, 'EN'); nivelarEuropa(LIGAS_EU.FR, 'FR'); nivelarEuropa(LIGAS_EU.DE, 'DE'); nivelarEuropa(LIGAS_EU.IT, 'IT');
   for (const p of ['AR', 'CO', 'CL', 'BO']) nivelarEuropa(LIGAS_SA[p], p);
   // o nível de fábrica de cada time (para voltar a ele numa temporada nova)
-  for (const t of TIMES_B.concat(TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO)) { t.setores0 = Object.assign({}, t.setores); t.estrelas0 = t.estrelas; }
+  for (const t of TIMES_B.concat(TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO)) { t.setores0 = Object.assign({}, t.setores); t.estrelas0 = t.estrelas; }
 
   // ============================================================================================ OS EMBLEMAS (pixel art 32x32)
   const EMB_B = {
@@ -1177,6 +1203,17 @@
     tigers: { pal: ['#1a1208', '#f5a12d', '#37373a', '#1c1c1f', '#161618', '#6a3a0a', '#26262b', '#e07a9a', '#f4f4f0', '#f7b253', '#875919', '#ac7120'],
       px: '................................|...aaaaaaa..aaaaaaaa..aaaaaaa...|...abbbbba..abbbbbba..abbbbba...|...abcdebaaaabcddebaaaabcdeba...|...abcddebffbcddddebffbcddeba...|...abcdddfbbfddddddfbbfdddeba...|...abcddfbghbffffffbhgbfddeba...|...abcddfbbbbbbbbgbbbbbfddeba...|...abcddfbggbbbbbbbbggbfddeba...|...abcddfbbbbabbbbabbbbfddeba...|...abcddfbbgbbbbbbbbbgbfddeba...|...abcddfbbbbiiiiiibbbbfddeba...|...abcdddfbiiiiggiiiibfdddeba...|...abcddddfbiiihhiiibfddddeba...|...abcdddddfbbiiiibbfdddddeba...|...abcddddddfbbbbbbfddddddeba...|...abcdddddddffffffdddddddeba...|...abcddddddddddddddddddddeba...|...abcddddddddddddddddddddeba...|..aaaaaaaaaaaaaaaaaaaaaaaaaaaa..|..ajjjjjjjdjdjdddjjdjjjjjjjjja..|aaabbbbbbbdbdbbdbbdbdbbbbbbbbaaa|akabbbbbbbdddbbdbbdddbbbbbbbbaka|akabbbbbbbdbdbbdbbdbdbbbbbbbbaka|.aallllllldldlldlldldllllllllaa.|akaaaaaaaaaaaaaaaaaaaaaaaaaaaaka|aka...aaabbddddddddddbbaaa...aka|aaa.....aabbbddddddbbbaa.....aaa|.........aaabbbbbbbbaaa.........|...........aaaaaaaaaa...........|...............aa...............|................................' },
   };
+  // (7.6.21) os escudos dos 4 times reservas: o lobo do Papão, a onça-pintada (com 3 estrelas na faixa verde), a locomotiva de frente e o losango de 4 cores com a bola
+  Object.assign(EMB_B, {
+    papao: { pal: ['#06102a',  '#14285a',  '#ffd23a',  '#4aa8e0',  '#f6f6f2',  '#626a7a',  '#cfe8f8',  '#f0f0ea',  '#101014'],
+      px: '................................|..aaaaaaaaaaaaaaaaaaaaaaaaaaaa..|..abbbbbbbbbbbbbbbbbbbbbbbbbba..|..abbbbbbbbbbbbbbbbbbbbbbbbbba..|..abbbbbbbcbbbbbcbbbbbcbbbbbba..|..abbbbbbcccbbbcccbbbcccbbbbba..|..abbbbbcccccbcccccbcccccbbbba..|..abbbbbbcbcbbbcbcbbbcbcbbbbba..|..abbbbbbbbbbbbbbbbbbbbbbbbbba..|..abdddeeedddeeedddeeedddeeeba..|..abdddeeedddeeedddeeedddeeeba..|..abdddeeedddeeedddeeedddeeeba..|..abdddeeedddebbbbdeeedddeeeba..|..abdddeeefdbbbggbbbfedddeeeba..|..abdddeeeffgggggggffedddeeeba..|..abdddeeefhfgggggfhfbdddeeeba..|..abdddeebfffffffffffbbddeeeba..|..aabddeebfffffffffffgbddeebaa..|...abddeebfciffgfficfgbddeeba...|...abddeebfffhhhhhfffgbddeeba...|...abddeebgffhhihhffggbddeeba...|...abddeebggfhhhhhfgggbddeeba...|...aabdeebbggfhhhfgggbbddebaa...|....abdeeebgggfffggggbdddeba....|....aabeeedbggggggggbedddbaa....|.....abeeeddbbbggbbbeedddba.....|.....aabeedddebbbbdeeeddbaa.....|......aabbdddeeedddeeebbaa......|.......aaabbdeeedddebbaaa.......|.........aaabbbbbbbbaaa.........|...........aaaaaaaaaa...........|................................' },
+    onca: { pal: ['#000000',  '#16161a',  '#ffd84a',  '#f2b81a',  '#c88a10',  '#d86a8a',  '#fff6e0',  '#3ab04a',  '#f6f6f2',  '#2a7a3a'],
+      px: '.............aaaaaa.............|.........aaaaabbbbaaaaa.........|.......aaabbbbbcbbbbbbaaa.......|......aabbbbddddddddbbbbaa......|.....aabbcddddddddddddcbbaa.....|....aabbddddddddddddddddbbaa....|...aabbddddddddddddddddddbbaa...|..aabbddddddddddddddddddddbbaa..|..abbddddeeedddddddeeedddddbba..|.aabcddddefedddddddefedddddcbaa.|.abbddddddddddddddddddddddddbba.|.abbddddddddddbddbddddddddddbba.|.abdddddddbggddddddggbdddddddba.|aabdddddddhbgddddddgbhdddddddbaa|abbddddddddggddddddggddddddddbba|abbddddddddddddddddddddddddddbba|abcddddddbddddbbbdddddbddddddcba|abbdddddddddbdbbbddbdddddddddbba|aabddddddddddddgdddddddddddddbaa|.abddddddddbgggggggdbddddddddba.|.abbddddddddgggggggdddddddddbba.|.abbdddddddddgggggddddddddddbba.|.aabcddddddddddddddddddddddcbaa.|..abbddddddiddddiddddidddddbba..|..aabbjjjjiiijjiiijjiiijjjbbaa..|...aabbjjiiiiiiiiiiiiiiijbbaa...|....aabbjjijijjijijjijijbbaa....|.....aabbcjjjjjjjjjjjjcbbaa.....|......aabbbbjjjjjjjjbbbbaa......|.......aaabbbbbbcbbbbbaaa.......|.........aaaaabbbbaaaaa.........|.............aaaaaa.............' },
+    locomotiva: { pal: ['#2a0608',  '#f2c230',  '#a8323f',  '#7a1f2b',  '#f6f6f2',  '#e8e8e2',  '#c9ced4',  '#2a4a6a',  '#ffe45a',  '#5a6068',  '#e0262e',  '#1c1c1f'],
+      px: '................................|..aaaaaaaaaaaaaaaaaaaaaaaaaaaa..|..abbbbbbbbbbbbbbbbbbbbbbbbbba..|..abcccccccccccccdddddddddddba..|..abccccccccccccddddddddddddba..|..abeeeeeeeeeeeeeeeeeeeeeeeeba..|..abeeeeeedeeeeddeedeeeeeeeeba..|..abeeeeeedeeedeeededeeeeeeeba..|..abeeeeeedeeedededddeeeeeeeba..|..abeeeeeedeeededededeeeeeeeba..|..abeeeeeedddeeddededeeeeeeeba..|..abeeeeeeeeeeeeeeeeeeeeeeeeba..|..abccccddddddddddddddddddddba..|..abcccdddddffddffddddddddddba..|..abccdddddffffdffffddddddddba..|..abcdddddddddddddddddddddddba..|..abdddddddgggggggggddddddddba..|..aabdddddgggggggggggddddddbaa..|...abdddddghhhgighhhgddddddba...|...abdddddghhhggghhhgddddddba...|...abdddddgggggggggggddddddba...|...abdddddgggggjgggggddddddba...|...aabddddgggggjgggggdddddbaa...|....abdddgggkgggggkgggddddba....|....aabdddldldddddldlddddbaa....|.....abddllllllllllllldddba.....|.....aabddddddddddddddddbaa.....|......aabbddddddddddddbbaa......|.......aaabbddddddddbbaaa.......|.........aaabbbbbbbbaaa.........|...........aaaaaaaaaa...........|................................' },
+    quadricolor: { pal: ['#000000',  '#16161a',  '#1f8a3a',  '#f2c230',  '#ffffff',  '#e0262e',  '#f6f6f2'],
+      px: '................................|..............aaaa..............|.............aabbaa.............|............aabcdbaa............|...........aabccddbaa...........|..........aabcccdddbaa..........|.........aabccccddddbaa.........|........aabcccccdddddbaa........|.......aabccccccddddddbaa.......|......aabcccccccdddddddbaa......|.....aabcccccbbbbbddddddbaa.....|....aabcccccbeebeebddddddbaa....|...aabcccccbeebbbeebddddddbaa...|..aabcccccbbeebbbeebbddddddbaa..|.aabccccccbbbeeeeebbbdddddddbaa.|.abcccccccbbeeeeeeebbddddddddba.|.abfffffffbeeeeeeeeebggggggggba.|.aabffffffbebbeeebbebgggggggbaa.|..aabffffffbbbeeebbbgggggggbaa..|...aabffffffbeebeebgggggggbaa...|....aabffffffbbbbbgggggggbaa....|.....aabffffffffggggggggbaa.....|......aabfffffffgggggggbaa......|.......aabffffffggggggbaa.......|........aabfffffgggggbaa........|.........aabffffggggbaa.........|..........aabfffgggbaa..........|...........aabffggbaa...........|............aabfgbaa............|.............aabbaa.............|..............aaaa..............|................................' },
+  });
   Object.assign(EMB_B, EMB_A, EMB_EU);
   // ---- OS ESCUDOS DE FRANÇA, ALEMANHA E ITÁLIA: montados pixel a pixel (32x32) a partir do br de cada time: a forma com o contorno
   //   escuro e o aro, o desenho do fundo, a faixa com as letras e o símbolo do meio (11 x 11; '#' = cor do símbolo, '+' = detalhe)
@@ -1324,7 +1361,7 @@
       uni: [c1, c2, c2, c1, c1, c2, '#f2c230'], uni2: [c2, c1, c1, c2, c2, c1, '#1c1c1f'], setores: { gk: forca, def: forca, mid: forca, fwd: forca - 0.1 },
       emblemaSimples: { forma: ['escudo', 'circulo', 'losango'][i % 3], cor1: c1, cor2: c2, letras: sigla.slice(0, 2) } };
   });
-  const TIME_DE = {}; for (const t of TIMES_B.concat(TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, PEQUENOS)) TIME_DE[t.k] = t;
+  const TIME_DE = {}; for (const t of TIMES_B.concat(TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, PEQUENOS)) TIME_DE[t.k] = t;
 
   // ============================================================================================ HABILIDADES E ELENCOS
   const HABS = ['defesa', 'desarme', 'forca', 'resistencia', 'recuperacao', 'velocidade', 'chute', 'efeito', 'passe', 'cruzamento', 'drible', 'dominio', 'cabeceio', 'finalizacao', 'goleiro'];
@@ -1574,10 +1611,11 @@
   }
   const ligaDe = (T, div) => (div === 'A' ? T.ligaA : T.liga);
   const estDe = (T, div) => (div === 'A' ? (T.estA = T.estA || {}) : (T.est = T.est || {}));
-  const divPadrao = () => ({ A: TIMES_A.map((t) => t.k), B: TIMES_B.map((t) => t.k) });
+  const divPadrao = () => ({ A: TIMES_A.map((t) => t.k), B: TIMES_B.map((t) => t.k), C: TIMES_C.map((t) => t.k) });   // (7.6.21) C: os 4 que estão "na Série C" (voltam no ano seguinte)
   function garantirLiga(T) {
     if (!T) return T;
     if (!T.times) T.times = divPadrao();
+    if (!T.times.C) T.times.C = TIMES_C.map((t) => t.k).filter((k) => !T.times.A.includes(k) && !T.times.B.includes(k));   // (7.6.21) saves de antes: os reservas
     if (!T.divNosso) T.divNosso = T.times.A.includes(T.nosso) ? 'A' : 'B';
     if (!T.estA) T.estA = {};
     if (!T.ligaA) {
@@ -1774,7 +1812,7 @@
     migrarNiveis(P);
     const N = (P && P.niveis) || {}, T = P && P.temporada ? garantirLiga(P.temporada) : null, chave = JSON.stringify(N) + '|' + (T ? T.n + JSON.stringify(T.times) : '');
     if (chave === nivelAplicado) return; nivelAplicado = chave;
-    for (const t of TIMES_A.concat(TIMES_B)) {
+    for (const t of TIMES_A.concat(TIMES_B, TIMES_C)) {
       const set = N[t.k] && N[t.k].setores ? N[t.k].setores : t.setores0;
       if (JSON.stringify(set) !== JSON.stringify(t.setores)) t.setores = Object.assign({}, set);   // (o elenco se ajusta sozinho: elencoB)
       t.estrelas = t.estrelas0;
@@ -1789,6 +1827,7 @@
   function virarTemporada(P, j1) {                                            // (7.4.6) j1 = 1º de janeiro da temporada nova
     const T = garantirLiga(P.temporada), clA = classificacao(T, 'A'), clB = classificacao(T, 'B');
     const caem = clA.slice(-4).map((x) => x.k), sobem = clB.slice(0, 4).map((x) => x.k);
+    const caemC = clB.slice(-4).map((x) => x.k), voltamC = (T.times.C || []).slice();          // (7.6.21) os 4 últimos da B caem para a C; os 4 da C voltam
     migrarNiveis(P); P.niveisV2 = true;
     const N = (P.niveis = P.niveis || {}), setDe = (k) => Object.assign({}, (N[k] && N[k].setores) || TIME_DE[k].setores0);
     const mexe = (k, d) => { const s = setDe(k); for (const x of ['gk', 'def', 'mid', 'fwd']) s[x] = r1(clampN(s[x] + d, FAIXA.B[0] - 0.5, FAIXA.A[1])); N[k] = Object.assign({}, N[k], { setores: s }); };
@@ -1801,14 +1840,19 @@
       for (const x of ['gk', 'def', 'mid', 'fwd']) s[x] = r1(clampN(alvo + (s[x] - m), FAIXA.B[0], FAIXA.B[1]));
       N[k] = { setores: s };
     });
+    caemC.forEach((k, i) => {                                            // (7.6.21) quem cai para a C se reorganiza lá: volta no ano seguinte no nível do meio para baixo da B
+      const s = setDe(k), m = mediaSet(s), alvo = BASE_B[0] + (0.36 - i * 0.03) * BASE_B[1];
+      for (const x of ['gk', 'def', 'mid', 'fwd']) s[x] = r1(clampN(alvo + (s[x] - m), FAIXA.B[0], FAIXA.B[1]));
+      N[k] = { setores: s };
+    });
     sobem.forEach((k, i) => {                                            // nivelados com o Brasileirão A: 3 estrelas (1º e 2º) ou 2 (3º e 4º)
       const s = setDe(k), m = mediaSet(s), alvo = BASE_A[0] + (i < 2 ? 0.5 : 0.3) * BASE_A[1], est = i < 2 ? 3 : 2;
       for (const x of ['gk', 'def', 'mid', 'fwd']) s[x] = r1(clampN(alvo + (s[x] - m), FAIXA.A[0], FAIXA.A[1]));
       N[k] = { setores: s, estrelas: est, temp: T.n + 1 };
     });
-    const times = { A: T.times.A.filter((k) => !caem.includes(k)).concat(sobem), B: T.times.B.filter((k) => !sobem.includes(k)).concat(caem) };
+    const times = { A: T.times.A.filter((k) => !caem.includes(k)).concat(sobem), B: T.times.B.filter((k) => !sobem.includes(k) && !caemC.includes(k)).concat(caem, voltamC), C: caemC };
     const pos = classificacao(T, T.divNosso).findIndex((x) => x.k === T.nosso) + 1;
-    const resumo = { n: T.n, campA: clA[0].k, campB: clB[0].k, sobem, caem, div: T.divNosso, pos, copas: { est: T.copas.est && T.copas.est.campeao, reg: T.copas.reg && T.copas.reg.campeao, cdb: T.copas.cdb ? T.copas.cdb.campeao : null } };
+    const resumo = { n: T.n, campA: clA[0].k, campB: clB[0].k, sobem, caem, caemC, voltamC, div: T.divNosso, pos, nossoCaiuC: caemC.includes(T.nosso), copas: { est: T.copas.est && T.copas.est.campeao, reg: T.copas.reg && T.copas.reg.campeao, cdb: T.copas.cdb ? T.copas.cdb.campeao : null } };
     (P.temporadas = P.temporadas || []).push(resumo); if (P.temporadas.length > 30) P.temporadas.shift();
     nivelAplicado = null; aplicarNiveis(P);                              // os setores novos já valem para montar as copas
     P.temporada = novaTemporada(P.clube || T.nosso, j1, T.n + 1, times);       // (7.4.6) o clube pode ter mudado na janela de dezembro
@@ -1833,10 +1877,11 @@
   function htmlTabela(TT, div, nosso, esc) {
     garantirLiga(TT);
     const cl = classificacao(TT, div), rod = TT.vagas.filter((v) => v.comp === 'liga' && v.feito).length;
-    const marca = (i) => (div === 'B' && i < 4 ? '<i class="tbSobe">▲</i>' : div === 'A' && i >= 16 ? '<i class="tbCai">▼</i>' : '');
-    return '<p class="tbSub">' + esc(Tf('{0} de 38 rodadas', rod)) + ' · ' + esc(div === 'B' ? T('Os 4 primeiros sobem para o Brasileirão A.') : T('Os 4 últimos caem para o Brasileirão B.')) + '</p>'
+    const n = cl.length, cai = (i) => i >= n - 4;                       // (7.6.21) na B os 4 últimos caem para a Série C
+    const marca = (i) => (div === 'B' && i < 4 ? '<i class="tbSobe">▲</i>' : cai(i) ? '<i class="tbCai">▼</i>' : '');
+    return '<p class="tbSub">' + esc(Tf('{0} de 38 rodadas', rod)) + ' · ' + esc(div === 'B' ? T('Os 4 primeiros sobem para o Brasileirão A e os 4 últimos caem para a Série C.') : T('Os 4 últimos caem para o Brasileirão B.')) + '</p>'
       + '<table class="crTab tbTab"><tr><th>#</th><th>' + esc(T('Time')) + '</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th></tr>'
-      + cl.map((x, i) => '<tr class="' + (x.k === nosso ? 'nos' : '') + (div === 'B' && i < 4 ? ' sobe' : div === 'A' && i >= 16 ? ' cai' : '') + '"><td>' + (i + 1) + marca(i) + '</td><td><img src="' + urlArte(x.k) + '" alt="">' + esc(TIME_DE[x.k].nome)
+      + cl.map((x, i) => '<tr class="' + (x.k === nosso ? 'nos' : '') + (div === 'B' && i < 4 ? ' sobe' : cai(i) ? ' cai' : '') + '"><td>' + (i + 1) + marca(i) + '</td><td><img src="' + urlArte(x.k) + '" alt="">' + esc(TIME_DE[x.k].nome)
         + ' <span class="tbEst">' + estrelasTxt(TIME_DE[x.k].estrelas || 1) + '</span></td><td><b>' + x.p + '</b></td><td>' + x.j + '</td><td>' + x.v + '</td><td>' + x.e + '</td><td>' + x.d + '</td><td>' + x.gp + '</td><td>' + x.gc + '</td><td>' + (x.gp - x.gc) + '</td></tr>').join('')
       + '</table>';
   }
@@ -1862,7 +1907,8 @@
   function htmlHistorico(P, esc) {
     const L = (P.temporadas || []).slice().reverse(); if (!L.length) return '';
     return '<div class="crCard"><h4>📜 ' + esc(T('Temporadas anteriores')) + '</h4>' + L.map((x) => '<p><b>' + esc(Tf('Temporada {0}', x.n)) + ':</b> ' + esc(Tf('{0}º no Brasileirão {1}', x.pos, x.div)) + ' · '
-      + esc(Tf('Campeão da A: {0} · da B: {1}', TIME_DE[x.campA].sigla, TIME_DE[x.campB].sigla)) + ' · ' + esc(Tf('Subiram: {0} · Caíram: {1}', x.sobem.map((k) => TIME_DE[k].sigla).join(', '), x.caem.map((k) => TIME_DE[k].sigla).join(', '))) + '</p>').join('') + '</div>';
+      + esc(Tf('Campeão da A: {0} · da B: {1}', TIME_DE[x.campA].sigla, TIME_DE[x.campB].sigla)) + ' · ' + esc(Tf('Subiram: {0} · Caíram: {1}', x.sobem.map((k) => TIME_DE[k].sigla).join(', '), x.caem.map((k) => TIME_DE[k].sigla).join(', ')))
+      + (x.caemC && x.caemC.length ? ' · ' + esc(Tf('Série C: {0}', x.caemC.map((k) => TIME_DE[k].sigla).join(', '))) : '') + '</p>').join('') + '</div>';
   }
   const CSS_TABELAS = `.tbTab td,.tbTab th{white-space:nowrap}.tbTab td img{width:16px;height:16px;image-rendering:pixelated;vertical-align:middle;margin-right:4px}
 .tbTab tr.sobe td:first-child{box-shadow:inset 3px 0 0 #3fbf5a}.tbTab tr.cai td:first-child{box-shadow:inset 3px 0 0 #d8443a}.tbSobe{color:#3fbf5a;font-style:normal;margin-left:2px}.tbCai{color:#d8443a;font-style:normal;margin-left:2px}
@@ -2332,12 +2378,15 @@
         else if (tipo === 'fim') {
           const T0 = garantirLiga(temp()), div = T0.divNosso, cl = classificacao(T0, div), pos = cl.findIndex((y) => y.k === T0.nosso) + 1;
           const txt = div === 'A' ? (pos === 1 ? T('CAMPEÕES DO BRASILEIRÃO A! O título mais importante do país é nosso!') : pos >= 17 ? Tf('Terminamos o Brasileirão A em {0}º lugar e fomos rebaixados. Ano que vem é Brasileirão B.', pos) : Tf('Fim do Brasileirão A: terminamos em {0}º lugar.', pos))
-            : (pos === 1 ? T('CAMPEÕES DO BRASILEIRÃO B! E com o acesso para o Brasileirão A!') : pos <= 4 ? Tf('ACESSO! Terminamos o Brasileirão B em {0}º lugar e subimos para o Brasileirão A!', pos) : Tf('Fim do Brasileirão B: terminamos em {0}º lugar.', pos));
-          await api.mensagemCelular(clube().nome, txt, T('Depois da festa de premiação começa a próxima temporada. Descansa, que você merece!'));
+            : (pos === 1 ? T('CAMPEÕES DO BRASILEIRÃO B! E com o acesso para o Brasileirão A!') : pos <= 4 ? Tf('ACESSO! Terminamos o Brasileirão B em {0}º lugar e subimos para o Brasileirão A!', pos)
+              : pos > cl.length - 4 ? Tf('Terminamos o Brasileirão B em {0}º lugar e caímos para a Série C.', pos) : Tf('Fim do Brasileirão B: terminamos em {0}º lugar.', pos));
+          await api.mensagemCelular(clube().nome, txt, div === 'B' && pos > cl.length - 4 ? T('Depois da festa de premiação o clube vai falar com você sobre o seu contrato.') : T('Depois da festa de premiação começa a próxima temporada. Descansa, que você merece!'));
         } else if (tipo === 'nova') {
           const nomes = (l) => l.map((k) => TIME_DE[k].sigla).join(', ');
-          await api.mensagemCelular(clube().nome, Tf('Temporada {0} começando! Subiram para o Brasileirão A: {1}. Caíram para o Brasileirão B: {2}.', x.n, nomes(x.sobem), nomes(x.caem)),
-            x.subimos ? Tf('Agora somos Brasileirão A! O seu contrato subiu para {0} fakes por jogo.', x.base) : x.caimos ? T('Agora é Brasileirão B de novo. Vamos voltar mais fortes!') : x.div === 'A' ? T('Mais um ano no Brasileirão A. Bora!') : T('Mais um ano no Brasileirão B: dessa vez é o acesso!'));
+          await api.mensagemCelular(clube().nome, Tf('Temporada {0} começando! Subiram para o Brasileirão A: {1}. Caíram para o Brasileirão B: {2}.', x.n, nomes(x.sobem), nomes(x.caem))
+              + (x.caemC && x.caemC.length ? ' ' + Tf('Caíram para a Série C: {0}. Voltaram da Série C: {1}.', nomes(x.caemC), nomes(x.voltamC || [])) : ''),
+            x.novoClube ? (x.div === 'A' ? T('Clube novo, Brasileirão A! Bora mostrar serviço.') : T('Clube novo, vida nova no Brasileirão B. Bora!'))
+              : x.subimos ? Tf('Agora somos Brasileirão A! O seu contrato subiu para {0} fakes por jogo.', x.base) : x.caimos ? T('Agora é Brasileirão B de novo. Vamos voltar mais fortes!') : x.div === 'A' ? T('Mais um ano no Brasileirão A. Bora!') : T('Mais um ano no Brasileirão B: dessa vez é o acesso!'));
         } else if (['empRec', 'empOk', 'empCobra', 'empFim', 'janelaAbre', 'janelaOfertas'].includes(tipo)) await mensagemCarreira(tipo, x);   // (7.4.6)
         else if (tipo === 'hoje') await api.mensagemCelular(clube().nome, Tf('Hoje tem jogo! {0} contra o {1}, às {2}.', x.comp, nomeT(x.adv), fmt(x.h)), Tf('O ônibus do clube passa no ponto da avenida às {0}. Não se atrase!', fmt(x.h - ANTES_ONIBUS)));
       } catch (e) { console.warn('[Brasileirão B] mensagem:', e); }
@@ -2603,10 +2652,60 @@
         if (j1 - (d.dia | 0) > 40) { Calendario.acertar(d, d.dia | 0, 12, 1, x.ano); j1 = (d.dia | 0) + 30; }
       }
       const R = virarTemporada(P, j1), T1 = temp(), C = P.contrato || {};
+      if (R.nossoCaiuC) {                                               // (7.6.21) caímos para a C: o contrato é cancelado e chegam propostas de outros clubes
+        C.fim = hoje();
+        Object.assign(P, { etapa: 'semClube', galaVista: false, comemorou: false, pagoPremios: false, caiuC: { k: P.clube, n: T1.n, avisou: false, ofertas: null, R: { n: T1.n, sobem: R.sobem, caem: R.caem, caemC: R.caemC, voltamC: R.voltamC } } });
+        return;
+      }
       const subimos = R.div === 'B' && T1.divNosso === 'A', caimos = R.div === 'A' && T1.divNosso === 'B';
       if (subimos) { for (const k of ['base', 'gol', 'ass', 'vit']) C[k] = Math.round((C[k] | 0) * 1.5); }
       Object.assign(P, { etapa: 'contratado', galaVista: false, comemorou: false, pagoPremios: false });
-      M.filaMsg.push(['nova', { n: T1.n, sobem: R.sobem, caem: R.caem, subimos, caimos, div: T1.divNosso, base: (C.base | 0) + (C.extra | 0) }]);
+      M.filaMsg.push(['nova', { n: T1.n, sobem: R.sobem, caem: R.caem, caemC: R.caemC, voltamC: R.voltamC, subimos, caimos, div: T1.divNosso, base: (C.base | 0) + (C.extra | 0) }]);
+    }
+    // (7.6.21) O CLUBE CAIU PARA A SÉRIE C: a mensagem do clube (contrato cancelado), as propostas (pelo menos 3: os clubes ligam; com
+    //   empresário, mais) e a escolha. Sem "ficar no clube". Fica salvo em P.caiuC até escolher (fechou o jogo no meio: volta aqui).
+    function gerarPropostasRebaixado() {
+      const P = pro(), T0 = temp(), e = empAtivo() ? EMP_DE(P.emp.id) : null, score = desempenhoJanela(), pers = personalidade();
+      const R = rankingTimes(T0), n = R.length, usados = new Set([P.clube]), out = [];
+      const pega = (l) => l[Math.floor(Math.random() * l.length)];
+      const pos0 = Math.round(n * 0.72), off = score >= 8 ? [-14, -3] : score >= 7 ? [-9, 1] : score >= 6 ? [-5, 4] : [-2, 7], sh = pers === 'problematico' ? 3 : pers === 'tranquilo' ? -1 : 0;
+      const escolher = () => {
+        let pool = R.filter((k, i) => !usados.has(k) && i >= pos0 + off[0] + sh && i <= pos0 + off[1] + sh);
+        if (!pool.length) pool = R.filter((k) => !usados.has(k)).slice(-8);
+        const k = pega(pool); usados.add(k); return k;
+      };
+      const oferta = (k, emp) => {
+        const r = R.indexOf(k), m = clampN(0.85 + (score - 6) * 0.12, 0.8, 1.2), kG = 1 - 0.3 * ganancia(), sb = emp ? emp.sal : 0;
+        const base = Math.round(salarioDoClube(r) * m * (1 + sb) * kG / 5) * 5;
+        return { k, base, gol: Math.round(base * 0.04), ass: Math.round(base * 0.02), vit: Math.round(base * 0.12), luvas: Math.round(base * 1.2 / 10) * 10,
+          extra: pers === 'problematico' ? EXTRA_PROBLEMATICO : 0, meses: emp ? pega(emp.meses) : 12, emp: emp ? emp.id : 0, melhor: false };
+      };
+      for (let i = 0; i < 3; i++) out.push(oferta(escolher(), null));
+      if (e) for (let i = 0; i < Math.min(2, e.times); i++) out.push(oferta(escolher(), e));
+      return out;
+    }
+    async function fluxoRebaixado() {
+      const P = pro(), X = P.caiuC; if (!X || M.cena || M.lendo) return;
+      M.lendo = true;
+      try {
+        const velho = TIME_DE[X.k] || clube();
+        if (!X.avisou) {
+          await api.mensagemCelular(velho.nome, T('Caímos para a Série C. O clube não tem como manter o elenco, e o seu contrato foi cancelado.'), T('Obrigado por tudo. Outros clubes já estão ligando: as propostas chegaram.'));
+          X.avisou = true; gravar();
+        }
+        if (!X.ofertas) { X.ofertas = gerarPropostasRebaixado(); gravar(); }
+        const J = { tipo: 'rebaixado', res: { ofertas: X.ofertas, vence: true, emp: X.ofertas.some((o) => o.emp) ? X.ofertas.find((o) => o.emp).emp : 0 } };
+        const i = await comTrava(() => telaPropostas(J));
+        if (i < 0 || !X.ofertas[i]) return;                               // (não tem "ficar": a tela só fecha escolhendo)
+        const o = X.ofertas[i]; aceitarProposta(o, 'fim');
+        if (P.clubes && P.clubes.length) P.clubes[P.clubes.length - 1].caiuC = true;   // (o histórico: saiu porque o clube caiu)
+        const T1 = temp(), C = P.contrato;
+        P.etapa = 'contratado'; P.estJ = Object.assign({}, P.est || {}); const Rr = X.R; delete P.caiuC;
+        try { const x = Calendario.data(dados()); P.janela = { id: x.ano + '-fim', tipo: 'fim', ini: hoje(), etapa: 'decidido', escolha: o.k }; } catch (er) { /* sem calendário */ }   // a janela de dezembro já foi esta
+        gravar();
+        await api.mensagemCelular(TIME_DE[o.k].nome, Tgf('Bem-vindo ao {0}! O seu contrato vai até {1}.', TIME_DE[o.k].nome, dataTxt(C.fim)), '');
+        M.filaMsg.push(['nova', { n: Rr.n, sobem: Rr.sobem, caem: Rr.caem, caemC: Rr.caemC, voltamC: Rr.voltamC, subimos: false, caimos: false, novoClube: true, div: garantirLiga(T1).divNosso, base: (C.base | 0) + (C.extra | 0) }]);
+      } catch (e) { console.warn('[Brasileirão B] rebaixamento:', e); } finally { M.lendo = false; M.tMsg = 2.5; }
     }
     // ---- (7.6.19) A CHEGADA NO ESTÁDIO: de vez em quando (4 em 10 jogos; logo depois de um, 1,5 em 10) um torcedor no gradil pede
     //   autógrafo e o jogador assina a camisa com o dedo (autografos.js, baixado só quando acontece). O torcedor fala do que viu de
@@ -2651,8 +2750,24 @@
       const div = garantirLiga(T0).divNosso, cl = classificacao(T0, div), idx = cl.findIndex((x) => x.k === T0.nosso), n = cl.length, eu = cl[idx] || { p: 0, j: 0 };
       const ult = v.comp === 'liga' && v.r === 37;
       const adv = jn.c === T0.nosso ? jn.f : jn.c, ia = cl.findIndex((x) => x.k === adv);
-      const briga = v.comp === 'liga' && div === 'B' && v.r >= 28 && idx >= 0 && idx < 6 && ia >= 0 && ia < 6;
+      const briga = v.comp === 'liga' && v.r >= 28 && idx >= 0 && ia >= 0 && ((div === 'B' && idx < 6 && ia < 6) || (idx >= n - 6 && ia >= n - 6));   // (7.6.21) e a briga contra a queda
       return { C, final, decisao: !final && (!!C || ult || briga), ult, div, pos: idx + 1, n, eu, cl, adv };
+    }
+    // (7.6.21) a viagem: jogo fora, num estado diferente (o aeroporto da capital de lá); o painel de chegadas com o voo do clube
+    const CAPITAL = { AC: 'Rio Branco', AL: 'Maceió', AM: 'Manaus', AP: 'Macapá', BA: 'Salvador', CE: 'Fortaleza', DF: 'Brasília', ES: 'Vitória', GO: 'Goiânia', MA: 'São Luís', MG: 'Belo Horizonte',
+      MS: 'Campo Grande', MT: 'Cuiabá', PA: 'Belém', PB: 'João Pessoa', PE: 'Recife', PI: 'Teresina', PR: 'Curitiba', RJ: 'Rio de Janeiro', RN: 'Natal', RO: 'Porto Velho', RR: 'Boa Vista', RS: 'Porto Alegre',
+      SC: 'Florianópolis', SE: 'Aracaju', SP: 'São Paulo', TO: 'Palmas' };
+    function viagemDe(nosso, casa, h) {
+      const a = TIME_DE[nosso], b = TIME_DE[casa]; if (!a || !b || casa === nosso || !a.uf || !b.uf || a.uf === b.uf) return null;
+      const r = rndDe(semDe('voo|' + nosso + '|' + casa + '|' + Math.round(h * 10))), cods = ['AZ', 'GL', 'LA', 'TP', 'VB'], ufs = Object.keys(CAPITAL).filter((u) => u !== b.uf && u !== a.uf);
+      const hh = (x) => { const t = ((x % 24) + 24) % 24; return String(Math.floor(t)).padStart(2, '0') + ':' + String(Math.floor((t % 1) * 60 / 5) * 5).padStart(2, '0'); };
+      const hc = Math.max(0, h - 5.2), voos = [];
+      for (let i = 0; i < 5; i++) {
+        const nosso1 = i === 1, de = nosso1 ? CAPITAL[a.uf] : CAPITAL[ufs[Math.floor(r() * ufs.length)]];
+        voos.push({ cod: nosso1 ? 'FJ ' + (1000 + Math.floor(r() * 8999)) : cods[Math.floor(r() * cods.length)] + ' ' + (1000 + Math.floor(r() * 8999)), de, h: hh(hc - 0.7 + i * 0.35), nosso: nosso1,
+          st: nosso1 ? 'DESEMBARCANDO' : i === 0 ? 'POUSOU' : r() < 0.3 ? 'ATRASADO' : 'NO HORÁRIO' });
+      }
+      return { uf: b.uf, cidade: CAPITAL[b.uf], voo: voos[1].cod, voos };
     }
     function ctxImprensa(pv, jn, quando, res) {
       const P = pro(), d = dados(), T0 = garantirLiga(temp()), t = clube(), tm = timeMotor(t), v = pv.v, I = imp();
@@ -2665,9 +2780,10 @@
       const par = d.namorando ? { nome: 'Lúcia' } : d.joao && d.joao.namorando ? { nome: 'João' } : d.julia && d.julia.namorando ? { nome: 'Júlia' }
         : d.carla && d.carla.namorando ? { nome: 'Carla' } : d.rosa && d.rosa.namorando ? { nome: 'Rosa' } : d.cadu && d.cadu.namorando ? { nome: 'Cadu' } : null;
       return { quando, nome: nomeJ(), fem: fem(), h: v.h, serie: iv.div,
-        clube: { k: P.clube, nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { k: adv, nome: tA ? tA.nome : '' },
+        clube: { k: P.clube, nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { k: adv, nome: tA ? tA.nome : '', sigla: tA ? tA.sigla : '' },
+        viagem: quando === 'antes' ? viagemDe(P.clube, jn.c, v.h || 18) : null,
         compNome: nomeComp(T0, v).split(' · ')[0], final: iv.final, decisao: iv.decisao, classico: classicoEntre(P.clube, adv),
-        zona: iv.div === 'A' && iv.eu.j >= 3 && iv.eu.p - p17 <= 3, g4: iv.div === 'B' && iv.pos <= 4 && iv.eu.j >= 3, lider: iv.pos === 1 && iv.eu.j >= 3,
+        zona: iv.eu.j >= 3 && iv.eu.p - p17 <= 3,   /* (7.6.21) a B também tem rebaixamento (para a C) */ g4: iv.div === 'B' && iv.pos <= 4 && iv.eu.j >= 3, lider: iv.pos === 1 && iv.eu.j >= 3,
         seqV: conta(venc), seqD: conta((h) => !venc(h) && h.nos !== h.eles), semVencer: conta((h) => !venc(h)),
         jogosSemGol: conta((h) => !(h.g > 0) && (h.min | 0) > 0), banco: conta((h) => !h.tit), voltaExpulsao: !!(H.length && H[H.length - 1].ex),
         estreia: !H.length, forca: dif >= 2 ? 'forte' : dif <= -2 ? 'fraco' : null, parceiro: par,
@@ -2713,7 +2829,7 @@
       const H = (P.hist || []).filter((h) => !h.cl || h.cl === P.clube), Hs = H.filter((h) => h.i != null && T0.vagas[h.i]);
       const j = o.copa ? 0 : Hs.length, g = Hs.reduce((a, h) => a + (h.g | 0), 0), nm = j ? Hs.reduce((a, h) => a + (+h.nota || 0), 0) / j : 0;
       const pg = P.popAc && P.popAc.t === (T0.j1 || 0) ? P.popAc.v : 0;      // o ganho de popularidade da temporada (acumulado no somar)
-      const temp0 = o.copa ? { titulos: [o.copa], j: 0 } : { titulos: o.titulos || [], subiu: div === 'B' && pos <= 4, caiu: div === 'A' && pos > cl.length - 4, pos, j, g, notaMedia: nm, popGanho: pg };
+      const temp0 = o.copa ? { titulos: [o.copa], j: 0 } : { titulos: o.titulos || [], subiu: div === 'B' && pos <= 4, caiu: pos > cl.length - 4, pos, j, g, notaMedia: nm, popGanho: pg };
       const ctx = Object.assign(ctxImprensa({ v: { h: 20, comp: 'liga', r: 0 } }, { c: P.clube, f: P.clube }, 'coletiva', null), { temp: temp0, classico: null });
       const r = await cenaImprensa(ctx);
       const res = temp0.titulos.length || temp0.subiu || (pos && pos <= 4) ? 'v' : temp0.caiu || (pos && pos > cl.length - 4) ? 'd' : 'e';
@@ -3172,8 +3288,9 @@
           + '<button type="button" data-i="-1">' + escH(T('Ficar no clube')) + '</button></div>');
         const aviso = J.tipo === 'meio' ? '<p class="sub" style="color:#a8321e;opacity:1">' + escH(T('Trocar de clube no meio da temporada deixa você mais Problemático, e aí fica mais difícil receber propostas de times bons.')) + '</p>' : '';
         const lista = () => {
-          el.innerHTML = '<div class="sbFolha"><h2>' + escH(J.tipo === 'meio' ? T('JANELA DO MEIO DA TEMPORADA') : T('JANELA DE FIM DE TEMPORADA')) + '</h2>'
-            + '<p class="sub">' + escH(R.ofertas.filter((o) => !o.renova).length ? T('Chegaram propostas de outros clubes. Escolha o seu futuro:') : T('Nenhum outro clube mandou proposta desta vez.')) + '</p>' + aviso
+          el.innerHTML = '<div class="sbFolha"><h2>' + escH(J.tipo === 'rebaixado' ? T('O CLUBE CAIU PARA A SÉRIE C') : J.tipo === 'meio' ? T('JANELA DO MEIO DA TEMPORADA') : T('JANELA DE FIM DE TEMPORADA')) + '</h2>'
+            + (J.tipo === 'rebaixado' ? '<p class="sub" style="color:#a8321e;opacity:1">' + escH(T('O seu contrato foi cancelado. Para continuar jogando, escolha um destes clubes:')) + '</p>'
+              : '<p class="sub">' + escH(R.ofertas.filter((o) => !o.renova).length ? T('Chegaram propostas de outros clubes. Escolha o seu futuro:') : T('Nenhum outro clube mandou proposta desta vez.')) + '</p>') + aviso
             + '<div class="sbOfs">' + R.ofertas.map(card).join('') + ficar() + '</div></div>';
         };
         const confirmar = (i) => {
@@ -3253,11 +3370,12 @@
           if (P.etapa === 'fimTemporada' && !P.galaVista && !M.cena && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro) cenaFimTemporada();
           else if (P.etapa === 'fimTemporada' && P.galaVista && !M.cena) novaTemporadaDoClube();   // (7.3.0) save que acabou a temporada antes da 7.3.0 (a festa já foi): a próxima começa agora
         }
+        if (P.etapa === 'semClube' && P.caiuC && !M.cena && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro) fluxoRebaixado();   // (7.6.21) caiu para a C
       }
       tickMensagens(dt);
     }
     return { tick, alvos, popularidade, presente, _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
-      _fns: { chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
+      _fns: { fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }
 
   // ============================================================================================ A CARTA (o quarto, fase2.js)
@@ -3423,6 +3541,22 @@
     "Negociador duro: não sai da mesa sem um salário melhor.": ["Tough negotiator: never leaves the table without a better salary.", "Negociador duro: no se levanta de la mesa sin un salario mejor.", "Negoziatore duro: non si alza dal tavolo senza uno stipendio migliore.", "Négociateur coriace : il ne quitte pas la table sans un meilleur salaire."],
     "Advogada esportiva. Cuida de jogadores do Brasileirão A.": ["Sports lawyer. Represents Brasileirão A players.", "Abogada deportiva. Representa a jugadores del Brasileirão A.", "Avvocata sportiva. Segue giocatori del Brasileirão A.", "Avocate du sport. Elle s'occupe de joueurs du Brasileirão A."],
     "O empresário mais famoso do país. Se ele liga, os grandes atendem.": ["The most famous agent in the country. When he calls, the big clubs answer.", "El representante más famoso del país. Si él llama, los grandes contestan.", "Il procuratore più famoso del paese. Se chiama lui, i grandi rispondono.", "L'agent le plus célèbre du pays. Quand il appelle, les grands clubs répondent."],
+    // (7.6.21) os times reservas e o rebaixamento para a Série C
+    "Torcida enorme e time raçudo: aperta no começo e vive de contra-ataque.": ["Huge crowd and a gritty team: presses early and lives off the counterattack.", "Hinchada enorme y equipo aguerrido: aprieta al principio y vive del contraataque.", "Tifo enorme e squadra grintosa: pressa all’inizio e vive di contropiede.", "Supporters énormes et équipe accrocheuse : elle presse d’entrée et vit de contre-attaques."],
+    "Forte em casa, no calor: fecha o meio e espera o erro do rival.": ["Strong at home, in the heat: closes the midfield and waits for the opponent’s mistake.", "Fuerte en casa, con el calor: cierra el medio y espera el error del rival.", "Forte in casa, col caldo: chiude il centrocampo e aspetta l’errore dell’avversario.", "Solide à domicile, dans la chaleur : ferme le milieu et attend l’erreur adverse."],
+    "Toca a bola com paciência; a defesa é baixa e sofre no jogo aéreo.": ["Passes the ball patiently; the defense is short and suffers in the air.", "Toca el balón con paciencia; la defensa es baja y sufre en el juego aéreo.", "Gioca la palla con pazienza; la difesa è bassa e soffre sulle palle alte.", "Fait tourner le ballon avec patience ; la défense est petite et souffre dans le jeu aérien."],
+    "Cruzamento e bola parada: o zagueirão é o artilheiro do time.": ["Crosses and set pieces: the big center-back is the team’s top scorer.", "Centros y balón parado: el central grandote es el goleador del equipo.", "Cross e palle inattive: il difensore centrale è il capocannoniere della squadra.", "Centres et coups de pied arrêtés : le grand défenseur central est le meilleur buteur."],
+    "Caímos para a Série C. O clube não tem como manter o elenco, e o seu contrato foi cancelado.": ["We’ve been relegated to Série C. The club can’t keep the squad, and your contract has been cancelled.", "Descendimos a la Serie C. El club no puede mantener el plantel y tu contrato fue cancelado.", "Siamo retrocessi in Série C. Il club non può mantenere la rosa e il tuo contratto è stato annullato.", "On est descendus en Série C. Le club ne peut pas garder l’effectif, et ton contrat a été résilié."],
+    "Obrigado por tudo. Outros clubes já estão ligando: as propostas chegaram.": ["Thank you for everything. Other clubs are already calling: the offers are in.", "Gracias por todo. Otros clubes ya están llamando: llegaron las propuestas.", "Grazie di tutto. Altri club stanno già chiamando: le offerte sono arrivate.", "Merci pour tout. D’autres clubs appellent déjà : les offres sont arrivées."],
+    "O CLUBE CAIU PARA A SÉRIE C": ["THE CLUB WAS RELEGATED TO SÉRIE C", "EL CLUB DESCENDIÓ A LA SERIE C", "IL CLUB È RETROCESSO IN SÉRIE C", "LE CLUB EST DESCENDU EN SÉRIE C"],
+    "O seu contrato foi cancelado. Para continuar jogando, escolha um destes clubes:": ["Your contract was cancelled. To keep playing, choose one of these clubs:", "Tu contrato fue cancelado. Para seguir jugando, elige uno de estos clubes:", "Il tuo contratto è stato annullato. Per continuare a giocare, scegli uno di questi club:", "Ton contrat a été résilié. Pour continuer à jouer, choisis l’un de ces clubs :"],
+    "Terminamos o Brasileirão B em {0}º lugar e caímos para a Série C.": ["We finished Brasileirão B in {0}th place and were relegated to Série C.", "Terminamos el Brasileirão B en el {0}º lugar y descendimos a la Serie C.", "Abbiamo chiuso il Brasileirão B al {0}º posto e siamo retrocessi in Série C.", "On a terminé le Brasileirão B à la {0}e place et on descend en Série C."],
+    "Depois da festa de premiação o clube vai falar com você sobre o seu contrato.": ["After the awards night the club will talk to you about your contract.", "Después de la fiesta de premiación el club hablará contigo sobre tu contrato.", "Dopo la festa delle premiazioni il club parlerà con te del tuo contratto.", "Après la soirée des trophées, le club te parlera de ton contrat."],
+    "Caíram para a Série C: {0}. Voltaram da Série C: {1}.": ["Relegated to Série C: {0}. Back from Série C: {1}.", "Descendieron a la Serie C: {0}. Volvieron de la Serie C: {1}.", "Retrocesse in Série C: {0}. Tornate dalla Série C: {1}.", "Descendus en Série C : {0}. De retour de Série C : {1}."],
+    "Clube novo, Brasileirão A! Bora mostrar serviço.": ["New club, Brasileirão A! Time to show what we can do.", "¡Club nuevo, Brasileirão A! A demostrar lo que valemos.", "Club nuovo, Brasileirão A! Facciamo vedere chi siamo.", "Nouveau club, Brasileirão A ! On va montrer ce qu’on vaut."],
+    "Clube novo, vida nova no Brasileirão B. Bora!": ["New club, new life in Brasileirão B. Let’s go!", "Club nuevo, vida nueva en el Brasileirão B. ¡Vamos!", "Club nuovo, vita nuova nel Brasileirão B. Andiamo!", "Nouveau club, nouvelle vie en Brasileirão B. Allez !"],
+    "Os 4 primeiros sobem para o Brasileirão A e os 4 últimos caem para a Série C.": ["The top 4 go up to Brasileirão A and the bottom 4 drop to Série C.", "Los 4 primeros suben al Brasileirão A y los 4 últimos descienden a la Serie C.", "Le prime 4 salgono nel Brasileirão A e le ultime 4 retrocedono in Série C.", "Les 4 premiers montent en Brasileirão A et les 4 derniers descendent en Série C."],
+    "Série C: {0}": ["Série C: {0}", "Serie C: {0}", "Série C: {0}", "Série C : {0}"],
     "Agora somos Brasileirão A! O seu contrato subiu para {0} fakes por jogo.": ["We're Brasileirão A now! Your contract went up to {0} fakes per game.", "¡Ahora somos Brasileirão A! Tu contrato subió a {0} fakes por partido.", "Ora siamo nel Brasileirão A! Il tuo contratto è salito a {0} fakes a partita.", "On est au Brasileirão A ! Ton contrat passe à {0} fakes par match."],
     "Agora é Brasileirão B de novo. Vamos voltar mais fortes!": ["It's Brasileirão B again now. We'll come back stronger!", "Ahora es Brasileirão B otra vez. ¡Volveremos más fuertes!", "Ora è di nuovo Brasileirão B. Torneremo più forti!", "C'est de nouveau le Brasileirão B. On reviendra plus forts !"],
     "Artilharia do Brasileirão {0}": ["Brasileirão {0} top scorers", "Goleadores del Brasileirão {0}", "Capocannonieri del Brasileirão {0}", "Meilleurs buteurs du Brasileirão {0}"],
@@ -3727,5 +3861,5 @@
 
 
   window.FutebolJS.registrarFase({ id: 'serieb', nome: 'Brasileirão B', nucleoMinimo: '7.1', iniciar: async () => {}, criar, carta, aceitarOferta, fraseOferta,
-    dados: { _t: { simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS } });
+    dados: { _t: { simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS } });
 })();

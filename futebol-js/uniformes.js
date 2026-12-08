@@ -1,5 +1,5 @@
 // =====================================================================================================================
-// UNIFORMES: o desenho das camisas 1 e 2 dos 40 times do Brasileirão A e do Brasileirão B e (7.5.2) dos 40 da Espanha e da Inglaterra e dos 56 de França, Alemanha e Itália e dos 82 de Argentina, Chile, Bolívia e Colômbia
+// UNIFORMES: o desenho das camisas 1 e 2 dos 40 times do Brasileirão A e do Brasileirão B (e dos 4 reservas da "Série C", 7.6.21) e (7.5.2) dos 40 da Espanha e da Inglaterra e dos 56 de França, Alemanha e Itália e dos 82 de Argentina, Chile, Bolívia e Colômbia
 //   (as paródias do serieb.js) e o espaço da
 //   pixel art no peito. Cada time tem [uniforme 1, uniforme 2]; o motor do desenho fica no jogo.js (compilarModelo e
 //   pintarCamisaModelo: lá está a lista de camadas e texturas). As cores das camisas continuam vindo do serieb.js (uni e
@@ -180,6 +180,23 @@
     tubarao: [          // Londrina (o Tubarão): azul-celeste com ondas e detalhes brancos; a 2 é branca com o celeste
       { gola: 'v', golaCor: BR, punho: BR, tex: { t: 'ondas', k: 0.1 } },
       { lateral: '#3a9ad8', lateralFrente: 0.03, gola: 'v', golaCor: '#3a9ad8', punho: '#3a9ad8', tex: { t: 'ondas', k: 0.05 } },
+    ],
+    // ---- (7.6.21) os 4 times reservas (os que estão "na Série C" e voltam no ano seguinte)
+    papao: [            // Paysandu (o Papão do Norte): listras verticais celestes e brancas, gola V azul-marinho; a 2 é branca com as laterais celestes
+      { camadas: [{ t: 'listras', c: ['c', BR], n: 9 }], manga: 'c', punho: BR, gola: 'v', golaCor: '#14285a', numero: '#14285a' },
+      { lateral: '#4aa8e0', lateralFrente: 0.03, gola: 'v', golaCor: '#4aa8e0', punho: '#4aa8e0', tex: { t: 'riscas', k: 0.04 } },
+    ],
+    onca: [             // Amazonas (a Onça do Rio Negro): amarelo-ouro com as pintas da onça e os detalhes pretos; a 2 é preta com as pintas douradas
+      { gola: 'redonda', golaCor: PR, punho: PR, tex: { t: 'pontos', k: -0.4 } },
+      { gola: 'redonda', golaCor: '#f2b81a', punho: '#f2b81a', tex: { t: 'pontos', k: 0.3 } },
+    ],
+    locomotiva: [       // Ferroviária (a Locomotiva Grená): grená com a faixa branca no peito e gola polo; a 2 é branca com a faixa grená
+      { camadas: [{ t: 'banda', y: 0.3, f: [[BR, 0.06]] }], gola: 'polo', golaCor: BR, punho: BR },
+      { camadas: [{ t: 'banda', y: 0.3, f: [['#7a1f2b', 0.06]] }], gola: 'polo', golaCor: '#7a1f2b', punho: '#7a1f2b' },
+    ],
+    quadricolor: [      // Brusque (o Quadricolor do Vale): verde com as faixas amarela, vermelha e branca no peito; a 2 é branca com as mesmas faixas
+      { camadas: [{ t: 'banda', y: 0.3, f: [['#f2c230', 0.05], ['#e0262e', 0.035], [BR, 0.035]] }], gola: 'v', golaCor: '#f2c230', punho: '#e0262e' },
+      { camadas: [{ t: 'banda', y: 0.3, f: [['#1f8a3a', 0.05], ['#f2c230', 0.035], ['#e0262e', 0.035]] }], gola: 'v', golaCor: '#1f8a3a', punho: '#1f8a3a', numero: '#1f8a3a' },
     ],    // ------------------------------------------------------------------------------------------------- (7.5.2) ESPANHA
     blaugrana: [        // Barcelona: listras largas azul-grená com detalhes dourados; a 2 é dourada
       { camadas: [{ t: 'listras', c: ['c', 'l'], n: 5 }], gola: 'redonda', golaCor: '#edbb00', punho: '#edbb00', numero: '#edbb00' },
