@@ -634,7 +634,7 @@
       else v.push({ x: A.x, z: A.z, r: 2.1, txt: T(TX.falar), fn: () => conversar(A.ctx || 'anda', A), y: yA, pri: true });
     }
     const namoraLucia = () => !!(api.namorandoLucia && api.namorandoLucia()), namoraJulia = () => !!(api.namorandoJulia && api.namorandoJulia()), namoraJoao = () => !!(api.namorandoJoao && api.namorandoJoao());
-    const namoraOutra = () => namoraLucia() || namoraJulia() || namoraJoao();
+    const namoraOutra = () => namoraLucia() || namoraJulia() || namoraJoao() || !!(api.namorandoCadu && api.namorandoCadu());   // (7.6.19) o Cadu
     // o "oi" do lugar agora (o pagode.js também pergunta, para ela não falar de prova depois de formada)
     function oiAgora(ctx) { const g = OI[ctx === 'encPraca' || ctx === 'encDeque' ? 'praca' : ctx] || OI.anda, f = letra(fase()); const L = g[f] || (f === 'g' ? g.e : null) || g.e || g.f || g.g; return L ? tt(pk(L)) : null; }
     // ctx: 'anda' | 'ponto' | 'praca' | 'pierFim' | 'hospital' | 'mercado' (o caixa: o mercado.js já cumprimentou e manda o papo dele em o.papo)

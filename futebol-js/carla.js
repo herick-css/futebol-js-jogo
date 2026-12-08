@@ -719,7 +719,7 @@
         v.push({ x: A.x, z: A.z + 1.0, r: 2.3, txt: T(TX.falar), fn: () => conversar('loja', A), y: 2.7 });
       } else v.push({ x: bx, z: bz, r: 1.5, txt: T(TX.fechada), fn: async () => {}, y: 2.3 });
     }
-    const namoraLucia = () => !!(api.namorandoLucia && api.namorandoLucia()), namoraJulia = () => !!(api.namorandoJulia && api.namorandoJulia());
+    const namoraLucia = () => !!(api.namorandoLucia && api.namorandoLucia()), namoraJulia = () => !!(api.namorandoJulia && api.namorandoJulia()), namoraCadu = () => !!(api.namorandoCadu && api.namorandoCadu());   // (7.6.19) o Cadu
     async function conversar(ctx, A) {
       const s = S(), d = dd(), J = s.jog, c = CA();
       registrarFala(A); A.fala = true; A.andando = false;
@@ -833,7 +833,7 @@
         await fala('carla', tt(X('Amigas. E a primeira fatia é sempre sua.', 'Friends. And the first slice is always yours.', 'Amigas. Y la primera porción siempre es tuya.', 'Amiche. E la prima fetta è sempre tua.', 'Amies. Et la première part est toujours pour toi.')));
         c.recusou = true; gravar(); return;
       }
-      if (namoraLucia() || namoraJulia()) {
+      if (namoraLucia() || namoraJulia() || namoraCadu()) {
         await fala('carla', tt(X('Você tá namorando, {0}. Eu já tenho bagunça demais na cabeça. Amigos, tá? Dos bons.', 'You’re in a relationship, {0}. I already have too much mess in my head. Friends, okay? Good ones.', 'Estás de novio, {0}. Ya tengo demasiado lío en la cabeza. Amigos, ¿sí? De los buenos.', 'Sei fidanzato, {0}. Ho già troppa confusione in testa. Amici, ok? Di quelli veri.', 'Tu es en couple, {0}. J’ai déjà trop de bazar dans la tête. Amis, d’accord ? De vrais amis.')));
         return;
       }
@@ -1265,9 +1265,10 @@
     // ---- PEDIR EM NAMORO (só jogador; 100 corações e a cena dos 100): no lugar onde ela está
     async function pedirNamoro(A) {
       if (M.cena) return; const c = CA(), s = S(), J = s.jog;
-      if (namoraLucia() || namoraJulia()) {
+      if (namoraLucia() || namoraJulia() || namoraCadu()) {
         await fala('jog', tt(X('Carla... você quer namorar comigo?', 'Carla... will you be my girlfriend?', 'Carla... ¿quieres ser mi novia?', 'Carla... vuoi stare con me?', 'Carla... tu veux sortir avec moi ?')));
         await fala('carla', namoraLucia() ? tt(X('Você namora a Lúcia, {0}. Eu não vou ser a vilã da novela de ninguém. Amigos, e dos bons.', 'You’re dating Lúcia, {0}. I’m not going to be anyone’s soap-opera villain. Friends, good ones.', 'Estás con Lúcia, {0}. No voy a ser la villana de la novela de nadie. Amigos, y de los buenos.', 'Stai con Lúcia, {0}. Non farò la cattiva della telenovela di nessuno. Amici, e di quelli veri.', 'Tu sors avec Lúcia, {0}. Je ne serai la méchante du feuilleton de personne. Amis, et des vrais.'))
+          : namoraCadu() ? tt(X('Você namora o Cadu, {0}. Eu não vou ser a vilã da novela de ninguém. Amigos, e dos bons.', 'You’re dating Cadu, {0}. I’m not going to be anyone’s soap-opera villain. Friends, good ones.', 'Estás con Cadu, {0}. No voy a ser la villana de la novela de nadie. Amigos, y de los buenos.', 'Stai con Cadu, {0}. Non farò la cattiva della telenovela di nessuno. Amici, e di quelli veri.', 'Tu sors avec Cadu, {0}. Je ne serai la méchante du feuilleton de personne. Amis, et des vrais.'))
           : tt(X('Você namora a Júlia, {0}. Eu não vou ser a vilã da novela de ninguém. Amigos, e dos bons.', 'You’re dating Júlia, {0}. I’m not going to be anyone’s soap-opera villain. Friends, good ones.', 'Estás con Júlia, {0}. No voy a ser la villana de la novela de nadie. Amigos, y de los buenos.', 'Stai con Júlia, {0}. Non farò la cattiva della telenovela di nessuno. Amici, e di quelli veri.', 'Tu sors avec Júlia, {0}. Je ne serai la méchante du feuilleton de personne. Amis, et des vrais.')));
         Dialogo.esconder(); return;
       }

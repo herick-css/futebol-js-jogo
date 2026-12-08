@@ -119,6 +119,11 @@
     'Você quer pescar agora?': ['Do you want to fish now?', '¿Quieres pescar ahora?', 'Vuoi pescare adesso?', 'Tu veux pêcher maintenant ?'],
     'Sim': ['Yes', 'Sí', 'Sì', 'Oui'],
     'Conversar': ['Chat', 'Charlar', 'Chiacchierare', 'Discuter'],
+    'Tenho que ir! Vou nessa. Boa pescaria!': ['I’ve got to go! I’m heading out. Good fishing!', '¡Me tengo que ir! Me voy. ¡Buena pesca!', 'Devo andare! Vado. Buona pesca!', 'Je dois y aller ! J’y vais. Bonne pêche !'],
+    'O meu pai tem o mercado lá na avenida. Eu ajudo ele de manhã e, no tempo livre, venho pescar aqui.': ['My dad has the market over on the avenue. I help him in the mornings and, in my free time, I come fishing here.', 'Mi papá tiene el almacén en la avenida. Lo ayudo por la mañana y, en mi tiempo libre, vengo a pescar aquí.', 'Mio padre ha il negozio sul viale. Lo aiuto la mattina e, nel tempo libero, vengo a pescare qui.', 'Mon père a la supérette sur l’avenue. Je l’aide le matin et, pendant mon temps libre, je viens pêcher ici.'],
+    'E aí! No tempo livre eu venho pescar aqui. É o meu descanso.': ['Hey! In my free time I come fishing here. It’s how I rest.', '¡Qué tal! En mi tiempo libre vengo a pescar aquí. Es mi descanso.', 'Ehi! Nel tempo libero vengo a pescare qui. È il mio riposo.', 'Salut ! Pendant mon temps libre, je viens pêcher ici. C’est mon moment de repos.'],
+    'Valeu! Aparece mais vezes. Sábado e domingo de manhã eu tô sempre aqui.': ['Thanks! Come by more often. I’m always here Saturday and Sunday mornings.', '¡Gracias! Ven más seguido. Los sábados y domingos por la mañana siempre estoy aquí.', 'Grazie! Passa più spesso. Il sabato e la domenica mattina sono sempre qui.', 'Merci ! Passe plus souvent. Le samedi et le dimanche matin, je suis toujours là.'],
+    'Tá sem vara? O Cadu, filho do seu Raimundo do mercado, pesca aqui todo fim de semana de manhãzinha. Ele sempre empresta uma. Ou compra aqui comigo, ué!': ['No rod? Cadu, Mr. Raimundo’s son from the market, fishes here every weekend, early in the morning. He always lends one. Or buy one from me, why not!', '¿Sin caña? Cadu, el hijo de don Raimundo del almacén, pesca aquí todos los fines de semana tempranito. Siempre presta una. ¡O cómprame una a mí, pues!', 'Senza canna? Cadu, il figlio del signor Raimundo del negozio, pesca qui ogni fine settimana di buon mattino. Ne presta sempre una. Oppure comprala da me, no?', 'Pas de canne ? Cadu, le fils de M. Raimundo de la supérette, pêche ici tous les week-ends de bon matin. Il en prête toujours une. Ou achète-la chez moi, tiens !'],
     'Agora não': ['Not now', 'Ahora no', 'Non ora', 'Pas maintenant'],
     'Você já pescou {0} tipos de peixe! Tá ficando craque.': ['You’ve already caught {0} kinds of fish! You’re getting good at this.', '¡Ya pescaste {0} tipos de peces! Te estás volviendo un crack.', 'Hai già pescato {0} tipi di pesce! Stai diventando bravissimo.', 'Tu as déjà pêché {0} sortes de poissons ! Tu deviens un as.'],
     'Beleza! Quando quiser, é só chegar.': ['Alright! Whenever you want, just come by.', '¡Dale! Cuando quieras, solo ven.', 'Va bene! Quando vuoi, basta venire.', 'D’accord ! Quand tu veux, tu viens.'],
@@ -1359,7 +1364,8 @@
     const gravar = () => { try { api.gravar(S().dados.ponto || 'chegada'); } catch (e) { /* sem save */ } };
     const hora = () => S().dados.hora;
     const fimDeSemana = () => !!(api.fimDeSemana && api.fimDeSemana());
-    const caduNoLago = () => fimDeSemana() && hora() >= H_CADU_CHEGA && hora() < H_CADU_SAI;
+    const caduMod = () => { const s = S(); return s && s.caduMod ? s.caduMod : null; };   // (7.6.19) a rotina nova do Cadu (cadu.js) diz quando ele pesca
+    const caduNoLago = () => { const cm = caduMod(); if (cm && cm.pescando) { try { return !!cm.pescando(); } catch (e) { return false; } } return fimDeSemana() && hora() >= H_CADU_CHEGA && hora() < H_CADU_SAI; };
     const aberta = () => hora() >= H_ABRE && hora() < H_FECHA;
     const grupo = () => { const s = S(); return s.grupoCidade || s.grupo; };
     const V3 = new THREE.Vector3();
@@ -1711,7 +1717,7 @@
       chapeu(m, 'palha');
       const A = api.atorDe(m, opt, 'pescaNPC'); return A;
     }
-    const viagensCaduLago = () => (fimDeSemana() ? [{ ida: true, chega: H_CADU_CHEGA }, { ida: false, sai: H_CADU_SAI }] : []);
+    const viagensCaduLago = () => (caduMod() ? [] : fimDeSemana() ? [{ ida: true, chega: H_CADU_CHEGA }, { ida: false, sai: H_CADU_SAI }] : []);   // (7.6.19) com o cadu.js quem anda é ele
     // monta tudo (precisa da cidade pronta e do jogador na rua): chamado pela cidade (montarRuaPesca)
     function montarRua() {
       const s = S(); if (P.montado || !s || !s.jog || s.dentro) return;
@@ -1740,7 +1746,7 @@
         P.balde.visible = true; cp.vara.raiz.visible = true; novoLanceCadu(cp, true); cp.boia.visible = true;
       } else if (!deve && !C.oculto) {
         api.sumirV(C); cp.vara.raiz.visible = false; cp.boia.visible = false; cp.linha.visible = false; P.balde.visible = false; tirarPeixeCadu(cp);
-        if (P.mg && P.mg.comCadu && hora() >= H_CADU_SAI) { msgMg(tr('Cadu') + ': ' + tr('Já são 20h! Vou nessa. Boa pescaria!'), 4); P.mg.comCadu = false; }
+        if (P.mg && P.mg.comCadu && (caduMod() || hora() >= H_CADU_SAI)) { msgMg(tr('Cadu') + ': ' + (caduMod() ? tr('Tenho que ir! Vou nessa. Boa pescaria!') : tr('Já são 20h! Vou nessa. Boa pescaria!')), 4); P.mg.comCadu = false; }
       }
       if (C.oculto) return;
       if (cp.e === 'brabo') { C.x = LUGAR_CADU.x; C.z = LUGAR_CADU.z; return; }   // (6.6.1) a cena secreta: de pé, revoltado (quem mexe é a cena)
@@ -1879,11 +1885,11 @@
             if (r0 === 1) { await api.fala('jog', (typeof Tg === 'function' ? Tg : tr)('Lago sujo desse, nem sei por que eu vim.')); grosso(); await api.fala('cadu', tr('Sujo? Poxa... eu acho ele bonito.')); }
             else { await api.fala('jog', (typeof Tgf === 'function' ? Tgf : trf)('Prazer, Cadu! Eu sou {0}.', api.nomeJog())); await api.fala('cadu', trf('Prazer, {0}!', api.nomeJog())); }
           }
-          await api.fala('cadu', tr('O meu pai tem o mercado lá na avenida. Durante a semana eu ajudo ele, mas sábado e domingo é dia de pescar!'));
+          await api.fala('cadu', caduMod() ? tr('O meu pai tem o mercado lá na avenida. Eu ajudo ele de manhã e, no tempo livre, venho pescar aqui.') : tr('O meu pai tem o mercado lá na avenida. Durante a semana eu ajudo ele, mas sábado e domingo é dia de pescar!'));
           dm.conheceu = true; dm.reconheceu = true; p.caduLago = true; gravar();
         } else if (!p.caduLago) {
-          await api.fala('cadu', tr('E aí! Sábado e domingo eu venho pescar aqui. É o meu descanso.'));
-          if (api.empregoEscolhido() === 'mercado') await api.fala('cadu', tr('Hoje é fim de semana, o mercado fica com o meu pai. Descansa e volta segunda!'));
+          await api.fala('cadu', caduMod() ? tr('E aí! No tempo livre eu venho pescar aqui. É o meu descanso.') : tr('E aí! Sábado e domingo eu venho pescar aqui. É o meu descanso.'));
+          if (api.empregoEscolhido() === 'mercado' && fimDeSemana()) await api.fala('cadu', tr('Hoje é fim de semana, o mercado fica com o meu pai. Descansa e volta segunda!'));
           p.caduLago = true; gravar();
         }
         const ab = api.falaAmizade ? api.falaAmizade('cadu') : null;
@@ -1892,7 +1898,7 @@
         if (!temVara()) {
           const r = await Escolha.mostrar(tr('O que você diz?'), [tr('Me empresta uma varinha?'), tr('Só vim dar um oi!'), tr('Pescar é coisa de quem não tem o que fazer.')]);
           if (r === 2) { await api.fala('jog', tr('Pescar é coisa de quem não tem o que fazer.')); grosso(); await api.fala('cadu', tr('Cada um com o seu jeito de descansar, né... beleza.')); Dialogo.esconder(); return; }
-          if (r !== 0) { await api.fala('jog', tr('Só vim dar um oi!')); await api.fala('cadu', tr('Valeu! Aparece mais vezes. Sábado e domingo eu tô sempre aqui.')); Dialogo.esconder(); return; }
+          if (r !== 0) { await api.fala('jog', tr('Só vim dar um oi!')); await api.fala('cadu', caduMod() ? tr('Valeu! Aparece mais vezes. Sábado e domingo de manhã eu tô sempre aqui.') : tr('Valeu! Aparece mais vezes. Sábado e domingo eu tô sempre aqui.')); Dialogo.esconder(); return; }
           await api.fala('jog', tr('Me empresta uma varinha?'));
           await api.fala('cadu', tr('Claro! Tenho uma de bambu sobrando. Pode ficar com ela, sério.'));
           await api.fala('cadu', tr('Toma também umas minhocas e essa caixa de isopor pra guardar os peixes. Cabem uns 30.'));
@@ -1908,7 +1914,7 @@
         }
         if (diaDeTrabalho()) { await semPescaHoje(); return; }
         const r = await Escolha.mostrar(tr('Você quer pescar agora?'), [tr('Sim'), tr('Conversar'), tr('Agora não')]);
-        if (r === 1) {
+        const papoLago = async () => {
           if (api.recusaPapo && await api.recusaPapo('cadu')) { Dialogo.esconder(); return; }   // já conversaram 2 vezes hoje
           const Q = ab && ab.l && ab.est === 'amigo' ? ab.l : tr(PAPOS_LAGO[(p.papo | 0) % PAPOS_LAGO.length]); p.papo = (p.papo | 0) + 1;
           await api.fala('cadu', Q);
@@ -1917,7 +1923,11 @@
           await api.fala('jog', tr('Valeu pela dica!')); await api.fala('cadu', tr('Tamo junto!'));
           if (api.papoAmizade) api.papoAmizade('cadu', 2);             // conversar aproxima (uma vez por dia; vale para o mercado também)
           const n = descobertos(); if (n >= 5 && (p.papo % 3) === 0) await api.fala('cadu', trf('Você já pescou {0} tipos de peixe! Tá ficando craque.', n));
-          Dialogo.esconder(); return;
+          Dialogo.esconder();
+        };
+        if (r === 1) {
+          const cm = caduMod(); if (cm && cm.conversar) { await cm.conversar('pier', A, { papo: papoLago }); Dialogo.esconder(); return; }   // (7.6.19) conversar, jogar bola, sair, namoro
+          await papoLago(); return;
         }
         if (r !== 0) { await api.fala('cadu', tr('Beleza! Quando quiser, é só chegar.')); Dialogo.esconder(); return; }
         await api.fala('cadu', tr('Bora! Fica ali na ponta do píer, do meu lado.')); Dialogo.esconder();
@@ -1934,7 +1944,7 @@
           await api.fala('bene', tr('Opa! Eu sou o Bené. Moro nessa casinha faz trinta anos.'));
           await api.fala('bene', tr('Vendo isca e vara, e compro todo peixe que você pescar aqui no lago.'));
           await api.fala('bene', tr('E naquele quadro da parede eu anoto cada peixe que aparece. São sessenta tipos, acredita?'));
-          if (!temVara()) await api.fala('bene', tr('Tá sem vara? O Cadu, filho do seu Raimundo do mercado, pesca aqui sábado e domingo. Ele sempre empresta uma. Ou compra aqui comigo, ué!'));
+          if (!temVara()) await api.fala('bene', caduMod() ? tr('Tá sem vara? O Cadu, filho do seu Raimundo do mercado, pesca aqui todo fim de semana de manhãzinha. Ele sempre empresta uma. Ou compra aqui comigo, ué!') : tr('Tá sem vara? O Cadu, filho do seu Raimundo do mercado, pesca aqui sábado e domingo. Ele sempre empresta uma. Ou compra aqui comigo, ué!'));
           p.conheceBene = true; gravar();
         } else if (!p.bagre || p.bagre.fim) {
           const ab = api.falaAmizade ? api.falaAmizade('bene') : null;

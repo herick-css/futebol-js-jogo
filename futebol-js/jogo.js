@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '7.6.18';
+const VERSAO_JOGO = '7.6.19';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -9616,7 +9616,7 @@ function kickBall(from, vx, vy, vz, spinSide = 0, spinVert = 0, isThrow = false)
   if (G.kickoffPending && G.kickoffPending.taker === from) { G.kickoffPending = null; G.roleT = 0; } // bola rolando
   ball.saveRolled = false; ball.saveOk = false; ball.broken = false; ball.gkAssiste = null; ball.gkReage = null;   // (7.4.15) gkAssiste: o goleiro decide 1 vez por chute; gkReage: quando ele reage ao chute
   ball.isShot = false; ball.userShot = false; ball.userPass = false; ball.cruzamento = null; ball.distChute = 0;
-  ball.penalti = ehPenalti; ball.cavadinha = false; ball.dominioDificil = false;   // dominioDificil: o tutorial força o ponto azul
+  ball.penalti = ehPenalti; ball.cavadinha = false; ball.dominioDificil = false; ball.userAereo = null;   // (7.6.19) userAereo: o tipo do seu chute aéreo (o tipo do gol)   // dominioDificil: o tutorial força o ponto azul
   ball.querPeito = Math.random() < 0.6;            // se cair na altura do peito, domina no peito (ver predictArrival)
 }
 
@@ -10237,6 +10237,11 @@ function scoreGoal(team, tGol) {
   const byUser = team === 0 && (ball.lastKicker === user || G.possession === user);
   G.score[team]++;
   if (byUser) { G.stats.gols++; if (ball.userShot || G.possession === user) G.stats.noAlvo++; if (ball.userShot && ball.userCabeca) G.stats.cabecadasNoAlvo = (G.stats.cabecadasNoAlvo | 0) + 1; }
+  if (byUser) {                                   // (7.6.19) como foi o gol: bicicleta, voleio, cabeça, cavadinha, pênalti, falta, de longe ou normal
+    const tg = ball.userShot && ball.userAereo ? (ball.userAereo === 'cabecada' || ball.userAereo === 'peixinho' ? 'cabeca' : ball.userAereo)
+      : ball.penalti ? 'penalti' : ball.faltaDireta ? 'falta' : ball.cavadinha ? 'cavadinha' : ball.userShot && (ball.distChute || 0) > 24 * (typeof ESC === 'number' ? ESC : 1) ? 'longe' : 'normal';
+    (G.stats.golTipos = G.stats.golTipos || []).push(tg);
+  }
   ball.userShot = false;
   if (typeof Historia !== 'undefined' && Historia.emTreino()) { G.score[team]--; Historia.golNoTreino(); return; }   // tutorial: gol sem comemoração, replay nem bola no meio
   {                                               // súmula: autor, assistência (ou gol contra)
@@ -13773,6 +13778,7 @@ function finalizarAereo(tipo) {
   if (cab) user.angle = Math.atan2(dz, dx);
   kickBall(user, dx / D * sp, vy, dz / D * sp);
   if (cab) user.kickT = 0;
+  ball.userAereo = tipo;                           // (7.6.19) o tipo do gol (os torcedores lembram da bicicleta)
   ball.isShot = true; ball.userShot = true; ball.userCabeca = cab; G.stats.chutes++; if (ball.userCabeca) G.stats.cabecadas = (G.stats.cabecadas | 0) + 1; prepararBloqueios(user);
   showToast({ cabecada: 'Cabeçada!', voleio: 'Voleio!', bicicleta: 'Bicicleta!', peixinho: 'Peixinho!' }[tipo], 'good');
   if (G.acroCine && G.acroCine.p === user) G.acroCine.tc = 0;   // a câmera lenta segue a bola

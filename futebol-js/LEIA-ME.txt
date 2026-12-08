@@ -367,6 +367,33 @@ ARQUIVOS
                           revanche no sábado seguinte.
                           (7.6.15) cidade.js: o horário do lanche, o "Pedir um lanche / Conversar" do balcão, o cardápio novo e o
                           salão novo vêm do valdemar.js. cemiterio.js: o túmulo da Cida é reservado (as visitas não usam).
+  cadu.js ............... (7.6.19) O CADU fora do mercado (baixado pela cidade): o caixa e a limpeza continuam no mercado.js e a pesca
+                          sentado no píer no pesca.js; a rua é toda daqui (noMercado() e pescando() dizem quando ele está lá).
+                          Segunda a sexta: mercado 7h45–15h (de tarde o caixa é do jogador ou do seu Raimundo, que agora assume às
+                          15h nos dias em que o jogador não trabalha lá). Segunda: banco da praça contando quem passa. Terça e
+                          sexta: pesca no píer. Quarta: a vitrine do restaurante e a praça. Quinta: o degrau de casa montando iscas.
+                          Sábado: píer 6h–10h, a praça com o livro de gestão, o degrau. Domingo: píer 7h–9h30, a praça na feira.
+                          Pesca caiu de 28h para ~11h por semana. Personalidade: tímido, organizado, o caderno de planos e o sonho de
+                          um comércio DELE (não o do pai). Falas de cada lugar, reativas (Rosa enfermeira, reforma do Valdemar,
+                          pizzaria da Carla, emprego no mercado, namoro, último jogo, chuva, os dois anos depois) e papos com
+                          grosseria (+2, duas por dia). Cenas: 30 (o caderno de planos, sábado 15h na praça: o sonho e o nome do
+                          negócio), 60 (a conversa com o pai, quinta 22h na porta do mercado; no dia seguinte começa a OBRA na
+                          beira sul do lago, com tapume), 100 (a INAUGURAÇÃO, domingo 17h: o tapume cai e o QUIOSQUE dele fica na
+                          cidade: água de coco, picolé, açaí e espetinho; terça a sexta 16h30–19h30, sábado e domingo 8h30–17h).
+                          Chamar para sair (50, qualquer gênero): píer no sábado 17h, jantar na casa dele no domingo 19h,
+                          vaga-lumes no deque na sexta 20h. Pedir em namoro: qualquer gênero, 100 e a cena dos 100. A CASA DELE por
+                          dentro (8 × 7: cozinha, quadro "MEU NEGÓCIO", aquário do Peixoto, notebook, bancada de iscas, sofá, mesa
+                          de jantar): entra com 100 corações ou namorando, com ele em casa e acordado; uma rotina de casa por dia.
+                          RACHA: "Chamar para jogar bola" (ele diz que é péssimo e só ficava no gol; dá para insistir); joga no GOL
+                          do nosso time (no lugar do Tiago / do Duda) com goleiro 2,2 no 1º jogo, +0,55 por jogo até 7,2; depois
+                          do jogo fala do resultado (sem gol, tomou e ganhou, perdeu, empate).
+                          (7.6.19) cidade.js: apiCadu, a casa do Cadu (construirCasa), o rótulo "Casa do Cadu" no mapa, o Cadu no
+                          elenco do sintético e do futsal e a fala depois do jogo. mercado.js: o seu Raimundo no caixa da tarde, o
+                          papo do sonho (era "meu pai quer abrir uma filial") e o menu do Cadu no "Conversar". pesca.js: o Cadu no
+                          lago segue a agenda nova; as falas de "sábado e domingo, 6h às 20h" mudaram.
+                          (7.6.19) Um namoro de cada vez também com o Cadu: Júlia, João e Carla recusam citando o Cadu, a Rosa recusa
+                          e a Lúcia não mostra o pedido. A Carla passou a recusar também quem namora o Cadu (antes só via Lúcia e
+                          Júlia; ainda não vê João nem Rosa).
   varzea.js ............. o campeonato de várzea: o olheiro, os 10 times (emblemas em pixel art), a torcida, o vestiário
                           subterrâneo, a pré-partida e as estatísticas/prêmios (baixado pela cidade; o app Carreira usa a tabela)
                           (7.5.11) O convite vem do Rafa no fim do torneio de futsal (inscrição automática); quem falta leva bronca com o placar e o

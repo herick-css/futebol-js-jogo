@@ -631,14 +631,19 @@
     }
 
     // ---------------------------------------------------------------- Cadu e Rosa na RUA (de casa até o mercado e de volta)
+    // (7.6.19) com o cadu.js a rua dele é de lá (a rotina nova); aqui fica só o que ele faz lá dentro (noMercado diz quando ele está)
+    const caduMod = () => { const s = S(); return s && s.caduMod ? s.caduMod : null; };
     function viagensCadu() {
+      if (caduMod()) return [];
       if (fimDeSemana()) return [];                                     // (6.4.0) sábado e domingo ele vai pescar (o pesca.js leva ele até o lago)
       if (!jogadorTrabalhaHoje()) return [{ ida: true, chega: H_CADU_CHEGA }, { ida: false, sai: H_CADU_FICA }];
       return [{ ida: true, chega: H_CADU_CHEGA }, { ida: false, sai: H_CADU_SAI }, { ida: true, chega: H_CADU_VOLTA }, { ida: false, sai: H_CADU_FICA }];
     }
     function saidaRosa() { if (!jogadorTrabalhaHoje()) return H_CADU_SAI; const L = dadosM().rosaLib; return L && L.dia === S().dados.dia ? L.h : rosaCedo() ? 16 : H_FECHA; }   // (7.6.18) dia de estágio: no máximo 16h
     function viagensRosa() { if (rosaMod()) return []; return [{ ida: true, chega: H_ROSA_CHEGA }, { ida: false, sai: saidaRosa() }]; }   // (7.6.18) com o rosa.js a rua dela é de lá (uma Rosa só)
-    function viagensPai() { return fimDeSemana() ? [{ ida: true, chega: H_CADU_CHEGA }, { ida: false, sai: H_CADU_FICA }] : []; }   // (6.4.0) mora com o Cadu
+    // (7.6.19) com o cadu.js, nos dias de semana em que o jogador não trabalha aqui o seu Raimundo assume o caixa às 15h (o Cadu vai cuidar da vida dele)
+    const paiTarde = () => !!caduMod() && !fimDeSemana() && !jogadorTrabalhaHoje();
+    function viagensPai() { return fimDeSemana() ? [{ ida: true, chega: H_CADU_CHEGA }, { ida: false, sai: H_CADU_FICA }] : paiTarde() ? [{ ida: true, chega: H_CADU_SAI - 0.08 }, { ida: false, sai: H_CADU_FICA }] : []; }   // (6.4.0) mora com o Cadu
     function montarRua() {
       api.criarRuaAgendada(criarCadu(), 'cadu', 'supermercado', viagensCadu, 1.6);
       api.criarRuaAgendada(criarRosa(), 'rosa', 'supermercado', viagensRosa, 1.5);
@@ -650,16 +655,18 @@
     function estadoCadu(h) {
       const D = M.D; if (!D) return null;
       if (fimDeSemana()) return null;                                   // (6.4.0) sábado e domingo: está pescando no lago
+      { const cm = caduMod(); if (cm && cm.noMercado && !cm.noMercado()) return null; }   // (7.6.19) a agenda do cadu.js: fora do mercado (casa, jogo, praça...)
       if (h < H_CADU_CHEGA) return null;
       if (h < H_CADU_CAIXA2) return { id: 'limpa' };
       if (h < H_CADU_SAI) return { id: 'caixa2', x: D.cadu.x, z: D.cadu.z, yaw: D.cadu.yaw, pose: 'conta' };
-      if (!jogadorTrabalhaHoje()) return h < H_CADU_FICA ? { id: 'caixa1', x: D.caixaNPC.x, z: D.caixaNPC.z, yaw: D.caixaNPC.yaw, pose: 'caixa' } : null;
+      if (!jogadorTrabalhaHoje()) return h < H_CADU_FICA && !caduMod() ? { id: 'caixa1', x: D.caixaNPC.x, z: D.caixaNPC.z, yaw: D.caixaNPC.yaw, pose: 'caixa' } : null;   // (7.6.19) com o cadu.js quem fica é o pai
       if (h < H_CADU_VOLTA) return null;
       return h < H_CADU_FICA ? { id: 'libera', x: D.caixa.jog.x + 0.95, z: D.caixa.jog.z + 0.55, yaw: Math.PI * 0.8, pose: null } : null;
     }
     // (6.4.0) o seu Raimundo no fim de semana: o mesmo dia do Cadu quando o jogador não trabalha (limpa, fecha o 2º caixa, libera a Rosa às 15h)
     function estadoPai(h) {
-      const D = M.D; if (!D || !fimDeSemana()) return null;
+      const D = M.D; if (D && paiTarde()) return h >= H_CADU_SAI && h < H_CADU_FICA ? { id: 'caixa1', x: D.caixaNPC.x, z: D.caixaNPC.z, yaw: D.caixaNPC.yaw, pose: 'caixa' } : null;   // (7.6.19)
+      if (!D || !fimDeSemana()) return null;
       if (h < H_CADU_CHEGA) return null;
       if (h < H_CADU_CAIXA2) return { id: 'limpa' };
       if (h < H_CADU_SAI) return { id: 'caixa2', x: D.cadu.x, z: D.cadu.z, yaw: D.cadu.yaw, pose: 'conta' };
@@ -725,14 +732,14 @@
     function aoMudar(chave, de, para) {                                   // o que eles falam quando o horário muda (com o jogador lá dentro)
       if (chave === 'pai') {                                              // (6.4.0)
         if (para === 'caixa2') falaRapida(T('Seu Raimundo'), T('Vou fechar o caixa aqui do fundo.'));
-        else if (para === 'caixa1' && de === 'caixa2') { const g = M.rosa && M.rosa.generico; falaRapida(T('Seu Raimundo'), g ? T('Pode ir, menina, que eu fico no caixa!') : T('Rosa, pode ir que eu fico no caixa!')); if (M.rosa) falaRapida(nomeCaixa(), T('Valeu, seu Raimundo! Bom fim de semana!')); }
+        else if (para === 'caixa1' && (de === 'caixa2' || (de == null && paiTarde()))) { const g = M.rosa && M.rosa.generico; falaRapida(T('Seu Raimundo'), g ? T('Pode ir, menina, que eu fico no caixa!') : T('Rosa, pode ir que eu fico no caixa!')); if (M.rosa) falaRapida(nomeCaixa(), T('Valeu, seu Raimundo! Bom fim de semana!')); }
         return;
       }
       if (chave !== 'cadu') return;
       if (para === 'caixa2') falaRapida(T('Cadu'), T('Vou fechar o caixa aqui do fundo. Fico até as 15h!'));
       else if (para === 'caixa1' && de === 'caixa2') { const g = M.rosa && M.rosa.generico; falaRapida(T('Cadu'), g ? T('Pode ir! Eu assumo o caixa.') : T('Rosa, pode ir! Eu assumo o caixa.')); if (M.rosa) falaRapida(nomeCaixa(), T('Valeu, Cadu! Até amanhã!')); }
       else if (para === 'libera') falaRapida(T('Cadu'), T('Cheguei! Às 22h eu fecho com você.'));
-      else if (para === null && de === 'caixa2') falaRapida(T('Cadu'), T('Tô indo nessa! Volto às 21h50 pra fechar com você.'));
+      else if (para === null && de === 'caixa2') falaRapida(T('Cadu'), jogadorTrabalhaHoje() ? T('Tô indo nessa! Volto às 21h50 pra fechar com você.') : T('Tô indo! Meu pai assume o caixa agora.'));
     }
     // poses de trabalho (por cima da pose normal do poseAtor, que já rodou neste quadro)
     function posesTrabalho() {
@@ -933,10 +940,17 @@
       { p: 'E aí, você joga bola?', novo: true, a: ['Sempre que dá!', 'Que massa! Eu sou péssimo no gol, haha. Mas adoro assistir.'], b: ['Tô meio parado.', 'Volta! Tem racha no society toda segunda e quarta.'], c: ['Jogo. Melhor que você, com certeza.', 'Eita... tá bom então, craque.'] },
       { p: 'Sabia que eu guardei os óculos daquela época? De lembrança.', salvou: true, a: ['Sério? Que demais!', 'Sério! Eles me lembram que tem gente boa por aí.'], b: ['Ainda servem?', 'Nem a pau, haha. Mas ficam na gaveta.'], c: ['Guardou aqueles óculos ridículos? Que coisa de nerd.', 'Ah... é. Coisa de nerd. Esquece.'] },
       { p: 'O que você tá achando da cidade?', a: ['Muito boa!', 'Né? Aqui todo mundo se conhece.'], b: ['Diferente...', 'Logo você se acostuma. E qualquer coisa, tô aqui.'], c: ['Um tédio. Igual esse mercado.', 'Poxa... desculpa não ser tão emocionante assim.'] },
-      { p: 'Meu pai quer abrir uma filial na cidade grande um dia. Já pensou?', a: ['Que demais!', 'Né? Mas por enquanto é só sonho, haha.'], b: ['Dá muito trabalho, hein.', 'Nem me fala. Só de pensar já cansa.'], c: ['Com esse mercadinho? Esquece.', 'Valeu pelo apoio... sério.'] },
+      { p: 'Sabe o que eu queria um dia? Um comércio só meu. Não esse do meu pai... um meu.', a: ['Você ia ser um ótimo dono!', 'Você acha? Eu fico vermelho só de ouvir, haha.'], b: ['Dá muito trabalho, hein.', 'Dá. Mas eu já tenho até um caderno de planos.'], c: ['Com essa timidez? Esquece.', 'Valeu pelo apoio... sério.'] },   // (7.6.19) o sonho é DELE, não do pai
       { p: 'Se precisar de alguma coisa do mercado, me chama que eu separo pra você.', a: ['Valeu, Cadu!', 'Tamo junto!'], b: ['Tem desconto pra amigo?', 'Hmm... vou ver com o meu pai, haha.'], c: ['Não preciso de favor seu.', 'Tá... só tava tentando ajudar.'] },
     ];
     for (const [k, v] of Object.entries({
+      'Sabe o que eu queria um dia? Um comércio só meu. Não esse do meu pai... um meu.': ['You know what I want someday? A business of my own. Not my dad’s... mine.', '¿Sabes qué querría algún día? Un negocio solo mío. No el de mi papá... uno mío.', 'Sai cosa vorrei un giorno? Un’attività tutta mia. Non quella di mio padre... una mia.', 'Tu sais ce que je voudrais un jour ? Un commerce rien qu’à moi. Pas celui de mon père... le mien.'],
+      'Você ia ser um ótimo dono!': ['You’d be a great owner!', '¡Serías un dueño excelente!', 'Saresti un ottimo titolare!', 'Tu serais un super patron !'],
+      'Você acha? Eu fico vermelho só de ouvir, haha.': ['You think so? I turn red just hearing it, haha.', '¿Te parece? Me pongo colorado solo de oírlo, jaja.', 'Dici? Divento rosso solo a sentirlo, haha.', 'Tu crois ? Je rougis rien qu’à l’entendre, haha.'],
+      'Dá. Mas eu já tenho até um caderno de planos.': ['It is. But I already have a whole notebook of plans.', 'Sí. Pero ya tengo hasta un cuaderno de planes.', 'Sì. Ma ho già pure un quaderno di piani.', 'Oui. Mais j’ai déjà tout un carnet de projets.'],
+      'Com essa timidez? Esquece.': ['As shy as you are? Forget it.', '¿Con esa timidez? Olvídalo.', 'Con quella timidezza? Lascia perdere.', 'Avec ta timidité ? Laisse tomber.'],
+      'Tô indo! Meu pai assume o caixa agora.': ['I’m heading out! My dad’s taking over the register now.', '¡Me voy! Mi papá se encarga de la caja ahora.', 'Vado! Adesso alla cassa c’è mio padre.', 'J’y vais ! Mon père prend la caisse maintenant.'],
+      'Sábado e domingo eu fico sozinho aqui. O Cadu pesca de manhã cedinho no Lago do Sapo Cururu e depois vai cuidar das coisas dele. Desde pequeno é assim!': ['On Saturdays and Sundays I’m here on my own. Cadu fishes early in the morning at Sapo Cururu Lake and then goes off to take care of his own things. He’s been like that since he was little!', 'Sábados y domingos me quedo solo aquí. Cadu pesca tempranito en el Lago del Sapo Cururu y después se va a ocuparse de sus cosas. ¡Desde chico es así!', 'Il sabato e la domenica sto qui da solo. Cadu pesca di buon mattino al Lago del Sapo Cururu e poi va a occuparsi delle sue cose. È così da quando era piccolo!', 'Le samedi et le dimanche, je suis seul ici. Cadu pêche tôt le matin au lac du Sapo Cururu et ensuite il s’occupe de ses affaires. Il est comme ça depuis tout petit !'],
       'Passa aqui sempre que precisar de alguma coisa!': ['Come by whenever you need anything!', '¡Pasa por aquí cuando necesites algo!', 'Passa di qui quando ti serve qualcosa!', 'Passe ici quand tu as besoin de quelque chose !'],
       'E aí, você joga bola?': ['So, do you play football?', 'Y bueno, ¿juegas al fútbol?', 'Allora, giochi a calcio?', 'Alors, tu joues au foot ?'],
       'Que massa! Eu sou péssimo no gol, haha. Mas adoro assistir.': ['Awesome! I’m terrible in goal, haha. But I love watching.', '¡Qué bueno! Soy pésimo en el arco, jaja. Pero me encanta mirar.', 'Forte! In porta sono un disastro, haha. Ma adoro guardare.', 'Trop bien ! Je suis nul dans les buts, haha. Mais j’adore regarder.'],
@@ -1016,15 +1030,19 @@
         }
         const ab = api.falaAmizade ? api.falaAmizade('cadu') : null;
         if (ab && ab.est === 'corte') { if (ab.l) await api.fala('cadu', ab.l); fim(); return; }   // -80: ele não conversa mais com você
-        if (api.recusaPapo && await api.recusaPapo('cadu')) { fim(); return; }   // já conversaram 2 vezes hoje
-        const P = PAPOS_CADU.filter((q) => (!q.salvou || salvou) && (!q.novo || !salvou)), Q = P[(dm.papo | 0) % P.length]; dm.papo = (dm.papo | 0) + 1;
+        const papoMercado = async () => {
+          if (api.recusaPapo && await api.recusaPapo('cadu')) { fim(); return; }   // já conversaram 2 vezes hoje
+          const P = PAPOS_CADU.filter((q) => (!q.salvou || salvou) && (!q.novo || !salvou)), Q = P[(dm.papo | 0) % P.length]; dm.papo = (dm.papo | 0) + 1;
+          await api.fala('cadu', T(Q.p));
+          const r = await Escolha.mostrar(T(Q.p), [T(Q.a[0]), T(Q.b[0]), T(Q.c[0])]);   // uma caixa só, embaixo: a pergunta com as respostas
+          if (r === 2) { await api.fala('jog', T(Q.c[0])); grosso('cadu'); await api.fala('cadu', T(Q.c[1])); fim(); return; }
+          const R = r === 1 ? Q.b : Q.a; await api.fala('jog', T(R[0])); await api.fala('cadu', T(R[1]));
+          if (api.papoAmizade) api.papoAmizade('cadu', 2);               // conversar com ele aproxima (uma vez por dia)
+          fim();
+        };
         if (ab && ab.l) await api.fala('cadu', ab.l);
-        await api.fala('cadu', T(Q.p));
-        const r = await Escolha.mostrar(T(Q.p), [T(Q.a[0]), T(Q.b[0]), T(Q.c[0])]);   // uma caixa só, embaixo: a pergunta com as respostas
-        if (r === 2) { await api.fala('jog', T(Q.c[0])); grosso('cadu'); await api.fala('cadu', T(Q.c[1])); fim(); return; }
-        const R = r === 1 ? Q.b : Q.a; await api.fala('jog', T(R[0])); await api.fala('cadu', T(R[1]));
-        if (api.papoAmizade) api.papoAmizade('cadu', 2);               // conversar com ele aproxima (uma vez por dia)
-        fim(); return;
+        if (caduMod() && caduMod().conversar && M.cadu) { await caduMod().conversar('mercado', M.cadu, { papo: papoMercado }); fim(); return; }   // (7.6.19) o menu: conversar, jogar bola, sair, namoro
+        await papoMercado(); return;
       }
       if (!dm.apresentou) {
         if (salvou) {
@@ -1082,7 +1100,7 @@
         await api.fala('pai', T('Opa, tudo bom? Eu sou o Raimundo, o dono do mercado. Seja bem-vindo!'));
         if (dm.conheceu || dm.apresentou) await api.fala('pai', T('Você é amigo do Cadu, né? Ele fala muito de você.'));
         else await api.fala('pai', T('Durante a semana quem cuida daqui comigo é o meu filho, o Cadu.'));
-        await api.fala('pai', T('Sábado e domingo eu fico sozinho. O Cadu vai pescar no Lago do Sapo Cururu, das 6h às 20h. Desde pequeno é assim!'));
+        await api.fala('pai', caduMod() ? T('Sábado e domingo eu fico sozinho aqui. O Cadu pesca de manhã cedinho no Lago do Sapo Cururu e depois vai cuidar das coisas dele. Desde pequeno é assim!') : T('Sábado e domingo eu fico sozinho. O Cadu vai pescar no Lago do Sapo Cururu, das 6h às 20h. Desde pequeno é assim!'));
         if (ehMeuEmprego()) await api.fala('pai', T('E fim de semana não tem turno, viu? Descansa, que segunda o caixa te espera.'));
         dm.paiConheceu = true; api.gravar(d.ponto || 'chegada'); Dialogo.esconder(); return;
       }

@@ -2538,9 +2538,42 @@
       Object.assign(P, { etapa: 'contratado', galaVista: false, comemorou: false, pagoPremios: false });
       M.filaMsg.push(['nova', { n: T1.n, sobem: R.sobem, caem: R.caem, subimos, caimos, div: T1.divNosso, base: (C.base | 0) + (C.extra | 0) }]);
     }
+    // ---- (7.6.19) A CHEGADA NO ESTÁDIO: de vez em quando (4 em 10 jogos; logo depois de um, 1,5 em 10) um torcedor no gradil pede
+    //   autógrafo e o jogador assina a camisa com o dedo (autografos.js, baixado só quando acontece). O torcedor fala do que viu de
+    //   verdade nos últimos jogos (os gols e como foram, as assistências, a derrota, a nota, a seca). A resposta mexe na popularidade.
+    function ctxAutografo(pv, jn) {
+      const P = pro(), d = dados(), t = clube(), tm = timeMotor(t), adv = jn.c === P.clube ? jn.f : jn.c, H = P.hist || [], h = H[H.length - 1] || null;
+      const nomeT = (k) => (TIME_DE[k] ? TIME_DE[k].nome : '');
+      const tipoAdv = {};
+      for (const x of H.slice(-3)) for (const g of String(x.gt || '').split(',')) if (g && g !== 'normal') tipoAdv[g] = nomeT(x.adv);
+      const ult = h ? { g: h.g | 0, a: h.a | 0, nota: Math.round((+h.nota || 6) * 10) / 10, perdeu: h.pen ? h.pen[0] < h.pen[1] : h.nos < h.eles, adv: nomeT(h.adv) } : null;
+      const E = P.est || { j: 0, g: 0, a: 0 }, ult3 = H.slice(-3);
+      const par = d.namorando ? { nome: 'Lúcia', fem: true } : d.joao && d.joao.namorando ? { nome: 'João', fem: false } : d.julia && d.julia.namorando ? { nome: 'Júlia', fem: true }
+        : d.carla && d.carla.namorando ? { nome: 'Carla', fem: true } : d.rosa && d.rosa.namorando ? { nome: 'Rosa', fem: true } : null;
+      const tAdv = TIME_DE[adv], uniAdv = tAdv ? timeMotor(tAdv).uniforme : null;
+      return { nome: nomeJ(), fem: typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F', h: pv.v.h,
+        clube: { nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { nome: nomeT(adv), uni: uniAdv },
+        ult, tipoAdv, temp: { j: E.j | 0, g: E.g | 0, a: E.a | 0 }, seca: ult3.length >= 3 && ult3.every((x) => !(x.g > 0)), parceiro: par,
+        vistos: ((P.autog && P.autog.vistos) || []).slice(), onibus: () => modeloOnibus(t),
+        numero: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.numero) || 10, nomeCamisa: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || nomeJ() };
+    }
+    async function chegadaEstadio(pv, jn, forcar) {
+      const P = pro(), A = (P.autog = P.autog || { vistos: [], ult: -9, n: 0 }), nJ = (P.est && P.est.j) | 0;
+      if (!forcar && Math.random() >= (A.ult === nJ - 1 ? 0.15 : 0.4)) return null;
+      if (!api.entrarLugarExtra || !clube()) return null;
+      let mod = null; try { mod = await Fases.carregar('autografos'); } catch (e) { console.warn('[Brasileirão B] autografos.js não veio:', e); return null; }
+      if (!mod || !mod.cena) return null;
+      const r = await mod.cena(Object.assign({}, api, { T: (k) => T(k), Dialogo, Escolha }), typeof forcar === 'object' ? Object.assign(ctxAutografo(pv, jn), forcar) : ctxAutografo(pv, jn));
+      if (!r) return null;
+      A.ult = nJ; A.n = (A.n | 0) + 1; A.vistos.push(r.id); if (A.vistos.length > 12) A.vistos.shift();
+      if (r.pop) popularidade.somar(P.clube, r.pop, r.pop > 0 ? 'autógrafo com carinho' : 'autógrafo com pressa');
+      gravar();
+      return r;
+    }
     async function partidaDoDia(pv) {
       const v = pv.v, T0 = temp(), jn = jogoNosso(T0, v), P = pro(), d = dados(), nosso = P.clube, adv = jn.c === nosso ? jn.f : jn.c;
       d.hora = Math.max(d.hora, v.h - 0.3);
+      try { await chegadaEstadio(pv, jn); } catch (e) { console.warn('[Brasileirão B] chegada no estádio:', e); }   // (7.6.19) às vezes um torcedor pede autógrafo
       api.sairParaPartida();
       const esc = escalacao();
       await telaPreJogo(v, jn, esc);
@@ -2596,7 +2629,7 @@
       const E = (P.est = P.est || { j: 0, tit: 0, g: 0, a: 0, nota: 0, bons: 0, min: 0, v: 0 });
       const min = esc.titular ? 90 : 90 - esc.entra;
       E.j++; if (esc.titular) E.tit++; E.g += gols; E.a += ass; E.nota = r1(E.nota + nota); if (bom) E.bons++; E.min += min; if (venceu) E.v++;
-      (P.hist = P.hist || []).push({ i: pv.i, comp: v.comp, adv, casa, nos, eles, pen, nota, g: gols, a: ass, tit: esc.titular, min });
+      (P.hist = P.hist || []).push({ i: pv.i, comp: v.comp, adv, casa, nos, eles, pen, nota, g: gols, a: ass, tit: esc.titular, min, gt: ((st.golTipos || []).join(',')) || undefined });   // (7.6.19) gt: como foram os gols (os torcedores lembram)
       if (P.hist.length > 60) P.hist.shift();
       try { const K = api.carreira(); K.pro = K.pro || { j: 0, g: 0, a: 0, bons: 0 }; K.pro.j++; K.pro.g += gols; K.pro.a += ass; if (nota >= 8) K.pro.bons++; } catch (e) { /* nada */ }
       if (r) try { if (api.evoluirPartida) api.evoluirPartida(r); } catch (e) { console.warn('[Brasileirão B] evolução:', e); }   // (7.1.14) as habilidades e os espectros, como nas outras partidas
@@ -3049,7 +3082,7 @@
       tickMensagens(dt);
     }
     return { tick, alvos, popularidade, presente, _M: M,
-      _fns: { tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
+      _fns: { chegadaEstadio, ctxAutografo, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }
 
   // ============================================================================================ A CARTA (o quarto, fase2.js)
