@@ -30,8 +30,9 @@
        (sábado, 17h) · 2º jantar na casa dele (domingo, 19h) · 3º vaga-lumes no deque do lago (sexta, 20h) · do 4º em diante,
        o píer sem falas. Dar bolo: −20 (o 2º fecha a porta).
      · PEDIR EM NAMORO (qualquer pessoa, 100 e a cena dos 100 sem grosseria). Namorando outra pessoa, ele recusa.
-     · A CASA DELE: dá para entrar com 100 corações ou namorando (as mesmas regras da casa da Lúcia), se ele estiver em casa e
-       acordado. Lá dentro ele faz a rotina de casa do dia (notebook, quadro de planos, bancada de iscas, aquário, cozinha, sofá).
+     · A CASA DELE: dá para entrar com 60 corações ou namorando, se ele estiver em casa (acordado ou dormindo). Lá dentro ele faz a
+       rotina de casa do dia (notebook, quadro de planos, bancada de iscas, aquário, cozinha, sofá) e dorme no quarto (7.6.22: o quarto
+       agora aparece, a oeste da sala: a cama, o pôster do tucunaré, o mural do quiosque). Dormindo, "Falar" só avisa que não pode.
    O RACHA: pelo "Conversar" dá para chamar para jogar. Ele diz que é péssimo e que só ficava no gol; dá para insistir. Joga NO GOL
    do nosso time (no lugar do Tiago no sintético e do Duda no futsal), muito mal no começo, melhorando a cada jogo (habCadu). Depois
    do jogo: sem tomar gol, ele fica muito feliz; tomou e ganhamos, pede desculpa e comemora; perdemos, "eu disse que era péssimo".
@@ -672,7 +673,7 @@
     function alvos(v) {
       const s = S(); if (M.cena || s.dentro) return;
       const c = CA(), hoje = dia(), h = dd().hora, Pc = portaC();
-      // a porta da casa dele: o 2º encontro (o jantar) ou entrar (100 corações ou namorando)
+      // a porta da casa dele: o 2º encontro (o jantar) ou entrar (60 corações ou namorando)
       if (Pc) {
         const E = encontroDoDia(hoje);
         if (E && E.lugar === 'casa' && h >= E.hora - 0.25 && h < E.hora + 1.5) v.push({ x: Pc.C.sx, z: Pc.C.sz, r: 1.8, txt: T(TX.bater), fn: () => encontro(E), y: 2.8, pri: true });
@@ -819,7 +820,7 @@
       const d = ds(), h = dd().hora; let k = (dsAlvo - d + 7) % 7; if (k === 0 && h >= horaE - 1.5) k = 7;
       let n = dia() + k; const c = CA();
       for (const C of [c.convite30, c.convite60, c.convite100]) if (C && C.dia === n) n += 7;   // o dia de uma cena fica livre
-      return n;
+      return semP(n, horaE - 0.75, horaE + 2);                        // (7.6.21) nem dia de jogo
     }
     async function chamarSair() {
       const c = CA();
@@ -840,6 +841,7 @@
         role: X('Sábado, 17h, no píer. O resto a gente inventa.', 'Saturday, 5 PM, at the pier. We’ll make up the rest.', 'Sábado, 17h, en el muelle. Lo demás lo inventamos.', 'Sabato, alle 17, al pontile. Il resto lo inventiamo.', 'Samedi, 17 h, au ponton. Le reste, on l’invente.'),
       };
       await fala('cadu', tt(LUG[lugarE]));
+      if (M.pulou) await fala('cadu', api.avisoSemanaComJogo(M.pulouDia));          // (7.6.21) essa semana tem jogo: é na seguinte
       if (hoje) await fala('cadu', tt(X('...E é hoje! Ainda dá tempo.', '...And it’s today! There’s still time.', '...¡Y es hoy! Todavía hay tiempo.', '...Ed è oggi! C’è ancora tempo.', '...Et c’est aujourd’hui ! On a encore le temps.')));
       c.encontro = { lugar: lugarE, dia: diaE, hora: HORA_ENC[lugarE], feito: false }; mudouAgenda(); gravar(); mostrarMissaoC();
     }
@@ -856,6 +858,16 @@
       if (!s.missao || ehMissaoC(s.missao)) { s.missao = textoMissao(E); api.mostrarMissao(); }
       if (E.dia === dia()) marcaDoEncontro(E);
     }
+    // (7.6.21) DIA DE JOGO (Série B, várzea, torneio): o convite/encontro vai para a mesma data da semana seguinte sem jogo naquele
+    //   horário (o texto continua certo: é o mesmo dia da semana) e, se o jogo aparecer depois, o NPC remarca pelo celular.
+    const semP = (n, h0, h1) => { const n2 = api.semPartida ? api.semPartida(n, h0, h1) : n; M.pulou = n2 !== n; M.pulouDia = n2; return n2; };
+    const avisoP = () => (M.pulou && api.avisoSemanaComJogo ? ' ' + api.avisoSemanaComJogo(M.pulouDia) : '');
+    function remarcarJogos(obj, lista, nome, depois) {                   // lista: [[chave, chaveCena, h0, h1], ...] · encontro: h0/h1 da hora dele
+      if (!api.remarcarPorPartida || dd().hora < 8 || dd().hora >= 22) return false;
+      for (const [k, ck, a, b] of lista) if (!(ck && obj[ck]) && obj[k] && api.remarcarPorPartida(obj[k], a, b, nome)) { M.ultMsg = performance.now(); if (depois) depois(); return true; }
+      const E = obj.encontro; if (E && !E.feito && typeof E.hora === 'number' && api.remarcarPorPartida(E, E.hora - 0.75, E.hora + 2, nome)) { M.ultMsg = performance.now(); if (depois) depois(); return true; }
+      return false;
+    }
     // os compromissos: o encontro (o bolo), as mensagens das três cenas e o recado do começo da obra
     function checarCompromissos() {
       const s = S(), c = CA(), d = dd(), hoje = dia(), h = d.hora;
@@ -866,6 +878,7 @@
       if (E && !E.feito && E.dia === hoje && h > E.hora - 2 && !ehMissaoC(s.missao)) mostrarMissaoC();
       missoes();
       if (M.ultMsg > performance.now() - 15000 || M.depois) return;   // nem logo depois de uma cena, nem com ele do lado depois do jogo
+      if (remarcarJogos(c, [['convite30', 'cena30', 14.3, 16], ['convite60', 'cena60', 21.4, 22.95], ['convite100', 'cena100', 16.4, 19.6]], nomeC(), () => { mudouAgenda(); gravar(); })) return;   // (7.6.21)
       const msgOk = h >= 9 && h < 21;
       if (c.obra && hoje >= c.obra && !c.msgObra && msgOk && !c.cena100) {
         c.msgObra = true; M.ultMsg = performance.now(); gravar();
@@ -878,20 +891,20 @@
         if (c[cenaK] || val < limiar || !msgOk) return false;
         if (C && !(C.dia < hoje || (C.dia === hoje && h >= hFim))) return false;
         if (C) somarC(-10);                                               // não apareceu: ele fica chateado (de leve) e marca de novo
-        c[chave] = { dia: diaFn() }; M.ultMsg = performance.now(); mudouAgenda(); gravar();
-        if (C) api.mensagemCelular(nomeC(), tt(deNovo)); else api.mensagemCelular(nomeC(), tt(txt1), tt(txt2));
+        M.pulou = false; c[chave] = { dia: diaFn() }; M.ultMsg = performance.now(); mudouAgenda(); gravar();
+        const av = avisoP(); if (C) api.mensagemCelular(nomeC(), tt(deNovo) + av); else api.mensagemCelular(nomeC(), tt(txt1), tt(txt2) + av);
         return true;
       };
-      const proxDs = (alvo, min) => { let k = (alvo - ds() + 7) % 7; if (k < (min || 1)) k += 7; let n = hoje + k; if (c.encontro && !c.encontro.feito && c.encontro.dia === n) n += 7; return n; };
-      if (convite('convite30', 'cena30', 30, 16, () => proxDs(5, 1),
+      const proxDs = (alvo, min, h0, h1) => { let k = (alvo - ds() + 7) % 7; if (k < (min || 1)) k += 7; let n = hoje + k; if (c.encontro && !c.encontro.feito && c.encontro.dia === n) n += 7; return h0 == null ? n : semP(n, h0, h1); };
+      if (convite('convite30', 'cena30', 30, 16, () => proxDs(5, 1, 14.3, 16),
         X('Oi, {0}. É o Cadu. Tem uma coisa que eu nunca mostrei pra ninguém e queria mostrar pra você.', 'Hi, {0}. It’s Cadu. There’s something I’ve never shown anyone and I’d like to show you.', 'Hola, {0}. Soy Cadu. Hay algo que nunca le mostré a nadie y quería mostrártelo.', 'Ciao, {0}. Sono Cadu. C’è una cosa che non ho mai mostrato a nessuno e vorrei mostrarla a te.', 'Salut, {0}. C’est Cadu. Il y a un truc que je n’ai jamais montré à personne et je voudrais te le montrer.'),
         X('Sábado, 15h, no meu banco da praça? O da beira da avenida.', 'Saturday, 3 PM, on my bench in the square? The one by the avenue.', '¿Sábado, 15h, en mi banco de la plaza? El que está junto a la avenida.', 'Sabato, alle 15, sulla mia panchina in piazza? Quella sul bordo del viale.', 'Samedi, 15 h, sur mon banc de la place ? Celui au bord de l’avenue.'),
         X('Te esperei na praça... tudo bem, eu contei gente sozinho. Sábado que vem, 15h? Eu ainda quero te mostrar.', 'I waited for you in the square... it’s okay, I counted people on my own. Next Saturday, 3 PM? I still want to show you.', 'Te esperé en la plaza... está bien, conté gente solo. ¿El sábado que viene, 15h? Todavía te lo quiero mostrar.', 'Ti ho aspettato in piazza... va bene, ho contato la gente da solo. Sabato prossimo, alle 15? Voglio ancora mostrartelo.', 'Je t’ai attendu sur la place... c’est pas grave, j’ai compté les gens tout seul. Samedi prochain, 15 h ? Je veux toujours te le montrer.|Je t’ai attendue sur la place... c’est pas grave, j’ai compté les gens tout seul. Samedi prochain, 15 h ? Je veux toujours te le montrer.'))) return;
-      if (c.cena30 && convite('convite60', 'cena60', 60, 22.95, () => proxDs(3, 1),
+      if (c.cena30 && convite('convite60', 'cena60', 60, 22.95, () => proxDs(3, 1, 21.4, 22.95),
         X('Eu vou contar pro meu pai. Do negócio. Quinta, quando ele fechar o mercado, às 22h.', 'I’m going to tell my dad. About the business. Thursday, when he closes the market, at 10 PM.', 'Le voy a contar a mi papá. Lo del negocio. El jueves, cuando cierre el almacén, a las 22h.', 'Lo dico a mio padre. Dell’attività. Giovedì, quando chiude il negozio, alle 22.', 'Je vais le dire à mon père. Pour le commerce. Jeudi, quand il fermera la supérette, à 22 h.'),
         X('Fica do meu lado? Na porta do mercado. Sozinho eu travo.', 'Will you stand by me? At the market door. On my own I freeze.', '¿Te quedas a mi lado? En la puerta del almacén. Solo me trabo.', 'Mi stai accanto? Alla porta del negozio. Da solo mi blocco.', 'Tu restes à côté de moi ? À la porte de la supérette. Tout seul, je bloque.'),
         X('Eu travei. Não falei nada pra ele. Quinta que vem, 22h, na porta do mercado... eu tento de novo. Com você lá, fica mais fácil.', 'I froze. I didn’t tell him anything. Next Thursday, 10 PM, at the market door... I’ll try again. It’s easier with you there.', 'Me trabé. No le dije nada. El jueves que viene, 22h, en la puerta del almacén... lo intento de nuevo. Contigo ahí es más fácil.', 'Mi sono bloccato. Non gli ho detto niente. Giovedì prossimo, alle 22, alla porta del negozio... ci riprovo. Con te lì è più facile.', 'J’ai bloqué. Je ne lui ai rien dit. Jeudi prochain, 22 h, à la porte de la supérette... je réessaie. Avec toi là-bas, c’est plus facile.'))) return;
-      if (c.cena60 && convite('convite100', 'cena100', 100, 19.6, () => proxDs(6, 2),
+      if (c.cena60 && convite('convite100', 'cena100', 100, 19.6, () => proxDs(6, 2, 16.4, 19.6),
         X('TÁ PRONTO. Eu não acredito que eu tô escrevendo isso. TÁ PRONTO.', 'IT’S READY. I can’t believe I’m typing this. IT’S READY.', 'ESTÁ LISTO. No puedo creer que estoy escribiendo esto. ESTÁ LISTO.', 'È PRONTO. Non ci credo che sto scrivendo questo. È PRONTO.', 'C’EST PRÊT. Je n’arrive pas à croire que j’écris ça. C’EST PRÊT.'),
         X('Domingo, 17h, na beira do lago. A inauguração. Traz fome!', 'Sunday, 5 PM, by the lake. The grand opening. Come hungry!', 'Domingo, 17h, a orillas del lago. La inauguración. ¡Ven con hambre!', 'Domenica, alle 17, in riva al lago. L’inaugurazione. Vieni con la fame!', 'Dimanche, 17 h, au bord du lac. L’inauguration. Viens le ventre vide !'),
         X('Você não veio na inauguração... Eu esperei pra cortar a fita. Domingo que vem, 17h, eu corto de verdade. Vem?', 'You didn’t come to the opening... I waited to cut the ribbon. Next Sunday, 5 PM, I’ll cut it for real. Will you come?', 'No viniste a la inauguración... Esperé para cortar la cinta. El domingo que viene, 17h, la corto de verdad. ¿Vienes?', 'Non sei venuto all’inaugurazione... Ho aspettato per tagliare il nastro. Domenica prossima, alle 17, lo taglio davvero. Vieni?|Non sei venuta all’inaugurazione... Ho aspettato per tagliare il nastro. Domenica prossima, alle 17, lo taglio davvero. Vieni?', 'Tu n’es pas venu à l’inauguration... J’ai attendu pour couper le ruban. Dimanche prochain, 17 h, je le coupe pour de vrai. Tu viens ?|Tu n’es pas venue à l’inauguration... J’ai attendu pour couper le ruban. Dimanche prochain, 17 h, je le coupe pour de vrai. Tu viens ?'))) return;
@@ -1387,7 +1400,8 @@
 
     // ================================================================ A CASA DELE (por dentro): 8 x 7, sala, cozinha e o cantinho dos planos
     //   Norte: a cozinha (balcão, fogão, pia e geladeira), o QUADRO DE PLANOS e o AQUÁRIO do Peixoto. Oeste: a estante, a escrivaninha com o
-    //   notebook e a porta do quarto. Leste: a bancada de iscas com as varas na parede, a poltrona do pai e a foto do Cadu pequeno com o
+    //   notebook e a passagem para o QUARTO (7.6.22: o anexo a oeste, com a cama, o criado-mudo, o chapéu de pesca, o caniço na parede, o
+    //   pôster do tucunaré e o mural com os papéis do quiosque). Leste: a bancada de iscas com as varas na parede, a poltrona do pai e a foto do Cadu pequeno com o
     //   primeiro peixe. No meio: o sofá (de frente para a câmera), a mesinha e o tapete. Sul: a porta, a mesa redonda de jantar.
     const CASA = {
       W: 8, D: 7, H: 2.8,
@@ -1398,7 +1412,7 @@
       notebook: { x: -3.0, z: 0.2, yaw: Math.PI, h: 0.5, ap: { x: -2.2, z: 0.9 } },
       sofa: { x: 0.15, z: 0.25, yaw: -Math.PI / 2, h: 0.46, ap: { x: 0.15, z: 1.75 } },
       janta: { x: -2.85, z: 2.0, yaw: 0, h: 0.5, ap: { x: -2.85, z: 1.2 } },
-      quarto: { x: -3.45, z: 2.75, ap: { x: -2.7, z: 2.9 } },
+      dorme: { x: -5.5, z: 0.2, cama: true, ap: { x: -4.42, z: 1.6 }, beira: { x: -5.05, z: 1.35, yaw: 0, h: 0.48 }, via: [{ x: -0.9, z: 2.8 }, { x: -4.25, z: 2.75 }] },   // (7.6.22) a cama, no quarto (o anexo a oeste)
       hall: { x: 0, z: 1.75 },
     };
     // a rotina de casa de cada dia: [até que horas, atividade] (só vale nas horas em que a agenda diz que ele está em casa)
@@ -1444,8 +1458,36 @@
       const chao = new THREE.Mesh(geo, guardar(new THREE.MeshLambertMaterial({ map: tex }))); chao.rotation.x = -Math.PI / 2; grupo.add(chao);
       const PAR = '#dce6d8';
       Gc.quad([x0, 0, z0], [x1, 0, z0], [x1, H, z0], [x0, H, z0], PAR, [0, 0, 1]); Gc.quad([x1, 0, z1], [x0, 0, z1], [x0, H, z1], [x1, H, z1], PAR, [0, 0, -1]);
-      Gc.quad([x0, 0, z1], [x0, 0, z0], [x0, H, z0], [x0, H, z1], PAR, [1, 0, 0]); Gc.quad([x1, 0, z0], [x1, 0, z1], [x1, H, z1], [x1, H, z0], PAR, [-1, 0, 0]);
-      Gc.box(W - 0.1, 0.14, 0.05, '#5a4030', 0, 0, z0 + 0.03); Gc.box(0.05, 0.14, D - 0.1, '#5a4030', x0 + 0.03, 0, 0); Gc.box(0.05, 0.14, D - 0.1, '#5a4030', x1 - 0.03, 0, 0);
+      Gc.quad([x1, 0, z0], [x1, 0, z1], [x1, H, z1], [x1, H, z0], PAR, [-1, 0, 0]);
+      Gc.box(W - 0.1, 0.14, 0.05, '#5a4030', 0, 0, z0 + 0.03); Gc.box(0.05, 0.14, D - 0.1, '#5a4030', x1 - 0.03, 0, 0);
+      // (7.6.22) o QUARTO: um anexo a oeste (de XA a x0, de ZQ ao sul) e a parede oeste da sala vira a divisória, com a passagem em z 2,3–3,2
+      const XA = -6.6, ZQ = 0.2, QW = x0 - XA, QD = z1 - ZQ, PQ = '#e4ecf4';
+      Gc.quad([x0, 0, ZQ], [x0, 0, z0], [x0, H, z0], [x0, H, ZQ], PAR, [1, 0, 0]); Gc.box(0.05, 0.14, ZQ - z0 - 0.05, '#5a4030', x0 + 0.03, 0, (z0 + ZQ) / 2);
+      for (const [a, b] of [[ZQ, 2.3], [3.2, z1]]) { Gc.box(0.1, H, b - a, PAR, x0, 0, (a + b) / 2); Gc.box(0.14, 0.14, b - a, '#5a4030', x0, 0, (a + b) / 2); R.col.push({ x0: x0 - 0.06, x1: x0 + 0.06, z0: a, z1: b }); }
+      Gc.box(0.1, H - 2.15, 0.9, PAR, x0, 2.15, 2.75); Gc.box(0.16, 0.06, 1.02, '#5b3a22', x0, 2.1, 2.75); for (const zz of [2.3, 3.2]) Gc.box(0.16, 2.12, 0.06, '#5b3a22', x0, 0, zz);   // o batente da passagem
+      { const g2 = guardar(new THREE.PlaneGeometry(QW, QD)), u2 = g2.attributes.uv; for (let i = 0; i < u2.count; i++) u2.setXY(i, u2.getX(i) * QW / 2.4, u2.getY(i) * QD / 2.4); const ch2 = new THREE.Mesh(g2, chao.material); ch2.rotation.x = -Math.PI / 2; ch2.position.set(XA + QW / 2, 0, ZQ + QD / 2); grupo.add(ch2); }
+      Gc.quad([XA, 0, ZQ], [x0, 0, ZQ], [x0, H, ZQ], [XA, H, ZQ], PQ, [0, 0, 1]); Gc.quad([XA, 0, z1], [XA, 0, ZQ], [XA, H, ZQ], [XA, H, z1], PQ, [1, 0, 0]); Gc.quad([x0, 0, z1], [XA, 0, z1], [XA, H, z1], [x0, H, z1], PQ, [0, 0, -1]);
+      Gc.box(QW - 0.1, 0.14, 0.05, '#3a5a7a', XA + QW / 2, 0, ZQ + 0.03); Gc.box(0.05, 0.14, QD - 0.1, '#3a5a7a', XA + 0.03, 0, ZQ + QD / 2);
+      R.lim.x0 = XA + 0.3; R.col.push({ x0: XA - 1, x1: x0 - 0.06, z0: z0 - 1, z1: ZQ + 0.02 });   // o que não é quarto, a oeste
+      // a cama (cabeceira no norte), o criado-mudo, o chapéu de pesca, o caniço na parede, o pôster do tucunaré, o mural do quiosque, o tapete
+      const BX = CASA.dorme.x, BZ = ZQ + 1.0, BW = 0.95, BL = 2.0;
+      Gc.box(BW + 0.04, 0.22, BL, '#5b3a22', BX, 0.08, BZ); for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) Gc.box(0.06, 0.08, 0.06, '#5b3a22', BX + dx * (BW / 2 - 0.02), 0, BZ + dz * (BL / 2 - 0.04));
+      Gc.box(BW - 0.04, 0.18, BL - 0.06, '#f2f2ee', BX, 0.3, BZ + 0.01); Gc.box(BW + 0.09, 0.205, BL * 0.66, '#3a6a8a', BX, 0.3, BZ + BL / 2 - BL * 0.33 + 0.006); Gc.box(BW + 0.03, 0.03, 0.12, '#f2f2ee', BX, 0.48, BZ + BL / 2 - BL * 0.66 + 0.04);
+      Gc.box(BW + 0.08, 0.95, 0.08, '#5b3a22', BX, 0, ZQ + 0.04); Gc.box(0.56, 0.11, 0.32, '#f2f2ee', BX, 0.48, ZQ + 0.27); R.col.push({ x0: BX - BW / 2 - 0.05, x1: BX + BW / 2 + 0.05, z0: ZQ, z1: ZQ + BL + 0.02 });
+      for (let i = 0; i < 4; i++) Gc.box(BW + 0.095, 0.012, 0.06, '#f2c230', BX, 0.506, BZ - 0.1 + i * 0.25);
+      Gc.box(0.46, 0.52, 0.4, '#6a4a2e', XA + 0.32, 0, ZQ + 0.3); Gc.box(0.48, 0.03, 0.42, '#5a3a22', XA + 0.32, 0.52, ZQ + 0.3); R.col.push({ x0: XA, x1: XA + 0.56, z0: ZQ, z1: ZQ + 0.52 });
+      Gc.box(0.12, 0.08, 0.06, '#2a2a2e', XA + 0.26, 0.55, ZQ + 0.24); Gc.box(0.07, 0.04, 0.01, '#3fb7b0', XA + 0.26, 0.57, ZQ + 0.275); Gc.box(0.2, 0.02, 0.26, '#3a8a6a', XA + 0.38, 0.55, ZQ + 0.34);   // o despertador (6h40) e a revista de pesca
+      // a mesinha de estudo (o caderno de gestão, a calculadora, o desenho do quiosque), a cadeira, o chapéu de pesca no gancho, o caniço no canto
+      Gc.box(0.55, 0.04, 0.9, '#8a5a2b', XA + 0.3, 0.72, 2.85); for (const [dx, dz] of [[-0.22, -0.4], [0.22, -0.4], [-0.22, 0.4], [0.22, 0.4]]) Gc.box(0.04, 0.72, 0.04, '#6a4428', XA + 0.3 + dx, 0, 2.85 + dz); R.col.push({ x0: XA, x1: XA + 0.6, z0: 2.38, z1: 3.32 });
+      Gc.box(0.22, 0.012, 0.3, '#2a64b8', XA + 0.26, 0.76, 2.62); Gc.box(0.2, 0.004, 0.28, '#f4f4ec', XA + 0.26, 0.772, 2.62); Gc.box(0.1, 0.02, 0.14, '#3a3a40', XA + 0.36, 0.76, 2.95); Gc.box(0.08, 0.004, 0.04, '#9fdc6a', XA + 0.36, 0.78, 2.91);
+      Gc.box(0.26, 0.006, 0.34, '#f8f6ee', XA + 0.24, 0.762, 3.12); Gc.box(0.12, 0.008, 0.02, '#c8352b', XA + 0.24, 0.768, 3.06); Gc.box(0.02, 0.008, 0.1, '#c8352b', XA + 0.19, 0.768, 3.12); Gc.box(0.02, 0.008, 0.1, '#c8352b', XA + 0.29, 0.768, 3.12);   // o desenho do quiosque
+      Gc.box(0.42, 0.05, 0.42, '#3a3a40', XA + 0.85, 0.44, 2.85); Gc.box(0.05, 0.5, 0.42, '#3a3a40', XA + 1.06, 0.49, 2.85); for (const [dx, dz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) Gc.box(0.04, 0.44, 0.04, '#2a2a2e', XA + 0.85 + dx, 0, 2.85 + dz); R.col.push({ x0: XA + 0.63, x1: XA + 1.07, z0: 2.63, z1: 3.07 });
+      Gc.box(0.08, 0.03, 0.03, '#9aa0a6', XA + 0.04, 1.62, 2.4); Gc.box(0.44, 0.025, 0.44, '#6a7a3a', XA + 0.24, 1.46, 2.4); Gc.box(0.24, 0.16, 0.24, '#7a8a44', XA + 0.24, 1.48, 2.4); Gc.box(0.25, 0.035, 0.25, '#4a5228', XA + 0.24, 1.5, 2.4); Gc.box(0.05, 0.05, 0.01, '#e8742a', XA + 0.3, 1.56, 2.525);   // o chapéu de pesca (aba larga, verde-oliva, a isca presa na faixa) no gancho
+      for (const zz of [0.75, 2.05]) Gc.box(0.07, 0.05, 0.04, '#5a4030', XA + 0.035, 2.06, zz); Gc.box(0.035, 0.035, 1.75, '#3a2a1a', XA + 0.06, 2.1, 1.4); Gc.box(0.06, 0.08, 0.07, '#9aa0a6', XA + 0.07, 2.04, 1.9); Gc.box(0.004, 0.004, 1.5, '#e8e8e8', XA + 0.075, 2.085, 1.3);   // o caniço deitado em dois suportes na parede oeste, acima do mural
+      quadroP(guardar(texCanvas(40, 20, (g) => { g.fillStyle = '#9ad0ec'; g.fillRect(0, 0, 40, 20); g.fillStyle = '#5aa0c8'; g.fillRect(0, 15, 40, 5); g.fillStyle = '#4f9a3f'; g.fillRect(8, 6, 20, 8); g.fillRect(6, 7, 2, 6); g.fillStyle = '#4f9a3f'; g.fillRect(28, 5, 2, 10); g.fillRect(30, 3, 3, 14); g.fillStyle = '#e8b830'; g.fillRect(9, 11, 18, 3); g.fillStyle = '#1c3a1c'; for (const x of [12, 17, 22]) g.fillRect(x, 6, 2, 6); g.fillStyle = '#e8742a'; g.fillRect(7, 8, 3, 3); g.fillStyle = '#111118'; g.fillRect(8, 9, 1, 1); g.fillStyle = '#c8352b'; g.fillRect(14, 3, 8, 3); g.fillStyle = '#f4f4ec'; g.fillRect(2, 1, 9, 2); })), 0.8, 0.4, BX, 1.62, ZQ + 0.02, 0);   // o pôster do tucunaré (o peixe deitado, com o rabo, o olho e as listras)
+      quadroP(guardar(texCanvas(32, 24, (g) => { g.fillStyle = '#b8864a'; g.fillRect(0, 0, 32, 24); g.fillStyle = '#6a4a2e'; g.fillRect(0, 0, 32, 1); g.fillRect(0, 23, 32, 1); for (const [x, y, c] of [[1, 2, '#f4f4ec'], [23, 2, '#9fdc6a'], [1, 14, '#f2e890'], [23, 14, '#f08080']]) { g.fillStyle = c; g.fillRect(x, y, 8, 7); g.fillStyle = '#5a6a8a'; g.fillRect(x + 1, y + 2, 6, 1); g.fillRect(x + 1, y + 4, 4, 1); g.fillStyle = '#c8352b'; g.fillRect(x + 3, y, 2, 1); } g.fillStyle = '#f8f6ee'; g.fillRect(10, 4, 12, 16); g.fillStyle = '#c8352b'; g.fillRect(11, 7, 10, 2); g.fillRect(12, 6, 8, 1); g.fillStyle = '#8a5a2b'; g.fillRect(12, 9, 1, 7); g.fillRect(19, 9, 1, 7); g.fillRect(11, 13, 10, 2); g.fillStyle = '#3a8a6a'; g.fillRect(13, 17, 6, 1); })), 0.8, 0.6, XA + 0.035, 1.5, 1.55, Math.PI / 2);   // o mural do quiosque (os papéis do plano)
+      { const tp = guardar(texCanvas(16, 16, (g) => { g.fillStyle = '#3a6a8a'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#4a7a9a'; g.fillRect(1, 1, 14, 14); g.fillStyle = '#3a6a8a'; for (let i = 2; i < 14; i += 3) g.fillRect(1, i, 14, 1); })); const tq = new THREE.Mesh(guardar(new THREE.PlaneGeometry(0.6, 1.0)), guardar(new THREE.MeshLambertMaterial({ map: tp }))); tq.rotation.x = -Math.PI / 2; tq.position.set(BX + 0.82, 0.006, 1.45); grupo.add(tq); }
+      { const g = new Geo(), cc = BL - 0.6; g.box(BW + 0.16, 0.3, cc * 0.55, '#2f5a7a', 0, 0, cc * 0.275); g.box(BW + 0.12, 0.34, cc * 0.45, '#2f5a7a', 0, 0, cc * 0.775); g.box(BW + 0.06, 0.5, 0.4, '#2f5a7a', 0, 0, cc - 0.2); g.box(BW + 0.16, 0.3, 0.04, '#2f5a7a', 0, -0.24, cc + 0.02); g.box(BW + 0.18, 0.32, 0.12, '#f2f2ee', 0, 0, 0.0); g.box(BW + 0.22, 0.06, 0.16, '#5a8aaa', 0, 0.3, 0.06); const cb = g.malha(MAT); cb.position.set(BX, 0.47, ZQ + 0.66); cb.visible = false; grupo.add(cb); R.casaCaduCob = cb; }
       // a porta de saída (sul) e o capacho
       const pz = z1 - 0.03;
       Gc.quad([0.62, 0, pz], [-0.62, 0, pz], [-0.62, 2.25, pz], [0.62, 2.25, pz], '#6a4428', [0, 0, -1]); Gc.box(1.4, 0.02, 0.8, '#3a6a8a', 0, 0, z1 - 0.55);
@@ -1481,8 +1523,7 @@
       Gc.box(0.16, 0.02, 0.22, '#2f7a4a', x0 + 0.42, 0.79, 0.72); Gc.box(0.06, 0.1, 0.06, '#e8742a', x0 + 0.3, 0.79, -0.25);   // o caderno de planos e a caneca de canetas
       Gc.box(0.44, 0.05, 0.44, '#3a3a40', -3.0, 0.45, 0.2); Gc.box(0.05, 0.55, 0.44, '#3a3a40', -2.78, 0.5, 0.2); Gc.box(0.06, 0.45, 0.06, '#2a2a30', -3.0, 0, 0.2);   // a cadeira
       // a porta do QUARTO (oeste, embaixo)
-      Gc.box(0.06, 2.12, 0.98, '#5b3a22', x0 + 0.035, 0, 2.75); Gc.box(0.04, 2.02, 0.86, '#8a5a2b', x0 + 0.07, 0.04, 2.75); Gc.box(0.05, 0.05, 0.05, '#d8c070', x0 + 0.1, 1.0, 2.4);
-      quadroP(guardar(texLetreiro('CADU', '#2a3f66', '#f4f4ec', 0.4, 0.12)), 0.4, 0.12, x0 + 0.1, 1.7, 2.75, Math.PI / 2);
+      quadroP(guardar(texLetreiro('CADU', '#2a3f66', '#f4f4ec', 0.4, 0.12)), 0.4, 0.12, x0 + 0.065, 2.36, 2.75, Math.PI / 2);   // (7.6.22) a placa em cima da passagem do quarto
       // ---- a BANCADA DE ISCAS (leste) com as varas penduradas e o banquinho
       Gc.box(0.6, 0.85, 1.6, '#7a5a3a', x1 - 0.32, 0, 0.05); Gc.box(0.64, 0.05, 1.66, '#5a3a22', x1 - 0.32, 0.85, 0.05); bloq(x1 - 0.32, 0.05, 0.66, 1.66);
       Gc.box(0.36, 0.1, 0.24, '#3a6a8a', x1 - 0.35, 0.9, -0.3); for (let i = 0; i < 5; i++) Gc.box(0.04, 0.03, 0.05, ['#f2c230', '#c8352b', '#3fb7b0', '#e86a9a', '#6cae3e'][i], x1 - 0.45 + i * 0.05, 1.0, -0.3);
@@ -1514,21 +1555,30 @@
       // plantas e a janela (noite) entre a cozinha e o quadro
       for (const [x, z] of [[x0 + 0.4, -0.72], [x1 - 0.45, z1 - 0.45], [x0 + 0.45, 1.2]]) { Gc.box(0.3, 0.32, 0.3, '#c8682a', x, 0, z); Gc.box(0.46, 0.5, 0.46, '#4f8a3a', x, 0.32, z); bloq(x, z, 0.4, 0.4); }
       grupo.add(Gc.malha(MAT));
-      R.casaCadu = { peixes, iJan };
+      R.casaCadu = { peixes, iJan, cob: R.casaCaduCob };
       return R;
     }
     // ---- o Cadu lá dentro: a rotina de casa (anda entre os cantos pelo meio da sala)
-    function caduDentro(at) { const A = criarCadu(roupaCasa()); A.tipo = 'cena'; A.vel = 1.2; A.y = 0; registrarFala(A); return A; }
+    function caduDentro(at) { const A = criarCadu(roupaCasa()); A.tipo = 'caduCasa'; A.vel = 1.2; A.y = 0; registrarFala(A); return A; }   // (7.6.22) tipo próprio: com 'cena' o cidade.js zerava o andando a cada quadro e ele deslizava sem mexer as pernas
     const roupaCasa = () => { const E = CA().encontro; return E && !E.feito && E.lugar === 'casa' && E.dia === dia() ? 'encontro' : 'casual'; };
+    // (7.6.22) o caminho entre dois cantos passa pelo hall; o quarto tem o caminho próprio até a passagem (via)
+    function rotaCasa(P0, P1, fim) { const L = [P0.ap || P0].concat((P0.via || []).slice().reverse(), [CASA.hall], P1 ? (P1.via || []).concat([P1.ap || P1]) : [], P1 && !P1.cama && P1.ap ? [P1] : [], fim ? [fim] : []); return L.map((p) => ({ x: p.x, z: p.z })); }
     function irPara(A, at) {
       const P0 = CASA[A.at] || CASA.hall, P1 = CASA[at] || CASA.hall;
-      A.rotaD = [P0.ap || P0, CASA.hall, P1.ap || P1, P1].map((p) => ({ x: p.x, z: p.z })); A.indo = at;
+      A.rotaD = rotaCasa(P0, P1); A.indo = at;
       largarDentro(A);
     }
-    function largarDentro(A) { for (const k of ['livro', 'prato']) { if (A[k]) soltar(A[k]); A[k] = null; } A.sentado = false; A.poseFn = null; A.comendo = 0; A.y = 0; if (A.m) for (const b of [A.m.bracoE, A.m.bracoD]) if (b) { b.rotation.x = 0; b.rotation.z = 0; if (b.cotovelo) usarCotovelo(b, 0, 0); } }
+    function largarDentro(A) {
+      for (const k of ['livro', 'prato']) { if (A[k]) soltar(A[k]); A[k] = null; } A.sentado = false; A.poseFn = null; A.comendo = 0; A.y = 0; if (A.m) for (const b of [A.m.bracoE, A.m.bracoD]) if (b) { b.rotation.x = 0; b.rotation.z = 0; if (b.cotovelo) usarCotovelo(b, 0, 0); }
+      if (A.blob) A.blob.visible = true; const C = M.casa; if (C && C.R && C.R.casaCadu && C.R.casaCadu.cob) C.R.casaCadu.cob.visible = false;
+    }
+    // (7.6.22) deitado de costas na cama, debaixo do cobertor (a raiz do boneco fica no pé; o colchão em 0,48)
+    function poseDeitado(A, m, r) { const es = A.opt.escala || 1; r.rotation.z = Math.PI / 2; r.position.y = 0.48 + 0.09 * es; m.pernaE.rotation.z = m.pernaD.rotation.z = 0; usarJoelhos(m, 0, 0); m.corpo.rotation.z = 0; for (const b of [m.bracoE, m.bracoD]) { b.rotation.z = 0.06; b.rotation.x = 0; usarCotovelo(b, 0, 0); } if (m.cabecaLigada) usarCabeca(m, 0); }
+    function deitar(A) { const P = CASA.dorme; A.at = 'dorme'; A.indo = null; A.sentado = true; A.assento = 0.5; A.x = P.x; A.z = P.z + 0.2 + 1.8; A.yaw = A.yawAlvo = -Math.PI / 2; A.poseFn = poseDeitado; if (A.blob) A.blob.visible = false; const C = M.casa; if (C && C.R.casaCadu.cob) C.R.casaCadu.cob.visible = true; }
     function chegouEm(A, at) {
       const P = CASA[at]; A.at = at; A.indo = null; if (!P) return;
-      if (at === 'dorme' || at === 'quarto' || at === 'sai') return;
+      if (at === 'dorme') { deitar(A); return; }
+      if (at === 'sai') return;
       A.x = P.x; A.z = P.z; A.yaw = A.yawAlvo = P.yaw;
       if (P.h) { A.sentado = true; A.assento = P.h; A.y = 0; }
       if (at === 'sofa') { A.livro = noJoelho(A, livroMesh(), 1.3); A.poseFn = poseJoelhos; }
@@ -1546,14 +1596,20 @@
     function passoDentro(A, alvo, dt) {
       const dx = alvo.x - A.x, dz = alvo.z - A.z, d = Math.hypot(dx, dz); if (d < 0.06) { A.andando = false; return true; }
       const v = Math.min(d, A.vel * dt), J = S().jog, nx = A.x + dx / d * v, nz = A.z + dz / d * v;
-      if (Math.hypot(J.x - nx, J.z - nz) < 0.55 && Math.hypot(J.x - nx, J.z - nz) < Math.hypot(J.x - A.x, J.z - A.z)) { A.andando = false; A.espera = (A.espera || 0) + dt; A.yawAlvo = yawPara(dx, dz); if (A.espera < 1.4) return false; A.espera = 0; }
+      if (Math.hypot(J.x - nx, J.z - nz) < 0.55 && Math.hypot(J.x - nx, J.z - nz) < Math.hypot(J.x - A.x, J.z - A.z)) {
+        A.andando = false; A.espera = (A.espera || 0) + dt; A.yawAlvo = yawPara(dx, dz); if (A.espera < 1.0) return false; A.espera = 0;
+        // (7.6.22) o jogador parado no caminho: dá a volta por um lado livre (antes ficava preso no hall com o jogador na entrada)
+        const C = M.casa, col = C && C.R ? C.R.col : [], livre = (x, z) => !col.some((q) => x > q.x0 - 0.25 && x < q.x1 + 0.25 && z > q.z0 - 0.25 && z < q.z1 + 0.25) && Math.hypot(J.x - x, J.z - z) > 0.7;
+        const ux = dx / d, uz = dz / d; for (const lado of [1, -1]) { const ox = A.x - uz * lado * 0.75 + ux * 0.35, oz = A.z + ux * lado * 0.75 + uz * 0.35; if (livre(ox, oz)) { A.rotaD.unshift({ x: ox, z: oz }); break; } }
+        return false;
+      }
       A.x = nx; A.z = nz; A.yawAlvo = yawPara(dx, dz); A.andando = true; return false;
     }
     function entrou(nome, R) {
       if (nome !== 'casaCadu' || !R || !R.casaCadu) return;
       M.casa = { R, A: null };
       const at = atividadeCasa();
-      if (!M.encCasa && at && at !== 'dorme') { const A = M.casa.A = caduDentro(at); chegouEm(A, at); }
+      if (!M.encCasa && at) { const A = M.casa.A = caduDentro(at); chegouEm(A, at); }   // (7.6.22) dormindo também: deitado na cama
     }
     function saiu(nome) {
       if (nome && nome !== 'casaCadu') return;
@@ -1565,18 +1621,18 @@
       const s = S(), C = M.casa; if (!C || !s.dentro || s.dentro.nome !== 'casaCadu') return;
       const t = performance.now() / 1000; for (const [i, p] of (C.R.casaCadu.peixes || []).entries()) { p.position.x = 2.7 + Math.sin(t * (0.5 + i * 0.2) + i) * 0.42; p.rotation.y = Math.cos(t * (0.5 + i * 0.2) + i) > 0 ? 0 : Math.PI; }
       if (M.cena) return;
-      const A = C.A; if (!A) { const at = atividadeCasa(); if (at && at !== 'dorme') { C.A = caduDentro(at); C.A.x = 0; C.A.z = CASA.hall.z + 1.2; C.A.at = 'hall'; irPara(C.A, at); } return; }   // chegou em casa com o jogador lá dentro
+      const A = C.A; if (!A) { const at = atividadeCasa(); if (at) { C.A = caduDentro(at); C.A.x = 0; C.A.z = CASA.hall.z + 1.2; C.A.at = 'hall'; irPara(C.A, at); } return; }   // chegou em casa com o jogador lá dentro (e vai direto para a cama, se for a hora)
       if (A.fala) { A.andando = false; return; }
       const quer = atividadeCasa() || 'sai';
       if (A.indo) {
         const alvo = A.rotaD && A.rotaD[0];
         if (!alvo) { chegouEm(A, A.indo); return; }
-        if (passoDentro(A, alvo, dt)) { A.rotaD.shift(); if (!A.rotaD.length) { const fim = A.indo; chegouEm(A, fim); if (fim === 'dorme' || fim === 'sai') { try { api.descartarPessoa(A); } catch (e) { /* nada */ } C.A = null; } } }
+        if (passoDentro(A, alvo, dt)) { A.rotaD.shift(); if (!A.rotaD.length) { const fim = A.indo; chegouEm(A, fim); if (fim === 'sai') { try { api.descartarPessoa(A); } catch (e) { /* nada */ } C.A = null; } } }
         return;
       }
       if (quer !== A.at) {
-        if (quer === 'dorme') { A.rotaD = [(CASA[A.at] || CASA.hall).ap || CASA.hall, CASA.hall, CASA.quarto.ap, CASA.quarto].map((p) => ({ x: p.x, z: p.z })); A.indo = 'dorme'; largarDentro(A); return; }
-        if (quer === 'sai') { const e = C.R.saida || { x: 0, z: 2.7 }; A.rotaD = [(CASA[A.at] || CASA.hall).ap || CASA.hall, CASA.hall, { x: e.x, z: e.z + 0.3 }].map((p) => ({ x: p.x, z: p.z })); A.indo = 'sai'; largarDentro(A); return; }
+        if (A.at === 'dorme') { const P = CASA.dorme; largarDentro(A); A.x = P.beira.x; A.z = P.beira.z; A.yaw = A.yawAlvo = P.beira.yaw; }   // (7.6.22) acorda: senta na beira da cama e levanta
+        if (quer === 'sai') { const e = C.R.saida || { x: 0, z: 2.7 }; A.rotaD = rotaCasa(CASA[A.at] || CASA.hall, null, { x: e.x, z: e.z + 0.3 }); A.indo = 'sai'; largarDentro(A); return; }
         irPara(A, quer); return;
       }
       const J = s.jog, perto = Math.hypot(J.x - A.x, J.z - A.z) < 2.0;
@@ -1585,6 +1641,7 @@
     function alvosDentro(v) {
       const s = S(), C = M.casa; if (!C || !s.dentro || s.dentro.nome !== 'casaCadu' || M.cena) return;
       const A = C.A; if (!A || A.fala || A.indo) return;
+      if (A.at === 'dorme') { const P = CASA.dorme; v.push({ x: P.ap.x, z: P.ap.z - 0.2, r: 1.7, txt: T(TX.falar), fn: async () => recado(tt(X('Não pode agora, o Cadu está dormindo.', 'Not now, Cadu is asleep.', 'Ahora no, Cadu está durmiendo.', 'Non adesso, Cadu sta dormendo.', 'Pas maintenant, Cadu dort.'))), y: 1.4, pri: true }); return; }   // (7.6.22)
       v.push({ x: A.x + 0.6, z: A.z + 0.3, r: 1.8, txt: T(TX.falar), fn: () => conversarCasa(A), y: A.sentado ? 2.0 : 2.6, pri: true });
     }
     async function conversarCasa(A) {
@@ -1596,14 +1653,13 @@
         A.fala = false; await conversar('casa', A);
       } finally { A.fala = false; if (A.at && CASA[A.at] && !A.indo) { A.poseFn = poseAntes; if (A.livro) A.livro.visible = true; if (A.at === 'janta') A.comendo = 99; } }
     }
-    // entrar na casa (fora dos encontros): só namorando ou com 100 corações (as regras da casa da Lúcia), com ele em casa e acordado
+    // entrar na casa (fora dos encontros): namorando ou com 60 corações, com ele em casa (acordado ou dormindo: 7.6.22)
     const portaCasa = () => { const C = api.casaCadu ? api.casaCadu() : null; return C ? { nome: 'casaCadu', x: C.sx, z: C.sz, sai: Math.atan2(-(C.sz - C.z), 0) } : null; };
     function recado(txt) { if (api.recado) api.recado(txt); else { api.aviso(txt); setTimeout(() => { if (S()) api.aviso(''); }, 2800); } }
     async function entrarCasa() {
       const c = CA();
-      if (!c.namorando && api.Amizade.valor('cadu') < 100) { recado(tt(X('Você ainda não é tão próximo do Cadu para entrar na casa dele.|Você ainda não é tão próxima do Cadu para entrar na casa dele.', 'You’re not close enough to Cadu yet to go into his house.', 'Todavía no eres tan cercano a Cadu para entrar en su casa.|Todavía no eres tan cercana a Cadu para entrar en su casa.', 'Non sei ancora abbastanza vicino a Cadu per entrare in casa sua.|Non sei ancora abbastanza vicina a Cadu per entrare in casa sua.', 'Tu n’es pas encore assez proche de Cadu pour entrer chez lui.|Tu n’es pas encore assez proche de Cadu pour entrer chez lui.'))); return; }
+      if (!c.namorando && api.Amizade.valor('cadu') < 60) { recado(tt(X('Você ainda não é tão próximo do Cadu para entrar na casa dele.|Você ainda não é tão próxima do Cadu para entrar na casa dele.', 'You’re not close enough to Cadu yet to go into his house.', 'Todavía no eres tan cercano a Cadu para entrar en su casa.|Todavía no eres tan cercana a Cadu para entrar en su casa.', 'Non sei ancora abbastanza vicino a Cadu per entrare in casa sua.|Non sei ancora abbastanza vicina a Cadu per entrare in casa sua.', 'Tu n’es pas encore assez proche de Cadu pour entrer chez lui.|Tu n’es pas encore assez proche de Cadu pour entrer chez lui.'))); return; }
       const e = estadoAgora(), at = atividadeCasa();
-      if (at === 'dorme') { recado(tt(X('O Cadu já está dormindo. Melhor não incomodar.', 'Cadu is already asleep. Better not disturb him.', 'Cadu ya está durmiendo. Mejor no molestar.', 'Cadu sta già dormendo. Meglio non disturbarlo.', 'Cadu dort déjà. Mieux vaut ne pas le déranger.'))); return; }
       if (!at) {
         const o = e.onde === 'anda' ? e.para : e.onde;
         recado(o === 'mercado' ? tt(X('O Cadu está no mercado agora.', 'Cadu is at the market right now.', 'Cadu está en el almacén ahora.', 'Cadu è al negozio adesso.', 'Cadu est à la supérette en ce moment.'))

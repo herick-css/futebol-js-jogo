@@ -262,6 +262,14 @@ ARQUIVOS
                           (7.6.21) apiToninho, a casa do Toninho (construirCasa, a [440, 600], do lado da avó da Júlia), o rótulo
                           "Casa do Toninho" no mapa, a Isa no ônibus da linha (viagensLinha) e o rótulo da barbearia fechada vindo
                           do toninho.js (rotuloFechada).
+                          (7.6.22) AS PARTIDAS NA AGENDA (janelasDePartida, partidaConflita, semPartida, remarcarPorPartida, na
+                          apiNamoro e em todas que vêm dela): Série B (do ônibus do clube até a volta), várzea e torneios. Os convites
+                          e encontros marcados pelos NPCs (Cadu, Carla, Rosa, Júlia, João, seu Valdemar) caem no mesmo dia da semana
+                          de uma semana sem jogo naquele horário (o NPC avisa "nesse dia você tem jogo... fica pra <dia>") e, se o
+                          jogo aparecer depois (contrato assinado, campeonato começando), o NPC remarca pelo celular. O futebol da
+                          turma (segunda e quarta) não conta: é toda semana.
+                          (7.6.22) carrega o casas.js (apiCasas) e chama tick, alvos, entrou, saiu e limpar; as casas da Carla,
+                          do João, da Rosa e da avó da Júlia ganham o nome no mapa quando o jogador as conhece.
   interiores.js ......... o lado de dentro dos lugares da cidade (baixado pela cidade)
   falas.js .............. as falas de amizade dos personagens: 15 de amizade negativa, 15 de amigos (50 ou mais) e 3 de corte
                           (-80) para cada um, e as gerais de preço mais caro (-25) e recusa (-50), nos 5 idiomas (baixado pela cidade)
@@ -405,6 +413,8 @@ ARQUIVOS
                           (7.6.19) Um namoro de cada vez também com o Cadu: Júlia, João e Carla recusam citando o Cadu, a Rosa recusa
                           e a Lúcia não mostra o pedido. A Carla passou a recusar também quem namora o Cadu (antes só via Lúcia e
                           Júlia; ainda não vê João nem Rosa).
+                          (7.6.22) A casa abre com 60 corações (ou namorando), acordado ou dormindo; o QUARTO aparece (o anexo a
+                          oeste: a cama, o pôster do tucunaré, o mural do quiosque) e ele dorme na cama; desvia do jogador parado no caminho.
   toninho.js ............ (7.6.21) O TONINHO fora da barbearia (baixado pela cidade). NÃO é relacionável: tem namorada, a ISA
                           (patricinha e simpática, estuda moda na capital), que desce do ônibus da linha no domingo 9h30 e sobe às
                           19h15. Rotina: segunda (fechado) em casa treinando no manequim e a videochamada com a Isa no banco da praça
@@ -413,15 +423,24 @@ ARQUIVOS
                           norte do lago, feira, banco da praça e o ponto de novo. A CASA (7 × 6: o manequim Jorginho com os fios
                           caindo, o espelho, o pôster da Navalha Cega, a cozinha com o pote das economias, o sofá, a guitarra, a foto
                           com a Isa, a mesinha): entra com 50 corações, com ele em casa e acordado. Passado: fazia "corres" para o
-                          Bigode e ficou devendo. CENAS: 30 A COBRANÇA (terça/quinta 19h30, porta da barbearia: o Dentinho e o
-                          Careca; "vai embora, chefe, são perigosos"), 60 O ÚLTIMO SERVIÇO (sábado 22h, barbearia fechada: levar uma
-                          caixa no ônibus da Isa para zerar a dívida; dá para pagar 300 fakes), 100 LIVRE (domingo 16h, banco da praça,
-                          com a Isa: o Bigode sumiu, o Dentinho rasga a página da dívida e pede um corte). Entre a 30 e a 100 o
+                          Bigode e ficou devendo. (7.6.22) CENAS SEM DIA NEM HORA MARCADA (nada cai em cima de jogo; uma por dia): 30 A COBRANÇA
+                          (ao ENTRAR NA BARBEARIA aberta com 30 corações: o Dentinho e o Careca entram; "vai embora, chefe, são
+                          perigosos"), 60 O ÚLTIMO SERVIÇO (ao entrar na barbearia com 60: levar uma caixa no ônibus da Isa no
+                          domingo para zerar a dívida; dá para pagar 300 fakes), 100 LIVRE (qualquer domingo à tarde, no banco da
+                          praça com a Isa; ele avisa numa conversa: o Bigode sumiu, o Dentinho rasga a página da dívida e pede um
+                          corte). Depois das cenas 30 e 60 o jogador sai para a calçada. Entre a 30 e a 100 o
                           Dentinho fica na calçada da barbearia na sexta 18h–19h. AVISOS só de texto (na conversa ou na barbearia):
                           15 desconto 10% · 40 cortes premium · 50 desconto 20% · 75 barbas premium · 85 desconto 30%. Falas de cada
                           lugar, humor da dívida, reativas (corte premium, quiosque do Cadu, pizzaria da Carla, namoro, presente,
                           racha, chuva) e papos com grosseria (+2, duas por dia). A primeira conversa com os dois juntos é a
                           APRESENTAÇÃO da Isa; depois "Falar com a Isa" (6 falas e uma depois da cena 100).
+                          (7.6.22) Na casa ele anda pelo caminho que contorna o sofá (via) e com as pernas mexendo (tipo próprio,
+                          toninhoCasa). Nas cenas 30, 60 e 100, quem fala aparece de frente; os cobradores entram e saem fora do
+                          quadro; a 100 começa com ele e a Isa sentados no banco, a página rasgada aparece e o Dentinho sai com o corte novo.
+  casas.js .............. (7.6.22) AS CASAS POR DENTRO (baixado pela cidade): o seu Valdemar, a Carla, o João, a Rosa e a casa da
+                          Dona Nazaré (a avó da Júlia; no fim de semana a Júlia está lá). Entra com 60 corações (ou namorando), com a pessoa em casa,
+                          acordada ou dormindo (dormindo, "Falar" só avisa). Lá dentro, a rotina de casa por dia e hora, só nas horas em que o arquivo
+                          de cada um diz que ele está em casa; nos convites e encontros (já remarcados longe dos jogos) a pessoa não está em casa.
   varzea.js ............. o campeonato de várzea: o olheiro, os 10 times (emblemas em pixel art), a torcida, o vestiário
                           subterrâneo, a pré-partida e as estatísticas/prêmios (baixado pela cidade; o app Carreira usa a tabela)
                           (7.5.11) O convite vem do Rafa no fim do torneio de futsal (inscrição automática); quem falta leva bronca com o placar e o
@@ -525,6 +544,8 @@ ARQUIVOS
                           (7.4.10) O Periquito da Pompeia virou PORCO DA POMPEIA (o porco verde no escudo do serieb.js; a chave
                           continua 'periquito') e o vermelho das camisas dele virou branco
                           (7.5.2) Mais os 40 times da Espanha e da Inglaterra (listras, mangas de outra cor, faixas, laterais, texturas)
+                          (7.6.22) horasNoDia(dia): as horas dos nossos jogos num dia (a cidade usa para os convites dos NPCs
+                          não caírem em dia de jogo).
   livre.js .............. a partida livre (7.4.1; baixada pelo botão "Partida livre" do menu, junto com o serieb.js e o
                           (7.6.0) Antes do primeiro jogo da sessão, a tela do Herick: anúncio de 5 s no fim de cada partida OU um de 1 min uma
                           vez só (até recarregar o jogo). (7.6.5) Agora 15 s no fim de cada partida; a tela é centralizada (título, o Herick

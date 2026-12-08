@@ -22,7 +22,7 @@
    - (7.6.21) A ABA PREMIUM (cabelo e barba): os 15 cortes e as 15 barbas/bigodes do cosmeticos.js que o Toninho aprende com os corações
      (toninho.js: 40 corações os cortes, 75 as barbas). Antes disso aparecem bloqueados. O DESCONTO dos corações (10%, 20%, 30%) vale em
      tudo. "Conversar" no menu dele (o papo do toninho.js). Depois da cena 100 o Dentinho trabalha aqui (varre perto da segunda cadeira).
-     Na cena 60 (a barbearia fechada, de noite) o barbearia.js não põe o Toninho nem a música: quem monta a cena é o toninho.js.
+     Nas cenas 30 e 60 (ao entrar com os corações) o barbearia.js não põe o Toninho nem a música: quem monta a cena é o toninho.js.
    - Salva em historia.cidade: barbearia = { conheceu, cortes: [cortes que já são dele], barbas: [barbas que já são dele], original (o corte do criador) }.
    ===================================================================== */
 (function () {
@@ -312,7 +312,7 @@
     function entrou(R) {
       const s = S(), B = R.barbearia; if (!B) return;
       M.R = R; M.B = B; M.cortando = 0;
-      const tm = TM(), naCena = !!(tm && tm.cenaNaBarbearia && tm.cenaNaBarbearia());   // (7.6.21) a cena 60: a barbearia fechada e vazia (o toninho.js monta)
+      const tm = TM(), naCena = !!(tm && ((tm.cenaNaBarbearia && tm.cenaNaBarbearia()) || (tm.reservarCenaBarbearia && tm.reservarCenaBarbearia())));   // (7.6.21) as cenas 30 e 60 do toninho.js: ao entrar com os corações, a barbearia sem o Toninho e sem música (o toninho.js monta)
       if (naCena) { montarCadeira(R, B); montarQuadro(R); M.T = null; return; }
       const ap = { pele: PELES_FITZ[3].cor, cabelo: CORES_CABELO[0].cor, estilo: acha(ESTILOS_CABELO, 'Degradê com risco'), rosto: acha(ROSTOS, 'Sorridente'), labio: 3, barba: acha(ESTILOS_BARBA, 'Cavanhaque com bigode'), corBarba: CORES_CABELO[0].cor };
       const A = api.criarNPCFixo(ap, false, 0, ['#f2f2ee', '#1c1c1f', '#2a3f66', '#1c1c1f']);

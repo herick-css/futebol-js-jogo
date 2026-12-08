@@ -3374,7 +3374,11 @@
       }
       tickMensagens(dt);
     }
-    return { tick, alvos, popularidade, presente, _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
+    // (7.6.21) as horas dos NOSSOS jogos num dia (a cidade usa para os convites e encontros dos NPCs não caírem em dia de jogo)
+    function horasNoDia(dia) {
+      try { const T0 = temp(); if (!T0 || !contratado()) return []; const out = []; for (let i = T0.fechadas | 0; i < T0.vagas.length; i++) { const v = T0.vagas[i]; if (!v.feito && v.dia === dia && jogoNosso(T0, v)) out.push(v.h); } return out; } catch (e) { return []; }
+    }
+    return { tick, alvos, popularidade, presente, horasNoDia, ANTES_ONIBUS, VOLTA_DEPOIS, _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
       _fns: { fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }
 

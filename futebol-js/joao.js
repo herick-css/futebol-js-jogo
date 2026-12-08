@@ -563,7 +563,7 @@
         await fala('joao', tt(X('Ei, ei... você tá namorando, esqueceu? Eu sou o amigo leal, não o vilão da novela. Bora como amigos, sempre.', 'Hey, hey... you’re in a relationship, remember? I’m the loyal friend, not the soap-opera villain. Let’s hang out as friends, always.', 'Eh, eh... estás de novia, ¿te olvidaste? Yo soy el amigo leal, no el villano de la novela. Como amigos, siempre.', 'Ehi, ehi... sei fidanzata, te lo sei dimenticato? Io sono l’amico leale, non il cattivo della telenovela. Da amici, sempre.', 'Hé, hé... tu es en couple, tu as oublié ? Moi, je suis l’ami fidèle, pas le méchant du feuilleton. Entre amis, toujours.')));
         return;
       }
-      const n = j.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', diaE = proximoDomingo(), hoje = diaE === dia();
+      const n = j.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', diaE = semP(proximoDomingo(), 8.25, 11), hoje = diaE === dia();   // (7.6.21) nem dia de jogo (a várzea joga domingo às 10h)
       if (n === 0) await fala('joao', tt(X('Espera. Um encontro? Comigo? ...Calma, coração. Calma, narrador. SIM! Quer dizer... sim. Claro.', 'Wait. A date? With me? ...Easy, heart. Easy, commentator. YES! I mean... yes. Sure.', 'Espera. ¿Una cita? ¿Conmigo? ...Calma, corazón. Calma, narrador. ¡SÍ! Digo... sí. Claro.', 'Aspetta. Un appuntamento? Con me? ...Calma, cuore. Calma, telecronista. SÌ! Cioè... sì. Certo.', 'Attends. Un rendez-vous ? Avec moi ? ...Du calme, mon cœur. Du calme, commentateur. OUI ! Enfin... oui. Bien sûr.')));
       else await fala('joao', tt(X('De novo? Eu tô ficando mal-acostumado, hein. Adoro.', 'Again? I’m getting spoiled, huh. I love it.', '¿Otra vez? Me estoy malacostumbrando, ¿eh? Me encanta.', 'Di nuovo? Mi sto abituando male, eh. Adoro.', 'Encore ? Je vais prendre de mauvaises habitudes, hein. J’adore.')));
       const LUG = {
@@ -573,6 +573,7 @@
         role: X('Domingo, nove da manhã, me encontra na feira. O resto a gente inventa.', 'Sunday, nine in the morning, meet me at the market. We’ll make up the rest.', 'Domingo, nueve de la mañana, encuéntrame en la feria. Lo demás lo inventamos.', 'Domenica, alle nove del mattino, trovami al mercato. Il resto lo inventiamo.', 'Dimanche, neuf heures du matin, retrouve-moi au marché. Le reste, on l’invente.'),
       };
       await fala('joao', tt(LUG[lugarE]));
+      if (M.pulou) await fala('joao', api.avisoSemanaComJogo(M.pulouDia));         // (7.6.21) essa semana tem jogo: é na seguinte
       if (hoje) await fala('joao', tt(X('E domingo é hoje! Ainda dá tempo!', 'And Sunday is today! There’s still time!', '¡Y el domingo es hoy! ¡Todavía hay tiempo!', 'E domenica è oggi! C’è ancora tempo!', 'Et dimanche, c’est aujourd’hui ! Il est encore temps !')));
       j.encontro = { lugar: lugarE, dia: diaE, hora: 9, feito: false }; api.mariposa(); api.gravar(dd().ponto || 'chegada'); mostrarMissaoJo();
     }
@@ -588,6 +589,17 @@
       if (!s.missao || /João/.test(s.missao)) { s.missao = textoMissao(E); api.mostrarMissao(); }
       if (E.dia === dia()) marcaDoEncontro(E);
     }
+    // (7.6.21) DIA DE JOGO (Série B, várzea, torneio): o convite/encontro vai para a mesma data da semana seguinte sem jogo naquele
+    //   horário (o texto continua certo: é o mesmo dia da semana) e, se o jogo aparecer depois, o NPC remarca pelo celular.
+    const semP = (n, h0, h1) => { const n2 = api.semPartida ? api.semPartida(n, h0, h1) : n; M.pulou = n2 !== n; M.pulouDia = n2; return n2; };
+    const avisoP = () => (M.pulou && api.avisoSemanaComJogo ? ' ' + api.avisoSemanaComJogo(M.pulouDia) : '');
+    function remarcarJogos(obj, lista, nome, depois) {                   // lista: [[chave, chaveCena, h0, h1], ...] · encontro: h0/h1 da hora dele
+      if (!api.remarcarPorPartida || dd().hora < 8 || dd().hora >= 22) return false;
+      for (const [k, ck, a, b] of lista) if (!(ck && obj[ck]) && obj[k] && api.remarcarPorPartida(obj[k], a, b, nome)) { M.ultMsg = performance.now(); if (depois) depois(); return true; }
+      const E = obj.encontro; if (E && !E.feito && typeof E.hora === 'number' && api.remarcarPorPartida(E, E.hora - 0.75, E.hora + 2, nome)) { M.ultMsg = performance.now(); if (depois) depois(); return true; }
+      return false;
+    }
+    const JW = { convite30: [16.3, 18.4], convite60: [9.3, 12.2], convite100: [20.3, 22.6] };   // (7.6.21) as janelas das três cenas (sábado)
     // os compromissos: o encontro (o bolo) e as mensagens das três cenas
     function checarCompromissos() {
       const s = S(), j = JO(), d = dd(), hoje = dia(), h = d.hora;
@@ -596,14 +608,15 @@
       if (E && !E.feito && (E.dia < hoje || (E.dia === hoje && h >= E.hora + 1.5))) { j.encontro = null; return void boloJoao(); }
       if (E && !E.feito && E.dia === hoje && h > E.hora - 2 && !(s.missao && /João/.test(s.missao))) mostrarMissaoJo();
       if (M.ultMsg > performance.now() - 15000) return;
+      if (remarcarJogos(j, Object.keys(JW).map((k) => [k, k.replace('convite', 'cena'), JW[k][0], JW[k][1]]), nomeJo(), () => api.gravar(d.ponto || 'chegada'))) return;   // (7.6.21)
       const val = api.Amizade.valor('joao'), dSem = ds(), msgOk = dSem <= 4 && h >= 9 && h < 21;
       const convite = (chave, cenaK, limiar, hFim, txt1, txt2) => {
         const C = j[chave];
         if (j[cenaK] || val < limiar || !msgOk) return false;
         if (C && !(C.dia < hoje || (C.dia === hoje && h >= hFim))) return false;
         if (C) api.Amizade.somar('joao', -10);                           // não apareceu: ele reclama (de leve) e marca de novo
-        j[chave] = { dia: hoje + (5 - dSem) }; M.ultMsg = performance.now(); api.gravar(d.ponto || 'chegada');
-        api.mensagemCelular(nomeJo(), C ? tt(X('Ô, sumido! Te esperei sábado. Mas tranquilo, remarquei: mesmo horário, sábado que vem.|Ô, sumida! Te esperei sábado. Mas tranquilo, remarquei: mesmo horário, sábado que vem.', 'Hey, stranger! I waited for you on Saturday. But no worries, I rescheduled: same time, next Saturday.', '¡Eh, desaparecido! Te esperé el sábado. Pero tranquilo, lo reprogramé: misma hora, el sábado que viene.|¡Eh, desaparecida! Te esperé el sábado. Pero tranquila, lo reprogramé: misma hora, el sábado que viene.', 'Ehi, che fine hai fatto? Ti ho aspettato sabato. Ma tranquillo, ho spostato: stessa ora, sabato prossimo.|Ehi, che fine hai fatto? Ti ho aspettato sabato. Ma tranquilla, ho spostato: stessa ora, sabato prossimo.', 'Hé, disparu ! Je t’ai attendu samedi. Mais pas grave, j’ai reporté : même heure, samedi prochain.|Hé, disparue ! Je t’ai attendue samedi. Mais pas grave, j’ai reporté : même heure, samedi prochain.')) : tt(txt1), tt(txt2));
+        M.pulou = false; j[chave] = { dia: semP(hoje + (5 - dSem), JW[chave][0], JW[chave][1]) }; M.ultMsg = performance.now(); api.gravar(d.ponto || 'chegada');
+        api.mensagemCelular(nomeJo(), C ? tt(X('Ô, sumido! Te esperei sábado. Mas tranquilo, remarquei: mesmo horário, sábado que vem.|Ô, sumida! Te esperei sábado. Mas tranquilo, remarquei: mesmo horário, sábado que vem.', 'Hey, stranger! I waited for you on Saturday. But no worries, I rescheduled: same time, next Saturday.', '¡Eh, desaparecido! Te esperé el sábado. Pero tranquilo, lo reprogramé: misma hora, el sábado que viene.|¡Eh, desaparecida! Te esperé el sábado. Pero tranquila, lo reprogramé: misma hora, el sábado que viene.', 'Ehi, che fine hai fatto? Ti ho aspettato sabato. Ma tranquillo, ho spostato: stessa ora, sabato prossimo.|Ehi, che fine hai fatto? Ti ho aspettato sabato. Ma tranquilla, ho spostato: stessa ora, sabato prossimo.', 'Hé, disparu ! Je t’ai attendu samedi. Mais pas grave, j’ai reporté : même heure, samedi prochain.|Hé, disparue ! Je t’ai attendue samedi. Mais pas grave, j’ai reporté : même heure, samedi prochain.')) : tt(txt1), tt(txt2) + avisoP());
         return true;
       };
       if (convite('convite30', 'cena30', 30, 18.4,

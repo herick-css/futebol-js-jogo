@@ -706,7 +706,7 @@
         await fala('rosa', tt(X('Você tá namorando, {0}! Eu sei de tudo nessa cidade, esqueceu? Amigas, tá? Das boas.', 'You’re in a relationship, {0}! I know everything in this town, remember? Friends, okay? Good ones.', '¡Estás de novia, {0}! Sé todo en esta ciudad, ¿te olvidaste? Amigas, ¿sí? De las buenas.', 'Sei fidanzata, {0}! So tutto in questa città, ricordi? Amiche, ok? Di quelle vere.', 'Tu es en couple, {0} ! Je sais tout dans cette ville, tu as oublié ? Amies, d’accord ? Des vraies.')));
         return;
       }
-      const n = c.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', diaE = proximoDomingo(), hoje = diaE === dia();
+      const n = c.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', diaE = semP(proximoDomingo(), HORA_ENC[lugarE] - 0.75, HORA_ENC[lugarE] + 2), hoje = diaE === dia();   // (7.6.21) nem dia de jogo
       if (n === 0) await fala('rosa', tt(X('Um encontro? Comigo? ...AI. Calma, Rosa. Respira. Sim! Sim, eu quero.', 'A date? With me? ...OH. Easy, Rosa. Breathe. Yes! Yes, I want to.', '¿Una cita? ¿Conmigo? ...AY. Calma, Rosa. Respira. ¡Sí! Sí, quiero.', 'Un appuntamento? Con me? ...AH. Calma, Rosa. Respira. Sì! Sì, lo voglio.', 'Un rendez-vous ? Avec moi ? ...OH. Du calme, Rosa. Respire. Oui ! Oui, j’ai envie.')));
       else await fala('rosa', tt(X('De novo? Eu já tava contando os dias, juro.', 'Again? I was already counting the days, I swear.', '¿Otra vez? Ya estaba contando los días, lo juro.', 'Di nuovo? Stavo già contando i giorni, giuro.', 'Encore ? Je comptais déjà les jours, je te jure.')));
       const LUG = {
@@ -716,6 +716,7 @@
         role: X('Domingo, 18h, me encontra no píer. O resto a gente inventa.', 'Sunday, 6 PM, meet me at the pier. We’ll make up the rest.', 'Domingo, 18h, encuéntrame en el muelle. Lo demás lo inventamos.', 'Domenica, alle 18, trovami al pontile. Il resto lo inventiamo.', 'Dimanche, 18 h, retrouve-moi au ponton. Le reste, on l’invente.'),
       };
       await fala('rosa', tt(LUG[lugarE]));
+      if (M.pulou) await fala('rosa', api.avisoSemanaComJogo(M.pulouDia));         // (7.6.21) essa semana tem jogo: é na seguinte
       if (hoje) await fala('rosa', tt(X('E domingo é hoje! Ainda dá tempo.', 'And Sunday is today! There’s still time.', '¡Y el domingo es hoy! Todavía hay tiempo.', 'E domenica è oggi! C’è ancora tempo.', 'Et dimanche, c’est aujourd’hui ! Il est encore temps.')));
       c.encontro = { lugar: lugarE, dia: diaE, hora: HORA_ENC[lugarE], feito: false }; api.mariposa(); gravar(); mostrarMissaoR();
     }
@@ -732,6 +733,16 @@
       if (!s.missao || ehMissaoR(s.missao)) { s.missao = textoMissao(E); api.mostrarMissao(); }
       if (E.dia === dia()) marcaDoEncontro(E);
     }
+    // (7.6.21) DIA DE JOGO (Série B, várzea, torneio): o convite/encontro vai para a mesma data da semana seguinte sem jogo naquele
+    //   horário (o texto continua certo: é o mesmo dia da semana) e, se o jogo aparecer depois, o NPC remarca pelo celular.
+    const semP = (n, h0, h1) => { const n2 = api.semPartida ? api.semPartida(n, h0, h1) : n; M.pulou = n2 !== n; M.pulouDia = n2; return n2; };
+    const avisoP = () => (M.pulou && api.avisoSemanaComJogo ? ' ' + api.avisoSemanaComJogo(M.pulouDia) : '');
+    function remarcarJogos(obj, lista, nome, depois) {                   // lista: [[chave, chaveCena, h0, h1], ...] · encontro: h0/h1 da hora dele
+      if (!api.remarcarPorPartida || dd().hora < 8 || dd().hora >= 22) return false;
+      for (const [k, ck, a, b] of lista) if (!(ck && obj[ck]) && obj[k] && api.remarcarPorPartida(obj[k], a, b, nome)) { M.ultMsg = performance.now(); if (depois) depois(); return true; }
+      const E = obj.encontro; if (E && !E.feito && typeof E.hora === 'number' && api.remarcarPorPartida(E, E.hora - 0.75, E.hora + 2, nome)) { M.ultMsg = performance.now(); if (depois) depois(); return true; }
+      return false;
+    }
     // os compromissos: o encontro (o bolo, ou o adiamento por causa da festa) e as mensagens das três cenas
     function checarCompromissos() {
       const s = S(), c = RO(), d = dd(), hoje = dia(), h = d.hora;
@@ -746,27 +757,28 @@
       if (E && !E.feito && E.dia === hoje && h > E.hora - 2 && !ehMissaoR(s.missao)) mostrarMissaoR();
       missoes();
       if (M.ultMsg > performance.now() - 15000) return;
+      if (remarcarJogos(c, [['convite30', 'cena30', 15.3, 17.5], ['convite60', 'cena60', 21.4, 22.9], ['convite100', 'cena100', 16.4, 19.6]], nomeR(), gravar)) return;   // (7.6.21)
       const val = api.Amizade.valor('rosa'), msgOk = h >= 9 && h < 21;
       const convite = (chave, cenaK, limiar, hFim, diaFn, txt1, txt2, deNovo, aoMarcar) => {
         const C = c[chave];
         if (c[cenaK] || val < limiar || !msgOk) return false;
         if (C && !(C.dia < hoje || (C.dia === hoje && h >= hFim))) return false;
         if (C) somarR(-10);                                               // não apareceu: ela fica chateada (de leve) e marca de novo
-        c[chave] = { dia: diaFn() }; if (aoMarcar) aoMarcar(c[chave]); M.ultMsg = performance.now(); gravar();
-        if (C) api.mensagemCelular(nomeR(), tt(deNovo)); else api.mensagemCelular(nomeR(), tt(txt1), tt(txt2));
+        M.pulou = false; c[chave] = { dia: diaFn() }; if (aoMarcar) aoMarcar(c[chave]); M.ultMsg = performance.now(); gravar();
+        const av = avisoP(); if (C) api.mensagemCelular(nomeR(), tt(deNovo) + av); else api.mensagemCelular(nomeR(), tt(txt1), tt(txt2) + av);
         return true;
       };
-      const proxDs = (alvo, min) => { let k = (alvo - ds() + 7) % 7; if (k < (min || 1)) k += 7; return hoje + k; };
-      if (convite('convite30', 'cena30', 30, 17.5, () => proxDs(6, 1),
+      const proxDs = (alvo, min, h0, h1) => { let k = (alvo - ds() + 7) % 7; if (k < (min || 1)) k += 7; return h0 == null ? hoje + k : semP(hoje + k, h0, h1); };
+      if (convite('convite30', 'cena30', 30, 17.5, () => proxDs(6, 1, 15.3, 17.5),
         X('Socorro! Sexta tem prova de anatomia e eu não decorei nem os ossos da mão. Domingo, 16h, no meu banco da praça, me toma a matéria?', 'Help! Friday is my anatomy exam and I haven’t even memorized the bones of the hand. Sunday, 4 PM, on my bench in the square, will you quiz me?', '¡Socorro! El viernes tengo examen de anatomía y no memoricé ni los huesos de la mano. Domingo, 16h, en mi banco de la plaza, ¿me tomas la lección?', 'Aiuto! Venerdì ho l’esame di anatomia e non ho imparato nemmeno le ossa della mano. Domenica, alle 16, sulla mia panchina in piazza, mi interroghi?', 'Au secours ! Vendredi, j’ai mon examen d’anatomie et je n’ai même pas appris les os de la main. Dimanche, 16 h, sur mon banc de la place, tu me fais réciter ?'),
         X('Eu levo bolo de macaxeira. É suborno, mas é gostoso.', 'I’ll bring cassava cake. It’s a bribe, but a tasty one.', 'Llevo torta de yuca. Es un soborno, pero rico.', 'Porto la torta di manioca. È una corruzione, ma buona.', 'J’apporte du gâteau de manioc. C’est un pot-de-vin, mais il est bon.'),
         X('Te esperei na praça com o bolo... Comi sozinha, de nervoso. Domingo que vem, 16h, eu tento de novo. A prova foi adiada, ufa!', 'I waited for you in the square with the cake... I ate it alone, out of nerves. Next Sunday, 4 PM, I’ll try again. The exam got postponed, phew!', 'Te esperé en la plaza con la torta... Me la comí sola, de los nervios. El domingo que viene, 16h, lo intento de nuevo. ¡El examen se postergó, uf!', 'Ti ho aspettato in piazza con la torta... L’ho mangiata da sola, per il nervoso. Domenica prossima, alle 16, ci riprovo. L’esame è stato rinviato, meno male!|Ti ho aspettata in piazza con la torta... L’ho mangiata da sola, per il nervoso. Domenica prossima, alle 16, ci riprovo. L’esame è stato rinviato, meno male!', 'Je t’ai attendu sur la place avec le gâteau... Je l’ai mangé toute seule, à cause du stress. Dimanche prochain, 16 h, je réessaie. L’examen a été reporté, ouf !|Je t’ai attendue sur la place avec le gâteau... Je l’ai mangé toute seule, à cause du stress. Dimanche prochain, 16 h, je réessaie. L’examen a été reporté, ouf !'))) return;
-      if (c.cena30 && convite('convite60', 'cena60', 60, 22.9, () => proxDs(1, 1),
+      if (c.cena30 && convite('convite60', 'cena60', 60, 22.9, () => proxDs(1, 1, 21.4, 22.9),
         X('Começo o estágio no hospital na terça!!! Terça e quinta, das 18h às 22h. Tô morrendo de medo.', 'I start my internship at the hospital on Tuesday!!! Tuesdays and Thursdays, 6 to 10 PM. I’m scared to death.', '¡¡¡Empiezo la pasantía en el hospital el martes!!! Martes y jueves, de 18h a 22h. Me muero de miedo.', 'Inizio il tirocinio in ospedale martedì!!! Martedì e giovedì, dalle 18 alle 22. Ho una paura matta.', 'Je commence mon stage à l’hôpital mardi !!! Mardi et jeudi, de 18 h à 22 h. J’ai une peur bleue.'),
         X('Me espera na saída, terça às 22h? Vou precisar contar tudo pra alguém.', 'Will you wait for me at the exit, Tuesday at 10 PM? I’ll need to tell someone everything.', '¿Me esperas a la salida, el martes a las 22h? Voy a necesitar contarle todo a alguien.', 'Mi aspetti all’uscita, martedì alle 22? Avrò bisogno di raccontare tutto a qualcuno.', 'Tu m’attends à la sortie, mardi à 22 h ? J’aurai besoin de tout raconter à quelqu’un.'),
         X('Saí do plantão e você não tava... tudo bem. Terça que vem eu saio de novo às 22h. Me espera lá fora?', 'I got off my shift and you weren’t there... it’s okay. Next Tuesday I get off again at 10 PM. Will you wait for me outside?', 'Salí de la guardia y no estabas... está bien. El martes que viene salgo otra vez a las 22h. ¿Me esperas afuera?', 'Sono uscita dal turno e non c’eri... va bene. Martedì prossimo esco di nuovo alle 22. Mi aspetti fuori?', 'Je suis sortie de ma garde et tu n’étais pas là... ce n’est pas grave. Mardi prochain, je sors encore à 22 h. Tu m’attends dehors ?'),
         (C) => { if (!c.estagio) c.estagio = C.dia; })) return;          // o estágio começa no dia do convite (mesmo que o jogador não vá)
-      if (c.cena60 && convite('convite100', 'cena100', 100, 19.6, () => proxDs(6, 2),
+      if (c.cena60 && convite('convite100', 'cena100', 100, 19.6, () => proxDs(6, 2, 16.4, 19.6),
         X('EU ME FORMEI!!! E tem mais uma notícia, mas essa só pessoalmente.', 'I GRADUATED!!! And there’s one more piece of news, but that one only in person.', '¡¡¡ME RECIBÍ!!! Y hay una noticia más, pero esa solo en persona.', 'MI SONO LAUREATA!!! E c’è un’altra notizia, ma quella solo di persona.', 'J’AI MON DIPLÔME !!! Et il y a une autre nouvelle, mais celle-là, seulement en personne.'),
         X('Domingo, 17h, lá em casa. Minha mãe vem do interior. Não aceito não!', 'Sunday, 5 PM, at my place. My mom is coming from the countryside. I won’t take no for an answer!', 'Domingo, 17h, en mi casa. Mi mamá viene del interior. ¡No acepto un no!', 'Domenica, alle 17, a casa mia. Mia madre viene dalla campagna. Non accetto un no!', 'Dimanche, 17 h, chez moi. Ma mère vient de la campagne. Je n’accepte pas de non !'),
         X('Você não veio na festa... Tá tudo bem? Minha mãe ficou mais uma semana. Domingo que vem, 17h, a gente comemora de novo!', 'You didn’t come to the party... Is everything okay? My mom stayed one more week. Next Sunday, 5 PM, we’ll celebrate again!', 'No viniste a la fiesta... ¿Está todo bien? Mi mamá se quedó una semana más. ¡El domingo que viene, 17h, festejamos de nuevo!', 'Non sei venuto alla festa... Va tutto bene? Mia madre è rimasta un’altra settimana. Domenica prossima, alle 17, festeggiamo di nuovo!|Non sei venuta alla festa... Va tutto bene? Mia madre è rimasta un’altra settimana. Domenica prossima, alle 17, festeggiamo di nuovo!', 'Tu n’es pas venu à la fête... Tout va bien ? Ma mère est restée une semaine de plus. Dimanche prochain, 17 h, on refait la fête !|Tu n’es pas venue à la fête... Tout va bien ? Ma mère est restée une semaine de plus. Dimanche prochain, 17 h, on refait la fête !'))) return;

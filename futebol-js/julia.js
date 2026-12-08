@@ -570,7 +570,7 @@
     const ORDEM_ENC = ['lanche', 'sintetico', 'lago'];
     function proximoSabado() { const hoje = dia(), d = ds(), k = (5 - d + 7) % 7 || (dd().hora < 18.0 ? 0 : 7); return hoje + k; }
     async function chamarSair() {
-      const j = JU(), n = j.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', diaE = proximoSabado(), hoje = diaE === dia();
+      const j = JU(), n = j.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', diaE = semP(proximoSabado(), 18.25, 21), hoje = diaE === dia();   // (7.6.21) nem dia de jogo
       await fala('jog', T(X('Ei... bora sair um dia desses? Só nós dois.', 'Hey... want to go out one of these days? Just the two of us.', 'Oye... ¿salimos un día de estos? Solo nosotros dos.', 'Ehi... usciamo uno di questi giorni? Solo noi due.', 'Dis... on sort un de ces jours ? Juste nous deux.')));
       if (j.namorando) await fala('julia', T(X('Namorada sua não precisa de convite, mas eu gosto quando você chama.', 'Your girlfriend doesn’t need an invitation, but I like it when you ask.', 'Tu novia no necesita invitación, pero me gusta cuando me invitas.', 'La tua ragazza non ha bisogno di inviti, ma mi piace quando me lo chiedi.', 'Ta copine n’a pas besoin d’invitation, mais j’aime bien quand tu demandes.')));
       else if (n === 0) await fala('julia', T(X('Tá me chamando pra um encontro? ...Tá bom. Mas eu escolho o lugar e você paga.', 'Are you asking me on a date? ...Fine. But I pick the place and you pay.', '¿Me estás invitando a una cita? ...Está bien. Pero yo elijo el lugar y tú pagas.', 'Mi stai chiedendo un appuntamento? ...Va bene. Ma il posto lo scelgo io e paghi tu.', 'Tu m’invites à un rendez-vous ? ...D’accord. Mais je choisis l’endroit et c’est toi qui paies.')));
@@ -582,6 +582,7 @@
         role: X('Sábado, 19h, me busca na casa da vó. O resto a gente inventa.', 'Saturday, 7 PM, pick me up at Grandma’s. We’ll make up the rest.', 'Sábado, 19h, búscame en casa de la abuela. Lo demás lo inventamos.', 'Sabato, alle 19, passami a prendere da nonna. Il resto lo inventiamo.', 'Samedi, 19 h, viens me chercher chez mamie. Le reste, on l’invente.'),
       };
       await fala('julia', T(LUG[lugarE]));
+      if (M.pulou) await fala('julia', api.avisoSemanaComJogo(M.pulouDia));        // (7.6.21) essa semana tem jogo: é na seguinte
       if (hoje) await fala('julia', T(X('Sábado é hoje, tá? Então hoje!', 'Saturday is today, okay? So tonight!', 'El sábado es hoy, ¿eh? ¡Entonces hoy!', 'Sabato è oggi, eh? Quindi stasera!', 'Samedi, c’est aujourd’hui, hein ? Donc ce soir !')));
       j.encontro = { lugar: lugarE, dia: diaE, hora: 19, feito: false }; api.mariposa(); api.gravar(dd().ponto || 'chegada'); mostrarMissaoJ();
     }
@@ -596,6 +597,16 @@
       if (!s.missao || /Júlia/.test(s.missao)) { s.missao = textoMissao(E); api.mostrarMissao(); }
       if (E.dia === dia()) { const L0 = E.lugar === 'lanche' ? lugar('lanche') : E.lugar === 'sintetico' ? lugar('sintetico') : (portaAvo() || {}).rua; if (L0) api.definirMarca(L0.x, L0.z); }
     }
+    // (7.6.21) DIA DE JOGO (Série B, várzea, torneio): o convite/encontro vai para a mesma data da semana seguinte sem jogo naquele
+    //   horário (o texto continua certo: é o mesmo dia da semana) e, se o jogo aparecer depois, o NPC remarca pelo celular.
+    const semP = (n, h0, h1) => { const n2 = api.semPartida ? api.semPartida(n, h0, h1) : n; M.pulou = n2 !== n; M.pulouDia = n2; return n2; };
+    const avisoP = () => (M.pulou && api.avisoSemanaComJogo ? ' ' + api.avisoSemanaComJogo(M.pulouDia) : '');
+    function remarcarJogos(obj, lista, nome, depois) {                   // lista: [[chave, chaveCena, h0, h1], ...] · encontro: h0/h1 da hora dele
+      if (!api.remarcarPorPartida || dd().hora < 8 || dd().hora >= 22) return false;
+      for (const [k, ck, a, b] of lista) if (!(ck && obj[ck]) && obj[k] && api.remarcarPorPartida(obj[k], a, b, nome)) { M.ultMsg = performance.now(); if (depois) depois(); return true; }
+      const E = obj.encontro; if (E && !E.feito && typeof E.hora === 'number' && api.remarcarPorPartida(E, E.hora - 0.75, E.hora + 2, nome)) { M.ultMsg = performance.now(); if (depois) depois(); return true; }
+      return false;
+    }
     // os compromissos: o encontro (o bolo), as mensagens das cenas dos 50 e dos 100
     function checarCompromissos() {
       const s = S(), j = JU(), d = dd(), hoje = dia(), h = d.hora;
@@ -604,21 +615,22 @@
       if (E && !E.feito && (E.dia < hoje || (E.dia === hoje && h >= E.hora + 1.2))) { j.encontro = null; return void boloJulia(); }
       if (E && !E.feito && E.dia === hoje && h > E.hora - 2 && !(s.missao && /Júlia/.test(s.missao))) mostrarMissaoJ();
       if (M.ultMsg > performance.now() - 15000) return;
+      if (remarcarJogos(j, [['convite50', 'cena50', 9.3, 11.6], ['convite100', 'cena100', 11.3, 14.2]], nomeJ(), () => api.gravar(d.ponto || 'chegada'))) return;   // (7.6.21)
       const val = api.Amizade.valor('julia'), dSem = ds();
       // a cena dos 50: a mensagem chega num dia de semana; o encontro é no sábado de manhã, no sintético
       if (!j.cena50 && val >= 50 && (!j.convite50 || j.convite50.dia < hoje || (j.convite50.dia === hoje && h >= 11.6)) && dSem <= 4 && h >= 9 && h < 21) {
         if (j.convite50 && !j.cena50) api.Amizade.somar('julia', -10);          // não apareceu: ela reclama e marca de novo
-        const voltou = !!j.convite50; j.convite50 = { dia: hoje + (5 - dSem) }; M.ultMsg = performance.now(); api.gravar(d.ponto || 'chegada');
+        const voltou = !!j.convite50; M.pulou = false; j.convite50 = { dia: semP(hoje + (5 - dSem), 9.3, 11.6) }; M.ultMsg = performance.now(); api.gravar(d.ponto || 'chegada');
         api.mensagemCelular(nomeJ(), voltou ? T(X('Eu te esperei no sábado, viu? Treinei sozinha. Mas tudo bem, te dou outra chance.', 'I waited for you on Saturday, you know? I trained alone. But fine, I’ll give you another chance.', 'Te esperé el sábado, ¿eh? Entrené sola. Pero bueno, te doy otra oportunidad.', 'Ti ho aspettato sabato, sai? Mi sono allenata da sola. Ma va bene, ti do un’altra possibilità.', 'Je t’ai attendu samedi, tu sais ? Je me suis entraînée seule. Mais bon, je te laisse une autre chance.')) : T(X('Sábado, 10h, no sintético. Preciso de você pra um treino. É sério.', 'Saturday, 10 AM, at the turf pitch. I need you for a training session. I mean it.', 'Sábado, 10h, en la cancha sintética. Te necesito para un entrenamiento. En serio.', 'Sabato, alle 10, al sintetico. Ho bisogno di te per un allenamento. Sul serio.', 'Samedi, 10 h, au synthétique. J’ai besoin de toi pour un entraînement. C’est sérieux.')),
-          T(X('Não se atrasa. 😤', 'Don’t be late. 😤', 'No llegues tarde. 😤', 'Non fare tardi. 😤', 'Ne sois pas en retard. 😤')));
+          T(X('Não se atrasa. 😤', 'Don’t be late. 😤', 'No llegues tarde. 😤', 'Non fare tardi. 😤', 'Ne sois pas en retard. 😤')) + avisoP());
         return;
       }
       // a cena dos 100: almoço de domingo com a avó
       if (j.cena50 && !j.cena100 && val >= 100 && (!j.convite100 || j.convite100.dia < hoje || (j.convite100.dia === hoje && h >= 14.2)) && dSem <= 4 && h >= 9 && h < 21) {
         if (j.convite100 && !j.cena100) api.Amizade.somar('julia', -10);
-        j.convite100 = { dia: hoje + (6 - dSem) }; M.ultMsg = performance.now(); api.gravar(d.ponto || 'chegada');
+        M.pulou = false; j.convite100 = { dia: semP(hoje + (6 - dSem), 11.3, 14.2) }; M.ultMsg = performance.now(); api.gravar(d.ponto || 'chegada');
         api.mensagemCelular(nomeJ(), T(X('A vó Nazaré quer te conhecer. Domingo, meio-dia, almoço lá em casa.', 'Grandma Nazaré wants to meet you. Sunday, noon, lunch at our place.', 'La abuela Nazaré quiere conocerte. Domingo, mediodía, almuerzo en casa.', 'Nonna Nazaré vuole conoscerti. Domenica, mezzogiorno, pranzo a casa.', 'Mamie Nazaré veut te rencontrer. Dimanche, midi, déjeuner à la maison.')),
-          T(X2('E eu tenho uma notícia. Vem com fome.', 'E eu tenho uma notícia. Vem com fome!', 'And I have news. Come hungry.', 'Y tengo una noticia. Ven con hambre.', 'E ho una notizia. Vieni affamato.|E ho una notizia. Vieni affamata!', 'Et j’ai une nouvelle. Viens le ventre vide.')));
+          T(X2('E eu tenho uma notícia. Vem com fome.', 'E eu tenho uma notícia. Vem com fome!', 'And I have news. Come hungry.', 'Y tengo una noticia. Ven con hambre.', 'E ho una notizia. Vieni affamato.|E ho una notizia. Vieni affamata!', 'Et j’ai une nouvelle. Viens le ventre vide.')) + avisoP());
       }
       // a missão da manhã de sábado / do almoço de domingo
       if (j.convite50 && j.convite50.dia === hoje && !j.cena50 && h >= 7 && h < 11.6 && !(s.missao && /Júlia/.test(s.missao))) { s.missao = T(X('Missão: treinar com a Júlia no sintético às 10h.', 'Mission: train with Júlia at the turf pitch at 10 AM.', 'Misión: entrenar con Júlia en la cancha sintética a las 10h.', 'Missione: allenarti con Júlia al sintetico alle 10.', 'Mission : t’entraîner avec Júlia au synthétique à 10 h.')); api.mostrarMissao(); const L0 = lugar('sintetico'); if (L0) api.definirMarca(L0.x, L0.z); }
