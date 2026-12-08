@@ -17,7 +17,12 @@
    - A tesoura (mão direita) e o pente (mão esquerda) ficam NA FRENTE da mão, encostando na pontinha (presos no antebraço).
    - MÚSICA TEMA (punk rock leve, sintetizado): toca enquanto o jogador está lá dentro.
    - O visual fica no personagem: aparencia.estilo / aparencia.barba (e estiloNome / barbaNome quando é especial, para achar pelo nome).
-   - Abre das 8h às 20h.
+   - (7.6.21) O HORÁRIO é o da agenda do Toninho (toninho.js): aberta só com ele lá dentro (fechada na segunda e no domingo, almoço
+     das 12h às 13h na terça, quinta e sexta, quarta até as 13h, sábado das 8h às 16h). Sem o toninho.js, das 8h às 20h.
+   - (7.6.21) A ABA PREMIUM (cabelo e barba): os 15 cortes e as 15 barbas/bigodes do cosmeticos.js que o Toninho aprende com os corações
+     (toninho.js: 40 corações os cortes, 75 as barbas). Antes disso aparecem bloqueados. O DESCONTO dos corações (10%, 20%, 30%) vale em
+     tudo. "Conversar" no menu dele (o papo do toninho.js). Depois da cena 100 o Dentinho trabalha aqui (varre perto da segunda cadeira).
+     Na cena 60 (a barbearia fechada, de noite) o barbearia.js não põe o Toninho nem a música: quem monta a cena é o toninho.js.
    - Salva em historia.cidade: barbearia = { conheceu, cortes: [cortes que já são dele], barbas: [barbas que já são dele], original (o corte do criador) }.
    ===================================================================== */
 (function () {
@@ -39,6 +44,19 @@
   const RETIRADOS = { 'Maicaninho 2': 200, 'Cabelinho 3': 300 };
   // as barbas e bigodes especiais (cosmeticos.js, grupo 'barba' ou 'bigode'): ainda não tem nenhuma pronta. Um cosmético fora das tabelas sai por PRECO_ESPECIAL
   const BARBAS_ESPECIAIS = [];
+  // (7.6.21) os PREMIUM do Toninho (nome igual ao do cosmeticos.js): só aparecem liberados depois do aviso dele (toninho.js)
+  const CORTES_PREMIUM = [
+    { nome: 'Topete clássico', preco: 420 }, { nome: 'Pompadour brilhante', preco: 480 }, { nome: 'Ondas 360', preco: 520 }, { nome: 'Cachos definidos', preco: 460 },
+    { nome: 'Black com risco', preco: 440 }, { nome: 'Man bun', preco: 400 }, { nome: 'Franja texturizada', preco: 380 }, { nome: 'Ondulado esvoaçante', preco: 450 },
+    { nome: 'Slick back', preco: 420 }, { nome: 'Mechas californianas', preco: 620 }, { nome: 'Rabo baixo elegante', preco: 430 }, { nome: 'Tranças boxeadoras', preco: 560 },
+    { nome: 'Bob assimétrico', preco: 470 }, { nome: 'Coque bailarina', preco: 410 }, { nome: 'Ondas Hollywood', preco: 590 },
+  ];
+  const BARBAS_PREMIUM = [
+    { nome: 'Barba lenhador', preco: 380 }, { nome: 'Barba viking', preco: 480 }, { nome: 'Barba degradê', preco: 340 }, { nome: 'Barba âncora', preco: 320 },
+    { nome: 'Barba Balbo', preco: 340 }, { nome: 'Barba Ducktail', preco: 400 }, { nome: 'Barba Garibaldi', preco: 420 }, { nome: 'Barba imperial', preco: 300 },
+    { nome: 'Costeletas ligadas', preco: 360 }, { nome: 'Barba navalhada', preco: 440 },
+    { nome: 'Bigode handlebar', preco: 300 }, { nome: 'Bigode imperial', preco: 280 }, { nome: 'Bigode chevron', preco: 260 }, { nome: 'Bigode ferradura', preco: 320 }, { nome: 'Bigode Dalí', preco: 360 },
+  ];
   const PRECO_ESPECIAL = 200;
   const NO_QUADRO = ['Degradê com risco', 'Topete'];               // o quadro na parede mostra só ALGUNS: estes do padrão e os 2 primeiros especiais
   const H_ABRE = 8, H_FECHA = 20;
@@ -118,6 +136,34 @@
     'E MAIS...': ['AND MORE...', 'Y MÁS...', 'E ALTRI...', 'ET PLUS...'],
   };
   Object.assign(TRAD, {
+    // (7.6.21) os cortes premium
+    'Topete clássico': ['Classic quiff', 'Tupé clásico', 'Ciuffo classico', 'Banane classique'], 'Pompadour brilhante': ['Glossy pompadour', 'Pompadour brillante', 'Pompadour lucido', 'Pompadour brillant'],
+    'Ondas 360': ['360 waves', 'Ondas 360', 'Onde 360', '360 waves'], 'Cachos definidos': ['Defined curls', 'Rizos definidos', 'Ricci definiti', 'Boucles définies'],
+    'Black com risco': ['Afro with a part line', 'Afro con raya', 'Afro con riga', 'Afro avec raie'], 'Man bun': ['Man bun', 'Moño masculino', 'Chignon da uomo', 'Chignon homme'],
+    'Franja texturizada': ['Textured fringe', 'Flequillo texturizado', 'Frangia sfilata', 'Frange texturisée'], 'Ondulado esvoaçante': ['Flowing waves', 'Ondulado al viento', 'Mosso al vento', 'Ondulé aérien'],
+    'Slick back': ['Slick back', 'Peinado hacia atrás', 'Tirati indietro', 'Plaqué en arrière'], 'Mechas californianas': ['Balayage highlights', 'Mechas californianas', 'Meches californiane', 'Mèches californiennes'],
+    'Rabo baixo elegante': ['Sleek low ponytail', 'Coleta baja elegante', 'Coda bassa elegante', 'Queue basse élégante'], 'Tranças boxeadoras': ['Boxer braids', 'Trenzas boxeadoras', 'Trecce da boxeur', 'Tresses boxeuses'],
+    'Bob assimétrico': ['Asymmetric bob', 'Bob asimétrico', 'Caschetto asimmetrico', 'Carré asymétrique'], 'Coque bailarina': ['Ballerina bun', 'Moño de bailarina', 'Chignon da ballerina', 'Chignon de danseuse'],
+    'Ondas Hollywood': ['Hollywood waves', 'Ondas Hollywood', 'Onde Hollywood', 'Ondulations Hollywood'],
+    // (7.6.21) as barbas e bigodes premium
+    'Barba lenhador': ['Lumberjack beard', 'Barba de leñador', 'Barba da boscaiolo', 'Barbe de bûcheron'], 'Barba viking': ['Viking beard', 'Barba vikinga', 'Barba vichinga', 'Barbe viking'],
+    'Barba degradê': ['Faded beard', 'Barba degradada', 'Barba sfumata', 'Barbe dégradée'], 'Barba âncora': ['Anchor beard', 'Barba ancla', 'Barba ad ancora', 'Barbe ancre'],
+    'Barba Balbo': ['Balbo beard', 'Barba Balbo', 'Barba Balbo', 'Barbe Balbo'], 'Barba Ducktail': ['Ducktail beard', 'Barba Ducktail', 'Barba Ducktail', 'Barbe Ducktail'],
+    'Barba Garibaldi': ['Garibaldi beard', 'Barba Garibaldi', 'Barba Garibaldi', 'Barbe Garibaldi'], 'Barba imperial': ['Imperial beard', 'Barba imperial', 'Barba imperiale', 'Barbe impériale'],
+    'Costeletas ligadas': ['Friendly mutton chops', 'Patillas unidas', 'Basette unite', 'Favoris reliés'], 'Barba navalhada': ['Razor-lined beard', 'Barba perfilada a navaja', 'Barba rifinita a rasoio', 'Barbe taillée au rasoir'],
+    'Bigode handlebar': ['Handlebar mustache', 'Bigote manubrio', 'Baffi a manubrio', 'Moustache en guidon'], 'Bigode imperial': ['Imperial mustache', 'Bigote imperial', 'Baffi imperiali', 'Moustache impériale'],
+    'Bigode chevron': ['Chevron mustache', 'Bigote chevron', 'Baffi chevron', 'Moustache chevron'], 'Bigode ferradura': ['Horseshoe mustache', 'Bigote herradura', 'Baffi a ferro di cavallo', 'Moustache en fer à cheval'],
+    'Bigode Dalí': ['Dalí mustache', 'Bigote Dalí', 'Baffi alla Dalí', 'Moustache à la Dalí'],
+    // (7.6.21) a interface nova
+    'Premium': ['Premium', 'Premium', 'Premium', 'Premium'],
+    'bloqueado': ['locked', 'bloqueado', 'bloccato', 'verrouillé'],
+    'O Toninho ainda está treinando esses cortes no manequim. Fica mais amigo dele!': ['Toninho is still practicing these cuts on his mannequin. Get closer to him!', 'Toninho todavía está practicando estos cortes en el maniquí. ¡Hazte más amigo de él!', 'Toninho sta ancora provando questi tagli sul manichino. Diventa più suo amico!', 'Toninho s’entraîne encore à ces coupes sur son mannequin. Rapproche-toi de lui !'],
+    'O Toninho ainda está treinando essas barbas. Fica mais amigo dele!': ['Toninho is still practicing these beards. Get closer to him!', 'Toninho todavía está practicando estas barbas. ¡Hazte más amigo de él!', 'Toninho sta ancora provando queste barbe. Diventa più suo amico!', 'Toninho s’entraîne encore à ces barbes. Rapproche-toi de lui !'],
+    'Desconto de amigo: {0}%': ['Friend discount: {0}%', 'Descuento de amigo: {0}%', 'Sconto amico: {0}%', 'Remise d’ami : {0} %'],
+    'Conversar': ['Chat', 'Conversar', 'Chiacchierare', 'Discuter'],
+    'Falar com o Dentinho': ['Talk to Dentinho', 'Hablar con Dentinho', 'Parla con Dentinho', 'Parler à Dentinho'],
+    'Dentinho': ['Dentinho', 'Dentinho', 'Dentinho', 'Dentinho'],
+    'Ih, chefe, já deu minha hora! Fechando aqui. Volta depois que eu te deixo na régua.': ['Oops, boss, my shift’s over! Closing up. Come back later and I’ll get you looking sharp.', 'Uy, jefe, ¡ya es mi hora! Estoy cerrando. Vuelve después y te dejo impecable.', 'Ops, capo, è la mia ora! Sto chiudendo. Torna più tardi che ti sistemo a puntino.', 'Oups, chef, c’est l’heure ! Je ferme. Reviens plus tard, je te ferai une coupe nickel.'],
     'Bora!': ['Let’s go!', '¡Vamos!', 'Andiamo!', 'C’est parti !'],
     'Espero que você corte melhor do que fala.': ['I hope you cut better than you talk.', 'Espero que cortes mejor de lo que hablas.', 'Spero che tu tagli meglio di come parli.', 'J’espère que tu coupes mieux que tu ne parles.'],
     'Ih, chegou azedo, hein, chefe? Senta aí que eu te dou um trato mesmo assim.': ['Whoa, someone’s grumpy today, boss. Have a seat, I’ll fix you up anyway.', 'Uy, llegaste amargado, ¿eh, jefe? Siéntate que igual te dejo bien.', 'Eh, arrivi acido, eh, capo? Siediti che ti sistemo lo stesso.', 'Oh là, t’es de mauvais poil, chef ? Assieds-toi, je m’occupe de toi quand même.'],
@@ -202,7 +248,8 @@
   display: flex; flex-direction: column; gap: 6px; --mx-ink: #2a1206; --mx-creme: #fff0c8; color: #fff0c8; background: linear-gradient(90deg, rgba(10,6,3,0), rgba(10,6,3,0.84) 14%); }
 #bbPainel .bTit { margin: 0 0 0 14px; font: 700 15px/1.2 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 2px 0 #2a1206; }
 #bbPainel .bGrana { margin: 0 0 0 14px; font: 700 12px/1.2 var(--font-display); letter-spacing: 0.06em; color: #f2c230; }
-#bbPainel .bAbas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-left: 14px; }
+#bbPainel .bAbas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin-left: 14px; }
+#bbPainel .bAbas .pxBtn { min-height: 30px; }
 #bbPainel .bModo { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-left: 14px; }
 #bbPainel .bModo .pxBtn { min-height: 30px; }
 #bbPainel .bSub { margin: 8px 0 4px; font: 700 11px/1.2 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: #f0a020; }
@@ -230,23 +277,32 @@
     const M = { R: null, B: null, T: null, cortando: 0, fios: [], tTes: 0, quadro: null, tesoura: null, pente: null, cadeiraM: null, anim: null };
     const dadosB = () => { const d = S().dados; d.barbearia = d.barbearia || { conheceu: false, cortes: [] }; d.barbearia.cortes = d.barbearia.cortes || []; d.barbearia.barbas = d.barbearia.barbas || []; return d.barbearia; };
     const hora = () => S().dados.hora;
-    const aberto = () => hora() >= H_ABRE && hora() < H_FECHA;
+    const TM = () => { const s = S(); return (s && s.toninhoMod) || null; };   // (7.6.21) o toninho.js (a agenda, os corações, as cenas)
+    const aberto = () => { const t = TM(); if (t && t.barbeariaAberta) { try { return !!t.barbeariaAberta(); } catch (e) { /* cai no horário fixo */ } } return hora() >= H_ABRE && hora() < H_FECHA; };
+    const rotuloFechada = () => { const t = TM(); if (t && t.rotuloFechada) { try { const r = t.rotuloFechada(); if (r) return r; } catch (e) { /* o de sempre */ } } return T_('Barbearia fechada. Abre às 8h.'); };
+    const desconto = () => { const t = TM(); try { return t && t.desconto ? (t.desconto() || 0) : 0; } catch (e) { return 0; } };
+    const liberado = (k) => { const t = TM(); try { return !!(t && t.liberado && t.liberado(k === 'barba' ? 'barbas' : 'cortes')); } catch (e) { return false; } };
     const aparencia = () => (PERSONAGEM.aparencia || (PERSONAGEM.aparencia = {}));
     const fem = () => PERSONAGEM.genero === 'F';
     const pk = (l) => l[Math.floor(Math.random() * l.length)];
     // os cortes à venda: { i (índice na lista do jogo), nome, preco, especial }
     // CABELO e BARBA com a mesma lógica: a lista do jogo, os preços especiais e a lista do que já é dele (pelo nome)
     //   padroes: os do criador (PRECO_PADRAO) · especiais: os cosméticos (preço da tabela; fora dela, PRECO_ESPECIAL) · meus: os que já são dele
-    const precoT = (v) => (api.precoAmizade ? api.precoAmizade('toninho', v) : v);   // amizade com o Toninho -25 ou menos: +25%
-    const tipoDe = (lista, tabela, donos) => {
+    const precoT = (v) => { const p = api.precoAmizade ? api.precoAmizade('toninho', v) : v, d = desconto(); return d ? Math.max(1, Math.round(p * (1 - d))) : p; };   // amizade com o Toninho -25 ou menos: +25% · (7.6.21) os corações: −10/20/30%
+    const tipoDe = (lista, tabela, donos, tabPrem) => {
+      const ehPrem = (n) => tabPrem.some((x) => x.nome === n);
       const padroes = () => lista().map((c, i) => ({ i, nome: c.nome, preco: precoT(PRECO_PADRAO) })).filter((c) => !lista()[c.i].cosmetico);
-      const especiais = () => lista().map((c, i) => ({ i, nome: c.nome })).filter((c) => lista()[c.i].cosmetico)
+      const especiais = () => lista().map((c, i) => ({ i, nome: c.nome })).filter((c) => lista()[c.i].cosmetico && !ehPrem(c.nome))
         .map((c) => { const t = tabela.find((x) => x.nome === c.nome); return Object.assign(c, { preco: precoT(t ? t.preco : PRECO_ESPECIAL), ord: t ? tabela.indexOf(t) : 99 }); }).sort((a, b) => a.ord - b.ord);
-      return { padroes, especiais, donos, meus: () => padroes().concat(especiais()).filter((c) => donos().includes(c.nome)), nome: (i) => (lista()[i] ? lista()[i].nome : '') };
+      // (7.6.21) os premium do Toninho, na ordem da tabela (os do gênero do personagem primeiro)
+      const premium = () => { const g = fem() ? 'F' : 'M', gn = (c) => { const x = lista()[c.i]; return !x.g || x.g === 'U' || x.g === g ? 0 : 1; };
+        return lista().map((c, i) => ({ i, nome: c.nome })).filter((c) => lista()[c.i].cosmetico && ehPrem(c.nome))
+          .map((c) => { const t = tabPrem.find((x) => x.nome === c.nome); return Object.assign(c, { preco: precoT(t.preco), ord: tabPrem.indexOf(t) + gn(c) * 100, premium: true }); }).sort((a, b) => a.ord - b.ord); };
+      return { padroes, especiais, premium, donos, meus: () => padroes().concat(especiais(), premium()).filter((c) => donos().includes(c.nome)), nome: (i) => (lista()[i] ? lista()[i].nome : '') };
     };
     const TIPOS = {
-      cabelo: tipoDe(() => ESTILOS_CABELO, CORTES_ESPECIAIS, () => dadosB().cortes),
-      barba: tipoDe(() => ESTILOS_BARBA, BARBAS_ESPECIAIS, () => dadosB().barbas),
+      cabelo: tipoDe(() => ESTILOS_CABELO, CORTES_ESPECIAIS, () => dadosB().cortes, CORTES_PREMIUM),
+      barba: tipoDe(() => ESTILOS_BARBA, BARBAS_ESPECIAIS, () => dadosB().barbas, BARBAS_PREMIUM),
     };
     const ehEspecial = (k, i) => { const l = k === 'barba' ? ESTILOS_BARBA : ESTILOS_CABELO; return !!(l[i] && l[i].cosmetico); };
     const especiais = () => TIPOS.cabelo.especiais();
@@ -256,6 +312,8 @@
     function entrou(R) {
       const s = S(), B = R.barbearia; if (!B) return;
       M.R = R; M.B = B; M.cortando = 0;
+      const tm = TM(), naCena = !!(tm && tm.cenaNaBarbearia && tm.cenaNaBarbearia());   // (7.6.21) a cena 60: a barbearia fechada e vazia (o toninho.js monta)
+      if (naCena) { montarCadeira(R, B); montarQuadro(R); M.T = null; return; }
       const ap = { pele: PELES_FITZ[3].cor, cabelo: CORES_CABELO[0].cor, estilo: acha(ESTILOS_CABELO, 'Degradê com risco'), rosto: acha(ROSTOS, 'Sorridente'), labio: 3, barba: acha(ESTILOS_BARBA, 'Cavanhaque com bigode'), corBarba: CORES_CABELO[0].cor };
       const A = api.criarNPCFixo(ap, false, 0, ['#f2f2ee', '#1c1c1f', '#2a3f66', '#1c1c1f']);
       A.tipo = 'parado'; A.x = B.toninho.x; A.z = B.toninho.z; A.yaw = A.yawAlvo = B.toninho.yaw; M.T = A;
@@ -269,7 +327,14 @@
       M.tesoura = naPonta(A.m.bracoD, Gt.malha(api.MAT));
       const Gp = new api.Geo(); Gp.box(0.03, 0.15, 0.012, '#1c1c1f', 0, -0.075, 0); for (let k = 0; k < 5; k++) Gp.box(0.024, 0.008, 0.012, '#1c1c1f', 0.026, -0.02 - k * 0.026, 0);   // o pente
       M.pente = naPonta(A.m.bracoE, Gp.malha(api.MAT));
-      // a cadeira de corte (gira junto com quem está sentado) e o assento dela (reservado: só no corte)
+      montarCadeira(R, B);
+      montarQuadro(R);
+      montarDentinho(B);
+      try { if (typeof Musica !== 'undefined' && Musica.ceder) Musica.ceder('barbearia'); } catch (e) { /* sem música */ }
+      MusicaBarb.tocar();
+    }
+    // a cadeira de corte (gira junto com quem está sentado) e o assento dela (reservado: só no corte)
+    function montarCadeira(R, B) {
       const C = B.cadeira, Gc = new api.Geo();
       Gc.box(0.62, 0.06, 0.62, '#9aa0a8', 0, 0, 0); Gc.box(0.16, 0.36, 0.16, '#c9ced4', 0, 0.06, 0);
       Gc.box(0.6, 0.14, 0.58, '#8a1f24', 0, 0.42, 0); Gc.box(0.62, 0.05, 0.6, '#c9ced4', 0, 0.38, 0);
@@ -279,9 +344,17 @@
       M.cadeiraM = Gc.malha(api.MAT); M.cadeiraM.position.set(C.x, 0, C.z); R.grupo.add(M.cadeiraM);
       M.cadeira = api.assento(C.x, C.z, C.fx, C.fz, C.h, 'cadeira'); M.cadeira.ocupado = { reservado: true };
       girarCadeira(Math.PI / 2);
-      montarQuadro(R);
-      try { if (typeof Musica !== 'undefined' && Musica.ceder) Musica.ceder('barbearia'); } catch (e) { /* sem música */ }
-      MusicaBarb.tocar();
+    }
+    // (7.6.21) o DENTINHO ajudante (depois da cena 100 do toninho.js): varre perto da segunda cadeira
+    function montarDentinho(B) {
+      const tm = TM(); M.D = null;
+      try { if (!tm || !tm.livre || !tm.livre() || !(tm.TO().livreDia < (S().dados.dia || 1))) return; } catch (e) { return; }
+      const ap = tm.apDentinho(), R2 = tm.ROUPA_DENTINHO || [2, ['#7a7e86', '#1c1c1f', '#f2f2ee', '#f2f2ee']];
+      ap.estilo = acha(ESTILOS_CABELO, 'Degradê com risco'); ap.barba = 0;
+      const D = api.criarNPCFixo(ap, false, R2[0], R2[1]); D.tipo = 'parado'; D.x = 2.85; D.z = -1.15; D.y = 0; D.yaw = D.yawAlvo = Math.PI * 0.8; M.D = D;
+      const Gv = new api.Geo(); Gv.box(0.03, 1.05, 0.03, '#8a5a2b', 0, -0.55, 0); Gv.box(0.26, 0.08, 0.06, '#c8352b', 0, -1.1, 0); for (let k = 0; k < 6; k++) Gv.box(0.02, 0.07, 0.02, '#f2c230', -0.11 + k * 0.044, -1.17, 0);
+      const ant = D.m.bracoD.cotovelo || D.m.bracoD, vas = Gv.malha(api.MAT); vas.position.set(0, -0.65 - (D.m.bracoD.cotovelo ? D.m.bracoD.cotovelo.position.y : 0), 0); ant.add(vas); D.vassoura = vas;
+      const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.dentinho = { A: D, nome: T_('Dentinho'), voz: 2 };
     }
     // a cadeira olhando para yaw (o mesmo jeito de contar do jogador: π/2 = norte, para o espelho; −π/2 = sul, para a sala)
     function girarCadeira(yaw) { if (M.cadeiraM) M.cadeiraM.rotation.y = yaw - Math.PI / 2; if (M.cadeira) { M.cadeira.yaw = yaw; M.cadeira.fx = Math.cos(yaw); M.cadeira.fz = -Math.sin(yaw); } }
@@ -305,13 +378,21 @@
       try { if (typeof Musica !== 'undefined' && Musica.retomar) Musica.retomar('barbearia'); } catch (e) { /* sem música */ }
       M.cortando = 0; M.anim = null; for (const f of M.fios) if (f.m.parent) f.m.parent.remove(f.m); M.fios = [];
       M.R = null; M.B = null; M.T = null; M.quadro = null; M.tesoura = null; M.pente = null; M.cadeira = null; M.cadeiraM = null;
-      if (s && s.falantesExtra) delete s.falantesExtra.toninho;
+      if (s && s.falantesExtra) { delete s.falantesExtra.toninho; delete s.falantesExtra.dentinho; }
+      M.D = null;
     }
     const dentro = () => { const s = S(); return !!(s && s.dentro && s.dentro.nome === 'barbearia' && M.B); };
 
     function alvos(v) {
-      if (!dentro() || !M.T || M.cortando || M.ocupado) return;
+      if (!dentro() || M.cortando || M.ocupado) return;
+      if (M.D && !M.D.fala) v.push({ x: M.D.x, z: M.D.z, r: 1.5, txt: T_('Falar com o Dentinho'), fn: falarComDentinho, y: 2.3 });
+      if (!M.T) return;
       v.push({ x: M.T.x, z: M.T.z, r: 1.7, txt: T_('Falar com o Toninho'), fn: falarComToninho, y: 2.3, pri: true });
+    }
+    async function falarComDentinho() {
+      const D = M.D, J = S().jog, tm = TM(); if (!D || !tm) return;
+      D.fala = true; M.ocupado = true; D.yawAlvo = Math.atan2(-(J.z - D.z), J.x - D.x);
+      try { await api.fala('dentinho', tm.falaDentinho()); } catch (e) { console.warn(e); } finally { Dialogo.esconder(); D.fala = false; M.ocupado = false; }
     }
 
     // ---------------------------------------------------------------- senta e ESCOLHE (preview no próprio jogador): cabelo e barba
@@ -326,12 +407,17 @@
         } else {
           const ab = api.falaAmizade ? api.falaAmizade('toninho') : null;
           if (ab && ab.est === 'corte') { if (ab.l) await api.fala('toninho', ab.l); Dialogo.esconder(); return; }   // -80: o Toninho não perde mais tempo com você
-          await api.fala('toninho', ab && ab.l ? ab.l : T_(pk(['Opa! Senta aí que hoje tem corte bom.', 'Voltou! Vai dar um tapa no visual?', 'Chega mais, a cadeira tá livre!'])));
+          if (!aberto()) { await api.fala('toninho', T_('Ih, chefe, já deu minha hora! Fechando aqui. Volta depois que eu te deixo na régua.')); Dialogo.esconder(); return; }   // (7.6.21) a hora dele sair (o almoço, o fim do dia)
+          let fl = null; const tm = TM(); if (!(ab && ab.est === 'neg') && tm && tm.falaNaBarbearia) { try { fl = tm.falaNaBarbearia(); } catch (e) { fl = null; } }   // (7.6.21) o aviso dos corações ou uma reativa
+          await api.fala('toninho', fl || (ab && ab.l ? ab.l : T_(pk(['Opa! Senta aí que hoje tem corte bom.', 'Voltou! Vai dar um tapa no visual?', 'Chega mais, a cadeira tá livre!']))));
           if (api.checarAtendimento && await api.checarAtendimento('toninho', 'toninho')) { Dialogo.esconder(); return; }   // -50: não corta mais o seu cabelo
         }
         const q = T_('Senta aí que a gente escolhe com calma.');
         await api.fala('toninho', q);
-        const rg = await Escolha.mostrar(q, [T_('Bora!'), T_('Espero que você corte melhor do que fala.'), T_('Agora não')]);   // a grosseria (−5 e arrogância)
+        const tmP = TM(), comPapo = !!(tmP && tmP.papo), opsB = [T_('Bora!'), T_('Espero que você corte melhor do que fala.')].concat(comPapo ? [T_('Conversar')] : [], [T_('Agora não')]);
+        let rg = await Escolha.mostrar(q, opsB);   // a grosseria (−5 e arrogância)
+        if (comPapo && rg === 2) { Dialogo.esconder(); await tmP.papo(); Dialogo.esconder(); return; }   // (7.6.21) o papo do toninho.js (+2, duas vezes por dia)
+        if (comPapo && rg === 3) rg = 2;
         if (rg === 2) { await api.fala('toninho', T_(pk(['Tranquilo, chefe. A cadeira tá aqui quando quiser.', 'De boa! Pesquisa aí e volta que eu deixo na régua.']))); Dialogo.esconder(); return; }
         if (rg === 1) { await api.falaGrossa('toninho', 'toninho', T_('Espero que você corte melhor do que fala.'), (typeof Tg === 'function' ? Tg : T_)('Ih, chegou azedo, hein, chefe? Senta aí que eu te dou um trato mesmo assim.')); }
         Dialogo.esconder();
@@ -420,11 +506,13 @@
         montarGiro();
         let modo = 'cabelo', aba = 'padrao', msg = T_('Toque num corte para ver como fica.');
         const sel = { cabelo: null, barba: null };
-        const lista = () => { const Tp = TIPOS[modo]; return aba === 'padrao' ? Tp.padroes() : aba === 'meus' ? Tp.meus() : Tp.especiais(); };
+        const lista = () => { const Tp = TIPOS[modo]; return aba === 'padrao' ? Tp.padroes() : aba === 'meus' ? Tp.meus() : aba === 'premium' ? Tp.premium() : Tp.especiais(); };
+        const travado = () => aba === 'premium' && !liberado(modo);   // (7.6.21) o Toninho ainda não aprendeu
         const custo = (k) => { const c = sel[k]; return c && c.i !== antes[k] && !TIPOS[k].donos().includes(c.nome) ? c.preco : 0; };
         const muda = () => ['cabelo', 'barba'].some((k) => sel[k] && sel[k].i !== antes[k]);
         const botao = (c) => {
           const Tp = TIPOS[modo], rot = c.i === antes[modo] ? T_('atual') : Tp.donos().includes(c.nome) ? T_('seu') : Tf_('{0} fakes', c.preco), on = sel[modo] ? sel[modo].i === c.i : c.i === antes[modo];
+          if (c.premium && !liberado(modo) && !Tp.donos().includes(c.nome)) return '<button type="button" class="pxBtn" disabled>' + escH(T_(c.nome)) + '<small>' + escH(T_('bloqueado')) + '</small></button>';
           return '<button type="button" class="pxBtn' + (on ? ' on' : '') + '" data-i="' + c.i + '">' + escH(T_(c.nome)) + '<small>' + escH(rot) + '</small></button>';
         };
         const render = (manter) => {
@@ -432,13 +520,15 @@
           let corpo;
           if (modo === 'barba' && !presente()) corpo = '<p class="bVazio">' + escH(T_('A barba ainda está crescendo! Ela só aparece quando a história chegar no presente.')) + '</p>';   // (7.6.16) antes do presente não tem barba para fazer
           else if (!L.length) corpo = '<p class="bVazio">' + escH(aba === 'especiais' ? T_('Os especiais ainda estão chegando. Volta daqui a pouco!') : '') + '</p>';
-          else if (modo === 'barba' && aba !== 'especiais') {                // barba e bigodinho separados (como no criador)
+          else if (modo === 'barba' && aba !== 'especiais') {                // (as premium também: barba e bigode separados)                // barba e bigodinho separados (como no criador)
             corpo = [['barba', 'Barba'], ['bigode', 'Só bigodinho']].map(([g, n]) => { const sub = L.filter((c) => (ESTILOS_BARBA[c.i].grupo || 'barba') === g); return sub.length ? '<p class="bSub">' + escH(T_(n)) + '</p><div class="bGrade">' + sub.map(botao).join('') + '</div>' : ''; }).join('');
           } else corpo = '<div class="bGrade">' + L.map(botao).join('') + '</div>';
+          if (travado() && L.length) corpo = '<p class="bVazio">' + escH(T_(modo === 'barba' ? 'O Toninho ainda está treinando essas barbas. Fica mais amigo dele!' : 'O Toninho ainda está treinando esses cortes no manequim. Fica mais amigo dele!')) + '</p>' + corpo;
+          const dc = Math.round(desconto() * 100);
           const p = custo('cabelo') + custo('barba');
-          el.innerHTML = '<p class="bTit">' + escH(T_('Barbearia do Toninho')) + '</p><p class="bGrana">' + escH(Tf_('Você tem {0} fakes', s.dados.fakes)) + '</p>'
+          el.innerHTML = '<p class="bTit">' + escH(T_('Barbearia do Toninho')) + '</p><p class="bGrana">' + escH(Tf_('Você tem {0} fakes', s.dados.fakes)) + (dc ? ' · ' + escH(Tf_('Desconto de amigo: {0}%', dc)) : '') + '</p>'
             + (comBarba ? '<div class="bModo">' + [['cabelo', 'Cabelo'], ['barba', 'Barba e bigode']].map(([k, n]) => '<button type="button" class="pxBtn' + (modo === k ? ' on' : '') + '" data-modo="' + k + '">' + escH(T_(n)) + '</button>').join('') + '</div>' : '')
-            + (modo === 'barba' && !presente() ? '' : '<div class="bAbas">' + [['padrao', 'Padrão'], ['meus', modo === 'barba' ? 'Minhas barbas' : 'Meus cortes'], ['especiais', 'Especiais']].map(([k, n]) => '<button type="button" class="pxBtn' + (aba === k ? ' on' : '') + '" data-aba="' + k + '">' + escH(T_(n)) + '</button>').join('') + '</div>')
+            + (modo === 'barba' && !presente() ? '' : '<div class="bAbas">' + [['padrao', 'Padrão'], ['meus', modo === 'barba' ? 'Minhas barbas' : 'Meus cortes'], ['especiais', 'Especiais'], ['premium', 'Premium']].map(([k, n]) => '<button type="button" class="pxBtn' + (aba === k ? ' on' : '') + '" data-aba="' + k + '">' + escH(T_(n)) + '</button>').join('') + '</div>')
             + '<div class="bCorpo">' + corpo + '</div>'
             + '<p class="bMsg">' + escH(msg) + '</p>'
             + '<div class="bFim"><button type="button" class="pxBtn" data-fim="nao">' + escH(T_('Desistir')) + '</button><button type="button" class="pxBtn pxPrim" data-fim="sim"' + (muda() ? '' : ' disabled') + '>' + escH(p ? Tf_('Cortar · {0} fakes', p) : T_('Cortar · grátis')) + '</button></div>';
@@ -526,6 +616,8 @@
     function tick(dt) {
       M.tRet = (M.tRet || 0) - dt; if (M.tRet <= 0) { M.tRet = 2; acertarRetirados(); }   // (de 2 em 2 s: vale para qualquer save carregado)
       if (!dentro()) return;
+      const D = M.D; if (D && D.m && !D.fala) { M.tV = (M.tV || 0) + dt; const m = D.m; m.bracoD.rotation.z = 0.55 + Math.sin(M.tV * 3.2) * 0.22; m.bracoD.rotation.x = 0.25; if (typeof usarCotovelo === 'function') usarCotovelo(m.bracoD, 0, 0.5); m.bracoE.rotation.z = 0.5 + Math.sin(M.tV * 3.2) * 0.18; m.bracoE.rotation.x = -0.15; if (typeof usarCotovelo === 'function') usarCotovelo(m.bracoE, 0, 0.9); }   // (7.6.21) varrendo
+      else if (D && D.m && D.fala && D.vassoura) { /* parado, conversando */ }
       const A = M.T; if (!A || !A.m) return;
       if (M.cortando) {
         M.tCorte = (M.tCorte || 0) + dt; const t = M.tCorte, m = A.m, alto = M.cortando === 2 ? 0.12 : 0.1;
@@ -550,7 +642,7 @@
       }
     }
 
-    return { entrou, saiu, alvos, tick, aberto, CORTES_ESPECIAIS, BARBAS_ESPECIAIS, PRECO_PADRAO, _M: M, _fns: { falarComToninho, cenaDoCorte, painel, vestirLook, sentarParaEscolher, levantar, Musica: MusicaBarb, TIPOS } };
+    return { entrou, saiu, alvos, tick, aberto, rotuloFechada, CORTES_ESPECIAIS, BARBAS_ESPECIAIS, CORTES_PREMIUM, BARBAS_PREMIUM, PRECO_PADRAO, _M: M, _fns: { falarComToninho, cenaDoCorte, painel, vestirLook, sentarParaEscolher, levantar, Musica: MusicaBarb, TIPOS } };
   }
 
   window.FutebolJS.registrarFase({ id: 'barbearia', nome: 'Barbearia', nucleoMinimo: '6.6.12', iniciar: async () => {}, criar });
