@@ -1873,9 +1873,53 @@
   //   só existe a API (popularidade.somar), que guarda o motivo de cada mudança.
   const FAIXAS_POP = [
     { min: 15, nome: 'Torcida pequena', ocup: 0.16 }, { min: 30, nome: 'Torcida fiel', ocup: 0.3 }, { min: 45, nome: 'Torcida crescendo', ocup: 0.46 },
-    { min: 60, nome: 'Torcida grande', ocup: 0.64 }, { min: 80, nome: 'Casa cheia', ocup: 0.84 },
+    { min: 60, nome: 'Torcida grande', ocup: 0.64 }, { min: 72, nome: 'Casa cheia', ocup: 0.84 },   // (7.6.20) 72: o teto da B vai até 75
   ];
   const faixaPop = (v) => { let i = 0; FAIXAS_POP.forEach((f, k) => { if (v >= f.min) i = k; }); return i; };
+  // ============================================================================================ (7.6.20) OS CLÁSSICOS
+  //   'maior' pesa mais (perguntas e popularidade); 'classico' e 'regional' (times sem rival no mesmo estado) pesam 1
+  const RIVAIS = (() => {
+    const L = [], todos = (ks, t) => { for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) L.push([ks[i], ks[j], t]); };
+    todos(['urubu', 'laranjeiras', 'glorioso', 'colina'], 'classico'); todos(['periquito', 'timao', 'morumbi', 'peixe'], 'classico');
+    L.push(['leaocaipira', 'touro', 'classico'], ['aurora', 'fogareu', 'classico'], ['pinguela', 'bernao', 'classico'],
+      ['raposa', 'galo', 'maior'], ['coelhao', 'delrei', 'classico'], ['coelhao', 'raposa', 'classico'], ['coelhao', 'galo', 'classico'],
+      ['imortal', 'saci', 'maior'], ['juventa', 'imortal', 'classico'], ['juventa', 'saci', 'classico'],
+      ['coxa', 'furacao', 'maior'], ['fantasma', 'tubarao', 'classico'], ['esquadrao', 'leaodabarra', 'maior'], ['rubronegro', 'timbu', 'maior'],
+      ['fortalecer', 'vovo', 'maior'], ['esmeraldino', 'vilarubra', 'maior'], ['dragao', 'esmeraldino', 'classico'], ['dragao', 'vilarubra', 'classico'],
+      ['carvoeiro', 'avante', 'maior'], ['verdaooeste', 'carvoeiro', 'classico'], ['verdaooeste', 'avante', 'classico'],
+      ['dourado', 'dragao', 'regional'], ['regatas', 'rubronegro', 'regional'], ['leaoazul', 'fortalecer', 'regional']);
+    for (const x of L) if ((x[0] === 'urubu' && (x[1] === 'colina' || x[1] === 'laranjeiras')) || (x[0] === 'periquito' && x[1] === 'timao')) x[2] = 'maior';
+    return L;
+  })();
+  const classicoEntre = (a, b) => { const x = RIVAIS.find((r) => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a)); return x ? x[2] : null; };
+  // ============================================================================================ (7.6.20) AS REGRAS DA POPULARIDADE
+  //   TETO por série e estrelas (A: 60 + 8 x estrelas; B: 40 + 7 x estrelas); INÍCIO = teto x 0,35 … 0,75 (1★ a 5★) ± 5; por jogo:
+  //   vitória +0,52 · empate 0 · derrota −0,55 · +0,08 por gol (até 3) · nota 8+ +0,15 · expulsão −1 · clássico ±2 (maior) / ±1, tudo
+  //   x escala = (teto / 60) x (1 − fração do começo) / 0,45: o clube grande ganha e perde mais por jogo, e o que começa longe do teto
+  //   anda mais; assim ~1 temporada quase toda de vitórias leva ao teto em qualquer série e estrela.
+  //   O PERFIL (os Espectros acumulados) multiplica: Problemático (e Boçal) ganha x1,5 e perde x2; Humilde ganha x1 e perde x0,5;
+  //   Tranquilo x1 e x1. A ENTREVISTA dá um bônus pontual (a resposta e o resultado). Acima do teto (subiu/caiu de série): −2 por jogo.
+  const POP_REGRAS = {
+    teto: (div, e) => (div === 'A' ? 60 + 8 * e : 40 + 7 * e),
+    inicioFrac: [0.35, 0.45, 0.55, 0.65, 0.75],
+    jogo: { v: 0.52, e: 0, d: -0.55, gol: 0.08, golMax: 3, nota8: 0.15, expulso: -1.0, advPerde: -0.5 },
+    // (revisão) x teto/60 e x a distância do começo até o teto (1★ começa mais longe: anda mais por jogo; 5★, menos)
+    escala: (teto, e) => ((teto || 60) / 60) * (e ? (1 - [0.35, 0.45, 0.55, 0.65, 0.75][Math.max(1, Math.min(5, e | 0)) - 1]) / 0.45 : 1),
+    perfil: { problematico: [1.5, 2], humilde: [1, 0.5], tranquilo: [1, 1] },
+    classico: { maior: 2, classico: 1, regional: 1 },
+    entrevista: { humilde: { v: 0.15, e: 0.1, d: 0 }, tranquilo: { v: 0.1, e: 0, d: -0.1 }, problematico: { v: 0.4, e: 0, d: -0.4 }, bocal: { v: 0.6, e: -0.2, d: -0.6 } },
+    autografo: 0.15,                                          // o autógrafo: ±0,15 x escala (a revisão mostrou que ±0,3 fixo empurrava o neutro para cima)
+    coletivaX: 2, decai: 2,
+  };
+  // o que um jogo dá de popularidade (puro: usado no jogo e na simulação do revisor)
+  function deltaPopJogo(o) {                                // o: { venceu, empate, gols, nota, expulso, classico, perfil, teto }
+    const J = POP_REGRAS.jogo, mult = POP_REGRAS.perfil[o.perfil] || POP_REGRAS.perfil.tranquilo;
+    const partes = [o.venceu ? J.v : o.empate ? J.e : J.d, Math.min(J.golMax, o.gols | 0) * J.gol, o.nota >= 8 ? J.nota8 : 0, o.expulso ? J.expulso : 0];
+    if (o.classico) { const b = POP_REGRAS.classico[o.classico] || 1; partes.push(o.venceu ? b : o.empate ? 0 : -b); }
+    let pos = 0, neg = 0; for (const x of partes) { if (x > 0) pos += x; else neg += x; }
+    return Math.round((pos * mult[0] + neg * mult[1]) * (o.escala || POP_REGRAS.escala(o.teto)) * 100) / 100;
+  }
+  function bonusEntrevista(estilo, resultado, coletiva, escala) { const B = POP_REGRAS.entrevista[estilo]; return B ? Math.round((B[resultado] || 0) * (coletiva ? POP_REGRAS.coletivaX : 1) * (escala || 1) * 100) / 100 : 0; }
 
   // ============================================================================================ O MÓDULO NA CIDADE
   // ============================================================================================ (7.4.6) EMPRESÁRIOS E CONTRATOS
@@ -1924,13 +1968,33 @@
     const fmt = (h) => api.fmtHora(h);
     const DIAS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 
+    // (7.6.20) a popularidade nova: teto por série e estrelas, início pelo tamanho do clube, o perfil do jogador multiplica
+    const popP = () => { const P = pro(); if (P.popV !== 2) { P.pop = {}; P.popV = 2; } P.pop = P.pop || {}; return P; };   // saves antigos: recalcula (o 15 da B era provisório)
     const popularidade = {
-      valor(k) { const P = pro(); P.pop = P.pop || {}; if (P.pop[k] != null) return P.pop[k]; const t = TIME_DE[k]; return t && t.div0 === 'A' ? clampN(42 + 9 * (t.estrelas0 || 1), 15, 95) : POP0; },   // (7.3.0) os do Brasileirão A já começam com torcida grande
+      teto(k) {
+        const t = TIME_DE[k]; if (!t || t.pequeno) return 30;
+        const T0 = temp(), div = (T0 && garantirLiga(T0) && divDe(T0, k)) || t.div0 || 'B';
+        return POP_REGRAS.teto(div, clampN((t.estrelas || t.estrelas0 || 1) | 0, 1, 5));
+      },
+      inicio(k) {
+        const t = TIME_DE[k]; if (!t) return POP0; const e = clampN((t.estrelas || t.estrelas0 || 1) | 0, 1, 5), tt = this.teto(k);
+        return r1(clampN(tt * POP_REGRAS.inicioFrac[e - 1] + ((semDe('pop|' + k) % 11) - 5), 5, tt));
+      },
+      valor(k) { const P = popP(); if (P.pop[k] != null) return P.pop[k]; return this.inicio(k); },
       somar(k, n, motivo) {
-        const P = pro(); P.pop = P.pop || {}; const v0 = this.valor(k), v = clampN(Math.round(v0 + n), 0, 100);
-        P.pop[k] = v; (P.popLog = P.popLog || []).push([dados().dia | 0, k, v - v0, String(motivo || '')]); if (P.popLog.length > 60) P.popLog.shift();
+        const P = popP(), v0 = this.valor(k), tt = this.teto(k);
+        let v = v0 + n; if (n > 0) v = Math.min(v, Math.max(v0, tt));             // não passa do teto (quem já está acima não sobe mais)
+        v = Math.round(clampN(v, 0, 100) * 100) / 100;                           // (7.6.20) 2 casas: os passos pequenos não somem no arredondamento
+        if (k === P.clube) { const tj = (temp() && temp().j1) || 0; if (!P.popAc || P.popAc.t !== tj) P.popAc = { t: tj, v: 0 }; P.popAc.v = Math.round((P.popAc.v + v - v0) * 100) / 100; }   // o ganho da temporada (a coletiva)
+        P.pop[k] = v; (P.popLog = P.popLog || []).push([dados().dia | 0, k, r1(v - v0), String(motivo || '')]); if (P.popLog.length > 80) P.popLog.shift();
         return v;
       },
+      decair() {                                                              // acima do teto (mudou de série ou perdeu estrela): −2 por jogo
+        const P = popP(); for (const k of Object.keys(P.pop)) { const tt = this.teto(k); if (P.pop[k] > tt) this.somar(k, -Math.min(POP_REGRAS.decai, P.pop[k] - tt), 'acima do teto');
+          else if (k !== P.clube) { const i0 = this.inicio(k), d = i0 - P.pop[k]; if (Math.abs(d) >= 0.05) P.pop[k] = Math.round((P.pop[k] + Math.sign(d) * Math.min(0.1, Math.abs(d))) * 100) / 100; } }   // (7.6.20) os outros clubes voltam devagar ao normal deles
+      },
+      escala(k) { const t = TIME_DE[k]; return POP_REGRAS.escala(this.teto(k), t && !t.pequeno ? clampN((t.estrelas || t.estrelas0 || 1) | 0, 1, 5) : 0); },
+      perfil() { try { const t = Espectros.valor('tranquilo'), h = Espectros.valor('humilde'); return t <= -25 ? 'problematico' : h >= 25 ? 'humilde' : 'tranquilo'; } catch (e) { return 'tranquilo'; } },
       faixa(k) { return faixaPop(this.valor(k)); },
       nomeFaixa(k) { return T(FAIXAS_POP[this.faixa(k)].nome); },
       ocupacao(k) { return FAIXAS_POP[this.faixa(k)].ocup; },
@@ -2455,6 +2519,7 @@
       const tA = timeMotor(TIME_DE[nosso], { voce: posJ() }), tB = timeMotor(TIME_DE[adv]);
       const mand = casa ? nosso : adv, T0 = garantirLiga(temp()), estadioA = divDe(T0, mand) === 'A';   // (7.3.0) mandante do Brasileirão A: o estádio grande
       if (!estadioA) (casa ? tA : tB).torcidaB = popularidade.ocupacao(mand);
+      else (casa ? tA : tB).torcidaA = 0.86;                               // (7.6.20) a lotação só muda com a popularidade na Série B
       tA.popularidade = popularidade.valor(nosso) / 100; tB.popularidade = popularidade.valor(adv) / 100;
       const h = v.h, horario = h < 15.5 ? 'dia' : h < 18.4 ? 'tarde' : 'noite';
       const copa = v.comp !== 'liga';
@@ -2513,6 +2578,11 @@
           await F.gala({ nivel: div === 'A' ? 'seriea' : 'serieb', titulo: div === 'A' ? T('PRÊMIOS DO BRASILEIRÃO A') : T('PRÊMIOS DO BRASILEIRÃO B'), premios: lista,
             io: { preto: api.preto, esperar: api.esperar, ganho: () => { try { api.somDinheiro(); api.ganhoNaTela(valor); } catch (e) { /* nada */ } } } });
         }
+        try {                                                              // (7.6.20) a coletiva do fim da temporada (título, acesso, rebaixamento, os números)
+          api.voltarDaPartida();
+          const campeao = classificacao(T0, div)[0].k === T0.nosso;
+          await coletivaImprensa({ titulos: campeao ? [div === 'A' ? T('Série A') : T('Série B')] : [] });
+        } catch (e) { console.warn('[Brasileirão B] coletiva:', e); }
       } catch (e) { console.error('[Brasileirão B] fim da temporada:', e); }
       finally {
         try { api.voltarDaPartida(); if (P.pagoPremios) api.mostrarDinheiro(); } catch (e) { /* nada */ }
@@ -2566,14 +2636,98 @@
       const r = await mod.cena(Object.assign({}, api, { T: (k) => T(k), Dialogo, Escolha }), typeof forcar === 'object' ? Object.assign(ctxAutografo(pv, jn), forcar) : ctxAutografo(pv, jn));
       if (!r) return null;
       A.ult = nJ; A.n = (A.n | 0) + 1; A.vistos.push(r.id); if (A.vistos.length > 12) A.vistos.shift();
-      if (r.pop) popularidade.somar(P.clube, r.pop, r.pop > 0 ? 'autógrafo com carinho' : 'autógrafo com pressa');
+      if (r.pop) popularidade.somar(P.clube, Math.round(r.pop * POP_REGRAS.autografo * popularidade.escala(P.clube) * 100) / 100, r.pop > 0 ? 'autógrafo com carinho' : 'autógrafo com pressa');   // (7.6.20) na escala nova
       gravar();
+      return r;
+    }
+    // ---- (7.6.20) A IMPRENSA (imprensa.js): antes do jogo (chegada do ônibus), depois (zona mista) e a coletiva (fim da temporada e
+    //   títulos). O contexto (a tabela, as sequências, o clássico, o resultado) sai daqui; os efeitos das respostas também:
+    //   Espectros (Humilde +3 humilde · Tranquilo +3 tranquilo · Problemático −4 tranquilo · Boçal −8 tranquilo), a confiança do técnico
+    //   (+1, +1, −2, −4) e a popularidade (bonusEntrevista: na hora, ou depois do jogo para a entrevista de antes).
+    const imp = () => { const P = pro(); return (P.imp = P.imp || { vistos: [], polemica: null, n: 0, log: [], aposta: null }); };
+    const EFEITO_ESTILO = { humilde: ['humilde', 3, 1], tranquilo: ['tranquilo', 3, 1], problematico: ['tranquilo', -4, -2], bocal: ['tranquilo', -8, -4] };
+    function infoVaga(T0, v, jn) {
+      const C = v.comp !== 'liga' ? T0.copas[v.comp] : null, final = !!(C && v.fase === nFases(C) - 1);
+      const div = garantirLiga(T0).divNosso, cl = classificacao(T0, div), idx = cl.findIndex((x) => x.k === T0.nosso), n = cl.length, eu = cl[idx] || { p: 0, j: 0 };
+      const ult = v.comp === 'liga' && v.r === 37;
+      const adv = jn.c === T0.nosso ? jn.f : jn.c, ia = cl.findIndex((x) => x.k === adv);
+      const briga = v.comp === 'liga' && div === 'B' && v.r >= 28 && idx >= 0 && idx < 6 && ia >= 0 && ia < 6;
+      return { C, final, decisao: !final && (!!C || ult || briga), ult, div, pos: idx + 1, n, eu, cl, adv };
+    }
+    function ctxImprensa(pv, jn, quando, res) {
+      const P = pro(), d = dados(), T0 = garantirLiga(temp()), t = clube(), tm = timeMotor(t), v = pv.v, I = imp();
+      const iv = infoVaga(T0, v, jn), adv = iv.adv, tA = TIME_DE[adv];
+      const H = (P.hist || []).filter((h) => !h.cl || h.cl === P.clube), venc = (h) => (h.pen ? h.pen[0] > h.pen[1] : h.nos > h.eles);
+      const conta = (f) => { let k = 0; for (let i = H.length - 1; i >= 0 && f(H[i]); i--) k++; return k; };
+      const efEst = (k, o) => { const tt = TIME_DE[k]; if (!tt) return 1; const e = tt.estrelas || tt.estrelas0 || 1; return e * (divDe(T0, k) === 'A' && divDe(T0, o) !== 'A' ? 2 : 1); };
+      const dif = efEst(adv, P.clube) - efEst(P.clube, adv);
+      const p17 = iv.cl[iv.n - 4] ? iv.cl[iv.n - 4].p : 0;
+      const par = d.namorando ? { nome: 'Lúcia' } : d.joao && d.joao.namorando ? { nome: 'João' } : d.julia && d.julia.namorando ? { nome: 'Júlia' }
+        : d.carla && d.carla.namorando ? { nome: 'Carla' } : d.rosa && d.rosa.namorando ? { nome: 'Rosa' } : d.cadu && d.cadu.namorando ? { nome: 'Cadu' } : null;
+      return { quando, nome: nomeJ(), fem: fem(), h: v.h, serie: iv.div,
+        clube: { k: P.clube, nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { k: adv, nome: tA ? tA.nome : '' },
+        compNome: nomeComp(T0, v).split(' · ')[0], final: iv.final, decisao: iv.decisao, classico: classicoEntre(P.clube, adv),
+        zona: iv.div === 'A' && iv.eu.j >= 3 && iv.eu.p - p17 <= 3, g4: iv.div === 'B' && iv.pos <= 4 && iv.eu.j >= 3, lider: iv.pos === 1 && iv.eu.j >= 3,
+        seqV: conta(venc), seqD: conta((h) => !venc(h) && h.nos !== h.eles), semVencer: conta((h) => !venc(h)),
+        jogosSemGol: conta((h) => !(h.g > 0) && (h.min | 0) > 0), banco: conta((h) => !h.tit), voltaExpulsao: !!(H.length && H[H.length - 1].ex),
+        estreia: !H.length, forca: dif >= 2 ? 'forte' : dif <= -2 ? 'fraco' : null, parceiro: par,
+        polemica: I.polemica ? { sit: I.polemica.sit, i: I.polemica.i, v: I.polemica.v } : null, vistosRep: I.vistos.slice(),
+        tecnico: { nome: t.tecnico, ap: apTecnico(t), fem: /^(Dona|Doña|Ms\.|Madame|Frau|Signora) /.test(t.tecnico) }, conf: P.conf == null ? CONF0 : P.conf,
+        res: res || null, onibus: () => modeloOnibus(t) };
+    }
+    async function cenaImprensa(ctx) {
+      let mod = null; try { mod = await Fases.carregar('imprensa'); } catch (e) { console.warn('[Brasileirão B] imprensa.js não veio:', e); return null; }
+      if (!mod || !mod.cena || !api.entrarLugarExtra) return null;
+      return mod.cena(Object.assign({}, api, { T: (k) => T(k), Dialogo, Escolha }), ctx);
+    }
+    // os efeitos (resultado: 'v' | 'e' | 'd' | null = ainda não jogou: vira aposta)
+    function aplicarImprensa(r, ctx, resultado, coletiva) {
+      if (!r) return;
+      const P = pro(), I = imp();
+      for (const x of r.respostas || []) {
+        if (!x.estilo) continue;
+        const E = EFEITO_ESTILO[x.estilo];
+        try { Espectros.mover(E[0], E[1], 'entrevista (' + x.estilo + ')'); } catch (e) { /* nada */ }
+        mudarConf(E[2], 'entrevista');
+        if (resultado) { const b = bonusEntrevista(x.estilo, resultado, coletiva, popularidade.escala(P.clube)); if (b) popularidade.somar(P.clube, b, (coletiva ? 'coletiva' : 'entrevista') + ' (' + x.estilo + ')'); }
+        else (I.aposta = I.aposta || []).push(x.estilo);
+      }
+      const resp = (r.respostas || []).filter((x) => x.estilo), pol = resp.filter((x) => (x.estilo === 'problematico' || x.estilo === 'bocal') && x.sit !== 'polemica' && x.sit !== '__tec').pop();
+      if (resp.some((x) => x.sit === 'polemica')) I.polemica = null;
+      if (pol) I.polemica = { sit: pol.sit, i: pol.i, v: pol.v, dia: dados().dia | 0 };
+      for (const id of [r.rep].concat(r.reps || [])) if (id) { I.vistos.push(id); if (I.vistos.length > 12) I.vistos.shift(); }
+      I.n = (I.n | 0) + 1; I.log.push({ dia: dados().dia | 0, quando: ctx.quando, cen: r.cenario, pedido: r.pedido, rep: r.rep || (r.reps || []).join(','), sits: resp.map((x) => x.sit + ':' + x.estilo) });
+      if (I.log.length > 40) I.log.shift();
+      gravar();
+    }
+    // um momento por jogo: antes ou depois (50%); garantida em final, decisão e última rodada
+    function decidirImprensa(pv, jn) {
+      const iv = infoVaga(garantirLiga(temp()), pv.v, jn), garantida = iv.final || iv.decisao || iv.ult;
+      if (!garantida && Math.random() >= 0.5) return null;
+      return Math.random() < 0.5 ? 'antes' : 'depois';
+    }
+    // a coletiva (o fim da temporada ou um título de copa)
+    async function coletivaImprensa(o) {
+      const P = pro(), T0 = garantirLiga(temp()), t = clube(), I = imp(), E = P.est || { j: 0, g: 0, nota: 0 };
+      const div = T0.divNosso, cl = classificacao(T0, div), pos = cl.findIndex((x) => x.k === P.clube) + 1;
+      const H = (P.hist || []).filter((h) => !h.cl || h.cl === P.clube), Hs = H.filter((h) => h.i != null && T0.vagas[h.i]);
+      const j = o.copa ? 0 : Hs.length, g = Hs.reduce((a, h) => a + (h.g | 0), 0), nm = j ? Hs.reduce((a, h) => a + (+h.nota || 0), 0) / j : 0;
+      const pg = P.popAc && P.popAc.t === (T0.j1 || 0) ? P.popAc.v : 0;      // o ganho de popularidade da temporada (acumulado no somar)
+      const temp0 = o.copa ? { titulos: [o.copa], j: 0 } : { titulos: o.titulos || [], subiu: div === 'B' && pos <= 4, caiu: div === 'A' && pos > cl.length - 4, pos, j, g, notaMedia: nm, popGanho: pg };
+      const ctx = Object.assign(ctxImprensa({ v: { h: 20, comp: 'liga', r: 0 } }, { c: P.clube, f: P.clube }, 'coletiva', null), { temp: temp0, classico: null });
+      const r = await cenaImprensa(ctx);
+      const res = temp0.titulos.length || temp0.subiu || (pos && pos <= 4) ? 'v' : temp0.caiu || (pos && pos > cl.length - 4) ? 'd' : 'e';
+      aplicarImprensa(r, ctx, o.copa ? 'v' : res, true);
       return r;
     }
     async function partidaDoDia(pv) {
       const v = pv.v, T0 = temp(), jn = jogoNosso(T0, v), P = pro(), d = dados(), nosso = P.clube, adv = jn.c === nosso ? jn.f : jn.c;
       d.hora = Math.max(d.hora, v.h - 0.3);
-      try { await chegadaEstadio(pv, jn); } catch (e) { console.warn('[Brasileirão B] chegada no estádio:', e); }   // (7.6.19) às vezes um torcedor pede autógrafo
+      imp().aposta = null;                                                 // (7.6.20) uma entrevista de antes que ficou de um dia que quebrou não vale para este
+      let autog = null; try { autog = await chegadaEstadio(pv, jn); } catch (e) { console.warn('[Brasileirão B] chegada no estádio:', e); }   // (7.6.19) às vezes um torcedor pede autógrafo
+      let momento = null; try { momento = M.forcarImprensa || decidirImprensa(pv, jn); M.forcarImprensa = null; } catch (e) { momento = null; }   // (7.6.20) a imprensa: antes ou depois
+      if (momento === 'antes' && autog) momento = 'depois';                // nunca junto com o autógrafo
+      if (momento === 'antes') try { const cx = ctxImprensa(pv, jn, 'antes', null); aplicarImprensa(await cenaImprensa(cx), cx, null, false); } catch (e) { console.warn('[Brasileirão B] imprensa (antes):', e); }
       api.sairParaPartida();
       const esc = escalacao();
       await telaPreJogo(v, jn, esc);
@@ -2598,12 +2752,24 @@
       try { Historia.confirmarResultado(); } catch (e) { /* nada */ }
       limparHudPartida();
       const res = registrarJogo(pv, jn, esc, sim, r);
+      let copaGanha = null;
       if (r) {                                                           // título decidido neste jogo: a festa no gramado antes da tela do pós-jogo
         const T1 = temp(), C = v.comp !== 'liga' ? T1.copas[v.comp] : null;
-        if (C && C.campeao === nosso && v.fase === nFases(C) - 1) await festaTitulo(v.comp === 'est' ? 'estadual' : v.comp === 'cdb' ? 'cdb' : 'regional', cfgJogo(v, jn, {}));
+        if (C && C.campeao === nosso && v.fase === nFases(C) - 1) { await festaTitulo(v.comp === 'est' ? 'estadual' : v.comp === 'cdb' ? 'cdb' : 'regional', cfgJogo(v, jn, {})); copaGanha = nomeCopa(v.comp); }
         else if (!C && T1.fechadas >= T1.vagas.length && classificacao(T1, T1.divNosso)[0].k === nosso && !P.comemorou) { P.comemorou = true; await festaTitulo(T1.divNosso === 'A' ? 'seriea' : 'serieb', cfgJogo(v, jn, {})); }
         limparHudPartida();
       }
+      // (7.6.20) a imprensa depois do jogo: a zona mista (ou a coletiva, se ganhou uma copa agora)
+      if (r && (momento === 'depois' || copaGanha)) try {
+        api.voltarDaPartida();
+        if (copaGanha) await coletivaImprensa({ copa: copaGanha });
+        else {
+          const cx = ctxImprensa(pv, jn, 'depois', { nos: res.nos, eles: res.eles, venceu: res.venceu, empate: res.empate, gols: res.gols, nota: res.nota, expulso: res.expulso,
+            chutes: ((r.estatisticas || {}).chutes) | 0, golTipos: ((r.estatisticas || {}).golTipos || []).slice() });
+          aplicarImprensa(await cenaImprensa(cx), cx, res.venceu ? 'v' : res.empate ? 'e' : 'd', false);
+          res.c1 = P.conf;                                                 // a tela do pós-jogo já mostra a confiança com a entrevista
+        }
+      } catch (e) { console.warn('[Brasileirão B] imprensa (depois):', e); }
       await telaPosJogo(res);
       return res;
     }
@@ -2629,14 +2795,23 @@
       const E = (P.est = P.est || { j: 0, tit: 0, g: 0, a: 0, nota: 0, bons: 0, min: 0, v: 0 });
       const min = esc.titular ? 90 : 90 - esc.entra;
       E.j++; if (esc.titular) E.tit++; E.g += gols; E.a += ass; E.nota = r1(E.nota + nota); if (bom) E.bons++; E.min += min; if (venceu) E.v++;
-      (P.hist = P.hist || []).push({ i: pv.i, comp: v.comp, adv, casa, nos, eles, pen, nota, g: gols, a: ass, tit: esc.titular, min, gt: ((st.golTipos || []).join(',')) || undefined });   // (7.6.19) gt: como foram os gols (os torcedores lembram)
+      (P.hist = P.hist || []).push({ i: pv.i, comp: v.comp, adv, casa, nos, eles, pen, nota, g: gols, a: ass, tit: esc.titular, min, gt: ((st.golTipos || []).join(',')) || undefined,   // (7.6.19) gt: como foram os gols (os torcedores lembram)
+        cl: nosso, ch: r ? (st.chutes | 0) : undefined, ex: r && r.expulso ? 1 : undefined });   // (7.6.20) o clube, os chutes e a expulsão (a imprensa pergunta)
       if (P.hist.length > 60) P.hist.shift();
       try { const K = api.carreira(); K.pro = K.pro || { j: 0, g: 0, a: 0, bons: 0 }; K.pro.j++; K.pro.g += gols; K.pro.a += ass; if (nota >= 8) K.pro.bons++; } catch (e) { /* nada */ }
+      if (!r && P.imp) P.imp.aposta = null;                                // (7.6.20) sem jogo, a entrevista de antes não vira nada
       if (r) try { if (api.evoluirPartida) api.evoluirPartida(r); } catch (e) { console.warn('[Brasileirão B] evolução:', e); }   // (7.1.14) as habilidades e os espectros, como nas outras partidas
-      if (r) try {                                                          // (7.1.14) a POPULARIDADE do clube (a lotação do estádio) com os seus jogos
-        let pp = (venceu ? 2 : empate ? 0 : -1) + Math.min(3, gols) + (nota >= 8 ? 1 : 0) - (r.expulso ? 3 : 0);
-        if (pp) popularidade.somar(nosso, pp, venceu ? 'vitória' : empate ? 'empate' : 'derrota');
-        if (venceu) popularidade.somar(adv, -1, 'derrota para nós');
+      if (r) try {                                                          // (7.1.14) a POPULARIDADE do clube (a lotação do estádio) com os seus jogos · (7.6.20) as regras novas
+        const cls = classicoEntre(nosso, adv), perf = popularidade.perfil();
+        const pp = deltaPopJogo({ venceu, empate, gols, nota, expulso: !!r.expulso, classico: cls, perfil: perf, escala: popularidade.escala(nosso) });
+        if (pp) popularidade.somar(nosso, pp, (venceu ? 'vitória' : empate ? 'empate' : 'derrota') + (cls ? ' no clássico' : '') + ' (' + perf + ')');
+        if (venceu) popularidade.somar(adv, POP_REGRAS.jogo.advPerde, 'derrota para nós');
+        const I = P.imp; if (I && I.aposta && I.aposta.length) {           // a entrevista de antes do jogo: o que foi dito pesa agora, com o resultado
+          const resu = venceu ? 'v' : empate ? 'e' : 'd';
+          for (const est of I.aposta) { const b = bonusEntrevista(est, resu, false, popularidade.escala(nosso)); if (b) popularidade.somar(nosso, b, 'entrevista antes do jogo (' + est + ')'); }
+          I.aposta = null;
+        }
+        popularidade.decair();
       } catch (e) { console.warn('[Brasileirão B] popularidade:', e); }
       gravar();
       return { v, jn, adv, casa, nos, eles, pen, nota, gols, ass, venceu, empate, bom, c0, c1, esc, pag, pagamento: pag.total, min, expulso: !!(r && r.expulso), semJogo: !r };
@@ -3081,8 +3256,8 @@
       }
       tickMensagens(dt);
     }
-    return { tick, alvos, popularidade, presente, _M: M,
-      _fns: { chegadaEstadio, ctxAutografo, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
+    return { tick, alvos, popularidade, presente, _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
+      _fns: { chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }
 
   // ============================================================================================ A CARTA (o quarto, fase2.js)

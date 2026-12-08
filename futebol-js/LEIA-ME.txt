@@ -258,6 +258,7 @@ ARQUIVOS
                           graça, um por dia (lancheComNome). Quem desvia do jogador dá o passo de lado devagar (até 55% da passada, DJ.LADO),
                           começa a desviar de mais longe e, em cena (com a hora parada), não escorrega mais de lado. Acorda às 6h (antes 5h).
                           Os ícones de fome e fedor ficam disponíveis para o fase2.js (icones).
+                          (7.6.20) apiSerieB também passa o esconderHud (a imprensa esconde o relógio e o dinheiro durante a cena).
   interiores.js ......... o lado de dentro dos lugares da cidade (baixado pela cidade)
   falas.js .............. as falas de amizade dos personagens: 15 de amizade negativa, 15 de amigos (50 ou mais) e 3 de corte
                           (-80) para cada um, e as gerais de preço mais caro (-25) e recusa (-50), nos 5 idiomas (baixado pela cidade)
@@ -425,16 +426,46 @@ ARQUIVOS
                           logo depois da contratação; 5 opções (200 a 1000 fakes por mês, pacote obrigatório de 5 meses,
                           cobrado mesmo no vermelho), que trazem 1 a 3 propostas na janela, chance de time melhor, salário a
                           mais e contratos mais longos. Trocar de clube em junho deixa o jogador mais Problemático
+                          (7.6.20) A IMPRENSA E A POPULARIDADE NOVA. Um momento por jogo, antes (na chegada) OU depois (na zona
+                          mista): 50%, garantido em final, jogo de mata-mata e última rodada; nunca junto com o autógrafo (se
+                          teve autógrafo, só depois). A coletiva no fim da temporada (depois da noite dos prêmios) e quando ganha
+                          uma copa. Efeitos de cada resposta: Espectros (Humilde +3 humilde, Tranquila +3 tranquilo,
+                          Problemática −4 tranquilo, Boçal −8 tranquilo), confiança do técnico (+1, +1, −2, −4) e a
+                          popularidade (bonusEntrevista; a de antes do jogo é conferida com o resultado; coletiva x2).
+                          RIVAIS (clássico maior ±2, clássico e regional ±1). POPULARIDADE: teto por série e estrelas
+                          (A 60 + 8e, B 40 + 7e), começo = teto x 0,35…0,75 (1★…5★) ± 5 (os saves antigos recalculam), por
+                          jogo vitória/empate/derrota, gols, nota 8+ e expulsão, tudo x a escala do clube (teto / 60 x a
+                          distância do começo ao teto: ~1 temporada quase só de vitórias até o teto em qualquer série e
+                          estrela); o perfil dos Espectros multiplica (Problemático ganha x1,5 e perde x2; Humilde ganha x1 e
+                          perde x0,5); acima do teto (mudou de série) cai 2 por jogo; os outros clubes voltam devagar ao normal
+                          deles; o autógrafo vale ±0,15 x escala. Vale nas duas séries; a lotação do estádio muda só na B (na A
+                          fica 0,86; "Casa cheia" na B a partir de 72). P.hist guarda o clube, os chutes e a expulsão; P.imp
+                          guarda os repórteres já vistos, a polêmica e o registro; P.popAc o ganho da temporada (a coletiva)
   festa.js .............. as festas de título e a noite dos prêmios: a comemoração no gramado (roda, joelhos, aviãozinho,
                           a fila para o troféu, o troféu levantado, a volta olímpica e todos sentados), os troféus (várzea,
                           copas, Copa do Brasil, Série B e Série A), a bola, a chuteira e o jogadorzinho de ouro, e a gala com o ganhador de terno
                           (baixado pela várzea e pela Série B). (7.4.13) 7 apresentadoras (uma por noite), 50 falas de quem
                           ganha (25 humildes e 25 individualistas; você escolhe entre 5), o prêmio apoiado na ponta da mão,
                           aplausos e os flashes dos fotógrafos (com o som da câmera, Som.flash)
-  imprensa.js ........... a imprensa e a popularidade na Série B: um jogo sim, um jogo não, o ônibus chega ao estádio e uma
-                          das 5 repórteres (Esfera, TBS, Band-Aid, TV Recordação, TV Agricultura) entrevista o jogador na
-                          entrada; a pergunta é montada (time + jogador + jogo de hoje) e a resposta tranquila ou arrogante é
-                          uma aposta de popularidade conferida depois do jogo (baixado pela Série B)
+  imprensa.js ........... (7.6.20) A IMPRENSA (baixado pela Série B). 10 emissoras-paródia, cada uma com 1 repórter (5 mulheres e
+                          5 homens) e o logo em pixel art no cubo do microfone, no peito e na câmera (o cinegrafista leva a
+                          câmera no ombro): Esférico (Renata), Band-Aid (Geraldo), GravaçãoTV (Marcos), Rede de Peixe TV
+                          (Kelly), SóBateTV (Paty), ESPNeu (Bruno), EsporTreva (Lívia), TV Agricultura (Osvaldo), CNNada (Dani)
+                          e Velha Panela (Zeca); cada um com o seu jeito de perguntar (séria, piadista, sensacionalista,
+                          estatístico; só as 2 fofoqueiras fazem perguntas pessoais: namoro e a cidade). UM SISTEMA DE CENÁRIOS
+                          (CENARIOS: série, gatilho, lugar, câmeras, figurino, emissoras, peso, pronto) e um motor só.
+                          Série B, prontos: a CHEGADA DO ÔNIBUS (antes do jogo), a ZONA MISTA (depois, com o painel das Marcas)
+                          e a COLETIVA (sala de imprensa do clube: mesa com toalha, painel com o escudo e as Marcas, microfones
+                          com logos, fileiras de repórteres, cinegrafistas, flashes; quem pergunta levanta a mão e fica de pé;
+                          o técnico responde uma). Série A, configurados com esboço e pronto: false (usam o equivalente da B
+                          até a rodada da A): entrada rica, zona mista de luxo, estúdio de TV, programa de auditório,
+                          aeroporto (Libertadores e jogos fora do país: ainda sem gatilho na carreira) e coletiva de clube
+                          grande. As SITUAÇÕES (ordem de prioridade, até 2 perguntas): antes — final, decisão, clássico, zona
+                          (só na A), G4/líder, sequência boa, má fase, seca, adversário forte/fraco, estreia, volta de expulsão,
+                          reserva; depois — hat-trick, gol bonito (o tipo do gol), gols perdidos (os chutes), nota ruim/ótima,
+                          expulsão, o resultado cruzado com a tabela e o clássico; a polêmica de antes volta (o repórter lembra
+                          a última resposta problemática ou boçal). 4 RESPOSTAS embaralhadas: Humilde, Tranquila,
+                          Problemática e Boçal, com gênero nos 5 idiomas
   estadiosA.js .......... os 20 estádios da Série A (campo 'serieA' do jogo.js, campo.modelo: anel, caldeirao, fachada, listras,
                           floresta, petalas, ferradura, concha e, desde a 7.4.0, lagoa, humaita, vila, arcos, caipira, taboao,
                           oeste, colinaE, toca, alto, baixada, mangueiral; sem modelo, sai do mandante). Nos jogos do serieb.js

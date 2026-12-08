@@ -6197,7 +6197,7 @@
   //   para o quarto com uma cena pronta (a carta da peneira)
   function apiSerieB() {
     return Object.assign(apiVarzea(), { PONTO: { x: -114.6, z: 9.0 }, apLucia, irParaFase2, linhaNoPonto: () => !!(S && S.linha && S.linha.O),
-      entrarLugarExtra, sairDoLugar });                                // (7.6.19) a chegada no estádio (autografos.js): um lugar montado por fora
+      entrarLugarExtra, sairDoLugar, esconderHud });                   // (7.6.19) a chegada no estádio (autografos.js): um lugar montado por fora · (7.6.20) esconderHud: a imprensa esconde o relógio e o dinheiro
   }
   function irParaFase2(args) {
     try { Dialogo.esconder(); } catch (e) { /* nada */ }
