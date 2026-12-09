@@ -1,6 +1,9 @@
 /* =====================================================================
    FUTEBOL JS · bar.js · O BAR DO JAIRO (arquivo SEPARADO, como restaurante.js)
    ---------------------------------------------------------------------
+   7.6.23 — o SEU ALCIMAR (vizinho.js) de quarta a domingo à noite: entra, senta na mesa que olha melhor para a TV (a cadeira fica
+     reservada: o povo não senta nela), toma o chope aos goles, no fim sai para o último cigarro na área de fumantes e vai embora.
+     "Falar com o Seu Alcimar" chama o vizinho.js (conversar('bar', A)); com 30 corações vem a cena do pênalti na TV (posTV()).
    7.1.5 — primeira versão.
    - Registrado com FutebolJS.registrarFase({ id: 'bar' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      A cidade baixa em segundo plano e chama criar(api) (api = apiBar() da cidade). A sala vem do interiores.js (R.bar).
@@ -567,9 +570,9 @@
     const matSprite = (chave, cv) => { if (M.mats.has(chave)) return M.mats.get(chave); const m = new THREE.SpriteMaterial({ map: texDe(cv, chave), transparent: true, alphaTest: 0.1 }); M.mats.set(chave, m); return m; };
 
     // ---------------------------------------------------------------- OS MODELOS: Jairo, o Valdemar (de folga), o capuz e os da sinuca
-    function modelo(ap, fem2, roupa, cores) {
+    function modelo(ap, fem2, roupa, cores, extra) {
       const s = S(); let m = null, opt = null;
-      try { if (s.f2 && s.f2.modeloPessoa) { const r = s.f2.modeloPessoa({ ap, fem: fem2, roupa, cores }); m = r.m; opt = r.opt; } } catch (e) { console.warn('[Bar] modelo:', e); }
+      try { if (s.f2 && s.f2.modeloPessoa) { const r = s.f2.modeloPessoa(Object.assign({ ap, fem: fem2, roupa, cores }, extra || {})); m = r.m; opt = r.opt; } } catch (e) { console.warn('[Bar] modelo:', e); }
       if (!m) { opt = Object.assign({ camisa: cores[0], listra: cores[0], gola: cores[2], calcao: cores[1], meia: cores[1], sola: '#e6e6e0', corTexto: '#F2F2EE', numero: '', nome: ' ', fundoNome: 'rgba(0,0,0,0)', manga: 0, meiao: 1, cabecao: 1, escala: 1 }, ap); m = makeAthlete(opt); }
       return { m, opt };
     }
@@ -592,7 +595,7 @@
       const sombra = new THREE.Mesh(new THREE.PlaneGeometry(0.42 * k, 0.3 * k), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }));
       sombra.rotation.y = Math.PI / 2; sombra.position.set(0.262 * k, y0 + 0.44 * k, 0); m.corpo.add(sombra);   // a sombra do capuz no rosto
     }
-    function novoAtor(ap, fem2, roupa, cores, tipo) { const { m, opt } = modelo(ap, fem2, roupa, cores); const A = api.atorDe(m, opt, tipo || 'clienteBar'); A.vel = 1.2; return A; }
+    function novoAtor(ap, fem2, roupa, cores, tipo, extra) { const { m, opt } = modelo(ap, fem2, roupa, cores, extra); const A = api.atorDe(m, opt, tipo || 'clienteBar'); A.vel = 1.2; return A; }
     function criarJairo() { const A = novoAtor(apJairo(), false, 0, ['#1c1c1f', '#2a2a2e', '#1c1c1f', '#1c1c1f'], 'equipeBar'); enfeitarJairo(A.m); A.vel = 1.4; return A; }
     function criarVal() { const A = novoAtor(apValdemar(), false, 0, ['#f2f2ee', '#2a3f66', '#f2f2ee', '#f2f2ee'], 'equipeBar'); A.vel = 1.15; return A; }
     function criarCapuz() { const ap = Object.assign(api.gerarAparencia(9091, 'M'), { barba: 1 }); const A = novoAtor(ap, false, 0, ['#2a2a30', '#1c1c22', '#2a2a30', '#1c1c1f'], 'equipeBar'); enfeitarCapuz(A.m, A.opt); return A; }
@@ -788,7 +791,7 @@
     // ---------------------------------------------------------------- O POVO: chega, faz as coisas e vai embora
     function escolherAtividade(A) {
       const intenso = M.musica.modoAtual === 'lotado' || lotado();
-      const banqL = M.banq.filter((a) => !a.ocupado && !reservaVal(a)), cadeiras = M.mesas.flatMap((T0) => T0.assentos.filter((a) => a && !a.ocupado));
+      const banqL = M.banq.filter((a) => !a.ocupado && !reservaVal(a)), cadeiras = M.mesas.flatMap((T0) => T0.assentos.filter((a) => a && !a.ocupado && a !== reservaViz()));
       const fumoL = FUMO.map((p, k) => k).filter((k) => !ocupados('fumo').has(k)), empeL = EMPE.map((p, k) => k).filter((k) => !ocupados('empe').has(k)), olhaL = OLHA.map((p, k) => k).filter((k) => !ocupados('olha').has(k));
       const pesos = [];
       if (banqL.length) pesos.push(['banqueta', intenso ? 1.5 : 3]);
@@ -1117,6 +1120,51 @@
     }
     function tirarVal() { const s = S(), V = M.val; if (!V) return; fimVal(V); api.descartarPessoa(V); M.val = null; if (s.falantesExtra) delete s.falantesExtra.valb; }
 
+    // ---------------------------------------------------------------- (7.6.23) O SEU ALCIMAR (vizinho.js): quarta a sábado à noite e domingo à tarde,
+    //   na mesa de frente para a TV, com um chope (o vizinho.js diz a fase: 'mesa' | 'fuma'); no fim, um cigarro na área de fumantes e vai
+    //   embora. Falar com ele: a conversa do vizinho.js (e a cena dos 30, "O goleiro da TV", na mesa dele). A cadeira dele fica guardada.
+    const vm = () => (S() && S().vizMod) || null;
+    const faseViz = () => { const V = vm(); try { return V && V.faseBar ? V.faseBar() : null; } catch (e) { return null; } };
+    function assentoViz() {
+      if (M.vizA !== undefined) return M.vizA;
+      const tv = M.D && M.D.tv; let best = null, bs = -9; if (!tv) return null;
+      for (const T0 of M.mesas) for (const a of T0.assentos) { if (!a) continue; const fx = Math.cos(a.yaw), fz = -Math.sin(a.yaw), dx = tv.x - a.x, dz = tv.z - a.z, d = Math.hypot(dx, dz) || 1, sc = (fx * dx + fz * dz) / d - d * 0.03; if (sc > bs) { bs = sc; best = a; } }
+      M.vizA = best; return best;
+    }
+    const reservaViz = () => (M.D && faseViz() === 'mesa' ? assentoViz() : null);
+    function criarViz() { const V = vm(), R = V.roupas.rua, A = novoAtor(V.ap(), false, R[0], R[1], 'equipeBar', V.extra); A.vel = 1.1; return A; }
+    function alvoViz(f) { if (f === 'mesa') return pontoDaCadeira(assentoViz()); return { x: FUMO[0][0], z: FUMO[0][1] }; }
+    function comecarViz(A, f) {
+      A.andando = false; A.rotaP = null;
+      if (f === 'mesa') {
+        const a = assentoViz(); if (!a) return;
+        if (a.ocupado && a.ocupado !== A) { const o = a.ocupado; if (o.br && M.gente.includes(o)) { terminarAtividade(o); o.br = escolherAtividade(o); irPara(o, o.br.alvo.x, o.br.alvo.z); } else { pose(A, 'segura'); A.semMesa = true; return; } }
+        a.ocupado = A; sentarNPC(A, a); const fx = Math.cos(a.yaw), fz = -Math.sin(a.yaw); copoNoBalcao(A, 'chope', a.x + fx * 0.42 + fz * 0.12, 0.77, a.z + fz * 0.42 - fx * 0.12); A.prox = 2;
+      } else { darCigarro(A); A.off = 0; pose(A, 'fuma'); A.yawAlvo = Math.atan2(-(6.6 - A.z), 9.3 - A.x); }
+    }
+    function fimViz(A) {
+      const a = M.vizA; if (A.sentado && a) { const p = pontoDaCadeira(a); A.sentado = false; A.assento = 0.52; A.x = p.x; A.z = p.z; if (a.ocupado === A) a.ocupado = null; }
+      tirarCopoApoio(A); tirarDaMao(A); pose(A, null); A.golando = false; A.brasa = 0; A.solta = false; A.semMesa = false;
+    }
+    function tirarViz() { const V = M.viz; if (!V) return; fimViz(V); api.descartarPessoa(V); M.viz = null; }
+    function tickViz(dt, entrando) {
+      const s = S(), f = aberto() ? faseViz() : null;
+      if (!M.viz) {
+        if (!f || !assentoViz()) return;
+        const A = M.viz = criarViz(); s.npcs.push(A); try { vm().registrarFala(A); } catch (e) { /* nada */ } A.fv = f;
+        if (entrando) { const p = alvoViz(f); A.x = p.x; A.z = p.z; comecarViz(A, f); }
+        else { const e = M.R.entrada; A.x = e.x; A.z = e.z + 0.4; A.yaw = A.yawAlvo = Math.PI / 2; A.chegando = true; const p = alvoViz(f); A.rotaP = caminho(A.x, A.z, p.x, p.z, false); }
+        return;
+      }
+      const A = M.viz; if (A.fala) { A.andando = false; return; }
+      if (A.saindo) { if (andarP(A, dt) || (A.ts = (A.ts || 0) + dt) > 25) tirarViz(); return; }
+      if (!f) { fimViz(A); A.saindo = true; const sd = M.R.saida; A.rotaP = caminho(A.x, A.z, sd.x, sd.z - 0.6); A.rotaP.push({ x: sd.x, z: sd.z + 0.2 }); return; }
+      if (f !== A.fv) { fimViz(A); A.fv = f; A.chegando = true; const p = alvoViz(f); A.rotaP = caminho(A.x, A.z, p.x, p.z, false); return; }
+      if (A.chegando) { if (andarP(A, dt) || (A.tc = (A.tc || 0) + dt) > 25) { A.chegando = false; A.tc = 0; comecarViz(A, f); } return; }
+      if (f === 'mesa' && !A.semMesa) { A.prox = (A.prox || 0) - dt; if (A.prox <= 0 && !A.golando) { darBebida(A, 'chope'); if (A.apoio) A.apoio.visible = false; A.tg = 0; pose(A, 'gole'); A.golando = true; A.prox = 1.5; } else if (A.prox <= 0 && A.golando) { pose(A, null); tirarDaMao(A); if (A.apoio) A.apoio.visible = true; A.golando = false; A.prox = rnd(6, 11); } }
+      else if (f === 'fuma') { if (A.solta && !A.soltou) { A.soltou = true; soltarFumaca(A, true); } else if (!A.solta) A.soltou = false; A.tf = (A.tf || 0) - dt; if (A.tf <= 0) { A.tf = 0.7; soltarFumaca(A, false); } }
+    }
+
     // ---------------------------------------------------------------- A SINUCA DOS NPCs (os oponentes que estão lá, e o Valdemar)
     function tickOponentes(dt, entrando) {
       const s = S();
@@ -1201,17 +1249,18 @@
       M.gente = []; M.opo = new Map(); M.val = null; M.capuz = null; M.jogoNPC = null; M.caderno = null; M.fumaca = []; M.prox = rnd(2, 5); M.servindo = false; M.jogando = false;
       montarPista(); montarTV(); montarBolasMesa();
       if (jairoLa()) { const A = M.jairo = criarJairo(), B = M.D.barman; s.npcs.push(A); A.x = B.x; A.z = B.z; A.yaw = A.yawAlvo = B.yaw; s.falantesExtra.jairo = { A, nome: Tx('Jairo'), voz: 2 }; }
-      if (aberto()) { povoar(); tickVal(0, true); tickCapuz(0, true); tickOponentes(0, true); }
+      M.viz = null; M.vizA = undefined;
+      if (aberto()) { povoar(); tickVal(0, true); tickViz(0, true); tickCapuz(0, true); tickOponentes(0, true); }
       if (aberto()) M.musica.tocar(lotado() ? 'lotado' : 'tema');
     }
     function saiu() {
       const s = S();
       if (api.lojaRestam) { const L = []; for (const A of M.gente) if (A.reg) L.push({ e: A.reg, resta: Math.max(0.05, (A.fica - (A.tvida || 0)) / 3600 * 24 / 0.9 * 0.25) }); api.lojaRestam('bar', L); }
-      if (s.falantesExtra) for (const k of Object.keys(s.falantesExtra)) if (k === 'jairo' || k === 'valb' || k === 'capuz' || k.startsWith('op_')) delete s.falantesExtra[k];
+      if (s.falantesExtra) for (const k of Object.keys(s.falantesExtra)) if (k === 'jairo' || k === 'valb' || k === 'alcimar' || k === 'capuz' || k.startsWith('op_')) delete s.falantesExtra[k];
       const J = s.jog; if (J) { tirarDaMao(J); if (J.poseFn === poseBar) J.poseFn = null; J.poseB = null; if (J.m) J.m.raiz.rotation.z = 0; }
       M.musica.parar(); try { if (typeof Musica !== 'undefined') Musica.tocar('jazz'); } catch (e) { /* sem música */ }
       for (const F of M.fumaca) F.sp.material.dispose(); M.fumaca = [];
-      M.R = null; M.D = null; M.nav = null; M.gente = []; M.jairo = null; M.val = null; M.capuz = null; M.opo = new Map(); M.jogoNPC = null; M.pista = null; M.spots = null; M.globo = null; M.tv = null; M.bolas = []; M.caderno = null;
+      M.R = null; M.D = null; M.nav = null; M.gente = []; M.jairo = null; M.val = null; M.viz = null; M.vizA = undefined; M.capuz = null; M.opo = new Map(); M.jogoNPC = null; M.pista = null; M.spots = null; M.globo = null; M.tv = null; M.bolas = []; M.caderno = null;
     }
 
     // ---------------------------------------------------------------- interação lá dentro
@@ -1222,6 +1271,7 @@
       if (aberto()) v.push({ x: D.sinuca.x, z: D.sinuca.z, r: 2.3, txt: Tx('Jogar sinuca'), fn: menuSinuca, y: 1.8 });
       if (M.capuz && M.capuz.sentado) v.push({ x: M.capuz.x + 0.6, z: M.capuz.z - 0.4, r: 1.6, txt: Tx('Falar com o homem de capuz'), fn: falarCapuz, y: 2.0, pri: true });
       if (M.val && !M.val.chegando && !M.val.saindo) v.push({ x: M.val.x, z: M.val.z, r: 1.4, txt: Tx('Falar com o seu Valdemar'), fn: falarVal, y: 2.4 });
+      if (M.viz && !M.viz.chegando && !M.viz.saindo && !M.viz.fala && vm()) { const V = vm(), A = M.viz; v.push({ x: A.x, z: A.z, r: 1.5, txt: T(V.AL().oi ? V.TX.falar : V.TX.falarViz), fn: () => V.conversar('bar', A), y: A.sentado ? 2.0 : 2.4 }); }   // (7.6.23)
       if (aberto()) { const P = D.pista; v.push({ x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2, r: 2.6, txt: Tx('Dançar'), fn: dancarJog, y: 1.4 }); }
     }
     function alvosSentado() {
@@ -1661,11 +1711,12 @@
       if (!M.jairo && jairoLa()) { const A = M.jairo = criarJairo(), B = M.D.barman; s.npcs.push(A); A.x = B.x; A.z = B.z; A.yaw = A.yawAlvo = B.yaw; s.falantesExtra.jairo = { A, nome: Tx('Jairo'), voz: 2 }; }
       tickJairo(dt);
       if (aberto() || M.val) tickVal(dt, false);
+      if (aberto() || M.viz) tickViz(dt, false);                       // (7.6.23) o Seu Alcimar
       tickCapuz(dt, false); tickOponentes(dt, false);
       if (aberto()) tickFluxo(dt);
       else if (M.gente.length) for (const A of M.gente.slice()) if (A.br && A.br.tipo !== 'sai') mandarEmbora(A);   // fechou: todo mundo vai embora
       // a brasa do cigarro acende quando puxa
-      for (const A of M.gente.concat(M.val ? [M.val] : [])) if (A.mao && A.mao.chave === 'cig') A.mao.sp.material.color.setRGB(1, 1 - (A.brasa || 0) * 0.15, 1 - (A.brasa || 0) * 0.3);
+      for (const A of M.gente.concat(M.val ? [M.val] : [], M.viz ? [M.viz] : [])) if (A.mao && A.mao.chave === 'cig') A.mao.sp.material.color.setRGB(1, 1 - (A.brasa || 0) * 0.15, 1 - (A.brasa || 0) * 0.3);
     }
     function liberarMesa() { /* o bar não tem encontro marcado */ }
     function limpar() {
@@ -1676,7 +1727,7 @@
     }
     const dbg = { pose, darBebida, darCigarro, darTaco, criarVal, criarCapuz, criarJairo, poseJairo, poseCapuz, soltarFumaca, M, PRODUTOS, BICHOS, canvasProduto, canvasBicho, canvasCigarro, servir, desafiar, falarCapuz, mostrarEmail, bichoUI, cardapioUI, oponentesPresentes, alvoGente, faseVal, OPONENTES, petiscoComido, tickRua, dancarJog };
     if (typeof window !== 'undefined') window.__bar = dbg;
-    return { entrou, saiu, chegou, tickCliente, tick, alvos, alvosSentado, liberarMesa, limpar, aberto, _f: dbg };
+    return { entrou, saiu, chegou, tickCliente, tick, alvos, alvosSentado, liberarMesa, limpar, aberto, posTV: () => (M.D && M.D.tv ? { x: M.D.tv.x, y: M.D.tv.y, z: M.D.tv.z } : null), _f: dbg };
   }
 
   // as traduções entram no jogo (as chaves que já existem na cidade continuam valendo)

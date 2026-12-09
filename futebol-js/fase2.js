@@ -34,12 +34,15 @@
      5. O computador: navegador → site "LoggedOn" → 3 notificações de vaga → escolher UM emprego (Mercado, Cafeteria ou Pizzaria).
         Qualquer um dá pontos em "Tranquilo" (espectro Tranquilo ↔ Problemático). A escolha fica salva.
      6. A escada do prédio (4 lances, câmeras fixas que mudam) com o vizinho que fuma, até a porta da rua.
+        (7.6.23) Depois do 1º dia o vizinho (o Seu Alcimar, vizinho.js) só fica na escada nas horas da rotina dele (o cigarro da manhã
+        e o da noite) e a conversa é a do vizinho.js: reage ao dia 1 (vizinho.grosso: a grosseria fica salva), se apresenta, e depois
+        papos, reações e o limite de 2 papos por dia (o mesmo papoDia da cidade).
         Na porta da rua a fase passa o bastão para a CIDADEZINHA (cidade.js, arquivo separado; se ele não vier, fica o "Continua...").
 
    O QUE FICA SALVO (FutebolJS.historia.ler('fase2'))
      { ponto, ano, idade, luz, roupa: { id, cores:[c1,c2,c3,c4] }, emprego: 'mercado'|'cafeteria'|'pizzaria'|null,
        tranquilo: número (positivo = Tranquilo, negativo = Problemático),
-       vizinho: { pediuCigarro, mandouFumarFora, perguntouComer, sabeValdemar } }
+       vizinho: { pediuCigarro, mandouFumarFora, perguntouComer, sabeValdemar, grosso } }   (grosso: 7.6.23)
      e um save no espaço da tela CARREGAR: { fase:'fase2', ponto, autosave:true, historia, personagem, versao }. Espaço usado: o que já
      tem autosave da fase 2; senão o primeiro vazio; senão o mais antigo. Salva no começo ('inicio'), ao escolher o emprego
      ('emprego') e ao chegar na escada ('escada'). Textos novos: tabela TRAD_F2 (en/es/it/fr), registrada no I18N ao carregar.
@@ -1105,7 +1108,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
   ];
   const PONTOS_TRANQUILO = 2;            // qualquer emprego dá pontos no lado "Tranquilo" (negativo = Problemático)
   const NOME_PONTO = { inicio: 'Dez anos depois', emprego: 'Emprego escolhido', escada: 'A escada do prédio', fim: 'Saída do prédio' };
-  const dadosPadrao = () => ({ ponto: 'inicio', ano: 0, idade: IDADE, luz: false, roupa: null, emprego: null, tranquilo: 0, vizinho: { pediuCigarro: false, mandouFumarFora: false, perguntouComer: false, sabeValdemar: false } });
+  const dadosPadrao = () => ({ ponto: 'inicio', ano: 0, idade: IDADE, luz: false, roupa: null, emprego: null, tranquilo: 0, vizinho: { grosso: false, pediuCigarro: false, mandouFumarFora: false, perguntouComer: false, sabeValdemar: false } });
   const nomeJog = () => PERSONAGEM.apelido || PERSONAGEM.nome || T('Você');
   const Tx = (m, f) => T(PERSONAGEM.genero === 'F' ? f : m);
   // ---------------------------------------------------------------------------------------------------
@@ -1551,7 +1554,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
       v.push({ id: 'chuveiro', x: B.chuveiro.spot[0], z: B.chuveiro.spot[1], r: 0.95, alt: 2.4, txt: T('Chuveiro'), fn: usarChuveiro });
       v.push({ id: 'porta', x: B.porta.spot[0], z: B.porta.spot[1], r: 0.85, alt: 2.5, txt: T('Voltar ao quarto'), fn: voltarDoBanheiro });
     } else {
-      if (S.viz && !S.viz.oculto) v.push({ id: 'viz', x: S.viz.x, z: S.viz.z, r: 1.55, alt: 2.5, txt: T('Conversar com o vizinho'), fn: conversarViz });
+      if (S.viz && !S.viz.oculto) v.push({ id: 'viz', x: S.viz.x, z: S.viz.z, r: 1.55, alt: 2.5, txt: nomeViz() === T('Vizinho') ? T('Conversar com o vizinho') : T('Falar com o Seu Alcimar'), fn: conversarViz });
       if (J.y > 5) v.push({ id: 'minha', x: -4.35, z: -MID, r: 0.9, alt: 2.6, txt: T('Entrar no apartamento'), fn: voltarAoQuarto });
       if (J.y < 1 && zonaEsc(J.x, J.z) === 'NW') v.push({ id: 'rua', x: -MID, z: -4.3, r: 1.2, alt: 2.7, txt: T('Sair do prédio'), fn: sairDoPredio });
     }
@@ -1580,7 +1583,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     if (quem === 'lucia') return falaLucia(texto);
     const A = quem === 'jog' ? S.jog : quem === 'viz' ? S.viz : null;
     if (A) A.fala = true;
-    await Dialogo.mostrar([texto], { nome: quem === 'jog' ? nomeJog() : quem === 'viz' ? T('Vizinho') : '', voz: quem === 'viz' ? 4 : vozJog(), manter: true });
+    await Dialogo.mostrar([texto], { nome: quem === 'jog' ? nomeJog() : quem === 'viz' ? nomeViz() : '', voz: quem === 'viz' ? 4 : vozJog(), manter: true });
     if (A) A.fala = false;
   }
   async function dizer(...ls) { for (const [q, t] of ls) await fala(q, t); Dialogo.esconder(); }
@@ -1870,6 +1873,49 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
   }
 
   // ----- o vizinho que fuma
+  // (7.6.23) O SEU ALCIMAR (vizinho.js). No 1º dia ele fica na escada, como sempre (menos se o jogador mandou ele fumar lá dentro), com as
+  //   mesmas 4 opções. Depois do 1º dia, só nos horários dele (o primeiro cigarro da manhã e, em alguns dias, o último da noite) e com a
+  //   conversa de verdade (vizinho.js: lembra do 1º dia, os papos, os corações, o convite dos 60...). O nome aparece depois que ele se apresenta.
+  const lerCid = () => API.historia.ler('cidade') || null;
+  function primeiroDia() { const c = lerCid(); return !c || (c.dia || 1) <= 1; }
+  function nomeViz() { if (S && S.nomeVizinho) return S.nomeVizinho; const c = lerCid(); return c && c.alcimar && c.alcimar.oi ? T('Seu Alcimar') : T('Vizinho'); }
+  function vizinhoNaEscada() {
+    if (primeiroDia() || !S.vzMod || !S.vzMod.naEscada) return !S.dados.vizinho.mandouFumarFora;
+    const R = S.relogio || lerCid() || {}, h = typeof R.hora === 'number' ? R.hora : 8;
+    return S.vzMod.naEscada(R.dia || 1, h);
+  }
+  function tickViz(dt) {                                                 // ele sai para fumar e volta para casa na hora dele (sem aparecer do nada na frente do jogador)
+    const V = S.viz; if (!V || V.conversando || S.modo !== 'livre') return;
+    S.tViz = (S.tViz || 0) - dt; if (S.tViz > 0) return; S.tViz = 0.5;
+    const quer = vizinhoNaEscada(); if (quer === !V.sumiu) return;
+    const J = S.jog, naEsc = S.lugar === 'escada';
+    if (naEsc && J && Math.hypot(J.x - 3.95, J.z - 4.45) < 4.5) return;
+    V.sumiu = !quer; V.oculto = !naEsc || V.sumiu; if (V.blob) V.blob.visible = !V.oculto;
+    if (quer) { V.x = 3.95; V.z = 4.45; V.y = 2.8; V.yaw = V.yawAlvo = Math.PI * 0.75; V.pose = 'fuma'; }
+  }
+  // o "io" da conversa do vizinho.js no prédio (sem a cidade: lê e grava o save da cidade)
+  async function ioViz() {
+    let CD = null; try { CD = await Fases.carregar('cidade'); } catch (e) { CD = null; }
+    const c0 = lerCid() || {}, AL = c0.alcimar || { oi: 0, papo: {} }, VM = S.vzMod;
+    const fem = () => PERSONAGEM.genero === 'F', fx = (q) => { if (q.indexOf('|') >= 0) { const p = q.split('|'); q = fem() ? (p[1] || p[0]) : p[0]; } return q; };
+    const tt = (k) => fx(T(k)).split('{0}').join(nomeJog());
+    const R = () => S.relogio || lerCid() || {}, dia = () => R().dia || 1;
+    const gravarC = (f) => { try { const c = lerCid() || {}; f(c); API.historia.gravar('cidade', c); } catch (e) { console.warn('[Fase 2] vizinho:', e); } };
+    const papoN = () => { const c = lerCid() || {}, P = (c.papoDia || {}).vizinho; return P && P.dia === dia() ? P.n : 0; };
+    return {
+      fala: (q, t) => fala(q === 'alcimar' ? 'viz' : q, t), escolha: (q, o) => Escolha.mostrar(q, o), tt, T2: (k, v) => fx(T(k)).split('{0}').join(v),
+      AL: () => AL, salvar: () => gravarC((c) => { c.alcimar = AL; }), amz: () => amizadeF2('vizinho').v, somar: (n) => somarAmizadeF2('vizinho', n, CD),
+      papo: () => { if (papoN() >= 2) return; gravarC((c) => { const P = c.papoDia || (c.papoDia = {}); P.vizinho = { dia: dia(), n: papoN() + 1 }; }); somarAmizadeF2('vizinho', 2, CD); },
+      recusa: async () => { if (papoN() < 2) return false; await fala('viz', T(VM.CHEGA)); return true; },
+      grossa: async (l, r) => { await fala('jog', l); somarAmizadeF2('vizinho', -5, CD); try { if (CD && CD.encontro && CD.encontro.arrogancia) CD.encontro.arrogancia(); else Espectros.mover('tranquilo', -2.5, 'foi grosso com o vizinho'); } catch (e) { /* nada */ } if (r) await fala('viz', r); },
+      abertura: () => aberturaAmizadeF2('vizinho', 'viz'), dia, hora: () => (typeof R().hora === 'number' ? R().hora : 8), fem,
+      dia1: () => VM.dia1De({ vizinho: S.dados.vizinho }, amizadeF2('vizinho').v), comeuValdemar: () => { const c = lerCid() || {}; return !!(c.seuVal && c.seuVal.oi); },
+      jogador: () => { const c = lerCid() || {}; let prob = false; try { prob = Espectros.valor('tranquilo') <= -25; } catch (e) { /* nada */ } return { ressaca: c.ressacaDia === c.dia, problema: prob, pro: !!(c.pro && c.pro.clube && c.pro.contrato), namoro: null }; },
+      contratado: () => { const c = lerCid() || {}; return !!(c.pro && c.pro.clube && c.pro.contrato); }, empresarioAtual: () => null,
+      contratarAgente: () => gravarC((c) => { if (c.pro) c.pro.emp = { id: 6, desde: dia(), pagas: 0, prox: dia() }; }),
+      missao: (t) => missao(t), nomeado: () => { S.nomeVizinho = T('Seu Alcimar'); },
+    };
+  }
   const PUFF_GEO = new THREE.BoxGeometry(0.12, 0.12, 0.12);
   function criarVizinho() {
     const V = criar(S.palco, { pele: '#c9926b', cabelo: '#9a9a9a', estilo: ci('Ralo'), rosto: 0, labio: 3, corBarba: '#9a9a9a', barba: bi('Por fazer'), camisa: '#d9d4c4', listra: '#d9d4c4', gola: '#d9d4c4', calcao: 0x4a5568,
@@ -1894,12 +1940,19 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     const dx = J.x - V.x, dz = J.z - V.z, d = Math.hypot(dx, dz) || 1;
     if (d > 1.35) await andar(J, [[V.x + dx / d * 1.2, V.z + dz / d * 1.2]], 2.0);
     olhar(J, V.x, V.z); olhar(V, J.x, J.z); V.pose = 'pe'; await esperar(250);
+    if (!primeiroDia() && S.vzMod && S.vzMod.conversaEscada) {           // (7.6.23) depois do 1º dia: a conversa de verdade (vizinho.js), que lembra do 1º dia
+      V.conversando = true;
+      try { await S.vzMod.conversaEscada(await ioViz()); } catch (e) { console.warn('[Fase 2] vizinho:', e); }
+      finally { V.conversando = false; Dialogo.esconder(); V.pose = 'fuma'; gravar('escada'); }
+      return;
+    }
     if (await aberturaAmizadeF2('vizinho', 'viz') === 'corte') { Dialogo.esconder(); V.pose = 'fuma'; return; }   // -80: ele nem conversa mais
     for (;;) {
       Dialogo.esconder();
       const r = await Escolha.mostrar(T('O que você vai fazer?'), [T('Pedir um cigarro'), T('Pedir para ir fumar em outro lugar'), T('Perguntar sobre um lugar para comer'), T('Reclamar da fumaça dele'), T('Deixar para lá')]);
       if (r === 4) break;
       if (r === 3) {                                                     // a grosseria: −5 com o vizinho e +0,25 em Arrogante e Problemático
+        vz.grosso = true;                                                // (7.6.23) ele lembra disso depois (vizinho.js)
         await dizer(['jog', T('Que fedor, hein, tio. Vai fumar na sua casa.')], ['viz', PERSONAGEM.genero === 'F' ? T('Ô menina abusada! Respeita os mais velhos!') : T('Ô moleque abusado! Respeita os mais velhos!')]);
         let CD = null; try { CD = await Fases.carregar('cidade'); } catch (e) { /* sem cidade */ }
         somarAmizadeF2('vizinho', -5, CD, 'Vizinho');
@@ -2396,6 +2449,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
       if (S.modo === 'livre') { if (S.travaPulo > 0) { S.jog.livreAndando = false; S.jog.correndo = false; } else mover(dt); }
       else if (S.jog && (S.jog.livreAndando || (S.jog.correndo && !(S.jog.rota && S.jog.rota.length)))) { S.jog.livreAndando = false; S.jog.correndo = false; }   // cena/gatilho tirou o controle: a corrida do controle livre não fica presa
       for (const A of S.elenco) tickAtor(A, S.t, dt);
+      tickViz(dt);
       if (S.viz && !S.viz.oculto) { const p = !!S.viz.puxando; if (S.viz._p && !p) soltarFumaca(); S.viz._p = p; }
       fumacaTick(dt); if (S.agua) aguaTick(dt); bolaTick(dt);
       if (S.relogio && S.modo === 'livre' && !S.camEspecial && nPassos === 1) relogioTick(dt);   // o tempo anda no prédio (menos no banho, banheiro, guarda-roupa, computador...)
@@ -2485,7 +2539,8 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
       S.jog = criar(S.palco, Object.assign({}, ap, roupaOpts(pij, pij.c, ap.pele)));
       const rs = dados.roupa, lista = ROUPAS[S.fem ? 'F' : 'M'];
       vestirRoupa(S.jog, rs && rs.id >= 0 && lista[rs.id] ? lista[rs.id] : pij, rs ? rs.cores : pij.c);
-      if (!dados.vizinho.mandouFumarFora) criarVizinho();
+      try { S.vzMod = await Fases.carregar('vizinho'); } catch (e) { S.vzMod = null; console.warn('[Fase 2] vizinho.js:', e); }   // (7.6.23) a rotina e a conversa do Seu Alcimar
+      criarVizinho(); S.viz.sumiu = !vizinhoNaEscada();
       brilho(1);
       const fim = new Promise((r) => { S.fimRes = r; });
       const ponto = retomar && svF2 ? retomar : 'inicio';
