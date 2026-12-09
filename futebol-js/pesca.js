@@ -378,7 +378,7 @@
   // ------------------------------------------------------------------ dados: raridades, pesos, iscas, varas, horários e origens
   const RARIDADES = ['Comum', 'Incomum', 'Raro', 'Épico', 'Lendário'];
   const COR_RAR = ['#d8d4c8', '#7ad35a', '#4fb7f0', '#c97af0', '#f2c230'];
-  const PRECO_RAR = [15, 25, 50, 80, 150];
+  let PRECO_RAR = [15, 25, 50, 80, 150];
   const CLASSES = ['magro', 'comum', 'pesado'], MULT = [0.5, 1, 2];
   const ISCAS = [   // tier = posição (0 = a mais simples); cor = a do pote na prateleira da casinha
     { id: 'minhoca', nome: 'Minhoca', preco: 3, cor: '#c86a5a' },
@@ -390,7 +390,7 @@
     { id: 'tuvira', nome: 'Tuvira viva', preco: 19, cor: '#5a6a5a' },
     { id: 'artificial', nome: 'Isca artificial', preco: 25, cor: '#3fb7f0' },
   ];
-  const VARAS = [   // alc = alcance do lançamento (m) · res = quanto aguenta de tensão · rec = recolher (m/s) · L = comprimento
+  let VARAS = [   // alc = alcance do lançamento (m) · res = quanto aguenta de tensão · rec = recolher (m/s) · L = comprimento
     { id: 'bambu', nome: 'Vara de bambu', preco: 0, alc: 16, res: 1.0, rec: 1.6, L: 2.2, cores: ['#c9a45c', '#8a6a34', '#c9a45c'] },
     { id: 'fibra', nome: 'Vara de fibra', preco: 250, alc: 18, res: 1.15, rec: 1.85, L: 2.1, cores: ['#f2d040', '#1c1c1f', '#c8352b'] },
     { id: 'carbono', nome: 'Vara de carbono', preco: 600, alc: 20, res: 1.3, rec: 2.1, L: 2.3, cores: ['#2a2a2e', '#c8352b', '#8a8a90'] },
@@ -398,7 +398,7 @@
     { id: 'titanio', nome: 'Vara de titânio', preco: 2000, alc: 24, res: 1.65, rec: 2.8, L: 2.5, cores: ['#9aa6b4', '#d8b030', '#2a2a2e'], molinete: true },
   ];
   // chance de cada raridade (%) com cada vara (comum, incomum, raro, épico, lendário)
-  const RAR_VARA = [[72, 23, 5, 0, 0], [58, 28, 11, 3, 0], [47, 30, 15, 6, 2], [39, 30, 18, 9, 4], [32, 28, 21, 12, 7]];
+  let RAR_VARA = [[72, 23, 5, 0, 0], [58, 28, 11, 3, 0], [47, 30, 15, 6, 2], [39, 30, 18, 9, 4], [32, 28, 21, 12, 7]];
   // quanto a isca boa ajuda em cada raridade (1 = ajuda toda; os raros quase não ficam mais fáceis)
   const FACIL_RAR = [1, 0.85, 0.6, 0.4, 0.25];
   const HORAS = { m: 'Manhã (5h–11h)', t: 'Tarde (11h–17h)', e: 'Entardecer (17h–20h)', n: 'Noite (20h–5h)' };
@@ -409,7 +409,7 @@
   //   o ocelo no rabo, L bigodes longos, B barbilhões no queixo, c comprido, R olho vermelho, T rabo vermelho, w pintinhas brancas,
   //   P bico de pato, S focinho comprido, H cabeça larga, m manchas laranja)
   const P_ = (id, nome, tr, r, kg0, kg1, h, isca, vara, o, f) => ({ id, nome, tr, r, kg0, kg1, h, isca, vara, o, f });
-  const PEIXES = [
+  let PEIXES = [
     // ---- COMUNS (18)
     P_('lambari', 'Lambari', ['Lambari tetra', 'Lambari', 'Lambari', 'Lambari'], 0, 0.02, 0.12, 'mt', 1, 0, 'br', { t: 'p', c: '#c9d2d6', b: '#eef2f2', n: '#e8b030', p: 0, x: 'k' }),
     P_('piaba', 'Piaba', ['Piaba', 'Piaba', 'Piaba', 'Piaba'], 0, 0.01, 0.06, 'mte', 1, 0, 'am', { t: 'p', c: '#b8c4b0', b: '#e8ecdc', n: '#d06040', p: 3, pc: '#3a6a8a' }),
@@ -516,8 +516,9 @@
   // o quanto custa pegar este peixe com esta vara e esta isca
   //   (6.6.15) o FÔLEGO de todo peixe ficou 25% maior (FOLEGO_EXTRA); o bagre-trovão e o Duke têm a conta deles (semExtra = true)
   const FOLEGO_EXTRA = 1.25;
+  let N_ISCA = 7;                                                      // a isca mais forte (o mar troca, com as tabelas dele)
   function dificuldade(i, classe, vara, isca, semExtra) {
-    const p = PEIXES[i], r = p.r, er = (isca / 7) * FACIL_RAR[r], fav = p.isca === isca, falta = Math.max(0, p.vara - vara), fc = [0.85, 1, 1.18][classe];
+    const p = PEIXES[i], r = p.r, er = (isca / N_ISCA) * FACIL_RAR[r], fav = p.isca === isca, falta = Math.max(0, p.vara - vara), fc = [0.85, 1, 1.18][classe];
     return {
       espera: [lerpN(14, 4, er), lerpN(26, 8, er)].map((v) => v * [1, 1.1, 1.25, 1.4, 1.6][r] * (fav ? 0.7 : 1)),   // segundos até morder (de–até)
       janela: lerpN(0.85, 1.45, er) * [1, 0.92, 0.82, 0.72, 0.62][r] * (fav ? 1.15 : 1),                         // segundos para fisgar
@@ -584,6 +585,13 @@
     if (B.dist > B.alc + 6) return 'linha';
     if (B.dist <= 1.0) return 'pegou';
     return null;
+  }
+  // (8.0.1) o MAR usa a mesma matemática e o mesmo pintor com as tabelas dele: comConjunto(c, fn) troca as tabelas, roda fn (na hora, sem
+  //   esperar nada) e devolve as do rio. c = { PEIXES, VARAS, RAR_VARA, PRECO_RAR, nIsca, cacheArte, cacheIcone }
+  function comConjunto(c, fn) {
+    const a = [PEIXES, VARAS, RAR_VARA, PRECO_RAR, N_ISCA, cacheArte, cacheIcone];
+    PEIXES = c.PEIXES; VARAS = c.VARAS; RAR_VARA = c.RAR_VARA; PRECO_RAR = c.PRECO_RAR; N_ISCA = c.nIsca; cacheArte = c.cacheArte; cacheIcone = c.cacheIcone;
+    try { return fn(); } finally { PEIXES = a[0]; VARAS = a[1]; RAR_VARA = a[2]; PRECO_RAR = a[3]; N_ISCA = a[4]; cacheArte = a[5]; cacheIcone = a[6]; }
   }
   const DADOS = { RARIDADES, COR_RAR, PRECO_RAR, CLASSES, MULT, ISCAS, VARAS, RAR_VARA, FACIL_RAR, HORAS, ORIGENS, PEIXES };
   const LOGICA = { blocoHora, sortearPeixe, sortearPeso, classeDe, precoPeixe, dificuldade, novaBriga, passoBriga, zonaBriga, limiteMagro, limitePesado, faixaNota, gostoFundo, NOTA_PERFEITA };
@@ -936,7 +944,7 @@
     return 0.5 * (2 * p1 + (-p0 + p2) * s + (2 * p0 - 5 * p1 + 4 * p2 - p3) * s * s + (-p0 + 3 * p1 - 3 * p2 + p3) * s * s * s);
   }
   // { w, h, cor: [ [r,g,b] | null ], tipo (1 corpo, 2 nadadeira, 3 contorno), esp (grossura, em comprimentos), K (pixels por comprimento), cx, cy, deCima }
-  const cacheArte = new Map();
+  let cacheArte = new Map();
   function artePeixe(i) {
     if (cacheArte.has(i)) return cacheArte.get(i);
     const A = PEIXES[i].f.t === 'r' ? arteArraia(i) : arteLado(i); cacheArte.set(i, A); return A;
@@ -945,7 +953,7 @@
     const p = PEIXES[i], f = p.f, F = formaDe(i), t = f.t, X = F.x, id = p.id, W = ARTE_W, Hh = ARTE_H;
     const cor = new Array(W * Hh).fill(null), tipo = new Uint8Array(W * Hh), esp = new Float32Array(W * Hh);
     const C = hexC(f.c), Bc = hexC(f.b), N = hexC(f.n), PC = hexC(f.pc || '#2a2a2a');
-    const tem = (k) => X.indexOf(k) >= 0, cic = CICLIDEOS.has(id), pacu = PACUS.has(id), enguia = t === 'e';
+    const tem = (k) => X.indexOf(k) >= 0, cic = CICLIDEOS.has(id), pacu = PACUS.has(id), enguia = t === 'e', mar = !!f.mar, tub = tem('U');   // (8.0.1) mar: U tubarão, V vela, D dorsal longa, J dorsal dupla, A atum, E espada, F rabo em foice, q rabo redondo
     const comp = enguia ? 1.15 : 1;
     // --- o perfil (altura e largura ao longo do comprimento; u = 0,5 é o focinho, −0,5 o fim do rabo)
     const nariz = { b: 0.55, c: 0.6, l: 0.32, p: 0.24, a: 0.34, d: 0.5, e: 0.6 }[t] || 0.26, hf = F.hf, wf = F.wf;
@@ -955,9 +963,9 @@
     const hAt = (u) => F.H * Math.max(0.02, curva(UP, HP, u)), wAt = (u) => F.W * Math.max(0.05, curva(UP, WP, u));
     const aTop = { b: 0.6, c: 0.66, a: 0.5, d: 0.5, p: 0.53, l: 0.5, e: 0.5 }[t] || 0.52;
     // --- quanto cabe: pixels por comprimento (K) e onde fica o meio (cx, cy)
-    const bigode = t === 'b' || tem('L') ? (tem('L') ? 0.2 : 0.11) : 0, bico = tem('S') || tem('P') ? 0.1 : 0;
-    const th = F.H * (tem('r') ? 1.35 : 0.95) * (t === 'b' ? 0.9 : 1);
-    const dors = t === 'c' ? 0.6 : t === 'b' ? 0.5 : pacu ? 0.42 : 0.34, anal = enguia ? 0.55 : 0.26;
+    const bigode = t === 'b' || tem('L') ? (tem('L') ? 0.2 : 0.11) : 0, bico = tem('E') ? 0.24 : tem('S') || tem('P') ? 0.1 : 0;
+    const th = F.H * (tem('F') ? (t === 'a' || t === 'd' ? 1.05 : 1.6) : tem('r') ? 1.35 : 0.95) * (t === 'b' ? 0.9 : 1);
+    const dors = tem('V') ? 1.0 : tub ? 0.62 : t === 'c' ? 0.6 : t === 'b' ? 0.5 : pacu ? 0.42 : 0.34, anal = enguia ? 0.55 : 0.26;
     const cima = Math.max(F.H * aTop + F.H * dors * 0.95, enguia ? 0 : th / 2), baixo = Math.max(F.H * (1 - aTop) + F.H * anal, enguia ? 0 : th / 2);
     const uMin = -0.5 * comp, uMax = 0.5 * comp + Math.max(bico, bigode * 0.9);
     const K = Math.min(68, (W - 5) / (uMax - uMin), (Hh - 5) / (cima + baixo));
@@ -975,15 +983,15 @@
       for (let y = y0; y <= y1; y++) { const k = (y + 0.5 - yc) / hh; put(x, y, C, 1, w * Math.sqrt(Math.max(0.08, 1 - k * k))); }
     }
     // focinho comprido (bicuda, peixe-lenha) ou bico de pato (jurupoca)
-    if (tem('S') || tem('P')) {
-      const xa = x1 + 1, xb = Math.round(Xu(0.5 + 0.1 / comp)), hb = (base[x1] - topo[x1]), ym = topo[x1] + hb * (tem('P') ? 0.6 : 0.55);
+    if (tem('S') || tem('P') || tem('E')) {
+      const xa = x1 + 1, xb = Math.round(Xu(0.5 + bico / comp)), hb = (base[x1] - topo[x1]) * (tem('E') ? 0.7 : 1), ym = topo[x1] + (base[x1] - topo[x1]) * (tem('E') ? 0.42 : tem('P') ? 0.6 : 0.55);
       for (let x = xa; x <= xb; x++) { const s = (x - xa) / Math.max(1, xb - xa), hh = tem('P') ? hb * 0.22 * (s > 0.8 ? 0.7 : 1) : Math.max(0.5, hb * 0.28 * (1 - s)); for (let y = Math.round(ym - hh); y <= Math.round(ym + hh) - 1 || y === Math.round(ym - hh); y++) put(x, y, C, 1, 0.02); topo[x] = ym - hh; base[x] = ym + hh; }
     }
     // --- o rabo
     const xp = Math.round(Xu(-0.37)), xt = Math.round(Xu(-0.5)), uPed = -0.38, hPed = hAt(uPed) * K, ycT = cy + hPed * (0.5 - aTop), thp = th * K;
     const tc = tem('T') ? hexC('#d83020') : N;
     if (!enguia) {
-      const red = RABO_REDONDO.has(id), trunc = t === 'c', fundo = pacu || t === 'b' ? 0.45 : 0.72;
+      const red = RABO_REDONDO.has(id) || tem('q'), trunc = t === 'c', fundo = tem('F') ? (t === 'a' || t === 'd' ? 0.8 : 0.9) : pacu || t === 'b' ? 0.45 : 0.72;
       for (let x = xp; x >= xt; x--) {
         const s = (xp - x) / Math.max(1, xp - xt);
         let out, inn = 0;
@@ -991,7 +999,7 @@
         else if (trunc) out = lerpN(hPed / 2, thp / 2, s);
         else { out = lerpN(hPed / 2, thp / 2, Math.pow(s, 0.85)); inn = s > 0.3 ? (s - 0.3) / 0.7 * thp / 2 * fundo : 0; }
         for (let y = Math.floor(ycT - out); y <= Math.ceil(ycT + out); y++) {
-          const dy = y + 0.5 - ycT; if (Math.abs(dy) > out + 0.3 || Math.abs(dy) < inn) continue;
+          const dy = y + 0.5 - ycT; if (Math.abs(dy) > out + 0.3 || Math.abs(dy) < inn) continue; if (tub && dy > 0 && dy > out * 0.6 + 0.3) continue;
           let c = tc; if ((Math.round(Math.abs(dy)) % 2) === 0) c = mulC(c, 0.84);
           if (s < 0.18) c = mixC(c, C, 0.45);
           if (f.p === 8) c = ((x + Math.round(Math.abs(dy))) >> 1) % 2 ? PC : N;
@@ -1005,14 +1013,19 @@
     // --- as nadadeiras: [u da frente, u de trás, altura (fração de H), forma]
     const ND = [], NA = [];
     if (enguia) NA.push([0.28, -0.5, 0.55, 'enguia']);
+    else if (tub) { ND.push([0.16, -0.02, 0.62, 'tri']); ND.push([-0.2, -0.27, 0.2, 'tri']); NA.push([-0.2, -0.28, 0.18, 'tri']); }
+    else if (tem('V')) { ND.push([0.3, -0.2, 1.0, 'vela']); NA.push([-0.12, -0.28, 0.22, 'tri']); }
+    else if (tem('A')) { ND.push([0.16, 0.0, 0.42, 'tri']); ND.push([-0.06, -0.2, 0.36, 'tri']); for (const u of [-0.24, -0.29, -0.34]) { ND.push([u, u - 0.03, 0.09, 'adip']); NA.push([u, u - 0.03, 0.09, 'adip']); } NA.push([-0.08, -0.22, 0.36, 'tri']); }
+    else if (tem('D')) { ND.push([0.3, -0.3, 0.3, 'longa']); NA.push([-0.06, -0.32, 0.24, 'longa']); }
+    else if (tem('J')) { ND.push([0.3, -0.3, 0.34, 'dupla']); NA.push([-0.1, -0.3, 0.24, 'tri']); }
     else if (cic) { if (id === 'disco') { ND.push([0.32, -0.34, 0.22, 'baixa']); NA.push([0.12, -0.34, 0.22, 'baixa']); } else { ND.push([0.3, -0.3, id.indexOf('tucunare') === 0 ? 0.32 : 0.3, id.indexOf('tucunare') === 0 ? 'dupla' : 'longa']); NA.push([-0.06, -0.32, 0.26, 'longa']); } }
     else if (pacu) { ND.push([0.12, -0.08, 0.42, 'tri']); ND.push([-0.26, -0.32, 0.1, 'adip']); NA.push([-0.04, -0.33, 0.26, 'tri']); }
     else if (t === 'b') { ND.push([0.25, 0.1, 0.5, 'espinho']); ND.push([-0.1, -0.34, 0.13, 'baixa']); NA.push([-0.06, -0.32, 0.2, 'baixa']); }
     else if (t === 'c') { ND.push([0.28, 0.0, 0.6, 'vela']); ND.push([-0.27, -0.32, 0.12, 'adip']); NA.push([-0.14, -0.26, 0.16, 'tri']); }
     else if (id === 'aruana' || id === 'aruanapreto' || id === 'pirarucu') { ND.push([-0.15, -0.4, 0.24, 'baixa']); NA.push([-0.1, -0.4, 0.24, 'baixa']); }
     else if (t === 'l' && (id === 'traira' || id === 'trairao' || id === 'jeju')) { ND.push([0.1, -0.12, 0.32, 'redonda']); NA.push([-0.14, -0.3, 0.24, 'redonda']); }
-    else if (t === 'l') { ND.push([-0.06, -0.22, 0.32, 'tri']); ND.push([-0.28, -0.33, 0.1, 'adip']); NA.push([-0.1, -0.32, 0.24, 'tri']); }
-    else { ND.push([0.1, -0.06, 0.36, 'tri']); if (!SEM_ADIPOSA.has(id)) ND.push([-0.25, -0.31, 0.1, 'adip']); NA.push([-0.1, -0.3, 0.24, 'tri']); }
+    else if (t === 'l') { ND.push([-0.06, -0.22, 0.32, 'tri']); if (!mar) ND.push([-0.28, -0.33, 0.1, 'adip']); NA.push([-0.1, -0.32, 0.24, 'tri']); }
+    else { ND.push([0.1, -0.06, 0.36, 'tri']); if (!SEM_ADIPOSA.has(id) && !mar) ND.push([-0.25, -0.31, 0.1, 'adip']); NA.push([-0.1, -0.3, 0.24, 'tri']); }
     const perfilN = (forma, s, x) => {
       if (forma === 'tri') return s < 0.28 ? s / 0.28 : 1 - (s - 0.28) / 0.72 * 0.8;
       if (forma === 'longa') { let v = 0.55 + 0.45 * suave((s - 0.35) / 0.5); if (s < 0.5 && x % 2) v -= 0.14; if (s > 0.9) v *= 1 - (s - 0.9) / 0.1 * 0.6; return s < 0.06 ? v * s / 0.06 : v; }
@@ -1047,7 +1060,7 @@
     for (const n of NA) nadadeira(n, false);
     if (!enguia) nadadeira([t === 'b' ? 0.02 : 0.07, t === 'b' ? -0.08 : -0.02, t === 'c' ? 0.24 : 0.17, 'tri'], false);   // pélvica
     // --- as cores do corpo: degradê pontilhado, sombras, brilho e a textura da pele
-    const escama = t === 'p' || t === 'a' || t === 'l' || t === 'd', placas = t === 'c', liso = t === 'b' || enguia;
+    const escama = (t === 'p' || t === 'a' || t === 'l' || t === 'd') && !tub, placas = t === 'c', liso = t === 'b' || enguia || tub;
     const vb = t === 'b' ? 0.58 : t === 'c' ? 0.74 : enguia ? 0.62 : 0.52;
     for (let x = 0; x < W; x++) {
       if (!(topo[x] === topo[x])) continue;
@@ -1136,7 +1149,7 @@
     const C = hexC(f.c), N = hexC(f.n), PC = hexC(f.pc || '#e88030'), rx = 19, ry = 21, cxD = 49, cy = 24, K = 2 * rx + 26;
     const put = (x, y, c, tp, e) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= Hh) return; const k = y * W + x; cor[k] = c; tipo[k] = tp; esp[k] = e; };
     for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
-      const nx = (x + 0.5 - cxD) / rx, ny = (y + 0.5 - cy) / ry, r = Math.hypot(nx, ny); if (r > 1) continue;
+      const nx = (x + 0.5 - cxD) / rx, ny = (y + 0.5 - cy) / ry, r = f.mar ? Math.pow(Math.pow(Math.abs(nx), 1.35) + Math.pow(Math.abs(ny), 1.35), 1 / 1.35) * 0.86 : Math.hypot(nx, ny); if (r > 1) continue;   // (8.0.1) as raias do mar têm as pontas das asas
       let c = C; if (r > 0.86) c = claroC(C, 0.12); else if (sem(i, x * 11 + y * 5) < 0.12) c = mulC(C, 0.88);
       if (r < 0.5 && nx > -0.2 && Math.abs(ny) < 0.25) c = mulC(c, 0.92);
       put(x, y, c, 1, 0.13 * Math.sqrt(Math.max(0.05, 1 - r * r)));
@@ -1145,9 +1158,9 @@
     for (let x = cxD - rx; x >= cxD - rx - 26; x--) { const s = (cxD - rx - x) / 26, hh = lerpN(2.2, 0.5, s); for (let y = Math.round(cy - hh); y <= Math.round(cy + hh) - 1 || y === Math.round(cy - hh); y++) put(x, y, (x % 3 === 0 ? mulC(N, 0.8) : N), 1, 0.03 * (1 - s) + 0.01); }
     for (let k = 0; k < 6; k++) put(cxD - rx - 12 - k, cy - 2 - (k >> 1), [232, 224, 200], 2, 0.008);   // o ferrão
     const ang = 2.39996;                                                // ocelos em espiral (ângulo de ouro): anel escuro, laranja e o miolo
-    for (let k = 0; k < 11; k++) {
-      const rr = 0.22 + 0.62 * Math.sqrt((k + 0.5) / 11), a = k * ang + sem(i, k) * 0.4, x = cxD + Math.cos(a) * rr * rx * 0.92, y = cy + Math.sin(a) * rr * ry * 0.92;
-      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const d = Math.hypot(dx, dy), xx = Math.round(x + dx), yy = Math.round(y + dy), q = yy * W + xx; if (xx < 0 || yy < 0 || xx >= W || yy >= Hh || tipo[q] !== 1) continue; if (d <= 0.8) cor[q] = mixC(PC, [250, 236, 140], 0.55); else if (d <= 2.1) cor[q] = PC; else if (d <= 3.0) cor[q] = mulC(C, 0.5); }
+    for (let k = 0; k < (f.mar ? (f.p === 7 ? 16 : 0) : 11); k++) {
+      const rr = 0.22 + 0.62 * Math.sqrt((k + 0.5) / (f.mar ? 16 : 11)), a = k * ang + sem(i, k) * 0.4, x = cxD + Math.cos(a) * rr * rx * 0.92, y = cy + Math.sin(a) * rr * ry * 0.92;
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const d = Math.hypot(dx, dy), xx = Math.round(x + dx), yy = Math.round(y + dy), q = yy * W + xx; if (xx < 0 || yy < 0 || xx >= W || yy >= Hh || tipo[q] !== 1) continue; if (f.mar) { if (d <= 1.1) cor[q] = PC; continue; } if (d <= 0.8) cor[q] = mixC(PC, [250, 236, 140], 0.55); else if (d <= 2.1) cor[q] = PC; else if (d <= 3.0) cor[q] = mulC(C, 0.5); }
     }
     for (const sg of [-1, 1]) { const x = cxD + 9, y = cy + sg * 4; put(x, y, [16, 16, 16], 1, 0.15); put(x + 1, y, [16, 16, 16], 1, 0.15); put(x - 1, y, mulC(C, 0.6), 1, 0.15); put(x - 3, y + sg, mulC(C, 0.45), 1, 0.13); put(x, y - 1, claroC(C, 0.3), 1, 0.15); }
     const fora = [];
@@ -1324,7 +1337,7 @@
     const L = Object.assign({}, A, { cor, esp }); cacheArte.set('bagreLuz', L); return L;
   }
   // o DESENHO num canvas (guardado); silhueta = peixe ainda não pescado (só a sombra, sem detalhe)
-  const cacheIcone = new Map();
+  let cacheIcone = new Map();
   function iconePeixe(i, silhueta) {
     const ch = i + (silhueta ? 's' : ''); if (cacheIcone.has(ch)) return cacheIcone.get(ch);
     const A = artePeixe(i), cv = document.createElement('canvas'); cv.width = A.w; cv.height = A.h;
@@ -1333,6 +1346,49 @@
     g.putImageData(im, 0, 0); cacheIcone.set(ch, cv); return cv;
   }
 
+  // (8.0.1) saiu de dentro do módulo: o mar (pescamar.js) faz os peixes 3D dele com a mesma função
+  function geoDeArte(A) {
+    const pos = [], nor = [], col = [], W = A.w, H = A.h, K = A.K, E = (x, y) => (x < 0 || y < 0 || x >= W || y >= H || !A.cor[y * W + x] ? 0 : Math.round(A.esp[y * W + x] * 400) / 400);
+    const P = (x, y, z) => (A.deCima ? [(x - A.cx) / K, z, (y - A.cy) / K] : [(x - A.cx) / K, (A.cy - y) / K, z]);
+    const Nn = (nx, ny, nz) => (A.deCima ? [nx, nz, -ny] : [nx, ny, nz]);
+    const quad = (a, b, c, d, n, k) => { for (const v of [a, b, c, a, c, d]) { pos.push(v[0], v[1], v[2]); nor.push(n[0], n[1], n[2]); col.push(k[0], k[1], k[2]); } };
+    const cc = (c) => [Math.max(0, Math.min(255, c[0])) / 255, Math.max(0, Math.min(255, c[1])) / 255, Math.max(0, Math.min(255, c[2])) / 255];
+    for (let y = 0; y < H; y++) {
+      let x = 0;
+      while (x < W) {                                                   // frente e trás: juntando os pixels iguais vizinhos da linha
+        const c = A.cor[y * W + x]; if (!c) { x++; continue; }
+        const e = E(x, y); let x2 = x + 1; while (x2 < W && A.cor[y * W + x2] === c && E(x2, y) === e) x2++;
+        const h = e / 2, k = cc(c);
+        const f = A.deCima ? [P(x, y, h), P(x2, y, h), P(x2, y + 1, h), P(x, y + 1, h)] : [P(x, y + 1, h), P(x2, y + 1, h), P(x2, y, h), P(x, y, h)];
+        const t = A.deCima ? [P(x, y + 1, -h), P(x2, y + 1, -h), P(x2, y, -h), P(x, y, -h)] : [P(x2, y + 1, -h), P(x, y + 1, -h), P(x, y, -h), P(x2, y, -h)];
+        if (A.deCima) { quad(f[3], f[2], f[1], f[0], Nn(0, 0, 1), k); quad(t[3], t[2], t[1], t[0], Nn(0, 0, -1), k); }
+        else { quad(f[0], f[1], f[2], f[3], Nn(0, 0, 1), k); quad(t[0], t[1], t[2], t[3], Nn(0, 0, -1), k); }
+        x = x2;
+      }
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {          // os lados: só a parte que fica para fora do vizinho
+      const c = A.cor[y * W + x]; if (!c) continue; const e = E(x, y), k = cc(mulC(c, 0.86));
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const en = E(x + dx, y + dy); if (en >= e) continue;
+        const faixas = en > 0 ? [[en / 2, e / 2], [-e / 2, -en / 2]] : [[-e / 2, e / 2]];
+        for (const [z0, z1] of faixas) {
+          let a, b, c2, d, n;
+          if (dx === 1) { a = P(x + 1, y + 1, z0); b = P(x + 1, y + 1, z1); c2 = P(x + 1, y, z1); d = P(x + 1, y, z0); n = [1, 0, 0]; }
+          else if (dx === -1) { a = P(x, y + 1, z1); b = P(x, y + 1, z0); c2 = P(x, y, z0); d = P(x, y, z1); n = [-1, 0, 0]; }
+          else if (dy === 1) { a = P(x, y + 1, z1); b = P(x + 1, y + 1, z1); c2 = P(x + 1, y + 1, z0); d = P(x, y + 1, z0); n = [0, -1, 0]; }
+          else { a = P(x, y, z0); b = P(x + 1, y, z0); c2 = P(x + 1, y, z1); d = P(x, y, z1); n = [0, 1, 0]; }
+          const nn = Nn(n[0], n[1], n[2]);
+          // a ordem dos cantos tem que olhar para fora (confere pela normal)
+          const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+          const cx2 = uy * vz - uz * vy, cy2 = uz * vx - ux * vz, cz2 = ux * vy - uy * vx;
+          if (cx2 * nn[0] + cy2 * nn[1] + cz2 * nn[2] < 0) quad(a, d, c2, b, nn, k); else quad(a, b, c2, d, nn, k);
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeBoundingSphere(); return g;
+  }
   // ================================================================== o módulo (um por cidade aberta)
   function criar(api) {
     const S = () => api.S();
@@ -1494,48 +1550,6 @@
     //   é mais fino), com a grossura do corpo naquele ponto — o peixe tem volume e mostra todos os detalhes do desenho.
     //   Comprimento 1 (cabeça para +x), centrado; a escala é o comprimento de verdade (ver comprimentoDe). A arraia fica deitada.
     const geoPeixes = new Map();
-    function geoDeArte(A) {
-      const pos = [], nor = [], col = [], W = A.w, H = A.h, K = A.K, E = (x, y) => (x < 0 || y < 0 || x >= W || y >= H || !A.cor[y * W + x] ? 0 : Math.round(A.esp[y * W + x] * 400) / 400);
-      const P = (x, y, z) => (A.deCima ? [(x - A.cx) / K, z, (y - A.cy) / K] : [(x - A.cx) / K, (A.cy - y) / K, z]);
-      const Nn = (nx, ny, nz) => (A.deCima ? [nx, nz, -ny] : [nx, ny, nz]);
-      const quad = (a, b, c, d, n, k) => { for (const v of [a, b, c, a, c, d]) { pos.push(v[0], v[1], v[2]); nor.push(n[0], n[1], n[2]); col.push(k[0], k[1], k[2]); } };
-      const cc = (c) => [Math.max(0, Math.min(255, c[0])) / 255, Math.max(0, Math.min(255, c[1])) / 255, Math.max(0, Math.min(255, c[2])) / 255];
-      for (let y = 0; y < H; y++) {
-        let x = 0;
-        while (x < W) {                                                   // frente e trás: juntando os pixels iguais vizinhos da linha
-          const c = A.cor[y * W + x]; if (!c) { x++; continue; }
-          const e = E(x, y); let x2 = x + 1; while (x2 < W && A.cor[y * W + x2] === c && E(x2, y) === e) x2++;
-          const h = e / 2, k = cc(c);
-          const f = A.deCima ? [P(x, y, h), P(x2, y, h), P(x2, y + 1, h), P(x, y + 1, h)] : [P(x, y + 1, h), P(x2, y + 1, h), P(x2, y, h), P(x, y, h)];
-          const t = A.deCima ? [P(x, y + 1, -h), P(x2, y + 1, -h), P(x2, y, -h), P(x, y, -h)] : [P(x2, y + 1, -h), P(x, y + 1, -h), P(x, y, -h), P(x2, y, -h)];
-          if (A.deCima) { quad(f[3], f[2], f[1], f[0], Nn(0, 0, 1), k); quad(t[3], t[2], t[1], t[0], Nn(0, 0, -1), k); }
-          else { quad(f[0], f[1], f[2], f[3], Nn(0, 0, 1), k); quad(t[0], t[1], t[2], t[3], Nn(0, 0, -1), k); }
-          x = x2;
-        }
-      }
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {          // os lados: só a parte que fica para fora do vizinho
-        const c = A.cor[y * W + x]; if (!c) continue; const e = E(x, y), k = cc(mulC(c, 0.86));
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const en = E(x + dx, y + dy); if (en >= e) continue;
-          const faixas = en > 0 ? [[en / 2, e / 2], [-e / 2, -en / 2]] : [[-e / 2, e / 2]];
-          for (const [z0, z1] of faixas) {
-            let a, b, c2, d, n;
-            if (dx === 1) { a = P(x + 1, y + 1, z0); b = P(x + 1, y + 1, z1); c2 = P(x + 1, y, z1); d = P(x + 1, y, z0); n = [1, 0, 0]; }
-            else if (dx === -1) { a = P(x, y + 1, z1); b = P(x, y + 1, z0); c2 = P(x, y, z0); d = P(x, y, z1); n = [-1, 0, 0]; }
-            else if (dy === 1) { a = P(x, y + 1, z1); b = P(x + 1, y + 1, z1); c2 = P(x + 1, y + 1, z0); d = P(x, y + 1, z0); n = [0, -1, 0]; }
-            else { a = P(x, y, z0); b = P(x + 1, y, z0); c2 = P(x + 1, y, z1); d = P(x, y, z1); n = [0, 1, 0]; }
-            const nn = Nn(n[0], n[1], n[2]);
-            // a ordem dos cantos tem que olhar para fora (confere pela normal)
-            const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
-            const cx2 = uy * vz - uz * vy, cy2 = uz * vx - ux * vz, cz2 = ux * vy - uy * vx;
-            if (cx2 * nn[0] + cy2 * nn[1] + cz2 * nn[2] < 0) quad(a, d, c2, b, nn, k); else quad(a, b, c2, d, nn, k);
-          }
-        }
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      g.computeBoundingSphere(); return g;
-    }
     function geoPeixe(i) { if (geoPeixes.has(i)) return geoPeixes.get(i); const g = geoDeArte(artePeixe(i)); geoPeixes.set(i, g); return g; }
     function malhaPeixe(i, kg) { const m = new THREE.Mesh(geoPeixe(i), api.MAT), L = comprimentoDe(i, kg); m.scale.setScalar(L); m.userData.L = L; return m; }
 
@@ -3459,5 +3473,5 @@
     return { alvos, tick, limpar, montarRua, aberta, _P: P, _api: api, _f: { Trilha, musicaBriga, fimMusicaBriga, cenaDuke, prepararDuke, dadosP, pescar, abrirLoja, abrirCatalogo, abrirCaixa, falarComCaduLago, falarComBene, caduNoLago, naAgua, profundidade, iconePeixe, malhaPeixe, apertar, sairDaPesca, PONTA, LUGAR_CADU, DESTINO_CADU }, _dados: DADOS, _logica: LOGICA };
   }
 
-  window.FutebolJS.registrarFase({ id: 'pesca', nome: 'Pesca', nucleoMinimo: '6.4.0', iniciar: async () => {}, criar, _dados: DADOS, _logica: LOGICA, _arte: { artePeixe } });
+  window.FutebolJS.registrarFase({ id: 'pesca', nome: 'Pesca', nucleoMinimo: '6.4.0', iniciar: async () => {}, criar, _dados: DADOS, _logica: LOGICA, _arte: { artePeixe, iconePeixe, geoDeArte, comprimentoDe, comConjunto } });
 })();

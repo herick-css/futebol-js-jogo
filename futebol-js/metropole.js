@@ -1,5 +1,6 @@
 /* =====================================================================
    FUTEBOL JS · metropole.js · (8.0.0) A CIDADE GRANDE (arquivo SEPARADO, como casas.js / serieb.js)
+   (8.0.1) os cards (#mtCard) ficam acima do preto da cidade: a mudança para a cidade grande não trava mais numa tela preta.
    ---------------------------------------------------------------------
    Quando o clube do jogador está no BRASILEIRÃO A (contrato novo, acesso ou o atalho do desenvolvedor), ele se muda da cidadezinha
    para a cidade do clube e o jogo passa a girar em volta do futebol:
@@ -71,13 +72,6 @@
     hTransp: X('Transporte', 'Transport', 'Transporte', 'Trasporto', 'Transport'), hPub: X('Metrô, ônibus ou Udder', 'Subway, bus or Udder', 'Metro, autobús o Udder', 'Metro, autobus o Udder', 'Métro, bus ou Udder'),
     hHoje: X('Rotina:', 'Routine:', 'Rutina:', 'Abitudini:', 'Routine :'), hFech: X('Fechado', 'Closed', 'Cerrado', 'Chiuso', 'Fermé'), hPat: X('Patrocínio', 'Sponsor', 'Patrocinio', 'Sponsor', 'Sponsor'), hViag: X('Viagem: {0}', 'Trip: {0}', 'Viaje: {0}', 'Viaggio: {0}', 'Trajet : {0}'), hTreino: X('Treino', 'Training', 'Entreno', 'Allenamento', 'Entraînement'), hComida: X('Comida saudável', 'Healthy food', 'Comida sana', 'Cibo sano', 'Repas sain'),
     hSono: X('Dormir até {0}', 'Sleep by {0}', 'Dormir antes de las {0}', 'Dormire entro le {0}', 'Dormir avant {0}'), hFeito: X('feito', 'done', 'hecho', 'fatto', 'fait'), hFalta: X('falta', 'to do', 'falta', 'da fare', 'à faire'),
-    pSemBarco: X('Para pescar aqui você precisa de um barco. A marina vende um por {0} fakes.', 'To fish here you need a boat. The marina sells one for {0} fakes.', 'Para pescar aquí necesitas un bote. La marina vende uno por {0} fakes.', 'Per pescare qui ti serve una barca. La marina ne vende una per {0} fakes.', 'Pour pêcher ici il te faut un bateau. La marina en vend un pour {0} fakes.'),
-    pComprar: X('Comprar o barco', 'Buy the boat', 'Comprar el bote', 'Compra la barca', 'Acheter le bateau'), pBarcoOk: X('O barco é seu! Ele fica guardado na marina.', 'The boat is yours! It stays at the marina.', '¡El bote es tuyo! Queda guardado en la marina.', 'La barca è tua! Resta alla marina.', 'Le bateau est à toi ! Il reste à la marina.'),
-    pSairQ: X('Sair de barco para pescar? Leva 2 horas.', 'Take the boat out to fish? It takes 2 hours.', '¿Salir en bote a pescar? Lleva 2 horas.', 'Uscire in barca a pescare? Ci vogliono 2 ore.', 'Sortir en bateau pour pêcher ? Ça prend 2 heures.'), pSair: X('Pescar', 'Go fishing', 'Pescar', 'Pescare', 'Pêcher'),
-    pTarde: X('Está tarde para sair de barco. Volte de dia.', 'It is too late to take the boat out. Come back in the daytime.', 'Es tarde para salir en bote. Vuelve de día.', 'È tardi per uscire in barca. Torna di giorno.', 'Il est trop tard pour sortir en bateau. Reviens en journée.'),
-    pPegou: X('Você pescou: {0} de {1} kg. Vendeu na marina por {2} fakes.', 'You caught: {0}, {1} kg. Sold at the marina for {2} fakes.', 'Pescaste: {0} de {1} kg. Lo vendiste en la marina por {2} fakes.', 'Hai pescato: {0} di {1} kg. Venduto alla marina per {2} fakes.', 'Tu as pêché : {0} de {1} kg. Vendu à la marina pour {2} fakes.'),
-    pNada: X('Você fisgou uma bota velha. Hoje o mar não estava para peixe.', 'You hooked an old boot. No luck today.', 'Enganchaste una bota vieja. Hoy no hubo suerte.', 'Hai pescato un vecchio stivale. Oggi niente da fare.', 'Tu as accroché une vieille botte. Pas de chance aujourd’hui.'),
-    pTilapia: X('tilápia', 'tilapia', 'tilapia', 'tilapia', 'tilapia'), pTucunare: X('tucunaré', 'peacock bass', 'tucunaré', 'tucunaré', 'tucunaré'), pDourado: X('dourado', 'dorado', 'dorado', 'dorado', 'dorado'),
     grao: X('Fazer carinho no Grão', 'Pet Grão', 'Acariciar a Grão', 'Accarezza Grão', 'Caresser Grão'), graoOk: X('O Grão ronrona. Ele já se acostumou com a casa nova.', 'Grão purrs. He has already settled into the new home.', 'Grão ronronea. Ya se acostumbró a la casa nueva.', 'Grão fa le fusa. Si è già abituato alla casa nuova.', 'Grão ronronne. Il s’est déjà habitué à la nouvelle maison.'),
     zMais: X('Aproximar', 'Zoom in', 'Acercar', 'Avvicina', 'Zoomer'), zMenos: X('Afastar', 'Zoom out', 'Alejar', 'Allontana', 'Dézoomer'), hIr: X('Toque para ir', 'Tap to go', 'Toca para ir', 'Tocca per andare', 'Touche pour y aller'),
     idade: X('{0} anos', '{0} years old', '{0} años', '{0} anni', '{0} ans'),
@@ -252,7 +246,9 @@
     function css() {
       if (document.getElementById('mtCss')) return;
       const st = document.createElement('style'); st.id = 'mtCss';
-      st.textContent = '#mtCard{position:fixed;inset:0;z-index:17;display:grid;place-items:center;background:rgba(8,10,16,.62);padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));box-sizing:border-box}'
+      // (8.0.1) o card fica ACIMA do preto da cidade (#cdPreto, z 20): o ativar() (a mudança para a cidade grande) escurece a tela e só
+      //   depois mostra os cards; com o card no z 17 ele ficava escondido atrás do preto e o jogo parava numa TELA PRETA infinita.
+      st.textContent = '#mtCard{position:fixed;inset:0;z-index:22;display:grid;place-items:center;background:rgba(8,10,16,.62);padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));box-sizing:border-box}'
         + '#mtCard .cx{background:#14202e;border:3px solid #f2c230;color:#f4f4ec;width:min(460px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 0 rgba(0,0,0,.45)}'
         + '#mtCard h3{margin:0;font:700 15px/1.2 var(--font-display,monospace);letter-spacing:.06em;text-transform:uppercase;color:#f2c230}#mtCard p{margin:0;font:600 13px/1.4 var(--font-body,sans-serif);white-space:pre-line}'
         + '#mtCard canvas{align-self:center;image-rendering:pixelated;width:144px;height:96px}#mtCard .ops{display:flex;flex-direction:column;gap:6px}'
@@ -714,6 +710,12 @@
         if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k === 'estadio' || k === 'vila' ? 'casa' : k; } else await api.preto(true, 300);
         if (k === 'estadio') { await diaDeJogo(); return; }
         if (k === 'vila') { m.vila = d.dia; gravar(); await fechar(); hudDaCidade(false); api.liberar(); await api.preto(false, 400); return; }
+        if (k === 'pesca' && M.mar) {                                     // (8.0.1) a marina: a cena do píer com o menu (lojinha, píer, barco)
+          gravar(); desmontarHud(); const r = await M.mar.hub();
+          if (r === 'fim' || !S() || !M.mapa) return;                      // saiu da cidade no meio da pescaria
+          if (r === 'loja') { await irPara(LUGAR[k]); return; }
+          await fechar(); M.ocupado = false; await abrirMapa(); return;
+        }
         gravar(); await irPara(LUGAR[k]);
       } catch (er) { console.warn('[Metrópole] ponto:', er); try { await api.preto(false, 200); } catch (e2) { /* nada */ } }
       finally { M.ocupado = false; }
@@ -1358,12 +1360,13 @@
     const TEMA = { mtAcademia: { b: '#e8742a', a: '#f0ece4', f: '#2a2a2e', piso: PISO.borracha('#34383e', '#454a52'), W: 9 }, mtRest: { b: '#8a3a2a', a: '#f4ecd8', f: '#c9a43a', piso: PISO.madeira('#a87850', '#946a44'), W: 9 },
       mtLoja: { b: '#e8a0b8', a: '#f8f4f0', f: '#1c1c1f', piso: PISO.lajota('#e8e4e0', '#cfcac4'), W: 9 }, mtSalao: { b: '#8ad0cc', a: '#f6f8f8', f: '#2a8a84', piso: PISO.lajota('#dfe6ec', '#c4ccd4'), W: 8 },
       mtConc: { b: '#b8c8d8', a: '#f4f6f8', f: '#2a64b8', piso: PISO.lajota('#d8dce0', '#bcc2c8'), W: 12 }, mtImob: { b: '#f2d890', a: '#f8f4e8', f: '#b88a10', piso: PISO.madeira('#b89068', '#a47e58'), W: 8 },
-      mtPesca: { b: '#3f7ab0', a: '#eef4f6', f: '#8a5a2b', piso: PISO.madeira('#b89a70', '#9a8058'), W: 9 } };
+      mtPesca: { b: '#3f7ab0', a: '#eef4f6', f: '#8a5a2b', piso: PISO.madeira('#b89a70', '#9a8058'), W: 10 } };
     function construirLoja(A, nome) {
       const k = K(), Tm = TEMA[nome], B = sala(A, { W: Tm.W, D: 6.6, fundo: 0x10141a, dist: 6.2, baixo: Tm.b, alto: Tm.a, friso: Tm.f, porta: Tm.f, capacho: Tm.b, piso: Tm.piso }), { x0, x1, z0, z1 } = B;
-      B.box(2.6, 1.0, 0.55, k.escuro(Tm.b), 0, 0, z0 + 1.4); B.box(2.7, 0.05, 0.65, Tm.f, 0, 1.0, z0 + 1.4); B.box(0.3, 0.22, 0.26, '#2a2a2e', 0.8, 1.05, z0 + 1.4); B.bloq(0, z0 + 1.4, 2.7, 0.65);
-      const FN = { mtAcademia: () => treinoFisico(PRECO_ACAD), mtRest: () => cardapio(PRATOS_REST), mtLoja: menuGrife, mtSalao: menuSalao, mtConc: menuConc, mtImob: menuImob, mtPesca: menuPesca };
-      B.npc({ id: 'mtAt', seed: semDe(nome) % 900 + 50, fem: nome === 'mtLoja' || nome === 'mtSalao' || nome === 'mtImob', x: 0, z: z0 + 0.7, yaw: SUL, cores: [Tm.f === '#1c1c1f' ? '#f4f4f0' : Tm.f, '#2a2a2e', '#f4f4f0', '#3a3a40'], nome: T(PT[{ mtAcademia: 'academia', mtRest: 'rest', mtLoja: 'loja', mtSalao: 'salao', mtConc: 'conc', mtImob: 'imob', mtPesca: 'pesca' }[nome]]), voz: 0, ax: 0, az: z0 + 2.3, txt: TX.atend, fn: FN[nome] });
+      const marina = nome === 'mtPesca' && M.mar;                       // (8.0.1) a lojinha do píer é montada pelo pescamar.js (balcão próprio, aquário, varas, carta náutica)
+      if (!marina) { B.box(2.6, 1.0, 0.55, k.escuro(Tm.b), 0, 0, z0 + 1.4); B.box(2.7, 0.05, 0.65, Tm.f, 0, 1.0, z0 + 1.4); B.box(0.3, 0.22, 0.26, '#2a2a2e', 0.8, 1.05, z0 + 1.4); B.bloq(0, z0 + 1.4, 2.7, 0.65); }
+      const FN = { mtAcademia: () => treinoFisico(PRECO_ACAD), mtRest: () => cardapio(PRATOS_REST), mtLoja: menuGrife, mtSalao: menuSalao, mtConc: menuConc, mtImob: menuImob, mtPesca: () => (M.mar ? M.mar.abrirLoja() : Promise.resolve()) };
+      B.npc({ id: 'mtAt', seed: semDe(nome) % 900 + 50, fem: nome === 'mtLoja' || nome === 'mtSalao' || nome === 'mtImob', x: 0, z: z0 + 0.7, yaw: SUL, cores: marina ? ['#2a5a8a', '#3a3a40', '#f4f4f0', '#f2c230'] : [Tm.f === '#1c1c1f' ? '#f4f4f0' : Tm.f, '#2a2a2e', '#f4f4f0', '#3a3a40'], nome: T(PT[{ mtAcademia: 'academia', mtRest: 'rest', mtLoja: 'loja', mtSalao: 'salao', mtConc: 'conc', mtImob: 'imob', mtPesca: 'pesca' }[nome]]), voz: 0, ax: 0, az: z0 + 2.3, txt: TX.atend, fn: FN[nome] });
       if (nome === 'mtAcademia') { for (const dx of [-3.4, -2.2]) { B.box(0.7, 0.2, 1.7, '#2a2a2e', dx, 0, z0 + 1.2); B.box(0.7, 0.3, 0.1, '#e8742a', dx, 1.2, z0 + 0.4); for (const e of [-0.3, 0.3]) B.box(0.06, 1.2, 0.06, '#c9ced4', dx + e, 0, z0 + 0.4); B.bloq(dx, z0 + 1.2, 0.72, 1.72); } B.box(0.4, 0.9, 1.8, '#3a3a40', x1 - 0.4, 0, 0); for (let i = 0; i < 5; i++) B.box(0.3, 0.14, 0.14, '#1c1c1f', x1 - 0.42, 0.94, -0.7 + i * 0.35); B.bloq(x1 - 0.4, 0, 0.42, 1.82); B.box(0.5, 0.42, 1.5, '#2a2a2e', 2.6, 0, z0 + 1.3); B.box(1.6, 0.05, 0.05, '#c9ced4', 2.6, 1.15, z0 + 0.8); for (const e of [-0.5, 0.5]) B.box(0.06, 1.2, 0.06, '#c9ced4', 2.6 + e, 0, z0 + 0.8); B.bloq(2.6, z0 + 1.3, 1.6, 1.5); }
       if (nome === 'mtRest') { for (const [mx, mz] of [[-2.9, 0.6], [2.9, 0.6], [-2.9, -1.4]]) { k.mesaRedonda(B, mx, mz, 0.42, '#f4f0e8'); B.box(0.1, 0.14, 0.1, '#c8202e', mx, 0.76, mz); for (const sd of [-1, 1]) { k.cadeira(B, mx + sd * 0.74, mz, sd > 0 ? OESTE : LESTE, '#6a3a22', '#c8202e'); B.sentar(mx + sd * 0.74, mz, -sd, 0, 0.5); } } k.planta(B, x1 - 0.5, z0 + 0.5, 1.2); k.quadro(B, 'N', 2.6, 1.6, 0.7, 0.5, (g, w, h) => { pxl(g, '#f4ecd8', 0, 0, w, h); pxl(g, '#c8202e', 4, 4, w - 8, 3); for (let i = 0; i < 4; i++) pxl(g, '#5a4030', 5, 11 + i * 4, w - 10, 1); }, { moldura: '#c9a43a', ppm: 44 }); }
       if (nome === 'mtLoja') { for (const [rx, cs] of [[-3.2, ['#c8202e', '#2a64b8', '#f2c230', '#1c1c1f']], [3.2, ['#e86a9a', '#f4f4f0', '#4f9a3f', '#7a4fb0']]]) { B.box(0.05, 1.5, 0.05, '#c9ced4', rx, 0, -1.0); B.box(0.05, 1.5, 0.05, '#c9ced4', rx, 0, 0.8); B.box(0.05, 0.05, 1.9, '#c9ced4', rx, 1.5, -0.1); cs.forEach((c, i) => B.box(0.5, 0.8, 0.12, c, rx, 0.66, -0.85 + i * 0.5)); B.bloq(rx, -0.1, 0.5, 1.9); } B.box(0.9, 2.0, 0.9, '#f4ecd8', x0 + 0.6, 0, z0 + 0.6); B.box(0.8, 1.8, 0.04, '#e86a9a', x0 + 0.6, 0.1, z0 + 1.06); B.bloq(x0 + 0.6, z0 + 0.6, 0.92, 0.92); B.box(0.4, 1.0, 0.24, '#1c1c1f', 2.4, 0.6, z0 + 0.4); B.box(0.28, 0.28, 0.24, '#e8d0b0', 2.4, 1.6, z0 + 0.4); B.box(0.3, 0.6, 0.2, '#3a3a40', 2.4, 0, z0 + 0.4); B.bloq(2.4, z0 + 0.4, 0.42, 0.3); }
@@ -1371,31 +1374,11 @@
       if (nome === 'mtConc') { const m = mt(); [[-4.2, VEICULOS.find((v) => !m.veic[v.id]) || VEICULOS[7]], [4.2, VEICULOS[4]]].forEach(([vx, V]) => { B.box(V.tipo === 'moto' ? 2.6 : 4.4, 0.12, 2.3, '#3a4048', vx, 0, -0.6); const md = modeloVeiculo(A, V, m.veic[V.id] || V.cor); md.malha.position.set(vx, 0.12, -0.6); md.malha.rotation.y = vx < 0 ? 0.35 : -0.35; B.grupo.add(md.malha); B.bloq(vx, -0.6, V.tipo === 'moto' ? 2.2 : 3.8, 2.0); }); }
       if (nome === 'mtImob') { B.box(1.4, 0.74, 0.8, '#8a5a2b', -2.4, 0, 0.4); B.box(1.1, 0.06, 0.6, '#5aa848', -2.4, 0.74, 0.4); for (const [dx, h, c] of [[-0.3, 0.3, '#f2e2c0'], [0.1, 0.5, '#c9b38c'], [0.36, 0.22, '#d8a080']]) B.box(0.22, h, 0.22, c, -2.4 + dx, 0.8, 0.4); B.bloq(-2.4, 0.4, 1.42, 0.82);
         [[-2.6, '#c8552b'], [-1.6, '#5a6a7a'], [1.9, '#4a6a4a'], [2.9, '#c9a43a']].forEach(([qx, c]) => k.quadro(B, 'N', qx, 1.65, 0.7, 0.5, (g, w, h) => { pxl(g, '#9ad0ec', 0, 0, w, h); pxl(g, '#5aa848', 0, h - 6, w, 6); pxl(g, '#f2e2c0', w / 2 - 8, h - 16, 16, 10); pxl(g, c, w / 2 - 10, h - 20, 20, 4); }, { moldura: '#b88a10', ppm: 44 })); k.planta(B, x1 - 0.5, z0 + 0.5, 1.2); }
-      if (nome === 'mtPesca') {                                           // a marina: as varas na parede, o barco à mostra (o do jogador, se ele já comprou), a caixa de iscas, a janela para o mar
-        const m = mt(), cb = m.barco ? '#c8352b' : '#f4f4f0'; for (let i = 0; i < 4; i++) { B.box(0.03, 1.5, 0.03, '#8a5a2b', x0 + 0.8 + i * 0.3, 0.5, z0 + 0.08); B.box(0.06, 0.08, 0.06, '#3a3a40', x0 + 0.8 + i * 0.3, 0.7, z0 + 0.12); } B.box(1.4, 0.05, 0.1, '#6a4428', x0 + 1.25, 0.46, z0 + 0.1);
-        B.box(2.6, 0.5, 1.0, cb, 3.0, 0.3, -0.4); B.box(2.2, 0.06, 0.8, '#8a5a2b', 3.0, 0.8, -0.4); B.box(0.6, 0.5, 0.9, cb, 1.5, 0.4, -0.4); B.box(0.5, 0.34, 0.5, '#3a3a40', 4.2, 0.86, -0.4); for (const e of [-0.9, 0.9]) B.box(0.1, 0.3, 0.8, '#6a4428', 3.0 + e, 0, -0.4); B.bloq(3.0, -0.4, 3.2, 1.1);
-        B.box(0.7, 0.4, 0.5, '#4f9a3f', -3.2, 0, 0.6); B.box(0.72, 0.05, 0.52, '#3a7a2f', -3.2, 0.4, 0.6); B.box(0.5, 0.5, 0.5, '#f4f4f0', -3.2, 0, 1.4); B.box(0.52, 0.06, 0.52, '#2a64b8', -3.2, 0.5, 1.4); B.bloq(-3.2, 1.0, 0.74, 1.4);
-        k.janela(B, 'N', -2.4, 1.6, { vista: (g, W, H, dia_) => { pxl(g, dia_ ? '#3f8ac8' : '#16304a', 0, H * 0.55, W, H * 0.45); pxl(g, '#f4f4f0', W * 0.6, H * 0.45, 8, 4); pxl(g, '#c8352b', W * 0.6, H * 0.49, 10, 3); }, h: 1.0 });
-        k.quadro(B, 'N', 2.4, 1.7, 0.9, 0.5, (g, W, H) => { pxl(g, '#eef4f6', 0, 0, W, H); pxl(g, '#3f7ab0', 6, H / 2 - 4, W - 18, 8); pxl(g, '#3f7ab0', W - 12, H / 2 - 7, 6, 14); pxl(g, '#1c1c1f', 10, H / 2 - 2, 2, 2); }, { moldura: '#8a5a2b', ppm: 44 });
-      }
+      if (marina) { try { for (const a2 of M.mar.decorarLoja(B, k)) B.ac(a2.x, a2.z, a2.r, a2.txt, a2.fn); } catch (e) { console.warn('[Metrópole] lojinha do píer:', e); } return pronto(B); }
       k.luz(B, 0xfff4e0, 0.45, 9, 0, 2.4, 0);
       return pronto(B);
     }
-    // ---- A PESCA (8.0.0): a marina vende o barco; com ele, sai para pescar (2 horas). Os peixes ainda são poucos: a lista cresce depois.
-    const PRECO_BARCO = 18000, PEIXES = [['pTilapia', 0.4, 1.8, 20], ['pTucunare', 1.0, 4.5, 45], ['pDourado', 2.0, 9.0, 80], ['pBota', 0, 0, 0]];
-    async function menuPesca() {
-      const m = mt(), d = dd();
-      if (!m.barco) {
-        const r = await card({ tit: T(PT.pesca), txt: t(TX.pSemBarco, PRECO_BARCO), ops: [{ t: T(TX.pComprar), sub: t(TX.fakes, PRECO_BARCO), pri: true }, { t: T(TX.cancelar) }] }); if (r !== 0) return;
-        if (!pagar(PRECO_BARCO)) return semGrana(); m.barco = true; gravar(); await avisoCard(T(TX.pBarcoOk), T(PT.pesca)); return;
-      }
-      if (d.hora >= 19) return avisoCard(T(TX.pTarde), T(PT.pesca));
-      const r = await card({ tit: T(PT.pesca), txt: T(TX.pSairQ), ops: [{ t: T(TX.pSair), pri: true }, { t: T(TX.cancelar) }] }); if (r !== 0) return;
-      await api.preto(true, 500); passar(2); const px = PEIXES[Math.floor(Math.random() * PEIXES.length)], kg = px[2] ? Math.round((px[1] + Math.random() * (px[2] - px[1])) * 10) / 10 : 0;
-      m.pescas = (m.pescas | 0) + 1; if (kg > (m.maiorPeixe || 0)) m.maiorPeixe = kg; if (px[3]) d.fakes = (d.fakes | 0) + Math.round(px[3] * kg / 5) * 5; try { Espectros.mover('tranquilo', 2, 'pescou'); } catch (e) { /* ok */ }
-      gravar(); await api.esperar(700); await api.preto(false, 500); pintarHud();
-      await avisoCard(kg ? t(TX.pPegou, T(TX[px[0]]), String(kg).replace('.', ','), Math.round(px[3] * kg / 5) * 5) : T(TX.pNada), T(PT.pesca));
-    }
+    // ---- A PESCA: a partir da 8.0.1 fica no pescamar.js (a marina, o píer, o barco, os 60 peixes de mar)
     // ---- os menus das lojas
     async function menuGrife() {
       const m = mt(), r = await card({ tit: t(TX.lojaQ, dd().fakes | 0), ops: GRIFE.map(([k2, p]) => ({ t: T(TX[k2]), sub: m.grife.includes(k2) ? T(TX.lojaTem) : t(TX.fakes, p), off: m.grife.includes(k2) })).concat([{ t: T(TX.cancelar) }]) });
@@ -1559,6 +1542,7 @@
     function saiu(nome) {
       if (!/^mt[A-Z]/.test(nome)) return; const s = S();
       if (nome === 'mtMapa') { desmontarSet(); M.mapa = null; desmontarHud(); legenda(''); try { api.camCena(null); } catch (e) { s.camCena = null; } esconderJog(false); return; }
+      if (nome === 'mtPesca' && M.mar) M.mar.sairLoja();
       M.lugar = null; for (const id of M.falantes || []) if (s.falantesExtra) delete s.falantesExtra[id]; M.falantes = []; M.temp = [];
     }
     // na cidadezinha (o dia de visita): o ônibus de volta, no ponto da avenida
@@ -1577,13 +1561,16 @@
         if (a.bob) a.o.position.y = Math.abs(Math.sin(M.t * 11)) * 0.02; else if (a.pula) a.o.position.y = a.y0 + Math.abs(Math.sin(M.t * 6 + a.o.position.x)) * 0.12; else { a.o.position.x += a.v * dt; if (a.o.position.x - a.x0 < -a.lim) a.o.position.x += a.lim * 2; if (a.npc) a.npc.x = a.o.position.x + a.dx; }
       }
       if (M.gato && M.lugar === 'mtCasa') { try { s.namoro._poseGrao(M.gato, dt); } catch (e) { M.gato = null; } }
+      if (M.mar) { M.mar.tick(dt); if (M.lugar === 'mtPesca') M.mar.tickLoja(dt); }
       if (M.mapa) tickMapa(dt);
       if ((M.tLento -= dt) <= 0) { M.tLento = 0.5; governar().catch((e) => { M.ocupado = false; if (!M.erro) { M.erro = true; console.warn('[Metrópole] governo:', e); } }); }
     }
-    function limpar() { try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }
+    // (8.0.1) a pesca no mar (pescamar.js) usa a matemática e o pintor da pesca do lago (pesca.js): os dois chegam juntos
+    try { Promise.all([Fases.carregar('pescamar'), Fases.carregar('pesca')]).then(([pm, pf]) => { if (pm && pm.criar && pf && pf._arte && pf._arte.comConjunto) M.mar = pm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, receber, passar, gravar, esconderJog, emPe, fundoCena, raiz, OFF, TXfakes: TX.fakes }, pf); }, (e) => console.warn('[Metrópole] pescamar.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a pesca no mar:', e); }
+    function limpar() { try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }
     function devMudou() { M.erro = false; M.tLento = 0; }
     return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, VEICULOS, CASAS, _M: M, _fns: { api, posicionarRotulos, abrirMapa, tocarPonto, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
   }
 
-  window.FutebolJS.registrarFase({ id: 'metropole', nome: 'Cidade grande', nucleoMinimo: '8.0.0', iniciar: async () => {}, criar });
+  window.FutebolJS.registrarFase({ id: 'metropole', nome: 'Cidade grande', nucleoMinimo: '8.0.1', iniciar: async () => {}, criar });
 })();
