@@ -731,6 +731,54 @@
   // =====================================================================================================================
   // criar(api): a turma no campo, as luzes, a conversa e o treino
   // =====================================================================================================================
+  // (8.0.2) o estilo e o HUD do treino ficam fora do criar(): o treino do CT (treinoCT.js) usa os mesmos
+  function css() {
+    if (document.getElementById('trCss')) return;
+    const st = document.createElement('style'); st.id = 'trCss';
+    st.textContent = `
+#trHud{position:fixed;inset:0;z-index:12;pointer-events:none;font-family:var(--font-display);color:#fff0c8;user-select:none;-webkit-user-select:none}
+#trHud .trArr{position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:crosshair}
+#trHud .trTopo{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(560px,calc(100% - 132px));text-align:center;background:rgba(42,18,6,.86);border:3px solid #2a1206;box-shadow:0 0 0 2px #f0a020 inset;padding:5px 10px 6px;box-sizing:border-box}
+#trHud .trTit{font:700 clamp(11px,calc(2.6 * var(--avh, 1vh)),15px)/1.2 var(--font-display);letter-spacing:.04em}
+#trHud .trLin{display:flex;justify-content:center;gap:14px;align-items:center;margin-top:3px;font:700 clamp(10px,calc(2.3 * var(--avh, 1vh)),13px)/1 var(--font-display)}
+#trHud .trPips i{display:inline-block;width:12px;height:12px;margin:0 2px;background:#5a3a1a;border:2px solid #2a1206;vertical-align:middle}
+#trHud .trPips i.ok{background:#5fd35a}#trHud .trPips i.at{background:#f0a020}
+#trHud .trBolas b{display:inline-block;width:13px;height:13px;margin:0 2px;border-radius:50%;background:#f4f4f0;border:2px solid #2a1206;vertical-align:middle;box-shadow:inset -3px -3px 0 rgba(0,0,0,.18)}
+#trHud .trBolas b.vazia{background:#5a3a1a;box-shadow:none;opacity:.6}
+#trHud .trDesc{margin-top:4px;font:600 clamp(11px,calc(2.5 * var(--avh, 1vh)),14px)/1.25 var(--font-body);color:#ffe6a8}
+#trHud .trSair{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));width:44px;height:44px;pointer-events:auto;font:700 20px/1 var(--font-display)}
+#trHud .trDica{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(520px,calc(100% - 300px));text-align:center;font:600 clamp(10px,calc(2.2 * var(--avh, 1vh)),13px)/1.25 var(--font-body);color:#fff0c8;text-shadow:0 2px 0 #2a1206}
+#trHud .trChuta{position:absolute;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:116px;height:64px;pointer-events:auto;touch-action:none;font:700 15px/1 var(--font-display);letter-spacing:.05em}
+#trHud .trBarra{position:absolute;right:calc(max(18px,env(safe-area-inset-right,0px)) + 126px);bottom:calc(18px + env(safe-area-inset-bottom,0px));width:20px;height:150px;background:#2a1206;border:3px solid #2a1206;box-shadow:0 0 0 2px #fff0c8}
+#trHud .trBarra i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#e0405a,#f0a020 45%,#5fd35a)}
+#trHud .trBarra u{position:absolute;left:-7px;right:-7px;height:3px;background:#fff;box-shadow:0 0 0 1px #2a1206;display:none}
+#trHud .trEsq{position:absolute;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#trHud .trEsq .pxBtn{width:auto;min-width:118px;height:42px;padding:0 10px;font-size:12px;white-space:nowrap}
+#trHud .trMsg{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%) scale(.6);opacity:0;font:700 clamp(26px,calc(7 * var(--avh, 1vh)),52px)/1.05 var(--font-display);letter-spacing:.06em;white-space:nowrap;text-shadow:0 4px 0 #2a1206,0 0 3px #2a1206;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+#trHud .trMsg.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#trHud .trMsg.ok{color:#8fe04a}#trHud .trMsg.no{color:#ff8a6a}#trHud .trMsg.ouro{color:#ffd23a}
+#trHud .trCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(500px,calc(100% - 28px));max-height:calc(100% - 28px);overflow-y:auto;box-sizing:border-box;pointer-events:auto;background:#fff0c8;color:#2a1206;border:4px solid #2a1206;box-shadow:0 6px 0 rgba(0,0,0,.35);padding:10px 14px 12px;text-align:center}
+#trHud .trCard h3{margin:2px 0 6px;font:700 clamp(14px,calc(3.4 * var(--avh, 1vh)),19px)/1.2 var(--font-display);letter-spacing:.04em}
+#trHud .trCard p{margin:5px 0;font:600 clamp(12px,calc(2.9 * var(--avh, 1vh)),15px)/1.3 var(--font-body)}
+#trHud .trCard .trPr{color:#1f7a4d;font-weight:700}
+#trHud .trCard .trBt{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+#trHud .trCard .pxBtn{width:auto;min-width:130px;height:44px;padding:0 12px;font-size:13px}
+#trHud [hidden]{display:none!important}
+@media (max-height:420px){#trHud .trBarra{height:110px}#trHud .trChuta{height:54px;width:104px}#trHud .trCard{padding:6px 10px}}`;
+    document.head.appendChild(st);
+  }
+  function montarHud() {
+    css();
+    const el = document.createElement('div'); el.id = 'trHud';
+    el.innerHTML = '<div class="trArr"></div><div class="trTopo"><div class="trTit"></div><div class="trLin"><span class="trPips"></span><span class="trBolas"></span></div><div class="trDesc"></div></div>' +
+      '<button type="button" class="pxBtn trSair">✕</button><div class="trMsg"></div><div class="trDica"></div>' +
+      '<div class="trEsq"><button type="button" class="pxBtn trEf"></button><button type="button" class="pxBtn trAlto"></button></div>' +
+      '<div class="trBarra"><i></i><u></u></div><button type="button" class="pxBtn pxPrim trChuta"></button><div class="trCard" hidden></div>';
+    ($('raizJogo') || document.body).appendChild(el);
+    const q = (s) => el.querySelector(s);
+    return { el, arr: q('.trArr'), tit: q('.trTit'), pips: q('.trPips'), bolas: q('.trBolas'), desc: q('.trDesc'), sair: q('.trSair'), msg: q('.trMsg'), dica: q('.trDica'), ef: q('.trEf'), alto: q('.trAlto'), barra: q('.trBarra i'), marca: q('.trBarra u'), barraBox: q('.trBarra'), chuta: q('.trChuta'), card: q('.trCard') };
+  }
+  function $(id) { return document.getElementById(id); }
+
   function criar(api) {
     const S = () => api.S(), L = LOGICA, Y0 = (api.S().treino && api.S().treino.F.y != null) ? api.S().treino.F.y : 0.08;   // Y0: o piso do campo (a grama sintética do society está 8 cm acima do chão; (7.6.3) a terra da várzea, no chão)
     const P = { sessao: false, dr: null, luz: null, t: 0, objs: [], falou: false };
@@ -1030,52 +1078,6 @@
     // =====================================================================================================================
     // O HUD DO TREINO
     // =====================================================================================================================
-    function css() {
-      if (document.getElementById('trCss')) return;
-      const st = document.createElement('style'); st.id = 'trCss';
-      st.textContent = `
-#trHud{position:fixed;inset:0;z-index:12;pointer-events:none;font-family:var(--font-display);color:#fff0c8;user-select:none;-webkit-user-select:none}
-#trHud .trArr{position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:crosshair}
-#trHud .trTopo{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(560px,calc(100% - 132px));text-align:center;background:rgba(42,18,6,.86);border:3px solid #2a1206;box-shadow:0 0 0 2px #f0a020 inset;padding:5px 10px 6px;box-sizing:border-box}
-#trHud .trTit{font:700 clamp(11px,calc(2.6 * var(--avh, 1vh)),15px)/1.2 var(--font-display);letter-spacing:.04em}
-#trHud .trLin{display:flex;justify-content:center;gap:14px;align-items:center;margin-top:3px;font:700 clamp(10px,calc(2.3 * var(--avh, 1vh)),13px)/1 var(--font-display)}
-#trHud .trPips i{display:inline-block;width:12px;height:12px;margin:0 2px;background:#5a3a1a;border:2px solid #2a1206;vertical-align:middle}
-#trHud .trPips i.ok{background:#5fd35a}#trHud .trPips i.at{background:#f0a020}
-#trHud .trBolas b{display:inline-block;width:13px;height:13px;margin:0 2px;border-radius:50%;background:#f4f4f0;border:2px solid #2a1206;vertical-align:middle;box-shadow:inset -3px -3px 0 rgba(0,0,0,.18)}
-#trHud .trBolas b.vazia{background:#5a3a1a;box-shadow:none;opacity:.6}
-#trHud .trDesc{margin-top:4px;font:600 clamp(11px,calc(2.5 * var(--avh, 1vh)),14px)/1.25 var(--font-body);color:#ffe6a8}
-#trHud .trSair{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));width:44px;height:44px;pointer-events:auto;font:700 20px/1 var(--font-display)}
-#trHud .trDica{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(520px,calc(100% - 300px));text-align:center;font:600 clamp(10px,calc(2.2 * var(--avh, 1vh)),13px)/1.25 var(--font-body);color:#fff0c8;text-shadow:0 2px 0 #2a1206}
-#trHud .trChuta{position:absolute;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:116px;height:64px;pointer-events:auto;touch-action:none;font:700 15px/1 var(--font-display);letter-spacing:.05em}
-#trHud .trBarra{position:absolute;right:calc(max(18px,env(safe-area-inset-right,0px)) + 126px);bottom:calc(18px + env(safe-area-inset-bottom,0px));width:20px;height:150px;background:#2a1206;border:3px solid #2a1206;box-shadow:0 0 0 2px #fff0c8}
-#trHud .trBarra i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#e0405a,#f0a020 45%,#5fd35a)}
-#trHud .trBarra u{position:absolute;left:-7px;right:-7px;height:3px;background:#fff;box-shadow:0 0 0 1px #2a1206;display:none}
-#trHud .trEsq{position:absolute;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
-#trHud .trEsq .pxBtn{width:auto;min-width:118px;height:42px;padding:0 10px;font-size:12px;white-space:nowrap}
-#trHud .trMsg{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%) scale(.6);opacity:0;font:700 clamp(26px,calc(7 * var(--avh, 1vh)),52px)/1.05 var(--font-display);letter-spacing:.06em;white-space:nowrap;text-shadow:0 4px 0 #2a1206,0 0 3px #2a1206;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .2s}
-#trHud .trMsg.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#trHud .trMsg.ok{color:#8fe04a}#trHud .trMsg.no{color:#ff8a6a}#trHud .trMsg.ouro{color:#ffd23a}
-#trHud .trCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(500px,calc(100% - 28px));max-height:calc(100% - 28px);overflow-y:auto;box-sizing:border-box;pointer-events:auto;background:#fff0c8;color:#2a1206;border:4px solid #2a1206;box-shadow:0 6px 0 rgba(0,0,0,.35);padding:10px 14px 12px;text-align:center}
-#trHud .trCard h3{margin:2px 0 6px;font:700 clamp(14px,calc(3.4 * var(--avh, 1vh)),19px)/1.2 var(--font-display);letter-spacing:.04em}
-#trHud .trCard p{margin:5px 0;font:600 clamp(12px,calc(2.9 * var(--avh, 1vh)),15px)/1.3 var(--font-body)}
-#trHud .trCard .trPr{color:#1f7a4d;font-weight:700}
-#trHud .trCard .trBt{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
-#trHud .trCard .pxBtn{width:auto;min-width:130px;height:44px;padding:0 12px;font-size:13px}
-#trHud [hidden]{display:none!important}
-@media (max-height:420px){#trHud .trBarra{height:110px}#trHud .trChuta{height:54px;width:104px}#trHud .trCard{padding:6px 10px}}`;
-      document.head.appendChild(st);
-    }
-    function montarHud() {
-      css();
-      const el = document.createElement('div'); el.id = 'trHud';
-      el.innerHTML = '<div class="trArr"></div><div class="trTopo"><div class="trTit"></div><div class="trLin"><span class="trPips"></span><span class="trBolas"></span></div><div class="trDesc"></div></div>' +
-        '<button type="button" class="pxBtn trSair">✕</button><div class="trMsg"></div><div class="trDica"></div>' +
-        '<div class="trEsq"><button type="button" class="pxBtn trEf"></button><button type="button" class="pxBtn trAlto"></button></div>' +
-        '<div class="trBarra"><i></i><u></u></div><button type="button" class="pxBtn pxPrim trChuta"></button><div class="trCard" hidden></div>';
-      ($('raizJogo') || document.body).appendChild(el);
-      const q = (s) => el.querySelector(s);
-      return { el, arr: q('.trArr'), tit: q('.trTit'), pips: q('.trPips'), bolas: q('.trBolas'), desc: q('.trDesc'), sair: q('.trSair'), msg: q('.trMsg'), dica: q('.trDica'), ef: q('.trEf'), alto: q('.trAlto'), barra: q('.trBarra i'), marca: q('.trBarra u'), barraBox: q('.trBarra'), chuta: q('.trChuta'), card: q('.trCard') };
-    }
-    function $(id) { return document.getElementById(id); }
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     // o cartão antes de começar: a situação, os 3 desafios e o prêmio
     async function cartao(Sit, rep) {
@@ -1153,6 +1155,7 @@
     return { alvos, tick, limpar, _P: P, _L: L, _f: { treinar, conversar, cartao, dados, iniciarDrill, pose, limparPose, goleiroSegue } };
   }
 
-  window.FutebolJS.registrarFase({ id: 'treino', nome: 'Treino do Nonato', nucleoMinimo: '6.6.19', iniciar: async () => {}, criar, _logica: LOGICA });
+  window.FutebolJS.registrarFase({ id: 'treino', nome: 'Treino do Nonato', nucleoMinimo: '6.6.19', iniciar: async () => {}, criar, _logica: LOGICA,
+    _ct: { css, montarHud, SOM, vib, tr, virg, pose, limparPose } });   // (8.0.2) o que o treino do CT (treinoCT.js) reaproveita
 
 })();

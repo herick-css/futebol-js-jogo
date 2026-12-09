@@ -103,7 +103,7 @@
     treinoQ: X('O que treinar?', 'What to train?', '¿Qué entrenar?', 'Cosa allenare?', 'Quoi travailler ?'),
     treinoOk: X('Treino concluído: +{0} em {1} ({2} de 3 hoje).', 'Drill done: +{0} in {1} ({2} of 3 today).', 'Entrenamiento hecho: +{0} en {1} ({2} de 3 hoy).', 'Allenamento fatto: +{0} in {1} ({2} di 3 oggi).', 'Exercice terminé : +{0} en {1} ({2} sur 3 aujourd’hui).'),
     treinoMax: X('Você já treinou 3 vezes hoje. O corpo precisa descansar.', 'You already trained 3 times today. Your body needs rest.', 'Ya entrenaste 3 veces hoy. El cuerpo necesita descansar.', 'Ti sei già allenato 3 volte oggi. Il corpo deve riposare.|Ti sei già allenata 3 volte oggi. Il corpo deve riposare.', 'Tu t’es déjà entraîné 3 fois aujourd’hui. Le corps a besoin de repos.|Tu t’es déjà entraînée 3 fois aujourd’hui. Le corps a besoin de repos.'),
-    lanch: X('Lanchonete do CT', 'Club canteen', 'Cafetería del club', 'Mensa del club', 'Cantine du club'), lazer: X('Área de lazer', 'Lounge', 'Zona de ocio', 'Area relax', 'Espace détente'),
+    lanch: X('Refeitório do CT', 'Club canteen', 'Comedor del club', 'Mensa del club', 'Cantine du club'), lazer: X('Área de lazer', 'Lounge', 'Zona de ocio', 'Area relax', 'Espace détente'),
     lazerOk: X('Uma hora de descanso com o elenco. Cabeça leve.', 'An hour of rest with the squad. Clear head.', 'Una hora de descanso con el plantel. Cabeza despejada.', 'Un’ora di riposo con la squadra. Testa leggera.', 'Une heure de repos avec l’effectif. L’esprit léger.'),
     tecnico: X('Falar com o técnico', 'Talk to the coach', 'Hablar con el técnico', 'Parla con il mister', 'Parler au coach'),
     tec1: X('Confiança em você: {0} de 100. Treine, coma direito e durma cedo que eu te coloco em campo.', 'My trust in you: {0} out of 100. Train, eat right and sleep early, and I’ll put you on the pitch.', 'Confianza en ti: {0} de 100. Entrena, come bien y duerme temprano, y te pongo en la cancha.', 'Fiducia in te: {0} su 100. Allenati, mangia bene e dormi presto, e ti metto in campo.', 'Ma confiance en toi : {0} sur 100. Entraîne-toi, mange bien et couche-toi tôt, et je te fais jouer.'),
@@ -114,6 +114,15 @@
     comeu: X('Você comeu: {0}.', 'You ate: {0}.', 'Comiste: {0}.', 'Hai mangiato: {0}.', 'Tu as mangé : {0}.'),
     pFrango: X('Frango grelhado com legumes (saudável)', 'Grilled chicken with vegetables (healthy)', 'Pollo a la plancha con verduras (saludable)', 'Pollo alla griglia con verdure (sano)', 'Poulet grillé aux légumes (sain)'),
     pSalada: X('Salada completa com suco (saudável)', 'Full salad with juice (healthy)', 'Ensalada completa con jugo (saludable)', 'Insalatona con succo (sana)', 'Salade complète avec jus (sain)'),
+    pVitamina: X('Vitamina de frutas com aveia (saudável)', 'Fruit smoothie with oats (healthy)', 'Batido de frutas con avena (saludable)', 'Frullato di frutta con avena (sano)', 'Smoothie aux fruits et à l’avoine (sain)'),
+    // (8.0.2) o CT novo: o refeitório de graça, a academia do CT, o portão do campo e a estante de troféus
+    ctComerQ: X('Refeitório do CT: a comida é por conta do clube. O que vai ser?', 'Club canteen: the food is on the club. What will it be?', 'Comedor del club: la comida la paga el club. ¿Qué vas a comer?', 'Mensa del club: il cibo lo offre il club. Cosa prendi?', 'Cantine du club : le repas est offert par le club. Tu prends quoi ?'),
+    gratis: X('por conta do clube', 'on the club', 'lo paga el club', 'offre il club', 'offert par le club'),
+    acadCTQ: X('Academia do CT: de graça, mas o treino demora mais (1h15) e rende menos que na academia da cidade. O que treinar?', 'Club gym: free, but a session takes longer (1h15) and gains less than the city gym. What to train?', 'Gimnasio del club: gratis, pero tarda más (1h15) y rinde menos que el gimnasio de la ciudad. ¿Qué entrenar?', 'Palestra del club: gratis, ma ci vuole di più (1h15) e rende meno della palestra in città. Cosa allenare?', 'Salle du club : gratuite, mais la séance dure plus (1h15) et rapporte moins que la salle en ville. Quoi travailler ?'),
+    campoCT: X('Ir para o campo de treino', 'Go to the training pitch', 'Ir al campo de entrenamiento', 'Vai al campo di allenamento', 'Aller au terrain d’entraînement'),
+    ctSemCampo: X('O campo está em manutenção agora. Tenta daqui a pouco.', 'The pitch is under maintenance right now. Try again in a bit.', 'El campo está en mantenimiento ahora. Inténtalo en un rato.', 'Il campo è in manutenzione adesso. Riprova tra poco.', 'Le terrain est en maintenance. Réessaie dans un moment.'),
+    ctTrofeus: X('Estante de troféus', 'Trophy cabinet', 'Vitrina de trofeos', 'Bacheca dei trofei', 'Vitrine des trophées'),
+    ctTrofeusTxt: X('{0} taça(s) do {1} na estante, com o porta-retrato do elenco campeão em cima. Ainda tem espaço para mais.', '{0} trophy(ies) of {1} on the shelf, with the champion squad’s photo on top. There is still room for more.', '{0} copa(s) del {1} en la vitrina, con la foto del plantel campeón encima. Todavía queda espacio.', '{0} coppa(e) del {1} in bacheca, con la foto della squadra campione sopra. C’è ancora spazio.', '{0} trophée(s) du {1} dans la vitrine, avec la photo de l’effectif champion au-dessus. Il reste de la place.'),
     pMassa: X('Massa ao molho da casa (pesada)', 'House pasta (heavy)', 'Pasta con salsa de la casa (pesada)', 'Pasta della casa (pesante)', 'Pâtes maison (lourd)'),
     pPeixe: X('Peixe na brasa com arroz (saudável)', 'Char-grilled fish with rice (healthy)', 'Pescado a la brasa con arroz (saludable)', 'Pesce alla brace con riso (sano)', 'Poisson grillé au riz (sain)'),
     pBurger: X('Hambúrguer duplo com fritas (pesado)', 'Double burger with fries (heavy)', 'Hamburguesa doble con papas (pesada)', 'Doppio hamburger con patatine (pesante)', 'Double burger avec frites (lourd)'),
@@ -182,6 +191,9 @@
     ['x', X('Vi você no jornal de novo. Tá ficando famoso, hein?|Vi você no jornal de novo. Tá ficando famosa, hein?', 'Saw you in the paper again. Getting famous, huh?', 'Te vi en el diario otra vez. Te estás haciendo famoso, ¿eh?|Te vi en el diario otra vez. Te estás haciendo famosa, ¿eh?', 'Ti ho visto di nuovo sul giornale. Stai diventando famoso, eh?|Ti ho vista di nuovo sul giornale. Stai diventando famosa, eh?', 'Je t’ai encore vu dans le journal. Tu deviens célèbre, hein ?|Je t’ai encore vue dans le journal. Tu deviens célèbre, hein ?')],
   ];
   const FALAS_COLEGA = [
+    X('Aqui a comida é por conta do clube. Come direito que o professor repara.', 'The food here is on the club. Eat right, the coach notices.', 'Aquí la comida la paga el club. Come bien, que el profe se fija.', 'Qui il cibo lo offre il club. Mangia bene, il mister se ne accorge.', 'Ici le repas est offert par le club. Mange bien, le coach le remarque.'),
+    X('Lá no campo o nosso goleiro não perdoa. Bate com vontade.', 'Out on the pitch our keeper shows no mercy. Strike it hard.', 'Allá en el campo nuestro arquero no perdona. Pégale con ganas.', 'Là in campo il nostro portiere non perdona. Calcia forte.', 'Sur le terrain, notre gardien ne pardonne rien. Frappe fort.'),
+    X('Depois do campo, chuveiro. Reunião com cheiro de treino ninguém merece.', 'After the pitch, shower. Nobody deserves a meeting smelling of training.', 'Después del campo, ducha. Nadie merece una reunión con olor a entrenamiento.', 'Dopo il campo, doccia. Nessuno merita una riunione che sa di allenamento.', 'Après le terrain, douche. Personne ne mérite une réunion qui sent l’entraînement.'),
     X('Bem-vindo ao time grande. Aqui o treino é puxado, mas a resenha é boa.|Bem-vinda ao time grande. Aqui o treino é puxado, mas a resenha é boa.', 'Welcome to the big club. Training is tough here, but the banter is good.', 'Bienvenido al equipo grande. Aquí se entrena duro, pero el ambiente es bueno.|Bienvenida al equipo grande. Aquí se entrena duro, pero el ambiente es bueno.', 'Benvenuto nel club grande. Qui ci si allena duro, ma il gruppo è bello.|Benvenuta nel club grande. Qui ci si allena duro, ma il gruppo è bello.', 'Bienvenue dans le grand club. Ici on s’entraîne dur, mais l’ambiance est bonne.'),
     X('O professor repara em quem fica depois do treino. Fica a dica.', 'The coach notices who stays after training. Just a tip.', 'El profe se fija en quién se queda después del entrenamiento. Ahí va el dato.', 'Il mister nota chi resta dopo l’allenamento. Un consiglio.', 'Le coach remarque ceux qui restent après l’entraînement. Un conseil.'),
     X('A lanchonete daqui salva: comida boa e não pesa no jogo.', 'The canteen here is a lifesaver: good food that doesn’t weigh you down.', 'La cafetería de aquí salva: buena comida y no pesa en el partido.', 'La mensa qui salva: cibo buono che non appesantisce.', 'La cantine d’ici sauve la mise : bonne bouffe, et ça ne pèse pas en match.'),
@@ -205,7 +217,7 @@
   const CASAS = [{ k: 'c0', preco: 0, W: 9, D: 6.6 }, { k: 'c1', preco: 25000, W: 11.5, D: 7 }, { k: 'c2', preco: 60000, W: 14, D: 8 }, { k: 'c3', preco: 150000, W: 17, D: 9.4 }];
   const LOTES = [8000, 12000, 18000, 26000, 36000], RENDA_SEM = 0.022;      // o preço de cada ponto e quanto do preço ele rende por semana
   const NEGOCIOS = [['n1', 1.0], ['n2', 1.05], ['n3', 0.95], ['n4', 0.85], ['n5', 1.0]], NEG_PAR = { lucia: 'npLucia', carla: 'npCarla', cadu: 'npCadu', joao: 'npJoao', rosa: 'npRosa', julia: 'npJulia' }, K_PAR = 1.2;
-  const PRATOS_REST = [['pPeixe', 85, 1], ['pSalada', 60, 1], ['pMassa', 55, 0], ['pBurger', 45, 0]], PRATOS_CT = [['pFrango', 25, 1], ['pSalada', 20, 1]];
+  const PRATOS_REST = [['pPeixe', 85, 1], ['pSalada', 60, 1], ['pMassa', 55, 0], ['pBurger', 45, 0]], PRATOS_CT = [['pFrango', 0, 1], ['pSalada', 0, 1], ['pVitamina', 0, 1], ['pPeixe', 0, 1]];   // (8.0.2) o refeitório do CT é por conta do clube (o porte decide quantos pratos)
   const GRIFE = [['g1', 900], ['g2', 1400], ['g3', 4500], ['g4', 8000]], SALAO = [['s1', 150, 2], ['s2', 600, 6]];
   const PRECO_ACAD = 80, GANHO = 0.1, TREINOS_DIA = 3, H_FECHA = 22.5;
   const PARES = [['lucia', 'Lúcia', 'namorandoLucia'], ['julia', 'Júlia', 'namorandoJulia'], ['carla', 'Carla', 'namorandoCarla'], ['rosa', 'Rosa', 'namorandoRosa'], ['joao', 'João', 'namorandoJoao'], ['cadu', 'Cadu', 'namorandoCadu']];
@@ -1115,23 +1127,24 @@
     }
     async function banho() { await api.preto(true, 300); dd().precisaBanho = false; try { api.tickHorario(0.25 / api.H_POR_S); } catch (e) { passar(0.25); } await api.esperar(500); await api.preto(false, 300); await avisoCard(T(TX.banhoOk)); }
     const NOME_AT = { passe: 'tPasse', finalizacao: 'tChute', cruzamento: 'tCruz', forca: 'tForca', resistencia: 'tRes', velocidade: 'tVel' };
-    async function treinar(attr, extra) {
+    // (8.0.2) o = { k, h }: a academia do CT é de graça, mas rende menos (k) e demora mais (h horas) que a academia da cidade
+    async function treinar(attr, extra, o) {
       const d = dd(), m = mt(); if (m.treinoCont !== d.dia) { m.treinoCont = d.dia; m.treinos = 0; }
       if ((m.treinos | 0) >= TREINOS_DIA) return avisoCard(T(TX.treinoMax));
       await api.preto(true, 350);
       let k = 1; try { k = Espectros.efeito('treino', true); } catch (e) { /* ok */ }
-      const at = api.atributosJogador(), g = Math.round(GANHO * k * 100) / 100;
+      const at = api.atributosJogador(), g = Math.round(GANHO * k * ((o && o.k) || 1) * 100) / 100;
       for (const n of [attr].concat(extra || [])) at[n] = Math.min(10, Math.round(((+at[n] || 5) + (n === attr ? g : g / 2)) * 100) / 100);
       try { PERSONAGEM.atributos = Object.assign({}, at); Espectros.mover('ativo', 2, 'treinou'); if (m.discDia !== d.dia) { m.discDia = d.dia; Espectros.mover('disciplinado', 1.5, 'treinou'); } } catch (e) { /* ok */ }
       m.treinos = (m.treinos | 0) + 1; m.treinoDia = d.dia; d.precisaBanho = true; d.ultFisico = d.ativoDia = d.dia;
-      try { api.tickHorario(0.75 / api.H_POR_S); } catch (e) { passar(0.75); }
+      const hT = (o && o.h) || 0.75; try { api.tickHorario(hT / api.H_POR_S); } catch (e) { passar(hT); }
       await api.esperar(600); await api.preto(false, 350); gravar();
       await avisoCard(t(TX.treinoOk, g.toFixed(2), T(TX[NOME_AT[attr]]), m.treinos));
     }
-    async function treinoFisico(preco) {
-      const r = await card({ tit: preco ? t(TX.acadQ, preco) : T(TX.treinoQ), ops: [{ t: T(TX.tForca) }, { t: T(TX.tRes) }, { t: T(TX.tVel) }, { t: T(TX.cancelar) }] });
+    async function treinoFisico(preco, o) {
+      const r = await card({ tit: preco ? t(TX.acadQ, preco) : o ? T(TX.acadCTQ) : T(TX.treinoQ), ops: [{ t: T(TX.tForca) }, { t: T(TX.tRes) }, { t: T(TX.tVel) }, { t: T(TX.cancelar) }] });
       if (r < 0 || r > 2) return; const m = mt(), d = dd(); if (m.treinoCont === d.dia && (m.treinos | 0) >= TREINOS_DIA) return avisoCard(T(TX.treinoMax));
-      if (preco && !pagar(preco)) return semGrana(); await treinar(['forca', 'resistencia', 'velocidade'][r]);
+      if (preco && !pagar(preco)) return semGrana(); await treinar(['forca', 'resistencia', 'velocidade'][r], null, o);
     }
 
     // ---- A CASA (8.0.0, rodada 3): quatro plantas DIFERENTES, cada uma contando em que pé está a carreira dele
@@ -1293,66 +1306,197 @@
       await api.fala('mtPar', t(k)); try { Dialogo.esconder(); } catch (e) { /* nada */ }
     }
 
-    // ---- O CT DO CLUBE (o lugar mais denso): o campo de treino a leste (passe, chute e cruzamento) e, a oeste, a academia, o vestiário
-    //   com chuveiro, a lanchonete e a área de lazer, tudo nas cores do clube. 3 arranjos (a semente do clube): 0 = o padrão · 1 =
-    //   espelhado (o campo a oeste) · 2 = as salas do norte e do sul trocadas.
+    // ---- O CT DO CLUBE (8.0.2): 8 plantas = 4 portes (0 o mais simples, 3 o mais robusto) x 2 formas. O porte vem da divisão (Série B: 0 ou 1,
+    //   Série A: 2 ou 3) e da semente do clube; a forma decide o espelho e os cantos recortados (o contorno nunca é um retângulo: 2 ou 3 cantos
+    //   saem, como nas casas). O CONTEÚDO é o mesmo em todas: o salão de treino com o portão do CAMPO (o treino de verdade, no treinoCT.js),
+    //   a academia do CT (de graça, mas mais lenta e rende menos que a da cidade), o vestiário com o chuveiro, o refeitório por conta do clube,
+    //   a sala de estar, a estante de troféus e o escudo. O porte muda o tamanho e a fartura (mais aparelhos, mais mesas, maca, banheira de gelo).
+    //   Coordenadas da planta (antes do espelho): x > 1 é o salão; −1 < x < 1 o corredor da entrada (a porta no sul, x = 0); x < −1 as salas
+    //   (academia no noroeste, vestiário no norte, refeitório no sudoeste, estar no sul), ligadas pelo corredor de dentro (−1,2 < z < 1,2).
+    //   Os aparelhos ficam sempre fora dos 4 quadrados de canto (rw x rd): qualquer canto pode sair sem cortar nada.
+    function ctPlanta() {
+      const I = info(), sd = semDe('ct|' + ((I && I.k) || 'x'));
+      if (M.ctForcar) return { t: clamp(M.ctForcar.t | 0, 0, 3), f: M.ctForcar.f ? 1 : 0 };   // (para os testes)
+      return { t: (I && I.div === 'A' ? 2 : 0) + (sd % 2), f: Math.floor(sd / 2) % 2 };
+    }
+    async function cardapioCT(porte) {
+      const lista = PRATOS_CT.slice(0, 2 + Math.min(2, porte));
+      const r = await card({ tit: T(TX.ctComerQ), ops: lista.map(([k]) => ({ t: T(TX[k]), sub: T(TX.gratis) })).concat([{ t: T(TX.cancelar) }]) });
+      if (r < 0 || r >= lista.length) return; const [k, , sd] = lista[r]; await comer(k, sd, 1);
+    }
+    async function campoCT() {
+      let mod = null; try { mod = await Fases.carregar('treinoCT'); } catch (e) { console.warn('[Metrópole] treinoCT.js não veio:', e); }
+      if (!mod || !mod.criar) return avisoCard(T(TX.ctSemCampo));
+      const fundoCT = () => { const R = S().dentro; if (R && R.nome === 'mtCT' && typeof scene !== 'undefined') { scene.background = new THREE.Color(R.fundo); if (scene.fog) { scene.fog.near = 200; scene.fog.far = 400; } } };
+      if (!M.ctCampo) M.ctCampo = mod.criar({ api, card, avisoCard, mt, dd, gravar, passar, T: (k) => fx(T(k)), info, SB, Fases, voltou: fundoCT });
+      try { await M.ctCampo.menuCampo(); }
+      finally { fundoCT(); }   // a partida devolve o céu da cidade: dentro do CT, o fundo escuro da sala volta (o treinoCT chama antes do cartão, aqui é a garantia)
+    }
     function construirCT(A) {
       const k = K(), I = info(), tm = (I && I.time) || { uni: ['#c8202e', '#f4f4f0'], sigla: 'CT', nome: 'Clube' }, c1 = tm.uni[0], c2 = tm.uni[1] === c1 ? '#f4f4f0' : (tm.uni[1] || '#f4f4f0');
-      const vr = semDe('ct|' + ((I && I.k) || 'x')) % 3, s = vr === 1 ? -1 : 1, q = vr === 2 ? -1 : 1, W = 24, D = 15;
-      const B = sala(A, { W, D, H: 3, fundo: 0x0c1016, dist: 8.2, baixo: k.mistura(c1, '#ffffff', 0.25), alto: '#eef0ee', friso: c2 === '#f4f4f0' ? k.escuro(c1) : c2, porta: k.escuro(c1), capacho: c1, piso: PISO.lajota('#c4c8cc', '#aeb2b8') }), { x0, x1, z0, z1 } = B;
-      const bx = (w, h, d, c, x, y, z) => B.box(w, h, d, c, s * x, y, z), bq = (x, z, w, d) => B.bloq(s * x, z, w, d), fz = (f) => (s > 0 ? f : f === LESTE ? OESTE : f === OESTE ? LESTE : f);
-      // as muretas (meia parede nas cores do clube), com os vãos
-      const murX = (x, a, b2) => { if (b2 - a < 0.1) return; bx(0.14, 1.1, b2 - a, c1, x, 0, (a + b2) / 2); bx(0.18, 0.08, b2 - a, c2, x, 1.1, (a + b2) / 2); bq(x, (a + b2) / 2, 0.16, b2 - a); };
-      const murZ = (z, a, b2) => { if (b2 - a < 0.1) return; bx(b2 - a, 1.1, 0.14, c1, (a + b2) / 2, 0, z); bx(b2 - a, 0.08, 0.18, c2, (a + b2) / 2, 1.1, z); bq((a + b2) / 2, z, b2 - a, 0.16); };
+      const { t: P, f: F } = ctPlanta(), s = F ? -1 : 1, W = 22 + 2 * P, D = 14 + P, rw = 2.6 + 0.3 * P, rd = 2.2 + 0.2 * P;
+      const noite = dd().hora >= 18.6 || dd().hora < 5.6, nt = (c, f) => (noite ? k.mistura(c, '#0a1020', f == null ? 0.3 : f) : c);   // à noite as paredes e o piso escurecem (como nas casas)
+      const claro = (h) => { const n = parseInt(String(h).slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) > 200; };
+      const forte = !claro(c1) ? c1 : !claro(c2) ? c2 : '#2a3448', tope = forte === c1 ? c2 : c1;   // camisa branca: o corpo das muretas, o sofá e as cadeiras usam a cor que aparece
+      const PB = nt(k.mistura(forte, '#ffffff', 0.25)), PA = nt('#eef0ee'), FR = nt(c2 === '#f4f4f0' ? k.escuro(forte) : c2);
+      const B = sala(A, { W, D, H: 3, fundo: 0x0c1016, dist: 8.2 + P * 0.35, baixo: PB, alto: PA, friso: FR, porta: k.escuro(c1), capacho: c1, piso: PISO.lajota(nt('#c4c8cc'), nt('#aeb2b8')) }), { x0, x1, z0, z1 } = B;
+      // x0/x1 são simétricos: na planta, x0 continua sendo o oeste (o espelho só troca o sinal na hora de pôr cada peça)
+      const bx = (w, h, d, c, x, y, z) => B.box(w, h, d, c, s * x, y, z), bq = (x, z, w, d) => B.bloq(s * x, z, w, d), fy = (a) => (s > 0 ? a : Math.PI - a);
+      const ld = (l) => (s > 0 ? l : l === 'L' ? 'O' : l === 'O' ? 'L' : l), dc = (o) => B.decal(Object.assign({}, o, { x: s * o.x }));
+      const L = -1 - 0.42 * (W / 2 - 1), hA = 1.0, gx = (hA + x1 - rw) / 2, gz = z0 + 0.5;   // (8.0.2) o campinho é um retângulo entre a mureta e a faixa leste (fora dos cantos recortados), com o gol no meio
+      let emb = null; try { emb = SB() && SB().emblema ? SB().emblema() : null; } catch (e) { emb = null; }
+      const escudo = (g, x, y, w, h) => {
+        if (emb && typeof desenharEmblema === 'function') { try { desenharEmblema(g, x, y, w, h, emb); return; } catch (e) { /* o escudo simples */ } }
+        g.fillStyle = c1; g.beginPath(); g.moveTo(x + 1, y + 1); g.lineTo(x + w - 1, y + 1); g.lineTo(x + w - 1, y + h * 0.55); g.lineTo(x + w / 2, y + h - 1); g.lineTo(x + 1, y + h * 0.55); g.fill();
+        g.fillStyle = c2; g.fillRect(x + w * 0.2, y + h * 0.12, w * 0.6, Math.max(1, h * 0.06)); k.texto(g, (tm.sigla || 'CT').slice(0, 3), x + w / 2, y + h * 0.42, Math.max(4, Math.round(h * 0.24)), c2);
+      };
+      // os nomes de verdade (o elenco e o técnico do clube; os mesmos do treino no campo)
+      let cols = ['Dudu', 'Marlon', 'Jota'], tec = tm.tecnico || T('Técnico');
+      try { const tt = SB() && SB().timeTreino ? SB().timeTreino() : null, eu = typeof PERSONAGEM !== 'undefined' ? (PERSONAGEM.apelido || PERSONAGEM.nome || '') : ''; if (tt) { const el = (tt.elenco || []).filter((j) => j && j.nome && j.nome !== eu && j.pos !== 'GK'); if (el.length >= 3) cols = [el[1].nome, el[4 % el.length].nome, el[7 % el.length].nome]; if (tt.tecnico && tt.tecnico.nome) tec = tt.tecnico.nome; } } catch (e) { /* os nomes de sempre */ }
+
+      // ---- o CONTORNO: 2 cantos recortados (3 nos portes 1 e 3). No ramo sul a parede de dentro do recorte tem a altura da mureta (não tapa a sala na câmera)
+      const ESC = '#141a22', CAPA = '#0f131b', recorte = (canto, w, d) => {
+        const ex = (canto[1] === 'E' ? 1 : -1) * s, norte = canto[0] === 'N', cx = ex > 0 ? x1 - w / 2 : x0 + w / 2, cz = norte ? z0 + d / 2 : z1 - d / 2, xi = ex > 0 ? x1 - w : x0 + w, zi = norte ? z0 + d : z1 - d, H2 = B.H;
+        const lateral = () => { B.box(0.07, 1.0, d, PB, xi - ex * 0.035, 0, cz); B.box(0.07, H2 - 1.0, d, PA, xi - ex * 0.035, 1.0, cz); B.box(0.09, 0.04, d, FR, xi - ex * 0.045, 0.98, cz); B.box(0.09, 0.1, d, FR, xi - ex * 0.045, 0, cz); };
+        if (norte) { B.box(w + 0.06, H2 + 0.08, d + 0.06, ESC, cx + ex * 0.03, 0, cz - 0.03); B.box(w, 1.0, 0.07, PB, cx, 0, zi + 0.035); B.box(w, H2 - 1.0, 0.07, PA, cx, 1.0, zi + 0.035); B.box(w, 0.04, 0.09, FR, cx, 0.98, zi + 0.045); B.box(w, 0.1, 0.09, FR, cx, 0, zi + 0.045); lateral(); }
+        else { B.box(w + 0.02, 0.03, d + 0.02, ESC, cx + ex * 0.01, 0, cz + 0.01); B.box(0.1, H2 + 0.06, d + 0.04, CAPA, ex > 0 ? x1 - 0.03 : x0 + 0.03, 0, cz + 0.02); B.box(0.1, 1.18, d, CAPA, xi + ex * 0.06, 0, cz); B.box(0.07, 1.0, d, PB, xi - ex * 0.035, 0, cz); B.box(0.07, 0.18, d, PA, xi - ex * 0.035, 1.0, cz); B.box(0.2, 0.05, d, FR, xi + ex * 0.03, 1.18, cz); B.box(0.09, 0.1, d, FR, xi - ex * 0.045, 0, cz); B.box(w, 0.12, 0.08, FR, cx, 0, zi + 0.04); }
+        B.bloq(cx, cz, w + 0.1, d + 0.1);
+      };
+      const cortes = ['NE', 'SO'].concat(P % 2 ? [F ? 'SE' : 'NO'] : []);   // na planta (antes do espelho): no mundo, a forma 0 sai nordeste e sudoeste (+ noroeste) e a forma 1 noroeste e sudeste (+ sudoeste)
+      for (const c of cortes) recorte(c, c === cortes[2] ? rw - 0.6 : rw, c === cortes[2] ? rd - 0.4 : rd);
+      const cortou = (c) => cortes.indexOf(c) >= 0;
+
+      // ---- as MURETAS (meia parede nas cores do clube) com os vãos das portas
+      const murX = (x, a, b2) => { if (b2 - a < 0.1) return; bx(0.14, 1.1, b2 - a, forte, x, 0, (a + b2) / 2); bx(0.18, 0.08, b2 - a, tope, x, 1.1, (a + b2) / 2); bq(x, (a + b2) / 2, 0.16, b2 - a); };
+      const murZ = (z, a, b2) => { if (b2 - a < 0.1) return; bx(b2 - a, 1.1, 0.14, forte, (a + b2) / 2, 0, z); bx(b2 - a, 0.08, 0.18, tope, (a + b2) / 2, 1.1, z); bq((a + b2) / 2, z, b2 - a, 0.16); };
       const comVaos = (f, fixo, a, b2, vaos) => { let p = a; for (const [v0, v1] of vaos.slice().sort((m, n) => m[0] - n[0])) { f(fixo, p, v0); p = v1; } f(fixo, p, b2); };
-      const zv = (c) => [q * c - 0.8, q * c + 0.8].sort((m, n) => m - n);
-      comVaos(murX, 1.0, z0, z1 - 2.0, [[-3.8, -2.2], [2.2, 3.8]]);                                 // a grade do campo (dois portões)
-      comVaos(murX, -1.0, z0, z1 - 2.0, [zv(-4.3), zv(4.4)]);                                       // o corredor: as portas do vestiário e do lazer
-      comVaos(murZ, -1.2, x0, -1.0, [[-9.4, -7.8]]); comVaos(murZ, 1.2, x0, -1.0, [[-9.4, -7.8]]);  // as portas da academia e da lanchonete
-      murX(-5.2, z0, -1.2); murX(-5.2, 1.2, z1);
-      // ---- o CAMPO DE TREINO (grama, linhas, o gol, a barreira, os cones, as bandeiras do cruzamento)
-      B.decal({ x: s * 6.5, y: 0.012, z: 0, w: 10.6, h: 14.4, ry: 0, plano: 'h', ppm: 14, d: (g, w, h) => {
-        for (let i = 0; i < 8; i++) pxl(g, i % 2 ? '#4f9a3f' : '#58a848', 0, Math.round(i * h / 8), w, Math.ceil(h / 8));
-        g.strokeStyle = '#f4f4f0'; g.lineWidth = 2; g.strokeRect(3, 3, w - 6, h - 6); g.strokeRect(w * 0.22, 3, w * 0.56, h * 0.2); g.strokeRect(w * 0.36, 3, w * 0.28, h * 0.08); g.beginPath(); g.arc(w / 2, h - 3, w * 0.2, Math.PI, 0); g.stroke(); pxl(g, '#f4f4f0', w / 2 - 1, h * 0.14, 3, 3); } });
-      const gz = z0 + 0.5; for (const sx of [-1, 1]) { bx(0.1, 2.2, 0.1, '#f4f4f0', 6.5 + sx * 2.4, 0, gz); bx(0.05, 2.2, 0.05, '#c9ced4', 6.5 + sx * 2.4, 0, gz - 0.35); } bx(4.9, 0.1, 0.1, '#f4f4f0', 6.5, 2.2, gz); for (let i = 0; i < 9; i++) bx(0.02, 2.2, 0.02, '#e8e8e8', 4.1 + i * 0.6, 0, gz - 0.35); bq(6.5, gz - 0.2, 5, 0.5);
-      for (let i = 0; i < 3; i++) { bx(0.42, 1.2, 0.2, c1, 5.9 + i * 0.6, 0.3, gz + 3.6); bx(0.26, 0.26, 0.2, c2, 5.9 + i * 0.6, 1.5, gz + 3.6); bx(0.5, 0.3, 0.3, '#2a2a2e', 5.9 + i * 0.6, 0, gz + 3.6); } bq(6.5, gz + 3.6, 1.9, 0.3);   // a barreira
-      for (let i = 0; i < 6; i++) { const cx = 3.0 + (i % 2) * 1.6, cz = 1.4 + i * 0.9; bx(0.26, 0.04, 0.26, '#e8742a', cx, 0.02, cz); bx(0.12, 0.26, 0.12, '#e8742a', cx, 0.04, cz); }   // os cones do passe
-      bx(1.4, 0.7, 0.08, '#f4f4f0', 2.0, 0, 5.6); bx(1.5, 0.06, 0.12, c1, 2.0, 0.7, 5.6); bq(2.0, 5.6, 1.5, 0.12);                                 // a tabela de passe
-      for (const zz of [-3.2, -0.8, 1.6]) { bx(0.05, 1.5, 0.05, '#f4f4f0', 11.2, 0, zz); bx(0.02, 0.26, 0.4, c1, 11.2, 1.24, zz + 0.2); }           // as bandeiras do cruzamento
-      for (const [x, z] of [[6.4, 0.2], [3.6, 3.0]]) k.bola(B, s * x, 0.24, z, 0.12);
-      bx(1.5, 0.02, 6.4, '#f2c230', 10.6, 0.02, -0.8); bx(1.3, 0.022, 6.2, '#58a848', 10.6, 0.021, -0.8); for (let i = 0; i < 5; i++) k.bola(B, s * 10.6, 0.24, -3.2 + i * 1.1, 0.12);   // o corredor do cruzamento (a faixa amarela) com as bolas enfileiradas
-      for (const dx of [-0.9, 0.9]) { bx(0.42, 1.2, 0.2, '#f2c230', 6.5 + dx, 0.3, gz + 1.5); bx(0.26, 0.26, 0.2, '#f4f4f0', 6.5 + dx, 1.5, gz + 1.5); bx(0.5, 0.3, 0.3, '#2a2a2e', 6.5 + dx, 0, gz + 1.5); }                // os dois bonecos amarelos na área (o alvo do cruzamento)
-      bx(1.8, 1.1, 0.1, '#f4f4f0', 2.0, 0, 6.3); bx(1.9, 0.1, 0.14, c1, 2.0, 1.1, 6.3); bq(2.0, 6.3, 1.9, 0.14);                                    // o rebatedor grande do passe
-      bx(2.0, 0.08, 0.4, '#8a5a2b', 1.6, 0.42, -6.2); for (const dx of [-0.8, 0.8]) bx(0.08, 0.42, 0.36, '#6a4428', 1.6 + dx, 0, -6.2); for (let i = 0; i < 4; i++) bx(0.08, 0.2, 0.08, i % 2 ? c1 : '#3fb7b0', 1.0 + i * 0.4, 0.5, -6.2); bq(1.6, -6.2, 2.0, 0.4);   // o banco com as garrafas
-      for (let i = 0; i < 6; i++) bx(0.06, 0.5, 1.9, i % 2 ? c2 : c1, 11.94, 2.0, -6 + i * 2.2);                                                    // as faixas do clube na parede do campo
-      B.ac(s * 3.8, 3.4, 1.5, TX.tPasse, () => treinar('passe')); B.ac(s * 6.5, gz + 5.6, 1.6, TX.tChute, () => treinar('finalizacao', ['chute'])); B.ac(s * 10.0, -0.9, 1.5, TX.tCruz, () => treinar('cruzamento'));
-      // ---- a ACADEMIA (sala noroeste no arranjo padrão)
-      const za = q * -4.6; B.decal({ x: s * -8.6, y: 0.012, z: za, w: 6.4, h: 5.6, ry: 0, plano: 'h', ppm: 10, d: (g, w, h) => { pxl(g, '#2e3238', 0, 0, w, h); for (let i = 0; i < w; i += 8) pxl(g, '#3a3e46', i, 0, 1, h); } });
-      for (const dx of [0, 1.2]) { const ex = -11.0 + dx, ez = za - q * 1.4; bx(0.7, 0.2, 1.7, '#2a2a2e', ex, 0, ez); bx(0.56, 0.02, 1.4, '#56606c', ex, 0.2, ez); bx(0.06, 1.2, 0.06, '#c9ced4', ex - 0.3, 0, ez - q * 0.8); bx(0.06, 1.2, 0.06, '#c9ced4', ex + 0.3, 0, ez - q * 0.8); bx(0.7, 0.3, 0.1, c1, ex, 1.2, ez - q * 0.8); bq(ex, ez, 0.72, 1.72); }   // as esteiras
-      { const sx2 = -7.6, sz = za - q * 1.2; bx(0.5, 0.42, 1.5, '#2a2a2e', sx2, 0, sz); bx(0.44, 0.08, 1.4, c1, sx2, 0.42, sz); for (const d2 of [-0.5, 0.5]) bx(0.06, 1.2, 0.06, '#c9ced4', sx2 + d2, 0, sz - q * 0.5); bx(1.6, 0.05, 0.05, '#c9ced4', sx2, 1.15, sz - q * 0.5); for (const d2 of [-0.75, 0.75]) bx(0.08, 0.4, 0.4, '#1c1c1f', sx2 + d2, 0.96, sz - q * 0.5); bq(sx2, sz, 1.6, 1.5); }   // o supino
-      { const rx = -11.6, rz = za + q * 1.6; bx(0.4, 0.9, 1.8, '#3a3a40', rx, 0, rz); for (let i = 0; i < 5; i++) { bx(0.3, 0.12, 0.12, '#1c1c1f', rx + 0.06, 0.94, rz - 0.7 + i * 0.35); bx(0.1, 0.18, 0.18, i % 2 ? c1 : '#56606c', rx + 0.06, 0.92, rz - 0.78 + i * 0.35); } bq(rx, rz, 0.42, 1.82); }                      // os halteres
-      { const bxx = -6.4, bz = za + q * 1.5; bx(0.3, 0.6, 1.0, '#2a2a2e', bxx, 0, bz); bx(0.5, 0.5, 0.08, '#1c1c1f', bxx, 0.1, bz + q * 0.4); bx(0.06, 0.6, 0.06, '#c9ced4', bxx, 0.6, bz - q * 0.3); bx(0.4, 0.05, 0.05, '#1c1c1f', bxx, 1.2, bz - q * 0.3); bx(0.26, 0.08, 0.3, c1, bxx, 0.86, bz + q * 0.2); bq(bxx, bz, 0.5, 1.0); }   // a bicicleta
-      B.ac(s * -8.6, za + q * 0.6, 1.5, TX.tAcad, () => treinoFisico(0));
-      // ---- o VESTIÁRIO com o chuveiro (sala nordeste das salas)
-      const zvs = q * -4.6; for (let i = 0; i < 6; i++) { bx(0.52, 1.9, 0.4, i % 2 ? c2 : c1, -4.7 + i * 0.56, 0, zvs - q * 2.6); bx(0.06, 0.1, 0.02, '#2a2a2e', -4.6 + i * 0.56, 1.2, zvs - q * 2.39); } bq(-3.3, zvs - q * 2.6, 3.4, 0.42);
-      bx(2.2, 0.08, 0.4, '#8a5a2b', -3.2, 0.42, zvs - q * 1.2); for (const dx of [-0.9, 0.9]) bx(0.08, 0.42, 0.36, '#6a4428', -3.2 + dx, 0, zvs - q * 1.2); bq(-3.2, zvs - q * 1.2, 2.2, 0.4);
-      for (let i = 0; i < 2; i++) { const cxs = -4.4 + i * 1.3, czs = zvs + q * 2.1; bx(1.2, 0.04, 1.2, '#dfe6ec', cxs, 0, czs); bx(0.05, 2.0, 1.2, '#bfe0f0', cxs + 0.62, 0, czs); bx(0.04, 0.4, 0.04, '#c9ced4', cxs, 1.8, czs + q * 0.5); bx(0.2, 0.04, 0.2, '#c9ced4', cxs, 2.2, czs + q * 0.4); bq(cxs + 0.62, czs, 0.08, 1.2); }
-      B.ac(s * -4.0, zvs + q * 1.2, 1.3, TX.banho, banho);
-      // ---- a LANCHONETE (sala sudoeste): o balcão com a vitrine, a geladeira de bebidas, as mesas
-      const zl = q * 4.5; bx(3.2, 1.05, 0.6, '#e8e2d2', -9.6, 0, zl + q * 1.9); bx(3.3, 0.05, 0.7, c1, -9.6, 1.05, zl + q * 1.9); bx(1.2, 0.36, 0.5, '#bfe0f0', -10.4, 1.1, zl + q * 1.9); for (let i = 0; i < 3; i++) bx(0.22, 0.12, 0.22, ['#f2c230', '#4f9a3f', '#e8742a'][i], -10.8 + i * 0.4, 1.12, zl + q * 1.9); bq(-9.6, zl + q * 1.9, 3.3, 0.7);
-      bx(0.8, 1.9, 0.6, '#dfe6ec', -6.2, 0, zl + q * 2.5); bx(0.7, 1.5, 0.04, '#7ab8e8', -6.2, 0.3, zl + q * 2.19); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) bx(0.12, 0.26, 0.06, ['#c8352b', '#f2c230', '#4f9a3f'][j], -6.42 + j * 0.22, 0.4 + i * 0.46, zl + q * 2.15); bq(-6.2, zl + q * 2.5, 0.82, 0.62);
-      for (const mxx of [-10.4, -7.6]) { const mzz = zl - q * 1.1; k.mesaRedonda(B, s * mxx, mzz, 0.42, '#f4f0e8'); for (const sd of [-1, 1]) { k.cadeira(B, s * (mxx + sd * 0.74), mzz, fz(sd > 0 ? OESTE : LESTE), c1, '#f4f0e8'); B.sentar(s * (mxx + sd * 0.74), mzz, -sd * s, 0, 0.5); } }
-      B.npc({ id: 'mtAt', seed: 811, fem: true, x: s * -9.2, z: zl + q * 2.6, yaw: q > 0 ? NORTE : SUL, cores: [c1, '#2a2a2e', c2, '#f4f4f0'], nome: T(TX.lanch), voz: 0, ax: s * -9.2, az: zl + q * 1.1, txt: TX.lanch, fn: () => cardapio(PRATOS_CT) });
-      // ---- a ÁREA DE LAZER (sala sudeste das salas): o sofá, a TV, o pebolim
-      const zz2 = q * 4.6; bx(2.4, 0.3, 0.8, c1, -3.2, 0.1, zz2 + q * 2.3); bx(2.4, 0.5, 0.2, k.escuro(c1), -3.2, 0.4, zz2 + q * 2.6); for (const dx of [-1.1, 1.1]) bx(0.2, 0.3, 0.8, k.escuro(c1), -3.2 + dx, 0.4, zz2 + q * 2.3); bq(-3.2, zz2 + q * 2.3, 2.4, 0.8);
-      bx(1.6, 0.5, 0.4, '#2a2a2e', -3.2, 0, zz2 - q * 0.4); bx(1.4, 0.8, 0.06, '#1c1c1f', -3.2, 0.6, zz2 - q * 0.4); bx(1.3, 0.7, 0.02, '#3fb7b0', -3.2, 0.65, zz2 - q * 0.36); bq(-3.2, zz2 - q * 0.4, 1.6, 0.42);
-      { const px = -2.0, pz = zz2 + q * 0.9; bx(0.74, 0.16, 1.3, '#5a3a22', px, 0.74, pz); bx(0.64, 0.02, 1.2, '#4f9a3f', px, 0.9, pz); for (const [dx, dz] of [[-0.3, -0.55], [0.3, -0.55], [-0.3, 0.55], [0.3, 0.55]]) bx(0.07, 0.74, 0.07, '#3a2a1a', px + dx, 0, pz + dz); for (let i = 0; i < 4; i++) bx(0.9, 0.02, 0.02, '#c9ced4', px, 0.98, pz - 0.45 + i * 0.3); bq(px, pz, 0.76, 1.32); }
-      B.ac(s * -3.4, zz2 + q * 1.3, 1.4, TX.lazer, async () => { await api.preto(true, 350); try { Espectros.mover('tranquilo', 1, 'lazer no CT'); Espectros.mover('confiante', 1, 'lazer no CT'); api.tickHorario(1 / api.H_POR_S); } catch (e) { passar(1); } await api.esperar(500); await api.preto(false, 350); await avisoCard(T(TX.lazerOk)); });
-      // o escudo (as cores e a sigla) e o nome do clube na parede norte, os colegas e o técnico
-      k.quadro(B, 'N', s * 0, 2.05, 0.9, 1.0, (g, w, h) => { pxl(g, c2, 0, 0, w, h); g.fillStyle = c1; g.beginPath(); g.moveTo(3, 3); g.lineTo(w - 3, 3); g.lineTo(w - 3, h * 0.55); g.lineTo(w / 2, h - 3); g.lineTo(3, h * 0.55); g.fill(); k.texto(g, tm.sigla || 'CT', w / 2, h * 0.38, Math.round(h * 0.26), c2); }, { moldura: k.escuro(c1), ppm: 44 });
-      B.npc({ id: 'mtTec', seed: 815, fem: false, x: s * 1.9, z: -1.0, yaw: fz(LESTE), cores: ['#2a2a2e', '#2a2a2e', c1, '#f4f4f0'], nome: tm.tecnico || T('Técnico'), voz: 1, ax: s * 1.9, az: 0.2, txt: TX.tecnico, fn: async () => { const cf = (info() || {}).conf | 0; await api.fala('mtTec', t(cf >= 60 ? TX.tec2 : TX.tec1, cf)); try { Dialogo.esconder(); } catch (e) { /* nada */ } } });
-      [[4.6, -3.4, 0.6], [8.4, 2.6, 2.4], [9.2, 5.2, -2.0]].forEach(([x, z, yw], i) => B.npc({ id: 'mtCol' + i, seed: 820 + i, fem: fem(), x: s * x, z, yaw: yw, cores: [c1, k.escuro(c1), c2, c2], nome: ['Dudu', 'Marlon', 'Jota'][i], voz: 2 + i, ax: s * x, az: z + 0.9, txt: TX.colega, fn: async () => { await api.fala('mtCol' + i, t(FALAS_COLEGA[(i + (dd().dia | 0)) % FALAS_COLEGA.length])); try { Dialogo.esconder(); } catch (e) { /* nada */ } } }));
-      k.luz(B, 0xfff4e0, 0.45, 14, s * 6, 2.8, 0); k.luz(B, 0xfff4e0, 0.4, 12, s * -6, 2.8, 0);
+      comVaos(murX, hA, z0, z1 - 2.2, [[-0.9, 0.9]]); comVaos(murX, -1.0, z0, z1 - 2.2, [[-0.9, 0.9]]);                 // o corredor da entrada (o vão do meio liga as salas ao salão)
+      comVaos(murZ, -1.2, x0, -1.0, [[L - 1.9, L - 0.5], [L + 0.2, L + 1.6]]); comVaos(murZ, 1.2, x0, -1.0, [[L - 1.9, L - 0.5], [-2.7, -1.3]]);   // as portas das 4 salas
+      murX(L, z0, -1.2); murX(L, 1.2, z1);
+
+      // ================================ O SALÃO DE TREINO (o gramado sintético, o gol, os bonecos, os cones, a escada, o portão do campo)
+      const tw = x1 - rw - hA - 0.3, th = D - 0.3, tcx = gx;   // o gramado não entra nos cantos: do lado leste sobra uma faixa de piso com o portão, o banco e as estacas
+      for (const [w2, d2, x2, z2] of [[tw + 0.16, 0.08, tcx, z0 + 0.11], [tw + 0.16, 0.08, tcx, z1 - 0.11], [0.08, th + 0.16, tcx - tw / 2 - 0.04, 0], [0.08, th + 0.16, tcx + tw / 2 + 0.04, 0]]) bx(w2, 0.025, d2, '#2a2e34', x2, 0, z2);   // a borda de borracha do campinho
+      dc({ x: tcx, y: 0.012, z: 0, w: tw, h: th, ry: 0, plano: 'h', ppm: 14, d: (g, w, h) => {
+        const p = w / tw, ug = w / 2, lin = (x, y, a, b2) => pxl(g, '#f4f4f0', Math.round(x), Math.round(y), Math.max(2, Math.round(a)), Math.max(2, Math.round(b2)));
+        for (let i = 0; i < 10; i++) pxl(g, nt(i % 2 ? '#4f9a3f' : '#58a848', 0.25), 0, Math.round(i * h / 10), w, Math.ceil(h / 10));
+        const mx = 3, gl = (gz - z0 - 0.15) * p, aw = Math.min(w - 8, 10 * p), ah = 4.2 * p, pw = 6 * p, ph = 1.8 * p;
+        lin(mx, 3, w - 6, 2); lin(mx, h - 5, w - 6, 2); lin(3, 3, 2, h - 6); lin(w - 5, 3, 2, h - 6);
+        const ax = clamp(ug - aw / 2, 4, w - 4 - aw); lin(ax, gl, aw, 2); lin(ax, gl, 2, ah); lin(ax + aw - 2, gl, 2, ah); lin(ax, gl + ah, aw, 2);
+        lin(ug - pw / 2, gl, pw, 2); lin(ug - pw / 2, gl, 2, ph); lin(ug + pw / 2 - 2, gl, 2, ph); lin(ug - pw / 2, gl + ph, pw, 2); pxl(g, '#f4f4f0', Math.round(ug) - 1, Math.round(gl + 3.6 * p), 3, 3);
+        g.strokeStyle = '#f4f4f0'; g.lineWidth = 2; g.beginPath(); g.arc(ug, gl + ah, 1.4 * p, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); g.beginPath(); g.arc(w / 2, h - 4, 2.2 * p, Math.PI, 0); g.stroke();
+      } });
+      // o gol (5 m) com a rede, a faixa com o nome do clube em cima
+      for (const sx of [-1, 1]) { bx(0.1, 2.2, 0.1, '#f4f4f0', gx + sx * 2.4, 0, gz); bx(0.05, 2.2, 0.05, '#c9ced4', gx + sx * 2.4, 0, gz - 0.35); bx(0.04, 0.04, 0.4, '#c9ced4', gx + sx * 2.4, 2.16, gz - 0.18); }
+      bx(4.9, 0.1, 0.1, '#f4f4f0', gx, 2.2, gz); for (let i = 0; i < 9; i++) bx(0.02, 2.2, 0.02, '#e8e8e8', gx - 2.4 + 0.15 + i * 0.57, 0, gz - 0.35); for (let i = 0; i < 4; i++) bx(4.8, 0.02, 0.02, '#e8e8e8', gx, 0.45 + i * 0.5, gz - 0.35); bq(gx, gz - 0.2, 5, 0.5);
+      k.quadro(B, 'N', s * gx, 2.66, 4.4, 0.42, (g, w, h) => { pxl(g, c1, 0, 0, w, h); pxl(g, c2, 0, 0, w, 2); pxl(g, c2, 0, h - 2, w, 2); escudo(g, 3, 2, h - 4, h - 4); escudo(g, w - h + 1, 2, h - 4, h - 4); k.texto(g, String(tm.nome || 'CT').toUpperCase().slice(0, 26), w / 2, h / 2 + 1, Math.round(h * 0.5), c2); }, { ppm: 40 });
+      // os dois bonecos amarelos na área (o alvo do cruzamento) e a barreira nas cores do clube
+      for (const dx of [-0.9, 0.9]) { bx(0.42, 1.2, 0.2, '#f2c230', gx + dx, 0.3, gz + 1.5); bx(0.26, 0.26, 0.2, '#f4f4f0', gx + dx, 1.5, gz + 1.5); bx(0.5, 0.3, 0.3, '#2a2a2e', gx + dx, 0, gz + 1.5); bq(gx + dx, gz + 1.5, 0.5, 0.3); }
+      const nb = 3 + (P >= 2 ? 1 : 0); for (let i = 0; i < nb; i++) { const xb = gx - (nb - 1) * 0.3 + i * 0.6; bx(0.42, 1.2, 0.2, forte, xb, 0.3, gz + 3.6); bx(0.26, 0.26, 0.2, tope, xb, 1.5, gz + 3.6); bx(0.5, 0.3, 0.3, '#2a2a2e', xb, 0, gz + 3.6); } bq(gx, gz + 3.6, nb * 0.6 + 0.1, 0.32);
+      // o carrinho de bolas e o quadro tático em cima dele
+      { const cx = hA + 0.75, cz = z0 + 0.85; bx(1.0, 0.5, 0.6, '#3a3a40', cx, 0.2, cz); for (const [dx, dz] of [[-0.4, -0.24], [0.4, -0.24], [-0.4, 0.24], [0.4, 0.24]]) bx(0.08, 0.2, 0.08, '#1c1c1f', cx + dx, 0, cz + dz); for (let i = 0; i < 6; i++) k.bola(B, s * (cx - 0.3 + (i % 3) * 0.3), 0.92 + Math.floor(i / 3) * 0.06, cz - 0.12 + Math.floor(i / 3) * 0.24, 0.12); bq(cx, cz, 1.02, 0.62); }
+      k.quadro(B, 'N', s * (hA + 0.9), 1.78, 1.3, 0.8, (g, w, h) => { pxl(g, '#2f6a3a', 0, 0, w, h); g.strokeStyle = '#e8f0e0'; g.lineWidth = 1; g.strokeRect(3, 3, w - 6, h - 6); g.beginPath(); g.moveTo(w / 2, 3); g.lineTo(w / 2, h - 3); g.stroke(); for (let i = 0; i < 5; i++) { pxl(g, c1, 8 + (i * 9) % (w / 2 - 12), 8 + (i * 7) % (h - 16), 4, 4); pxl(g, '#f4f4f0', w / 2 + 6 + (i * 11) % (w / 2 - 12), 8 + (i * 5) % (h - 16), 4, 4); } g.strokeStyle = '#f2c230'; g.beginPath(); g.moveTo(14, h - 10); g.lineTo(w / 2 - 6, h / 2); g.lineTo(w / 2 + 14, 14); g.stroke(); }, { moldura: '#c9ced4', ppm: 44 });
+      // a escada de agilidade no chão, as barreirinhas (porte 1+), os cones do zigue-zague
+      { const lx = hA + 1.0, l0 = 1.7, lz = Math.min(3.3, z1 - 2.4 - l0); for (const dx of [-0.32, 0.32]) bx(0.05, 0.02, lz, '#f2c230', lx + dx, 0.012, l0 + lz / 2); for (let z = l0; z <= l0 + lz + 0.01; z += 0.45) bx(0.64, 0.02, 0.05, '#f2c230', lx, 0.012, z); }
+      if (P >= 1) { for (let i = 0; i < 5; i++) { const hz = 1.8 + i * 0.6, hx = hA + 2.4; bx(0.05, 0.32, 0.05, '#f4f4f0', hx - 0.4, 0, hz); bx(0.05, 0.32, 0.05, '#f4f4f0', hx + 0.4, 0, hz); bx(0.85, 0.05, 0.05, c1, hx, 0.32, hz); } bq(hA + 2.4, 3.0, 0.9, 2.6); }
+      for (let i = 0; i < 5; i++) { const cx = gx + 1.0 + (i % 2) * 0.9, cz = 1.7 + i * 0.7; bx(0.26, 0.04, 0.26, '#e8742a', cx, 0, cz); bx(0.14, 0.18, 0.14, '#e8742a', cx, 0.04, cz); bx(0.08, 0.1, 0.08, '#f4f4f0', cx, 0.22, cz); }
+      // o rebatedor (a parede do passe) encostado na mureta, de frente para o salão; o golzinho do passe no sul; o pêndulo de cabeceio; as estacas do zigue-zague
+      { const rx = hA + 0.3, rz = -2.9; bx(0.1, 0.9, 1.9, '#f4f4f0', rx, 0.1, rz); bx(0.14, 0.08, 2.0, c1, rx, 1.0, rz); for (const dz of [-0.85, 0.85]) bx(0.5, 0.1, 0.08, '#3a3a40', rx + 0.1, 0, rz + dz);
+        dc({ x: rx + 0.052, y: 0.55, z: rz, w: 1.7, h: 0.6, ry: s > 0 ? Math.PI / 2 : -Math.PI / 2, ppm: 30, d: (g, w, h) => { pxl(g, '#e8e8e0', 0, 0, w, h); for (let i = 0; i < 3; i++) { g.strokeStyle = [c1, '#2a2a2e', '#e8742a'][i]; g.lineWidth = 2; g.strokeRect(6 + i * (w - 12) / 3, 6, (w - 12) / 3 - 4, h - 12); } } });
+        bq(rx + 0.05, rz, 0.3, 2.0); k.bola(B, s * (rx + 0.7), 0.12, rz + 0.5, 0.12); }
+      { const mx = gx, mz = z1 - 0.8; for (const dx of [-0.75, 0.75]) { bx(0.06, 0.9, 0.06, '#f4f4f0', mx + dx, 0, mz); bx(0.04, 0.04, 0.5, '#c9ced4', mx + dx, 0, mz + 0.25); bx(0.03, 0.9, 0.03, '#c9ced4', mx + dx, 0, mz + 0.5); } bx(1.56, 0.06, 0.06, '#f4f4f0', mx, 0.9, mz); for (let i = 0; i < 5; i++) bx(0.015, 0.9, 0.015, '#e0e0e0', mx - 0.6 + i * 0.3, 0, mz + 0.5); bx(1.5, 0.015, 0.015, '#e0e0e0', mx, 0.45, mz + 0.5); bq(mx, mz + 0.25, 1.6, 0.6); k.bola(B, s * (mx - 0.4), 0.12, mz - 1.4, 0.12); k.bola(B, s * (mx + 0.5), 0.12, mz - 2.0, 0.12); }
+      { const px = gx + 2.2, pz = gz + 1.4; bx(0.4, 0.06, 0.4, '#3a3a40', px, 0, pz); bx(0.07, 2.4, 0.07, '#c9ced4', px, 0, pz); bx(0.9, 0.06, 0.06, '#c9ced4', px - 0.42, 2.34, pz); bx(0.01, 0.5, 0.01, '#1c1c1f', px - 0.82, 1.86, pz); k.bola(B, s * (px - 0.82), 1.86, pz, 0.12); bq(px, pz, 0.42, 0.42); }
+      for (let i = 0; i < 5; i++) { const ex2 = x1 - 2.0, ez2 = 1.6 + i * 0.7; bx(0.2, 0.04, 0.2, '#2a2a2e', ex2, 0, ez2); bx(0.04, 1.5, 0.04, i % 2 ? c1 : '#f2c230', ex2, 0.04, ez2); bq(ex2, ez2, 0.1, 0.1); }
+      for (const sx of [-1, 1]) dc({ x: gx + sx * 1.85, y: 1.8, z: gz - 0.05, w: 0.6, h: 0.56, ry: 0, ppm: 40, d: (g, w, h) => { pxl(g, '#f4f4f0', 0, 0, w, h); g.fillStyle = '#c8352b'; g.beginPath(); g.arc(w / 2, h / 2, h * 0.38, 0, 7); g.fill(); g.fillStyle = '#f4f4f0'; g.beginPath(); g.arc(w / 2, h / 2, h * 0.24, 0, 7); g.fill(); g.fillStyle = '#c8352b'; g.beginPath(); g.arc(w / 2, h / 2, h * 0.1, 0, 7); g.fill(); } });
+      // a parede leste: o PORTÃO DO CAMPO (vidro, a vista do campo lá fora), as faixas com o escudo, o banco com as garrafas e o bebedouro (porte 2+)
+      k.janela(B, ld('L'), 0, 2.4, { y0: 0.06, h: 2.3, moldura: c1, vista: (g, Wv, Hv, dia_, tarde) => {
+        const gr = (y, c) => pxl(g, c, 0, Math.round(y), Wv, Hv - Math.round(y)); gr(Hv * 0.52, dia_ ? '#3f7a3a' : tarde ? '#3a6232' : '#183a20');
+        for (let i = 0; i < 6; i++) pxl(g, dia_ ? (i % 2 ? '#4f9a3f' : '#58a848') : (i % 2 ? '#1f4a26' : '#24522a'), 0, Math.round(Hv * 0.6 + i * Hv * 0.067), Wv, Math.ceil(Hv * 0.067));
+        pxl(g, '#f4f4f0', Wv * 0.32, Hv * 0.5, 2, Hv * 0.12); pxl(g, '#f4f4f0', Wv * 0.68, Hv * 0.5, 2, Hv * 0.12); pxl(g, '#f4f4f0', Wv * 0.32, Hv * 0.5, Wv * 0.36 + 2, 2);
+        for (const xt of [0.08, 0.9]) { pxl(g, '#9aa0a8', Wv * xt, Hv * 0.12, 2, Hv * 0.5); pxl(g, dia_ ? '#d8d8d0' : '#fff6c8', Wv * xt - 4, Hv * 0.1, 10, 4); }
+        pxl(g, '#f4f4f0', 0, Hv * 0.6, Wv, 1); for (let i = 0; i < 5; i++) pxl(g, dia_ ? '#2f5a2a' : '#102414', Wv * (0.18 + i * 0.16), Hv * 0.4, 8, Hv * 0.12);
+      } });
+      k.quadro(B, ld('L'), 0, 2.66, 1.4, 0.4, (g, w, h) => { pxl(g, c1, 0, 0, w, h); pxl(g, '#58a848', 4, 3, h * 1.6, h - 6); g.strokeStyle = '#f4f4f0'; g.lineWidth = 1; g.strokeRect(5, 4, h * 1.6 - 2, h - 8); g.beginPath(); g.moveTo(4 + h * 0.8, 4); g.lineTo(4 + h * 0.8, h - 4); g.stroke(); escudo(g, w - h - 2, 2, h - 4, h - 4); k.texto(g, (tm.sigla || 'CT'), w * 0.55, h / 2 + 1, Math.round(h * 0.5), c2); }, { ppm: 40 });
+      dc({ x: x1 - 0.7, y: 0.016, z: 0, w: 1.0, h: 2.4, ry: 0, plano: 'h', ppm: 16, d: (g, w, h) => { pxl(g, k.escuro(c1), 0, 0, w, h); pxl(g, c1, 2, 2, w - 4, h - 4); escudo(g, w * 0.2, h * 0.35, w * 0.6, h * 0.3); } });
+      for (const sz of [-1, 1]) for (let j = 0; j < (P >= 1 ? 2 : 1); j++) { const zb = sz * (1.9 + j * 0.9); k.quadro(B, ld('L'), zb, 1.95, 0.62, 1.1, (g, w, h) => { pxl(g, j % 2 ? c2 : c1, 0, 0, w, h); pxl(g, j % 2 ? c1 : c2, 0, h - 5, w, 3); escudo(g, 3, h * 0.2, w - 6, w - 6); }, { ppm: 40 }); }
+      { const zb = -2.6; bx(0.4, 0.08, 1.8, '#8a5a2b', x1 - 0.3, 0.42, zb); for (const dz of [-0.75, 0.75]) bx(0.36, 0.42, 0.08, '#6a4428', x1 - 0.3, 0, zb + dz); for (let i = 0; i < 4; i++) bx(0.08, 0.2, 0.08, i % 2 ? c1 : '#3fb7b0', x1 - 0.3, 0.5, zb - 0.6 + i * 0.4); bq(x1 - 0.3, zb, 0.42, 1.82); }
+      if (P >= 2) { const wz = 2.6; bx(0.36, 0.95, 0.36, '#dfe6ec', x1 - 0.32, 0, wz); bx(0.28, 0.4, 0.28, '#7ab8e8', x1 - 0.32, 0.95, wz); bx(0.06, 0.06, 0.06, '#c8352b', x1 - 0.52, 0.7, wz); for (let i = 0; i < 3; i++) bx(0.07, 0.04, 0.07, '#f4f4f0', x1 - 0.32, 0.6 + i * 0.045, wz + 0.215); bq(x1 - 0.32, wz, 0.38, 0.38); }
+      B.ac(s * (x1 - 1.1), 0, 1.6, TX.campoCT, campoCT);
+
+      // ================================ O CORREDOR DA ENTRADA: o escudo grande, a estante de troféus, os vasos e o tapete (porte 2+)
+      k.quadro(B, 'N', 0, 2.05, 1.2, 1.3, (g, w, h) => escudo(g, 0, 0, w, h), { ppm: 52 });
+      { const ez = z0 + 0.3, nT = [1, 2, 4, 6][P], CORT = ['#e8c040', '#c9ced4', '#e8c040', '#d89a5a', '#e8c040', '#c9ced4'];
+        bx(1.8, 1.05, 0.06, '#5a3a22', 0, 0, ez - 0.2); for (const dx of [-0.88, 0.88]) bx(0.06, 1.05, 0.48, '#5a3a22', dx, 0, ez); for (const y of [0, 0.5, 1.02]) bx(1.82, 0.04, 0.48, '#6a4428', 0, y, ez); bq(0, ez, 1.9, 0.52);
+        for (let i = 0; i < nT; i++) { const tx = -0.6 + (i % 3) * 0.6, ty = i < 3 ? 0.04 : 0.54, c = CORT[i]; bx(0.16, 0.05, 0.16, '#3a2a1a', tx, ty, ez); bx(0.05, 0.12, 0.05, c, tx, ty + 0.05, ez); bx(0.2, 0.16, 0.2, c, tx, ty + 0.17, ez); bx(0.05, 0.1, 0.03, c, tx - 0.13, ty + 0.21, ez); bx(0.05, 0.1, 0.03, c, tx + 0.13, ty + 0.21, ez); }
+        bx(0.5, 0.06, 0.3, c1, 0.55, 1.06, ez); bx(0.3, 0.2, 0.02, '#f4f4f0', -0.5, 1.06, ez - 0.1);   // a flâmula dobrada e o porta-retrato do elenco
+      }
+      B.ac(0, z0 + 1.35, 1.3, TX.ctTrofeus, () => avisoCard(t(TX.ctTrofeusTxt, [1, 2, 4, 6][P], tm.nome || 'CT'), T(TX.ctTrofeus)));
+      if (P >= 1) for (const sx of [-1, 1]) k.planta(B, s * sx * 0.72, z1 - 2.45, 1.1);
+      if (P >= 2) k.tapete(B, 0, z1 - 1.55, 1.5, 1.1, (g, w, h) => { pxl(g, c1, 0, 0, w, h); pxl(g, c2, 2, 2, w - 4, 2); pxl(g, c2, 2, h - 4, w - 4, 2); escudo(g, w / 2 - h * 0.3, h * 0.2, h * 0.6, h * 0.6); }, 28);
+
+      // ================================ O CORREDOR DE DENTRO: o pôster do elenco na parede oeste e o bebedouro
+      k.quadro(B, ld('O'), 0, 1.75, 1.9, 1.0, (g, w, h) => { pxl(g, '#8fc8ec', 0, 0, w, h * 0.5); pxl(g, '#58a848', 0, h * 0.5, w, h * 0.5); for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++) { const px = 6 + i * (w - 12) / 7 + r * 4, py = h * 0.34 + r * h * 0.24; pxl(g, '#e0b090', px + 2, py, 4, 4); pxl(g, c1, px, py + 4, 8, 8); pxl(g, c2, px + 3, py + 5, 2, 6); } escudo(g, w / 2 - 6, 3, 12, 12); }, { moldura: k.escuro(c1), ppm: 44 });
+      for (let x = x0 + 0.8; x < -1.5; x += 1.1) { const vao = [[L - 1.9, L - 0.5], [L + 0.2, L + 1.6]].some(([a, b2]) => x > a - 0.3 && x < b2 + 0.3); if (vao) continue; const i = Math.round(x * 3) & 1; dc({ x, y: 0.72, z: -1.2 + 0.075, w: 0.34, h: 0.46, ry: 0, ppm: 40, d: (g, w, h) => { g.fillStyle = i ? tope : forte; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w / 2, h); g.fill(); escudo(g, w * 0.25, 2, w * 0.5, w * 0.5); } }); }   // as flâmulas na meia parede do corredor de dentro
+      { const bz = 0.78; bx(0.36, 0.9, 0.36, '#c9ced4', x0 + 0.3, 0, bz); bx(0.3, 0.06, 0.3, '#8a9098', x0 + 0.3, 0.9, bz); bx(0.04, 0.06, 0.04, '#5a6068', x0 + 0.36, 0.96, bz); bq(x0 + 0.3, bz, 0.38, 0.38); }
+
+      // ================================ A ACADEMIA DO CT (noroeste): esteiras, o rack de halteres com o espelho, o supino, a bicicleta, o leg press (porte 2+)
+      const gcx = (x0 + L) / 2, gcz = (z0 - 1.2) / 2;
+      dc({ x: gcx, y: 0.012, z: gcz, w: L - x0 - 0.1, h: -1.2 - z0 - 0.1, ry: 0, plano: 'h', ppm: 10, d: (g, w, h) => { pxl(g, '#2e3238', 0, 0, w, h); for (let i = 0; i < w; i += 10) pxl(g, '#3a3e46', i, 0, 1, h); for (let i = 0; i < h; i += 10) pxl(g, '#3a3e46', 0, i, w, 1); } });
+      const nE = 1 + (P >= 1 ? 1 : 0) + (P >= 3 ? 1 : 0);
+      for (let i = 0; i < nE; i++) { const ex = L - 0.75 - i * 1.2, ez = z0 + 1.2; bx(0.7, 0.2, 1.7, '#2a2a2e', ex, 0, ez); bx(0.56, 0.02, 1.4, '#56606c', ex, 0.2, ez); bx(0.06, 1.2, 0.06, '#c9ced4', ex - 0.3, 0, ez - 0.8); bx(0.06, 1.2, 0.06, '#c9ced4', ex + 0.3, 0, ez - 0.8); bx(0.7, 0.3, 0.1, c1, ex, 1.2, ez - 0.8); bx(0.4, 0.14, 0.02, '#3fb7b0', ex, 1.28, ez - 0.74); bq(ex, ez, 0.72, 1.72); }
+      k.quadro(B, 'N', s * (L - 0.75 - (nE - 1) * 0.6), 2.3, Math.max(1.4, nE * 1.2), 0.38, (g, w, h) => { pxl(g, c1, 0, 0, w, h); for (let i = 0; i * h < w; i++) escudo(g, 2 + i * h * 1.6, 2, h - 4, h - 4); }, { ppm: 40 });
+      { const zr = (z0 + rd + 0.3 - 1.6) / 2; bx(0.4, 0.9, 1.8, '#3a3a40', x0 + 0.25, 0, zr); for (let i = 0; i < 5; i++) { bx(0.3, 0.12, 0.12, '#1c1c1f', x0 + 0.3, 0.94, zr - 0.7 + i * 0.35); bx(0.1, 0.18, 0.18, i % 2 ? c1 : '#56606c', x0 + 0.3, 0.92, zr - 0.78 + i * 0.35); bx(0.1, 0.16, 0.16, i % 2 ? '#56606c' : c1, x0 + 0.3, 0.46, zr - 0.7 + i * 0.35); } bq(x0 + 0.25, zr, 0.42, 1.82);
+        if (P >= 2) k.quadro(B, ld('O'), zr, 1.75, 1.8, 0.9, (g, w, h) => { pxl(g, '#bcd4e0', 0, 0, w, h); for (let i = 0; i < 4; i++) pxl(g, '#e4f0f6', 6 + i * 14, 3, 3, h - 6); }, { moldura: '#c9ced4', ppm: 30 }); }
+      { const sx2 = x0 + 1.8, sz = -2.5; bx(0.5, 0.42, 1.5, '#2a2a2e', sx2, 0, sz); bx(0.44, 0.08, 1.4, c1, sx2, 0.42, sz); for (const d2 of [-0.5, 0.5]) bx(0.06, 1.2, 0.06, '#c9ced4', sx2 + d2, 0, sz - 0.5); bx(1.6, 0.05, 0.05, '#c9ced4', sx2, 1.15, sz - 0.5); for (const d2 of [-0.75, 0.75]) bx(0.08, 0.4, 0.4, '#1c1c1f', sx2 + d2, 0.96, sz - 0.5); bq(sx2, sz, 1.6, 1.5); }
+      { const bxx = L - 2.6, bz = -2.3; bx(0.3, 0.6, 1.0, '#2a2a2e', bxx, 0, bz); bx(0.5, 0.5, 0.08, '#1c1c1f', bxx, 0.1, bz + 0.4); bx(0.06, 0.6, 0.06, '#c9ced4', bxx, 0.6, bz - 0.3); bx(0.4, 0.05, 0.05, '#1c1c1f', bxx, 1.2, bz - 0.3); bx(0.26, 0.08, 0.3, c1, bxx, 0.86, bz + 0.2); bq(bxx, bz, 0.5, 1.0); }
+      if (P >= 1) for (let i = 0; i < 4; i++) { const kx = x0 + 0.55 + i * 0.26; bx(0.18, 0.16, 0.18, i % 2 ? c1 : '#3a3a40', kx, 0, -1.55); bx(0.1, 0.06, 0.04, '#1c1c1f', kx, 0.16, -1.55); }
+      if (P >= 2) { const lx = L - 2.2, lz = z0 + rd + 1.1; bx(0.9, 0.3, 1.6, '#3a3a40', lx, 0, lz); bx(0.6, 0.1, 0.7, c1, lx, 0.5, lz + 0.35); bx(0.6, 0.5, 0.1, c1, lx, 0.6, lz + 0.72); bx(0.7, 0.6, 0.08, '#56606c', lx, 0.4, lz - 0.55); for (const d2 of [-0.36, 0.36]) bx(0.08, 0.3, 0.3, '#1c1c1f', lx + d2, 0.55, lz - 0.6); bq(lx, lz, 0.92, 1.62); }
+      if (!cortou('NO')) { for (let i = 0; i < 3; i++) dc({ x: x0 + 0.7 + i * 0.75, y: 0.016, z: z0 + 1.2, w: 0.6, h: 1.6, ry: 0, plano: 'h', ppm: 16, d: (g, w, h) => { pxl(g, [c1, '#3fb7b0', '#7a4fb0'][i], 0, 0, w, h); pxl(g, '#1c1c1f', 0, 0, w, 1); } }); for (let i = 0; i < 3; i++) bx(0.26, 0.26, 0.26, ['#5a3a22', '#2a2a2e', c1][i], x0 + 0.5 + i * 0.4, 0, z0 + 2.4); bq(x0 + 0.9, z0 + 2.4, 1.2, 0.3); }
+      B.ac(s * (L - 1.2), z0 + 2.7, 1.6, TX.tAcad, () => treinoFisico(0, { k: 0.6, h: 1.25 }));
+
+      // ================================ O VESTIÁRIO (norte): os armários nas cores, o banco, os chuveiros, o cesto de toalhas, a maca (2+), a banheira de gelo (3)
+      { const nL = Math.floor((-1 - L - 0.3) / 0.56); for (let i = 0; i < nL; i++) { const lx = L + 0.35 + i * 0.56; bx(0.52, 1.9, 0.4, i % 2 ? c2 : c1, lx, 0, z0 + 0.2); bx(0.4, 0.02, 0.02, '#2a2a2e', lx, 1.7, z0 + 0.41); bx(0.4, 0.02, 0.02, '#2a2a2e', lx, 1.62, z0 + 0.41); bx(0.16, 0.08, 0.02, '#f4f4f0', lx, 1.4, z0 + 0.41); bx(0.04, 0.1, 0.02, '#2a2a2e', lx + 0.18, 1.0, z0 + 0.41); } bq(L + 0.35 + (nL - 1) * 0.28, z0 + 0.2, nL * 0.56, 0.42); }
+      { const bl = -1 - L - 2.0, bcx = (L + 0.5 - 1.5) / 2; bx(bl, 0.08, 0.4, '#8a5a2b', bcx, 0.42, z0 + 1.7); for (const dx of [-bl / 2 + 0.1, bl / 2 - 0.1]) bx(0.08, 0.42, 0.36, '#6a4428', bcx + dx, 0, z0 + 1.7); bq(bcx, z0 + 1.7, bl, 0.4); }
+      k.tapete(B, s * ((L - 1) / 2), Math.max(z0 + 2.6, -4.6), 1.1, 1.1, (g, w, h) => escudo(g, 2, 2, w - 4, h - 4), 30);   // o escudo no piso do vestiário
+      for (let i = 0; i < 3; i++) bx(0.3, 0.04, 0.24, i % 2 ? tope : forte, (L + 0.5 - 1.5) / 2 - 0.6 + i * 0.6, 0.5, z0 + 1.7);   // as toalhas dobradas no banco
+      const nCh = P >= 1 ? 2 : 1; for (let i = 0; i < nCh; i++) { const cx = -1.75 - i * 1.2, cz = -2.95; bx(1.1, 0.04, 1.1, '#bcdcea', cx, 0, cz); bx(0.12, 0.012, 0.12, '#7a8a94', cx + 0.2, 0.04, cz + 0.2); bx(1.1, 2.1, 0.06, '#9cc8dc', cx, 0, cz - 0.55); for (let j = 0; j < 6; j++) bx(1.1, 0.012, 0.07, '#e8f4fa', cx, 0.3 + j * 0.3, cz - 0.55); for (let j = 0; j < 3; j++) bx(0.012, 2.1, 0.07, '#e8f4fa', cx - 0.27 + j * 0.27, 0, cz - 0.55); bx(0.05, 2.0, 1.1, '#bfe0f0', cx - 0.58, 0, cz); bx(0.04, 0.4, 0.04, '#c9ced4', cx, 1.8, cz - 0.48); bx(0.2, 0.04, 0.2, '#c9ced4', cx, 2.2, cz - 0.4); bx(0.08, 0.08, 0.04, c1, cx + 0.3, 1.1, cz - 0.5); bq(cx, cz - 0.55, 1.1, 0.08); bq(cx - 0.58, cz, 0.08, 1.1); }
+      { const kx = L + 0.3, kz = -3.85; bx(0.4, 0.45, 0.4, '#8a6a4a', kx, 0, kz); bx(0.34, 0.1, 0.34, c1, kx, 0.45, kz); bx(0.3, 0.08, 0.3, '#f4f4f0', kx, 0.55, kz); bq(kx, kz, 0.42, 0.42); }   // o cesto de toalhas ao lado da pia
+      { const px = L + 0.3, pz = -2.7; bx(0.5, 0.85, 1.2, '#e8eef2', px, 0, pz); bx(0.54, 0.05, 1.24, '#c9ced4', px, 0.85, pz); for (const dz of [-0.3, 0.3]) { bx(0.3, 0.04, 0.3, '#f4f4f0', px, 0.88, pz + dz); bx(0.04, 0.16, 0.04, '#c9ced4', px - 0.18, 0.9, pz + dz); } bx(0.04, 0.32, 1.2, '#dfe6ec', px - 0.22, 0.88, pz); bx(0.1, 0.95, 1.3, PA, L, 1.18, pz); bx(0.12, 0.05, 1.34, FR, L, 2.13, pz); bx(0.04, 0.8, 1.1, '#bcd4e0', px - 0.2, 1.2, pz); bx(0.05, 0.84, 1.14, '#c9ced4', px - 0.23, 1.18, pz); bq(px, pz, 0.52, 1.24); }   // a pia dupla com o espelho (na meia parede da academia)
+      if (P >= 2) { const mx = L + 0.85, mz = z0 + 2.9; bx(0.7, 0.72, 1.8, '#3a4a5a', mx, 0, mz); bx(0.66, 0.06, 1.76, '#f4f4f0', mx, 0.72, mz); bx(0.4, 0.06, 0.3, '#f4f4f0', mx, 0.78, mz - 0.7); bq(mx, mz, 0.72, 1.82); }
+      if (P >= 3) { const bxx = -2.3, bz = z0 + 3.4; bx(1.5, 0.6, 0.8, '#f4f4f0', bxx, 0, bz); bx(1.36, 0.02, 0.66, '#7ab8e8', bxx, 0.56, bz); for (let i = 0; i < 4; i++) bx(0.1, 0.06, 0.1, '#e8f4fa', bxx - 0.5 + i * 0.32, 0.57, bz - 0.15 + (i % 2) * 0.25); bq(bxx, bz, 1.52, 0.82); }
+      B.ac(s * -1.75, -2.85, 0.9, TX.banho, banho);
+
+      // ================================ O REFEITÓRIO (sudoeste): a geladeira, o balcão do bufê com a vitrine, o quadro do cardápio, as mesas
+      dc({ x: (x0 + L) / 2, y: 0.012, z: (1.2 + z1) / 2, w: L - x0 - 0.1, h: z1 - 1.2 - 0.1, ry: 0, plano: 'h', ppm: 8, d: (g, w, h) => { pxl(g, nt('#e8e4da'), 0, 0, w, h); const xd = nt(k.mistura(forte, '#e8e4da', 0.3)); for (let y = 0; y < h; y += 8) for (let x = (y / 8) % 2 ? 0 : 8; x < w; x += 16) pxl(g, xd, x, y, 8, 8); } });
+      { const fz2 = 1.72; bx(0.6, 1.9, 0.8, '#dfe6ec', x0 + 0.35, 0, fz2); bx(0.03, 1.5, 0.66, '#7ab8e8', x0 + 0.66, 0.3, fz2); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) bx(0.06, 0.26, 0.12, ['#4f9a3f', '#f2c230', '#e8742a'][j], x0 + 0.6, 0.4 + i * 0.46, fz2 - 0.22 + j * 0.22); bq(x0 + 0.35, fz2, 0.62, 0.82); }
+      const cz0 = 2.15, cz1 = Math.min(5.0, z1 - rd - 0.3), czm = (cz0 + cz1) / 2, cl = cz1 - cz0;
+      bx(0.6, 1.0, cl, '#e8e2d2', x0 + 1.15, 0, czm); bx(0.7, 0.05, cl + 0.1, c1, x0 + 1.15, 1.0, czm); bx(0.02, 0.3, cl - 0.2, '#cfe8f4', x0 + 1.42, 1.1, czm); bx(0.3, 0.02, cl - 0.2, '#cfe8f4', x0 + 1.28, 1.4, czm);
+      for (let i = 0; i < Math.floor(cl / 0.5); i++) { bx(0.36, 0.06, 0.4, '#c9ced4', x0 + 1.15, 1.05, cz0 + 0.3 + i * 0.5); bx(0.3, 0.05, 0.32, ['#4f9a3f', '#f4f0e0', '#a8642a', '#e8742a', '#c8352b'][i % 5], x0 + 1.15, 1.09, cz0 + 0.3 + i * 0.5); }
+      bq(x0 + 1.15, czm, 0.7, cl + 0.1);
+      k.quadro(B, ld('O'), czm, 1.95, 1.4, 0.7, (g, w, h) => { pxl(g, '#24402c', 0, 0, w, h); escudo(g, 3, 3, h * 0.42, h * 0.42); for (let i = 0; i < 4; i++) { pxl(g, ['#4f9a3f', '#f4f0e0', '#a8642a', '#e8742a'][i], w * 0.32, 6 + i * (h - 10) / 4, 5, 5); pxl(g, '#dfe8e0', w * 0.32 + 8, 8 + i * (h - 10) / 4, w * 0.5, 1); } }, { moldura: '#6a4428', ppm: 44 });
+      const mesas = [[L - 1.2, 2.7]].concat(P >= 1 ? [[L - 1.2, z1 - 1.5]] : [], P >= 2 ? [[L - 2.95, 4.4]] : []);
+      for (const [mxx, mzz] of mesas) { k.mesaRedonda(B, s * mxx, mzz, 0.42, '#f4f0e8'); bx(0.16, 0.08, 0.16, ['#4f9a3f', '#e8742a'][(mxx * 3 | 0) & 1], mxx, 0.76, mzz); for (const sd of [-1, 1]) { k.cadeira(B, s * (mxx + sd * 0.74), mzz, fy(sd > 0 ? OESTE : LESTE), forte, '#f4f0e8'); B.sentar(s * (mxx + sd * 0.74), mzz, -sd * s, 0, 0.5); } }
+      for (let i = 0; i < 3; i++) { bx(0.24, 0.6, 0.24, ['#2a64b8', '#c8352b', '#f2c230'][i], L - 0.3, 0, 1.55 + i * 0.27); bx(0.26, 0.04, 0.26, '#3a3a40', L - 0.3, 0.6, 1.55 + i * 0.27); } bq(L - 0.3, 1.82, 0.26, 0.8);   // as lixeiras da coleta seletiva
+      B.npc({ id: 'mtAt', seed: 811, fem: true, x: s * (x0 + 0.45), z: czm, yaw: fy(LESTE), cores: [c1, '#2a2a2e', c2, '#f4f4f0'], nome: T(TX.lanch), voz: 0, ax: s * (x0 + 1.95), az: czm, txt: TX.lanch, fn: () => cardapioCT(P) });
+
+      // ================================ A SALA DE ESTAR (sul): a TV com o jogo, o sofá, o tapete, o pebolim (1+), as poltronas (3)
+      const xt = Math.min(Math.max(L + 2.1, (L - 1) / 2 - 0.3), -3.51);   // o sofá deixa passagem até a meia parede e a TV não invade a porta
+      dc({ x: xt, y: 0.014, z: 2.7, w: 2.2, h: 1.7, ry: 0, plano: 'h', ppm: 20, d: (g, w, h) => { pxl(g, k.escuro(c1), 0, 0, w, h); pxl(g, c1, 3, 3, w - 6, h - 6); pxl(g, c2, 3, h / 2 - 1, w - 6, 2); } });
+      bx(1.5, 0.45, 0.4, '#2a2a2e', xt, 0, 1.55); bx(1.3, 0.76, 0.06, '#1c1c1f', xt, 0.55, 1.5); bq(xt, 1.55, 1.52, 0.42);
+      dc({ x: xt, y: 0.93, z: 1.535, w: 1.2, h: 0.66, ry: 0, ppm: 40, d: (g, w, h) => { pxl(g, '#3f8a3a', 0, 0, w, h); pxl(g, '#f4f4f0', w / 2, 0, 1, h); g.strokeStyle = '#f4f4f0'; g.strokeRect(1, 1, w - 2, h - 2); pxl(g, c1, w * 0.3, h * 0.4, 3, 4); pxl(g, '#2a64b8', w * 0.62, h * 0.55, 3, 4); pxl(g, '#14202e', 0, 0, w, 6); pxl(g, '#f4f4f0', 3, 2, 20, 2); } });
+      { const sz = 3.7; bx(2.3, 0.3, 0.8, forte, xt, 0.12, sz); bx(2.3, 0.5, 0.2, k.escuro(forte), xt, 0.42, sz + 0.32); for (const dx of [-1.05, 1.05]) bx(0.2, 0.32, 0.8, k.escuro(forte), xt + dx, 0.42, sz); bx(2.3, 0.12, 0.8, '#2a2a2e', xt, 0, sz); bx(0.4, 0.3, 0.12, c2, xt - 0.5, 0.48, sz + 0.18); bq(xt, sz, 2.3, 0.8); for (const dx of [-0.5, 0.5]) B.sentar(s * (xt + dx), sz - 0.05, 0, -1, 0.45); }
+      { const mz = 2.65; bx(0.9, 0.36, 0.5, '#6a4428', xt, 0, mz); bx(0.94, 0.04, 0.54, '#8a5a2b', xt, 0.36, mz); bx(0.24, 0.02, 0.18, c1, xt - 0.2, 0.4, mz); bx(0.2, 0.02, 0.16, '#f4f4f0', xt + 0.18, 0.4, mz + 0.05); bq(xt, mz, 0.94, 0.54); }   // a mesinha com as revistas do clube
+      if (P >= 1) { const px = L + 0.75, pz = z1 - 1.4; bx(0.74, 0.16, 1.3, '#5a3a22', px, 0.74, pz); bx(0.64, 0.02, 1.2, '#4f9a3f', px, 0.9, pz); for (const [dx, dz] of [[-0.3, -0.55], [0.3, -0.55], [-0.3, 0.55], [0.3, 0.55]]) bx(0.07, 0.74, 0.07, '#3a2a1a', px + dx, 0, pz + dz); for (let i = 0; i < 4; i++) bx(0.9, 0.02, 0.02, '#c9ced4', px, 0.98, pz - 0.45 + i * 0.3); bq(px, pz, 0.76, 1.32); }
+      if (P >= 3) for (const pz of [3.0, 4.3]) { bx(0.7, 0.32, 0.7, '#3a3a40', -1.55, 0.1, pz); bx(0.16, 0.5, 0.7, '#2a2a2e', -1.27, 0.32, pz); B.sentar(s * -1.6, pz, -s, 0, 0.42); bq(-1.55, pz, 0.72, 0.72); }
+      B.ac(s * xt, 3.0, 1.8, TX.lazer, async () => { await api.preto(true, 350); try { Espectros.mover('tranquilo', 1, 'lazer no CT'); Espectros.mover('confiante', 1, 'lazer no CT'); api.tickHorario(1 / api.H_POR_S); } catch (e) { passar(1); } await api.esperar(500); await api.preto(false, 350); await avisoCard(T(TX.lazerOk)); });
+
+      // ================================ QUEM ESTÁ LÁ: o técnico (de olho no salão), dois colegas nos exercícios e um no corredor de dentro
+      const falaCol = (i) => async () => { await api.fala('mtCol' + i, t(FALAS_COLEGA[(i + (dd().dia | 0)) % FALAS_COLEGA.length])); try { Dialogo.esconder(); } catch (e) { /* nada */ } };
+      B.npc({ id: 'mtTec', seed: 815, fem: false, x: s * (hA + 1.8), z: z0 + 1.9, yaw: SUL, cores: ['#2a2a2e', '#2a2a2e', c1, '#f4f4f0'], nome: tec, voz: 1, ax: s * (hA + 1.8), az: z0 + 2.8, txt: TX.tecnico, fn: async () => { const cf = (info() || {}).conf | 0; await api.fala('mtTec', t(cf >= 60 ? TX.tec2 : TX.tec1, cf)); try { Dialogo.esconder(); } catch (e) { /* nada */ } } });
+      const lz = Math.min(3.3, z1 - 2.4 - 1.7);
+      [[hA + 1.0, 1.7 + lz + 0.4, NORTE, null, null], [gx + 2.4, 2.8, fy(OESTE), null, null], [gx + 1.3, gz + 2.5, NORTE, gx + 2.2, gz + 2.5]].forEach(([x, z, yw, ax, az], i) =>
+        B.npc({ id: 'mtCol' + i, seed: 820 + i, fem: false, x: s * x, z, yaw: yw, cores: [c1, k.escuro(c1), c2, c2], nome: cols[i], voz: 2 + i, ax: s * (ax != null ? ax : x), az: az != null ? az : z + 0.9, txt: TX.colega, fn: falaCol(i) }));
+      k.luz(B, 0xfff4e0, 0.45, 16, s * gx, 2.8, 0); k.luz(B, 0xfff4e0, 0.42, 14, s * (x0 + L) / 2 + s * 1.5, 2.8, 0);
       return pronto(B);
     }
 
@@ -1572,5 +1716,5 @@
     return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, VEICULOS, CASAS, _M: M, _fns: { api, posicionarRotulos, abrirMapa, tocarPonto, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
   }
 
-  window.FutebolJS.registrarFase({ id: 'metropole', nome: 'Cidade grande', nucleoMinimo: '8.0.1', iniciar: async () => {}, criar });
+  window.FutebolJS.registrarFase({ id: 'metropole', nome: 'Cidade grande', nucleoMinimo: '8.0.2', iniciar: async () => {}, criar });
 })();

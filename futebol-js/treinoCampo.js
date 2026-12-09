@@ -26,6 +26,7 @@
   // A PARTIDA DO TREINO: o campo do sintético, você e o Juninho contra o Paredão, o Tonhão e os três da barreira
   // =====================================================================================================================
   function montarCfg(ctx) {
+    if (ctx.cfgPartida) return ctx.cfgPartida();                          // (8.0.2) o treino do CT monta a partida dele (campo do CT, uniformes do clube)
     const { api, tr } = ctx, hc = api.horarioClimaPartida ? api.horarioClimaPartida() : { horario: 'dia', clima: 'seco' };
     const apDe = (A, seed, gen) => (A && A.ap ? Object.assign({}, A.ap) : api.gerarAparencia(seed, gen));
     const j = (nome, ap) => Object.assign({ nome }, ap);
@@ -44,10 +45,12 @@
       dificuldade: 'normal', clima: hc.clima, gramado: 'baixo', horario: hc.horario, duracao: 600, usuario: eu, atributos: ctx.atributos(), taticas: [null, null], formacoes: [null, null] };
   }
 
+  // (8.0.2) quem é quem (fichas dos bonecos): a turma do seu Nonato ou, no CT, os colegas do clube (ctx.nomes)
+  const nomesDe = (ctx) => ctx.nomes || { ju: 'Juninho', gk: 'Paredão', to: 'Tonhão', ex: EXTRAS };
   async function sessao(ctx) {
     const { api } = ctx;
     if (typeof Historia === 'undefined' || !Historia.desafio || !api.sairParaPartida) throw new Error('o jogo não tem o modo desafio');
-    const cfg = montarCfg(ctx), ficam = new Set(['Juninho', 'Paredão', 'Tonhão'].concat(EXTRAS));
+    const NM = nomesDe(ctx), cfg = montarCfg(ctx), ficam = new Set([NM.ju, NM.gk, NM.to].concat(NM.ex));
     const G_ = {};                                                          // vira G.desafio (os ganchos são preenchidos em rodar)
     await api.preto(true, 350);
     api.sairParaPartida();
@@ -65,7 +68,7 @@
   async function rodar(ctx, eng, GD) {
     const { api, L, SOM, tr, trf, virg, esc, montarHud, vib, Sit, rep, dados, gravar, atributos } = ctx;
     const achar = (n) => players.find((p) => p.ficha === n) || null;
-    const PJ = { ju: achar('Juninho'), to: achar('Tonhão'), gk: achar('Paredão'), ex: EXTRAS.map(achar).filter(Boolean) };
+    const NM = nomesDe(ctx), PJ = { ju: achar(NM.ju), to: achar(NM.to), gk: achar(NM.gk), ex: NM.ex.map(achar).filter(Boolean) };
     if (!PJ.ju || !PJ.to || !PJ.gk) throw new Error('a turma não entrou em campo');
     const RB = CONFIG.BALL_R, su = GOAL_HALF / L.GOL_W, sy = CONFIG.GOAL_H / L.GOL_H, sr = Math.sqrt(su * sy);
     const X = (v) => HALF_L - v, Z = (u) => u;
@@ -85,7 +88,7 @@
       'body.noDesafio #cdHud,body.noDesafio #cdEsq,body.noDesafio #cdSeta,body.noDesafio #cdCtl,body.noDesafio #cdArrasto,body.noDesafio #cdCelular,body.noDesafio #cdCelular+div{display:none!important}';   // nada da cidade por cima do treino
     document.head.appendChild(css);
     const M = { k: 0, D: null, bolas: 3, feitos: [false, false, false], e: 'intro', tD: 0, tv: 0, props: [], res: null, acabou: false, fim: null };
-    const dbg = window.__treinoCampo = { M, PJ, bolas: (n) => { M.bolas = n; atualizarHud(); }, log: [], ir: (k) => { for (let i = 0; i < 3; i++) M.feitos[i] = i < k; congelar(false); comecarDesafio(k); } };   // (para os testes)
+    const dbg = window.__treinoCampo = { M, PJ, bolas: (n) => { M.bolas = n; atualizarHud(); }, log: [], ir: (k) => { for (let i = 0; i < 3; i++) M.feitos[i] = i < k; congelar(false); comecarDesafio(k); }, concluir: () => { for (let i = 0; i < 3; i++) M.feitos[i] = true; concluir(); } };   // (para os testes)
     const MATS = {};
     const mat = (cor, op) => { const k = cor + '|' + (op || 1); return MATS[k] || (MATS[k] = op && op < 1 ? new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false }) : new THREE.MeshLambertMaterial({ color: cor })); };
     const add = (o) => { scene.add(o); M.props.push(o); return o; };
@@ -219,7 +222,7 @@
       GD.faltaMira = D.tipo === 'chute';                                    // (7.6.3) CHUTE = a cobrança de falta da partida (direção, efeito e força segurando)
       PJ.gk.hab.goleiro = Math.round((5 + 3 * D.x) * 10) / 10;             // o Paredão fica mais esperto com a dificuldade: habilidade (até 8)
       GD.defesa = 0.45 + 0.55 * D.x;                                       // e a chance de defender o que chega nas mãos (metade no começo, inteira no fim)
-      const ok = eng.armar({ bola: b, face: ang(b.x, b.z, mira.x, mira.z), mira, pos });
+      const ok = eng.armar({ bola: b, face: ang(b.x, b.z, mira.x, mira.z), mira, pos, cruzar: !!D.cruzarFixo });   // (8.0.2) o lançamento do CT é sempre bola alta
       if (!ok) console.warn('[Treino] a cobrança não armou');
       animarProps();
     }
@@ -357,7 +360,7 @@
         if (D.crit === 'cabeca') return julgar(y >= 0.95, y >= 0.95 ? 'BOLA NELE!' : 'Baixa demais!'), true;
         if (D.crit === 'recebe') {
           if (D.cones && !M.gate) return julgar(false, 'Fora do corredor!'), true;
-          if (D.fam === 'longo') return julgar(true, 'DOMINOU!'), true;
+          if (D.fam === 'longo' || D.altoRecebe) return julgar(true, 'DOMINOU!'), true;   // (8.0.2) no CT, toda bola alta para alguém receber (inversão, lançamento) vale no primeiro toque
           if (M.toqueJu == null) M.toqueJu = M.tv;
         }
       }
@@ -420,7 +423,7 @@
         let kT = 1; try { kT = Espectros.efeito('treino', true); } catch (e) { /* ok */ }   // (7.1.14) Disciplinado rende mais, Relaxado menos
         const at = atributos(), nome = Sit.atrib, g = Math.round(0.1 * kT * 100) / 100, novo = Math.min(10, Math.round(((at[nome] || 5) + g) * 100) / 100);
         at[nome] = novo; p.ganhos[nome] = Math.round(((p.ganhos[nome] || 0) + g) * 100) / 100; p.prog[Sit.tipo] = Sit.n + 1;
-        try { const dd = api.S().dados; dd.ultTecnico = dd.ativoDia = dd.dia; if (dd.discTreinoDia !== dd.dia) { dd.discTreinoDia = dd.dia; Espectros.mover('disciplinado', 1.5, 'treinou com o seu Nonato'); } } catch (e) { /* ok */ }
+        try { const dd = api.S().dados; dd.ultTecnico = dd.ativoDia = dd.dia; if (dd.discTreinoDia !== dd.dia) { dd.discTreinoDia = dd.dia; Espectros.mover('disciplinado', 1.5, ctx.nomes ? 'treinou no CT' : 'treinou com o seu Nonato'); } } catch (e) { /* ok */ }
         txt2 = trf('+0,1 em {0} (agora {1})', tr(L.NOME_ATRIB[nome]), virg(novo)); gravar();
         try { if (api.ganhoNaTela) api.ganhoNaTela(txt2); } catch (e) { /* sem efeito */ }
       }
@@ -433,7 +436,7 @@
     function sairTreino() {
       if (M.e === 'semBola' || M.e === 'fimSit' || M.saindo || M.acabou) return;
       M.saindo = true; const cartaoAberto = !U.card.hidden, html = U.card.innerHTML, fn = U.card.onclick;
-      cartao('<p>' + esc(tr('Sair do treino? Conta como um dos 2 de hoje.')) + '</p><div class="trBt">' + botao(tr('Sair'), false, ' data-r="1"') + botao(tr('Continuar'), true, ' data-r="0"') + '</div>', (b) => {
+      cartao('<p>' + esc(ctx.txtSair || tr('Sair do treino? Conta como um dos 2 de hoje.')) + '</p><div class="trBt">' + botao(tr('Sair'), false, ' data-r="1"') + botao(tr('Continuar'), true, ' data-r="0"') + '</div>', (b) => {
         M.saindo = false;
         if (b.dataset.r === '1') { fecharCartao(); terminar('saiu'); return; }
         if (cartaoAberto) { U.card.innerHTML = html; U.card.onclick = fn; } else fecharCartao();
@@ -450,7 +453,7 @@
 
     // ---- COMEÇA: o campo do sintético já está montado; a tela clareia com o nome do CT e o cartão do primeiro desafio
     comecarDesafio(0);
-    U.msg.textContent = tr('CT DO SEU NONATO'); U.msg.className = 'trMsg on ouro';
+    U.msg.textContent = ctx.titulo || tr('CT DO SEU NONATO'); U.msg.className = 'trMsg on ouro';
     U.card.hidden = true;
     await api.preto(false, 450);
     setTimeout(() => { if (!M.acabou) { U.msg.className = 'trMsg'; if (M.e === 'cobra' && document.body.classList.contains('desafioCartao')) U.card.hidden = false; } }, 1700);

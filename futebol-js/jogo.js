@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.1';
+const VERSAO_JOGO = '8.0.2';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -19264,6 +19264,7 @@ function montarEstadio() {
     if (!ok) buildStands();
     buildBoards(Object.assign({ ajustar: true }, ANUNCIOS_A));
   } else buildArredores(tipo);
+  if (typeof PARTIDA.campo.decorar === 'function') try { PARTIDA.campo.decorar({ ESTADIO, PARTIDA, HALF_L, HALF_W, GOAL_HALF, BOARD_X, BOARD_Z, BOARD_ZN, Lote }); } catch (e) { console.warn('[Estádio] decorar:', e); }   // (8.0.2) o campo do CT (treinoCT.js) põe o prédio do clube, o escudo e o material de treino
   EscadaTorcida.montar(ehArena(tipo));                // (7.6.6) a escadinha atrás de cada gol (só nos estádios com placas e arquibancada atrás do gol)
   if (ehArena(tipo)) montarTunel();
   buildGoal(-1); buildGoal(1);
@@ -24219,7 +24220,7 @@ const Historia = (() => {
       k.dirX = Math.cos(F.a); k.dirZ = Math.sin(F.a);
     } else if (k && o.mira) {
       const dx = o.mira.x - S.ballSpot.x, dz = o.mira.z - S.ballSpot.z, d = Math.hypot(dx, dz) || 1;
-      k.dirX = dx / d; k.dirZ = dz / d; if (k.kind === 'shot') k.cruzar = !mirandoNoGol(k.dirX, k.dirZ);
+      k.dirX = dx / d; k.dirZ = dz / d; if (k.kind === 'shot') { if (o.cruzar) k.cruzarFixo = true; k.cruzar = !!k.cruzarFixo || !mirandoNoGol(k.dirX, k.dirZ); }   // (8.0.2) o.cruzar: lançamento do treino do CT (nunca vira chute a gol)
       $('stageKind').textContent = rotuloDoToque(k);
     }
     const a = k ? Math.atan2(k.dirZ, k.dirX) : o.face, fx = Math.cos(a), fz = Math.sin(a);
