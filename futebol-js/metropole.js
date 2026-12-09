@@ -1,13 +1,17 @@
 /* =====================================================================
    FUTEBOL JS · metropole.js · (8.0.0) A CIDADE GRANDE (arquivo SEPARADO, como casas.js / serieb.js)
    (8.0.1) os cards (#mtCard) ficam acima do preto da cidade: a mudança para a cidade grande não trava mais numa tela preta.
+   (8.0.3) a cidadezinha não aparece nem roda por baixo: o save abre direto no mapa (abrirDeInicio, chamado pelo cidade.js atrás do
+     preto) e a noite e a FOME de quem mora aqui são daqui (o governo pergunta M.hosp.fome()). O HOSPITAL (hospitalMetro.js, ponto
+     'hosp', lugar 'mtHosp'). IR PARA A CIDADEZINHA virou o botão quadrado da borda esquerda do mapa (estadoVila, tocarVila): qualquer
+     dia sem jogo nem véspera, até as 19h, sempre de ônibus; bloqueado, o cartão diz o motivo. A rodoviária fica só no desenho.
    ---------------------------------------------------------------------
    Quando o clube do jogador está no BRASILEIRÃO A (contrato novo, acesso ou o atalho do desenvolvedor), ele se muda da cidadezinha
    para a cidade do clube e o jogo passa a girar em volta do futebol:
      · O MAPA: uma maquete 3D animada da cidade grande (vista de cima, em ângulo), com a bandeira do país e o registro "estado, país"
        no alto. O desenho muda de clube para clube (a semente é a chave do clube), mas os pontos são sempre os mesmos: a CASA, o CT DO
        CLUBE, o ESTÁDIO (só em dia de jogo), a ACADEMIA, o RESTAURANTE, a LOJA DE ROUPAS, o SALÃO, a CONCESSIONÁRIA, a IMOBILIÁRIA e,
-       na sexta e no domingo, a volta à CIDADEZINHA (opcional: lá o dia é jogado como sempre).
+       e a volta à CIDADEZINHA (opcional, pelo botão da borda esquerda em dia sem jogo: lá o dia é jogado como sempre).
      · A VIAGEM: cada ida leva tempo. Sem veículo são 2 h (metrô, ônibus ou o carro de aplicativo "Udder": uma cena curta faz as vezes
        de tela de carregamento). Com veículo próprio a cena mostra o jogador na moto ou no carro dele, na cor que ele pintou. São 8
        veículos (VEICULOS): do mais barato (1h45) ao mais caro (30 min). Quem mora com ele vai junto na garupa ou no banco do lado.
@@ -47,7 +51,7 @@
     casa: X('Minha casa', 'Home', 'Mi casa', 'Casa mia', 'Maison'), ct: X('CT do clube', 'Training ground', 'Centro de entrenamiento', 'Centro sportivo', 'Centre d’entraînement'), estadio: X('Estádio', 'Stadium', 'Estadio', 'Stadio', 'Stade'), pesca: X('Marina (pesca)', 'Marina (fishing)', 'Marina (pesca)', 'Marina (pesca)', 'Marina (pêche)'),
     academia: X('Academia', 'Gym', 'Gimnasio', 'Palestra', 'Salle de sport'), rest: X('Restaurante', 'Restaurant', 'Restaurante', 'Ristorante', 'Restaurant'), loja: X('Loja de roupas', 'Clothing store', 'Tienda de ropa', 'Negozio di abbigliamento', 'Boutique de vêtements'),
     salao: X('Salão', 'Hair salon', 'Peluquería', 'Parrucchiere', 'Salon de coiffure'), conc: X('Concessionária', 'Dealership', 'Concesionaria', 'Concessionaria', 'Concessionnaire'), imob: X('Imobiliária', 'Real estate agency', 'Inmobiliaria', 'Agenzia immobiliare', 'Agence immobilière'),
-    vila: X('Cidadezinha', 'Hometown', 'Pueblo', 'Paesino', 'Petite ville') };
+    vila: X('Cidadezinha', 'Hometown', 'Pueblo', 'Paesino', 'Petite ville'), hosp: X('Hospital', 'Hospital', 'Hospital', 'Ospedale', 'Hôpital') };
   const TX = {
     sair: X('Voltar ao mapa', 'Back to the map', 'Volver al mapa', 'Torna alla mappa', 'Retour à la carte'), fechar: X('Fechar', 'Close', 'Cerrar', 'Chiudi', 'Fermer'), ok: X('Continuar', 'Continue', 'Continuar', 'Continua', 'Continuer'),
     ir: X('Ir', 'Go', 'Ir', 'Vai', 'Y aller'), cancelar: X('Cancelar', 'Cancel', 'Cancelar', 'Annulla', 'Annuler'), fakes: X('{0} fakes', '{0} fakes', '{0} fakes', '{0} fakes', '{0} fakes'),
@@ -79,7 +83,7 @@
     mud1: X('Brasileirão A!', 'Brasileirão A!', '¡Brasileirão A!', 'Brasileirão A!', 'Brasileirão A !'),
     mud2: X('O {0} é do Brasileirão A. Você se muda para {1}: o clube oferece uma casa perto do CT.', '{0} plays in Brasileirão A. You are moving to {1}: the club offers a house near the training ground.', 'El {0} es del Brasileirão A. Te mudas a {1}: el club ofrece una casa cerca del centro de entrenamiento.', 'Il {0} gioca nel Brasileirão A. Ti trasferisci a {1}: il club offre una casa vicino al centro sportivo.', 'Le {0} joue en Brasileirão A. Tu déménages à {1} : le club offre une maison près du centre d’entraînement.'),
     mud3: X('Agora você escolhe no mapa aonde quer ir. Cada viagem leva tempo: sem veículo próprio são 2 horas.', 'Now you pick on the map where to go. Each trip takes time: without your own vehicle it is 2 hours.', 'Ahora eliges en el mapa adónde ir. Cada viaje lleva tiempo: sin vehículo propio son 2 horas.', 'Ora scegli sulla mappa dove andare. Ogni viaggio richiede tempo: senza un veicolo tuo sono 2 ore.', 'Maintenant tu choisis sur la carte où aller. Chaque trajet prend du temps : sans véhicule à toi, c’est 2 heures.'),
-    mud4: X('Na sexta e no domingo dá para visitar a cidadezinha. Nos outros dias, o foco é o futebol.', 'On Fridays and Sundays you can visit your hometown. On the other days, the focus is football.', 'Los viernes y domingos puedes visitar el pueblo. Los demás días, el foco es el fútbol.', 'Il venerdì e la domenica puoi visitare il paesino. Negli altri giorni, conta il calcio.', 'Le vendredi et le dimanche, tu peux visiter la petite ville. Les autres jours, place au football.'),
+    mud4: X('Em dia sem jogo dá para visitar a cidadezinha de ônibus, até as 19h: é o botão na borda esquerda do mapa. Em dia de jogo e na véspera, o foco é o futebol.', 'On days without a match you can visit your hometown by bus, until 7 pm: it is the button on the left edge of the map. On match days and the day before, the focus is football.', 'Los días sin partido puedes visitar el pueblo en autobús, hasta las 19 h: es el botón del borde izquierdo del mapa. El día de partido y la víspera, el foco es el fútbol.', 'Nei giorni senza partita puoi visitare il paesino in autobus, fino alle 19: è il pulsante sul bordo sinistro della mappa. Il giorno della gara e la vigilia, conta il calcio.', 'Les jours sans match, tu peux visiter la petite ville en bus, jusqu’à 19 h : c’est le bouton sur le bord gauche de la carte. Les jours de match et la veille, place au football.'),
     nivel: X('Liga nova, nível mais alto: as suas habilidades foram reequilibradas para o nível 5.', 'New league, higher level: your skills were rebalanced to level 5.', 'Liga nueva, nivel más alto: tus habilidades se reequilibraron al nivel 5.', 'Lega nuova, livello più alto: le tue abilità sono state riequilibrate al livello 5.', 'Nouvelle ligue, niveau plus élevé : tes compétences ont été rééquilibrées au niveau 5.'),
     volta1: X('De volta ao Brasileirão B', 'Back to Brasileirão B', 'De vuelta al Brasileirão B', 'Di nuovo nel Brasileirão B', 'Retour en Brasileirão B'),
     volta2: X('O seu clube agora joga o Brasileirão B. Você volta a morar na cidadezinha.', 'Your club now plays in Brasileirão B. You move back to your hometown.', 'Tu club ahora juega el Brasileirão B. Vuelves a vivir en el pueblo.', 'Il tuo club ora gioca nel Brasileirão B. Torni a vivere nel paesino.', 'Ton club joue maintenant en Brasileirão B. Tu retournes vivre dans la petite ville.'),
@@ -175,6 +179,14 @@
     ferOk: X('Férias registradas: {0}. (As cenas e os minigames das férias chegam numa próxima versão.)', 'Vacation saved: {0}. (Vacation scenes and minigames arrive in a future version.)', 'Vacaciones registradas: {0}. (Las escenas y minijuegos llegan en una próxima versión.)', 'Vacanze registrate: {0}. (Scene e minigiochi arrivano in una prossima versione.)', 'Vacances enregistrées : {0}. (Les scènes et mini-jeux arrivent dans une prochaine version.)'),
     // a cidadezinha
     vilaQ: X('Passar o dia na cidadezinha? Você volta para a cidade grande à noite ou pelo ponto de ônibus.', 'Spend the day in your hometown? You return to the big city at night or from the bus stop.', '¿Pasar el día en el pueblo? Vuelves a la ciudad grande por la noche o desde la parada.', 'Passare la giornata nel paesino? Torni nella grande città la sera o dalla fermata.', 'Passer la journée dans la petite ville ? Tu reviens dans la grande ville le soir ou depuis l’arrêt de bus.'),
+    // (8.0.3) o botão da cidadezinha (fora da ilha, na borda esquerda) e os motivos do bloqueio
+    vilaIr: X('Ir para a cidadezinha', 'Go to your hometown', 'Ir al pueblo', 'Vai al paesino', 'Aller à la petite ville'),
+    vilaC1: X('Dia de jogo', 'Match day', 'Día de partido', 'Giorno di gara', 'Jour de match'), vilaC2: X('Véspera de jogo', 'Day before a match', 'Víspera de partido', 'Vigilia di gara', 'Veille de match'), vilaC3: X('Último ônibus: 19h', 'Last bus: 7 pm', 'Último autobús: 19 h', 'Ultimo autobus: 19', 'Dernier bus : 19 h'),
+    vilaVoltaQ: X('Pegar o ônibus de volta para a cidade grande? A visita acaba aqui.', 'Take the bus back to the big city? The visit ends here.', '¿Tomar el autobús de vuelta a la ciudad grande? La visita termina aquí.', 'Prendere l’autobus per tornare nella grande città? La visita finisce qui.', 'Prendre le bus du retour vers la grande ville ? La visite s’arrête ici.'),
+    vilaNao: X('Hoje não dá', 'Not today', 'Hoy no se puede', 'Oggi no', 'Pas aujourd’hui'), vilaPq: X('Por quê?', 'Why?', '¿Por qué?', 'Perché?', 'Pourquoi ?'),
+    vilaJogo: X('Hoje tem jogo às {0}. Em dia de jogo o clube não libera viagem.', 'There is a match today at {0}. On match days the club does not allow trips.', 'Hoy hay partido a las {0}. En día de partido el club no permite viajes.', 'Oggi c’è la partita alle {0}. Nei giorni di gara il club non permette viaggi.', 'Il y a match aujourd’hui à {0}. Les jours de match, le club n’autorise pas les voyages.'),
+    vilaVespera: X('Amanhã tem jogo: hoje é dia de treino no CT e o clube não libera viagem.', 'There is a match tomorrow: today is a training day and the club does not allow trips.', 'Mañana hay partido: hoy es día de entrenamiento y el club no permite viajes.', 'Domani c’è la partita: oggi è giorno di allenamento e il club non permette viaggi.', 'Il y a match demain : aujourd’hui c’est jour d’entraînement et le club n’autorise pas les voyages.'),
+    vilaTarde: X('O último ônibus para a cidadezinha sai às 19h. Vá amanhã, mais cedo.', 'The last bus to your hometown leaves at 7 pm. Go tomorrow, earlier.', 'El último autobús al pueblo sale a las 19 h. Ve mañana, más temprano.', 'L’ultimo autobus per il paesino parte alle 19. Vai domani, più presto.', 'Le dernier bus pour la petite ville part à 19 h. Vas-y demain, plus tôt.'),
     vilaVolta: X('Voltar para a cidade grande', 'Return to the big city', 'Volver a la ciudad grande', 'Torna nella grande città', 'Retourner dans la grande ville'),
     // os torcedores
     fa1: X('{0}! {0}! Olha pra cá!', '{0}! {0}! Look over here!', '¡{0}! ¡{0}! ¡Mira para acá!', '{0}! {0}! Guarda qui!', '{0} ! {0} ! Regarde par ici !'), fa2: X('Faz um gol pra mim hoje, {0}!', 'Score one for me today, {0}!', '¡Haz un gol para mí hoy, {0}!', 'Fai un gol per me oggi, {0}!', 'Marque pour moi aujourd’hui, {0} !'),
@@ -221,7 +233,6 @@
   const GRIFE = [['g1', 900], ['g2', 1400], ['g3', 4500], ['g4', 8000]], SALAO = [['s1', 150, 2], ['s2', 600, 6]];
   const PRECO_ACAD = 80, GANHO = 0.1, TREINOS_DIA = 3, H_FECHA = 22.5;
   const PARES = [['lucia', 'Lúcia', 'namorandoLucia'], ['julia', 'Júlia', 'namorandoJulia'], ['carla', 'Carla', 'namorandoCarla'], ['rosa', 'Rosa', 'namorandoRosa'], ['joao', 'João', 'namorandoJoao'], ['cadu', 'Cadu', 'namorandoCadu']];
-  const DIAS_VILA = [4, 6];                                              // sexta e domingo (0 = segunda)
   // as bandeiras (pixel art simples, 24 × 16)
   const FAIXAS = { FR: ['v', '#2a4fa8', '#f4f4f0', '#c8202e'], IT: ['v', '#1f8a4d', '#f4f4f0', '#c8202e'], DE: ['h', '#1c1c1f', '#c8202e', '#f2c230'], CO: ['h', '#f2c230', '#f2c230', '#2a4fa8', '#c8202e'], BO: ['h', '#c8202e', '#f2c230', '#1f8a4d'], ES: ['h', '#c8202e', '#f2c230', '#f2c230', '#c8202e'], AR: ['h', '#7ab8e8', '#f4f4f0', '#7ab8e8'] };
   function bandeira(g, p, w, h) {
@@ -280,6 +291,7 @@
         + '#mtHud .pt i{display:block;width:var(--mq,22px);height:var(--mq,22px);background:#14202e center/calc(100% - 2px) no-repeat;image-rendering:pixelated;border:2px solid #f2c230;box-sizing:border-box;box-shadow:0 2px 0 rgba(0,0,0,.5)}#mtHud .pt.aqui i{background-color:#c8860a;border-color:#fff2b0}#mtHud .pt.jogo i{background-color:#1f4a24;border-color:#8fe04a}#mtHud .pt.off i{border-color:#7a8694;background-color:#2a3442}'
         + '#mtHud .pt span{display:none}#mtHud .pt.ab{width:auto;height:auto;min-height:44px;min-width:64px;padding:4px 10px;z-index:3;display:block;background:rgba(16,26,40,.96);border:2px solid #f2c230;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.5);letter-spacing:.02em}#mtHud .pt.ab i{display:none}#mtHud .pt.ab span{display:block}#mtHud .pt em{display:none}#mtHud .pt.ab em{display:inline-block;font:700 12px/1 var(--font-display,monospace);font-style:normal;background:#f2c230;color:#14202e;padding:3px 6px;margin-top:3px}#mtHud .pt.ab.aqui em{background:#14202e;color:#f2c230}#mtHud .pt.ab:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#f2c230;border-bottom:0}'
         + '#mtHud .pt small{display:none}#mtHud .pt.ab small{display:block;font:600 12px/1.15 var(--font-body,sans-serif);color:#d8dee6;margin-top:2px}#mtHud .pt.ab.aqui{background:#f2c230;color:#14202e}#mtHud .pt.ab.aqui small{color:#14202e}#mtHud .pt.ab.off{border-color:#7a8694}#mtHud .pt.ab.jogo{border-color:#8fe04a;background:#1f4a24}'
+        + '#mtHud .pt.vl{left:calc(max(8px,env(safe-area-inset-left,0px)) + 22px);top:50%;z-index:2}#mtHud .pt.vl i{width:30px;height:30px;background-color:#1f3a5a}#mtHud .pt.vl.off i{background-color:#2a3442;opacity:.6}#mtHud .pt.vl.ab{left:max(8px,env(safe-area-inset-left,0px));transform:translate(0,-50%);text-align:left;justify-items:start;max-width:132px;white-space:normal}#mtHud .pt.vl.ab small{white-space:normal}#mtHud .pt.vl.ab:after{display:none}'
         + '#mtHud .zm{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;pointer-events:none}#mtHud .zm button{width:44px;height:44px;padding:0;font:700 22px/1 var(--font-display,monospace);background:rgba(16,26,40,.92);color:#f4f4ec;border:2px solid #3c5a7c;cursor:pointer;pointer-events:auto}#mtHud .zm button:disabled{color:#5a6a7c;background:#1a2634;cursor:default}'
         + '@media (max-width:719px){#mtHud .cx{padding:4px 7px}#mtHud .agenda{max-width:none;flex:1 1 auto}#mtHud .av{padding:4px 10px;max-width:28%}}@media (max-height:399px){#mtHud .hoje{margin-top:2px}#mtHud .agenda{padding:4px 8px}}'
         + '#mtLeg{white-space:pre-line;position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:13;text-align:center;pointer-events:none;font:700 14px/1.2 var(--font-display,monospace);letter-spacing:.06em;color:#f4f4ec;text-shadow:0 2px 0 #000}';
@@ -323,6 +335,8 @@
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pt'; b.innerHTML = '<i></i><span></span><small></small><em></em>'; b.firstChild.style.backgroundImage = 'url(' + iconePonto(p.k) + ')';
         b.onclick = () => { if (M.ocupado) return; try { api.som(); } catch (e) { /* sem som */ } if (M.aberto === p.k) { tocarPonto(p.k); return; } M.aberto = p.k; M.rotChave = ''; pintarHud(); }; el.appendChild(b); M.rotulos.push({ p, b });
       }
+      { const b = document.createElement('button'); b.type = 'button'; b.className = 'pt vl'; b.innerHTML = '<i></i><span></span><small></small><em></em>'; b.firstChild.style.backgroundImage = 'url(' + iconePonto('onibus') + ')';
+        b.onclick = () => { if (M.ocupado) return; try { api.som(); } catch (e) { /* sem som */ } if (M.aberto === 'vila') { tocarVila(); return; } M.aberto = 'vila'; M.rotChave = ''; pintarHud(); }; el.appendChild(b); M.btVila = b; }
       el.querySelector('.zi').onclick = () => zoomMapa(M.zoom * 1.4); el.querySelector('.zo').onclick = () => zoomMapa(M.zoom / 1.4);
       el.querySelector('.zi').setAttribute('aria-label', T(TX.zMais)); el.querySelector('.zo').setAttribute('aria-label', T(TX.zMenos));
       // arrastar move a ilha, pinça e rodinha dão zoom, um toque no vazio fecha o rótulo aberto
@@ -338,7 +352,7 @@
     const ICONES = { casa: ['....#....', '...###...', '..#####..', '.#######.', '.##...##.', '.##.#.##.', '.##.#.##.', '.........'], ct: ['.........', '.#######.', '.#..#..#.', '.#.###.#.', '.#..#..#.', '.#######.', '.........'], estadio: ['.........', '..#####..', '.#.....#.', '#..###..#', '#..###..#', '.#.....#.', '..#####..'],
       academia: ['.........', '#.......#', '##.....##', '#########', '##.....##', '#.......#', '.........'], rest: ['.#.#..##.', '.#.#..##.', '.###..##.', '..#...##.', '..#....#.', '..#....#.', '..#....#.'], loja: ['.##...##.', '####.####', '#########', '.#######.', '..#####..', '..#####..', '..#####..'],
       salao: ['##....##.', '##...##..', '.##.##...', '..###....', '.##.##...', '#.#..##..', '###...##.'], conc: ['.........', '..#####..', '.#.....#.', '#########', '#########', '.##...##.', '.........'], imob: ['..####...', '.#....#..', '.#....#..', '..####...', '....#....', '....##...', '....###..'],
-      vila: ['.#######.', '.#.#.#.#.', '.#######.', '.#######.', '.#######.', '.##...##.', '.........'], pesca: ['.....#...', '....##...', '...#.#...', '..#..#...', '.#####..#', '..###..#.', '...#####.'] };
+      vila: ['.#######.', '.#.#.#.#.', '.#######.', '.#######.', '.#######.', '.##...##.', '.........'], hosp: ['...###...', '...###...', '#########', '#########', '#########', '...###...', '...###...'], onibus: ['....#....', '...##....', '..#######', '.########', '..#######', '...##....', '....#....'], pesca: ['.....#...', '....##...', '...#.#...', '..#..#...', '.#####..#', '..###..#.', '...#####.'] };
     function iconePonto(k) { const c = document.createElement('canvas'); c.width = c.height = 9; const g = c.getContext('2d'), L = ICONES[k] || ICONES.casa; g.fillStyle = '#f4f4ec'; L.forEach((l, y) => { for (let x = 0; x < 9; x++) if (l[x] === '#') g.fillRect(x, y + 1, 1, 1); }); return c.toDataURL(); }
     // o zoom (1 = a ilha inteira; até 3,2) e o arrasto (a ilha nunca sai da tela)
     function zoomMapa(z) { M.zoom = clamp(z, 1, 3.2); arrastarMapa(0, 0); }
@@ -351,7 +365,7 @@
       Object.assign(CAM_MAPA, { tx, tz, px: tx + 24 * k, py: (Bc.fy || 25) * k, pz: tz + 24 * k }); M.rotChave = ''; posicionarRotulos();
       if (M.hud) { M.hud.querySelector('.zi').disabled = M.zoom >= 3.19; M.hud.querySelector('.zo').disabled = M.zoom <= 1.01; }
     }
-    function desmontarHud() { if (M.hud) { M.hud.remove(); M.hud = null; } M.rotulos = []; }
+    function desmontarHud() { if (M.hud) { M.hud.remove(); M.hud = null; } M.rotulos = []; M.btVila = null; }
     function pintarHud(tudo) {
       const el = M.hud; if (!el) return; const d = dd(), I = info(), m = mt(); if (!I || !I.time) return;
       const q = (s) => el.querySelector(s);
@@ -372,14 +386,16 @@
         r.b.className = 'pt' + (e.aqui ? ' aqui' : '') + (e.off ? ' off' : '') + (r.p.k === 'estadio' ? ' jogo' : '') + (ab ? ' ab' : '');
         r.b.children[1].textContent = T(PT[r.p.k]); r.b.children[2].textContent = l2; r.b.children[3].textContent = T(e.aqui ? TX.entrarAqui : TX.ir); r.b.setAttribute('aria-label', T(PT[r.p.k]) + (ab ? '. ' + T(TX.hIr) : ''));
       }
-      if (M.aberto && !M.rotulos.some((r) => r.p.k === M.aberto && !r.b.hidden)) M.aberto = null;
+      if (M.btVila) { const ev = estadoVila(I), ab = M.aberto === 'vila', b = M.btVila; b.className = 'pt vl' + (ev.ok ? '' : ' off') + (ab ? ' ab' : ''); b.children[1].textContent = T(TX.vilaIr); b.children[2].textContent = ev.ok ? T(TX.onibus) + ' · ' + dur(MIN_SEM) : ev.curto || T(TX.vilaNao); b.children[3].textContent = T(ev.ok ? TX.ir : TX.vilaPq); b.setAttribute('aria-expanded', ab ? 'true' : 'false'); b.setAttribute('aria-label', T(TX.vilaIr) + '. ' + (ev.ok ? T(TX.onibus) + ' ' + dur(MIN_SEM) : T(TX.vilaNao) + ': ' + ev.curto) + (ab ? '. ' + T(ev.ok ? TX.hIr : TX.vilaPq) : '')); }
+      if (M.aberto && M.aberto !== 'vila' && !M.rotulos.some((r) => r.p.k === M.aberto && !r.b.hidden)) M.aberto = null;
       posicionarRotulos();
     }
     // o que cada ponto mostra agora: vis (aparece), off (fechado), aqui (ele está lá), sub (a linha pequena)
     function estadoPonto(k, I) {
       const d = dd(), m = mt(), aqui = (m.onde || 'casa') === k, J = I && I.jogo;
       if (k === 'estadio') return { vis: !!(J && J.dia === d.dia && !J.fora && d.hora <= J.h + 0.2), sub: J ? hh(J.h) : '' };
-      if (k === 'vila') return { vis: DIAS_VILA.includes(api.diaSemana()) && d.hora < 19, sub: dur(minViagem()) };
+      if (k === 'vila') return { vis: false };                           // (8.0.3) a rodoviária está no desenho; quem leva é o botão da borda (estadoVila)
+      if (k === 'hosp') return { vis: !!M.hosp, aqui, sub: dur(minViagem()) };   // o hospital não fecha
       if (k === 'casa') return { vis: true, aqui, sub: dur(minViagem()) };
       return { vis: true, aqui, off: d.hora >= H_FECHA || d.hora < 6, sub: dur(minViagem()) };
     }
@@ -397,7 +413,8 @@
         if (b.hidden) continue; v.set(api.OX + p.x, p.solto ? 0.8 : 2.3, p.z).project(cam);
         let x = r.left + (v.x * 0.5 + 0.5) * r.width, y = r.top + (-v.y * 0.5 + 0.5) * r.height; const fora = v.z > 1 || x < r.left - 30 || x > r.right + 30 || y < yTopo - 30 || y > yBase + 30;
         b.style.visibility = fora && M.aberto !== p.k ? 'hidden' : '';
-        if (M.aberto === p.k) { const w = b.offsetWidth || 110, h = b.offsetHeight || 46; x = clamp(x, r.left + w / 2 + 6 + sf.e, r.right - w / 2 - 60 - sf.d); y = clamp(y - h / 2 - 6, yTopo + h / 2, yBase - h / 2); }
+        // (8.0.3) o rótulo aberto é medido sem a largura do estado fechado e, na altura do botão da cidadezinha, fica à direita dele
+        if (M.aberto === p.k) { b.style.width = b.style.height = ''; const w = b.offsetWidth || 110, h = b.offsetHeight || 46, naFaixa = Math.abs(y - h / 2 - 6 - (r.top + r.height / 2)) < h / 2 + 28; x = clamp(x, r.left + w / 2 + 6 + sf.e + (naFaixa ? 50 : 0), r.right - w / 2 - 60 - sf.d); y = clamp(y - h / 2 - 6, yTopo + h / 2, yBase - h / 2); }
         b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px'; p.sx = x; p.sy = y;
       }
       // a área de toque de cada quadradinho: 44 px quando cabe; menos quando o vizinho está perto (nunca um por cima do outro)
@@ -412,7 +429,7 @@
     // ================================================================ O MAPA (a maquete da cidade grande; o desenho sai da chave do clube)
     // (8.0.0, rodada 3) a maquete viva: UMA malha parada (quadras, prédios, praças, a orla) e UMA malha que mexe (o "enxame": carros,
     // ônibus, motos, gente, passarinhos, barcos, o chafariz, a fumaça, os semáforos e os marcadores), reescrita a cada quadro.
-    const PONTOS = ['casa', 'ct', 'estadio', 'academia', 'rest', 'loja', 'salao', 'conc', 'imob', 'vila'];
+    const PONTOS = ['casa', 'ct', 'estadio', 'academia', 'rest', 'loja', 'salao', 'conc', 'imob', 'vila', 'hosp'];   // (8.0.3) 'hosp' no fim (os outros não mudam de quadra); 'vila' é a rodoviária desenhada (o botão dela fica na borda esquerda)
     function Enxame(A) {
       const itens = []; let nv = 0, pos = null, cor = null, malha = null;
       return {
@@ -580,6 +597,11 @@
         conc: (x, z) => { chao(BS - 0.5, BS - 0.5, '#4a4e56', x, 0.065, z); b(4.2, 1.3, 1.9, '#dfe6ec', x, 0.06, z - 1.1); b(4.4, 0.12, 2.1, '#2a64b8', x, 1.36, z - 1.1); par(true, 3.8, 0.8, noite ? '#f2e8b0' : '#bfe0f0', x, 0.2, z - 0.144, 1, true); for (let q = 0; q < 3; q++) carrinho(x - 1.3 + q * 1.3, z - 0.6, true, ['#c8202e', '#f2c230', '#1c1c1f'][q]); for (let q = 0; q < 5; q++) { chao(0.03, 0.9, '#e8e2c0', x - 1.9 + q * 0.95, 0.068, z + 1.3, true); if (q < 4) carrinho(x - 1.42 + q * 0.95, z + 1.3, false, CORC[(q * 3 + 1) % CORC.length]); }
           b(0.06, 1.9, 0.06, '#c9ced4', x + 2.0, 0.06, z + 0.4); b(0.7, 0.4, 0.08, '#2a64b8', x + 2.0, 1.6, z + 0.4); for (let q = 0; q < 6; q++) cru(0.14, 0.12, 0.02, LOJA[q], x - 1.8 + q * 0.72, 1.0, z + 0.3); b(3.9, 0.02, 0.02, '#3a3a40', x, 1.1, z + 0.3); for (const s of [-1, 1]) b(0.04, 1.1, 0.04, '#3a3a40', x + s * 1.95, 0.06, z + 0.3); },
         imob: (x, z) => { chao(BS - 0.6, BS - 0.6, '#d8d0b8', x, 0.065, z); b(2.4, 2.6, 2.2, '#f2c230', x - 0.8, 0.06, z - 0.6); b(2.5, 0.1, 2.3, '#b88a10', x - 0.8, 2.66, z - 0.6); janelas(x - 0.8, z - 0.6, 2.4, 2.2, 0.8, 2.6, 0.55); par(true, 1.6, 0.5, noite ? '#f2e8b0' : '#bfe0f0', x - 0.8, 0.16, z + 0.508, 1, true); casinha(x + 1.3, z + 0.9, 1.1, 0.9, '#f4f0e6', '#c8552b', true); b(0.06, 0.8, 0.06, '#6a4428', x + 1.3, 0.06, z + 1.9); b(0.7, 0.4, 0.05, '#c8202e', x + 1.3, 0.6, z + 1.9); b(0.5, 0.1, 0.06, '#f4f4f0', x + 1.3, 0.76, z + 1.91); arvore(x + 1.8, z - 1.5, 1.2); arvore(x - 2.0, z + 1.7, 0.9); },
+        hosp: (x, z) => { chao(BS - 0.5, BS - 0.5, '#c8d0d8', x, 0.065, z); b(3.8, 2.4, 2.0, '#f4f6f8', x, 0.06, z - 0.9); b(3.9, 0.12, 2.1, '#3a8ac8', x, 2.46, z - 0.9); b(3.82, 0.16, 2.02, '#3a8ac8', x, 1.2, z - 0.9); janelas(x, z - 0.9, 3.8, 2.0, 0.4, 2.4, 0.55);
+          b(1.5, 0.08, 0.9, '#3a8ac8', x, 1.0, z + 0.5); for (const sx of [-0.65, 0.65]) b(0.08, 0.94, 0.08, '#c9ced4', x + sx, 0.06, z + 0.85); par(true, 1.1, 0.8, noite ? '#f2e8b0' : '#bfe0f0', x, 0.1, z + 0.108, 1, true);
+          b(0.9, 0.9, 0.1, '#2f6f9a', x, 2.6, z - 0.9); for (const sx of [-0.22, 0.22]) b(0.14, 0.6, 0.04, '#f4f6f8', x + sx, 2.75, z - 0.84); b(0.44, 0.14, 0.04, '#f4f6f8', x, 2.98, z - 0.84);
+          b(1.3, 0.5, 0.62, '#f4f6f8', x + 1.2, 0.2, z + 1.5); b(1.32, 0.1, 0.64, '#e8742a', x + 1.2, 0.36, z + 1.5); b(0.4, 0.24, 0.6, noite ? '#f2e8b0' : '#bfe0f0', x + 1.6, 0.44, z + 1.5); b(0.2, 0.08, 0.2, '#3a8ac8', x + 1.0, 0.7, z + 1.5); for (const sx of [-0.4, 0.4]) b(0.24, 0.2, 0.66, '#1c1c1f', x + 1.2 + sx, 0.06, z + 1.5);
+          arvore(x - 1.9, z + 1.5, 1.0); banco(x - 0.6, z + 1.7, true); gentes.push({ tipo: 'fica', x: x - 0.9, z: z + 1.2 }, { tipo: 'vai', x: x - 1.7, z: z + 0.6, ex: true, amp: 3.0 }); },
         vila: (x, z) => { chao(BS - 0.5, BS - 0.5, '#56606c', x, 0.065, z); for (let q = 0; q < 3; q++) { chao(0.04, 1.4, '#e8e2c0', x - 1.4 + q * 1.4, 0.068, z + 1.2, true); } b(3.6, 0.1, 1.5, '#3a8a5a', x, 1.3, z - 1.0); for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b(0.1, 1.26, 0.1, '#c9ced4', x + sx * 1.6, 0.06, z - 1.0 + sz * 0.6); b(1.4, 0.5, 0.6, '#f4f0e6', x - 0.8, 0.06, z - 1.2); b(0.5, 0.3, 0.04, '#f2c230', x - 0.8, 0.7, z - 0.9); banco(x + 0.8, z - 1.0, true); banco(x + 1.5, z - 1.0, true);
           for (const [dx, c] of [[-0.7, '#f2c230'], [0.9, '#2a64b8']]) { b(1.3, 0.46, 0.5, c, x + dx, 0.14, z + 1.2); par(true, 1.2, 0.18, noite ? '#f2e8b0' : '#bfe0f0', x + dx, 0.36, z + 1.456, 1, true); b(1.34, 0.06, 0.52, '#f4f4f0', x + dx, 0.6, z + 1.2); for (const s of [-1, 1]) b(0.24, 0.2, 0.54, '#1c1c1f', x + dx + s * 0.4, 0.06, z + 1.2); } gentes.push({ tipo: 'fica', x: x + 0.3, z: z - 0.6 }, { tipo: 'fica', x: x - 0.1, z: z - 0.5 }, { tipo: 'vai', x: x - 1.8, z: z + 0.2, ex: true, amp: 3.4 }); },
       };
@@ -708,7 +730,7 @@
     async function voltarAoMapa() { if (M.ocupado) return; M.ocupado = true; try { await api.preto(true, 300); await fechar(); } finally { M.ocupado = false; } await abrirMapa(); }
 
     // ---- tocar num ponto: confirma a viagem (o tempo e o transporte) e vai
-    const LUGAR = { casa: 'mtCasa', ct: 'mtCT', academia: 'mtAcademia', rest: 'mtRest', loja: 'mtLoja', salao: 'mtSalao', conc: 'mtConc', imob: 'mtImob', pesca: 'mtPesca' };
+    const LUGAR = { casa: 'mtCasa', ct: 'mtCT', academia: 'mtAcademia', rest: 'mtRest', loja: 'mtLoja', salao: 'mtSalao', conc: 'mtConc', imob: 'mtImob', pesca: 'mtPesca', hosp: 'mtHosp' };
     async function tocarPonto(k) {
       const d = dd(), m = mt(), I = info(), e = estadoPonto(k, I), aqui = (m.onde || 'casa') === k && k !== 'estadio' && k !== 'vila';
       if (!e.vis) return;
@@ -716,12 +738,11 @@
       try {
         if (e.off) { await avisoCard(T(TX.tarde), T(PT[k])); return; }
         const v = meuVeic(), min = aqui ? 0 : minViagem(), como = v ? v.nome : T(TX.metro) + ' / ' + T(TX.onibus) + ' / Udder';
-        const txt = aqui ? '' : t(TX.viagem, dur(min), como) + (k === 'vila' ? '\n' + T(TX.vilaQ) : '');
+        const txt = aqui ? '' : t(TX.viagem, dur(min), como);
         const r = await card({ tit: t(TX.irQ, T(PT[k])), txt, ops: [{ t: T(aqui ? TX.entrarAqui : TX.ir), pri: true }, { t: T(TX.cancelar) }] });
         if (r !== 0) return;
         if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k === 'estadio' || k === 'vila' ? 'casa' : k; } else await api.preto(true, 300);
         if (k === 'estadio') { await diaDeJogo(); return; }
-        if (k === 'vila') { m.vila = d.dia; gravar(); await fechar(); hudDaCidade(false); api.liberar(); await api.preto(false, 400); return; }
         if (k === 'pesca' && M.mar) {                                     // (8.0.1) a marina: a cena do píer com o menu (lojinha, píer, barco)
           gravar(); desmontarHud(); const r = await M.mar.hub();
           if (r === 'fim' || !S() || !M.mapa) return;                      // saiu da cidade no meio da pescaria
@@ -732,11 +753,39 @@
       } catch (er) { console.warn('[Metrópole] ponto:', er); try { await api.preto(false, 200); } catch (e2) { /* nada */ } }
       finally { M.ocupado = false; }
     }
+    // (8.0.3) IR PARA A CIDADEZINHA (o botão da borda esquerda): qualquer dia SEM jogo e sem véspera de jogo, até as 19h. Sempre de ônibus
+    //   (a cena do ônibus, 2 h); lá ele desce no ponto da avenida. Bloqueado: o cartão diz o motivo.
+    function estadoVila(I) {
+      const d = dd(), J = I && I.jogo;
+      if (J && J.dia === d.dia && !J.fora && d.hora <= J.h + 0.2) return { ok: false, txt: t(TX.vilaJogo, hh(J.h)), curto: T(TX.vilaC1) };
+      if (J && J.dia === d.dia + 1 && !J.fora) return { ok: false, txt: T(TX.vilaVespera), curto: T(TX.vilaC2) };
+      if (d.hora >= 19 || d.hora < 5) return { ok: false, txt: T(TX.vilaTarde), curto: T(TX.vilaC3) };
+      return { ok: true, txt: '', curto: '' };
+    }
+    async function tocarVila() {
+      const m = mt(), ev = estadoVila(info()); M.ocupado = true;
+      try {
+        if (!ev.ok) { await avisoCard(ev.txt, T(TX.vilaIr)); return; }
+        const r = await card({ tit: T(TX.vilaIr), txt: t(TX.viagem, dur(MIN_SEM), T(TX.onibus)) + '\n' + T(TX.vilaQ), ops: [{ t: T(TX.ir), pri: true }, { t: T(TX.cancelar) }] });
+        if (r !== 0) return;
+        M.forcaModo = 'onibus'; try { await cenaViagem(null, 'vila', MIN_SEM); } finally { M.forcaModo = null; }
+        passar(MIN_SEM / 60); m.onde = 'casa'; m.vila = dd().dia; gravar();
+        await fechar(); hudDaCidade(false);
+        if (api.chegarDeOnibus) await api.chegarDeOnibus(); else { api.liberar(); await api.preto(false, 400); }
+      } catch (er) { console.warn('[Metrópole] cidadezinha:', er); try { await api.preto(false, 200); } catch (e2) { /* nada */ } }
+      finally { M.ocupado = false; }
+    }
+    // (8.0.3) o save abre direto aqui: o cidade.js (iniciar) chama ATRÁS DO PRETO, antes de mostrar a cidadezinha
+    async function abrirDeInicio() {
+      const s = S(), I = info(), m = mt(), d = dd(); if (!s || !K() || !I || !I.contratado || I.div !== 'A' || !m.ativa || m.clube !== I.k || I.etapa === 'fimTemporada' || I.ocupado) return false;
+      if (m.vila && m.vila !== d.dia) m.vila = null; if (m.vila) return false;
+      await abrirMapa(); return !!M.mapa;
+    }
     // ---- dormir: em casa (a cama) ou pelo botão do mapa. Antes das 22h30 conta como dormir cedo (o hábito do clube)
     function dormirAgora() {
       const d = dd(), m = mt(), cedo = d.hora >= 12 && d.hora <= 22.5, h0 = d.hora;
       if (d.hora >= 4) passar(24 - d.hora + 7); else { d.hora = 7; S().hRel = 7; }
-      d.sono = { horas: Math.round(((7 - h0 + 24) % 24) * 10) / 10, ok: cedo, dia: d.dia }; d.avisouDormir = false; m.onde = 'casa';
+      d.sono = { horas: Math.round(((7 - h0 + 24) % 24) * 10) / 10, ok: cedo, dia: d.dia }; d.avisouDormir = false; m.onde = 'casa'; d.acordouHora = d.hora;   // (8.0.3) a hora em que acordou (a conta da fome: 12 h acordado sem comer); o virarDia do passar() gravava a hora de ANTES de dormir
       try { if (typeof Sono !== 'undefined') Sono.registrar(cedo ? 0 : 1, 'cidade grande'); } catch (e) { /* sem sono */ }
       gravar();
     }
@@ -1505,11 +1554,14 @@
       mtLoja: { b: '#e8a0b8', a: '#f8f4f0', f: '#1c1c1f', piso: PISO.lajota('#e8e4e0', '#cfcac4'), W: 9 }, mtSalao: { b: '#8ad0cc', a: '#f6f8f8', f: '#2a8a84', piso: PISO.lajota('#dfe6ec', '#c4ccd4'), W: 8 },
       mtConc: { b: '#b8c8d8', a: '#f4f6f8', f: '#2a64b8', piso: PISO.lajota('#d8dce0', '#bcc2c8'), W: 12 }, mtImob: { b: '#f2d890', a: '#f8f4e8', f: '#b88a10', piso: PISO.madeira('#b89068', '#a47e58'), W: 8 },
       mtPesca: { b: '#3f7ab0', a: '#eef4f6', f: '#8a5a2b', piso: PISO.madeira('#b89a70', '#9a8058'), W: 10 } };
+    const FN_LOJA = { mtAcademia: () => treinoFisico(PRECO_ACAD), mtRest: () => cardapio(PRATOS_REST), mtLoja: menuGrife, mtSalao: menuSalao, mtConc: menuConc, mtImob: menuImob, mtPesca: () => (M.mar ? M.mar.abrirLoja() : Promise.resolve()) };
     function construirLoja(A, nome) {
+      // (8.0.4) as seis lojas têm planta própria no lojasMetro.js; o molde antigo abaixo fica de reserva se o arquivo não vier
+      if (M.lojas && M.lojas.tem(nome)) { try { const R = M.lojas.construir(A, nome); if (R) return R; } catch (e) { console.warn('[Metrópole] loja nova:', nome, e); } }
       const k = K(), Tm = TEMA[nome], B = sala(A, { W: Tm.W, D: 6.6, fundo: 0x10141a, dist: 6.2, baixo: Tm.b, alto: Tm.a, friso: Tm.f, porta: Tm.f, capacho: Tm.b, piso: Tm.piso }), { x0, x1, z0, z1 } = B;
       const marina = nome === 'mtPesca' && M.mar;                       // (8.0.1) a lojinha do píer é montada pelo pescamar.js (balcão próprio, aquário, varas, carta náutica)
       if (!marina) { B.box(2.6, 1.0, 0.55, k.escuro(Tm.b), 0, 0, z0 + 1.4); B.box(2.7, 0.05, 0.65, Tm.f, 0, 1.0, z0 + 1.4); B.box(0.3, 0.22, 0.26, '#2a2a2e', 0.8, 1.05, z0 + 1.4); B.bloq(0, z0 + 1.4, 2.7, 0.65); }
-      const FN = { mtAcademia: () => treinoFisico(PRECO_ACAD), mtRest: () => cardapio(PRATOS_REST), mtLoja: menuGrife, mtSalao: menuSalao, mtConc: menuConc, mtImob: menuImob, mtPesca: () => (M.mar ? M.mar.abrirLoja() : Promise.resolve()) };
+      const FN = FN_LOJA;
       B.npc({ id: 'mtAt', seed: semDe(nome) % 900 + 50, fem: nome === 'mtLoja' || nome === 'mtSalao' || nome === 'mtImob', x: 0, z: z0 + 0.7, yaw: SUL, cores: marina ? ['#2a5a8a', '#3a3a40', '#f4f4f0', '#f2c230'] : [Tm.f === '#1c1c1f' ? '#f4f4f0' : Tm.f, '#2a2a2e', '#f4f4f0', '#3a3a40'], nome: T(PT[{ mtAcademia: 'academia', mtRest: 'rest', mtLoja: 'loja', mtSalao: 'salao', mtConc: 'conc', mtImob: 'imob', mtPesca: 'pesca' }[nome]]), voz: 0, ax: 0, az: z0 + 2.3, txt: TX.atend, fn: FN[nome] });
       if (nome === 'mtAcademia') { for (const dx of [-3.4, -2.2]) { B.box(0.7, 0.2, 1.7, '#2a2a2e', dx, 0, z0 + 1.2); B.box(0.7, 0.3, 0.1, '#e8742a', dx, 1.2, z0 + 0.4); for (const e of [-0.3, 0.3]) B.box(0.06, 1.2, 0.06, '#c9ced4', dx + e, 0, z0 + 0.4); B.bloq(dx, z0 + 1.2, 0.72, 1.72); } B.box(0.4, 0.9, 1.8, '#3a3a40', x1 - 0.4, 0, 0); for (let i = 0; i < 5; i++) B.box(0.3, 0.14, 0.14, '#1c1c1f', x1 - 0.42, 0.94, -0.7 + i * 0.35); B.bloq(x1 - 0.4, 0, 0.42, 1.82); B.box(0.5, 0.42, 1.5, '#2a2a2e', 2.6, 0, z0 + 1.3); B.box(1.6, 0.05, 0.05, '#c9ced4', 2.6, 1.15, z0 + 0.8); for (const e of [-0.5, 0.5]) B.box(0.06, 1.2, 0.06, '#c9ced4', 2.6 + e, 0, z0 + 0.8); B.bloq(2.6, z0 + 1.3, 1.6, 1.5); }
       if (nome === 'mtRest') { for (const [mx, mz] of [[-2.9, 0.6], [2.9, 0.6], [-2.9, -1.4]]) { k.mesaRedonda(B, mx, mz, 0.42, '#f4f0e8'); B.box(0.1, 0.14, 0.1, '#c8202e', mx, 0.76, mz); for (const sd of [-1, 1]) { k.cadeira(B, mx + sd * 0.74, mz, sd > 0 ? OESTE : LESTE, '#6a3a22', '#c8202e'); B.sentar(mx + sd * 0.74, mz, -sd, 0, 0.5); } } k.planta(B, x1 - 0.5, z0 + 0.5, 1.2); k.quadro(B, 'N', 2.6, 1.6, 0.7, 0.5, (g, w, h) => { pxl(g, '#f4ecd8', 0, 0, w, h); pxl(g, '#c8202e', 4, 4, w - 8, 3); for (let i = 0; i < 4; i++) pxl(g, '#5a4030', 5, 11 + i * 4, w - 10, 1); }, { moldura: '#c9a43a', ppm: 44 }); }
@@ -1601,8 +1653,8 @@
       m.parceiro = q.id; await card({ tit: q.nome, txt: T(TX.convOk) });
     }
     async function desativar() {
-      const m = mt(); M.ocupado = true;
-      try { await api.preto(true, 500); await fechar(); Object.assign(m, { ativa: false, vila: null, nivelA: false }); gravar(); hudDaCidade(false); api.liberar(); await api.preto(false, 500); await card({ tit: T(TX.volta1), txt: T(TX.volta2) }); }
+      const m = mt(); M.ocupado = true; S().modo = 'cena';
+      try { await api.preto(true, 500); await fechar(); Object.assign(m, { ativa: false, vila: null, nivelA: false }); try { api.perdoarEncontros(); } catch (e) { /* nada */ } gravar(); hudDaCidade(false); api.liberar(); try { api.agendarHoje(); } catch (e) { /* nada */ } await api.preto(false, 500); await card({ tit: T(TX.volta1), txt: T(TX.volta2) }); }
       finally { M.ocupado = false; }
     }
     function novoDia(I) {
@@ -1638,18 +1690,24 @@
     // ---- o governo: liga e desliga a cidade grande, abre o mapa quando ele está "na rua" e cuida do que não pode ficar parado
     async function governar() {
       const s = S(); if (!s || !s.dados || M.ocupado || s.pausado) return; const I = info(); if (!I) return; const m = mt(), d = dd();
+      M.noAr = !!(I.contratado && I.div === 'A' && I.etapa !== 'fimTemporada');   // (8.0.3) fora disso (a festa do título, o rebaixamento) o mapa fecha e a cidadezinha volta a rodar (cidade.js: longeAgora)
       const livreRua = s.modo === 'livre' && !s.dentro && !s.intro, noMapa = !!M.mapa && s.dentro && s.dentro.nome === 'mtMapa';
       if (I.ocupado) return;
-      if (m.ativa && I.etapa === 'fimTemporada') { if (noMapa) { M.ocupado = true; try { await api.preto(true, 400); await fechar(); hudDaCidade(false); api.liberar(); await api.preto(false, 400); } finally { M.ocupado = false; } } return; }   // a festa do título e a virada do ano são do serieb.js, na rua
+      if (m.ativa && I.etapa === 'fimTemporada') { if (noMapa || (M.lugar && s.modo === 'livre')) { M.ocupado = true; try { await api.preto(true, 400); await fechar(); hudDaCidade(false); api.liberar(); await api.preto(false, 400); } finally { M.ocupado = false; } } return; }   // a festa do título e a virada do ano são do serieb.js, na rua
       const deve = I.contratado && I.div === 'A';
       if (deve && (!m.ativa || m.clube !== I.k) && (livreRua || noMapa)) { if (noMapa) { M.ocupado = true; try { await api.preto(true, 300); await fechar(); } finally { M.ocupado = false; } } return ativar(I); }
       if (m.ativa && !deve && (I.contratado || I.etapa === 'semClube') && (livreRua || noMapa)) return desativar();
       if (!m.ativa || !I.contratado) return;
       if (m.ultDia !== d.dia) novoDia(I);
-      if (m.vila && m.vila !== d.dia) m.vila = null;                    // o dia na cidadezinha acabou
+      if (m.vila && m.vila !== d.dia && livreRua && !s.turno && !s.turnoPizza && !s.turnoMercado && !s.trabalhando) m.vila = null;   // o dia na cidadezinha acabou. (8.0.3) Só com ele livre na rua: dentro de uma loja, em cena ou no trabalho a noite continua sendo a da cidadezinha (senão ela congelava com ele lá dentro)
       if (livreRua && !m.vila) return abrirMapa();
       // (a guarda) ficou parado "em cena" na rua, sem ninguém cuidando dele (um erro no meio de uma viagem): o mapa volta sozinho
       if (!s.dentro && !m.vila && s.modo === 'cena' && !s.intro) { M.parado = (M.parado | 0) + 1; if (M.parado >= 10) { M.parado = 0; try { await api.preto(true, 200); } catch (e) { /* nada */ } return abrirMapa(); } } else M.parado = 0;
+      // (8.0.3) a FOME é daqui (o cidade.js não roda a dele para quem mora longe): 2 dias sem comer avisa; no 3º, a internação no hospital daqui
+      if (M.hosp && (noMapa || (M.lugar && s.modo === 'livre'))) {
+        const fm = M.hosp.fome();
+        if (fm) { M.ocupado = true; s.modo = 'cena'; api.UI().ctl.hidden = true; try { if (fm === 'aviso') await M.hosp.avisar(); else await M.hosp.internar(); } catch (e) { console.warn('[Metrópole] fome:', e); try { await api.preto(false, 200); } catch (e2) { /* nada */ } } finally { M.ocupado = false; const q = S(); if (q && q.dentro && q.dentro.nome !== 'mtMapa' && /^mt/.test(q.dentro.nome) && q.modo === 'cena') api.liberar(); } return; }
+      }
       if (noMapa) {
         if (I.fila > 0) { if (s.modo !== 'livre') s.modo = 'livre'; return; }                       // as mensagens do clube (serieb.js) precisam do modo livre
         if (s.modo === 'livre') { s.modo = 'cena'; api.UI().ctl.hidden = true; }
@@ -1668,6 +1726,7 @@
       if (nome === 'mtMapa') return montarMapa(A);
       if (nome === 'mtCasa') return construirCasa(A);
       if (nome === 'mtCT') return construirCT(A);
+      if (nome === 'mtHosp') return M.hosp ? M.hosp.construir(A) : null;
       return TEMA[nome] ? construirLoja(A, nome) : null;
     }
     function hudDaCidade(esconde) { if (!!M.hudOff === !!esconde) return; M.hudOff = !!esconde; try { api.esconderHud(!!esconde); } catch (e) { /* nada */ } }
@@ -1679,7 +1738,7 @@
       s.falantesExtra = s.falantesExtra || {}; M.falantes = [];
       for (const o of R.mtNpcs || []) {
         const A = o.par ? criarPar(o.par) : api.criarNPCFixo(api.apFixa(o.seed, o.fem ? 'F' : 'M'), !!o.fem, 1, o.cores || ['#5f6f7a', '#2a3a4a', '#f2f2ee', '#3a3a40']);
-        emPe(A, o.x, o.z, o.yaw); s.falantesExtra[o.id] = { A, nome: o.nome, voz: o.voz | 0 }; M.falantes.push(o.id);
+        if (o.senta) { sentarEm(A, o.x, o.z, o.senta, o.yaw); if (o.congela && A.poseFn === poseNada) A.poseFn = null; }   /* (8.0.4) congela: o figurante sentado vira 1 malha parado (o poseNada impede) */ else emPe(A, o.x, o.z, o.yaw); s.falantesExtra[o.id] = { A, nome: o.nome, voz: o.voz | 0 }; M.falantes.push(o.id);
         if (o.fn) R.mtAcoes.push({ x: o.ax != null ? o.ax : o.x, z: o.az != null ? o.az : o.z + 0.9, r: 1.3, txt: o.txt, fn: acao(o.fn) });
       }
     }
@@ -1692,7 +1751,7 @@
     // na cidadezinha (o dia de visita): o ônibus de volta, no ponto da avenida
     function alvos(v) {
       const m = mt(); if (!m.ativa || !m.vila || M.ocupado) return;
-      v.push({ x: api.PONTO.x + 2.2, z: api.PONTO.z, r: 2.2, txt: T(TX.vilaVolta), y: 2.6, fn: async () => { if (M.ocupado) return; M.ocupado = true; try { S().modo = 'cena'; api.UI().ctl.hidden = true; await api.preto(true, 500); passar(minViagem() / 60); m.vila = null; gravar(); } finally { M.ocupado = false; } await abrirMapa(); } });
+      v.push({ x: api.PONTO.x + 2.2, z: api.PONTO.z, r: 2.2, txt: T(TX.vilaVolta), y: 2.6, fn: async () => { if (M.ocupado) return; M.ocupado = true; let vai = false; try { S().modo = 'cena'; api.UI().ctl.hidden = true; const r = await card({ tit: T(TX.vilaVolta), txt: t(TX.viagem, dur(MIN_SEM), T(TX.onibus)) + '\n' + T(TX.vilaVoltaQ), ops: [{ t: T(TX.ir), pri: true }, { t: T(TX.cancelar) }] }); vai = r === 0; if (vai) { await api.preto(true, 500); passar(MIN_SEM / 60); m.vila = null; gravar(); } else api.liberar(); } finally { M.ocupado = false; } if (vai) await abrirMapa(); } });   // (8.0.3) a volta também é de ônibus (2 h)
     }
     function tick(dt) {
       const s = S(); if (!s || !s.dados) return; M.t += dt;
@@ -1711,10 +1770,14 @@
     }
     // (8.0.1) a pesca no mar (pescamar.js) usa a matemática e o pintor da pesca do lago (pesca.js): os dois chegam juntos
     try { Promise.all([Fases.carregar('pescamar'), Fases.carregar('pesca')]).then(([pm, pf]) => { if (pm && pm.criar && pf && pf._arte && pf._arte.comConjunto) M.mar = pm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, receber, passar, gravar, esconderJog, emPe, fundoCena, raiz, OFF, TXfakes: TX.fakes }, pf); }, (e) => console.warn('[Metrópole] pescamar.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a pesca no mar:', e); }
+    // (8.0.3) o hospital da cidade grande (hospitalMetro.js): o lugar 'mtHosp', a fome longe da cidadezinha e a internação
+    // (8.0.4) o interior das seis lojas (lojasMetro.js): planta, móveis e gente próprios de cada uma
+    try { Fases.carregar('lojasMetro').then((lm) => { if (lm && lm.criar) M.lojas = lm.criar({ K, sala, pronto, pxl, PISO, T, dd, mt, VEICULOS, modeloVeiculo, FN: FN_LOJA, PT, TXatend: TX.atend, semDe }); }, (e) => console.warn('[Metrópole] lojasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as lojas novas:', e); }
+    try { Fases.carregar('hospitalMetro').then((hm) => { if (hm && hm.criar) M.hosp = hm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, semGrana, passar, gravar, sala, pronto, pxl, PISO, K, fechar, info }); }, (e) => console.warn('[Metrópole] hospitalMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o hospital:', e); }
     function limpar() { try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }
     function devMudou() { M.erro = false; M.tLento = 0; }
-    return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, VEICULOS, CASAS, _M: M, _fns: { api, posicionarRotulos, abrirMapa, tocarPonto, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
+    return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { api, posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
   }
 
-  window.FutebolJS.registrarFase({ id: 'metropole', nome: 'Cidade grande', nucleoMinimo: '8.0.2', iniciar: async () => {}, criar });
+  window.FutebolJS.registrarFase({ id: 'metropole', nome: 'Cidade grande', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar });
 })();

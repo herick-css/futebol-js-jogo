@@ -1,6 +1,9 @@
 /* =====================================================================
    FUTEBOL JS · cidade.js · A CIDADEZINHA (arquivo SEPARADO do jogo.js, como fase1.js e fase2.js)
    ---------------------------------------------------------------------
+   (8.0.3) MORANDO NA CIDADE GRANDE (metropole.js) A CIDADEZINHA NÃO RODA: longeAgora() desliga a agenda do dia, o relógio daqui
+     (amanheceu, madrugada, aviso de dormir, fome e desmaio), a vida da rua e os módulos (veja o quadro, gancho). O iniciar abre o mapa
+     da cidade grande atrás do preto (S.metro.abrirDeInicio). chegarDeOnibus(): a visita de quem mora longe desce do ônibus da linha.
    NOVIDADES DA 6.6.19
      - TURMA DO NONATO: o dia do jogo vira às 5h, mas a agenda (dia sim, dia não, janelas que passam da meia-noite) é do calendário
        (diaCal): antes a sessão das 16h30 às 4h30 acabava à meia-noite. A turma mora na casa mais perto do campo, sai de casa com tempo
@@ -2855,6 +2858,7 @@
   const diaDeFutebol = () => fut().convidado && DIAS_FUTEBOL.includes(diaSemana());
   // segunda e quarta (depois do convite): a agenda do dia já nasce marcada
   function agendarHoje() {
+    if (longeAgora()) return;                                         // (8.0.3) morando na cidade grande: sem a missão do sintético nem a marca no chão
     const d = S.dados, f = fut();
     if (diaDeFutebol() && !(f.agenda && f.agenda.dia === d.dia)) f.agenda = { dia: d.dia, hora: horaDoFutebol(), feito: false };
     mostrarAgenda(); mostrarAgendaFutsal(); mostrarAgendaEncontro();   // terça e quinta: o futsal do Biel
@@ -6309,7 +6313,8 @@
   // (8.0.0) o que o metropole.js (a CIDADE GRANDE do Brasileirão A: o mapa, as viagens, os lugares, a casa, os veículos, os imóveis) usa daqui
   function apiMetro() {
     return Object.assign({}, apiSerieB(), apiCasas(), { virarDia, prepararDia, agendarHoje, tickHorario, H_POR_S, esconderHud, atributosJogador, diaSemana, levantar, gastoNaTela, ganhoNaTela, somDinheiro, mostrarDinheiro,
-      serieb: () => S.serieb || null, casasMod: () => S.casasMod || null, camera: () => camera, devLiberado: () => devLiberado, fecharDev, criarPessoa, sairDoLugar, entrarEm });
+      serieb: () => S.serieb || null, casasMod: () => S.casasMod || null, camera: () => camera, devLiberado: () => devLiberado, fecharDev, criarPessoa, sairDoLugar, entrarEm,
+      abrirFicha, painelFarmacia, PRECO_REMEDIO, chegarDeOnibus, mariposa, perdoarEncontros });   // (8.0.3) o hospital da cidade grande (a ficha e os remédios daqui) e a chegada de ônibus na visita
   }
   // (7.6.23) o que o vizinho.js (o Seu Alcimar) usa daqui
   function apiVizinho() {
@@ -6407,6 +6412,26 @@
     S.atoresExtra = S.atoresExtra || []; for (const o of O.obst) S.atoresExtra.push(o);
     S.col.push(O.col);                                                           // ninguém atravessa a lataria (o jogador e quem anda)
     Ls.O = O; posLinha(O); return O;
+  }
+  // (8.0.3) A VISITA de quem mora na cidade grande: ele CHEGA de ônibus. Atrás do preto o ônibus da linha já está parado no ponto; a tela
+  //   abre, a porta abre, ele desce para a calçada, o ônibus fecha e segue. Quem chama é o metropole.js (o botão "Ir para a cidadezinha").
+  async function chegarDeOnibus() {
+    const J = S.jog, d = S.dados, Ls = linhaS(); S.modo = 'cena'; UI.ctl.hidden = true; aviso('');
+    if (Ls.O) tirarLinha();
+    const p = { quem: 'jogador', tipo: 'desce', h: d.hora }, O = criarLinha(p), pt = portaLinha();
+    const mostrarJ = (v) => { try { J.m.raiz.visible = v; if (J.blob) J.blob.visible = v; } catch (e) { /* nada */ } };   // lá dentro do ônibus ele não aparece
+    if (J.sentado) levantar();
+    J.x = pt.x; J.z = pt.z - 0.15; J.y = 0.22; J.yaw = J.yawAlvo = -Math.PI / 2; J.andando = false; J.correndo = false;   // no degrau da porta, virado para a calçada
+    if (O) { O.x = xParadaLinha(); O.v = 0; O.estado = 'parado'; O.t = 0; O.porta = 0; posLinha(O); mostrarJ(false); }
+    S.cam.snap = true; tickJogador(0.016); atualizarCamera(0.016);
+    await preto(false, 600);
+    try {
+      if (O) { for (let i = 0; i < 40 && Ls.O === O && O.porta < 0.9; i++) await esperar(60); }
+      mostrarJ(true);
+      await andar(J, [[PONTO_LINHA.x, 7.6], [PONTO_LINHA.x + 1.6, PONTO_LINHA.z - 0.6]], 1.9);   // para a ponta leste do abrigo (a oeste o teto do abrigo tapa o boneco na câmera); a ação de voltar fica ali, mas pede confirmação
+      if (O && Ls.O === O) linhaFeito(p.quem, p.tipo, p.h);
+    } catch (e) { console.warn('[Cidade] chegada de ônibus:', e); mostrarJ(true); }
+    if (S && S.ativo) { perdoarEncontros(); mostrarDinheiro(false); liberar(); agendarHoje(); }
   }
   function tirarLinha() {
     const Ls = linhaS(), O = Ls.O; if (!O) return;
@@ -7436,7 +7461,7 @@
   //   1º encontro: restaurante, pizzaria ou a casa do jogador · 2º: a casa DELA (o convite chega de manhã no dia seguinte ao 1º,
   //   namoro.js) · 3º: você busca na casa dela e leva até o píer do lago · 4º em diante: o jantar em cortes, sem falas (namoro.js).
   //   d.encontroLucia = { lugar: 'restaurante' | 'pizzaria' | 'casa' | 'casaLucia' | 'lago' | 'jantar', dia, hora, liberado }
-  function encontroMarcado() { const d = S.dados, E = d.encontroLucia; if (E && E.dia < (d.dia || 1)) { if (!E.feito) d.encontroFaltou = Object.assign({}, E); d.encontroLucia = null; } return d.encontroLucia || null; }   // passou o dia sem ir: o bolo
+  function encontroMarcado() { const d = S.dados, E = d.encontroLucia; if (E && E.dia < (d.dia || 1)) { if (!E.feito && !longeAgora()) d.encontroFaltou = Object.assign({}, E); d.encontroLucia = null; } return d.encontroLucia || null; }   // passou o dia sem ir: o bolo
   // 1h depois da hora marcada sem aparecer: o BOLO.
   //   · antes do 1º encontro: ela fica magoada, −25 (a mensagem de sempre).
   //   · depois do 1º encontro, o 1º bolo: mensagem preocupada ("aconteceu alguma coisa?"). Mentir: ela acredita. Dizer que esqueceu:
@@ -8448,10 +8473,10 @@
   }
 
   // ------------------------------------------------------------------ HOSPITAL: a ficha médica (a saúde só aparece aqui)
-  function abrirFicha() {
+  function abrirFicha(sub) {                                           // (8.0.3) sub: quem confere (o hospital da cidade grande passa o texto dele)
     S.pausado = true; const F = UI.ficha, d = S.dados;
     F.querySelector('.cdTit').textContent = T('Ficha médica');
-    F.querySelector('.cdSub').textContent = T('A enfermeira confere como você está.');
+    F.querySelector('.cdSub').textContent = typeof sub === 'string' && sub ? sub : T('A enfermeira confere como você está.');
     F.querySelector('.cdBarras').innerHTML = ['saudavel', 'ativo'].map((e) => { const D = ESPECTROS[e], v = Espectros.valor(e); return '<div class="cdEixo"><span>' + T(D.polos[1]) + '</span><span></span><span>' + T(D.polos[0]) + '</span><div class="cdTrilho"><i style="left:' + (50 + v / 2) + '%"></i></div></div>'; }).join('');
     F.querySelector('.cdFrase').textContent = Espectros.frase(['saudavel', 'ativo']);
     const cond = [];
@@ -8905,7 +8930,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   function missaoBanho() { return S && S.dados && S.dados.precisaBanho ? T('Missão: tomar banho em casa.') : ''; }
   function textoMissoes() {
     let tn = ''; try { tn = S.torneios ? S.torneios.missao() : ''; } catch (e) { tn = ''; }   // os jogos dos torneios de hoje
-    const L = [S.missao, tn, missaoTrabalho(), missaoBanho()].filter(Boolean);
+    const L = longeAgora() ? [S.missao].filter(Boolean) : [S.missao, tn, missaoTrabalho(), missaoBanho()].filter(Boolean);   // (8.0.3) morando longe: sem o trabalho, o banho de casa e os torneios daqui
     return L.length ? L.join('\n') : T('Nenhuma missão por enquanto.');
   }
   // mudou o trabalho ou o banho (novo dia, turno feito, jogou bola, tomou banho): mostra a lista de novo
@@ -9108,6 +9133,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     d.hora += dt * H_POR_S; if (d.hora >= 24) d.hora -= 24;
     if (S.hRel != null && S.hRel >= 20 && d.hora < 4) virarDia();          // passou da meia-noite (andando o relógio ou pulando uns minutos: a sinuca do bar)
     S.hRel = d.hora;
+    if (longeAgora()) return;                                         // (8.0.3) a noite (dormir, madrugada) e a fome (aviso, internação) são do metropole.js
     if (ant < H_ACORDAR && d.hora >= H_ACORDAR) amanheceu();
     // (6.1.0/7.6.0) NOITE DE TRABALHO (mercado seg–sex até 22h; pizzaria qui–dom até 0h): sem o aviso das 21h (dormir às 22h). O aviso
     //   vem 1 h antes da hora de dormir da noite (regraNoite: mercado 0h, pizzaria 2h) e na hora de apagar (3h / 4h) ele vai sozinho
@@ -9145,6 +9171,26 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     return { dia: nd, emprego: e, dormir: R.dormir, apagar: R.apagar, acorda };
   }
   // O DIA VIRA À MEIA-NOITE (como no calendário). Quem ainda não dormiu continua no mesmo dia depois das 6h: dormir de madrugada só adianta as horas.
+  // (8.0.3) MORANDO NA CIDADE GRANDE (fora do dia de visita): a cidadezinha NÃO roda. Nada de missão do sintético, aviso de dormir, madrugada
+  //   no prédio, fome com desmaio no hospital daqui, ônibus, lojas, pedestres nem os módulos dos vizinhos: quem cuida da noite, da fome e
+  //   da internação é o metropole.js (o governo dele). Toda lógica nova da cidadezinha que dispara sozinha pergunta longeAgora() antes.
+  //   Só vale com o metropole.js e o serieb.js carregados e funcionando (sem eles a cidadezinha roda como antes: nunca fica congelada sem
+  //   ninguém cuidando) e enquanto a cidade grande está "no ar" (S.metro.noAr: na festa do título e no rebaixamento o mapa fecha e a rua volta).
+  const longeAgora = () => !!(S && S.dados && S.dados.metro && S.dados.metro.ativa && !S.dados.metro.vila && S.metro && S.serieb && !S.erroMetro && (!S.metro.noAr || S.metro.noAr()));
+  // encontros marcados para dias em que ele estava longe (não dava para ir): somem SEM bolo. Na chegada da visita e na volta para a Série B.
+  function perdoarEncontros() {
+    const d = S.dados, hoje = d.dia || 1;
+    if (d.encontroLucia && !d.encontroLucia.feito && d.encontroLucia.dia < hoje) d.encontroLucia = null;
+    if (d.encontroFaltou) d.encontroFaltou = false;
+    for (const k of ['julia', 'joao', 'rosa', 'carla', 'cadu', 'toninho', 'seuVal']) {
+      const o = d[k]; if (!o) continue;
+      if (o.encontro && !o.encontro.feito && o.encontro.dia < hoje) o.encontro = null;
+      for (const c of Object.keys(o)) { const q = /^convite(\d+)$/.exec(c); if (q && o[c] && typeof o[c] === 'object' && o[c].dia < hoje && !o['cena' + q[1]]) o[c] = null; }   // os convites de cena vencidos: o módulo convida de novo, sem a bronca
+    }
+    const v = d.seuVal;                                               // o seu Valdemar: a inauguração passou sem ele (sem falta) e o campeonato vai para o próximo sábado
+    if (v && v.reforma && !v.reforma.feita && v.reforma.inaug != null && hoje > v.reforma.inaug) { v.reforma.feita = true; v.reforma.feitaDia = hoje; v.reforma.convidado = false; }
+    if (v && v.camp && !v.camp.venceu && v.camp.dia < hoje) v.camp.dia = hoje + (((5 - diaSemana()) % 7 + 7) % 7 || 7);
+  }
   function virarDia() { const d = S.dados; d.dia = (d.dia || 1) + 1; prepararDia(d); setTimeout(() => { if (S && S.ativo) agendarHoje(); }, 600); }
   function amanheceu() { aviso(Tf('Amanheceu: {0}.', Calendario.longo(S.dados))); setTimeout(() => { if (S && UI && !UI.aviso.hidden) aviso(''); }, 3500); }   // (7.4.6) a data do calendário
   // 2h: ele se assusta, sai correndo para o prédio (a câmera fica parada) e o jogo corta para ele acordando no dia seguinte
@@ -10408,28 +10454,29 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         else if (S.trabalhando) tickHorario(dt);       // o relógio continua andando durante o expediente
         if (S.turno) tickTurno(dt);
         if (S.comeBoloJog) tickBoloJogador(dt);                          // (6.6.18) a fatia que a Lúcia levou na mesa dele
-        const longe = !!(S.dados.metro && S.dados.metro.ativa && !S.dados.metro.vila);   // (8.0.0) morando na cidade grande (fora do dia de visita): a cidadezinha fica em pausa (sem convites, ligações, encontros nem a rotina dos amigos)
+        const longe = longeAgora(); if (S.longeAnt && !longe) { try { perdoarEncontros(); } catch (e) { console.warn('[Cidade] encontros vencidos:', e); } } S.longeAnt = longe;   // (8.0.3) voltou a rodar a cidadezinha (visita, rebaixamento, festa): o que venceu enquanto ele estava longe some sem bolo, ANTES de qualquer módulo
+        // (8.0.0) morando na cidade grande (fora do dia de visita): a cidadezinha fica em pausa (sem convites, ligações, encontros nem a rotina dos amigos); (8.0.3) nem as lojas, os pedestres, as missões e os módulos da rua
         if (!longe) checarFaltaEncontro();
         tickCelular(dt); if (!longe) { tickConvite(dt); tickBiel(); tickJoao(); tickRacha(); }    // ; o Biel na quadra de futsal
-        if (!S.dentro || S.luciaPredio) tickEncontroPredio();
-        if (S.dentro && MESA_ENC[S.dentro.nome] && S.modo === 'livre' && !S.encontroRodando && encontroAgora(S.dentro.nome)) encontroComecaDentro().catch((e) => console.error(e));
+        if (!longe && (!S.dentro || S.luciaPredio)) tickEncontroPredio();
+        if (!longe && S.dentro && MESA_ENC[S.dentro.nome] && S.modo === 'livre' && !S.encontroRodando && encontroAgora(S.dentro.nome)) encontroComecaDentro().catch((e) => console.error(e));
         if (S.dentro && S.dentro.nome === 'cafeteria' && !S.turno && !luciaNoCafe() && S.modo === 'livre' && !S.fechandoCafe) { S.fechandoCafe = true; fecharCafe().finally(() => { if (S) S.fechandoCafe = false; }); }
         tickClima(dt); tickDev();                        // (6.2.3) dinheiro infinito
-        tickMissoesRotina(dt);                           // (7.2.1) trabalho e banho como missão
-        tickVida(dt); tickPortas(dt); tickLojas(dt); if ((S.tAg = (S.tAg || 0) - dt) <= 0) { S.tAg = 1; tickAgendaAcad(); } tickViagens();                    // (6.6.5) quem entra e sai das lojas (registro + viagens)
+        if (!longe) tickMissoesRotina(dt);               // (7.2.1) trabalho e banho como missão
+        if (!longe) { tickVida(dt); tickPortas(dt); tickLojas(dt); if ((S.tAg = (S.tAg || 0) - dt) <= 0) { S.tAg = 1; tickAgendaAcad(); } tickViagens(); }                    // (6.6.5) quem entra e sai das lojas (registro + viagens)
         tickComemoracao(dt); tickJogador(dt); tickPessoas(dt); tickVomito(dt);
-        if (S.mercado) S.mercado.tick(dt);                              // (5.3.1) depois do tickJogador: a pose de carregar caixa vale
-        if (S.pizzaria) S.pizzaria.tick(dt);                            // (6.1.0) idem (bicicleta, caixa de pizza, Carla e Mário)
-        if (S.bar) try { S.bar.tick(dt); } catch (e) { if (!S.erroBar) { S.erroBar = true; console.warn('[Cidade] bar:', e); } }
-        if (S.pagode) try { S.pagode.tick(dt); } catch (e) { if (!S.erroPagode) { S.erroPagode = true; console.warn('[Cidade] pagode:', e); } }   // (7.1.5) o bar, o e-mail do bicho e o capuz chegando
-        if (S.feira) try { S.feira.tick(dt); } catch (e) { if (!S.erroFeira) { S.erroFeira = true; console.warn('[Cidade] feira:', e); } }
-        if (S.cemiterio) try { S.cemiterio.tick(dt); } catch (e) { if (!S.erroCemit) { S.erroCemit = true; console.warn('[Cidade] cemitério:', e); } }   // (7.6.14) o cemitério   // (7.6.12) a feira de domingo na praça
-        if (S.esportiva) try { S.esportiva.tick(dt); } catch (e) { if (!S.erroEsp) { S.erroEsp = true; console.warn('[Cidade] esportiva:', e); } }   // (7.1.9) a prévia das comemorações, o Dedé e os clientes
-        if (S.restaurante) try { S.restaurante.tick(dt); } catch (e) { if (!S.erroRest) { S.erroRest = true; console.warn('[Cidade] restaurante:', e); } }   // (7.1.3) a Dona Cida, o Renan, os clientes e a chegada deles de manhã
-        if (S.academia) S.academia.tick(dt);                            // (6.2.0) idem (catracas, poses dos aparelhos, minigames)
-        if (S.cinema) try { S.cinema.tick(dt); } catch (e) { erroCinema(e); }                                // o Herick (na rua ou lá dentro), as cordas e a sessão
-        if (S.pesca) S.pesca.tick(dt);
-        if (S.barbearia) try { S.barbearia.tick(dt); } catch (e) { if (!S.erroBarb) { S.erroBarb = true; console.warn('[Cidade] barbearia:', e); } }
+        if (!longe && S.mercado) S.mercado.tick(dt);                              // (5.3.1) depois do tickJogador: a pose de carregar caixa vale
+        if (!longe && S.pizzaria) S.pizzaria.tick(dt);                            // (6.1.0) idem (bicicleta, caixa de pizza, Carla e Mário)
+        if (!longe && S.bar) try { S.bar.tick(dt); } catch (e) { if (!S.erroBar) { S.erroBar = true; console.warn('[Cidade] bar:', e); } }
+        if (!longe && S.pagode) try { S.pagode.tick(dt); } catch (e) { if (!S.erroPagode) { S.erroPagode = true; console.warn('[Cidade] pagode:', e); } }   // (7.1.5) o bar, o e-mail do bicho e o capuz chegando
+        if (!longe && S.feira) try { S.feira.tick(dt); } catch (e) { if (!S.erroFeira) { S.erroFeira = true; console.warn('[Cidade] feira:', e); } }
+        if (!longe && S.cemiterio) try { S.cemiterio.tick(dt); } catch (e) { if (!S.erroCemit) { S.erroCemit = true; console.warn('[Cidade] cemitério:', e); } }   // (7.6.14) o cemitério   // (7.6.12) a feira de domingo na praça
+        if (!longe && S.esportiva) try { S.esportiva.tick(dt); } catch (e) { if (!S.erroEsp) { S.erroEsp = true; console.warn('[Cidade] esportiva:', e); } }   // (7.1.9) a prévia das comemorações, o Dedé e os clientes
+        if (!longe && S.restaurante) try { S.restaurante.tick(dt); } catch (e) { if (!S.erroRest) { S.erroRest = true; console.warn('[Cidade] restaurante:', e); } }   // (7.1.3) a Dona Cida, o Renan, os clientes e a chegada deles de manhã
+        if (!longe && S.academia) S.academia.tick(dt);                            // (6.2.0) idem (catracas, poses dos aparelhos, minigames)
+        if (!longe && S.cinema) try { S.cinema.tick(dt); } catch (e) { erroCinema(e); }                                // o Herick (na rua ou lá dentro), as cordas e a sessão
+        if (!longe && S.pesca) S.pesca.tick(dt);
+        if (!longe && S.barbearia) try { S.barbearia.tick(dt); } catch (e) { if (!S.erroBarb) { S.erroBarb = true; console.warn('[Cidade] barbearia:', e); } }
         if (!longe && S.namoro) try { S.namoro.tick(dt); } catch (e) { if (!S.erroNam) { S.erroNam = true; console.warn('[Cidade] namoro:', e); } }
         if (!longe && S.fds) try { S.fds.tick(dt); } catch (e) { if (!S.erroFds) { S.erroFds = true; console.warn('[Cidade] fim de semana:', e); } }   // (7.6.12) a Lúcia no sábado e no domingo
         if (!longe && S.julia) try { S.julia.tick(dt); } catch (e) { if (!S.erroJulia) { S.erroJulia = true; console.warn('[Cidade] júlia:', e); } }
@@ -10442,8 +10489,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (S.metro) try { S.metro.tick(dt); } catch (e) { if (!S.erroMetro) { S.erroMetro = true; console.warn('[Cidade] metropole:', e); } }   // (8.0.0) a cidade grande
         if (!longe && S.vizMod) try { S.vizMod.tick(dt); } catch (e) { if (!S.erroViz) { S.erroViz = true; console.warn('[Cidade] vizinho:', e); } }   // (7.6.23) o Seu Alcimar (rua, praça, a revelação)
         if (S.casasMod) try { S.casasMod.tick(dt); } catch (e) { if (!S.erroCasas) { S.erroCasas = true; console.warn('[Cidade] casas:', e); } }   // (7.6.22) quem está em casa (com o jogador lá dentro)
-        if (S.varzea) try { S.varzea.tick(dt); } catch (e) { if (!S.erroVz) { S.erroVz = true; console.warn('[Cidade] várzea:', e); } }
-        if (S.torneios) try { S.torneios.tick(dt); } catch (e) { if (!S.erroTn) { S.erroTn = true; console.warn('[Cidade] torneios:', e); } }   // os torneios do sintético e do futsal   // o campeonato de várzea (olheiro, torcida, rodadas)
+        if (!longe && S.varzea) try { S.varzea.tick(dt); } catch (e) { if (!S.erroVz) { S.erroVz = true; console.warn('[Cidade] várzea:', e); } }
+        if (!longe && S.torneios) try { S.torneios.tick(dt); } catch (e) { if (!S.erroTn) { S.erroTn = true; console.warn('[Cidade] torneios:', e); } }   // os torneios do sintético e do futsal   // o campeonato de várzea (olheiro, torcida, rodadas)
         if (S.serieb) try { S.serieb.tick(dt); } catch (e) { if (!S.erroSb) { S.erroSb = true; console.warn('[Cidade] série B:', e); } }   // a peneira e a carreira profissional (ônibus, hábitos, rodadas)
         try { tickLinha(dt); } catch (e) { if (!S.erroLinha) { S.erroLinha = true; console.warn('[Cidade] ônibus da linha:', e); } }   // (7.6.18) o ônibus que leva e traz a Júlia e a Rosa
         if (!S.dentro) { tickCarros(dt); tickPortao(dt); tickBola(dt); if (S.treinoMod) { try { S.treinoMod.tick(dt); } catch (e) { if (!S.erroTreino) { S.erroTreino = true; console.warn('[Cidade] treino:', e); } } } else tickTreino(dt); tickPlantas(dt); }   // (6.6.16) o treino.js cuida da turma do Nonato
@@ -10589,6 +10636,18 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         try { await despedidaLucia(encFim); } catch (e) { console.error(e); if (S && S.fimRes) { S.paraFase2 = 'acordar'; S.fimRes(); } }
       } else {
         S.intro = true;
+        // (8.0.3) MORANDO NA CIDADE GRANDE (e fora do dia de visita): o mapa dela abre ATRÁS DO PRETO. A cidadezinha nem aparece (antes ele
+        //   saía do prédio, a tela escurecia e só então vinha o mapa) e não roda por baixo (longeAgora). Se o módulo não vier, segue como antes.
+        let direto = false;
+        if (dados.metro && dados.metro.ativa && dados.metro.vila !== dados.dia) {
+          for (let i = 0; i < 180 && S && S.ativo && !(S.metro && S.serieb && S.casasMod && S.interiores); i++) await new Promise((r) => setTimeout(r, 50));   // só os 4 módulos que o mapa usa (no máximo 9 s)
+          if (S && S.ativo && S.metro && S.metro.abrirDeInicio) {
+            S.portao.alvo = 0; S.portao.k = 0; tickPortao(1); S.intro = false;
+            try { direto = !!(await S.metro.abrirDeInicio()); } catch (e) { console.warn('[Cidade] abrir a cidade grande:', e); direto = false; }
+            if (!direto && S) S.intro = true;
+          }
+        }
+        if (!direto) {
         await aquecerCidade(mods);                                       // atrás do preto: módulos prontos, a rua já andando e a placa de vídeo carregada
         await preto(false, 1100);
         await andar(J, [[SPAWN.x, -3.7]], 1.9);
@@ -10600,6 +10659,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         agendarHoje();                                                   // segunda/quarta: futebol no sintético
         if (primeira) { aviso(Tf('Agora você tem dinheiro: {0} fakes.', dados.fakes)); await esperar(3200); }
         if ((dados.dia || 1) === 1) { aviso(T('Empurre o direcional até a borda para correr. Arraste a tela para girar a câmera.')); setTimeout(() => { if (S && UI) aviso(''); }, 5500); }   // só no 1º dia
+        }
       }
       await fim; paraFase2 = S.paraFase2 || false;
     } finally {
