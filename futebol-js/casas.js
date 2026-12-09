@@ -13,8 +13,14 @@
      jogador (namorando a Júlia, amigo, se ela gosta ou não dele) e só uma conversa por dia.
    DESEMPENHO: tudo o que é parado vai numa malha só (Geo), os quadros, pôsteres e etiquetas num atlas só (uma textura e uma malha),
      no máximo duas luzes por casa e nenhuma alocação por quadro na rotina (as rotas saem de uma grade feita uma vez por entrada).
+   (7.6.23) O APARTAMENTO 21 do SEU ALCIMAR (o vizinho do prédio; a rotina e as falas ficam no vizinho.js): entra pelo INTERFONE do
+     portão (o convite dos 60 corações: "Sobe. A porta tá encostada."). Um quarto-sala com a cama de solteiro atrás da meia-divisória,
+     a ESTANTE DOS TROFÉUS (dois Brasileiros, a Copa do Brasil, a bola da final, as luvas), a camisa 1 emoldurada, as medalhas, os
+     recortes de jornal ("GATO SECO FECHA O GOL"), a cozinha, a mesa de dois lugares, a poltrona com a TV de tubo e a janela onde ele
+     fuma. Na 1ª visita a cena da REVELAÇÃO é dele: cenaMorador(id, on) segura o morador parado (est 'cena') enquanto a cena roda e
+     K() dá os pontos da estante e do recorte para as câmeras. 45 malhas e 2 luzes.
    O cidade.js chama: criar(api) · tick(dt) · alvos(v) · alvosDentro(v) · tem(nome) · construir(nome, apiInt) · entrou(nome, R) ·
-     saiu(nome) · limpar().
+     saiu(nome) · limpar(). O vizinho.js chama: cenaMorador(id, on) · K().
    ===================================================================== */
 (function () {
   'use strict';
@@ -28,6 +34,7 @@
   const TX = {
     // o nome com o artigo (para encaixar nas frases)
     art: {
+      vizinho: X('o Seu Alcimar', 'Mr. Alcimar', 'don Alcimar', 'il signor Alcimar', 'M. Alcimar'),   // (7.6.23) o vizinho do 21 (vizinho.js)
       valdemar: X('o seu Valdemar', 'Mr. Valdemar', 'don Valdemar', 'il signor Valdemar', 'M. Valdemar'),
       carla: X('a Carla', 'Carla', 'Carla', 'Carla', 'Carla'),
       joao: X('o João', 'João', 'João', 'João', 'João'),
@@ -36,6 +43,7 @@
       julia: X('a Júlia', 'Júlia', 'Júlia', 'Júlia', 'Júlia'),
     },
     falar: {
+      vizinho: X('Falar com o Seu Alcimar', 'Talk to Mr. Alcimar', 'Hablar con don Alcimar', 'Parlare con il signor Alcimar', 'Parler à M. Alcimar'),
       valdemar: X('Falar com o seu Valdemar', 'Talk to Mr. Valdemar', 'Hablar con don Valdemar', 'Parla con il signor Valdemar', 'Parler à M. Valdemar'),
       carla: X('Falar com a Carla', 'Talk to Carla', 'Hablar con Carla', 'Parla con Carla', 'Parler à Carla'),
       joao: X('Falar com o João', 'Talk to João', 'Hablar con João', 'Parla con João', 'Parler à João'),
@@ -44,6 +52,7 @@
       julia: X('Falar com a Júlia', 'Talk to Júlia', 'Hablar con Júlia', 'Parla con Júlia', 'Parler à Júlia'),
     },
     entrar: {
+      casaVizinho: X('Interfone: apartamento 21', 'Intercom: apartment 21', 'Portero: departamento 21', 'Citofono: appartamento 21', 'Interphone : appartement 21'),
       casaValdemar: X('Entrar na casa do seu Valdemar', 'Go into Mr. Valdemar’s house', 'Entrar en la casa de don Valdemar', 'Entrare in casa del signor Valdemar', 'Entrer chez M. Valdemar'),
       casaCarla: X('Entrar na casa da Carla', 'Go into Carla’s house', 'Entrar en la casa de Carla', 'Entrare in casa di Carla', 'Entrer chez Carla'),
       casaJoao: X('Entrar na casa do João', 'Go into João’s house', 'Entrar en la casa de João', 'Entrare in casa di João', 'Entrer chez João'),
@@ -74,10 +83,22 @@
       porta: X('{0} está sentado no degrau, aqui na frente.|{0} está sentado no degrau, aqui na frente.', '{0} is sitting on the front step, right here.', '{0} está sentado en el escalón, aquí delante.', '{0} è seduto sul gradino, qui davanti.', '{0} est assis sur la marche, juste devant.'),
       varanda: X('{0} está na frente da casa agora.', '{0} is out in front of the house right now.', '{0} está frente a la casa ahora.', '{0} è davanti a casa adesso.', '{0} est devant la maison en ce moment.'),
     },
+    vzDorme: X('Ninguém atende no 21: a essa hora, {0} deve estar dormindo.', 'Nobody answers at 21: at this hour, {0} must be asleep.', 'Nadie contesta en el 21: a esta hora, {0} debe de estar durmiendo.', 'Nessuno risponde al 21: a quest\'ora {0} starà dormendo.', 'Personne ne répond au 21 : à cette heure, {0} doit dormir.'),   // (7.6.23)
     avoJa: X('A Dona Nazaré já conversou com você hoje. Ela está ocupada; volte amanhã.', 'Mrs. Nazaré already talked with you today. She’s busy; come back tomorrow.', 'Doña Nazaré ya conversó contigo hoy. Está ocupada; vuelve mañana.', 'Nonna Nazaré ha già parlato con te oggi. È occupata; torna domani.', 'Mamie Nazaré a déjà discuté avec toi aujourd’hui. Elle est occupée ; reviens demain.'),
   };
   // a 1ª fala do dia em cada canto da casa (depois vem a conversa normal do arquivo de cada um)
   const OI = {
+    // (7.6.23) o SEU ALCIMAR, no apartamento 21 (vizinho.js): a casa só abre depois do convite, então já é depois da revelação
+    vizinho: {
+      cafe: [X('Café forte, sem açúcar. Goleiro acorda antes do atacante.', 'Strong coffee, no sugar. A goalkeeper wakes up before the striker.', 'Café fuerte, sin azúcar. El arquero se despierta antes que el delantero.', 'Caffè forte, senza zucchero. Il portiere si sveglia prima dell’attaccante.', 'Café fort, sans sucre. Le gardien se réveille avant l’attaquant.')],
+      jornal: [X('Jornal de ontem. Leio atrasado de propósito: assim já sei quem tinha razão.', 'Yesterday’s paper. I read it late on purpose: that way I already know who was right.', 'Diario de ayer. Lo leo atrasado a propósito: así ya sé quién tenía razón.', 'Il giornale di ieri. Lo leggo in ritardo apposta: così so già chi aveva ragione.', 'Le journal d’hier. Je le lis en retard exprès : comme ça, je sais déjà qui avait raison.')],
+      estante: [X('Tirando o pó. Troféu junta poeira mais rápido que lembrança.', 'Dusting. Trophies gather dust faster than memories.', 'Sacando el polvo. Los trofeos juntan polvo más rápido que los recuerdos.', 'Tolgo la polvere. I trofei prendono polvere più in fretta dei ricordi.', 'Je fais la poussière. Les trophées prennent la poussière plus vite que les souvenirs.')],
+      cozinha: [X('Arroz, feijão e um bife. Comida de concentração. Nunca perdi o costume.', 'Rice, beans and a steak. Training-camp food. Never lost the habit.', 'Arroz, porotos y un bife. Comida de concentración. Nunca perdí la costumbre.', 'Riso, fagioli e una bistecca. Cibo da ritiro. Non ho mai perso l’abitudine.', 'Riz, haricots et un steak. La nourriture des mises au vert. Je n’ai jamais perdu l’habitude.')],
+      mesa: [X('Senta. Prato de goleiro: bastante e rápido, que o segundo tempo não espera.', 'Sit. Goalkeeper’s plate: plenty and fast, the second half won’t wait.', 'Siéntate. Plato de arquero: abundante y rápido, que el segundo tiempo no espera.', 'Siediti. Piatto da portiere: abbondante e veloce, il secondo tempo non aspetta.', 'Assieds-toi. Assiette de gardien : copieuse et rapide, la deuxième mi-temps n’attend pas.')],
+      janta: [X('Janta cedo. Depois, o jogo no Jairo. Ou a TV aqui mesmo, se o joelho reclamar.', 'Early dinner. Then the game at Jairo’s. Or the TV right here, if my knee complains.', 'Cena temprano. Después, el partido en lo de Jairo. O la tele acá mismo, si la rodilla se queja.', 'Cena presto. Poi la partita da Jairo. O la TV qui, se il ginocchio protesta.', 'Dîner tôt. Ensuite, le match chez Jairo. Ou la télé ici, si le genou se plaint.')],
+      tv: [X('Segunda divisão na TV. O futebol mais honesto que tem: ninguém joga pra câmera.', 'Second division on TV. The most honest football there is: nobody plays for the camera.', 'Segunda división en la tele. El fútbol más honesto que hay: nadie juega para la cámara.', 'Serie B in TV. Il calcio più onesto che ci sia: nessuno gioca per la telecamera.', 'La deuxième division à la télé. Le football le plus honnête qui soit : personne ne joue pour la caméra.')],
+      janela: [X('Fumo na janela pra fumaça não grudar nas camisas. Elas já aguentaram coisa demais.', 'I smoke at the window so the smoke doesn’t stick to the shirts. They’ve been through enough.', 'Fumo en la ventana para que el humo no se pegue a las camisetas. Ya aguantaron demasiado.', 'Fumo alla finestra perché il fumo non si attacchi alle maglie. Ne hanno già passate tante.', 'Je fume à la fenêtre pour que la fumée ne colle pas aux maillots. Ils en ont déjà assez vu.')],
+    },
     valdemar: {
       cafe: [X('Café de coador de pano, do jeito que a Cida fazia. Esse de máquina tem gosto de remédio.', 'Cloth-filter coffee, the way Cida used to make it. Machine coffee tastes like medicine.', 'Café de colador de tela, como lo hacía Cida. El de máquina sabe a remedio.', 'Caffè col filtro di stoffa, come lo faceva Cida. Quello della macchinetta sa di medicina.', 'Du café au filtre en tissu, comme le faisait Cida. Celui de la machine a un goût de médicament.')],
       cida: [X('Margarida da Zefa. A Cida dizia que rosa é flor de quem pede desculpa. Margarida é de quem gosta todo dia.', 'Daisies from Zefa. Cida used to say roses are for people apologizing. Daisies are for people who love you every day.', 'Margaritas de Zefa. Cida decía que la rosa es flor de quien pide perdón. La margarita es de quien quiere todos los días.', 'Margherite della Zefa. Cida diceva che la rosa è il fiore di chi chiede scusa. La margherita è di chi ti vuole bene ogni giorno.', 'Des marguerites de Zefa. Cida disait que la rose, c’est la fleur de ceux qui s’excusent. La marguerite, c’est pour ceux qui aiment tous les jours.'),
@@ -891,6 +912,98 @@
       return B;
     }
 
+    // ---------------------------------------------------------------- (7.6.23) O SEU ALCIMAR, o apartamento 21 (8 × 6,6), no prédio do jogador.
+    //   Um velho sozinho que foi goleiro do Glorioso da Estrela (vizinho.js): a ESTANTE de madeira escura com os dois troféus dourados do
+    //   Brasileiro, a taça prateada da Copa do Brasil, as medalhas, a bola de couro e as luvas velhas; em cima dela, a CAMISA 1 emoldurada
+    //   ("GATO SECO"); do lado, os RECORTES de jornal ("GATO SECO FECHA O GOL"). O resto é simples: a poltrona gasta de frente para a TV de
+    //   tubo, a mesinha com o cinzeiro, a mesa de dois lugares, a cozinha pequena, a janela onde ele fuma e, no quarto, a cama de solteiro
+    //   (nunca casou), o rádio-relógio e um par de luvas pendurado num prego.
+    const CASA_VZ = {
+      cama: { cama: 'cama', bx: -3.3, ap: { x: -2.35, z: -1.45 }, beira: { x: -2.85, z: -1.75, yaw: LESTE, h: 0.48 }, dorme: true },
+      cafe: { x: 3.0, z: -2.3, yaw: NORTE },
+      cozinha: { x: 3.5, z: -2.3, yaw: NORTE },
+      estante: { x: -0.3, z: -2.45, yaw: NORTE },
+      mesa: { x: 2.15, z: -1.0, yaw: LESTE, h: 0.5, ap: { x: 2.15, z: -0.38 } },
+      janta: { x: 2.15, z: -1.0, yaw: LESTE, h: 0.5, ap: { x: 2.15, z: -0.38 } },
+      jornal: { x: 1.36, z: 1.7, yaw: LESTE, h: 0.46, ap: { x: 2.15, z: 1.7 } },
+      tv: { x: 1.36, z: 1.7, yaw: LESTE, h: 0.46, ap: { x: 2.15, z: 1.7 } },
+      cochilo: { x: 1.36, z: 1.7, yaw: LESTE, h: 0.46, ap: { x: 2.15, z: 1.7 }, dorme: 'cochilo' },
+      janela: { x: 3.45, z: 0.25, yaw: LESTE },
+    };
+    function trofeu(B, x, y, z, k, cor, cor2) {                          // a taça: base preta, haste, a copa e as alças
+      B.box(0.22 * k, 0.1 * k, 0.22 * k, '#1c1c1f', x, y, z); B.box(0.16 * k, 0.04 * k, 0.16 * k, cor2, x, y + 0.1 * k, z);
+      prisma(B, x, z, 0.035 * k, y + 0.14 * k, y + 0.3 * k, cor, 6); prisma(B, x, z, 0.07 * k, y + 0.3 * k, y + 0.36 * k, cor, 8);
+      prisma(B, x, z, 0.12 * k, y + 0.36 * k, y + 0.56 * k, cor, 10); prisma(B, x, z, 0.135 * k, y + 0.56 * k, y + 0.6 * k, cor2, 10);
+      for (const s of [-1, 1]) { B.box(0.04 * k, 0.16 * k, 0.03 * k, cor2, x + s * 0.15 * k, y + 0.4 * k, z); B.box(0.05 * k, 0.03 * k, 0.03 * k, cor2, x + s * 0.13 * k, y + 0.55 * k, z); }
+    }
+    function construirVizinho(A) {
+      const B = obra(A, { W: 8, D: 6.6, fundo: 0x110e0c, dist: 6.2, baixo: '#8a8270', alto: '#dcd6c2', friso: '#4a3a2a', porta: '#4a3424', capacho: '#5a4a3a',
+        piso: { m: 1.0, d: (g, w, h) => { pxl(g, '#7a5a3a', 0, 0, w, h); for (let y = 0; y < h; y += 8) { pxl(g, '#6a4a2e', 0, y, w, 1); pxl(g, '#86643f', (y * 3) % w, y + 2, 9, 3); } pxl(g, '#5e4228', 11, 4, 1, 4); pxl(g, '#5e4228', 24, 20, 1, 4); } } });
+      divisoria(B, -1.3, 1.2, 2.2, { baixo: '#8a8270', alto: '#dcd6c2', friso: '#4a3a2a', batente: '#4a3424' });
+      const { x0, x1, z0 } = B;
+      // ---- O QUARTO: a cama de solteiro, o criado-mudo (o cinzeiro e o rádio-relógio), o guarda-roupa e as luvas velhas no prego
+      const cm = cama(B, { x: -3.3, z: -2.22, w: 0.95, l: 1.95, colcha: '#5a6a7a', dobra: '#e8e4d8', madeira: '#4a3424', cab: 0.95, trav: [{ dx: 0, cor: '#ece8dc', w: 0.6 }] });
+      criado(B, -2.5, -3.05, '#4a3424', (y) => { B.box(0.14, 0.03, 0.14, '#9aa0a6', -2.58, y, -3.05); B.box(0.03, 0.012, 0.01, '#e8742a', -2.55, y + 0.03, -3.05); B.box(0.16, 0.08, 0.08, '#2a2a2e', -2.4, y, -3.12); B.box(0.08, 0.03, 0.005, '#d83a2a', -2.4, y + 0.03, -3.078); });
+      guardaRoupa(B, x0 + 0.3, 0.9, LESTE, 1.2, 0.55, 2.0, '#4a3424');
+      B.box(0.04, 0.04, 0.04, '#9aa0a6', x0 + 0.03, 1.72, -0.62);                                                // o prego
+      for (const [dz, dy] of [[-0.1, 0], [0.08, -0.05]]) { B.box(0.05, 0.24, 0.17, '#e4dcc4', x0 + 0.06, 1.42 + dy, -0.62 + dz); B.box(0.052, 0.12, 0.13, '#3a64b8', x0 + 0.062, 1.47 + dy, -0.62 + dz); B.box(0.055, 0.05, 0.18, '#2a2a2e', x0 + 0.063, 1.38 + dy, -0.62 + dz); }   // as luvas (a palma azul e o punho preto)
+      tapete(B, -2.3, -2.0, 0.55, 1.1, (g, w, h) => { pxl(g, '#4a5a6a', 0, 0, w, h); pxl(g, '#5a6a7a', 2, 2, w - 4, h - 4); });
+      // ---- A ESTANTE DOS TROFÉUS (parede norte)
+      const EX = -0.3, EZ = z0 + 0.2, EW = 1.7, EH = 1.95, MAD = '#4a3020', MADC = '#5b3a22';
+      for (const s of [-1, 1]) B.box(0.05, EH, 0.38, MAD, EX + s * (EW / 2 - 0.025), 0, EZ);
+      B.box(EW, EH, 0.02, '#3a2418', EX, 0, z0 + 0.02);
+      // (7.6.24) só 4 tábuas (0.02, 0.5, 1.2 e o tampo 1.9): com 5, o vão era de 44 cm e as taças (60 cm) atravessavam a prateleira de cima
+      for (const y of [0.02, 0.5, 1.2, 1.9]) B.box(EW - 0.06, 0.04, 0.36, MADC, EX, y, EZ);
+      B.bloq(EX, EZ, EW, 0.4);
+      trofeu(B, EX - 0.42, 1.24, EZ + 0.02, 1.0, '#e8c040', '#f2d460');                                            // os dois do Brasileiro
+      trofeu(B, EX + 0.02, 1.24, EZ + 0.02, 0.92, '#e8c040', '#f2d460');         // topo das taças: 1.84 e 1.79 (o tampo começa em 1.9)
+      trofeu(B, EX + 0.5, 0.54, EZ + 0.02, 0.95, '#c9ced4', '#e4e8ec');                                              // a Copa do Brasil (prateada)
+      for (const [dx, c2] of [[0.48, '#1f7a4d'], [0.63, '#f2c230'], [0.78, '#1f7a4d']]) { B.box(0.035, 0.26, 0.012, c2, EX + dx, 2.36, z0 + 0.02); B.box(0.08, 0.08, 0.016, '#e8c040', EX + dx, 2.2, z0 + 0.025); B.box(0.04, 0.04, 0.02, '#f2d460', EX + dx, 2.2, z0 + 0.03); }   // as medalhas penduradas na parede, do lado da camisa (antes ficavam na frente das taças)
+      bola(B, EX + 0.08, 0.64, EZ, 0.1);                                                                           // a bola de couro da final
+      B.box(0.28, 0.2, 0.03, '#c9a43a', EX + 0.5, 1.24, EZ - 0.05); B.box(0.24, 0.16, 0.012, '#2f5a3a', EX + 0.5, 1.26, EZ - 0.03);   // o porta-retrato do time
+      for (const [dx, rz] of [[-0.48, 0.25], [-0.3, -0.2]]) { B.box(0.15, 0.06, 0.2, '#e4dcc4', EX + dx, 0.54, EZ); B.box(0.12, 0.03, 0.15, '#3a64b8', EX + dx, 0.6, EZ); void rz; }   // as luvas da final, deitadas
+      B.box(0.5, 0.012, 0.26, '#f4f0e0', EX - 0.1, 0.06, EZ + 0.02); B.box(0.5, 0.06, 0.24, '#d8d0b8', EX - 0.1, 0.07, EZ + 0.02);   // a pilha de jornais velhos embaixo
+      // a CAMISA 1 emoldurada, em cima da estante
+      quadro(B, 'N', EX, 2.32, 0.6, 0.5, (g, w, h) => {
+        pxl(g, '#1f3a2a', 0, 0, w, h); const cx = w / 2 | 0;
+        pxl(g, '#2f6a4a', cx - 9, 5, 18, 16); pxl(g, '#2f6a4a', cx - 14, 5, 5, 7); pxl(g, '#2f6a4a', cx + 9, 5, 5, 7);   // a camisa verde de goleiro, com as mangas
+        pxl(g, '#1c1c1f', cx - 3, 5, 6, 2); pxl(g, '#f4f4ec', cx - 9, 19, 18, 2);
+        texto(g, '1', cx, 13, 9, '#f4f4ec'); texto(g, 'GATO SECO', cx, 3, 3, '#f2d460');
+      }, { moldura: '#c9a43a', ppm: 60 });
+      // os RECORTES de jornal (do lado)
+      const RX = 1.0;
+      quadro(B, 'N', RX, 1.62, 0.72, 0.56, (g, w, h) => {
+        pxl(g, '#e8dcb8', 0, 0, w, h); pxl(g, '#d4c49a', 0, h - 3, w, 3);
+        texto(g, 'GATO SECO', w / 2, 4, 5, '#1c1c1f'); texto(g, 'FECHA O GOL', w / 2, 9, 4, '#1c1c1f');
+        pxl(g, '#8a8270', 3, 13, 15, 12); pxl(g, '#2f6a4a', 7, 16, 7, 5); pxl(g, '#c9926b', 9, 14, 3, 3); pxl(g, '#2f6a4a', 13, 15, 5, 2); pxl(g, '#f4f4ec', 16, 14, 2, 2);   // a foto: ele voando na bola
+        for (let i = 0; i < 6; i++) pxl(g, '#7a7a7a', 21, 14 + i * 2, w - 25, 1);
+      }, { ppm: 48 });
+      quadro(B, 'N', RX + 0.12, 0.98, 0.5, 0.36, (g, w, h) => { pxl(g, '#ece2c4', 0, 0, w, h); texto(g, 'GLORIOSO', w / 2, 3, 3, '#1c1c1f'); texto(g, 'CAMPEÃO!', w / 2, 8, 4, '#a8202a'); for (let i = 0; i < 4; i++) pxl(g, '#8a8a8a', 2, 12 + i * 1.5 | 0, w - 4, 1); }, { ppm: 48 });
+      // ---- A COZINHA (nordeste): a geladeira velha, o balcão com o coador e o fogão
+      geladeira(B, 1.95, '#e8e0c8', 1.6);
+      cozinha(B, 2.35, 3.95, { base: '#d8d0b8', tampo: '#6a5a4a', fogao: 3.5, pia: 2.75, armario: '#c8bca0' });
+      B.box(0.03, 0.3, 0.03, '#5b3a22', 2.88, 0.9, z0 + 0.3); B.box(0.03, 0.3, 0.03, '#5b3a22', 3.12, 0.9, z0 + 0.3); B.box(0.3, 0.03, 0.06, '#5b3a22', 3.0, 1.2, z0 + 0.3);   // o suporte do coador
+      B.box(0.12, 0.12, 0.12, '#f4f0e0', 3.0, 1.06, z0 + 0.3); B.box(0.12, 0.12, 0.12, '#3a3a40', 3.0, 0.9, z0 + 0.3);
+      B.box(0.2, 0.16, 0.16, '#9aa0a6', 3.5, 0.93, z0 + 0.25);                                                     // a panela no fogão
+      // a mesa de dois lugares
+      mesa(B, 2.9, -1.0, 0.8, 0.8, '#5b3a22');
+      cadeira(B, 2.15, -1.0, LESTE, '#5b3a22', '#7a5a3a'); cadeira(B, 3.65, -1.0, OESTE, '#5b3a22', '#7a5a3a');
+      B.box(0.12, 0.02, 0.12, '#9aa0a6', 3.05, 0.745, -1.2); B.box(0.24, 0.015, 0.3, '#ecebe2', 2.75, 0.745, -0.8);   // o cinzeiro e o jornal na mesa
+      // ---- A SALA: a poltrona gasta, a mesinha, a TV de tubo, a janela (o cinzeiro no peitoril) e o tapete
+      poltrona(B, { x: 1.3, z: 1.7, f: LESTE, cor: '#6a5a3a', cor2: '#7a6a48' });
+      B.box(0.4, 0.5, 0.4, '#4a3020', 1.3, 0, 2.6); B.box(0.42, 0.03, 0.42, '#3a2418', 1.3, 0.5, 2.6); B.bloq(1.3, 2.6, 0.42, 0.42);
+      B.box(0.12, 0.03, 0.12, '#9aa0a6', 1.2, 0.53, 2.52); B.box(0.02, 0.012, 0.06, '#f4f4ec', 1.22, 0.56, 2.5); B.box(0.1, 0.05, 0.04, '#2a2a2e', 1.42, 0.53, 2.7);   // o cinzeiro, a bituca e o maço
+      const tela = televisao(B, 3.72, 1.7, OESTE, { tipo: 'crt', corRack: '#4a3020' });
+      janela(B, 'L', 0.25, 1.0, { y0: 1.0, h: 0.95 });
+      B.box(0.12, 0.025, 0.12, '#9aa0a6', x1 - 0.1, 1.0, 0.45);                                                    // o cinzeiro no peitoril
+      tapete(B, 1.0, 0.45, 2.0, 1.3, (g, w, h) => { pxl(g, '#6a3a2a', 0, 0, w, h); pxl(g, '#8a5a3a', 2, 2, w - 4, h - 4); for (let x = 4; x < w - 4; x += 6) pxl(g, '#6a3a2a', x, 4, 2, h - 8); });
+      luz(B, 0xffd8a0, 0.7, 8, 0.8, 2.2, -0.6); luz(B, 0xffe0b0, 0.35, 5, -2.9, 2.1, -1.2);
+      B.K.tela = tela; B.K.cob = { cama: cobertor(B, -3.3, cm, 0.95, '#5a6a7a') }; B.K.camas = { cama: cm };
+      B.K.estante = { x: EX, z: z0 }; B.K.recorte = { x: RX, y: 1.62, z: z0 };
+      fecharAtlas(B); B.grupo.add(B.Gc.malha(A.MAT));
+      return B;
+    }
+
     // ================================================================ QUEM MORA ONDE: a rotina de casa (só vale com a pessoa em casa), a roupa, a conversa
     const pela = (L, h) => { for (const [ate, at] of L) if (h < ate) return at; return L[L.length - 1][1]; };
     const ROT_V = [                                                       // o seu Valdemar (0 = segunda ... 6 = domingo)
@@ -974,6 +1087,18 @@
           oi: (at) => (at === 'remedios' && mod('rosaMod') && mod('rosaMod').fase && mod('rosaMod').fase(dia()) === 'enfermeira' ? 1 : 0),
           conversar: (A) => { const rm = mod('rosaMod'); return rm && rm.conversar ? rm.conversar('casa', A) : null; } }],
       },
+      // (7.6.23) o apartamento 21 do SEU ALCIMAR (vizinho.js): o interfone fica do lado do portão do prédio do jogador; só abre depois do
+      //   convite dos 60 corações e com ele em casa e acordado (dormindo ou fora, ninguém atende). A 1ª visita é a revelação (vizinho.js).
+      casaVizinho: {
+        SP: CASA_VZ, montar: (A) => construirVizinho(A),
+        casa: () => ({ sx: -77.35, sz: -3.75, x: -77.35, z: -5.7 }),
+        visto: () => !!(dd().alcimar && dd().alcimar.oi), pode: () => !!(dd().alcimar && dd().alcimar.convite60), porta: () => portaVizinho(),
+        mor: [{ id: 'vizinho', fala: 'alcimar', voz: 4, nomeK: 'Seu Alcimar', fem: false, extra: { cabecao: 1.22 },
+          ap: () => { const vm = mod('vizMod'); return vm ? vm.ap() : { pele: '#c9926b', cabelo: '#9a9a9a', estilo: 2, rosto: 0, labio: 3 }; },
+          roupa: () => { const vm = mod('vizMod'); return vm ? vm.roupas.casa : [0, ['#e8e2d0', '#5a5f66', '#e8e2d0', '#e8e2d0']]; }, pijama: [9, ['#9aa8b8', '#6a7a8a', '#d8e0e8', '#d8e0e8']],
+          agora: (h) => { const vm = mod('vizMod'); return vm ? vm.agoraCasa(h) : null; }, onde: () => null, oi: () => 0,
+          conversar: (A) => { const vm = mod('vizMod'); return vm ? vm.conversar('casa', A) : null; } }],
+      },
       casaAvo: {
         SP: CASA_A, montar: (A) => { const j = dd().julia || {}; return construirAvo(A, { peneira: !!j.cena100 }); },
         casa: () => casaEsp('avoJulia'), visto: () => conhece('avoJulia'),
@@ -987,7 +1112,7 @@
             conversar: (A) => { const jm = mod('julia'); return jm && jm.cenas && jm.cenas.conversar ? jm.cenas.conversar('casa', A) : null; } }],
       },
     };
-    const OI_ID = { valdemar: OI.valdemar, carla: OI.carla, joao: OI.joao, rosa: OI.rosa, julia: { livro: OI.julia.livro, mesaJulia: OI.julia.mesa, ajuda: OI.julia.ajuda } };
+    const OI_ID = { vizinho: OI.vizinho, valdemar: OI.valdemar, carla: OI.carla, joao: OI.joao, rosa: OI.rosa, julia: { livro: OI.julia.livro, mesaJulia: OI.julia.mesa, ajuda: OI.julia.ajuda } };
 
     // ================================================================ O CAMINHO DENTRO DE CASA (uma grade de 20 cm, feita uma vez por entrada)
     const RAIO = 0.3;                                                     // o boneco com os braços tem ~0,9 de largura: as rotas passam a 30 cm de móveis e paredes
@@ -1031,7 +1156,7 @@
     function vestir(m, fala_) { const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra[m.D.fala] = { A: m.A, nome: T(m.D.nomeK), voz: m.D.voz }; void fala_; }
     function criarAtor(m, at, direto) {
       const D = m.D, P = m.C.def.SP[at], dorme = direto && P && P.dorme === true, R = dorme ? D.pijama : D.roupa();
-      const A = api.criarNPCFixo(D.ap(), D.fem, R[0], R[1]); A.tipo = 'casaNPC'; A.vel = 1.15; A.y = 0; A.casaRes = m; m.A = A;
+      const A = api.criarNPCFixo(D.ap(), D.fem, R[0], R[1], D.extra); A.tipo = 'casaNPC'; A.vel = 1.15; A.y = 0; A.casaRes = m; m.A = A;
       return A;
     }
     function largarProps(m) {
@@ -1062,7 +1187,14 @@
         case 'valdemar:cozinha': case 'rosa:cozinha': case 'avo:cozinha': pr('colher', 'D'); A.poseFn = poseMexe; break;
         case 'valdemar:mesa': case 'joao:mesa': case 'rosa:janta': { const [ax, az] = fr(0.36); naMesa('prato', ax, az, 0.745); A.poseFn = poseComeSent; pr('colher', 'D'); break; }
         case 'valdemar:lista': { const [ax, az] = fr(0.48), sy = Math.sin(P.yaw), cy = Math.cos(P.yaw); naMesa('papel', ax + sy * 0.2, az + cy * 0.2, 0.745); const o = propDe(C, 'caneta'); noCorpo(A, o, 0.48, 0.995, 0.25, 0.35); A.pC = o; A.poseFn = poseEscreveMesa; break; }   // a caneta presa no corpo, com a ponta no papel (embaixo da mão direita)
-        case 'valdemar:tv': pr('controle', 'D'); A.poseFn = poseControle; break;
+        case 'valdemar:tv': case 'vizinho:tv': pr('controle', 'D'); A.poseFn = poseControle; break;
+        case 'vizinho:cafe': pr('xicara', 'D'); A.poseFn = poseCafeEmPe; break;   // (7.6.23) o Seu Alcimar
+        case 'vizinho:cozinha': pr('colher', 'D'); A.poseFn = poseMexe; break;
+        case 'vizinho:mesa': case 'vizinho:janta': { const [ax, az] = fr(0.36); naMesa('prato', ax, az, 0.745); A.poseFn = poseComeSent; pr('colher', 'D'); break; }
+        case 'vizinho:jornal': { const o = propDe(C, 'jornal'); noCorpo(A, o, 0.38, 0.98, 0, 0.12); A.pC = o; A.poseFn = poseLivroSent; break; }
+        case 'vizinho:cochilo': A.poseFn = poseCochilo; break;
+        case 'vizinho:estante': pr('flanela', 'D'); A.poseFn = poseArranja; break;
+        case 'vizinho:janela': pr('cigarro', 'D'); A.poseFn = poseJanela; break;
         case 'valdemar:cochilo': A.poseFn = poseCochilo; break;
         case 'carla:janela': A.poseFn = poseJanela; break;
         case 'carla:cafe': case 'joao:cozinha': pr('xicara', 'D'); A.poseFn = poseCafeEmPe; break;
@@ -1090,6 +1222,7 @@
       }
       void direto;
     }
+    PROPS.flanela = () => { const g = G(); g.box(0.05, 0.12, 0.14, '#f2c230', 0, 0, 0); g.box(0.04, 0.06, 0.1, '#e8b020', 0.01, -0.08, 0.02); return grupoDe(g, -0.05); };   // (7.6.23) a flanela dos troféus
     PROPS.prato = () => { const g = G(); g.box(0.26, 0.02, 0.26, '#f4f4ec', 0, 0, 0); g.box(0.16, 0.04, 0.12, '#c8883a', 0, 0.02, 0); g.box(0.1, 0.03, 0.08, '#f4f0e0', 0.05, 0.02, 0.06); g.box(0.06, 0.025, 0.06, '#3a7a2a', -0.06, 0.02, -0.04); return grupoDe(g); };
     PROPS.papel = () => { const g = G(); g.box(0.16, 0.006, 0.22, '#f8f8f0', 0, 0, 0); for (let i = 0; i < 5; i++) g.box(0.1, 0.004, 0.01, '#3a3a6a', -0.01, 0.006, -0.07 + i * 0.03); return grupoDe(g); };
     PROPS.organizador = () => { const g = G(); g.box(0.36, 0.04, 0.12, '#7ac8e8', 0, 0, 0); for (let i = 0; i < 7; i++) g.box(0.04, 0.012, 0.03, ['#f4f4ec', '#f2c230', '#e86a9a'][i % 3], -0.15 + i * 0.05, 0.04, 0); g.box(0.08, 0.08, 0.05, '#f4f4ec', 0.12, 0, 0.12); g.box(0.08, 0.02, 0.052, '#2a64b8', 0.12, 0.05, 0.12); return grupoDe(g); };
@@ -1129,7 +1262,7 @@
         if (!quer) return;
         criarAtor(m, quer); const A = m.A, s = C.R.saida; A.x = s.x; A.z = s.z + 0.2; A.yaw = A.yawAlvo = NORTE; m.at = null; irPara(m, quer); return;   // chegou em casa com o jogador lá dentro
       }
-      const A = m.A; if (A.fala) { A.andando = false; return; }
+      const A = m.A; if (A.fala || m.est === 'cena') { A.andando = false; return; }   // (7.6.23) numa cena (a revelação do Seu Alcimar) o fala() do cidade.js zera o A.fala a cada fala
       if (m.est === 'indo') {
         if (passo(m, dt)) {
           A.andando = false;
@@ -1261,10 +1394,28 @@
     // ---- a porta (de fora): o aviso de cada situação, ou entra
     async function entrar(nome) {
       const D = DEF[nome], C = D.casa(); if (!C) return;
+      if (D.porta) return D.porta();                                       // (7.6.23) o interfone do Seu Alcimar
       const dono = D.mor[0];
       if (!D.pode()) { recado(tt(D.longe || TX.longe[dono.id])); return; }
       const h = hora(); if (!(M.forca && M.forca[dono.id] ? M.forca[dono.id] : dono.agora(h))) { const o = dono.onde(h); recado(comNome(o && TX.onde[o] ? TX.onde[o] : TX.fora, dono.id)); return; }
       await api.entrarEm({ nome, x: C.sx, z: C.sz, sai: Math.atan2(-(C.sz - C.z), 0) });
+    }
+    // (7.6.23) o INTERFONE do apartamento 21: fora ou dormindo, ninguém atende; sem o convite, ele resmunga e desliga; com o convite, "Sobe"
+    async function portaVizinho() {
+      const vm = mod('vizMod'), D = DEF.casaVizinho, C = D.casa(); if (!vm || !C) return;
+      const h = hora(), at = vm.agoraCasa(h), VT = vm.TX;
+      if (!at) { recado(T(VT.ninguem) + ' ' + comNome(vm.ondeTxt(h), 'vizinho')); return; }
+      if (at === 'cama' || at === 'cochilo') { recado(comNome(TX.vzDorme, 'vizinho')); return; }
+      if (!D.pode()) { recado(tt(VT.quemE)); return; }
+      recado(T(VT.sobe));
+      await api.entrarEm({ nome: 'casaVizinho', x: C.sx, z: C.sz, sai: -Math.PI / 2 });
+    }
+    // (7.6.23) uma cena com um morador (a revelação do Seu Alcimar): on = segura ele parado e sem objetos; off = volta para a rotina
+    function cenaMorador(id, on) {
+      const C = M.casa; if (!C) return null; const m = C.mor.find((q) => q.D.id === id); if (!m) return null;
+      if (on) { if (!m.A) return m; largarProps(m); if (m.cobAtual) { m.cobAtual.visible = false; m.cobAtual = null; } const A = m.A; A.fala = true; A.poseFn = null; A.sentado = false; A.y = 0; A.blob.visible = true; m.est = 'cena'; m.at = null; m.rota = null; return m; }
+      if (m.A) { m.A.fala = false; m.est = 'no'; m.at = null; irPara(m, m.D.agora(hora()) || 'sai'); }
+      return m;
     }
     function alvos(v) {
       const s = S(); if (!s || s.dentro || s.modo !== 'livre') return;
@@ -1282,7 +1433,9 @@
       for (const n of nomes) { const p = pt(SP[n]), c = celula(C.G, p.x, p.z); if (!livreG(C.G, c, null)) { const cx = C.G.X0 + (c % C.G.W + 0.5) * C.G.c, cz = C.G.Z0 + (Math.floor(c / C.G.W) + 0.5) * C.G.c, q = C.R.col.find((q) => cx > q.x0 - RAIO && cx < q.x1 + RAIO && cz > q.z0 - RAIO && cz < q.z1 + RAIO); out.push(n + ': o ponto de apoio está dentro de um móvel ' + JSON.stringify([+cx.toFixed(2), +cz.toFixed(2)]) + (q ? JSON.stringify([q.x0, q.x1, q.z0, q.z1].map((v) => +v.toFixed(2))) : ' (borda)')); } }
       return out;
     }
-    return { tick, alvos, alvosDentro, tem, construir, entrou, saiu, limpar, entrar, DEF, _M: M, _checar, _ds: () => ds() };
+    // (8.0.0) o KIT de obra (sala, móveis, atlas) emprestado para o metropole.js (a cidade grande) montar os lugares dele do mesmo jeito
+    const kit = { obra, divisoria, luz, prisma, cama, cobertor, criado, abajur, guardaRoupa, sofa, poltrona, cadeira, mesa, mesaRedonda, cozinha, geladeira, planta, quadro, tapete, televisao, janela, fecharAtlas, texto, pxl, rostoFoto, bola, mistura, escuro, clareia, fileiraLivros, pilha, bxL, bloqL, poseDeitado };
+    return { kit, tick, alvos, alvosDentro, tem, construir, entrou, saiu, limpar, entrar, DEF, cenaMorador, K: () => (M.casa ? M.casa.K : null), _M: M, _checar, _ds: () => ds() };
   }
 
   window.FutebolJS.registrarFase({ id: 'casas', nome: 'Casas', nucleoMinimo: '7.6.21', iniciar: async () => {}, criar });

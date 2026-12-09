@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '7.6.22';
+const VERSAO_JOGO = '8.0.0';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -1069,9 +1069,52 @@ function ajustarArea() {
   document.addEventListener('focusin', () => { zerar(); setTimeout(zerar, 0); setTimeout(zerar, 120); });
   if (window.visualViewport) window.visualViewport.addEventListener('scroll', zerar);
   const st = document.createElement('style');
-  st.textContent = 'html, body { overscroll-behavior: none; } #raizJogo { overscroll-behavior: none; overflow: clip; } @supports not (overflow: clip) { #raizJogo { overflow: hidden; } }';
+  // (7.6.24) #raizJogo FIXO e com touch-action: none (como o #sim-root do Super Lan Master). Antes ele era "absolute" e sem
+  //   touch-action: o touch-action do html/body não vale para o que está dentro dele, então no Safari (iPhone/iPad) arrastar o
+  //   dedo pela tela rolava a página — e, no iframe do Canva, a página de FORA —, a tela do jogo deslizava, "desgrudava" e
+  //   mudava de tamanho. Os menus que rolam por dentro (overflow auto) continuam rolando: eles têm o touch-action deles.
+  st.textContent = 'html, body { overscroll-behavior: none; } #raizJogo { position: fixed; touch-action: none; overscroll-behavior: none; overflow: clip; } @supports not (overflow: clip) { #raizJogo { overflow: hidden; } }';
   document.head.appendChild(st);
   zerar();
+})();
+
+// ---------------------------------------------------------------------
+// (7.6.24) TRAVA DO DEDO (Safari): o Safari do iPhone/iPad nem sempre obedece ao touch-action e ao overscroll-behavior, e
+//   dentro do iframe o arrasto que não rola nada "passa" para a página de fora (o Canva), que rola e estica (o overscroll).
+//   Aqui todo arrasto de dedo é cancelado (touchmove com preventDefault), MENOS quando ele rola de verdade um menu que tem
+//   para onde rolar naquela direção (listas, configurações, o celular) ou quando é num campo de texto / controle deslizante.
+//   Chegou ao fim da lista: o arrasto também é cancelado, para não emendar na página. A pinça (dois dedos) é sempre cancelada.
+//   Os toques, os botões, o joystick e os minigames usam pointer events, que continuam chegando normalmente.
+//   Desempenho: a lista dos menus roláveis sob o dedo é montada uma vez por toque (no touchstart), não a cada movimento.
+// ---------------------------------------------------------------------
+(function () {
+  const ROLA = /(auto|scroll|overlay)/;
+  let rolaveis = [], ux = 0, uy = 0, livre = false;
+  const campo = (t) => t && t.nodeType === 1 && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+  document.addEventListener('touchstart', (ev) => {
+    rolaveis = []; livre = campo(ev.target);
+    const t = ev.touches[0]; if (t) { ux = t.clientX; uy = t.clientY; }
+    for (let el = ev.target; el && el.nodeType === 1 && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      if (el === raizJogo) break;
+      const cs = getComputedStyle(el), y = ROLA.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1, x = ROLA.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1;
+      if (x || y) rolaveis.push({ el, x, y });
+    }
+  }, { passive: true, capture: true });
+  document.addEventListener('touchmove', (ev) => {
+    if (ev.touches.length > 1) { if (ev.cancelable) ev.preventDefault(); return; }
+    const t = ev.touches[0]; if (!t) return;
+    const dx = t.clientX - ux, dy = t.clientY - uy; ux = t.clientX; uy = t.clientY;
+    if (livre) return;
+    const vertical = Math.abs(dy) >= Math.abs(dx);
+    for (const r of rolaveis) {
+      const e = r.el;
+      if (vertical && r.y && ((dy > 0 && e.scrollTop > 0) || (dy < 0 && e.scrollTop + e.clientHeight < e.scrollHeight - 1))) return;
+      if (!vertical && r.x && ((dx > 0 && e.scrollLeft > 0) || (dx < 0 && e.scrollLeft + e.clientWidth < e.scrollWidth - 1))) return;
+    }
+    if (ev.cancelable) ev.preventDefault();
+  }, { passive: false, capture: true });
+  // a pinça do Safari (gesturestart/gesturechange: só existem no Safari) daria zoom na página de fora
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, (ev) => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
 })();
 
 // ---------------------------------------------------------------------

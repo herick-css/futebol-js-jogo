@@ -1461,7 +1461,7 @@
       const c = document.getElementById('nmChat'); if (c) c.remove();
       M.G = null; M.L = null; M.R = null; M.props = []; M.luzes = []; M.ocultos = []; M.roda = null; M.zona = null; M.rodando = false; M.livre = null; M.carinho = false;
     }
-    return { encontroLago, jantar, visitaCasa, entrouCasa, saiuCasa, alvosCasa, mensagemBolo, convite, tick, gesto, limpar, carinhoGrao, momentoCasa, _M: M, _criarGrao: criarGrao };
+    return { encontroLago, jantar, visitaCasa, entrouCasa, saiuCasa, alvosCasa, mensagemBolo, convite, tick, gesto, limpar, carinhoGrao, momentoCasa, _M: M, _criarGrao: criarGrao, _poseGrao: poseGrao };   // (8.0.0: o Grão se muda com a Lúcia para a cidade grande)
   }
 
   window.FutebolJS.registrarFase({ id: 'namoro', nome: 'Namoro', nucleoMinimo: '7.5.9', iniciar: async () => {}, criar });
