@@ -1011,7 +1011,7 @@
       placa(grupo, 3.4, null, fx1, -9.2, 0.62, zg + 0.07, 0, true); placa(grupo, 4.4, null, fx2, 3.9, 0.62, zg + 0.07, 0, true);
       let bus = null; try { bus = c.onibus && c.onibus(); if (bus) { bus.position.set(-15.5, 0, 2.4); grupo.add(bus); } } catch (e) { /* sem ônibus */ }
       return { grupo, bus, fundo: noite ? '#0b1322' : '#8ec5ea', luz: noite ? LUZ_NOITE : LUZ_DIA,
-        P: { jIni: [-12.5, 2.6], jRota: [[-9.4, 0.6]], jPara: [-0.7, 0.6], rep: [0.02, -0.12], porta: [[-0.7, 1.15], [10.6, 1.15], [10.6, -3.2], [10, -7.6]], publico: { z: [-2.75, -3.6], x: [-12, 8] },
+        P: { jIni: [-11.8, 4.0], jRota: [[-11.8, 4.6], [-9.0, 4.5], [-9.0, 0.6]], jPara: [-0.7, 0.6],   /* (8.0.7) desce pela porta (x -11,8; +z), sai do lado do ônibus, contorna a frente dele (até x -9,86) e só então vai para o tapete: antes nascia dentro do ônibus e atravessava a frente */ rep: [0.02, -0.12], porta: [[-0.7, 1.15], [10.6, 1.15], [10.6, -3.2], [10, -7.6]], publico: { z: [-2.75, -3.6], x: [-12, 8] },
           seg: [[5.2, -1.55, yawPara(-1, 0.5)], [-10.6, -1.4, yawPara(0.6, 1)]], foto: [[3.2, -1.65], [-4.4, -1.6]], extras: [[1.5, -1.5], [2.4, -1.35]] } };
     },
     // ---- a zona mista (depois do jogo): o túnel do gramado, o corredor com o painel atrás do jogador, o cordão da imprensa, os outros

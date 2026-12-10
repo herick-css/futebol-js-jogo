@@ -199,6 +199,13 @@
     // os torcedores
     fa1: X('{0}! {0}! Olha pra cá!', '{0}! {0}! Look over here!', '¡{0}! ¡{0}! ¡Mira para acá!', '{0}! {0}! Guarda qui!', '{0} ! {0} ! Regarde par ici !'), fa2: X('Faz um gol pra mim hoje, {0}!', 'Score one for me today, {0}!', '¡Haz un gol para mí hoy, {0}!', 'Fai un gol per me oggi, {0}!', 'Marque pour moi aujourd’hui, {0} !'),
     fa3: X('Meu filho só quer a camisa com o seu nome!', 'My kid only wants the shirt with your name!', '¡Mi hijo solo quiere la camiseta con tu nombre!', 'Mio figlio vuole solo la maglia con il tuo nome!', 'Mon fils ne veut que le maillot à ton nom !'), fa4: X('Eu vim de longe só pra te ver jogar!', 'I came a long way just to watch you play!', '¡Vine de lejos solo para verte jugar!', 'Sono venuto da lontano solo per vederti giocare!', 'Je suis venu de loin juste pour te voir jouer !'),
+    plVai: X('VAI, {0}!', 'GO, {0}!', '¡VAMOS, {0}!', 'FORZA, {0}!', 'ALLEZ, {0} !'), plCraque: X('CRAQUE!', 'SUPERSTAR!', '¡CRACK!', 'FUORICLASSE!', 'CRACK !'), plDeleg: X('ENTRADA DAS DELEGAÇÕES', 'TEAM ENTRANCE', 'ENTRADA DE DELEGACIONES', 'INGRESSO SQUADRE', 'ENTRÉE DES ÉQUIPES'),
+    fa5: X('Tira uma foto comigo, {0}? Só uma!', 'Take a picture with me, {0}? Just one!', '¿Te sacas una foto conmigo, {0}? ¡Solo una!', 'Fai una foto con me, {0}? Solo una!', 'Tu fais une photo avec moi, {0} ? Juste une !'),
+    fa6: X('Minha plaquinha ficou bonita? Fiz ontem à noite!', 'Does my sign look good? I made it last night!', '¿Te gusta mi cartelito? ¡Lo hice anoche!', 'Ti piace il mio cartello? L’ho fatto ieri sera!', 'Elle est jolie, ma pancarte ? Je l’ai faite hier soir !'),
+    fa7: X('A arquibancada inteira vai gritar o seu nome hoje!', 'The whole stand is going to chant your name today!', '¡Toda la tribuna va a gritar tu nombre hoy!', 'Tutta la curva oggi canterà il tuo nome!', 'Toute la tribune va scander ton nom aujourd’hui !'),
+    jg1: X('Valeu, gente! Hoje é por vocês!', 'Thanks, everyone! Today is for you!', '¡Gracias, gente! ¡Hoy es por ustedes!', 'Grazie a tutti! Oggi è per voi!', 'Merci, tout le monde ! Aujourd’hui, c’est pour vous !'),
+    jg2: X('Que plaquinha linda! Vou fazer um gol pra ela!', 'What a great sign! I’ll score one for it!', '¡Qué cartelito más lindo! ¡Voy a hacer un gol por él!', 'Che bel cartello! Faccio un gol per lui!', 'Quelle belle pancarte ! Je vais marquer pour elle !'),
+    jg3: X('Gritem bastante, que lá dentro dá pra ouvir!', 'Shout loud, we can hear it from inside!', '¡Griten fuerte, que desde adentro se escucha!', 'Urlate forte, da dentro si sente!', 'Criez fort, on vous entend de l’intérieur !'),
     torcida: X('Torcedor', 'Fan', 'Hincha', 'Tifoso', 'Supporter'), chegada: X('Na chegada ao estádio...', 'Arriving at the stadium...', 'Llegando al estadio...', 'All’arrivo allo stadio...', 'À l’arrivée au stade...'),
   };
   // o que quem mora junto fala em casa: [condição, fala] ('m' manhã, 'n' noite, 'j' dia de jogo, 'x' qualquer hora)
@@ -267,6 +274,7 @@
     const minViagem = () => { const v = meuVeic(); return v ? v.min : MIN_SEM; };
     const parAtual = () => { for (const [id, nome, f] of PARES) { try { if (api[f] && api[f]()) return { id, nome }; } catch (e) { /* módulo que não veio */ } } return null; };
     const parCasa = () => { const m = mt(), p = parAtual(); return p && m.parceiro === p.id ? p : null; };   // quem mora junto (e continua namorando)
+    const parJunto = () => { const p = parCasa(); return p && M.junto === p.id ? p : null; };   // (8.0.7) quem mora junto E foi junto nesta saída (M.junto, escolhido no cartão da viagem)
     const lugarTxt = (I) => { const L = I.lugar || { pais: 'BR', uf: '' }; return (L.uf && UF[L.uf] ? UF[L.uf] + ', ' : '') + T(PAIS[L.pais] || PAIS.BR); };
     const gravar = () => { try { api.gravar(dd().ponto || 'chegada'); } catch (e) { /* nada */ } };
     function passar(h) { const s = S(), d = dd(); let x = d.hora + h; while (x >= 24) { x -= 24; api.virarDia(); } d.hora = x; s.hRel = x; }
@@ -749,10 +757,15 @@
       try {
         if (e.off) { await avisoCard(T(TX.tarde), T(PT[k])); return; }
         const v = meuVeic(), min = aqui ? 0 : minViagem(), como = v ? v.nome : T(TX.metro) + ' / ' + T(TX.onibus) + ' / Udder';
-        const txt = aqui ? '' : t(TX.viagem, dur(min), como);
-        const r = await card({ tit: t(TX.irQ, T(PT[k])), txt, ops: [{ t: T(aqui ? TX.entrarAqui : TX.ir), pri: true }, { t: T(TX.cancelar) }] });
-        if (r !== 0) return;
+        const pc = parCasa(), cp = M.comp, sem = k === 'ct' || k === 'estadio' || k === 'vila';   // (8.0.7) no CT (e no estádio) ninguém de fora entra
+        const podeLevar = !!(pc && cp && !aqui && !sem && k !== 'casa' && ((m.onde || 'casa') === 'casa' || M.junto === pc.id));   // só quem está com ele (em casa ou junto)
+        const txt = (aqui ? '' : t(TX.viagem, dur(min), como)) + (pc && cp && k === 'ct' && !aqui ? '\n' + t(cp._tx.ficaCasa, pc.nome) : '');
+        const leva = m.levaPar !== false, ops = podeLevar ? [{ t: t(cp._tx.levar, pc.nome), sub: T(cp._tx.levarS), pri: leva }, { t: t(cp._tx.sozinho), pri: !leva }, { t: T(TX.cancelar) }] : [{ t: T(aqui ? TX.entrarAqui : TX.ir), pri: true }, { t: T(TX.cancelar) }];
+        const r = await card({ tit: t(TX.irQ, T(PT[k])), txt, ops });
+        if (podeLevar) { if (r !== 0 && r !== 1) return; M.junto = r === 0 ? pc.id : null; m.levaPar = r === 0; }
+        else { if (r !== 0) return; if (sem || !pc) M.junto = null; }   /* para casa: quem foi junto volta junto (e fica lá) */
         if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k === 'estadio' || k === 'vila' ? 'casa' : k; } else await api.preto(true, 300);
+        if (k === 'casa') M.junto = null;                                  // chegou em casa: cada um no seu canto (quem mora junto já está lá)
         if (k === 'estadio') { await diaDeJogo(); return; }
         if (k === 'pesca' && M.mar) {                                     // (8.0.1) a marina: a cena do píer com o menu (lojinha, píer, barco)
           gravar(); desmontarHud(); const r = await M.mar.hub();
@@ -779,7 +792,7 @@
         if (!ev.ok) { await avisoCard(ev.txt, T(TX.vilaIr)); return; }
         const r = await card({ tit: T(TX.vilaIr), txt: t(TX.viagem, dur(MIN_SEM), T(TX.onibus)) + '\n' + T(TX.vilaQ), ops: [{ t: T(TX.ir), pri: true }, { t: T(TX.cancelar) }] });
         if (r !== 0) return;
-        M.forcaModo = 'onibus'; try { await cenaViagem(null, 'vila', MIN_SEM); } finally { M.forcaModo = null; }
+        M.junto = null; M.forcaModo = 'onibus'; try { await cenaViagem(null, 'vila', MIN_SEM); } finally { M.forcaModo = null; }
         passar(MIN_SEM / 60); m.onde = 'casa'; m.vila = dd().dia; gravar();
         await fechar(); hudDaCidade(false);
         if (api.chegarDeOnibus) await api.chegarDeOnibus(); else { api.liberar(); await api.preto(false, 400); }
@@ -794,7 +807,7 @@
     }
     // ---- dormir: em casa (a cama) ou pelo botão do mapa. Antes das 22h30 conta como dormir cedo (o hábito do clube)
     function dormirAgora(semGravar) {   // (8.0.6) semGravar: o pulo de dias grava uma vez só, no fim
-      const d = dd(), m = mt(), cedo = d.hora >= 12 && d.hora <= 22.5, h0 = d.hora;
+      const d = dd(), m = mt(), cedo = d.hora >= 12 && d.hora <= 22.5, h0 = d.hora; M.junto = null;
       if (d.hora >= 4) passar(24 - d.hora + 7); else { d.hora = 7; S().hRel = 7; }
       d.sono = { horas: Math.round(((7 - h0 + 24) % 24) * 10) / 10, ok: cedo, dia: d.dia }; d.avisouDormir = false; m.onde = 'casa'; d.acordouHora = d.hora;   // (8.0.3) a hora em que acordou (a conta da fome: 12 h acordado sem comer); o virarDia do passar() gravava a hora de ANTES de dormir
       try { if (typeof Sono !== 'undefined') Sono.registrar(cedo ? 0 : 1, 'cidade grande'); } catch (e) { /* sem sono */ }
@@ -832,7 +845,7 @@
         if (r !== 0) return;
         let ok = false; try { ok = await Anuncios.filme(60, { nome: 'pular-para-o-jogo', tit: T(TX.irJogo), txt: T(TX.irJogoAd), fim: T(TX.irJogoFim) }); } catch (e) { console.warn('[Metrópole] anúncio:', e); }
         if (!ok || !S() || !S().dados) { await avisoCard(T(TX.irJogoSem), T(TX.irJogo)); return; }
-        await api.preto(true, 500);
+        await api.preto(true, 500); M.junto = null;
         const dia0 = dd().dia; let voltas = 0; while (dd().dia < J.dia && voltas++ < 90) diaCerto(); const pulados = dd().dia - dia0;
         let conf = (info() || {}).conf | 0; try { const sb = SB(); if (sb && sb.fecharHabitos) conf = sb.fecharHabitos() | 0; } catch (e) { /* nada */ }
         gravar(); M.infoCache = info(); pintarHud(); await api.esperar(350);
@@ -846,6 +859,9 @@
     const poseGuidao = (A, m) => { braco(m.bracoE, 1.28, 0.04, 0.04); braco(m.bracoD, 1.28, -0.04, 0.04); };
     const poseBarra = (A, m) => { braco(m.bracoD, 1.5, 0, 0.6); braco(m.bracoE, 0.05, -0.04, 0.2); };
     const poseTorce = (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; const k = Math.sin(A.tT * 6 + A.x) * 0.16; braco(m.bracoE, 2.85 + k, 0.3, 0); braco(m.bracoD, 2.85 - k, -0.3, 0); };   // os braços abertos para fora, por cima da cabeça
+    const poseAplaude = (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; const k = (Math.sin(A.tT * 8 + A.x) + 1) / 2; m.bracoE.rotation.set(-0.15 - 0.3 * k, 0, 1.2); m.bracoD.rotation.set(0.15 + 0.3 * k, 0, 1.2); usarCotovelo(m.bracoE, -0.6, 0.6); usarCotovelo(m.bracoD, 0.6, 0.6); };   // (8.0.7) palmas (as do autografos.js)
+    const poseCelular = (A, m) => { m.bracoD.rotation.set(0.1, 0, 2.2); usarCotovelo(m.bracoD, 0.35, 0.9); m.bracoE.rotation.set(0, 0, 0.1); };   // filmando com o celular no alto
+    const poseSelfie = (A, m) => { m.bracoD.rotation.set(0.5, 0, 2.3); usarCotovelo(m.bracoD, 0.3, 0.5); m.bracoE.rotation.set(-0.2, 0, 0.6); usarCotovelo(m.bracoE, -0.6, 1.0); };   // o braço esticado para a selfie
     const poseAceno = (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; braco(m.bracoD, 2.5, 0.5 + Math.sin(A.tT * 7) * 0.25, 0.3); braco(m.bracoE, 0.05, -0.04, 0.2); };
     const escuroC = (c) => { const k = K(); return k ? k.escuro(c) : c; };
     const poseNada = () => {};                                         // (quem tem pose própria não é congelado: senta de verdade)
@@ -1056,7 +1072,7 @@
     function montarSet(modo, V, op) {
       op = op || {};
       const A = M.apiInt, g = new A.Geo(), set = new THREE.Group(), J = S().jog, m = mt(), dia = !(dd().hora >= 18.6 || dd().hora < 5.6), noite = !dia, b = (w, h, d, c, x, y, z) => g.box(w, h, d, c, OFF + x, y, z);
-      const par = M.forcaPar != null ? (M.forcaPar ? (parCasa() || { id: 'lucia', nome: 'Lúcia' }) : null) : parCasa(), seed = semDe('via|' + (m.clube || 'x') + '|' + (op.dest || '')) + dd().dia, destino = op.dest ? T(PT[op.dest]).toUpperCase() : '';
+      const par = M.forcaPar != null ? (M.forcaPar ? (parCasa() || { id: 'lucia', nome: 'Lúcia' }) : null) : parJunto(), seed = semDe('via|' + (m.clube || 'x') + '|' + (op.dest || '')) + dd().dia, destino = op.dest ? T(PT[op.dest]).toUpperCase() : '';
       M.mapa.grupoPai.add(set); M.set = set; M.anim = []; M.caps = M.caps || [];
       const rolo = (o, v, C, i) => { o.position.set(OFF + (i ? -C : 0), 0, 0); set.add(o); M.anim.push({ o, v, lim: C, x0: OFF }); };
       const cidade = (o, v) => { for (let i = 0; i < 2; i++) rolo(faixaCidade(A, Object.assign({ C: 44, noite, seed: seed + i * 77, destino: i ? '' : destino }, o)), v, 44, i); if (!o.semLonge) for (let i = 0; i < 2; i++) rolo(faixaLonge(A, o.lado, o.zc + o.lado * 17, 60, seed + 9 + i, noite), v * 0.22, 60, i); };
@@ -1143,39 +1159,93 @@
       await api.preto(true, 300); desmontarHud(); M.mapa.raiz.visible = false;
       const modo = V ? V.tipo : (M.forcaModo || pk(['metro', 'onibus', 'udder']));
       montarSet(modo, V, { dest });
-      legenda((dest ? t(TX.rumo, T(PT[dest]), dur(min || 0)) + '\n' : '') + (V ? t(TX.naEstrada, V.nome) : T(modo === 'metro' ? TX.noMetro : modo === 'onibus' ? TX.noOnibus : TX.noUdder)));
+      const pj = parJunto(), fj = pj && M.comp ? M.comp.linha('viagem') : '';   // (8.0.7) quem foi junto comenta a viagem
+      legenda((dest ? t(TX.rumo, T(PT[dest]), dur(min || 0)) + '\n' : '') + (V ? t(TX.naEstrada, V.nome) : T(modo === 'metro' ? TX.noMetro : modo === 'onibus' ? TX.noOnibus : TX.noUdder)) + (fj ? '\n' + pj.nome + ': ' + fj : ''));
       await api.preto(false, 300); await api.esperar(3300); await api.preto(true, 300);
       desmontarSet(); legenda('');
     }
     // ---- O DIA DE JOGO: a chegada ao estádio (os torcedores com a placa do nosso nome), a partida (serieb.js) e a volta para o mapa
+    //   (8.0.7) A TORCIDA MAIS CHEIA: a fachada com o portão e a faixa do clube, o gradil com a faixa "VAI, NOME!", três fileiras de
+    //   torcedores (a da frente com plaquinhas variadas: o nome, o número, "VAI, NOME!", "CRAQUE!"; os de trás pulando, batendo palmas
+    //   e filmando com o celular, com flashes), as bandeiras balançando e papel picado caindo. O jogador vem pela calçada, para no meio,
+    //   acena, ouve dois torcedores, vai até o gradil para uma selfie (o flash) e entra pelo portão. Só roda quando o serieb.js não tem
+    //   outra chegada para hoje (o autógrafo ou a imprensa já mostram o ônibus chegando: chegar duas vezes não faz sentido).
     async function cenaTorcida(I) {
-      const A = M.apiInt, g = new A.Geo(), set = new THREE.Group(), J = S().jog, uni = I.time.uni || ['#c8202e', '#f4f4f0'], b = (w, h, d, c, x, y, z) => g.box(w, h, d, c, OFF + x, y, z);
+      const A = M.apiInt, g = new A.Geo(), set = new THREE.Group(), J = S().jog, uni = I.time.uni || ['#c8202e', '#f4f4f0'], c0 = uni[0], c1 = uni[1] || '#f4f4f0', b = (w, h, d, c, x, y, z) => g.box(w, h, d, c, OFF + x, y, z);
       M.mapa.grupoPai.add(set); M.set = set; M.anim = []; esconderJog(false);
-      b(18, 0.1, 9, '#9a9ea6', 0, -0.1, 0); b(18, 5.2, 0.4, uni[0], 0, 0, -3.4); for (let x = -8; x <= 8; x += 2) b(0.5, 5.2, 0.42, uni[1] || '#f4f4f0', x, 0, -3.39); b(18, 0.5, 0.5, '#2a2a2e', 0, 5.2, -3.4);
-      b(9, 0.06, 0.06, '#c9ced4', 0, 0.92, -0.9); b(9, 0.06, 0.06, '#c9ced4', 0, 0.5, -0.9); for (let x = -4.5; x <= 4.5; x += 1.5) b(0.07, 0.95, 0.07, '#c9ced4', x, 0, -0.9);
+      const noite = dd().hora >= 18.6 || dd().hora < 5.6, solto = []; fundoCena(noite ? '#0b1322' : '#8ec5ea');   // (geometrias e materiais fora do set: descartados no fim)
+      // o chão, a fachada (colunas, a faixa do clube, o portão escuro com o letreiro) e o gradil com os pedestais
+      b(30, 0.1, 14, '#9a9ea6', 0, -0.1, 0); b(30, 0.02, 2.4, '#b4b6ba', 0, 0, 1.4); b(30, 0.12, 0.2, '#7a7c80', 0, 0, 2.7);
+      b(30, 7, 0.5, '#a8a49c', 0, 0, -5.8); b(30, 0.9, 0.06, c0, 0, 3.8, -5.53); b(30, 0.16, 0.06, c1, 0, 4.7, -5.52); b(30, 0.16, 0.06, c1, 0, 3.64, -5.52);
+      for (let x = -12; x <= 12; x += 4) if (Math.abs(x - 7.5) > 2) b(0.7, 7, 0.4, '#948f86', x, 0, -5.45);
+      b(3, 3.1, 0.06, '#0a0b0d', 7.5, 0, -5.52); for (const s2 of [-1, 1]) b(0.3, 3.1, 0.3, '#5a5d63', 7.5 + s2 * 1.65, 0, -5.4); b(3.6, 0.3, 0.3, '#5a5d63', 7.5, 3.1, -5.4);
+      b(12.4, 0.06, 0.06, '#c9ced4', -0.6, 1.0, -0.9); b(12.4, 0.05, 0.05, '#c9ced4', -0.6, 0.3, -0.9);
+      for (let x = -6.8; x <= 5.6; x += 0.24) b(0.035, 0.98, 0.035, '#c9ced4', x, 0.03, -0.9);
+      for (let x = -6.8; x <= 5.6; x += 2.48) { b(0.08, 1.04, 0.08, '#9aa0a8', x, 0, -0.9); b(0.5, 0.04, 0.14, '#6c7178', x, 0.01, -0.9); }
+      for (const x of [-11, 11]) { b(0.16, 5.5, 0.16, '#5c6066', x, 0, 3.4); b(1.1, 0.12, 0.3, '#5c6066', x + (x < 0 ? 0.45 : -0.45), 5.4, 3.4); }
       set.add(g.malha(A.MAT));
-      const n = clamp(3 + Math.floor((I.gols | 0) / 3), 3, 7), nome = (typeof PERSONAGEM !== 'undefined' && (PERSONAGEM.nomeCamisa || PERSONAGEM.apelido || PERSONAGEM.nome)) || 'CRAQUE', fas = [];
-      for (let i = 0; i < n; i++) {
-        const F = figurante(720 + i, i % 2 === 1, [uni[0], '#2a2a2e', uni[1] || '#f4f4f0', '#3a3a40']), x = OFF - (n - 1) * 0.6 + i * 1.2; emPe(F, x, -1.3, SUL); F.poseFn = poseTorce; fas.push(F);
-        if (i % 2 === 0) {                                                // a placa com o nosso nome (segurada com as duas mãos, acima da cabeça)
-          const tx = api.texLetreiro(String(nome).toUpperCase(), i % 4 === 0 ? '#f4f4f0' : '#f2c230', '#c8202e', 1.1, 0.42), pl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.42), new THREE.MeshBasicMaterial({ map: tx }));
-          pl.position.set(x, 2.28, -1.12); set.add(pl); M.anim.push({ o: pl, pula: 1, y0: 2.28 });
-        }
+      const nome = (typeof PERSONAGEM !== 'undefined' && (PERSONAGEM.nomeCamisa || PERSONAGEM.apelido || PERSONAGEM.nome)) || 'CRAQUE', NOME = String(nome).toUpperCase(), num = (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.numero) || 10;
+      const placa = (txt, fundo, cor, w, h, x, y, z, ry) => { const tx = api.texLetreiro(txt, fundo, cor, w, h), pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, color: noite ? 0xd8d8d8 : 0xffffff })); pl.position.set(OFF + x, y, z); if (ry) pl.rotation.y = ry; set.add(pl); return pl; };
+      placa(t(TX.plVai, NOME), c0, c1, 4.2, 0.62, -2.4, 0.62, -0.86);              // a faixa amarrada no gradil
+      placa(T(TX.plDeleg), '#16181c', '#f2f2ee', 2.8, 0.4, 7.5, 3.5, -5.5);         // o letreiro do portão
+      // as bandeiras nos mastros, atrás da torcida
+      for (const [x, k] of [[-5.6, 0], [-1.2, 1], [3.2, 0]]) {
+        const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.95, 8, 1), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: k ? c1 : c0 }));
+        fl.position.set(OFF + x + 0.78, 3.7, -4.2); set.add(fl); const base = Float32Array.from(fl.geometry.attributes.position.array);
+        M.anim.push({ fn: () => { const P = fl.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const u = base[i * 3] + 0.75; P.setZ(i, Math.sin(u * 3.2 - M.t * 5 + x) * 0.1 * u); } P.needsUpdate = true; } });
       }
-      J.sentado = false; J.x = OFF - 4.6; J.z = 0.9; J.yaw = J.yawAlvo = LESTE; J.poseFn = null;
-      api.camCena({ px: OFF + 4.4, py: 2.0, pz: 3.4, tx: OFF - 0.6, ty: 1.4, tz: -1.0 }); legenda(T(TX.chegada));
+      { const g2 = new A.Geo(); for (const [x] of [[-5.6], [-1.2], [3.2]]) g2.box(0.06, 4.2, 0.06, '#b8bcc2', OFF + x, 0, -4.2); set.add(g2.malha(A.MAT)); }
+      // a torcida: a fileira da frente com as plaquinhas, a do meio (pulando, palmas, celular) e a de trás (quieta: vira 1 malha)
+      const n0 = clamp(8 + Math.floor((I.gols | 0) / 4), 8, 11), fas = [], cel = [];
+      const cores = (i) => (i % 3 === 2 ? [c1, '#2a2a2e', c0, '#3a3a40'] : [c0, '#2a2a2e', c1, '#3a3a40']);
+      const txtPl = [NOME, '#' + num, t(TX.plVai, NOME), T(TX.plCraque)];
+      for (let i = 0; i < n0; i++) {
+        const x = -5.9 + i * (11 / (n0 - 1)), F = figurante(720 + i, i % 2 === 1, cores(i)); emPe(F, OFF + x, -1.35 - (i % 2) * 0.08, SUL); fas.push(F);
+        if (i % 2 === 0) { F.poseFn = poseTorce; const k = (i / 2) % txtPl.length, pl = placa(txtPl[k], k % 2 ? '#f2c230' : '#f4f4f0', '#c8202e', 1.05, 0.4, x, 2.28, -1.15); M.anim.push({ o: pl, pula: 1, y0: 2.28 }); }
+        else F.poseFn = i % 4 === 1 ? poseAplaude : poseAceno;
+      }
+      const gCel = new THREE.BoxGeometry(0.03, 0.15, 0.08), mCel = new THREE.MeshLambertMaterial({ color: 0x1a1c22 }), mFlash = new THREE.SpriteMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+      solto.push(gCel, mCel, mFlash);
+      for (let i = 0; i < 9; i++) {
+        const x = -5.4 + i * 1.3 + (i % 2) * 0.2, F = figurante(760 + i, i % 3 === 0, cores(i + 1)); emPe(F, OFF + x, -2.25, SUL); fas.push(F);
+        if (i % 3 === 1) { F.poseFn = poseCelular; try { const c = new THREE.Mesh(gCel, mCel); c.position.set(0.05, -0.36, 0); F.m.bracoD.cotovelo.add(c); const fl = new THREE.Sprite(mFlash); fl.scale.set(0.35, 0.35, 1); fl.position.set(0.08, -0.45, 0.06); fl.visible = false; F.m.bracoD.cotovelo.add(fl); cel.push({ fl, prox: 0.5 + i * 0.37 }); } catch (e) { /* sem braço */ } }
+        else if (i % 3 === 0) F.poseFn = poseTorce;
+      }
+      for (let i = 0; i < 7; i++) { const F = figurante(790 + i, i % 2 === 0, cores(i)); emPe(F, OFF - 4.6 + i * 1.55, -3.1, SUL); fas.push(F); }   // (sem pose: congela)
+      M.anim.push({ fn: () => { for (const f of cel) { f.fl.visible = M.t > f.prox && M.t < f.prox + 0.09; if (M.t > f.prox + 0.09) f.prox = M.t + 0.6 + Math.random() * 1.6; } } });
+      // o papel picado (1 malha de pontos: 80 papeizinhos nas cores do clube caindo e voltando para cima)
+      { const N = 80, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), cA = new THREE.Color(c0), cB = new THREE.Color(c1), vel = [];
+        for (let i = 0; i < N; i++) { pos[i * 3] = OFF - 6.5 + Math.random() * 13; pos[i * 3 + 1] = Math.random() * 4.5; pos[i * 3 + 2] = -0.6 - Math.random() * 3; const cc = i % 2 ? cA : cB; col[i * 3] = cc.r; col[i * 3 + 1] = cc.g; col[i * 3 + 2] = cc.b; vel.push(0.5 + Math.random() * 0.6); }
+        const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.BufferAttribute(pos, 3)); gp.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const pts = new THREE.Points(gp, new THREE.PointsMaterial({ size: 0.07, vertexColors: true })); pts.frustumCulled = false; set.add(pts);
+        M.anim.push({ fn: (dt) => { const p = gp.attributes.position.array; for (let i = 0; i < N; i++) { const k = i * 3; p[k + 1] -= vel[i] * dt; p[k] += Math.sin(M.t * 2 + i) * dt * 0.25; if (p[k + 1] < 0.02) p[k + 1] = 4.2 + Math.random() * 0.5; } gp.attributes.position.needsUpdate = true; } }); }
+      // a cena: vem pela calçada (a câmera acompanha), as plaquinhas de perto, o aceno, duas falas, a selfie no gradil e o portão
+      J.sentado = false; J.x = OFF - 10; J.z = 1.3; J.yaw = J.yawAlvo = LESTE; J.poseFn = null;
+      api.camCena({ px: OFF - 2.5, py: 2.4, pz: 7.2, tx: OFF - 5.5, ty: 1.3, tz: -0.6 }); legenda(T(TX.chegada));
       await api.preto(false, 350);
-      await api.andar(J, [[OFF - 1.6, 0.9]], 1.6); J.yawAlvo = NORTE; J.poseFn = poseAceno; legenda('');
-      const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.mtFa = { A: fas[Math.floor(n / 2)], nome: T(TX.torcida), voz: 1 };
-      const L = [TX.fa1, TX.fa2, TX.fa3, TX.fa4].sort(() => Math.random() - 0.5).slice(0, 2);
+      const vem = api.andar(J, [[OFF - 1.0, 1.3]], 1.7);
+      await api.esperar(1800); legenda('');
+      api.camCena({ px: OFF + 1.6, py: 2.1, pz: 1.4, tx: OFF - 1.6, ty: 1.9, tz: -1.4 }); await api.esperar(2100);   // as plaquinhas de perto
+      api.camCena({ px: OFF + 3.4, py: 1.9, pz: 4.4, tx: OFF - 0.8, ty: 1.4, tz: -0.9 });
+      await vem; J.yawAlvo = NORTE; J.poseFn = poseAceno;
+      const s = S(); s.falantesExtra = s.falantesExtra || {}; const quem = fas[Math.floor(n0 / 2) - 1] || fas[0]; s.falantesExtra.mtFa = { A: quem, nome: T(TX.torcida), voz: 1 };
+      const L = [TX.fa1, TX.fa2, TX.fa3, TX.fa4, TX.fa5, TX.fa6, TX.fa7].sort(() => Math.random() - 0.5).slice(0, 2);
       for (const k of L) await api.fala('mtFa', t(k, nome));
+      // a selfie: vai até o gradil, vira de costas para a torcida, o celular do torcedor dispara
+      J.poseFn = null; await api.andar(J, [[quem.x + 0.25, -0.35]], 1.3); J.yawAlvo = SUL; quem.poseFn = poseSelfie;
+      api.camCena({ px: quem.x + 0.7, py: 1.85, pz: 2.9, tx: quem.x + 0.1, ty: 1.45, tz: -0.8 });
+      await api.esperar(700); for (const f of cel) f.prox = M.t + Math.random() * 0.3; try { api.som(); } catch (e) { /* sem som */ }
+      await api.fala('jog', t([TX.jg1, TX.jg2, TX.jg3][Math.floor(Math.random() * 3)], nome));
       try { Dialogo.esconder(); } catch (e) { /* nada */ }
-      await api.preto(true, 350); delete s.falantesExtra.mtFa; desmontarSet();
+      quem.poseFn = poseTorce; api.camCena({ px: OFF + 2.0, py: 2.3, pz: 5.2, tx: OFF + 5.5, ty: 1.4, tz: -3.0 });
+      const vai = api.andar(J, [[OFF + 6.4, 0.4], [OFF + 7.5, -1.2], [OFF + 7.5, -5.0]], 1.6); await api.esperar(2600);
+      await api.preto(true, 350); vai.catch(() => {}); delete s.falantesExtra.mtFa; desmontarSet(); for (const o of solto) o.dispose();
     }
     async function diaDeJogo() {                                        // (a tela já está preta e o HUD do mapa já saiu)
       const d = dd(), I = info(), Jg = I && I.jogo;
       if (!Jg || Jg.dia !== d.dia || d.hora > Jg.h + 0.2) { await fechar(); M.ocupado = false; await abrirMapa(); multar(I); await avisoCard(T(TX.atrasou), T(PT.estadio)); return; }
-      try { await cenaTorcida(I); } catch (e) { console.warn('[Metrópole] torcida:', e); desmontarSet(); }
+      let outra = null; try { outra = SB().chegadaHoje ? SB().chegadaHoje() : null; } catch (e) { outra = null; }   // (8.0.7) hoje o autógrafo ou a imprensa já mostram a chegada
+      if (!outra) try { await cenaTorcida(I); } catch (e) { console.warn('[Metrópole] torcida:', e); desmontarSet(); }
       await fechar();
       let res = null; try { res = await SB().jogarHoje(); } catch (e) { console.warn('[Metrópole] jogo:', e); }
       try { await api.preto(true, 10); } catch (e) { /* nada */ }
@@ -1801,12 +1871,14 @@
         if (o.fn) R.mtAcoes.push({ x: o.ax != null ? o.ax : o.x, z: o.az != null ? o.az : o.z + 0.9, r: 1.3, txt: o.txt, fn: acao(o.fn) });
       }
       if (nome === 'mtCT' && M.ctV) { try { M.ctV.entrou(R); } catch (e) { console.warn('[Metrópole] vida no CT:', e); } }
+      if (M.comp && nome !== 'mtCasa' && nome !== 'mtCT') { try { M.comp.entrarLugar(R, nome); } catch (e) { console.warn('[Metrópole] companhia:', e); } }   // (8.0.7) quem foi junto anda junto
     }
     function saiu(nome) {
       if (!/^mt[A-Z]/.test(nome)) return; const s = S();
       if (nome === 'mtMapa') { desmontarSet(); M.mapa = null; desmontarHud(); legenda(''); try { api.camCena(null); } catch (e) { s.camCena = null; } esconderJog(false); return; }
       if (nome === 'mtPesca' && M.mar) M.mar.sairLoja();
       if (nome === 'mtCT' && M.ctV) { try { M.ctV.saiu(); } catch (e) { console.warn('[Metrópole] vida no CT (saída):', e); } }
+      if (M.comp) { try { M.comp.sairLugar(); } catch (e) { /* nada */ } }
       M.lugar = null; for (const id of M.falantes || []) if (s.falantesExtra) delete s.falantesExtra[id]; M.falantes = []; M.temp = [];
     }
     // na cidadezinha (o dia de visita): o ônibus de volta, no ponto da avenida
@@ -1817,6 +1889,7 @@
     function tick(dt) {
       const s = S(); if (!s || !s.dados) return; M.t += dt;
       for (const a of M.anim) {
+        if (a.fn) { a.fn(dt); continue; }                              // (8.0.7) quem se mexe sozinho (bandeiras, flashes, papel picado)
         if (a.cap) {                                                    // o capacete entra na cabeça depois que o boneco assentou (dois quadros)
           if (a.n >= 0 && ++a.n > 2) { a.n = -1; const mm = a.P.m, cab = mm && mm.cabeca; if (cab && M.set) { cab.updateWorldMatrix(true, false); const v = new THREE.Vector3(); cab.getWorldPosition(v); M.set.updateWorldMatrix(true, false); M.set.worldToLocal(v); a.cap.position.copy(v); a.cap.visible = true; const cb = mm.cabelo && mm.cabelo.visible ? mm.cabelo : null; if (cb) cb.visible = false; M.caps.push({ o: a.cap, cab: cb }); } }
           continue;
@@ -1827,18 +1900,21 @@
       if (M.gato && M.lugar === 'mtCasa') { try { s.namoro._poseGrao(M.gato, dt); } catch (e) { M.gato = null; } }
       if (M.mar) { M.mar.tick(dt); if (M.lugar === 'mtPesca') M.mar.tickLoja(dt); }
       if (M.ctV && M.lugar === 'mtCT') M.ctV.tick(dt);
+      if (M.comp && M.lugar) { try { M.comp.tick(dt); } catch (e) { if (!M.erroComp) { M.erroComp = true; console.warn('[Metrópole] companhia:', e); } } }
       if (M.mapa) tickMapa(dt);
       if ((M.tLento -= dt) <= 0) { M.tLento = 0.5; governar().catch((e) => { M.ocupado = false; if (!M.erro) { M.erro = true; console.warn('[Metrópole] governo:', e); } }); }
     }
     // (8.0.1) a pesca no mar (pescamar.js) usa a matemática e o pintor da pesca do lago (pesca.js): os dois chegam juntos
-    try { Promise.all([Fases.carregar('pescamar'), Fases.carregar('pesca')]).then(([pm, pf]) => { if (pm && pm.criar && pf && pf._arte && pf._arte.comConjunto) M.mar = pm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, receber, passar, gravar, esconderJog, emPe, fundoCena, raiz, OFF, TXfakes: TX.fakes }, pf); }, (e) => console.warn('[Metrópole] pescamar.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a pesca no mar:', e); }
+    try { Promise.all([Fases.carregar('pescamar'), Fases.carregar('pesca')]).then(([pm, pf]) => { if (pm && pm.criar && pf && pf._arte && pf._arte.comConjunto) M.mar = pm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, receber, passar, gravar, esconderJog, emPe, fundoCena, raiz, OFF, TXfakes: TX.fakes, comp: () => M.comp }, pf); }, (e) => console.warn('[Metrópole] pescamar.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a pesca no mar:', e); }
+    // (8.0.7) quem mora junto pode ir junto (companhia.js): as falas de cada um, o balão e o andar junto nos lugares
+    try { Fases.carregar('companhia').then((cm) => { if (cm && cm.criar) M.comp = cm.criar({ api, M, T, t, dd, criarPar, parCasa, acao }); }, (e) => console.warn('[Metrópole] companhia.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a companhia:', e); }
     // (8.0.3) o hospital da cidade grande (hospitalMetro.js): o lugar 'mtHosp', a fome longe da cidadezinha e a internação
     // (8.0.4) o interior das seis lojas (lojasMetro.js): planta, móveis e gente próprios de cada uma
     try { Fases.carregar('lojasMetro').then((lm) => { if (lm && lm.criar) M.lojas = lm.criar({ K, sala, pronto, pxl, PISO, T, dd, mt, VEICULOS, modeloVeiculo, FN: FN_LOJA, PT, TXatend: TX.atend, semDe }); }, (e) => console.warn('[Metrópole] lojasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as lojas novas:', e); }
     // (8.0.6) a vida dentro do CT (ctVida.js): os colegas, as falas, a sala de troféus e o refeitório com a cena de comer
     try { Fases.carregar('ctVida').then((cv) => { if (cv && cv.criar) M.ctV = cv.criar({ api, M, T, t, fx, dd, card, avisoCard, comerNome: (nome, sd, en) => comer(nome, sd, en), SB, info, Fases, acao, K, FALAS: FALAS_COLEGA, fallbackCardapio: (p) => cardapioCT(p) }); }, (e) => console.warn('[Metrópole] ctVida.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a vida no CT:', e); }
     try { Fases.carregar('hospitalMetro').then((hm) => { if (hm && hm.criar) M.hosp = hm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, semGrana, passar, gravar, sala, pronto, pxl, PISO, K, fechar, info }); }, (e) => console.warn('[Metrópole] hospitalMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o hospital:', e); }
-    function limpar() { try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }
+    function limpar() { try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.comp) M.comp.sairLugar(); } catch (e) { /* nada */ } M.junto = null; try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }
     function devMudou() { M.erro = false; M.tLento = 0; }
     return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { api, posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
   }

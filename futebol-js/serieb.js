@@ -2250,9 +2250,11 @@
     // titular ou banco no próximo jogo (e quando entra, se for do banco)
     function escalacao() {
       const P = pro(), c = P.conf == null ? CONF0 : P.conf;
+      if (M.forcarEntra != null) { const e = M.forcarEntra; M.forcarEntra = null; return { titular: false, entra: e }; }   // (8.0.7) testes: entrar do banco num minuto escolhido
       if (c >= 80) return { titular: true, motivo: 'sempre' };
       if (c >= 50 && (P.manter || P.chance)) return { titular: true, motivo: P.manter ? 'manteve' : 'chance' };
       const r = Math.random();
+      if (c >= 35 && Math.random() < 0.12) return { titular: false, entra: Math.round(26 + r * 16) };   // (8.0.7) às vezes um titular se machuca e ele entra ainda no 1º tempo
       return { titular: false, entra: Math.round(c < 35 ? 72 + r * 10 : c < 50 ? 62 + r * 10 : 55 + r * 9) };
     }
     // ---- os HÁBITOS (segunda, quarta, sexta e domingo): treinar, comer saudável, dormir cedo
@@ -2743,6 +2745,18 @@
         vistos: ((P.autog && P.autog.vistos) || []).slice(), onibus: () => modeloOnibus(t),
         numero: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.numero) || 10, nomeCamisa: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || nomeJ() };
     }
+    // (8.0.7) QUEM FAZ A CHEGADA DE HOJE, decidido uma vez: o autógrafo ou a imprensa de antes (os dois mostram o ônibus chegando) ou
+    //   ninguém (aí o metropole.js mostra a torcida com as plaquinhas). Antes a torcida rodava e depois o ônibus chegava de novo.
+    function chegadaHoje() {
+      const pv = proximaVaga(), d = dados(); if (!pv || pv.v.dia !== d.dia) return null;
+      if (M.chegPre && M.chegPre.dia === d.dia && M.chegPre.h === pv.v.h) return M.chegPre.tipo;
+      const P = pro(), A = (P.autog = P.autog || { vistos: [], ult: -9, n: 0 }), nJ = (P.est && P.est.j) | 0;
+      const aut = !!(api.entrarLugarExtra && clube()) && Math.random() < (A.ult === nJ - 1 ? 0.15 : 0.4);
+      let im = null; try { im = decidirImprensa(pv, jogoNosso(temp(), pv.v)); } catch (e) { im = null; }
+      if (im === 'antes' && aut) im = 'depois';
+      M.chegPre = { dia: d.dia, h: pv.v.h, aut, im, tipo: aut ? 'autografo' : im === 'antes' ? 'imprensa' : null };
+      return M.chegPre.tipo;
+    }
     async function chegadaEstadio(pv, jn, forcar) {
       const P = pro(), A = (P.autog = P.autog || { vistos: [], ult: -9, n: 0 }), nJ = (P.est && P.est.j) | 0;
       if (!forcar && Math.random() >= (A.ult === nJ - 1 ? 0.15 : 0.4)) return null;
@@ -2857,8 +2871,9 @@
       const v = pv.v, T0 = temp(), jn = jogoNosso(T0, v), P = pro(), d = dados(), nosso = P.clube, adv = jn.c === nosso ? jn.f : jn.c;
       d.hora = Math.max(d.hora, v.h - 0.3);
       imp().aposta = null;                                                 // (7.6.20) uma entrevista de antes que ficou de um dia que quebrou não vale para este
-      let autog = null; try { autog = await chegadaEstadio(pv, jn); } catch (e) { console.warn('[Brasileirão B] chegada no estádio:', e); }   // (7.6.19) às vezes um torcedor pede autógrafo
-      let momento = null; try { momento = M.forcarImprensa || decidirImprensa(pv, jn); M.forcarImprensa = null; } catch (e) { momento = null; }   // (7.6.20) a imprensa: antes ou depois
+      const pre = M.chegPre && M.chegPre.dia === dados().dia && M.chegPre.h === v.h ? M.chegPre : null; M.chegPre = null;   // (8.0.7) o que o chegadaHoje já decidiu
+      let autog = null; if (!pre || pre.aut) try { autog = await chegadaEstadio(pv, jn, pre ? true : undefined); } catch (e) { console.warn('[Brasileirão B] chegada no estádio:', e); }   // (7.6.19) às vezes um torcedor pede autógrafo
+      let momento = null; try { momento = M.forcarImprensa || (pre ? pre.im : decidirImprensa(pv, jn)); M.forcarImprensa = null; } catch (e) { momento = null; }   // (7.6.20) a imprensa: antes ou depois
       if (momento === 'antes' && autog) momento = 'depois';                // nunca junto com o autógrafo
       if (momento === 'antes') try { const cx = ctxImprensa(pv, jn, 'antes', null); aplicarImprensa(await cenaImprensa(cx), cx, null, false); } catch (e) { console.warn('[Brasileirão B] imprensa (antes):', e); }
       api.sairParaPartida();
@@ -2866,12 +2881,14 @@
       await telaPreJogo(v, jn, esc);
       let sim = { placar: [0, 0], gols: [], min: 0 };
       if (!esc.titular) sim = await assistirDoBanco(v, jn, esc.entra);
-      const duracao = esc.titular ? DUR_JOGO : Math.max(80, Math.round(DUR_JOGO * (90 - esc.entra) / 90));
+      // (8.0.7) do banco: a partida tem a duração inteira e começa no tempo e no minuto em que ele entra (no 2º tempo não roda o 1º);
+      //   o relógio que sobra é proporcional ao que falta do tempo, com o mínimo de 30 s
+      const duracao = DUR_JOGO, meio = DUR_JOGO / 2, inicio = esc.titular ? null : esc.entra >= 45 ? { tempo: 2, clock: Math.max(30, Math.round(meio * (90 - esc.entra) / 45)) } : { tempo: 1, clock: Math.max(30, Math.round(meio * (45 - esc.entra) / 45)) };
       const cfg = cfgJogo(v, jn, { duracao });
       if (!esc.titular) cfg.competicao.nome = cfg.competicao.nome + ' · ' + Tf('você entra aos {0}\'', esc.entra);
       let r = null;
       try {
-        r = await Historia.partida({ cfg, aviso: esc.titular ? Tf('{0} x {1}: você começa jogando!', TIME_DE[jn.c].sigla, TIME_DE[jn.f].sigla) : Tf('Substituição: você entra aos {0}\'!', esc.entra),
+        r = await Historia.partida({ cfg, inicio, aviso: esc.titular ? Tf('{0} x {1}: você começa jogando!', TIME_DE[jn.c].sigla, TIME_DE[jn.f].sigla) : Tf('Substituição: você entra aos {0}\'!', esc.entra),
           aoPronto: async () => {
             if (!esc.titular) { G.score[0] = sim.placar[0]; G.score[1] = sim.placar[1]; }
             // (7.4.0) jogo grande: o estádio por fora, com a queima de fogos, antes do apito inicial (um toque pula)
@@ -3464,7 +3481,7 @@
       //   fecharHabitos avalia os dias que já passaram (a confiança anda) sem encher o celular: as mensagens de hábito desses dias saem da fila.
       diaPerfeito: () => { if (!contratado()) return; const d = dados(), P = pro(); if (diaDeHabito(d.dia)) (P.hab = P.hab || {})[d.dia] = { t: 1, c: 1 }; },
       fecharHabitos: () => { if (!contratado()) return null; const n0 = M.filaMsg.length; try { avaliarHabitos(); } catch (e) { console.warn('[Brasileirão] hábitos:', e); } for (let i = M.filaMsg.length - 1; i >= n0; i--) if (M.filaMsg[i][0] === 'habitos') M.filaMsg.splice(i, 1); const P = pro(); return P.conf == null ? CONF0 : P.conf; },
-      info: infoMetro, jogarHoje, devCarreira, subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
+      info: infoMetro, jogarHoje, chegadaHoje, devCarreira, subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
     return { metro: metroApi, tick, alvos, popularidade, presente, horasNoDia, ANTES_ONIBUS, VOLTA_DEPOIS, contratarAlcimar, demitirAlcimar, empresario: (id) => EMP_DE(id), _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
       _fns: { fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }

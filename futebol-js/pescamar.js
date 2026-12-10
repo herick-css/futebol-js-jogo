@@ -34,7 +34,22 @@
   const suave = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const SUL = -Math.PI / 2;
+  const ESC_B = 1.15;                                                  // (8.0.7) o barco ficou 15% maior (comprimento e largura): cabe quem vem junto sentado no isopor
   const CAIXA_MAX = 50, PRECO_BARCO = 18000, H_BARCO = 19, MIN_LANCE = 20;
+  // (8.0.7) a dificuldade do mar (maisDificil): tr = tremor do traço, de/da = o quanto a faixa verde anda, zo = largura da faixa por raridade,
+  //   fu = força das fugas por raridade, pux = quanto da fuga ainda vai para o traço (o resto vai para a faixa), dash = velocidade da faixa na fuga
+  const DIF_MAR_K = { tr: 0.7, de: 2.4, da: 0.06, zo: [1, 0.74, 0.8, 0.9, 0.95], fo: 1.06, fl: 1.15, fu: [0, 0.2, 0.19, 0.15, 0.16], up: 0.55, pux: 0.25, dash: 4.5 };
+  // as FUGAS: de tempos em tempos o peixe tenta escapar. A faixa verde dispara para um lado (a fase da onda dela corre por 0,4 s) e o traço
+  //   leva só um tranquinho. Devolve true quando começa uma fuga (para o respingo). Usada também pelo simulador (sim_mar6.js).
+  function fugas(F, B, d, dt, K) {
+    const fg = d.fuga || 0; if (!fg) return false; let novo = false;
+    if (F.tFuga == null) F.tFuga = rnd(0.4, 0.9);
+    if ((F.tFuga -= dt) <= 0) { const cans = B.folego <= 0, lado = Math.random() < K.up ? 1 : -1; F.tFuga = rnd(0.6, 1.3) * (cans ? 1.8 : 1);
+      F.puxao = { resto: 0.16, taxa: lado * fg * K.pux * (B.corre ? 1.35 : 0.85) * (cans ? 0.5 : 1) / 0.16 }; F.dash = { resto: 0.4, v: (Math.random() < 0.5 ? 1 : -1) * K.dash * (0.7 + fg * 2.5) * (cans ? 0.5 : 1) }; novo = true; }
+    if (F.puxao && F.puxao.resto > 0) { const k = Math.min(dt, F.puxao.resto); F.puxao.resto -= k; B.tensao = clamp(B.tensao + F.puxao.taxa * k, 0, 1); }
+    if (F.dash && F.dash.resto > 0) { const k = Math.min(dt, F.dash.resto); F.dash.resto -= k; B.fase += F.dash.v * k; }   // (a faixa é refeita no próximo passoBriga, já no lugar novo)
+    return novo;
+  }
 
   // ------------------------------------------------------------------ as tabelas do mar
   const PRECO_RAR = [30, 50, 100, 160, 300];                           // (8.0.5) o DOBRO do lago (15, 25, 50, 80, 150) por raridade (magro = metade, pesado = o dobro)
@@ -221,6 +236,13 @@
     vCheia: X('Essa caixa está cheia! Quer vender os peixes?', 'That box is full! Want to sell the fish?', '¡Esa caja está llena! ¿Quieres vender los peces?', 'Quella cassa è piena! Vuoi vendere i pesci?', 'Cette caisse est pleine ! Tu veux vendre les poissons ?'),
     vLend: X('Um peixe lendário pescado aqui na nossa marina! Eu contei para todo mundo.', 'A legendary fish caught right here at our marina! I told everyone.', '¡Un pez legendario pescado aquí en nuestra marina! Se lo conté a todos.', 'Un pesce leggendario pescato qui alla nostra marina! L’ho raccontato a tutti.', 'Un poisson légendaire pêché ici, à notre marina ! Je l’ai raconté à tout le monde.'),
     vAvo: X('Meu avô dizia: no mar, quem tem pressa volta sem peixe.', 'My grandfather used to say: at sea, whoever rushes comes back empty-handed.', 'Mi abuelo decía: en el mar, el que tiene prisa vuelve sin peces.', 'Mio nonno diceva: in mare, chi ha fretta torna senza pesci.', 'Mon grand-père disait : en mer, qui se presse rentre sans poisson.'),
+    // (8.0.7) guardar ou soltar o peixe; o que gritam os outros barqueiros (e o do jet ski) quando o jogador bate neles
+    guardar: X('Guardar na caixa', 'Keep it in the box', 'Guardar en la caja', 'Metti nella cassa', 'Garder dans la caisse'), soltar: X('Soltar no mar', 'Let it go', 'Soltarlo al mar', 'Liberalo in mare', 'Le relâcher'),
+    soltouRec: X('Voltou para o mar.', 'Back to the sea.', 'Volvió al mar.', 'Tornato in mare.', 'Retour à la mer.'),
+    gritos: [X('Ô, olha por onde anda!', 'Hey, watch where you’re going!', '¡Eh, mira por dónde vas!', 'Ehi, guarda dove vai!', 'Hé, regarde où tu vas !'),
+      X('Ei! O mar é grande, rapaz!|Ei! O mar é grande, moça!', 'Hey! The sea is big, pal!|Hey! The sea is big, miss!', '¡Eh! ¡El mar es grande, muchacho!|¡Eh! ¡El mar es grande, muchacha!', 'Ehi! Il mare è grande, ragazzo!|Ehi! Il mare è grande, ragazza!', 'Hé ! La mer est grande, hein !|Hé ! La mer est grande, hein !'),
+      X('Meu barco novinho!', 'My brand-new boat!', '¡Mi bote nuevito!', 'La mia barca nuova!', 'Mon bateau tout neuf !'), X('Tira a carta de arrais primeiro!', 'Go get a boating license first!', '¡Saca la licencia de patrón primero!', 'Prendi prima la patente nautica!', 'Passe d’abord ton permis bateau !')],
+    jetGrito: X('Opa! Quase me derruba do jet ski!', 'Whoa! You almost knocked me off the jet ski!', '¡Epa! ¡Casi me tiras de la moto de agua!', 'Ehi! Per poco non mi butti giù dalla moto d’acqua!', 'Oh ! Tu as failli me faire tomber du jet-ski !'),
     vVenda: X('A caixa está boa! Dá uns {0} fakes se quiser vender.', 'Nice box! It comes to about {0} fakes if you want to sell.', '¡Buena caja! Son unos {0} fakes si quieres vender.', 'Bella cassa! Fanno circa {0} fakes se vuoi vendere.', 'Belle caisse ! Ça fait environ {0} fakes si tu veux vendre.'),
   };
   // (8.0.5) o que o jogador diz ao mostrar o peixe ([raridade][classe]; {0} = o nome do peixe). Sem artigo antes do nome (o gênero varia).
@@ -515,9 +537,9 @@
   // as defensas e os cabos do barco amarrado no píer (só aparece na vista do píer). (bx, bz) = onde o barco fica; o píer está a −x
   function geoAtraque(A, nt, bx, bz) {
     const g = new A.Geo(), C = nt('#d8c8a0');
-    for (const dz of [-0.9, 0.4]) { g.box(0.16, 0.36, 0.16, nt('#f4f4f0'), bx - 0.74, 0.02, bz + dz); g.box(0.02, 0.3, 0.02, C, bx - 0.72, 0.38, bz + dz); }
+    for (const dz of [-1.0, 0.46]) { g.box(0.16, 0.36, 0.16, nt('#f4f4f0'), bx - 0.74 * ESC_B, 0.02, bz + dz); g.box(0.02, 0.3, 0.02, C, bx - 0.72 * ESC_B, 0.38, bz + dz); }
     const cabo = (p, q) => { const n = 6; for (let i = 0; i < n; i++) { const u0 = i / n, u1 = (i + 1) / n, s = (u) => -Math.sin(u * Math.PI) * 0.16; const a = [lerp(p[0], q[0], u0), lerp(p[1], q[1], u0) + s(u0), lerp(p[2], q[2], u0)], c = [lerp(p[0], q[0], u1), lerp(p[1], q[1], u1) + s(u1), lerp(p[2], q[2], u1)]; dupla(g, [a[0], a[1] - 0.02, a[2]], [c[0], c[1] - 0.02, c[2]], [c[0], c[1] + 0.02, c[2]], [a[0], a[1] + 0.02, a[2]], C); dupla(g, [a[0] - 0.02, a[1], a[2]], [c[0] - 0.02, c[1], c[2]], [c[0] + 0.02, c[1], c[2]], [a[0] + 0.02, a[1], a[2]], C); } };
-    cabo([bx - 0.48, 0.46, bz + 1.45], [1.15, 0.8, -28.9]); cabo([bx - 0.62, 0.43, bz - 1.25], [1.15, 0.8, -31.8]);
+    cabo([bx - 0.48 * ESC_B, 0.46, bz + 1.45 * ESC_B], [1.15, 0.8, -28.9]); cabo([bx - 0.62 * ESC_B, 0.43, bz - 1.25 * ESC_B], [1.15, 0.8, -31.8]);
     return g;
   }
 
@@ -567,7 +589,7 @@
       if (Math.abs(x) < 1.32 && z < -27.95) return 'pier';
       if (naPedra(x, z, 0)) return 'pedra';
       for (const [rx, rz, rr] of OBST) if (Math.hypot(x - rx, z - rz) < rr) return 'pedra';
-      const b = P.barco; if (b && b.visible && b.userData.x != null) { const u = b.userData, dx = x - u.x, dz = z - u.z, c = Math.cos(u.yaw), sn = Math.sin(u.yaw), lx = dx * c - dz * sn, lz = dx * sn + dz * c; if (lx > -1.65 && lx < 2.3 && Math.abs(lz) < 0.85) return 'barco'; }
+      const b = P.barco; if (b && b.visible && b.userData.x != null) { const u = b.userData, dx = x - u.x, dz = z - u.z, c = Math.cos(u.yaw), sn = Math.sin(u.yaw), lx = dx * c - dz * sn, lz = dx * sn + dz * c; if (lx > -1.65 * ESC_B && lx < 2.3 * ESC_B && Math.abs(lz) < 0.85 * ESC_B) return 'barco'; }
       return '';
     }
     const naAgua = (x, z) => !ondeCai(x, z);
@@ -810,10 +832,10 @@
         else { vCaixa(k.x, 0.3, k.z, 3.9, 0.62, 1.7, ang, k.c); vCaixa(k.x - d * 0.25, 0.92, k.z, 2.0, 0.5, 1.5, ang, K.vidro); vCaixa(k.x - d * 0.25, 1.42, k.z, 1.8, 0.05, 1.4, ang, k.c); }
         if (V.noite) { const L = k.bus ? 5 : 1.97; for (const s of [-0.55, 0.55]) { vPlano(k.x + d * L, 0.6, k.z + s, 0.02, 0.15, 0, K.farol); vPlano(k.x - d * L, 0.6, k.z + s, 0.02, 0.15, 0, K.lanterna); } vPlano(k.x + d * (L + 3), 0.108, k.z, 3, 0.9, 0, [0.5, 0.48, 0.36]); } }
       // o jet ski (um oito a leste do píer) e o rastro de espuma
-      { const J = V.jet; J.t += dt; const w = 0.22, x = 24 + 9 * Math.sin(w * J.t), z = -24 + 5 * Math.sin(2 * w * J.t), dx = 9 * w * Math.cos(w * J.t), dz = 10 * w * Math.cos(2 * w * J.t), ang = Math.atan2(-dz, dx);
+      { const J = V.jet; J.t += dt; const w = 0.22, x = 24 + 9 * Math.sin(w * J.t), z = -24 + 5 * Math.sin(2 * w * J.t), dx = 9 * w * Math.cos(w * J.t), dz = 10 * w * Math.cos(2 * w * J.t), ang = Math.atan2(-dz, dx); J.x = x; J.z = z; if (J.pulo > 0) J.pulo = Math.max(0, J.pulo - dt * 1.3);
         if ((J.tR -= dt) <= 0) { J.tR = 0.1; J.rastro.unshift([x, z, ang]); if (J.rastro.length > 12) J.rastro.pop(); }
         J.rastro.forEach(([rx, rz, ra], i) => vPlano(rx, Y_AGUA + 0.02, rz, 0.5, 0.18 + i * 0.05, ra, K.espuma));
-        const by = Y_AGUA + 0.02 + Math.sin(J.t * 6) * 0.03, fx = Math.cos(ang), fz = -Math.sin(ang);
+        const by = Y_AGUA + 0.02 + Math.sin(J.t * 6) * 0.03 + (J.pulo > 0 ? Math.sin((1 - J.pulo) * Math.PI) * 0.8 : 0), fx = Math.cos(ang), fz = -Math.sin(ang);
         vCaixa(x, by, z, 2.0, 0.32, 0.72, ang, K.jet); vCaixa(x + fx * 0.75, by + 0.1, z + fz * 0.75, 0.5, 0.3, 0.5, ang, K.jet2); vCaixa(x - fx * 0.2, by + 0.32, z - fz * 0.2, 0.8, 0.12, 0.36, ang, K.vidro);
         vCaixa(x - fx * 0.25, by + 0.44, z - fz * 0.25, 0.3, 0.55, 0.36, ang, K.colete); vCaixa(x - fx * 0.22, by + 0.99, z - fz * 0.22, 0.22, 0.24, 0.22, ang, K.pele); vCaixa(x + fx * 0.2, by + 0.7, z + fz * 0.2, 0.5, 0.08, 0.5, ang, K.pele); }
       V.geo.setDrawRange(0, V.n * 3); for (const at of [V.geo.attributes.position, V.geo.attributes.color]) { if (at.updateRange) { at.updateRange.offset = 0; at.updateRange.count = V.n * 9; } at.needsUpdate = true; }   /* só sobe para a placa a parte usada */
@@ -1013,8 +1035,9 @@
       // o veleiro lá longe (anda devagar)
       { const v = new A.Geo(); v.box(3.2, 0.5, 1.0, nt('#f4f4f0'), 0, Y_AGUA - 0.1, 0); v.box(0.1, 3.6, 0.1, nt('#6a4428'), 0.2, Y_AGUA + 0.4, 0); v.box(1.5, 2.6, 0.04, nt('#f4ecd8'), -0.6, Y_AGUA + 1.0, 0); v.box(0.9, 1.8, 0.04, nt('#e86a4a'), 0.8, Y_AGUA + 1.0, 0); const m = v.malha(A.MAT); m.position.set(-60, 0, 78); set.add(m); P.veleiro = m; }
       // o BARCO do jogador (8.0.1: o modelo detalhado, geoBarco) e, quando ele está amarrado no píer, as defensas e os cabos
-      { const m = geoBarco(A, nt).malha(A.MAT), grp = new THREE.Group(); grp.rotation.order = 'YXZ'; grp.add(m); set.add(grp); P.barco = grp; grp.visible = !!C.mt().barco; posBarco(DOCA.x, DOCA.z, SUL);
+      { const m = geoBarco(A, nt).malha(A.MAT), grp = new THREE.Group(); grp.rotation.order = 'YXZ'; m.scale.set(ESC_B, 1, ESC_B); grp.add(m); set.add(grp); P.barco = grp; grp.visible = !!C.mt().barco; posBarco(DOCA.x, DOCA.z, SUL);
         const at = geoAtraque(A, nt, DOCA.x, DOCA.z).malha(A.MAT); at.visible = grp.visible; set.add(at); P.atraque = at; }
+      criarBarcosNpc(set, A, nt);                                          // (8.0.7) os dois barquinhos dos outros pescadores
       // o navio cargueiro no horizonte e, à noite, o facho do farol girando
       { const nv = navio(A, nt); nv.position.set(-120, 0, 150); set.add(nv); P.navio = nv; }
       if (noite) { const [fx, fz] = ROCHAS[2], gf = new THREE.BufferGeometry(); gf.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 34, -2.5, -3, 34, -2.5, 3, 0, 0, 0, -34, -2.5, 3, -34, -2.5, -3], 3)); const fa = new THREE.Mesh(gf, new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); fa.position.set(fx, 6.9, fz); set.add(fa); P.facho = fa; }
@@ -1046,13 +1069,13 @@
       try { if (typeof Musica !== 'undefined' && Musica.tocando) { P.musAntes = Musica.estilo || P.musAntes; Musica.parar(); } } catch (e) { /* sem música */ }
       MusicaMar.ambiente(true);
     }
-    const DOCA = { x: 2.05, z: -30.2 };
-    const PILOTO = { x: -0.98, z: -0.26 };                               // onde o jogador fica no leme (local do barco: atrás do volante)
+    const DOCA = { x: 2.16, z: -30.2 };                                   // (8.0.7) um pouco mais longe do píer: o casco ficou mais largo
+    const PILOTO = { x: -0.98 * ESC_B, z: -0.26 * ESC_B };                               // onde o jogador fica no leme (local do barco: atrás do volante)
     const poseLeme = (A2, m2) => { if (!m2 || !m2.bracoD) return; m2.bracoD.rotation.z = 0.62; m2.bracoD.rotation.x = 0.2; usarCotovelo(m2.bracoD, 0, 0.85); m2.bracoE.rotation.z = 0.62; m2.bracoE.rotation.x = -0.2; usarCotovelo(m2.bracoE, 0, 0.85); };
     function voltarMusica() { const m = P.musAntes; P.musAntes = null; try { if (m && typeof Musica !== 'undefined' && S() && S().ativo !== false) Musica.tocar(m); } catch (e) { /* sem música */ } }
     function posBarco(x, z, yaw) { const b = P.barco; if (!b) return; b.userData.x = x; b.userData.z = z; b.userData.yaw = yaw; b.position.set(x, 0, z); b.rotation.y = yaw; }
     function desmontar() {
-      fecharHud(); tirarTrofeu(); const set = P.set; P.F = null; P.N = null; P.modo = null; if (!set) return; P.set = null;
+      tirarParMar(); fecharHud(); tirarTrofeu(); tirarSolta(); const set = P.set; P.F = null; P.N = null; P.modo = null; if (!set) return; P.set = null;
       tirarVara(); const J = S().jog; if (J) { J.poseFn = null; J.y = 0; }
       const MAT = P.A && P.A.MAT;
       set.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== MAT && o.material.dispose) { if (o.material.map) o.material.map.dispose(); if (o.material.emissiveMap) o.material.emissiveMap.dispose(); o.material.dispose(); } });
@@ -1060,7 +1083,7 @@
       C.fundoCena(null); try { api.camCena(null); } catch (e) { S().camCena = null; }
       try { if (P.far0 != null && typeof camera !== 'undefined') { camera.far = P.far0; camera.updateProjectionMatrix(); } if (P.fog0 && typeof scene !== 'undefined' && scene.fog) { scene.fog.color.setHex(P.fog0.c); scene.fog.near = P.fog0.n; scene.fog.far = P.fog0.f; } } catch (e) { /* sem câmera */ } P.far0 = null; P.fog0 = null;
       if (!P.indoLoja) { MusicaMar.parar(); voltarMusica(); }
-      P.barco = P.boia = P.linha = P.cardume = P.veleiro = P.trofeu = P.vivo = P.navio = P.facho = P.atraque = P.mira = null; P.aneis = P.gotas = P.esteira = [];
+      P.barco = P.boia = P.linha = P.cardume = P.veleiro = P.trofeu = P.vivo = P.navio = P.facho = P.atraque = P.mira = P.npcB = null; P.aneis = P.gotas = P.esteira = []; P.bate = 0; P.tBate = 0;
     }
     // ---- efeitos
     function anel(x, z, tam, dur) { let a = P.aneis[0]; for (const q of P.aneis) if (q.t > a.t) a = q; if (!a) return; a.t = 0; a.dur = dur || 1; a.tam = tam || 0.6; a.m.position.set(x, Y_AGUA + 0.02, z); a.m.visible = true; }
@@ -1070,9 +1093,10 @@
       for (const q of P.gotas) { if (!q.m.visible) continue; q.t += dt; q.vy -= 9 * dt; q.x += q.vx * dt; q.z += q.vz * dt; q.y += q.vy * dt; if (q.y < Y_AGUA - 0.05) { q.m.visible = false; q.t = 9; continue; } q.m.position.set(q.x, q.y, q.z); }
       for (const e of P.esteira) { if (!e.m.visible) continue; e.t += dt; const u = e.t / 1.6; if (u >= 1) { e.m.visible = false; continue; } const s = 0.5 + u * 1.3; e.m.scale.set(s, s, s); e.m.material.opacity = 0.55 * (1 - u); }
       if (P.veleiro) { P.veleiro.position.x += dt * 0.5; if (P.veleiro.position.x > 80) P.veleiro.position.x = -80; P.veleiro.position.y = Math.sin(P.t * 0.9) * 0.05; }
-      if (P.barco) { const v = P.N ? P.N.v : 0; P.barco.position.y = Math.sin(P.t * 1.7) * 0.025; P.barco.rotation.x = Math.sin(P.t * 1.3) * 0.025; P.barco.rotation.z = Math.sin(P.t * 1.7 + 0.8) * 0.015 + v * 0.008; }   /* balança de lado, e a proa sobe um pouco com velocidade */
+      if (P.barco) { const v = P.N ? P.N.v : 0; P.barco.position.y = Math.sin(P.t * 1.7) * 0.025; P.barco.rotation.x = Math.sin(P.t * 1.3) * 0.025; P.barco.rotation.z = Math.sin(P.t * 1.7 + 0.8) * 0.015 + v * 0.008 + Math.sin(P.t * 19) * 0.09 * (P.bate || 0); P.barco.rotation.x += Math.sin(P.t * 23) * 0.05 * (P.bate || 0); }   /* balança de lado, e a proa sobe um pouco com velocidade */
       if (P.navio) { P.navio.position.x += dt * 1.1; if (P.navio.position.x > 160) P.navio.position.x = -160; }
       if (P.facho) P.facho.rotation.y += dt * 0.7;
+      tickSolta(dt);
     }
     // ---- o cardume (só de barco): nasce a uns 15 a 30 m, fica uns 22 s; enquanto se pesca nele, não some
     function tickCardume(dt) {
@@ -1267,6 +1291,7 @@
     function pescaria(modo, x, z, yaw) {
       return new Promise((ok) => {
         const J = S().jog, s = sv(); if (!nIsca(s.isca)) { const k = ISCAS.findIndex((_, q) => nIsca(q) > 0); if (k >= 0) s.isca = k; }
+        P.voltaForcada = false;                                             // (8.0.7) cada pescaria tem a sua volta forçada (antes ficava presa depois da primeira)
         const F = { modo, lado: 1, alto: false, ox: x, oz: z, yaw, yaw0: yaw, e: 'pronto', t: 0, forca: 0, fk: 0, seg: false, q0: modo === 'pier' ? 0 : prof(x, z), fim: ok, boia: { x, y: 1, z }, cardume: false };
         escolherLado(F); P.F = F; P.modo = 'pesca'; C.esconderJog(false); C.emPe(J, X0 + x, z, yaw); J.poseFn = pose; porVara();
         if (P.hud) { modoHud(); recado(T(TX.dicaMira), 5); } camPesca(true);
@@ -1319,10 +1344,13 @@
     //   anda mais e é mais estreita (bem mais nos incomuns e raros, que no lago eram fáceis), ele puxa mais forte e cansa mais devagar, e a
     //   hora de fisgar é mais curta. Simulado com jogadores-robô (sim_mar.js, 120 brigas por raridade): com a vara e a isca médias, o épico
     //   cai de 50–80% no lago para 15–30% no mar; com a melhor vara, o lendário cai de 75–100% para 3–26% (veja 11-cidade-grande.md).
-    const DIF_MAR = { tremor: 2.2, deriva: 1.5, zona: [1, 0.74, 0.8, 0.9, 0.9], forca: 1.06, folego: 1.15, fuga: [0, 0.2, 0.19, 0.15, 0.16], sobe: 0.55 };
+    //   (8.0.7) pedido do Herick: quem foge é a FAIXA VERDE, não o traço. O traço treme BEM menos (tremor 2,2 caiu para 0,7 e os trancos
+    //   na tensão ficaram com 25% da força) e a faixa anda muito mais: deriva maior e as "fugas" (de tempos em tempos a faixa dispara
+    //   para um lado por uns 0,4 s: fugas()). Rebalanceado com o sim_mar6.js.
+    const DIF_MAR = DIF_MAR_K;
     function maisDificil(d, r) {
-      const K = DIF_MAR; d.tremor *= K.tremor; d.deriva = d.deriva * K.deriva + 0.025; d.zona = clamp(d.zona * K.zona[r], 0.11, 0.5); d.forca = Math.min(1.35, d.forca * K.forca); d.folego *= K.folego; d.janela *= 0.85;
-      d.fuga = K.fuga[r] * (1 - 0.3 * d.er); return d;
+      const K = DIF_MAR; d.tremor *= K.tr; d.deriva = d.deriva * K.de + K.da; d.zona = clamp(d.zona * K.zo[r], 0.11, 0.5); d.forca = Math.min(1.35, d.forca * K.fo); d.folego *= K.fl; d.janela *= 0.85;
+      d.fuga = K.fu[r] * (1 - 0.3 * d.er); return d;
     }
     function pousou() {
       const F = P.F, s = sv(), a = F.alvo; F.boia = { x: a.x, y: a.y, z: a.z };
@@ -1387,7 +1415,7 @@
       if (G.t < FG_ZOOM) { const u = suave(G.t / FG_ZOOM), c0 = G.cam0 || perto, c = {}; for (const q in perto) c[q] = lerp(c0[q], perto[q], u); return c; }
       const yP = G.m.visible ? G.m.position.y : Y_AGUA; perto.ty = Math.max(Y_AGUA + k * 0.6, yP + k); return perto;   // mira ACIMA do peixe: ele fica embaixo do meio da tela e o texto em cima
     }
-    function perdeu(txt) { recado(txt, 2.6); const F = P.F; respingo(F.boia.x, F.boia.z, 4, 0.8); recolher(false); F.gastou = true; MusicaMar.perdeu(); }
+    function perdeu(txt) { recado(txt, 2.6); if (Math.random() < 0.7) parDiz('escapou', null, 0.9); const F = P.F; respingo(F.boia.x, F.boia.z, 4, 0.8); recolher(false); F.gastou = true; MusicaMar.perdeu(); }
     function pegou() {
       const F = P.F, b = F.bite, s = sv(), m = C.mt(), pe = PEIXES[b.i], c = s.cat[pe.id] || (s.cat[pe.id] = { n: 0, rec: 0, cl: [0, 0, 0] }); if (!Array.isArray(c.cl)) c.cl = [0, 0, 0];
       F.novo = !c.n; F.recorde = !F.novo && b.kg > c.rec; c.n++; c.cl[b.classe] = (c.cl[b.classe] | 0) + 1; if (b.kg > c.rec) c.rec = b.kg;
@@ -1407,22 +1435,26 @@
       if (tm.parent) tm.parent.remove(tm); tm.position.set(ab.x + 0.03, ab.yP, 0); tm.rotation.set(0, Math.PI / 2, 0); J.m.corpo.add(tm);   // deitado de lado nas mãos (a raia, arte vista de cima, fica de frente como um quadro)
       F.e = 'mostra'; F.t = 0; modoHud();
       await new Promise((ok) => setTimeout(ok, 700)); if (P.F !== F) return;
-      try { await api.fala('jog', t(REACAO[pe.r][b.classe], T(pe.nome))); if (P.F !== F) return; if (F.novo) await api.fala('jog', T(TX.rPrimeiro)); } catch (e) { console.warn('[Pesca no mar] fala:', e); }
+      try { await api.fala('jog', t(REACAO[pe.r][b.classe], T(pe.nome))); if (P.F !== F) return; if (F.novo) await api.fala('jog', T(TX.rPrimeiro)); if (P.F !== F) return;
+        if (P.par) { const ev = pe.r >= 4 ? 'f_lendario' : pe.r === 3 ? 'f_epico' : b.classe === 0 ? 'f_magro' : b.classe === 2 ? 'f_pesado' : pe.r === 2 ? 'f_raro' : 'f_comum', ln = P.par.cp.linha(ev, T(pe.nome)); if (ln) await api.fala(P.par.cp.fid, ln); }   // (8.0.7) quem veio junto comenta o peixe
+      } catch (e) { console.warn('[Pesca no mar] fala:', e); }
       try { Dialogo.esconder(); } catch (e) { /* nada */ }
       if (P.F !== F) return; F.e = 'card'; await cartaoPeixe();
     }
     async function cartaoPeixe() {
-      const F = P.F, b = F.bite, pe = PEIXES[b.i], cv = document.createElement('canvas'), ic = icone(b.i); cv.width = 144; cv.height = 96; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#22364c'; g.fillRect(0, 0, 144, 96); g.strokeStyle = COR_RAR[pe.r]; g.lineWidth = 4; g.strokeRect(2, 2, 140, 92); g.drawImage(ic, 12, 12, 120, 72);
-      await C.card({ tit: T(pe.nome) + (F.novo ? ' · ' + T(TX.novo) : F.recorde ? ' · ' + T(TX.recorde) : ''), tela: cv, txt: t(TX.pegouTxt, T(RAR[pe.r]), T(CLASSE[b.classe]), fmtKg(b.kg), mil(preco(b.i, b.classe))), ops: [{ t: T(TX.continuar), pri: true }] });
-      if (P.F !== F) return; tirarTrofeu(); F.ab = null; if (P.vara) P.vara.raiz.visible = true; else porVara();
+      const F = P.F, b = F.bite, pe = PEIXES[b.i], cv = document.createElement('canvas'), ic = icone(b.i); let r = 0; cv.width = 144; cv.height = 96; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#22364c'; g.fillRect(0, 0, 144, 96); g.strokeStyle = COR_RAR[pe.r]; g.lineWidth = 4; g.strokeRect(2, 2, 140, 92); g.drawImage(ic, 12, 12, 120, 72);
+      r = await C.card({ tit: T(pe.nome) + (F.novo ? ' · ' + T(TX.novo) : F.recorde ? ' · ' + T(TX.recorde) : ''), tela: cv, txt: t(TX.pegouTxt, T(RAR[pe.r]), T(CLASSE[b.classe]), fmtKg(b.kg), mil(preco(b.i, b.classe))), ops: [{ t: T(TX.guardar), pri: true }, { t: T(TX.soltar) }] });
+      if (P.F !== F) return;
+      if (r === 1) { await soltarPeixe(F, b); if (P.F !== F) return; } else parDiz('guardou', null, 0.4);
+      tirarTrofeu(); F.ab = null; if (P.vara) P.vara.raiz.visible = true; else porVara();
       F.bite = null; F.e = 'pronto'; F.t = 0; passaTempo(); camPesca(true);
     }
     // cada lançamento que mordeu custa uns minutos do dia; de barco, quando escurece, volta para a marina
-    function passaTempo() { const F = P.F; try { C.passar(MIN_LANCE / 60); } catch (e) { /* ok */ } modoHud(); const m = F ? podePescar(F.modo) : ''; if (m) { recado(m, 3.5); if (F && F.modo === 'barco' && C.dd().hora >= H_BARCO) { P.voltaForcada = true; setTimeout(() => { if (P.F === F) fimPesca(); }, 1600); } } }
+    function passaTempo() { const F = P.F; modoHud();   /* (8.0.7) o tempo anda sozinho (relogio): o lance não pula mais 20 min */ const m = F ? podePescar(F.modo) : ''; if (m) { recado(m, 3.5); if (F && F.modo === 'barco' && C.dd().hora >= H_BARCO) { P.voltaForcada = true; setTimeout(() => { if (P.F === F) fimPesca(); }, 1600); } } }
     function pose(A, m) {
       const F = P.F; if (!F || !m || !m.bracoD) return; const tt = P.t; let dz = 0.55, dx = 0.12, cz = 1.05, ez = 0.72, ex = -0.42, ecz = 0.95, lean = 0, joelho = 0;
       if ((F.e === 'mostra' || F.e === 'card') && F.ab) { const a = F.ab, bal = Math.sin(tt * 1.6) * 0.02; m.bracoE.rotation.z = m.bracoD.rotation.z = a.rz + bal; m.bracoE.rotation.x = -a.rx; m.bracoD.rotation.x = a.rx; usarCotovelo(m.bracoE, 0.001, a.cz); usarCotovelo(m.bracoD, 0.001, a.cz); if (m.corpo) m.corpo.rotation.z = -0.04; return; }
-      if (F.e === 'trofeu') { m.bracoE.rotation.z = m.bracoD.rotation.z = 1.25 + Math.sin(tt * 1.6) * 0.02; m.bracoE.rotation.x = -0.22; m.bracoD.rotation.x = 0.22; usarCotovelo(m.bracoE, 0.001, 0.5); usarCotovelo(m.bracoD, 0.001, 0.5); if (m.corpo) m.corpo.rotation.z = -0.04; return; }
+      if (F.e === 'trofeu' || F.e === 'solta') { m.bracoE.rotation.z = m.bracoD.rotation.z = 1.25 + Math.sin(tt * 1.6) * 0.02; m.bracoE.rotation.x = -0.22; m.bracoD.rotation.x = 0.22; usarCotovelo(m.bracoE, 0.001, 0.5); usarCotovelo(m.bracoD, 0.001, 0.5); if (m.corpo) m.corpo.rotation.z = -0.04; return; }
       switch (F.e) {
         case 'pronto': dz += Math.sin(tt * 1.3) * 0.02; break;
         case 'forca': { const k = F.forca; dz = 0.55 + 1.15 * k; dx = 0.12 - 0.5 * k; cz = 1.05 - 0.2 * k; ez = 0.72 + 0.28 * k; lean = 0.12 * k; break; }   /* a vara passa ao lado da cabeça (não na frente do rosto) */
@@ -1463,8 +1495,7 @@
         case 'fisgada': tickFisgada(dt); verga = 0.75; break;
         case 'briga': { const B = F.B, r = com(() => L.passoBriga(B, F.seg, dt)), lx = -d.z, lz = d.x, fg = F.bite.d.fuga || 0;
           // (8.0.5) os TRANCOS: de tempos em tempos o peixe dá um puxão (ou afrouxa de repente) e a marca da tensão pula; cansado, menos
-          if (fg) { if (F.tFuga == null) F.tFuga = rnd(0.4, 0.9); if ((F.tFuga -= dt) <= 0) { const cans = B.folego <= 0; F.tFuga = rnd(0.45, 1.1) * (cans ? 1.8 : 1); F.puxao = { resto: 0.16, taxa: (Math.random() < DIF_MAR.sobe ? 1 : -1) * fg * (B.corre ? 1.35 : 0.85) * (cans ? 0.5 : 1) / 0.16 }; if (F.puxao.taxa > 0) respingo(F.px, F.pz, 2, 0.6); }
-            if (F.puxao && F.puxao.resto > 0) { const k = Math.min(dt, F.puxao.resto); F.puxao.resto -= k; B.tensao = clamp(B.tensao + F.puxao.taxa * k, 0, 1); } }
+          if (fg && fugas(F, B, F.bite.d, dt, DIF_MAR)) respingo(F.px, F.pz, 2, 0.6);
           // (8.0.5) o peixe não passa pela areia, pelo píer, pelas pedras nem pelo barco: se o lugar novo não é água, ele desvia ou fica onde estava
           const posDe = () => ({ x: F.ox + d.x * B.dist + lx * B.lado * B.dist * 0.6, z: F.oz + d.z * B.dist + lz * B.lado * B.dist * 0.6 });
           let np = posDe(); if (B.dist > 1.6 && !naAgua(np.x, np.z)) { B.lado *= 0.8; B.ladoAlvo = -B.ladoAlvo * 0.5; np = posDe(); if (!naAgua(np.x, np.z)) np = { x: F.px, z: F.pz }; }
@@ -1479,7 +1510,7 @@
         default: break;
       }
       if (P.vara) for (let k = 1; k < 4; k++) P.vara.segs[k].rotation.z = verga * [0, 0.22, 0.32, 0.42][k];
-      const fio = F.e !== 'pronto' && F.e !== 'forca' && F.e !== 'card' && F.e !== 'trofeu' && F.e !== 'mostra'; P.linha.visible = fio && !!P.vara; P.boia.visible = fio && F.e !== 'briga' && F.e !== 'fisgada';
+      const fio = F.e !== 'pronto' && F.e !== 'forca' && F.e !== 'card' && F.e !== 'trofeu' && F.e !== 'mostra' && F.e !== 'solta'; P.linha.visible = fio && !!P.vara; P.boia.visible = fio && F.e !== 'briga' && F.e !== 'fisgada';
       if (fio && P.vara) { P.boia.position.set(F.boia.x, F.boia.y, F.boia.z); const a = P.linha.geometry.attributes.position, G = F.fg, fim = G && G.m.visible ? { x: G.m.position.x, y: G.m.position.y, z: G.m.position.z } : F.boia, sag = F.e === 'briga' || F.e === 'fisgada' ? 0.05 : F.e === 'voo' ? 0.3 : 0.9; for (let k = 0; k < 10; k++) { const u = k / 9; a.setXYZ(k, lerp(tip.x, fim.x, u), lerp(tip.y, fim.y, u) - Math.sin(u * Math.PI) * sag * Math.min(1, (F.dist || 4) / 8), lerp(tip.z, fim.z, u)); } a.needsUpdate = true; }
       tickMira(F); camPesca(false);
     }
@@ -1487,8 +1518,8 @@
     // ---------------------------------------------------------------- O BARCO: a câmera sobe e mostra de longe (como na TV); o jogador dirige
     function navegar() {
       return new Promise((ok) => {
-        const J = S().jog, b = P.barco; P.N = { x: 2.9, z: -26.0, yaw: SUL, v: 0, jx: 0, jz: 0, fim: ok, tEst: 0, tInf: 0 }; P.modo = 'leme'; P.voltaForcada = false; P.tCard = 7;
-        b.visible = true; if (P.atraque) P.atraque.visible = false; C.esconderJog(false); J.poseFn = null; C.emPe(J, X0 + P.N.x, P.N.z, SUL); tickLeme(0); camLeme(true); modoHud(); recado(T(TX.dicaLeme), 5);
+        const J = S().jog, b = P.barco; P.N = { x: 3.0, z: -25.9, yaw: SUL, v: 0, jx: 0, jz: 0, fim: ok, tEst: 0, tInf: 0 }; P.modo = 'leme'; P.voltaForcada = false; P.tCard = 7;
+        b.visible = true; if (P.atraque) P.atraque.visible = false; C.esconderJog(false); J.poseFn = null; C.emPe(J, X0 + P.N.x, P.N.z, SUL); tickLeme(0); camLeme(true); modoHud(); recado(T(TX.dicaLeme), 5); parDiz('barco', null, 2);
       });
     }
     function camLeme(corte) { const N = P.N, c = P.cam; if (!N || !c) return; const alvo = { px: X0 + N.x * 0.9, py: 20, pz: N.z + 22, tx: X0 + N.x, ty: 0, tz: N.z - 3 }, k = corte ? 1 : 0.05; for (const q in alvo) c[q] = lerp(c[q], alvo[q], k); }
@@ -1499,10 +1530,10 @@
       if (mag > 0.12) { const alvo = Math.atan2(-jz, jx); let da = alvo - N.yaw; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; N.yaw += clamp(da, -2.4 * dt, 2.4 * dt); }
       N.v = lerp(N.v, mag > 0.12 ? 7.5 * mag : 0, Math.min(1, dt * (mag > 0.12 ? 1.6 : 1.1)));
       const d = dirDe(N.yaw); let x = N.x + d.x * N.v * dt, z = N.z + d.z * N.v * dt;
-      for (const [rx, rz, rr] of ROCHAS) { const q = Math.hypot(x - rx, z - rz), m = rr + 2.0; if (q < m) { x = rx + (x - rx) / (q || 1) * m; z = rz + (z - rz) / (q || 1) * m; N.v *= 0.9; } }
+      for (const [rx, rz, rr] of ROCHAS) { const q = Math.hypot(x - rx, z - rz), m = rr + 2.2; if (q < m) { x = rx + (x - rx) / (q || 1) * m; z = rz + (z - rz) / (q || 1) * m; N.v *= 0.9; } }
       for (const [rx, rz, rr] of OBST) { const q = Math.hypot(x - rx, z - rz), m = rr + 1.6; if (q < m) { x = rx + (x - rx) / (q || 1) * m; z = rz + (z - rz) / (q || 1) * m; N.v *= 0.85; } }
       { const q = Math.hypot(x - BANCO.x, z - BANCO.z), m = BANCO.r + 1.6; if (q < m) { x = BANCO.x + (x - BANCO.x) / (q || 1) * m; z = BANCO.z + (z - BANCO.z) / (q || 1) * m; N.v *= 0.9; } }
-      if (z < PIER_Z + 2.3 && Math.abs(x) < 1.2 + 1.5) { if (N.z >= PIER_Z + 2.3) z = PIER_Z + 2.3; else x = (x >= 0 ? 1 : -1) * 2.7; N.v *= 0.8; }   // o píer
+      if (z < PIER_Z + 2.5 && Math.abs(x) < 1.2 + 1.75) { if (N.z >= PIER_Z + 2.5) z = PIER_Z + 2.5; else x = (x >= 0 ? 1 : -1) * 2.95; N.v *= 0.8; }   // o píer
       N.x = clamp(x, LIM.x0, LIM.x1); N.z = clamp(z, LIM.z0, LIM.z1);
       posBarco(N.x, N.z, N.yaw); const sy = Math.sin(N.yaw), cy = Math.cos(N.yaw); J.x = X0 + N.x + cy * PILOTO.x + sy * PILOTO.z; J.z = N.z - sy * PILOTO.x + cy * PILOTO.z; J.yaw = J.yawAlvo = N.yaw; J.andando = false; J.poseFn = poseLeme;
       if (N.v > 1.2 && (N.tEst -= dt) <= 0) { N.tEst = 0.16; let e = P.esteira[0]; for (const q of P.esteira) if (!q.m.visible) { e = q; break; } else if (q.t > e.t) e = q; e.t = 0; e.m.visible = true; e.m.position.set(N.x - d.x * 1.6, Y_AGUA + 0.015, N.z - d.z * 1.6); e.m.rotation.z = N.yaw; }
@@ -1523,7 +1554,8 @@
     function vistaPier() { const J = S().jog; C.esconderJog(false); J.poseFn = null; C.emPe(J, X0 + 0.2, -31.4, SUL); posBarco(DOCA.x, DOCA.z, SUL); if (P.barco) P.barco.visible = !!C.mt().barco; if (P.atraque) P.atraque.visible = !!C.mt().barco && !P.N; Object.assign(P.cam, { px: X0 + 7.4, py: 3.1, pz: -22.5, tx: X0 - 2.6, ty: 0.9, tz: -40 }); }
     // chamada com a tela preta; devolve 'loja' (o metropole leva para a lojinha) ou 'mapa'
     async function hub() {
-      montar(); vistaPier(); await api.preto(false, 350);
+      P.voltaForcada = false; montar(); vistaPier(); criarParMar(); tickPar(0); await api.preto(false, 350);
+      if (P.par) { const ln = P.par.cp.linha('marina'); if (ln) { try { await api.fala(P.par.cp.fid, ln); Dialogo.esconder(); } catch (e) { /* sem fala */ } } }
       for (;;) {
         const m = C.mt(), s = sv();
         const r = await C.card({ tit: T(TX.marina), txt: T(TX.hubTxt) + '\n' + t(TX.hCaixa, s.caixa.length, CAIXA_MAX), ops: [{ t: T(TX.oLoja), sub: T(TX.oLojaS), pri: true }, { t: T(TX.oPier), sub: T(TX.oPierS) }, { t: T(TX.oBarco), sub: m.barco ? T(TX.oBarcoS) : t(C.TXfakes, mil(PRECO_BARCO)) }, { t: T(TX.verCat) }, { t: T(TX.verCaixa) }, { t: T(TX.oMapa) }] });
@@ -1535,7 +1567,7 @@
           if (r === 2 && C.dd().hora >= H_BARCO) { await C.avisoCard(T(TX.tardeBarco), T(TX.marina)); continue; }
           const msg = podePescar(r === 1 ? 'pier' : 'barco'); if (msg) { await C.avisoCard(msg, T(TX.marina)); continue; }
           await api.preto(true, 300); abrirHud();
-          if (r === 1) { const pr = pescaria('pier', 0, PIER_Z - 0.75, SUL); await api.preto(false, 300); await pr; }
+          if (r === 1) { const pr = pescaria('pier', 0, PIER_Z - 0.75, SUL); await api.preto(false, 300); parDiz('pier', null, 1.6); await pr; }
           else { const pr = navegar(); await api.preto(false, 300); await pr; }
           if (!P.set) return 'fim';
           await api.preto(true, 300); fecharHud(); P.F = null; P.N = null; P.modo = null; vistaPier(); C.gravar(); await api.preto(false, 300); continue;
@@ -1543,13 +1575,165 @@
         await api.preto(true, 300); desmontar(); return 'mapa';
       }
     }
+    // ---------------------------------------------------------------- (8.0.7) SOLTAR O PEIXE: sai da caixa e volta para o mar (voa das mãos e mergulha)
+    async function soltarPeixe(F, b) {
+      const s = sv(), k = s.caixa.length - 1, pe = PEIXES[b.i]; if (k >= 0 && s.caixa[k].p === pe.id && s.caixa[k].kg === b.kg) { s.caixa.splice(k, 1); C.gravar(); }
+      try { Espectros.mover('tranquilo', 1, 'soltou o peixe'); } catch (e) { /* ok */ }
+      const tm = P.trofeu; P.trofeu = null; F.e = 'solta'; F.t = 0;
+      if (tm && P.set) { tm.updateWorldMatrix(true, false); tm.getWorldPosition(V3); P.set.worldToLocal(V3); const q = new THREE.Quaternion(); tm.getWorldQuaternion(q); if (tm.parent) tm.parent.remove(tm); P.set.add(tm); tm.position.copy(V3); tm.quaternion.copy(q);   // (o set só é deslocado, não girado)
+        const d = dirDe(F.yaw); let ax = F.ox + d.x * 1.8, az = F.oz + d.z * 1.8; if (!naAgua(ax, az)) { ax = F.ox + d.x * 3.2; az = F.oz + d.z * 3.2; }
+        tirarSolta(); P.solta = { m: tm, de: { x: V3.x, y: V3.y, z: V3.z }, ax, az, t: 0 }; }
+      recado(T(TX.soltouRec), 2); parDiz('soltou', null, 0.5);
+      await new Promise((ok) => setTimeout(ok, 950));
+    }
+    function tickSolta(dt) { const L2 = P.solta; if (!L2) return; L2.t += dt; const u = clamp(L2.t / 0.75, 0, 1), m = L2.m; m.position.set(lerp(L2.de.x, L2.ax, u), lerp(L2.de.y, Y_AGUA - 0.1, u) + Math.sin(u * Math.PI) * 0.7, lerp(L2.de.z, L2.az, u)); m.rotation.z = -u * 2.4; if (u >= 1) { respingo(L2.ax, L2.az, 7, 1.0); anel(L2.ax, L2.az, 0.7, 1.1); tirarSolta(); } }
+    function tirarSolta() { const L2 = P.solta; P.solta = null; if (L2 && L2.m.parent) L2.m.parent.remove(L2.m); }
+
+    // ---------------------------------------------------------------- (8.0.7) OS DOIS BARQUINHOS dos outros pescadores e as BATIDAS
+    //   Cada um dá voltas num circuito longe das pedras (um a oeste, outro ao norte), desvia das pedras, do banco de areia e do barco do
+    //   jogador (perto dele, vai devagar). Se o jogador bate num deles (ou no jet ski): os dois barcos balançam, o de fora gira, a água
+    //   espirra, a câmera treme, o piloto reclama e quem veio junto comenta. 2,5 s até valer outra batida. Cada barco = 1 malha (o mesmo
+    //   modelo, com outras cores, e o piloto de caixas dentro): 2 chamadas de desenho a mais.
+    const ROTAS_NPC = [[[-20, -26], [-38, -14], [-42, 16], [-20, 16], [-24, -4]], [[0, 8], [16, 2], [40, 6], [44, 40], [24, 40], [2, 36]]];
+    const CORES_NPC = [['#2a8a5a', '#f4d04a', '#3a6aa8'], ['#e8862a', '#f4f4f0', '#7a3a8a']];   // casco, camisa e boné do piloto
+    function criarBarcosNpc(set, A, nt) {
+      P.npcB = ROTAS_NPC.map((rota, i) => {
+        const [cc, cam, bon] = CORES_NPC[i], nt2 = (c) => nt(c === '#c8352b' ? cc : c === '#1f3a6a' ? mis(cc, '#000000', 0.4) : c), g = geoBarco(A, nt2), px = -0.98, pz = -0.26;
+        g.box(0.2, 0.74, 0.3, nt('#2a3a4a'), px, 0, pz); g.box(0.24, 0.52, 0.4, nt(cam), px, 0.74, pz); g.box(0.2, 0.22, 0.2, nt('#c89070'), px + 0.02, 1.27, pz); g.box(0.24, 0.07, 0.24, nt(bon), px + 0.03, 1.48, pz); g.box(0.12, 0.03, 0.22, nt(bon), px + 0.18, 1.48, pz);
+        for (const sg of [-1, 1]) g.box(0.34, 0.09, 0.09, nt(cam), px + 0.2, 0.96, pz + sg * 0.15);
+        const m = g.malha(A.MAT), grp = new THREE.Group(); grp.rotation.order = 'YXZ'; m.scale.set(ESC_B, 1, ESC_B); grp.add(m); set.add(grp);
+        const [x, z] = rota[0], [x2, z2] = rota[1];
+        return { grp, rota, k: 1, x, z, yaw: Math.atan2(-(z2 - z), x2 - x), v: 3.5, giro: 0, tGiro: 0, bate: 0, f: i * 1.7, tEst: 0 };
+      });
+    }
+    function tickBarcosNpc(dt) {
+      const L2 = P.npcB; if (!L2) return; const N = P.N, leme = !!(N && P.modo === 'leme'), bu = P.barco && P.barco.visible ? P.barco.userData : null;
+      if (P.tBate > 0) P.tBate -= dt; if (P.bate > 0) { P.bate = Math.max(0, P.bate - dt * 1.5); const c = P.cam; if (c && leme) { c.py += (Math.random() - 0.5) * 0.5 * P.bate; c.px += (Math.random() - 0.5) * 0.35 * P.bate; } }
+      for (const B of L2) {
+        const [wx, wz] = B.rota[B.k]; if (Math.hypot(wx - B.x, wz - B.z) < 3) B.k = (B.k + 1) % B.rota.length;
+        let ax = wx - B.x, az = wz - B.z; const la = Math.hypot(ax, az) || 1; ax /= la; az /= la;
+        for (const [rx, rz, rr] of ROCHAS) { const dx = B.x - rx, dz = B.z - rz, q = Math.hypot(dx, dz) || 1, m = rr + 4.5; if (q < m) { const k = (m - q) / m * 2.2; ax += dx / q * k; az += dz / q * k; } }
+        { const dx = B.x - BANCO.x, dz = B.z - BANCO.z, q = Math.hypot(dx, dz) || 1, m = BANCO.r + 4; if (q < m) { const k = (m - q) / m * 2.2; ax += dx / q * k; az += dz / q * k; } }
+        let vAlvo = 4.2; const dJ = bu ? Math.hypot(B.x - bu.x, B.z - bu.z) : 99;
+        if (dJ < 10) { const k = (10 - dJ) / 10; ax += (B.x - bu.x) / (dJ || 1) * k * 1.6; az += (B.z - bu.z) / (dJ || 1) * k * 1.6; vAlvo = lerp(4.2, 1.5, k); }
+        if (B.tGiro > 0) { B.tGiro -= dt; B.yaw += B.giro * dt; B.giro *= Math.pow(0.3, dt); vAlvo = 0; }
+        else { const alvo = Math.atan2(-az, ax); let da = alvo - B.yaw; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; B.yaw += clamp(da, -1.1 * dt, 1.1 * dt); }
+        B.v = lerp(B.v, vAlvo, Math.min(1, dt * 1.2));
+        const d = dirDe(B.yaw); B.x = clamp(B.x + d.x * B.v * dt, LIM.x0 + 2, LIM.x1 - 2); B.z = clamp(B.z + d.z * B.v * dt, -24, LIM.z1 - 2);
+        if (bu && dJ < 2.9) {                                              // encostou no barco do jogador: separa os dois
+          const nx = (B.x - bu.x) / (dJ || 1), nz = (B.z - bu.z) / (dJ || 1), sobra = 2.9 - dJ;
+          if (leme) { N.x = clamp(N.x - nx * sobra * 0.5, LIM.x0, LIM.x1); N.z = clamp(N.z - nz * sobra * 0.5, Math.max(LIM.z0, PIER_Z + 2.5), LIM.z1); posBarco(N.x, N.z, N.yaw); B.x += nx * sobra * 0.5; B.z += nz * sobra * 0.5; if (!(P.tBate > 0)) bater(B, bu.x + nx * 1.45, bu.z + nz * 1.45, Math.max(Math.abs(N.v), B.v), null); }
+          else { B.x += nx * sobra; B.z += nz * sobra; }
+        }
+        B.bate = Math.max(0, B.bate - dt * 1.3);
+        const g = B.grp; g.position.set(B.x, Math.sin(P.t * 1.6 + B.f) * 0.03, B.z); g.rotation.y = B.yaw; g.rotation.x = Math.sin(P.t * 1.2 + B.f) * 0.03 + Math.sin(P.t * 22) * 0.1 * B.bate; g.rotation.z = Math.sin(P.t * 1.6 + B.f + 0.8) * 0.02 + Math.sin(P.t * 17) * 0.07 * B.bate;
+        if (B.v > 2.5 && (B.tEst -= dt) <= 0) { B.tEst = 0.8; anel(B.x - d.x * 2.2, B.z - d.z * 2.2, 0.5, 1.0); }   // a marola atrás
+      }
+      const J = P.vivo && P.vivo.jet; if (leme && bu && J && J.x != null && !(P.tBate > 0) && Math.hypot(J.x - bu.x, J.z - bu.z) < 2.4) bater(null, (J.x + bu.x) / 2, (J.z + bu.z) / 2, Math.abs(N.v), J);
+    }
+    function bater(B, x, z, forca, jet) {
+      P.tBate = 2.5; P.bate = 1; const N = P.N, k = clamp(0.6 + forca / 6, 0.7, 1.6);
+      if (N) { N.v = -Math.max(1.4, Math.abs(N.v) * 0.45); N.jx = N.jz = 0; }
+      if (B) { B.giro = (Math.random() < 0.5 ? -1 : 1) * (2.2 + k); B.tGiro = 1.1; B.bate = 1; B.v = 0; }
+      if (jet) jet.pulo = 1;
+      respingo(x, z, 16, k * 1.35); anel(x, z, 1.5, 1.3); som(); try { if (navigator.vibrate) navigator.vibrate([60, 30, 110]); } catch (e) { /* ok */ }
+      recado(jet ? T(TX.jetGrito) : t(TX.gritos[Math.floor(Math.random() * TX.gritos.length)]), 2.6, true);
+      parDiz('colisao', null, 0.9);
+    }
+
+    // ---------------------------------------------------------------- (8.0.7) QUEM VEIO JUNTO (companhia.js). No píer: em pé do lado do
+    //   jogador, olhando para ele. Navegando: sentado no isopor, de frente para o piloto. Quando o jogador pesca, pesca junto (no barco
+    //   em pé a bombordo, um pouco à frente; no píer, do outro lado: fora do caminho das câmeras), com a vara, a linha e a boia dele(a): olha, lança, espera, puxa e pega
+    //   (60%) ou perde um peixinho. Fala do peixe do jogador (antes do cartão), do dele(a), de guardar ou soltar, da batida e quando escapa.
+    //   Enquanto o jogador está com peixe na mão, o relógio dele(a) também para (só olha). Os peixes dele(a) não vão para a caixa.
+    const CP = () => { try { return C.comp ? C.comp() : null; } catch (e) { return null; } };
+    const PAR_ISOPOR = { x: 1.28 * ESC_B, z: 0 }, PAR_BB = { x: 0.68 * ESC_B, z: -0.42 * ESC_B }, PAR_PIER = { x: -0.5, z: -32.3 }, PAR_PIER_PESCA = { x: 1.0, z: PIER_Z - 0.42 };   // pescando: um pouco à frente e do lado oposto ao das câmeras (que ficam atrás, a boreste / a oeste)
+    function parDiz(ev, args, atraso) { const Q = P.par; if (!Q) return; const f = () => { if (P.par === Q) Q.cp.dizer(ev, args, Q.A); }; if (atraso) setTimeout(f, atraso * 1000); else f(); }
+    function criarParMar() {
+      tirarParMar(); const cp = CP(); if (!cp || !cp.ativo() || !P.set) return; const A = cp.criarAtor(); if (!A) return;
+      A.poseFn = posePar; const Q = { A, cp, t: 0, ps: null, vara: null, peixe: null, ab: null }; P.par = Q;
+      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(8 * 3), 3)); Q.linha = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: P.noite ? 0x8a94a4 : 0xf4f4f0 })); Q.linha.frustumCulled = false; Q.linha.visible = false; P.set.add(Q.linha);
+      Q.boia = new THREE.Mesh(P.boia.geometry, P.A.MAT); Q.boia.scale.setScalar(1.8); Q.boia.visible = false; P.set.add(Q.boia);
+    }
+    function tirarParMar() { const Q = P.par; P.par = null; if (!Q) return; varaPar(Q, false); tirarPeixePar(Q); for (const o of [Q.linha, Q.boia]) if (o && o.parent) o.parent.remove(o); if (Q.linha) { Q.linha.geometry.dispose(); Q.linha.material.dispose(); } Q.A.poseFn = null; try { Q.cp.soltarAtor(Q.A); } catch (e) { /* já saiu */ } }
+    function varaPar(Q, sim) {
+      if (!sim) { const Vr = Q.vara; Q.vara = null; if (Vr) { if (Vr.raiz.parent) Vr.raiz.parent.remove(Vr.raiz); Vr.raiz.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } return; }
+      const m = Q.A.m; if (Q.vara || !m || !m.bracoD || !m.bracoD.cotovelo) return; const Vr = criarVara(Q.cp.quem() === 'cadu' ? 3 : 1); Vr.raiz.position.set(0, -0.27, 0); Vr.raiz.rotation.set(0, 0, -2.47); m.bracoD.cotovelo.add(Vr.raiz); Q.vara = Vr;
+    }
+    function tirarPeixePar(Q) { const tm = Q.peixe; Q.peixe = null; Q.ab = null; if (tm && tm.parent) tm.parent.remove(tm); }
+    function noBarco(lx, lz) { const u = P.barco.userData, sy = Math.sin(u.yaw), cy = Math.cos(u.yaw); return { x: u.x + cy * lx + sy * lz, z: u.z - sy * lx + cy * lz }; }
+    function poe(A, x, z, yaw, assento) { A.x = X0 + x; A.z = z; A.yaw = A.yawAlvo = yaw; A.andando = false; A.y = 0; A.sentado = !!assento; if (assento) A.assento = assento; }
+    function tickPar(dt) {
+      const Q = P.par; if (!Q) return; const A = Q.A, F = P.F; Q.t += dt; let pesca = false;
+      if (P.modo === 'leme' && P.N && P.barco) { const p = noBarco(PAR_ISOPOR.x, PAR_ISOPOR.z); poe(A, p.x, p.z, P.N.yaw + Math.PI, 0.56); }
+      else if (P.modo === 'pesca' && F) { pesca = true; if (F.modo === 'barco' && P.barco) { const p = noBarco(PAR_BB.x, PAR_BB.z); poe(A, p.x, p.z, P.barco.userData.yaw + Math.PI / 2, 0); }   /* em pé a bombordo, pescando para esse lado */ else poe(A, PAR_PIER_PESCA.x, PAR_PIER_PESCA.z, SUL, 0); }
+      else { const J = S().jog, jx = J ? J.x - X0 : 0, jz = J ? J.z : -31.4; poe(A, PAR_PIER.x, PAR_PIER.z, Math.atan2(-(jz - PAR_PIER.z), jx - PAR_PIER.x), 0); }
+      if (pesca) tickPescaPar(Q, dt); else if (Q.ps || Q.vara) { Q.ps = null; varaPar(Q, false); tirarPeixePar(Q); Q.linha.visible = Q.boia.visible = false; }
+    }
+    function pontaDe(Vr) { Vr.ponta.updateWorldMatrix(true, false); Vr.ponta.getWorldPosition(V3); P.set.worldToLocal(V3); return { x: V3.x, y: V3.y, z: V3.z }; }
+    function tickPescaPar(Q, dt) {
+      const F = P.F, A = Q.A; if (!Q.vara) varaPar(Q, true); if (!Q.vara) return;
+      const quieto = F && (F.e === 'fisgada' || F.e === 'mostra' || F.e === 'card' || F.e === 'trofeu' || F.e === 'solta');   // o jogador com peixe na mão: só olha
+      let s = Q.ps; if (!s) s = Q.ps = { e: 'olha', t: 0, dur: rnd(1.5, 4) }; if (!quieto) s.t += dt;
+      Q.quieto = quieto; Q.vara.raiz.visible = !quieto && s.e !== 'pega';
+      if (quieto) {                                                        // larga a vara um instante e vira para ver o peixe do jogador (não entra na frente da câmera)
+        if (s.e === 'pega') { tirarPeixePar(Q); s.e = 'olha'; s.t = 0; s.dur = rnd(2, 4); }
+        const J = S().jog; if (J) A.yaw = A.yawAlvo = Math.atan2(-(J.z - A.z), J.x - A.x); Q.linha.visible = Q.boia.visible = false; return;
+      }
+      const tip = pontaDe(Q.vara);
+      switch (s.e) {
+        case 'olha': if (s.t > s.dur) { const dd = dirDe(A.yaw + (F && F.modo === 'pier' ? 0.28 : 0)); let alvo = null; for (let k = 0, dist = rnd(4, 6.5); k < 4 && !alvo; k++, dist *= 0.75) { const x = A.x - X0 + dd.x * dist, z = A.z + dd.z * dist; if (naAgua(x, z)) alvo = { x, z }; } if (alvo) { s.e = 'lanca'; s.t = 0; s.alvo = alvo; s.de = null; s.b = null; } else s.t = 0; } break;
+        case 'lanca': { const u = clamp(s.t / 0.95, 0, 1); if (u >= 0.42) { if (!s.de) s.de = { x: tip.x, y: tip.y, z: tip.z }; const v = clamp((u - 0.42) / 0.58, 0, 1); s.b = { x: lerp(s.de.x, s.alvo.x, v), y: lerp(s.de.y, Y_AGUA + 0.05, v) + Math.sin(v * Math.PI) * 1.2, z: lerp(s.de.z, s.alvo.z, v) }; }
+          if (u >= 1) { s.e = 'espera'; s.t = 0; s.dur = rnd(8, 20); anel(s.alvo.x, s.alvo.z, 0.3, 0.7); } break; }
+        case 'espera': s.b = { x: s.alvo.x, y: Y_AGUA + 0.05 + Math.sin(P.t * 2.1 + 1) * 0.015, z: s.alvo.z }; if (s.t > s.dur && !quieto) { s.e = 'puxa'; s.t = 0; s.dur = rnd(2.2, 3.8); s.pega = Math.random() < 0.6; s.tR = 0; respingo(s.alvo.x, s.alvo.z, 3, 0.6); } break;
+        case 'puxa': { const u = clamp(s.t / s.dur, 0, 1); s.b = { x: lerp(s.alvo.x, tip.x, u * 0.55) + Math.sin(P.t * 9) * 0.15, y: Y_AGUA - 0.02, z: lerp(s.alvo.z, tip.z, u * 0.55) + Math.cos(P.t * 7) * 0.15 }; if ((s.tR -= dt) <= 0) { s.tR = 0.4; respingo(s.b.x, s.b.z, 2, 0.6); }
+          if (u >= 1) { if (s.pega) { s.e = 'pega'; s.t = 0; peixePar(Q, s.b, F && F.modo === 'barco'); } else { s.e = 'escapa'; s.t = 0; respingo(s.b.x, s.b.z, 4, 0.8); parDiz('elaPerdeu'); } } break; }
+        case 'pega': if (s.t > 3.4) { tirarPeixePar(Q); s.e = 'olha'; s.t = 0; s.dur = rnd(2, 4); } break;
+        case 'escapa': if (s.t > 1.4) { s.e = 'olha'; s.t = 0; s.dur = rnd(2, 4); } break;
+        default: break;
+      }
+      const fio = (s.e === 'lanca' && !!s.b) || s.e === 'espera' || s.e === 'puxa'; Q.linha.visible = fio; Q.boia.visible = fio && s.e !== 'puxa';
+      if (fio) { const b = s.b, a = Q.linha.geometry.attributes.position, sag = s.e === 'espera' ? 0.6 : 0.08; Q.boia.position.set(b.x, b.y, b.z); for (let k = 0; k < 8; k++) { const u = k / 7; a.setXYZ(k, lerp(tip.x, b.x, u), lerp(tip.y, b.y, u) - Math.sin(u * Math.PI) * sag, lerp(tip.z, b.z, u)); } a.needsUpdate = true; }
+      const verga = s.e === 'puxa' ? 0.7 : 0; for (let k = 1; k < 4; k++) Q.vara.segs[k].rotation.z = verga * [0, 0.22, 0.32, 0.42][k];
+    }
+    // o peixinho dele(a): um incomum (às vezes um raro, de barco), deitado de lado nas mãos, como o do jogador
+    function peixePar(Q, b, barco) {
+      const lst = []; PEIXES.forEach((p, i) => { if (p.r === 1 || (barco && p.r === 2 && Math.random() < 0.25)) lst.push(i); }); const i = lst[Math.floor(Math.random() * lst.length)], pe = PEIXES[i], kg = lerp(pe.kg0, pe.kg1, Math.random() * 0.7);
+      respingo(b.x, b.z, 6, 1.1); parDiz('elaPegou', [T(pe.nome)]); const m = Q.A.m; if (!m || !m.corpo) return;
+      const tm = malhaPeixe(i, kg), L = clamp(com(() => AR.comprimentoDe(i, kg)), 0.3, 0.9); tm.scale.setScalar(L); tm.geometry.computeBoundingBox(); const bb = tm.geometry.boundingBox, ab = poseTrofeu(L, (bb.max.y - bb.min.y) * L); ab.yP = ab.y + 0.05 - bb.min.y * L;
+      tm.position.set(ab.x + 0.03, ab.yP, 0); tm.rotation.set(0, Math.PI / 2, 0); m.corpo.add(tm); Q.peixe = tm; Q.ab = ab;
+    }
+    // a pose dele(a) pescando (por cima da pose normal; sentado no isopor ou sem vara: a pose normal manda)
+    function posePar(A, m) {
+      const Q = P.par, s = Q && Q.ps; if (!s || !Q.vara || Q.quieto || !m || !m.bracoD) return; const tt = P.t + 1.3; let dz = 0.5, dx = 0.12, cz = 1.05, ez = 0.72, ex = -0.42, ecz = 0.95, lean = 0;
+      if (s.e === 'pega' && Q.ab) { const a = Q.ab, bal = Math.sin(tt * 1.6) * 0.02; m.bracoE.rotation.z = m.bracoD.rotation.z = a.rz + bal; m.bracoE.rotation.x = -a.rx; m.bracoD.rotation.x = a.rx; usarCotovelo(m.bracoE, 0.001, a.cz); usarCotovelo(m.bracoD, 0.001, a.cz); if (m.corpo) m.corpo.rotation.z = -0.04; return; }
+      switch (s.e) {
+        case 'lanca': { const u = clamp(s.t / 0.95, 0, 1); if (u < 0.4) { const k = suave(u / 0.4); dz = lerp(0.5, 1.6, k); dx = lerp(0.12, -0.3, k); cz = lerp(1.05, 0.85, k); lean = 0.1 * k; } else { const k = suave(clamp((u - 0.4) / 0.25, 0, 1)); dz = lerp(1.6, 0.35, k); dx = lerp(-0.3, 0.12, k); cz = 0.88; lean = lerp(0.1, -0.06, k); } break; }
+        case 'espera': dz = 0.5 + Math.sin(tt * 1.1) * 0.02; break;
+        case 'puxa': dz = 1.0 + Math.sin(tt * 18) * 0.05; cz = 0.85; ez = 0.95; ex = -0.5; ecz = 1.05 + Math.sin(tt * 14) * 0.25; lean = 0.15; break;
+        case 'escapa': dz = 0.7; lean = -0.05; break;
+        default: dz = 0.55 + Math.sin(tt * 1.3) * 0.02; break;
+      }
+      m.bracoD.rotation.z = dz; m.bracoD.rotation.x = dx; usarCotovelo(m.bracoD, 0, cz); m.bracoE.rotation.z = ez; m.bracoE.rotation.x = ex; usarCotovelo(m.bracoE, 0, ecz); if (m.corpo) m.corpo.rotation.z = lean;
+    }
     function tick(dt) {
       if (!P.set) return; P.t += dt; if (P.tRec > 0 && (P.tRec -= dt) <= 0) recado('');
-      tickFx(dt); tickVivo(dt); if (P.modo === 'leme' && P.N) tickLeme(dt); else if (P.modo === 'pesca' && P.F) tickPesca(dt); tickCardume(dt);
+      tickFx(dt); tickVivo(dt); if (P.modo === 'leme' && P.N) tickLeme(dt); else if (P.modo === 'pesca' && P.F) tickPesca(dt); tickCardume(dt); relogio(dt);
+      tickBarcosNpc(dt); tickPar(dt);
+    }
+    // (8.0.7) O RELÓGIO ANDA pescando e navegando, como na pesca do lago (antes só cada lance que mordia custava 20 min). Para nos menus,
+    //   no cartão, na cena da fisgada e mostrando o peixe. Escureceu (barco) ou o píer fechou: volta para a marina.
+    function relogio(dt) {
+      const F = P.F, N = P.N; if (!F && !N) return;
+      if ((P.tPausa = (P.tPausa || 0) - dt) <= 0) { P.tPausa = 0.25; P.pausa = !!(P.painel || document.getElementById('mtCard') || P.troca || (typeof Dialogo !== 'undefined' && Dialogo.aberto && Dialogo.aberto())); }
+      if (P.pausa || (F && (F.e === 'fisgada' || F.e === 'mostra' || F.e === 'card' || F.e === 'trofeu' || F.e === 'solta'))) return;
+      try { api.tickHorario(dt); } catch (e) { return; }
+      if ((P.tRel = (P.tRel || 0) - dt) > 0) return; P.tRel = 1; pintarInfo();
+      if (F && !P.voltaForcada && (F.e === 'pronto' || F.e === 'espera' || F.e === 'forca')) { const m = podePescar(F.modo); if (m && (C.dd().hora >= (F.modo === 'barco' ? H_BARCO : 22.5))) { P.voltaForcada = true; recado(m, 3.5); setTimeout(() => { if (P.F === F) fimPesca(); }, 1600); } }
     }
     function limpar() { try { if (P.F) { const F = P.F; P.F = null; F.fim(); } if (P.N) { const N = P.N; P.N = null; N.fim(); } desmontar(); } catch (e) { /* já saiu */ } P.loja = null; MusicaMar.parar(); P.musAntes = null; }   // (8.0.5) saiu do jogo: a música do mar para também na lojinha
     return { hub, tick, limpar, abrirLoja, abrirCatalogo, abrirCaixa, sv, decorarLoja, tickLoja, sairLoja, atenderLoja, nomeVendedor, txtVendedor, geoBarco, musica: MusicaMar, icones: { iconeVara, iconeIsca, iconeBarco }, _P: P, _logica: L, com, _f: { montar, desmontar, prof, navegar, pescaria, pescarAqui, fimNavegar, apertar, pararPesca, abrirHud, vistaPier, icone, preco, sortear, pegou, malhaPeixe, ondeCai, naAgua, girar, maisDificil, comecarFisgada, novoCliente, PONTOS_LOJA }, _dados: DADOS };
   }
 
-  window.FutebolJS.registrarFase({ id: 'pescamar', nome: 'Pesca no mar', nucleoMinimo: '8.0.0', iniciar: async () => {}, criar, _dados: DADOS, _sortear: sortear });
+  window.FutebolJS.registrarFase({ id: 'pescamar', nome: 'Pesca no mar', nucleoMinimo: '8.0.0', iniciar: async () => {}, criar, _dados: DADOS, _sortear: sortear, _dif: DIF_MAR_K, _fugas: fugas });
 })();

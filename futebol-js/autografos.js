@@ -284,7 +284,19 @@
     void costas;
   }
   function luminancia(hex) { const n = parseInt(String(hex || '#888').replace('#', ''), 16); return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; }
-  function corCaneta(c) { return luminancia((c.clube.uni || {}).camisa) < 0.42 ? '#f4f1e8' : '#121418'; }
+  // (8.0.7) a cor da caneta: camisa clara (branca) = preta; escura (preta) = branca; LISTRADA (camadas 'aros' ou 'listras' do
+  //   uniformes.js) = uma terceira cor, a da paleta mais longe das duas cores das listras
+  const rgbDe = (hex) => { const n = parseInt(String(hex || '#888').replace('#', '').slice(0, 6), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const distCor = (a, b) => { const p = rgbDe(a), q = rgbDe(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+  const PAL_CANETA = ['#121418', '#f4f1e8', '#f2c230', '#2a64b8', '#c8202e', '#1f8a4d', '#7a3a9a'];
+  function corCaneta(c) {
+    const u = c.clube.uni || {}, cam = u.camisa || '#c8352b', lis = ((u.modelo && u.modelo.camadas) || u.camadas || []).find((k) => k && (k.t === 'aros' || k.t === 'listras'));
+    if (lis) {
+      const cores = (lis.c || ['c', 'l']).map((x) => (x === 'c' ? cam : x === 'l' ? u.listra || cam : x === 'g' ? u.gola : x)).filter((x) => typeof x === 'string' && x[0] === '#');
+      if (cores.length) { let best = PAL_CANETA[0], bd = -1; for (const p of PAL_CANETA) { const d = Math.min(...cores.map((q) => distCor(p, q))); if (d > bd) { bd = d; best = p; } } return best; }
+    }
+    return luminancia(cam) < 0.42 ? '#f4f1e8' : '#121418';
+  }
   function tracar(g, tracos, cor) {
     g.save(); silhueta(g); g.clip();
     g.lineCap = 'round'; g.lineJoin = 'round';
@@ -598,10 +610,10 @@
     let pop = 0, escolha = 0;
     try {
       // 1. o ônibus parado, o jogador desce e vem pelo corredor; a torcida no gradil
-      J.x = -12.3; J.z = 3.9; J.yaw = J.yawAlvo = yawPara(0.4, -1); J.y = 0;
+      J.x = -12.3; J.z = 3.9; J.yaw = J.yawAlvo = yawPara(0, 1); J.y = 0;   // (8.0.7) na porta do ônibus (x -12,3; a lataria vai de x -21,5 a -10,4 e de z 1,05 a 3,55)
       cam({ px: -2.5, py: 2.5, pz: 10.5, tx: -7.5, ty: 1.4, tz: 0.4 });
       await api.preto(false, 650);
-      const anda = api.andar(J, [[-10.2, 1.5], [-8.6, ZC], [JX, ZC]], 1.35);
+      const anda = api.andar(J, [[-12.3, 4.7], [-9.65, 4.6], [-9.7, ZC + 0.1], [JX, ZC]], 1.35);   // (8.0.7) sai para o lado da câmera, contorna a frente do ônibus e o 1º pedestal da fita (x -9) e entra no tapete: antes atravessava o ônibus
       await plano(5.2, (k) => cam({ px: -2.5 + 4 * k, py: 2.5 - 0.3 * k, pz: 10.5 - 1.5 * k, tx: -7.5 + 8 * k, ty: 1.4, tz: 0.4 - 0.8 * k }));
       // 2. o grito: o torcedor, na abertura do gradil, sacode a camisa (de frente, ninguém na frente dele)
       cam({ px: MEIO + 0.35, py: rostoFa + 0.12, pz: 0.6, tx: MEIO, ty: rostoFa - 0.38, tz: -2.35 });

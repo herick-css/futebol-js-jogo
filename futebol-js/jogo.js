@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.6';
+const VERSAO_JOGO = '8.0.7';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -16371,6 +16371,14 @@ function fimDoIntervalo() {
   kickoff(1);
   snapCamera();
 }
+// (8.0.7) ENTRANDO DO BANCO: a partida começa no tempo e no relógio do minuto em que o jogador entra. Antes a partida inteira era
+//   encurtada e começava do 1º tempo mesmo quando ele entrava aos 70'. ini = { tempo: 1 | 2, clock: segundos que faltam nesse tempo };
+//   nunca menos de 30 s em campo. No 2º tempo a saída é do time de fora (como depois do intervalo).
+function comecarNoMinuto(ini) {
+  if (!ini) return; const d = duracaoTempo(), c = clamp(+ini.clock || d, 30, d);
+  if (ini.tempo === 2 && nTempos() > 1) { G.tempo = 2; G.clock = c; G.paradas = 0; G.acrescimo = 0; G.acrescimoDado = false; G.fimPendente = false; kickoff(1); snapCamera(); }
+  else G.clock = c;
+}
 // ---- SALVAR NO INTERVALO (7.4.10): o que precisa para recomeçar a MESMA partida no 2º tempo (o resto vem da configuração)
 const CHAVE_VOCE_INT = '__voce';
 const chaveJog = (p) => (p.voce ? CHAVE_VOCE_INT : p.ficha || p.name);
@@ -24153,6 +24161,7 @@ const Historia = (() => {
       partidaEscola = !outra;
       entrar(outra ? op.cfg : cfg(false)); bolaDoJoao(!outra); Espectros.aplicarNaPartida();   // espectros e condições (ex.: refeição pesada) valem nesta partida
       if (op && op.retomar) retomarNoIntervalo(op.retomar);                                       // (7.4.10) a partida salva no intervalo: começa no 2º tempo
+      else if (op && op.inicio) comecarNoMinuto(op.inicio);                                       // (8.0.7) entrando do banco: no tempo e no minuto certos
       // o apito da saída de bola: o entrar() monta a partida em silêncio (o kickoff guarda o apito); ele toca quando a tela já
       //   mostra o jogo (depois da abertura da partida livre, ou logo depois de clarear)
       const apitoSaida = () => { try { if (G.kickoffPending && !G.pulando && modo === 'jogo') Som.apito(0.5); } catch (e) { /* sem som */ } };
