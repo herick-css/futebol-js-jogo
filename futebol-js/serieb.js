@@ -2583,6 +2583,7 @@
     function cfgJogo(v, jn, o) {
       const P = pro(), nosso = P.clube, adv = jn.c === nosso ? jn.f : jn.c, casa = jn.c === nosso;
       const eu = { nome: nomeJ(), posicao: posJ(), numero: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.numero) || 9, aparencia: api.aparenciaNaPartida() };
+      { const d0 = dados(), Pt = d0.metro && d0.metro.patro; if (Pt && Pt.id && (d0.dia | 0) <= (Pt.ate | 0)) eu.patro = Pt.id; }   // (8.0.8) o patrocinador da cidade grande vai no peito da camisa
       const tA = timeMotor(TIME_DE[nosso], { voce: posJ() }), tB = timeMotor(TIME_DE[adv]);
       const mand = casa ? nosso : adv, T0 = garantirLiga(temp()), estadioA = divDe(T0, mand) === 'A';   // (7.3.0) mandante do Brasileirão A: o estádio grande
       if (!estadioA) (casa ? tA : tB).torcidaB = popularidade.ocupacao(mand);
@@ -2596,7 +2597,7 @@
       const neutro = final && v.comp === 'cdb' && window.EstadiosA && window.EstadiosA.modelos().includes('floresta');
       const campoA = () => Object.assign({}, CAMPOS.serieA, { modelo: neutro ? 'floresta' : window.EstadiosA ? window.EstadiosA.modeloDoClube(mand) : '' });   // os estádios do estadiosA.js
       const temA = typeof CAMPOS !== 'undefined' && CAMPOS.serieA;
-      return { campo: (estadioA || neutro) ? (temA ? campoA() : 'oficial') : 'serieB', fogos: grande && !!temA && (estadioA || neutro), times: [tA, tB], mandante: casa ? 0 : 1,
+      return { eventosRaros: { final, rival: !!classicoEntre(nosso, adv) }, campo: (estadioA || neutro) ? (temA ? campoA() : 'oficial') : 'serieB', fogos: grande && !!temA && (estadioA || neutro), times: [tA, tB], mandante: casa ? 0 : 1,
         competicao: { tipo: copa ? 'copa' : 'liga', nome: copa ? nomeComp(temp(), v).split(' · ')[0] : T(T0.divNosso === 'A' ? 'Brasileirão A' : 'Brasileirão B'), rodada: copa ? 0 : v.r + 1, fase: copa ? T(NOME_FASE[nFases(temp().copas[v.comp])][v.fase]) : '', mataMata: copa, jogo: 'unico', placarIda: null },
         dificuldade: 'normal', clima: Math.random() < 0.15 ? 'chuva' : 'seco', gramado: 'baixo', horario, duracao: o.duracao, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };
     }
