@@ -56,6 +56,13 @@
     sair: X('Voltar ao mapa', 'Back to the map', 'Volver al mapa', 'Torna alla mappa', 'Retour à la carte'), fechar: X('Fechar', 'Close', 'Cerrar', 'Chiudi', 'Fermer'), ok: X('Continuar', 'Continue', 'Continuar', 'Continua', 'Continuer'),
     ir: X('Ir', 'Go', 'Ir', 'Vai', 'Y aller'), cancelar: X('Cancelar', 'Cancel', 'Cancelar', 'Annulla', 'Annuler'), fakes: X('{0} fakes', '{0} fakes', '{0} fakes', '{0} fakes', '{0} fakes'),
     semGrana: X('Você não tem fakes suficientes.', 'You don’t have enough fakes.', 'No tienes suficientes fakes.', 'Non hai abbastanza fakes.', 'Tu n’as pas assez de fakes.'),
+    irJogo: X('Ir para o dia do jogo', 'Go to match day', 'Ir al día del partido', 'Vai al giorno della partita', 'Aller au jour du match'),
+    irJogoTxt: X('O próximo jogo é em {0}, contra o {1}.\n\nVocê pode ver 1 minuto de anúncio para pular direto para o dia da partida. Dias pulados: {2}.\n\nO jogo vai considerar que você treinou, comeu comida saudável e dormiu cedo em todos os dias pulados.', 'The next match is on {0}, against {1}.\n\nYou can watch a 1-minute ad to skip straight to match day. Days skipped: {2}.\n\nThe game will count every skipped day as trained, healthy meal eaten and early night.', 'El próximo partido es el {0}, contra {1}.\n\nPuedes ver 1 minuto de anuncio para saltar directo al día del partido. Días saltados: {2}.\n\nEl juego va a considerar que entrenaste, comiste sano y dormiste temprano en todos los días saltados.', 'La prossima partita è il {0}, contro il {1}.\n\nPuoi guardare 1 minuto di pubblicità per saltare direttamente al giorno della partita. Giorni saltati: {2}.\n\nIl gioco considererà allenamento fatto, pasto sano e a letto presto in tutti i giorni saltati.', 'Le prochain match est le {0}, contre {1}.\n\nTu peux regarder 1 minute de pub pour passer directement au jour du match. Jours passés : {2}.\n\nLe jeu comptera chaque jour passé comme entraîné, repas sain pris et couché tôt.'),
+    irJogoVer: X('Ver o anúncio (1 min)', 'Watch the ad (1 min)', 'Ver el anuncio (1 min)', 'Guarda la pubblicità (1 min)', 'Regarder la pub (1 min)'),
+    irJogoAd: X('Assista até o fim para pular para o dia da partida.', 'Watch to the end to skip to match day.', 'Mira hasta el final para saltar al día del partido.', 'Guarda fino alla fine per saltare al giorno della partita.', 'Regarde jusqu’au bout pour passer au jour du match.'),
+    irJogoFim: X('Pronto! Indo para o dia do jogo.', 'Done! Heading to match day.', '¡Listo! Vamos al día del partido.', 'Fatto! Si va al giorno della partita.', 'C’est bon ! En route pour le jour du match.'),
+    irJogoSem: X('Nenhum anúncio disponível agora. Tente de novo daqui a pouco.', 'No ad available right now. Try again in a bit.', 'No hay anuncios disponibles ahora. Inténtalo en un rato.', 'Nessuna pubblicità disponibile ora. Riprova tra poco.', 'Aucune pub disponible pour l’instant. Réessaie dans un moment.'),
+    irJogoOk: X('Chegou o dia do jogo! Dias pulados: {0}, com treino, comida saudável e sono em dia.\nConfiança do técnico: {1}.', 'Match day is here! Days skipped: {0}, with training, healthy food and sleep all in order.\nCoach’s confidence: {1}.', '¡Llegó el día del partido! Días saltados: {0}, con entrenamiento, comida sana y sueño al día.\nConfianza del técnico: {1}.', 'È arrivato il giorno della partita! Giorni saltati: {0}, con allenamento, cibo sano e sonno in regola.\nFiducia del mister: {1}.', 'C’est le jour du match ! Jours passés : {0}, avec entraînement, repas sains et sommeil à jour.\nConfiance du coach : {1}.'),
     avancar: X('Avançar para o próximo dia', 'Skip to the next day', 'Avanzar al día siguiente', 'Passa al giorno dopo', 'Passer au jour suivant'),
     avancarQ: X('Ir para casa e dormir até amanhã?', 'Go home and sleep until tomorrow?', '¿Ir a casa y dormir hasta mañana?', 'Andare a casa e dormire fino a domani?', 'Rentrer et dormir jusqu’à demain ?'),
     avancarJogo: X('Hoje tem jogo às {0}. Se você dormir agora, falta ao jogo, perde a confiança do técnico e paga multa. Dormir mesmo assim?', 'There is a match today at {0}. If you sleep now, you miss it, lose the coach’s trust and pay a fine. Sleep anyway?', 'Hoy hay partido a las {0}. Si duermes ahora, faltas al partido, pierdes la confianza del técnico y pagas una multa. ¿Dormir igual?', 'Oggi c’è la partita alle {0}. Se dormi adesso, la salti, perdi la fiducia del mister e paghi una multa. Dormire lo stesso?', 'Il y a match aujourd’hui à {0}. Si tu dors maintenant, tu le rates, tu perds la confiance du coach et tu paies une amende. Dormir quand même ?'),
@@ -125,6 +132,7 @@
     acadCTQ: X('Academia do CT: de graça, mas o treino demora mais (1h15) e rende menos que na academia da cidade. O que treinar?', 'Club gym: free, but a session takes longer (1h15) and gains less than the city gym. What to train?', 'Gimnasio del club: gratis, pero tarda más (1h15) y rinde menos que el gimnasio de la ciudad. ¿Qué entrenar?', 'Palestra del club: gratis, ma ci vuole di più (1h15) e rende meno della palestra in città. Cosa allenare?', 'Salle du club : gratuite, mais la séance dure plus (1h15) et rapporte moins que la salle en ville. Quoi travailler ?'),
     campoCT: X('Ir para o campo de treino', 'Go to the training pitch', 'Ir al campo de entrenamiento', 'Vai al campo di allenamento', 'Aller au terrain d’entraînement'),
     ctSemCampo: X('O campo está em manutenção agora. Tenta daqui a pouco.', 'The pitch is under maintenance right now. Try again in a bit.', 'El campo está en mantenimiento ahora. Inténtalo en un rato.', 'Il campo è in manutenzione adesso. Riprova tra poco.', 'Le terrain est en maintenance. Réessaie dans un moment.'),
+    ctReservado: X('RESERVADO', 'RESERVED', 'RESERVADO', 'RISERVATO', 'RÉSERVÉ'),
     ctTrofeus: X('Estante de troféus', 'Trophy cabinet', 'Vitrina de trofeos', 'Bacheca dei trofei', 'Vitrine des trophées'),
     ctTrofeusTxt: X('{0} taça(s) do {1} na estante, com o porta-retrato do elenco campeão em cima. Ainda tem espaço para mais.', '{0} trophy(ies) of {1} on the shelf, with the champion squad’s photo on top. There is still room for more.', '{0} copa(s) del {1} en la vitrina, con la foto del plantel campeón encima. Todavía queda espacio.', '{0} coppa(e) del {1} in bacheca, con la foto della squadra campione sopra. C’è ancora spazio.', '{0} trophée(s) du {1} dans la vitrine, avec la photo de l’effectif champion au-dessus. Il reste de la place.'),
     pMassa: X('Massa ao molho da casa (pesada)', 'House pasta (heavy)', 'Pasta con salsa de la casa (pesada)', 'Pasta della casa (pesante)', 'Pâtes maison (lourd)'),
@@ -286,14 +294,15 @@
         + '#mtHud .base{position:absolute;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end;justify-content:space-between;pointer-events:none}'
         + '#mtHud .agenda{background:rgba(16,26,40,.92);border:2px solid #3c5a7c;padding:6px 9px;flex:0 1 auto;min-width:0;max-width:min(64%,720px);pointer-events:auto;box-sizing:border-box}#mtHud .hoje .vg{display:none;white-space:nowrap}#mtHud .ck.perd{text-decoration:line-through;color:#9aa6b4}#mtHud .agenda .jg{font-weight:700}#mtHud .hoje{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:4px;color:#d8dee6}#mtHud .hoje i{font-style:normal;font-weight:700;color:#f2c230}'
         + '#mtHud .ck{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}#mtHud .ck:before{content:"";width:9px;height:9px;border:2px solid #9aa6b4;box-sizing:content-box;flex:none}#mtHud .ck.ok{color:#f4f4ec}#mtHud .ck.ok:before{background:#8fe04a;border-color:#8fe04a;box-shadow:inset 0 0 0 2px #14202e}'
-        + '#mtHud .av{flex:none;min-height:44px;max-width:44%;padding:4px 14px;font:700 12px/1.2 var(--font-display,monospace);letter-spacing:.04em;background:#f2c230;color:#14202e;border:2px solid #b88a10;cursor:pointer;pointer-events:auto;box-shadow:0 3px 0 rgba(0,0,0,.4)}#mtHud .av:active{transform:translateY(2px);box-shadow:none}'
+        + '#mtHud .avs{flex:none;max-width:44%;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}#mtHud .pj{position:relative;min-height:32px;padding:3px 10px;font:700 11px/1.2 var(--font-display,monospace);letter-spacing:.04em;background:#14202e;color:#f2c230;border:2px solid #f2c230;cursor:pointer;pointer-events:auto;box-shadow:0 3px 0 rgba(0,0,0,.4)}#mtHud .pj::after{content:"";position:absolute;inset:-6px}#mtHud .pj:active{transform:translateY(2px);box-shadow:none}#mtHud .pj[hidden]{display:none}'
+        + '#mtHud .av{flex:none;min-height:44px;max-width:100%;padding:4px 14px;font:700 12px/1.2 var(--font-display,monospace);letter-spacing:.04em;background:#f2c230;color:#14202e;border:2px solid #b88a10;cursor:pointer;pointer-events:auto;box-shadow:0 3px 0 rgba(0,0,0,.4)}#mtHud .av:active{transform:translateY(2px);box-shadow:none}'
         + '#mtHud .pega{position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:grab}#mtHud .pt{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;background:none;border:0;cursor:pointer;display:grid;place-items:center;font:700 12px/1.15 var(--font-display,monospace);color:#f4f4ec}'
         + '#mtHud .pt i{display:block;width:var(--mq,22px);height:var(--mq,22px);background:#14202e center/calc(100% - 2px) no-repeat;image-rendering:pixelated;border:2px solid #f2c230;box-sizing:border-box;box-shadow:0 2px 0 rgba(0,0,0,.5)}#mtHud .pt.aqui i{background-color:#c8860a;border-color:#fff2b0}#mtHud .pt.jogo i{background-color:#1f4a24;border-color:#8fe04a}#mtHud .pt.off i{border-color:#7a8694;background-color:#2a3442}'
         + '#mtHud .pt span{display:none}#mtHud .pt.ab{width:auto;height:auto;min-height:44px;min-width:64px;padding:4px 10px;z-index:3;display:block;background:rgba(16,26,40,.96);border:2px solid #f2c230;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.5);letter-spacing:.02em}#mtHud .pt.ab i{display:none}#mtHud .pt.ab span{display:block}#mtHud .pt em{display:none}#mtHud .pt.ab em{display:inline-block;font:700 12px/1 var(--font-display,monospace);font-style:normal;background:#f2c230;color:#14202e;padding:3px 6px;margin-top:3px}#mtHud .pt.ab.aqui em{background:#14202e;color:#f2c230}#mtHud .pt.ab:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#f2c230;border-bottom:0}'
         + '#mtHud .pt small{display:none}#mtHud .pt.ab small{display:block;font:600 12px/1.15 var(--font-body,sans-serif);color:#d8dee6;margin-top:2px}#mtHud .pt.ab.aqui{background:#f2c230;color:#14202e}#mtHud .pt.ab.aqui small{color:#14202e}#mtHud .pt.ab.off{border-color:#7a8694}#mtHud .pt.ab.jogo{border-color:#8fe04a;background:#1f4a24}'
         + '#mtHud .pt.vl{left:calc(max(8px,env(safe-area-inset-left,0px)) + 22px);top:50%;z-index:2}#mtHud .pt.vl i{width:30px;height:30px;background-color:#1f3a5a}#mtHud .pt.vl.off i{background-color:#2a3442;opacity:.6}#mtHud .pt.vl.ab{left:max(8px,env(safe-area-inset-left,0px));transform:translate(0,-50%);text-align:left;justify-items:start;max-width:132px;white-space:normal}#mtHud .pt.vl.ab small{white-space:normal}#mtHud .pt.vl.ab:after{display:none}'
         + '#mtHud .zm{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;pointer-events:none}#mtHud .zm button{width:44px;height:44px;padding:0;font:700 22px/1 var(--font-display,monospace);background:rgba(16,26,40,.92);color:#f4f4ec;border:2px solid #3c5a7c;cursor:pointer;pointer-events:auto}#mtHud .zm button:disabled{color:#5a6a7c;background:#1a2634;cursor:default}'
-        + '@media (max-width:719px){#mtHud .cx{padding:4px 7px}#mtHud .agenda{max-width:none;flex:1 1 auto}#mtHud .av{padding:4px 10px;max-width:28%}}@media (max-height:399px){#mtHud .hoje{margin-top:2px}#mtHud .agenda{padding:4px 8px}}'
+        + '@media (max-width:719px){#mtHud .cx{padding:4px 7px}#mtHud .agenda{max-width:none;flex:1 1 auto}#mtHud .av{padding:4px 10px}#mtHud .avs{max-width:28%}}@media (max-height:399px){#mtHud .hoje{margin-top:2px}#mtHud .agenda{padding:4px 8px}}'
         + '#mtLeg{white-space:pre-line;position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:13;text-align:center;pointer-events:none;font:700 14px/1.2 var(--font-display,monospace);letter-spacing:.06em;color:#f4f4ec;text-shadow:0 2px 0 #000}';
       document.head.appendChild(st);
     }
@@ -327,9 +336,10 @@
       css(); desmontarHud();
       const el = document.createElement('div'); el.id = 'mtHud';
       el.innerHTML = '<div class="pega"></div><div class="topo"><div class="cx local"><canvas width="24" height="16"></canvas><div><b class="lg"></b><span class="cl"></span></div></div><div class="vao"></div><div class="cx pat" hidden><canvas width="32" height="32"></canvas><div><b class="ptn"></b><span class="ptt"></span></div></div><div class="cx rel"><div><b class="hr"></b><span class="dt"></span></div></div><div class="cx din"><div><b class="fk"></b><span class="id"></span></div></div></div>'
-        + '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><div class="agenda"><div class="jg"></div><div class="hoje"><i></i><span class="ck c1"></span><span class="ck c2"></span><span class="ck c3"></span></div></div><button type="button" class="av"></button></div>';
+        + '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><div class="agenda"><div class="jg"></div><div class="hoje"><i></i><span class="ck c1"></span><span class="ck c2"></span><span class="ck c3"></span></div></div><div class="avs"><button type="button" class="pj" hidden></button><button type="button" class="av"></button></div></div>';
       el.querySelector('.av').textContent = T(TX.avancar);
       el.querySelector('.av').onclick = () => { if (!M.ocupado) avancarDia(); };
+      el.querySelector('.pj').textContent = T(TX.irJogo); el.querySelector('.pj').onclick = () => { if (!M.ocupado) irParaJogo(); };   // (8.0.6)
       raiz().appendChild(el); M.hud = el; M.rotulos = [];
       for (const p of M.mapa.pontos) {                                  // um quadradinho por lugar: o primeiro toque abre (mostra o nome), o segundo vai
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pt'; b.innerHTML = '<i></i><span></span><small></small><em></em>'; b.firstChild.style.backgroundImage = 'url(' + iconePonto(p.k) + ')';
@@ -380,6 +390,7 @@
       else if (J && J.dia === d.dia) ag = t(TX.hojeJogo, J.comp, J.adv, hh(J.h), T(J.casa ? TX.emCasa : TX.fora));
       else if (J) ag = t(TX.proxJogo, typeof Calendario !== 'undefined' ? Calendario.comAno(d, J.dia) : J.dia, J.adv, hh(J.h));
       q('.jg').textContent = ag;
+      { const pj = q('.pj'), pode = !!(J && J.dia > d.dia && !I.ferias); if (pj && pj.hidden === pode) pj.hidden = !pode; }   // (8.0.6) "Ir para o dia do jogo": só com um jogo marcado para outro dia
       for (const r of M.rotulos) {
         const e = estadoPonto(r.p.k, I); r.b.hidden = !e.vis; if (!e.vis) continue;
         const ab = M.aberto === r.p.k, l2 = e.off ? T(TX.hFech) : e.aqui ? T(TX.aqui) : r.p.k === 'estadio' ? e.sub || '' : dur(minViagem());
@@ -782,12 +793,12 @@
       await abrirMapa(); return !!M.mapa;
     }
     // ---- dormir: em casa (a cama) ou pelo botão do mapa. Antes das 22h30 conta como dormir cedo (o hábito do clube)
-    function dormirAgora() {
+    function dormirAgora(semGravar) {   // (8.0.6) semGravar: o pulo de dias grava uma vez só, no fim
       const d = dd(), m = mt(), cedo = d.hora >= 12 && d.hora <= 22.5, h0 = d.hora;
       if (d.hora >= 4) passar(24 - d.hora + 7); else { d.hora = 7; S().hRel = 7; }
       d.sono = { horas: Math.round(((7 - h0 + 24) % 24) * 10) / 10, ok: cedo, dia: d.dia }; d.avisouDormir = false; m.onde = 'casa'; d.acordouHora = d.hora;   // (8.0.3) a hora em que acordou (a conta da fome: 12 h acordado sem comer); o virarDia do passar() gravava a hora de ANTES de dormir
       try { if (typeof Sono !== 'undefined') Sono.registrar(cedo ? 0 : 1, 'cidade grande'); } catch (e) { /* sem sono */ }
-      gravar();
+      if (!semGravar) gravar();
     }
     function multar(I) { const c = (I && I.contrato) || {}, v = Math.max(100, (c.base | 0) + (c.extra | 0)), d = dd(); d.fakes = (d.fakes | 0) - v; mt().multaAviso = v; }
     async function avancarDia() {
@@ -798,6 +809,35 @@
         if (r !== 0) return;
         await api.preto(true, 500); if (temJogo) multar(I); dormirAgora(); M.infoCache = info(); pintarHud(); await api.esperar(350);
         if (M.mapa) { await fechar(); M.ocupado = false; await abrirMapa(); } else await api.preto(false, 500);     // o mapa é refeito (dia e noite)
+      } finally { M.ocupado = false; }
+    }
+    // (8.0.6) IR PARA O DIA DO JOGO: 1 minuto de anúncio (opcional, como todos) pula direto para o dia da partida. Cada dia pulado conta
+    //   como um dia certo: treinou (m.treinoDia), comeu saudável (a fome zera), tomou banho e dormiu cedo (22h, acorda às 7h). Os hábitos
+    //   são avaliados dia a dia (a confiança do técnico sobe como se ele tivesse feito tudo) e o que é do dia novo (a renda dos imóveis,
+    //   o patrocínio) roda em cada um. Sem anúncio disponível, nada muda.
+    function diaCerto() {
+      const d = dd(), m = mt(), sb = SB();
+      m.treinoDia = d.dia; m.treinoCont = d.dia; d.ultFisico = d.ativoDia = d.dia; d.comeuSaudavelDia = d.comeuDia = d.dia; d.fome = 0; d.diasSemComer = 0; d.precisaBanho = false;
+      try { if (sb && sb.diaPerfeito) sb.diaPerfeito(); } catch (e) { /* sem o clube */ }
+      if (d.hora < 22 && d.hora >= 4) passar(22 - d.hora);
+      dormirAgora(true); if (d.sono) d.sono.ok = true;
+      try { if (sb && sb.fecharHabitos) sb.fecharHabitos(); } catch (e) { /* sem o clube */ }
+      const I = info(); if (m.ultDia !== d.dia) novoDia(I);
+    }
+    async function irParaJogo() {
+      const d = dd(), I = info(), J = I && I.jogo; if (!J || J.dia <= d.dia || I.ferias) return; M.ocupado = true;
+      try {
+        const n = J.dia - d.dia, quando = typeof Calendario !== 'undefined' ? Calendario.comAno(d, J.dia) : String(J.dia);
+        const r = await card({ tit: T(TX.irJogo), txt: t(TX.irJogoTxt, quando, J.adv, n), ops: [{ t: T(TX.irJogoVer), pri: true }, { t: T(TX.cancelar) }] });
+        if (r !== 0) return;
+        let ok = false; try { ok = await Anuncios.filme(60, { nome: 'pular-para-o-jogo', tit: T(TX.irJogo), txt: T(TX.irJogoAd), fim: T(TX.irJogoFim) }); } catch (e) { console.warn('[Metrópole] anúncio:', e); }
+        if (!ok || !S() || !S().dados) { await avisoCard(T(TX.irJogoSem), T(TX.irJogo)); return; }
+        await api.preto(true, 500);
+        const dia0 = dd().dia; let voltas = 0; while (dd().dia < J.dia && voltas++ < 90) diaCerto(); const pulados = dd().dia - dia0;
+        let conf = (info() || {}).conf | 0; try { const sb = SB(); if (sb && sb.fecharHabitos) conf = sb.fecharHabitos() | 0; } catch (e) { /* nada */ }
+        gravar(); M.infoCache = info(); pintarHud(); await api.esperar(350);
+        if (M.mapa) { await fechar(); M.ocupado = false; await abrirMapa(); M.ocupado = true; } else await api.preto(false, 500);
+        await avisoCard(t(TX.irJogoOk, pulados, conf), T(TX.irJogo));
       } finally { M.ocupado = false; }
     }
 
@@ -1152,7 +1192,7 @@
     };
     function sala(A, cfg) {
       const B = K().obra(A, cfg); B.R.extra = true; B.R.mtAcoes = []; B.R.mtNpcs = [];
-      B.R.alvos = (v) => { v.push({ x: B.R.saida.x, z: B.R.saida.z, r: 1.4, txt: T(TX.sair), fn: voltarAoMapa, y: 2.6 }); for (const a of B.R.mtAcoes) v.push({ x: a.x, z: a.z, r: a.r, txt: typeof a.txt === 'function' ? a.txt() : T(a.txt), fn: a.fn, y: 2.4 }); };
+      B.R.alvos = (v) => { v.push({ x: B.R.saida.x, z: B.R.saida.z, r: 1.4, txt: T(TX.sair), fn: voltarAoMapa, y: 2.6 }); for (const a of B.R.mtAcoes) v.push({ x: a.x, z: a.z, r: a.r, txt: typeof a.txt === 'function' ? a.txt() : T(a.txt), fn: a.fn, y: 2.4 }); if (B.R.alvosVivos) B.R.alvosVivos(v); };   /* (8.0.6) alvosVivos: as ações que andam junto com alguém (os colegas do CT) */
       B.ac = (x, z, r, txt, fn) => B.R.mtAcoes.push({ x, z, r, txt, fn: acao(fn) }); B.npc = (o) => B.R.mtNpcs.push(o);
       return B;
     }
@@ -1168,7 +1208,7 @@
       const d = dd(); d.fome = Math.max(0, (d.fome || 0) - (enche || 1)); d.comidas = (d.comidas || 0) + 1; d.comeuDia = d.dia;
       try { if (saudavel) { d.comeuSaudavelDia = d.dia; Espectros.mover('saudavel', 2, 'comeu na cidade grande'); } else if (saudavel === 0) Espectros.mover('saudavel', -2, 'refeição pesada'); } catch (e) { /* ok */ }
       try { api.tickHorario(0.5 / api.H_POR_S); } catch (e) { passar(0.5); }
-      return avisoCard(t(TX.comeu, T(TX[nomeK]).replace(/ \(.*\)$/, '')));
+      return avisoCard(t(TX.comeu, (TX[nomeK] ? T(TX[nomeK]) : nomeK).replace(/ \(.*\)$/, '')));   /* (8.0.6) nomeK pode ser o nome já traduzido (o prato do refeitório do CT) */
     }
     async function cardapio(lista) {
       const r = await card({ tit: t(TX.comerQ, dd().fakes | 0), ops: lista.map(([k, p]) => ({ t: T(TX[k]), sub: t(TX.fakes, p) })).concat([{ t: T(TX.cancelar) }]) });
@@ -1418,9 +1458,10 @@
       // ---- as MURETAS (meia parede nas cores do clube) com os vãos das portas
       const murX = (x, a, b2) => { if (b2 - a < 0.1) return; bx(0.14, 1.1, b2 - a, forte, x, 0, (a + b2) / 2); bx(0.18, 0.08, b2 - a, tope, x, 1.1, (a + b2) / 2); bq(x, (a + b2) / 2, 0.16, b2 - a); };
       const murZ = (z, a, b2) => { if (b2 - a < 0.1) return; bx(b2 - a, 1.1, 0.14, forte, (a + b2) / 2, 0, z); bx(b2 - a, 0.08, 0.18, tope, (a + b2) / 2, 1.1, z); bq((a + b2) / 2, z, b2 - a, 0.16); };
+      const VAO_N = [[L - 2.2, L - 0.3], [L + 0.2, L + 2.1]], VAO_S = [[L - 2.2, L - 0.45], [-2.7, -1.1]];
       const comVaos = (f, fixo, a, b2, vaos) => { let p = a; for (const [v0, v1] of vaos.slice().sort((m, n) => m[0] - n[0])) { f(fixo, p, v0); p = v1; } f(fixo, p, b2); };
       comVaos(murX, hA, z0, z1 - 2.2, [[-0.9, 0.9]]); comVaos(murX, -1.0, z0, z1 - 2.2, [[-0.9, 0.9]]);                 // o corredor da entrada (o vão do meio liga as salas ao salão)
-      comVaos(murZ, -1.2, x0, -1.0, [[L - 1.9, L - 0.5], [L + 0.2, L + 1.6]]); comVaos(murZ, 1.2, x0, -1.0, [[L - 1.9, L - 0.5], [-2.7, -1.3]]);   // as portas das 4 salas
+      comVaos(murZ, -1.2, x0, -1.0, VAO_N); comVaos(murZ, 1.2, x0, -1.0, VAO_S);   // as portas das 4 salas ((8.0.6) vãos de 1,6 a 1,9 m: duas pessoas passam juntas)
       murX(L, z0, -1.2); murX(L, 1.2, z1);
 
       // ================================ O SALÃO DE TREINO (o gramado sintético, o gol, os bonecos, os cones, a escada, o portão do campo)
@@ -1474,18 +1515,24 @@
 
       // ================================ O CORREDOR DA ENTRADA: o escudo grande, a estante de troféus, os vasos e o tapete (porte 2+)
       k.quadro(B, 'N', 0, 2.05, 1.2, 1.3, (g, w, h) => escudo(g, 0, 0, w, h), { ppm: 52 });
-      { const ez = z0 + 0.3, nT = [1, 2, 4, 6][P], CORT = ['#e8c040', '#c9ced4', '#e8c040', '#d89a5a', '#e8c040', '#c9ced4'];
+      // (8.0.6) a estante: embaixo as taças da história do clube; no meio as NOSSAS (os títulos conquistados com este clube, SB().resenha());
+      //   sem nenhuma, a plaquinha "reservado". Tocar abre a sala de troféus (ctVida.js)
+      const nHist = [1, 2, 3, 3][P]; let meus = []; try { const rs = SB() && SB().resenha ? SB().resenha() : null; meus = rs && rs.titulos ? rs.titulos.slice().sort((a, b) => b.n - a.n) : []; } catch (e) { meus = []; }
+      { const ez = z0 + 0.3, COR = { A: '#f2c230', B: '#c9ced4', est: '#e8a040', reg: '#d89a5a', cdb: '#f2c230' };
         bx(1.8, 1.05, 0.06, '#5a3a22', 0, 0, ez - 0.2); for (const dx of [-0.88, 0.88]) bx(0.06, 1.05, 0.48, '#5a3a22', dx, 0, ez); for (const y of [0, 0.5, 1.02]) bx(1.82, 0.04, 0.48, '#6a4428', 0, y, ez); bq(0, ez, 1.9, 0.52);
-        for (let i = 0; i < nT; i++) { const tx = -0.6 + (i % 3) * 0.6, ty = i < 3 ? 0.04 : 0.54, c = CORT[i]; bx(0.16, 0.05, 0.16, '#3a2a1a', tx, ty, ez); bx(0.05, 0.12, 0.05, c, tx, ty + 0.05, ez); bx(0.2, 0.16, 0.2, c, tx, ty + 0.17, ez); bx(0.05, 0.1, 0.03, c, tx - 0.13, ty + 0.21, ez); bx(0.05, 0.1, 0.03, c, tx + 0.13, ty + 0.21, ez); }
+        const taca = (tx, ty, c, gr, faixa) => { const k2 = gr ? 1.2 : 1; bx(0.16 * k2, 0.05, 0.16 * k2, '#3a2a1a', tx, ty, ez); bx(0.05, 0.12 * k2, 0.05, c, tx, ty + 0.05, ez); bx(0.2 * k2, 0.16 * k2, 0.2 * k2, c, tx, ty + 0.05 + 0.12 * k2, ez); bx(0.05, 0.1 * k2, 0.03, c, tx - 0.13 * k2, ty + 0.21 * k2, ez); bx(0.05, 0.1 * k2, 0.03, c, tx + 0.13 * k2, ty + 0.21 * k2, ez); if (faixa) bx(0.21 * k2, 0.03, 0.21 * k2, faixa, tx, ty + 0.13 + 0.12 * k2, ez); };
+        for (let i = 0; i < nHist; i++) taca(-0.6 + i * 0.6, 0.04, ['#c9a43a', '#b8bcc2', '#c9a43a'][i], false, null);
+        if (meus.length) meus.slice(0, 3).forEach((x, i) => taca(-0.6 + i * 0.6, 0.54, COR[x.c] || '#f2c230', x.c === 'A' || x.c === 'cdb', x.c === 'A' ? '#2a8a4d' : x.c === 'cdb' ? '#2a64b8' : c1));
+        else { bx(0.5, 0.2, 0.03, '#2a2a2e', 0, 0.56, ez + 0.05); dc({ x: 0, y: 0.66, z: ez + 0.068, w: 0.46, h: 0.16, ry: 0, ppm: 120, d: (g, w, h) => { pxl(g, '#1c2c3e', 0, 0, w, h); g.strokeStyle = '#f2c230'; g.lineWidth = 2; g.setLineDash([4, 3]); g.strokeRect(2, 2, w - 4, h - 4); g.setLineDash([]); k.texto(g, T(TX.ctReservado), w / 2, h / 2 + 1, Math.round(h * 0.42), '#f2c230'); } }); }
         bx(0.5, 0.06, 0.3, c1, 0.55, 1.06, ez); bx(0.3, 0.2, 0.02, '#f4f4f0', -0.5, 1.06, ez - 0.1);   // a flâmula dobrada e o porta-retrato do elenco
       }
-      B.ac(0, z0 + 1.35, 1.3, TX.ctTrofeus, () => avisoCard(t(TX.ctTrofeusTxt, [1, 2, 4, 6][P], tm.nome || 'CT'), T(TX.ctTrofeus)));
+      B.ac(0, z0 + 1.35, 1.3, TX.ctTrofeus, () => (M.ctV ? M.ctV.painelTrofeus() : avisoCard(t(TX.ctTrofeusTxt, nHist + meus.length, tm.nome || 'CT'), T(TX.ctTrofeus))));
       if (P >= 1) for (const sx of [-1, 1]) k.planta(B, s * sx * 0.72, z1 - 2.45, 1.1);
       if (P >= 2) k.tapete(B, 0, z1 - 1.55, 1.5, 1.1, (g, w, h) => { pxl(g, c1, 0, 0, w, h); pxl(g, c2, 2, 2, w - 4, 2); pxl(g, c2, 2, h - 4, w - 4, 2); escudo(g, w / 2 - h * 0.3, h * 0.2, h * 0.6, h * 0.6); }, 28);
 
       // ================================ O CORREDOR DE DENTRO: o pôster do elenco na parede oeste e o bebedouro
       k.quadro(B, ld('O'), 0, 1.75, 1.9, 1.0, (g, w, h) => { pxl(g, '#8fc8ec', 0, 0, w, h * 0.5); pxl(g, '#58a848', 0, h * 0.5, w, h * 0.5); for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++) { const px = 6 + i * (w - 12) / 7 + r * 4, py = h * 0.34 + r * h * 0.24; pxl(g, '#e0b090', px + 2, py, 4, 4); pxl(g, c1, px, py + 4, 8, 8); pxl(g, c2, px + 3, py + 5, 2, 6); } escudo(g, w / 2 - 6, 3, 12, 12); }, { moldura: k.escuro(c1), ppm: 44 });
-      for (let x = x0 + 0.8; x < -1.5; x += 1.1) { const vao = [[L - 1.9, L - 0.5], [L + 0.2, L + 1.6]].some(([a, b2]) => x > a - 0.3 && x < b2 + 0.3); if (vao) continue; const i = Math.round(x * 3) & 1; dc({ x, y: 0.72, z: -1.2 + 0.075, w: 0.34, h: 0.46, ry: 0, ppm: 40, d: (g, w, h) => { g.fillStyle = i ? tope : forte; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w / 2, h); g.fill(); escudo(g, w * 0.25, 2, w * 0.5, w * 0.5); } }); }   // as flâmulas na meia parede do corredor de dentro
+      for (let x = x0 + 0.8; x < -1.5; x += 1.1) { const vao = VAO_N.some(([a, b2]) => x > a - 0.3 && x < b2 + 0.3); if (vao) continue; const i = Math.round(x * 3) & 1; dc({ x, y: 0.72, z: -1.2 + 0.075, w: 0.34, h: 0.46, ry: 0, ppm: 40, d: (g, w, h) => { g.fillStyle = i ? tope : forte; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w / 2, h); g.fill(); escudo(g, w * 0.25, 2, w * 0.5, w * 0.5); } }); }   // as flâmulas na meia parede do corredor de dentro
       { const bz = 0.78; bx(0.36, 0.9, 0.36, '#c9ced4', x0 + 0.3, 0, bz); bx(0.3, 0.06, 0.3, '#8a9098', x0 + 0.3, 0.9, bz); bx(0.04, 0.06, 0.04, '#5a6068', x0 + 0.36, 0.96, bz); bq(x0 + 0.3, bz, 0.38, 0.38); }
 
       // ================================ A ACADEMIA DO CT (noroeste): esteiras, o rack de halteres com o espelho, o supino, a bicicleta, o leg press (porte 2+)
@@ -1525,8 +1572,8 @@
       k.quadro(B, ld('O'), czm, 1.95, 1.4, 0.7, (g, w, h) => { pxl(g, '#24402c', 0, 0, w, h); escudo(g, 3, 3, h * 0.42, h * 0.42); for (let i = 0; i < 4; i++) { pxl(g, ['#4f9a3f', '#f4f0e0', '#a8642a', '#e8742a'][i], w * 0.32, 6 + i * (h - 10) / 4, 5, 5); pxl(g, '#dfe8e0', w * 0.32 + 8, 8 + i * (h - 10) / 4, w * 0.5, 1); } }, { moldura: '#6a4428', ppm: 44 });
       const mesas = [[L - 1.2, 2.7]].concat(P >= 1 ? [[L - 1.2, z1 - 1.5]] : [], P >= 2 ? [[L - 2.95, 4.4]] : []);
       for (const [mxx, mzz] of mesas) { k.mesaRedonda(B, s * mxx, mzz, 0.42, '#f4f0e8'); bx(0.16, 0.08, 0.16, ['#4f9a3f', '#e8742a'][(mxx * 3 | 0) & 1], mxx, 0.76, mzz); for (const sd of [-1, 1]) { k.cadeira(B, s * (mxx + sd * 0.74), mzz, fy(sd > 0 ? OESTE : LESTE), forte, '#f4f0e8'); B.sentar(s * (mxx + sd * 0.74), mzz, -sd * s, 0, 0.5); } }
-      for (let i = 0; i < 3; i++) { bx(0.24, 0.6, 0.24, ['#2a64b8', '#c8352b', '#f2c230'][i], L - 0.3, 0, 1.55 + i * 0.27); bx(0.26, 0.04, 0.26, '#3a3a40', L - 0.3, 0.6, 1.55 + i * 0.27); } bq(L - 0.3, 1.82, 0.26, 0.8);   // as lixeiras da coleta seletiva
-      B.npc({ id: 'mtAt', seed: 811, fem: true, x: s * (x0 + 0.45), z: czm, yaw: fy(LESTE), cores: [c1, '#2a2a2e', c2, '#f4f4f0'], nome: T(TX.lanch), voz: 0, ax: s * (x0 + 1.95), az: czm, txt: TX.lanch, fn: () => cardapioCT(P) });
+      const lxz = (2.7 + z1 - 1.5) / 2;   // no meio entre a primeira e a segunda mesa for (let i = 0; i < 3; i++) { bx(0.24, 0.6, 0.24, ['#2a64b8', '#c8352b', '#f2c230'][i], L - 0.3, 0, lxz - 0.27 + i * 0.27); bx(0.26, 0.04, 0.26, '#3a3a40', L - 0.3, 0.6, lxz - 0.27 + i * 0.27); } bq(L - 0.3, lxz, 0.26, 0.8);   // as lixeiras da coleta seletiva ((8.0.6) no meio da parede leste, longe da porta: é ali que os colegas devolvem a bandeja)
+      B.npc({ id: 'mtAt', seed: 811, fem: true, x: s * (x0 + 0.45), z: czm, yaw: fy(LESTE), cores: [c1, '#2a2a2e', c2, '#f4f4f0'], nome: T(TX.lanch), voz: 0, ax: s * (x0 + 1.95), az: czm, txt: TX.lanch, fn: () => (M.ctV ? M.ctV.cardapio() : cardapioCT(P)) });
 
       // ================================ A SALA DE ESTAR (sul): a TV com o jogo, o sofá, o tapete, o pebolim (1+), as poltronas (3)
       const xt = Math.min(Math.max(L + 2.1, (L - 1) / 2 - 0.3), -3.51);   // o sofá deixa passagem até a meia parede e a TV não invade a porta
@@ -1535,16 +1582,28 @@
       dc({ x: xt, y: 0.93, z: 1.535, w: 1.2, h: 0.66, ry: 0, ppm: 40, d: (g, w, h) => { pxl(g, '#3f8a3a', 0, 0, w, h); pxl(g, '#f4f4f0', w / 2, 0, 1, h); g.strokeStyle = '#f4f4f0'; g.strokeRect(1, 1, w - 2, h - 2); pxl(g, c1, w * 0.3, h * 0.4, 3, 4); pxl(g, '#2a64b8', w * 0.62, h * 0.55, 3, 4); pxl(g, '#14202e', 0, 0, w, 6); pxl(g, '#f4f4f0', 3, 2, 20, 2); } });
       { const sz = 3.7; bx(2.3, 0.3, 0.8, forte, xt, 0.12, sz); bx(2.3, 0.5, 0.2, k.escuro(forte), xt, 0.42, sz + 0.32); for (const dx of [-1.05, 1.05]) bx(0.2, 0.32, 0.8, k.escuro(forte), xt + dx, 0.42, sz); bx(2.3, 0.12, 0.8, '#2a2a2e', xt, 0, sz); bx(0.4, 0.3, 0.12, c2, xt - 0.5, 0.48, sz + 0.18); bq(xt, sz, 2.3, 0.8); for (const dx of [-0.5, 0.5]) B.sentar(s * (xt + dx), sz - 0.05, 0, -1, 0.45); }
       { const mz = 2.65; bx(0.9, 0.36, 0.5, '#6a4428', xt, 0, mz); bx(0.94, 0.04, 0.54, '#8a5a2b', xt, 0.36, mz); bx(0.24, 0.02, 0.18, c1, xt - 0.2, 0.4, mz); bx(0.2, 0.02, 0.16, '#f4f4f0', xt + 0.18, 0.4, mz + 0.05); bq(xt, mz, 0.94, 0.54); }   // a mesinha com as revistas do clube
-      if (P >= 1) { const px = L + 0.75, pz = z1 - 1.4; bx(0.74, 0.16, 1.3, '#5a3a22', px, 0.74, pz); bx(0.64, 0.02, 1.2, '#4f9a3f', px, 0.9, pz); for (const [dx, dz] of [[-0.3, -0.55], [0.3, -0.55], [-0.3, 0.55], [0.3, 0.55]]) bx(0.07, 0.74, 0.07, '#3a2a1a', px + dx, 0, pz + dz); for (let i = 0; i < 4; i++) bx(0.9, 0.02, 0.02, '#c9ced4', px, 0.98, pz - 0.45 + i * 0.3); bq(px, pz, 0.76, 1.32); }
-      if (P >= 3) for (const pz of [3.0, 4.3]) { bx(0.7, 0.32, 0.7, '#3a3a40', -1.55, 0.1, pz); bx(0.16, 0.5, 0.7, '#2a2a2e', -1.27, 0.32, pz); B.sentar(s * -1.6, pz, -s, 0, 0.42); bq(-1.55, pz, 0.72, 0.72); }
+      if (P >= 1) { const px = L + 1.25, pz = z1 - 1.4;   /* (8.0.6) 0,5 m mais para o leste: cabe um jogador em cada lado dos varões */ bx(0.74, 0.16, 1.3, '#5a3a22', px, 0.74, pz); bx(0.64, 0.02, 1.2, '#4f9a3f', px, 0.9, pz); for (const [dx, dz] of [[-0.3, -0.55], [0.3, -0.55], [-0.3, 0.55], [0.3, 0.55]]) bx(0.07, 0.74, 0.07, '#3a2a1a', px + dx, 0, pz + dz); for (let i = 0; i < 4; i++) bx(0.9, 0.02, 0.02, '#c9ced4', px, 0.98, pz - 0.45 + i * 0.3); bq(px, pz, 0.76, 1.32); }
+      if (P >= 3) for (const pz of [5.0, 5.9]) {   /* (8.0.6) mais ao sul: a faixa entre o sofá e as poltronas fica com 1,8 m */ bx(0.7, 0.32, 0.7, '#3a3a40', -1.55, 0.1, pz); bx(0.16, 0.5, 0.7, '#2a2a2e', -1.27, 0.32, pz); B.sentar(s * -1.6, pz, -s, 0, 0.42); bq(-1.55, pz, 0.72, 0.72); }
       B.ac(s * xt, 3.0, 1.8, TX.lazer, async () => { await api.preto(true, 350); try { Espectros.mover('tranquilo', 1, 'lazer no CT'); Espectros.mover('confiante', 1, 'lazer no CT'); api.tickHorario(1 / api.H_POR_S); } catch (e) { passar(1); } await api.esperar(500); await api.preto(false, 350); await avisoCard(T(TX.lazerOk)); });
 
       // ================================ QUEM ESTÁ LÁ: o técnico (de olho no salão), dois colegas nos exercícios e um no corredor de dentro
       const falaCol = (i) => async () => { await api.fala('mtCol' + i, t(FALAS_COLEGA[(i + (dd().dia | 0)) % FALAS_COLEGA.length])); try { Dialogo.esconder(); } catch (e) { /* nada */ } };
       B.npc({ id: 'mtTec', seed: 815, fem: false, x: s * (hA + 1.8), z: z0 + 1.9, yaw: SUL, cores: ['#2a2a2e', '#2a2a2e', c1, '#f4f4f0'], nome: tec, voz: 1, ax: s * (hA + 1.8), az: z0 + 2.8, txt: TX.tecnico, fn: async () => { const cf = (info() || {}).conf | 0; await api.fala('mtTec', t(cf >= 60 ? TX.tec2 : TX.tec1, cf)); try { Dialogo.esconder(); } catch (e) { /* nada */ } } });
       const lz = Math.min(3.3, z1 - 2.4 - 1.7);
-      [[hA + 1.0, 1.7 + lz + 0.4, NORTE, null, null], [gx + 2.4, 2.8, fy(OESTE), null, null], [gx + 1.3, gz + 2.5, NORTE, gx + 2.2, gz + 2.5]].forEach(([x, z, yw, ax, az], i) =>
+      if (!M.ctV) [[hA + 1.0, 1.7 + lz + 0.4, NORTE, null, null], [gx + 2.4, 2.8, fy(OESTE), null, null], [gx + 1.3, gz + 2.5, NORTE, gx + 2.2, gz + 2.5]].forEach(([x, z, yw, ax, az], i) =>
         B.npc({ id: 'mtCol' + i, seed: 820 + i, fem: false, x: s * x, z, yaw: yw, cores: [c1, k.escuro(c1), c2, c2], nome: cols[i], voz: 2 + i, ax: s * (ax != null ? ax : x), az: az != null ? az : z + 0.9, txt: TX.colega, fn: falaCol(i) }));
+      // (8.0.6) a vida no CT (ctVida.js): os colegas que entram, treinam, comem, tomam banho, conversam e vão embora
+      if (M.ctV) {
+        let nomes = cols.slice(); try { const tt = SB() && SB().timeTreino ? SB().timeTreino() : null, eu = typeof PERSONAGEM !== 'undefined' ? (PERSONAGEM.apelido || PERSONAGEM.nome || '') : ''; if (tt) { const el = (tt.elenco || []).filter((j) => j && j.nome && j.nome !== eu).map((j) => j.nome); if (el.length >= 4) nomes = el; } } catch (e) { /* os nomes de sempre */ }
+        const zr0 = (z0 + rd + 0.3 - 1.6) / 2;
+        M.ctV.planta(B, { s, P, x0, x1, z0, z1, L, hA, gx, gz, rw, rd, c1, c2, forte, nomes, nHist, nomeClube: tm.nome,
+          esteiras: Array.from({ length: nE }, (_, i) => [L - 0.75 - i * 1.2, z0 + 1.2]), bike: [L - 2.6, -2.3], rack: [x0 + 0.25, zr0], tapetes: !cortou('NO'),
+          escada: { x: hA + 1.0, z0: 1.7, lz }, estacas: { x: x1 - 2.0, z0: 1.6, n: 5 }, reb: { x: hA + 0.3, z: -2.9 },
+          chuveiros: Array.from({ length: nCh }, (_, i) => [-1.75 - i * 1.2, -2.95]), banco: { x: (L + 0.5 - 1.5) / 2, z: z0 + 1.7 },
+          bufe: { x: x0 + 1.15, z0: cz0, z1: cz1 }, lixo: { x: L - 0.3, z: (2.7 + z1 - 1.5) / 2 }, cadeiraPts: mesas.flatMap(([mx, mz]) => [[mx - 0.74, mz], [mx + 0.74, mz]]),
+          sofaPts: [[xt - 0.5, 3.65], [xt + 0.5, 3.65]].concat(P >= 3 ? [[-1.6, 5.0], [-1.6, 5.9]] : []), pebolim: P >= 1 ? [L + 1.25, z1 - 1.4] : null,
+          conv: [[gx + 2.6, 0.5], [x0 + 1.25, 0.25]], porta: { x: 0, z: z1 } });
+      }
       k.luz(B, 0xfff4e0, 0.45, 16, s * gx, 2.8, 0); k.luz(B, 0xfff4e0, 0.42, 14, s * (x0 + L) / 2 + s * 1.5, 2.8, 0);
       return pronto(B);
     }
@@ -1741,11 +1800,13 @@
         if (o.senta) { sentarEm(A, o.x, o.z, o.senta, o.yaw); if (o.congela && A.poseFn === poseNada) A.poseFn = null; }   /* (8.0.4) congela: o figurante sentado vira 1 malha parado (o poseNada impede) */ else emPe(A, o.x, o.z, o.yaw); s.falantesExtra[o.id] = { A, nome: o.nome, voz: o.voz | 0 }; M.falantes.push(o.id);
         if (o.fn) R.mtAcoes.push({ x: o.ax != null ? o.ax : o.x, z: o.az != null ? o.az : o.z + 0.9, r: 1.3, txt: o.txt, fn: acao(o.fn) });
       }
+      if (nome === 'mtCT' && M.ctV) { try { M.ctV.entrou(R); } catch (e) { console.warn('[Metrópole] vida no CT:', e); } }
     }
     function saiu(nome) {
       if (!/^mt[A-Z]/.test(nome)) return; const s = S();
       if (nome === 'mtMapa') { desmontarSet(); M.mapa = null; desmontarHud(); legenda(''); try { api.camCena(null); } catch (e) { s.camCena = null; } esconderJog(false); return; }
       if (nome === 'mtPesca' && M.mar) M.mar.sairLoja();
+      if (nome === 'mtCT' && M.ctV) { try { M.ctV.saiu(); } catch (e) { console.warn('[Metrópole] vida no CT (saída):', e); } }
       M.lugar = null; for (const id of M.falantes || []) if (s.falantesExtra) delete s.falantesExtra[id]; M.falantes = []; M.temp = [];
     }
     // na cidadezinha (o dia de visita): o ônibus de volta, no ponto da avenida
@@ -1765,6 +1826,7 @@
       }
       if (M.gato && M.lugar === 'mtCasa') { try { s.namoro._poseGrao(M.gato, dt); } catch (e) { M.gato = null; } }
       if (M.mar) { M.mar.tick(dt); if (M.lugar === 'mtPesca') M.mar.tickLoja(dt); }
+      if (M.ctV && M.lugar === 'mtCT') M.ctV.tick(dt);
       if (M.mapa) tickMapa(dt);
       if ((M.tLento -= dt) <= 0) { M.tLento = 0.5; governar().catch((e) => { M.ocupado = false; if (!M.erro) { M.erro = true; console.warn('[Metrópole] governo:', e); } }); }
     }
@@ -1773,8 +1835,10 @@
     // (8.0.3) o hospital da cidade grande (hospitalMetro.js): o lugar 'mtHosp', a fome longe da cidadezinha e a internação
     // (8.0.4) o interior das seis lojas (lojasMetro.js): planta, móveis e gente próprios de cada uma
     try { Fases.carregar('lojasMetro').then((lm) => { if (lm && lm.criar) M.lojas = lm.criar({ K, sala, pronto, pxl, PISO, T, dd, mt, VEICULOS, modeloVeiculo, FN: FN_LOJA, PT, TXatend: TX.atend, semDe }); }, (e) => console.warn('[Metrópole] lojasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as lojas novas:', e); }
+    // (8.0.6) a vida dentro do CT (ctVida.js): os colegas, as falas, a sala de troféus e o refeitório com a cena de comer
+    try { Fases.carregar('ctVida').then((cv) => { if (cv && cv.criar) M.ctV = cv.criar({ api, M, T, t, fx, dd, card, avisoCard, comerNome: (nome, sd, en) => comer(nome, sd, en), SB, info, Fases, acao, K, FALAS: FALAS_COLEGA, fallbackCardapio: (p) => cardapioCT(p) }); }, (e) => console.warn('[Metrópole] ctVida.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a vida no CT:', e); }
     try { Fases.carregar('hospitalMetro').then((hm) => { if (hm && hm.criar) M.hosp = hm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, semGrana, passar, gravar, sala, pronto, pxl, PISO, K, fechar, info }); }, (e) => console.warn('[Metrópole] hospitalMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o hospital:', e); }
-    function limpar() { try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }
+    function limpar() { try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }
     function devMudou() { M.erro = false; M.tLento = 0; }
     return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { api, posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
   }
