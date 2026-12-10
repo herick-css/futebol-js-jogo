@@ -144,6 +144,53 @@
       { n: 'Regata de praia', t: 'short', regata: 1, loja: 1, preco: 190, e: { p: 'degrade', d: 'palmeira' }, c: ['#f2c230', '#3fb7b0', '#f2f2ee', '#e8742a'] },
       { n: 'Camiseta bola de ouro', t: 'bermuda', loja: 1, preco: 280, e: { d: 'bola' }, c: ['#1c1c1f', '#1c1c1f', '#f2f2ee', '#f2c230'] },
       { n: 'Jaqueta jeans', t: 'calca', m: 1, jaqueta: 1, solta: 1, loja: 1, preco: 480, e: { p: 'ziper' }, c: ['#4a6fa5', '#2a3f66', '#f2f2ee', '#9bd1f0'] },
+      // (8.0.9) AS TRÊS LOJAS DA CIDADE GRANDE (metropole.js + roupasMetro.js): loja: 2, vit = 'alf' (alfaiataria, a mais cara) | 'str'
+      //   (streetwear) | 'ger' (a loja geral). 15 por loja e por gênero, SEMPRE no fim da lista (o save guarda o número). Compradas: roupasLoja.
+      { n: 'Terno preto clássico', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 4200, e: { p: 'terno', lenco: 1 }, c: ['#1c1c1f', '#1c1c1f', '#f2f2ee', '#1c1c1f'] },
+      { n: 'Terno azul-marinho', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 4600, e: { p: 'terno' }, c: ['#1f2a44', '#1f2a44', '#f2f2ee', '#a3162a'] },
+      { n: 'Terno cinza-chumbo', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 4400, e: { p: 'terno', lenco: 3 }, c: ['#4a4d52', '#4a4d52', '#f2f2ee', '#1f3a73'] },
+      { n: 'Terno risca de giz', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 5800, e: { p: 'terno', giz: 1 }, c: ['#2a2d33', '#2a2d33', '#f2f2ee', '#7a1c2a'] },
+      { n: 'Terno com colete', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 6900, e: { p: 'terno', colete: 1 }, c: ['#3a3f47', '#3a3f47', '#f2f2ee', '#c9a43a'] },
+      { n: 'Terno de linho bege', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 5200, e: { p: 'terno', lenco: 3 }, c: ['#d8c39a', '#d8c39a', '#f2f2ee', '#7a4a2a'] },
+      { n: 'Terno vinho', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 6200, e: { p: 'terno' }, c: ['#5a1a26', '#1c1c1f', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Blazer e gola alta', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 3600, e: { p: 'terno', in: 'gola' }, c: ['#2a2d33', '#5b5f66', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Blazer e camiseta', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 2800, e: { p: 'terno', in: 'camiseta' }, c: ['#1f3a73', '#d8c39a', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Blazer príncipe de gales', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 4900, e: { p: 'terno', quadri: 1 }, c: ['#5b5f66', '#2a2d33', '#f2f2ee', '#1f3a73'] },
+      { n: 'Smoking clássico', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 9800, e: { p: 'smoking', lenco: 1 }, c: ['#141416', '#141416', '#f8f8f4', '#141416'] },
+      { n: 'Smoking branco', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 11500, e: { p: 'smoking' }, c: ['#f2efe6', '#141416', '#f8f8f4', '#141416'] },
+      { n: 'Smoking azul-meia-noite', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 12600, e: { p: 'smoking' }, c: ['#141c34', '#141c34', '#f8f8f4', '#141416'] },
+      { n: 'Smoking de veludo bordô', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 13800, e: { p: 'smoking', veludo: 1 }, c: ['#6a1424', '#141416', '#f8f8f4', '#141416'] },
+      { n: 'Casaca de gala', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 18000, e: { p: 'smoking', colete: 1, coleteCor: '#e2dac4', lenco: 1 }, c: ['#101012', '#101012', '#f8f8f4', '#cfc8b4'] },
+      { n: 'Moletom grafite', t: 'calca', m: 1, capuz: 1, solta: 1, loja: 2, vit: 'str', preco: 1800, e: { p: 'grafite' }, c: ['#1c1c1f', '#5b5f66', '#e8742a', '#3fb7b0'] },
+      { n: 'Jaqueta college', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'str', preco: 3200, e: { p: 'college', txt: 'R' }, c: ['#1f3a73', '#1c1c1f', '#f2f2ee', '#f2c230'] },
+      { n: 'Jaqueta puffer', t: 'calca', m: 1, jaqueta: 1, solta: 1, loja: 2, vit: 'str', preco: 4500, e: { p: 'puffer' }, c: ['#e8742a', '#1c1c1f', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Camiseta larga chama', t: 'bermuda', solta: 1, loja: 2, vit: 'str', preco: 900, e: { d: 'chama' }, c: ['#1c1c1f', '#556b2f', '#c8352b', '#f2c230'] },
+      { n: 'Corta-vento em blocos', t: 'calca', m: 1, jaqueta: 1, solta: 1, loja: 2, vit: 'str', preco: 2600, e: { p: 'blocos' }, c: ['#7a4fb0', '#1c1c1f', '#3fb7b0', '#f2c230'] },
+      { n: 'Camiseta tie-dye neon', t: 'bermuda', solta: 1, loja: 2, vit: 'str', preco: 1100, e: { p: 'tiedye' }, c: ['#3fe06a', '#1c1c1f', '#f2f2ee', '#d95fa0'] },
+      { n: 'Moletom asas', t: 'calca', m: 1, capuz: 1, solta: 1, loja: 2, vit: 'str', preco: 2200, e: { p: 'moletom', d: 'asas' }, c: ['#f2f2ee', '#5b5f66', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Regata de basquete larga', t: 'short', regata: 1, loja: 2, vit: 'str', preco: 1300, e: { num: '23', g: 'v' }, c: ['#c8352b', '#c8352b', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Jaqueta jeans com patches', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'str', preco: 2400, e: { p: 'social', botoes: 1, d: 'estrela' }, c: ['#4a6fa5', '#1c1c1f', '#9bd1f0', '#f2c230'] },
+      { n: 'Camiseta larga listrada', t: 'bermuda', solta: 1, loja: 2, vit: 'str', preco: 800, e: { p: 'listras' }, c: ['#f2f2ee', '#1c1c1f', '#1c1c1f', '#c8352b'] },
+      { n: 'Conjunto de moletom', t: 'calca', m: 1, capuz: 1, solta: 1, loja: 2, vit: 'str', preco: 2800, e: { p: 'esporte' }, c: ['#5b5f66', '#5b5f66', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Camiseta RUA', t: 'bermuda', solta: 1, loja: 2, vit: 'str', preco: 700, e: { txt: 'RUA' }, c: ['#f2c230', '#1c1c1f', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Corta-vento camuflado', t: 'calca', m: 1, jaqueta: 1, solta: 1, loja: 2, vit: 'str', preco: 3400, e: { p: 'camuflado' }, c: ['#556b2f', '#1c1c1f', '#2e3b1f', '#b9a36a'] },
+      { n: 'Camiseta diamante', t: 'bermuda', solta: 1, loja: 2, vit: 'str', preco: 1000, e: { d: 'diamante' }, c: ['#1c1c1f', '#2a3f66', '#f2f2ee', '#9bd1f0'] },
+      { n: 'Jaqueta bomber', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'str', preco: 3900, e: { p: 'ziper', g: 'redonda' }, c: ['#556b2f', '#1c1c1f', '#e8742a', '#e8742a'] },
+      { n: 'Polo de piquê', t: 'calca', loja: 2, vit: 'ger', preco: 380, e: { p: 'polo' }, c: ['#1f3a73', '#d8c39a', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Camisa de linho', t: 'bermuda', m: 1, loja: 2, vit: 'ger', preco: 650, e: { p: 'social' }, c: ['#f2efe6', '#d8c39a', '#f2efe6', '#f2efe6'] },
+      { n: 'Camiseta branca e jeans', t: 'calca', loja: 2, vit: 'ger', preco: 180, c: ['#f2f2ee', '#2a3f66', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Camiseta preta e chino', t: 'calca', loja: 2, vit: 'ger', preco: 180, c: ['#1c1c1f', '#b9a36a', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Camisa florida', t: 'bermuda', loja: 2, vit: 'ger', preco: 420, e: { p: 'havaiana', botoes: 1 }, c: ['#3fb7b0', '#f2efe6', '#f2f2ee', '#e8742a'] },
+      { n: 'Suéter de tricô', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'ger', preco: 890, e: { p: 'trico' }, c: ['#7a4a2a', '#2a3f66', '#d8c39a', '#d8c39a'] },
+      { n: 'Cardigã', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'ger', preco: 980, e: { p: 'listrasFinas', botoes: 1, g: 'v' }, c: ['#5b5f66', '#1c1c1f', '#f2f2ee', '#6a6e76'] },
+      { n: 'Camisa oxford', t: 'calca', m: 1, dentro: 1, loja: 2, vit: 'ger', preco: 560, e: { p: 'social' }, c: ['#9bd1f0', '#2a3f66', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Jaqueta de couro marrom', t: 'calca', m: 1, jaqueta: 1, solta: 1, loja: 2, vit: 'ger', preco: 1900, e: { p: 'ziper' }, c: ['#5a3a22', '#1c1c1f', '#c9ced4', '#c9ced4'] },
+      { n: 'Camiseta marinheira', t: 'bermuda', loja: 2, vit: 'ger', preco: 260, e: { p: 'listrasFinas' }, c: ['#f2f2ee', '#1f3a73', '#1f3a73', '#1f3a73'] },
+      { n: 'Henley de botões', t: 'calca', m: 1, loja: 2, vit: 'ger', preco: 340, e: { p: 'polo', g: 'redonda' }, c: ['#b9b6ae', '#2a3f66', '#5b5f66', '#f2f2ee'] },
+      { n: 'Moletom liso', t: 'calca', m: 1, capuz: 1, solta: 1, loja: 2, vit: 'ger', preco: 520, e: { p: 'moletom' }, c: ['#8c9199', '#1c1c1f', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Camisa de flanela', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'ger', preco: 610, e: { p: 'xadrez', botoes: 1 }, c: ['#1f7a4d', '#2a3f66', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Sobretudo camelo', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'ger', preco: 1700, e: { p: 'terno', in: 'gola' }, c: ['#b98a5a', '#1c1c1f', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Corta-vento leve', t: 'calca', m: 1, jaqueta: 1, solta: 1, loja: 2, vit: 'ger', preco: 1100, e: { p: 'ombros' }, c: ['#2a64b8', '#2a3f66', '#f2f2ee', '#f2f2ee'] },
     ],
     F: [
       { n: 'Camiseta e short', t: 'short', e: { d: 'coracao' }, c: ['#d95fa0', '#4a6fa5', '#f2f2ee', '#f2f2ee'] },
@@ -225,6 +272,52 @@
       { n: 'Camiseta raio e short', t: 'short', loja: 1, preco: 220, e: { p: 'barra', d: 'raio' }, c: ['#1c1c1f', '#c8352b', '#c8352b', '#f2c230'] },
       { n: 'Jaqueta jeans e saia', t: 'saia', m: 1, jaqueta: 1, solta: 1, loja: 1, preco: 460, e: { p: 'ziper' }, c: ['#4a6fa5', '#1c1c1f', '#f2f2ee', '#9bd1f0'] },
       { n: 'Vestido estrelado', t: 'vestido', loja: 1, preco: 380, e: { p: 'listrasFinas', d: 'estrela', g: 'v' }, c: ['#1f3a73', '#1f3a73', '#4a6fa5', '#f2c230'] },
+      // (8.0.9) AS TRÊS LOJAS DA CIDADE GRANDE: loja: 2, vit = 'alf' | 'str' | 'ger' (ver o comentário da lista M)
+      { n: 'Tailleur preto', t: 'saia', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 4200, e: { p: 'terno', gravata: 'nenhuma' }, c: ['#1c1c1f', '#1c1c1f', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Tailleur rosa-antigo', t: 'saia', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 4600, e: { p: 'terno', gravata: 'nenhuma', lenco: 1 }, c: ['#c98a96', '#c98a96', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Terno feminino marinho', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 4800, e: { p: 'terno', gravata: 'nenhuma' }, c: ['#1f2a44', '#1f2a44', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Terno branco de alfaiataria', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 5600, e: { p: 'terno', in: 'camiseta' }, c: ['#f2efe6', '#f2efe6', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Blazer xadrez e saia', t: 'saia', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 4300, e: { p: 'terno', quadri: 1, gravata: 'nenhuma' }, c: ['#5b5f66', '#2a2d33', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Blazer caramelo e gola alta', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 3400, e: { p: 'terno', in: 'gola' }, c: ['#7a4a2a', '#1c1c1f', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Vestido tubinho preto', t: 'vestido', m: 0, loja: 2, vit: 'alf', preco: 2900, e: { g: 'v' }, c: ['#1c1c1f', '#1c1c1f', '#1c1c1f', '#c9a43a'] },
+      { n: 'Vestido midi esmeralda', t: 'vestido', m: 0, loja: 2, vit: 'alf', preco: 5200, e: { p: 'cetim', g: 'v' }, c: ['#1f6a4d', '#1f6a4d', '#1f6a4d', '#f2f2ee'] },
+      { n: 'Vestido longo vermelho', t: 'vestido', m: 0, longa: 1, regata: 1, loja: 2, vit: 'alf', preco: 9800, e: { p: 'cetim', g: 'nenhuma' }, c: ['#a3162a', '#a3162a', '#a3162a', '#f2f2ee'] },
+      { n: 'Vestido longo de paetê dourado', t: 'vestido', m: 0, longa: 1, regata: 1, loja: 2, vit: 'alf', preco: 14800, e: { p: 'paete', g: 'nenhuma' }, c: ['#c9a43a', '#c9a43a', '#8a6a10', '#f8f0c8'] },
+      { n: 'Vestido longo azul-noite', t: 'vestido', m: 0, longa: 1, regata: 1, loja: 2, vit: 'alf', preco: 11200, e: { p: 'cetim', g: 'nenhuma' }, c: ['#141c34', '#141c34', '#141c34', '#f2f2ee'] },
+      { n: 'Vestido longo prateado', t: 'vestido', m: 0, longa: 1, regata: 1, loja: 2, vit: 'alf', preco: 13600, e: { p: 'paete', g: 'nenhuma' }, c: ['#b9bcc4', '#b9bcc4', '#7a7e86', '#f8f8ff'] },
+      { n: 'Macacão de alfaiataria', t: 'macacao', m: 1, loja: 2, vit: 'alf', preco: 6400, e: { g: 'v' }, c: ['#1c1c1f', '#c9a43a', '#1c1c1f', '#c9a43a'] },
+      { n: 'Smoking feminino', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'alf', preco: 9600, e: { p: 'smoking' }, c: ['#141416', '#141416', '#f8f8f4', '#141416'] },
+      { n: 'Vestido longo de veludo', t: 'vestido', m: 0, longa: 1, regata: 1, loja: 2, vit: 'alf', preco: 17500, e: { p: 'veludo', g: 'nenhuma' }, c: ['#6a1424', '#6a1424', '#6a1424', '#c9a43a'] },
+      { n: 'Moletom grafite rosa', t: 'calca', m: 1, capuz: 1, solta: 1, loja: 2, vit: 'str', preco: 1800, e: { p: 'grafite' }, c: ['#d95fa0', '#1c1c1f', '#1c1c1f', '#3fb7b0'] },
+      { n: 'Jaqueta college e saia', t: 'saia', m: 1, solta: 1, loja: 2, vit: 'str', preco: 3200, e: { p: 'college', txt: 'N' }, c: ['#a3162a', '#1c1c1f', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Jaqueta puffer lilás', t: 'calca', m: 1, jaqueta: 1, solta: 1, loja: 2, vit: 'str', preco: 4500, e: { p: 'puffer' }, c: ['#b9a6e0', '#1c1c1f', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Top e calça cargo', t: 'calca', top: 1, loja: 2, vit: 'str', preco: 1200, c: ['#1c1c1f', '#556b2f', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Corta-vento em blocos rosa', t: 'calca', m: 1, jaqueta: 1, solta: 1, loja: 2, vit: 'str', preco: 2600, e: { p: 'blocos' }, c: ['#d95fa0', '#1c1c1f', '#f2f2ee', '#3fb7b0'] },
+      { n: 'Camiseta larga chama e short', t: 'short', solta: 1, loja: 2, vit: 'str', preco: 900, e: { d: 'chama' }, c: ['#1c1c1f', '#1c1c1f', '#c8352b', '#f2c230'] },
+      { n: 'Moletom asas e legging', t: 'calca', m: 1, capuz: 1, solta: 1, loja: 2, vit: 'str', preco: 2200, e: { p: 'moletom', d: 'asas' }, c: ['#f2f2ee', '#5b5f66', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Regata de basquete e short', t: 'short', regata: 1, loja: 2, vit: 'str', preco: 1300, e: { num: '23', g: 'v' }, c: ['#7a4fb0', '#7a4fb0', '#f2c230', '#f2c230'] },
+      { n: 'Jaqueta jeans com patches e saia', t: 'saia', m: 1, solta: 1, loja: 2, vit: 'str', preco: 2400, e: { p: 'social', botoes: 1, d: 'coracao' }, c: ['#4a6fa5', '#1c1c1f', '#9bd1f0', '#c8352b'] },
+      { n: 'Vestido camiseta grafite', t: 'vestido', m: 0, loja: 2, vit: 'str', preco: 1600, e: { p: 'grafite' }, c: ['#f2f2ee', '#f2f2ee', '#1c1c1f', '#d95fa0'] },
+      { n: 'Conjunto de moletom cinza', t: 'calca', m: 1, capuz: 1, solta: 1, loja: 2, vit: 'str', preco: 2800, e: { p: 'esporte' }, c: ['#8c9199', '#8c9199', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Camiseta RUA e saia vermelha', t: 'saia', loja: 2, vit: 'str', preco: 900, e: { txt: 'RUA' }, c: ['#f2f2ee', '#a3162a', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Corta-vento camuflado e cargo', t: 'calca', m: 1, jaqueta: 1, solta: 1, loja: 2, vit: 'str', preco: 3400, e: { p: 'camuflado' }, c: ['#556b2f', '#1c1c1f', '#2e3b1f', '#b9a36a'] },
+      { n: 'Top diamante e short', t: 'short', top: 1, loja: 2, vit: 'str', preco: 1000, e: { d: 'diamante' }, c: ['#1c1c1f', '#2a3f66', '#f2f2ee', '#9bd1f0'] },
+      { n: 'Jaqueta bomber rosa', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'str', preco: 3900, e: { p: 'ziper', g: 'redonda' }, c: ['#e8a0b8', '#1c1c1f', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Blusa básica e jeans', t: 'calca', loja: 2, vit: 'ger', preco: 180, c: ['#f2f2ee', '#2a3f66', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Vestido florido midi', t: 'vestido', m: 0, loja: 2, vit: 'ger', preco: 680, e: { p: 'havaiana', g: 'v' }, c: ['#f2efe6', '#f2efe6', '#3fb7b0', '#d95fa0'] },
+      { n: 'Camisa de linho e saia', t: 'saia', m: 1, loja: 2, vit: 'ger', preco: 540, e: { p: 'social' }, c: ['#f2efe6', '#b9a36a', '#f2efe6', '#f2efe6'] },
+      { n: 'Suéter de tricô rosa', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'ger', preco: 890, e: { p: 'trico' }, c: ['#f4a6c0', '#2a3f66', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Cardigã e saia', t: 'saia', m: 1, solta: 1, loja: 2, vit: 'ger', preco: 980, e: { p: 'listrasFinas', botoes: 1, g: 'v' }, c: ['#d8c39a', '#7a4a2a', '#f2f2ee', '#c9b48a'] },
+      { n: 'Vestido chemise listrado', t: 'vestido', m: 1, loja: 2, vit: 'ger', preco: 720, e: { p: 'social', listrasV: 1 }, c: ['#9bd1f0', '#9bd1f0', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Camiseta listrada e saia jeans', t: 'saia', loja: 2, vit: 'ger', preco: 320, e: { p: 'listrasFinas' }, c: ['#f2f2ee', '#4a6fa5', '#1f3a73', '#1f3a73'] },
+      { n: 'Jaqueta de couro preta', t: 'calca', m: 1, jaqueta: 1, solta: 1, loja: 2, vit: 'ger', preco: 1900, e: { p: 'ziper' }, c: ['#1c1c1f', '#2a3f66', '#c9ced4', '#c9ced4'] },
+      { n: 'Macacão jeans', t: 'macacao', loja: 2, vit: 'ger', preco: 860, e: { p: 'social', botoes: 1 }, c: ['#4a6fa5', '#c9a43a', '#4a6fa5', '#9bd1f0'] },
+      { n: 'Regata canelada e pantalona', t: 'calca', regata: 1, loja: 2, vit: 'ger', preco: 420, e: { p: 'listrasV' }, c: ['#f2efe6', '#1c1c1f', '#f2efe6', '#e2ddd0'] },
+      { n: 'Moletom liso cinza', t: 'calca', m: 1, capuz: 1, solta: 1, loja: 2, vit: 'ger', preco: 520, e: { p: 'moletom' }, c: ['#8c9199', '#1c1c1f', '#f2f2ee', '#f2f2ee'] },
+      { n: 'Vestido de verão listrado', t: 'vestido', m: 0, loja: 2, vit: 'ger', preco: 640, e: { p: 'listras' }, c: ['#f2f2ee', '#f2f2ee', '#e8742a', '#e8742a'] },
+      { n: 'Camisa de flanela e jeans', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'ger', preco: 610, e: { p: 'xadrez', botoes: 1 }, c: ['#a3162a', '#2a3f66', '#1c1c1f', '#1c1c1f'] },
+      { n: 'Sobretudo camelo e gola alta', t: 'calca', m: 1, solta: 1, loja: 2, vit: 'ger', preco: 1700, e: { p: 'terno', in: 'gola' }, c: ['#b98a5a', '#1c1c1f', '#f2efe6', '#f2efe6'] },
+      { n: 'Jardineira de sarja', t: 'jardineira', loja: 2, vit: 'ger', preco: 760, c: ['#f2f2ee', '#b98a5a', '#f2f2ee', '#f2f2ee'] },
     ],
   };
   const NU = { n: 'Nu', t: 'short', nu: 1, c: ['#000000', '#000000', '#000000', '#000000'] };          // só no banho (as cores viram a pele em vestirNu)
@@ -275,6 +368,10 @@
     flor: ['...##...', '..####..', '##+##+##', '###++###', '###++###', '##+##+##', '..####..', '...##...'],
     bola: ['..#####..', '.##+#+##.', '##+++++##', '#+#+#+#+#', '##+++++##', '#+#+#+#+#', '##+++++##', '.##+#+##.', '..#####..'],
     sol: ['#...#...#', '.#..#..#.', '..#####..', '.#######.', '#########', '.#######.', '..#####..', '.#..#..#.', '#...#...#'],
+    // (8.0.9) os desenhos das lojas da cidade grande (streetwear)
+    chama: ['....#......', '...##...#..', '..###..##..', '..####.###.', '.#####+###.', '.###++++##.', '####+++++##', '###++++++##', '.##+++++##.', '..#######..'],
+    asas: ['##.........##', '###.......###', '.####...####.', '..####.####..', '...#######...', '....#+++#....', '.....###.....'],
+    diamante: ['..#######..', '.##+#+#+##.', '###########', '.#+##+##+#.', '..##+#+##..', '...##+##...', '....###....', '.....#.....'],
   };
   const FONTE = {
     A: '.#.#.#####.##.#', B: '##.#.###.#.###.', C: '.###..#..#...##', D: '##.#.##.##.###.', E: '####..##.#..###', F: '####..##.#..#..', G: '.###..#.##.#.##', H: '#.##.#####.##.#',
@@ -286,6 +383,34 @@
   const cssCor = (h) => (typeof h === 'number' ? '#' + h.toString(16).padStart(6, '0') : h);
   const misturaCss = (a, b, t) => { const A = hexN(a), B = hexN(b), m = (s) => Math.round(((A >> s) & 255) + (((B >> s) & 255) - ((A >> s) & 255)) * t); return '#' + ((m(16) << 16) | (m(8) << 8) | m(0)).toString(16).padStart(6, '0'); };
   const hashR = (x, y, k) => { let h = (x * 374761393 + y * 668265263 + k * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  // (8.0.9) O PALETÓ (terno, blazer, smoking, tailleur): o "V" aberto até a linha 13 mostra o que vai por dentro (E.in: 'camisa',
+  //   'camiseta' ou 'gola' alta, na cor c2), a gravata (E.gravata: 'reta' | 'borboleta' | 'nenhuma', na cor c3), o colete (E.colete,
+  //   mais escuro que o paletó; E.coleteCor = 2 usa a cor da camisa), a lapela (cetim brilhante no smoking), os botões e os bolsos.
+  function paleto(px, P, E, c0, c2, c3, sombraC, luzC) {
+    const sm = P === 'smoking', inn = E.in || 'camisa', gv = E.gravata || (sm ? 'borboleta' : inn === 'camisa' ? 'reta' : 'nenhuma');
+    const FUNDO = 13, lap = sm || E.cetim ? misturaCss(c0, '#ffffff', 0.16) : misturaCss(c0, '#000000', 0.1), escuro = misturaCss(c0, '#000000', 0.34);
+    const hw = (r) => Math.max(0, Math.round(6 - (r * 6) / FUNDO));
+    const cv = E.coleteCor === 2 ? c2 : typeof E.coleteCor === 'string' ? E.coleteCor : misturaCss(c0, '#000000', 0.22);
+    for (let r = 0; r <= FUNDO; r++) {
+      const h = hw(r); if (!h) continue;
+      px(16 - h, r, h * 2, 1, c2);                                                     // o que vai por dentro
+      if (E.colete && r >= 5) { const k = Math.max(0, 3 - (r - 5)); px(16 - h, r, h * 2, 1, cv); if (k) px(16 - k, r, k * 2, 1, c2); }
+      px(16 - h - 2, r, 2, 1, lap); px(16 + h, r, 2, 1, lap);                          // a lapela
+      px(16 - h - 3, r, 1, 1, escuro); px(16 + h + 2, r, 1, 1, escuro);
+    }
+    px(16 - hw(4) - 4, 4, 2, 1, escuro); px(16 + hw(4) + 2, 4, 2, 1, escuro);          // o pique da lapela
+    if (inn === 'gola') px(11, 0, 10, 3, c2);
+    if (inn === 'camiseta') { px(13, 0, 6, 1, misturaCss(c2, '#000000', 0.15)); }
+    if (inn === 'camisa' && gv === 'nenhuma') { px(14, 0, 1, 2, misturaCss(c2, '#000000', 0.18)); px(17, 0, 1, 2, misturaCss(c2, '#000000', 0.18)); }
+    if (gv === 'reta') { px(15, 1, 2, 2, misturaCss(c3, '#000000', 0.18)); px(15, 3, 2, FUNDO - 4, c3); px(15, FUNDO - 1, 1, 1, c3); }
+    if (gv === 'borboleta') { px(13, 1, 2, 3, c3); px(17, 1, 2, 3, c3); px(15, 1, 2, 2, misturaCss(c3, '#000000', 0.25)); px(12, 2, 1, 1, c3); px(19, 2, 1, 1, c3); }
+    if (E.colete) for (const y of [8, 11]) px(15, y, 2, 1, misturaCss(cv, '#000000', 0.4));
+    px(16, FUNDO, 1, 32 - FUNDO, escuro);                                              // o fechamento e os botões
+    for (const y of sm ? [FUNDO + 3] : [FUNDO + 2, FUNDO + 6]) px(14, y, 2, 1, sm ? lap : escuro);
+    px(4, 22, 7, 1, sombraC); px(21, 22, 7, 1, sombraC); px(20, 9, 5, 1, sombraC);    // os bolsos
+    if (E.lenco) px(21, 8, 3, 1, E.lenco === 3 ? c3 : c2);                              // o lenço no bolso
+    void luzC;
+  }
   // pinta um lado da blusa (ox = 16 frente, 48 costas) com o estilo da roupa
   function estampar(g, ox, R, c, costas) {
     const E = R.e || {}, P = E.p || 'liso', c0 = cssCor(c[0]), c2 = cssCor(c[2]), c3 = cssCor(c[3] || '#f2f2ee');
@@ -320,6 +445,22 @@
       px(x, y - 1, 1, 1, cor); px(x - 1, y, 3, 1, cor); px(x, y + 1, 1, 1, cor); px(x, y, 1, 1, '#f2c230'); px(x + 2, y + 2, 2, 1, misturaCss(c0, '#1f7a4d', 0.6));
     }
     if (P === 'esporte') for (const x of [1, 28]) { px(x, 0, 3, 32, c3); px(x === 1 ? 4 : 27, 0, 1, 32, c2); }
+    // (8.0.9) os padrões das lojas da cidade grande (alfaiataria, streetwear e a loja geral)
+    const alf = P === 'terno' || P === 'smoking';
+    if (E.giz) for (let x = 2; x < 32; x += 4) px(x, 0, 1, 32, luzC);                                   // risca de giz
+    if (E.quadri) { const q = misturaCss(c0, c3, 0.35); for (let x = 3; x < 32; x += 8) px(x, 0, 1, 32, q); for (let y = 4; y < 32; y += 8) px(0, y, 32, 1, q); }   // príncipe de gales
+    if (E.veludo || P === 'veludo') for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const h = hashR(x, y, costas ? 11 : 4); if (h < 0.09) px(x, y, 1, 1, luzC); else if (h > 0.93) px(x, y, 1, 1, sombraC); }
+    if (P === 'puffer') for (let y = 3; y < 32; y += 5) { px(0, y, 32, 1, sombraC); px(0, y + 1, 32, 1, luzC); }   // os gomos da jaqueta acolchoada
+    if (P === 'blocos') { px(0, 0, 32, 10, c3); px(0, 20, 32, 12, c2); px(0, 10, 32, 1, sombraC); px(0, 19, 32, 1, sombraC); }
+    if (P === 'cetim') { const meio = misturaCss(c0, '#ffffff', 0.08); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const k = (x * 2 - y + 64) % 23; if (k < 2) px(x, y, 1, 1, luzC); else if (k === 2) px(x, y, 1, 1, meio); } }
+    if (P === 'paete') for (let y = 1; y < 32; y += 3) for (let x = (y % 2) * 1 + 1; x < 32; x += 3) { const h = hashR(x, y, costas ? 5 : 2); px(x, y, 1, 1, h < 0.5 ? c3 : h < 0.8 ? luzC : c2); }
+    if (P === 'trico') { for (let x = 2; x < 32; x += 6) { px(x, 0, 1, 32, sombraC); for (let y = 0; y < 32; y += 4) { px(x + 1, y, 2, 2, luzC); px(x + 3, y + 2, 2, 2, luzC); } } for (let x = 0; x < 32; x += 2) px(x, 28, 1, 4, sombraC); }
+    if (P === 'grafite') for (let k = 0; k < 9; k++) {                                                    // o spray: manchas e escorridos
+      const cx = Math.floor(hashR(k, 3, costas ? 13 : 7) * 30) + 1, cy = Math.floor(hashR(3, k, costas ? 17 : 9) * 24) + 2, r = 2 + Math.floor(hashR(k, k, 3) * 3), cor = k % 2 ? c3 : c2;
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + 1 && cx + x >= 0 && cx + x < 32 && cy + y >= 0) px(cx + x, cy + y, 1, 1, cor);
+      const esc = 2 + Math.floor(hashR(k, 9, 1) * 5); px(cx, cy + r, 1, Math.min(esc, 31 - cy - r), cor);
+    }
+    if (P === 'college') { for (let x = 0; x < 32; x += 2) { px(x, 28, 1, 4, c2); px(x + 1, 28, 1, 4, c3); } px(0, 27, 32, 1, c2); }   // a barra de malha listrada
     // ---- detalhes de modelagem (só na frente)
     if (!costas) {
       if (P === 'social' || E.botoes) { px(15, 1, 2, 31, sombraC); for (let y = 5; y < 32; y += 5) px(15, y, 1, 1, c3); }
@@ -330,10 +471,12 @@
         px(11, 1, 1, 5, c3); px(20, 1, 1, 5, c3); px(11, 6, 1, 1, c2); px(20, 6, 1, 1, c2);                                                                          // os cordões do capuz
       }
       if (P === 'ziper' || E.ziper || R.jaqueta) { px(16, 1, 1, 31, c2); px(15, 3, 3, 2, c3); if (P === 'ziper') { px(5, 20, 6, 1, sombraC); px(21, 20, 6, 1, sombraC); } }
-    }
+      if (alf) paleto(px, P, E, c0, c2, c3, sombraC, luzC);                                                // (8.0.9) o paletó: lapela, camisa, gravata e bolsos
+      if (P === 'college') for (const y of [19, 23]) { px(15, y, 2, 2, c3); px(15, y, 1, 1, c2); }   // os botões abaixo da letra
+    } else if (alf) { px(16, 20, 1, 12, sombraC); px(4, 6, 1, 14, sombraC); px(27, 6, 1, 14, sombraC); }   // as costas do paletó: a fenda e as costuras
     // ---- a gola
     if (!costas) {
-      const G = E.g || (P === 'polo' || P === 'social' || E.botoes ? 'polo' : 'redonda');
+      const G = E.g || (alf ? 'nenhuma' : P === 'polo' || P === 'social' || E.botoes ? 'polo' : 'redonda');
       if (G === 'redonda') { px(11, 0, 10, 2, c2); px(12, 2, 8, 1, c2); }
       else if (G === 'v') for (let r = 0; r < 6; r++) { px(10 + r, r, 2, 1, c2); px(20 - r, r, 2, 1, c2); }
       else if (G === 'polo') { px(10, 0, 12, 2, c2); px(10, 2, 4, 2, c2); px(18, 2, 4, 2, c2); }
@@ -737,8 +880,10 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     return vestirModelo(Object.assign(aparenciaJogador(), { enfeites: (PERSONAGEM.aparencia || {}).enfeites || null }, extra || {}), R, c);   // brinco, colar, luva e tatuagens da Golaço Esportes
   }
   // (cidade.js) as pessoas da cidade: adultas (corpo e cabeça normais), com as mesmas roupas do guarda-roupa (menos as de time, que levam o nome do jogador)
+  //   (8.0.9) o.roupaId = o número na lista COMPLETA do gênero (o presente da loja da cidade grande, com o.coresId): vale até a da loja
   function modeloPessoa(o) {
-    const lista = ROUPAS[o.fem ? 'F' : 'M'].filter((R) => !R.time && !R.loja), R = lista[(o.roupa | 0) % lista.length], c = c4(o.cores || R.c);
+    const todas = ROUPAS[o.fem ? 'F' : 'M'], dada = o.roupaId != null && o.roupaId >= 0 && todas[o.roupaId] && !todas[o.roupaId].time ? todas[o.roupaId] : null;
+    const lista = todas.filter((R) => !R.time && !R.loja), R = dada || lista[(o.roupa | 0) % lista.length], c = c4(dada ? o.coresId || dada.c : o.cores || R.c);
     const ap = o.ap || {}, base = { pele: ap.pele, cabelo: ap.cabelo, estilo: ap.estilo | 0, rosto: ap.rosto | 0, labio: ap.labio == null ? 3 : ap.labio, corBarba: ap.corBarba || ap.cabelo, barba: o.fem ? 0 : ap.barba | 0, cabecao: o.cabecao || 1, escala: o.escala || 1,
       enfeites: (o.cabecao || 1) > 1.05 ? null : ap.enfeites || null };
     return vestirModelo(base, R, c);
@@ -1114,6 +1259,97 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
   // ---------------------------------------------------------------------------------------------------
   // IDIOMAS: textos novos da Fase 2 (chave = português; ordem [en, es, it, fr]). Só entra o que ainda NÃO existe na tabela I18N do jogo.js.
   const TRAD_F2 = {
+    // (8.0.9) as roupas das três lojas da cidade grande
+    'Terno preto clássico': ['Classic black suit', 'Traje negro clásico', 'Abito nero classico', 'Costume noir classique'],
+    'Terno azul-marinho': ['Navy suit', 'Traje azul marino', 'Abito blu navy', 'Costume bleu marine'],
+    'Terno cinza-chumbo': ['Charcoal suit', 'Traje gris marengo', 'Abito grigio antracite', 'Costume gris anthracite'],
+    'Terno risca de giz': ['Pinstripe suit', 'Traje de raya diplomática', 'Abito gessato', 'Costume à fines rayures'],
+    'Terno com colete': ['Three-piece suit', 'Traje con chaleco', 'Abito con gilet', 'Costume trois pièces'],
+    'Terno de linho bege': ['Beige linen suit', 'Traje de lino beige', 'Abito di lino beige', 'Costume en lin beige'],
+    'Terno vinho': ['Burgundy suit', 'Traje burdeos', 'Abito bordeaux', 'Costume bordeaux'],
+    'Blazer e gola alta': ['Blazer and turtleneck', 'Blazer y cuello alto', 'Blazer e dolcevita', 'Blazer et col roulé'],
+    'Blazer e camiseta': ['Blazer and T-shirt', 'Blazer y camiseta', 'Blazer e maglietta', 'Blazer et t-shirt'],
+    'Blazer príncipe de gales': ['Glen check blazer', 'Blazer príncipe de Gales', 'Blazer principe di Galles', 'Blazer prince-de-galles'],
+    'Smoking clássico': ['Classic tuxedo', 'Esmoquin clásico', 'Smoking classico', 'Smoking classique'],
+    'Smoking branco': ['White tuxedo', 'Esmoquin blanco', 'Smoking bianco', 'Smoking blanc'],
+    'Smoking azul-meia-noite': ['Midnight blue tuxedo', 'Esmoquin azul medianoche', 'Smoking blu notte', 'Smoking bleu nuit'],
+    'Smoking de veludo bordô': ['Burgundy velvet tuxedo', 'Esmoquin de terciopelo burdeos', 'Smoking di velluto bordeaux', 'Smoking en velours bordeaux'],
+    'Casaca de gala': ['White-tie tailcoat', 'Frac de gala', 'Frac da cerimonia', 'Habit de gala'],
+    'Moletom grafite': ['Graffiti hoodie', 'Sudadera grafiti', 'Felpa graffiti', 'Sweat à capuche graffiti'],
+    'Jaqueta college': ['Varsity jacket', 'Chaqueta universitaria', 'Giacca college', 'Veste universitaire'],
+    'Jaqueta puffer': ['Puffer jacket', 'Chaqueta acolchada', 'Piumino', 'Doudoune'],
+    'Camiseta larga chama': ['Oversized flame tee', 'Camiseta ancha llama', 'Maglietta oversize fiamma', 'T-shirt ample flamme'],
+    'Corta-vento em blocos': ['Color-block windbreaker', 'Cortavientos por bloques', 'Giacca a vento a blocchi', 'Coupe-vent color block'],
+    'Camiseta tie-dye neon': ['Neon tie-dye tee', 'Camiseta tie-dye neón', 'Maglietta tie-dye neon', 'T-shirt tie-dye fluo'],
+    'Moletom asas': ['Wings hoodie', 'Sudadera alas', 'Felpa ali', 'Sweat à capuche ailes'],
+    'Regata de basquete larga': ['Loose basketball jersey', 'Camiseta de baloncesto ancha', 'Canotta da basket larga', 'Maillot de basket ample'],
+    'Jaqueta jeans com patches': ['Denim jacket with patches', 'Chaqueta vaquera con parches', 'Giacca di jeans con toppe', 'Veste en jean à patchs'],
+    'Camiseta larga listrada': ['Oversized striped tee', 'Camiseta ancha a rayas', 'Maglietta oversize a righe', 'T-shirt ample rayé'],
+    'Conjunto de moletom': ['Sweatsuit', 'Conjunto de sudadera', 'Tuta in felpa', 'Ensemble jogging'],
+    'Camiseta RUA': ['RUA tee', 'Camiseta RUA', 'Maglietta RUA', 'T-shirt RUA'],
+    'Corta-vento camuflado': ['Camo windbreaker', 'Cortavientos camuflado', 'Giacca a vento mimetica', 'Coupe-vent camouflage'],
+    'Camiseta diamante': ['Diamond tee', 'Camiseta diamante', 'Maglietta diamante', 'T-shirt diamant'],
+    'Jaqueta bomber': ['Bomber jacket', 'Chaqueta bomber', 'Bomber', 'Blouson bomber'],
+    'Polo de piquê': ['Piqué polo', 'Polo de piqué', 'Polo in piquet', 'Polo en piqué'],
+    'Camisa de linho': ['Linen shirt', 'Camisa de lino', 'Camicia di lino', 'Chemise en lin'],
+    'Camiseta branca e jeans': ['White tee and jeans', 'Camiseta blanca y vaqueros', 'Maglietta bianca e jeans', 'T-shirt blanc et jean'],
+    'Camiseta preta e chino': ['Black tee and chinos', 'Camiseta negra y chinos', 'Maglietta nera e chino', 'T-shirt noir et chino'],
+    'Camisa florida': ['Floral shirt', 'Camisa de flores', 'Camicia a fiori', 'Chemise à fleurs'],
+    'Suéter de tricô': ['Knit sweater', 'Suéter de punto', 'Maglione di lana', 'Pull en maille'],
+    'Cardigã': ['Cardigan', 'Cárdigan', 'Cardigan', 'Cardigan'],
+    'Camisa oxford': ['Oxford shirt', 'Camisa oxford', 'Camicia oxford', 'Chemise oxford'],
+    'Jaqueta de couro marrom': ['Brown leather jacket', 'Chaqueta de cuero marrón', 'Giacca di pelle marrone', 'Veste en cuir marron'],
+    'Camiseta marinheira': ['Breton tee', 'Camiseta marinera', 'Maglietta alla marinara', 'Marinière'],
+    'Henley de botões': ['Button henley', 'Henley de botones', 'Henley con bottoni', 'Henley à boutons'],
+    'Moletom liso': ['Plain hoodie', 'Sudadera lisa', 'Felpa liscia', 'Sweat à capuche uni'],
+    'Camisa de flanela': ['Flannel shirt', 'Camisa de franela', 'Camicia di flanella', 'Chemise en flanelle'],
+    'Sobretudo camelo': ['Camel overcoat', 'Abrigo camel', 'Cappotto cammello', 'Manteau camel'],
+    'Corta-vento leve': ['Light windbreaker', 'Cortavientos ligero', 'Giacca a vento leggera', 'Coupe-vent léger'],
+    'Tailleur preto': ['Black skirt suit', 'Traje sastre negro', 'Tailleur nero', 'Tailleur noir'],
+    'Tailleur rosa-antigo': ['Dusty pink skirt suit', 'Traje sastre rosa palo', 'Tailleur rosa antico', 'Tailleur vieux rose'],
+    'Terno feminino marinho': ['Navy pantsuit', 'Traje de pantalón marino', 'Completo pantalone blu navy', 'Tailleur pantalon marine'],
+    'Terno branco de alfaiataria': ['White tailored suit', 'Traje blanco de sastrería', 'Completo bianco sartoriale', 'Costume blanc sur mesure'],
+    'Blazer xadrez e saia': ['Check blazer and skirt', 'Blazer a cuadros y falda', 'Blazer a quadri e gonna', 'Blazer à carreaux et jupe'],
+    'Blazer caramelo e gola alta': ['Caramel blazer and turtleneck', 'Blazer caramelo y cuello alto', 'Blazer caramello e dolcevita', 'Blazer caramel et col roulé'],
+    'Vestido tubinho preto': ['Little black dress', 'Vestido tubo negro', 'Tubino nero', 'Petite robe noire'],
+    'Vestido midi esmeralda': ['Emerald midi dress', 'Vestido midi esmeralda', 'Abito midi smeraldo', 'Robe midi émeraude'],
+    'Vestido longo vermelho': ['Long red gown', 'Vestido largo rojo', 'Abito lungo rosso', 'Robe longue rouge'],
+    'Vestido longo de paetê dourado': ['Long gold sequin gown', 'Vestido largo de lentejuelas doradas', 'Abito lungo di paillettes oro', 'Robe longue à sequins dorés'],
+    'Vestido longo azul-noite': ['Long midnight blue gown', 'Vestido largo azul noche', 'Abito lungo blu notte', 'Robe longue bleu nuit'],
+    'Vestido longo prateado': ['Long silver gown', 'Vestido largo plateado', 'Abito lungo argento', 'Robe longue argentée'],
+    'Macacão de alfaiataria': ['Tailored jumpsuit', 'Mono de sastrería', 'Tuta sartoriale', 'Combinaison tailleur'],
+    'Smoking feminino': ['Women’s tuxedo', 'Esmoquin femenino', 'Smoking da donna', 'Smoking féminin'],
+    'Vestido longo de veludo': ['Long velvet gown', 'Vestido largo de terciopelo', 'Abito lungo di velluto', 'Robe longue en velours'],
+    'Moletom grafite rosa': ['Pink graffiti hoodie', 'Sudadera grafiti rosa', 'Felpa graffiti rosa', 'Sweat à capuche graffiti rose'],
+    'Jaqueta college e saia': ['Varsity jacket and skirt', 'Chaqueta universitaria y falda', 'Giacca college e gonna', 'Veste universitaire et jupe'],
+    'Jaqueta puffer lilás': ['Lilac puffer jacket', 'Chaqueta acolchada lila', 'Piumino lilla', 'Doudoune lilas'],
+    'Top e calça cargo': ['Top and cargo pants', 'Top y pantalón cargo', 'Top e pantaloni cargo', 'Top et pantalon cargo'],
+    'Corta-vento em blocos rosa': ['Pink color-block windbreaker', 'Cortavientos por bloques rosa', 'Giacca a vento a blocchi rosa', 'Coupe-vent color block rose'],
+    'Camiseta larga chama e short': ['Oversized flame tee and shorts', 'Camiseta ancha llama y short', 'Maglietta oversize fiamma e short', 'T-shirt ample flamme et short'],
+    'Moletom asas e legging': ['Wings hoodie and leggings', 'Sudadera alas y leggings', 'Felpa ali e leggings', 'Sweat ailes et legging'],
+    'Regata de basquete e short': ['Basketball jersey and shorts', 'Camiseta de baloncesto y short', 'Canotta da basket e short', 'Maillot de basket et short'],
+    'Jaqueta jeans com patches e saia': ['Patched denim jacket and skirt', 'Chaqueta vaquera con parches y falda', 'Giacca di jeans con toppe e gonna', 'Veste en jean à patchs et jupe'],
+    'Vestido camiseta grafite': ['Graffiti T-shirt dress', 'Vestido camiseta grafiti', 'Abito t-shirt graffiti', 'Robe t-shirt graffiti'],
+    'Conjunto de moletom cinza': ['Gray sweatsuit', 'Conjunto de sudadera gris', 'Tuta in felpa grigia', 'Ensemble jogging gris'],
+    'Camiseta RUA e saia vermelha': ['RUA tee and red skirt', 'Camiseta RUA y falda roja', 'Maglietta RUA e gonna rossa', 'T-shirt RUA et jupe rouge'],
+    'Corta-vento camuflado e cargo': ['Camo windbreaker and cargo pants', 'Cortavientos camuflado y cargo', 'Giacca a vento mimetica e cargo', 'Coupe-vent camouflage et cargo'],
+    'Top diamante e short': ['Diamond top and shorts', 'Top diamante y short', 'Top diamante e short', 'Top diamant et short'],
+    'Jaqueta bomber rosa': ['Pink bomber jacket', 'Chaqueta bomber rosa', 'Bomber rosa', 'Blouson bomber rose'],
+    'Blusa básica e jeans': ['Basic top and jeans', 'Blusa básica y vaqueros', 'Maglia basic e jeans', 'Haut basique et jean'],
+    'Vestido florido midi': ['Floral midi dress', 'Vestido midi de flores', 'Abito midi a fiori', 'Robe midi fleurie'],
+    'Camisa de linho e saia': ['Linen shirt and skirt', 'Camisa de lino y falda', 'Camicia di lino e gonna', 'Chemise en lin et jupe'],
+    'Suéter de tricô rosa': ['Pink knit sweater', 'Suéter de punto rosa', 'Maglione di lana rosa', 'Pull en maille rose'],
+    'Cardigã e saia': ['Cardigan and skirt', 'Cárdigan y falda', 'Cardigan e gonna', 'Cardigan et jupe'],
+    'Vestido chemise listrado': ['Striped shirt dress', 'Vestido camisero a rayas', 'Abito chemisier a righe', 'Robe chemise rayée'],
+    'Camiseta listrada e saia jeans': ['Striped tee and denim skirt', 'Camiseta a rayas y falda vaquera', 'Maglietta a righe e gonna di jeans', 'T-shirt rayé et jupe en jean'],
+    'Jaqueta de couro preta': ['Black leather jacket', 'Chaqueta de cuero negra', 'Giacca di pelle nera', 'Veste en cuir noir'],
+    'Macacão jeans': ['Denim jumpsuit', 'Mono vaquero', 'Tuta di jeans', 'Combinaison en jean'],
+    'Regata canelada e pantalona': ['Ribbed tank and wide-leg pants', 'Camiseta de tirantes acanalada y pantalón ancho', 'Canotta a coste e pantaloni palazzo', 'Débardeur côtelé et pantalon large'],
+    'Moletom liso cinza': ['Plain gray hoodie', 'Sudadera lisa gris', 'Felpa grigia liscia', 'Sweat à capuche gris uni'],
+    'Vestido de verão listrado': ['Striped summer dress', 'Vestido de verano a rayas', 'Abito estivo a righe', 'Robe d’été rayée'],
+    'Camisa de flanela e jeans': ['Flannel shirt and jeans', 'Camisa de franela y vaqueros', 'Camicia di flanella e jeans', 'Chemise en flanelle et jean'],
+    'Sobretudo camelo e gola alta': ['Camel overcoat and turtleneck', 'Abrigo camel y cuello alto', 'Cappotto cammello e dolcevita', 'Manteau camel et col roulé'],
+    'Jardineira de sarja': ['Twill overalls', 'Peto de sarga', 'Salopette di tela', 'Salopette en sergé'],
     // (7.1.12) as roupas da loja (Golaço Esportes)
     'Camiseta marinheiro': ['Sailor tee', 'Camiseta marinera', 'Maglietta alla marinara', 'T-shirt marinière'],
     'Camiseta tie-dye': ['Tie-dye tee', 'Camiseta tie-dye', 'Maglietta tie-dye', 'T-shirt tie-dye'],

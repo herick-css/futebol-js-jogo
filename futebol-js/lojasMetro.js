@@ -12,7 +12,9 @@
        · RESTAURANTE (14 x 10): cozinha aberta atrás do balcão de pratos (fogão com coifa, bancada, geladeira), o caixa no balcão,
          reservados na parede oeste, mesas redondas com luminárias penduradas, balcão de sucos com banquetas, vitrine de doces e o
          púlpito de recepção.
-       · LOJA DE ROUPAS (13 x 10): caixa com as sacolas, parede de tênis com o pufe, parede de roupas dobradas, dois provadores com
+       · (8.0.9) LOJA DE ROUPAS: são TRÊS (C.varLoja(): a ALFAIATARIA 14 x 10, a RUA NOVE 13 x 10 e a GRIFE BRISA, a de antes), cada uma
+         exporta R.mtRoupas para o roupasMetro.js (o espelho, a câmera, os pontos dos clientes e o provador). A Grife Brisa (13 x 10):
+         caixa com as sacolas, parede de tênis com o pufe, parede de roupas dobradas, dois provadores com
          cortina, araras, mesa de camisetas, vitrine com manequins, parede de bonés e o expositor de óculos.
        · SALÃO (12 x 9): três bancadas com espelho e cadeira, dois lavatórios, recepção com a prateleira de produtos, mesa de manicure,
          secador de capacete e a sala de espera com sofá.
@@ -179,8 +181,34 @@
       return C.pronto(B);
     }
 
-    // ================================================================ LOJA DE ROUPAS (13 x 10)
-    function loja(A) {
+    // ================================================================ (8.0.9) AS TRÊS LOJAS DE ROUPA
+    //   O ponto 'loja' do mapa pergunta qual das três (C.varLoja(): 'alf' | 'str' | 'ger'). Cada uma exporta em R.mtRoupas o que o
+    //   roupasMetro.js usa: mostra (onde quem prova fica, virado para a câmera), cam (de frente, o corpo à esquerda do painel), olha (onde o
+    //   jogador espera vendo o par provar), porta, pontos (onde os clientes param: olhar, caixa, espelho, sentar) e o provador (a ação).
+    const TXR = {
+      alf: X('ALFAIATARIA MONTEIRO', 'MONTEIRO TAILORS', 'SASTRERÍA MONTEIRO', 'SARTORIA MONTEIRO', 'TAILLEUR MONTEIRO'), str: X('RUA NOVE', 'NINTH STREET', 'CALLE NUEVE', 'VIA NOVE', 'RUE NEUF'),
+      sobMedida: X('SOB MEDIDA', 'MADE TO MEASURE', 'A MEDIDA', 'SU MISURA', 'SUR MESURE'), gala: X('GALA', 'BLACK TIE', 'GALA', 'GALA', 'GALA'), tenis: X('TÊNIS', 'SNEAKERS', 'ZAPATILLAS', 'SNEAKERS', 'BASKETS'),
+      provar: X('Provador', 'Fitting room', 'Probador', 'Camerino', 'Cabine d’essayage'), nAlf: X('Augusto (alfaiate)', 'Augusto (tailor)', 'Augusto (sastre)', 'Augusto (sarto)', 'Augusto (tailleur)'),
+      nStr: X('Nina (vendedora)', 'Nina (salesperson)', 'Nina (vendedora)', 'Nina (commessa)', 'Nina (vendeuse)'), nGer: X('Bia (vendedora)', 'Bia (salesperson)', 'Bia (vendedora)', 'Bia (commessa)', 'Bia (vendeuse)'),
+      nCost: X('Costureira', 'Seamstress', 'Costurera', 'Sarta', 'Couturière'),
+    };
+    // o que a loja manda para o roupasMetro.js e a ação do provador (trocar entre as roupas que já são dele)
+    function exportarRoupas(B, o) { B.R.mtRoupas = o; if (C.FNprov && o.provador) B.ac(o.provador.x, o.provador.z, 1.1, TXR.provar, C.FNprov); }
+    // o manequim de caixas (barato: entra no atlas da sala), virado para o sul; o = { top, calca, dentro, gravata, capuz, saia, vestido }
+    function manequim(bx, bq, x, z, o) {
+      const PELE = '#e8e0d8', CZ = '#c9ced4';
+      bx(0.3, 0.04, 0.3, '#3a3a40', x, 0, z); bx(0.05, 0.36, 0.05, CZ, x, 0.04, z);
+      if (o.vestido) { bx(0.5, 0.82, 0.3, o.vestido, x, 0.4, z); bx(0.44, 0.5, 0.22, o.vestido, x, 1.08, z); }
+      else { bx(0.34, 0.6, 0.18, o.calca, x, 0.4, z); if (o.saia) bx(0.46, 0.34, 0.28, o.saia, x, 0.72, z); bx(0.46, 0.56, 0.24, o.top, x, 1.0, z); }
+      if (o.dentro) { bx(0.12, 0.26, 0.012, o.dentro, x, 1.3, z + 0.122); for (const s of [-1, 1]) bx(0.05, 0.3, 0.014, o.lapela || o.top, x + s * 0.08, 1.26, z + 0.124); }
+      if (o.gravata) bx(0.04, 0.22, 0.016, o.gravata, x, 1.32, z + 0.128);
+      if (o.borboleta) bx(0.12, 0.04, 0.016, o.borboleta, x, 1.52, z + 0.128);
+      if (o.capuz) bx(0.36, 0.22, 0.12, o.capuz, x, 1.4, z - 0.16);
+      bx(0.08, 0.1, 0.08, PELE, x, 1.56, z); bx(0.2, 0.24, 0.2, PELE, x, 1.66, z); bq(x, z, 0.34, 0.34);
+    }
+
+    // ---------------------------------------------------------------- A LOJA GERAL (13 x 10): a de antes (Grife Brisa), mais cheia
+    function lojaGeral(A) {
       const L = abrir(A, 'mtLoja', { W: 13, D: 10, H: 3.2, dist: 8.4, baixo: '#e8a0b8', alto: '#f8f4f0', friso: '#1c1c1f', piso: (nt) => C.PISO.lajota(nt('#d0c9c2'), nt('#b8b0a8')), cortes: [['NO', 2.4, 2.2], ['SE', 2.4, 2.0]] });
       const { k, B, bx, bq, dc, nt, letreiro } = L, RS = '#e86a9a', PT_ = '#1c1c1f', BR = '#f4f4f0', CZ = '#c9ced4';
       const CORES = ['#c8352b', '#2a64b8', '#f2c230', '#1c1c1f', '#e86a9a', '#f4f4f0', '#4f9a3f', '#7a4fb0', '#3fb7b0', '#e8742a'];
@@ -191,7 +219,8 @@
       for (const [x, c] of [[4.3, RS], [4.7, BR]]) { bx(0.3, 0.34, 0.12, c, x, 1.05, -3.45); bx(0.02, 0.12, 0.02, PT_, x - 0.07, 1.39, -3.45); bx(0.02, 0.12, 0.02, PT_, x + 0.07, 1.39, -3.45); bx(0.16, 0.02, 0.02, PT_, x, 1.5, -3.45); }
       bx(2.4, 0.04, 0.32, '#f4ecd8', 3.8, 1.15, -4.84); bx(2.4, 0.04, 0.32, '#f4ecd8', 3.8, 1.55, -4.84); for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) bx(0.3, 0.2, 0.26, CORES[(i * 3 + r) % 10], 2.85 + i * 0.38, 1.19 + r * 0.4, -4.84);
       letreiro('N', 3.8, 2.15, 2.6, 0.5, PT_, RS, T(TX.loja));
-      atendente(B, 'mtLoja', { fem: true, x: 3.8, z: -4.3, yaw: SUL, cores: [PT_, '#2a2a2e', RS, PT_], ax: 3.8, az: -2.6 });
+      bx(1.42, 0.9, 0.06, PT_, 5.78, 0, -3.5); bx(1.44, 0.04, 0.08, RS, 5.78, 0.9, -3.5); bq(5.78, -3.5, 1.44, 0.08);   // (8.0.9) a portinhola: atrás do caixa só a vendedora
+      atendente(B, 'mtLoja', { fem: true, x: 3.8, z: -4.3, yaw: SUL, cores: [PT_, '#2a2a2e', RS, PT_], ax: 3.8, az: -2.6, nome: T(TXR.nGer), seed: 412 });
       // ---- a parede de tênis (leste), com o pufe e o tapetinho para provar
       bx(0.04, 2.1, 4.8, '#e8dcc8', 6.43, 0, 0.2); for (const s of [-1, 1]) bx(0.4, 2.1, 0.06, '#f4ecd8', 6.25, 0, 0.2 + s * 2.37); bx(0.4, 0.06, 4.8, '#f4ecd8', 6.25, 2.1, 0.2); bq(6.25, 0.2, 0.42, 4.82);   // estante aberta: fundo, laterais e tampo
       for (let n = 0; n < 4; n++) { const y = 0.3 + n * 0.48; bx(0.38, 0.03, 4.7, '#d8cfc0', 6.22, y, 0.2); for (let i = 0; i < 5; i++) { const z = -1.9 + i * 1.0, c = CORES[(i + n * 2) % 10]; for (const dz of [-0.07, 0.07]) { bx(0.26, 0.04, 0.1, BR, 6.15, y + 0.03, z + dz); bx(0.22, 0.08, 0.09, c, 6.17, y + 0.07, z + dz); } } }
@@ -210,7 +239,7 @@
       bq(-3.18, -3.5, 1.4, 0.1); bq(-1.72, -3.5, 1.4, 0.1);
       letreiro('N', -2.45, 2.55, 2.4, 0.4, '#f4ecd8', PT_, T(TX.provador));
       // ---- as araras do meio (camisas numa, calças e jaquetas na outra), a mesa de camisetas, o tapete redondo
-      { const ax = -2.6; for (const z of [-1.6, 0.4]) { bx(0.05, 1.55, 0.05, CZ, ax, 0, z); bx(0.4, 0.04, 0.05, CZ, ax, 0, z); } bx(0.04, 0.04, 2.06, CZ, ax, 1.55, -0.6); for (let i = 0; i < 8; i++) { bx(0.5, 0.68, 0.06, CORES[i % 10], ax, 0.82, -1.45 + i * 0.24); bx(0.02, 0.1, 0.02, CZ, ax, 1.5, -1.45 + i * 0.24); } bq(ax, -0.6, 0.52, 2.1); }
+      { const ax = -3.2; for (const z of [-1.6, 0.4]) { bx(0.05, 1.55, 0.05, CZ, ax, 0, z); bx(0.4, 0.04, 0.05, CZ, ax, 0, z); } bx(0.04, 0.04, 2.06, CZ, ax, 1.55, -0.6); for (let i = 0; i < 8; i++) { bx(0.5, 0.68, 0.06, CORES[i % 10], ax, 0.82, -1.45 + i * 0.24); bx(0.02, 0.1, 0.02, CZ, ax, 1.5, -1.45 + i * 0.24); } bq(ax, -0.6, 0.52, 2.1); }
       { const az = 0.6; for (const x of [1.6, 3.4]) { bx(0.05, 1.6, 0.05, CZ, x, 0, az); bx(0.05, 0.04, 0.4, CZ, x, 0, az); } bx(1.86, 0.04, 0.04, CZ, 2.5, 1.6, az); for (let i = 0; i < 7; i++) { bx(0.06, i % 2 ? 1.0 : 0.72, 0.48, ['#2a3a5a', '#3a3a40', '#8a5a2b', '#2a64b8'][i % 4], 1.75 + i * 0.25, i % 2 ? 0.55 : 0.84, az); } bq(2.5, az, 1.9, 0.5); }
       dc({ x: -0.2, y: 0.009, z: 0.4, w: 2.4, h: 2.4, ry: 0, plano: 'h', ppm: 12, d: (g, w, h) => { g.fillStyle = nt('#f0c8d6'); g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 1, 0, 7); g.fill(); g.fillStyle = nt(RS); g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 5, 0, 7); g.fill(); g.fillStyle = nt('#f0c8d6'); g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 8, 0, 7); g.fill(); } });
       bx(1.6, 0.04, 0.9, '#f4ecd8', -2.6, 0.76, 2.3); for (const [dx, dz] of [[-0.7, -0.35], [0.7, -0.35], [-0.7, 0.35], [0.7, 0.35]]) bx(0.06, 0.76, 0.06, '#c9b8a0', -2.6 + dx, 0, 2.3 + dz); bq(-2.6, 2.3, 1.62, 0.92);
@@ -222,12 +251,172 @@
       bx(2.0, 1.0, 0.04, '#f4ecd8', 0.8, 1.2, -4.97); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { const x = 0.05 + i * 0.5, y = 1.35 + r * 0.45, c = CORES[(i + r * 5) % 10]; bx(0.03, 0.03, 0.12, CZ, x, y + 0.12, -4.9); bx(0.3, 0.14, 0.24, c, x, y, -4.82); bx(0.28, 0.03, 0.14, c, x, y, -4.64); }
       k.prisma(B, 1.9, -3.4, 0.2, 0, 0.05, '#3a3a40', 8); bx(0.06, 1.4, 0.06, CZ, 1.9, 0.05, -3.4); bx(0.28, 0.8, 0.28, '#f4ecd8', 1.9, 0.6, -3.4); for (let i = 0; i < 4; i++) bx(0.16, 0.04, 0.02, '#1c1c1f', 1.9, 0.75 + i * 0.18, -3.25); bq(1.9, -3.4, 0.4, 0.4);
       k.quadro(B, 'O', 3.2, 1.25, 0.7, 1.7, (g, w, h) => { pxl(g, '#bcd4e0', 0, 0, w, h); pxl(g, '#e4f0f6', 4, 3, 3, h - 6); pxl(g, '#e4f0f6', 10, 3, 2, h - 6); }, { moldura: PT_, ppm: 30 });
-      k.planta(B, -5.9, 4.3, 1.2); k.planta(B, -0.5, -3.3, 1.0); k.planta(B, 5.6, -3.9, 1.0);
-      figurante(B, 'mtCli0', 951, { fem: true, x: -1.95, z: -0.4, yaw: OESTE, cores: ['#3fb7b0', '#2a3a5a', '#f4f4f0', '#3a3a40'], nome: T(TX.nCli) });
-      figurante(B, 'mtCli1', 952, { fem: false, x: 5.0, z: -0.1, senta: 0.48, yaw: LESTE, cores: ['#f2c230', '#2a2a2e', '#f4f4f0', '#c8352b'], nome: T(TX.nCli) });
+      k.planta(B, -0.5, -3.3, 1.0); k.planta(B, 5.6, -3.9, 1.0);
+      // (8.0.9) mais coisa: a arara redonda de vestidos e a cesta de lenços (sudoeste), a mesa de jeans dobrados (leste), o cavalete da
+      //   promoção e o banco da vitrine. Os clientes agora entram, olham e saem (roupasMetro.js): os dois parados de antes saíram.
+      { const cx = -4.4, cz = 3.9; k.prisma(B, cx, cz, 0.3, 0, 0.05, '#3a3a40', 8); bx(0.05, 1.5, 0.05, CZ, cx, 0.05, cz); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; bx(0.2, 0.025, 0.025, CZ, cx + Math.cos(a) * 0.4, 1.5, cz + Math.sin(a) * 0.4); } for (const a of [0, Math.PI / 2]) bx(Math.abs(Math.cos(a)) * 0.8 + 0.025, 0.025, Math.abs(Math.sin(a)) * 0.8 + 0.025, CZ, cx, 1.5, cz);
+        for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, c = ['#e86a9a', '#f2c230', '#3fb7b0', '#f4f4f0', '#7a4fb0', '#c8352b', '#9bd1f0', '#4f9a3f'][i]; bx(0.2, 0.86, 0.2, c, cx + Math.cos(a) * 0.36, 0.6, cz + Math.sin(a) * 0.36); bx(0.26, 0.2, 0.26, c, cx + Math.cos(a) * 0.36, 0.46, cz + Math.sin(a) * 0.36); }
+        bq(cx, cz, 1.0, 1.0); }
+      bx(0.6, 0.36, 0.44, '#c9a06a', -5.75, 0, 4.4); for (let i = 0; i < 5; i++) bx(0.12, 0.06, 0.34, CORES[(i * 3 + 1) % 10], -5.95 + i * 0.1, 0.36, 4.4); bq(-5.75, 4.4, 0.62, 0.46);
+      bx(1.2, 0.04, 0.8, '#f4ecd8', 3.6, 0.76, -1.2); for (const [dx, dz] of [[-0.5, -0.3], [0.5, -0.3], [-0.5, 0.3], [0.5, 0.3]]) bx(0.05, 0.76, 0.05, '#c9b8a0', 3.6 + dx, 0, -1.2 + dz); bq(3.6, -1.2, 1.22, 0.82);
+      for (let i = 0; i < 4; i++) dobrada(3.25 + (i % 2) * 0.62, 0.8, -1.4 + Math.floor(i / 2) * 0.4, ['#2a3f66', '#4a6fa5', i % 2 ? '#2a3f66' : '#1c1c1f'], 0.42, 0.3);
+      for (const s2 of [-1, 1]) bx(0.05, 1.1, 0.05, '#1c1c1f', -1.1 + s2 * 0.26, 0, 3.5); bx(0.62, 0.8, 0.04, '#1c1c1f', -1.1, 0.28, 3.52); bx(0.04, 1.0, 0.04, '#1c1c1f', -1.1, 0, 3.25); bq(-1.1, 3.42, 0.64, 0.4);   // o cavalete da promoção (a oeste da porta, virado para o sul)
+      bx(0.06, 0.9, 1.1, PT_, 2.45, 0, -4.4); bq(2.45, -4.4, 0.08, 1.1);   // a portinhola do lado oeste do caixa
+      dc({ x: -1.1, y: 0.7, z: 3.545, w: 0.54, h: 0.7, ry: 0, ppm: 40, d: (g, w, h) => { pxl(g, RS, 0, 0, w, h); k.texto(g, '%', w / 2, h / 2 + 1, Math.round(h * 0.7), '#f4f4f0'); } });
+      exportarRoupas(B, { vit: 'ger', mostra: { x: -1.72, z: -2.75 }, cam: { px: -1.37, py: 2.3, pz: 2.4, tx: -0.62, ty: 0.9, tz: -2.75 }, olha: { x: -3.35, z: -2.6 }, porta: { x: 0, z: 4.3 }, provador: { x: -2.45, z: -2.95 },
+        pontos: { dobradas: { x: -5.5, z: 0.3, yaw: OESTE }, tenis: { x: 5.6, z: 1.6, yaw: LESTE }, arara1: { x: -2.55, z: -0.6, yaw: OESTE }, arara2: { x: 2.5, z: 1.35, yaw: NORTE }, mesa: { x: -2.6, z: 3.05, yaw: NORTE },
+          bones: { x: 0.8, z: -4.2, yaw: NORTE }, oculos: { x: 1.9, z: -2.82, yaw: NORTE }, vitrine: { x: 2.7, z: 3.05, yaw: SUL }, espelho: { x: -5.75, z: 3.25, yaw: OESTE }, jeans: { x: 3.6, z: -0.4, yaw: NORTE },
+          vestidos: { x: -3.6, z: 3.4, yaw: OESTE }, caixa: { x: 4.6, z: -2.7, yaw: NORTE, caixa: 1 }, pufe: { x: 5.0, z: 0.55, yaw: LESTE, senta: 0.48 } } });
       k.luz(B, 0xfff4ec, 0.42, 13, -2.2, 2.8, 0); k.luz(B, 0xfff4ec, 0.38, 12, 3.2, 2.8, 0);
       return C.pronto(B);
     }
+
+    // ---------------------------------------------------------------- A ALFAIATARIA (14 x 10): a mais cara. Madeira escura, verde e latão,
+    //   piso de mármore. A parede de ternos (norte), o balcão com as camisas atrás, o provador de veludo (oeste), o espelho triplo do
+    //   alfaiate (onde quem prova se mostra), os tecidos em rolo, a mesa de gravatas, a sapateira, a mesa de corte com a costureira, o sofá
+    //   de couro da espera e a vitrine com três manequins de terno e smoking.
+    function lojaAlf(A) {
+      const MARM = (nt) => ({ m: 1.4, d: (g, w, h) => { pxl(g, nt('#e6e1d8'), 0, 0, w, h); pxl(g, nt('#d2ccc0'), 0, 0, w, 1); pxl(g, nt('#d2ccc0'), 0, 0, 1, h); for (let i = 0; i < 9; i++) pxl(g, nt('#cfc8bc'), (i * 11) % 30 + 1, (i * 7) % 30 + 1, 3, 1); pxl(g, nt('#c9c1b2'), 6, 18, 9, 1); pxl(g, nt('#c9c1b2'), 14, 19, 6, 1); } });
+      const L = abrir(A, 'mtLoja', { W: 14, D: 10, H: 3.3, dist: 8.6, baixo: '#24392f', alto: '#efe6d4', friso: '#b88a3a', piso: MARM, cortes: [['NE', 2.6, 2.2], ['SO', 2.4, 2.0]] });
+      const { k, B, bx, bq, dc, nt, letreiro, pendente } = L, MAD = '#4a2e1c', MAD2 = '#6a4228', LAT = '#c9a043', VD = '#24392f', CR = '#efe6d4', BR = '#f4f4f0', PT_ = '#1c1c1f';
+      const TERNOS = ['#1c1c1f', '#1f2a44', '#4a4d52', '#2a2d33', '#5a1a26', '#d8c39a', '#3a3f47', '#141c34', '#6a1424', '#5b5f66'];
+      // o paletó no cabide, de frente para o sul (z+): o corpo, a lapela aberta com a camisa e a gravata, a calça dobrada no cabide de baixo
+      const paletoCabide = (x, y, z, c, gr) => { bx(0.44, 0.62, 0.05, c, x, y, z); bx(0.1, 0.26, 0.012, BR, x, y + 0.34, z + 0.03); bx(0.03, 0.2, 0.014, gr, x, y + 0.36, z + 0.036); for (const s of [-1, 1]) bx(0.05, 0.28, 0.014, k.escuro(c), x + s * 0.075, y + 0.32, z + 0.034); bx(0.02, 0.08, 0.02, LAT, x, y + 0.62, z); };
+      // ---- a parede de ternos (norte, a oeste do balcão): estante aberta com fundo, duas barras de latão, paletós em cima e calças embaixo
+      bx(6.4, 2.3, 0.04, MAD, -3.6, 0, -4.96); for (const xx of [-6.78, -0.42]) bx(0.08, 2.3, 0.5, MAD2, xx, 0, -4.75); bx(6.4, 0.08, 0.5, MAD2, -3.6, 2.3, -4.75); bx(6.4, 0.12, 0.5, MAD2, -3.6, 0, -4.75); bq(-3.6, -4.75, 6.44, 0.52);
+      for (const yy of [1.98, 1.02]) bx(6.2, 0.03, 0.03, LAT, -3.6, yy, -4.72);
+      for (let i = 0; i < 11; i++) { const x = -6.35 + i * 0.57, c = TERNOS[i % 10]; paletoCabide(x, 1.32, -4.68, c, ['#a3162a', '#1f3a73', '#c9a043', '#1c1c1f'][i % 4]); bx(0.4, 0.5, 0.04, c, x, 0.42, -4.68); bx(0.42, 0.04, 0.05, LAT, x, 0.94, -4.68); }
+      k.quadro(B, 'N', -3.6, 2.7, 2.4, 0.36, (g, w, h) => { pxl(g, VD, 0, 0, w, h); pxl(g, LAT, 0, 0, w, 1); pxl(g, LAT, 0, h - 1, w, 1); k.texto(g, T(TXR.sobMedida), w / 2, h / 2 + 1, Math.round(h * 0.6), LAT); }, { ppm: 48 });
+      // ---- o balcão (nordeste, ao lado do recorte): madeira com tampo de mármore, a máquina, a caixa de presente, o livro de medidas;
+      //   atrás, a prateleira aberta com as camisas dobradas em caixas
+      bx(2.4, 1.0, 0.62, MAD, 2.4, 0, -3.4); bx(2.5, 0.05, 0.72, '#e6e1d8', 2.4, 1.0, -3.4); bx(2.42, 0.06, 0.02, LAT, 2.4, 0.86, -3.08); bq(2.4, -3.4, 2.5, 0.72);
+      bx(0.34, 0.2, 0.28, '#2a2a2e', 1.6, 1.05, -3.45); bx(0.38, 0.14, 0.28, PT_, 3.1, 1.05, -3.42); bx(0.4, 0.02, 0.04, LAT, 3.1, 1.13, -3.42); bx(0.04, 0.15, 0.3, LAT, 3.1, 1.05, -3.42); bx(0.28, 0.04, 0.36, '#7a1c2a', 2.4, 1.05, -3.45);
+      bx(2.6, 2.1, 0.04, MAD, 2.4, 0, -4.96); for (const xx of [1.12, 3.68]) bx(0.06, 2.1, 0.4, MAD2, xx, 0, -4.78); bq(2.4, -4.78, 2.64, 0.42);
+      for (let n = 0; n < 3; n++) { const y = 0.5 + n * 0.55; bx(2.5, 0.03, 0.38, MAD2, 2.4, y, -4.78); for (let i = 0; i < 6; i++) { const c = [BR, '#9bd1f0', BR, '#f4a6c0', '#e8e2d6', '#c9d8ec'][(i + n) % 6]; bx(0.32, 0.08, 0.28, c, 1.4 + i * 0.4, y + 0.03, -4.75); bx(0.32, 0.08, 0.28, c, 1.4 + i * 0.4, y + 0.11, -4.75); bx(0.06, 0.06, 0.01, c === BR ? '#1f3a73' : '#7a1c2a', 1.4 + i * 0.4, y + 0.14, -4.6); } }
+      letreiro('N', 2.4, 2.3, 2.6, 0.42, VD, LAT, T(TXR.alf));
+      bx(1.5, 0.9, 0.06, MAD, 0.42, 0, -3.6); bx(1.52, 0.04, 0.08, LAT, 0.42, 0.9, -3.6); bq(0.42, -3.6, 1.52, 0.08); bx(0.06, 0.9, 0.9, MAD, -0.4, 0, -4.05); bq(-0.4, -4.05, 0.08, 0.9); bx(0.8, 0.9, 0.06, MAD, 4.0, 0, -3.4); bx(0.82, 0.04, 0.08, LAT, 4.0, 0.9, -3.4); bq(4.0, -3.4, 0.82, 0.08);   // as portinholas: atrás do balcão só o alfaiate
+      atendente(B, 'mtLoja', { fem: false, x: 2.4, z: -4.25, yaw: SUL, cores: ['#1c1c1f', '#1c1c1f', BR, '#7a1c2a'], ax: 2.2, az: -2.45, nome: T(TXR.nAlf), seed: 233 });
+      // ---- o provador (oeste, ao norte): duas cabines com cortina de veludo verde abertas para o leste, poltroninha e cabide dentro
+      for (const zz of [-3.55, -2.0, -0.45]) { bx(1.4, 2.25, 0.08, MAD, -6.3, 0, zz); bq(-6.3, zz, 1.4, 0.1); }
+      for (const cz of [-2.78, -1.22]) { bx(0.04, 0.04, 1.5, LAT, -5.58, 2.15, cz); bx(0.04, 1.95, 1.0, VD, -5.56, 0.18, cz - 0.24); for (let i = 0; i < 4; i++) bx(0.05, 1.95, 0.02, '#1a2a22', -5.55, 0.18, cz - 0.66 + i * 0.28); bx(0.36, 0.42, 0.36, '#7a1c2a', -6.75, 0, cz + 0.3); bx(0.04, 0.6, 0.46, TERNOS[(cz * 7 | 0) & 7], -6.94, 1.0, cz - 0.3); bq(-5.58, cz - 0.24, 0.1, 1.02); }
+      k.quadro(B, 'O', -1.2, 2.55, 2.4, 0.36, (g, w, h) => { pxl(g, VD, 0, 0, w, h); k.texto(g, T(TX.provador), w / 2, h / 2 + 1, Math.round(h * 0.56), LAT); }, { ppm: 48 });
+      // ---- o espelho triplo do alfaiate (onde quem prova se mostra): três folhas com moldura de latão atrás do tapete redondo
+      for (const [dx, ry] of [[-0.9, 0.35], [0, 0], [0.9, -0.35]]) { const x = -3.4 + dx, z = -1.95 + Math.abs(dx) * 0.18; bx(0.86, 2.0, 0.06, LAT, x, 0.06, z); bx(0.76, 1.86, 0.02, '#bcd4e0', x, 0.13, z + 0.035); bx(0.1, 1.84, 0.012, '#e4f0f6', x - 0.2, 0.14, z + 0.048); bx(0.9, 0.06, 0.3, MAD, x, 0, z); bq(x, z, 0.9, 0.3); void ry; }
+      dc({ x: -3.4, y: 0.009, z: -0.75, w: 1.8, h: 1.8, ry: 0, plano: 'h', ppm: 14, d: (g, w, h) => { g.fillStyle = nt('#7a1c2a'); g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 1, 0, 7); g.fill(); g.fillStyle = nt(LAT); g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 3, 0, 7); g.fill(); g.fillStyle = nt('#7a1c2a'); g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 4, 0, 7); g.fill(); } });
+      // ---- os tecidos em rolo (oeste, ao sul do provador): estante aberta com os rolos deitados e a fita métrica pendurada
+      bx(0.04, 2.0, 2.4, MAD, -6.96, 0, 1.6); for (const zz of [0.42, 2.78]) bx(0.5, 2.0, 0.06, MAD2, -6.73, 0, zz); bx(0.5, 0.06, 2.4, MAD2, -6.73, 2.0, 1.6); bq(-6.73, 1.6, 0.52, 2.42);
+      for (let n = 0; n < 4; n++) { const y = 0.12 + n * 0.46; bx(0.48, 0.03, 2.3, MAD2, -6.72, y, 1.6); for (let i = 0; i < 4; i++) { const c = TERNOS[(i * 3 + n) % 10], xr = i % 2 ? -6.62 : -6.82, zr = i < 2 ? 1.05 : 2.15; bx(0.16, 0.16, 0.9, c, xr, y + 0.03, zr); bx(0.17, 0.02, 0.06, k.escuro(c), xr, y + 0.1, zr + 0.3); } }
+      bx(0.02, 1.0, 0.03, '#f2c230', -6.44, 1.0, 0.5);
+      // ---- a mesa de gravatas (no meio): vitrine baixa e aberta, gravatas enroladas em fileiras, a caixa de abotoaduras e as gravatas-borboleta
+      bx(1.8, 0.82, 0.9, MAD, 2.2, 0, 0.4); bx(1.84, 0.04, 0.94, LAT, 2.2, 0.82, 0.4); bx(1.7, 0.02, 0.8, '#efe6d4', 2.2, 0.86, 0.4); bq(2.2, 0.4, 1.86, 0.96);
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) { const c = ['#a3162a', '#1f3a73', '#c9a043', '#1c1c1f', '#4a6fa5', '#7a1c2a', '#556b2f'][(i + r * 2) % 7]; bx(0.16, 0.06, 0.16, c, 1.6 + i * 0.2, 0.88, 0.12 + r * 0.26); bx(0.06, 0.02, 0.06, k.escuro(c), 1.6 + i * 0.2, 0.94, 0.12 + r * 0.26); }
+      // ---- a sapateira (leste, ao sul do recorte): estante aberta de couro preto e marrom
+      bx(0.04, 2.0, 2.6, MAD, 6.96, 0, -1.3); for (const zz of [-2.58, -0.02]) bx(0.46, 2.0, 0.06, MAD2, 6.75, 0, zz); bx(0.46, 0.06, 2.6, MAD2, 6.75, 2.0, -1.3); bq(6.75, -1.3, 0.48, 2.62);
+      for (let n = 0; n < 4; n++) { const y = 0.25 + n * 0.45; bx(0.44, 0.03, 2.5, MAD2, 6.74, y, -1.3); for (let i = 0; i < 5; i++) { const z = -2.3 + i * 0.5, c = ['#1c1c1f', '#5a3a22', '#2a1a12', '#7a4a2a'][(i + n) % 4]; for (const dz of [-0.07, 0.07]) { bx(0.3, 0.07, 0.1, c, 6.7, y + 0.03, z + dz); bx(0.12, 0.04, 0.09, k.escuro(c), 6.8, y + 0.1, z + dz); } } }
+      // ---- a mesa de corte da costureira (leste): o tecido aberto, a tesoura, o giz, a máquina de costura e a cadeira
+      bx(1.6, 0.04, 0.9, MAD2, 4.7, 0.86, -1.5); for (const [dx, dz] of [[-0.74, -0.4], [0.74, -0.4], [-0.74, 0.4], [0.74, 0.4]]) bx(0.07, 0.86, 0.07, MAD, 4.7 + dx, 0, -1.5 + dz); bq(4.7, -1.5, 1.62, 0.92);
+      bx(1.0, 0.012, 0.6, '#3a3f47', 4.5, 0.9, -1.5); bx(0.22, 0.02, 0.05, '#c9ced4', 4.9, 0.91, -1.3); bx(0.36, 0.22, 0.18, '#2a2a2e', 5.2, 0.9, -1.7); bx(0.08, 0.14, 0.08, '#c9ced4', 5.05, 1.06, -1.7);
+      k.cadeira(B, 4.7, -0.78, NORTE, MAD, '#7a1c2a');
+      figurante(B, 'mtCost', 734, { fem: true, x: 4.7, z: -0.82, senta: 0.5, yaw: NORTE, cores: ['#efe6d4', '#1c1c1f', '#c9a043', '#1c1c1f'], nome: T(TXR.nCost) });
+      // ---- a espera (leste): o sofá de couro, a mesinha com as revistas
+      const lug = k.sofa(B, { x: 6.5, z: 1.7, f: OESTE, len: 1.9, cor: '#5a3a22', lugares: 2 }); for (const q of lug) B.sentar(q.x, q.z, -1, 0, 0.46);
+      bx(0.6, 0.4, 1.0, MAD, 4.95, 0, 1.7); bx(0.64, 0.03, 1.04, '#e6e1d8', 4.95, 0.4, 1.7); bx(0.24, 0.02, 0.3, '#c8352b', 4.95, 0.43, 1.5); bx(0.24, 0.02, 0.3, '#1f3a73', 4.97, 0.45, 1.9); bq(4.95, 1.7, 0.64, 1.04);
+      dc({ x: 5.6, y: 0.008, z: 1.7, w: 2.4, h: 2.4, ry: 0, plano: 'h', ppm: 12, d: (g, w, h) => { pxl(g, nt('#7a1c2a'), 0, 0, w, h); pxl(g, nt(LAT), 2, 2, w - 4, h - 4); pxl(g, nt('#7a1c2a'), 3, 3, w - 6, h - 6); } });
+      // ---- o busto de costura no tripé (sudoeste), com a fita métrica no pescoço e o banquinho do alfaiate
+      { const x = -5.0, z = 2.55; for (const [dx, dz] of [[0.18, 0], [-0.09, 0.16], [-0.09, -0.16]]) bx(0.04, 0.5, 0.04, MAD, x + dx, 0, z + dz); bx(0.04, 0.55, 0.04, LAT, x, 0.5, z);
+        bx(0.34, 0.5, 0.24, '#e8e2d6', x, 1.02, z); bx(0.26, 0.12, 0.2, '#e8e2d6', x, 0.92, z); bx(0.08, 0.1, 0.08, MAD, x, 1.52, z); bx(0.36, 0.02, 0.26, '#f2c230', x, 1.42, z); bx(0.03, 0.3, 0.02, '#f2c230', x + 0.08, 1.12, z + 0.13); bq(x, z, 0.44, 0.44);
+        k.prisma(B, x + 0.62, z - 0.1, 0.16, 0, 0.46, MAD2, 8); }
+      // ---- a vitrine (sudeste, na porta): tablado com três manequins (smoking, terno com colete, vestido de gala)
+      bx(2.8, 0.15, 1.0, MAD, 3.4, 0, 4.0); bx(2.82, 0.03, 1.02, LAT, 3.4, 0.15, 4.0); bq(3.4, 4.0, 2.82, 1.02);
+      manequim(bx, bq, 2.5, 4.0, { top: '#141416', calca: '#141416', dentro: BR, borboleta: '#141416', lapela: '#2a2a2e' });
+      manequim(bx, bq, 3.4, 4.0, { top: '#3a3f47', calca: '#3a3f47', dentro: '#2a2d33', gravata: '#c9a043' });
+      manequim(bx, bq, 4.3, 4.0, { vestido: '#a3162a' });
+      // ---- a arara redonda de camisas (sul do meio) e as plantas, os pendentes de latão
+      { const cx = 2.0, cz = 2.45; k.prisma(B, cx, cz, 0.3, 0, 0.05, '#3a3a40', 8); bx(0.05, 1.5, 0.05, LAT, cx, 0.05, cz); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; bx(0.2, 0.025, 0.025, LAT, cx + Math.cos(a) * 0.4, 1.5, cz + Math.sin(a) * 0.4); } for (const a of [0, Math.PI / 2]) bx(Math.abs(Math.cos(a)) * 0.8 + 0.025, 0.025, Math.abs(Math.sin(a)) * 0.8 + 0.025, LAT, cx, 1.5, cz);
+        for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, c = [BR, '#9bd1f0', '#f4a6c0', BR, '#e8e2d6', '#c9d8ec', BR, '#f2e6c8'][i]; bx(0.2, 0.8, 0.2, c, cx + Math.cos(a) * 0.36, 0.66, cz + Math.sin(a) * 0.36); } bq(cx, cz, 1.0, 1.0); }
+      k.planta(B, -4.2, 4.4, 1.2); k.planta(B, -0.2, -4.4, 1.0); k.planta(B, 6.3, 4.4, 1.1, '#3a3a40');
+      for (const [x, z] of [[2.2, 0.4], [4.95, 1.7], [4.7, -1.5]]) { bx(0.03, 3.3 - 2.24, 0.03, '#2a2a2e', x, 2.24, z); k.prisma(B, x, z, 0.2, 2.0, 2.12, LAT, 8); k.prisma(B, x, z, 0.09, 2.12, 2.25, LAT, 8); bx(0.22, 0.02, 0.22, '#fff4c8', x, 1.99, z); }
+      k.luz(B, 0xfff0d8, 0.44, 13, -2.6, 2.9, -0.4); k.luz(B, 0xfff0d8, 0.4, 12, 3.4, 2.9, 0.6);
+      exportarRoupas(B, { vit: 'alf', mostra: { x: -3.4, z: -0.75 }, cam: { px: -3.05, py: 2.3, pz: 4.4, tx: -2.3, ty: 0.9, tz: -0.75 }, olha: { x: -4.85, z: 0.05 }, porta: { x: 0, z: 4.3 }, provador: { x: -5.0, z: -2.0 },
+        pontos: { ternos1: { x: -5.2, z: -3.85, yaw: NORTE }, ternos2: { x: -3.2, z: -3.85, yaw: NORTE }, ternos3: { x: -1.3, z: -3.85, yaw: NORTE }, gravatas: { x: 2.2, z: 1.35, yaw: NORTE },
+          sapatos: { x: 6.0, z: -1.3, yaw: LESTE }, tecidos: { x: -5.95, z: 1.6, yaw: OESTE }, busto: { x: -4.35, z: 2.55, yaw: OESTE }, camisas: { x: 3.0, z: 2.45, yaw: OESTE }, vitrine: { x: 3.4, z: 3.1, yaw: SUL },
+          espelho: { x: -3.4, z: -0.95, yaw: NORTE }, caixa: { x: 3.3, z: -2.55, yaw: NORTE, caixa: 1 }, sofa0: { x: lug[0].x, z: lug[0].z, yaw: OESTE, senta: 0.46 }, sofa1: { x: lug[1].x, z: lug[1].z, yaw: OESTE, senta: 0.46 } } });
+      return C.pronto(B);
+    }
+
+    // ---------------------------------------------------------------- A RUA NOVE (13 x 10): streetwear. Piso de cimento, grafite na parede,
+    //   preto e amarelo. A parede de tênis iluminada (norte), o balcão com a parede de bonés, os cabides de cano com moletons e jaquetas,
+    //   os caixotes com as camisetas, o banco para provar tênis, o espelho com moldura neon (onde quem prova se mostra), o provador de
+    //   cortina listrada (leste), a cesta de basquete, a mesa de som e a vitrine com dois manequins.
+    function lojaStr(A) {
+      const CIM = (nt) => ({ m: 1.6, d: (g, w, h) => { pxl(g, nt('#8a8c90'), 0, 0, w, h); for (let i = 0; i < 22; i++) pxl(g, nt(i % 2 ? '#7c7e82' : '#96989c'), (i * 13) % 31, (i * 7) % 31, 1 + (i % 3), 1); pxl(g, nt('#6e7074'), 0, 0, w, 1); pxl(g, nt('#6e7074'), 0, 0, 1, h); } });
+      const L = abrir(A, 'mtLoja', { W: 13, D: 10, H: 3.4, dist: 8.5, baixo: '#1c1c1f', alto: '#d8d6d0', friso: '#f2c230', piso: CIM, cortes: [['NO', 2.0, 2.6], ['SE', 2.8, 1.8]] });
+      const { k, B, bx, bq, dc, nt, letreiro } = L, AM = '#f2c230', PT_ = '#1c1c1f', CZ = '#9aa0a6', CANO = '#3a3a40', BR = '#f4f4f0', MAD = '#b8875a';
+      const CORES = ['#e8742a', '#3fb7b0', '#d95fa0', '#f2c230', '#1c1c1f', '#f4f4f0', '#7a4fb0', '#c8352b', '#556b2f', '#4a6fa5'];
+      // ---- a parede de tênis (norte): estante aberta iluminada, cinco prateleiras com os pares
+      bx(6.2, 2.4, 0.04, '#2a2a2e', -0.8, 0, -4.96); for (const xx of [-3.88, 2.28]) bx(0.08, 2.4, 0.46, PT_, xx, 0, -4.76); bx(6.2, 0.08, 0.46, PT_, -0.8, 2.4, -4.76); bq(-0.8, -4.76, 6.24, 0.48);
+      for (let n = 0; n < 5; n++) { const y = 0.22 + n * 0.44; bx(6.1, 0.03, 0.44, '#f4f4f0', -0.8, y, -4.75); bx(6.1, 0.012, 0.02, AM, -0.8, y + 0.03, -4.53);
+        for (let i = 0; i < 9; i++) { const x = -3.5 + i * 0.68, c = CORES[(i + n * 3) % 10]; for (const dx of [-0.08, 0.08]) { bx(0.12, 0.05, 0.28, BR, x + dx, y + 0.03, -4.72); bx(0.11, 0.09, 0.24, c, x + dx, y + 0.08, -4.74); bx(0.12, 0.02, 0.06, k.escuro(c), x + dx, y + 0.08, -4.6); } } }
+      letreiro('N', 4.5, 2.32, 2.6, 0.4, PT_, AM, T(TXR.str));
+      // ---- o banco de provar tênis (madeira e cano), na frente da parede
+      bx(1.8, 0.06, 0.42, MAD, 0.0, 0.42, -3.0); for (const dx of [-0.8, 0.8]) bx(0.06, 0.42, 0.36, CANO, dx, 0, -3.0); bq(0.0, -3.0, 1.82, 0.44);
+      B.sentar(-0.45, -3.0, 0, 1, 0.46); B.sentar(0.45, -3.0, 0, 1, 0.46);
+      // ---- o balcão (nordeste): caixas de tênis empilhadas na frente, a máquina, o adesivo; atrás, a parede de bonés
+      bx(2.6, 1.0, 0.6, PT_, 4.5, 0, -3.4); bx(2.7, 0.05, 0.7, AM, 4.5, 1.0, -3.4); for (let i = 0; i < 5; i++) bx(0.46, 0.18, 0.04, ['#e8742a', '#f4f4f0', '#3fb7b0', '#d95fa0', '#f2c230'][i], 3.5 + i * 0.5, 0.3 + (i % 2) * 0.22, -3.08); bq(4.5, -3.4, 2.7, 0.7);
+      bx(0.34, 0.22, 0.3, '#3a3a40', 5.4, 1.05, -3.45); for (let i = 0; i < 3; i++) bx(0.36, 0.14, 0.24, ['#e8742a', BR, PT_][i], 3.6, 1.05 + i * 0.14, -3.45);
+      bx(3.0, 1.2, 0.04, '#2a2a2e', 4.5, 1.0, -4.97); for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { const x = 3.25 + i * 0.5, y = 1.12 + r * 0.38, c = CORES[(i * 2 + r) % 10]; bx(0.03, 0.03, 0.1, CZ, x, y + 0.12, -4.9); bx(0.3, 0.13, 0.24, c, x, y, -4.82); bx(0.28, 0.03, 0.14, c, x, y, -4.64); }
+      bx(0.83, 0.9, 0.06, PT_, 2.74, 0, -3.4); bq(2.74, -3.4, 0.85, 0.08); bx(0.65, 0.9, 0.06, PT_, 6.17, 0, -3.4); bq(6.17, -3.4, 0.67, 0.08);   // as portinholas do balcão
+      atendente(B, 'mtLoja', { fem: true, x: 4.5, z: -4.25, yaw: SUL, cores: [AM, PT_, PT_, AM], ax: 4.3, az: -2.5, nome: T(TXR.nStr), seed: 377 });
+      // ---- o grafite (parede oeste): o mural grande, e na frente o cabide de cano com os moletons
+      k.quadro(B, 'O', 0.6, 1.55, 4.8, 2.2, (g, w, h) => {
+        pxl(g, '#2a2a2e', 0, 0, w, h); const cs = ['#f2c230', '#3fb7b0', '#d95fa0', '#e8742a', '#7a4fb0'];
+        for (let i = 0; i < 14; i++) { g.fillStyle = cs[i % 5]; g.beginPath(); g.arc((i * 37) % w, 10 + (i * 23) % (h - 20), 6 + (i % 4) * 3, 0, 7); g.fill(); }
+        k.texto(g, 'RUA 9', w / 2, h / 2, Math.round(h * 0.42), '#f4f4f0'); g.fillStyle = '#1c1c1f'; for (let i = 0; i < 9; i++) pxl(g, '#f4f4f0', 8 + i * 22, h - 10 + (i % 3), 2, 6 + (i % 4));
+      }, { ppm: 24 });
+      { const xx = -5.25; for (const z of [-1.2, 1.2]) { bx(0.05, 1.7, 0.05, CANO, xx, 0, z); bx(0.4, 0.05, 0.05, CANO, xx, 0, z); } bx(0.04, 0.04, 2.45, CANO, xx, 1.7, 0);
+        for (let i = 0; i < 8; i++) { const z = -1.05 + i * 0.3, c = CORES[(i * 3) % 10]; bx(0.52, 0.72, 0.08, c, xx, 0.9, z); bx(0.34, 0.16, 0.09, k.escuro(c), xx, 1.46, z); bx(0.02, 0.1, 0.02, CZ, xx, 1.62, z); } bq(xx, 0, 0.56, 2.5); }
+      // ---- o segundo cabide de cano (jaquetas), ao sul do banco
+      { const zz = -1.6; for (const x of [-3.6, -1.7]) { bx(0.05, 1.6, 0.05, CANO, x, 0, zz); bx(0.05, 0.05, 0.4, CANO, x, 0, zz); } bx(1.95, 0.04, 0.04, CANO, -2.65, 1.6, zz);
+        for (let i = 0; i < 6; i++) { const c = ['#556b2f', '#e8742a', '#1c1c1f', '#7a4fb0', '#f2c230', '#4a6fa5'][i]; bx(0.08, 0.7, 0.5, c, -3.35 + i * 0.28, 0.84, zz); bx(0.09, 0.08, 0.5, k.escuro(c), -3.35 + i * 0.28, 1.46, zz); } bq(-2.65, zz, 2.0, 0.52); }
+      // ---- os caixotes de feira com as camisetas dobradas (centro-oeste)
+      for (const [x, z, h] of [[-2.6, 1.4, 0.44], [-1.9, 1.4, 0.66], [-2.25, 2.0, 0.44]]) { bx(0.62, h, 0.5, MAD, x, 0, z); for (let i = 0; i < 3; i++) bx(0.64, 0.03, 0.52, k.escuro(MAD), x, 0.1 + i * h / 3, z); for (let i = 0; i < 2; i++) bx(0.4, 0.06, 0.3, CORES[(x * 10 + i * 4 | 0) & 7 ], x, h + i * 0.065, z); }
+      bq(-2.25, 1.65, 1.36, 1.16);
+      // ---- o espelho com moldura neon (onde quem prova se mostra), em pé, virado para o sul
+      bx(1.5, 2.1, 0.08, PT_, 2.6, 0.05, -2.45); bx(1.34, 1.94, 0.02, '#bcd4e0', 2.6, 0.13, -2.4); bx(0.12, 1.9, 0.012, '#e4f0f6', 2.25, 0.15, -2.385); for (const s of [-1, 1]) bx(0.04, 2.1, 0.04, '#d95fa0', 2.6 + s * 0.73, 0.05, -2.39); bx(1.5, 0.04, 0.04, '#d95fa0', 2.6, 2.13, -2.39); bx(1.6, 0.05, 0.4, PT_, 2.6, 0, -2.45); bq(2.6, -2.45, 1.6, 0.42);
+      dc({ x: 2.6, y: 0.009, z: -1.4, w: 1.4, h: 1.4, ry: 0, plano: 'h', ppm: 14, d: (g, w, h) => { pxl(g, nt(AM), 0, 0, w, h); pxl(g, nt(PT_), 2, 2, w - 4, h - 4); for (let i = 0; i < w; i += 4) pxl(g, nt(AM), i, 2, 2, 1); } });
+      // ---- o provador (leste): duas cabines com cortina listrada abertas para o oeste
+      for (const zz of [-2.2, -0.7, 0.8]) { bx(1.0, 2.2, 0.08, PT_, 6.0, 0, zz); bq(6.0, zz, 1.0, 0.1); }
+      for (const cz of [-1.45, 0.05]) { bx(0.04, 0.04, 1.4, CZ, 5.5, 2.1, cz); bx(0.04, 1.9, 1.0, AM, 5.52, 0.18, cz - 0.2); for (let i = 0; i < 4; i++) bx(0.05, 1.9, 0.08, PT_, 5.51, 0.18, cz - 0.62 + i * 0.28); bx(0.34, 0.4, 0.34, MAD, 6.25, 0, cz + 0.3); bq(5.52, cz - 0.2, 0.1, 1.02); }
+      k.quadro(B, 'L', -0.7, 2.55, 2.2, 0.36, (g, w, h) => { pxl(g, PT_, 0, 0, w, h); k.texto(g, T(TX.provador), w / 2, h / 2 + 1, Math.round(h * 0.56), AM); }, { ppm: 48 });
+      // ---- a cesta de basquete (parede leste, ao sul do provador) com a bola embaixo
+      bx(0.06, 0.8, 1.1, BR, 6.46, 2.1, 2.1); bx(0.07, 0.3, 0.4, '#c8352b', 6.44, 2.2, 2.1); bx(0.36, 0.03, 0.36, '#e8742a', 6.24, 2.2, 2.1); bx(0.3, 0.3, 0.012, '#f4f4f0', 6.24, 1.9, 2.1);
+      k.prisma(B, 6.2, 2.95, 0.13, 0, 0.26, '#e8742a', 8); bq(6.2, 2.95, 0.3, 0.3);
+      bx(0.06, 0.9, 1.05, PT_, 2.35, 0, -3.98); bq(2.35, -3.98, 0.08, 1.05);   // fecha o vão entre a parede de tênis e a portinhola
+      // ---- o pedestal de lançamento (um par de tênis no cubo iluminado)
+      bx(0.6, 0.7, 0.6, PT_, -1.2, 0, -0.3); bx(0.62, 0.03, 0.62, AM, -1.2, 0.7, -0.3); for (const dx of [-0.08, 0.08]) { bx(0.12, 0.05, 0.28, BR, -1.2 + dx, 0.73, -0.3); bx(0.11, 0.09, 0.24, '#e8742a', -1.2 + dx, 0.78, -0.32); } bq(-1.2, -0.3, 0.62, 0.62);
+      // ---- a mesa de som (sudoeste): as caixas, os pratos e o cabo (decoração)
+      bx(1.2, 0.9, 0.6, PT_, -5.5, 0, 3.4); bx(1.24, 0.04, 0.64, AM, -5.5, 0.9, 3.4); for (const dx of [-0.3, 0.3]) { k.prisma(B, -5.5 + dx, 3.35, 0.2, 0.94, 0.97, '#2a2a2e', 10); bx(0.04, 0.04, 0.04, '#d95fa0', -5.5 + dx, 0.97, 3.35); } bq(-5.5, 3.4, 1.24, 0.64);
+      for (const z of [2.6, 4.3]) { bx(0.5, 1.1, 0.5, '#2a2a2e', -6.1, 0, z); k.prisma(B, -6.1, z + 0.26, 0.15, 0.6, 0.62, '#3a3a40', 8); bq(-6.1, z, 0.52, 0.52); }
+      // ---- o cilindro de bonés (oeste do meio)
+      k.prisma(B, -3.5, 2.45, 0.22, 0, 0.05, CANO, 8); bx(0.05, 1.5, 0.05, CZ, -3.5, 0.05, 2.45); for (let r = 0; r < 3; r++) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = CORES[(dx + 2 * dz + 3 + r * 3) % 10]; bx(0.2, 0.12, 0.2, c, -3.5 + dx * 0.16, 0.7 + r * 0.32, 2.45 + dz * 0.16); bx(dx ? 0.14 : 0.2, 0.03, dz ? 0.14 : 0.2, c, -3.5 + dx * 0.32, 0.7 + r * 0.32, 2.45 + dz * 0.32); } bq(-3.5, 2.45, 0.6, 0.6);
+      // ---- a mesa baixa de acessórios (leste): meias, gorros, pochetes e o mostruário de óculos
+      bx(1.3, 0.62, 0.8, PT_, 4.5, 0, 1.7); bx(1.34, 0.04, 0.84, AM, 4.5, 0.62, 1.7); bq(4.5, 1.7, 1.34, 0.84); for (let i = 0; i < 6; i++) bx(0.16, 0.08 + (i % 3) * 0.04, 0.24, CORES[(i * 3 + 2) % 10], 4.0 + i * 0.2, 0.66, 1.55); for (let i = 0; i < 3; i++) { bx(0.3, 0.12, 0.14, CORES[(i * 4 + 1) % 10], 4.15 + i * 0.36, 0.66, 1.92); bx(0.32, 0.02, 0.02, '#1c1c1f', 4.15 + i * 0.36, 0.8, 1.86); }
+      // ---- a vitrine (sul, a oeste da porta): o tablado com dois manequins (moletom com capuz e jaqueta college)
+      bx(1.9, 0.15, 0.9, PT_, -2.4, 0, 4.25); bx(1.92, 0.03, 0.92, AM, -2.4, 0.15, 4.25); bq(-2.4, 4.25, 1.92, 0.92);
+      manequim(bx, bq, -2.9, 4.25, { top: '#e8742a', calca: '#1c1c1f', capuz: '#c85a1a' });
+      manequim(bx, bq, -1.9, 4.25, { top: '#1f3a73', calca: '#5b5f66', dentro: '#f4f4f0', lapela: '#f2c230' });
+      k.planta(B, 1.4, 4.4, 1.0, '#3a3a40'); k.planta(B, 3.2, -4.35, 0.9, '#3a3a40');
+      dc({ x: 0.0, y: 0.007, z: 2.9, w: 1.4, h: 2.2, ry: 0, plano: 'h', ppm: 12, d: (g, w, h) => { pxl(g, nt(AM), 0, 0, w, h); pxl(g, nt('#2a2a2e'), 1, 1, w - 2, h - 2); k.texto(g, 'RUA 9', w / 2, h / 2, Math.round(w * 0.28), nt(AM)); } });
+      k.luz(B, 0xf4f0ff, 0.46, 13, -1.8, 3.0, -1.0); k.luz(B, 0xfff0d8, 0.4, 12, 3.4, 3.0, 0.4);
+      exportarRoupas(B, { vit: 'str', mostra: { x: 2.6, z: -1.4 }, cam: { px: 2.95, py: 2.3, pz: 3.75, tx: 3.7, ty: 0.9, tz: -1.4 }, olha: { x: 1.3, z: -1.95 }, porta: { x: 0, z: 4.3 }, provador: { x: 4.8, z: -0.7 },
+        pontos: { tenis1: { x: -3.0, z: -4.0, yaw: NORTE }, tenis2: { x: -1.6, z: -4.0, yaw: NORTE }, tenis3: { x: 1.3, z: -4.0, yaw: NORTE }, moletons: { x: -4.55, z: 0.1, yaw: OESTE },
+          jaquetas: { x: -2.65, z: -0.95, yaw: NORTE }, caixotes: { x: -1.2, z: 1.6, yaw: OESTE }, bones: { x: -3.5, z: 3.15, yaw: NORTE }, acessorios: { x: 4.5, z: 2.55, yaw: NORTE }, espelho: { x: 2.6, z: -1.6, yaw: NORTE },
+          vitrine: { x: -2.4, z: 3.4, yaw: SUL }, cesta: { x: 5.6, z: 2.4, yaw: LESTE }, caixa: { x: 3.4, z: -2.5, yaw: NORTE, caixa: 1 },
+          banco0: { x: -0.45, z: -3.0, yaw: SUL, senta: 0.46 }, banco1: { x: 0.45, z: -3.0, yaw: SUL, senta: 0.46 }, pedestal: { x: -1.2, z: 0.45, yaw: NORTE } } });
+      return C.pronto(B);
+    }
+    // qual das três (o metropole guarda a escolha do mapa em M.lojaVar)
+    function loja(A) { const v = C.varLoja ? C.varLoja() : 'ger'; return v === 'alf' ? lojaAlf(A) : v === 'str' ? lojaStr(A) : lojaGeral(A); }
 
     // ================================================================ SALÃO (12 x 9)
     function salao(A) {

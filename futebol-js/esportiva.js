@@ -260,7 +260,7 @@
     // (7.1.12) as roupas da loja (fase2.js: ROUPAS com loja: 1) e o que fica no save da Fase 2 (roupa vestida e as compradas)
     const RPS = () => { const f2 = S().f2; return f2 && f2._roupas ? f2._roupas : null; };
     const listaRp = () => { const R = RPS(); return R ? R.ROUPAS[fem() ? 'F' : 'M'] : []; };
-    const lojaRp = () => listaRp().map((r, i) => i).filter((i) => listaRp()[i].loja).sort((a, b) => listaRp()[a].preco - listaRp()[b].preco || a - b);
+    const lojaRp = () => listaRp().map((r, i) => i).filter((i) => listaRp()[i].loja === 1).sort((a, b) => listaRp()[a].preco - listaRp()[b].preco || a - b);
     const idxRp = (nome) => listaRp().findIndex((r) => r.loja && r.n === nome);
     const hF2 = () => { try { return api.historia().ler('fase2') || {}; } catch (e) { return {}; } };
     const gravarF2 = (mud) => { try { const h = hF2(); api.historia().gravar('fase2', Object.assign({}, h, mud)); } catch (e) { console.warn('[Esportiva] save da Fase 2:', e); } };

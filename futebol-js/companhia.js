@@ -226,8 +226,9 @@
         + '@media (max-height:420px){#cpFala{top:calc(52px + env(safe-area-inset-top,0px));font-size:13px;padding:6px 10px}}';
       document.head.appendChild(st);
     }
-    function dizer(ev, args, A) {
-      const txt = linha(ev, ...(args || [])); if (!txt) return '';
+    function dizer(ev, args, A) { return mostrar(linha(ev, ...(args || [])), A); }
+    function mostrar(txt, A) {
+      if (!txt) return '';
       estilo(); let el = document.getElementById('cpFala'); if (!el) { el = document.createElement('div'); el.id = 'cpFala'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); (document.getElementById('raizJogo') || document.body).appendChild(el); }
       el.innerHTML = ''; const b = document.createElement('b'); b.textContent = nome(); el.appendChild(b); el.appendChild(document.createTextNode(txt)); el.classList.remove('some');
       const quem = A || V.A, seg = clamp(2.2 + txt.length * 0.045, 3, 6.5); if (quem) quem.fala = true;
@@ -237,7 +238,12 @@
     function calar() { clearTimeout(V.tmFala); const el = document.getElementById('cpFala'); if (el) el.remove(); if (V.A) V.A.fala = false; }
 
     // ---- o ATOR (para a marina e para os lugares)
-    function criarAtor() { const p = par(); if (!p) return null; let A = null; try { A = C.criarPar(p); } catch (e) { console.warn('[Companhia] ator:', e); return null; } A.tipo = 'comp'; A.vel = 1.6; const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra[V.fid] = { A, nome: p.nome, voz: p.id === 'cadu' || p.id === 'joao' ? 3 : 0 }; return A; }
+    function criarAtor(prova) { const p = par(); if (!p) return null; let A = null; try { A = C.criarPar(p, prova); } catch (e) { console.warn('[Companhia] ator:', e); return null; } A.tipo = 'comp'; A.vel = 1.6; const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra[V.fid] = { A, nome: p.nome, voz: p.id === 'cadu' || p.id === 'joao' ? 3 : 0 }; return A; }
+    // (8.0.9) a loja de roupas (roupasMetro.js): refaz o boneco no mesmo lugar com outra roupa (provar / o presente), prende o boneco
+    //   (não segue o jogador enquanto prova) e não comenta a compra genérica quando a compra foi o presente dela/dele
+    function refazerAtor(prova) { const A0 = V.A; if (!A0) return null; const x = A0.x, z = A0.z, yaw = A0.yaw; soltarAtor(A0); const A = criarAtor(prova); V.A = A; if (!A) return null; A.x = x; A.z = z; A.y = 0; A.yaw = A.yawAlvo = yaw; A.andando = false; V.rota = null; return A; }
+    function prender(on) { V.preso = !!on; V.rota = null; if (V.A) V.A.andando = false; }
+    function silenciarCompra() { V.compra = false; V.fk = C.dd().fakes | 0; }
     function soltarAtor(A) { if (!A) return; calar(); const s = S(); if (s && s.falantesExtra && s.falantesExtra[V.fid] && s.falantesExtra[V.fid].A === A) delete s.falantesExtra[V.fid]; try { api.descartarPessoa(A); } catch (e) { /* já saiu */ } }
 
     // ---- ANDAR JUNTO nos lugares: grade de 0,2 m (o corpo com 0,26 m de folga) e A*
@@ -277,11 +283,12 @@
       const falar = C.acao(async () => { await api.fala(V.fid, linha('papo') || linha(LUGAR_EV[V.lugar])); try { Dialogo.esconder(); } catch (e) { /* nada */ } });
       R.alvosVivos = (v) => { if (!V.A || S().modo !== 'livre') return; v.push({ x: V.A.x, z: V.A.z + 0.7, r: 1.0, txt: t(TX.conversar, nome()), y: 2.4, fn: falar }); };
     }
-    function sairLugar() { V.pend = null; V.alvoJ = null; if (V.A) soltarAtor(V.A); if (V.R && V.R.alvosVivos) V.R.alvosVivos = null; V.A = null; V.R = null; V.nav = null; V.rota = null; V.lugar = ''; }
+    function sairLugar() { V.preso = false; V.pend = null; V.alvoJ = null; if (V.A) soltarAtor(V.A); if (V.R && V.R.alvosVivos) V.R.alvosVivos = null; V.A = null; V.R = null; V.nav = null; V.rota = null; V.lugar = ''; }
     function tick(dt) {
       if (V.pend) { const s0 = S(), P0 = V.pend; if (!ativo()) V.pend = null; else if (s0 && s0.modo === 'livre' && s0.dentro && s0.dentro.nome === P0.nome) { V.pend = null; nascer(P0.R, P0.nome); } }
       const A = V.A; if (!A) return; const s = S(), J = s.jog; if (!J) return; V.t += dt;
-      if (V.tChega > 0 && (V.tChega -= dt) <= 0) dizer(LUGAR_EV[V.lugar]);
+      if (V.preso) return;   // (8.0.9) provando roupa na loja: fica onde a loja pôs (a compra dele é comentada quando ela/ele sai)
+      if (V.tChega > 0 && (V.tChega -= dt) <= 0) { const p = par(), u = p && C.M.roupas && C.M.roupas.falaUsando ? C.M.roupas.falaUsando(p.id) : ''; if (u && Math.random() < 0.35) mostrar(u); else dizer(LUGAR_EV[V.lugar]); }   // (8.0.9) às vezes comenta a roupa que ganhou
       { const fk = C.dd().fakes | 0; if (fk < V.fk && COMPRA[V.lugar]) V.compra = true; V.fk = fk; if (V.compra && s.modo === 'livre' && !document.getElementById('mtCard')) { V.compra = false; dizer('compra'); } }   // comprou alguma coisa (o dinheiro desceu): ela comenta quando o cartão fecha
       const dj = Math.hypot(A.x - J.x, A.z - J.z);
       if (V.rota && V.rota.length) {
@@ -298,7 +305,7 @@
       }
       if (!A.andando && dj < 2.4) A.yawAlvo = Math.atan2(-(J.z - A.z), J.x - A.x);
     }
-    return { fid: V.fid, quem: () => { const p = par(); return p ? p.id : null; }, ativo, nome, linha, dizer, calar, criarAtor, soltarAtor, entrarLugar, sairLugar, tick, falas: F, _tx: TX, _V: V };
+    return { fid: V.fid, quem: () => { const p = par(); return p ? p.id : null; }, ativo, nome, linha, dizer, calar, mostrar, criarAtor, soltarAtor, refazerAtor, prender, silenciarCompra, ator: () => V.A, entrarLugar, sairLugar, tick, falas: F, _tx: TX, _V: V };
   }
 
   window.FutebolJS.registrarFase({ id: 'companhia', nome: 'Quem mora junto vai junto', nucleoMinimo: '8.0.7', iniciar: async () => {}, criar, _tx: TX, _falas: F });
