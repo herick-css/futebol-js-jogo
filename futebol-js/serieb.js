@@ -2730,6 +2730,7 @@
     // ---- (7.6.19) A CHEGADA NO ESTÁDIO: de vez em quando (4 em 10 jogos; logo depois de um, 1,5 em 10) um torcedor no gradil pede
     //   autógrafo e o jogador assina a camisa com o dedo (autografos.js, baixado só quando acontece). O torcedor fala do que viu de
     //   verdade nos últimos jogos (os gols e como foram, as assistências, a derrota, a nota, a seca). A resposta mexe na popularidade.
+    function autSerieA(pv) { try { if (pv && pv.v && pv.v.comp && pv.v.comp !== 'liga') return { serie: 'copa' }; const T0 = garantirLiga(temp()), div = T0.divNosso, cl = classificacao(T0, div), i = cl.findIndex((x) => x.k === pro().clube); return { serie: div, aG6: div === 'A' && i >= 0 && i < 6 && (cl[i].j | 0) >= 5 }; } catch (e) { return { serie: 'B' }; } }
     function ctxAutografo(pv, jn) {
       const P = pro(), d = dados(), t = clube(), tm = timeMotor(t), adv = jn.c === P.clube ? jn.f : jn.c, H = P.hist || [], h = H[H.length - 1] || null;
       const nomeT = (k) => (TIME_DE[k] ? TIME_DE[k].nome : '');
@@ -2743,7 +2744,7 @@
       return { nome: nomeJ(), fem: typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F', h: pv.v.h,
         clube: { nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { nome: nomeT(adv), uni: uniAdv },
         ult, tipoAdv, temp: { j: E.j | 0, g: E.g | 0, a: E.a | 0 }, seca: ult3.length >= 3 && ult3.every((x) => !(x.g > 0)), parceiro: par,
-        vistos: ((P.autog && P.autog.vistos) || []).slice(), onibus: () => modeloOnibus(t),
+        vistos: ((P.autog && P.autog.vistos) || []).slice(), onibus: () => modeloOnibus(t), ...autSerieA(pv),   // (8.0.10) serie e aG6: os torcedores da Série A
         numero: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.numero) || 10, nomeCamisa: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || nomeJ() };
     }
     // (8.0.7) QUEM FAZ A CHEGADA DE HOJE, decidido uma vez: o autógrafo ou a imprensa de antes (os dois mostram o ônibus chegando) ou
@@ -2801,6 +2802,9 @@
       }
       return { uf: b.uf, cidade: CAPITAL[b.uf], voo: voos[1].cod, voos };
     }
+    // (8.0.10) A SÉRIE A: as primeiras vezes. Jogou na A antes? (os jogos novos guardam dv, a divisão; os de saves antigos, sem dv,
+    //   contam se foram de liga contra um time que está na A agora). As marcas P.aEstreia / P.aTemp1 / P.aGol1 ficam no registrarJogo.
+    function jogouNaA(P, T0, f) { const A = (T0.times && T0.times.A) || []; return (P.hist || []).some((h) => h.comp === 'liga' && !h.faltou && (h.min == null || h.min > 0) && (h.dv ? h.dv === 'A' : A.includes(h.adv)) && (!f || f(h))); }   // só jogo de liga em que ele entrou   // só jogo de liga (a copa não é Série A)
     function ctxImprensa(pv, jn, quando, res) {
       const P = pro(), d = dados(), T0 = garantirLiga(temp()), t = clube(), tm = timeMotor(t), v = pv.v, I = imp();
       const iv = infoVaga(T0, v, jn), adv = iv.adv, tA = TIME_DE[adv];
@@ -2821,7 +2825,16 @@
         estreia: !H.length, forca: dif >= 2 ? 'forte' : dif <= -2 ? 'fraco' : null, parceiro: par,
         polemica: I.polemica ? { sit: I.polemica.sit, i: I.polemica.i, v: I.polemica.v } : null, vistosRep: I.vistos.slice(),
         tecnico: { nome: t.tecnico, ap: apTecnico(t), fem: /^(Dona|Doña|Ms\.|Madame|Frau|Signora) /.test(t.tecnico) }, conf: P.conf == null ? CONF0 : P.conf,
-        res: res || null, onibus: () => modeloOnibus(t) };
+        res: res || null, onibus: () => modeloOnibus(t), ...ctxSerieA(P, T0, iv, pv, H) };
+    }
+    // (8.0.10) o que só existe na Série A: a estreia, o G6, a artilharia, a seleção, a Europa, o primeiro gol e a primeira temporada
+    function ctxSerieA(P, T0, iv, pv, H) {
+      if (iv.div !== 'A' || iv.C) return {};                              // só nos jogos da liga (no Estadual e nas copas, nada de Série A)
+      const EA = estDe(T0, 'A')[P.clube + '|__voce'] || [0, 0, 0, 0], art = artilheiros(T0, 3, 'A').findIndex((x) => x.nome === '__voce' && x.k === P.clube) + 1;
+      const ult = H.filter((h) => (h.min | 0) > 0 && h.nota).slice(-5), media = ult.length ? ult.reduce((a, h) => a + (+h.nota || 0), 0) / ult.length : 0;
+      return { aEstreia: !P.aEstreia && !jogouNaA(P, T0), aG6: iv.pos >= 2 && iv.pos <= 6 && iv.eu.j >= 5, aArt: art > 0 && (EA[0] | 0) >= 3, aGols: EA[0] | 0,
+        aLiga: true, aAdvTopo: ((ia) => ia >= 0 && ia < 6)(iv.cl.findIndex((x) => x.k === iv.adv)), aSelecao: ult.length >= 4 && media >= 7.3, aExterior: (EA[0] | 0) >= 8 || ((EA[2] | 0) >= 10 && EA[3] / EA[2] >= 7.4),
+        aGol1: pv.i != null && P.aGol1 === (T0.j1 | 0) + ':' + pv.i, aTemp1: P.aTemp1 === (T0.j1 | 0) };
     }
     async function cenaImprensa(ctx) {
       let mod = null; try { mod = await Fases.carregar('imprensa'); } catch (e) { console.warn('[Brasileirão B] imprensa.js não veio:', e); return null; }
@@ -2861,7 +2874,7 @@
       const H = (P.hist || []).filter((h) => !h.cl || h.cl === P.clube), Hs = H.filter((h) => h.i != null && T0.vagas[h.i]);
       const j = o.copa ? 0 : Hs.length, g = Hs.reduce((a, h) => a + (h.g | 0), 0), nm = j ? Hs.reduce((a, h) => a + (+h.nota || 0), 0) / j : 0;
       const pg = P.popAc && P.popAc.t === (T0.j1 || 0) ? P.popAc.v : 0;      // o ganho de popularidade da temporada (acumulado no somar)
-      const temp0 = o.copa ? { titulos: [o.copa], j: 0 } : { titulos: o.titulos || [], subiu: div === 'B' && pos <= 4, caiu: pos > cl.length - 4, pos, j, g, notaMedia: nm, popGanho: pg };
+      const temp0 = o.copa ? { titulos: [o.copa], j: 0 } : { titulos: o.titulos || [], subiu: div === 'B' && pos <= 4, caiu: pos > cl.length - 4, pos, j, g, notaMedia: nm, popGanho: pg, aTemp1: div === 'A' && P.aTemp1 === (T0.j1 | 0) };
       const ctx = Object.assign(ctxImprensa({ v: { h: 20, comp: 'liga', r: 0 } }, { c: P.clube, f: P.clube }, 'coletiva', null), { temp: temp0, classico: null });
       const r = await cenaImprensa(ctx);
       const res = temp0.titulos.length || temp0.subiu || (pos && pos <= 4) ? 'v' : temp0.caiu || (pos && pos > cl.length - 4) ? 'd' : 'e';
@@ -2936,6 +2949,12 @@
       fecharVaga(T0, pv.i, R);
       const EV = estDe(garantirLiga(T0), T0.divNosso), k = nosso + '|__voce', ek = (EV[k] = EV[k] || [0, 0, 0, 0]);   // (7.3.0) na estatística da série em que o time joga
       if (v.comp === 'liga') { ek[0] += gols; ek[1] += ass; if (r) { ek[2] = (ek[2] | 0) + 1; ek[3] = r1((ek[3] || 0) + nota); } }
+      if (T0.divNosso === 'A' && v.comp === 'liga') {                     // (8.0.10) as primeiras vezes na Série A (só a liga: o Estadual e as copas não contam) (antes do hist.push: 'antigo' = já tinha jogado/marcado)
+        const id = (T0.j1 | 0) + ':' + pv.i, antes = jogouNaA(P, T0);
+        if (P.aEstreia == null && r) P.aEstreia = antes ? 'antigo' : id;   // (só quando ele entra em campo)
+        if (P.aTemp1 == null) P.aTemp1 = antes ? 'antigo' : (T0.j1 | 0);
+        if (gols > 0 && !P.aGol1) P.aGol1 = jogouNaA(P, T0, (h) => (h.g | 0) > 0) ? 'antigo' : id;
+      }
       const venceu = pen ? pen[0] > pen[1] : nos > eles, empate = !pen && nos === eles;
       const minJogados = esc.titular ? 90 : 90 - esc.entra, bom = nota >= (minJogados >= 45 ? 7 : 6.5) && !(r && r.expulso);   // quem entrou no fim tem pouco tempo: 6,5 já é um jogo bom
       const [c0, c1] = mudarConf(bom ? 3 : -3, bom ? 'jogo bom' : 'jogo ruim');
@@ -2948,7 +2967,7 @@
       const min = esc.titular ? 90 : 90 - esc.entra;
       E.j++; if (esc.titular) E.tit++; E.g += gols; E.a += ass; E.nota = r1(E.nota + nota); if (bom) E.bons++; E.min += min; if (venceu) E.v++;
       (P.hist = P.hist || []).push({ i: pv.i, comp: v.comp, adv, casa, nos, eles, pen, nota, g: gols, a: ass, tit: esc.titular, min, gt: ((st.golTipos || []).join(',')) || undefined,   // (7.6.19) gt: como foram os gols (os torcedores lembram)
-        cl: nosso, ch: r ? (st.chutes | 0) : undefined, ex: r && r.expulso ? 1 : undefined });   // (7.6.20) o clube, os chutes e a expulsão (a imprensa pergunta)
+        cl: nosso, ch: r ? (st.chutes | 0) : undefined, ex: r && r.expulso ? 1 : undefined, dv: T0.divNosso });   // (8.0.10) dv: a divisão do time nesse jogo   // (7.6.20) o clube, os chutes e a expulsão (a imprensa pergunta)
       if (P.hist.length > 60) P.hist.shift();
       try { const K = api.carreira(); K.pro = K.pro || { j: 0, g: 0, a: 0, bons: 0 }; K.pro.j++; K.pro.g += gols; K.pro.a += ass; if (nota >= 8) K.pro.bons++; } catch (e) { /* nada */ }
       if (!r && P.imp) P.imp.aposta = null;                                // (7.6.20) sem jogo, a entrevista de antes não vira nada

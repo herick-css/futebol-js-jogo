@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.9';
+const VERSAO_JOGO = '8.0.10';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -706,12 +706,15 @@ function gerarAparencia(semente, genero) {
   const fem = genero === 'F';
   const iPele = pesado([1, 1.5, 2.5, 3, 3, 2.5]), pele = PELES_FITZ[Math.min(iPele, PELES_FITZ.length - 1)].cor;
   const iCor = pesado([30, 24, 18, 9, 7, 3, 2, 1].slice(0, CORES_CABELO.length)), cabelo = CORES_CABELO[iCor].cor;
-  const cortes = [], loja = [], ok = fem ? 'F' : 'M';
-  ESTILOS_CABELO.forEach((h, i) => { const g = generoDoCabelo(i); if (h.cosmetico) { if (g === ok || g === 'U') loja.push(i); return; } if (g === ok) cortes.push(i, i); else if (g === 'U') cortes.push(i); });   // do próprio gênero vale em dobro
+  const cortes = [], loja = [], metro = [], ok = fem ? 'F' : 'M';
+  ESTILOS_CABELO.forEach((h, i) => { const g = generoDoCabelo(i); if (h.cosmetico) { if (h.metro) { if (g === ok && h.caixas.length <= 14) metro.push(i); } else if (g === ok || g === 'U') loja.push(i); return; } if (g === ok) cortes.push(i, i); else if (g === 'U') cortes.push(i); });   // do próprio gênero vale em dobro
   let estilo = pick(cortes);
   // os cortes da LOJA (cosmeticos.js, vendidos na barbearia) aparecem em alguns NPCs. Sorteio à parte, com a mesma semente:
   //   o resto da aparência de cada um continua igual, com ou sem o cosmeticos.js carregado.
   if (loja.length) { const r2 = sorteador(((semente || 1) * 7919 + 104729) | 0); if (r2() < CHANCE_CORTE_LOJA) estilo = loja[Math.floor(r2() * loja.length)]; }
+  // (8.0.10) os cortes dos salões da cidade grande (metro): lista e semente à parte, para quem já tinha corte da loja continuar com o mesmo;
+  //   uns poucos NPCs (5%) ganham um deles; os de mais de 14 caixas ficam só para o jogador (desempenho)
+  if (metro.length) { const r4 = sorteador(((semente || 1) * 4513 + 86743) | 0); if (r4() < 0.05) estilo = metro[Math.floor(r4() * metro.length)]; }
   const rostosNeutros = [], rostosF = [];
   ROSTOS.forEach((x, i) => (generoDoRosto(i) === 'F' ? rostosF : rostosNeutros).push(i));
   const rosto = fem && rostosF.length && r() < 0.55 ? pick(rostosF) : (r() < 0.35 ? 0 : pick(rostosNeutros));
@@ -20103,8 +20106,11 @@ const VISUAL_IA = { CORTE: 0.3, BARBA: 0.18, CHUTEIRA: 0.35, TATUAGEM: 0.4, DUAS
 function visualDaIA(j, isGK) {
   const r = sorteador((((j.semente || sementeDe(j.nome || 'x')) * 2654435761) ^ 0x5bd1e995) >>> 0), pk = (l) => l[Math.floor(r() * l.length)];
   const fem = j.genero === 'F', V = {};
-  const cortes = ESTILOS_CABELO.map((h, i) => i).filter((i) => ESTILOS_CABELO[i].cosmetico && ['U', fem ? 'F' : 'M'].includes(generoDoCabelo(i)));
+  const cortes = ESTILOS_CABELO.map((h, i) => i).filter((i) => ESTILOS_CABELO[i].cosmetico && !ESTILOS_CABELO[i].metro && ['U', fem ? 'F' : 'M'].includes(generoDoCabelo(i)));
   if (cortes.length && r() < VISUAL_IA.CORTE) V.estilo = pk(cortes);
+  // (8.0.10) os cortes dos salões: lista e semente à parte (quem já usava corte da loja continua com ele); os de mais de 14 caixas ficam só para o jogador
+  { const mt = ESTILOS_CABELO.map((h, i) => i).filter((i) => ESTILOS_CABELO[i].metro === (fem ? 'F' : 'M') && ESTILOS_CABELO[i].caixas.length <= 14);
+    if (mt.length) { const r5 = sorteador((((j.semente || sementeDe(j.nome || 'x')) * 40503) ^ 0x2f6b1c3d) >>> 0); if (r5() < 0.08) V.estilo = mt[Math.floor(r5() * mt.length)]; } }
   const barbas = fem ? [] : ESTILOS_BARBA.map((b, i) => i).filter((i) => ESTILOS_BARBA[i].cosmetico);
   if (barbas.length && r() < VISUAL_IA.BARBA) V.barba = pk(barbas);
   const premium = CHUTEIRAS.map((c, i) => i).filter((i) => CHUTEIRAS[i].loja);

@@ -292,11 +292,11 @@
     const tipoDe = (lista, tabela, donos, tabPrem) => {
       const ehPrem = (n) => tabPrem.some((x) => x.nome === n);
       const padroes = () => lista().map((c, i) => ({ i, nome: c.nome, preco: precoT(PRECO_PADRAO) })).filter((c) => !lista()[c.i].cosmetico);
-      const especiais = () => lista().map((c, i) => ({ i, nome: c.nome })).filter((c) => lista()[c.i].cosmetico && !ehPrem(c.nome))
+      const especiais = () => lista().map((c, i) => ({ i, nome: c.nome })).filter((c) => lista()[c.i].cosmetico && !lista()[c.i].metro && !ehPrem(c.nome))   /* (8.0.10) os dos salões da cidade grande ficam lá */
         .map((c) => { const t = tabela.find((x) => x.nome === c.nome); return Object.assign(c, { preco: precoT(t ? t.preco : PRECO_ESPECIAL), ord: t ? tabela.indexOf(t) : 99 }); }).sort((a, b) => a.ord - b.ord);
       // (7.6.21) os premium do Toninho, na ordem da tabela (os do gênero do personagem primeiro)
       const premium = () => { const g = fem() ? 'F' : 'M', gn = (c) => { const x = lista()[c.i]; return !x.g || x.g === 'U' || x.g === g ? 0 : 1; };
-        return lista().map((c, i) => ({ i, nome: c.nome })).filter((c) => lista()[c.i].cosmetico && ehPrem(c.nome))
+        return lista().map((c, i) => ({ i, nome: c.nome })).filter((c) => lista()[c.i].cosmetico && !lista()[c.i].metro && ehPrem(c.nome))
           .map((c) => { const t = tabPrem.find((x) => x.nome === c.nome); return Object.assign(c, { preco: precoT(t.preco), ord: tabPrem.indexOf(t) + gn(c) * 100, premium: true }); }).sort((a, b) => a.ord - b.ord); };
       return { padroes, especiais, premium, donos, meus: () => padroes().concat(especiais(), premium()).filter((c) => donos().includes(c.nome)), nome: (i) => (lista()[i] ? lista()[i].nome : '') };
     };

@@ -196,7 +196,7 @@
     str: ['#1c1c1f', '#f4f4f0', '#5b5f66', '#e8742a', '#f2c230', '#3fb7b0', '#d95fa0', '#7a4fb0', '#c8352b', '#556b2f', '#4a6fa5', '#1f3a73', '#3fe06a', '#b9a6e0', '#e8a0b8', '#9bd1f0', '#2e3b1f', '#b9a36a'],
     ger: ['#f2f2ee', '#1c1c1f', '#8c9199', '#c8352b', '#e8742a', '#f2c230', '#6cae3e', '#1f7a4d', '#3fb7b0', '#3a64b8', '#1f3a73', '#7a4fb0', '#d95fa0', '#f4a6c0', '#7a4a2a', '#d8c39a', '#b98a5a', '#9bd1f0'],
   };
-  const COR_SACOLA = { alf: 0x24392f, str: 0xf2c230, ger: 0xe86a9a };
+  const COR_SACOLA = { alf: 0x24392f, str: 0xf2c230, ger: 0xe86a9a, bar: 0x1c1c1f, sal: 0xf4a6c0 };   // (8.0.10) bar/sal: os dois salões
   const CORES_CLI = [['#3fb7b0', '#2a3a5a'], ['#f2c230', '#3a3a40'], ['#e86a9a', '#2a2a2e'], ['#4f9a3f', '#8a6a4a'], ['#c8352b', '#2a3a5a'], ['#f4f4f0', '#3f7ab0'], ['#7a4fb0', '#3a3a40'], ['#e8742a', '#1c1c1f']];
 
   function criar(C) {
@@ -496,7 +496,8 @@
 
     // ---------------------------------------------------------------- entrar, sair, o quadro
     function entrou(R) {
-      saiu(); L.R = R; L.rm = R.mtRoupas; L.cli = []; L.ocup = {}; L.tCli = rnd(5, 10); L.falaV = '';
+      // (8.0.10) os clientes dos salões andam com este mesmo motor (R.mtSalao)
+      saiu(); L.R = R; L.rm = R.mtRoupas || R.mtSalao || null; L.cli = []; L.ocup = {}; L.tCli = rnd(5, 10); L.falaV = '';
       try { montarNav(R); } catch (e) { L.nav = null; console.warn('[Roupas] grade:', e); }
       const n0 = Math.max(0, lotacao() - 1); for (let i = 0; i < n0; i++) novoCliente(true);
     }
@@ -512,7 +513,7 @@
     }
     function falaUsando(id) { const g = (C.mt().presentes || {})[id]; return g && (C.dd().dia | 0) - (g.dia | 0) <= 7 ? falaP(id, 'usando') : ''; }   // só na primeira semana com a roupa nova
 
-    return { entrou, saiu, tick, atender, provador, falaUsando, iconeRoupa, _L: L, _VEND: VEND, _PRES: PRES };
+    return { entrou, saiu, tick, atender, provador, falaUsando, iconeRoupa, _ui: { css, el, bt }, _L: L, _VEND: VEND, _PRES: PRES };
   }
 
   window.FutebolJS.registrarFase({ id: 'roupasMetro', nome: 'Lojas de roupa da cidade grande', nucleoMinimo: '8.0.9', iniciar: async () => {}, criar, _tx: TX });
