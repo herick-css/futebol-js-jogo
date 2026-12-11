@@ -2934,6 +2934,7 @@
           res.c1 = P.conf;                                                 // a tela do pós-jogo já mostra a confiança com a entrevista
         }
       } catch (e) { console.warn('[Brasileirão B] imprensa (depois):', e); }
+      try { tvGatilho(pv, res, r); } catch (e) { console.warn('[Brasileirão] TV (gatilho):', e); }   // (8.0.11) o jogo deu o que falar: uma produção quer o jogador no programa
       await telaPosJogo(res);
       return res;
     }
@@ -3453,6 +3454,76 @@
     // ================================================================ (8.0.0) O QUE O metropole.js (a cidade grande) USA
     //   info(): o clube, a divisão, o próximo jogo e a idade · jogarHoje(): o jogo de hoje sem o ônibus (a tela já está preta) ·
     //   devCarreira(div): o atalho do desenvolvedor (contrata num clube do Brasileirão B ou A, sem peneira) · subirNivel(): o reequilíbrio
+
+    // ================================================================ (8.0.11) A TV CHAMA
+    //   Depois de um jogo da LIGA da Série A que deu o que falar, uma produção quer o jogador num programa: o estúdio (mesa-redonda,
+    //   pela atuação) ou o auditório (pela fama, pelo gol que viralizou). P.tv = { pend, marcado, n, ult, log }:
+    //   pend = { motivo, tipo, emi, rep, adv, dia } (o convite que ainda vai chegar: o metropole.js mostra o aviso no celular e a cena
+    //   do produtor na porta do prédio) · marcado = { dia, h, tipo, emi, rep, motivo } (o dia combinado: no dia, o carro da produção).
+    //   Um convite por vez, no mínimo 10 dias entre um e outro; faltou = a produção fica chateada (popularidade cai um pouco).
+    const TV_EMI = { estudio: ['esferico', 'bandaid', 'espneu', 'esportreva', 'agricultura', 'cnnada', 'velhapanela'], auditorio: ['sobate', 'redepeixe', 'gravacao'] };
+    const TV_H = { estudio: 21, auditorio: 19 }, TV_CACHE = { estudio: 600, auditorio: 1200 };
+    function tvDe() { const P = pro(); return (P.tv = P.tv || { pend: null, marcado: null, n: 0, ult: -99, log: [] }); }
+    function tvGatilho(pv, res, r) {
+      const T0 = temp(); if (!r || !T0 || T0.divNosso !== 'A' || pv.v.comp !== 'liga') return;
+      const tv = tvDe(), d = dados().dia | 0, P = pro(); if (tv.pend || tv.marcado || d - (tv.ult | 0) < 10) return;
+      const gt = ((r.estatisticas || {}).golTipos || []), bonito = gt.some((g) => ['bicicleta', 'voleio', 'longe', 'cavadinha'].includes(g));
+      const jn = jogoNosso(T0, pv.v), adv = jn.c === P.clube ? jn.f : jn.c, iv = infoVaga(T0, pv.v, jn), cl = iv.cl || [], ia = cl.findIndex((x) => x.k === adv);
+      let art = 0; try { art = artilheiros(T0, 1, 'A').findIndex((x) => x.nome === '__voce' && x.k === P.clube) + 1; } catch (e) { /* nada */ }
+      const rod = T0.vagas.filter((v) => v.comp === 'liga' && v.feito).length;
+      const L = [];                                                       // [motivo, tipo, chance] na ordem de força
+      if ((res.gols | 0) >= 3) L.push(['hat', 'estudio', 1]);
+      if (P.aGol1 === (T0.j1 | 0) + ':' + pv.i) L.push(['gol1', 'auditorio', 0.5]);
+      if (bonito) L.push(['viral', 'auditorio', 0.55]);
+      if ((res.nota || 0) >= 9) L.push(['nota', 'estudio', 0.7]);
+      if (res.venceu && (res.gols | 0) > 0 && ia >= 0 && ia < 4) L.push(['zebra', 'estudio', 0.4]);
+      if (art === 1 && rod >= 10) L.push(['art', 'estudio', 0.35]);
+      if (popularidade.valor && popularidade.valor(P.clube) >= popularidade.teto(P.clube) * 0.85 && (tv.n | 0) < 6) L.push(['fama', 'auditorio', 0.2]);
+      for (const [motivo, tipo, ch] of L) {
+        if (Math.random() >= ch) continue;
+        const emis = TV_EMI[tipo], emi = emis[(d + (tv.n | 0) * 3) % emis.length];
+        tv.pend = { motivo, tipo, emi, adv: nomeT(adv), gols: res.gols | 0, dia: d }; gravar(); return;
+      }
+    }
+    // os dias livres para o programa: a partir de amanhã, sem jogo nosso e sem véspera de jogo (até 3 opções em 6 dias)
+    function tvDiasLivres() {
+      const T0 = temp(), d = dados().dia | 0, jogos = new Set();
+      if (T0) for (const v of T0.vagas) if (!v.feito && (v.comp !== 'liga' || jogoNosso(T0, v))) jogos.add(v.dia);   // (as vagas de copa ainda sem sorteio contam como jogo)
+      const out = []; for (let k = 1; k <= 6 && out.length < 3; k++) if (!jogos.has(d + k) && !jogos.has(d + k + 1)) out.push(d + k);
+      return out;
+    }
+    // o programa: a cena do estúdio ou do auditório (imprensa.js), o cachê, a popularidade e o registro
+    async function tvPrograma() {
+      const tv = tvDe(), mk = tv.marcado; if (!mk) return null;
+      const P = pro(), T0 = garantirLiga(temp()), pv = proximaVaga() || { v: { h: 20, comp: 'liga', r: 0 } }, jn = proximaVaga() ? jogoNosso(T0, pv.v) : { c: P.clube, f: P.clube };
+      const ctx = Object.assign(ctxImprensa(pv, jn, 'convite', null), { forcarCenario: mk.tipo, forcarRep: mk.rep, motivoTV: mk.motivo, tvAdv: mk.adv, tvGols: mk.gols, h: mk.h });
+      let r = null; try { r = await cenaImprensa(ctx); } catch (e) { console.warn('[Brasileirão] TV (programa):', e); }
+      tv.marcado = null; tv.ult = dados().dia | 0; tv.n = (tv.n | 0) + 1;
+      if (r) {
+        aplicarImprensa(r, ctx, 'v', false);
+        popularidade.somar(P.clube, Math.round(1.2 * popularidade.escala(P.clube) * 100) / 100, 'programa de TV (' + mk.tipo + ')');
+        dados().fakes = (dados().fakes | 0) + TV_CACHE[mk.tipo];
+        try { Espectros.mover('confiante', 2, 'foi à TV'); } catch (e) { /* ok */ }
+      }
+      tv.log.push({ dia: dados().dia | 0, tipo: mk.tipo, emi: mk.emi, motivo: mk.motivo, foi: !!r }); if (tv.log.length > 20) tv.log.shift();
+      gravar(); return r ? { cache: TV_CACHE[mk.tipo] } : null;
+    }
+    function tvFaltou() {
+      const tv = tvDe(), mk = tv.marcado; if (!mk) return;
+      tv.marcado = null; tv.ult = dados().dia | 0;
+      try { popularidade.somar(pro().clube, -Math.round(0.8 * popularidade.escala(pro().clube) * 100) / 100, 'faltou ao programa de TV'); } catch (e) { /* nada */ }
+      tv.log.push({ dia: dados().dia | 0, tipo: mk.tipo, emi: mk.emi, motivo: mk.motivo, foi: false }); if (tv.log.length > 20) tv.log.shift(); gravar();
+    }
+    const tvApi = {
+      estado: () => { const tv = tvDe(), d = dados().dia | 0; if (tv.pend && (d - (tv.pend.dia | 0) > 5 || pro().etapa === 'fimTemporada')) { tv.pend = null; gravar(); } return { pend: tv.pend, marcado: tv.marcado }; },   // (o convite que não chegou em 5 dias expira)
+      lembrou: (dia) => { const tv = tvDe(); if (tv.marcado) { tv.marcado.lembrou = dia; gravar(); } },
+      remarcar: () => { const tv = tvDe(), mk = tv.marcado; if (!mk) return null; const L = tvDiasLivres(); if (!L.length) { tv.marcado = null; gravar(); return null; } mk.dia = L[0]; mk.lembrou = null; gravar(); return mk; },
+      diasLivres: tvDiasLivres,
+      aceitar: (dia, rep) => { const tv = tvDe(), p = tv.pend; if (!p) return null; tv.marcado = { dia, h: TV_H[p.tipo], tipo: p.tipo, emi: p.emi, rep, motivo: p.motivo, adv: p.adv, gols: p.gols }; tv.pend = null; gravar(); return tv.marcado; },
+      recusar: () => { const tv = tvDe(); if (!tv.pend) return; tv.pend = null; tv.ult = dados().dia | 0; gravar(); },
+      programa: tvPrograma, faltou: tvFaltou, cache: TV_CACHE, H: TV_H,
+      devConvite: (motivo, tipo) => { const tv = tvDe(); tv.marcado = null; tv.pend = { motivo: motivo || 'hat', tipo: tipo || 'estudio', emi: (TV_EMI[tipo || 'estudio'] || TV_EMI.estudio)[0], adv: 'Rival', gols: 3, dia: dados().dia | 0 }; gravar(); return tv.pend; },
+    };
     function infoMetro() {
       const P = pro(), T0 = temp(), ok = contratado(), t = ok ? clube() : null, pv = ok ? proximaVaga() : null;
       let jogo = null;
@@ -3501,7 +3572,7 @@
       //   fecharHabitos avalia os dias que já passaram (a confiança anda) sem encher o celular: as mensagens de hábito desses dias saem da fila.
       diaPerfeito: () => { if (!contratado()) return; const d = dados(), P = pro(); if (diaDeHabito(d.dia)) (P.hab = P.hab || {})[d.dia] = { t: 1, c: 1 }; },
       fecharHabitos: () => { if (!contratado()) return null; const n0 = M.filaMsg.length; try { avaliarHabitos(); } catch (e) { console.warn('[Brasileirão] hábitos:', e); } for (let i = M.filaMsg.length - 1; i >= n0; i--) if (M.filaMsg[i][0] === 'habitos') M.filaMsg.splice(i, 1); const P = pro(); return P.conf == null ? CONF0 : P.conf; },
-      info: infoMetro, jogarHoje, chegadaHoje, devCarreira, subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
+      info: infoMetro, tv: tvApi, jogarHoje, chegadaHoje, devCarreira, subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
     return { metro: metroApi, tick, alvos, popularidade, presente, horasNoDia, ANTES_ONIBUS, VOLTA_DEPOIS, contratarAlcimar, demitirAlcimar, empresario: (id) => EMP_DE(id), _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
       _fns: { fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }

@@ -1,0 +1,388 @@
+/* =====================================================================
+   FUTEBOL JS · cenasMetro.js · (8.0.11) AS CENAS DE RUA DA CIDADE GRANDE
+   ---------------------------------------------------------------------
+   - Registrado com FutebolJS.registrarFase({ id: 'cenasMetro' }) só para o jogo saber baixar o arquivo; NÃO roda como fase. Quem usa
+     é o metropole.js (M.cenas), sempre a partir do mapa: ele fecha o mapa, a cena monta um lugar de fora (api.entrarLugarExtra, como a
+     imprensa e o autógrafo), roda e sai (api.sairDoLugar), e o mapa volta.
+   - A RUA (montarRua): a calçada, o meio-fio, a rua com a faixa, a calçada do outro lado com o muro e as árvores, o poste e a árvore
+     da frente, e a FACHADA no norte (z = -3). Dois tipos: 'predio' (a portaria do prédio onde ele mora: vidro, marquise, número, as
+     janelas) e 'loja' (a loja de um negócio: vitrines, toldo listrado nas cores do negócio, o letreiro, a fita na porta e o pano
+     cobrindo o letreiro). Os vizinhos dos dois lados fecham o quadro. De noite: as luzes do poste e da vitrine.
+   - O CONVITE DA TV (conviteTV): ele desce do prédio; o apresentador do programa (o mesmo boneco da imprensa.js) e o cinegrafista
+     esperam na calçada, com a van da emissora estacionada. O apresentador conta o motivo (o hat-trick, o golaço que viralizou...),
+     convida; aceitar abre a escolha do dia (os dias livres que o serieb.js manda) e ele combina a hora.
+   - O PRESENTE (presente): a inauguração do negócio do par (a pizzaria da Carla, o mercado do Cadu, a cafeteria da Lúcia...). Os
+     dois chegam andando, o par com as mãos nos olhos; "pode abrir": o pano do letreiro cai, confete, o par pula, corre e abraça; as
+     falas de cada um. Coordenadas: x de oeste (-) a leste (+), z de norte (-) a sul (+); a câmera olha do sul.
+   ===================================================================== */
+(function () {
+  'use strict';
+  const X = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
+  const pick = (L) => L[Math.floor(Math.random() * L.length)];
+  const NORTE = Math.PI / 2, SUL = -Math.PI / 2, LESTE = 0, OESTE = Math.PI;
+  const yawPara = (dx, dz) => Math.atan2(-dz, dx);
+  const agora = () => performance.now() / 1000;
+
+  // ------------------------------------------------------------------ OS TEXTOS
+  const TX = {
+    // o convite da TV (o apresentador fala; {0} = o jogador, {1} = o nome do apresentador, {2} = o programa, {3} = a emissora)
+    tv1: X('{0}! Que bom te encontrar. Eu sou {1}, do {2}, na {3}.', '{0}! Great to see you. I’m {1}, from {2} on {3}.', '¡{0}! Qué bueno encontrarte. Soy {1}, de {2}, en {3}.', '{0}! Che piacere trovarti. Sono {1}, di {2}, su {3}.', '{0} ! Ravi de te voir. Je suis {1}, de {2}, sur {3}.'),
+    tvConv: X('A gente quer você no programa, ao vivo. Topa?', 'We want you on the show, live. Are you in?', 'Te queremos en el programa, en vivo. ¿Te animas?', 'Ti vogliamo nel programma, in diretta. Ci stai?', 'On te veut dans l’émission, en direct. Tu acceptes ?'),
+    tvSim: X('Combinado! Dia {0}, às {1}. O carro da produção passa aqui para te buscar.', 'Deal! {0}, at {1}. The production car will pick you up here.', '¡Trato hecho! El {0}, a las {1}. El auto de la producción pasa a buscarte.', 'Affare fatto! Il {0}, alle {1}. L’auto della produzione passa a prenderti.', 'Marché conclu ! Le {0}, à {1}. La voiture de la production passe te chercher.'),
+    tvNao: X('Que pena! Mas a porta do {0} fica aberta para você.', 'Too bad! But the door of {0} stays open for you.', '¡Qué pena! Pero la puerta de {0} queda abierta para ti.', 'Peccato! Ma la porta di {0} resta aperta per te.', 'Dommage ! Mais la porte de {0} reste ouverte pour toi.'),
+    jSim: X('Topo, claro! Vai ser divertido.', 'Sure, I’m in! It’ll be fun.', '¡Claro que me animo! Va a ser divertido.', 'Certo che ci sto! Sarà divertente.', 'Bien sûr ! Ça va être amusant.'),
+    jNao: X('Agora não dá. Fica para a próxima.', 'I can’t right now. Maybe next time.', 'Ahora no puedo. Queda para la próxima.', 'Adesso non posso. Sarà per la prossima.', 'Là, je ne peux pas. Une prochaine fois.'),
+    qAceita: X('Ir ao {0}?', 'Go on {0}?', '¿Ir a {0}?', 'Andare a {0}?', 'Aller à {0} ?'),
+    aceitar: X('Aceitar o convite', 'Accept the invitation', 'Aceptar la invitación', 'Accettare l’invito', 'Accepter l’invitation'),
+    recusar: X('Agora não', 'Not now', 'Ahora no', 'Non adesso', 'Pas maintenant'),
+    qDia: X('Qual dia fica bom?', 'Which day works?', '¿Qué día te queda bien?', 'Quale giorno va bene?', 'Quel jour te convient ?'),
+    diaH: X('{0}, às {1}', '{0}, at {1}', '{0}, a las {1}', '{0}, alle {1}', '{0}, à {1}'),
+    // o motivo do convite (o que o apresentador conta)
+    mHat: X('Aquele hat-trick contra o {0} parou o país. Só se fala nisso.', 'That hat-trick against {0} stopped the country. It’s all anyone talks about.', 'Ese hat-trick contra {0} paralizó el país. No se habla de otra cosa.', 'Quella tripletta contro il {0} ha fermato il paese. Non si parla d’altro.', 'Ce triplé contre {0} a arrêté le pays. On ne parle que de ça.'),
+    mNota: X('Sua atuação contra o {0} foi a melhor da rodada. Os comentaristas não param de falar.', 'Your performance against {0} was the best of the round. The pundits won’t stop talking about it.', 'Tu actuación contra {0} fue la mejor de la fecha. Los comentaristas no paran de hablar.', 'La tua prestazione contro il {0} è stata la migliore della giornata. I commentatori non smettono di parlarne.', 'Ton match contre {0} était le meilleur de la journée. Les consultants ne parlent que de ça.'),
+    mViral: X('Seu golaço contra o {0} viralizou. Tem gente imitando até na praia!', 'Your stunning goal against {0} went viral. People are copying it even on the beach!', 'Tu golazo contra {0} se volvió viral. ¡Hasta en la playa lo imitan!', 'Il tuo golazo contro il {0} è diventato virale. Lo imitano perfino in spiaggia!', 'Ton super but contre {0} est devenu viral. On l’imite même sur la plage !'),
+    mGol1: X('Seu primeiro gol na Série A! Todo mundo quer ouvir essa história.', 'Your first goal in Série A! Everyone wants to hear that story.', '¡Tu primer gol en la Serie A! Todos quieren escuchar esa historia.', 'Il tuo primo gol in Serie A! Tutti vogliono sentire questa storia.', 'Ton premier but en Série A ! Tout le monde veut entendre cette histoire.'),
+    mZebra: X('Ganhar do {0} com gol seu? O público quer saber como foi.', 'Beating {0} with your goal? The audience wants to know how it went.', '¿Ganarle a {0} con un gol tuyo? El público quiere saber cómo fue.', 'Battere il {0} con un tuo gol? Il pubblico vuole sapere com’è andata.', 'Battre {0} avec ton but ? Le public veut savoir comment ça s’est passé.'),
+    mArt: X('O artilheiro do Brasileirão A, ao vivo no nosso programa. Seria um sonho!|A artilheira do Brasileirão A, ao vivo no nosso programa. Seria um sonho!', 'The top scorer of Brasileirão A, live on our show. It would be a dream!', '¡El goleador del Brasileirão A, en vivo en nuestro programa! Sería un sueño.|¡La goleadora del Brasileirão A, en vivo en nuestro programa! Sería un sueño.', 'Il capocannoniere del Brasileirão A, in diretta da noi. Sarebbe un sogno!|La capocannoniere del Brasileirão A, in diretta da noi. Sarebbe un sogno!', 'Le meilleur buteur du Brasileirão A, en direct chez nous. Ce serait un rêve !|La meilleure buteuse du Brasileirão A, en direct chez nous. Ce serait un rêve !'),
+    mFama: X('Você é o nome do momento. O nosso público pediu, e a gente veio buscar.', 'You’re the name of the moment. Our audience asked, and we came to get you.', 'Eres el nombre del momento. Nuestro público lo pidió y vinimos a buscarte.', 'Sei il nome del momento. Il nostro pubblico l’ha chiesto e siamo venuti a prenderti.', 'Tu es le nom du moment. Notre public l’a demandé, et on est venus te chercher.'),
+    // o presente (o jogador fala)
+    pAnda: X('Só mais uns passos... sem espiar, hein!', 'Just a few more steps... no peeking!', 'Solo unos pasos más... ¡sin espiar, eh!', 'Ancora qualche passo... non sbirciare, eh!', 'Encore quelques pas... et on ne triche pas !'),
+    pAbre: X('Pronto. Pode abrir os olhos.', 'Okay. You can open your eyes.', 'Listo. Ya puedes abrir los ojos.', 'Ecco. Puoi aprire gli occhi.', 'Voilà. Tu peux ouvrir les yeux.'),
+    pEhSeu: X('É seu. Você sempre falou disso, e agora é de verdade.', 'It’s yours. You always talked about it, and now it’s real.', 'Es tuyo. Siempre hablaste de esto, y ahora es de verdad.', 'È tuo. Ne hai sempre parlato, e ora è vero.', 'C’est à toi. Tu en as toujours parlé, et maintenant c’est réel.'),
+    pFim: X('Eu sei que você vai fazer dar certo.', 'I know you’ll make it work.', 'Sé que vas a hacer que funcione.', 'So che lo farai funzionare.', 'Je sais que tu vas en faire une réussite.'),
+    pEspera: X('Espera...', 'Wait...', 'Espera...', 'Aspetta...', 'Attends...'),
+  };
+  // o letreiro de cada negócio do par (nome próprio: o idioma muda o jeito de dizer)
+  const LETREIRO = {
+    carla: X('PIZZARIA DA CARLA', 'CARLA’S PIZZERIA', 'PIZZERÍA DE CARLA', 'PIZZERIA DA CARLA', 'PIZZERIA DE CARLA'),
+    cadu: X('MERCADO DO CADU', 'CADU’S MARKET', 'MERCADO DE CADU', 'MARKET DI CADU', 'MARCHÉ DE CADU'),
+    lucia: X('CAFÉ DA LÚCIA', 'LÚCIA’S CAFÉ', 'CAFÉ DE LÚCIA', 'CAFFÈ DI LÚCIA', 'CAFÉ DE LÚCIA'),
+    joao: X('BAR DO JOÃO', 'JOÃO’S BAR', 'BAR DE JOÃO', 'BAR DI JOÃO', 'BAR DE JOÃO'),
+    rosa: X('CUIDADOS DA ROSA', 'ROSA’S CARE', 'CUIDADOS DE ROSA', 'CURE DI ROSA', 'SOINS DE ROSA'),
+    julia: X('ESCOLINHA DA JÚLIA', 'JÚLIA’S FOOTBALL SCHOOL', 'ESCUELITA DE JÚLIA', 'SCUOLA CALCIO DI JÚLIA', 'ÉCOLE DE FOOT DE JÚLIA'),
+  };
+  // a cara de cada negócio: as cores do toldo, a fachada, o letreiro e o desenho
+  const VISUAL = {
+    carla: { toldo: ['#c8202e', '#f4f4ec'], fachada: '#f0e2c8', base: '#7a3a22', placa: '#2f7a3a', letra: '#f4f4ec', icone: 'pizza', dentro: '#ffcf8a' },
+    cadu: { toldo: ['#2f7a3a', '#f2c230'], fachada: '#e8e4d4', base: '#3a5a3a', placa: '#f2c230', letra: '#1f4a24', icone: 'cesta', dentro: '#fff2c8' },
+    lucia: { toldo: ['#e8a0b0', '#f6eee2'], fachada: '#f6eee2', base: '#6a4428', placa: '#6a4428', letra: '#f6dccc', icone: 'xicara', dentro: '#ffd8a8' },
+    joao: { toldo: ['#1f3a6a', '#f2c230'], fachada: '#d8dce4', base: '#1f2a3a', placa: '#1f3a6a', letra: '#f2c230', icone: 'bola', dentro: '#a8d0ff' },
+    rosa: { toldo: ['#2a9a9a', '#f4f4f0'], fachada: '#f4f4f0', base: '#2a6a6a', placa: '#f4f4f0', letra: '#1f6a6a', icone: 'coracao', dentro: '#e8fff8' },
+    julia: { toldo: ['#2f8a3a', '#f4f4f0'], fachada: '#e8f0e0', base: '#2a5a2a', placa: '#2f8a3a', letra: '#f2c230', icone: 'bola', dentro: '#f8ffd8' },
+  };
+  // as falas do par (cada um do seu jeito): ao ver, ao pular, depois do abraço. "|" = o gênero do JOGADOR
+  const PAR = {
+    carla: [X('Mentira... É uma pizzaria? Com o meu nome?!', 'No way... A pizzeria? With my name on it?!', '¿Mentira... Una pizzería? ¡¿Con mi nombre?!', 'Non ci credo... Una pizzeria? Con il mio nome?!', 'C’est pas vrai... Une pizzeria ? À mon nom ?!'),
+      X('Eu vou ter o meu próprio forno! Você é maluco!|Eu vou ter o meu próprio forno! Você é maluca!', 'I’m getting my own oven! You’re crazy!', '¡Voy a tener mi propio horno! ¡Estás loco!|¡Voy a tener mi propio horno! ¡Estás loca!', 'Avrò il mio forno! Sei matto!|Avrò il mio forno! Sei matta!', 'Je vais avoir mon propre four ! Tu es fou !|Je vais avoir mon propre four ! Tu es folle !'),
+      X('A primeira pizza sai hoje. E é sua, com borda recheada.', 'The first pizza comes out today. And it’s yours, with stuffed crust.', 'La primera pizza sale hoy. Y es tuya, con borde relleno.', 'La prima pizza esce oggi. Ed è tua, con il bordo ripieno.', 'La première pizza sort aujourd’hui. Et elle est pour toi, avec la croûte farcie.')],
+    cadu: [X('Pera... Mercado do Cadu? Sou eu? Sou eu!', 'Wait... Cadu’s Market? That’s me? That’s me!', 'Espera... ¿Mercado de Cadu? ¿Soy yo? ¡Soy yo!', 'Aspetta... Market di Cadu? Sono io? Sono io!', 'Attends... Marché de Cadu ? C’est moi ? C’est moi !'),
+      X('Eu sei de cor o preço de tudo. Vou organizar cada prateleira!', 'I know the price of everything by heart. I’m going to organize every shelf!', 'Me sé de memoria el precio de todo. ¡Voy a ordenar cada estante!', 'So a memoria il prezzo di tutto. Sistemerò ogni scaffale!', 'Je connais le prix de tout par cœur. Je vais ranger chaque rayon !'),
+      X('Vai ter fruta fresquinha todo dia. E desconto de família, viu?', 'There’ll be fresh fruit every day. And a family discount, okay?', 'Va a haber fruta fresca todos los días. Y descuento familiar, ¿eh?', 'Ci sarà frutta fresca ogni giorno. E lo sconto di famiglia, eh?', 'Il y aura des fruits frais tous les jours. Et une remise famille, hein ?')],
+    lucia: [X('Ai, meu Deus... uma cafeteria? Com confeitaria e tudo?', 'Oh my... a café? With a pastry shop and everything?', 'Ay, Dios mío... ¿una cafetería? ¿Con pastelería y todo?', 'Oddio... una caffetteria? Con la pasticceria e tutto?', 'Oh là là... un café ? Avec une pâtisserie et tout ?'),
+      X('Eu sempre sonhei com o cheiro de café de manhã cedo, num lugar meu!', 'I always dreamed of the smell of coffee early in the morning, in a place of my own!', '¡Siempre soñé con el olor a café temprano, en un lugar mío!', 'Ho sempre sognato il profumo del caffè la mattina presto, in un posto mio!', 'J’ai toujours rêvé de l’odeur du café tôt le matin, dans un endroit à moi !'),
+      X('O primeiro bolo de cenoura é seu. Com bastante cobertura.', 'The first carrot cake is yours. With lots of frosting.', 'La primera torta de zanahoria es tuya. Con mucha cobertura.', 'La prima torta di carote è tua. Con tanta glassa.', 'Le premier gâteau à la carotte est pour toi. Avec plein de nappage.')],
+    joao: [X('Não acredito... Um bar esportivo? Com estúdio de rádio?!', 'I can’t believe it... A sports bar? With a radio studio?!', 'No lo puedo creer... ¿Un bar deportivo? ¡¿Con estudio de radio?!', 'Non ci credo... Un bar sportivo? Con lo studio radio?!', 'Je n’y crois pas... Un bar sportif ? Avec un studio radio ?!'),
+      X('Eu vou narrar os seus jogos daqui, ao vivo! Que golaaaço!', 'I’m going to call your games from here, live! What a goooal!', '¡Voy a narrar tus partidos desde acá, en vivo! ¡Qué golaaazo!', 'Racconterò le tue partite da qui, in diretta! Che golaaazo!', 'Je vais commenter tes matchs d’ici, en direct ! Quel buuut !'),
+      X('A primeira transmissão é a sua estreia. Já tenho até o bordão.', 'The first broadcast will be your next game. I even have the catchphrase.', 'La primera transmisión es tu próximo partido. Ya tengo hasta el lema.', 'La prima diretta sarà la tua prossima partita. Ho già pure il tormentone.', 'La première émission, ce sera ton prochain match. J’ai même déjà le slogan.')],
+    rosa: [X('Um espaço de cuidados... com o meu nome na porta?', 'A care center... with my name on the door?', '¿Un espacio de cuidados... con mi nombre en la puerta?', 'Uno spazio di cura... con il mio nome sulla porta?', 'Un espace de soins... avec mon nom sur la porte ?'),
+      X('Eu vou poder cuidar de tanta gente aqui. Você não imagina o que isso significa.', 'I’ll be able to care for so many people here. You can’t imagine what this means.', 'Voy a poder cuidar de tanta gente aquí. No te imaginas lo que significa.', 'Potrò prendermi cura di tante persone qui. Non immagini cosa significa.', 'Je vais pouvoir prendre soin de tant de gens ici. Tu n’imagines pas ce que ça représente.'),
+      X('A primeira consulta é sua. Alongamento antes do jogo, combinado?', 'The first appointment is yours. Stretching before the game, deal?', 'La primera consulta es tuya. Estiramiento antes del partido, ¿trato?', 'La prima visita è tua. Stretching prima della partita, d’accordo?', 'Le premier rendez-vous est pour toi. Étirements avant le match, d’accord ?')],
+    julia: [X('Uma escolinha de futebol?! Pra criançada do bairro?', 'A football school?! For the neighborhood kids?', '¡¿Una escuelita de fútbol?! ¿Para los chicos del barrio?', 'Una scuola calcio?! Per i bambini del quartiere?', 'Une école de foot ?! Pour les enfants du quartier ?'),
+      X('Eu vou ensinar a molecada a chutar com as duas pernas!', 'I’m going to teach the kids to kick with both feet!', '¡Voy a enseñarles a los chicos a patear con las dos piernas!', 'Insegnerò ai bambini a calciare con tutti e due i piedi!', 'Je vais apprendre aux enfants à frapper des deux pieds !'),
+      X('E você vai dar a primeira aula. Não aceito não como resposta!', 'And you’re giving the first lesson. I won’t take no for an answer!', 'Y tú vas a dar la primera clase. ¡No acepto un no como respuesta!', 'E la prima lezione la fai tu. Non accetto un no!', 'Et c’est toi qui donnes le premier cours. Je n’accepte pas de refus !')],
+  };
+  const PAR_ESPIA = X('Tô curioso demais... posso abrir?', 'I’m so curious... can I open them?', 'Me muero de curiosidad... ¿puedo abrir?', 'Sono troppo curioso... posso aprire?', 'Je suis trop curieux... je peux ouvrir ?');
+  const PAR_ESPIA_F = X('Tô curiosa demais... posso abrir?', 'I’m so curious... can I open them?', 'Me muero de curiosidad... ¿puedo abrir?', 'Sono troppo curiosa... posso aprire?', 'Je suis trop curieuse... je peux ouvrir ?');
+
+  function criar(C) {
+    const api = C.api, t = C.t, T = (k) => C.t(k), S = () => api.S();   // (T com o t: o "masc|fem" do jogador é resolvido)
+    const braco = (b, z, x, c) => { b.rotation.z = z; b.rotation.x = x; if (typeof usarCotovelo === 'function') usarCotovelo(b, 0, c); };
+    const mat = (cor) => api.guardar(new THREE.MeshLambertMaterial({ color: cor }));
+    const matLuz = (cor) => api.guardar(new THREE.MeshBasicMaterial({ color: cor }));
+    function canvasTex(w, h, desenhar) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h; desenhar(c.getContext('2d'), w, h);
+      const tx = new THREE.CanvasTexture(c); tx.magFilter = THREE.NearestFilter; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; return api.guardar(tx);
+    }
+    function placa(grupo, w, h, tex, x, y, z, ry, luz) {
+      const m = new THREE.Mesh(api.guardar(new THREE.PlaneGeometry(w, h)), api.guardar(luz ? new THREE.MeshBasicMaterial({ map: tex }) : new THREE.MeshLambertMaterial({ map: tex })));
+      m.position.set(x, y, z); if (ry) m.rotation.y = ry; grupo.add(m); return m;
+    }
+    // o texto do letreiro (pixel: escrito pequeno e ampliado sem suavizar)
+    function texLetreiro(txt, fundo, letra, icone) {
+      const W = 256, H = 40;
+      return canvasTex(W, H, (g) => {
+        g.fillStyle = fundo; g.fillRect(0, 0, W, H); g.fillStyle = letra; g.fillRect(0, 0, W, 2); g.fillRect(0, H - 2, W, 2);
+        g.font = 'bold 15px monospace'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = letra; g.fillText(txt, W / 2 + (icone ? 10 : 0), H / 2 + 1, W - (icone ? 44 : 12));
+        if (icone) desenharIcone(g, icone, 6, 6, letra);
+      });
+    }
+    function desenharIcone(g, ic, x, y, cor) {
+      const p = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
+      if (ic === 'pizza') { p('#f2c230', 2, 2, 24, 24); p('#e8892a', 0, 0, 28, 3); p('#c8202e', 6, 7, 5, 5); p('#c8202e', 16, 12, 5, 5); p('#c8202e', 9, 18, 5, 5); }
+      else if (ic === 'cesta') { p('#8a5a2b', 2, 12, 24, 14); p('#c9a043', 4, 14, 20, 2); p('#c8202e', 6, 6, 7, 7); p('#4f9a3f', 15, 5, 7, 8); }
+      else if (ic === 'xicara') { p('#f6eee2', 4, 10, 16, 14); p('#6a4428', 6, 10, 12, 3); p('#f6eee2', 20, 13, 5, 6); p(cor, 7, 2, 2, 6); p(cor, 13, 2, 2, 6); }
+      else if (ic === 'coracao') { p('#e86a9a', 4, 6, 8, 8); p('#e86a9a', 14, 6, 8, 8); p('#e86a9a', 6, 12, 14, 8); p('#e86a9a', 10, 20, 6, 4); }
+      else { p('#f4f4f0', 4, 4, 20, 20); p('#1c1c1f', 11, 4, 6, 4); p('#1c1c1f', 4, 11, 4, 6); p('#1c1c1f', 20, 11, 4, 6); p('#1c1c1f', 11, 20, 6, 4); p('#1c1c1f', 11, 11, 6, 6); }
+    }
+
+    // ================================================================ A RUA (o lugar de fora)
+    //   o = { tipo: 'predio' | 'loja', noite, vis (VISUAL), letreiro (texto), van: { cor, cor2, txt } }
+    function montarRua(o) {
+      const G = new api.Geo(), grupo = new THREE.Group(), noite = !!o.noite, nt = (c, f) => (noite ? mistura(c, '#0a1020', f == null ? 0.42 : f) : c);
+      const xs = 13, ext = {};
+      // o chão: a calçada (de -3 a 0,8), o meio-fio, a rua (até 7), a calçada de lá (7 a 9) e o muro
+      G.box(xs * 2, 0.1, 3.8, nt('#b8b4ac'), 0, -0.1, -1.1); for (let x = -xs; x < xs; x += 0.8) G.box(0.02, 0.005, 3.8, nt('#a29e96'), x, 0, -1.1); for (let z = -2.6; z < 0.8; z += 0.8) G.box(xs * 2, 0.005, 0.02, nt('#a29e96'), 0, 0, z);
+      G.box(xs * 2, 0.16, 0.2, nt('#d8d4cc'), 0, -0.1, 0.8); G.box(xs * 2, 0.06, 6.2, nt('#3a3c40'), 0, -0.16, 4.0);
+      for (let x = -xs + 0.6; x < xs; x += 2.4) G.box(1.2, 0.005, 0.14, nt('#f2f2e8'), x, -0.1, 4.0);
+      G.box(xs * 2, 0.1, 2.2, nt('#b8b4ac'), 0, -0.1, 8.2); G.box(xs * 2, 1.2, 0.3, nt('#c8bca8'), 0, 0, 9.3); G.box(xs * 2, 0.08, 0.36, nt('#a09480'), 0, 1.2, 9.3);
+      for (const x of [-9, -3, 3, 9]) arvore(G, x, 8.4, nt, 1.0);
+      // a fachada principal e os vizinhos
+      if (o.tipo === 'predio') predio(G, grupo, nt, noite, ext); else loja(G, grupo, nt, noite, o, ext);
+      vizinho(G, -8.4, 6.6, nt('#c9b8a0'), nt('#8a7a64'), nt, 'fechada', noite, grupo);
+      vizinho(G, 8.4, 6.6, nt('#a8b8c4'), nt('#5a6a7a'), nt, 'banca', noite, grupo);
+      // o poste (leste) e a árvore com o canteiro (oeste); o banco e a lixeira
+      G.box(0.12, 3.6, 0.12, nt('#3a3e44'), 4.6, 0, 0.45); G.box(0.9, 0.08, 0.12, nt('#3a3e44'), 4.2, 3.55, 0.45); G.box(0.36, 0.14, 0.24, nt('#2a2e34'), 3.8, 3.42, 0.45);
+      const lamp = new THREE.Mesh(api.guardar(new THREE.BoxGeometry(0.3, 0.04, 0.2)), matLuz(noite ? 0xfff0c0 : 0xd8d8c8)); lamp.position.set(3.8, 3.41, 0.45); grupo.add(lamp);
+      G.box(1.2, 0.14, 1.2, nt('#8a7a64'), -4.8, -0.02, 0.0); G.box(1.0, 0.1, 1.0, nt('#5a4430'), -4.8, 0.02, 0.0); arvore(G, -4.8, 0.0, nt, 1.15);
+      G.box(1.4, 0.06, 0.42, nt('#6a4428'), -7.0, 0.44, 0.3); G.box(1.4, 0.36, 0.06, nt('#6a4428'), -7.0, 0.5, 0.5); for (const dx of [-0.6, 0.6]) G.box(0.06, 0.44, 0.36, nt('#2a2e34'), -7.0 + dx, 0, 0.32);   // o banco (longe do caminho e das câmeras)
+      G.box(0.34, 0.6, 0.34, nt('#3a7a5a'), -2.9, 0, 0.45); G.box(0.38, 0.05, 0.38, nt('#2a5a42'), -2.9, 0.6, 0.45);
+      // a van da emissora (o convite da TV)
+      if (o.van) van(G, grupo, o.van, 5.8, 2.2, nt);
+      grupo.add(G.malha(api.MAT));
+      if (noite) {
+        const l1 = new THREE.PointLight(0xffe8b8, 1.1, 9, 1.4); l1.position.set(3.8, 3.2, 0.5); grupo.add(l1);
+        const l2 = new THREE.PointLight(o.tipo === 'loja' ? 0xffd8a0 : 0xfff0d8, 1.2, 8, 1.4); l2.position.set(0, 2.4, -1.2); grupo.add(l2);
+        const l3 = new THREE.PointLight(0xdfe4ff, 0.9, 7, 1.4); l3.position.set(0.8, 2.2, 2.8); grupo.add(l3);   // luz do lado da rua: de noite o rosto de quem olha para a rua não fica no escuro
+      }
+      const luz = noite ? { ceu: '#3a4a6a', chao: '#1a1a22', hi: 0.5, sol: '#b8c4e0', si: 0.22, sp: [6, 20, 8] } : { ceu: '#d8ecff', chao: '#6a665c', hi: 0.88, sol: '#fff4dc', si: 0.78, sp: [6, 20, 9] };
+      const col = [{ x0: -xs, x1: xs, z0: -9, z1: -2.95 }];
+      return { grupo, luz, fundo: noite ? '#0c1220' : '#a8d0f0', col, ext };
+    }
+    function mistura(a, b, f) { const x = parseInt(String(a).slice(1), 16), y = parseInt(String(b).slice(1), 16), c = (s) => Math.round(((x >> s) & 255) * (1 - f) + ((y >> s) & 255) * f); return '#' + ((1 << 24) + (c(16) << 16) + (c(8) << 8) + c(0)).toString(16).slice(1); }
+    function arvore(G, x, z, nt, k) {
+      G.box(0.18 * k, 1.6 * k, 0.18 * k, nt('#6a4428'), x, 0, z);
+      G.box(1.5 * k, 1.0 * k, 1.5 * k, nt('#3f8a3a'), x, 1.5 * k, z); G.box(1.1 * k, 0.7 * k, 1.1 * k, nt('#4f9a46'), x + 0.1, 2.4 * k, z - 0.1); G.box(0.9 * k, 0.5 * k, 0.9 * k, nt('#357a32'), x - 0.35 * k, 1.3 * k, z + 0.35 * k);
+    }
+    function janela(G, x, y, z, w, h, nt, acesa) { G.box(w + 0.12, h + 0.12, 0.06, nt('#e8e4dc'), x, y - 0.06, z); G.box(w, h, 0.04, acesa ? '#ffe2a0' : nt('#5a7a96', 0.3), x, y, z + 0.03); G.box(0.04, h, 0.05, nt('#e8e4dc'), x, y, z + 0.04); G.box(w + 0.2, 0.06, 0.16, nt('#d8d4cc'), x, y - 0.1, z + 0.06); }
+    // o prédio dele: a portaria de vidro com a marquise, o número, as caixas de correio e as janelas dos andares
+    function predio(G, grupo, nt, noite, ext) {
+      const z = -3, W = 10;
+      G.box(W, 13, 0.4, nt('#d8cfc0'), 0, 0, z - 0.2); G.box(W + 0.1, 1.0, 0.44, nt('#6a6a6e'), 0, 0, z - 0.2);   // a parede e o rodapé de granito
+      G.box(3.0, 2.6, 0.06, nt('#2a3038'), 0, 0, z + 0.01);                                                       // o vão da portaria
+      for (const dx of [-0.75, 0.75]) G.box(1.4, 2.4, 0.04, noite ? '#c8d8e8' : nt('#8ab0cc', 0.2), dx, 0.05, z + 0.05);   // as portas de vidro
+      for (const dx of [-1.5, 0, 1.5]) G.box(0.08, 2.6, 0.08, nt('#c9ced4'), dx, 0, z + 0.06);
+      G.box(4.0, 0.2, 1.4, nt('#3a3e44'), 0, 2.7, z + 0.7); G.box(4.0, 0.06, 1.4, nt('#c9a043'), 0, 2.9, z + 0.7);   // a marquise
+      for (const dx of [-1.9, 1.9]) G.box(0.1, 2.7, 0.1, nt('#3a3e44'), dx, 0, z + 1.35);
+      placa(grupo, 1.0, 0.36, canvasTex(64, 24, (g) => { g.fillStyle = '#c9a043'; g.fillRect(0, 0, 64, 24); g.fillStyle = '#1c1c1f'; g.font = 'bold 15px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1250', 32, 13); }), 2.4, 2.1, z + 0.02);
+      for (let i = 0; i < 4; i++) G.box(0.3, 0.22, 0.12, nt('#8a8e94'), 2.6 + (i % 2) * 0.34, 1.0 + Math.floor(i / 2) * 0.26, z + 0.05);   // as caixas de correio
+      for (const dx of [-2.4, 2.4]) { G.box(0.5, 0.5, 0.5, nt('#5a4a3a'), dx + (dx < 0 ? -0.2 : 0.6), 0, z + 0.45); G.box(0.6, 0.7, 0.6, nt('#3f8a3a'), dx + (dx < 0 ? -0.2 : 0.6), 0.5, z + 0.45); }
+      for (let a = 0; a < 3; a++) for (const x of [-3.8, -1.3, 1.3, 3.8]) janela(G, x, 3.6 + a * 2.6, z + 0.01, 1.4, 1.5, nt, noite && (a + x) % 2 === 0);
+      ext.porta = { x: 0, z: z + 0.3 };
+    }
+    // a loja: vitrines, porta, o toldo listrado, o letreiro (com o pano por cima), a fita da inauguração e o andar de cima
+    function loja(G, grupo, nt, noite, o, ext) {
+      const z = -3, W = 7.6, V = o.vis, H = 4.3;
+      G.box(W, H, 0.4, nt(V.fachada), 0, 0, z - 0.2); G.box(W + 0.1, 0.5, 0.44, nt(V.base), 0, 0, z - 0.2); G.box(W + 0.2, 0.18, 0.5, nt(V.base), 0, H, z - 0.2);
+      G.box(W, 3.6, 0.4, nt('#cfc4b0'), 0, H + 0.18, z - 0.4); for (const x of [-2.4, 0, 2.4]) janela(G, x, H + 1.0, z - 0.19, 1.3, 1.3, nt, noite);   // o andar de cima
+      // as vitrines (o que tem dentro: as mesinhas ou as prateleiras, com luz quente) e a porta de vidro
+      for (const sx of [-1, 1]) {
+        const cx = sx * 2.15; G.box(2.5, 2.3, 0.06, nt('#2a2a2e'), cx, 0.5, z + 0.01);
+        G.box(2.3, 2.1, 0.03, noite ? V.dentro : nt(mistura(V.dentro, '#8ab0cc', 0.55), 0.2), cx, 0.6, z + 0.05);
+        G.box(2.5, 0.1, 0.2, nt(V.base), cx, 0.45, z + 0.1);
+        for (const dx of [-0.6, 0.6]) { G.box(0.5, 0.5, 0.02, nt(mistura(V.base, '#000000', 0.2)), cx + dx, 0.6, z + 0.08); G.box(0.12, 0.3, 0.02, nt(V.toldo[0]), cx + dx, 1.1, z + 0.08); }
+      }
+      G.box(1.5, 2.5, 0.06, nt('#2a2a2e'), 0, 0, z + 0.01); G.box(1.3, 2.35, 0.03, noite ? V.dentro : nt('#8ab0cc', 0.2), 0, 0.05, z + 0.05); G.box(0.06, 0.4, 0.06, nt('#c9ced4'), 0.45, 1.0, z + 0.1);
+      // o toldo listrado (inclinado para a rua)
+      const tg = new THREE.Group(); const Gt = new api.Geo();
+      for (let i = 0; i < 12; i++) Gt.box(W / 12, 0.04, 1.2, nt(V.toldo[i % 2]), -W / 2 + W / 24 + i * W / 12, 0, 0.6);
+      for (let i = 0; i < 12; i++) Gt.box(W / 12, 0.22, 0.04, nt(V.toldo[i % 2]), -W / 2 + W / 24 + i * W / 12, -0.22, 1.2);
+      const tm = Gt.malha(api.MAT); tg.add(tm); tg.position.set(0, 2.85, z); tg.rotation.x = 0.32; grupo.add(tg);
+      // o letreiro (em cima do toldo) e o pano que cobre
+      G.box(5.4, 0.9, 0.12, nt(V.base), 0, 3.25, z + 0.02);
+      const tex = texLetreiro(o.letreiro || '', V.placa, V.letra, V.icone);
+      ext.letreiro = placa(grupo, 5.2, 0.8, tex, 0, 3.7, z + 0.09, 0, noite);
+      const Gp = new api.Geo(); Gp.box(5.6, 1.0, 0.04, '#b0182a', 0, 0, 0); for (let i = 0; i < 7; i++) Gp.box(0.06, 1.0, 0.05, '#8a1020', -2.6 + i * 0.86, 0, 0.005); Gp.box(5.6, 0.08, 0.06, '#f2c230', 0, 0.94, 0.01);
+      const pano = Gp.malha(api.MAT); pano.position.set(0, 3.2, z + 0.16); grupo.add(pano); ext.pano = pano;
+      // a fita da inauguração na porta (dois pedestais e o laço)
+      const zf = z + 0.9; for (const dx of [-1.1, 1.1]) { G.box(0.06, 1.0, 0.06, '#c9a043', dx, 0, zf); G.box(0.26, 0.04, 0.26, '#c9a043', dx, 0, zf); }
+      G.box(2.2, 0.08, 0.02, '#c8202e', 0, 0.9, zf); G.box(0.22, 0.16, 0.03, '#c8202e', -0.13, 0.86, zf + 0.01); G.box(0.22, 0.16, 0.03, '#c8202e', 0.13, 0.86, zf + 0.01); G.box(0.08, 0.1, 0.04, '#9a1020', 0, 0.88, zf + 0.02);   // a fita da inauguração
+      // os balões dos dois lados da porta (na mesma malha)
+      for (const dx of [-1.55, 1.55]) for (let i = 0; i < 3; i++) G.box(0.26, 0.32, 0.26, [V.toldo[0], '#f2c230', V.toldo[1] === '#f4f4ec' ? '#2a64b8' : V.toldo[1]][i], dx + (i - 1) * 0.18, 2.4 + (i % 2) * 0.22, z + 0.3);
+      ext.porta = { x: 0, z: z + 0.3 };
+    }
+    function vizinho(G, x, w, cor, base, nt, tipo, noite, grupo) {
+      const z = -3.3; G.box(w, 8.5, 0.4, cor, x, 0, z); G.box(w + 0.1, 0.5, 0.44, base, x, 0, z);
+      for (let a = 0; a < 2; a++) for (const dx of [-1.6, 0, 1.6]) janela(G, x + dx, 3.8 + a * 2.4, z + 0.21, 1.1, 1.2, nt, noite && a === 1 && dx === 0);
+      if (tipo === 'fechada') { G.box(3.4, 2.6, 0.06, nt('#8a8e94'), x, 0, z + 0.21); for (let i = 0; i < 12; i++) G.box(3.4, 0.03, 0.08, nt('#6a6e74'), x, 0.1 + i * 0.21, z + 0.24); }
+      else { G.box(2.0, 1.2, 0.5, nt('#2a64b8'), x - 0.6, 0.6, z + 0.45); G.box(2.0, 0.3, 0.6, nt('#f2c230'), x - 0.6, 1.8, z + 0.45); for (let i = 0; i < 5; i++) G.box(0.3, 0.4, 0.02, nt(['#c8202e', '#f4f4f0', '#4f9a3f', '#e8892a', '#7a4fb0'][i]), x - 1.4 + i * 0.4, 0.9, z + 0.71); }
+    }
+    // a van da emissora: o corpo na cor dela, a faixa, o logo, as rodas e a antena parabólica
+    function van(G, grupo, V, x, z, nt) {
+      G.box(3.8, 1.7, 1.7, nt(V.cor), x, 0.35, z); G.box(1.0, 1.0, 1.66, nt(V.cor), x - 2.25, 0.35, z); G.box(0.08, 0.45, 1.5, nt('#5a7a96', 0.2), x - 2.78, 0.85, z);   // o para-brisa (na frente da cabine, mais baixo que o teto)
+      G.box(3.82, 0.22, 1.72, nt(V.cor2 || '#f4f4f0'), x, 1.2, z); for (const [dx, dz] of [[-1.6, -0.86], [1.2, -0.86], [-1.6, 0.86], [1.2, 0.86]]) { G.box(0.6, 0.6, 0.2, '#1c1c1f', x + dx, -0.1, z + dz); G.box(0.3, 0.3, 0.22, '#c9ced4', x + dx, -0.05, z + dz); }   // (no asfalto, que fica em -0,10)
+      G.box(0.1, 0.5, 0.1, nt('#c9ced4'), x + 0.8, 2.05, z); G.box(0.7, 0.08, 0.7, nt('#e8e8e8'), x + 0.8, 2.5, z);
+      const tl = canvasTex(160, 40, (g) => { g.fillStyle = V.cor; g.fillRect(0, 0, 160, 40); g.fillStyle = '#ffffff'; g.font = 'bold 18px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(V.txt, 80, 21, 152); });
+      placa(grupo, 2.0, 0.5, tl, x + 0.3, 1.0, z - 0.86, Math.PI); placa(grupo, 2.0, 0.5, tl, x + 0.3, 1.0, z + 0.86, 0);   // o logo dos dois lados
+    }
+    // ---- entrar e sair do lugar de fora
+    async function entrarRua(o) {
+      const s = S(), J = s.jog, L = montarRua(o);
+      const R = { nome: 'cenasMetro_' + o.tipo, grupo: L.grupo, col: L.col, pisos: [], entrada: { x: 0, z: -1, yaw: SUL }, cam: { dist: 6, pitch: 0.4, yaw: 0 },
+        fundo: L.fundo, lim: { x0: -12, x1: 12, z0: -2.9, z1: 9 }, semRelogio: true, semSaida: true, alvos: () => {}, luz: L.luz };
+      api.entrarLugarExtra(R);
+      const antes = { modo: s.modo, vis: J.m.raiz.visible, meus: s.meus.has(J.m) };
+      s.meus.add(J.m); J.m.raiz.visible = true; J.rota = null; J.sentado = false; J.gesto = null; J.poseFn = null; s.modo = 'cena';
+      try { api.esconderHud(true); } catch (e) { /* nada */ }
+      s.falantesExtra = s.falantesExtra || {};
+      return { s, J, L, antes, atores: [], extras: [] };
+    }
+    async function sairRua(X0) {
+      const { s, J, antes } = X0;
+      try { if (X0.conf) X0.conf.soltar(); } catch (e) { /* nada */ }
+      esconderFala();
+      for (const k of ['tvH', 'tvC', 'cPar']) try { delete s.falantesExtra[k]; } catch (e) { /* nada */ }
+      for (const A of X0.atores) { try { api.descartarPessoa(A); } catch (e) { /* já saiu */ } }
+      J.poseFn = null; J.gesto = null; J.y = 0; s.camCena = null;
+      await api.sairDoLugar(true);
+      try { api.esconderHud(false); } catch (e) { /* nada */ }
+      s.modo = antes.modo; if (!antes.meus) s.meus.delete(J.m); J.m.raiz.visible = antes.vis;
+    }
+    const soltaBracos = (A) => { try { for (const b of [A.m.bracoE, A.m.bracoD]) { b.rotation.set(0, 0, 0); if (typeof usarCotovelo === 'function') usarCotovelo(b, 0, 0); } } catch (e) { /* nada */ } };
+    const cam = (o, suave) => { const s = S(); s.camCena = o; if (s.cam && !suave) s.cam.snap = true; };
+    const esconderFala = () => { try { (api.Dialogo || (typeof Dialogo !== 'undefined' ? Dialogo : null)).esconder(); } catch (e) { /* nada */ } };
+
+    // ================================================================ O CONVITE DA TV
+    //   o = { motivo, adv, tipo, emi, rep (REPORTERES), programa, emissora, van: { cor, cor2, txt }, dias: [{ dia, txt }], h, noite }
+    //   devolve { aceitou, dia } (o metropole.js grava pelo serieb.js)
+    async function conviteTV(o) {
+      const imp = await Fases.carregar('imprensa').catch(() => null); if (!imp) return null;
+      const X0 = await entrarRua({ tipo: 'predio', noite: o.noite, van: o.van }), { s, J } = X0;
+      let out = { aceitou: false, dia: null };
+      try {
+        const H = imp._criarReporter(api, o.rep), Cg = imp._criarCinegrafista(api, o.rep, o.rep.sem + 7); X0.atores.push(H, Cg);
+        H.x = 1.0; H.z = -0.5; H.yaw = H.yawAlvo = yawPara(-1, -0.6); Cg.x = 3.3; Cg.z = 0.2; Cg.yaw = Cg.yawAlvo = yawPara(-3.4, -0.8);   // o cinegrafista mais longe: filma de lado, sem tapar o quadro
+        s.falantesExtra.tvH = { A: H, nome: o.rep.nome + ' · ' + o.emissora, voz: o.rep.voz };   // (a mesma etiqueta do programa)
+        J.x = 0; J.z = -2.7; J.y = 0; J.yaw = J.yawAlvo = SUL;
+        cam({ px: -4.6, py: 2.8, pz: 6.2, tx: 0.9, ty: 1.3, tz: -1.2 });   // a abertura: o prédio, a van da emissora, os dois esperando
+        await api.preto(false, 500);
+        await api.andar(J, [[0, -1.6], [-0.2, -0.75]], 1.2).catch(() => {});
+        J.yawAlvo = yawPara(H.x - J.x, H.z - J.z); await api.esperar(250);
+        const mx = (J.x + H.x) / 2, mz = (J.z + H.z) / 2;
+        const camConv = { px: mx - 0.5, py: 1.65, pz: mz + 3.0, tx: mx + 0.15, ty: 1.35, tz: mz }; cam(camConv);   // os dois de perfil
+        const fala = (k, v) => t(k, ...(v || []));
+        await api.fala('tvH', fala(TX.tv1, [nomeJog(), o.rep.nome, o.programa, o.emissora]));
+        const MOT = { hat: TX.mHat, nota: TX.mNota, viral: TX.mViral, gol1: TX.mGol1, zebra: TX.mZebra, art: TX.mArt, fama: TX.mFama }[o.motivo] || TX.mFama;
+        await api.fala('tvH', fala(MOT, [o.adv || '']));
+        await api.fala('tvH', T(TX.tvConv));
+        esconderFala(); cam({ px: -4.6, py: 2.8, pz: 6.2, tx: 0.9, ty: 1.3, tz: -1.2 });   // os cartões com o plano aberto (ninguém tapa)
+        const r = o.dias.length ? await C.card({ tit: t(TX.qAceita, o.programa), ops: [{ t: T(TX.aceitar), pri: true }, { t: T(TX.recusar) }] }) : 1;
+        if (r === 0) {
+          const r2 = await C.card({ tit: T(TX.qDia), ops: o.dias.map((d) => ({ t: t(TX.diaH, d.txt, o.hTxt || o.h) })) });
+          const d = o.dias[r2 >= 0 && r2 < o.dias.length ? r2 : 0];
+          cam(camConv); await api.fala('jog', T(TX.jSim)); await api.fala('tvH', t(TX.tvSim, d.txt, o.hTxt || o.h)); out = { aceitou: true, dia: d.dia };
+        } else { cam(camConv); await api.fala('jog', T(TX.jNao)); await api.fala('tvH', t(TX.tvNao, o.programa)); }
+        esconderFala();
+        H.yawAlvo = yawPara(1, 0.4); await api.esperar(300);
+        await api.preto(true, 450);
+      } catch (e) { console.warn('[Cenas] convite da TV:', e); try { await api.preto(true, 200); } catch (e2) { /* nada */ } }
+      await sairRua(X0);
+      return out;
+    }
+    const nomeJog = () => { try { return PERSONAGEM.nome || ''; } catch (e) { return ''; } };
+
+    // ================================================================ O PRESENTE: a inauguração do negócio do par
+    //   o = { par: { id, nome }, noite }. Devolve true quando a cena rodou até o fim.
+    async function presente(o) {
+      const p = o.par, vis = VISUAL[p.id] || VISUAL.carla, fe = p.id !== 'cadu' && p.id !== 'joao';
+      const X0 = await entrarRua({ tipo: 'loja', noite: o.noite, vis, letreiro: T(LETREIRO[p.id] || LETREIRO.carla) }), { s, J, L } = X0;
+      let ok = false;
+      try {
+        const P = C.criarPar(p); X0.atores.push(P); P.tipo = 'cena';
+        s.falantesExtra.cPar = { A: P, nome: p.nome, voz: fe ? 0 : 3 };
+        const cobre = (A, m) => { braco(m.bracoE, 2.05, -0.45, 0.8); braco(m.bracoD, 2.05, 0.45, 0.8); };   // as mãos nos olhos (o antebraço dobrado para cima, as mãos no rosto)
+        // 1. os dois chegam pela calçada (do leste), o par com as mãos nos olhos
+        J.x = 7.2; J.z = -0.9; J.y = 0; J.yaw = J.yawAlvo = OESTE; P.x = 7.0; P.z = -0.3; P.y = 0; P.yaw = P.yawAlvo = OESTE; P.poseFn = cobre;
+        const segue = () => ({ px: (J.x + P.x) / 2 + 0.6, py: 2.3, pz: 5.4, tx: (J.x + P.x) / 2 - 0.6, ty: 1.25, tz: -0.8 });
+        cam(segue()); await api.preto(false, 500);
+        const a1 = api.andar(J, [[-0.55, -0.95]], 1.05), a2 = api.andar(P, [[0.45, -0.35]], 1.0);
+        const t0 = agora(); let disse = false;
+        while (agora() - t0 < 9 && (Math.hypot(J.x + 0.55, J.z + 0.95) > 0.08 || Math.hypot(P.x - 0.45, P.z + 0.35) > 0.08)) { cam(segue(), true); if (!disse && agora() - t0 > 1.6) { disse = true; api.fala('jog', T(TX.pAnda)).catch(() => {}); } await api.esperar(40); }
+        await Promise.all([a1.catch(() => {}), a2.catch(() => {})]);
+        esconderFala();
+        J.yawAlvo = yawPara(P.x - J.x, P.z - J.z); P.yawAlvo = yawPara(1, 1.6); await api.esperar(300);   // o par meio virado para a rua (as mãos nos olhos aparecem)
+        cam({ px: 2.2, py: 1.7, pz: 2.7, tx: -0.05, ty: 1.35, tz: -0.65 });   // de três quartos, do lado da rua: os dois no quadro
+        await api.fala('cPar', T(fe ? PAR_ESPIA_F : PAR_ESPIA));
+        await api.fala('jog', T(TX.pAbre));
+        esconderFala();
+        // 2. o pano cai, o confete, o letreiro aparece
+        P.poseFn = null; soltaBracos(P); P.yawAlvo = NORTE; J.yawAlvo = NORTE;
+        cam({ px: 0.3, py: 1.9, pz: 4.6, tx: 0, ty: 2.5, tz: -2.6 });
+        await api.esperar(500);
+        const conf = confete(L.grupo, vis); X0.conf = conf;
+        await cairPano(L.ext.pano);
+        await api.esperar(600);
+        // 3. a reação: o grito, os pulos com os braços para cima
+        // os dois se viram meio para a rua (o par de frente para ele e para a câmera): os rostos no quadro, o letreiro em cima
+        P.yawAlvo = yawPara(-0.6, 1); J.yawAlvo = yawPara(P.x - J.x, P.z - J.z + 0.6);
+        { const mx0 = (J.x + P.x) / 2, mz0 = (J.z + P.z) / 2; cam({ px: mx0 + 0.2, py: 1.7, pz: mz0 + 3.0, tx: mx0, ty: 1.55, tz: mz0 - 0.4 }); }
+        const falas = PAR[p.id] || PAR.carla;
+        await api.fala('cPar', T(falas[0]));
+        const pula = (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; const k = Math.sin(A.tT * 6) * 0.2; braco(m.bracoE, 2.85 + k, 0.3, 0); braco(m.bracoD, 2.85 - k, -0.3, 0); A.y = Math.abs(Math.sin(A.tT * 6.5)) * 0.32; };
+        P.poseFn = pula;
+        await api.fala('cPar', T(falas[1]));
+        P.poseFn = null; P.y = 0;
+        esconderFala();
+        // 4. o abraço: o par corre até ele, os dois de frente, os braços em volta
+        const ang = yawPara(J.x - P.x, J.z - P.z), dist = Math.hypot(J.x - P.x, J.z - P.z), ux = (J.x - P.x) / dist, uz = (J.z - P.z) / dist;
+        await api.andar(P, [[J.x - ux * 0.42, J.z - uz * 0.42]], 2.4).catch(() => {});
+        P.yaw = P.yawAlvo = ang; J.yaw = J.yawAlvo = ang + Math.PI;
+        const abraco = (z) => (A, m) => { m.bracoE.rotation.set(0.4, 0, z); m.bracoD.rotation.set(-0.4, 0, z); if (typeof usarCotovelo === 'function') { usarCotovelo(m.bracoE, -1.4, 0); usarCotovelo(m.bracoD, 1.4, 0); } };   // os braços em volta (o antebraço dobra para dentro)
+        P.poseFn = abraco(1.7); J.poseFn = abraco(1.05);   // o par por cima dos ombros, o jogador na cintura (os antebraços não se cruzam)
+        const mx = (J.x + P.x) / 2, mz = (J.z + P.z) / 2;
+        { let qx = -uz, qz = ux; if (qz < 0) { qx = -qx; qz = -qz; } cam({ px: mx + qx * 2.7 - ux * 0.5, py: 1.45, pz: mz + qz * 2.7 - uz * 0.5, tx: mx, ty: 0.95, tz: mz }); }   // (um pouco para o lado do par: o rosto do jogador aparece por cima do ombro)   // de lado (os dois de perfil), sempre do lado da rua
+        await api.esperar(1400);
+        await api.fala('jog', T(TX.pEhSeu));
+        P.poseFn = null; J.poseFn = null; soltaBracos(P); soltaBracos(J); await api.esperar(200);
+        await api.fala('cPar', T(falas[2]));
+        await api.fala('jog', T(TX.pFim));
+        esconderFala();
+        conf.parar();
+        cam({ px: 0.4, py: 2.3, pz: 6.2, tx: 0, ty: 2.2, tz: -2.6 }); await api.esperar(1300);
+        await api.preto(true, 500); ok = true;
+      } catch (e) { console.warn('[Cenas] presente:', e); try { await api.preto(true, 200); } catch (e2) { /* nada */ } }
+      await sairRua(X0);
+      return ok;
+    }
+    // o pano do letreiro escorrega e some (0,9 s); o letreiro fica
+    function cairPano(pano) {
+      return new Promise((ok) => {
+        if (!pano) return ok(); const t0 = agora(), y0 = pano.position.y;
+        const f = () => { const k = Math.min(1, (agora() - t0) / 0.9); pano.position.y = y0 - k * k * 3.2; pano.rotation.x = k * 0.9; pano.scale.y = 1 - k * 0.5; if (k < 1) requestAnimationFrame(f); else { pano.visible = false; ok(); } };
+        requestAnimationFrame(f);
+      });
+    }
+    // o confete: 70 papeizinhos nas cores do negócio caindo girando na frente da loja (1 InstancedMesh: 1 chamada de desenho);
+    //   para sozinho quando todos chegam ao chão, ou no parar() (o sairRua chama sempre)
+    function confete(grupo, vis) {
+      const cores = [vis.toldo[0], vis.toldo[1], '#f2c230', '#2a64b8', '#e86a9a'], N = 70;
+      const im = new THREE.InstancedMesh(api.guardar(new THREE.BoxGeometry(0.07, 0.01, 0.05)), api.guardar(new THREE.MeshLambertMaterial({ color: 0xffffff })), N);
+      const L = [], o = new THREE.Object3D(), c = new THREE.Color();
+      for (let i = 0; i < N; i++) { L.push({ x: (Math.random() - 0.5) * 6, y: 3.2 + Math.random() * 2.6, z: -2.6 + Math.random() * 2.4, vy: -0.4 - Math.random() * 0.5, vx: (Math.random() - 0.5) * 0.4, r: Math.random() * 6, rx: 0, rz: 0 }); if (im.setColorAt) im.setColorAt(i, c.set(cores[i % cores.length])); }
+      im.frustumCulled = false;                                          // (o teste de corte do three usa só a origem da malha, no chão: os papéis sumiriam no corte de câmera)
+      let vivo = true, t0 = agora();
+      const passo = (dt) => { let caindo = 0;
+        for (let i = 0; i < N; i++) { const q = L[i]; if (q.y > 0.01) { caindo++; q.y = Math.max(0.006, q.y + q.vy * dt); q.x += Math.sin(q.r + q.y * 3) * 0.4 * dt + q.vx * dt; q.rx += dt * 5; q.rz += dt * 3; } o.position.set(q.x, q.y, q.z); o.rotation.set(q.rx, 0, q.rz); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }
+        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; return caindo; };
+      passo(0); grupo.add(im);                                           // (as matrizes prontas antes do primeiro quadro)
+      const f = () => { if (!vivo) return; const dt = Math.min(0.05, agora() - t0); t0 = agora();
+        if (passo(dt)) requestAnimationFrame(f); else vivo = false; };
+      requestAnimationFrame(f);
+      let solto = false;
+      return { parar: () => { vivo = false; }, soltar: () => { vivo = false; if (solto) return; solto = true; try { if (im.parent) im.parent.remove(im); if (im.dispose) im.dispose(); im.geometry.dispose(); im.material.dispose(); } catch (e) { /* nada */ } } };   // (soltar, na saída da rua: dispose tira os buffers de instância da GPU)
+    }
+
+    return { conviteTV, presente, LETREIRO, VISUAL, _montarRua: montarRua };
+  }
+
+  window.FutebolJS.registrarFase({ id: 'cenasMetro', nome: 'As cenas de rua da cidade grande', nucleoMinimo: '8.0.11', iniciar: async () => {}, criar, _tx: TX });
+})();

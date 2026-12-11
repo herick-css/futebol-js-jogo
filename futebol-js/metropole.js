@@ -112,6 +112,19 @@
     convOk: X('Morar com você? Eu topo! A gente recomeça junto.', 'Live with you? I’m in! We start over together.', '¿Vivir contigo? ¡Me apunto! Empezamos de nuevo juntos.', 'Vivere con te? Ci sto! Ricominciamo insieme.', 'Vivre avec toi ? Ça me va ! On recommence ensemble.'),
     convCedoVelho: X('Eu gosto muito de você, mas ainda é cedo para largar tudo aqui. Me pergunta de novo mais para a frente?', 'I like you a lot, but it’s too soon to leave everything here. Ask me again later?', 'Me gustas mucho, pero todavía es pronto para dejarlo todo aquí. ¿Me lo preguntas más adelante?', 'Mi piaci tanto, ma è presto per lasciare tutto qui. Me lo richiedi più avanti?', 'Je tiens beaucoup à toi, mais c’est trop tôt pour tout quitter ici. Tu me redemandes plus tard ?'),
     convNem: X('Morar junto? A gente nem namora para você estar pedindo isso! Calma lá.', 'Live together? We’re not even dating for you to ask that! Slow down.', '¿Vivir juntos? ¡Ni siquiera somos novios para que pidas eso! Con calma.', 'Vivere insieme? Non stiamo nemmeno insieme per chiedermelo! Calma.', 'Vivre ensemble ? On ne sort même pas ensemble pour que tu demandes ça ! Doucement.'),
+    // (8.0.11) a TV chama (o convite chega pelo celular; o programa no dia marcado)
+    tvCel: X('Celular', 'Phone', 'Celular', 'Telefono', 'Téléphone'),
+    tvMsg: X('Mensagem da produção do {0}: "Oi, {1}! A gente está aqui na sua porta. Sai um minutinho?"', 'Message from the {0} production team: "Hi, {1}! We’re right at your door. Can you come out for a minute?"', 'Mensaje de la producción de {0}: "¡Hola, {1}! Estamos en tu puerta. ¿Sales un minutito?"', 'Messaggio dalla produzione di {0}: "Ciao, {1}! Siamo qui alla tua porta. Esci un attimo?"', 'Message de la production de {0} : « Salut, {1} ! On est devant ta porte. Tu sors une minute ? »'),
+    tvDescer: X('Sair para falar', 'Go out to talk', 'Salir a hablar', 'Uscire a parlare', 'Sortir leur parler'), tvAgoraNao: X('Agora não', 'Not now', 'Ahora no', 'Non adesso', 'Pas maintenant'),
+    tvHoje: X('Hoje é dia do {0}, às {1}. O carro da produção já está te esperando lá embaixo.', 'Today is {0} day, at {1}. The production car is already waiting for you downstairs.', 'Hoy es el día de {0}, a las {1}. El auto de la producción ya te espera abajo.', 'Oggi c’è {0}, alle {1}. L’auto della produzione ti aspetta già giù.', 'Aujourd’hui, c’est {0}, à {1}. La voiture de la production t’attend déjà en bas.'),
+    tvIr: X('Ir para a emissora', 'Go to the studio', 'Ir al canal', 'Andare all’emittente', 'Aller à la chaîne'), tvNaoVou: X('Não vou', 'I’m not going', 'No voy', 'Non vado', 'Je n’y vais pas'),
+    tvCache: X('Programa no ar! O cachê de {0} fakes caiu na conta.', 'The show aired! The {0} fakes fee is in your account.', '¡El programa salió al aire! El cachet de {0} fakes ya está en tu cuenta.', 'Il programma è andato in onda! Il compenso di {0} fakes è sul conto.', 'L’émission est passée ! Le cachet de {0} fakes est sur ton compte.'),
+    tvFaltou: X('Você faltou ao {0}. A produção ficou chateada e a notícia correu.', 'You missed {0}. The production team was upset and word got around.', 'Faltaste a {0}. La producción se molestó y la noticia corrió.', 'Hai saltato {0}. La produzione ci è rimasta male e la voce è girata.', 'Tu as manqué {0}. La production est déçue et ça s’est su.'),
+    tvPerde: X('Atenção: assim você perde o programa de TV marcado ({0}).', 'Careful: this way you’ll miss your TV show ({0}).', 'Atención: así te pierdes el programa de TV ({0}).', 'Attenzione: così perdi il programma TV ({0}).', 'Attention : tu vas rater ton émission de TV ({0}).'),
+    tvLembra: X('Hoje à noite você tem o {0}, às {1}. Fique no mapa a partir de umas duas horas antes.', 'Tonight you have {0}, at {1}. Be on the map from about two hours before.', 'Esta noche tienes {0}, a las {1}. Quédate en el mapa desde unas dos horas antes.', 'Stasera hai {0}, alle {1}. Resta sulla mappa da circa due ore prima.', 'Ce soir, tu as {0}, à {1}. Reste sur la carte environ deux heures avant.'),
+    tvCancelou: X('Com o jogo de hoje e a agenda cheia, a produção do {0} cancelou o convite. Fica para uma próxima.', 'Because of today’s match and a packed schedule, the {0} team called off the invitation. Maybe next time.', 'Por el partido de hoy y la agenda llena, la producción de {0} canceló la invitación. Será otra vez.', 'Per la partita di oggi e l’agenda piena, la produzione di {0} ha annullato l’invito. Sarà per la prossima.', 'À cause du match d’aujourd’hui et d’un agenda chargé, la production de {0} a annulé l’invitation. Ce sera pour une autre fois.'),
+    tvRemarcou: X('Com o jogo de hoje, a produção do {0} remarcou o programa para {1}.', 'Because of today’s match, the {0} team moved the show to {1}.', 'Por el partido de hoy, la producción de {0} cambió el programa para el {1}.', 'Per la partita di oggi, la produzione di {0} ha spostato il programma al {1}.', 'À cause du match d’aujourd’hui, la production de {0} a déplacé l’émission au {1}.'),
+    tvMarcado: X('TV: {0}, {1}', 'TV: {0}, {1}', 'TV: {0}, {1}', 'TV: {0}, {1}', 'TV : {0}, {1}'), tvHojeC: X('hoje', 'today', 'hoy', 'oggi', 'aujourd’hui'),
     multa: X('Você faltou ao jogo. O clube descontou uma multa de {0} fakes.', 'You missed the match. The club fined you {0} fakes.', 'Faltaste al partido. El club te descontó una multa de {0} fakes.', 'Hai saltato la partita. Il club ti ha multato di {0} fakes.', 'Tu as raté le match. Le club t’a infligé une amende de {0} fakes.'),
     mudCasa: X('As casas e os imóveis que você comprou continuam seus, na cidade antiga. Os imóveis seguem rendendo.', 'The homes and properties you bought are still yours, in the old city. The properties keep paying.', 'Las casas e inmuebles que compraste siguen siendo tuyos, en la ciudad anterior. Los inmuebles siguen rindiendo.', 'Le case e gli immobili che hai comprato restano tuoi, nella vecchia città. Gli immobili continuano a rendere.', 'Les maisons et les biens que tu as achetés restent à toi, dans l’ancienne ville. Les biens continuent de rapporter.'),
     rumo: X('{0} · {1}', '{0} · {1}', '{0} · {1}', '{0} · {1}', '{0} · {1}'),
@@ -180,8 +193,10 @@
     negQ: X('O que você vai montar neste ponto?', 'What will you build on this lot?', '¿Qué vas a montar en este local?', 'Cosa apri in questo locale?', 'Que vas-tu ouvrir dans ce local ?'),
     n1: X('Lanchonete', 'Snack bar', 'Cafetería', 'Tavola calda', 'Snack-bar'), n2: X('Loja de roupas', 'Clothing store', 'Tienda de ropa', 'Negozio di abbigliamento', 'Boutique de vêtements'), n3: X('Academia', 'Gym', 'Gimnasio', 'Palestra', 'Salle de sport'),
     n4: X('Estacionamento', 'Parking lot', 'Estacionamiento', 'Parcheggio', 'Parking'), n5: X('Mercadinho', 'Grocery store', 'Minimercado', 'Minimarket', 'Supérette'),
+    iGerir: X('Meus imóveis: gerenciar', 'My properties: manage', 'Mis inmuebles: gestionar', 'I miei immobili: gestire', 'Mes biens : gérer'),
+    iPresente: X('Um presente para {0}', 'A gift for {0}', 'Un regalo para {0}', 'Un regalo per {0}', 'Un cadeau pour {0}'),
     nPar: X('{0} (para {1})', '{0} (for {1})', '{0} (para {1})', '{0} (per {1})', '{0} (pour {1})'),
-    npLucia: X('Cafeteria com confeitaria', 'Café with pastry shop', 'Cafetería con pastelería', 'Caffetteria con pasticceria', 'Café-pâtisserie'), npCarla: X('Pizzaria', 'Pizzeria', 'Pizzería', 'Pizzeria', 'Pizzeria'), npCadu: X('Empório', 'General store', 'Almacén', 'Emporio', 'Épicerie fine'),
+    npLucia: X('Cafeteria com confeitaria', 'Café with pastry shop', 'Cafetería con pastelería', 'Caffetteria con pasticceria', 'Café-pâtisserie'), npCarla: X('Pizzaria', 'Pizzeria', 'Pizzería', 'Pizzeria', 'Pizzeria'), npCadu: X('Mercado', 'Market', 'Mercado', 'Market', 'Marché'),   /* (8.0.11) o Cadu ganha um mercado */
     npJoao: X('Bar esportivo com estúdio de rádio', 'Sports bar with a radio studio', 'Bar deportivo con estudio de radio', 'Bar sportivo con studio radio', 'Bar sportif avec studio radio'), npRosa: X('Clínica de cuidados', 'Care clinic', 'Clínica de cuidados', 'Clinica di cura', 'Clinique de soins'), npJulia: X('Escolinha de futebol', 'Football school', 'Escuelita de fútbol', 'Scuola calcio', 'École de football'),
     loteOk: X('Negócio montado: {0}. A renda cai na sua conta toda semana.', 'Business set up: {0}. The income lands in your account every week.', 'Negocio montado: {0}. La renta cae en tu cuenta cada semana.', 'Attività avviata: {0}. La rendita arriva sul conto ogni settimana.', 'Commerce ouvert : {0}. Le revenu arrive sur ton compte chaque semaine.'),
     renda: X('Renda dos imóveis desta semana: {0} fakes.', 'This week’s property income: {0} fakes.', 'Renta de los inmuebles de esta semana: {0} fakes.', 'Rendita degli immobili di questa settimana: {0} fakes.', 'Revenus immobiliers de la semaine : {0} fakes.'),
@@ -409,7 +424,9 @@
       if (J && J.dia === d.dia && J.fora) ag = t(TX.foraJogo, J.fora);
       else if (J && J.dia === d.dia) ag = t(TX.hojeJogo, J.comp, J.adv, hh(J.h), T(J.casa ? TX.emCasa : TX.fora));
       else if (J) ag = t(TX.proxJogo, typeof Calendario !== 'undefined' ? Calendario.comAno(d, J.dia) : J.dia, J.adv, hh(J.h));
+      let tvL = ''; try { const mk = SB() && SB().tv ? SB().tv.estado().marcado : null; if (mk && mk.dia >= d.dia) tvL = t(TX.tvMarcado, mk.dia === d.dia ? T(TX.tvHojeC) : typeof Calendario !== 'undefined' ? Calendario.curto(d, mk.dia) : mk.dia, hh(mk.h)); } catch (e) { /* nada */ }   // (8.0.11) a TV numa linha própria e curta
       q('.jg').textContent = ag;
+      { let tv = q('.tvl'); if (!tv && tvL) { tv = document.createElement('div'); tv.className = 'tvl'; tv.style.cssText = 'color:#f2c230;font-weight:700'; q('.jg').insertAdjacentElement('afterend', tv); } if (tv) { tv.textContent = tvL; tv.hidden = !tvL; } }
       { const pj = q('.pj'), pode = !!(J && J.dia > d.dia && !I.ferias); if (pj && pj.hidden === pode) pj.hidden = !pode; }   // (8.0.6) "Ir para o dia do jogo": só com um jogo marcado para outro dia
       for (const r of M.rotulos) {
         const e = estadoPonto(r.p.k, I); r.b.hidden = !e.vis; if (!e.vis) continue;
@@ -806,11 +823,13 @@
       if (d.hora >= 19 || d.hora < 5) return { ok: false, txt: T(TX.vilaTarde), curto: T(TX.vilaC3) };
       return { ok: true, txt: '', curto: '' };
     }
+    // (8.0.11) se pular tempo faz perder o programa de TV marcado: a linha de aviso no cartão
+    function avisoTV(ate) { try { const mk = SB() && SB().tv ? SB().tv.estado().marcado : null, d = dd(); if (mk && mk.dia <= ate && (mk.dia > d.dia || d.hora < mk.h + 1.5)) return '\n' + t(TX.tvPerde, hh(mk.h)); } catch (e) { /* nada */ } return ''; }
     async function tocarVila() {
       const m = mt(), ev = estadoVila(info()); M.ocupado = true;
       try {
         if (!ev.ok) { await avisoCard(ev.txt, T(TX.vilaIr)); return; }
-        const r = await card({ tit: T(TX.vilaIr), txt: t(TX.viagem, dur(MIN_SEM), T(TX.onibus)) + '\n' + T(TX.vilaQ), ops: [{ t: T(TX.ir), pri: true }, { t: T(TX.cancelar) }] });
+        const r = await card({ tit: T(TX.vilaIr), txt: t(TX.viagem, dur(MIN_SEM), T(TX.onibus)) + '\n' + T(TX.vilaQ) + avisoTV(dd().dia), ops: [{ t: T(TX.ir), pri: true }, { t: T(TX.cancelar) }] });
         if (r !== 0) return;
         M.junto = null; M.forcaModo = 'onibus'; try { await cenaViagem(null, 'vila', MIN_SEM); } finally { M.forcaModo = null; }
         passar(MIN_SEM / 60); m.onde = 'casa'; m.vila = dd().dia; gravar();
@@ -838,7 +857,7 @@
       const d = dd(), I = info(), J = I && I.jogo; M.ocupado = true;
       try {
         const temJogo = J && J.dia === d.dia && !J.fora && d.hora <= J.h + 0.2;
-        const r = await card({ tit: T(TX.avancar), txt: temJogo ? t(TX.avancarJogo, hh(J.h)) : T(TX.avancarQ), ops: [{ t: T(TX.dormir), pri: !temJogo }, { t: T(TX.cancelar), pri: !!temJogo }] });
+        const r = await card({ tit: T(TX.avancar), txt: (temJogo ? t(TX.avancarJogo, hh(J.h)) : T(TX.avancarQ)) + avisoTV(dd().dia), ops: [{ t: T(TX.dormir), pri: !temJogo }, { t: T(TX.cancelar), pri: !!temJogo }] });
         if (r !== 0) return;
         await api.preto(true, 500); if (temJogo) multar(I); dormirAgora(); M.infoCache = info(); pintarHud(); await api.esperar(350);
         if (M.mapa) { await fechar(); M.ocupado = false; await abrirMapa(); } else await api.preto(false, 500);     // o mapa é refeito (dia e noite)
@@ -861,7 +880,7 @@
       const d = dd(), I = info(), J = I && I.jogo; if (!J || J.dia <= d.dia || I.ferias) return; M.ocupado = true;
       try {
         const n = J.dia - d.dia, quando = typeof Calendario !== 'undefined' ? Calendario.comAno(d, J.dia) : String(J.dia);
-        const r = await card({ tit: T(TX.irJogo), txt: t(TX.irJogoTxt, quando, J.adv, n), ops: [{ t: T(TX.irJogoVer), pri: true }, { t: T(TX.cancelar) }] });
+        const r = await card({ tit: T(TX.irJogo), txt: t(TX.irJogoTxt, quando, J.adv, n) + avisoTV(J.dia), ops: [{ t: T(TX.irJogoVer), pri: true }, { t: T(TX.cancelar) }] });
         if (r !== 0) return;
         let ok = false; try { ok = await Anuncios.filme(60, { nome: 'pular-para-o-jogo', tit: T(TX.irJogo), txt: T(TX.irJogoAd), fim: T(TX.irJogoFim) }); } catch (e) { console.warn('[Metrópole] anúncio:', e); }
         if (!ok || !S() || !S().dados) { await avisoCard(T(TX.irJogoSem), T(TX.irJogo)); return; }
@@ -1749,23 +1768,40 @@
       if (r2 === 0) { m.usa = v.id; gravar(); return; }
       if (r2 === 1) { const c = await card({ tit: T(TX.vCor), cores: true, ops: CORES_V.map((cor) => ({ cor })) }); if (c < 0) return; if (!pagar(PINTAR(v))) return semGrana(); m.veic[v.id] = CORES_V[c]; gravar(); await avisoCard(T(TX.vPintou)); }
     }
-    const rendaLote = (im) => Math.round(LOTES[im.lote] * RENDA_SEM * (im.par ? K_PAR : (NEGOCIOS.find((n) => n[0] === im.neg) || [0, 1])[1]) / 5) * 5;
+    const rendaLote = (im) => Math.round((LOTES[im.lote] || 22000) * RENDA_SEM * (im.par ? K_PAR : (NEGOCIOS.find((n) => n[0] === im.neg) || [0, 1])[1]) / 5) * 5;
     const nomeNeg = (im) => (im.par ? t(TX.nPar, T(TX[im.neg]), (PARES.find((p) => p[0] === im.par) || [0, ''])[1]) : T(TX[im.neg]));
     async function menuImob() {
       const m = mt(), d = dd(); m.casasTem = m.casasTem || [0];
-      const r0 = await card({ tit: t(TX.imobQ, d.fakes | 0), ops: [{ t: T(TX.iCasas) }, { t: t(TX.iLotes, m.imoveis.length) }, { t: T(TX.cancelar) }] });
+      // (8.0.11) os imóveis de renda (imoveisMetro.js): gerenciar o que já tem e o presente para quem namora
+      const IM = M.imoveis, nInv = IM ? IM.contaInvest() : m.imoveis.length, pp = IM ? IM.presentePossivel() : null;
+      const extra = [];
+      if (IM && IM.daqui().length) extra.push({ k: 'ger', o: { t: T(TX.iGerir), pri: true } });
+      if (pp) extra.push({ k: 'pres', o: { t: t(TX.iPresente, pp.nome), sub: T(TX[NEG_PAR[pp.id]]) } });
+      const r00 = await card({ tit: t(TX.imobQ, d.fakes | 0), ops: [{ t: T(TX.iCasas) }, { t: t(TX.iLotes, nInv) }].concat(extra.map((x) => x.o)).concat([{ t: T(TX.cancelar) }]) });
+      const ex = r00 >= 2 ? extra[r00 - 2] : null;
+      if (ex && ex.k === 'ger') { await IM.painel(); return; }
+      if (ex && ex.k === 'pres') {
+        const par = await IM.oferecerPresente(); if (!par) return;
+        if (M.cenas) { await api.preto(true, 450); await fechar(); }
+        if (!M.cenas) await cenaPresente(par);   // (sem o cenasMetro.js: a cena antiga, dentro da imobiliária; ela já soma a amizade)
+        let ok = false; try { ok = M.cenas ? await M.cenas.presente({ par, noite: dd().hora >= 18.5 || dd().hora < 5.6 }) : false; } catch (e) { console.warn('[Metrópole] presente:', e); }
+        if (M.cenas) try { api.Amizade.somar(par.id, ok ? 12 : 8); Espectros.mover('humilde', 3, 'presenteou quem ama'); } catch (er) { /* ok */ }
+        if (M.cenas) { M.ocupado = false; await abrirMapa(); M.ocupado = true; }
+        await avisoCard(t(TX.loteOk, nomeNeg({ par: par.id, neg: NEG_PAR[par.id] }))); return;
+      }
+      const r0 = r00 >= 2 ? -1 : r00;
       if (r0 === 0) {
         const r = await card({ tit: T(TX.iCasas), ops: CASAS.map((c, i) => ({ t: T(TX[c.k]), sub: m.casa === i ? T(TX.cMora) : m.casasTem.includes(i) ? T(TX.cMudar) : t(TX.fakes, c.preco), off: m.casa === i })).concat([{ t: T(TX.cancelar) }]) });
         if (r < 0 || r >= CASAS.length) return; if (!m.casasTem.includes(r)) { if (!pagar(CASAS[r].preco)) return semGrana(); m.casasTem.push(r); }
         m.casa = r; gravar(); await avisoCard(t(TX.cOk, T(TX[CASAS[r].k]))); return;
       }
       if (r0 !== 1) return;
-      const r = await card({ tit: t(TX.iLotes, m.imoveis.length), ops: LOTES.map((p, i) => { const im = m.imoveis.find((x) => x.lote === i && !x.cidade); return { t: t(TX.lote, i + 1), sub: im ? nomeNeg(im) + ' · ' + t(TX.loteRende, rendaLote(im)) : t(TX.fakes, p) + ' · ' + t(TX.loteRende, Math.round(p * RENDA_SEM / 5) * 5), off: !!im }; }).concat([{ t: T(TX.cancelar) }]) });
-      if (r < 0 || r >= LOTES.length || m.imoveis.length >= 5) return; if ((d.fakes | 0) < LOTES[r] && !d.devInfinito) return semGrana();
-      const par = parAtual(), lista = NEGOCIOS.map(([k2]) => ({ k: k2, par: null })); if (par && NEG_PAR[par.id] && !m.imoveis.some((x) => x.par === par.id)) lista.unshift({ k: NEG_PAR[par.id], par: par.id });
+      const r = await card({ tit: t(TX.iLotes, nInv), ops: LOTES.map((p, i) => { const im = m.imoveis.find((x) => x.lote === i && !x.cidade); return { t: t(TX.lote, i + 1), sub: im ? nomeNeg(im) + ' · ' + t(TX.loteRende, rendaLote(im)) : t(TX.fakes, p) + ' · ' + t(TX.loteRende, Math.round(p * RENDA_SEM / 5) * 5), off: !!im }; }).concat([{ t: T(TX.cancelar) }]) });
+      if (r < 0 || r >= LOTES.length || nInv >= 5) return; if ((d.fakes | 0) < LOTES[r] && !d.devInfinito) return semGrana();
+      const par = parAtual(), lista = NEGOCIOS.map(([k2]) => ({ k: k2, par: null })); if (!IM && par && NEG_PAR[par.id] && !m.imoveis.some((x) => x.par === par.id)) lista.unshift({ k: NEG_PAR[par.id], par: par.id });   // (8.0.11) com o imoveisMetro.js o presente tem opção própria
       const r2 = await card({ tit: T(TX.negQ), ops: lista.map((o, i) => ({ t: o.par ? t(TX.nPar, T(TX[o.k]), par.nome) : T(TX[o.k]), pri: !!o.par && i === 0 })).concat([{ t: T(TX.cancelar) }]) });
       if (r2 < 0 || r2 >= lista.length) return; if (!pagar(LOTES[r])) return semGrana();
-      const im = { lote: r, neg: lista[r2].k, par: lista[r2].par }; m.imoveis.push(im); if (!m.rendaDia) m.rendaDia = d.dia; gravar();
+      const im = { lote: r, neg: lista[r2].k, par: lista[r2].par }; if (IM) IM.norm(im); m.imoveis.push(im); if (!m.rendaDia) m.rendaDia = d.dia; gravar();
       if (im.par) await cenaPresente(par);
       await avisoCard(t(TX.loteOk, nomeNeg(im)) + '\n' + t(TX.loteRende, rendaLote(im)));
     }
@@ -1812,7 +1848,12 @@
     }
     function novoDia(I) {
       const m = mt(), d = dd(); m.ultDia = d.dia;
-      if (m.imoveis.length && d.dia - (m.rendaDia || d.dia) >= 7) { m.rendaDia = d.dia; const v = m.imoveis.reduce((a, im) => a + rendaLote(im), 0); d.fakes = (d.fakes | 0) + v; m.rendaAviso = (m.rendaAviso | 0) + v; }
+      if (m.imoveis.length && d.dia - (m.rendaDia || d.dia) >= 7) {
+        m.rendaDia = d.dia;
+        if (M.imoveis) { const R = M.imoveis.semana(); d.fakes = (d.fakes | 0) + R.tot; m.rendaAviso = (m.rendaAviso | 0) + R.tot; m.rendaRel = M.imoveis.textoRel(R); }   // (8.0.11) a semana de cada ponto
+        else { const v = m.imoveis.reduce((a, im) => a + rendaLote(im), 0); d.fakes = (d.fakes | 0) + v; m.rendaAviso = (m.rendaAviso | 0) + v; }
+      }
+      if (M.imoveis) M.imoveis.sortearEvento(d.dia);
       const valido = m.patro && d.dia <= (m.patro.ate | 0);
       if (!valido && !m.patroOferta && I && I.jogos >= 2 && d.dia - (m.patroDia || 0) >= 12 && typeof Marcas !== 'undefined' && typeof Calendario !== 'undefined') {
         const ids = Marcas.ids(), k = 1 + Math.min(1, (I.gols | 0) / 12);
@@ -1820,11 +1861,65 @@
       }
       const p = parAtual(); if (p && m.parceiro !== p.id && d.dia - (m.convidou || 0) >= 30) m.reconvidar = true;
     }
+
+    // ================================================================ (8.0.11) A TV CHAMA (o serieb.js decide; aqui o celular, a cena e o dia)
+    async function dadosTV(emi) {
+      const imp = await Fases.carregar('imprensa').catch(() => null); if (!imp) { M.tvFalhaAte = performance.now() + 30000; return null; }
+      const E = imp.EMISSORAS.find((e) => e.id === emi) || imp.EMISSORAS[0], rep = imp.REPORTERES.find((r) => r.emi === E.id) || imp.REPORTERES[0];
+      return { E, rep, programa: ((imp.PROGRAMAS || {})[E.id] || {}).nome || E.nome };
+    }
+    async function eventoTV() {
+      const sb = SB(); if (!sb || !sb.tv) return false;
+      const st = sb.tv.estado(), d = dd();
+      if ((st.marcado || st.pend) && M.tvFalhaAte && performance.now() < M.tvFalhaAte) return false;   // (o imprensa.js não veio: tenta de novo em 30 s)
+      if (st.marcado) {
+        const mk = st.marcado, passou = d.dia > mk.dia || (d.dia === mk.dia && d.hora >= mk.h + 1.5);
+        const I = info(), Jg = I && I.jogo;
+        if (!passou && d.dia === mk.dia && Jg && Jg.dia === d.dia && !Jg.fora) {   // caiu jogo no dia (copa sorteada depois): remarca sem punir
+          const D = await dadosTV(mk.emi); const nv = sb.tv.remarcar(); await avisoCard(nv ? t(TX.tvRemarcou, D ? D.programa : '', typeof Calendario !== 'undefined' ? Calendario.longo(d, nv.dia) : nv.dia) : t(TX.tvCancelou, D ? D.programa : '')); return true;
+        }
+        if (!passou && d.dia === mk.dia && d.hora < mk.h - 2.5 && mk.lembrou !== d.dia) { const D = await dadosTV(mk.emi); if (!D) return false; sb.tv.lembrou(d.dia); await avisoCard(t(TX.tvLembra, D.programa, hh(mk.h)), D.programa); return true; }
+        if (passou) { const D = await dadosTV(mk.emi); sb.tv.faltou(); await avisoCard(t(TX.tvFaltou, D ? D.programa : '')); return true; }
+        if (d.dia === mk.dia && d.hora >= mk.h - 2.5) {
+          const D = await dadosTV(mk.emi); if (!D) return false;
+          const r = await card({ tit: D.programa, txt: t(TX.tvHoje, D.programa, hh(mk.h)), ops: [{ t: T(TX.tvIr), pri: true }, { t: T(TX.tvNaoVou) }] });
+          if (r !== 0) { sb.tv.faltou(); await avisoCard(t(TX.tvFaltou, D.programa)); return true; }
+          await api.preto(true, 400); await fechar(); d.hora = Math.max(d.hora, mk.h);
+          let res = null; try { res = await sb.tv.programa(); } catch (e) { console.warn('[Metrópole] programa de TV:', e); }
+          d.hora = Math.max(d.hora, mk.h + 1.4); gravar();
+          M.ocupado = false; await abrirMapa(); M.ocupado = true; pintarHud();
+          if (res) { try { api.somDinheiro(); } catch (e) { /* nada */ } await avisoCard(t(TX.tvCache, res.cache)); }
+          return true;
+        }
+        return false;
+      }
+      if (st.pend && d.hora >= 8 && d.hora < 21) {
+        const p = st.pend, D = await dadosTV(p.emi); if (!D) return false;
+        const r = await card({ tit: T(TX.tvCel), txt: t(TX.tvMsg, D.programa, nomeJ()), ops: [{ t: T(TX.tvDescer), pri: true }, { t: T(TX.tvAgoraNao) }] });
+        if (r !== 0) { sb.tv.recusar(); return true; }
+        const dias = sb.tv.diasLivres().map((dia) => ({ dia, txt: typeof Calendario !== 'undefined' ? Calendario.longo(d, dia) : String(dia) }));
+        await api.preto(true, 400); await fechar();
+        let out = null; try { out = M.cenas ? await M.cenas.conviteTV({ motivo: p.motivo, adv: p.adv, tipo: p.tipo, emi: p.emi, rep: D.rep, programa: D.programa, emissora: D.E.nome, van: { cor: D.E.cor, cor2: D.E.cor2, txt: D.E.txt }, dias, h: sb.tv.H ? sb.tv.H[p.tipo] : (p.tipo === 'estudio' ? 21 : 19), hTxt: hh(sb.tv.H ? sb.tv.H[p.tipo] : (p.tipo === 'estudio' ? 21 : 19)), noite: d.hora >= 18 || d.hora < 6 }) : await conviteSoCartao(D, dias, sb.tv.H[p.tipo]); } catch (e) { console.warn('[Metrópole] convite da TV:', e); }
+        if (out && out.aceitou) sb.tv.aceitar(out.dia, D.rep.id); else sb.tv.recusar();
+        M.ocupado = false; await abrirMapa(); M.ocupado = true;
+        return true;
+      }
+      return false;
+    }
+    const nomeJ = () => { try { return PERSONAGEM.nome || ''; } catch (e) { return ''; } };
+    // sem o cenasMetro.js: o convite vira só cartão (aceitar e o dia)
+    async function conviteSoCartao(D, dias, h) {
+      if (!dias.length) return { aceitou: false };
+      const r = await card({ tit: D.programa, txt: t(TX.tvMsg, D.programa, nomeJ()), ops: [{ t: T(TX.tvIr), pri: true }, { t: T(TX.tvAgoraNao) }] }); if (r !== 0) return { aceitou: false };
+      const r2 = await card({ tit: D.programa, ops: dias.map((x) => ({ t: x.txt + ' · ' + hh(h) })) }); return { aceitou: true, dia: (dias[r2] || dias[0]).dia };
+    }
     // o que aparece no mapa quando ele está parado: a renda da semana, a proposta de patrocínio, o convite de novo, as férias
     async function eventosDoMapa(I) {
       const m = mt(), d = dd();
+      if (await eventoTV()) return;                                     // (8.0.11) a TV: o programa de hoje, o que ele perdeu, o convite novo
       if (m.multaAviso) { const v = m.multaAviso; m.multaAviso = 0; pintarHud(); await avisoCard(t(TX.multa, v), T(PT.estadio)); return; }
-      if (m.rendaAviso) { const v = m.rendaAviso; m.rendaAviso = 0; try { api.somDinheiro(); } catch (e) { /* nada */ } pintarHud(); await avisoCard(t(TX.renda, v), T(PT.imob)); return; }
+      if (m.rendaAviso) { const v = m.rendaAviso, rel = m.rendaRel; m.rendaAviso = 0; m.rendaRel = null; try { api.somDinheiro(); } catch (e) { /* nada */ } pintarHud(); await avisoCard(rel || t(TX.renda, v), T(PT.imob)); return; }
+      if (M.imoveis && m.imovEv) { if (await M.imoveis.mostrarEvento()) return; }   // (8.0.11) um imprevisto num dos pontos
       if (m.patroOferta) {
         const o = m.patroOferta; m.patroOferta = null; let tela = null, nome = o.id; try { tela = Marcas.cartao(o.id, 2); nome = Marcas.porId[o.id].nome; } catch (e) { /* sem marca */ }
         const r = await card({ tit: T(TX.pat1), tela, txt: t(TX.pat2, nome, o.gol, o.ass), ops: [{ t: T(TX.patSim), pri: true }, { t: T(TX.patNao) }] });
@@ -1943,6 +2038,10 @@
     try { Fases.carregar('lojasMetro').then((lm) => { if (lm && lm.criar) M.lojas = lm.criar({ K, sala, pronto, pxl, PISO, T, dd, mt, VEICULOS, modeloVeiculo, FN: FN_LOJA, PT, TXatend: TX.atend, semDe, varLoja: () => M.lojaVar || 'ger', varSalao: () => M.salaoVar || 'sal', FNprov: () => (M.roupas ? M.roupas.provador() : Promise.resolve()) }); }, (e) => console.warn('[Metrópole] lojasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as lojas novas:', e); }
     // (8.0.9) as três lojas de roupa (roupasMetro.js): o catálogo, o provador, as cores, o presente para quem foi junto, os clientes e o vendedor
     try { Fases.carregar('roupasMetro').then((rm) => { if (rm && rm.criar) M.roupas = rm.criar({ api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, criarPar, parCasa, raiz, OESTE, LESTE, NORTE, SUL }); }, (e) => console.warn('[Metrópole] roupasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as lojas de roupa:', e); }
+    // (8.0.11) os imóveis de renda (imoveisMetro.js): a semana de cada ponto, os imprevistos, o painel e o presente do par
+    try { Fases.carregar('imoveisMetro').then((im) => { if (im && im.criar) M.imoveis = im.criar({ api, t, card, avisoCard, mt, dd, pagar, gravar, pintarHud, parAtual, NEG_PAR, LOTES, RENDA_SEM, NEGOCIOS, K_PAR, PARES, nomeNeg, negNome: (k) => T(TX[k]), raiz }); }, (e) => console.warn('[Metrópole] imoveisMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os imóveis novos:', e); }
+    // (8.0.11) as cenas de rua (cenasMetro.js): o convite da TV na porta do prédio e a inauguração do negócio do par
+    try { Fases.carregar('cenasMetro').then((cm) => { if (cm && cm.criar) M.cenas = cm.criar({ api, T, t, card, criarPar }); }, (e) => console.warn('[Metrópole] cenasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as cenas de rua:', e); }
     // (8.0.10) os dois salões (salaoMetro.js): a cadeira, os 60 cortes, a cena do corte
     try { Fases.carregar('salaoMetro').then((sm) => { if (sm && sm.criar) M.salao = sm.criar({ api, M, T, t, dd, mt, card, pagar, gravar, raiz, NORTE, SUL }); }, (e) => console.warn('[Metrópole] salaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os salões:', e); }
     // (8.0.6) a vida dentro do CT (ctVida.js): os colegas, as falas, a sala de troféus e o refeitório com a cena de comer
