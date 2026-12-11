@@ -490,7 +490,7 @@
       return { onde: 'casa', ativ: 'casa' };
     }
     // o encontro de domingo (ou o de hoje, qualquer que seja): ela está se arrumando / fora
-    function encontroHoje() { const E = api.encontroMarcado && api.encontroMarcado(); return !!(E && !E.feito && E.dia === dia()); }
+    function encontroHoje() { const E = api.encontroMarcado && api.encontroMarcado(); return !!(E && E.dia === dia()); }   // (8.0.12) mesmo depois de começar (feito): senão, no domingo às 19h, a feira punha uma segunda Lúcia na rua durante o encontro
     // ---- para a porta da casa (cidade.js) e para o namoro.js: ela está em casa e acordada agora?
     //   null = em casa · 'dorme' · 'fora' · 'encontro'
     function luciaEmCasa() {

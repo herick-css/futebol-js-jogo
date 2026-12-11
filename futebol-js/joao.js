@@ -563,7 +563,11 @@
         await fala('joao', tt(X('Ei, ei... você tá namorando, esqueceu? Eu sou o amigo leal, não o vilão da novela. Bora como amigos, sempre.', 'Hey, hey... you’re in a relationship, remember? I’m the loyal friend, not the soap-opera villain. Let’s hang out as friends, always.', 'Eh, eh... estás de novia, ¿te olvidaste? Yo soy el amigo leal, no el villano de la novela. Como amigos, siempre.', 'Ehi, ehi... sei fidanzata, te lo sei dimenticato? Io sono l’amico leale, non il cattivo della telenovela. Da amici, sempre.', 'Hé, hé... tu es en couple, tu as oublié ? Moi, je suis l’ami fidèle, pas le méchant du feuilleton. Entre amis, toujours.')));
         return;
       }
-      const n = j.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', diaE = semP(proximoDomingo(), 8.25, 11), hoje = diaE === dia();   // (7.6.21) nem dia de jogo (a várzea joga domingo às 10h)
+      const n = j.encontros | 0, lugarE = ORDEM_ENC[n] || 'role'; let diaE = semP(proximoDomingo(), 8.25, 11);
+      let outroE = false; const pulouJogo = M.pulou, diaJogo = M.pulouDia;
+      for (let q = 0; q < 6 && api.outroEncontro && api.outroEncontro(diaE, 8.25, 11, 'joao'); q++) { outroE = true; diaE = semP(diaE + 7, 8.25, 11); }   // (8.0.12) nem em cima de outro encontro marcado
+      M.pulou = pulouJogo; M.pulouDia = diaJogo;
+      const hoje = diaE === dia();   // (7.6.21) nem dia de jogo (a várzea joga domingo às 10h)
       if (n === 0) await fala('joao', tt(X('Espera. Um encontro? Comigo? ...Calma, coração. Calma, narrador. SIM! Quer dizer... sim. Claro.', 'Wait. A date? With me? ...Easy, heart. Easy, commentator. YES! I mean... yes. Sure.', 'Espera. ¿Una cita? ¿Conmigo? ...Calma, corazón. Calma, narrador. ¡SÍ! Digo... sí. Claro.', 'Aspetta. Un appuntamento? Con me? ...Calma, cuore. Calma, telecronista. SÌ! Cioè... sì. Certo.', 'Attends. Un rendez-vous ? Avec moi ? ...Du calme, mon cœur. Du calme, commentateur. OUI ! Enfin... oui. Bien sûr.')));
       else await fala('joao', tt(X('De novo? Eu tô ficando mal-acostumado, hein. Adoro.', 'Again? I’m getting spoiled, huh. I love it.', '¿Otra vez? Me estoy malacostumbrando, ¿eh? Me encanta.', 'Di nuovo? Mi sto abituando male, eh. Adoro.', 'Encore ? Je vais prendre de mauvaises habitudes, hein. J’adore.')));
       const LUG = {
@@ -574,6 +578,7 @@
       };
       await fala('joao', tt(LUG[lugarE]));
       if (M.pulou) await fala('joao', api.avisoSemanaComJogo(M.pulouDia));         // (7.6.21) essa semana tem jogo: é na seguinte
+      if (outroE && api.avisoOutroEncontro) await fala('joao', api.avisoOutroEncontro(diaE));   // (8.0.12) pulou por causa de outro encontro: diz o dia
       if (hoje) await fala('joao', tt(X('E domingo é hoje! Ainda dá tempo!', 'And Sunday is today! There’s still time!', '¡Y el domingo es hoy! ¡Todavía hay tiempo!', 'E domenica è oggi! C’è ancora tempo!', 'Et dimanche, c’est aujourd’hui ! Il est encore temps !')));
       j.encontro = { lugar: lugarE, dia: diaE, hora: 9, feito: false }; api.mariposa(); api.gravar(dd().ponto || 'chegada'); mostrarMissaoJo();
     }
@@ -581,7 +586,7 @@
       const M2 = { feira: X('Missão: domingo às 9h, encontro com o João na barraca do pastel da feira.', 'Mission: Sunday at 9 AM, date with João at the pastel stand at the market.', 'Misión: domingo a las 9h, cita con João en el puesto de pastel de la feria.', 'Missione: domenica alle 9, appuntamento con João al banco del pastel al mercato.', 'Mission : dimanche à 9 h, rendez-vous avec João au stand de pastel du marché.'),
         pier: X('Missão: domingo às 9h, pescaria com o João na ponta do píer.', 'Mission: Sunday at 9 AM, fishing with João at the end of the pier.', 'Misión: domingo a las 9h, pesca con João en la punta del muelle.', 'Missione: domenica alle 9, pesca con João in fondo al pontile.', 'Mission : dimanche à 9 h, pêche avec João au bout du ponton.'),
         praca: X('Missão: domingo às 9h, encontro com o João num banco da praça.', 'Mission: Sunday at 9 AM, date with João on a bench in the square.', 'Misión: domingo a las 9h, cita con João en un banco de la plaza.', 'Missione: domenica alle 9, appuntamento con João su una panchina della piazza.', 'Mission : dimanche à 9 h, rendez-vous avec João sur un banc de la place.') };
-      return T(M2[E.lugar] || M2.feira);
+      return T(M2[E.lugar] || M2.feira) + (api.diaMissao ? api.diaMissao(E) : '');
     }
     function marcaDoEncontro(E) { const L0 = lugar(E.lugar === 'role' ? 'feira' : E.lugar); if (L0) api.definirMarca(L0.x, L0.z); }
     function mostrarMissaoJo() {

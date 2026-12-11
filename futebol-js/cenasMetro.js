@@ -51,6 +51,27 @@
     pEhSeu: X('É seu. Você sempre falou disso, e agora é de verdade.', 'It’s yours. You always talked about it, and now it’s real.', 'Es tuyo. Siempre hablaste de esto, y ahora es de verdad.', 'È tuo. Ne hai sempre parlato, e ora è vero.', 'C’est à toi. Tu en as toujours parlé, et maintenant c’est réel.'),
     pFim: X('Eu sei que você vai fazer dar certo.', 'I know you’ll make it work.', 'Sé que vas a hacer que funcione.', 'So che lo farai funzionare.', 'Je sais que tu vas en faire une réussite.'),
     pEspera: X('Espera...', 'Wait...', 'Espera...', 'Aspetta...', 'Attends...'),
+    // (8.0.12) o convite para morar junto (na calçada do prédio novo)
+    mPredio: X('Esse é o meu cantinho aqui na cidade grande.', 'This is my little place here in the big city.', 'Este es mi rinconcito aquí en la ciudad grande.', 'Questo è il mio angolino qui nella grande città.', 'Voici mon petit coin ici, dans la grande ville.'),   // (neutro: vale para a casa do clube e para as que ele comprou)
+    mFalta: X('Só que lá dentro ainda tá faltando uma coisa...', 'But there’s still something missing in there...', 'Pero allá adentro todavía falta algo...', 'Però lì dentro manca ancora una cosa...', 'Mais là-dedans, il manque encore quelque chose...'),
+    mOque: X('Faltando o quê?', 'Missing what?', '¿Qué falta?', 'Manca cosa?', 'Il manque quoi ?'),
+    mChave: X('Você. Essa chave é sua. Vem morar comigo?', 'You. This key is yours. Will you move in with me?', 'Tú. Esta llave es tuya. ¿Vienes a vivir conmigo?', 'Tu. Questa chiave è tua. Vieni a vivere con me?', 'Toi. Cette clé est à toi. Tu viens vivre avec moi ?'),
+    mFim: X('Então a casa é sua também.', 'Then this place is yours too.', 'Entonces la casa también es tuya.', 'Allora la casa è anche tua.', 'Alors la maison est à toi aussi.'),   // (neutro: quem recebe é o par)
+  };
+  // (8.0.12) a resposta de cada um ao convite para morar junto (o nome do jogador não entra; o "|" é do gênero do JOGADOR)
+  const MORA = {
+    lucia: [X('Morar com você?! Ai... sim! Mil vezes sim!', 'Live with you?! Oh... yes! A thousand times yes!', '¡¿Vivir contigo?! Ay... ¡sí! ¡Mil veces sí!', 'Vivere con te?! Oddio... sì! Mille volte sì!', 'Vivre avec toi ?! Oh... oui ! Mille fois oui !'),
+      X('Só tem um detalhe: o Grão vem junto, tá? Ele já é de casa.', 'Just one detail: Grão comes too, okay? He’s already family.', 'Solo un detalle: Grão viene también, ¿sí? Ya es de la casa.', 'Solo un dettaglio: Grão viene con me, ok? È già di famiglia.', 'Juste un détail : Grão vient aussi, d’accord ? Il est déjà de la famille.')],
+    carla: [X('Uma chave... pra mim? Faz tanto tempo que ninguém me espera em casa.', 'A key... for me? It’s been so long since anyone waited for me at home.', '¿Una llave... para mí? Hace tanto que nadie me espera en casa.', 'Una chiave... per me? È da tanto che nessuno mi aspetta a casa.', 'Une clé... pour moi ? Ça fait si longtemps que personne ne m’attend à la maison.'),
+      X('Eu topo. E a cozinha é minha, combinado? Pizza de domingo nunca mais falta.', 'I’m in. And the kitchen is mine, deal? We’ll never go without Sunday pizza again.', 'Me apunto. Y la cocina es mía, ¿trato? La pizza del domingo no falta nunca más.', 'Ci sto. E la cucina è mia, d’accordo? La pizza della domenica non mancherà mai più.', 'Je suis partante. Et la cuisine est à moi, d’accord ? Plus jamais de dimanche sans pizza.')],
+    cadu: [X('Sério?! Eu vou ter a minha própria cópia da chave?!', 'Seriously?! I get my own copy of the key?!', '¡¿En serio?! ¡¿Voy a tener mi propia copia de la llave?!', 'Davvero?! Avrò la mia copia della chiave?!', 'Sérieux ?! J’aurai mon propre double de la clé ?!'),
+      X('Já vou separar uma gaveta pras minhas coisas. E a geladeira eu organizo!', 'I’m already picking a drawer for my stuff. And I’ll organize the fridge!', 'Ya voy a separar un cajón para mis cosas. ¡Y la heladera la ordeno yo!', 'Mi prendo subito un cassetto per le mie cose. E il frigo lo sistemo io!', 'Je réserve déjà un tiroir pour mes affaires. Et le frigo, c’est moi qui le range !')],
+    joao: [X('Atenção, torcida: a gente vai morar junto! E a resposta é SIM!', 'Attention, fans: we’re moving in together! And the answer is YES!', 'Atención, hinchada: ¡vamos a vivir juntos! ¡Y la respuesta es SÍ!', 'Attenzione, tifosi: andiamo a vivere insieme! E la risposta è SÌ!', 'Attention, supporters : on emménage ensemble ! Et la réponse est OUI !'),
+      X('Eu levo o rádio e a coleção de camisas. O sofá é nosso.', 'I’ll bring the radio and the jersey collection. The couch is ours.', 'Yo llevo la radio y la colección de camisetas. El sofá es nuestro.', 'Io porto la radio e la collezione di maglie. Il divano è nostro.', 'J’apporte la radio et la collection de maillots. Le canapé est à nous.')],
+    rosa: [X('Eu cuido de todo mundo... e agora alguém quer cuidar de mim também.', 'I take care of everyone... and now someone wants to take care of me too.', 'Yo cuido de todo el mundo... y ahora alguien quiere cuidarme a mí también.', 'Io mi prendo cura di tutti... e ora qualcuno vuole prendersi cura anche di me.', 'Je prends soin de tout le monde... et maintenant quelqu’un veut prendre soin de moi aussi.'),
+      X('Sim, eu aceito. E a caixinha de primeiros socorros vem junto.', 'Yes, I accept. And the first-aid kit comes too.', 'Sí, acepto. Y el botiquín viene conmigo.', 'Sì, accetto. E la cassetta del pronto soccorso viene con me.', 'Oui, j’accepte. Et la trousse de secours vient avec moi.')],
+    julia: [X('Morar junto? Na cidade grande? Bora!|Morar junto? Na cidade grande? Bora!', 'Move in together? In the big city? Let’s go!|Move in together? In the big city? Let’s go!', '¿Vivir juntos? ¿En la ciudad grande? ¡Vamos!|¿Vivir juntas? ¿En la ciudad grande? ¡Vamos!', 'Vivere insieme? Nella grande città? Andiamo!|Vivere insieme? Nella grande città? Andiamo!', 'Vivre ensemble ? Dans la grande ville ? C’est parti !|Vivre ensemble ? Dans la grande ville ? C’est parti !'),
+      X('Eu levo a bola, você leva o resto. E a sala vira campinho no domingo!', 'I bring the ball, you bring the rest. And the living room becomes a pitch on Sundays!', 'Yo llevo la pelota, tú llevas el resto. ¡Y la sala es canchita el domingo!', 'Io porto il pallone, tu porti il resto. E la domenica il soggiorno diventa un campetto!', 'J’apporte le ballon, tu apportes le reste. Et le salon devient un terrain le dimanche !')],
   };
   // o letreiro de cada negócio do par (nome próprio: o idioma muda o jeito de dizer)
   const LETREIRO = {
@@ -334,9 +355,9 @@
         esconderFala();
         // 4. o abraço: o par corre até ele, os dois de frente, os braços em volta
         const ang = yawPara(J.x - P.x, J.z - P.z), dist = Math.hypot(J.x - P.x, J.z - P.z), ux = (J.x - P.x) / dist, uz = (J.z - P.z) / dist;
-        await api.andar(P, [[J.x - ux * 0.42, J.z - uz * 0.42]], 2.4).catch(() => {});
+        await api.andar(P, [[J.x - ux * 0.56 - uz * 0.12, J.z - uz * 0.56 + ux * 0.12]], 2.4).catch(() => {});   // (8.0.12) ABRACO_D 0,56 e um pouco de lado: as cabeças passam uma ao lado da outra
         P.yaw = P.yawAlvo = ang; J.yaw = J.yawAlvo = ang + Math.PI;
-        const abraco = (z) => (A, m) => { m.bracoE.rotation.set(0.4, 0, z); m.bracoD.rotation.set(-0.4, 0, z); if (typeof usarCotovelo === 'function') { usarCotovelo(m.bracoE, -1.4, 0); usarCotovelo(m.bracoD, 1.4, 0); } };   // os braços em volta (o antebraço dobra para dentro)
+        const abraco = (z) => (A, m) => { const ax = z > 1.5 ? 0.55 : 0.4; m.bracoE.rotation.set(ax, 0, z); m.bracoD.rotation.set(-ax, 0, z); if (typeof usarCotovelo === 'function') { usarCotovelo(m.bracoE, -1.4, 0); usarCotovelo(m.bracoD, 1.4, 0); } };   // os braços em volta (o antebraço dobra para dentro)
         P.poseFn = abraco(1.7); J.poseFn = abraco(1.05);   // o par por cima dos ombros, o jogador na cintura (os antebraços não se cruzam)
         const mx = (J.x + P.x) / 2, mz = (J.z + P.z) / 2;
         { let qx = -uz, qz = ux; if (qz < 0) { qx = -qx; qz = -qz; } cam({ px: mx + qx * 2.7 - ux * 0.5, py: 1.45, pz: mz + qz * 2.7 - uz * 0.5, tx: mx, ty: 0.95, tz: mz }); }   // (um pouco para o lado do par: o rosto do jogador aparece por cima do ombro)   // de lado (os dois de perfil), sempre do lado da rua
@@ -350,6 +371,70 @@
         cam({ px: 0.4, py: 2.3, pz: 6.2, tx: 0, ty: 2.2, tz: -2.6 }); await api.esperar(1300);
         await api.preto(true, 500); ok = true;
       } catch (e) { console.warn('[Cenas] presente:', e); try { await api.preto(true, 200); } catch (e2) { /* nada */ } }
+      await sairRua(X0);
+      return ok;
+    }
+    // ================================================================ (8.0.12) O CONVITE PARA MORAR JUNTO (pedido do Herick)
+    //   Na calçada do prédio novo: o par veio conhecer o lugar. O jogador mostra o prédio, tira a chave do bolso e estende: "Vem morar
+    //   comigo?". O par leva as mãos à boca, pula, corre para o abraço e responde do seu jeito. o = { par: { id, nome }, noite }.
+    const tapaBoca = (A, m) => { braco(m.bracoE, 1.95, -0.45, 0.85); braco(m.bracoD, 1.95, 0.45, 0.85); };   // as mãos na boca (a mesma conta das mãos nos olhos, um pouco mais baixa)
+    const ofereceChave = (A, m) => { braco(m.bracoD, 1.25, 0.12, 0.35); };                                  // o braço direito estendido para o par, na altura do peito
+    function chaveMesh() {
+      const G = new api.Geo(); G.box(0.09, 0.09, 0.02, '#f2cf5a', 0, 0, 0); G.box(0.03, 0.03, 0.024, '#2a2a2e', 0, 0.03, 0); G.box(0.022, 0.15, 0.02, '#f2cf5a', 0, -0.15, 0); G.box(0.045, 0.02, 0.02, '#f2cf5a', 0.03, -0.13, 0); G.box(0.035, 0.02, 0.02, '#f2cf5a', 0.025, -0.2, 0);
+      const g = new THREE.Group(), mm = G.malha(api.MAT); mm.position.set(0.01, -0.33, 0); g.add(mm); return g;   // a argola dentro do punho (a mão vai de 0,19 a 0,35 do cotovelo) e a haste saindo dele   // na ponta da mão (presa no antebraço)
+    }
+    async function moraJunto(o) {
+      const p = o.par, fe = p.id !== 'cadu' && p.id !== 'joao';
+      const X0 = await entrarRua({ tipo: 'predio', noite: o.noite }), { s, J } = X0;
+      let ok = false, chave = null;
+      try {
+        const P = C.criarPar(p); X0.atores.push(P); P.tipo = 'cena';
+        s.falantesExtra.cPar = { A: P, nome: p.nome, voz: fe ? 0 : 3 };
+        // 1. os dois na calçada, olhando o prédio
+        J.x = -0.45; J.z = -0.35; J.y = 0; J.yaw = J.yawAlvo = NORTE; P.x = 0.55; P.z = -0.3; P.y = 0; P.yaw = P.yawAlvo = NORTE;
+        cam({ px: -3.6, py: 2.4, pz: 5.4, tx: 0.2, ty: 2.6, tz: -2.6 });   // de baixo: o prédio, a portaria, os dois na frente
+        await api.preto(false, 500); await api.esperar(500);
+        const mx = (J.x + P.x) / 2, mz = (J.z + P.z) / 2, camDois = { px: mx - 0.3, py: 1.7, pz: mz + 3.1, tx: mx + 0.1, ty: 1.4, tz: mz - 0.2 };
+        J.yawAlvo = yawPara(P.x - J.x, P.z - J.z + 0.7); P.yawAlvo = yawPara(J.x - P.x, J.z - P.z + 0.7); await api.esperar(350);   // um de frente para o outro, abertos para a câmera
+        cam(camDois);
+        await api.fala('jog', T(TX.mPredio));
+        await api.fala('jog', T(TX.mFalta));
+        await api.fala('cPar', T(TX.mOque));
+        esconderFala();
+        // 2. a chave (close nas mãos e nos rostos)
+        chave = chaveMesh(); const ant = J.m.bracoD.cotovelo || J.m.bracoD; ant.add(chave); J.poseFn = ofereceChave;
+        J.yawAlvo = yawPara(P.x - J.x, P.z - J.z); P.yawAlvo = yawPara(J.x - P.x, J.z - P.z);   // de frente um para o outro: o braço com a chave aparece de perfil
+        cam({ px: mx + 0.1, py: 1.4, pz: mz + 2.3, tx: mx, ty: 1.25, tz: mz });
+        await api.esperar(500);
+        await api.fala('jog', T(TX.mChave));
+        esconderFala();
+        // 3. a reação: as mãos na boca, depois os pulos
+        J.poseFn = null; soltaBracos(J); if (chave.parent) chave.parent.remove(chave);   // ele recolhe o braço (a chave já foi entregue): não encosta nela
+        P.poseFn = tapaBoca; cam(camDois); await api.esperar(900);
+        const falas = MORA[p.id] || MORA.lucia;
+        await api.fala('cPar', T(falas[0]));
+        P.poseFn = (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; const k = Math.sin(A.tT * 6) * 0.2; braco(m.bracoE, 2.85 + k, 0.3, 0); braco(m.bracoD, 2.85 - k, -0.3, 0); A.y = Math.abs(Math.sin(A.tT * 6.5)) * 0.32; };
+        await api.esperar(1100); P.poseFn = null; P.y = 0; soltaBracos(P);
+        // 4. o abraço (a mesma conta da inauguração: o par por cima dos ombros, o jogador na cintura)
+        const ang = yawPara(J.x - P.x, J.z - P.z), dist = Math.hypot(J.x - P.x, J.z - P.z) || 1, ux = (J.x - P.x) / dist, uz = (J.z - P.z) / dist;
+        await api.andar(P, [[J.x - ux * 0.56 - uz * 0.12, J.z - uz * 0.56 + ux * 0.12]], 2.2).catch(() => {});   // (ABRACO_D 0,56, um pouco de lado)
+        P.yaw = P.yawAlvo = ang; J.yaw = J.yawAlvo = ang + Math.PI;
+        const abraco = (z) => (A, m) => { const ax = z > 1.5 ? 0.55 : 0.4; m.bracoE.rotation.set(ax, 0, z); m.bracoD.rotation.set(-ax, 0, z); if (typeof usarCotovelo === 'function') { usarCotovelo(m.bracoE, -1.4, 0); usarCotovelo(m.bracoD, 1.4, 0); } };
+        P.poseFn = abraco(1.7); J.poseFn = abraco(1.05);
+        const hx = (J.x + P.x) / 2, hz = (J.z + P.z) / 2; cam({ px: hx - 0.5, py: 1.45, pz: hz + 2.7, tx: hx, ty: 0.95, tz: hz });   // de lado, do lado da rua
+        await api.esperar(1300);
+        await api.fala('cPar', T(falas[1]));
+        P.poseFn = null; J.poseFn = null; soltaBracos(P); soltaBracos(J); await api.esperar(200);
+        await api.fala('jog', T(TX.mFim));
+        esconderFala();
+        // 5. os dois entram juntos na portaria
+        J.yawAlvo = P.yawAlvo = NORTE;
+        cam({ px: -3.6, py: 2.4, pz: 5.4, tx: 0.2, ty: 2.2, tz: -2.6 });
+        const e1 = api.andar(J, [[-0.35, -2.2]], 1.1), e2 = api.andar(P, [[0.35, -2.2]], 1.1);
+        await Promise.race([Promise.all([e1.catch(() => {}), e2.catch(() => {})]), api.esperar(2600)]);
+        await api.preto(true, 500); ok = true;
+      } catch (e) { console.warn('[Cenas] morar junto:', e); try { await api.preto(true, 200); } catch (e2) { /* nada */ } }
+      if (chave && chave.parent) chave.parent.remove(chave); if (chave) chave.traverse(o => { if (o.geometry) o.geometry.dispose(); });
       await sairRua(X0);
       return ok;
     }
@@ -381,7 +466,7 @@
       return { parar: () => { vivo = false; }, soltar: () => { vivo = false; if (solto) return; solto = true; try { if (im.parent) im.parent.remove(im); if (im.dispose) im.dispose(); im.geometry.dispose(); im.material.dispose(); } catch (e) { /* nada */ } } };   // (soltar, na saída da rua: dispose tira os buffers de instância da GPU)
     }
 
-    return { conviteTV, presente, LETREIRO, VISUAL, _montarRua: montarRua };
+    return { conviteTV, presente, moraJunto, LETREIRO, VISUAL, _montarRua: montarRua };
   }
 
   window.FutebolJS.registrarFase({ id: 'cenasMetro', nome: 'As cenas de rua da cidade grande', nucleoMinimo: '8.0.11', iniciar: async () => {}, criar, _tx: TX });

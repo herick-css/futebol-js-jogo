@@ -829,7 +829,11 @@
         await fala('cadu', tt(X('Você tá namorando, {0}... Eu não quero atrapalhar ninguém. Mas fico feliz que você pensou em mim. De verdade.', 'You’re seeing someone, {0}... I don’t want to get in anyone’s way. But I’m glad you thought of me. Really.', 'Estás de novio, {0}... No quiero molestar a nadie. Pero me alegra que pensaras en mí. De verdad.|Estás de novia, {0}... No quiero molestar a nadie. Pero me alegra que pensaras en mí. De verdad.', 'Stai con qualcuno, {0}... Non voglio mettermi in mezzo. Ma sono contento che tu abbia pensato a me. Davvero.', 'Tu sors avec quelqu’un, {0}... Je ne veux gêner personne. Mais je suis content que tu aies pensé à moi. Vraiment.')));
         return;
       }
-      const n = c.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', diaE = proximoDia(DS_ENC[lugarE], HORA_ENC[lugarE]), hoje = diaE === dia();
+      const n = c.encontros | 0, lugarE = ORDEM_ENC[n] || 'role'; let diaE = proximoDia(DS_ENC[lugarE], HORA_ENC[lugarE]);
+      let outroE = false; const pulouJogo = M.pulou, diaJogo = M.pulouDia;
+      for (let q = 0; q < 6 && api.outroEncontro && api.outroEncontro(diaE, HORA_ENC[lugarE] - 0.75, HORA_ENC[lugarE] + 2, 'cadu'); q++) { outroE = true; let n2 = diaE + 7; for (const C of [c.convite30, c.convite60, c.convite100]) if (C && C.dia === n2) n2 += 7; diaE = semP(n2, HORA_ENC[lugarE] - 0.75, HORA_ENC[lugarE] + 2); }
+      M.pulou = pulouJogo; M.pulouDia = diaJogo;   // (8.0.12) nem em cima de outro encontro marcado
+      const hoje = diaE === dia();
       if (n === 0) {
         await fala('cadu', tt(X('Um encontro? Comigo? ...Ninguém nunca me chamou pra sair. Desculpa, eu tô vermelho, né? Sim. Sim! Eu quero.', 'A date? With me? ...Nobody’s ever asked me out to anything. Sorry, I’m turning red, aren’t I? Yes. Yes! I want to.', '¿Una cita? ¿Conmigo? ...Nadie me invitó nunca a nada. Perdón, me puse colorado, ¿no? Sí. ¡Sí! Quiero.', 'Un appuntamento? Con me? ...Nessuno mi ha mai invitato a niente. Scusa, sono diventato rosso, vero? Sì. Sì! Lo voglio.', 'Un rendez-vous ? Avec moi ? ...Personne ne m’a jamais invité nulle part. Pardon, je rougis, hein ? Oui. Oui ! Je veux bien.')));
         api.mariposa();
@@ -842,6 +846,7 @@
       };
       await fala('cadu', tt(LUG[lugarE]));
       if (M.pulou) await fala('cadu', api.avisoSemanaComJogo(M.pulouDia));          // (7.6.21) essa semana tem jogo: é na seguinte
+      if (outroE && api.avisoOutroEncontro) await fala('cadu', api.avisoOutroEncontro(diaE));   // (8.0.12) pulou por causa de outro encontro: diz o dia
       if (hoje) await fala('cadu', tt(X('...E é hoje! Ainda dá tempo.', '...And it’s today! There’s still time.', '...¡Y es hoy! Todavía hay tiempo.', '...Ed è oggi! C’è ancora tempo.', '...Et c’est aujourd’hui ! On a encore le temps.')));
       c.encontro = { lugar: lugarE, dia: diaE, hora: HORA_ENC[lugarE], feito: false }; mudouAgenda(); gravar(); mostrarMissaoC();
     }
@@ -849,7 +854,7 @@
       const M2 = { pier: X('Missão: sábado às 17h, encontro com o Cadu na ponta do píer.', 'Mission: Saturday at 5 PM, date with Cadu at the end of the pier.', 'Misión: sábado a las 17h, cita con Cadu en la punta del muelle.', 'Missione: sabato alle 17, appuntamento con Cadu in fondo al pontile.', 'Mission : samedi à 17 h, rendez-vous avec Cadu au bout du ponton.'),
         casa: X('Missão: domingo às 19h, jantar na casa do Cadu.', 'Mission: Sunday at 7 PM, dinner at Cadu’s house.', 'Misión: domingo a las 19h, cena en la casa de Cadu.', 'Missione: domenica alle 19, cena a casa di Cadu.', 'Mission : dimanche à 19 h, dîner chez Cadu.'),
         deque: X('Missão: sexta às 20h, encontro com o Cadu no deque do lago.', 'Mission: Friday at 8 PM, date with Cadu on the lake dock.', 'Misión: viernes a las 20h, cita con Cadu en el terraza del lago.', 'Missione: venerdì alle 20, appuntamento con Cadu sulla piattaforma del lago.', 'Mission : vendredi à 20 h, rendez-vous avec Cadu sur le terrasse du lac.') };
-      return T(M2[E.lugar] || M2.pier);
+      return T(M2[E.lugar] || M2.pier) + (api.diaMissao ? api.diaMissao(E) : '');
     }
     const ehMissaoC = (t) => !!t && /Cadu/.test(t);
     function marcaDoEncontro(E) { if (E.lugar === 'casa') { const Pc = portaC(); if (Pc) api.definirMarca(Pc.C.sx, Pc.C.sz); return; } const L0 = lugar(LUGAR_ENC[E.lugar] || 'encPier'); if (L0) api.definirMarca(L0.x, L0.z); }
@@ -895,7 +900,7 @@
         const av = avisoP(); if (C) api.mensagemCelular(nomeC(), tt(deNovo) + av); else api.mensagemCelular(nomeC(), tt(txt1), tt(txt2) + av);
         return true;
       };
-      const proxDs = (alvo, min, h0, h1) => { let k = (alvo - ds() + 7) % 7; if (k < (min || 1)) k += 7; let n = hoje + k; if (c.encontro && !c.encontro.feito && c.encontro.dia === n) n += 7; return h0 == null ? n : semP(n, h0, h1); };
+      const proxDs = (alvo, min, h0, h1) => { let k = (alvo - ds() + 7) % 7; if (k < (min || 1)) k += 7; let n = hoje + k; if (c.encontro && !c.encontro.feito && c.encontro.dia === n) n += 7; if (h0 == null) return n; n = semP(n, h0, h1); for (let q = 0; q < 6 && api.outroEncontro && api.outroEncontro(n, h0, h1, 'cadu100'); q++) n = semP(n + 7, h0, h1); return n; };   // (8.0.12) nem em cima de outro encontro marcado
       if (convite('convite30', 'cena30', 30, 16, () => proxDs(5, 1, 14.3, 16),
         X('Oi, {0}. É o Cadu. Tem uma coisa que eu nunca mostrei pra ninguém e queria mostrar pra você.', 'Hi, {0}. It’s Cadu. There’s something I’ve never shown anyone and I’d like to show you.', 'Hola, {0}. Soy Cadu. Hay algo que nunca le mostré a nadie y quería mostrártelo.', 'Ciao, {0}. Sono Cadu. C’è una cosa che non ho mai mostrato a nessuno e vorrei mostrarla a te.', 'Salut, {0}. C’est Cadu. Il y a un truc que je n’ai jamais montré à personne et je voudrais te le montrer.'),
         X('Sábado, 15h, no meu banco da praça? O da beira da avenida.', 'Saturday, 3 PM, on my bench in the square? The one by the avenue.', '¿Sábado, 15h, en mi banco de la plaza? El que está junto a la avenida.', 'Sabato, alle 15, sulla mia panchina in piazza? Quella sul bordo del viale.', 'Samedi, 15 h, sur mon banc de la place ? Celui au bord de l’avenue.'),

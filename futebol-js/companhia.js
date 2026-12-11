@@ -221,21 +221,45 @@
     // ---- o BALÃO: não para o jogo; o boneco gesticula enquanto ele está na tela
     function estilo() {
       if (document.getElementById('cpCss')) return; const st = document.createElement('style'); st.id = 'cpCss';
-      st.textContent = '#cpFala{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:16;max-width:min(560px,calc(100vw - 24px));box-sizing:border-box;padding:8px 12px 9px;background:#14202e;border:3px solid #f2c230;box-shadow:0 4px 0 rgba(0,0,0,.4);color:#f4f4ec;font:600 14px/1.35 var(--font-body,sans-serif);pointer-events:none;transition:opacity .25s}'
+      st.textContent = '#cpFala{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;top:calc(64px + env(safe-area-inset-top,0px));z-index:16;max-width:min(560px,calc(100vw - 24px));box-sizing:border-box;padding:8px 12px 9px;background:#14202e;border:3px solid #f2c230;box-shadow:0 4px 0 rgba(0,0,0,.4);color:#f4f4ec;font:600 14px/1.35 var(--font-body,sans-serif);pointer-events:none;transition:opacity .25s}'
         + '#cpFala b{display:block;font:700 12px/1.2 var(--font-display,monospace);letter-spacing:.06em;text-transform:uppercase;color:#f2c230;margin-bottom:2px}#cpFala.some{opacity:0}'
         + '@media (max-height:420px){#cpFala{top:calc(52px + env(safe-area-inset-top,0px));font-size:13px;padding:6px 10px}}';
       document.head.appendChild(st);
     }
     function dizer(ev, args, A) { return mostrar(linha(ev, ...(args || [])), A); }
+    const PAINEIS = '#mtCard, #pmP, #imP, #rmP';
+    const painelAberto = () => !!document.querySelector(PAINEIS);   // (8.0.12) cartão, lojinha do píer, imobiliária, loja e salão: o balão ficaria atrás deles
     function mostrar(txt, A) {
       if (!txt) return '';
+      if (painelAberto()) { V.adiado = { txt, A }; return txt; }   // (8.0.12) com um painel aberto, a fala espera ele fechar
+      V.topoFala = 0;
       estilo(); let el = document.getElementById('cpFala'); if (!el) { el = document.createElement('div'); el.id = 'cpFala'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); (document.getElementById('raizJogo') || document.body).appendChild(el); }
       el.innerHTML = ''; const b = document.createElement('b'); b.textContent = nome(); el.appendChild(b); el.appendChild(document.createTextNode(txt)); el.classList.remove('some');
       const quem = A || V.A, seg = clamp(2.2 + txt.length * 0.045, 3, 6.5); if (quem) quem.fala = true;
-      clearTimeout(V.tmFala); V.tmFala = setTimeout(() => { el.classList.add('some'); if (quem) quem.fala = false; setTimeout(() => { if (el.classList.contains('some')) el.remove(); }, 300); }, seg * 1000);
+      lugarBalao(el); clearInterval(V.tmLugar); V.tmLugar = setInterval(() => { if (!el.isConnected) { clearInterval(V.tmLugar); return; } if (painelAberto()) { calar(); return; } lugarBalao(el); }, 500);   // um painel abriu por cima: a fala sai
+      clearTimeout(V.tmFala); V.tmFala = setTimeout(() => { el.classList.add('some'); if (quem) quem.fala = false; setTimeout(() => { if (el.classList.contains('some')) { el.remove(); clearInterval(V.tmLugar); } }, 300); }, seg * 1000);
       return txt;
     }
-    function calar() { clearTimeout(V.tmFala); const el = document.getElementById('cpFala'); if (el) el.remove(); if (V.A) V.A.fala = false; }
+    // (8.0.12) o balão não disputa lugar com a HUD: desce para baixo do que estiver na metade de cima da tela e na mesma faixa (o recado e a
+    //   barra de tensão da pesca, o quadro de informações, o relógio...). Refeito a cada 0,5 s enquanto ele está na tela (a HUD muda).
+    function lugarBalao(el) {
+      const H = window.innerHeight || 540;
+      el.style.top = ''; const r0 = el.getBoundingClientRect(), x0 = r0.left - 6, x1 = r0.right + 6; let topo = r0.top;
+      const lista = document.querySelectorAll('#raizJogo > *, #pmHud > *, #mtHud > *, #hud > *');
+      for (let volta = 0; volta < 3; volta++) {
+        let mudou = false; const y0 = topo, y1 = topo + r0.height;
+        for (const e of lista) {
+          if (e === el || e.id === 'cpFala' || e.tagName === 'CANVAS' || e.id === 'pmHud' || e.id === 'mtHud' || e.id === 'hud' || e.id === 'dialogo' || e.id === 'escolha') continue;
+          const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.height > H * 0.6 || r.top > H * 0.5) continue;
+          const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.3) continue;   // (o que está sumindo não empurra)
+          if (r.right > x0 && r.left < x1 && r.bottom > y0 && r.top < y1) { topo = Math.max(topo, r.bottom + 6); mudou = true; }
+        }
+        if (!mudou) break;
+      }
+      topo = Math.max(Math.min(topo, H - r0.height - 90), V.topoFala || 0); V.topoFala = topo;   // durante a mesma fala o balão só desce (não fica pulando quando o recado entra e sai)
+      if (topo > r0.top + 0.5) el.style.top = Math.round(topo) + 'px';
+    }
+    function calar() { V.adiado = null; clearTimeout(V.tmFala); clearInterval(V.tmLugar); const el = document.getElementById('cpFala'); if (el) el.remove(); if (V.A) V.A.fala = false; }
 
     // ---- o ATOR (para a marina e para os lugares)
     function criarAtor(prova) { const p = par(); if (!p) return null; let A = null; try { A = C.criarPar(p, prova); } catch (e) { console.warn('[Companhia] ator:', e); return null; } A.tipo = 'comp'; A.vel = 1.6; const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra[V.fid] = { A, nome: p.nome, voz: p.id === 'cadu' || p.id === 'joao' ? 3 : 0 }; return A; }
@@ -272,6 +296,21 @@
       const out = []; let ax = x0, az = z0, k = 0; while (k < cs.length) { let far = k; for (let q = Math.min(cs.length - 1, k + 40); q > k; q--) if (vista(ax, az, cs[q].x, cs[q].z)) { far = q; break; } out.push(cs[far]); ax = cs[far].x; az = cs[far].z; k = far + 1; }
       return out;
     }
+    // (8.0.12) uma grade só para quem chama (a rotina de quem mora junto, em casa): não mexe na do acompanhante. bloq = { x, z, r }: um
+    //   círculo que conta como ocupado só nesta busca (o jogador parado no caminho)
+    function navPara(R) {
+      const ant = V.nav; montarNav(R); const N = V.nav; V.nav = ant;
+      const com = (fn) => { const a = V.nav; V.nav = N; try { return fn(); } finally { V.nav = a; } };
+      return {
+        livre: (x, z) => com(() => livreEm(...celDe(x, z))),
+        pontoLivre: (x, z) => com(() => { const c = maisPerto(...celDe(x, z)); return c ? { x: N.x0 + c[0] * CEL, z: N.z0 + c[1] * CEL } : null; }),
+        caminho: (x0, z0, x1, z1, bloq) => com(() => {
+          const mud = [];
+          if (bloq) { const [ci, cj] = celDe(bloq.x, bloq.z), rr = Math.ceil(bloq.r / CEL); for (let j = cj - rr; j <= cj + rr; j++) for (let i = ci - rr; i <= ci + rr; i++) { if (i < 0 || j < 0 || i >= N.nx || j >= N.nz) continue; const k = j * N.nx + i; if (N.livre[k] && Math.hypot((i - ci) * CEL, (j - cj) * CEL) <= bloq.r) { N.livre[k] = 0; mud.push(k); } } }
+          try { return caminho(x0, z0, x1, z1); } finally { for (const k of mud) N.livre[k] = 1; }
+        }),
+      };
+    }
     const COMPRA = { mtLoja: 1, mtSalao: 1, mtConc: 1, mtImob: 1, mtPesca: 1 };   // onde gastar é compra (comer, treinar e o hospital não)
     const LUGAR_EV = { mtLoja: 'chega_loja', mtSalao: 'chega_salao', mtAcademia: 'chega_academia', mtRest: 'chega_rest', mtConc: 'chega_conc', mtImob: 'chega_imob', mtHosp: 'chega_hosp', mtPesca: 'chega_pesca' };
     function entrarLugar(R, nomeLugar) { sairLugar(); if (ativo() && LUGAR_EV[nomeLugar] && R && R.col && R.lim) V.pend = { R, nome: nomeLugar }; }
@@ -283,13 +322,14 @@
       const falar = C.acao(async () => { await api.fala(V.fid, linha('papo') || linha(LUGAR_EV[V.lugar])); try { Dialogo.esconder(); } catch (e) { /* nada */ } });
       R.alvosVivos = (v) => { if (!V.A || S().modo !== 'livre') return; v.push({ x: V.A.x, z: V.A.z + 0.7, r: 1.0, txt: t(TX.conversar, nome()), y: 2.4, fn: falar }); };
     }
-    function sairLugar() { V.preso = false; V.pend = null; V.alvoJ = null; if (V.A) soltarAtor(V.A); if (V.R && V.R.alvosVivos) V.R.alvosVivos = null; V.A = null; V.R = null; V.nav = null; V.rota = null; V.lugar = ''; }
+    function sairLugar() { V.adiado = null; V.preso = false; V.pend = null; V.alvoJ = null; if (V.A) soltarAtor(V.A); if (V.R && V.R.alvosVivos) V.R.alvosVivos = null; V.A = null; V.R = null; V.nav = null; V.rota = null; V.lugar = ''; }
     function tick(dt) {
       if (V.pend) { const s0 = S(), P0 = V.pend; if (!ativo()) V.pend = null; else if (s0 && s0.modo === 'livre' && s0.dentro && s0.dentro.nome === P0.nome) { V.pend = null; nascer(P0.R, P0.nome); } }
+      { const s1 = S(); if (V.adiado && s1 && s1.modo === 'livre' && !painelAberto()) { const q = V.adiado; V.adiado = null; mostrar(q.txt, q.A); } }   // (8.0.12) a fala que esperou o painel fechar (também na marina, onde não há ator)
       const A = V.A; if (!A) return; const s = S(), J = s.jog; if (!J) return; V.t += dt;
       if (V.preso) return;   // (8.0.9) provando roupa na loja: fica onde a loja pôs (a compra dele é comentada quando ela/ele sai)
       if (V.tChega > 0 && (V.tChega -= dt) <= 0) { const p = par(), u = p && C.M.roupas && C.M.roupas.falaUsando ? C.M.roupas.falaUsando(p.id) : ''; if (u && Math.random() < 0.35) mostrar(u); else dizer(LUGAR_EV[V.lugar]); }   // (8.0.9) às vezes comenta a roupa que ganhou
-      { const fk = C.dd().fakes | 0; if (fk < V.fk && COMPRA[V.lugar]) V.compra = true; V.fk = fk; if (V.compra && s.modo === 'livre' && !document.getElementById('mtCard')) { V.compra = false; dizer('compra'); } }   // comprou alguma coisa (o dinheiro desceu): ela comenta quando o cartão fecha
+      { const fk = C.dd().fakes | 0; if (fk < V.fk && COMPRA[V.lugar]) V.compra = true; V.fk = fk; if (V.compra && s.modo === 'livre' && !painelAberto()) { V.compra = false; dizer('compra'); } }   // comprou alguma coisa (o dinheiro desceu): ela comenta quando o cartão fecha
       const dj = Math.hypot(A.x - J.x, A.z - J.z);
       if (V.rota && V.rota.length) {
         const p = V.rota[0], dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz), vel = dj > 3 ? 2.7 : 1.7, st = vel * dt;
@@ -305,7 +345,7 @@
       }
       if (!A.andando && dj < 2.4) A.yawAlvo = Math.atan2(-(J.z - A.z), J.x - A.x);
     }
-    return { fid: V.fid, quem: () => { const p = par(); return p ? p.id : null; }, ativo, nome, linha, dizer, calar, mostrar, criarAtor, soltarAtor, refazerAtor, prender, silenciarCompra, ator: () => V.A, entrarLugar, sairLugar, tick, falas: F, _tx: TX, _V: V };
+    return { fid: V.fid, quem: () => { const p = par(); return p ? p.id : null; }, ativo, nome, linha, dizer, calar, mostrar, criarAtor, soltarAtor, refazerAtor, prender, silenciarCompra, ator: () => V.A, entrarLugar, sairLugar, tick, navPara, falas: F, _tx: TX, _V: V };
   }
 
   window.FutebolJS.registrarFase({ id: 'companhia', nome: 'Quem mora junto vai junto', nucleoMinimo: '8.0.7', iniciar: async () => {}, criar, _tx: TX, _falas: F });

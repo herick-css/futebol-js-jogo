@@ -34,11 +34,16 @@
   const suave = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const SUL = -Math.PI / 2;
-  const ESC_B = 1.15;                                                  // (8.0.7) o barco ficou 15% maior (comprimento e largura): cabe quem vem junto sentado no isopor
+  const ESC_B = 1.45;                                                  // (8.0.7) 15% maior · (8.0.12) 45% maior (comprimento e largura: 5,2 x 2,0 m): os dois cabem em pé, um de cada lado
+  const RB = ESC_B / 1.15;                                            // (8.0.12) as folgas de batida (pedras, píer, banco) medidas para o barco de 1,15
+  const ESC_NPC = 1.15;                                                // os barcos dos outros pescadores (o piloto faz parte da malha: não pode alargar)
   const CAIXA_MAX = 50, PRECO_BARCO = 18000, H_BARCO = 19, MIN_LANCE = 20;
   // (8.0.7) a dificuldade do mar (maisDificil): tr = tremor do traço, de/da = o quanto a faixa verde anda, zo = largura da faixa por raridade,
   //   fu = força das fugas por raridade, pux = quanto da fuga ainda vai para o traço (o resto vai para a faixa), dash = velocidade da faixa na fuga
-  const DIF_MAR_K = { tr: 0.7, de: 2.4, da: 0.06, zo: [1, 0.74, 0.8, 0.9, 0.95], fo: 1.06, fl: 1.15, fu: [0, 0.2, 0.19, 0.15, 0.16], up: 0.55, pux: 0.25, dash: 4.5 };
+  // (8.0.12) pedido do Herick: a faixa verde volta a andar SUAVE como no lago (sem arrancadas nem a deriva grande da 8.0.7) e o mar fica
+  //   difícil pela RESISTÊNCIA: o peixe tem 2,4x o fôlego e 1,25x a força, e a faixa só vai alargando aos poucos conforme ele cansa
+  //   (B.cresce). sim_mar6.js com vara 2 / isca 4, jogador médio: épico 47% em ~59 s (lago 54% em ~37 s; a 8.0.11 dava 39% em ~37 s). sim_mar7.js liga o B.cresce.
+  const DIF_MAR_K = { tr: 1, de: 1, da: 0, zo: [1, 1, 1, 1, 1], fo: 1.25, fl: 2.4, fu: [0, 0, 0, 0, 0], up: 0.55, pux: 0.25, dash: 0 };
   // as FUGAS: de tempos em tempos o peixe tenta escapar. A faixa verde dispara para um lado (a fase da onda dela corre por 0,4 s) e o traço
   //   leva só um tranquinho. Devolve true quando começa uma fuga (para o respingo). Usada também pelo simulador (sim_mar6.js).
   function fugas(F, B, d, dt, K) {
@@ -757,7 +762,7 @@
         for (const dx of [-0.3, 0.3]) g.box(0.05, 0.9, 0.05, nt('#c8ccd0'), x + dx, Y_AGUA + 0.26, z + 1.3); for (let k = 0; k < 3; k++) g.box(0.6, 0.04, 0.05, nt('#c8ccd0'), x, Y_AGUA + 0.05 + k * 0.28, z + 1.32); }
       // a linha de boias da área de banho (de −30 a −12, em z −35) e as boias de armadilha
       for (let x = -30; x <= -12; x += 1.5) { g.box(0.3, 0.26, 0.3, nt('#f2c230'), x, Y_AGUA - 0.08, -35); if (x < -12) g.box(1.2, 0.03, 0.03, nt('#f4f4f0'), x + 0.75, Y_AGUA + 0.02, -35); }
-      for (const [x, z] of [[-38, -2], [16, 20], [-24, 26], [40, 12], [-8, 44], [28, 50], [-44, 40], [6, 8]]) { g.box(0.36, 0.3, 0.36, nt('#f2742a'), x, Y_AGUA - 0.1, z); g.box(0.04, 0.9, 0.04, nt('#3a3a40'), x, Y_AGUA + 0.2, z); g.box(0.28, 0.18, 0.02, nt('#c8352b'), x + 0.15, Y_AGUA + 0.9, z); }
+      // (8.0.12) as boias de armadilha foram para a malha das boias (montarBoias): o barco passa por elas e elas balançam
       // as gaivotas pousadas nas pedras e a faixa de algas na linha d'água das pedras
       ROCHAS.forEach(([x, z, r], i) => { if (i === ROCHAS.length - 1) return; for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + i * 0.7; g.box(r * 0.7, 0.14, r * 0.5, nt('#4a6a3a'), x + Math.cos(a) * r * 0.55, Y_AGUA - 0.05, z + Math.sin(a) * r * 0.55); }
         if (i % 2 === 0) for (let k = 0; k < 2; k++) { const gx = x - 0.4 + k * 0.6, gz = z + 0.2 - k * 0.3, gy = Y_AGUA + 0.85 + (i % 3) * 0.5; g.box(0.28, 0.16, 0.14, nt('#f4f4f0'), gx, gy, gz); g.box(0.24, 0.06, 0.15, nt('#9aa4ac'), gx - 0.02, gy + 0.14, gz); g.box(0.1, 0.1, 0.1, nt('#f4f4f0'), gx + 0.16, gy + 0.18, gz); g.box(0.06, 0.03, 0.03, nt('#f2c230'), gx + 0.24, gy + 0.2, gz); } });
@@ -1025,9 +1030,8 @@
         if (i % 3 === 1) { g.box(0.26, 0.16, 0.14, nt('#f4f4f0'), x, Y_AGUA + 1.75, z); g.box(0.08, 0.08, 0.1, nt('#f2a020'), x + 0.16, Y_AGUA + 1.84, z); } });
       { const [x, z] = ROCHAS[2]; for (let k = 0; k < 5; k++) g.box(1.3 - k * 0.1, 1.0, 1.3 - k * 0.1, nt(k % 2 ? '#c8352b' : '#f4f4f0'), x, 1.4 + k, z); g.box(1.5, 0.14, 1.5, nt('#3a3a40'), x, 6.4, z); g.box(0.8, 0.7, 0.8, luz('#f8ec9a'), x, 6.54, z); g.box(1.1, 0.3, 1.1, nt('#c8352b'), x, 7.24, z); }
       { const { x, z, r } = BANCO; g.box(r * 1.5, 0.3, r * 1.1, nt('#ecdca8'), x, Y_AGUA - 0.14, z); g.box(r * 1.0, 0.32, r * 1.6, nt('#e4d49c'), x, Y_AGUA - 0.14, z); g.box(r * 0.9, 0.12, r * 0.8, nt('#f2e4b4'), x, Y_AGUA + 0.16, z); palma(x - 0.6, z + 0.3, 3.2); g.box(0.9, 0.3, 0.5, nt('#8a5a2b'), x + 1.6, Y_AGUA + 0.26, z - 0.8); g.box(0.3, 0.06, 0.3, nt('#e86a4a'), x - 1.8, Y_AGUA + 0.28, z - 1.2); }
-      for (const [x, z, c] of [[-7, -22, '#c8352b'], [7, -22, '#3a9a4a'], [-41, 18, '#f2c230'], [41, -2, '#c8352b'], [0, 36, '#f2c230'], [-18, 6, '#3a9a4a']]) { g.box(0.5, 0.5, 0.5, nt(c), x, Y_AGUA - 0.12, z); g.box(0.08, 0.9, 0.08, nt('#f4f4f0'), x, Y_AGUA + 0.38, z); g.box(0.2, 0.16, 0.2, luz('#f8ec9a'), x, Y_AGUA + 1.28, z); }
       { const [x, z] = ROCHAS[ROCHAS.length - 1]; g.box(3.2, 0.9, 1.1, nt('#5a3e28'), x, Y_AGUA - 0.5, z); g.box(1.2, 0.7, 0.9, nt('#6a4a30'), x + 1.3, Y_AGUA + 0.1, z); g.box(0.14, 3.0, 0.14, nt('#4a3220'), x - 0.4, Y_AGUA + 0.2, z); g.box(1.4, 0.1, 0.1, nt('#4a3220'), x - 0.4, Y_AGUA + 2.4, z); g.box(0.9, 0.7, 0.03, nt('#d8d0c0'), x - 0.4, Y_AGUA + 1.6, z + 0.05); }
-      coisasDoMar(g, nt, luz);
+      coisasDoMar(g, nt, luz); P.boias = montarBoias(A, nt, luz, set);   // (8.0.12) as boias de sinalização e de armadilha: malha própria (balançam quando o barco passa)
       // longe: ilhas e nuvens (para a câmera de perto ter horizonte)
       for (const [x, z, w, h] of [[-120, 170, 60, 9], [90, 190, 44, 6], [170, 60, 36, 7], [-190, 40, 40, 8]]) { g.box(w, h, 14, nt('#5a8a5a'), x, Y_AGUA, z); g.box(w * 0.5, h * 0.6, 12, nt('#4a7a4a'), x + w * 0.1, Y_AGUA + h, z); g.box(w * 1.1, 0.5, 16, nt('#ecdca8'), x, Y_AGUA, z); }
       for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + 0.3, R = 270; const cw = 30 + (i * 7 % 5) * 8, cx = Math.cos(a) * R, cz = Math.sin(a) * R, cy = 16 + (i % 3) * 9, cc = noite ? '#26324a' : '#f4f8fc', ao = Math.abs(Math.cos(a)) > 0.7; g.box(ao ? 8 : cw, 6, ao ? cw : 8, cc, cx, cy, cz); g.box(ao ? 8 : cw * 0.5, 5, ao ? cw * 0.5 : 8, cc, cx + (ao ? 0 : cw * 0.1), cy + 6, cz + (ao ? cw * 0.1 : 0)); }
@@ -1069,13 +1073,13 @@
       try { if (typeof Musica !== 'undefined' && Musica.tocando) { P.musAntes = Musica.estilo || P.musAntes; Musica.parar(); } } catch (e) { /* sem música */ }
       MusicaMar.ambiente(true);
     }
-    const DOCA = { x: 2.16, z: -30.2 };                                   // (8.0.7) um pouco mais longe do píer: o casco ficou mais largo
+    const DOCA = { x: 2.55, z: -30.2 };                                   // (8.0.7) um pouco mais longe do píer: o casco ficou mais largo · (8.0.12) mais ainda (o costado a uns 20 cm do píer)
     const PILOTO = { x: -0.98 * ESC_B, z: -0.26 * ESC_B };                               // onde o jogador fica no leme (local do barco: atrás do volante)
     const poseLeme = (A2, m2) => { if (!m2 || !m2.bracoD) return; m2.bracoD.rotation.z = 0.62; m2.bracoD.rotation.x = 0.2; usarCotovelo(m2.bracoD, 0, 0.85); m2.bracoE.rotation.z = 0.62; m2.bracoE.rotation.x = -0.2; usarCotovelo(m2.bracoE, 0, 0.85); };
     function voltarMusica() { const m = P.musAntes; P.musAntes = null; try { if (m && typeof Musica !== 'undefined' && S() && S().ativo !== false) Musica.tocar(m); } catch (e) { /* sem música */ } }
     function posBarco(x, z, yaw) { const b = P.barco; if (!b) return; b.userData.x = x; b.userData.z = z; b.userData.yaw = yaw; b.position.set(x, 0, z); b.rotation.y = yaw; }
     function desmontar() {
-      tirarParMar(); fecharHud(); tirarTrofeu(); tirarSolta(); const set = P.set; P.F = null; P.N = null; P.modo = null; if (!set) return; P.set = null;
+      tirarParMar(); fecharHud(); tirarTrofeu(); tirarSolta(); const set = P.set; P.F = null; P.N = null; P.modo = null; P.boias = null; if (!set) return; P.set = null;
       tirarVara(); const J = S().jog; if (J) { J.poseFn = null; J.y = 0; }
       const MAT = P.A && P.A.MAT;
       set.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== MAT && o.material.dispose) { if (o.material.map) o.material.map.dispose(); if (o.material.emissiveMap) o.material.emissiveMap.dispose(); o.material.dispose(); } });
@@ -1365,7 +1369,7 @@
     function recolher(susto) { const F = P.F; F.e = 'recolhe'; F.t = 0; F.bite = null; F.B = null; F.seg = false; F.susto = !!susto; F.puxao = null; F.tFuga = null; modoHud(); }
     function fisgar() {
       const F = P.F, b = F.bite, s = sv(), bonus = F.t < b.d.janela * 0.45 ? 0.08 : -0.05, r = PEIXES[b.i].r;
-      F.B = com(() => L.novaBriga(Math.max(2.5, F.dist), b.d, s.vara)); F.B.firmeza = clamp(F.B.firmeza + bonus, 0.3, 0.98); F.t = 0; F.seg = true; F.px = F.boia.x; F.pz = F.boia.z;
+      F.B = com(() => L.novaBriga(Math.max(2.5, F.dist), b.d, s.vara)); F.B.cresce = true; F.B.firmeza = clamp(F.B.firmeza + bonus, 0.3, 0.98); F.t = 0; F.seg = true; F.px = F.boia.x; F.pz = F.boia.z;
       respingo(F.boia.x, F.boia.z, 7, 1.2); try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) { /* sem vibrar */ }
       if (r >= 2) { comecarFisgada(); return; }                             // (8.0.5) raro, épico e lendário: a cena da fisgada (como no lago)
       F.e = 'briga'; recado(T(TX.rFisgou), 1.4); modoHud(); MusicaMar.briga(r);
@@ -1518,7 +1522,7 @@
     // ---------------------------------------------------------------- O BARCO: a câmera sobe e mostra de longe (como na TV); o jogador dirige
     function navegar() {
       return new Promise((ok) => {
-        const J = S().jog, b = P.barco; P.N = { x: 3.0, z: -25.9, yaw: SUL, v: 0, jx: 0, jz: 0, fim: ok, tEst: 0, tInf: 0 }; P.modo = 'leme'; P.voltaForcada = false; P.tCard = 7;
+        const J = S().jog, b = P.barco; P.N = { x: 3.6, z: -25.9, yaw: SUL, v: 0, jx: 0, jz: 0, fim: ok, tEst: 0, tInf: 0 }; P.modo = 'leme'; P.voltaForcada = false; P.tCard = 7;
         b.visible = true; if (P.atraque) P.atraque.visible = false; C.esconderJog(false); J.poseFn = null; C.emPe(J, X0 + P.N.x, P.N.z, SUL); tickLeme(0); camLeme(true); modoHud(); recado(T(TX.dicaLeme), 5); parDiz('barco', null, 2);
       });
     }
@@ -1530,20 +1534,20 @@
       if (mag > 0.12) { const alvo = Math.atan2(-jz, jx); let da = alvo - N.yaw; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; N.yaw += clamp(da, -2.4 * dt, 2.4 * dt); }
       N.v = lerp(N.v, mag > 0.12 ? 7.5 * mag : 0, Math.min(1, dt * (mag > 0.12 ? 1.6 : 1.1)));
       const d = dirDe(N.yaw); let x = N.x + d.x * N.v * dt, z = N.z + d.z * N.v * dt;
-      for (const [rx, rz, rr] of ROCHAS) { const q = Math.hypot(x - rx, z - rz), m = rr + 2.2; if (q < m) { x = rx + (x - rx) / (q || 1) * m; z = rz + (z - rz) / (q || 1) * m; N.v *= 0.9; } }
-      for (const [rx, rz, rr] of OBST) { const q = Math.hypot(x - rx, z - rz), m = rr + 1.6; if (q < m) { x = rx + (x - rx) / (q || 1) * m; z = rz + (z - rz) / (q || 1) * m; N.v *= 0.85; } }
-      { const q = Math.hypot(x - BANCO.x, z - BANCO.z), m = BANCO.r + 1.6; if (q < m) { x = BANCO.x + (x - BANCO.x) / (q || 1) * m; z = BANCO.z + (z - BANCO.z) / (q || 1) * m; N.v *= 0.9; } }
-      if (z < PIER_Z + 2.5 && Math.abs(x) < 1.2 + 1.75) { if (N.z >= PIER_Z + 2.5) z = PIER_Z + 2.5; else x = (x >= 0 ? 1 : -1) * 2.95; N.v *= 0.8; }   // o píer
+      for (const [rx, rz, rr] of ROCHAS) { const q = Math.hypot(x - rx, z - rz), m = rr + 2.2 * RB; if (q < m) { x = rx + (x - rx) / (q || 1) * m; z = rz + (z - rz) / (q || 1) * m; N.v *= 0.9; } }
+      for (const [rx, rz, rr] of OBST) { const q = Math.hypot(x - rx, z - rz), m = rr + 1.6 * RB; if (q < m) { x = rx + (x - rx) / (q || 1) * m; z = rz + (z - rz) / (q || 1) * m; N.v *= 0.85; } }
+      { const q = Math.hypot(x - BANCO.x, z - BANCO.z), m = BANCO.r + 1.6 * RB; if (q < m) { x = BANCO.x + (x - BANCO.x) / (q || 1) * m; z = BANCO.z + (z - BANCO.z) / (q || 1) * m; N.v *= 0.9; } }
+      if (z < PIER_Z + 2.5 * RB && Math.abs(x) < 1.2 + 1.75 * RB) { if (N.z >= PIER_Z + 2.5 * RB) z = PIER_Z + 2.5 * RB; else x = (x >= 0 ? 1 : -1) * (1.2 + 1.75 * RB); N.v *= 0.8; }   // o píer (RB: o barco maior precisa de mais folga)
       N.x = clamp(x, LIM.x0, LIM.x1); N.z = clamp(z, LIM.z0, LIM.z1);
       posBarco(N.x, N.z, N.yaw); const sy = Math.sin(N.yaw), cy = Math.cos(N.yaw); J.x = X0 + N.x + cy * PILOTO.x + sy * PILOTO.z; J.z = N.z - sy * PILOTO.x + cy * PILOTO.z; J.yaw = J.yawAlvo = N.yaw; J.andando = false; J.poseFn = poseLeme;
-      if (N.v > 1.2 && (N.tEst -= dt) <= 0) { N.tEst = 0.16; let e = P.esteira[0]; for (const q of P.esteira) if (!q.m.visible) { e = q; break; } else if (q.t > e.t) e = q; e.t = 0; e.m.visible = true; e.m.position.set(N.x - d.x * 1.6, Y_AGUA + 0.015, N.z - d.z * 1.6); e.m.rotation.z = N.yaw; }
+      if (N.v > 1.2 && (N.tEst -= dt) <= 0) { N.tEst = 0.16; let e = P.esteira[0]; for (const q of P.esteira) if (!q.m.visible) { e = q; break; } else if (q.t > e.t) e = q; e.t = 0; e.m.visible = true; e.m.position.set(N.x - d.x * 1.6 * RB, Y_AGUA + 0.015, N.z - d.z * 1.6 * RB); e.m.rotation.z = N.yaw; }
       if ((N.tInf -= dt) <= 0) { N.tInf = 0.4; pintarInfo(); if (C.dd().hora >= H_BARCO && !P.voltaForcada) { P.voltaForcada = true; recado(T(TX.escureceu), 3); setTimeout(() => fimNavegar(), 1800); } }
       camLeme(false);
     }
     async function pescarAqui() {
       const N = P.N; if (!N || P.modo !== 'leme' || P.troca) return; const m = podePescar('barco'); if (m) { recado(m, 3.5); return; }
       P.troca = true; N.v = 0; N.jx = N.jz = 0;
-      try { await api.preto(true, 220); const d = dirDe(N.yaw), pr = pescaria('barco', N.x + d.x * 0.15, N.z + d.z * 0.15, N.yaw); await api.preto(false, 220); P.troca = false; await pr;
+      try { await api.preto(true, 220); const pj = noBarco(PESCA_JOG.x, PESCA_JOG.z), pr = pescaria('barco', pj.x, pj.z, N.yaw); await api.preto(false, 220); P.troca = false; await pr;   // (8.0.12) PESCA_JOG: a boreste (quem veio junto pesca a bombordo)
         if (!P.set || P.N !== N) return; P.troca = true; await api.preto(true, 220); P.modo = 'leme'; camLeme(true); modoHud(); await api.preto(false, 220); }
       finally { P.troca = false; }
       if (P.voltaForcada && P.N === N) fimNavegar();
@@ -1589,6 +1593,55 @@
     function tickSolta(dt) { const L2 = P.solta; if (!L2) return; L2.t += dt; const u = clamp(L2.t / 0.75, 0, 1), m = L2.m; m.position.set(lerp(L2.de.x, L2.ax, u), lerp(L2.de.y, Y_AGUA - 0.1, u) + Math.sin(u * Math.PI) * 0.7, lerp(L2.de.z, L2.az, u)); m.rotation.z = -u * 2.4; if (u >= 1) { respingo(L2.ax, L2.az, 7, 1.0); anel(L2.ax, L2.az, 0.7, 1.1); tirarSolta(); } }
     function tirarSolta() { const L2 = P.solta; P.solta = null; if (L2 && L2.m.parent) L2.m.parent.remove(L2.m); }
 
+    // ---------------------------------------------------------------- (8.0.12) AS BOIAS que o barco atravessa (pedido do Herick): as de
+    //   sinalização (com a luzinha) e as de armadilha (com a bandeirinha). O barco não bate nelas: passa, e a boia afunda, volta subindo e
+    //   balança tombando para o lado de fora (uns 2,4 s), com respingo e anel na água. Todas numa malha só (1 chamada de desenho); só os
+    //   vértices da boia que está balançando são refeitos, e só enquanto ela balança (parada, nada é enviado à placa de vídeo).
+    const BOIAS_SIN = [[-7, -22, '#c8352b'], [7, -22, '#3a9a4a'], [-41, 18, '#f2c230'], [41, -2, '#c8352b'], [0, 36, '#f2c230'], [-18, 6, '#3a9a4a']];
+    const BOIAS_ARM = [[-38, -2], [16, 20], [-24, 26], [40, 12], [-8, 44], [28, 50], [-44, 40], [6, 8]];
+    const DUR_BOIA = 2.4;
+    function montarBoias(A, nt, luz, set) {
+      const g = new A.Geo(), L = [], uma = (x, z, fn) => { const i0 = g.p.length / 3; fn(); L.push({ x, z, i0, i1: g.p.length / 3, t: DUR_BOIA, ax: 1, az: 0 }); };
+      for (const [x, z, c] of BOIAS_SIN) uma(x, z, () => { g.box(0.5, 0.5, 0.5, nt(c), x, Y_AGUA - 0.12, z); g.box(0.08, 0.9, 0.08, nt('#f4f4f0'), x, Y_AGUA + 0.38, z); g.box(0.2, 0.16, 0.2, luz('#f8ec9a'), x, Y_AGUA + 1.28, z); });
+      for (const [x, z] of BOIAS_ARM) uma(x, z, () => { g.box(0.36, 0.3, 0.36, nt('#f2742a'), x, Y_AGUA - 0.1, z); g.box(0.04, 0.9, 0.04, nt('#3a3a40'), x, Y_AGUA + 0.2, z); g.box(0.28, 0.18, 0.02, nt('#c8352b'), x + 0.15, Y_AGUA + 0.9, z); });
+      const m = g.malha(A.MAT); set.add(m);
+      const pos = m.geometry.attributes.position, nor = m.geometry.attributes.normal;
+      return { m, L, pos, nor, p0: Float32Array.from(pos.array), n0: Float32Array.from(nor.array) };
+    }
+    function girarV(src, dst, i, ox, oy, oz, dy, ux, uz, ca, sa) {   // Rodrigues de um vértice em volta do eixo horizontal (ux, 0, uz), pivô em (ox, oy, oz)
+      const vx = src[i] - ox, vy = src[i + 1] - oy, vz = src[i + 2] - oz;
+      const dot = ux * vx + uz * vz, cx = -uz * vy, cy = uz * vx - ux * vz, cz = ux * vy;   // u · v e u × v (u = (ux, 0, uz))
+      dst[i] = vx * ca + cx * sa + ux * dot * (1 - ca) + ox;
+      dst[i + 1] = vy * ca + cy * sa + oy + dy;
+      dst[i + 2] = vz * ca + cz * sa + uz * dot * (1 - ca) + oz;
+    }
+    function tickBoias(dt) {
+      const Bo = P.boias; if (!Bo) return;
+      const b = P.barco, N = P.N, bu = b && b.visible && P.modo === 'leme' && N && b.userData.x != null ? b.userData : null;
+      const c = bu ? Math.cos(bu.yaw) : 1, sn = bu ? Math.sin(bu.yaw) : 0, vel = N ? Math.abs(N.v) : 0;
+      let mudou = false;
+      for (const q of Bo.L) {
+        if (bu && q.t > 1.2 && vel > 0.3) {                              // o casco passando por cima (a mesma caixa do ondeCai, com folga)
+          const dx = q.x - bu.x, dz = q.z - bu.z, lx = dx * c - dz * sn, lz = dx * sn + dz * c;
+          if (lx > -1.65 * ESC_B - 0.25 && lx < 2.3 * ESC_B + 0.25 && Math.abs(lz) < 0.85 * ESC_B + 0.25) {
+            const d = Math.hypot(dx, dz) || 1; q.ax = dz / d; q.az = -dx / d; q.t = 0; q.k = clamp(0.6 + vel / 7, 0.6, 1.4);   // tomba para o lado de fora do barco
+            respingo(q.x, q.z, 4, 0.8); anel(q.x, q.z, 0.7, 1.1);
+          }
+        }
+        if (q.t < DUR_BOIA) {
+          q.t = Math.min(DUR_BOIA, q.t + dt); const t = q.t, fim = t >= DUR_BOIA, k = q.k || 1;
+          const dy = fim ? 0 : -0.34 * k * Math.exp(-1.7 * t) * Math.sin(5.0 * t), ang = fim ? 0 : 0.5 * k * Math.exp(-1.9 * t) * Math.sin(6.4 * t + 0.3);
+          const ca = Math.cos(ang), sa = Math.sin(ang), ux = q.ax, uz = q.az, P0 = Bo.p0, N0 = Bo.n0, pa = Bo.pos.array, na = Bo.nor.array;
+          for (let i = q.i0 * 3; i < q.i1 * 3; i += 3) {
+            // Rodrigues em volta do eixo horizontal (ux, 0, uz), com o pivô na linha d'água da boia
+            girarV(P0, pa, i, q.x, Y_AGUA, q.z, dy, ux, uz, ca, sa); girarV(N0, na, i, 0, 0, 0, 0, ux, uz, ca, sa);   // a posição (com pivô) e a normal (sem pivô), sem criar arrays por vértice
+          }
+          mudou = true;
+        }
+      }
+      if (mudou) { Bo.pos.needsUpdate = true; Bo.nor.needsUpdate = true; }
+    }
+
     // ---------------------------------------------------------------- (8.0.7) OS DOIS BARQUINHOS dos outros pescadores e as BATIDAS
     //   Cada um dá voltas num circuito longe das pedras (um a oeste, outro ao norte), desvia das pedras, do banco de areia e do barco do
     //   jogador (perto dele, vai devagar). Se o jogador bate num deles (ou no jet ski): os dois barcos balançam, o de fora gira, a água
@@ -1601,7 +1654,7 @@
         const [cc, cam, bon] = CORES_NPC[i], nt2 = (c) => nt(c === '#c8352b' ? cc : c === '#1f3a6a' ? mis(cc, '#000000', 0.4) : c), g = geoBarco(A, nt2), px = -0.98, pz = -0.26;
         g.box(0.2, 0.74, 0.3, nt('#2a3a4a'), px, 0, pz); g.box(0.24, 0.52, 0.4, nt(cam), px, 0.74, pz); g.box(0.2, 0.22, 0.2, nt('#c89070'), px + 0.02, 1.27, pz); g.box(0.24, 0.07, 0.24, nt(bon), px + 0.03, 1.48, pz); g.box(0.12, 0.03, 0.22, nt(bon), px + 0.18, 1.48, pz);
         for (const sg of [-1, 1]) g.box(0.34, 0.09, 0.09, nt(cam), px + 0.2, 0.96, pz + sg * 0.15);
-        const m = g.malha(A.MAT), grp = new THREE.Group(); grp.rotation.order = 'YXZ'; m.scale.set(ESC_B, 1, ESC_B); grp.add(m); set.add(grp);
+        const m = g.malha(A.MAT), grp = new THREE.Group(); grp.rotation.order = 'YXZ'; m.scale.set(ESC_NPC, 1, ESC_NPC); grp.add(m); set.add(grp);
         const [x, z] = rota[0], [x2, z2] = rota[1];
         return { grp, rota, k: 1, x, z, yaw: Math.atan2(-(z2 - z), x2 - x), v: 3.5, giro: 0, tGiro: 0, bate: 0, f: i * 1.7, tEst: 0 };
       });
@@ -1620,9 +1673,9 @@
         else { const alvo = Math.atan2(-az, ax); let da = alvo - B.yaw; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; B.yaw += clamp(da, -1.1 * dt, 1.1 * dt); }
         B.v = lerp(B.v, vAlvo, Math.min(1, dt * 1.2));
         const d = dirDe(B.yaw); B.x = clamp(B.x + d.x * B.v * dt, LIM.x0 + 2, LIM.x1 - 2); B.z = clamp(B.z + d.z * B.v * dt, -24, LIM.z1 - 2);
-        if (bu && dJ < 2.9) {                                              // encostou no barco do jogador: separa os dois
-          const nx = (B.x - bu.x) / (dJ || 1), nz = (B.z - bu.z) / (dJ || 1), sobra = 2.9 - dJ;
-          if (leme) { N.x = clamp(N.x - nx * sobra * 0.5, LIM.x0, LIM.x1); N.z = clamp(N.z - nz * sobra * 0.5, Math.max(LIM.z0, PIER_Z + 2.5), LIM.z1); posBarco(N.x, N.z, N.yaw); B.x += nx * sobra * 0.5; B.z += nz * sobra * 0.5; if (!(P.tBate > 0)) bater(B, bu.x + nx * 1.45, bu.z + nz * 1.45, Math.max(Math.abs(N.v), B.v), null); }
+        if (bu && dJ < 3.3) {                                              // encostou no barco do jogador: separa os dois
+          const nx = (B.x - bu.x) / (dJ || 1), nz = (B.z - bu.z) / (dJ || 1), sobra = 3.3 - dJ;
+          if (leme) { N.x = clamp(N.x - nx * sobra * 0.5, LIM.x0, LIM.x1); N.z = clamp(N.z - nz * sobra * 0.5, Math.max(LIM.z0, PIER_Z + 2.5 * RB), LIM.z1); posBarco(N.x, N.z, N.yaw); B.x += nx * sobra * 0.5; B.z += nz * sobra * 0.5; if (!(P.tBate > 0)) bater(B, bu.x + nx * 1.65, bu.z + nz * 1.65, Math.max(Math.abs(N.v), B.v), null); }
           else { B.x += nx * sobra; B.z += nz * sobra; }
         }
         B.bate = Math.max(0, B.bate - dt * 1.3);
@@ -1647,7 +1700,8 @@
     //   (60%) ou perde um peixinho. Fala do peixe do jogador (antes do cartão), do dele(a), de guardar ou soltar, da batida e quando escapa.
     //   Enquanto o jogador está com peixe na mão, o relógio dele(a) também para (só olha). Os peixes dele(a) não vão para a caixa.
     const CP = () => { try { return C.comp ? C.comp() : null; } catch (e) { return null; } };
-    const PAR_ISOPOR = { x: 1.28 * ESC_B, z: 0 }, PAR_BB = { x: 0.68 * ESC_B, z: -0.42 * ESC_B }, PAR_PIER = { x: -0.5, z: -32.3 }, PAR_PIER_PESCA = { x: 1.0, z: PIER_Z - 0.42 };   // pescando: um pouco à frente e do lado oposto ao das câmeras (que ficam atrás, a boreste / a oeste)
+    const PESCA_JOG = { x: 0.15 * ESC_B, z: 0.26 * ESC_B };                // (8.0.12) onde o jogador pesca no barco (local: um pouco à frente do meio, a boreste)
+    const PAR_ISOPOR = { x: 1.28 * ESC_B, z: 0 }, PAR_BB = { x: 0.68 * ESC_B, z: -0.4 * ESC_B }, PAR_PIER = { x: -0.5, z: -32.3 }, PAR_PIER_PESCA = { x: 1.0, z: PIER_Z - 0.42 };   // pescando: um pouco à frente e do lado oposto ao das câmeras (que ficam atrás, a boreste / a oeste)
     function parDiz(ev, args, atraso) { const Q = P.par; if (!Q) return; const f = () => { if (P.par === Q) Q.cp.dizer(ev, args, Q.A); }; if (atraso) setTimeout(f, atraso * 1000); else f(); }
     function criarParMar() {
       tirarParMar(); const cp = CP(); if (!cp || !cp.ativo() || !P.set) return; const A = cp.criarAtor(); if (!A) return;
@@ -1719,7 +1773,7 @@
     function tick(dt) {
       if (!P.set) return; P.t += dt; if (P.tRec > 0 && (P.tRec -= dt) <= 0) recado('');
       tickFx(dt); tickVivo(dt); if (P.modo === 'leme' && P.N) tickLeme(dt); else if (P.modo === 'pesca' && P.F) tickPesca(dt); tickCardume(dt); relogio(dt);
-      tickBarcosNpc(dt); tickPar(dt);
+      tickBarcosNpc(dt); tickPar(dt); tickBoias(dt);
     }
     // (8.0.7) O RELÓGIO ANDA pescando e navegando, como na pesca do lago (antes só cada lance que mordia custava 20 min). Para nos menus,
     //   no cartão, na cena da fisgada e mostrando o peixe. Escureceu (barco) ou o píer fechou: volta para a marina.

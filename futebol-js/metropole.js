@@ -268,7 +268,8 @@
   ];
   const CORES_V = ['#c8202e', '#e8742a', '#f2c230', '#4f9a3f', '#3fb7b0', '#2a64b8', '#7a4fb0', '#e86a9a', '#f4f4f0', '#1c1c1f'];
   const MIN_SEM = 120, PINTAR = (v) => Math.max(150, Math.round(v.preco * 0.05 / 10) * 10);
-  const CASAS = [{ k: 'c0', preco: 0, W: 9, D: 6.6 }, { k: 'c1', preco: 25000, W: 11.5, D: 7 }, { k: 'c2', preco: 60000, W: 14, D: 8 }, { k: 'c3', preco: 150000, W: 17, D: 9.4 }];
+  // (8.0.12) as quatro casas ficaram maiores (pedido do Herick: espaço para quem mora junto andar e ter a rotina dele): +1,5 m na largura e +1 m na fundura
+  const CASAS = [{ k: 'c0', preco: 0, W: 10.5, D: 7.6 }, { k: 'c1', preco: 25000, W: 13, D: 8 }, { k: 'c2', preco: 60000, W: 15.5, D: 9 }, { k: 'c3', preco: 150000, W: 18.5, D: 10.4 }];
   const LOTES = [8000, 12000, 18000, 26000, 36000], RENDA_SEM = 0.022;      // o preço de cada ponto e quanto do preço ele rende por semana
   const NEGOCIOS = [['n1', 1.0], ['n2', 1.05], ['n3', 0.95], ['n4', 0.85], ['n5', 1.0]], NEG_PAR = { lucia: 'npLucia', carla: 'npCarla', cadu: 'npCadu', joao: 'npJoao', rosa: 'npRosa', julia: 'npJulia' }, K_PAR = 1.2;
   const PRATOS_REST = [['pPeixe', 85, 1], ['pSalada', 60, 1], ['pMassa', 55, 0], ['pBurger', 45, 0]], PRATOS_CT = [['pFrango', 0, 1], ['pSalada', 0, 1], ['pVitamina', 0, 1], ['pPeixe', 0, 1]];   // (8.0.2) o refeitório do CT é por conta do clube (o porte decide quantos pratos)
@@ -908,10 +909,18 @@
     function sentarEm(A, x, z, h, yaw) { if (A !== S().jog) A.tipo = 'senta'; A.x = x; A.z = z; A.y = 0; A.sentado = true; A.assento = h; A.yaw = A.yawAlvo = yaw; A.andando = false; if (!A.poseFn) A.poseFn = poseNada; }
     function emPe(A, x, z, yaw) { if (A.poseFn === poseNada) A.poseFn = null; A.x = x; A.z = z; A.y = 0; A.sentado = false; A.yaw = A.yawAlvo = yaw; A.andando = false; }
     function figurante(seed, fem2, cores) { const A = api.criarNPCFixo(api.apFixa(seed, fem2 ? 'F' : 'M'), !!fem2, 1, cores || ['#5f6f7a', '#2a3a4a', '#f2f2ee', '#3a3a40']); M.temp.push(A); return A; }
-    function apPar(id) {
+    function apParBase(id) {
       const s = S();
       try { if (id === 'lucia') return api.apLucia(); if (id === 'julia') return api.apJulia(); if (id === 'joao') return api.apJoao(); const md = s[id + 'Mod']; if (md && md.ap) return md.ap(); } catch (e) { /* cai no genérico */ }
       return api.apFixa(semDe('par' + id), id === 'cadu' || id === 'joao' ? 'M' : 'F');
+    }
+    // (8.0.12) o corte de cabelo de quem mora junto (salaoMetro.js): metro.cortesPar[id] = { estilo, estiloNome, lista, orig } · provando: M.provaCorte
+    function apPar(id) {
+      const base = apParBase(id), m = mt(), pv = M.provaCorte && M.provaCorte.id === id ? M.provaCorte : null, ct = pv || (m.cortesPar && m.cortesPar[id]);
+      if (!base || !ct || ct.estilo == null || ct.estilo < 0) return base;
+      const o = Object.assign({}, base); o.estilo = ct.estilo;
+      if (ct.estiloNome && typeof ESTILOS_CABELO !== 'undefined') { const i = ESTILOS_CABELO.findIndex((x) => x && x.nome === ct.estiloNome); if (i >= 0) o.estilo = i; o.estiloNome = ct.estiloNome; } else delete o.estiloNome;
+      return o;
     }
     // (8.0.9) quem ganhou roupa de presente (roupasMetro.js: metro.presentes[id] = { id, cores }) usa a roupa; prova = a que está provando na loja
     function criarPar(p, prova) {
@@ -1359,7 +1368,7 @@
     function construirCasa(A) {
       const k = K(), m = mt(), nv = clamp(m.casa | 0, 0, 3), C = CASAS[nv], cc = CASA_COR[nv], I = info(), uni = (I && I.time && I.time.uni) || ['#c8202e', '#f4f4f0'], u1 = uni[0], u2 = uni[1] || '#f4f4f0';
       const noite = dd().hora >= 18.6 || dd().hora < 5.6, nt = (c, f) => (noite ? k.mistura(c, '#0a1020', f == null ? 0.34 : f) : c), fora = (c) => nt(c, 0.5);
-      const B = sala(A, { W: C.W, D: C.D, fundo: noite ? 0x080a10 : 0x0e1218, dist: 6.6 + nv * 0.35, baixo: nt(cc.b), alto: nt(cc.a), friso: nt(cc.f), porta: '#5a3a22', capacho: cc.col, piso: PISO.madeira(nt(cc.p[0]), nt(cc.p[1])) }), { x0, x1, z0, z1 } = B, bx = (w, h, d, c, x, y, z) => B.box(w, h, d, c, x, y, z);
+      const B = sala(A, { W: C.W, D: C.D, fundo: noite ? 0x080a10 : 0x0e1218, dist: 7.1 + nv * 0.4, baixo: nt(cc.b), alto: nt(cc.a), friso: nt(cc.f), porta: '#5a3a22', capacho: cc.col, piso: PISO.madeira(nt(cc.p[0]), nt(cc.p[1])) }), { x0, x1, z0, z1 } = B, bx = (w, h, d, c, x, y, z) => B.box(w, h, d, c, x, y, z);
       const dv = (xp, za, zb) => k.divisoria(B, xp, za, zb, { baixo: nt(cc.b), alto: nt(cc.a), friso: nt(cc.f), batente: cc.f }), ceuN = (g, W, H, dia_) => { if (!dia_) for (let i = 0; i < 5; i++) pxl(g, '#f2d860', 4 + i * 9, H - 6 - (i * 5) % 9, 2, 2); pxl(g, dia_ ? '#5a8a4a' : '#16241c', 0, H - 4, W, 4); }, CR = '#c9ced4', LOU = '#f4f4f0';
       // o RECORTE: tira um retângulo de um canto ('NE', 'NO', 'SE', 'SO'), para a planta não ser um retângulo. No norte, o vazio é um bloco escuro
       // com as paredes de dentro pintadas nas faces; no sul (perto da câmera), o piso some, a parede de fora ganha uma capa escura e sobra a parede lateral.
@@ -1403,11 +1412,11 @@
       const predios = (g, W, H, dia_, tarde) => { const c = dia_ ? ['#8a98a8', '#a8b4c0', '#6a7a8c'] : tarde ? ['#6a4a5a', '#8a5a5a', '#4a3a4a'] : ['#1a2434', '#243044', '#141c2a']; for (let i = 0; i < 7; i++) { const w2 = Math.floor(W / 7), h2 = Math.floor(H * (0.3 + ((i * 37) % 50) / 100)); pxl(g, c[i % 3], i * w2, H - h2, w2 - 1, h2); for (let y = H - h2 + 3; y < H - 2; y += 5) for (let x = i * w2 + 2; x < (i + 1) * w2 - 3; x += 4) pxl(g, dia_ ? '#d8e4ee' : ((x + y + i) % 3 ? '#f2d860' : '#2a3442'), x, y, 2, 2); } };
       const dormir = async () => { const r = await card({ tit: T(TX.cama), txt: T(TX.avancarQ), ops: [{ t: T(TX.dormir), pri: true }, { t: T(TX.cancelar) }] }); if (r !== 0) return; await api.preto(true, 500); dormirAgora(); await api.esperar(400); await api.preto(false, 500); };
       const lanche = async () => { const d = dd(); d.fome = Math.max(0, (d.fome || 0) - 0.5); d.comeuDia = d.dia; try { api.tickHorario(0.25 / api.H_POR_S); } catch (e) { /* nada */ } await avisoCard(T(TX.comeuCasa)); };
-      const quarto = (bxc, larg, criadoDx) => { k.cama(B, { x: bxc, z: z0 + 1.2, w: larg, l: 2.0, colcha: cc.col, madeira: cc.mad, trav: [{ dx: -larg * 0.25, cor: '#f2f2ee', w: larg * 0.38 }, { dx: larg * 0.25, cor: '#f2f2ee', w: larg * 0.38 }] }); k.criado(B, bxc - criadoDx, z0 + 0.3, cc.mad); k.criado(B, bxc + criadoDx, z0 + 0.3, cc.mad); k.abajur(B, bxc - criadoDx, z0 + 0.3, 0.55, '#f2d890'); bx(0.12, 0.16, 0.08, '#2a2a2e', bxc + criadoDx, 0.55, z0 + 0.3); bx(0.1, 0.1, 0.006, '#5af27a', bxc + criadoDx, 0.58, z0 + 0.342); B.ac(bxc + larg / 2 + 0.5, z0 + 1.9, 1.3, TX.cama, dormir); };
+      const quarto = (bxc, larg, criadoDx) => { camaXZ = [bxc + larg * 0.22, z0 + 1.3]; k.cama(B, { x: bxc, z: z0 + 1.2, w: larg, l: 2.0, colcha: cc.col, madeira: cc.mad, trav: [{ dx: -larg * 0.25, cor: '#f2f2ee', w: larg * 0.38 }, { dx: larg * 0.25, cor: '#f2f2ee', w: larg * 0.38 }] }); k.criado(B, bxc - criadoDx, z0 + 0.3, cc.mad); k.criado(B, bxc + criadoDx, z0 + 0.3, cc.mad); k.abajur(B, bxc - criadoDx, z0 + 0.3, 0.55, '#f2d890'); bx(0.12, 0.16, 0.08, '#2a2a2e', bxc + criadoDx, 0.55, z0 + 0.3); bx(0.1, 0.1, 0.006, '#5af27a', bxc + criadoDx, 0.58, z0 + 0.342); B.ac(bxc + larg / 2 + 0.5, z0 + 1.9, 1.3, TX.cama, dormir); };
       const sofaL = (o) => { const ls = k.sofa(B, o), fx = Math.round(Math.cos(o.f)), fz = -Math.round(Math.sin(o.f)); for (const q of ls) B.sentar(q.x, q.z, fx, fz, 0.46, 'sofa'); };
       const cadeiras = (mx, mz, L) => { for (const [dx, dz, f, fx, fz] of L) { k.cadeira(B, mx + dx, mz + dz, f, cc.mad); B.sentar(mx + dx, mz + dz, fx, fz, 0.5); } };
       const muro = (xa, xb, zN) => { const w = xb - xa, xc = (xa + xb) / 2, zm = zN == null ? z0 : zN; bx(w, 2.7, 0.05, fora('#ece6d8'), xc, 0, zm + 0.03); bx(0.05, 2.7, B.D, fora('#ece6d8'), x1 - 0.03, 0, 0); bx(w, 0.1, 0.12, fora('#b8553a'), xc, 2.6, zm + 0.06); bx(0.12, 0.1, B.D, fora('#b8553a'), x1 - 0.06, 2.6, 0); if (noite) { bx(0.3, 0.1, 0.1, '#fff2b0', xc, 2.2, zm + 0.1); bx(0.06, 0.3, 0.06, '#3a3a40', xc, 2.3, zm + 0.08); } for (let x = xa + 0.4; x < xb - 0.2; x += 0.9) bx(0.6, 0.5 + ((x * 7) % 3) * 0.14, 0.2, fora('#3f8a3a'), x, 0, zm + 0.16); for (let z = zm + 1.6; z < z1 - 0.3; z += 1.1) bx(0.2, 0.46 + ((z * 5 + 9) % 3) * 0.14, 0.7, fora('#3f8a3a'), x1 - 0.16, 0, z); };   // o muro do quintal (branco, com a fiada de tijolo e a cerca-viva)
-      let parXZ = null, gatoXZ = null;
+      let parXZ = null, gatoXZ = null, camaXZ = null;   // (8.0.12) camaXZ: o lado da cama de quem mora junto (a rotina da casa: casaPar.js)
       if (nv === 0) {
         // ======== 0 · A CASA DO CLUBE: uma quitinete emprestada, com cara de quem acabou de chegar
         const xq = x0 + 3.6; dv(xq, z0 + 3.0, z0 + 4.0); quarto(x0 + 1.8, 1.5, 1.12);
@@ -1420,14 +1429,14 @@
         // a cozinha pequena, a mesa de dois, o sofá e a TV
         k.cozinha(B, xq + 0.4, xq + 2.8, { base: '#dfe4e8', tampo: '#5a6068', fogao: xq + 1.0, pia: xq + 2.2 }); k.geladeira(B, xq + 3.3, '#f4f4ec', 1.5); B.ac(xq + 3.3, z0 + 1.1, 1.1, TX.geladeira, lanche);
         recorte('NE', 1.7, 1.5); const mx = x1 - 0.95, mz = z0 + 2.4; k.mesaRedonda(B, mx, mz, 0.42, '#b8a07a'); cadeiras(mx, mz, [[-0.72, 0, LESTE, 1, 0], [0, 0.72, NORTE, 0, -1]]); bx(0.16, 0.1, 0.16, '#f2c230', mx, 0.74, mz);
-        sofaL({ x: xq + 2.2, z: z1 - 2.1, f: LESTE, len: 2.0, cor: cc.sofa, lugares: 2 }); k.televisao(B, x1 - 0.26, z1 - 2.1, OESTE, { rack: 1.2, corRack: '#9aa4ae', tipo: 'crt' }); tap(xq + 3.5, z1 - 2.1, 1.3, 1.9, '#8a98a8', '#c8d0d8');
+        const sx0 = 1.9; sofaL({ x: sx0, z: z1 - 2.1, f: LESTE, len: 2.0, cor: cc.sofa, lugares: 2 }); k.televisao(B, x1 - 0.26, z1 - 2.1, OESTE, { rack: 1.2, corRack: '#9aa4ae', tipo: 'crt' }); tap((sx0 + x1 - 0.26) / 2, z1 - 2.1, 1.3, 1.9, '#8a98a8', '#c8d0d8');   // (8.0.12) o sofá em x fixo, longe da porta (com a casa maior, xq + 2,2 caía em cima da entrada)
         k.quadro(B, 'Dl', z0 + 1.7, 1.6, 0.7, 0.9, tabela, { moldura: '#3a3a40', ppm: 40, xp: xq }); k.quadro(B, 'L', z0 + 3.6, 1.7, 0.6, 0.7, escudo, { ppm: 40 });
         caixa(x1 - 0.45, z1 - 0.45, 0, 0.6); caixa(x1 - 0.45, z1 - 0.45, 0.48, 0.5); caixa(x1 - 1.1, z1 - 0.4, 0, 0.5); B.bloq(x1 - 0.75, z1 - 0.45, 1.3, 0.6); caixa(x0 + 0.4, z0 + 2.5, 0, 0.5); B.bloq(x0 + 0.4, z0 + 2.5, 0.5, 0.42);
-        chuteiras(xq + 1.85, z1 - 0.35); k.bola(B, xq + 2.3, 0.24, z1 - 0.4, 0.12); k.janela(B, 'L', z0 + 2.4, 1.0, { vista: ceuN, cortina: '#8a98a8', h: 0.9, y0: 1.25 }); k.luz(B, 0xfff0d8, 0.5, 9, xq + 2.4, 2.4, 0); parXZ = [xq + 1.7, z0 + 1.25]; gatoXZ = [xq + 0.5, z0 + 2.2];
+        chuteiras(0.95, z1 - 0.35); k.bola(B, 1.4, 0.24, z1 - 0.4, 0.12); k.janela(B, 'L', z0 + 2.4, 1.0, { vista: ceuN, cortina: '#8a98a8', h: 0.9, y0: 1.25 }); k.luz(B, 0xfff0d8, 0.5, 9, xq + 2.4, 2.4, 0); parXZ = [xq + 1.7, z0 + 1.25]; gatoXZ = [xq + 0.5, z0 + 2.2];
       } else if (nv === 1) {
         // ======== 1 · O APARTAMENTO NO CENTRO: banheiro à parte, o janelão, o balcão americano
-        const xb = x0 + 1.7, xq = -0.9; dv(xb, -0.7, 0.2); dv(xq, -0.2, 0.8); recorte('SO', 1.7, 2.6);
-        lajota((x0 + xb) / 2 - 0.02, (z0 + 0.9) / 2, 1.56, 0.9 - z0 - 0.1, '#e8eef0', '#b8c8d0'); boxe((x0 + xb) / 2, z0 + 0.62, 1.5, 1.1, 0, -1); vaso(x0 + 0.34, z0 + 1.9, LESTE); pia(x0 + 0.26, -0.2, LESTE, 0.8); toalha(xb - 0.1, -1.3, false, u1); cesto(xb - 0.35, 0.55); tap((x0 + xb) / 2 + 0.3, z0 + 1.55, 0.8, 0.5, '#3fb7b0', '#e8eef0');
+        const xb = x0 + 1.7, xq = -0.9; dv(xb, -0.7, 0.2); dv(xq, -0.2, 0.8); const zSO = recorte('SO', 1.7, 2.6).zi;   // (8.0.12) zSO: onde o recorte começa (a lajota do banheiro vai até ele)
+        lajota((x0 + xb) / 2 - 0.02, (z0 + zSO) / 2, 1.56, zSO - z0 - 0.1, '#e8eef0', '#b8c8d0'); boxe((x0 + xb) / 2, z0 + 0.62, 1.5, 1.1, 0, -1); vaso(x0 + 0.34, z0 + 1.9, LESTE); pia(x0 + 0.26, -0.2, LESTE, 0.8); toalha(xb - 0.1, -1.3, false, u1); cesto(xb - 0.35, 0.55); tap((x0 + xb) / 2 + 0.3, z0 + 1.55, 0.8, 0.5, '#3fb7b0', '#e8eef0');
         B.ac((x0 + xb) / 2, z0 + 1.55, 1.0, TX.banho, banho);
         quarto((xb + xq) / 2, 1.5, 1.02); k.guardaRoupa(B, xb + 0.36, 1.9, LESTE, 1.2, 0.58, 2.0, '#8a6a4a'); tap((xb + xq) / 2, z0 + 3.0, 1.6, 0.9, cc.col, cc.a);
         k.mesa(B, xq - 0.36, 2.2, 0.6, 1.2, '#8a6a4a'); bx(0.24, 0.015, 0.34, '#3a3a40', xq - 0.36, 0.74, 2.2); bx(0.02, 0.22, 0.34, '#3a3a40', xq - 0.26, 0.755, 2.2); bx(0.006, 0.18, 0.3, '#7ab8e8', xq - 0.272, 0.775, 2.2); bx(0.14, 0.1, 0.1, '#e8742a', xq - 0.4, 0.74, 2.65); cadeiras(xq - 0.95, 2.2, [[0, 0, LESTE, 1, 0]]);
@@ -1495,11 +1504,12 @@
         { const px = x1 - 1.55, pz = -0.9, pw = 2.3, pd = 4.6; bx(pw + 0.3, 0.1, pd + 0.3, '#f4f0e6', px, 0, pz); k.tapete(B, px, pz, pw, pd, (g, W, H) => { pxl(g, fora('#3fb0e8'), 0, 0, W, H); for (let i = 0; i < 60; i++) pxl(g, fora(i % 2 ? '#7ad0f4' : '#2a98d4'), (i * 29) % W, (i * 41) % H, 3, 1); }, 12).y = 0.104; B.bloq(px, pz, pw + 0.3, pd + 0.3);
           for (const s of [-1, 1]) { bx(0.05, 0.8, 0.05, CR, px - pw / 2 + 0.06, 0.1, pz + s * 0.24); bx(0.34, 0.05, 0.05, CR, px - pw / 2 - 0.08, 0.88, pz + s * 0.24); bx(0.05, 0.8, 0.05, CR, px - pw / 2 - 0.24, 0.1, pz + s * 0.24); } for (let j = 0; j < 2; j++) bx(0.05, 0.04, 0.48, CR, px - pw / 2 + 0.06, 0.2 + j * 0.24, pz); /* a escada, no meio da borda de dentro, à vista */ k.bola(B, px + 0.3, 0.34, pz - 0.8, 0.12); bx(0.5, 0.08, 0.5, '#f2c230', px - 0.4, 0.1, pz + 1.2); bx(0.3, 0.082, 0.3, '#3fb0e8', px - 0.4, 0.1, pz + 1.2); }
         { const lx = xp + 1.15; for (const zz of [2.7, 3.7]) { bx(1.5, 0.16, 0.56, '#8a6a4a', lx, 0.12, zz); bx(0.4, 0.32, 0.56, '#8a6a4a', lx - 0.62, 0.2, zz); bx(1.0, 0.04, 0.5, alm, lx + 0.2, 0.28, zz); bx(0.36, 0.04, 0.5, alm, lx - 0.6, 0.52, zz); for (const s of [-1, 1]) bx(0.06, 0.12, 0.5, '#5a4030', lx + s * 0.6, 0, zz); B.bloq(lx, zz, 1.5, 0.58); } bx(0.06, 2.2, 0.06, '#8a5a2b', lx + 1.15, 0, 3.2); bx(1.5, 0.06, 1.5, alm, lx + 0.9, 2.2, 3.2); bx(0.5, 0.062, 1.5, '#f4f4ec', lx + 0.9, 2.2, 3.2); bx(0.06, 0.06, 0.3, '#8a5a2b', lx + 1.02, 2.14, 3.2); bx(0.4, 0.3, 0.4, '#e8e2d0', lx + 1.15, 0, 3.2); bx(0.14, 0.16, 0.14, '#f2a040', lx + 1.24, 0.3, 3.3); B.bloq(lx + 1.15, 3.2, 0.4, 0.4); }
-        for (const [px2, pz2] of [[xp + 1.05, z0 + 1.0], [x1 - 1.0, z1 - 1.0 - 1.2]]) { k.prisma(B, px2, pz2, 0.24, 0, 0.4, '#e8e2d0', 8); bx(0.1, 1.5, 0.1, '#8a6a3a', px2, 0.4, pz2); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) bx(dx ? 0.7 : 0.2, 0.06, dz ? 0.7 : 0.2, '#3f8a3a', px2 + dx * 0.38, 1.86, pz2 + dz * 0.38); bx(0.24, 0.14, 0.24, '#4f9a3f', px2, 1.9, pz2); B.bloq(px2, pz2, 0.5, 0.5); }
+        for (const [px2, pz2] of [[xp + 1.05, z0 + 1.0], [x1 - 1.0, z1 - 0.7]]) { k.prisma(B, px2, pz2, 0.24, 0, 0.4, '#e8e2d0', 8); bx(0.1, 1.5, 0.1, '#8a6a3a', px2, 0.4, pz2); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) bx(dx ? 0.7 : 0.2, 0.06, dz ? 0.7 : 0.2, '#3f8a3a', px2 + dx * 0.38, 1.86, pz2 + dz * 0.38); bx(0.24, 0.14, 0.24, '#4f9a3f', px2, 1.9, pz2); B.bloq(px2, pz2, 0.5, 0.5); }
         k.luz(B, 0xfff0d8, 0.5, 12, xq + 3.0, 2.4, 0); k.luz(B, 0xfff4e0, 0.4, 9, qx, 2.4, 0); k.luz(B, 0xfff0d8, 0.3, 7, sc, 2.4, 0.5); parXZ = [xq + 1.9, z0 + 1.3]; gatoXZ = [xq + 0.45, z0 + 3.9];
       }
-      if (parCasa() && parCasa().id === 'lucia' && gatoXZ) { const [gx, gz] = gatoXZ, pl = (gatoXZ[2] || 1) * 0.5; k.prisma(B, gx, gz, 0.3, 0, 0.08, '#e86a9a', 10); k.prisma(B, gx, gz, 0.23, 0.005, 0.075, '#f4c8d8', 10); bx(0.2, 0.05, 0.2, '#3fb7b0', gx + pl, 0, gz + 0.1); bx(0.14, 0.02, 0.14, '#8a5a2b', gx + pl, 0.05, gz + 0.1); /* o potinho fica do lado livre: o terceiro número do lugar do gato */ B.R.mtGato = { x: gx, z: gz, guardar: B.guardar }; B.ac(gx, gz, 0.9, TX.grao, async () => { const G = M.gato; if (G) { G.estado = 'senta'; G.t = 0; } try { api.Amizade.somar('lucia', 1); } catch (e) { /* nada */ } await avisoCard(T(TX.graoOk)); }); }
-      const par = parCasa(); if (par && parXZ) B.npc({ id: 'mtPar', par, x: parXZ[0], z: parXZ[1], yaw: SUL, nome: par.nome, voz: par.id === 'cadu' || par.id === 'joao' ? 3 : 0, txt: () => t(TX.parFalar, par.nome), fn: falarPar });
+      if (parCasa() && parCasa().id === 'lucia' && gatoXZ) { const [gx, gz] = gatoXZ, pl = (gatoXZ[2] || 1) * 0.5; k.prisma(B, gx, gz, 0.3, 0, 0.06, '#e86a9a', 10); k.prisma(B, gx, gz, 0.23, 0.005, 0.075, '#f4c8d8', 10); bx(0.2, 0.05, 0.2, '#3fb7b0', gx + pl, 0, gz + 0.1); bx(0.14, 0.02, 0.14, '#8a5a2b', gx + pl, 0.05, gz + 0.1); /* o potinho fica do lado livre: o terceiro número do lugar do gato */ B.R.mtGato = { x: gx, z: gz, guardar: B.guardar }; B.ac(gx, gz, 0.9, TX.grao, async () => { const G = M.gato; if (G) { G.estado = 'senta'; G.t = 0; } try { api.Amizade.somar('lucia', 1); } catch (e) { /* nada */ } await avisoCard(T(TX.graoOk)); }); }
+      const par = parCasa(); if (par && parXZ) B.npc({ id: 'mtPar', par, x: parXZ[0], z: parXZ[1], yaw: SUL, nome: par.nome, voz: par.id === 'cadu' || par.id === 'joao' ? 3 : 0, txt: () => t(TX.parFalar, par.nome), fn: M.casaPar ? null : falarPar });
+      B.R.mtCasaPar = { coz: parXZ, cama: camaXZ, nv, colcha: cc.col };   // (8.0.12) os cantos da rotina de quem mora junto (casaPar.js): a cozinha (o lugar de sempre) e a cama
       return pronto(B);
     }
     async function falarPar() {
@@ -1839,7 +1849,18 @@
       const r = await card({ tit: q.nome, txt: t(TX.convQ, q.nome), ops: [{ t: T(TX.convSim), pri: true }, { t: fx(T(TX.convNao)) }] }); m.convidou = dd().dia;
       if (r !== 0) return;
       if (q.amigo) { try { api.Amizade.somar(q.id, -3); } catch (e) { /* nada */ } await card({ tit: q.nome, txt: T(TX.convNem) }); return; }
-      m.parceiro = q.id; await card({ tit: q.nome, txt: T(TX.convOk) });
+      m.parceiro = q.id;
+      if (await cenaMorar(q)) { try { api.Amizade.somar(q.id, 5); } catch (e) { /* nada */ } return; }   // (8.0.12) a cena do convite (as falas dela já dizem o sim)
+      await card({ tit: q.nome, txt: T(TX.convOk) });
+    }
+    // (8.0.12) a cena de convidar para morar junto (cenasMetro.moraJunto): na calçada do prédio novo. Do mapa: fecha e volta para ele.
+    async function cenaMorar(q) {
+      if (!M.cenas || !M.cenas.moraJunto) return false;
+      const s = S(), noMapa = !!(s.dentro && s.dentro.nome === 'mtMapa'); let ok = false;
+      try { await api.preto(true, 450); if (s.dentro) await fechar(); ok = await M.cenas.moraJunto({ par: { id: q.id, nome: q.nome }, noite: dd().hora >= 18.5 || dd().hora < 5.6 }); }
+      catch (e) { console.warn('[Metrópole] morar junto:', e); }
+      if (noMapa) { const oc = M.ocupado; M.ocupado = false; await abrirMapa(); M.ocupado = oc; }
+      return ok;
     }
     async function desativar() {
       const m = mt(); M.ocupado = true; S().modo = 'cena';
@@ -1993,6 +2014,7 @@
       if (nome === 'mtSalao' && R.mtSalao) { try { if (M.roupas) M.roupas.entrou(R); if (M.salao) M.salao.entrou(R); } catch (e) { console.warn('[Metrópole] salão:', e); } }   // (8.0.10) os clientes (roupasMetro) e a cadeira (salaoMetro)
       if (nome === 'mtLoja' && M.roupas && R.mtRoupas) { try { M.roupas.entrou(R); } catch (e) { console.warn('[Metrópole] loja de roupas:', e); } }   // (8.0.9) clientes, vendedor, provador
       if (M.comp && nome !== 'mtCasa' && nome !== 'mtCT') { try { M.comp.entrarLugar(R, nome); } catch (e) { console.warn('[Metrópole] companhia:', e); } }   // (8.0.7) quem foi junto anda junto
+      if (nome === 'mtCasa' && M.casaPar && R.mtCasaPar && s.falantesExtra.mtPar) { try { const pc = parCasa(); M.casaPar.entrar(R, s.falantesExtra.mtPar.A, pc, { txt: t(TX.parFalar, pc.nome), falar: acao(falarPar), nav: M.comp && M.comp.navPara ? M.comp.navPara(R) : null }); } catch (e) { console.warn('[Metrópole] rotina de casa:', e); } }   // (8.0.12)
     }
     function saiu(nome) {
       if (!/^mt[A-Z]/.test(nome)) return; const s = S();
@@ -2002,6 +2024,7 @@
       if (nome === 'mtSalao' && M.salao) { try { M.salao.saiu(); } catch (e) { /* nada */ } }
       if (nome === 'mtCT' && M.ctV) { try { M.ctV.saiu(); } catch (e) { console.warn('[Metrópole] vida no CT (saída):', e); } }
       if (M.comp) { try { M.comp.sairLugar(); } catch (e) { /* nada */ } }
+      if (nome === 'mtCasa' && M.casaPar) { try { M.casaPar.sair(); } catch (e) { /* nada */ } }   // (8.0.12)
       M.lugar = null; for (const id of M.falantes || []) if (s.falantesExtra) delete s.falantesExtra[id]; M.falantes = []; M.temp = [];
     }
     // na cidadezinha (o dia de visita): o ônibus de volta, no ponto da avenida
@@ -2025,7 +2048,8 @@
       if (M.ctV && M.lugar === 'mtCT') M.ctV.tick(dt);
       if (M.roupas && (M.lugar === 'mtLoja' || M.lugar === 'mtSalao')) { try { M.roupas.tick(dt); } catch (e) { if (!M.erroRoupas) { M.erroRoupas = true; console.warn('[Metrópole] loja de roupas:', e); } } }
       if (M.salao && M.lugar === 'mtSalao') { try { M.salao.tick(dt); } catch (e) { if (!M.erroSalao) { M.erroSalao = true; console.warn('[Metrópole] salão:', e); } } }   // (8.0.10) a cena do corte
-      if (M.comp && M.lugar) { try { M.comp.tick(dt); } catch (e) { if (!M.erroComp) { M.erroComp = true; console.warn('[Metrópole] companhia:', e); } } }
+      if (M.casaPar && M.lugar === 'mtCasa') { try { M.casaPar.tick(dt); } catch (e) { if (!M.erroCasaPar) { M.erroCasaPar = true; console.warn('[Metrópole] rotina de casa:', e); } } }   // (8.0.12)
+      if (M.comp && (M.lugar || (M.comp._V && M.comp._V.adiado))) { try { M.comp.tick(dt); } catch (e) { if (!M.erroComp) { M.erroComp = true; console.warn('[Metrópole] companhia:', e); } } }
       if (M.mapa) tickMapa(dt);
       if ((M.tLento -= dt) <= 0) { M.tLento = 0.5; governar().catch((e) => { M.ocupado = false; if (!M.erro) { M.erro = true; console.warn('[Metrópole] governo:', e); } }); }
     }
@@ -2041,9 +2065,11 @@
     // (8.0.11) os imóveis de renda (imoveisMetro.js): a semana de cada ponto, os imprevistos, o painel e o presente do par
     try { Fases.carregar('imoveisMetro').then((im) => { if (im && im.criar) M.imoveis = im.criar({ api, t, card, avisoCard, mt, dd, pagar, gravar, pintarHud, parAtual, NEG_PAR, LOTES, RENDA_SEM, NEGOCIOS, K_PAR, PARES, nomeNeg, negNome: (k) => T(TX[k]), raiz }); }, (e) => console.warn('[Metrópole] imoveisMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os imóveis novos:', e); }
     // (8.0.11) as cenas de rua (cenasMetro.js): o convite da TV na porta do prédio e a inauguração do negócio do par
+    // (8.0.12) a rotina de quem mora junto, dentro de casa (casaPar.js)
+    try { Fases.carregar('casaPar').then((cp) => { if (cp && cp.criar) M.casaPar = cp.criar({ api, dd, sentarEm, emPe }); }, (e) => console.warn('[Metrópole] casaPar.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a rotina de casa:', e); }
     try { Fases.carregar('cenasMetro').then((cm) => { if (cm && cm.criar) M.cenas = cm.criar({ api, T, t, card, criarPar }); }, (e) => console.warn('[Metrópole] cenasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as cenas de rua:', e); }
     // (8.0.10) os dois salões (salaoMetro.js): a cadeira, os 60 cortes, a cena do corte
-    try { Fases.carregar('salaoMetro').then((sm) => { if (sm && sm.criar) M.salao = sm.criar({ api, M, T, t, dd, mt, card, pagar, gravar, raiz, NORTE, SUL }); }, (e) => console.warn('[Metrópole] salaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os salões:', e); }
+    try { Fases.carregar('salaoMetro').then((sm) => { if (sm && sm.criar) M.salao = sm.criar({ api, M, T, t, dd, mt, card, pagar, gravar, raiz, NORTE, SUL, parCasa, apPar }); }, (e) => console.warn('[Metrópole] salaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os salões:', e); }
     // (8.0.6) a vida dentro do CT (ctVida.js): os colegas, as falas, a sala de troféus e o refeitório com a cena de comer
     try { Fases.carregar('ctVida').then((cv) => { if (cv && cv.criar) M.ctV = cv.criar({ api, M, T, t, fx, dd, card, avisoCard, comerNome: (nome, sd, en) => comer(nome, sd, en), SB, info, Fases, acao, K, FALAS: FALAS_COLEGA, fallbackCardapio: (p) => cardapioCT(p) }); }, (e) => console.warn('[Metrópole] ctVida.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a vida no CT:', e); }
     try { Fases.carregar('hospitalMetro').then((hm) => { if (hm && hm.criar) M.hosp = hm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, semGrana, passar, gravar, sala, pronto, pxl, PISO, K, fechar, info }); }, (e) => console.warn('[Metrópole] hospitalMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o hospital:', e); }

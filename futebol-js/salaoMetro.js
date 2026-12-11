@@ -31,6 +31,22 @@
     semGrana: X('Você não tem fakes suficientes.', 'You don’t have enough fakes.', 'No tienes suficientes fakes.', 'Non hai abbastanza fakes.', 'Tu n’as pas assez de fakes.'),
     novo: X('Corte novo: {0}', 'New cut: {0}', 'Corte nuevo: {0}', 'Taglio nuovo: {0}', 'Nouvelle coupe : {0}'),
     deGraca: X('de graça', 'free', 'gratis', 'gratis', 'gratuit'),
+    // (8.0.12) cortar o cabelo de quem mora junto (e veio junto): cortes masculinos para ele, femininos para ela
+    quem: X('Quem vai cortar o cabelo?', 'Whose hair are we cutting?', '¿A quién le cortamos el pelo?', 'A chi tagliamo i capelli?', 'On coupe les cheveux de qui ?'),
+    eu: X('Eu', 'Me', 'Yo', 'Io', 'Moi'), cancelar: X('Cancelar', 'Cancel', 'Cancelar', 'Annulla', 'Annuler'),
+    seusPar: X('CORTES DE {0}', '{0}’S CUTS', 'CORTES DE {0}', 'TAGLI DI {0}', 'COUPES DE {0}'), ehSeuPar: X('{0} já tem', '{0} has it', '{0} ya lo tiene', '{0} ce l’ha già', '{0} l’a déjà'),
+    vazioPar: X('{0} ainda não cortou aqui.', '{0} hasn’t had a cut here yet.', '{0} todavía no se cortó aquí.', '{0} non ha ancora fatto un taglio qui.', '{0} ne s’est pas encore fait couper ici.'),
+    toquePar: X('Toque num corte para ver como fica em {0}.', 'Tap a cut to see how it looks on {0}.', 'Toca un corte para ver cómo le queda a {0}.', 'Tocca un taglio per vedere come sta a {0}.', 'Touche une coupe pour voir ce qu’elle donne sur {0}.'),
+    origPar: X('O corte de antes', 'The previous cut', 'El corte de antes', 'Il taglio di prima', 'La coupe d’avant'),
+  };
+  // (8.0.12) a reação de cada um ao corte novo (fala dela/dele, depois do corte)
+  const REACAO = {
+    lucia: X('Ai, adorei! Vou tirar uma foto pro Grão ver.', 'Oh, I love it! I’m taking a photo so Grão can see.', '¡Ay, me encantó! Voy a sacarme una foto para que la vea Grão.', 'Oddio, lo adoro! Faccio una foto così la vede Grão.', 'Oh, j’adore ! Je prends une photo pour que Grão voie.'),
+    carla: X('Corte novo, vida nova. Obrigada, de verdade.', 'New cut, new life. Thank you, really.', 'Corte nuevo, vida nueva. Gracias, de verdad.', 'Taglio nuovo, vita nuova. Grazie, davvero.', 'Nouvelle coupe, nouvelle vie. Merci, vraiment.'),
+    cadu: X('Ficou maneiro! Agora sim, eu tô na moda.', 'Looks cool! Now I’m really in style.', '¡Quedó genial! Ahora sí estoy a la moda.', 'Che figata! Adesso sì che sono alla moda.', 'Trop bien ! Là, je suis vraiment à la mode.'),
+    joao: X('E o João sai do salão de visual novo! A torcida aprova!', 'And João leaves the salon with a new look! The fans approve!', '¡Y João sale de la peluquería con look nuevo! ¡La hinchada aprueba!', 'E João esce dal salone con un look nuovo! I tifosi approvano!', 'Et João sort du salon avec un nouveau look ! Les supporters approuvent !'),
+    rosa: X('Fazia tempo que eu não cuidava de mim assim. Obrigada.', 'It’s been a while since I took care of myself like this. Thank you.', 'Hacía tiempo que no me cuidaba así. Gracias.', 'Era da tanto che non mi prendevo cura di me così. Grazie.', 'Ça faisait longtemps que je ne prenais pas soin de moi comme ça. Merci.'),
+    julia: X('Ficou top! Agora eu jogo até de cabelo novo.', 'It’s awesome! Now I even play with new hair.', '¡Quedó genial! Ahora juego hasta con pelo nuevo.', 'È fantastico! Adesso gioco anche con i capelli nuovi.', 'C’est top ! Maintenant je joue même avec une nouvelle coupe.'),
   };
   const NOME = { bar: X('Navalha de Ouro', 'Golden Razor', 'Navaja de Oro', 'Rasoio d’Oro', 'Rasoir d’Or'), sal: X('Studio Camélia', 'Camellia Studio', 'Estudio Camelia', 'Studio Camelia', 'Studio Camélia') };
   const PROF = { bar: 'Seu Valdir', sal: 'Camila' };
@@ -104,10 +120,15 @@
     const L = { R: null, rs: null, painel: null, prof: null, antes: null, falaV: '', fios: [], cortando: false, tCorte: 0, tesRz: 0.9 };   // tesRz: as lâminas de pé, rente à nuca (medido)
     const som = () => { try { api.som(); } catch (e) { /* sem som */ } };
     const ap = () => (PERSONAGEM.aparencia || (PERSONAGEM.aparencia = {}));
+    // (8.0.12) quem está na cadeira: o jogador ('eu') ou quem mora junto e veio junto ('par', L.par)
+    const parJ = () => { const p = C.parCasa ? C.parCasa() : null; return p && M.junto === p.id && M.comp && M.comp.ator() ? p : null; };
+    const ehPar = () => L.quem === 'par' && !!L.par, femPar = (p) => p.id !== 'cadu' && p.id !== 'joao';
+    const apCad = () => (ehPar() && C.apPar ? C.apPar(L.par.id) || ap() : ap());
+    const cortesPar = () => { const m = C.mt(); m.cortesPar = m.cortesPar || {}; const q = m.cortesPar[L.par.id] || (m.cortesPar[L.par.id] = { estilo: null, estiloNome: null, lista: [] }); if (!Array.isArray(q.lista)) q.lista = []; return q; };
     const mil = (v) => String(v).replace(/\B(?=(\d{3})+$)/g, '.');
-    const meus = () => { const m = C.mt(); return (m.cortes = m.cortes || []); };
+    const meus = () => { if (ehPar()) return cortesPar().lista; const m = C.mt(); return (m.cortes = m.cortes || []); };
     const idx = (n) => (typeof ESTILOS_CABELO !== 'undefined' ? ESTILOS_CABELO.findIndex((x) => x && x.nome === n) : -1);
-    const daCasa = (vit) => (typeof ESTILOS_CABELO !== 'undefined' ? ESTILOS_CABELO.map((x, i) => i).filter((i) => ESTILOS_CABELO[i] && ESTILOS_CABELO[i].metro === (vit === 'bar' ? 'M' : 'F')) : []);
+    const daCasa = (vit) => { const g = ehPar() ? (femPar(L.par) ? 'F' : 'M') : vit === 'bar' ? 'M' : 'F'; return typeof ESTILOS_CABELO !== 'undefined' ? ESTILOS_CABELO.map((x, i) => i).filter((i) => ESTILOS_CABELO[i] && ESTILOS_CABELO[i].metro === g) : []; };   // (8.0.12) para o par: os cortes do gênero dele(a)
     const ult = {}, semRepetir = (Lp, k) => { const ops = Lp.length > 1 ? Lp.filter((x) => x !== ult[k]) : Lp, r = pick(ops); ult[k] = r; return r; };
     const falaV = (ev) => t(semRepetir(VEND[L.rs.vit][ev], L.rs.vit + ev));
 
@@ -116,7 +137,7 @@
     // (o +z da cabeça é a esquerda de quem olha); o contorno dos 8 pontos é pintado. As de trás (centro em x < 0) antes do rosto.
     const cache = new Map();
     function iconeCorte(i) {
-      const H = ESTILOS_CABELO[i], A = ap(), cor = (H && H.cor) || A.cabelo || '#3B2416', pele = A.pele || '#C99A77', k = i + '|' + cor + '|' + pele;
+      const H = ESTILOS_CABELO[i], A = apCad(), cor = (H && H.cor) || A.cabelo || '#3B2416', pele = A.pele || '#C99A77', k = i + '|' + cor + '|' + pele;
       if (cache.has(k)) return cache.get(k);
       const cv = document.createElement('canvas'); cv.width = 40; cv.height = 48; const g = cv.getContext('2d', { willReadFrequently: true });
       const E = 42, SX = (z) => 20 - z * E, SY = (y) => (2.3 - y) * E;   // 42 px por metro: a cabeça com 21 px (o cabelo bem longo passa da borda de baixo)
@@ -159,8 +180,13 @@
     const copia = (cv) => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return c; };
 
     // ---- o corte na cabeça dele (provar não mexe no save; o save só muda ao comprar ou usar)
-    function vestir(i) { const A = ap(); A.estilo = i; const H = ESTILOS_CABELO[i]; if (H && H.cosmetico) A.estiloNome = H.nome; else delete A.estiloNome; try { api.refazerJogador(); } catch (e) { console.warn('[Salão] refazer:', e); } }
-    function voltar() { if (!L.antes) return; const A = ap(); A.estilo = L.antes.estilo; if (L.antes.estiloNome) A.estiloNome = L.antes.estiloNome; else delete A.estiloNome; try { api.refazerJogador(); } catch (e) { /* nada */ } }
+    // (8.0.12) o par na cadeira: o boneco é refeito com o corte (M.provaCorte) e senta de novo
+    function sentaPar(A) { const c = L.rs && L.rs.cadeira; if (!A || !c) return; A.tipo = 'cena'; A.rota = null; A.sentado = true; A.assento = c.h; A.x = c.x; A.z = c.z; A.y = 0; A.yaw = A.yawAlvo = C.NORTE; A.andando = false; }
+    function refazPar() { if (!M.comp) return; const A = M.comp.refazerAtor(null); sentaPar(A); }
+    function vestir(i) {
+      if (ehPar()) { const H = ESTILOS_CABELO[i]; M.provaCorte = { id: L.par.id, estilo: i, estiloNome: H && H.cosmetico ? H.nome : null }; refazPar(); return; }
+      const A = ap(); A.estilo = i; const H = ESTILOS_CABELO[i]; if (H && H.cosmetico) A.estiloNome = H.nome; else delete A.estiloNome; try { api.refazerJogador(); } catch (e) { console.warn('[Salão] refazer:', e); } }
+    function voltar() { if (ehPar()) { M.provaCorte = null; refazPar(); return; } if (!L.antes) return; const A = ap(); A.estilo = L.antes.estilo; if (L.antes.estiloNome) A.estiloNome = L.antes.estiloNome; else delete A.estiloNome; try { api.refazerJogador(); } catch (e) { /* nada */ } }
 
     // ---------------------------------------------------------------- O PAINEL (a mesma HUD moderna das lojas de roupa)
     //   (8.0.10, revisor-hud) no salão a faixa da fala fica SEMPRE reservada (com a dica quando ninguém fala) e o detalhe fica fixo
@@ -184,46 +210,48 @@
       return new Promise((fim) => {
         const raiz = el('div'); raiz.id = 'rmP'; raiz.className = 'sl'; const tp = el('div', 'tp'), h = el('h3', null, T(NOME[vit])), gr = el('span', 'gr'), fala = el('div', 'fala'), abas = el('div', 'abas'), det = el('div', 'det'), corpo = el('div', 'corpo'), msg = el('div', 'msg');
         const out = { comprou: null }; let aba = 'cat', sel = -1;
-        const dizer = (txt) => { fala.innerHTML = ''; fala.className = 'fala' + (txt ? '' : ' dica'); if (!txt) { fala.textContent = T(TX.toque); return; } fala.appendChild(el('b', null, PROF[vit] + ':')); fala.appendChild(document.createTextNode(' ' + txt)); };
+        const dizer = (txt) => { fala.innerHTML = ''; fala.className = 'fala' + (txt ? '' : ' dica'); if (!txt) { fala.textContent = ehPar() ? t(TX.toquePar, L.par.nome) : T(TX.toque); return; } fala.appendChild(el('b', null, PROF[vit] + ':')); fala.appendChild(document.createTextNode(' ' + txt)); };
         const Pn = { raiz, dizer, fechar: () => { if (L.painel !== Pn) return; L.painel = null; raiz.remove(); fim(out); } }; L.painel = Pn;
         tp.append(h, gr, bt(T(TX.fechar), Pn.fechar)); raiz.append(tp, fala, abas, det, corpo, msg); dizer('');
         // (revisor-desempenho) a grade é montada uma vez por aba; tocar num corte só troca a marca da célula e refaz o detalhe
         const tem = (i) => meus().includes(ESTILOS_CABELO[i].nome), usoI = L.antes ? (L.antes.estiloNome ? idx(L.antes.estiloNome) : L.antes.estilo) : -1, cels = new Map();
         function escolher(i) {
           const a = cels.get(sel); if (a) a.classList.remove('sel'); sel = i; const b = cels.get(i); if (b) b.classList.add('sel');
-          msg.textContent = ''; vestir(i); if (aba === 'cat' && Math.random() < 0.7) dizer(falaV('prova')); detalhe();
+          msg.textContent = ''; vestir(i); if (aba === 'cat' && !ehPar() && Math.random() < 0.7) dizer(falaV('prova')); detalhe();   // (as falas de prova são para o jogador)
         }
         async function comprar() {
           const H = ESTILOS_CABELO[sel], preco = PRECO[H.nome] || 1500; if (!C.pagar(preco)) { msg.textContent = T(TX.semGrana); dizer(falaV('semGrana')); return; }
           if (!meus().includes(H.nome)) meus().push(H.nome);
-          const m = C.mt(); if (!m.corteOriginal && L.antes) m.corteOriginal = { estilo: L.antes.estilo, estiloNome: L.antes.estiloNome || null };
+          const m = C.mt(); if (ehPar()) { const q = cortesPar(); if (!q.orig && L.antes) q.orig = { estilo: L.antes.estilo, estiloNome: L.antes.estiloNome || null }; }
+          else if (!m.corteOriginal && L.antes) m.corteOriginal = { estilo: L.antes.estilo, estiloNome: L.antes.estiloNome || null };
           try { Espectros.mover('confiante', 1, 'corte novo'); } catch (e) { /* ok */ }
           out.comprou = { i: sel, nome: H.nome }; Pn.fechar();
         }
         function usar() { out.comprou = { i: sel, nome: ESTILOS_CABELO[sel] ? ESTILOS_CABELO[sel].nome : '', usar: true }; Pn.fechar(); }
         function detalhe() {
           det.innerHTML = ''; det.className = 'det' + (sel < 0 ? ' nada' : '');
-          if (sel < 0) { det.textContent = T(TX.toque); return; }
+          if (sel < 0) { det.textContent = ehPar() ? t(TX.toquePar, L.par.nome) : T(TX.toque); return; }
           const H = ESTILOS_CABELO[sel], tx = el('div', 'tx'), dono = aba === 'suas' || tem(sel), uso = sel === usoI, pr = mil(PRECO[H.nome] || 1500);
-          det.appendChild(copia(iconeCorte(sel))); tx.appendChild(el('b', null, H.metro ? T(H.nome) : T(TX.original)));
-          tx.appendChild(el('span', 'pr', dono ? T(TX.ehSeu) : t(TX.fk, pr)));
+          det.appendChild(copia(iconeCorte(sel))); tx.appendChild(el('b', null, H.metro ? T(H.nome) : T(ehPar() ? TX.origPar : TX.original)));
+          tx.appendChild(el('span', 'pr', dono ? (ehPar() ? t(TX.ehSeuPar, L.par.nome) : T(TX.ehSeu)) : t(TX.fk, pr)));
           const bs = el('div', 'bs');
           if (uso) { const b = bt(T(TX.usando), () => {}, 'on'); b.disabled = true; bs.appendChild(b); } else if (dono) bs.appendChild(bt(T(TX.usar) + ' · ' + T(TX.deGraca), usar, 'pri')); else bs.appendChild(bt(T(TX.cortar) + ' · ' + pr, comprar, 'pri'));
           tx.appendChild(bs); det.appendChild(tx);
         }
         function desenha() {
           gr.textContent = t(TX.fk, mil(C.dd().fakes | 0)); abas.innerHTML = ''; corpo.innerHTML = ''; cels.clear();
-          for (const [k, rot] of [['cat', T(TX.catalogo)], ['suas', T(TX.seus)]]) abas.appendChild(bt(rot, () => { if (aba === k) return; aba = k; sel = -1; voltar(); desenha(); corpo.scrollTop = 0; }, aba === k ? 'on' : ''));
+          for (const [k, rot] of [['cat', T(TX.catalogo)], ['suas', ehPar() ? t(TX.seusPar, String(L.par.nome).toUpperCase()) : T(TX.seus)]]) abas.appendChild(bt(rot, () => { if (aba === k) return; aba = k; sel = -1; voltar(); desenha(); corpo.scrollTop = 0; }, aba === k ? 'on' : ''));
           detalhe();
           let ids = aba === 'cat' ? daCasa(vit) : meus().map(idx).filter((i) => i >= 0);
-          if (aba === 'suas') { const o = C.mt().corteOriginal, io = o ? (o.estiloNome ? idx(o.estiloNome) : o.estilo) : null; if (io != null && io >= 0 && !ids.includes(io)) ids = [io].concat(ids); }
+          if (aba === 'suas') { const o = ehPar() ? cortesPar().orig : C.mt().corteOriginal, io = o ? (o.estiloNome ? idx(o.estiloNome) : o.estilo) : null; if (io != null && io >= 0 && !ids.includes(io)) ids = [io].concat(ids); }
           const g = el('div', 'grade');
           for (const i of ids) {
             const H = ESTILOS_CABELO[i], seu = tem(i), b = el('button', 'cel' + (i === sel ? ' sel' : '') + (seu ? ' tem' : '') + (i === usoI ? ' uso' : '')); b.type = 'button';
-            b.appendChild(copia(iconeCorte(i))); b.appendChild(el('span', null, H.metro ? T(H.nome) : T(TX.original)));
-            b.appendChild(el('em', null, aba === 'suas' ? (H.metro ? T(TX.ehSeu) : T(TX.deGraca)) : seu ? T(TX.ehSeu) : t(TX.fk, mil(PRECO[H.nome] || 1500))));
+            b.appendChild(copia(iconeCorte(i))); b.appendChild(el('span', null, H.metro ? T(H.nome) : T(ehPar() ? TX.origPar : TX.original)));
+            const ehS = ehPar() ? t(TX.ehSeuPar, L.par.nome) : T(TX.ehSeu); b.appendChild(el('em', null, aba === 'suas' ? (H.metro ? ehS : T(TX.deGraca)) : seu ? ehS : t(TX.fk, mil(PRECO[H.nome] || 1500))));
             b.onclick = () => { som(); if (i !== sel) escolher(i); }; g.appendChild(b); cels.set(i, b);
           }
+          if (!ids.length && aba === 'suas' && ehPar()) g.appendChild(el('p', 'dica', t(TX.vazioPar, L.par.nome)));   // (8.0.12) a aba do par ainda vazia
           corpo.appendChild(g);
         }
         C.raiz().appendChild(raiz); desenha(); camPainel(raiz);
@@ -254,15 +282,24 @@
     }
     const quemFala = () => (L.prof && S().falantesExtra && S().falantesExtra.mtProf ? 'mtProf' : 'mtAt');
     function sentar() { const s = S(), J = s.jog, c = L.rs.cadeira; L.naCadeira = true; J.sentado = true; J.assento = c.h; J.x = c.x; J.z = c.z; J.y = 0; J.yaw = J.yawAlvo = C.NORTE; J.andando = J.correndo = false; J.rota = null; }
+    // (8.0.12) o par: o corte fica gravado (metro.cortesPar) e o boneco é refeito; depois ela/ele levanta e volta a andar junto
+    function fixarPar(i) { const H = ESTILOS_CABELO[i], q = cortesPar(); q.estilo = i; q.estiloNome = H && H.cosmetico ? H.nome : null; M.provaCorte = null; refazPar(); }
+    function levantarPar() { const c = L.rs.cadeira, A = M.comp && M.comp.ator(); L.naCadeira = false; if (A) { A.sentado = false; A.assento = 0; A.x = c.x + 0.7; A.z = c.z + 0.75; A.y = 0; A.yaw = A.yawAlvo = C.SUL; A.tipo = 'comp'; } if (M.comp) M.comp.prender(false); }
     function levantar() { const s = S(), J = s.jog, c = L.rs.cadeira; L.naCadeira = false; J.sentado = false; J.assento = 0; J.x = c.x; J.z = c.z + 0.7; J.yaw = J.yawAlvo = C.SUL; }
     async function atender() {
       const rs = L.rs; if (!rs || L.painel) return;
       const h = C.dd().hora, V = VEND[rs.vit], ops = V.oi.concat([pick(h < 12 ? V.manha : h < 18 ? V.tarde : V.noite)]).map((k) => t(k)).filter((x) => x !== L.falaV), oi = pick(ops); L.falaV = oi;
       try { await api.fala('mtAt', oi); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
-      const A = ap(); L.antes = { estilo: A.estilo, estiloNome: A.estiloNome || null };
+      // (8.0.12) quem mora junto e veio junto também pode cortar: o vendedor pergunta para quem é
+      const pj = parJ(); L.quem = 'eu'; L.par = null;
+      if (pj) { const r = await C.card({ tit: T(TX.quem), ops: [{ t: T(TX.eu), pri: true }, { t: pj.nome }, { t: T(TX.cancelar) }] }); if (r !== 0 && r !== 1) return; if (r === 1) { L.quem = 'par'; L.par = pj; } }
+      const A = apCad(); L.antes = { estilo: A.estilo, estiloNome: A.estiloNome || null };
       let res = null;
       try {
-        await api.preto(true, 300); try { api.esconderHud(true); } catch (e) { /* nada */ } sentar(); poeProf(); api.camCena(rs.cam); if (M.roupas && M.roupas._L) M.roupas._L.sessao = true; await api.preto(false, 300);
+        await api.preto(true, 300); try { api.esconderHud(true); } catch (e) { /* nada */ }
+        if (ehPar()) { const c = rs.cadeira, J = S().jog; M.comp.prender(true); sentaPar(M.comp.ator()); L.naCadeira = true; J.sentado = false; J.rota = null; J.x = c.x - 1.25; J.z = c.z + 0.95; J.y = 0; J.yaw = J.yawAlvo = Math.atan2(-(c.z - J.z), c.x - J.x); J.andando = false; }   // o jogador em pé do lado, olhando
+        else sentar();
+        poeProf(); api.camCena(rs.cam); if (M.roupas && M.roupas._L) M.roupas._L.sessao = true; await api.preto(false, 300);
         res = await abrirPainel();
         if (!L.rs) return;                                                 // saiu do salão no meio (o saiu() já desfez a prova)
         if (res && res.comprou && !res.usar) {                             // a cena do corte: o profissional chega, a tela pisca, o corte novo entra
@@ -273,24 +310,26 @@
             if (L.tesoura) L.tesoura.visible = true; if (L.pente) L.pente.visible = true; }
           L.cortando = true; L.tCorte = 0; L.ajustado = false; api.camCena({ px: c.x - 0.8, py: 2.1, pz: c.z + 2.0, tx: c.x + 0.15, ty: 1.5, tz: c.z + 0.1 }); await api.preto(false, 250);
           for (let k = 0; k < 5; k++) { somTesoura(); await api.esperar(430); }
-          await api.preto(true, 350); vestir(res.comprou.i); C.gravar(); await api.esperar(300); await api.preto(false, 350);
+          await api.preto(true, 350); if (ehPar()) fixarPar(res.comprou.i); else vestir(res.comprou.i); C.gravar(); await api.esperar(300); await api.preto(false, 350);
           for (let k = 0; k < 3; k++) { somTesoura(); await api.esperar(380); }
           L.cortando = false; if (L.tesoura) L.tesoura.visible = false; if (L.pente) L.pente.visible = false;
-          try { await api.fala(quemFala(), falaV('compra')); await api.fala('jog', t(pick(FALA_JOG))); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
-        } else if (res && res.comprou && res.usar) { vestir(res.comprou.i); C.gravar(); }
+          try { await api.fala(quemFala(), falaV('compra')); if (ehPar()) await api.fala(M.comp.fid, t(REACAO[L.par.id] || REACAO.lucia)); else await api.fala('jog', t(pick(FALA_JOG))); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
+        } else if (res && res.comprou && res.usar) { if (ehPar()) fixarPar(res.comprou.i); else vestir(res.comprou.i); C.gravar(); }
         else voltar();
       } catch (e) { console.warn('[Salão] sessão:', e); voltar(); }
       finally {
         L.antes = null; if (L.painel) L.painel.fechar(); if (M.roupas && M.roupas._L) M.roupas._L.sessao = false;
-        if (L.rs) { await api.preto(true, 250); tiraProf(); levantar(); api.camCena(null); try { api.esconderHud(false); } catch (e) { /* nada */ } await api.preto(false, 250); } else { tiraProf(); api.camCena(null); }
+        if (L.rs) { await api.preto(true, 250); tiraProf(); if (ehPar()) levantarPar(); else levantar(); api.camCena(null); try { api.esconderHud(false); } catch (e) { /* nada */ } await api.preto(false, 250); } else { tiraProf(); api.camCena(null); }
+        M.provaCorte = null; L.quem = 'eu'; L.par = null;
       }
       if (!L.rs) return;
       try { await api.fala('mtAt', falaV('tchau')); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
     }
     function entrou(R) { saiu(); L.R = R; L.rs = R.mtSalao || null; L.falaV = ''; }
     function saiu() {
-      if (L.painel) L.painel.fechar(); if (L.antes && L.naCadeira) voltar();             // saiu no meio da prova: volta o corte de antes
-      if (L.naCadeira) { const J = S().jog; if (J) { J.sentado = false; J.assento = 0; } L.naCadeira = false; try { api.esconderHud(false); } catch (e) { /* nada */ } }
+      if (L.painel) L.painel.fechar(); if (L.antes && L.naCadeira) { if (ehPar()) M.provaCorte = null; else voltar(); }   // saiu no meio da prova: volta o corte de antes
+      if (L.naCadeira) { if (ehPar()) { if (M.comp) M.comp.prender(false); } else { const J = S().jog; if (J) { J.sentado = false; J.assento = 0; } } L.naCadeira = false; try { api.esconderHud(false); } catch (e) { /* nada */ } }
+      L.quem = 'eu'; L.par = null;
       tiraProf(); L.antes = null; L.R = null; L.rs = null;
     }
     // a cada quadro (só na cena do corte): os braços do profissional cortando (os mesmos ângulos do Toninho) e o cabelo caindo

@@ -581,15 +581,16 @@
         if (A.pier) gestoPier(A, m, t);
         return true;
       }
-      if (g === 'bandeja') {                                            // as duas mãos embaixo da bandeja, na frente da barriga
-        for (const [b, s] of [[m.bracoE, -1], [m.bracoD, 1]]) { b.rotation.z = 0.62; b.rotation.x = s * 0.28; usarCotovelo(b, 0, 0.95); }
-        if (A.bandeja) A.bandeja.rotation.z = -(0.62 + 0.95);
+      if (g === 'bandeja') {                                            // (8.0.12) as duas mãos embaixo da bandeja, igual à pizza da Carla (a bandeja fica no corpo, em cima das mãos)
+        m.bracoE.rotation.z = m.bracoD.rotation.z = 0.6; m.bracoE.rotation.x = -0.4; m.bracoD.rotation.x = 0.4; usarCotovelo(m.bracoE, 0, 0.85); usarCotovelo(m.bracoD, 0, 0.85);
         return true;
       }
       if (g === 'bate') { m.bracoD.rotation.z = 1.3; m.bracoD.rotation.x = 0.1; usarCotovelo(m.bracoD, 0, 1.25 + 0.3 * Math.max(0, Math.sin(t * 13))); return true; }
       if (g === 'carinho') {                                            // fazendo carinho no gato deitado no colo
-        const k = Math.sin(t * 2.6); m.bracoD.rotation.z = -0.3 + k * 0.07; m.bracoD.rotation.x = 1.05; usarCotovelo(m.bracoD, 0, 1.35 - k * 0.1);   // a mão direita alisa as costas dele
-        m.bracoE.rotation.z = -0.6; m.bracoE.rotation.x = -1.1; usarCotovelo(m.bracoE, 0, 1.6); if (m.cabecaLigada) usarCabeca(m, -0.22);          // a esquerda descansa em cima dele
+        // (8.0.12) os braços para a FRENTE, os antebraços deitados em cima do gato no colo (antes iam para trás e entravam no corpo).
+        //   Conta: ombro em 1,27, cotovelo a 0,30, mão a 0,27: braço 0,2 + cotovelo 1,35 deixa a mão uns 33 cm na frente, na altura do colo.
+        const k = Math.sin(t * 2.6); m.bracoD.rotation.z = 0.2 + k * 0.09; m.bracoD.rotation.x = 0.25; usarCotovelo(m.bracoD, 0, 1.35 - k * 0.06);   // a mão direita alisa as costas dele (vai e volta)
+        m.bracoE.rotation.z = 0.25; m.bracoE.rotation.x = -0.3; usarCotovelo(m.bracoE, 0, 1.2); if (m.cabecaLigada) usarCabeca(m, -0.22);                // a esquerda descansa em cima dele
         return true;
       }
       if (g === 'estende') { m.bracoD.rotation.z = 0.62; m.bracoD.rotation.x = 0.1; usarCotovelo(m.bracoD, 0, 0.12); m.corpo.rotation.z = -0.12; if (m.cabecaLigada) usarCabeca(m, -0.3); return true; }
@@ -723,10 +724,10 @@
       L.x = C.x; L.z = C.z + sg * 0.22; chao(L); L.yaw = L.yawAlvo = yawPara(0, sg); sumir(L);
       if (!M.luzPorta) M.luzPorta = luz(0xffd9a0, 1.4, 9, C.x, 2.6, C.z + sg * 0.6);   // a luz da varanda (é de noite)
       cam({ px: C.x, py: 1.75, pz: frente + sg * 4.4, tx: C.x, ty: 0.95, tz: frente });   // de frente para a porta: os dois de perfil, um olhando para o outro
-      if (Math.hypot(J.x - (C.x + 0.46), J.z - frente) > 0.2) await andar(J, [[C.x + 0.46, frente]], 1.8);
+      if (Math.hypot(J.x - (C.x + 0.62), J.z - frente) > 0.2) await andar(J, [[C.x + 0.62, frente]], 1.8);
       J.yawAlvo = yawPara(0, -sg); await esperar(350);
       J.gesto = 'bate'; Sons.bater(); await esperar(800); J.gesto = null; await esperar(900);
-      aparecer(L); await andar(L, [[C.x - 0.46, frente]], 1.3);
+      aparecer(L); await andar(L, [[C.x - 0.62, frente]], 1.3);
       L.yawAlvo = yawPara(1, sg * 0.75); J.yawAlvo = yawPara(-1, sg * 0.75);   // um de frente para o outro, abertos um pouco para a câmera (três quartos)
       await esperar(300);
       if (mudo) { L.gesto = 'acena'; await esperar(1300); L.gesto = null; return { L, C, sg, frente }; }
@@ -1003,12 +1004,12 @@
       const Gb = geo(); Gb.box(0.46, 0.025, 0.3, '#8a5a2b', 0, 0, 0); Gb.box(0.48, 0.03, 0.02, '#6a4422', 0, 0.01, 0.15); Gb.box(0.48, 0.03, 0.02, '#6a4422', 0, 0.01, -0.15);
       for (const s of [-1, 1]) { Gb.box(0.13, 0.01, 0.13, '#f4f4ec', s * 0.11, 0.025, 0.06); Gb.box(0.08, 0.05, 0.06, '#e8892a', s * 0.11, 0.035, 0.06); Gb.box(0.082, 0.014, 0.062, '#3a2012', s * 0.11, 0.085, 0.06); }
       const bandeja = new THREE.Group(), bm = malha(Gb); bandeja.add(bm);
-      const canecas = [xicaraMesh('#f2f2ee'), xicaraMesh('#e8742a')]; canecas.forEach((c, i) => { c.position.set(i ? 0.13 : -0.13, 0.025, -0.07); c.children[0].position.set(0, 0, 0); bandeja.add(c); });
+      const canecas = [xicaraMesh('#f2f2ee'), xicaraMesh('#e8742a')]; canecas.forEach((c, i) => { c.position.set(i ? 0.13 : -0.13, 0.025, -0.07); c.children[0].position.set(0, -0.1, 0); bandeja.add(c); });   // (8.0.12) a caneca montada 10 cm acima e descida: o fundo encosta no tampo (antes flutuava)
       bandeja.position.set(C.balcao.x + 0.25, 0.96, C.balcao.z - 0.55); R.grupo.add(bandeja); M.props.push(bandeja);
       M.bandeja = bandeja; M.canecasBandeja = canecas;
       if (M.visita) {
         const L = api.criarLuciaEncontro(ROUPA_CASA); M.L = L;
-        L.x = 0.65; L.z = R.entrada.z - 0.25; L.yaw = L.yawAlvo = Math.PI * 0.75; L.y = 0;
+        L.x = -0.75; L.z = R.entrada.z - 0.1; L.yaw = L.yawAlvo = Math.PI * 0.75; L.y = 0;   // (8.0.12) do lado da cozinha (antes ficava em cima de quem entra, e os dois se cruzavam indo para o sofá e o balcão)
       }
       try { galeria(); } catch (e) { console.warn('[Namoro] galeria:', e); }   // (7.6.12) os quadros dela na parede
       if (!M.visita) try { iniciarLivre(R); } catch (e) { console.warn('[Namoro] casa:', e); }   // (7.6.12) a casa fora dos encontros
@@ -1025,7 +1026,7 @@
       const G = M.G, tranquilo = (typeof Espectros !== 'undefined' ? Espectros.valor('tranquilo') : 0) >= 0;
       cam({ px: 0.15, py: 1.45, pz: 2.3, tx: 1.7, ty: 0.0, tz: -0.1 });
       G.estado = 'estica'; G.tEst = 0; await esperar(1200); Sons.miau(false);
-      G.estado = 'anda'; await rotaGrao([[C.caminha.x - 0.5, C.caminha.z + 0.3], [0.42, 1.05], [0.5, -0.3], [0.7, -0.32]], 0.6);
+      G.estado = 'anda'; await rotaGrao([[C.caminha.x - 0.5, C.caminha.z + 0.3], [0.42, 1.05], [0.5, -0.3], [J.x - 0.05, -0.3]], 0.6);   // (8.0.12) para bem na frente dele (antes pulava de lado, por cima do braço do sofá)
       G.yaw = 0;
       if (tranquilo) {
         G.estado = 'esfrega'; await esperar(1800);
@@ -1042,13 +1043,13 @@
         if (r === 2) {
           await api.falaGrossa('lucia', 'lucia', T('Tira esse bicho de mim, vai soltar pelo na minha roupa.'), T('Ah... tá. Vem, Grão. Desce.'));
           if (M.ronrono) { M.ronrono.parar(); M.ronrono = null; } J.gesto = null;
-          await puloGrao(0.72, 0, -0.32, 'anda', Math.PI * 0.6); G.caudaLado = 1; Sons.miau(true);
+          await puloGrao(J.x - 0.3, 0, -0.28, 'anda', Math.PI * 0.6); G.caudaLado = 1; Sons.miau(true);
           rotaGrao([[0.45, 1.05], [C.caminha.x - 0.5, C.caminha.z + 0.3], [C.caminha.x, C.caminha.z]], 0.7, 'dorme').then(() => { if (M.G) { M.G.yaw = C.caminha.yaw; M.G.y = 0.07; } });
         } else {
           await fala('jog', r ? G_('Acho que ganhei um amigo.') : T('Ele é um amor.'));
           await fala('lucia', T('Ele gostou de você de verdade. E olha que ele é bem exigente, viu?'));
           if (M.ronrono) { M.ronrono.parar(); M.ronrono = null; } J.gesto = null;
-          await puloGrao(0.72, 0, -0.32, 'anda', Math.PI * 0.6); G.caudaLado = 1;
+          await puloGrao(J.x - 0.3, 0, -0.28, 'anda', Math.PI * 0.6); G.caudaLado = 1;
           rotaGrao([[0.45, 1.05], [C.caminha.x - 0.5, C.caminha.z + 0.3], [C.caminha.x, C.caminha.z]], 0.55, 'dorme').then(() => { if (M.G) { M.G.yaw = C.caminha.yaw; M.G.y = 0.07; } });
         }
       } else {
@@ -1101,10 +1102,10 @@
         s.manterPreto = false;
         const C = M.R, L = M.L; if (!C || !L || !M.G) throw new Error('a casa da Lúcia não montou');
         Musica.parar();
-        J.x = 0; J.z = s.dentro.entrada.z; J.yaw = J.yawAlvo = Math.PI / 2;
+        J.x = 0.3; J.z = s.dentro.entrada.z; J.yaw = J.yawAlvo = Math.PI / 2;
         const camGeral = { px: 0.9, py: 3.0, pz: 4.7, tx: 0.8, ty: -0.1, tz: -0.6 };
-        L.yawAlvo = L.yaw = yawPara(J.x - L.x, J.z - L.z) + 0.6;
-        cam({ px: 0.7, py: 1.6, pz: s.dentro.entrada.z - 2.6, tx: 0.3, ty: 1.0, tz: s.dentro.entrada.z - 0.1 });
+        L.yawAlvo = L.yaw = 0.5; J.yawAlvo = Math.PI - 0.5;
+        cam({ px: -0.2, py: 1.7, pz: s.dentro.entrada.z - 3.3, tx: -0.2, ty: 1.0, tz: s.dentro.entrada.z - 0.1 });   // um de frente para o outro, abertos um pouco para a câmera (três quartos)
         await preto(false, 700); await esperar(400);
         await fala('lucia', namora ? T('Senta aí no sofá, amor, que eu já trago o café e o bolo!') : T('Senta aí no sofá que eu já trago o café e o bolo!')); Dialogo.esconder();
         cam(camGeral);
@@ -1116,8 +1117,9 @@
         cam({ px: -0.45, py: 1.65, pz: 0.95, tx: -1.5, ty: 0.55, tz: -2.6 });
         await esperar(1500); Sons.xicara(); await esperar(600);
         // a bandeja vai na mão dela (encostando na pontinha das duas mãos)
-        M.bandeja.parent.remove(M.bandeja); M.bandeja.position.set(0.16, -0.02, 0.0); M.bandeja.rotation.set(0, 0, 0);
-        const holder = new THREE.Group(); holder.add(M.bandeja); L.bandeja = naPonta(L, 'D', holder); M.bandeja.position.set(0.12, 0.0, 0.17);
+        // (8.0.12) a bandeja no CORPO dela, apoiada em cima das duas mãos (como a pizza da Carla): antes ia presa no antebraço direito e ficava pendurada do lado
+        M.bandeja.parent.remove(M.bandeja); M.bandeja.position.set(0, 0, 0); M.bandeja.rotation.set(0, 0, 0);
+        const holder = new THREE.Group(); holder.add(M.bandeja); holder.position.set(0.4, 1.115, 0); holder.rotation.y = Math.PI / 2; L.m.corpo.add(holder); M.props.push(holder); L.bandeja = holder;
         L.gesto = 'bandeja';
         cam(camGeral);
         await andar(L, [[-0.3, 0.95], [2.65, 0.98], [2.75, -0.28]], 1.05);
@@ -1365,9 +1367,9 @@
       if (L && (id === 'sofa' || id === 'serie') && Math.random() < 0.7) {   // vai deitar com ela no sofá (em cima dela / no colo)
         const alvo = id === 'sofa' ? { x: C.sofaJ.x + 0.45, z: C.sofaL.z + 0.02, y: C.h + 0.2 } : { x: C.sofaL.x, z: C.sofaL.z + 0.2, y: C.colo.y };
         if (daCaminha) { fica('estica', 1.2); }
-        ir([[3.4, 1.0], [2.9, 0.75], [alvo.x + 0.35, 0.05]], 0.65, 'senta'); fica('senta', 0.5);
+        ir([[3.4, 1.0], [2.75, 0.75], [2.75, -0.3], [alvo.x + 0.45, -0.25]], 0.65, 'senta'); fica('senta', 0.5);   // (8.0.12) pela lateral da mesinha até o vão entre ela e o sofá (antes o caminho atravessava a mesinha)
         P.push({ t: 'pula', x: alvo.x, z: alvo.z, y: alvo.y, depois: id === 'sofa' ? 'dorme' : 'colo', yaw: Math.PI }); fica(id === 'sofa' ? 'dorme' : 'colo', 30 + Math.random() * 20, { ronrona: true });
-        P.push({ t: 'pula', x: alvo.x + 0.35, z: 0.05, y: 0, depois: 'anda' }); ir([[2.9, 0.75], [3.4, 1.0], [C.caminha.x, C.caminha.z]], 0.6, 'dorme'); fica('dorme', 25 + Math.random() * 20, { yaw: C.caminha.yaw });
+        P.push({ t: 'pula', x: alvo.x + 0.45, z: -0.25, y: 0, depois: 'anda' }); ir([[2.75, -0.3], [2.75, 0.75], [3.4, 1.0], [C.caminha.x, C.caminha.z]], 0.6, 'dorme'); fica('dorme', 25 + Math.random() * 20, { yaw: C.caminha.yaw });
         return P;
       }
       // o ciclo de sempre
@@ -1451,7 +1453,9 @@
       const d = s.dados, cv = d.conviteCasa;
       if (cv && !cv.feito && !M.rodando && s.modo === 'livre' && !s.turno && !s.turnoMercado && !s.turnoPizza && !s.faltouMsg && !s.encontroRodando && !document.getElementById('nmChat')) {
         if ((d.dia || 1) > cv.dia) cv.dia = d.dia || 1;                  // não viu no dia certo (dormiu, trabalhou...): chega hoje
-        if ((d.dia || 1) === cv.dia && d.hora >= 7 && d.hora < 17.5) convite().catch((e) => console.error(e));
+        const hj = d.dia || 1, dsj = api.diaSemanaDe ? api.diaSemanaDe(hj) : (((hj - 1) % 7) + 7) % 7, dom = hj + (6 - dsj + 7) % 7;
+        if (hj === cv.dia && api.outroEncontro && api.outroEncontro(dom, 18.25, 21, 'lucia')) cv.dia = hj + 1;   // (8.0.12) o domingo já tem outro encontro marcado: ela chama amanhã (para o domingo seguinte, se o choque for o deste)
+        else if (hj === cv.dia && d.hora >= 7 && d.hora < 17.5) convite().catch((e) => console.error(e));
       }
     }
     function limpar() {

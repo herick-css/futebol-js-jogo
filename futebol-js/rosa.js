@@ -706,7 +706,11 @@
         await fala('rosa', tt(X('Você tá namorando, {0}! Eu sei de tudo nessa cidade, esqueceu? Amigas, tá? Das boas.', 'You’re in a relationship, {0}! I know everything in this town, remember? Friends, okay? Good ones.', '¡Estás de novia, {0}! Sé todo en esta ciudad, ¿te olvidaste? Amigas, ¿sí? De las buenas.', 'Sei fidanzata, {0}! So tutto in questa città, ricordi? Amiche, ok? Di quelle vere.', 'Tu es en couple, {0} ! Je sais tout dans cette ville, tu as oublié ? Amies, d’accord ? Des vraies.')));
         return;
       }
-      const n = c.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', diaE = semP(proximoDomingo(), HORA_ENC[lugarE] - 0.75, HORA_ENC[lugarE] + 2), hoje = diaE === dia();   // (7.6.21) nem dia de jogo
+      const n = c.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', h0E = HORA_ENC[lugarE] - 0.75, h1E = HORA_ENC[lugarE] + 2; let diaE = semP(proximoDomingo(), h0E, h1E);
+      let outroE = false; const pulouJogo = M.pulou, diaJogo = M.pulouDia;
+      for (let q = 0; q < 6 && api.outroEncontro && api.outroEncontro(diaE, h0E, h1E, 'rosa'); q++) { outroE = true; diaE = semP(diaE + 7, h0E, h1E); }   // (8.0.12) nem em cima de outro encontro marcado
+      M.pulou = pulouJogo; M.pulouDia = diaJogo;
+      const hoje = diaE === dia();   // (7.6.21) nem dia de jogo
       if (n === 0) await fala('rosa', tt(X('Um encontro? Comigo? ...AI. Calma, Rosa. Respira. Sim! Sim, eu quero.', 'A date? With me? ...OH. Easy, Rosa. Breathe. Yes! Yes, I want to.', '¿Una cita? ¿Conmigo? ...AY. Calma, Rosa. Respira. ¡Sí! Sí, quiero.', 'Un appuntamento? Con me? ...AH. Calma, Rosa. Respira. Sì! Sì, lo voglio.', 'Un rendez-vous ? Avec moi ? ...OH. Du calme, Rosa. Respire. Oui ! Oui, j’ai envie.')));
       else await fala('rosa', tt(X('De novo? Eu já tava contando os dias, juro.', 'Again? I was already counting the days, I swear.', '¿Otra vez? Ya estaba contando los días, lo juro.', 'Di nuovo? Stavo già contando i giorni, giuro.', 'Encore ? Je comptais déjà les jours, je te jure.')));
       const LUG = {
@@ -717,6 +721,7 @@
       };
       await fala('rosa', tt(LUG[lugarE]));
       if (M.pulou) await fala('rosa', api.avisoSemanaComJogo(M.pulouDia));         // (7.6.21) essa semana tem jogo: é na seguinte
+      if (outroE && api.avisoOutroEncontro) await fala('rosa', api.avisoOutroEncontro(diaE));   // (8.0.12) pulou por causa de outro encontro: diz o dia
       if (hoje) await fala('rosa', tt(X('E domingo é hoje! Ainda dá tempo.', 'And Sunday is today! There’s still time.', '¡Y el domingo es hoy! Todavía hay tiempo.', 'E domenica è oggi! C’è ancora tempo.', 'Et dimanche, c’est aujourd’hui ! Il est encore temps.')));
       c.encontro = { lugar: lugarE, dia: diaE, hora: HORA_ENC[lugarE], feito: false }; api.mariposa(); gravar(); mostrarMissaoR();
     }
@@ -724,7 +729,7 @@
       const M2 = { praca: X('Missão: domingo às 19h, encontro com a Rosa no banco da praça.', 'Mission: Sunday at 7 PM, date with Rosa on the bench in the square.', 'Misión: domingo a las 19h, cita con Rosa en el banco de la plaza.', 'Missione: domenica alle 19, appuntamento con Rosa sulla panchina della piazza.', 'Mission : dimanche à 19 h, rendez-vous avec Rosa sur le banc de la place.'),
         pier: X('Missão: domingo às 18h, encontro com a Rosa na ponta do píer.', 'Mission: Sunday at 6 PM, date with Rosa at the end of the pier.', 'Misión: domingo a las 18h, cita con Rosa en la punta del muelle.', 'Missione: domenica alle 18, appuntamento con Rosa in fondo al pontile.', 'Mission : dimanche à 18 h, rendez-vous avec Rosa au bout du ponton.'),
         deque: X('Missão: domingo às 19h, encontro com a Rosa no deque do lago.', 'Mission: Sunday at 7 PM, date with Rosa on the lake dock.', 'Misión: domingo a las 19h, cita con Rosa en el muelle del lago.', 'Missione: domenica alle 19, appuntamento con Rosa sul pontile del lago.', 'Mission : dimanche à 19 h, rendez-vous avec Rosa sur la terrasse du lac.') };
-      return T(M2[E.lugar] || M2.pier);
+      return T(M2[E.lugar] || M2.pier) + (api.diaMissao ? api.diaMissao(E) : '');
     }
     const ehMissaoR = (t) => !!t && /Rosa/.test(t);
     function marcaDoEncontro(E) { const L0 = lugar(LUGAR_ENC[E.lugar] || 'encPier'); if (L0) api.definirMarca(L0.x, L0.z); }

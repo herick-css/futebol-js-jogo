@@ -982,7 +982,7 @@
       bloq(SX, -0.95, 2.4, 0.86);
       // o tapete redondo com patinhas e a mesinha de centro
       cil(1.5, 0.008, '#a8563a', SX, 0.002, 0.2, 22); cil(1.38, 0.008, '#efe2c8', SX, 0.006, 0.2, 22);
-      for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.2, rr = 1.05; const px = SX + Math.cos(a) * rr, pz = 0.2 + Math.sin(a) * rr; G.box(0.09, 0.004, 0.08, '#8a5a3a', px, 0.012, pz); for (const [ox, oz] of [[-0.06, -0.06], [0, -0.08], [0.06, -0.06]]) G.box(0.035, 0.004, 0.035, '#8a5a3a', px + ox, 0.012, pz + oz); }
+      for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.2, rr = 1.05; const px = SX + Math.cos(a) * rr, pz = 0.2 + Math.sin(a) * rr; G.box(0.09, 0.004, 0.08, '#8a5a3a', px, 0.015, pz); for (const [ox, oz] of [[-0.06, -0.06], [0, -0.08], [0.06, -0.06]]) G.box(0.035, 0.004, 0.035, '#8a5a3a', px + ox, 0.015, pz + oz); }
       G.box(1.1, 0.04, 0.55, '#7a4a2a', SX, 0.38, 0.15); for (const [x, z] of [[-0.5, -0.22], [0.5, -0.22], [-0.5, 0.22], [0.5, 0.22]]) G.box(0.05, 0.38, 0.05, '#5b3a22', SX + x, 0, 0.15 + z);
       G.box(0.18, 0.02, 0.24, '#3fb7b0', SX - 0.42, 0.42, 0.16); G.box(0.12, 0.015, 0.16, '#f2f2ee', SX - 0.42, 0.44, 0.16);   // revista de gatos
       bloq(SX, 0.15, 1.12, 0.57);
@@ -1004,14 +1004,14 @@
       // ---- o canto do GRÃO (parede leste): arranhador de três andares, caminha, potinhos, novelos e o retrato dele
       const AX = 3.95, AZ = -2.6;
       G.box(0.72, 0.06, 0.72, '#c9b28a', AX, 0, AZ);
-      for (const [dx, dz, h] of [[-0.22, -0.22, 1.5], [0.22, 0.2, 1.05], [0.22, -0.22, 0.55]]) { G.box(0.1, h, 0.1, '#d8c39a', AX + dx, 0.06, AZ + dz); for (let y = 0.15; y < h; y += 0.18) G.box(0.105, 0.02, 0.105, '#a88a5a', AX + dx, 0.06 + y, AZ + dz); }
+      for (const [dx, dz, h] of [[-0.22, -0.22, 1.5], [0.22, 0.18, 1.05], [0.22, -0.22, 0.55]]) { G.box(0.1, h, 0.1, '#d8c39a', AX + dx, 0.06, AZ + dz); for (let y = 0.15; y < h; y += 0.18) G.box(0.12, 0.02, 0.12, '#a88a5a', AX + dx, 0.06 + y, AZ + dz); }
       G.box(0.5, 0.05, 0.5, '#c9b28a', AX + 0.1, 0.6, AZ); G.box(0.46, 0.4, 0.46, '#c9b28a', AX + 0.05, 1.1, AZ + 0.02); G.box(0.2, 0.22, 0.02, '#3a2a1a', AX - 0.05, 1.16, AZ + 0.255);
       G.box(0.5, 0.05, 0.5, '#c9b28a', AX - 0.1, 1.55, AZ - 0.05); G.box(0.5, 0.08, 0.04, '#b89a6a', AX - 0.1, 1.6, AZ + 0.18);
       G.box(0.008, 0.28, 0.008, '#f4efe2', AX + 0.2, 1.27, AZ - 0.28); bola(0.045, '#f4a6c0', AX + 0.2, 1.24, AZ - 0.28);
       bloq(AX, AZ, 0.78, 0.78);
-      cil(0.3, 0.08, ROSA, 3.85, 0, 0.95, 16); cil(0.23, 0.075, '#f4c8d8', 3.85, 0.005, 0.95, 16);                      // a caminha (o Grão dorme em y 0,07)
+      cil(0.3, 0.06, ROSA, 3.85, 0, 0.95, 16); cil(0.23, 0.07, '#f4c8d8', 3.85, 0.005, 0.95, 16);                       // a caminha (o Grão dorme em y 0,07) · (8.0.12) a borda mais baixa (0,06) e o miolo estufado por cima (0,075): antes os dois topos ficavam no mesmo plano e piscavam
       G.box(0.6, 0.008, 0.36, '#e8d9bd', 4.05, 0, 2.25); cil(0.1, 0.06, '#3a64b8', 4.05, 0.008, 2.12, 12); cil(0.1, 0.06, '#f2c230', 4.05, 0.008, 2.38, 12);
-      G.box(0.06, 0.004, 0.03, '#f2f2ee', 4.05, 0.069, 2.12); G.box(0.11, 0.02, 0.11, '#7a4a2a', 4.05, 0.035, 2.12); G.box(0.12, 0.012, 0.12, '#a9d6f0', 4.05, 0.05, 2.38);   // o peixinho no pote, ração e água
+      G.box(0.06, 0.004, 0.03, '#f2f2ee', 4.05, 0.077, 2.12); G.box(0.11, 0.015, 0.11, '#7a4a2a', 4.05, 0.06, 2.12); G.box(0.12, 0.012, 0.12, '#a9d6f0', 4.05, 0.06, 2.38);   // o peixinho no pote, ração e água
       bola(0.07, ROSA, 3.35, 0.07, 1.65); bola(0.06, '#6cae3e', 3.15, 0.06, 1.85); G.box(0.36, 0.006, 0.01, ROSA, 3.0, 0.004, 1.7);   // novelos
       G.box(0.07, 0.05, 0.04, '#9aa0a8', 2.9, 0, 2.35); G.box(0.08, 0.006, 0.006, '#9aa0a8', 2.83, 0.02, 2.35);     // o ratinho de brinquedo
       { const tex = guardar(texCanvas(16, 16, (g) => {                   // o retrato do Grão (pixel art)
@@ -1040,7 +1040,7 @@
       for (const z of [2.24, 2.86]) G.box(0.02, 0.8, 0.3, '#7a4a24', xO + 0.09, 0.25, z);
       G.box(0.82, 0.62, 0.03, '#3a3a3e', -3.16, 0.1, zN + 0.665); G.box(0.62, 0.32, 0.012, '#1a1410', -3.16, 0.2, zN + 0.682); G.box(0.52, 0.03, 0.04, '#c9ced4', -3.16, 0.6, zN + 0.705);
       for (const x of [-3.42, -3.26, -3.06, -2.9]) G.box(0.05, 0.05, 0.03, '#c9ced4', x, 0.66, zN + 0.69);
-      G.box(0.52, 0.14, 0.42, '#3a8ab0', 3.15, 0, 3.0); G.box(0.46, 0.012, 0.36, '#e0cfa0', 3.15, 0.125, 3.0); G.box(0.14, 0.02, 0.06, '#f2c230', 3.52, 0.14, 2.8); bloq(3.15, 3.0, 0.52, 0.42);
+      G.box(0.52, 0.14, 0.42, '#3a8ab0', 3.15, 0, 3.0); G.box(0.46, 0.006, 0.36, '#e0cfa0', 3.15, 0.14, 3.0); G.box(0.14, 0.02, 0.06, '#f2c230', 3.3, 0.146, 2.86); bloq(3.15, 3.0, 0.52, 0.42);
       for (const [x, z] of [[-0.42, zN + 0.35], [-4.1, 3.18], [4.05, 2.95]]) { G.box(0.3, 0.32, 0.3, '#c8682a', x, 0, z); G.box(0.5, 0.55, 0.5, '#4f8a3a', x, 0.32, z); G.box(0.32, 0.35, 0.32, '#5f9a44', x + 0.05, 0.82, z - 0.03); bloq(x, z, 0.4, 0.4); }
       R.casaLucia = {
         sofaJ: { x: 1.02, z: -0.86 }, sofaL: { x: 1.98, z: -0.86 }, h: 0.46,                // os dois lugares do sofá (de frente para +z)

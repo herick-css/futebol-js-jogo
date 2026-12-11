@@ -546,7 +546,7 @@
       zw: d.zona, deriva: d.deriva, tremor: d.tremor, fase: rnd() * 6.28, zc: 0.5, lo: 0.5 - d.zona / 2, hi: 0.5 + d.zona / 2, frouxo: 0, estica: 0, onde: 0 };
   }
   function zonaBriga(B) {
-    const w = B.zw * (B.folego <= 0 ? 1.3 : 1), dv = B.deriva;
+    const w = B.cresce ? B.zw * (1 + 0.3 * Math.pow(clampN(1 - B.folego / (B.folego0 || 1), 0, 1), 1.5)) : B.zw * (B.folego <= 0 ? 1.3 : 1), dv = B.deriva;   // (8.0.12) cresce: o mar alarga a faixa aos poucos, conforme o peixe cansa (no lago ela pula quando ele cansa)
     const c = clampN(0.5 + dv * Math.sin(B.t * (0.55 + dv * 2.5) + B.fase) + dv * 0.45 * Math.sin(B.t * 1.7 + B.fase * 2) + (B.corre ? dv * 0.4 : 0), w / 2 + 0.05, 0.95 - w / 2);
     B.zc = c; B.lo = c - w / 2; B.hi = c + w / 2;
   }

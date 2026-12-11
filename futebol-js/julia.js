@@ -570,7 +570,11 @@
     const ORDEM_ENC = ['lanche', 'sintetico', 'lago'];
     function proximoSabado() { const hoje = dia(), d = ds(), k = (5 - d + 7) % 7 || (dd().hora < 18.0 ? 0 : 7); return hoje + k; }
     async function chamarSair() {
-      const j = JU(), n = j.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', diaE = semP(proximoSabado(), 18.25, 21), hoje = diaE === dia();   // (7.6.21) nem dia de jogo
+      const j = JU(), n = j.encontros | 0, lugarE = ORDEM_ENC[n] || 'role'; let diaE = semP(proximoSabado(), 18.25, 21);
+      let outroE = false; const pulouJogo = M.pulou, diaJogo = M.pulouDia;
+      for (let q = 0; q < 6 && api.outroEncontro && api.outroEncontro(diaE, 18.25, 21, 'julia'); q++) { outroE = true; diaE = semP(diaE + 7, 18.25, 21); }   // (8.0.12) nem em cima de outro encontro marcado
+      M.pulou = pulouJogo; M.pulouDia = diaJogo;
+      const hoje = diaE === dia();   // (7.6.21) nem dia de jogo
       await fala('jog', T(X('Ei... bora sair um dia desses? Só nós dois.', 'Hey... want to go out one of these days? Just the two of us.', 'Oye... ¿salimos un día de estos? Solo nosotros dos.', 'Ehi... usciamo uno di questi giorni? Solo noi due.', 'Dis... on sort un de ces jours ? Juste nous deux.')));
       if (j.namorando) await fala('julia', T(X('Namorada sua não precisa de convite, mas eu gosto quando você chama.', 'Your girlfriend doesn’t need an invitation, but I like it when you ask.', 'Tu novia no necesita invitación, pero me gusta cuando me invitas.', 'La tua ragazza non ha bisogno di inviti, ma mi piace quando me lo chiedi.', 'Ta copine n’a pas besoin d’invitation, mais j’aime bien quand tu demandes.')));
       else if (n === 0) await fala('julia', T(X('Tá me chamando pra um encontro? ...Tá bom. Mas eu escolho o lugar e você paga.', 'Are you asking me on a date? ...Fine. But I pick the place and you pay.', '¿Me estás invitando a una cita? ...Está bien. Pero yo elijo el lugar y tú pagas.', 'Mi stai chiedendo un appuntamento? ...Va bene. Ma il posto lo scelgo io e paghi tu.', 'Tu m’invites à un rendez-vous ? ...D’accord. Mais je choisis l’endroit et c’est toi qui paies.')));
@@ -583,6 +587,7 @@
       };
       await fala('julia', T(LUG[lugarE]));
       if (M.pulou) await fala('julia', api.avisoSemanaComJogo(M.pulouDia));        // (7.6.21) essa semana tem jogo: é na seguinte
+      if (outroE && api.avisoOutroEncontro) await fala('julia', api.avisoOutroEncontro(diaE));   // (8.0.12) pulou por causa de outro encontro: diz o dia
       if (hoje) await fala('julia', T(X('Sábado é hoje, tá? Então hoje!', 'Saturday is today, okay? So tonight!', 'El sábado es hoy, ¿eh? ¡Entonces hoy!', 'Sabato è oggi, eh? Quindi stasera!', 'Samedi, c’est aujourd’hui, hein ? Donc ce soir !')));
       j.encontro = { lugar: lugarE, dia: diaE, hora: 19, feito: false }; api.mariposa(); api.gravar(dd().ponto || 'chegada'); mostrarMissaoJ();
     }
@@ -590,7 +595,7 @@
       const M2 = { lanche: X('Missão: sábado às 19h, encontro com a Júlia no lanche do seu Valdemar.', 'Mission: Saturday at 7 PM, date with Júlia at Mr. Valdemar’s snack bar.', 'Misión: sábado a las 19h, cita con Júlia en el puesto del señor Valdemar.', 'Missione: sabato alle 19, appuntamento con Júlia al chiosco del signor Valdemar.', 'Mission : samedi à 19 h, rendez-vous avec Júlia au snack de monsieur Valdemar.'),
         sintetico: X('Missão: sábado às 19h, encontro com a Júlia no sintético.', 'Mission: Saturday at 7 PM, date with Júlia at the turf pitch.', 'Misión: sábado a las 19h, cita con Júlia en la cancha sintética.', 'Missione: sabato alle 19, appuntamento con Júlia al sintetico.', 'Mission : samedi à 19 h, rendez-vous avec Júlia au synthétique.'),
         lago: X('Missão: sábado às 19h, buscar a Júlia na casa da avó dela.', 'Mission: Saturday at 7 PM, pick up Júlia at her grandma’s house.', 'Misión: sábado a las 19h, buscar a Júlia en casa de su abuela.', 'Missione: sabato alle 19, passare a prendere Júlia a casa di sua nonna.', 'Mission : samedi à 19 h, aller chercher Júlia chez sa grand-mère.') };
-      return T(M2[E.lugar] || M2.lago);
+      return T(M2[E.lugar] || M2.lago) + (api.diaMissao ? api.diaMissao(E) : '');
     }
     function mostrarMissaoJ() {
       const s = S(), j = JU(), E = j.encontro; if (!E || E.feito) return;

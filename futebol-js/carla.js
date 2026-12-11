@@ -837,7 +837,10 @@
         await fala('carla', tt(X('Você tá namorando, {0}. Eu já tenho bagunça demais na cabeça. Amigos, tá? Dos bons.', 'You’re in a relationship, {0}. I already have too much mess in my head. Friends, okay? Good ones.', 'Estás de novio, {0}. Ya tengo demasiado lío en la cabeza. Amigos, ¿sí? De los buenos.', 'Sei fidanzato, {0}. Ho già troppa confusione in testa. Amici, ok? Di quelli veri.', 'Tu es en couple, {0}. J’ai déjà trop de bazar dans la tête. Amis, d’accord ? De vrais amis.')));
         return;
       }
-      const n = c.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', diaE = semP(proximaSegunda(), HORA_ENC[lugarE] - 0.75, HORA_ENC[lugarE] + 2), hoje = diaE === dia();   // (7.6.21) nem dia de jogo
+      const n = c.encontros | 0, lugarE = ORDEM_ENC[n] || 'role', h0E = HORA_ENC[lugarE] - 0.75, h1E = HORA_ENC[lugarE] + 2;   // (7.6.21) nem dia de jogo
+      let diaE = semP(proximaSegunda(), h0E, h1E), outroE = false; const pulouJogo = M.pulou, diaJogo = M.pulouDia;
+      for (let k = 0; k < 6 && api.outroEncontro && api.outroEncontro(diaE, h0E, h1E, 'carla'); k++) { outroE = true; diaE = semP(diaE + 7, h0E, h1E); }   // (8.0.12) nem em cima de outro encontro marcado
+      M.pulou = pulouJogo; M.pulouDia = diaJogo; const hoje = diaE === dia();
       if (n === 0) await fala('carla', tt(X('Um encontro? Comigo? ...Faz tanto tempo que eu nem sei se ainda sei fazer isso. Mas... sim. Eu quero.', 'A date? With me? ...It’s been so long I don’t even know if I still know how. But... yes. I want to.', '¿Una cita? ¿Conmigo? ...Hace tanto que ni sé si todavía sé hacerlo. Pero... sí. Quiero.', 'Un appuntamento? Con me? ...È passato così tanto che non so nemmeno se so ancora come si fa. Ma... sì. Lo voglio.', 'Un rendez-vous ? Avec moi ? ...Ça fait si longtemps que je ne sais même plus si je sais faire. Mais... oui. J’ai envie.')));
       else await fala('carla', tt(X('De novo? Tá. Eu já tava torcendo pra você chamar.', 'Again? Okay. I was already hoping you’d ask.', '¿Otra vez? Bueno. Ya estaba esperando que me invitaras.', 'Di nuovo? Va bene. Speravo già che me lo chiedessi.', 'Encore ? D’accord. J’espérais déjà que tu me le demandes.')));
       const LUG = {
@@ -848,6 +851,7 @@
       };
       await fala('carla', tt(LUG[lugarE]));
       if (M.pulou) await fala('carla', api.avisoSemanaComJogo(M.pulouDia));        // (7.6.21) essa semana tem jogo: é na seguinte
+      if (outroE && api.avisoOutroEncontro) await fala('carla', api.avisoOutroEncontro(diaE)); else if (outroE) await fala('carla', tt(X('Mas essa segunda você já tem compromisso nesse horário, né? Então fica para a outra.', 'But you already have plans that Monday at that time, right? So let’s make it the next one.', 'Pero ese lunes ya tienes un compromiso a esa hora, ¿no? Entonces queda para el siguiente.', 'Ma quel lunedì hai già un impegno a quell’ora, no? Allora facciamo quello dopo.', 'Mais ce lundi-là, tu as déjà quelque chose à cette heure, non ? Alors ce sera le suivant.')));   // (8.0.12)
       if (hoje) await fala('carla', tt(X('E segunda é hoje. Ainda dá tempo.', 'And Monday is today. There’s still time.', 'Y el lunes es hoy. Todavía hay tiempo.', 'E lunedì è oggi. C’è ancora tempo.', 'Et lundi, c’est aujourd’hui. Il est encore temps.')));
       c.encontro = { lugar: lugarE, dia: diaE, hora: HORA_ENC[lugarE], feito: false }; api.mariposa(); gravar(); mostrarMissaoC();
     }
@@ -855,7 +859,7 @@
       const M2 = { pier: X('Missão: segunda às 18h, encontro com a Carla na ponta do píer.', 'Mission: Monday at 6 PM, date with Carla at the end of the pier.', 'Misión: lunes a las 18h, cita con Carla en la punta del muelle.', 'Missione: lunedì alle 18, appuntamento con Carla in fondo al pontile.', 'Mission : lundi à 18 h, rendez-vous avec Carla au bout du ponton.'),
         praca: X('Missão: segunda às 19h, encontro com a Carla num banco da praça.', 'Mission: Monday at 7 PM, date with Carla on a bench in the square.', 'Misión: lunes a las 19h, cita con Carla en un banco de la plaza.', 'Missione: lunedì alle 19, appuntamento con Carla su una panchina della piazza.', 'Mission : lundi à 19 h, rendez-vous avec Carla sur un banc de la place.'),
         deque: X('Missão: segunda às 19h, encontro com a Carla no deque do lago.', 'Mission: Monday at 7 PM, date with Carla on the lake dock.', 'Misión: lunes a las 19h, cita con Carla en el muelle del lago.', 'Missione: lunedì alle 19, appuntamento con Carla sul pontile del lago.', 'Mission : lundi à 19 h, rendez-vous avec Carla sur la terrasse du lac.') };
-      return T(M2[E.lugar] || M2.pier);
+      return T(M2[E.lugar] || M2.pier) + (api.diaMissao ? api.diaMissao(E) : '');
     }
     function marcaDoEncontro(E) { const L0 = lugar(LUGAR_ENC[E.lugar] || 'encPier'); if (L0) api.definirMarca(L0.x, L0.z); }
     function mostrarMissaoC() {
@@ -894,7 +898,7 @@
         return true;
       };
       const noiteDeTrabalho = () => { for (let n = hoje; n < hoje + 8; n++) if (trabalhaNoDia(n)) return n + 1; return hoje + 1; };   // a madrugada depois de um dia de trabalho
-      const proxDs = (alvo, min, h0, h1) => { let k = (alvo - ds() + 7) % 7; if (k < (min || 1)) k += 7; return h0 == null ? hoje + k : semP(hoje + k, h0, h1); };
+      const proxDs = (alvo, min, h0, h1) => { let k = (alvo - ds() + 7) % 7; if (k < (min || 1)) k += 7; if (h0 == null) return hoje + k; let n = semP(hoje + k, h0, h1); for (let q = 0; q < 6 && api.outroEncontro && api.outroEncontro(n, h0, h1, 'carla100'); q++) n = semP(n + 7, h0, h1); return n; };   // (8.0.12) nem em cima de outro encontro marcado
       if (convite('convite20', 'cena20', 20, 2.3, noiteDeTrabalho,
         X('Não consigo dormir de novo. Saio da pizzaria meia-noite e vou pro píer. Se você também não dorme, aparece.', 'I can’t sleep again. I leave the pizzeria at midnight and go to the pier. If you can’t sleep either, come by.', 'No puedo dormir otra vez. Salgo de la pizzería a medianoche y voy al muelle. Si tú tampoco duermes, pásate.', 'Non riesco a dormire di nuovo. Esco dalla pizzeria a mezzanotte e vado al pontile. Se anche tu non dormi, passa.', 'Je n’arrive pas à dormir, encore. Je sors de la pizzeria à minuit et je vais au ponton. Si toi non plus tu ne dors pas, passe.'),
         X('Não precisa trazer nada. Só aparece.', 'You don’t need to bring anything. Just show up.', 'No hace falta que traigas nada. Solo ven.', 'Non serve portare niente. Vieni e basta.', 'Pas besoin d’apporter quoi que ce soit. Viens, c’est tout.'),

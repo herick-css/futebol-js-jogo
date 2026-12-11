@@ -4907,7 +4907,10 @@
     let moveu = false;
     if (livre(nx, J.z)) { J.x = nx; moveu = true; }
     if (livre(J.x, nz)) { J.z = nz; moveu = true; }
-    { const B = S.npcs.find((A) => !A.oculto && !A.sentado && !A.deitado && Math.hypot(nx - A.x, nz - A.z) < 0.6 && Math.hypot(nx - A.x, nz - A.z) < Math.hypot(J.x - A.x, J.z - A.z) + 0.02);
+    // (8.0.12) dentro de casa, a Lúcia (rotina da casa dela): ele contorna o corpo dela em vez de esbarrar (não cambaleia, não trava)
+    const lucCasa = S.dentro ? luciasNaCena().filter((B) => !B.sentado && !B.deitado && S.meus.has(B.m)) : [];
+    for (const B of lucCasa) if (contornarCorpo(J, B, x0, z0, { x: nx, z: nz }) && !livre(J.x, J.z)) { J.x = x0; J.z = z0; }
+    { const B = S.npcs.find((A) => !A.oculto && !A.sentado && !A.deitado && !lucCasa.includes(A) && Math.hypot(nx - A.x, nz - A.z) < 0.6 && Math.hypot(nx - A.x, nz - A.z) < Math.hypot(J.x - A.x, J.z - A.z) + 0.02);
       if (B && !(B.esbarrao > 0.05)) { B.esbarrao = 0.6; if (!temRotina(B)) B.travaE = Math.max(B.travaE || 0, 0.6); if (V && V.bater) { V.bater(); return; } } }   // (5.5.0) não empurra: a pessoa cambaleia; (6.1.0) de bicicleta: cai
     // (6.0.3) PASSANDO POR DENTRO de quem cambaleia: o jogador é empurrado de leve para o lado (como se raspasse no ombro dela)
     // e a pessoa continua cambaleando enquanto ele está "dentro" (senão ela voltaria a ter o corpo inteiro com ele no meio).
@@ -5006,7 +5009,8 @@
       const x0 = J.x, z0 = J.z; if (J.rota.length === 1) for (const B of luciasNaCena()) if ((S.modo === 'cena' || S.modo === 'saindo') && !encostados(J, B)) chegadaLivre(J, B, J.rota[0]);
       const p = J.rota[0], dx = p.x - J.x, dz = p.z - J.z, d = Math.hypot(dx, dz), st = J.vel * dt;
       if (d <= st) { J.x = p.x; J.z = p.z; J.rota.shift(); if (!J.rota.length) { J.rota = null; J.andando = false; J.correndo = false; const r = J.rotaRes; J.rotaRes = null; if (r) r(); } }
-      else { J.x += dx / d * st; J.z += dz / d * st; J.yawAlvo = Math.atan2(-dz, dx); J.andando = true; J.correndo = J.vel > CORRE_ROTEIRO; corpoNaCena(J, x0, z0); }
+      else { J.x += dx / d * st; J.z += dz / d * st; J.yawAlvo = Math.atan2(-dz, dx); J.andando = true; J.correndo = J.vel > CORRE_ROTEIRO; corpoNaCena(J, x0, z0);
+        if (S.modo === 'livre' && S.dentro) for (const B of luciasNaCena()) if (!B.sentado && !B.deitado && S.meus.has(B.m)) contornarCorpo(J, B, x0, z0, J.rota[J.rota.length - 1]); }   // (8.0.12) indo até o Grão: contorna a Lúcia
     }
     const dy = ((J.yawAlvo - J.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; J.yaw += dy * Math.min(1, dt * 10);
     if (J.sentado) J.y = 0; else { const ty = altura(J.x, J.z); J.y += (ty - J.y) * Math.min(1, dt * 18); }
@@ -5018,8 +5022,17 @@
     if (!(A.rota && A.rota.length)) { A.andando = false; return; }
     const x0 = A.x, z0 = A.z; if (A.rota.length === 1 && luciasNaCena().includes(A) && S.jog && !encostados(A, S.jog) && (S.modo === 'cena' || S.modo === 'saindo')) chegadaLivre(A, S.jog, A.rota[0]);
     const p = A.rota[0], dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz), st = (A.vel || 1.2) * dt;
+    // (8.0.12) dentro de casa, fora de cena (a Lúcia na rotina dela, com o jogador andando livre): se ele está na frente, ela espera um
+    //   pouco; depois contorna. Antes os dois se empurravam (ele raspava nela, ela cambaleava, e ninguém saía do lugar).
+    const casaLivre = S.modo === 'livre' && S.dentro && S.jog && !S.jog.sentado && luciasNaCena().includes(A);
+    if (casaLivre && d > st) {
+      const J = S.jog, jx = J.x - A.x, jz = J.z - A.z, dj = Math.hypot(jx, jz), u = dj > 1e-4 ? (jx * dx + jz * dz) / (dj * d) : 1;
+      if (dj < distCorpos(A, J, dj > 1e-4 ? jx / dj : 1, dj > 1e-4 ? jz / dj : 0) + 0.25 && u > 0.35) {
+        A.esperaJ = (A.esperaJ || 0) + dt; if (A.esperaJ < 1.2) { A.andando = false; A.yawAlvo = Math.atan2(-dz, dx); return; }
+      } else A.esperaJ = 0;
+    }
     if (d <= st) { A.x = p.x; A.z = p.z; A.rota.shift(); if (!A.rota.length) { A.rota = null; A.andando = false; A.correndo = false; const r = A.rotaRes; A.rotaRes = null; if (r) r(); } }
-    else { A.x += dx / d * st; A.z += dz / d * st; A.yawAlvo = Math.atan2(-dz, dx); A.andando = true; A.correndo = (A.vel || 1.2) > CORRE_ROTEIRO; corpoNaCena(A, x0, z0); }
+    else { A.x += dx / d * st; A.z += dz / d * st; A.yawAlvo = Math.atan2(-dz, dx); A.andando = true; A.correndo = (A.vel || 1.2) > CORRE_ROTEIRO; corpoNaCena(A, x0, z0); if (casaLivre) contornarCorpo(A, S.jog, x0, z0, A.rota[A.rota.length - 1]); }
   }
   const andar = (A, pts, vel) => new Promise((ok) => { A.vel = vel || 2.2; A.rota = pts.map((p) => ({ x: p[0], z: p[1] })); A.rotaRes = ok; });
   function tickPortao(dt) {
@@ -5709,7 +5722,7 @@
   function levantar() {
     const J = S.jog, a = S.sentadoEm; if (!J.sentado) return;
     const p = a ? pontoDeLevantar(a) : { x: J.x, z: J.z };
-    J.sentado = false; J.x = p.x; J.z = p.z; if (a) a.ocupado = null; S.sentadoEm = null; tirarLanche(J);
+    J.sentado = false; J.x = p.x; J.z = p.z; if (a && (a.ocupado === J || a.ocupado === true)) a.ocupado = null; S.sentadoEm = null; tirarLanche(J);   // (8.0.12) só libera se era dele (o par pode ter reservado)
   }
   async function fala(quem, texto) {
     // quem==='lucia': a Lúcia Alves, no caixa da cafeteria (ver falarComLucia); mesma voz dela na Fase 1 (SPOT/NOMES.lucia lá no fase1.js)
@@ -6240,6 +6253,8 @@
   //   O futebol com a turma (segunda e quarta) não entra: é toda semana e é só uma pelada.
   if (typeof I18N !== 'undefined') for (const [pt, v] of [['segunda', ['Monday', 'lunes', 'lunedì', 'lundi']], ['terça', ['Tuesday', 'martes', 'martedì', 'mardi']], ['quarta', ['Wednesday', 'miércoles', 'mercoledì', 'mercredi']], ['quinta', ['Thursday', 'jueves', 'giovedì', 'jeudi']], ['sexta', ['Friday', 'viernes', 'venerdì', 'vendredi']], ['sábado', ['Saturday', 'sábado', 'sabato', 'samedi']], ['domingo', ['Sunday', 'domingo', 'domenica', 'dimanche']],
     ['Vi que você tem jogo no dia que a gente marcou! Fica pra {0}, dia {1}, no mesmo horário.', ['I saw you have a match on the day we set! Let’s move it to {0}, the {1}th, same time.', '¡Vi que tienes partido el día que quedamos! Lo pasamos al {0}, día {1}, a la misma hora.', 'Ho visto che hai una partita il giorno che avevamo fissato! Spostiamo a {0}, il {1}, stessa ora.', 'J’ai vu que tu as un match le jour prévu ! On décale à {0}, le {1}, même heure.']],
+    ['Ah, mas nesse dia você já tem outro compromisso nesse horário, né? Então fica pra {0}, dia {1}.', ['Oh, but you already have other plans at that time that day, right? So let’s make it {0}, the {1}th.', 'Ah, pero ese día ya tienes otro compromiso a esa hora, ¿no? Entonces lo dejamos para el {0}, día {1}.', 'Ah, ma quel giorno hai già un altro impegno a quell’ora, vero? Allora facciamo {0}, il {1}.', 'Ah, mais ce jour-là tu as déjà un autre rendez-vous à cette heure, non ? Alors ce sera {0}, le {1}.']],
+    [' (dia {0})', [' (day {0})', ' (día {0})', ' (giorno {0})', ' (jour {0})']],
     ['Ah, mas nesse dia você tem jogo nesse horário, né? Então fica pra {0}, dia {1}.', ['Oh, but you have a match at that time that day, right? So let’s make it {0}, the {1}th.', 'Ah, pero ese día tienes partido a esa hora, ¿no? Entonces lo dejamos para el {0}, día {1}.', 'Ah, ma quel giorno hai una partita a quell’ora, vero? Allora facciamo {0}, il {1}.', 'Ah, mais ce jour-là tu as un match à cette heure-là, non ? Alors ce sera {0}, le {1}.']]]) if (!I18N[pt]) I18N[pt] = v;
   const DIAS_PT = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
   function janelasDePartida(dia) {
@@ -6250,6 +6265,15 @@
     return out;
   }
   const partidaConflita = (dia, h0, h1) => janelasDePartida(dia).some(([a, b]) => h0 < b && h1 > a);
+  // (8.0.12) outro encontro marcado (de outra pessoa) no mesmo dia, com horário encostando em [h0, h1]: para não marcar dois de uma vez
+  function outroEncontro(dia, h0, h1, quem) {
+    const d = S && S.dados; if (!d) return false;
+    const cena = (c, k, ck, h, f) => (c && c[k] && !c[ck] ? { dia: c[k].dia, hora: h, fim: f, feito: false } : null);   // as cenas marcadas (a inauguração da Carla e a do Cadu)
+    const L = [['lucia', d.encontroLucia], ['carla', d.carla && d.carla.encontro], ['cadu', d.cadu && d.cadu.encontro], ['joao', d.joao && d.joao.encontro], ['julia', d.julia && d.julia.encontro], ['rosa', d.rosa && d.rosa.encontro],
+      ['carla100', cena(d.carla, 'convite100', 'cena100', 17.3, 20.0)], ['cadu100', cena(d.cadu, 'convite100', 'cena100', 16.4, 19.6)]];   // as janelas da agenda delas (SAI 20h, cenaQ 19h36)
+    for (const [id, E] of L) if (id !== quem && E && !E.feito && E.dia === dia && (E.hora || 19) < h1 && (E.fim || (E.hora || 19) + 2) > h0) return true;
+    return false;
+  }
   function semPartida(dia, h0, h1) {                                  // o primeiro mesmo-dia-da-semana (de 7 em 7) sem jogo em [h0, h1]
     for (let k = 0; k <= 10; k++) if (!partidaConflita(dia + 7 * k, h0, h1)) return dia + 7 * k;
     return dia;
@@ -6259,14 +6283,17 @@
     const d = S && S.dados; if (!C || C.feito || !d) return false;
     const hoje = d.dia || 1; if (C.dia < hoje || (C.dia === hoje && d.hora >= h0 - 0.3)) return false;
     if (!partidaConflita(C.dia, h0, h1)) return false;
-    const n = semPartida(C.dia + 7, h0, h1); if (n === C.dia || partidaConflita(n, h0, h1)) return false;
+    let n = semPartida(C.dia + 7, h0, h1); for (let q = 0; q < 6 && outroEncontro(n, h0, h1, C === d.encontroLucia ? 'lucia' : null); q++) n = semPartida(n + 7, h0, h1);   // (8.0.12) nem em cima de outro encontro marcado
+    if (n === C.dia || partidaConflita(n, h0, h1)) return false;
     C.dia = n;
     if (nome) mensagemCelular(nome, Tf('Vi que você tem jogo no dia que a gente marcou! Fica pra {0}, dia {1}, no mesmo horário.', T(DIAS_PT[diaSemanaDe(n)]), n));
     return true;
   }
   const avisoSemanaComJogo = (n) => Tf('Ah, mas nesse dia você tem jogo nesse horário, né? Então fica pra {0}, dia {1}.', T(DIAS_PT[diaSemanaDe(n)]), n);
+  const avisoOutroEncontro = (n) => Tf('Ah, mas nesse dia você já tem outro compromisso nesse horário, né? Então fica pra {0}, dia {1}.', T(DIAS_PT[diaSemanaDe(n)]), n);   // (8.0.12) o encontro pulou de semana por causa de outro encontro
+  const diaMissao = (E) => { const h = (S && S.dados && S.dados.dia) || 1; return E && E.dia - h >= 7 ? Tf(' (dia {0})', E.dia) : ''; };   // (8.0.12) a missão diz o dia quando não é a próxima semana
   function apiNamoro() {
-    return Object.assign(apiBarbearia(), { partidaConflita, semPartida, remarcarPorPartida, avisoSemanaComJogo, janelasDePartida, apLucia, criarLuciaEncontro, soltarLuciaEncontro, despedidaLucia, coracoes, sentarAtor, PIER, LAGO, PRACA_C, casaAlves, portaCasaLucia,
+    return Object.assign(apiBarbearia(), { partidaConflita, semPartida, outroEncontro, avisoOutroEncontro, diaMissao, remarcarPorPartida, avisoSemanaComJogo, janelasDePartida, apLucia, criarLuciaEncontro, soltarLuciaEncontro, despedidaLucia, coracoes, sentarAtor, PIER, LAGO, PRACA_C, casaAlves, portaCasaLucia,
       entrarEm, sairDoLugar, reservarMesaEncontro, pratosNaMesa, MESA_ENC, grosseria, falaGrossa, marcarArrogancia, mensagemCelular, encontroMarcado, ROUPA_ENC, ABRACO_D, BEIJO_D, BEIJO_MIN, mariposa, namorando: () => !!(S && S.dados && S.dados.namorando), diaSemanaDe, fds: () => S.fds, luciaFalaCasa: (ctx, A) => (S.fds ? S.fds.conversarLucia(ctx, A) : null),   // (7.5.11) o romance na casa dela
      
       conheceLucia: conheceLuciaH, prepararDia, agendarHoje, mostrarAgendaEncontro, H_ACORDAR, GROSSO_CORACOES, Musica, somPortao, descartarPessoa, NOME_AMIGO,
@@ -7505,8 +7532,9 @@
     const r = await Escolha.mostrar(T('Para onde você quer chamar a Lúcia?'), LUG.map((l) => l[1]));
     const L = LUG[r] || LUG[0];
     // (6.6.18) no domingo (antes das 18h30) é HOJE: os dois falam "hoje" e ela diz o horário. Domingo à noite: o domingo que vem.
-    const hoje = d.dia || 1, ds = (((hoje - 1) % 7) + 7) % 7, k = (6 - ds + 7) % 7 || (d.hora < 18.5 ? 0 : 7);
-    const quando = k === 0 ? 'hoje' : ds === 6 ? 'proximo' : 'domingo';
+    const hoje = d.dia || 1, ds = (((hoje - 1) % 7) + 7) % 7, k0 = (6 - ds + 7) % 7 || (d.hora < 18.5 ? 0 : 7);
+    let k = k0; while (k < k0 + 28 && outroEncontro(hoje + k, 18.25, 21, 'lucia')) k += 7;   // (8.0.12) não em cima de outro encontro marcado
+    const quando = k === 0 ? 'hoje' : ds === 6 || k >= 7 ? 'proximo' : 'domingo';
     await fala('jog', T('Eu estava pensando...'));
     await fala('jog', quando === 'hoje' ? Tf('Você não quer sair comigo? Ir para {0} hoje de noite?', L[2]) : quando === 'proximo' ? Tf('Você não quer sair comigo? Ir para {0} no domingo que vem, de noite?', L[2]) : Tf('Você não quer sair comigo? Ir para {0} domingo de noite?', L[2]));
     await fala('lucia', T('S-sério?! Eu... eu adoraria!'));
@@ -7525,8 +7553,9 @@
   // do 2º encontro em diante quem chama é você, sempre para o domingo às 19h (ou hoje, se for domingo antes das 18h30):
   //   ainda não foi na casa dela (deu bolo no convite): ela chama de novo para a casa dela · já foi: o píer do lago · já foi no lago: o jantar
   async function chamarLuciaDeNovo() {
-    const d = S.dados, hoje = d.dia || 1, ds = (((hoje - 1) % 7) + 7) % 7, k = (6 - ds + 7) % 7 || (d.hora < 18.5 ? 0 : 7);
-    const quando = k === 0 ? 'hoje' : ds === 6 ? 'proximo' : 'domingo';
+    const d = S.dados, hoje = d.dia || 1, ds = (((hoje - 1) % 7) + 7) % 7, k0 = (6 - ds + 7) % 7 || (d.hora < 18.5 ? 0 : 7);
+    let k = k0; while (k < k0 + 28 && outroEncontro(hoje + k, 18.25, 21, 'lucia')) k += 7;   // (8.0.12) não em cima de outro encontro marcado
+    const quando = k === 0 ? 'hoje' : ds === 6 || k >= 7 ? 'proximo' : 'domingo';
     let lugar;
     if (!d.visitouCasa) {
       lugar = 'casaLucia';
