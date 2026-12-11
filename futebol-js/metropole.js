@@ -226,7 +226,7 @@
     // os torcedores
     fa1: X('{0}! {0}! Olha pra cá!', '{0}! {0}! Look over here!', '¡{0}! ¡{0}! ¡Mira para acá!', '{0}! {0}! Guarda qui!', '{0} ! {0} ! Regarde par ici !'), fa2: X('Faz um gol pra mim hoje, {0}!', 'Score one for me today, {0}!', '¡Haz un gol para mí hoy, {0}!', 'Fai un gol per me oggi, {0}!', 'Marque pour moi aujourd’hui, {0} !'),
     fa3: X('Meu filho só quer a camisa com o seu nome!', 'My kid only wants the shirt with your name!', '¡Mi hijo solo quiere la camiseta con tu nombre!', 'Mio figlio vuole solo la maglia con il tuo nome!', 'Mon fils ne veut que le maillot à ton nom !'), fa4: X('Eu vim de longe só pra te ver jogar!', 'I came a long way just to watch you play!', '¡Vine de lejos solo para verte jugar!', 'Sono venuto da lontano solo per vederti giocare!', 'Je suis venu de loin juste pour te voir jouer !'),
-    plVai: X('VAI, {0}!', 'GO, {0}!', '¡VAMOS, {0}!', 'FORZA, {0}!', 'ALLEZ, {0} !'), plCraque: X('CRAQUE!', 'SUPERSTAR!', '¡CRACK!', 'FUORICLASSE!', 'CRACK !'), plDeleg: X('ENTRADA DAS DELEGAÇÕES', 'TEAM ENTRANCE', 'ENTRADA DE DELEGACIONES', 'INGRESSO SQUADRE', 'ENTRÉE DES ÉQUIPES'),
+    plVai: X('VAI, {0}!', 'GO, {0}!', '¡VAMOS, {0}!', 'FORZA, {0}!', 'ALLEZ, {0} !'), plCraque: X('CRAQUE!', 'SUPERSTAR!', '¡CRACK!', 'FUORICLASSE!', 'CRACK !'), plBilh: X('BILHETERIA', 'TICKETS', 'BOLETERÍA', 'BIGLIETTERIA', 'BILLETTERIE'), plDeleg: X('ENTRADA DAS DELEGAÇÕES', 'TEAM ENTRANCE', 'ENTRADA DE DELEGACIONES', 'INGRESSO SQUADRE', 'ENTRÉE DES ÉQUIPES'),
     fa5: X('Tira uma foto comigo, {0}? Só uma!', 'Take a picture with me, {0}? Just one!', '¿Te sacas una foto conmigo, {0}? ¡Solo una!', 'Fai una foto con me, {0}? Solo una!', 'Tu fais une photo avec moi, {0} ? Juste une !'),
     fa6: X('Minha plaquinha ficou bonita? Fiz ontem à noite!', 'Does my sign look good? I made it last night!', '¿Te gusta mi cartelito? ¡Lo hice anoche!', 'Ti piace il mio cartello? L’ho fatto ieri sera!', 'Elle est jolie, ma pancarte ? Je l’ai faite hier soir !'),
     fa7: X('A arquibancada inteira vai gritar o seu nome hoje!', 'The whole stand is going to chant your name today!', '¡Toda la tribuna va a gritar tu nombre hoy!', 'Tutta la curva oggi canterà il tuo nome!', 'Toute la tribune va scander ton nom aujourd’hui !'),
@@ -337,6 +337,7 @@
         + '#mtHud .pt span{display:none}#mtHud .pt.ab{width:auto;height:auto;min-height:44px;min-width:64px;padding:4px 10px;z-index:3;display:block;background:rgba(16,26,40,.96);border:2px solid #f2c230;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.5);letter-spacing:.02em}#mtHud .pt.ab i{display:none}#mtHud .pt.ab span{display:block}#mtHud .pt em{display:none}#mtHud .pt.ab em{display:inline-block;font:700 12px/1 var(--font-display,monospace);font-style:normal;background:#f2c230;color:#14202e;padding:3px 6px;margin-top:3px}#mtHud .pt.ab.aqui em{background:#14202e;color:#f2c230}#mtHud .pt.ab:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#f2c230;border-bottom:0}'
         + '#mtHud .pt small{display:none}#mtHud .pt.ab small{display:block;font:600 12px/1.15 var(--font-body,sans-serif);color:#d8dee6;margin-top:2px}#mtHud .pt.ab.aqui{background:#f2c230;color:#14202e}#mtHud .pt.ab.aqui small{color:#14202e}#mtHud .pt.ab.off{border-color:#7a8694}#mtHud .pt.ab.jogo{border-color:#8fe04a;background:#1f4a24}'
         + '#mtHud .pt.vl{left:calc(max(8px,env(safe-area-inset-left,0px)) + 22px);top:50%;z-index:2}#mtHud .pt.vl i{width:30px;height:30px;background-color:#1f3a5a}#mtHud .pt.vl.off i{background-color:#2a3442;opacity:.6}#mtHud .pt.vl.ab{left:max(8px,env(safe-area-inset-left,0px));transform:translate(0,-50%);text-align:left;justify-items:start;max-width:132px;white-space:normal}#mtHud .pt.vl.ab small{white-space:normal}#mtHud .pt.vl.ab:after{display:none}'
+        + '#mtHud.noite .cx,#mtHud.noite .agenda,#mtHud.noite button{border-color:#6a92bc!important;box-shadow:0 0 0 1px rgba(160,190,230,.25)}'   // (8.0.13) de noite o céu escuro engolia a borda dos painéis
         + '#mtHud .zm{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;pointer-events:none}#mtHud .zm button{width:44px;height:44px;padding:0;font:700 22px/1 var(--font-display,monospace);background:rgba(16,26,40,.92);color:#f4f4ec;border:2px solid #3c5a7c;cursor:pointer;pointer-events:auto}#mtHud .zm button:disabled{color:#5a6a7c;background:#1a2634;cursor:default}'
         + '@media (max-width:719px){#mtHud .cx{padding:4px 7px}#mtHud .agenda{max-width:none;flex:1 1 auto}#mtHud .av{padding:4px 10px}#mtHud .avs{max-width:28%}}@media (max-height:399px){#mtHud .hoje{margin-top:2px}#mtHud .agenda{padding:4px 8px}}'
         + '#mtLeg{white-space:pre-line;position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:13;text-align:center;pointer-events:none;font:700 14px/1.2 var(--font-display,monospace);letter-spacing:.06em;color:#f4f4ec;text-shadow:0 2px 0 #000}';
@@ -503,7 +504,7 @@
         tick(dt, t) {
           for (const it of itens) {
             if (it.mov) it.mov(it, dt, t);
-            const P = it.P, o = it.off * 3, x = it.x, y = it.vis ? it.y : -90, z = it.z;
+            const P = it.P, o = it.off * 3, x = it.x, y = it.vis ? it.y : -4000, z = it.z;   // (8.0.13) quem some vai para bem longe (em -90 ele ainda aparecia na borda de baixo da tela)
             for (let i = 0, n3 = it.n * 3; i < n3; i += 3) { pos[o + i] = P[i] + x; pos[o + i + 1] = P[i + 1] + y; pos[o + i + 2] = P[i + 2] + z; }
             if (it.pontas) { const b = Math.sin(t * 13 + it.fase) * 0.11; for (const i of it.pontas) pos[o + i * 3 + 1] += b; }
           }
@@ -523,7 +524,7 @@
       const I = info(), m = mt(), kClube = (I && I.k) || 'x', rnd = rndDe(semDe('mapa|' + kClube)), uni = (I && I.time && I.time.uni) || ['#c8202e', '#f4f4f0'], c1 = uni[0], c2 = uni[1] || '#f4f4f0';
       const grupo = new THREE.Group(), raizM = new THREE.Group(); grupo.add(raizM);
       const G = new A.Geo(), N = 6, BS = 5, RW = 1.5, TT = N * BS + (N + 1) * RW, x0 = -TT / 2, bc = (i) => x0 + RW + BS / 2 + i * (BS + RW), rc = (i) => x0 + RW / 2 + i * (BS + RW), H = TT / 2;
-      const noite = dd().hora >= 18.6 || dd().hora < 5.6, kk = K(), mis = (c, o, f) => (kk ? kk.mistura(c, o, f) : c), tom = (c) => (noite ? mis(c, '#0c1220', 0.46) : c);
+      const noite = dd().hora >= 18.6 || dd().hora < 5.6, kk = K(), mis = (c, o, f) => (kk ? kk.mistura(c, o, f) : c), tom = (c) => (noite ? mis(c, '#0c1220', 0.3) : c);   // (8.0.13) de noite a luz do céu (que muda com a hora) escurece o resto: a tinta só ajuda
       const b = (w, h, d, c, x, y, z) => G.box(w, h, d, tom(c), x, y, z), cru = (w, h, d, c, x, y, z) => G.box(w, h, d, c, x, y, z);
       const chao = (w, d, c, x, y, z, puro) => G.quad([x - w / 2, y, z - d / 2], [x + w / 2, y, z - d / 2], [x + w / 2, y, z + d / 2], [x - w / 2, y, z + d / 2], puro ? c : tom(c), [0, 1, 0]);   // uma face deitada (2 triângulos)
       const par = (ex, w, h, c, x, y, z, sg, puro) => { const cc = puro ? c : tom(c); if (ex) G.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], cc, [0, 0, sg]); else G.quad([x, y, z - w / 2], [x, y, z + w / 2], [x, y + h, z + w / 2], [x, y + h, z - w / 2], cc, [sg, 0, 0]); };   // uma face em pé
@@ -718,31 +719,122 @@
       // ---------------- os passarinhos (dois bandos, batendo as asas), o dirigível do clube e o balão
       const passaro = () => { const g = new A.Geo(), c = noite ? '#2a3040' : '#3a3a40'; g.box(0.16, 0.05, 0.06, c, 0, 0, 0); g.quad([-0.05, 0.03, 0.02], [0.05, 0.03, 0.02], [0.03, 0.03, 0.24], [-0.03, 0.03, 0.24], c, [0, 1, 0]); g.quad([-0.05, 0.03, -0.02], [0.05, 0.03, -0.02], [0.03, 0.03, -0.24], [-0.03, 0.03, -0.24], c, [0, 1, 0]); g.quad([-0.05, 0.028, 0.02], [0.05, 0.028, 0.02], [0.03, 0.028, 0.24], [-0.03, 0.028, 0.24], c, [0, -1, 0]); g.quad([-0.05, 0.028, -0.02], [0.05, 0.028, -0.02], [0.03, 0.028, -0.24], [-0.03, 0.028, -0.24], c, [0, -1, 0]); return g; };
       for (let bd = 0; bd < 3; bd++) { const a = rnd() * Math.PI * 2, vx = Math.cos(a), vz = -Math.sin(a), ox = (rnd() - 0.5) * TT, oz = (rnd() - 0.5) * TT, alt2 = 4.6 + bd * 1.1, vel = 2.6 + rnd();
-        for (let q = 0; q < 5; q++) { const fila = Math.ceil(q / 2), ld = q % 2 ? 1 : -1; enx.add(passaro(), { yaw: a, asa: 0.1, fase: q * 1.3 + bd, px: ox - vx * fila * 0.5 + vz * ld * fila * 0.36, pz: oz - vz * fila * 0.5 - vx * ld * fila * 0.36, vx: vx * vel, vz: vz * vel, alt2, mov: (it, dt, t) => { it.px += it.vx * dt; it.pz += it.vz * dt; const Lm = Hs + 2; if (it.px > Lm) it.px -= 2 * Lm; else if (it.px < -Lm) it.px += 2 * Lm; if (it.pz > Lm) it.pz -= 2 * Lm; else if (it.pz < -Lm) it.pz += 2 * Lm; it.x = it.px; it.z = it.pz; it.y = it.alt2 + Math.sin(t * 1.3 + it.fase) * 0.2; } }); } }
+        for (let q = 0; q < 5; q++) { const fila = Math.ceil(q / 2), ld = q % 2 ? 1 : -1; enx.add(passaro(), { yaw: a, asa: 0.1, fase: q * 1.3 + bd, px: ox - vx * fila * 0.5 + vz * ld * fila * 0.36, pz: oz - vz * fila * 0.5 - vx * ld * fila * 0.36, vx: vx * vel, vz: vz * vel, alt2, mov: (it, dt, t) => { it.px += it.vx * dt; it.pz += it.vz * dt; voltaFora(it, Hs + 2, it.alt2); it.x = it.px; it.z = it.pz; it.y = it.alt2 + Math.sin(t * 1.3 + it.fase) * 0.2; } }); } }
       { const g = new A.Geo(); g.box(2.0, 0.6, 0.6, c1, 0, 0, 0); g.box(1.2, 0.74, 0.74, c1, 0, -0.07, 0); g.box(1.5, 0.2, 0.76, c2, 0, 0.2, 0); g.box(0.4, 0.5, 0.06, c2, -1.0, 0.05, 0); g.box(0.4, 0.06, 0.5, c2, -1.0, 0.27, 0); g.box(0.5, 0.16, 0.24, '#3a3a40', 0.1, -0.22, 0);
-        enx.add(g, { yaw: 0, px: -H * 0.6, mov: (it, dt, t) => { it.px += 0.7 * dt; if (it.px > Hs + 3) it.px = -Hs - 3; it.x = it.px; it.z = -H * 0.35 + Math.sin(t * 0.2) * 3; it.y = 7.2 + Math.sin(t * 0.6) * 0.2; } }); }
+        enx.add(g, { yaw: 0, px: -H * 0.6, pz: -H * 0.35, mov: (it, dt, t) => { it.px += 0.9 * dt; it.pz = -H * 0.35 + Math.sin(t * 0.2) * 3; voltaFora(it, Hs + 3, 7.2); it.x = it.px; it.z = it.pz; it.y = 7.2 + Math.sin(t * 0.6) * 0.2; } }); }
       // ---------------- os marcadores dos pontos (pulam) e onde ele está agora (o boneco dele e o veículo, na cor dele)
       // (os lugares são marcados pela HUD: os quadradinhos presos a cada ponto)
       const aqui = pontos.find((p) => p.k === (m.onde || 'casa')) || pontos[0];
       { const g = boneco('#f4f4f0'); g.box(0.3, 0.02, 0.3, '#f2c230', 0, -0.01, 0); const ax = aqui.x - 1.9, az = aqui.z + 2.3; enx.add(g, { x: ax, z: az, fase: 0, mov: (it, dt, t) => { it.y = 0.08 + Math.abs(Math.sin(t * 4)) * 0.1; } });
         const v = meuVeic(); if (v) enx.add(modelo(v.tipo === 'moto' ? 'moto' : 'carro', m.veic[v.id] || v.cor), { x: ax + 0.7, y: 0.06, z: az + 0.0 }); }
       raizM.add(enx.fechar());
-      // as nuvens (e a sombra delas no chão)
-      const gn = new THREE.BoxGeometry(3.2, 0.3, 1.6), mn = new THREE.MeshBasicMaterial({ color: noite ? 0x3a4458 : 0xffffff, transparent: true, opacity: 0.75 });
-      for (let n = 0; n < 4; n++) { const o = new THREE.Mesh(gn, mn); o.position.set((rnd() - 0.5) * TT, 8.5 + n * 0.4, (rnd() - 0.5) * TT); raizM.add(o); anim.push({ o, eixo: 'x', v: 0.5 + rnd() * 0.4, lim: Hs + 6 }); if (n >= 2) { o.position.y = -2.6 - n * 0.5; o.scale.set(1.6, 1, 1.4); } }   // (duas nuvens passam por baixo da ilha)
+      const ceu = montarCeuMapa(raizM, Hs, rnd, A);   // (8.0.13) as nuvens (mais, espalhadas, somem devagar longe da ilha), o sol, a lua, as estrelas, a chuva e o raio   // (duas nuvens passam por baixo da ilha)
       const R = { grupo, col: [], colJog: [], pisos: [], assentos: [], pessoas: [], extras: [], ocl: [], fundo: noite ? 0x0c1220 : 0x9ad0ec, cam: { dist: 8, pitch: 0.8 }, lim: { x0: -1, x1: 1, z0: -1, z1: 1 },
-        entrada: { x: 0, z: 0, yaw: 0 }, saida: { x: 0, z: 0 }, extra: true, alvos: () => {}, mtMapa: { raiz: raizM, pontos, anim, TT, Hs, enx, sinais, verdeX, verdeZ, fase: -1, frota } };
+        entrada: { x: 0, z: 0, yaw: 0 }, saida: { x: 0, z: 0 }, extra: true, alvos: () => {}, mtMapa: { raiz: raizM, pontos, anim, TT, Hs, enx, sinais, verdeX, verdeZ, fase: -1, frota, ceu },
+        ceuVivo: () => (M.mapa && M.mapa.raiz.visible && !M.set ? (M.horaCeu != null ? M.horaCeu : dd().hora) : null) };   // (8.0.13) a luz e a cor do céu do mapa seguem a hora (o cidade.js pergunta a cada quadro)
       return R;
     }
     function tickMapa(dt) {
       const Mp = M.mapa; if (!Mp) return;
       if (Mp.raiz.visible) {
+        if (M.hud) { const hn = M.horaCeu != null && (M.horaCeu >= 19 || M.horaCeu < 5.6); if (M.hud.classList.contains('noite') !== hn) M.hud.classList.toggle('noite', hn); }
+        if (Mp.ceu && !M.set) try { tickCeuMapa(Mp, dt); } catch (e) { if (!M.erroCeu) { M.erroCeu = true; console.warn('[Metrópole] céu do mapa:', e); } }
         for (const a of Mp.anim) { a.o.position[a.eixo] += a.v * dt; if (a.o.position[a.eixo] > a.lim) a.o.position[a.eixo] = -a.lim; else if (a.o.position[a.eixo] < -a.lim) a.o.position[a.eixo] = a.lim; if (a.some) a.o.visible = Math.abs(a.o.position[a.eixo]) < a.some; }
         const Jg = S().jog; if (Jg.m.raiz.visible) { Jg.m.raiz.visible = false; if (Jg.blob) Jg.blob.visible = false; }   // (o boneco de verdade não aparece na maquete)
                 Mp.enx.tick(Math.min(dt, 0.05), M.t);
         const fase = (Mp.verdeX(M.t) ? 1 : 0) + (Mp.verdeZ(M.t) ? 2 : 0); if (fase !== Mp.fase) { Mp.fase = fase; for (const s of Mp.sinais) Mp.enx.pintar(s.it, (s.ex ? fase & 1 : fase & 2) ? '#5af27a' : '#f24a3a'); }
       }
       if ((M.tHud -= dt) <= 0) { M.tHud = 0.5; M.infoCache = info(); pintarHud(); if (Mp.raiz.visible && ajustarCamMapa()) api.camCena(CAM_MAPA); }
+    }
+    // ---- (8.0.13) O CÉU DO MAPA. Pedido do Herick: mais nuvens em lugares aleatórios; a hora mudando aos poucos, com o pôr do sol e a lua
+    //   nascendo; na chuva, as nuvens mais densas e escuras, a chuva saindo da altura delas, raios e trovões. E nada surgindo dentro da tela.
+    //   - A HORA DO CÉU (M.horaCeu): ao voltar para o mapa, o céu sai da hora em que ficou da última vez e anda até a de agora em até
+    //     2,5 s (o sol desce e fica laranja, o céu escurece, a lua sobe). Pulo para trás ou de mais de 14 h: vai direto.
+    //   - A LUZ: o cidade.js usa a mesma tabela da cidadezinha (luzDoDia) enquanto o mapa está na tela (R.ceuVivo).
+    //   - O SOL E A LUA andam num arco atrás da ilha (da esquerda para a direita da tela); perto do horizonte ficam alaranjados e somem.
+    //   - AS NUVENS: 14 (as 6 últimas só aparecem com o tempo fechando), cada uma com 2 a 4 blocos; somem aos poucos longe da ilha e
+    //     voltam pelo outro lado já invisíveis; duas passam por baixo da ilha. Com a chuva ficam maiores, mais opacas e cinza-escuras.
+    //   - A CHUVA: 240 riscos que caem da altura das nuvens até o chão da ilha. O RAIO: um zigue-zague de uma nuvem até o chão quando o
+    //     clima da cidade dá o clarão (o trovão é o som que a cidade já toca, meio segundo depois).
+    function pxTex(w, h, desenhar) { const c = document.createElement('canvas'); c.width = w; c.height = h; desenhar(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
+    function montarCeuMapa(raiz, Hs, rnd, A) {
+      const C = { raiz, Hs, nuvens: [], solto: [] }, base = new THREE.BoxGeometry(1, 1, 1); C.solto.push(base);
+      for (let n = 0; n < 14; n++) {
+        const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0, depthWrite: false }); C.solto.push(mat);
+        const nb = 2 + Math.floor(rnd() * 3), w0 = 2.2 + rnd() * 2.4, gq = new A.Geo();   // (os blocos de uma nuvem numa malha só: uma chamada de desenho por nuvem)
+        for (let i = 0; i < nb; i++) { const hh = 0.28 + rnd() * 0.3; gq.box(w0 * (0.5 + rnd() * 0.6), hh, w0 * (0.35 + rnd() * 0.4), '#ffffff', (i - nb / 2) * w0 * 0.42 + rnd() * 0.4, rnd() * 0.25 - hh / 2, (rnd() - 0.5) * 0.9); }
+        g.add(gq.malha(mat));
+        const baixo = n >= 12, L = Hs + 26;
+        g.position.set((rnd() * 2 - 1) * L, baixo ? -3.0 - (n - 12) * 0.7 : 7.4 + rnd() * 3.6, (rnd() * 2 - 1) * (Hs + 4));
+        raiz.add(g); C.nuvens.push({ g, mat, v: 0.35 + rnd() * 0.45, L, extra: n >= 6 && !baixo ? n - 5 : 0, k0: 0.55 + rnd() * 0.3, esc: g.scale.clone() });
+      }
+      // o sol, a lua (pixel) e as estrelas
+      const sol = new THREE.Sprite(new THREE.SpriteMaterial({ map: pxTex(16, 16, (q) => { q.fillStyle = 'rgba(255,240,170,0.35)'; q.fillRect(1, 3, 14, 10); q.fillRect(3, 1, 10, 14); q.fillStyle = '#fff6c8'; q.fillRect(3, 5, 10, 6); q.fillRect(5, 3, 6, 10); q.fillRect(4, 4, 8, 8); }), transparent: true, depthWrite: false, fog: false }));
+      sol.scale.set(6.5, 6.5, 1); raiz.add(sol); C.sol = sol;
+      const lua = new THREE.Sprite(new THREE.SpriteMaterial({ map: pxTex(16, 16, (q) => { q.fillStyle = '#eef0f6'; q.fillRect(4, 3, 8, 10); q.fillRect(3, 4, 10, 8); q.fillStyle = '#c8ccd8'; q.fillRect(5, 5, 2, 2); q.fillRect(9, 9, 2, 2); q.fillRect(8, 4, 1, 1); }), transparent: true, depthWrite: false, fog: false }));
+      lua.scale.set(4.2, 4.2, 1); raiz.add(lua); C.lua = lua;
+      { const N = 110, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const u = (rnd() * 2 - 1) * 75, y = 4 + rnd() * 48, d = 55 + rnd() * 15; pos[i * 3] = -d * 0.7071 + u * 0.7071; pos[i * 3 + 1] = y; pos[i * 3 + 2] = -d * 0.7071 - u * 0.7071; }   // atrás da ilha, de um lado ao outro da tela
+        const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const mp = new THREE.PointsMaterial({ color: 0xffffff, size: 0.45, transparent: true, opacity: 0, depthWrite: false, fog: false });
+        C.estrelas = new THREE.Points(gp, mp); C.estrelas.frustumCulled = false; raiz.add(C.estrelas); C.solto.push(gp); }
+      // a chuva (riscos) e o raio
+      { const N = 320, pos = new Float32Array(N * 6), dados = new Float32Array(N * 3); for (let i = 0; i < N; i++) { dados[i * 3] = (rnd() * 2 - 1) * (Hs - 0.6); dados[i * 3 + 1] = rnd() * 7.2; dados[i * 3 + 2] = (rnd() * 2 - 1) * (Hs - 0.6); }
+        const gc = new THREE.BufferGeometry(), ap = new THREE.BufferAttribute(pos, 3); if (ap.setUsage) ap.setUsage(THREE.DynamicDrawUsage); gc.setAttribute('position', ap);
+        C.chuva = new THREE.LineSegments(gc, new THREE.LineBasicMaterial({ color: 0xd8e6f4, transparent: true, opacity: 0, depthWrite: false })); C.chuva.frustumCulled = false; C.chuva.visible = false; raiz.add(C.chuva); C.gotas = dados; C.solto.push(gc); }
+      { C.raio = new THREE.Group(); const mr = new THREE.MeshBasicMaterial({ color: 0xfaf8ff, fog: false }), mg = new THREE.MeshBasicMaterial({ color: 0xb8c8ff, transparent: true, opacity: 0.35, depthWrite: false, fog: false }); C.solto.push(mr, mg); C.segs = []; for (let i = 0; i < 8; i++) { const o = new THREE.Mesh(base, mr), gl = new THREE.Mesh(base, mg); gl.scale.set(3.2, 1, 3.2); o.add(gl); C.raio.add(o); C.segs.push(o); } C.raio.visible = false; raiz.add(C.raio); C.tRaio = 0; C.flashAnt = 0; C.pts = []; }   // o raio: 8 caixinhas finas de ponto a ponto (uma linha teria 1 pixel)   // (o miolo branco e o brilho azulado em volta)
+      return C;
+    }
+    // a hora que o céu mostra: anda até a de agora em até 2,5 s
+    function horaDoCeu(dt) {
+      const alvo = dd().hora; if (M.horaCeu == null) M.horaCeu = M.horaCeuAnt != null ? M.horaCeuAnt : alvo;
+      const dif = (alvo - M.horaCeu + 24) % 24;
+      if (dif > 14) M.horaCeu = alvo; else if (dif > 1e-3) { const passo = Math.min(dif, dt * Math.max(1.2, dif / 2.5)); M.horaCeu = (M.horaCeu + passo) % 24; }
+      M.horaCeuAnt = M.horaCeu; return M.horaCeu;
+    }
+    const _cA = new THREE.Color(), _cB = new THREE.Color(), _v3 = new THREE.Vector3();
+    function tickCeuMapa(Mp, dt) {
+      const C = Mp.ceu, s = S(), cl = (s && s.clima) || { nuv: 0, chuva: 0, flash: 0 }, h = horaDoCeu(Math.min(dt, 0.1)), nuv = cl.nuv || 0, chuva = cl.chuva || 0, Hs = C.Hs;
+      const noiteK = h >= 19.4 || h < 5.2 ? 1 : h >= 18.2 ? (h - 18.2) / 1.2 : h < 6.4 ? (6.4 - h) / 1.2 : 0;   // 0 de dia, 1 de noite
+      // o sol e a lua: um arco atrás da ilha (da esquerda para a direita da tela)
+      const arco = (a, sp) => { const e = Math.sin(a), x = -Math.cos(a); sp.position.set(-40 + x * 42 * 0.7071, -2 + e * 30, -40 - x * 42 * 0.7071); return e; };
+      const eS = arco((h - 6) / 12 * Math.PI, C.sol), eL = arco(((h - 18.3 + 24) % 24) / 12 * Math.PI, C.lua); C.lua.position.y = -2 + eL * 12; C.lua.position.x += 13; C.lua.position.z -= 13;   // (a lua num arco mais baixo: fica na tela a noite toda)
+      const kS = clamp((eS + 0.1) / 0.22, 0, 1) * (1 - 0.85 * nuv), kL = clamp((eL + 0.1) / 0.22, 0, 1) * clamp(noiteK * 1.5, 0, 1) * (1 - 0.85 * nuv);
+      C.sol.visible = kS > 0.01; C.sol.material.opacity = kS; C.sol.material.color.setRGB(1, clamp(0.55 + eS * 1.3, 0.55, 1), clamp(0.3 + eS * 1.8, 0.3, 1));   // perto do horizonte: laranja
+      C.lua.visible = kL > 0.01; C.lua.material.opacity = kL;
+      C.estrelas.material.opacity = clamp(noiteK * 1.2 - 0.2, 0, 1) * (1 - nuv) * 0.9; C.estrelas.visible = C.estrelas.material.opacity > 0.01;
+      // as nuvens: brancas de dia, azuladas de noite, cinza-escuras e mais densas com a chuva; somem devagar longe da ilha
+      _cA.setHex(0xffffff).lerp(_cB.setHex(0x3c4658), noiteK); _cA.lerp(_cB.setHex(noiteK > 0.5 ? 0x22262e : 0x5a6068), nuv * 0.85);
+      const fl = cl.flash || 0;
+      for (const N of C.nuvens) {
+        const g = N.g; g.position.x += N.v * dt * (1 + nuv * 0.6); if (g.position.x > N.L) g.position.x -= 2 * N.L;
+        const borda = clamp((N.L - Math.abs(g.position.x)) / 12, 0, 1), aparece = N.extra ? clamp((nuv - (N.extra - 1) * 0.06 - 0.15) / 0.2, 0, 1) : 1;
+        N.mat.opacity = borda * aparece * (N.k0 + (0.95 - N.k0) * nuv); N.mat.color.copy(_cA); if (fl > 0.05) N.mat.color.lerp(_cB.setHex(0xf4f4ff), fl * 0.7);
+        g.visible = N.mat.opacity > 0.01; const k = 1 + nuv * 0.45; g.scale.set(N.esc.x * k, N.esc.y * (1 + nuv * 0.3), N.esc.z * k);
+      }
+      // a chuva: dos 7,2 m (a base das nuvens) até o chão
+      C.chuva.visible = chuva > 0.02;
+      if (C.chuva.visible) {
+        C.chuva.material.opacity = 0.8 * chuva; const P = C.chuva.geometry.attributes.position, p = P.array, D = C.gotas, n = D.length / 3, nAtivas = Math.floor(n * clamp(chuva * 1.2, 0, 1));
+        for (let i = 0; i < n; i++) { let y = D[i * 3 + 1] - 13 * dt; if (y < 0.05) { y += 7.15; D[i * 3] = (Math.random() * 2 - 1) * (Hs - 0.6); D[i * 3 + 2] = (Math.random() * 2 - 1) * (Hs - 0.6); } D[i * 3 + 1] = y;
+          const on = i < nAtivas, x = D[i * 3], z = D[i * 3 + 2], yy = on ? y : -4000; p[i * 6] = x; p[i * 6 + 1] = yy; p[i * 6 + 2] = z; p[i * 6 + 3] = x - 0.05; p[i * 6 + 4] = yy + 0.75; p[i * 6 + 5] = z - 0.05; }
+        P.needsUpdate = true;
+      }
+      // o raio: quando o clima da cidade dá o clarão (o som do trovão vem da cidade)
+      if (fl > 0.6 && fl - C.flashAnt > 0.3) {   // (o clarão acabou de subir: o clima já descontou um quadro dele)
+        const vis = C.nuvens.filter((N) => N.g.visible && Math.abs(N.g.position.x) < Hs - 2 && N.g.position.y > 0), N = vis.length ? vis[Math.floor(Math.random() * vis.length)] : null;
+        const x0 = N ? N.g.position.x : (Math.random() - 0.5) * Hs, z0 = N ? N.g.position.z : (Math.random() - 0.5) * Hs, y0 = N ? N.g.position.y : 8, pts = [];
+        for (let i = 0; i < 9; i++) { const k = i / 8; pts.push(new THREE.Vector3(x0 + (i && i < 8 ? (Math.random() - 0.5) * 1.4 : 0) + k * 0.6, y0 * (1 - k) + 0.05 * k, z0 + (i && i < 8 ? (Math.random() - 0.5) * 1.0 : 0))); }
+        for (let i = 0; i < 8; i++) { const a = pts[i], b = pts[i + 1], o = C.segs[i], L = a.distanceTo(b); o.position.copy(a).add(b).multiplyScalar(0.5); o.scale.set(0.16, L, 0.16); o.quaternion.setFromUnitVectors(_v3.set(0, 1, 0), b.clone().sub(a).normalize()); }
+        C.tRaio = 0.55;
+      }
+      C.flashAnt = fl; C.tRaio -= dt; C.raio.visible = C.tRaio > 0 && (C.tRaio > 0.4 || C.tRaio % 0.12 > 0.05);   // pisca algumas vezes
+    }
+    // quem passa pelo céu (os passarinhos, o dirigível) só volta pelo outro lado quando já saiu da tela, e entra de fora dela
+    function voltaFora(it, Lm, y) {
+      const fora = (x, z) => { const cam = api.camera && api.camera(); if (!cam) return true; _v3.set(api.OX + x, y, z).project(cam); return Math.abs(_v3.x) > 1.15 || Math.abs(_v3.y) > 1.15 || _v3.z > 1; };
+      let px = it.px, pz = it.pz, mudou = false;
+      if (Math.abs(px) > Lm && fora(px, pz)) { px = -Math.sign(px) * Lm; mudou = true; }
+      if (pz != null && Math.abs(pz) > Lm && fora(px, pz)) { pz = -Math.sign(pz) * Lm; mudou = true; }
+      if (mudou) { const vx = it.vx != null ? it.vx : 1, vz = it.vz || 0, d = Math.hypot(vx, vz) || 1; for (let k = 0; k < 40 && !fora(px, pz); k++) { px -= vx / d * 4; pz -= vz / d * 4; } it.px = px; it.pz = pz; }
     }
     const CAM_MAPA = { px: 24, py: 25, pz: 25.2, tx: 0, ty: 0, tz: 1.2 };   // (isométrica: a 45 graus, a maquete vira um losango largo, que enche a tela deitada)
     function ajustarCamMapa() {
@@ -1119,15 +1211,29 @@
     const poseColo = (A, m) => { braco(m.bracoE, 0.5, -0.15, 0.6); braco(m.bracoD, 0.5, 0.15, 0.6); };
     const poseVolante = (A, m) => { braco(m.bracoE, 1.2, -0.24, 0.1); braco(m.bracoD, 1.2, 0.24, 0.1); };
     const poseGarupa = (A, m) => { braco(m.bracoE, 0.95, -0.2, 0.3); braco(m.bracoD, 0.95, 0.2, 0.3); };
-    const poseAlca = (A, m) => { braco(m.bracoD, 2.95, -0.25, 0.05); braco(m.bracoE, 0.05, -0.04, 0.2); };
+    // (8.0.13) a alça de quem viaja em pé: dois quadros depois da pose, uma tira do teto até a mão e o aro preto em volta dela
+    function alcaNaMao(F, yTeto) {
+      let n = 0; M.anim.push({ fn: () => {
+        if (n < 0 || ++n < 3 || !M.set || !F.m || !F.m.bracoD || !F.m.bracoD.cotovelo) return; n = -1;
+        const v = new THREE.Vector3(0, -0.31, 0); F.m.bracoD.cotovelo.updateWorldMatrix(true, false); F.m.bracoD.cotovelo.localToWorld(v); M.set.updateWorldMatrix(true, false); M.set.worldToLocal(v);
+        const g = new M.apiInt.Geo(), top = yTeto - v.y - 0.06; if (top > 0.02) g.box(0.03, top, 0.03, '#1c1c1f', v.x, v.y + 0.06, v.z);
+        for (const [dx, dy, w, h] of [[0, 0.06, 0.13, 0.025], [0, -0.065, 0.13, 0.025], [-0.055, -0.065, 0.025, 0.13], [0.055, -0.065, 0.025, 0.13]]) g.box(w, h, 0.035, '#1c1c1f', v.x + dx, v.y + dy, v.z);
+        M.set.add(g.malha(M.apiInt.MAT));
+      } });
+    }
+    const poseAlca = (A, m) => { braco(m.bracoD, 2.85, -0.7, 0); braco(m.bracoE, 0.05, -0.04, 0.2); };   // (8.0.13) o braço da alça bem aberto para o lado (antes passava na frente do rosto); a alça vai até a mão (alcaNaMao)
     // monta a cena no grupo do mapa (longe da maquete, que fica escondida): modo = 'metro' | 'onibus' | 'udder' | 'moto' | 'carro'
     function montarSet(modo, V, op) {
       op = op || {};
       const A = M.apiInt, g = new A.Geo(), set = new THREE.Group(), J = S().jog, m = mt(), dia = !(dd().hora >= 18.6 || dd().hora < 5.6), noite = !dia, b = (w, h, d, c, x, y, z) => g.box(w, h, d, c, OFF + x, y, z);
       const par = M.forcaPar != null ? (M.forcaPar ? (parCasa() || { id: 'lucia', nome: 'Lúcia' }) : null) : parJunto(), seed = semDe('via|' + (m.clube || 'x') + '|' + (op.dest || '')) + dd().dia, destino = op.dest ? T(PT[op.dest]).toUpperCase() : '';
       M.mapa.grupoPai.add(set); M.set = set; M.anim = []; M.caps = M.caps || [];
-      const rolo = (o, v, C, i) => { o.position.set(OFF + (i ? -C : 0), 0, 0); set.add(o); M.anim.push({ o, v, lim: C, x0: OFF }); };
-      const cidade = (o, v) => { for (let i = 0; i < 2; i++) rolo(faixaCidade(A, Object.assign({ C: 44, noite, seed: seed + i * 77, destino: i ? '' : destino }, o)), v, 44, i); if (!o.semLonge) for (let i = 0; i < 2; i++) rolo(faixaLonge(A, o.lado, o.zc + o.lado * 17, 60, seed + 9 + i, noite), v * 0.22, 60, i); };
+      const rolo = (o, v, C, i, n) => { const tres = n === 3; o.position.set(OFF + (tres ? (i - 1) * C : (i ? -C : 0)), 0, 0); set.add(o); M.anim.push({ o, v, lim: tres ? 1.5 * C : C, x0: OFF }); };   // (8.0.13) n = 3: um pedaço de cada lado do que está na tela (o pulo de volta acontece longe, fora do quadro)
+      const cidade = (o, v) => {   // (8.0.13) três pedaços de rua e três de prédios ao longe (antes dois: o pedaço que ia para o fim da fila sumia e aparecia dentro da tela)
+        const f1 = faixaCidade(A, Object.assign({ C: 44, noite, seed: seed + 77, destino: '' }, o));
+        rolo(faixaCidade(A, Object.assign({ C: 44, noite, seed, destino }, o)), v, 44, 1, 3); rolo(f1, v, 44, 0, 3); rolo(f1.clone(), v, 44, 2, 3);
+        if (!o.semLonge) { const l0 = faixaLonge(A, o.lado, o.zc + o.lado * 17, 60, seed + 9, noite); rolo(l0, v * 0.22, 60, 0, 3); rolo(faixaLonge(A, o.lado, o.zc + o.lado * 17, 60, seed + 10, noite), v * 0.22, 60, 1, 3); rolo(l0.clone(), v * 0.22, 60, 2, 3); }
+      };
       const ceu = (zs) => { for (let i = 0; i < 5; i++) b(3 + (i * 7 % 4), 0.5, 1.4, noite ? '#2a3444' : '#f4f8fc', -18 + i * 9, 13 + (i % 3) * 1.4, zs * 24); b(1.6, 1.6, 0.2, noite ? '#e8e8d8' : '#fff2b0', 9, 15.5, zs * 25); };   // as nuvens e o sol (ou a lua)
       esconderJog(false);
       if (modo === 'metro') {
@@ -1151,7 +1257,7 @@
           if (destino) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.4), new THREE.MeshBasicMaterial({ map: api.texLetreiro(destino, '#14100a', '#f2a020', 2.9, 0.4) })); pl.position.set(OFF, 2.07, -1.2); set.add(pl); } } catch (e) { /* sem as placas */ }
         if (par) { sentarEm(J, OFF + 0.3, -0.98, 0.52, SUL); const P = criarPar(par); M.temp.push(P); sentarEm(P, OFF - 0.3, -0.98, 0.52, SUL); } else { emPe(J, OFF + 1.97, -0.12, SUL); J.poseFn = poseBarra; }
         sentarEm(figurante(701, true, ['#7a4fb0', '#2a2a3a', '#f2f2ee', '#3a3a40']), OFF - 0.95, -0.98, 0.52, SUL); sentarEm(figurante(702, false), OFF + 1.1, -0.98, 0.52, SUL);
-        const F3 = figurante(704, false, ['#c8a02a', '#3a3a40', '#f2f2ee', '#2a2a2e']); emPe(F3, OFF - 1.23, -0.12, SUL); F3.poseFn = poseBarra; const F4 = figurante(705, true, ['#3fb7b0', '#2a3a4a', '#f2f2ee', '#f4f4ec']); emPe(F4, OFF - 3.2, -0.12, LESTE); F4.poseFn = poseAlca;
+        const F3 = figurante(704, false, ['#c8a02a', '#3a3a40', '#f2f2ee', '#2a2a2e']); emPe(F3, OFF - 1.23, -0.12, SUL); F3.poseFn = poseBarra; const F4 = figurante(705, true, ['#3fb7b0', '#2a3a4a', '#f2f2ee', '#f4f4ec']); emPe(F4, OFF - 3.2, -0.48, LESTE); F4.poseFn = poseAlca; alcaNaMao(F4, 2.1);   // (a mão debaixo do corrimão, z 0,3)
         api.camCena({ px: OFF + 0.7, py: 1.75, pz: 4.2, tx: OFF, ty: 1.18, tz: -0.5 }); M.anim.push({ cam: 1, vx: -0.18 });
       } else if (modo === 'onibus') {
         const cw = '#e8e2d2', cb = '#2a64b8', ZB = -1.36;
@@ -1172,7 +1278,7 @@
         const Dm = figurante(703, false, ['#b8c4cc', '#2a3a4a', '#f2f2ee', '#3a3a40']); sentarEm(Dm, OFF + 3.9, -0.8, 0.56, LESTE); Dm.poseFn = poseVolante;
         if (par) { sentarEm(J, OFF - 0.45, -0.36, 0.52, LESTE); const P = criarPar(par); M.temp.push(P); sentarEm(P, OFF - 0.45, -0.98, 0.52, LESTE); } else sentarEm(J, OFF - 0.45, -0.98, 0.52, LESTE);
         sentarEm(figurante(701, true, ['#7a4fb0', '#2a2a3a', '#f2f2ee', '#3a3a40']), OFF - 2.75, -0.98, 0.52, LESTE); sentarEm(figurante(702, false), OFF + 1.85, -0.36, 0.52, LESTE);
-        const F4 = figurante(705, true, ['#3fb7b0', '#2a3a4a', '#f2f2ee', '#f4f4ec']); emPe(F4, OFF - 1.95, 0.1, LESTE); F4.poseFn = poseAlca;
+        const F4 = figurante(705, true, ['#3fb7b0', '#2a3a4a', '#f2f2ee', '#f4f4ec']); emPe(F4, OFF - 2.15, -0.28, LESTE); F4.poseFn = poseAlca; alcaNaMao(F4, 2.08);   // (a mão debaixo do corrimão, z 0,5; entre dois bancos)
         api.camCena({ px: OFF + 3.3, py: 2.6, pz: 5.2, tx: OFF + 0.2, ty: 0.95, tz: -0.6 }); M.anim.push({ cam: 1, vx: -0.25 });
       } else {
         // a rua: no carro próprio a câmera fica do lado de quem dirige (a calçada de perto fica atrás do carro); na moto e no Udder, do lado
@@ -1227,9 +1333,21 @@
       M.mapa.grupoPai.add(set); M.set = set; M.anim = []; esconderJog(false);
       const noite = dd().hora >= 18.6 || dd().hora < 5.6, solto = []; fundoCena(noite ? '#0b1322' : '#8ec5ea');   // (geometrias e materiais fora do set: descartados no fim)
       // o chão, a fachada (colunas, a faixa do clube, o portão escuro com o letreiro) e o gradil com os pedestais
-      b(30, 0.1, 14, '#9a9ea6', 0, -0.1, 0); b(30, 0.02, 2.4, '#b4b6ba', 0, 0, 1.4); b(30, 0.12, 0.2, '#7a7c80', 0, 0, 2.7);
-      b(30, 7, 0.5, '#a8a49c', 0, 0, -5.8); b(30, 0.9, 0.06, c0, 0, 3.8, -5.53); b(30, 0.16, 0.06, c1, 0, 4.7, -5.52); b(30, 0.16, 0.06, c1, 0, 3.64, -5.52);
-      for (let x = -12; x <= 12; x += 4) if (Math.abs(x - 7.5) > 2) b(0.7, 7, 0.4, '#948f86', x, 0, -5.45);
+      // (8.0.13) o cenário vai bem além do que a câmera mostra (antes: 30 m de largura, e no plano final aparecia o céu azul no fim da fachada)
+      const LG = 240;   // (8.0.13) 120 m para cada lado: as câmeras que olham ao longo da fachada não chegam no fim
+      b(LG, 0.1, 14, '#9a9ea6', 0, -0.1, 0); b(LG, 0.02, 2.4, '#b4b6ba', 0, 0, 1.4); b(LG, 0.12, 0.2, '#7a7c80', 0, 0, 2.7);
+      b(LG, 0.06, 12, noite ? '#22262e' : '#3a3e46', 0, -0.1, 12.9); for (let x = -118; x < 118; x += 3.4) b(1.6, 0.01, 0.14, '#e8e2c0', x, -0.04, 10.6);   // a avenida do outro lado (com o tracejado)
+      b(LG, 0.12, 2.6, '#9a9ea6', 0, -0.1, 20.2);
+      { const rn = rndDe(91), CS = noite ? ['#1a2230', '#232c3c', '#2a2430'] : ['#c9b38c', '#b8c4cc', '#d8a080', '#a8b89c', '#c8c0d8']; for (let x = -118; x < 118; ) { const w = 4 + rn() * 4, h = 6 + rn() * 10; b(w - 0.3, h, 4, CS[Math.floor(rn() * CS.length)], x + w / 2, 0, 23.5); if (Math.abs(x) < 60) for (let y = 1.6; y < h - 1; y += 2.2) for (let k = 0.8; k < w - 1; k += 1.6) b(0.8, 1.0, 0.05, noite ? (rn() < 0.6 ? '#f2d860' : '#28303c') : '#5a7a98', x + k + 0.3, y, 21.48); x += w; } }   // os prédios do outro lado da avenida
+      b(LG, 7, 0.5, '#a8a49c', 0, 0, -5.8); b(LG, 0.9, 0.06, c0, 0, 3.8, -5.53); b(LG, 0.16, 0.06, c1, 0, 4.7, -5.52); b(LG, 0.16, 0.06, c1, 0, 3.64, -5.52);
+      for (let x = -116; x <= 116; x += 4) if (Math.abs(x - 7.5) > 2) b(0.7, 7, 0.4, '#948f86', x, 0, -5.45);
+      for (const sx of [-1, 1]) for (let z = -16; z < 28; z += 7) b(6.5, 14 + ((z + 16) % 3) * 3, 6.6, noite ? '#1e2634' : '#a8b4c0', sx * 121, 0, z + 3.3);   // as pontas fechadas (prédios atravessados)
+      // o estádio por trás da fachada: o anel da arquibancada, a cobertura e as torres de luz (enchem o céu dos planos de baixo)
+      b(LG, 6.5, 6, '#8f8a82', 0, 7, -9.2); b(LG, 0.25, 0.1, c0, 0, 9.8, -6.25); for (let x = -60; x < 60; x += 2.2) b(0.08, 6.5, 0.1, '#7a766e', x, 7, -6.18);
+      b(LG + 2, 0.5, 8.5, '#d4d6da', 0, 13.5, -9.8); for (let x = -116; x <= 116; x += 8) b(0.35, 0.9, 0.35, '#a8aab0', x, 13.0, -6.4);
+      for (const x of [-70, -30, -6, 20, 40, 80]) { b(0.6, 22, 0.6, '#6a6e76', x, 0, -13); b(4.2, 2.2, 0.5, '#4a4e56', x, 21.5, -12.8); b(3.8, 1.8, 0.1, noite ? '#fffbe0' : '#f2f0e0', x, 21.7, -12.5); }
+      for (const x of [-26, -18, 18, 26, 34]) { b(0.08, 3.2, 0.08, '#b8bcc2', x, 0, -4.6); b(1.4, 0.95, 0.04, x % 4 ? c1 : c0, x + 0.74, 2.1, -4.6); }   // mais bandeiras ao longo da fachada
+      for (const x of [-15, 15]) { b(2.6, 2.4, 1.6, '#5a5e66', x, 0, -4.7); b(2.2, 0.9, 0.05, '#1a1c22', x, 1.2, -3.88); b(2.8, 0.25, 1.8, c0, x, 2.4, -4.7); }   // as bilheterias
       b(3, 3.1, 0.06, '#0a0b0d', 7.5, 0, -5.52); for (const s2 of [-1, 1]) b(0.3, 3.1, 0.3, '#5a5d63', 7.5 + s2 * 1.65, 0, -5.4); b(3.6, 0.3, 0.3, '#5a5d63', 7.5, 3.1, -5.4);
       b(12.4, 0.06, 0.06, '#c9ced4', -0.6, 1.0, -0.9); b(12.4, 0.05, 0.05, '#c9ced4', -0.6, 0.3, -0.9);
       for (let x = -6.8; x <= 5.6; x += 0.24) b(0.035, 0.98, 0.035, '#c9ced4', x, 0.03, -0.9);
@@ -1240,6 +1358,7 @@
       const placa = (txt, fundo, cor, w, h, x, y, z, ry) => { const tx = api.texLetreiro(txt, fundo, cor, w, h), pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, color: noite ? 0xd8d8d8 : 0xffffff })); pl.position.set(OFF + x, y, z); if (ry) pl.rotation.y = ry; set.add(pl); return pl; };
       placa(t(TX.plVai, NOME), c0, c1, 4.2, 0.62, -2.4, 0.62, -0.86);              // a faixa amarrada no gradil
       placa(T(TX.plDeleg), '#16181c', '#f2f2ee', 2.8, 0.4, 7.5, 3.5, -5.5);         // o letreiro do portão
+      for (const x of [-15, 15]) placa(T(TX.plBilh), '#16181c', '#f2c230', 2.2, 0.36, x, 2.24, -3.83);   // (8.0.13) as bilheterias
       // as bandeiras nos mastros, atrás da torcida
       for (const [x, k] of [[-5.6, 0], [-1.2, 1], [3.2, 0]]) {
         const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.95, 8, 1), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: k ? c1 : c0 }));
@@ -1284,11 +1403,16 @@
       const L = [TX.fa1, TX.fa2, TX.fa3, TX.fa4, TX.fa5, TX.fa6, TX.fa7].sort(() => Math.random() - 0.5).slice(0, 2);
       for (const k of L) await api.fala('mtFa', t(k, nome));
       // a selfie: vai até o gradil, vira de costas para a torcida, o celular do torcedor dispara
-      J.poseFn = null; await api.andar(J, [[quem.x + 0.25, -0.35]], 1.3); J.yawAlvo = SUL; quem.poseFn = poseSelfie;
-      api.camCena({ px: quem.x + 0.7, py: 1.85, pz: 2.9, tx: quem.x + 0.1, ty: 1.45, tz: -0.8 });
-      await api.esperar(700); for (const f of cel) f.prox = M.t + Math.random() * 0.3; try { api.som(); } catch (e) { /* sem som */ }
+      // (8.0.13) ele responde DE FRENTE para a torcida (a câmera de lado, os dois de perfil); só depois vira de costas para a selfie
+      J.poseFn = null; await api.andar(J, [[quem.x + 0.25, -0.35]], 1.3); J.yawAlvo = Math.atan2(-(quem.z - J.z), quem.x - J.x);
+      api.camCena({ px: quem.x + 2.6, py: 1.95, pz: 1.9, tx: quem.x - 0.2, ty: 1.5, tz: -1.35 });   // por cima do ombro dele (de lado o bastante para a cabeça dele não tapar o torcedor): o rosto do torcedor e ele de frente para a torcida
+      await api.esperar(350);
       await api.fala('jog', t([TX.jg1, TX.jg2, TX.jg3][Math.floor(Math.random() * 3)], nome));
       try { Dialogo.esconder(); } catch (e) { /* nada */ }
+      J.yawAlvo = SUL; quem.poseFn = poseSelfie;
+      api.camCena({ px: quem.x + 0.7, py: 1.85, pz: 2.9, tx: quem.x + 0.1, ty: 1.45, tz: -0.8 });
+      await api.esperar(700); for (const f of cel) f.prox = M.t + Math.random() * 0.3; try { api.som(); } catch (e) { /* sem som */ }
+      await api.esperar(1100);
       quem.poseFn = poseTorce; api.camCena({ px: OFF + 2.0, py: 2.3, pz: 5.2, tx: OFF + 5.5, ty: 1.4, tz: -3.0 });
       const vai = api.andar(J, [[OFF + 6.4, 0.4], [OFF + 7.5, -1.2], [OFF + 7.5, -5.0]], 1.6); await api.esperar(2600);
       await api.preto(true, 350); vai.catch(() => {}); delete s.falantesExtra.mtFa; desmontarSet(); for (const o of solto) o.dispose();
@@ -2040,7 +2164,7 @@
           if (a.n >= 0 && ++a.n > 2) { a.n = -1; const mm = a.P.m, cab = mm && mm.cabeca; if (cab && M.set) { cab.updateWorldMatrix(true, false); const v = new THREE.Vector3(); cab.getWorldPosition(v); M.set.updateWorldMatrix(true, false); M.set.worldToLocal(v); a.cap.position.copy(v); a.cap.visible = true; const cb = mm.cabelo && mm.cabelo.visible ? mm.cabelo : null; if (cb) cb.visible = false; M.caps.push({ o: a.cap, cab: cb }); } }
           continue;
         }
-        if (a.cam) { const c = s.camCena; if (c) c.px += a.vx * dt; continue; }
+        if (a.cam) { const c = s.camCena; if (c && typeof c === 'object') c.px += a.vx * dt; continue; }
         if (a.bob) a.o.position.y = Math.abs(Math.sin(M.t * 11)) * 0.02; else if (a.pula) a.o.position.y = a.y0 + Math.abs(Math.sin(M.t * 6 + a.o.position.x)) * 0.12; else { a.o.position.x += a.v * dt; if (a.o.position.x - a.x0 < -a.lim) a.o.position.x += a.lim * 2; if (a.npc) a.npc.x = a.o.position.x + a.dx; }
       }
       if (M.gato && M.lugar === 'mtCasa') { try { s.namoro._poseGrao(M.gato, dt); } catch (e) { M.gato = null; } }

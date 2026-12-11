@@ -25,6 +25,7 @@
 
   // ------------------------------------------------------------------ OS TEXTOS
   const TX = {
+    inaug: X('INAUGURAÇÃO', 'GRAND OPENING', 'INAUGURACIÓN', 'INAUGURAZIONE', 'INAUGURATION'), hoje: X('HOJE!', 'TODAY!', '¡HOY!', 'OGGI!', 'AUJOURD’HUI !'),   // (8.0.13) o cavalete da inauguração
     // o convite da TV (o apresentador fala; {0} = o jogador, {1} = o nome do apresentador, {2} = o programa, {3} = a emissora)
     tv1: X('{0}! Que bom te encontrar. Eu sou {1}, do {2}, na {3}.', '{0}! Great to see you. I’m {1}, from {2} on {3}.', '¡{0}! Qué bueno encontrarte. Soy {1}, de {2}, en {3}.', '{0}! Che piacere trovarti. Sono {1}, di {2}, su {3}.', '{0} ! Ravi de te voir. Je suis {1}, de {2}, sur {3}.'),
     tvConv: X('A gente quer você no programa, ao vivo. Topa?', 'We want you on the show, live. Are you in?', 'Te queremos en el programa, en vivo. ¿Te animas?', 'Ti vogliamo nel programma, in diretta. Ci stai?', 'On te veut dans l’émission, en direct. Tu acceptes ?'),
@@ -150,13 +151,14 @@
     //   o = { tipo: 'predio' | 'loja', noite, vis (VISUAL), letreiro (texto), van: { cor, cor2, txt } }
     function montarRua(o) {
       const G = new api.Geo(), grupo = new THREE.Group(), noite = !!o.noite, nt = (c, f) => (noite ? mistura(c, '#0a1020', f == null ? 0.42 : f) : c);
-      const xs = 13, ext = {};
+      const xs = 46, ext = {};   // (8.0.13) a rua vai muito além do quadro (antes 13 m para cada lado: nos planos abertos aparecia o fundo vazio)
       // o chão: a calçada (de -3 a 0,8), o meio-fio, a rua (até 7), a calçada de lá (7 a 9) e o muro
-      G.box(xs * 2, 0.1, 3.8, nt('#b8b4ac'), 0, -0.1, -1.1); for (let x = -xs; x < xs; x += 0.8) G.box(0.02, 0.005, 3.8, nt('#a29e96'), x, 0, -1.1); for (let z = -2.6; z < 0.8; z += 0.8) G.box(xs * 2, 0.005, 0.02, nt('#a29e96'), 0, 0, z);
+      G.box(xs * 2, 0.1, 4.5, nt('#b8b4ac'), 0, -0.1, -1.45); for (let x = -xs; x < xs; x += 0.8) G.box(0.02, 0.005, 4.5, nt('#a29e96'), x, 0, -1.45); for (let z = -3.4; z < 0.8; z += 0.8) G.box(xs * 2, 0.005, 0.02, nt('#a29e96'), 0, 0, z);   // (8.0.13) a calçada vai até o pé das fachadas mais recuadas (antes aparecia o céu por baixo delas)
       G.box(xs * 2, 0.16, 0.2, nt('#d8d4cc'), 0, -0.1, 0.8); G.box(xs * 2, 0.06, 6.2, nt('#3a3c40'), 0, -0.16, 4.0);
       for (let x = -xs + 0.6; x < xs; x += 2.4) G.box(1.2, 0.005, 0.14, nt('#f2f2e8'), x, -0.1, 4.0);
       G.box(xs * 2, 0.1, 2.2, nt('#b8b4ac'), 0, -0.1, 8.2); G.box(xs * 2, 1.2, 0.3, nt('#c8bca8'), 0, 0, 9.3); G.box(xs * 2, 0.08, 0.36, nt('#a09480'), 0, 1.2, 9.3);
-      for (const x of [-9, -3, 3, 9]) arvore(G, x, 8.4, nt, 1.0);
+      for (const x of [-21, -15, -9, -3, 3, 9, 15, 21]) arvore(G, x, 8.4, nt, 1.0);
+      entorno(G, grupo, nt, noite, o);   // (8.0.13) os outros prédios da quadra, os do outro lado da rua e o horizonte atrás
       // a fachada principal e os vizinhos
       if (o.tipo === 'predio') predio(G, grupo, nt, noite, ext); else loja(G, grupo, nt, noite, o, ext);
       vizinho(G, -8.4, 6.6, nt('#c9b8a0'), nt('#8a7a64'), nt, 'fechada', noite, grupo);
@@ -178,6 +180,39 @@
       const luz = noite ? { ceu: '#3a4a6a', chao: '#1a1a22', hi: 0.5, sol: '#b8c4e0', si: 0.22, sp: [6, 20, 8] } : { ceu: '#d8ecff', chao: '#6a665c', hi: 0.88, sol: '#fff4dc', si: 0.78, sp: [6, 20, 9] };
       const col = [{ x0: -xs, x1: xs, z0: -9, z1: -2.95 }];
       return { grupo, luz, fundo: noite ? '#0c1220' : '#a8d0f0', col, ext };
+    }
+    // (8.0.13) O ENTORNO: a quadra continua dos dois lados (prédios com lojinhas embaixo), do outro lado da rua tem outra fileira de prédios
+    //   (por trás do muro baixo) e, atrás da loja, os prédios altos do centro enchem o céu. Na loja, a decoração da inauguração: as
+    //   bandeirolas, os arranjos de flores na calçada e o cavalete com o aviso. Tudo na mesma malha (uma chamada de desenho).
+    function entorno(G, grupo, nt, noite, o) {
+      const rn = (() => { let s = 1234567; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+      const PAL = ['#d8c0a8', '#b8c4cc', '#c9b38c', '#a8b89c', '#c8c0d8', '#e0d4b8', '#d8a080'], LOJAS = ['#c8352b', '#2a64b8', '#4f9a3f', '#e8742a', '#7a4fb0', '#3fb7b0'];
+      const fachada = (x0, w, z, lado) => {   // lado = 1: a frente virada para +z (a nossa calçada) · -1: virada para -z (o outro lado da rua)
+        const h = 6.5 + rn() * 7, cor = nt(PAL[Math.floor(rn() * PAL.length)]), cx = x0 + w / 2, zf = z + lado * 0.2;
+        G.box(w - 0.15, h, 0.4, cor, cx, 0, z); G.box(w - 0.05, 0.25, 0.5, nt(mistura(PAL[0], '#000000', 0.35)), cx, h, z);
+        const lj = LOJAS[Math.floor(rn() * LOJAS.length)];
+        G.box(w * 0.7, 2.2, 0.05, nt('#2a3038'), cx, 0.15, zf); G.box(w * 0.66, 1.9, 0.03, noite ? '#ffd8a0' : nt('#7a9ab4', 0.25), cx, 0.3, zf + lado * 0.03);   // a vitrine da lojinha
+        G.box(w * 0.75, 0.12, 0.9, nt(lj), cx, 2.5, zf + lado * 0.4); G.box(w * 0.75, 0.25, 0.05, nt(lj), cx, 2.3, zf + lado * 0.86);   // o toldo
+        G.box(w * 0.5, 0.45, 0.06, nt('#f4f0e6'), cx, 2.9, zf + lado * 0.02); G.box(w * 0.4, 0.12, 0.07, nt(lj), cx, 3.05, zf + lado * 0.03);   // a placa (as letras, de longe, são só uma faixa)
+        for (let y = 4.0; y < h - 1.2; y += 2.3) for (let k = 0.9; k < w - 0.8; k += 1.7) G.box(0.9, 1.1, 0.05, noite ? (rn() < 0.55 ? '#ffe2a0' : nt('#28303c')) : nt('#5a7a96', 0.3), x0 + k + 0.2, y, zf);
+      };
+      for (const s of [-1, 1]) { G.box(1.4, 9.5, 0.4, nt('#cfc4b0'), s * 4.45, 0, -3.5); G.box(1.4, 0.5, 0.44, nt('#8a7a64'), s * 4.45, 0, -3.48); }   // o vão entre a fachada do meio e os vizinhos (antes o céu aparecia por ali)
+      for (const s of [-1, 1]) { for (let x = 11.7; x < 46; ) { const w = 4.5 + rn() * 2.5; fachada(s > 0 ? x : -x - w, w, -3.3, 1); x += w; } }   // a nossa quadra, depois dos vizinhos
+      for (let x = -46; x < 46; ) { const w = 4.5 + rn() * 3; fachada(x, w, 10.6, -1); x += w; }   // o outro lado da rua (atrás do muro baixo)
+      for (let x = -46; x < 46; ) { const w = 3 + rn() * 4, h = 12 + rn() * 14, c = nt(noite ? '#1e2634' : ['#9fb4c8', '#b4c4d4', '#8ea6bc', '#a8b4c0'][Math.floor(rn() * 4)]); G.box(w - 0.4, h, 3, c, x + w / 2, 0, -12 - rn() * 6); x += w + rn() * 1.5; }   // o centro, ao fundo
+      for (const s of [-1, 1]) { G.box(5, 13, 17, nt('#a8b4c0'), s * 48.5, 0, 3.2); for (let y = 1.5; y < 12; y += 2.3) for (let z = -4; z < 11; z += 1.8) G.box(0.05, 1.0, 0.9, noite ? (rn() < 0.5 ? '#ffe2a0' : nt('#28303c')) : nt('#5a7a96', 0.3), s * 45.97, y, z); }   // as pontas da rua fechadas (um prédio atravessado)
+      if (o.tipo !== 'loja') return;
+      const V = o.vis, cores = [V.toldo[0], '#f2c230', V.toldo[1] === '#f4f4ec' ? '#2a64b8' : V.toldo[1], '#4f9a3f'];
+      for (const s of [-1, 1]) {   // as bandeirolas: do canto da loja até o vizinho, em dois varais
+        for (let i = 0; i < 14; i++) { const x = s * (3.9 + i * 0.5), y = 4.55 - Math.sin(i / 13 * Math.PI) * 0.35; G.box(0.04, 0.04, 0.5, nt('#e8e4dc'), x, y + 0.2, -2.75); G.box(0.3, 0.32, 0.03, nt(cores[i % 4]), x, y - 0.12, -2.5); }
+        const fx = s * 1.95, fz = -1.8;   // os arranjos de flores (o cavalete de três pés e a coroa colorida)
+        for (const d of [-0.18, 0.18]) G.box(0.04, 1.1, 0.04, nt('#6a4428'), fx + d, 0, fz);
+        G.box(0.75, 0.75, 0.1, nt('#3f8a3a'), fx, 1.0, fz); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; G.box(0.16, 0.16, 0.12, nt(cores[k % 4]), fx + Math.cos(a) * 0.3, 1.3 + Math.sin(a) * 0.3, fz + 0.03); }
+        G.box(0.5, 0.12, 0.13, nt('#f4f0e6'), fx, 0.95, fz + 0.04);
+      }
+      const cx = -3.2, cz = -1.2;   // o cavalete com o aviso da inauguração
+      G.box(0.05, 1.3, 0.05, nt('#6a4428'), cx - 0.35, 0, cz); G.box(0.05, 1.3, 0.05, nt('#6a4428'), cx + 0.35, 0, cz); G.box(0.05, 1.2, 0.05, nt('#6a4428'), cx, 0, cz - 0.35);
+      placa(grupo, 0.86, 0.62, canvasTex(86, 62, (g) => { g.fillStyle = '#1c2a22'; g.fillRect(0, 0, 86, 62); g.fillStyle = '#c9a043'; g.fillRect(0, 0, 86, 3); g.fillRect(0, 59, 86, 3); g.fillStyle = '#f4f0e6'; g.font = 'bold 10px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(T(TX.inaug), 43, 20, 82); g.fillStyle = '#f2c230'; g.fillText(T(TX.hoje), 43, 40, 80); }), cx, 1.0, cz + 0.04, 0, noite);
     }
     function mistura(a, b, f) { const x = parseInt(String(a).slice(1), 16), y = parseInt(String(b).slice(1), 16), c = (s) => Math.round(((x >> s) & 255) * (1 - f) + ((y >> s) & 255) * f); return '#' + ((1 << 24) + (c(16) << 16) + (c(8) << 8) + c(0)).toString(16).slice(1); }
     function arvore(G, x, z, nt, k) {
@@ -320,14 +355,14 @@
       try {
         const P = C.criarPar(p); X0.atores.push(P); P.tipo = 'cena';
         s.falantesExtra.cPar = { A: P, nome: p.nome, voz: fe ? 0 : 3 };
-        const cobre = (A, m) => { braco(m.bracoE, 2.05, -0.45, 0.8); braco(m.bracoD, 2.05, 0.45, 0.8); };   // as mãos nos olhos (o antebraço dobrado para cima, as mãos no rosto)
+        const cobre = (A, m) => { for (const [b, s] of [[m.bracoE, -1], [m.bracoD, 1]]) { b.rotation.set(0, s * 1.0, 2.3); if (typeof usarCotovelo === 'function') usarCotovelo(b, 0, 1.25); } };   // (8.0.13) o braço girado para dentro (rotation.y) e o antebraço subindo: as duas mãos na frente dos olhos (antes ficavam nos cantos do rosto)   // as mãos nos olhos (o antebraço dobrado para cima, as mãos no rosto)
         // 1. os dois chegam pela calçada (do leste), o par com as mãos nos olhos
-        J.x = 7.2; J.z = -0.9; J.y = 0; J.yaw = J.yawAlvo = OESTE; P.x = 7.0; P.z = -0.3; P.y = 0; P.yaw = P.yawAlvo = OESTE; P.poseFn = cobre;
-        const segue = () => ({ px: (J.x + P.x) / 2 + 0.6, py: 2.3, pz: 5.4, tx: (J.x + P.x) / 2 - 0.6, ty: 1.25, tz: -0.8 });
-        cam(segue()); await api.preto(false, 500);
+        J.x = 8.1; J.z = -0.9; J.y = 0; J.yaw = J.yawAlvo = OESTE; P.x = 7.0; P.z = -0.3; P.y = 0; P.yaw = P.yawAlvo = OESTE; P.poseFn = cobre;
+        const segue = () => ({ px: (J.x + P.x) / 2 + 0.6, py: 3.2, pz: 5.4, tx: (J.x + P.x) / 2 - 0.6, ty: 1.0, tz: -0.8 });   // (8.0.13) mais alta: quem anda atrás não some atrás do par
+        cam(segue()); await api.preto(false, 500);   // (8.0.13) ele vem um metro atrás dela: os dois aparecem na caminhada (antes ele sumia atrás do par)
         const a1 = api.andar(J, [[-0.55, -0.95]], 1.05), a2 = api.andar(P, [[0.45, -0.35]], 1.0);
-        const t0 = agora(); let disse = false;
-        while (agora() - t0 < 9 && (Math.hypot(J.x + 0.55, J.z + 0.95) > 0.08 || Math.hypot(P.x - 0.45, P.z + 0.35) > 0.08)) { cam(segue(), true); if (!disse && agora() - t0 > 1.6) { disse = true; api.fala('jog', T(TX.pAnda)).catch(() => {}); } await api.esperar(40); }
+        const t0 = agora(); let disse = false; cam(() => segue(), true);   // (8.0.13) a câmera segue a cada quadro do jogo (antes: por um temporizador de 40 ms)
+        while (agora() - t0 < 9 && (Math.hypot(J.x + 0.55, J.z + 0.95) > 0.08 || Math.hypot(P.x - 0.45, P.z + 0.35) > 0.08)) { if (!disse && agora() - t0 > 1.6) { disse = true; api.fala('jog', T(TX.pAnda)).catch(() => {}); } await api.esperar(40); }
         await Promise.all([a1.catch(() => {}), a2.catch(() => {})]);
         esconderFala();
         J.yawAlvo = yawPara(P.x - J.x, P.z - J.z); P.yawAlvo = yawPara(1, 1.6); await api.esperar(300);   // o par meio virado para a rua (as mãos nos olhos aparecem)
@@ -348,7 +383,7 @@
         { const mx0 = (J.x + P.x) / 2, mz0 = (J.z + P.z) / 2; cam({ px: mx0 + 0.2, py: 1.7, pz: mz0 + 3.0, tx: mx0, ty: 1.55, tz: mz0 - 0.4 }); }
         const falas = PAR[p.id] || PAR.carla;
         await api.fala('cPar', T(falas[0]));
-        const pula = (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; const k = Math.sin(A.tT * 6) * 0.2; braco(m.bracoE, 2.85 + k, 0.3, 0); braco(m.bracoD, 2.85 - k, -0.3, 0); A.y = Math.abs(Math.sin(A.tT * 6.5)) * 0.32; };
+        const pula = (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; const k = Math.sin(A.tT * 6) * 0.2; braco(m.bracoE, 2.85 + k, 0.45, 0); braco(m.bracoD, 2.85 - k, -0.45, 0); A.y = Math.abs(Math.sin(A.tT * 6.5)) * 0.32; };
         P.poseFn = pula;
         await api.fala('cPar', T(falas[1]));
         P.poseFn = null; P.y = 0;
@@ -357,13 +392,15 @@
         const ang = yawPara(J.x - P.x, J.z - P.z), dist = Math.hypot(J.x - P.x, J.z - P.z), ux = (J.x - P.x) / dist, uz = (J.z - P.z) / dist;
         await api.andar(P, [[J.x - ux * 0.56 - uz * 0.12, J.z - uz * 0.56 + ux * 0.12]], 2.4).catch(() => {});   // (8.0.12) ABRACO_D 0,56 e um pouco de lado: as cabeças passam uma ao lado da outra
         P.yaw = P.yawAlvo = ang; J.yaw = J.yawAlvo = ang + Math.PI;
-        const abraco = (z) => (A, m) => { const ax = z > 1.5 ? 0.55 : 0.4; m.bracoE.rotation.set(ax, 0, z); m.bracoD.rotation.set(-ax, 0, z); if (typeof usarCotovelo === 'function') { usarCotovelo(m.bracoE, -1.4, 0); usarCotovelo(m.bracoD, 1.4, 0); } };   // os braços em volta (o antebraço dobra para dentro)
-        P.poseFn = abraco(1.7); J.poseFn = abraco(1.05);   // o par por cima dos ombros, o jogador na cintura (os antebraços não se cruzam)
+        const abraco = (z, axP) => (A, m) => { const ax = axP != null ? axP : z > 1.5 ? 0.55 : 0.4; m.bracoE.rotation.set(ax, 0, z); m.bracoD.rotation.set(-ax, 0, z); if (typeof usarCotovelo === 'function') { usarCotovelo(m.bracoE, -1.4, 0); usarCotovelo(m.bracoD, 1.4, 0); } };   // os braços em volta (o antebraço dobra para dentro)
+        P.poseFn = abraco(1.48, 0.7); J.poseFn = abraco(1.05);   // o par por cima dos ombros, o jogador na cintura (os antebraços não se cruzam)
         const mx = (J.x + P.x) / 2, mz = (J.z + P.z) / 2;
         { let qx = -uz, qz = ux; if (qz < 0) { qx = -qx; qz = -qz; } cam({ px: mx + qx * 2.7 - ux * 0.5, py: 1.45, pz: mz + qz * 2.7 - uz * 0.5, tx: mx, ty: 0.95, tz: mz }); }   // (um pouco para o lado do par: o rosto do jogador aparece por cima do ombro)   // de lado (os dois de perfil), sempre do lado da rua
         await api.esperar(1400);
         await api.fala('jog', T(TX.pEhSeu));
-        P.poseFn = null; J.poseFn = null; soltaBracos(P); soltaBracos(J); await api.esperar(200);
+        P.poseFn = null; J.poseFn = null; soltaBracos(P); soltaBracos(J);
+        { const dx = P.x - J.x, dz = P.z - J.z, dd = Math.hypot(dx, dz) || 1; await api.andar(P, [[J.x + dx / dd * 0.95, J.z + dz / dd * 0.95]], 0.9).catch(() => {}); P.yawAlvo = yawPara(J.x - P.x, J.z - P.z); }   // (8.0.13) depois do abraço o par dá um passo para trás: colados, o gesto de falar enfiava o braço de um no outro
+        await api.esperar(200);
         await api.fala('cPar', T(falas[2]));
         await api.fala('jog', T(TX.pFim));
         esconderFala();
@@ -413,18 +450,20 @@
         P.poseFn = tapaBoca; cam(camDois); await api.esperar(900);
         const falas = MORA[p.id] || MORA.lucia;
         await api.fala('cPar', T(falas[0]));
-        P.poseFn = (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; const k = Math.sin(A.tT * 6) * 0.2; braco(m.bracoE, 2.85 + k, 0.3, 0); braco(m.bracoD, 2.85 - k, -0.3, 0); A.y = Math.abs(Math.sin(A.tT * 6.5)) * 0.32; };
+        P.poseFn = (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; const k = Math.sin(A.tT * 6) * 0.2; braco(m.bracoE, 2.85 + k, 0.45, 0); braco(m.bracoD, 2.85 - k, -0.45, 0); A.y = Math.abs(Math.sin(A.tT * 6.5)) * 0.32; };
         await api.esperar(1100); P.poseFn = null; P.y = 0; soltaBracos(P);
         // 4. o abraço (a mesma conta da inauguração: o par por cima dos ombros, o jogador na cintura)
         const ang = yawPara(J.x - P.x, J.z - P.z), dist = Math.hypot(J.x - P.x, J.z - P.z) || 1, ux = (J.x - P.x) / dist, uz = (J.z - P.z) / dist;
         await api.andar(P, [[J.x - ux * 0.56 - uz * 0.12, J.z - uz * 0.56 + ux * 0.12]], 2.2).catch(() => {});   // (ABRACO_D 0,56, um pouco de lado)
         P.yaw = P.yawAlvo = ang; J.yaw = J.yawAlvo = ang + Math.PI;
-        const abraco = (z) => (A, m) => { const ax = z > 1.5 ? 0.55 : 0.4; m.bracoE.rotation.set(ax, 0, z); m.bracoD.rotation.set(-ax, 0, z); if (typeof usarCotovelo === 'function') { usarCotovelo(m.bracoE, -1.4, 0); usarCotovelo(m.bracoD, 1.4, 0); } };
-        P.poseFn = abraco(1.7); J.poseFn = abraco(1.05);
+        const abraco = (z, axP) => (A, m) => { const ax = axP != null ? axP : z > 1.5 ? 0.55 : 0.4; m.bracoE.rotation.set(ax, 0, z); m.bracoD.rotation.set(-ax, 0, z); if (typeof usarCotovelo === 'function') { usarCotovelo(m.bracoE, -1.4, 0); usarCotovelo(m.bracoD, 1.4, 0); } };
+        P.poseFn = abraco(1.48, 0.7); J.poseFn = abraco(1.05);
         const hx = (J.x + P.x) / 2, hz = (J.z + P.z) / 2; cam({ px: hx - 0.5, py: 1.45, pz: hz + 2.7, tx: hx, ty: 0.95, tz: hz });   // de lado, do lado da rua
         await api.esperar(1300);
         await api.fala('cPar', T(falas[1]));
-        P.poseFn = null; J.poseFn = null; soltaBracos(P); soltaBracos(J); await api.esperar(200);
+        P.poseFn = null; J.poseFn = null; soltaBracos(P); soltaBracos(J);
+        { const dx = P.x - J.x, dz = P.z - J.z, dd = Math.hypot(dx, dz) || 1; await api.andar(P, [[J.x + dx / dd * 0.95, J.z + dz / dd * 0.95]], 0.9).catch(() => {}); P.yawAlvo = yawPara(J.x - P.x, J.z - P.z); }   // (8.0.13) depois do abraço o par dá um passo para trás: colados, o gesto de falar enfiava o braço de um no outro
+        await api.esperar(200);
         await api.fala('jog', T(TX.mFim));
         esconderFala();
         // 5. os dois entram juntos na portaria

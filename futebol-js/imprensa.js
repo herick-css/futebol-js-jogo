@@ -1560,7 +1560,8 @@
       cam(segue());
       await api.preto(false, 650);
       const anda = api.andar(J, rota, 1.35);
-      const t0 = agora(); while (agora() - t0 < 12 && Math.hypot(J.x - P.jPara[0], J.z - P.jPara[1]) > 0.08) { cam(segue()); await api.esperar(40); }
+      cam(() => segue());   // (8.0.13) a câmera segue a cada quadro do jogo (antes: a cada 40 ms por um temporizador, e no celular ela andava aos trancos)
+      const t0 = agora(); while (agora() - t0 < 12 && Math.hypot(J.x - P.jPara[0], J.z - P.jPara[1]) > 0.08) await api.esperar(40);
       await anda.catch(() => {});
       cam(camL);
       await api.fala('rep', fx(c.naTV ? [TX.abreTV1, TX.abreTV2, TX.abreTV3, TX.abreTV4][Math.floor(Math.random() * 4)] : M === 'aeroporto' ? TX.chamaAero : TX.chama, {}, rep));

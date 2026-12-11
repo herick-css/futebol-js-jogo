@@ -5077,7 +5077,7 @@
   function atualizarCamera(dt) {
     const J = S.jog, C = S.cam, P = Math.max(0.12, Math.min(1.25, (C.pitch || 0.48) + grafCidade('camAlt') * Math.PI / 180));   // (7.6.1) + a altura escolhida
     if (S.camParada) return;                                          // cutscene das 2h: ele sai correndo da câmera
-    if (S.camCena) { const c = S.camCena; camera.position.set(OX + c.px, c.py, c.pz); camera.lookAt(OX + c.tx, c.ty, c.tz); atualizarOclusao(dt, c.px, -50, c.pz, c.px, -50, c.pz); return; }   // câmera fixa de cena (encontro) · (7.6.14) nas cenas nada fica translúcido (antes ficava o que já estava translúcido antes da cena: uma casa "fantasma" no fundo)
+    if (S.camCena) { const c = typeof S.camCena === 'function' ? S.camCena(dt) : S.camCena; if (!c) return; camera.position.set(OX + c.px, c.py, c.pz); camera.lookAt(OX + c.tx, c.ty, c.tz); atualizarOclusao(dt, c.px, -50, c.pz, c.px, -50, c.pz); return; }   // câmera fixa de cena (encontro) · (7.6.14) nas cenas nada fica translúcido (antes ficava o que já estava translúcido antes da cena: uma casa "fantasma" no fundo)
     const tx = J.x, ty = J.y + 1.35, tz = J.z;
     C.dAt = C.snap ? C.dist : C.dAt + (C.dist - C.dAt) * (1 - Math.exp(-dt * 4)); C.snap = false;
     const ux = Math.sin(C.yaw) * Math.cos(P), uy = Math.sin(P), uz = Math.cos(C.yaw) * Math.cos(P);
@@ -9080,6 +9080,18 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   // o céu e as luzes: a cada quadro, a partir da hora e do clima (dentro de um lugar fechado a luz é fixa)
   function atualizarCeu() {
     const d = S.dados, C = S.clima;
+    // (8.0.13) o mapa da cidade grande: o céu e a luz seguem a hora (a mesma tabela daqui) e o tempo (nuvens, chuva, o clarão do raio)
+    const hv = S.dentro && typeof S.dentro.ceuVivo === 'function' ? S.dentro.ceuVivo() : null;
+    if (hv != null) {
+      const R = luzDoDia(hv), nuv = C.nuv;
+      _tmp.copy(R.ceu); if (nuv > 0.001) { const g = (R.ceu.r + R.ceu.g + R.ceu.b) / 3 * 0.72; _cinza.setRGB(g * 0.97, g, g * 1.04); _tmp.lerp(_cinza, 0.8 * nuv); }
+      if (C.flash > 0.01) _tmp.lerp(_cOn, C.flash * 0.25);
+      if (!scene.background || !scene.background.isColor) scene.background = new THREE.Color(); scene.background.copy(_tmp);
+      luzCeu.color.copy(R.hc); luzCeu.groundColor.copy(R.hg); luzCeu.intensity = Math.max(0.78 + 0.3 * R.lamp, R.hi * 1.1) * (1 - 0.25 * nuv) + C.flash * 0.45;   // (a maquete nunca fica preta)
+      sun.color.copy(R.sc); sun.intensity = Math.max(0.3, R.si) * (1 - 0.6 * nuv) + C.flash * 0.2; sun.position.set(R.sp[0], R.sp[1], R.sp[2]);
+      if (typeof particulas.intens === 'function') particulas.intens(0);
+      return;
+    }
     if (S.dentro && S.dentro.luz) { const L = S.dentro.luz; luzCeu.color.set(L.ceu); luzCeu.groundColor.set(L.chao); luzCeu.intensity = L.hi; sun.color.set(L.sol); sun.intensity = L.si; sun.position.set(L.sp[0], L.sp[1], L.sp[2]); if (typeof particulas.intens === 'function') particulas.intens(0); return; }   // (7.1.5) o lugar com a luz dele (o bar à meia-luz)
     if (S.dentro) { luzCeu.color.setHex(0xffffff); luzCeu.groundColor.setHex(0x4a6a35); luzCeu.intensity = 0.72; sun.color.setHex(0xfff6ea); sun.intensity = 0.42; sun.position.set(20, 60, 25); if (typeof particulas.intens === 'function') particulas.intens(0); return; }
     const R = luzDoDia(d.hora), nuv = C.nuv;
@@ -9151,7 +9163,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (C.chuva > 0.01 && typeof particulas.intens === 'function') particulas.definir('chuva');
     if (!C.molhado && C.chuva > 0.08) { C.molhado = true; chuvaComecou(); }
     if (C.molhado && C.chuva <= 0.02 && C.estado !== 'chuva') { C.molhado = false; chuvaTerminou(); particulas.definir('seco'); }
-    SomChuva.nivel(S.dentro ? C.chuva * 0.35 : C.chuva);
+    SomChuva.nivel(S.dentro ? C.chuva * (S.dentro.ceuVivo ? 0.7 : 0.35) : C.chuva);   // (8.0.13) no mapa da cidade grande a chuva está na tela
     C.flash = Math.max(0, C.flash - dt * 2.2);
     if (C.estado === 'chuva' && C.chuva > 0.9) { C.trov -= dt; if (C.trov <= 0) { C.trov = C.devTemp ? 4 + Math.random() * 6 : 20 + Math.random() * 40; C.flash = 1; setTimeout(() => { if (S && S.ativo) SomChuva.trovao(); }, 500 + Math.random() * 1800); } }
   }

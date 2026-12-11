@@ -254,7 +254,7 @@
     function lugar(id) {
       const Pc = portaAvo();
       if (id === 'casa') return Pc ? { x: Pc.dentro.x, z: Pc.dentro.z, casa: true } : null;
-      if (id === 'onibus') return { x: api.PONTO.x + 0.6, z: api.PONTO.z, yaw: -Math.PI / 2 };
+      if (id === 'onibus') { const px = api.PONTO.x + 0.6, pz = api.PONTO.z, bs = (S().assentos || []).filter((q) => Math.abs(q.z - (pz + 0.45)) < 0.25 && Math.abs(q.x - (px - 0.6)) < 0.9).sort((p1, p2) => Math.abs(p1.x - px) - Math.abs(p2.x - px)), a = bs.find((q) => !q.ocupado || q.ocupado === (M.A || null)) || null; return { x: a ? a.x : px, z: pz, yaw: Math.PI / 2, a }; }   // (8.0.13) de frente para a rua (antes olhava para a parede do abrigo) e sentada no banco do ponto
       if (id === 'corre') { const p = pontoTrilha(0); return { x: p.x, z: p.z }; }
       if (id === 'embaixa') return PRACA_EMB();
       if (id === 'estuda') return Object.assign({}, GRAMA_ESTUDO);
@@ -393,7 +393,7 @@
         A.comendo = Math.sin((A.t || 0) * 0.45) > -0.3 ? 1 : 0; return;
       }
       if (e.onde === 'pordosol') { const a = L0.a; if (a && !A.sentado) { if (a.ocupado && a.ocupado !== A) { A.x = L0.x; A.z = L0.z; A.yawAlvo = 0; A.andando = false; return; } api.sentarAtor(A, a); A.assentoUsado = a; } return; }
-      if (e.onde === 'onibus') { A.x = L0.x; A.z = L0.z; A.yawAlvo = L0.yaw; A.andando = false; return; }
+      if (e.onde === 'onibus') { const a = L0.a; if (a && !A.sentado && (!a.ocupado || a.ocupado === A)) { api.sentarAtor(A, a); A.assentoUsado = a; return; } if (!A.sentado) { A.x = L0.x; A.z = L0.z; A.yawAlvo = L0.yaw; A.andando = false; } return; }
       if (e.onde === 'varanda') { A.x = L0.x; A.z = L0.z; A.yawAlvo = L0.yaw; A.andando = false; return; }
     }
 
@@ -412,7 +412,7 @@
       const dx = alvo.x - A.x, dz = alvo.z - A.z, d = Math.hypot(dx, dz), J = S().jog;
       if (d < 0.08) { A.andando = false; return true; }
       const p = Math.min(d, VEL_J * 0.8 * dt), nx = A.x + dx / d * p, nz = A.z + dz / d * p;
-      if (J && Math.hypot(J.x - nx, J.z - nz) < 0.55) { A.andando = false; return false; }
+      if (J && !J.sentado && Math.hypot(J.x - nx, J.z - nz) < 0.55 && (J.x - A.x) * dx + (J.z - A.z) * dz > 0) { A.andando = false; return false; }   // (8.0.13) só espera o jogador em pé e na frente (sentado no banco atrás dela, ela travava)
       A.x = nx; A.z = nz; A.y = api.altura(nx, nz); A.yawAlvo = Math.atan2(-dz, dx); A.andando = true; A.correndo = false; A.vel = VEL_J * 0.8;
       return false;
     }
@@ -424,7 +424,7 @@
       for (const p of V) {
         if (p.tipo === 'sobe') {
           const k = n + ':s'; if (M.subiu === k || h < p.h - 0.45 || h >= p.h + 0.7) continue;
-          if (!(e.onde === 'onibus' || (e.onde === 'fora' && h >= p.h))) continue;
+          if (!(e.onde === 'onibus' || M.entrando || (h >= p.h - 0.1 && (e.onde === 'fora' || (e.onde === 'casa' && M.A && !M.A.oculto && M.A.ondeAtual === 'onibus'))))) continue;   // (8.0.13) a agenda já passou para 'casa' mas ela está no ponto (ou indo para a porta): continua no embarque
           const st = Lh.estado('julia', 'sobe', p.h), vis = M.A && !M.A.oculto;
           if ((st === 'feito' || st === 'foi' || st === null) && !M.entrando) { if (st !== null || h >= p.h) M.subiu = k; continue; }
           if (e.onde !== 'onibus' && !vis) { M.subiu = k; continue; }
@@ -432,12 +432,12 @@
           Lh.esperando('julia', 'sobe', p.h); A.ctx = 'ponto';
           if (A.fala) { A.andando = false; return true; }
           if (M.entrando || st === 'parado') {
-            if (!M.entrando) { M.entrando = true; A.ondeAtual = 'onibus'; A.poseFn = null; A.gesto = null; }
+            if (!M.entrando) { M.entrando = true; A.ondeAtual = 'onibus'; A.poseFn = null; A.gesto = null; if (A.sentado) { liberarAssento(A); levantarAtor(A, L0.x, L0.z); } }   // (8.0.13) levanta do banco antes de ir até a porta
             if (passoAte(A, Lh.porta(), dt)) { some(); M.entrando = false; M.subiu = k; M.noOnibus = k; Lh.feito('julia', 'sobe', p.h); }
             return true;
           }
           if (e.onde === 'onibus') return false;                          // no horário: em pé no ponto (a agenda de sempre)
-          A.ondeAtual = 'onibus'; A.x = L0.x; A.z = L0.z; A.yawAlvo = L0.yaw; A.andando = false;   // atrasou: continua esperando
+          A.ondeAtual = 'onibus'; if (!A.sentado) { A.x = L0.x; A.z = L0.z; A.yawAlvo = L0.yaw; } A.andando = false;   // atrasou: continua esperando (sentada, se já estava)
           return true;
         }
         if (p.tipo === 'desce') {

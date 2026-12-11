@@ -582,7 +582,8 @@
     const meusAntes = S.meus.has(J.m), visAntes = J.m.raiz.visible, modoAntes = S.modo;
     S.meus.add(J.m); J.m.raiz.visible = true; J.rota = null; J.sentado = false; J.gesto = null; J.poseFn = null;
     S.modo = 'cena';
-    const cam = (o) => { S.camCena = o; if (S.cam) S.cam.snap = true; };
+    let capt = null;   // (8.0.13) dentro de um plano que anda, o cam() só devolve a posição (quem desenha é o quadro do jogo)
+    const cam = (o) => { if (capt) { capt(o); return; } S.camCena = o; if (S.cam) S.cam.snap = true; };
     let ctlAntes = null; try { const U = api.UI && api.UI(); if (U && U.ctl) { ctlAntes = U.ctl.hidden; U.ctl.hidden = true; } } catch (e) { /* nada */ }
     const atores = [];
     const uniF = c.clube.uni || {}, coresFa = [uniF.camisa || '#c8352b', '#2a3f66', uniF.listra || '#f2f2ee', uniF.listra || '#f2f2ee'];
@@ -631,7 +632,7 @@
     const caneta = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.03), new THREE.MeshLambertMaterial({ color: 0x15171b })); caneta.position.set(0.04, -0.37, 0); caneta.visible = false;
     try { J.m.bracoD.cotovelo.add(caneta); } catch (e) { /* nada */ }
     // o que mexe a cada quadro: as bandeiras, os flashes, a camisa nas mãos e a câmera que anda
-    let vivo = true, camAnim = null;
+    let vivo = true;
     const t0 = agora();
     const quadro = () => {
       if (!vivo) return;
@@ -639,11 +640,13 @@
       for (const B of cen.bandeiras) { const P = B.geo.attributes.position, b = B.base; for (let i = 0; i < P.count; i++) { const x = b[i * 3] + 0.75; P.setZ(i, Math.sin(x * 3.2 - t * 5 + B.ph) * 0.09 * x); } P.needsUpdate = true; }
       for (const f of fotos) { f.fl.visible = t > f.prox && t < f.prox + 0.1; if (t > f.prox + 0.1) f.prox = t + 0.4 + Math.random() * 1.1; }
       try { camisaNasMaos(camisa, segura); } catch (e) { /* nada */ }
-      if (camAnim) camAnim(t);
       requestAnimationFrame(quadro);
     };
     requestAnimationFrame(quadro);
-    const plano = async (dur, fn) => { const ini = agora(); camAnim = () => { const k = Math.min(1, (agora() - ini) / dur); fn(k * k * (3 - 2 * k)); }; camAnim(0); await api.esperar(dur * 1000); camAnim = null; };
+    // (8.0.13) a câmera que anda é uma função que o próprio quadro do jogo chama antes de desenhar (antes era um requestAnimationFrame
+    //   separado, um quadro atrasado em relação ao personagem; no celular a 60 quadros o boneco parecia tremer na tela)
+    const seguir = (fn) => { const f = () => { let o = null; capt = (x) => { o = x; }; try { fn(); } finally { capt = null; } return o; }; S.camCena = f; if (S.cam) S.cam.snap = true; return f; };
+    const plano = async (dur, fn) => { const ini = agora(); const f = seguir(() => { const k = Math.min(1, (agora() - ini) / dur); fn(k * k * (3 - 2 * k)); }); await api.esperar(dur * 1000); if (S.camCena === f) S.camCena = f(); };
     const fala = (quem, s) => api.fala(quem, s);
     const kid = sit.quem === 'menino' || sit.quem === 'menina', teen = sit.quem === 'teenM' || sit.quem === 'teenF';
     const rostoFa = kid ? 1.05 : teen ? 1.42 : 1.64, rostoJ = 1.64;
@@ -665,6 +668,7 @@
       // 2. o grito: o torcedor, na abertura do gradil, sacode a camisa (de frente, ninguém na frente dele)
       cam({ px: MEIO + 0.35, py: rostoFa + 0.12, pz: 0.6, tx: MEIO, ty: rostoFa - 0.38, tz: -2.35 });
       await fala('fa', fx(TX.grita));
+      if (J.rota && J.rota.length) { J.x = JX; J.z = ZC + 0.01; J.rota = [{ x: JX, z: ZC }]; }   // (8.0.13) o grito acabou e ele ainda vinha andando: no corte para o segurança ele já está no tapete (antes a cena ficava parada esperando ele chegar)
       await anda; J.yawAlvo = yawPara(-0.35, -1);
       cam({ px: MEIO + 2.4, py: 1.55, pz: 1.0, tx: MEIO + 0.4, ty: 1.15, tz: -1.9 });   // o segurança (e o torcedor do lado dele)
       seg.yawAlvo = yawPara(-1, 1.1); seg.poseFn = null; seg.gesto = 'acena'; seg.t = 0;
@@ -732,12 +736,11 @@
       J.gesto = null;
       const entra = api.andar(J, [[PORTAO.x, ZC + 0.1], [PORTAO.x, -7.6]], 1.45);
       let fim = false; entra.then(() => { fim = true; });
-      camAnim = () => cam({ px: J.x - 0.9, py: 2.15, pz: Math.min(3.4, Math.max(J.z + 4.6, 0.7)), tx: J.x + 0.1, ty: 1.2, tz: J.z - 1.6 });   // atrás dele, no corredor (sem passar por cima da torcida)
+      seguir(() => cam({ px: J.x - 0.9, py: 2.15, pz: Math.min(3.4, Math.max(J.z + 4.6, 0.7)), tx: J.x + 0.1, ty: 1.2, tz: J.z - 1.6 }));   // atrás dele, no corredor (sem passar por cima da torcida)
       for (let k = 0; k < 140 && !fim && J.z > -6.6; k++) await api.esperar(100);
-      camAnim = null;
       await api.preto(true, 600);
     } finally {
-      vivo = false; camAnim = null;
+      vivo = false;
       const tela = document.querySelector('.autTela'); if (tela) tela.remove();
       try { api.Dialogo.esconder(); } catch (e) { /* nada */ }
       try { delete S.falantesExtra.fa; delete S.falantesExtra.seg; } catch (e) { /* nada */ }
