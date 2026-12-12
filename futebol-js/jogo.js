@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.13';
+const VERSAO_JOGO = '8.0.14';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -720,7 +720,7 @@ function gerarAparencia(semente, genero) {
   const rosto = fem && rostosF.length && r() < 0.55 ? pick(rostosF) : (r() < 0.35 ? 0 : pick(rostosNeutros));
   const comBarba = ESTILOS_BARBA.map((b, i) => i).filter((i) => i > 0 && !ESTILOS_BARBA[i].cosmetico);           // (as da loja ficam de fora: sorteio à parte, abaixo)
   let barba = fem ? 0 : (r() < 0.5 ? 0 : comBarba[Math.floor(r() * comBarba.length)]);
-  const lojaB = fem ? [] : ESTILOS_BARBA.map((b, i) => i).filter((i) => ESTILOS_BARBA[i].cosmetico);
+  const lojaB = fem ? [] : ESTILOS_BARBA.map((b, i) => i).filter((i) => ESTILOS_BARBA[i].cosmetico && !ESTILOS_BARBA[i].metro);   // (8.0.14) as da Navalha de Ouro ficam de fora: quem já tinha barba da loja continua com a mesma
   if (lojaB.length) { const r3 = sorteador(((semente || 1) * 6151 + 49157) | 0); if (r3() < CHANCE_CORTE_LOJA) barba = lojaB[Math.floor(r3() * lojaB.length)]; }
   const labio = clamp(Math.round(iPele * 1.3 + (r() * 2 - 1)), 0, LABIOS.length - 1);
   return { pele, cabelo, estilo, barba, rosto, labio: LABIOS[labio] ? labio : 3, corBarba: cabelo, chuteira: (() => { const L = chuteirasLivres(); return L[Math.floor(r() * L.length)]; })(),   /* (7.1.10) as premium da loja ficam de fora */ manga: r() < 0.15 ? 1 : 0, meiao: r() < 0.12 ? 2 : r() < 0.1 ? 0 : 1, genero: fem ? 'F' : 'M', enfeites: (() => { try { return enfeitesNPC(semente, fem); } catch (e) { return null; } })() };
@@ -20111,7 +20111,7 @@ function visualDaIA(j, isGK) {
   // (8.0.10) os cortes dos salões: lista e semente à parte (quem já usava corte da loja continua com ele); os de mais de 14 caixas ficam só para o jogador
   { const mt = ESTILOS_CABELO.map((h, i) => i).filter((i) => ESTILOS_CABELO[i].metro === (fem ? 'F' : 'M') && ESTILOS_CABELO[i].caixas.length <= 14);
     if (mt.length) { const r5 = sorteador((((j.semente || sementeDe(j.nome || 'x')) * 40503) ^ 0x2f6b1c3d) >>> 0); if (r5() < 0.08) V.estilo = mt[Math.floor(r5() * mt.length)]; } }
-  const barbas = fem ? [] : ESTILOS_BARBA.map((b, i) => i).filter((i) => ESTILOS_BARBA[i].cosmetico);
+  const barbas = fem ? [] : ESTILOS_BARBA.map((b, i) => i).filter((i) => ESTILOS_BARBA[i].cosmetico && !ESTILOS_BARBA[i].metro);   // (8.0.14) idem
   if (barbas.length && r() < VISUAL_IA.BARBA) V.barba = pk(barbas);
   const premium = CHUTEIRAS.map((c, i) => i).filter((i) => CHUTEIRAS[i].loja);
   if (premium.length && r() < VISUAL_IA.CHUTEIRA) V.chuteira = pk(premium);

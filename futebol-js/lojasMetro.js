@@ -77,6 +77,8 @@
 
     // ================================================================ ACADEMIA (14 x 10)
     function academia(A) {
+      // (8.0.14) a Academia Pulso nova (academiaMetro.js: 18 x 13, recepção, catracas, seis treinos); esta planta fica de reserva
+      { const am = C.acad && C.acad(); if (am && am.construir) { try { const R = am.construir(A, { abrir }); if (R) return R; } catch (e) { console.warn('[Lojas] academia nova:', e); } } }
       const L = abrir(A, 'mtAcademia', { W: 14, D: 10, H: 3.4, dist: 8.6, baixo: '#e8742a', alto: '#f0ece4', friso: '#2a2a2e', piso: (nt) => C.PISO.borracha(nt('#34383e'), nt('#454a52')), cortes: [['NO', 2.4, 2.0], ['SE', 2.6, 2.2]] });
       const { k, B, bx, bq, dc, nt, letreiro } = L, LJ = '#e8742a', PR = '#2a2a2e', CZ = '#c9ced4', ESC = '#1c1c1f';
       // ---- as catracas da entrada (o vão do meio fica livre)

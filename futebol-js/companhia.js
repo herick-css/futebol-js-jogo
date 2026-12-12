@@ -227,7 +227,7 @@
       document.head.appendChild(st);
     }
     function dizer(ev, args, A) { return mostrar(linha(ev, ...(args || [])), A); }
-    const PAINEIS = '#mtCard, #pmP, #imP, #rmP';
+    const PAINEIS = '#mtCard, #pmP, #imP, #rmP, #amMini';   // (8.0.14) #amMini: o minigame e os cartões da academia da cidade grande
     const painelAberto = () => !!document.querySelector(PAINEIS);   // (8.0.12) cartão, lojinha do píer, imobiliária, loja e salão: o balão ficaria atrás deles
     function mostrar(txt, A) {
       if (!txt) return '';

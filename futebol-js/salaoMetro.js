@@ -15,6 +15,10 @@
      profissional chega por trás, a tela pisca e o corte novo entra). Desistiu: volta o de antes.
    - A PIXEL ART de cada corte (iconeCorte, 40 x 48 como as roupas): o rosto de frente e as caixas do corte projetadas com o giro e os
      cantos (as de trás atrás do rosto, as da frente por cima), na cor do cabelo dele, com contorno.
+   - (8.0.14) AS BARBAS: na Navalha de Ouro o jogador (masculino) também escolhe barba e bigode: a aba BARBAS DA CASA (as 15 do
+     cosmeticos.js com metro: 'M', de 700 a 2.200 fakes, PRECO_B) e a aba SEU VISUAL (os cortes e as barbas que já são dele, a de antes
+     e "Sem barba", de graça). Provar é uma coisa por vez (o corte OU a barba); comprar faz a mesma cena da cadeira. Salva em
+     metro.barbas (nomes) e metro.barbaOriginal; no personagem, aparencia.barba e barbaNome (como na barbearia do Toninho).
    - C (o que vem do metropole.js): { api, M, T, t, dd, mt, card, pagar, gravar, NORTE, SUL }.
    ===================================================================== */
 (function () {
@@ -38,6 +42,11 @@
     vazioPar: X('{0} ainda não cortou aqui.', '{0} hasn’t had a cut here yet.', '{0} todavía no se cortó aquí.', '{0} non ha ancora fatto un taglio qui.', '{0} ne s’est pas encore fait couper ici.'),
     toquePar: X('Toque num corte para ver como fica em {0}.', 'Tap a cut to see how it looks on {0}.', 'Toca un corte para ver cómo le queda a {0}.', 'Tocca un taglio per vedere come sta a {0}.', 'Touche une coupe pour voir ce qu’elle donne sur {0}.'),
     origPar: X('O corte de antes', 'The previous cut', 'El corte de antes', 'Il taglio di prima', 'La coupe d’avant'),
+    // (8.0.14) as barbas da Navalha de Ouro
+    barbas: X('BARBAS DA CASA', 'HOUSE BEARDS', 'BARBAS DE LA CASA', 'BARBE DELLA CASA', 'BARBES MAISON'), visual: X('SEU VISUAL', 'YOUR LOOK', 'TU LOOK', 'IL TUO LOOK', 'TON LOOK'),
+    semBarba: X('Sem barba', 'No beard', 'Sin barba', 'Senza barba', 'Sans barbe'), barbaOrig: X('Sua barba de antes', 'Your previous beard', 'Tu barba de antes', 'La tua barba di prima', 'Ta barbe d’avant'),
+    toqueB: X('Toque numa barba para ver como fica em você.', 'Tap a beard to see how it looks on you.', 'Toca una barba para ver cómo te queda.', 'Tocca una barba per vedere come ti sta.', 'Touche une barbe pour voir ce qu’elle donne sur toi.'),
+    fazer: X('APARAR', 'TRIM', 'ARREGLAR', 'REGOLA', 'TAILLER'),
   };
   // (8.0.12) a reação de cada um ao corte novo (fala dela/dele, depois do corte)
   const REACAO = {
@@ -63,6 +72,15 @@
     'Liso escorrido': 2600, 'Rabo com franja': 1900, 'Ombré longo': 4400, 'Ondas retrô curtas': 2800, 'Chanel de bico': 2000, 'Longo com franjinha': 2100, 'Pixie com topete': 1700,
     'Ondas com tiara': 2700, 'Locs longos com anéis': 4800, 'Coque baixo torcido': 2300,
   };
+  // (8.0.14) as barbas e bigodes da Navalha de Ouro (cosmeticos.js, metro: 'M'), no preço da cidade grande (as do Toninho saem de 260 a 480)
+  const PRECO_B = {
+    'Barba cheia aparada': 1100, 'Barba curta desenhada': 1200, 'Barba por fazer marcada': 800, 'Barba Verdi': 1600, 'Barba Van Dyke': 1300, 'Cavanhaque circular': 900,
+    'Barba com risco': 1500, 'Barba bifurcada': 1900, 'Barba de linha fina': 1000, 'Barba Hollywoodiana': 1400, 'Barba Bandholz': 2200, 'Barba Old Dutch': 2000,
+    'Bigode inglês': 900, 'Bigode lápis': 700, 'Bigode morsa': 1100,
+  };
+  const PROVA_B = [X('Barba bem feita muda o rosto inteiro.', 'A well-kept beard changes your whole face.', 'Una barba bien hecha cambia toda la cara.', 'Una barba ben fatta cambia tutto il viso.', 'Une barbe bien taillée change tout le visage.'),
+    X('Com essa aí, a navalha trabalha bonito.', 'With that one, the razor does beautiful work.', 'Con esa, la navaja trabaja bonito.', 'Con quella, il rasoio lavora alla grande.', 'Avec celle-là, le rasoir fait du beau travail.'),
+    X('Essa pede manutenção toda semana. Fica a dica.', 'That one needs upkeep every week. Just saying.', 'Esa pide mantenimiento cada semana. Te aviso.', 'Questa va curata ogni settimana. Te lo dico.', 'Celle-là demande de l’entretien chaque semaine. Je te préviens.')];
   // ---- as falas do profissional (o Seu Valdir é da velha guarda, a Camila é animada)
   const VEND = {
     bar: {
@@ -186,7 +204,33 @@
     function vestir(i) {
       if (ehPar()) { const H = ESTILOS_CABELO[i]; M.provaCorte = { id: L.par.id, estilo: i, estiloNome: H && H.cosmetico ? H.nome : null }; refazPar(); return; }
       const A = ap(); A.estilo = i; const H = ESTILOS_CABELO[i]; if (H && H.cosmetico) A.estiloNome = H.nome; else delete A.estiloNome; try { api.refazerJogador(); } catch (e) { console.warn('[Salão] refazer:', e); } }
-    function voltar() { if (ehPar()) { M.provaCorte = null; refazPar(); return; } if (!L.antes) return; const A = ap(); A.estilo = L.antes.estilo; if (L.antes.estiloNome) A.estiloNome = L.antes.estiloNome; else delete A.estiloNome; try { api.refazerJogador(); } catch (e) { /* nada */ } }
+    function voltar() { if (ehPar()) { M.provaCorte = null; refazPar(); return; } if (!L.antes) return; const A = ap(); A.estilo = L.antes.estilo; if (L.antes.estiloNome) A.estiloNome = L.antes.estiloNome; else delete A.estiloNome;
+      if (L.antes.barba != null) { A.barba = L.antes.barba; if (L.antes.barbaNome) A.barbaNome = L.antes.barbaNome; else delete A.barbaNome; }   // (8.0.14) e a barba de antes
+      try { api.refazerJogador(); } catch (e) { /* nada */ } }
+    // (8.0.14) A BARBA: só o jogador (masculino) e só na Navalha de Ouro. Provar troca a barba dele (o corte volta ao de antes)
+    const comBarba = () => !ehPar() && !!L.rs && L.rs.vit === 'bar' && PERSONAGEM.genero !== 'F' && typeof ESTILOS_BARBA !== 'undefined';
+    const idxB = (n) => ESTILOS_BARBA.findIndex((x) => x && x.nome === n);
+    const barbasCasa = () => ESTILOS_BARBA.map((x, i) => i).filter((i) => ESTILOS_BARBA[i] && ESTILOS_BARBA[i].metro === 'M');
+    const minhasB = () => { const m = C.mt(); return (m.barbas = m.barbas || []); };
+    function vestirB(i) { const A = ap(); A.barba = i; const H = ESTILOS_BARBA[i]; if (H && H.cosmetico) A.barbaNome = H.nome; else delete A.barbaNome; try { api.refazerJogador(); } catch (e) { console.warn('[Salão] barba:', e); } }
+    // o ícone da barba: o rosto dele com o corte de agora (o mesmo desenho dos cortes) e a barba por cima, pixel a pixel
+    const cacheB = new Map();
+    function iconeBarba(i) {
+      const A = ap(), Bb = ESTILOS_BARBA[i], cor = A.corBarba || A.cabelo || '#1c140f', pele = A.pele || '#C99A77', k = i + '|' + cor + '|' + pele + '|' + (A.estilo | 0);
+      if (cacheB.has(k)) return cacheB.get(k);
+      const cv = copia(iconeCorte(L.antes ? (L.antes.estiloNome ? Math.max(0, idx(L.antes.estiloNome)) : L.antes.estilo | 0) : A.estilo | 0)), g = cv.getContext('2d');
+      const E = 42, SX = (z) => 20 - z * E, SY = (y) => (2.3 - y) * E, x0 = Math.round(SX(0.25)), y0 = Math.round(SY(1.9)), cs = Math.round(0.5 * E) / 16;
+      const rgb = (h) => { const n = parseInt(String(h).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }, [pr, pg, pb] = rgb(pele), [br, bgc, bb] = rgb(cor);
+      const px = (c, x, y) => { g.fillStyle = c; g.fillRect(Math.floor(x0 + x * cs), Math.floor(y0 + y * cs), Math.ceil(cs), Math.ceil(cs)); };
+      if (Bb && Bb.pixels && Bb.pixels.length) {
+        for (let y = 0; y < 16; y++) { const ln = Bb.pixels[y] || ''; for (let x = 0; x < 16; x++) { const c = ln[x];
+          if (c === '#') px(cor, x, y); else if (c === ':') px('rgb(' + Math.round(pr * 0.55 + br * 0.45) + ',' + Math.round(pg * 0.55 + bgc * 0.45) + ',' + Math.round(pb * 0.55 + bb * 0.45) + ')', x, y);
+          else if (c === 's') px('rgb(' + Math.round(pr * 0.7) + ',' + Math.round(pg * 0.7) + ',' + Math.round(pb * 0.7) + ')', x, y); } }
+        for (const b of Bb.caixas || []) { if (b[3] < 0.2) continue; const [w, h, d, , y, z] = b; g.fillStyle = cor; g.fillRect(Math.round(SX(z + d / 2)), Math.round(SY(y + h / 2)), Math.max(1, Math.round(d * E)), Math.max(1, Math.round(h * E))); }   // (o volume da frente: queixo, pontas do bigode)
+        if (!/#/.test((Bb.pixels[12] || '').slice(6, 10))) { g.fillStyle = 'rgb(' + Math.round(pr * 0.65) + ',' + Math.round(pg * 0.65) + ',' + Math.round(pb * 0.65) + ')'; const lb = Math.round(0.5 * E * 0.36); g.fillRect(x0 + lb, Math.round(SY(1.53)), Math.round(0.5 * E) - 2 * lb, 1); }   // a boca aparece no vão
+      }
+      if (cacheB.size > 60) cacheB.clear(); cacheB.set(k, cv); return cv;
+    }
 
     // ---------------------------------------------------------------- O PAINEL (a mesma HUD moderna das lojas de roupa)
     //   (8.0.10, revisor-hud) no salão a faixa da fala fica SEMPRE reservada (com a dica quando ninguém fala) e o detalhe fica fixo
@@ -195,7 +239,7 @@
       if (document.getElementById('slCss')) return; const st = document.createElement('style'); st.id = 'slCss';
       st.textContent = '#rmP.sl .fala{display:block;min-height:32px;box-sizing:border-box;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#rmP.sl .fala.dica{color:#d8dee6;border-left-color:#3c5a7c}'
         + '#rmP.sl .det{flex:none;margin:0 10px 6px;min-height:110px;box-sizing:border-box}#rmP.sl .det.nada{align-items:center;justify-content:center;color:#d8dee6}'
-        + '@media (max-height:430px){#rmP.sl .fala{min-height:28px;-webkit-line-clamp:1;padding:4px 8px}#rmP.sl .det{min-height:0;padding:4px 6px;align-items:center}#rmP.sl .det canvas{width:40px;height:48px}#rmP.sl .det .tx{flex-direction:row;align-items:center;gap:6px}#rmP.sl .det b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rmP.sl .det .pr{display:none}#rmP.sl .det .bs{flex:none}#rmP.sl .det.nada{display:none}}';
+        + '@media (max-height:430px){#rmP.sl .fala{min-height:28px;-webkit-line-clamp:1;padding:4px 8px}#rmP.sl .det{min-height:0;padding:4px 6px;align-items:center}#rmP.sl .det canvas{width:40px;height:48px}#rmP.sl .det .tx{flex-direction:row;align-items:center;gap:6px}#rmP.sl .det b{flex:1;min-width:0;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#rmP.sl .det .pr{display:none}#rmP.sl .det .bs{flex:none}#rmP.sl .det.nada{display:none}}';
       document.head.appendChild(st);
     }
     // a câmera do espelho com o painel: quanto mais largo o painel (tela estreita), mais o alvo vai para a direita da tela (o cabelo fica livre)
@@ -206,52 +250,78 @@
     }
     function abrirPainel() {
       const U = M.roupas && M.roupas._ui; if (!U) return Promise.resolve(null); U.css(); cssSalao();
-      const { el, bt } = U, rs = L.rs, vit = rs.vit;
+      const { el, bt } = U, rs = L.rs, vit = rs.vit, comB = comBarba();
       return new Promise((fim) => {
         const raiz = el('div'); raiz.id = 'rmP'; raiz.className = 'sl'; const tp = el('div', 'tp'), h = el('h3', null, T(NOME[vit])), gr = el('span', 'gr'), fala = el('div', 'fala'), abas = el('div', 'abas'), det = el('div', 'det'), corpo = el('div', 'corpo'), msg = el('div', 'msg');
-        const out = { comprou: null }; let aba = 'cat', sel = -1;
-        const dizer = (txt) => { fala.innerHTML = ''; fala.className = 'fala' + (txt ? '' : ' dica'); if (!txt) { fala.textContent = ehPar() ? t(TX.toquePar, L.par.nome) : T(TX.toque); return; } fala.appendChild(el('b', null, PROF[vit] + ':')); fala.appendChild(document.createTextNode(' ' + txt)); };
+        const out = { comprou: null }; let aba = 'cat', sel = null;                // sel = { k: 'c' (corte) ou 'b' (barba), i }
+        const dica = () => (ehPar() ? t(TX.toquePar, L.par.nome) : T(aba === 'barb' ? TX.toqueB : TX.toque));
+        const dizer = (txt) => { fala.innerHTML = ''; fala.className = 'fala' + (txt ? '' : ' dica'); if (!txt) { fala.textContent = dica(); return; } fala.appendChild(el('b', null, PROF[vit] + ':')); fala.appendChild(document.createTextNode(' ' + txt)); };
         const Pn = { raiz, dizer, fechar: () => { if (L.painel !== Pn) return; L.painel = null; raiz.remove(); fim(out); } }; L.painel = Pn;
         tp.append(h, gr, bt(T(TX.fechar), Pn.fechar)); raiz.append(tp, fala, abas, det, corpo, msg); dizer('');
-        // (revisor-desempenho) a grade é montada uma vez por aba; tocar num corte só troca a marca da célula e refaz o detalhe
-        const tem = (i) => meus().includes(ESTILOS_CABELO[i].nome), usoI = L.antes ? (L.antes.estiloNome ? idx(L.antes.estiloNome) : L.antes.estilo) : -1, cels = new Map();
-        function escolher(i) {
-          const a = cels.get(sel); if (a) a.classList.remove('sel'); sel = i; const b = cels.get(i); if (b) b.classList.add('sel');
-          msg.textContent = ''; vestir(i); if (aba === 'cat' && !ehPar() && Math.random() < 0.7) dizer(falaV('prova')); detalhe();   // (as falas de prova são para o jogador)
+        // (revisor-desempenho) a grade é montada uma vez por aba; tocar num item só troca a marca da célula e refaz o detalhe
+        const chave = (it) => (it ? it.k + it.i : ''), cels = new Map();
+        const usoI = L.antes ? (L.antes.estiloNome ? idx(L.antes.estiloNome) : L.antes.estilo) : -1, usoB = L.antes && L.antes.barba != null ? (L.antes.barbaNome ? idxB(L.antes.barbaNome) : L.antes.barba | 0) : -1;
+        const origB = () => { const o = C.mt().barbaOriginal; return o ? (o.barbaNome ? idxB(o.barbaNome) : o.barba | 0) : -1; };
+        const temB = (i) => i === 0 || i === origB() || (ESTILOS_BARBA[i] && minhasB().includes(ESTILOS_BARBA[i].nome));
+        const tem = (it) => (it.k === 'c' ? meus().includes(ESTILOS_CABELO[it.i].nome) : temB(it.i));
+        const usando = (it) => (it.k === 'c' ? it.i === usoI : it.i === usoB);
+        const preco = (it) => (it.k === 'c' ? PRECO[ESTILOS_CABELO[it.i].nome] || 1500 : PRECO_B[ESTILOS_BARBA[it.i].nome] || 1200);
+        const nomeDe = (it) => { if (it.k === 'c') { const H = ESTILOS_CABELO[it.i]; return H.metro ? T(H.nome) : T(ehPar() ? TX.origPar : TX.original); } const Bb = ESTILOS_BARBA[it.i]; return Bb.metro ? T(Bb.nome) : it.i === 0 ? T(TX.semBarba) : T(TX.barbaOrig); };
+        const icone = (it) => copia(it.k === 'c' ? iconeCorte(it.i) : iconeBarba(it.i));
+        function escolher(it) {
+          const a = cels.get(chave(sel)); if (a) a.classList.remove('sel'); const troca = !sel || sel.k !== it.k; sel = it; const b = cels.get(chave(it)); if (b) b.classList.add('sel');
+          msg.textContent = '';
+          if (it.k === 'c') { if (troca && comB) voltar(); vestir(it.i); } else { if (troca) voltar(); vestirB(it.i); }   // (8.0.14) prova uma coisa por vez: o corte OU a barba
+          if (aba !== 'suas' && !ehPar() && Math.random() < 0.7) dizer(it.k === 'b' && Math.random() < 0.6 ? t(semRepetir(PROVA_B, 'provaB')) : falaV('prova'));   // (as falas de prova são para o jogador)
+          detalhe();
         }
         async function comprar() {
-          const H = ESTILOS_CABELO[sel], preco = PRECO[H.nome] || 1500; if (!C.pagar(preco)) { msg.textContent = T(TX.semGrana); dizer(falaV('semGrana')); return; }
-          if (!meus().includes(H.nome)) meus().push(H.nome);
-          const m = C.mt(); if (ehPar()) { const q = cortesPar(); if (!q.orig && L.antes) q.orig = { estilo: L.antes.estilo, estiloNome: L.antes.estiloNome || null }; }
-          else if (!m.corteOriginal && L.antes) m.corteOriginal = { estilo: L.antes.estilo, estiloNome: L.antes.estiloNome || null };
-          try { Espectros.mover('confiante', 1, 'corte novo'); } catch (e) { /* ok */ }
-          out.comprou = { i: sel, nome: H.nome }; Pn.fechar();
+          const it = sel, pr = preco(it); if (!C.pagar(pr)) { msg.textContent = T(TX.semGrana); dizer(falaV('semGrana')); return; }
+          const m = C.mt();
+          if (it.k === 'b') { const Bb = ESTILOS_BARBA[it.i]; if (!minhasB().includes(Bb.nome)) minhasB().push(Bb.nome); if (!m.barbaOriginal && L.antes) m.barbaOriginal = { barba: L.antes.barba | 0, barbaNome: L.antes.barbaNome || null }; out.comprou = { k: 'b', i: it.i, nome: Bb.nome }; }
+          else {
+            const H = ESTILOS_CABELO[it.i]; if (!meus().includes(H.nome)) meus().push(H.nome);
+            if (ehPar()) { const q = cortesPar(); if (!q.orig && L.antes) q.orig = { estilo: L.antes.estilo, estiloNome: L.antes.estiloNome || null }; }
+            else if (!m.corteOriginal && L.antes) m.corteOriginal = { estilo: L.antes.estilo, estiloNome: L.antes.estiloNome || null };
+            out.comprou = { k: 'c', i: it.i, nome: H.nome };
+          }
+          try { Espectros.mover('confiante', 1, it.k === 'b' ? 'barba nova' : 'corte novo'); } catch (e) { /* ok */ }
+          Pn.fechar();
         }
-        function usar() { out.comprou = { i: sel, nome: ESTILOS_CABELO[sel] ? ESTILOS_CABELO[sel].nome : '', usar: true }; Pn.fechar(); }
+        function usar() { out.comprou = { k: sel.k, i: sel.i, nome: sel.k === 'c' ? (ESTILOS_CABELO[sel.i] || {}).nome || '' : (ESTILOS_BARBA[sel.i] || {}).nome || '', usar: true }; Pn.fechar(); }
         function detalhe() {
-          det.innerHTML = ''; det.className = 'det' + (sel < 0 ? ' nada' : '');
-          if (sel < 0) { det.textContent = ehPar() ? t(TX.toquePar, L.par.nome) : T(TX.toque); return; }
-          const H = ESTILOS_CABELO[sel], tx = el('div', 'tx'), dono = aba === 'suas' || tem(sel), uso = sel === usoI, pr = mil(PRECO[H.nome] || 1500);
-          det.appendChild(copia(iconeCorte(sel))); tx.appendChild(el('b', null, H.metro ? T(H.nome) : T(ehPar() ? TX.origPar : TX.original)));
+          det.innerHTML = ''; det.className = 'det' + (sel ? '' : ' nada');
+          if (!sel) { det.textContent = dica(); return; }
+          const tx = el('div', 'tx'), dono = aba === 'suas' || tem(sel), uso = usando(sel), pr = mil(preco(sel));
+          det.appendChild(icone(sel)); tx.appendChild(el('b', null, nomeDe(sel)));
           tx.appendChild(el('span', 'pr', dono ? (ehPar() ? t(TX.ehSeuPar, L.par.nome) : T(TX.ehSeu)) : t(TX.fk, pr)));
           const bs = el('div', 'bs');
-          if (uso) { const b = bt(T(TX.usando), () => {}, 'on'); b.disabled = true; bs.appendChild(b); } else if (dono) bs.appendChild(bt(T(TX.usar) + ' · ' + T(TX.deGraca), usar, 'pri')); else bs.appendChild(bt(T(TX.cortar) + ' · ' + pr, comprar, 'pri'));
+          if (uso) { const b = bt(T(TX.usando), () => {}, 'on'); b.disabled = true; bs.appendChild(b); } else if (dono) bs.appendChild(bt(T(TX.usar) + ' · ' + T(TX.deGraca), usar, 'pri')); else bs.appendChild(bt(T(sel.k === 'b' ? TX.fazer : TX.cortar) + ' · ' + pr, comprar, 'pri'));
           tx.appendChild(bs); det.appendChild(tx);
         }
         function desenha() {
           gr.textContent = t(TX.fk, mil(C.dd().fakes | 0)); abas.innerHTML = ''; corpo.innerHTML = ''; cels.clear();
-          for (const [k, rot] of [['cat', T(TX.catalogo)], ['suas', ehPar() ? t(TX.seusPar, String(L.par.nome).toUpperCase()) : T(TX.seus)]]) abas.appendChild(bt(rot, () => { if (aba === k) return; aba = k; sel = -1; voltar(); desenha(); corpo.scrollTop = 0; }, aba === k ? 'on' : ''));
+          const LA = [['cat', T(TX.catalogo)]]; if (comB) LA.push(['barb', T(TX.barbas)]); LA.push(['suas', ehPar() ? t(TX.seusPar, String(L.par.nome).toUpperCase()) : T(comB ? TX.visual : TX.seus)]);
+          for (const [k, rot] of LA) abas.appendChild(bt(rot, () => { if (aba === k) return; aba = k; sel = null; voltar(); desenha(); dizer(''); corpo.scrollTop = 0; }, aba === k ? 'on' : ''));
           detalhe();
-          let ids = aba === 'cat' ? daCasa(vit) : meus().map(idx).filter((i) => i >= 0);
-          if (aba === 'suas') { const o = ehPar() ? cortesPar().orig : C.mt().corteOriginal, io = o ? (o.estiloNome ? idx(o.estiloNome) : o.estilo) : null; if (io != null && io >= 0 && !ids.includes(io)) ids = [io].concat(ids); }
-          const g = el('div', 'grade');
-          for (const i of ids) {
-            const H = ESTILOS_CABELO[i], seu = tem(i), b = el('button', 'cel' + (i === sel ? ' sel' : '') + (seu ? ' tem' : '') + (i === usoI ? ' uso' : '')); b.type = 'button';
-            b.appendChild(copia(iconeCorte(i))); b.appendChild(el('span', null, H.metro ? T(H.nome) : T(ehPar() ? TX.origPar : TX.original)));
-            const ehS = ehPar() ? t(TX.ehSeuPar, L.par.nome) : T(TX.ehSeu); b.appendChild(el('em', null, aba === 'suas' ? (H.metro ? ehS : T(TX.deGraca)) : seu ? ehS : t(TX.fk, mil(PRECO[H.nome] || 1500))));
-            b.onclick = () => { som(); if (i !== sel) escolher(i); }; g.appendChild(b); cels.set(i, b);
+          let its;
+          if (aba === 'cat') its = daCasa(vit).map((i) => ({ k: 'c', i }));
+          else if (aba === 'barb') its = barbasCasa().map((i) => ({ k: 'b', i }));
+          else {
+            let ids = meus().map(idx).filter((i) => i >= 0);
+            const o = ehPar() ? cortesPar().orig : C.mt().corteOriginal, io = o ? (o.estiloNome ? idx(o.estiloNome) : o.estilo) : null; if (io != null && io >= 0 && !ids.includes(io)) ids = [io].concat(ids);
+            its = ids.map((i) => ({ k: 'c', i }));
+            if (comB) { const bs = [0]; const ob = origB(); if (ob > 0) bs.push(ob); for (const n of minhasB()) { const i = idxB(n); if (i > 0 && !bs.includes(i)) bs.push(i); } its = its.concat(bs.map((i) => ({ k: 'b', i }))); }   // (8.0.14) sem barba, a de antes e as compradas
           }
-          if (!ids.length && aba === 'suas' && ehPar()) g.appendChild(el('p', 'dica', t(TX.vazioPar, L.par.nome)));   // (8.0.12) a aba do par ainda vazia
+          const g = el('div', 'grade');
+          for (const it of its) {
+            const seu = tem(it), b = el('button', 'cel' + (chave(it) === chave(sel) ? ' sel' : '') + (seu ? ' tem' : '') + (usando(it) ? ' uso' : '')); b.type = 'button';
+            b.appendChild(icone(it)); b.appendChild(el('span', null, nomeDe(it)));
+            const ehS = ehPar() ? t(TX.ehSeuPar, L.par.nome) : T(TX.ehSeu), compravel = it.k === 'c' ? !!ESTILOS_CABELO[it.i].metro : !!ESTILOS_BARBA[it.i].metro;
+            b.appendChild(el('em', null, aba === 'suas' ? (compravel ? ehS : T(TX.deGraca)) : seu ? ehS : t(TX.fk, mil(preco(it)))));
+            b.onclick = () => { som(); if (chave(it) !== chave(sel)) escolher(it); }; g.appendChild(b); cels.set(chave(it), b);
+          }
+          if (!its.length && aba === 'suas' && ehPar()) g.appendChild(el('p', 'dica', t(TX.vazioPar, L.par.nome)));   // (8.0.12) a aba do par ainda vazia
           corpo.appendChild(g);
         }
         C.raiz().appendChild(raiz); desenha(); camPainel(raiz);
@@ -293,7 +363,7 @@
       // (8.0.12) quem mora junto e veio junto também pode cortar: o vendedor pergunta para quem é
       const pj = parJ(); L.quem = 'eu'; L.par = null;
       if (pj) { const r = await C.card({ tit: T(TX.quem), ops: [{ t: T(TX.eu), pri: true }, { t: pj.nome }, { t: T(TX.cancelar) }] }); if (r !== 0 && r !== 1) return; if (r === 1) { L.quem = 'par'; L.par = pj; } }
-      const A = apCad(); L.antes = { estilo: A.estilo, estiloNome: A.estiloNome || null };
+      const A = apCad(); L.antes = { estilo: A.estilo, estiloNome: A.estiloNome || null }; if (!ehPar()) { L.antes.barba = A.barba | 0; L.antes.barbaNome = A.barbaNome || null; }   // (8.0.14) a barba de antes também
       let res = null;
       try {
         await api.preto(true, 300); try { api.esconderHud(true); } catch (e) { /* nada */ }
@@ -308,13 +378,13 @@
           const c = rs.cadeira; await api.preto(true, 250);
           if (L.prof) { L.prof.x = c.x + 0.55; L.prof.z = c.z + 0.35; L.prof.yaw = L.prof.yawAlvo = Math.atan2(0.35, -0.55);   // de lado e um pouco atrás, virado para a cabeça
             if (L.tesoura) L.tesoura.visible = true; if (L.pente) L.pente.visible = true; }
-          L.cortando = true; L.tCorte = 0; L.ajustado = false; api.camCena({ px: c.x - 0.8, py: 2.1, pz: c.z + 2.0, tx: c.x + 0.15, ty: 1.5, tz: c.z + 0.1 }); await api.preto(false, 250);
+          L.cortando = true; L.tCorte = 0; L.ajustado = false; L.fioCor = res.comprou.k === 'b' ? ap().corBarba || ap().cabelo || '#3B2416' : null; api.camCena({ px: c.x - 0.8, py: 2.1, pz: c.z + 2.0, tx: c.x + 0.15, ty: 1.5, tz: c.z + 0.1 }); await api.preto(false, 250);   // (8.0.14) os fios da barba têm a cor da barba
           for (let k = 0; k < 5; k++) { somTesoura(); await api.esperar(430); }
-          await api.preto(true, 350); if (ehPar()) fixarPar(res.comprou.i); else vestir(res.comprou.i); C.gravar(); await api.esperar(300); await api.preto(false, 350);
+          await api.preto(true, 350); if (ehPar()) fixarPar(res.comprou.i); else if (res.comprou.k === 'b') vestirB(res.comprou.i); else vestir(res.comprou.i); C.gravar(); await api.esperar(300); await api.preto(false, 350);
           for (let k = 0; k < 3; k++) { somTesoura(); await api.esperar(380); }
           L.cortando = false; if (L.tesoura) L.tesoura.visible = false; if (L.pente) L.pente.visible = false;
           try { await api.fala(quemFala(), falaV('compra')); if (ehPar()) await api.fala(M.comp.fid, t(REACAO[L.par.id] || REACAO.lucia)); else await api.fala('jog', t(pick(FALA_JOG))); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
-        } else if (res && res.comprou && res.usar) { if (ehPar()) fixarPar(res.comprou.i); else vestir(res.comprou.i); C.gravar(); }
+        } else if (res && res.comprou && res.usar) { if (ehPar()) fixarPar(res.comprou.i); else if (res.comprou.k === 'b') vestirB(res.comprou.i); else vestir(res.comprou.i); C.gravar(); }
         else voltar();
       } catch (e) { console.warn('[Salão] sessão:', e); voltar(); }
       finally {
@@ -352,7 +422,7 @@
         if (L.tesoura) { L.tesoura.rotation.z = L.tesRz || 0; L.tesoura.rotation.x = Math.sin(t * 22) * 0.12; }   // atravessada na mão (as lâminas saem pelo lado do polegar), abrindo e fechando
         L.tFio = (L.tFio || 0) - dt;
         if (L.tFio <= 0 && L.fios.length < 40) {
-          L.tFio = 0.08; const c = L.rs.cadeira, cor = (ESTILOS_CABELO[ap().estilo] || {}).cor || ap().cabelo || '#3B2416';
+          L.tFio = 0.08; const c = L.rs.cadeira, cor = L.fioCor || (ESTILOS_CABELO[ap().estilo] || {}).cor || ap().cabelo || '#3B2416';
           const geo = L.geoFio || (L.geoFio = api.guardar(new THREE.BoxGeometry(0.035, 0.012, 0.012))), mat = L.matFio || (L.matFio = api.guardar(new THREE.MeshLambertMaterial({ color: cor })));
           mat.color.set(cor); const g = new THREE.Mesh(geo, mat);
           g.position.set(c.x + (Math.random() - 0.5) * 0.36, c.h + 0.95 + Math.random() * 0.12, c.z + (Math.random() - 0.5) * 0.36); g.rotation.set(Math.random() * 3, Math.random() * 3, 0);
@@ -361,7 +431,7 @@
       }
       for (const f of L.fios) { if (f.m.position.y <= 0.012) continue; f.vy -= 2.5 * dt; f.m.position.x += f.vx * dt; f.m.position.z += f.vz * dt; f.m.position.y = Math.max(0.006, f.m.position.y + f.vy * dt); f.m.rotation.z += dt * 4; }
     }
-    return { entrou, saiu, tick, atender, iconeCorte, _L: L, _PRECO: PRECO };
+    return { entrou, saiu, tick, atender, iconeCorte, iconeBarba, _L: L, _PRECO: PRECO, _PRECO_B: PRECO_B };
   }
 
   window.FutebolJS.registrarFase({ id: 'salaoMetro', nome: 'Os salões da cidade grande', nucleoMinimo: '8.0.10', iniciar: async () => {}, criar, _tx: TX });

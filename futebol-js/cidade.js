@@ -2999,6 +2999,10 @@
   }
   // o jogador na partida da cidade tem 16 anos, como na cidade e na Fase 2: sem barba (antes vinha a aparência do criador, com a barba)
   //   (7.6.16) depois do salto para o presente (18 anos) a barba do criador aparece (personagem masculino)
+  // (8.0.14) depois do salto para o presente o jogador é ADULTO como os outros: corpo e cabeça normais (antes ficava com a proporção de 16 anos,
+  //   escala 0,9 e cabeça 1,08, menor que todo mundo) e a barba do criador (o fase2.js lia a barba do save, que podia estar atrasado)
+  const adultoAgora = () => !!(S && S.dados && S.dados.pro && S.dados.pro.presente);
+  function extraAdulto() { if (!adultoAgora()) return null; const ap = personagemAparencia(); return { escala: 1, cabecao: 1, barba: fem() ? 0 : ap.barba | 0, corBarba: ap.corBarba || ap.cabelo || '#1C140F' }; }
   function aparenciaNaPartida() { const ap = personagemAparencia(), barba = !fem() && S && S.dados && S.dados.pro && S.dados.pro.presente ? ap.barba | 0 : 0; return Object.assign(ap, { barba }); }
   // altura do topo do cabelo (o boneco tem a mesma altura em todo mundo; quem parece mais alto é o cabelo)
   function topoCabelo(estilo) { const e = ESTILOS_CABELO[estilo | 0]; const t = e && e.caixas.length ? Math.max(...e.caixas.map((c) => c[4] + c[1] / 2)) : 0; return Math.max(1.88, t); }
@@ -4367,11 +4371,11 @@
   }
   function criarJogador(f2, H, extra) {
     let m = null, opt = null;
-    try { if (f2 && typeof f2.modeloJogador === 'function') { const r = f2.modeloJogador(H && H.fase2); m = r.m; opt = r.opt; } } catch (e) { console.warn('[Cidade] roupa da Fase 2:', e); }
+    try { if (f2 && typeof f2.modeloJogador === 'function') { const r = f2.modeloJogador(H && H.fase2, extraAdulto()); m = r.m; opt = r.opt; } } catch (e) { console.warn('[Cidade] roupa da Fase 2:', e); }
     if (!m) {
       const ap = PERSONAGEM.aparencia || {};
       opt = { camisa: '#3a64b8', listra: '#f2f2ee', gola: '#f2f2ee', calcao: '#8c9199', meia: ap.pele || '#946042', sola: '#e6e6e0', corTexto: '#F2F2EE', numero: '', nome: ' ', fundoNome: 'rgba(0,0,0,0)',
-        barba: aparenciaNaPartida().barba, manga: 0, meiao: 1, labio: ap.labio == null ? 3 : ap.labio, cabecao: 1.08, escala: 0.9, pele: ap.pele || '#946042', cabelo: ap.cabelo || '#1C140F', estilo: ap.estilo | 0, rosto: ap.rosto | 0, corBarba: ap.corBarba || ap.cabelo || '#1C140F', enfeites: ap.enfeites || null };   // (7.6.16) barba só no presente
+        barba: aparenciaNaPartida().barba, manga: 0, meiao: 1, labio: ap.labio == null ? 3 : ap.labio, cabecao: adultoAgora() ? 1 : 1.08, escala: adultoAgora() ? 1 : 0.9, pele: ap.pele || '#946042', cabelo: ap.cabelo || '#1C140F', estilo: ap.estilo | 0, rosto: ap.rosto | 0, corBarba: ap.corBarba || ap.cabelo || '#1C140F', enfeites: ap.enfeites || null };   // (7.6.16) barba só no presente
       if (extra) Object.assign(opt, extra);   // (7.1.10) provando chuteira na Golaço Esportes
       m = makeAthlete(opt); m.etiqueta.visible = false; m.sombra.visible = false;
     }
@@ -6535,6 +6539,7 @@
         //   (7.1.12) extra.roupa = { id, cores } → veste essa roupa só agora (provar na Golaço Esportes), sem mexer no save
         let d2 = API.historia.ler('fase2'), ex = extra;
         if (extra && extra.roupa) { d2 = Object.assign({}, d2 || {}, { roupa: extra.roupa }); ex = Object.assign({}, extra); delete ex.roupa; if (!Object.keys(ex).length) ex = null; }
+        const ad = extraAdulto(); if (ad) ex = Object.assign(ad, ex || {});   // (8.0.14) adulto no presente (o provar de outro arquivo ainda manda por cima)
         const r = f2.modeloJogador(d2, ex); m = r.m; opt = r.opt;
       }
     } catch (e) { console.warn('[Cidade] roupa da Fase 2:', e); }
@@ -10503,6 +10508,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (!longe && S.dentro && MESA_ENC[S.dentro.nome] && S.modo === 'livre' && !S.encontroRodando && encontroAgora(S.dentro.nome)) encontroComecaDentro().catch((e) => console.error(e));
         if (S.dentro && S.dentro.nome === 'cafeteria' && !S.turno && !luciaNoCafe() && S.modo === 'livre' && !S.fechandoCafe) { S.fechandoCafe = true; fecharCafe().finally(() => { if (S) S.fechandoCafe = false; }); }
         tickClima(dt); tickDev();                        // (6.2.3) dinheiro infinito
+        if ((S.tAdulto = (S.tAdulto || 0) - dt) <= 0) { S.tAdulto = 1; const ad = adultoAgora(); if (S.jog && S.jog.opt && S.modo === 'livre' && ad && S.jog.opt.escala !== 1 && !S.jog.sentado) { try { refazerJogador(); } catch (e) { console.warn('[Cidade] o jogador adulto:', e); } } }   // (8.0.14) chegou no presente com o boneco de 16 anos: refaz adulto (corpo e barba)
         if (!longe) tickMissoesRotina(dt);               // (7.2.1) trabalho e banho como missão
         if (!longe) { tickVida(dt); tickPortas(dt); tickLojas(dt); if ((S.tAg = (S.tAg || 0) - dt) <= 0) { S.tAg = 1; tickAgendaAcad(); } tickViagens(); }                    // (6.6.5) quem entra e sai das lojas (registro + viagens)
         tickComemoracao(dt); tickJogador(dt); tickPessoas(dt); tickVomito(dt);
