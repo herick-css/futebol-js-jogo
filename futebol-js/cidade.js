@@ -5839,7 +5839,7 @@
       }
     } catch (e) { /* sem sono */ }
     if (at) PERSONAGEM.atributos = Object.assign({}, at);
-    try { Espectros.condicao('ressaca', d.ressacaDia === d.dia); Espectros.condicao('desnutrido', (d.desnutridoAte | 0) >= d.dia); } catch (e) { /* ok */ }
+    try { Espectros.condicao('ressaca', d.ressacaDia === d.dia); Espectros.condicao('desnutrido', (d.desnutridoAte | 0) >= d.dia); Espectros.buffDia(d.dia); } catch (e) { /* ok */ }   // (8.0.16) o efeito de um prato de restaurante vence com os dias
     d.acordouHora = d.hora; d.avisoFomeDia = null;
   }
   // FOME: dois dias inteiros sem comer → ele avisa que está passando mal; no 3º dia, 12 h depois de acordar sem comer, DESMAIA
@@ -6213,6 +6213,7 @@
     'Se cuida, hein? Água, sono e nada de exagero.': ['Take care, okay? Water, sleep and no overdoing it.', 'Cuídate, ¿eh? Agua, sueño y nada de excesos.', 'Abbi cura di te, eh? Acqua, sonno e niente esagerazioni.', 'Prends soin de toi, hein ? De l’eau, du sommeil et pas d’excès.'],
     'Fala para a Rosa que a enfermaria tá em ordem. Ela vai gostar de saber.': ['Tell Rosa the ward is in order. She’ll be glad to hear it.', 'Dile a Rosa que la enfermería está en orden. Le va a gustar saberlo.', 'Di’ a Rosa che l’infermeria è in ordine. Le farà piacere saperlo.', 'Dis à Rosa que l’infirmerie est en ordre. Ça lui fera plaisir.'],
     'Falar com {0}': ['Talk to {0}', 'Hablar con {0}', 'Parla con {0}', 'Parler à {0}'],
+    'Refeição de atleta: {0} no próximo jogo.': ['Athlete’s meal: {0} in the next match.', 'Comida de atleta: {0} en el próximo partido.', 'Pasto da atleta: {0} nella prossima partita.', 'Repas d’athlète : {0} au prochain match.'],
   });
   // uma fala do substituto (não repete a última)
   function falaSubst(id) { const Q = SUBST[id]; if (!Q) return ''; S.ultSubst = S.ultSubst || {}; let k = Math.floor(Math.random() * Q.falas.length); if (k === S.ultSubst[id]) k = (k + 1) % Q.falas.length; S.ultSubst[id] = k; return T(Q.falas[k]); }
@@ -8649,6 +8650,7 @@
     if (Espectros.condicao('refeicaoPesada')) cond.push(T('Refeição pesada: no próximo jogo você corre menos e recupera o fôlego mais devagar.'));
     if (Espectros.condicao('ressaca')) cond.push(T('Ressaca: hoje você chuta 30% pior, corre menos e cansa mais rápido.'));   // (7.1.14) vale o dia seguinte ao porre
     if (Espectros.condicao('desnutrido')) cond.push(fem() ? T('Desnutrida: menos força, velocidade, fôlego e precisão por 3 dias. Coma direito!') : T('Desnutrido: menos força, velocidade, fôlego e precisão por 3 dias. Coma direito!'));   // (7.1.14)
+    try { const bf = Espectros.buff(); if (bf && bf.txt) cond.push(Tf('Refeição de atleta: {0} no próximo jogo.', bf.txt)); } catch (e) { /* sem efeito de prato */ }   // (8.0.16)
     if ((S.dados.diasSemComer | 0) >= 1) cond.push(Tf('Dias sem comer: {0}', S.dados.diasSemComer));
     if ((d.ruinsNoMes && d.ruinsNoMes.n) > 0) cond.push(Tf('Lanches não saudáveis neste mês: {0}.', d.ruinsNoMes.n));
     if (!cond.length) cond.push(T('Nenhuma observação por enquanto.'));

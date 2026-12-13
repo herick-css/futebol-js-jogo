@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.15';
+const VERSAO_JOGO = '8.0.16';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -852,12 +852,14 @@ const Atributos = (() => {
   function clampA(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function aplicar(attrs) {
     const a = Object.assign({}, attrs || {});
+    const bonus = a._bonus || null; delete a._bonus;                      // (8.0.16) o efeito de um prato (Espectros.buff): { forca: 0.25 } = +25% nesta partida
     for (const [novo, velho] of Object.entries(COPIA)) if (a[novo] == null && a[velho] != null) a[novo] = a[velho];
     atual = Object.assign(tudo(7), a); entrada = Object.assign({}, atual);   // entrada: os números como vieram (antes da curva)
     const hist = a._corridaSeg > 0;                                       // (6.2.0) personagem da história: curva de 5 a 10
     posseK = hist ? 1 + 0.35 * ganhoHist(a.forca) : 1;
     if (hist) for (const n of NOMES) atual[n] = pisoHist(+atual[n] || 5);
     if (hist) for (const n of ['velocidade', 'forca']) atual[n] = efetivoHist(atual[n]);
+    if (bonus) { for (const n of NOMES) if (bonus[n]) atual[n] = (+atual[n] || 5) * (1 + bonus[n]); if (bonus.forca) posseK *= 1 + bonus.forca * 0.5; }   // (8.0.16) por cima da curva: vale também para quem já está no 10
     const vel = razao('velocidade'), res = razao('resistencia'), dri = razao('drible');
     CONFIG.USER_WALK = BASE.USER_WALK * vel; CONFIG.USER_RUN = BASE.USER_RUN * vel;
     CONFIG.USER_WALK_BALL = BASE.USER_WALK_BALL * vel; CONFIG.USER_RUN_BALL = BASE.USER_RUN_BALL * vel;
@@ -867,6 +869,8 @@ const Atributos = (() => {
     // Ajuste fino do fôlego (iniciante): _corridaSeg = segundos de corrida; _recuperaCada = segundos de descanso para devolver 1 s de corrida.
     if (a._corridaSeg > 0) CONFIG.STAMINA_RUN_TIME = a._corridaSeg + 5 * ganhoHist(a.resistencia);   // (6.2.0) 5 s no 5 → (7.4.15) 10 s no 10 (+ os 3 s de CORRIDA_EXTRA na partida; 6 até a 7.4.16)
     if (a._recuperaCada > 0) CONFIG.STAMINA_REGEN_TIME = CONFIG.STAMINA_RUN_TIME * a._recuperaCada / (1 + 0.5 * ganhoHist(a.recuperacao));   // (7.1.14) a RECUPERAÇÃO vale na história: no 10 enche 1,5x mais rápido
+    if (bonus && bonus.resistencia) CONFIG.STAMINA_RUN_TIME *= 1 + bonus.resistencia;   // (8.0.16) o fôlego: +25% = 25% mais tempo de corrida
+    if (bonus && bonus.recuperacao) CONFIG.STAMINA_REGEN_TIME /= 1 + bonus.recuperacao;
     CONFIG.DRIBBLE_TIME = BASE.DRIBBLE_TIME * dri;
     CONFIG.DRIBBLE_COOLDOWN = BASE.DRIBBLE_COOLDOWN / Math.pow(clampA(atual.drible / 7, 0.15, 1.6), 0.8);
   }
@@ -23866,20 +23870,25 @@ const Espectros = (() => {
   const ruimDeSaude = () => valor('saudavel') <= -50;
   // não saudável em −50 ou menos: começa no banco (quando existir time) e −20 (na régua 0–100; aqui 1–10 = −2) em velocidade, força e resistência
   const penalidadeTime = () => (ruimDeSaude() ? { banco: true, atributos: { velocidade: -20, forca: -20, resistencia: -20 }, corrida: 0.8 } : null);
+  // (8.0.16) O EFEITO DE UM PRATO (os restaurantes da cidade grande): buff = { nome, atr: { forca: 0.25, ... }, dia, ate }. Um por vez (o novo
+  //   troca o antigo); vale para a PRÓXIMA partida da história e some se o dia passar de `ate`. buff() lê · buff(obj) grava · buff(null) apaga
+  function buff(b) { const e = ler(); if (b === undefined) return e.buff || null; if (b) e.buff = b; else delete e.buff; gravar(e); return e.buff || null; }
+  function buffDia(dia) { const e = ler(); if (e.buff && (e.buff.ate | 0) < (dia | 0)) { delete e.buff; gravar(e); return true; } return false; }
   function aplicarNaPartida() {
-    const pen = penalidadeTime(), cAt = ler().cond || {};
+    const pen = penalidadeTime(), cAt = ler().cond || {}, bf = ler().buff, bonus = bf && bf.atr ? bf.atr : null;
     const menos = {}; if (pen) for (const k of ['velocidade', 'forca', 'resistencia']) menos[k] = (menos[k] || 0) + 2;
     for (const [c, on] of Object.entries(cAt)) if (on && CONDICOES[c] && CONDICOES[c].atributos) for (const [k, v] of Object.entries(CONDICOES[c].atributos)) menos[k] = (menos[k] || 0) - v;   // (7.1.14) desnutrido
-    if (Object.keys(menos).length) { const a = Atributos.entrada; for (const k of Object.keys(menos)) a[k] = Math.max(1, (a[k] ?? 7) - menos[k]); Atributos.aplicar(a); }
+    if (Object.keys(menos).length || bonus) { const a = Atributos.entrada; for (const k of Object.keys(menos)) a[k] = Math.max(1, (a[k] ?? 7) - menos[k]); if (bonus) a._bonus = bonus; Atributos.aplicar(a); }
     const corrida = efeito('corrida'), rec = efeito('recuperacao');
     CONFIG.STAMINA_RUN_TIME *= corrida * (pen ? pen.corrida : 1); CONFIG.STAMINA_REGEN_TIME /= rec;
     const vel = efeito('velocidade', true);                                // (7.1.14) Ativo corre um pouco mais; Sedentário, um pouco menos
     for (const k of ['USER_WALK', 'USER_RUN', 'USER_WALK_BALL', 'USER_RUN_BALL']) CONFIG[k] *= vel;
     multLesao = clamp(efeito('lesao'), 0.7, 1.3);
     const e = ler(); let mudou = false;
+    if (e.buff) { delete e.buff; mudou = true; }                          // (8.0.16) o efeito do prato vale uma partida
     for (const [c, on] of Object.entries(e.cond)) if (on && CONDICOES[c] && CONDICOES[c].ate === 'proximaPartida') { e.cond[c] = false; mudou = true; }
     if (mudou) gravar(e);
-    return { corrida, rec };
+    return { corrida, rec, bonus };
   }
   // (7.1.14) a precisão do SEU toque na partida da história (divide o desvio): Confiante/Inseguro ±8%, ressaca −30% no chute,
   //   desnutrido −20% em tudo
@@ -23889,7 +23898,7 @@ const Espectros = (() => {
     return clamp(k, 0.5, 1.3);
   }
   const ganancia = (n, motivo) => mover('humilde', -Math.abs(n), motivo || 'dinheiro');   // (7.1.14) atalho: fazer coisas por dinheiro deixa ganancioso
-  return { valor, mover, efeito, condicao, rotulo, frase, aplicarNaPartida, penalidadeTime, ruimDeSaude, precisao, ganancia, _gravar: gravar, multLesao: () => (typeof Historia !== 'undefined' && Historia.emPartida() ? multLesao : 1), _ler: ler };
+  return { valor, mover, efeito, condicao, buff, buffDia, rotulo, frase, aplicarNaPartida, penalidadeTime, ruimDeSaude, precisao, ganancia, _gravar: gravar, multLesao: () => (typeof Historia !== 'undefined' && Historia.emPartida() ? multLesao : 1), _ler: ler };
 })();
 // SONO — a hora em que o personagem dormiu vira um nível (0 bem dormido · 1 depois das 22h · 2 depois de 00h · 3 pego às 2h)
 // que vale até a próxima noite: faixa do domínio menor e tracinho mais rápido. Cada noite ruim soma em "não saudável".

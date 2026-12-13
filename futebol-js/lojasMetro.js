@@ -127,6 +127,8 @@
 
     // ================================================================ RESTAURANTE (14 x 10)
     function restaurante(A) {
+      // (8.0.16) os três restaurantes novos (restaurantesMetro.js: Chapa 10, Sakura Sushi, Stella d’Oro); esta planta fica de reserva
+      { const rm = C.rest && C.rest(); if (rm && rm.construir) { try { const R = rm.construir(A, { abrir }); if (R) return R; } catch (e) { console.warn('[Lojas] restaurantes novos:', e); } } }
       const L = abrir(A, 'mtRest', { W: 14, D: 10, H: 3.2, dist: 8.6, baixo: '#8a3a2a', alto: '#f4ecd8', friso: '#c9a43a', piso: (nt) => C.PISO.madeira(nt('#a87850'), nt('#946a44')), cortes: [['NE', 2.6, 2.2], ['SO', 2.8, 2.4]] });
       const { k, B, bx, bq, dc, nt, cadeira, letreiro, pendente } = L, VH = '#8a3a2a', OU = '#c9a43a', IN = '#c9ced4', CR = '#f4ecd8';
       // ---- a cozinha aberta (norte): o piso de ladrilho, o fogão com a coifa, a bancada de preparo, a pia, a geladeira e a prateleira

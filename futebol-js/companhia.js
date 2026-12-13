@@ -222,7 +222,7 @@
     // (8.0.15) pedido do Herick: o balão fica EM CIMA DA CABEÇA de quem fala e segue o boneco (api.balao, o BalaoMundo do cidade.js).
     //   Sem boneco (a marina antes de ele nascer) fica no alto, no meio. Um painel abrindo por cima faz a fala sair (parar).
     function dizer(ev, args, A) { return mostrar(linha(ev, ...(args || [])), A); }
-    const PAINEIS = '#mtCard, #pmP, #imP, #rmP, #amMini';   // (8.0.14) #amMini: o minigame e os cartões da academia da cidade grande
+    const PAINEIS = '#mtCard, #pmP, #imP, #rmP, #amMini, #rtP';   // (8.0.14) #amMini: o minigame e os cartões da academia da cidade grande
     const painelAberto = () => !!document.querySelector(PAINEIS);   // (8.0.12) cartão, lojinha do píer, imobiliária, loja e salão: o balão ficaria atrás deles
     function mostrar(txt, A) {
       if (!txt) return '';

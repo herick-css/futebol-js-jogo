@@ -888,12 +888,13 @@
           const rq = await card({ tit: T(TX.salaoQual), ops: [{ t: T(TX.salaoBar), sub: T(TX.salaoBarS) }, { t: T(TX.salaoSal), sub: T(TX.salaoSalS) }, { t: T(TX.cancelar) }] });
           if (rq !== 0 && rq !== 1) return; M.salaoVar = rq === 0 ? 'bar' : 'sal';
         }
+        if (k === 'rest' && M.rests && M.lojas) { if (!(await M.rests.escolher())) return; }   // (8.0.16) os três restaurantes: qual deles
         const pc = parCasa(), cp = M.comp, sem = k === 'ct' || k === 'estadio' || k === 'vila';   // (8.0.7) no CT (e no estádio) ninguém de fora entra
         const noTrab = pc && M.junto !== pc.id && M.casaPar && M.casaPar.ausente ? M.casaPar.ausente(pc.id) : null;   // (8.0.15) no trabalho: não dá para levar junto
         const podeLevar = !!(pc && cp && !noTrab && !aqui && !sem && k !== 'casa' && ((m.onde || 'casa') === 'casa' || M.junto === pc.id));   // só quem está com ele (em casa ou junto)
         const txt = (aqui ? '' : t(TX.viagem, dur(min), como)) + (pc && cp && k === 'ct' && !aqui ? '\n' + t(cp._tx.ficaCasa, pc.nome) : '') + (noTrab && cp && !aqui && !sem && k !== 'casa' ? '\n' + t(TX.parTrab, pc.nome, T(noTrab.onde), hh(noTrab.volta)) : '');
         const leva = m.levaPar !== false, ops = podeLevar ? [{ t: t(cp._tx.levar, pc.nome), sub: T(cp._tx.levarS), pri: leva }, { t: t(cp._tx.sozinho), pri: !leva }, { t: T(TX.cancelar) }] : [{ t: T(aqui ? TX.entrarAqui : TX.ir), pri: true }, { t: T(TX.cancelar) }];
-        const r = await card({ tit: t(TX.irQ, k === 'salao' && M.salao && M.lojas ? T(TX[M.salaoVar === 'bar' ? 'salaoBar' : 'salaoSal']) : k === 'loja' && M.roupas && M.lojas ? T(TX[{ alf: 'lojaAlf', str: 'lojaStr', ger: 'lojaGer' }[M.lojaVar] || 'lojaGer']) : T(PT[k])), txt, ops });
+        const r = await card({ tit: t(TX.irQ, k === 'rest' && M.rests && M.lojas ? M.rests.nome() : k === 'salao' && M.salao && M.lojas ? T(TX[M.salaoVar === 'bar' ? 'salaoBar' : 'salaoSal']) : k === 'loja' && M.roupas && M.lojas ? T(TX[{ alf: 'lojaAlf', str: 'lojaStr', ger: 'lojaGer' }[M.lojaVar] || 'lojaGer']) : T(PT[k])), txt, ops });
         if (podeLevar) { if (r !== 0 && r !== 1) return; M.junto = r === 0 ? pc.id : null; m.levaPar = r === 0; }
         else { if (r !== 0) return; if (sem || !pc) M.junto = null; }   /* para casa: quem foi junto volta junto (e fica lá) */
         if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k === 'estadio' || k === 'vila' ? 'casa' : k; } else await api.preto(true, 300);
@@ -1997,6 +1998,7 @@
     }
     function novoDia(I) {
       const m = mt(), d = dd(); m.ultDia = d.dia;
+      try { Espectros.buffDia(d.dia); } catch (e) { /* ok */ }   // (8.0.16) o efeito de um prato vence com os dias
       if (m.imoveis.length && d.dia - (m.rendaDia || d.dia) >= 7) {
         m.rendaDia = d.dia;
         if (M.imoveis) { const R = M.imoveis.semana(); d.fakes = (d.fakes | 0) + R.tot; m.rendaAviso = (m.rendaAviso | 0) + R.tot; m.rendaRel = M.imoveis.textoRel(R); }   // (8.0.11) a semana de cada ponto
@@ -2141,6 +2143,7 @@
       if (nome === 'mtCT' && M.ctV) { try { M.ctV.entrou(R); } catch (e) { console.warn('[Metrópole] vida no CT:', e); } }
       if (nome === 'mtSalao' && R.mtSalao) { try { if (M.roupas) M.roupas.entrou(R); if (M.salao) M.salao.entrou(R); } catch (e) { console.warn('[Metrópole] salão:', e); } }   // (8.0.10) os clientes (roupasMetro) e a cadeira (salaoMetro)
       if (nome === 'mtAcademia' && M.acad && R.mtAcad) { try { M.acad.entrou(R); } catch (e) { console.warn('[Metrópole] academia:', e); } }   // (8.0.14) os frequentadores, as catracas, a Fernanda
+      if (nome === 'mtRest' && M.rests && R.mtRestN) { try { M.rests.entrou(R); } catch (e) { console.warn('[Metrópole] restaurante:', e); } }   // (8.0.16) os clientes, os garçons, a fila
       if (nome === 'mtLoja' && M.roupas && R.mtRoupas) { try { M.roupas.entrou(R); } catch (e) { console.warn('[Metrópole] loja de roupas:', e); } }   // (8.0.9) clientes, vendedor, provador
       if (M.comp && nome !== 'mtCasa' && nome !== 'mtCT') { try { M.comp.entrarLugar(R, nome); } catch (e) { console.warn('[Metrópole] companhia:', e); } }   // (8.0.7) quem foi junto anda junto
       if (M.fas) { try { M.fas.entrou(nome, R); } catch (e) { console.warn('[Metrópole] fã:', e); } }   // (8.0.15) às vezes alguém reconhece o jogador (fasMetro.js)
@@ -2153,6 +2156,7 @@
       if ((nome === 'mtLoja' || nome === 'mtSalao') && M.roupas) { try { M.roupas.saiu(); } catch (e) { /* nada */ } }
       if (nome === 'mtSalao' && M.salao) { try { M.salao.saiu(); } catch (e) { /* nada */ } }
       if (nome === 'mtAcademia' && M.acad) { try { M.acad.saiu(); } catch (e) { /* nada */ } }   // (8.0.14)
+      if (nome === 'mtRest' && M.rests) { try { M.rests.saiu(); } catch (e) { /* nada */ } }   // (8.0.16)
       if (nome === 'mtCT' && M.ctV) { try { M.ctV.saiu(); } catch (e) { console.warn('[Metrópole] vida no CT (saída):', e); } }
       if (M.comp) { try { M.comp.sairLugar(); } catch (e) { /* nada */ } }
       if (M.fas) { try { M.fas.saiu(); } catch (e) { /* nada */ } }   // (8.0.15)
@@ -2180,6 +2184,7 @@
       if (M.ctV && M.lugar === 'mtCT') M.ctV.tick(dt);
       if (M.roupas && (M.lugar === 'mtLoja' || M.lugar === 'mtSalao')) { try { M.roupas.tick(dt); } catch (e) { if (!M.erroRoupas) { M.erroRoupas = true; console.warn('[Metrópole] loja de roupas:', e); } } }
       if (M.acad && M.lugar === 'mtAcademia') { try { M.acad.tick(dt); } catch (e) { if (!M.erroAcad) { M.erroAcad = true; console.warn('[Metrópole] academia:', e); } } }   // (8.0.14) a academia nova
+      if (M.rests && M.lugar === 'mtRest') { try { M.rests.tick(dt); } catch (e) { if (!M.erroRest) { M.erroRest = true; console.warn('[Metrópole] restaurante:', e); } } }   // (8.0.16) os três restaurantes
       if (M.salao && M.lugar === 'mtSalao') { try { M.salao.tick(dt); } catch (e) { if (!M.erroSalao) { M.erroSalao = true; console.warn('[Metrópole] salão:', e); } } }   // (8.0.10) a cena do corte
       if (M.casaPar && M.lugar === 'mtCasa') { try { M.casaPar.tick(dt); } catch (e) { if (!M.erroCasaPar) { M.erroCasaPar = true; console.warn('[Metrópole] rotina de casa:', e); } } }   // (8.0.12)
       if (M.fas && M.lugar) { try { M.fas.tick(dt); } catch (e) { if (!M.erroFas) { M.erroFas = true; console.warn('[Metrópole] fã:', e); } } }   // (8.0.15)
@@ -2193,7 +2198,7 @@
     try { Fases.carregar('companhia').then((cm) => { if (cm && cm.criar) M.comp = cm.criar({ api, M, T, t, dd, criarPar, parCasa, acao }); }, (e) => console.warn('[Metrópole] companhia.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a companhia:', e); }
     // (8.0.3) o hospital da cidade grande (hospitalMetro.js): o lugar 'mtHosp', a fome longe da cidadezinha e a internação
     // (8.0.4) o interior das seis lojas (lojasMetro.js): planta, móveis e gente próprios de cada uma
-    try { Fases.carregar('lojasMetro').then((lm) => { if (lm && lm.criar) M.lojas = lm.criar({ K, sala, pronto, pxl, PISO, T, dd, mt, VEICULOS, modeloVeiculo, FN: FN_LOJA, PT, TXatend: TX.atend, semDe, acad: () => M.acad || null, varLoja: () => M.lojaVar || 'ger', varSalao: () => M.salaoVar || 'sal', FNprov: () => (M.roupas ? M.roupas.provador() : Promise.resolve()) }); }, (e) => console.warn('[Metrópole] lojasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as lojas novas:', e); }
+    try { Fases.carregar('lojasMetro').then((lm) => { if (lm && lm.criar) M.lojas = lm.criar({ K, sala, pronto, pxl, PISO, T, dd, mt, VEICULOS, modeloVeiculo, FN: FN_LOJA, PT, TXatend: TX.atend, semDe, acad: () => M.acad || null, rest: () => M.rests || null, varLoja: () => M.lojaVar || 'ger', varSalao: () => M.salaoVar || 'sal', FNprov: () => (M.roupas ? M.roupas.provador() : Promise.resolve()) }); }, (e) => console.warn('[Metrópole] lojasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as lojas novas:', e); }
     // (8.0.9) as três lojas de roupa (roupasMetro.js): o catálogo, o provador, as cores, o presente para quem foi junto, os clientes e o vendedor
     try { Fases.carregar('roupasMetro').then((rm) => { if (rm && rm.criar) M.roupas = rm.criar({ api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, criarPar, parCasa, raiz, OESTE, LESTE, NORTE, SUL }); }, (e) => console.warn('[Metrópole] roupasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as lojas de roupa:', e); }
     // (8.0.11) os imóveis de renda (imoveisMetro.js): a semana de cada ponto, os imprevistos, o painel e o presente do par
@@ -2209,11 +2214,14 @@
     // (8.0.10) os dois salões (salaoMetro.js): a cadeira, os 60 cortes, a cena do corte
     // (8.0.14) a Academia Pulso (academiaMetro.js): a sala maior, a recepção com a catraca, os seis treinos, os frequentadores, a Fernanda e quem veio junto
     try { Fases.carregar('academiaMetro').then((am) => { if (am && am.criar) M.acad = am.criar({ api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, parCasa, pronto, pxl, PISO }); }, (e) => console.warn('[Metrópole] academiaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a academia nova:', e); }
+    // (8.0.16) os três restaurantes (restaurantesMetro.js): Chapa 10, Sakura Sushi e Stella d’Oro; o cardápio com desenho e preço, a cena de comer, os clientes, os garçons e o efeito dos pratos
+    const refeicao = (saud, enche, h) => { const d = dd(); d.fome = Math.max(0, (d.fome || 0) - (enche || 1)); d.comidas = (d.comidas || 0) + 1; d.comeuDia = d.dia; try { if (saud) { d.comeuSaudavelDia = d.dia; Espectros.mover('saudavel', 2, 'comeu na cidade grande'); } else if (saud === 0) Espectros.mover('saudavel', -2, 'refeição pesada'); } catch (e) { /* ok */ } try { api.tickHorario((h || 0.5) / api.H_POR_S); } catch (e) { passar(h || 0.5); } };
+    try { Fases.carregar('restaurantesMetro').then((rm) => { if (rm && rm.criar) M.rests = rm.criar({ api, M, T, t, dd, mt, info, card, avisoCard, pagar, gravar, parCasa, pronto, pxl, PISO, refeicao }); }, (e) => console.warn('[Metrópole] restaurantesMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os restaurantes novos:', e); }
     try { Fases.carregar('salaoMetro').then((sm) => { if (sm && sm.criar) M.salao = sm.criar({ api, M, T, t, dd, mt, card, pagar, gravar, raiz, NORTE, SUL, parCasa, apPar }); }, (e) => console.warn('[Metrópole] salaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os salões:', e); }
     // (8.0.6) a vida dentro do CT (ctVida.js): os colegas, as falas, a sala de troféus e o refeitório com a cena de comer
     try { Fases.carregar('ctVida').then((cv) => { if (cv && cv.criar) M.ctV = cv.criar({ api, M, T, t, fx, dd, card, avisoCard, comerNome: (nome, sd, en) => comer(nome, sd, en), SB, info, Fases, acao, K, FALAS: FALAS_COLEGA, fallbackCardapio: (p) => cardapioCT(p) }); }, (e) => console.warn('[Metrópole] ctVida.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a vida no CT:', e); }
     try { Fases.carregar('hospitalMetro').then((hm) => { if (hm && hm.criar) M.hosp = hm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, semGrana, passar, gravar, sala, pronto, pxl, PISO, K, fechar, info }); }, (e) => console.warn('[Metrópole] hospitalMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o hospital:', e); }
-    function limpar() { try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.acad) M.acad.saiu(); } catch (e) { /* nada */ } try { if (M.roupas) M.roupas.saiu(); } catch (e) { /* nada */ } try { if (M.salao) M.salao.saiu(); } catch (e) { /* nada */ } try { if (M.comp) M.comp.sairLugar(); } catch (e) { /* nada */ } M.junto = null; try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }
+    function limpar() { try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.acad) M.acad.saiu(); } catch (e) { /* nada */ } try { if (M.rests) M.rests.saiu(); } catch (e) { /* nada */ } try { if (M.roupas) M.roupas.saiu(); } catch (e) { /* nada */ } try { if (M.salao) M.salao.saiu(); } catch (e) { /* nada */ } try { if (M.comp) M.comp.sairLugar(); } catch (e) { /* nada */ } M.junto = null; try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }
     function devMudou() { M.erro = false; M.tLento = 0; }
     return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { api, posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
   }
