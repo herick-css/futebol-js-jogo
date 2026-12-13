@@ -3785,6 +3785,7 @@
       return;
     }
     A.estado = null;
+    if (parPresenteado('lucia')) { if (!A.oculto) { sumirV(A); A.andando = false; } return; }   // (8.0.15) o café dela agora é na cidade grande: não vem mais para a cafeteria daqui
     const R = rotaLucia(), h = S.dados.hora; if (!R) { if (!A.oculto) sumirV(A); return; }
     let k = -1, ida = true; const t0 = H_LUCIA_CHEGA - R.dur;
     if (h >= t0 && h < H_LUCIA_CHEGA) k = (h - t0) / R.dur;
@@ -5395,12 +5396,14 @@
       if (mercadoJs && p.tipo === 'vaga') continue;
       if (comFluxo && (p.tipo === 'senta' || (P.nome === 'supermercado' && p.tipo === 'vaga'))) { if (p.area) areaCli.push(p.area); continue; }
       if (p.marca === 'lucia' && !luciaNoCafe()) continue;              // a Lúcia só está lá das 7h50 às 20h
-      const A = p.marca === 'lucia' ? criarLucia(S.f2) : p.marca === 'farma' ? criarNPCFixo(apFixa(9123, 'F'), true, 0, ['#f4f6f8', '#2f6f9a', '#f4f6f8', '#1f9a4d']) : criarPessoa(S.f2, rnd, !!p.fem); A.tipo = p.tipo; A.area = p.area;
+      const subL = p.marca === 'lucia' && parPresenteado('lucia');      // (8.0.15) a Lúcia ganhou o café dela na cidade grande: a Bia atende no lugar dela
+      const A = subL ? criarSubst('lucia', 3, ['#f4efe4', '#6a3a1f', '#f4efe4', '#3a2a1e']) : p.marca === 'lucia' ? criarLucia(S.f2) : p.marca === 'farma' ? criarNPCFixo(apFixa(9123, 'F'), true, 0, ['#f4f6f8', '#2f6f9a', '#f4f6f8', '#1f9a4d']) : criarPessoa(S.f2, rnd, !!p.fem); A.tipo = p.tipo; A.area = p.area;
       if (p.marca === 'farma') { S.farma = A; S.falantesExtra = S.falantesExtra || {}; S.falantesExtra.farma = { A, nome: T('Dra. Rita'), voz: 0 }; }   // (7.1.19) a farmacêutica do hospital
       if (p.tipo === 'senta') { const a = idx[p.assento]; if (!a) continue; A.sentado = true; A.x = a.x; A.z = a.z; A.assento = a.h; A.yaw = A.yawAlvo = a.yaw; a.ocupado = A; }
       else if (p.tipo === 'vaga') { const a = p.area; A.x = (a.x0 + a.x1) / 2 + (rnd() - 0.5) * 2; A.z = (a.z0 + a.z1) / 2 + (rnd() - 0.5) * 2; }
       else { A.x = p.x; A.z = p.z; A.yaw = A.yawAlvo = p.yaw || 0; }
       if (p.marca === 'lucia') S.lucia = A;    // a moça do caixa da cafeteria é a Lúcia Alves (ver falarComLucia)
+      if (subL) { S.luciaSubst = true; S.falantesExtra.lucia = S.falantesExtra.subst_lucia; }   // (8.0.15) as falas de balcão (café, bolo) saem com o nome da Bia
       S.npcs.push(A);
     }
     const enc = encontroAgora(P.nome) ? reservarMesaEncontro(P.nome) : null;   // encontro com a Lúcia: a mesa dela fica reservada
@@ -5607,6 +5610,7 @@
     const g = S.grupo; scene.remove(g);
     g.traverse((o) => { if (o.geometry && o.geometry !== SHADOW_GEO) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (m && m !== MAT && m !== MAT_CORES && m !== SHADOW_MAT && m !== MAT_PRE && m !== S.matSombra) { if (m.map) m.map.dispose(); m.dispose(); } });
     Object.assign(S, { col: F.col, circ: F.circ, pisos: F.pisos, assentos: F.assentos, npcs: F.npcs, conversas: F.conversas, camBox: F.camBox, oclusores: F.oclusores, grupo: F.grupo });
+    if (S.luciaSubst) { S.luciaSubst = false; if (S.falantesExtra) { delete S.falantesExtra.lucia; delete S.falantesExtra.subst_lucia; } }   // (8.0.15) a Bia fica na cafeteria
     S.dentro = null; S.fora = null; S.fluxo = null; S.lucia = null; S.cenaConf = false; S.comeBoloJog = null; J.esperaPedido = false; S.grupoCidade.visible = true; S.setaAlvo = F.seta; if (S.bola) S.bola.jx = null;   // S.lucia só existe dentro da cafeteria; já foi descartada junto do grupo acima
     const P = F.porta; J.x = P.x + Math.cos(P.sai) * 0.4; J.z = P.z - Math.sin(P.sai) * 0.4; J.yaw = J.yawAlvo = P.sai; J.y = altura(J.x, J.z);
     if (P.nome) abrirPorta(P.nome, 1.2);                                // (7.6.0) saindo: a porta abre para ele passar (mesmo depois de fechar)
@@ -6172,9 +6176,131 @@
     S.dados.fakes = (S.dados.fakes || 0) + valor; gravar('chegada');
     return valor * 2;
   }
+  // (8.0.15) O PRESENTE DO PAR MUDA A CIDADEZINHA: quem mora com o jogador na cidade grande e ganhou o negócio dele (a imobiliária:
+  //   metro.imoveis[].par) deixa o comércio daqui. No lugar dele fica um SUBSTITUTO genérico que faz o mesmo serviço e tem 6 falas:
+  //   a cafeteria (Lúcia), a Forno a Lenha (Carla: o folguista vira fixo), o mercadinho (Cadu) e a enfermaria do hospital (Rosa).
+  //   João (a rádio) e Júlia (a escola) trabalham onde o jogador não entra: só deixam de ir.
+  const parPresenteado = (id) => { const m = S && S.dados && S.dados.metro; return !!(m && Array.isArray(m.imoveis) && m.imoveis.some((im) => im && im.par === id)); };
+  const SUBST = {
+    lucia: { nome: 'Bia', seed: 4417, fem: true, falas: ['A Lúcia agora tem o café dela na cidade grande, né? Ela me deixou a receita do bolo de milho. Quase igual.', 'Eu sou a Bia. Fiquei no lugar da Lúcia. Pressão, viu? O povo pergunta dela todo dia.', 'Café passado na hora? Sai já! Só não me pede o de cenoura, esse só a Lúcia acerta.', 'Ela liga de vez em quando para saber se a máquina de café ainda está viva. Está, por pouco.', 'Manda um beijo para a Lúcia! Diz que a cafeteria tá de pé.', 'Movimento bom hoje. Senta onde quiser, eu já levo.'] },
+    carla: { nome: 'Davi', seed: 4423, fem: false, falas: ['Eu sou o Davi, o pizzaiolo agora. A Carla deixou o caderno de receitas comigo. Só uma cópia, ela ficou com o original.', 'O forno a lenha é bravo. A Carla fazia parecer fácil.', 'O povo ainda pede a de morango com chocolate da Carla. Eu tento!', 'Fala para a Carla que a massa tá descansando as horas certinhas. Ela vai perguntar.', 'Pizza saindo! Se demorar, a culpa é da lenha molhada.', 'O seu Mário diz que eu tô melhorando. Eu acho que ele só tá sendo educado.'] },
+    cadu: { nome: 'Wesley', seed: 4431, fem: false, falas: ['Eu sou o Wesley, entrei no lugar do Cadu. Ele deixou um caderno com tudo anotado. Tudo mesmo.', 'O Cadu organizava as gôndolas por cor. Eu tô tentando manter.', 'O seu Raimundo vive falando do mercado que o Cadu abriu na cidade grande. Todo orgulhoso.', 'Precisando de alguma coisa, é só falar. Se eu não souber, eu olho no caderno do Cadu.', 'Hoje chegou mercadoria nova. Já tá tudo no lugar. Quase tudo.', 'Manda um abraço para o Cadu! Fala que o estoque bateu certinho.'] },
+    rosa: { nome: 'Celina', seed: 4441, fem: true, falas: ['Eu sou a Celina, enfermeira. Entrei no plantão da Rosa quando ela abriu o espaço dela na cidade grande.', 'A Rosa deixou um bilhete para cada paciente. Tem senhorinha que guarda até hoje.', 'Pressão medida, soro trocado, tudo certo por aqui.', 'Os pacientes perguntam da Rosa. Ela conversava com todo mundo, né?', 'Se cuida, hein? Água, sono e nada de exagero.', 'Fala para a Rosa que a enfermaria tá em ordem. Ela vai gostar de saber.'] },
+  };
+  Object.assign(TRAD_CD, {
+    'A Lúcia agora tem o café dela na cidade grande, né? Ela me deixou a receita do bolo de milho. Quase igual.': ['Lúcia has her own café in the big city now, right? She left me the corn cake recipe. Almost the same.', 'Lúcia ahora tiene su café en la gran ciudad, ¿no? Me dejó la receta del bizcocho de maíz. Casi igual.', 'Lúcia adesso ha il suo caffè nella grande città, vero? Mi ha lasciato la ricetta della torta di mais. Quasi uguale.', 'Lúcia a son propre café dans la grande ville maintenant, non ? Elle m’a laissé la recette du gâteau de maïs. Presque pareil.'],
+    'Eu sou a Bia. Fiquei no lugar da Lúcia. Pressão, viu? O povo pergunta dela todo dia.': ['I’m Bia. I took Lúcia’s place. Talk about pressure! People ask about her every day.', 'Soy Bia. Me quedé en el lugar de Lúcia. ¡Qué presión! La gente pregunta por ella todos los días.', 'Sono Bia. Ho preso il posto di Lúcia. Che pressione! La gente chiede di lei ogni giorno.', 'Je suis Bia. J’ai pris la place de Lúcia. Quelle pression ! Les gens demandent de ses nouvelles tous les jours.'],
+    'Café passado na hora? Sai já! Só não me pede o de cenoura, esse só a Lúcia acerta.': ['Fresh coffee? Coming right up! Just don’t ask for the carrot cake, only Lúcia gets that one right.', '¿Café recién hecho? ¡Ya sale! Solo no me pidas el de zanahoria, ese solo le sale a Lúcia.', 'Caffè appena fatto? Arriva subito! Solo non chiedermi la torta di carote, quella la azzecca solo Lúcia.', 'Un café tout frais ? Ça arrive ! Ne me demande juste pas le gâteau aux carottes, il n’y a que Lúcia qui le réussit.'],
+    'Ela liga de vez em quando para saber se a máquina de café ainda está viva. Está, por pouco.': ['She calls now and then to check the coffee machine is still alive. It is, barely.', 'Llama de vez en cuando para saber si la cafetera sigue viva. Lo está, apenas.', 'Chiama ogni tanto per sapere se la macchina del caffè è ancora viva. Lo è, a malapena.', 'Elle appelle de temps en temps pour savoir si la machine à café est encore en vie. Elle l’est, à peine.'],
+    'Manda um beijo para a Lúcia! Diz que a cafeteria tá de pé.': ['Send Lúcia a kiss from me! Tell her the café is still standing.', '¡Mándale un beso a Lúcia! Dile que la cafetería sigue en pie.', 'Manda un bacio a Lúcia! Dille che il caffè è ancora in piedi.', 'Fais un bisou à Lúcia de ma part ! Dis-lui que le café tient toujours debout.'],
+    'Movimento bom hoje. Senta onde quiser, eu já levo.': ['Busy day today. Sit wherever you like, I’ll bring it over.', 'Buen movimiento hoy. Siéntate donde quieras, ya te lo llevo.', 'Bel movimento oggi. Siediti dove vuoi, te lo porto io.', 'Bonne affluence aujourd’hui. Assieds-toi où tu veux, je te l’apporte.'],
+    'Eu sou o Davi, o pizzaiolo agora. A Carla deixou o caderno de receitas comigo. Só uma cópia, ela ficou com o original.': ['I’m Davi, the pizza maker now. Carla left the recipe notebook with me. Just a copy, she kept the original.', 'Soy Davi, ahora el pizzero. Carla me dejó el cuaderno de recetas. Solo una copia, ella se quedó con el original.', 'Sono Davi, adesso il pizzaiolo. Carla mi ha lasciato il quaderno delle ricette. Solo una copia, l’originale l’ha tenuto lei.', 'Je suis Davi, le pizzaïolo maintenant. Carla m’a laissé le carnet de recettes. Juste une copie, elle a gardé l’original.'],
+    'O forno a lenha é bravo. A Carla fazia parecer fácil.': ['The wood oven is tough. Carla made it look easy.', 'El horno de leña es bravo. Carla lo hacía parecer fácil.', 'Il forno a legna è tosto. Carla lo faceva sembrare facile.', 'Le four à bois est coriace. Carla faisait paraître ça facile.'],
+    'O povo ainda pede a de morango com chocolate da Carla. Eu tento!': ['People still order Carla’s strawberry and chocolate one. I try!', 'La gente todavía pide la de fresa con chocolate de Carla. ¡Lo intento!', 'La gente chiede ancora quella fragola e cioccolato di Carla. Ci provo!', 'Les gens demandent encore la fraise-chocolat de Carla. J’essaie !'],
+    'Fala para a Carla que a massa tá descansando as horas certinhas. Ela vai perguntar.': ['Tell Carla the dough is resting for the exact hours. She’ll ask.', 'Dile a Carla que la masa reposa las horas justas. Va a preguntar.', 'Di’ a Carla che l’impasto riposa le ore giuste. Lo chiederà.', 'Dis à Carla que la pâte repose le nombre d’heures exact. Elle va demander.'],
+    'Pizza saindo! Se demorar, a culpa é da lenha molhada.': ['Pizza coming out! If it’s late, blame the wet firewood.', '¡Sale pizza! Si tarda, la culpa es de la leña mojada.', 'Pizza in uscita! Se tarda, è colpa della legna bagnata.', 'Pizza qui sort ! Si ça traîne, c’est la faute du bois mouillé.'],
+    'O seu Mário diz que eu tô melhorando. Eu acho que ele só tá sendo educado.': ['Mr. Mário says I’m getting better. I think he’s just being polite.', 'Don Mário dice que estoy mejorando. Creo que solo está siendo amable.', 'Il signor Mário dice che sto migliorando. Credo che sia solo gentile.', 'Monsieur Mário dit que je m’améliore. Je crois qu’il est juste poli.'],
+    'Eu sou o Wesley, entrei no lugar do Cadu. Ele deixou um caderno com tudo anotado. Tudo mesmo.': ['I’m Wesley, I took Cadu’s place. He left a notebook with everything written down. And I mean everything.', 'Soy Wesley, entré en el lugar de Cadu. Dejó un cuaderno con todo anotado. Todo de verdad.', 'Sono Wesley, ho preso il posto di Cadu. Ha lasciato un quaderno con tutto annotato. Proprio tutto.', 'Je suis Wesley, j’ai pris la place de Cadu. Il a laissé un carnet où tout est noté. Vraiment tout.'],
+    'O Cadu organizava as gôndolas por cor. Eu tô tentando manter.': ['Cadu sorted the shelves by color. I’m trying to keep it up.', 'Cadu ordenaba las góndolas por color. Estoy intentando mantenerlo.', 'Cadu sistemava gli scaffali per colore. Sto cercando di mantenerlo.', 'Cadu rangeait les rayons par couleur. J’essaie de continuer.'],
+    'O seu Raimundo vive falando do mercado que o Cadu abriu na cidade grande. Todo orgulhoso.': ['Mr. Raimundo keeps talking about the market Cadu opened in the big city. So proud.', 'Don Raimundo vive hablando del mercado que Cadu abrió en la gran ciudad. Todo orgulloso.', 'Il signor Raimundo parla sempre del negozio che Cadu ha aperto nella grande città. Orgogliosissimo.', 'Monsieur Raimundo n’arrête pas de parler de l’épicerie que Cadu a ouverte dans la grande ville. Tout fier.'],
+    'Precisando de alguma coisa, é só falar. Se eu não souber, eu olho no caderno do Cadu.': ['If you need anything, just ask. If I don’t know, I check Cadu’s notebook.', 'Si necesitas algo, solo dime. Si no sé, miro el cuaderno de Cadu.', 'Se ti serve qualcosa, chiedi pure. Se non lo so, guardo il quaderno di Cadu.', 'Si tu as besoin de quelque chose, demande. Si je ne sais pas, je regarde le carnet de Cadu.'],
+    'Hoje chegou mercadoria nova. Já tá tudo no lugar. Quase tudo.': ['New stock arrived today. Everything’s already in place. Almost everything.', 'Hoy llegó mercadería nueva. Ya está todo en su lugar. Casi todo.', 'Oggi è arrivata merce nuova. È già tutto al suo posto. Quasi tutto.', 'Une nouvelle livraison est arrivée aujourd’hui. Tout est déjà rangé. Presque tout.'],
+    'Manda um abraço para o Cadu! Fala que o estoque bateu certinho.': ['Give Cadu a hug from me! Tell him the stock count matched exactly.', '¡Mándale un abrazo a Cadu! Dile que el inventario cuadró justito.', 'Salutami Cadu! Digli che l’inventario tornava alla perfezione.', 'Embrasse Cadu de ma part ! Dis-lui que l’inventaire tombait juste.'],
+    'Eu sou a Celina, enfermeira. Entrei no plantão da Rosa quando ela abriu o espaço dela na cidade grande.': ['I’m Celina, a nurse. I took over Rosa’s shifts when she opened her own place in the big city.', 'Soy Celina, enfermera. Tomé los turnos de Rosa cuando ella abrió su espacio en la gran ciudad.', 'Sono Celina, infermiera. Ho preso i turni di Rosa quando ha aperto il suo spazio nella grande città.', 'Je suis Celina, infirmière. J’ai repris les gardes de Rosa quand elle a ouvert son espace dans la grande ville.'],
+    'A Rosa deixou um bilhete para cada paciente. Tem senhorinha que guarda até hoje.': ['Rosa left a note for every patient. Some of the old ladies still keep theirs.', 'Rosa dejó una notita para cada paciente. Hay señoras que la guardan hasta hoy.', 'Rosa ha lasciato un biglietto a ogni paziente. Certe signore lo conservano ancora.', 'Rosa a laissé un mot à chaque patient. Certaines petites dames le gardent encore.'],
+    'Pressão medida, soro trocado, tudo certo por aqui.': ['Blood pressure checked, drip changed, all good here.', 'Presión medida, suero cambiado, todo bien por aquí.', 'Pressione misurata, flebo cambiata, tutto a posto qui.', 'Tension prise, perfusion changée, tout va bien ici.'],
+    'Os pacientes perguntam da Rosa. Ela conversava com todo mundo, né?': ['The patients ask about Rosa. She used to chat with everyone, right?', 'Los pacientes preguntan por Rosa. Ella charlaba con todo el mundo, ¿no?', 'I pazienti chiedono di Rosa. Parlava con tutti, vero?', 'Les patients demandent des nouvelles de Rosa. Elle bavardait avec tout le monde, non ?'],
+    'Se cuida, hein? Água, sono e nada de exagero.': ['Take care, okay? Water, sleep and no overdoing it.', 'Cuídate, ¿eh? Agua, sueño y nada de excesos.', 'Abbi cura di te, eh? Acqua, sonno e niente esagerazioni.', 'Prends soin de toi, hein ? De l’eau, du sommeil et pas d’excès.'],
+    'Fala para a Rosa que a enfermaria tá em ordem. Ela vai gostar de saber.': ['Tell Rosa the ward is in order. She’ll be glad to hear it.', 'Dile a Rosa que la enfermería está en orden. Le va a gustar saberlo.', 'Di’ a Rosa che l’infermeria è in ordine. Le farà piacere saperlo.', 'Dis à Rosa que l’infirmerie est en ordre. Ça lui fera plaisir.'],
+    'Falar com {0}': ['Talk to {0}', 'Hablar con {0}', 'Parla con {0}', 'Parler à {0}'],
+  });
+  // uma fala do substituto (não repete a última)
+  function falaSubst(id) { const Q = SUBST[id]; if (!Q) return ''; S.ultSubst = S.ultSubst || {}; let k = Math.floor(Math.random() * Q.falas.length); if (k === S.ultSubst[id]) k = (k + 1) % Q.falas.length; S.ultSubst[id] = k; return T(Q.falas[k]); }
+  // o boneco do substituto (sempre o mesmo para cada lugar). Quem chama põe no S.npcs (o criarNPCFixo já punha: tirado para não ficar duas vezes)
+  function criarSubst(id, roupa, cores) { const Q = SUBST[id]; if (!Q) return null; const A = criarNPCFixo(apFixa(Q.seed, Q.fem ? 'F' : 'M'), Q.fem, roupa == null ? Q.seed % 20 : roupa, cores); A.subst = id; { const i = S.npcs.lastIndexOf(A); if (i >= 0) S.npcs.splice(i, 1); } S.falantesExtra = S.falantesExtra || {}; S.falantesExtra['subst_' + id] = { A, nome: Q.nome, voz: Q.fem ? 0 : 3 }; return A; }
+  async function falarSubst(id) { const Q = SUBST[id]; if (!Q) return; await fala('subst_' + id, falaSubst(id)); Dialogo.esconder(); }
+  // (8.0.15) O BALÃO NA CABEÇA: a fala solta que NÃO para o jogo fica em cima da cabeça de quem fala e segue o boneco a cada quadro (a
+  //   posição 3D da cabeça projetada na câmera), com a pontinha para baixo. Sem boneco (ou fora da tela) fica no alto, no meio. Um balão
+  //   por vez (#cpFala). z-index 17: acima da HUD (a da pesca escondia a fala antiga no alto da tela) e abaixo dos painéis (18 ou mais).
+  //   balao(A, nome, txt, { seg, gesto, parar }) · parar() = true faz o balão sair na hora (um painel abriu por cima) · calarBalao()
+  const BalaoMundo = (() => {
+    const B = { el: null, quem: null, raf: 0, tm: 0, v: null, v2: null, parar: null };
+    function css() {
+      if (document.getElementById('cpCss')) return; const st = document.createElement('style'); st.id = 'cpCss';
+      // (8.0.15, pedido do Herick) balão PIXELADO: branco, borda preta em degraus (box-shadow de 3 px), faixa cinza embaixo, letra pequena
+      //   de pixel; a caudinha (um SVG de 5 x 4 pixels) aponta para quem fala: embaixo, ou em cima quando o balão desce para não cobrir a HUD
+      st.textContent = '#cpFala{position:fixed;left:0;top:0;z-index:17;width:max-content;max-width:min(240px,calc(100vw - 24px));box-sizing:border-box;padding:4px 7px 6px;background:#fff;color:#111;font:700 11px/1.3 var(--font-display,monospace);letter-spacing:.02em;pointer-events:none;transition:opacity .25s;will-change:transform;image-rendering:pixelated;'
+        + 'box-shadow:0 -3px 0 0 #111,0 3px 0 0 #111,-3px 0 0 0 #111,3px 0 0 0 #111,inset 0 -3px 0 0 #d4d4d4,0 6px 0 0 rgba(0,0,0,.28)}'
+        + '#cpFala b{display:block;font:700 9px/1.2 var(--font-display,monospace);letter-spacing:.06em;text-transform:uppercase;color:#5a4a1a;margin-bottom:1px}#cpFala.some{opacity:0}'
+        + '#cpFala.cab:after{content:"";position:absolute;width:15px;height:12px;left:calc(50% - 4px + var(--bx,0px));bottom:-14px;background:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 5 4\' shape-rendering=\'crispEdges\'%3E%3Cpath fill=\'%23111\' d=\'M0 0h1v4H0zM4 0h1v1H4zM3 1h1v1H3zM2 2h1v1H2zM1 3h1v1H1z\'/%3E%3Cpath fill=\'%23fff\' d=\'M1 0h3v1H1zM1 1h2v1H1zM1 2h1v1H1z\'/%3E%3C/svg%3E") no-repeat;background-size:15px 12px;image-rendering:pixelated}'
+        + '#cpFala.cab.dir:after{transform:scaleX(-1);left:calc(50% - 11px + var(--bx,0px))}'
+        + '#cpFala.cab.baixo:after{bottom:auto;top:-14px;transform:scaleY(-1)}#cpFala.cab.baixo.dir:after{transform:scale(-1,-1)}'
+        + '#cpFala.cab.sem:after{display:none}#cpFala.cab.ladoE:after{bottom:auto;left:-14px;top:var(--by,8px);transform:rotate(90deg)}#cpFala.cab.ladoD:after{bottom:auto;left:auto;right:-14px;top:var(--by,8px);transform:rotate(-90deg)}#cpFala.topo{max-width:min(420px,calc(100vw - 24px))}'
+        + '@media (max-height:420px){#cpFala{font-size:10px;max-width:min(220px,calc(100vw - 24px))}}';
+      document.head.appendChild(st);
+    }
+    // (8.0.15, revisor de HUD) o balão não cobre a HUD da metade de cima (o recado e a barra de tensão da pesca, o relógio, o PULAR CENA,
+    //   o minigame da academia): os retângulos dela são lidos a cada 0,5 s; se o balão cruzar um, sobe para cima dele (se couber) ou desce
+    const HUD_SEL = '#raizJogo > *, #pmHud > *, #mtHud > *, #amMini > *, #hud > *';
+    function hudRets(H) {
+      const t = performance.now(); if (B.rets && t - B.tRets < 500) return B.rets; B.tRets = t; const L = [];
+      for (const e of document.querySelectorAll(HUD_SEL)) {
+        if (e === B.el || e.id === 'cpFala' || e.tagName === 'CANVAS' || e.id === 'pmHud' || e.id === 'mtHud' || e.id === 'hud' || e.id === 'amMini' || e.id === 'dialogo' || e.id === 'escolha' || e.id === 'game') continue;
+        const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.height > H * 0.6 || r.top > H * 0.55) continue;
+        const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.3 || cs.pointerEvents === 'none' && r.width > 0.9 * (window.innerWidth || 960)) continue;
+        L.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]);
+      }
+      return (B.rets = L);
+    }
+    function desviar(x, y, w, h, H) {
+      const L = hudRets(H);
+      for (let volta = 0; volta < 4; volta++) {
+        const r = L.find((q) => x < q[2] && x + w > q[0] && y < q[3] && y + h > q[1]); if (!r) break;
+        const cima = r[1] - h - 2; y = cima >= 54 && volta < 2 ? cima : r[3] + 2;
+      }
+      return Math.min(y, H - h - 70);
+    }
+    function lugar() {
+      const el = B.el, W = window.innerWidth || 960, H = window.innerHeight || 540, r = B.quem && B.quem.m && B.quem.m.raiz;
+      if (B.w == null || B.W !== W) { B.w = el.offsetWidth; B.h = el.offsetHeight; B.W = W; }   // (o tamanho só é relido quando o texto, o modo ou a janela mudam: ler a cada quadro forçava o layout)
+      const w = B.w, h = B.h;
+      if (camera && r && r.visible !== false) {
+        const v = B.v || (B.v = new THREE.Vector3()); r.updateWorldMatrix(true, false); v.setFromMatrixPosition(r.matrixWorld); v.y += 2.05 * (r.scale.y || 1); v.project(camera);
+        if (v.z < 1 && Math.abs(v.x) < 1.3 && Math.abs(v.y) < 1.3) {
+          const cx = (v.x + 1) / 2 * W, cy = (1 - v.y) / 2 * H, yc = Math.max(54, Math.min(H - h - 70, cy - h - 12)); let x = Math.max(8, Math.min(W - w - 8, cx - w / 2)), y = desviar(x, yc, w, h, H), cauda = 'cab';
+          // (revisor de HUD) a HUD empurrou o balão para baixo: ele iria tapar a cabeça e a cauda apontaria para a HUD. Vai para o lado da cabeça
+          //   (o lado com mais espaço), abaixo da HUD, sem cauda. Cabeça acima da tela (o balão preso no alto): a cauda vira para cima.
+          if (y > yc + 1) {
+            // o lado: o que não cobre o jogador (a cabeça dele na tela) e tem espaço; a cauda sai da borda voltada para quem fala
+            let jx = null; const rj = S && S.jog && S.jog !== B.quem && S.jog.m && S.jog.m.raiz; if (rj && B.v2 !== undefined) { const u = B.v2 || (B.v2 = new THREE.Vector3()); rj.updateWorldMatrix(true, false); u.setFromMatrixPosition(rj.matrixWorld); u.y += 1.85; u.project(camera); if (u.z < 1) jx = (u.x + 1) / 2 * W; }
+            const xe = Math.max(8, cx - w - 30), xd = Math.min(W - w - 8, cx + 30), cobre = (xx) => jx != null && jx > xx - 20 && jx < xx + w + 20;
+            const proprio = (xx) => cx > xx - 4 && cx < xx + w + 4, nota = (xx) => (proprio(xx) ? 2 : 0) + (cobre(xx) ? 1 : 0), vaiDir = nota(xd) < nota(xe) ? true : nota(xe) < nota(xd) ? false : cx <= W / 2;   // (quem fala precisa aparecer mais que o jogador)
+            x = vaiDir ? xd : xe; y = desviar(x, yc, w, h, H); cauda = cx > x - 4 && cx < x + w + 4 ? 'sem' : vaiDir ? 'ladoE' : 'ladoD';   // (preso na borda da tela por cima da própria cabeça: sem cauda)
+          }
+          else if (yc > cy - h - 11) cauda = cy < yc ? 'baixo' : 'sem';
+          if (B.modo !== 'cab') { B.modo = 'cab'; el.classList.add('cab'); el.classList.remove('topo'); B.w = null; } const bx = Math.max(-w / 2 + 14, Math.min(w / 2 - 14, cx - (x + w / 2))), baixo = cauda === 'baixo', dir = bx > 0; if (B.cauda !== cauda) { B.cauda = cauda; el.classList.toggle('sem', cauda === 'sem'); el.classList.toggle('ladoE', cauda === 'ladoE'); el.classList.toggle('ladoD', cauda === 'ladoD'); el.style.setProperty('--by', Math.round(Math.max(6, Math.min(h - 18, cy - y - 6))) + 'px'); } else if (cauda === 'ladoE' || cauda === 'ladoD') el.style.setProperty('--by', Math.round(Math.max(6, Math.min(h - 18, cy - y - 6))) + 'px'); el.style.setProperty('--bx', bx.toFixed(0) + 'px'); if (B.baixo !== baixo) { B.baixo = baixo; el.classList.toggle('baixo', baixo); } if (B.dir !== dir) { B.dir = dir; el.classList.toggle('dir', dir); }
+          el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)'; return;
+        }
+      }
+      if (B.modo !== 'topo') { B.modo = 'topo'; el.classList.remove('cab'); el.classList.add('topo'); B.w = null; } el.style.transform = 'translate(' + Math.round((W - w) / 2) + 'px,' + Math.round(desviar((W - w) / 2, 64, w, h, H)) + 'px)';
+    }
+    function calar() { cancelAnimationFrame(B.raf); clearTimeout(B.tm); if (B.quem) B.quem.fala = false; B.quem = null; B.parar = null; if (B.el) B.el.remove(); B.el = null; }
+    function mostrar(A, nome, txt, o) {
+      if (!txt) return ''; o = o || {}; css();
+      let el = document.getElementById('cpFala'); if (!el) { el = document.createElement('div'); el.id = 'cpFala'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); (document.getElementById('raizJogo') || document.body).appendChild(el); }
+      if (B.quem && B.quem !== A) B.quem.fala = false;
+      B.el = el; B.quem = A || null; B.parar = o.parar || null; B.w = null; B.rets = null; B.baixo = el.classList.contains('baixo'); B.dir = el.classList.contains('dir'); B.cauda = null; B.modo = el.classList.contains('cab') ? 'cab' : el.classList.contains('topo') ? 'topo' : ''; el.innerHTML = ''; const b = document.createElement('b'); b.textContent = nome || ''; el.appendChild(b); el.appendChild(document.createTextNode(txt)); el.classList.remove('some');
+      if (A && o.gesto) A.fala = true;
+      cancelAnimationFrame(B.raf); const passo = () => { if (!el.isConnected || B.el !== el) return; if (B.parar && B.parar()) { calar(); return; } lugar(); B.raf = requestAnimationFrame(passo); }; passo();
+      const seg = o.seg || Math.max(3, Math.min(6.5, 2.2 + txt.length * 0.045));
+      clearTimeout(B.tm); B.tm = setTimeout(() => { el.classList.add('some'); if (A) A.fala = false; setTimeout(() => { if (B.el === el && el.classList.contains('some')) calar(); }, 300); }, seg * 1000);
+      return txt;
+    }
+    return { mostrar, calar, falando: () => !!B.el };
+  })();
   function apiMercado() {
     return {
-      S: () => S, UI: () => UI, historia: () => API.historia, fala, aviso, esperar, preto, liberar, gravar, som,
+      S: () => S, UI: () => UI, historia: () => API.historia, fala, aviso, esperar, preto, liberar, gravar, som, balao: BalaoMundo.mostrar, calarBalao: BalaoMundo.calar, parPresenteado, falaSubst, criarSubst, falarSubst, nomeSubst: (id) => (SUBST[id] ? SUBST[id].nome : ''), rotSubst: (id) => (SUBST[id] ? Tf('Falar com {0}', SUBST[id].nome) : ''),   // (8.0.15) o balão na cabeça e o substituto de quem ganhou o negócio
       somDinheiro, ganhoNaTela, mostrarDinheiro, somCaixa: () => SomCafe.caixa(), criarPessoa, atorDe, poseAtor, seguir, livreNPC, descartarPessoa,
       guardar, Geo, MAT, texCanvas, fmtHora, H_POR_S, sairDoLugar, diaSemana, nomeJog, empregoEscolhido, levantar,
       fimDeSemana, fut,                                                  // regras: sem trabalho no fim de semana; futebol
@@ -7261,6 +7387,12 @@
   async function falarComLucia() {
     const d = S.dados, L = S.lucia, J = S.jog;
     if (L) L.yawAlvo = Math.atan2(-(J.z - L.z), J.x - L.x);
+    if (S.luciaSubst) {                                                 // (8.0.15) a Bia, no lugar da Lúcia: o café, o bolo e as 6 falas dela
+      const ops = [['cafe', T('Comprar um café')]]; if (d.confeitaria) ops.push(['bolo', T('Comprar um bolo')]); ops.push(['papo', T('Conversar')], ['tchau', T('Tchau')]);
+      const r = await Escolha.mostrar(T('Oi! O que vai ser hoje?'), ops.map((o) => o[1])); Dialogo.esconder(); const op = (ops[r] || [])[0];
+      if (op === 'cafe') await comprarCafe(); else if (op === 'bolo') await comprarBolo(); else if (op === 'papo') await falarSubst('lucia');
+      return;
+    }
     const funcionario = empregoEscolhido() === 'cafeteria';
     if (funcionario) {
       if (!d.luciaApresentou) {
@@ -8085,7 +8217,7 @@
     D.extras.push({ x: cx, z: zf + 0.85, r: 1.35, txt: 'Confeitaria da Lúcia', acao: 'bolo' });
     D.confeitaria = true;
   }
-  const confeitariaPendente = () => !!S.dentro && S.dentro.nome === 'cafeteria' && !S.dados.confeitaria && !!S.lucia && !S.lucia.oculto && cafeAberto() && !S.turno && !S.encontroRodando && Amizade.valor('lucia') >= 100;
+  const confeitariaPendente = () => !!S.dentro && S.dentro.nome === 'cafeteria' && !S.dados.confeitaria && !!S.lucia && !S.luciaSubst && !S.lucia.oculto && cafeAberto() && !S.turno && !S.encontroRodando && Amizade.valor('lucia') >= 100;
   // a cena da inauguração (entrarEm chama logo que ele entra na cafeteria)
   async function cenaConfeitaria() {
     const d = S.dados, J = S.jog, L = S.lucia; if (!L) return;
@@ -9018,7 +9150,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     UI.hud.hidden = false; if (pop) { UI.grana.classList.remove('pop'); void UI.grana.offsetWidth; UI.grana.classList.add('pop'); }
   }
   function liberar() { S.modo = 'livre'; UI.ctl.hidden = false; UI.arrasto.hidden = false; UI.esq.hidden = false; }
-  async function sair() { UI.ctl.hidden = true; UI.arrasto.hidden = true; UI.mapa.hidden = true; UI.seta.hidden = true; aviso(''); gravar(S.dados.ponto || 'chegada'); await preto(true, 700); if (S && S.fimRes) S.fimRes(); }
+  async function sair() { BalaoMundo.calar(); UI.ctl.hidden = true; UI.arrasto.hidden = true; UI.mapa.hidden = true; UI.seta.hidden = true; aviso(''); gravar(S.dados.ponto || 'chegada'); await preto(true, 700); if (S && S.fimRes) S.fimRes(); }
 
   // ------------------------------------------------------------------ save
   function gravarSlot(d) {

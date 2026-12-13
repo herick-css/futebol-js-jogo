@@ -1747,10 +1747,11 @@
     }
     // o Cadu pescando sozinho: espera → fisga → puxa → pega (balde) ou escapa → lança de novo
     function novoLanceCadu(cp, ja) { cp.bx = LUGAR_CADU.x + rnd(-1.6, 1.6); cp.bz = LUGAR_CADU.z + rnd(5, 8); cp.e = ja ? 'espera' : 'lanca'; cp.t = ja ? rnd(6, 25) : 1.3; }
-    function falaCadu(txt) {                                             // comentário curto do Cadu: no minigame vai para o recado; na rua, aviso (só de perto)
-      if (P.mg) { if (!P.mg.ocupado) msgMg(tr('Cadu') + ': ' + txt, 3); return; }
-      const s = S(), C = P.cadu; if (s.modo !== 'livre' || !C || Math.hypot(s.jog.x - C.x, s.jog.z - C.z) > 14) return;
-      aviso(tr('Cadu') + ': ' + txt, 3);
+    function falaCadu(txt, seg) {                                        // comentário curto do Cadu: (8.0.15) num balão em cima da cabeça dele (api.balao); sem balão, o recado / aviso de antes
+      const s = S(), C = P.cadu, perto = C && !C.oculto && Math.hypot(s.jog.x - C.x, s.jog.z - C.z) <= 14;
+      if (P.mg) { if (P.mg.ocupado) return; if (perto && api.balao) api.balao(C, tr('Cadu'), txt, { seg: seg || 3 }); else msgMg(tr('Cadu') + ': ' + txt, seg || 3); return; }
+      if (s.modo !== 'livre' || !perto) return;
+      if (api.balao) api.balao(C, tr('Cadu'), txt, { seg: seg || 3 }); else aviso(tr('Cadu') + ': ' + txt, seg || 3);
     }
     function tickCaduLago(dt) {
       const s = S(), C = P.cadu, cp = P.cp; if (!C || !cp) return;
@@ -1760,7 +1761,7 @@
         P.balde.visible = true; cp.vara.raiz.visible = true; novoLanceCadu(cp, true); cp.boia.visible = true;
       } else if (!deve && !C.oculto) {
         api.sumirV(C); cp.vara.raiz.visible = false; cp.boia.visible = false; cp.linha.visible = false; P.balde.visible = false; tirarPeixeCadu(cp);
-        if (P.mg && P.mg.comCadu && (caduMod() || hora() >= H_CADU_SAI)) { msgMg(tr('Cadu') + ': ' + (caduMod() ? tr('Tenho que ir! Vou nessa. Boa pescaria!') : tr('Já são 20h! Vou nessa. Boa pescaria!')), 4); P.mg.comCadu = false; }
+        if (P.mg && P.mg.comCadu && (caduMod() || hora() >= H_CADU_SAI)) { falaCadu(caduMod() ? tr('Tenho que ir! Vou nessa. Boa pescaria!') : tr('Já são 20h! Vou nessa. Boa pescaria!'), 4); P.mg.comCadu = false; }
       }
       if (C.oculto) return;
       if (cp.e === 'brabo') { C.x = LUGAR_CADU.x; C.z = LUGAR_CADU.z; return; }   // (6.6.1) a cena secreta: de pé, revoltado (quem mexe é a cena)
@@ -2329,7 +2330,7 @@
       for (let k = 0; k < 7; k++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.02, 0.13), new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.75, depthWrite: false })); d.visible = false; d.renderOrder = 7; grupo().add(d); m.pontos.push(d); }
       { if (!geoAnel) anel(0, -900, 0.1); const a = new THREE.Mesh(geoAnel, new THREE.MeshBasicMaterial({ color: 0xf0a020, transparent: true, opacity: 0.85, depthWrite: false })); a.visible = false; a.renderOrder = 7; grupo().add(a); m.alvoM = a; }
       window.addEventListener('keydown', teclaMg, true); window.addEventListener('keyup', teclaMg, true);
-      if (m.comCadu) msgMg(tr('Cadu') + ': ' + tr('Boa pescaria!'), 2.5);
+      if (m.comCadu) falaCadu(tr('Boa pescaria!'), 2.5);
       tickMg(0.016); s.cam.snap = true;
       await api.preto(false, 350);
       await new Promise((ok) => { m.fim = ok; });
@@ -2347,7 +2348,7 @@
       const ss = S(); if (ss) { ss.camCena = null; ss.cam.snap = true; ss.jog.yaw = ss.jog.yawAlvo = 0; ui.esq.hidden = esqAntes; if (ui.ctl) ui.ctl.hidden = ctlAntes; }
       gravar(); voltarMusica();                                            // (6.6.15) a música da cidade volta
       await api.preto(false, 350);
-      if (m.comCadu && P.cadu && !P.cadu.oculto) aviso(tr('Cadu') + ': ' + tr('Valeu pela companhia!'), 2.5);
+      if (m.comCadu && P.cadu && !P.cadu.oculto) { if (api.balao) api.balao(P.cadu, tr('Cadu'), tr('Valeu pela companhia!'), { seg: 2.5 }); else aviso(tr('Cadu') + ': ' + tr('Valeu pela companhia!'), 2.5); }
     }
     function sairDaPesca() { const m = P.mg; if (!m || m.ocupado || m.saindo || P.painel) return; if (['mira', 'espera', 'recolhe', 'assustou'].indexOf(m.e) < 0) return; m.saindo = true; if (m.fim) m.fim(); }
     async function painelNoMg(fn) {
@@ -2691,7 +2692,7 @@
       const m = P.mg, onde = m.peixeP || m.boiaP; msgMg(txt, 2.4); if (!arrebentou) SOM.erro();
       fimMusicaBriga('some');
       m.e = 'falhou'; m.t = 0; m.de = { x: onde.x, y: Y_AGUA + 0.02, z: onde.z }; m.arrebentou = !!arrebentou; m.B = null; tirarPulo(m);
-      if (m.comCadu && P.cadu && !P.cadu.oculto && Math.random() < 0.6) setTimeout(() => { if (P.mg && P.mg.comCadu) msgMg(tr('Cadu') + ': ' + (arrebentou ? tr('Arrebentou? Solta a linha quando ele correr!') : tr('Ih, escapou! Faz parte.')), 2.6); }, 1500);
+      if (m.comCadu && P.cadu && !P.cadu.oculto && Math.random() < 0.6) setTimeout(() => { if (P.mg && P.mg.comCadu) falaCadu(arrebentou ? tr('Arrebentou? Solta a linha quando ele correr!') : tr('Ih, escapou! Faz parte.'), 2.6); }, 1500);
     }
     function recolher() { const m = P.mg; m.de = m.boiaP ? { x: m.boiaP.x, y: m.boiaP.y || Y_AGUA, z: m.boiaP.z } : mundo(m.vara.ponta); m.e = 'recolhe'; m.t = 0; m.bite = null; }
     function tirarPulo(m) { if (m.pulo && m.pulo.m) tirarMalha(m.pulo.m); m.pulo = null; }

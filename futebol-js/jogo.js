@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.14';
+const VERSAO_JOGO = '8.0.15';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -1076,7 +1076,7 @@ function ajustarArea() {
   //   touch-action: o touch-action do html/body não vale para o que está dentro dele, então no Safari (iPhone/iPad) arrastar o
   //   dedo pela tela rolava a página — e, no iframe do Canva, a página de FORA —, a tela do jogo deslizava, "desgrudava" e
   //   mudava de tamanho. Os menus que rolam por dentro (overflow auto) continuam rolando: eles têm o touch-action deles.
-  st.textContent = 'html, body { overscroll-behavior: none; } #raizJogo { position: fixed; touch-action: none; overscroll-behavior: none; overflow: clip; } @supports not (overflow: clip) { #raizJogo { overflow: hidden; } }';
+  st.textContent = 'html, body { overscroll-behavior: none; touch-action: pan-x pan-y; } :where(body *) { touch-action: pan-x pan-y; } #raizJogo { position: fixed; touch-action: none; overscroll-behavior: none; overflow: clip; } @supports not (overflow: clip) { #raizJogo { overflow: hidden; } }';
   document.head.appendChild(st);
   zerar();
 })();
@@ -1092,16 +1092,17 @@ function ajustarArea() {
 // ---------------------------------------------------------------------
 (function () {
   const ROLA = /(auto|scroll|overlay)/;
-  let rolaveis = [], ux = 0, uy = 0, livre = false;
+  let rolaveis = [], ux = 0, uy = 0, livre = false, rola1 = false;
   const campo = (t) => t && t.nodeType === 1 && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
   document.addEventListener('touchstart', (ev) => {
-    rolaveis = []; livre = campo(ev.target);
+    rolaveis = []; livre = campo(ev.target); const primeiro = ev.touches.length === 1;
     const t = ev.touches[0]; if (t) { ux = t.clientX; uy = t.clientY; }
     for (let el = ev.target; el && el.nodeType === 1 && el !== document.body && el !== document.documentElement; el = el.parentElement) {
       if (el === raizJogo) break;
       const cs = getComputedStyle(el), y = ROLA.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1, x = ROLA.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1;
       if (x || y) rolaveis.push({ el, x, y });
     }
+    if (primeiro) rola1 = rolaveis.length > 0;   // (8.0.15) o 1º dedo começou num menu que rola
   }, { passive: true, capture: true });
   document.addEventListener('touchmove', (ev) => {
     if (ev.touches.length > 1) { if (ev.cancelable) ev.preventDefault(); return; }
@@ -1116,6 +1117,11 @@ function ajustarArea() {
     }
     if (ev.cancelable) ev.preventDefault();
   }, { passive: false, capture: true });
+  // (8.0.15) a pinça com o primeiro dedo já rolando um menu: o touchmove deixa de ser cancelável e o navegador dava zoom na página.
+  //   Cancelar o touchstart do SEGUNDO dedo tira a pinça do navegador (um dedo só continua igual: tocar, arrastar e rolar). Só quando o 1º
+  //   dedo começou num menu que rola (rola1): com o polegar no joystick, o 2º dedo tocando um botão continua dando click (revisor de HUD).
+  //   Junto: nada mais tem touch-action "auto" ou "manipulation" (os dois deixam a pinça); o padrão virou "pan-x pan-y" (estilo acima).
+  document.addEventListener('touchstart', (ev) => { if (ev.touches.length > 1 && rola1 && ev.cancelable) ev.preventDefault(); }, { passive: false, capture: true });
   // a pinça do Safari (gesturestart/gesturechange: só existem no Safari) daria zoom na página de fora
   for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, (ev) => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
 })();
@@ -22384,7 +22390,7 @@ function telaIdioma(aoEscolher) {
   font: 700 clamp(26px, calc(8 * var(--avh, 1vh)), 44px)/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 0 3px 0 var(--mx-ink), 0 0 0 var(--mx-ink); }
 #idiomaTela .idGrade { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, calc(2.5 * var(--avh, 1vh)), 16px); width: 100%; }
 #idiomaTela .idBtn { --p: var(--p3, 3px); appearance: none; -webkit-appearance: none; box-sizing: border-box; margin: 0; padding: 4px 4px 6px; flex: 0 0 auto; width: clamp(92px, 17vw, 128px);
-  display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; color: var(--mx-creme); cursor: pointer; touch-action: manipulation;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; color: var(--mx-creme); cursor: pointer; touch-action: pan-x pan-y;
   border: solid transparent; border-width: calc(var(--p) * 4); border-image: var(--sp-madeira) 4 fill / calc(var(--p) * 4) stretch; image-rendering: pixelated;
   font: 700 clamp(11px, calc(3.2 * var(--avh, 1vh)), 14px)/1.1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 2px 0 var(--mx-ink); }
 #idiomaTela .idBtn img { display: block; width: 100%; height: auto; aspect-ratio: 32 / 21; image-rendering: pixelated; border: 3px solid var(--mx-ink); box-sizing: border-box; background: #000; }
@@ -22495,7 +22501,7 @@ const Dialogo = (() => {
     const css = document.createElement('style');
     css.textContent = `
 #dialogo { position: fixed; inset: 0; z-index: 14; display: flex; align-items: flex-end; justify-content: center; padding: 0 max(12px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
-  box-sizing: border-box; cursor: pointer; touch-action: manipulation; --mx-ink: #2a1206; --mx-creme: #fff0c8; --mx-laranja: #f0a020; color: var(--mx-creme); }
+  box-sizing: border-box; cursor: pointer; touch-action: pan-x pan-y; --mx-ink: #2a1206; --mx-creme: #fff0c8; --mx-laranja: #f0a020; color: var(--mx-creme); }
 #dialogo .dlgCaixa { --p: var(--p3, 3px); position: relative; box-sizing: border-box; width: min(720px, 100%); min-height: calc(var(--avh, 1vh) * 26);
   border: solid transparent; border-width: calc(var(--p) * 7); border-image: var(--sp-escuro) 7 fill / calc(var(--p) * 7) stretch; image-rendering: pixelated; }
 #dialogo .dlgNome { --p: var(--p2, 2px); position: absolute; left: 6px; top: calc(var(--p) * -14); box-sizing: border-box; display: flex; align-items: center; height: calc(var(--p) * 13); padding: 0 8px;
@@ -24627,7 +24633,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
 #criador .crDica { margin: 0; font: 600 11px/1.25 var(--font-body); color: #dcc08c; }
 #criador input[type=text], #criador input[type=number] { --p: var(--p2, 2px); appearance: none; -webkit-appearance: none; -moz-appearance: textfield; box-sizing: border-box; width: 100%; height: calc(var(--p) * 13); margin: 0; padding: 0 4px;
   border: solid transparent; border-width: calc(var(--p) * 4); border-image: var(--sp-slot) 4 fill / calc(var(--p) * 4) stretch; image-rendering: pixelated; background: none; color: var(--mx-ink);
-  font: 700 16px/1 var(--font-body); outline: none; -webkit-user-select: text; user-select: text; touch-action: manipulation; border-radius: 0; }
+  font: 700 16px/1 var(--font-body); outline: none; -webkit-user-select: text; user-select: text; touch-action: pan-x pan-y; border-radius: 0; }
 #criador input:focus { border-image-source: var(--sp-creme); }
 #criador input::placeholder { color: #9a7a4a; font-weight: 600; }
 #criador .crNum { display: grid; grid-template-columns: 44px 1fr 44px; gap: 6px; align-items: center; max-width: 220px; }
@@ -24641,7 +24647,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
 #criador .crGrade { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 5px; }
 #criador .crChip { height: 32px; font-size: 11px; line-height: 1.05; text-align: center; }
 #criador .crCores { display: flex; flex-wrap: wrap; gap: 7px; }
-#criador .crCor { appearance: none; -webkit-appearance: none; width: 34px; height: 34px; margin: 0; padding: 0; border: 3px solid var(--mx-ink); outline: 3px solid transparent; outline-offset: 0; cursor: pointer; touch-action: manipulation;
+#criador .crCor { appearance: none; -webkit-appearance: none; width: 34px; height: 34px; margin: 0; padding: 0; border: 3px solid var(--mx-ink); outline: 3px solid transparent; outline-offset: 0; cursor: pointer; touch-action: pan-x pan-y;
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18), 0 3px 0 var(--mx-ink); image-rendering: pixelated; }
 #criador .crCor.on { outline-color: var(--mx-creme); border-color: var(--mx-laranja); transform: translateY(-1px); }
 #criador .crCor.igual { background: repeating-linear-gradient(45deg, #5a4630 0 4px, #8a6f48 4px 8px); color: var(--mx-creme); font: 700 10px/1 var(--font-display); }
@@ -25056,7 +25062,7 @@ function montarMenuInicial() {
   border-image: var(--sp-madeira) 4 fill / calc(var(--p) * 4) stretch; image-rendering: pixelated;
   background: none; color: var(--mx-creme); text-shadow: 0 2px 0 var(--mx-ink);
   font: 700 16px/1 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase;
-  cursor: pointer; touch-action: manipulation;
+  cursor: pointer; touch-action: pan-x pan-y;
 }
 .pxBtn:focus-visible { outline: none; border-image-source: var(--sp-grama); }
 .pxBtn:active { transform: translateY(var(--p)); }
@@ -25115,7 +25121,7 @@ function montarMenuInicial() {
   --p: var(--p3, 3px); appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 100%; min-height: calc(var(--p) * 18); margin: 0; padding: 2px 6px;
   display: flex; align-items: center; gap: 12px; text-align: left;
   border: solid transparent; border-width: calc(var(--p) * 4); border-image: var(--sp-slot) 4 fill / calc(var(--p) * 4) stretch; image-rendering: pixelated;
-  background: none; color: var(--mx-ink); cursor: pointer; touch-action: manipulation;
+  background: none; color: var(--mx-ink); cursor: pointer; touch-action: pan-x pan-y;
 }
 .mxSlot:focus-visible { outline: none; border-image-source: var(--sp-creme); }
 @media (hover: hover) { .mxSlot:hover:not(:disabled) { border-image-source: var(--sp-creme); } }
@@ -25183,7 +25189,7 @@ function montarMenuInicial() {
   // botão de idioma no canto: mostra a bandeira atual e reabre a tela de idiomas
   const cssId = document.createElement('style');
   cssId.textContent = `.mxIdioma { --p: var(--p3, 3px); appearance: none; -webkit-appearance: none; position: absolute; z-index: 2; top: calc(10px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
-  box-sizing: border-box; width: calc(var(--p) * 22); margin: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation;
+  box-sizing: border-box; width: calc(var(--p) * 22); margin: 0; padding: 0; background: none; cursor: pointer; touch-action: pan-x pan-y;
   border: solid transparent; border-width: calc(var(--p) * 4); border-image: var(--sp-madeira) 4 fill / calc(var(--p) * 4) stretch; image-rendering: pixelated; }
 .mxIdioma img { display: block; width: 100%; height: auto; aspect-ratio: 32 / 21; image-rendering: pixelated; border: 2px solid var(--mx-ink, #2a1206); box-sizing: border-box; }
 .mxIdioma:active { transform: translateY(var(--p)); } .mxIdioma:focus-visible { outline: none; border-image-source: var(--sp-grama); }

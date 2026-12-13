@@ -489,7 +489,10 @@
     M.agVer = 0;
     const mudouAgenda = () => { M.agVer++; M.eCache = null; };
     // o estado agora: { onde: 'casa' | 'mercado' | 'pier' | 'anda' | <lugar>, ... }
-    function estado(h) {
+    // (8.0.15) o Cadu mora com o jogador na cidade grande e ganhou o mercado dele lá: não trabalha mais no mercadinho daqui (o Wesley fica no lugar dele)
+    const presenteado = () => !!(api.parPresenteado && api.parPresenteado('cadu'));
+    function estado(h) { const e = estado0(h); return presenteado() && (e.onde === 'mercado' || e.onde === 'mercFora' || (e.onde === 'anda' && (e.de === 'mercado' || e.para === 'mercado'))) ? { onde: 'casa', desde: 0, ate: 24 } : e; }
+    function estado0(h) {
       const n = dia(); h = h == null ? dd().hora : h;
       const Ag = agendaDoDia(n); let t = Ag.ini;
       for (let i = 0; i < Ag.L.length; i++) {

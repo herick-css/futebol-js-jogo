@@ -22,11 +22,64 @@
   // o dia em casa: [até a hora, canto] ('canto1' e 'canto2' = o canto de cada um, de manhã e de tarde)
   const DIA = [[6.5, 'cama'], [7.5, 'coz'], [8.5, 'mesa'], [11.5, 'canto1'], [12.5, 'coz'], [13.3, 'mesa'], [16.5, 'canto2'], [18.5, 'sofa'], [19.5, 'coz'], [20.3, 'mesa'], [22.8, 'sofa'], [24.01, 'cama']];
   const CANTO = { lucia: ['coz', 'sofa'], carla: ['coz', 'mesa'], cadu: ['mesa', 'livre'], joao: ['sofa', 'livre'], rosa: ['mesa', 'sofa'], julia: ['livre', 'sofa'] };
+  const X = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
+  // (8.0.15) O TRABALHO de quem mora junto (pedido do Herick). Antes do presente da imobiliária: o emprego de sempre, NA CIDADEZINHA
+  //   (vai e volta de ônibus: 2 h de cada lado). Com o negócio dado de presente (metro.imoveis[].par): trabalha no negócio dele(a) na
+  //   cidade grande (40 min de cada lado). dias: 0 = segunda ... 6 = domingo. h0/h1 = o expediente; via = horas de viagem.
+  //   Fora de casa nesse intervalo: em casa ela/ele some pela porta e volta pela porta; não dá para levar junto (metropole.js).
+  const TRAB = {
+    lucia: { onde: X('a cafeteria da cidadezinha', 'the hometown café', 'la cafetería del pueblo', 'il caffè del paesino', 'le café de la petite ville'), dias: [0, 1, 2, 3, 4], h0: 7.8, h1: 17 },
+    carla: { onde: X('a Forno a Lenha, na cidadezinha', 'Forno a Lenha, back in the hometown', 'Forno a Lenha, en el pueblo', 'Forno a Lenha, nel paesino', 'Forno a Lenha, dans la petite ville'), dias: [2, 3, 4, 5, 6], h0: 16.75, h1: 23.5 },
+    cadu: { onde: X('o mercadinho da cidadezinha', 'the hometown market', 'el almacén del pueblo', 'il negozietto del paesino', 'la supérette de la petite ville'), dias: [0, 1, 2, 3, 4], h0: 7.75, h1: 15 },
+    rosa: { onde: X('o hospital da cidadezinha', 'the hometown hospital', 'el hospital del pueblo', 'l’ospedale del paesino', 'l’hôpital de la petite ville'), dias: [0, 1, 2, 3, 4], h0: 7, h1: 15 },
+    joao: { onde: X('a rádio da cidadezinha', 'the hometown radio station', 'la radio del pueblo', 'la radio del paesino', 'la radio de la petite ville'), dias: [0, 1, 2, 3, 4, 5], h0: 6, h1: 11 },
+    julia: { onde: X('a escola da cidadezinha', 'the hometown school', 'la escuela del pueblo', 'la scuola del paesino', 'l’école de la petite ville'), dias: [0, 1, 2, 3, 4], h0: 7, h1: 12.5 },
+  };
+  const TRAB_P = {   // com o negócio de presente (na cidade grande)
+    lucia: { onde: X('o café dela', 'her café', 'su café', 'il suo caffè', 'son café'), dias: [0, 1, 2, 3, 4, 5], h0: 7, h1: 15 },
+    carla: { onde: X('a pizzaria dela', 'her pizzeria', 'su pizzería', 'la sua pizzeria', 'sa pizzeria'), dias: [2, 3, 4, 5, 6], h0: 17, h1: 23 },
+    cadu: { onde: X('o mercado dele', 'his market', 'su mercado', 'il suo negozio', 'son épicerie'), dias: [0, 1, 2, 3, 4, 5], h0: 8, h1: 16 },
+    rosa: { onde: X('o espaço de cuidados dela', 'her care center', 'su espacio de cuidados', 'il suo centro di cura', 'son espace de soins'), dias: [0, 1, 2, 3, 4], h0: 8, h1: 16 },
+    joao: { onde: X('o bar esportivo dele', 'his sports bar', 'su bar deportivo', 'il suo bar sportivo', 'son bar sportif'), dias: [2, 3, 4, 5, 6], h0: 17, h1: 23 },
+    julia: { onde: X('a escolinha dela', 'her football school', 'su escuelita', 'la sua scuola calcio', 'son école de foot'), dias: [0, 1, 2, 3, 4, 5], h0: 8, h1: 13 },
+  };
+  const VIA = 2, VIA_P = 0.67;
+  const TXC = {
+    sai: [X('Tô indo pro trabalho! Volto às {0}.', 'Off to work! Back at {0}.', '¡Me voy al trabajo! Vuelvo a las {0}.', 'Vado al lavoro! Torno alle {0}.', 'Je pars au travail ! Je reviens à {0}.'),
+      X('Hora de ir. Se cuida, tá? Até as {0}.', 'Time to go. Take care, okay? See you at {0}.', 'Hora de irme. Cuídate, ¿sí? Hasta las {0}.', 'È ora di andare. Abbi cura di te, ok? A più tardi, alle {0}.', 'C’est l’heure. Prends soin de toi, d’accord ? À {0}.'),
+      X('Fui! Qualquer coisa me liga. Chego lá pelas {0}.', 'I’m off! Call me if you need anything. I’ll be back around {0}.', '¡Me fui! Cualquier cosa me llamas. Vuelvo como a las {0}.', 'Vado! Per qualsiasi cosa chiamami. Torno verso le {0}.', 'J’y vais ! Appelle-moi si besoin. Je rentre vers {0}.')],
+    chega: [X('Cheguei! Que dia...', 'I’m home! What a day...', '¡Llegué! Qué día...', 'Sono a casa! Che giornata...', 'Me voilà ! Quelle journée...'),
+      X('Voltei! Alguém sentiu a minha falta?', 'I’m back! Did anyone miss me?', '¡Volví! ¿Alguien me extrañó?', 'Eccomi! Qualcuno ha sentito la mia mancanza?', 'Je suis de retour ! J’ai manqué à quelqu’un ?'),
+      X('Ufa, em casa. Agora sim.', 'Phew, home. That’s more like it.', 'Uf, en casa. Ahora sí.', 'Uff, a casa. Così va meglio.', 'Ouf, à la maison. Voilà qui est mieux.')],
+  };
 
   function criar(C) {
-    // C = { api, dd, sentarEm, emPe }
+    // C = { api, dd, mt, sentarEm, emPe }
     const api = C.api, S = () => api.S();
-    const P = { A: null, R: null, par: null, nav: null, canto: '', alvo: null, rota: null, assento: null, espera: 0, tRefaz: 0, o: null };
+    const P = { A: null, R: null, par: null, nav: null, canto: '', alvo: null, rota: null, assento: null, espera: 0, tRefaz: 0, o: null, fora: false, saindo: false, livreT: 0 };
+    // (8.0.15) o trabalho: o expediente de hoje e se ela/ele está fora agora (null ou { volta, onde })
+    const presente = (id) => { const m = C.mt ? C.mt() : null; return !!(m && Array.isArray(m.imoveis) && m.imoveis.some((im) => im && im.par === id)); };
+    function trabDe(id) { const p = presente(id), W = (p ? TRAB_P : TRAB)[id]; return W ? Object.assign({ via: p ? VIA_P : VIA, presente: p }, W) : null; }
+    function ausencia(id, dia, h) {
+      const W = trabDe(id); if (!W) return null;
+      { const m = C.mt ? C.mt() : null, F = m && m.folgaPar; if (F && F.id === id && (F.dia === dia || (F.dia + 1 === dia && F.ate < 12 && h < F.ate))) return null; }   // (8.0.15) faltou hoje: saiu com o jogador no horário do trabalho
+      const ds = ((((dia || 1) - 1) % 7) + 7) % 7, a = W.h0 - W.via, b = W.h1 + W.via;
+      if (W.dias.indexOf(ds) >= 0 && h >= a && h < Math.min(24, b)) return { volta: b > 24 ? b - 24 : b, onde: W.onde };
+      if (b > 24 && W.dias.indexOf((ds + 6) % 7) >= 0 && h < b - 24) return { volta: b - 24, onde: W.onde, ontem: true };   // (o expediente que passa da meia-noite)
+      return null;
+    }
+    const ausente = (id) => { const d = C.dd(); return id ? ausencia(id, d.dia, d.hora) : null; };
+    // (8.0.15, revisor de rotinas) chegou em casa junto com o jogador no horário do trabalho: falta hoje (não some ao entrar)
+    function folga(id) { const d = C.dd(), au = ausente(id), m = C.mt ? C.mt() : null; if (au && m) m.folgaPar = { id, dia: au.ontem ? d.dia - 1 : d.dia, ate: au.volta }; }   // (o resto do turno de ontem, depois da meia-noite: a folga é de ontem, não apaga o turno de hoje)
+    const fmt = (k, ...a) => { let s = T(k); a.forEach((v, i) => { s = s.split('{' + i + '}').join(String(v)); }); return s; };
+    const pk = (L) => L[Math.floor(Math.random() * L.length)];
+    function dizer(txt) { try { if (api.balao && P.A) api.balao(P.A, P.par.nome, txt, { gesto: true }); } catch (e) { /* sem balão */ } }
+    function sumir() { const A = P.A; largar(A); P.rota = null; P.alvo = null; P.canto = ''; P.saindo = false; P.fora = true; try { api.sumirV(A); } catch (e) { A.x = 0; A.z = -500; } }
+    function voltar(daPorta) {
+      const A = P.A, sd = P.R.saida || { x: 0, z: 0 }; P.fora = false; P.canto = ''; P.voltouH = C.dd().hora; P.voltouDia = C.dd().dia;   // (a conversa da volta do trabalho: falasPar.js)
+      if (daPorta) { const J = S().jog, cand = [[0, -0.6], [1.0, -0.7], [-1.0, -0.7], [0, -1.6], [1.3, -1.5], [-1.3, -1.5]].map(([dx, dz]) => (P.nav ? P.nav.pontoLivre(sd.x + dx, sd.z + dz) : null) || { x: sd.x + dx, z: sd.z + dz }), q = cand.find((c) => !J || Math.hypot(c.x - J.x, c.z - J.z) > 1.2) || cand.reduce((a, c) => (!J || Math.hypot(c.x - J.x, c.z - J.z) > Math.hypot(a.x - J.x, a.z - J.z) ? c : a)); try { api.surgirV(A, q.x, q.z, NORTE); } catch (e) { A.x = q.x; A.z = q.z; } dizer(fmt(pk(TXC.chega))); }   // (entra pela porta sem nascer em cima do jogador)
+      else { try { api.surgirV(A, A.x, A.z, A.yaw); } catch (e) { /* nada */ } irPara(cantoAgora(C.dd().hora), true); }
+    }
 
     // ---- as poses de cada canto (por cima da pose normal)
     const braco = (b, z, x, c) => { b.rotation.z = z; b.rotation.x = x; if (typeof usarCotovelo === 'function') usarCotovelo(b, 0, c); };
@@ -87,24 +140,35 @@
       sair(); if (!R || !A || !par) return;
       P.R = R; P.A = A; P.par = par; P.o = o || {}; P.nav = P.o.nav || null;
       A.tipo = 'casaPar'; A.vel = 1.15;
-      irPara(cantoAgora(C.dd().hora), true);
-      R.alvosVivos = (v) => { const s = S(); if (!P.A || s.modo !== 'livre' || P.A.deitado) return; v.push({ x: P.A.x, z: P.A.z + 0.7, r: 1.2, txt: P.o.txt, y: P.A.sentado ? 1.9 : 2.4, fn: P.o.falar }); };
+      P.fora = false; P.saindo = false; P.livreT = 0;
+      if (ausente(par.id)) sumir(); else irPara(cantoAgora(C.dd().hora), true);   // (8.0.15) no trabalho: a casa está sem ela/ele
+      R.alvosVivos = (v) => { const s = S(); if (!P.A || s.modo !== 'livre' || P.A.deitado || P.fora || P.saindo) return; v.push({ x: P.A.x, z: P.A.z + 0.7, r: 1.2, txt: P.o.txt, y: P.A.sentado ? 1.9 : 2.4, fn: P.o.falar }); };
     }
     function sair() {
       if (P.A) { try { largar(P.A); } catch (e) { /* já saiu */ } }
       if (P.cob) { if (P.cob.parent) P.cob.parent.remove(P.cob); try { P.cob.geometry.dispose(); } catch (e) { /* nada */ } P.cob = null; }
       if (P.R && P.R.alvosVivos) P.R.alvosVivos = null;
-      P.A = null; P.R = null; P.par = null; P.nav = null; P.rota = null; P.alvo = null; P.assento = null; P.canto = '';
+      P.A = null; P.R = null; P.par = null; P.nav = null; P.rota = null; P.alvo = null; P.assento = null; P.canto = ''; P.fora = false; P.saindo = false;
     }
     function tick(dt) {
       const A = P.A, s = S(); if (!A || !s || !s.jog) return; A.t = (A.t || 0) + dt;
-      if (s.modo !== 'livre') { A.andando = false; return; }            // numa cena (conversando, dormindo): fica onde está
-      const c = cantoAgora(C.dd().hora); if (c !== P.canto) irPara(c, false);
-      const J = s.jog;
+      if (s.modo !== 'livre') { A.andando = false; P.livreT = 0; return; }   // numa cena (conversando, dormindo): fica onde está
+      P.livreT += dt; const J = s.jog;
+      // (8.0.15) o trabalho: na hora de ir, levanta, anda até a porta e some (com uma fala); na volta, entra pela porta. Se a hora chegou
+      //   enquanto o jogador dormia ou acabou de entrar (menos de 0,6 s livre), já está fora / já voltou, sem a caminhada.
+      const au = ausente(P.par.id);
+      if (au && !P.fora && !P.saindo) {
+        if (P.livreT < 0.6) { sumir(); return; }
+        largar(A); const sd0 = P.R.saida || { x: A.x, z: A.z }, sd = Math.hypot(sd0.x - J.x, sd0.z - J.z) > 1.1 ? sd0 : [[1.2, 0], [-1.2, 0], [1.2, -0.6], [-1.2, -0.6]].map(([dx, dz]) => (P.nav ? P.nav.pontoLivre(sd0.x + dx, sd0.z + dz) : null) || { x: sd0.x + dx, z: sd0.z + dz }).reduce((a, c) => (Math.hypot(c.x - J.x, c.z - J.z) > Math.hypot(a.x - J.x, a.z - J.z) ? c : a)); P.saindo = true; P.canto = 'saida'; P.alvo = { x: sd.x, z: sd.z, fim: () => sumir() };   // (o jogador em cima do tapete da porta: sai pelo lado dele, sem encostar)
+        P.rota = P.nav ? P.nav.caminho(A.x, A.z, sd.x, sd.z, { x: J.x, z: J.z, r: 0.9 }) || P.nav.caminho(A.x, A.z, sd.x, sd.z) || [{ x: sd.x, z: sd.z }] : [{ x: sd.x, z: sd.z }]; dizer(fmt(pk(TXC.sai), api.fmtHora ? api.fmtHora(au.volta) : au.volta));   // (contorna o jogador: não passa por dentro dele)
+      }
+      if (P.saindo && !au) { P.saindo = false; P.rota = null; P.alvo = null; P.canto = ''; }   // (a hora pulou e o expediente acabou enquanto ela ia para a porta: fica)
+      if (P.fora) { if (!au) voltar(P.livreT >= 0.6); return; }
+      if (!P.saindo) { const c = cantoAgora(C.dd().hora); if (c !== P.canto) irPara(c, false); }
       if (P.rota && P.rota.length) {
         const p = P.rota[0], dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz), st = (A.vel || 1.15) * dt;
         const nx = A.x + dx / (d || 1) * Math.min(st, d), nz = A.z + dz / (d || 1) * Math.min(st, d);
-        if (!J.sentado && Math.hypot(nx - J.x, nz - J.z) < 0.62) {   // o jogador no caminho: espera um pouco e contorna
+        if (!J.sentado && Math.hypot(nx - J.x, nz - J.z) < (P.saindo ? 0.8 : 0.62)) {   // o jogador no caminho: espera um pouco e contorna
           A.andando = false; P.espera += dt; P.tRefaz -= dt;
           if (P.espera > 0.9 && P.tRefaz <= 0 && P.nav && P.alvo) { P.tRefaz = 0.6; const r2 = P.nav.caminho(A.x, A.z, P.alvo.x, P.alvo.z, { x: J.x, z: J.z, r: 0.7 }); if (r2) P.rota = r2; }
           return;
@@ -118,7 +182,8 @@
       A.andando = false;
       if (!A.sentado && !A.deitado && !A.poseFn && Math.hypot(J.x - A.x, J.z - A.z) < 2.2) A.yawAlvo = yawPara(J.x - A.x, J.z - A.z);   // parado sem fazer nada: olha para ele
     }
-    return { entrar, sair, tick, _P: P };
+    const voltou = () => (P.voltouDia === C.dd().dia ? P.voltouH : null);
+    return { entrar, sair, tick, ausente, folga, trabalho: trabDe, voltou, _P: P, _ausencia: ausencia };
   }
 
   window.FutebolJS.registrarFase({ id: 'casaPar', nome: 'A rotina de quem mora junto', nucleoMinimo: '8.0.12', iniciar: async () => {}, criar });

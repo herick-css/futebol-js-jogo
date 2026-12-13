@@ -353,7 +353,10 @@
     //   As horas já contam as caminhadas (a 1,8 m/s): casa–píer 0,3 h · casa–pizzaria 0,9 h · casa–praça 1,2 h · casa–deque 1,1 h ·
     //   casa–feira 1,2 h · casa–cemitério 2,8 h (o cemitério fica do outro lado da cidade).
     const SAI_ENC = { encPier: 17.4, encPraca: 17.6, encDeque: 17.7 };
-    function agendaDoDia(n) {
+    // (8.0.15) a Carla mora com o jogador na cidade grande e ganhou a pizzaria dela lá: não trabalha mais aqui (a Forno a Lenha fica com o Davi, o folguista)
+    const presenteada = () => !!(api.parPresenteado && api.parPresenteado('carla'));
+    function agendaDoDia(n) { const R = agendaDoDia0(n); if (presenteada()) { R.L = R.L.map(([l, h]) => [l === 'pizzaria' || l === 'loja' ? 'casa' : l, h]); R.posTrab = false; } return R; }
+    function agendaDoDia0(n) {
       n = n == null ? dia() : n;
       const c = CA(), nv = nivel(), d = dsDe(n), I = inicioDoDia(n), L = I.L.slice(), R = { ini: 0, L, posTrab: !!I.posTrab };
       const E = c.encontro && !c.encontro.feito && c.encontro.dia === n ? c.encontro : null, lE = E ? LUGAR_ENC[E.lugar] || 'encPier' : null;
@@ -1331,7 +1334,7 @@
     }
     return { tick, alvos, limpar, estado, agendaDoDia, lugar, rotaEntre, conversar, nivel, CA, _M: M, _api: api,
       ap: () => apCarla(azulHoje()),
-      folga: () => !trabalhaNoDia(dia()),                                   // a Forno a Lenha hoje é do folguista (segunda, terça e depois que ela saiu)
+      folga: () => !trabalhaNoDia(dia()) || presenteada(),                                   // a Forno a Lenha hoje é do folguista (segunda, terça e depois que ela saiu)
       saiu: () => { const c = CA(); return !!(c.saiu && dia() >= c.saiu); },
       cenas: { cena20, cena40, cena80, cena100, reacaoAzul, encontro, encontroPier, encontroPraca, encontroDeque, encontroRole, pedirNamoro, comprarPizza, despedida } };
   }

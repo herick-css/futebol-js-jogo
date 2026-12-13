@@ -215,6 +215,7 @@
     // a cidadezinha
     vilaQ: X('Passar o dia na cidadezinha? Você volta para a cidade grande à noite ou pelo ponto de ônibus.', 'Spend the day in your hometown? You return to the big city at night or from the bus stop.', '¿Pasar el día en el pueblo? Vuelves a la ciudad grande por la noche o desde la parada.', 'Passare la giornata nel paesino? Torni nella grande città la sera o dalla fermata.', 'Passer la journée dans la petite ville ? Tu reviens dans la grande ville le soir ou depuis l’arrêt de bus.'),
     // (8.0.3) o botão da cidadezinha (fora da ilha, na borda esquerda) e os motivos do bloqueio
+    parTrab: X('{0} está no trabalho ({1}) e volta às {2}.', '{0} is at work ({1}) and gets back at {2}.', '{0} está en el trabajo ({1}) y vuelve a las {2}.', '{0} è al lavoro ({1}) e torna alle {2}.', '{0} est au travail ({1}) et rentre à {2}.'),   // (8.0.15)
     vilaIr: X('Ir para a cidadezinha', 'Go to your hometown', 'Ir al pueblo', 'Vai al paesino', 'Aller à la petite ville'),
     vilaC1: X('Dia de jogo', 'Match day', 'Día de partido', 'Giorno di gara', 'Jour de match'), vilaC2: X('Véspera de jogo', 'Day before a match', 'Víspera de partido', 'Vigilia di gara', 'Veille de match'), vilaC3: X('Último ônibus: 19h', 'Last bus: 7 pm', 'Último autobús: 19 h', 'Ultimo autobus: 19', 'Dernier bus : 19 h'),
     vilaVoltaQ: X('Pegar o ônibus de volta para a cidade grande? A visita acaba aqui.', 'Take the bus back to the big city? The visit ends here.', '¿Tomar el autobús de vuelta a la ciudad grande? La visita termina aquí.', 'Prendere l’autobus per tornare nella grande città? La visita finisce qui.', 'Prendre le bus du retour vers la grande ville ? La visite s’arrête ici.'),
@@ -888,14 +889,15 @@
           if (rq !== 0 && rq !== 1) return; M.salaoVar = rq === 0 ? 'bar' : 'sal';
         }
         const pc = parCasa(), cp = M.comp, sem = k === 'ct' || k === 'estadio' || k === 'vila';   // (8.0.7) no CT (e no estádio) ninguém de fora entra
-        const podeLevar = !!(pc && cp && !aqui && !sem && k !== 'casa' && ((m.onde || 'casa') === 'casa' || M.junto === pc.id));   // só quem está com ele (em casa ou junto)
-        const txt = (aqui ? '' : t(TX.viagem, dur(min), como)) + (pc && cp && k === 'ct' && !aqui ? '\n' + t(cp._tx.ficaCasa, pc.nome) : '');
+        const noTrab = pc && M.junto !== pc.id && M.casaPar && M.casaPar.ausente ? M.casaPar.ausente(pc.id) : null;   // (8.0.15) no trabalho: não dá para levar junto
+        const podeLevar = !!(pc && cp && !noTrab && !aqui && !sem && k !== 'casa' && ((m.onde || 'casa') === 'casa' || M.junto === pc.id));   // só quem está com ele (em casa ou junto)
+        const txt = (aqui ? '' : t(TX.viagem, dur(min), como)) + (pc && cp && k === 'ct' && !aqui ? '\n' + t(cp._tx.ficaCasa, pc.nome) : '') + (noTrab && cp && !aqui && !sem && k !== 'casa' ? '\n' + t(TX.parTrab, pc.nome, T(noTrab.onde), hh(noTrab.volta)) : '');
         const leva = m.levaPar !== false, ops = podeLevar ? [{ t: t(cp._tx.levar, pc.nome), sub: T(cp._tx.levarS), pri: leva }, { t: t(cp._tx.sozinho), pri: !leva }, { t: T(TX.cancelar) }] : [{ t: T(aqui ? TX.entrarAqui : TX.ir), pri: true }, { t: T(TX.cancelar) }];
         const r = await card({ tit: t(TX.irQ, k === 'salao' && M.salao && M.lojas ? T(TX[M.salaoVar === 'bar' ? 'salaoBar' : 'salaoSal']) : k === 'loja' && M.roupas && M.lojas ? T(TX[{ alf: 'lojaAlf', str: 'lojaStr', ger: 'lojaGer' }[M.lojaVar] || 'lojaGer']) : T(PT[k])), txt, ops });
         if (podeLevar) { if (r !== 0 && r !== 1) return; M.junto = r === 0 ? pc.id : null; m.levaPar = r === 0; }
         else { if (r !== 0) return; if (sem || !pc) M.junto = null; }   /* para casa: quem foi junto volta junto (e fica lá) */
         if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k === 'estadio' || k === 'vila' ? 'casa' : k; } else await api.preto(true, 300);
-        if (k === 'casa') M.junto = null;                                  // chegou em casa: cada um no seu canto (quem mora junto já está lá)
+        if (k === 'casa') { if (M.junto && M.casaPar && M.casaPar.folga) M.casaPar.folga(M.junto); M.junto = null; }   // (8.0.15) veio junto no horário do trabalho: hoje faltou                                  // chegou em casa: cada um no seu canto (quem mora junto já está lá)
         if (k === 'estadio') { await diaDeJogo(); return; }
         if (k === 'pesca' && M.mar) {                                     // (8.0.1) a marina: a cena do píer com o menu (lojinha, píer, barco)
           gravar(); desmontarHud(); const r = await M.mar.hub();
@@ -1637,6 +1639,7 @@
       return pronto(B);
     }
     async function falarPar() {
+      const pc0 = parCasa(); if (pc0 && M.falasPar) { const ln = M.falasPar.conversar(pc0.id, { voltou: M.casaPar && M.casaPar.voltou ? M.casaPar.voltou() : null }); if (ln) { await api.fala('mtPar', ln); try { Dialogo.esconder(); } catch (e) { /* nada */ } return; } }   // (8.0.15) as 30 falas de cada um (falasPar.js)
       const d = dd(), I = info(), jogo = I && I.jogo && I.jogo.dia === d.dia, c = jogo ? 'j' : d.hora < 12 ? 'm' : d.hora >= 18 ? 'n' : 'x';
       const L = FALAS_PAR.filter(([q]) => q === c || q === 'x'), m = mt(); let k = pk(L)[1]; if (k === m.ultPar && L.length > 1) k = L.find(([, x]) => x !== k)[1]; m.ultPar = k;
       await api.fala('mtPar', t(k)); try { Dialogo.esconder(); } catch (e) { /* nada */ }
@@ -2140,6 +2143,7 @@
       if (nome === 'mtAcademia' && M.acad && R.mtAcad) { try { M.acad.entrou(R); } catch (e) { console.warn('[Metrópole] academia:', e); } }   // (8.0.14) os frequentadores, as catracas, a Fernanda
       if (nome === 'mtLoja' && M.roupas && R.mtRoupas) { try { M.roupas.entrou(R); } catch (e) { console.warn('[Metrópole] loja de roupas:', e); } }   // (8.0.9) clientes, vendedor, provador
       if (M.comp && nome !== 'mtCasa' && nome !== 'mtCT') { try { M.comp.entrarLugar(R, nome); } catch (e) { console.warn('[Metrópole] companhia:', e); } }   // (8.0.7) quem foi junto anda junto
+      if (M.fas) { try { M.fas.entrou(nome, R); } catch (e) { console.warn('[Metrópole] fã:', e); } }   // (8.0.15) às vezes alguém reconhece o jogador (fasMetro.js)
       if (nome === 'mtCasa' && M.casaPar && R.mtCasaPar && s.falantesExtra.mtPar) { try { const pc = parCasa(); M.casaPar.entrar(R, s.falantesExtra.mtPar.A, pc, { txt: t(TX.parFalar, pc.nome), falar: acao(falarPar), nav: M.comp && M.comp.navPara ? M.comp.navPara(R) : null }); } catch (e) { console.warn('[Metrópole] rotina de casa:', e); } }   // (8.0.12)
     }
     function saiu(nome) {
@@ -2151,6 +2155,7 @@
       if (nome === 'mtAcademia' && M.acad) { try { M.acad.saiu(); } catch (e) { /* nada */ } }   // (8.0.14)
       if (nome === 'mtCT' && M.ctV) { try { M.ctV.saiu(); } catch (e) { console.warn('[Metrópole] vida no CT (saída):', e); } }
       if (M.comp) { try { M.comp.sairLugar(); } catch (e) { /* nada */ } }
+      if (M.fas) { try { M.fas.saiu(); } catch (e) { /* nada */ } }   // (8.0.15)
       if (nome === 'mtCasa' && M.casaPar) { try { M.casaPar.sair(); } catch (e) { /* nada */ } }   // (8.0.12)
       M.lugar = null; for (const id of M.falantes || []) if (s.falantesExtra) delete s.falantesExtra[id]; M.falantes = []; M.temp = [];
     }
@@ -2177,6 +2182,7 @@
       if (M.acad && M.lugar === 'mtAcademia') { try { M.acad.tick(dt); } catch (e) { if (!M.erroAcad) { M.erroAcad = true; console.warn('[Metrópole] academia:', e); } } }   // (8.0.14) a academia nova
       if (M.salao && M.lugar === 'mtSalao') { try { M.salao.tick(dt); } catch (e) { if (!M.erroSalao) { M.erroSalao = true; console.warn('[Metrópole] salão:', e); } } }   // (8.0.10) a cena do corte
       if (M.casaPar && M.lugar === 'mtCasa') { try { M.casaPar.tick(dt); } catch (e) { if (!M.erroCasaPar) { M.erroCasaPar = true; console.warn('[Metrópole] rotina de casa:', e); } } }   // (8.0.12)
+      if (M.fas && M.lugar) { try { M.fas.tick(dt); } catch (e) { if (!M.erroFas) { M.erroFas = true; console.warn('[Metrópole] fã:', e); } } }   // (8.0.15)
       if (M.comp && (M.lugar || (M.comp._V && M.comp._V.adiado))) { try { M.comp.tick(dt); } catch (e) { if (!M.erroComp) { M.erroComp = true; console.warn('[Metrópole] companhia:', e); } } }
       if (M.mapa) tickMapa(dt);
       if ((M.tLento -= dt) <= 0) { M.tLento = 0.5; governar().catch((e) => { M.ocupado = false; if (!M.erro) { M.erro = true; console.warn('[Metrópole] governo:', e); } }); }
@@ -2193,8 +2199,12 @@
     // (8.0.11) os imóveis de renda (imoveisMetro.js): a semana de cada ponto, os imprevistos, o painel e o presente do par
     try { Fases.carregar('imoveisMetro').then((im) => { if (im && im.criar) M.imoveis = im.criar({ api, t, card, avisoCard, mt, dd, pagar, gravar, pintarHud, parAtual, NEG_PAR, LOTES, RENDA_SEM, NEGOCIOS, K_PAR, PARES, nomeNeg, negNome: (k) => T(TX[k]), raiz }); }, (e) => console.warn('[Metrópole] imoveisMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os imóveis novos:', e); }
     // (8.0.11) as cenas de rua (cenasMetro.js): o convite da TV na porta do prédio e a inauguração do negócio do par
+    // (8.0.15) o fã que reconhece o jogador nos lugares (fasMetro.js): 10 cenas (autógrafo, selfie, vídeo, abraço, a camisa do clube)
+    try { Fases.carregar('fasMetro').then((fm) => { if (fm && fm.criar) M.fas = fm.criar({ api, M, t, dd, mt, info, SB, card, acao, gravar }); }, (e) => console.warn('[Metrópole] fasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os fãs:', e); }
+    // (8.0.15) as conversas de quem mora junto (falasPar.js): 30 falas de cada um, pelo momento
+    try { Fases.carregar('falasPar').then((fp) => { if (fp && fp.criar) M.falasPar = fp.criar({ mt, dd, t: (k) => t(k), info, resenha: () => { const sb = SB(); return sb && sb.resenha ? sb.resenha() : null; } }); }, (e) => console.warn('[Metrópole] falasPar.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as conversas do par:', e); }
     // (8.0.12) a rotina de quem mora junto, dentro de casa (casaPar.js)
-    try { Fases.carregar('casaPar').then((cp) => { if (cp && cp.criar) M.casaPar = cp.criar({ api, dd, sentarEm, emPe }); }, (e) => console.warn('[Metrópole] casaPar.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a rotina de casa:', e); }
+    try { Fases.carregar('casaPar').then((cp) => { if (cp && cp.criar) M.casaPar = cp.criar({ api, dd, mt, sentarEm, emPe }); }, (e) => console.warn('[Metrópole] casaPar.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a rotina de casa:', e); }
     try { Fases.carregar('cenasMetro').then((cm) => { if (cm && cm.criar) M.cenas = cm.criar({ api, T, t, card, criarPar }); }, (e) => console.warn('[Metrópole] cenasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as cenas de rua:', e); }
     // (8.0.10) os dois salões (salaoMetro.js): a cadeira, os 60 cortes, a cena do corte
     // (8.0.14) a Academia Pulso (academiaMetro.js): a sala maior, a recepção com a catraca, os seis treinos, os frequentadores, a Fernanda e quem veio junto

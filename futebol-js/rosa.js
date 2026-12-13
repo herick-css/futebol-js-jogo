@@ -400,7 +400,11 @@
     }
     function zerarRotas() { M.rotas = {}; M.grade = null; M.eCache = null; }
     // o estado agora: { onde: 'casa' | 'mercado' | 'hospital' | 'linha' (no ônibus) | 'anda' | <lugar>, ... }
-    function estado(h) {
+    // (8.0.15) a Rosa mora com o jogador na cidade grande e ganhou o espaço de cuidados dela lá: não vem mais ao hospital daqui. O plantão
+    //   continua (a enfermaria tem gente): quem fica é a Celina, a substituta (rosaDentro). Na rua ela não aparece indo nem voltando.
+    const presenteada = () => !!(api.parPresenteado && api.parPresenteado('rosa'));
+    function estado(h) { const e = estado0(h); return presenteada() && (e.onde === 'hospital' || e.onde === 'hospFora' || (e.onde === 'anda' && (e.de === 'hospital' || e.para === 'hospital'))) ? { onde: 'casa', desde: 0, ate: 24 } : e; }
+    function estado0(h) {
       const n = dia(); h = h == null ? dd().hora : h;
       const Ag = agendaDoDia(n); let t = Ag.ini;
       for (let i = 0; i < Ag.L.length; i++) {
@@ -574,22 +578,23 @@
 
     // ================================================================ LÁ DENTRO DO HOSPITAL (o estágio e o plantão): na enfermaria, com a prancheta
     const SPOT_H = { x: -6.8, z: 6.55, yaw: 2.68 };                        // no pé da 2ª maca, do lado da sala (a cortina fica atrás dela), olhando a paciente (a 1ª maca é a do desmaio de fome)
-    function noHospital() { const e = estadoAgora(); return e.onde === 'hospital'; }
+    function noHospital() { if (presenteada()) { try { return estado0().onde === 'hospital'; } catch (e) { return false; } } const e = estadoAgora(); return e.onde === 'hospital'; }   // (8.0.15) presenteada: o horário do plantão é o mesmo, com a Celina
     function rosaDentro(R, chegando) {
-      const f = fase(), Rr = ROUPAS[f === 'enfermeira' ? 'enfermeira' : 'estagio'];
-      const A = api.criarNPCFixo(apRosa(), true, Rr[0], Rr[1]); crachaEm(A, f === 'enfermeira' ? '#2f6f9a' : '#1f7a4d');
+      const f = fase(), Rr = ROUPAS[f === 'enfermeira' ? 'enfermeira' : 'estagio'], sub = presenteada() && !!api.criarSubst;
+      const A = sub ? api.criarSubst('rosa', ROUPAS.enfermeira[0], ROUPAS.enfermeira[1]) : api.criarNPCFixo(apRosa(), true, Rr[0], Rr[1]); crachaEm(A, f === 'enfermeira' || sub ? '#2f6f9a' : '#1f7a4d');
+      if (sub) S().npcs.push(A);   // (8.0.15) a Celina (o criarSubst não põe no S.npcs)
       A.tipo = 'cena'; A.vel = 1.1; A.y = 0;
       const ent = (R && R.entrada) || { x: 0, z: 6.5 };
       if (chegando) { A.x = ent.x; A.z = ent.z; A.yaw = A.yawAlvo = Math.PI / 2; A.vai = { x: SPOT_H.x, z: SPOT_H.z }; }
       else { A.x = SPOT_H.x; A.z = SPOT_H.z; A.yaw = A.yawAlvo = SPOT_H.yaw; A.prancheta = pranchetaMesh(); A.m.corpo.add(A.prancheta); A.poseFn = posePrancheta; }
-      registrarFala(A); return A;
+      if (!sub) registrarFala(A); return A;
     }
     function entrou(nome, R) {
       if (nome !== 'hospital' || !R) return;
       M.salaH = R; M.dentroSai = false;
       if (noHospital() && !M.dentroA) M.dentroA = rosaDentro(R, false);
     }
-    function tiraDentro() { const A = M.dentroA; if (!A) return; try { soltar(A.prancheta); api.descartarPessoa(A); } catch (e) { /* nada */ } M.dentroA = null; const s = S(); if (s && s.falantesExtra && s.falantesExtra.rosa && s.falantesExtra.rosa.A === A) delete s.falantesExtra.rosa; }
+    function tiraDentro() { const A = M.dentroA; if (!A) return; try { soltar(A.prancheta); api.descartarPessoa(A); } catch (e) { /* nada */ } M.dentroA = null; const s = S(); if (s && s.falantesExtra && s.falantesExtra.rosa && s.falantesExtra.rosa.A === A) delete s.falantesExtra.rosa; if (s && s.falantesExtra) delete s.falantesExtra.subst_rosa; }
     function saiu(nome) { if (nome && nome !== 'hospital') return; tiraDentro(); M.salaH = null; M.dentroSai = false; }
     // anda reto até o ponto (dentro da sala não tem obstáculo entre a porta e a enfermaria a não ser as macas: o caminho passa pelo corredor da faixa azul)
     //   com o jogador no caminho ela para (até 1,2 s) e depois contorna por um ponto de lado, em vez de passar por dentro dele
@@ -616,6 +621,7 @@
     }
     function alvosDentro(v) {
       const s = S(), D = s.dentro, A = M.dentroA; if (!D || D.nome !== 'hospital' || !A || A.fala || A.vai || M.dentroSai || M.cena) return;
+      if (A.subst) { v.push({ x: A.x + 0.7, z: A.z, r: 1.9, txt: api.rotSubst('rosa'), fn: async () => { A.fala = true; try { await api.falarSubst('rosa'); } finally { A.fala = false; } }, y: 2.6, pri: true }); return; }   // (8.0.15) a Celina: 6 falas
       v.push({ x: A.x + 0.7, z: A.z, r: 1.9, txt: T(TX.falar), fn: () => conversar('hospital', A), y: 2.6, pri: true });
     }
 

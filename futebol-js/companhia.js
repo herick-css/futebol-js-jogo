@@ -219,47 +219,18 @@
       let k = pick(L); if (L.length > 1 && k === V.falou[ev]) k = L.find((q) => q !== k); V.falou[ev] = k; return t(k, ...a);
     }
     // ---- o BALÃO: não para o jogo; o boneco gesticula enquanto ele está na tela
-    function estilo() {
-      if (document.getElementById('cpCss')) return; const st = document.createElement('style'); st.id = 'cpCss';
-      st.textContent = '#cpFala{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;top:calc(64px + env(safe-area-inset-top,0px));z-index:16;max-width:min(560px,calc(100vw - 24px));box-sizing:border-box;padding:8px 12px 9px;background:#14202e;border:3px solid #f2c230;box-shadow:0 4px 0 rgba(0,0,0,.4);color:#f4f4ec;font:600 14px/1.35 var(--font-body,sans-serif);pointer-events:none;transition:opacity .25s}'
-        + '#cpFala b{display:block;font:700 12px/1.2 var(--font-display,monospace);letter-spacing:.06em;text-transform:uppercase;color:#f2c230;margin-bottom:2px}#cpFala.some{opacity:0}'
-        + '@media (max-height:420px){#cpFala{top:calc(52px + env(safe-area-inset-top,0px));font-size:13px;padding:6px 10px}}';
-      document.head.appendChild(st);
-    }
+    // (8.0.15) pedido do Herick: o balão fica EM CIMA DA CABEÇA de quem fala e segue o boneco (api.balao, o BalaoMundo do cidade.js).
+    //   Sem boneco (a marina antes de ele nascer) fica no alto, no meio. Um painel abrindo por cima faz a fala sair (parar).
     function dizer(ev, args, A) { return mostrar(linha(ev, ...(args || [])), A); }
     const PAINEIS = '#mtCard, #pmP, #imP, #rmP, #amMini';   // (8.0.14) #amMini: o minigame e os cartões da academia da cidade grande
     const painelAberto = () => !!document.querySelector(PAINEIS);   // (8.0.12) cartão, lojinha do píer, imobiliária, loja e salão: o balão ficaria atrás deles
     function mostrar(txt, A) {
       if (!txt) return '';
       if (painelAberto()) { V.adiado = { txt, A }; return txt; }   // (8.0.12) com um painel aberto, a fala espera ele fechar
-      V.topoFala = 0;
-      estilo(); let el = document.getElementById('cpFala'); if (!el) { el = document.createElement('div'); el.id = 'cpFala'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); (document.getElementById('raizJogo') || document.body).appendChild(el); }
-      el.innerHTML = ''; const b = document.createElement('b'); b.textContent = nome(); el.appendChild(b); el.appendChild(document.createTextNode(txt)); el.classList.remove('some');
-      const quem = A || V.A, seg = clamp(2.2 + txt.length * 0.045, 3, 6.5); if (quem) quem.fala = true;
-      lugarBalao(el); clearInterval(V.tmLugar); V.tmLugar = setInterval(() => { if (!el.isConnected) { clearInterval(V.tmLugar); return; } if (painelAberto()) { calar(); return; } lugarBalao(el); }, 500);   // um painel abriu por cima: a fala sai
-      clearTimeout(V.tmFala); V.tmFala = setTimeout(() => { el.classList.add('some'); if (quem) quem.fala = false; setTimeout(() => { if (el.classList.contains('some')) { el.remove(); clearInterval(V.tmLugar); } }, 300); }, seg * 1000);
-      return txt;
+      return api.balao(A || V.A, nome(), txt, { gesto: true, parar: painelAberto });
     }
-    // (8.0.12) o balão não disputa lugar com a HUD: desce para baixo do que estiver na metade de cima da tela e na mesma faixa (o recado e a
-    //   barra de tensão da pesca, o quadro de informações, o relógio...). Refeito a cada 0,5 s enquanto ele está na tela (a HUD muda).
-    function lugarBalao(el) {
-      const H = window.innerHeight || 540;
-      el.style.top = ''; const r0 = el.getBoundingClientRect(), x0 = r0.left - 6, x1 = r0.right + 6; let topo = r0.top;
-      const lista = document.querySelectorAll('#raizJogo > *, #pmHud > *, #mtHud > *, #hud > *');
-      for (let volta = 0; volta < 3; volta++) {
-        let mudou = false; const y0 = topo, y1 = topo + r0.height;
-        for (const e of lista) {
-          if (e === el || e.id === 'cpFala' || e.tagName === 'CANVAS' || e.id === 'pmHud' || e.id === 'mtHud' || e.id === 'hud' || e.id === 'dialogo' || e.id === 'escolha') continue;
-          const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.height > H * 0.6 || r.top > H * 0.5) continue;
-          const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.3) continue;   // (o que está sumindo não empurra)
-          if (r.right > x0 && r.left < x1 && r.bottom > y0 && r.top < y1) { topo = Math.max(topo, r.bottom + 6); mudou = true; }
-        }
-        if (!mudou) break;
-      }
-      topo = Math.max(Math.min(topo, H - r0.height - 90), V.topoFala || 0); V.topoFala = topo;   // durante a mesma fala o balão só desce (não fica pulando quando o recado entra e sai)
-      if (topo > r0.top + 0.5) el.style.top = Math.round(topo) + 'px';
-    }
-    function calar() { V.adiado = null; clearTimeout(V.tmFala); clearInterval(V.tmLugar); const el = document.getElementById('cpFala'); if (el) el.remove(); if (V.A) V.A.fala = false; }
+    function balaoSobre(A, nm, txt) { if (!txt || painelAberto()) return ''; return api.balao(A, nm, txt, { parar: painelAberto }); }
+    function calar() { V.adiado = null; api.calarBalao(); if (V.A) V.A.fala = false; }
 
     // ---- o ATOR (para a marina e para os lugares)
     function criarAtor(prova) { const p = par(); if (!p) return null; let A = null; try { A = C.criarPar(p, prova); } catch (e) { console.warn('[Companhia] ator:', e); return null; } A.tipo = 'comp'; A.vel = 1.6; const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra[V.fid] = { A, nome: p.nome, voz: p.id === 'cadu' || p.id === 'joao' ? 3 : 0 }; return A; }
@@ -319,7 +290,7 @@
       try { montarNav(R); } catch (e) { V.nav = null; }
       const lado = [[0.75, 0.35], [-0.75, 0.35], [0, 0.9], [0.9, -0.3], [-0.9, -0.3]].map(([dx, dz]) => ({ x: J.x + dx, z: J.z + dz })).find((q) => !V.nav || livreEm(...celDe(q.x, q.z))) || { x: J.x + 0.7, z: J.z + 0.4 };
       A.x = lado.x; A.z = lado.z; A.y = 0; A.yaw = A.yawAlvo = J.yaw || -Math.PI / 2; A.andando = false;
-      const falar = C.acao(async () => { await api.fala(V.fid, linha('papo') || linha(LUGAR_EV[V.lugar])); try { Dialogo.esconder(); } catch (e) { /* nada */ } });
+      const falar = C.acao(async () => { const fp = C.M && C.M.falasPar, p = par(), ln = fp && p && Math.random() < 0.75 ? fp.conversar(p.id) : ''; await api.fala(V.fid, ln || linha('papo') || linha(LUGAR_EV[V.lugar])); try { Dialogo.esconder(); } catch (e) { /* nada */ } });   // (8.0.15) as 30 falas (falasPar.js); 1 em 4 a do lugar
       R.alvosVivos = (v) => { if (!V.A || S().modo !== 'livre') return; v.push({ x: V.A.x, z: V.A.z + 0.7, r: 1.0, txt: t(TX.conversar, nome()), y: 2.4, fn: falar }); };
     }
     function sairLugar() { V.adiado = null; V.preso = false; V.pend = null; V.alvoJ = null; if (V.A) soltarAtor(V.A); if (V.R && V.R.alvosVivos) V.R.alvosVivos = null; V.A = null; V.R = null; V.nav = null; V.rota = null; V.lugar = ''; }
@@ -345,7 +316,7 @@
       }
       if (!A.andando && dj < 2.4) A.yawAlvo = Math.atan2(-(J.z - A.z), J.x - A.x);
     }
-    return { fid: V.fid, quem: () => { const p = par(); return p ? p.id : null; }, ativo, nome, linha, dizer, calar, mostrar, criarAtor, soltarAtor, refazerAtor, prender, silenciarCompra, ator: () => V.A, entrarLugar, sairLugar, tick, navPara, falas: F, _tx: TX, _V: V };
+    return { fid: V.fid, quem: () => { const p = par(); return p ? p.id : null; }, ativo, nome, linha, dizer, calar, mostrar, balaoSobre, criarAtor, soltarAtor, refazerAtor, prender, silenciarCompra, ator: () => V.A, entrarLugar, sairLugar, tick, navPara, falas: F, _tx: TX, _V: V };
   }
 
   window.FutebolJS.registrarFase({ id: 'companhia', nome: 'Quem mora junto vai junto', nucleoMinimo: '8.0.7', iniciar: async () => {}, criar, _tx: TX, _falas: F });

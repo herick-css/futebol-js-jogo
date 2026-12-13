@@ -836,6 +836,7 @@
       const s = S(), J = s.jog, D = M.D; if (!D) return;
       if (M.mario && equipeLa()) v.push({ x: M.mario.x, z: M.mario.z, r: 2.6, txt: T('Falar com o Mário'), fn: falarComMario, y: 2.5 });
       if (M.carla && !M.carla.tarefa && !M.carla.generico) v.push({ x: M.carla.x, z: M.carla.z, r: 1.8, txt: T('Falar com a Carla'), fn: falarComCarla, y: 2.4 });   // (o folguista não conversa)
+      else if (M.carla && !M.carla.tarefa && M.carla.generico && api.parPresenteado && api.parPresenteado('carla')) v.push({ x: M.carla.x, z: M.carla.z, r: 1.8, txt: api.rotSubst('carla'), fn: falarComDavi, y: 2.4 });   // (8.0.15) a Carla abriu a pizzaria dela na cidade grande: o Davi ficou no lugar e conversa (6 falas)
       if (podeComecar()) v.push({ x: D.pagar.x, z: D.pagar.z, r: 2.0, txt: T('Começar o turno'), fn: comecarTurno, y: 2.3, pri: true });
       if (U() && !M.pedido && !(U().fechando)) v.push({ x: D.retirada.x, z: D.retirada.z, r: 1.6, txt: M.caixaPronta ? T('Pegar o pedido') : T('O pedido ainda está no forno...'), fn: M.caixaPronta ? pegarPedido : async () => {}, y: 2.2, pri: M.caixaPronta });
     }
@@ -888,6 +889,11 @@
         Dialogo.esconder();
       } catch (e) { console.error(e); }
       const ss = S(); if (ss && ss.ativo && ss.modo === 'cena') api.liberar();
+    }
+    async function falarComDavi() {                                       // (8.0.15) o substituto da Carla
+      const s = S(), C = M.carla; if (!C) return; C.conversando = true; C.yawAlvo = Math.atan2(-(s.jog.z - C.z), s.jog.x - C.x);
+      s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.subst_carla = { A: C, nome: api.nomeSubst('carla'), voz: 3 };
+      try { await api.fala('subst_carla', api.falaSubst('carla')); Dialogo.esconder(); } finally { C.conversando = false; }
     }
     const precoPizza = (sb) => { const v = (sb && sb.preco) || PRECO_PIZZA; return api.precoAmizade && !(M.carla && M.carla.generico) ? api.precoAmizade('carla', v) : v; };   // amizade com a Carla -25 ou menos: +25%
     // o cardápio (8 sabores com a pixel art), como o do seu Valdemar

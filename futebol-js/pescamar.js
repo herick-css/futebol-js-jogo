@@ -44,6 +44,17 @@
   //   difícil pela RESISTÊNCIA: o peixe tem 2,4x o fôlego e 1,25x a força, e a faixa só vai alargando aos poucos conforme ele cansa
   //   (B.cresce). sim_mar6.js com vara 2 / isca 4, jogador médio: épico 47% em ~59 s (lago 54% em ~37 s; a 8.0.11 dava 39% em ~37 s). sim_mar7.js liga o B.cresce.
   const DIF_MAR_K = { tr: 1, de: 1, da: 0, zo: [1, 1, 1, 1, 1], fo: 1.25, fl: 2.4, fu: [0, 0, 0, 0, 0], up: 0.55, pux: 0.25, dash: 0 };
+  // (8.0.15) pedido do Herick: a FAIXA VERDE do mar fica bem menor e só cresce com a VARA; a isca não mexe nela. A isca só melhora a raridade
+  //   (sortear), o peso (pesoMar) e a velocidade da mordida (espera, beliscadas e janela de fisgar). A briga (força, fôlego, firmeza, tranco,
+  //   deriva) usa uma isca de referência fixa (ISCA_REF), para a isca não facilitar a briga. ZONA_MAR = a largura por raridade (0 a 4).
+  const ZONA_MAR = [0.3, 0.26, 0.22, 0.18, 0.15], ISCA_REF = 4;
+  function ajustarMar(d, dRef, r, classe, vara) {
+    d.zona = clamp(ZONA_MAR[r] * [1.1, 1, 0.88][classe] * (0.86 + 0.1 * vara) * (1 - 0.14 * d.falta), 0.08, 0.34);
+    for (const k of ['forca', 'folego', 'firmeza', 'tranco', 'deriva', 'tremor']) d[k] = dRef[k];
+    return d;
+  }
+  // (8.0.15) a isca puxa o peso para cima: o sorteio do peso (t = u ^ e) recebe u ^ (1 - 0,06 x isca), então isca melhor dá peixe mais pesado
+  function pesoMar(L, i, vara, isca, q) { const a = 1 - 0.06 * clamp(isca || 0, 0, 7); return L.sortearPeso(i, vara, () => Math.pow(Math.random(), a), q); }
   // as FUGAS: de tempos em tempos o peixe tenta escapar. A faixa verde dispara para um lado (a fase da onda dela corre por 0,4 s) e o traço
   //   leva só um tranquinho. Devolve true quando começa uma fuga (para o respingo). Usada também pelo simulador (sim_mar6.js).
   function fugas(F, B, d, dt, K) {
@@ -158,7 +169,7 @@
       if (soRaso && r > 1) break; if (q < FUNDO_MIN[r]) continue;
       const L = []; PEIXES.forEach((p, i) => { if (p.r === r && p.h.indexOf(bloco) >= 0) L.push(i); }); if (!L.length) continue;
       const base = RAR_VARA[vara][r] * dm[r] * (cardume && r > 1 ? 1.25 : 1); if (base <= 0) continue;
-      for (const i of L) { const p = PEIXES[i], w = base / L.length * (p.isca === isca ? (r === 4 ? 2 : 3) : 1) * (p.vara > vara ? 0.5 : 1); pesos.push([i, w]); tot += w; }
+      for (const i of L) { const p = PEIXES[i], w = base / L.length * (p.isca === isca ? (r === 4 ? 2 : 3) : 1) * (p.vara > vara ? 0.5 : 1) * (1 + 0.05 * (isca || 0) * (r - 1)); pesos.push([i, w]); tot += w; }   // (8.0.15) isca melhor: mais raros
     }
     if (!pesos.length) return IDX.sardinha;
     let x = rndF() * tot; for (const [i, w] of pesos) { x -= w; if (x <= 0) return i; } return pesos[pesos.length - 1][0];
@@ -1158,7 +1169,7 @@
         + '#pmHud .ten .d{display:flex;gap:6px;margin-top:4px;align-items:center}#pmHud .ten .d i{flex:1;height:8px;background:#0c1420;border:1px solid #f4f4ec;position:relative;display:block}#pmHud .ten .d i u{position:absolute;left:0;top:0;bottom:0;display:block}#pmHud .ten .d span{font:700 12px/1 var(--font-display,monospace);min-width:44px;text-align:center;text-shadow:0 1px 0 #0c1420}'
         + '#pmHud .frc{right:calc(max(14px,env(safe-area-inset-right,0px)) + 104px);bottom:calc(20px + env(safe-area-inset-bottom,0px));width:18px;height:96px;background:#0c1420;border:2px solid #f4f4ec;pointer-events:none}#pmHud .frc u{position:absolute;left:0;right:0;bottom:0;background:#f2c230;display:block}'
         + '#pmHud button{font:700 13px/1.15 var(--font-display,monospace);min-height:44px;min-width:44px;padding:6px 10px;background:rgba(20,32,46,.92);color:#f4f4ec;border:2px solid #3c5a7c;cursor:pointer}'
-        + '#pmHud .bts button{display:flex;align-items:center;gap:6px}#pmHud .bts button canvas{width:24px;height:24px;image-rendering:pixelated;flex:none}#pmHud .pr{right:max(14px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:96px;height:96px;border-radius:50%;background:#f2c230;color:#14202e;border:4px solid #14202e;font-size:14px;padding:4px}#pmHud .pr.pisca{animation:pmPisca .28s infinite alternate}@keyframes pmPisca{from{background:#f2c230}to{background:#fff}}'
+        + '#pmHud .bts button{display:flex;align-items:center;gap:6px}#pmHud .bts button canvas{width:24px;height:24px;image-rendering:pixelated;flex:none}#pmHud .pr{right:max(14px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:96px;height:96px;border-radius:50%;background:#f2c230;color:#14202e;border:4px solid #14202e;font-size:14px;padding:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;letter-spacing:0;white-space:nowrap;overflow:hidden}#pmHud .pr.lg{font-size:11px}#pmHud .pr.pisca{animation:pmPisca .28s infinite alternate}@keyframes pmPisca{from{background:#f2c230}to{background:#fff}}'
         + '#pmHud .bts{left:max(10px,env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;align-items:flex-start}#pmHud .bts.dir{left:auto;right:max(10px,env(safe-area-inset-right,0px));align-items:flex-end}#pmHud .bts button.pri{background:#f2c230;color:#14202e;border-color:#14202e}'
         + '#pmHud .joy{left:max(18px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:128px;height:128px;border-radius:50%;background:rgba(12,20,32,.55);border:3px solid rgba(244,244,236,.8);box-sizing:border-box}#pmHud .joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#f2c230;border:3px solid #14202e;box-sizing:border-box;display:block;pointer-events:none}'
         + '@media (max-width:1000px){#pmHud .rec{top:calc(74px + env(safe-area-inset-top,0px))}#pmHud .ten{top:calc(122px + env(safe-area-inset-top,0px))}}@media (max-width:700px){#pmHud .fg{font-size:22px}#pmHud .rec{top:calc(74px + env(safe-area-inset-top,0px))}#pmHud .ten{top:calc(122px + env(safe-area-inset-top,0px))}#pmHud .inf{max-width:70vw}}'
@@ -1272,7 +1283,7 @@
       U.pl.textContent = F && F.e === 'fisgada' ? T(TX.pular) : '';
       for (const k of ['arr', 'pr', 'bts', 'btsD', 'joy', 'ten', 'frc', 'inf']) U[k].style.display = U[k].hidden ? 'none' : '';
       if (pesca && F) { const s2 = sv(), rot = (b, cv, txt) => { b.textContent = ''; if (cv) b.appendChild(copia(cv)); b.appendChild(el('span', null, txt)); }; rot(U.bIsca, nIsca(s2.isca) > 0 ? iconeIsca(s2.isca) : null, T(TX.bIsca)); rot(U.bVara, s2.vara != null ? iconeVara(s2.vara) : null, T(TX.bVara)); U.bParar.textContent = T(F.modo === 'barco' ? TX.bLeme : TX.bParar); const livre = F.e === 'pronto'; U.bIsca.disabled = U.bVara.disabled = !livre; U.bParar.disabled = !(livre || F.e === 'espera');
-        U.pr.textContent = T(F.e === 'mordida' ? TX.bFisgar : F.e === 'briga' ? TX.bPuxar : F.e === 'espera' ? TX.bRecolher : TX.bLancar); U.pr.classList.toggle('pisca', F.e === 'mordida'); U.pr.disabled = !(F.e === 'pronto' || F.e === 'forca' || F.e === 'espera' || F.e === 'mordida' || F.e === 'briga'); }
+        { const rot = T(F.e === 'mordida' ? TX.bFisgar : F.e === 'briga' ? TX.bPuxar : F.e === 'espera' ? TX.bRecolher : TX.bLancar); if (U.pr.textContent !== rot) { U.pr.textContent = rot; U.pr.classList.toggle('lg', rot.length > 7); } } U.pr.classList.toggle('pisca', F.e === 'mordida'); U.pr.disabled = !(F.e === 'pronto' || F.e === 'forca' || F.e === 'espera' || F.e === 'mordida' || F.e === 'briga'); }   // (8.0.15) o texto no meio do círculo; palavra longa (RECOLHER, RAMENER) com letra menor
       pintarInfo();
     }
     function pintarInfo() {
@@ -1353,7 +1364,7 @@
     //   para um lado por uns 0,4 s: fugas()). Rebalanceado com o sim_mar6.js.
     const DIF_MAR = DIF_MAR_K;
     function maisDificil(d, r) {
-      const K = DIF_MAR; d.tremor *= K.tr; d.deriva = d.deriva * K.de + K.da; d.zona = clamp(d.zona * K.zo[r], 0.11, 0.5); d.forca = Math.min(1.35, d.forca * K.fo); d.folego *= K.fl; d.janela *= 0.85;
+      const K = DIF_MAR; d.tremor *= K.tr; d.deriva = d.deriva * K.de + K.da; d.zona = clamp(d.zona * K.zo[r], 0.08, 0.5); d.forca = Math.min(1.35, d.forca * K.fo); d.folego *= K.fl; d.janela *= 0.85;
       d.fuga = K.fu[r] * (1 - 0.3 * d.er); return d;
     }
     function pousou() {
@@ -1361,7 +1372,7 @@
       if (a.onde) { recado(T(a.onde === 'areia' ? TX.rAreia : a.onde === 'pier' ? TX.rPier : a.onde === 'barco' ? TX.rBarco : TX.rPedra), 2.4); recolher(false); return; }   // (8.0.5) não é água: a isca volta
       respingo(a.x, a.z, 5, 0.8);
       const q = F.modo === 'pier' ? Math.min(0.2, prof(a.x, a.z)) : prof(a.x, a.z), raso = F.modo === 'pier'; F.q = q; F.cardume = !raso && (noCardume(a.x, a.z) || noCardume(F.ox, F.oz));
-      const i = sortear(L.blocoHora(C.dd().hora), s.vara, s.isca, q, raso, F.cardume), pw = com(() => L.sortearPeso(i, s.vara, undefined, q)), d = maisDificil(com(() => L.dificuldade(i, pw.classe, s.vara, s.isca)), PEIXES[i].r);
+      const i = sortear(L.blocoHora(C.dd().hora), s.vara, s.isca, q, raso, F.cardume), pw = com(() => pesoMar(L, i, s.vara, s.isca, q)), d = maisDificil(ajustarMar(com(() => L.dificuldade(i, pw.classe, s.vara, s.isca)), com(() => L.dificuldade(i, pw.classe, s.vara, ISCA_REF)), PEIXES[i].r, pw.classe, s.vara), PEIXES[i].r);
       const W = rnd(d.espera[0], d.espera[1]) * 0.85 * (1.3 - 0.55 * q) * (F.cardume ? 0.3 : 1), bel = [], nb = F.cardume ? Math.min(1, d.beliscadas) : d.beliscadas;
       for (let k = 0; k < nb; k++) { const tb = rnd(1.2, Math.max(1.6, W - 1.2)); if (tb < W - 0.9 && bel.every((x) => Math.abs(x - tb) > 1.2)) bel.push(tb); } bel.sort((x, y) => x - y);
       F.bite = { i, kg: pw.kg, classe: pw.classe, d, W, bel, isca: s.isca }; F.e = 'espera'; F.t = 0; F.belAtiva = -1; F.beliscando = false; modoHud(); recado(F.cardume ? T(TX.rCardume) : T(TX.rEspera), 2.5);
@@ -1789,5 +1800,5 @@
     return { hub, tick, limpar, abrirLoja, abrirCatalogo, abrirCaixa, sv, decorarLoja, tickLoja, sairLoja, atenderLoja, nomeVendedor, txtVendedor, geoBarco, musica: MusicaMar, icones: { iconeVara, iconeIsca, iconeBarco }, _P: P, _logica: L, com, _f: { montar, desmontar, prof, navegar, pescaria, pescarAqui, fimNavegar, apertar, pararPesca, abrirHud, vistaPier, icone, preco, sortear, pegou, malhaPeixe, ondeCai, naAgua, girar, maisDificil, comecarFisgada, novoCliente, PONTOS_LOJA }, _dados: DADOS };
   }
 
-  window.FutebolJS.registrarFase({ id: 'pescamar', nome: 'Pesca no mar', nucleoMinimo: '8.0.0', iniciar: async () => {}, criar, _dados: DADOS, _sortear: sortear, _dif: DIF_MAR_K, _fugas: fugas });
+  window.FutebolJS.registrarFase({ id: 'pescamar', nome: 'Pesca no mar', nucleoMinimo: '8.0.0', iniciar: async () => {}, criar, _dados: DADOS, _sortear: sortear, _dif: DIF_MAR_K, _fugas: fugas, _ajustarMar: ajustarMar, _pesoMar: pesoMar, ISCA_REF });
 })();

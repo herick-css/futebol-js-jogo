@@ -672,6 +672,16 @@
       if (h < H_CADU_SAI) return { id: 'caixa2', x: D.cadu.x, z: D.cadu.z, yaw: D.cadu.yaw, pose: 'conta' };
       return h < H_CADU_FICA ? { id: 'caixa1', x: D.caixaNPC.x, z: D.caixaNPC.z, yaw: D.caixaNPC.yaw, pose: 'caixa' } : null;
     }
+    // (8.0.15) o Cadu ganhou o mercado dele na cidade grande: nos dias de semana o WESLEY (o substituto) faz a manhã que era dele
+    //   (limpa e organiza, fecha o 2º caixa até as 15h); de tarde o seu Raimundo assume o caixa (paiTarde), como já era
+    const caduSubst = () => !fimDeSemana() && !!(api.parPresenteado && api.parPresenteado('cadu'));
+    function estadoSubst(h) {
+      const D = M.D; if (!D || !caduSubst() || h < H_CADU_CHEGA) return null;
+      if (h < H_CADU_CAIXA2) return { id: 'limpa' };
+      return h < H_CADU_SAI ? { id: 'caixa2', x: D.cadu.x, z: D.cadu.z, yaw: D.cadu.yaw, pose: 'conta' } : null;
+    }
+    function criarSubstM() { const A = api.criarSubst('cadu', 6, ['#e8e2d0', '#2a3f66', '#f2f2ee', '#f2f2ee']); avental(A.m, '#1f7a4d'); A.vel = 1.4; A.tipo = 'parado'; return A; }
+    async function falarComSubst() { const A = M.subst; if (!A) return; A.conversando = true; const J = S().jog; A.yawAlvo = Math.atan2(-(J.z - A.z), J.x - A.x); try { await api.falarSubst('cadu'); } finally { if (M.subst) M.subst.conversando = false; } }
     function estadoRosa(h) {
       const D = M.D; if (!D) return null;
       if (h < H_ROSA_CHEGA || h >= saidaRosa()) return null;
@@ -744,7 +754,7 @@
     // poses de trabalho (por cima da pose normal do poseAtor, que já rodou neste quadro)
     function posesTrabalho() {
       const s = S();
-      for (const A of [M.cadu, M.rosa, M.pai]) {
+      for (const A of [M.cadu, M.rosa, M.pai, M.subst]) {
         if (!A) continue;
         const V = A.vassoura; if (V) V.visible = A.poseM === 'varre';
         if (!A.poseM || A.andando) continue;
@@ -838,7 +848,7 @@
       const q = R[0], dx = q.x - A.x, dz = q.z - A.z, d = Math.hypot(dx, dz), v = (A.vel || 1.2) * dt;
       if (d <= Math.max(v, 0.04)) { A.x = q.x; A.z = q.z; R.shift(); A.esperaM = 0; if (!R.length) { A.andando = false; return true; } return false; }
       const tenta = (ux, uz, fantasma) => { const nx = A.x + ux * v, nz = A.z + uz * v; if (!livreEst(nx, nz)) return false; if (!fantasma && genteNaFrente(A, nx, nz)) return false; A.x = nx; A.z = nz; A.yawAlvo = Math.atan2(-uz, ux); return true; };
-      const ux = dx / d, uz = dz / d, esp = A.esperaM || 0, paciencia = A === M.cadu || A === M.rosa || A === M.pai ? 1.2 : 2.6;   // quem trabalha não fica preso atrás do jogador
+      const ux = dx / d, uz = dz / d, esp = A.esperaM || 0, paciencia = A === M.cadu || A === M.rosa || A === M.pai || A === M.subst ? 1.2 : 2.6;   // quem trabalha não fica preso atrás do jogador
       let ok = tenta(ux, uz, false);
       if (!ok && esp > 0.7) for (const ang of [0.6, -0.6, 1.1, -1.1]) { const c = Math.cos(ang), s2 = Math.sin(ang); if (tenta(ux * c - uz * s2, ux * s2 + uz * c, false)) { ok = true; break; } }
       if (!ok && esp > paciencia) ok = tenta(ux, uz, true);
@@ -855,6 +865,7 @@
       tickPessoal('cadu', estadoCadu, criarCadu, T('Cadu'), 2, 0, true);
       tickPessoal('rosa', estadoRosa, criarRosa, nomeCaixa(), 0, 0, true);
       tickPessoal('pai', estadoPai, criarPai, T('Seu Raimundo'), 3, 0, true);   // (6.4.0)
+      tickPessoal('subst', estadoSubst, criarSubstM, api.nomeSubst ? api.nomeSubst('cadu') : '', 3, 0, true);   // (8.0.15)
       M.filaN = []; M.vende = null; M.tPasseio = 3;
       if (api.lojaGente) { if (!s.turnoMercado) for (const e of api.lojaGente('supermercado')) novoPasseio(true, e.ref); }   // (6.6.5) já tem gente comprando: SÓ quem entrou (o registro da cidade)
       else if (entraPasseio()) { const n = 2 + Math.floor(Math.random() * 2); for (let k = 0; k < n; k++) novoPasseio(true); }
@@ -873,7 +884,7 @@
       if (s.falantesExtra) { delete s.falantesExtra.cadu; delete s.falantesExtra.rosa; delete s.falantesExtra.pai; }
       if (M.tAviso > 0 || M.avisos.length) api.aviso('');               // o aviso "Cadu: ..." não vai junto para a rua
       for (const A of s.npcs) tirarBalao(A);
-      M.R = null; M.D = null; M.cadu = null; M.rosa = null; M.pai = null; M.nav = null; M.avisos = []; M.tAviso = 0; M.filaN = []; M.vende = null;
+      M.R = null; M.D = null; M.cadu = null; M.rosa = null; M.pai = null; M.subst = null; M.nav = null; M.avisos = []; M.tAviso = 0; M.filaN = []; M.vende = null;
     }
     function mostrarEstoque(sec) {
       const R = M.R; if (!R || !R.estoque || !R.estoque[sec]) return;
@@ -887,6 +898,7 @@
       const C = M.cadu; if (C && C.estM !== 'sai') v.push({ x: C.x, z: C.z, r: 2.6, txt: T('Falar com o Cadu'), fn: falarComCadu, y: 2.5 });   // dá do outro lado do balcão
       const Ro = M.rosa; if (Ro && !Ro.generico && Ro.estM !== 'sai' && !(U && !U.fim)) v.push({ x: Ro.x, z: Ro.z, r: 2.6, txt: T('Falar com a Rosa'), fn: falarComRosa, y: 2.5 });   // do outro lado do caixa
       const Pa = M.pai; if (Pa && Pa.estM !== 'sai') v.push({ x: Pa.x, z: Pa.z, r: 2.6, txt: T('Falar com o seu Raimundo'), fn: falarComPai, y: 2.5 });   // (6.4.0)
+      const Sb = M.subst; if (Sb && Sb.estM !== 'sai' && api.rotSubst) v.push({ x: Sb.x, z: Sb.z, r: 2.6, txt: api.rotSubst('cadu'), fn: falarComSubst, y: 2.5 });   // (8.0.15) o Wesley
       if ((!U || U.fim) && podeComecar()) for (const q of [{ x: D.caixa.x, z: D.caixa.z }, { x: D.cadu.x - 0.95, z: D.caixa.z }]) v.push({ x: q.x, z: q.z, r: 2.1, txt: T('Começar o turno'), fn: comecarTurno, y: 2.3, pri: true });
       if (!U || U.fim) return;
       const cx = D.caixa.jog, prim = U.fila[0];
@@ -1703,6 +1715,7 @@
         tickPessoal('cadu', estadoCadu, criarCadu, T('Cadu'), 2, dt, false);
         tickPessoal('rosa', estadoRosa, criarRosa, nomeCaixa(), 0, dt, false);
         tickPessoal('pai', estadoPai, criarPai, T('Seu Raimundo'), 3, dt, false);   // (6.4.0) sábado e domingo
+        tickPessoal('subst', estadoSubst, criarSubstM, api.nomeSubst ? api.nomeSubst('cadu') : '', 3, dt, false);   // (8.0.15) o Wesley, no lugar do Cadu
         tickCaixaNPC(dt); posesTrabalho(); tickAvisos(dt); tickPasseio(dt);
         poseCaixa(s.jog);
         for (const k of Object.keys(M.marcas)) { const mk = M.marcas[k]; if (mk) mk.position.y = 2.7 + Math.sin(s.t * 4) * 0.08; }

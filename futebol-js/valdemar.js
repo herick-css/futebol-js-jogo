@@ -1117,7 +1117,7 @@
         const gi = document.createElement('i'); gi.style.cssText = 'position:absolute;left:0;top:0;bottom:0;width:0;background:#6cbe3e;'; garg.appendChild(gi);
         const rot = document.createElement('div'); rot.style.cssText = 'font:700 11px/1 var(--font-display);color:#fff0c8;text-shadow:0 2px 0 #2a1206;letter-spacing:.06em;'; rot.textContent = T(X('GARGANTA', 'THROAT', 'GARGANTA', 'GOLA', 'GORGE'));
         const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'pxBtn'; bt.textContent = T(X('MORDER!', 'BITE!', '¡MORDER!', 'MORDI!', 'CROQUER !'));
-        bt.style.cssText = '--p:var(--p2,3px);pointer-events:auto;width:min(260px,70%);height:64px;font-size:20px;touch-action:manipulation;user-select:none;';
+        bt.style.cssText = '--p:var(--p2,3px);pointer-events:auto;width:min(260px,70%);height:64px;font-size:20px;touch-action:pan-x pan-y;user-select:none;';
         const dica = document.createElement('div'); dica.style.cssText = 'font:700 12px/1.25 var(--font-display);color:#fff0c8;text-shadow:0 2px 0 #2a1206;text-align:center;max-width:min(520px,92%);';
         dica.textContent = T(X('Morda no ritmo! Se a garganta encher, você engasga e perde tempo.', 'Bite in rhythm! If your throat fills up, you choke and lose time.', '¡Muerde con ritmo! Si la garganta se llena, te atragantas y pierdes tiempo.', 'Mordi a ritmo! Se la gola si riempie, ti strozzi e perdi tempo.', 'Croque en rythme ! Si ta gorge se remplit, tu t’étouffes et tu perds du temps.'));
         el.append(topo, placar, rot, garg, bt, dica); raiz.appendChild(el);
