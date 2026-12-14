@@ -1035,7 +1035,7 @@
       const cena = new THREE.Scene(); cena.add(new THREE.HemisphereLight(0xfff4e0, 0x3a2c1e, 1.05)); const sol = new THREE.DirectionalLight(0xffffff, 1.0); sol.position.set(1.5, 4, 5); cena.add(sol);
       const cam = new THREE.PerspectiveCamera(24, w / h, 0.1, 60); cam.position.set(0, 1.25, 8.6); cam.lookAt(0, 1.05, 0);
       const ladoNosso = m.casa ? -1 : 1;                                 // a casa fica do lado esquerdo da tela
-      const vc = voceDe(m.cfg), jN = vc.aparencia ? Object.assign({ pos: m.cfg.pos }, vc.aparencia) : estrela(m.a, m.S), jA = estrela(m.b, m.S);
+      const vc = m.voce || voceDe(m.cfg), jN = vc.aparencia ? Object.assign({ pos: m.cfg.pos }, vc.aparencia) : estrela(m.a, m.S), jA = estrela(m.b, m.S);
       const mN = boneco(m.a, jN, vc.aparencia ? vc.numero : 10, m.uni ? m.uni.a : null), mA = boneco(m.b, jA, 10, m.uni ? m.uni.b : null);
       const tN = tecnicoDe(m.a), tA = tecnicoDe(m.b);
       for (const x of [mN, mA, tN, tA]) { feitos.push(x); cena.add(x.raiz); if (x.sombra) x.sombra.visible = false; }
@@ -2708,7 +2708,7 @@
   if (typeof I18N !== 'undefined') for (const k of Object.keys(TRAD_760)) if (!I18N[k]) I18N[k] = TRAD_760[k];
 
   window.FutebolJS.registrarFase({ id: 'livre', nome: 'Partida livre', nucleoMinimo: '7.4.1', iniciar: async () => {}, abrir,
-    _t: { telaAnuncioHerick, anuncioFimPartida, abertura, festaTitulo, galaPremios, fimDoTorneio, listaPremios, novoCampeonato, novaCopa, classificacao, fecharRodada, fecharFaseCopa, premiosDe, artilharia, foraDe, fecharFichas, motor, montarCfg, jogoDeHoje, estadioFinal, salvos, salvar, dados: () => ({ SBD, VZD }),
+    _t: { encarada, kitsAuto, unisDe, svgCamisa, telaAnuncioHerick, anuncioFimPartida, abertura, festaTitulo, galaPremios, fimDoTorneio, listaPremios, novoCampeonato, novaCopa, classificacao, fecharRodada, fecharFaseCopa, premiosDe, artilharia, foraDe, fecharFichas, motor, montarCfg, jogoDeHoje, estadioFinal, salvos, salvar, dados: () => ({ SBD, VZD }),
     novaChamp, tabelaChamp, registrarChamp, rodadaKO, tieNosso, agregadoTie, telaSorteio, hubChamp, verTabelaChamp, confronto, telaResultado,
     novaLiberta, montarGrupos, tabelaGrupo, fecharDiaLib, avancarLib, proximaRodadaLib, telaSorteioLib, hubLib, verTabelaLib, jogoDeHoje, salvar,
     preparar: async () => { if (!SBD) SBD = (await Fases.carregar('serieb')).dados; if (!VZD) VZD = (await Fases.carregar('varzea')).dados; if (!CP()) try { await Fases.carregar('campeoes'); } catch (e) { /* nada */ } if (!LB()) try { await Fases.carregar('libertadores'); } catch (e) { /* nada */ } } } });

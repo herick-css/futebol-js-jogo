@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.16';
+const VERSAO_JOGO = '8.0.18';
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -4849,6 +4849,10 @@ function coresDoUniforme(U) {
   }
   return [...cont.values()].map(([c, n]) => [c, n / 100]);
 }
+// (8.0.17, pedido do Herick: dois times de bege em campo) a cor que domina a camisa: se as duas dominantes forem parecidas, os times se
+//   confundem de longe mesmo quando os detalhes (faixas, golas, desenhos) baixam a semelhança da mistura toda
+function corDominante(U) { let m = null; for (const e of coresDoUniforme(U)) if (!m || e[1] > m[1]) m = e; return m ? m[0] : rgbCor(U.camisa); }
+function dominantesPerto(A, B) { const a = corDominante(A), b = corDominante(B); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 95; }
 function semelhancaUniformes(A, B) {              // 0 (nada a ver) a 1 (iguais)
   const a = coresDoUniforme(A), b = coresDoUniforme(B);
   // quanto de cada cor de X também existe em Y (cores parecidas contam em parte): a interseção das duas misturas de cores
@@ -5213,11 +5217,13 @@ function makeAthlete(o) {
     const corMao = o.luva ? hex(o.luva) : acL && acL.A.base ? hex(acL.A.base) : pele, lado = z > 0 ? 1 : -1;
     const luva = (Lt, yMao) => { if (acL) pecasAcessorio(acL.A, acL.metal, (w, h, d, c, x, y, zz) => Lt.caixa(w, h, d, c, x, yMao + y, zz), lado); };
     L.caixa(0.21, 0.24, 0.19, camisa, 0, -0.1, 0, uvManga);
+    if (o.capitao && z < 0) { L.caixa(0.225, 0.075, 0.205, hex('#f2c230'), 0, -0.16, 0); L.caixa(0.228, 0.03, 0.08, hex('#1a1a1a'), 0, -0.16, -0.068); }   // (8.0.17) a braçadeira de capitão no braço esquerdo (com o C escuro de lado)
     if (longa) L.caixa(0.18, 0.3, 0.17, corManga, 0, -0.36, 0); else L.caixa(0.16, 0.3, 0.15, pele, 0, -0.36, 0);
     L.caixa(0.17, 0.16, 0.17, corMao, 0, -0.57, 0); luva(L, -0.57);
     p.inteira = L.malha(material); p.add(p.inteira);
     const LO = new Lote(UV_BRANCO);
     LO.caixa(0.21, 0.24, 0.19, camisa, 0, -0.1, 0, uvManga);
+    if (o.capitao && z < 0) { LO.caixa(0.225, 0.075, 0.205, hex('#f2c230'), 0, -0.16, 0); LO.caixa(0.228, 0.03, 0.08, hex('#1a1a1a'), 0, -0.16, -0.068); }
     if (longa) LO.caixa(0.18, 0.17, 0.17, corManga, 0, -0.295, 0); else LO.caixa(0.16, 0.17, 0.15, pele, 0, -0.295, 0);       // até um pouco depois do cotovelo (tapa a "dobra")
     p.ombro = LO.malha(material); p.ombro.visible = false; p.add(p.ombro);
     const cotovelo = new THREE.Group();
@@ -5975,22 +5981,16 @@ function vestirCamisasSeAcabou() {
 }
 // o AMARELO da comemoração (tirar a camisa / subir na torcida): o juiz vem até ele e mostra o cartão; segundo amarelo = vermelho
 //   (a expulsão acontece no recomeço, para não cortar a festa no meio)
-// (7.6.11) DUAS NO MESMO GOL (tirou a camisa e depois subiu na torcida): é o segundo amarelo, vermelho. Antes a segunda era ignorada
-//   (já tinha um cartão da festa pendente).
+// (8.0.17, pedido do Herick) UM AMARELO POR COMEMORAÇÃO: tirar a camisa E subir na torcida no mesmo gol é um cartão só (antes virava
+//   amarelo + vermelho). O segundo amarelo só vem numa OUTRA comemoração (outro gol): aí sim, amarelo de novo e vermelho.
+//   p.festaCartao guarda em qual gol (a soma do placar) ele já levou o cartão da festa.
 function cartaoDaComemoracao(p, motivo) {
   if (!p || G.desafio || (typeof Historia !== 'undefined' && Historia.emTreino && Historia.emTreino())) return;
-  const CF = G.cartaoFesta;
-  if (CF) {
-    if (CF.p !== p) return;
-    if (!CF.mostrado) CF.extra = (CF.extra | 0) + 1;                // o juiz ainda não mostrou: vai ser amarelo + vermelho
-    else if (!CF.expulsar) {                                         // o amarelo já foi mostrado nesta festa: agora o vermelho
-      CF.expulsar = true; CF.tm = CF.t; CF.motivo = motivo;
-      const ref = officials.find((o) => o.role === 'REF'); if (ref) { ref.refPose = 'cartao'; ref.refPoseT = 2.6; ref.cartao.material.color.setHex(0xffd400); }
-      if (p.isUser) G.stats.cartoes += 'V';
-      showToast(T('Segundo amarelo: vermelho para') + ' ' + nomeDe(p) + ' (' + T(motivo === 'torcida' ? 'comemorou na torcida' : 'tirou a camisa') + ')', p.team === 0 ? 'bad' : 'good');
-    }
-    return;
-  }
+  const gol = (G.score[0] | 0) + (G.score[1] | 0);
+  if (p.festaCartao === gol) return;                                  // já levou o amarelo desta comemoração
+  if (G.cartaoFesta && G.cartaoFesta.p === p) return;
+  if (G.cartaoFesta) return;                                          // o juiz está ocupado com outro
+  p.festaCartao = gol;
   G.cartaoFesta = { p, motivo, t: 0, mostrado: false };
 }
 function atualizarCartaoFesta(dt) {
@@ -7512,9 +7512,17 @@ function aiCarry(p, dt) {
   if (p.team === 0 && G.userRequest > 0 && p.think <= 0 && user.stun <= 0) {
     // (7.1.14) QUÍMICA (Humilde/Ganancioso): o humilde é atendido sempre e recebe melhor; o ganancioso às vezes é ignorado
     const q = typeof Historia !== 'undefined' && Historia.emPartida() ? Espectros.efeito('quimica', true) : 1;
-    if (q < 1 && Math.random() < (1 - q) * 2.5) { G.userRequest = 0; showToast('Seu companheiro não passou'); }   // segue o lance dele
+    // (8.0.17, pedido do Herick) A CONFIANÇA DO TÉCNICO decide quantas vezes o time atende o seu pedido (confPasseVoce: no modo
+    //   história vem da carreira; cresce com ela), e o passe pedido é RASTEIRO: se o rasteiro não chega (marcado, longe), o
+    //   companheiro não dá chutão para você, segue a jogada dele. Por cima só de perto, com a linha limpa e confiança alta.
+    const cf = confPasseVoce(), atende = Math.random() < (0.25 + 0.75 * cf) * Math.min(1, q * 1.15);
+    const Pc = planoDePasse(p, user, 'chao'), mc = margemPasse(p, Pc, user), d = dist2D(p, user);
+    let estilo = null;
+    if (mc > 0.05 && d < 32) estilo = 'chao';
+    else if (cf >= 0.8 && d < 26) { const Pl = planoDePasse(p, user, 'lob'); if (margemPasse(p, Pl, user) > 0.15) estilo = 'lob'; }
+    if (!atende || !estilo) { G.userRequest = 0; p.think = Math.max(p.think, 0.35); }   // segue o lance dele
     else {
-      passTo(p, user, Math.random() < erroDePasseParaVoce(p) / q);
+      passTo(p, user, Math.random() < erroDePasseParaVoce(p) / q, estilo);
       G.userRequest = 0;
       return { vx: 0, vz: 0 };
     }
@@ -7944,7 +7952,7 @@ function bestPassReceiver(p, opts = {}) {
     if (PARTIDA.regras.impedimento && t.x * p.dir > limiteLegal(p.team) + 0.2) continue;   // impedido: não
     const forward = (t.x - p.x) * p.dir;
     if (opts.soFrente && forward < 3) continue;
-    const voceCorrendo = t.isUser && t.vx * t.dir > 3.5 && t.stun <= 0;     // você arrancando para a frente: enfiada rasteira na sua frente
+    const voceCorrendo = t.isUser && t.vx * t.dir > 3.5 && t.stun <= 0 && (controleDoTime() || Math.random() < 0.35 + 0.55 * confPasseVoce());     // você arrancando para a frente: enfiada rasteira na sua frente (8.0.17: no modo de 1 jogador, conforme a confiança)
     const corrida = (t.profT > 0 || t.runT > 0 || voceCorrendo) && forward > 3;
     // enfiada também para quem está de frente com espaço na frente (não só para quem já está correndo)
     const comEspaco = !corrida && forward > 2 && espacoAFrente(t) > 7 * Math.max(0.7, ESC) && Math.random() < 0.45;
@@ -7957,7 +7965,8 @@ function bestPassReceiver(p, opts = {}) {
     const grande = campoGrande() ? ((t.funcao === 'ponta' || t.funcao === 'aberto' || t.funcao === 'lateral') && t.x * t.dir > 10 * ESC && Math.abs(t.z) > HALF_W * 0.42 ? 1.6 : 0) - (t.funcao === 'zagueiro' && (p.x * p.dir) > -10 * ESC ? 3 : 0) : 0;
     let sc = avanco * 0.3 * (TT.contra ? 1.5 : 1) + Math.min(open, 9) * 0.5 + clamp(m, 0, 1.2) * 4.5
       - Math.abs(d - (TT.distIdeal || 16) * ESC) * 0.08 + isSupport + grande + (corrida ? 2.5 : 0) + (t.pedeT > 0 ? 1.8 : 0) + rand(0, 1.2);
-    if (plano.style === 'lob' || plano.style === 'long') sc -= 1.2;     // rasteiro é mais seguro
+    if (plano.style === 'lob' || plano.style === 'long') sc -= 1.2 + (TT.com === 'posse' || TT.com === 'centro' ? 1.8 : 0);     // rasteiro é mais seguro (8.0.17: no toque de bola, por cima quase nunca)
+    if (t.isUser && !controleDoTime() && !(t.pedeT > 0)) sc -= 1.2 + (1 - confPasseVoce()) * 1.8 + (plano.style === 'lob' || plano.style === 'long' ? 2.5 : 0);   // (8.0.17, pedido do Herick) com 1 jogador o time trabalha a bola entre si: você não é o alvo preferido (nem do chutão) sem pedir
     const J = opts.jogada;                                              // jogada ensaiada
     if (J && J.tipo === 'lado' && Math.abs(plano.tz) > HALF_W * 0.38 && avanco > 0) sc += 2.2;
     if (J && J.tipo === 'enfiada' && plano.style === 'espaco') sc += 3;
@@ -9377,6 +9386,9 @@ function detectarDribleDeCorpo(u, dt) {
 }
 
 // Chance de o passe de um companheiro chegar torto para você: sai da habilidade de passe dele (o nível do SEU time). Passe 5,5 = a base (45%).
+// (8.0.17) 0 a 1: o quanto o time confia em tocar para você. Na carreira (serieb) é a confiança do técnico (usuario.confianca);
+//   nas outras partidas, 0,7. Pesa no pedido de passe, na enfiada para a sua corrida e no time te procurar sem você pedir.
+function confPasseVoce() { const c = PARTIDA && PARTIDA.usuario ? PARTIDA.usuario.confianca : null; return typeof c === 'number' ? clamp(c / 100, 0, 1) : 0.7; }
 function erroDePasseParaVoce(p) {
   return clamp(CONFIG.BROKEN_PASS_CHANCE * Math.pow(5.5 / Math.max(1, hab(p, 'passe')), 0.8), 0.08, 0.8);
 }
@@ -11825,7 +11837,7 @@ function escolherReposicao(p, kind) {
     const P = planoDePasse(p, t, estilo);
     const m = margemPasse(p, P, t);
     const open = nearestOf(opps, { x: P.tx, z: P.tz }).d, fwd = (P.tx - p.x) * p.dir;
-    const sc = base(m, open, fwd, P) + (t.pedeT > 0 ? 1.2 : 0) + (t.isUser && G.userRequest > 0 ? 3 : 0) + rand(0, 0.6);
+    const sc = base(m, open, fwd, P) + (t.pedeT > 0 ? 1.2 : 0) + (t.isUser && G.userRequest > 0 ? 3 * confPasseVoce() : 0) - (t.isUser && !controleDoTime() && (estilo === 'long' || estilo === 'lob') ? 4 : 0) + rand(0, 0.6);   // (8.0.17) a bola longa não vai para você só porque você é o mais adiantado
     if (sc > bs) { bs = sc; best = { alvo: t, estilo: P.style || 'chao', margem: m }; }
   };
   for (const t of teamOf(p)) {
@@ -11847,9 +11859,12 @@ function escolherReposicao(p, kind) {
       considerar(t, 'cross', (m, open) => clamp(m, -1, 1) * 3 + Math.min(open, 6) * 1.2 - Math.abs(t.z) * 0.1);
     } else {
       // tiro de meta / goleiro: curto rasteiro (seguro de verdade) ou bola longa (quem ganha onde ela cai)
-      const longa = limiteBolaLonga();
-      if (d >= 4 && d < longa * 1.6) considerar(t, 'chao', (m, open, fwd) => (m > 0.25 ? 10 + Math.min(m, 1.5) * 4 + fwd * 0.05 + Math.min(open, 8) * 0.3 : -12 + m * 4));
-      if (d >= Math.max(10, longa * 0.6)) considerar(t, 'long', (m, open, fwd) => 4 + fwd * 0.14 + clamp(m, -1, 1.2) * 6 + Math.min(open, 8) * 0.35 - (m < 0.15 ? 6 : 0));
+      const longa = limiteBolaLonga(), TTr = taticaDe(p.team), toque = TTr.com === 'posse' || TTr.com === 'centro', direto = !!TTr.lanca || !!TTr.contra;
+      // (8.0.17, pedido do Herick) o tiro de meta segue a TÁTICA: no toque de bola o goleiro sai jogando curto sempre que der (margem
+      //   menor) e a bola longa perde valor; no jogo direto/contra-ataque ela continua valendo. Antes saía no chutão até no tiki-taka.
+      const mCurto = toque ? 0.08 : 0.25, bLonga = toque ? -2 : direto ? 5 : 4, fLonga = toque ? 0.05 : 0.14;
+      if (d >= 4 && d < longa * 1.6) considerar(t, 'chao', (m, open, fwd) => (m > mCurto ? 10 + (toque ? 3 : 0) + Math.min(m, 1.5) * 4 + fwd * 0.05 + Math.min(open, 8) * 0.3 : -12 + m * 4));
+      if (d >= Math.max(10, longa * 0.6)) considerar(t, 'long', (m, open, fwd) => bLonga + fwd * fLonga + clamp(m, -1, 1.2) * 6 + Math.min(open, 8) * 0.35 - (m < 0.15 ? 6 : 0));
     }
   }
   if (!best) { const n = nearestOf(teamOf(p).filter((t) => !t.out && t !== p), p).p; best = { alvo: n, estilo: kind === 'lateral' ? (PARTIDA.regras.lateral === 'pe' ? 'pe' : 'throw') : kind === 'escanteio' ? 'cross' : 'long', margem: -1 }; }
@@ -12795,6 +12810,7 @@ function cameraPreChute() {
 // Câmera lenta do chute, terceira câmera (atrás do gol) e (7.6.0) o seu lateral/escanteio (câmera das costas, do lado de fora da grade):
 //   a grade/tela some para não tapar o campo.
 let gradeCineEscondida = false;
+const _cvClip = new THREE.Vector3();
 function gradeCine() {
   const esc = (!!(G.shotCine && G.shotCine.seg === 2) || camCobrancaAtiva()) && !G.replay;   // (7.6.0) e no seu lateral/escanteio: a câmera fica do lado de fora da grade e a tela tapava a quadra
   // (7.6.9) e tudo do lado de fora da linha atrás de você fica invisível para a câmera (antes só sumia o que estava a menos de 3,5 m
@@ -12803,9 +12819,17 @@ function gradeCine() {
   const S = G.sp;
   if (esc && camCobrancaAtiva() && S && user) {
     const zs = Math.sign(S.zs || (S.spot && S.spot.z) || user.z) || 1;
-    CLIP_COB[0].normal.set(0, 0, -zs); CLIP_COB[0].constant = Math.max(HALF_W + 0.9, user.z * zs + 0.9, ball.z * zs + 0.6);   // mantém z·zs <= constante
-    if (S.kind === 'escanteio') { const sd = Math.sign(S.side || (S.spot && S.spot.x) || user.x) || 1; CLIP_COB[1].normal.set(-sd, 0, 0); CLIP_COB[1].constant = Math.max(HALF_L + 0.9, user.x * sd + 0.9, ball.x * sd + 0.6); }
-    else { CLIP_COB[1].normal.set(0, 1, 0); CLIP_COB[1].constant = 1e6; }
+    if (S.kind === 'escanteio') {
+      // (8.0.17, pedido do Herick) no escanteio o corte era nas duas linhas (lateral e de fundo) e sumia também o que fica DO LADO da câmera
+      //   (a torcida, o verso das placas): a tela ficava preta de um lado. Agora é um plano só, de frente para a câmera, um pouco atrás de
+      //   você e da bola: some só o que está entre a câmera e o lance (atrás de você); o que está do lado continua visível.
+      _cvClip.set(ball.x - camera.position.x, 0, ball.z - camera.position.z); if (_cvClip.lengthSq() < 1e-4) _cvClip.set(-Math.sign(user.x) || 1, 0, 0); _cvClip.normalize();
+      const rx = Math.min(user.x * _cvClip.x + user.z * _cvClip.z, ball.x * _cvClip.x + ball.z * _cvClip.z) - 0.8;   // mantém n·p >= rx
+      CLIP_COB[0].normal.copy(_cvClip); CLIP_COB[0].constant = -rx; CLIP_COB[1].normal.set(0, 1, 0); CLIP_COB[1].constant = 1e6;
+    } else {
+      CLIP_COB[0].normal.set(0, 0, -zs); CLIP_COB[0].constant = Math.max(HALF_W + 0.9, user.z * zs + 0.9, ball.z * zs + 0.6);   // mantém z·zs <= constante
+      CLIP_COB[1].normal.set(0, 1, 0); CLIP_COB[1].constant = 1e6;
+    }
   } else if (CLIP_COB[0].constant < 1e5) for (const P of CLIP_COB) { P.normal.set(0, 1, 0); P.constant = 1e6; }
   if (esc === gradeCineEscondida || G.replay) return;
   gradeCineEscondida = esc;
@@ -17732,8 +17756,8 @@ function cameraGoal() {
       //   ombro), mesmo que a câmera fique do lado de fora da grade, das placas ou da arquibancada. O que estiver entre a câmera
       //   e você some (o plano de corte da câmera vai para NEAR_COBRANCA m enquanto isso: ver updateCamera). Antes a câmera
       //   batia na grade, subia e olhava de cima (na quadra e no society você nem aparecia).
-      const sx = -fz, sz = fx;
-      return { px: user.x - fx * COB_ATRAS + sx * 0.65, py: COB_ALTURA, pz: user.z - fz * COB_ATRAS + sz * 0.65, tx: user.x + fx * 6, ty: 0.9, tz: user.z + fz * 6 };
+      const sx = -fz, sz = fx, esc = G.sp && G.sp.kind === 'escanteio', dl = (ball.x - user.x) * sx + (ball.z - user.z) * sz; if (esc && (!G.sp.ladoCam || Math.abs(dl) > 0.3)) G.sp.ladoCam = Math.abs(dl) > 0.3 ? Math.sign(dl) : (Math.sign(-user.x * sx - user.z * sz) || 1); const ld = esc ? 2.1 * G.sp.ladoCam : 0.65;   // (8.0.17, revisão) no escanteio o ombro da câmera é o do lado da bola: alinhada nas costas, a bola e a bandeirinha sumiam atrás de você
+      return { px: user.x - fx * COB_ATRAS + sx * ld, py: COB_ALTURA, pz: user.z - fz * COB_ATRAS + sz * ld, tx: user.x + fx * 6, ty: 0.9, tz: user.z + fz * 6 };
     }
     else { back += 1.6; h += 1.4; ahead += 5; }              // mirando: abre a visão
   }
@@ -19198,7 +19222,7 @@ function resolverPartida(cfg = {}) {
   const U0 = P.timesObj[0].uniforme, U1 = P.timesObj[1].uniforme;
   //   Com desenho (modelo), conta o desenho todo: listrada alvinegra x listrada alvinegra também se confunde. O reserva só entra se ajudar.
   const comModelo = !!(U0.modelo || U1.modelo);
-  const parecido = comModelo ? semelhancaUniformes(U0, U1) > 0.42 : corDist(U0.camisa, U1.camisa) < 110;
+  const parecido = comModelo ? semelhancaUniformes(U0, U1) > 0.42 || dominantesPerto(U0, U1) : corDist(U0.camisa, U1.camisa) < 110;
   P.uniformes = [U0, U1];
   if (parecido && !comModelo) { const fora = P.mandante === 0 ? 1 : 0; P.uniformes[fora] = P.timesObj[fora].uniforme2 || P.uniformes[fora]; }
   else if (parecido) {
@@ -19207,7 +19231,7 @@ function resolverPartida(cfg = {}) {
     const casa = P.mandante === 0 ? 0 : 1, fora = 1 - casa, T = P.timesObj, kits = (t, n) => (n ? T[t].uniforme2 || T[t].uniforme : T[t].uniforme);
     let melhor = null;
     for (const [nc, nf, custo] of [[0, 1, 0], [1, 0, 0.25], [1, 1, 0.4]]) {
-      const Uc = kits(casa, nc), Uf = kits(fora, nf), nota = semelhancaUniformes(Uc, Uf) + custo;
+      const Uc = kits(casa, nc), Uf = kits(fora, nf), nota = semelhancaUniformes(Uc, Uf) + custo + (dominantesPerto(Uc, Uf) ? 0.6 : 0);
       if (!melhor || nota < melhor.nota - 1e-6) melhor = { Uc, Uf, nota };
     }
     P.uniformes[casa] = melhor.Uc; P.uniformes[fora] = melhor.Uf;
@@ -20150,6 +20174,7 @@ function criarJogador(P, team, f, j, num, isUser) {
     camisa: isGK ? U.goleiro : U.camisa, listra: U.listra, gola: U.gola, numero: num,
     calcao: U.calcao, meia: isGK ? U.goleiro : U.meia, sola: U.sola, emblema: T.emblema, modelo: modeloDaCamisa(U, isGK), peito: U.peito,
     patro: isUser && !isGK && P.usuario && P.usuario.patro ? P.usuario.patro : null,   // (8.0.8) o patrocínio pessoal no peito
+    capitao: isUser && !!(P.usuario && P.usuario.capitao),   // (8.0.17) a braçadeira de capitão (modo história: confiança 100 e uma temporada no clube)
     pele: j.pele, cabelo: j.cabelo, estilo: j.estilo, barba: j.barba, rosto: j.rosto, labio: j.labio, corBarba: j.corBarba, nomeCamisa: j.nomeCamisa, manga: j.manga, meiao: j.meiao, chuteira: j.chuteira, luva: isGK ? 0xf2f2ee : null, enfeites: P.criancas ? null : j.enfeites,
     nome: isUser ? (P.controleTime ? nome : 'VOCÊ') : nome, fundoNome: isUser && !P.controleTime ? 'rgba(201,106,18,0.92)' : corFundoNome(U.camisa),   // (7.6.7) time inteiro: o nome (o personagem escolhido) em vez de VOCÊ
   });
@@ -20264,6 +20289,7 @@ function montarTimes(P) {
 // O boneco segue o "estado" do jogo (fila de trocas), então nunca fica preso numa fase.
 // ---------------------------------------------------------------------
 const reservasBanco = [];
+const BANCO_REACAO = { r: null, t0: 0 };   // (8.0.17) as reações da cena do banco (ver reacaoBanco)
 const BANCO_SENTA_Y = -0.185;                      // quadril a 0,555 m (assento a 0,45 m) — conferido sem atravessar o banco
 function bancoX(team) { return (team === 0 ? -1 : 1) * Math.min(9, HALF_L * 0.25); }
 // SOCIETY: 3 reservas de cada time sentados lado a lado num banquinho ENCOSTADO NA GRADE (lado z < 0),
@@ -20273,7 +20299,7 @@ const ehSociety = (P) => !!(P || PARTIDA) && ((P || PARTIDA).campo.estadio || 'a
 const ASSENTOS_SOCIETY = 3;
 function assentoBanco(team, i) {
   if (ehSociety()) return { x: bancoX(team) + (i - 1) * 0.95, z: -BOARD_ZN + 0.5 };
-  return { x: bancoX(team) + (i - 2) * 0.95, z: -(HALF_W + LADO_BANCO.banco) - 0.08 };
+  return { x: bancoX(team) + (i - 2) * (BANCO_REACAO.r ? 1.12 : 0.95), z: -(HALF_W + LADO_BANCO.banco) - 0.08 };   // (8.0.17) na cena do banco, mais espaço entre eles (as reações mexem os braços)
 }
 function esperaDe(d, k) {                          // onde o reserva "d" espera (aquecendo) quando é chamado
   if (ehSociety()) { const a = assentoBanco(d.team, d.assento); return { x: a.x, z: a.z + 1.3 }; }
@@ -20284,7 +20310,7 @@ function esperaBanco(team, k) { const s = team === 0 ? -1 : 1; return { x: s * (
 function bonecoDoBanco(P, team, j, role, numero, isUser) {
   const T = P.timesObj[team], U = P.uniformes[team], gk = role === 'GK';
   const m = makeAthlete({ camisa: gk ? U.goleiro : U.camisa, listra: U.listra, gola: U.gola, numero: numero || '', calcao: U.calcao, meia: gk ? U.goleiro : U.meia, sola: U.sola,
-    emblema: T.emblema, modelo: modeloDaCamisa(U, gk), peito: U.peito, pele: j.pele, cabelo: j.cabelo, estilo: j.estilo || 0, barba: j.barba, rosto: j.rosto, labio: j.labio, corBarba: j.corBarba, nomeCamisa: j.nomeCamisa, manga: j.manga, meiao: j.meiao, chuteira: j.chuteira, luva: gk ? 0xf2f2ee : null, enfeites: P.criancas ? null : j.enfeites, nome: isUser ? 'VOCÊ' : j.nome, fundoNome: corFundoNome(U.camisa) });
+    capitao: !!j.capitao, emblema: T.emblema, modelo: modeloDaCamisa(U, gk), peito: U.peito, pele: j.pele, cabelo: j.cabelo, estilo: j.estilo || 0, barba: j.barba, rosto: j.rosto, labio: j.labio, corBarba: j.corBarba, nomeCamisa: j.nomeCamisa, manga: j.manga, meiao: j.meiao, chuteira: j.chuteira, luva: gk ? 0xf2f2ee : null, enfeites: P.criancas ? null : j.enfeites, nome: isUser ? 'VOCÊ' : j.nome, fundoNome: corFundoNome(U.camisa) });
   m.etiqueta.visible = false;
   marcarFusao(m);
   scene.add(m.raiz);
@@ -20399,6 +20425,27 @@ function atualizarQuarto(dt, alguemEsperando) {
   if (naTroca && a > 0.85) placaTroca.mostrar(Q4.x, Q4.z + 0.45, [G.subst.pares[iPlaca] || G.subst.pares[0]]); else placaTroca.esconder();   // só com os braços lá em cima (abaixando, a placa some)
 }
 // Pose do boneco do banco: mistura "em pé" e "sentado" (d.sentado de 0 a 1).
+// (8.0.17, pedido do Herick) AS REAÇÕES DO BANCO na cena de quem começa no banco (serieb.js, assistirDoBanco): BANCO_REACAO.r = [a do time 0,
+//   a do time 1] ('tenso' | 'quase' | 'gol' | 'triste' | 'reclama' | 'aplaude' | ''), BANCO_REACAO.t0 = quando começou. Cada reserva varia
+//   um pouco (d.fase): uns levantam no gol, outros aplaudem sentados. Braços sempre perto do corpo (os vizinhos estão a 0,95 m).
+function reacaoBanco(d, m, tipo, agora) {
+  const t = agora - BANCO_REACAO.t0 + d.fase * 0.13, v = (d.fase * 7.3) % 1, sn = Math.sin;
+  const bracos = (P) => { m.bracoE.rotation.z = P.ez; m.bracoE.rotation.x = P.ex; usarCotovelo(m.bracoE, P.ecx, P.ecz); m.bracoD.rotation.z = P.dz; m.bracoD.rotation.x = P.dx; usarCotovelo(m.bracoD, P.dcx, P.dcz); };
+  const joelhos = () => { usarCotovelo(m.bracoE, 0, 0); usarCotovelo(m.bracoD, 0, 0); m.bracoE.rotation.z = m.bracoD.rotation.z = 0.75; m.bracoE.rotation.x = 0.12; m.bracoD.rotation.x = -0.12; };
+  const sentar = () => { m.raiz.position.y = BANCO_SENTA_Y; m.pernaE.rotation.z = m.pernaD.rotation.z = 1.5; usarJoelhos(m, -1.5, -1.5); };
+  let cab = 0;
+  if (tipo === 'gol' && v < 0.7) {                                     // levanta e comemora pulando, os braços para cima
+    const pul = Math.max(0, sn(t * 9)) * 0.14 * Math.min(1, t * 2), sai = Math.min(1, t * 3) * (d.assento % 2 ? 0.95 : 0.6);   // levanta e dá um passo para a frente do banco (em pé no lugar, as canelas ficavam dentro do assento)
+    m.raiz.position.y = pul; m.raiz.position.x = d.x + Math.cos(d.ang) * sai; m.raiz.position.z = d.z + Math.sin(d.ang) * sai;
+    m.pernaE.rotation.z = m.pernaD.rotation.z = 0; usarJoelhos(m, 0, 0); { const w = sn(t * 8) * 0.12; bracos({ ez: 2.9 + w, ex: 0.08, ecx: 0, ecz: 0, dz: 2.9 - w, dx: -0.08, dcx: 0, dcz: 0 }); }   // os braços quase retos para cima e em duas fileiras (ímpar mais à frente): o V do técnico cruzava o vizinho
+  } else if (tipo === 'gol' || tipo === 'aplaude') { sentar(); const c = 0.4 + Math.max(0, sn(t * 15)) * 0.24; bracos({ ez: 1.2, ex: -c, ecx: 0, ecz: 0.35, dz: 1.2, dx: c, dcx: 0, dcz: 0.35 }); }   // palmas de verdade (a do técnico fica com as mãos grudadas)
+  else if (tipo === 'quase') { sentar(); m.corpo.rotation.z = 0.12; bracos(v < 0.6 ? { ez: 2.55, ex: -0.12, ecx: 0, ecz: 1.55, dz: 2.55, dx: 0.12, dcx: 0, dcz: 1.55 } : TEC_POSES.queixo); cab = v < 0.6 ? 0.12 : 0; }   // mãos na cabeça com os cotovelos para a frente (o 'cabeca' do técnico abre os cotovelos no vizinho)
+  else if (tipo === 'triste') { sentar(); m.corpo.rotation.z = -0.32; cab = -0.5; if (v < 0.5) { usarCotovelo(m.bracoE, 0, 0); usarCotovelo(m.bracoD, 0, 0); m.bracoE.rotation.z = m.bracoD.rotation.z = 0.35; m.bracoE.rotation.x = 0.1; m.bracoD.rotation.x = -0.1; } else bracos(TEC_POSES.queixo); }
+  else if (tipo === 'reclama') { sentar(); m.corpo.rotation.z = -0.1; const w = sn(t * 9) * 0.12; bracos({ ez: 1.0 + w, ex: -0.15, ecx: 0, ecz: 1.0, dz: 1.0 - w, dx: 0.15, dcx: 0, dcz: 1.0 }); }   // as mãos abertas na frente do peito (o 'reclama' do técnico abre os braços no vizinho)
+  else if (tipo === 'sentado') { sentar(); joelhos(); m.corpo.rotation.z = sn(t * 0.7) * 0.03; }   // à toa: as mãos nos joelhos (sem os braços cruzados que encostavam no vizinho)
+  else { sentar(); m.corpo.rotation.z = -0.2 - sn(t * 3) * 0.03; joelhos(); cab = 0.05; }   // 'tenso': para a frente, as mãos nos joelhos
+  usarCabeca(m, cab);
+}
 function posarBoneco(d, andando, aquecendo, dt) {
   const m = d.mesh, s = smooth(d.sentado), agora = performance.now() / 1000;
   m.raiz.position.set(d.x, BANCO_SENTA_Y * s, d.z);
@@ -20407,6 +20454,8 @@ function posarBoneco(d, andando, aquecendo, dt) {
   m.pernaE.rotation.z = 1.5 * s + bal; m.pernaD.rotation.z = 1.5 * s - bal;
   usarJoelhos(m, s > 0.02 ? -1.5 * s : 0, s > 0.02 ? -1.5 * s : 0);
   m.corpo.rotation.z = 0; m.corpo.rotation.x = 0; m.corpo.position.y = 0;
+  if (BANCO_REACAO.r && !andando && !aquecendo && d.sentado > 0.9) { const tp = BANCO_REACAO.r[d.team]; if (tp) { reacaoBanco(d, m, tp, agora); m.raiz.children.forEach((o) => { if (o.geometry === SHADOW_GEO) o.visible = false; }); return; } }
+  if (m.cabecaLigada) usarCabeca(m, 0);
   if (aquecendo) {                                 // esperando na linha: pulinhos e gira os braços
     const f = agora * 2.2 + d.fase, pul = Math.max(0, Math.sin(f * 3));
     m.raiz.position.y = pul * 0.12;
@@ -21454,6 +21503,11 @@ function atualizarTelaDeTatica() {
   B.innerHTML = '';
   // (7.1.22) duas linhas: COM A BOLA e SEM A BOLA. O que você escolher o técnico não mexe mais; "Deixar com o técnico" devolve.
   const M = G.taticaManual && G.taticaManual !== true ? G.taticaManual : (G.taticaManual === true ? { com: true, sem: true } : {});
+  // (8.0.17, pedido do Herick) na carreira (o serieb manda usuario.capitao true/false) só o CAPITÃO mexe na tática, como sugestão ao técnico
+  const cap = PARTIDA.usuario && typeof PARTIDA.usuario.capitao === 'boolean' ? PARTIDA.usuario.capitao : null;
+  if (cap === false) { const pp = document.createElement('p'); pp.textContent = T('Só quem tem a faixa de capitão pode sugerir uma mudança de tática. Ganhe a confiança do comando técnico para recebê-la.'); pp.style.cssText = 'font-size:12px;margin:2px 0 6px;line-height:1.35'; B.appendChild(pp); atualizarInfoTatica(); return; }
+  if (cap === true) { const pp = document.createElement('p'); const fe = typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F'; pp.textContent = T(fe ? 'CAPITÃ: SUGERIR AO TÉCNICO' : 'CAPITÃO: SUGERIR AO TÉCNICO'); pp.style.cssText = 'font-size:12px;font-family:var(--font-display);margin:0 0 4px;color:#f2c230'; B.appendChild(pp);
+    if (G.sugestaoAceita && performance.now() - G.sugestaoAceita < 6000) { const ok = document.createElement('p'); ok.textContent = T('O comando técnico aceitou a sugestão.'); ok.style.cssText = 'font-size:12px;margin:0 0 5px;color:#9fe07a'; B.appendChild(ok); } }   // (o showToast está desligado: a confirmação fica no próprio painel)
   for (const [fase, L, rot] of [['com', TATICAS_COM, 'COM A BOLA'], ['sem', TATICAS_SEM, 'SEM A BOLA']]) {
     const lin = document.createElement('div'); lin.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%;margin-bottom:3px';
     const r = document.createElement('span'); r.textContent = T(rot) + (M[fase] ? '' : ' (' + T('técnico') + ')'); r.style.cssText = 'font-size:10px;font-family:var(--font-display);min-width:96px;opacity:.9';
@@ -21462,7 +21516,7 @@ function atualizarTelaDeTatica() {
       const b = document.createElement('button');
       b.textContent = T(X.nome); b.title = T(X.dica); b.className = PARTIDA.tat[0][fase] === k ? 'big' : 'ghost';
       b.style.cssText = 'font-size:11px;padding:6px 8px;min-height:0';
-      b.addEventListener('click', () => { G.taticaManual = Object.assign({}, M, { [fase]: true }); trocarTaticaFase(0, fase, k, null, true); atualizarTelaDeTatica(); });
+      b.addEventListener('click', () => { G.taticaManual = Object.assign({}, M, { [fase]: true }); if (trocarTaticaFase(0, fase, k, null, true) && cap === true) G.sugestaoAceita = performance.now(); atualizarTelaDeTatica(); });
       lin.appendChild(b);
     }
     B.appendChild(lin);
@@ -22225,6 +22279,10 @@ const Idioma = {
   'COM A BOLA': ['WITH THE BALL', 'CON BALÓN', 'CON LA PALLA', 'AVEC LE BALLON'],
   'SEM A BOLA': ['WITHOUT THE BALL', 'SIN BALÓN', 'SENZA PALLA', 'SANS LE BALLON'],
   'Deixar com o técnico': ['Leave it to the coach', 'Dejarlo al entrenador', "Lasciare all'allenatore", "Laisser l'entraîneur décider"],
+  'Só quem tem a faixa de capitão pode sugerir uma mudança de tática. Ganhe a confiança do comando técnico para recebê-la.': ['Only the player with the captain’s armband can suggest a tactical change. Earn the coaching staff’s trust to get it.', 'Solo quien lleva el brazalete de capitán puede sugerir un cambio táctico. Gánate la confianza del cuerpo técnico para recibirlo.', 'Solo chi ha la fascia di capitano può suggerire un cambio tattico. Conquista la fiducia dello staff tecnico per riceverla.', 'Seul le porteur du brassard de capitaine peut suggérer un changement tactique. Gagne la confiance du staff technique pour le recevoir.'],
+  'CAPITÃO: SUGERIR AO TÉCNICO': ['CAPTAIN: SUGGEST TO THE COACH', 'CAPITÁN: SUGERIR AL ENTRENADOR', 'CAPITANO: SUGGERISCI ALL’ALLENATORE', 'CAPITAINE : SUGGÉRER À L’ENTRAÎNEUR'],
+  'CAPITÃ: SUGERIR AO TÉCNICO': ['CAPTAIN: SUGGEST TO THE COACH', 'CAPITANA: SUGERIR AL ENTRENADOR', 'CAPITANA: SUGGERISCI ALL’ALLENATORE', 'CAPITAINE : SUGGÉRER À L’ENTRAÎNEUR'],
+  'O comando técnico aceitou a sugestão.': ['The coaching staff accepted the suggestion.', 'El cuerpo técnico aceptó la sugerencia.', 'Lo staff tecnico ha accettato il suggerimento.', 'Le staff technique a accepté la suggestion.'],
   'Bola aérea': ['Aerial ball', 'Balón aéreo', 'Palla alta', 'Jeu aérien'],
   'Muito fácil': ['Very easy', 'Muy fácil', 'Molto facile', 'Très facile'],
   'Fácil': ['Easy', 'Fácil', 'Facile', 'Facile'],

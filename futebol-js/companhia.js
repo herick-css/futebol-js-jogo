@@ -223,7 +223,8 @@
     //   Sem boneco (a marina antes de ele nascer) fica no alto, no meio. Um painel abrindo por cima faz a fala sair (parar).
     function dizer(ev, args, A) { return mostrar(linha(ev, ...(args || [])), A); }
     const PAINEIS = '#mtCard, #pmP, #imP, #rmP, #amMini, #rtP';   // (8.0.14) #amMini: o minigame e os cartões da academia da cidade grande
-    const painelAberto = () => !!document.querySelector(PAINEIS);   // (8.0.12) cartão, lojinha do píer, imobiliária, loja e salão: o balão ficaria atrás deles
+    // (8.0.17) conta só o painel que está NA TELA: um elemento escondido (display:none, saindo) não pode segurar as falas para sempre
+    const painelAberto = () => { for (const el of document.querySelectorAll(PAINEIS)) if (el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden') return true; return false; };   // (8.0.12) cartão, lojinha do píer, imobiliária, loja e salão: o balão ficaria atrás deles
     function mostrar(txt, A) {
       if (!txt) return '';
       if (painelAberto()) { V.adiado = { txt, A }; return txt; }   // (8.0.12) com um painel aberto, a fala espera ele fechar
@@ -286,7 +287,7 @@
     const LUGAR_EV = { mtLoja: 'chega_loja', mtSalao: 'chega_salao', mtAcademia: 'chega_academia', mtRest: 'chega_rest', mtConc: 'chega_conc', mtImob: 'chega_imob', mtHosp: 'chega_hosp', mtPesca: 'chega_pesca' };
     function entrarLugar(R, nomeLugar) { sairLugar(); if (ativo() && LUGAR_EV[nomeLugar] && R && R.col && R.lim) V.pend = { R, nome: nomeLugar }; }
     function nascer(R, nomeLugar) {
-      const A = criarAtor(); if (!A) return; const J = S().jog; V.A = A; V.R = R; V.lugar = nomeLugar; V.rota = null; V.tRep = 0; V.tChega = 1.3; V.fk = C.dd().fakes | 0;
+      const A = criarAtor(); if (!A) return; const J = S().jog; V.A = A; V.R = R; V.lugar = nomeLugar; V.rota = null; V.tRep = 0; V.tChega = 1.3; V.tPapo = 26 + Math.random() * 18; V.fk = C.dd().fakes | 0;
       try { montarNav(R); } catch (e) { V.nav = null; }
       const lado = [[0.75, 0.35], [-0.75, 0.35], [0, 0.9], [0.9, -0.3], [-0.9, -0.3]].map(([dx, dz]) => ({ x: J.x + dx, z: J.z + dz })).find((q) => !V.nav || livreEm(...celDe(q.x, q.z))) || { x: J.x + 0.7, z: J.z + 0.4 };
       A.x = lado.x; A.z = lado.z; A.y = 0; A.yaw = A.yawAlvo = J.yaw || -Math.PI / 2; A.andando = false;
@@ -301,6 +302,13 @@
       if (V.preso) return;   // (8.0.9) provando roupa na loja: fica onde a loja pôs (a compra dele é comentada quando ela/ele sai)
       if (V.tChega > 0 && (V.tChega -= dt) <= 0) { const p = par(), u = p && C.M.roupas && C.M.roupas.falaUsando ? C.M.roupas.falaUsando(p.id) : ''; if (u && Math.random() < 0.35) mostrar(u); else dizer(LUGAR_EV[V.lugar]); }   // (8.0.9) às vezes comenta a roupa que ganhou
       { const fk = C.dd().fakes | 0; if (fk < V.fk && COMPRA[V.lugar]) V.compra = true; V.fk = fk; if (V.compra && s.modo === 'livre' && !painelAberto()) { V.compra = false; dizer('compra'); } }   // comprou alguma coisa (o dinheiro desceu): ela comenta quando o cartão fecha
+      // (8.0.17, pedido do Herick: "os balões dos NPCs que eu levo nunca aparecem") além da chegada e da compra, ela puxa assunto de tempos
+      //   em tempos (uma das falas do par ou do lugar), só no modo livre, sem painel aberto e fora das cenas do restaurante (lá as falas são da cena)
+      if (V.tPapo > 0 && (V.tPapo -= dt) <= 0) {
+        const rc = C.M && C.M.rests && C.M.rests._L;
+        if (s.modo !== 'livre' || painelAberto() || (rc && rc.cena) || Math.hypot(A.x - J.x, A.z - J.z) > 6) V.tPapo = 6;
+        else { V.tPapo = 40 + Math.random() * 30; const fp = C.M && C.M.falasPar, p = par(), ln = fp && p && Math.random() < 0.6 ? fp.conversar(p.id) : ''; mostrar(ln || linha(Math.random() < 0.5 ? 'papo' : LUGAR_EV[V.lugar]) || linha('papo')); }
+      }
       const dj = Math.hypot(A.x - J.x, A.z - J.z);
       if (V.rota && V.rota.length) {
         const p = V.rota[0], dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz), vel = dj > 3 ? 2.7 : 1.7, st = vel * dt;

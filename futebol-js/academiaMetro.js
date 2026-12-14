@@ -67,7 +67,7 @@
     in_abdominal: X('O marcador vai e volta. Toque quando ele estiver na faixa verde para subir. Faça {0} abdominais; {1} erros e você desiste.', 'The marker goes back and forth. Tap when it’s in the green band to sit up. Do {0} sit-ups; {1} mistakes and you give up.', 'El marcador va y viene. Toca cuando esté en la franja verde para subir. Haz {0} abdominales; {1} errores y te rindes.', 'Il cursore va avanti e indietro. Tocca quando è nella fascia verde per salire. Fai {0} addominali; {1} errori e ti arrendi.', 'Le curseur va et vient. Touche quand il est dans la zone verte pour monter. Fais {0} abdos ; {1} erreurs et tu abandonnes.'),
     in_supino: X('A barra pesa para baixo. Toque rápido para empurrar até em cima. Faça {0} repetições e não deixe a barra parada no peito!', 'The bar pushes down. Tap fast to press it all the way up. Do {0} reps and don’t let the bar rest on your chest!', 'La barra empuja hacia abajo. Toca rápido para subirla del todo. Haz {0} repeticiones y no dejes la barra quieta en el pecho.', 'Il bilanciere spinge giù. Tocca veloce per spingerlo fino in cima. Fai {0} ripetizioni e non lasciarlo fermo sul petto!', 'La barre pèse vers le bas. Touche vite pour la pousser tout en haut. Fais {0} répétitions et ne la laisse pas posée sur ta poitrine !'),
     in_agachamento: X('A descida é automática. Toque quando o marcador estiver no verde (o fundo certo) e depois toque rápido para subir. Toque cedo demais é meia repetição; passou do verde, travou. Faça {0}; {1} erros e acabou.', 'The descent is automatic. Tap when the marker is in the green (the right depth), then tap fast to stand up. Too early is a half rep; past the green, you get stuck. Do {0}; {1} mistakes and it’s over.', 'La bajada es automática. Toca cuando el marcador esté en el verde (la profundidad justa) y luego toca rápido para subir. Muy pronto es media repetición; pasado el verde, te trabas. Haz {0}; {1} errores y se acabó.', 'La discesa è automatica. Tocca quando il cursore è nel verde (la profondità giusta), poi tocca veloce per risalire. Troppo presto è mezza ripetizione; oltre il verde, ti blocchi. Fanne {0}; {1} errori ed è finita.', 'La descente est automatique. Touche quand le curseur est dans le vert (la bonne profondeur), puis touche vite pour remonter. Trop tôt, c’est une demi-répétition ; après le vert, tu bloques. Fais-en {0} ; {1} erreurs et c’est fini.'),
-    in_rosca: X('Cada toque sobe o halter. Toque no ritmo: tocar rápido demais balança o corpo e a repetição não vale. Faça {0} repetições; {1} balanços e acabou.', 'Each tap lifts the dumbbell. Keep a steady rhythm: tapping too fast swings your body and the rep doesn’t count. Do {0} reps; {1} swings and it’s over.', 'Cada toque sube la mancuerna. Toca con ritmo: tocar demasiado rápido balancea el cuerpo y la repetición no vale. Haz {0} repeticiones; {1} balanceos y se acabó.', 'Ogni tocco solleva il manubrio. Tieni il ritmo: toccare troppo veloce fa oscillare il corpo e la ripetizione non vale. Fai {0} ripetizioni; {1} oscillazioni ed è finita.', 'Chaque toucher monte l’haltère. Garde le rythme : toucher trop vite balance le corps et la répétition ne compte pas. Fais {0} répétitions ; {1} balancements et c’est fini.'),
+    in_rosca: X('Cada toque sobe o halter. Toque no ritmo: rápido demais (ou com o halter descendo) balança o corpo; devagar demais, o halter cai. Faça {0} repetições; {1} balanços e acabou.', 'Each tap lifts the dumbbell. Keep a steady rhythm: too fast (or while it is coming down) swings your body; too slow and the dumbbell drops. Do {0} reps; {1} swings and it’s over.', 'Cada toque sube la mancuerna. Toca con ritmo: demasiado rápido (o mientras baja) balancea el cuerpo; demasiado lento, la mancuerna cae. Haz {0} repeticiones; {1} balanceos y se acabó.', 'Ogni tocco solleva il manubrio. Tieni il ritmo: troppo veloce (o mentre scende) fa oscillare il corpo; troppo lento, il manubrio cade. Fai {0} ripetizioni; {1} oscillazioni ed è finita.', 'Chaque toucher monte l’haltère. Garde le rythme : trop vite (ou pendant la descente) le corps balance ; trop lent, l’haltère retombe. Fais {0} répétitions ; {1} balancements et c’est fini.'),
     comecar: X('Começar', 'Start', 'Empezar', 'Inizia', 'Commencer'), agoraNao: X('Agora não', 'Not now', 'Ahora no', 'Non ora', 'Pas maintenant'), toque: X('TOQUE!', 'TAP!', '¡TOCA!', 'TOCCA!', 'TOUCHE !'), vai: X('VAI!', 'GO!', '¡YA!', 'VIA!', 'GO !'),
     comFer: X('Com a Fernanda: ganho em dobro!', 'With Fernanda: double gains!', 'Con Fernanda: ¡ganancia doble!', 'Con Fernanda: guadagno doppio!', 'Avec Fernanda : gain doublé !'),
     kmh: X('{0} km/h', '{0} km/h', '{0} km/h', '{0} km/h', '{0} km/h'), seg: X('{0} s', '{0} s', '{0} s', '{0} s', '{0} s'),
@@ -160,8 +160,8 @@
   const ABD = { reps: 12, erros: 3, dur: 21, vel0: 0.88, cansa: 0.06, faixa0: 0.26, faixa1: 0.15, sobe: 0.45 };
   const SUP = { reps: 6, dur: 18, peso: 0.44, toque: 0.16, cansa: 0.08, peito: 1.8, desce: 0.6 };
   const BIC = { dur: 18, precisa: 10, cai: 0.36, toque: 0.085, alvo: 0.6, faixa: 0.24 };
-  const AGA = { reps: 6, erros: 3, dur: 24, desce: 1.15, j0: 0.74, j1: 0.92, peso: 0.3, toque: 0.2, trava: 0.9 };
-  const ROS = { reps: 8, erros: 3, dur: 20, toque: 0.26, rapido: 0.2, balanco: 0.36, solta: 0.95, desce: 0.45 };
+  const AGA = { reps: 6, erros: 3, dur: 26, desce: 1.15, j0: 0.74, j1: 0.92, peso: 0.3, toque: 0.2, trava: 0.9, topo: 0.65, cedo: 0.3 };   // (8.0.17) topo: a pausa de pé depois de cada repetição (os toques ali não contam) · cedo: toque antes disso na descida é ignorado
+  const ROS = { reps: 8, erros: 3, dur: 22, toque: 0.26, rapido: 0.28, balanco: 0.5, solta: 0.35, desce: 0.45, naDescida: 0.3, lento: 0.75, cai: 0.4 };   // (8.0.17) dava para não errar nem tentando: agora toque rápido (< 0,28 s) e toque com o halter descendo balançam o corpo, e devagar demais (> 0,75 s) o halter cai
   const BR = { supBaixo: [1.242, 0.286, -0.573, 2.098], supCima: [0.115, 1.487, 0.001, 0.001], nuca: [3.107, 0.142, 2.108, 1.988], estrela: [2.155, 0.33, 0, 0] };   // [abre, frente, cotovelo x, cotovelo z] do braço esquerdo (a academia.js achou)
   const ROUPAS_TREINO = { M: [15, 9, 8, 16], F: [18, 15, 4, 19] };
   const CORES_TREINO = ['#c8352b', '#1c1c1f', '#3a64b8', '#f2c230', '#1f7a4d', '#f2f2ee', '#7a4fb0', '#e8742a', '#3fb7b0', '#d95fa0'];
@@ -705,11 +705,13 @@
         if (G.b >= 1) { G.reps++; G.peso *= 1 + SUP.cansa; SOM.certo(); torce(); if (G.reps >= SUP.reps) acabar(true); else G.desce = SUP.desce; }
       } else if (G.tipo === 'bicicleta') { G.v = Math.min(1, G.v + BIC.toque); SOM.toque(); }
       else if (G.tipo === 'agachamento') {
-        if (G.ag === 'desce') { if (G.k < AGA.j0) { G.erros++; G.ag = 'raso'; G.ta2 = 0; SOM.erro(); flash(T(TX.raso)); } else if (G.k <= AGA.j1) { G.ag = 'sobe'; SOM.toque(); } }
-        else if (G.ag === 'sobe') { G.k = Math.max(0, G.k - AGA.toque); SOM.toque(); if (G.k <= 0) { G.reps++; SOM.certo(); torce(); if (G.reps >= AGA.reps) acabar(true); else { G.ag = 'desce'; G.k = 0; } } }
+        if (G.ag === 'topo') return;                                       // (8.0.17) acabou de subir: os toques que sobraram não contam
+        if (G.ag === 'desce') { if (G.k < AGA.cedo) return; if (G.k < AGA.j0) { G.erros++; G.ag = 'raso'; G.ta2 = 0; SOM.erro(); flash(T(TX.raso)); } else if (G.k <= AGA.j1) { G.ag = 'sobe'; SOM.toque(); } }
+        else if (G.ag === 'sobe') { G.k = Math.max(0, G.k - AGA.toque); SOM.toque(); if (G.k <= 0) { G.reps++; SOM.certo(); torce(); if (G.reps >= AGA.reps) acabar(true); else { G.ag = 'topo'; G.ta2 = 0; G.k = 0; } } }
       } else if (G.tipo === 'rosca') {
-        if (G.ag !== 'sobe') return; const rapido = agora - (G.tUlt == null ? -9 : G.tUlt) < ROS.rapido; G.tUlt = agora;
-        if (rapido) G.bal += ROS.balanco; G.c = Math.min(1, G.c + ROS.toque); SOM.toque();
+        if (G.ag === 'desce') { G.bal += ROS.naDescida; G.tUlt = agora; SOM.toque(); }   // (8.0.17) tocar com o halter descendo também balança
+        else if (G.ag !== 'sobe') return;
+        else { const rapido = agora - (G.tUlt == null ? -9 : G.tUlt) < ROS.rapido; G.tUlt = agora; if (rapido) G.bal += ROS.balanco; G.c = Math.min(1, G.c + ROS.toque); SOM.toque(); }
         if (G.bal >= 1) { G.erros++; G.bal = 0; G.ag = 'roubou'; G.ta2 = 0; SOM.erro(); flash(T(TX.balancou)); if (G.erros >= ROS.erros) { G.motivo = 'erros'; acabar(false); } return; }
         if (G.c >= 1) { G.reps++; SOM.certo(); torce(); if (G.reps >= ROS.reps) acabar(true); else { G.ag = 'desce'; G.ta2 = 0; } }
       }
@@ -724,13 +726,14 @@
       else if (G.tipo === 'agachamento') {
         if (G.ag === 'desce') { G.k = Math.min(1, G.k + dt / (AGA.desce / G.df)); if (G.k >= 1) { G.erros++; G.ag = 'travou'; G.ta2 = 0; SOM.erro(); flash(T(TX.travou)); } }
         else if (G.ag === 'sobe') G.k = Math.min(AGA.j1, G.k + AGA.peso * G.df * dt);
+        else if (G.ag === 'topo') { G.k = 0; G.ta2 += dt; if (G.ta2 >= AGA.topo) { G.ag = 'desce'; G.ta2 = 0; } }
+        else if (G.ag === 'levanta') { G.k = Math.max(0, G.k - dt * 1.4); if (G.k <= 0) G.ag = 'desce'; }   // (8.0.17, revisão) antes o else de baixo pegava o 'levanta' e pulava a subida suave
         else { G.ta2 += dt; if (G.ag === 'raso') G.k = Math.max(0, G.k - dt * 1.6); else G.k = 1; if (G.ta2 > (G.ag === 'travou' ? AGA.trava : 0.5)) { G.ag = G.ag === 'travou' ? 'levanta' : 'desce'; if (G.ag === 'desce') G.k = Math.max(0, G.k); } }
-        if (G.ag === 'levanta') { G.k = Math.max(0, G.k - dt * 1.4); if (G.k <= 0) G.ag = 'desce'; }
         if (G.erros >= AGA.erros && (G.ag === 'desce' || G.ag === 'levanta')) { G.motivo = 'erros'; return acabar(false); }
         if (G.t >= G.dur) { G.motivo = 'tempo'; return acabar(false); }
       } else if (G.tipo === 'rosca') {
         G.bal = Math.max(0, G.bal - ROS.solta * dt);
-        if (G.ag === 'sobe') G.c = Math.max(0, G.c - 0.12 * G.df * dt);
+        if (G.ag === 'sobe') G.c = Math.max(0, G.c - (G.tUlt != null && G.t - G.tUlt > ROS.lento ? ROS.cai : 0.12) * G.df * dt);
         else { G.ta2 += dt; G.c = Math.max(0, 1 - G.ta2 / ROS.desce) * (G.ag === 'roubou' ? 0.6 : 1); if (G.ta2 >= ROS.desce) { G.ag = 'sobe'; G.c = 0; } }
         if (G.t >= G.dur) { G.motivo = 'tempo'; return acabar(false); }
       }
@@ -743,7 +746,7 @@
       if (q.tipo === 'esteira') return { x: q.x - 0.85, z: q.z + 1.0, yaw: NORTE };            // no chão, no corredor entre as esteiras (fora de onde ele cai)
       if (q.tipo === 'bicicleta') return { x: (q2 ? (q.x + q2.x) / 2 : q.x + 0.55), z: q.z + 0.95, yaw: NORTE };   // atrás dos dois, de pé (a câmera vem da frente: ela aparece entre eles)
       if (q.tipo === 'abdominal') return { x: q.x - 0.6, z: q.z - 0.6, yaw: SUL };              // na cabeceira (a câmera vem do sul)
-      if (q.tipo === 'supino') return { x: q.x + 0.75, z: q.z - 0.45, yaw: OESTE };             // do lado leste, na altura da cabeça (como quem dá segurança); o par fica no banco do oeste
+      if (q.tipo === 'supino') return { x: q.x, z: q.z - 0.88, yaw: SUL };                     // (8.0.17) atrás do suporte, na cabeceira, de frente para ele (quem dá segurança): antes ficava do lado, dentro da barra
       if (q.tipo === 'agachamento') return { x: q.x - 1.05, z: q.z + 0.75, yaw: LESTE, olha: { x: q.x, z: q.z + 2.4 } };   // na frente da gaiola, em três quartos para a câmera (a gaiola do lado fica livre na cena)
       return { x: q.x + 0.9, z: q.z - 1.0, yaw: OESTE, olha: { x: q.x + 1.8, z: q.z + 0.5 } };    // rosca: na frente e do lado dele, virada para a câmera
     }

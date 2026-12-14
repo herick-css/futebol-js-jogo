@@ -1,6 +1,7 @@
 /* =====================================================================
    FUTEBOL JS · cidade.js · A CIDADEZINHA (arquivo SEPARADO do jogo.js, como fase1.js e fase2.js)
    ---------------------------------------------------------------------
+   (8.0.18) apiMetro.horarioClimaPartida(): a pelada do complexo de atividades (lazerMetro.js) de noite ou com chuva, como a cidade.
    (8.0.3) MORANDO NA CIDADE GRANDE (metropole.js) A CIDADEZINHA NÃO RODA: longeAgora() desliga a agenda do dia, o relógio daqui
      (amanheceu, madrugada, aviso de dormir, fome e desmaio), a vida da rua e os módulos (veja o quadro, gancho). O iniciar abre o mapa
      da cidade grande atrás do preto (S.metro.abrirDeInicio). chegarDeOnibus(): a visita de quem mora longe desce do ônibus da linha.
@@ -445,6 +446,7 @@
     "Você já está com um café na mão. Entregue primeiro!": ["You are already holding a coffee. Deliver it first!", "Ya tienes un café en la mano. ¡Entrégalo primero!", "Hai già un caffè in mano. Consegnalo prima!", "Tu as déjà un café en main. Sers-le d'abord !"],
     "Bancada de preparo": ["Prep counter", "Barra de preparación", "Bancone di preparazione", "Comptoir de préparation"],
     "Fechar": ["Close", "Cerrar", "Chiudi", "Fermer"],
+    "Nova mensagem": ["New message", "Nuevo mensaje", "Nuovo messaggio", "Nouveau message"],   // (8.0.17) a notificação
     "Pedidos anotados": ["Orders taken", "Pedidos anotados", "Ordini presi", "Commandes notées"],
     "Nenhum pedido anotado. Anote nas mesas!": ["No orders taken. Take them at the tables!", "Ningún pedido anotado. ¡Anota en las mesas!", "Nessun ordine preso. Prendili ai tavoli!", "Aucune commande notée. Va aux tables !"],
     "Pronto! Leve o {0} para o cliente.": ["Done! Take the {0} to the customer.", "¡Listo! Lleva el {0} al cliente.", "Pronto! Porta il {0} al cliente.", "Prêt ! Apporte le {0} au client."],
@@ -2938,17 +2940,66 @@
     await mensagemCelular(T('João'), Tf('Tentei te ligar e você não atendeu. Bora jogar bola! Lá no campo sintético Doutor Bryan. Te espero lá {0}.', textoHorarioJogo(f.agenda)), T('Te mandei a localização.'));
     esconderHud(false); depoisDoConvite(); if (S && S.ativo && S.modo === 'cena') liberar();
   }
-  function mensagemCelular(de, txt, txt2) {                             // a mensagem chega como um balão de chat, no alto da tela
-    return new Promise((ok) => {
-      const el = document.createElement('div');
-      el.style.cssText = 'position:fixed;z-index:14;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(460px,calc(100% - 32px));box-sizing:border-box;background:#f4f6f8;border:4px solid #2a1206;color:#1c2a36;padding:8px 10px;font:600 13px/1.35 var(--font-body);display:flex;flex-direction:column;gap:5px;cursor:pointer;';
-      el.innerHTML = '<div style="font:700 11px/1 var(--font-display);color:#1f7a4d;letter-spacing:.06em"></div>'; el.firstChild.textContent = de;
-      for (const t of [txt, txt2]) { if (!t) continue; const p = document.createElement('div'); p.style.cssText = 'background:#dcf3d4;border:2px solid #9ccf8e;padding:5px 8px;align-self:flex-start;max-width:92%;'; p.textContent = t; el.appendChild(p); }
-      const fim = () => { clearTimeout(tm); el.remove(); ok(); };
-      el.addEventListener('click', fim); const tm = setTimeout(fim, 7000);
-      ($('raizJogo') || document.body).appendChild(el);
+  // (8.0.17, pedido do Herick) a mensagem chega como NOTIFICAÇÃO no canto direito, embaixo do dinheiro: só quem mandou e "Nova mensagem".
+  //   Um toque abre a mensagem na tela inteira; sem toque, ela some sozinha. Não segura o jogo: quem espera (await) segue logo depois
+  //   que ela aparece, e várias empilham (as 3 mais novas ficam).
+  function cssNotif() {
+    if (document.getElementById('cdNotifCss')) return;
+    const st = document.createElement('style'); st.id = 'cdNotifCss';
+    st.textContent = `
+#cdNotif{position:fixed;z-index:14;right:max(10px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+#cdNotif .nt{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:44px;max-width:min(260px,62vw);box-sizing:border-box;padding:5px 10px 5px 6px;background:rgba(20,32,24,.94);border:3px solid #3fae6a;color:#f4f6f0;cursor:pointer;text-align:left;box-shadow:0 3px 0 rgba(0,0,0,.45);animation:cdNtEntra .22s ease-out;font:600 11px/1.2 var(--font-body,monospace)}
+#cdNotif .nt:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#cdNotif .nt i{flex:none;width:16px;height:26px;background:#1c2a36;border:2px solid #0a0f14;box-shadow:inset 0 0 0 2px #7fe0a0;position:relative}
+#cdNotif .nt i::after{content:'';position:absolute;left:3px;right:3px;top:4px;height:3px;background:#7fe0a0}
+#cdNotif .nt b{display:block;font:700 12px/1.1 var(--font-display,monospace);letter-spacing:.04em;color:#9ff0b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+#cdNotif .nt span{display:block;font-size:11px;opacity:.85}
+#cdNotif .nt.sai{opacity:0;transform:translateX(30px);transition:opacity .25s,transform .25s}
+@keyframes cdNtEntra{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+#cdMsgTela{position:fixed;inset:0;z-index:70;background:rgba(6,10,8,.82);display:flex;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));box-sizing:border-box}
+#cdMsgTela .cx{width:min(480px,100%);max-height:100%;overflow:auto;box-sizing:border-box;background:#f4f6f8;border:4px solid #2a1206;color:#1c2a36;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font:600 14px/1.4 var(--font-body,monospace);box-shadow:0 6px 0 rgba(0,0,0,.4)}
+#cdMsgTela .de{font:700 12px/1 var(--font-display,monospace);color:#1f7a4d;letter-spacing:.06em}
+#cdMsgTela .bl{background:#dcf3d4;border:2px solid #9ccf8e;padding:7px 9px;align-self:flex-start;max-width:92%}
+#cdMsgTela button{align-self:flex-end;min-height:44px;min-width:96px;padding:0 14px;background:#2a1206;color:#f4efe2;border:3px solid #000;font:700 12px/1 var(--font-display,monospace);letter-spacing:.06em;cursor:pointer}
+#cdMsgTela button:focus-visible{outline:2px solid #1f7a4d;outline-offset:2px}
+`;
+    document.head.appendChild(st);
+  }
+  function abrirMensagem(de, linhas) {
+    const velho = document.getElementById('cdMsgTela'); if (velho) { if (velho.fechar) velho.fechar(); else velho.remove(); }
+    const el = document.createElement('div'); el.id = 'cdMsgTela'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    const cx = document.createElement('div'); cx.className = 'cx'; const d = document.createElement('div'); d.className = 'de'; d.textContent = de; cx.appendChild(d);
+    for (const t of linhas) { const p = document.createElement('div'); p.className = 'bl'; p.textContent = t; cx.appendChild(p); }
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = T('Fechar'); cx.appendChild(b); el.appendChild(cx);
+    const fechar = () => { el.remove(); document.removeEventListener('keydown', tecla, true); }; el.fechar = fechar;
+    const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } };
+    b.onclick = (e) => { e.stopPropagation(); fechar(); }; el.addEventListener('click', (e) => { if (e.target === el) fechar(); }); document.addEventListener('keydown', tecla, true);
+    ($('raizJogo') || document.body).appendChild(el); try { b.focus({ preventScroll: true }); } catch (e) { /* nada */ }
+  }
+  const filaNotif = [];                                                // (8.0.17, revisão) as que não cabem esperam aqui (antes a 4ª apagava a mais antiga sem ser lida)
+  function mostrarNotif() {
+    let box = document.getElementById('cdNotif'); if (!box) { box = document.createElement('div'); box.id = 'cdNotif'; ($('raizJogo') || document.body).appendChild(box); }
+    // embaixo do dinheiro (e do ACELERAR do restaurante) e acima do zoom do mapa: quantas cabem nesse espaço (pelo menos 1)
+    let topo = 0; for (const q of ['#cdHud', '#mtHud .cx', '#mtHud', '#rtAcel']) { const h = document.querySelector(q); if (h && h.getClientRects().length) { const r = h.getBoundingClientRect(); if (r.bottom > topo && r.bottom < window.innerHeight * 0.4) topo = r.bottom; } }
+    topo = Math.round(topo ? topo + 8 : 52); box.style.top = topo + 'px';
+    let fundo = window.innerHeight - 70; { const zm = document.querySelector('#mtHud .zm'); if (zm && zm.getClientRects().length) fundo = Math.min(fundo, zm.getBoundingClientRect().top - 8); }
+    const cabem = Math.max(1, Math.min(3, Math.floor((fundo - topo + 6) / 52)));
+    while (filaNotif.length && box.querySelectorAll('.nt:not(.sai)').length < cabem) {
+      const { de, linhas } = filaNotif.shift();
+      const nt = document.createElement('button'); nt.type = 'button'; nt.className = 'nt';
+      nt.innerHTML = '<i aria-hidden="true"></i><div><b></b><span></span></div>'; nt.querySelector('b').textContent = de; nt.querySelector('span').textContent = T('Nova mensagem');
+      nt.setAttribute('aria-label', de + ': ' + T('Nova mensagem'));
+      const tirar = () => { clearTimeout(tm); if (nt.classList.contains('sai')) return; nt.classList.add('sai'); setTimeout(() => { nt.remove(); mostrarNotif(); }, 260); };
+      nt.onclick = (e) => { e.stopPropagation(); tirar(); abrirMensagem(de, linhas); };
+      const tm = setTimeout(tirar, 14000);
+      box.appendChild(nt);
+    }
+  }
+  function mensagemCelular(de, txt, txt2) {
+    cssNotif();
+    filaNotif.push({ de, linhas: [txt, txt2].filter(Boolean) }); mostrarNotif();
       const A = audioCafe(); if (A) try { const t0 = A.ctx.currentTime + 0.01; for (const [k, f] of [[0, 1760], [0.12, 2349]]) { const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.06, t0 + k); g.gain.exponentialRampToValueAtTime(0.0001, t0 + k + 0.2); o.connect(g); g.connect(A.mestre); o.start(t0 + k); o.stop(t0 + k + 0.22); } } catch (e) { /* sem som */ }
-    });
+    return new Promise((ok) => setTimeout(ok, 700));
   }
   // atender: ele tira o celular do bolso de trás, põe do lado do rosto e conversa com o João
   async function atenderLigacao() {
@@ -6472,7 +6523,7 @@
   function apiMetro() {
     return Object.assign({}, apiSerieB(), apiCasas(), { virarDia, prepararDia, agendarHoje, tickHorario, H_POR_S, esconderHud, atributosJogador, diaSemana, levantar, gastoNaTela, ganhoNaTela, somDinheiro, mostrarDinheiro,
       serieb: () => S.serieb || null, casasMod: () => S.casasMod || null, camera: () => camera, devLiberado: () => devLiberado, fecharDev, criarPessoa, sairDoLugar, entrarEm,
-      abrirFicha, painelFarmacia, PRECO_REMEDIO, chegarDeOnibus, mariposa, perdoarEncontros });   // (8.0.3) o hospital da cidade grande (a ficha e os remédios daqui) e a chegada de ônibus na visita
+      abrirFicha, painelFarmacia, PRECO_REMEDIO, chegarDeOnibus, mariposa, perdoarEncontros, horarioClimaPartida });   // (8.0.18) horarioClimaPartida: a pelada do complexo (lazerMetro.js) com a hora e o tempo da cidade   // (8.0.3) o hospital da cidade grande (a ficha e os remédios daqui) e a chegada de ônibus na visita
   }
   // (7.6.23) o que o vizinho.js (o Seu Alcimar) usa daqui
   function apiVizinho() {

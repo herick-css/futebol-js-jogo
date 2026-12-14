@@ -1,6 +1,7 @@
 /* =====================================================================
    FUTEBOL JS · toninho.js · (7.6.21) O TONINHO, O BARBEIRO (arquivo SEPARADO, como cadu.js / rosa.js)
    ---------------------------------------------------------------------
+   (8.0.18) exporta ap (apToninho): na pelada do complexo da cidade grande (lazerMetro.js) ele joga com o rosto dele.
    O Toninho é o dono da Barbearia do Toninho: punk, brincalhão, chama todo mundo de "chefe". Tem um PASSADO: anos atrás fazia
    "corres" para o Bigode (agiota e receptador da região) e, quando largou, ficou uma dívida. Hoje ele só quer cortar cabelo — mas o
    Dentinho e o Careca, os cobradores, ainda aparecem. Conforme os corações sobem, ele vai saindo dessa (as três cenas).
@@ -1387,7 +1388,7 @@
       M.roupa = null; M.cena = false; M.cenaBarb = false; M.reservaBarb = null; zerarRotas();
     }
     return { tick, alvos, alvosDentro, entrou, saiu, limpar, estado, agendaDoDia, lugar, rotaEntre, conversar, papo, faseD, TO, _M: M, _api: api,
-      viagensLinha, construirCasa, atividadeCasa, isaJunto,
+      viagensLinha, construirCasa, atividadeCasa, isaJunto, ap: apToninho,   // (8.0.18) o rosto dele na pelada do complexo (lazerMetro.js)
       barbeariaAberta, rotuloFechada, desconto, liberado, falaNaBarbearia, livre, falaDentinho, cenaNaBarbearia, reservarCenaBarbearia, cenaPendenteBarbearia, apDentinho, ROUPA_DENTINHO: ROUPAS.dentinho,
       cenas: { cena30, cena60, cena100, apresentacao, conversarIsa, entrarCasa } };
   }

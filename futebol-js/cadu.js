@@ -1,6 +1,7 @@
 /* =====================================================================
    FUTEBOL JS · cadu.js · (7.6.19) O CADU, O MENINO DO ARMÁRIO (arquivo SEPARADO, como rosa.js / carla.js)
    ---------------------------------------------------------------------
+   (8.0.18) exporta habCadu: na pelada do complexo da cidade grande (lazerMetro.js) ele joga com o mesmo nível do racha.
    O Cadu é o menino que o jogador tirou do armário na Fase 1: tímido, gentil, organizado, observador e leal. Trabalha no
    Mercadinho Bom Preço do pai (o seu Raimundo), adora pescar (a calma, a paciência) e tem um SONHO: um comércio que seja DELE,
    não o do pai. Por isso vive com um caderno de planos: conta quem passa na avenida, compara preços, faz curso de gestão no notebook.
@@ -1728,7 +1729,7 @@
       M.A = null; M.roupa = null; M.cena = false; zerarRotas();
     }
     return { tick, alvos, alvosDentro, entrou, saiu, limpar, estado, agendaDoDia, lugar, rotaEntre, conversar, fase, CA, _M: M, _api: api,
-      ap: apCadu, noMercado, pescando, noQuiosque, noTime, depoisDoJogo, falaDepois, soltarDepois, construirCasa, atividadeCasa, temQuiosque, K,
+      ap: apCadu, habCadu, noMercado, pescando, noQuiosque, noTime, depoisDoJogo, falaDepois, soltarDepois, construirCasa, atividadeCasa, temQuiosque, K,
       cenas: { cena30, cena60, cena100, encontro, encontroPier, encontroCasa, encontroDeque, pedirNamoro, despedida, comprar, entrarCasa } };
   }
 

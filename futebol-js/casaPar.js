@@ -108,7 +108,7 @@
       if (c === 'coz' && K.coz) { const q = P.nav ? P.nav.pontoLivre(K.coz[0], K.coz[1]) : { x: K.coz[0], z: K.coz[1] }; return { x: q.x, z: q.z, fim: (A) => { A.yawAlvo = NORTE; A.poseFn = poseCoz; } }; }
       if (c === 'cama' && K.cama) {
         const q = P.nav ? P.nav.pontoLivre(K.cama[0] + 0.55, K.cama[1] + 0.9) : { x: K.cama[0] + 0.55, z: K.cama[1] + 0.9 };
-        return { x: q.x, z: q.z, fim: (A) => { A.poseFn = null; A.sentado = true; A.deitado = true; A.x = K.cama[0]; A.z = K.cama[1]; A.y = 0.46; A.yaw = A.yawAlvo = SUL; A.andando = false; for (const br of [A.m.bracoE, A.m.bracoD]) { br.rotation.set(0, 0, 0); if (typeof usarCotovelo === 'function') usarCotovelo(br, 0, 0); } cobertor(true); }, dorme: true };   // deitado: a cabeça no travesseiro (norte). sentado também: a cidade não puxa o y para o chão
+        return { x: q.x, z: q.z, fim: (A) => { A.poseFn = null; A.sentado = true; A.deitado = true; A.x = K.cama[0]; A.z = K.cama[1]; A.y = 0.28; A.yaw = A.yawAlvo = SUL; A.andando = false; cobertor(true); }, dorme: true };   // (8.0.17) o deitado do motor da cidade (A = o meio do corpo, a raiz 0,8 m para o pé): a raiz a 0,57 m, logo acima do colchão (0,48). Antes A.y 0,46 deixava o corpo flutuando por cima da colcha   // deitado: a cabeça no travesseiro (norte). sentado também: a cidade não puxa o y para o chão
       }
       // livre: um ponto aberto no meio da sala (longe dos móveis), alongando
       const L = P.R.lim || { x0: -3, x1: 3, z0: -3, z1: 3 }, cx = (L.x0 + L.x1) / 2 + (L.x1 - L.x0) * 0.12, cz = (L.z0 + L.z1) / 2 + 0.4;
@@ -118,7 +118,7 @@
     // (8.0.12, revisor-cenas-3d) dormindo: coberto do peito aos pés (uma caixa só, criada na primeira noite e escondida de dia)
     function cobertor(on) {
       const K = P.R && P.R.mtCasaPar; if (!K || !K.cama) return;
-      if (on && !P.cob) { const G = new api.Geo(), cor = K.colcha || '#e8e0cc'; G.box(1.08, 0.5, 0.62, cor, 0, 0, -0.29); G.box(0.98, 0.47, 0.64, cor, 0, 0, 0.31); G.box(1.1, 0.05, 0.16, '#f4f2ec', 0, 0.49, -0.52); P.cob = G.malha(api.MAT); P.cob.position.set(K.cama[0], 0.48, K.cama[1] + 0.25); P.R.grupo.add(P.cob); }   // o peito um pouco mais alto que as pernas (a dobra branca em cima); as duas partes altas o bastante para cobrir os pés deitados
+      if (on && !P.cob) { const G = new api.Geo(), cor = K.colcha || '#e8e0cc'; const W = K.cobW || 1.1; G.box(W, 0.48, 0.7, cor, 0, 0, -0.4); G.box(W, 0.45, 0.8, cor, 0, 0, 0.3); G.box(W + 0.02, 0.05, 0.16, '#f4f2ec', 0, 0.47, -0.68); P.cob = G.malha(api.MAT); P.cob.position.set(K.cobX != null ? K.cobX : K.cama[0], 0.48, K.cama[1] + 0.25); P.R.grupo.add(P.cob); }   // o peito um pouco mais alto que as pernas (a dobra branca em cima); as duas partes altas o bastante para cobrir os pés deitados
       if (P.cob) P.cob.visible = !!on;
     }
     // levanta do canto atual (sai da cadeira, da cama) e para de fazer a pose

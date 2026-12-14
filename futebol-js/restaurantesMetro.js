@@ -304,6 +304,8 @@
     X('Meu filho tem a sua camisa, {0}!', 'My son has your shirt, {0}!', '¡Mi hijo tiene tu camiseta, {0}!', 'Mio figlio ha la tua maglia, {0}!', 'Mon fils a ton maillot, {0} !'),
     X('Joga muito, {0}!', 'You’re a great player, {0}!', '¡Juegas muchísimo, {0}!', 'Giochi benissimo, {0}!', 'Tu joues super bien, {0} !')];
   TX.pedidoN = X('PEDIDO {0}', 'ORDER {0}', 'PEDIDO {0}', 'ORDINE {0}', 'COMMANDE {0}');
+  TX.acelOff = X('Acelerar', 'Speed up', 'Acelerar', 'Accelera', 'Accélérer'); TX.acelOn = X('Acelerando', 'Speeding up', 'Acelerando', 'Accelerando', 'Accéléré');
+  TX.espere = X('Aguarde aqui, por favor. Já levo você até a sua mesa.', 'Please wait here. I’ll take you to your table shortly.', 'Espere aquí, por favor. Ya lo llevo a su mesa.', 'Attenda qui, per favore. La accompagno subito al tavolo.', 'Attendez ici, s’il vous plaît. Je vous conduis à votre table.');
 
   // ------------------------------------------------------------------ O MÓDULO
   const CEL = 0.2, RR = 0.27;
@@ -324,6 +326,16 @@
     const falar = async (id, txt) => { try { await api.fala(id, txt); } catch (e) { /* sem fala */ } };
     const calar = () => { try { Dialogo.esconder(); } catch (e) { /* nada */ } };
     const esperar = (ms) => api.esperar(ms);
+    const esp = (ms) => api.esperar(ms / (L.vel || 1));                // (8.0.17) as pausas da cena encurtam com o ACELERAR
+    const vg = () => 2.1 * (L.vel > 1 ? 1.7 : 1);                       // a velocidade do garçom da cena
+    const vj = () => 1.85 * (L.vel > 1 ? 1.6 : 1);                      // e a do jogador andando em cena
+    // (8.0.17, pedido do Herick) o botão ACELERAR durante a cena do restaurante: as pausas ficam 3 vezes mais curtas e todo mundo anda mais rápido
+    function botaoAcel(on) {
+      let el = document.getElementById('rtAcel'); if (!on) { if (el) el.remove(); L.vel = 1; return; }
+      if (!document.getElementById('rtAcelSt')) { const st = document.createElement('style'); st.id = 'rtAcelSt'; st.textContent = '#rtAcel{position:fixed;right:max(10px,env(safe-area-inset-right,0px));top:calc(62px + env(safe-area-inset-top,0px));z-index:15;min-height:44px;min-width:120px;padding:6px 12px;font:700 12px/1.2 var(--font-display,monospace);letter-spacing:.06em;text-transform:uppercase;background:#14202e;color:#f4f4ec;border:3px solid #f2c230;box-shadow:0 3px 0 rgba(0,0,0,.45);cursor:pointer}#rtAcel.on{background:#f2c230;color:#14202e;border-color:#b88a10}#rtAcel:focus-visible{outline:2px solid #fff;outline-offset:2px}'; document.head.appendChild(st); }
+      if (!el) { el = document.createElement('button'); el.id = 'rtAcel'; el.type = 'button'; (document.getElementById('raizJogo') || document.body).appendChild(el); el.onclick = (e) => { e.stopPropagation(); L.vel = L.vel > 1 ? 1 : 3; pinta(); try { api.som(); } catch (e2) { /* sem som */ } }; }
+      const pinta = () => { el.textContent = T(L.vel > 1 ? TX.acelOn : TX.acelOff); el.classList.toggle('on', L.vel > 1); el.setAttribute('aria-pressed', L.vel > 1 ? 'true' : 'false'); }; pinta();
+    }
     const vivo = (g) => g === L.ger && !!L.R;
     const nomeJ = () => { try { return api.nomeJog ? api.nomeJog() : (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nome) || ''; } catch (e) { return ''; } };
     const fakes = () => C.dd().fakes | 0;
@@ -588,25 +600,29 @@
         m.bracoE.rotation.z = m.bracoD.rotation.z = 0.6; m.bracoE.rotation.x = -0.4; m.bracoD.rotation.x = 0.4; cot(m.bracoE, 0, 0.85); cot(m.bracoD, 0, 0.85); if (p === 'poe') m.corpo.rotation.z = -0.3;
       } else if (p === 'come') {
         const q = (tt * 0.42) % 1, k = 0.5 - 0.5 * Math.cos(q * Math.PI * 2);
-        m.bracoD.rotation.z = 0.72 + k * 0.5; m.bracoD.rotation.x = 0.12; cot(m.bracoD, 0, 0.85 + k * 0.95); m.bracoE.rotation.z = 0.75; m.bracoE.rotation.x = -0.2; cot(m.bracoE, 0, 0.8);
+        m.bracoD.rotation.z = 0.72 + k * 0.58; m.bracoD.rotation.x = 0.12 + k * 0.4; cot(m.bracoD, 0, 0.85 + k * 0.55); m.bracoE.rotation.z = 0.75; m.bracoE.rotation.x = -0.2; cot(m.bracoE, 0, 0.8);   // (8.0.17, revisão) no auge a mão para na frente da boca (o talher não entra no rosto)
         cab(m, k > 0.75 ? -0.05 + Math.sin(tt * 9) * 0.08 : 0.08);
       } else if (p === 'mao') {
         const q = (tt * 0.42) % 1, k = 0.5 - 0.5 * Math.cos(q * Math.PI * 2), mord = Math.max(0, Math.sin(tt * 7));
-        m.bracoE.rotation.z = m.bracoD.rotation.z = 0.95 + k * 0.3; m.bracoE.rotation.x = -0.32; m.bracoD.rotation.x = 0.32; cot(m.bracoE, 0, 1.2 + k * (0.35 + mord * 0.2)); cot(m.bracoD, 0, 1.2 + k * (0.35 + mord * 0.2));
+        m.bracoD.rotation.z = 0.95 + k * 0.2; m.bracoD.rotation.x = 0.32; cot(m.bracoD, 0, 1.2 + k * (0.15 + mord * 0.08));   // (8.0.17, revisão) o lanche para na boca (antes subia até o olho)
+        if (A.rtEmPe) { m.bracoE.rotation.z = 0.75; m.bracoE.rotation.x = -0.2; cot(m.bracoE, 0, 0.8); } else { m.bracoE.rotation.z = 0.95 + k * 0.3; m.bracoE.rotation.x = -0.32; cot(m.bracoE, 0, 1.2 + k * (0.2 + mord * 0.1)); }   // o lanche está só na direita: a esquerda fica na mesa
         cab(m, k > 0.7 ? -0.05 + Math.sin(tt * 9) * 0.1 : 0.04);
       } else if (p === 'bebe') {
         const k = Math.min(1, Math.sin(Math.min(1, tt / 1.5) * Math.PI) * 1.6);
-        m.bracoD.rotation.z = 0.8 + k * 0.45; m.bracoD.rotation.x = 0.1; cot(m.bracoD, 0, 1.15 + k * 0.85); m.bracoE.rotation.z = 0.6; cot(m.bracoE, 0, 0.8); cab(m, -0.12 * k);
+        m.bracoD.rotation.z = 0.8 + k * 0.28; m.bracoD.rotation.x = 0.1 + k * 0.5; cot(m.bracoD, 0, 1.15 + k * 0.1); m.bracoE.rotation.z = 0.6; cot(m.bracoE, 0, 0.8); cab(m, -0.12 * k);   // (8.0.17, revisão) a borda chega na frente da boca, não na orelha
       } else if (p === 'brinde') {
         const k = Math.min(1, tt / 0.5); m.bracoD.rotation.z = 0.8 + k * 0.55; m.bracoD.rotation.x = 0.05; cot(m.bracoD, 0, 1.2 - k * 0.5); m.bracoE.rotation.z = 0.6; cot(m.bracoE, 0, 0.8);
       } else if (p === 'anota') {
         m.bracoE.rotation.z = 0.7; m.bracoE.rotation.x = -0.25; cot(m.bracoE, 0, 1.1); m.bracoD.rotation.z = 0.75; m.bracoD.rotation.x = 0.25; cot(m.bracoD, 0, 1.2 + Math.sin(tt * 9) * 0.08); cab(m, 0.14);
-      } else if (p === 'piano') {
+      }
+      if (A.rtEmPe) emPe(A, inclDe(A));
+      if (p === 'piano') {
         const a = Math.sin(tt * 5.2), b = Math.sin(tt * 3.7 + 1);
         m.bracoE.rotation.z = 0.85 + a * 0.06; m.bracoD.rotation.z = 0.85 + b * 0.06; m.bracoE.rotation.x = -0.12 + b * 0.1; m.bracoD.rotation.x = 0.12 + a * 0.1; cot(m.bracoE, 0, 0.55 + a * 0.12); cot(m.bracoD, 0, 0.55 - b * 0.12); m.corpo.rotation.z = -0.08 + Math.sin(tt * 0.9) * 0.04; cab(m, 0.1);
       }
     }
     const pose = (A, p) => { A.rtPose = p; A.rtT = 0; A.poseFn = p ? poseRt : (A.poseFn === poseRt ? null : A.poseFn); };
+    const inclDe = (A) => { const p = A.rtPose, tt = A.rtT || 0; if (p === 'bebe') return 0.55 * Math.min(1, Math.sin(Math.min(1, tt / 1.5) * Math.PI) * 1.6); if (p === 'mao') return 0.35; if (p === 'brinde') return -0.1; return 0; };
 
     // ================================================================ OS PRATOS NA MESA E NAS MÃOS (um material por desenho e estado)
     function matDe(id, est, pe) {
@@ -641,17 +657,30 @@
       g.position.set(0.42, 1.09, 0); c.A.m.corpo.add(g); c.band = { g, tb }; L.props.push(c);
     }
     function tirarBandeja(c) { const P = c.band; if (P) { if (P.g.parent) P.g.parent.remove(P.g); P.tb.geometry.dispose(); } c.band = null; const i = L.props.indexOf(c); if (i >= 0) L.props.splice(i, 1); }
-    // o que vai na mão direita de quem come em cena: garfo, hashi ou copo
+    // (8.0.17, pedido do Herick) o que vai na mão direita de quem come em cena. A PEGADA (07-3d-poses-e-interiores): o cabo passa DENTRO
+    //   do punho (o centro da mão fica a 0,27 m do cotovelo) e o talher fica atravessado, apontando para o meio do corpo (-z na mão direita),
+    //   como quem segura uma colher. O copo, a taça e o lanche ficam no lado de dentro do punho e EM PÉ: o grupo é girado a cada quadro
+    //   (emPe) para ficar de pé no mundo, inclinado só na hora do gole. Antes o objeto era uma continuação do antebraço (de ponta-cabeça no gole).
+    const _qA = new THREE.Quaternion(), _qB = new THREE.Quaternion(), _eA = new THREE.Euler(), _vA = new THREE.Vector3();
     function darTalher(A, tipo, cor) {
-      tirarTalher(A); const G = new api.Geo();
-      if (tipo === 'garfo') { G.box(0.03, 0.2, 0.03, '#e2e6ea', 0.04, -0.4, 0); G.box(0.07, 0.07, 0.02, '#f0f2f4', 0.04, -0.53, 0); }
-      else if (tipo === 'hashi') { G.box(0.02, 0.3, 0.02, '#3a2418', 0.03, -0.44, 0.022); G.box(0.02, 0.3, 0.02, '#3a2418', 0.05, -0.44, -0.022); }
-      else if (tipo === 'copo') { G.box(0.09, 0.14, 0.09, '#eef4f8', 0.07, -0.4, 0); G.box(0.095, 0.08, 0.095, cor || '#f2a020', 0.07, -0.42, 0); }
-      else { G.box(0.2, 0.06, 0.2, cor || '#d89a4a', 0.09, -0.36, 0); G.box(0.21, 0.04, 0.21, '#5a3018', 0.09, -0.4, 0); G.box(0.2, 0.05, 0.2, cor || '#d89a4a', 0.09, -0.445, 0); }
-      A.rtTalher = G.malha(api.MAT); A.m.bracoD.cotovelo.add(A.rtTalher);
+      tirarTalher(A); const G = new api.Geo(); let emPe = false;
+      if (tipo === 'garfo') { G.box(0.03, 0.03, 0.34, '#8a9098', 0.03, -0.27, -0.1); G.box(0.07, 0.014, 0.09, '#a8aeb6', 0.03, -0.27, -0.3); }
+      else if (tipo === 'hashi') { G.box(0.024, 0.024, 0.4, '#3a2418', 0.035, -0.24, -0.13); G.box(0.024, 0.024, 0.4, '#3a2418', 0.0, -0.3, -0.13); }
+      else if (tipo === 'taca') { emPe = true; G.box(0.08, 0.012, 0.08, '#dfe8ee', 0, -0.075, 0); G.box(0.018, 0.17, 0.018, '#dfe8ee', 0, 0.01, 0); G.box(0.085, 0.1, 0.085, '#eef4f8', 0, 0.14, 0); G.box(0.09, 0.05, 0.09, cor || '#7a1428', 0, 0.12, 0); }
+      else if (tipo === 'copo') { emPe = true; G.box(0.09, 0.15, 0.09, '#eef4f8', 0, 0.02, 0); G.box(0.095, 0.08, 0.095, cor || '#f2a020', 0, 0.0, 0); }
+      else { emPe = true; G.box(0.2, 0.05, 0.2, '#d89a4a', 0, 0.045, 0); G.box(0.21, 0.035, 0.21, cor === '#f2c230' ? '#f2c230' : '#5a3018', 0, 0.005, 0); G.box(0.2, 0.045, 0.2, '#e8b060', 0, -0.035, 0); }
+      const mesh = G.malha(api.MAT);
+      if (!emPe) { A.rtTalher = mesh; A.rtEmPe = null; A.m.bracoD.cotovelo.add(mesh); return; }
+      const g = new THREE.Group(); g.add(mesh); g.position.set(0.03, -0.27, tipo === 'lanche' ? -0.16 : -0.11); A.m.bracoD.cotovelo.add(g); A.rtTalher = g; A.rtEmPe = { g, incl: 0, base: g.position.clone() };
     }
-    function tirarTalher(A) { if (A.rtTalher) { if (A.rtTalher.parent) A.rtTalher.parent.remove(A.rtTalher); A.rtTalher.geometry.dispose(); } A.rtTalher = null; }
-
+    // deixa o grupo de pé no mundo (o giro do corpo, mais a inclinação para a boca: incl > 0 leva o topo para o rosto)
+    function emPe(A, incl) {
+      const P = A.rtEmPe; if (!P || !P.g.parent) return; const pai = P.g.parent;
+      A.m.raiz.updateMatrixWorld(true); pai.getWorldQuaternion(_qA); A.m.raiz.getWorldQuaternion(_qB);
+      _eA.set(0, 0, incl || 0); P.g.quaternion.setFromEuler(_eA).premultiply(_qB).premultiply(_qA.invert());
+      const dz = A.rtPose === 'bebe' ? 0.12 * Math.min(1, (incl || 0) / 0.5) : 0; P.g.position.copy(P.base); if (dz) { _vA.set(0, -dz, 0).applyQuaternion(_qA); P.g.position.add(_vA); }   // (8.0.17, revisão) no gole o copo desce no MUNDO (o eixo da mão aponta para cima com o braço dobrado) até a borda ficar na boca
+    }
+    function tirarTalher(A) { const o = A.rtTalher; if (o) { if (o.parent) o.parent.remove(o); o.traverse((x) => { if (x.geometry) x.geometry.dispose(); }); } A.rtTalher = null; A.rtEmPe = null; }
     // ================================================================ OS CORPOS (montados no entrou com a tela preta; quem sai volta para a reserva)
     function novoCorpo() {
       const fino = L.pl.v === 'ita', f = Math.random() < 0.5, seed = 300 + Math.floor(Math.random() * 600), rp = ROUPA[fino ? 'fin' : 'cas'][f ? 'F' : 'M'], cs = fino ? CORES_FIN : CORES_CLI;
@@ -683,7 +712,7 @@
         const p = c.passos[c.pi]; if (!p) return;
         const k = p[0];
         if (k === 'ir') {
-          if (!c.rota) { const d = typeof p[1] === 'function' ? p[1](c) : { x: p[1], z: p[2] }; c.dest = d; const zz = !c.cena && L.zona && !L.zona.some((o) => Math.hypot(d.x - o.x, d.z - o.z) < o.r + 0.3 || Math.hypot(A.x - o.x, A.z - o.z) < o.r + 0.3) ? L.zona : null; c.rota = (zz && caminho(A.x, A.z, d.x, d.z, zz)) || caminho(A.x, A.z, d.x, d.z) || [{ x: d.x, z: d.z }]; }   // destino ou partida dentro da zona: sem a zona (a busca falharia percorrendo a grade inteira)
+          if (!c.rota) { const d = typeof p[1] === 'function' ? p[1](c) : { x: p[1], z: p[2] }; c.dest = d; let zz = !c.cena && L.zona ? L.zona.filter((o) => !(Math.hypot(d.x - o.x, d.z - o.z) < o.r + 0.3 || Math.hypot(A.x - o.x, A.z - o.z) < o.r + 0.3)) : null; if (zz && !zz.length) zz = null; c.rota = (zz && caminho(A.x, A.z, d.x, d.z, zz)) || caminho(A.x, A.z, d.x, d.z) || [{ x: d.x, z: d.z }]; }   // (8.0.17) só saem os círculos da zona que contêm a partida ou o destino (com eles a busca falharia percorrendo a grade inteira); os outros (o corredor e a câmera) continuam
           if (!andar(c, c.rota, dt, p[3] || c.vel)) return;
           c.rota = null; c.dest = null; c.pi++;
         } else if (k === 't') { if (c.t0 == null) c.t0 = p[1]; c.t0 -= dt; if (c.t0 > 0) return; c.t0 = null; c.pi++; }
@@ -775,6 +804,10 @@
     }
     function tickGarcom(g, dt) {
       const parado = !g.passos[g.pi];
+      if (g.dedicado && !g.cena) {                                     // (8.0.17) o exclusivo não pega tarefa dos outros: volta para o aparador e espera
+        if (parado && Math.hypot(g.A.x - g.base.x, g.A.z - g.base.z) > 0.25) { g.rota = null; g.passos = [['ir', g.base.x, g.base.z], ['f', () => { g.A.yawAlvo = g.base.yaw; }]]; g.pi = 0; }
+        tickAg(g, dt); return;
+      }
       if (!g.cena && (parado || g.volta)) {
         g.ocioso = true; if (parado) { g.volta = false; g.tarefa = null; }
         const tk = L.jogQuer ? null : L.tarefas.shift();
@@ -784,7 +817,9 @@
       tickAg(g, dt);
     }
     async function pegarGarcom(ger, pref) {                            // pref: quem já atendeu a mesa (espera um pouco por ele antes de chamar outro)
-      L.jogQuer = true; let g = null;
+      let g = L.garcons.find((q) => q.dedicado) || null;               // (8.0.17) o exclusivo da mesa do jogador: sempre livre
+      if (g) { g.cena = true; g.ocioso = false; g.volta = false; g.tarefa = null; g.passos = []; g.pi = 0; g.rota = null; tirarBandeja(g); pose(g.A, null); const sx0 = S(); sx0.falantesExtra = sx0.falantesExtra || {}; sx0.falantesExtra.rtG = { A: g.A, nome: T(g.fem ? TX.nGarconete : TX.nGarcom), voz: g.fem ? 0 : 1 }; return g; }
+      L.jogQuer = true;
       for (let i = 0; i < 120 && vivo(ger) && !g; i++) { g = (pref && pref.ocioso && !pref.cena ? pref : null) || (pref && i < 40 ? null : L.garcons.find((q) => q.ocioso && !q.cena)) || null; if (!g) await esperar(100); }
       if (!g && vivo(ger)) { g = L.garcons[0] || null; if (g && g.tarefa) L.tarefas.unshift(g.tarefa); }
       L.jogQuer = false; if (!g || !vivo(ger)) return null;
@@ -796,19 +831,42 @@
     const agTmp = (A, vel) => { const c = { A, i: 0.5, vel: vel || 1.6, passos: [], pi: 0, rota: null, dest: null, trava: 0, tReplan: 0, fantasma: 0, mord: null, cena: true }; L.tmp.push(c); return c; };
     const ate = async (fn, ms, ger) => { for (let i = 0; i < ms / 100 && vivo(ger) && !fn(); i++) await esperar(100); };
 
-    // ================================================================ A CÂMERA DAS CENAS: quem passa entre ela e a mesa some até sair dali
-    function quadroDe(q, c, vx, vz, n) { const A = q.A, ax = A.x - c.px, az = A.z - c.pz, fr = (ax * vx + az * vz) / n, lat = Math.abs(ax * vz - az * vx) / n, zm = L.zonaM, longe = !zm || Math.hypot(A.x - zm.x, A.z - zm.z) > 1.9, pode = !q.cena || q.tmpOk || (L.garcons.includes(q) && (longe || fr < n - 0.3)), vis = fr > -0.6 && lat < 0.5 + Math.max(0, fr) * 1.05, some = pode && ((vis && fr < n + 0.9 && !(A.sentado && fr > n - 0.3)) || (zm && !q.cena && !A.sentado && (Math.hypot(A.x - zm.x, A.z - zm.z) < 2.6 || (vis && fr < n + 3.6)))); if (!!q.some !== some) visivel(q, !some); if (some) L.temOculto = true; }   // (revisão) o garçom da cena só aparece perto da mesa; ninguém de fora fica colado nela
-    function limparQuadro() { const c = L.cam; if (!c) return; const vx = c.tx - c.px, vz = c.tz - c.pz, n = Math.hypot(vx, vz) || 1; L.temOculto = false; for (const q of L.ags) quadroDe(q, c, vx, vz, n); for (const q of L.garcons) quadroDe(q, c, vx, vz, n); for (const q of L.tmp) if (q.tmpOk) quadroDe(q, c, vx, vz, n); }
-    function mostrarTodos() { for (const q of L.ags.concat(L.garcons, L.tmp)) if (q.some) visivel(q, true); L.temOculto = false; }
+    // ================================================================ A CÂMERA DAS CENAS
+    // (8.0.17, pedido do Herick) NINGUÉM SOME: esconder quem passava na frente da câmera dava um efeito bizarro. Agora, no CORTE para uma
+    //   câmera de cena (camera(c)), quem está em pé no caminho dela ou colado na mesa do jogador é levado para fora dali (o corte esconde o
+    //   salto: ele aparece um pouco adiante na rota dele) e, enquanto a cena dura, a zona (montarZona) faz as rotas passarem por fora.
+    function noCaminho(A, c, vx, vz, n, semZona) {
+      const ax = A.x - c.px, az = A.z - c.pz, fr = (ax * vx + az * vz) / n, lat = Math.abs(ax * vz - az * vx) / n, zm = L.zonaM;
+      return (fr > -0.6 && fr < n + 0.6 && lat < 0.6 + Math.max(0, fr) * 0.85) || (!semZona && zm && Math.hypot(A.x - zm.x, A.z - zm.z) < 2.3);
+    }
+    function afastar(c) {
+      if (!c || !L.nav) return; const vx = c.tx - c.px, vz = c.tz - c.pz, n = Math.hypot(vx, vz) || 1, zm = L.zonaM;
+      for (const q of L.ags.concat(L.garcons)) {
+        const A = q.A; if (q.cena || A.sentado || A.oculto || !noCaminho(A, c, vx, vz, n)) continue;
+        let ok = false;
+        if (q.rota && q.rota.length) {                                    // adiante na própria rota, no primeiro ponto livre fora do caminho
+          const R = [{ x: A.x, z: A.z }].concat(q.rota);
+          for (let k = 1; k < R.length && !ok; k++) for (let u = 0.25; u <= 1.001; u += 0.25) { const x = R[k - 1].x + (R[k].x - R[k - 1].x) * u, z = R[k - 1].z + (R[k].z - R[k - 1].z) * u; if (livreXZ(x, z) && !noCaminho({ x, z }, c, vx, vz, n)) { A.x = x; A.z = z; q.rota.splice(0, k - 1); ok = true; break; } }
+        }
+        if (!ok) {                                                       // parado (ou a rota toda no caminho): um passo para o lado, longe da mesa e da câmera
+          const cx = zm ? zm.x : c.tx, cz = zm ? zm.z : c.tz;
+          for (let r = 2.6; r < 6 && !ok; r += 0.5) for (let a = 0; a < 12 && !ok; a++) { const g = Math.atan2(A.z - cz, A.x - cx) + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * 0.45, x = cx + Math.cos(g) * r, z = cz + Math.sin(g) * r; if (livreXZ(x, z) && !noCaminho({ x, z }, c, vx, vz, n)) { A.x = x; A.z = z; q.rota = null; ok = true; } }
+        }
+      }
+    }
+    // (8.0.17, revisão) onde o maître para ao levar à mesa: do lado da mesa longe da câmera da mesa (antes parava no meio do corredor dela)
+    function ladoMaitre(m) { const cm = camMesa(m, true), vx = cm.tx - cm.px, vz = cm.tz - cm.pz, n = Math.hypot(vx, vz) || 1; for (const [dx, dz] of [[1.3, 0.4], [-1.3, 0.4], [1.3, -0.5], [-1.3, -0.5], [0.4, -1.3]]) { const x = m.x + dx, z = m.z + dz; if (livreXZ(x, z) && !noCaminho({ x, z }, cm, vx, vz, n, true)) return [x, z]; } return [m.x - 0.2, m.z + 1.25]; }
+    function ladoLivre(cs) { let m = null, mn = 1e9; for (const c of cs) { const vx = c.tx - c.px, vz = c.tz - c.pz, n = Math.hypot(vx, vz) || 1; let k = 0; for (const q of L.ags) if (!q.A.sentado && !q.A.oculto && noCaminho(q.A, c, vx, vz, n, true)) k++; const lm = L.R && L.R.lim; if (lm && (c.px < lm.x0 + 0.6 || c.px > lm.x1 - 0.6)) k += 50; if (k < mn) { mn = k; m = c; } } return m; }
+    function mostrarTodos() { for (const q of L.ags.concat(L.garcons, L.tmp)) if (q.some) visivel(q, true); }
     function zona(m) { L.zonaM = m || null; montarZona(); }
     function montarZona() {                                             // a mesa do jogador e, com a câmera da mesa, o corredor entre ela e a câmera: os NPCs passam por fora
       const m = L.zonaM, c = L.cam; L.zona = m ? [{ x: m.x, z: m.z - 0.1, r: 2.5 }] : null;
-      if (m && c) for (const u of [0.3, 0.55, 0.8]) L.zona.push({ x: m.x + (c.px - m.x) * u, z: m.z + (c.pz - m.z) * u, r: 1.05 });
+      if (m && c) { for (const u of [0.3, 0.55, 0.8]) L.zona.push({ x: m.x + (c.px - m.x) * u, z: m.z + (c.pz - m.z) * u, r: 1.05 }); for (const u of [1.0, 1.15]) L.zona.push({ x: m.x + (c.px - m.x) * u, z: m.z + (c.pz - m.z) * u, r: 1.4 }); }   // (8.0.17, revisão) e em volta da própria câmera
       for (const q of L.ags) if (q.rota && !q.cena) q.rota = null; for (const q of L.garcons) if (q.rota && !q.cena) q.rota = null; }
-    function camera(c) { L.cam = c || null; try { api.camCena(c || null); } catch (e) { /* nada */ } if (c) limparQuadro(); else mostrarTodos(); if (L.zonaM) montarZona(); }
+    function camera(c) { const novo = c && c !== L.cam; L.cam = c || null; if (L.zonaM) montarZona(); if (novo) afastar(c); try { api.camCena(c || null); } catch (e) { /* nada */ } }
     // a dois: de frente para a mesa, baixa, os dois de perfil; sozinho: do lado da cadeira vazia, de frente para o jogador
     // andando em cena (até o caixa, a retirada, a mesa): a câmera acompanha o jogador de perto, em vez da vista aérea do modo livre
-    const camSegue = () => { const o = { px: 0, py: 4.3, pz: 0, tx: 0, ty: 1.0, tz: 0 }, pos = () => { const J = S().jog; o.px = J.x + 0.8; o.pz = J.z + 5.2; o.tx = J.x; o.tz = J.z - 0.6; return o; }; pos(); L.cam = o; try { api.camCena(pos); } catch (e) { /* nada */ } limparQuadro(); };   // L.cam = o: quem passar entre a câmera e o jogador também some
+    const camSegue = () => { const o = { px: 0, py: 4.3, pz: 0, tx: 0, ty: 1.0, tz: 0 }, pos = () => { const J = S().jog; o.px = J.x + 0.8; o.pz = J.z + 5.2; o.tx = J.x; o.tz = J.z - 0.6; return o; }; pos(); L.cam = null; try { api.camCena(pos); } catch (e) { /* nada */ } };   // (alta, por cima: ninguém tapa o jogador)
     const camMesa = (m, par) => (par ? { px: m.x - 0.5, py: 1.8, pz: m.z + 3.0, tx: m.x, ty: 1.02, tz: m.z } : { px: m.x + 2.3, py: 1.75, pz: m.z + 2.1, tx: m.x - 0.45, ty: 1.02, tz: m.z });
 
     // ================================================================ O CARDÁPIO (#rtP): o desenho, o preço, as etiquetas e o efeito de cada item
@@ -890,24 +948,24 @@
       const pegar2 = () => quem.forEach((A, i) => { darTalher(A, talher, item.id === 'batata' ? '#f2c230' : '#d89a4a'); pose(A, pz); A.rtT = i * 1.1; });
       pegar2(); chip(item, 0);
       for (let e = 1; e <= 3; e++) {
-        await esperar(passo || 2380); if (!vivo(ger)) return;
+        await esp(passo || 2380); if (!vivo(ger)) return;
         for (const o of m.pratos) { const q = ITEM[o.id]; if (q.cat !== 'b') estado(o, e); } chip(item, e);
         if (e === 1 && reacao) balaoPar(Pa, p, reacao, 3.0);
         if (e === 2 && bebida) {
-          quem.forEach((A) => { darTalher(A, 'copo', corBeb(bebida)); pose(A, 'bebe'); }); chip(bebida, m.bebEst | 0); await esperar(1500); if (!vivo(ger)) return;
+          quem.forEach((A) => { darTalher(A, bebida.vinho ? 'taca' : 'copo', corBeb(bebida)); pose(A, 'bebe'); }); chip(bebida, m.bebEst | 0); await esp(1500); if (!vivo(ger)) return;
           m.bebEst = Math.min(3, (m.bebEst | 0) + 1); for (const o of m.pratos) { const q = ITEM[o.id]; if (q.cat === 'b' && !q.garrafa) estado(o, m.bebEst); }
           pegar2(); chip(item, e);
         }
       }
-      await esperar(500); chip(null); quem.forEach((A) => { tirarTalher(A); pose(A, null); });
+      await esp(500); chip(null); quem.forEach((A) => { tirarTalher(A); pose(A, null); });
     }
     // troca os pratos principais pela sobremesa (as bebidas ficam)
     function porSobremesa(m, doce, par) { const fica = []; for (const o of m.pratos) { if (ITEM[o.id].cat === 'b') fica.push(o); else if (o.s.parent) o.s.parent.remove(o.s); } m.pratos = fica; m.lug.forEach((lg, i) => { if (i && !par) return; const q = lugarPrato(m, lg); porNaMesa(m, doce.id, q.x, q.z, 0.32); }); }
     // o brinde (vinho ou qualquer bebida, só com companhia)
     async function brinde(ger, ped, p, Pa) {
       const J = S().jog, vinho = !!ped.beb.vinho; if (!Pa) return;
-      [J, Pa].forEach((A) => { darTalher(A, 'copo', corBeb(ped.beb)); pose(A, 'brinde'); }); if (vinho) balaoPar(Pa, p, REA.vinho[p.id], 2.6);
-      await esperar(vinho ? 2400 : 1200); [J, Pa].forEach((A) => { tirarTalher(A); pose(A, null); });
+      [J, Pa].forEach((A) => { darTalher(A, ped.beb.vinho ? 'taca' : 'copo', corBeb(ped.beb)); pose(A, 'brinde'); }); if (vinho) balaoPar(Pa, p, REA.vinho[p.id], 2.6);
+      await esp(vinho ? 2400 : 1200); [J, Pa].forEach((A) => { tirarTalher(A); pose(A, null); });
     }
     // o efeito da refeição: a fome, a saúde, as horas e o efeito do prato no próximo jogo; depois o cartão com o resumo
     async function resultado(ped, v) {
@@ -926,17 +984,17 @@
       if (st.g) soltarGarcom(st.g); if (st.m) { limparMesa(st.m); st.m.bebEst = 0; }
       for (const c of st.tmp) { if (c.some) visivel(c, true); const i = L.tmp.indexOf(c); if (i >= 0) L.tmp.splice(i, 1); }
       const sx = S(); if (sx && sx.falantesExtra) delete sx.falantesExtra.rtG;
-      chip(null); camera(null); L.cena = false;
+      chip(null); botaoAcel(false); camera(null); L.cena = false; L.liberado = true;
     }
 
     // ---- CHAPA 10: pede e paga no caixa, espera a senha, retira a bandeja, leva para a mesa, come e devolve a bandeja
     async function pedirBalcao() {
       const ger = L.ger, pl = L.pl; if (!pl || L.cena || pl.tipo !== 'balcao') return;
       const J = S().jog, cx = L.staff.mtAt, m = pl.mesas.find((q) => q.jog), p = parJ(), Pa = p ? M.comp.ator() : null, st = { Pa, m, tmp: [], lg1: m.lug[1] };
-      L.cena = true; L.caixaJog = true;
+      L.cena = true; L.caixaJog = true; botaoAcel(true);
       try {
         let agP = null; if (Pa) { M.comp.prender(true); agP = agTmp(Pa, 1.7); st.tmp.push(agP); } camSegue();
-        await Promise.all([andarJog(pl.caixaJ.x, pl.caixaJ.z, 2.0), agP ? irAg(agP, pl.caixaJ.x + 1.0, pl.caixaJ.z + 0.45) : null]); if (!vivo(ger)) return;
+        await Promise.all([andarJog(pl.caixaJ.x, pl.caixaJ.z, vj()), agP ? irAg(agP, pl.caixaJ.x + 1.0, pl.caixaJ.z + 0.45) : null]); if (!vivo(ger)) return;
         J.yawAlvo = NORTE; if (cx) virar(cx, J.x, J.z); if (Pa && cx) virar(Pa, cx.x, cx.z); camera(pl.camBalcao);
         await falar('mtAt', T(TX.cxOi)); calar(); if (!vivo(ger)) return;
         const ped = await cardapio('bra', p); if (!vivo(ger) || !ped) return;
@@ -945,20 +1003,20 @@
         const d = dados(), sen = (d.senha = (d.senha | 0) % 899 + 101);
         await falar('mtAt', t(TX.cxOk, sen)); calar(); if (!vivo(ger)) return;
         L.caixaJog = false; if (cx) cx.yawAlvo = SUL; camSegue();
-        await Promise.all([andarJog(pl.esperaJ.x, pl.esperaJ.z, 1.8), agP ? irAg(agP, pl.esperaJ.x - 0.9, pl.esperaJ.z + 0.4) : null]); if (!vivo(ger)) return;
-        J.yawAlvo = NORTE; await esperar(1500); await ate(() => !L.retUso, 9000, ger); if (!vivo(ger)) return; L.retUso = J;
-        await andarJog(pl.ret.x, pl.ret.z, 1.8); if (!vivo(ger)) return; J.yawAlvo = NORTE; camera(pl.camRet);
+        await Promise.all([andarJog(pl.esperaJ.x, pl.esperaJ.z, vj()), agP ? irAg(agP, pl.esperaJ.x - 0.9, pl.esperaJ.z + 0.4) : null]); if (!vivo(ger)) return;
+        J.yawAlvo = NORTE; await esp(1500); await ate(() => !L.retUso, 9000, ger); if (!vivo(ger)) return; L.retUso = J;
+        await andarJog(pl.ret.x, pl.ret.z, vj()); if (!vivo(ger)) return; J.yawAlvo = NORTE; camera(pl.camRet);
         await falar('rtEnt', t(TX.retOk, sen)); calar(); if (!vivo(ger)) return;
         const jc = st.jc = { A: J, bandEst: 0 }, pm = pedMesa(ped); darBandeja(jc, [ped.prato.id].concat(ped.beb ? [ped.beb.id] : ped.doce ? [ped.doce.id] : [])); pose(J, 'leva'); L.retUso = null; camSegue();
         const ap0 = apDe(m.lug[0]), ap1 = apDe(m.lug[1]);
-        await Promise.all([andarJog(ap0.x, ap0.z, 1.7), agP ? irAg(agP, ap1.x, ap1.z) : null]); if (!vivo(ger)) return;
+        await Promise.all([andarJog(ap0.x, ap0.z, vj()), agP ? irAg(agP, ap1.x, ap1.z) : null]); if (!vivo(ger)) return;
         tirarBandeja(jc); pose(J, null); zona(m); await sentarJog(m.lug[0]); if (Pa) sentarA(Pa, m.lug[1]); m.bebEst = 0; servir(m, pm); camera(camMesa(m, !!Pa));
-        if (Pa) { balaoPar(Pa, p, REA.chega.bra[p.id], 2.8); await esperar(2400); if (!vivo(ger)) return; if (ped.beb) await brinde(ger, ped, p, Pa); }
+        if (Pa) { balaoPar(Pa, p, REA.chega.bra[p.id], 2.8); await esp(2400); if (!vivo(ger)) return; if (ped.beb) await brinde(ger, ped, p, Pa); }
         await comerCena(ger, m, ped.prato, ped.beb, 'bra', p, Pa, Pa ? REA.come.bra[p.id] : null); if (!vivo(ger)) return;
         if (ped.doce) { porSobremesa(m, ped.doce, !!Pa); if (Pa) balaoPar(Pa, p, REA.doce[p.id], 2.6); await comerCena(ger, m, ped.doce, null, 'bra', p, Pa, null, 1700); if (!vivo(ger)) return; }
-        await esperar(500); limparMesa(m); levantarJog(m.lug[0]); if (Pa) levantarA(Pa, m.lug[1]); jc.bandEst = 3; darBandeja(jc, []); pose(J, 'leva'); camSegue();
-        await Promise.all([andarJog(pl.band.x, pl.band.z, 1.8), agP ? irAg(agP, pl.band.x - 1.0, pl.band.z - 0.9) : null]); if (!vivo(ger)) return;
-        J.yawAlvo = pl.band.yaw; pose(J, 'poe'); await esperar(800); tirarBandeja(jc); pose(J, null);
+        await esp(500); limparMesa(m); levantarJog(m.lug[0]); if (Pa) levantarA(Pa, m.lug[1]); jc.bandEst = 3; darBandeja(jc, []); pose(J, 'leva'); camSegue();
+        await Promise.all([andarJog(pl.band.x, pl.band.z, vj()), agP ? irAg(agP, pl.band.x - 1.0, pl.band.z - 0.9) : null]); if (!vivo(ger)) return;
+        J.yawAlvo = pl.band.yaw; pose(J, 'poe'); await esp(800); tirarBandeja(jc); pose(J, null);
         await resultado(ped, 'bra');
       } finally { if (vivo(ger)) fimCena(st); }
     }
@@ -967,50 +1025,58 @@
     async function pedirMesa() {
       const ger = L.ger, pl = L.pl; if (!pl || L.cena || pl.tipo !== 'mesa') return;
       const v = pl.v, J = S().jog, an = L.staff.mtAt, m = pl.mesas.find((q) => q.jog), p = parJ(), Pa = p ? M.comp.ator() : null, st = { Pa, m, tmp: [], lg1: m.lug[1] }, gp = m.gp;
-      L.cena = true;
+      L.cena = true; botaoAcel(true);
       try {
         let agP = null, agA = null; if (Pa) { M.comp.prender(true); agP = agTmp(Pa, 1.6); st.tmp.push(agP); }
         const ax = pl.anf.x, az = pl.anf.z + 1.35;                       // (revisão) todo mundo no lugar antes da câmera: o jogador na frente do púlpito, o par um passo atrás
-        await Promise.all([andarJog(ax, az, 1.8), agP ? irAg(agP, ax - 0.6, az + 0.8) : null]); if (!vivo(ger)) return;
+        await Promise.all([andarJog(ax, az, vj()), agP ? irAg(agP, ax - 0.6, az + 0.8) : null]); if (!vivo(ger)) return;
         if (an) { virar(an, J.x, J.z); virar(J, an.x, an.z); } if (Pa && an) virar(Pa, an.x, an.z);
-        camera({ px: ax + 3.6, py: 1.8, pz: az - 0.3, tx: ax - 0.15, ty: 1.25, tz: az - 0.45 });   // de lado (leste): o maître, o jogador e o par em fila na tela, ninguém colado na câmera
+        camera(ladoLivre([{ px: ax + 3.6, py: 1.8, pz: az - 0.3, tx: ax - 0.15, ty: 1.25, tz: az - 0.45 }, { px: ax - 3.6, py: 1.8, pz: az - 0.3, tx: ax + 0.15, ty: 1.25, tz: az - 0.45 }]));   // de lado: o maître, o jogador e o par em fila na tela. (8.0.17, revisão) do lado com menos gente em pé no caminho (a fila de espera fica a leste)
         await falar('mtAt', T(TX.mesaQ)); await falar('jog', T(p ? TX.mesa2 : TX.mesa1)); await falar('mtAt', T(TX.porAqui)); calar(); if (!vivo(ger)) return;
         camSegue(); const ap0 = apDe(m.lug[0]), ap1 = apDe(m.lug[1]);
-        if (an) { agA = agTmp(an, 1.5); agA.tmpOk = true; st.tmp.push(agA); irAg(agA, m.x - 0.2, m.z + 1.25).then(() => { if (vivo(ger)) virar(an, m.x, m.z); }); await esperar(700); }
-        await Promise.all([andarJog(ap0.x, ap0.z, 1.7), agP ? irAg(agP, ap1.x, ap1.z) : null]); if (!vivo(ger)) return;
+        if (an) { agA = agTmp(an, 1.5); agA.tmpOk = true; st.tmp.push(agA); irAg(agA, ...ladoMaitre(m)).then(() => { if (vivo(ger)) virar(an, m.x, m.z); }); await esp(700); }
+        await Promise.all([andarJog(ap0.x, ap0.z, vj()), agP ? irAg(agP, ap1.x, ap1.z) : null]); if (!vivo(ger)) return;
         zona(m); await sentarJog(m.lug[0]); if (Pa) sentarA(Pa, m.lug[1]); m.bebEst = 0;
-        if (agA) irAg(agA, pl.anf.x, pl.anf.z).then(() => { if (vivo(ger)) an.yawAlvo = SUL; });
-        camera(camMesa(m, !!Pa)); if (Pa) { balaoPar(Pa, p, REA.chega[v][p.id], 3.0); await esperar(2300); if (!vivo(ger)) return; }
-        let g = st.g = await pegarGarcom(ger); if (!g) return; const g0 = g;
-        await irAg(g, gp.x - 0.4, gp.z - 1.3, 2.1); await irAg(g, gp.x, gp.z, 2.1); if (!vivo(ger)) return; virar(g.A, m.x, m.z);
+        if (agA) { agA.cena = false; const nx = m.x + 1.3, nz = m.z - 1.8; (livreXZ(nx, nz) ? irAg(agA, nx, nz) : Promise.resolve()).then(() => vivo(ger) ? irAg(agA, pl.anf.x, pl.anf.z) : null).then(() => { if (vivo(ger)) an.yawAlvo = SUL; }); }   // (8.0.17, revisão) a volta ao púlpito obedece a zona (antes cortava a frente da câmera da mesa)
+        { const cm = camMesa(m, !!Pa), vx = cm.tx - cm.px, vz = cm.tz - cm.pz, n = Math.hypot(vx, vz) || 1; if (an) await ate(() => !noCaminho(an, cm, vx, vz, n, true), 2200, ger); if (!vivo(ger)) return; camera(cm); }   // (8.0.17, revisão) o corte para a mesa só quando o maître já saiu do corredor da câmera
+        if (Pa) { balaoPar(Pa, p, REA.chega[v][p.id], 3.0); await esp(2300); if (!vivo(ger)) return; }
+        // (8.0.17, pedido do Herick) o garçom da mesa do jogador é EXCLUSIVO (fica no aparador de apoio, ao lado) e faz menos viagens:
+        //   o cardápio e o pedido numa ida, a comida (e o vinho) na outra, a sobremesa com a conta na última (sem sobremesa: só a conta)
+        const g = st.g = await pegarGarcom(ger); if (!g) return;
+        const ida = async (x, z) => { await irAg(g, gp.x - 0.4, gp.z - 1.3, vg()); await irAg(g, x, z, vg()); };
+        const aMesa = async () => { await ida(gp.x, gp.z); if (!vivo(ger)) return false; virar(g.A, m.x, m.z); return true; };
+        const aoApoio = async () => { await ida(pl.apoio.x, pl.apoio.z); if (!vivo(ger)) return false; g.A.yawAlvo = pl.apoio.yaw; return true; };
+        if (!(await aMesa())) return;
         await falar('rtG', T(TX.gOi)); calar(); if (!vivo(ger)) return;
         const ped = await cardapio(v, p); if (!vivo(ger)) return;
         if (!ped) { await falar('rtG', T(TX.gSemPedido)); calar(); levantarJog(m.lug[0]); return; }
-        pose(g.A, 'anota'); await esperar(1300); pose(g.A, null); await falar('rtG', T(TX.gOk)); calar(); if (!vivo(ger)) return;
+        pose(g.A, 'anota'); await esp(1100); pose(g.A, null); await falar('rtG', T(TX.gOk)); calar(); if (!vivo(ger)) return;
         const pm = pedMesa(ped);
-        await irAg(g, gp.x - 0.4, gp.z - 1.3, 2.1); await irAg(g, pl.apoio.x, pl.apoio.z, 2.1); if (!vivo(ger)) return; g.A.yawAlvo = pl.apoio.yaw; await esperar(900);
+        if (!(await aoApoio())) return; await esp(700);
         g.bandEst = 0; darBandeja(g, [ped.prato.id].concat(ped.beb ? [ped.beb.id] : []), '#c9ced4'); pose(g.A, 'leva');
-        await irAg(g, gp.x - 0.4, gp.z - 1.3, 2.1); await irAg(g, gp.x, gp.z, 1.9); if (!vivo(ger)) return; virar(g.A, m.x, m.z); pose(g.A, 'poe'); await esperar(900); tirarBandeja(g); pose(g.A, null); servir(m, pm);
-        if (pm.garrafa) { for (const o of m.pratos) if (o.id === 'tacaVinho') estado(o, 3); await falar('rtG', T(TX.gVinho)); calar(); pose(g.A, 'poe'); await esperar(900); for (const o of m.pratos) if (o.id === 'tacaVinho') estado(o, 0); pose(g.A, null); if (!vivo(ger)) return; }
+        if (!(await aMesa())) return; pose(g.A, 'poe'); await esp(800); tirarBandeja(g); pose(g.A, null); servir(m, pm);
+        if (pm.garrafa) { for (const o of m.pratos) if (o.id === 'tacaVinho') estado(o, 3); await falar('rtG', T(TX.gVinho)); calar(); pose(g.A, 'poe'); await esp(800); for (const o of m.pratos) if (o.id === 'tacaVinho') estado(o, 0); pose(g.A, null); if (!vivo(ger)) return; }
         await falar('rtG', T(TX.gServe)); calar(); if (!vivo(ger)) return;
-        soltarGarcom(g); st.g = null;
+        aoApoio();                                                       // (não espera: ele volta para o aparador enquanto os dois começam)
         if (ped.beb && Pa) await brinde(ger, ped, p, Pa); if (!vivo(ger)) return;
         await comerCena(ger, m, ped.prato, ped.beb, v, p, Pa, Pa ? REA.come[v][p.id] : null); if (!vivo(ger)) return;
         if (ped.doce) {
-          g = st.g = await pegarGarcom(ger, g0); if (!g) return;
-          await irAg(g, pl.apoio.x, pl.apoio.z, 2.1); if (!vivo(ger)) return; g.A.yawAlvo = pl.apoio.yaw; await esperar(700); g.bandEst = 0; darBandeja(g, [ped.doce.id], '#c9ced4'); pose(g.A, 'leva');
-          await irAg(g, gp.x - 0.4, gp.z - 1.3, 2.1); await irAg(g, gp.x, gp.z, 1.9); if (!vivo(ger)) return; virar(g.A, m.x, m.z); pose(g.A, 'poe'); await esperar(800); tirarBandeja(g); pose(g.A, null); porSobremesa(m, ped.doce, !!Pa);
-          await falar('rtG', T(TX.gDoce)); calar(); soltarGarcom(g); st.g = null; if (!vivo(ger)) return;
+          await ate(() => !g.passos[g.pi], 6000, ger); if (!vivo(ger)) return; await esp(400);
+          g.bandEst = 0; darBandeja(g, [ped.doce.id], '#c9ced4'); pose(g.A, 'leva');
+          if (!(await aMesa())) return; pose(g.A, 'poe'); await esp(700); tirarBandeja(g); pose(g.A, null); porSobremesa(m, ped.doce, !!Pa);
+          await falar('rtG', T(TX.gDoce) + ' ' + t(TX.gConta, mil(ped.total))); calar(); if (!vivo(ger)) return;
+          aoApoio();
           if (Pa) balaoPar(Pa, p, REA.doce[p.id], 2.6);
           await comerCena(ger, m, ped.doce, null, v, p, Pa, null, 1700); if (!vivo(ger)) return;
+        } else {
+          await ate(() => !g.passos[g.pi], 6000, ger); if (!vivo(ger)) return;
+          if (!(await aMesa())) return; pose(g.A, 'anota');
+          await falar('rtG', t(TX.gConta, mil(ped.total))); calar(); pose(g.A, null); if (!vivo(ger)) return;
         }
-        g = st.g = await pegarGarcom(ger, g0); if (!g) return;
-        await irAg(g, gp.x - 0.4, gp.z - 1.3, 2.1); await irAg(g, gp.x, gp.z, 2.1); if (!vivo(ger)) return; virar(g.A, m.x, m.z); pose(g.A, 'anota');
-        await falar('rtG', t(TX.gConta, mil(ped.total))); calar(); if (!vivo(ger)) return;
         if (!C.pagar(ped.total)) { const dd2 = C.dd(); dd2.fakes = 0; }
         try { if (M.comp && M.comp.silenciarCompra) M.comp.silenciarCompra(); } catch (e) { /* nada */ }
-        pose(g.A, null); await falar('rtG', T(TX.gTchau)); calar(); if (!vivo(ger)) return;
-        limparMesa(m); g.bandEst = 3; darBandeja(g, [], '#c9ced4'); pose(g.A, 'leva'); g.cena = false; g.rota = null; g.passos = [['ir', gp.x - 0.4, gp.z - 1.3], ['ir', pl.apoio.x, pl.apoio.z], ['t', 0.5], ['f', () => { tirarBandeja(g); pose(g.A, null); }]]; g.pi = 0; st.g = null;
+        await falar('rtG', T(TX.gTchau)); calar(); if (!vivo(ger)) return;
+        limparMesa(m); soltarGarcom(g); st.g = null;
         levantarJog(m.lug[0]); if (Pa) levantarA(Pa, m.lug[1]); camera(null);
         await resultado(ped, v);
       } finally { if (vivo(ger)) fimCena(st); }
@@ -1019,21 +1085,21 @@
     // ================================================================ ENTROU / SAIU / TICK
     function entrou(R) {
       saiu(); const pl = R && R.mtRestN; if (!pl) return;
-      L.R = R; L.pl = pl; L.ger++; L.t = 0; L.seq = 0; L.tChega = rnd(3, 6); L.tBal = rnd(10, 18); L.erro = false; L.staff = {};
+      L.R = R; L.pl = pl; L.ger++; L.t = 0; L.liberado = false; L.tAviso = 0; L.vel = 1; L.seq = 0; L.tChega = rnd(3, 6); L.tBal = rnd(10, 18); L.erro = false; L.staff = {};
       try { montarNav(R); } catch (e) { console.warn('[Restaurantes] grade:', e); L.nav = null; L.R = null; L.pl = null; return; }
       const sx = S(), as = sx.assentos || [];
       for (const m of pl.mesas.concat(pl.bar)) { m.uso = null; m.suja = false; m.pratos = []; m.servida = false; m.tLimpa = 0; m.bebEst = 0; for (const lg of m.lug) { lg.a = null; let bd = 0.3; for (const a of as) { const d = Math.hypot(a.x - lg.x, a.z - lg.z); if (d < bd) { bd = d; lg.a = a; } } } }
       for (const q of pl.espera || []) q.uso = null;
       for (const id of ['mtAt', 'rtChapa', 'rtEnt', 'rtSushi', 'rtPiano']) { const fe = sx.falantesExtra && sx.falantesExtra[id]; if (fe && fe.A) { fe.A.rtId = -1; if (id !== 'rtPiano') fe.A.tipo = 'senta'; L.staff[id] = fe.A; if (id !== 'mtAt' && M.falantes && !M.falantes.includes(id)) M.falantes.push(id); } }
       if (L.staff.rtPiano) pose(L.staff.rtPiano, 'piano');
-      (pl.bases || []).forEach((b, i) => { let A = null; const f = i === 1; try { A = api.criarNPCFixo(api.apFixa(640 + i, f ? 'F' : 'M'), f, f ? 8 : 6, pl.coresG); } catch (e) { console.warn('[Restaurantes] garçom:', e); return; }
-        A.tipo = 'senta'; A.rtId = -2 - i; A.x = b.x; A.z = b.z; A.yaw = A.yawAlvo = b.yaw; L.garcons.push({ A, i: -1 + i * 0.1, vel: 1.5, fem: f, base: b, passos: [], pi: 0, rota: null, dest: null, trava: 0, tReplan: 0, fantasma: 0, mord: null, ocioso: true }); });
+      (pl.bases || []).concat(pl.apoio ? [{ x: pl.apoio.x, z: pl.apoio.z, yaw: pl.apoio.yaw + Math.PI, ded: true }] : []).forEach((b, i) => { let A = null; const f = i === 1; try { A = api.criarNPCFixo(api.apFixa(640 + i, f ? 'F' : 'M'), f, f ? 8 : 6, pl.coresG); } catch (e) { console.warn('[Restaurantes] garçom:', e); return; }
+        A.tipo = 'senta'; A.rtId = -2 - i; A.x = b.x; A.z = b.z; A.yaw = A.yawAlvo = b.yaw; L.garcons.push({ dedicado: !!b.ded, A, i: -1 + i * 0.1, vel: 1.5, fem: f, base: b, passos: [], pi: 0, rota: null, dest: null, trava: 0, tReplan: 0, fantasma: 0, mord: null, ocioso: true }); });
       const n0 = Math.max(2, Math.round(alvo() * 0.7)), total = Math.round(ALVO[pl.v] * 1.3) + 2;
       for (let i = 0; i < total; i++) { const c = novoCorpo(); if (c) { c.tLivre = 0; visivel(c, false); c.A.oculto = true; c.A.z = 60; L.pool.push(c); } }
       for (let i = 0; i < 12 && nClientes() < n0; i++) novoGrupo(true);
     }
     function saiu() {
-      L.ger++; fecharPainel(); chip(null); for (const f of L.pend.splice(0)) { try { f(); } catch (e) { /* nada */ } }
+      L.ger++; fecharPainel(); chip(null); botaoAcel(false); for (const f of L.pend.splice(0)) { try { f(); } catch (e) { /* nada */ } }
       const sx = S(), J = sx && sx.jog; if (J) { tirarTalher(J); if (J.poseFn === poseRt) J.poseFn = null; J.rtPose = null; }
       for (const c of L.props.slice()) tirarBandeja(c);
       for (const c of L.ags.concat(L.pool, L.garcons)) { try { tirarTalher(c.A); api.descartarPessoa(c.A); } catch (e) { /* já saiu */ } }
@@ -1045,17 +1111,18 @@
     }
     function tick(dt) {
       if (!L.R || !L.nav) return; L.t += dt; L.replanQuadro = 0;
+      { const sj = S(), J = sj.jog, pl = L.pl;                           // (8.0.17, pedido do Herick) nas casas de mesa ninguém passa da entrada antes de pedir a mesa
+        if (pl.tipo === 'mesa' && !L.liberado && !L.cena && J && sj.modo === 'livre' && J.z < pl.anf.z + 0.75) { J.z = pl.anf.z + 0.75; if (J.rota) J.rota = null; if (L.t > (L.tAviso || 0)) { L.tAviso = L.t + 6; const an = L.staff.mtAt; try { if (an && api.balao) api.balao(an, T(pl.v === 'ita' ? TX.nMaitre : TX.nAnf), T(TX.espere), { seg: 2.8 }); } catch (e) { /* sem balão */ } } } }
       const sx = S(); if (sx.conversas && sx.conversas.length && sx.conversas.some((q) => q.a.rtId || q.b.rtId)) sx.conversas = sx.conversas.filter((q) => !q.a.rtId && !q.b.rtId);
       for (let i = L.ags.length - 1; i >= 0; i--) { const c = L.ags[i]; try { tickAg(c, dt); } catch (e) { if (!L.erro) { L.erro = true; console.warn('[Restaurantes] cliente:', e); } if (c.mesa && c.mesa.uso === c.grupo) { c.mesa.uso = null; limparMesa(c.mesa); } guardar(c); } }
       for (const g of L.garcons) { try { tickGarcom(g, dt); } catch (e) { if (!L.erro) { L.erro = true; console.warn('[Restaurantes] garçom:', e); } if (g.tarefa && !g.cena) L.tarefas.push(g.tarefa); g.tarefa = null; tirarBandeja(g); g.passos = []; g.pi = 0; g.rota = null; } }
       for (const c of L.tmp) tickAg(c, dt);
       for (const m of L.pl.bar) if (m.tLimpa && L.t > m.tLimpa) { m.tLimpa = 0; limparMesa(m); m.suja = false; }
-      if ((L.tChega -= dt) <= 0) { L.tChega = rnd(5, 10); if (nClientes() < alvo()) novoGrupo(false); }
+      if ((L.tChega -= dt) <= 0) { L.tChega = rnd(5, 10); if (L.cena && L.pl.tipo === 'mesa' && !S().jog.sentado) L.tChega = 2; else if (nClientes() < alvo()) novoGrupo(false); }   // (8.0.17, revisão) ninguém entra pela porta enquanto o jogador ainda está sendo levado à mesa (passavam na frente da câmera do maître)
       if ((L.tBal -= dt) <= 0) {                                         // de vez em quando alguém de uma mesa perto reconhece o jogador
         L.tBal = rnd(18, 30); const I = C.info ? C.info() : null, J = sx.jog;
         if (I && I.contratado && !L.cena && sx.modo === 'livre' && api.balao) { const perto = L.ags.filter((c) => c.A.sentado && !c.some && !c.mordOn && Math.hypot(c.A.x - J.x, c.A.z - J.z) < 3.4); if (perto.length) { try { api.balao(pick(perto).A, T(TX.nCli), t(pick(TX.rec), nomeJ()), { seg: 2.6 }); } catch (e) { /* sem balão */ } } }
       }
-      if (L.cam) limparQuadro(); else if (L.temOculto) mostrarTodos();
     }
     // o cartão do mapa: qual dos três (o que ainda não abriu fica apagado, com a hora em que abre)
     async function escolher() {
@@ -1063,7 +1130,7 @@
       const r = await C.card({ tit: T(TX.qual), ops }); if (!(r >= 0 && r <= 2) || !abertoV(VARS[r])) return false;
       M.restVar = VARS[r]; dados().v = VARS[r]; return true;
     }
-    return { construir, entrou, saiu, tick, escolher, nome: () => T(TX.nome[varAtual()]), _L: L, _tx: TX, _fns: { estado: () => ({ t: Math.round(L.t), n: L.ags.length, pool: L.pool.length, fila: L.fila.length, tar: L.tarefas.length, sent: L.ags.filter((c) => c.A.sentado).length, trava: +Math.max(0, ...L.ags.concat(L.garcons).map((c) => c.trava || 0)).toFixed(1), usadas: L.pl.mesas.concat(L.pl.bar).filter((m) => m.uso).length, sujas: L.pl.mesas.concat(L.pl.bar).filter((m) => m.suja).length, pratos: L.pl.mesas.concat(L.pl.bar).reduce((a, m) => a + m.pratos.length, 0), mats: L.mats.size, props: L.props.length, erro: L.erro }), canvasItem, MENU, ITEM, REA, cardapio, pedirBalcao, pedirMesa, novoGrupo, caminho, camMesa, camera, pose, servir, estadoMesa, alvo } };
+    return { construir, entrou, saiu, tick, escolher, nome: () => T(TX.nome[varAtual()]), _L: L, _tx: TX, _fns: { estado: () => ({ t: Math.round(L.t), n: L.ags.length, pool: L.pool.length, fila: L.fila.length, tar: L.tarefas.length, sent: L.ags.filter((c) => c.A.sentado).length, trava: +Math.max(0, ...L.ags.concat(L.garcons).map((c) => c.trava || 0)).toFixed(1), usadas: L.pl.mesas.concat(L.pl.bar).filter((m) => m.uso).length, sujas: L.pl.mesas.concat(L.pl.bar).filter((m) => m.suja).length, pratos: L.pl.mesas.concat(L.pl.bar).reduce((a, m) => a + m.pratos.length, 0), mats: L.mats.size, props: L.props.length, erro: L.erro }), canvasItem, MENU, ITEM, REA, cardapio, pedirBalcao, pedirMesa, novoGrupo, caminho, camMesa, camera, pose, darTalher, servir, estadoMesa, alvo } };
   }
 
   window.FutebolJS.registrarFase({ id: 'restaurantesMetro', nome: 'Os restaurantes da cidade grande', nucleoMinimo: '8.0.16', iniciar: async () => {}, criar, _tx: TX, _arte: { canvasItem, MENU, VARS } });

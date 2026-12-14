@@ -465,7 +465,7 @@
   const PUBLICO = {
     pula(A, m, r) { const f = agora() * 6.5 + A.ph; r.position.y = (A.y || 0) + Math.max(0, Math.sin(f)) * 0.12; m.bracoD.rotation.set(-0.2, 0, 2.75 + Math.sin(f) * 0.22); m.bracoE.rotation.set(0.2, 0, 2.75 + Math.cos(f) * 0.22); },
     palmas(A, m) { const f = agora() * 8 + A.ph, k = (Math.sin(f) + 1) / 2; m.bracoE.rotation.set(-0.15 - 0.3 * k, 0, 1.2); m.bracoD.rotation.set(0.15 + 0.3 * k, 0, 1.2); cot(m.bracoE, -0.6, 0.6); cot(m.bracoD, 0.6, 0.6); },
-    acena(A, m) { const f = agora() * 9 + A.ph; m.bracoD.rotation.set(-0.35 + Math.sin(f) * 0.35, 0, 2.7); cot(m.bracoD, 0, 0.3); },
+    acena(A, m) { const f = agora() * 9 + A.ph, k = Math.sin(f); m.bracoD.rotation.set(-0.08, 0, 2.8); cot(m.bracoD, k * 0.4, 0.1); },   // (8.0.17) a mão no alto, o aceno no cotovelo: antes o braço abria para o lado e atravessava a cabeça do vizinho
     celular(A, m) { m.bracoD.rotation.set(0.1, 0, 2.2); cot(m.bracoD, 0.35, 0.9); if (!A.cel) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.15, 0.08), new THREE.MeshLambertMaterial({ color: 0x1a1c22 })); c.position.set(0.05, -0.36, 0); try { m.bracoD.cotovelo.add(c); } catch (e) { /* nada */ } A.cel = c; } },
     grita(A, m, r) { const f = agora() * 3 + A.ph; m.bracoE.rotation.set(-0.2, 0, 2.5 + Math.sin(f) * 0.15); m.bracoD.rotation.set(0.2, 0, 2.5 + Math.sin(f + 1) * 0.15); cot(m.bracoE, -0.4, 0.7); cot(m.bracoD, 0.4, 0.7); r.position.y = (A.y || 0) + Math.max(0, Math.sin(f * 2.2)) * 0.05; },
     bracos(A, m) { m.bracoE.rotation.set(-0.32, 0, 0.62); m.bracoD.rotation.set(0.32, 0, 0.62); cot(m.bracoE, -1.05, 1.5); cot(m.bracoD, 1.05, 1.5); },
@@ -660,16 +660,12 @@
     let pop = 0, escolha = 0;
     try {
       // 1. o ônibus parado, o jogador desce e vem pelo corredor; a torcida no gradil
-      J.x = -12.3; J.z = 3.9; J.yaw = J.yawAlvo = yawPara(0, 1); J.y = 0;   // (8.0.7) na porta do ônibus (x -12,3; a lataria vai de x -21,5 a -10,4 e de z 1,05 a 3,55)
-      cam({ px: -2.5, py: 2.5, pz: 10.5, tx: -7.5, ty: 1.4, tz: 0.4 });
-      await api.preto(false, 650);
-      const anda = api.andar(J, [[-12.3, 4.7], [-9.65, 4.6], [-9.7, ZC + 0.1], [JX, ZC]], 1.35);   // (8.0.7) sai para o lado da câmera, contorna a frente do ônibus e o 1º pedestal da fita (x -9) e entra no tapete: antes atravessava o ônibus
-      await plano(5.2, (k) => cam({ px: -2.5 + 4 * k, py: 2.5 - 0.3 * k, pz: 10.5 - 1.5 * k, tx: -7.5 + 8 * k, ty: 1.4, tz: 0.4 - 0.8 * k }));
+      // (8.0.17, pedido do Herick) sem a caminhada do ônibus até o tapete: a cena já começa com ele no tapete e o grito do torcedor
+      J.x = JX; J.z = ZC; J.rota = null; J.andando = false; J.y = 0; J.yaw = J.yawAlvo = yawPara(-0.35, -1);
       // 2. o grito: o torcedor, na abertura do gradil, sacode a camisa (de frente, ninguém na frente dele)
       cam({ px: MEIO + 0.35, py: rostoFa + 0.12, pz: 0.6, tx: MEIO, ty: rostoFa - 0.38, tz: -2.35 });
+      await api.preto(false, 650);
       await fala('fa', fx(TX.grita));
-      if (J.rota && J.rota.length) { J.x = JX; J.z = ZC + 0.01; J.rota = [{ x: JX, z: ZC }]; }   // (8.0.13) o grito acabou e ele ainda vinha andando: no corte para o segurança ele já está no tapete (antes a cena ficava parada esperando ele chegar)
-      await anda; J.yawAlvo = yawPara(-0.35, -1);
       cam({ px: MEIO + 2.4, py: 1.55, pz: 1.0, tx: MEIO + 0.4, ty: 1.15, tz: -1.9 });   // o segurança (e o torcedor do lado dele)
       seg.yawAlvo = yawPara(-1, 1.1); seg.poseFn = null; seg.gesto = 'acena'; seg.t = 0;
       await fala('seg', T(TX.passa)); api.Dialogo.esconder();
