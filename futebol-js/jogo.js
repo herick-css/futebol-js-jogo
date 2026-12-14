@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.21';
+const VERSAO_JOGO = '8.0.22';
 // 8.0.21 (basqueteMetro.js, o basquete da metrópole): o controle do jogo.js não age na quadra (quadraBq: body.bqJogo sem cartão):
 //   o B não vira Escape, o A não clica no II e o analógico não navega; o basquete lê o controle sozinho.
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
@@ -7969,6 +7969,10 @@ function bestPassReceiver(p, opts = {}) {
       - Math.abs(d - (TT.distIdeal || 16) * ESC) * 0.08 + isSupport + grande + (corrida ? 2.5 : 0) + (t.pedeT > 0 ? 1.8 : 0) + rand(0, 1.2);
     if (plano.style === 'lob' || plano.style === 'long') sc -= 1.2 + (TT.com === 'posse' || TT.com === 'centro' ? 1.8 : 0);     // rasteiro é mais seguro (8.0.17: no toque de bola, por cima quase nunca)
     if (t.isUser && !controleDoTime() && !(t.pedeT > 0)) sc -= 1.2 + (1 - confPasseVoce()) * 1.8 + (plano.style === 'lob' || plano.style === 'long' ? 2.5 : 0);   // (8.0.17, pedido do Herick) com 1 jogador o time trabalha a bola entre si: você não é o alvo preferido (nem do chutão) sem pedir
+    if (!t.isUser) {                                                    // (8.0.22) passe forte e cruzado tem nota baixa: o companheiro pode não dominar (1 vez em 10 ela arrisca mesmo assim)
+      const alto = plano.style === 'lob' || plano.style === 'long' || plano.style === 'cross', vCh = alto ? plano.speed * 0.85 : clamp(4 + plano.d * 0.12, 5, 8) * (plano.style === 'espaco' ? 0.9 : 1);
+      const pe = erroDominioIA(t, vCh, alto ? 1.3 : 0.1, plano.dx, plano.dz); if (Math.random() > 0.1) sc -= pe * 7;
+    }
     const J = opts.jogada;                                              // jogada ensaiada
     if (J && J.tipo === 'lado' && Math.abs(plano.tz) > HALF_W * 0.38 && avanco > 0) sc += 2.2;
     if (J && J.tipo === 'enfiada' && plano.style === 'espaco') sc += 3;
@@ -8297,7 +8301,7 @@ function aiBolaAerea(p) {
   // peito (quem domina melhor faz mais). A decisão é tomada uma vez por bola.
   const desce = ball.vy < -0.5;
   if (p.peitoBola !== ball.lastKicker || G.time - (p.peitoT || 0) > 2.5) { p.peitoBola = ball.lastKicker; p.peitoT = G.time; p.vaiPeito = !apertado && Math.random() < clamp(0.75 * fh(p, 'dominio'), 0.3, 0.95); }
-  if (ball.y < 1.75 * ec || (ec < 1 && Math.random() < 0.5) || (p.vaiPeito && ball.y < 2.05 * ec)) { dominioNoPeito(p); return; }   // peito (criança: metade das bolas altas ela também só domina)
+  if (ball.y < 1.75 * ec || (ec < 1 && Math.random() < 0.5) || (p.vaiPeito && ball.y < 2.05 * ec)) { if (Math.random() < erroDominioIA(p, Math.hypot(ball.vx, ball.vz, ball.vy), ball.y, ball.vx, ball.vz) * 0.8) { dominioErradoIA(p, true); return; } dominioNoPeito(p); return; }   // (8.0.22) no peito ela também erra   // peito (criança: metade das bolas altas ela também só domina)
   if (p.vaiPeito && desce) return;                  // espera a bola descer até o peito
   aiCabeceia(p, alvoDeCabeca(p));                   // (7.2.0) só quem está ao alcance da cabeça; ninguém → ajeita para a frente
 }
@@ -10183,7 +10187,7 @@ function checkBallContacts() {
       if (p.isUser || p.out || p.role === 'GK' || p.stun > 0 || p.controlCd > 0) continue;
       if (dist2D(p, ball) > 0.95) continue;
       const dGol = Math.hypot(p.dir * HALF_L - p.x, p.z);
-      if (dGol < 18 && Math.random() < 0.6) { finalizacaoDeCruzamento(p, 'pe'); return; }
+      if (dGol < 18 && Math.random() < 0.6) { if (Math.random() < erroDominioIA(p, sp3, ball.y, ball.vx, ball.vz) * 0.7) furaoDaIA(p); else finalizacaoDeCruzamento(p, 'pe'); return; }   // (8.0.22) de primeira ela também fura
     }
   }
   let best = null, bd = Infinity;
@@ -10195,10 +10199,8 @@ function checkBallContacts() {
   if (best) {
     const rr = sorteioChuteForte(best);              // idem no chão
     if (rr === 'passa' || rr === 'impacto') return;
-    if (sp3 > 17 && Math.random() < clamp(0.45 / fh(best, 'dominio'), 0.15, 0.8)) {   // domínio
-      ball.vx *= -0.25; ball.vz = ball.vz * -0.25 + rand(-3, 3); ball.vy = rand(1, 3);
-      ball.lastKicker = best; G.lastTouch = best; best.controlCd = 0.5;
-    } else givePossession(best);
+    if (sp3 > 6 && Math.random() < erroDominioIA(best, sp3, ball.y, ball.vx, ball.vz)) dominioErradoIA(best, false);   // (8.0.22) domínio: a IA também erra
+    else givePossession(best);
   }
 }
 
@@ -12999,13 +13001,40 @@ function furaoDePrimeira(k) {
   setLetterbox(true);
   showBanner('FURÃO!', 1, FURAO.DUR + 0.1);
 }
+// (8.0.22, pedido do Herick) A IA TAMBÉM ERRA O DOMÍNIO. A chance cresce com a força da bola, com o quanto ela vem CRUZADA
+//   (de lado para quem recebe: o seno do ângulo entre a bola e para onde ele corre ou olha) e com a altura; cai com o atributo de
+//   domínio. Bola mansa de frente: ~3%; cruzamento forte de lado: 40% a 60%. O mesmo número entra na nota do passe (bestPassReceiver).
+function erroDominioIA(p, v, y, bvx, bvz) {
+  const pv = Math.hypot(p.vx || 0, p.vz || 0), ref = pv > 1.2 ? Math.atan2(p.vz, p.vx) : (p.angle || 0);
+  const ca = Math.abs(Math.sin(Math.atan2(bvz, bvx) - ref));
+  const kv = clamp((v - 8) / 11, 0, 1.4), kc = ca * clamp((v - 5) / 9, 0, 1), kh = y > 0.5 ? clamp((y - 0.5) / 1.2, 0, 1) * clamp((v - 6) / 10, 0, 1) : 0;
+  return clamp((0.03 + kv * 0.32 + kc * 0.32 + kh * 0.2) / Math.max(0.5, fh(p, 'dominio')), 0.02, 0.8);
+}
+// a bola escapa do domínio: bate no pé (ou no peito) e sai para a frente, sem dono
+function dominioErradoIA(p, alta) {
+  const k = rand(0.3, 0.55), a = rand(-0.5, 0.5), c = Math.cos(a), sn = Math.sin(a), vx = ball.vx * k, vz = ball.vz * k;
+  ball.vx = vx * c - vz * sn; ball.vz = vx * sn + vz * c; ball.vy = alta ? rand(1.2, 2.6) : rand(0.3, 1.6);
+  ball.lastKicker = p; G.lastTouch = p; ball.isShot = false; ball.cruzamento = null; p.controlCd = 0.6; p.ignBolaT = 0.45;
+  if (G.possession === p) G.possession = null;
+}
+// o FURÃO da IA (de primeira): a perna passa, a bola segue, e a mesma cena curta do seu furão aparece se estiver perto da câmera
+function furaoDaIA(p) {
+  const vx = ball.vx, vz = ball.vz, hs = Math.hypot(vx, vz) || 1, a = Math.atan2(vz, vx) + rand(-0.22, 0.22), v = Math.max(3, hs * rand(0.7, 0.85));
+  Object.assign(ball, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: Math.max(0, ball.vy) * 0.5 + rand(0, 0.6), spinSide: 0, spinVert: 0, isShot: false, cruzamento: null });
+  p.kickT = 0.35; p.controlCd = 0.9; p.ignBolaT = 0.9; ball.lastKicker = p; G.lastTouch = p;
+  if (G.pulando || G.replay || G.acroCine || G.shotCine || G.furaoCine || G.state !== 'play' || dist2D(p, user) > 30 || dist2D(ball, user) < 8) return;   // (revisor) com o jogador perto da bola, nada de câmera lenta: ele está no meio da jogada
+  const ang = Math.atan2(vz, vx);
+  G.furaoCine = { t: 0, cut: true, seg: 0, ux: p.x, uz: p.z, fx: Math.cos(ang), fz: Math.sin(ang), lado: Math.random() < 0.5 ? 1 : -1 };
+  G.timeScale = G.targetScale = FURAO.LENTO; setLetterbox(true); showBanner('FURÃO!', 1, FURAO.DUR + 0.1);
+}
 function updateFuraoCine(rdt) {
   const C = G.furaoCine; if (!C) return;
   C.t += rdt;
   if (C.seg === 0 && C.t >= FURAO.CORTE) { C.seg = 1; C.cut = true; }
   if (C.t >= FURAO.DUR || G.state !== 'play' || G.replay || G.shotCine || G.acroCine) {
     G.furaoCine = null;
-    if (G.state === 'play') { G.targetScale = 1; setLetterbox(false); }
+    if (G.state === 'play') G.targetScale = 1;
+    if (!G.replay && !G.shotCine && !G.acroCine) setLetterbox(false);   // (revisor) a tarja sai sempre que a cena acaba (um chute armado no meio deixava ela na tela)
     return;
   }
   G.timeScale = G.targetScale = FURAO.LENTO;
