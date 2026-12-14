@@ -5,13 +5,22 @@
      Quem usa é o metropole.js: o ponto 'lazer' do mapa leva ao lugar 'mtLazer' (o saguão do complexo, montado aqui) e, depois de
      um jogo oficial bom, o lugar 'mtVest' (o vestiário do estádio) roda a cena do colega. C (o que vem do metropole.js):
      { api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, receber, hh, sala, pronto, pxl, PISO, K, fechar, irPara,
-       acao, emPe, sentarEm, semDe, raiz, avisoTV, poseNada, esconderJog, legenda }.
+       acao, emPe, sentarEm, semDe, raiz, avisoTV, poseNada, esconderJog, legenda, abrirMapa, desmontarHud, fundoCena, pagar, semGrana }.
    - (8.0.19, pedido do Herick) SEM SAGUÃO: tocar no ponto 'lazer' do mapa abre direto o cartão das atividades (escolher(), com o tempo
      de viagem no texto), depois o jeito de jogar (aleatório ou com o time formado: a lista e o Zap Zap acontecem ainda no mapa) e só
      então viaja; rodar(plano) joga e volta ao mapa, com o resultado por cima dele. O BOLICHE (bolicheMetro.js) entra no cartão.
      O saguão 'mtLazer' continua montável (o código das portas fica), mas o mapa não leva mais até ele.
+   - (8.0.21) O BASQUETE abriu: Basquete no cartão das atividades (e, no saguão, a recepção e a porta) pergunta 3x3 (meia quadra, 3 contra 3, até 11 ou 21) ou 5x5 (quadra
+     inteira, 2 tempos de 3 ou 5 min) e segue o fluxo da pelada (time aleatório, ou formar o time com amigos e contatos pelo Zap Zap,
+     2 h depois). O JOGO fica no basqueteMetro.js (carregado na primeira vez: bq()); jogarBasquete monta os times (habDe: as habilidades
+     do futebol viram as do basquete, com o jeito de cada amigo, BASQ_AMIGO; o jogador com a PRÁTICA de lazer.basq.xp), abre o ginásio
+     sobre o mapa e devolve o resultado; resultadoBq mostra os pontos, o melhor em quadra e os corações. No Zap do basquete, as falas sem
+     futebol (ZAP_BQ, ZAP_JOG_BQ_NOVO); na lista do time, o nível e o jeito de quadra (NOTA_BQ, nivelBq). Pela HUD do mapa, rodar(plano) joga e
+     volta ao mapa (voltarMapa); pelo saguão, voltarAoComplexo(). O metropole.js chama tickBq(dt) a cada quadro (o basquete anda;
+     tick(dt) segue sendo o do boliche). Salva em metro.lazer.basq = { jogos,
+     v, d, pts, reb, ast, rec, xp }.
    - O COMPLEXO (o saguão): balcão da recepção com a Kátia, as portas pintadas de cada atividade e o painel com os horários.
-     Na recepção: FUTSAL (6 x 6), SINTÉTICO (society, 6 x 6) e VÁRZEA (7 x 7) jogáveis; BOLICHE, TÊNIS e BASQUETE aparecem como
+     Na recepção: FUTSAL (6 x 6), SINTÉTICO (society, 6 x 6), VÁRZEA (7 x 7) e BASQUETE (8.0.21) jogáveis; BOLICHE e TÊNIS aparecem como
      "em breve"; o CINEMA paga para ver um anúncio (15 s = 30 fakes, 30 s = 100 fakes; o tempo do jogo não passa), como na cidadezinha.
    - AS PELADAS (só em dia SEM jogo do clube; o complexo fecha às 22h30):
        · TIME ALEATÓRIO: joga agora, com quem estiver por lá (todo mundo sorteado).
@@ -98,7 +107,7 @@
       X('Bora jogar? Vai ter {0} hoje às {1}, no complexo. Já reservei, só faltam vocês!', 'Wanna play? There’s {0} today at {1}, at the complex. Already booked, we just need you!', '¿Jugamos? Hay {0} hoy a las {1}, en el complejo. ¡Ya reservé, solo faltan ustedes!', 'Giochiamo? C’è {0} oggi alle {1}, al centro. Ho già prenotato, mancate solo voi!', 'On joue ? Il y a {0} aujourd’hui à {1}, au complexe. C’est réservé, il ne manque que vous !'),
       X('Galera, marquei {0} às {1} no complexo. Bora suar a camisa? Vocês estão convidados!', 'Guys, I booked {0} at {1} at the complex. Let’s break a sweat? You’re all invited!', 'Gente, reservé {0} a las {1} en el complejo. ¿Sudamos la camiseta? ¡Están invitados!', 'Ragazzi, ho prenotato {0} alle {1} al centro. Si suda? Siete tutti invitati!', 'Les amis, j’ai réservé {0} à {1} au complexe. On mouille le maillot ? Vous êtes invités !'),
     ],
-    tipoMin: { futsal: X('um futsal', 'futsal', 'un fútbol sala', 'una partita di calcio a 5', 'un futsal'), sintetico: X('um racha no sintético', 'a game on the turf', 'una pachanga en la sintética', 'una partitella sul sintetico', 'un match sur le synthétique'), varzea: X('uma várzea', 'a dirt-pitch game', 'un partido en el potrero', 'una partita al campetto', 'un match sur le terrain vague') },
+    tipoMin: { basq3: X('um basquete 3x3', 'a 3x3 basketball game', 'un básquet 3x3', 'una partita di basket 3x3', 'un basket 3x3'), basq5: X('um basquete 5x5', 'a 5x5 basketball game', 'un básquet 5x5', 'una partita di basket 5x5', 'un basket 5x5'), futsal: X('um futsal', 'futsal', 'un fútbol sala', 'una partita di calcio a 5', 'un futsal'), sintetico: X('um racha no sintético', 'a game on the turf', 'una pachanga en la sintética', 'una partitella sul sintetico', 'un match sur le synthétique'), varzea: X('uma várzea', 'a dirt-pitch game', 'un partido en el potrero', 'una partita al campetto', 'un match sur le terrain vague') },
     marcado: X('Jogo marcado às {0}. Todo mundo confirmou.', 'Match set for {0}. Everyone confirmed.', 'Partido a las {0}. Todos confirmaron.', 'Partita fissata alle {0}. Tutti hanno confermato.', 'Match prévu à {0}. Tout le monde a confirmé.'),
     esperar: X('Esperar aqui ({0})', 'Wait here ({0})', 'Esperar aquí ({0})', 'Aspetta qui ({0})', 'Attendre ici ({0})'),
     casa: X('Casa', 'Home', 'Local', 'Casa', 'Domicile'), fora: X('Fora', 'Away', 'Visitante', 'Ospiti', 'Extérieur'),
@@ -128,6 +137,18 @@
     oQueAqui: X('Você já está no complexo. O que você quer fazer?', 'You’re already at the complex. What do you want to do?', 'Ya estás en el complejo. ¿Qué quieres hacer?', 'Sei già al centro. Cosa vuoi fare?', 'Tu es déjà au complexe. Que veux-tu faire ?'),
     irEsperar: X('Ir para o complexo e esperar lá (até as {0})', 'Go to the complex and wait there (until {0})', 'Ir al complejo y esperar allí (hasta las {0})', 'Andare al centro e aspettare lì (fino alle {0})', 'Aller au complexe et attendre là-bas (jusqu’à {0})'),
     bolicheS: X('Pista com 2 a 5 adversários', 'A lane with 2 to 5 opponents', 'Pista con 2 a 5 rivales', 'Pista con 2 a 5 avversari', 'Une piste avec 2 à 5 adversaires'),
+    // (8.0.21) o BASQUETE (o jogo em si fica no basqueteMetro.js)
+    basq3: X('Basquete 3x3', 'Basketball 3x3', 'Básquet 3x3', 'Basket 3x3', 'Basket 3x3'), basq3S: X('Meia quadra, 3 contra 3', 'Half court, 3 vs 3', 'Media cancha, 3 contra 3', 'Mezzo campo, 3 contro 3', 'Demi-terrain, 3 contre 3'),
+    basq5: X('Basquete 5x5', 'Basketball 5x5', 'Básquet 5x5', 'Basket 5x5', 'Basket 5x5'), basq5S: X('Quadra inteira, 5 contra 5', 'Full court, 5 vs 5', 'Cancha completa, 5 contra 5', 'Campo intero, 5 contro 5', 'Terrain entier, 5 contre 5'),
+    basqueteS: X('3x3 ou 5x5', '3x3 or 5x5', '3x3 o 5x5', '3x3 o 5x5', '3x3 ou 5x5'), bqQ: X('Qual jogo?', 'Which game?', '¿Qué partido?', 'Quale partita?', 'Quel match ?'),
+    bqDur: X('Até quanto?', 'Play to?', '¿Hasta cuánto?', 'Fino a quanto?', 'Jusqu’à combien ?'), bqAte: X('Até {0} pontos', 'To {0} points', 'Hasta {0} puntos', 'Fino a {0} punti', 'En {0} points'),
+    bqAteS: X('ou {0} minutos', 'or {0} minutes', 'o {0} minutos', 'o {0} minuti', 'ou {0} minutes'), bqTempos: X('2 tempos de {0} min', '2 halves of {0} min', '2 tiempos de {0} min', '2 tempi da {0} min', '2 mi-temps de {0} min'),
+    bqEu: X('Você: pontos {0} · rebotes {1} · assistências {2}.', 'You: points {0} · rebounds {1} · assists {2}.', 'Tú: puntos {0} · rebotes {1} · asistencias {2}.', 'Tu: punti {0} · rimbalzi {1} · assist {2}.', 'Toi : points {0} · rebonds {1} · passes décisives {2}.'),   // (8.0.21) sem plural errado com 1
+    bqMvp: X('Melhor em quadra: {0}.', 'Player of the game: {0}.', 'Mejor de la cancha: {0}.', 'Migliore in campo: {0}.', 'Meilleur joueur : {0}.'),
+    bqMvpEu: X('Melhor em quadra: você!', 'Player of the game: you!', 'Mejor de la cancha: ¡tú!', 'Migliore in campo: tu!', 'Meilleur joueur : toi !'),
+    bqPratica: X('A prática apareceu: seu arremesso e seu drible estão melhores.', 'Practice pays off: your shooting and ball handling got better.', 'La práctica se nota: tu tiro y tu dribling mejoraron.', 'La pratica si vede: tiro e palleggio sono migliorati.', 'L’entraînement paie : ton tir et ton dribble se sont améliorés.'),
+    bqAbandono: X('Você saiu no meio da partida.|Você saiu no meio da partida.', 'You left in the middle of the game.|You left in the middle of the game.', 'Te fuiste en medio del partido.|Te fuiste en medio del partido.', 'Sei uscito a metà partita.|Sei uscita a metà partita.', 'Tu es parti en plein match.|Tu es partie en plein match.'),
+    bqSem: X('A quadra de basquete não abriu agora. Tente de novo daqui a pouco.', 'The basketball court didn’t open right now. Try again in a bit.', 'La cancha de básquet no abrió ahora. Inténtalo en un rato.', 'Il campo da basket ora non si è aperto. Riprova tra poco.', 'Le terrain de basket ne s’est pas ouvert. Réessaie dans un instant.'),
   };
 
   // ------------------------------------------------------------------ OS AMIGOS (quem tem coração no cidade.js: COM_CORACAO)
@@ -254,6 +275,42 @@
       X('Leva a bola que eu levo o talento.', 'You bring the ball, I’ll bring the talent.', 'Tú lleva la pelota, que yo llevo el talento.', 'Tu porta il pallone, io porto il talento.', 'Toi tu apportes le ballon, moi le talent.'),
       X('Se perder, a resenha é por sua conta!', 'If we lose, the drinks are on you!', '¡Si perdemos, la charla la pagas tú!', 'Se perdiamo, il dopo partita lo offri tu!', 'Si on perd, l’après-match est pour toi !')],
   ];
+  // (8.0.21) no BASQUETE as confirmações sem o futebol (luva, gol, zaga, chuteira): o que servia continua o mesmo
+  const ZAP_BQ = {
+    val: [X('Basquete? Eu mal alcanço a prateleira do lanche! Mas vou.', 'Basketball? I can barely reach the top shelf at the snack bar! But I’m in.', '¿Básquet? ¡Apenas llego al estante del puesto! Pero voy.', 'Basket? Arrivo a malapena allo scaffale della paninoteca! Ma vengo.', 'Du basket ? J’atteins à peine l’étagère du snack ! Mais je viens.'),
+      X('Vou, {0}. Só não me peçam pra pular.', 'I’m coming, {0}. Just don’t ask me to jump.', 'Voy, {0}. Solo no me pidan que salte.', 'Vengo, {0}. Basta che non mi chiediate di saltare.', 'Je viens, {0}. Mais me demandez pas de sauter.'), 2],
+    vizinho: [X('Às {1}? Tô lá. Pegar a bola eu sei, o resto a gente vê.', 'At {1}? I’m there. Catching I can do, we’ll see about the rest.', '¿A las {1}? Allí estoy. Agarrar la pelota sé, lo demás ya veremos.', 'Alle {1}? Ci sono. Prendere la palla lo so fare, il resto si vedrà.', 'À {1} ? J’y suis. Attraper le ballon, je sais faire, le reste on verra.'),
+      X('Basquete, é? Vou, mas me deixa perto da cesta que eu não corro.', 'Basketball, huh? I’ll come, but keep me near the basket, I don’t run.', '¿Básquet? Voy, pero déjenme cerca del aro, que no corro.', 'Basket, eh? Vengo, ma tenetemi vicino al canestro, che non corro.', 'Du basket ? Je viens, mais laissez-moi près du panier, je cours pas.'), 2],
+    joao: [0, X('Vou! E se eu fizer cesta, eu mesmo narro. Cesta do Pinha!', 'I’m in! And if I score, I’ll call it myself. Bucket by Pinha!', '¡Voy! Y si encesto, lo narro yo. ¡Canasta de Pinha!', 'Vengo! E se faccio canestro, lo racconto io. Canestro di Pinha!', 'Je viens ! Et si je marque, je commente moi-même. Panier de Pinha !'), 2],
+    lucia: [0, X('Vou sim, {0}! Só não me põe pra marcar o mais alto, por favor.', 'I’m coming, {0}! Just don’t make me guard the tallest one, please.', '¡Voy, {0}! Solo no me pongas a marcar al más alto, por favor.', 'Vengo, {0}! Solo non farmi marcare il più alto, per favore.', 'Je viens, {0} ! Mais me fais pas défendre sur le plus grand, s’il te plaît.'), 2],
+    julia: [X('Bora! Já vou aquecendo. Hoje eu pego todos os rebotes!', 'Let’s go! Warming up already. Today I’m grabbing every rebound!', '¡Vamos! Ya voy calentando. ¡Hoy agarro todos los rebotes!', 'Forza! Mi sto già scaldando. Oggi prendo tutti i rimbalzi!', 'Allez ! Je m’échauffe déjà. Aujourd’hui, je prends tous les rebonds !'), 1, 2],
+    cadu: [X('Eu vou, sim. Mas eu nunca acertei uma cesta na vida...', 'I’ll come, yes. But I’ve never made a basket in my life...', 'Voy, sí. Pero nunca metí una canasta en mi vida...', 'Vengo, sì. Ma non ho mai fatto un canestro in vita mia...', 'Je viens, oui. Mais j’ai jamais marqué un panier de ma vie...'), 1, 2],
+    toninho: [X('Fechado, chefe! Vou de degradê na régua pra assustar o garrafão.', 'Deal, boss! Fresh sharp fade, ready to scare the paint.', '¡Hecho, jefe! Voy con un degradado recién hecho para asustar la pintura.', 'Affare fatto, capo! Arrivo con una sfumatura fresca per spaventare l’area.', 'Marché conclu, chef ! J’arrive avec un dégradé tout frais pour faire peur dans la raquette.'), 1, X('Às {1}? Pode contar, chefe. Punk também enterra.', 'At {1}? Count on me, boss. Punks dunk too.', '¿A las {1}? Cuenta conmigo, jefe. Los punks también clavan.', 'Alle {1}? Conta su di me, capo. Anche i punk schiacciano.', 'À {1} ? Compte sur moi, chef. Les punks aussi font des dunks.')],   // (8.0.21) o Z.ok[2] dizia futebol em en/it/fr
+    carla: [0, 1, 2], rosa: [0, 1, 2],
+  };
+  // (8.0.21, revisores) as falas de TRABALHO no basquete: as que falavam de futebol (em alguma língua) trocam; o número é a do futebol que serve
+  const ZAP_BQ_TRAB = {
+    val: { trab: [X('Vou fechar o lanche aqui. Os clientes que esperem, que hoje tem basquete!', 'I’m closing the snack bar. The customers can wait, there’s basketball today!', 'Cierro el puesto. Que esperen los clientes, ¡hoy hay básquet!', 'Chiudo la paninoteca. I clienti aspetteranno, oggi c’è basket!', 'Je ferme le snack. Les clients attendront, aujourd’hui il y a basket !'), 2],
+      obra: [0, 1, X('Larguei a obra, {0}. Lanche novo pode esperar, basquete não.', 'Dropped the renovation, {0}. The new snack bar can wait, basketball can’t.', 'Dejé la obra, {0}. El puesto nuevo puede esperar, el básquet no.', 'Ho lasciato il cantiere, {0}. La paninoteca nuova può aspettare, il basket no.', 'J’ai lâché le chantier, {0}. Le nouveau snack peut attendre, le basket non.')] },
+    toninho: { trab: [0, 1, X('Placa de fechado na porta, chefe! Hoje é quadra.', 'Closed sign on the door, boss! Today it’s the court.', '¡Cartel de cerrado en la puerta, jefe! Hoy toca cancha.', 'Cartello chiuso sulla porta, capo! Oggi si va al campetto.', 'Panneau fermé sur la porte, chef ! Aujourd’hui, c’est le terrain.')] },
+  };
+  const ZAP_JOG_BQ_NOVO = [X('Fechou! Já separei o tênis de quadra.', 'Done! Court shoes already packed.', '¡Hecho! Ya preparé las zapatillas.', 'Fatto! Ho già preparato le scarpe da basket.', 'C’est bon ! J’ai déjà préparé mes baskets.'),
+    X('Vou só pra te ver errando arremesso, {0}.', 'I’m only coming to watch you brick shots, {0}.', 'Voy solo para verte fallar tiros, {0}.', 'Vengo solo per vederti sbagliare i tiri, {0}.', 'Je viens juste pour te voir rater tes tirs, {0}.')];
+  // (8.0.21) a linha de cada amigo na lista do basquete (o jeito dele na quadra)
+  const NOTA_BQ = {
+    val: X('Lento e não pula, mas passa bem', 'Slow and can’t jump, but passes well', 'Lento y no salta, pero pasa bien', 'Lento e non salta, ma passa bene', 'Lent et ne saute pas, mais passe bien'),
+    vizinho: X('Mãos de ouro perto da cesta; cansa rápido', 'Golden hands near the basket; tires quickly', 'Manos de oro cerca del aro; se cansa rápido', 'Mani d’oro sotto canestro; si stanca presto', 'Des mains en or près du panier ; fatigue vite'),
+    joao: X('Gosta de arremessar de longe', 'Loves shooting from deep', 'Le gusta tirar de lejos', 'Ama tirare da lontano', 'Adore tirer de loin'),
+    lucia: X('Toca a bola certinho', 'Moves the ball neatly', 'Mueve la pelota con prolijidad', 'Fa girare la palla con cura', 'Fait tourner le ballon proprement'),
+    julia: X('Atleta: corre, pula e pega rebote', 'Athlete: runs, jumps and rebounds', 'Atleta: corre, salta y rebotea', 'Atleta: corre, salta e prende rimbalzi', 'Athlète : court, saute et prend les rebonds'),
+    cadu: X('Tímido; boas mãos, arremesso torto', 'Shy; good hands, crooked shot', 'Tímido; buenas manos, tiro torcido', 'Timido; buone mani, tiro storto', 'Timide ; bonnes mains, tir de travers'),
+    toninho: X('Raçudo na defesa (faz falta à beça)', 'Gritty on defense (fouls a lot)', 'Aguerrido en defensa (hace muchas faltas)', 'Grintoso in difesa (fa tanti falli)', 'Accrocheur en défense (fait beaucoup de fautes)'),
+    carla: X('Mão boa, pouco fôlego', 'Good touch, little stamina', 'Buena mano, poco aliento', 'Buona mano, poco fiato', 'Bonne main, peu de souffle'),
+    rosa: X('Joga leve, se os pés deixarem', 'Plays light, if her feet allow', 'Juega liviana, si los pies la dejan', 'Gioca leggera, se i piedi glielo permettono', 'Joue léger, si ses pieds le permettent'),
+  };
+  const POS_BQ = [X('Que cestas, {0}!', 'What buckets, {0}!', '¡Qué canastas, {0}!', 'Che canestri, {0}!', 'Quels paniers, {0} !'),
+    X('{0} acertou tudo hoje. Tava com a mão quente!', '{0} hit everything today. Hot hand!', '{0} metió todo hoy. ¡Mano caliente!', '{0} oggi ha segnato tutto. Mano calda!', '{0} a tout mis aujourd’hui. Main chaude !'),
+    X('Me ensina esse arremesso, {0}!', 'Teach me that shot, {0}!', '¡Enséñame ese tiro, {0}!', 'Insegnami quel tiro, {0}!', 'Apprends-moi ce tir, {0} !')];
   // o grupo depois do jogo (até 3 falas, de quem jogou)
   const POS_JOGO = {
     v: [X('Que jogo! Ganhamos!', 'What a game! We won!', '¡Qué partido! ¡Ganamos!', 'Che partita! Abbiamo vinto!', 'Quel match ! On a gagné !'),
@@ -315,7 +372,7 @@
   const UNI_CASA = { camisa: '#f2c230', listra: '#1c1c1f', gola: '#1c1c1f', calcao: '#1c1c1f', meia: '#f2c230', sola: '#1c1c1f', goleiro: '#2a64b8' };
   const UNI_FORA = { camisa: '#2a64b8', listra: '#f4f4f0', gola: '#f4f4f0', calcao: '#f4f4f0', meia: '#2a64b8', sola: '#f4f4f0', goleiro: '#1f9e5c' };
   const CAMPO = { futsal: 'futsal', sintetico: 'society', varzea: 'varzeaCidade' };
-  const VAGAS = { futsal: 6, sintetico: 6, varzea: 7 };                   // quantos em campo de cada lado (com o goleiro): o motor (CAMPOS do jogo.js)
+  const VAGAS = { futsal: 6, sintetico: 6, varzea: 7, basq3: 3, basq5: 5 };   // (8.0.21) basq3/basq5: o basquete                   // quantos em campo de cada lado (com o goleiro): o motor (CAMPOS do jogo.js)
   const H_FECHA = 22.5, H_ABRE = 6, ULTIMO_JOGO = 21.5;                    // o complexo abre às 6h, fecha às 22h30; o último jogo começa até as 21h30
 
   function criar(C) {
@@ -449,9 +506,9 @@
       { const h = dd().hora; if (h >= H_FECHA || h < H_ABRE) { await C.avisoCard(T(TX.fechadoAgora), T(TX.lugar)); return; } }   // (8.0.18) depois das 22h30 a recepção fecha (só as portas da pelada olhavam isso)
       const hoje = temJogoHoje(), sub = (k) => (hoje ? T(TX.jogoHojeC) : T(TX[k]));
       const ops = [{ t: T(TX.futsal), sub: sub('futsalS'), off: hoje }, { t: T(TX.sintetico), sub: sub('sinteticoS'), off: hoje }, { t: T(TX.varzea), sub: sub('varzeaS'), off: hoje },
-        { t: T(TX.cinema), sub: T(TX.cinemaS) }, { t: T(TX.boliche), sub: T(TX.embreve), off: true }, { t: T(TX.tenis), sub: T(TX.embreve), off: true }, { t: T(TX.basquete), sub: T(TX.embreve), off: true }, { t: fmt(T(TX.sair)) }];
+        { t: T(TX.cinema), sub: T(TX.cinemaS) }, { t: T(TX.boliche), sub: T(TX.embreve), off: true }, { t: T(TX.tenis), sub: T(TX.embreve), off: true }, { t: T(TX.basquete), sub: sub('basqueteS'), off: hoje }, { t: fmt(T(TX.sair)) }];   // (8.0.21) o basquete abriu
       const r = await C.card({ tit: T(TX.oQue), ops });
-      if (r === 0) return pelada('futsal'); if (r === 1) return pelada('sintetico'); if (r === 2) return pelada('varzea'); if (r === 3) return cinema();
+      if (r === 0) return pelada('futsal'); if (r === 1) return pelada('sintetico'); if (r === 2) return pelada('varzea'); if (r === 3) return cinema(); if (r === 6) return basquete();
     }
     async function emBreve(k) { await C.avisoCard(T(TX.embreve), T(TX[k])); }
     // (8.0.19, pedido do Herick) A ESCOLHA PELA HUD: tocar no ponto do mapa já abre a lista das atividades (e o jeito de jogar) e só
@@ -461,11 +518,12 @@
       const h = dd().hora; if (h >= H_FECHA || h < H_ABRE) { await C.avisoCard(T(TX.fechadoAgora), T(TX.lugar)); return null; }
       const hoje = temJogoHoje(), sub = (k) => (hoje ? T(TX.jogoHojeC) : T(TX[k])), bol = M.bol || null;
       const ops = [{ t: T(TX.futsal), sub: sub('futsalS'), off: hoje }, { t: T(TX.sintetico), sub: sub('sinteticoS'), off: hoje }, { t: T(TX.varzea), sub: sub('varzeaS'), off: hoje },
-        { t: T(TX.boliche), sub: !bol ? T(TX.embreve) : hoje ? T(TX.jogoHojeC) : T(TX.bolicheS), off: !bol || hoje }, { t: T(TX.cinema), sub: T(TX.cinemaS) }, { t: T(TX.tenis), sub: T(TX.embreve), off: true }, { t: T(TX.basquete), sub: T(TX.embreve), off: true }, { t: T(TX.cancelar) }];
+        { t: T(TX.boliche), sub: !bol ? T(TX.embreve) : hoje ? T(TX.jogoHojeC) : T(TX.bolicheS), off: !bol || hoje }, { t: T(TX.cinema), sub: T(TX.cinemaS) }, { t: T(TX.tenis), sub: T(TX.embreve), off: true }, { t: T(TX.basquete), sub: sub('basqueteS'), off: hoje }, { t: T(TX.cancelar) }];   // (8.0.21) o basquete abriu
       const r = await C.card({ tit: T(TX.lugar), txt: txtViagem ? tt(TX.oQueViagem, txtViagem) : T(TX.oQueAqui), ops });
       if (r >= 0 && r <= 2) { const tipo = ['futsal', 'sintetico', 'varzea'][r]; const pl = await planoPelada(tipo); return pl; }
       if (r === 3 && bol) { const pl = await bol.escolher(); return pl ? Object.assign({ tipo: 'boliche' }, pl) : null; }
       if (r === 4) return { tipo: 'cinema' };
+      if (r === 6) { const tb = await modoBq(); return tb ? planoPelada(tb) : null; }   // (8.0.21) 3x3 ou 5x5, depois o mesmo jeito de jogar da pelada
       return null;
     }
     async function planoPelada(tipo) {
@@ -490,9 +548,9 @@
         if (pl.tipo === 'cinema') { await voltarMapa(); await cinema(); return; }
         if (pl.tipo === 'boliche') { if (M.bol) await M.bol.rodar(pl); else await voltarMapa(); return; }
         if (pl.esc.length) { await api.preto(true, 300); C.passar(Math.max(0, pl.hj - dd().hora)); await esperar(400); }   // o time formado: espera no complexo até a hora marcada (a tela preta cobre)
-        const out = await jogar(pl.tipo, pl.esc);
+        const bqT = bqTipo(pl.tipo), out = await (bqT ? jogarBasquete : jogar)(pl.tipo, pl.esc);   // (8.0.21) o basquete
         await voltarMapa();
-        await resultado(out, pl.tipo, pl.esc, pl.hj);
+        await (bqT ? resultadoBq : resultado)(out, pl.tipo, pl.esc, pl.hj);
       } finally { M.semSaguao = false; }
     }
     async function cinema() {
@@ -514,7 +572,8 @@
       const hj = hJogoFormado(), daFormar = hj <= ULTIMO_JOGO, tv = (tvNaHora(d.hora) || (daFormar && tvNaHora(hj))) && C.avisoTV ? C.avisoTV(d.dia) : '';   // (8.0.18) o aviso do programa de TV vai no texto (no botão estourava) e só se o jogo cai na hora dele
       const r = await C.card({ tit: T(TX[tipo]) + ' · ' + T(TX[tipo + 'S']), txt: T(TX.como) + (daFormar ? '' : '\n\n' + tt(TX.formarTarde, C.hh(hj))) + tv,
         ops: [{ t: T(TX.aleat), sub: T(TX.aleatS), pri: true }, { t: T(TX.formar), sub: tt(TX.formarS, C.hh(hj)), off: !daFormar }, { t: T(TX.cancelar) }] });
-      if (r === 0) { const out = await jogar(tipo, []); await resultado(out, tipo, [], 0); return; }
+      const jg = bqTipo(tipo) ? jogarBasquete : jogar, rs = bqTipo(tipo) ? resultadoBq : resultado;   // (8.0.21) o basquete
+      if (r === 0) { const out = await jg(tipo, []); await rs(out, tipo, [], 0); return; }
       if (r !== 1) return;
       const esc = await selecionar(tipo, hj); if (!esc || !esc.length) return;
       S().modo = 'cena';
@@ -522,8 +581,8 @@
       const r2 = await C.card({ tit: tt(TX.marcado, C.hh(hj)), ops: [{ t: tt(TX.esperar, '2h'), pri: true }] });
       void r2;
       await api.preto(true, 500); C.passar(Math.max(0, hj - dd().hora)); await esperar(400);   // espera no complexo até a hora marcada (a tela preta cobre)
-      const out = await jogar(tipo, esc);
-      await resultado(out, tipo, esc, hj);
+      const out = await jg(tipo, esc);
+      await rs(out, tipo, esc, hj);
     }
     async function resultado(out, tipo, esc, hj) {
       S().modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ }   // (o irPara liberou o joystick: some sob o Zap e o cartão)
@@ -534,6 +593,75 @@
       if (out.ganhos.length) linhas.push(tt(TX.amizadeLinha, 3, out.ganhos.length === 1 ? out.ganhos[0] : out.ganhos.slice(0, -1).join(', ') + T(TX.e) + out.ganhos[out.ganhos.length - 1]));
       await C.avisoCard(linhas.join('\n'), T(TX[tipo]));
     }
+
+    // ---------------------------------------------------------------- (8.0.21) O BASQUETE: o time, a partida (basqueteMetro.js) e o resultado
+    //   A partida roda numa cena sobre o MAPA (como a marina): o saguão fecha, o mapa abre sem a HUD dele e o ginásio é montado por cima.
+    //   No fim: pela HUD do mapa (M.semSaguao), o rodar() volta ao mapa; pelo saguão, voltarAoComplexo().
+    async function voltarAoComplexo() { await C.irPara('mtLazer'); if (C.M) C.M.ocupado = false; }   // (8.0.21) a quadra travou o M.ocupado: o saguão solta
+    let BQ = null, BQm = null;
+    async function bq() {
+      if (BQ) return BQ; BQm = await Fases.carregar('basqueteMetro'); if (!BQm || !BQm.criar) throw new Error('basqueteMetro.js não veio');
+      BQ = BQm.criar({ api, M: C.M, raiz: C.raiz, card: C.card, avisoCard: C.avisoCard, dd, fundoCena: C.fundoCena, fem, nomeEu: nomeJog });
+      return BQ;
+    }
+    async function modoBq() {                                           // 3x3 ou 5x5 (ou null: cancelou)
+      const hoje = temJogoHoje(); try { await bq(); } catch (e) { console.warn('[Complexo] basquete:', e); }   // (já carrega o jogo: a lista do time mostra o nível de quadra)
+      const r = await C.card({ tit: T(TX.basquete), txt: T(TX.bqQ), ops: [{ t: T(TX.basq3), sub: hoje ? T(TX.jogoHojeC) : T(TX.basq3S), pri: true, off: hoje }, { t: T(TX.basq5), sub: hoje ? T(TX.jogoHojeC) : T(TX.basq5S), off: hoje }, { t: T(TX.cancelar) }] });
+      return r === 0 ? 'basq3' : r === 1 ? 'basq5' : null;
+    }
+    async function basquete() { const tb = await modoBq(); if (tb) return pelada(tb); }   // (o saguão: a recepção e a porta)
+    // cada jogador do basquete: a aparência, as habilidades do basquete (habDe: as do futebol + o jeito do amigo) e a altura
+    function nivelBq(id) { const j = jogadorAmigo(id), b = BQm.habDe(j.hab, BQm.BASQ_AMIGO[id]); return Math.round((b.arr + b.pas + b.dri + b.def + b.sal + b.vel) / 6 * 10) / 10; }
+    function jogBq(j, o) { return Object.assign({ nome: j.nome, ap: j, b: BQm.habDe(j.hab, o.extra), esc: o.esc || 1.06 + Math.random() * 0.08 }, o); }
+    async function jogarBasquete(tipo, convidados) {
+      const modo = tipo === 'basq3' ? 3 : 5, N = VAGAS[tipo];
+      const r0 = await C.card({ tit: T(modo === 3 ? TX.bqDur : TX.tempo), ops: modo === 3 ? [{ t: tt(TX.bqAte, 11), sub: tt(TX.bqAteS, 6), pri: true }, { t: tt(TX.bqAte, 21), sub: tt(TX.bqAteS, 10) }] : [{ t: tt(TX.bqTempos, 3), pri: true }, { t: tt(TX.bqTempos, 5) }] });
+      const longo = r0 === 1, alvo = modo === 3 ? (longo ? 21 : 11) : 0, tempo = modo === 3 ? (longo ? 600 : 360) : (longo ? 300 : 180);
+      try { await bq(); } catch (e) { console.warn('[Complexo] basquete:', e); await C.avisoCard(T(TX.bqSem), T(TX[tipo])); return null; }
+      const L = lz(), Bq = L.basq || (L.basq = { jogos: 0, v: 0, d: 0, pts: 0, reb: 0, ast: 0, rec: 0, xp: 0 }), xp = Bq.xp | 0;
+      const rnd = rndDe((Date.now() ^ (dd().dia * 7919)) >>> 0), usados = new Set([nomeJog()]);
+      // o jogador: os atributos dele + a prática do basquete (cada partida ajuda um pouco, até um limite)
+      let apEu = {}; try { apEu = api.aparenciaNaPartida() || {}; } catch (e) { apEu = {}; } if (!apEu.pele) apEu = Object.assign(api.apFixa(77, fem() ? 'F' : 'M'), apEu);
+      const eu = { nome: nomeJog(), ap: apEu, b: BQm.habDe(api.atributosJogador(), { arr: Math.min(1.2, xp * 0.06), dri: Math.min(0.8, xp * 0.04) }), eu: true, num: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.numero) || 10, esc: 1.08 };
+      const casa = [eu];
+      for (const c of convidados.slice(0, N - 1)) {
+        if (c.tipo === 'amigo') { const j = jogadorAmigo(c.id); usados.add(j.nome); casa.push(jogBq(j, { amigo: c.id, extra: BQm.BASQ_AMIGO[c.id], est: C.semDe(c.id) % 3, esc: c.id === 'val' ? 1.0 : c.id === 'vizinho' ? 1.1 : undefined })); }
+        else { const j = jogadorContato(c.c); usados.add(j.nome); casa.push(jogBq(j, { est: c.c && c.c.est != null ? c.c.est % 3 : C.semDe(j.nome) % 3, fom: C.semDe(j.nome + 'f') % 5 === 0 })); }
+      }
+      const sorteado = (nv) => { const j = jogadorSorteado(rnd, usados, nv, 'MID'); return jogBq(j, { est: Math.floor(rnd() * 3), fom: rnd() < 0.18 }); };
+      while (casa.length < N) casa.push(sorteado(3.5 + rnd() * 3));
+      const nv = 3.5 + rnd() * 4, fora = []; for (let i = 0; i < N; i++) fora.push(sorteado(nv));
+      const cfg = { modo, tempo, alvo, nomes: [T(TX.casa), T(TX.fora)], casa, fora };
+      await api.preto(true, 500); await C.fechar(); await C.abrirMapa(); try { C.desmontarHud(); } catch (e) { /* ok */ }
+      if (C.M) C.M.ocupado = true;                                         // (8.0.21) o abrirMapa libera: na quadra, o governo da metrópole e os botões do mapa esperam (a volta libera)
+      let r = null; try { r = await BQ.partida(cfg); } catch (e) { console.warn('[Complexo] basquete:', e); try { BQ.limpar(); } catch (e2) { /* nada */ } }
+      const d = dd(), jogou = !!(r && !r.abandonou), pl = r ? r.placar : [0, 0], res = !r ? null : r.venceu ? 'v' : 'd';
+      let pratica = false;
+      if (r) { L.jogos = (L.jogos | 0) + 1; L.ult = { dia: d.dia, tipo, pl: pl.slice(), g: 0 }; if (res) L[res] = (L[res] | 0) + 1;
+        Bq.jogos++; if (r.venceu) Bq.v++; else Bq.d++; if (r.eu) { Bq.pts += r.eu.pts; Bq.reb += r.eu.reb; Bq.ast += r.eu.ast; Bq.rec = Math.max(Bq.rec | 0, r.eu.pts); }
+        if (jogou) { Bq.xp = xp + 1; pratica = [3, 6, 10, 15, 20].indexOf(Bq.xp) >= 0; } }
+      C.passar(1); d.precisaBanho = true;
+      if (jogou) try { Espectros.mover('ativo', 2, 'basquete no complexo'); Espectros.mover('tranquilo', 1, 'basquete com os amigos'); if (r.est[r.mvp] && r.est[r.mvp].eu) Espectros.mover('confiante', 1, 'melhor em quadra'); } catch (e) { /* sem espectros */ }
+      const ganhos = [];
+      if (jogou) for (const c of convidados) if (c.tipo === 'amigo' && L.amigos[c.id] !== d.dia) { L.amigos[c.id] = d.dia; try { api.Amizade.somar(c.id, 3, false); ganhos.push(c.nome); } catch (e) { /* nada */ } }
+      C.gravar();
+      if (!M.semSaguao) await voltarAoComplexo();                         // pela HUD do mapa, o rodar() volta ao mapa
+      return { r, res, pl, ganhos, bq: true, pratica };
+    }
+    async function resultadoBq(out, tipo, esc, hj) {
+      S().modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ }
+      if (!out || !out.r) { try { await api.preto(false, 300); } catch (e) { /* nada */ } return; }
+      const r = out.r;
+      if (esc.length && !r.abandonou) await zapDepois(tipo, out, esc, hj);
+      const linhas = [tt(TX.fim, out.pl[0], out.pl[1])];
+      if (r.abandonou) linhas.push(fmt(T(TX.bqAbandono)));
+      if (r.eu) linhas.push(tt(TX.bqEu, r.eu.pts, r.eu.reb, r.eu.ast));
+      const mv = r.est[r.mvp]; if (mv && !r.abandonou) linhas.push(mv.eu ? T(TX.bqMvpEu) : tt(TX.bqMvp, mv.nome));
+      if (out.pratica) linhas.push(T(TX.bqPratica));
+      if (out.ganhos.length) linhas.push(tt(TX.amizadeLinha, 3, out.ganhos.length === 1 ? out.ganhos[0] : out.ganhos.slice(0, -1).join(', ') + T(TX.e) + out.ganhos[out.ganhos.length - 1]));
+      await C.avisoCard(linhas.join('\n'), T(TX[tipo]));
+    }
+    function tickBq(dt) { if (BQ) BQ.tick(dt); }
 
     // ---------------------------------------------------------------- A LISTA PARA FORMAR O TIME (abas Amigos / Jogadores)
     function css() {
@@ -587,7 +715,7 @@
         const pintar = () => {
           for (const b of el.querySelectorAll('.lzAbas button')) b.classList.toggle('lzOn', b.dataset.a === aba);
           lista.textContent = '';
-          const itens = aba === 'a' ? A.map((a) => ({ k: a.k, tipo: 'amigo', id: a.id, nome: a.nome, nv: o.nivel ? o.nivel(a) : nivelAmigo(a.id), l2: o.nota ? o.nota(a) : T(notaAmigo(a.id)), tb: !!trabalhando(a.id, hj) }))
+          const itens = aba === 'a' ? A.map((a) => ({ k: a.k, tipo: 'amigo', id: a.id, nome: a.nome, nv: o.nivel ? o.nivel(a) : bqTipo(tipo) && BQm ? nivelBq(a.id) : nivelAmigo(a.id), l2: o.nota ? o.nota(a) : T(bqTipo(tipo) && NOTA_BQ[a.id] ? NOTA_BQ[a.id] : notaAmigo(a.id)), tb: !!trabalhando(a.id, hj) }))   // (8.0.21) no basquete, o nível e o jeito de quadra
             : J.map((c) => ({ k: 'j:' + c.k, tipo: 'jog', id: c.k, nome: c.nome, nv: o.nivelC ? o.nivelC(c) : mediaDe(c.hab, c.pos), l2: tt(TX.clubeDe, c.cl || '') + ' · ' + T(TX.POS[c.pos] || TX.POS.MID), c }));
           if (!itens.length) { const v = document.createElement('div'); v.className = 'lzVazio'; v.textContent = T(aba === 'a' ? TX.semAmigos : TX.semJog); lista.appendChild(v); }
           for (const it of itens) {
@@ -672,13 +800,20 @@
       const nome = nomeJog(), hora = C.hh(hj);
       if (c.tipo === 'amigo') {
         const Z = ZAP[c.id], k = trabalhando(c.id, hj); let lista = (k && Z[k]) || (k && Z.trab) || Z.ok;
-        if (c.id === 'vizinho' && !revelouViz()) lista = [VIZ_ANTES, Z.ok[1], Z.ok[2]];   // (Z.ok[0] é o "Gato Seco")
+        const bqz = bqTipo(tipoZap), deZ = (L, q) => (typeof q === 'number' ? L[q] : q);
+        if (c.id === 'vizinho' && !revelouViz()) lista = bqz ? [ZAP_BQ.vizinho[1], Z.ok[2]] : [VIZ_ANTES, Z.ok[1], Z.ok[2]];   // (Z.ok[0] é o "Gato Seco"; (8.0.21) no basquete, nada de gol nem de pegar a bola)
+        else if (bqz && lista === Z.ok && ZAP_BQ[c.id]) lista = ZAP_BQ[c.id].map((q) => deZ(Z.ok, q));   // (8.0.21) basquete: sem luva, gol nem zaga
+        else if (bqz && lista !== Z.ok && ZAP_BQ_TRAB[c.id]) { const kk = lista === Z.trab ? 'trab' : k, tb = ZAP_BQ_TRAB[c.id][kk]; if (tb) lista = tb.map((q) => deZ(lista, q)); }   // (8.0.21) o trabalho, sem futebol
         return fmt(T(pk(lista)), nome, hora);
       }
-      const est = (c.c && c.c.est != null ? c.c.est : C.semDe(c.nome)) % 3; return fmt(T(ZAP_JOG[est][(C.semDe(c.nome + dd().dia) + i) % 3]), nome, hora);
+      const est = (c.c && c.c.est != null ? c.c.est : C.semDe(c.nome)) % 3, k2 = (C.semDe(c.nome + dd().dia) + i) % 3; let L2 = ZAP_JOG[est];
+      if (bqTipo(tipoZap) && est !== 1) L2 = est === 0 ? [L2[0], L2[1], ZAP_JOG_BQ_NOVO[0]] : [ZAP_JOG_BQ_NOVO[1], L2[1], L2[2]];   // (8.0.21) sem chuteira nem gol
+      return fmt(T(L2[k2]), nome, hora);
     }
+    let tipoZap = '';                                                   // (8.0.21) a atividade do convite (o basquete troca algumas falas)
+    const bqTipo = (t) => t === 'basq3' || t === 'basq5';
     async function zapConvite(tipo, hj, esc, o) {   // (8.0.19) o = { minha, fala(c, hj, i) }: o convite do boliche
-      o = o || {}; const grupo = tt(TX.grupo, T(TX[tipo]), C.hh(hj)), nomes = esc.map((c) => c.nome);
+      tipoZap = tipo; o = o || {}; const grupo = tt(TX.grupo, T(TX[tipo]), C.hh(hj)), nomes = esc.map((c) => c.nome);
       S().modo = 'cena'; const Z = zapAbrir(grupo, membrosTxt(nomes));   // (cena: as mensagens do clube esperam)
       try {
         zSys(Z, tt(TX.criou, grupo)); zSys(Z, tt(TX.adicionou, nomes.length <= 1 ? nomes[0] : nomes.slice(0, -1).join(', ') + T(TX.e) + nomes[nomes.length - 1]));
@@ -689,7 +824,7 @@
     async function zapDepois(tipo, out, esc, hj) {
       const quem = esc.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(3, esc.length)), res = out.res || 'e', usadas = new Set(), falas = [];
       quem.forEach((c, i) => {
-        const L = i === 1 && (out.r.gols | 0) > 0 ? POS_JOGO.gols : POS_JOGO[res]; let k = pk(L); for (let n = 0; n < 6 && usadas.has(k); n++) k = pk(L); usadas.add(k);
+        const fez = out.bq ? !!(out.r.eu && out.r.eu.pts >= 8) : (out.r.gols | 0) > 0, L = i === 1 && fez ? (out.bq ? POS_BQ : POS_JOGO.gols) : POS_JOGO[res]; let k = pk(L); for (let n = 0; n < 6 && usadas.has(k); n++) k = pk(L); usadas.add(k);   // (8.0.21) no basquete, quem fez 8 pontos ou mais
         falas.push({ nome: c.nome, txt: fmt(T(k), nomeJog()) });
       });
       const grupo = tt(TX.grupo, T(TX[tipo]), C.hh(hj)), Z = zapAbrir(grupo, membrosTxt(esc.map((c) => c.nome)));
@@ -713,12 +848,12 @@
       const bx = (w, h, dp, c, x, y, z) => B.box(w, h, dp, c, x, y, z);
       // as PORTAS das atividades na parede norte: a porta pintada, o batente, a placa com o nome e a faixa "EM BREVE" nas que ainda não abriram
       PORTAS.forEach(([id, pl, cor], i) => {
-        const x = -4.65 + i * 1.55, breve = id === 'boliche' || id === 'tenis' || id === 'basquete';
+        const x = -4.65 + i * 1.55, breve = id === 'boliche' || id === 'tenis';   // (8.0.21) a porta do basquete abriu
         bx(1.18, 2.12, 0.05, '#3a3a40', x, 0, z0 + 0.03); bx(1.04, 2.04, 0.06, nt(cor), x, 0, z0 + 0.05); bx(0.06, 0.06, 0.05, '#f4f4f0', x + 0.38, 1.0, z0 + 0.09);
         k.quadro(B, 'N', x, 2.45, 1.46, 0.34, (g, w, h) => { pxl(g, '#1c1c1f', 0, 0, w, h); pxl(g, cor, 0, h - 3, w, 3); k.texto(g, placa(pl), w / 2, h / 2 - 1, Math.floor(h * 0.52), '#f4f4f0'); }, { ppm: 64 });
         if (breve) B.decal({ x, y: 1.25, z: z0 + 0.095, w: 1.0, h: 0.3, ry: 0, ppm: 64, d: (g, w, h) => { pxl(g, '#f2c230', 0, 0, w, h); for (let q = 0; q < w; q += 8) pxl(g, '#1c1c1f', q, 0, 4, 2); k.texto(g, T(TX.pEmBreve), w / 2, h / 2 + 1, Math.floor(h * 0.5), '#1c1c1f'); } });
         if (id === 'cinema') bx(1.3, 0.08, 0.3, '#f2c230', x, 2.14, z0 + 0.16);   // a marquise do cinema
-        B.ac(x, z0 + 1.05, 0.8, TX[id], breve ? () => emBreve(id) : id === 'cinema' ? cinema : () => pelada(id));
+        B.ac(x, z0 + 1.05, 0.8, TX[id], breve ? () => emBreve(id) : id === 'cinema' ? cinema : id === 'basquete' ? basquete : () => pelada(id));
       });
       // a RECEPÇÃO (oeste): o balcão em L com o computador e o vaso, a Kátia atrás
       bx(0.62, 1.04, 2.2, nt('#1c2a3a'), x0 + 1.5, 0, 1.0); bx(0.72, 0.05, 2.3, '#f2c230', x0 + 1.5, 1.04, 1.0); bx(1.3, 1.04, 0.5, nt('#1c2a3a'), x0 + 0.98, 0, 2.35); bx(1.36, 0.05, 0.6, '#f2c230', x0 + 0.98, 1.04, 2.35);
@@ -914,11 +1049,11 @@
       if (nome === 'mtVest') { if (s.falantesExtra) { delete s.falantesExtra.lzEu; delete s.falantesExtra.lzCol; } for (const A of M.atores || []) { try { api.descartarPessoa(A); } catch (e) { /* já saiu */ } } M.atores = null; C.esconderJog(false); }
       if (M.R && (nome === 'mtLazer' || nome === 'mtVest')) M.R = null;
     }
-    function limpar() { fecharSel(); zapFechar(); M.vest = null; M.R = null; if (M.bol && M.bol.limpar) { try { M.bol.limpar(); } catch (e) { /* nada */ } } }
+    function limpar() { fecharSel(); zapFechar(); M.vest = null; M.R = null; if (M.bol && M.bol.limpar) { try { M.bol.limpar(); } catch (e) { /* nada */ } } try { if (BQ) BQ.limpar(); } catch (e) { /* nada */ } }   // (8.0.21) e o basquete
 
     // (8.0.19) o boliche (bolicheMetro.js): a sala, a física, a partida contra 2 a 5 e as outras pistas
     try { Fases.carregar('bolicheMetro').then((bm) => { if (bm && bm.criar) M.bol = bm.criar({ C, api, LZ: { selecionar, zapConvite, zapAbrir, zapRodar, zSys, zapFechar, membrosTxt, trabalhando, apAmigo, voltarMapa, lz, hJogoFormado, NIVEL_AMIGO } }); }, (e) => console.warn('[Complexo] bolicheMetro.js não veio:', e)); } catch (e) { console.warn('[Complexo] sem o boliche:', e); }
-    return { tem, construir, entrou, saiu, limpar, hub, escolher, rodar, tick: (dt) => { if (M.bol && M.bol.tick) M.bol.tick(dt); }, depoisDoJogo, TX, _M: M, _fns: { amigos, contatos, trabalhando, cfgPartida, selecionar, zapConvite, zapDepois, apAmigo, nomeAmigo, voltarMapa, zapAbrir, zapFechar, zapRodar, zSys, membrosTxt, pelada, cinema, jogar, motivo, NIVEL_AMIGO, ZAP, VEST } };
+    return { tem, construir, entrou, saiu, limpar, hub, escolher, rodar, tick: (dt) => { if (M.bol && M.bol.tick) M.bol.tick(dt); }, tickBq, depoisDoJogo, TX, _M: M, _fns: { basquete, jogarBasquete, bq, modoBq, amigos, contatos, trabalhando, cfgPartida, selecionar, zapConvite, zapDepois, apAmigo, nomeAmigo, voltarMapa, zapAbrir, zapFechar, zapRodar, zSys, membrosTxt, pelada, cinema, jogar, motivo, NIVEL_AMIGO, ZAP, VEST } };
   }
 
   window.FutebolJS.registrarFase({ id: 'lazerMetro', nome: 'Atividades e entretenimento', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar });

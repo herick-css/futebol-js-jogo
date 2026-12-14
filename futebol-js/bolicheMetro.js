@@ -8,6 +8,11 @@
      futebol: amigos com 20 corações ou mais e os colegas de clube dos contatos; 1 a 5, e se vier 1 só a casa completa até 2).
      Com amigos tem a cena do Zap Zap (falas próprias do boliche, de quem está no trabalho também) e a partida é 2 h depois.
      Partida completa (10 frames) ou rápida (5 frames). A pista custa 40 fakes (o sapato vem junto); cada um paga a sua.
+   - (8.0.20, pedido do Herick) A sala virou um retângulo de 20 x 27 m (sem a sala das máquinas no canto): o painel vai de parede a parede,
+     os pares de pistas ficam a 5 m um do outro (1,6 m de divisória larga entre eles, com a mureta da aproximação até atrás dos sofás), e
+     o salão leste tem o fliperama com 5 máquinas, a mesa de hóquei de ar, as mesinhas e a lanchonete. Os grupos das outras pistas
+     começam pelas mais longe da nossa. O PINO ficou mais leve (1,35 kg) e mais "vivo": sobe com a pancada (h, vh), quica, dá cambalhota
+     (tomb) e gira deitado (giro); no ar não bate nos outros nem para no chão.
    - A SALA: 6 pistas (madeira com as setas e os pontos, canaletas, divisórias, o retorno das bolas), os pinos com a máquina
      (a barra que varre e a grade que desce com os pinos novos), o painel no alto com o nome do complexo, os monitores do placar
      (o da nossa pista é uma tela de verdade: CanvasTexture redesenhada a cada bola), os sofás de cada par de pistas, o balcão do
@@ -45,12 +50,12 @@
   const lerp = (a, b, k) => a + (b - a) * k;
 
   // ================================================================== A FÍSICA (pura: u = lado, + para a direita de quem joga; s = da linha de falta até o fundo)
-  const LANE_L = 15, LW = 1.0414, HW = LW / 2, BOARD = LW / 39, R_B = 0.1085, R_P = 0.0605, R_PC = 0.095, M_B = 6.8, M_P = 1.55, G = 9.8;
+  const LANE_L = 15, LW = 1.0414, HW = LW / 2, BOARD = LW / 39, R_B = 0.1085, R_P = 0.0605, R_PC = 0.095, M_B = 6.8, G = 9.8;
   const OIL = 0.62 * LANE_L, KICK = HW + 0.29, PIT = LANE_L + 0.97, DECK0 = LANE_L - 0.35, SETAS = 4.6;
   const SPOTS = [[0, 0], [-0.1524, 0.2639], [0.1524, 0.2639], [-0.3048, 0.5278], [0, 0.5278], [0.3048, 0.5278], [-0.4572, 0.7917], [-0.1524, 0.7917], [0.1524, 0.7917], [0.4572, 0.7917]];
-  const FP = { vCai: 0.32, eBP: 0.72, ePP: 0.55, eK: 0.5, fPe: 3.2, fVoo: 1.0, fChao: 2.4, tVoo: 0.22, muOil: 0.012, muSeco: 0.16, kH: 0.55 };
+  const FP = { vCai: 0.28, eBP: 0.78, ePP: 0.7, eK: 0.72, fPe: 2.6, fVoo: 0.45, fChao: 2.1, tVoo: 0.3, muOil: 0.012, muSeco: 0.16, kH: 0.55, sobe: 0.26, quica: 0.4, mP: 1.35 };   // (8.0.20, pedido do Herick) mP: o pino mais leve (era 1,55 kg): pula, gira e se espalha mais
   const DT = 1 / 240;
-  function rack() { return SPOTS.map(([u, ds], i) => ({ i, u, s: LANE_L + ds, vu: 0, vs: 0, est: 0, tq: 0, dir: 0, wob: 0, r: R_P })); }
+  function rack() { return SPOTS.map(([u, ds], i) => ({ i, u, s: LANE_L + ds, vu: 0, vs: 0, est: 0, tq: 0, dir: 0, wob: 0, r: R_P, h: 0, vh: 0, ang: 0, giro: 0, tomb: 0, wt: 0 })); }   // h/vh: a altura do pino no ar; ang/giro: o giro deitado; tomb/wt: a cambalhota
   function copiaPinos(L) { return L.map((p) => Object.assign({}, p)); }
   function novaSim(pinos) { return { b: null, p: copiaPinos(pinos), t: 0, tFim: 0, fim: false, toques: 0, primeiro: -1, batidas: [] }; }
   // l = { u (onde a bola sai), ang (rad, + para a direita), v (m/s), hook (a velocidade lateral que o giro pede: + para a direita) }
@@ -65,6 +70,12 @@
     return J;
   }
   function cair(p) { if (p.est) return; p.est = 1; p.tq = 0; p.dir = Math.atan2(p.vu, p.vs); }
+  // o pino que leva uma pancada sobe e dá cambalhota (a altura não muda a física no chão: só quem está no ar não bate nos outros)
+  function pancada(p, J, mb) {
+    const sp = Math.hypot(p.vu, p.vs), dv = J / FP.mP; if (dv < 0.6) return;
+    p.vh = Math.max(p.vh, Math.min(2.4, dv * FP.sobe * (0.6 + Math.random() * 0.8))); if (p.h <= 0) p.h = 0.001;
+    p.wt = (Math.random() < 0.5 ? -1 : 1) * (5 + sp * 2.2); p.giro += (Math.random() - 0.5) * sp * 4; void mb;
+  }
   function passo(S, dt) {
     S.t += dt; const b = S.b;
     if (b && !b.fora) {
@@ -78,10 +89,14 @@
     }
     for (const p of S.p) {
       if (p.est === 2) continue;
-      if (p.est === 1) { p.tq += dt; p.r = R_P + (R_PC - R_P) * Math.min(1, p.tq / 0.15); }
+      if (p.est === 1) {
+        p.tq += dt; p.r = R_P + (R_PC - R_P) * Math.min(1, p.tq / 0.15);
+        if (p.h > 0) { p.vh -= G * dt; p.h += p.vh * dt; p.tomb += p.wt * dt; if (p.h <= 0) { p.h = 0; if (p.vh < -0.7) { p.vh = -p.vh * FP.quica; p.h = 0.001; p.wt *= 0.55; } else { p.vh = 0; p.tomb = Math.round(p.tomb / Math.PI) * Math.PI; p.wt = 0; } } }
+        if (p.giro) { p.ang += p.giro * dt; p.giro *= 1 - Math.min(1, dt * (p.h > 0 ? 0.3 : 2.2)); if (Math.abs(p.giro) < 0.05) p.giro = 0; }
+      }
       const sp = Math.hypot(p.vu, p.vs);
       if (sp > 1e-5) {
-        const f = p.est === 0 ? FP.fPe : p.tq < FP.tVoo ? FP.fVoo : FP.fChao, red = Math.max(0, sp - f * dt) / sp; p.vu *= red; p.vs *= red;
+        const f = p.est === 0 ? FP.fPe : p.h > 0 ? 0.15 : p.tq < FP.tVoo ? FP.fVoo : FP.fChao, red = Math.max(0, sp - f * dt) / sp; p.vu *= red; p.vs *= red;
         p.u += p.vu * dt; p.s += p.vs * dt;
       }
       if (p.wob > 0) p.wob = Math.max(0, p.wob - dt * 0.9);
@@ -92,8 +107,9 @@
     }
     if (b && !b.fora && !b.cal) for (const p of S.p) {
       if (p.est === 2) continue;
-      const J = colidir(b, p, R_B, p.r, M_B, M_P, FP.eBP);
-      if (J) { if (S.primeiro < 0) S.primeiro = p.i; S.toques++; S.batidas.push(J); if (Math.hypot(p.vu, p.vs) > FP.vCai) cair(p); else p.wob = Math.min(1, p.wob + 0.5); }
+      if (p.h > 0.22) continue;
+      const J = colidir(b, p, R_B, p.r, M_B, FP.mP, FP.eBP);
+      if (J) { if (S.primeiro < 0) S.primeiro = p.i; S.toques++; S.batidas.push(J); if (Math.hypot(p.vu, p.vs) > FP.vCai) { cair(p); pancada(p, J); } else p.wob = Math.min(1, p.wob + 0.6); }
     }
     const L = S.p;
     for (let i = 0; i < 10; i++) {
@@ -101,11 +117,12 @@
       for (let j = i + 1; j < 10; j++) {
         const c = L[j]; if (c.est === 2) continue;
         if (a.vu * a.vu + a.vs * a.vs < 1e-6 && c.vu * c.vu + c.vs * c.vs < 1e-6) continue;
-        const J = colidir(a, c, a.r, c.r, M_P, M_P, FP.ePP);
-        if (J) { S.batidas.push(J * 0.6); for (const q of [a, c]) if (q.est === 0) { if (Math.hypot(q.vu, q.vs) > FP.vCai) cair(q); else q.wob = Math.min(1, q.wob + 0.4); } }
+        if (Math.abs(a.h - c.h) > 0.3) continue;   // (um passa por cima do outro)
+        const J = colidir(a, c, a.r, c.r, FP.mP, FP.mP, FP.ePP);
+        if (J) { S.batidas.push(J * 0.6); for (const q of [a, c]) { if (q.est === 0) { if (Math.hypot(q.vu, q.vs) > FP.vCai) { cair(q); pancada(q, J * 0.7); } else q.wob = Math.min(1, q.wob + 0.5); } else if (J / FP.mP > 1.2) pancada(q, J * 0.5); } }
       }
     }
-    if (b && b.fora) { let mx = 0; for (const p of S.p) if (p.est !== 2) mx = Math.max(mx, Math.hypot(p.vu, p.vs)); if (mx < 0.03 && S.t - S.tFim > 0.4) S.fim = true; }
+    if (b && b.fora) { let mx = 0; for (const p of S.p) if (p.est !== 2) mx = Math.max(mx, Math.hypot(p.vu, p.vs), p.h > 0 ? 1 : 0); if (mx < 0.03 && S.t - S.tFim > 0.4) S.fim = true; }
     if (S.t > 9) S.fim = true;
   }
   function simular(pinos, l, dt) { const S = novaSim(pinos); lancar(S, l); dt = dt || DT; while (!S.fim) passo(S, dt); return S; }
@@ -161,7 +178,7 @@
   }
   // ---------------------------------------------------------------- A IA
   function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); while (v === 0) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-  function sigmas(n) { const k = Math.max(0, 10 - n); return { u: 0.01 + k * 0.008, ang: 0.0008 + k * 0.001 + k * k * 0.0001, v: 0.08 + k * 0.05, hook: 0.03 + k * 0.025, ruim: k * 0.014 }; }
+  function sigmas(n) { const k = Math.max(0, 10 - n); return { u: 0.01 + k * 0.008, ang: 0.001 + k * 0.0013 + k * k * 0.0001, v: 0.08 + k * 0.05, hook: 0.03 + k * 0.025, ruim: k * 0.014 }; }
   function errar(l, n, r, mult) { r = r || Math.random; mult = mult || 1; const s = sigmas(n), ruim = r() < s.ruim * mult ? 3 : 1; return { u: l.u + gauss(r) * s.u * mult, ang: l.ang + gauss(r) * s.ang * ruim * mult, v: Math.max(3.5, l.v + gauss(r) * s.v * mult), hook: l.hook + gauss(r) * s.hook * mult }; }
   const clampU = (u) => clamp(u, -0.42, 0.42);
   // pf: { mao: 1 | -1, hook: 0..1,1, v: 5,5..8,5, nivel: 0..10 }
@@ -484,8 +501,8 @@
 
   // ================================================================== A SALA, A PARTIDA E QUEM JOGA (C: o do lazerMetro.js · LZ: a lista, o Zap Zap e os amigos de lá)
   const PRECO = 40, ULT_PARTIDA = 21.5, H_FECHA = 22.5;
-  const W = 17, D = 27, NL = 6, PITCH = 1.7, X_L0 = -6.9, Z_F = 2.85, S_POSE = -3.7, NOSSA = 2;
-  const xcDe = (i) => X_L0 + i * PITCH, zDe = (s) => Z_F - s;
+  const W = 20, D = 27, NL = 6, PITCH = 1.7, PAR = 5.0, XM0 = -7.5, Z_F = 2.85, S_POSE = -3.7, NOSSA = 2;   // (8.0.20) a sala é um retângulo maior e cada par de pistas fica a 5 m do outro (1,6 m de corredor entre os pares)
+  const xmDe = (p) => XM0 + p * PAR, xcDe = (i) => xmDe(Math.floor(i / 2)) + (i % 2 ? 0.85 : -0.85), zDe = (s) => Z_F - s;
   const CORES_BOLA = ['#c8202e', '#2a64b8', '#1f9e5c', '#7a3fb0', '#e8892a', '#1c1c1f', '#d84a9a', '#2ab0b0', '#c9a43a', '#5a6a7a'];
   const ROUPA_CORES = ['#3a7a5a', '#c8352b', '#2a64b8', '#e8b030', '#7a4fb0', '#f2f2ee', '#1c1c1f', '#e86a9a', '#2ab0b0', '#a0603a'];
   const CALCAS = ['#2a3a5a', '#1c1c1f', '#3a3a40', '#5a4a3a', '#2a4a6a', '#6a6a72'];
@@ -596,8 +613,13 @@
       // as tampas entre as pistas (o retorno das bolas fica entre as duas de cada par)
       for (let i = 0; i < NL - 1; i++) {
         const xm = (xcDe(i) + xcDe(i + 1)) / 2, par = i % 2 === 0;
-        bx(PITCH - LW - 0.52, 0.05, LANE_L + 0.4, par ? '#2a2e3a' : '#3a2e4a', xm, 0, zDe((LANE_L + 0.4) / 2));
-        if (par) {   // o retorno: o capô na aproximação e o trilho onde as bolas esperam
+        if (!par) {   // entre dois pares: a divisória larga ao longo da pista (com a faixa de luz) e a mureta da aproximação até os sofás
+          const wD = xcDe(i + 1) - xcDe(i) - 2 * (HW + 0.265); bx(wD, 0.14, LANE_L + 0.4, '#1c2240', xm, 0, zDe((LANE_L + 0.4) / 2)); bx(0.12, 0.02, LANE_L + 0.4, '#38d0ff', xm, 0.14, zDe((LANE_L + 0.4) / 2));
+          bx(0.12, 0.9, 7.3, '#262c52', xm, 0, Z_F + 3.65); bx(0.16, 0.05, 7.34, '#e83a8a', xm, 0.9, Z_F + 3.65); B.bloq(xm, Z_F + 3.65, 0.14, 7.3);
+          continue;
+        }
+        bx(PITCH - LW - 0.52, 0.05, LANE_L + 0.4, '#2a2e3a', xm, 0, zDe((LANE_L + 0.4) / 2));
+        {   // o retorno: o capô na aproximação e o trilho onde as bolas esperam
           bx(0.5, 0.58, 1.0, '#1c2240', xm, 0, Z_F + 1.9); bx(0.54, 0.06, 1.04, '#e83a8a', xm, 0.58, Z_F + 1.9);
           bx(0.36, 0.42, 1.5, '#262c52', xm, 0, Z_F + 3.15); bx(0.4, 0.04, 1.54, '#38d0ff', xm, 0.42, Z_F + 3.15);
           for (const sd of [-1, 1]) bx(0.03, 0.08, 1.5, '#c9ced4', xm + sd * 0.12, 0.44, Z_F + 3.15);
@@ -605,7 +627,7 @@
         }
       }
       // a máquina dos pinos atrás do painel: o PAINEL alto com o nome do complexo e o número de cada pista
-      const xA = xcDe(0) - 0.85, xB = xcDe(NL - 1) + 0.85, xM = (xA + xB) / 2, wM = xB - xA, zMask = zDe(LANE_L - 0.55);
+      const xA = xcDe(0) - 0.85, xB = xcDe(NL - 1) + 0.85, xM = (xA + xB) / 2, wM = xB - xA, zMask = zDe(LANE_L - 0.55);   // (o painel vai de parede a parede: o fundo da sala é reto)
       bx(wM, 2.0, 0.16, '#1c2240', xM, 0.95, zMask); bx(wM, 0.06, 0.2, '#38d0ff', xM, 0.95, zMask);
       for (let i = 0; i < NL; i++) B.decal({ x: xcDe(i), y: 1.75, z: zMask + 0.085, w: 1.5, h: 1.3, ry: 0, ppm: 48, d: (g, w, h) => {
         pxl(g, i % 2 ? '#2a1f5a' : '#1f2a5a', 0, 0, w, h); const cs = ['#e83a8a', '#38d0ff', '#f2c230'];
@@ -615,10 +637,9 @@
       } });
       bx(wM, 0.7, 0.16, '#141a36', xM, 2.95, zMask);
       bx(xA - x0, 3.6, zMask - z0, '#1c2240', (x0 + xA) / 2, 0, (zMask + z0) / 2);          // as pontas do painel fechadas até o fundo (a máquina não aparece)
-      const zNE = -6.5; bx(0.2, 3.6, zNE + 0.1 - z0, '#1c2240', xB + 0.1, 0, (zNE + 0.1 + z0) / 2); bx(x1 - xB - 0.2, 3.6, 0.2, '#1c2240', (xB + 0.2 + x1) / 2, 0, zNE);   // o canto nordeste é a sala das máquinas (fechada)
-      bx(0.22, 0.06, zNE + 0.11 - z0, '#e83a8a', xB + 0.1, 1.1, (zNE + 0.11 + z0) / 2); bx(x1 - xB - 0.2, 0.06, 0.22, '#e83a8a', (xB + 0.2 + x1) / 2, 1.1, zNE);
-      B.bloq(xB + 0.1, (zNE + z0) / 2, 0.22, zNE - z0); B.bloq((xB + 0.2 + x1) / 2, zNE, x1 - xB - 0.2, 0.22);
-      B.decal({ x: (xB + 0.2 + x1) / 2, y: 2.2, z: zNE + 0.111, w: 5.0, h: 2.0, ry: 0, ppm: 40, d: (g, w, h) => {   // o mural: a bola e os pinos
+      bx(x1 - xB, 3.6, zMask - z0 + 0.08, '#1c2240', (xB + x1) / 2, 0, (zMask + 0.08 + z0) / 2); bx(x1 - xB, 0.06, 0.04, '#e83a8a', (xB + x1) / 2, 1.1, zMask + 0.1);
+      B.bloq((xB + x1) / 2, (zMask + z0) / 2, x1 - xB, zMask - z0 + 0.1);
+      B.decal({ x: (xB + x1) / 2, y: 2.25, z: zMask + 0.121, w: 5.0, h: 2.0, ry: 0, ppm: 40, d: (g, w, h) => {   // o mural: a bola e os pinos (no fundo do salão)
         pxl(g, '#1c2240', 0, 0, w, h); const cs = ['#e83a8a', '#38d0ff', '#f2c230']; for (let q = 0; q < 3; q++) pxl(g, cs[q], 0, Math.round(h * (0.72 + q * 0.08)), w, 3);
         for (let q = 0; q < 4; q++) { const px = Math.round(w * (0.52 + q * 0.1)); pxl(g, '#f4f4f0', px, Math.round(h * 0.25), 7, Math.round(h * 0.42)); pxl(g, '#c8202e', px, Math.round(h * 0.33), 7, 3); }
         g.fillStyle = '#7a3fb0'; g.beginPath(); g.arc(w * 0.28, h * 0.45, h * 0.22, 0, Math.PI * 2); g.fill(); pxl(g, '#14161c', Math.round(w * 0.27), Math.round(h * 0.33), 4, 4); pxl(g, '#14161c', Math.round(w * 0.3), Math.round(h * 0.38), 4, 4);
@@ -653,15 +674,14 @@
         assentos.push(lug);
         bx(0.42, 0.78, 0.42, '#14161c', xm, 0, Z_F + 4.35); bx(0.34, 0.24, 0.04, '#38d0ff', xm, 0.6, Z_F + 4.56); B.bloq(xm, Z_F + 4.35, 0.44, 0.44);   // o console do placar (no fim do retorno das bolas, entre as duas pistas do par)
       }
-      // as muretas baixas entre os sofás (separam a área de cada par de pistas do salão)
-      for (let p = 0; p <= NL / 2; p++) { const xd = xcDe(0) - 0.85 + p * PITCH * 2; bx(0.12, 0.9, 1.4, '#262c52', xd, 0, Z_F + 6.6); bx(0.16, 0.05, 1.44, '#e83a8a', xd, 0.9, Z_F + 6.6); B.bloq(xd, Z_F + 6.6, 0.14, 1.4); }
+      // (8.0.20) as muretas entre os pares vão da linha de falta até atrás dos sofás (no laço das tampas)
       // O ALUGUEL DE SAPATOS (sudoeste): o balcão, as prateleiras com os pares coloridos e a atendente
-      bx(3.0, 1.05, 0.6, '#1c2240', -5.4, 0, z1 - 1.75); bx(3.06, 0.06, 0.66, '#f2c230', -5.4, 1.05, z1 - 1.75); B.bloq(-5.4, z1 - 1.75, 3.04, 0.64);
-      for (let r = 0; r < 4; r++) for (let q = 0; q < 10; q++) bx(0.22, 0.1, 0.25, ['#c8352b', '#2a64b8', '#1f9e5c', '#e8b030'][(r + q) % 4], -6.8 + q * 0.3, 0.6 + r * 0.42, z1 - 0.2);
-      for (let r = 0; r < 4; r++) bx(3.2, 0.04, 0.3, '#3a3a40', -5.45, 0.56 + r * 0.42, z1 - 0.2);
-      for (const xs of [-7.07, -3.83]) bx(0.04, 2.0, 0.3, '#3a3a40', xs, 0, z1 - 0.2);   // os montantes da prateleira
-      B.decal({ x: -5.4, y: 2.6, z: z1 - 0.04, w: 3.0, h: 0.5, ry: Math.PI, ppm: 48, d: (g, w, h) => { pxl(g, '#e83a8a', 0, 0, w, h); k.texto(g, T(TX.pSapatos), w / 2, h / 2 + 1, Math.floor(h * 0.5), '#f4f4f0'); } });
-      B.npc({ id: 'bolAt', seed: 512, fem: true, x: -5.4, z: z1 - 1.05, yaw: NORTE, cores: ['#e83a8a', '#1c1c1f', '#f4f4f0', '#1c1c1f'], nome: T(TX.nAtend), voz: 1 });
+      bx(3.0, 1.05, 0.6, '#1c2240', -7.0, 0, z1 - 1.75); bx(3.06, 0.06, 0.66, '#f2c230', -7.0, 1.05, z1 - 1.75); B.bloq(-7.0, z1 - 1.75, 3.04, 0.64);
+      for (let r = 0; r < 4; r++) for (let q = 0; q < 10; q++) bx(0.22, 0.1, 0.25, ['#c8352b', '#2a64b8', '#1f9e5c', '#e8b030'][(r + q) % 4], -8.4 + q * 0.3, 0.6 + r * 0.42, z1 - 0.2);
+      for (let r = 0; r < 4; r++) bx(3.2, 0.04, 0.3, '#3a3a40', -7.05, 0.56 + r * 0.42, z1 - 0.2);
+      for (const xs of [-8.67, -5.43]) bx(0.04, 2.0, 0.3, '#3a3a40', xs, 0, z1 - 0.2);   // os montantes da prateleira
+      B.decal({ x: -7.0, y: 2.6, z: z1 - 0.04, w: 3.0, h: 0.5, ry: Math.PI, ppm: 48, d: (g, w, h) => { pxl(g, '#e83a8a', 0, 0, w, h); k.texto(g, T(TX.pSapatos), w / 2, h / 2 + 1, Math.floor(h * 0.5), '#f4f4f0'); } });
+      B.npc({ id: 'bolAt', seed: 512, fem: true, x: -7.0, z: z1 - 1.05, yaw: NORTE, cores: ['#e83a8a', '#1c1c1f', '#f4f4f0', '#1c1c1f'], nome: T(TX.nAtend), voz: 1 });
       // A LANCHONETE (leste): o balcão, a vitrine, o cardápio luminoso, o atendente e as mesinhas altas
       bx(0.6, 1.05, 4.6, '#1c2240', x1 - 1.6, 0, 4.2); bx(0.66, 0.06, 4.66, '#38d0ff', x1 - 1.6, 1.05, 4.2); B.bloq(x1 - 1.6, 4.2, 0.64, 4.64);
       bx(0.4, 0.3, 1.2, '#c9e8f2', x1 - 1.6, 1.11, 3.0); bx(0.5, 1.6, 2.6, '#3a3a40', x1 - 0.3, 0, 4.2); B.bloq(x1 - 0.3, 4.2, 0.52, 2.62);
@@ -670,16 +690,19 @@
         const cs = ['#e8b030', '#c8352b', '#7ad04a', '#e83a8a']; for (let q = 0; q < 4; q++) { pxl(g, cs[q], 10 + q * 34, 22, 26, 16); pxl(g, '#f4f4f0', 12 + q * 34, 24, 8, 4); }
       } });
       B.npc({ id: 'bolLan', seed: 733, fem: false, x: x1 - 0.95, z: 4.6, yaw: Math.PI, cores: ['#c8352b', '#1c1c1f', '#f4f4f0', '#1c1c1f'], nome: T(TX.nLanche), voz: 2 });
-      for (const tz of [1.4, 3.8, 6.2]) { k.prisma(B, 4.9, tz, 0.36, 0.95, 1.0, '#e8e8e0', 8); k.prisma(B, 4.9, tz, 0.06, 0, 0.95, '#3a3a40', 6); B.bloq(4.9, tz, 0.6, 0.6); for (const sd of [-1, 1]) { k.prisma(B, 4.9 + sd * 0.62, tz, 0.17, 0.66, 0.72, '#c8352b', 8); k.prisma(B, 4.9 + sd * 0.62, tz, 0.03, 0, 0.66, '#3a3a40', 5); } }
+      for (const tz of [1.4, 3.8, 6.2]) { const tx0 = 6.2; k.prisma(B, tx0, tz, 0.36, 0.95, 1.0, '#e8e8e0', 8); k.prisma(B, tx0, tz, 0.06, 0, 0.95, '#3a3a40', 6); B.bloq(tx0, tz, 0.6, 0.6); for (const sd of [-1, 1]) { k.prisma(B, tx0 + sd * 0.62, tz, 0.17, 0.66, 0.72, '#c8352b', 8); k.prisma(B, tx0 + sd * 0.62, tz, 0.03, 0, 0.66, '#3a3a40', 5); } }
       // O FLIPERAMA (nordeste): três máquinas com a tela acesa
-      for (let q = 0; q < 3; q++) { const zq = -3.0 - q * 1.4, cor = ['#7a3fb0', '#c8352b', '#2a64b8'][q]; bx(0.75, 1.75, 0.8, cor, x1 - 0.45, 0, zq); bx(0.06, 0.5, 0.6, '#38d0ff', x1 - 0.86, 1.1, zq); bx(0.2, 0.1, 0.6, '#1c1c1f', x1 - 0.95, 0.9, zq); B.bloq(x1 - 0.45, zq, 0.78, 0.82); }
-      B.decal({ x: x1 - 0.04, y: 2.5, z: -4.4, w: 3.2, h: 0.5, ry: -Math.PI / 2, ppm: 40, d: (g, w, h) => { pxl(g, '#7a3fb0', 0, 0, w, h); k.texto(g, T(TX.pFliper), w / 2, h / 2 + 1, Math.floor(h * 0.55), '#f2c230'); } });
-      k.planta(B, 3.4, z1 - 0.6, 1.3); k.planta(B, x1 - 0.6, z1 - 0.6, 1.3); k.planta(B, -7.9, z1 - 0.6, 1.2);
+      for (let q = 0; q < 5; q++) { const zq = -2.6 - q * 1.5, cor = ['#7a3fb0', '#c8352b', '#2a64b8', '#1f9e5c', '#e8892a'][q]; bx(0.75, 1.75, 0.8, cor, x1 - 0.45, 0, zq); bx(0.06, 0.5, 0.6, '#38d0ff', x1 - 0.86, 1.1, zq); bx(0.2, 0.1, 0.6, '#1c1c1f', x1 - 0.95, 0.9, zq); B.bloq(x1 - 0.45, zq, 0.78, 0.82); }
+      B.decal({ x: x1 - 0.04, y: 2.5, z: -5.6, w: 3.2, h: 0.5, ry: -Math.PI / 2, ppm: 40, d: (g, w, h) => { pxl(g, '#7a3fb0', 0, 0, w, h); k.texto(g, T(TX.pFliper), w / 2, h / 2 + 1, Math.floor(h * 0.55), '#f2c230'); } });
+      // a MESA DE HÓQUEI DE AR no meio do salão leste (enche o fundo, entre o fliperama e as pistas)
+      bx(1.1, 0.78, 2.0, '#1c2240', 6.4, 0, -6.4); bx(1.16, 0.06, 2.06, '#e83a8a', 6.4, 0.78, -6.4); bx(0.96, 0.02, 1.86, '#e8f4fa', 6.4, 0.84, -6.4); bx(0.96, 0.02, 0.02, '#c8202e', 6.4, 0.86, -6.4);
+      for (const zz of [-7.2, -5.6]) k.prisma(B, 6.4, zz, 0.05, 0.86, 0.9, zz < -6.4 ? '#c8202e' : '#2a64b8', 8); B.bloq(6.4, -6.4, 1.2, 2.1);
+      k.planta(B, 4.8, z1 - 0.6, 1.3); k.planta(B, x1 - 0.6, z1 - 0.6, 1.3); k.planta(B, x0 + 0.6, z1 - 0.6, 1.2); k.planta(B, 4.8, zDe(LANE_L - 0.9) + 0.6, 1.2);
       // as luzes: o salão, o meio das pistas e o deck dos pinos (dois lados)
       k.luz(B, 0xfff0dc, noite ? 0.65 : 0.55, 16, 0, 3.2, 8.5);
       k.luz(B, 0xe8f0ff, 0.5, 15, -2.6, 3.3, -3.5);
-      k.luz(B, 0xffffff, 0.75, 7, xcDe(1) + 0.3, 1.5, zDe(LANE_L - 0.9));
-      k.luz(B, 0xffffff, 0.75, 7, xcDe(4) - 0.3, 1.5, zDe(LANE_L - 0.9));
+      k.luz(B, 0xffffff, 0.8, 8, xmDe(0) + 1.4, 1.5, zDe(LANE_L - 0.9));
+      k.luz(B, 0xffffff, 0.8, 8, xmDe(2) - 1.4, 1.5, zDe(LANE_L - 0.9));
       // as peças que se mexem (fora da Geo): os 60 pinos numa InstancedMesh, a barra e a mesa de cada pista, as bolas
       const gp = new A.Geo();
       gp.box(0.07, 0.035, 0.07, '#f2f2ee', 0, 0, 0); gp.box(0.11, 0.15, 0.11, '#f8f8f4', 0, 0.035, 0); gp.box(0.088, 0.05, 0.088, '#f8f8f4', 0, 0.185, 0);
@@ -708,7 +731,7 @@
     }
 
     // ---------------------------------------------------------------- 3. AS PISTAS EM MOVIMENTO: a física, os pinos (InstancedMesh), a máquina, as bolas
-    const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _ax = new THREE.Vector3(), _s1 = new THREE.Vector3(1, 1, 1), _s0 = new THREE.Vector3(0, 0, 0);
+    const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _off = new THREE.Vector3(), _ax = new THREE.Vector3(), _s1 = new THREE.Vector3(1, 1, 1), _s0 = new THREE.Vector3(0, 0, 0);
     const novoRackVis = () => rack().map((p) => Object.assign(p, { y: 0, oculto: false }));
     function iniciarPistas(R) {
       L.pistas = R.bol.lanes.map((ln) => ({ i: ln.i, xc: ln.xc, barra: ln.barra, mesa: ln.mesa, vis: novoRackVis(), sim: null, acc: 0, bola: null, y0: 0, maq: null, sujo: true, somOk: false, vel: 1, eco: ln.i === NOSSA ? 1 : 0.22 }));
@@ -720,7 +743,12 @@
         const p = P.vis[k];
         if (!p || p.est === 2 || p.oculto) { _m4.compose(_p.set(0, -5, 0), _q.identity(), _s0); ins.setMatrixAt(base + k, _m4); continue; }
         let y = p.y || 0;
-        if (p.est === 1) { const q = Math.min(1, p.tq / 0.18) * Math.PI / 2, dx = Math.sin(p.dir), dz = -Math.cos(p.dir); _ax.set(dz, 0, -dx).normalize(); _q.setFromAxisAngle(_ax, q); y += Math.sin(q) * 0.05; }
+        if (p.est === 1) {   // caído: deita na direção da pancada (+ o giro), dá cambalhota no ar (em volta do meio do pino) e pula (p.h)
+          const q = Math.min(1, p.tq / 0.18) * Math.PI / 2 + (p.tomb || 0), dd = p.dir + (p.ang || 0), dx = Math.sin(dd), dz = -Math.cos(dd);
+          _ax.set(dz, 0, -dx).normalize(); _q.setFromAxisAngle(_ax, q);
+          const yc = 0.06 + 0.13 * Math.abs(Math.cos(q)) + (p.h || 0) + y; _off.set(0, -0.19, 0).applyQuaternion(_q);
+          _m4.compose(_p.set(P.xc + p.u + _off.x, yc + _off.y, zDe(p.s) + _off.z), _q, _s1); ins.setMatrixAt(base + k, _m4); continue;
+        }
         else if (p.wob) { _ax.set(1, 0, 0.6).normalize(); _q.setFromAxisAngle(_ax, Math.sin(L.t * 28 + k * 1.7) * p.wob * 0.14); }
         else _q.identity();
         _m4.compose(_p.set(P.xc + p.u, y, zDe(p.s)), _q, _s1); ins.setMatrixAt(base + k, _m4);
@@ -729,7 +757,7 @@
     }
     // solta a bola na pista (l já com o erro): a simulação de verdade roda no tick
     function soltarBola(P, l, mesh, y0) {
-      P.sim = novaSim(P.vis.map((p) => (p.est === 0 ? Object.assign({}, p, { vu: 0, vs: 0, wob: 0, tq: 0, r: R_P }) : Object.assign({}, p, { est: 2 }))));
+      P.sim = novaSim(P.vis.map((p) => (p.est === 0 ? Object.assign({}, p, { vu: 0, vs: 0, wob: 0, tq: 0, r: R_P, h: 0, vh: 0, ang: 0, giro: 0, tomb: 0, wt: 0 }) : Object.assign({}, p, { est: 2 }))));
       lancar(P.sim, l); P.acc = 0; P.bola = mesh; P.y0 = y0 == null ? 0.3 : y0; P.somOk = false; P.vis = P.sim.p; P.sujo = true;
       if (mesh) mesh.visible = true;
       somRolar(P.eco, Math.min(4, LANE_L / Math.max(3, l.v)));
@@ -904,7 +932,7 @@
     // ---------------------------------------------------------------- 7. AS OUTRAS PISTAS: grupos que jogam sozinhos (máquina de estados no tick, sem placar)
     function criarGrupos(R) {
       const d = dd(), ds = ((((d.dia || 1) - 1) % 7) + 7) % 7, n = clamp(2 + (d.hora >= 18 ? 1 : 0) + (ds >= 5 ? 1 : 0), 2, 4);
-      const pistasG = [1, 4, 0, 5].slice(0, n), r = rndDe((d.dia * 131 + Math.floor(d.hora * 3)) >>> 0);
+      const pistasG = [4, 5, 0, 1].slice(0, n), r = rndDe((d.dia * 131 + Math.floor(d.hora * 3)) >>> 0);
       for (const pi of pistasG) {
         const P = L.pistas[pi], par = Math.floor(pi / 2), lugs = R.bol.assentos[par], meio = pi % 2 === 0 ? [0, 4, 1] : [3, 5, 2], nm = 2 + Math.floor(r() * 2), mem = [];
         for (let q = 0; q < nm; q++) {

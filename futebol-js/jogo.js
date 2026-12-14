@@ -69,7 +69,9 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.19';
+const VERSAO_JOGO = '8.0.21';
+// 8.0.21 (basqueteMetro.js, o basquete da metrópole): o controle do jogo.js não age na quadra (quadraBq: body.bqJogo sem cartão):
+//   o B não vira Escape, o A não clica no II e o analógico não navega; o basquete lê o controle sozinho.
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
 //   10 anos; as duas séries simuladas juntas (3/1/0, gols, assistências, notas); sobem 4 e caem 4 com temporadas seguidas; Copa do
 //   Brasil (32 times); Estadual e Regional com as duas séries; estrelas da A em dobro nos jogos entre séries; a classificação antes
@@ -15700,11 +15702,12 @@ const navegandoMenu = () => {
   if (G.state === 'paused' || G.state === 'menu' || G.state === 'end' || G.state === 'fim') return true;
   return modalAberto();
 };
+const quadraBq = () => document.body.classList.contains('bqJogo') && !document.getElementById('mtCard');   // (8.0.21) o basquete da metrópole lê o controle sozinho (sem cartão aberto)
 const PAD_FOCAVEIS = 'button, input, select, summary, [role="button"], a[href], [tabindex]:not([tabindex="-1"])';
 function padFocaveis() {
   const out = [];
   for (const el of document.querySelectorAll(PAD_FOCAVEIS)) {
-    if (el.disabled || el.closest('[hidden]') || el.closest('#hud') || el.closest('#recvLayer')) continue;
+    if (el.disabled || el.closest('[hidden]') || el.closest('#hud') || el.closest('#recvLayer') || el.closest('#bqHud')) continue;   // (8.0.21) e o HUD do basquete
     const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
     const cx = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), cy = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
     const topo = document.elementFromPoint(cx, cy);
@@ -15744,6 +15747,7 @@ function botaoVisivel(id) { const b = document.getElementById(id); return b && !
 function padApertou(b) {
   if (Pad.espera) { const f = Pad.espera; Pad.espera = null; f(b); return; }   // Configurações esperando o botão novo
   if (TeclaEspera.ativa) return;
+  if (quadraBq()) return;   // (8.0.21) na quadra de basquete: o B não vira Escape nem o A clica no II
   const eh = (a) => PAD[a] === b, mode = computeMode();
   // pular cenas (história, substituição, replay, espectador) e o "Pular" das cobranças
   const pula = botaoVisivel('cenaPular') || botaoVisivel('skipBtn');
@@ -15862,7 +15866,7 @@ function padContinuo(rdt) {
   }
   if (Pad.histTeclas && Pad.histTeclas.size) padSegurarHist([]);
   // menus: segurar o analógico/direcional repete o movimento do foco
-  if (navegandoMenu() && !Pad.espera) {
+  if (navegandoMenu() && !Pad.espera && !quadraBq()) {   // (8.0.21) na quadra, o analógico é do basquete
     const dir = Pad.mag > 0.6 ? (Math.abs(Pad.right) > Math.abs(Pad.up) ? (Pad.right > 0 ? 'd' : 'e') : (Pad.up > 0 ? 'c' : 'b')) : '';
     const viaDpad = Pad.agora[12] || Pad.agora[13] || Pad.agora[14] || Pad.agora[15];
     if (!dir) { Pad.navDir = ''; Pad.navT = 0; }
