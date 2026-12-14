@@ -6293,7 +6293,7 @@
     }
     // (8.0.15, revisor de HUD) o balão não cobre a HUD da metade de cima (o recado e a barra de tensão da pesca, o relógio, o PULAR CENA,
     //   o minigame da academia): os retângulos dela são lidos a cada 0,5 s; se o balão cruzar um, sobe para cima dele (se couber) ou desce
-    const HUD_SEL = '#raizJogo > *, #pmHud > *, #mtHud > *, #amMini > *, #hud > *';
+    const HUD_SEL = '#raizJogo > *, #pmHud > *, #mtHud > *, #amMini > *, #hud > *, #bolLista, #bolTop, #bolMsg.on';   // (8.0.19) a lista, os botões e o aviso grande do boliche
     function hudRets(H) {
       const t = performance.now(); if (B.rets && t - B.tRets < 500) return B.rets; B.tRets = t; const L = [];
       for (const e of document.querySelectorAll(HUD_SEL)) {

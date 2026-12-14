@@ -6,6 +6,10 @@
      um jogo oficial bom, o lugar 'mtVest' (o vestiário do estádio) roda a cena do colega. C (o que vem do metropole.js):
      { api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, receber, hh, sala, pronto, pxl, PISO, K, fechar, irPara,
        acao, emPe, sentarEm, semDe, raiz, avisoTV, poseNada, esconderJog, legenda }.
+   - (8.0.19, pedido do Herick) SEM SAGUÃO: tocar no ponto 'lazer' do mapa abre direto o cartão das atividades (escolher(), com o tempo
+     de viagem no texto), depois o jeito de jogar (aleatório ou com o time formado: a lista e o Zap Zap acontecem ainda no mapa) e só
+     então viaja; rodar(plano) joga e volta ao mapa, com o resultado por cima dele. O BOLICHE (bolicheMetro.js) entra no cartão.
+     O saguão 'mtLazer' continua montável (o código das portas fica), mas o mapa não leva mais até ele.
    - O COMPLEXO (o saguão): balcão da recepção com a Kátia, as portas pintadas de cada atividade e o painel com os horários.
      Na recepção: FUTSAL (6 x 6), SINTÉTICO (society, 6 x 6) e VÁRZEA (7 x 7) jogáveis; BOLICHE, TÊNIS e BASQUETE aparecem como
      "em breve"; o CINEMA paga para ver um anúncio (15 s = 30 fakes, 30 s = 100 fakes; o tempo do jogo não passa), como na cidadezinha.
@@ -119,6 +123,11 @@
     vestLeg: X('No vestiário, depois do jogo...', 'In the dressing room, after the match...', 'En el vestuario, después del partido...', 'Nello spogliatoio, dopo la partita...', 'Au vestiaire, après le match...'),
     contato: X('{0} foi adicionado aos seus contatos.', '{0} was added to your contacts.', '{0} fue añadido a tus contactos.', '{0} è stato aggiunto ai tuoi contatti.', '{0} a été ajouté à tes contacts.'),
     respQ: X('Responder', 'Reply', 'Responder', 'Rispondi', 'Répondre'),
+    // (8.0.19) a escolha pela HUD, direto no mapa (sem o saguão com as portas)
+    oQueViagem: X('{0}\nO que você quer fazer lá?', '{0}\nWhat do you want to do there?', '{0}\n¿Qué quieres hacer allí?', '{0}\nCosa vuoi fare lì?', '{0}\nQue veux-tu faire là-bas ?'),
+    oQueAqui: X('Você já está no complexo. O que você quer fazer?', 'You’re already at the complex. What do you want to do?', 'Ya estás en el complejo. ¿Qué quieres hacer?', 'Sei già al centro. Cosa vuoi fare?', 'Tu es déjà au complexe. Que veux-tu faire ?'),
+    irEsperar: X('Ir para o complexo e esperar lá (até as {0})', 'Go to the complex and wait there (until {0})', 'Ir al complejo y esperar allí (hasta las {0})', 'Andare al centro e aspettare lì (fino alle {0})', 'Aller au complexe et attendre là-bas (jusqu’à {0})'),
+    bolicheS: X('Pista com 2 a 5 adversários', 'A lane with 2 to 5 opponents', 'Pista con 2 a 5 rivales', 'Pista con 2 a 5 avversari', 'Une piste avec 2 à 5 adversaires'),
   };
 
   // ------------------------------------------------------------------ OS AMIGOS (quem tem coração no cidade.js: COM_CORACAO)
@@ -431,7 +440,7 @@
       const ganhos = [];
       if (r) for (const c of convidados) if (c.tipo === 'amigo' && L.amigos[c.id] !== d.dia) { L.amigos[c.id] = d.dia; try { api.Amizade.somar(c.id, 3, false); ganhos.push(c.nome); } catch (e) { /* nada */ } }
       C.gravar();
-      await C.irPara('mtLazer');
+      if (!M.semSaguao) await C.irPara('mtLazer');                       // (8.0.19) pela HUD do mapa: quem chamou volta ao mapa
       return { r, res, pl, ganhos };
     }
 
@@ -445,6 +454,47 @@
       if (r === 0) return pelada('futsal'); if (r === 1) return pelada('sintetico'); if (r === 2) return pelada('varzea'); if (r === 3) return cinema();
     }
     async function emBreve(k) { await C.avisoCard(T(TX.embreve), T(TX[k])); }
+    // (8.0.19, pedido do Herick) A ESCOLHA PELA HUD: tocar no ponto do mapa já abre a lista das atividades (e o jeito de jogar) e só
+    //   depois viaja. Nada de saguão com portas. escolher() roda no mapa e devolve o plano (ou null: cancelou, nada de viagem);
+    //   rodar(plano) roda depois da viagem (a tela preta) e termina de volta no mapa, com o resultado por cima dele.
+    async function escolher(txtViagem) {
+      const h = dd().hora; if (h >= H_FECHA || h < H_ABRE) { await C.avisoCard(T(TX.fechadoAgora), T(TX.lugar)); return null; }
+      const hoje = temJogoHoje(), sub = (k) => (hoje ? T(TX.jogoHojeC) : T(TX[k])), bol = M.bol || null;
+      const ops = [{ t: T(TX.futsal), sub: sub('futsalS'), off: hoje }, { t: T(TX.sintetico), sub: sub('sinteticoS'), off: hoje }, { t: T(TX.varzea), sub: sub('varzeaS'), off: hoje },
+        { t: T(TX.boliche), sub: !bol ? T(TX.embreve) : hoje ? T(TX.jogoHojeC) : T(TX.bolicheS), off: !bol || hoje }, { t: T(TX.cinema), sub: T(TX.cinemaS) }, { t: T(TX.tenis), sub: T(TX.embreve), off: true }, { t: T(TX.basquete), sub: T(TX.embreve), off: true }, { t: T(TX.cancelar) }];
+      const r = await C.card({ tit: T(TX.lugar), txt: txtViagem ? tt(TX.oQueViagem, txtViagem) : T(TX.oQueAqui), ops });
+      if (r >= 0 && r <= 2) { const tipo = ['futsal', 'sintetico', 'varzea'][r]; const pl = await planoPelada(tipo); return pl; }
+      if (r === 3 && bol) { const pl = await bol.escolher(); return pl ? Object.assign({ tipo: 'boliche' }, pl) : null; }
+      if (r === 4) return { tipo: 'cinema' };
+      return null;
+    }
+    async function planoPelada(tipo) {
+      const d = dd();
+      if (temJogoHoje()) { await C.avisoCard(T(TX.jogoHoje), T(TX[tipo])); return null; }
+      if (d.hora > ULTIMO_JOGO || d.hora < H_ABRE) { await C.avisoCard(T(TX.tarde), T(TX[tipo])); return null; }
+      const hj = hJogoFormado(), daFormar = hj <= ULTIMO_JOGO, tv = (tvNaHora(d.hora) || (daFormar && tvNaHora(hj))) && C.avisoTV ? C.avisoTV(d.dia) : '';
+      const r = await C.card({ tit: T(TX[tipo]) + ' · ' + T(TX[tipo + 'S']), txt: T(TX.como) + (daFormar ? '' : '\n\n' + tt(TX.formarTarde, C.hh(hj))) + tv,
+        ops: [{ t: T(TX.aleat), sub: T(TX.aleatS), pri: true }, { t: T(TX.formar), sub: tt(TX.formarS, C.hh(hj)), off: !daFormar }, { t: T(TX.cancelar) }] });
+      if (r === 0) return { tipo, esc: [], hj: 0 };
+      if (r !== 1) return null;
+      const esc = await selecionar(tipo, hj); if (!esc || !esc.length) return null;
+      S().modo = 'cena'; await zapConvite(tipo, hj, esc);
+      await C.card({ tit: tt(TX.marcado, C.hh(hj)), ops: [{ t: tt(TX.irEsperar, C.hh(hj)), pri: true }] });   // (o convite já foi: a viagem é obrigatória)
+      return { tipo, esc, hj };
+    }
+    // depois da viagem (a tela está preta e o mapa escondido): a atividade e a volta ao mapa
+    async function voltarMapa() { try { await C.fechar(); } catch (e) { /* nada */ } if (C.abrirMapa) await C.abrirMapa(); if (C.M) C.M.ocupado = true; }   // (o mapa abriu, mas ainda vêm o resultado e os cartões: o tocarPonto libera no fim)
+    async function rodar(pl) {
+      M.semSaguao = true;
+      try {
+        if (pl.tipo === 'cinema') { await voltarMapa(); await cinema(); return; }
+        if (pl.tipo === 'boliche') { if (M.bol) await M.bol.rodar(pl); else await voltarMapa(); return; }
+        if (pl.esc.length) { await api.preto(true, 300); C.passar(Math.max(0, pl.hj - dd().hora)); await esperar(400); }   // o time formado: espera no complexo até a hora marcada (a tela preta cobre)
+        const out = await jogar(pl.tipo, pl.esc);
+        await voltarMapa();
+        await resultado(out, pl.tipo, pl.esc, pl.hj);
+      } finally { M.semSaguao = false; }
+    }
     async function cinema() {
       { const h = dd().hora; if (h >= H_FECHA || h < H_ABRE) { await C.avisoCard(T(TX.fechadoAgora), T(TX.cinema)); return; } }
       const r = await C.card({ tit: T(TX.cinema), txt: T(TX.cineQ), ops: [{ t: T(TX.cine15), pri: true }, { t: T(TX.cine30) }, { t: T(TX.cancelar) }] });
@@ -523,22 +573,22 @@
       document.head.appendChild(st);
     }
     // devolve a lista escolhida ([{ tipo: 'amigo'|'jog', id, nome, c }]) ou null
-    function selecionar(tipo, hj) {
-      css(); fecharSel();
+    function selecionar(tipo, hj, o) {   // (8.0.19) o = { max, tit, nivel(amigo), nivelC(contato), nota(amigo), resto }: o boliche usa a mesma lista
+      css(); fecharSel(); o = o || {};
       return new Promise((ok) => {
-        const max = VAGAS[tipo] - 1, escolhidos = new Map(), A = amigos(), J = contatos().slice().sort((a, b) => (b.dia | 0) - (a.dia | 0));
+        const max = o.max || VAGAS[tipo] - 1, escolhidos = new Map(), A = amigos(), J = contatos().slice().sort((a, b) => (b.dia | 0) - (a.dia | 0));
         let aba = A.length || !J.length ? 'a' : 'j';
         const el = document.createElement('div'); el.id = 'lzSel';
         el.innerHTML = '<div class="lzCx" role="dialog" aria-modal="true"><h3></h3><div class="lzAbas"><button type="button" data-a="a"></button><button type="button" data-a="j"></button></div><div class="lzLista"></div><div class="lzPe"><span class="lzCnt"></span><button type="button" class="lzNao"></button><button type="button" class="lzPri lzSim"></button></div></div>';
         const q = (s) => el.querySelector(s), lista = q('.lzLista');
-        q('h3').textContent = tt(TX.selTit, T(TX[tipo]));
+        q('h3').textContent = o.tit || tt(TX.selTit, T(TX[tipo]));
         q('[data-a="a"]').textContent = T(TX.abaAmigos) + ' (' + A.length + ')'; q('[data-a="j"]').textContent = T(TX.abaJog) + ' (' + J.length + ')';
         q('.lzNao').textContent = T(TX.cancelar); q('.lzSim').textContent = T(TX.chamar);
         const pintar = () => {
           for (const b of el.querySelectorAll('.lzAbas button')) b.classList.toggle('lzOn', b.dataset.a === aba);
           lista.textContent = '';
-          const itens = aba === 'a' ? A.map((a) => ({ k: a.k, tipo: 'amigo', id: a.id, nome: a.nome, nv: nivelAmigo(a.id), l2: T(notaAmigo(a.id)), tb: !!trabalhando(a.id, hj) }))
-            : J.map((c) => ({ k: 'j:' + c.k, tipo: 'jog', id: c.k, nome: c.nome, nv: mediaDe(c.hab, c.pos), l2: tt(TX.clubeDe, c.cl || '') + ' · ' + T(TX.POS[c.pos] || TX.POS.MID), c }));
+          const itens = aba === 'a' ? A.map((a) => ({ k: a.k, tipo: 'amigo', id: a.id, nome: a.nome, nv: o.nivel ? o.nivel(a) : nivelAmigo(a.id), l2: o.nota ? o.nota(a) : T(notaAmigo(a.id)), tb: !!trabalhando(a.id, hj) }))
+            : J.map((c) => ({ k: 'j:' + c.k, tipo: 'jog', id: c.k, nome: c.nome, nv: o.nivelC ? o.nivelC(c) : mediaDe(c.hab, c.pos), l2: tt(TX.clubeDe, c.cl || '') + ' · ' + T(TX.POS[c.pos] || TX.POS.MID), c }));
           if (!itens.length) { const v = document.createElement('div'); v.className = 'lzVazio'; v.textContent = T(aba === 'a' ? TX.semAmigos : TX.semJog); lista.appendChild(v); }
           for (const it of itens) {
             const b = document.createElement('button'); b.type = 'button'; b.className = 'lzIt' + (escolhidos.has(it.k) ? ' lzOn' : ''); b.setAttribute('aria-pressed', escolhidos.has(it.k) ? 'true' : 'false');
@@ -551,7 +601,7 @@
           }
           cont(false);
         };
-        const cont = (cheio) => { q('.lzCnt').textContent = cheio ? T(TX.cheio) : tt(TX.vagas, escolhidos.size, max) + '. ' + (escolhidos.size < max ? T(TX.resto) : ''); const s = q('.lzSim'); s.disabled = !escolhidos.size; s.title = escolhidos.size ? '' : T(TX.escolhaUm); };
+        const cont = (cheio) => { q('.lzCnt').textContent = cheio ? T(TX.cheio) : tt(TX.vagas, escolhidos.size, max) + '. ' + (escolhidos.size < max ? o.resto || T(TX.resto) : ''); const s = q('.lzSim'); s.disabled = !escolhidos.size; s.title = escolhidos.size ? '' : T(TX.escolhaUm); };
         for (const b of el.querySelectorAll('.lzAbas button')) b.onclick = () => { aba = b.dataset.a; pintar(); lista.scrollTop = 0; };
         const fim = (v) => { el.remove(); M.sel = null; ok(v); };
         q('.lzNao').onclick = () => fim(null);
@@ -627,13 +677,13 @@
       }
       const est = (c.c && c.c.est != null ? c.c.est : C.semDe(c.nome)) % 3; return fmt(T(ZAP_JOG[est][(C.semDe(c.nome + dd().dia) + i) % 3]), nome, hora);
     }
-    async function zapConvite(tipo, hj, esc) {
-      const grupo = tt(TX.grupo, T(TX[tipo]), C.hh(hj)), nomes = esc.map((c) => c.nome);
+    async function zapConvite(tipo, hj, esc, o) {   // (8.0.19) o = { minha, fala(c, hj, i) }: o convite do boliche
+      o = o || {}; const grupo = tt(TX.grupo, T(TX[tipo]), C.hh(hj)), nomes = esc.map((c) => c.nome);
       S().modo = 'cena'; const Z = zapAbrir(grupo, membrosTxt(nomes));   // (cena: as mensagens do clube esperam)
       try {
         zSys(Z, tt(TX.criou, grupo)); zSys(Z, tt(TX.adicionou, nomes.length <= 1 ? nomes[0] : nomes.slice(0, -1).join(', ') + T(TX.e) + nomes[nomes.length - 1]));
-        const minha = tt(pk(TX.convite), T(TX.tipoMin[tipo]), C.hh(hj));
-        await zapRodar(Z, minha, esc.map((c, i) => ({ nome: c.nome, txt: falaConvidado(c, hj, i) })));
+        const minha = o.minha || tt(pk(TX.convite), T(TX.tipoMin[tipo]), C.hh(hj));
+        await zapRodar(Z, minha, esc.map((c, i) => ({ nome: c.nome, txt: o.fala ? o.fala(c, hj, i) : falaConvidado(c, hj, i) })));
       } finally { zapFechar(); }
     }
     async function zapDepois(tipo, out, esc, hj) {
@@ -647,11 +697,12 @@
     }
 
     // ---------------------------------------------------------------- OS LUGARES: o saguão do complexo (mtLazer) e o vestiário do estádio (mtVest)
-    const tem = (nome) => nome === 'mtLazer' || nome === 'mtVest';
+    const tem = (nome) => nome === 'mtLazer' || nome === 'mtVest' || (nome === 'mtBoliche' && !!M.bol);   // (8.0.19) o boliche (bolicheMetro.js)
     const PORTAS = [['futsal', 'pFutsal', '#1f8a4d'], ['sintetico', 'pSint', '#3a9a3a'], ['varzea', 'pVarzea', '#8a5a2b'], ['cinema', 'pCine', '#a8202e'], ['boliche', 'pBoliche', '#6a3fa0'], ['tenis', 'pTenis', '#d8742a'], ['basquete', 'pBasq', '#b8521a']];
     const placa = (pl) => (pl === 'pTenis' ? T(TX.tenis).toUpperCase() : T(TX[pl]));   // (a chave 'TÊNIS' é da loja de calçados: lojasMetro.js)
     function construir(nome, A) {
       const k = C.K(); if (!k) return null;
+      if (nome === 'mtBoliche') return M.bol ? M.bol.construir(A, k) : null;
       return nome === 'mtVest' ? construirVest(A, k) : construirSaguao(A, k);
     }
     // o nome em duas linhas (a palavra mais perto do meio quebra a linha)
@@ -786,6 +837,7 @@
     }
     // monta os dois bonecos ainda com a tela preta (o entrou do metropole chama aqui)
     function entrou(nome, R) {
+      if (nome === 'mtBoliche') { if (M.bol) M.bol.entrou(R); return; }
       M.R = R;
       if (nome !== 'mtVest' || !M.vest) return;
       const s = S(), Vs = M.vest, U = Vs.U, j = Vs.cg.j, pnum = numClube();
@@ -858,12 +910,15 @@
     }
     function saiu(nome) {
       const s = S();
+      if (nome === 'mtBoliche') { if (M.bol) M.bol.saiu(); return; }
       if (nome === 'mtVest') { if (s.falantesExtra) { delete s.falantesExtra.lzEu; delete s.falantesExtra.lzCol; } for (const A of M.atores || []) { try { api.descartarPessoa(A); } catch (e) { /* já saiu */ } } M.atores = null; C.esconderJog(false); }
       if (M.R && (nome === 'mtLazer' || nome === 'mtVest')) M.R = null;
     }
-    function limpar() { fecharSel(); zapFechar(); M.vest = null; M.R = null; }
+    function limpar() { fecharSel(); zapFechar(); M.vest = null; M.R = null; if (M.bol && M.bol.limpar) { try { M.bol.limpar(); } catch (e) { /* nada */ } } }
 
-    return { tem, construir, entrou, saiu, limpar, hub, depoisDoJogo, TX, _M: M, _fns: { amigos, contatos, trabalhando, cfgPartida, selecionar, zapConvite, zapDepois, pelada, cinema, jogar, motivo, NIVEL_AMIGO, ZAP, VEST } };
+    // (8.0.19) o boliche (bolicheMetro.js): a sala, a física, a partida contra 2 a 5 e as outras pistas
+    try { Fases.carregar('bolicheMetro').then((bm) => { if (bm && bm.criar) M.bol = bm.criar({ C, api, LZ: { selecionar, zapConvite, zapAbrir, zapRodar, zSys, zapFechar, membrosTxt, trabalhando, apAmigo, voltarMapa, lz, hJogoFormado, NIVEL_AMIGO } }); }, (e) => console.warn('[Complexo] bolicheMetro.js não veio:', e)); } catch (e) { console.warn('[Complexo] sem o boliche:', e); }
+    return { tem, construir, entrou, saiu, limpar, hub, escolher, rodar, tick: (dt) => { if (M.bol && M.bol.tick) M.bol.tick(dt); }, depoisDoJogo, TX, _M: M, _fns: { amigos, contatos, trabalhando, cfgPartida, selecionar, zapConvite, zapDepois, apAmigo, nomeAmigo, voltarMapa, zapAbrir, zapFechar, zapRodar, zSys, membrosTxt, pelada, cinema, jogar, motivo, NIVEL_AMIGO, ZAP, VEST } };
   }
 
   window.FutebolJS.registrarFase({ id: 'lazerMetro', nome: 'Atividades e entretenimento', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar });

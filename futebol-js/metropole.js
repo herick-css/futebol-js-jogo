@@ -5,6 +5,7 @@
      preto) e a noite e a FOME de quem mora aqui são daqui (o governo pergunta M.hosp.fome()). O HOSPITAL (hospitalMetro.js, ponto
      'hosp', lugar 'mtHosp'). IR PARA A CIDADEZINHA virou o botão quadrado da borda esquerda do mapa (estadoVila, tocarVila): qualquer
      dia sem jogo nem véspera, até as 19h, sempre de ônibus; bloqueado, o cartão diz o motivo. A rodoviária fica só no desenho.
+   (8.0.19) o ponto 'lazer' abre a escolha da atividade pela HUD, direto no mapa (M.lazer.escolher antes da viagem, M.lazer.rodar depois), sem o saguão; o boliche (bolicheMetro.js) roda no lugar 'mtBoliche'.
    (8.0.18) ATIVIDADES E ENTRETENIMENTO (lazerMetro.js): o ponto 'lazer' (o 12º, no fim de PONTOS: os outros não mudam de quadra), o
      prédio roxo com a quadra no mapa e o saguão 'mtLazer' (futsal, sintético e várzea com o time formado pelo Zap Zap; cinema; boliche,
      tênis e basquete em breve). Depois do jogo oficial (diaDeJogo), com a tela ainda preta, o lazerMetro pode rodar a cena do colega no
@@ -903,6 +904,13 @@
           if (rq !== 0 && rq !== 1) return; M.salaoVar = rq === 0 ? 'bar' : 'sal';
         }
         if (k === 'rest' && M.rests && M.lojas) { if (!(await M.rests.escolher())) return; }   // (8.0.16) os três restaurantes: qual deles
+        if (k === 'lazer' && M.lazer && M.lazer.escolher) {                // (8.0.19, pedido do Herick) as atividades pela HUD: escolhe a atividade (e o jeito de jogar) aqui no mapa, viaja e volta ao mapa
+          const plano = await M.lazer.escolher(aqui ? '' : t(TX.viagem, dur(min), como)); if (!plano || !M.mapa) return;
+          M.junto = null; if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k; } else await api.preto(true, 300);
+          gravar(); desmontarHud(); await M.lazer.rodar(plano);
+          if (S() && !M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); }   // (se algo saiu errado no meio: o mapa de volta)
+          return;
+        }
         const pc = parCasa(), cp = M.comp, sem = k === 'ct' || k === 'estadio' || k === 'vila';   // (8.0.7) no CT (e no estádio) ninguém de fora entra
         const noTrab = pc && M.junto !== pc.id && M.casaPar && M.casaPar.ausente ? M.casaPar.ausente(pc.id) : null;   // (8.0.15) no trabalho: não dá para levar junto
         const podeLevar = !!(pc && cp && !noTrab && !aqui && !sem && k !== 'casa' && ((m.onde || 'casa') === 'casa' || M.junto === pc.id));   // só quem está com ele (em casa ou junto)
@@ -2220,6 +2228,7 @@
       if (M.ctV && M.lugar === 'mtCT') M.ctV.tick(dt);
       if (M.roupas && (M.lugar === 'mtLoja' || M.lugar === 'mtSalao')) { try { M.roupas.tick(dt); } catch (e) { if (!M.erroRoupas) { M.erroRoupas = true; console.warn('[Metrópole] loja de roupas:', e); } } }
       if (M.acad && M.lugar === 'mtAcademia') { try { M.acad.tick(dt); } catch (e) { if (!M.erroAcad) { M.erroAcad = true; console.warn('[Metrópole] academia:', e); } } }   // (8.0.14) a academia nova
+      if (M.lazer && M.lazer.tick && M.lugar === 'mtBoliche') { try { M.lazer.tick(dt); } catch (e) { if (!M.erroBol) { M.erroBol = true; console.warn('[Metrópole] boliche:', e); } } }   // (8.0.19) o boliche: as bolas, os pinos e quem joga
       if (M.rests && M.lugar === 'mtRest') { try { M.rests.tick(dt); } catch (e) { if (!M.erroRest) { M.erroRest = true; console.warn('[Metrópole] restaurante:', e); } } }   // (8.0.16) os três restaurantes
       if (M.salao && M.lugar === 'mtSalao') { try { M.salao.tick(dt); } catch (e) { if (!M.erroSalao) { M.erroSalao = true; console.warn('[Metrópole] salão:', e); } } }   // (8.0.10) a cena do corte
       if (M.casaPar && M.lugar === 'mtCasa') { try { M.casaPar.tick(dt); } catch (e) { if (!M.erroCasaPar) { M.erroCasaPar = true; console.warn('[Metrópole] rotina de casa:', e); } } }   // (8.0.12)
@@ -2255,7 +2264,7 @@
     try { Fases.carregar('restaurantesMetro').then((rm) => { if (rm && rm.criar) M.rests = rm.criar({ api, M, T, t, dd, mt, info, card, avisoCard, pagar, gravar, parCasa, pronto, pxl, PISO, refeicao }); }, (e) => console.warn('[Metrópole] restaurantesMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os restaurantes novos:', e); }
     // (8.0.18) ATIVIDADES E ENTRETENIMENTO (lazerMetro.js): o ponto 'lazer' do mapa (o saguão mtLazer: futsal, sintético, várzea com o time
     //   formado pelo Zap Zap, cinema; boliche, tênis e basquete em breve) e, depois de um jogo oficial bom, a cena do colega no vestiário (mtVest)
-    try { Fases.carregar('lazerMetro').then((lm) => { if (lm && lm.criar) { M.lazer = lm.criar({ api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, receber, hh, sala, pronto, pxl, PISO, K, fechar, irPara, acao, emPe, sentarEm, semDe, raiz, avisoTV, poseNada, esconderJog, legenda }); M.rotChave = ''; if (M.mapa) pintarHud(); } }, (e) => console.warn('[Metrópole] lazerMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lazerMetro.js:', e); }
+    try { Fases.carregar('lazerMetro').then((lm) => { if (lm && lm.criar) { M.lazer = lm.criar({ api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, receber, hh, sala, pronto, pxl, PISO, K, fechar, irPara, acao, emPe, sentarEm, semDe, raiz, avisoTV, poseNada, esconderJog, legenda, abrirMapa, pagar, semGrana }); M.rotChave = ''; if (M.mapa) pintarHud(); } }, (e) => console.warn('[Metrópole] lazerMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lazerMetro.js:', e); }
     try { Fases.carregar('salaoMetro').then((sm) => { if (sm && sm.criar) M.salao = sm.criar({ api, M, T, t, dd, mt, card, pagar, gravar, raiz, NORTE, SUL, parCasa, apPar }); }, (e) => console.warn('[Metrópole] salaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os salões:', e); }
     // (8.0.6) a vida dentro do CT (ctVida.js): os colegas, as falas, a sala de troféus e o refeitório com a cena de comer
     try { Fases.carregar('ctVida').then((cv) => { if (cv && cv.criar) M.ctV = cv.criar({ api, M, T, t, fx, dd, card, avisoCard, comerNome: (nome, sd, en) => comer(nome, sd, en), SB, info, Fases, acao, K, FALAS: FALAS_COLEGA, fallbackCardapio: (p) => cardapioCT(p) }); }, (e) => console.warn('[Metrópole] ctVida.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a vida no CT:', e); }
