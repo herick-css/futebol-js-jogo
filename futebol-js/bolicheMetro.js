@@ -615,10 +615,10 @@
       } });
       bx(wM, 0.7, 0.16, '#141a36', xM, 2.95, zMask);
       bx(xA - x0, 3.6, zMask - z0, '#1c2240', (x0 + xA) / 2, 0, (zMask + z0) / 2);          // as pontas do painel fechadas até o fundo (a máquina não aparece)
-      const zNE = -6.5; bx(0.2, 3.6, zNE - z0, '#1c2240', xB + 0.1, 0, (zNE + z0) / 2); bx(x1 - xB - 0.2, 3.6, 0.2, '#1c2240', (xB + 0.2 + x1) / 2, 0, zNE);   // o canto nordeste é a sala das máquinas (fechada)
-      bx(0.22, 0.06, zNE - z0, '#e83a8a', xB + 0.1, 1.1, (zNE + z0) / 2); bx(x1 - xB - 0.2, 0.06, 0.22, '#e83a8a', (xB + 0.2 + x1) / 2, 1.1, zNE);
+      const zNE = -6.5; bx(0.2, 3.6, zNE + 0.1 - z0, '#1c2240', xB + 0.1, 0, (zNE + 0.1 + z0) / 2); bx(x1 - xB - 0.2, 3.6, 0.2, '#1c2240', (xB + 0.2 + x1) / 2, 0, zNE);   // o canto nordeste é a sala das máquinas (fechada)
+      bx(0.22, 0.06, zNE + 0.11 - z0, '#e83a8a', xB + 0.1, 1.1, (zNE + 0.11 + z0) / 2); bx(x1 - xB - 0.2, 0.06, 0.22, '#e83a8a', (xB + 0.2 + x1) / 2, 1.1, zNE);
       B.bloq(xB + 0.1, (zNE + z0) / 2, 0.22, zNE - z0); B.bloq((xB + 0.2 + x1) / 2, zNE, x1 - xB - 0.2, 0.22);
-      B.decal({ x: (xB + 0.2 + x1) / 2, y: 2.0, z: zNE + 0.111, w: 5.0, h: 2.0, ry: 0, ppm: 40, d: (g, w, h) => {   // o mural: a bola e os pinos
+      B.decal({ x: (xB + 0.2 + x1) / 2, y: 2.2, z: zNE + 0.111, w: 5.0, h: 2.0, ry: 0, ppm: 40, d: (g, w, h) => {   // o mural: a bola e os pinos
         pxl(g, '#1c2240', 0, 0, w, h); const cs = ['#e83a8a', '#38d0ff', '#f2c230']; for (let q = 0; q < 3; q++) pxl(g, cs[q], 0, Math.round(h * (0.72 + q * 0.08)), w, 3);
         for (let q = 0; q < 4; q++) { const px = Math.round(w * (0.52 + q * 0.1)); pxl(g, '#f4f4f0', px, Math.round(h * 0.25), 7, Math.round(h * 0.42)); pxl(g, '#c8202e', px, Math.round(h * 0.33), 7, 3); }
         g.fillStyle = '#7a3fb0'; g.beginPath(); g.arc(w * 0.28, h * 0.45, h * 0.22, 0, Math.PI * 2); g.fill(); pxl(g, '#14161c', Math.round(w * 0.27), Math.round(h * 0.33), 4, 4); pxl(g, '#14161c', Math.round(w * 0.3), Math.round(h * 0.38), 4, 4);
@@ -818,7 +818,7 @@
         A.yaw = A.yawAlvo = NORTE; const t = Bo.t || 0, a = anguloBraco(t), kS = clamp((t - 1.15) / 0.35, 0, 1), sp = (sLance(t) - S_POSE) / (-0.38 - S_POSE), fi = sp * 3.6 * Math.PI;
         bT.rotation.z = a; cot(bT, 0, t < TL.push ? lerp(1.25, 0.05, t / TL.push) : t > TL.solta + 0.2 ? 0.35 : 0); bT.rotation.x = 0;
         bO.rotation.z = lerp(0.7, 0.35, clamp(t / 0.4, 0, 1)); bO.rotation.x = sO * 0.95 * clamp((t - 0.4) / 0.5, 0, 1); cot(bO, 0, t < 0.4 ? 1.3 * (1 - t / 0.4) : 0.15);
-        const pa = Math.sin(fi) * 0.55 * (1 - kS); pF.rotation.z = pa + 0.85 * kS; pT.rotation.z = -pa - 0.95 * kS;
+        const pa = Math.sin(fi) * 0.55 * (1 - kS); pF.rotation.z = pa + 0.85 * kS; pT.rotation.z = -pa - 1.0 * kS;
         joe(m, ld ? -0.2 * kS : -0.85 * kS, ld ? -0.85 * kS : -0.2 * kS);
         m.corpo.rotation.z = -0.42 * kS - 0.08; r.position.y -= 0.17 * kS;
       } else if (md === 'strike' || md === 'festa') {
@@ -882,15 +882,17 @@
     const viaPar = (i) => { const p0 = i - (i % 2), xm = (xcDe(p0) + xcDe(p0 + 1)) / 2; return [xm + (i % 2 ? 0.62 : -0.62), Z_F + 4.35]; };   // o ponto de passagem do lado do console (de cada pista do par)
     const CAM = {
       banco: () => ({ px: xmPar() + 0.4, py: 4.1, pz: Z_F + 9.9, tx: xmPar() - 0.4, ty: 0.4, tz: Z_F - 1.0 }),
-      lado: (P) => ({ px: P.xc + 1.1, py: 2.0, pz: zDe(S_POSE) + 1.6, tx: P.xc, ty: 0.7, tz: zDe(4) }),   // (entre o sofá e a aproximação: as cabeças do sofá ficam atrás)
+      lado: (P) => ({ px: P.xc + 1.5, py: 2.3, pz: zDe(S_POSE) + 1.3, tx: P.xc, ty: 0.8, tz: zDe(4) }),   // (entre o sofá e a aproximação: as cabeças do sofá ficam atrás)
       atras: (P, u, seta) => ({ px: P.xc + u * 0.5 - maoJog() * 0.38, py: 2.9, pz: zDe(S_POSE) + 2.6, tx: P.xc + seta * 0.4, ty: 0.4, tz: zDe(10) }),   // (alta: as cabeças do sofá ficam fora do quadro e os monitores passam por cima)
       bola: (P, b) => { const s = Math.min(b.s, 10.2); return { px: P.xc + (b.cal ? b.u * 0.6 : b.u * 0.45), py: 1.2, pz: zDe(s) + 2.6, tx: P.xc + b.u * 0.6, ty: 0.1, tz: zDe(s + 6) }; },
       pinos: (P) => ({ px: P.xc, py: 0.75, pz: zDe(LANE_L - 2.7), tx: P.xc, ty: 0.12, tz: zDe(LANE_L + 0.4) }),
     };
 
     // ---------------------------------------------------------------- 6. AS ESPERAS (no tempo do jogo: o ACELERAR encurta as dos adversários)
-    function espera(seg) { const g = L.g; return new Promise((ok) => L.esperas.push({ t: seg, ok, g })).then(() => { if (!vivo(g) || L.sai) throw FIM; }); }
-    function ate(fn, maxSeg) { const g = L.g; return new Promise((ok) => L.esperas.push({ fn, t: maxSeg || 60, ok, g })).then(() => { if (!vivo(g) || L.sai) throw FIM; }); }
+    function espera(seg) { if (!L.R || L.sai) return Promise.reject(FIM); const g = L.g;   // (depois do saiu: termina na hora, sem espera nova presa)
+      return new Promise((ok) => L.esperas.push({ t: seg, ok, g })).then(() => { if (!vivo(g) || L.sai) throw FIM; }); }
+    function ate(fn, maxSeg) { if (!L.R || L.sai) return Promise.reject(FIM); const g = L.g;
+      return new Promise((ok) => L.esperas.push({ fn, t: maxSeg || 60, ok, g })).then(() => { if (!vivo(g) || L.sai) throw FIM; }); }
     function tickEsperas(dt) {
       for (let i = L.esperas.length - 1; i >= 0; i--) { const e = L.esperas[i]; let feito = false; try { feito = e.g !== L.g || !L.R || L.sai || (e.fn && e.fn()); } catch (er) { feito = true; } e.t -= dt * L.velJ; if (feito || e.t <= 0) { L.esperas.splice(i, 1); e.ok(); } }
     }
@@ -949,8 +951,8 @@
       const F1 = 'var(--font-display,monospace)', F2 = 'var(--font-body,sans-serif)';
       st.textContent = ''
         + '#bolHud{position:absolute;inset:0;z-index:16;pointer-events:none;font:600 12px/1.25 ' + F2 + ';color:#f4f4ec}'
-        + '#bolHud button{pointer-events:auto;cursor:pointer;font:700 12px/1 ' + F1 + ';letter-spacing:.04em;text-transform:uppercase;border:2px solid #f2c230;background:#14202e;color:#f4f4ec;min-height:44px;padding:0 10px;box-shadow:0 3px 0 rgba(0,0,0,.45)}'
-        + '#bolHud button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.45)}'
+        + '#bolHud button,#bolTab button{pointer-events:auto;cursor:pointer;font:700 12px/1 ' + F1 + ';letter-spacing:.04em;text-transform:uppercase;border:2px solid #f2c230;background:#14202e;color:#f4f4ec;min-height:44px;padding:0 10px;box-shadow:0 3px 0 rgba(0,0,0,.45)}'
+        + '#bolHud button:active,#bolTab button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.45)}'
         + '#bolLista{position:absolute;left:max(8px,env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));background:rgba(14,18,32,.86);border:2px solid #38d0ff;padding:5px 7px;min-width:150px;max-width:40vw;box-shadow:0 3px 0 rgba(0,0,0,.4)}'
         + '#bolLista h4{margin:0 0 3px;font:700 12px/1.2 ' + F1 + ';color:#38d0ff;letter-spacing:.06em}'
         + '#bolLista .bl{display:flex;justify-content:space-between;gap:10px;padding:1px 2px;white-space:nowrap}#bolLista .bl span{overflow:hidden;text-overflow:ellipsis}'
