@@ -105,7 +105,7 @@
   });
   for (const k of Object.keys(TRAD)) if (!I18N[k]) I18N[k] = TRAD[k];
 
-  const PAGA = { 15: 30, 30: 100 };
+  const PAGA = { 15: 30, 30: 100 }, PAGA_METRO = { 15: 200, 30: 500 };   // (8.0.27, pedido do Herick) o cinema da cidade grande paga mais: 200 o pequeno, 500 o grande
   const HERICK_PAPOS = [
     'Pronto pra me dar o dinheirinho do café?',
     'Cada anúncio que você vê é um pãozinho na minha mesa. Obrigado, de coração.',
@@ -213,6 +213,8 @@
   // ================================================================== o módulo (um por cidade aberta)
   function criar(api) {
     const S = () => api.S();
+    const naMetro = () => { const s = S(); return !!(s && s.dentro && s.dentro.voltaMetro); };   // (8.0.27) a mesma sala, aberta pelo mapa da cidade grande
+    const pagaDe = (seg) => (naMetro() ? PAGA_METRO : PAGA)[seg];
     const M = { H: null, Hfora: null, joana: null, guarda: null, C: null, idx: null, passe: false, sessao: false, avisoT: 0, filme: false, colFora: null };
     const dadosC = () => { const d = S().dados; if (!d.cinema) d.cinema = {}; return d.cinema; };
     const hora = () => S().dados.hora;
@@ -353,7 +355,7 @@
       const s = S(), C = R.cinema; if (!C) return;
       M.C = C; M.idx = idx; M.passe = false; M.sessao = false; M.avisoT = 1.5; M.filme = false;
       s.falantesExtra = s.falantesExtra || {};
-      if (dadosC().conheceu) {
+      if (dadosC().conheceu || naMetro()) {                            // (8.0.27) na cidade grande o Herick já está lá dentro
         M.H = novoHerick(s.grupo, C.herick.x, C.herick.z, C.herick.yaw, 0);
         s.falantesExtra.herick = { A: M.H, nome: T('Herick'), voz: 2 };
       }
@@ -443,7 +445,7 @@
       api.camCena(null);
       const ss = S(); if (ss && ss.ativo && ss.modo === 'cena') api.liberar();
     }
-    const opcoesBilhete = () => [Tf('Bilhete de 15 s (+{0} fakes)', PAGA[15]), Tf('Bilhete de 30 s (+{0} fakes)', PAGA[30]), T('Só passando')];
+    const opcoesBilhete = () => [Tf('Bilhete de 15 s (+{0} fakes)', pagaDe(15)), Tf('Bilhete de 30 s (+{0} fakes)', pagaDe(30)), T('Só passando')];
     async function falarHerick() {
       const s = S(), H = M.H, J = s.jog, c = dadosC(); if (!H) return;
       s.modo = 'cena'; api.UI().ctl.hidden = true; J.andando = false;
@@ -532,12 +534,12 @@
           try { ok = await Anuncios.filme(vez); } catch (e) { console.warn('[Cinema] anúncio:', e); }
           M.filme = false; if (C.feixe) C.feixe.visible = false; if (C.tela) C.tela.material.color.setHex(0x2a2e36);
           if (ok) {
-            const v = PAGA[vez], d = s.dados, c = dadosC();
+            const v = pagaDe(vez), d = s.dados, c = dadosC();
             d.fakes = (d.fakes || 0) + v; c.vistos = (c.vistos | 0) + 1; c.ganhos = (c.ganhos | 0) + v;
             api.somDinheiro(); api.ganhoNaTela(v); api.mostrarDinheiro(true); api.aviso(Tf('+{0} fakes pelo filme!', v));
             api.gravar(d.ponto || 'chegada');
           } else api.aviso(T('Nenhum anúncio disponível agora. Tenta de novo daqui a pouco.'));
-          const r = await Escolha.mostrar(T('Quer ver mais um?'), [Tf('Mais um de 15 s (+{0} fakes)', PAGA[15]), Tf('Mais um de 30 s (+{0} fakes)', PAGA[30]), T('Não, obrigado')], { centro: true });
+          const r = await Escolha.mostrar(T('Quer ver mais um?'), [Tf('Mais um de 15 s (+{0} fakes)', pagaDe(15)), Tf('Mais um de 30 s (+{0} fakes)', pagaDe(30)), T('Não, obrigado')], { centro: true });
           Dialogo.esconder(); api.aviso('');
           if (r === 0) { vez = 15; continue; }
           if (r === 1) { vez = 30; continue; }

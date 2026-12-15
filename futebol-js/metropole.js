@@ -62,18 +62,25 @@
     academia: X('Academia', 'Gym', 'Gimnasio', 'Palestra', 'Salle de sport'), rest: X('Restaurante', 'Restaurant', 'Restaurante', 'Ristorante', 'Restaurant'), loja: X('Loja de roupas', 'Clothing store', 'Tienda de ropa', 'Negozio di abbigliamento', 'Boutique de vêtements'),
     salao: X('Salão', 'Hair salon', 'Peluquería', 'Parrucchiere', 'Salon de coiffure'), conc: X('Concessionária', 'Dealership', 'Concesionaria', 'Concessionaria', 'Concessionnaire'), imob: X('Imobiliária', 'Real estate agency', 'Inmobiliaria', 'Agenzia immobiliare', 'Agence immobilière'),
     vila: X('Cidadezinha', 'Hometown', 'Pueblo', 'Paesino', 'Petite ville'), hosp: X('Hospital', 'Hospital', 'Hospital', 'Ospedale', 'Hôpital'),
-    lazer: X('Atividades e entretenimento', 'Activities and entertainment', 'Actividades y entretenimiento', 'Attività e intrattenimento', 'Activités et divertissement') };   // (8.0.18)
+    lazer: X('Boliche', 'Bowling', 'Bolos', 'Bowling', 'Bowling'),   // (8.0.18) era "Atividades e entretenimento"; (8.0.27) a quadra, o campinho e o cinema ganharam ponto próprio e aqui ficou o boliche
+    quadra: X('Quadra', 'Court', 'Cancha', 'Campo da gioco', 'Terrain de sport'), campo: X('Campinho', 'Local pitch', 'Canchita', 'Campetto', 'Petit terrain'), cine: X('Cinema', 'Cinema', 'Cine', 'Cinema', 'Cinéma') };   // (8.0.27)
   const TX = {
     sair: X('Voltar ao mapa', 'Back to the map', 'Volver al mapa', 'Torna alla mappa', 'Retour à la carte'), fechar: X('Fechar', 'Close', 'Cerrar', 'Chiudi', 'Fermer'), ok: X('Continuar', 'Continue', 'Continuar', 'Continua', 'Continuer'),
     ir: X('Ir', 'Go', 'Ir', 'Vai', 'Y aller'), cancelar: X('Cancelar', 'Cancel', 'Cancelar', 'Annulla', 'Annuler'), fakes: X('{0} fakes', '{0} fakes', '{0} fakes', '{0} fakes', '{0} fakes'),
     semGrana: X('Você não tem fakes suficientes.', 'You don’t have enough fakes.', 'No tienes suficientes fakes.', 'Non hai abbastanza fakes.', 'Tu n’as pas assez de fakes.'),
     irJogo: X('Ir para o dia do jogo', 'Go to match day', 'Ir al día del partido', 'Vai al giorno della partita', 'Aller au jour du match'),
-    irJogoTxt: X('O próximo jogo é em {0}, contra o {1}.\n\nVocê pode ver 1 minuto de anúncio para pular direto para o dia da partida. Dias pulados: {2}.\n\nO jogo vai considerar que você treinou, comeu comida saudável e dormiu cedo em todos os dias pulados.', 'The next match is on {0}, against {1}.\n\nYou can watch a 1-minute ad to skip straight to match day. Days skipped: {2}.\n\nThe game will count every skipped day as trained, healthy meal eaten and early night.', 'El próximo partido es el {0}, contra {1}.\n\nPuedes ver 1 minuto de anuncio para saltar directo al día del partido. Días saltados: {2}.\n\nEl juego va a considerar que entrenaste, comiste sano y dormiste temprano en todos los días saltados.', 'La prossima partita è il {0}, contro il {1}.\n\nPuoi guardare 1 minuto di pubblicità per saltare direttamente al giorno della partita. Giorni saltati: {2}.\n\nIl gioco considererà allenamento fatto, pasto sano e a letto presto in tutti i giorni saltati.', 'Le prochain match est le {0}, contre {1}.\n\nTu peux regarder 1 minute de pub pour passer directement au jour du match. Jours passés : {2}.\n\nLe jeu comptera chaque jour passé comme entraîné, repas sain pris et couché tôt.'),
-    irJogoVer: X('Ver o anúncio (1 min)', 'Watch the ad (1 min)', 'Ver el anuncio (1 min)', 'Guarda la pubblicità (1 min)', 'Regarder la pub (1 min)'),
+    irJogoTxt: X('O próximo jogo é em {0}, contra o {1}. Dias pulados: {2}.\n\nEscolha como pular:\n· 30 s de anúncio: em todos os dias pulados você comeu bem e dormiu cedo, mas não treinou.\n· 1 min de anúncio: além disso, você treinou todo dia.\n\nOs treinos dos dias pulados só aumentam a confiança do técnico. Eles não melhoram as suas habilidades.',
+      'The next match is on {0}, against {1}. Days skipped: {2}.\n\nChoose how to skip:\n· 30 s ad: on every skipped day you ate well and slept early, but did not train.\n· 1 min ad: on top of that, you trained every day.\n\nThe training on skipped days only raises the coach’s confidence. It does not improve your skills.',
+      'El próximo partido es el {0}, contra {1}. Días saltados: {2}.\n\nElige cómo saltar:\n· 30 s de anuncio: en todos los días saltados comiste bien y dormiste temprano, pero no entrenaste.\n· 1 min de anuncio: además, entrenaste todos los días.\n\nLos entrenamientos de los días saltados solo aumentan la confianza del técnico. No mejoran tus habilidades.',
+      'La prossima partita è il {0}, contro {1}. Giorni saltati: {2}.\n\nScegli come saltare:\n· 30 s di pubblicità: in tutti i giorni saltati hai mangiato bene e dormito presto, ma non ti sei allenato.\n· 1 min di pubblicità: in più, ti sei allenato ogni giorno.\n\nGli allenamenti dei giorni saltati aumentano solo la fiducia dell’allenatore. Non migliorano le tue abilità.',
+      'Le prochain match est le {0}, contre {1}. Jours sautés : {2}.\n\nChoisis comment sauter :\n· 30 s de pub : chaque jour sauté, tu as bien mangé et dormi tôt, mais tu ne t’es pas entraîné.\n· 1 min de pub : en plus, tu t’es entraîné tous les jours.\n\nLes entraînements des jours sautés augmentent seulement la confiance du coach. Ils n’améliorent pas tes compétences.'),
+    irJogoVer: X('Ver 1 min de anúncio', 'Watch a 1 min ad', 'Ver 1 min de anuncio', 'Guarda 1 min di pubblicità', 'Regarder 1 min de pub'), irJogoVerS: X('Treinou e comeu todo dia', 'Trained and ate every day', 'Entrenó y comió todos los días', 'Allenato e mangiato ogni giorno', 'Entraîné et mangé chaque jour'),
+    irJogoVer30: X('Ver 30 s de anúncio', 'Watch a 30 s ad', 'Ver 30 s de anuncio', 'Guarda 30 s di pubblicità', 'Regarder 30 s de pub'), irJogoVer30S: X('Só comeu e dormiu', 'Only ate and slept', 'Solo comió y durmió', 'Ha solo mangiato e dormito', 'A seulement mangé et dormi'),
     irJogoAd: X('Assista até o fim para pular para o dia da partida.', 'Watch to the end to skip to match day.', 'Mira hasta el final para saltar al día del partido.', 'Guarda fino alla fine per saltare al giorno della partita.', 'Regarde jusqu’au bout pour passer au jour du match.'),
     irJogoFim: X('Pronto! Indo para o dia do jogo.', 'Done! Heading to match day.', '¡Listo! Vamos al día del partido.', 'Fatto! Si va al giorno della partita.', 'C’est bon ! En route pour le jour du match.'),
     irJogoSem: X('Nenhum anúncio disponível agora. Tente de novo daqui a pouco.', 'No ad available right now. Try again in a bit.', 'No hay anuncios disponibles ahora. Inténtalo en un rato.', 'Nessuna pubblicità disponibile ora. Riprova tra poco.', 'Aucune pub disponible pour l’instant. Réessaie dans un moment.'),
-    irJogoOk: X('Chegou o dia do jogo! Dias pulados: {0}, com treino, comida saudável e sono em dia.\nConfiança do técnico: {1}.', 'Match day is here! Days skipped: {0}, with training, healthy food and sleep all in order.\nCoach’s confidence: {1}.', '¡Llegó el día del partido! Días saltados: {0}, con entrenamiento, comida sana y sueño al día.\nConfianza del técnico: {1}.', 'È arrivato il giorno della partita! Giorni saltati: {0}, con allenamento, cibo sano e sonno in regola.\nFiducia del mister: {1}.', 'C’est le jour du match ! Jours passés : {0}, avec entraînement, repas sains et sommeil à jour.\nConfiance du coach : {1}.'),
+    irJogoOk: X('Chegou o dia do jogo! Dias pulados: {0}, com treino, comida saudável e sono em dia.\nConfiança do técnico: {1}.', 'Match day is here! Days skipped: {0}, with training, healthy food and sleep all in order.\nCoach’s confidence: {1}.', '¡Llegó el día del partido! Días saltados: {0}, con entrenamiento, comida sana y sueño al día.\nConfianza del técnico: {1}.', 'È arrivato il giorno della partita! Giorni saltati: {0}, con allenamento, cibo sano e sonno in regola.\nFiducia dell’allenatore: {1}.', 'C’est le jour du match ! Jours sautés : {0}, avec entraînement, repas sains et sommeil en ordre.\nConfiance du coach : {1}.'),
+    irJogoOk30: X('Chegou o dia do jogo! Dias pulados: {0}, com comida saudável e sono em dia, sem treino.\nConfiança do técnico: {1}.', 'Match day is here! Days skipped: {0}, with healthy food and sleep in order, without training.\nCoach’s confidence: {1}.', '¡Llegó el día del partido! Días saltados: {0}, con comida sana y sueño al día, sin entrenamiento.\nConfianza del técnico: {1}.', 'È arrivato il giorno della partita! Giorni saltati: {0}, con cibo sano e sonno in regola, senza allenamento.\nFiducia dell’allenatore: {1}.', 'C’est le jour du match ! Jours sautés : {0}, avec repas sains et sommeil en ordre, sans entraînement.\nConfiance du coach : {1}.'),
     avancar: X('Avançar para o próximo dia', 'Skip to the next day', 'Avanzar al día siguiente', 'Passa al giorno dopo', 'Passer au jour suivant'),
     avancarQ: X('Ir para casa e dormir até amanhã?', 'Go home and sleep until tomorrow?', '¿Ir a casa y dormir hasta mañana?', 'Andare a casa e dormire fino a domani?', 'Rentrer et dormir jusqu’à demain ?'),
     avancarJogo: X('Hoje tem jogo às {0}. Se você dormir agora, falta ao jogo, perde a confiança do técnico e paga multa. Dormir mesmo assim?', 'There is a match today at {0}. If you sleep now, you miss it, lose the coach’s trust and pay a fine. Sleep anyway?', 'Hoy hay partido a las {0}. Si duermes ahora, faltas al partido, pierdes la confianza del técnico y pagas una multa. ¿Dormir igual?', 'Oggi c’è la partita alle {0}. Se dormi adesso, la salti, perdi la fiducia del mister e paghi una multa. Dormire lo stesso?', 'Il y a match aujourd’hui à {0}. Si tu dors maintenant, tu le rates, tu perds la confiance du coach et tu paies une amende. Dormir quand même ?'),
@@ -227,6 +234,7 @@
     patConf: X('Cancelar o patrocínio da {0}? Você paga {1} fakes de multa agora e o logo sai da sua camisa.', 'Cancel the {0} sponsorship? You pay a {1} fakes penalty now and the logo comes off your shirt.', '¿Cancelar el patrocinio de {0}? Pagas {1} fakes de multa ahora y el logo sale de tu camiseta.', 'Annullare la sponsorizzazione di {0}? Paghi ora {1} fakes di penale e il logo esce dalla tua maglia.', 'Annuler le sponsoring de {0} ? Tu paies {1} fakes de pénalité maintenant et le logo quitte ton maillot.'),
     patConfSim: X('Pagar a multa e cancelar', 'Pay the penalty and cancel', 'Pagar la multa y cancelar', 'Paga la penale e annulla', 'Payer la pénalité et annuler'), patVoltar: X('Voltar', 'Back', 'Volver', 'Indietro', 'Retour'),
     patFeito: X('Patrocínio cancelado. A {0} recebeu a multa de {1} fakes.', 'Sponsorship cancelled. {0} received the {1} fakes penalty.', 'Patrocinio cancelado. {0} recibió la multa de {1} fakes.', 'Sponsorizzazione annullata. {0} ha ricevuto la penale di {1} fakes.', 'Sponsoring annulé. {0} a reçu la pénalité de {1} fakes.'),
+    cineTxt: X('O Herick paga para você ver os filmes (anúncios): 200 fakes no pequeno e 500 no grande.', 'Herick pays you to watch the movies (ads): 200 fakes for the short one and 500 for the long one.', 'Herick te paga por ver las películas (anuncios): 200 fakes la corta y 500 la larga.', 'Herick ti paga per guardare i film (pubblicità): 200 fakes il corto e 500 il lungo.', 'Herick te paie pour regarder les films (pubs) : 200 fakes le court et 500 le long.'),
     patSim: X('Aceitar', 'Accept', 'Aceptar', 'Accetta', 'Accepter'), patNao: X('Recusar', 'Decline', 'Rechazar', 'Rifiuta', 'Refuser'), patLinha: X('Patrocínio: {0}', 'Sponsor: {0}', 'Patrocinio: {0}', 'Sponsor: {0}', 'Sponsor : {0}'),
     // férias
     fer1: X('Férias!', 'Vacation!', '¡Vacaciones!', 'Vacanze!', 'Vacances !'), fer2: X('A temporada acabou. Você tem {0}. Como vão ser as férias?', 'The season is over. You are {0}. How will you spend your vacation?', 'La temporada terminó. Tienes {0}. ¿Cómo serán las vacaciones?', 'La stagione è finita. Hai {0}. Come passerai le vacanze?', 'La saison est finie. Tu as {0}. Comment vas-tu passer tes vacances ?'),
@@ -463,8 +471,10 @@
     const ICONES = { casa: ['....#....', '...###...', '..#####..', '.#######.', '.##...##.', '.##.#.##.', '.##.#.##.', '.........'], ct: ['.........', '.#######.', '.#..#..#.', '.#.###.#.', '.#..#..#.', '.#######.', '.........'], estadio: ['.........', '..#####..', '.#.....#.', '#..###..#', '#..###..#', '.#.....#.', '..#####..'],
       academia: ['.........', '#.......#', '##.....##', '#########', '##.....##', '#.......#', '.........'], rest: ['.#.#..##.', '.#.#..##.', '.###..##.', '..#...##.', '..#....#.', '..#....#.', '..#....#.'], loja: ['.##...##.', '####.####', '#########', '.#######.', '..#####..', '..#####..', '..#####..'],
       salao: ['##....##.', '##...##..', '.##.##...', '..###....', '.##.##...', '#.#..##..', '###...##.'], conc: ['.........', '..#####..', '.#.....#.', '#########', '#########', '.##...##.', '.........'], imob: ['..####...', '.#....#..', '.#....#..', '..####...', '....#....', '....##...', '....###..'],
+      quadra: ['...###...', '.##.#.##.', '.#.###.#.', '#.#####.#', '.#.###.#.', '.##.#.##.', '...###...'], campo: ['#########', '#.......#', '#.#####.#', '#.#...#.#', '#.#...#.#', '#.#...#.#', '#########'], cine: ['#########', '#.#.#.#.#', '#########', '#.......#', '#.......#', '#########', '#.#.#.#.#'],
+      boliche: ['...##....', '..####...', '...##....', '..####...', '.######..', '.######..', '..####...'],
       vila: ['.#######.', '.#.#.#.#.', '.#######.', '.#######.', '.#######.', '.##...##.', '.........'], hosp: ['...###...', '...###...', '#########', '#########', '#########', '...###...', '...###...'], lazer: ['..#####..', '.##.#.##.', '##.###.##', '#.#####.#', '##.###.##', '.##.#.##.', '..#####..'], onibus: ['....#....', '...##....', '..#######', '.########', '..#######', '...##....', '....#....'], pesca: ['.....#...', '....##...', '...#.#...', '..#..#...', '.#####..#', '..###..#.', '...#####.'] };
-    function iconePonto(k) { const c = document.createElement('canvas'); c.width = c.height = 9; const g = c.getContext('2d'), L = ICONES[k] || ICONES.casa; g.fillStyle = '#f4f4ec'; L.forEach((l, y) => { for (let x = 0; x < 9; x++) if (l[x] === '#') g.fillRect(x, y + 1, 1, 1); }); return c.toDataURL(); }
+    function iconePonto(k) { const c = document.createElement('canvas'); c.width = c.height = 9; const g = c.getContext('2d'), L = ICONES[k === 'lazer' ? 'boliche' : k] || ICONES.casa; g.fillStyle = '#f4f4ec'; L.forEach((l, y) => { for (let x = 0; x < 9; x++) if (l[x] === '#') g.fillRect(x, y + 1, 1, 1); }); return c.toDataURL(); }
     // o zoom (1 = a ilha inteira; até 3,2) e o arrasto (a ilha nunca sai da tela)
     function zoomMapa(z) { M.zoom = clamp(z, 1, 3.2); arrastarMapa(0, 0); }
     function arrastarMapa(dx, dy) {
@@ -513,6 +523,8 @@
       if (k === 'vila') return { vis: false };                           // (8.0.3) a rodoviária está no desenho; quem leva é o botão da borda (estadoVila)
       if (k === 'hosp') return { vis: !!M.hosp, aqui, sub: dur(minViagem()) };   // o hospital não fecha
       if (k === 'lazer' && !M.lazer) return { vis: false };            // (8.0.18) sem o lazerMetro.js o ponto some
+      if ((k === 'quadra' || k === 'campo') && !M.lazer) return { vis: false };   // (8.0.27)
+      if (k === 'cine' && !S().cinema) return { vis: false };            // (8.0.27) o cinema da cidadezinha (cinema.js) ainda não chegou
       if (k === 'casa') return { vis: true, aqui, sub: dur(minViagem()) };
       return { vis: true, aqui, off: d.hora >= H_FECHA || d.hora < 6, sub: dur(minViagem()) };
     }
@@ -546,6 +558,7 @@
     // ================================================================ O MAPA (a maquete da cidade grande; o desenho sai da chave do clube)
     // (8.0.0, rodada 3) a maquete viva: UMA malha parada (quadras, prédios, praças, a orla) e UMA malha que mexe (o "enxame": carros,
     // ônibus, motos, gente, passarinhos, barcos, o chafariz, a fumaça, os semáforos e os marcadores), reescrita a cada quadro.
+    const PONTOS_EXTRA = [['quadra', 2], ['campo', 5], ['cine', 4]];   // (8.0.27, pedido do Herick) [ponto, n da quadra decorativa que ele ocupa]
     const PONTOS = ['casa', 'ct', 'estadio', 'academia', 'rest', 'loja', 'salao', 'conc', 'imob', 'vila', 'hosp', 'lazer'];   // (8.0.18) 'lazer' no fim também (atividades e entretenimento: lazerMetro.js)   // (8.0.3) 'hosp' no fim (os outros não mudam de quadra); 'vila' é a rodoviária desenhada (o botão dela fica na borda esquerda)
     function Enxame(A) {
       const itens = []; let nv = 0, pos = null, cor = null, malha = null;
@@ -613,8 +626,9 @@
       const emb = (L) => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
       const alt = emb(quadras.filter(([i, j]) => (i + j) % 2 === 0)), resto = emb(quadras.filter(([i, j]) => (i + j) % 2 === 1));
       const pontos = PONTOS.map((k, n) => ({ k, i: alt[n][0], j: alt[n][1], x: bc(alt[n][0]), z: bc(alt[n][1]) }));
+      for (const [k, n] of PONTOS_EXTRA) { const q = alt[PONTOS.length + n]; if (q) pontos.push({ k, i: q[0], j: q[1], x: bc(q[0]), z: bc(q[1]) }); }   // (8.0.27) a quadra, o campinho e o cinema no lugar da quadra, da obra e do estacionamento
       const tipoDe = {}; pontos.forEach((p) => { tipoDe[p.i + ',' + p.j] = 'ponto'; });
-      ['praca', 'praca', 'quadra', 'feira', 'estac', 'obra', 'torres', 'torres'].forEach((t2, n) => { const q = alt[PONTOS.length + n]; if (q) tipoDe[q[0] + ',' + q[1]] = t2; });
+      ['praca', 'praca', 'quadra', 'feira', 'estac', 'obra', 'torres', 'torres'].forEach((t2, n) => { const q = alt[PONTOS.length + n]; if (q && !tipoDe[q[0] + ',' + q[1]]) tipoDe[q[0] + ',' + q[1]] = t2; });
       ['praca', 'torres', 'escola'].forEach((t2, n) => { tipoDe[resto[n][0] + ',' + resto[n][1]] = t2; });
       const PAL = [['#c9b38c', '#a89068'], ['#b8c4cc', '#8a98a4'], ['#d8a080', '#b07a5a'], ['#a8b89c', '#7e9070'], ['#c8c0d8', '#9a90b0'], ['#e0d4b8', '#b8a888'], ['#d8c0a8', '#a88a70'], ['#e8d0c0', '#b89a88']];
       const TELH = ['#c8552b', '#b8482a', '#8a5a3a', '#5a6a7a', '#a8402a'], LOJA = ['#c8352b', '#2a64b8', '#4f9a3f', '#e8742a', '#7a4fb0', '#3fb7b0', '#f2c230'];
@@ -722,11 +736,32 @@
         // (8.0.18) ATIVIDADES E ENTRETENIMENTO: o prédio roxo do boliche e do cinema (a marquise amarela), a quadra verde com a galera jogando e a tabela de basquete
         lazer: (x, z) => { chao(BS - 0.5, BS - 0.5, '#b8bec6', x, 0.065, z); b(3.8, 1.5, 1.7, '#6a3fa0', x, 0.06, z - 1.35); b(3.9, 0.1, 1.8, '#2a64b8', x, 1.56, z - 1.35); janelas(x, z - 1.35, 3.8, 1.7, 0.5, 1.5, 0.6);
           par(true, 1.3, 0.62, noite ? '#f2e8b0' : '#bfe0f0', x - 0.9, 0.12, z - 0.494, 1, true); b(1.5, 0.28, 0.12, '#f2c230', x + 0.95, 1.06, z - 0.44); for (const sx of [-0.5, 0, 0.5]) cru(0.12, 0.12, 0.02, noite ? '#fff2b0' : '#c8202e', x + 0.95 + sx, 1.14, z - 0.37);
-          chao(3.0, 1.7, '#2a8a4a', x - 0.3, 0.07, z + 1.05); for (const [w, d, dx, dz] of [[3.0, 0.04, 0, -0.85], [3.0, 0.04, 0, 0.85], [0.04, 1.7, -1.5, 0], [0.04, 1.7, 1.5, 0], [0.04, 1.7, 0, 0]]) chao(w, d, '#f4f4f0', x - 0.3 + dx, 0.075, z + 1.05 + dz, true);
-          for (const sx of [-1, 1]) { b(0.05, 0.28, 0.05, '#f4f4f0', x - 0.3 + sx * 1.52, 0.07, z + 0.8); b(0.05, 0.28, 0.05, '#f4f4f0', x - 0.3 + sx * 1.52, 0.07, z + 1.3); b(0.05, 0.05, 0.55, '#f4f4f0', x - 0.3 + sx * 1.52, 0.34, z + 1.05); }
-          b(0.06, 1.0, 0.06, '#c9ced4', x + 1.75, 0.06, z + 1.05); b(0.04, 0.34, 0.46, '#f4f4f0', x + 1.72, 0.9, z + 1.05); b(0.16, 0.02, 0.16, '#e8742a', x + 1.62, 0.92, z + 1.05);
+          // (8.0.27) a quadra da frente virou ponto próprio: aqui ficam o estacionamento e o pino gigante do boliche
+          chao(3.6, 1.6, '#4a4e56', x - 0.1, 0.07, z + 1.05); for (let q = 0; q < 5; q++) chao(0.03, 0.7, '#e8e2c0', x - 1.7 + q * 0.8, 0.072, z + 1.4, true); carrinho(x - 1.3, z + 1.4, false, '#2a64b8'); carrinho(x + 0.3, z + 1.4, false, '#c8202e');
+          b(0.34, 0.5, 0.34, '#f4f4f0', x + 1.6, 1.62, z - 1.3); b(0.24, 0.24, 0.24, '#f4f4f0', x + 1.6, 2.12, z - 1.3); b(0.36, 0.06, 0.36, '#c8202e', x + 1.6, 1.98, z - 1.3);
           arvore(x - 2.0, z - 0.1, 0.9); poste(x + 2.0, z + 2.1);
-          for (let q = 0; q < 4; q++) gentes.push({ tipo: 'vai', x: x - 1.6 + q * 0.45, z: z + 0.75 + (q % 2) * 0.55, ex: true, amp: 1.2, vel: 1.4 + (q % 2) * 0.6, cor: q % 2 ? '#2a64b8' : '#f2c230' }); gentes.push({ tipo: 'fica', x: x - 0.9, z: z - 0.2 }); },   // (8.0.18) os da quadra ficam dentro dela (não passam da trave nem da tabela)
+          gentes.push({ tipo: 'fica', x: x - 0.9, z: z - 0.2 }, { tipo: 'vai', x: x - 1.6, z: z + 0.5, ex: true, amp: 2.8 }); },
+        // (8.0.27, pedido do Herick) A QUADRA (futsal, basquete e tênis): a quadra azul com as traves, a tabela no fundo e o alambrado
+        quadra: (x, z) => { chao(BS - 0.5, BS - 0.5, '#8a8e96', x, 0.065, z); chao(3.9, 2.5, '#2a64b8', x, 0.07, z - 0.2); chao(3.3, 1.9, '#3f7ad0', x, 0.072, z - 0.2);
+          for (const [w, d, dx, dz] of [[3.3, 0.04, 0, -0.95], [3.3, 0.04, 0, 0.95], [0.04, 1.9, -1.65, 0], [0.04, 1.9, 1.65, 0], [0.04, 1.9, 0, 0]]) chao(w, d, '#f4f4f0', x + dx, 0.075, z - 0.2 + dz, true); chao(0.5, 0.5, '#f4f4f0', x, 0.074, z - 0.2, true); chao(0.42, 0.42, '#3f7ad0', x, 0.076, z - 0.2);
+          for (const sx of [-1, 1]) { b(0.05, 0.3, 0.05, '#f4f4f0', x + sx * 1.7, 0.07, z - 0.5); b(0.05, 0.3, 0.05, '#f4f4f0', x + sx * 1.7, 0.07, z + 0.1); b(0.05, 0.05, 0.65, '#f4f4f0', x + sx * 1.7, 0.36, z - 0.2); }
+          b(0.06, 1.1, 0.06, '#c9ced4', x, 0.06, z - 1.52); b(0.5, 0.34, 0.04, '#f4f4f0', x, 0.96, z - 1.48); b(0.18, 0.02, 0.18, '#e8742a', x, 0.98, z - 1.38);
+          for (const [w, d, dx, dz] of [[4.2, 0.03, 0, -1.6], [4.2, 0.03, 0, 1.2], [0.03, 2.8, -2.1, -0.2], [0.03, 2.8, 2.1, -0.2]]) b(w, 0.7, d, '#7a828c', x + dx, 0.06, z + dz);
+          b(1.4, 0.16, 0.34, '#8a5a2b', x + 1.0, 0.06, z + 1.75); arvore(x - 1.9, z + 1.8, 0.9);
+          for (let q = 0; q < 4; q++) gentes.push({ tipo: 'vai', x: x - 1.3 + q * 0.6, z: z - 0.55 + (q % 2) * 0.6, ex: true, amp: 1.1, vel: 1.3 + (q % 2) * 0.6, cor: q % 2 ? '#2a64b8' : '#f2c230' }); },
+        // (8.0.27) O CAMPINHO (várzea e sintético): o gramado com as listras, as traves, a arquibancadinha de madeira e o vestiário
+        campo: (x, z) => { chao(BS - 0.4, BS - 0.4, '#6a9a4a', x, 0.065, z); for (let q = 0; q < 6; q++) chao(0.7, 3.0, q % 2 ? '#4f9a3f' : '#5aa848', x - 1.75 + q * 0.7, 0.068, z - 0.1);
+          for (const [w, d, dx, dz] of [[4.2, 0.05, 0, -1.5], [4.2, 0.05, 0, 1.4], [0.05, 2.9, -2.1, -0.05], [0.05, 2.9, 2.1, -0.05], [0.05, 2.9, 0, -0.05]]) chao(w, d, '#f4f4f0', x + dx, 0.07, z + dz, true); chao(0.6, 0.6, '#f4f4f0', x, 0.069, z - 0.05, true); chao(0.52, 0.52, '#5aa848', x, 0.0705, z - 0.05);
+          for (const sx of [-1, 1]) { b(0.05, 0.34, 0.05, '#f4f4f0', x + sx * 2.14, 0.06, z - 0.4); b(0.05, 0.34, 0.05, '#f4f4f0', x + sx * 2.14, 0.06, z + 0.3); b(0.05, 0.05, 0.75, '#f4f4f0', x + sx * 2.14, 0.38, z - 0.05); }
+          for (let n = 0; n < 3; n++) b(2.6, 0.12, 0.26, '#8a5a2b', x - 0.4, 0.06 + n * 0.14, z + 1.75 + n * 0.12); b(0.9, 0.7, 0.7, '#e8e2d2', x + 1.7, 0.06, z + 1.85); b(1.0, 0.08, 0.8, '#c8552b', x + 1.7, 0.76, z + 1.85);
+          for (const [sx, sz] of [[-1, -1], [1, -1]]) b(0.08, 1.6, 0.08, '#c9ced4', x + sx * 2.3, 0.06, z + sz * 1.7);
+          for (let q = 0; q < 6; q++) gentes.push({ tipo: 'vai', x: x - 1.7 + (q % 3) * 0.6, z: z - 0.9 + Math.floor(q / 3) * 0.9, ex: true, amp: 1.7 + (q % 3) * 0.4, vel: 1.3 + (q % 2) * 0.5, cor: q % 2 ? '#c8202e' : '#f4f4f0' }); },
+        // (8.0.27) O CINEMA: o prédio escuro, a marquise amarela com as lâmpadas, os cartazes e a fila
+        cine: (x, z) => { chao(BS - 0.5, BS - 0.5, '#c8c0b0', x, 0.065, z); b(3.8, 1.9, 2.4, '#2a2a34', x, 0.06, z - 0.8); b(3.9, 0.1, 2.5, '#a8202e', x, 1.96, z - 0.8);
+          b(2.8, 0.42, 0.5, '#f2c230', x, 1.2, z + 0.6); for (let q = 0; q < 9; q++) cru(0.08, 0.08, 0.02, noite ? '#fff2b0' : '#f4f4f0', x - 1.28 + q * 0.32, 1.24, z + 0.86); for (let q = 0; q < 9; q++) cru(0.08, 0.08, 0.02, noite ? '#fff2b0' : '#f4f4f0', x - 1.28 + q * 0.32, 1.52, z + 0.86);
+          par(true, 1.2, 0.9, noite ? '#f2e8b0' : '#bfe0f0', x, 0.06, z + 0.408, 1, true); for (const sx of [-1, 1]) { b(0.6, 0.86, 0.06, '#1c1c22', x + sx * 1.35, 0.14, z + 0.42); cru(0.5, 0.74, 0.02, sx < 0 ? '#3f7ad0' : '#c8352b', x + sx * 1.35, 0.2, z + 0.46); }
+          for (const sx of [-1, 1]) b(0.06, 1.2, 0.06, '#c9ced4', x + sx * 1.35, 0.06, z + 0.85); poste(x + 2.0, z + 2.0); arvore(x - 1.9, z + 1.7, 1.0);
+          for (let q = 0; q < 3; q++) gentes.push({ tipo: 'fica', x: x - 0.3 + q * 0.32, z: z + 1.2 + q * 0.1 }); },
         vila: (x, z) => { chao(BS - 0.5, BS - 0.5, '#56606c', x, 0.065, z); for (let q = 0; q < 3; q++) { chao(0.04, 1.4, '#e8e2c0', x - 1.4 + q * 1.4, 0.068, z + 1.2, true); } b(3.6, 0.1, 1.5, '#3a8a5a', x, 1.3, z - 1.0); for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b(0.1, 1.26, 0.1, '#c9ced4', x + sx * 1.6, 0.06, z - 1.0 + sz * 0.6); b(1.4, 0.5, 0.6, '#f4f0e6', x - 0.8, 0.06, z - 1.2); b(0.5, 0.3, 0.04, '#f2c230', x - 0.8, 0.7, z - 0.9); banco(x + 0.8, z - 1.0, true); banco(x + 1.5, z - 1.0, true);
           for (const [dx, c] of [[-0.7, '#f2c230'], [0.9, '#2a64b8']]) { b(1.3, 0.46, 0.5, c, x + dx, 0.14, z + 1.2); par(true, 1.2, 0.18, noite ? '#f2e8b0' : '#bfe0f0', x + dx, 0.36, z + 1.456, 1, true); b(1.34, 0.06, 0.52, '#f4f4f0', x + dx, 0.6, z + 1.2); for (const s of [-1, 1]) b(0.24, 0.2, 0.54, '#1c1c1f', x + dx + s * 0.4, 0.06, z + 1.2); } gentes.push({ tipo: 'fica', x: x + 0.3, z: z - 0.6 }, { tipo: 'fica', x: x - 0.1, z: z - 0.5 }, { tipo: 'vai', x: x - 1.8, z: z + 0.2, ex: true, amp: 3.4 }); },
       };
@@ -963,12 +998,19 @@
           if (rq !== 0 && rq !== 1) return; M.salaoVar = rq === 0 ? 'bar' : 'sal';
         }
         if (k === 'rest' && M.rests && M.lojas) { if (!(await M.rests.escolher())) return; }   // (8.0.16) os três restaurantes: qual deles
-        if (k === 'lazer' && M.lazer && M.lazer.escolher) {                // (8.0.19, pedido do Herick) as atividades pela HUD: escolhe a atividade (e o jeito de jogar) aqui no mapa, viaja e volta ao mapa
-          const plano = await M.lazer.escolher(aqui ? '' : t(TX.viagem, dur(min), como)); if (!plano || !M.mapa) return;
+        if ((k === 'lazer' || k === 'quadra' || k === 'campo') && M.lazer && M.lazer.escolher) {   // (8.0.19, pedido do Herick) as atividades pela HUD: escolhe a atividade (e o jeito de jogar) aqui no mapa, viaja e volta ao mapa · (8.0.27) cada ponto com as dele
+          const plano = await M.lazer.escolher(aqui ? '' : t(TX.viagem, dur(min), como), k); if (!plano || !M.mapa) return;
           M.junto = null; if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k; } else await api.preto(true, 300);
           gravar(); desmontarHud(); await M.lazer.rodar(plano);
           if (S() && !M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); }   // (se algo saiu errado no meio: o mapa de volta)
           return;
+        }
+        if (k === 'cine') {                                               // (8.0.27, pedido do Herick) o cinema: a mesma sala da cidadezinha (cinema.js), com o Herick pagando mais
+          const r = await card({ tit: t(TX.irQ, T(PT.cine)), txt: (aqui ? '' : t(TX.viagem, dur(min), como) + '\n\n') + T(TX.cineTxt), ops: [{ t: T(aqui ? TX.entrarAqui : TX.ir), pri: true }, { t: T(TX.cancelar) }] }); if (r !== 0) return;
+          M.junto = null; if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k; } else await api.preto(true, 300);
+          gravar(); await fechar(); await api.entrarEm({ nome: 'cinema', x: S().jog.x - 0.4, z: S().jog.z, sai: 0 });
+          const D = S().dentro; if (D && D.nome === 'cinema') D.voltaMetro = () => voltarAoMapa(); else { M.ocupado = false; await abrirMapa(); return; }
+          api.liberar(); return;
         }
         const pc = parCasa(), cp = M.comp, sem = k === 'ct' || k === 'estadio' || k === 'vila';   // (8.0.7) no CT (e no estádio) ninguém de fora entra
         const noTrab = pc && M.junto !== pc.id && M.casaPar && M.casaPar.ausente ? M.casaPar.ausente(pc.id) : null;   // (8.0.15) no trabalho: não dá para levar junto
@@ -1044,10 +1086,11 @@
     //   como um dia certo: treinou (m.treinoDia), comeu saudável (a fome zera), tomou banho e dormiu cedo (22h, acorda às 7h). Os hábitos
     //   são avaliados dia a dia (a confiança do técnico sobe como se ele tivesse feito tudo) e o que é do dia novo (a renda dos imóveis,
     //   o patrocínio) roda em cada um. Sem anúncio disponível, nada muda.
-    function diaCerto() {
+    function diaCerto(semTreino) {                                       // (8.0.27) semTreino: o pulo de 30 s (comeu e dormiu, não treinou)
       const d = dd(), m = mt(), sb = SB();
-      m.treinoDia = d.dia; m.treinoCont = d.dia; d.ultFisico = d.ativoDia = d.dia; d.comeuSaudavelDia = d.comeuDia = d.dia; d.fome = 0; d.diasSemComer = 0; d.precisaBanho = false;
-      try { if (sb && sb.diaPerfeito) sb.diaPerfeito(); } catch (e) { /* sem o clube */ }
+      if (!semTreino) { m.treinoDia = d.dia; m.treinoCont = d.dia; d.ultFisico = d.ativoDia = d.dia; }
+      d.comeuSaudavelDia = d.comeuDia = d.dia; d.fome = 0; d.diasSemComer = 0; d.precisaBanho = false;
+      try { if (sb && sb.diaPerfeito) sb.diaPerfeito(!semTreino); } catch (e) { /* sem o clube */ }
       if (d.hora < 22 && d.hora >= 4) passar(22 - d.hora);
       dormirAgora(true); if (d.sono) d.sono.ok = true;
       try { if (sb && sb.fecharHabitos) sb.fecharHabitos(); } catch (e) { /* sem o clube */ }
@@ -1057,16 +1100,17 @@
       const d = dd(), I = info(), J = I && I.jogo; if (!J || J.dia <= d.dia || I.ferias) return; M.ocupado = true;
       try {
         const n = J.dia - d.dia, quando = typeof Calendario !== 'undefined' ? Calendario.comAno(d, J.dia) : String(J.dia);
-        const r = await card({ tit: T(TX.irJogo), txt: t(TX.irJogoTxt, quando, J.adv, n) + avisoTV(J.dia), ops: [{ t: T(TX.irJogoVer), pri: true }, { t: T(TX.cancelar) }] });
-        if (r !== 0) return;
-        let ok = false; try { ok = await Anuncios.filme(60, { nome: 'pular-para-o-jogo', tit: T(TX.irJogo), txt: T(TX.irJogoAd), fim: T(TX.irJogoFim) }); } catch (e) { console.warn('[Metrópole] anúncio:', e); }
+        // (8.0.27, pedido do Herick) duas opções: 30 s (comeu e dormiu nos dias pulados) ou 1 min (também treinou: só a confiança do técnico sobe)
+        const r = await card({ tit: T(TX.irJogo), txt: t(TX.irJogoTxt, quando, J.adv, n) + avisoTV(J.dia), ops: [{ t: T(TX.irJogoVer30), sub: T(TX.irJogoVer30S) }, { t: T(TX.irJogoVer), sub: T(TX.irJogoVerS), pri: true }, { t: T(TX.cancelar) }] });
+        if (r !== 0 && r !== 1) return; const curto = r === 0, seg = curto ? 30 : 60;
+        let ok = false; try { ok = await Anuncios.filme(seg, { nome: 'pular-para-o-jogo-' + seg, tit: T(TX.irJogo), txt: T(TX.irJogoAd), fim: T(TX.irJogoFim) }); } catch (e) { console.warn('[Metrópole] anúncio:', e); }
         if (!ok || !S() || !S().dados) { await avisoCard(T(TX.irJogoSem), T(TX.irJogo)); return; }
         await api.preto(true, 500); M.junto = null;
-        const dia0 = dd().dia; let voltas = 0; while (dd().dia < J.dia && voltas++ < 90) diaCerto(); const pulados = dd().dia - dia0;
+        const dia0 = dd().dia; let voltas = 0; while (dd().dia < J.dia && voltas++ < 90) diaCerto(curto); const pulados = dd().dia - dia0;
         let conf = (info() || {}).conf | 0; try { const sb = SB(); if (sb && sb.fecharHabitos) conf = sb.fecharHabitos() | 0; } catch (e) { /* nada */ }
         gravar(); M.infoCache = info(); pintarHud(); await api.esperar(350);
         if (M.mapa) { await fechar(); M.ocupado = false; await abrirMapa(); M.ocupado = true; } else await api.preto(false, 500);
-        await avisoCard(t(TX.irJogoOk, pulados, conf), T(TX.irJogo));
+        await avisoCard(t(curto ? TX.irJogoOk30 : TX.irJogoOk, pulados, conf), T(TX.irJogo));
       } finally { M.ocupado = false; }
     }
 
@@ -1554,8 +1598,8 @@
       if (!m.graoVisto) { m.graoVisto = 1; gravar(); await avisoCard(T(TX.graoOk)); }
     }
     // (8.0.24, pedido do Herick) o banho no CT: o chuveiro livre, a cena no boxe (ctVida.banhoJog); ocupados, avisa
-    async function banhoCT() {
-      let r = null; try { r = M.ctV && M.ctV.banhoJog ? await M.ctV.banhoJog() : null; } catch (e) { console.warn('[Metrópole] banho no CT:', e); r = null; }
+    async function banhoCT(e) {
+      let r = null; try { r = M.ctV && M.ctV.banhoJog ? await M.ctV.banhoJog(e) : null; } catch (e) { console.warn('[Metrópole] banho no CT:', e); r = null; }
       if (r === 'ocupado') return avisoCard(T(M.ctV._V && M.ctV._V.est && M.ctV._V.est.filter((q) => q.tipo === 'banho').length > 1 ? TX.chuvOcup : TX.chuvOcup1));
       if (!r) return banho();
       dd().precisaBanho = false; gravar(); await avisoCard(T(TX.banhoOk));
@@ -1909,7 +1953,7 @@
       k.quadro(B, 'N', s * (L - 0.75 - (nE - 1) * 0.6), 2.3, Math.max(1.4, nE * 1.2), 0.38, (g, w, h) => { pxl(g, c1, 0, 0, w, h); for (let i = 0; i * h < w; i++) escudo(g, 2 + i * h * 1.6, 2, h - 4, h - 4); }, { ppm: 40 });
       { const zr = (z0 + rd + 0.3 - 1.6) / 2; bx(0.4, 0.9, 1.8, '#3a3a40', x0 + 0.25, 0, zr); for (let i = 0; i < 5; i++) { if (i !== 2) { bx(0.3, 0.12, 0.12, '#1c1c1f', x0 + 0.3, 0.94, zr - 0.7 + i * 0.35); bx(0.1, 0.18, 0.18, i % 2 ? c1 : '#56606c', x0 + 0.3, 0.92, zr - 0.78 + i * 0.35); } bx(0.1, 0.16, 0.16, i % 2 ? '#56606c' : c1, x0 + 0.3, 0.46, zr - 0.7 + i * 0.35); } bq(x0 + 0.25, zr, 0.42, 1.82);
         if (P >= 2) k.quadro(B, ld('O'), zr, 1.75, 1.8, 0.9, (g, w, h) => { pxl(g, '#bcd4e0', 0, 0, w, h); for (let i = 0; i < 4; i++) pxl(g, '#e4f0f6', 6 + i * 14, 3, 3, h - 6); }, { moldura: '#c9ced4', ppm: 30 }); }
-      { const sx2 = x0 + 1.8, sz = -2.5; bx(0.5, 0.42, 1.5, '#2a2a2e', sx2, 0, sz); bx(0.44, 0.08, 1.4, c1, sx2, 0.42, sz); for (const d2 of [-0.5, 0.5]) bx(0.06, 1.2, 0.06, '#c9ced4', sx2 + d2, 0, sz - 0.5); bq(sx2, sz, 1.6, 1.5); }   // (8.0.24) a barra e o par do meio do rack de halteres são peças soltas: o ctVida monta (o treino de verdade)
+      { const sx2 = x0 + 1.8, sz = -2.5; bx(0.5, 0.42, 1.5, '#2a2a2e', sx2, 0, sz); bx(0.44, 0.08, 1.4, c1, sx2, 0.42, sz); for (const d2 of [-0.5, 0.5]) bx(0.06, 1.2, 0.06, '#c9ced4', sx2 + d2, 0, sz - 0.5); bq(sx2, sz, 1.2, 1.5); }   // (8.0.27) o bloqueio do supino era 1,6 m de largura e pegava o lugar da rosca na frente do rack (o jogador ficava preso): agora 1,2 m, só o banco e os pés da barra   // (8.0.24) a barra e o par do meio do rack de halteres são peças soltas: o ctVida monta (o treino de verdade)
       { const bxx = L - 2.6, bz = -2.3; bx(0.3, 0.6, 1.0, '#2a2a2e', bxx, 0, bz); bx(0.5, 0.5, 0.08, '#1c1c1f', bxx, 0.1, bz + 0.4); bx(0.06, 0.6, 0.06, '#c9ced4', bxx, 0.6, bz - 0.3); bx(0.4, 0.05, 0.05, '#1c1c1f', bxx, 1.2, bz - 0.3); bx(0.26, 0.08, 0.3, c1, bxx, 0.86, bz + 0.2); bq(bxx, bz, 0.5, 1.0); }
       if (P >= 1) for (let i = 0; i < 4; i++) { const kx = x0 + 0.55 + i * 0.26; bx(0.18, 0.16, 0.18, i % 2 ? c1 : '#3a3a40', kx, 0, -1.55); bx(0.1, 0.06, 0.04, '#1c1c1f', kx, 0.16, -1.55); }
       if (P >= 2) { const lx = L - 2.2, lz = z0 + rd + 1.1; bx(0.9, 0.3, 1.6, '#3a3a40', lx, 0, lz); bx(0.6, 0.1, 0.7, c1, lx, 0.5, lz + 0.35); bx(0.6, 0.5, 0.1, c1, lx, 0.6, lz + 0.72); bx(0.7, 0.6, 0.08, '#56606c', lx, 0.4, lz - 0.55); for (const d2 of [-0.36, 0.36]) bx(0.08, 0.3, 0.3, '#1c1c1f', lx + d2, 0.55, lz - 0.6); bq(lx, lz, 0.92, 1.62); }
@@ -1925,7 +1969,7 @@
       { const px = L + 0.3, pz = -2.7; bx(0.5, 0.85, 1.2, '#e8eef2', px, 0, pz); bx(0.54, 0.05, 1.24, '#c9ced4', px, 0.85, pz); for (const dz of [-0.3, 0.3]) { bx(0.3, 0.04, 0.3, '#f4f4f0', px, 0.88, pz + dz); bx(0.04, 0.16, 0.04, '#c9ced4', px - 0.18, 0.9, pz + dz); } bx(0.04, 0.32, 1.2, '#dfe6ec', px - 0.22, 0.88, pz); bx(0.1, 0.95, 1.3, PA, L, 1.18, pz); bx(0.12, 0.05, 1.34, FR, L, 2.13, pz); bx(0.04, 0.8, 1.1, '#bcd4e0', px - 0.2, 1.2, pz); bx(0.05, 0.84, 1.14, '#c9ced4', px - 0.23, 1.18, pz); bq(px, pz, 0.52, 1.24); }   // a pia dupla com o espelho (na meia parede da academia)
       if (P >= 2) { const mx = L + 0.85, mz = z0 + 2.9; bx(0.7, 0.72, 1.8, '#3a4a5a', mx, 0, mz); bx(0.66, 0.06, 1.76, '#f4f4f0', mx, 0.72, mz); bx(0.4, 0.06, 0.3, '#f4f4f0', mx, 0.78, mz - 0.7); bq(mx, mz, 0.72, 1.82); }
       if (P >= 3) { const bxx = -2.3, bz = z0 + 3.4; bx(1.5, 0.6, 0.8, '#f4f4f0', bxx, 0, bz); bx(1.36, 0.02, 0.66, '#7ab8e8', bxx, 0.56, bz); for (let i = 0; i < 4; i++) bx(0.1, 0.06, 0.1, '#e8f4fa', bxx - 0.5 + i * 0.32, 0.57, bz - 0.15 + (i % 2) * 0.25); bq(bxx, bz, 1.52, 0.82); }
-      B.ac(s * -1.75, -2.85, 0.9, TX.banho, banhoCT); if (nCh > 1) B.ac(s * -2.95, -2.85, 0.9, TX.banho, banhoCT);   // (8.0.24) os dois chuveiros
+      if (!M.ctV) { B.ac(s * -1.75, -2.85, 0.9, TX.banho, banhoCT); if (nCh > 1) B.ac(s * -2.95, -2.85, 0.9, TX.banho, banhoCT); }   // (8.0.24) os dois chuveiros · (8.0.27) com o ctVida cada chuveiro tem o rótulo dele (livre ou ocupado)
 
       // ================================ O REFEITÓRIO (sudoeste): a geladeira, o balcão do bufê com a vitrine, o quadro do cardápio, as mesas
       dc({ x: (x0 + L) / 2, y: 0.012, z: (1.2 + z1) / 2, w: L - x0 - 0.1, h: z1 - 1.2 - 0.1, ry: 0, plano: 'h', ppm: 8, d: (g, w, h) => { pxl(g, nt('#e8e4da'), 0, 0, w, h); const xd = nt(k.mistura(forte, '#e8e4da', 0.3)); for (let y = 0; y < h; y += 8) for (let x = (y / 8) % 2 ? 0 : 8; x < w; x += 16) pxl(g, xd, x, y, 8, 8); } });
@@ -2348,7 +2392,7 @@
     try { Fases.carregar('lazerMetro').then((lm) => { if (lm && lm.criar) { M.lazer = lm.criar({ api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, receber, hh, sala, pronto, pxl, PISO, K, fechar, irPara, acao, emPe, sentarEm, semDe, raiz, avisoTV, poseNada, esconderJog, legenda, abrirMapa, pagar, semGrana, desmontarHud, fundoCena });   /* (8.0.21) desmontarHud e fundoCena: o basquete */ M.rotChave = ''; if (M.mapa) pintarHud(); } }, (e) => console.warn('[Metrópole] lazerMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lazerMetro.js:', e); }
     try { Fases.carregar('salaoMetro').then((sm) => { if (sm && sm.criar) M.salao = sm.criar({ api, M, T, t, dd, mt, card, pagar, gravar, raiz, NORTE, SUL, parCasa, apPar }); }, (e) => console.warn('[Metrópole] salaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os salões:', e); }
     // (8.0.6) a vida dentro do CT (ctVida.js): os colegas, as falas, a sala de troféus e o refeitório com a cena de comer
-    try { Fases.carregar('ctVida').then((cv) => { if (cv && cv.criar) M.ctV = cv.criar({ api, M, T, t, fx, dd, card, avisoCard, comerNome: (nome, sd, en) => comer(nome, sd, en), SB, info, Fases, acao, K, FALAS: FALAS_COLEGA, fallbackCardapio: (p) => cardapioCT(p), treinoGeral: () => treinoFisico(0, { k: 0.6, h: 1.25 }) }); }, (e) => console.warn('[Metrópole] ctVida.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a vida no CT:', e); }
+    try { Fases.carregar('ctVida').then((cv) => { if (cv && cv.criar) M.ctV = cv.criar({ api, M, T, t, fx, dd, card, avisoCard, comerNome: (nome, sd, en) => comer(nome, sd, en), SB, info, Fases, acao, K, FALAS: FALAS_COLEGA, fallbackCardapio: (p) => cardapioCT(p), treinoGeral: () => treinoFisico(0, { k: 0.6, h: 1.25 }), banho: (e) => banhoCT(e) }); }, (e) => console.warn('[Metrópole] ctVida.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a vida no CT:', e); }
     try { Fases.carregar('hospitalMetro').then((hm) => { if (hm && hm.criar) M.hosp = hm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, semGrana, passar, gravar, sala, pronto, pxl, PISO, K, fechar, info }); }, (e) => console.warn('[Metrópole] hospitalMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o hospital:', e); }
     function limpar() { try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.lazer) M.lazer.limpar(); } catch (e) { /* nada */ } try { if (M.acad) M.acad.saiu(); } catch (e) { /* nada */ } try { if (M.rests) M.rests.saiu(); } catch (e) { /* nada */ } try { if (M.roupas) M.roupas.saiu(); } catch (e) { /* nada */ } try { if (M.salao) M.salao.saiu(); } catch (e) { /* nada */ } try { if (M.comp) M.comp.sairLugar(); } catch (e) { /* nada */ } M.junto = null; try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }   // (8.0.18) M.lazer: o complexo de atividades
     function devMudou() { M.erro = false; M.tLento = 0; }

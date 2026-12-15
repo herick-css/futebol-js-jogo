@@ -31,6 +31,7 @@
   const rnd = (a, b) => a + Math.random() * (b - a), pick = (L) => L[Math.floor(Math.random() * L.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const TX = {
+    ocupado: X('Ocupado', 'In use', 'Ocupado', 'Occupato', 'Occupé'), banhoL: X('Tomar banho', 'Take a shower', 'Ducharse', 'Fare la doccia', 'Prendre une douche'),   // (8.0.27)
     acadGeral: X('Academia do CT', 'Club gym', 'Gimnasio del club', 'Palestra del club', 'Salle du club'),
     falar: X('Falar com {0}', 'Talk to {0}', 'Hablar con {0}', 'Parla con {0}', 'Parler à {0}'),
     resenha: X('Entrar na resenha', 'Join the chat', 'Unirse a la charla', 'Unisciti alla chiacchierata', 'Rejoindre la discussion'),
@@ -588,9 +589,9 @@
       const Gt = V.gotas; if (Gt) { for (const d of Gt.drops) if (d.parent) d.parent.remove(d); if (Gt.drops[0]) Gt.drops[0].geometry.dispose(); V.gotas = null; }
       try { toalhaJog(false); } catch (e) { /* sem jogador */ }
     }
-    async function banhoJog() {
+    async function banhoJog(eSel) {
       if (!V.R || !V.pl) return null; const sx = S(), J = sx.jog, chs = V.est.filter((e) => e.tipo === 'banho'); if (!chs.length) return null;
-      const dAp = (e) => Math.hypot(wx(e.ap[0]) - J.x, e.ap[1] - J.z), L = chs.filter((e) => !e.dono).sort((a, b) => dAp(a) - dAp(b));
+      const dAp = (e) => Math.hypot(wx(e.ap[0]) - J.x, e.ap[1] - J.z), L = (eSel ? [eSel] : chs).filter((e) => !e.dono).sort((a, b) => dAp(a) - dAp(b));   // (8.0.27) o chuveiro escolhido (ocupado: não entra)
       if (!L.length) return 'ocupado';
       const e = L[0], xm = wx(e.pos[0]), zm = e.pos[1], pf0 = J.poseFn; e.dono = JOG;
       try {
@@ -619,7 +620,7 @@
     function montarAcademia() {
       const p = V.pl, Q = {}, ms = (V.acadM = []), mk = (fn) => { const G = new api.Geo(); fn(G); const m = G.malha(api.MAT); V.R.grupo.add(m); ms.push(m); return m; };
       const cam = (px, py, pz, tx, ty, tz) => ({ px: wx(px), py, pz, tx: wx(tx), ty, tz });
-      const e0 = p.esteiras[0]; Q.esteira = { tipo: 'esteira', x: wx(e0[0]), z: e0[1], y: 0.22, yaw: NORTE, ap: { x: wx(e0[0]), z: e0[1] + 1.35 }, est: 'esteira0', livres: ['esteira1'], cam: cam(e0[0] - 0.9, 3.0, e0[1] + 3.4, e0[0] - 0.05, 0.85, e0[1] - 0.1) };   // (a esteira do lado fica vazia na cena)
+      p.esteiras.forEach((e0, i) => { Q[i ? 'esteira' + i : 'esteira'] = { tipo: 'esteira', x: wx(e0[0]), z: e0[1], y: 0.22, yaw: NORTE, ap: { x: wx(e0[0]), z: e0[1] + 1.35 }, est: 'esteira' + i, cam: cam(e0[0] - 0.9, 3.0, e0[1] + 3.4, e0[0] - 0.05, 0.85, e0[1] - 0.1) }; });   // (8.0.27) todas as esteiras (cada uma com o rótulo dela; ocupada, não deixa)
       const bk = p.bike; Q.bicicleta = { tipo: 'bicicleta', x: wx(bk[0]), z: bk[1] + 0.2, h: 0.94, yaw: NORTE, guidao: { y: 1.2, z: bk[1] - 0.3 }, ap: { x: wx(bk[0] + 0.72), z: bk[1] + 0.3 }, est: 'bike', cam: cam(bk[0] + 2.2, 2.8, bk[1] - 2.3, bk[0] - 0.1, 0.85, bk[1] + 0.15) };   // (da frente e do lado leste, entre a bicicleta e a parede do vestiário)
       if (p.sup) {
         const [sx, sz] = p.sup, rack = { x: wx(sx), y: 1.175, z: sz - 0.5 };
@@ -629,10 +630,12 @@
       }
       const [rx, rz] = p.rack, base = [{ x: wx(rx + 0.05), y: 0.96, z: rz - 0.12 }, { x: wx(rx + 0.05), y: 0.96, z: rz + 0.12 }];
       const halt = base.map((b) => { const m = mk((G) => { G.box(0.05, 0.05, 0.3, '#c9ced4', 0, 0, 0); for (const k of [-1, 1]) G.box(0.12, 0.12, 0.07, '#1c1c1f', 0, 0, k * 0.15); }); m.position.set(b.x, b.y, b.z); m.rotation.y = Math.PI / 2; return m; });
-      Q.rosca = { tipo: 'rosca', x: wx(rx + 0.85), z: rz, yaw: fy(LESTE), halt, base, ap: { x: wx(rx + 1.4), z: rz }, yawSai: fy(LESTE), est: 'rack', cam: cam(rx + 2.7, 1.9, rz - 1.7, rx + 0.8, 1.0, rz - 0.05) };   // (do nordeste: o suporte do supino fica fora da linha)
+      Q.rosca = { tipo: 'rosca', x: wx(rx + 0.85), z: rz, yaw: fy(LESTE), halt, base, ap: { x: wx(rx + 0.85), z: rz - 1.15 }, yawSai: fy(LESTE), est: 'rack',   /* (8.0.27) chega e sai pelo norte: pelo leste caía dentro do supino */ cam: cam(rx + 2.7, 1.9, rz - 1.7, rx + 0.8, 1.0, rz - 0.05) };   // (do nordeste: o suporte do supino fica fora da linha)
       if (p.tapetes) { const mx = p.x0 + 2.2, mz = p.z0 + 1.2; Q.abdominal = { tipo: 'abdominal', x: wx(mx), y: 0.016, z: mz - 0.05, yaw: SUL, ap: { x: wx(mx), z: mz + 1.1 }, cam: cam(mx + 0.4, 2.8, mz + 2.6, mx, 0.3, mz - 0.25) }; }
       V.acad = Q; V.fnAcad = {}; for (const tp in Q) V.fnAcad[tp] = C.acao(() => treinoAcad(tp));
     }
+    // (8.0.27) o aparelho está com um colega (a estação dele tem dono que não é o jogador)? A esteira também olha se tem alguém em cima
+    function ocupadoAcad(q) { const e = q.est && V.est.find((x) => x.k === q.est); return !!(e && e.dono && e.dono !== JOG); }
     function desmontarAcademia() { for (const m of V.acadM || []) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); } V.acadM = []; V.acad = null; V.fnAcad = null; }
     // durante o treino, quem passa perto da câmera, na frente dela ou colado nele some até sair dali (o mesmo da Pulso)
     function esconderCol(c, some) { const A = c.A, ms = S().meus; c.oculto = some; if (ms) { if (some) ms.delete(A.m); else ms.add(A.m); } A.m.raiz.visible = !some; if (A.blob) A.blob.visible = !some; }
@@ -655,13 +658,17 @@
     async function treinoAcad(tp) {
       const q = V.acad && V.acad[tp], AC = C.M && C.M.acad; if (!q) return;
       if (!AC || !AC.treinarFora) { if (C.treinoGeral) await C.treinoGeral(); return; }
-      const J = S().jog; await andarJog(q.ap.x, q.ap.z, 1.9); const es = [], solta = () => { for (const e of es) if (e.dono === JOG) e.dono = null; es.length = 0; };
-      try { await AC.treinarFora(tp, q, { R: V.R, k: 0.6, h: 0.75, cam: q.cam, antes: () => { V.camTreino = q.cam; for (const k of [q.est].concat(q.livres || [])) { const e = k && liberarEst(k); if (e) es.push(e); } J.x = q.x; J.z = q.z; limparQuadroCT(); }, depois: () => { V.camTreino = null; limparQuadroCT(); solta(); } }); } finally { V.camTreino = null; limparQuadroCT(); solta(); }
+      if (ocupadoAcad(q)) return;                                        // (8.0.27, pedido do Herick) alguém usando o aparelho: espera ele terminar
+      const J = S().jog; await andarJog(q.ap.x, q.ap.z, 1.9); if (ocupadoAcad(q)) return; const es = [], solta = () => { for (const e of es) if (e.dono === JOG) e.dono = null; es.length = 0; };
+      try { await AC.treinarFora(q.tipo, q, { R: V.R, k: 0.6, h: 0.75, cam: q.cam, antes: () => { V.camTreino = q.cam; { const e = q.est && V.est.find((x) => x.k === q.est); if (e && !e.dono) { e.dono = JOG; es.push(e); } } J.x = q.x; J.z = q.z; limparQuadroCT(); }, depois: () => { V.camTreino = null; limparQuadroCT(); solta(); } }); } finally { V.camTreino = null; limparQuadroCT(); solta(); }
     }
     function alvosAcad(v) {
       const Q = V.acad, AC = C.M && C.M.acad; if (!Q) return; const J = S().jog;
       if (!AC || !AC.rotuloFora) { if (J.z < -1.2 && Math.abs(J.x - wx(V.pl.x0 + 2)) < 3.5) v.push({ x: wx(V.pl.L - 1.2), z: V.pl.z0 + 2.7, r: 1.6, y: 2.0, txt: T(TX.acadGeral), fn: V.fnGeral || (V.fnGeral = C.acao(() => C.treinoGeral && C.treinoGeral())) }); return; }
-      for (const tp in Q) { const q = Q[tp]; if (Math.abs(J.x - q.ap.x) > 1.6 || Math.abs(J.z - q.ap.z) > 1.6) continue; v.push({ x: q.ap.x, z: q.ap.z, r: 1.0, y: 2.0, txt: AC.rotuloFora(tp), fn: V.fnAcad[tp], pri: true }); }
+      for (const tp in Q) { const q = Q[tp]; if (Math.abs(J.x - q.ap.x) > 1.6 || Math.abs(J.z - q.ap.z) > 1.6) continue; const oc = ocupadoAcad(q); v.push({ x: q.ap.x, z: q.ap.z, r: 1.0, y: 2.0, txt: oc ? AC.rotuloFora(q.tipo).split(' · ')[0] + ' · ' + T(TX.ocupado) : AC.rotuloFora(q.tipo), fn: oc ? V.fnNada || (V.fnNada = async () => {}) : V.fnAcad[tp], pri: !oc }); }
+      // (8.0.27) os chuveiros: cada um com o rótulo dele (ocupado quando um colega está lá)
+      for (const e of V.est) { if (e.tipo !== 'banho') continue; const ax = wx(e.ap[0]), az = e.ap[1]; if (Math.abs(J.x - ax) > 1.6 || Math.abs(J.z - az) > 1.6) continue; const oc = !!e.dono && e.dono !== JOG;
+        v.push({ x: ax, z: az, r: 0.9, y: 2.0, txt: oc ? T(TX.banhoL) + ' · ' + T(TX.ocupado) : T(TX.banhoL), fn: oc ? V.fnNada || (V.fnNada = async () => {}) : (e.fnB || (e.fnB = C.acao(() => (C.banho ? C.banho(e) : banhoJog(e))))) }); }
     }
 
     // ================================================================ ENTRAR E SAIR

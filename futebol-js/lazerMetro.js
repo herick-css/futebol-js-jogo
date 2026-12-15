@@ -56,6 +56,8 @@
     lugar: X('Atividades e entretenimento', 'Activities and entertainment', 'Actividades y entretenimiento', 'Attività e intrattenimento', 'Activités et divertissement'),
     recep: X('Falar com a recepção', 'Talk to the front desk', 'Hablar con la recepción', 'Parla con la reception', 'Parler à l’accueil'),
     recepNome: X('Kátia, da recepção', 'Kátia, front desk', 'Kátia, de la recepción', 'Kátia, della reception', 'Kátia, de l’accueil'),
+    quadraT: X('Quadra: futsal, basquete e tênis', 'Court: futsal, basketball and tennis', 'Cancha: fútbol sala, básquet y tenis', 'Campo: calcio a 5, basket e tennis', 'Terrain : futsal, basket et tennis'),
+    campoT: X('Campinho: sintético e várzea', 'Local pitch: turf and Sunday league', 'Canchita: sintética y potrero', 'Campetto: sintetico e amatoriale', 'Petit terrain : synthétique et amateur'),
     oQue: X('O que você quer fazer?', 'What do you want to do?', '¿Qué quieres hacer?', 'Cosa vuoi fare?', 'Que veux-tu faire ?'),
     futsal: X('Futsal', 'Futsal', 'Fútbol sala', 'Calcio a 5', 'Futsal'), sintetico: X('Campo sintético', 'Turf pitch', 'Cancha sintética', 'Campo sintetico', 'Terrain synthétique'), varzea: X('Campo de várzea', 'Sunday league pitch', 'Potrero', 'Campetto', 'Terrain vague'),   // (8.0.18) 'Sintético' e 'Várzea' já são chaves do livre.js e do fase2.js, com outra tradução
     futsalS: X('Quadra, 6 contra 6', 'Court, 6 vs 6', 'Cancha, 6 contra 6', 'Campo coperto, 6 contro 6', 'Terrain, 6 contre 6'),
@@ -515,9 +517,29 @@
     // (8.0.19, pedido do Herick) A ESCOLHA PELA HUD: tocar no ponto do mapa já abre a lista das atividades (e o jeito de jogar) e só
     //   depois viaja. Nada de saguão com portas. escolher() roda no mapa e devolve o plano (ou null: cancelou, nada de viagem);
     //   rodar(plano) roda depois da viagem (a tela preta) e termina de volta no mapa, com o resultado por cima dele.
-    async function escolher(txtViagem) {
+    async function escolher(txtViagem, grupo) {
       const h = dd().hora; if (h >= H_FECHA || h < H_ABRE) { await C.avisoCard(T(TX.fechadoAgora), T(TX.lugar)); return null; }
       const hoje = temJogoHoje(), sub = (k) => (hoje ? T(TX.jogoHojeC) : T(TX[k])), bol = M.bol || null;
+      // (8.0.27, pedido do Herick) cada ponto do mapa com as atividades dele: a QUADRA (futsal, basquete, tênis), o CAMPINHO (sintético,
+      //   várzea) e o prédio do BOLICHE. O cinema ganhou ponto próprio (a sala do cinema.js) e saiu daqui.
+      const txtG = txtViagem ? tt(TX.oQueViagem, txtViagem) : T(TX.oQueAqui);
+      if (grupo === 'quadra') {
+        const r = await C.card({ tit: T(TX.quadraT), txt: txtG, ops: [{ t: T(TX.futsal), sub: sub('futsalS'), off: hoje }, { t: T(TX.basquete), sub: sub('basqueteS'), off: hoje }, { t: T(TX.tenis), sub: T(TX.embreve), off: true }, { t: T(TX.cancelar) }] });
+        if (r === 0) return planoPelada('futsal');
+        if (r === 1) { const tb = await modoBq(); return tb ? planoPelada(tb) : null; }
+        return null;
+      }
+      if (grupo === 'campo') {
+        const r = await C.card({ tit: T(TX.campoT), txt: txtG, ops: [{ t: T(TX.sintetico), sub: sub('sinteticoS'), off: hoje }, { t: T(TX.varzea), sub: sub('varzeaS'), off: hoje }, { t: T(TX.cancelar) }] });
+        if (r === 0) return planoPelada('sintetico'); if (r === 1) return planoPelada('varzea');
+        return null;
+      }
+      if (grupo === 'lazer') {
+        if (!bol) { await C.avisoCard(T(TX.embreve), T(TX.boliche)); return null; }
+        if (hoje) { await C.avisoCard(T(TX.jogoHoje), T(TX.boliche)); return null; }
+        const r = await C.card({ tit: T(TX.boliche), txt: txtG + '\n\n' + T(TX.bolicheS), ops: [{ t: T(TX.boliche), sub: T(TX.bolicheS), pri: true }, { t: T(TX.cancelar) }] }); if (r !== 0) return null;
+        const pl = await bol.escolher(); return pl ? Object.assign({ tipo: 'boliche' }, pl) : null;
+      }
       const ops = [{ t: T(TX.futsal), sub: sub('futsalS'), off: hoje }, { t: T(TX.sintetico), sub: sub('sinteticoS'), off: hoje }, { t: T(TX.varzea), sub: sub('varzeaS'), off: hoje },
         { t: T(TX.boliche), sub: !bol ? T(TX.embreve) : hoje ? T(TX.jogoHojeC) : T(TX.bolicheS), off: !bol || hoje }, { t: T(TX.cinema), sub: T(TX.cinemaS) }, { t: T(TX.tenis), sub: T(TX.embreve), off: true }, { t: T(TX.basquete), sub: sub('basqueteS'), off: hoje }, { t: T(TX.cancelar) }];   // (8.0.21) o basquete abriu
       const r = await C.card({ tit: T(TX.lugar), txt: txtViagem ? tt(TX.oQueViagem, txtViagem) : T(TX.oQueAqui), ops });

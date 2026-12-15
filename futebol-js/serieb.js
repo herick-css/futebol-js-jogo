@@ -3840,7 +3840,7 @@
       },
       // (8.0.6) "Ir para o dia do jogo" (metropole.js): o dia pulado conta como treino e comida saudável feitos; o sono vem do dormirAgora.
       //   fecharHabitos avalia os dias que já passaram (a confiança anda) sem encher o celular: as mensagens de hábito desses dias saem da fila.
-      diaPerfeito: () => { if (!contratado()) return; const d = dados(), P = pro(); if (diaDeHabito(d.dia)) (P.hab = P.hab || {})[d.dia] = { t: 1, c: 1 }; },
+      diaPerfeito: (treinou) => { if (!contratado()) return; const d = dados(), P = pro(); if (diaDeHabito(d.dia)) (P.hab = P.hab || {})[d.dia] = { t: treinou === false ? 0 : 1, c: 1 }; },   // (8.0.27) o pulo de 30 s não treina
       fecharHabitos: () => { if (!contratado()) return null; const n0 = M.filaMsg.length; try { avaliarHabitos(); } catch (e) { console.warn('[Brasileirão] hábitos:', e); } for (let i = M.filaMsg.length - 1; i >= n0; i--) if (M.filaMsg[i][0] === 'habitos') M.filaMsg.splice(i, 1); const P = pro(); return P.conf == null ? CONF0 : P.conf; },
       // (8.0.15) um fã reconheceu o jogador num lugar da cidade grande (fasMetro.js): +1 atendeu com carinho, -1 dispensou
       popFa: (sinal) => { if (!contratado()) return; const P = pro(); popularidade.somar(P.clube, Math.round((sinal > 0 ? 1 : -1) * POP_REGRAS.autografo * popularidade.escala(P.clube) * 100) / 100, sinal > 0 ? 'fã na cidade com carinho' : 'fã na cidade dispensado'); },

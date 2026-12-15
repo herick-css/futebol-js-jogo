@@ -5699,7 +5699,7 @@
     if (S.dentro) {
       const D = S.dentro;
       if (D.extra) { if (D.alvos) try { D.alvos(v); } catch (e) { console.warn('[Cidade] lugar:', e); } return v; }   // (7.1.2) lugar de outro arquivo (o estádio da imprensa.js): só as interações dele
-      v.push({ x: D.saida.x, z: D.saida.z, r: 1.4, txt: T('Sair'), fn: S.turno ? sairNoTurno : S.turnoMercado ? () => S.mercado.sairNoTurno() : sairDoLugar, y: 2.6 });
+      v.push({ x: D.saida.x, z: D.saida.z, r: 1.4, txt: T('Sair'), fn: D.voltaMetro ? D.voltaMetro : S.turno ? sairNoTurno : S.turnoMercado ? () => S.mercado.sairNoTurno() : sairDoLugar, y: 2.6 });   // (8.0.27) o cinema aberto pelo mapa da cidade grande volta para o mapa
       if (D.nome === 'supermercado' && S.mercado) S.mercado.alvos(v);
       if (D.nome === 'pizzaria' && S.pizzaria) S.pizzaria.alvos(v);      // (6.1.0)
       if (D.nome === 'restaurante' && S.restaurante) try { S.restaurante.alvos(v); } catch (e) { console.warn('[Cidade] restaurante:', e); }   // (7.1.3) o self-service, a vitrine, a sopa, o Renan
