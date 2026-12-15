@@ -1350,7 +1350,9 @@
       const s = S(); L.plano = pl; let res = null;
       if (pl.hj) { await api.preto(true, 300); C.passar(Math.max(0, pl.hj - dd().hora)); await esperarMs(300); }
       try {
-        await C.irPara('mtBoliche');
+        // (8.0.24) a sala abre por baixo do preto: a partida acende a tela já com a câmera do banco (antes a sala aparecia um instante com a câmera da porta)
+        await api.preto(true, 300); if (LZ.textoNoPreto) LZ.textoNoPreto(LZ.carregando());
+        s.manterPreto = true; try { await C.irPara('mtBoliche'); } finally { s.manterPreto = false; if (LZ.textoNoPreto) LZ.textoNoPreto(''); }
         if (!L.R) throw new Error('a sala do boliche não montou');
         const g = L.g; s.modo = 'cena'; try { api.UI().ctl.hidden = true; api.esconderHud(true); } catch (e) { /* nada */ }
         cam(CAM.banco(), true); api.camCena(() => L.camA);

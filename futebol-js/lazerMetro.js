@@ -148,6 +148,7 @@
     bqMvpEu: X('Melhor em quadra: você!', 'Player of the game: you!', 'Mejor de la cancha: ¡tú!', 'Migliore in campo: tu!', 'Meilleur joueur : toi !'),
     bqPratica: X('A prática apareceu: seu arremesso e seu drible estão melhores.', 'Practice pays off: your shooting and ball handling got better.', 'La práctica se nota: tu tiro y tu dribling mejoraron.', 'La pratica si vede: tiro e palleggio sono migliorati.', 'L’entraînement paie : ton tir et ton dribble se sont améliorés.'),
     bqAbandono: X('Você saiu no meio da partida.|Você saiu no meio da partida.', 'You left in the middle of the game.|You left in the middle of the game.', 'Te fuiste en medio del partido.|Te fuiste en medio del partido.', 'Sei uscito a metà partita.|Sei uscita a metà partita.', 'Tu es parti en plein match.|Tu es partie en plein match.'),
+    carregando: X('Carregando…', 'Loading…', 'Cargando…', 'Caricamento…', 'Chargement…'),
     bqSem: X('A quadra de basquete não abriu agora. Tente de novo daqui a pouco.', 'The basketball court didn’t open right now. Try again in a bit.', 'La cancha de básquet no abrió ahora. Inténtalo en un rato.', 'Il campo da basket ora non si è aperto. Riprova tra poco.', 'Le terrain de basket ne s’est pas ouvert. Réessaie dans un instant.'),
   };
 
@@ -597,6 +598,8 @@
     // ---------------------------------------------------------------- (8.0.21) O BASQUETE: o time, a partida (basqueteMetro.js) e o resultado
     //   A partida roda numa cena sobre o MAPA (como a marina): o saguão fecha, o mapa abre sem a HUD dele e o ginásio é montado por cima.
     //   No fim: pela HUD do mapa (M.semSaguao), o rodar() volta ao mapa; pelo saguão, voltarAoComplexo().
+    // (8.0.24) um texto no meio do preto (o carregamento das atividades); vazio tira
+    function textoNoPreto(txt) { try { const p = api.UI().preto; if (!txt) { const e = p.querySelector('.lzCarr'); if (e) e.remove(); return; } let e = p.querySelector('.lzCarr'); if (!e) { e = document.createElement('div'); e.className = 'lzCarr'; e.style.cssText = 'font:700 14px/1.2 var(--font-display,monospace);letter-spacing:.08em;color:#f4f4ec;opacity:.85'; p.appendChild(e); } e.textContent = txt; } catch (e) { /* sem HUD */ } }
     async function voltarAoComplexo() { await C.irPara('mtLazer'); if (C.M) C.M.ocupado = false; }   // (8.0.21) a quadra travou o M.ocupado: o saguão solta
     let BQ = null, BQm = null;
     async function bq() {
@@ -632,8 +635,11 @@
       while (casa.length < N) casa.push(sorteado(3.5 + rnd() * 3));
       const nv = 3.5 + rnd() * 4, fora = []; for (let i = 0; i < N; i++) fora.push(sorteado(nv));
       const cfg = { modo, tempo, alvo, nomes: [T(TX.casa), T(TX.fora)], casa, fora };
-      await api.preto(true, 500); await C.fechar(); await C.abrirMapa(); try { C.desmontarHud(); } catch (e) { /* ok */ }
-      if (C.M) C.M.ocupado = true;                                         // (8.0.21) o abrirMapa libera: na quadra, o governo da metrópole e os botões do mapa esperam (a volta libera)
+      // (8.0.24, pedido do Herick) o mapa NÃO aparece entre o cartão e a quadra: ele abre por baixo do preto (manterPreto) e o
+      //   "Carregando…" fica no preto até a quadra montar (a partida tira o texto e acende a tela)
+      const s0 = S(); await api.preto(true, 500); textoNoPreto(T(TX.carregando)); await C.fechar();
+      s0.manterPreto = true; try { await C.abrirMapa(); } finally { s0.manterPreto = false; } try { C.desmontarHud(); } catch (e) { /* ok */ }
+      if (C.M) C.M.ocupado = true; cfg.aoPronto = () => textoNoPreto('');                                         // (8.0.21) o abrirMapa libera: na quadra, o governo da metrópole e os botões do mapa esperam (a volta libera)
       let r = null; try { r = await BQ.partida(cfg); } catch (e) { console.warn('[Complexo] basquete:', e); try { BQ.limpar(); } catch (e2) { /* nada */ } }
       const d = dd(), jogou = !!(r && !r.abandonou), pl = r ? r.placar : [0, 0], res = !r ? null : r.venceu ? 'v' : 'd';
       let pratica = false;
@@ -1052,7 +1058,7 @@
     function limpar() { fecharSel(); zapFechar(); M.vest = null; M.R = null; if (M.bol && M.bol.limpar) { try { M.bol.limpar(); } catch (e) { /* nada */ } } try { if (BQ) BQ.limpar(); } catch (e) { /* nada */ } }   // (8.0.21) e o basquete
 
     // (8.0.19) o boliche (bolicheMetro.js): a sala, a física, a partida contra 2 a 5 e as outras pistas
-    try { Fases.carregar('bolicheMetro').then((bm) => { if (bm && bm.criar) M.bol = bm.criar({ C, api, LZ: { selecionar, zapConvite, zapAbrir, zapRodar, zSys, zapFechar, membrosTxt, trabalhando, apAmigo, voltarMapa, lz, hJogoFormado, NIVEL_AMIGO } }); }, (e) => console.warn('[Complexo] bolicheMetro.js não veio:', e)); } catch (e) { console.warn('[Complexo] sem o boliche:', e); }
+    try { Fases.carregar('bolicheMetro').then((bm) => { if (bm && bm.criar) M.bol = bm.criar({ C, api, LZ: { textoNoPreto, carregando: () => T(TX.carregando), selecionar, zapConvite, zapAbrir, zapRodar, zSys, zapFechar, membrosTxt, trabalhando, apAmigo, voltarMapa, lz, hJogoFormado, NIVEL_AMIGO } }); }, (e) => console.warn('[Complexo] bolicheMetro.js não veio:', e)); } catch (e) { console.warn('[Complexo] sem o boliche:', e); }
     return { tem, construir, entrou, saiu, limpar, hub, escolher, rodar, tick: (dt) => { if (M.bol && M.bol.tick) M.bol.tick(dt); }, tickBq, depoisDoJogo, TX, _M: M, _fns: { basquete, jogarBasquete, bq, modoBq, amigos, contatos, trabalhando, cfgPartida, selecionar, zapConvite, zapDepois, apAmigo, nomeAmigo, voltarMapa, zapAbrir, zapFechar, zapRodar, zSys, membrosTxt, pelada, cinema, jogar, motivo, NIVEL_AMIGO, ZAP, VEST } };
   }
 

@@ -417,6 +417,20 @@
     }
 
     // ---------------------------------------------------------------- SAKURA SUSHI (28 x 18): japonês com balcão de sushi e garçons
+    // (8.0.24, pedido do Herick) O CORDÃO DA ENTRADA (o vermelho de cinema): pedestais dourados de parede a parede na linha onde ele para,
+    //   com um PORTÃO de corda logo a leste do púlpito (g0..g1). Fechado, ninguém passa; abre (a corda fica pendurada num pedestal) quando
+    //   a anfitriã ou o maître leva alguém, quando ele já foi liberado ou quando um cliente vai passar. Os trechos fixos entram na colisão
+    //   (R.col: os clientes passam pelo portão); o portão fechado vale pela trava do tick (antes ela era uma parede invisível).
+    function cordao(A, Lb, z, xp0, xp1) {
+      const { bx, bq, B } = Lb, OUc = '#c9a43a', OUe = '#8a6a1a', VR = '#a8202a', VRe = '#7a1420', g0 = xp1 + 0.12, g1 = xp1 + 1.42, x0 = Lb.x0 + 0.05, x1 = Lb.x1 - 0.05;
+      const poste = (x) => { bx(0.28, 0.03, 0.28, OUe, x, 0, z); bx(0.08, 0.92, 0.08, OUc, x, 0.03, z); bx(0.13, 0.08, 0.13, OUc, x, 0.94, z); bx(0.05, 0.05, 0.05, OUe, x, 0.86, z); };
+      const corda = (G, a, b) => { const w = (b - a) / 3; (G ? (W, H, D, c, x, y, zz) => G.box(W, H, D, c, x, y, zz) : bx)(w + 0.02, 0.05, 0.05, VR, a + w / 2, 0.82, z); (G ? (W, H, D, c, x, y, zz) => G.box(W, H, D, c, x, y, zz) : bx)(w + 0.02, 0.05, 0.05, VRe, a + w * 1.5, 0.74, z); (G ? (W, H, D, c, x, y, zz) => G.box(W, H, D, c, x, y, zz) : bx)(w + 0.02, 0.05, 0.05, VR, a + w * 2.5, 0.82, z); };
+      const trecho = (a, b) => { if (b - a < 0.3) return; const n = Math.max(1, Math.round((b - a) / 1.5)), w = (b - a) / n; for (let i = 0; i <= n; i++) poste(a + i * w); for (let i = 0; i < n; i++) corda(null, a + i * w + 0.05, a + (i + 1) * w - 0.05); bq((a + b) / 2, z, b - a, 0.14); };
+      trecho(x0, xp0 - 0.02); trecho(g1, x1); poste(g0); bq(g0, z, 0.14, 0.14);
+      const Gf = new A.Geo(); corda(Gf, g0 + 0.05, g1 - 0.05); const fechado = Gf.malha(A.MAT); B.grupo.add(fechado);
+      const Ga = new A.Geo(); Ga.box(0.05, 0.62, 0.05, VR, g0 + 0.06, 0.24, z + 0.04); Ga.box(0.07, 0.07, 0.07, OUc, g0 + 0.06, 0.18, z + 0.04); const aberto = Ga.malha(A.MAT); aberto.visible = false; B.grupo.add(aberto);
+      return { fechado, aberto, x: (g0 + g1) / 2, z, aberta: false };
+    }
     function plantaJap(A, ferr) {
       const MD = '#6a4428', ESC = '#2a2220', VM = '#b83a2e', PP = '#f2ead8', BB = '#7a9a4a', PR = '#1c1c1f';
       const Lb = ferr.abrir(A, 'mtRest', { W: 28, D: 18, H: 3.4, dist: 12.6, baixo: '#3a2a22', alto: '#efe6d2', friso: PR, piso: (nt) => C.PISO.madeira(nt('#7a5638'), nt('#644630')), cortes: [['NO', 2.2, 2.0], ['SE', 2.2, 1.8]] });
@@ -448,6 +462,7 @@
       bx(0.5, 0.9, 1.7, MD, 13.6, 0, 5.2); bx(0.56, 0.05, 1.76, '#d8b888', 13.6, 0.9, 5.2); for (let i = 0; i < 2; i++) { bx(0.26, 0.03, 0.3, PR, 13.55, 0.95, 4.8 + i * 0.8); bx(0.12, 0.06, 0.14, ['#f08a50', '#c8352b'][i], 13.55, 0.98, 4.8 + i * 0.8); } bq(13.6, 5.2, 0.56, 1.76);
       // ---- a entrada: o púlpito da anfitriã (a espera fica ao lado, fora da porta), os bambus e os quadros de cerejeira
       bx(0.6, 1.0, 0.4, MD, 2.8, 0, 7.0); bx(0.66, 0.04, 0.46, VM, 2.8, 1.0, 7.0); bq(2.8, 7.0, 0.66, 0.46);
+      const portao = cordao(A, Lb, 7.0, 2.47, 3.13);
       for (const [x, z] of [[-5.2, 8.45], [10.4, 8.45], [-13.4, 8.3], [13.4, -2.0], [-13.4, -2.0], [-8.55, -6.9]]) { k.prisma(B, x, z, 0.2, 0, 0.4, ESC, 6); for (let i = 0; i < 3; i++) bx(0.05, 1.5 + i * 0.25, 0.05, BB, x - 0.08 + i * 0.08, 0.4, z + (i - 1) * 0.06); bx(0.3, 0.2, 0.3, '#5a8a3a', x, 1.7, z); bq(x, z, 0.4, 0.4); }
       const cerej = (g, w, h) => { pxl(g, PP, 0, 0, w, h); pxl(g, '#5a3a22', w * 0.46, h * 0.4, 3, h * 0.6); pxl(g, '#5a3a22', w * 0.3, h * 0.5, w * 0.2, 2); for (let i = 0; i < 26; i++) pxl(g, i % 3 ? '#f0a8b8' : '#e87090', (i * 17) % (w - 4) + 1, (i * 11) % Math.round(h * 0.55) + 2, 3, 3); pxl(g, VM, w - 9, h - 9, 5, 5); };
       for (const lado of ['O', 'L']) for (const c of [-3.4, 2.0, 6.4]) { if (lado === 'L' && c > 6) continue; k.quadro(B, lado, c, 1.9, 1.6, 1.05, cerej, { moldura: PR, ppm: 40 }); }
@@ -457,7 +472,7 @@
       B.npc({ id: 'mtAt', seed: 621, fem: true, x: 2.8, z: 6.4, yaw: SUL, cores: [VM, PR, PP, PR], nome: T(TX.nAnf), voz: 0, txt: TX.aMesa, fn: () => pedirMesa(), ax: 2.8, az: 7.8 });
       B.npc({ id: 'rtSushi', seed: 622, fem: false, x: -3.0, z: -7.2, yaw: SUL, cores: ['#f4f4f0', PR, VM, '#f4f4f0'], nome: T(TX.nSushi), voz: 1 });
       k.luz(B, 0xffe8c8, 0.46, 24, -6, 3.1, 0.5); k.luz(B, 0xffe8c8, 0.42, 24, 6.5, 3.1, 1.5);
-      B.R.mtRestN = { v: 'jap', tipo: 'mesa', mesas: F.mesas, bar, porta: { x: 0, z: 8.3 }, anf: { x: 2.8, z: 6.4 }, esperaAnf: [[4.4, 7.3], [5.3, 7.8]], passe: { x: 5.6, z: -7.7 }, apoio: { x: 12.9, z: 5.2, yaw: LESTE },
+      B.R.mtRestN = { v: 'jap', tipo: 'mesa', portao, mesas: F.mesas, bar, porta: { x: 0, z: 8.3 }, anf: { x: 2.8, z: 6.4 }, esperaAnf: [[4.4, 7.3], [5.3, 7.8]], passe: { x: 5.6, z: -7.7 }, apoio: { x: 12.9, z: 5.2, yaw: LESTE },
         bases: [{ x: 3.2, z: -5.2, yaw: SUL }, { x: 8.0, z: -5.2, yaw: SUL }], coresG: [PR, PR, VM, PR] };
       return C.pronto(B);
     }
@@ -499,12 +514,13 @@
       bx(0.5, 0.92, 1.4, MD, 14.6, 0, 3.8); bx(0.56, 0.05, 1.46, '#d8d0c0', 14.6, 0.92, 3.8); for (let i = 0; i < 2; i++) { bx(0.34, 0.02, 0.34, '#f8f6f0', 14.55, 0.97, 3.42 + i * 0.76); k.prisma(B, 14.55, 3.42 + i * 0.76, 0.14, 0.99, 1.12, '#c9ced4', 8); } bq(14.6, 3.8, 0.56, 1.46);
       // ---- a entrada: o púlpito do maître (a espera fica ao lado, fora da porta) e as topiárias nos cantos e longe do púlpito
       bx(0.6, 1.05, 0.44, MD, 2.8, 0, 7.6); bx(0.68, 0.05, 0.5, OU, 2.8, 1.05, 7.6); bq(2.8, 7.6, 0.68, 0.5);
+      const portao = cordao(A, Lb, 7.6, 2.46, 3.14);
       for (const x of [-5.6, 11.0, -9.6, 14.2]) { k.prisma(B, x, 8.95, 0.22, 0, 0.44, OU, 8); bx(0.5, 0.5, 0.5, '#2a5a2a', x, 0.5, 8.95); bx(0.34, 0.34, 0.34, '#3a7a3a', x, 1.0, 8.95); bq(x, 8.95, 0.5, 0.5); }
       // ---- quem trabalha: o maître na entrada e o pianista (os garçons andam: entrou())
       B.npc({ id: 'mtAt', seed: 631, fem: false, x: 2.8, z: 7.0, yaw: SUL, cores: [PR, PR, '#f4f4f0', PR], nome: T(TX.nMaitre), voz: 1, txt: TX.aMesa, fn: () => pedirMesa(), ax: 2.8, az: 8.4 });
       B.npc({ id: 'rtPiano', seed: 632, fem: true, x: 11.0, z: -6.15, senta: 0.6, yaw: NORTE, cores: [PR, PR, OU, PR], nome: T(TX.nPiano), voz: 0 });
       k.luz(B, 0xffe2b0, 0.48, 26, -6.5, 3.3, 0.5); k.luz(B, 0xffe2b0, 0.44, 26, 6.5, 3.3, 1.5);
-      B.R.mtRestN = { v: 'ita', tipo: 'mesa', mesas: F.mesas, bar: [], porta: { x: 0, z: 8.8 }, anf: { x: 2.8, z: 7.0 }, esperaAnf: [[4.4, 7.9], [5.3, 8.4]], passe: { x: 0, z: -8.2 }, apoio: { x: 13.9, z: 3.8, yaw: LESTE },
+      B.R.mtRestN = { v: 'ita', tipo: 'mesa', portao, mesas: F.mesas, bar: [], porta: { x: 0, z: 8.8 }, anf: { x: 2.8, z: 7.0 }, esperaAnf: [[4.4, 7.9], [5.3, 8.4]], passe: { x: 0, z: -8.2 }, apoio: { x: 13.9, z: 3.8, yaw: LESTE },
         bases: [{ x: -2.4, z: -7.0, yaw: SUL }, { x: 2.4, z: -7.0, yaw: SUL }], coresG: ['#f4f4f0', PR, PR, PR] };
       return C.pronto(B);
     }
@@ -1112,7 +1128,10 @@
     function tick(dt) {
       if (!L.R || !L.nav) return; L.t += dt; L.replanQuadro = 0;
       { const sj = S(), J = sj.jog, pl = L.pl;                           // (8.0.17, pedido do Herick) nas casas de mesa ninguém passa da entrada antes de pedir a mesa
-        if (pl.tipo === 'mesa' && !L.liberado && !L.cena && J && sj.modo === 'livre' && J.z < pl.anf.z + 0.75) { J.z = pl.anf.z + 0.75; if (J.rota) J.rota = null; if (L.t > (L.tAviso || 0)) { L.tAviso = L.t + 6; const an = L.staff.mtAt; try { if (an && api.balao) api.balao(an, T(pl.v === 'ita' ? TX.nMaitre : TX.nAnf), T(TX.espere), { seg: 2.8 }); } catch (e) { /* sem balão */ } } } }
+        const zT = pl.portao ? pl.portao.z + 0.27 : pl.anf.z + 0.75;   // (8.0.24) a trava fica colada no cordão
+        if (pl.tipo === 'mesa' && !L.liberado && !L.cena && J && sj.modo === 'livre' && J.z < zT) { J.z = zT; if (J.rota) J.rota = null; if (L.t > (L.tAviso || 0)) { L.tAviso = L.t + 6; const an = L.staff.mtAt; try { if (an && api.balao) api.balao(an, T(pl.v === 'ita' ? TX.nMaitre : TX.nAnf), T(TX.espere), { seg: 2.8 }); } catch (e) { /* sem balão */ } } } }
+      if (L.pl.portao) { const Pt = L.pl.portao, perto = (A) => A && Math.abs(A.x - Pt.x) < 1.5 && Math.abs(A.z - Pt.z) < 1.6, ab = L.cena || L.liberado || L.ags.some((c) => !c.A.oculto && perto(c.A)) || L.tmp.some((c) => perto(c.A)) || (L.staff.mtAt && perto(L.staff.mtAt) && L.staff.mtAt.andando);
+        if (ab !== Pt.aberta) { Pt.aberta = ab; Pt.fechado.visible = !ab; Pt.aberto.visible = ab; } }   // (8.0.24) o portão do cordão
       const sx = S(); if (sx.conversas && sx.conversas.length && sx.conversas.some((q) => q.a.rtId || q.b.rtId)) sx.conversas = sx.conversas.filter((q) => !q.a.rtId && !q.b.rtId);
       for (let i = L.ags.length - 1; i >= 0; i--) { const c = L.ags[i]; try { tickAg(c, dt); } catch (e) { if (!L.erro) { L.erro = true; console.warn('[Restaurantes] cliente:', e); } if (c.mesa && c.mesa.uso === c.grupo) { c.mesa.uso = null; limparMesa(c.mesa); } guardar(c); } }
       for (const g of L.garcons) { try { tickGarcom(g, dt); } catch (e) { if (!L.erro) { L.erro = true; console.warn('[Restaurantes] garçom:', e); } if (g.tarefa && !g.cena) L.tarefas.push(g.tarefa); g.tarefa = null; tirarBandeja(g); g.passos = []; g.pi = 0; g.rota = null; } }

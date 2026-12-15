@@ -1694,6 +1694,7 @@
       try { if (typeof Musica !== 'undefined' && Musica.tocando) { P.mus = Musica.estilo || null; Musica.parar(); } } catch (e) { /* ok */ }
       som('torcida', 0.4);
       comecarJogo(); for (const p of G.jog) pose(p, 0);
+      if (cfg.aoPronto) try { cfg.aoPronto(); } catch (e) { /* ok */ }   // (8.0.24) quem chamou tira o "Carregando" do preto
       try { await api.preto(false, 400); } catch (e) { /* ok */ }
       const res = await prom;
       try { await api.preto(true, 400); } catch (e) { /* ok */ }

@@ -910,9 +910,70 @@
     }
     function poseBalcao() { const B = L.balcaoPose; if (!B) return; B.t += 0.016; const m = B.A.m; m.bracoD.rotation.set(-0.1, 0, 1.35); usarCotovelo(m.bracoD, 0, 0.35 + Math.sin(B.t * 8) * 0.1); }   // a mão no balcão, passando o cartão
 
+    // ================================================================ (8.0.24, pedido do Herick) O TREINO NA ACADEMIA DO CT: o mesmo minijogo da Pulso, num aparelho de fora
+    //   Quem monta o aparelho (q, com a barra e os halteres de verdade) e a câmera é o ctVida; aqui roda o cartão, o HUD, o minijogo, as poses e o resultado.
+    //   O limite do dia é o mesmo (TREINOS_DIA, somando com a Pulso); errar trava aquele aparelho do CT até amanhã (m.ctAcad, separado da Pulso).
+    const ctFalha = () => { const m = C.mt(), c = m.ctAcad || (m.ctAcad = {}); if (c.dia !== dia()) { c.dia = dia(); c.falhou = {}; } return c.falhou; };
+    function rotuloFora(tipo) { const feitos = treinosHoje(); return ctFalha()[tipo] ? T(TX[tipo]) + ' · ' + T(TX.errou) : feitos >= TREINOS_DIA ? t(TX.hoje, feitos, TREINOS_DIA) : T(TX[tipo]) + ' · ' + t(TX.hoje, feitos, TREINOS_DIA); }
+    async function treinarFora(tipo, q, o) {
+      const s = S(), J = s.jog, m = C.mt(); if (L.mg || L.A || !q || !o || !o.R) return false;
+      if (ctFalha()[tipo]) { await falar('jog', T(TX.jaErrei)); calar(); return false; }
+      if (treinosHoje() >= TREINOS_DIA) { await falar('jog', t(TX.jaFez, TREINOS_DIA)); calar(); return false; }
+      L.R = o.R; L.ext = o; L.tt = L.tt || 0;
+      const G = L.mg = { tipo, q, q2: null, Pa: null, F: null, comFer: false, fase: 'intro', t: 0, ta: 0, df: dificuldade(tipo), dur: { esteira: EST.dur, abdominal: ABD.dur, supino: SUP.dur, bicicleta: BIC.dur, agachamento: AGA.dur, rosca: ROS.dur }[tipo],
+        p: 0.2, v: 0, reps: 0, erros: 0, marca: 0, fm: 0, vel: ABD.vel0, faixa: ABD.faixa0, sobe: 0, b: 1, peso: SUP.peso, noPeito: 0, desce: 0, noVerde: 0, k: 0, ag: tipo === 'rosca' ? 'sobe' : 'desce', c: 0, bal: 0, ta2: 0, ph: 0, ph2: 0 };
+      G.vel *= G.df; G.peso *= G.df; L.cena = true;   // (quem chama passa pelo C.acao: o modo cena e a volta ficam com ele)
+      try {
+        await api.preto(true, 350);
+        if (o.antes) o.antes();
+        J.sentado = false; J.rota = null; J.andando = false; q.uso = J; if (tipo === 'rosca') halteresNasMaos(J, q, true);
+        api.camCena(o.cam); poseJogador(0.016);
+        await api.preto(false, 350);
+        const n = ATRIB[tipo], at0 = api.atributosJogador();
+        const instr = { esteira: t(TX.in_esteira, EST.dur), bicicleta: t(TX.in_bicicleta, BIC.precisa), abdominal: t(TX.in_abdominal, ABD.reps, ABD.erros), supino: t(TX.in_supino, SUP.reps), agachamento: t(TX.in_agachamento, AGA.reps, AGA.erros), rosca: t(TX.in_rosca, ROS.reps, ROS.erros) }[tipo];
+        const r0 = await cartao(T(TX['tit_' + tipo]), instr, [T(TX.comecar), T(TX.agoraNao)], T(NOME_AT[n]) + ': ' + fmt1(at0[n]));
+        if (r0 !== 0) { await voltarFora(); return false; }
+        hud(tipo); G.fase = 'conta'; atualizarHud(); const ct = elOv.querySelector('.ct');
+        for (const c of ['3', '2', '1']) { ct.textContent = c; SOM.conta(); await api.esperar(650); if (!L.mg) return false; }
+        ct.textContent = T(TX.vai); SOM.vai(); setTimeout(() => { if (ct) ct.textContent = ''; }, 600);
+        G.fase = 'jogo'; G.t = 0; if (tipo === 'supino') G.desce = SUP.desce;
+        const ok = await new Promise((res) => { G.fimJogo = res; }); fecharOverlay();
+        if (ok) { SOM.vitoria(); await api.esperar(1900); } else { if (tipo === 'esteira') SOM.tombo(); if (tipo === 'supino') SOM.barra(); await api.esperar(tipo === 'esteira' ? 3400 : 2600); }
+        await falar('jog', T(ok ? TX.ufa : TX.putz)); calar();
+        if (m.treinoCont !== dia()) { m.treinoCont = dia(); m.treinos = 0; }
+        m.treinos = (m.treinos | 0) + 1; if (!ok) ctFalha()[tipo] = 1;
+        let kT = 1; try { kT = Espectros.efeito('treino', true); } catch (e) { /* ok */ }
+        const at = api.atributosJogador(), antes = +at[n] || 5, g = ok ? Math.round(GANHO * (o.k || 1) * kT * 100) / 100 : 0, depois = Math.min(10, Math.round((antes + g) * 100) / 100);
+        at[n] = depois; PERSONAGEM.atributos = Object.assign({}, at);
+        const d = C.dd(); d.precisaBanho = true; d.ultFisico = d.ativoDia = dia();
+        try { if (ok) Espectros.mover('ativo', 2, 'treinou no CT'); if (m.discDia !== dia()) { m.discDia = dia(); Espectros.mover('disciplinado', 1.5, 'treinou'); } if (!ok) Espectros.mover('confiante', -1, 'falhou no treino'); } catch (e) { /* ok */ }
+        try { api.tickHorario((o.h || H_TREINO) / api.H_POR_S); } catch (e) { /* ok */ }
+        C.gravar();
+        const linha = ok ? (depois > antes ? t(TX.ganho, fmt1(depois - antes), T(NOME_AT[n]), fmt1(antes), fmt1(depois)) : t(TX.noMax, T(NOME_AT[n]))) : T(TX.semGanho);
+        await cartao(T(TX.resultado), linha + '\n' + t(TX.totalHoje, treinosHoje(), TREINOS_DIA), [T(TX.ok)]);
+        await voltarFora(); return true;
+      } catch (e) { console.warn('[Academia] treino no CT:', e); await voltarFora(); return false; }
+    }
+    async function voltarFora() {
+      const G = L.mg, s = S(), J = s.jog, o = L.ext; fecharOverlay();
+      if (G) {
+        try { await api.preto(true, 300); } catch (e) { /* nada */ }
+        G.fase = 'fim'; const q = G.q; largar(q, J); J.x = q.ap.x; J.z = q.ap.z; J.yaw = J.yawAlvo = q.yawSai != null ? q.yawSai : SUL; J.y = 0;
+        api.camCena(null); L.mg = null;
+        try { if (o && o.depois) o.depois(); } catch (e) { /* nada */ }
+      }
+      L.cena = false; L.R = null; L.ext = null;
+      if (G) try { await api.preto(false, 300); } catch (e) { /* nada */ }
+    }
+    function tickFora(dt) {                                              // (chamado pelo CT: lá não há L.A)
+      if (!L.ext || L.A) return; L.tt += dt; const G = L.mg; if (!G) return;
+      if (G.fase === 'jogo') tickJogo(dt); if (L.mg) poseJogador(dt);
+    }
+    function sairFora() { if (!L.ext) return; fecharOverlay(); const G = L.mg; if (G) { try { largar(G.q, S().jog); } catch (e) { /* nada */ } } L.mg = null; L.cena = false; L.R = null; L.ext = null; }   // (o CT foi desmontado no meio)
+
     // ================================================================ ENTROU / SAIU / TICK
     function entrou(R) {
-      saiu(); L.R = R; L.A = R.mtAcad || null; if (!L.A) return;
+      sairFora(); saiu(); L.R = R; L.A = R.mtAcad || null; if (!L.A) return;
       L.npcs = []; L.tNpc = rnd(3, 6); L.tAg = 3; L.tt = 0; L.zAnt = null; L.tAviso = 0; L.tFer = 0.5; L.cena = false; L.mg = null; L.parPagando = false;
       for (const tp of TIPOS) for (const q of L.A.E[tp]) q.uso = null;
       try { montarNav(R); } catch (e) { L.nav = null; }
@@ -934,7 +995,7 @@
       if (L.cena) limparQuadro(); else if (L.npcs.some((P) => P.oculto)) mostrarTodos();
       if (L.poseTeste) L.poseTeste(dt);                                  // (só para os testes de pose)
     }
-    return { construir, entrou, saiu, tick, recepcao, temAcesso, _L: L, _tx: TX, _fns: { dbgQuadro, COSTAS, treinar, cenaParPaga, contratarFer, toque, poseLoop, camDe, ocupar, deitar, bracos, maos, poseBike, poseAgacha, poseRosca, barraNasCostas, halteresNasMaos, encher: () => { for (const tp of TIPOS) for (const q of L.A.E[tp]) if (!q.uso && !reservado(q)) { const f = Math.random() < 0.5, seed = 600 + Math.floor(Math.random() * 380), r = ROUPAS_TREINO[f ? 'F' : 'M']; const A = api.criarNPCFixo(api.apFixa(seed, f ? 'F' : 'M'), f, r[seed % r.length], [CORES_TREINO[seed % 10], '#1c1c1f', CORES_TREINO[(seed >> 3) % 10], '#f2f2ee']); const P = { A, q: null, e: 'treina', t: 999, vez: 1, fase0: Math.random() * 6 }; A.fase0 = P.fase0; L.npcs.push(P); ocupar(P, q); P.t = 999; } } } };   // (encher: só para os testes)
+    return { construir, entrou, saiu, tick, recepcao, temAcesso, treinarFora, tickFora, sairFora, rotuloFora, _L: L, _tx: TX, _fns: { dbgQuadro, COSTAS, treinar, cenaParPaga, contratarFer, toque, poseLoop, camDe, ocupar, deitar, bracos, maos, poseBike, poseAgacha, poseRosca, barraNasCostas, halteresNasMaos, encher: () => { for (const tp of TIPOS) for (const q of L.A.E[tp]) if (!q.uso && !reservado(q)) { const f = Math.random() < 0.5, seed = 600 + Math.floor(Math.random() * 380), r = ROUPAS_TREINO[f ? 'F' : 'M']; const A = api.criarNPCFixo(api.apFixa(seed, f ? 'F' : 'M'), f, r[seed % r.length], [CORES_TREINO[seed % 10], '#1c1c1f', CORES_TREINO[(seed >> 3) % 10], '#f2f2ee']); const P = { A, q: null, e: 'treina', t: 999, vez: 1, fase0: Math.random() * 6 }; A.fase0 = P.fase0; L.npcs.push(P); ocupar(P, q); P.t = 999; } } } };   // (encher: só para os testes)
   }
 
   window.FutebolJS.registrarFase({ id: 'academiaMetro', nome: 'A academia da cidade grande', nucleoMinimo: '8.0.14', iniciar: async () => {}, criar, _tx: TX });

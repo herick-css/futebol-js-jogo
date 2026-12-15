@@ -90,7 +90,10 @@
 
     function cantoAgora(h) { const L = DIA.find((q) => h < q[0]) || DIA[DIA.length - 1]; let c = L[1]; if (c === 'canto1' || c === 'canto2') c = (CANTO[P.par.id] || CANTO.lucia)[c === 'canto1' ? 0 : 1]; return c; }
     function assentoDe(tipo) {
-      const L = (P.R.assentos || []).filter((a) => (tipo === 'sofa' ? a.tipo === 'sofa' : a.tipo !== 'sofa') && (!a.ocupado || a.ocupado === P.A));
+      // (8.0.24, pedido do Herick) os assentos de VERDADE da sala (S().assentos: cópias feitas pelo entrarEm, as que o jogador usa e marca);
+      //   o P.R.assentos é a lista crua da planta: marcar ocupado nela não impedia o jogador de sentar em cima de quem já estava sentado
+      const s0 = S(), Ls = s0 && s0.dentro && s0.assentos && s0.assentos.length ? s0.assentos : P.R.assentos;
+      const L = (Ls || []).filter((a) => (tipo === 'sofa' ? a.tipo === 'sofa' : a.tipo !== 'sofa') && (!a.ocupado || a.ocupado === P.A));
       if (!L.length) return null; const J = S().jog;
       return L.reduce((m, a) => { const d = Math.hypot(a.x - J.x, a.z - J.z); return !m || d > m.d ? { a, d } : m; }, null).a;   // o mais longe do jogador (não senta em cima de onde ele está indo)
     }
@@ -183,7 +186,109 @@
       if (!A.sentado && !A.deitado && !A.poseFn && Math.hypot(J.x - A.x, J.z - A.z) < 2.2) A.yawAlvo = yawPara(J.x - A.x, J.z - A.z);   // parado sem fazer nada: olha para ele
     }
     const voltou = () => (P.voltouDia === C.dd().dia ? P.voltouH : null);
-    return { entrar, sair, tick, ausente, folga, trabalho: trabDe, voltou, _P: P, _ausencia: ausencia };
+
+    // ================================================================ (8.0.24, pedido do Herick) O GRÃO EM CASA: o gato da Lúcia tem vida própria
+    //   Passeia pela casa (a grade de caminhos da casa: serve para as quatro plantas), sobe no sofá e dorme nele (o lugar fica reservado:
+    //   ninguém senta em cima dele), come no potinho, dorme na caminha, vem se esfregar nas pernas do jogador. De noite, quase só dorme.
+    //   O carinho (uma vez por dia, quem decide é o metropole.js): ele agacha do lado do gato (ou fica de pé, se o gato está no sofá).
+    const GR = { G: null, R: null, nav: null, pl: [], a: null, ocup: false, sons: null };
+    const rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.floor(Math.random() * l.length)];
+    function graoEntrar(R, G, nav, o) {
+      graoSair(); if (!R || !G) return; GR.G = G; GR.R = R; GR.nav = nav || null; GR.pl = []; GR.a = null; GR.ocup = false; GR.sons = (o && o.sons) || null;
+      G.vel = 0.6; G.fase = G.fase || 0; G.rota = null; G.pulo = null; GR.pl = [{ t: 'fica', estado: G.estado, dur: rnd(6, 14) }];   // (começa como estava: na caminha)
+    }
+    function graoSair() { soltarSofa(); GR.G = null; GR.R = null; GR.nav = null; GR.pl = []; GR.ocup = false; }
+    function soltarSofa() { const a = GR.a; if (a && a.ocupado === GR.G) a.ocupado = null; GR.a = null; }
+    const cam = (x0, z0, x1, z1) => { const r = GR.nav ? GR.nav.caminho(x0, z0, x1, z1) : null; return r && r.length ? r : null; };
+    const livre = (x, z) => (GR.nav ? GR.nav.pontoLivre(x, z) : { x, z });
+    function sofasLivres() { const s0 = S(), L = (s0 && s0.assentos) || []; return L.filter((a) => a.tipo === 'sofa' && !a.ocupado && (a.h || 0.45) < 0.7); }
+    // o plano: uma lista de passos { t: 'ir' (pts, vel, depois) | 'pula' (x, y, z, depois) | 'fica' (estado, dur, yaw) | 'sofa' (a: reserva) }
+    function planoGrao() {
+      const G = GR.G, R = GR.R, h = C.dd().hora, noite = h >= 21 || h < 7, J = S().jog, Lm = R.lim || { x0: -3, x1: 3, z0: -3, z1: 3 }, cama = R.mtGato, L = [];
+      const desce = () => { if (G.y > 0.2) { const a = GR.a, fx = a ? a.fx || 0 : 0, fz = a ? a.fz || 0 : 1, q = livre(G.x + fx * 0.55, G.z + fz * 0.55) || { x: G.x, z: G.z + 0.5 }; L.push({ t: 'pula', x: q.x, y: 0, z: q.z, depois: 'senta', solta: true }); return q; } return { x: G.x, z: G.z }; };
+      const p0 = desce(), irAte = (x, z, depois, vel) => { const r = cam(p0.x, p0.z, x, z); if (!r) return false; L.push({ t: 'ir', pts: r.concat([{ x, z }]), vel: vel || 0.6, depois: depois || 'senta' }); return true; };
+      const op = Math.random(), sof = sofasLivres();
+      if ((noite ? op < 0.35 : op < 0.28) && sof.length) {                // o sofá: sobe, deita e dorme
+        const a = pick(sof), fx = a.fx || 0, fz = a.fz || 0, q = livre(a.x + fx * 0.6, a.z + fz * 0.6);
+        if (q && irAte(q.x, q.z, 'senta')) { L.push({ t: 'sofa', a }, { t: 'pula', x: a.x, y: a.h || 0.45, z: a.z, depois: 'deita', a }, { t: 'fica', estado: 'deita', dur: rnd(4, 8) }, { t: 'fica', estado: 'dorme', dur: noite ? rnd(50, 90) : rnd(20, 40) }, { t: 'fica', estado: 'estica', dur: 1.2 }); return L; }
+      }
+      if (cama && (noite ? op < 0.85 : op < 0.42)) {                     // a caminha
+        if (irAte(cama.x, cama.z, 'senta')) { L.push({ t: 'fica', estado: 'deita', dur: rnd(3, 6), y: 0.07 }, { t: 'fica', estado: 'dorme', dur: noite ? rnd(60, 120) : rnd(18, 35), y: 0.07 }, { t: 'fica', estado: 'estica', dur: 1.2, y: 0.07 }); return L; }
+      }
+      if (cama && cama.pote && op < 0.56) {                              // o potinho
+        const lx = cama.pote.x - (cama.lado || 1) * 0.28; if (irAte(lx, cama.pote.z, 'come')) { L.push({ t: 'fica', estado: 'come', dur: rnd(4, 7), yaw: (cama.lado || 1) > 0 ? 0 : Math.PI }); return L; }
+      }
+      if (S().modo === 'livre' && Math.hypot(J.x - G.x, J.z - G.z) < 6 && op < 0.72) {   // vem se esfregar nas pernas dele
+        const ang = Math.random() * Math.PI * 2, q = livre(J.x + Math.cos(ang) * 0.42, J.z + Math.sin(ang) * 0.42);
+        if (q && irAte(q.x, q.z, 'esfrega', 0.9)) { L.push({ t: 'fica', estado: 'esfrega', dur: rnd(2, 3.5), olhaJ: true }, { t: 'fica', estado: 'senta', dur: rnd(3, 6), olhaJ: true }); return L; }
+      }
+      for (let k = 0; k < 8; k++) {                                       // passeia: um canto qualquer da casa
+        const q = livre(rnd(Lm.x0 + 0.5, Lm.x1 - 0.5), rnd(Lm.z0 + 0.5, Lm.z1 - 0.5)); if (!q || Math.hypot(q.x - p0.x, q.z - p0.z) < 1.2) continue;
+        if (irAte(q.x, q.z, 'senta', Math.random() < 0.15 ? 1.7 : 0.6)) { L.push({ t: 'fica', estado: Math.random() < 0.3 ? 'estica' : 'senta', dur: rnd(4, 9) }); return L; }
+      }
+      L.push({ t: 'fica', estado: 'senta', dur: rnd(4, 8) }); return L;
+    }
+    function moverGrao(G, dt) {
+      if (G.pulo) {
+        const Q = G.pulo; Q.t += dt; const k = Math.min(1, Q.t / Q.dur); Q.k = k;
+        G.x = Q.x0 + (Q.x1 - Q.x0) * k; G.z = Q.z0 + (Q.z1 - Q.z0) * k; G.y = Q.y0 + (Q.y1 - Q.y0) * k + Math.sin(k * Math.PI) * Q.h; G.sombraY = k < 0.5 ? Q.y0 : Q.y1;
+        if (k >= 1) { G.pulo = null; G.y = Q.y1; G.sombraY = Q.y1; G.estado = Q.depois || 'senta'; }
+        return;
+      }
+      if (G.rota && G.rota.length) {
+        const q = G.rota[0], dx = q.x - G.x, dz = q.z - G.z, d = Math.hypot(dx, dz), v = G.vel * dt;
+        const alvo = Math.atan2(-dz, dx); let da = alvo - G.yaw; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; G.yaw += da * Math.min(1, dt * 9);
+        if (d <= v) { G.x = q.x; G.z = q.z; G.rota.shift(); if (!G.rota.length) G.estado = G.depois || 'senta'; } else { G.x += dx / d * v; G.z += dz / d * v; }
+      }
+    }
+    function graoTick(dt) {
+      const G = GR.G; if (!G || !GR.R) return; moverGrao(G, dt); if (GR.ocup) return;
+      if (!GR.pl.length) GR.pl = planoGrao();
+      const p = GR.pl[0]; if (!p) return;
+      if (p.t === 'ir') { if (!p.ini) { p.ini = true; G.y = 0; G.sombraY = 0; G.rota = p.pts.slice(); G.vel = p.vel; G.depois = p.depois; G.estado = p.vel > 1.2 ? 'corre' : 'anda'; } if (!G.rota || !G.rota.length) GR.pl.shift(); return; }
+      if (p.t === 'sofa') { const a = p.a; if (a.ocupado && a.ocupado !== G) { GR.pl = []; return; } a.ocupado = G; GR.a = a; GR.pl.shift(); return; }   // (alguém sentou antes: muda de ideia)
+      if (p.t === 'pula') {
+        if (!p.ini) { p.ini = true; if (p.solta) soltarSofa(); G.rota = null; G.estado = 'pula'; G.yaw = Math.atan2(-(p.z - G.z), p.x - G.x); G.pulo = { x0: G.x, y0: G.y, z0: G.z, x1: p.x, y1: p.y, z1: p.z, t: 0, dur: 0.48, h: 0.25 + Math.abs(p.y - G.y) * 0.45, depois: p.depois }; }
+        if (!G.pulo) { if (p.a) { G.yaw = Math.atan2(-(p.a.fz || 0), p.a.fx || 0) + Math.PI / 2; G.caudaLado = Math.random() < 0.5 ? 1 : -1; } GR.pl.shift(); }
+        return;
+      }
+      if (!p.ini) { p.ini = true; p.tt = 0; G.estado = p.estado; if (p.yaw != null) G.yaw = p.yaw; if (p.y != null) { G.y = p.y; G.sombraY = p.y - 0.01; } if (p.estado === 'estica') G.tEst = 0; }
+      if (p.estado === 'estica') G.tEst = (G.tEst || 0) + dt * 0.8;
+      if (p.olhaJ) { const J = S().jog; G.yaw = Math.atan2(-(J.z - G.z), J.x - G.x); }
+      p.tt += dt; if (p.tt >= p.dur) { if (p.y != null && !GR.a) { G.y = 0; G.sombraY = 0; } GR.pl.shift(); }
+    }
+    // o carinho: o jogador vai até o lado do gato, agacha (ou fica de pé, com o gato no sofá) e passa a mão; corações e o ronrono
+    async function graoCarinho() {
+      const G = GR.G, sx = S(), J = sx.jog; if (!G || GR.ocup) return false; GR.ocup = true; let agachou = false;
+      try {
+        if (G.pulo) { G.x = G.pulo.x1; G.z = G.pulo.z1; G.y = G.pulo.y1; G.sombraY = G.y; G.estado = G.pulo.depois || 'senta'; G.pulo = null; }
+        G.rota = null; const alto = G.y > 0.25; if (!alto) G.estado = 'senta';
+        if (alto) {                                                        // no sofá: ele vai até a frente do assento
+          const a = GR.a, fx = a ? a.fx || 0 : 0, fz = a ? a.fz || 1 : 1, alvo = livre(G.x + fx * 0.62, G.z + fz * 0.62) || { x: G.x + fx * 0.62, z: G.z + fz * 0.62 };
+          if (Math.hypot(J.x - alvo.x, J.z - alvo.z) > 0.12) { const r = cam(J.x, J.z, alvo.x, alvo.z); await api.andar(J, (r || []).map((q) => [q.x, q.z]).concat([[alvo.x, alvo.z]]), 1.5); }
+          J.x = alvo.x; J.z = alvo.z;
+        } else {                                                           // no chão: o GATO vem até ele e para do lado (leste ou oeste: a câmera vem do sul e ele não tapa o gato)
+          const ok = [[0.56, 0.05], [-0.56, 0.05], [0.48, -0.28], [-0.48, -0.28], [0, -0.56]].map(([dx, dz]) => ({ x: J.x + dx, z: J.z + dz })).filter((q) => !GR.nav || GR.nav.livre(q.x, q.z)).sort((p, q) => Math.hypot(p.x - G.x, p.z - G.z) - Math.hypot(q.x - G.x, q.z - G.z));
+          const q = ok[0] || { x: J.x + 0.5, z: J.z + 0.05 }, r = Math.hypot(q.x - G.x, q.z - G.z) > 0.08 ? cam(G.x, G.z, q.x, q.z) : null;
+          G.y = 0; G.sombraY = 0; G.rota = (r || []).concat([{ x: q.x, z: q.z }]); G.vel = 1.0; G.depois = 'senta'; G.estado = 'anda';
+          for (let k = 0; k < 60 && G.rota && G.rota.length; k++) { J.yawAlvo = yawPara(G.x - J.x, G.z - J.z); await api.esperar(100); }
+          G.rota = null; G.x = q.x; G.z = q.z; G.estado = 'senta';
+        }
+        J.andando = false; J.yaw = J.yawAlvo = yawPara(G.x - J.x, G.z - J.z);
+        if (!alto) G.yaw = yawPara(J.x - G.x, J.z - G.z) + Math.PI / 2;   // de lado para ele (os joelhos dele não entram no gato)
+        await api.esperar(200);
+        if (!alto) { J.sentado = true; J.assento = 0.3; agachou = true; }                // agachado do lado dele (o "sentado" baixinho da cidade, sem cadeira)
+        J.gesto = 'estende'; let rr = null; try { rr = GR.sons && GR.sons.ronronar ? GR.sons.ronronar() : null; } catch (e) { rr = null; }
+        try { if (api.coracoes) api.coracoes(G.x, (G.y || 0) + 0.55, G.z); } catch (e) { /* nada */ }
+        await api.esperar(2400); if (rr && rr.parar) rr.parar();
+        J.gesto = null; J.sentado = false; await api.esperar(250);
+        if (!alto) { G.estado = 'esfrega'; await api.esperar(1100); G.estado = 'senta'; }
+        GR.pl = [{ t: 'fica', estado: alto ? G.estado : 'senta', dur: rnd(3, 6), olhaJ: !alto }];
+        return true;
+      } finally { J.gesto = null; if (agachou) J.sentado = false; GR.ocup = false; }
+    }
+    const grao = { entrar: graoEntrar, sair: graoSair, tick: graoTick, carinho: graoCarinho, ocupado: () => GR.ocup, _GR: GR };
+    return { entrar, sair, tick, ausente, folga, trabalho: trabDe, voltou, grao, _P: P, _ausencia: ausencia };
   }
 
   window.FutebolJS.registrarFase({ id: 'casaPar', nome: 'A rotina de quem mora junto', nucleoMinimo: '8.0.12', iniciar: async () => {}, criar });

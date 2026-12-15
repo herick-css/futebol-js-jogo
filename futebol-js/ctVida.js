@@ -31,6 +31,7 @@
   const rnd = (a, b) => a + Math.random() * (b - a), pick = (L) => L[Math.floor(Math.random() * L.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const TX = {
+    acadGeral: X('Academia do CT', 'Club gym', 'Gimnasio del club', 'Palestra del club', 'Salle du club'),
     falar: X('Falar com {0}', 'Talk to {0}', 'Hablar con {0}', 'Parla con {0}', 'Parler à {0}'),
     resenha: X('Entrar na resenha', 'Join the chat', 'Unirse a la charla', 'Unisciti alla chiacchierata', 'Rejoindre la discussion'),
     salaTit: X('Sala de troféus', 'Trophy room', 'Sala de trofeos', 'Sala dei trofei', 'Salle des trophées'),
@@ -199,6 +200,7 @@
       st({ k: 'falta', tipo: 'falta', g: 'treino', ap: [p.gx + 0.35, p.gz + 6.0], pos: [p.gx + 0.35, p.gz + 6.0], yaw: NORTE, chutes: [4, 6] });
       st({ k: 'passe', tipo: 'passe', g: 'treino', ap: [p.reb.x + 2.0, p.reb.z], pos: [p.reb.x + 2.0, p.reb.z], yaw: OESTE, chutes: [5, 8] });
       p.chuveiros.forEach(([x, z], i) => st({ k: 'chuv' + i, tipo: 'banho', g: 'banho', ap: [x + 0.05, z + 1.0], pos: [x - 0.03, z - 0.12], yaw: SUL, dur: [9, 13], ch: i }));
+      if (p.chuveiros.length) { const [x, z] = p.chuveiros[0]; st({ k: 'filaBanho', tipo: 'esperaBanho', g: 'esperaBanho', ap: [x + 0.75, z + 1.65], pos: [x + 0.75, z + 1.65], yaw: OESTE }); }   // (8.0.24) os dois chuveiros ocupados: espera aqui, com a toalha, do lado de fora
       for (let i = 0; i < 2; i++) st({ k: 'banco' + i, tipo: 'banco', g: 'banco', ap: [p.banco.x + (i ? 0.55 : -0.55), p.banco.z + 0.75], pos: [p.banco.x + (i ? 0.55 : -0.55), p.banco.z + 0.05], yaw: SUL, dur: [8, 14], h: 0.5 });
       for (let i = 0; i < 2; i++) st({ k: 'bufe' + i, tipo: 'bufe', g: 'bufe', ap: [p.bufe.x + 0.68, p.bufe.z0 + 0.6 + i * Math.max(0.7, (p.bufe.z1 - p.bufe.z0) - 1.2)], yaw: OESTE });
       st({ k: 'bandeja0', tipo: 'bandeja', g: 'bandeja', ap: [p.lixo.x - 0.62, p.lixo.z], yaw: LESTE });   // de frente para as lixeiras (fora do caminho da porta): um de cada vez, quem acabou de comer espera sentado
@@ -272,7 +274,7 @@
       for (let tent = 0; tent < 6 && c.ag.length; tent++) {
         const it = c.ag.shift(); let e = null;
         if (it === 'treino') { const L = treinosLivres(); e = L.length ? pick(L) : null; }
-        else if (it === 'banho') { const L = livreEst('banho'); e = L.length ? pick(L) : null; if (!e) { const b = livreEst('banco'); e = b.length ? b[0] : null; } }
+        else if (it === 'banho') { const L = livreEst('banho'); e = L.length ? pick(L) : null; if (!e) { const f = livreEst('esperaBanho'); e = f.length ? f[0] : null; } if (!e) { const b = livreEst('banco'); e = b.length ? b[0] : null; } }   // (8.0.24) chuveiros ocupados: espera do lado de fora
         else if (it === 'banco') { const L = livreEst('banco'); e = L.length ? pick(L) : null; }
         else if (it === 'come' && dentro) { const a = assentoLivre('cadeira', c); if (a) { c.assento = a; a.resv = c; c.prato = pick(PRATOS_CT.slice(0, N_PRATOS[V.pl.P | 0])); e = { tipo: 'mesa', fake: true }; } }
         else if (it === 'come') { const L = livreEst('bufe'); e = L.length && cadeiraLivre(c) ? pick(L) : null; }
@@ -314,7 +316,7 @@
     }
     function ir(c) {
       const d = destino(c), A = c.A; c.st = 'vai'; c.trava = 0; c.tReplan = 0; c.tVai = 0; c.encx = false; A.tipo = 'ctv'; A.poseFn = c.carrega ? poseCT : null; A.ctPose = c.carrega ? 'leva' : null; A.sentado = false;
-      if (c.e && c.e.tipo === 'banho') darToalha(c);
+      if (c.e && (c.e.tipo === 'banho' || c.e.tipo === 'esperaBanho')) darToalha(c);
       const sa = c.saindo; c.saindo = null;
       if (sa) { c.rota = [sa].concat(caminho(sa.x, sa.z, d.x, d.z) || [d]); c.fantasma = 1.1; }   // primeiro sai do aparelho pelo mesmo lado por onde entrou
       else { const o = c.par && c.par.st === 'espera' ? [{ x: c.par.A.x, z: c.par.A.z, r: 0.55 }] : null; c.rota = caminho(A.x, A.z, d.x, d.z, o) || [d]; }   // o parceiro já esperando: o caminho contorna ele desde o começo
@@ -328,7 +330,7 @@
 
     // ---- chegou no ponto: começa a fazer
     function chegou(c, inst) {
-      const e = c.e, A = c.A, p = V.pl; c.st = 'faz'; c.t = 0; A.andando = false; A.correndo = false; c.dur = 0; if (e.tipo !== 'banho') tirarToalha(c);   // a toalha só vai até o próximo lugar
+      const e = c.e, A = c.A, p = V.pl; c.st = 'faz'; c.t = 0; A.andando = false; A.correndo = false; c.dur = 0; if (e.tipo !== 'banho' && e.tipo !== 'esperaBanho') tirarToalha(c);   // a toalha só vai até o próximo lugar
       const pos = (q, yaw) => { A.x = wx(q[0]); A.z = q[1]; A.yaw = A.yawAlvo = fy(yaw); };
       switch (e.tipo) {
         case 'sai': tirarColega(c); return;
@@ -342,6 +344,7 @@
           c.chutes = Math.round(rnd(...(e.chutes))); c.tc = inst ? rnd(0.5, 2) : 0.8; bolaNoPe(c); return;
         case 'banho': pos(e.pos, e.yaw); tirarToalha(c); cortina(e.ch, true); A.ctPose = 'banho'; A.poseFn = poseCT; c.dur = rnd(...e.dur); break;
         case 'banco': pos(e.pos, e.yaw); A.sentado = true; A.assento = e.h; A.tipo = 'senta'; c.dur = rnd(...e.dur); break;
+        case 'esperaBanho': pos(e.pos, e.yaw); darToalha(c); c.dur = 35; c.tFila = 0.5; break;
         case 'bufe': pos(e.ap, e.yaw); A.ctPose = 'serve'; A.poseFn = poseCT; c.dur = 2.2; c.st = 'serve'; return;
         case 'mesa': { const a = c.assento; if (!a || (a.ocupado && a.ocupado !== A)) { const b = assentoLivre('cadeira', c); if (b) { soltarCadeira(c); c.assento = b; b.resv = c; ir(c); return; } tirarPrato(c); c.carrega = false; e.dono = null; soltarCadeira(c); return proxima(c); }
           A.x = a.x; A.z = a.z; A.yaw = A.yawAlvo = a.yaw; A.sentado = true; A.assento = a.h; a.ocupado = A; a.resv = null; tirarPrato(c); c.carrega = false;
@@ -417,7 +420,9 @@
       const A = c.A; if (c.halt) return; c.halt = [];
       for (const b of [A.m.bracoE, A.m.bracoD]) { const G = new api.Geo(); G.box(0.05, 0.05, 0.22, '#3a3a40', 0.03, -0.42, 0); G.box(0.09, 0.09, 0.05, '#1c1c1f', 0.03, -0.42, 0.11); G.box(0.09, 0.09, 0.05, '#1c1c1f', 0.03, -0.42, -0.11); const m = G.malha(api.MAT); b.cotovelo.add(m); c.halt.push(m); }
     }
-    function darToalha(c) { if (c.toalha) return; const G = new api.Geo(), cor = V.pl.c2 === '#f4f4f0' ? '#e8e8e2' : V.pl.c2; G.box(0.34, 0.035, 0.15, cor, 0, 1.33, 0.24); G.box(0.035, 0.36, 0.15, cor, 0.17, 1.15, 0.24); G.box(0.035, 0.3, 0.15, cor, -0.17, 1.18, 0.24); c.toalha = G.malha(api.MAT); c.A.m.corpo.add(c.toalha); }
+    // (8.0.24, pedido do Herick) a toalha vai na MÃO esquerda (dobrada, a ponta pendurada): no ombro ela entrava no corpo e no braço
+    function malhaToalha(A) { const b = A.m.bracoE, pai = b.cotovelo || b, y = b.cotovelo ? -0.3 : -0.6, G = new api.Geo(), cor = V.pl.c2 === '#f4f4f0' ? '#e8e8e2' : V.pl.c2; G.box(0.09, 0.07, 0.15, cor, 0.05, y - 0.02, 0); G.box(0.05, 0.3, 0.14, cor, 0.08, y - 0.2, 0); G.box(0.052, 0.03, 0.142, '#f4f4f0', 0.08, y - 0.3, 0); const m = G.malha(api.MAT); pai.add(m); return m; }
+    function darToalha(c) { if (c.toalha) return; c.toalha = malhaToalha(c.A); }
     function tirarToalha(c) { if (c.toalha) { if (c.toalha.parent) c.toalha.parent.remove(c.toalha); c.toalha.geometry.dispose(); } c.toalha = null; }
     function tirarProps(c) {
       tirarPrato(c); tirarGarfo(c.A); tirarToalha(c); if (c.pm) { tirarPratoMesa(c.pm); c.pm = null; }
@@ -546,6 +551,7 @@
       if (c.st === 'espera') { c.tEsp += dt; const o = c.par; if (o && o.par === c && o.st === 'faz') comecarPar(c); else if (c.tEsp > (o ? 30 : 16)) { soltar(c); if (c.ag[0] !== 'sai' && Math.random() < 0.6) c.ag.unshift('sofa'); proxima(c); } return; }
       if (c.st === 'faz') {
         c.t += dt;
+        if (c.e.tipo === 'esperaBanho' && (c.tFila -= dt) <= 0) { c.tFila = 0.5; const L = livreEst('banho'); if (L.length) { const nx = L[0]; if (c.e.dono === c) c.e.dono = null; c.e = nx; nx.dono = c; ir(c); return; } }   // (8.0.24) vagou um chuveiro: vai
         if (c.e.tipo === 'conversa') { const o = c.par; if (o) { A.yawAlvo = Math.atan2(-(o.A.z - A.z), o.A.x - A.x); c.tf = (c.tf || 0) - dt; if (c.tf <= 0) { c.tf = rnd(1.4, 3.2); A.fala = c.lado ? !o.A.fala : Math.random() < 0.55; } } }
         if (c.e.tipo === 'mesa') { const est = Math.min(3, Math.floor(c.t / c.dur * 4)); if (est !== c.estado) { c.estado = est; estadoPrato(c.pm, est); } if (est >= 3 && A.poseFn) { A.ctPose = null; A.poseFn = null; A.tipo = 'senta'; } }
         if (c.t >= c.dur) {
@@ -566,16 +572,103 @@
       if (!V.R || !V.nav) return; V.t += dt; V.replanQuadro = 0;
       const sx = S(); if (sx.conversas && sx.conversas.length && sx.conversas.some((q) => q.a.ctId || q.b.ctId)) sx.conversas = sx.conversas.filter((q) => !q.a.ctId && !q.b.ctId);   // o cidade junta em "conversa" quem entra sentado perto: aqui quem manda no rumo é o ctVida
       for (let i = V.cols.length - 1; i >= 0; i--) { const c = V.cols[i]; if (!c) continue; try { tickColega(c, dt); } catch (e) { if (!V.erro) { V.erro = true; console.warn('[CT] colega:', e); } tirarColega(c); } }   // de trás para a frente: quem sai da lista no meio não pula ninguém
-      tickChuveiros(dt);
+      tickChuveiros(dt); if (V.gotas) tickGotas(dt); if (V.camTreino || V.cols.some((c) => c.oculto)) limparQuadroCT();
       if ((V.tChega -= dt) <= 0) { V.tChega = rnd(14, 26); if (V.cols.length < alvoGente()) novoColega(false); }
       if (V.jogPrato) { const P = V.jogPrato; if ((P.t -= dt) <= 0) { tirarPratoMesa(P.o); if (P.a && P.a.resv && !P.a.resv.nome) P.a.resv = null; V.jogPrato = null; } }
+    }
+
+    // ================================================================ (8.0.24, pedido do Herick) O BANHO DO JOGADOR NO VESTIÁRIO
+    //   Ele usa um chuveiro LIVRE (são dois a partir do porte 1): com os dois ocupados, avisa. Anda até o boxe com a toalha na mão, entra,
+    //   a cortina fecha, vapor e gotas, ele esfregando o cabelo (a mesma pose dos colegas), com a câmera de fora do boxe; depois sai
+    //   devagar com a toalha. O chuveiro fica reservado para ele o tempo todo (V.JOG): quem chega com os dois ocupados espera lá fora.
+    const JOG = { jog: true };
+    function toalhaJog(on) { const J = S().jog; if (on && !J.ctToalha) J.ctToalha = malhaToalha(J); else if (!on && J.ctToalha) { if (J.ctToalha.parent) J.ctToalha.parent.remove(J.ctToalha); J.ctToalha.geometry.dispose(); J.ctToalha = null; } }
+    function tickGotas(dt) { const Gt = V.gotas; for (const d of Gt.drops) { d.position.y -= 3.6 * dt; if (d.position.y < 1.0) { d.position.y = 2.1; d.position.x = Gt.xm + (Math.random() - 0.5) * 0.42; d.position.z = Gt.zm - 0.32 + Math.random() * 0.36; } } }
+    function limparBanhoJog() {
+      const Gt = V.gotas; if (Gt) { for (const d of Gt.drops) if (d.parent) d.parent.remove(d); if (Gt.drops[0]) Gt.drops[0].geometry.dispose(); V.gotas = null; }
+      try { toalhaJog(false); } catch (e) { /* sem jogador */ }
+    }
+    async function banhoJog() {
+      if (!V.R || !V.pl) return null; const sx = S(), J = sx.jog, chs = V.est.filter((e) => e.tipo === 'banho'); if (!chs.length) return null;
+      const dAp = (e) => Math.hypot(wx(e.ap[0]) - J.x, e.ap[1] - J.z), L = chs.filter((e) => !e.dono).sort((a, b) => dAp(a) - dAp(b));
+      if (!L.length) return 'ocupado';
+      const e = L[0], xm = wx(e.pos[0]), zm = e.pos[1], pf0 = J.poseFn; e.dono = JOG;
+      try {
+        sx.modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (x) { /* nada */ }
+        toalhaJog(true); await andarJog(wx(e.ap[0]), e.ap[1], 1.9); await api.andar(J, [[xm, zm]], 1.0);
+        await api.preto(true, 260);
+        toalhaJog(false); J.x = xm; J.z = zm; J.yaw = J.yawAlvo = fy(SUL); J.andando = false; J.ctPose = 'banho'; J.tCT = 0; J.poseFn = poseCT; cortina(e.ch, true);
+        const G = new api.Geo(); G.box(0.025, 0.15, 0.025, '#a8dcff', 0, 0, 0); const d0 = G.malha(api.MAT), drops = [];
+        for (let i = 0; i < 14; i++) { const d = i ? d0.clone() : d0; d.position.set(xm + (Math.random() - 0.5) * 0.42, 1.0 + Math.random() * 1.1, zm - 0.32 + Math.random() * 0.36); V.R.grupo.add(d); drops.push(d); }
+        V.gotas = { drops, xm, zm };
+        api.camCena({ px: xm + s() * 1.0, py: 2.55, pz: zm + 2.75, tx: xm, ty: 1.45, tz: zm - 0.05 });
+        await api.esperar(120); await api.preto(false, 260);
+        await api.esperar(4600);
+        await api.preto(true, 260);
+        limparBanhoJog(); cortina(e.ch, false); J.poseFn = pf0; J.ctPose = null; api.camCena(null); toalhaJog(true);
+        try { api.tickHorario(0.25 / api.H_POR_S); } catch (x) { /* nada */ }
+        await api.esperar(100); await api.preto(false, 260);
+        await api.andar(J, [[wx(e.ap[0]), e.ap[1]]], 1.1); await api.esperar(900);
+        return true;
+      } finally { if (e.dono === JOG) e.dono = null; limparBanhoJog(); if (J.ctPose === 'banho') { J.poseFn = pf0; J.ctPose = null; } cortina(e.ch, false); }
+    }
+
+    // ================================================================ (8.0.24, pedido do Herick) A ACADEMIA DO CT DE VERDADE: o minijogo da Pulso nos aparelhos daqui
+    //   Esteira, bicicleta, supino (a barra é peça solta), rosca (o par de halteres do meio do rack) e abdominal (no terceiro colchonete).
+    //   Quem estava no aparelho termina e sai; o aparelho fica marcado para ele (JOG) até o fim. A câmera de cada um fica dentro da academia.
+    function montarAcademia() {
+      const p = V.pl, Q = {}, ms = (V.acadM = []), mk = (fn) => { const G = new api.Geo(); fn(G); const m = G.malha(api.MAT); V.R.grupo.add(m); ms.push(m); return m; };
+      const cam = (px, py, pz, tx, ty, tz) => ({ px: wx(px), py, pz, tx: wx(tx), ty, tz });
+      const e0 = p.esteiras[0]; Q.esteira = { tipo: 'esteira', x: wx(e0[0]), z: e0[1], y: 0.22, yaw: NORTE, ap: { x: wx(e0[0]), z: e0[1] + 1.35 }, est: 'esteira0', livres: ['esteira1'], cam: cam(e0[0] - 0.9, 3.0, e0[1] + 3.4, e0[0] - 0.05, 0.85, e0[1] - 0.1) };   // (a esteira do lado fica vazia na cena)
+      const bk = p.bike; Q.bicicleta = { tipo: 'bicicleta', x: wx(bk[0]), z: bk[1] + 0.2, h: 0.94, yaw: NORTE, guidao: { y: 1.2, z: bk[1] - 0.3 }, ap: { x: wx(bk[0] + 0.72), z: bk[1] + 0.3 }, est: 'bike', cam: cam(bk[0] + 2.2, 2.8, bk[1] - 2.3, bk[0] - 0.1, 0.85, bk[1] + 0.15) };   // (da frente e do lado leste, entre a bicicleta e a parede do vestiário)
+      if (p.sup) {
+        const [sx, sz] = p.sup, rack = { x: wx(sx), y: 1.175, z: sz - 0.5 };
+        const barra = mk((G) => { G.box(0.05, 0.05, 1.5, '#c9ced4', 0, -0.025, 0); for (const k of [-1, 1]) { G.box(0.4, 0.4, 0.06, k < 0 ? '#c8352b' : '#2a64b8', 0, -0.2, k * 0.6); G.box(0.32, 0.32, 0.05, '#1c1c1f', 0, -0.16, k * 0.66); } });
+        barra.rotation.y = Math.PI / 2; barra.position.set(rack.x, rack.y, rack.z);
+        Q.supino = { tipo: 'supino', x: wx(sx), z: sz - 0.32, banco: 0.5, yaw: SUL, barra, rack, ap: { x: wx(sx + 0.62), z: sz + 0.85 }, yawSai: fy(OESTE), cam: cam(sx + 1.7, 3.0, sz + 1.15, sx, 0.55, sz - 0.35) };
+      }
+      const [rx, rz] = p.rack, base = [{ x: wx(rx + 0.05), y: 0.96, z: rz - 0.12 }, { x: wx(rx + 0.05), y: 0.96, z: rz + 0.12 }];
+      const halt = base.map((b) => { const m = mk((G) => { G.box(0.05, 0.05, 0.3, '#c9ced4', 0, 0, 0); for (const k of [-1, 1]) G.box(0.12, 0.12, 0.07, '#1c1c1f', 0, 0, k * 0.15); }); m.position.set(b.x, b.y, b.z); m.rotation.y = Math.PI / 2; return m; });
+      Q.rosca = { tipo: 'rosca', x: wx(rx + 0.85), z: rz, yaw: fy(LESTE), halt, base, ap: { x: wx(rx + 1.4), z: rz }, yawSai: fy(LESTE), est: 'rack', cam: cam(rx + 2.7, 1.9, rz - 1.7, rx + 0.8, 1.0, rz - 0.05) };   // (do nordeste: o suporte do supino fica fora da linha)
+      if (p.tapetes) { const mx = p.x0 + 2.2, mz = p.z0 + 1.2; Q.abdominal = { tipo: 'abdominal', x: wx(mx), y: 0.016, z: mz - 0.05, yaw: SUL, ap: { x: wx(mx), z: mz + 1.1 }, cam: cam(mx + 0.4, 2.8, mz + 2.6, mx, 0.3, mz - 0.25) }; }
+      V.acad = Q; V.fnAcad = {}; for (const tp in Q) V.fnAcad[tp] = C.acao(() => treinoAcad(tp));
+    }
+    function desmontarAcademia() { for (const m of V.acadM || []) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); } V.acadM = []; V.acad = null; V.fnAcad = null; }
+    // durante o treino, quem passa perto da câmera, na frente dela ou colado nele some até sair dali (o mesmo da Pulso)
+    function esconderCol(c, some) { const A = c.A, ms = S().meus; c.oculto = some; if (ms) { if (some) ms.delete(A.m); else ms.add(A.m); } A.m.raiz.visible = !some; if (A.blob) A.blob.visible = !some; }
+    function limparQuadroCT() {
+      const cm = V.camTreino, J = S().jog;
+      for (const c of V.cols) {
+        let some = false;
+        if (cm) { const A = c.A, vx = cm.tx - cm.px, vz = cm.tz - cm.pz, n2 = vx * vx + vz * vz || 1, ax = A.x - cm.px, az = A.z - cm.pz, u = Math.max(0, Math.min(1, (ax * vx + az * vz) / n2)), d = Math.hypot(ax - vx * u, az - vz * u); some = d < 0.75 || Math.hypot(ax, az) < 1.6 || Math.hypot(A.x - J.x, A.z - J.z) < 1.0; }
+        if (!!c.oculto !== some) esconderCol(c, some);
+      }
+    }
+    function liberarEst(k) {                                             // quem estava (ou ia) naquele aparelho termina e sai
+      const e = V.est.find((x) => x.k === k); if (!e) return null;
+      const c = e.dono; if (c && c !== JOG) {
+        const A = c.A; soltar(c); tirarProps(c); A.poseFn = null; A.ctPose = null; A.sentado = false; A.andando = false; A.correndo = false; A.tipo = 'ctv';
+        if (e.ap) { A.x = wx(e.ap[0]); A.z = e.ap[1] + 0.25; } c.rota = null; c.encx = false; proxima(c);
+      }
+      e.dono = JOG; return e;
+    }
+    async function treinoAcad(tp) {
+      const q = V.acad && V.acad[tp], AC = C.M && C.M.acad; if (!q) return;
+      if (!AC || !AC.treinarFora) { if (C.treinoGeral) await C.treinoGeral(); return; }
+      const J = S().jog; await andarJog(q.ap.x, q.ap.z, 1.9); const es = [], solta = () => { for (const e of es) if (e.dono === JOG) e.dono = null; es.length = 0; };
+      try { await AC.treinarFora(tp, q, { R: V.R, k: 0.6, h: 0.75, cam: q.cam, antes: () => { V.camTreino = q.cam; for (const k of [q.est].concat(q.livres || [])) { const e = k && liberarEst(k); if (e) es.push(e); } J.x = q.x; J.z = q.z; limparQuadroCT(); }, depois: () => { V.camTreino = null; limparQuadroCT(); solta(); } }); } finally { V.camTreino = null; limparQuadroCT(); solta(); }
+    }
+    function alvosAcad(v) {
+      const Q = V.acad, AC = C.M && C.M.acad; if (!Q) return; const J = S().jog;
+      if (!AC || !AC.rotuloFora) { if (J.z < -1.2 && Math.abs(J.x - wx(V.pl.x0 + 2)) < 3.5) v.push({ x: wx(V.pl.L - 1.2), z: V.pl.z0 + 2.7, r: 1.6, y: 2.0, txt: T(TX.acadGeral), fn: V.fnGeral || (V.fnGeral = C.acao(() => C.treinoGeral && C.treinoGeral())) }); return; }
+      for (const tp in Q) { const q = Q[tp]; if (Math.abs(J.x - q.ap.x) > 1.6 || Math.abs(J.z - q.ap.z) > 1.6) continue; v.push({ x: q.ap.x, z: q.ap.z, r: 1.0, y: 2.0, txt: AC.rotuloFora(tp), fn: V.fnAcad[tp], pri: true }); }
     }
 
     // ================================================================ ENTRAR E SAIR
     function entrou(R) {
       if (!V.pl) return; V.R = R; V.cols = []; V.t = 0; V.seq = 0; V.tChega = rnd(6, 12); V.res = null; V.foram = {}; V.pool = []; V.pratosMesa = []; V.bolas = {};
       try { V.res = C.SB() && C.SB().resenha ? C.SB().resenha() : null; } catch (e) { V.res = null; }
-      montarNav(R); montarEstacoes(); montarChuveiros();
+      montarNav(R); montarEstacoes(); montarChuveiros(); try { montarAcademia(); } catch (e) { console.warn('[CT] academia:', e); V.acad = null; }
       R.alvosVivos = alvosVivos;
       const n = Math.max(0, alvoGente() - 1); for (let i = 0; i < n; i++) novoColega(true);
       if (alvoGente() > 0) for (let i = 0; i < 3; i++) novoColega('pool');   // os corpos de quem chega depois
@@ -587,7 +680,7 @@
       for (const ch of V.chuv) { if (ch.m.parent) ch.m.parent.remove(ch.m); ch.m.geometry.dispose(); for (const v of ch.vap) { if (v.sp.parent) v.sp.parent.remove(v.sp); v.sp.material.dispose(); } } V.chuv = [];
       if (V.txVapor) { V.txVapor.dispose(); V.txVapor = null; }
       for (const tx of V.tex.values()) tx.dispose(); V.tex.clear();
-      fecharPainel(); V.R = null; V.nav = null; V.pl = null;
+      limparBanhoJog(); desmontarAcademia(); fecharPainel(); V.R = null; V.nav = null; V.pl = null;
     }
 
     // ================================================================ AS FALAS (o resumo do serieb vira frase)
@@ -635,6 +728,7 @@
     // ---- as ações que andam junto com os colegas (o sala() do metropole pergunta R.alvosVivos)
     function alvosVivos(v) {
       const sx = S(); if (!sx || sx.modo !== 'livre') return;
+      alvosAcad(v);
       const q = (V.qAlvo = (V.qAlvo | 0) + 1);
       for (const c of V.cols) {
         if (c.papo || c.vistoQ === q) continue; const A = c.A;
@@ -778,7 +872,7 @@
       for (const a of S().assentos || []) { const q = api.pontoDeLevantar(a); ver('assento' + a.x.toFixed(1) + ',' + a.z.toFixed(1), q.x, q.z); }
       return out.filter((x) => /\[/.test(x)).join(' ; ') || 'tudo ok (' + out.length + ')';
     }
-    return { planta, entrou, saiu, tick, painelTrofeus, cardapio, _V: V, _por, _checar, _tirar: tirarColega, _linha: linhaColega, _novo: novoColega, _caminho: caminho, _tx: TX };
+    return { planta, entrou, saiu, tick, painelTrofeus, cardapio, banhoJog, _V: V, _por, _checar, _tirar: tirarColega, _linha: linhaColega, _novo: novoColega, _caminho: caminho, _tx: TX };
   }
 
   window.FutebolJS.registrarFase({ id: 'ctVida', nome: 'Vida no CT', nucleoMinimo: '8.0.6', iniciar: async () => {}, criar, _tx: TX, _f: F, _duo: DUO, canvasTaca, pintarTaca });

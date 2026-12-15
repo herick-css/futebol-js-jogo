@@ -103,7 +103,7 @@
     hTransp: X('Transporte', 'Transport', 'Transporte', 'Trasporto', 'Transport'), hPub: X('Metrô, ônibus ou Udder', 'Subway, bus or Udder', 'Metro, autobús o Udder', 'Metro, autobus o Udder', 'Métro, bus ou Udder'),
     hHoje: X('Rotina:', 'Routine:', 'Rutina:', 'Abitudini:', 'Routine :'), hFech: X('Fechado', 'Closed', 'Cerrado', 'Chiuso', 'Fermé'), hPat: X('Patrocínio', 'Sponsor', 'Patrocinio', 'Sponsor', 'Sponsor'), hViag: X('Viagem: {0}', 'Trip: {0}', 'Viaje: {0}', 'Viaggio: {0}', 'Trajet : {0}'), hTreino: X('Treino', 'Training', 'Entreno', 'Allenamento', 'Entraînement'), hComida: X('Comida saudável', 'Healthy food', 'Comida sana', 'Cibo sano', 'Repas sain'),
     hSono: X('Dormir até {0}', 'Sleep by {0}', 'Dormir antes de las {0}', 'Dormire entro le {0}', 'Dormir avant {0}'), hFeito: X('feito', 'done', 'hecho', 'fatto', 'fait'), hFalta: X('falta', 'to do', 'falta', 'da fare', 'à faire'),
-    grao: X('Fazer carinho no Grão', 'Pet Grão', 'Acariciar a Grão', 'Accarezza Grão', 'Caresser Grão'), graoOk: X('O Grão ronrona. Ele já se acostumou com a casa nova.', 'Grão purrs. He has already settled into the new home.', 'Grão ronronea. Ya se acostumbró a la casa nueva.', 'Grão fa le fusa. Si è già abituato alla casa nuova.', 'Grão ronronne. Il s’est déjà habitué à la nouvelle maison.'),
+    grao: X('Fazer carinho no Grão', 'Pet Grão', 'Acariciar a Grão', 'Accarezza Grão', 'Caresser Grão'), graoJa: X('O Grão já ganhou carinho hoje. Agora ele só quer sossego.', 'Grão already got his cuddles today. Now he just wants some peace.', 'Grão ya recibió mimos hoy. Ahora solo quiere tranquilidad.', 'Grão ha già avuto le sue coccole oggi. Ora vuole solo un po’ di pace.', 'Grão a déjà eu ses câlins aujourd’hui. Maintenant, il veut juste être tranquille.'), graoOk: X('O Grão ronrona. Ele já se acostumou com a casa nova.', 'Grão purrs. He has already settled into the new home.', 'Grão ronronea. Ya se acostumbró a la casa nueva.', 'Grão fa le fusa. Si è già abituato alla casa nuova.', 'Grão ronronne. Il s’est déjà habitué à la nouvelle maison.'),
     zMais: X('Aproximar', 'Zoom in', 'Acercar', 'Avvicina', 'Zoomer'), zMenos: X('Afastar', 'Zoom out', 'Alejar', 'Allontana', 'Dézoomer'), hIr: X('Toque para ir', 'Tap to go', 'Toca para ir', 'Tocca per andare', 'Touche pour y aller'),
     idade: X('{0} anos', '{0} years old', '{0} años', '{0} anni', '{0} ans'),
     // a mudança
@@ -139,6 +139,7 @@
     parFalar: X('Falar com {0}', 'Talk to {0}', 'Hablar con {0}', 'Parla con {0}', 'Parler à {0}'),
     // a casa
     cama: X('Cama', 'Bed', 'Cama', 'Letto', 'Lit'), banho: X('Tomar banho', 'Take a shower', 'Ducharse', 'Fare la doccia', 'Prendre une douche'), banhoOk: X('Banho tomado.', 'All clean.', 'Ducha lista.', 'Doccia fatta.', 'Douche prise.'),
+    chuvOcup: X('Os dois chuveiros estão ocupados. Espera um pouquinho.', 'Both showers are taken. Wait a little.', 'Las dos duchas están ocupadas. Espera un poquito.', 'Le due docce sono occupate. Aspetta un attimo.', 'Les deux douches sont prises. Attends un peu.'), chuvOcup1: X('O chuveiro está ocupado. Espera um pouquinho.', 'The shower is taken. Wait a little.', 'La ducha está ocupada. Espera un poquito.', 'La doccia è occupata. Aspetta un attimo.', 'La douche est prise. Attends un peu.'),
     geladeira: X('Comer em casa', 'Eat at home', 'Comer en casa', 'Mangiare a casa', 'Manger à la maison'), comeuCasa: X('Você fez um lanche em casa.', 'You had a snack at home.', 'Comiste algo en casa.', 'Hai fatto uno spuntino a casa.', 'Tu as mangé un morceau à la maison.'),
     // o CT
     tPasse: X('Treino de passe', 'Passing drill', 'Entrenamiento de pase', 'Allenamento sui passaggi', 'Exercice de passes'), tChute: X('Treino de chute', 'Shooting drill', 'Entrenamiento de tiro', 'Allenamento sui tiri', 'Exercice de tirs'),
@@ -1488,6 +1489,21 @@
       const r = await card({ tit: t(TX.comerQ, dd().fakes | 0), ops: lista.map(([k, p]) => ({ t: T(TX[k]), sub: t(TX.fakes, p) })).concat([{ t: T(TX.cancelar) }]) });
       if (r < 0 || r >= lista.length) return; const [k, p, sd] = lista[r]; if (!pagar(p)) return semGrana(); await comer(k, sd, 1);
     }
+    // (8.0.24, pedido do Herick) o carinho no Grão: uma vez por dia (a primeira vez de todas ainda conta que ele se acostumou com a casa)
+    async function carinhoGrao() {
+      const m = mt(), d = dd(), GP = M.casaPar && M.casaPar.grao; if (!M.gato) return;
+      if (m.graoCarinho === d.dia) { const G = M.gato; if (G && !G.pulo && G.y < 0.25 && G.estado !== 'dorme') G.yaw = Math.atan2(-(S().jog.z - G.z), S().jog.x - G.x); return avisoCard(T(TX.graoJa)); }
+      const ok = GP ? await GP.carinho() : true; if (!ok) return;
+      m.graoCarinho = d.dia; try { api.Amizade.somar('lucia', 1); } catch (e) { /* nada */ } gravar();
+      if (!m.graoVisto) { m.graoVisto = 1; gravar(); await avisoCard(T(TX.graoOk)); }
+    }
+    // (8.0.24, pedido do Herick) o banho no CT: o chuveiro livre, a cena no boxe (ctVida.banhoJog); ocupados, avisa
+    async function banhoCT() {
+      let r = null; try { r = M.ctV && M.ctV.banhoJog ? await M.ctV.banhoJog() : null; } catch (e) { console.warn('[Metrópole] banho no CT:', e); r = null; }
+      if (r === 'ocupado') return avisoCard(T(M.ctV._V && M.ctV._V.est && M.ctV._V.est.filter((q) => q.tipo === 'banho').length > 1 ? TX.chuvOcup : TX.chuvOcup1));
+      if (!r) return banho();
+      dd().precisaBanho = false; gravar(); await avisoCard(T(TX.banhoOk));
+    }
     async function banho() { await api.preto(true, 300); dd().precisaBanho = false; try { api.tickHorario(0.25 / api.H_POR_S); } catch (e) { passar(0.25); } await api.esperar(500); await api.preto(false, 300); await avisoCard(T(TX.banhoOk)); }
     const NOME_AT = { passe: 'tPasse', finalizacao: 'tChute', cruzamento: 'tCruz', forca: 'tForca', resistencia: 'tRes', velocidade: 'tVel' };
     // (8.0.2) o = { k, h }: a academia do CT é de graça, mas rende menos (k) e demora mais (h horas) que a academia da cidade
@@ -1677,7 +1693,7 @@
         for (const [px2, pz2] of [[xp + 1.05, z0 + 1.0], [x1 - 1.0, z1 - 0.7]]) { k.prisma(B, px2, pz2, 0.24, 0, 0.4, '#e8e2d0', 8); bx(0.1, 1.5, 0.1, '#8a6a3a', px2, 0.4, pz2); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) bx(dx ? 0.7 : 0.2, 0.06, dz ? 0.7 : 0.2, '#3f8a3a', px2 + dx * 0.38, 1.86, pz2 + dz * 0.38); bx(0.24, 0.14, 0.24, '#4f9a3f', px2, 1.9, pz2); B.bloq(px2, pz2, 0.5, 0.5); }
         k.luz(B, 0xfff0d8, 0.5, 12, xq + 3.0, 2.4, 0); k.luz(B, 0xfff4e0, 0.4, 9, qx, 2.4, 0); k.luz(B, 0xfff0d8, 0.3, 7, sc, 2.4, 0.5); parXZ = [xq + 1.9, z0 + 1.3]; gatoXZ = [xq + 0.45, z0 + 3.9];
       }
-      if (parCasa() && parCasa().id === 'lucia' && gatoXZ) { const [gx, gz] = gatoXZ, pl = (gatoXZ[2] || 1) * 0.5; k.prisma(B, gx, gz, 0.3, 0, 0.06, '#e86a9a', 10); k.prisma(B, gx, gz, 0.23, 0.005, 0.075, '#f4c8d8', 10); bx(0.2, 0.05, 0.2, '#3fb7b0', gx + pl, 0, gz + 0.1); bx(0.14, 0.02, 0.14, '#8a5a2b', gx + pl, 0.05, gz + 0.1); /* o potinho fica do lado livre: o terceiro número do lugar do gato */ B.R.mtGato = { x: gx, z: gz, guardar: B.guardar }; B.ac(gx, gz, 0.9, TX.grao, async () => { const G = M.gato; if (G) { G.estado = 'senta'; G.t = 0; } try { api.Amizade.somar('lucia', 1); } catch (e) { /* nada */ } await avisoCard(T(TX.graoOk)); }); }
+      if (parCasa() && parCasa().id === 'lucia' && gatoXZ) { const [gx, gz] = gatoXZ, pl = (gatoXZ[2] || 1) * 0.5; k.prisma(B, gx, gz, 0.3, 0, 0.06, '#e86a9a', 10); k.prisma(B, gx, gz, 0.23, 0.005, 0.075, '#f4c8d8', 10); bx(0.2, 0.05, 0.2, '#3fb7b0', gx + pl, 0, gz + 0.1); bx(0.14, 0.02, 0.14, '#8a5a2b', gx + pl, 0.05, gz + 0.1); /* o potinho fica do lado livre: o terceiro número do lugar do gato */ B.R.mtGato = { x: gx, z: gz, guardar: B.guardar, pote: { x: gx + pl, z: gz + 0.1 }, lado: gatoXZ[2] || 1 }; }   // (8.0.24) o carinho virou alvo que anda com ele (casaPar.js: o Grão tem vida própria)
       const par = parCasa(); if (par && parXZ) B.npc({ id: 'mtPar', par, x: parXZ[0], z: parXZ[1], yaw: SUL, nome: par.nome, voz: par.id === 'cadu' || par.id === 'joao' ? 3 : 0, txt: () => t(TX.parFalar, par.nome), fn: M.casaPar ? null : falarPar });
       B.R.mtCasaPar = { coz: parXZ, cama: camaXZ, nv, colcha: cc.col, cobX: camaCob ? camaCob.x : null, cobW: camaCob ? camaCob.w : null };   // (8.0.12) os cantos da rotina de quem mora junto (casaPar.js): a cozinha (o lugar de sempre) e a cama
       return pronto(B);
@@ -1835,14 +1851,13 @@
       const nE = 1 + (P >= 1 ? 1 : 0) + (P >= 3 ? 1 : 0);
       for (let i = 0; i < nE; i++) { const ex = L - 0.75 - i * 1.2, ez = z0 + 1.2; bx(0.7, 0.2, 1.7, '#2a2a2e', ex, 0, ez); bx(0.56, 0.02, 1.4, '#56606c', ex, 0.2, ez); bx(0.06, 1.2, 0.06, '#c9ced4', ex - 0.3, 0, ez - 0.8); bx(0.06, 1.2, 0.06, '#c9ced4', ex + 0.3, 0, ez - 0.8); bx(0.7, 0.3, 0.1, c1, ex, 1.2, ez - 0.8); bx(0.4, 0.14, 0.02, '#3fb7b0', ex, 1.28, ez - 0.74); bq(ex, ez, 0.72, 1.72); }
       k.quadro(B, 'N', s * (L - 0.75 - (nE - 1) * 0.6), 2.3, Math.max(1.4, nE * 1.2), 0.38, (g, w, h) => { pxl(g, c1, 0, 0, w, h); for (let i = 0; i * h < w; i++) escudo(g, 2 + i * h * 1.6, 2, h - 4, h - 4); }, { ppm: 40 });
-      { const zr = (z0 + rd + 0.3 - 1.6) / 2; bx(0.4, 0.9, 1.8, '#3a3a40', x0 + 0.25, 0, zr); for (let i = 0; i < 5; i++) { bx(0.3, 0.12, 0.12, '#1c1c1f', x0 + 0.3, 0.94, zr - 0.7 + i * 0.35); bx(0.1, 0.18, 0.18, i % 2 ? c1 : '#56606c', x0 + 0.3, 0.92, zr - 0.78 + i * 0.35); bx(0.1, 0.16, 0.16, i % 2 ? '#56606c' : c1, x0 + 0.3, 0.46, zr - 0.7 + i * 0.35); } bq(x0 + 0.25, zr, 0.42, 1.82);
+      { const zr = (z0 + rd + 0.3 - 1.6) / 2; bx(0.4, 0.9, 1.8, '#3a3a40', x0 + 0.25, 0, zr); for (let i = 0; i < 5; i++) { if (i !== 2) { bx(0.3, 0.12, 0.12, '#1c1c1f', x0 + 0.3, 0.94, zr - 0.7 + i * 0.35); bx(0.1, 0.18, 0.18, i % 2 ? c1 : '#56606c', x0 + 0.3, 0.92, zr - 0.78 + i * 0.35); } bx(0.1, 0.16, 0.16, i % 2 ? '#56606c' : c1, x0 + 0.3, 0.46, zr - 0.7 + i * 0.35); } bq(x0 + 0.25, zr, 0.42, 1.82);
         if (P >= 2) k.quadro(B, ld('O'), zr, 1.75, 1.8, 0.9, (g, w, h) => { pxl(g, '#bcd4e0', 0, 0, w, h); for (let i = 0; i < 4; i++) pxl(g, '#e4f0f6', 6 + i * 14, 3, 3, h - 6); }, { moldura: '#c9ced4', ppm: 30 }); }
-      { const sx2 = x0 + 1.8, sz = -2.5; bx(0.5, 0.42, 1.5, '#2a2a2e', sx2, 0, sz); bx(0.44, 0.08, 1.4, c1, sx2, 0.42, sz); for (const d2 of [-0.5, 0.5]) bx(0.06, 1.2, 0.06, '#c9ced4', sx2 + d2, 0, sz - 0.5); bx(1.6, 0.05, 0.05, '#c9ced4', sx2, 1.15, sz - 0.5); for (const d2 of [-0.75, 0.75]) bx(0.08, 0.4, 0.4, '#1c1c1f', sx2 + d2, 0.96, sz - 0.5); bq(sx2, sz, 1.6, 1.5); }
+      { const sx2 = x0 + 1.8, sz = -2.5; bx(0.5, 0.42, 1.5, '#2a2a2e', sx2, 0, sz); bx(0.44, 0.08, 1.4, c1, sx2, 0.42, sz); for (const d2 of [-0.5, 0.5]) bx(0.06, 1.2, 0.06, '#c9ced4', sx2 + d2, 0, sz - 0.5); bq(sx2, sz, 1.6, 1.5); }   // (8.0.24) a barra e o par do meio do rack de halteres são peças soltas: o ctVida monta (o treino de verdade)
       { const bxx = L - 2.6, bz = -2.3; bx(0.3, 0.6, 1.0, '#2a2a2e', bxx, 0, bz); bx(0.5, 0.5, 0.08, '#1c1c1f', bxx, 0.1, bz + 0.4); bx(0.06, 0.6, 0.06, '#c9ced4', bxx, 0.6, bz - 0.3); bx(0.4, 0.05, 0.05, '#1c1c1f', bxx, 1.2, bz - 0.3); bx(0.26, 0.08, 0.3, c1, bxx, 0.86, bz + 0.2); bq(bxx, bz, 0.5, 1.0); }
       if (P >= 1) for (let i = 0; i < 4; i++) { const kx = x0 + 0.55 + i * 0.26; bx(0.18, 0.16, 0.18, i % 2 ? c1 : '#3a3a40', kx, 0, -1.55); bx(0.1, 0.06, 0.04, '#1c1c1f', kx, 0.16, -1.55); }
       if (P >= 2) { const lx = L - 2.2, lz = z0 + rd + 1.1; bx(0.9, 0.3, 1.6, '#3a3a40', lx, 0, lz); bx(0.6, 0.1, 0.7, c1, lx, 0.5, lz + 0.35); bx(0.6, 0.5, 0.1, c1, lx, 0.6, lz + 0.72); bx(0.7, 0.6, 0.08, '#56606c', lx, 0.4, lz - 0.55); for (const d2 of [-0.36, 0.36]) bx(0.08, 0.3, 0.3, '#1c1c1f', lx + d2, 0.55, lz - 0.6); bq(lx, lz, 0.92, 1.62); }
       if (!cortou('NO')) { for (let i = 0; i < 3; i++) dc({ x: x0 + 0.7 + i * 0.75, y: 0.016, z: z0 + 1.2, w: 0.6, h: 1.6, ry: 0, plano: 'h', ppm: 16, d: (g, w, h) => { pxl(g, [c1, '#3fb7b0', '#7a4fb0'][i], 0, 0, w, h); pxl(g, '#1c1c1f', 0, 0, w, 1); } }); for (let i = 0; i < 3; i++) bx(0.26, 0.26, 0.26, ['#5a3a22', '#2a2a2e', c1][i], x0 + 0.5 + i * 0.4, 0, z0 + 2.4); bq(x0 + 0.9, z0 + 2.4, 1.2, 0.3); }
-      B.ac(s * (L - 1.2), z0 + 2.7, 1.6, TX.tAcad, () => treinoFisico(0, { k: 0.6, h: 1.25 }));
 
       // ================================ O VESTIÁRIO (norte): os armários nas cores, o banco, os chuveiros, o cesto de toalhas, a maca (2+), a banheira de gelo (3)
       { const nL = Math.floor((-1 - L - 0.3) / 0.56); for (let i = 0; i < nL; i++) { const lx = L + 0.35 + i * 0.56; bx(0.52, 1.9, 0.4, i % 2 ? c2 : c1, lx, 0, z0 + 0.2); bx(0.4, 0.02, 0.02, '#2a2a2e', lx, 1.7, z0 + 0.41); bx(0.4, 0.02, 0.02, '#2a2a2e', lx, 1.62, z0 + 0.41); bx(0.16, 0.08, 0.02, '#f4f4f0', lx, 1.4, z0 + 0.41); bx(0.04, 0.1, 0.02, '#2a2a2e', lx + 0.18, 1.0, z0 + 0.41); } bq(L + 0.35 + (nL - 1) * 0.28, z0 + 0.2, nL * 0.56, 0.42); }
@@ -1854,7 +1869,7 @@
       { const px = L + 0.3, pz = -2.7; bx(0.5, 0.85, 1.2, '#e8eef2', px, 0, pz); bx(0.54, 0.05, 1.24, '#c9ced4', px, 0.85, pz); for (const dz of [-0.3, 0.3]) { bx(0.3, 0.04, 0.3, '#f4f4f0', px, 0.88, pz + dz); bx(0.04, 0.16, 0.04, '#c9ced4', px - 0.18, 0.9, pz + dz); } bx(0.04, 0.32, 1.2, '#dfe6ec', px - 0.22, 0.88, pz); bx(0.1, 0.95, 1.3, PA, L, 1.18, pz); bx(0.12, 0.05, 1.34, FR, L, 2.13, pz); bx(0.04, 0.8, 1.1, '#bcd4e0', px - 0.2, 1.2, pz); bx(0.05, 0.84, 1.14, '#c9ced4', px - 0.23, 1.18, pz); bq(px, pz, 0.52, 1.24); }   // a pia dupla com o espelho (na meia parede da academia)
       if (P >= 2) { const mx = L + 0.85, mz = z0 + 2.9; bx(0.7, 0.72, 1.8, '#3a4a5a', mx, 0, mz); bx(0.66, 0.06, 1.76, '#f4f4f0', mx, 0.72, mz); bx(0.4, 0.06, 0.3, '#f4f4f0', mx, 0.78, mz - 0.7); bq(mx, mz, 0.72, 1.82); }
       if (P >= 3) { const bxx = -2.3, bz = z0 + 3.4; bx(1.5, 0.6, 0.8, '#f4f4f0', bxx, 0, bz); bx(1.36, 0.02, 0.66, '#7ab8e8', bxx, 0.56, bz); for (let i = 0; i < 4; i++) bx(0.1, 0.06, 0.1, '#e8f4fa', bxx - 0.5 + i * 0.32, 0.57, bz - 0.15 + (i % 2) * 0.25); bq(bxx, bz, 1.52, 0.82); }
-      B.ac(s * -1.75, -2.85, 0.9, TX.banho, banho);
+      B.ac(s * -1.75, -2.85, 0.9, TX.banho, banhoCT); if (nCh > 1) B.ac(s * -2.95, -2.85, 0.9, TX.banho, banhoCT);   // (8.0.24) os dois chuveiros
 
       // ================================ O REFEITÓRIO (sudoeste): a geladeira, o balcão do bufê com a vitrine, o quadro do cardápio, as mesas
       dc({ x: (x0 + L) / 2, y: 0.012, z: (1.2 + z1) / 2, w: L - x0 - 0.1, h: z1 - 1.2 - 0.1, ry: 0, plano: 'h', ppm: 8, d: (g, w, h) => { pxl(g, nt('#e8e4da'), 0, 0, w, h); const xd = nt(k.mistura(forte, '#e8e4da', 0.3)); for (let y = 0; y < h; y += 8) for (let x = (y / 8) % 2 ? 0 : 8; x < w; x += 16) pxl(g, xd, x, y, 8, 8); } });
@@ -1891,7 +1906,7 @@
         let nomes = cols.slice(); try { const tt = SB() && SB().timeTreino ? SB().timeTreino() : null, eu = typeof PERSONAGEM !== 'undefined' ? (PERSONAGEM.apelido || PERSONAGEM.nome || '') : ''; if (tt) { const el = (tt.elenco || []).filter((j) => j && j.nome && j.nome !== eu).map((j) => j.nome); if (el.length >= 4) nomes = el; } } catch (e) { /* os nomes de sempre */ }
         const zr0 = (z0 + rd + 0.3 - 1.6) / 2;
         M.ctV.planta(B, { s, P, x0, x1, z0, z1, L, hA, gx, gz, rw, rd, c1, c2, forte, nomes, nHist, nomeClube: tm.nome,
-          esteiras: Array.from({ length: nE }, (_, i) => [L - 0.75 - i * 1.2, z0 + 1.2]), bike: [L - 2.6, -2.3], rack: [x0 + 0.25, zr0], tapetes: !cortou('NO'),
+          esteiras: Array.from({ length: nE }, (_, i) => [L - 0.75 - i * 1.2, z0 + 1.2]), bike: [L - 2.6, -2.3], rack: [x0 + 0.25, zr0], sup: [x0 + 1.8, -2.5], tapetes: !cortou('NO'),
           escada: { x: hA + 1.0, z0: 1.7, lz }, estacas: { x: x1 - 2.0, z0: 1.6, n: 5 }, reb: { x: hA + 0.3, z: -2.9 },
           chuveiros: Array.from({ length: nCh }, (_, i) => [-1.75 - i * 1.2, -2.95]), banco: { x: (L + 0.5 - 1.5) / 2, z: z0 + 1.7 },
           bufe: { x: x0 + 1.15, z0: cz0, z1: cz1 }, lixo: { x: L - 0.3, z: (2.7 + z1 - 1.5) / 2 }, cadeiraPts: mesas.flatMap(([mx, mz]) => [[mx - 0.74, mz], [mx + 0.74, mz]]),
@@ -2193,6 +2208,7 @@
       if (M.comp && nome !== 'mtCasa' && nome !== 'mtCT' && nome !== 'mtVest') { try { M.comp.entrarLugar(R, nome); } catch (e) { console.warn('[Metrópole] companhia:', e); } }   // (8.0.7) quem foi junto anda junto   // (8.0.18) nem no vestiário
       if (M.fas && nome !== 'mtVest') { try { M.fas.entrou(nome, R); } catch (e) { console.warn('[Metrópole] fã:', e); } }   // (8.0.15) às vezes alguém reconhece o jogador (fasMetro.js)   // (8.0.18) nem no vestiário
       if (nome === 'mtCasa' && M.casaPar && R.mtCasaPar && s.falantesExtra.mtPar) { try { const pc = parCasa(); M.casaPar.entrar(R, s.falantesExtra.mtPar.A, pc, { txt: t(TX.parFalar, pc.nome), falar: acao(falarPar), nav: M.comp && M.comp.navPara ? M.comp.navPara(R) : null }); } catch (e) { console.warn('[Metrópole] rotina de casa:', e); } }   // (8.0.12)
+      if (nome === 'mtCasa' && M.gato && M.casaPar && M.casaPar.grao) { try { const GP = M.casaPar.grao, nav = M.casaPar._P && M.casaPar._P.nav ? M.casaPar._P.nav : M.comp && M.comp.navPara ? M.comp.navPara(R) : null; GP.entrar(R, M.gato, nav, { sons: s.namoro && s.namoro._sons }); const prev = R.alvosVivos; R.alvosVivos = (v) => { const G = M.gato; if (G && S().modo === 'livre' && !G.pulo && !GP.ocupado()) v.push({ x: G.x, z: G.z, r: 1.15, txt: T(TX.grao), fn: M.fnGrao || (M.fnGrao = acao(carinhoGrao)), y: (G.y || 0) + 0.75 }); if (prev) prev(v); }; } catch (e) { console.warn('[Metrópole] Grão:', e); } }   // (8.0.24) o Grão anda pela casa
     }
     function saiu(nome) {
       if (!/^mt[A-Z]/.test(nome)) return; const s = S();
@@ -2202,6 +2218,7 @@
       if (nome === 'mtSalao' && M.salao) { try { M.salao.saiu(); } catch (e) { /* nada */ } }
       if (nome === 'mtAcademia' && M.acad) { try { M.acad.saiu(); } catch (e) { /* nada */ } }   // (8.0.14)
       if (nome === 'mtRest' && M.rests) { try { M.rests.saiu(); } catch (e) { /* nada */ } }   // (8.0.16)
+      if (nome === 'mtCT' && M.acad && M.acad.sairFora) { try { M.acad.sairFora(); } catch (e) { /* nada */ } }
       if (nome === 'mtCT' && M.ctV) { try { M.ctV.saiu(); } catch (e) { console.warn('[Metrópole] vida no CT (saída):', e); } }
       if (M.lazer && M.lazer.tem(nome)) { try { M.lazer.saiu(nome); } catch (e) { /* nada */ } }   // (8.0.18)
       if (M.comp) { try { M.comp.sairLugar(); } catch (e) { /* nada */ } }
@@ -2225,10 +2242,11 @@
         if (a.cam) { const c = s.camCena; if (c && typeof c === 'object') c.px += a.vx * dt; continue; }
         if (a.bob) a.o.position.y = Math.abs(Math.sin(M.t * 11)) * 0.02; else if (a.pula) a.o.position.y = a.y0 + Math.abs(Math.sin(M.t * 6 + a.o.position.x)) * 0.12; else { a.o.position.x += a.v * dt; if (a.o.position.x - a.x0 < -a.lim) a.o.position.x += a.lim * 2; if (a.npc) a.npc.x = a.o.position.x + a.dx; }
       }
-      if (M.gato && M.lugar === 'mtCasa') { try { s.namoro._poseGrao(M.gato, dt); } catch (e) { M.gato = null; } }
+      if (M.gato && M.lugar === 'mtCasa') { try { if (M.casaPar && M.casaPar.grao) M.casaPar.grao.tick(dt); s.namoro._poseGrao(M.gato, dt); } catch (e) { console.warn('[Metrópole] Grão:', e); M.gato = null; } }
       if (M.mar) { M.mar.tick(dt); if (M.lugar === 'mtPesca') M.mar.tickLoja(dt); }
       if (M.lazer && M.lazer.tickBq) { try { M.lazer.tickBq(dt); } catch (e) { if (!M.erroBq) { M.erroBq = true; console.warn('[Metrópole] basquete:', e); } } }   // (8.0.21) o basquete do complexo (cena sobre o mapa)
       if (M.ctV && M.lugar === 'mtCT') M.ctV.tick(dt);
+      if (M.acad && M.acad.tickFora && M.lugar === 'mtCT') { try { M.acad.tickFora(dt); } catch (e) { if (!M.erroAcadCT) { M.erroAcadCT = true; console.warn('[Metrópole] treino no CT:', e); } } }   // (8.0.24) o minijogo da academia nos aparelhos do CT
       if (M.roupas && (M.lugar === 'mtLoja' || M.lugar === 'mtSalao')) { try { M.roupas.tick(dt); } catch (e) { if (!M.erroRoupas) { M.erroRoupas = true; console.warn('[Metrópole] loja de roupas:', e); } } }
       if (M.acad && M.lugar === 'mtAcademia') { try { M.acad.tick(dt); } catch (e) { if (!M.erroAcad) { M.erroAcad = true; console.warn('[Metrópole] academia:', e); } } }   // (8.0.14) a academia nova
       if (M.lazer && M.lazer.tick && M.lugar === 'mtBoliche') { try { M.lazer.tick(dt); } catch (e) { if (!M.erroBol) { M.erroBol = true; console.warn('[Metrópole] boliche:', e); } } }   // (8.0.19) o boliche: as bolas, os pinos e quem joga
@@ -2270,7 +2288,7 @@
     try { Fases.carregar('lazerMetro').then((lm) => { if (lm && lm.criar) { M.lazer = lm.criar({ api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, receber, hh, sala, pronto, pxl, PISO, K, fechar, irPara, acao, emPe, sentarEm, semDe, raiz, avisoTV, poseNada, esconderJog, legenda, abrirMapa, pagar, semGrana, desmontarHud, fundoCena });   /* (8.0.21) desmontarHud e fundoCena: o basquete */ M.rotChave = ''; if (M.mapa) pintarHud(); } }, (e) => console.warn('[Metrópole] lazerMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lazerMetro.js:', e); }
     try { Fases.carregar('salaoMetro').then((sm) => { if (sm && sm.criar) M.salao = sm.criar({ api, M, T, t, dd, mt, card, pagar, gravar, raiz, NORTE, SUL, parCasa, apPar }); }, (e) => console.warn('[Metrópole] salaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os salões:', e); }
     // (8.0.6) a vida dentro do CT (ctVida.js): os colegas, as falas, a sala de troféus e o refeitório com a cena de comer
-    try { Fases.carregar('ctVida').then((cv) => { if (cv && cv.criar) M.ctV = cv.criar({ api, M, T, t, fx, dd, card, avisoCard, comerNome: (nome, sd, en) => comer(nome, sd, en), SB, info, Fases, acao, K, FALAS: FALAS_COLEGA, fallbackCardapio: (p) => cardapioCT(p) }); }, (e) => console.warn('[Metrópole] ctVida.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a vida no CT:', e); }
+    try { Fases.carregar('ctVida').then((cv) => { if (cv && cv.criar) M.ctV = cv.criar({ api, M, T, t, fx, dd, card, avisoCard, comerNome: (nome, sd, en) => comer(nome, sd, en), SB, info, Fases, acao, K, FALAS: FALAS_COLEGA, fallbackCardapio: (p) => cardapioCT(p), treinoGeral: () => treinoFisico(0, { k: 0.6, h: 1.25 }) }); }, (e) => console.warn('[Metrópole] ctVida.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a vida no CT:', e); }
     try { Fases.carregar('hospitalMetro').then((hm) => { if (hm && hm.criar) M.hosp = hm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, semGrana, passar, gravar, sala, pronto, pxl, PISO, K, fechar, info }); }, (e) => console.warn('[Metrópole] hospitalMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o hospital:', e); }
     function limpar() { try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.lazer) M.lazer.limpar(); } catch (e) { /* nada */ } try { if (M.acad) M.acad.saiu(); } catch (e) { /* nada */ } try { if (M.rests) M.rests.saiu(); } catch (e) { /* nada */ } try { if (M.roupas) M.roupas.saiu(); } catch (e) { /* nada */ } try { if (M.salao) M.salao.saiu(); } catch (e) { /* nada */ } try { if (M.comp) M.comp.sairLugar(); } catch (e) { /* nada */ } M.junto = null; try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }   // (8.0.18) M.lazer: o complexo de atividades
     function devMudou() { M.erro = false; M.tLento = 0; }
