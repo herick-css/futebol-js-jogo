@@ -913,6 +913,7 @@
     // (7.6.21) DIA DE JOGO (Série B, várzea, torneio): o convite/encontro vai para a mesma data da semana seguinte sem jogo naquele
     //   horário (o texto continua certo: é o mesmo dia da semana) e, se o jogo aparecer depois, o NPC remarca pelo celular.
     const semP = (n, h0, h1) => { const n2 = api.semPartida ? api.semPartida(n, h0, h1) : n; M.pulou = n2 !== n; M.pulouDia = n2; return n2; };
+    const semV = (n, h0, h1, id) => { let n2 = semP(n, h0, h1); { let pj = M.pulou; for (let q = 0; q < 6 && api.outroEncontro && api.outroEncontro(n2, h0, h1, id); q++) { n2 = semP(n2 + 7, h0, h1); pj = pj || M.pulou; } M.pulou = pj; M.pulouDia = n2; } return n2; };   // (8.0.26) nem em cima de outro compromisso marcado
     const avisoP = () => (M.pulou && api.avisoSemanaComJogo ? ' ' + api.avisoSemanaComJogo(M.pulouDia) : '');
     function remarcarJogos(obj, lista, nome, depois) {                   // lista: [[chave, chaveCena, h0, h1], ...] · encontro: h0/h1 da hora dele
       if (!api.remarcarPorPartida || dd().hora < 8 || dd().hora >= 22) return false;
@@ -927,7 +928,7 @@
       const val = api.Amizade.valor('val'), dSem = ds();
       // quem faltou (some a missão, ele reclama e marca de novo)
       if (v.convite50 && !v.cena50 && (v.convite50.dia < hoje || (v.convite50.dia === hoje && h >= 15.3))) {
-        M.pulou = false; somarV(-5); v.convite50 = { dia: semP(proximoSabado(), 13.3, 15.3) }; limparMissaoV(); gravar(); M.ultMsg = performance.now();
+        M.pulou = false; somarV(-5); v.convite50 = { dia: semV(proximoSabado(), 13.3, 15.3, 'val50') }; limparMissaoV(); gravar(); M.ultMsg = performance.now();
         api.mensagemCelular(nomeV(), tt(MSG.falta50) + avisoP()); return;
       }
       const R = v.reforma;
@@ -937,7 +938,7 @@
       }
       const C = v.camp;
       if (C && !C.venceu && (C.dia < hoje || (C.dia === hoje && h >= 16.5))) {
-        M.pulou = false; C.dia = semP(proximoSabado(), 14.3, 16.5); C.faltas = (C.faltas | 0) + 1; limparMissaoV(); gravar(); M.ultMsg = performance.now();
+        M.pulou = false; C.dia = semV(proximoSabado(), 14.3, 16.5, 'valCamp'); C.faltas = (C.faltas | 0) + 1; limparMissaoV(); gravar(); M.ultMsg = performance.now();
         api.mensagemCelular(nomeV(), tt(MSG.faltaCamp) + avisoP()); return;
       }
       // as missões do dia
@@ -951,9 +952,9 @@
       if (remarcarJogos(v, [['convite50', 'cena50', 13.3, 15.3]], nomeV(), gravar)) return;   // (7.6.21)
       if (C && !C.venceu && api.remarcarPorPartida && h >= 8 && h < 22) { const C2 = { dia: C.dia }; if (api.remarcarPorPartida(C2, 14.3, 16.5, nomeV())) { C.dia = C2.dia; M.ultMsg = performance.now(); gravar(); return; } }
       if (dSem > 4 || h < 9 || h >= 21) return;
-      if (!v.cena50 && !v.convite50 && val >= 50) { M.pulou = false; v.convite50 = { dia: semP(proximoSabado(), 13.3, 15.3) }; M.ultMsg = performance.now(); gravar(); api.mensagemCelular(nomeV(), tt(MSG.c50[0]), tt(MSG.c50[1]) + avisoP()); return; }
-      if (v.cena50 && !R && val >= 70) { const ini = proximaSegunda(); v.reforma = { msg: hoje, ini, inaug: ini + 5, feita: false }; M.ultMsg = performance.now(); gravar(); api.mariposa(); api.mensagemCelular(nomeV(), tt(MSG.reforma[0]), tt(MSG.reforma[1])); return; }
-      if (R && R.feita && !C && val >= 100) { M.pulou = false; v.camp = { dia: semP(proximoSabado(), 14.3, 16.5), tentativas: 0, venceu: false }; M.ultMsg = performance.now(); gravar(); api.mensagemCelular(nomeV(), tt(MSG.camp[0]), tt(MSG.camp[1]) + avisoP()); return; }
+      if (!v.cena50 && !v.convite50 && val >= 50) { M.pulou = false; v.convite50 = { dia: semV(proximoSabado(), 13.3, 15.3, 'val50') }; M.ultMsg = performance.now(); gravar(); api.mensagemCelular(nomeV(), tt(MSG.c50[0]), tt(MSG.c50[1]) + avisoP()); return; }
+      if (v.cena50 && !R && val >= 70) { const ini = semV(proximaSegunda() + 5, 9.3, 10.8, 'valInaug') - 5; M.pulou = false; v.reforma = { msg: hoje, ini, inaug: ini + 5, feita: false }; M.ultMsg = performance.now(); gravar(); api.mariposa(); api.mensagemCelular(nomeV(), tt(MSG.reforma[0]), tt(MSG.reforma[1])); return; }
+      if (R && R.feita && !C && val >= 100) { M.pulou = false; v.camp = { dia: semV(proximoSabado(), 14.3, 16.5, 'valCamp'), tentativas: 0, venceu: false }; M.ultMsg = performance.now(); gravar(); api.mensagemCelular(nomeV(), tt(MSG.camp[0]), tt(MSG.camp[1]) + avisoP()); return; }
     }
 
     // ================================================================ AS CENAS

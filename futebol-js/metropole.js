@@ -215,6 +215,18 @@
     // patrocínio
     pat1: X('Proposta de patrocínio', 'Sponsorship offer', 'Propuesta de patrocinio', 'Proposta di sponsorizzazione', 'Offre de sponsoring'),
     pat2: X('A {0} quer patrocinar você até o fim da temporada: +{1} fakes por gol e +{2} por assistência. O logo vai na sua camisa.', '{0} wants to sponsor you until the end of the season: +{1} fakes per goal and +{2} per assist. The logo goes on your shirt.', '{0} quiere patrocinarte hasta el final de la temporada: +{1} fakes por gol y +{2} por asistencia. El logo va en tu camiseta.', '{0} vuole sponsorizzarti fino a fine stagione: +{1} fakes a gol e +{2} ad assist. Il logo va sulla tua maglia.', '{0} veut te sponsoriser jusqu’à la fin de la saison : +{1} fakes par but et +{2} par passe décisive. Le logo va sur ton maillot.'),
+    // (8.0.26) a barra compacta e o cartão do patrocínio (multa para cancelar)
+    curJogo: X('Jogo: {0}', 'Match: {0}', 'Partido: {0}', 'Partita: {0}', 'Match : {0}'), curSem: X('Sem jogo', 'No match', 'Sin partido', 'Nessuna partita', 'Pas de match'),
+    curHoje: X('hoje, {0}', 'today, {0}', 'hoy, {0}', 'oggi, {0}', 'aujourd’hui, {0}'), curAv: X('+1 dia', '+1 day', '+1 día', '+1 giorno', '+1 jour'), curPj: X('Ir ao jogo', 'To match', 'Al partido', 'Alla partita', 'Au match'),
+    patInfo: X('Paga +{0} fakes por gol e +{1} por assistência. O logo vai na sua camisa.\nContrato até {2} (faltam {3} dias).\nJá recebido com o patrocínio: {4} fakes.\n\nCancelar antes do fim custa uma multa: {5} fakes hoje. Ela cai conforme o fim do contrato chega, mas nunca some.',
+      'Pays +{0} fakes per goal and +{1} per assist. The logo goes on your shirt.\nContract until {2} ({3} days left).\nReceived from the sponsorship so far: {4} fakes.\n\nCancelling before the end costs a penalty: {5} fakes today. It goes down as the end of the contract gets closer, but never disappears.',
+      'Paga +{0} fakes por gol y +{1} por asistencia. El logo va en tu camiseta.\nContrato hasta {2} (faltan {3} días).\nYa recibido del patrocinio: {4} fakes.\n\nCancelar antes del final cuesta una multa: {5} fakes hoy. Baja a medida que se acerca el final del contrato, pero nunca desaparece.',
+      'Paga +{0} fakes per gol e +{1} per assist. Il logo va sulla tua maglia.\nContratto fino al {2} (mancano {3} giorni).\nGià ricevuto dalla sponsorizzazione: {4} fakes.\n\nAnnullare prima della fine costa una penale: {5} fakes oggi. Scende man mano che si avvicina la fine del contratto, ma non sparisce mai.',
+      'Paie +{0} fakes par but et +{1} par passe décisive. Le logo va sur ton maillot.\nContrat jusqu’au {2} (encore {3} jours).\nDéjà reçu grâce au sponsoring : {4} fakes.\n\nAnnuler avant la fin coûte une pénalité : {5} fakes aujourd’hui. Elle baisse à mesure que la fin du contrat approche, mais ne disparaît jamais.'),
+    patCancelar: X('Cancelar o patrocínio', 'Cancel the sponsorship', 'Cancelar el patrocinio', 'Annulla la sponsorizzazione', 'Annuler le sponsoring'), patFechar: X('Fechar', 'Close', 'Cerrar', 'Chiudi', 'Fermer'),
+    patConf: X('Cancelar o patrocínio da {0}? Você paga {1} fakes de multa agora e o logo sai da sua camisa.', 'Cancel the {0} sponsorship? You pay a {1} fakes penalty now and the logo comes off your shirt.', '¿Cancelar el patrocinio de {0}? Pagas {1} fakes de multa ahora y el logo sale de tu camiseta.', 'Annullare la sponsorizzazione di {0}? Paghi ora {1} fakes di penale e il logo esce dalla tua maglia.', 'Annuler le sponsoring de {0} ? Tu paies {1} fakes de pénalité maintenant et le logo quitte ton maillot.'),
+    patConfSim: X('Pagar a multa e cancelar', 'Pay the penalty and cancel', 'Pagar la multa y cancelar', 'Paga la penale e annulla', 'Payer la pénalité et annuler'), patVoltar: X('Voltar', 'Back', 'Volver', 'Indietro', 'Retour'),
+    patFeito: X('Patrocínio cancelado. A {0} recebeu a multa de {1} fakes.', 'Sponsorship cancelled. {0} received the {1} fakes penalty.', 'Patrocinio cancelado. {0} recibió la multa de {1} fakes.', 'Sponsorizzazione annullata. {0} ha ricevuto la penale di {1} fakes.', 'Sponsoring annulé. {0} a reçu la pénalité de {1} fakes.'),
     patSim: X('Aceitar', 'Accept', 'Aceptar', 'Accetta', 'Accepter'), patNao: X('Recusar', 'Decline', 'Rechazar', 'Rifiuta', 'Refuser'), patLinha: X('Patrocínio: {0}', 'Sponsor: {0}', 'Patrocinio: {0}', 'Sponsor: {0}', 'Sponsor : {0}'),
     // férias
     fer1: X('Férias!', 'Vacation!', '¡Vacaciones!', 'Vacanze!', 'Vacances !'), fer2: X('A temporada acabou. Você tem {0}. Como vão ser as férias?', 'The season is over. You are {0}. How will you spend your vacation?', 'La temporada terminó. Tienes {0}. ¿Cómo serán las vacaciones?', 'La stagione è finita. Hai {0}. Come passerai le vacanze?', 'La saison est finie. Tu as {0}. Comment vas-tu passer tes vacances ?'),
@@ -340,7 +352,7 @@
         + '#mtHud .base{position:absolute;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end;justify-content:space-between;pointer-events:none}'
         + '#mtHud .agenda{background:rgba(16,26,40,.92);border:2px solid #3c5a7c;padding:6px 9px;flex:0 1 auto;min-width:0;max-width:min(64%,720px);pointer-events:auto;box-sizing:border-box}#mtHud .hoje .vg{display:none;white-space:nowrap}#mtHud .ck.perd{text-decoration:line-through;color:#9aa6b4}#mtHud .agenda .jg{font-weight:700}#mtHud .hoje{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:4px;color:#d8dee6}#mtHud .hoje i{font-style:normal;font-weight:700;color:#f2c230}'
         + '#mtHud .ck{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}#mtHud .ck:before{content:"";width:9px;height:9px;border:2px solid #9aa6b4;box-sizing:content-box;flex:none}#mtHud .ck.ok{color:#f4f4ec}#mtHud .ck.ok:before{background:#8fe04a;border-color:#8fe04a;box-shadow:inset 0 0 0 2px #14202e}'
-        + '#mtHud .avs{flex:none;max-width:44%;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}#mtHud .pj{position:relative;min-height:32px;padding:3px 10px;font:700 11px/1.2 var(--font-display,monospace);letter-spacing:.04em;background:#14202e;color:#f2c230;border:2px solid #f2c230;cursor:pointer;pointer-events:auto;box-shadow:0 3px 0 rgba(0,0,0,.4)}#mtHud .pj::after{content:"";position:absolute;inset:-6px}#mtHud .pj:active{transform:translateY(2px);box-shadow:none}#mtHud .pj[hidden]{display:none}'
+        + '#mtHud .avs{flex:none;max-width:44%;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}#mtHud .pj{position:relative;min-height:44px;padding:3px 10px;font:700 11px/1.2 var(--font-display,monospace);letter-spacing:.04em;background:#14202e;color:#f2c230;border:2px solid #f2c230;cursor:pointer;pointer-events:auto;box-shadow:0 3px 0 rgba(0,0,0,.4)}#mtHud .pj::after{content:"";position:absolute;inset:-6px}#mtHud .pj:active{transform:translateY(2px);box-shadow:none}#mtHud .pj[hidden]{display:none}'
         + '#mtHud .av{flex:none;min-height:44px;max-width:100%;padding:4px 14px;font:700 12px/1.2 var(--font-display,monospace);letter-spacing:.04em;background:#f2c230;color:#14202e;border:2px solid #b88a10;cursor:pointer;pointer-events:auto;box-shadow:0 3px 0 rgba(0,0,0,.4)}#mtHud .av:active{transform:translateY(2px);box-shadow:none}'
         + '#mtHud .pega{position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:grab}#mtHud .pt{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;background:none;border:0;cursor:pointer;display:grid;place-items:center;font:700 12px/1.15 var(--font-display,monospace);color:#f4f4ec}'
         + '#mtHud .pt i{display:block;width:var(--mq,22px);height:var(--mq,22px);background:#14202e center/calc(100% - 2px) no-repeat;image-rendering:pixelated;border:2px solid #f2c230;box-sizing:border-box;box-shadow:0 2px 0 rgba(0,0,0,.5)}#mtHud .pt.aqui i{background-color:#c8860a;border-color:#fff2b0}#mtHud .pt.jogo i{background-color:#1f4a24;border-color:#8fe04a}#mtHud .pt.off i{border-color:#7a8694;background-color:#2a3442}'
@@ -349,6 +361,14 @@
         + '#mtHud .pt.vl{left:calc(max(8px,env(safe-area-inset-left,0px)) + 22px);top:50%;z-index:2}#mtHud .pt.vl i{width:30px;height:30px;background-color:#1f3a5a}#mtHud .pt.vl.off i{background-color:#2a3442;opacity:.6}#mtHud .pt.vl.ab{left:max(8px,env(safe-area-inset-left,0px));transform:translate(0,-50%);text-align:left;justify-items:start;max-width:132px;white-space:normal}#mtHud .pt.vl.ab small{white-space:normal}#mtHud .pt.vl.ab:after{display:none}'
         + '#mtHud.noite .cx,#mtHud.noite .agenda,#mtHud.noite button:not(.pt){border-color:#6a92bc!important;box-shadow:0 0 0 1px rgba(160,190,230,.25)}'   // (8.0.13) de noite o céu escuro engolia a borda dos painéis · (8.0.17) menos nos ícones dos lugares (.pt): ganhavam um retângulo em volta
         + '#mtHud .zm{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;pointer-events:none}#mtHud .zm button{width:44px;height:44px;padding:0;font:700 22px/1 var(--font-display,monospace);background:rgba(16,26,40,.92);color:#f4f4ec;border:2px solid #3c5a7c;cursor:pointer;pointer-events:auto}#mtHud .zm button:disabled{color:#5a6a7c;background:#1a2634;cursor:default}'
+        // (8.0.26) a barra compacta (.cmp) e o que um toque abre (.abre): cada caixa tem um teto de largura e o texto a mais desliza para o lado
+        + '#mtHud .cx>div{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x}#mtHud .cx>div::-webkit-scrollbar{display:none}#mtHud .cx b,#mtHud .cx span{text-overflow:clip}#mtHud .local,#mtHud .rel,#mtHud .din,#mtHud .pat{cursor:pointer;pointer-events:auto}#mtHud .local{max-width:46%}#mtHud .rel,#mtHud .din{max-width:30%}#mtHud .din .fkc,#mtHud .agenda .agc{display:none}'
+        + '#mtHud .agenda{cursor:pointer;overflow-x:auto;scrollbar-width:none}#mtHud .agenda::-webkit-scrollbar{display:none}#mtHud .avs{min-width:0}#mtHud .avs button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+        + '#mtHud.cmp .local:not(.abre){flex:none;min-width:0}#mtHud.cmp .local:not(.abre)>div{display:none}#mtHud.cmp .rel:not(.abre) .dt{display:none}#mtHud.cmp .din:not(.abre) .fk,#mtHud.cmp .din:not(.abre) .id{display:none}#mtHud.cmp .din:not(.abre) .fkc{display:block;color:#8fe04a}#mtHud.cmp .pat>div{display:none}'
+        + '#mtHud.cmp .agenda:not(.abre){flex:0 1 auto;max-width:min(52%,360px);display:flex;align-items:center;gap:10px;padding:5px 9px;min-height:44px}#mtHud.cmp .agenda:not(.abre) .agc{display:block;white-space:nowrap}#mtHud.cmp .agenda:not(.abre) .jg,#mtHud.cmp .agenda:not(.abre) .tvl{display:none}'
+        + '#mtHud.cmp .agenda:not(.abre) .hoje{margin:0;gap:4px;flex-wrap:nowrap;font-size:0}#mtHud.cmp .agenda:not(.abre) .hoje i{display:none}#mtHud.cmp .agenda:not(.abre) .ck{gap:0}'
+        + '#mtHud.cmp .av:not(.abre),#mtHud.cmp .pj:not(.abre){padding:4px 12px}#mtHud.cmp .agenda.abre{max-width:min(64%,720px)}'
+        + '@media (max-height:420px){#mtCard canvas{width:96px;height:64px}}'
         + '@media (max-width:719px){#mtHud .cx{padding:4px 7px}#mtHud .agenda{max-width:none;flex:1 1 auto}#mtHud .av{padding:4px 10px}#mtHud .avs{max-width:28%}}@media (max-height:399px){#mtHud .hoje{margin-top:2px}#mtHud .agenda{padding:4px 8px}}'
         + '#mtLeg{white-space:pre-line;position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:13;text-align:center;pointer-events:none;font:700 14px/1.2 var(--font-display,monospace);letter-spacing:.06em;color:#f4f4ec;text-shadow:0 2px 0 #000}';
       document.head.appendChild(st);
@@ -382,11 +402,12 @@
     function montarHud() {
       css(); desmontarHud();
       const el = document.createElement('div'); el.id = 'mtHud';
-      el.innerHTML = '<div class="pega"></div><div class="topo"><div class="cx local"><canvas width="24" height="16"></canvas><div><b class="lg"></b><span class="cl"></span></div></div><div class="vao"></div><div class="cx pat" hidden><canvas width="32" height="32"></canvas><div><b class="ptn"></b><span class="ptt"></span></div></div><div class="cx rel"><div><b class="hr"></b><span class="dt"></span></div></div><div class="cx din"><div><b class="fk"></b><span class="id"></span></div></div></div>'
-        + '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><div class="agenda"><div class="jg"></div><div class="hoje"><i></i><span class="ck c1"></span><span class="ck c2"></span><span class="ck c3"></span></div></div><div class="avs"><button type="button" class="pj" hidden></button><button type="button" class="av"></button></div></div>';
-      el.querySelector('.av').textContent = T(TX.avancar);
-      el.querySelector('.av').onclick = () => { if (!M.ocupado) avancarDia(); };
-      el.querySelector('.pj').textContent = T(TX.irJogo); el.querySelector('.pj').onclick = () => { if (!M.ocupado) irParaJogo(); };   // (8.0.6)
+      el.innerHTML = '<div class="pega"></div><div class="topo"><div class="cx local"><canvas width="24" height="16"></canvas><div><b class="lg"></b><span class="cl"></span></div></div><div class="vao"></div><div class="cx pat" hidden><canvas width="32" height="32"></canvas><div><b class="ptn"></b><span class="ptt"></span></div></div><div class="cx rel"><div><b class="hr"></b><span class="dt"></span></div></div><div class="cx din"><div><b class="fk"></b><b class="fkc"></b><span class="id"></span></div></div></div>'
+        + '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><div class="agenda"><b class="agc"></b><div class="jg"></div><div class="hoje"><i></i><span class="ck c1"></span><span class="ck c2"></span><span class="ck c3"></span></div></div><div class="avs"><button type="button" class="pj" hidden></button><button type="button" class="av"></button></div></div>';
+      el.querySelector('.av').onclick = (e) => { if (M.ocupado || abrirItem(e.currentTarget)) return; avancarDia(); };   // (8.0.26) compacta: o 1º toque abre, o 2º faz
+      el.querySelector('.pj').onclick = (e) => { if (M.ocupado || abrirItem(e.currentTarget)) return; irParaJogo(); };   // (8.0.6)
+      for (const sel of ['.local', '.rel', '.din', '.agenda']) el.querySelector(sel).onclick = (e) => { if (M.ocupado) return; const it = e.currentTarget; if (it.classList.contains('abre')) fecharItem(it); else abrirItem(it, true); };
+      el.querySelector('.pat').onclick = () => { if (!M.ocupado) cartaoPatro(); };   // (8.0.26) o patrocínio: as informações e o cancelamento
       raiz().appendChild(el); M.hud = el; M.rotulos = [];
       for (const p of M.mapa.pontos) {                                  // um quadradinho por lugar: o primeiro toque abre (mostra o nome), o segundo vai
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pt'; b.innerHTML = '<i></i><span></span><small></small><em></em>'; b.firstChild.style.backgroundImage = 'url(' + iconePonto(p.k) + ')';
@@ -404,6 +425,39 @@
       pg.onpointerup = pg.onpointercancel = (e) => { dedos.delete(e.pointerId); if (andou < 8 && M.aberto) { M.aberto = null; M.rotChave = ''; pintarHud(); } };
       pg.onwheel = (e) => { e.preventDefault(); zoomMapa(M.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); };
       M.aberto = null; M.rotChave = ''; pintarHud(true); posicionarRotulos();
+    }
+    // (8.0.26, pedido do Herick) A BARRA COMPACTA: no começo de cada dia tudo aparece por extenso por uns segundos; depois cada caixa vira
+    //   o resumo dela (a bandeira, a hora, o dinheiro, o logo do patrocínio, a linha curta do jogo com a rotina em quadradinhos, "+1 dia"
+    //   e "Ir ao jogo"). Tocar numa caixa compacta abre só ela (por uns segundos); nos botões o 1º toque abre e o 2º faz. Aberta ou não,
+    //   nenhuma caixa passa do espaço dela: o texto que não couber desliza para o lado.
+    const SEG_DIA = 6000, SEG_ITEM = 5000;
+    function compactar(sim) { const el = M.hud; if (!el) return; el.classList.toggle('cmp', !!sim); if (sim) for (const it of el.querySelectorAll('.abre')) it.classList.remove('abre'); textosBotoes(); M.rotChave = ''; posicionarRotulos(); }
+    function textosBotoes() { const el = M.hud; if (!el) return; const c = el.classList.contains('cmp'), av = el.querySelector('.av'), pj = el.querySelector('.pj'); av.textContent = T(c && !av.classList.contains('abre') ? TX.curAv : TX.avancar); pj.textContent = T(c && !pj.classList.contains('abre') ? TX.curPj : TX.irJogo); av.setAttribute('aria-label', T(TX.avancar)); pj.setAttribute('aria-label', T(TX.irJogo)); }
+    // abre uma caixa da barra compacta. true = abriu agora (o toque fica só nisso); false = já estava aberta (ou a barra não está compacta)
+    function abrirItem(it, sempre) {
+      const el = M.hud; if (!el || !el.classList.contains('cmp')) return false; if (it.classList.contains('abre') && !sempre) { clearTimeout(it._t); return false; }
+      try { api.som(); } catch (e) { /* sem som */ }
+      it.classList.add('abre'); clearTimeout(it._t); it._t = setTimeout(() => fecharItem(it), SEG_ITEM); textosBotoes(); M.rotChave = ''; posicionarRotulos(); return true;
+    }
+    function fecharItem(it) { clearTimeout(it._t); it.classList.remove('abre'); textosBotoes(); M.rotChave = ''; posicionarRotulos(); }
+    function barraDoDia() { const el = M.hud, d = dd(); if (!el) return; if (M.hudDia === d.dia) { if (!el.classList.contains('cmp') && !M.tCmp) compactar(true); return; } M.hudDia = d.dia; compactar(false); clearTimeout(M.tCmp); M.tCmp = setTimeout(() => { M.tCmp = 0; compactar(true); }, SEG_DIA); }
+    // ---- (8.0.26) O PATROCÍNIO: tocar no logo mostra o contrato e deixa cancelar pagando a multa
+    //   multa = (gol + assistência) x 25, cheia no começo e caindo em linha reta até 40% dela no último dia: nunca zera
+    function multaPatro(P, dia) { const tot = Math.max(1, (P.ate | 0) - (P.ini != null ? P.ini | 0 : (mt().patroDia | 0) || dia)), resta = clamp(((P.ate | 0) - dia) / tot, 0, 1); return Math.round((((P.gol | 0) + (P.ass | 0)) * 25 * (0.4 + 0.6 * resta)) / 10) * 10; }
+    async function cartaoPatro() {
+      const m = mt(), d = dd(), P = m.patro; if (!P || (d.dia | 0) > (P.ate | 0)) return;
+      let tela = null, nome = P.id; try { tela = Marcas.cartao(P.id, 2); nome = Marcas.porId[P.id].nome; } catch (e) { /* sem marca */ }
+      const multa = multaPatro(P, d.dia | 0), quando = typeof Calendario !== 'undefined' ? Calendario.longo(d, P.ate) : String(P.ate);
+      M.ocupado = true;
+      try {
+        const r = await card({ tit: nome, tela, txt: t(TX.patInfo, P.gol | 0, P.ass | 0, quando, Math.max(0, (P.ate | 0) - (d.dia | 0)), P.ganho | 0, multa), ops: [{ t: T(TX.patFechar), pri: true }, { t: T(TX.patCancelar), sub: t(TX.fakes, multa) }] });
+        if (r !== 1) return;
+        const r2 = await card({ tit: T(TX.patCancelar), txt: t(TX.patConf, nome, multa), ops: [{ t: T(TX.patVoltar), pri: true }, { t: T(TX.patConfSim), sub: t(TX.fakes, multa) }] });
+        if (r2 !== 1) return;
+        if (!pagar(multa)) { await semGrana(); return; }
+        m.patro = null; m.patroDia = d.dia | 0; gravar(); pintarHud(true);
+        await avisoCard(t(TX.patFeito, nome, multa), nome);
+      } finally { M.ocupado = false; }
     }
     // o pictograma de cada lugar (9 x 9, desenhado em pixels): diz o que é sem abrir o rótulo
     const ICONES = { casa: ['....#....', '...###...', '..#####..', '.#######.', '.##...##.', '.##.#.##.', '.##.#.##.', '.........'], ct: ['.........', '.#######.', '.#..#..#.', '.#.###.#.', '.#..#..#.', '.#######.', '.........'], estadio: ['.........', '..#####..', '.#.....#.', '#..###..#', '#..###..#', '.#.....#.', '..#####..'],
@@ -429,15 +483,16 @@
       if (tudo) { const g = q('.local canvas').getContext('2d'); bandeira(g, (I.lugar && I.lugar.pais) || 'BR', 24, 16); q('.lg').textContent = lugarTxt(I); q('.cl').textContent = I.time.nome + ' · ' + T('Brasileirão A'); }
       q('.hr').textContent = hh(d.hora); q('.dt').textContent = typeof Calendario !== 'undefined' ? Calendario.longo(d) : String(d.dia);
       { const ck = (sel, ok, txt) => { const e = q(sel); e.className = 'ck ' + sel.slice(1) + (ok ? ' ok' : ''); e.textContent = txt; e.setAttribute('aria-label', txt + ': ' + T(ok ? TX.hFeito : TX.hFalta)); }; q('.hoje i').textContent = T(TX.hHoje); ck('.c1', m.treinoDia === d.dia, T(TX.hTreino)); ck('.c2', d.comeuSaudavelDia === d.dia, T(TX.hComida)); ck('.c3', false, t(TX.hSono, hh(H_FECHA))); if (d.hora > H_FECHA || d.hora < 5) q('.c3').className = 'ck c3 perd'; }
-      q('.fk').textContent = milTxt(t(TX.fakes, d.fakes | 0)); q('.id').textContent = t(TX.idade, I.idade);
+      q('.fk').textContent = milTxt(t(TX.fakes, d.fakes | 0)); q('.fkc').textContent = milTxt(String(d.fakes | 0)); q('.id').textContent = t(TX.idade, I.idade);
       const pat = m.patro && (d.dia | 0) <= (m.patro.ate | 0) ? m.patro : null, pe = q('.pat');
-      if (pat && pe.hidden) { pe.hidden = false; try { const c = Marcas.icone(pat.id, 1), g = pe.querySelector('canvas').getContext('2d'); g.clearRect(0, 0, 32, 32); g.drawImage(c, 0, 0); pe.title = t(TX.patLinha, Marcas.porId[pat.id].nome); pe.setAttribute('aria-label', pe.title); pe.querySelector('.ptn').textContent = Marcas.porId[pat.id].nome; pe.querySelector('.ptt').textContent = T(TX.hPat); } catch (e) { /* sem marca */ } } else if (!pat) pe.hidden = true;
+      if (pat && (pe.hidden || pe.dataset.id !== pat.id)) { pe.hidden = false; pe.dataset.id = pat.id; try { const c = Marcas.icone(pat.id, 1), g = pe.querySelector('canvas').getContext('2d'); g.clearRect(0, 0, 32, 32); g.drawImage(c, 0, 0); pe.title = t(TX.patLinha, Marcas.porId[pat.id].nome); pe.setAttribute('aria-label', pe.title); pe.querySelector('.ptn').textContent = Marcas.porId[pat.id].nome; pe.querySelector('.ptt').textContent = T(TX.hPat); } catch (e) { /* sem marca */ } } else if (!pat) pe.hidden = true;
       const J = I.jogo; let ag = T(TX.semJogo);
       if (J && J.dia === d.dia && J.fora) ag = t(TX.foraJogo, J.fora);
       else if (J && J.dia === d.dia) ag = t(TX.hojeJogo, J.comp, J.adv, hh(J.h), T(J.casa ? TX.emCasa : TX.fora));
       else if (J) ag = t(TX.proxJogo, typeof Calendario !== 'undefined' ? Calendario.comAno(d, J.dia) : J.dia, J.adv, hh(J.h));
       let tvL = ''; try { const mk = SB() && SB().tv ? SB().tv.estado().marcado : null; if (mk && mk.dia >= d.dia) tvL = t(TX.tvMarcado, mk.dia === d.dia ? T(TX.tvHojeC) : typeof Calendario !== 'undefined' ? Calendario.curto(d, mk.dia) : mk.dia, hh(mk.h)); } catch (e) { /* nada */ }   // (8.0.11) a TV numa linha própria e curta
       q('.jg').textContent = ag;
+      { const cu = J && J.dia === d.dia && !J.fora ? t(TX.curJogo, t(TX.curHoje, hh(J.h))) : J && !J.fora ? t(TX.curJogo, (typeof Calendario !== 'undefined' ? Calendario.curto(d, J.dia) : J.dia) + ', ' + hh(J.h)) : T(TX.curSem); q('.agc').textContent = cu + (tvL ? ' · TV' : ''); }   // (8.0.26) a linha curta da barra compacta
       { let tv = q('.tvl'); if (!tv && tvL) { tv = document.createElement('div'); tv.className = 'tvl'; tv.style.cssText = 'color:#f2c230;font-weight:700'; q('.jg').insertAdjacentElement('afterend', tv); } if (tv) { tv.textContent = tvL; tv.hidden = !tvL; } }
       { const pj = q('.pj'), pode = !!(J && J.dia > d.dia && !I.ferias); if (pj && pj.hidden === pode) pj.hidden = !pode; }   // (8.0.6) "Ir para o dia do jogo": só com um jogo marcado para outro dia
       for (const r of M.rotulos) {
@@ -448,6 +503,7 @@
       }
       if (M.btVila) { const ev = estadoVila(I), ab = M.aberto === 'vila', b = M.btVila; b.className = 'pt vl' + (ev.ok ? '' : ' off') + (ab ? ' ab' : ''); b.children[1].textContent = T(TX.vilaIr); b.children[2].textContent = ev.ok ? T(TX.onibus) + ' · ' + dur(MIN_SEM) : ev.curto || T(TX.vilaNao); b.children[3].textContent = T(ev.ok ? TX.ir : TX.vilaPq); b.setAttribute('aria-expanded', ab ? 'true' : 'false'); b.setAttribute('aria-label', T(TX.vilaIr) + '. ' + (ev.ok ? T(TX.onibus) + ' ' + dur(MIN_SEM) : T(TX.vilaNao) + ': ' + ev.curto) + (ab ? '. ' + T(ev.ok ? TX.hIr : TX.vilaPq) : '')); }
       if (M.aberto && M.aberto !== 'vila' && !M.rotulos.some((r) => r.p.k === M.aberto && !r.b.hidden)) M.aberto = null;
+      barraDoDia(); textosBotoes();
       posicionarRotulos();
     }
     // o que cada ponto mostra agora: vis (aparece), off (fechado), aqui (ele está lá), sub (a linha pequena)
@@ -2136,7 +2192,7 @@
       if (m.patroOferta) {
         const o = m.patroOferta; m.patroOferta = null; let tela = null, nome = o.id; try { tela = Marcas.cartao(o.id, 2); nome = Marcas.porId[o.id].nome; } catch (e) { /* sem marca */ }
         const r = await card({ tit: T(TX.pat1), tela, txt: t(TX.pat2, nome, o.gol, o.ass), ops: [{ t: T(TX.patSim), pri: true }, { t: T(TX.patNao) }] });
-        if (r === 0) { m.patro = o; pintarHud(); } gravar(); return;
+        if (r === 0) { m.patro = Object.assign({ ini: d.dia | 0, ganho: 0 }, o); pintarHud(); } gravar(); return;   // (8.0.26) o dia em que começou (a multa de cancelamento usa)
       }
       if (m.reconvidar) { m.reconvidar = false; await convidarPar(); gravar(); return; }
       if (I.ferias && typeof Calendario !== 'undefined') {

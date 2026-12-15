@@ -3080,7 +3080,7 @@
       if (esc.titular) { P.chance = false; P.manter = c1 < 80 ? nota >= 8 : true; }
       else if (c1 >= 50 && nota >= 8) P.chance = true;
       const C = P.contrato || {}, pag = { base: (C.base | 0) + (C.extra | 0), gol: gols * (C.gol | 0), ass: ass * (C.ass | 0), vit: venceu ? (C.vit | 0) : 0 };
-      { const Pt = d.metro && d.metro.patro; if (Pt && (d.dia | 0) <= (Pt.ate | 0)) pag.patro = gols * (Pt.gol | 0) + ass * (Pt.ass | 0); }   // (8.0.0) o patrocinador paga por gol e por assistência
+      { const Pt = d.metro && d.metro.patro; if (Pt && (d.dia | 0) <= (Pt.ate | 0)) { pag.patro = gols * (Pt.gol | 0) + ass * (Pt.ass | 0); Pt.ganho = (Pt.ganho | 0) + pag.patro; } }   // (8.0.0) o patrocinador paga por gol e por assistência
       pag.total = pag.base + pag.gol + pag.ass + pag.vit + (pag.patro | 0); d.fakes = (d.fakes | 0) + pag.total; P.ganhos = (P.ganhos | 0) + pag.total;
       const E = (P.est = P.est || { j: 0, tit: 0, g: 0, a: 0, nota: 0, bons: 0, min: 0, v: 0 });
       const min = esc.titular ? 90 : 90 - esc.entra;
