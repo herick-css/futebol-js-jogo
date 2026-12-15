@@ -213,7 +213,7 @@
   // ================================================================== o módulo (um por cidade aberta)
   function criar(api) {
     const S = () => api.S();
-    const naMetro = () => { const s = S(); return !!(s && s.dentro && s.dentro.voltaMetro); };   // (8.0.27) a mesma sala, aberta pelo mapa da cidade grande
+    const naMetro = () => { const s = S(); return !!(s && (s.cinemaMetro || (s.dentro && s.dentro.voltaMetro))); };   // (s.cinemaMetro: marcado antes do entrarEm, que já chama o entrou)   // (8.0.27) a mesma sala, aberta pelo mapa da cidade grande
     const pagaDe = (seg) => (naMetro() ? PAGA_METRO : PAGA)[seg];
     const M = { H: null, Hfora: null, joana: null, guarda: null, C: null, idx: null, passe: false, sessao: false, avisoT: 0, filme: false, colFora: null };
     const dadosC = () => { const d = S().dados; if (!d.cinema) d.cinema = {}; return d.cinema; };

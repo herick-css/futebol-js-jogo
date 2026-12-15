@@ -738,7 +738,7 @@
           par(true, 1.3, 0.62, noite ? '#f2e8b0' : '#bfe0f0', x - 0.9, 0.12, z - 0.494, 1, true); b(1.5, 0.28, 0.12, '#f2c230', x + 0.95, 1.06, z - 0.44); for (const sx of [-0.5, 0, 0.5]) cru(0.12, 0.12, 0.02, noite ? '#fff2b0' : '#c8202e', x + 0.95 + sx, 1.14, z - 0.37);
           // (8.0.27) a quadra da frente virou ponto próprio: aqui ficam o estacionamento e o pino gigante do boliche
           chao(3.6, 1.6, '#4a4e56', x - 0.1, 0.07, z + 1.05); for (let q = 0; q < 5; q++) chao(0.03, 0.7, '#e8e2c0', x - 1.7 + q * 0.8, 0.072, z + 1.4, true); carrinho(x - 1.3, z + 1.4, false, '#2a64b8'); carrinho(x + 0.3, z + 1.4, false, '#c8202e');
-          b(0.34, 0.5, 0.34, '#f4f4f0', x + 1.6, 1.62, z - 1.3); b(0.24, 0.24, 0.24, '#f4f4f0', x + 1.6, 2.12, z - 1.3); b(0.36, 0.06, 0.36, '#c8202e', x + 1.6, 1.98, z - 1.3);
+          b(0.5, 0.9, 0.5, '#f4f4f0', x + 1.4, 1.62, z - 1.3); b(0.3, 0.3, 0.3, '#f4f4f0', x + 1.4, 2.52, z - 1.3); b(0.36, 0.36, 0.36, '#f4f4f0', x + 1.4, 2.82, z - 1.3); b(0.52, 0.08, 0.52, '#c8202e', x + 1.4, 2.3, z - 1.3); b(0.32, 0.08, 0.32, '#c8202e', x + 1.4, 2.62, z - 1.3);   // o pino: corpo, pescoço e cabeça com as faixas
           arvore(x - 2.0, z - 0.1, 0.9); poste(x + 2.0, z + 2.1);
           gentes.push({ tipo: 'fica', x: x - 0.9, z: z - 0.2 }, { tipo: 'vai', x: x - 1.6, z: z + 0.5, ex: true, amp: 2.8 }); },
         // (8.0.27, pedido do Herick) A QUADRA (futsal, basquete e tênis): a quadra azul com as traves, a tabela no fundo e o alambrado
@@ -747,18 +747,18 @@
           for (const sx of [-1, 1]) { b(0.05, 0.3, 0.05, '#f4f4f0', x + sx * 1.7, 0.07, z - 0.5); b(0.05, 0.3, 0.05, '#f4f4f0', x + sx * 1.7, 0.07, z + 0.1); b(0.05, 0.05, 0.65, '#f4f4f0', x + sx * 1.7, 0.36, z - 0.2); }
           b(0.06, 1.1, 0.06, '#c9ced4', x, 0.06, z - 1.52); b(0.5, 0.34, 0.04, '#f4f4f0', x, 0.96, z - 1.48); b(0.18, 0.02, 0.18, '#e8742a', x, 0.98, z - 1.38);
           for (const [w, d, dx, dz] of [[4.2, 0.03, 0, -1.6], [4.2, 0.03, 0, 1.2], [0.03, 2.8, -2.1, -0.2], [0.03, 2.8, 2.1, -0.2]]) b(w, 0.7, d, '#7a828c', x + dx, 0.06, z + dz);
-          b(1.4, 0.16, 0.34, '#8a5a2b', x + 1.0, 0.06, z + 1.75); arvore(x - 1.9, z + 1.8, 0.9);
+          b(1.4, 0.16, 0.34, '#8a5a2b', x + 1.0, 0.06, z + 1.75); arvore(x - 1.9, z + 1.8, 0.9); poste(x - 2.15, z - 1.75); poste(x + 2.15, z - 1.75); if (noite) chao(3.3, 1.9, '#5a8ae0', x, 0.073, z - 0.2, true);   // (8.0.27) de noite a quadra acesa
           for (let q = 0; q < 4; q++) gentes.push({ tipo: 'vai', x: x - 1.3 + q * 0.6, z: z - 0.55 + (q % 2) * 0.6, ex: true, amp: 1.1, vel: 1.3 + (q % 2) * 0.6, cor: q % 2 ? '#2a64b8' : '#f2c230' }); },
         // (8.0.27) O CAMPINHO (várzea e sintético): o gramado com as listras, as traves, a arquibancadinha de madeira e o vestiário
         campo: (x, z) => { chao(BS - 0.4, BS - 0.4, '#6a9a4a', x, 0.065, z); for (let q = 0; q < 6; q++) chao(0.7, 3.0, q % 2 ? '#4f9a3f' : '#5aa848', x - 1.75 + q * 0.7, 0.068, z - 0.1);
           for (const [w, d, dx, dz] of [[4.2, 0.05, 0, -1.5], [4.2, 0.05, 0, 1.4], [0.05, 2.9, -2.1, -0.05], [0.05, 2.9, 2.1, -0.05], [0.05, 2.9, 0, -0.05]]) chao(w, d, '#f4f4f0', x + dx, 0.07, z + dz, true); chao(0.6, 0.6, '#f4f4f0', x, 0.069, z - 0.05, true); chao(0.52, 0.52, '#5aa848', x, 0.0705, z - 0.05);
           for (const sx of [-1, 1]) { b(0.05, 0.34, 0.05, '#f4f4f0', x + sx * 2.14, 0.06, z - 0.4); b(0.05, 0.34, 0.05, '#f4f4f0', x + sx * 2.14, 0.06, z + 0.3); b(0.05, 0.05, 0.75, '#f4f4f0', x + sx * 2.14, 0.38, z - 0.05); }
           for (let n = 0; n < 3; n++) b(2.6, 0.12, 0.26, '#8a5a2b', x - 0.4, 0.06 + n * 0.14, z + 1.75 + n * 0.12); b(0.9, 0.7, 0.7, '#e8e2d2', x + 1.7, 0.06, z + 1.85); b(1.0, 0.08, 0.8, '#c8552b', x + 1.7, 0.76, z + 1.85);
-          for (const [sx, sz] of [[-1, -1], [1, -1]]) b(0.08, 1.6, 0.08, '#c9ced4', x + sx * 2.3, 0.06, z + sz * 1.7);
+          for (const [sx, sz] of [[-1, -1], [1, -1]]) { b(0.08, 1.6, 0.08, '#c9ced4', x + sx * 2.3, 0.06, z + sz * 1.7); cru(0.4, 0.14, 0.16, noite ? '#fff8d0' : '#e8e8e8', x + sx * 2.2, 1.66, z + sz * 1.64); if (noite) chao(1.6, 1.2, '#6ab85a', x + sx * 1.0, 0.0685, z + sz * 0.7, true); }   // (8.0.27) os refletores acendem de noite
           for (let q = 0; q < 6; q++) gentes.push({ tipo: 'vai', x: x - 1.7 + (q % 3) * 0.6, z: z - 0.9 + Math.floor(q / 3) * 0.9, ex: true, amp: 1.7 + (q % 3) * 0.4, vel: 1.3 + (q % 2) * 0.5, cor: q % 2 ? '#c8202e' : '#f4f4f0' }); },
         // (8.0.27) O CINEMA: o prédio escuro, a marquise amarela com as lâmpadas, os cartazes e a fila
         cine: (x, z) => { chao(BS - 0.5, BS - 0.5, '#c8c0b0', x, 0.065, z); b(3.8, 1.9, 2.4, '#2a2a34', x, 0.06, z - 0.8); b(3.9, 0.1, 2.5, '#a8202e', x, 1.96, z - 0.8);
-          b(2.8, 0.42, 0.5, '#f2c230', x, 1.2, z + 0.6); for (let q = 0; q < 9; q++) cru(0.08, 0.08, 0.02, noite ? '#fff2b0' : '#f4f4f0', x - 1.28 + q * 0.32, 1.24, z + 0.86); for (let q = 0; q < 9; q++) cru(0.08, 0.08, 0.02, noite ? '#fff2b0' : '#f4f4f0', x - 1.28 + q * 0.32, 1.52, z + 0.86);
+          (noite ? cru : b)(2.8, 0.42, 0.5, noite ? '#ffd84a' : '#f2c230', x, 1.2, z + 0.6); for (let q = 0; q < 9; q++) cru(0.08, 0.08, 0.02, noite ? '#ffffff' : '#f4f4f0', x - 1.28 + q * 0.32, 1.24, z + 0.86); for (let q = 0; q < 9; q++) cru(0.08, 0.08, 0.02, noite ? '#ffffff' : '#f4f4f0', x - 1.28 + q * 0.32, 1.52, z + 0.86);
           par(true, 1.2, 0.9, noite ? '#f2e8b0' : '#bfe0f0', x, 0.06, z + 0.408, 1, true); for (const sx of [-1, 1]) { b(0.6, 0.86, 0.06, '#1c1c22', x + sx * 1.35, 0.14, z + 0.42); cru(0.5, 0.74, 0.02, sx < 0 ? '#3f7ad0' : '#c8352b', x + sx * 1.35, 0.2, z + 0.46); }
           for (const sx of [-1, 1]) b(0.06, 1.2, 0.06, '#c9ced4', x + sx * 1.35, 0.06, z + 0.85); poste(x + 2.0, z + 2.0); arvore(x - 1.9, z + 1.7, 1.0);
           for (let q = 0; q < 3; q++) gentes.push({ tipo: 'fica', x: x - 0.3 + q * 0.32, z: z + 1.2 + q * 0.1 }); },
@@ -1008,7 +1008,7 @@
         if (k === 'cine') {                                               // (8.0.27, pedido do Herick) o cinema: a mesma sala da cidadezinha (cinema.js), com o Herick pagando mais
           const r = await card({ tit: t(TX.irQ, T(PT.cine)), txt: (aqui ? '' : t(TX.viagem, dur(min), como) + '\n\n') + T(TX.cineTxt), ops: [{ t: T(aqui ? TX.entrarAqui : TX.ir), pri: true }, { t: T(TX.cancelar) }] }); if (r !== 0) return;
           M.junto = null; if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k; } else await api.preto(true, 300);
-          gravar(); await fechar(); await api.entrarEm({ nome: 'cinema', x: S().jog.x - 0.4, z: S().jog.z, sai: 0 });
+          gravar(); await fechar(); S().cinemaMetro = true; try { await api.entrarEm({ nome: 'cinema', x: S().jog.x - 0.4, z: S().jog.z, sai: 0 }); } finally { S().cinemaMetro = false; }   // (o entrou do cinema.js roda dentro do entrarEm: o Herick já precisa saber)
           const D = S().dentro; if (D && D.nome === 'cinema') D.voltaMetro = () => voltarAoMapa(); else { M.ocupado = false; await abrirMapa(); return; }
           api.liberar(); return;
         }

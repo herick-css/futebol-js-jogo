@@ -630,7 +630,7 @@
       }
       const [rx, rz] = p.rack, base = [{ x: wx(rx + 0.05), y: 0.96, z: rz - 0.12 }, { x: wx(rx + 0.05), y: 0.96, z: rz + 0.12 }];
       const halt = base.map((b) => { const m = mk((G) => { G.box(0.05, 0.05, 0.3, '#c9ced4', 0, 0, 0); for (const k of [-1, 1]) G.box(0.12, 0.12, 0.07, '#1c1c1f', 0, 0, k * 0.15); }); m.position.set(b.x, b.y, b.z); m.rotation.y = Math.PI / 2; return m; });
-      Q.rosca = { tipo: 'rosca', x: wx(rx + 0.85), z: rz, yaw: fy(LESTE), halt, base, ap: { x: wx(rx + 0.85), z: rz - 1.15 }, yawSai: fy(LESTE), est: 'rack',   /* (8.0.27) chega e sai pelo norte: pelo leste caía dentro do supino */ cam: cam(rx + 2.7, 1.9, rz - 1.7, rx + 0.8, 1.0, rz - 0.05) };   // (do nordeste: o suporte do supino fica fora da linha)
+      Q.rosca = { tipo: 'rosca', x: wx(rx + 0.85), z: rz - 0.25, yaw: fy(LESTE), halt, base, ap: { x: wx(rx + 0.85), z: rz - 1.15 }, yawSai: fy(LESTE), est: 'rack',   /* (8.0.27) chega e sai pelo norte: pelo leste caía dentro do supino */ cam: cam(rx + 2.7, 1.9, rz - 1.7, rx + 0.8, 1.0, rz - 0.3) };   // (8.0.27) a rosca 25 cm para o norte: o braço de fora encostava no anilho do supino   // (do nordeste: o suporte do supino fica fora da linha)
       if (p.tapetes) { const mx = p.x0 + 2.2, mz = p.z0 + 1.2; Q.abdominal = { tipo: 'abdominal', x: wx(mx), y: 0.016, z: mz - 0.05, yaw: SUL, ap: { x: wx(mx), z: mz + 1.1 }, cam: cam(mx + 0.4, 2.8, mz + 2.6, mx, 0.3, mz - 0.25) }; }
       V.acad = Q; V.fnAcad = {}; for (const tp in Q) V.fnAcad[tp] = C.acao(() => treinoAcad(tp));
     }
@@ -643,7 +643,7 @@
       const cm = V.camTreino, J = S().jog;
       for (const c of V.cols) {
         let some = false;
-        if (cm) { const A = c.A, vx = cm.tx - cm.px, vz = cm.tz - cm.pz, n2 = vx * vx + vz * vz || 1, ax = A.x - cm.px, az = A.z - cm.pz, u = Math.max(0, Math.min(1, (ax * vx + az * vz) / n2)), d = Math.hypot(ax - vx * u, az - vz * u); some = d < 0.75 || Math.hypot(ax, az) < 1.6 || Math.hypot(A.x - J.x, A.z - J.z) < 1.0; }
+        if (cm) { const A = c.A, vx = cm.tx - cm.px, vz = cm.tz - cm.pz, n2 = vx * vx + vz * vz || 1, ax = A.x - cm.px, az = A.z - cm.pz, u = Math.max(0, Math.min(1, (ax * vx + az * vz) / n2)), d = Math.hypot(ax - vx * u, az - vz * u); some = d < 0.75 || Math.hypot(ax, az) < 1.6 || (Math.hypot(ax, az) < 2.8 && ax * vx + az * vz > 0) || Math.hypot(A.x - J.x, A.z - J.z) < 1.0; }
         if (!!c.oculto !== some) esconderCol(c, some);
       }
     }
