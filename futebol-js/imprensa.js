@@ -198,6 +198,9 @@
     salaImprensa: X('SALA DE IMPRENSA', 'PRESS ROOM', 'SALA DE PRENSA', 'SALA STAMPA', 'SALLE DE PRESSE'),
     delegacao: X('ACESSO DAS DELEGAÇÕES', 'TEAM ENTRANCE', 'ACCESO DE LAS DELEGACIONES', 'INGRESSO SQUADRE', 'ENTRÉE DES ÉQUIPES'),
     tecnico: X('Técnico', 'Coach', 'Entrenador', 'Allenatore', 'Entraîneur'),
+    presidente: X('Presidente do clube', 'Club president', 'Presidente del club', 'Presidente del club', 'Président du club'),
+    apresentacao: X('APRESENTAÇÃO', 'UNVEILING', 'PRESENTACIÓN', 'PRESENTAZIONE', 'PRÉSENTATION'),
+    bemVindoJ: X('BEM-VINDO, {0}!|BEM-VINDA, {0}!', 'WELCOME, {0}!|WELCOME, {0}!', '¡BIENVENIDO, {0}!|¡BIENVENIDA, {0}!', 'BENVENUTO, {0}!|BENVENUTA, {0}!', 'BIENVENUE, {0} !|BIENVENUE, {0} !'),
     primeira: X('Sim, você aí.', 'Yes, you there.', 'Sí, usted.', 'Sì, prego.', 'Oui, vous, là.'),
     apresenta: X('E hoje no programa: {0}! Seja bem-vindo.|E hoje no programa: {0}! Seja bem-vinda.', 'And today on the show: {0}! Welcome.', 'Y hoy en el programa: ¡{0}! Bienvenido.|Y hoy en el programa: ¡{0}! Bienvenida.', 'E oggi in studio: {0}! Benvenuto.|E oggi in studio: {0}! Benvenuta.', 'Et aujourd’hui sur le plateau : {0} ! Bienvenue.'),
     proxima: X('Próxima pergunta. Sim, você aí.', 'Next question. Yes, you there.', 'Siguiente pregunta. Sí, usted.', 'Prossima domanda. Sì, lei.', 'Question suivante. Oui, vous, là.'),
@@ -619,6 +622,16 @@
     ruim: X('...Prefiro conversar sobre isso internamente.', '...I’d rather discuss that internally.', '...Prefiero hablarlo internamente.', '...Preferisco parlarne internamente.', '...Je préfère en parler en interne.'),
   };
 
+  // (8.0.25) a coletiva de apresentação: o presidente abre, uma pergunta vai para ele (o {7} é o nome dele) e ele fecha
+  const PRES = {
+    abre: X('Boa tarde a todos. É uma alegria enorme para o {1} apresentar {0}. Seja muito bem-vindo.|Boa tarde a todos. É uma alegria enorme para o {1} apresentar {0}. Seja muito bem-vinda.', 'Good afternoon, everyone. It’s a huge pleasure for {1} to unveil {0}. A very warm welcome.|Good afternoon, everyone. It’s a huge pleasure for {1} to unveil {0}. A very warm welcome.', 'Buenas tardes a todos. Es una enorme alegría para {1} presentar a {0}. Muy bienvenido.|Buenas tardes a todos. Es una enorme alegría para {1} presentar a {0}. Muy bienvenida.', 'Buon pomeriggio a tutti. È una grande gioia per il {1} presentare {0}. Benvenuto.|Buon pomeriggio a tutti. È una grande gioia per il {1} presentare {0}. Benvenuta.', 'Bonjour à tous. C’est une immense joie pour {1} de présenter {0}. Sois le bienvenu.|Bonjour à tous. C’est une immense joie pour {1} de présenter {0}. Sois la bienvenue.'),
+    q: X('{7}, quanto o clube investiu nessa contratação? A torcida quer saber.', '{7}, how much did the club invest in this signing? The fans want to know.', '{7}, ¿cuánto invirtió el club en este fichaje? La hinchada quiere saberlo.', '{7}, quanto ha investito il club in questo acquisto? I tifosi vogliono saperlo.', '{7}, combien le club a-t-il investi dans ce recrutement ? Les supporters veulent savoir.'),
+    r: [X('Os números ficam entre o clube e a família do atleta. O que eu posso dizer é que foi um investimento pensado.', 'The figures stay between the club and the player’s family. What I can say is that it was a well-thought-out investment.', 'Los números quedan entre el club y la familia del jugador. Lo que puedo decir es que fue una inversión pensada.', 'I numeri restano tra il club e la famiglia dell’atleta. Posso dire che è stato un investimento ponderato.', 'Les chiffres restent entre le club et la famille du joueur. Ce que je peux dire, c’est que c’était un investissement réfléchi.'),
+      X('Não foi barato, e nem devia ser. Talento custa, e a torcida vai ver em campo para onde o dinheiro foi.', 'It wasn’t cheap, and it shouldn’t be. Talent costs money, and the fans will see on the pitch where it went.', 'No fue barato, ni debía serlo. El talento cuesta, y la hinchada verá en la cancha adónde fue el dinero.', 'Non è stato economico, né doveva esserlo. Il talento costa, e i tifosi vedranno in campo dove sono finiti i soldi.', 'Ce n’était pas donné, et ça ne devait pas l’être. Le talent coûte cher, et les supporters verront sur le terrain où est passé l’argent.'),
+      X('O valor certo para quem quer brigar lá em cima. E sem atrasar um salário sequer, isso eu garanto.', 'The right price for a club that wants to fight at the top. And without a single late paycheck, I guarantee that.', 'El precio justo para quien quiere pelear arriba. Y sin atrasar ni un sueldo, eso lo garantizo.', 'Il prezzo giusto per chi vuole lottare in alto. E senza ritardare nemmeno uno stipendio, questo lo garantisco.', 'Le juste prix pour qui veut jouer les premiers rôles. Et sans un seul salaire en retard, ça je le garantis.')],
+    fecha: X('Obrigado, imprensa. Agora é trabalho, e a resposta vem no gramado.§Obrigada, imprensa. Agora é trabalho, e a resposta vem no gramado.', 'Thank you, press. Now it’s time to work, and the answer will come on the pitch.', 'Gracias, prensa. Ahora toca trabajar, y la respuesta llega en la cancha.', 'Grazie, stampa. Ora si lavora, e la risposta arriverà in campo.', 'Merci à la presse. Maintenant, place au travail, et la réponse viendra sur le terrain.'),
+  };
+
   // ------------------------------------------------------------------ OS CENÁRIOS (a configuração)
   //   serie: onde vale · gatilho: antes | depois | coletiva (fim da temporada, título, acesso, rebaixamento) | convite (programa de
   //   TV) | exterior (jogo fora do país) · reps: quantos repórteres · emissoras: quais podem aparecer (null = todas) · cams: os planos
@@ -647,6 +660,10 @@
     { id: 'aeroporto', nome: 'Aeroporto (jogo fora, em outro estado)', serie: ['A', 'B'], gatilho: 'antes', requer: 'viagem', reps: 2, emissoras: null, peso: 0.75, pronto: true, equivalente: 'chegada',
       lugar: 'saguão de desembarque: a porta de vidro, o corredor de pedestais com a torcida, a janela da pista com o avião do clube, a esteira de malas, o painel de chegadas', cams: ['portão', 'repórter', 'jogador'],
       figurino: { jogador: 'agasalho de viagem do clube', reporter: 'casaco' }, monta: 'aeroporto' },
+    // (8.0.25) a coletiva de apresentação no clube novo (serieb.js: apresentacaoClube): a sala do clube vestida nas cores dele
+    { id: 'apresentacao', nome: 'Coletiva de apresentação', serie: ['A', 'B'], gatilho: 'apresentacao', reps: 5, emissoras: null, peso: 1, pronto: true,
+      lugar: 'a sala de imprensa do clube vestida para a apresentação: as paredes nas cores do clube, o painel com o escudo estampado, a faixa de boas-vindas e a camisa dele num cavalete',
+      cams: ['a sala', 'quem pergunta', 'o jogador', 'o presidente'], figurino: { jogador: 'a roupa do dia', reporter: 'camisa da emissora', presidente: 'terno' }, monta: 'apresentacao' },
     { id: 'coletivaGrande', nome: 'Coletiva de clube grande', serie: ['A'], gatilho: 'coletiva', reps: 5, emissoras: null, peso: 1, pronto: true, equivalente: 'coletiva',
       lugar: 'auditório de imprensa com palco, telão, duas fileiras de câmeras', cams: ['a sala', 'quem pergunta', 'o jogador'], figurino: { jogador: 'agasalho do clube', reporter: 'crachá' }, monta: 'coletivaGrande' },
   ];
@@ -708,6 +725,13 @@
       if (!(r.gols > 0) && (r.chutes | 0) >= 3) add('golsPerdidos', { 3: r.chutes | 0 });
       if (r.nota >= 8) add('notaOtima'); else if (r.nota < 6) add('notaRuim');
       add(r.venceu ? 'vitoria' : r.empate ? 'empate' : 'derrota');
+    } else if (ctx.quando === 'apresentacao') {                        // (8.0.25) a primeira do grupo mais importante, mais uma de outro grupo e as gerais
+      const A = ctx.apres || {}, vistos = new Set(A.vistos || []), gr = (A.grupos || []).slice();
+      const doGrupo = (g) => { const L0 = SIT.filter((x) => x.quando === 'ap_' + g), nv = L0.filter((x) => !vistos.has(x.id)), P = nv.length ? nv : L0; return P.length ? P[Math.floor(Math.random() * P.length)] : null; };
+      const pegos = gr.length ? [gr[0]].concat(gr.slice(1).sort(() => Math.random() - 0.5).slice(0, 1)) : [];
+      for (const g of pegos) { const x = doGrupo(g); if (x) add(x.id, A.v); }
+      const ger = SIT.filter((x) => x.quando === 'ap_geral' && !vistos.has(x.id)), base = (ger.length >= 4 ? ger : SIT.filter((x) => x.quando === 'ap_geral')).slice().sort(() => Math.random() - 0.5);
+      for (const x of base) { if (L.length >= 4) break; add(x.id, A.v); }
     } else if (ctx.quando === 'coletiva') {
       const t = ctx.temp || {};
       for (const tit of t.titulos || []) add('colTitulo', { 4: tit });
@@ -1384,6 +1408,43 @@
       R.P.cin = [[-3.4, 5.6], [3.4, 5.6], [-0.3, 6.0]]; R.P.cinY = 0.4; R.P.foto = R.P.foto.concat([[5.6, 2.6]]);
       return R;
     },
+    // ---- (8.0.25) a sala da apresentação: a mesma sala (ou a do clube grande) vestida nas cores do clube: a parede do fundo pintada
+    //   com as listras, o painel com o escudo estampado (e um escudo grande no meio), a faixa de boas-vindas, a camisa dele emoldurada
+    //   num cavalete no tablado e as bandeiras do clube dos dois lados
+    apresentacao(api, c) {
+      const R = c.serie === 'A' ? MONTA.coletivaGrande(api, c) : MONTA.coletiva(api, c), G = new api.Geo(), u = c.clube.uni || {}, c1 = u.camisa || '#c8352b', c2 = u.listra && u.listra !== c1 ? u.listra : '#f2f2ee';
+      for (const sx of [-1, 1]) { G.box(3.3, 3.7, 0.04, c1, sx * 5.3, 0.05, -5.03); for (let k = 0; k < 4; k++) G.box(0.22, 3.7, 0.05, c2, sx * (4.0 + k * 0.85), 0.05, -5.02); }
+      // o cavalete com a camisa emoldurada (no tablado, à esquerda da mesa)
+      G.box(0.06, 1.5, 0.06, '#5a3a22', -2.35, 0.25, -3.45); for (const sx of [-1, 1]) G.box(0.05, 1.3, 0.05, '#5a3a22', -2.35 + sx * 0.32, 0.25, -3.2);
+      G.box(0.82, 0.96, 0.05, '#c9a227', -2.35, 1.05, -3.17);
+      // as bandeiras do clube nos mastros (dos dois lados do painel)
+      for (const x of [-3.9, 3.9]) { G.box(0.07, 3.0, 0.07, '#c9a227', x, 0, -4.7); G.box(0.28, 0.1, 0.28, '#3a3a40', x, 0, -4.7); }
+      R.grupo.add(G.malha(api.MAT));
+      const cam = c.camisa || {}, cv = canvas(64, 76, (g) => {
+        g.fillStyle = '#f4f0e4'; g.fillRect(0, 0, 64, 76); g.fillStyle = c1; g.fillRect(16, 8, 32, 62); g.fillRect(6, 10, 12, 18); g.fillRect(46, 10, 12, 18);
+        g.fillStyle = c2; g.fillRect(26, 8, 12, 3); g.fillRect(6, 24, 12, 4); g.fillRect(46, 24, 12, 4);
+        g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(18, 16, 28, 10); g.fillRect(21, 31, 22, 28);
+        g.fillStyle = '#f2f2ee'; g.textAlign = 'center'; g.textBaseline = 'middle'; const n = String(cam.nome || c.nome || '').toUpperCase().slice(0, 12);
+        g.font = 'bold ' + (n.length > 8 ? 6 : 8) + 'px monospace'; g.fillText(n, 32, 21, 26); g.font = 'bold 22px monospace'; g.fillText(String(cam.numero || 10), 32, 46, 24);
+      });
+      placa(R.grupo, 0.72, null, cv, -2.35, 1.05 + 0.43, -3.14, 0, false);
+      const pano = canvas(32, 48, (g) => { g.fillStyle = c1; g.fillRect(0, 0, 32, 48); g.fillStyle = c2; g.fillRect(0, 18, 32, 12); emblemaEm(g, 9, 12, 14, 22, c); });
+      for (const x of [-3.9, 3.9]) { const p = placa(R.grupo, 0.7, null, pano, x + 0.37, 2.4, -4.7); p.material.side = THREE.DoubleSide; }
+      // o painel da apresentação por cima do de patrocinadores: o escudo estampado, o escudo grande no meio e a faixa de boas-vindas
+      const W = 7.2, H = 2.6, cvp = canvas(720, 260, (g) => {
+        g.fillStyle = c1; g.fillRect(0, 0, 720, 260);
+        g.globalAlpha = 0.28; for (let y = 0; y < 260; y += 52) for (let x = ((y / 52) % 2) * 36; x < 720; x += 72) emblemaEm(g, x + 8, y + 6, 40, 44, c); g.globalAlpha = 1;
+        g.fillStyle = c2; g.fillRect(0, 0, 720, 8); g.fillRect(0, 252, 720, 8);
+        g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(250, 24, 220, 212); emblemaEm(g, 268, 34, 184, 192, c);
+        g.fillStyle = '#f2f2ee'; g.font = 'bold 30px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(String(c.clube.nome || '').toUpperCase(), 125, 130, 230); g.fillText(api.T(TX.apresentacao), 595, 130, 230);
+      });
+      placa(R.grupo, W, H, cvp, 0, 2.05, -5.0, 0, true);
+      const bv = api.T(TX.bemVindoJ).split('|'), txt = (bv.length > 1 ? bv[c.fem ? 1 : 0] : bv[0]).replace('{0}', String(c.nome || '').toUpperCase());
+      placa(R.grupo, 5.6, null, cvFaixa(txt, c1, c2, 640, 72), 0, 3.5, -4.99);
+      R.P.pres = R.P.tec;
+      return R;
+    },
   };
   // o painel de chegadas (os voos, a cidade de origem, a hora e a situação; o voo do clube "desembarcando")
   function cvPainelVoos(api, c) {
@@ -1608,11 +1669,11 @@
     try {
       // a mesa: o jogador e o técnico sentados; a assessora em pé ao lado
       J.x = P.jog[0]; J.z = P.jog[1]; J.y = 0; J.yaw = J.yawAlvo = yawPara(0, 1); J.sentado = true; J.assento = 0.75; J.poseFn = poseMesa;   // (o cidade.js zera J.y sentado: o tablado vai no assento)
-      const tc = c.tecnico || { nome: 'Técnico', fem: false }, u = c.clube.uni || {};
-      const TEC_A = pessoa(api, 7311, !!tc.fem, [u.camisa || '#c8352b', '#23262d', u.listra || '#f2f2ee', u.camisa || '#c8352b'], 1, tc.ap);
+      const apr = cfg.gatilho === 'apresentacao', tc = apr ? (c.presidente || { nome: 'Presidente', fem: false }) : (c.tecnico || { nome: 'Técnico', fem: false }), u = c.clube.uni || {};   // (8.0.25) na apresentação, o presidente de terno no lugar do técnico
+      const TEC_A = pessoa(api, apr ? 7319 : 7311, !!tc.fem, apr ? ['#1c1c26', '#1c1c26', '#f4f4f0', '#1c1c26'] : [u.camisa || '#c8352b', '#23262d', u.listra || '#f2f2ee', u.camisa || '#c8352b'], 1, tc.ap);
       TEC_A.x = P.tec[0]; TEC_A.z = P.tec[1]; TEC_A.y = 0.25; TEC_A.yaw = TEC_A.yawAlvo = yawPara(0, 1); TEC_A.sentado = true; TEC_A.assento = 0.5; TEC_A.poseFn = poseMesa; X0.atores.push(TEC_A);
       const AS = pessoa(api, 7377, true, ['#1c1c1f', '#23262d', '#f2f2ee', '#1c1c1f'], 0); AS.x = P.assessora[0]; AS.z = P.assessora[1]; AS.y = 0; AS.yaw = AS.yawAlvo = yawPara(-1, 0.4); X0.atores.push(AS);
-      S.falantesExtra.tec = { A: TEC_A, nome: tc.nome + ' · ' + api.T(TX.tecnico), voz: tc.fem ? 0 : 3 };
+      S.falantesExtra.tec = { A: TEC_A, nome: tc.nome + ' · ' + api.T(apr ? TX.presidente : TX.tecnico), voz: tc.fem ? 0 : 3 };
       S.falantesExtra.ass = { A: AS, nome: api.T(TX.assessora), voz: 0 };
       // os repórteres sentados nas fileiras (os que perguntam + figurantes de outras emissoras)
       const lugares = []; for (let r = 0; r < 3; r++) for (const x of P.filas.x) lugares.push([x, P.filas.z0 + r * P.filas.dz]);
@@ -1631,6 +1692,7 @@
       cam(camSala); await api.preto(false, 650); await api.esperar(500);
       cam({ px: P.assessora[0] - 1.6, py: 1.75, pz: P.assessora[1] + 2.4, tx: P.assessora[0], ty: 1.55, tz: P.assessora[1] });
       await api.fala('ass', fx(TX.abre));
+      if (apr) { cam(camT); await api.fala('tec', fx(PRES.abre)); }   // (8.0.25) o presidente dá as boas-vindas
       let iTec = sits.length >= 3 ? 2 : sits.length;                                   // a pergunta do técnico (no meio)
       const fila = sits.slice(0, n - 1); fila.splice(Math.min(iTec, fila.length), 0, { id: '__tec' });
       for (let qi = 0; qi < fila.length && qi < reps.length; qi++) {
@@ -1649,7 +1711,11 @@
         const camR = naFrente ? { px: A.x + (A.x > 0 ? -0.45 : 0.45), py: 2.05, pz: A.z - 2.6, tx: A.x, ty: 1.48, tz: A.z }
           : { px: A.x + (A.x > 0 ? -0.4 : 0.4), py: 2.35, pz: A.z - 2.3, tx: A.x, ty: 1.5, tz: A.z };   // (7.6.21) mais alta: passa por cima das cabeças da 1ª fileira
         cam(camR);
-        if (q.id === '__tec') {
+        if (q.id === '__tec' && apr) {
+          await api.fala('rep', fx(PRES.q, { 7: tc.nome }, rep));
+          A.poseFn = poseMicEspera; cam(camT); await api.fala('tec', fx(PRES.r[Math.floor(Math.random() * PRES.r.length)]));
+          out.respostas.push({ sit: '__pres', estilo: null });
+        } else if (q.id === '__tec') {
           await api.fala('rep', fx(TEC.q, {}, rep));
           A.poseFn = poseMicEspera; cam(camT); const tt = c.temp || {}, cf = (tt.titulos || []).length || tt.subiu ? 100 : (c.conf == null ? 40 : c.conf);   // título/acesso: o técnico elogia
           await api.fala('tec', fx(cf >= 60 ? TEC.boa : cf >= 35 ? TEC.media : TEC.ruim));
@@ -1668,6 +1734,7 @@
         api.Dialogo.esconder();
         tirarMicrofone(A); A.z = A.z0; A.sentado = true; A.poseFn = poseBloco; out.reps.push(rep.id);
       }
+      if (apr) { cam(camT); await api.fala('tec', fx(PRES.fecha, {}, tc)); }
       cam(camSala); await api.fala('ass', fx(TX.fecha)); api.Dialogo.esconder();
       await api.esperar(500);
       await api.preto(true, 600);
@@ -1677,12 +1744,14 @@
   async function cena(api, c) {
     const { cfg, pedido } = resolverCenario(c);
     if (!cfg) return null;
-    const r = cfg.gatilho === 'coletiva' ? await coletiva(api, c, cfg) : await entrevista(api, c, cfg);
+    const r = cfg.gatilho === 'coletiva' || cfg.gatilho === 'apresentacao' ? await coletiva(api, c, cfg) : await entrevista(api, c, cfg);
     if (r) r.pedido = pedido;
     return r;
   }
 
-  const MOD = { id: 'imprensa', nome: 'A imprensa', nucleoMinimo: '7.5.9', iniciar() {}, cena,
+  // (8.0.25) as perguntas que moram em outro arquivo (a coletiva de apresentação: apresentacao.js) entram aqui uma vez
+  function addSits(L) { for (const x of L || []) if (x && x.id && !SIT_DE(x.id)) SIT.push(x); }
+  const MOD = { id: 'imprensa', nome: 'A imprensa', nucleoMinimo: '7.5.9', iniciar() {}, cena, addSits,
     CENARIOS, EMISSORAS, REPORTERES, PROGRAMAS, SIT, ESTILOS, TIPO_GOL, TEC, situacoes, escolherPerguntas, resolverCenario, iconeEmi, crachaEmi,
     _monta: MONTA, _textos: textos, _criarReporter: (api, rep) => criarReporter(api, rep), _criarCinegrafista: (api, rep, sem) => criarCinegrafista(api, rep, sem) };   // (8.0.11) o convite da TV (cenasMetro.js) usa os mesmos bonecos
   if (window.FutebolJS && window.FutebolJS.registrarFase) window.FutebolJS.registrarFase(MOD);

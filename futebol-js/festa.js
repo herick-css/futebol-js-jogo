@@ -736,5 +736,5 @@
 
 
   window.FutebolJS.registrarFase({ id: 'festa', nome: 'Festas e prêmios', nucleoMinimo: '7.1.1', iniciar: async () => {}, campeao, gala, trofeu, premio,
-    _fns: { poseAtor, pegaDuasMaos, pegaUmaMao, deTerno, jogador, montarPalco, maoNoCorpo, confete } });
+    _fns: { poseAtor, pegaDuasMaos, pegaUmaMao, deTerno, jogador, montarPalco, maoNoCorpo, confete, novoAtor, pintarCoxas, cameraPlano, esconderHudPartida, esconderJogo, descartar, soltar } });   // (8.0.25) a apresentação do jogador (apresentacao.js) usa os mesmos bonecos
 })();

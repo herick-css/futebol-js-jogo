@@ -2733,7 +2733,7 @@
         const J = { tipo: 'rebaixado', res: { ofertas: X.ofertas, vence: true, emp: X.ofertas.some((o) => o.emp) ? X.ofertas.find((o) => o.emp).emp : 0 } };
         const i = await comTrava(() => telaPropostas(J));
         if (i < 0 || !X.ofertas[i]) return;                               // (não tem "ficar": a tela só fecha escolhendo)
-        const o = X.ofertas[i]; aceitarProposta(o, 'fim');
+        const o = X.ofertas[i]; aceitarProposta(o, 'fim'); if (P.apresentar) P.apresentar.motivo = 'rebaixado';
         if (P.clubes && P.clubes.length) P.clubes[P.clubes.length - 1].caiuC = true;   // (o histórico: saiu porque o clube caiu)
         const T1 = temp(), C = P.contrato;
         P.etapa = 'contratado'; P.estJ = Object.assign({}, P.est || {}); const Rr = X.R; delete P.caiuC;
@@ -2896,6 +2896,74 @@
       const res = temp0.titulos.length || temp0.subiu || (pos && pos <= 4) ? 'v' : temp0.caiu || (pos && pos > cl.length - 4) ? 'd' : 'e';
       aplicarImprensa(r, ctx, o.copa ? 'v' : res, true);
       return r;
+    }
+    // ---- (8.0.25, pedido do Herick) A APRESENTAÇÃO NO CLUBE NOVO: a cena no estádio (apresentacao.js) e a coletiva de apresentação
+    //   (imprensa.js, cenário 'apresentacao'). Marcada em P.apresentar ao assinar (o primeiro contrato, a janela, o rebaixamento); roda
+    //   uma vez, na rua da cidadezinha (tick) ou pelo mapa da cidade grande (metroApi.apresentacao).
+    const presDe = (k) => { const g = semDe('pres|' + k) % 5 === 0 ? 'F' : 'M'; return Object.assign({ genero: g }, typeof gerarAparencia === 'function' ? gerarAparencia(semDe('presidente|' + k), g) : {}); };
+    function gruposApresentacao(A0) {
+      const P = pro(), T0 = garantirLiga(temp()), novo = TIME_DE[P.clube], velho = A0.de ? TIME_DE[A0.de] : null, divN = T0.divNosso, g = [];
+      const forca = (t, div) => (t ? (t.estrelas || t.estrelas0 || 1) * (div === 'A' ? 2 : 1) : 0);
+      if (A0.motivo === 'rebaixado') g.push('rebaixado');
+      if (velho && classicoEntre(A0.de, P.clube)) g.push('rival');
+      if (A0.motivo === 'meio') g.push('meio');
+      if (!velho) g.push('primeiro');
+      if (velho && A0.volta) g.push('volta');
+      if (velho && A0.divAnt === 'B' && divN === 'A') g.push('subiu');
+      else if (velho && A0.divAnt === 'A' && divN === 'B') g.push('desceu');
+      else if (velho) { const fv = forca(velho, A0.divAnt || divN), fn = forca(novo, divN); if (fn > fv) g.push('maior'); else if (fn < fv) g.push('menor'); }
+      if ((A0.baseAnt && A0.base >= A0.baseAnt * 1.3) || (A0.luvas | 0) >= Math.max(1, A0.base | 0) * 1.5) g.push('dinheiro');
+      if (A0.emp) g.push('empresario');
+      if ((A0.est.g | 0) >= 8) g.push('artilheiro');
+      if (velho && ((A0.est.j | 0) < 6 || (A0.est.tit | 0) < (A0.est.j | 0) * 0.4)) g.push('banco');
+      try { const a = velho ? lugarDe(A0.de) : null, b = lugarDe(P.clube); if (a && b && (a.uf !== b.uf || a.pais !== b.pais)) g.push('cidade'); } catch (e) { /* nada */ }
+      const idade = P.idade || 18; if (idade <= 19) g.push('jovem'); else if (idade >= 30) g.push('veterano');
+      if (novo && (novo.estrelas || novo.estrelas0 || 1) >= 4) g.push('grande'); else if (novo && (novo.estrelas || novo.estrelas0 || 1) <= 2) g.push('pequeno');
+      return g;
+    }
+    function ctxApresentacao(A0) {
+      const P = pro(), T0 = garantirLiga(temp()), I = imp(), velho = A0.de ? TIME_DE[A0.de] : null, divN = T0.divNosso;
+      const ctx = ctxImprensa({ v: { h: 11, comp: 'liga', r: 0 } }, { c: P.clube, f: P.clube }, 'apresentacao', null);
+      const P2 = presDe(P.clube);
+      return Object.assign(ctx, { classico: null, serie: divN, camisa: { nome: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || nomeJ(), numero: numJ() }, compNome: T(divN === 'A' ? 'Série A' : 'Série B'), adv: { k: A0.de || '', nome: velho ? velho.nome : '', sigla: velho ? velho.sigla : '' },
+        apres: { grupos: gruposApresentacao(A0), vistos: (I.apVistos || []).slice(), v: { 3: A0.est.g | 0, 4: T(divN === 'A' ? 'Série A' : 'Série B') }, motivo: A0.motivo, luvas: A0.luvas | 0 },
+        presidente: { nome: (P2.genero === 'F' ? ['Célia', 'Marta', 'Teresa', 'Lourdes', 'Regina', 'Vera'] : ['Augusto', 'Rubens', 'Valter', 'Otávio', 'Nelson', 'Gilberto'])[semDe('pn|' + P.clube) % 6] + ' ' + ['Bastos', 'Moreira', 'Arantes', 'Figueira', 'Sampaio', 'Lacerda', 'Viana'][semDe('ps|' + P.clube) % 7], fem: P2.genero === 'F', ap: P2 } });
+    }
+    async function cenaApresentacao(A0) {
+      const P = pro(), t = clube(), tm = timeMotor(t), T0 = garantirLiga(temp()), nosso = P.clube;
+      const outro = ((T0.times[T0.divNosso] || []).find((k) => k !== nosso)) || (TIMES_B.find((x) => x.k !== nosso) || {}).k;
+      const cfg = cfgJogo({ h: 16.5, comp: 'liga', r: 0 }, { c: nosso, f: outro }, { duracao: DUR_JOGO }); cfg.fogos = false; cfg.clima = 'seco'; cfg.horario = 'tarde';
+      const Ap = await Fases.carregar('apresentacao');
+      return Ap.cena({ cfg, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), clube: { nome: t.nome, sigla: t.sigla },
+        jog: Object.assign({}, api.aparenciaNaPartida(), { numero: numJ(), nomeCamisa: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || nomeJ(), nome: nomeJ() }),
+        pres: presDe(nosso), estadioA: divDe(T0, nosso) === 'A', forcar: M.forcarApres || null, io: { preto: api.preto, esperar: api.esperar } });
+    }
+    async function coletivaApresentacao(A0) {
+      const ctx = ctxApresentacao(A0); let r = null;
+      try { const Ap = await Fases.carregar('apresentacao'), mod = await Fases.carregar('imprensa'); if (mod && mod.addSits && Ap && Ap.SITS) mod.addSits(Ap.SITS); r = await cenaImprensa(ctx); }
+      catch (e) { console.warn('[Brasileirão] coletiva de apresentação:', e); }
+      if (r) { aplicarImprensa(r, ctx, 'e', true); const I = imp(); I.apVistos = (I.apVistos || []).concat((r.respostas || []).map((x) => x.sit).filter((id) => /^ap_/.test(id || ''))).slice(-40); gravar(); }
+      return r;
+    }
+    const apresentacaoAgora = () => { const P = pro(); if (!P.apresentar || !contratado()) return false; let pv = null; try { pv = proximaVaga(); } catch (e) { pv = null; } return !(pv && pv.v && pv.v.dia === dados().dia); };   // (dia de jogo: só depois da partida)
+    async function apresentacaoClube() {
+      const P = pro(), A0 = P.apresentar, d = dados(); if (!A0 || M.cena || !contratado()) return false;
+      if (A0.k !== P.clube) { P.apresentar = null; gravar(); return false; }   // (trocou de novo antes de ser apresentado)
+      M.cena = true; const trava = travar(); P.apresentar = null; gravar();
+      let res = null, voltou = false;
+      const volta = () => { if (voltou) return; voltou = true; try { api.voltarDaPartida(); } catch (e) { /* nada */ } };
+      try {
+        await api.preto(true, 600); api.sairParaPartida();
+        try { res = await cenaApresentacao(A0); } catch (e) { console.error('[Brasileirão] apresentação:', e); }
+        volta();
+        await coletivaApresentacao(A0);
+        d.hora = Math.min(22, (d.hora || 10) + 2);
+      } catch (e) { console.error('[Brasileirão] apresentação:', e); }
+      finally {
+        volta(); clearInterval(trava); M.cena = false; gravar();
+        if (!naMetro()) { try { await api.preto(false, 600); } catch (e) { /* nada */ } try { if (S().modo === 'cena') api.liberar(); } catch (e) { /* nada */ } }   // (na cidadezinha: a tela volta e ele anda; na cidade grande, o metropole abre o mapa)
+      }
+      return res || true;
     }
     async function partidaDoDia(pv) {
       const v = pv.v, T0 = temp(), jn = jogoNosso(T0, v), P = pro(), d = dados(), nosso = P.clube, adv = jn.c === nosso ? jn.f : jn.c;
@@ -3466,10 +3534,13 @@
       if (o.renova) P.contrato = Object.assign({}, P.contrato, novo);
       else {
         const quebrou = (P.contrato.fim | 0) > hoje() + 31;                 // ainda tinha contrato: saiu antes do fim
+        let divAnt = null; try { divAnt = divDe(temp(), antigo); } catch (e) { divAnt = null; }
+        const E0 = P.est || {}, ap0 = { k: o.k, de: antigo, motivo: tipo === 'meio' ? 'meio' : 'fim', quebrou, divAnt, est: { j: E0.j | 0, g: E0.g | 0, tit: E0.tit | 0 }, emp: o.emp | 0, luvas: o.luvas | 0, base: o.base | 0, baseAnt: (P.contrato && P.contrato.base) | 0, volta: (P.clubes || []).some((x) => x.k === o.k), dia: hoje() };   // (8.0.25) a apresentação no clube novo
         if (tipo === 'meio') try { Espectros.mover('tranquilo', quebrou ? -20 : -12, 'trocou de clube no meio da temporada'); } catch (e) { /* nada */ }
         (P.clubes = P.clubes || []).push({ k: antigo, ate: hoje(), quebrou });
         Object.assign(P, { clube: o.k, contrato: Object.assign({ faixa: 'medio' }, novo), conf: CONF0, chance: false, manter: false, habAval: hoje(), contratoDia: hoje() }, novoNoClube());   // (8.0.17) clube novo: número qualquer, sem faixa
         trocarTimeNaTemporada(o.k);
+        P.apresentar = ap0;
       }
       d.fakes = (d.fakes | 0) + (o.luvas | 0);
       try { api.somDinheiro(); api.ganhoNaTela(o.luvas | 0); api.mostrarDinheiro(true); } catch (e) { /* sem hud */ }
@@ -3641,6 +3712,7 @@
           else if (P.etapa === 'fimTemporada' && P.galaVista && !M.cena) novaTemporadaDoClube();   // (7.3.0) save que acabou a temporada antes da 7.3.0 (a festa já foi): a próxima começa agora
         }
         if (P.etapa === 'semClube' && P.caiuC && !M.cena && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro) fluxoRebaixado();   // (7.6.21) caiu para a C
+        if (apresentacaoAgora() && !M.cena && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro && !naMetro()) apresentacaoClube();   // (8.0.25) a apresentação no clube novo (na cidade grande: pelo mapa, metropole.js)
       }
       tickMensagens(dt);
     }
@@ -3749,7 +3821,8 @@
       P.nivelAviso = div === 'B' ? 'B' : null; P.idade = P.idade || 18; if (div === 'B') reequilibrar(d); else { d.metro = d.metro || {}; d.metro.avisarNivel = true; d.metro.nivelA = false; }
       gravar(); return k;
     }
-    const metroApi = { timeTreino: () => { const t = contratado() ? clube() : null; return t ? timeMotor(t) : null; },   // (8.0.2) o clube no formato do motor (o treino do CT usa o elenco, o uniforme e o escudo)
+    const metroApi = { apresentacaoPendente: () => apresentacaoAgora(), apresentacao: () => apresentacaoClube(),   // (8.0.25)
+      timeTreino: () => { const t = contratado() ? clube() : null; return t ? timeMotor(t) : null; },   // (8.0.2) o clube no formato do motor (o treino do CT usa o elenco, o uniforme e o escudo)
       emblema: () => { const t = contratado() ? clube() : null; return !t ? null : t.pequeno ? Object.assign({}, t.emblemaSimples) : { forma: 'escudo', cor1: t.uni[0], cor2: t.uni[1], letras: t.sigla.slice(0, 2), arte: arte(t.k) }; },   // (8.0.2) o escudo do clube (as paredes do CT), sem montar o elenco
       // (8.0.6) a RESENHA do CT: o que os colegas comentam (os últimos jogos, o próximo, a tabela, os rivais) e os TÍTULOS com este clube
       resenha: () => {
@@ -3773,7 +3846,7 @@
       popFa: (sinal) => { if (!contratado()) return; const P = pro(); popularidade.somar(P.clube, Math.round((sinal > 0 ? 1 : -1) * POP_REGRAS.autografo * popularidade.escala(P.clube) * 100) / 100, sinal > 0 ? 'fã na cidade com carinho' : 'fã na cidade dispensado'); },
       info: infoMetro, tv: tvApi, jogarHoje, chegadaHoje, devCarreira, subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
     return { metro: metroApi, tick, alvos, popularidade, presente, horasNoDia, ANTES_ONIBUS, VOLTA_DEPOIS, contratarAlcimar, demitirAlcimar, empresario: (id) => EMP_DE(id), _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
-      _fns: { cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
+      _fns: { apresentacaoClube, ctxApresentacao, cenaApresentacao, coletivaApresentacao, gruposApresentacao, cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }
 
   // ============================================================================================ A CARTA (o quarto, fase2.js)
@@ -3833,6 +3906,7 @@
   };
   function aceitarOferta(c, i) {
     const P = (c.pro = c.pro || { etapa: 'carta' }), o = (P.ofertas || [])[i]; if (!o) return null;
+    P.apresentar = { k: o.k, de: null, motivo: 'primeiro', est: { j: 0, g: 0, tit: 0 }, emp: o.emp | 0, luvas: o.luvas | 0, base: o.base | 0, baseAnt: 0, volta: false, dia: c.dia | 0 };   // (8.0.25) a apresentação no primeiro clube
     Object.assign(P, novoNoClube(), { clube: o.k, contrato: o, etapa: 'contratado', contratoDia: c.dia | 0, conf: CONF0, chance: false, manter: false, habAval: c.dia | 0, est: { j: 0, tit: 0, g: 0, a: 0, nota: 0, bons: 0, min: 0, v: 0 }, hist: [], ganhos: 0, estJ: {} });
     // (7.4.6) a 1ª temporada: a do ano da carta (a peneira foi em 8 de janeiro; a liga começa no fim do mês). Se por algum motivo a
     //   carta chegou depois do começo, o calendário é acertado para a carta ser em 11 de janeiro.

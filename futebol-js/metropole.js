@@ -2125,6 +2125,10 @@
     // o que aparece no mapa quando ele está parado: a renda da semana, a proposta de patrocínio, o convite de novo, as férias
     async function eventosDoMapa(I) {
       const m = mt(), d = dd();
+      if (SB() && SB().apresentacaoPendente && SB().apresentacaoPendente()) {   // (8.0.25) a apresentação no clube novo: o estádio e a coletiva, e volta ao mapa
+        try { await api.preto(true, 400); desmontarHud(); await fechar(); await SB().apresentacao(); } catch (e) { console.warn('[Metrópole] apresentação:', e); }
+        M.ocupado = false; await abrirMapa(); return;
+      }
       if (await eventoTV()) return;                                     // (8.0.11) a TV: o programa de hoje, o que ele perdeu, o convite novo
       if (m.multaAviso) { const v = m.multaAviso; m.multaAviso = 0; pintarHud(); await avisoCard(t(TX.multa, v), T(PT.estadio)); return; }
       if (m.rendaAviso) { const v = m.rendaAviso, rel = m.rendaRel; m.rendaAviso = 0; m.rendaRel = null; try { api.somDinheiro(); } catch (e) { /* nada */ } pintarHud(); await avisoCard(rel || t(TX.renda, v), T(PT.imob)); return; }
