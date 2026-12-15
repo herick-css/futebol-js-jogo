@@ -69,14 +69,15 @@
   const angDif = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 
   // ------------------------------------------------------------------ as medidas (metros, as da FIBA)
-  const R_B = 0.12, Y_ARO = 3.05, R_ARO = 0.225, D_TABUA = 0.375;      // bola, altura e raio do aro, do centro do aro até a tabela
+  const R_B = 0.155, Y_ARO = 3.05, R_ARO = 0.255, D_TABUA = 0.375;     // bola, altura e raio do aro, do centro do aro até a tabela ((8.0.23, pedido do Herick) a bola cresceu ~30% para enxergar; o aro, junto)
   const R_3 = 6.75, G_BOLA = 9.6;                                        // o arco dos 3 pontos e a gravidade da bola
-  const R_COR = 0.32;                                                    // o "corpo" de cada boneco no chão (ninguém atravessa ninguém)
+  const R_COR = 0.4;                                                     // o "corpo" de cada boneco no chão (ninguém atravessa ninguém; (8.0.23) era 0,32: na marcação um entrava no outro)
   const QUADRAS = {
-    3: { modo: 3, x0: -5.5, x1: 5.5, z0: -7.5, z1: 7.5, aros: [{ x: 5.5 - 1.575, s: 1 }], meia: true, falt: 7 },
-    5: { modo: 5, x0: -14, x1: 14, z0: -7.5, z1: 7.5, aros: [{ x: -12.425, s: -1 }, { x: 12.425, s: 1 }], meia: false, falt: 5 },
+    // (8.0.23, pedido do Herick) um pouco maior que a oficial (mais espaço, menos tumulto); as cestas ficam a 1,575 m da linha de fundo
+    3: { modo: 3, x0: -6.2, x1: 6.2, z0: -8.3, z1: 8.3, aros: [{ x: 6.2 - 1.575, s: 1 }], meia: true, falt: 7 },
+    5: { modo: 5, x0: -15.5, x1: 15.5, z0: -8.3, z1: 8.3, aros: [{ x: -13.925, s: -1 }, { x: 13.925, s: 1 }], meia: false, falt: 5 },
   };
-  const ESQ = 6.6;                                                      // a reta do arco de 3 nos cantos (a 0,9 m da lateral)
+  const ESQ = 6.6;                                                      // a reta do arco de 3 nos cantos (z = 6,6; (8.0.23) com a quadra maior fica a 1,7 m da lateral)
 
   // ------------------------------------------------------------------ os textos da partida
   const TX = {
@@ -504,7 +505,7 @@
         const vidro = new THREE.Mesh(new THREE.PlaneGeometry(wb, hb), new THREE.MeshBasicMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
         vidro.rotation.y = Math.PI / 2; vidro.position.set(xT, yb + hb / 2, 0); set.add(vidro); P.vidros.push(vidro);
         const aro = new THREE.Mesh(new THREE.TorusGeometry(R_ARO + 0.012, 0.018, 6, 22), new THREE.MeshLambertMaterial({ color: 0xe8742a })); aro.rotation.x = Math.PI / 2; aro.position.set(hx, Y_ARO, 0); set.add(aro);
-        const rede = new THREE.Mesh(new THREE.CylinderGeometry(R_ARO, 0.15, 0.42, 12, 3, true), new THREE.MeshBasicMaterial({ color: 0xf4f4f0, wireframe: true, transparent: true, opacity: 0.85 }));
+        const rede = new THREE.Mesh(new THREE.CylinderGeometry(R_ARO, 0.19, 0.42, 12, 3, true), new THREE.MeshBasicMaterial({ color: 0xf4f4f0, wireframe: true, transparent: true, opacity: 0.85 }));
         rede.position.set(hx, Y_ARO - 0.21, 0); set.add(rede); P.redes.push({ m: rede, t: 9 });
         P.aros.push({ x: hx, s, xT, m: aro });
         // a faixa do protetor atrás da cesta
@@ -519,8 +520,8 @@
       // a bola (laranja com os gomos), a sombra dela e os anéis no chão (o jogador e o alvo do passe)
       { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 32; const gb = cv.getContext('2d'); gb.fillStyle = '#d8661f'; gb.fillRect(0, 0, 64, 32); gb.fillStyle = '#1c1c1f'; gb.fillRect(0, 15, 64, 2); gb.fillRect(15, 0, 2, 32); gb.fillRect(47, 0, 2, 32); gb.fillRect(31, 0, 2, 32);
         for (let i = 0; i < 64; i++) { gb.fillStyle = 'rgba(0,0,0,0.12)'; gb.fillRect(i, (i * 7) % 32, 1, 1); }
-        const tb = new THREE.CanvasTexture(cv); tb.magFilter = THREE.NearestFilter; P.bola = new THREE.Mesh(new THREE.SphereGeometry(R_B, 14, 10), new THREE.MeshLambertMaterial({ map: tb })); set.add(P.bola); }
-      P.sombra = new THREE.Mesh(new THREE.CircleGeometry(0.15, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })); P.sombra.rotation.x = -Math.PI / 2; P.sombra.position.y = 0.012; set.add(P.sombra);
+        const tb = new THREE.CanvasTexture(cv); tb.magFilter = THREE.NearestFilter; P.bola = new THREE.Mesh(new THREE.SphereGeometry(R_B, 16, 12), new THREE.MeshLambertMaterial({ map: tb, emissive: 0x3a1600 })); set.add(P.bola); }
+      P.sombra = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })); P.sombra.rotation.x = -Math.PI / 2; P.sombra.position.y = 0.012; set.add(P.sombra);
       const anel = (cor, op) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 22), new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = 0.015; m.visible = false; set.add(m); return m; };
       P.aneis = { eu: anel(0xf2c230, 0.9), alvo: anel(0xf4f4f0, 0.65), marca: anel(0xe84f3a, 0.5) };
       // (8.0.22) as faíscas (um Points só, com cor por ponto; os mortos ficam escondidos embaixo do piso) e a seta do passe
@@ -579,8 +580,9 @@
     const doTime = (t) => G.jog.filter((q) => q.time === t);
     const falaDe = (p, k) => { const A = p.amigo && FALA_AMIGO[p.amigo]; if (A && A[k]) return A[k]; const L = FALA[k]; if (!L) return null; if (!Array.isArray(L[0])) return pk(L); return pk(L[p.est] || L[0]); };
     // o ponto de cada posição no ataque (d = distância da cesta, a = ângulo; negativo = lado de cima da tela)
-    const POS3 = [[7.3, 0], [6.9, 0.95], [6.9, -0.95]], POS5 = [[7.6, 0], [6.9, 1.05], [6.9, -1.05], [2.4, 1.15], [4.4, -0.55]];
-    const SPOT = { x: 0, z: 0 };
+    const POS3 = [[7.4, 0], [7.0, 1.0], [7.0, -1.0]], POS5 = [[7.8, 0], [7.1, 1.12], [7.1, -1.12], [2.8, 1.25], [5.0, -0.75]];   // (8.0.23) mais abertas: menos gente no garrafão
+    const SPOT = { x: 0, z: 0 }, PE = { x: 0, z: 0 };                  // (8.0.23, revisor de desempenho) objetos reaproveitados (o ponto do passe)
+    function sortJit(p, a) { const j = p.jit || (p.jit = { x: 0, z: 0 }); j.x = (Math.random() - 0.5) * a; j.z = (Math.random() - 0.5) * a; }   // o desvio da posição, sem objeto novo
     function spot(time, papel, jit) {
       const H = aroDe(time), L = G.Q.modo === 3 ? POS3 : POS5, [d, a] = L[papel % L.length], Q = G.Q;
       const x = H.x - H.s * d * Math.cos(a) + (jit ? jit.x : 0), z = d * Math.sin(a) + (jit ? jit.z : 0);
@@ -808,7 +810,7 @@
       // para onde mirar: no meio (cesta limpa), um pouco para dentro (bate e cai) ou fora (bate e sai; longe demais = airball)
       let ex = 0, ez = 0;
       if (vai) { const r = Math.random() * 0.055, a = Math.random() * 6.283; ex = Math.cos(a) * r; ez = Math.sin(a) * r; }
-      else { const ruim = q < -0.5 && Math.random() < 0.5, r = ruim ? 0.55 + Math.random() * 0.5 : 0.21 + Math.random() * 0.22, a = Math.random() * 6.283; ex = Math.cos(a) * r; ez = Math.sin(a) * r; }
+      else { const ruim = q < -0.5 && Math.random() < 0.5, r = ruim ? 0.55 + Math.random() * 0.5 : R_ARO * (0.93 + Math.random() * 0.98), a = Math.random() * 6.283; ex = Math.cos(a) * r; ez = Math.sin(a) * r; }
       if (A.forca) { const dx = H.x - x0, dz = -z0, l = Math.hypot(dx, dz) || 1; ex = dx / l * A.forca + (Math.random() - 0.5) * 0.12; ez = dz / l * A.forca + (Math.random() - 0.5) * 0.12; }   // (8.0.22) forte ou fraco: na linha da cesta
       { const tt = p.time, vira = A.tipo !== 'lance' && G.pts[tt] <= G.pts[1 - tt] && G.pts[tt] + A.pts > G.pts[1 - tt]; if (A.tipo === 'pulo' && (A.longe || vira) && (vai || (p.eu && !A.forca && Math.random() < 0.15)) && (p.eu || vira || G.t - G.tCineFim > 5)) B.arr.voo = true; }   // (8.0.22) a cena da bola caindo: a de 3 e a da virada
       // a parábola pelo ponto mais alto (assim a bola sempre DESCE no aro, por cima do ferro da frente)
@@ -992,8 +994,15 @@
     }
     // ninguém atravessa ninguém (empurra os dois para fora; quem está no ar não empurra)
     function separar() {
-      const L = G.jog, n = L.length, m2 = R_COR * 2;
-      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= m2 || d < 1e-4) continue; const k = (m2 - d) / d * 0.5; a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k; }
+      // (8.0.23) cada par perto demais é empurrado para fora (o que está fazendo uma ação/com a bola cede menos) e perde a velocidade de um contra
+      //   o outro: assim a marcação encosta sem entrar no corpo. Só conta com o quadrado da distância (sem raiz) até achar um par perto.
+      const L = G.jog, n = L.length, m2 = R_COR * 2, mm = m2 * m2;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz; if (d2 >= mm || a.caido > 0 || b.caido > 0) continue;
+        const d = Math.sqrt(d2) || 1e-4, nx = d2 > 1e-8 ? dx / d : 1, nz = d2 > 1e-8 ? dz / d : 0, pa = a.acao || G.bola.dono === a || (G.parada && G.parada.rep === a) ? 0.3 : 1, pb = b.acao || G.bola.dono === b || (G.parada && G.parada.rep === b) ? 0.3 : 1, w = (m2 - d) / (pa + pb);
+        a.x -= nx * w * pa; a.z -= nz * w * pa; b.x += nx * w * pb; b.z += nz * w * pb;
+        const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (rv < 0) { const q = rv / (pa + pb); a.vx += nx * q * pa; a.vz += nz * q * pa; b.vx -= nx * q * pb; b.vz -= nz * q * pb; }
+      }
     }
 
     // ---------------------------------------------------------------- PASSE, ROUBO, DRIBLE
@@ -1003,9 +1012,15 @@
     }
     function lancarPasse(p, q) {
       const B = G.bola; mao(p.m, true, V); mao(p.m, false, V2); const x0 = (V.x + V2.x) / 2, y0 = (V.y + V2.y) / 2, z0 = (V.z + V2.z) / 2;
-      const sp = 9 + p.b.pas * 0.35, d0 = Math.hypot(q.x - x0, q.z - z0), T0 = clamp(d0 / sp, 0.18, 1.1);
-      let tx = q.x + q.vx * T0, tz = q.z + q.vz * T0; const er = (10 - p.b.pas) * 0.03 * Math.random() * (p.eu ? 0.35 : 1), ea = Math.random() * 6.283; tx += Math.cos(ea) * er; tz += Math.sin(ea) * er;
-      const d = Math.hypot(tx - x0, tz - z0), Tv = clamp(d / sp, 0.18, 1.15);
+      // (8.0.23, pedido do Herick) o passe era rápido demais e adiantava errado (pela velocidade do momento, até 1 s na frente: quem parava
+      //   recebia a bola lá longe). Agora: mais lento; só adianta para quem está correndo de verdade (o jogador: com o joystick apertado),
+      //   no ponto de encontro (até 5,5 m; bem menos se tem marcador ali; sempre dentro da quadra); parado, a bola vai no peito. Quem recebe vai ao encontro da bola (posicionar / controleEu).
+      const Qd0 = G.Q, sp = 6.8 + p.b.pas * 0.24, d0 = Math.hypot(q.x - x0, q.z - z0), T0 = clamp(d0 / sp, 0.25, 1.1), vq = Math.hypot(q.vx, q.vz);
+      const corre = vq > 2.2 && (!q.eu || Math.hypot(U.jx, U.jz) > 0.3); let ld = 0;
+      if (corre) { let T = T0 + 0.05; for (let k = 0; k < 3; k++) T = clamp(Math.hypot(q.x + q.vx * T - x0, q.z + q.vz * T - z0) / sp, 0.25, 1.15) + 0.03; ld = Math.min(T, 5.5 / vq); }   // o encontro: onde ele vai estar quando a bola chegar (até 5,5 m)
+      if (ld > 0) { PE.x = q.x + q.vx * ld; PE.z = q.z + q.vz * ld; let ruim = linhaSegura(p, PE, p.time) < 0.75; for (const o of G.jog) if (!ruim && o.time !== q.time && Math.hypot(o.x - (q.x + q.vx * ld), o.z - (q.z + q.vz * ld)) < 1.1) ruim = true; if (ruim) ld *= 0.3; }   // marcador no caminho ou no ponto: adianta só um pouco
+      let tx = clamp(q.x + q.vx * ld, Qd0.x0 + 0.3, Qd0.x1 - 0.3), tz = clamp(q.z + q.vz * ld, Qd0.z0 + 0.3, Qd0.z1 - 0.3); const er = (10 - p.b.pas) * 0.025 * Math.random() * (p.eu ? 0.35 : 1), ea = Math.random() * 6.283; tx += Math.cos(ea) * er; tz += Math.sin(ea) * er;
+      const d = Math.hypot(tx - x0, tz - z0), Tv = clamp(d / sp, 0.25, 1.15); B.px = tx; B.pz = tz;
       const Qd = G.Q; B.saiDe = (p.x < Qd.x0 || p.x > Qd.x1 || Math.abs(p.z) > Qd.z1) ? 0.6 : 0;   // (8.0.22) o passe da reposição sai de fora da linha
       B.estado = 'passe'; B.dono = null; B.de = p; B.alvo = q; B.x = x0; B.y = y0; B.z = z0; B.vx = (tx - x0) / Tv; B.vz = (tz - z0) / Tv; B.vy = (1.25 - y0 + 0.5 * G_BOLA * Tv * Tv) / Tv; B.rolou = {}; B.ult = p; B.arr = null;
       som('toque', 0.12);
@@ -1119,12 +1134,13 @@
         if (d < 2.4 && dm > 0.45) { comecarArremesso(p, p.b.sal >= 5.8 && p.f > 0.25 && Math.random() < 0.6 ? 'enterrada' : 'bandeja'); return; }
         const ch = chanceArr(p, 'pulo', H), pts = ptsDe(p.x, p.z, H), val = ch * pts * (G.Q.modo === 3 ? 1.5 : 1);
         const thr = (p.fom ? 0.5 : 0.6) - (G.cron < 7 ? 0.18 : 0) - (G.cron < 3 ? 0.7 : 0) - (p.tBola > 4 ? 0.15 : 0);
-        if (val >= thr && (dm > 1.1 || G.cron < 2.5)) { comecarArremesso(p, 'pulo'); return; }
+        if (val >= thr && (dm > 1.1 || G.cron < 2.5) && (G.Q.modo !== 3 || p.tBola > 0.9 || dm > 2.6 || G.cron < 4)) { comecarArremesso(p, 'pulo'); return; }   // (8.0.23) quase sempre gira a bola um instante antes (na quadra maior todo mundo ficava livre e ninguém passava)
         if (d < 8.5 && caminhoLivre(p, H) && Math.random() < 0.3 + p.b.dri * 0.04 + (p.fom ? 0.15 : 0)) p.infiltra = 1.5;
         const best = melhorPasse(p);
-        if (best && best.sg > 0.55 && (best.v > val * 1.15 + 0.12 || p.tBola > 3.2 + (p.fom ? 2.5 : 0)) && Math.random() < (p.fom ? 0.45 : 0.85)) { passar(p, best.q); return; }
+        const bv = best ? best.v * (G.Q.modo === 3 ? 1.5 : 1) : 0;    // (8.0.23) o valor do passe na mesma conta do arremesso (no 3x3 o arremesso ganhava x1,5 e o passe não: quase ninguém passava)
+        if (best && best.sg > 0.55 && (bv > val * 1.15 + 0.12 || p.tBola > 3.2 + (p.fom ? 2.5 : 0) || (G.Q.modo === 3 && p.tBola < 0.9 && bv > val * 0.85 && Math.random() < 0.3)) && Math.random() < (p.fom ? 0.45 : 0.85)) { passar(p, best.q); return; }   // (8.0.23) e às vezes roda a bola para um companheiro tão bem colocado quanto
         if (mk && dm < 1.15 && Math.random() < 0.08 + p.b.dri * 0.02) { driblar(p, 0, 0); return; }   // (8.0.22) os mesmos dribles do jogador
-        if (!(p.infiltra > 0)) { const s = spot(p.time, p.papel, p.jit); p.alvo.x = s.x; p.alvo.z = s.z; if (Math.random() < 0.3) p.jit = { x: (Math.random() - 0.5) * 2.4, z: (Math.random() - 0.5) * 2.4 }; }
+        if (!(p.infiltra > 0)) { const s = spot(p.time, p.papel, p.jit); p.alvo.x = s.x; p.alvo.z = s.z; if (Math.random() < 0.3) sortJit(p, 2.4); }
       }
       if (p.infiltra > 0) { p.infiltra -= dt; p.alvo.x = H.x - H.s * 1.0; p.alvo.z = clamp(p.z * 0.5, -1, 1); }
       if (p.acao && p.acao.tipo === 'drible') mover(p, p.vx, p.vz, dt, true);   // (8.0.22) o drible da IA anda
@@ -1134,8 +1150,9 @@
     function posicionar(p, dt) {
       if (p.eu || p.acao && (p.acao.tipo === 'roubo')) return;
       const B = G.bola, atk = G.atk === p.time; let tx, tz, k = 0.85, corre = false;
+      if (B.estado === 'passe' && B.alvo === p && B.px != null) { const dd = Math.hypot(B.px - p.x, B.pz - p.z); andarPara(p, B.px, B.pz, dt, 1, dd > 2.5); return; }   // (8.0.23) quem vai receber vai ao encontro da bola
       if (atk) {
-        p.pensa -= dt; if (p.pensa <= 0) { p.pensa = 0.4 + Math.random() * 0.4; if (!(p.corte > 0) && livreDe(p) < 1.0 && Math.random() < 0.22) p.corte = 1.6; if (Math.random() < 0.25) p.jit = { x: (Math.random() - 0.5) * 2, z: (Math.random() - 0.5) * 2 };
+        p.pensa -= dt; if (p.pensa <= 0) { p.pensa = 0.4 + Math.random() * 0.4; if (!(p.corte > 0) && livreDe(p) < 1.0 && Math.random() < 0.22) p.corte = 1.6; if (Math.random() < 0.25) sortJit(p, 2);
           if (G.eu && G.eu.time === p.time && B.dono === G.eu && G.eu.tBola > 3.5 && livreDe(p) > 2.6) falar(p, 'livre', false, G.eu.nome); }
         const s = spot(p.time, p.papel, p.jit); tx = s.x; tz = s.z;
         if (p.corte > 0) { const H = aroDe(p.time); p.corte -= dt; tx = H.x - H.s * 1.5; tz = p.z > 0 ? 0.9 : -0.9; corre = true; }
@@ -1144,7 +1161,7 @@
         const H = aroDe(G.atk), o = p.ajuda || p.marca;
         if (!o) { tx = H.x - H.s * 2; tz = 0; }
         else { const comB = B.dono === o, hx = H.x - o.x, hz = -o.z, hd = Math.hypot(hx, hz) || 1, bx = B.x, bz = B.z;
-          const d = comB ? 0.95 : clamp(1.3 + Math.hypot(o.x - bx, o.z - bz) * 0.16, 1.3, 3.0);
+          const d = comB ? 0.98 : clamp(1.35 + Math.hypot(o.x - bx, o.z - bz) * 0.16, 1.35, 3.0);
           tx = o.x + hx / hd * Math.min(d, hd * 0.8); tz = o.z + hz / hd * Math.min(d, hd * 0.8);
           if (!comB && B.dono) { tx = lerp(tx, B.dono.x, 0.16); tz = lerp(tz, B.dono.z, 0.16); }
           corre = Math.hypot(tx - p.x, tz - p.z) > 2.8; k = comB ? 1 : 0.9; }
@@ -1258,7 +1275,7 @@
       if (B.estado === 'passe') {
         for (const o of G.jog) { if (o.time === B.de.time || B.rolou[o.i] || o.caido > 0) continue; if (Math.hypot(o.x - B.x, o.z - B.z) < 0.62 && Math.abs(B.y - (1.2 + o.y)) < 0.95) { B.rolou[o.i] = true;
           const k = clamp(0.04 + o.b.mao * 0.014 + o.b.def * 0.012 - B.de.b.pas * 0.018, 0.02, 0.28); if (Math.random() < k) { if (Math.random() < 0.5) { pegar(o, 'roubo'); o.ps.rou++; faixaEv(TX.eRoubo, '#4fd08a'); falar(o, 'roubo', true); } else { B.estado = 'solta'; B.vx *= -0.3; B.vz *= -0.3; B.vy = 1.5; B.ult = o; } return; } } }
-        for (const q of G.jog) { if (q.time !== B.de.time || q === B.de || q.caido > 0) continue; if (Math.hypot(q.x - B.x, q.z - B.z) < (q === B.alvo ? 0.75 : 0.5) && B.y < 2.3 + q.y) { pegar(q, 'passe'); return; } }
+        for (const q of G.jog) { if (q.time !== B.de.time || q === B.de || q.caido > 0) continue; if (Math.hypot(q.x - B.x, q.z - B.z) < (q === B.alvo ? (q.eu ? 0.95 : 0.8) : 0.5) && B.y < 2.3 + q.y) { pegar(q, 'passe'); return; } }
       }
       // bola solta (e o rebote): quem alcança, pega
       if (G.estado === 'jogo' && (B.estado === 'solta' || (B.estado === 'ar' && B.arr && ((B.arr.tocou && B.vy < 0) || (B.y < 1.9 && B.vy < 0))))) {   // (na parada ninguém pega: o lance livre)
@@ -1392,10 +1409,10 @@
     // ================================================================ A CÂMERA (de TV, do lado da quadra; segue a bola)
     function camCena(dt) {
       if (!G || !P.set) return null; const B = G.bola, Q = G.Q, tres = Q.modo === 3, d = Math.min(0.05, dt || 0.016);
-      const fx = tres ? clamp(B.x * 0.5, -1.6, 1.8) : clamp(B.x * 0.8, -8, 8), fz = clamp(B.z * 0.25, -1.5, 1.5);
+      const fx = tres ? clamp(B.x * 0.5, -1.9, 2.1) : clamp(B.x * 0.8, -9.2, 9.2), fz = clamp(B.z * 0.25, -1.6, 1.6);
       P.cx = P.cx == null ? fx : lerp(P.cx, fx, 1 - Math.exp(-d * 2.4)); P.cz = P.cz == null ? fz : lerp(P.cz, fz, 1 - Math.exp(-d * 2));
       let c = P.cC || (P.cC = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 });   // (8.0.21) o mesmo objeto a cada quadro
-      c.px = X0 + P.cx; c.py = tres ? 8.2 : 9.6; c.pz = (tres ? 13.0 : 15.8) + P.cz; c.tx = X0 + P.cx + (tres ? 0.4 : 0); c.ty = tres ? 0.3 : 0.4; c.tz = -0.9 + P.cz * 0.5;
+      c.px = X0 + P.cx; c.py = tres ? 8.2 : 9.6; c.pz = (tres ? 13.8 : 16.6) + P.cz; c.tx = X0 + P.cx + (tres ? 0.4 : 0); c.ty = tres ? 0.3 : 0.4; c.tz = -0.9 + P.cz * 0.5;
       const fx2 = c.tx - c.px, fz2 = c.tz - c.pz, fl = Math.hypot(fx2, fz2) || 1, F = P.camF || (P.camF = { x: 0, z: -1 }); F.x = fx2 / fl; F.z = fz2 / fl;   // (para o joystick andar para onde a tela mostra: sempre a da TV, também durante as cenas)
       if (G.cine) c = cineCam(G.cine);                                    // (8.0.22) a cena
       if (P.shake) { const k = P.shake, cs = P.cS || (P.cS = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 }); cs.px = c.px + (Math.random() - 0.5) * 2 * k; cs.py = c.py + (Math.random() - 0.5) * 2 * k; cs.pz = c.pz + (Math.random() - 0.5) * k; cs.tx = c.tx + (Math.random() - 0.5) * 2.4 * k; cs.ty = c.ty + (Math.random() - 0.5) * 2.4 * k; cs.tz = c.tz; c = cs; }   // (8.0.22) o tremor
@@ -1557,6 +1574,7 @@
       if (p.acao && p.acao.tipo !== 'drible' && p.acao.tipo !== 'pulo' && p.acao.tipo !== 'toco') { mover(p, 0, 0, dt, false); return; }
       if (p.acao && (p.acao.tipo === 'drible')) { mover(p, p.vx, p.vz, dt, true); return; }
       if (G.estado !== 'jogo') { if (G.parada && G.parada.rep === p) andarPara(p, G.parada.x, G.parada.z, dt, 1, false); else if (G.parada && G.parada.tipo === 'lance') { if (G.lances && G.lances.p !== p) andarPara(p, p.alvo.x, p.alvo.z, dt, 0.8); } else mover(p, jx * velDe(p, false), jz * velDe(p, false), dt, false); return; }
+      if (jl < 0.2 && B.estado === 'passe' && B.alvo === p && B.px != null && Math.hypot(B.px - p.x, B.pz - p.z) > 0.35) { andarPara(p, B.px, B.pz, dt, 0.8, false); return; }   // (8.0.23) parado esperando o passe: dá o passo até a bola
       const corre = U.corre || U.cPad, v = velDe(p, corre); mover(p, jx * v, jz * v, dt, corre && jl > 0.2);
       // pisou fora com a bola
       const Q = G.Q; if (B.dono === p && (p.x < Q.x0 - 0.05 || p.x > Q.x1 + 0.05 || Math.abs(p.z) > Q.z1 + 0.05)) bolaFora(p);
@@ -1611,9 +1629,9 @@
         if (p.f < 0.25 && G.t - (p.tCans || -99) > 25) { p.tCans = G.t; falar(p, 'cansado'); }
         virar(p, dt);
       }
-      if (G.estado === 'jogo') separar();
+      if (G.estado === 'jogo' || G.estado === 'parada') separar();   // (8.0.23, revisor) também na reposição, no check e no lance livre
       if (G.estado === 'jogo' && B.estado === 'mao' && B.dono && !B.dono.eu && !(B.saiDe > 0)) {   // (8.0.22, revisor) a IA com a bola fora da linha também perde a bola (antes só o jogador)
-        const h = B.dono, Q = G.Q, fora = h.x < Q.x0 - 0.1 || h.x > Q.x1 + 0.1 || Math.abs(h.z) > Q.z1 + 0.1; h.tFora = fora ? (h.tFora || 0) + dt : 0; if (h.tFora > 0.3) { h.tFora = 0; bolaFora(h); }
+        const h = B.dono, Q = G.Q, fora = h.x < Q.x0 - 0.05 || h.x > Q.x1 + 0.05 || Math.abs(h.z) > Q.z1 + 0.05; h.tFora = fora ? (h.tFora || 0) + dt : 0; if (h.tFora > 0.25) { h.tFora = 0; bolaFora(h); }
       }
       fisicaBola(dt);
       if (B.estado === 'ar' && B.arr && B.arr.voo && !B.arr.vooIni && B.vy < 0.8) { B.arr.vooIni = true; cine('voo', { H: B.arr.H, esc: 0.3, dur: 3, durR: 3.4 }); }   // (8.0.22) a bola de 3 caindo, devagar
