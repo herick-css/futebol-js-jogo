@@ -611,6 +611,7 @@
     voleio: X('De voleio', 'A volley', 'De volea', 'Al volo', 'Une reprise de volée'),
     longe: X('De longe', 'From distance', 'De larga distancia', 'Da lontano', 'De loin'),
     cavadinha: X('De cavadinha', 'A chip', 'De vaselina', 'Con un pallonetto', 'Une pichenette'),
+    calcanhar: X('De calcanhar', 'A backheel', 'De taco', 'Di tacco', 'Une talonnade'),   // (8.0.32)
     cabeca: X('De cabeça', 'A header', 'De cabeza', 'Di testa', 'De la tête'),
     falta: X('De falta', 'A free kick', 'De tiro libre', 'Su punizione', 'Sur coup franc'),
   };

@@ -22,6 +22,11 @@
          a TV de propaganda, o canto do café e o sofá de espera, os totens de preço.
        · IMOBILIÁRIA (12 x 9): mesas dos corretores, o mural de imóveis, a maquete de prédio na redoma, o mapa da cidade, o arquivo,
          as placas de venda e aluguel, o sofá de espera e o café.
+       · (8.0.32) ESTÚDIO DE TATUAGEM TINTA VIVA (12 x 9, preto e rosa neon): duas estações com maca e divisória, o mural de desenhos
+         (flash), o arquivo, a recepção com o expositor de piercing, o sofá encostado na parede sul, a mesinha dos álbuns, o toca-discos e
+         a tatuadora trabalhando num cliente. LOJA DE ACESSÓRIOS BRILHO RARO (12 x 9, madeira escura, creme e dourado): três vitrines
+         (relógios, colares, brincos), a parede de óculos, a ilha de relógios, o espelho de prova com o tapete, o balcão, as poltronas e os
+         lustres. Os dois exportam R.mtEst para o estiloMetro.js (a venda, a prova e a sessão) e os clientes andam com o roupasMetro.js.
      Os NPCs são poucos de propósito (cada boneco custa umas 5 chamadas de desenho): o atendente (a ação de compra de sempre) e um ou
      dois clientes ou funcionários parados, em pé ou sentados.
    - Coordenadas da sala: x de oeste (-) a leste (+), z de norte (-) a sul (+); a porta é no sul, no meio (x = 0); a câmera olha do sul.
@@ -72,7 +77,7 @@
       const pendente = (x, z, cor) => { bx(0.02, B.H - 2.25, 0.02, '#2a2a2e', x, 2.25, z); bx(0.38, 0.16, 0.38, cor, x, 2.1, z); bx(0.24, 0.02, 0.24, '#fff4c8', x, 2.09, z); };
       return { k, B, bx, bq, dc, nt, noite, x0, x1, z0, z1, cadeira, letreiro, pendente };
     }
-    const atendente = (B, nome, o) => B.npc(Object.assign({ congela: true, id: 'mtAt', seed: C.semDe(nome) % 900 + 50, voz: 0, txt: C.TXatend, fn: C.FN[nome], nome: T(C.PT[{ mtAcademia: 'academia', mtRest: 'rest', mtLoja: 'loja', mtSalao: 'salao', mtConc: 'conc', mtImob: 'imob' }[nome]]) }, o));
+    const atendente = (B, nome, o) => B.npc(Object.assign({ congela: true, id: 'mtAt', seed: C.semDe(nome) % 900 + 50, voz: 0, txt: C.TXatend, fn: C.FN[nome], nome: T(C.PT[{ mtAcademia: 'academia', mtRest: 'rest', mtLoja: 'loja', mtSalao: 'salao', mtConc: 'conc', mtImob: 'imob', mtTatu: 'tatu', mtJoia: 'joia' }[nome]] || '') }, o));   // (8.0.32) o estúdio e a loja de acessórios
     const figurante = (B, id, seed, o) => B.npc(Object.assign({ id, seed, voz: 1, congela: true }, o));   // congela: sentado e parado vira 1 malha (de 5 a 7 chamadas a menos por boneco)   // sem ação: só gente no lugar
 
     // ================================================================ ACADEMIA (14 x 10)
@@ -621,7 +626,113 @@
       return C.pronto(B);
     }
 
-    const FAZ = { mtAcademia: academia, mtRest: restaurante, mtLoja: loja, mtSalao: salao, mtConc: concessionaria, mtImob: imobiliaria };
+    // ================================================================ (8.0.32, pedido do Herick) O ESTÚDIO DE TATUAGEM E A LOJA DE ACESSÓRIOS
+    //   Os dois exportam R.mtEst para o estiloMetro.js: vit ('tat' ou 'joa'), a porta, os pontos dos clientes (andam com o motor do
+    //   roupasMetro.js), onde o jogador se mostra (mostra) com a câmera de prova (cam) e, no estúdio, a maca dele (cadeira) e onde o
+    //   tatuador fica (prof). Os dois cantos recortados, como nas outras lojas; nada alto na parede sul.
+    const TXE = {
+      tat: X('TINTA VIVA', 'LIVING INK', 'TINTA VIVA', 'INCHIOSTRO VIVO', 'ENCRE VIVE'), joa: X('BRILHO RARO', 'RARE SHINE', 'BRILLO RARO', 'BRILLO RARO', 'ÉCLAT RARE'),
+      nTat: X('Dante (tatuador)', 'Dante (tattoo artist)', 'Dante (tatuador)', 'Dante (tatuatore)', 'Dante (tatoueur)'), nJoa: X('Valentina (consultora)', 'Valentina (consultant)', 'Valentina (asesora)', 'Valentina (consulente)', 'Valentina (conseillère)'),
+      nTat2: X('Tatuadora', 'Tattoo artist', 'Tatuadora', 'Tatuatrice', 'Tatoueuse'), oculos: X('ÓCULOS', 'EYEWEAR', 'GAFAS', 'OCCHIALI', 'LUNETTES'), relogios: X('RELÓGIOS', 'WATCHES', 'RELOJES', 'OROLOGI', 'MONTRES'),
+    };
+    // a folha de desenhos da parede (os flashes): 6 tatuagens da casa, cada uma no seu quadradinho, num só quadro (1 textura)
+    function folhaFlash(g, w, h) {
+      pxl(g, '#f2ead8', 0, 0, w, h); const L = (typeof TATUAGENS !== 'undefined' ? TATUAGENS.filter((t) => t.metro && !t.faixa && !t.fechada) : []).slice(0, 6), cw = w / 3, ch = h / 2;
+      L.forEach((t, i) => { try { const cv = desenhoTatuagem(t.k); if (!cv) return; const x = (i % 3) * cw, y = Math.floor(i / 3) * ch, e = Math.min((cw - 6) / cv.width, (ch - 6) / cv.height); g.drawImage(cv, x + (cw - cv.width * e) / 2, y + (ch - cv.height * e) / 2, cv.width * e, cv.height * e); pxl(g, '#8a7a5a', x, y, cw, 1); pxl(g, '#8a7a5a', x, y, 1, ch); } catch (e) { /* sem desenho */ } });
+    }
+    // a maca de tatuagem (o encosto inclinado para a cabeça no norte), o banquinho com rodas, o braço da luminária e a bandeja de tintas
+    function maca(bx, bq, k, B, x, z, cor) {
+      bx(0.56, 0.1, 1.5, '#8a9098', x, 0.42, z); bx(0.1, 0.42, 0.1, '#c9ced4', x, 0, z); bx(0.5, 0.04, 0.5, '#8a9098', x, 0, z);
+      bx(0.6, 0.12, 1.0, cor, x, 0.52, z + 0.25); bx(0.6, 0.12, 0.6, cor, x, 0.62, z - 0.5); bx(0.6, 0.08, 0.22, cor, x, 0.74, z - 0.82); bq(x, z, 0.66, 1.6);
+      for (const s2 of [-1, 1]) bx(0.08, 0.06, 0.6, cor, x + s2 * 0.32, 0.64, z + 0.1);
+    }
+    function estacao(bx, bq, k, B, x, z, lado, corTinta) {   // a bandeja das tintas e a luminária (lado: +1 a leste da maca, -1 a oeste)
+      const tx = x + lado * 0.75; bx(0.06, 0.82, 0.06, '#c9ced4', tx, 0, z - 0.2); bx(0.5, 0.03, 0.36, '#c9ced4', tx, 0.82, z - 0.2);
+      for (let i = 0; i < 6; i++) bx(0.05, 0.08, 0.05, corTinta[i % corTinta.length], tx - 0.18 + i * 0.07, 0.85, z - 0.3); bx(0.12, 0.04, 0.06, '#2a2a2e', tx + 0.12, 0.85, z - 0.1); bx(0.08, 0.1, 0.08, '#f4f4f0', tx - 0.14, 0.85, z - 0.08);   // as tintas, a máquina e as luvas
+      bq(tx, z - 0.2, 0.52, 0.4); bx(0.04, 1.7, 0.04, '#2a2a2e', tx + lado * 0.2, 0, z + 0.3); bx(0.6, 0.04, 0.04, '#2a2a2e', tx - lado * 0.1, 1.7, z + 0.3); bx(0.22, 0.12, 0.22, '#2a2a2e', x + lado * 0.15, 1.6, z + 0.3); bx(0.16, 0.02, 0.16, '#fff8e0', x + lado * 0.15, 1.59, z + 0.3);
+      bq(tx + lado * 0.2, z + 0.3, 0.1, 0.1);
+      k.prisma(B, x - lado * 0.7, z + 0.5, 0.2, 0, 0.06, '#2a2a2e', 6); bx(0.06, 0.4, 0.06, '#c9ced4', x - lado * 0.7, 0.06, z + 0.5); bx(0.36, 0.08, 0.36, '#1c1c22', x - lado * 0.7, 0.46, z + 0.5); bq(x - lado * 0.7, z + 0.5, 0.4, 0.4);   // o banquinho
+    }
+    function tatuagem(A) {
+      const CON = (nt) => ({ m: 1.2, d: (g, w, h) => { pxl(g, nt('#4a4a52'), 0, 0, w, h); for (let q = 0; q < 30; q++) pxl(g, nt(['#55555e', '#3e3e46', '#5c5c66'][q % 3]), (q * 13) % w, (q * 7) % h, 3, 2); } });
+      const L = abrir(A, 'mtTatu', { W: 12, D: 9, H: 3.1, dist: 7.8, baixo: '#1c1c22', alto: '#33333e', friso: '#e83a8a', piso: CON, cortes: [['NO', 2.0, 1.8], ['SE', 2.2, 1.8]] });
+      const { k, B, bx, bq, dc, nt, letreiro } = L, PT_ = '#1c1c22', NE = '#e83a8a', CI = '#2ab8c8', MD = '#5a3a2a', BR = '#f4f4f0', CZ = '#c9ced4';
+      // ---- as duas estações (norte): a maca, a bandeja das tintas, a luminária, o banquinho; a da oeste com alguém tatuando
+      maca(bx, bq, k, B, -1.7, -3.0, '#2a2a30'); estacao(bx, bq, k, B, -1.7, -3.0, -1, ['#c0301a', '#2a6ab8', '#f5d44a', '#1c1c22', '#2a8a4a', '#e83a8a']);
+      maca(bx, bq, k, B, 2.0, -3.0, '#3a1c2a'); estacao(bx, bq, k, B, 2.0, -3.0, 1, ['#1c1c22', '#e8741a', '#9a4ae8', '#2ab8c8', '#f4f4f0', '#c0301a']);
+      bx(0.04, 1.6, 2.4, '#2a2a30', 0.15, 0, -3.3); bq(0.15, -3.3, 0.08, 2.4);   // a divisória baixa entre as estações
+      k.quadro(B, 'N', -1.7, 1.9, 1.5, 1.0, (g, w, h) => folhaFlash(g, w, h), { moldura: PT_, ppm: 48 });
+      k.quadro(B, 'N', 2.0, 1.9, 1.5, 1.0, (g, w, h) => { pxl(g, PT_, 0, 0, w, h); for (let i = 0; i < 5; i++) pxl(g, ['#e83a8a', '#2ab8c8', '#f5d44a', '#9a4ae8', '#e8741a'][i], 6 + i * (w - 12) / 5, 8, (w - 20) / 5, h - 16); k.texto(g, 'INK', w / 2, h / 2 + 2, 10, BR); }, { moldura: NE, ppm: 48 });
+      // ---- a parede dos desenhos (oeste): a folha grande, o espelho de corpo inteiro e o arquivo de pastas
+      k.quadro(B, 'O', -0.6, 1.7, 2.2, 1.3, (g, w, h) => folhaFlash(g, w, h), { moldura: MD, ppm: 48 });
+      bx(0.5, 1.0, 1.1, MD, -5.7, 0, 1.6); for (let i = 0; i < 3; i++) bx(0.52, 0.02, 1.0, '#3a2418', -5.7, 0.3 + i * 0.3, 1.6); bx(0.3, 0.06, 0.4, '#e83a8a', -5.65, 1.0, 1.4); bq(-5.7, 1.6, 0.52, 1.12);   // o arquivo (e o álbum em cima)
+      // ---- a recepção (leste, perto da porta): o balcão com o neon, a vitrine dos piercings, o caixa
+      bx(0.6, 1.0, 2.0, PT_, 4.6, 0, 0.6); bx(0.68, 0.05, 2.1, '#3a3a44', 4.6, 1.0, 0.6); bx(0.02, 0.06, 2.0, NE, 4.29, 0.82, 0.6); bx(0.3, 0.22, 0.26, '#2a2a2e', 4.65, 1.05, 0.2); bq(4.6, 0.6, 0.68, 2.1);
+      bx(0.4, 0.14, 0.6, '#9ad0e8', 4.62, 1.05, 1.15); for (let i = 0; i < 6; i++) bx(0.03, 0.03, 0.03, [CZ, '#d9aa2b', NE][i % 3], 4.55 + (i % 2) * 0.1, 1.2, 0.95 + i * 0.07);   // a vitrine dos piercings
+      atendente(B, 'mtTatu', { fem: false, x: 5.3, z: 0.6, yaw: OESTE, cores: [PT_, PT_, NE, PT_], ax: 3.75, az: 0.6, nome: T(TXE.nTat), seed: 731 });
+      letreiro('L', -1.6, 2.2, 2.2, 0.5, PT_, NE, T(TXE.tat));
+      // ---- a espera (sudoeste): o sofá de couro, a mesinha com os álbuns, o toca-discos, a caveira e o neon da caveira
+      const lug = k.sofa(B, { x: -4.4, z: 3.85, f: NORTE, len: 2.0, cor: '#3a1c2a', cor2: '#4a2a3a', lugares: 2 }); for (const q of lug) B.sentar(q.x, q.z, 0, -1, 0.46);
+      bx(1.0, 0.36, 0.6, MD, -4.4, 0, 2.75); bx(0.36, 0.04, 0.46, '#e83a8a', -4.6, 0.36, 2.75); bx(0.36, 0.05, 0.46, '#2ab8c8', -4.15, 0.36, 2.73); bq(-4.4, 2.75, 1.02, 0.62);   // (8.0.32) o sofá encostado na parede: ninguém passa por trás dele
+      bx(0.6, 0.8, 0.5, MD, -2.4, 0, 3.7); bx(0.5, 0.06, 0.42, PT_, -2.4, 0.8, 3.7); k.prisma(B, -2.4, 3.7, 0.18, 0.86, 0.88, '#1c1c1f', 12); bq(-2.4, 3.7, 0.62, 0.52);   // o toca-discos
+      bx(0.22, 0.2, 0.22, BR, -5.75, 1.15, 0.9); bx(0.06, 0.05, 0.02, PT_, -5.65, 1.25, 0.84); bx(0.06, 0.05, 0.02, PT_, -5.65, 1.25, 0.96);   // a caveira de enfeite
+      dc({ x: -1.6, y: 0.008, z: 1.0, w: 3.0, h: 2.0, ry: 0, plano: 'h', ppm: 12, d: (g, w, h) => { pxl(g, nt('#2a1c2a'), 0, 0, w, h); pxl(g, nt(NE), 2, 2, w - 4, 1); pxl(g, nt(NE), 2, h - 3, w - 4, 1); for (let q = 0; q < 8; q++) pxl(g, nt(CI), 6 + q * (w - 12) / 8, h / 2, 2, 2); } });
+      k.planta(B, 5.4, 3.9, 1.1, '#2a2a30'); k.planta(B, -5.4, -1.0, 1.0, '#2a2a30');
+      // ---- o neon na parede leste (a mariposa da casa) e as luzes
+      k.quadro(B, 'L', 2.6, 2.0, 1.0, 0.8, (g, w, h) => { pxl(g, PT_, 0, 0, w, h); g.strokeStyle = NE; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, 6); g.lineTo(w / 2, h - 6); g.stroke(); g.strokeStyle = CI; g.beginPath(); g.ellipse(w / 2 - 9, h / 2, 9, 12, 0.3, 0, Math.PI * 2); g.ellipse(w / 2 + 9, h / 2, 9, 12, -0.3, 0, Math.PI * 2); g.stroke(); }, { ppm: 40 });
+      figurante(B, 'mtTat2', 1301, { fem: true, x: -2.45, z: -3.0, yaw: LESTE, cores: [PT_, PT_, NE, PT_], nome: T(TXE.nTat2) });
+      figurante(B, 'mtTatC', 1302, { fem: false, x: -1.7, z: -2.9, senta: 0.62, yaw: SUL, cores: ['#2a64b8', '#3a3a40', BR, PT_], nome: T(TX.nCli) });
+      k.luz(B, 0xffe8f0, 0.4, 12, -1.0, 2.8, -1.4); k.luz(B, 0xf0f8ff, 0.36, 11, 2.6, 2.8, 1.4);
+      B.R.mtEst = { vit: 'tat', porta: { x: 0, z: 3.8 }, cadeira: { x: 2.0, z: -2.95, h: 0.62 }, prof: { x: 2.75, z: -2.6 }, mostra: { x: -4.2, z: 0.2, yaw: LESTE }, reserva: ['flash', 'arquivo'],
+        pontos: { sofa0: { x: lug[0].x, z: lug[0].z, yaw: NORTE, senta: 0.46 }, sofa1: { x: lug[1].x, z: lug[1].z, yaw: NORTE, senta: 0.46 }, flash: { x: -4.9, z: -0.7, yaw: OESTE }, arquivo: { x: -5.0, z: 1.4, yaw: OESTE },
+          piercing: { x: 3.9, z: 1.4, yaw: LESTE }, neon: { x: 5.2, z: 2.6, yaw: LESTE }, discos: { x: -2.4, z: 3.0, yaw: SUL }, caixa: { x: 3.85, z: 0.3, yaw: LESTE, caixa: 1 } } };
+      return C.pronto(B);
+    }
+    function joalheria(A) {
+      const MAR = (nt) => C.PISO.lajota(nt('#f4f0ea'), nt('#e4ddd4'));
+      const L = abrir(A, 'mtJoia', { W: 12, D: 9, H: 3.2, dist: 7.8, baixo: '#2a1e1a', alto: '#f4ede2', friso: '#c9a043', piso: MAR, cortes: [['NE', 2.0, 1.8], ['SO', 2.2, 1.8]] });
+      const { k, B, bx, bq, dc, nt, letreiro } = L, MD = '#2a1e1a', OU = '#c9a043', VE = '#5a1424', CR = '#f4ede2', VI = '#cfe4ee', AZ = '#1a2a4a';
+      // ---- as vitrines do norte (madeira escura, veludo, o vidro em cima): relógios, colares nos bustos, brincos e anéis
+      for (const [x, tipo] of [[-3.4, 'rel'], [-0.9, 'col'], [1.6, 'bri']]) {
+        bx(2.0, 0.9, 0.6, MD, x, 0, -4.1); bx(2.02, 0.03, 0.62, OU, x, 0.9, -4.1); bx(1.9, 0.02, 0.5, VE, x, 0.93, -4.1); bq(x, -4.1, 2.04, 0.64);
+        for (const s2 of [-1, 1]) bx(0.03, 0.3, 0.52, VI, x + s2 * 0.98, 0.93, -4.1); bx(2.0, 0.03, 0.03, VI, x, 1.23, -3.82);
+        for (let i = 0; i < 5; i++) { const ix = x - 0.76 + i * 0.38;
+          if (tipo === 'rel') { bx(0.08, 0.04, 0.12, ['#3a2618', '#c9ced4', '#1c1c20', '#d9aa2b', '#1a3a7a'][i], ix, 0.95, -4.1); bx(0.07, 0.02, 0.07, ['#f2ead8', '#1a3a7a', '#16181c', '#d9aa2b', '#c9ced4'][i], ix, 0.99, -4.1); }
+          else if (tipo === 'col') { bx(0.12, 0.2, 0.08, '#e8e0d4', ix, 0.95, -4.15); bx(0.16, 0.06, 0.1, '#e8e0d4', ix, 1.15, -4.15); bx(0.02, 0.1, 0.02, ['#d9aa2b', '#c9ced4', '#f4f0e6', '#d99a86', '#d9aa2b'][i], ix, 1.02, -4.1); }
+          else { bx(0.1, 0.06, 0.1, '#e8e0d4', ix, 0.95, -4.1); bx(0.03, 0.03, 0.03, ['#e8f4ff', '#2a9a5a', '#d9aa2b', '#b3202a', '#2a6ab8'][i], ix, 1.01, -4.1); }
+        }
+      }
+      k.quadro(B, 'N', -0.9, 2.0, 2.2, 0.9, (g, w, h) => { pxl(g, MD, 0, 0, w, h); pxl(g, OU, 0, 0, w, 2); pxl(g, OU, 0, h - 2, w, 2); k.texto(g, T(TXE.joa), w / 2, h / 2 + 2, Math.round(h * 0.42), OU); }, { ppm: 40 });
+      // ---- a parede dos óculos (oeste): três prateleiras de vidro com os óculos em fila e o espelho pequeno
+      bx(0.3, 2.0, 2.6, MD, -5.85, 0, -0.6); bq(-5.85, -0.6, 0.32, 2.62);
+      for (let n = 0; n < 4; n++) { const y = 0.6 + n * 0.4; bx(0.3, 0.02, 2.5, VI, -5.7, y, -0.6); for (let i = 0; i < 7; i++) { const cz = -1.7 + i * 0.36, c = ['#141414', '#d9aa2b', '#2a7ac8', '#6a3a1a', '#c9ced4', '#4a2a3a', '#24443a'][(i + n) % 7]; bx(0.02, 0.05, 0.22, c, -5.6, y + 0.04, cz); bx(0.03, 0.06, 0.09, '#1c2a3a', -5.59, y + 0.03, cz - 0.05); bx(0.03, 0.06, 0.09, '#1c2a3a', -5.59, y + 0.03, cz + 0.05); } }
+      letreiro('O', -0.6, 2.35, 1.6, 0.36, MD, OU, T(TXE.oculos));
+      // ---- a ilha dos relógios (no meio, a leste do corredor): o pedestal com a redoma e os três relógios girando no expositor
+      bx(1.1, 0.95, 1.1, MD, 2.6, 0, 0.0); bx(1.14, 0.03, 1.14, OU, 2.6, 0.95, 0.0); bq(2.6, 0.0, 1.16, 1.16);
+      for (const [dx, dz, c] of [[-0.25, -0.2, '#d9aa2b'], [0.25, -0.2, '#c9ced4'], [0, 0.25, '#1c1c20']]) { bx(0.12, 0.2, 0.12, CR, 2.6 + dx, 0.98, dz); bx(0.14, 0.06, 0.04, c, 2.6 + dx, 1.12, dz + 0.07); bx(0.09, 0.09, 0.01, c === '#1c1c20' ? '#2a3a5a' : '#f2ead8', 2.6 + dx, 1.12, dz + 0.095); }
+      for (const s2 of [-1, 1]) { bx(0.02, 0.5, 1.0, VI, 2.6 + s2 * 0.5, 0.98, 0.0); bx(1.0, 0.5, 0.02, VI, 2.6, 0.98, s2 * 0.5); }
+      letreiro('L', 0.8, 2.3, 1.6, 0.36, MD, OU, T(TXE.relogios));
+      // ---- o espelho de prova (leste): o espelho de pé com moldura dourada, o banquinho de veludo e o tapete
+      bx(0.12, 1.9, 0.9, OU, 5.85, 0, -2.2); bx(0.06, 1.7, 0.74, '#bcd4e0', 5.78, 0.1, -2.2); bx(0.02, 1.5, 0.08, '#e4f0f6', 5.75, 0.2, -2.4); bq(5.85, -2.2, 0.14, 0.92);
+      k.tapete(B, 4.7, -2.2, 1.6, 1.4, (g, w, h) => { pxl(g, nt(VE), 0, 0, w, h); pxl(g, nt(OU), 2, 2, w - 4, h - 4); pxl(g, nt(VE), 3, 3, w - 6, h - 6); }, 20);
+      // ---- o caixa perto da porta (leste): o balcão de mármore com a máquina e as caixinhas de presente
+      bx(1.8, 1.0, 0.6, MD, 3.4, 0, 2.8); bx(1.9, 0.05, 0.7, '#ece6da', 3.4, 1.0, 2.8); bx(1.8, 0.06, 0.02, OU, 3.4, 0.8, 2.49); bx(0.3, 0.2, 0.26, '#2a2a2e', 3.0, 1.05, 2.8); for (let i = 0; i < 3; i++) bx(0.16, 0.1, 0.16, [VE, AZ, OU][i], 3.6 + i * 0.22, 1.05, 2.8); bq(3.4, 2.8, 1.9, 0.7);
+      atendente(B, 'mtJoia', { fem: true, x: 3.4, z: 3.35, yaw: NORTE, cores: [AZ, AZ, CR, OU], ax: 3.4, az: 2.0, nome: T(TXE.nJoa), seed: 742 });
+      // ---- a espera (sudoeste): as duas poltronas de veludo, a mesinha com o espumante e as flores, o lustre
+      for (const x of [-4.6, -3.2]) k.cadeira(B, x, 3.0, NORTE, VE, OU), B.sentar(x, 3.0, 0, -1, 0.5);
+      bx(0.6, 0.5, 0.6, MD, -3.9, 0, 2.2); bx(0.62, 0.03, 0.62, OU, -3.9, 0.5, 2.2); bx(0.06, 0.24, 0.06, '#2a5a2a', -4.0, 0.53, 2.2); bx(0.1, 0.1, 0.1, '#f2a0b8', -4.0, 0.77, 2.2); bx(0.06, 0.16, 0.06, '#f4e8c0', -3.75, 0.53, 2.25); bq(-3.9, 2.2, 0.62, 0.62);
+      for (const [x, z] of [[0, -1.2], [-3.0, -1.8]]) { bx(0.03, 3.2 - 2.4, 0.03, OU, x, 2.4, z); k.prisma(B, x, z, 0.4, 2.2, 2.3, OU, 10); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; bx(0.04, 0.12, 0.04, '#f4f8ff', x + Math.cos(a) * 0.32, 2.08, z + Math.sin(a) * 0.32); } bx(0.3, 0.02, 0.3, '#fff4c8', x, 2.19, z); }   // os lustres
+      k.planta(B, -5.4, 3.9, 1.2); k.planta(B, 1.5, 3.9, 1.1, '#2a1e1a'); k.planta(B, 5.4, 0.9, 1.0, '#2a1e1a');
+      dc({ x: -0.4, y: 0.008, z: 0.4, w: 3.0, h: 2.2, ry: 0, plano: 'h', ppm: 12, d: (g, w, h) => { pxl(g, nt(VE), 0, 0, w, h); pxl(g, nt(OU), 1, 1, w - 2, h - 2); pxl(g, nt(VE), 2, 2, w - 4, h - 4); } });
+      figurante(B, 'mtJoiC', 1311, { fem: true, x: -4.6, z: 3.0, senta: 0.5, yaw: NORTE, cores: ['#e86a9a', '#2a2a2e', CR, OU], nome: T(TX.nCli) });
+      k.luz(B, 0xfff0d8, 0.42, 12, -1.0, 2.8, -1.2); k.luz(B, 0xfff4e0, 0.36, 11, 3.0, 2.8, 0.8);
+      B.R.mtEst = { vit: 'joa', porta: { x: 0, z: 3.8 }, mostra: { x: 5.1, z: -2.2, yaw: OESTE },
+        pontos: { vit0: { x: -3.4, z: -3.45, yaw: NORTE }, vit1: { x: -0.9, z: -3.45, yaw: NORTE }, vit2: { x: 1.6, z: -3.45, yaw: NORTE }, oculos: { x: -5.0, z: -0.9, yaw: OESTE }, ilha: { x: 2.6, z: 0.95, yaw: NORTE },
+          pol: { x: -3.2, z: 3.0, yaw: NORTE, senta: 0.5 }, caixa: { x: 3.0, z: 2.05, yaw: SUL, caixa: 1 } } };
+      return C.pronto(B);
+    }
+
+    const FAZ = { mtAcademia: academia, mtRest: restaurante, mtLoja: loja, mtSalao: salao, mtConc: concessionaria, mtImob: imobiliaria, mtTatu: tatuagem, mtJoia: joalheria };   // (8.0.32) o estúdio de tatuagem e a loja de acessórios
     return { tem: (nome) => !!FAZ[nome], construir: (A, nome) => (FAZ[nome] ? FAZ[nome](A) : null) };
   }
 

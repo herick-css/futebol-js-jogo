@@ -17,6 +17,8 @@
      tem as suas falas de reação (presente, o estilo que gosta, a peça cara, a prova e o comentário depois, usando).
    - OS CLIENTES: entram pela porta, andam (A* numa grade de 0,2 m, como a companhia), param em 1 a 3 pontos (olhar arara, tênis,
      espelho, sentar no sofá ou no banco) e às vezes fingem comprar no caixa e saem com a sacola. Até 3 de dia, 2 à noite, 1 de madrugada.
+     (8.0.32) O mesmo motor anda com os clientes do estúdio de tatuagem e da loja de acessórios (R.mtEst); durante a prova os pontos de
+     rm.reserva (padrão: o espelho) ficam livres para ele.
    - O VENDEDOR (Augusto, Nina, Bia): uma fala ao chegar (pela hora, por quem veio junto, pela peça da casa que ele está vestindo, sem
      repetir a anterior), um comentário quando ele prova, quando compra, quando é presente, quando falta dinheiro e na despedida.
    - C (o que vem do metropole.js): { api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, criarPar, parCasa, raiz, OESTE, LESTE, NORTE, SUL }.
@@ -288,7 +290,8 @@
 
     // ---------------------------------------------------------------- OS CLIENTES (como os da lojinha do píer, com A*)
     const lotacao = () => { const h = C.dd().hora; return h >= 8 && h < 20 ? 3 : h >= 6 && h < 22 ? 2 : 1; };
-    const livresPontos = (sem) => Object.keys(L.rm.pontos).filter((k) => !L.ocup[k] && k !== sem && !(L.sessao && k === 'espelho'));
+    const reservado = (k) => L.sessao && (L.rm.reserva || ['espelho']).includes(k);   // (8.0.32) os pontos perto de onde ele prova (o espelho; no estúdio de tatuagem, o mural e o arquivo)
+    const livresPontos = (sem) => Object.keys(L.rm.pontos).filter((k) => !L.ocup[k] && k !== sem && !reservado(k));
     function novoCliente(dentro) {
       const rm = L.rm; if (!rm) return; const lv = livresPontos(); if (!lv.length) return;
       const f = Math.random() < 0.5, cs = pick(CORES_CLI), seed = 500 + Math.floor(Math.random() * 400);
@@ -322,7 +325,7 @@
       if (L.cli.length < lotacao() && (L.tCli -= dt) <= 0) { L.tCli = rnd(10, 22); novoCliente(false); }
       for (const c of L.cli) {
         if (c.e === 'olha') {
-          if (L.sessao && c.ponto === 'espelho') { c.t = 0; }               // o espelho é de quem está provando
+          if (reservado(c.ponto)) { c.t = 0; }               // o espelho é de quem está provando
           if ((c.t -= dt) <= 0 && L.cli.some((q) => q !== c && (q.e === 'vai' || q.e === 'sai'))) c.t = rnd(1, 2.5);   // um andando por vez (cada boneco andando custa umas 10 chamadas)
           if (c.t <= 0) {
             const P = rm.pontos[c.ponto] || {}; if (P.caixa && !c.sacola) sacola(c);
@@ -497,7 +500,7 @@
     // ---------------------------------------------------------------- entrar, sair, o quadro
     function entrou(R) {
       // (8.0.10) os clientes dos salões andam com este mesmo motor (R.mtSalao)
-      saiu(); L.R = R; L.rm = R.mtRoupas || R.mtSalao || null; L.cli = []; L.ocup = {}; L.tCli = rnd(5, 10); L.falaV = '';
+      saiu(); L.R = R; L.rm = R.mtRoupas || R.mtSalao || R.mtEst || null; L.cli = []; L.ocup = {}; L.tCli = rnd(5, 10); L.falaV = '';   // (8.0.32) R.mtEst: o estúdio de tatuagem e a loja de acessórios (estiloMetro.js)
       try { montarNav(R); } catch (e) { L.nav = null; console.warn('[Roupas] grade:', e); }
       const n0 = Math.max(0, lotacao() - 1); for (let i = 0; i < n0; i++) novoCliente(true);
     }

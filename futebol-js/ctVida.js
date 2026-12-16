@@ -4,6 +4,8 @@
    - Registrado com FutebolJS.registrarFase({ id: 'ctVida' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      Quem usa é o metropole.js: o construirCT monta a planta e chama M.ctV.planta(B, pl) com os pontos da sala (coordenadas da
      PLANTA, antes do espelho: x do mundo = s * x); o entrou/tick/saiu do metropole repassam para cá quando o lugar é o mtCT.
+   - (8.0.32, pedido do Herick) A academia: a bicicleta com as medidas da da Pulso (o selim a 0,92 m, o guidão a 1,02 m, o pedal na
+     frente) e o supino com a chegada e a saída pelo leste, no meio do banco (na ponta sul ele ficava preso na parede).
    - O que tem aqui:
        · OS COLEGAS (nomes do elenco de verdade): entram pela porta, fazem a agenda do dia e vão embora. Treino (esteira, bicicleta,
          halteres, alongamento no colchonete, escada de agilidade, zigue-zague nas estacas, falta por cima da barreira, passe no
@@ -193,7 +195,7 @@
     function montarEstacoes() {
       const p = V.pl, E = [], st = (o) => { E.push(Object.assign({ dono: null }, o)); };
       p.esteiras.forEach(([x, z], i) => st({ k: 'esteira' + i, tipo: 'esteira', g: 'treino', ap: [x, z + 1.35], pos: [x, z + 0.2], yaw: NORTE, dur: [18, 30] }));
-      st({ k: 'bike', tipo: 'bike', g: 'treino', ap: [p.bike[0] + 0.72, p.bike[1] + 0.3], pos: [p.bike[0], p.bike[1] + 0.25], yaw: NORTE, dur: [15, 24] });
+      st({ k: 'bike', tipo: 'bike', g: 'treino', ap: [p.bike[0] + 0.72, p.bike[1] + 0.3], pos: [p.bike[0], p.bike[1] + 0.2], yaw: NORTE, dur: [15, 24] });
       st({ k: 'rack', tipo: 'halter', g: 'treino', ap: [p.rack[0] + 0.66, p.rack[1] - 0.62], pos: [p.rack[0] + 0.66, p.rack[1] - 0.62], yaw: OESTE, dur: [12, 20] });   // na ponta norte do rack (o supino fica na frente da ponta sul)
       if (p.tapetes) for (let i = 0; i < 2; i++) st({ k: 'tapete' + i, tipo: 'alonga', g: 'treino', ap: [p.x0 + 0.7 + i * 0.75, p.z0 + 1.4], pos: [p.x0 + 0.7 + i * 0.75, p.z0 + 1.4], yaw: SUL, dur: [10, 16] });
       st({ k: 'escada', tipo: 'escada', g: 'treino', ap: [p.escada.x, p.escada.z0 - 0.35], pos: [p.escada.x, p.escada.z0 - 0.35], yaw: SUL, voltas: 3 });
@@ -336,7 +338,7 @@
       switch (e.tipo) {
         case 'sai': tirarColega(c); return;
         case 'esteira': pos(e.pos, e.yaw); A.ctPose = 'corre'; A.poseFn = poseCT; c.dur = rnd(...e.dur); break;
-        case 'bike': pos(e.pos, e.yaw); A.sentado = true; A.assento = 0.94; A.ctPose = 'pedala'; A.poseFn = poseCT; c.dur = rnd(...e.dur); break;
+        case 'bike': pos(e.pos, e.yaw); A.sentado = true; A.assento = 0.92; A.ctPose = 'pedala'; A.poseFn = poseCT; c.dur = rnd(...e.dur); break;
         case 'halter': pos(e.pos, e.yaw); A.ctPose = 'rosca'; A.poseFn = poseCT; darHalteres(c); c.dur = rnd(...e.dur); break;
         case 'alonga': pos(e.pos, e.yaw); A.ctPose = 'alonga'; A.poseFn = poseCT; c.dur = rnd(...e.dur); break;
         case 'escada': case 'estacas': { pos(e.pos, e.yaw); c.st = 'drill'; c.volta = e.voltas; c.ida = true; c.dur = 0; drill(c); return; }
@@ -621,12 +623,12 @@
       const p = V.pl, Q = {}, ms = (V.acadM = []), mk = (fn) => { const G = new api.Geo(); fn(G); const m = G.malha(api.MAT); V.R.grupo.add(m); ms.push(m); return m; };
       const cam = (px, py, pz, tx, ty, tz) => ({ px: wx(px), py, pz, tx: wx(tx), ty, tz });
       p.esteiras.forEach((e0, i) => { Q[i ? 'esteira' + i : 'esteira'] = { tipo: 'esteira', x: wx(e0[0]), z: e0[1], y: 0.22, yaw: NORTE, ap: { x: wx(e0[0]), z: e0[1] + 1.35 }, est: 'esteira' + i, cam: cam(e0[0] - 0.9, 3.0, e0[1] + 3.4, e0[0] - 0.05, 0.85, e0[1] - 0.1) }; });   // (8.0.27) todas as esteiras (cada uma com o rótulo dela; ocupada, não deixa)
-      const bk = p.bike; Q.bicicleta = { tipo: 'bicicleta', x: wx(bk[0]), z: bk[1] + 0.2, h: 0.94, yaw: NORTE, guidao: { y: 1.2, z: bk[1] - 0.3 }, ap: { x: wx(bk[0] + 0.72), z: bk[1] + 0.3 }, est: 'bike', cam: cam(bk[0] + 2.2, 2.8, bk[1] - 2.3, bk[0] - 0.1, 0.85, bk[1] + 0.15) };   // (da frente e do lado leste, entre a bicicleta e a parede do vestiário)
+      const bk = p.bike; Q.bicicleta = { tipo: 'bicicleta', x: wx(bk[0]), z: bk[1] + 0.2, h: 0.92, yaw: NORTE, guidao: { y: 1.02, z: bk[1] - 0.3 },   /* (8.0.32) a bicicleta do CT tem as medidas da da Pulso: o selim a 0,92 m e o guidão a 1,02 m */ ap: { x: wx(bk[0] + 0.72), z: bk[1] + 0.3 }, est: 'bike', cam: cam(bk[0] + 2.2, 2.8, bk[1] - 2.3, bk[0] - 0.1, 0.85, bk[1] + 0.15) };   // (da frente e do lado leste, entre a bicicleta e a parede do vestiário)
       if (p.sup) {
         const [sx, sz] = p.sup, rack = { x: wx(sx), y: 1.175, z: sz - 0.5 };
         const barra = mk((G) => { G.box(0.05, 0.05, 1.5, '#c9ced4', 0, -0.025, 0); for (const k of [-1, 1]) { G.box(0.4, 0.4, 0.06, k < 0 ? '#c8352b' : '#2a64b8', 0, -0.2, k * 0.6); G.box(0.32, 0.32, 0.05, '#1c1c1f', 0, -0.16, k * 0.66); } });
         barra.rotation.y = Math.PI / 2; barra.position.set(rack.x, rack.y, rack.z);
-        Q.supino = { tipo: 'supino', x: wx(sx), z: sz - 0.32, banco: 0.5, yaw: SUL, barra, rack, ap: { x: wx(sx + 0.62), z: sz + 0.85 }, yawSai: fy(OESTE), cam: cam(sx + 1.7, 3.0, sz + 1.15, sx, 0.55, sz - 0.35) };
+        Q.supino = { tipo: 'supino', x: wx(sx), z: sz - 0.32, banco: 0.5, yaw: SUL, barra, rack, ap: { x: wx(sx + 1.1), z: sz + 0.3 }, yawSai: fy(LESTE),   /* (8.0.32) chega e sai pelo leste, no meio do banco: na ponta sul ele ficava preso entre o banco e a parede */ cam: cam(sx + 1.7, 3.0, sz + 1.15, sx, 0.55, sz - 0.35) };
       }
       const [rx, rz] = p.rack, base = [{ x: wx(rx + 0.05), y: 0.96, z: rz - 0.12 }, { x: wx(rx + 0.05), y: 0.96, z: rz + 0.12 }];
       const halt = base.map((b) => { const m = mk((G) => { G.box(0.05, 0.05, 0.3, '#c9ced4', 0, 0, 0); for (const k of [-1, 1]) G.box(0.12, 0.12, 0.07, '#1c1c1f', 0, 0, k * 0.15); }); m.position.set(b.x, b.y, b.z); m.rotation.y = Math.PI / 2; return m; });

@@ -31,7 +31,8 @@
      inteiro) e TATUAGENS (20 desenhos; escolhe-se o lugar: braço ou perna, direito ou esquerdo). Os desenhos e as peças ficam no
      jogo.js (ACESSORIOS, TATUAGENS, METAIS). PROVAR refaz o jogador ali na frente do painel da parede; LEVAR põe na sacola (a tatuagem
      vai para o lugar escolhido na hora de levar); USAR / TIRAR e PÔR AQUI / TIRAR DAQUI trocam o que já é seu. O que está em uso vai
-     para aparencia.enfeites (aparece na cidade e nas partidas).
+     para aparencia.enfeites (aparece na cidade e nas partidas). (8.0.32) As peças e tatuagens da cidade grande (metro: true, estiloMetro.js)
+     não aparecem aqui, mas usam o mesmo dados.acessorios (com o óculos e o relógio em uso: uso.o, uso.r) e têm o metal fixo.
    - Salva em historia.cidade (dados): celeb = { tem: [chaves compradas], slots: [botão 1, botão 2] } · esportiva = { conheceu... } ·
      chuteiras = { tem: [nomes comprados], usando: nome ou null (a de sempre), original: a chuteira do criador } ·
      bolas = { tem: [nomes comprados], usando: nome ou null (a bola padrão) } ·
@@ -969,7 +970,8 @@
     // o que está em uso (dados da cidade) no formato da aparência
     function enfeitesDe(DA) {
       const E = {}, t = {};
-      for (const tipo of Object.keys(SIGLA)) { const k = DA.uso[SIGLA[tipo]]; if (k && ACESSORIO_POR_K[k]) E[SIGLA[tipo]] = [k, metalDe(tipo)]; }
+      for (const tipo of Object.keys(SIGLA)) { const k = DA.uso[SIGLA[tipo]]; if (k && ACESSORIO_POR_K[k]) E[SIGLA[tipo]] = [k, ACESSORIO_POR_K[k].metal || metalDe(tipo)]; }   // (8.0.32) as peças da cidade grande têm o metal fixo
+      for (const sg of ['o', 'r']) { const k = DA.uso[sg], A = k && ACESSORIO_POR_K[k]; if (A) E[sg] = [k, A.metal || 'prata']; }   // (8.0.32) os óculos e o relógio (comprados na cidade grande: estiloMetro.js)
       for (const L of LUGARES_TATUAGEM) if (DA.t[L.k] && TATUAGEM_POR_K[DA.t[L.k]]) t[L.k] = DA.t[L.k];
       if (Object.keys(t).length) E.t = t;
       return Object.keys(E).length ? E : null;
@@ -1122,8 +1124,8 @@
             extraTxt.textContent = Tfx('Tom do metal: {0}', Tx(METAL_POR_K[mk].nome));
           }
           const rolagem = lista.scrollTop; lista.innerHTML = '';
-          if (aba === 'tat') for (const T of TATUAGENS) lista.appendChild(linhaTat(T));
-          else for (const A of ACESSORIOS) if (A.tipo === aba) lista.appendChild(linhaAc(A));
+          if (aba === 'tat') for (const T of TATUAGENS) { if (!T.metro) lista.appendChild(linhaTat(T)); }   // (8.0.32) as da cidade grande ficam no estúdio de lá
+          else for (const A of ACESSORIOS) if (A.tipo === aba && !A.metro) lista.appendChild(linhaAc(A));
           lista.scrollTop = rolagem;
         }
         fechar.onclick = () => { el.remove(); M.painel = null; fim(); };

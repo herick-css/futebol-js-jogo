@@ -30,6 +30,8 @@
      dos times em campo).
    - Estádios: em casa no estádio do clube (estadiosA.js; quem não tem estádio próprio joga num do interior); fora, no do outro; as
      finais num estádio GRANDE (o Anel, a Fachada ou a Concha) — se o dono dele estiver na final, vai para outro.
+   - (8.0.32) O modo história usa a abertura daqui (serieb.js, aberturaHistoria): J.semOnibus tira o ônibus e J.voce põe o jogador no
+     vestiário; _t.preto e _t.prepararLeve (só os times, sem a várzea, a Copa dos Campeões e a Libertadores) são para ele.
    - Os dados: futebolJs.livre.v1 = { camp, copa } (um campeonato e uma copa salvos) e futebolJs.livreCfg.v1 (as configurações).
    ============================================================================================================================== */
 (() => {
@@ -1508,8 +1510,8 @@
     // (7.5.4) o sorteio veio da tela do confronto (J.cenas); sem ele (partida retomada, chamada de fora), sorteia aqui
     const V = Object.assign({}, J.cenas || sortearAbertura()), TM = temaDe(J);
     // a ordem é sempre a mesma (só muda o jeito de cada cena); o extra vem sempre por último, com os times já em campo
-    const cenas = A ? (modo === 'curta' ? ['estadio', 'entrada', 'hino'] : ['estadio', 'onibus', 'vestiario', 'torcida', 'entrada', 'hino', 'extra'])
-      : (modo === 'curta' ? ['entrada', 'hino'] : ['vestiario', 'entrada', 'hino', 'extra']);
+    const cenas = (A ? (modo === 'curta' ? ['estadio', 'entrada', 'hino'] : ['estadio', 'onibus', 'vestiario', 'torcida', 'entrada', 'hino', 'extra'])
+      : (modo === 'curta' ? ['entrada', 'hino'] : ['vestiario', 'entrada', 'hino', 'extra'])).filter((c) => !(J.semOnibus && c === 'onibus'));   // (8.0.32) modo história: sem o ônibus (ele já chegou sozinho ao estádio)
     if (TM) cenas.unshift('vinheta');                                  // a copa com tema: a vinheta com a música antes de tudo
     const rodar = (dur, fn) => new Promise((ok) => {           // um plano: fn(t, rdt) a cada quadro até dur segundos (ou o pular)
       const t0 = performance.now(); let tl = t0;
@@ -1670,7 +1672,8 @@
     // ------------------------------------------------------------------------ O VESTIÁRIO
     async function cenaVestiario(v) {
       const Y = -40, g = salaVestiario(J.a, Y); lixo.push(g);
-      const tit = titularesDe(J.S, J.a), nomeTec = (TD(J.a) || TV(J.a)).tecnico;
+      const tit = titularesDe(J.S, J.a).slice(), nomeTec = (TD(J.a) || TV(J.a)).tecnico;
+      if (J.voce) { const iv = tit.findIndex((j) => j.pos === J.voce.pos); tit[iv >= 0 ? iv : Math.min(1, tit.length - 1)] = J.voce; }   // (8.0.32) no modo história, você está no vestiário (no lugar de quem joga na sua posição)
       const novo = (j, i) => { const m = boneco(J.a, j, j.pos === 'GK' ? 1 : i + 2); g.add(m.raiz); lixo.push({ boneco: m }); return m; };
       const tec = tecnicoDe(J.a, true); g.add(tec.raiz); lixo.push({ boneco: tec });
       let anim = null, cam = null, leg = '';
@@ -2708,8 +2711,9 @@
   if (typeof I18N !== 'undefined') for (const k of Object.keys(TRAD_760)) if (!I18N[k]) I18N[k] = TRAD_760[k];
 
   window.FutebolJS.registrarFase({ id: 'livre', nome: 'Partida livre', nucleoMinimo: '7.4.1', iniciar: async () => {}, abrir,
-    _t: { encarada, kitsAuto, unisDe, svgCamisa, telaAnuncioHerick, anuncioFimPartida, abertura, festaTitulo, galaPremios, fimDoTorneio, listaPremios, novoCampeonato, novaCopa, classificacao, fecharRodada, fecharFaseCopa, premiosDe, artilharia, foraDe, fecharFichas, motor, montarCfg, jogoDeHoje, estadioFinal, salvos, salvar, dados: () => ({ SBD, VZD }),
+    _t: { preto, encarada, kitsAuto, unisDe, svgCamisa, telaAnuncioHerick, anuncioFimPartida, abertura, festaTitulo, galaPremios, fimDoTorneio, listaPremios, novoCampeonato, novaCopa, classificacao, fecharRodada, fecharFaseCopa, premiosDe, artilharia, foraDe, fecharFichas, motor, montarCfg, jogoDeHoje, estadioFinal, salvos, salvar, dados: () => ({ SBD, VZD }),
     novaChamp, tabelaChamp, registrarChamp, rodadaKO, tieNosso, agregadoTie, telaSorteio, hubChamp, verTabelaChamp, confronto, telaResultado,
     novaLiberta, montarGrupos, tabelaGrupo, fecharDiaLib, avancarLib, proximaRodadaLib, telaSorteioLib, hubLib, verTabelaLib, jogoDeHoje, salvar,
+    prepararLeve: async () => { if (!SBD) SBD = (await Fases.carregar('serieb')).dados; },   // (8.0.32) o modo história só precisa dos times (sem a várzea, a Copa dos Campeões e a Libertadores)
     preparar: async () => { if (!SBD) SBD = (await Fases.carregar('serieb')).dados; if (!VZD) VZD = (await Fases.carregar('varzea')).dados; if (!CP()) try { await Fases.carregar('campeoes'); } catch (e) { /* nada */ } if (!LB()) try { await Fases.carregar('libertadores'); } catch (e) { /* nada */ } } } });
 })();

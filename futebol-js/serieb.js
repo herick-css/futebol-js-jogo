@@ -1,5 +1,9 @@
 /* =====================================================================================================================
    serieb.js — A PENEIRA E A CARREIRA PROFISSIONAL NA SÉRIE B (módulo da cidade, como a varzea.js).
+   - (8.0.32, pedidos do Herick) A PARTIDA DO DIA: a abertura do livre.js no modo história (aberturaHistoria: o estádio, o vestiário
+     com você, a torcida, a entrada, o hino e o extra, SEM o ônibus: você já chegou sozinho); a dificuldade pelas estrelas dos dois
+     (difPorEstrelas); o livre.js baixa enquanto ele chega (prepararLeve, só os times); trocou o uniforme no enfrentamento: a partida é
+     montada de novo logo (por trás da tela), não no "Jogar"; os pretos entre as telas mais curtos.
    - (8.0.29) O MUNDO (mundo.js, pedido do Herick): MUg = o motor das ligas de fora (criado no fim do criar, com as peças daqui).
      · As temporadas têm T.pais e T.ano. Fora do Brasil a temporada vem do mundo (novaTemporadaPais: 1ª e 2ª divisão, a copa nacional
        'cn' e o calendário real; na Europa de agosto a maio, T.j1 = 1º de julho) e a virada é a de lá (virarPais: sobem e caem
@@ -1903,6 +1907,19 @@
   // ============================================================================================ (7.3.0) AS TABELAS (antes do jogo e no computador)
   //   Times de divisões diferentes frente a frente (copas): as estrelas vão para a régua de 10, com as do Brasileirão A em dobro —
   //   uma Brasileirão B de 4 estrelas mostra 4/10; uma Brasileirão A de 3 estrelas, 6/10. Assim a diferença entre os campeonatos aparece.
+  // (8.0.32, pedido do Herick) A DIFICULDADE DA PARTIDA NO MODO HISTÓRIA SAI DAS ESTRELAS: a diferença (adversário menos nós, na mesma
+  //   régua da tela do confronto: entre a A e outra divisão, as da A em dobro na régua de 10 e a diferença dividida por 2).
+  //   2 ou mais a nosso favor: fácil · 1 a favor: normal · iguais: difícil · 1 ou 2 contra: muito difícil · 3 ou mais contra: especialista
+  //   (o "expert": um 1 estrela contra um 5 estrelas). O jogo.js usa só o nível (difEstrelas: sem somar de novo a diferença de força).
+  function difPorEstrelas(TT, nosso, adv) {
+    const a = TIME_DE[nosso], b = TIME_DE[adv]; if (!a || !b) return 'normal';
+    let ea = a.estrelas || 1, eb = b.estrelas || 1;
+    const dA = TT ? divDe(garantirLiga(TT), nosso) : a.div0, dB = TT ? divDe(TT, adv) : b.div0;
+    const misto = !!dA && !!dB && dA !== dB && (dA === 'A' || dB === 'A');   // (continental: o de fora não está na nossa tabela, régua normal)
+    if (misto) { ea *= dA === 'A' ? 2 : 1; eb *= dB === 'A' ? 2 : 1; }
+    const d = misto ? (eb - ea) / 2 : eb - ea;
+    return d >= 3 ? 'especialista' : d >= 1 ? 'muito_dificil' : d >= 0 ? 'dificil' : d >= -1 ? 'normal' : 'facil';
+  }
   function estrelasNoJogo(TT, k, outro) {
     const t = TIME_DE[k]; if (!t) return '';
     const dA = TT ? divDe(garantirLiga(TT), k) : t.div0, dB = TT ? divDe(TT, outro) : (TIME_DE[outro] || {}).div0;
@@ -2674,7 +2691,7 @@
       const temA = typeof CAMPOS !== 'undefined' && CAMPOS.serieA;
       return { eventosRaros: { final, rival: !!classicoEntre(nosso, adv) }, campo: (estadioA || neutro) ? (temA ? campoA() : 'oficial') : 'serieB', fogos: grande && !!temA && (estadioA || neutro), times: [tA, tB], mandante: casa ? 0 : 1,
         competicao: { tipo: copa ? 'copa' : 'liga', nome: copa ? nomeComp(temp(), v).split(' · ')[0] : MUg && T0.pais && T0.pais !== 'BR' ? MUg.nomeLiga(T0.pais, T0.divNosso) : T(T0.divNosso === 'A' ? 'Brasileirão A' : 'Brasileirão B'), rodada: copa ? 0 : v.r + 1, fase: copa ? nomeFase(temp().copas[v.comp], v.fase) : '', mataMata: copa && !(contJ && v.fase < 6), jogo: contJ && v.fase >= 6 && v.fase < 10 ? (v.fase % 2 === 0 ? 'ida' : 'volta') : 'unico', placarIda: contJ ? idaDoNosso(T0, v, nosso) : null },
-        dificuldade: 'normal', clima: climaDoJogo(mand, v.dia), gramado: 'baixo', horario, duracao: o.duracao, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };
+        dificuldade: difPorEstrelas(T0, nosso, adv), difEstrelas: true, clima: climaDoJogo(mand, v.dia), gramado: 'baixo', horario, duracao: o.duracao, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };   // (8.0.32) a dificuldade pelas estrelas dos dois
     }
     // ---- A FESTA: o título no gramado (copas e Brasileirão B) e a noite dos prêmios do Brasileirão B
     const vozJog = () => (typeof PERSONAGEM !== 'undefined' && typeof PERSONAGEM.voz === 'number' ? PERSONAGEM.voz : 2);
@@ -3025,8 +3042,20 @@
       }
       return res || true;
     }
+    // (8.0.32) a abertura do livre.js (as cenas antes do apito) com os dados do modo história; true = rodou (até o fim ou pulada)
+    async function aberturaHistoria(cfg, jn) {
+      const LV = await Fases.carregar('livre'); if (!LV || !LV._t || typeof LV._t.abertura !== 'function') return false;
+      if (LV._t.prepararLeve || LV._t.preparar) await (LV._t.prepararLeve || LV._t.preparar)();
+      const nosso = pro().clube, casa = jn.c === nosso, u = cfg.usuario || {};
+      const J = { a: nosso, b: casa ? jn.f : jn.c, casa, comp: cfg.competicao, campo: typeof cfg.campo === 'string' ? cfg.campo : 'oficial', cfg: { abertura: 'completa' },
+        fogos: !!cfg.fogos, semOnibus: true, S: null, voce: Object.assign({}, u.aparencia || {}, { nome: u.nome, pos: u.posicao, numero: u.numero }) };
+      await LV._t.preto(true, 0); await api.preto(false, 0);           // a tela preta passa para a do livre.js (é ela que a abertura abre e fecha)
+      try { await LV._t.abertura(J, cfg); } catch (e) { try { await LV._t.preto(false, 300); } catch (e2) { /* nada */ } throw e; }   // (deu erro: a tela do livre.js não fica preta por cima)
+      return true;
+    }
     async function partidaDoDia(pv) {
       const v = pv.v, T0 = temp(), jn = jogoNosso(T0, v), P = pro(), d = dados(), nosso = P.clube, adv = jn.c === nosso ? jn.f : jn.c;
+      try { Fases.carregar('livre').then((LV) => LV && LV._t && LV._t.prepararLeve && LV._t.prepararLeve()).catch(() => {}); } catch (e) { /* nada */ }   // (8.0.32) o livre.js (encarada, uniformes, abertura) baixa enquanto ele chega ao estádio
       d.hora = Math.max(d.hora, v.h - 0.3);
       imp().aposta = null;                                                 // (7.6.20) uma entrevista de antes que ficou de um dia que quebrou não vale para este
       const pre = M.chegPre && M.chegPre.dia === dados().dia && M.chegPre.h === v.h ? M.chegPre : null; M.chegPre = null;   // (8.0.7) o que o chegadaHoje já decidiu
@@ -3058,10 +3087,15 @@
             await H.liberado; G.state = st0 === 'paused' ? 'play' : st0;
             if (H.antes) try { H.antes(); } catch (e) { /* nada */ }
             if (!esc.titular) { G.score[0] = sim.placar[0]; G.score[1] = sim.placar[1]; }
+            // (8.0.32, pedido do Herick) A ABERTURA DA PARTIDA LIVRE NO MODO HISTÓRIA: o estádio, o vestiário (com você), a torcida, a
+            //   entrada, o hino e o extra, com as variações de sempre; SEM o ônibus (você já chegou sozinho, chegadaEstadio). No jogo
+            //   grande o estádio já vem com os fogos. Do banco: não (a cena do banco é a abertura dele). Deu erro: o jeito de antes.
+            if (esc.titular) { let ok = false; try { ok = await aberturaHistoria(cfg, jn); } catch (e) { console.warn('[Brasileirão B] abertura:', e); }
+              if (ok) { setTimeout(() => { try { showToast(avisoTxt); } catch (e) { /* nada */ } }, 600); return; } }
             setTimeout(() => { try { showToast(avisoTxt); } catch (e) { /* nada */ } }, 900);
             // (7.4.0) jogo grande: o estádio por fora, com a queima de fogos, antes do apito inicial (um toque pula)
             const EA = window.EstadiosA, A = cfg.fogos && esc.titular && EA && EA.atual && EA.atual();
-            if (!A) return api.preto(false, 800);
+            if (!A) return api.preto(false, 500);   // (8.0.32) era 800 ms
             const c = EA.cena({ fogos: true, dur: 7.5, texto: A.nome + ' · ' + (cfg.competicao.fase ? cfg.competicao.nome + ' · ' + cfg.competicao.fase : cfg.competicao.nome) });
             await api.preto(false, 800); await c;
           } }).catch((e) => { console.error(e); try { Historia.abortar(); } catch (e2) { /* nada */ } return null; });
@@ -3251,7 +3285,7 @@
         (document.getElementById('raizJogo') || document.body).appendChild(el);
         api.preto(false, 300);
         el.querySelector('[data-cl]').onclick = () => telaClassificacao();
-        el.querySelector('[data-ir]').onclick = async () => { el.querySelector('[data-ir]').disabled = true; await api.preto(true, 400); el.remove(); ok(); };
+        el.querySelector('[data-ir]').onclick = async () => { el.querySelector('[data-ir]').disabled = true; await api.preto(true, 250); el.remove(); ok(); };   // (8.0.32) era 400 ms
       });
     }
     // ---- (8.0.17) A TELA DE ENFRENTAMENTO (pedido do Herick): um jogador de cada time se encarando, como na partida livre, e os dois
@@ -3282,7 +3316,7 @@
     async function telaEnfrentamento(v, jn, esc, preparar) {
       cssSb(); cssEnf();
       const P = pro(), nosso = P.clube, adv = jn.c === nosso ? jn.f : jn.c, casa = jn.c === nosso, T0 = temp();
-      let Lt = null; try { const LV = await Fases.carregar('livre'); Lt = LV && LV._t; if (Lt && Lt.preparar) await Lt.preparar(); } catch (e) { Lt = null; }
+      let Lt = null; try { const LV = await Fases.carregar('livre'); Lt = LV && LV._t; if (Lt && (Lt.prepararLeve || Lt.preparar)) await (Lt.prepararLeve || Lt.preparar)(); } catch (e) { Lt = null; }   // (8.0.32) só os times (o resto do livre.js não é usado aqui)
       let kits = { [nosso]: 0, [adv]: 0 }; try { if (Lt) kits = Lt.kitsAuto(nosso, adv, casa); } catch (e) { /* o 1 de cada */ }
       const unis = (k) => { try { return Lt ? Lt.unisDe(k) : null; } catch (e) { return null; } };
       const arr = () => [kits[nosso] | 0, kits[adv] | 0];
@@ -3304,11 +3338,16 @@
       // a montagem por trás: depois que a tela já pintou e o palco começou a se mexer
       let montado = null, montando = false;
       const montar = async () => { montando = true; await esperarPintar(); await api.esperar(350); try { preparar(arr()); montado = String(arr()); } catch (e) { console.error('[Brasileirão] montar a partida:', e); montado = 'erro'; } montando = false; const b = el.querySelector('[data-ir]'); if (b) b.setAttribute('aria-busy', 'false'); };
-      const pM = montar();
-      for (const b of el.querySelectorAll('[data-kit]')) b.onclick = () => { const [k, n] = b.dataset.kit.split(':'); kits[k] = Number(n); for (const x of el.querySelectorAll('[data-kit]')) { const [k2, n2] = x.dataset.kit.split(':'); const on = kits[k2] === Number(n2); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); } abrirPalco(); };
+      let pM = montar(), tKit = null;
+      // (8.0.32) trocou o uniforme: a partida é montada de novo LOGO (0,9 s depois do último toque), por trás desta tela; antes era só no
+      //   "Jogar", e o jogador esperava a montagem inteira depois de escolher
+      const remontar = async () => { if (String(arr()) === montado) return; montando = true; const b0 = el.querySelector('[data-ir]'); if (b0) b0.setAttribute('aria-busy', 'true'); await esperarPintar(); try { preparar(arr()); montado = String(arr()); } catch (e) { console.error('[Brasileirão] montar a partida:', e); montado = 'erro'; } montando = false; if (b0) b0.setAttribute('aria-busy', 'false'); };
+      const pedirRemontar = () => { clearTimeout(tKit); tKit = setTimeout(() => { pM = pM.then(remontar); }, 900); };
+      for (const b of el.querySelectorAll('[data-kit]')) b.onclick = () => { const [k, n] = b.dataset.kit.split(':'); kits[k] = Number(n); for (const x of el.querySelectorAll('[data-kit]')) { const [k2, n2] = x.dataset.kit.split(':'); const on = kits[k2] === Number(n2); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); } abrirPalco(); pedirRemontar(); };
       await new Promise((ok) => { const b = el.querySelector('[data-ir]'); b.onclick = () => { b.disabled = true; ok(); }; });
-      if (montando) await pM;
-      return { kits: arr(), fechar: async () => { try { await api.preto(true, 400); } finally { soltar(); try { if (palco) palco.parar(); } catch (e) { /* nada */ } el.remove(); } } };
+      clearTimeout(tKit); if (montado !== 'erro' && montado !== null && String(arr()) !== montado) pM = pM.then(remontar);   // (8.0.32) tocou no Jogar logo depois de trocar
+      await pM;
+      return { kits: arr(), fechar: async () => { try { await api.preto(true, 250); } finally { soltar(); try { if (palco) palco.parar(); } catch (e) { /* nada */ } el.remove(); } } };   // (8.0.32) o preto era 400 ms
     }
     // ---- O BANCO: o estádio de verdade, a câmera nos reservas (o jogador sentado entre eles), o placar correndo em cima e (8.0.17) os
     //   LANCES narrados (ataque, chute de longe, escanteio, falta, pênalti, cartão) com as reações do banco: tenso no ataque, as mãos na
@@ -3832,7 +3871,7 @@
     function tvGatilho(pv, res, r) {
       const T0 = temp(); if (!r || !T0 || T0.divNosso !== 'A' || pv.v.comp !== 'liga') return;
       const tv = tvDe(), d = dados().dia | 0, P = pro(); if (tv.pend || tv.marcado || d - (tv.ult | 0) < 10) return;
-      const gt = ((r.estatisticas || {}).golTipos || []), bonito = gt.some((g) => ['bicicleta', 'voleio', 'longe', 'cavadinha'].includes(g));
+      const gt = ((r.estatisticas || {}).golTipos || []), bonito = gt.some((g) => ['bicicleta', 'voleio', 'longe', 'cavadinha', 'calcanhar'].includes(g));   // (8.0.32) e o de calcanhar
       const jn = jogoNosso(T0, pv.v), adv = jn.c === P.clube ? jn.f : jn.c, iv = infoVaga(T0, pv.v, jn), cl = iv.cl || [], ia = cl.findIndex((x) => x.k === adv);
       let art = 0; try { art = artilheiros(T0, 1, 'A').findIndex((x) => x.nome === '__voce' && x.k === P.clube) + 1; } catch (e) { /* nada */ }
       const rod = T0.vagas.filter((v) => v.comp === 'liga' && v.feito).length;

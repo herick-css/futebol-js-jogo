@@ -20,6 +20,9 @@
    - O MOVIMENTO: clientes entram, pedem, sentam, comem e vão embora (sozinhos ou em dupla); no balcão fazem fila no caixa, esperam a
      senha e devolvem a bandeja; nas casas com garçom, ele anota, serve e limpa as mesas. Grade de 0,2 m com A* e desvio de quem cruza
      (o mesmo motor do ctVida.js). A mesa do jogador é reservada (ninguém senta) e fica na fileira do sul, de frente para a câmera.
+   - (8.0.32, pedido do Herick) A SAÍDA NO CORDÃO (Sakura e Stella): um vão largo a oeste do púlpito, com pedestais altos, a placa SAÍDA
+     e a passadeira verde até a porta. Quem vai embora sai por ali (sairPassos) e quem chega entra pelo portão do púlpito (pelaEntrada),
+     para não se embolarem no mesmo portão. A trava do jogador (antes de pedir a mesa) continua valendo para a largura toda.
    - DESEMPENHO: os corpos dos clientes são montados no entrou (com a tela preta) e reaproveitados (L.pool); sentado e entre uma garfada e
      outra o boneco congela (tipo 'senta' sem poseFn); um material por (prato, estado), texturas descartadas no saiu; 2 luzes por casa.
    - Salva em metro.rests = { visitas: { bra, jap, ita }, senha } e o efeito em espectros.buff.
@@ -67,6 +70,7 @@
     gConta: X('A conta: {0} fakes.', 'The check: {0} fakes.', 'La cuenta: {0} fakes.', 'Il conto: {0} fakes.', 'L’addition : {0} fakes.'),
     gTchau: X('Agradecemos a visita! Até a próxima.', 'Thank you for coming! See you next time.', '¡Gracias por la visita! Hasta la próxima.', 'Grazie della visita! Alla prossima.', 'Merci de votre visite ! À la prochaine.'),
     gSemPedido: X('Sem problema. Fico por perto se precisar.', 'No problem. I’ll be around if you need me.', 'No hay problema. Estoy cerca si me necesitas.', 'Nessun problema. Sono qui vicino se serve.', 'Aucun souci. Je reste dans le coin si besoin.'),
+    saida: X('SAÍDA', 'EXIT', 'SALIDA', 'USCITA', 'SORTIE'),   // (8.0.32) a placa do vão de saída do cordão
     fechado: X('Ainda não abrimos. A casa abre às {0}h.', 'We’re not open yet. We open at {0}:00.', 'Todavía no abrimos. Abrimos a las {0}h.', 'Non siamo ancora aperti. Apriamo alle {0}.', 'Nous ne sommes pas encore ouverts. Ouverture à {0} h.'),
     ocupada: X('A sua mesa está sendo arrumada. Só um instante!', 'Your table is being set. Just a moment!', 'Tu mesa se está preparando. ¡Un momento!', 'Stiamo preparando il tuo tavolo. Un attimo!', 'Votre table est en préparation. Un instant !'),
     // o cardápio
@@ -421,15 +425,27 @@
     //   com um PORTÃO de corda logo a leste do púlpito (g0..g1). Fechado, ninguém passa; abre (a corda fica pendurada num pedestal) quando
     //   a anfitriã ou o maître leva alguém, quando ele já foi liberado ou quando um cliente vai passar. Os trechos fixos entram na colisão
     //   (R.col: os clientes passam pelo portão); o portão fechado vale pela trava do tick (antes ela era uma parede invisível).
-    function cordao(A, Lb, z, xp0, xp1) {
+    // (8.0.32, pedido do Herick) A SAÍDA: um vão largo no cordão (s0..s1, a oeste do púlpito), com dois pedestais altos, a placa SAÍDA e a
+    //   passadeira até a porta. Quem vai embora sai por ali (sairPassos) e quem chega entra pelo portão (planoMesa, planoBar): antes todo mundo
+    //   entrava e saía pelo mesmo portão e se embolava. O jogador continua preso pela trava do tick até pedir a mesa (vale para a largura toda).
+    function cordao(A, Lb, z, xp0, xp1, s0, s1) {
       const { bx, bq, B } = Lb, OUc = '#c9a43a', OUe = '#8a6a1a', VR = '#a8202a', VRe = '#7a1420', g0 = xp1 + 0.12, g1 = xp1 + 1.42, x0 = Lb.x0 + 0.05, x1 = Lb.x1 - 0.05;
       const poste = (x) => { bx(0.28, 0.03, 0.28, OUe, x, 0, z); bx(0.08, 0.92, 0.08, OUc, x, 0.03, z); bx(0.13, 0.08, 0.13, OUc, x, 0.94, z); bx(0.05, 0.05, 0.05, OUe, x, 0.86, z); };
       const corda = (G, a, b) => { const w = (b - a) / 3; (G ? (W, H, D, c, x, y, zz) => G.box(W, H, D, c, x, y, zz) : bx)(w + 0.02, 0.05, 0.05, VR, a + w / 2, 0.82, z); (G ? (W, H, D, c, x, y, zz) => G.box(W, H, D, c, x, y, zz) : bx)(w + 0.02, 0.05, 0.05, VRe, a + w * 1.5, 0.74, z); (G ? (W, H, D, c, x, y, zz) => G.box(W, H, D, c, x, y, zz) : bx)(w + 0.02, 0.05, 0.05, VR, a + w * 2.5, 0.82, z); };
       const trecho = (a, b) => { if (b - a < 0.3) return; const n = Math.max(1, Math.round((b - a) / 1.5)), w = (b - a) / n; for (let i = 0; i <= n; i++) poste(a + i * w); for (let i = 0; i < n; i++) corda(null, a + i * w + 0.05, a + (i + 1) * w - 0.05); bq((a + b) / 2, z, b - a, 0.14); };
-      trecho(x0, xp0 - 0.02); trecho(g1, x1); poste(g0); bq(g0, z, 0.14, 0.14);
+      let saida = null;
+      if (s0 != null) {
+        trecho(x0, s0); trecho(s1, xp0 - 0.02); const VD = '#2a7a4a';
+        for (const x of [s0, s1]) { bx(0.3, 0.03, 0.3, OUe, x, 0, z); bx(0.09, 1.62, 0.09, OUc, x, 0.03, z); bx(0.14, 0.08, 0.14, OUc, x, 1.65, z); bq(x, z, 0.3, 0.3); }   // os pedestais altos da saída
+        bx(s1 - s0, 0.06, 0.06, OUc, (s0 + s1) / 2, 1.66, z);
+        Lb.dc({ x: (s0 + s1) / 2, y: 1.2, z: z + 0.04, w: s1 - s0 - 0.14, h: 0.44, ry: 0, ppm: 50, d: (g, W, Hh) => { pxl(g, VD, 0, 0, W, Hh); pxl(g, '#f4f0e6', 0, 0, W, 2); pxl(g, '#f4f0e6', 0, Hh - 2, W, 2); Lb.k.texto(g, T(TX.saida), W / 2, Hh / 2 + 1, Math.round(Hh * 0.72), '#f4f0e6'); } });
+        Lb.dc({ x: (s0 + s1) / 2, y: 0.011, z: (z - 1.0 + Lb.z1) / 2, w: s1 - s0 - 0.2, h: Lb.z1 - z + 1.0, ry: 0, plano: 'h', ppm: 10, d: (g, W, Hh) => { pxl(g, '#24563a', 0, 0, W, Hh); pxl(g, '#c9a43a', 1, 0, 1, Hh); pxl(g, '#c9a43a', W - 2, 0, 1, Hh); } });   // a passadeira verde até a porta
+        saida = { x: (s0 + s1) / 2, z };
+      } else trecho(x0, xp0 - 0.02);
+      trecho(g1, x1); poste(g0); bq(g0, z, 0.14, 0.14);
       const Gf = new A.Geo(); corda(Gf, g0 + 0.05, g1 - 0.05); const fechado = Gf.malha(A.MAT); B.grupo.add(fechado);
       const Ga = new A.Geo(); Ga.box(0.05, 0.62, 0.05, VR, g0 + 0.06, 0.24, z + 0.04); Ga.box(0.07, 0.07, 0.07, OUc, g0 + 0.06, 0.18, z + 0.04); const aberto = Ga.malha(A.MAT); aberto.visible = false; B.grupo.add(aberto);
-      return { fechado, aberto, x: (g0 + g1) / 2, z, aberta: false };
+      return { fechado, aberto, x: (g0 + g1) / 2, z, aberta: false, saida };
     }
     function plantaJap(A, ferr) {
       const MD = '#6a4428', ESC = '#2a2220', VM = '#b83a2e', PP = '#f2ead8', BB = '#7a9a4a', PR = '#1c1c1f';
@@ -462,7 +478,7 @@
       bx(0.5, 0.9, 1.7, MD, 13.6, 0, 5.2); bx(0.56, 0.05, 1.76, '#d8b888', 13.6, 0.9, 5.2); for (let i = 0; i < 2; i++) { bx(0.26, 0.03, 0.3, PR, 13.55, 0.95, 4.8 + i * 0.8); bx(0.12, 0.06, 0.14, ['#f08a50', '#c8352b'][i], 13.55, 0.98, 4.8 + i * 0.8); } bq(13.6, 5.2, 0.56, 1.76);
       // ---- a entrada: o púlpito da anfitriã (a espera fica ao lado, fora da porta), os bambus e os quadros de cerejeira
       bx(0.6, 1.0, 0.4, MD, 2.8, 0, 7.0); bx(0.66, 0.04, 0.46, VM, 2.8, 1.0, 7.0); bq(2.8, 7.0, 0.66, 0.46);
-      const portao = cordao(A, Lb, 7.0, 2.47, 3.13);
+      const portao = cordao(A, Lb, 7.0, 2.47, 3.13, -2.2, -0.4);
       for (const [x, z] of [[-5.2, 8.45], [10.4, 8.45], [-13.4, 8.3], [13.4, -2.0], [-13.4, -2.0], [-8.55, -6.9]]) { k.prisma(B, x, z, 0.2, 0, 0.4, ESC, 6); for (let i = 0; i < 3; i++) bx(0.05, 1.5 + i * 0.25, 0.05, BB, x - 0.08 + i * 0.08, 0.4, z + (i - 1) * 0.06); bx(0.3, 0.2, 0.3, '#5a8a3a', x, 1.7, z); bq(x, z, 0.4, 0.4); }
       const cerej = (g, w, h) => { pxl(g, PP, 0, 0, w, h); pxl(g, '#5a3a22', w * 0.46, h * 0.4, 3, h * 0.6); pxl(g, '#5a3a22', w * 0.3, h * 0.5, w * 0.2, 2); for (let i = 0; i < 26; i++) pxl(g, i % 3 ? '#f0a8b8' : '#e87090', (i * 17) % (w - 4) + 1, (i * 11) % Math.round(h * 0.55) + 2, 3, 3); pxl(g, VM, w - 9, h - 9, 5, 5); };
       for (const lado of ['O', 'L']) for (const c of [-3.4, 2.0, 6.4]) { if (lado === 'L' && c > 6) continue; k.quadro(B, lado, c, 1.9, 1.6, 1.05, cerej, { moldura: PR, ppm: 40 }); }
@@ -514,7 +530,7 @@
       bx(0.5, 0.92, 1.4, MD, 14.6, 0, 3.8); bx(0.56, 0.05, 1.46, '#d8d0c0', 14.6, 0.92, 3.8); for (let i = 0; i < 2; i++) { bx(0.34, 0.02, 0.34, '#f8f6f0', 14.55, 0.97, 3.42 + i * 0.76); k.prisma(B, 14.55, 3.42 + i * 0.76, 0.14, 0.99, 1.12, '#c9ced4', 8); } bq(14.6, 3.8, 0.56, 1.46);
       // ---- a entrada: o púlpito do maître (a espera fica ao lado, fora da porta) e as topiárias nos cantos e longe do púlpito
       bx(0.6, 1.05, 0.44, MD, 2.8, 0, 7.6); bx(0.68, 0.05, 0.5, OU, 2.8, 1.05, 7.6); bq(2.8, 7.6, 0.68, 0.5);
-      const portao = cordao(A, Lb, 7.6, 2.46, 3.14);
+      const portao = cordao(A, Lb, 7.6, 2.46, 3.14, -2.2, -0.4);
       for (const x of [-5.6, 11.0, -9.6, 14.2]) { k.prisma(B, x, 8.95, 0.22, 0, 0.44, OU, 8); bx(0.5, 0.5, 0.5, '#2a5a2a', x, 0.5, 8.95); bx(0.34, 0.34, 0.34, '#3a7a3a', x, 1.0, 8.95); bq(x, 8.95, 0.5, 0.5); }
       // ---- quem trabalha: o maître na entrada e o pianista (os garçons andam: entrou())
       B.npc({ id: 'mtAt', seed: 631, fem: false, x: 2.8, z: 7.0, yaw: SUL, cores: [PR, PR, '#f4f4f0', PR], nome: T(TX.nMaitre), voz: 1, txt: TX.aMesa, fn: () => pedirMesa(), ax: 2.8, az: 8.4 });
@@ -759,7 +775,13 @@
     function comecarComer(m) { (m.uso || []).forEach((c, i) => { const q = m.ped.duo || m.ped.pratos[i]; c.naMao = !!(q && q.mao); c.mord = rnd(2.4, 6); c.mordOn = false; }); }
     function pararComer(m) { for (const c of m.uso || []) { c.mord = null; c.mordOn = false; pose(c.A, null); } }
     const comerPassos = (m, D, e0) => { const P = [['f', () => comecarComer(m)]]; for (let e = (e0 | 0) + 1; e <= 3; e++) P.push(['t', D / 3], ['f', () => estadoMesa(m, e)]); P.push(['f', () => pararComer(m)]); return P; };
-    const sairPassos = () => [['ir', () => ({ x: L.pl.porta.x + rnd(-0.3, 0.3), z: L.pl.porta.z })], ['f', (c) => guardar(c)]];
+    const sairPassos = () => {
+      const sd = L.pl.portao && L.pl.portao.saida, aqui = (c) => ({ x: c.A.x, z: c.A.z });
+      const fim = [['ir', () => ({ x: L.pl.porta.x + rnd(-0.3, 0.3), z: L.pl.porta.z })], ['f', (c) => guardar(c)]]; if (!sd) return fim;
+      return [['ir', (c) => { c.porSaida = c.A.z < sd.z; return c.porSaida ? { x: sd.x + rnd(-0.4, 0.4), z: sd.z - 0.8 } : aqui(c); }],   // (8.0.32) quem está do lado de dentro sai pelo vão da SAÍDA
+        ['ir', (c) => (c.porSaida ? { x: sd.x + rnd(-0.3, 0.3), z: sd.z + 0.75 } : aqui(c))]].concat(fim);
+    };
+    const pelaEntrada = () => { const Pt = L.pl.portao; return Pt ? [['ir', () => ({ x: Pt.x + rnd(-0.15, 0.15), z: Pt.z + 0.6 })], ['ir', () => ({ x: Pt.x + rnd(-0.15, 0.15), z: Pt.z - 0.7 })]] : []; };   // (8.0.32) quem chega passa pelo portão (não pela saída)
     // alguém sentou no lugar deles (o jogador): o grupo desiste e vai embora
     function desistir(m) { const cs = m.uso || []; m.uso = null; limparMesa(m); L.tarefas = L.tarefas.filter((q) => q.m !== m); for (const c of cs) { if (c.A.sentado && c.lug) levantarA(c.A, c.lug); const i = L.fila.indexOf(c); if (i >= 0) L.fila.splice(i, 1); if (c.espera) { c.espera.uso = null; c.espera = null; } if (L.retUso === c) L.retUso = null; tirarBandeja(c); pose(c.A, null); c.mord = null; c.rota = null; c.t0 = null; c.passos = sairPassos(); c.pi = 0; } }
     const sentarOuSair = (c) => { const a = c.lug.a; if (a && a.ocupado && a.ocupado !== c.A) { desistir(c.mesa); return; } sentarA(c.A, c.lug); };
@@ -777,14 +799,14 @@
     }
     function planoMesa(c, m, lider, k) {
       const pl = L.pl, D = rnd(24, 34), ea = pl.esperaAnf[k] || pl.esperaAnf[0];
-      const chega = [['ir', ea[0], ea[1]], ['f', () => virar(c.A, pl.anf.x, pl.anf.z)], ['t', rnd(1.6, 3)], ['ir', () => apDe(c.lug)], ['f', sentarOuSair]];
+      const chega = [['ir', ea[0], ea[1]], ['f', () => virar(c.A, pl.anf.x, pl.anf.z)], ['t', rnd(1.6, 3)]].concat(pelaEntrada(), [['ir', () => apDe(c.lug)], ['f', sentarOuSair]]);
       if (!lider) return chega.concat([['ate', () => m.acabou || m.uso !== c.grupo], ['f', () => { if (c.A.sentado) levantarA(c.A, c.lug); }]], sairPassos());
       return chega.concat([['t', rnd(2, 5)], ['f', () => tarefa('anota', m)], ['ate', () => m.anotado], ['t', rnd(6, 11)], ['f', () => tarefa('serve', m)], ['ate', () => m.servida]], comerPassos(m, D),
         [['t', rnd(2, 4)], ['f', () => tarefa('conta', m)], ['ate', () => m.pago], ['t', 1], ['f', () => { m.acabou = true; m.suja = true; m.uso = null; levantarA(c.A, c.lug); tarefa('limpa', m); }]], sairPassos());
     }
     function planoBar(c, m) {
       const D = rnd(18, 26), su = L.staff.rtSushi;
-      return [['ir', () => apDe(c.lug)], ['f', sentarOuSair], ['t', rnd(4, 7)], ['f', () => { if (su) virar(su, c.A.x, c.A.z); servir(m, m.ped); }]].concat(comerPassos(m, D),
+      return pelaEntrada().concat([['ir', () => apDe(c.lug)], ['f', sentarOuSair], ['t', rnd(4, 7)], ['f', () => { if (su) virar(su, c.A.x, c.A.z); servir(m, m.ped); }]]).concat(comerPassos(m, D),
         [['t', rnd(2, 4)], ['f', () => { m.acabou = true; m.suja = true; m.uso = null; m.tLimpa = L.t + 3; levantarA(c.A, c.lug); if (su) su.yawAlvo = SUL; }]], sairPassos());
     }
     function novoGrupo(dentro) {

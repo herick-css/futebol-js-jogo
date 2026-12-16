@@ -69,7 +69,12 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.31';
+const VERSAO_JOGO = '8.0.32';
+// 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
+//   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
+//   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
+//   a torcida sentada também levanta os braços no gol; o CALCANHAR (passe e finalização para trás correndo: toqueDeCalcanhar,
+//   avisoCalcanhar, a câmera lenta em iniciarCalcCine); no modo história a dificuldade sai das estrelas (P.difEstrelas).
 // 8.0.21 (basqueteMetro.js, o basquete da metrópole): o controle do jogo.js não age na quadra (quadraBq: body.bqJogo sem cartão):
 //   o B não vira Escape, o A não clica no II e o analógico não navega; o basquete lê o controle sozinho.
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
@@ -366,6 +371,32 @@ function colisaoArredores(p) {
     const vn = p.vx * nx + p.vz * nz;
     if (vn < 0) { p.vx -= vn * nx; p.vz -= vn * nz; t.esbarrao = Math.max(t.esbarrao || 0, Math.min(0.5, -vn * 0.08)); }
   }
+}
+
+// (8.0.32, pedido do Herick) QUEM ESTÁ DO LADO DE FORA TAMBÉM TEM CORPO: os reservas (sentados, levantando, aquecendo, esperando para
+//   entrar), os bandeirinhas e o 4º árbitro. O jogador não passa por dentro deles: esbarra (como no técnico) e eles cambaleiam
+//   (esbarrao, o mesmo balanço do técnico, desenhado em balancoDeFora). Só no laço do jogo: nas cenas (walkTo) o caminho é roteirizado.
+const RAIO_DE_FORA = 0.28;
+function esbarraFora(p, t, x, z) {
+  const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), min = RAIO_JOGADOR + RAIO_DE_FORA;
+  if (d >= min) return;
+  const nx = d > 1e-4 ? dx / d : 0, nz = d > 1e-4 ? dz / d : 1;
+  p.x = x + nx * min; p.z = z + nz * min;
+  const vn = p.vx * nx + p.vz * nz;
+  if (vn < 0) { p.vx -= vn * nx; p.vz -= vn * nz; t.esbarrao = Math.max(t.esbarrao || 0, Math.min(0.5, 0.12 - vn * 0.08)); }
+}
+function colisaoGenteDeFora(p) {
+  if (p.out || !PARTIDA || p.role === 'AR' || p.role === 'REF') return;
+  if (Math.abs(p.z) < HALF_W - 0.2 && Math.abs(p.x) < HALF_L - 0.2) return;   // dentro do campo: ninguém de fora por perto (barato)
+  for (const d of reservasBanco) if (d.mesh.raiz.visible) esbarraFora(p, d, d.x, d.z);
+  for (const o of officials) if (o.role === 'AR' && o.mesh.raiz.visible) esbarraFora(p, o, o.x, o.z);
+  if (quartoArbitro && quartoArbitro.raiz.visible) esbarraFora(p, Q4, Q4.x, Q4.z);
+}
+// o balanço de quem levou o esbarrão (depois da pose de cada um; o técnico tem o dele em atualizarTecnicos)
+function balancoDeFora(m, t, dt) {
+  if (!(t.esbarrao > 0)) return;
+  t.esbarrao = Math.max(0, t.esbarrao - dt);
+  m.corpo.rotation.z += -Math.sin(t.esbarrao * 20) * t.esbarrao * 0.5;
 }
 
 function walkTo(p, tx, tz, speed, dt) {
@@ -2442,10 +2473,13 @@ const crowd = (() => {
   const CABELOS_T = ['#1C140F', '#6B4423', '#0E0E0E'];
   const desenharAtlas = (g) => {
     g.clearRect(0, 0, 128, 128);
-    for (let i = 0; i < 18; i++) {
-      const c = i < 12 ? i : i + 10;                   // 12 a 17 = as células 22 a 27 (em pé, mãos para baixo)
+    for (let i = 0; i < 24; i++) {
+      // (8.0.32) 0 a 5 = sentado de braços para cima (células 0 a 5) · 6 a 11 = em pé de braços para cima · 12 a 17 = em pé, mãos para
+      //   baixo (células 22 a 27) · 18 a 23 = sentado, mãos para baixo (células 16 a 21). A de baixo fica sempre 16 células depois da de
+      //   cima: no gol o shader soma 0,5 no v e TODOS levantam os braços (antes quem estava sentado ficava igual)
+      const c = i < 12 ? i : i < 18 ? i + 10 : i - 2;
       const ox = (c % 8) * 16, oy = Math.floor(c / 8) * 32, baixo = i >= 12;
-      const k = baixo ? i - 6 : i;                     // (mesmo time e pele da célula de cima)
+      const k = i < 12 ? i : i < 18 ? i - 6 : i - 18;  // (mesmo time e pele da célula de cima)
       const emPe = k >= 6, time = Math.floor(k / 3) % 2, pl = k % 3;
       const [cam, esc] = CAMISAS[time], pele = PELES_T[pl], cab = CABELOS_T[pl];
       const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(ox + x, oy + y, w, h); };
@@ -2467,6 +2501,14 @@ const crowd = (() => {
         r(4, 10, 8, 7, cam); r(4, 17, 8, 2, esc);             // camisa
         r(4, 19, 8, 3, '#2a3550'); r(4, 22, 3, 7, '#2a3550'); r(9, 22, 3, 7, '#2a3550');   // calça
         r(4, 29, 3, 2, '#141414'); r(9, 29, 3, 2, '#141414');                              // tênis
+      } else if (!baixo) {
+        // (8.0.32) Sentado, braços para cima (o gol do time dele)
+        r(5, 11, 6, 2, cab); r(5, 13, 6, 6, pele); r(6, 15, 1, 1, '#16120F'); r(9, 15, 1, 1, '#16120F');
+        r(7, 19, 2, 1, pele);
+        r(2, 11, 2, 7, pele); r(12, 11, 2, 7, pele);          // braços levantados
+        r(2, 18, 2, 3, cam); r(12, 18, 2, 3, cam);            // mangas
+        r(4, 20, 8, 6, cam); r(4, 26, 8, 2, esc);
+        r(3, 28, 10, 4, '#2a3550');
       } else {
         // Sentado: só aparece da coxa para cima (as pernas ficam atrás do degrau da frente).
         r(5, 11, 6, 2, cab); r(5, 13, 6, 6, pele); r(6, 15, 1, 1, '#16120F'); r(9, 15, 1, 1, '#16120F');
@@ -2489,7 +2531,7 @@ const crowd = (() => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'attribute float aFase;\nattribute vec3 aJeito;\nuniform vec2 uFase;\nuniform vec2 uFesta;\nuniform float uOla;\nuniform vec2 uGol;\n' +
       sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
-        if (aJeito.y > 0.5 && (aJeito.x < 0.5 ? uGol.x : uGol.y) > 0.5) vUv.y += 0.5;   // (8.0.8) gol do time: a célula dos braços para cima`).replace('#include <begin_vertex>', `#include <begin_vertex>
+        if ((aJeito.x < 0.5 ? uGol.x : uGol.y) > 0.5) vUv.y += 0.5;   // (8.0.8) gol do time: a célula dos braços para cima (8.0.32: sentado também)`).replace('#include <begin_vertex>', `#include <begin_vertex>
         // aJeito: x = time (0 azul, 1 vermelho), y = em pé (1) ou sentado (0), z = posição na volta do estádio (0 a 1)
         float festa = aJeito.x < 0.5 ? uFesta.x : uFesta.y;
         float outro = aJeito.x < 0.5 ? uFesta.y : uFesta.x;
@@ -2508,7 +2550,7 @@ const crowd = (() => {
   function torcedor(bx, by, bz, dirX, dirZ, time, emPe, ang) {
     cont[time ? 1 : 0]++;
     Confete.registrar(bx, by, bz, dirX, dirZ, time);   // (7.6.6) a amostra de onde sai o confete do gol                                // (7.4.9) quantos de cada time (o tamanho e o volume de cada torcida)
-    const cel = (emPe ? 22 : 0) + time * 3 + (Math.random() * 3 | 0);   // (8.0.8) em pé: a célula das mãos para baixo (6 + 16)
+    const cel = (emPe ? 22 : 16) + time * 3 + (Math.random() * 3 | 0);   // (8.0.8) em pé: a célula das mãos para baixo (6 + 16)   // (8.0.32) sentado também (0 + 16)
     let u0 = (cel % 8) * 16 / 128 + IN, u1 = ((cel % 8) * 16 + 16) / 128 - IN;
     const vT = 1 - Math.floor(cel / 8) * 32 / 128 - INV, vB = 1 - (Math.floor(cel / 8) * 32 + 32) / 128 + INV;
     if (Math.random() < 0.5) [u0, u1] = [u1, u0];   // espelhado
@@ -2785,7 +2827,7 @@ const EscadaTorcida = (() => {
     emp.sort((a, b) => Math.abs(a.z - E.zs) - Math.abs(b.z - E.zs));      // os mais perto ficam colados em você
     const F = [], vagas = { '-1': 0, '1': 0 };
     emp.forEach((o, i) => {
-      const cel = o.cel >= 22 ? o.cel - 16 : o.cel < 6 ? o.cel + 6 : o.cel, IN = 0.5 / 128, INV = 0.5 / 128;   // de braços para cima, o mesmo torcedor
+      const cel = o.cel >= 22 ? o.cel - 16 : o.cel >= 16 ? o.cel - 10 : o.cel < 6 ? o.cel + 6 : o.cel, IN = 0.5 / 128, INV = 0.5 / 128;   // de braços para cima, o mesmo torcedor
       let u0 = (cel % 8) * 16 / 128 + IN, u1 = ((cel % 8) * 16 + 16) / 128 - IN; if (o.vira) [u0, u1] = [u1, u0];
       const vT = 1 - Math.floor(cel / 8) * 32 / 128 - INV, vB = 1 - (Math.floor(cel / 8) * 32 + 32) / 128 + INV;
       uv.push(u0, vT, u1, vT, u0, vB, u1, vB); const b = i * 4; idx.push(b, b + 2, b + 1, b + 2, b + 3, b + 1);
@@ -3395,7 +3437,7 @@ function nivelTorcida() {
   const d = Math.min(Math.abs(HALF_L - ball.x), Math.abs(-HALF_L - ball.x)) + Math.abs(ball.z) * 0.3;
   let n = clamp(1 - (d - 8) / 40, 0, 1) * 0.8;
   if (ball.isShot) n = 1;
-  const ataca = ball.x > 0 ? 0 : 1;                                  // o time 0 ataca o gol de x > 0
+  const ataca = ball.x * atkDe(0) > 0 ? 0 : 1;                       // o time 0 ataca o gol de x > 0 no 1º tempo   // (8.0.32) e o de x < 0 no 2º
   return n * (ataca === casa ? 1 : 0.55 + 0.45 * parte(ataca));
 }
 
@@ -4009,6 +4051,143 @@ const ACESSORIOS = [
   { k: 'luva_goleiro', tipo: 'luva', nome: 'Luva de goleiro', preco: 320, base: '#EEF0EA' }, { k: 'luva_couro', tipo: 'luva', nome: 'Luva de couro', preco: 420, base: '#3A271C' },
   { k: 'luva_cravejada', tipo: 'luva', nome: 'Luva cravejada', preco: 560, base: '#151517' },
 ];
+// (8.0.32) OS 40 ACESSÓRIOS DA CIDADE GRANDE (vendidos na Brilho Raro: estiloMetro.js; metro: true deixa de fora da Tati, na cidadezinha).
+//   Cada peça tem o seu metal fixo (metal) e a forma (forma); óculos (o) e relógio (r) entram em aparencia.enfeites junto com b e c.
+//   Os óculos ficam no rosto (tronco inteiro e cabeça que abaixa); o relógio no pulso esquerdo (braço inteiro e o do cotovelo).
+const ACESSORIOS_METRO = [
+  // os óculos: forma, metal do aro e a cor da lente
+  { k: 'm_oc_grau', tipo: 'oculos', nome: 'Armação fina de grau', preco: 1200, forma: 'grau', metal: 'prata', lente: '#a8c4d4' },
+  { k: 'm_oc_quadrado', tipo: 'oculos', nome: 'Quadrado preto', preco: 1400, forma: 'quadrado', metal: 'grafite', lente: '#121418' },
+  { k: 'm_oc_redondo', tipo: 'oculos', nome: 'Redondo vintage', preco: 1500, forma: 'redondo', metal: 'ouro', lente: '#2a3a4a' },
+  { k: 'm_oc_aviador', tipo: 'oculos', nome: 'Aviador clássico', preco: 1800, forma: 'aviador', metal: 'ouro', lente: '#4a3420' },
+  { k: 'm_oc_retro', tipo: 'oculos', nome: 'Retrô tartaruga', preco: 1900, forma: 'quadrado', metal: 'bronze', lente: '#3a2a1a', aro: '#6a3a1a' },
+  { k: 'm_oc_gatinho', tipo: 'oculos', nome: 'Gatinho rosé', preco: 2200, forma: 'gatinho', metal: 'ouro_rose', lente: '#4a2a3a' },
+  { k: 'm_oc_hexagonal', tipo: 'oculos', nome: 'Hexagonal esverdeado', preco: 2400, forma: 'hexagonal', metal: 'ouro_branco', lente: '#24443a' },
+  { k: 'm_oc_esportivo', tipo: 'oculos', nome: 'Esportivo espelhado', preco: 2600, forma: 'esportivo', metal: 'prata', lente: '#2a7ac8' },
+  { k: 'm_oc_escudo', tipo: 'oculos', nome: 'Máscara dourada espelhada', preco: 3400, forma: 'escudo', metal: 'platina', lente: '#c8a020' },
+  { k: 'm_oc_luxo', tipo: 'oculos', nome: 'Oversized de grife', preco: 4200, forma: 'luxo', metal: 'ouro', lente: '#141414' },
+  // os relógios: forma, metal da caixa, a pulseira e o mostrador
+  { k: 'm_re_minimal', tipo: 'relogio', nome: 'Minimalista de couro', preco: 2000, forma: 'minimal', metal: 'prata', puls: '#3a2618', mostr: '#f4f2ec' },
+  { k: 'm_re_classico', tipo: 'relogio', nome: 'Clássico de couro', preco: 2600, forma: 'classico', metal: 'ouro', puls: '#5a3418', mostr: '#f2ead8' },
+  { k: 'm_re_digital', tipo: 'relogio', nome: 'Digital retrô', preco: 2200, forma: 'digital', metal: 'grafite', puls: '#1c1c20', mostr: '#9aa880' },
+  { k: 'm_re_esportivo', tipo: 'relogio', nome: 'Esportivo de borracha', preco: 2800, forma: 'esportivo', metal: 'grafite', puls: '#1c1c20', mostr: '#16181c', aro: '#e8402f' },
+  { k: 'm_re_smart', tipo: 'relogio', nome: 'Relógio inteligente', preco: 3600, forma: 'smart', metal: 'grafite', puls: '#2a3a5a', mostr: '#0c0e12' },
+  { k: 'm_re_aco', tipo: 'relogio', nome: 'Aço com mostrador azul', preco: 4200, forma: 'metal', metal: 'prata', puls: null, mostr: '#1a3a7a' },
+  { k: 'm_re_mergulho', tipo: 'relogio', nome: 'Mergulhador', preco: 5200, forma: 'mergulho', metal: 'platina', puls: null, mostr: '#101418', aro: '#1a5ab8' },
+  { k: 'm_re_crono', tipo: 'relogio', nome: 'Cronógrafo', preco: 6400, forma: 'crono', metal: 'prata', puls: null, mostr: '#121214' },
+  { k: 'm_re_skeleton', tipo: 'relogio', nome: 'Esqueleto (as engrenagens à mostra)', preco: 7800, forma: 'skeleton', metal: 'ouro_rose', puls: '#2a1a14', mostr: '#3a3028' },
+  { k: 'm_re_ouro', tipo: 'relogio', nome: 'Ouro cravejado', preco: 9500, forma: 'metal', metal: 'ouro', puls: null, mostr: '#d9aa2b', pedras: true },
+  // os colares (a corrente e o pingente)
+  { k: 'm_co_choker', tipo: 'colar', nome: 'Choker com pedra', preco: 1200, forma: 'choker', metal: 'prata', pedra: '#2a9ab8' },
+  { k: 'm_co_corda', tipo: 'colar', nome: 'Corrente corda', preco: 1600, forma: 'corda', metal: 'ouro' },
+  { k: 'm_co_perolas', tipo: 'colar', nome: 'Colar de pérolas', preco: 2200, forma: 'perolas', metal: 'ouro_branco' },
+  { k: 'm_co_estrela', tipo: 'colar', nome: 'Pingente de estrela', preco: 1800, forma: 'estrela', metal: 'ouro' },
+  { k: 'm_co_coracao', tipo: 'colar', nome: 'Coração de rubi', preco: 2400, forma: 'coracao', metal: 'ouro_rose', pedra: '#b3202a' },
+  { k: 'm_co_bola', tipo: 'colar', nome: 'Bola de ouro', preco: 3200, forma: 'bola', metal: 'ouro' },
+  { k: 'm_co_dez', tipo: 'colar', nome: 'Placa camisa 10', preco: 3000, forma: 'dez', metal: 'platina' },
+  { k: 'm_co_coroa', tipo: 'colar', nome: 'Pingente de coroa', preco: 3800, forma: 'coroa', metal: 'ouro', pedra: '#b3202a' },
+  { k: 'm_co_leao', tipo: 'colar', nome: 'Medalha do leão', preco: 4600, forma: 'leao', metal: 'ouro' },
+  { k: 'm_co_cubana', tipo: 'colar', nome: 'Corrente cubana', preco: 6500, forma: 'cubana', metal: 'ouro' },
+  // os brincos
+  { k: 'm_br_quadrado', tipo: 'brinco', nome: 'Tarraxa quadrada ônix', preco: 900, forma: 'quad', metal: 'prata', pedra: '#141414' },
+  { k: 'm_br_estrela', tipo: 'brinco', nome: 'Estrelinha', preco: 1100, forma: 'estrela', metal: 'ouro' },
+  { k: 'm_br_coracao', tipo: 'brinco', nome: 'Coraçãozinho', preco: 1200, forma: 'coracao', metal: 'ouro_rose', pedra: '#d84a6a' },
+  { k: 'm_br_argola2', tipo: 'brinco', nome: 'Argola dupla', preco: 1500, forma: 'argola2', metal: 'ouro' },
+  { k: 'm_br_pena', tipo: 'brinco', nome: 'Pena colorida', preco: 1700, forma: 'pena', metal: 'prata', pedra: '#2ab8a8' },
+  { k: 'm_br_esmeralda', tipo: 'brinco', nome: 'Gota de esmeralda', preco: 2600, forma: 'esmeralda', metal: 'ouro', pedra: '#2a9a5a' },
+  { k: 'm_br_pendente', tipo: 'brinco', nome: 'Pendente longo', preco: 2400, forma: 'pendente', metal: 'ouro_branco' },
+  { k: 'm_br_cruz', tipo: 'brinco', nome: 'Cruz cravejada', preco: 3000, forma: 'cruz', metal: 'platina' },
+  { k: 'm_br_argolaC', tipo: 'brinco', nome: 'Argola cravejada', preco: 3800, forma: 'argolaC', metal: 'ouro' },
+  { k: 'm_br_diamante', tipo: 'brinco', nome: 'Diamante grande', preco: 4800, forma: 'diamante', metal: 'platina' },
+];
+for (const a of ACESSORIOS_METRO) { a.metro = true; ACESSORIOS.push(a); }
+const _hexAc = (c) => (typeof c === 'number' ? c : parseInt(String(c).slice(1), 16));
+// as peças das 40 (brinco: a partir do lóbulo, z para fora; colar: o corpo). M = a cor do metal; s = o lado (+1 direito)
+function pecasMetro(A, M, add, s) {
+  const z = (v) => s * v, P = A.pedra ? _hexAc(A.pedra) : 0xf4f8ff, BR = 0xffffff;
+  if (A.tipo === 'brinco') {
+    switch (A.forma) {
+      case 'quad': add(0.036, 0.036, 0.014, M, 0, -0.012, z(0.008)); add(0.026, 0.026, 0.006, P, 0, -0.012, z(0.016)); break;
+      case 'estrela': add(0.012, 0.042, 0.012, M, 0, -0.016, z(0.008)); add(0.042, 0.012, 0.012, M, 0, -0.016, z(0.008)); add(0.022, 0.022, 0.012, M, 0, -0.016, z(0.009)); break;
+      case 'coracao': add(0.018, 0.018, 0.012, P, -0.009, -0.01, z(0.008)); add(0.018, 0.018, 0.012, P, 0.009, -0.01, z(0.008)); add(0.022, 0.016, 0.012, P, 0, -0.024, z(0.008)); add(0.01, 0.01, 0.012, P, 0, -0.034, z(0.008)); break;
+      case 'argola2': for (const [L, dy] of [[0.05, 0], [0.085, -0.004]]) { const t = 0.01, cy = -0.005 - L / 2 + dy; add(L, t, t, M, 0, cy + L / 2 - t / 2, z(0.008)); add(L, t, t, M, 0, cy - L / 2 + t / 2, z(0.008)); add(t, L - t * 2, t, M, -L / 2 + t / 2, cy, z(0.008)); add(t, L - t * 2, t, M, L / 2 - t / 2, cy, z(0.008)); } break;
+      case 'pena': add(0.016, 0.016, 0.012, M, 0, -0.01, z(0.008)); add(0.005, 0.03, 0.005, M, 0, -0.03, z(0.008)); add(0.03, 0.05, 0.008, P, 0, -0.07, z(0.008)); add(0.02, 0.04, 0.009, 0xf2c230, 0, -0.105, z(0.008)); add(0.005, 0.1, 0.01, M, 0, -0.08, z(0.009)); break;
+      case 'esmeralda': add(0.018, 0.018, 0.012, M, 0, -0.01, z(0.008)); add(0.006, 0.02, 0.006, M, 0, -0.028, z(0.008)); add(0.032, 0.04, 0.014, P, 0, -0.058, z(0.008)); add(0.04, 0.008, 0.016, M, 0, -0.04, z(0.008)); add(0.012, 0.012, 0.014, P, 0, -0.084, z(0.008)); break;
+      case 'pendente': add(0.016, 0.016, 0.012, M, 0, -0.01, z(0.008)); add(0.005, 0.11, 0.005, M, 0, -0.07, z(0.008)); add(0.016, 0.016, 0.012, BR, 0, -0.06, z(0.008)); add(0.022, 0.03, 0.012, M, 0, -0.135, z(0.008)); break;
+      case 'cruz': add(0.02, 0.02, 0.012, M, 0, -0.01, z(0.008)); add(0.006, 0.014, 0.006, M, 0, -0.026, z(0.008)); add(0.016, 0.07, 0.012, M, 0, -0.066, z(0.008)); add(0.044, 0.016, 0.012, M, 0, -0.052, z(0.008));
+        for (const dy of [-0.042, -0.066, -0.09]) add(0.008, 0.008, 0.006, BR, 0, dy, z(0.016)); for (const dx of [-0.014, 0.014]) add(0.008, 0.008, 0.006, BR, dx, -0.052, z(0.016)); break;
+      case 'argolaC': { const L = 0.08, t = 0.014, cy = -0.005 - L / 2; add(L, t, t, M, 0, cy + L / 2 - t / 2, z(0.008)); add(L, t, t, M, 0, cy - L / 2 + t / 2, z(0.008)); add(t, L - t * 2, t, M, -L / 2 + t / 2, cy, z(0.008)); add(t, L - t * 2, t, M, L / 2 - t / 2, cy, z(0.008));
+        for (const [dx, dy] of [[-0.02, 0.033], [0.02, 0.033], [-0.02, -0.033], [0.02, -0.033], [-0.033, 0], [0.033, 0]]) add(0.008, 0.008, 0.006, BR, dx, cy + dy, z(0.017)); break; }
+      case 'diamante': add(0.05, 0.05, 0.02, M, 0, -0.016, z(0.008)); add(0.04, 0.04, 0.012, 0xe8f4ff, 0, -0.016, z(0.02)); add(0.014, 0.014, 0.004, BR, -0.008, -0.008, z(0.027)); break;
+    }
+    return;
+  }
+  if (A.tipo !== 'colar') return;
+  // a corrente (a mesma volta das cidadezinha), com a espessura da forma; perolas: contas brancas no lugar da corrente
+  const curta = A.forma === 'choker', t = A.forma === 'cubana' ? 0.026 : A.forma === 'corda' ? 0.016 : A.forma === 'perolas' ? 0.018 : 0.011, cc = A.forma === 'perolas' ? 0xf4f0e6 : M;
+  const y0 = 1.328 + t / 2, fx = 0.172 + t / 2;
+  add(t, t, 0.21 + t, cc, -0.095, y0, 0); for (const sz of [-1, 1]) add(0.26, t, t, cc, 0.035, y0, sz * 0.105);
+  if (curta) { add(t, t * 1.4, 0.21 + t, cc, fx, y0, 0); add(0.012, 0.03, 0.03, M, fx + 0.008, y0 - 0.02, 0); add(0.012, 0.022, 0.022, P, fx + 0.016, y0 - 0.02, 0); return; }
+  const desce = A.forma === 'cubana' || A.forma === 'leao' || A.forma === 'dez' ? [[1.335, 1.28, 0.1], [1.28, 1.235, 0.08], [1.235, 1.19, 0.058], [1.19, 1.15, 0.034], [1.15, 1.12, 0.012]] : [[1.335, 1.285, 0.095], [1.285, 1.25, 0.07], [1.25, 1.22, 0.045], [1.22, 1.195, 0.022]];
+  desce.forEach(([ya, yb, zz], i) => { for (const sz of [-1, 1]) { add(t, ya - yb + t, t, cc, fx, (ya + yb) / 2, sz * zz); if (i) { const zp = desce[i - 1][2]; add(t, t, zp - zz + t, cc, fx, ya, sz * (zp + zz) / 2); } } });
+  const yb = desce[desce.length - 1][1]; add(t, t, desce[desce.length - 1][2] * 2 + t, cc, fx, yb, 0);
+  if (A.forma === 'corda') for (const [ya, yb2, zz] of desce) for (const sz of [-1, 1]) add(t + 0.002, 0.008, t * 0.6, M === 0xd9aa2b ? 0xb8861a : M, fx, (ya + yb2) / 2, sz * zz);   // as voltas da corda (o brilho torcido)
+  if (A.forma === 'cubana') for (const [ya, yb2, zz] of desce) for (const sz of [-1, 1]) add(t + 0.003, 0.006, t + 0.003, 0xb8861a, fx, (ya + yb2) / 2, sz * zz);   // os elos largos
+  const px = fx + 0.006, cy = yb - 0.05, bail = () => add(0.012, 0.014, 0.012, M, fx, yb - 0.012, 0);
+  switch (A.forma) {
+    case 'perolas': add(0.03, 0.03, 0.03, 0xf8f4ea, px, yb - 0.02, 0); break;
+    case 'estrela': bail(); add(0.012, 0.07, 0.016, M, px, cy, 0); add(0.012, 0.016, 0.07, M, px, cy + 0.008, 0); add(0.012, 0.04, 0.04, M, px, cy, 0); break;
+    case 'coracao': bail(); add(0.012, 0.03, 0.03, P, px, cy + 0.008, -0.014); add(0.012, 0.03, 0.03, P, px, cy + 0.008, 0.014); add(0.012, 0.03, 0.036, P, px, cy - 0.012, 0); add(0.012, 0.014, 0.014, P, px, cy - 0.032, 0); add(0.008, 0.064, 0.07, M, px - 0.004, cy - 0.004, 0); break;
+    case 'bola': bail(); add(0.05, 0.05, 0.05, M, px + 0.02, cy - 0.004, 0); for (const [dy, dz] of [[0, 0], [0.016, 0.016], [-0.016, -0.016], [0.016, -0.016], [-0.016, 0.016]]) add(0.01, 0.012, 0.012, 0x5a4010, px + 0.046, cy - 0.004 + dy, dz); break;
+    case 'dez': bail(); add(0.012, 0.07, 0.056, M, px, cy - 0.006, 0); add(0.006, 0.04, 0.008, 0x151515, px + 0.009, cy - 0.006, -0.014); for (const dz of [0.004, 0.024]) add(0.006, 0.04, 0.006, 0x151515, px + 0.009, cy - 0.006, dz); for (const dy of [0.017, -0.017]) add(0.006, 0.006, 0.026, 0x151515, px + 0.009, cy - 0.006 + dy, 0.014); break;
+    case 'coroa': bail(); add(0.012, 0.03, 0.07, M, px, cy - 0.01, 0); for (const dz of [-0.03, 0, 0.03]) add(0.012, 0.024, 0.014, M, px, cy + 0.016, dz); add(0.008, 0.014, 0.014, P, px + 0.008, cy - 0.01, 0); break;
+    case 'leao': bail(); add(0.012, 0.08, 0.08, M, px, cy - 0.01, 0); add(0.012, 0.092, 0.06, M, px, cy - 0.01, 0); add(0.012, 0.06, 0.092, M, px, cy - 0.01, 0); add(0.008, 0.04, 0.04, 0xb8861a, px + 0.008, cy - 0.01, 0); for (const dz of [-0.008, 0.008]) add(0.006, 0.006, 0.006, 0x3a2a10, px + 0.013, cy - 0.004, dz); break;
+    case 'cubana': break;
+  }
+}
+// OS ÓCULOS no rosto: add(w, h, d, cor, x, y, z) no espaço do tronco (a cabeça de 1,36 a 1,88, a frente em x 0,24)
+function pecasOculos(A, M, add) {
+  const L = _hexAc(A.lente || '#141414'), Ar = A.aro ? _hexAc(A.aro) : M, xf = 0.252, yo = 1.652;
+  const hastes = (y) => { for (const s of [-1, 1]) { add(0.26, 0.018, 0.018, Ar, 0.122, y, s * 0.27); add(0.02, 0.03, 0.03, Ar, xf - 0.01, y, s * 0.262); } };
+  const lentes = (w, h, dz, dy) => { for (const s of [-1, 1]) add(0.014, h, w, L, xf + 0.008, yo + (dy || 0), s * (dz || 0.11)); };
+  const aroRet = (w, h, t, dz, dy) => { for (const s of [-1, 1]) { const zc = s * (dz || 0.11), yc = yo + (dy || 0); add(0.02, t, w + t, Ar, xf + 0.004, yc + h / 2, zc); add(0.02, t, w + t, Ar, xf + 0.004, yc - h / 2, zc); add(0.02, h, t, Ar, xf + 0.004, yc, zc - w / 2); add(0.02, h, t, Ar, xf + 0.004, yc, zc + w / 2); } };
+  switch (A.forma) {
+    case 'grau': lentes(0.15, 0.08); aroRet(0.15, 0.08, 0.012); add(0.02, 0.012, 0.07, Ar, xf + 0.004, yo + 0.02, 0); hastes(yo + 0.03); break;
+    case 'quadrado': lentes(0.16, 0.09); aroRet(0.16, 0.09, 0.024); add(0.022, 0.022, 0.06, Ar, xf + 0.004, yo + 0.03, 0); hastes(yo + 0.035); break;
+    case 'redondo': for (const s of [-1, 1]) { const zc = s * 0.105; add(0.014, 0.1, 0.07, L, xf + 0.008, yo, zc); add(0.014, 0.06, 0.12, L, xf + 0.008, yo, zc); add(0.02, 0.012, 0.07, Ar, xf + 0.004, yo + 0.055, zc); add(0.02, 0.012, 0.07, Ar, xf + 0.004, yo - 0.055, zc);
+      add(0.02, 0.06, 0.012, Ar, xf + 0.004, yo, zc - 0.064); add(0.02, 0.06, 0.012, Ar, xf + 0.004, yo, zc + 0.064); for (const [dy, dzz] of [[0.04, 0.05], [-0.04, 0.05], [0.04, -0.05], [-0.04, -0.05]]) add(0.02, 0.016, 0.016, Ar, xf + 0.004, yo + dy, zc + dzz); }
+      add(0.02, 0.012, 0.05, Ar, xf + 0.004, yo + 0.02, 0); hastes(yo + 0.03); break;
+    case 'aviador': for (const s of [-1, 1]) { const zc = s * 0.112; add(0.014, 0.07, 0.16, L, xf + 0.008, yo + 0.01, zc); add(0.014, 0.04, 0.12, L, xf + 0.008, yo - 0.044, zc + s * 0.012); add(0.02, 0.012, 0.17, Ar, xf + 0.004, yo + 0.05, zc); }
+      add(0.02, 0.01, 0.07, Ar, xf + 0.004, yo + 0.05, 0); add(0.02, 0.01, 0.05, Ar, xf + 0.004, yo + 0.02, 0); hastes(yo + 0.045); break;
+    case 'gatinho': lentes(0.15, 0.08); aroRet(0.15, 0.08, 0.02); for (const s of [-1, 1]) { add(0.022, 0.04, 0.04, Ar, xf + 0.004, yo + 0.055, s * 0.2); add(0.022, 0.02, 0.03, Ar, xf + 0.004, yo + 0.075, s * 0.215); } add(0.02, 0.02, 0.06, Ar, xf + 0.004, yo + 0.03, 0); hastes(yo + 0.04); break;
+    case 'hexagonal': for (const s of [-1, 1]) { const zc = s * 0.11; add(0.014, 0.09, 0.1, L, xf + 0.008, yo, zc); add(0.014, 0.05, 0.15, L, xf + 0.008, yo, zc); for (const [dy, dzz] of [[0.045, 0], [-0.045, 0]]) add(0.02, 0.012, 0.1, Ar, xf + 0.004, yo + dy, zc + dzz);
+      for (const sz of [-1, 1]) { add(0.02, 0.05, 0.012, Ar, xf + 0.004, yo, zc + sz * 0.076); add(0.02, 0.012, 0.03, Ar, xf + 0.004, yo + 0.034, zc + sz * 0.06); add(0.02, 0.012, 0.03, Ar, xf + 0.004, yo - 0.034, zc + sz * 0.06); } }
+      add(0.02, 0.012, 0.06, Ar, xf + 0.004, yo + 0.02, 0); hastes(yo + 0.03); break;
+    case 'esportivo': add(0.016, 0.085, 0.46, L, xf + 0.01, yo, 0); add(0.022, 0.016, 0.48, Ar, xf + 0.004, yo + 0.05, 0); add(0.024, 0.03, 0.03, Ar, xf + 0.006, yo - 0.03, 0); hastes(yo + 0.04); break;
+    case 'escudo': add(0.016, 0.11, 0.48, L, xf + 0.01, yo + 0.005, 0); add(0.022, 0.02, 0.5, Ar, xf + 0.004, yo + 0.07, 0); add(0.024, 0.04, 0.04, Ar, xf + 0.006, yo - 0.035, 0); hastes(yo + 0.05); break;
+    case 'luxo': lentes(0.19, 0.12, 0.118, -0.008); aroRet(0.19, 0.12, 0.03, 0.118, -0.008); add(0.022, 0.03, 0.05, Ar, xf + 0.004, yo + 0.035, 0); for (const s of [-1, 1]) add(0.024, 0.02, 0.02, 0xd9aa2b, xf + 0.006, yo + 0.05, s * 0.22); hastes(yo + 0.04); break;
+  }
+}
+// O RELÓGIO no pulso: add no espaço do braço (y = o centro do pulso), s = o lado de fora (−1 no braço esquerdo), larg/prof = o antebraço ali
+function pecasRelogio(A, M, add, y, s, larg, prof) {
+  const Pu = A.puls ? _hexAc(A.puls) : M, Mo = _hexAc(A.mostr || '#f4f2ec'), w = larg + 0.016, d = prof + 0.016, zf = s * (d / 2 + 0.006);
+  const fina = A.forma === 'minimal';
+  add(w, fina ? 0.03 : 0.042, d, Pu, 0, y, 0);                                               // a pulseira (a volta inteira)
+  if (!A.puls) for (const dy of [-0.012, 0.012]) add(w + 0.002, 0.004, d + 0.002, 0x8a8e96, 0, y + dy, 0);   // os elos do metal
+  const cx = A.forma === 'smart' || A.forma === 'digital' ? 0.075 : A.forma === 'esportivo' || A.forma === 'mergulho' || A.forma === 'crono' ? 0.08 : 0.07;
+  add(cx, cx, 0.016, M, 0, y, zf);                                                         // a caixa (do lado de fora do pulso)
+  add(cx - 0.016, cx - 0.016, 0.008, Mo, 0, y, zf + s * 0.01);                             // o mostrador
+  const fz = zf + s * 0.015, mk = (w2, h2, c, dx, dy) => add(w2, h2, 0.004, c, dx, y + dy, fz);
+  switch (A.forma) {
+    case 'digital': mk(0.04, 0.012, 0x2a3020, 0, 0.004); mk(0.03, 0.006, 0x2a3020, 0, -0.012); break;
+    case 'smart': mk(0.012, 0.012, 0x2ab8f8, -0.014, 0.01); mk(0.012, 0.012, 0xf2c230, 0.014, 0.01); mk(0.04, 0.008, 0x3fd06a, 0, -0.012); break;
+    case 'esportivo': case 'mergulho': { const B = _hexAc(A.aro || '#e8402f'); add(cx + 0.006, 0.01, 0.018, B, 0, y + cx / 2, zf); add(cx + 0.006, 0.01, 0.018, B, 0, y - cx / 2, zf); add(0.01, cx, 0.018, B, cx / 2, y, zf); add(0.01, cx, 0.018, B, -cx / 2, y, zf); mk(0.004, 0.024, 0xf4f4ec, 0, 0.01); mk(0.02, 0.004, 0xf4f4ec, 0.008, 0); break; }
+    case 'crono': for (const [dx, dy] of [[-0.016, 0.006], [0.016, 0.006], [0, -0.016]]) mk(0.014, 0.014, 0xd8d8d0, dx, dy); mk(0.004, 0.026, 0xe8402f, 0, 0.012); break;
+    case 'skeleton': for (const [dx, dy] of [[-0.01, 0.008], [0.012, -0.006], [-0.004, -0.014]]) mk(0.016, 0.016, 0xd9aa2b, dx, dy); mk(0.004, 0.022, 0xf4f4ec, 0, 0.01); break;
+    default: mk(0.004, 0.022, 0x1c1c22, 0, 0.01); mk(0.018, 0.004, 0x1c1c22, 0.008, 0); if (A.pedras) for (const [dx, dy] of [[0, 0.022], [0, -0.022], [0.022, 0], [-0.022, 0]]) mk(0.006, 0.006, 0xffffff, dx, dy);
+  }
+  add(0.01, 0.012, 0.012, M, cx / 2 + 0.004, y + 0.01, zf);                               // a coroa de dar corda
+}
 const LUGARES_TATUAGEM = [{ k: 'bd', nome: 'Braço direito' }, { k: 'be', nome: 'Braço esquerdo' }, { k: 'pd', nome: 'Perna direita' }, { k: 'pe', nome: 'Perna esquerda' }];
 // AS 30 TATUAGENS (as 10 últimas, de 7.6.0, são as FECHADAS: braço/perna fechados — fechada: true, ver voltaTatuagem): desenhos de traço (canvas) em centímetros, w x h cm. O preto e o cinza são tinta com transparência (a pele aparece
 //   por baixo, como tatuagem de verdade, em qualquer tom de pele). faixa: true = dá a volta no membro (desenho(g, larg, alt) em cm).
@@ -4391,6 +4570,255 @@ const TATUAGENS = [
     for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * W - 0.6, a = H * (0.22 + r() * 0.12); chama(x, W / n * 0.7, a, TINTA_C('#F5D44A', 0.95)); }
   } },
 ];
+// (8.0.32) AS 30 TATUAGENS DO ESTÚDIO DA CIDADE GRANDE (estiloMetro.js: só são vendidas lá; metro: true deixa de fora da Tati, na cidadezinha).
+//   Mais elaboradas: peças grandes e coloridas, com várias camadas (sombra, cor, traço e brilho), as faixas e as fechadas de manga inteira.
+//   Os pedaços comuns ficam em TatM (polígono, círculo, raios, pétalas, nuvem japonesa, onda japonesa, flor de cerejeira, estrela de brilho).
+const TatM = {
+  poly(g, pts, fill, tr) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (tr) TatDes.traco(g, tr); },
+  circ(g, x, y, r, fill, tr) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (tr) TatDes.traco(g, tr); },
+  raios(g, x, y, r0, r1, n, w, cor) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; g.beginPath(); g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); TatDes.traco(g, w, cor || TINTA_A(0.8)); } },
+  brilho(g, x, y, r) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.25 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fill(); },
+  pontilhado(g, x0, y0, w, h, n, cor, sem) { const r = sorteador(sem || 7); for (let i = 0; i < n; i++) { const x = x0 + r() * w, y = y0 + r() * h; g.beginPath(); g.arc(x, y, 0.12 + r() * 0.12, 0, Math.PI * 2); g.fillStyle = cor || TINTA_A(0.6); g.fill(); } },
+  sakura(g, x, y, r, cor) { for (let i = 0; i < 5; i++) { g.save(); g.translate(x, y); g.rotate(i / 5 * Math.PI * 2); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-r * 0.7, -r * 0.4, -r * 0.5, -r * 1.1, 0, -r); g.bezierCurveTo(r * 0.5, -r * 1.1, r * 0.7, -r * 0.4, 0, 0); g.fillStyle = TINTA_C(cor || '#F2A0B8', 0.9); g.fill(); TatDes.traco(g, r * 0.12); g.restore(); } TatM.circ(g, x, y, r * 0.22, TINTA_C('#F5D44A', 0.95)); },
+  nuvemJp(g, x, y, e, cor) { g.save(); g.translate(x, y); g.scale(e, e); g.beginPath(); g.moveTo(-5, 1); g.bezierCurveTo(-5.5, -1.5, -2.5, -2.4, -1.6, -0.8); g.bezierCurveTo(-1.2, -3.6, 2.6, -3.6, 2.4, -0.8); g.bezierCurveTo(3.6, -2, 6, -0.6, 5, 1); g.closePath();
+    g.fillStyle = cor ? TINTA_C(cor, 0.75) : TINTA_A(0.18); g.fill(); TatDes.traco(g, 0.3 / e); g.beginPath(); g.arc(-1.6, 0.2, 1.1, Math.PI * 1.1, Math.PI * 1.9); g.arc(2.4, 0.2, 1.1, Math.PI * 1.1, Math.PI * 1.9); TatDes.traco(g, 0.18 / e, TINTA_A(0.6)); g.restore(); },
+  ondaJp(g, x, y, r, cor) { for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(x, y, r * (1 - k * 0.24), Math.PI, Math.PI * 2); TatDes.traco(g, r * 0.07, k ? TINTA_A(0.7) : TINTA_A(0.95)); } g.beginPath(); g.arc(x, y, r, Math.PI, Math.PI * 2); g.lineTo(x + r, y + r * 0.2); g.lineTo(x - r, y + r * 0.2); g.closePath(); g.fillStyle = TINTA_C(cor || '#2A6AB8', 0.45); g.fill();
+    for (let k = 0; k < 5; k++) { const a = Math.PI + 0.3 + k * 0.6; TatM.circ(g, x + Math.cos(a) * r * 1.05, y + Math.sin(a) * r * 1.05, r * 0.08, 'rgba(255,255,255,0.85)', r * 0.03); } },
+  folhas(g, x, y, L, n, ang, cor) { for (let i = 0; i < n; i++) { const t = i / n, px = x + Math.cos(ang) * L * t, py = y + Math.sin(ang) * L * t; TatDes.folha(g, px, py, ang - 0.9, L * 0.22, cor); TatDes.folha(g, px, py, ang + 0.9, L * 0.22, cor); } g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(ang) * L, y + Math.sin(ang) * L); TatDes.traco(g, 0.25); },
+  gradiente(g, x0, y0, x1, y1, a, b) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; },
+};
+const TAT_METRO = [
+  { k: 'mt_leao', nome: 'Leão geométrico', preco: 2400, w: 16, h: 18, desenho(g) {
+    const P = [[8, 1], [12, 3], [14.5, 7], [15, 11], [12.5, 15.5], [8, 17.4], [3.5, 15.5], [1, 11], [1.5, 7], [4, 3]];
+    const fac = [['#B8661A', 0, 1, 9], ['#D88A2A', 1, 2, 9], ['#8A4A12', 2, 3, 4], ['#C87A22', 4, 5, 6], ['#8A4A12', 6, 7, 8], ['#D88A2A', 8, 9, 0]];
+    for (const [c, a, b, d] of fac) TatM.poly(g, [P[a], P[b], P[d]], TINTA_C(c, 0.85), 0.2);
+    TatM.poly(g, [[8, 4.5], [11, 6.5], [11.5, 10], [10, 13.5], [8, 14.5], [6, 13.5], [4.5, 10], [5, 6.5]], TINTA_C('#E8B060', 0.9), 0.3);   // o rosto
+    TatM.poly(g, [[8, 4.5], [11, 6.5], [8, 9]], TINTA_C('#F2C878', 0.9), 0.15); TatM.poly(g, [[8, 4.5], [5, 6.5], [8, 9]], TINTA_C('#D89848', 0.9), 0.15);
+    for (const s of [-1, 1]) { TatM.poly(g, [[8 + s * 1.2, 8.6], [8 + s * 2.6, 8.2], [8 + s * 2.2, 9.2]], TINTA_A(0.95)); TatM.circ(g, 8 + s * 1.9, 8.6, 0.18, TINTA_C('#F5D44A', 1)); }
+    TatM.poly(g, [[7, 10.4], [9, 10.4], [8, 11.6]], TINTA_A(0.95)); g.beginPath(); g.moveTo(8, 11.6); g.lineTo(8, 12.4); g.moveTo(6.8, 12.6); g.quadraticCurveTo(8, 13.4, 9.2, 12.6); TatDes.traco(g, 0.2);
+    TatM.raios(g, 8, 9.5, 8.2, 9.4, 20, 0.12, TINTA_A(0.5));
+  } },
+  { k: 'mt_lobo_lua', nome: 'Lobo e lua cheia', preco: 2600, w: 16, h: 20, desenho(g) {
+    TatM.circ(g, 8, 8, 7, TatM.gradiente(g, 1, 1, 15, 15, TINTA_C('#E8E4D0', 0.75), TINTA_C('#9AA8C8', 0.75)), 0.35);
+    for (const [x, y, r] of [[5.5, 6, 1.2], [10, 9, 0.8], [7.5, 11, 0.6], [11, 5, 0.5]]) TatM.circ(g, x, y, r, TINTA_A(0.18));
+    TatM.poly(g, [[3, 18], [4.4, 12], [5, 11.6], [5.4, 9.4], [6.2, 7.4], [6.6, 8.6], [7.4, 6.2], [7.6, 8.4], [9.2, 9.6], [9.6, 11.4], [8.8, 12.4], [9.8, 14.8], [10.6, 18]], TINTA_A(0.92));   // o lobo uivando
+    for (let i = 0; i < 4; i++) { const x = 1 + i * 4.4, h = 3 + (i % 2) * 2; TatM.poly(g, [[x, 19.6], [x + 1.6, 19.6 - h], [x + 3.2, 19.6]], TINTA_C('#1A3A2A', 0.9)); }   // os pinheiros
+    TatM.pontilhado(g, 0.5, 0.5, 15, 3, 20, TINTA_A(0.55), 3);
+  } },
+  { k: 'mt_tigre', nome: 'Tigre', preco: 2800, w: 15, h: 16, desenho(g) {
+    g.beginPath(); g.moveTo(7.5, 1); g.bezierCurveTo(13, 1, 15, 6, 14, 10); g.bezierCurveTo(13, 14, 10, 15.6, 7.5, 15.6); g.bezierCurveTo(5, 15.6, 2, 14, 1, 10); g.bezierCurveTo(0, 6, 2, 1, 7.5, 1); g.fillStyle = TINTA_C('#E8741A', 0.88); g.fill(); TatDes.traco(g, 0.35);
+    for (const s of [-1, 1]) { TatM.poly(g, [[7.5 + s * 4, 2.2], [7.5 + s * 6, 0.2], [7.5 + s * 6.2, 3.6]], TINTA_C('#E8741A', 0.88), 0.3); TatM.poly(g, [[7.5 + s * 4.6, 2.6], [7.5 + s * 5.7, 1.3], [7.5 + s * 5.8, 3.2]], TINTA_C('#F4E8D8', 0.9)); }
+    g.beginPath(); g.ellipse(7.5, 12, 4, 3.2, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#F4ECE0', 0.9); g.fill();   // o focinho claro
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(7.5 + s * (1.5 + i * 1.4), 2 + i * 0.6); g.quadraticCurveTo(7.5 + s * (2.5 + i * 1.4), 4 + i, 7.5 + s * (2 + i * 1.5), 6.5 + i * 0.8); TatDes.traco(g, 0.55, TINTA_A(0.9)); }   // as listras
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(7.5 + s * 2.6, 8, 1.1, 0.7, s * 0.3, 0, Math.PI * 2); g.fillStyle = TINTA_C('#9AD040', 0.95); g.fill(); TatDes.traco(g, 0.25); TatM.poly(g, [[7.5 + s * 2.6, 7.4], [7.5 + s * 2.8, 8], [7.5 + s * 2.6, 8.6], [7.5 + s * 2.4, 8]], TINTA_A(1)); }
+    TatM.poly(g, [[6.3, 10.2], [8.7, 10.2], [7.5, 11.6]], TINTA_C('#C86A6A', 0.95), 0.25); g.beginPath(); g.moveTo(7.5, 11.6); g.lineTo(7.5, 12.6); g.moveTo(5.4, 13.2); g.quadraticCurveTo(7.5, 14.4, 9.6, 13.2); TatDes.traco(g, 0.25);
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) TatM.circ(g, 7.5 + s * (2.4 + i * 0.6), 12.2 + (i % 2) * 0.5, 0.12, TINTA_A(0.9));
+  } },
+  { k: 'mt_aguia', nome: 'Águia de asas abertas', preco: 2700, w: 24, h: 14, desenho(g) {
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const x0 = 12 + s * (1.5 + i * 1.5), y0 = 5 + i * 0.3, L = 5 - i * 0.35; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + s * 1.2, y0 + L * 0.6, x0 + s * 0.4, y0 + L); g.lineTo(x0 - s * 0.9, y0 + L * 0.8); g.closePath(); g.fillStyle = i % 2 ? TINTA_C('#6A4422', 0.9) : TINTA_C('#8A5A2A', 0.9); g.fill(); TatDes.traco(g, 0.2); }
+    for (const s of [-1, 1]) TatM.poly(g, [[12, 6], [12 + s * 11.6, 1], [12 + s * 10, 4.6]], TINTA_C('#5A3A1A', 0.88), 0.3);
+    g.beginPath(); g.ellipse(12, 8.5, 2.2, 4, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#6A4422', 0.92); g.fill(); TatDes.traco(g, 0.3);
+    g.beginPath(); g.ellipse(12, 3.6, 1.8, 2, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#F4F0E6', 0.95); g.fill(); TatDes.traco(g, 0.3);   // a cabeça branca
+    TatM.poly(g, [[12.6, 3.6], [14.4, 4.2], [12.8, 5]], TINTA_C('#F5C42A', 1), 0.2); TatM.circ(g, 12.4, 3.1, 0.25, TINTA_A(1));
+    for (const s of [-1, 1]) TatM.poly(g, [[12 + s * 0.8, 12], [12 + s * 1.8, 13.8], [12 + s * 0.4, 13.2]], TINTA_C('#F5C42A', 1), 0.15);
+  } },
+  { k: 'mt_fenix', nome: 'Fênix', preco: 3400, w: 16, h: 24, desenho(g) {
+    const fogo = ['#C0301A', '#E8741A', '#F5D44A'];
+    for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(8, 9); g.bezierCurveTo(8 + s * (3 + k), 6 - k * 2, 8 + s * (7 - k), 2 + k, 8 + s * (7.6 - k * 1.5), 0.6 + k * 2); g.bezierCurveTo(8 + s * (5 - k), 6, 8 + s * (3.4 - k * 0.6), 9 + k, 8, 12); g.closePath(); g.fillStyle = TINTA_C(fogo[k], 0.85); g.fill(); TatDes.traco(g, 0.22); }
+    for (let i = 0; i < 5; i++) { const s = i - 2; g.beginPath(); g.moveTo(8, 12); g.bezierCurveTo(8 + s * 1.2, 16, 8 + s * 2.4, 19, 8 + s * 1.6, 23.4); g.lineTo(8 + s * 1.2 + 0.4, 22); g.bezierCurveTo(8 + s * 1.2, 18, 8 + s * 0.6, 15, 8, 12); g.fillStyle = TINTA_C(fogo[Math.abs(s) % 3], 0.88); g.fill(); TatDes.traco(g, 0.2); }
+    g.beginPath(); g.ellipse(8, 9.5, 1.4, 3, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#E8741A', 0.95); g.fill(); TatDes.traco(g, 0.3);
+    g.beginPath(); g.moveTo(8, 6.8); g.quadraticCurveTo(9.6, 4.4, 8.6, 3); g.quadraticCurveTo(7.4, 3.6, 7.6, 5.4); TatDes.traco(g, 0.6, TINTA_C('#C0301A', 1)); TatM.poly(g, [[8.6, 3], [10, 3.2], [8.9, 3.7]], TINTA_C('#F5D44A', 1), 0.15);
+    for (const [x, y] of [[3, 4], [13, 6], [5, 15], [11.5, 16]]) TatM.brilho(g, x, y, 0.6);
+  } },
+  { k: 'mt_koi_yinyang', nome: 'Carpas yin-yang', preco: 2900, w: 16, h: 16, desenho(g) {
+    TatM.circ(g, 8, 8, 7.6, TINTA_C('#2A6AB8', 0.4), 0.35);
+    for (const [s, cor] of [[1, '#E8741A'], [-1, '#F4F0E6']]) { g.save(); g.translate(8, 8); g.rotate(s > 0 ? 0 : Math.PI);
+      g.beginPath(); g.moveTo(0, -5.6); g.bezierCurveTo(4.2, -5.6, 5.6, -1, 3.4, 1.6); g.bezierCurveTo(2.2, 3.2, -0.6, 3, -1.4, 5.6); g.lineTo(-2.6, 6.6); g.lineTo(-0.8, 6.8); g.bezierCurveTo(0.6, 4, 3.6, 4, 4.6, 1); g.bezierCurveTo(6.2, -3.6, 2.6, -6.6, 0, -5.6); g.fillStyle = TINTA_C(cor, 0.92); g.fill(); TatDes.traco(g, 0.3);
+      for (const [x, y, r] of [[2, -3.6, 0.8], [3.4, -1, 0.6], [1, -1.8, 0.5]]) TatM.circ(g, x, y, r, TINTA_C(s > 0 ? '#C0301A' : '#1A1A1A', 0.8)); TatM.circ(g, 1.6, -4.8, 0.3, TINTA_A(1)); g.restore(); }
+    for (let i = 0; i < 6; i++) TatM.circ(g, 3 + i * 2, 15.2 - (i % 2) * 0.4, 0.3, null, 0.12);
+  } },
+  { k: 'mt_dragao', nome: 'Dragão oriental', preco: 3800, w: 14, h: 28, desenho(g) {
+    TatDes.cobra(g, [[3, 27], [10, 23], [4, 18], [10, 13], [5, 8.4], [7, 6]], 2.6, '#2A8A4A');
+    for (const [x, y, s] of [[9, 23, 1], [4.6, 17.5, -1], [9.4, 12.6, 1]]) { for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * (1.6 + k * 0.3), y + 0.8 + k * 0.5); TatDes.traco(g, 0.3); } }   // as garras
+    for (let i = 0; i < 9; i++) { const y = 26 - i * 2.4, x = [3.6, 8, 10, 6.4, 4.6, 8, 9.6, 6.4, 5.4][i]; TatM.poly(g, [[x, y], [x + 0.6, y - 1.2], [x + 1.1, y]], TINTA_C('#C0301A', 0.9), 0.15); }   // a crista
+    g.beginPath(); g.moveTo(5.4, 7); g.bezierCurveTo(4.6, 3.6, 7.4, 1.2, 11.6, 2.2); g.lineTo(12.4, 3.8); g.lineTo(10, 4.2); g.lineTo(11.8, 5.2); g.bezierCurveTo(10, 6.8, 7.4, 7.8, 5.4, 7); g.fillStyle = TINTA_C('#2A8A4A', 0.92); g.fill(); TatDes.traco(g, 0.3);   // a cabeça
+    TatM.circ(g, 8.6, 3.4, 0.45, TINTA_C('#F5D44A', 1), 0.15); TatM.circ(g, 8.7, 3.4, 0.16, TINTA_A(1));
+    for (const s of [0, 1]) { g.beginPath(); g.moveTo(10.8, 4.4 + s * 0.6); g.bezierCurveTo(13, 6 + s, 12.4, 9 + s, 13.6, 11 + s * 2); TatDes.traco(g, 0.22, TINTA_C('#F5D44A', 0.95)); }   // os bigodes
+    for (const s of [0, 1]) { g.beginPath(); g.moveTo(6.6 + s, 2.6); g.quadraticCurveTo(5.4 + s, 0.6, 3.6 + s * 2, 0.4); TatDes.traco(g, 0.35, TINTA_C('#F4F0E6', 0.95)); }   // os chifres
+  } },
+  { k: 'mt_catrina', nome: 'Caveira mexicana', preco: 3000, w: 13, h: 15, desenho(g) {
+    g.beginPath(); g.moveTo(1.4, 6.4); g.bezierCurveTo(0.6, -0.6, 12.4, -0.6, 11.6, 6.4); g.bezierCurveTo(11.4, 9, 10, 9.6, 9.6, 11); g.lineTo(9.2, 13.6); g.lineTo(3.8, 13.6); g.lineTo(3.4, 11); g.bezierCurveTo(3, 9.6, 1.6, 9, 1.4, 6.4); g.closePath(); g.fillStyle = TINTA_C('#F4F0E6', 0.92); g.fill(); TatDes.traco(g, 0.35);
+    for (const s of [-1, 1]) { TatM.circ(g, 6.5 + s * 2.3, 7, 1.6, TINTA_A(0.95)); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; TatM.circ(g, 6.5 + s * 2.3 + Math.cos(a) * 2.1, 7 + Math.sin(a) * 2.1, 0.32, TINTA_C(['#E84A8A', '#2AB8C8'][i % 2], 0.95)); } TatM.circ(g, 6.5 + s * 2.3, 7, 0.4, TINTA_C('#F5D44A', 1)); }
+    TatM.poly(g, [[6.5, 8.6], [5.8, 10], [7.2, 10]], TINTA_A(0.95)); g.beginPath(); g.moveTo(4.4, 11.6); g.lineTo(8.6, 11.6); TatDes.traco(g, 0.25); for (let i = 0; i <= 6; i++) { g.beginPath(); g.moveTo(4.4 + i * 0.7, 11); g.lineTo(4.4 + i * 0.7, 12.4); TatDes.traco(g, 0.15); }
+    for (const [x, y, c] of [[3.8, 2.6, '#E84A8A'], [6.5, 1.8, '#F5D44A'], [9.2, 2.6, '#9A4AE8']]) { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; TatM.circ(g, x + Math.cos(a) * 0.55, y + Math.sin(a) * 0.55, 0.4, TINTA_C(c, 0.9), 0.08); } TatM.circ(g, x, y, 0.3, TINTA_A(0.9)); }
+    for (const s of [-1, 1]) TatDes.folha(g, 6.5 + s * 3.6, 3.4, s > 0 ? -0.4 : Math.PI + 0.4, 1.8, '#2A8A4A');
+    g.beginPath(); g.moveTo(6.5, 13.6); g.lineTo(6.5, 14.8); TatDes.traco(g, 0.2);
+  } },
+  { k: 'mt_rosa_ventos', nome: 'Rosa dos ventos com mapa', preco: 2500, w: 17, h: 17, desenho(g) {
+    TatM.circ(g, 8.5, 8.5, 8, TINTA_C('#D8C8A0', 0.35), 0.3); TatM.circ(g, 8.5, 8.5, 7.2, null, 0.15);
+    g.beginPath(); for (let i = 0; i < 6; i++) { g.moveTo(1, 3 + i * 2.2); g.bezierCurveTo(5, 2 + i * 2.2, 11, 5 + i * 2.2, 16, 3.4 + i * 2.2); } TatDes.traco(g, 0.08, TINTA_A(0.35));
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 - Math.PI / 2, L = i % 2 ? 4.4 : 7, w = i % 2 ? 0.8 : 1.2, p = [8.5 + Math.cos(a) * L, 8.5 + Math.sin(a) * L], l = [8.5 + Math.cos(a - Math.PI / 2) * w, 8.5 + Math.sin(a - Math.PI / 2) * w], r = [8.5 + Math.cos(a + Math.PI / 2) * w, 8.5 + Math.sin(a + Math.PI / 2) * w];
+      TatM.poly(g, [[8.5, 8.5], l, p], TINTA_C(i % 2 ? '#2A4A7A' : '#B8302A', 0.9), 0.15); TatM.poly(g, [[8.5, 8.5], p, r], TINTA_C(i % 2 ? '#4A7AB8' : '#E8603A', 0.9), 0.15); }
+    TatM.circ(g, 8.5, 8.5, 0.8, TINTA_C('#F5D44A', 1), 0.2); TatM.poly(g, [[8.5, 0.2], [8, 1.2], [9, 1.2]], TINTA_A(1));
+  } },
+  { k: 'mt_relogio_bolso', nome: 'Relógio de bolso e corrente', preco: 2300, w: 14, h: 22, desenho(g) {
+    g.beginPath(); for (let i = 0; i < 14; i++) { const t = i / 13, x = 2 + Math.sin(t * 5) * 1.5 + t * 4, y = 1 + t * 7; g.moveTo(x + 0.45, y); g.ellipse(x, y, 0.45, 0.3, t, 0, Math.PI * 2); } TatDes.traco(g, 0.15, TINTA_C('#C89A2A', 1));   // a corrente
+    TatM.circ(g, 7, 14, 6.4, TINTA_C('#C89A2A', 0.85), 0.35); TatM.circ(g, 7, 14, 5.4, TINTA_C('#F4F0E6', 0.92), 0.25); TatM.circ(g, 7, 7.2, 0.8, TINTA_C('#C89A2A', 0.9), 0.2);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.beginPath(); g.moveTo(7 + Math.cos(a) * 4.4, 14 + Math.sin(a) * 4.4); g.lineTo(7 + Math.cos(a) * 5, 14 + Math.sin(a) * 5); TatDes.traco(g, i % 3 ? 0.12 : 0.3); }
+    g.beginPath(); g.moveTo(7, 14); g.lineTo(7, 10.2); g.moveTo(7, 14); g.lineTo(9.6, 15.4); TatDes.traco(g, 0.3); TatM.circ(g, 7, 14, 0.35, TINTA_A(1));
+    TatDes.rosa(g, 11.6, 19.4, 2.2, '#B3202A'); TatDes.folha(g, 9.6, 20.4, 2.6, 2.4, '#2A6A3A'); TatDes.folha(g, 13, 17.4, -0.6, 2.2, '#2A6A3A');
+  } },
+  { k: 'mt_lotus_mandala', nome: 'Lótus e mandala', preco: 2600, w: 17, h: 15, desenho(g) {
+    for (let k = 0; k < 3; k++) { const r = 7 - k * 1.6; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + k * 0.2; g.beginPath(); g.arc(8.5 + Math.cos(a) * r, 7 + Math.sin(a) * r * 0.9, 0.5 - k * 0.1, 0, Math.PI * 2); TatDes.traco(g, 0.1, TINTA_A(0.6)); } }
+    TatM.circ(g, 8.5, 7, 6, null, 0.12); TatM.pontilhado(g, 3, 1.5, 11, 11, 70, TINTA_A(0.35), 21);
+    const pet = (a, L, w, cor) => { g.save(); g.translate(8.5, 11.5); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-w, -L * 0.4, -w * 0.6, -L * 0.9, 0, -L); g.bezierCurveTo(w * 0.6, -L * 0.9, w, -L * 0.4, 0, 0); g.fillStyle = TINTA_C(cor, 0.88); g.fill(); TatDes.traco(g, 0.22); g.restore(); };
+    for (const [a, L, w] of [[-1.2, 5, 1.6], [1.2, 5, 1.6], [-0.7, 6, 1.8], [0.7, 6, 1.8]]) pet(a, L, w, '#C85A9A'); for (const [a, L, w] of [[-0.3, 7, 2], [0.3, 7, 2], [0, 7.6, 2.1]]) pet(a, L, w, '#E88AC0');
+    g.beginPath(); g.moveTo(2, 12.4); g.quadraticCurveTo(8.5, 15.4, 15, 12.4); TatDes.traco(g, 0.3, TINTA_C('#2A8A6A', 1));
+  } },
+  { k: 'mt_olho', nome: 'Olho que tudo vê', preco: 2200, w: 15, h: 15, desenho(g) {
+    TatM.raios(g, 7.5, 8.5, 5, 7.4, 28, 0.14, TINTA_A(0.6));
+    TatM.poly(g, [[7.5, 1.4], [14, 13.4], [1, 13.4]], TINTA_C('#C89A2A', 0.3), 0.4); TatM.poly(g, [[7.5, 3.4], [12.4, 12.4], [2.6, 12.4]], null, 0.15);
+    g.beginPath(); g.moveTo(3.6, 9.4); g.quadraticCurveTo(7.5, 5.4, 11.4, 9.4); g.quadraticCurveTo(7.5, 13.4, 3.6, 9.4); g.fillStyle = TINTA_C('#F4F0E6', 0.92); g.fill(); TatDes.traco(g, 0.3);
+    TatM.circ(g, 7.5, 9.4, 1.8, TINTA_C('#2A8AB8', 0.95), 0.2); TatM.circ(g, 7.5, 9.4, 0.8, TINTA_A(1)); TatM.circ(g, 8, 8.9, 0.3, 'rgba(255,255,255,0.95)');
+    for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(4.6 + i * 1.5, 7.4 - Math.sin(i / 4 * Math.PI) * 0.3); g.lineTo(4.3 + i * 1.6, 6.4 - Math.sin(i / 4 * Math.PI) * 0.5); TatDes.traco(g, 0.12); }
+  } },
+  { k: 'mt_beijaflor', nome: 'Beija-flor e hibiscos', preco: 2700, w: 18, h: 16, desenho(g) {
+    for (const [x, y, r] of [[13, 11, 3], [16, 7, 2]]) { for (let i = 0; i < 5; i++) { g.save(); g.translate(x, y); g.rotate(i / 5 * Math.PI * 2); g.beginPath(); g.ellipse(0, -r * 0.6, r * 0.5, r * 0.7, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#E83A5A', 0.85); g.fill(); TatDes.traco(g, 0.18); g.restore(); } g.beginPath(); g.moveTo(x, y); g.lineTo(x - r * 0.9, y - r * 0.9); TatDes.traco(g, 0.2, TINTA_C('#F5D44A', 1)); }
+    TatDes.folha(g, 10, 13.6, 2.6, 3, '#2A8A4A'); TatDes.folha(g, 14, 14.4, 0.4, 2.8, '#2A8A4A');
+    g.beginPath(); g.ellipse(6, 6.6, 3, 1.4, -0.5, 0, Math.PI * 2); g.fillStyle = TatM.gradiente(g, 3, 8, 9, 4, TINTA_C('#2AB87A', 0.92), TINTA_C('#2A6AB8', 0.92)); g.fill(); TatDes.traco(g, 0.28);
+    TatM.circ(g, 8.6, 4.8, 1.2, TINTA_C('#2AB87A', 0.95), 0.25); TatM.circ(g, 9, 4.5, 0.25, TINTA_A(1)); g.beginPath(); g.moveTo(9.7, 5); g.lineTo(13.6, 6.4); TatDes.traco(g, 0.2);
+    for (const s of [0, 1]) { g.beginPath(); g.moveTo(5.6, 5.6); g.bezierCurveTo(4 + s * 2, 1 - s, 1 + s * 3, 0.4 + s * 0.6, 0.6 + s * 2.6, 2 + s); g.bezierCurveTo(3, 3.4, 4.4, 4.6, 5.6, 5.6); g.fillStyle = TINTA_C(s ? '#7ACAE8' : '#4A9AC8', 0.85); g.fill(); TatDes.traco(g, 0.2); }
+    TatM.poly(g, [[3.4, 8.2], [0.6, 11.2], [1.8, 8.4], [0.4, 9.2]], TINTA_C('#2A6AB8', 0.9), 0.2);
+  } },
+  { k: 'mt_polvo', nome: 'Polvo', preco: 2500, w: 16, h: 20, desenho(g) {
+    g.beginPath(); g.ellipse(8, 5.6, 4.4, 5, 0, 0, Math.PI * 2); g.fillStyle = TatM.gradiente(g, 4, 1, 12, 10, TINTA_C('#C84A6A', 0.9), TINTA_C('#8A2A5A', 0.9)); g.fill(); TatDes.traco(g, 0.35);
+    for (let i = 0; i < 8; i++) { const x0 = 4.6 + i, s = i < 4 ? -1 : 1, pts = [[x0, 9], [x0 + s * (1 + (i % 3)), 13], [x0 - s * (0.4 + i % 2), 16], [x0 + s * (2 + i % 3), 19.4]]; TatDes.curva(g, pts); TatDes.traco(g, 1.1); TatDes.curva(g, pts); TatDes.traco(g, 0.8, TINTA_C('#B84A6A', 0.95));
+      const P = TatDes.pontosCurva(pts, 3); for (let q = 1; q < P.length; q += 2) TatM.circ(g, P[q][0] + 0.3, P[q][1], 0.2, TINTA_C('#F2C8C8', 0.95)); }
+    for (const s of [-1, 1]) { TatM.circ(g, 8 + s * 1.8, 6.6, 0.9, TINTA_C('#F5D44A', 0.95), 0.2); g.beginPath(); g.rect(8 + s * 1.8 - 0.6, 6.4, 1.2, 0.35); g.fillStyle = TINTA_A(1); g.fill(); }
+    for (const [x, y] of [[6, 3], [9.6, 2.4], [10.6, 4.4]]) TatM.circ(g, x, y, 0.4, TINTA_A(0.35));
+  } },
+  { k: 'mt_coroa_joias', nome: 'Coroa cravejada', preco: 3200, w: 16, h: 13, desenho(g) {
+    TatM.poly(g, [[1.4, 11], [1, 3], [4.4, 7], [8, 1], [11.6, 7], [15, 3], [14.6, 11]], TatM.gradiente(g, 0, 1, 0, 11, TINTA_C('#F5D44A', 0.95), TINTA_C('#B8861A', 0.95)), 0.4);
+    g.beginPath(); g.rect(1.2, 9.4, 13.6, 2.4); g.fillStyle = TINTA_C('#A87A1A', 0.95); g.fill(); TatDes.traco(g, 0.3);
+    for (const [x, y, c] of [[4, 10.6, '#B3202A'], [8, 10.6, '#2A6AB8'], [12, 10.6, '#2A9A4A'], [8, 5.6, '#B3202A']]) { TatM.poly(g, [[x, y - 0.8], [x + 0.8, y], [x, y + 0.8], [x - 0.8, y]], TINTA_C(c, 1), 0.15); TatM.brilho(g, x - 0.2, y - 0.3, 0.3); }
+    for (const [x, y] of [[1, 3], [8, 1], [15, 3]]) TatM.circ(g, x, y, 0.6, TINTA_C('#F4F0E6', 1), 0.15);
+    for (const s of [-1, 1]) TatM.folhas(g, 8 - s * 0.5, 12.6, 6, 4, s > 0 ? Math.PI + 0.1 : -0.1, '#2A8A4A');
+  } },
+  { k: 'mt_trofeu', nome: 'Taça com louros', preco: 3000, w: 17, h: 19, desenho(g) {
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const a = Math.PI / 2 + s * (0.5 + i * 0.32), x = 8.5 + Math.cos(a) * 7.6, y = 10 + Math.sin(a) * 7.6; TatDes.folha(g, x, y, a + s * 1.6, 2, '#2A8A4A'); }
+    g.beginPath(); g.moveTo(4.6, 2); g.lineTo(12.4, 2); g.bezierCurveTo(12.4, 7, 11, 10, 8.5, 10.6); g.bezierCurveTo(6, 10, 4.6, 7, 4.6, 2); g.fillStyle = TatM.gradiente(g, 4, 2, 13, 10, TINTA_C('#F5D44A', 0.95), TINTA_C('#B8861A', 0.95)); g.fill(); TatDes.traco(g, 0.35);
+    for (const s of [-1, 1]) { g.beginPath(); g.arc(8.5 + s * 4.4, 4.4, 1.6, s > 0 ? -1.4 : Math.PI - 1.7, s > 0 ? 1.7 : Math.PI + 1.4); TatDes.traco(g, 0.4, TINTA_C('#C89A2A', 1)); }
+    g.beginPath(); g.rect(7.8, 10.6, 1.4, 2.6); g.rect(5.8, 13.2, 5.4, 1.4); g.rect(5, 14.6, 7, 1.8); g.fillStyle = TINTA_C('#8A5A1A', 0.95); g.fill(); TatDes.traco(g, 0.25);
+    TatDes.estrela(g, 8.5, 5.4, 1.6, 0.7, 5, -Math.PI / 2); g.fillStyle = TINTA_C('#F4F0E6', 0.95); g.fill(); TatDes.traco(g, 0.15);
+    for (const [x, y] of [[3, 1.4], [14, 1.4], [8.5, 0.4]]) TatM.brilho(g, x, y, 0.7);
+  } },
+  { k: 'mt_chuteira_asas', nome: 'Chuteira alada', preco: 2600, w: 20, h: 12, desenho(g) {
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(8, 5); g.quadraticCurveTo(5 - i * 0.6, 1 - i * 0.1, 1.6 - i * 0.2, 1 + i * 1.2); g.quadraticCurveTo(4 - i * 0.3, 3 + i * 0.6, 8, 6); g.fillStyle = TINTA_C(i % 2 ? '#F4F0E6' : '#D8E0E8', 0.9); g.fill(); TatDes.traco(g, 0.2); }
+    g.beginPath(); g.moveTo(7, 3); g.lineTo(11, 2.6); g.lineTo(12.4, 6); g.bezierCurveTo(15, 6.4, 18.6, 7, 19, 8.6); g.lineTo(19, 9.6); g.lineTo(7, 9.6); g.closePath(); g.fillStyle = TatM.gradiente(g, 7, 3, 19, 10, TINTA_C('#E8402F', 0.92), TINTA_C('#F5D44A', 0.92)); g.fill(); TatDes.traco(g, 0.35);
+    g.beginPath(); g.rect(7, 9.6, 12, 0.8); g.fillStyle = TINTA_A(0.9); g.fill(); for (let i = 0; i < 5; i++) { g.beginPath(); g.rect(8 + i * 2.4, 10.4, 0.6, 0.9); g.fill(); }
+    for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(10 + i * 0.7, 4 + i * 0.4); g.lineTo(11.4 + i * 0.7, 3.8 + i * 0.4); TatDes.traco(g, 0.18, '#f4f0e6'); }
+    g.beginPath(); g.moveTo(12, 8.6); g.quadraticCurveTo(15, 7, 18.4, 8.2); TatDes.traco(g, 0.3, TINTA_C('#F4F0E6', 1));
+  } },
+  { k: 'mt_escudo_asas', nome: 'Escudo alado', preco: 2800, w: 22, h: 16, desenho(g) {
+    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(11 + s * 3, 6 + i); g.quadraticCurveTo(11 + s * (7 + i), 1 + i * 1.4, 11 + s * (10.6 - i * 0.8), 2 + i * 2.2); g.quadraticCurveTo(11 + s * (6 + i * 0.4), 5 + i * 1.6, 11 + s * 3, 8 + i); g.fillStyle = TINTA_C(i % 2 ? '#C8D0D8' : '#F4F0E6', 0.88); g.fill(); TatDes.traco(g, 0.2); }
+    g.beginPath(); g.moveTo(6.6, 2); g.lineTo(15.4, 2); g.lineTo(15.4, 8); g.bezierCurveTo(15.4, 12, 13, 14, 11, 15.4); g.bezierCurveTo(9, 14, 6.6, 12, 6.6, 8); g.closePath(); g.fillStyle = TINTA_C('#2A4A9A', 0.92); g.fill(); TatDes.traco(g, 0.4);
+    g.beginPath(); g.moveTo(7.6, 3); g.lineTo(14.4, 3); g.lineTo(14.4, 8); g.bezierCurveTo(14.4, 11.4, 12.4, 13, 11, 14.2); g.bezierCurveTo(9.6, 13, 7.6, 11.4, 7.6, 8); g.closePath(); TatDes.traco(g, 0.18, TINTA_C('#F5D44A', 1));
+    g.beginPath(); g.rect(10.3, 3, 1.4, 11); g.fillStyle = TINTA_C('#F4F0E6', 0.9); g.fill();
+    for (const [x, y] of [[9, 5.4], [13, 5.4], [11, 1]]) { TatDes.estrela(g, x, y, 0.9, 0.4, 5, -Math.PI / 2); g.fillStyle = TINTA_C('#F5D44A', 1); g.fill(); TatDes.traco(g, 0.12); }
+  } },
+  { k: 'mt_cartas', nome: 'Ás, rei e os dados', preco: 2200, w: 18, h: 15, desenho(g) {
+    for (const [x, rot, nai] of [[3, -0.3, 'A'], [7.6, 0.15, 'K']]) { g.save(); g.translate(x + 3, 7); g.rotate(rot); g.beginPath(); g.rect(-3, -5, 6, 9); g.fillStyle = TINTA_C('#F4F0E6', 0.95); g.fill(); TatDes.traco(g, 0.3); g.font = 'bold 2.4px monospace'; g.fillStyle = nai === 'A' ? TINTA_A(1) : TINTA_C('#B3202A', 1); g.fillText(nai, -2.6, -2.6);
+      if (nai === 'A') { g.beginPath(); g.moveTo(0, -2); g.bezierCurveTo(2.2, 0, 1.6, 2, 0, 1); g.bezierCurveTo(-1.6, 2, -2.2, 0, 0, -2); g.fillStyle = TINTA_A(1); g.fill(); g.beginPath(); g.moveTo(0, 0.6); g.lineTo(0.5, 2.4); g.lineTo(-0.5, 2.4); g.fill(); }
+      else { TatM.poly(g, [[-1.6, 1.6], [-1.8, -1.2], [-0.8, 0], [0, -1.8], [0.8, 0], [1.8, -1.2], [1.6, 1.6]], TINTA_C('#F5D44A', 1), 0.15); } g.restore(); }
+    for (const [x, y, n] of [[14.4, 4, 5], [15.4, 10.6, 3]]) { g.beginPath(); g.rect(x - 1.8, y - 1.8, 3.6, 3.6); g.fillStyle = TINTA_C('#B3202A', 0.92); g.fill(); TatDes.traco(g, 0.25); const P = n === 5 ? [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]] : [[-1, -1], [0, 0], [1, 1]]; for (const [dx, dy] of P) TatM.circ(g, x + dx * 0.9, y + dy * 0.9, 0.32, 'rgba(255,255,255,0.95)'); }
+  } },
+  { k: 'mt_arvore_vida', nome: 'Árvore da vida', preco: 2700, w: 16, h: 18, desenho(g) {
+    TatM.circ(g, 8, 9, 7.6, null, 0.35); TatM.circ(g, 8, 9, 7.1, null, 0.12);
+    g.beginPath(); g.moveTo(7, 16.4); g.bezierCurveTo(7.4, 13, 6.6, 11, 7.6, 8); g.lineTo(8.4, 8); g.bezierCurveTo(9.4, 11, 8.6, 13, 9, 16.4); g.closePath(); g.fillStyle = TINTA_C('#6A4422', 0.92); g.fill(); TatDes.traco(g, 0.25);
+    for (const [a, L] of [[-2.4, 4.6], [-1.9, 5.4], [-1.25, 5.6], [-0.7, 5.2], [-3.0, 4]]) { g.beginPath(); g.moveTo(8, 8.4); g.quadraticCurveTo(8 + Math.cos(a) * L * 0.5, 8.4 + Math.sin(a) * L * 0.3, 8 + Math.cos(a) * L, 8.4 + Math.sin(a) * L); TatDes.traco(g, 0.4, TINTA_C('#6A4422', 1)); }
+    const r = sorteador(41); for (let i = 0; i < 46; i++) { const a = -Math.PI + r() * Math.PI, d = 2 + r() * 4.6; TatM.circ(g, 8 + Math.cos(a) * d, 7.4 + Math.sin(a) * d * 0.9, 0.55, TINTA_C(['#2A8A4A', '#4AAA5A', '#7ACA6A'][i % 3], 0.88), 0.08); }
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(8, 16); g.quadraticCurveTo(8 + (i - 2.5) * 1.6, 16.4, 8 + (i - 2.5) * 2.4, 16.2 - (i % 2) * 0.4); TatDes.traco(g, 0.2, TINTA_C('#6A4422', 1)); }
+  } },
+  { k: 'mt_montanhas', nome: 'Montanhas e sol (pontilhismo)', preco: 2100, w: 16, h: 16, desenho(g) {
+    TatM.circ(g, 8, 8, 7.6, null, 0.4); g.save(); g.beginPath(); g.arc(8, 8, 7.4, 0, Math.PI * 2); g.clip();
+    TatM.circ(g, 8, 6, 2.6, TINTA_C('#E8741A', 0.85)); TatM.raios(g, 8, 6, 3.2, 4.4, 14, 0.15, TINTA_C('#E8741A', 0.9));
+    TatM.poly(g, [[0, 15], [4.4, 7.6], [7, 11], [10.4, 5.4], [16, 15]], TINTA_A(0.2), 0.3); TatM.poly(g, [[10.4, 5.4], [9.2, 7.4], [10.4, 7], [11.4, 7.6]], 'rgba(255,255,255,0.9)'); TatM.poly(g, [[4.4, 7.6], [3.6, 9], [4.6, 8.8], [5.2, 9]], 'rgba(255,255,255,0.9)');
+    TatM.pontilhado(g, 0, 9, 16, 7, 160, TINTA_A(0.65), 13); for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(1, 13.4 + i * 0.6); g.lineTo(15, 13.4 + i * 0.6); TatDes.traco(g, 0.1, TINTA_A(0.6)); }
+    g.restore();
+  } },
+  { k: 'mt_astronauta', nome: 'Astronauta e planetas', preco: 3100, w: 17, h: 20, desenho(g) {
+    TatM.pontilhado(g, 0, 0, 17, 20, 30, 'rgba(255,255,255,0.8)', 31); for (const [x, y] of [[2, 3], [15, 6], [3, 17]]) TatM.brilho(g, x, y, 0.6);
+    TatM.circ(g, 13.6, 3.6, 2.4, TINTA_C('#E8741A', 0.88), 0.25); g.beginPath(); g.ellipse(13.6, 3.6, 3.8, 0.9, -0.3, 0, Math.PI * 2); TatDes.traco(g, 0.25, TINTA_C('#F5D44A', 1)); TatM.circ(g, 2.6, 9.4, 1.4, TINTA_C('#4A7AC8', 0.9), 0.2);
+    g.beginPath(); g.rect(5.6, 9.6, 6, 6.4); g.fillStyle = TINTA_C('#F4F0E6', 0.95); g.fill(); TatDes.traco(g, 0.3);   // o corpo
+    g.beginPath(); g.rect(4, 10, 1.8, 4.6); g.rect(11.2, 10, 1.8, 4.6); g.rect(6, 16, 2, 3.2); g.rect(9.2, 16, 2, 3.2); g.fillStyle = TINTA_C('#E8E4DC', 0.95); g.fill(); TatDes.traco(g, 0.25);
+    TatM.circ(g, 8.6, 6.6, 3.4, TINTA_C('#F4F0E6', 0.95), 0.3); g.beginPath(); g.ellipse(8.8, 6.6, 2.4, 1.8, 0, 0, Math.PI * 2); g.fillStyle = TatM.gradiente(g, 6, 5, 11, 8, TINTA_C('#2A3A6A', 0.95), TINTA_C('#9A4AC8', 0.95)); g.fill(); TatDes.traco(g, 0.2); TatM.brilho(g, 9.6, 5.8, 0.5);
+    g.beginPath(); g.rect(7, 11, 3.2, 1.8); g.fillStyle = TINTA_C('#3A6AB8', 0.9); g.fill(); for (const [x, c] of [[7.6, '#E8402F'], [8.6, '#F5D44A'], [9.6, '#3FA36A']]) TatM.circ(g, x, 12, 0.3, TINTA_C(c, 1));
+    g.beginPath(); g.moveTo(5.6, 13); g.bezierCurveTo(2, 15, 1.4, 19, 4, 19.6); TatDes.traco(g, 0.25);   // o cabo de segurança
+  } },
+  { k: 'mt_f_ondas_jp', nome: 'Faixa de ondas japonesas', preco: 3200, faixa: true, desenho(g, W, H) {
+    const n = Math.max(4, Math.round(W / 7)); for (let i = 0; i < n; i++) TatM.ondaJp(g, (i + 0.5) / n * W, H * 0.62, W / n * 0.55, '#2A6AB8');
+    g.beginPath(); g.rect(0, H * 0.72, W, H * 0.28); g.fillStyle = TINTA_C('#2A6AB8', 0.5); g.fill(); g.beginPath(); g.moveTo(0, H * 0.72); g.lineTo(W, H * 0.72); TatDes.traco(g, 0.3);
+    for (let i = 0; i < n * 2; i++) TatM.circ(g, (i + 0.5) / (n * 2) * W, H * 0.86, 0.35, 'rgba(255,255,255,0.8)');
+  } },
+  { k: 'mt_f_louros', nome: 'Faixa de louros dourados', preco: 2400, faixa: true, desenho(g, W, H) {
+    const y = H * 0.55; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); TatDes.traco(g, 0.35, TINTA_C('#B8861A', 1));
+    const n = Math.round(W / 2.2); for (let i = 0; i < n; i++) { const x = i * 2.2 + 0.6; TatDes.folha(g, x, y, -0.6, 2.6, '#C89A2A'); TatDes.folha(g, x + 1.1, y, 0.6, 2.6, '#B8861A'); }
+    for (let i = 0; i < Math.round(W / 9); i++) { const x = i * 9 + 4.5; TatM.circ(g, x, y, 0.9, TINTA_C('#F5D44A', 0.95), 0.2); TatM.brilho(g, x - 0.3, y - 0.3, 0.4); }
+  } },
+  { k: 'mt_fc_japonesa', nome: 'Manga japonesa (carpas e cerejeiras)', preco: 7800, fechada: true, desenho(g, W, H) {
+    g.fillStyle = TINTA_C('#1A3A6A', 0.32); g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 5; i++) TatM.ondaJp(g, W * (0.1 + i * 0.2), H * 0.96, W * 0.11, '#2A5AA8');
+    for (let i = 0; i < 4; i++) TatM.nuvemJp(g, W * (0.15 + i * 0.25), H * (0.12 + (i % 2) * 0.1), W * 0.018);
+    for (const [cx, cy, s, cor] of [[0.3, 0.46, 1, '#E8741A'], [0.7, 0.62, -1, '#C0301A']]) { g.save(); g.translate(W * cx, H * cy); g.scale(s * W * 0.022, W * 0.022);
+      g.beginPath(); g.moveTo(-6, 0); g.bezierCurveTo(-4, -3, 3, -3, 5, -0.6); g.lineTo(8, -2.6); g.lineTo(7.4, 0); g.lineTo(8, 2.6); g.lineTo(5, 0.6); g.bezierCurveTo(3, 3, -4, 3, -6, 0); g.fillStyle = TINTA_C(cor, 0.92); g.fill(); TatDes.traco(g, 0.3);
+      for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(-3 + k * 1.3, 0, 1, -1.2, 1.2); TatDes.traco(g, 0.12, TINTA_A(0.6)); } TatM.circ(g, -4.6, -0.6, 0.4, TINTA_A(1)); g.restore(); }
+    for (let i = 0; i < 9; i++) TatM.sakura(g, W * (0.06 + (i * 0.37) % 0.9), H * (0.2 + ((i * 0.53) % 0.6)), W * 0.025);
+  } },
+  { k: 'mt_fc_dragao', nome: 'Manga do dragão nas nuvens', preco: 8400, fechada: true, desenho(g, W, H) {
+    for (let i = 0; i < 6; i++) TatM.nuvemJp(g, W * ((i * 0.31) % 1), H * (0.15 + (i % 3) * 0.32), W * 0.02, '#8A9AB8');
+    const pts = []; for (let i = 0; i <= 8; i++) pts.push([W * (0.05 + i * 0.11), H * (0.5 + Math.sin(i * 1.2) * 0.32)]);
+    TatDes.cobra(g, pts, W * 0.07, '#2A8A4A');
+    const [hx, hy] = pts[pts.length - 1]; g.save(); g.translate(hx - W * 0.05, hy); g.scale(W * 0.012, W * 0.012);
+    g.beginPath(); g.moveTo(-2, 2); g.bezierCurveTo(-3, -2, 1, -4, 6, -3); g.lineTo(7, -1); g.lineTo(4, -0.4); g.lineTo(6.4, 1); g.bezierCurveTo(4, 3, 1, 4, -2, 2); g.fillStyle = TINTA_C('#2A8A4A', 0.95); g.fill(); TatDes.traco(g, 0.35);
+    TatM.circ(g, 2.6, -1.6, 0.6, TINTA_C('#F5D44A', 1), 0.15); for (const s of [0, 1]) { g.beginPath(); g.moveTo(5, s); g.bezierCurveTo(8, 2 + s, 7, 5 + s, 9, 7 + s); TatDes.traco(g, 0.3, TINTA_C('#F5D44A', 1)); } g.restore();
+    for (let i = 0; i < 8; i++) { const [x, y] = pts[i]; TatM.poly(g, [[x, y - W * 0.04], [x + W * 0.015, y - W * 0.07], [x + W * 0.03, y - W * 0.04]], TINTA_C('#C0301A', 0.9), 0.15); }
+    TatM.circ(g, W * 0.82, H * 0.2, W * 0.05, TINTA_C('#F5D44A', 0.8), 0.25);   // a pérola
+  } },
+  { k: 'mt_fc_oceano', nome: 'Manga do oceano', preco: 7600, fechada: true, desenho(g, W, H) {
+    g.fillStyle = TatM.gradiente(g, 0, 0, 0, H, TINTA_C('#3A8AC8', 0.4), TINTA_C('#1A3A6A', 0.55)); g.fillRect(0, 0, W, H);
+    g.save(); g.translate(W * 0.3, H * 0.35); g.scale(W * 0.016, W * 0.016); g.beginPath(); g.moveTo(-8, 0); g.bezierCurveTo(-4, -3, 4, -3, 7, 0); g.lineTo(10, -3); g.lineTo(9, 0); g.lineTo(10, 3); g.lineTo(7, 0.6); g.bezierCurveTo(4, 2.4, -4, 2.4, -8, 0); g.fillStyle = TINTA_C('#8A9AA8', 0.92); g.fill(); TatDes.traco(g, 0.3);
+    TatM.poly(g, [[0, -2.2], [1.6, -5], [2.6, -2]], TINTA_C('#8A9AA8', 0.92), 0.25); TatM.circ(g, -5.6, -0.6, 0.35, TINTA_A(1)); for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(-4 + k * 0.6, -0.6); g.lineTo(-4.2 + k * 0.6, 0.8); TatDes.traco(g, 0.12); } g.restore();
+    g.save(); g.translate(W * 0.68, H * 0.62); g.scale(W * 0.014, W * 0.014); g.beginPath(); g.ellipse(0, 0, 4, 3, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#3A8A4A', 0.92); g.fill(); TatDes.traco(g, 0.3);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; TatM.poly(g, [[Math.cos(a) * 1.2, Math.sin(a) * 0.9], [Math.cos(a + 1) * 1.2, Math.sin(a + 1) * 0.9], [Math.cos(a + 0.5) * 3.2, Math.sin(a + 0.5) * 2.4]], TINTA_C('#6AAA5A', 0.9), 0.12); }
+    TatM.circ(g, 5, -0.6, 1.2, TINTA_C('#6AAA5A', 0.92), 0.2); for (const [x, y, a] of [[-3, -3, -2.2], [3, -3, -0.9], [-3, 3, 2.2], [3, 3, 0.9]]) { g.beginPath(); g.ellipse(x, y, 1.6, 0.7, a, 0, Math.PI * 2); g.fillStyle = TINTA_C('#3A8A4A', 0.9); g.fill(); TatDes.traco(g, 0.2); } g.restore();
+    for (let i = 0; i < 12; i++) TatM.circ(g, W * ((i * 0.29) % 1), H * ((i * 0.47) % 1), W * 0.008, null, 0.12);
+    for (let i = 0; i < 5; i++) { const x = W * (0.1 + i * 0.2); g.beginPath(); g.moveTo(x, H); g.bezierCurveTo(x - 1, H * 0.86, x + 1, H * 0.8, x, H * 0.7); TatDes.traco(g, 0.6, TINTA_C('#2A8A4A', 0.9)); }
+  } },
+  { k: 'mt_fc_floresta', nome: 'Manga da floresta e da lua', preco: 7200, fechada: true, desenho(g, W, H) {
+    TatM.circ(g, W * 0.7, H * 0.22, H * 0.15, TINTA_C('#E8E4D0', 0.75), 0.3); TatM.pontilhado(g, 0, 0, W, H * 0.4, 40, 'rgba(255,255,255,0.8)', 17);
+    TatM.poly(g, [[0, H * 0.75], [W * 0.2, H * 0.35], [W * 0.38, H * 0.6], [W * 0.55, H * 0.3], [W * 0.8, H * 0.65], [W, H * 0.45], [W, H], [0, H]], TINTA_A(0.22), 0.3);
+    const r = sorteador(77); for (let i = 0; i < 22; i++) { const x = r() * W, h = H * (0.18 + r() * 0.22), y = H; for (let k = 0; k < 3; k++) TatM.poly(g, [[x - h * 0.22 + k * h * 0.05, y - k * h * 0.28], [x, y - h - k * h * 0.05], [x + h * 0.22 - k * h * 0.05, y - k * h * 0.28]], TINTA_C('#1A3A2A', 0.9)); }
+    for (let i = 0; i < 4; i++) { const x = W * (0.2 + i * 0.18), y = H * (0.18 + (i % 2) * 0.06); g.beginPath(); g.moveTo(x - 0.8, y); g.quadraticCurveTo(x, y - 0.6, x, y); g.quadraticCurveTo(x, y - 0.6, x + 0.8, y); TatDes.traco(g, 0.18); }   // os pássaros
+  } },
+  { k: 'mt_fc_cosmos', nome: 'Manga do cosmos', preco: 8000, fechada: true, desenho(g, W, H) {
+    for (const [x, y, r, c] of [[0.2, 0.3, 0.4, '#7A3AC8'], [0.7, 0.6, 0.5, '#2A8AC8'], [0.5, 0.2, 0.3, '#C83A8A']]) { const gr = g.createRadialGradient(W * x, H * y, 0, W * x, H * y, W * r); gr.addColorStop(0, TINTA_C(c, 0.6)); gr.addColorStop(1, TINTA_C(c, 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    TatM.pontilhado(g, 0, 0, W, H, 90, 'rgba(255,255,255,0.85)', 5); for (let i = 0; i < 8; i++) TatM.brilho(g, W * ((i * 0.37) % 1), H * ((i * 0.61) % 1), W * 0.012);
+    TatM.circ(g, W * 0.3, H * 0.62, H * 0.16, TatM.gradiente(g, W * 0.2, H * 0.5, W * 0.4, H * 0.8, TINTA_C('#E8741A', 0.9), TINTA_C('#8A2A1A', 0.9)), 0.3); g.beginPath(); g.ellipse(W * 0.3, H * 0.62, H * 0.26, H * 0.06, -0.3, 0, Math.PI * 2); TatDes.traco(g, 0.35, TINTA_C('#F5D44A', 1));
+    TatM.circ(g, W * 0.75, H * 0.3, H * 0.1, TINTA_C('#3A8AC8', 0.9), 0.25); TatM.circ(g, W * 0.6, H * 0.85, H * 0.06, TINTA_C('#E8E4D0', 0.9), 0.2);
+    g.beginPath(); g.moveTo(W * 0.05, H * 0.1); g.lineTo(W * 0.18, H * 0.04); g.lineTo(W * 0.24, H * 0.12); g.lineTo(W * 0.36, H * 0.08); TatDes.traco(g, 0.12, 'rgba(255,255,255,0.9)');   // a constelação
+  } },
+  { k: 'mt_fc_estadio', nome: 'Manga do estádio', preco: 8600, fechada: true, desenho(g, W, H) {
+    g.fillStyle = TINTA_C('#1A2A4A', 0.35); g.fillRect(0, 0, W, H * 0.5);
+    g.beginPath(); g.ellipse(W * 0.5, H * 0.62, W * 0.46, H * 0.22, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#8A9AA8', 0.6); g.fill(); TatDes.traco(g, 0.35);
+    g.beginPath(); g.ellipse(W * 0.5, H * 0.64, W * 0.34, H * 0.13, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#2A8A4A', 0.85); g.fill(); TatDes.traco(g, 0.25);
+    g.beginPath(); g.moveTo(W * 0.5, H * 0.51); g.lineTo(W * 0.5, H * 0.77); TatDes.traco(g, 0.18, 'rgba(255,255,255,0.9)'); g.beginPath(); g.ellipse(W * 0.5, H * 0.64, W * 0.05, H * 0.03, 0, 0, Math.PI * 2); TatDes.traco(g, 0.18, 'rgba(255,255,255,0.9)');
+    for (const s of [-1, 1]) { const x = W * (0.5 + s * 0.45); g.beginPath(); g.rect(x - 0.4, H * 0.12, 0.8, H * 0.4); g.fillStyle = TINTA_A(0.8); g.fill(); for (let k = 0; k < 6; k++) TatM.circ(g, x - 1.2 + (k % 3) * 1.2, H * 0.1 + Math.floor(k / 3) * 1.2, 0.5, 'rgba(255,250,200,0.95)'); }
+    TatM.raios(g, W * 0.5, H * 0.22, H * 0.12, H * 0.2, 16, 0.15, TINTA_C('#F5D44A', 0.8));
+    g.save(); g.translate(W * 0.5, H * 0.22); TatM.circ(g, 0, 0, H * 0.1, 'rgba(255,255,255,0.95)', 0.3); TatDes.estrela(g, 0, 0, H * 0.045, H * 0.03, 5, -Math.PI / 2); g.fillStyle = TINTA_A(0.95); g.fill(); g.restore();
+    for (let i = 0; i < 4; i++) { const x = W * (0.1 + i * 0.27), y = H * 0.93; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - H * 0.16); TatDes.traco(g, 0.2); TatM.poly(g, [[x, y - H * 0.16], [x + W * 0.06, y - H * 0.13], [x, y - H * 0.1]], TINTA_C(['#E8402F', '#F5D44A', '#2A64B8', '#3FA36A'][i], 0.9), 0.12); }
+  } },
+];
+for (const t of TAT_METRO) { t.metro = true; TATUAGENS.push(t); }
 const TATUAGEM_POR_K = {}, ACESSORIO_POR_K = {}, METAL_POR_K = {};
 for (const t of TATUAGENS) TATUAGEM_POR_K[t.k] = t;
 for (const a of ACESSORIOS) ACESSORIO_POR_K[a.k] = a;
@@ -4425,12 +4853,14 @@ function voltaTatuagem(k, perna) {
 // NPCs: alguns com brinco, colar ou tatuagem (sorteio à parte, pela semente: o resto da aparência não muda)
 function enfeitesNPC(semente, fem) {
   const r = sorteador(((semente || 1) * 2246822519 + 3266489917) | 0), pk = (l) => l[Math.floor(r() * l.length)], metal = () => pk(METAIS).k;
-  const E = {}, tipo = (t) => ACESSORIOS.filter((a) => a.tipo === t);
+  const E = {}, tipo = (t) => ACESSORIOS.filter((a) => a.tipo === t && (!a.metro || t === 'oculos' || t === 'relogio'));   // (8.0.32) brincos e colares: só os de antes (o visual dos NPCs não muda)
   if (r() < (fem ? 0.5 : 0.12)) E.b = [pk(tipo('brinco')).k, metal()];
   if (r() < (fem ? 0.22 : 0.18)) E.c = [pk(tipo('colar')).k, metal()];
   if (r() < 0.04) E.l = [pk(tipo('luva')).k, metal()];
-  if (r() < 0.28) { const L = TATUAGENS.filter((t) => t.k !== 'caveira_serpentes'); E.t = {}; const n = r() < 0.25 ? 2 : 1; for (let i = 0; i < n; i++) E.t[pk(LUGARES_TATUAGEM).k] = pk(L).k; }
-  return E.b || E.c || E.l || E.t ? E : null;
+  if (r() < 0.28) { const L = TATUAGENS.filter((t) => t.k !== 'caveira_serpentes' && !t.metro); E.t = {}; const n = r() < 0.25 ? 2 : 1; for (let i = 0; i < n; i++) E.t[pk(LUGARES_TATUAGEM).k] = pk(L).k; }
+  if (r() < 0.12) { const A = pk(tipo('oculos')); E.o = [A.k, A.metal]; }   // (8.0.32) óculos e relógio (as peças da Brilho Raro; sorteados por último: o resto do visual dos NPCs não muda)
+  if (r() < 0.16) { const A = pk(tipo('relogio')); E.r = [A.k, A.metal]; }
+  return E.b || E.c || E.l || E.t || E.o || E.r ? E : null;
 }
 // as peças de um acessório: add(w, h, d, cor, x, y, z) no espaço de cada um (brinco: a partir do lóbulo, z para fora; colar: o corpo;
 //   luva: a partir do meio da mão, z para fora). s = +1 do lado direito (+z), −1 do esquerdo.
@@ -4466,6 +4896,7 @@ function pecasAcessorio(A, corMetal, add, s) {
     case 'luva_goleiro': add(0.2, 0.05, 0.2, 0x1f9a4d, 0, 0.095, 0); add(0.036, 0.03, 0.01, M, 0, 0.095, z(0.105)); break;
     case 'luva_couro': add(0.2, 0.03, 0.2, M, 0, 0.095, 0); break;
     case 'luva_cravejada': add(0.2, 0.03, 0.2, M, 0, 0.095, 0); for (const dx of [-0.038, 0.038]) for (const dy of [-0.03, 0.025]) add(0.024, 0.024, 0.02, M, dx, dy, z(0.09)); break;
+    default: if (A.metro) pecasMetro(A, corMetal, add, s);   // (8.0.32) as peças da cidade grande
   }
 }
 // a película da tatuagem em volta de uma caixa (cx, cy, cz, w (x), h, d (z)) do braço/perna do lado s, com a textura cv
@@ -5169,6 +5600,7 @@ function makeAthlete(o) {
   const enf = o.enfeites && (o.cabecao || 1) <= 1.2 ? o.enfeites : null;
   const acDe = (par) => { const A = par && ACESSORIO_POR_K[par[0]]; return A ? { A, metal: hexNum((METAL_POR_K[par[1]] || METAIS[0]).cor) } : null; };
   const acB = enf && acDe(enf.b), acC = enf && acDe(enf.c), acL = !o.luva && enf ? acDe(enf.l) : null;
+  const acO = enf && acDe(enf.o), acR = enf && acDe(enf.r);   // (8.0.32) os óculos e o relógio (a cidade grande: estiloMetro.js)
   // Ordem 'ZXY' nos ombros e quadris: primeiro abre/fecha o braço para o lado (X), depois leva para a
   // frente (Z). Assim, com os braços para a frente, fechar as mãos realmente aproxima uma da outra.
   const pivo = (x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.order = 'ZXY'; corpo.add(g); return g; };
@@ -5222,6 +5654,8 @@ function makeAthlete(o) {
     if (o.capitao && z < 0) { L.caixa(0.225, 0.075, 0.205, hex('#f2c230'), 0, -0.16, 0); L.caixa(0.228, 0.03, 0.08, hex('#1a1a1a'), 0, -0.16, -0.068); }   // (8.0.17) a braçadeira de capitão no braço esquerdo (com o C escuro de lado)
     if (longa) L.caixa(0.18, 0.3, 0.17, corManga, 0, -0.36, 0); else L.caixa(0.16, 0.3, 0.15, pele, 0, -0.36, 0);
     L.caixa(0.17, 0.16, 0.17, corMao, 0, -0.57, 0); luva(L, -0.57);
+    const relogio = (Lt, y) => { if (acR && lado < 0 && !o.luva) pecasRelogio(acR.A, acR.metal, (w, h, d, c, x, yy, zz) => Lt.caixa(w, h, d, c, x, yy, zz), y, lado, longa ? 0.18 : 0.16, longa ? 0.17 : 0.15); };   // (8.0.32) o relógio no pulso esquerdo
+    relogio(L, -0.455);
     p.inteira = L.malha(material); p.add(p.inteira);
     const LO = new Lote(UV_BRANCO);
     LO.caixa(0.21, 0.24, 0.19, camisa, 0, -0.1, 0, uvManga);
@@ -5232,7 +5666,7 @@ function makeAthlete(o) {
     cotovelo.position.set(0, -0.3, 0); cotovelo.rotation.order = 'ZXY'; cotovelo.visible = false;
     const LA = new Lote(UV_BRANCO);                 // antebraço e mão, medidos a partir do cotovelo
     if (longa) LA.caixa(0.17, 0.24, 0.16, corManga, 0, -0.1, 0); else LA.caixa(0.15, 0.24, 0.14, pele, 0, -0.1, 0);
-    LA.caixa(0.17, 0.16, 0.17, corMao, 0, -0.27, 0); luva(LA, -0.27);
+    LA.caixa(0.17, 0.16, 0.17, corMao, 0, -0.27, 0); luva(LA, -0.27); relogio(LA, -0.155);
     cotovelo.add(LA.malha(material)); p.add(cotovelo);
     p.cotovelo = cotovelo;
     return p;
@@ -5271,7 +5705,8 @@ function makeAthlete(o) {
     }
   };
   const colar = (Lt) => { if (acC) pecasAcessorio(acC.A, acC.metal, (w, h, d, c, x, y, z) => Lt.caixa(w, h, d, c, x, y, z), 1); };
-  brincos((w, h, d, c, x, y, z) => C.caixa(w, h, d, c, x, y, z)); colar(C);
+  const oculos = (add) => { if (acO) pecasOculos(acO.A, acO.metal, (w, h, d, c, x, y, z) => add(w * kc, h * kc, d * kc, c, x * kc, 1.36 + (y - 1.36) * kc, z * kc)); };   // (8.0.32) os óculos (na escala da cabeça)
+  brincos((w, h, d, c, x, y, z) => C.caixa(w, h, d, c, x, y, z)); colar(C); oculos((w, h, d, c, x, y, z) => C.caixa(w, h, d, c, x, y, z));
   const troncoInteiro = C.malha(material); corpo.add(troncoInteiro);
   // Cabeça que abaixa (tristeza): corpo SEM cabeça + cabeça num pivô no pescoço (y 1,36).
   // Mesmo truque do joelho: escondidos, não custam nada; só aparecem na pose de cabeça baixa.
@@ -5285,7 +5720,7 @@ function makeAthlete(o) {
   const CB = new Lote(UV_BRANCO);
   CB.caixa(0.48 * kc, 0.52 * kc, 0.52 * kc, pele, -0.02, 0.26 * kc, 0, fCab);
   for (const [w, h, d, cor, x, y, z, giro, cantos] of pecasCabeca) CB.caixa(w, h, d, cor, x - 0.02, y - 1.36, z, null, giro, cantos);
-  brincos((w, h, d, c, x, y, z) => CB.caixa(w, h, d, c, x - 0.02, y - 1.36, z));
+  brincos((w, h, d, c, x, y, z) => CB.caixa(w, h, d, c, x - 0.02, y - 1.36, z)); oculos((w, h, d, c, x, y, z) => CB.caixa(w, h, d, c, x - 0.02, y - 1.36, z));
   cabeca.add(CB.malha(material)); corpo.add(cabeca);
 
   const etiqueta = new THREE.Sprite(new THREE.SpriteMaterial({ map: texNome(o.nome, o.fundoNome), depthTest: false, transparent: true }));
@@ -5494,14 +5929,14 @@ function aplicarArbitro(look) {
 // posição do PENÚLTIMO defensor adversário (o goleiro conta).
 function atualizarLinhas() {
   for (const T of [0, 1]) {
-    const dir = T === 0 ? 1 : -1;
+    const dir = atkDe(T);   // (8.0.32) troca no 2º tempo
     let a = -Infinity, b = -Infinity;
     for (const o of TEAMS[1 - T]) { const r = o.x * dir; if (r > a) { b = a; a = r; } else if (r > b) b = r; }
     G.offLine[T] = b === -Infinity ? (a === -Infinity ? HALF_L : a) : b;
   }
 }
 // Até onde um atacante pode ir sem ficar impedido (rel): a linha, a bola, ou o meio-campo.
-const limiteLegal = (team) => Math.max(G.offLine[team], ball.x * (team === 0 ? 1 : -1), 0);
+const limiteLegal = (team) => Math.max(G.offLine[team], ball.x * atkDe(team), 0);   // (8.0.32)
 
 function updateOfficials(dt, rdt) {
   atualizarLinhas();
@@ -5525,8 +5960,8 @@ function updateOfficials(dt, rdt) {
         if (S.kind === 'tiro de meta') { tx = S.side * (HALF_L - 32); tz = -Math.sign(sx.z || 1) * 8; }
         else if (S.kind === 'escanteio') { tx = S.side * (HALF_L - 20); tz = -S.zs * 6; }
         else if (S.kind === 'penalti') { tx = S.side * (HALF_L - BOX.depth - 1.5); tz = 9; }
-        else if (S.kind === 'lateral') { tx = clamp(sx.x - (S.team === 0 ? 1 : -1) * 8, -lim, lim); tz = sx.z * 0.45; }
-        else { tx = clamp(sx.x + (S.team === 0 ? 1 : -1) * 6, -lim, lim); tz = sx.z + (sx.z > 0 ? -7 : 7); }
+        else if (S.kind === 'lateral') { tx = clamp(sx.x - atkDe(S.team) * 8, -lim, lim); tz = sx.z * 0.45; }   // (8.0.32)
+        else { tx = clamp(sx.x + atkDe(S.team) * 6, -lim, lim); tz = sx.z + (sx.z > 0 ? -7 : 7); }
       } else {
         const F = G.focus || ball;
         const atk = G.possession ? G.possession.dir : (ball.vx >= 0 ? 1 : -1);
@@ -5537,7 +5972,7 @@ function updateOfficials(dt, rdt) {
       }
       tx = clamp(tx, -HALF_L + 3, HALF_L - 3); tz = clamp(tz, -HALF_W + 2, HALF_W - 2);
     } else {
-      const dir = o.cobre === 0 ? 1 : -1;
+      const dir = atkDe(o.cobre);   // (8.0.32) o bandeirinha acompanha o ataque do time que ele cobre (troca no 2º tempo)
       tx = clamp(limiteLegal(o.cobre), 0, HALF_L) * dir; tz = o.lineZ;
       // (7.5.11) no LATERAL e no ESCANTEIO do lado dele, o bandeirinha sai da frente da cobrança (ele parava em cima do cobrador e,
       //   com a câmera das costas, tampava a cobrança): no escanteio fica na linha lateral, na altura da grande área; no lateral,
@@ -5587,7 +6022,7 @@ function nomeDe(p) { return p.voce ? (PARTIDA && PARTIDA.controleTime && PARTIDA
 
 function callOffside(p) {
   const r0 = G.offside && G.offside.reg;
-  const replayImp = r0 ? { t: r0.t, linhaX: r0.linhaX, dir: r0.dir || (p.team === 0 ? 1 : -1), atacX: r0.pos.has(p) ? r0.pos.get(p) : p.x } : null;
+  const replayImp = r0 ? { t: r0.t, linhaX: r0.linhaX, dir: r0.dir || atkDe(p.team), atacX: r0.pos.has(p) ? r0.pos.get(p) : p.x } : null;
   G.offside = null;
   if (G.apito) return;
   const ar = officials.find((o) => o.role === 'AR' && o.cobre === p.team);
@@ -6221,6 +6656,13 @@ function updateSpares(dt) {
 //   'goal' 'paused' 'end'
 // ---------------------------------------------------------------------
 const PLAY_STATES = ['play', 'aim', 'power', 'spin', 'dribble', 'trap', 'restart', 'foul'];
+// (8.0.32, pedido do Herick) OS TIMES TROCAM DE LADO NO 2º TEMPO. G.lado = 1 no 1º tempo (o time 0 ataca o gol de x > 0) e −1 no 2º.
+//   atkDe(time) = para onde o time ataca (+1 ou −1), golX(time) = o x do gol que ele ataca. Tudo o que dependia de "time 0 ataca
+//   para +x" passou a perguntar aqui; p.dir de cada jogador muda junto (aplicarLado). Os bancos, o técnico e a torcida NÃO mudam
+//   (como no estádio de verdade). Na disputa de pênaltis volta para 1 (a cobrança é num gol só).
+function atkDe(team) { return (team === 0 ? 1 : -1) * (G.lado || 1); }
+function golX(team) { return atkDe(team) * HALF_L; }
+function aplicarLado(l) { G.lado = l; for (const p of players) p.dir = atkDe(p.team); }
 const G = {
   state: 'menu',
   timeScale: 1, targetScale: 1,
@@ -6451,7 +6893,7 @@ function updateRoles(dt) {
     // bote por trás), e o lateral/zagueiro da frente só recuava: o atacante chegava na cara do gol.
     // Quem vinha atrás continua perseguindo como cobertura.
     if (live && oppHas && real) {
-      const ownGx = (t === 0 ? -1 : 1) * HALF_L;
+      const ownGx = -atkDe(t) * HALF_L;   // (8.0.32)
       const Dc = dirContencao(holder, ownGx);                       // (7.6.5) aberto: "na frente" é no corredor dele
       // (7.6.5) raio maior (18 → 26 m): com o mais perto CORRENDO ATRÁS dele, quem está lá na frente já é o do bote (sai ao encontro
       //   e segura de frente). Antes a defesa só recuava até ele chegar a 18 m dela — muitas vezes já na entrada da área.
@@ -6513,7 +6955,7 @@ function updateRoles(dt) {
 //   PEDIR A BOLA .................. quem está livre e com linha de passe levanta a mão (vale para a IA dos dois times).
 // ---------------------------------------------------------------------
 function papeisSemBola(t, holder, live, oppHas) {
-  const dirT = t === 0 ? 1 : -1, ownGx = -dirT * HALF_L;
+  const dirT = atkDe(t), ownGx = -dirT * HALF_L;   // (8.0.32)
   G.marcacao = G.marcacao || [new Map(), new Map()];
   G.linhaDef = G.linhaDef || [null, null];
   G.marcacao[t] = new Map(); G.linhaDef[t] = null;
@@ -6680,7 +7122,7 @@ function posicaoDeMarcacao(p, q, holder) {
 // ---------------------------------------------------------------------
 const campoPequeno = () => !!PARTIDA && PARTIDA.campo.jogadores <= 6;   // (7.4.19) society e futsal agora são 6 x 6
 function papeisCampoPequeno(t, holder, live, oppHas, recebendo) {
-  const dir = t === 0 ? 1 : -1, ownGx = -dir * HALF_L;
+  const dir = atkDe(t), ownGx = -dir * HALF_L;   // (8.0.32)
   const cand = TEAMS[t].filter((p) => p.role !== 'GK' && !p.isUser && p.stun <= 0 && !p.scripted && !p.out);
   // Fixo: o mais recuado (só troca se outro estiver bem mais atrás, para ele não ficar mudando).
   let fixo = G.fixo[t] && cand.includes(G.fixo[t]) ? G.fixo[t] : null;
@@ -7457,7 +7899,7 @@ function papeisSentinela(t, holder, live) {
   G.sentinela = G.sentinela || [new Map(), new Map()];
   const M = new Map(); G.sentinela[t] = M;
   if (!live || !holder || holder.team !== t) return;
-  const dirT = t === 0 ? 1 : -1, ownGx = -dirT * HALF_L;
+  const dirT = atkDe(t), ownGx = -dirT * HALF_L;   // (8.0.32)
   const lurkers = TEAMS[1 - t].filter((q) => q.role !== 'GK' && !q.out && q.x * dirT < -1.5 && !(q.stun > 0.6))
     .sort((a, b) => Math.hypot(ownGx - a.x, a.z) - Math.hypot(ownGx - b.x, b.z));
   if (!lurkers.length) return;
@@ -7704,7 +8146,7 @@ function jogadaDoTime(p) {
 }
 // Um atacante/meia arranca para as costas da defesa (corrida em profundidade), com ou sem impedimento.
 function dispararCorrida(t, holder) {
-  const dirT = t === 0 ? 1 : -1, imp = PARTIDA.regras.impedimento;
+  const dirT = atkDe(t), imp = PARTIDA.regras.impedimento;   // (8.0.32)
   const linha = imp ? limiteLegal(t) : Math.max(holder.x * dirT + 6 * Math.max(0.7, ESC), 0);
   const cand = TEAMS[t].filter((p) => p !== holder && !p.isUser && !p.out && p.role !== 'GK' && p.stun <= 0 && !p.scripted && G.fixo[t] !== p
     && (p.role === 'FWD' || p.role === 'MID' || p.funcao === 'ponta' || p.funcao === 'centroavante') && (p.x - holder.x) * dirT > -2);
@@ -8774,8 +9216,20 @@ function gkThink(p, dt) {
     const dH = Math.hypot(holder.x - ownGx, holder.z);
     const sozinho = dH < 19 * ESC && ultimoHomem({ team: p.team, dir: p.dir, x: p.x }, holder, true);   // sai só com o atacante já perto
     if (sozinho) {
-      if (p.saidaDe !== holder || G.time - p.saidaVisto > 2) { p.saidaDe = holder; p.vaiSair = Math.random() < 0.82; }   // (7.6.8) era 55%
+      if (p.saidaDe !== holder || G.time - p.saidaVisto > 2) {
+        p.saidaDe = holder; p.vaiSair = Math.random() < 0.82;   // (7.6.8) era 55%
+        const modo = Math.random() < 0.5 ? 'volta' : 'para', base = Math.max(Math.abs(p.x - ownGx), clamp(dH * 0.18, 1.2, 3.2));   // (a partir de onde ele ficaria se não saísse)
+        p.fintaSaida = p.vaiSair && Math.random() < 0.5 ? { modo, ate: G.time + 0.45 + Math.random() * 0.4, max: base + (modo === 'volta' ? 2.2 + Math.random() * 1.2 : 0.7 + Math.random() * 0.6), prof: 0 } : null;   // (8.0.32) metade das saídas é FINTA: dá uns passos e volta (ou para), para o atacante achar que dá cobertura
+      }
       p.saidaVisto = G.time;
+      const Fs = p.vaiSair && dH > 4 ? p.fintaSaida : null;
+      if (Fs) {   // (8.0.32) a finta: arranca como na saída de verdade (2,2 a 3,4 m a mais e volta para perto da linha; ou só 0,7 a 1,3 m e para ali), fechando o ângulo
+        const adi = Math.abs(p.x - ownGx);
+        if (G.time < Fs.ate && adi < Fs.max) { const A = posFechandoAngulo(p, holder, clamp(dH * 0.55, 2.5, 11)); return seek(p, A.x, A.z, CONFIG.GK_SPEED * 1.25); }
+        if (!Fs.prof) Fs.prof = Fs.modo === 'para' ? Math.max(1.2, adi) : 0.01;
+        const A = posFechandoAngulo(p, holder, Fs.modo === 'para' ? Fs.prof : clamp(dH * 0.18, 1.2, 3.2));
+        return seek(p, A.x, A.z, CONFIG.GK_SPEED * (Fs.modo === 'para' ? 0.9 : 1.15));
+      }
       if (p.vaiSair && dH > 4) {
         // (7.6.8) sai NA BISSETRIZ do ângulo (antes na linha atacante → meio do gol, presa perto do meio): fecha o lado por onde ele
         //   tentaria passar; e vem acompanhando de lado se ele corta
@@ -8988,7 +9442,7 @@ function iniciarSaidaNosPes(gk, holder, chance) {
 // Quem do time está entre o atacante e o próprio gol? Se forem SÓ zagueiros (2 ou mais) e o
 // atacante estiver fora da área (até 35 m do gol), devolve quem sobe e quem cobre.
 function duplaDeZaga(team, holder) {
-  const ownGx = (team === 0 ? -1 : 1) * HALF_L;
+  const ownGx = -atkDe(team) * HALF_L;   // (8.0.32)
   const dh = Math.abs(holder.x - ownGx);
   if (dh < BOX.depth + 1 || dh > 35 * ESC) return null;
   const atras = TEAMS[team].filter((q) => q.role !== 'GK' && !q.out && q.stun <= 0 && Math.abs(q.x - ownGx) < dh);
@@ -9009,12 +9463,12 @@ function dirContencao(h, ownGx) {
 //   entra nela: recua de frente para ele, mas para na entrada da área (antes a linha ia recuando junto até a pequena área e só
 //   lá alguém saía no bote). Ele entrando na área, a defesa vai junto, até a pequena área.
 function pisoDefesa(team, h) {
-  const ownGx = (team === 0 ? -1 : 1) * HALF_L, dH = Math.abs(h.x - ownGx);
+  const ownGx = -atkDe(team) * HALF_L, dH = Math.abs(h.x - ownGx);   // (8.0.32)
   return Math.max(SMALL_BOX.depth + 0.5, Math.min(BOX.depth + 1, dH - 2.5));
 }
 function comPiso(team, h, x, z) {                     // x de um alvo da defesa, sem passar do piso (só na faixa da área)
   if (!h || Math.abs(z) > BOX.half + 2.5) return x;
-  const ownGx = (team === 0 ? -1 : 1) * HALF_L, piso = pisoDefesa(team, h);
+  const ownGx = -atkDe(team) * HALF_L, piso = pisoDefesa(team, h);   // (8.0.32)
   return Math.abs(x - ownGx) < piso ? ownGx - Math.sign(ownGx) * piso : x;
 }
 // (7.6.5) quem está na contenção/cobertura recua DE FRENTE para a bola (encolhido), em vez de virar de costas para correr
@@ -9565,6 +10019,7 @@ function updatePlayers(dt) {
     p.z = clamp(p.z + p.vz * dt, -BOARD_ZN + 0.6, BOARD_Z - 0.6);
     goalCollide(p, ox, oz);
     colisaoArredores(p);
+    colisaoGenteDeFora(p);                            // (8.0.32) reservas, bandeirinhas e 4º árbitro têm corpo e balançam no esbarrão
     afastaDoGoleiro(p);                               // (7.2.0) goleiro com a bola na mão: ninguém do outro time chega a menos de 2 m
     if (p.dribleIA && p.dribleIA.alvoPos && G.possession === p) { const D = p.dribleIA; p.x = D.alvoPos.x; p.z = D.alvoPos.z; p.vx = D.vel.x; p.vz = D.vel.z; }   // caneta/chapéu/carretilha: no caminho
     longeDoLateral(p, dt);
@@ -9707,7 +10162,7 @@ function kickBall(from, vx, vy, vz, spinSide = 0, spinVert = 0, isThrow = false)
   const ehPenalti = !!(G.sp && G.sp.taker === from && G.sp.kind === 'penalti');
   G.offside = semImpedimento || !PARTIDA.regras.impedimento ? null : calcOffside(from);
   if (G.offside) {                                 // guarda o momento do passe para o replay do impedimento
-    const T = G.offside.team, dir = T === 0 ? 1 : -1;
+    const T = G.offside.team, dir = atkDe(T);   // (8.0.32)
     G.offside.reg = { t: G.time, linhaX: G.offLine[T] * dir, dir, pos: new Map([...G.offside.set].map((q) => [q, q.x])) };
   }
   G.possession = null;
@@ -9715,6 +10170,7 @@ function kickBall(from, vx, vy, vz, spinSide = 0, spinVert = 0, isThrow = false)
   ball.spinSide = spinSide; ball.spinVert = spinVert;
   ball.vx0 = vx; ball.vz0 = vz; ball.x0 = ball.x; ball.z0 = ball.z; ball.tChute = G.time; ball.faltaDireta = false;   // (7.5.11) a linha em que ela saiu (o goleiro lê a curva atrasado)
   ball.y = Math.max(ball.y, CONFIG.BALL_R + 0.01);
+  ball.calcanhar = false;   // (8.0.32) o toqueDeCalcanhar marca de novo logo depois, se for
   ball.lastKicker = from; G.lastTouch = from; from.chegaBola = null; ball.tocadaPor = from;   // (7.6.8) tocada DE PROPÓSITO (passe, chute, lateral): o recuo só vale assim
   from.controlCd = 0.45;
   if (!isThrow) { const v = Math.hypot(vx, vy, vz); if (v > 17) Som.chute((v - 17) / 14); else Som.toque(v / 17); }
@@ -10321,7 +10777,7 @@ function handleBallOut() {
     if (naBocaDoGol()) {
       const DI = !G.pen && !G.possession ? diretoAtivo() : null;
       if (DI && G.lastTouch === DI.taker) {         // gol direto de lateral / tiro livre indireto não vale
-        const marcou = side > 0 ? 0 : 1, zsg0 = Math.sign(ball.z || 1);
+        const marcou = side === atkDe(0) ? 0 : 1, zsg0 = Math.sign(ball.z || 1);
         G.direto = null;
         marcarComAtraso(() => {
           showToast('Gol anulado: não vale direto de ' + (DI.kind === 'lateral' ? 'lateral' : 'tiro livre indireto') + '!', '');
@@ -10331,12 +10787,12 @@ function handleBallOut() {
         return;
       }
       // Gol de um chute bom (câmera lenta): o gol só é CONTADO depois de ~3 s da cena.
-      if ((G.shotCine || G.faltaCine) && !G.pen) { G.golPend = { team: side > 0 ? 0 : 1, t: 0, tGol: G.time }; return; }
-      scoreGoal(side > 0 ? 0 : 1); return;
+      if ((G.shotCine || G.faltaCine) && !G.pen) { G.golPend = { team: side === atkDe(0) ? 0 : 1, t: 0, tGol: G.time }; return; }   // (8.0.32) quem marcou depende do tempo (os times trocam de lado)
+      scoreGoal(side === atkDe(0) ? 0 : 1); return;
     }
     ball.saiuPorFora = true;                       // (7.6.10) saiu pela linha de fundo fora do gol: não vira gol depois
     if (ball.isShot || ball.distChute > 0) Torcida.fora(ball.lastKicker ? ball.lastKicker.team : null);   // chute para fora: "óóh..." e as palmas de quem atacou (7.4.9)
-    const defending = side > 0 ? 1 : 0, attacking = 1 - defending;
+    const defending = side === atkDe(0) ? 1 : 0, attacking = 1 - defending;   // (8.0.32)
     const touchTeam = G.lastTouch ? G.lastTouch.team : attacking;
     const zsg = Math.sign(ball.z || 1);
     if (G.pen) { startRestart('escanteio', attacking, { x: side * HALF_L, z: zsg * HALF_W }); return; }
@@ -10362,7 +10818,7 @@ function scoreGoal(team, tGol) {
   if (byUser) { G.stats.gols++; if (ball.userShot || G.possession === user) G.stats.noAlvo++; if (ball.userShot && ball.userCabeca) G.stats.cabecadasNoAlvo = (G.stats.cabecadasNoAlvo | 0) + 1; }
   if (byUser) {                                   // (7.6.19) como foi o gol: bicicleta, voleio, cabeça, cavadinha, pênalti, falta, de longe ou normal
     const tg = ball.userShot && ball.userAereo ? (ball.userAereo === 'cabecada' || ball.userAereo === 'peixinho' ? 'cabeca' : ball.userAereo)
-      : ball.penalti ? 'penalti' : ball.faltaDireta ? 'falta' : ball.cavadinha ? 'cavadinha' : ball.userShot && (ball.distChute || 0) > 24 * (typeof ESC === 'number' ? ESC : 1) ? 'longe' : 'normal';
+      : ball.penalti ? 'penalti' : ball.faltaDireta ? 'falta' : ball.calcanhar && ball.userShot ? 'calcanhar' : ball.cavadinha ? 'cavadinha' : ball.userShot && (ball.distChute || 0) > 24 * (typeof ESC === 'number' ? ESC : 1) ? 'longe' : 'normal';
     (G.stats.golTipos = G.stats.golTipos || []).push(tg);
   }
   ball.userShot = false;
@@ -11064,13 +11520,13 @@ function startRestart(kind, team, spot, motivo) {
   const S = { kind, team, spot, side, zs, phase: 'fetch', t: 0, waitT: 0 };
   if (kind === 'lateral') {
     S.stand = { x: spot.x, z: zs * (HALF_W + 0.1) };                 // pés na linha
-    S.face = Math.atan2(-zs, (team === 0 ? 1 : -1) * 0.6);
+    S.face = Math.atan2(-zs, atkDe(team) * 0.6);   // (8.0.32)
     if (PARTIDA.regras.lateral === 'pe') {           // society: lateral cobrado com o pé, bola no chão na linha
       S.pe = true; S.ballSpot = { x: spot.x, z: zs * (HALF_W - 0.25) };
     }
   } else if (kind === 'falta') {
     S.ballSpot = { x: spot.x, z: spot.z };
-    const gx = (team === 0 ? 1 : -1) * HALF_L;     // gol que o time da falta ataca
+    const gx = atkDe(team) * HALF_L;     // gol que o time da falta ataca   // (8.0.32)
     S.face = Math.hypot(gx - spot.x, spot.z) < 40 ? Math.atan2(-spot.z, gx - spot.x) : Math.atan2(0, gx - spot.x);
     S.motivo = motivo || 'falta';
   } else if (kind === 'penalti') {
@@ -11478,7 +11934,7 @@ const FK = { DOTS: 30, CURVA: 1.05, TOPSPIN: -0.22, DIST_MAX: 36, LINHA_MIN: 6 }
 function faltaMiraPossivel(S) {
   const treino = !!(G.desafio && G.desafio.faltaMira && S && S.motivo === 'desafio');   // (7.6.3) o treino do seu Nonato (CHUTE) usa a mesma cobrança
   return !!S && S.kind === 'falta' && S.motivo !== 'impedimento' && (treino || (S.motivo !== 'desafio' && !G.desafio)) && !G.espectador && S.taker === user
-    && S.dGoal != null && S.dGoal < FK.DIST_MAX && HALF_L - S.ballSpot.x > (treino ? 2 : FK.LINHA_MIN * Math.min(1, ESC));
+    && S.dGoal != null && S.dGoal < FK.DIST_MAX && HALF_L - S.ballSpot.x * atkDe(0) > (treino ? 2 : FK.LINHA_MIN * Math.min(1, ESC));   // (8.0.32) a distância até a linha do gol que você ataca
 }
 let fkMalhas = null;
 function fkGarantirMalhas() {
@@ -11500,7 +11956,7 @@ function fkSimular(b0, a, vy, v, ss, sv, guardar) {
   for (let t = 0; t < 3.2; t += h) {
     passoBola(b, h);
     if (pts) pts.push({ x: b.x, y: b.y, z: b.z });
-    if (b.x >= HALF_L) return { z: b.z, y: b.y, t, pts, chegou: true };
+    if (b.x * atkDe(0) >= HALF_L) return { z: b.z, y: b.y, t, pts, chegou: true };   // (8.0.32)
     if (b.y <= CONFIG.BALL_R + 0.001 && b.vy === 0 && Math.hypot(b.vx, b.vz) < 1.5) return { z: b.z, y: CONFIG.BALL_R - 1, t, pts, chegou: false };
   }
   return { z: b.z, y: b.y, t: 3.2, pts, chegou: false };
@@ -11552,7 +12008,7 @@ function fkAtualizarMalhas(F) {
     m.material.color.setHex(ruim ? 0xff4d4d : 0xffffff); m.scale.setScalar((1 - i / n * 0.25) * (F.hold ? 1 : 0.8)); m.material.opacity = F.hold ? 0.95 : 0.55;   // (7.6.2) antes de segurar: a prévia, mais fraca
   }
   M.anel.visible = M.cruz.visible = false;           // (7.6.3) sem o anel no gol: ele mostrava onde a bola ia entrar
-  M.anel.position.set(HALF_L - 0.05, F.ty, F.tz); M.cruz.position.copy(M.anel.position);
+  M.anel.position.set(atkDe(0) * (HALF_L - 0.05), F.ty, F.tz); M.cruz.position.copy(M.anel.position);
   const cor = !F.dentro || F.barreira ? 0xff4d4d : F.arriscado ? 0xffd23a : 0x6cff6c;   // verde: boa · amarelo: arriscada · vermelho: barreira/fora
   M.anel.material.color.setHex(cor); for (const c of M.cruz.children) c.material.color.setHex(cor);
 }
@@ -11625,21 +12081,21 @@ body.faltaMira #joy, body.faltaMira #actions, body.faltaMira #stamina, body.falt
 // move a DIREÇÃO: dx em pixels da tela (arrastando) — o lado na tela é o da câmera (direita na tela = direita no gol). (7.6.2) A altura
 //   não se arrasta mais: quem levanta a bola é a força (segurando o CHUTAR).
 function fkMoverMira(F, dx, dy, pixels) {
-  const W = Math.max(320, AREA.w || innerWidth), dGol = Math.max(8, HALF_L - F.bola.x);
+  const L0 = atkDe(0), W = Math.max(320, AREA.w || innerWidth), dGol = Math.max(8, HALF_L - F.bola.x * L0);
   const ka = pixels ? Math.atan2(GOAL_HALF * 2 + 4, dGol) / (W * 0.62) : 1;
-  const a0 = Math.atan2(-F.bola.z, HALF_L - F.bola.x), abre = Math.atan2(GOAL_HALF + 6, dGol);
-  F.a = clamp(F.a + dx * ka * fkLadoTela(), a0 - abre, a0 + abre);
+  const a0 = Math.atan2(-F.bola.z, L0 * HALF_L - F.bola.x), abre = Math.atan2(GOAL_HALF + 6, dGol);
+  F.a = a0 + clamp(wrapAngle(F.a + dx * ka * fkLadoTela() - a0), -abre, abre);   // (8.0.32) relativo à direção do gol (no 2º tempo ela passa por ±180°)
   F.sujo = true;
 }
 // +1 se, olhando da câmera, o z do mundo cresce para a DIREITA da tela
 function fkLadoTela() {
-  const a = new THREE.Vector3(HALF_L, 1, 0).project(camera), b = new THREE.Vector3(HALF_L, 1, 1).project(camera);
+  const a = new THREE.Vector3(atkDe(0) * HALF_L, 1, 0).project(camera), b = new THREE.Vector3(atkDe(0) * HALF_L, 1, 1).project(camera);
   return b.x >= a.x ? 1 : -1;
 }
 function iniciarFaltaMira() {
   const S = G.sp, k = G.kick, u = user; if (!S || !k) return;
   const lado = Math.sign(S.ballSpot.z) || 1, tz = -lado * (GOAL_HALF - 0.9);   // a barreira fecha o lado da trave mais perto: começa mirando o outro
-  k.faltaMira = { bola: { x: S.ballSpot.x, z: S.ballSpot.z }, a: Math.atan2(tz - S.ballSpot.z, HALF_L - S.ballSpot.x), tz, ty: 1.2, curva: 0, alto: 0, sujo: true, chutou: false,
+  k.faltaMira = { bola: { x: S.ballSpot.x, z: S.ballSpot.z }, a: Math.atan2(tz - S.ballSpot.z, atkDe(0) * HALF_L - S.ballSpot.x), tz, ty: 1.2, curva: 0, alto: 0, sujo: true, chutou: false,
     p: null, pPrevia: 0.62, hold: false, por: null };
   k.aimed = true;
   hideKickUI();
@@ -11778,7 +12234,7 @@ function cameraFaltaCine() {
   }
   if (C.ang === 1) return { px: C.camB.x, py: 1.35, pz: C.camB.z, tx: ball.x, ty: ball.y, tz: ball.z };   // do lado, girando com a bola
   const zs = Math.sign(C.fim.z) || 1;                         // ao lado da trave para onde a bola vai, rente à linha do gol: a bola chega no gol de frente para a câmera
-  return { px: HALF_L - 1.2, py: 1.3, pz: zs * (GOAL_HALF + 4.2), tx: ball.x, ty: ball.y, tz: ball.z };
+  return { px: atkDe(0) * (HALF_L - 1.2), py: 1.3, pz: zs * (GOAL_HALF + 4.2), tx: ball.x, ty: ball.y, tz: ball.z };   // (8.0.32)
 }
 function faltaPassar() {
   const k = G.kick; if (!k || !k.faltaMira || k.faltaMira.chutou || entradaTravada()) return;
@@ -11806,7 +12262,7 @@ function chuteDeFaltaMira(k, u) {
   kickBall(u, Math.cos(a) * B.v, B.vy, Math.sin(a) * B.v, B.ss, B.sv);
   u.angle = a;
   ball.isShot = true; ball.userShot = true; ball.userCabeca = false; ball.faltaDireta = true; G.stats.chutes++;
-  ball.distChute = Math.hypot(HALF_L - u.x, u.z); ball.cavadinha = false;
+  ball.distChute = Math.hypot(golX(u.team) - u.x, u.z); ball.cavadinha = false;
   prepararBloqueios(u);
   if (!G.faltaCine) checarCenaDoAngulo(true);                            // (7.6.10) com a cena da falta, a câmera é a dela
 }
@@ -11977,7 +12433,7 @@ function iniciarParalisacao(F) {
   if (G.desafio) return;
   // Gol de quem cometeu a falta (o time que defende) = o gol que o time da cobrança ataca.
   // (Até a v11 o sinal estava trocado: a área conferida era a do outro lado do campo.)
-  const s = F.spot, defGoal = (F.team === 0 ? 1 : -1) * HALF_L;
+  const s = F.spot, defGoal = atkDe(F.team) * HALF_L;   // (8.0.32)
   // Falta dentro da área: PÊNALTI (bola na marca, a 11 m do gol). Impedimento nunca vira pênalti.
   if (F.reason === 'falta' && Math.abs(s.x - defGoal) < BOX.depth && Math.abs(s.z) < BOX.half) {
     F.penalti = true; s.x = defGoal + Math.sign(-defGoal) * PEN_SPOT; s.z = 0;
@@ -12161,7 +12617,7 @@ function updateSlides(dt) {
 //   ou do passe. A IA chuta por cima da barreira quando está perto, senão toca.
 // ---------------------------------------------------------------------
 function montarBarreira(S) {
-  const atk = S.team === 0 ? 1 : -1, gx = atk * HALF_L;
+  const atk = atkDe(S.team), gx = atk * HALF_L;   // (8.0.32)
   const dx = gx - S.ballSpot.x, dz = -S.ballSpot.z, d = Math.hypot(dx, dz) || 1;
   S.dGoal = d;
   S.wall = [];
@@ -12265,7 +12721,7 @@ function startKick(kind) {
   const cruzarFixo = kind === 'cruzar';           // (7.5.1) CRUZAR (B no controle, H no teclado): é sempre cruzamento, mesmo mirando no gol
   if (cruzarFixo) kind = 'shot';
   const goleiro = user.role === 'GK' && !user.comPe;   // (7.4.17) com a bola no pé ele é jogador de linha: câmera lenta e relógio
-  const a0 = cruzarFixo ? Math.atan2(-user.z, HALF_L - 8 * ESC - user.x) : kind === 'shot' ? Math.atan2(-user.z, HALF_L - user.x) : user.angle;
+  const GXu = golX(user.team), a0 = cruzarFixo ? Math.atan2(-user.z, GXu - atkDe(user.team) * 8 * ESC - user.x) : kind === 'shot' ? Math.atan2(-user.z, GXu - user.x) : user.angle;   // (8.0.32)
   G.kick = {
     kind, lancar, podeVoltar: goleiro, throwIn: user.throwIn, dirX: Math.cos(a0), dirZ: Math.sin(a0), aimed: false,
     target: null, dist: 0, power: 0, over: 0, miss: 0, zone: [0, 1],
@@ -12336,8 +12792,9 @@ function mirandoNoGol(dx, dz) {
   if (user.setPiece === 'penalti') return true;
   const O = user.bolaFixa || user;                // cobrança com corrida: conta a partir da bola
   const ang = Math.atan2(dz, dx);
-  const a1 = Math.atan2(-GOAL_HALF - 0.6 - O.z, HALF_L - O.x), a2 = Math.atan2(GOAL_HALF + 0.6 - O.z, HALF_L - O.x);
-  return Math.abs(HALF_L - O.x) > 1 && ang >= Math.min(a1, a2) && ang <= Math.max(a1, a2);
+  const GX = golX(user.team), a1 = Math.atan2(-GOAL_HALF - 0.6 - O.z, GX - O.x), a2 = Math.atan2(GOAL_HALF + 0.6 - O.z, GX - O.x);
+  const d1 = wrapAngle(a1 - ang), d2 = wrapAngle(a2 - ang);   // (8.0.32) dentro do cone das traves (no 2º tempo o gol fica do lado de ±180°)
+  return Math.abs(GX - O.x) > 1 && d1 * d2 <= 0 && Math.abs(d1) + Math.abs(d2) < Math.PI;
 }
 function rotuloDoToque(k) {
   if (k.primeira) return T(k.kind === 'shot' ? (k.cruzar ? 'CRUZAMENTO DE PRIMEIRA' : 'CHUTE DE PRIMEIRA') : 'PASSE DE PRIMEIRA');   // (7.4.13)
@@ -12411,7 +12868,7 @@ function desvioDoToque(k, u, atributo) {
   let s = ERRO_FAIXA[k.faixa];
   if (k.faixa === 5) s += (k.power - FAIXAS_FORCA[4]) * 0.45;              // quanto mais fundo no vermelho, pior
   let f = fh(u, atributo);
-  if (atributo === 'chute' && !u.setPiece && Math.hypot(HALF_L - u.x, u.z) < 18 * ESC) f *= fh(u, 'finalizacao');   // perto do gol: finalização
+  if (atributo === 'chute' && !u.setPiece && Math.hypot(golX(u.team) - u.x, u.z) < 18 * ESC) f *= fh(u, 'finalizacao');   // perto do gol: finalização
   s *= clamp(1.4 - 0.4 * f, 0.7, 1.6);
   if (k.primeira) s *= k.primeira.ok ? 1.3 : 3.4;    // (7.4.13) de primeira é mais difícil; fora da faixa da barra, sai bem torto
   if (u.isUser && typeof Historia !== 'undefined' && Historia.emPartida()) s /= Espectros.precisao(atributo);   // (7.1.14) confiança, ressaca e fome
@@ -12573,6 +13030,10 @@ function executeUserKick() {
   const fEf = Atributos.fator('efeito');
   const ang0 = Math.atan2(k.dirZ, k.dirX);
   const fim = () => { G.kick = null; G.state = 'play'; G.targetScale = 1; hideKickUI(); };
+  // (8.0.32, pedido do Herick) DE CALCANHAR: mirou para TRÁS (mais de ~125° da frente do corpo) com a bola no pé, em jogo corrido. O corpo
+  //   não vira: ele toca de calcanhar (a perna vai para trás e o joelho dobra, calcT). Sai mais fraco e um pouco menos preciso. Só correndo
+//   (mais de 2 m/s): parado, ele vira o corpo e bate normal, como antes.
+  const calc = Math.abs(wrapAngle(ang0 - u.angle)) > 2.18 && Math.hypot(u.vx, u.vz) > 2.0 && G.possession === u && !u.bolaFixa && !u.setPiece && !u.throwIn && !maosGK && !k.primeira && !k.faltaMira && !k.cobranca && !k.alto;
   if (k.faltaMira) { chuteDeFaltaMira(k, u); fim(); if (G.faltaCine) faltaCineChutou(); return; }   // (7.5.11) a falta da mira pontilhada; (7.6.10) a cena segue a bola
   // ---- (7.4.17) CRUZAMENTO RASTEIRO (toque no meio) ou QUICANDO (toque em cima) ----
   if (k.kind === 'shot' && k.cruzar && !k.throwIn && (k.oy || 0) <= TOQUE_MEIO) {
@@ -12609,11 +13070,11 @@ function executeUserKick() {
   }
   // ---- PASSE RASTEIRO: a força é a distância ----
   if (k.kind === 'pass') {
-    const sp = curvaPor(FORCA_X, VEL_PASSE, k.power) * clamp(0.7 + 0.3 * fh(u, 'forca'), 0.55, 1.15);   // força do jogador
-    const a = ang0 + desvioDoToque(k, u, 'passe');
+    const sp = curvaPor(FORCA_X, VEL_PASSE, k.power) * clamp(0.7 + 0.3 * fh(u, 'forca'), 0.55, 1.15) * (calc ? 0.72 : 1);   // força do jogador   // (8.0.32) de calcanhar: mais fraco
+    const a = ang0 + desvioDoToque(k, u, 'passe') * (calc ? 1.35 : 1);
     const vy = k.faixa === 5 ? 0.3 + (k.power - FAIXAS_FORCA[4]) / (1 - FAIXAS_FORCA[4]) * rand(1, 3) : 0.25;   // vermelho: sai quicando
     kickBall(u, Math.cos(a) * sp, vy, Math.sin(a) * sp);
-    u.angle = a;
+    if (calc) toqueDeCalcanhar(u, false); else u.angle = a;   // (8.0.32) de calcanhar: o corpo continua de frente para onde ia
     ball.userPass = true; G.stats.passes++;
     designarRecebedor(u);
     fim();
@@ -12647,7 +13108,9 @@ function executeUserKick() {
   let vx, vy, vz, qualCav = 0;
   // A velocidade da cavadinha é UMA reta pela força (sem degrau entre as faixas, porque a tabela do chute dobra a velocidade no amarelo e a
   // cavadinha ficava exagerada): VEL_CAV[0] + VEL_CAV[1] × força, × força do jogador como no chute.
-  const vC = cavadinha ? (VEL_CAV[0] + VEL_CAV[1] * k.power) * (k.power > 0.45 ? clamp(0.75 + 0.25 * fF, 0.55, 1.12) : 1) : speed;
+  let vC = cavadinha ? (VEL_CAV[0] + VEL_CAV[1] * k.power) * (k.power > 0.45 ? clamp(0.75 + 0.25 * fF, 0.55, 1.12) : 1) : speed;
+  const calcChute = calc && k.kind === 'shot' && !k.cruzar && !cavadinha;   // (8.0.32) finalização de calcanhar: ~60% da força, rasteira ou meia-altura
+  if (calcChute) { vC *= 0.6; elev = Math.min(elev, 0.14); }
   if (cavadinha) elev = ELEV_CAV + gauss() * ERRO_FAIXA[k.faixa] * 0.7;
   let vCav = vC;
   if (cavadinha && penaltiSeu) {                   // (7.6.6) a velocidade que faz a bola cruzar a linha do gol na altura que a força pede
@@ -12666,17 +13129,55 @@ function executeUserKick() {
   //   logo no começo: ela batia, perdia velocidade rolando e o goleiro sempre chegava (parecia um chute fraco). Agora o mergulho
   //   é mais suave e a bola chega no gol com a força que saiu.
   const svChute = cavadinha ? 0 : k.oy < 0 && k.oy >= -TOQUE_QUICA ? k.oy * fEf * 0.4 : k.oy * fEf;
-  kickBall(u, vx, vy, vz, k.ox * fEf, svChute, k.throwIn);  // sai de onde a bola está
-  u.angle = a;
+  kickBall(u, vx, vy, vz, k.ox * fEf * (calcChute ? 0.3 : 1), svChute, k.throwIn);  // sai de onde a bola está
+  if (calcChute) toqueDeCalcanhar(u, true); else u.angle = a;
   if (cavadinha) qualCav = qualidadeDaCavadinha(1);
-  ball.isShot = true; ball.userShot = true; ball.userCabeca = false; G.stats.chutes++; ball.distChute = Math.hypot(HALF_L - u.x, u.z); ball.cavadinha = cavadinha;
+  ball.isShot = true; ball.userShot = true; ball.userCabeca = false; G.stats.chutes++; ball.distChute = Math.hypot(golX(u.team) - u.x, u.z); ball.cavadinha = cavadinha;
   if (k.power > 0.7) G.stats.chutesFortes = (G.stats.chutesFortes | 0) + 1;   // a evolução da história: força, efeito e bola parada
   if (Math.abs(k.ox || 0) > 0.35) G.stats.chutesEfeito = (G.stats.chutesEfeito | 0) + 1;
   if (u.bolaFixa) G.stats.cobrancas = (G.stats.cobrancas | 0) + 1;
   if (G.ultToque) G.ultToque.cav = cavadinha;
   if (cavadinha) marcarCavadinha(1, qualCav); else prepararBloqueios(u);   // bloqueio da IA
   fim();
-  checarCenaDoAngulo(k.faixa === 3 && Math.hypot(HALF_L - u.x, u.z) > 9);
+  if (calcChute && iniciarCalcCine(u, k.faixa === 3 && Math.hypot(golX(u.team) - u.x, u.z) > 9)) return;   // (8.0.32) chance de gol de calcanhar: a câmera lenta dele batendo; depois segue (checarCenaDoAngulo no fim dela)
+  checarCenaDoAngulo(k.faixa === 3 && Math.hypot(golX(u.team) - u.x, u.z) > 9);
+}
+// (8.0.32) O TOQUE DE CALCANHAR: a pose (a perna vai para trás, o joelho dobra, calcT em syncMeshes), sem a perna do chute normal, e o aviso
+//   pequeno "Calcanhar" (no canto de cima, longe do placar e dos botões). ball.calcanhar marca o gol de calcanhar na súmula.
+function toqueDeCalcanhar(u, chute) {
+  u.kickT = 0; u.calcT = 0.42; ball.calcanhar = true;
+  G.stats.calcanhares = (G.stats.calcanhares | 0) + 1;
+  avisoCalcanhar(chute ? T('Calcanhar!') : T('Calcanhar'));
+}
+function avisoCalcanhar(txt) {
+  let el = document.getElementById('avisoCalc');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'avisoCalc';
+    el.style.cssText = 'position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9;pointer-events:none;padding:2px 8px;border-radius:3px;background:rgba(10,14,22,.62);color:#ffe9a8;font:700 11px/1.25 var(--font-display,monospace);letter-spacing:.06em;text-transform:uppercase;opacity:0;transition:opacity .18s';
+    (document.getElementById('raizJogo') || document.body).appendChild(el);
+  }
+  el.textContent = txt; el.style.opacity = '1';
+  clearTimeout(avisoCalcanhar._t); avisoCalcanhar._t = setTimeout(() => { el.style.opacity = '0'; }, 1100);
+}
+// A CÂMERA LENTA DO CALCANHAR: só quando é chance de gol (a bola vai no gol ou na trave e você está a menos de 22 m). ~1,2 s de verdade
+//   com o tempo a 25%, a câmera baixa de lado nos pés dele; acabou, o tempo volta e o resto segue as regras de sempre (a cena do ângulo
+//   e a câmera lenta da bola só se o chute pedir). Pular (ou replay) corta.
+function iniciarCalcCine(u, bom) {
+  if (G.pulando || G.replay || Math.hypot(golX(u.team) - u.x, u.z) > 22 * Math.max(0.6, ESC)) return false;
+  const pr = predictShot(atkDe(u.team)); if (!pr) return false;
+  const az = Math.abs(pr.z); if (az > GOAL_HALF + 1.0 || pr.y > CONFIG.GOAL_H + 0.6) return false;
+  const fx = Math.cos(u.angle), fz = Math.sin(u.angle), lado = Math.random() < 0.5 ? -1 : 1;
+  G.calcCine = { t: 0, p: u, bom, cut: true, cam: { px: u.x - fz * lado * 3.6 - fx * 0.8, py: 1.05, pz: u.z + fx * lado * 3.6 - fz * 0.8, tx: u.x - fx * 0.25, ty: 0.7, tz: u.z - fz * 0.25 } };
+  G.timeScale = G.targetScale = 0.25; setLetterbox(true);
+  return true;
+}
+function updateCalcCine(rdt) {
+  const C = G.calcCine; if (!C) return;
+  C.t += rdt;
+  const P = C.p; C.cam.tx = lerp(C.cam.tx, (P.x + ball.x) / 2, Math.min(1, rdt * 3)); C.cam.tz = lerp(C.cam.tz, (P.z + ball.z) / 2, Math.min(1, rdt * 3));   // abre um pouco acompanhando a bola saindo
+  if (C.t < 1.2 && G.state === 'play' && !G.pulando) { G.targetScale = 0.25; return; }
+  G.calcCine = null; G.timeScale = G.targetScale = 1; setLetterbox(false);
+  if (G.state === 'play' && ball.isShot && ball.lastKicker === P) checarCenaDoAngulo(C.bom);
 }
 
 // Quão bem a cavadinha encobre o goleiro, pela FÍSICA: a altura da bola quando ela passa por cima dele
@@ -12698,13 +13199,13 @@ function qualidadeDaCavadinha(timeGoleiro) {
 // Chute indo no ângulo (pode entrar, bater na trave ou sair por pouco)? Cena lenta com cortes.
 // Também vale para o chute BOM (força no verde) que vai no gol, não só para o que vai no ângulo.
 function checarCenaDoAngulo(bom) {
-  const pr = predictShot();
+  const L = atkDe(user.team), pr = predictShot(L);   // (8.0.32) o gol que você ataca (troca no 2º tempo)
   if (pr && pr.t > 0.35) {
     const az = Math.abs(pr.z);
     const pertoDaTrave = Math.abs(az - GOAL_HALF) < 0.8 && pr.y < CONFIG.GOAL_H + 0.5;
     const pertoDoTravessao = Math.abs(pr.y - CONFIG.GOAL_H) < 0.5 && az < GOAL_HALF + 0.8;
     const noGol = az < GOAL_HALF - 0.1 && pr.y < CONFIG.GOAL_H - 0.1;
-    if (pertoDaTrave || pertoDoTravessao || (bom && noGol)) startShotCine(pr);
+    if (pertoDaTrave || pertoDoTravessao || (bom && noGol)) startShotCine(pr, L);
   }
 }
 
@@ -13093,9 +13594,9 @@ function fintaDeChute(k) {
   }
   const gk = TEAMS[1].find((g) => g.role === 'GK' && !g.out);
   let pulou = false;
-  if (gk && gk.diveT <= 0 && gk.stun <= 0 && Math.hypot(HALF_L - u.x, u.z) < 36 * Math.max(0.5, ESC)) {
+  if (gk && gk.diveT <= 0 && gk.stun <= 0 && Math.hypot(golX(u.team) - u.x, u.z) < 36 * Math.max(0.5, ESC)) {
     const naArea = dentroDaArea(u.x, u.z, 1);
-    const cara = ultimoHomem({ team: 1, dir: -1, x: u.x }, u, true);
+    const cara = ultimoHomem({ team: 1 - u.team, dir: atkDe(1 - u.team), x: u.x }, u, true);   // (8.0.32)
     // (7.4.20) o goleiro cai na finta só em 3 de 10 no cara a cara (antes 85%: funcionava quase sempre); na área 2 de 10, de longe 1
     const prob = cara ? GK_FINTA.cara : naArea ? GK_FINTA.area : GK_FINTA.longe;
     if (Math.random() < prob) {
@@ -13329,9 +13830,9 @@ function atualizarChuteAcroIA(rdt) {
 //   1 em 4 vira bicicleta); bola na altura do peito/da cintura na área = PEIXINHO; fora da área (até ~5 m) só às vezes (30%) o voleio
 //   ou a bicicleta aparecem. O sorteio é um só por bola (a mesma recepção).
 function tipoFinalizacao(kind) {
-  const toGoal = Math.atan2(-user.z, HALF_L - user.x);
+  const toGoal = Math.atan2(-user.z, golX(user.team) - user.x);   // (8.0.32)
   const ang = Math.abs(wrapAngle(toGoal - user.angle));
-  const fundo = HALF_L - user.x, lat = Math.abs(user.z);
+  const fundo = HALF_L - user.x * atkDe(user.team), lat = Math.abs(user.z);   // (8.0.32)
   const naArea = fundo < BOX.depth && lat < BOX.half;
   const pertoDaArea = fundo < BOX.depth + 5 && lat < BOX.half + 3;
   if (kind === 'peito' || kind === 'peitoPulo') return naArea ? 'peixinho' : null;
@@ -13933,7 +14434,7 @@ function cabecearPasse() {
 // Finalização aérea direto para o gol (sem precisar mirar).
 function finalizarAereo(tipo) {
   const { tz, ty } = miraAcrobatica(user, tipo);
-  const dx = HALF_L - ball.x, dz = tz - ball.z, D = Math.hypot(dx, dz) || 1;
+  const dx = golX(user.team) - ball.x, dz = tz - ball.z, D = Math.hypot(dx, dz) || 1;   // (8.0.32)
   const cab = tipo === 'cabecada' || tipo === 'peixinho';
   const sp = cab ? rand(13, 17) * (tipo === 'peixinho' ? 1.08 : 1) * Math.min(1.1, Math.sqrt(fh(user, 'forca'))) : rand(20, 25);   // (7.2.0) cabeçada nunca na força de um chute (o peixinho leva o corpo junto: um pouco mais)
   const T = D / sp;
@@ -14309,7 +14810,7 @@ function situacaoDrible(u, o) {
   if (o.role === 'GK') return null;
   const perto = TEAMS[1 - u.team].filter((q) => !q.out && q.role !== 'GK' && q.stun <= 0 && dist2D(q, u) < 3.6);
   if (perto.length >= 2) return 'dois';
-  const atk = HALF_L * (u.team === 0 ? 1 : -1), paraGol = Math.atan2(-u.z, atk - u.x);
+  const atk = golX(u.team), paraGol = Math.atan2(-u.z, atk - u.x);
   const deCostas = Math.abs(wrapAngle(u.angle - paraGol)) > 2.0;            // olhando para o próprio campo
   const dx = o.x - u.x, dz = o.z - u.z, d = Math.hypot(dx, dz) || 1, ahead = (dx * Math.cos(u.angle) + dz * Math.sin(u.angle)) / d;
   const fundo = Math.abs(atk - u.x), lat = HALF_W - Math.abs(u.z);
@@ -16060,7 +16561,7 @@ function bolaVindoPraVoce() {
 }
 function pertoParaChuteDePrimeira(u) {
   u = u || user; if (!u) return false;
-  const fundo = HALF_L - u.x, lat = Math.abs(u.z);
+  const fundo = HALF_L - u.x * atkDe(u.team), lat = Math.abs(u.z);   // (8.0.32)
   return fundo > -0.5 && fundo < BOX.depth + 5 && lat < BOX.half + 3;  // da área até um pouco fora dela (a medida do voleio)
 }
 
@@ -16231,7 +16732,7 @@ function resetMatch() {
   $('skipBtn').textContent = T('Pular ▶'); painelPenaltis();
   if (PARTIDA.usuarioIndisponivel) setTimeout(() => showToast('Atenção: você está ' + PARTIDA.usuarioIndisponivel + ' (no teste, joga assim mesmo)', 'bad'), 400);
   G.fimFesta = null; G.ovoBola = false; G.ovoFeito = false; G.camOvo = null;
-  G.tempo = 1; G.trocasPlano = null;
+  G.tempo = 1; G.trocasPlano = null; aplicarLado(1);   // (8.0.32) 1º tempo: o time 0 ataca para +x
   G.score = [0, 0]; G.clock = duracaoTempo(); G.paradas = 0; G.acrescimo = 0; G.acrescimoDado = false; G.fimPendente = false; G.kick = null; G.timing = null; G.foul = null; G.offside = null;
   resetStats();
   // Volta todo mundo (inclusive expulsos) e zera faltas e cartões.
@@ -16489,6 +16990,7 @@ function fimDoIntervalo() {
   for (const p of players) if (!p.out) { p.folego = Math.min(1, (p.folego ?? 1) + 0.3); p.cansadoT = 0; }
   user.stamina = Math.max(user.stamina || 0, Math.min(user.staminaMax || 1, 0.85)); user.exhausted = false;
   trocasDoIntervalo();
+  aplicarLado(-1);                                                           // (8.0.32) os times trocam de lado
   showToast(T('Começa o 2º tempo'));
   kickoff(1);
   snapCamera();
@@ -16498,7 +17000,7 @@ function fimDoIntervalo() {
 //   nunca menos de 30 s em campo. No 2º tempo a saída é do time de fora (como depois do intervalo).
 function comecarNoMinuto(ini) {
   if (!ini) return; const d = duracaoTempo(), c = clamp(+ini.clock || d, 30, d);
-  if (ini.tempo === 2 && nTempos() > 1) { G.tempo = 2; G.clock = c; G.paradas = 0; G.acrescimo = 0; G.acrescimoDado = false; G.fimPendente = false; kickoff(1); snapCamera(); }
+  if (ini.tempo === 2 && nTempos() > 1) { aplicarLado(-1); G.tempo = 2; G.clock = c; G.paradas = 0; G.acrescimo = 0; G.acrescimoDado = false; G.fimPendente = false; kickoff(1); snapCamera(); }
   else G.clock = c;
 }
 // ---- SALVAR NO INTERVALO (7.4.10): o que precisa para recomeçar a MESMA partida no 2º tempo (o resto vem da configuração)
@@ -17701,9 +18203,9 @@ function updateYaw(rdt) {
     const sp = Math.hypot(user.vx, user.vz), segurando = readMove().mag > 0.01 && !(user.celeb && !CELEBRACOES[user.celeb.name].controlado && !CELEBRACOES[user.celeb.name].anda);
     want = sp > 1.5 && !segurando ? Math.atan2(user.vz, user.vx) : cam.yaw; rapidez = 4.2;
   } else if (cam.mode === 'livre') return;               // (7.4.13) câmera livre: quem gira é você (arrastando a tela)
-  else if (cam.mode === 'frente') want = 0;
+  else if (cam.mode === 'frente') want = atkDe(0) > 0 ? 0 : Math.PI;   // (8.0.32) para o gol que você ataca
   else if (G.possession === user) {
-    const toGoal = Math.atan2(-user.z * 0.3, HALF_L - user.x);
+    const toGoal = Math.atan2(-user.z * 0.3, golX(user.team) - user.x);   // (8.0.32)
     want = toGoal + wrapAngle(user.angle - toGoal) * 0.35;
   } else {
     const dx = ball.x - user.x, dz = ball.z - user.z;
@@ -17743,6 +18245,7 @@ function cameraGoal() {
   if (G.acroCine) return cameraAcro();
   if (G.furaoCine) return cameraFurao();            // (7.4.14)
   if (G.chuteCine && G.chuteCine.fase === 'prep') return cameraPreChute();
+  if (G.calcCine) return G.calcCine.cam;            // (8.0.32) o calcanhar em câmera lenta
   if (G.shotCine) return shotCameraGoal();
   if (G.fintaCine) return cameraFinta();
   if (G.camOvo) return G.camOvo;                   // cena do ovo de páscoa
@@ -17769,7 +18272,7 @@ function cameraGoal() {
     return { px: mx + vx * 7.5 - vz * 2, py: 2.6, pz: mz + vz * 7.5 + vx * 2, tx: mx, ty: 1.1, tz: mz };
   }
   if (G.state === 'restart' && G.sp && (G.sp.kind === 'falta' || G.sp.kind === 'penalti')) {   // falta/pênalti: atrás da bola, olhando o gol
-    const S = G.sp, atk = S.team === 0 ? 1 : -1;
+    const S = G.sp, atk = atkDe(S.team);   // (8.0.32)
     let vx = atk * HALF_L - S.ballSpot.x, vz = -S.ballSpot.z; const vl = Math.hypot(vx, vz) || 1; vx /= vl; vz /= vl;
     return { px: S.ballSpot.x - vx * 6.5, py: 2.6, pz: S.ballSpot.z - vz * 6.5, tx: S.ballSpot.x + vx * 9, ty: 1.2, tz: S.ballSpot.z + vz * 9 };
   }
@@ -17809,7 +18312,7 @@ function cameraGoal() {
 }
 
 function snapCamera() {
-  cam.yaw = cam.mode === 'tv' ? yawTV() : 0;
+  cam.yaw = cam.mode === 'tv' ? yawTV() : atkDe(0) > 0 ? 0 : Math.PI;   // (8.0.32)
   Object.assign(cam, cameraGoal());
 }
 
@@ -17818,8 +18321,8 @@ function updateCamera(rdt) {
   { const nr = camCobrancaAtiva() && !G.cine && !G.shotCine ? NEAR_COBRANCA : NEAR_PADRAO; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); } }   // (7.4.19) a grade/placa entre a câmera e você não tapa
   const g = cameraGoal();
   let k = 1 - Math.exp(-rdt * (G.state === 'celebrate' ? 8 : G.cine || G.shotCine || G.state === 'restart' || G.state === 'foul' ? 6 : 5));   // na comemoração ela acompanha mais de perto
-  const corte = (G.acroCine && G.acroCine.cut) || (G.cine && G.cine.cut) || (G.shotCine && G.shotCine.cut) || (G.fintaCine && G.fintaCine.cut) || (G.chuteCine && G.chuteCine.cut) || (G.foul && G.foul.cut) || (G.furaoCine && G.furaoCine.cut) || (G.state === 'fim' && G.fimCorte) || (G.state === 'intervalo' && G.intCorte) || (G.faltaCine && G.faltaCine.cut);   // corte seco de câmera
-  if (corte) { k = 1; G.fimCorte = false; G.intCorte = false; if (G.acroCine) G.acroCine.cut = false; if (G.cine) G.cine.cut = false; if (G.shotCine) G.shotCine.cut = false; if (G.fintaCine) G.fintaCine.cut = false; if (G.chuteCine) G.chuteCine.cut = false; if (G.foul) G.foul.cut = false; if (G.furaoCine) G.furaoCine.cut = false; if (G.faltaCine) G.faltaCine.cut = false; }
+  const corte = (G.acroCine && G.acroCine.cut) || (G.cine && G.cine.cut) || (G.shotCine && G.shotCine.cut) || (G.fintaCine && G.fintaCine.cut) || (G.chuteCine && G.chuteCine.cut) || (G.foul && G.foul.cut) || (G.furaoCine && G.furaoCine.cut) || (G.state === 'fim' && G.fimCorte) || (G.state === 'intervalo' && G.intCorte) || (G.faltaCine && G.faltaCine.cut) || (G.calcCine && G.calcCine.cut);   // corte seco de câmera   // (8.0.32) e o calcanhar
+  if (corte) { k = 1; G.fimCorte = false; G.intCorte = false; if (G.acroCine) G.acroCine.cut = false; if (G.cine) G.cine.cut = false; if (G.shotCine) G.shotCine.cut = false; if (G.fintaCine) G.fintaCine.cut = false; if (G.chuteCine) G.chuteCine.cut = false; if (G.foul) G.foul.cut = false; if (G.furaoCine) G.furaoCine.cut = false; if (G.faltaCine) G.faltaCine.cut = false; if (G.calcCine) G.calcCine.cut = false; }
   cam.px = lerp(cam.px, g.px, k); cam.py = lerp(cam.py, g.py, k); cam.pz = lerp(cam.pz, g.pz, k);
   cam.tx = lerp(cam.tx, g.tx, k); cam.ty = lerp(cam.ty, g.ty, k); cam.tz = lerp(cam.tz, g.tz, k);
   const sp = Math.hypot(user.vx, user.vz);
@@ -18328,12 +18831,13 @@ function syncMeshes(dt) {
     if (prep > 0) { legR = lerp(legR, -0.95, prep); legL = lerp(legL, 0.15, prep); }
     if (p.fall > 0 && p.fallKind === 'frente') { legL = lerp(legL, -0.3, p.fall); legR = lerp(legR, -0.12, p.fall); } // pernas largadas
     if (p.carretel > 0) { legR = lerp(legR, -1.9, p.carretel); legL = lerp(legL, 0.25, p.carretel); }   // calcanhar levanta a bola por trás
+    if (p.calcT > 0) { p.calcT = Math.max(0, p.calcT - dt); const e = Math.sin(clamp(1 - p.calcT / 0.42, 0, 1) * Math.PI); p._calcE = e; legR = lerp(legR, -0.75, e); legL = lerp(legL, 0.12, e); } else p._calcE = 0;   // (8.0.32) toque de calcanhar: a coxa vai para trás
     // Postura de defesa (o corpo desce até 0,12 m): os joelhos dobram e as coxas vão um pouco para a frente, para os pés
     // continuarem EM CIMA do gramado (antes a perna inteira descia junto e o pé entrava no chão).
     const aG = p.guard > 0.01 && p.fall === 0 && p.diveT <= 0 && !p.celeb ? Math.acos(1 - Math.min(0.3, p.guard * 0.12) / 0.73) : 0;
     legL += aG; legR += aG;
     m.pernaE.rotation.z += (legL - m.pernaE.rotation.z) * k;
-    m.pernaD.rotation.z += (legR - m.pernaD.rotation.z) * (p.kickT > 0 || p.carretel > 0 ? Math.min(1, dt * 30) : k);
+    m.pernaD.rotation.z += (legR - m.pernaD.rotation.z) * (p.kickT > 0 || p.carretel > 0 || p.calcT > 0 ? Math.min(1, dt * 30) : k);
     // Braços.
     let aZL = -bal * 0.8 * ecBraco, aZR = bal * 0.8 * ecBraco, aXL = p.guard * 0.7 + (EC ? EC.abre * ecK : 0), aXR = -p.guard * 0.7 - (EC ? EC.abre * ecK : 0);
     if (pose === 'up') { aZL = aZR = Math.PI * 0.92; aXL = 0.2; aXR = -0.2; }
@@ -18497,6 +19001,7 @@ function syncMeshes(dt) {
     if (!p.celeb && !(p.lamento === 'sentado' && p.lamentoK > 0) && !(p.isUser && G.celebAuto) && m.joelhosLigados) usarJoelhos(m, 0, 0);
     if (aG > 0.01 && !(p.slidePose > 0) && !lamentando) usarJoelhos(m, -2 * aG, -2 * aG);
     if (p._slideJ > 0.01) usarJoelhos(m, SLIDE_POSE.joelhoTras * p._slideJ, 0);   // (7.2.0) a perna de trás dobrada por baixo
+    if (p._calcE > 0.01) usarJoelhos(m, -0.0001, -1.35 * p._calcE - 0.0001);   // (8.0.32) o calcanhar sobe atrás (o joelho dobra)
     if (p.ckVis > 0 && !lamentando) { usarCotovelo(m.bracoE, 0, 0.45 * p.ckVis); usarCotovelo(m.bracoD, 0, 0.45 * p.ckVis); }   // mãos espalmadas nas costas dele
     else if (EC && !lamentando && !(p.isUser && G.celebAuto)) aplicarEstiloCorrida(p, m, EC, ecK);
     if (p.isUser && G.celebAuto) aplicarCelebAuto(p, m);
@@ -18572,6 +19077,7 @@ function syncMeshes(dt) {
   const showDr = G.dribbleWin > 0 && !!G.dribbleOpp;
   if (showDr) dribbleRing.position.set(G.dribbleOpp.x, 0.04, G.dribbleOpp.z);
   dribbleRing.visible = showDr;
+  for (const o of officials) if (o.role === 'AR') balancoDeFora(o.mesh, o, dt);   // (8.0.32) bandeirinha esbarrado cambaleia
 }
 
 // ---------------------------------------------------------------------
@@ -18612,6 +19118,7 @@ function stepGame(dt, rdt) {
   updateShotCine(rdt);
   updateFaltaCine(rdt);
   updateChuteCine(rdt);
+  updateCalcCine(rdt);                              // (8.0.32)
   updateAcroCine(rdt);
   updateFuraoCine(rdt);                             // (7.4.14)
   updateFintaCine(rdt);
@@ -19288,7 +19795,7 @@ function resolverPartida(cfg = {}) {
 // Tudo com teto: você não muda (velocidade, minigames, tempo de mira), então ganhar é sempre possível.
 function calcularAjuste(P) {
   const nivel = (DIFICULDADES[P.dificuldade] || DIFICULDADES.normal).nivel;
-  const dif = (P.timesObj[1].forca - P.timesObj[0].forca) / 40;   // adversário melhor → positivo
+  const dif = P.difEstrelas ? 0 : (P.timesObj[1].forca - P.timesObj[0].forca) / 40;   // adversário melhor → positivo   // (8.0.32) modo história: o nível já vem das estrelas (difPorEstrelas no serieb.js)
   const peso = clamp(nivel * 0.32 + dif * 0.55, -1, nivel >= 3 ? 1.25 : 1);   // (7.6.8) especialista passa um pouco do teto
   return {
     peso,
@@ -19831,7 +20338,7 @@ function escolherAcaoTecnico(t) {
   if (G.state === 'foul' && G.foul && G.foul.team !== t.team && t.viuFalta !== G.foul) { t.viuFalta = G.foul; if (Math.random() < 0.6) { mudar('reclama', 2); return; } }
   if (t.acaoT > 0) return;
   const comBola = G.possession && G.possession.team === t.team;
-  const ataque = (ball.x * (t.team === 0 ? 1 : -1)) > HALF_L * 0.2;
+  const ataque = (ball.x * atkDe(t.team)) > HALF_L * 0.2;   // (8.0.32)
   const op = [['cintura', 3], ['cruzados', 2], ['queixo', 1], ['aponta', ataque ? 1.5 : 0.5], ['chama', comBola ? 1.5 : 0.3], ['aplaude', comBola && ataque ? 0.8 : 0.2]];
   let soma = op.reduce((a, o) => a + o[1], 0), r = Math.random() * soma;
   for (const [a, w] of op) { r -= w; if (r <= 0) { mudar(a, a === 'aplaude' ? rand(1.2, 2) : a === 'chama' ? rand(1.5, 2.5) : rand(3, 6.5)); return; } }
@@ -20182,8 +20689,8 @@ function visualDaIA(j, isGK) {
   if (barbas.length && r() < VISUAL_IA.BARBA) V.barba = pk(barbas);
   const premium = CHUTEIRAS.map((c, i) => i).filter((i) => CHUTEIRAS[i].loja);
   if (premium.length && r() < VISUAL_IA.CHUTEIRA) V.chuteira = pk(premium);
-  const E = {}, tipo = (t) => ACESSORIOS.filter((a) => a.tipo === t), metal = () => pk(METAIS).k;
-  if (r() < VISUAL_IA.TATUAGEM) { E.t = {}; const n = r() < VISUAL_IA.DUAS_TAT ? 2 : 1; for (let i = 0; i < n; i++) E.t[pk(LUGARES_TATUAGEM).k] = pk(TATUAGENS).k; }
+  const E = {}, tipo = (t) => ACESSORIOS.filter((a) => a.tipo === t && !a.metro), metal = () => pk(METAIS).k, TATS = TATUAGENS.filter((t) => !t.metro);   // (8.0.32) os jogadores das partidas: só as peças de antes (o visual sorteado de cada um não muda)
+  if (r() < VISUAL_IA.TATUAGEM) { E.t = {}; const n = r() < VISUAL_IA.DUAS_TAT ? 2 : 1; for (let i = 0; i < n; i++) E.t[pk(LUGARES_TATUAGEM).k] = pk(TATS).k; }
   if (r() < VISUAL_IA.JOIA) {                       // 1 em 5: brinco, colar ou os dois
     const q = r();
     if (q < 0.7 || fem) E.b = [pk(tipo('brinco')).k, metal()];
@@ -20200,7 +20707,7 @@ function visualDaIA(j, isGK) {
 // Cria UM jogador (escalação e substituição usam a mesma função).
 function criarJogador(P, team, f, j, num, isUser) {
   if (!isUser && !P.criancas) { try { j = Object.assign({}, j, visualDaIA(j, f.role === 'GK')); } catch (e) { /* sem a loja carregada: fica como veio */ } }
-  const dir = team === 0 ? 1 : -1, T = P.timesObj[team], U = P.uniformes[team], isGK = f.role === 'GK';
+  const dir = atkDe(team), T = P.timesObj[team], U = P.uniformes[team], isGK = f.role === 'GK';   // (8.0.32) quem entra no 2º tempo já ataca para o lado certo
   const nome = isUser ? P.usuario.nome : j.nome;
   const mesh = makeAthlete({
     cabecao: P.criancas ? P.criancas.cabecao : undefined, escala: P.criancas ? P.criancas.escala : undefined,   // partida da história: bonecos infantis
@@ -20428,7 +20935,7 @@ function atualizarBanco(dt) {
 //   alguém vai entrar, ele anda até o meio-campo (ainda fora do campo, onde quem entra espera) e, na cena da troca, levanta a
 //   placa; acabou a troca, volta para o lugar dele. Society: não tem. Com o túnel aberto (entrada, intervalo), ele some.
 const Q4 = { x: 0, z: 0, ang: Math.PI / 2, anim: 0, placa: 0 };
-const PLACA_SEG = 1.7, PLACA_BAIXA = 0.5;                              // cada placa: 1,2 s no alto e 0,5 s abaixando e levantando a próxima
+const PLACA_SEG = 2.6, PLACA_BAIXA = 0.6;                              // cada placa: 2 s no alto e 0,6 s abaixando e levantando a próxima   // (8.0.32) era 1,2 s no alto
 const postoDoQuarto = () => ({ x: 3.4, z: -(HALF_W + 2.7) });
 const meioDoQuarto = () => ({ x: 0, z: -(HALF_W + LADO_BANCO.placaTroca) });
 function atualizarQuarto(dt, alguemEsperando) {
@@ -20446,7 +20953,7 @@ function atualizarQuarto(dt, alguemEsperando) {
   let levanta = naTroca && !anda && G.subst.fase !== 'troca', iPlaca = 0;
   if (levanta && G.subst.pares.length > 1) {
     const S_ = G.subst, n = S_.pares.length; S_.placaT = (S_.placaT || 0) + dt;
-    iPlaca = Math.floor(S_.placaT / PLACA_SEG) % n; levanta = S_.placaT % PLACA_SEG < PLACA_SEG - PLACA_BAIXA;
+    const k = Math.floor(S_.placaT / PLACA_SEG); iPlaca = Math.min(k, n - 1); levanta = k < n && S_.placaT % PLACA_SEG < PLACA_SEG - PLACA_BAIXA;   // (8.0.32) cada troca UMA vez (antes repetia em ciclo enquanto andavam: 3 trocas viravam 6 placas); depois da última, abaixa
   }
   Q4.placa += ((levanta ? 1 : 0) - Q4.placa) * Math.min(1, dt * 6);
   q.raiz.visible = true;
@@ -20455,6 +20962,7 @@ function atualizarQuarto(dt, alguemEsperando) {
   q.pernaE.rotation.z = bal; q.pernaD.rotation.z = -bal;
   q.bracoE.rotation.z = lerp(-bal * 0.6, 2.5, a); q.bracoD.rotation.z = lerp(bal * 0.6, 2.5, a);
   q.bracoE.rotation.x = lerp(0.1, -0.2, a); q.bracoD.rotation.x = lerp(-0.1, 0.2, a);
+  balancoDeFora(q, Q4, dt);   // (8.0.32) o 4º árbitro esbarrado cambaleia
   if (naTroca && a > 0.85) placaTroca.mostrar(Q4.x, Q4.z + 0.45, [G.subst.pares[iPlaca] || G.subst.pares[0]]); else placaTroca.esconder();   // só com os braços lá em cima (abaixando, a placa some)
 }
 // Pose do boneco do banco: mistura "em pé" e "sentado" (d.sentado de 0 a 1).
@@ -20509,6 +21017,7 @@ function posarBoneco(d, andando, aquecendo, dt) {
   }
   // (sem cabeça separada e sem sombra sentado: menos chamadas de desenho no celular)
   m.raiz.children.forEach((o) => { if (o.geometry === SHADOW_GEO) o.visible = s < 0.5; });
+  balancoDeFora(m, d, dt);   // (8.0.32) reserva esbarrado cambaleia (sentado também)
 }
 function garantirQuartoArbitro() {
   if (!quartoArbitro) {
@@ -20778,7 +21287,7 @@ function iniciarSubstituicao(itens) {
   Som.apito(0.25);
 }
 // Cena da troca, em fases — cada uma só acaba quando a anterior aconteceu DE VERDADE:
-//   'placa' (1,3 s) .. câmera na placa do quarto árbitro; quem sai já começa a andar
+//   'placa' (2 s; várias: 2,6 s por troca) .. câmera na placa do quarto árbitro; quem sai já começa a andar   // (8.0.32)
 //   'sai' ............ câmera acompanha quem sai até TODOS chegarem na frente de quem entra (sem tempo limite; dá para pular)
 //   'toque' (0,6 s) .. de frente, batem as mãos
 //   'troca' (1,4 s) .. quem entra corre para o lugar dele; quem sai vai para o banco (e senta)
@@ -20802,7 +21311,7 @@ function atualizarSubstituicao(rdt) {
       P.chegou = andar(sai, P.alvoSai, sai.mancando ? (longe ? 3.0 : 2.0) : longe ? 6.5 : 4.2, rdt) || P.chegou;   // longe: vem trotando (machucado, mancando)
       P.entra.angle = turnToward(P.entra.angle, Math.atan2(sai.z - P.entra.z, sai.x - P.entra.x), 6 * rdt);
     }
-    const nP = S.pares.length, fimPlaca = nP > 1 ? (S.placaT || 0) >= nP * PLACA_SEG - PLACA_BAIXA - 0.1 || S.tf > nP * PLACA_SEG + 3 : S.tf > 1.3;   // várias: a câmera fica na placa até a última aparecer inteira
+    const nP = S.pares.length, fimPlaca = nP > 1 ? (S.placaT || 0) >= nP * PLACA_SEG - PLACA_BAIXA - 0.1 || S.tf > nP * PLACA_SEG + 3 : S.tf > 2.0;   // (8.0.32) uma troca só: 2 s na placa (era 1,3)   // várias: a câmera fica na placa até a última aparecer inteira
     if (S.fase === 'placa' && fimPlaca) mudar('sai');
     if (S.fase === 'sai' && S.pares.every((P) => P.chegou)) { mudar('toque'); S.tocou = true; Som.toque(0.5); }
   } else if (S.fase === 'toque') {
@@ -21146,6 +21655,7 @@ function iniciarPenaltis() {
     if (gk) linha.push(gk);                         // goleiro bate por último, se chegar nele
     return linha;
   };
+  aplicarLado(1);   // (8.0.32) disputa de pênaltis: cada time cobra no gol de sempre (o código da disputa conta com isso)
   G.pen = { cob: [[], []], ordem: [ordemDe(0), ordemDe(1)], idx: [0, 0], vez: Math.random() < 0.5 ? 0 : 1, fase: 'prep', t: 0 };
   G.score0Pen = G.score.slice();
   setLetterbox(false); $('banner').className = '';
@@ -22020,6 +22530,8 @@ const Idioma = {
   '2T': ['2H', '2T', '2T', '2MT'],
   'Fim do 1º tempo · {0} {1} x {2} {3}': ['End of the first half · {0} {1} x {2} {3}', 'Fin del primer tiempo · {0} {1} x {2} {3}', 'Fine del primo tempo · {0} {1} x {2} {3}', 'Fin de la première mi-temps · {0} {1} x {2} {3}'],
   'Começa o 2º tempo': ['The second half begins', 'Empieza el segundo tiempo', 'Inizia il secondo tempo', 'La deuxième mi-temps commence'],
+  'Calcanhar': ['Backheel', 'Taco', 'Tacco', 'Talonnade'],   // (8.0.32)
+  'Calcanhar!': ['Backheel!', '¡De taco!', 'Di tacco!', 'Talonnade !'],
   'Sua nota na partida. No modo história ela vai pesar nas propostas dos clubes.': ['Your match rating. In story mode it will weigh on the clubs’ offers.', 'Tu nota en el partido. En el modo historia influirá en las ofertas de los clubes.', 'Il tuo voto nella partita. Nella modalità storia peserà sulle offerte dei club.', 'Ta note du match. En mode histoire, elle pèsera sur les offres des clubs.'],
   'Jogar de novo': ['Play again', 'Jugar otra vez', 'Gioca ancora', 'Rejouer'],
   'SOM': ['SOUND', 'SONIDO', 'SUONO', 'SON'],

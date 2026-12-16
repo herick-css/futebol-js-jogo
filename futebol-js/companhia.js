@@ -10,7 +10,8 @@
          escapou, a batida de barco, o peixe que ela/ele mesmo pegou ou perdeu).
        · O BALÃO (#cpFala): a fala solta que NÃO para o jogo (o nome e a frase em cima, some sozinha). A fala de verdade (api.fala) fica
          para quando o jogador puxa conversa.
-       · ANDAR JUNTO nos lugares (lojas, restaurante, academia, salão, concessionária, imobiliária, hospital, lojinha do píer): o boneco
+       · ANDAR JUNTO nos lugares (lojas, restaurante, academia, salão, concessionária, imobiliária, hospital, lojinha do píer e, desde a 8.0.32,
+         o estúdio de tatuagem e a loja de acessórios): o boneco
          segue o jogador por uma grade de 0,2 m com A* (como os colegas do CT), fica a uns 1,1 m, para e olha para ele. "Conversar".
        · O ATOR para a marina (pescamar.js): criarAtor() / soltarAtor(A) e o balão de reação (dizer).
    - C (o que vem do metropole.js): { api, M, T, t, dd, criarPar, parCasa, acao }.
@@ -283,8 +284,8 @@
         }),
       };
     }
-    const COMPRA = { mtLoja: 1, mtSalao: 1, mtConc: 1, mtImob: 1, mtPesca: 1 };   // onde gastar é compra (comer, treinar e o hospital não)
-    const LUGAR_EV = { mtLoja: 'chega_loja', mtSalao: 'chega_salao', mtAcademia: 'chega_academia', mtRest: 'chega_rest', mtConc: 'chega_conc', mtImob: 'chega_imob', mtHosp: 'chega_hosp', mtPesca: 'chega_pesca' };
+    const COMPRA = { mtLoja: 1, mtSalao: 1, mtConc: 1, mtImob: 1, mtPesca: 1, mtTatu: 1, mtJoia: 1 };   // onde gastar é compra (comer, treinar e o hospital não)
+    const LUGAR_EV = { mtLoja: 'chega_loja', mtSalao: 'chega_salao', mtAcademia: 'chega_academia', mtRest: 'chega_rest', mtConc: 'chega_conc', mtImob: 'chega_imob', mtHosp: 'chega_hosp', mtPesca: 'chega_pesca', mtTatu: 'chega_loja', mtJoia: 'chega_loja' };   // (8.0.32) o estúdio de tatuagem e a loja de acessórios: as falas de loja
     function entrarLugar(R, nomeLugar) { sairLugar(); if (ativo() && LUGAR_EV[nomeLugar] && R && R.col && R.lim) V.pend = { R, nome: nomeLugar }; }
     function nascer(R, nomeLugar) {
       const A = criarAtor(); if (!A) return; const J = S().jog; V.A = A; V.R = R; V.lugar = nomeLugar; V.rota = null; V.tRep = 0; V.tChega = 1.3; V.tPapo = 26 + Math.random() * 18; V.fk = C.dd().fakes | 0;
