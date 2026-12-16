@@ -17,6 +17,10 @@
      (o jogador de verdade fica escondido) e o do par, veste a roupa do cenário, roda os planos (a câmera, as poses, as legendas) e
      sai. Os cenários ficam em feriasCenas.js (praia, esqui, paraquedas, mergulho, treino) e feriasPontos.js (os 10 pontos).
      O "Pular cena" do jogo (Cena) vale: as esperas passam na hora.
+   - (8.0.31) A DENSIDADE (pedido do Herick: lugar famoso tem gente, nada de área vazia nem borda do 3D): E.gente / E.multidao
+     (gente de blocos fundida na malha do cenário: 1 chamada para todos, uns 90 triângulos por pessoa; simples = 4 blocos, uns 40),
+     E.horizonte (chão até a névoa e um anel de morros), E.passeio (figurante de verdade indo e voltando). Os figurantes de
+     verdade (11 malhas cada) ficam em 2 a 4 por cenário, perto da câmera; o resto é a multidão de fundo.
    ===================================================================== */
 (function () {
   'use strict';
@@ -266,6 +270,64 @@
         for (let i = 0; i < passos; i++) { const rr = r * (1 - i / passos), yy = h * i / passos; for (let j = 0; j < 10; j++) { const a = j / 10 * Math.PI * 2 + rnd() * 0.3, d = rr * (0.55 + rnd() * 0.4); g.box(rr * 0.9, h / passos + 0.02, rr * 0.9, cores[(i + j) % cores.length], x + Math.cos(a) * d * 0.5, yy, z + Math.sin(a) * d * 0.5); } }
         return g;
       }
+      // (8.0.31) A MULTIDÃO DE FUNDO: gente de blocos (as proporções do boneco do jogo) fundida na malha do cenário: 1 chamada de
+      //   desenho para todos, uns 90 triângulos por pessoa. Perto da câmera vão os figurantes de verdade (extra); estes ficam do meio
+      //   para o fundo. pose: 'pe', 'braco' (um braço para o alto: a foto, o aceno), 'sentado' (no chão), 'deitado', 'banco' (sentado
+      //   num banco de altura o.h). yaw na convenção da cidade (frente em +x com yaw 0).
+      const PELES = ['#f1c9a5', '#e0ac80', '#c68a5e', '#9a6440', '#6e4428', '#4a2e1c'], CABELOS = ['#1c1410', '#3a2416', '#6a4424', '#b08850', '#d8c080', '#8a8a8a', '#c84a2a', '#2a2a30'];
+      const CAMISAS = ['#e8402f', '#2a64b8', '#f2c230', '#3fa36a', '#f4f4f0', '#e86a9a', '#7a4ab8', '#1c1c2e', '#e8742a', '#4ac0d8', '#c8a878', '#a8202e'], CALCAS = ['#2a3a5a', '#1c1c22', '#5a4a3a', '#c8b898', '#3a5a3a', '#6a6a72', '#f4f4f0'];
+      function gente(g, x, z, yaw, o) {
+        o = o || {}; let sd = (o.s | 0) * 7919 + 13; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        const pele = PELES[Math.floor(r() * PELES.length)], cab = CABELOS[Math.floor(r() * CABELOS.length)], cam = o.camisa || CAMISAS[Math.floor(r() * CAMISAS.length)], cal = o.calca || CALCAS[Math.floor(r() * CALCAS.length)];
+        const k = o.k || (0.9 + r() * 0.12), y0 = o.y || 0, c = Math.cos(yaw), sn = Math.sin(yaw), ang = -yaw, cab2 = r() < 0.45;   // (cab2: cabelo comprido)
+        const bx = (w, h, d, cor, lx, y, lz) => caixaGirada(g, w * k, h * k, d * k, cor, x + (lx * c + lz * sn) * k, y0 + y * k, z + (-lx * sn + lz * c) * k, ang);
+        const pose = o.pose || 'pe';
+        if (pose === 'deitado') {   // de costas, a cabeça para trás (-x), os pés para a frente
+          bx(0.78, 0.22, 0.22, cal, 0.45, 0, -0.13); bx(0.78, 0.22, 0.22, cal, 0.45, 0, 0.13); bx(0.6, 0.3, 0.6, cam, -0.25, 0, 0); bx(0.54, 0.46, 0.52, pele, -0.85, 0, 0); bx(0.2, 0.48, 0.54, cab, -1.14, 0, 0);
+          bx(0.5, 0.16, 0.16, pele, -0.2, 0.02, -0.4); bx(0.5, 0.16, 0.16, pele, -0.2, 0.02, 0.4); return g;
+        }
+        if (pose === 'sentado' || pose === 'banco') {   // sentado: as pernas para a frente (no chão) ou para baixo (no banco)
+          const hb = pose === 'banco' ? (o.h || 0.45) : 0.08;
+          if (pose === 'banco') { bx(0.24, hb, 0.22, cal, 0.5, 0, -0.13); bx(0.24, hb, 0.22, cal, 0.5, 0, 0.13); bx(0.5, 0.2, 0.46, cal, 0.25, hb, 0); }
+          else { bx(0.78, 0.2, 0.22, cal, 0.42, 0, -0.13); bx(0.78, 0.2, 0.22, cal, 0.42, 0, 0.13); }
+          bx(0.3, 0.58, 0.6, cam, -0.02, hb + 0.1, 0); bx(0.5, 0.56, 0.54, pele, 0.0, hb + 0.68, 0); bx(0.52, 0.14, 0.56, cab, -0.02, hb + 1.18, 0); if (cab2) bx(0.1, 0.5, 0.54, cab, -0.26, hb + 0.78, 0);
+          bx(0.16, 0.5, 0.16, cam, 0.05, hb + 0.2, -0.39); bx(0.16, 0.5, 0.16, cam, 0.05, hb + 0.2, 0.39); return g;
+        }
+        if (o.simples) { bx(0.22, 0.78, 0.48, cal, 0, 0, 0); bx(0.3, 0.6, 0.86, cam, 0, 0.76, 0); bx(0.5, 0.56, 0.54, pele, 0.02, 1.36, 0); bx(0.52, 0.14, 0.56, cab, 0.0, 1.86, 0); return g; }   // (o de longe: 4 blocos, as pernas juntas e os braços no tronco)
+        bx(0.2, 0.78, 0.22, cal, 0, 0, -0.13); bx(0.2, 0.78, 0.22, cal, 0, 0, 0.13); bx(0.3, 0.6, 0.62, cam, 0, 0.76, 0);
+        bx(0.5, 0.56, 0.54, pele, 0.02, 1.36, 0); bx(0.52, 0.14, 0.56, cab, 0.0, 1.86, 0); bx(0.12, cab2 ? 0.6 : 0.3, 0.56, cab, -0.24, cab2 ? 1.3 : 1.6, 0);
+        bx(0.16, 0.56, 0.16, cam, 0, 0.76, -0.39);
+        if (pose === 'braco') bx(0.16, 0.6, 0.16, pele, 0.08, 1.34, 0.39); else bx(0.16, 0.56, 0.16, cam, 0, 0.76, 0.39);
+        if (o.mala) bx(0.4, 0.5, 0.22, o.mala, 0, 0, 0.62);   // a mala de rodinha do lado
+        return g;
+      }
+      // espalha n pessoas numa área (sem cair nos retângulos de o.fora: o caminho dos atores e a linha da câmera); o.olha = [x, z] faz
+      //   todos olharem para lá (o monumento); o.poses = lista sorteada
+      function multidao(g, n, x0, x1, z0, z1, o) {
+        o = o || {}; let sd = (o.sem | 0) + 101; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const fora = o.fora || [], poses = o.poses || ['pe', 'pe', 'braco'];
+        let feitos = 0;
+        for (let t = 0; t < n * 6 && feitos < n; t++) {
+          const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0); if (fora.some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3])) continue;
+          const yaw = o.olha ? Math.atan2(-(o.olha[1] - z), o.olha[0] - x) + (r() - 0.5) * 0.9 : r() * Math.PI * 2;
+          gente(g, x, z, yaw, { s: (o.sem | 0) * 131 + t, simples: o.simples, pose: poses[Math.floor(r() * poses.length)], y: o.y ? (typeof o.y === 'function' ? o.y(x, z) : o.y) : 0 }); feitos++;
+        }
+        return g;
+      }
+      // (8.0.31) O FIM DO CENÁRIO: o chão continua até a névoa e um anel de morros baixos fecha o horizonte (sem a borda do 3D)
+      function horizonte(g, o) {
+        o = o || {}; const cx = o.cx || 0, cz = o.cz || 0, R = o.r || 230, n = o.n || 18, cores = o.cores || ['#6a8a5a', '#5a7a4a', '#7a9a6a'];
+        if (o.chao) g.box(1300, 0.1, 1300, o.chao, cx, (o.y || 0) - 0.7, cz);
+        let sd = (o.sem | 0) + 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + r() * 0.2; if (o.abre && Math.abs(Math.atan2(Math.sin(a - o.abre[0]), Math.cos(a - o.abre[0]))) < o.abre[1]) continue; const rr = R * (0.9 + r() * 0.25);
+          tronco(g, cx + Math.cos(a) * rr, (o.y || 0) - 1, cz + Math.sin(a) * rr, 30 + r() * 30, 6 + r() * 10, (o.h || 22) * (0.6 + r() * 0.8), cores[i % cores.length], 7, r()); }
+        return g;
+      }
+      // (8.0.31) o figurante que passeia: vai e volta entre os pontos enquanto a cena roda (o tipo 'cena' anda com as pernas)
+      function passeio(A, pts, vel) {
+        if (!A || !pts || pts.length < 2) return; let i = 1;
+        const vai = () => { if (!E || !E.vivo || !A.m) return; api.andar(A, [pts[i]], vel || 1.0).then(() => { i = (i + 1) % pts.length; vai(); }, () => {}); };
+        A.x = pts[0][0]; A.z = pts[0][1]; vai();
+      }
       // os extras (turistas, instrutor, garçom): bonecos fixos, sem andar sozinhos
       const extras = [], insts = [];   // (insts: as InstancedMesh, liberadas no fim: o instanceMatrix só sai no dispose)
       function extra(seed, fe, cores, x, z, yaw) {
@@ -291,7 +353,7 @@
       }
       const nevoa = (cor, near, far) => { const sc = grupo.parent; if (!sc || !sc.fog) return; sc.fog.color.set(cor); sc.fog.near = near; sc.fog.far = far; };
       const sumir = (A) => { if (!A) return; A.poseFn = null; A.rota = null; A.x = 400; A.z = 400; if (A.m) A.m.raiz.visible = false; if (A.blob) A.blob.visible = false; };   // (o figurante que sai do quadro vai para longe: sem pose, a cidade o põe de pé no chão)
-      E = { api, T, t: tt, fmt, THREE, G, malha, malhaLuz, particulas, nevoa, barra, tronco, sumir, prisma, domo, caixaGirada, arvore, nuvem, morro, extra, extras, insts, prender, grupo, eu, par: P, anims,
+      E = { api, T, t: tt, fmt, THREE, G, malha, malhaLuz, particulas, nevoa, barra, tronco, sumir, prisma, domo, caixaGirada, arvore, nuvem, morro, extra, extras, insts, prender, gente, multidao, horizonte, passeio, vivo: true, grupo, eu, par: P, anims,
         anim: (fn) => anims.push(fn), cam, luz: (L, fundo) => { const s = S(); if (s.dentro && L) s.dentro.luz = L; if (fundo && grupo.parent) grupo.parent.background = new THREE.Color(fundo); }, leg: (txt) => { try { C.legenda(txt || ''); } catch (e) { /* nada */ } }, esperar: (ms) => api.esperar(ms), agora,
         NORTE, SUL, LESTE, OESTE, fem, nomePar: () => (P && P.nomePar) || '' };
       E.P = poses(E);
@@ -339,7 +401,7 @@
         // o braço no ombro de quem está do lado (lado: 1 = o par está à direita)
         abraco: (o) => (A, m) => { precisaCabeca(A); dePe(A, o.x, o.y || 0, o.z, o.yaw, o); if (o.lado > 0) { braco(m.bracoD, 0.4, -1.2, 0.6, 1.2); braco(m.bracoE, 0.05, 0.08); } else { braco(m.bracoE, 0.4, 1.2, 0.6, -1.2); braco(m.bracoD, 0.05, -0.08); } },
         // pulando de alegria
-        pula: (o) => (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; const k = Math.sin(A.tT * 6) * 0.2; precisaCabeca(A); dePe(A, o.x, (o.y || 0) + Math.abs(Math.sin(A.tT * (o.vel || 6.5))) * 0.3, o.z, o.yaw, o); braco(m.bracoE, 2.85 + k, -0.45); braco(m.bracoD, 2.85 - k, 0.45); },
+        pula: (o) => (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; const k = Math.sin(A.tT * 6) * 0.2; precisaCabeca(A); dePe(A, o.x, (o.y || 0) + Math.abs(Math.sin(A.tT * (o.vel || 6.5))) * 0.3, o.z, o.yaw, o); braco(m.bracoE, 2.85 + k, 0.45); braco(m.bracoD, 2.85 - k, -0.45); },   // (8.0.31: os sinais estavam trocados: o punho entrava no rosto)
         // deitado de costas (na toalha, na grama): o quadril em (x, y, z), os pés para o lado do yaw; as mãos atrás da cabeça
         deitado: (o) => (A, m) => { precisaCabeca(A); deitar(A, { x: o.x, y: o.y || 0.13, z: o.z, yaw: o.yaw, th: Math.PI / 2, coxa: 0.02, canela: o.joelho ? -0.6 : 0.02, abre: 0.06, joeE: o.joelho ? 0 : 0 }); if (o.nuca) { braco(m.bracoE, 2.9, 0.9, 1.3, 0); braco(m.bracoD, 2.9, -0.9, 1.3, 0); } else { braco(m.bracoE, 0.1, 0.12); braco(m.bracoD, 0.1, -0.12); } },
         // sentado no chão (na areia, na grama, na pedra): as pernas esticadas para a frente, as mãos apoiadas atrás
@@ -359,7 +421,7 @@
         // pendurado no paraquedas: de pé no ar, as mãos nos comandos (para cima), as pernas soltas; f(t) = { x, y, z, yaw }
         pendurado: (o) => { let tt0 = 0; return (A, m, r, dt) => { tt0 += dt; const f = o.f(tt0), b = Math.sin(tt0 * 2.2) * 0.08; precisaCabeca(A); dePe(A, f.x, f.y, f.z, f.yaw, { fE: 0.25 + b, fD: 0.15 - b, jE: -0.35, jD: -0.25, rx: Math.sin(tt0 * 1.3) * 0.05, semSombra: true }); braco(m.bracoE, 2.75, -0.35, 0.35); braco(m.bracoD, 2.75, 0.35, 0.35); if (A.velame) { A.velame.position.set(f.x, f.y, f.z); A.velame.rotation.y = f.yaw; } }; },
         // sentado na porta do avião, as pernas para fora
-        portaAviao: (o) => (A, m) => { precisaCabeca(A); deitar(A, { x: o.x, y: o.h, z: o.z, yaw: o.yaw, th: 0.05, coxa: 0.05, canela: -1.3, abre: 0.1, semSombra: true }); braco(m.bracoE, 0.2, 0.6, 1.2); braco(m.bracoD, 0.2, -0.6, 1.2); },
+        portaAviao: (o) => (A, m) => { precisaCabeca(A); deitar(A, { x: o.x, y: o.h, z: o.z, yaw: o.yaw, th: 0.05, coxa: 0.05, canela: -1.3, abre: 0.1, semSombra: true }); braco(m.bracoE, 0.2, 0.25, 1.2); braco(m.bracoD, 0.2, -0.25, 1.2); },   // (8.0.31: os braços mais fechados: a mão não sai pela parede do avião)
         // correndo no lugar (a esteira da praia, o treino): o ciclo da passada, sem sair do lugar (quem anda é o caminho f)
         corre: (o) => { let tt0 = 0; return (A, m, r, dt) => { tt0 += dt; const f = o.f ? o.f(tt0) : { x: o.x, z: o.z, yaw: o.yaw }, c = tt0 * (o.cad || 11), s1 = Math.sin(c); precisaCabeca(A); dePe(A, f.x, Math.abs(Math.cos(c)) * 0.06, f.z, f.yaw, { rz: -0.12, fE: s1 * 0.75, fD: -s1 * 0.75, jE: -0.25 - Math.max(0, -s1) * 1.2, jD: -0.25 - Math.max(0, s1) * 1.2 }); braco(m.bracoE, -s1 * 0.8, 0.12, 1.4); braco(m.bracoD, s1 * 0.8, -0.12, 1.4); }; },
         // flexão de braço (o treino): de bruços, subindo e descendo
@@ -432,7 +494,7 @@
       try { if (typeof Cena !== 'undefined' && Cena.rodar) await Cena.rodar(roda); else await roda(); }
       catch (e) { console.warn('[Férias] cena:', e); }
       try { await api.preto(true, 450); } catch (e) { /* nada */ }
-      vivo = false; Em.leg('');
+      vivo = false; Em.vivo = false; Em.leg('');
       if (sc && sc.fog && fog0) { sc.fog.color.setHex(fog0.c); sc.fog.near = fog0.n; sc.fog.far = fog0.f; }
       for (const A of [eu, P, ...Em.extras]) if (A) { try { A.poseFn = null; api.descartarPessoa(A); } catch (e) { /* já saiu */ } }
       s.camCena = null;

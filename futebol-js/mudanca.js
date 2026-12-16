@@ -20,6 +20,10 @@
      desmontarSet, desmontarHud, esconderJog, bandeiraURL, nomeNeg, nomePais, cidadeK }.
    - QUEM SOME: o cidade.js refaz o visible de quem está em S.meus a cada quadro, então ninguém é "escondido": da decolagem em
      diante os dois ficam sentados na cabine (620, 620), além do far dos outros planos.
+   - (8.0.31) MAIS DENSO (pedido do Herick): o aeroporto com a marquise, o letreiro, os viajantes com mala (gente de blocos, pessoa()),
+     os aviões parados nas pontes de embarque (aviaoNaMalha), os veículos do pátio, as luzes da pista, o hangar e os morros até o
+     horizonte; a cabine com 9 fileiras dos dois lados (com passageiros), bagageiros, telinhas, luz de teto, a comissária de verdade
+     e o carrinho; o voo com a colcha de plantações, o rio, a estrada com carros, as matas, outra cidade e os morros.
    - DESEMPENHO: cada plano é UMA malha (Geo fundido; só a do plano da vez fica visible) + o avião (uma malha que anda) + as nuvens (uma malha que anda); tudo fica no
      M.set e o desmontarSet() descarta geometrias e materiais. Nada é criado por quadro.
    ===================================================================================================================== */
@@ -130,6 +134,37 @@
     chegou: X('Pronto: {0} agora é a sua casa. Bem-vindo!|Pronto: {0} agora é a sua casa. Bem-vinda!', 'That’s it: {0} is your home now. Welcome!|That’s it: {0} is your home now. Welcome!', 'Listo: {0} ahora es tu casa. ¡Bienvenido!|Listo: {0} ahora es tu casa. ¡Bienvenida!', 'Ecco: {0} ora è casa tua. Benvenuto!|Ecco: {0} ora è casa tua. Benvenuta!', 'Voilà : {0}, c’est chez toi maintenant. Bienvenue !|Voilà : {0}, c’est chez toi maintenant. Bienvenue !'),
   };
 
+  // (8.0.31) GENTE DE BLOCOS para encher o aeroporto e a cabine (as proporções do boneco do jogo, fundida na malha do plano: 1
+  //   chamada de desenho para todos). dir: 0 = olha para +x, 1 = -x, 2 = +z, 3 = -z. pose: 'pe', 'banco' (sentado, assento em h),
+  //   'braco' (um braço para cima). mala = a cor da mala de rodinha do lado.
+  const PELES = ['#f1c9a5', '#e0ac80', '#c68a5e', '#9a6440', '#6e4428', '#4a2e1c'], CABS = ['#1c1410', '#3a2416', '#6a4424', '#b08850', '#d8c080', '#8a8a8a', '#2a2a30'];
+  const ROUPAS = ['#e8402f', '#2a64b8', '#f2c230', '#3fa36a', '#f4f4f0', '#e86a9a', '#7a4ab8', '#1c1c2e', '#e8742a', '#4ac0d8', '#c8a878'], CALCAS = ['#2a3a5a', '#1c1c22', '#5a4a3a', '#c8b898', '#3a5a3a', '#6a6a72'];
+  function pessoa(b, x, y, z, dir, s, pose, mala) {
+    let sd = (s | 0) * 7919 + 17; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const pele = PELES[Math.floor(r() * PELES.length)], cab = CABS[Math.floor(r() * CABS.length)], cam = ROUPAS[Math.floor(r() * ROUPAS.length)], cal = CALCAS[Math.floor(r() * CALCAS.length)], k = 0.9 + r() * 0.1, longo = r() < 0.45;
+    const P = (w, h, d, c, lx, ly, lz) => { w *= k; h *= k; d *= k; lx *= k; lz *= k; ly *= k;
+      if (dir === 0) b(w, h, d, c, x + lx, y + ly, z + lz); else if (dir === 1) b(w, h, d, c, x - lx, y + ly, z - lz); else if (dir === 2) b(d, h, w, c, x - lz, y + ly, z + lx); else b(d, h, w, c, x + lz, y + ly, z - lx); };
+    if (pose === 'banco') {
+      P(0.5, 0.2, 0.46, cal, 0.25, 0.45, 0); P(0.24, 0.45, 0.22, cal, 0.5, 0, -0.13); P(0.24, 0.45, 0.22, cal, 0.5, 0, 0.13);
+      P(0.3, 0.58, 0.6, cam, -0.02, 0.55, 0); P(0.5, 0.56, 0.54, pele, 0, 1.13, 0); P(0.52, 0.14, 0.56, cab, -0.02, 1.63, 0); if (longo) P(0.1, 0.5, 0.54, cab, -0.26, 1.2, 0);
+      P(0.16, 0.5, 0.16, cam, 0.05, 0.65, -0.39); P(0.16, 0.5, 0.16, cam, 0.05, 0.65, 0.39);
+      P(0.02, 0.07, 0.07, '#1c1c22', 0.26, 1.33, -0.11); P(0.02, 0.07, 0.07, '#1c1c22', 0.26, 1.33, 0.11); P(0.02, 0.03, 0.14, '#7a3a2a', 0.26, 1.2, 0); return;   // (8.0.31) o rosto (a câmera da cabine vê de frente)
+    }
+    P(0.2, 0.78, 0.22, cal, 0, 0, -0.13); P(0.2, 0.78, 0.22, cal, 0, 0, 0.13); P(0.3, 0.6, 0.62, cam, 0, 0.76, 0);
+    P(0.5, 0.56, 0.54, pele, 0.02, 1.36, 0); P(0.52, 0.14, 0.56, cab, 0, 1.86, 0); P(0.12, longo ? 0.6 : 0.3, 0.56, cab, -0.24, longo ? 1.3 : 1.6, 0);
+    P(0.16, 0.56, 0.16, cam, 0, 0.76, -0.39); if (pose === 'braco') P(0.16, 0.6, 0.16, pele, 0.08, 1.34, 0.39); else P(0.16, 0.56, 0.16, cam, 0, 0.76, 0.39);
+    P(0.02, 0.07, 0.07, '#1c1c22', 0.28, 1.56, -0.11); P(0.02, 0.07, 0.07, '#1c1c22', 0.28, 1.56, 0.11);
+    if (mala) { P(0.42, 0.55, 0.24, mala, 0.05, 0, 0.64); P(0.04, 0.4, 0.04, '#2a2a2e', 0.05, 0.55, 0.64); }
+  }
+  // um avião parado no pátio (as mesmas peças do avião que voa, direto na malha do plano; frente em +x, ou -x com rev)
+  function aviaoNaMalha(b, x0, y0, z0, cor, rev) {
+    const s = rev ? -1 : 1, B = (w, h, d, c, x, y, z) => b(w, h, d, c, x0 + s * x, y0 + y, z0 + z);
+    B(9, 1.3, 1.3, '#f4f4f0', 0, 0, 0); B(1.2, 1.0, 1.0, '#f4f4f0', 5.1, 0.15, 0); B(0.6, 0.6, 0.7, '#e8e8e4', 5.9, 0.3, 0); B(0.3, 0.25, 1.02, '#1c2a3a', 5.35, 0.72, 0);
+    B(1.4, 1.0, 1.0, '#f4f4f0', -5.0, 0.3, 0); B(1.6, 2.3, 0.18, cor, -5.2, 1.1, 0); B(1.1, 0.12, 4.2, '#e8e8e4', -5.2, 0.85, 0);
+    B(2.2, 0.16, 12, '#e0e2e6', -0.2, 0.25, 0); for (const z of [-2.8, 2.8]) { B(1.5, 0.6, 0.6, '#9aa0a8', 0.5, -0.35, z); B(0.12, 0.5, 0.5, '#2a2c30', 1.28 * 1, -0.3, z); }
+    B(9.02, 0.18, 1.32, cor, 0, 0.42, 0); for (let x = -3.6; x <= 3.7; x += 0.6) B(0.22, 0.22, 1.34, '#2a3a4a', x, 0.72, 0);
+    B(0.18, 0.85, 0.18, '#2a2a2e', 3.6, -0.85, 0); for (const z of [-1.1, 1.1]) B(0.2, 0.85, 0.2, '#2a2a2e', -0.4, -0.85, z);
+  }
   function criar(C) {
     const { api, M, T, t } = C, S = () => api.S();
     const fmt = (k, L, neg) => t(k, L.paisNome, L.cidadeNome, neg || '');
@@ -171,23 +206,75 @@
       b(44, 7, 10, '#d8dce2', -10, 0, -24); b(42, 3, 0.12, '#6fa8d8', -10, 2.2, -18.9); b(46, 0.6, 12, '#9aa0a8', -10, 7, -24);
       for (let x = -30; x <= 10; x += 4) b(0.3, 7, 0.3, '#b8bcc4', x, 0, -18.8);
       b(2.4, 14, 2.4, '#c8ccd2', 22, 0, -26); b(5, 2.6, 5, '#6fa8d8', 22, 14, -26); b(5.6, 0.5, 5.6, '#4a4e56', 22, 16.6, -26);
-      for (const x of [-26, -16, -6, 4]) { b(0.16, 4, 0.16, '#6a6e76', x, 0, -14); b(0.8, 0.3, 0.3, '#f2f2ee', x, 4, -14); }   // os postes do pátio
+      for (const x of [-26, -16, 4, 14]) { b(0.16, 4, 0.16, '#6a6e76', x, 0, -14);   /* (8.0.31: sem o poste da linha da câmera) */ b(0.8, 0.3, 0.3, '#f2f2ee', x, 4, -14); }   // os postes do pátio
+      // (8.0.31) O AEROPORTO CHEIO. A fachada: a marquise, as portas de vidro, a faixa colorida com o letreiro (blocos, sem nome), o relógio;
+      //   na frente, os viajantes com mala, os carrinhos de bagagem, os bancos e as lixeiras; no pátio, os aviões nas pontes de embarque,
+      //   o trator com os carrinhos, o caminhão de combustível e a escada; a pista com as luzes; o hangar, a biruta, a cerca, as árvores e os
+      //   morros até o horizonte
+      b(44, 0.3, 4, '#c8ccd2', -10, 4.2, -17); for (const x of [-30, -20, -10, 0, 10]) b(0.25, 4.2, 0.25, '#9aa0a8', x, 0, -15.2);   // a marquise
+      for (const x of [-22, -10, 2]) { b(2.6, 2.3, 0.08, '#2a4a6a', x, 0, -18.82); b(0.06, 2.3, 0.09, '#9aa0a8', x, 0, -18.8); b(2.8, 0.12, 0.1, '#9aa0a8', x, 2.3, -18.8); }   // as portas
+      b(30, 1.1, 0.1, '#2a64b8', -10, 5.6, -18.86); for (let i = 0; i < 9; i++) b(0.7, 0.6, 0.05, i % 3 === 1 ? '#f2c230' : '#f4f4f0', -14 + i * 1.0, 5.85, -18.8); b(1.2, 1.2, 0.05, '#f4f4f0', 6, 5.55, -18.8); b(0.08, 0.5, 0.06, '#1c1c22', 6, 6.0, -18.77);   // a faixa, o letreiro e o relógio
+      for (let i = 0; i < 6; i++) { const x = -30 + i * 6; b(1.6, 0.42, 0.5, '#3a3a40', x, 0, -17.6); b(1.6, 0.5, 0.1, '#3a3a40', x, 0.42, -17.85); }   // os bancos
+      for (const x of [-27, -13, 5]) { b(0.4, 0.8, 0.4, '#3a6a3a', x, 0, -17.2); b(0.44, 0.06, 0.44, '#2a2a2e', x, 0.8, -17.2); }   // as lixeiras
+      for (const [x, z] of [[-18, -16.6], [-3.6, -17.4], [8, -16.4]]) { b(1.2, 0.1, 0.6, '#9aa0a8', x, 0.3, z); for (const dx of [-0.5, 0.5]) b(0.1, 0.3, 0.1, '#2a2a2e', x + dx, 0, z); b(0.06, 0.8, 0.5, '#9aa0a8', x - 0.6, 0.4, z); b(0.6, 0.45, 0.4, ['#c8202e', '#2a64b8', '#3a3a40'][Math.abs(x) % 3], x + 0.1, 0.4, z); }   // os carrinhos com as malas
+      let sp = 3; const rp = () => (sp = (sp * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 26; i++) { const x = -32 + rp() * 44, z = -18.2 + rp() * 6.5; if (x > -12 && x < 0 && z > -17.5) continue; if (x > -11.5 && x < -5.5) continue; pessoa(b, x, 0, z, Math.floor(rp() * 4), 300 + i, rp() < 0.2 ? 'braco' : 'pe', rp() < 0.6 ? ROUPAS[Math.floor(rp() * ROUPAS.length)] : null); }   // os viajantes (fora dos dois e da linha da câmera)
+      aviaoNaMalha(b, -34, 0.85, -6, '#2a64b8', false); aviaoNaMalha(b, 46, 0.85, -6, '#3fa36a', true);   // os aviões nas pontes de embarque
+      b(1.6, 2.2, 7, '#c8ccd2', -30, 1.2, -14.6); b(1.6, 2.2, 1.6, '#c8ccd2', -30, 1.2, -10.4); b(0.4, 1.2, 0.4, '#6a6e76', -30, 0, -11);   // a ponte de embarque
+      b(2.4, 1.0, 1.4, '#f2c230', -22, 0.2, -2.5); b(1.0, 0.8, 1.2, '#1c2a3a', -22.6, 1.2, -2.5); for (let i = 0; i < 3; i++) { b(2.0, 0.8, 1.2, '#c9ced4', -19 + i * 2.4, 0.3, -2.5); b(1.6, 0.4, 0.9, ['#c8202e', '#2a64b8', '#3a3a40'][i], -19 + i * 2.4, 1.1, -2.5); }   // o trator com os carrinhos de bagagem
+      b(6, 2.2, 2.2, '#f4f4f0', -42, 0.4, -14); b(2, 1.8, 2.1, '#c8202e', -38.2, 0.4, -14); for (const dx of [-2, 1.6]) for (const dz of [-1, 1]) b(0.8, 0.8, 0.3, '#1c1c22', -42 + dx, 0, -14 + dz);   // o caminhão de combustível
+      for (let i = 0; i < 6; i++) b(1.2, 0.25, 0.6, '#f4f4f0', -37.2 - i * 0.2, i * 0.32, -4.0); b(2.4, 0.6, 1.4, '#e8742a', -38, 0, -4.0);   // a escada
+      for (const [x, z] of [[-24, -4.6], [-20, -4.6], [-40, -1]]) { b(0.3, 0.05, 0.3, '#f08a2a', x, 0, z); b(0.16, 0.45, 0.16, '#f08a2a', x, 0.05, z); }   // os cones
+      for (let x = -60; x < 170; x += 8) for (const z of [2.8, 13.2]) b(0.2, 0.3, 0.2, '#f4f0c8', x, 0, z);   // as luzes da pista
+      b(30, 12, 20, '#b8bcc4', 66, 0, -34); b(30.4, 1.4, 20.4, '#8a9098', 66, 12, -34); b(22, 10, 0.1, '#6a7078', 66, 0, -23.95);   // o hangar
+      b(0.12, 5, 0.12, '#c9ced4', 36, 0, 18); for (let i = 0; i < 4; i++) b(0.5, 0.4, 0.4, i % 2 ? '#f4f4f0' : '#e8742a', 36.3 + i * 0.45, 4.6 - i * 0.05, 18);   // a biruta
+      for (let x = -80; x < 180; x += 3) b(0.08, 2.2, 0.08, '#8a9098', x, 0, 24); b(260, 0.06, 0.06, '#8a9098', 50, 2.1, 24);   // a cerca
+      for (let i = 0; i < 40; i++) { const x = -90 + rp() * 280, z = rp() < 0.5 ? 30 + rp() * 40 : -45 - rp() * 40; b(2.4, 3, 2.4, '#3f7a3a', x, 0, z); b(1.4, 1.2, 1.4, '#4f8a4a', x, 3, z); }   // as árvores em volta
+      for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, R = 230 + rp() * 40, x = 60 + Math.cos(a) * R, z = Math.sin(a) * R, w = 50 + rp() * 40, h = 14 + rp() * 22; b(w, h, w * 0.7, i % 2 ? '#5a8a5a' : '#6a9a62', x, -1, z); b(w * 0.6, h * 0.4, w * 0.4, i % 2 ? '#6a9a62' : '#7aaa72', x, h - 1, z); }   // os morros do horizonte
+      for (let i = 0; i < 14; i++) b(5 + rp() * 4, 10 + rp() * 30, 6, ['#a8b4c0', '#c8ccd2', '#8a9aac'][i % 3], -120 + i * 9, -0.2, -150);   // a cidade lá longe
+      b(700, 0.1, 700, '#7aa262', 60, -0.3, 0);   // o chão até a névoa
       // a cabine (outro canto do set): o chão, as poltronas, a parede das janelas (com os vãos) e o teto
       // (a cabine fica no chão, mas LONGE de tudo (fora da grama do aeroporto e da cidadezinha): pela janela só o céu e as nuvens lá embaixo.
       //  Não dá para subir: a altura do jogador é refeita pelo chão a cada quadro)
-      g = gC; const CX = 620, CZ = 620, HY = 0; b(8, 2.4, 0.12, '#dcdce2', CX, HY, CZ + 2); b(8, 0.1, 4, '#4a5060', CX, HY - 0.1, CZ); b(8, 0.1, 4, '#e8e8ec', CX, HY + 2.3, CZ);
-      for (const dx of [-2.4, 2.6]) for (const dz of [-0.75, 0.05]) {   /* (a fileira do meio sai: a câmera fica ali) */ b(0.6, 0.48, 0.6, '#2a4a8a', CX + dx, HY, CZ + dz); b(0.12, 0.8, 0.6, '#2a4a8a', CX + dx - 0.34, HY + 0.4, CZ + dz); }
-      b(8, 0.95, 0.12, '#e8e8ec', CX, HY, CZ - 1.3); b(8, 0.95, 0.12, '#e8e8ec', CX, HY + 1.55, CZ - 1.3); for (const sx of [-1, 1]) b(0.12, 2.4, 4, '#dcdce2', CX + sx * 4, HY, CZ);
-      for (let x = -3.6; x <= 3.6; x += 1.2) b(0.75, 0.6, 0.12, '#e8e8ec', CX + x + 0.6, HY + 0.95, CZ - 1.3);   // os montantes entre as janelas
+      // (8.0.31) A CABINE CHEIA: 9 fileiras dos dois lados do corredor (com gente), os bagageiros, as telinhas no encosto, as luzes de leitura,
+      //   o aviso de cinto aceso, o carpete do corredor e o carrinho do serviço de bordo; janelas dos dois lados (as nuvens passam lá fora)
+      g = gC; const CX = 620, CZ = 620, HY = 0, X0 = -9, X1 = 4; const LC = X1 - X0, MC = (X0 + X1) / 2;
+      b(LC, 0.1, 4.6, '#4a5060', CX + MC, HY - 0.1, CZ + 0.3); b(LC, 0.1, 4.6, '#e8e8ec', CX + MC, HY + 2.3, CZ + 0.3); b(LC, 0.012, 0.7, '#6a3a4a', CX + MC, HY, CZ + 0.78);   // o chão, o teto e o carpete
+      b(LC, 0.95, 0.12, '#e8e8ec', CX + MC, HY, CZ - 1.3); b(LC, 0.75, 0.12, '#e8e8ec', CX + MC, HY + 1.55, CZ - 1.3); b(LC, 0.95, 0.12, '#e8e8ec', CX + MC, HY, CZ + 2.6); b(LC, 0.75, 0.12, '#e8e8ec', CX + MC, HY + 1.55, CZ + 2.6);
+      for (let x = X0 + 0.6; x <= X1 - 0.6; x += 1.0) { b(0.62, 0.6, 0.12, '#e8e8ec', CX + x + 0.5, HY + 0.95, CZ - 1.3); b(0.62, 0.6, 0.12, '#e8e8ec', CX + x + 0.5, HY + 0.95, CZ + 2.6); }   // os montantes entre as janelas
+      for (const sx of [X0, X1]) b(0.12, 2.4, 4.6, '#dcdce2', CX + sx, HY, CZ + 0.3);
+      for (const [z0, z1] of [[-1.24, 0.32], [1.24, 2.54]]) { b(LC, 0.42, z1 - z0, '#c8ccd4', CX + MC, HY + 1.85, CZ + (z0 + z1) / 2); for (let x = X0 + 1; x < X1; x += 2) b(0.03, 0.4, z1 - z0 + 0.02, '#9aa0a8', CX + x, HY + 1.86, CZ + (z0 + z1) / 2); }   // os bagageiros
+      for (let x = X0 + 0.6; x < X1; x += 1.0) { b(0.08, 0.02, 0.08, '#fff6c8', CX + x, HY + 1.83, CZ + 0.4); b(0.08, 0.02, 0.08, '#fff6c8', CX + x, HY + 1.83, CZ + 1.15); }   // as luzes de leitura
+      let sk = 11; const rk = () => (sk = (sk * 16807) % 2147483647) / 2147483647;
+      for (let dx = X1 - 1.4; dx > X0 + 0.4; dx -= 1.0) for (const dz of [-0.75, 0.05, 1.45, 2.15]) {
+        if (dx > -1.9 && dx < 1.9) continue;   // (a fileira do meio sai: a câmera fica ali)
+        const nosso = Math.abs(dx + 2.4) < 0.2 && dz < 0.5;
+        b(0.6, 0.48, 0.6, '#2a4a8a', CX + dx, HY, CZ + dz); b(0.12, 0.8, 0.6, '#2a4a8a', CX + dx - 0.34, HY + 0.4, CZ + dz); b(0.14, 0.18, 0.62, '#f4f4f0', CX + dx - 0.34, HY + 1.12, CZ + dz);   // a poltrona e a capinha do encosto
+        b(0.02, 0.2, 0.3, '#2a3a5a', CX + dx - 0.42, HY + 0.85, CZ + dz); b(0.01, 0.15, 0.24, '#4ac0d8', CX + dx - 0.425, HY + 0.87, CZ + dz);   // a telinha no encosto
+        if (!nosso && rk() < 0.8) pessoa(b, CX + dx - 0.05, HY, CZ + dz, 0, 400 + Math.round(dx * 10 + dz * 3), 'banco');
+      }
+      b(0.6, 1.0, 0.4, '#c9ced4', CX - 5.6, HY, CZ + 0.8); b(0.62, 0.06, 0.42, '#9aa0a8', CX - 5.6, HY + 1.0, CZ + 0.8); for (let i = 0; i < 4; i++) b(0.06, 0.2, 0.06, ['#c8202e', '#3fa36a', '#f2c230', '#2a64b8'][i], CX - 5.8 + i * 0.13, HY + 1.06, CZ + 0.75);   // o carrinho do serviço de bordo
+      b(0.3, 0.14, 0.05, '#1c1c22', CX + 2.8, HY + 2.05, CZ + 0.4);
       // a cidadezinha lá embaixo (outro canto): quadras, ruas, casinhas, a igreja, o lago e as árvores
       g = gT; const TX0 = -420, TZ0 = 560; b(700, 0.1, 700, '#8fb070', TX0, -0.1, TZ0);   // (longe do aeroporto: lá de cima ele não aparece)
       { let s = 77; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, CAS = ['#e8d8b8', '#d8a080', '#c8c0d8', '#f0e0a0', '#b8c4cc', '#e0b090'];
         for (let i = -6; i <= 6; i++) { b(200, 0.02, 1.6, '#6a6a70', TX0, -0.04, TZ0 + i * 12); b(1.6, 0.02, 200, '#6a6a70', TX0 + i * 12, -0.04, TZ0); }
         for (let i = -6; i < 6; i++) for (let j = -6; j < 6; j++) { if (r() < 0.12) { b(5, 1.6, 5, '#3f7a3a', TX0 + i * 12 + 6, 0, TZ0 + j * 12 + 6); continue; } for (let q = 0; q < 4; q++) { const hx = TX0 + i * 12 + 3 + (q % 2) * 5.5, hz = TZ0 + j * 12 + 3 + Math.floor(q / 2) * 5.5, hh = 2 + r() * 2.5; b(3.2, hh, 3.2, CAS[Math.floor(r() * CAS.length)], hx, 0, hz); b(3.4, 0.6, 3.4, '#a8452a', hx, hh, hz); }   /* (8.0.29) o telhado na altura de cada casa */ }
-        b(4, 9, 4, '#f4f0e8', TX0 + 6, 0, TZ0 + 6); b(1.6, 5, 1.6, '#f4f0e8', TX0 + 6, 9, TZ0 + 6); b(26, 0.12, 18, '#3a7ac8', TX0 - 50, -0.05, TZ0 + 40); }
+        b(4, 9, 4, '#f4f0e8', TX0 + 6, 0, TZ0 + 6); b(1.6, 5, 1.6, '#f4f0e8', TX0 + 6, 9, TZ0 + 6); b(26, 0.12, 18, '#3a7ac8', TX0 - 50, -0.05, TZ0 + 40);
+        // (8.0.31) em volta: a colcha de plantações, o rio fazendo curva, a estrada com os carros, as matas, a outra cidade e os morros
+        const CPL = ['#7aa84f', '#9ab85a', '#c9b858', '#6a9a42', '#b8c868', '#d8c070', '#8ab05c', '#a8784a'];
+        for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) { if (Math.abs(i) < 4 && Math.abs(j) < 4) continue; const x = OFF + TX0 + i * 26, z = TZ0 + j * 26; g.quad([x - 12.5, 0.012, z - 12.5], [x + 12.5, 0.012, z - 12.5], [x + 12.5, 0.012, z + 12.5], [x - 12.5, 0.012, z + 12.5], CPL[Math.floor(r() * CPL.length)], [0, 1, 0]); if (r() < 0.25) g.quad([x - 12.5, 0.02, z + 12], [x + 12.5, 0.02, z + 12], [x + 12.5, 0.02, z + 12.6], [x - 12.5, 0.02, z + 12.6], '#5a8a3a', [0, 1, 0]); }   // (só o topo: lá de cima o lado não aparece)
+        for (let i = 0; i < 40; i++) { const t = i / 39, x = TX0 - 240 + t * 480, z = TZ0 - 70 + Math.sin(t * 7) * 40; b(14, 0.08, 7, '#3a7ac8', x, -0.03, z); }   // o rio
+        b(480, 0.08, 4, '#55585f', TX0, -0.02, TZ0 + 90); for (let x = -230; x < 230; x += 10) b(4, 0.01, 0.3, '#f2f2ee', TX0 + x, 0.07, TZ0 + 90);   // a estrada
+        for (let i = 0; i < 18; i++) b(2.2, 1.0, 1.2, CAS[i % CAS.length], TX0 - 220 + r() * 440, 0, TZ0 + 89 + (r() < 0.5 ? -1 : 1));   // os carros
+        for (let i = 0; i < 30; i++) { const x = TX0 + (r() - 0.5) * 460, z = TZ0 + (r() - 0.5) * 460; if (Math.abs(x - TX0) < 100 && Math.abs(z - TZ0) < 100) continue; for (let k = 0; k < 4; k++) b(5 + r() * 3, 3 + r() * 2, 5 + r() * 3, k % 2 ? '#3f7a3a' : '#2f6a32', x + (r() - 0.5) * 14, 0, z + (r() - 0.5) * 14); }   // as matas
+        for (let i = 0; i < 40; i++) { const hx = TX0 + 180 + (r() - 0.5) * 60, hz = TZ0 - 140 + (r() - 0.5) * 60, hh = 2 + r() * 6; b(4, hh, 4, CAS[i % CAS.length], hx, 0, hz); }   // a outra cidade
+        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, R = 230 + r() * 30, w = 60 + r() * 40, h = 12 + r() * 16; const mx = TX0 + Math.cos(a) * R, mz = TZ0 + Math.sin(a) * R; for (let k = 0; k < 4; k++) b(w * (1 - k * 0.22), h * 0.3, w * 0.7 * (1 - k * 0.22), ['#5a7a5a', '#6a8a62', '#7a9a6a', '#8aa878'][k], mx, -1 + k * h * 0.28, mz); }   // os morros (em degraus, como os outros morros do jogo)
+        b(1400, 0.1, 1400, '#7a9a5a', TX0, -0.4, TZ0); }
       const mA = gA.malha(A.MAT), mC = gC.malha(A.MAT), mT = gT.malha(A.MAT); set.add(mA); set.add(mC); set.add(mT);
+      { const gL = new A.Geo(); gL.box(X1 - X0, 0.02, 0.92, '#f2f0e6', OFF + CX + (X0 + X1) / 2, HY + 2.27, CZ + 0.78); gL.box(0.22, 0.08, 0.02, '#ffd860', OFF + CX + 2.8, HY + 2.08, CZ + 0.43); gL.box(0.22, 0.08, 0.02, '#ffd860', OFF + CX - 3.6, HY + 2.08, CZ + 0.43); const mL = new THREE.Mesh(gL.malha(null).geometry, new THREE.MeshBasicMaterial({ vertexColors: true })); set.add(mL); mC.add(mL); mL.position.set(0, 0, 0); }   // (8.0.31) o aviso de cinto aceso (acompanha o visible da cabine)
       const plano = (n) => { mA.visible = n <= 1; mC.visible = n === 2; mT.visible = n === 3; nv.visible = n === 3; nvJ.visible = n === 2; };   // (8.0.29) só o plano da vez é desenhado
-      const av = aviao(A, cor), nv = nuvens(A, 26, 220, 28, 5), nvJ = nuvens(A, 14, 60, -6, 9); set.add(av); set.add(nv); set.add(nvJ);
+      const av = aviao(A, cor), nv = nuvens(A, 46, 300, 26, 5), nvJ = nuvens(A, 14, 60, -6, 9); set.add(av); set.add(nv); set.add(nvJ);
       av.position.set(OFF + 26, 0.85, -9); av.rotation.y = Math.PI; nv.position.set(OFF + TX0, 0, TZ0); nvJ.position.set(OFF + CX, HY, CZ - 40);
       let fase = 0, x = 0, v = 0, alt = 0, ang = 0; plano(0);
       M.anim.push({ fn: (dt) => {
@@ -197,8 +284,9 @@
       } });
       // 1) o aeroporto: o jogador (e quem vai junto) na frente do terminal, o avião no pátio
       const par = o.par ? C.criarPar(o.par) : null; if (par) M.temp.push(par);
-      C.esconderJog(false); C.emPe(J, OFF - 9, -15.8, -Math.PI / 2); if (par) C.emPe(par, OFF - 8.2, -15.6, -Math.PI / 2);
-      api.camCena({ px: OFF - 2, py: 3.2, pz: -6, tx: OFF - 9, ty: 1.4, tz: -16.5 });
+      C.esconderJog(false); C.emPe(J, OFF - 9, -15.8, -Math.PI / 2); if (par) C.emPe(par, OFF - 10.6, -15.4, -Math.PI / 2 + 0.3);   // (8.0.31: do outro lado: não tapa mais o jogador)
+      api.camCena({ px: OFF - 4.6, py: 2.0, pz: -10.6, tx: OFF - 10.5, ty: 1.9, tz: -18.5 });   // (8.0.31: mais perto dos dois, com o movimento do terminal atrás)
+      try { const fa = api.criarNPCFixo(api.apFixa(731, 'F'), true, 1, ['#2a3a6a', '#2a3a6a', '#f4f4f0', '#1c1c22']); M.temp.push(fa); C.emPe(fa, OFF + CX - 5.0, CZ + 0.8, Math.PI); } catch (e) { /* sem a comissária */ }   // (8.0.31) a comissária no corredor, atrás do carrinho
       const sentarCabine = () => { C.esconderJog(false); C.sentarEm(J, OFF + CX - 2.4, CZ - 0.75, 0.48, 0); if (par) C.sentarEm(par, OFF + CX - 2.4, CZ + 0.05, 0.48, 0); };
       C.legenda(t(TX.aero, o.para.cidadeNome) + (par && o.falaVoo ? '\n' + o.par.nome + ': ' + T(F_VOO[1]) : ''));
       await api.preto(false, 400); await api.esperar(3200); await api.preto(true, 300);
@@ -209,7 +297,7 @@
       C.legenda(T(TX.decola)); await api.preto(false, 300); await api.esperar(4400); await api.preto(true, 300);
       // 3) a janela: sentados, as nuvens passando lá fora
       fase = 2; av.visible = false; plano(2); sentarCabine();
-      api.camCena({ px: OFF + CX + 0.5, py: HY + 1.6, pz: CZ + 0.45, tx: OFF + CX - 2.45, ty: HY + 0.9, tz: CZ - 0.4 }); C.fundoCena('#8ec2ee');   // (os dois sentados de frente, a janela atrás)
+      api.camCena({ px: OFF + CX + 1.5, py: HY + 1.75, pz: CZ + 0.85, tx: OFF + CX - 2.6, ty: HY + 0.85, tz: CZ - 0.2 });   // (8.0.31: um passo para trás: a cabine cheia, o corredor e a comissária) C.fundoCena('#8ec2ee');   // (os dois sentados de frente, a janela atrás)
       C.legenda(t(TX.rumo, o.para.cidadeNome, o.para.paisNome) + '\n' + (par ? o.par.nome + ': ' + T(pk([F_VOO[0], F_VOO[2], F_VOO[3]])) : T(TX.sozinho)));
       await api.preto(false, 300); await api.esperar(4400); await api.preto(true, 300);
       // 4) lá no alto, em cima de uma cidadezinha qualquer

@@ -73,6 +73,13 @@
       await E.esperar((o.dur || 8) * 1000);
     };
   }
+  // (8.0.31) os outros turistas: lugar famoso tem gente. segs = os trechos câmera-ator de cada plano (com folga): ninguém fica na frente
+  function turistas(E, n, x0, x1, z0, z1, o) {
+    o = o || {}; const fora = (o.fora || []).slice(), f = o.folga == null ? 2.4 : o.folga;   // (a folga em volta de cada trecho câmera-ator)
+    for (const [a, b] of o.segs || []) { fora.push([Math.min(a[0], b[0]) - f, Math.max(a[0], b[0]) + f, Math.min(a[1], b[1]) - f, Math.max(a[1], b[1]) + f]); fora.push([a[0] - 5.5, a[0] + 5.5, a[1] - 5.5, a[1] + 5.5]); }   // (8.0.31) o trecho câmera-ator e um quadrado de 11 m em volta da câmera (perto dela o quadro é mais largo)
+    const g = o.g || E.G(); E.multidao(g, n, x0, x1, z0, z1, { sem: o.sem, simples: o.simples, fora, olha: o.olha, poses: o.poses || ['pe', 'braco', 'braco', 'pe'], y: o.y });
+    if (!o.g) E.malha(g); return g;
+  }
   function chaoXadrez(g, x0, x1, z0, z1, p, c1, c2, y) { const yy = (y || 0) - 0.005; for (let x = x0; x < x1; x += p) for (let z = z0; z < z1; z += p) g.quad([x, yy, z], [x + p, yy, z], [x + p, yy, z + p], [x, yy, z + p], ((Math.round(x / p) + Math.round(z / p)) & 1) ? c1 : c2, [0, 1, 0]); }   // (só o topo: 2 triângulos por casa)
   function predios(E, g, x0, x1, z, y, hmin, hmax, sem, cores) {
     let s = sem || 3; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; cores = cores || ['#c8c0b4', '#b8c4cc', '#d8d0c0', '#a8b0b8'];
@@ -91,10 +98,28 @@
         chaoXadrez(g, -9, 9, -12, 8, 1.5, '#d8d0c0', '#c8c0b0');   // a praça do mirante
         for (const z of [8.2]) g.box(18.4, 0.9, 0.3, '#c8c0b0', 0, 0, z); g.box(0.3, 0.9, 20, '#c8c0b0', -9.1, 0, -2); g.box(0.3, 0.9, 20, '#c8c0b0', 9.1, 0, -2);   // o parapeito
         // o pedestal e a estátua (a túnica afinando, a cabeça, os braços abertos, as dobras)
-        g.box(4.2, 3.6, 4.2, SOMBRA, 0, 0, -7); g.box(4.6, 0.3, 4.6, PEDRA, 0, 3.6, -7); g.box(3.4, 0.6, 3.4, PEDRA, 0, 3.9, -7);
-        E.tronco(g, 0, 4.5, -7, 1.35, 1.0, 9.6, PEDRA, 8, Math.PI / 8); for (let i = 0; i < 4; i++) g.box(0.08, 8.5, 0.3, SOMBRA, -0.95 + i * 0.6, 4.6, -5.9);
-        g.box(1.4, 1.4, 1.8, PEDRA, 0, 13.4, -7); g.box(9.6, 0.9, 1.1, PEDRA, 0, 12.9, -7); g.box(9.8, 0.25, 1.2, SOMBRA, 0, 12.65, -7); for (const s of [-1, 1]) g.box(0.4, 0.5, 0.6, PEDRA, s * 4.9, 12.7, -7);
-        g.box(0.9, 0.95, 0.9, PEDRA, 0, 14.1, -7); g.box(0.98, 0.35, 0.98, SOMBRA, 0, 14.7, -7);
+        // (8.0.31) o pedestal com os degraus, a capelinha (a porta em arco e a plaquinha) e as faixas art déco
+        g.box(5.6, 0.3, 5.6, SOMBRA, 0, 0, -7); g.box(5.0, 0.3, 5.0, PEDRA, 0, 0.3, -7);
+        g.box(4.2, 3.0, 4.2, SOMBRA, 0, 0.6, -7); g.box(4.6, 0.3, 4.6, PEDRA, 0, 3.6, -7); g.box(3.4, 0.6, 3.4, PEDRA, 0, 3.9, -7);
+        for (let y = 1.2; y < 3.5; y += 0.6) g.box(4.24, 0.06, 4.24, '#bcb6a8', 0, y, -7);
+        g.box(1.1, 1.7, 0.06, '#4a4238', 0, 0.6, -4.87); g.box(1.1, 0.3, 0.06, '#4a4238', 0, 2.3, -4.88); g.box(0.7, 0.2, 0.07, '#4a4238', 0, 2.6, -4.88); g.box(0.9, 0.35, 0.05, '#c9a043', 0, 2.95, -4.86);
+        // a túnica: mais larga embaixo (a barra), as dobras na frente e dos lados, o cinto (o cordão) e o coração em relevo no peito
+        E.tronco(g, 0, 4.5, -7, 1.55, 1.35, 1.2, PEDRA, 8, Math.PI / 8); E.tronco(g, 0, 5.7, -7, 1.35, 1.0, 8.4, PEDRA, 8, Math.PI / 8);
+        for (let i = 0; i < 5; i++) g.box(0.1, 8.0, 0.22, SOMBRA, -0.84 + i * 0.42, 4.7, -5.85 + Math.abs(i - 2) * 0.06);
+        for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) g.box(0.22, 7.6, 0.1, SOMBRA, sx * (1.2 - i * 0.06), 4.8, -7.6 + i * 0.6);
+        g.box(2.3, 0.22, 2.3, SOMBRA, 0, 10.4, -7); g.box(0.12, 1.3, 0.1, SOMBRA, 0.3, 9.2, -5.95); g.box(0.12, 1.1, 0.1, SOMBRA, 0.55, 9.3, -5.98);   // o cinto e as pontas do cordão
+        g.box(0.36, 0.32, 0.1, '#d8d2c4', 0, 11.9, -5.88); g.box(0.16, 0.12, 0.1, '#d8d2c4', -0.1, 12.18, -5.88); g.box(0.16, 0.12, 0.1, '#d8d2c4', 0.1, 12.18, -5.88);   // o coração
+        // os ombros, os braços com as mangas (o pano caindo embaixo), as mãos abertas com os dedos e as pontas dos para-raios
+        g.box(2.2, 1.4, 1.8, PEDRA, 0, 12.4, -7); g.box(9.6, 0.9, 1.1, PEDRA, 0, 12.9, -7); g.box(9.8, 0.25, 1.2, SOMBRA, 0, 12.65, -7);
+        for (const sx of [-1, 1]) {
+          for (let i = 0; i < 4; i++) { const x = sx * (1.3 + i * 0.75), h = 1.5 - i * 0.32; g.box(0.76, h, 1.0, i % 2 ? PEDRA : '#ddd8cc', x, 12.9 - h, -7); }   // a manga caindo
+          g.box(0.5, 0.6, 0.7, PEDRA, sx * 4.95, 12.6, -7); for (let k = 0; k < 4; k++) g.box(0.12, 0.42, 0.12, PEDRA, sx * 5.26, 12.3, -7.26 + k * 0.17); g.box(0.12, 0.3, 0.14, PEDRA, sx * 5.05, 12.55, -6.55);   // a mão, os dedos e o polegar
+          g.box(0.06, 0.5, 0.06, '#6a6a70', sx * 4.95, 13.2, -7);
+        }
+        // a cabeça um pouco inclinada para a frente: o pescoço, o rosto (os olhos, o nariz, a barba), o cabelo caindo dos lados e atrás
+        g.box(0.6, 0.4, 0.6, PEDRA, 0, 13.8, -7); g.box(0.9, 0.95, 0.9, PEDRA, 0, 14.1, -6.95); g.box(0.98, 0.3, 0.98, SOMBRA, 0, 14.78, -7.0);
+        g.box(0.12, 0.06, 0.04, '#9a9488', -0.2, 14.62, -6.48); g.box(0.12, 0.06, 0.04, '#9a9488', 0.2, 14.62, -6.48); g.box(0.12, 0.26, 0.1, PEDRA, 0, 14.38, -6.45); g.box(0.6, 0.3, 0.14, SOMBRA, 0, 14.05, -6.47);
+        for (const sx of [-1, 1]) g.box(0.12, 0.85, 0.95, SOMBRA, sx * 0.5, 14.15, -7.05); g.box(0.95, 0.9, 0.12, SOMBRA, 0, 14.15, -7.48); g.box(0.06, 0.55, 0.06, '#6a6a70', 0, 15.08, -7);
         // o morro em volta (a mata) e, lá embaixo, a cidade, a lagoa, o mar e o Pão de Açúcar
         E.tronco(g, 0, -60, -2, 21, 10.5, 59.7, '#3f7a42', 9); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; E.arvore(g, Math.cos(a) * 10, -2 + Math.sin(a) * 10, 0.9, 'redonda', -1.4); }   // o morro (a mata em volta do mirante)
         g.box(600, 0.4, 600, '#2f7ab0', 0, -61, 0);   // o mar
@@ -104,9 +129,28 @@
         E.barra(g, [40, -41, 172], [70, -24, 150], 0.25, '#2a2a2e');   // o bondinho
         for (let i = 0; i < 6; i++) E.nuvem(g, -120 + i * 50, -20 + (i % 2) * 6, -60 + (i % 3) * 70, 3);
         E.malha(g);
+        // (8.0.31) o Rio lá embaixo com mais coisa: a mata descendo o morro, a Lagoa redonda, a praia com o calçadão de ondas e a fileira de
+        //   prédios, os morros com as casinhas coloridas, o estádio (paródia, sem nome), os barcos na baía, a ponte para o outro lado, o
+        //   aeroporto na beira da baía e os morros do outro lado; no mirante, a lojinha de lembranças, o binóculo e os bancos
+        const gr = E.G(); let sr = 51; const rr = () => (sr = (sr * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 40; i++) { const a = rr() * 6.28, y = -6 - rr() * 40, R = 10.5 + (-y) * 0.175 - 0.6; E.arvore(gr, Math.cos(a) * R, -2 + Math.sin(a) * R, 1.4 + rr(), 'redonda', y); }   // a mata na encosta
+        E.prisma(gr, -10, -60.62, 42, 18, 0.1, '#3a9ac8', 14); E.prisma(gr, -10, -60.64, 42, 19.5, 0.1, '#5a8a5a', 14);   // a Lagoa
+        gr.box(250, 0.3, 96, '#b8b4a6', -45, -60.72, 56); for (let x = -160; x < 80; x += 14) gr.box(0.8, 0.02, 90, '#6a6a70', x, -60.41, 56); for (let z = 14; z < 100; z += 12) gr.box(240, 0.02, 0.8, '#6a6a70', -45, -60.41, z);   // o chão da cidade com as ruas (os prédios ficavam boiando no mar)
+        gr.box(190, 0.3, 10, '#ecdcae', -50, -60.75, 111); gr.box(190, 0.3, 2.4, '#f2eee6', -50, -60.7, 105); for (let x = -144; x < 44; x += 1.4) gr.box(0.7, 0.02, 2.4, '#2a2a2e', x, -60.39, 105);   // a praia e o calçadão de ondas
+        for (const [mx, mz, mr, mh] of [[28, 52, 16, 22], [-62, 70, 14, 18], [-40, -40, 18, 24]]) { E.tronco(gr, mx, -61, mz, mr, mr * 0.3, mh, '#4a8a4a', 8); for (let i = 0; i < 46; i++) { const a = rr() * 6.28, u = 0.15 + rr() * 0.75, R = mr * (1 - u * 0.7), y = -61 + u * mh; gr.box(1.4, 1.1, 1.4, ['#e8d8b8', '#d8a080', '#f0e0a0', '#c8c0d8', '#e8a8a0', '#a8c8e0', '#f4f4f0'][i % 7], mx + Math.cos(a) * R, y, mz + Math.sin(a) * R); } }   // os morros com as casinhas
+        for (let i = 0; i < 28; i++) { const a0 = i / 28 * 6.28, a1 = (i + 1) / 28 * 6.28, x = -80 + Math.cos((a0 + a1) / 2) * 12, z = 30 + Math.sin((a0 + a1) / 2) * 9; E.caixaGirada(gr, 3.0, 4, 1.6, i % 2 ? '#f4f4f0' : '#e8e8ec', x, -60.6, z, Math.atan2(Math.sin(a1) * 9 - Math.sin(a0) * 9, Math.cos(a1) * 12 - Math.cos(a0) * 12)); } gr.box(18, 0.1, 12, '#4fa64a', -80, -60.5, 30); gr.box(17, 0.02, 0.2, '#f4f4f0', -80, -60.42, 30);   // o estádio
+        for (let i = 0; i < 14; i++) { const x = 40 + rr() * 90, z = 100 + rr() * 80; gr.box(2 + rr() * 2, 0.6, 0.9, '#f4f4f0', x, -61, z); if (i % 3 === 0) gr.box(0.08, 3, 0.08, '#c9ced4', x, -60.4, z); }   // os barcos na baía
+        for (let i = 0; i < 24; i++) gr.box(8, 0.5, 1.6, '#c9ced4', 110 + i * 7, -58.2 + Math.sin(i / 23 * Math.PI) * 4, 80 + i * 4); for (let i = 0; i < 24; i += 3) gr.box(1, 3, 1, '#a8acb4', 110 + i * 7, -61, 80 + i * 4);   // a ponte
+        gr.box(30, 0.3, 6, '#5a5d64', 70, -60.65, 95); gr.box(30, 0.02, 0.2, '#f4f4f0', 70, -60.32, 95); gr.box(8, 3, 6, '#e8e8ec', 52, -60.6, 88);   // o aeroporto
+        for (const [mx, mz, mr, mh] of [[210, 220, 50, 40], [260, 120, 40, 30], [-160, 160, 50, 46], [-200, 40, 40, 34]]) E.tronco(gr, mx, -61, mz, mr, mr * 0.25, mh, '#5a8a62', 8);   // os morros do outro lado
+        gr.box(2.2, 2.4, 1.6, '#c8202e', -7.0, 0, 5.6); gr.box(2.4, 0.2, 1.9, '#f2c230', -7.0, 2.4, 5.6); gr.box(2.1, 0.8, 0.06, '#f4f4f0', -7.0, 1.1, 6.42); gr.box(0.3, 0.4, 0.3, '#2a64b8', -7.6, 1.0, 6.5); gr.box(0.3, 0.5, 0.3, '#3fa36a', -6.4, 1.0, 6.5);   // a lojinha de lembranças
+        for (const x of [-4.5, 4.8]) { gr.box(0.12, 1.1, 0.12, '#5a5a60', x, 0, 7.6); gr.box(0.24, 0.24, 0.5, '#3a3a40', x, 1.1, 7.6); }   // os binóculos de moeda
+        for (const [x, z] of [[8.0, 0], [8.0, -3], [-8.0, -1]]) { gr.box(0.5, 0.42, 1.6, '#8a6a44', x, 0, z); }   // os bancos
+        E.malha(gr);
         // turistas no mirante
         const t1 = E.extra(501, true, ['#f2c230', '#2a3a5a', '#f4f4f0', '#f4f4f0'], -4, -2, NORTE); if (t1) { t1.poseFn = E.P.foto({ x: -4, z: -1.5, yaw: NORTE }); maquina(E, t1); }
         const t2 = E.extra(502, false, ['#e8402f', '#3a3a40', '#f4f4f0', '#2a2a2e'], 5, 3, NORTE); if (t2) t2.poseFn = E.P.abertos({ x: 5.2, z: 3.2, yaw: SUL, ab: 1.45 });
+        turistas(E, 34, -8.4, 8.4, -4.4, 7.4, { sem: 11, olha: [0, -7], segs: [[[0.4, 13.5], [0.4, 0.4]], [[-0.6, 7.6], [0, 0.4]], [[1.6, 2.2], [0, 7.8]]], fora: [[-5, -3, -2.6, -0.4], [4.2, 6.2, 2.2, 4.2]] });   // (8.0.31) o mirante lotado, todo mundo de frente para o Cristo
         E.esq = { t1, t2 };
       },
       planos: [
@@ -124,7 +168,8 @@
             E.luz(Object.assign({}, TARDE), '#f4b088'); E.nevoa('#f0c0a0', 170, 330);
             E.eu.poseFn = j ? E.P.abraco({ x: -0.45, z: 7.8, yaw: SUL, lado: 1 }) : E.P.pe({ x: 0, z: 7.8, yaw: SUL, bE: [1.35, 0.2, 0.6], bD: [1.35, -0.2, 0.6] });
             if (j) E.par.poseFn = E.P.abraco({ x: 0.45, z: 7.8, yaw: SUL, lado: -1 });
-            E.cam({ px: 1.6, py: 2.9, pz: 2.2, tx: 46, ty: -24, tz: 150 });   // (atrás dos dois; o Pão de Açúcar à direita deles, sem ficar tapado)
+            const t0 = E.agora(), A = { px: 1.6, py: 2.9, pz: 2.2, tx: 46, ty: -24, tz: 150 }, B = { px: 2.0, py: 5.5, pz: 13.5, tx: 18, ty: -60, tz: 90 };
+            E.cam(() => { const u = Math.min(1, Math.max(0, (E.agora() - t0 - 2.5) / 5)), k = u * u * (3 - 2 * u), o = {}; for (const c in A) o[c] = A[c] + (B[c] - A[c]) * k; return o; });   // (8.0.31) atrás dos dois e depois a câmera passa do parapeito e mostra o Rio lá embaixo
           } },
       ],
     };
@@ -165,6 +210,7 @@
         E.anim((dt, t) => { const on = !!(E.esq && E.esq.noite); piscas[0].visible = on && Math.sin(t * 17) > 0; piscas[1].visible = on && Math.sin(t * 13 + 1) > 0; });
         const t1 = E.extra(511, false, ['#2a64b8', '#3a3a40', '#f4f4f0', '#2a2a2e'], 4, 6, NORTE); if (t1) t1.poseFn = E.P.sentadoChao({ x: 4.5, z: 6.5, yaw: NORTE, joelho: true });
         const t2 = E.extra(512, true, ['#f2c230', '#f4f4f0', '#f4f4f0', '#f4f4f0'], 5.2, 6.4, NORTE); if (t2) t2.poseFn = E.P.sentadoChao({ x: 5.4, z: 6.6, yaw: NORTE, joelho: true });
+        turistas(E, 64, -30, 30, -28, 40, { sem: 12, olha: [0, TZ], poses: ['sentado', 'sentado', 'pe', 'braco', 'deitado'], segs: [[[-1.4, 26], [0, 10.5]], [[1.5, 8.6], [-1.6, 4.4]], [[0.8, 13.6], [0, 9]]], fora: [[3.4, 6.4, 5.4, 7.6], [-15, 15, -62, -31]] });   // (8.0.31) o gramado do Campo de Marte cheio: piqueniques, gente deitada e tirando foto
         E.esq = { dourado, noite: false, t1, t2 };
       },
       planos: [
@@ -227,6 +273,8 @@
         const gl = E.extra(521, false, ['#c8202e', '#c8202e', '#f2c230', '#6a4428'], 6, -9, SUL);
         if (gl) { E.prender(gl, 'cabeca', (q) => { q.box(0.62, 0.3, 0.62, '#c9a043', -0.02, 0.36, 0); q.box(0.1, 0.32, 0.5, '#c8202e', -0.02, 0.62, 0); q.box(0.06, 0.12, 0.6, '#c9a043', 0.28, 0.22, 0); }); E.prender(gl, 'maoE', (q) => { q.box(0.08, 0.7, 0.5, '#c8202e', 0.1, -0.35, -0.1); q.box(0.09, 0.2, 0.2, '#f2c230', 0.12, -0.35, -0.1); }); }
         const t1 = E.extra(522, true, ['#7a4fb0', '#f4f4f0', '#f4f4f0', '#f4f4f0'], -8, -2, NORTE); if (t1) { t1.poseFn = E.P.foto({ x: -9, z: -1, yaw: NORTE + 0.3 }); maquina(E, t1); }
+        turistas(E, 22, -32, 32, -9, 14, { sem: 13, simples: true, olha: [0, -30], segs: [[[-21, 6], [-5, -2]], [[1.6, -3.6], [6.0, -8.4]], [[4.3, -5.0], [6.0, -8.6]]], fora: [[-10, -7.5, -2.5, 0.5]] });   // (8.0.31) a fila e os grupos de turistas em volta
+        { const gi = E.G(); for (let i = 0; i < 18; i++) { const a = Math.PI / 2 + 0.75 + i / 18 * (Math.PI * 2 - 1.5), k = i % 2, f = [0.83, 0.7][k], y = [7.6, 5.2][k]; E.gente(gi, Math.cos(a) * A0 * f, CZ + Math.sin(a) * B0 * f, Math.atan2(Math.sin(a), -Math.cos(a)) + (i % 3 - 1) * 0.5, { s: 1100 + i, simples: true, y }); } E.malha(gi); }   // os visitantes nas arquibancadas (fora do terraço do sul)
         E.esq = { gl, t1 };
       },
       planos: [
@@ -283,6 +331,7 @@
         // turistas fazendo a mesma foto (em volta)
         const t1 = E.extra(541, true, ['#f2c230', '#2a3a5a', '#f4f4f0', '#f4f4f0'], 9, 2, NORTE); if (t1) t1.poseFn = E.P.empurra({ x: 9.5, z: 1.5, yaw: NORTE + 0.6 });
         const t2 = E.extra(542, false, ['#3fa36a', '#c8b48a', '#f4f4f0', '#2a2a2e'], 11, 8, NORTE); if (t2) { maquina(E, t2); t2.poseFn = E.P.foto({ x: 11, z: 8, yaw: NORTE }); }
+        turistas(E, 30, -14, 22, -6, 26, { sem: 14, olha: [TX0, TZ0], poses: ['braco', 'braco', 'pe', 'sentado'], segs: [[[0.7, 22], [2.2, 6.5]], [[5.0, 10.2], [4.6, 4.2]], [[7.6, 8.8], [4.6, 4.2]]], fora: [[8.5, 12, 0.5, 9]] });   // (8.0.31) todo mundo fazendo a foto de "segurar a torre"
         E.esq = { t1, t2 };
       },
       planos: [
@@ -340,6 +389,8 @@
         const gw = E.G(); for (let z = -60; z < 60; z += 5) gw.box(40, 0.02, 0.6, '#5a9ac0', 0, -0.26, z); const ondas = E.malha(gw); ondas.position.set(8, 0, 30);
         E.anim((dt, t) => { if (!balsa.visible) return; ondas.position.z = 30 + ((t * 4) % 5); balsa.position.y = Math.sin(t * 1.4) * 0.08; });
         const t1 = E.extra(551, false, ['#e8402f', '#2a3a5a', '#f4f4f0', '#2a2a2e'], -7, -26, NORTE); if (t1) t1.poseFn = E.P.aponta({ x: -7, y: 0.2, z: -26.5, yaw: NORTE, alto: 2.7 });
+        turistas(E, 26, -14, 16, -33, -12.5, { sem: 15, olha: [0, IZ], segs: [[[1.3, -14.5], [0, -24]], [[3.2, -7.5], [3, -21.5]], [[5.6, -17], [3, -21.5]]], fora: [[-8, -6, -27.5, -25.5]] });   // (8.0.31) a ilha cheia
+        { const gp = E.G(); E.multidao(gp, 16, -3.4, 3.4, -8.5, 9.5, { sem: 16, fora: [[-2.4, 3.6, -9.9, -1.6], [-3.2, 3.2, -1.2, 7.2]], poses: ['pe', 'braco'], y: 0.35 }); balsa.add(E.malha(gp, balsa)); }   // os passageiros da balsa (andam com ela)
         E.esq = { balsa, ondas, t1, Y };
       },
       planos: [
@@ -410,10 +461,12 @@
         // a cabine telefônica vermelha no calçadão
         const gc = E.G(), CBX = -7.5, CBZ = -27; gc.box(1.1, 2.6, 1.1, '#c8202e', CBX, PY, CBZ); gc.box(1.2, 0.3, 1.2, '#c8202e', CBX, PY + 2.6, CBZ); for (let y = 0.6; y < 2.3; y += 0.5) for (const d of [-0.2, 0.2]) gc.box(0.36, 0.42, 0.04, '#9ad0e8', CBX + d, PY + y, CBZ + 0.56); gc.box(0.8, 0.18, 0.05, '#f4f4f0', CBX, PY + 2.35, CBZ + 0.58);
         E.malha(gc);
+        turistas(E, 18, -14, 2, -37, -24.5, { sem: 27, y: PY, olha: [TXX, TZZ], segs: [[[-2.1, -24.8], [-6.5, -26.7]], [[-4.2, -24], [-6.6, -26.7]]], fora: [[TXX - 5, TXX + 5, TZZ - 5, TZZ + 5]] });   // a calçada do Parlamento
+        turistas(E, 40, -5.4, 5.4, -22, 36, { sem: 17, y: PY, segs: [[[3.5, 28], [4.7, 9.5]], [[-2.1, -24.8], [-6.5, -26.7]], [[-4.2, -24], [-6.6, -26.7]]] });   // (8.0.31) a ponte com gente indo e vindo
         E.esq = { PY, CBX, CBZ, onibus };
       },
       planos: [
-        { leg: TX.bigben1, dur: 8, ini(E) { turista(E, E.eu, '#2a64b8'); if (E.par) turista(E, E.par, '#e8742a'); this.rodar = chegada(E, [4.7, 22], [4.7, 10], { tras: 5.6, lado: -1.2, alto: 1.5, y: E.esq.PY, olhaY: 4.4, dur: 8 }); } },
+        { leg: TX.bigben1, dur: 8, ini(E) { turista(E, E.eu, '#2a64b8'); if (E.par) turista(E, E.par, '#e8742a'); this.rodar = chegada(E, [4.7, 22], [4.7, 10], { tras: 5.6, lado: 1.2, alto: 1.5, y: E.esq.PY, olhaY: 4.4, dur: 8 }); } },
         { leg: TX.bigben2, dur: 8,   // o relógio: embaixo da torre, olhando para cima
           ini(E) {
             const j = !!E.par, Y = E.esq.PY;
@@ -468,6 +521,8 @@
         const c1 = camelo(E, '#c8a070'), c2 = camelo(E, '#b8905a');
         const guia = E.extra(571, false, ['#f4f4f0', '#f4f4f0', '#3a6ad8', '#6a4428'], -3, 16, NORTE); if (guia) E.prender(guia, 'cabeca', (q) => { q.box(0.62, 0.26, 0.64, '#f4f4f0', -0.02, 0.4, 0); });
         const t1 = E.extra(572, true, ['#e86a9a', '#f4f4f0', '#f4f4f0', '#f4f4f0'], 9, -16, NORTE); if (t1) { maquina(E, t1); t1.poseFn = E.P.foto({ x: 24, z: -12, yaw: NORTE - 0.4 }); }
+        turistas(E, 14, SX - 2, SX + 14, SZ + 9, SZ + 20, { sem: 28, olha: [SX, SZ + 4], segs: [[[SX - 6.4, SZ + 21.5], [SX - 2.2, SZ + 16]]], fora: [[22, 26, -14, -10]] });   // a turma tirando foto na frente da Esfinge
+        turistas(E, 26, -30, 34, -60, 24, { sem: 18, olha: [0, -78], segs: [[[-9, 18], [1.0, 2]], [[SX - 6.4, SZ + 21.5], [SX - 2.2, SZ + 16]], [[-3.2, 14], [-6.5, 10]]], fora: [[SX - 3, SX + 3, SZ - 12, SZ + 11], [22, 26, -14, -10]] });   // (8.0.31) os grupos de turistas pelo platô
         E.esq = { sol, c1, c2, guia, t1, SX, SZ };
       },
       planos: [
@@ -537,6 +592,7 @@
         const agua = new THREE.Mesh(ga.malha(null).geometry, E.api.guardar(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.62 }))); E.grupo.add(agua);
         const gr = E.G(); mausoleu(E, gr); const refl = new THREE.Mesh(gr.malha(null).geometry, E.api.guardar(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: 0x9aaabc }))); refl.scale.y = -1; refl.position.y = -0.12; E.grupo.add(refl);
         const t1 = E.extra(581, true, ['#e8742a', '#f4f4f0', '#f4f4f0', '#f4f4f0'], 3, 6, NORTE); if (t1) { maquina(E, t1); t1.poseFn = E.P.foto({ x: 3, z: 8, yaw: NORTE }); }
+        turistas(E, 30, -8, 8, -40, 21, { sem: 19, olha: [0, TZ], fora: [[-2.4, 2.4, -40, 23], [2, 4.4, 6.5, 9.5], [-6.9, -5.5, -40, 22], [5.5, 6.9, -40, 22]],   /* (as fileiras de ciprestes) */ segs: [[[-4.2, 35.4], [-3, 20.5]], [[0.7, 12], [-3.6, 4.4]]] });   // (8.0.31) as passarelas cheias (fora do espelho d'água)
         E.esq = { t1 };
       },
       planos: [
@@ -588,6 +644,9 @@
         for (const tx of TOR) { const z = zm(tx), y = yPass(tx); g.box(7, 8.9, 7, PE2, tx, y - 4, z); for (const dz of [-3.52, 3.52]) for (const dx of [-1.6, 0, 1.6]) g.box(0.8, 1.4, 0.1, '#2a2a2a', tx + dx, y + 1.6, z + dz); g.box(7.4, 0.3, 7.4, PED, tx, y + 4.9, z); for (let i = 0; i < 6; i++) for (const sd of [-1, 1]) { g.box(0.8, 0.7, 0.4, PED, tx - 3 + i * 1.2, y + 5.2, z + sd * 3.5); g.box(0.4, 0.7, 0.8, PED, tx + sd * 3.5, y + 5.2, z - 3 + i * 1.2); } }
         E.malha(g);
         const gn = E.G(); for (let i = 0; i < 8; i++) E.nuvem(gn, -120 + i * 34, 34 + (i % 3) * 5, -90 - (i % 2) * 40, 3); E.malha(gn);
+        { const gm = E.G(); let sm = 23; const rm = () => (sm = (sm * 16807) % 2147483647) / 2147483647;
+          for (let i = 0; i < 22; i++) { const x = [-44 + rm() * 20, 6 + rm() * 5, 20 + rm() * 26][i % 3], z = zm(x) + (rm() - 0.5) * 2.2; if (TOR.some((tx) => Math.abs(x - tx) < 4)) continue; E.gente(gm, x, z, rm() < 0.5 ? 0 : Math.PI, { s: 990 + i, pose: rm() < 0.3 ? 'braco' : 'pe', y: yPass(x) }); }
+          E.malha(gm); }   // (8.0.31) quem sobe e desce a muralha (longe da chegada e das torres)
         E.esq = { zm, yPass };
       },
       planos: [
@@ -602,8 +661,8 @@
         { leg: TX.muralha3, dur: 9,   // no alto da torre de vigia: os braços abertos
           ini(E) {
             const j = !!E.par, x = 14, z = zm(14), y = yPass(14) + 5.2;
-            E.eu.poseFn = E.P.abertos({ x: j ? x - 0.6 : x, y, z, yaw: SUL, ab: 1.3 });
-            if (j) E.par.poseFn = E.P.abertos({ x: x + 0.6, y, z: z - 0.2, yaw: SUL - 0.1, ab: 1.3 });
+            E.eu.poseFn = E.P.abertos({ x: j ? x - 0.75 : x, y, z, yaw: SUL, ab: 1.1 });
+            if (j) E.par.poseFn = E.P.abertos({ x: x + 0.75, y, z: z - 0.2, yaw: SUL - 0.1, ab: 1.1 });
             E.cam({ px: x + 3, py: y + 1.2, pz: z + 7.5, tx: x - 1, ty: y + 2.2, tz: z - 10 });
           } },
       ],
@@ -617,9 +676,18 @@
   function machu() {
     const PED = '#9a948a', PE2 = '#7a746a', GRA = '#5a9a4a';
     function lhama(E) {
-      const g = E.G(); g.box(1.1, 0.6, 0.5, '#f4f0e6', 0, 0.75, 0); g.box(0.24, 0.8, 0.24, '#f4f0e6', 0.45, 1.2, 0); g.box(0.38, 0.24, 0.24, '#f4f0e6', 0.6, 1.95, 0); g.box(0.08, 0.2, 0.06, '#6a5a4a', 0.5, 2.15, 0.08); g.box(0.08, 0.2, 0.06, '#6a5a4a', 0.5, 2.15, -0.08); g.box(0.06, 0.06, 0.25, '#1c1c1f', 0.68, 2.0, 0);
-      g.box(0.5, 0.3, 0.52, '#c8202e', -0.05, 1.33, 0);
-      const m = E.malha(g), pernas = []; for (const [x, z] of [[0.4, 0.15], [0.4, -0.15], [-0.4, 0.15], [-0.4, -0.15]]) { const gp = E.G(); gp.box(0.12, 0.75, 0.12, '#e8e0d0', 0, -0.75, 0); const p = E.malha(gp, m); p.position.set(x, 0.78, z); pernas.push({ p, f: (x > 0) === (z > 0) ? 0 : Math.PI }); }
+      // (8.0.31) a lhama nova: a lã em tufos (o corpo, o pescoço, a franja), o focinho, os olhos, as orelhas de banana com os pompons
+      //   coloridos, a manta andina listrada, o rabinho e as pernas com a lã em cima e o casco escuro (a frente é +x)
+      const LA = '#f2ead8', LA2 = '#e2d6bc', LA3 = '#fbf6ea', CARA = '#d8c8a8', MAR = '#8a5a3a';
+      const g = E.G(); g.box(1.15, 0.62, 0.56, LA, 0, 0.74, 0);
+      for (const [x, y, z] of [[-0.35, 1.36, 0.12], [0.0, 1.38, -0.14], [0.32, 1.35, 0.1], [-0.5, 1.0, 0.22], [0.2, 0.92, -0.22], [-0.1, 0.9, 0.22], [0.45, 1.05, -0.22], [-0.52, 0.85, -0.22]]) g.box(0.24, 0.1, 0.14, LA3, x, y, z);   // os tufos
+      g.box(0.3, 0.5, 0.3, LA2, 0.47, 1.2, 0); g.box(0.26, 0.5, 0.26, LA, 0.52, 1.66, 0); g.box(0.1, 0.32, 0.28, LA3, 0.4, 1.4, 0);   // o pescoço (mais grosso embaixo) com a lã da frente
+      g.box(0.36, 0.28, 0.27, LA, 0.6, 2.06, 0); g.box(0.22, 0.2, 0.22, CARA, 0.84, 2.05, 0); g.box(0.04, 0.06, 0.12, '#3a2a20', 0.96, 2.12, 0); g.box(0.03, 0.02, 0.1, '#5a4030', 0.955, 2.0, 0);   // a cabeça, o focinho, o nariz e a boca
+      g.box(0.24, 0.12, 0.3, LA3, 0.52, 2.24, 0); for (const sz of [-1, 1]) { g.box(0.07, 0.07, 0.02, '#1c1c1f', 0.72, 2.13, sz * 0.14); g.box(0.03, 0.03, 0.021, '#f4f4f0', 0.735, 2.15, sz * 0.14);   // a franja, os olhos com o brilho
+        g.box(0.08, 0.22, 0.07, LA2, 0.5, 2.3, sz * 0.09); g.box(0.07, 0.12, 0.06, LA2, 0.54, 2.5, sz * 0.1); g.box(0.09, 0.08, 0.08, sz > 0 ? '#e8402f' : '#f2c230', 0.5, 2.36, sz * 0.15); }   // as orelhas de banana e os pompons
+      g.box(0.6, 0.06, 0.6, '#c8202e', -0.05, 1.05, 0); for (const sz of [-1, 1]) { g.box(0.6, 0.32, 0.04, '#c8202e', -0.05, 0.75, sz * 0.3); g.box(0.6, 0.06, 0.045, '#f2c230', -0.05, 0.92, sz * 0.3); g.box(0.6, 0.05, 0.045, '#3fa36a', -0.05, 0.82, sz * 0.3); g.box(0.6, 0.05, 0.045, '#2a64b8', -0.05, 0.76, sz * 0.3); for (let k = 0; k < 4; k++) g.box(0.06, 0.08, 0.05, ['#e8402f', '#f2c230', '#3fa36a', '#2a64b8'][k], -0.3 + k * 0.17, 0.66, sz * 0.31); }   // a manta andina com as franjas
+      g.box(0.14, 0.24, 0.16, LA3, -0.62, 1.0, 0); g.box(0.32, 0.03, 0.5, '#b08860', 0, 1.36, 0);   // o rabinho e uma mancha clara no lombo (achatada)
+      const m = E.malha(g), pernas = []; for (const [x, z] of [[0.42, 0.17], [0.42, -0.17], [-0.42, 0.17], [-0.42, -0.17]]) { const gp = E.G(); gp.box(0.2, 0.3, 0.2, LA, 0, -0.3, 0); gp.box(0.12, 0.42, 0.12, LA2, 0, -0.68, 0); gp.box(0.14, 0.08, 0.15, '#3a2a20', 0.01, -0.76, 0); const p = E.malha(gp, m); p.position.set(x, 0.78, z); pernas.push({ p, f: (x > 0) === (z > 0) ? 0 : Math.PI }); }
       return { m, pernas };
     }
     return {
@@ -645,6 +713,7 @@
         E.anim((dt) => { for (const m of nuv) { m.position.x += 2.2 * dt; if (m.position.x > 100) m.position.x -= 190; } });
         const L = lhama(E); L.m.position.set(2, 0, 2); L.m.rotation.y = OESTE;
         const t1 = E.extra(591, false, ['#3fa36a', '#c8b48a', '#f4f4f0', '#2a2a2e'], 8, -2, NORTE); if (t1) t1.poseFn = E.P.aponta({ x: 8, z: -2, yaw: NORTE + 0.3, alto: 1.8 });
+        turistas(E, 22, -18, 18, -7, 2, { sem: 20, olha: [4, -60], segs: [[[-3.8, 6.4], [-2.0, 2.2]], [[8.4, 5.4], [4.4, 0.4]]], fora: [[-6, 0, 0, 8], [6.5, 9.5, -3.5, -0.5], [-1.5, 3.8, 0.6, 3.9]] });   // (8.0.31) os turistas pela praça (fora do caminho da lhama)
         E.esq = { L, t1 };
       },
       planos: [

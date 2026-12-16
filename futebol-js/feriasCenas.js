@@ -49,22 +49,23 @@
   function praia() {
     return {
       roupa: { eu: { camisa: '#e8742a', calcao: '#e8742a', sola: '#e8c8a0', semCamisa: true }, par: { camisa: '#2a64b8', calcao: '#2a64b8', sola: '#e8c8a0', semCamisa: true }, parF: { camisa: '#e86a9a', calcao: '#e86a9a', sola: '#e8c8a0', semCamisa: true } },
-      luz: Object.assign({}, DIA), fundo: '#8fd0f4',
+      luz: Object.assign({}, DIA), fundo: '#8fd0f4', nevoa: { cor: '#cfe6f4', near: 120, far: 310 },
       montar(E) {
         const g = E.G();
-        g.box(140, 0.3, 40, '#c4a872', 0, -0.3, 14);   // a areia seca
+        g.box(320, 0.3, 40, '#c4a872', 0, -0.3, 14);   // a areia seca (8.0.31: mais larga, até a névoa)
         let s = 99; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-        for (let i = 0; i < 260; i++) g.box(0.25 + rnd() * 0.5, 0.012, 0.25 + rnd() * 0.5, rnd() < 0.5 ? '#b89c66' : '#ceb482', (rnd() - 0.5) * 60, 0, -3 + rnd() * 24);   // as manchas da areia
-        g.box(140, 0.3, 4, '#b89c68', 0, -0.32, -4);   // a areia molhada
+        for (let i = 0; i < 260; i++) { const w = 0.25 + rnd() * 0.5, d = 0.25 + rnd() * 0.5, x = (rnd() - 0.5) * 60, z = -3 + rnd() * 24; g.quad([x, 0.012, z], [x + w, 0.012, z], [x + w, 0.012, z + d], [x, 0.012, z + d], rnd() < 0.5 ? '#b89c66' : '#ceb482', [0, 1, 0]); }   // as manchas da areia (8.0.31: só o topo)
+        g.box(320, 0.3, 4, '#b89c68', 0, -0.32, -4);   // a areia molhada
         g.box(300, 0.2, 260, '#2478ae', 0, -0.36, -136);   // o mar
         for (let z = -9; z > -120; z -= 6) g.box(300, 0.02, 1.4, '#2c88bc', 0, -0.17, z);   // as faixas mais claras da água
         // o morro do outro lado da enseada e as ilhas no horizonte
-        E.morro(g, -46, -95, 26, 14, ['#3f8a4a', '#4f9a52', '#2f7a42'], 7, 11); E.morro(g, 52, -110, 30, 18, ['#3f8a4a', '#4f9a52', '#2f7a42'], 7, 23); E.morro(g, 12, -150, 14, 6, ['#4a8a6a', '#5a9a7a'], 5, 31);
+        E.morro(g, -46, -95, 26, 14, ['#3f8a4a', '#4f9a52', '#2f7a42'], 5, 11); E.morro(g, 52, -110, 30, 18, ['#3f8a4a', '#4f9a52', '#2f7a42'], 5, 23);   /* (8.0.31: 5 degraus em vez de 7: a gente da praia ocupou o orçamento) */ E.morro(g, 12, -150, 14, 6, ['#4a8a6a', '#5a9a7a'], 5, 31);
         // a orla ao sul: o calçadão, a avenida e os prédios
-        g.box(140, 0.25, 4, '#f2eee6', 0, -0.3, 27); for (let x = -70; x < 70; x += 1.6) g.box(0.8, 0.02, 4, '#2a2a2e', x, -0.05, 27);   // o calçadão de ondinhas (faixas)
-        g.box(140, 0.1, 8, '#3a3c40', 0, -0.35, 33);
+        g.box(320, 0.25, 4, '#f2eee6', 0, -0.3, 27); for (let x = -70; x < 70; x += 1.6) g.quad([x, -0.04, 25], [x + 0.8, -0.04, 25], [x + 0.8, -0.04, 29], [x, -0.04, 29], '#2a2a2e', [0, 1, 0]);   // o calçadão de ondinhas (faixas; 8.0.31: só o topo)
+        g.box(320, 0.1, 8, '#3a3c40', 0, -0.35, 33); for (let x = -150; x < 150; x += 7) g.box(3, 0.02, 0.2, '#f2f2ee', x, -0.29, 33);   // a avenida com as faixas
+        g.box(320, 0.1, 60, '#8a8a84', 0, -0.4, 72);   // o bairro atrás dos prédios
         const PAL = ['#f4f0e6', '#d8e4ec', '#f2e2c8', '#e8d0c0', '#c8dce8'];
-        for (let x = -66; x < 66; x += 6.5) { const h = 9 + rnd() * 16, w = 5.2; g.box(w, h, 5, PAL[Math.floor(rnd() * 5)], x, 0, 41); for (let y = 2; y < h - 1; y += 2.2) g.box(w * 0.86, 0.9, 0.06, '#6a8aa4', x, y, 38.47); }
+        for (let x = -112; x < 112; x += 6.5) { const h = 9 + rnd() * 16, w = 5.2; g.box(w, h, 5, PAL[Math.floor(rnd() * 5)], x, 0, 41); for (let y = 2; y < h - 1; y += 2.2) g.quad([x - w * 0.43, y, 38.46], [x + w * 0.43, y, 38.46], [x + w * 0.43, y + 0.9, 38.46], [x - w * 0.43, y + 0.9, 38.46], '#6a8aa4', [0, 0, -1]); }   // (8.0.31: as janelas só com a frente)
         // os coqueiros, os quiosques com o telhado de palha, o posto do salva-vidas, a rede de vôlei
         for (const [x, z, k] of [[-14, 15, 1.1], [-9, 18, 1.0], [8, 16, 1.15], [13, 19, 0.95], [-20, 20, 1.0], [19, 15, 1.05], [-3, 21, 0.9], [26, 21, 1.0]]) E.arvore(g, x, z, k, 'palma');
         for (const x of [-11, 10]) { g.box(3, 1.1, 2, '#c89a5a', x, 0, 12); g.box(3.2, 0.1, 2.2, '#8a5a2b', x, 1.1, 12); for (const dx of [-1.4, 1.4]) for (const dz of [-0.9, 0.9]) g.box(0.12, 2.3, 0.12, '#8a5a2b', x + dx, 0, 12 + dz); E.tronco(g, x, 2.3, 12, 2.6, 0.2, 1.2, '#d8b46a', 8); g.box(2.2, 0.5, 0.06, '#f4f0e6', x, 0.45, 10.98); }
@@ -86,6 +87,18 @@
         const gn = E.G(); E.nuvem(gn, -60, 22, -150, 4, '#ffd0b0'); E.nuvem(gn, 20, 30, -160, 5, '#ffc0a8'); E.nuvem(gn, 70, 24, -150, 3.5, '#ffd8c0'); const nuv = E.malhaLuz(gn); nuv.visible = false;
         const gd = E.G(); E.nuvem(gd, -50, 26, -150, 4); E.nuvem(gd, 30, 34, -160, 5); E.nuvem(gd, 80, 28, -150, 3.5); const nuvDia = E.malha(gd);
         E.praia = { sol, nuv, nuvDia };
+        // (8.0.31) a praia cheia: banhistas na areia (deitados, sentados, em pé), gente na água até a cintura, o calçadão com quem passeia
+        const gm = E.G(), fora = [[0.4, 8.5, 1.8, 11.5], [-3.2, 1.2, 0.8, 7.0], [-1.5, 3.5, -3.5, 1.8]];   // (o caminho dos dois na chegada, as toalhas e a frente da câmera do pôr do sol)
+        E.multidao(gm, 38, -34, 34, -2.6, 20, { sem: 3, fora, poses: ['deitado', 'deitado', 'sentado', 'sentado', 'pe', 'braco'] });
+        E.multidao(gm, 13, -30, 30, -18, -6.5, { sem: 5, fora: [[-6, 6, -15, -6]], poses: ['pe', 'braco'], y: -0.75 });   // na água (o mar fica na cintura)
+        E.multidao(gm, 10, -50, 50, 26, 28.5, { sem: 9, poses: ['pe'] });
+        for (const [x, z] of [[-30, 6], [24, 8], [-36, 15], [32, 16], [-24, 10]]) { g.box(0.8, 0.02, 1.7, '#f2c230', x + 0.6, 0, z); }   // mais toalhas
+        for (const [x, z, c] of [[-26, -40, '#f4f4f0'], [18, -55, '#e8402f'], [44, -70, '#f4f4f0']]) { gm.box(3.2, 0.5, 1.1, c, x, -0.3, z); gm.box(0.08, 4, 0.08, '#8a8a8a', x, 0.2, z); gm.tri([x + 0.1, 0.4, z], [x + 0.1, 4.0, z], [x + 1.6, 0.5, z], '#f4f4f0', [0, 0, 1]); gm.tri([x + 0.1, 0.4, z], [x + 1.6, 0.5, z], [x + 0.1, 4.0, z], '#f4f4f0', [0, 0, -1]); }   // os veleiros
+        gm.box(30, 4, 6, '#d8dce2', 70, -0.3, -175); gm.box(10, 4, 5, '#f4f4f0', 76, 3.7, -175);   // o navio lá longe
+        E.malha(gm);
+        // o vendedor de mate (com o galão) passeia pela areia longe da chegada; o corredor vai pela beira
+        const vd = E.extra(318, false, ['#f2c230', '#f2c230', '#f4f4f0', '#3a3a40'], -24, 13, LESTE); if (vd) { E.prender(vd, 'maoD', (gg) => { gg.box(0.26, 0.4, 0.26, '#d8d8d0', 0.06, -0.48, 0.04); gg.box(0.27, 0.06, 0.27, '#e8402f', 0.06, -0.3, 0.04); }); E.passeio(vd, [[-24, 13], [-6.5, 13.5], [-15, 18]], 0.9); }
+        const cr = E.extra(319, true, ['#e8402f', '#1c1c22', '#f4f4f0', '#f4f4f0'], -30, -2.2, LESTE); if (cr) E.passeio(cr, [[-34, -2.2], [-8, -2.0]], 1.4);
         // os banhistas: dois deitados nas toalhas e um em pé, longe das marcas
         const b1 = E.extra(311, true, ['#e86a9a', '#e86a9a', '#f4f4f0', '#e8c8a0'], -8.1, 4.4, SUL); if (b1) b1.poseFn = E.P.deitado({ x: -8.1, z: 4.4, yaw: NORTE });
         const b2 = E.extra(312, false, ['#2a64b8', '#2a64b8', '#f4f4f0', '#e8c8a0'], 15.9, 9.4, SUL); if (b2) b2.poseFn = E.P.sentadoChao({ x: 15.9, z: 9.4, yaw: NORTE });
@@ -162,7 +175,7 @@
         for (const dx of [-1, 1]) E.barra(g, [LX + dx, cab(Lz0), Lz0], [LX + dx, cab(Lz1), Lz1], 0.05, '#2a2a2e');
         g.box(3, 2.4, 3, '#8a5a2b', LX, H(LX, Lz0), Lz0 - 2); g.box(3.4, 0.3, 3.4, '#f4f8fc', LX, H(LX, Lz0) + 2.4, Lz0 - 2);   // a estação lá em cima
         E.malha(g);
-        const cadeiras = []; for (let i = 0; i < 10; i++) { const gc = E.G(); gc.box(0.05, 1.3, 0.05, '#2a2a2e', 0, -1.3, 0); gc.box(0.9, 0.08, 0.5, '#d83a3a', 0, -1.35, 0); gc.box(0.9, 0.45, 0.06, '#d83a3a', 0, -1.35, -0.22); cadeiras.push({ m: E.malha(gc), u: i / 10, lado: i % 2 ? 1 : -1 }); }   // (as cadeirinhas: uma malha cada, andam no cabo)
+        const cadeiras = []; for (let i = 0; i < 10; i++) { const gc = E.G(); gc.box(0.05, 1.3, 0.05, '#2a2a2e', 0, -1.3, 0); gc.box(0.9, 0.08, 0.5, '#d83a3a', 0, -1.35, 0); gc.box(0.9, 0.45, 0.06, '#d83a3a', 0, -1.35, -0.22); if (i % 2) { E.gente(gc, -0.2, 0.02, NORTE, { s: 600 + i, pose: 'banco', h: 0.45, y: -1.27 - 0.45, k: 0.8 }); if (i % 4 === 1) E.gente(gc, 0.2, 0.02, NORTE, { s: 650 + i, pose: 'banco', h: 0.45, y: -1.27 - 0.45, k: 0.8 }); }   /* (8.0.31) gente subindo nas cadeirinhas */ cadeiras.push({ m: E.malha(gc), u: i / 10, lado: i % 2 ? 1 : -1 }); }   // (as cadeirinhas: uma malha cada, andam no cabo)
         E.anim((dt, t) => { for (const c of cadeiras) { const u = (c.u + t * 0.018 * c.lado + 2) % 1, z = c.lado > 0 ? Lz1 + (Lz0 - Lz1) * u : Lz0 + (Lz1 - Lz0) * u; c.m.position.set(LX + c.lado, cab(z), z); } });
         // o chalé no vale: as paredes de madeira, o telhado com neve, a porta, as janelas acesas, a chaminé com fumaça e o banco
         const gh = E.G(), CX = 7, CZ = 12.2;
@@ -177,6 +190,18 @@
         E.malhaLuz(gj);
         E.particulas({ n: 22, s: 0.25, cor: '#b8bcc4', x0: CX - 2.6, x1: CX - 1.8, y0: 4.8, y1: 9, z0: CZ + 0.4, z1: CZ + 1.2, vy: 0.5, balanca: 0.4 });   // a fumaça da chaminé
         E.esq = { H, CX, CZ };
+        // (8.0.31) a estação cheia: esquiadores parados nas bordas da pista, a fila do teleférico, gente no vale e no chalé; as bandeirinhas
+        //   da pista, o boneco de neve, o trenó e o suporte dos esquis
+        const gm = E.G(), roupaN = ['#e8402f', '#2a64b8', '#f2c230', '#3fa36a', '#7a4ab8', '#e86a9a', '#1c1c2e', '#f4f4f0'];
+        let sm = 77; const rm = () => (sm = (sm * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 15; i++) { const lado = rm() < 0.5 ? -1 : 1, x = lado > 0 ? 9.0 + rm() * 4 : -4.5 - rm() * 5, z = -34 + rm() * 28;   /* (do lado da câmera da descida, mais longe: ela passa em x até 5,5) */ E.gente(gm, x, z, rm() * 6.28, { s: 700 + i, camisa: roupaN[i % roupaN.length], calca: '#2a2a3a', y: H(x, z) - 0.05 }); for (const dz of [-0.12, 0.12]) gm.box(1.5, 0.03, 0.1, '#2a2a2e', x, H(x, z), z + dz); }
+        for (let i = 0; i < 5; i++) E.gente(gm, LX + 1.6 + (i % 2) * 0.7, Lz0 - 4 - i * 0.9, NORTE, { s: 760 + i, camisa: roupaN[(i + 3) % roupaN.length], calca: '#2a2a3a', y: H(LX, Lz0 - 4) });   // a fila lá em cima
+        E.multidao(gm, 11, -14, 22, 4, 24, { sem: 21, fora: [[3.0, 11.5, 6.5, 15.5], [-2, 10, -4, 9.5]], poses: ['pe', 'pe', 'braco', 'sentado'] });   // o vale (fora do banco do chalé e da chegada da descida)
+        for (let z = -30; z < -4; z += 4) for (const sx of [-1, 1]) { const x = sx * 6.2 + (z % 8 ? 0.4 : -0.4); gm.box(0.05, 1.1, 0.05, '#2a2a2e', x, H(x, z), z); gm.box(0.03, 0.45, 0.4, (z / 4) % 2 ? '#e8402f' : '#2a64b8', x, H(x, z) + 0.6, z + 0.2); }   // as bandeirinhas
+        gm.box(0.9, 0.8, 0.9, '#f8fbff', 0.6, 0, 18); gm.box(0.65, 0.6, 0.65, '#f8fbff', 0.6, 0.8, 18); gm.box(0.45, 0.45, 0.45, '#f8fbff', 0.6, 1.4, 18); gm.box(0.18, 0.06, 0.06, '#e8742a', 0.88, 1.6, 18); gm.box(0.5, 0.12, 0.5, '#1c1c22', 0.6, 1.85, 18); gm.box(0.32, 0.26, 0.32, '#1c1c22', 0.6, 1.97, 18); gm.box(0.08, 0.5, 0.08, '#6a4428', 0.6, 1.0, 18.55);   // o boneco de neve (cenoura, cartola, braço de galho)
+        gm.box(1.2, 0.1, 0.5, '#c8202e', 12.5, 0.2, 14); for (const dz of [-0.2, 0.2]) gm.box(1.3, 0.08, 0.06, '#5a5a60', 12.5, 0.05, 14 + dz);   // o trenó
+        gm.box(2.6, 0.1, 0.12, '#6a4428', 11, 1.4, 9.7); for (const dx of [-1.2, 1.2]) gm.box(0.12, 1.5, 0.12, '#6a4428', 11 + dx, 0, 9.7); for (let i = 0; i < 6; i++) gm.box(0.1, 1.6, 0.04, roupaN[i], 10.0 + i * 0.4, 0, 9.85);   // o suporte dos esquis
+        E.malha(gm);
         // dois esquiadores lá longe na pista (parados no meio da descida) e a fila do teleférico
         const s1 = E.extra(401, false, ['#3fa36a', '#1c1c2e', '#f4f4f0', '#2a2a2e'], 3.5, -16, SUL); if (s1) { esquis(E, s1, '#2a2a2e'); s1.poseFn = E.P.esquiPe({ x: 3.5, y: H(3.5, -16), z: -16, yaw: SUL + 0.5, incl: -0.38 }); }
         const s2 = E.extra(402, true, ['#f2c230', '#2a2a3a', '#f4f4f0', '#2a2a2e'], -4.2, -9, SUL); if (s2) { esquis(E, s2, '#e8402f'); s2.poseFn = E.P.esquiPe({ x: -4.2, y: H(-4.2, -9), z: -9, yaw: SUL - 0.6, incl: -0.38 }); }
@@ -259,6 +284,24 @@
         ga.box(1.6, 0.12, 9, '#e8e8ec', 0.6, Y + 2.05, 4.5); ga.box(1.6, 0.12, 0.3, '#e8402f', 0.6, Y + 2.05, 8.9);   // a asa (com a ponta vermelha)
         ga.box(9, 0.4, 0.4, '#e8e8ec', 0, Y - 0.5, 0); ga.box(0.3, 0.06, 0.3, '#2a2a2e', 1.0, Y - 0.04, 1.0);
         for (let x = -3.6; x < -0.4; x += 1.0) { ga.box(0.6, 0.45, 0.5, '#2a3a5a', x, Y, -0.85); ga.box(0.6, 0.5, 0.08, '#2a3a5a', x, Y + 0.45, -1.07); }   // os bancos na parede norte
+        // (8.0.31) a cabine com vida: os outros paraquedistas sentados no banco (capacete e mochila), as alças no teto, a luz vermelha e a
+        //   verde da porta, o altímetro e a rede de carga
+        for (let i = 0; i < 3; i++) { const x = -3.6 + i * 1.0, cor = ['#e8402f', '#3fa36a', '#7a4ab8'][i]; E.gente(ga, x, -0.82, SUL, { s: 820 + i, pose: 'banco', h: 0.45, y: Y, camisa: cor, calca: cor }); ga.box(0.58, 0.32, 0.6, ['#f2c230', '#f4f4f0', '#1c1c22'][i], x + 0.02 * 0.95, Y + 0.45 + 1.1 * 0.95, -0.82); ga.box(0.16, 0.5, 0.44, '#2a2a2e', x - 0.25, Y + 0.6, -0.82); }
+        for (let x = -3.9; x < 4; x += 0.8) { ga.box(0.04, 0.3, 0.04, '#2a2a2e', x, Y + 1.65, 0.3); ga.box(0.2, 0.04, 0.04, '#f2c230', x, Y + 1.63, 0.3); }   // as alças no teto
+        ga.box(0.06, 9, 0.04, '#5a5a60', 0, Y + 1.88, 0.3); ga.box(9, 0.04, 0.04, '#5a5a60', 0, Y + 1.9, 0.3);
+        E.malhaLuz((() => { const gl = E.G(); gl.box(0.16, 0.16, 0.05, '#ff3a2a', 1.85, Y + 1.7, 1.1); gl.box(0.16, 0.16, 0.05, '#4aff6a', 2.1, Y + 1.7, 1.1); return gl; })());   // a luz da porta (vermelha: espera; verde: pula)
+        ga.box(0.3, 0.3, 0.05, '#1c1c22', -1.2, Y + 1.3, -1.1); ga.box(0.22, 0.22, 0.03, '#f4f4f0', -1.2, Y + 1.34, -1.07);   // o altímetro
+        for (let x = 3.4; x < 4.4; x += 0.2) ga.box(0.02, 1.4, 0.02, '#3a3a40', x, Y + 0.2, -1.0); for (let y = 0.2; y < 1.6; y += 0.2) ga.box(1.0, 0.02, 0.02, '#3a3a40', 3.9, Y + y, -1.0);   // a rede de carga
+        // o chão do campo de pouso: quem espera perto do hangar, os paraquedas sendo dobrados na grama, os carros e o avião parado
+        const gp = E.G(); E.multidao(gp, 14, -26, -6, -24, -6, { sem: 33, fora: [[-6, 6, -6, 6]], poses: ['pe', 'braco', 'sentado'] });
+        for (const [x, z, c] of [[-14, -2, '#e8402f'], [-20, 2, '#2a64b8'], [-12, 6, '#f2c230']]) { gp.box(5, 0.08, 1.6, c, x, -0.05, z); E.gente(gp, x + 2.8, z, OESTE, { s: 880 + x, pose: 'sentado' }); }
+        for (let i = 0; i < 5; i++) { const x = -40 + i * 4, cor = ['#e8402f', '#f4f4f0', '#2a64b8', '#3a3a40', '#f2c230'][i]; gp.box(3.8, 1.0, 1.7, cor, x, 0.3, -24); gp.box(2.2, 0.7, 1.6, cor, x - 0.3, 1.3, -24); gp.box(2.1, 0.5, 1.62, '#9ac8e8', x - 0.3, 1.38, -24); for (const dx of [-1.2, 1.2]) for (const dz of [-0.8, 0.8]) gp.box(0.6, 0.6, 0.2, '#1c1c22', x + dx, 0, -24 + dz); }   // os carros
+        gp.box(7, 1.1, 1.2, '#f4f4f0', 6, 0.6, -18); gp.box(1.2, 0.1, 10, '#f4f4f0', 6.6, 1.5, -18); gp.box(0.9, 1.6, 0.1, '#e8402f', 2.8, 1.0, -18); gp.box(0.5, 0.5, 0.5, '#2a2a2e', 9.6, 0.9, -18);   // o avião parado
+        for (const [x, z] of [[-30, -30], [20, -28], [24, 14]]) gp.box(0.1, 6, 0.1, '#c9ced4', x, 0, z);
+        // as outras velas no céu (de quem pulou antes) e o horizonte até a névoa
+        for (const [x, y, z, c] of [[-40, 30, -30, '#7a4ab8'], [30, 22, -60, '#3fa36a'], [-70, 40, 20, '#e8402f']]) { for (let i = 0; i < 5; i++) gp.box(2.6, 0.3, 1.2, i % 2 ? c : '#f4f4f0', x, y + 5.2 - Math.abs(i - 2) * 0.3, z - 2.4 + i * 1.2); E.gente(gp, x, z, LESTE, { s: 890 + x, y: y }); }
+        E.horizonte(gp, { chao: '#7ab04c', r: 260, cores: ['#5a8a4a', '#6a9a5a', '#4a7a42'], h: 30, sem: 4 });
+        E.malha(gp);
         E.esq = { aviao: E.malha(ga), nuvA, AV };
         E.anim((dt) => { for (const m of nuvA) { m.position.x -= 14 * dt; if (m.position.x < -70) m.position.x += 132; } });
       },
@@ -267,11 +310,11 @@
           ini(E) {
             const j = !!E.par, Y = E.esq.AV;
             capacete(E, E.eu, '#f2c230'); mochila(E, E.eu); if (j) { capacete(E, E.par, '#f4f4f0'); mochila(E, E.par); }
-            E.eu.poseFn = E.P.portaAviao({ x: j ? 0.6 : 1.0, z: 0.92, h: Y + 0.12, yaw: SUL });
-            if (j) E.par.poseFn = E.P.portaAviao({ x: 1.4, z: 0.92, h: Y + 0.12, yaw: SUL - 0.15 });
+            E.eu.poseFn = E.P.portaAviao({ x: j ? 0.4 : 1.0, z: 0.92, h: Y + 0.12, yaw: SUL });
+            if (j) E.par.poseFn = E.P.portaAviao({ x: 1.2, z: 0.92, h: Y + 0.12, yaw: SUL - 0.15 });
             if (!E.esq.inst) { E.esq.inst = E.extra(451, false, ['#1c1c2e', '#1c1c2e', '#f2c230', '#2a2a2e'], 1.0, 0.1, SUL); if (E.esq.inst) capacete(E, E.esq.inst, '#1c1c2e'); }
-            if (E.esq.inst) E.esq.inst.poseFn = E.P.aponta({ x: 1.9, z: 0.1, yaw: SUL - 0.5, y: Y, alto: 1.7 });
-            E.cam({ px: -0.9, py: Y + 1.55, pz: -0.85, tx: 1.3, ty: Y - 0.6, tz: 2.8 });   // (de dentro, por cima do ombro: a porta enquadra a plantação lá embaixo)
+            if (E.esq.inst) E.esq.inst.poseFn = E.P.aponta({ x: -0.15, z: -0.1, yaw: SUL + 0.6, y: Y, alto: 1.7 });   // (8.0.31: no vão da porta, atrás dos dois: aparece na câmera de fora)
+            E.cam({ px: 1.3, py: Y + 1.1, pz: 3.9, tx: -0.6, ty: Y + 0.7, tz: -0.6 });   // (8.0.31: de fora, na frente da porta: os dois sentados na beirada e, lá dentro, os outros paraquedistas e o instrutor)
           } },
         { leg: (E) => (E.par ? E.t(TX.paraq2j, E.par.nomePar) : E.t(TX.paraq2)), dur: 8,   // 2. a queda livre: de bruços no ar, as nuvens subindo
           ini(E) {
@@ -357,7 +400,13 @@
         gb.box(2.0, 1.4, 1.8, '#e8e8ec', -2.2, 0.46, 0); gb.box(2.2, 0.1, 2.0, '#2a64b8', -2.2, 1.86, 0); gb.box(0.05, 0.5, 1.4, '#7ac0e8', -1.19, 1.0, 0);
         gb.box(0.07, 3.2, 0.07, '#c9ced4', -2.2, 1.96, 0); gb.box(0.04, 0.6, 0.9, '#e8402f', -2.2, 4.4, 0.5); E.barra(gb, [-2.2, 4.42, 0.06], [-2.2, 4.98, 0.94], 0.1, '#f4f4f0');
         for (let i = 0; i < 4; i++) gb.box(0.22, 0.65, 0.22, '#f2c230', 2.6, 0.46, -0.9 + i * 0.4);
+        E.gente(gb, -1.75, 1.12, NORTE, { s: 930, pose: 'banco', h: 0.29, y: 0.46, camisa: '#f4f4f0', calca: '#2a64b8' }); E.gente(gb, 3.2, 0.6, OESTE, { s: 931, pose: 'banco', h: 0.4, y: 0.46, camisa: '#2a64b8' });   // (8.0.31) a tripulação: o capitão e o instrutor do barco
+        gb.box(1.2, 0.3, 0.8, '#e8402f', 2.2, 0.46, -0.6); gb.box(0.9, 0.5, 0.06, '#f4f4f0', -3.68, 0.4, 0); gb.box(0.6, 0.6, 0.05, '#e8402f', -3.7, 0.5, 0); gb.box(0.6, 0.12, 0.06, '#f4f4f0', -3.71, 0.74, 0);   // o isopor e a boia na popa
         E.esq.barco = E.malha(gb);
+        // (8.0.31) outros barcos de mergulho lá longe e outros mergulhadores no recife (com o cilindro amarelo)
+        const go = E.G(); for (const [x, z, c] of [[-40, -30, '#f4f4f0'], [36, -50, '#e8402f'], [60, 20, '#f2c230']]) { go.box(6, 1.0, 2.2, c, x, -0.6, z); go.box(1.8, 1.2, 1.6, '#e8e8ec', x - 1.6, 0.4, z); }
+        for (const [x, y, z, a] of [[-9, -7.6, -6, 0.4], [-11, -8.2, -3.5, 0.6], [8, -8.0, -9, 2.6]]) { E.gente(go, x, z, a, { s: 940 + x, pose: 'deitado', y, camisa: '#1c2a3a', calca: '#1c2a3a', k: 0.95 }); go.box(0.3, 0.3, 0.7, '#f2c230', x, y + 0.3, z); }
+        E.malha(go);
       },
       planos: [
         { leg: TX.merg1, dur: 8,   // 1. o barco: sentados na borda, de costas para o mar, com o equipamento
@@ -429,6 +478,15 @@
         const gb = E.G(); gb.box(0.22, 0.22, 0.22, '#f4f4f0', 0, -0.11, 0); gb.box(0.1, 0.1, 0.225, '#1c1c1f', 0, -0.05, 0); gb.box(0.225, 0.1, 0.1, '#1c1c1f', 0, -0.05, 0); const bola = E.malha(gb); bola.visible = false;
         // o preparador físico (boné, prancheta) e um cone a mais
         const pr = E.extra(461, false, ['#2a2a2e', '#2a2a2e', '#e8402f', '#f4f4f0'], -8, 9.2, NORTE); if (pr) E.prender(pr, 'cabeca', (q) => { q.box(0.6, 0.12, 0.6, '#e8402f', -0.02, 0.5, 0); q.box(0.22, 0.04, 0.5, '#e8402f', 0.36, 0.5, 0); });
+        // (8.0.31) a pista de manhã cedo não é só deles: gente correndo e alongando, quem assiste na arquibancada, o horizonte até o mar
+        const gm = E.G();
+        for (const [x, z, a] of [[-14, -7.6, 0], [-9, -6.8, 0], [12, -7.0, Math.PI], [22, 2, 1.6], [-22, -3, -1.6]]) E.gente(gm, x, z, a, { s: 960 + x, camisa: ['#e8402f', '#f2c230', '#3fa36a', '#7a4ab8', '#f4f4f0'][Math.abs(x) % 5], calca: '#1c1c22' });
+        for (const [x, z] of [[-6, -10.5], [4, -10.2], [14, -4.5], [-15, 4.8]]) E.gente(gm, x, z, Math.PI / 2, { s: 970 + x, pose: 'sentado' });   // alongando no gramado
+        for (let i = 0; i < 9; i++) { const lin = i % 3, x = -6 + i * 1.5; E.gente(gm, x, -12.5 - lin, Math.PI / 2, { s: 980 + i, pose: 'banco', h: 0.5 + lin * 0.5 - 0.02, y: 0, k: 0.92 }); }   // na arquibancada
+        gm.box(0.6, 0.9, 0.4, '#2a64b8', 7, 0, -12.2); gm.box(0.3, 0.3, 0.3, '#f4f4f0', 6.2, 0.5, -12.4); gm.box(0.12, 0.3, 0.12, '#4ac0d8', 6.9, 0.9, -12.2);   // a garrafa d'água, a toalha e a mochila de alguém
+        E.horizonte(gm, { chao: '#5a8a4a', r: 230, cores: ['#4f8a5a', '#5a9a62', '#3f7a4a'], h: 26, sem: 9, abre: [Math.PI / 2, 0.7] });   // (aberto para o sul: o mar)
+        E.malha(gm);
+        const cj = E.extra(468, true, ['#e86a9a', '#1c1c22', '#f4f4f0', '#f4f4f0'], -16, -7.2, LESTE); if (cj) E.passeio(cj, [[-16, -7.4], [16, -7.4]], 1.6);   // quem corre na outra reta
         E.esq = { sol, bola, pr, GX, GZ };
       },
       planos: [
@@ -446,7 +504,7 @@
             E.luz({ ceu: '#e8f4ff', chao: '#6a8a4a', hi: 0.68, sol: '#fff4dc', si: 0.74, sp: [10, 20, 8] }, '#9cd0f4'); E.nevoa('#cfe4f4', 80, 280); E.esq.sol.visible = false;
             E.eu.poseFn = E.P.flexao({ x: -0.15, z: 0, yaw: LESTE }); if (j) E.par.poseFn = E.P.flexao({ x: -0.15, z: 1.2, yaw: LESTE });
             if (E.esq.pr) E.esq.pr.poseFn = E.P.pe({ x: -1.2, z: -1.4, yaw: SUL - 0.9, bD: [1.6, -0.25, 1.3], bE: [0.2, 0.5, 1.4] });
-            E.cam({ px: 4.6, py: 2.5, pz: 0.6, tx: -0.8, ty: 0.1, tz: 0.6 });   // (de frente e por cima: as duas cabeças lado a lado e as costas)
+            E.cam({ px: 3.4, py: 2.8, pz: 2.9, tx: -0.4, ty: 0.15, tz: 0.4 });   // (8.0.31: 3/4 de frente, por cima: os corpos e as cabeças)   // (de frente e por cima: as duas cabeças lado a lado e as costas)
           } },
         { leg: (E) => (E.par ? E.t(TX.treino3j, E.par.nomePar) : E.t(TX.treino3)), dur: 9,   // 3. a finalização no golzinho (o par no gol)
           ini(E) {
