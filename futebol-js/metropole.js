@@ -582,7 +582,7 @@
     // ================================================================ O MAPA (a maquete da cidade grande; o desenho sai da chave do clube)
     // (8.0.0, rodada 3) a maquete viva: UMA malha parada (quadras, prédios, praças, a orla) e UMA malha que mexe (o "enxame": carros,
     // ônibus, motos, gente, passarinhos, barcos, o chafariz, a fumaça, os semáforos e os marcadores), reescrita a cada quadro.
-    const PONTOS_EXTRA = [['quadra', 2], ['campo', 5], ['cine', 4], ['fisio', 1], ['tatu', 6], ['joia', 7]];   // (8.0.32) o estúdio de tatuagem e a loja de acessórios no lugar das duas torres   // (8.0.28) 'fisio': a clínica de fisioterapia do clube (só aparece com o jogador lesionado)   // (8.0.27, pedido do Herick) [ponto, n da quadra decorativa que ele ocupa]
+    const PONTOS_EXTRA = [['quadra', 2], ['campo', 5], ['cine', 4], ['fisio', 1], ['tatu', 'r3'], ['joia', 'r4']];   // (8.0.32) o estúdio de tatuagem e a loja de acessórios em duas quadras de prédios comuns ('rN' = resto[N]: as 18 quadras pares acabam no 'fisio')   // (8.0.28) 'fisio': a clínica de fisioterapia do clube (só aparece com o jogador lesionado)   // (8.0.27, pedido do Herick) [ponto, n da quadra decorativa que ele ocupa]
     const PONTOS = ['casa', 'ct', 'estadio', 'academia', 'rest', 'loja', 'salao', 'conc', 'imob', 'vila', 'hosp', 'lazer'];   // (8.0.18) 'lazer' no fim também (atividades e entretenimento: lazerMetro.js)   // (8.0.3) 'hosp' no fim (os outros não mudam de quadra); 'vila' é a rodoviária desenhada (o botão dela fica na borda esquerda)
     function Enxame(A) {
       const itens = []; let nv = 0, pos = null, cor = null, malha = null;
@@ -650,7 +650,7 @@
       const emb = (L) => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
       const alt = emb(quadras.filter(([i, j]) => (i + j) % 2 === 0)), resto = emb(quadras.filter(([i, j]) => (i + j) % 2 === 1));
       const pontos = PONTOS.map((k, n) => ({ k, i: alt[n][0], j: alt[n][1], x: bc(alt[n][0]), z: bc(alt[n][1]) }));
-      for (const [k, n] of PONTOS_EXTRA) { const q = alt[PONTOS.length + n]; if (q) pontos.push({ k, i: q[0], j: q[1], x: bc(q[0]), z: bc(q[1]) }); }   // (8.0.27) a quadra, o campinho e o cinema no lugar da quadra, da obra e do estacionamento
+      for (const [k, n] of PONTOS_EXTRA) { const q = typeof n === 'string' ? resto[+n.slice(1)] : alt[PONTOS.length + n]; if (q) pontos.push({ k, i: q[0], j: q[1], x: bc(q[0]), z: bc(q[1]) }); }   // (8.0.27) a quadra, o campinho e o cinema no lugar da quadra, da obra e do estacionamento
       const tipoDe = {}; pontos.forEach((p) => { tipoDe[p.i + ',' + p.j] = 'ponto'; });
       ['praca', 'praca', 'quadra', 'feira', 'estac', 'obra', 'torres', 'torres'].forEach((t2, n) => { const q = alt[PONTOS.length + n]; if (q && !tipoDe[q[0] + ',' + q[1]]) tipoDe[q[0] + ',' + q[1]] = t2; });
       ['praca', 'torres', 'escola'].forEach((t2, n) => { tipoDe[resto[n][0] + ',' + resto[n][1]] = t2; });
@@ -884,6 +884,7 @@
       const Mp = M.mapa; if (!Mp) return;
       if (Mp.raiz.visible) {
         if (M.hud) { const hn = M.horaCeu != null && (M.horaCeu >= 19 || M.horaCeu < 5.6); if (M.hud.classList.contains('noite') !== hn) M.hud.classList.toggle('noite', hn); }
+        if (Mp.ceu && M.set && Mp.ceu.cupula) Mp.ceu.cupula.visible = false;   // (8.0.32) nas cenas montadas em cima do mapa a cúpula some
         if (Mp.ceu && !M.set) try { tickCeuMapa(Mp, dt); } catch (e) { if (!M.erroCeu) { M.erroCeu = true; console.warn('[Metrópole] céu do mapa:', e); } }
         for (const a of Mp.anim) { a.o.position[a.eixo] += a.v * dt; if (a.o.position[a.eixo] > a.lim) a.o.position[a.eixo] = -a.lim; else if (a.o.position[a.eixo] < -a.lim) a.o.position[a.eixo] = a.lim; if (a.some) a.o.visible = Math.abs(a.o.position[a.eixo]) < a.some; }
         const Jg = S().jog; if (Jg.m.raiz.visible) { Jg.m.raiz.visible = false; if (Jg.blob) Jg.blob.visible = false; }   // (o boneco de verdade não aparece na maquete)
@@ -919,15 +920,104 @@
       sol.scale.set(6.5, 6.5, 1); raiz.add(sol); C.sol = sol;
       const lua = new THREE.Sprite(new THREE.SpriteMaterial({ map: pxTex(16, 16, (q) => { q.fillStyle = '#eef0f6'; q.fillRect(4, 3, 8, 10); q.fillRect(3, 4, 10, 8); q.fillStyle = '#c8ccd8'; q.fillRect(5, 5, 2, 2); q.fillRect(9, 9, 2, 2); q.fillRect(8, 4, 1, 1); }), transparent: true, depthWrite: false, fog: false }));
       lua.scale.set(4.2, 4.2, 1); raiz.add(lua); C.lua = lua;
-      { const N = 110, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const u = (rnd() * 2 - 1) * 75, y = 4 + rnd() * 48, d = 55 + rnd() * 15; pos[i * 3] = -d * 0.7071 + u * 0.7071; pos[i * 3 + 1] = y; pos[i * 3 + 2] = -d * 0.7071 - u * 0.7071; }   // atrás da ilha, de um lado ao outro da tela
-        const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const mp = new THREE.PointsMaterial({ color: 0xffffff, size: 0.45, transparent: true, opacity: 0, depthWrite: false, fog: false });
-        C.estrelas = new THREE.Points(gp, mp); C.estrelas.frustumCulled = false; raiz.add(C.estrelas); C.solto.push(gp); }
+      montarCupula(C, rnd);   // (8.0.32) a noite: o espaço inteiro em volta da ilha (as cores, as estrelas e as estrelas cadentes)
       // a chuva (riscos) e o raio
       { const N = 320, pos = new Float32Array(N * 6), dados = new Float32Array(N * 3); for (let i = 0; i < N; i++) { dados[i * 3] = (rnd() * 2 - 1) * (Hs - 0.6); dados[i * 3 + 1] = rnd() * 7.2; dados[i * 3 + 2] = (rnd() * 2 - 1) * (Hs - 0.6); }
         const gc = new THREE.BufferGeometry(), ap = new THREE.BufferAttribute(pos, 3); if (ap.setUsage) ap.setUsage(THREE.DynamicDrawUsage); gc.setAttribute('position', ap);
         C.chuva = new THREE.LineSegments(gc, new THREE.LineBasicMaterial({ color: 0xd8e6f4, transparent: true, opacity: 0, depthWrite: false })); C.chuva.frustumCulled = false; C.chuva.visible = false; raiz.add(C.chuva); C.gotas = dados; C.solto.push(gc); }
       { C.raio = new THREE.Group(); const mr = new THREE.MeshBasicMaterial({ color: 0xfaf8ff, fog: false }), mg = new THREE.MeshBasicMaterial({ color: 0xb8c8ff, transparent: true, opacity: 0.35, depthWrite: false, fog: false }); C.solto.push(mr, mg); C.segs = []; for (let i = 0; i < 8; i++) { const o = new THREE.Mesh(base, mr), gl = new THREE.Mesh(base, mg); gl.scale.set(3.2, 1, 3.2); o.add(gl); C.raio.add(o); C.segs.push(o); } C.raio.visible = false; raiz.add(C.raio); C.tRaio = 0; C.flashAnt = 0; C.pts = []; }   // o raio: 8 caixinhas finas de ponto a ponto (uma linha teria 1 pixel)   // (o miolo branco e o brilho azulado em volta)
       return C;
+    }
+    // ---- (8.0.32, pedido do Herick) A NOITE NO ESPAÇO: "as estrelas cobrindo todo o espaço, não só o céu do mini mapa; cores bonitas
+    //   para a noite e estrelas cadentes de vez em quando". A ilha flutua, então a noite é uma CÚPULA inteira (em cima, dos lados e embaixo)
+    //   que anda junto com a câmera (a 300 m dela, atrás da ilha; o far da câmera é esticado enquanto ela aparece) e cobre todo o fundo da tela,
+    //   em qualquer ângulo e zoom.
+    //   PARALAXE: as camadas de estrelas chegam um pouco para o lado da ilha (3%, 9% e 16%): girando e dando zoom, as grandes andam mais.
+    //   - AS CORES: azul-marinho no alto, índigo e violeta descendo, uma faixa de brilho roxo e turquesa no horizonte e quase preto embaixo;
+    //     a VIA LÁCTEA atravessa inclinada (uma faixa de névoa violeta e turquesa com manchas), tudo nas cores dos vértices (uma malha só).
+    //   - AS ESTRELAS: 3 grupos de pontos com o tamanho fixo em pixels (pixel art em qualquer zoom), brancas, azuladas, amareladas e rosadas,
+    //     mais densas na Via Láctea; as médias e as grandes piscam (cada grupo no seu ritmo).
+    //   - AS CADENTES: uma a cada 4 a 11 s (às vezes duas seguidas), um risco que afina e some no rastro (soma de cor: o preto é transparente).
+    //   - Tudo some com o dia (noiteK) e com as nuvens fechando (nuv); a lua, as nuvens e a chuva desenham por cima (renderOrder).
+    //   DESEMPENHO: 6 chamadas de desenho (a cúpula, 3 grupos de estrelas, 2 cadentes), 2,3 mil triângulos; nada é criado por quadro.
+    const camDoJogo = () => (typeof camera !== 'undefined' ? camera : api.camera && api.camera());   // a câmera que desenha (a do jogo.js)
+    const _vp = new THREE.Vector3();
+    const naCamera = (o, par, C) => { o.onBeforeRender = (r, sc, cam) => { const e = cam.matrixWorld.elements, m = C.raiz.matrixWorld.elements, p = par || 0; o.matrixWorld.makeTranslation(e[12] + (m[12] - e[12]) * p, e[13] + (m[13] - e[13]) * p, e[14] + (m[14] - e[14]) * p); o.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, o.matrixWorld); o.normalMatrix.getNormalMatrix(o.modelViewMatrix); }; };   // em volta da câmera que está desenhando (a posição só é certa na hora de desenhar); par > 0: a camada chega um pouco para o lado da ilha e se mexe quando a câmera gira e dá zoom (paralaxe)
+    const CUP_R = 300, _vc = new THREE.Vector3(), _vd = new THREE.Vector3(), _ve = new THREE.Vector3();
+    function montarCupula(C, rnd) {
+      const cup = new THREE.Group(); cup.renderOrder = -100; C.raiz.add(cup); C.cupula = cup; cup.visible = false;
+      const banda = new THREE.Vector3(0.35, 0.9, 0.25).normalize();   // a normal do plano da Via Láctea (inclinada)
+      const mancha = (x, y, z) => 0.5 + 0.5 * Math.sin(x * 5.1 + Math.sin(z * 3.3) * 2) * Math.sin(y * 4.3 + z * 2.7 + Math.sin(x * 2.2));
+      // a cúpula (por dentro): a cor de cada vértice pela altura, o brilho do horizonte e a Via Láctea
+      const gs = new THREE.SphereGeometry(CUP_R, 64, 32), P = gs.attributes.position, cor = new Float32Array(P.count * 3), c = new THREE.Color(), t = new THREE.Color();
+      // (a ilha flutua e a câmera olha para baixo: quase tudo o que aparece é o "embaixo"; por isso ele também tem cor, como o espaço)
+      const ALTO = new THREE.Color('#0a1236'), MEIO = new THREE.Color('#1c1650'), HOR = new THREE.Color('#3b1d63'), BRILHO = new THREE.Color('#1d6a7a'), BAIXO = new THREE.Color('#140c34'), FUNDO = new THREE.Color('#0c0a26');
+      const VIA1 = new THREE.Color('#6a3f9a'), VIA2 = new THREE.Color('#2f8a96');
+      const NEB = [[new THREE.Vector3(-0.6, -0.35, -0.7), '#b0306e', 0.09], [new THREE.Vector3(0.75, -0.5, -0.3), '#1f7f9a', 0.11], [new THREE.Vector3(0.1, -0.8, 0.6), '#5a2fa8', 0.12], [new THREE.Vector3(-0.5, 0.5, 0.6), '#2a4fb0', 0.1], [new THREE.Vector3(0.4, 0.2, 0.9), '#a0407a', 0.07]].map(([v, c2, r]) => [v.normalize(), new THREE.Color(c2), r]);   // as nebulosas
+      for (let i = 0; i < P.count; i++) {
+        _vc.fromBufferAttribute(P, i).normalize(); const y = _vc.y;
+        if (y > 0.35) c.copy(MEIO).lerp(ALTO, (y - 0.35) / 0.65); else if (y > -0.05) c.copy(HOR).lerp(MEIO, (y + 0.05) / 0.4); else if (y > -0.6) c.copy(HOR).lerp(BAIXO, (-0.05 - y) / 0.55); else c.copy(BAIXO).lerp(FUNDO, (-0.6 - y) / 0.4);
+        const hz = Math.exp(-(y * y) / 0.012); c.lerp(t.copy(BRILHO), 0.4 * hz * (0.6 + 0.4 * mancha(_vc.x, 0, _vc.z)));   // o brilho turquesa no horizonte
+        for (const [v, cn, r] of NEB) { const d = 1 - _vc.dot(v); if (d < r * 4) c.lerp(t.copy(cn), 0.55 * Math.exp(-(d * d) / (r * r * 0.5)) * (0.55 + 0.45 * mancha(_vc.y * 2, _vc.z * 2, _vc.x * 2))); }
+        const dv = _vc.dot(banda), via = Math.exp(-(dv * dv) / 0.03) * (0.35 + 0.65 * mancha(_vc.x, _vc.y, _vc.z));
+        c.lerp(t.copy(VIA1).lerp(VIA2, mancha(_vc.z, _vc.x, _vc.y)), 0.7 * via);
+        cor[i * 3] = c.r; cor[i * 3 + 1] = c.g; cor[i * 3 + 2] = c.b;
+      }
+      gs.setAttribute('color', new THREE.BufferAttribute(cor, 3));
+      const mc = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false });
+      const esfera = new THREE.Mesh(gs, mc); esfera.renderOrder = -100; esfera.frustumCulled = false; naCamera(esfera, 0, C); cup.add(esfera); C.solto.push(gs, mc); C.cupMat = mc;
+      // as estrelas: 3 grupos (pequenas, médias que piscam devagar, grandes que piscam mais)
+      const TONS = ['#ffffff', '#ffffff', '#cfe0ff', '#a8c8ff', '#fff0c8', '#ffd8e8', '#e8fff8'];
+      const grupo = (n, tam, naVia, par) => {
+        const pos = new Float32Array(n * 3), cs = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) {
+          let v; for (let k = 0; k < 6; k++) { const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - z * z); v = _vc.set(r * Math.cos(a), z, r * Math.sin(a)); if (!naVia || Math.abs(v.dot(banda)) < 0.16) break; }   // naVia: sorteia de novo até cair na faixa
+          const d = CUP_R * 0.97; pos[i * 3] = v.x * d; pos[i * 3 + 1] = v.y * d; pos[i * 3 + 2] = v.z * d;
+          c.set(TONS[Math.floor(rnd() * TONS.length)]).multiplyScalar(0.55 + rnd() * 0.45); cs[i * 3] = c.r; cs[i * 3 + 1] = c.g; cs[i * 3 + 2] = c.b;
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(cs, 3));
+        const m = new THREE.PointsMaterial({ size: tam, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, fog: false });
+        const o = new THREE.Points(g, m); o.renderOrder = -99; o.frustumCulled = false; naCamera(o, par, C); cup.add(o); C.solto.push(g, m); return m;
+      };
+      const k = Math.min(2, window.devicePixelRatio || 1);   // (o tamanho é em pixels da tela: no celular a tela tem mais pixels)
+      C.estrelasM = [grupo(900, 1.4 * k, false, 0.03), grupo(420, 1.6 * k, true, 0.03), grupo(260, 2.4 * k, false, 0.09), grupo(46, 3.4 * k, false, 0.16)];   // (as maiores mais perto: paralaxe)
+      C.estrelas = { material: C.estrelasM[0] };   // (o nome antigo)
+      // as estrelas cadentes: um risco que afina (4 vértices), cabeça branca e rastro que some
+      C.cadentes = []; for (let i = 0; i < 2; i++) {
+        const g = new THREE.BufferGeometry(), ap = new THREE.BufferAttribute(new Float32Array(12), 3), ac = new THREE.BufferAttribute(new Float32Array([1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]), 3); if (ap.setUsage) ap.setUsage(THREE.DynamicDrawUsage);
+        g.setAttribute('position', ap); g.setAttribute('color', ac); g.setIndex([0, 1, 2, 1, 3, 2]);
+        const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+        const o = new THREE.Mesh(g, m); o.renderOrder = -98; o.frustumCulled = false; o.visible = false; naCamera(o, 0, C); cup.add(o); C.solto.push(g, m); C.cadentes.push({ o, m, ap, t: 0, dur: 1, a: new THREE.Vector3(), b: new THREE.Vector3() });
+      }
+      C.tCad = 3 + rnd() * 4; C.tBrilho = 0;
+    }
+    function soltarCadente(C) {
+      const S0 = C.cadentes.find((q) => !q.o.visible); if (!S0) return;
+      // começa na parte de cima da tela (na direção para onde a câmera olha) e cruza um pedaço dela, descendo para um dos lados
+      const cam = camDoJogo(); if (!cam) return; const e = cam.matrixWorld.elements, dir = _vd.set(-e[8], -e[9], -e[10]), dir_r = _ve.set(e[0], e[1], e[2]), up = _vp.set(e[4], e[5], e[6]);
+      const lado = Math.random() < 0.5 ? -1 : 1, rx = (Math.random() - 0.5) * 1.1 - lado * 0.2, ry = 0.12 + Math.random() * 0.26;
+      S0.a.copy(dir).addScaledVector(dir_r, rx).addScaledVector(up, ry).normalize();
+      S0.b.copy(S0.a).addScaledVector(dir_r, lado * (0.22 + Math.random() * 0.18)).addScaledVector(up, -0.12 - Math.random() * 0.1).normalize();   // onde a cabeça termina
+      S0.t = 0; S0.dur = 0.7 + Math.random() * 0.6; S0.o.visible = true;
+    }
+    function tickCupula(C, dt, noiteK, nuv) {
+      const cup = C.cupula; if (!cup) return; const k = clamp(noiteK * 1.15 - 0.1, 0, 1) * (1 - 0.85 * nuv);
+      cup.visible = k > 0.01; if (!cup.visible) { for (const q of C.cadentes) q.o.visible = false; return; }
+      { const cam = camDoJogo(); if (cam && cam.far < CUP_R * 1.25) { cam.far = CUP_R * 1.25; cam.updateProjectionMatrix(); } }   // a cúpula fica ATRÁS da ilha (a 300 m): o far precisa alcançar (fora do mapa o cidade.js volta o far a cada quadro)
+      C.cupMat.opacity = clamp(noiteK * 1.1, 0, 1) * (1 - 0.7 * nuv);
+      const kE = k * (1 - 0.15 * nuv); C.tBrilho += dt; const tb = C.tBrilho;
+      C.estrelasM[0].opacity = 0.85 * kE; C.estrelasM[1].opacity = 0.7 * kE;
+      C.estrelasM[2].opacity = kE * (0.7 + 0.3 * Math.sin(tb * 1.7)); C.estrelasM[3].opacity = kE * (0.65 + 0.35 * Math.sin(tb * 2.9 + 1.3));   // piscam
+      if ((C.tCad -= dt) <= 0) { C.tCad = Math.random() < 0.2 ? 0.6 + Math.random() * 0.6 : 4 + Math.random() * 7; if (k > 0.4) soltarCadente(C); }
+      for (const q of C.cadentes) {
+        if (!q.o.visible) continue; q.t += dt; const u = q.t / q.dur; if (u >= 1) { q.o.visible = false; continue; }
+        const d = CUP_R * 0.95, cab = _vc.copy(q.a).lerp(q.b, Math.min(1, u * 1.1)).normalize(), rab = _vd.copy(q.a).lerp(q.b, Math.max(0, u * 1.1 - 0.42)).normalize();
+        const lar = _ve.copy(cab).sub(rab).cross(cab).normalize().multiplyScalar(0.16 * CUP_R / 55), p = q.ap.array;
+        const H = [cab.x * d, cab.y * d, cab.z * d], R2 = [rab.x * d, rab.y * d, rab.z * d];
+        p[0] = H[0] + lar.x; p[1] = H[1] + lar.y; p[2] = H[2] + lar.z; p[3] = H[0] - lar.x; p[4] = H[1] - lar.y; p[5] = H[2] - lar.z;
+        p[6] = R2[0] + lar.x * 0.15; p[7] = R2[1] + lar.y * 0.15; p[8] = R2[2] + lar.z * 0.15; p[9] = R2[0] - lar.x * 0.15; p[10] = R2[1] - lar.y * 0.15; p[11] = R2[2] - lar.z * 0.15;
+        q.ap.needsUpdate = true; q.m.opacity = k * Math.min(1, u * 6, (1 - u) * 3);   // acende rápido e apaga no fim
+      }
     }
     // a hora que o céu mostra: anda até a de agora em até 2,5 s
     function horaDoCeu(dt) {
@@ -946,7 +1036,7 @@
       const kS = clamp((eS + 0.1) / 0.22, 0, 1) * (1 - 0.85 * nuv), kL = clamp((eL + 0.1) / 0.22, 0, 1) * clamp(noiteK * 1.5, 0, 1) * (1 - 0.85 * nuv);
       C.sol.visible = kS > 0.01; C.sol.material.opacity = kS; C.sol.material.color.setRGB(1, clamp(0.55 + eS * 1.3, 0.55, 1), clamp(0.3 + eS * 1.8, 0.3, 1));   // perto do horizonte: laranja
       C.lua.visible = kL > 0.01; C.lua.material.opacity = kL;
-      C.estrelas.material.opacity = clamp(noiteK * 1.2 - 0.2, 0, 1) * (1 - nuv) * 0.9; C.estrelas.visible = C.estrelas.material.opacity > 0.01;
+      tickCupula(C, dt, noiteK, nuv);   // (8.0.32) as cores da noite, as estrelas piscando e as cadentes
       // as nuvens: brancas de dia, azuladas de noite, cinza-escuras e mais densas com a chuva; somem devagar longe da ilha
       _cA.setHex(0xffffff).lerp(_cB.setHex(0x3c4658), noiteK); _cA.lerp(_cB.setHex(noiteK > 0.5 ? 0x22262e : 0x5a6068), nuv * 0.85);
       const fl = cl.flash || 0;
