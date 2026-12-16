@@ -2274,7 +2274,15 @@
       return { titular: false, entra: Math.round(c < 35 ? 72 + r * 10 : c < 50 ? 62 + r * 10 : 55 + r * 9) };
     }
     // ---- os HÁBITOS (segunda, quarta, sexta e domingo): treinar, comer saudável, dormir cedo
-    const diaDeHabito = (dia) => { const P = pro(); return contratado() && dia > (P.contratoDia | 0) && [0, 2, 4, 6].includes(semanaDe(dia)) && !janelaDe(dia); };   // (7.4.6) junho (pausa) e dezembro (férias): sem missões
+    const diaDeHabito = (dia) => { const P = pro(); return contratado() && dia > (P.contratoDia | 0) && [0, 2, 4, 6].includes(semanaDe(dia)) && !janelaDe(dia) && !lesaoNoDia(dia); };   // (8.0.28) lesionado: sem missões (só a fisioterapia, lesaoMetro.js)
+    // (8.0.28) A LESÃO DA CARREIRA (lesaoMetro.js guarda em dados().metro.lesao = { id, ini, fim, ... } e, depois, em metro.lesoesHist = [{ ini, fim }]):
+    //   nesses dias não há hábito, o jogador não é escalado e o clube paga o salário do jogo sem ele (sem perder confiança)
+    function lesaoNoDia(dia) {
+      const m = dados().metro; if (!m) return null; const L = m.lesao;
+      if (L && dia >= (L.ini | 0) && dia < (L.fim | 0)) return L;
+      for (const h of m.lesoesHist || []) if (dia >= (h.ini | 0) && dia < (h.fim | 0)) return h;
+      return null;
+    }   // (7.4.6) junho (pausa) e dezembro (férias): sem missões
     // (8.0.0) A CIDADE GRANDE (metropole.js): com o clube no Brasileirão A o jogador mora lá. O ônibus do clube e as missões da cidadezinha
     //   param (o metropole.js mostra a agenda no mapa e leva ao estádio); m.vila = ele está passando o dia na cidadezinha (aí vale o de sempre).
     const naMetro = () => { const m = dados().metro; return !!(m && m.ativa && !m.vila); };
@@ -2334,7 +2342,8 @@
     // ---- SUSPENSO OU MACHUCADO (o histórico de cartões e lesões do motor: 'sb_' + clube, o jogador é CHAVE_VOCE): não joga, o
     //   ônibus não passa e o jogo que ele perde conta como cumprido (sem perder confiança nem receber)
     function fichaVoce() { try { const H = lerHistorico(), t = H.times['sb_' + pro().clube]; return t ? t[CHAVE_VOCE] || null : null; } catch (e) { return null; } }
-    function foraDoJogo() {
+    function foraDoJogo(dia) {
+      { const L = lesaoNoDia(dia == null ? dados().dia | 0 : dia); if (L) return Tf('em recuperação de lesão ({0})', L.nomeTxt || T('lesão')); }   // (8.0.28)
       const f = fichaVoce(); if (!f) return '';
       if (f.suspenso > 0) return Tgf('suspenso por {0} jogo(s)', f.suspenso);
       if (f.lesao && f.lesao.jogos > 0) return Tgf('machucado por {0} jogo(s)', f.lesao.jogos);
@@ -2383,8 +2392,11 @@
       if (jn && !R) {
         const ci = jn.liga ? T0.times[jn.div].indexOf(nosso) : -1;
         const g = jn.g, nos = jn.liga ? (g[0] === ci ? g[2] : g[3]) : (g.c === nosso ? g.gc : g.gf), eles = jn.liga ? (g[0] === ci ? g[3] : g[2]) : (g.c === nosso ? g.gf : g.gc);
-        const fora = foraDoJogo(), adv = jn.c === nosso ? jn.f : jn.c;
-        if (fora) { cumprirFora(); M.filaMsg.push(['fora', { adv, nos, eles, fora }]); }   // suspenso/machucado: cumpriu o jogo
+        const fora = foraDoJogo(v.dia), adv = jn.c === nosso ? jn.f : jn.c, Lv = lesaoNoDia(v.dia);
+        if (Lv) {                                                        // (8.0.28) lesionado: o clube paga o salário do jogo e o jogo entra no relatório da semana (sem mensagem no celular)
+          const C2 = P.contrato || {}, pago = (C2.base | 0) + (C2.extra | 0), d2 = dados(); d2.fakes = (d2.fakes | 0) + pago; P.ganhos = (P.ganhos | 0) + pago;
+          (Lv.jogosLog = Lv.jogosLog || []).push({ adv: nomeT(adv), nos, eles, comp: v.comp === 'liga' ? T(T0.divNosso === 'A' ? 'Brasileirão A' : 'Brasileirão B') : nomeCopa(v.comp), pago });
+        } else if (fora) { cumprirFora(); M.filaMsg.push(['fora', { adv, nos, eles, fora }]); }   // suspenso/machucado: cumpriu o jogo
         else {                                                           // faltou: o técnico não gostou
           const [c0, c1] = mudarConf(-3, 'faltou'); P.manter = false;
           M.filaMsg.push(['faltou', { adv, nos, eles, c0, c1 }]);
@@ -3104,7 +3116,7 @@
         popularidade.decair();
       } catch (e) { console.warn('[Brasileirão B] popularidade:', e); }
       gravar();
-      return { v, jn, adv, casa, nos, eles, pen, nota, gols, ass, venceu, empate, bom, c0, c1, esc, pag, pagamento: pag.total, min, expulso: !!(r && r.expulso), semJogo: !r };
+      return { v, jn, adv, casa, nos, eles, pen, nota, gols, ass, venceu, empate, bom, c0, c1, esc, pag, pagamento: pag.total, min, expulso: !!(r && r.expulso), semJogo: !r, lesao: r && r.lesao ? r.lesao : null };   // (8.0.28) lesao: saiu machucado (o metropole.js chama o médico)
     }
 
     // ================================================================ AS TELAS (pré-jogo, banco, pós-jogo)
@@ -3801,7 +3813,7 @@
         ferias: ok && janelaDe(hoje()) === 'fim' && T0.j1 > hoje(), contrato: P.contrato || null, fila: M.filaMsg.length, gols: (P.est && P.est.g) | 0, jogos: (P.est && P.est.j) | 0, ocupado: !!(M.cena || M.lendo) };
     }
     async function jogarHoje() {
-      const pv = proximaVaga(), d = dados(); if (!pv || pv.v.dia !== d.dia || M.cena || foraDoJogo()) return null;
+      const pv = proximaVaga(), d = dados(); if (!pv || pv.v.dia !== d.dia || M.cena || foraDoJogo(d.dia | 0)) return null;
       M.cena = true; const trava = travar(); let res = null;
       try { res = await partidaDoDia(pv); }
       catch (e) { console.error('[Brasileirão] dia de jogo (cidade grande):', e); try { Historia.abortar(); } catch (e2) { /* nada */ } }
@@ -3822,6 +3834,11 @@
       gravar(); return k;
     }
     const metroApi = { apresentacaoPendente: () => apresentacaoAgora(), apresentacao: () => apresentacaoClube(),   // (8.0.25)
+      // (8.0.28) o que o lesaoMetro.js usa: a confiança (a exigência da fisioterapia), fechar os jogos que já passaram (o relatório da semana),
+      //   limpar a lesão do motor (o histórico de partidas: a carreira passa a contar em dias) e o nome do clube
+      lesaoApi: { conf: (n, mot) => (contratado() ? mudarConf(n, mot) : null), fecharVagas: () => { try { fecharVagas(); } catch (e) { console.warn('[Brasileirão] fechar vagas:', e); } },
+        limparMotor: () => { try { const H = lerHistorico(), f = fichaDe(H, 'sb_' + pro().clube, CHAVE_VOCE); f.lesao = null; salvo.gravar('futebolJs.historico.v1', H); } catch (e) { /* sem histórico */ } },
+        clube: () => (contratado() && clube() ? clube().nome : ''), confAgora: () => { const P = pro(); return P.conf == null ? CONF0 : P.conf; } },
       timeTreino: () => { const t = contratado() ? clube() : null; return t ? timeMotor(t) : null; },   // (8.0.2) o clube no formato do motor (o treino do CT usa o elenco, o uniforme e o escudo)
       emblema: () => { const t = contratado() ? clube() : null; return !t ? null : t.pequeno ? Object.assign({}, t.emblemaSimples) : { forma: 'escudo', cor1: t.uni[0], cor2: t.uni[1], letras: t.sigla.slice(0, 2), arte: arte(t.k) }; },   // (8.0.2) o escudo do clube (as paredes do CT), sem montar o elenco
       // (8.0.6) a RESENHA do CT: o que os colegas comentam (os últimos jogos, o próximo, a tabela, os rivais) e os TÍTULOS com este clube
@@ -4107,6 +4124,7 @@
     "Time 2": ["Team 2", "Equipo 2", "Squadra 2", "Équipe 2"],
     "Missão do clube: hoje tem jogo contra o {0}, mas você está {1}. Descanse e se recupere.": ["Club mission: there's a game against {0} today, but you're {1}. Rest and recover.", "Misión del club: hoy hay partido contra {0}, pero estás {1}. Descansa y recupérate.", "Missione del club: oggi c'è la partita contro {0}, ma sei {1}. Riposati e recupera.", "Mission du club : il y a match contre {0} aujourd'hui, mais tu es {1}. Repose-toi et récupère."],
     "suspenso por {0} jogo(s)": ["suspended for {0} game(s)", "suspendido por {0} partido(s)", "squalificato per {0} partita/e", "suspendu pour {0} match(s)"],
+    "em recuperação de lesão ({0})": ["recovering from an injury ({0})", "recuperándote de una lesión ({0})", "in recupero da un infortunio ({0})", "en convalescence ({0})"], "lesão": ["injury", "lesión", "infortunio", "blessure"],   // (8.0.28)
     "machucado por {0} jogo(s)": ["injured for {0} game(s)", "lesionado por {0} partido(s)", "infortunato per {0} partita/e", "blessé pour {0} match(s)"],
     "machucada por {0} jogo(s)": ["injured for {0} game(s)", "lesionada por {0} partido(s)", "infortunata per {0} partita/e", "blessée pour {0} match(s)"],
     "Você estava {0} e não jogou contra o {1}.": ["You were {0} and didn't play against {1}.", "Estabas {0} y no jugaste contra {1}.", "Eri {0} e non hai giocato contro {1}.", "Tu étais {0} et tu n'as pas joué contre {1}."],

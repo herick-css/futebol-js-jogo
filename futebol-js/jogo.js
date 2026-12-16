@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.27';
+const VERSAO_JOGO = '8.0.28';
 // 8.0.21 (basqueteMetro.js, o basquete da metrópole): o controle do jogo.js não age na quadra (quadraBq: body.bqJogo sem cartão):
 //   o B não vira Escape, o A não clica no II e o analógico não navega; o basquete lê o controle sozinho.
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos
@@ -20547,7 +20547,7 @@ function talvezLesionar(p, chanceExtra = 1) {
 function lesionar(p, grav) {
   const L = grav || sortearGravidade(p);
   p.lesao = L;
-  G.lesoes.push({ team: p.team, nome: p.voce ? rotuloVoce() : p.name, ficha: p.ficha, tipo: L.tipo, jogos: L.jogos });
+  G.lesoes.push({ team: p.team, nome: p.voce ? rotuloVoce() : p.name, ficha: p.ficha, tipo: L.tipo, jogos: L.jogos, voce: !!p.voce });   // (8.0.28) voce: a carreira (lesaoMetro.js) transforma a lesão média/grave do jogador num diagnóstico
   showToast((p.voce ? 'Você se machucou' : p.name + ' se machucou') + ' (lesão ' + L.tipo + ')', p.team === 0 ? 'bad' : '');
   if (L.tipo === 'leve') {
     if (p.voce) { p.staminaMax = 0.7; p.stamina = Math.min(p.stamina, 0.7); } else p.speedMul *= 0.92;
@@ -24581,11 +24581,12 @@ const Historia = (() => {
   function fimDaPartida() {
     const s = G.stats, gols = s.gols, nota = Number(matchRating());
     const expulso = !!user.red;              // o jogador levou o vermelho (a partida acaba na hora)
+    const lesaoVoce = (G.lesoes || []).find((l) => l.voce && l.tipo !== 'leve') || null;   // (8.0.28) saiu machucado (média ou grave)
     // "jogou bem" também depende da posição: atacante = fez gol ou deu assistência; meia = distribuiu o jogo (passes certos, gol ou assistência); zagueiro = o time sofreu no máximo 1 gol.
     const pos = user && user.role ? user.role : 'FWD', sofridos = G.score[1];
     const cumpriu = pos === 'DEF' ? sofridos <= 1 : pos === 'MID' ? (s.passesOk >= 4 || gols >= 1 || (s.assist | 0) >= 1) : gols >= 1 || (s.assist | 0) >= 1;   // assistência também conta
     const pen = G.penaltisPlacar ? G.penaltisPlacar.slice() : null;      // mata-mata empatado: quem passou nos pênaltis
-    const out = { placar: G.score.slice(), gols, nota, venceu: pen ? pen[0] > pen[1] : G.score[0] > G.score[1], empate: !pen && G.score[0] === G.score[1], expulso, posicao: pos, bom: !expulso && cumpriu && nota >= 8, estatisticas: Object.assign({}, s),
+    const out = { lesao: lesaoVoce ? { tipo: lesaoVoce.tipo, jogos: lesaoVoce.jogos | 0 } : null, placar: G.score.slice(), gols, nota, venceu: pen ? pen[0] > pen[1] : G.score[0] > G.score[1], empate: !pen && G.score[0] === G.score[1], expulso, posicao: pos, bom: !expulso && cumpriu && nota >= 8, estatisticas: Object.assign({}, s),
       penaltis: pen, golsLog: (G.golsLog || []).slice(), jogaram: PARTIDA.participantes.map((p) => ({ time: p.team, nome: p.voce ? CHAVE_VOCE : p.ficha || p.name, amarelo: !!p.yellow, vermelho: !!p.red, lesao: p.lesao ? (p.lesao.jogos | 0) : 0, pos: p.role })) };   // (7.4.1) a lesão e a posição: o campeonato da partida livre controla os desfalques
     if (fimResolve) { const r = fimResolve; fimResolve = null; setTimeout(() => r(out), G.fimFesta ? 3600 : 1800); }   // com a festa do apito final, fica um pouco mais
   }

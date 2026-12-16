@@ -783,6 +783,8 @@
   });
   // (6.2.3) PRIVILÉGIOS DO DESENVOLVEDOR (no pause da cidade)
   Object.assign(TRAD_CD, {
+    'Simular lesão (cidade grande)': ['Simulate injury (big city)', 'Simular lesión (gran ciudad)', 'Simula infortunio (grande città)', 'Simuler une blessure (grande ville)'], 'Curar a lesão': ['Heal the injury', 'Curar la lesión', 'Guarisci l’infortunio', 'Soigner la blessure'],
+    'Esteja na cidade grande (no mapa ou num lugar de lá).': ['You need to be in the big city (on the map or in a place there).', 'Tienes que estar en la gran ciudad (en el mapa o en un lugar de allí).', 'Devi essere nella grande città (sulla mappa o in un posto lì).', 'Il faut être dans la grande ville (sur la carte ou dans un lieu là-bas).'], 'Lesão curada.': ['Injury healed.', 'Lesión curada.', 'Infortunio guarito.', 'Blessure soignée.'],   // (8.0.28)
     'Privilégios do desenvolvedor': ['Developer privileges', 'Privilegios de desarrollador', 'Privilegi da sviluppatore', 'Privilèges de développeur'],
     'Digite a senha do desenvolvedor.': ['Enter the developer password.', 'Escribe la contraseña de desarrollador.', 'Inserisci la password sviluppatore.', 'Saisis le mot de passe développeur.'],
     'Senha': ['Password', 'Contraseña', 'Password', 'Mot de passe'],
@@ -5877,7 +5879,8 @@
       if (d.comeuDia === fim || d.soroDia === fim) d.diasSemComer = 0;
       else { d.diasSemComer = (d.diasSemComer | 0) + 1; try { Espectros.mover('saudavel', -4, 'dia sem comer'); } catch (e) { /* ok */ } }
       if (d.ativoDia !== fim) try { Espectros.mover('ativo', -3, 'dia parado'); } catch (e) { /* ok */ }
-      if (at) {
+      const lesF = d.metro && d.metro.lesao && fim >= (d.metro.lesao.ini | 0) && fim < (d.metro.lesao.fim | 0);   // (8.0.28) lesionado: sem destreino (a lesão tira 0,3 por mês: lesaoMetro.js)
+      if (at && !lesF) {
         const piso = (n) => (d.atribPiso && d.atribPiso[n] != null ? d.atribPiso[n] : 5);   // (7.4.5) nunca abaixo do começo
         if (fim - (d.ultFisico != null ? d.ultFisico : fim) >= 7) for (const n of FISICAS) at[n] = Math.max(Math.min(piso(n), +at[n] || 5), r2((+at[n] || 5) - 0.05));
         if (fim - (d.ultTecnico != null ? d.ultTecnico : fim) >= 10) for (const n of TECNICAS) at[n] = Math.max(Math.min(piso(n), +at[n] || 5), r2((+at[n] || 5) - 0.05));
@@ -5888,7 +5891,8 @@
       const nv = Sono.nivel();
       if (d.sonoProc !== d.dia) {
         d.sonoProc = d.dia;
-        if (nv === 0) { if (at) at.recuperacao = Math.min(10, r2((+at.recuperacao || 5) + 0.05)); Espectros.mover('disciplinado', 1.5, 'dormiu cedo'); }
+        const lesS = d.metro && d.metro.lesao && (d.dia | 0) >= (d.metro.lesao.ini | 0) && (d.dia | 0) <= (d.metro.lesao.fim | 0);   // (8.0.28) lesionado: o sono não sobe a recuperação
+        if (nv === 0) { if (at && !lesS) at.recuperacao = Math.min(10, r2((+at.recuperacao || 5) + 0.05)); Espectros.mover('disciplinado', 1.5, 'dormiu cedo'); }
         else if (nv >= 2) Espectros.mover('disciplinado', -2, 'dormiu tarde');
       }
     } catch (e) { /* sem sono */ }
@@ -8978,6 +8982,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       '<h4 class="t7"></h4><div class="lin dvClima"></div><div class="st dvClimaSt"></div>' +
       '<h4 class="t8"></h4><div class="lin"><button type="button" class="pxBtn dvDuke"></button></div><div class="st dvDukeSt"></div>' +
       '<h4 class="t9"></h4><div class="lin"><button type="button" class="pxBtn dvSerB"></button><button type="button" class="pxBtn dvSerA"></button></div><div class="st dvSerSt"></div>' +
+      '<div class="lin"><button type="button" class="pxBtn dvLes"></button><button type="button" class="pxBtn dvCura"></button></div>' +   /* (8.0.28) testar a lesão da cidade grande */
       '<h4 class="t5"></h4><div class="dvAm"></div>' +
       '<div class="erro dvMsg" style="color:#8fe04a"></div><div class="lin"><button type="button" class="pxBtn pxPrim dvSalvar"></button><button type="button" class="pxBtn dvFechar"></button></div>' +
       '<h4 class="t6"></h4><div class="st dvSt"></div></div>';
@@ -8989,6 +8994,10 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     q('.t9').textContent = T('Carreira (simular)'); q('.dvSerB').textContent = T('Ir para o Brasileirão B'); q('.dvSerA').textContent = T('Ir para o Brasileirão A');
     const pintaSer = () => { let t = '-'; try { const I = S.serieb && S.serieb.metro.info(); if (I && I.contratado) t = I.time.nome + ' · ' + T(I.div === 'A' ? 'Brasileirão A' : 'Brasileirão B'); } catch (e) { /* sem carreira */ } q('.dvSerSt').textContent = Tf('Clube agora: {0}', t); };
     pintaSer();
+    // (8.0.28) a LESÃO da cidade grande (lesaoMetro.js): machuca agora (a cena do médico e o modo lesionado) ou cura na hora
+    q('.dvLes').textContent = T('Simular lesão (cidade grande)'); q('.dvCura').textContent = T('Curar a lesão');
+    q('.dvLes').onclick = () => { const Mm = S.metro && S.metro._M; if (!Mm || !Mm.les || Mm.ocupado || !(d.metro && d.metro.ativa) || !(Mm.mapa || (S.dentro && /^mt/.test(S.dentro.nome)))) { q('.dvMsg').textContent = T('Esteja na cidade grande (no mapa ou num lugar de lá).'); return; } som(); fecharDev(); Mm.ocupado = true; Mm.les.lesionou({ tipo: Math.random() < 0.5 ? 'grave' : 'media' }).catch((e) => console.warn('[Cidade] dev lesão:', e)).finally(() => { Mm.ocupado = false; }); };
+    q('.dvCura').onclick = () => { const m = d.metro; if (m && m.lesao) { m.lesao.fim = d.dia | 0; (m.lesoesHist = m.lesoesHist || []).push({ id: m.lesao.id, ini: m.lesao.ini, fim: d.dia | 0 }); m.lesao = null; gravar(d.ponto || 'chegada'); } som(); q('.dvMsg').textContent = T('Lesão curada.'); try { if (S.metro && S.metro._M.mapa) { S.metro._M.rotChave = ''; } } catch (e) { /* nada */ } };
     for (const [cl, div] of [['.dvSerB', 'B'], ['.dvSerA', 'A']]) q(cl).onclick = () => {
       if (!S.serieb || !S.serieb.metro) return; som();
       try { S.serieb.metro.devCarreira(div); if (S.metro) S.metro.devMudou(div); } catch (e) { console.warn('[Cidade] dev carreira:', e); }

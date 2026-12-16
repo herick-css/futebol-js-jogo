@@ -63,6 +63,7 @@
     salao: X('Salão', 'Hair salon', 'Peluquería', 'Parrucchiere', 'Salon de coiffure'), conc: X('Concessionária', 'Dealership', 'Concesionaria', 'Concessionaria', 'Concessionnaire'), imob: X('Imobiliária', 'Real estate agency', 'Inmobiliaria', 'Agenzia immobiliare', 'Agence immobilière'),
     vila: X('Cidadezinha', 'Hometown', 'Pueblo', 'Paesino', 'Petite ville'), hosp: X('Hospital', 'Hospital', 'Hospital', 'Ospedale', 'Hôpital'),
     lazer: X('Boliche', 'Bowling', 'Bolos', 'Bowling', 'Bowling'),   // (8.0.18) era "Atividades e entretenimento"; (8.0.27) a quadra, o campinho e o cinema ganharam ponto próprio e aqui ficou o boliche
+    fisio: X('Fisioterapia', 'Physio', 'Fisioterapia', 'Fisioterapia', 'Kiné'),   // (8.0.28)
     quadra: X('Quadra', 'Court', 'Cancha', 'Campo da gioco', 'Terrain de sport'), campo: X('Campinho', 'Local pitch', 'Canchita', 'Campetto', 'Petit terrain'), cine: X('Cinema', 'Cinema', 'Cine', 'Cinema', 'Cinéma') };   // (8.0.27)
   const TX = {
     sair: X('Voltar ao mapa', 'Back to the map', 'Volver al mapa', 'Torna alla mappa', 'Retour à la carte'), fechar: X('Fechar', 'Close', 'Cerrar', 'Chiudi', 'Fermer'), ok: X('Continuar', 'Continue', 'Continuar', 'Continua', 'Continuer'),
@@ -412,8 +413,8 @@
       const el = document.createElement('div'); el.id = 'mtHud';
       el.innerHTML = '<div class="pega"></div><div class="topo"><div class="cx local"><canvas width="24" height="16"></canvas><div><b class="lg"></b><span class="cl"></span></div></div><div class="vao"></div><div class="cx pat" hidden><canvas width="32" height="32"></canvas><div><b class="ptn"></b><span class="ptt"></span></div></div><div class="cx rel"><div><b class="hr"></b><span class="dt"></span></div></div><div class="cx din"><div><b class="fk"></b><b class="fkc"></b><span class="id"></span></div></div></div>'
         + '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><div class="agenda"><b class="agc"></b><div class="jg"></div><div class="hoje"><i></i><span class="ck c1"></span><span class="ck c2"></span><span class="ck c3"></span></div></div><div class="avs"><button type="button" class="pj" hidden></button><button type="button" class="av"></button></div></div>';
-      el.querySelector('.av').onclick = (e) => { if (M.ocupado || abrirItem(e.currentTarget)) return; avancarDia(); };   // (8.0.26) compacta: o 1º toque abre, o 2º faz
-      el.querySelector('.pj').onclick = (e) => { if (M.ocupado || abrirItem(e.currentTarget)) return; irParaJogo(); };   // (8.0.6)
+      el.querySelector('.av').onclick = (e) => { if (M.ocupado || abrirItem(e.currentTarget)) return; if (M.les && M.les.ativa()) { lesAcao(() => M.les.pularSemana()); return; } avancarDia(); };   // (8.0.28) lesionado: pula a semana   // (8.0.26) compacta: o 1º toque abre, o 2º faz
+      el.querySelector('.pj').onclick = (e) => { if (M.ocupado || abrirItem(e.currentTarget)) return; if (M.les && M.les.ativa()) { lesAcao(() => M.les.anuncioMes()); return; } irParaJogo(); };   // (8.0.28) lesionado: o anúncio do mês   // (8.0.6)
       for (const sel of ['.local', '.rel', '.din', '.agenda']) el.querySelector(sel).onclick = (e) => { if (M.ocupado) return; const it = e.currentTarget; if (it.classList.contains('abre')) fecharItem(it); else abrirItem(it, true); };
       el.querySelector('.pat').onclick = () => { if (!M.ocupado) cartaoPatro(); };   // (8.0.26) o patrocínio: as informações e o cancelamento
       raiz().appendChild(el); M.hud = el; M.rotulos = [];
@@ -440,7 +441,9 @@
     //   nenhuma caixa passa do espaço dela: o texto que não couber desliza para o lado.
     const SEG_DIA = 6000, SEG_ITEM = 5000;
     function compactar(sim) { const el = M.hud; if (!el) return; el.classList.toggle('cmp', !!sim); if (sim) for (const it of el.querySelectorAll('.abre')) it.classList.remove('abre'); textosBotoes(); M.rotChave = ''; posicionarRotulos(); }
-    function textosBotoes() { const el = M.hud; if (!el) return; const c = el.classList.contains('cmp'), av = el.querySelector('.av'), pj = el.querySelector('.pj'); av.textContent = T(c && !av.classList.contains('abre') ? TX.curAv : TX.avancar); pj.textContent = T(c && !pj.classList.contains('abre') ? TX.curPj : TX.irJogo); av.setAttribute('aria-label', T(TX.avancar)); pj.setAttribute('aria-label', T(TX.irJogo)); }
+    function textosBotoes() { const el = M.hud; if (!el) return; const c = el.classList.contains('cmp'), av = el.querySelector('.av'), pj = el.querySelector('.pj');
+      { const H = M.les && M.les.ativa() ? M.les.hud() : null; if (H) { av.textContent = c && !av.classList.contains('abre') ? H.semanaC : H.semana; pj.textContent = c && !pj.classList.contains('abre') ? H.mesC : H.mes; av.setAttribute('aria-label', H.semana); pj.setAttribute('aria-label', H.mes); return; } }
+      av.textContent = T(c && !av.classList.contains('abre') ? TX.curAv : TX.avancar); pj.textContent = T(c && !pj.classList.contains('abre') ? TX.curPj : TX.irJogo); av.setAttribute('aria-label', T(TX.avancar)); pj.setAttribute('aria-label', T(TX.irJogo)); }
     // abre uma caixa da barra compacta. true = abriu agora (o toque fica só nisso); false = já estava aberta (ou a barra não está compacta)
     function abrirItem(it, sempre) {
       const el = M.hud; if (!el || !el.classList.contains('cmp')) return false; if (it.classList.contains('abre') && !sempre) { clearTimeout(it._t); return false; }
@@ -472,6 +475,7 @@
       academia: ['.........', '#.......#', '##.....##', '#########', '##.....##', '#.......#', '.........'], rest: ['.#.#..##.', '.#.#..##.', '.###..##.', '..#...##.', '..#....#.', '..#....#.', '..#....#.'], loja: ['.##...##.', '####.####', '#########', '.#######.', '..#####..', '..#####..', '..#####..'],
       salao: ['##....##.', '##...##..', '.##.##...', '..###....', '.##.##...', '#.#..##..', '###...##.'], conc: ['.........', '..#####..', '.#.....#.', '#########', '#########', '.##...##.', '.........'], imob: ['..####...', '.#....#..', '.#....#..', '..####...', '....#....', '....##...', '....###..'],
       quadra: ['...###...', '.##.#.##.', '.#.###.#.', '#.#####.#', '.#.###.#.', '.##.#.##.', '...###...'], campo: ['#########', '#.......#', '#.#####.#', '#.#...#.#', '#.#...#.#', '#.#...#.#', '#########'], cine: ['#########', '#.#.#.#.#', '#########', '#.......#', '#.......#', '#########', '#.#.#.#.#'],
+      fisio: ['...###...', '...###...', '#########', '#########', '#########', '...###...', '...###...'],
       boliche: ['...##....', '..####...', '...##....', '..####...', '.######..', '.######..', '..####...'],
       vila: ['.#######.', '.#.#.#.#.', '.#######.', '.#######.', '.#######.', '.##...##.', '.........'], hosp: ['...###...', '...###...', '#########', '#########', '#########', '...###...', '...###...'], lazer: ['..#####..', '.##.#.##.', '##.###.##', '#.#####.#', '##.###.##', '.##.#.##.', '..#####..'], onibus: ['....#....', '...##....', '..#######', '.########', '..#######', '...##....', '....#....'], pesca: ['.....#...', '....##...', '...#.#...', '..#..#...', '.#####..#', '..###..#.', '...#####.'] };
     function iconePonto(k) { const c = document.createElement('canvas'); c.width = c.height = 9; const g = c.getContext('2d'), L = ICONES[k === 'lazer' ? 'boliche' : k] || ICONES.casa; g.fillStyle = '#f4f4ec'; L.forEach((l, y) => { for (let x = 0; x < 9; x++) if (l[x] === '#') g.fillRect(x, y + 1, 1, 1); }); return c.toDataURL(); }
@@ -505,19 +509,27 @@
       { const cu = J && J.dia === d.dia && !J.fora ? t(TX.curJogo, t(TX.curHoje, hh(J.h))) : J && !J.fora ? t(TX.curJogo, (typeof Calendario !== 'undefined' ? Calendario.curto(d, J.dia) : J.dia) + ', ' + hh(J.h)) : T(TX.curSem); q('.agc').textContent = cu + (tvL ? ' · TV' : ''); }   // (8.0.26) a linha curta da barra compacta
       { let tv = q('.tvl'); if (!tv && tvL) { tv = document.createElement('div'); tv.className = 'tvl'; tv.style.cssText = 'color:#f2c230;font-weight:700'; q('.jg').insertAdjacentElement('afterend', tv); } if (tv) { tv.textContent = tvL; tv.hidden = !tvL; } }
       { const pj = q('.pj'), pode = !!(J && J.dia > d.dia && !I.ferias); if (pj && pj.hidden === pode) pj.hidden = !pode; }   // (8.0.6) "Ir para o dia do jogo": só com um jogo marcado para outro dia
+      { const H = M.les && M.les.ativa() ? M.les.hud() : null, ho = q('.hoje');   // (8.0.28) LESIONADO: a agenda mostra a lesão e a fisioterapia; os botões pulam a semana e o mês
+        el.classList.toggle('les', !!H); if (ho) ho.style.display = H ? 'none' : '';
+        if (H) { q('.jg').textContent = H.linha; let fs = q('.fsl'); if (!fs) { fs = document.createElement('div'); fs.className = 'fsl'; q('.jg').insertAdjacentElement('afterend', fs); } fs.textContent = H.fisio; fs.style.cssText = 'font-weight:700;color:' + (H.fez ? '#8fe04a' : '#f2c230'); fs.hidden = false; q('.agc').textContent = H.curto; const tv = q('.tvl'); if (tv) tv.hidden = true; q('.pj').hidden = false; }
+        else { const fs = q('.fsl'); if (fs) fs.hidden = true; } }
       for (const r of M.rotulos) {
         const e = estadoPonto(r.p.k, I); r.b.hidden = !e.vis; if (!e.vis) continue;
         const ab = M.aberto === r.p.k, l2 = e.off ? T(TX.hFech) : e.aqui ? T(TX.aqui) : r.p.k === 'estadio' ? e.sub || '' : dur(minViagem());
         r.b.className = 'pt' + (e.aqui ? ' aqui' : '') + (e.off ? ' off' : '') + (r.p.k === 'estadio' ? ' jogo' : '') + (ab ? ' ab' : '');
         r.b.children[1].textContent = T(PT[r.p.k]); r.b.children[2].textContent = l2; r.b.children[3].textContent = T(e.aqui ? TX.entrarAqui : TX.ir); r.b.setAttribute('aria-label', T(PT[r.p.k]) + (ab ? '. ' + T(TX.hIr) : ''));
       }
-      if (M.btVila) { const ev = estadoVila(I), ab = M.aberto === 'vila', b = M.btVila; b.className = 'pt vl' + (ev.ok ? '' : ' off') + (ab ? ' ab' : ''); b.children[1].textContent = T(TX.vilaIr); b.children[2].textContent = ev.ok ? T(TX.onibus) + ' · ' + dur(MIN_SEM) : ev.curto || T(TX.vilaNao); b.children[3].textContent = T(ev.ok ? TX.ir : TX.vilaPq); b.setAttribute('aria-expanded', ab ? 'true' : 'false'); b.setAttribute('aria-label', T(TX.vilaIr) + '. ' + (ev.ok ? T(TX.onibus) + ' ' + dur(MIN_SEM) : T(TX.vilaNao) + ': ' + ev.curto) + (ab ? '. ' + T(ev.ok ? TX.hIr : TX.vilaPq) : '')); }
+      if (M.btVila) M.btVila.hidden = !!(M.les && M.les.ativa());   // (8.0.28) lesionado: nada de cidadezinha
+      if (M.btVila && !M.btVila.hidden) { const ev = estadoVila(I), ab = M.aberto === 'vila', b = M.btVila; b.className = 'pt vl' + (ev.ok ? '' : ' off') + (ab ? ' ab' : ''); b.children[1].textContent = T(TX.vilaIr); b.children[2].textContent = ev.ok ? T(TX.onibus) + ' · ' + dur(MIN_SEM) : ev.curto || T(TX.vilaNao); b.children[3].textContent = T(ev.ok ? TX.ir : TX.vilaPq); b.setAttribute('aria-expanded', ab ? 'true' : 'false'); b.setAttribute('aria-label', T(TX.vilaIr) + '. ' + (ev.ok ? T(TX.onibus) + ' ' + dur(MIN_SEM) : T(TX.vilaNao) + ': ' + ev.curto) + (ab ? '. ' + T(ev.ok ? TX.hIr : TX.vilaPq) : '')); }
       if (M.aberto && M.aberto !== 'vila' && !M.rotulos.some((r) => r.p.k === M.aberto && !r.b.hidden)) M.aberto = null;
       barraDoDia(); textosBotoes();
+      if (M.les && M.les.pendente && M.les.pendente() && !M.ocupado && !M.lesVolta) { M.lesVolta = true; setTimeout(() => { lesAcao(() => M.les.fecharVolta()).finally(() => { M.lesVolta = false; }); }, 0); }   // (8.0.28) a volta que chegou sem os botões
       posicionarRotulos();
     }
     // o que cada ponto mostra agora: vis (aparece), off (fechado), aqui (ele está lá), sub (a linha pequena)
     function estadoPonto(k, I) {
+      if (M.les && M.les.ativa()) return { vis: k === 'fisio', aqui: false, sub: '' };   // (8.0.28) lesionado: só a fisioterapia
+      if (k === 'fisio') return { vis: false };
       const d = dd(), m = mt(), aqui = (m.onde || 'casa') === k, J = I && I.jogo;
       if (k === 'estadio') return { vis: !!(J && J.dia === d.dia && !J.fora && d.hora <= J.h + 0.2), sub: J ? hh(J.h) : '' };
       if (k === 'vila') return { vis: false };                           // (8.0.3) a rodoviária está no desenho; quem leva é o botão da borda (estadoVila)
@@ -558,7 +570,7 @@
     // ================================================================ O MAPA (a maquete da cidade grande; o desenho sai da chave do clube)
     // (8.0.0, rodada 3) a maquete viva: UMA malha parada (quadras, prédios, praças, a orla) e UMA malha que mexe (o "enxame": carros,
     // ônibus, motos, gente, passarinhos, barcos, o chafariz, a fumaça, os semáforos e os marcadores), reescrita a cada quadro.
-    const PONTOS_EXTRA = [['quadra', 2], ['campo', 5], ['cine', 4]];   // (8.0.27, pedido do Herick) [ponto, n da quadra decorativa que ele ocupa]
+    const PONTOS_EXTRA = [['quadra', 2], ['campo', 5], ['cine', 4], ['fisio', 1]];   // (8.0.28) 'fisio': a clínica de fisioterapia do clube (só aparece com o jogador lesionado)   // (8.0.27, pedido do Herick) [ponto, n da quadra decorativa que ele ocupa]
     const PONTOS = ['casa', 'ct', 'estadio', 'academia', 'rest', 'loja', 'salao', 'conc', 'imob', 'vila', 'hosp', 'lazer'];   // (8.0.18) 'lazer' no fim também (atividades e entretenimento: lazerMetro.js)   // (8.0.3) 'hosp' no fim (os outros não mudam de quadra); 'vila' é a rodoviária desenhada (o botão dela fica na borda esquerda)
     function Enxame(A) {
       const itens = []; let nv = 0, pos = null, cor = null, malha = null;
@@ -757,6 +769,11 @@
           for (const [sx, sz] of [[-1, -1], [1, -1]]) { b(0.08, 1.6, 0.08, '#c9ced4', x + sx * 2.3, 0.06, z + sz * 1.7); cru(0.4, 0.14, 0.16, noite ? '#fff8d0' : '#e8e8e8', x + sx * 2.2, 1.66, z + sz * 1.64); if (noite) chao(1.6, 1.2, '#6ab85a', x + sx * 1.0, 0.0685, z + sz * 0.7, true); }   // (8.0.27) os refletores acendem de noite
           for (let q = 0; q < 6; q++) gentes.push({ tipo: 'vai', x: x - 1.7 + (q % 3) * 0.6, z: z - 0.9 + Math.floor(q / 3) * 0.9, ex: true, amp: 1.7 + (q % 3) * 0.4, vel: 1.3 + (q % 2) * 0.5, cor: q % 2 ? '#c8202e' : '#f4f4f0' }); },
         // (8.0.27) O CINEMA: o prédio escuro, a marquise amarela com as lâmpadas, os cartazes e a fila
+        // (8.0.28) A CLÍNICA DE FISIOTERAPIA do clube: o prédio branco com a cruz verde, a rampa e o jardinzinho
+        fisio: (x, z) => { chao(BS - 0.5, BS - 0.5, '#c8d4cc', x, 0.065, z); b(3.4, 1.4, 2.2, '#f4f8fa', x, 0.06, z - 0.8); b(3.5, 0.1, 2.3, '#3fa36a', x, 1.46, z - 0.8); janelas(x, z - 0.8, 3.4, 2.2, 0.4, 1.4, 0.6);
+          par(true, 1.0, 0.8, noite ? '#f2e8b0' : '#bfe0f0', x, 0.06, z + 0.308, 1, true); cru(0.5, 0.16, 0.06, '#3fa36a', x, 1.62, z + 0.34); cru(0.16, 0.5, 0.06, '#3fa36a', x, 1.45, z + 0.34);
+          b(1.0, 0.08, 1.0, '#c9ced4', x, 0.06, z + 0.9); b(0.06, 0.5, 1.0, '#c9ced4', x + 0.55, 0.06, z + 0.9); arvore(x - 1.8, z + 1.5, 0.9); arvore(x + 1.8, z + 1.6, 0.8); banco(x - 0.9, z + 1.7, true);
+          gentes.push({ tipo: 'fica', x: x + 0.9, z: z + 1.2 }); },
         cine: (x, z) => { chao(BS - 0.5, BS - 0.5, '#c8c0b0', x, 0.065, z); b(3.8, 1.9, 2.4, '#2a2a34', x, 0.06, z - 0.8); b(3.9, 0.1, 2.5, '#a8202e', x, 1.96, z - 0.8);
           (noite ? cru : b)(2.8, 0.42, 0.5, noite ? '#ffd84a' : '#f2c230', x, 1.2, z + 0.6); for (let q = 0; q < 9; q++) cru(0.08, 0.08, 0.02, noite ? '#ffffff' : '#f4f4f0', x - 1.28 + q * 0.32, 1.24, z + 0.86); for (let q = 0; q < 9; q++) cru(0.08, 0.08, 0.02, noite ? '#ffffff' : '#f4f4f0', x - 1.28 + q * 0.32, 1.52, z + 0.86);
           par(true, 1.2, 0.9, noite ? '#f2e8b0' : '#bfe0f0', x, 0.06, z + 0.408, 1, true); for (const sx of [-1, 1]) { b(0.6, 0.86, 0.06, '#1c1c22', x + sx * 1.35, 0.14, z + 0.42); cru(0.5, 0.74, 0.02, sx < 0 ? '#3f7ad0' : '#c8352b', x + sx * 1.35, 0.2, z + 0.46); }
@@ -982,7 +999,10 @@
 
     // ---- tocar num ponto: confirma a viagem (o tempo e o transporte) e vai
     const LUGAR = { casa: 'mtCasa', ct: 'mtCT', academia: 'mtAcademia', rest: 'mtRest', loja: 'mtLoja', salao: 'mtSalao', conc: 'mtConc', imob: 'mtImob', pesca: 'mtPesca', hosp: 'mtHosp', lazer: 'mtLazer' };   // (8.0.18) mtLazer: o saguão do complexo (lazerMetro.js)
+    // (8.0.28) as ações do modo lesionado (pular a semana, o anúncio do mês, a fisioterapia): uma de cada vez, com o HUD repintado no fim
+    async function lesAcao(fn) { if (M.ocupado || !M.les) return; M.ocupado = true; try { await fn(); } catch (e) { console.warn('[Metrópole] lesão:', e); } finally { M.ocupado = false; M.infoCache = null; M.rotChave = ''; if (M.mapa) pintarHud(true); } }
     async function tocarPonto(k) {
+      if (k === 'fisio') { if (M.les && M.les.ativa()) await lesAcao(() => M.les.fisio()); return; }   // (8.0.28) a clínica de fisioterapia do clube
       const d = dd(), m = mt(), I = info(), e = estadoPonto(k, I), aqui = (m.onde || 'casa') === k && k !== 'estadio' && k !== 'vila';
       if (!e.vis) return;
       M.ocupado = true;
@@ -1097,7 +1117,7 @@
       const I = info(); if (m.ultDia !== d.dia) novoDia(I);
     }
     async function irParaJogo() {
-      const d = dd(), I = info(), J = I && I.jogo; if (!J || J.dia <= d.dia || I.ferias) return; M.ocupado = true;
+      const d = dd(), I = info(), J = I && I.jogo; if (!J || J.dia <= d.dia || I.ferias || (M.les && M.les.ativa())) return; M.ocupado = true;
       try {
         const n = J.dia - d.dia, quando = typeof Calendario !== 'undefined' ? Calendario.comAno(d, J.dia) : String(J.dia);
         // (8.0.27, pedido do Herick) duas opções: 30 s (comeu e dormiu nos dias pulados) ou 1 min (também treinou: só a confiança do técnico sobe)
@@ -1553,6 +1573,12 @@
       await fechar();
       let res = null; try { res = await SB().jogarHoje(); } catch (e) { console.warn('[Metrópole] jogo:', e); }
       try { await api.preto(true, 10); } catch (e) { /* nada */ }
+      if (res && res.lesao && M.les) {                                   // (8.0.28) saiu machucado: o departamento médico (o diagnóstico) e o mapa no modo lesionado
+        try { await M.les.lesionou(res.lesao); } catch (e) { console.warn('[Metrópole] lesão:', e); M.ocupado = false; if (!M.mapa) await abrirMapa(); }
+        M.ocupado = false; if (!M.mapa) await abrirMapa(); M.rotChave = ''; pintarHud(true);
+        if (res.pagamento) { try { api.somDinheiro(); } catch (e) { /* nada */ } await avisoCard(t(TX.jogoPago, res.pagamento), T(PT.estadio)); }
+        return;
+      }
       if (res && M.lazer) { try { await M.lazer.depoisDoJogo(res); } catch (e) { console.warn('[Metrópole] vestiário:', e); } }   // (8.0.18) um colega vem elogiar (às vezes passa o contato)
       M.ocupado = false; await abrirMapa();
       if (res && res.pagamento) { try { api.somDinheiro(); } catch (e) { /* nada */ } await avisoCard(t(TX.jogoPago, res.pagamento), T(PT.estadio)); }
@@ -2179,6 +2205,7 @@
     }
     async function eventoTV() {
       const sb = SB(); if (!sb || !sb.tv) return false;
+      if (M.les && M.les.ativa()) return false;                          // (8.0.28) lesionado: a TV espera
       const st = sb.tv.estado(), d = dd();
       if ((st.marcado || st.pend) && M.tvFalhaAte && performance.now() < M.tvFalhaAte) return false;   // (o imprensa.js não veio: tenta de novo em 30 s)
       if (st.marcado) {
@@ -2225,7 +2252,7 @@
     // o que aparece no mapa quando ele está parado: a renda da semana, a proposta de patrocínio, o convite de novo, as férias
     async function eventosDoMapa(I) {
       const m = mt(), d = dd();
-      if (SB() && SB().apresentacaoPendente && SB().apresentacaoPendente()) {   // (8.0.25) a apresentação no clube novo: o estádio e a coletiva, e volta ao mapa
+      if (SB() && SB().apresentacaoPendente && SB().apresentacaoPendente() && !(M.les && M.les.ativa())) {   // (8.0.28) lesionado: a apresentação espera a volta   // (8.0.25) a apresentação no clube novo: o estádio e a coletiva, e volta ao mapa
         try { await api.preto(true, 400); desmontarHud(); await fechar(); await SB().apresentacao(); } catch (e) { console.warn('[Metrópole] apresentação:', e); }
         M.ocupado = false; await abrirMapa(); return;
       }
@@ -2288,6 +2315,7 @@
       if (nome === 'mtCasa') return construirCasa(A);
       if (nome === 'mtCT') return construirCT(A);
       if (nome === 'mtHosp') return M.hosp ? M.hosp.construir(A) : null;
+      if (M.les && M.les.tem(nome)) return M.les.construir(nome, A);     // (8.0.28) o departamento médico
       if (M.lazer && M.lazer.tem(nome)) return M.lazer.construir(nome, A);   // (8.0.18) o saguão do complexo e o vestiário do estádio
       return TEMA[nome] ? construirLoja(A, nome) : null;
     }
@@ -2303,6 +2331,7 @@
         if (o.senta) { sentarEm(A, o.x, o.z, o.senta, o.yaw); if (o.congela && A.poseFn === poseNada) A.poseFn = null; }   /* (8.0.4) congela: o figurante sentado vira 1 malha parado (o poseNada impede) */ else emPe(A, o.x, o.z, o.yaw); s.falantesExtra[o.id] = { A, nome: o.nome, voz: o.voz | 0 }; M.falantes.push(o.id);
         if (o.fn) R.mtAcoes.push({ x: o.ax != null ? o.ax : o.x, z: o.az != null ? o.az : o.z + 0.9, r: 1.3, txt: o.txt, fn: acao(o.fn) });
       }
+      if (M.les && M.les.tem(nome)) { try { M.les.entrou(nome, R); } catch (e) { console.warn('[Metrópole] médico:', e); } }   // (8.0.28)
       if (M.lazer && M.lazer.tem(nome)) { try { M.lazer.entrou(nome, R); } catch (e) { console.warn('[Metrópole] complexo:', e); } }   // (8.0.18) o saguão e o vestiário (os dois bonecos da cena)
       if (nome === 'mtCT' && M.ctV) { try { M.ctV.entrou(R); } catch (e) { console.warn('[Metrópole] vida no CT:', e); } }
       if (nome === 'mtSalao' && R.mtSalao) { try { if (M.roupas) M.roupas.entrou(R); if (M.salao) M.salao.entrou(R); } catch (e) { console.warn('[Metrópole] salão:', e); } }   // (8.0.10) os clientes (roupasMetro) e a cadeira (salaoMetro)
@@ -2325,6 +2354,7 @@
       if (nome === 'mtCT' && M.acad && M.acad.sairFora) { try { M.acad.sairFora(); } catch (e) { /* nada */ } }
       if (nome === 'mtCT' && M.ctV) { try { M.ctV.saiu(); } catch (e) { console.warn('[Metrópole] vida no CT (saída):', e); } }
       if (M.lazer && M.lazer.tem(nome)) { try { M.lazer.saiu(nome); } catch (e) { /* nada */ } }   // (8.0.18)
+      if (M.les && M.les.tem(nome)) { try { M.les.saiu(nome); } catch (e) { /* nada */ } }   // (8.0.28)
       if (M.comp) { try { M.comp.sairLugar(); } catch (e) { /* nada */ } }
       if (M.fas) { try { M.fas.saiu(); } catch (e) { /* nada */ } }   // (8.0.15)
       if (nome === 'mtCasa' && M.casaPar) { try { M.casaPar.sair(); } catch (e) { /* nada */ } }   // (8.0.12)
@@ -2353,6 +2383,7 @@
       if (M.acad && M.acad.tickFora && M.lugar === 'mtCT') { try { M.acad.tickFora(dt); } catch (e) { if (!M.erroAcadCT) { M.erroAcadCT = true; console.warn('[Metrópole] treino no CT:', e); } } }   // (8.0.24) o minijogo da academia nos aparelhos do CT
       if (M.roupas && (M.lugar === 'mtLoja' || M.lugar === 'mtSalao')) { try { M.roupas.tick(dt); } catch (e) { if (!M.erroRoupas) { M.erroRoupas = true; console.warn('[Metrópole] loja de roupas:', e); } } }
       if (M.acad && M.lugar === 'mtAcademia') { try { M.acad.tick(dt); } catch (e) { if (!M.erroAcad) { M.erroAcad = true; console.warn('[Metrópole] academia:', e); } } }   // (8.0.14) a academia nova
+      if (M.les && M.les.tick && M.lugar === 'mtFisio') { try { M.les.tick(dt); } catch (e) { if (!M.erroFis) { M.erroFis = true; console.warn('[Metrópole] fisioterapia:', e); } } }   // (8.0.28) o boneco fazendo o exercício
       if (M.lazer && M.lazer.tick && M.lugar === 'mtBoliche') { try { M.lazer.tick(dt); } catch (e) { if (!M.erroBol) { M.erroBol = true; console.warn('[Metrópole] boliche:', e); } } }   // (8.0.19) o boliche: as bolas, os pinos e quem joga
       if (M.rests && M.lugar === 'mtRest') { try { M.rests.tick(dt); } catch (e) { if (!M.erroRest) { M.erroRest = true; console.warn('[Metrópole] restaurante:', e); } } }   // (8.0.16) os três restaurantes
       if (M.salao && M.lugar === 'mtSalao') { try { M.salao.tick(dt); } catch (e) { if (!M.erroSalao) { M.erroSalao = true; console.warn('[Metrópole] salão:', e); } } }   // (8.0.10) a cena do corte
@@ -2390,6 +2421,7 @@
     // (8.0.18) ATIVIDADES E ENTRETENIMENTO (lazerMetro.js): o ponto 'lazer' do mapa (o saguão mtLazer: futsal, sintético, várzea com o time
     //   formado pelo Zap Zap, cinema; boliche, tênis e basquete em breve) e, depois de um jogo oficial bom, a cena do colega no vestiário (mtVest)
     try { Fases.carregar('lazerMetro').then((lm) => { if (lm && lm.criar) { M.lazer = lm.criar({ api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, receber, hh, sala, pronto, pxl, PISO, K, fechar, irPara, acao, emPe, sentarEm, semDe, raiz, avisoTV, poseNada, esconderJog, legenda, abrirMapa, pagar, semGrana, desmontarHud, fundoCena });   /* (8.0.21) desmontarHud e fundoCena: o basquete */ M.rotChave = ''; if (M.mapa) pintarHud(); } }, (e) => console.warn('[Metrópole] lazerMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lazerMetro.js:', e); }
+    try { Fases.carregar('lesaoMetro').then((lm) => { if (lm && lm.criar) { M.les = lm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, hh, SB, sala, pronto, pxl, PISO, K, fechar, sentarEm, emPe, esconderJog, legenda, abrirMapa, desmontarHud, diaCerto, pintarHud, semDe, Fases }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] lesaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lesaoMetro.js:', e); }   // (8.0.28) a lesão e a fisioterapia
     try { Fases.carregar('salaoMetro').then((sm) => { if (sm && sm.criar) M.salao = sm.criar({ api, M, T, t, dd, mt, card, pagar, gravar, raiz, NORTE, SUL, parCasa, apPar }); }, (e) => console.warn('[Metrópole] salaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os salões:', e); }
     // (8.0.6) a vida dentro do CT (ctVida.js): os colegas, as falas, a sala de troféus e o refeitório com a cena de comer
     try { Fases.carregar('ctVida').then((cv) => { if (cv && cv.criar) M.ctV = cv.criar({ api, M, T, t, fx, dd, card, avisoCard, comerNome: (nome, sd, en) => comer(nome, sd, en), SB, info, Fases, acao, K, FALAS: FALAS_COLEGA, fallbackCardapio: (p) => cardapioCT(p), treinoGeral: () => treinoFisico(0, { k: 0.6, h: 1.25 }), banho: (e) => banhoCT(e) }); }, (e) => console.warn('[Metrópole] ctVida.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a vida no CT:', e); }
