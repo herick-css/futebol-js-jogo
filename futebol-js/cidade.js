@@ -1,6 +1,7 @@
 /* =====================================================================
    FUTEBOL JS · cidade.js · A CIDADEZINHA (arquivo SEPARADO do jogo.js, como fase1.js e fase2.js)
    ---------------------------------------------------------------------
+   (8.0.29) O mundo.js (as ligas de fora, as continentais, as cidades) é baixado ANTES do serieb.js; sem ele, só o Brasil.
    (8.0.18) apiMetro.horarioClimaPartida(): a pelada do complexo de atividades (lazerMetro.js) de noite ou com chuva, como a cidade.
    (8.0.3) MORANDO NA CIDADE GRANDE (metropole.js) A CIDADEZINHA NÃO RODA: longeAgora() desliga a agenda do dia, o relógio daqui
      (amanheceu, madrugada, aviso de dormir, fome e desmaio), a vida da rua e os módulos (veja o quadro, gancho). O iniciar abre o mapa
@@ -10884,7 +10885,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('cadu').then((m) => { if (S && m && m.criar) S.caduMod = m.criar(apiCadu()); }, (e) => console.warn('[Cidade] cadu.js não veio:', e)));   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa   // (7.6.16) a Carla
       mods.push(Fases.carregar('varzea').then((m) => { if (S && m && m.criar) S.varzea = m.criar(apiVarzea()); }, (e) => console.warn('[Cidade] varzea.js não veio:', e)));
       mods.push(Fases.carregar('torneios').then((m) => { if (S && m && m.criar) S.torneios = m.criar(apiTorneios()); }, (e) => console.warn('[Cidade] torneios.js não veio:', e)));   // os torneios do sintético e do futsal
-      mods.push(Fases.carregar('serieb').then((m) => { if (S && m && m.criar) S.serieb = m.criar(apiSerieB()); }, (e) => console.warn('[Cidade] serieb.js não veio:', e)));   // a peneira e o Brasileirão B   // o campeonato de várzea   // a barbearia (cortes da loja)
+      mods.push(Fases.carregar('mundo').catch((e) => { console.warn('[Cidade] mundo.js não veio (só o Brasil):', e); return null; }).then(() => Fases.carregar('serieb')).then((m) => { if (S && m && m.criar) S.serieb = m.criar(apiSerieB()); }, (e) => console.warn('[Cidade] serieb.js não veio:', e)));   // a peneira e o Brasileirão B   // o campeonato de várzea   // a barbearia (cortes da loja)
       mods.push(Fases.carregar('pesca').then((m) => { if (S && m && m.criar) { S.pesca = m.criar(apiPesca()); montarRuaPesca(); } }, (e) => console.warn('[Cidade] pesca.js não veio:', e)));   // (6.4.0) pesca no lago
       mods.push(Fases.carregar('treino').then((m) => { if (S && m && m.criar && S.treino) { S.treinoMod = m.criar(apiTreino()); } }, (e) => console.warn('[Cidade] treino.js não veio:', e)));
       mods.push(Fases.carregar('pagode').then((m) => { if (S && m && m.criar) S.pagode = m.criar(apiPagode()); }, (e) => console.warn('[Cidade] pagode.js não veio:', e)));

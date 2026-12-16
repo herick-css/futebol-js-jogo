@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.28';
+const VERSAO_JOGO = '8.0.29';
 // 8.0.21 (basqueteMetro.js, o basquete da metrópole): o controle do jogo.js não age na quadra (quadraBq: body.bqJogo sem cartão):
 //   o B não vira Escape, o A não clica no II e o analógico não navega; o basquete lê o controle sozinho.
 // 7.3.0 (serieb.js, festa.js, fase2.js): a SÉRIE A — 20 paródias dos clubes de 2026 com escudo em pixel art e força pelos últimos

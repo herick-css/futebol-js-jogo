@@ -11,6 +11,8 @@
      a grade com A* do companhia.js (navPara): desvia dos móveis. O jogador parado no caminho: espera um pouco e refaz a rota
      contornando ele (nunca atravessa). Sentado, o assento fica ocupado (o jogador não senta em cima).
    - Conversar: o alvo segue o par (R.alvosVivos). Dormindo, sem alvo.
+   (8.0.29) A MUDANÇA (mudanca.js): o negócio que ficou em outra cidade com gerente (im.cidade) não conta como trabalho: quem mora junto
+     vive do lucro e não sai de casa. Fora do Brasil, sem negócio lá, também não sai (não dá para ir ao emprego da cidadezinha).
    DESEMPENHO: nenhuma malha nova; a grade é montada uma vez por entrada; a rota só é calculada quando o canto muda (ou quando o
    jogador bloqueia o caminho, no máximo a cada 0,6 s).
    ===================================================================== */
@@ -54,12 +56,15 @@
   };
 
   function criar(C) {
-    // C = { api, dd, mt, sentarEm, emPe }
+    // C = { api, dd, mt, sentarEm, emPe, fora, aqui }
     const api = C.api, S = () => api.S();
     const P = { A: null, R: null, par: null, nav: null, canto: '', alvo: null, rota: null, assento: null, espera: 0, tRefaz: 0, o: null, fora: false, saindo: false, livreT: 0 };
     // (8.0.15) o trabalho: o expediente de hoje e se ela/ele está fora agora (null ou { volta, onde })
-    const presente = (id) => { const m = C.mt ? C.mt() : null; return !!(m && Array.isArray(m.imoveis) && m.imoveis.some((im) => im && im.par === id)); };
-    function trabDe(id) { const p = presente(id), W = (p ? TRAB_P : TRAB)[id]; return W ? Object.assign({ via: p ? VIA_P : VIA, presente: p }, W) : null; }
+    const aqui = (im) => (C.aqui ? C.aqui(im) : !im.cidade);   // (8.0.29) o imóvel é da cidade onde mora (o metropole.js compara as cidades; saves antigos guardavam a chave do clube)
+    const presente = (id) => { const m = C.mt ? C.mt() : null; return !!(m && Array.isArray(m.imoveis) && m.imoveis.some((im) => im && im.par === id && aqui(im))); };   // (8.0.29) só o negócio DAQUI (da cidade onde mora)
+    const longe = (id) => { const m = C.mt ? C.mt() : null; return !!(m && Array.isArray(m.imoveis) && m.imoveis.some((im) => im && im.par === id && !aqui(im))); };   // (8.0.29) o negócio ficou em outra cidade, com gerente
+    function trabDe(id) { const p = presente(id); if (!p && (longe(id) || (C.fora && C.fora()))) return null;   // (8.0.29) vive do lucro do negócio (com gerente) / fora do Brasil não dá para ir ao emprego da cidadezinha
+      const W = (p ? TRAB_P : TRAB)[id]; return W ? Object.assign({ via: p ? VIA_P : VIA, presente: p }, W) : null; }
     function ausencia(id, dia, h) {
       const W = trabDe(id); if (!W) return null;
       { const m = C.mt ? C.mt() : null, F = m && m.folgaPar; if (F && F.id === id && (F.dia === dia || (F.dia + 1 === dia && F.ate < 12 && h < F.ate))) return null; }   // (8.0.15) faltou hoje: saiu com o jogador no horário do trabalho
