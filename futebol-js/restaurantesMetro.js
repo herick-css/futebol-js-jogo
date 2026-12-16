@@ -1128,7 +1128,7 @@
     function tick(dt) {
       if (!L.R || !L.nav) return; L.t += dt; L.replanQuadro = 0;
       { const sj = S(), J = sj.jog, pl = L.pl;                           // (8.0.17, pedido do Herick) nas casas de mesa ninguém passa da entrada antes de pedir a mesa
-        const zT = pl.portao ? pl.portao.z + 0.27 : pl.anf.z + 0.75;   // (8.0.24) a trava fica colada no cordão
+        const zT = pl.portao ? pl.portao.z + 0.27 : pl.anf ? pl.anf.z + 0.75 : 0;   /* o Chapa 10 é de balcão e não tem anfitriã: sem este teste o tick parava aqui e os clientes ficavam congelados */   // (8.0.24) a trava fica colada no cordão
         if (pl.tipo === 'mesa' && !L.liberado && !L.cena && J && sj.modo === 'livre' && J.z < zT) { J.z = zT; if (J.rota) J.rota = null; if (L.t > (L.tAviso || 0)) { L.tAviso = L.t + 6; const an = L.staff.mtAt; try { if (an && api.balao) api.balao(an, T(pl.v === 'ita' ? TX.nMaitre : TX.nAnf), T(TX.espere), { seg: 2.8 }); } catch (e) { /* sem balão */ } } } }
       if (L.pl.portao) { const Pt = L.pl.portao, perto = (A) => A && Math.abs(A.x - Pt.x) < 1.5 && Math.abs(A.z - Pt.z) < 1.6, ab = L.cena || L.liberado || L.ags.some((c) => !c.A.oculto && perto(c.A)) || L.tmp.some((c) => perto(c.A)) || (L.staff.mtAt && perto(L.staff.mtAt) && L.staff.mtAt.andando);
         if (ab !== Pt.aberta) { Pt.aberta = ab; Pt.fechado.visible = !ab; Pt.aberto.visible = ab; } }   // (8.0.24) o portão do cordão
