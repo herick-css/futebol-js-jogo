@@ -3632,6 +3632,21 @@
       if (!mesmaJ) { J = P.janela = { id, tipo, ini: hoje(), etapa: 'aberta' }; M.filaMsg.push(['janelaAbre', { tipo }]); }
       if (J.etapa === 'aberta' && hoje() >= J.ini + 2) { J.etapa = 'ofertas'; J.res = gerarPropostasJanela(tipo); M.filaMsg.push(['janelaOfertas', null]); }
     }
+    // ---- (8.0.29) AS FÉRIAS (feriasMetro.js): o intervalo do meio do ano (junho) e o do fim do ano (dezembro, depois da festa).
+    //   O ÚNICO lugar que diz quando são as férias: com o calendário novo (europeu, brasileiro...) é aqui que muda (janelaDe e o fim).
+    //   pronto: a janela de transferências já foi decidida (as propostas chegam no 2º dia e o jogador responde antes de viajar).
+    //   fim: o primeiro dia que já não é férias (o calendário volta a ter jogo ou missão do clube).
+    function feriasPeriodo() {
+      const P = pro(), T0 = temp(), h = hoje(); if (!contratado() || !T0 || typeof Calendario === 'undefined') return null;
+      const tipo = janelaDe(h); if (!tipo) return null;
+      if (tipo === 'fim' && !(T0.j1 > h)) return null;                      // dezembro: só depois da festa (a temporada nova já existe)
+      const id = Calendario.data(dados()).ano + '-' + tipo, J = P.janela;
+      let fim = h + 1; while (fim < h + 75 && janelaDe(fim) === tipo) fim++;
+      if (tipo === 'fim' && T0.j1 > h && T0.j1 < fim) fim = T0.j1;
+      const x = Calendario.data(dados()), mesmaJ = !!J && (J.id === id || (J.ini != null && (() => { const y = Calendario.data(dados(), J.ini); return y.ano === x.ano && y.mes === x.mes; })()));   // (a mesma janela, como no abrir da janela: a troca de país muda o tipo)
+      const pronto = !P.contrato || (mesmaJ && J.etapa === 'decidido');
+      return { tipo, id, ini: h, fim, pronto, livre: !M.filaMsg.length && !M.cena && !M.lendo };
+    }
     // ---- a recomendação do técnico (uma vez, no dia seguinte à contratação)
     function tickEmpresario() {
       const P = pro(); if (!contratado()) return;
@@ -3909,6 +3924,7 @@
       lesaoApi: { conf: (n, mot) => (contratado() ? mudarConf(n, mot) : null), fecharVagas: () => { try { fecharVagas(); } catch (e) { console.warn('[Brasileirão] fechar vagas:', e); } },
         limparMotor: () => { try { const H = lerHistorico(), f = fichaDe(H, 'sb_' + pro().clube, CHAVE_VOCE); f.lesao = null; salvo.gravar('futebolJs.historico.v1', H); } catch (e) { /* sem histórico */ } },
         clube: () => (contratado() && clube() ? clube().nome : ''), confAgora: () => { const P = pro(); return P.conf == null ? CONF0 : P.conf; } },
+      feriasApi: { periodo: () => feriasPeriodo(), clube: () => (contratado() && clube() ? clube().nome : '') },   // (8.0.29) as férias (feriasMetro.js): o período de agora e se já dá para escolher
       timeTreino: () => { const t = contratado() ? clube() : null; return t ? timeMotor(t) : null; },   // (8.0.2) o clube no formato do motor (o treino do CT usa o elenco, o uniforme e o escudo)
       emblema: () => { const t = contratado() ? clube() : null; return !t ? null : t.pequeno ? Object.assign({}, t.emblemaSimples) : { forma: 'escudo', cor1: t.uni[0], cor2: t.uni[1], letras: t.sigla.slice(0, 2), arte: arte(t.k) }; },   // (8.0.2) o escudo do clube (as paredes do CT), sem montar o elenco
       // (8.0.6) a RESENHA do CT: o que os colegas comentam (os últimos jogos, o próximo, a tabela, os rivais) e os TÍTULOS com este clube
