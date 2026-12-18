@@ -366,7 +366,7 @@
     const estadioJogo = (W, J) => { const nosso = E().pais || PAIS; return ehTorneio(W) ? estadioTorneio(torneio(W), J) : SM.estadioDe(J.casa ? nosso : J.adv); };
     // convocado para o torneio de junho que ainda não acabou (as férias esperam)
     function ocupado() { const h = hoje(); for (const W of janelasPerto()) if (ehTorneio(W) && h >= W.dConv && h <= W.fim + 1 && st(W).conv && !(E().tor[W.ano] && E().tor[W.ano].fim)) return true; return false; }
-    return { pendente, atualizar, marcar, decidir, avaliar, resumoJanela, reagir, entrevista, jogar, simularNosso, resumoTorneio, janelasPerto, dev, E, st, torneio, elim, sedeDe, ocupado, estadioJogo, nome: nomeT, FASES: SM.copa.FASES, PAIS, VAGAS, SITS };
+    return { pendente, atualizar, marcar, decidir, avaliar, resumoJanela, reagir, entrevista, jogar, simularNosso, resumoTorneio, janelasPerto, dev, E, st, torneio, elim, sedeDe, ocupado, estadioJogo, nome: nomeT, FASES: SM.copa.FASES, SM, posJ, nomeJ, PAIS, VAGAS, SITS };
   }
 
   window.FutebolJS.registrarFase({ id: 'selecao', nome: 'A seleção (modo história)', nucleoMinimo: '8.0.33', iniciar: async () => {}, criar, SITS });
