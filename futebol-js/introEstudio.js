@@ -4,6 +4,8 @@
    - A ordem ao abrir o jogo: ESTA intro (a mariposa-caveira, cerca de 13,6 s) -> a vinheta do Harbor (Abertura, jogo.js) -> a
      escolha do idioma. O jogo.js chama IntroEstudio.tocar(aoFim) no lugar onde chamava a Abertura; sem este arquivo, o Harbor
      abre direto como antes.
+   - (8.0.35) QUEM CARREGA: o index.html traz este arquivo junto; aberto pelo carregador do Canva (que baixa só o jogo.js), o próprio
+     jogo.js busca este arquivo (Fases.script) antes de chamar a intro. Antes disso, no Canva a intro nunca aparecia.
    - É a animação da página do Herick ("Atropos Moth Studio - intro"), sem mudar o desenho: a mariposa em quatro estilos (sprites de
      pixel art 128 x 128) com o zoom contínuo na caveira, a troca que estilhaça a prancha, o logo em pixel art com o nome e o voo de
      saída. Só mudou a moldura: uma tampa preta por cima de tudo (z-index 61, acima da tampa branca do Harbor), o palco 16:9 no

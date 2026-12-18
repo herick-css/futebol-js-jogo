@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.34';
+const VERSAO_JOGO = '8.0.35';
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -24408,7 +24408,25 @@ const Fases = (() => {
       return { ok: true };
     } catch (e) { console.error(e); return { ok: false, motivo: 'erro', erro: String((e && e.message) || e) }; }
   }
-  return { registrar, carregar, executar, versaoOk, get registradas() { return Object.keys(reg); } };
+  // (8.0.35) Baixa e roda um arquivo solto do jogo (não é fase), do mesmo lugar de onde o jogo.js veio. Usado pela intro do estúdio:
+  // o carregador do Canva baixa só o jogo.js (não passa pelo index.html), então o introEstudio.js nunca chegava e a intro não aparecia.
+  // "sinal" é um pedaço de texto que o arquivo certo tem (para não rodar uma página de erro). Devolve true se carregou.
+  async function script(nome, sinal) {
+    for (const o of origens()) {
+      try {
+        if (o.texto) {
+          const r = await fetch(o.base + nome + marca(), { cache: 'no-store' });
+          if (!r.ok) continue;
+          const cod = await r.text();
+          if (sinal && cod.indexOf(sinal) < 0) continue;
+          await rodarTexto(cod);
+        } else await scriptSrc(o.base + nome + marca());
+        return true;
+      } catch (e) { /* tenta o próximo caminho */ }
+    }
+    return false;
+  }
+  return { registrar, carregar, executar, versaoOk, script, get registradas() { return Object.keys(reg); } };
 })();
 
 // =====================================================================
@@ -26360,4 +26378,19 @@ snapCamera();
 drawRadar();
 requestAnimationFrame(frame);
 try { document.documentElement.lang = ({ pt: 'pt-BR', en: 'en', es: 'es', it: 'it', fr: 'fr' })[Idioma.atual]; } catch (e) { /* ok */ }
-{ const harbor = () => Abertura.tocar(() => { if (IDIOMA_PERGUNTAR_SEMPRE || !salvo.ler('futebolJs.idioma.v1', {}).id) telaIdioma(); }); if (typeof IntroEstudio !== 'undefined') IntroEstudio.tocar(harbor); else harbor(); }   // primeiro a abertura (o Harbor); depois, a escolha do idioma · (8.0.34) antes do Harbor, a intro do estúdio (introEstudio.js)
+{ const harbor = () => Abertura.tocar(() => { if (IDIOMA_PERGUNTAR_SEMPRE || !salvo.ler('futebolJs.idioma.v1', {}).id) telaIdioma(); });
+  if (typeof IntroEstudio !== 'undefined') IntroEstudio.tocar(harbor);   // aberto pelo index.html: o introEstudio.js já veio junto
+  else {                                                                 // (8.0.35) aberto pelo carregador do Canva (só o jogo.js): o próprio jogo busca o introEstudio.js
+    const tampa = document.createElement('div');                         // tampa preta enquanto o arquivo chega, para o menu não aparecer antes da intro
+    tampa.style.cssText = 'position:fixed;inset:0;z-index:61;background:#0c0a09;';
+    ($('raizJogo') || document.body).appendChild(tampa);
+    let decidido = false;
+    const segue = (veio) => {
+      if (decidido) return; decidido = true;
+      if (veio && typeof IntroEstudio !== 'undefined') { IntroEstudio.tocar(harbor); setTimeout(() => tampa.remove(), 60); }
+      else { tampa.remove(); harbor(); }                                 // sem internet ou arquivo ainda não publicado: o Harbor abre direto, como antes
+    };
+    Fases.script('introEstudio.js', 'IntroEstudio').then(segue, () => segue(false));
+    setTimeout(() => segue(false), 4000);                                // rede lenta demais: não prende o jogador numa tela preta
+  }
+}   // primeiro a abertura (o Harbor); depois, a escolha do idioma · (8.0.34) antes do Harbor, a intro do estúdio (introEstudio.js)
