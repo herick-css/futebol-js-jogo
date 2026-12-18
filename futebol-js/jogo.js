@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.38';
+const VERSAO_JOGO = '8.0.39';
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -1006,6 +1006,7 @@ const CLIP_COB = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e6), new THREE.Pl
 renderer.clippingPlanes = CLIP_COB;
 
 const scene = new THREE.Scene();
+scene.updateMatrixWorld = passadaDoQuadro;   // (8.0.39) a passada do quadro: bonecos escondidos ficam fora da conta de posição
 const SKY = 0x0c1b2b;
 scene.background = new THREE.Color(SKY);
 scene.fog = new THREE.Fog(SKY, 45, 140);          // a névoa também ajuda a "desfocar" a torcida
@@ -5472,6 +5473,11 @@ function texNome(nome, fundo) {
 // cima da placa... Agora, uma vez por quadro, cada sombra é recolocada NO CHÃO
 // embaixo do boneco, deitada, e diminui um pouco quanto mais alto ele está.
 const ATLETAS = new Set();
+// (8.0.39) no lugar do updateMatrixWorld do boneco: escondido, não faz a conta; ao voltar a aparecer, a conta roda no mesmo quadro, antes do desenho
+//   Só vale na passada do quadro (a cena inteira, antes de desenhar: NA_PASSADA_DO_QUADRO); quem chama direto (raiz.updateMatrixWorld(true), para medir a mão de alguém) recebe a conta completa.
+let NA_PASSADA_DO_QUADRO = false;
+function atualizaSeVisivel(forca) { if (NA_PASSADA_DO_QUADRO && !this.visible) return; THREE.Object3D.prototype.updateMatrixWorld.call(this, forca); }
+function passadaDoQuadro(forca) { NA_PASSADA_DO_QUADRO = true; try { THREE.Object3D.prototype.updateMatrixWorld.call(this, forca); } finally { NA_PASSADA_DO_QUADRO = false; } }
 const _somM = new THREE.Matrix4(), _somI = new THREE.Matrix4(), _somQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), _somS = new THREE.Vector3(), _somP = new THREE.Vector3();
 function ajustarSombras() {
   for (const A of ATLETAS) {
@@ -5736,6 +5742,7 @@ function makeAthlete(o) {
   const atleta = { raiz, corpo, pernaE, pernaD, bracoE, bracoD, etiqueta, troncoInteiro, troncoSemCabeca, cabeca, sombra, topoCabeca, cabelo: topoCabeca - (1.36 + 0.52 * kc), opts: o };   // (7.6.6) opts: tirar a camisa refaz o desenho
   if (enf && enf.t) tatuarAtleta(atleta, enf.t, pele);
   if (o.escala) raiz.scale.setScalar(o.escala);
+  raiz.updateMatrixWorld = atualizaSeVisivel;   // (8.0.39) boneco escondido (longe, guardado) não recalcula as ~30 peças a cada quadro
   raiz.userData.atleta = atleta; ATLETAS.add(atleta);
   return atleta;
 }

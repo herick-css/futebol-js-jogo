@@ -2602,6 +2602,43 @@
     if (distTrilha(x, z) < 1.1) return false;                             // (6.6.0) a trilha do lago
     return true;
   }
+  // (8.0.39, pedido do Herick) AS PEÇAS GRANDES EM SETORES: o chão, as calçadas, os postes, as janelas... eram fundidos em poucas peças do
+  //   tamanho do mapa inteiro, que por isso nunca saíam da câmera. Depois de montar a cidade, cada peça parada e grande é repartida em
+  //   quadrados de 110 m (o triângulo vai para o quadrado onde está o centro dele): o desenho é idêntico, mas o que está atrás da câmera ou
+  //   além do alcance deixa de ser desenhado. Só entra peça parada (sem transparência, na origem, mais de 1.500 triângulos e mais de 130 m).
+  // (8.0.39) o updateMatrixWorld do grupo da cidade: igual ao do motor, mas não desce nos filhos escondidos (bonecos de 1 peça de quem está
+  //   perto, objetos guardados, a foto das plantas de perto...). Quem volta a aparecer entra na conta no mesmo quadro, antes do desenho.
+  function atualizaGrupoCidade(forca) {
+    if (this.matrixAutoUpdate) this.updateMatrix();
+    if (this.matrixWorldNeedsUpdate || forca) { if (this.parent === null) this.matrixWorld.copy(this.matrix); else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); this.matrixWorldNeedsUpdate = false; forca = true; }
+    const F = this.children; for (let i = 0, n = F.length; i < n; i++) { const c = F[i]; if (c.visible || !NA_PASSADA_DO_QUADRO) c.updateMatrixWorld(forca); }
+  }
+  function setorizarPecas() {
+    const TAM = 110, porMat = new Map();                                 // (as peças do mesmo material vão para os mesmos quadrados: menos chamadas de desenho)
+    for (const o of S.grupo.children.slice()) {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || Array.isArray(o.material) || o.material.transparent || o.userData.fixo) continue;
+      if (o.position.lengthSq() || o.rotation.x || o.rotation.y || o.rotation.z || o.scale.x !== 1 || o.scale.y !== 1 || o.scale.z !== 1 || !o.visible || !o.frustumCulled || o.renderOrder) continue;
+      const g = o.geometry, A = g.attributes, nv = g.index ? g.index.count : A.position.count; if (nv / 3 < 1500 || g.groups.length || g.morphAttributes.position) continue;
+      if (Object.keys(A).sort().join() !== 'color,normal,position') continue;
+      g.computeBoundingBox(); const b = g.boundingBox; if (Math.max(b.max.x - b.min.x, b.max.z - b.min.z) < 130) continue;
+      let M0 = porMat.get(o.material); if (!M0) porMat.set(o.material, M0 = { celas: new Map(), pecas: [] }); M0.pecas.push(o);
+      const P = A.position, N = A.normal, C = A.color, I = g.index;
+      for (let t = 0; t < nv; t += 3) {
+        const i0 = I ? I.getX(t) : t, i1 = I ? I.getX(t + 1) : t + 1, i2 = I ? I.getX(t + 2) : t + 2;
+        const k = Math.floor((P.getX(i0) + P.getX(i1) + P.getX(i2)) / 3 / TAM) + ',' + Math.floor((P.getZ(i0) + P.getZ(i1) + P.getZ(i2)) / 3 / TAM);
+        let L = M0.celas.get(k); if (!L) M0.celas.set(k, L = { p: [], n: [], c: [] });
+        for (const i of [i0, i1, i2]) { L.p.push(P.getX(i), P.getY(i), P.getZ(i)); L.n.push(N.getX(i), N.getY(i), N.getZ(i)); L.c.push(C.getX(i), C.getY(i), C.getZ(i)); }
+      }
+    }
+    for (const [mat, M0] of porMat) {
+      if (M0.celas.size < 2) continue;
+      for (const L of M0.celas.values()) {
+        const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(L.p, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute(L.n, 3)); g2.setAttribute('color', new THREE.Float32BufferAttribute(L.c, 3));
+        const m = new THREE.Mesh(guardar(g2), mat); m.userData.setor = true; m.updateMatrix(); m.matrixAutoUpdate = false; S.grupo.add(m);
+      }
+      for (const o of M0.pecas) { S.grupo.remove(o); o.geometry.dispose(); }
+    }
+  }
   function criarPlantas() {
     const rnd = semente(3131), lista = [];
     // graminhas: touceiras de 3 a 6 tufos
@@ -2617,43 +2654,73 @@
       if (Math.abs(x + 41) < 3 && z < LAGO.cz) continue;                  // o caminho que chega no lago
       for (let j = 0; j < 3 + Math.floor(rnd() * 2); j++) lista.push({ x: x + (rnd() - 0.5) * 0.9, z: z + (rnd() - 0.5) * 0.9, k: 0.85 + rnd() * 0.5, tipo: 1, yaw: rnd() * 6.28, t: 0.85 + rnd() * 0.3 });
     }
+    // (8.0.39, pedido do Herick) AS PLANTAS EM SETORES: antes eram 2 peças com todas as plantas do mapa, desenhadas inteiras mesmo atrás da
+    //   câmera (60% dos triângulos da tela). Agora o mapa é dividido em quadrados de 40 m; cada quadrado tem a sua peça, com a esfera de
+    //   corte do tamanho dele: o que está fora da câmera não é desenhado. E o quadrado longe (mais de ~50 m do jogador) troca a planta
+    //   completa (110 triângulos) pela "foto" dela (dois planos cruzados, 8 triângulos); com a neblina não se nota a troca.
     const mat = guardar(new THREE.MeshLambertMaterial({ vertexColors: true }));
-    const meshes = [new THREE.InstancedMesh(geoPlanta(0.42, 5, '#4f8a3a', '#8dbb57'), mat, lista.filter((p) => p.tipo === 0).length),
-      new THREE.InstancedMesh(geoPlanta(1.35, 4, '#4a7a30', '#7a9a44'), mat, lista.filter((p) => p.tipo === 1).length)];
-    const cont = [0, 0], cor = new THREE.Color();
-    S.plantas = { lista, meshes, grade: new Map(), m4: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), e: new THREE.Vector3(), ativos: new Set() };
-    for (const p of lista) {
-      p.i = cont[p.tipo]++; p.bx = 0; p.bz = 0; p.vx = 0; p.vz = 0;
-      const k = (Math.floor(p.x / 4)) + ',' + (Math.floor(p.z / 4)); if (!S.plantas.grade.has(k)) S.plantas.grade.set(k, []); S.plantas.grade.get(k).push(p);
-      matrizPlanta(p); cor.setRGB(p.t, p.t * (0.95 + Math.random() * 0.1), p.t); meshes[p.tipo].setColorAt(p.i, cor);
+    const GEO = [geoPlanta(0.42, 5, '#4f8a3a', '#8dbb57'), geoPlanta(1.35, 4, '#4a7a30', '#7a9a44')], FOTO = [geoFotoPlanta(0.38, 0.085, '#3f7030', '#73a048'), geoFotoPlanta(1.25, 0.09, '#3c6428', '#648236')];   // (mais escura: o plano de pé pega mais luz que os talos)
+    const TAM = 40, setores = new Map(), cor = new THREE.Color(), nFoto = [0, 0];
+    for (const p of lista) { const k = p.tipo + ':' + Math.floor(p.x / TAM) + ',' + Math.floor(p.z / TAM); if (!setores.has(k)) setores.set(k, []); setores.get(k).push(p); }
+    S.plantas = { lista, setores: [], grade: new Map(), m4: new THREE.Matrix4(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), cima: new THREE.Vector3(0, 1, 0), v: new THREE.Vector3(), e: new THREE.Vector3(), ativos: new Set(), sujos: new Set() };
+    const comEsfera = (base, esfera) => { const g = new THREE.BufferGeometry(); for (const n of Object.keys(base.attributes)) g.setAttribute(n, base.attributes[n]); g.boundingSphere = esfera; return guardar(g); };   // (os mesmos dados na placa de vídeo; só a esfera de corte é de cada setor)
+    for (const L of setores.values()) {
+      const t = L[0].tipo; let cx = 0, cz = 0; for (const p of L) { cx += p.x; cz += p.z; } cx /= L.length; cz /= L.length;
+      let r = 0; for (const p of L) r = Math.max(r, Math.hypot(p.x - cx, p.z - cz)); const esfera = new THREE.Sphere(new THREE.Vector3(cx, 0.6, cz), r + 2.2);
+      const perto = new THREE.InstancedMesh(comEsfera(GEO[t], esfera), mat, L.length);
+      L.forEach((p, i) => { p.i = i; p.mesh = perto; p.f = nFoto[t]++; p.bx = 0; p.bz = 0; p.vx = 0; p.vz = 0;
+        const k = (Math.floor(p.x / 4)) + ',' + (Math.floor(p.z / 4)); if (!S.plantas.grade.has(k)) S.plantas.grade.set(k, []); S.plantas.grade.get(k).push(p);
+        matrizPlanta(p); cor.setRGB(p.t, p.t * (0.95 + Math.random() * 0.1), p.t); perto.setColorAt(i, cor); });
+      perto.instanceMatrix.needsUpdate = true; perto.instanceColor.needsUpdate = true; perto.visible = false;
+      S.grupo.add(perto); S.plantas.setores.push({ cx, cz, perto, L, t, longeOn: true });
     }
-    for (const m of meshes) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.frustumCulled = false; S.grupo.add(m); }   // a caixa de corte do InstancedMesh é a de UMA planta na origem: com o corte ligado, todas sumiam juntas conforme a câmera
+    // as fotos: UMA peça por tipo com todas as plantas do mapa (2 chamadas de desenho, 8 triângulos por planta). Quando um setor fica perto, as
+    //   fotos dele encolhem a zero e a peça completa do setor aparece; quando fica longe, o contrário. A troca só mexe nas ~25 plantas do setor.
+    const fotos = S.plantas.fotos = [0, 1].map((t) => { const m = new THREE.InstancedMesh(FOTO[t], mat, Math.max(1, nFoto[t])); m.frustumCulled = false; S.grupo.add(m); return m; });
+    for (const p of lista) { fotoPlanta(p, true); cor.setRGB(p.t * 0.92, p.t * 0.92, p.t * 0.92); fotos[p.tipo].setColorAt(p.f, cor); }
+    for (const m of fotos) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  }
+  function fotoPlanta(p, liga) {                                          // a foto da planta no lugar dela (liga) ou encolhida a zero (a planta completa está aparecendo)
+    const P = S.plantas, k = liga ? p.k : 0;
+    P.m4.compose(P.v.set(p.x, 0, p.z), P.q.setFromAxisAngle(P.cima, p.yaw), P.e.set(k, k, k)); P.fotos[p.tipo].setMatrixAt(p.f, P.m4);
+  }
+  function geoFotoPlanta(alt, larg, cor0, cor1) {                        // a "foto": dois planos cruzados (frente e verso), verde escuro embaixo e claro em cima
+    const c0 = new THREE.Color(cor0), c1 = new THREE.Color(cor1), P = [], N = [], C = [];
+    const quad = (ax, az) => { const v = [[-ax, 0, -az, c0], [ax, 0, az, c0], [ax, alt, az, c1], [-ax, alt, -az, c1]];
+      for (const ordem of [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]]) for (const i of ordem) { P.push(v[i][0], v[i][1], v[i][2]); N.push(0, 1, 0); C.push(v[i][3].r, v[i][3].g, v[i][3].b); } };
+    quad(larg, 0); quad(0, larg);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    return guardar(g);
   }
   function matrizPlanta(p) {
     const P = S.plantas, ang = Math.hypot(p.bx, p.bz);
     if (ang > 1e-4) { P.e.set(p.bz / ang, 0, -p.bx / ang); P.q.setFromAxisAngle(P.e, ang); } else P.q.identity();
-    const q2 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw); P.q.multiply(q2);
+    P.q.multiply(P.q2.setFromAxisAngle(P.cima, p.yaw));   // (8.0.39) sem criar objeto novo a cada planta
     P.m4.compose(P.v.set(p.x, 0, p.z), P.q, P.e.set(p.k, p.k, p.k));
-    P.meshes[p.tipo].setMatrixAt(p.i, P.m4);
+    p.mesh.setMatrixAt(p.i, P.m4);
   }
   function tickPlantas(dt) {
     const P = S.plantas; if (!P) return;
-    const atores = [S.jog, ...S.npcs.filter((A) => !A.sentado)];
-    for (const A of atores) {
+    // (8.0.39) perto ou foto, por setor, pela distância da câmera (com folga para não ficar trocando)
+    const camX = S.jog.x, camZ = S.jog.z;   // (a câmera acompanha o jogador; as posições da cidade são as dele)
+    for (const s of P.setores) { const d = Math.hypot(s.cx - camX, s.cz - camZ), lg = d > (s.longeOn ? 46 : 54); if (lg !== s.longeOn) { s.longeOn = lg; s.perto.visible = !lg; for (const p of s.L) fotoPlanta(p, lg); P.fotos[s.t].instanceMatrix.needsUpdate = true; } }
+    const J0 = S.jog, N = S.npcs;
+    for (let ia = -1; ia < N.length; ia++) {                              // (8.0.39) sem lista nova a cada quadro; só quem está a menos de 70 m do jogador verga planta
+      const A = ia < 0 ? J0 : N[ia]; if (A.sentado || (ia >= 0 && (Math.abs(A.x - J0.x) > 70 || Math.abs(A.z - J0.z) > 70))) continue;
       const gx = Math.floor(A.x / 4), gz = Math.floor(A.z / 4);
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const L = P.grade.get((gx + i) + ',' + (gz + j)); if (!L) continue;
         for (const p of L) { const dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz), R = p.tipo ? 0.75 : 0.6;
           if (d < R) { const f = (1 - d / R) * (p.tipo ? 0.8 : 1.1) / Math.max(0.05, d); p.alvoX = (p.alvoX || 0) + dx * f; p.alvoZ = (p.alvoZ || 0) + dz * f; P.ativos.add(p); } } }
     }
-    const sujos = new Set();
+    const sujos = P.sujos; sujos.clear();
     for (const p of P.ativos) {                                            // mola: verga para o alvo e volta balançando
       const tx = clamp(p.alvoX || 0, -1.1, 1.1), tz = clamp(p.alvoZ || 0, -1.1, 1.1); p.alvoX = p.alvoZ = 0;
       p.vx += ((tx - p.bx) * 60 - p.vx * 7) * dt; p.vz += ((tz - p.bz) * 60 - p.vz * 7) * dt;
       p.bx += p.vx * dt; p.bz += p.vz * dt;
-      matrizPlanta(p); sujos.add(p.tipo);
+      matrizPlanta(p); sujos.add(p.mesh);
       if (Math.abs(p.bx) + Math.abs(p.bz) + Math.abs(p.vx) + Math.abs(p.vz) < 0.002 && !tx && !tz) { p.bx = p.bz = p.vx = p.vz = 0; matrizPlanta(p); P.ativos.delete(p); }
     }
-    for (const t of sujos) P.meshes[t].instanceMatrix.needsUpdate = true;
+    for (const m of sujos) m.instanceMatrix.needsUpdate = true;
   }
 
   // ------------------------------------------------------------------ a BOLA da quadra de futsal (física simples) e o gol com comemoração
@@ -4808,8 +4875,14 @@
       if (!C.a.sentado) { C.a.yawAlvo = Math.atan2(-(C.b.z - C.a.z), C.b.x - C.a.x); C.b.yawAlvo = Math.atan2(-(C.a.z - C.b.z), C.a.x - C.b.x); }
     }
     if (!S.dentro) { tickMoradores(dt); abrirPassagens(); separarPessoas(); gerenciarPedestres(dt); } else tickFluxo(dt);
-    const J0 = S.jog;
+    const J0 = S.jog, dtQ = dt; S.quadroP = (S.quadroP | 0) + 1; let iA = 0;
     for (const A of S.npcs.slice()) {                                    // (cópia: um cliente pode sair da lista no meio do laço)
+      let dt = dtQ; iA++;
+      // (8.0.39) CÉREBRO LEVE DE LONGE: quem só anda pela cidade a mais de 55 m do jogador pensa 1 vez a cada 3 quadros (com o tempo dos 3
+      //   somado: anda a mesma distância e chega na mesma hora). De longe ele já é o boneco de 1 peça; ninguém vê a diferença.
+      if (!S.dentro && A.tipo === 'anda' && !A.recua && !A.oculto && S.modo !== 'cena' && (Math.abs(A.x - J0.x) > 55 || Math.abs(A.z - J0.z) > 55)) {
+        A.dtAc = (A.dtAc || 0) + dtQ; if ((S.quadroP + iA) % 3) continue; dt = Math.min(0.12, A.dtAc); A.dtAc = 0;
+      } else if (A.dtAc) { dt = Math.min(0.12, dt + A.dtAc); A.dtAc = 0; }
       if (!Number.isFinite(A.x) || !Number.isFinite(A.z)) socorrerPosicao(A); else { A._okx = A.x; A._okz = A.z; }
       if (A.fantasma > 0) A.fantasma -= dt;
       if (!S.dentro && A.tipo === 'anda' && !A.dest && !A.oculto && Math.hypot(A.x - J0.x, A.z - J0.z) > 100) {   // longe: parado e invisível
@@ -10865,7 +10938,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     try {
       let f2 = null; try { f2 = await Fases.carregar('fase2'); } catch (e) { console.warn('[Cidade] fase2.js não veio (roupa padrão):', e); }
       prepararMundo(); textos();
-      S.grupo = S.grupoCidade = new THREE.Group(); S.grupo.position.x = OX; scene.add(S.grupo); S.f2 = f2;
+      S.grupo = S.grupoCidade = new THREE.Group(); S.grupo.position.x = OX; scene.add(S.grupo); S.grupo.updateMatrixWorld = atualizaGrupoCidade;   // (8.0.39) filho escondido não entra na conta de posição S.f2 = f2;
       const mods = [];                                                  // os módulos da cidade (a espera antes de abrir a tela)
       mods.push(Fases.carregar('falas').then((m) => { if (S) S.falas = m; }, (e) => console.warn('[Cidade] falas.js não veio:', e)));   // as falas de amizade
       mods.push(Fases.carregar('interiores').then((m) => { if (S) S.interiores = m; }, (e) => console.warn('[Cidade] interiores.js não veio:', e)));
@@ -10902,6 +10975,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       S.planta.push({ r: FUTSAL, cor: '#d07a33', chao: true }, { r: SOCIETY, cor: '#4f9a3f', chao: true });
       S.jog = criarJogador(f2, H);
       criarPessoas(f2); criarTreino(f2); criarValdemar(f2); criarLuciaRua(f2); montarMoradores(); criarPlantas(); povoarLojas(); semearRodas(f2);
+      try { setorizarPecas(); } catch (e) { console.warn('[Cidade] setores:', e); }   // (8.0.39) as peças grandes paradas em quadrados de 110 m
       const J = S.jog; J.x = SPAWN.x; J.z = -4.9; J.y = 0.22; J.yaw = J.yawAlvo = -Math.PI / 2;
       tickJogador(0.016); tickPortao(1); atualizarCamera(0.016);
       GANCHO_RENDER = gancho;
