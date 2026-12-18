@@ -7,6 +7,9 @@
    - Registrado com FutebolJS.registrarFase({ id: 'cinema' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      A cidade (cidade.js) baixa em segundo plano e chama criar(api) (api = apiCinema() da cidade). O interior vem do interiores.js
      (R.cinema: bilheteria, lugar do Herick, cordas, segurança, fileiras, tela e feixe do projetor).
+   - (8.0.39, pedido do Herick) O AVISO DO BRASILEIRÃO B (cenaSerieB): no primeiro dia de Brasileirão B, quando ele sai do prédio, o
+     Herick vem pela calçada e conta que a vida segue na cidadezinha e que a cama ganhou o atalho do anúncio (pular para o dia do
+     jogo). Salva dados.pro.puloB = true (o fase2.js só oferece o atalho depois). Desempenho: um boneco a mais só durante a cena.
    - O HERICK (o desenvolvedor do jogo, com o modelo do professor do Super Lan Master, de colete vermelho e o resto preto):
        · antes da primeira conversa ele fica na frente do cinema com uma exclamação; conversando, explica o cinema (o jogo não obriga
          ninguém a ver anúncio e não tem como gastar dinheiro de verdade; o cinema PAGA para você ver um "filme", que é um anúncio, e
@@ -104,6 +107,26 @@
     'Nossa, calma... eu só tava sendo educada.': ['Wow, calm down... I was just being polite.', 'Vaya, calma... solo estaba siendo amable.', 'Wow, calma... stavo solo essendo gentile.', 'Waouh, du calme... j’étais juste polie.'],
   });
   for (const k of Object.keys(TRAD)) if (!I18N[k]) I18N[k] = TRAD[k];
+  // (8.0.39) a conversa do Brasileirão B (o atalho da cama)
+  const TRAD_B = {
+    'Opa! Sou eu de novo, o Herick.': ['Hey! It’s me again, Herick.', '¡Hola! Soy yo otra vez, Herick.', 'Ehi! Sono di nuovo io, Herick.', 'Salut ! C’est encore moi, Herick.'],
+    'Olha só quem assinou contrato profissional. Parabéns!': ['Look who signed a professional contract. Congratulations!', 'Mira quién firmó contrato profesional. ¡Felicidades!', 'Guarda chi ha firmato un contratto da professionista. Complimenti!', 'Regarde qui a signé un contrat pro. Félicitations !'],
+    'Deixa eu te contar como as coisas funcionam daqui para a frente.': ['Let me tell you how things work from here on.', 'Déjame contarte cómo funcionan las cosas de aquí en adelante.', 'Lascia che ti spieghi come funzionano le cose da qui in avanti.', 'Laisse-moi t’expliquer comment ça marche à partir de maintenant.'],
+    'Enquanto o seu clube estiver no Brasileirão B, ele ainda não paga a sua mudança para a cidade grande. Isso só vem com o Brasileirão A.': ['While your club is in the Brasileirão B, it still won’t pay for your move to the big city. That only comes with the Brasileirão A.', 'Mientras tu club esté en el Brasileirão B, todavía no paga tu mudanza a la ciudad grande. Eso solo llega con el Brasileirão A.', 'Finché il tuo club è nel Brasileirão B, non paga ancora il tuo trasloco nella grande città. Quello arriva solo con il Brasileirão A.', 'Tant que ton club est en Brasileirão B, il ne paie pas encore ton déménagement vers la grande ville. Ça ne vient qu’avec le Brasileirão A.'],
+    'Então, por enquanto, a sua vida continua aqui na cidadezinha: treinar, comer direito, dormir cedo e pegar o ônibus do clube no dia do jogo.': ['So, for now, your life goes on here in the small town: train, eat right, sleep early and catch the club bus on match day.', 'Así que, por ahora, tu vida sigue aquí en el pueblo: entrenar, comer bien, dormir temprano y tomar el autobús del club el día del partido.', 'Quindi, per ora, la tua vita continua qui in paese: allenarti, mangiare bene, dormire presto e prendere il pullman del club il giorno della partita.', 'Donc, pour l’instant, ta vie continue ici dans la petite ville : t’entraîner, bien manger, dormir tôt et prendre le bus du club le jour du match.'],
+    'Só que esperar dia por dia pode deixar o jogo lento. Por isso eu liberei um atalho na sua cama.': ['But waiting day by day can make the game slow. So I unlocked a shortcut on your bed.', 'Pero esperar día por día puede volver lento el juego. Por eso habilité un atajo en tu cama.', 'Però aspettare giorno per giorno può rendere il gioco lento. Per questo ho sbloccato una scorciatoia sul tuo letto.', 'Mais attendre jour après jour peut rendre le jeu lent. Alors j’ai débloqué un raccourci sur ton lit.'],
+    'Na hora de dormir, você escolhe: dormir normalmente ou ver um anúncio e acordar direto no dia do próximo jogo.': ['At bedtime, you choose: sleep normally or watch an ad and wake up right on the day of the next match.', 'A la hora de dormir, tú eliges: dormir normalmente o ver un anuncio y despertar directo el día del próximo partido.', 'Al momento di dormire scegli tu: dormire normalmente o guardare una pubblicità e svegliarti direttamente il giorno della prossima partita.', 'Au moment de dormir, tu choisis : dormir normalement ou regarder une pub et te réveiller directement le jour du prochain match.'],
+    'O anúncio de 30 segundos conta que você comeu bem e dormiu cedo nos dias pulados. O de 1 minuto conta que você também treinou.': ['The 30-second ad counts as you eating well and sleeping early on the skipped days. The 1-minute one counts as you training too.', 'El anuncio de 30 segundos cuenta que comiste bien y dormiste temprano en los días saltados. El de 1 minuto cuenta que también entrenaste.', 'La pubblicità di 30 secondi conta come aver mangiato bene e dormito presto nei giorni saltati. Quella di 1 minuto conta anche l’allenamento.', 'La pub de 30 secondes compte comme si tu avais bien mangé et dormi tôt les jours sautés. Celle de 1 minute compte aussi l’entraînement.'],
+    'Só um detalhe: o treino do anúncio não melhora as suas habilidades. Ele só aumenta a confiança do técnico.': ['Just one detail: training from the ad does not improve your skills. It only raises the coach’s confidence.', 'Solo un detalle: el entrenamiento del anuncio no mejora tus habilidades. Solo aumenta la confianza del técnico.', 'Solo un dettaglio: l’allenamento della pubblicità non migliora le tue abilità. Aumenta solo la fiducia dell’allenatore.', 'Juste un détail : l’entraînement de la pub n’améliore pas tes compétences. Il augmente seulement la confiance du coach.'],
+    'Boa! Vou usar.': ['Nice! I’ll use it.', '¡Genial! Lo voy a usar.', 'Bene! Lo userò.', 'Super ! Je vais m’en servir.'],
+    'Prefiro viver cada dia.': ['I’d rather live each day.', 'Prefiero vivir cada día.', 'Preferisco vivere ogni giorno.', 'Je préfère vivre chaque jour.'],
+    'Você só quer que eu veja anúncio, né?': ['You just want me to watch ads, right?', 'Solo quieres que vea anuncios, ¿no?', 'Vuoi solo che io guardi la pubblicità, vero?', 'Tu veux juste que je regarde des pubs, hein ?'],
+    'Poxa... é opcional, viu? Ninguém é obrigado. Eu só não queria que o jogo ficasse parado.': ['Aw... it’s optional, you know? Nobody is forced. I just didn’t want the game to drag.', 'Vaya... es opcional, ¿eh? Nadie está obligado. Solo no quería que el juego se quedara parado.', 'Dai... è facoltativo, sai? Nessuno è obbligato. Non volevo solo che il gioco restasse fermo.', 'Oh... c’est facultatif, tu sais ? Personne n’est obligé. Je ne voulais juste pas que le jeu traîne.'],
+    'Perfeito também! A cidade continua toda aqui para você. O atalho fica na cama, se um dia bater a pressa.': ['That’s perfect too! The whole town is still here for you. The shortcut stays on the bed, if you’re ever in a hurry.', '¡Perfecto también! El pueblo entero sigue aquí para ti. El atajo queda en la cama, por si un día tienes prisa.', 'Perfetto anche così! Il paese resta tutto qui per te. La scorciatoia rimane sul letto, se un giorno avrai fretta.', 'Parfait aussi ! Toute la ville reste là pour toi. Le raccourci reste sur le lit, si un jour tu es pressé.'],
+    'É para isso mesmo. E continua opcional, como todo anúncio daqui.': ['That’s exactly what it’s for. And it stays optional, like every ad here.', 'Para eso mismo es. Y sigue siendo opcional, como todos los anuncios de aquí.', 'Serve proprio a questo. E resta facoltativo, come ogni pubblicità qui.', 'C’est fait pour ça. Et ça reste facultatif, comme toutes les pubs ici.'],
+    'Bom jogo no Brasileirão B. Eu vou torcer daqui!': ['Have a good game in the Brasileirão B. I’ll be cheering from here!', 'Buen partido en el Brasileirão B. ¡Yo voy a alentar desde aquí!', 'Buona partita nel Brasileirão B. Io farò il tifo da qui!', 'Bon match en Brasileirão B. Je serai derrière toi d’ici !'],
+  };
+  for (const k of Object.keys(TRAD_B)) if (!I18N[k]) I18N[k] = TRAD_B[k];
 
   const PAGA = { 15: 30, 30: 100 }, PAGA_METRO = { 15: 200, 30: 500 };   // (8.0.27, pedido do Herick) o cinema da cidade grande paga mais: 200 o pequeno, 500 o grande
   const HERICK_PAPOS = [
@@ -554,8 +577,62 @@
     }
 
     // ---------------------------------------------------------------- a cada quadro
+    // ---------------------------------------------------------------- (8.0.39, pedido do Herick) O AVISO DO BRASILEIRÃO B
+    //   No primeiro dia como jogador do Brasileirão B, na primeira vez em que ele sai do prédio, o Herick vem andando pela calçada e
+    //   conta: o clube ainda não paga a mudança para a cidade grande (isso é do Brasileirão A), então a vida segue na cidadezinha; e a
+    //   cama ganhou um atalho opcional (um anúncio que pula para o dia do próximo jogo: 30 s = comeu e dormiu cedo, 1 min = também
+    //   treinou, e esse treino só aumenta a confiança do técnico). A cena marca dados.pro.puloB (a cama do fase2.js só oferece o atalho
+    //   depois dela). Quem já estava no Brasileirão B antes desta versão vê a cena na próxima saída.
+    const naSerieB = () => { const d = S().dados, P = d && d.pro, T0 = P && P.temporada; return !!(P && P.etapa === 'contratado' && T0 && (!T0.pais || T0.pais === 'BR') && T0.divNosso && T0.divNosso !== 'A' && !(d.metro && d.metro.ativa)); };
+    async function cenaSerieB() {
+      const s = S(), J = s.jog; if (M.cenaB || !J) return; M.cenaB = true;
+      s.modo = 'cena'; api.UI().ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false;
+      const P = porta(), sx = P && J.x < P.x ? 1 : -1;                   // ele vem do lado do cinema, pela mesma calçada
+      const x0 = J.x + sx * 7.5, x1 = J.x + sx * 1.3, z = J.z;
+      const escondidos = [M.Hfora, M.Hcam].filter(Boolean); for (const o of escondidos) { o.m.raiz.visible = false; if (o.blob) o.blob.visible = false; if (o.excl) o.excl.visible = false; }   // o Herick é um só
+      const H = novoHerick(s.grupoCidade || s.grupo, x0, z, sx > 0 ? Math.PI : 0, api.altura(x0, z)); H.olha = false; H.vel = 2.1; M.Hb = H;
+      s.falantesExtra = s.falantesExtra || {}; const antes = s.falantesExtra.herick; s.falantesExtra.herick = { A: H, nome: T('Herick'), voz: 2 };
+      J.yawAlvo = Math.atan2(0, sx);
+      api.camCena(camConversa({ x: x1, z, y: H.y }, J));
+      const andarAte = (x, ms) => new Promise((ok) => { H.rota = [{ x, z }]; H.fimRota = ok; setTimeout(ok, ms); });
+      try {
+        s.dados.pro.puloB = true;                                         // já vale mesmo se a conversa for interrompida
+        await andarAte(x1, 6000); H.rota = null; H.yawAlvo = Math.atan2(0, -sx);
+        const L = [dadosC().conheceu ? 'Opa! Sou eu de novo, o Herick.' : 'Opa! Tudo certo? Eu sou o Herick.'];
+        if (!dadosC().conheceu) L.push('Eu sou o desenvolvedor deste jogo. É, este mesmo que você está jogando agora.');
+        L.push('Olha só quem assinou contrato profissional. Parabéns!',
+          'Deixa eu te contar como as coisas funcionam daqui para a frente.',
+          'Enquanto o seu clube estiver no Brasileirão B, ele ainda não paga a sua mudança para a cidade grande. Isso só vem com o Brasileirão A.',
+          'Então, por enquanto, a sua vida continua aqui na cidadezinha: treinar, comer direito, dormir cedo e pegar o ônibus do clube no dia do jogo.',
+          'Só que esperar dia por dia pode deixar o jogo lento. Por isso eu liberei um atalho na sua cama.',
+          'Na hora de dormir, você escolhe: dormir normalmente ou ver um anúncio e acordar direto no dia do próximo jogo.',
+          'O anúncio de 30 segundos conta que você comeu bem e dormiu cedo nos dias pulados. O de 1 minuto conta que você também treinou.',
+          'Só um detalhe: o treino do anúncio não melhora as suas habilidades. Ele só aumenta a confiança do técnico.');
+        for (const t of L) await api.fala('herick', T(t));
+        const r = await Escolha.mostrar(T('Só um detalhe: o treino do anúncio não melhora as suas habilidades. Ele só aumenta a confiança do técnico.'), [T('Boa! Vou usar.'), T('Prefiro viver cada dia.'), T('Você só quer que eu veja anúncio, né?')]);
+        if (r === 2) await api.falaGrossa('herick', 'herick', T('Você só quer que eu veja anúncio, né?'), T('Poxa... é opcional, viu? Ninguém é obrigado. Eu só não queria que o jogo ficasse parado.'));   // a grosseria
+        else {
+          await api.fala('jog', r === 1 ? T('Prefiro viver cada dia.') : T('Boa! Vou usar.'));
+          await api.fala('herick', r === 1 ? T('Perfeito também! A cidade continua toda aqui para você. O atalho fica na cama, se um dia bater a pressa.') : T('É para isso mesmo. E continua opcional, como todo anúncio daqui.'));
+        }
+        await api.fala('herick', T('Bom jogo no Brasileirão B. Eu vou torcer daqui!'));
+        Dialogo.esconder();
+        andarAte(x0 + sx * 4, 5000);                                      // ele volta por onde veio; a tela fecha com ele indo embora
+        await api.esperar(1300); await api.preto(true, 350);
+      } catch (e) { console.error(e); }
+      api.camCena(null); removerHerick(H); M.Hb = null;
+      const s2 = S();
+      if (s2 && s2.falantesExtra) { if (antes) s2.falantesExtra.herick = antes; else delete s2.falantesExtra.herick; }
+      for (const o of escondidos) { if (o.m && o.m.raiz) o.m.raiz.visible = true; if (o.blob) o.blob.visible = true; }
+      try { api.gravar(s.dados.ponto || 'chegada'); } catch (e) { /* nada */ }
+      try { await api.preto(false, 350); } catch (e) { /* nada */ }
+      if (s2 && s2.ativo && s2.modo === 'cena') api.liberar();
+    }
+
     function tick(dt) {
       const s = S(); if (!s) return;
+      if (M.Hb) tickHerick(M.Hb, dt);                                      // (8.0.39) o Herick da cena do Brasileirão B
+      if (!M.cenaB && !s.dentro && s.modo === 'livre' && s.dados && s.dados.pro && !s.dados.pro.puloB && naSerieB()) { M.esperaB = (M.esperaB || 0) + dt; if (M.esperaB > 1.4) cenaSerieB(); } else if (!M.cenaB) M.esperaB = 0;   // (8.0.39) um instante depois de ele sair do prédio (outra cena que comece antes tem a vez)
       if (!s.dentro) {
         tickHerickCaminho(dt);                                            // (6.6.5) indo para o cinema / voltando para casa
         if (querHerickRua() && !M.Hfora) criarHerickRua();

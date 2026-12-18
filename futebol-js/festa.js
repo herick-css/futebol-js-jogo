@@ -7,6 +7,10 @@
    - gala(o): a noite de premiação. Palco, telão, holofotes. A apresentadora chama cada prêmio, o ganhador (de terno, ou de vestido
      se for uma jogadora) atravessa o palco, recebe o troféu na mão e levanta. Prêmios: bola de ouro (artilheiro), chuteira de ouro
      (líder de assistências) e o jogadorzinho de ouro (melhor jogador). nivel 'serieb' = troféus maiores, de base de mármore.
+   - (8.0.39, pedido do Herick) A COPA DO MUNDO (trofeu 'mundo'): a taça parecida com a de verdade (dourada, o globo em cima, os dois
+     braços em espiral, as duas faixas verdes na base) e a festa própria: "CAMPEÃO DO MUNDO!" nos fogos, o palco da premiação (o painel
+     azul e dourado, as torres de luz, o tapete), a medalha de ouro no peito de todos, o papel dourado, um plano a mais do alto e a
+     faixa "CAMPEÕES DO MUNDO" na foto final. Desempenho: o palco é 1 malha e 1 plano; as medalhas, 1 malha por jogador.
    - Troféus de time: 'varzea' (taça simples de madeira e dourado), 'estadual' (prata), 'regional' (dourado com estrela) e 'serieb'
      (a taça grande de prata e ouro, base de mármore e fitas nas cores do campeão).
    - Quem chama monta a tela antes (sairParaPartida) e desmonta depois (voltarDaPartida); a cena termina com a tela preta.
@@ -16,7 +20,7 @@
 (() => {
   'use strict';
   const COR = { ouro: 0xe8b830, ouro2: 0xc8941c, ouro3: 0xffe07a, prata: 0xd4d8e0, prata2: 0x9ea4ae, madeira: 0x5a3a22, preto: 0x1c1c22,
-    marmore: 0x2a2a32, marmore2: 0x46464f, branco: 0xf4f4f0, vinho: 0x7a1f3d };
+    marmore: 0x2a2a32, marmore2: 0x46464f, branco: 0xf4f4f0, vinho: 0x7a1f3d, verde: 0x1f8a4a, verde2: 0x35b86a };
   const hexN = (c) => (typeof c === 'number' ? c : parseInt(String(c).slice(1), 16));
   const lerp2 = (a, b, k) => a + (b - a) * k;
   const suave = (k) => k * k * (3 - 2 * k);
@@ -72,6 +76,22 @@
       L.caixa(0.04, 0.05, 0.04, COR.ouro2, 0, 0.74, 0);                          // a estrela em cima (em pé, de frente)
       for (const [y, w] of [[0.84, 0.03], [0.82, 0.07], [0.8, 0.12], [0.78, 0.08], [0.76, 0.05]]) L.caixa(0.02, 0.02, w, COR.ouro3, 0, y, 0);
       base = 0.14; baseH = 0.13;
+    } else if (tipo === 'mundo') {                                               // (8.0.39, pedido do Herick) a taça da Copa do Mundo, parecida com a de verdade: sem alças nem bojo,
+      //   toda dourada, a base redonda com DUAS FAIXAS VERDES, o corpo que afina na cintura e sobe em espiral (os dois braços) e o GLOBO em cima
+      L.caixa(0.21, 0.03, 0.21, COR.ouro2, 0, 0.015, 0); L.caixa(0.2, 0.03, 0.2, COR.verde, 0, 0.045, 0); L.caixa(0.2, 0.006, 0.2, COR.verde2, 0, 0.061, 0);
+      L.caixa(0.19, 0.02, 0.19, COR.ouro, 0, 0.074, 0); L.caixa(0.18, 0.03, 0.18, COR.verde, 0, 0.099, 0); L.caixa(0.18, 0.006, 0.18, COR.verde2, 0, 0.115, 0);
+      L.caixa(0.17, 0.02, 0.17, COR.ouro3, 0, 0.128, 0);
+      L.caixa(0.15, 0.05, 0.15, COR.ouro, 0, 0.163, 0); L.caixa(0.12, 0.05, 0.12, COR.ouro, 0, 0.213, 0); L.caixa(0.1, 0.06, 0.1, COR.ouro2, 0, 0.268, 0);   // a cintura
+      L.caixa(0.12, 0.05, 0.12, COR.ouro, 0, 0.323, 0); L.caixa(0.15, 0.05, 0.15, COR.ouro, 0, 0.373, 0); L.caixa(0.17, 0.035, 0.17, COR.ouro2, 0, 0.415, 0);
+      for (let i = 0; i < 7; i++) {                                              // os dois braços subindo em espiral em volta do corpo
+        const y = 0.15 + i * 0.043, a = i * 0.62, r = 0.075 - Math.sin(i / 6 * Math.PI) * 0.022;
+        for (const sd of [0, Math.PI]) L.caixa(0.032, 0.05, 0.032, COR.ouro3, Math.cos(a + sd) * r, y, Math.sin(a + sd) * r);
+      }
+      for (const sd of [-1, 1]) { L.caixa(0.05, 0.07, 0.035, COR.ouro3, 0, 0.455, sd * 0.086); L.caixa(0.035, 0.07, 0.05, COR.ouro3, sd * 0.086, 0.455, 0); }   // as mãos abertas em volta do globo
+      L.caixa(0.1, 0.03, 0.1, COR.ouro, 0, 0.447, 0); L.caixa(0.15, 0.035, 0.15, COR.ouro, 0, 0.479, 0); L.caixa(0.17, 0.05, 0.17, COR.ouro, 0, 0.521, 0);   // o globo (em degraus)
+      L.caixa(0.15, 0.035, 0.15, COR.ouro, 0, 0.563, 0); L.caixa(0.1, 0.03, 0.1, COR.ouro2, 0, 0.595, 0);
+      L.caixa(0.174, 0.03, 0.07, COR.ouro3, 0, 0.53, 0.03); L.caixa(0.07, 0.035, 0.174, COR.ouro3, -0.02, 0.5, 0); L.caixa(0.154, 0.02, 0.05, COR.ouro3, 0, 0.565, -0.03);   // os continentes em relevo
+      base = 0.105; baseH = 0.13;
     } else if (tipo === 'serieb') {
       L.caixa(0.28, 0.09, 0.28, COR.marmore, 0, 0.045, 0); L.caixa(0.285, 0.016, 0.285, COR.ouro, 0, 0.09, 0);
       L.caixa(0.006, 0.04, 0.14, COR.ouro3, 0.141, 0.045, 0);
@@ -311,7 +331,7 @@
   //   o: { cfg (a partida da final, para montar o campo), lado (+1: a torcida/arquibancada está em z > 0; −1: em z < 0),
   //        uni (uniforme do motor), jogadores: [{ ...aparência, numero, nomeCamisa, voce }], trofeu, cores, io: { preto, esperar } }
   async function campeao(o) {
-    const io = o.io, s = o.lado || 1, L = [], extras = [];
+    const io = o.io, s = o.lado || 1, L = [], extras = [], mundo = o.trofeu === 'mundo' || !!o.mundial;   // (8.0.39) a festa própria da Copa do Mundo
     // (7.6.11) SEM APITO NA FESTA: o kickoff() apitava a saída de bola (e a cena 1 apitava de novo) — as cenas vêm uma depois da outra,
     //   sem juiz. __semApito guarda o apito da saída como "pendente" e ele é descartado aqui.
     const semApitoAntes = window.__semApito; window.__semApito = true;
@@ -321,6 +341,9 @@
     const lista = o.jogadores.slice(), iv = Math.max(0, lista.findIndex((j) => j.voce)), voce = jogador(L, o.uni, lista[iv]);
     const outros = lista.filter((j, i) => i !== iv).map((j) => jogador(L, o.uni, j));
     const T = trofeu(o.trofeu, o.cores);
+    // (8.0.39) Copa do Mundo: a medalha de ouro no peito de cada um (a fita verde e amarela e o disco), posta na cerimônia do palco
+    const medalhas = [];
+    if (mundo) for (const A of [voce].concat(outros)) { const D = new Lote(); D.caixa(0.012, 0.2, 0.03, COR.verde2, 0.168, 1.22, -0.012); D.caixa(0.012, 0.2, 0.03, COR.ouro3, 0.168, 1.22, 0.018); D.caixa(0.016, 0.07, 0.07, COR.ouro, 0.172, 1.09, 0); D.caixa(0.018, 0.035, 0.035, COR.ouro3, 0.174, 1.09, 0); const md = D.malha(MAT_CORES); md.visible = false; A.m.corpo.add(md); medalhas.push(md); }
     const meus = new Set(L.map((A) => A.m));
     let plano = null, t0 = performance.now(), conf = null;
     const quadro = (rdt) => {
@@ -339,7 +362,7 @@
       // 0) (7.4.0) jogo grande num estádio do Brasileirão A: o estádio por fora com a queima de fogos
       if (o.cfg && o.cfg.fogos && window.EstadiosA && typeof ESTADIO_A !== 'undefined' && ESTADIO_A) {
         await io.preto(false, 500);
-        await window.EstadiosA.cena({ fogos: true, dur: 6.5, texto: window.T('É CAMPEÃO!') });   // (aqui dentro o T é o troféu: a tradução é a do jogo, window.T)
+        await window.EstadiosA.cena({ fogos: true, dur: mundo ? 8 : 6.5, texto: window.T(mundo ? 'CAMPEÃO DO MUNDO!' : 'É CAMPEÃO!') });   // (aqui dentro o T é o troféu: a tradução é a do jogo, window.T)
         await io.preto(true, 450);
       }
       // 1) comemorando em roda, pulando (câmera baixa girando)
@@ -361,9 +384,29 @@
       await io.preto(true, 450);
       // 4) se arrumando atrás do troféu (o pedestal, o organizador de terno)
       for (const A of outros) A.circulo = null;
-      const ped = new Lote(); ped.caixa(0.5, 0.95, 0.5, 0x2a3f66, 0, 0.475, 0); ped.caixa(0.56, 0.05, 0.56, 0xf4f4f0, 0, 0.97, 0); ped.caixa(0.52, 0.12, 0.003, 0xf2c230, 0, 0.75, 0.252);
+      const ped = new Lote();
+      if (mundo) { ped.caixa(0.5, 0.95, 0.5, 0xf4f4f0, 0, 0.475, 0); ped.caixa(0.56, 0.05, 0.56, 0xf2c230, 0, 0.97, 0); ped.caixa(0.52, 0.06, 0.52, COR.verde, 0, 0.82, 0); ped.caixa(0.52, 0.06, 0.52, COR.verde, 0, 0.7, 0); ped.caixa(0.6, 0.06, 0.6, 0xf2c230, 0, 0.03, 0); }   // o pedestal branco e dourado, com as duas faixas verdes da taça
+      else { ped.caixa(0.5, 0.95, 0.5, 0x2a3f66, 0, 0.475, 0); ped.caixa(0.56, 0.05, 0.56, 0xf4f4f0, 0, 0.97, 0); ped.caixa(0.52, 0.12, 0.003, 0xf2c230, 0, 0.75, 0.252); }
       const pedestal = ped.malha(MAT_CORES); pedestal.position.set(0, 0, ZC - s * 0.9); pedestal.rotation.y = s > 0 ? 0 : Math.PI; scene.add(pedestal); extras.push(pedestal);
       scene.add(T); T.position.set(0, 1.0, ZC - s * 0.9); T.rotation.set(0, s > 0 ? -Math.PI / 2 : Math.PI / 2, 0);
+      if (mundo) {                                                               // (8.0.39) o PALCO DA PREMIAÇÃO: o painel azul e dourado atrás do time (o escudo da copa e "CAMPEÕES DO MUNDO"),
+        //   as duas torres de luz, o tapete azul com a borda dourada no gramado e as medalhas já no peito
+        const P = new THREE.Group(), zp = ZC + s * 2.6, CM = window.CopaMundo;
+        const tx = texCanvas2(512, 128, (g, w, h) => {
+          const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0a2550'); gr.addColorStop(1, '#06122b'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+          g.fillStyle = '#f2c230'; g.fillRect(0, 0, w, 6); g.fillRect(0, h - 6, w, 6);
+          for (let i = 0; i < 26; i++) { g.fillStyle = i % 2 ? '#fff4c2' : '#f2c230'; g.fillRect(20 + i * 19, 14 + (i % 3) * 3, 2, 2); }
+          try { if (CM) { g.drawImage(CM.logo(96), 16, 16, 96, 96); g.drawImage(CM.logo(96), w - 112, 16, 96, 96); } } catch (e) { /* sem o escudo */ }
+          g.fillStyle = '#fff4c2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "bold 34px 'Silkscreen', 'Courier New', monospace"; g.fillText(window.T('CAMPEÕES DO MUNDO'), w / 2, h / 2 + 2, w - 250);
+        });
+        const painel = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 2.4), new THREE.MeshBasicMaterial({ map: tx })); painel.position.set(0, 1.95, zp); painel.rotation.y = s > 0 ? Math.PI : 0; P.add(painel);
+        const E = new Lote();
+        E.caixa(9.9, 0.16, 0.16, 0xf2c230, 0, 3.23, zp + s * 0.06); E.caixa(9.9, 0.75, 0.14, 0x06122b, 0, 0.375, zp + s * 0.06);   // a moldura de cima e o rodapé
+        for (const sx of [-1, 1]) { E.caixa(0.22, 4.4, 0.22, 0x1c1c22, sx * 5.2, 2.2, zp); E.caixa(0.5, 0.3, 0.3, 0xfff4c2, sx * 5.2, 4.5, zp - s * 0.1); E.caixa(0.6, 0.08, 0.6, 0x1c1c22, sx * 5.2, 0.04, zp); }   // as torres de luz
+        E.caixa(9.2, 0.02, 3.6, 0x0a2550, 0, 0.012, ZC + s * 0.5); E.caixa(9.4, 0.016, 0.1, 0xf2c230, 0, 0.014, ZC - s * 1.3); E.caixa(9.4, 0.016, 0.1, 0xf2c230, 0, 0.014, ZC + s * 2.3);   // o tapete
+        P.add(E.malha(MAT_CORES)); scene.add(P); extras.push(P);
+        for (const md of medalhas) md.visible = true;
+      }
       const org = deTerno(L, Object.assign({ genero: 'M' }, typeof gerarAparencia === 'function' ? gerarAparencia(sementeDe('organizador'), 'M') : {})); meus.add(org.m);
       org.x = 1.15; org.z = ZC - s * 0.9; virar(org, 0, ZC - s * 5); org.pose = 'palmas';
       const fila = [voce].concat(outros), meio = Math.floor(fila.length / 2), ordem = [];
@@ -380,10 +423,14 @@
       voce.rota = [[0, ZC - s * 0.45]]; voce.vel = 1.2; await io.esperar(700); voce.rota = null; voce.olha = Math.atan2(-s, 0);
       pegaDuasMaos(voce, T); voce.pose = 'levanta'; pedestal.visible = false;   // o troféu saiu do pedestal
       for (const A of outros) A.pose = 'pula'; org.pose = 'palmas';
-      conf = confete(260, 0, ZC, o.cores); extras.push(conf); torcida();
+      conf = confete(mundo ? 420 : 260, 0, ZC, mundo ? ['#f2c230', '#fff4c2', '#f2c230', '#f4f4f0', '#c8941c'] : o.cores); extras.push(conf); torcida();   // (8.0.39) na Copa do Mundo o papel é dourado e branco
       if (o.cfg && o.cfg.fogos && window.EstadiosA && typeof ESTADIO_A !== 'undefined' && ESTADIO_A) try { window.EstadiosA.fogos({ dur: 9, ritmo: 2.4 }); } catch (e) { /* sem fogos */ }   // (7.4.0) fogos em cima do estádio
       corta({ p: [0.6, 0.55, ZC - s * 4.6], p2: [0.2, 0.8, ZC - s * 3.4], t: [0, 1.6, ZC], dur: 4.2 });
       await io.esperar(4300);
+      if (mundo) {                                                               // (8.0.39) mais um plano: de longe e do alto, o time inteiro, o painel e a chuva dourada
+        corta({ p: [-4.6, 3.4, ZC - s * 9.5], p2: [3.2, 2.6, ZC - s * 8.2], t: [0, 1.5, ZC + s * 0.6], dur: 4.6 }); torcida();
+        await io.esperar(4500);
+      }
       await io.preto(true, 450);
       // 6) a volta olímpica com o troféu, todo mundo acenando para a torcida
       scene.remove(pedestal); scene.remove(conf); org.m.raiz.visible = false; meus.delete(org.m);
@@ -398,6 +445,10 @@
       const sent = fila.slice(1); sent.splice(Math.floor(sent.length / 2), 0, voce);
       sent.forEach((A, k) => { const c = k - (sent.length - 1) / 2; A.rota = null; A.circulo = null; A.x = c * 0.82; A.z = ZC + s * (0.4 + Math.abs(c) * 0.12); A.pose = 'sentado'; A.olha = Math.atan2(-s, 0); A.yaw = A.olha; });
       T.position.set(0, 0, ZC - s * 0.95);
+      if (mundo) {                                                               // (8.0.39) a foto oficial: a faixa "CAMPEÕES DO MUNDO" no gramado, na frente do time
+        const tf = texCanvas2(512, 64, (g, w, h) => { g.fillStyle = '#0a2550'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2c230'; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5); g.fillStyle = '#fff4c2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "bold 30px 'Silkscreen', 'Courier New', monospace"; g.fillText(window.T('CAMPEÕES DO MUNDO'), w / 2, h / 2 + 1, w - 30); });
+        for (const sx of [-1, 1]) { const fx = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.5), new THREE.MeshBasicMaterial({ map: tf, side: THREE.DoubleSide })); fx.position.set(sx * 2.15, 0.27, ZC - s * 1.05); fx.rotation.y = s > 0 ? Math.PI : 0; fx.rotation.x = s > 0 ? 0.25 : -0.25; scene.add(fx); extras.push(fx); }
+      }
       corta({ p: [0.3, 1.0, ZC - s * 4.2], p2: [0, 1.15, ZC - s * 4.9], t: [0, 0.45, ZC], dur: 4.5 });
       await io.preto(false, 600); await io.esperar(4300);
       await io.preto(true, 700);
@@ -734,6 +785,10 @@
   };
   if (typeof I18N !== 'undefined') for (const k of Object.keys(TRAD)) if (!I18N[k]) I18N[k] = TRAD[k];
 
+
+  // (8.0.39) os textos da festa da Copa do Mundo
+  { const TR = { 'CAMPEÃO DO MUNDO!': ['WORLD CHAMPIONS!', '¡CAMPEÓN DEL MUNDO!', 'CAMPIONI DEL MONDO!', 'CHAMPIONS DU MONDE !'], 'CAMPEÕES DO MUNDO': ['WORLD CHAMPIONS', 'CAMPEONES DEL MUNDO', 'CAMPIONI DEL MONDO', 'CHAMPIONS DU MONDE'] };
+    if (typeof I18N !== 'undefined') for (const k of Object.keys(TR)) if (!I18N[k]) I18N[k] = TR[k]; }
 
   window.FutebolJS.registrarFase({ id: 'festa', nome: 'Festas e prêmios', nucleoMinimo: '7.1.1', iniciar: async () => {}, campeao, gala, trofeu, premio,
     _fns: { poseAtor, pegaDuasMaos, pegaUmaMao, deTerno, jogador, montarPalco, maoNoCorpo, confete, novoAtor, pintarCoxas, cameraPlano, esconderHudPartida, esconderJogo, descartar, soltar } });   // (8.0.25) a apresentação do jogador (apresentacao.js) usa os mesmos bonecos

@@ -1,5 +1,7 @@
 /* =====================================================================================================================
    serieb.js — A PENEIRA E A CARREIRA PROFISSIONAL NA SÉRIE B (módulo da cidade, como a varzea.js).
+   - (8.0.39, pedido do Herick) O PULO PARA O DIA DO JOGO NA CIDADEZINHA (dados.puloB: info e fazer, usados pela cama do fase2.js; o
+     que salva: pro.puloB = a conversa com o Herick já aconteceu). Ver "O PULO PARA O DIA DO JOGO NA CIDADEZINHA" no fim do arquivo.
    - (8.0.32, pedidos do Herick) A PARTIDA DO DIA: a abertura do livre.js no modo história (aberturaHistoria: o estádio, o vestiário
      com você, a torcida, a entrada, o hino e o extra, SEM o ônibus: você já chegou sozinho); a dificuldade pelas estrelas dos dois
      (difPorEstrelas); o livre.js baixa enquanto ele chega (prepararLeve, só os times); trocou o uniforme no enfrentamento: a partida é
@@ -2702,8 +2704,8 @@
     }
     // ---- A FESTA: o título no gramado (copas e Brasileirão B) e a noite dos prêmios do Brasileirão B
     const vozJog = () => (typeof PERSONAGEM !== 'undefined' && typeof PERSONAGEM.voz === 'number' ? PERSONAGEM.voz : 2);
-    function jogadoresDaFesta() {                                       // os 11 do nosso time, com o jogador no lugar do titular da posição dele
-      const t = TIME_DE[pro().clube], E = elencoB(t).slice(0, 11), pos = posJ(), meu = numJ();
+    function jogadoresDaFesta(k, num) {                                 // os 11 do nosso time, com o jogador no lugar do titular da posição dele · (8.0.39) k e num: a seleção (a festa da Copa do Mundo)
+      const t = TIME_DE[k || pro().clube], E = elencoB(t).slice(0, 11), pos = posJ(), meu = num || numJ();
       let iu = E.findIndex((j) => j.pos === pos); if (iu < 0) iu = E.length - 1;
       const livres = [2, 3, 4, 5, 6, 7, 8, 10, 11, 9, 14, 15].filter((n) => n !== meu);
       return E.map((j, i) => (i === iu ? Object.assign({}, api.aparenciaNaPartida(), { numero: meu, nomeCamisa: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || '', voce: true, gk: j.pos === 'GK' })
@@ -2714,6 +2716,27 @@
         const F = await Fases.carregar('festa'), t = TIME_DE[pro().clube], tm = timeMotor(t);
         await F.campeao({ cfg, lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(), trofeu, cores: [t.uni[0], t.uni[1]], io: { preto: api.preto, esperar: api.esperar } });
       } catch (e) { console.error('[Brasileirão B] festa do título:', e); }
+    }
+    // (8.0.39, pedido do Herick) A COPA DO MUNDO NO MODO HISTÓRIA: a abertura do livre.js com o tema da Copa (copaMundo.js: a vinheta, o
+    //   hino e o pano do círculo central) antes de cada jogo da Copa, e a festa própria (festa.js, trofeu 'mundo': a taça, o palco, as
+    //   medalhas) quando a seleção dele ganha a final jogando. Qualquer erro: o jeito de antes (o jogo começa direto; sem festa).
+    async function aberturaSelecao(cfg, o) {
+      const LV = await Fases.carregar('livre'); if (!LV || !LV._t || typeof LV._t.abertura !== 'function') return false;
+      if (LV._t.prepararLeve || LV._t.preparar) await (LV._t.prepararLeve || LV._t.preparar)();
+      if (LV._t.prepararMundial) await LV._t.prepararMundial();
+      const u = cfg.usuario || {};
+      const J = { a: o.nosso, b: o.adv, casa: !!o.casa, comp: cfg.competicao, campo: typeof cfg.campo === 'string' ? cfg.campo : 'oficial', cfg: { abertura: 'completa' }, tema: 'mundial', mundial: true, info: o.fase || '',
+        fogos: !!cfg.fogos, semOnibus: true, S: null, voce: Object.assign({}, u.aparencia || {}, { nome: u.nome, pos: u.posicao, numero: u.numero }) };
+      await LV._t.preto(true, 0); await api.preto(false, 0);           // a tela preta passa para a do livre.js (é ela que a abertura abre e fecha)
+      try { await LV._t.abertura(J, cfg); } catch (e) { try { await LV._t.preto(false, 300); } catch (e2) { /* nada */ } throw e; }
+      return true;
+    }
+    async function festaSelecao(k, cfg, num) {                          // a tela já está preta e a partida ainda montada
+      try {
+        const F = await Fases.carregar('festa'), t = TIME_DE[k], tm = timeMotor(t);
+        try { const LV = await Fases.carregar('livre'); if (LV && LV._t && LV._t.prepararMundial) await LV._t.prepararMundial(); } catch (e) { /* o painel fica sem o escudo */ }
+        await F.campeao({ cfg: Object.assign({}, cfg, { fogos: true, horario: 'noite', clima: 'seco' }), lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(k, num), trofeu: 'mundo', mundial: true, cores: [t.uni[0], t.uni[1]], io: { preto: api.preto, esperar: api.esperar } });
+      } catch (e) { console.error('[Seleção] festa da Copa do Mundo:', e); }
     }
     function premiosDaFesta(T0) {
       const P = premiosSerieB(T0, garantirLiga(T0).divNosso), out = [];
@@ -3952,8 +3975,9 @@
       return res;
     }
     // ---- (8.0.33, pedido do Herick) A PARTIDA DA SELEÇÃO (selecao.js chama): o mesmo motor da partida do dia, com as duas seleções,
-    //   no estádio que o selecao.js escolher (a casa de uma delas ou o do país-sede do torneio). PROVISÓRIO: sem a tela de enfrentamento,
-    //   sem a abertura e sem a imprensa do jogo (a entrevista da seleção é a da convocação). o = { nosso, adv, casa, modelo, h, comp, fase,
+    //   no estádio que o selecao.js escolher (a casa de uma delas ou o do país-sede do torneio). PROVISÓRIO: sem a tela de enfrentamento
+    //   e sem a imprensa do jogo (a entrevista da seleção é a da convocação). (8.0.39) Na COPA DO MUNDO (o.mundial): com a abertura
+    //   própria (aberturaSelecao) e, ganhando a final, a festa com a taça (festaSelecao). o = { nosso, adv, casa, modelo, h, comp, fase,
     //   mata, final, fogos, num }. Devolve o resultado do motor (placar do ponto de vista da seleção dele) ou null.
     async function partidaSelecao(o) {
       if (M.cena) return null;
@@ -3966,11 +3990,16 @@
           competicao: { tipo: o.mata ? 'copa' : 'liga', nome: o.comp || T('Seleção'), rodada: 0, fase: o.fase || '', mataMata: !!o.mata, jogo: 'unico', placarIda: null },
           dificuldade: difPorEstrelas(null, o.nosso, o.adv), difEstrelas: true, clima: 'seco', gramado: 'baixo', horario, duracao: DUR_JOGO, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };
         await api.preto(true, 500); api.sairParaPartida();
+        if (o.devFesta) { await festaSelecao(o.nosso, cfg, o.num); return null; }   // (8.0.39) testes: direto para a festa da Copa do Mundo (metro.devFestaMundo)
         try { showToast(o.comp + (o.fase ? ' · ' + o.fase : '')); } catch (e) { /* nada */ }
-        r = await Historia.partida({ cfg, aviso: '', aoPronto: async () => api.preto(false, 500) }).catch((e) => { console.error(e); try { Historia.abortar(); } catch (e2) { /* nada */ } return null; });
+        r = await Historia.partida({ cfg, aviso: '', aoPronto: async () => {
+          if (o.mundial) { let ok = false; try { ok = await aberturaSelecao(cfg, o); } catch (e) { console.warn('[Seleção] abertura da Copa do Mundo:', e); } if (ok) return; }   // (8.0.39) a abertura própria da Copa do Mundo
+          return api.preto(false, 500);
+        } }).catch((e) => { console.error(e); try { Historia.abortar(); } catch (e2) { /* nada */ } return null; });
         await api.preto(true, 600);
         try { Historia.confirmarResultado(); } catch (e) { /* nada */ }
         limparHudPartida();
+        if (o.mundial && o.final && r && r.placar && (r.placar[0] > r.placar[1] || (r.placar[0] === r.placar[1] && r.penaltis && r.penaltis[0] > r.penaltis[1]))) await festaSelecao(o.nosso, cfg, o.num);   // (8.0.39) campeão do mundo: a festa com a taça
         if (r) try { if (api.evoluirPartida) api.evoluirPartida(r); } catch (e) { console.warn('[Seleção] evolução:', e); }
       } catch (e) { console.error('[Seleção] partida:', e); try { Historia.abortar(); } catch (e2) { /* nada */ } }
       finally { try { api.voltarDaPartida(); } catch (e) { /* nada */ } clearInterval(trava); M.cena = false; const d = dados(); d.hora = Math.max(d.hora, (o.h || 20) + 2.2); gravar(); }
@@ -4018,7 +4047,7 @@
       fecharHabitos: () => { if (!contratado()) return null; const n0 = M.filaMsg.length; try { avaliarHabitos(); } catch (e) { console.warn('[Brasileirão] hábitos:', e); } for (let i = M.filaMsg.length - 1; i >= n0; i--) if (M.filaMsg[i][0] === 'habitos') M.filaMsg.splice(i, 1); const P = pro(); return P.conf == null ? CONF0 : P.conf; },
       // (8.0.15) um fã reconheceu o jogador num lugar da cidade grande (fasMetro.js): +1 atendeu com carinho, -1 dispensou
       popFa: (sinal) => { if (!contratado()) return; const P = pro(); popularidade.somar(P.clube, Math.round((sinal > 0 ? 1 : -1) * POP_REGRAS.autografo * popularidade.escala(P.clube) * 100) / 100, sinal > 0 ? 'fã na cidade com carinho' : 'fã na cidade dispensado'); },
-      info: infoMetro, mundo: () => MUg, chaveCidade: (k) => (MUg ? MUg.chaveCidade(k) : 'clube|' + k), tv: tvApi,   /* (8.0.29) o registro das cidades para a mudança */ jogarHoje, chegadaHoje, devCarreira, subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
+      info: infoMetro, mundo: () => MUg, chaveCidade: (k) => (MUg ? MUg.chaveCidade(k) : 'clube|' + k), tv: tvApi,   /* (8.0.29) o registro das cidades para a mudança */ jogarHoje, chegadaHoje, devCarreira, devFestaMundo: (o) => partidaSelecao(Object.assign({ nosso: 'sel_bra', adv: 'sel_arg', casa: true, modelo: '', h: 20, comp: T('Copa do Mundo'), fase: T('Final'), mata: true, final: true, fogos: true, mundial: true, devFesta: true }, o || {})), subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
     // (8.0.29) O MUNDO (mundo.js, baixado antes pelo cidade.js): as ligas de fora, as continentais e o registro das cidades
     try {
       if (window.MundoFJS) MUg = window.MundoFJS.criar({ TIME_DE, LISTA: { ES: TIMES_ES, EN: TIMES_EN, FR: TIMES_FR, DE: TIMES_DE, IT: TIMES_IT, AR: TIMES_AR, CL: TIMES_CL, BO: TIMES_BO, CO: TIMES_CO }, divPadrao,
@@ -4605,6 +4634,54 @@
   if (typeof FEM_TRAD !== 'undefined') for (const k of Object.keys(FEM)) if (!FEM_TRAD[k]) FEM_TRAD[k] = FEM[k];
 
 
+  // ================================================================ (8.0.39, pedido do Herick) O PULO PARA O DIA DO JOGO NA CIDADEZINHA
+  //   No Brasileirão B o jogador ainda mora na cidadezinha (o clube só paga a mudança no Brasileirão A). Para o jogo não ficar lento,
+  //   a CAMA do quarto (fase2.js) oferece um anúncio opcional que pula direto para o dia do próximo jogo, com a mesma ideia do mapa da
+  //   cidade grande (metropole.js: irParaJogo): 30 s = em todos os dias pulados ele comeu bem e dormiu cedo; 1 min = também treinou.
+  //   O treino do anúncio só mexe na CONFIANÇA DO TÉCNICO (as habilidades não sobem). A opção aparece depois da conversa com o Herick
+  //   (cinema.js: a cena do primeiro dia de Brasileirão B, que marca pro.puloB).
+  //   Tudo aqui trabalha direto no save (c = historia.cidade), porque o quarto não tem a carreira montada:
+  //     puloB.info(c)  → null ou { dia, h, n (dias pulados), adv (o nome do adversário) }
+  //     puloB.fazer(c, treinou) → avalia os hábitos dos dias pulados (a confiança anda aqui mesmo, sem mensagem no celular), acerta o
+  //       dia, a hora de acordar, o sono, a fome e o que a cidade confere a cada dia (diaProc), e devolve { pulados, conf, adv }.
+  function puloInfo(c) {
+    const P = c && c.pro; if (!P || P.etapa !== 'contratado' || !P.temporada || !P.puloB) return null;
+    const T0 = P.temporada; if (T0.pais && T0.pais !== 'BR') return null;
+    if (c.metro && c.metro.ativa) return null;                          // quem mora na cidade grande pula pelo mapa de lá
+    let v = null, jn = null;
+    try {
+      if (garantirLiga(T0).divNosso === 'A') return null;
+      for (let i = T0.fechadas | 0; i < T0.vagas.length; i++) { const x = T0.vagas[i]; if (x.feito) continue; const j = jogoNosso(T0, x); if (j) { v = x; jn = j; break; } }
+    } catch (e) { return null; }
+    const dia = c.dia | 0; if (!v || v.dia <= dia || v.dia - dia > 90) return null;
+    const adv = jn.c === P.clube ? jn.f : jn.c;
+    return { dia: v.dia, h: v.h, n: v.dia - dia, adv: TIME_DE[adv] ? TIME_DE[adv].nome : String(adv) };
+  }
+  function puloFazer(c, treinou) {
+    const I = puloInfo(c); if (!I) return null;
+    const P = c.pro, dia0 = c.dia | 0, H = (P.hab = P.hab || {});
+    const janela = (d) => { try { const m = Calendario.data(c, d).mes; return m === 6 || m === 12; } catch (e) { return false; } };
+    const habDia = (d) => d > (P.contratoDia | 0) && [0, 2, 4, 6].includes(semanaDe(d)) && !janela(d);   // a mesma regra do diaDeHabito
+    const conf = (n, d) => {                                             // a mesma conta do mudarConf
+      const c0 = P.conf == null ? CONF0 : P.conf, c1 = clampN(c0 + n, 0, 100);
+      P.conf = c1; (P.confLog = P.confLog || []).push([d, n, 'habitos']); if (P.confLog.length > 40) P.confLog.shift();
+      if (c0 < 50 && c1 >= 50) P.chance = true; if (c1 >= 100) P.cap100 = true;
+    };
+    if (P.habAval == null) P.habAval = P.contratoDia | 0;
+    for (let d = P.habAval + 1; d < dia0; d++) if (habDia(d)) {           // os dias de antes que ainda esperavam o sono (o que o avaliarHabitos faria)
+      const h = H[d] || { t: 0, c: 0 }, sn = c.sono && c.sono.dia === d + 1 && c.sono.ok;
+      conf((h.t ? 1 : -1) + (h.c ? 1 : -1) + (sn ? 1 : -1), d);
+    }
+    for (let d = dia0; d < I.dia; d++) if (habDia(d)) conf((treinou || (H[d] && H[d].t) ? 1 : -1) + 2, d);   // os dias pulados: comeu e dormiu cedo; o treino, só no anúncio longo (ou se já tinha treinado hoje)
+    P.habAval = I.dia - 1; for (const k of Object.keys(H)) if (+k < I.dia - 6) delete H[k];
+    c.dia = I.dia; c.hora = Math.max(4, Math.min(6, (I.h || 16) - 3)); c.avisouDormir = false;
+    c.sono = { horas: 8, ok: true, dia: I.dia };
+    c.comeuDia = c.comeuSaudavelDia = I.dia - 1; c.diasSemComer = 0; c.precisaBanho = false;
+    if (treinou) c.ultFisico = c.ativoDia = I.dia - 1;                   // treinou: o destreino não conta nesses dias (mas nada sobe)
+    if (c.diaProc != null) c.diaProc = I.dia;                            // a conta de cada dia (fome, sedentarismo) já foi resolvida aqui: sem castigo nem prêmio em dobro
+    return { pulados: I.dia - dia0, conf: P.conf == null ? CONF0 : P.conf, adv: I.adv };
+  }
+
   window.FutebolJS.registrarFase({ id: 'serieb', nome: 'Brasileirão B', nucleoMinimo: '7.1', iniciar: async () => {}, criar, carta, aceitarOferta, fraseOferta,
-    dados: { _t: { simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, registrarExtras, nomeNovo, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS } });
+    dados: { puloB: { info: puloInfo, fazer: puloFazer }, _t: { simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, registrarExtras, nomeNovo, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS } });
 })();

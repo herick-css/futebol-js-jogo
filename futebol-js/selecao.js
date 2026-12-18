@@ -24,6 +24,7 @@
    - AS ENTREVISTAS (SITS, no imprensa.js por addSits): convocado vai à TV (o estúdio, o evento grande); cortado fala na zona mista.
      As 4 respostas de sempre (humilde, tranquilo, problemático, boçal) mexem nos espectros, na confiança e na popularidade
      (aplicarImprensa do serieb.js).
+   - (8.0.39) Na Copa do Mundo o jogo de verdade tem a abertura e a festa próprias (jogar passa mundial: true para a partida do serieb.js).
    - O QUE SALVA (historia.cidade.pro.selecao): { v, pais, desde, jan: { id: { conv, cena, aviso, lista, jogos, reacao, entrevista } },
      sedes: { ano: chave }, elim: { anoCopa: as eliminatórias }, tor: { ano: { formato, sede, S, fim } }, pool, conv, jogos, gols,
      somaNota, hist (os últimos 40 jogos), titulos, num }.
@@ -330,7 +331,7 @@
         const modelo = tor ? estadioTorneio(tr, J) : SM.estadioDe(J.casa ? nosso : J.adv);
         const compNome = T(SM.NOME_COPA[J.comp]) + (tor ? ' ' + W.ano : '');
         const fase = J.mata ? T(SM.copa.FASES[J.fase]) : J.grupo ? Tf('Grupo {0}', J.grupo) : J.comp === 'elim' ? Tf('Rodada {0}', (J.r | 0) + 1) : '';
-        let r = null; try { r = await C.partida({ nosso, adv: J.adv, casa: J.casa, modelo, h: J.h, comp: compNome, fase, mata: !!J.mata, final: !!J.final, fogos: !!(J.final || J.fase === 'sf'), num: s.num, sede }); } catch (e) { console.warn('[Seleção] partida:', e); }
+        let r = null; try { r = await C.partida({ nosso, adv: J.adv, casa: J.casa, modelo, h: J.h, comp: compNome, fase, mata: !!J.mata, final: !!J.final, fogos: !!(J.final || J.fase === 'sf'), num: s.num, sede, mundial: W.tipo === 'mundial' }); } catch (e) { console.warn('[Seleção] partida:', e); }   // (8.0.39) mundial: a abertura e a festa próprias da Copa do Mundo (serieb.js)
         if (r && r.placar) res = { nos: r.placar[0], eles: r.placar[1], pen: r.penaltis || null, nota: +r.nota || 6, gols: r.gols | 0, ass: (r.estatisticas && r.estatisticas.assist) | 0, comPlayer: true, jogou: true };
       }
       if (!res) res = simularNosso(J, true);

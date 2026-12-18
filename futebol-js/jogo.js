@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.39';
+const VERSAO_JOGO = '8.0.41';
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -3371,6 +3371,30 @@ const Som = (() => {
       const t = ctx.currentTime, kk = clamp(k, 0.2, 1);
       coro(t, [[0, 0.35, 'u'], [4, 0.75, 'u'], [-3, 0.9, 'o']], { base: 188, vozes: 9, ganho: 0.1 * kk, desafina: 45, deslize: 0.22, ataque: 0.1, solta: 0.4 });
       arDaTorcida(t, 1.7, 0.12 * kk, 420, 0.2);
+    },
+    // (8.0.40) O LANCE ÉPICO (hat-trick, poker, 5 gols, 3 assistências, drible perfeito, gol acrobático): um estrondo grave, a fanfarra
+    //   de metais subindo (acorde maior, mais notas quanto maior o feito) e o "UAAAU" do estádio. nivel 1 a 3.
+    epico(nivel = 1) {
+      if (!pronto() || !vaga(3)) return;
+      const t = ctx.currentTime, n = clamp(nivel | 0, 1, 3);
+      tom('sine', 120, 34, t, 0.9, 0.5);                                   // o estrondo
+      estalo(t, 0.5, 'lowpass', 300, 0.35);
+      const notas = n === 1 ? [0, 4, 7] : n === 2 ? [0, 4, 7, 12] : [0, 4, 7, 12, 16];
+      const base = 196, passo = 0.11;
+      const lp = filtro('lowpass', 2600, 0.7), g = ganho(); g.gain.value = 0.11; lp.connect(g); g.connect(bus.efeitos);
+      notas.forEach((semi, i) => {
+        const t0 = t + 0.08 + i * passo, fim = t0 + (i === notas.length - 1 ? 1.3 : passo * 1.4);
+        for (const det of [-6, 6]) {
+          const o = ctx.createOscillator(), ge = ganho();
+          o.type = 'sawtooth'; o.frequency.value = base * Math.pow(2, semi / 12) * Math.pow(2, det / 1200);
+          ge.gain.setValueAtTime(0.0001, t0); ge.gain.exponentialRampToValueAtTime(0.5, t0 + 0.03); ge.gain.setValueAtTime(0.5, fim - 0.12); ge.gain.exponentialRampToValueAtTime(0.0001, fim);
+          o.connect(ge); ge.connect(lp); o.start(t0); o.stop(fim + 0.05);
+        }
+      });
+      if (pesado(2.4)) {
+        coro(t + 0.15, [[0, 0.3, 'u'], [5, 0.9, 'a'], [3, 0.8, 'u']], { base: 196, vozes: 9, ganho: 0.11 + 0.03 * n, desafina: 45, deslize: 0.18, ataque: 0.08, solta: 0.4 });   // "UAAAU!"
+        arDaTorcida(t + 0.1, 1.8, 0.14 + 0.04 * n, 900, 0.15);
+      }
     },
     // PALMAS (depois de um ataque, de uma defesa, no fim do jogo). atraso em segundos.
     palmas(k = 0.5, dur = 2.4, atraso = 0) {
@@ -8007,6 +8031,28 @@ function aiCarry(p, dt) {
       if (Math.random() < ch) { iniciarDribleIA(p, near.p); return dribleIAVel(p, dt); }
     }
   } else if (near.d > 4) p.dribleTentou = null;
+  // (8.0.40) SÓ ELE E O GOLEIRO, perto do gol: nada de cruzar para trás nem rolar para quem vem de trás. Chuta (quanto mais perto,
+  //   mais certo) ou leva direto para o gol, para o lado que o goleiro deixou aberto. Rola para o lado só se o companheiro estiver
+  //   mais perto do gol, mais pelo meio e livre (o passe para o gol vazio). Pedido do Herick.
+  if (!G.kickoffPending && p.role !== 'GK' && p.chutePrep <= 0 && dG < (campoPequeno() ? 15 : 24) && (near.d > 1.6 || (near.p && near.p.role === 'GK'))
+    && ultimoHomem({ team: 1 - p.team, dir: -p.dir, x: p.x }, p, true) && Math.abs(p.z) < HALF_W * 0.7) {
+    p.devolver = null; p.vaiCruzar = false;
+    if (p.think <= 0) {
+      p.think = rand(0.15, 0.3);
+      const k = campoPequeno() ? 0.6 : 1;
+      const chance = dG < 9 * k ? 0.9 : dG < 13 * k ? 0.35 : dG < 18 * k ? 0.12 : 0.04;   // longe ainda: leva mais perto
+      if (Math.random() < chance) { p.chutePrep = p.chutePrepDur = 0.3; p.vaiFintar = false; return { vx: 0, vz: 0 }; }
+      const lado = teamOf(p).find((t) => t !== p && !t.out && t.role !== 'GK' && t.stun <= 0 && Math.abs(goalX - t.x) < Math.abs(goalX - p.x) - 1
+        && Math.abs(t.z) < Math.abs(p.z) && Math.abs(t.z) < GOAL_HALF + 2 && nearestOf(opponentsOf(p), t).d > 3);
+      if (lado && Math.random() < 0.35 && margemPasse(p, planoDePasse(p, lado, 'chao'), lado) > 0.05) { passTo(p, lado, false, 'chao'); return { vx: 0, vz: 0 }; }
+    }
+    const gk = opponentsOf(p).find((t) => t.role === 'GK' && !t.out);
+    const zAlvo = gk ? -Math.sign(gk.z || 1) * GOAL_HALF * 0.35 : 0;
+    const ax = goalX - p.x, az = zAlvo - p.z, al = Math.hypot(ax, az) || 1;
+    corrida(p, 2);
+    const vc = CONFIG.AI_SPEED_BALL * p.speedMul;
+    return { vx: ax / al * vc, vz: az / al * vc };
+  }
   // TABELA: quem tocou para ele saiu correndo para o espaço → devolve DE PRIMEIRA, rasteiro, na frente dele.
   if (p.devolver && p.devolver.q.tabela && G.time < p.devolver.ate && !G.kickoffPending) {
     const q = p.devolver.q, P = planoDePasse(p, q, 'espaco');
@@ -8870,6 +8916,24 @@ function aiCabeceia(p, alvo) {
 }
 
 // Cabeçada ou batida de primeira depois de um cruzamento.
+// (8.0.40) A IA FINALIZA DE PRIMEIRA a bola rasteira (antes só a aérea e o cruzamento rasteiro): recebeu um passe de um companheiro
+//   (seu ou da IA, dos dois times) perto do gol, com a bola vindo de lado ou de trás e o gol na frente → às vezes bate sem dominar.
+//   Sozinho com o goleiro bate mais; marcado bate menos. Pode furar (o mesmo erro do domínio).
+function chuteDePrimeiraIA(p, sp3) {
+  const k = ball.lastKicker;
+  if (!k || k === p || k.team !== p.team || ball.isShot || sp3 < 4 || G.kickoffPending || (G.sp && G.sp.taker === p)) return false;
+  const gx = p.dir * HALF_L, dGol = Math.hypot(gx - p.x, p.z), lim = (campoPequeno() ? 11 : 17) * ESC;
+  if (dGol > lim || Math.abs(p.z) > GOAL_HALF + 9 * ESC_W) return false;
+  const gxN = (gx - p.x) / dGol, gzN = -p.z / dGol, vb = Math.hypot(ball.vx, ball.vz) || 1;
+  if ((ball.vx * gxN + ball.vz * gzN) / vb < -0.45) return false;   // bola vindo de frente (do lado do gol): domina
+  const so = ultimoHomem({ team: 1 - p.team, dir: -p.dir, x: p.x }, p, true);
+  const marcado = nearestOf(opponentsOf(p).filter((o) => o.role !== 'GK'), p).d < 1.6;
+  const ch = (so ? 0.45 : marcado ? 0.12 : 0.28) * (dGol < lim * 0.6 ? 1.3 : 1) * clamp(fh(p, 'finalizacao'), 0.6, 1.4);
+  if (Math.random() > ch) return false;
+  if (Math.random() < erroDominioIA(p, sp3, ball.y, ball.vx, ball.vz) * 0.7) furaoDaIA(p);
+  else finalizacaoDeCruzamento(p, 'pe');
+  return true;
+}
 function finalizacaoDeCruzamento(p, como) {
   const gx = p.dir * HALF_L;
   let { tz, ty } = cantoAereo(p, como === 'cabeca');
@@ -10662,6 +10726,7 @@ function checkBallContacts() {
   if (best) {
     const rr = sorteioChuteForte(best);              // idem no chão
     if (rr === 'passa' || rr === 'impacto') return;
+    if (chuteDePrimeiraIA(best, sp3)) return;       // (8.0.40) passe rasteiro perto do gol: às vezes bate de primeira
     if (sp3 > 6 && Math.random() < erroDominioIA(best, sp3, ball.y, ball.vx, ball.vz)) dominioErradoIA(best, false);   // (8.0.22) domínio: a IA também erra
     else givePossession(best);
   }
@@ -10827,14 +10892,18 @@ function scoreGoal(team, tGol) {
     const tg = ball.userShot && ball.userAereo ? (ball.userAereo === 'cabecada' || ball.userAereo === 'peixinho' ? 'cabeca' : ball.userAereo)
       : ball.penalti ? 'penalti' : ball.faltaDireta ? 'falta' : ball.calcanhar && ball.userShot ? 'calcanhar' : ball.cavadinha ? 'cavadinha' : ball.userShot && (ball.distChute || 0) > 24 * (typeof ESC === 'number' ? ESC : 1) ? 'longe' : 'normal';
     (G.stats.golTipos = G.stats.golTipos || []).push(tg);
-  }
+    G.golEpico = [];                               // (8.0.40) os feitos deste gol (a reação épica e o replay especial)
+    const g = G.stats.gols | 0;
+    if (g >= 3) { const N = nomeDosGols(g); G.golEpico.push([N.t, Tf('{0} gols na partida', g), N.nivel]); }
+    if (tg === 'bicicleta' || tg === 'voleio' || tg === 'calcanhar') G.golEpico.push([T('UAU!'), T(tg === 'bicicleta' ? 'Gol de bicicleta' : tg === 'voleio' ? 'Gol de voleio' : 'Gol de calcanhar'), tg === 'bicicleta' ? 2 : 1]);
+  } else G.golEpico = [];
   ball.userShot = false;
   if (typeof Historia !== 'undefined' && Historia.emTreino()) { G.score[team]--; Historia.golNoTreino(); return; }   // tutorial: gol sem comemoração, replay nem bola no meio
   {                                               // súmula: autor, assistência (ou gol contra)
     const quem = byUser ? user : (G.possession && G.possession.team === team ? G.possession : ball.lastKicker && ball.lastKicker.team === team ? ball.lastKicker : null);
     const passe = quem && G.toqueAnt && G.toqueAnt !== quem && G.toqueAnt.team === team && G.time - G.toqueAntT < 12 ? G.toqueAnt : null;
     const nomeDe = (p) => (p.voce ? CHAVE_VOCE : p.ficha || p.name);
-    if (passe && passe.isUser) G.stats.assist++;
+    if (passe && passe.isUser) { G.stats.assist++; if (G.stats.assist >= 3) G.golEpico.push([Tf('{0} ASSISTÊNCIAS!', G.stats.assist), T('Ninguém serve os companheiros assim'), G.stats.assist >= 4 ? 3 : 2]); }   // (8.0.40)
     if (G.golsLog) G.golsLog.push({ time: team, autor: quem ? nomeDe(quem) : null, contra: !quem, assist: passe ? nomeDe(passe) : null, t: Math.round(G.time), rel: relogioDecorrido() });
     G.golInfoPend = { team, autor: quem, assist: passe };   // (7.6.6) a cena depois do gol mostra os números dele
   }
@@ -10852,7 +10921,8 @@ function scoreGoal(team, tGol) {
     p.lamento = r < 0.5 ? 'cintura' : r < 0.8 ? 'sentado' : 'deitado';
     p.lamentoK = 0; p.lamentoAtraso = rand(0.3, 1.4);   // cada um reage num tempo
   }
-  showBanner(team === 0 ? (byUser ? 'GOL SEU!' : 'GOL!') : 'GOL DELES', team);
+  if (G.golEpico.length) for (const e of G.golEpico) Epico.mostrar(e[0], e[1], e[2]);   // (8.0.40) o feito no lugar do "GOL SEU!"
+  else showBanner(team === 0 ? (byUser ? 'GOL SEU!' : 'GOL!') : 'GOL DELES', team);
   hideKickUI();
   if (byUser) {
     // Gol SEU: até 10 s com o jogador na mão para comemorar.
@@ -12737,6 +12807,7 @@ function startKick(kind) {
     semLimite: !!user.setPiece || !!user.throwIn || goleiro,   // bola parada (falta, escanteio, lateral) e goleiro com a bola: sem relógio
     yawRef: cam.yaw,                               // a mira usa a câmera do começo (a câmera gira depois)
     windup: 0,                                     // 0→1: preparação do chute em câmera lenta
+    vIni: Math.hypot(user.vx, user.vz), angIni: user.angle,   // (8.0.40) o calcanhar: a velocidade e a frente do corpo de QUANDO a mira começou (na mira ele vai parando)
   };
   G.kick.alto = lancar || (kind === 'pass' && !!(G.sp && G.sp.kind === 'escanteio'));   // escanteio: PASSAR é cruzar
   { const lim = limitarMiraBolaParada(G.kick.dirX, G.kick.dirZ); G.kick.dirX = lim.x; G.kick.dirZ = lim.z; }   // (7.5.11) nunca começa apontando para fora
@@ -13040,7 +13111,9 @@ function executeUserKick() {
   // (8.0.32, pedido do Herick) DE CALCANHAR: mirou para TRÁS (mais de ~125° da frente do corpo) com a bola no pé, em jogo corrido. O corpo
   //   não vira: ele toca de calcanhar (a perna vai para trás e o joelho dobra, calcT). Sai mais fraco e um pouco menos preciso. Só correndo
 //   (mais de 2 m/s): parado, ele vira o corpo e bate normal, como antes.
-  const calc = Math.abs(wrapAngle(ang0 - u.angle)) > 2.18 && Math.hypot(u.vx, u.vz) > 2.0 && G.possession === u && !u.bolaFixa && !u.setPiece && !u.throwIn && !maosGK && !k.primeira && !k.faltaMira && !k.cobranca && !k.alto;
+  const angCorpo = k.angIni != null ? k.angIni : u.angle;   // (8.0.40) era a velocidade do fim da mira: na câmera lenta da mira o jogador vai parando e o calcanhar nunca saía
+  const calc = Math.abs(wrapAngle(ang0 - angCorpo)) > 2.18 && Math.max(Math.hypot(u.vx, u.vz), k.vIni || 0) > 1.2 && G.possession === u && !u.bolaFixa && !u.setPiece && !u.throwIn && !maosGK && !k.primeira && !k.faltaMira && !k.cobranca && !k.alto;
+  if (calc) u.angle = angCorpo;                    // (8.0.40) de calcanhar o corpo continua de frente para onde ele corria
   if (k.faltaMira) { chuteDeFaltaMira(k, u); fim(); if (G.faltaCine) faltaCineChutou(); return; }   // (7.5.11) a falta da mira pontilhada; (7.6.10) a cena segue a bola
   // ---- (7.4.17) CRUZAMENTO RASTEIRO (toque no meio) ou QUICANDO (toque em cima) ----
   if (k.kind === 'shot' && k.cruzar && !k.throwIn && (k.oy || 0) <= TOQUE_MEIO) {
@@ -13146,8 +13219,9 @@ function executeUserKick() {
   if (G.ultToque) G.ultToque.cav = cavadinha;
   if (cavadinha) marcarCavadinha(1, qualCav); else prepararBloqueios(u);   // bloqueio da IA
   fim();
-  if (calcChute && iniciarCalcCine(u, k.faixa === 3 && Math.hypot(golX(u.team) - u.x, u.z) > 9)) return;   // (8.0.32) chance de gol de calcanhar: a câmera lenta dele batendo; depois segue (checarCenaDoAngulo no fim dela)
-  checarCenaDoAngulo(k.faixa === 3 && Math.hypot(golX(u.team) - u.x, u.z) > 9);
+  if (calcChute && iniciarCalcCine(u, true)) return;   // (8.0.32) chance de gol de calcanhar: a câmera lenta dele batendo; depois segue (checarCenaDoAngulo no fim dela)
+  const marco = !G.pen && (G.stats.gols | 0) >= 2 && (G.stats.gols | 0) <= 4;   // (8.0.40) este pode ser o hat-trick, o poker ou o 5º: a bola indo para o gol em câmera lenta, com os 3 cortes
+  checarCenaDoAngulo((k.faixa === 3 && Math.hypot(golX(u.team) - u.x, u.z) > 9) || calcChute || marco, calcChute || marco);
 }
 // (8.0.32) O TOQUE DE CALCANHAR: a pose (a perna vai para trás, o joelho dobra, calcT em syncMeshes), sem a perna do chute normal, e o aviso
 //   pequeno "Calcanhar" (no canto de cima, longe do placar e dos botões). ball.calcanhar marca o gol de calcanhar na súmula.
@@ -13184,7 +13258,7 @@ function updateCalcCine(rdt) {
   const P = C.p; C.cam.tx = lerp(C.cam.tx, (P.x + ball.x) / 2, Math.min(1, rdt * 3)); C.cam.tz = lerp(C.cam.tz, (P.z + ball.z) / 2, Math.min(1, rdt * 3));   // abre um pouco acompanhando a bola saindo
   if (C.t < 1.2 && G.state === 'play' && !G.pulando) { G.targetScale = 0.25; return; }
   G.calcCine = null; G.timeScale = G.targetScale = 1; setLetterbox(false);
-  if (G.state === 'play' && ball.isShot && ball.lastKicker === P) checarCenaDoAngulo(C.bom);
+  if (G.state === 'play' && ball.isShot && ball.lastKicker === P) checarCenaDoAngulo(true, true);   // (8.0.40) depois do calcanhar: a bola indo para o gol nos 3 cortes, em câmera lenta
 }
 
 // Quão bem a cavadinha encobre o goleiro, pela FÍSICA: a altura da bola quando ela passa por cima dele
@@ -13205,9 +13279,9 @@ function qualidadeDaCavadinha(timeGoleiro) {
 
 // Chute indo no ângulo (pode entrar, bater na trave ou sair por pouco)? Cena lenta com cortes.
 // Também vale para o chute BOM (força no verde) que vai no gol, não só para o que vai no ângulo.
-function checarCenaDoAngulo(bom) {
+function checarCenaDoAngulo(bom, forca) {
   const L = atkDe(user.team), pr = predictShot(L);   // (8.0.32) o gol que você ataca (troca no 2º tempo)
-  if (pr && pr.t > 0.35) {
+  if (pr && pr.t > (forca ? 0.12 : 0.35)) {           // (8.0.40) forca: calcanhar e o chute do hat-trick entram na cena mesmo com a bola já perto
     const az = Math.abs(pr.z);
     const pertoDaTrave = Math.abs(az - GOAL_HALF) < 0.8 && pr.y < CONFIG.GOAL_H + 0.5;
     const pertoDoTravessao = Math.abs(pr.y - CONFIG.GOAL_H) < 0.5 && az < GOAL_HALF + 0.8;
@@ -14780,11 +14854,14 @@ function startDribble() {
   const noGoleiro = opp.role === 'GK';
   C.noGoleiro = noGoleiro;
   const dif = clamp(fUser('drible') - fh(opp, noGoleiro ? 'goleiro' : 'defesa'), -1, 1);
-  const count = noGoleiro ? (dif < -0.25 ? 4 : 3) : clamp(Math.round(2 - dif * 2.2), 1, 4);
-  const kT = clamp(1 + dif * 0.55, 0.65, 1.35);     // >1: mais tempo e janela maior
-  const approach = (noGoleiro ? 0.38 : clamp(CONFIG.DRIBBLE_TIME * 0.36, 0.5, 1.0)) * kT, firstAt = 0.32;
-  const gapMin = noGoleiro ? 0.24 : 0.42 * clamp(kT, 0.8, 1.2);
-  const gap = count > 1 ? Math.max(gapMin, ((noGoleiro ? CONFIG.DRIBBLE_TIME_GK : CONFIG.DRIBBLE_TIME) - firstAt - approach - 0.35) / (count - 1)) : 0;
+  // (8.0.40) O PADRÃO É 3 TOQUES (antes 2): drible igual à defesa = 3; marcador melhor = 4 ou 5 e mais rápidos; você melhor = 2. No goleiro
+  //   no mínimo 3. Os toques rápidos (até 0,3 s um do outro) ficam perto um do outro na tela para dar tempo de o dedo chegar: 4 toques
+  //   seguidos no goleiro dão para fazer. Antes o goleiro tinha 0,24 s entre os alvos espalhados pela tela inteira.
+  const count = noGoleiro ? clamp(Math.round(3.4 - dif * 2.5), 3, 5) : clamp(Math.round(3 - dif * 2.5), 2, 5);
+  const kT = clamp(1 + dif * 0.45, 0.7, 1.3);       // >1: mais tempo e janela maior
+  const approach = Math.max(0.42, (noGoleiro ? 0.5 : 0.75) * kT * clamp(CONFIG.DRIBBLE_TIME / 2.2, 0.85, 1.2)), firstAt = 0.32;   // o atributo DRIBLE ainda dá um pouco mais de tempo
+  const gap = count > 1 ? Math.max(0.3, (noGoleiro ? 0.36 : 0.46) * clamp(1 + dif * 0.35, 0.72, 1.2)) : 0;   // harder = mais rápido
+  const rapido = gap < 0.4;
   const tempo = firstAt + approach + (count - 1) * gap + 0.4;
   const titulo = noGoleiro ? 'DRIBLE NO GOLEIRO' : C.sit === 'dois' ? 'DOIS NA MARCAÇÃO' : C.sit === 'pivo' ? 'DE COSTAS: GIRE' : C.sit === 'escanteio' ? 'PERTO DA BANDEIRINHA'
     : C.sit === 'lateral' ? 'NA LINHA LATERAL' : ({ arrancada: 'ARRANCADA', protecao: 'PROTEJA A BOLA', corpo: 'DRIBLE DE CORPO', pedalada: 'PEDALADA' }[C.tipo] || 'DRIBLE');
@@ -14796,11 +14873,13 @@ function startDribble() {
     duration: tempo, need: count,
     place: () => {
       let pos = null, melhor = null, bs = -1;
+      const ult = placed[placed.length - 1];
       for (let tries = 0; tries < 40; tries++) {
         const q = { x: rand(W * 0.1, W * 0.9), y: rand(H * 0.2, H * 0.84) };
         if (ruim(q)) continue;
         const dMin = Math.min(9999, ...placed.map((r) => Math.hypot(q.x - r.x, q.y - r.y)), ...antes.map((r) => Math.hypot(q.x - r.x, q.y - r.y) * 1.6));
-        if (dMin > 170) { pos = q; break; }
+        const longe = rapido && ult && Math.hypot(q.x - ult.x, q.y - ult.y) > 270;   // (8.0.40) toques rápidos: o próximo alvo perto do anterior
+        if (dMin > (rapido ? 135 : 170) && !longe) { pos = q; break; }
         if (dMin > bs) { bs = dMin; melhor = q; }
       }
       pos = pos || melhor || { x: W * 0.5, y: H * 0.5 };
@@ -14828,6 +14907,16 @@ function situacaoDrible(u, o) {
   return null;
 }
 
+// (8.0.40) O DRIBLE DO CLIQUE PERFEITO: um dos de efeito, sem repetir o último. Goleiro perto: nada que passe a bola por ele.
+const NOME_DRIBLE_EPICO = { elastico: 'Elástico', caneta: 'Caneta', chapeu: 'Chapéu', roleta: 'Roleta', chapeuCostas: 'Chapéu de costas', pedalada: 'Pedalada',
+  croqueta: 'Croqueta', entreDois: 'Entre os dois', giroPivo: 'Giro de pivô', calcanhar: 'De calcanhar', paradinha: 'Paradinha', vaca: 'Meia-lua', cruyff: 'Corte seco', tesoura: 'Tesoura', pisada: 'Pisada', escanteio: 'Na bandeirinha' };   // (8.0.40)
+function dribleDoPerfeito(gkPerto) {
+  const L = gkPerto ? ['elastico', 'roleta'] : ['elastico', 'caneta', 'chapeu', 'roleta', 'carretelP'];
+  const ops = L.filter((t) => t !== G.ultDriblePerf);
+  const t = ops[Math.floor(Math.random() * ops.length)];
+  G.ultDriblePerf = t;
+  return t;
+}
 function finishDribbleMinigame(T) {
   const C = G.cine;
   if (G.state !== 'dribble' || !C) return;
@@ -14856,12 +14945,14 @@ function finishDribbleMinigame(T) {
       const r = gkPerto ? 0.99 : Math.random();
       const sitTipo = escolherDribleSit(C, u, o);    // (7.5.11) a situação pede um drible próprio (dois marcando, pivô, lateral, escanteio...)
       if (sitTipo) C.tipo = sitTipo;
+      else if (C.perfect) C.tipo = dribleDoPerfeito(gkPerto);   // (8.0.40) clique perfeito: sempre um drible de efeito
       else if (C.tipo === 'frente') C.tipo = r < 0.16 ? 'elastico' : r < 0.28 ? 'caneta' : r < 0.42 ? 'chapeu' : r < 0.56 ? 'tesoura' : r < 0.68 ? 'pisada' : 'frente';
       else if (C.tipo === 'corpo' && r < 0.45) C.tipo = 'roleta';
       else if (C.tipo === 'corpo' && r < 0.65) C.tipo = 'pisada';
       else if (C.tipo === 'pedalada' && r < 0.35) C.tipo = 'elastico';
       else if (C.tipo === 'pedalada' && r < 0.6) C.tipo = 'tesoura';
     }
+    if (C.tipo === 'carretelP') { C.tipo = 'frente'; C.forcaCarretel = true; }
     if (C.tipo !== 'frente') {                     // dribles novos: sem carretel, cada um com o seu caminho
       prepararDribleNovo(C, u, o);
       rampaTempo(0.6, 0.28);                        // (7.5.11) sai da câmera lenta em rampa (antes pulava de 0,06 para 0,55)
@@ -14869,7 +14960,7 @@ function finishDribbleMinigame(T) {
     }
     // De vez em quando o drible sai de CARRETEL (carretilha): você levanta a bola com o
     // calcanhar por trás, ela passa por cima da sua cabeça e da do marcador, e você busca na frente.
-    C.carretel = !C.noGoleiro && !gkPerto && Math.random() < 0.4;
+    C.carretel = !C.noGoleiro && !gkPerto && (C.forcaCarretel || Math.random() < 0.4);
     if (C.carretel) {
       C.p1 = { x: u.x + C.fx * along * 0.5 + C.px * lat * 1.5, z: u.z + C.fz * along * 0.5 + C.pz * lat * 1.5 };   // passa longe dele (ombro não encosta)
       C.p2 = { x: u.x + C.fx * along, z: u.z + C.fz * along };
@@ -15645,12 +15736,14 @@ function endCine(success) {
     // joystick) até mexer no joystick, por no máximo 2,5 s. E o drible certo devolve 2 s de fôlego.
     user.embalo = { t: 2.5, x: ex / el, z: ez / el };
     user.fimDribleT = G.time;                       // (7.6.5) o goleiro fica atento: drible na cara dele = ele vai na bola
-    user.stamina = Math.min(1, user.stamina + 2 / CONFIG.STAMINA_RUN_TIME);
+    user.stamina = Math.min(1, user.stamina + (C.perfect ? 5 : 2) / CONFIG.STAMINA_RUN_TIME);   // (8.0.40) o perfeito devolve 5 s de fôlego (o comum, 2 s)
     if (user.exhausted && user.stamina >= CONFIG.STAMINA_MIN_TO_RUN) user.exhausted = false;
     Som.drible();
-    Torcida.ole(user.team, C.carretel || C.tipo === 'caneta' || C.tipo === 'chapeu' || C.tipo === 'elastico' || C.tipo === 'chapeuCostas' || !!(DRIBLES_SIT[C.tipo] && DRIBLES_SIT[C.tipo].ole));   // (7.4.9) OLÉ!
+    Torcida.ole(user.team, C.carretel || C.tipo === 'caneta' || C.tipo === 'chapeu' || C.tipo === 'elastico' || C.tipo === 'chapeuCostas' || C.perfect || !!(DRIBLES_SIT[C.tipo] && DRIBLES_SIT[C.tipo].ole));   // (7.4.9) OLÉ!
     const nomes = { arrancada: 'Arrancada!', protecao: 'Protegeu a bola!', corpo: 'Drible de corpo!', pedalada: 'Pedalada!', chapeuCostas: 'Chapéu de costas!', elastico: 'Elástico!', caneta: 'Caneta!', chapeu: 'Chapéu!', roleta: 'Roleta!' };
-    showToast(C.carretel ? 'CARRETEL!' : C.noGoleiro ? 'Driblou o goleiro!' : nomes[C.tipo] || (C.perfect ? 'Drible perfeito!' : 'Driblou!'), 'good');
+    const nomeD = C.carretel ? 'CARRETEL!' : nomes[C.tipo] || (C.noGoleiro ? 'Driblou o goleiro!' : C.perfect ? 'Drible perfeito!' : 'Driblou!');
+    if (C.perfect) Epico.mostrar(T('DRIBLE PERFEITO!'), T(C.carretel ? 'Carretel' : NOME_DRIBLE_EPICO[C.tipo] || (C.noGoleiro ? 'No goleiro' : 'Drible de efeito')), C.noGoleiro ? 2 : 1);   // (8.0.40) a reação épica
+    else showToast(C.noGoleiro && !nomes[C.tipo] ? 'Driblou o goleiro!' : nomeD, 'good');
   } else {
     if (!user.perda) perderBola(user);
     G.stats.perdas++;
@@ -16492,6 +16585,72 @@ function showToast(text, tone = '') {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.className = ''; }, 1700);
 }
+// (8.0.40) REAÇÃO ÉPICA: hat-trick, poker, 5 gols, 3 assistências, drible perfeito e gol acrobático (bicicleta, voleio, calcanhar).
+//   Um clarão na tela, uma faixa atravessando com o nome do feito em letras grandes, a câmera tremendo e o som especial (Som.epico).
+//   Tudo em CSS (sem desenhar nada no 3D): custa só o tempo de montar a camada uma vez. Fila: dois feitos no mesmo lance (hat-trick
+//   de bicicleta) aparecem um depois do outro. nivel 1 a 3 = o tamanho da festa (tremor, som e cor).
+const Epico = (() => {
+  let el = null, tit = null, sub = null, fila = [], ocupado = false, timer = 0;
+  function montar() {
+    if (el) return;
+    const st = document.createElement('style');
+    st.textContent = '#epico{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;overflow:hidden}' +
+      '#epico.on{display:block}' +
+      '#epico .fl{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(255,255,240,.95),rgba(255,196,64,.55) 45%,rgba(255,140,0,0) 75%);opacity:0}' +
+      '#epico.on .fl{animation:epFl .55s ease-out forwards}' +
+      '#epico .fx{position:absolute;left:-10%;right:-10%;top:30%;height:30%;transform:skewY(-5deg) translateX(-120%);' +
+      'background:repeating-linear-gradient(100deg,rgba(255,255,255,.07) 0 14px,rgba(255,255,255,0) 14px 46px),linear-gradient(180deg,#f7941d 0,#f7941d 5%,rgba(7,20,48,.92) 5%,rgba(7,20,48,.92) 95%,#f7941d 95%);' +
+      'background-size:220px 100%,100% 100%;box-shadow:0 0 40px rgba(0,0,0,.5)}' +
+      '#epico.on .fx{animation:epFx 2.7s cubic-bezier(.2,.8,.2,1) forwards,epRisca .5s linear infinite}' +
+      '#epico .tt{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%) scale(2.6);font-family:var(--font-display);font-weight:700;' +
+      'font-size:clamp(40px,11vw,96px);color:#ffd23f;-webkit-text-stroke:2px #000;text-shadow:5px 5px 0 #000,0 0 28px rgba(255,190,40,.8);white-space:nowrap;opacity:0;letter-spacing:.02em}' +
+      '#epico.n1 .tt{color:#ffe9a8}#epico.n3 .tt{color:#ffd23f;text-shadow:5px 5px 0 #000,0 0 40px rgba(255,120,0,1)}' +
+      '#epico.on .tt{animation:epTt 2.7s cubic-bezier(.2,1.4,.4,1) forwards}' +
+      '#epico .sb{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);font-family:var(--font-display);font-weight:700;font-size:clamp(14px,3.4vw,28px);' +
+      'color:#f2f2ee;text-shadow:2px 2px 0 #000;white-space:nowrap;opacity:0;letter-spacing:.08em}' +
+      '#epico.on .sb{animation:epSb 2.7s ease forwards}' +
+      '@keyframes epFl{0%{opacity:0}12%{opacity:1}100%{opacity:0}}' +
+      '@keyframes epFx{0%{transform:skewY(-5deg) translateX(-120%)}14%{transform:skewY(-5deg) translateX(0)}84%{transform:skewY(-5deg) translateX(0);opacity:1}100%{transform:skewY(-5deg) translateX(120%);opacity:0}}' +
+      '@keyframes epRisca{to{background-position:220px 0,0 0}}' +
+      '@keyframes epTt{0%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}10%{opacity:1;transform:translate(-50%,-50%) scale(.92)}16%{transform:translate(-50%,-50%) scale(1.06)}22%{transform:translate(-50%,-50%) scale(1)}84%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}' +
+      '@keyframes epSb{0%,16%{opacity:0;transform:translate(-50%,-30%)}26%{opacity:1;transform:translate(-50%,-50%)}84%{opacity:1}100%{opacity:0}}';
+    document.head.appendChild(st);
+    el = document.createElement('div'); el.id = 'epico';
+    el.innerHTML = '<div class="fl"></div><div class="fx"></div><div class="tt"></div><div class="sb"></div>';
+    tit = el.querySelector('.tt'); sub = el.querySelector('.sb');
+    document.body.appendChild(el);
+  }
+  function proximo() {
+    const r = fila.shift();
+    if (!r) { ocupado = false; return; }
+    ocupado = true; montar();
+    tit.textContent = r.titulo; sub.textContent = r.sub || '';
+    el.className = 'on n' + r.nivel; el.style.visibility = 'hidden';   // mede com o texto da vez (o francês e o italiano são os mais longos)
+    for (const e of [tit, sub]) { e.style.fontSize = ''; const lim = innerWidth * 0.92, w = e.scrollWidth; if (w > lim) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * lim / w).toFixed(1) + 'px'; }
+    el.style.visibility = '';
+    el.className = ''; void el.offsetWidth; el.className = 'on n' + r.nivel;
+    G.tremor = Math.max(G.tremor || 0, 0.16 + 0.1 * r.nivel);
+    Som.epico(r.nivel);
+    clearTimeout(timer);
+    timer = setTimeout(() => { el.className = ''; setTimeout(proximo, 120); }, 2700);
+  }
+  // titulo e sub já traduzidos (T/Tf)
+  function mostrar(titulo, subtitulo, nivel = 1) {
+    if (G.espectador) return;
+    fila.push({ titulo, sub: subtitulo, nivel: clamp(nivel | 0, 1, 3) });
+    if (!ocupado) proximo();
+  }
+  function limpar() { fila = []; clearTimeout(timer); ocupado = false; if (el) el.className = ''; }
+  return { mostrar, limpar, get ativo() { return ocupado; } };
+})();
+// (8.0.40) o nome do feito pelo número de gols na partida (3, 4, 5, 6+)
+function nomeDosGols(n) {
+  if (n === 3) return { t: T('HAT-TRICK!'), nivel: 2 };
+  if (n === 4) return { t: T('POKER!'), nivel: 3 };
+  if (n === 5) return { t: T('QUÍNTUPLO!'), nivel: 3 };
+  return { t: Tf('{0} GOLS!', n), nivel: 3 };
+}
+
 function showBanner(text, team, dur = 2.6, pequeno = false) {
   const b = $('banner');
   b.textContent = T(text);
@@ -18335,7 +18494,8 @@ function updateCamera(rdt) {
   const sp = Math.hypot(user.vx, user.vz);
   const want = user.running && sp > 4 && G.state === 'play' ? 1 : 0;
   cam.shake = lerp(cam.shake, want, 1 - Math.exp(-rdt * 6));
-  const t = performance.now() / 1000, a = CONFIG.RUN_SHAKE * cam.shake;
+  G.tremor = (G.tremor || 0) * Math.exp(-rdt * 2.2); if (G.tremor < 0.004) G.tremor = 0;   // (8.0.40) a tremida da reação épica (some sozinha)
+  const t = performance.now() / 1000, a = CONFIG.RUN_SHAKE * cam.shake + G.tremor;
   const sx = (Math.sin(t * 23.0) + Math.sin(t * 37.3) * 0.5) * a * 0.6;
   const sy = Math.abs(Math.sin(t * 11.5)) * a * 1.2;
   const sz = (Math.sin(t * 17.1) + Math.sin(t * 29.7) * 0.5) * a * 0.6;
@@ -19278,7 +19438,7 @@ function posicionarZonaImped(x, dir) {
 
 function iniciarReplay(R) {
   if (!R.quadros || R.quadros.length < 4) { R.depois(); return; }   // sem gravação suficiente: segue o jogo
-  R.t = 0; R.cam = 0; R.dur = R.quadros[R.quadros.length - 1].t - R.quadros[0].t;
+  R.t = 0; R.cam = R.cam0 || 0; R.dur = R.quadros[R.quadros.length - 1].t - R.quadros[0].t;
   R.estadoAntes = G.state;
   G.replay = R; G.state = 'replay';
   setLetterbox(true);
@@ -19315,7 +19475,7 @@ document.addEventListener('pointerdown', (e) => {
   if (G.state !== 'replay' || !R || R.tipo !== 'gol' || G.espectador || G.paused) return;
   if (e.target && e.target.closest && e.target.closest('button')) return;
   if (ReplayVideo.gravando) return;                  // (7.6.6) gravando o vídeo: o ângulo fica
-  R.t = 0; R.cam = (R.cam + 1) % REPLAY_CAMS.length; R.camPos = null; rotuloReplay();
+  R.t = 0; R.cam = (R.cam + 1) % REPLAY_CAMS.length; R.camPos = null; R.voltas = (R.voltas | 0) + 1; rotuloReplay();
 }, true);
 // Roda no lugar do jogo enquanto G.state === 'replay' (tempo real).
 function atualizarReplay(rdt) {
@@ -19325,6 +19485,7 @@ function atualizarReplay(rdt) {
   userRing.visible = false; targetRing.visible = false; dribbleRing.visible = false; apontaRing.visible = false; aimArrow.visible = false;   // o círculo do jogador ficava parado no replay
   let vel = 1;
   if (R.tipo === 'gol' && R.cam === 2) vel = 0.6;                   // a câmera de perto é em câmera lenta
+  if (R.especial && R.voltas === 0) vel = R.t > R.dur - 2.3 ? 0.4 : 0.8;   // (8.0.40) o feito: a bola entrando em câmera lenta bem lenta
   if (R.tipo === 'imped') vel = 0.6;
   if (!R.congelado) R.t += rdt * vel;
   if (R.t >= R.dur) {
@@ -19332,7 +19493,7 @@ function atualizarReplay(rdt) {
       // fora de campo (espectador) ninguém está olhando o botão: uma câmera só e segue o jogo.
       if (G.espectador) { terminarReplay(); return; }
       if (ReplayVideo.gravando) { ReplayVideo.parar(); R.t = 0; R.camPos = null; rotuloReplay(); }   // (7.6.6) gravou uma volta inteira daquele ângulo
-      else { R.t = 0; R.cam = (R.cam + 1) % REPLAY_CAMS.length; R.camPos = null; rotuloReplay(); }   // próxima câmera (e repete)
+      else { R.t = 0; R.cam = (R.cam + 1) % REPLAY_CAMS.length; R.camPos = null; R.voltas = (R.voltas | 0) + 1; rotuloReplay(); }   // próxima câmera (e repete)
     }
     else if (!R.congelado) { R.congelado = true; R.t = R.dur; R.congT = 0; mostrarLinhas(R); rotuloReplay(); }
   }
@@ -19622,13 +19783,14 @@ function iniciarReplayGol(depois) {
   // Corta o replay no último "teletransporte" da bola (saída de bola, tiro de meta, lateral...):
   // antes dele os bonecos e a bola mudam de lugar de um quadro para o outro e a câmera ficava
   // varrendo o campo de ponta a ponta (replay "bugado").
-  let quadros = trechoReplay(tg - 10, tg + 1.5);
+  const especial = !!(G.golEpico && G.golEpico.length) && !G.espectador; G.golEpico = null;   // (8.0.40) gol de feito: replay curto, de trás do gol, com a bola entrando bem devagar
+  let quadros = trechoReplay(tg - (especial ? 4.5 : 10), tg + 1.5);
   const kb = CORPOS.length * VAL_POR_CORPO;
   for (let i = quadros.length - 1; i > 0; i--) {
     const a = quadros[i - 1].d, c = quadros[i].d;
     if (Math.hypot(a[kb] - c[kb], a[kb + 2] - c[kb + 2]) > 6) { quadros = quadros.slice(i); break; }
   }
-  iniciarReplay({ tipo: 'gol', quadros, lado: G.ladoGol || 1, depois });
+  iniciarReplay({ tipo: 'gol', quadros, lado: G.ladoGol || 1, depois, especial, voltas: 0, cam0: especial ? 1 : 0 });
 }
 // Impedimento: do passe menos 2 s até o passe.
 function iniciarReplayImpedimento(reg, depois) {
@@ -24550,6 +24712,31 @@ const Sono = (() => {
 })();
 Object.assign(I18N, {
   'Eu estou com hábitos não saudáveis, isso com certeza vai me prejudicar nos jogos....': ['My habits are really unhealthy, this is definitely going to hurt me in games....', 'Tengo hábitos poco saludables, esto seguro me va a perjudicar en los partidos....', 'Ho abitudini poco sane, questo mi danneggerà di sicuro nelle partite....', "J'ai des habitudes pas saines, ça va sûrement me nuire pendant les matchs...."],
+});
+Object.assign(I18N, {   // (8.0.40) reação épica, dribles do clique perfeito
+  'HAT-TRICK!': ['HAT-TRICK!', '¡TRIPLETE!', 'TRIPLETTA!', 'TRIPLÉ !'],
+  'POKER!': ['FOUR-GOAL HAUL!', '¡PÓKER!', 'POKER!', 'QUADRUPLÉ !'],
+  'QUÍNTUPLO!': ['FIVE-GOAL HAUL!', '¡REPÓKER!', 'CINQUINA!', 'QUINTUPLÉ !'],
+  '{0} GOLS!': ['{0} GOALS!', '¡{0} GOLES!', '{0} GOL!', '{0} BUTS !'],
+  '{0} gols na partida': ['{0} goals in the match', '{0} goles en el partido', '{0} gol nella partita', '{0} buts dans le match'],
+  'UAU!': ['WOW!', '¡GUAU!', 'WOW!', 'WAOUH !'],
+  'Gol de bicicleta': ['Bicycle kick goal', 'Gol de chilena', 'Gol in rovesciata', 'But en retourné'],
+  'Gol de voleio': ['Volley goal', 'Gol de volea', 'Gol al volo', 'But de volée'],
+  'Gol de calcanhar': ['Backheel goal', 'Gol de taco', 'Gol di tacco', 'But de la talonnade'],
+  '{0} ASSISTÊNCIAS!': ['{0} ASSISTS!', '¡{0} ASISTENCIAS!', '{0} ASSIST!', '{0} PASSES DÉCISIVES !'],
+  'Ninguém serve os companheiros assim': ['Nobody sets up teammates like this', 'Nadie asiste así a sus compañeros', 'Nessuno serve i compagni così', 'Personne ne sert ses coéquipiers comme ça'],
+  'DRIBLE PERFEITO!': ['PERFECT DRIBBLE!', '¡REGATE PERFECTO!', 'DRIBBLING PERFETTO!', 'DRIBBLE PARFAIT !'],
+  'No goleiro': ['Past the keeper', 'Al portero', 'Sul portiere', 'Sur le gardien'],
+  'Drible de efeito': ['Showboat dribble', 'Regate de lujo', 'Dribbling di classe', 'Dribble de classe'],
+  'Carretel': ['Rainbow flick', 'Lambreta', 'Sombrero dietro', 'Coup du foulard'],
+  'Elástico': ['Flip flap', 'Elástica', 'Elastico', 'Élastique'], 'Caneta': ['Nutmeg', 'Caño', 'Tunnel', 'Petit pont'],
+  'Chapéu': ['Lob over him', 'Sombrero', 'Sombrero', 'Coup du sombrero'], 'Roleta': ['Roulette', 'Ruleta', 'Veronica', 'Roulette'],
+  'Chapéu de costas': ['Back-to-goal lob', 'Sombrero de espaldas', 'Sombrero di spalle', 'Sombrero dos au jeu'], 'Pedalada': ['Step-over', 'Bicicleta', 'Doppio passo', 'Passement de jambes'],
+  'Croqueta': ['La croqueta', 'Croqueta', 'Croqueta', 'Croqueta'], 'Entre os dois': ['Between the two', 'Entre los dos', 'In mezzo ai due', 'Entre les deux'],
+  'Giro de pivô': ['Pivot turn', 'Giro de pívot', 'Giro da pivot', 'Pivot'], 'De calcanhar': ['Backheel', 'De taco', 'Di tacco', 'Talonnade'],
+  'Paradinha': ['Stutter step', 'Pausa', 'Finta di arresto', 'Feinte d’arrêt'], 'Meia-lua': ['Half-moon', 'Media luna', 'Mezzaluna', 'Demi-lune'],
+  'Corte seco': ['Cruyff turn', 'Cruyff', 'Finta di Cruyff', 'Crochet Cruyff'], 'Tesoura': ['Scissors', 'Tijera', 'Forbice', 'Ciseaux'],
+  'Pisada': ['Sole roll', 'Pisada', 'Suola', 'Semelle'], 'Na bandeirinha': ['At the corner flag', 'En el banderín', 'Alla bandierina', 'Au poteau de corner'],
 });
 Object.assign(I18N, {
   'Saudável': ['Healthy', 'Saludable', 'In salute', 'En bonne santé'], 'Não saudável': ['Unhealthy', 'Poco saludable', 'Poco sano', 'Pas en forme'],

@@ -1,6 +1,9 @@
 /* =====================================================================
    FUTEBOL JS · fase2.js · Fase 2 — "Dez anos depois" (arquivo SEPARADO do jogo.js)
    ---------------------------------------------------------------------
+   8.0.39 — (pedido do Herick) A CAMA NO BRASILEIRÃO B: além de dormir, um anúncio opcional acorda direto no dia do próximo jogo
+     (30 s: comeu e dormiu cedo nos dias pulados; 1 min: também treinou, e isso só sobe a confiança do técnico). A conta é do
+     serieb.js (dados.puloB); a opção aparece depois da conversa com o Herick (cinema.js), que marca cidade.pro.puloB.
    6.6.17 — ENCONTRO NO QUARTO: o jogador e a Lúcia sentam com 0,82 m entre os dois na cama (antes 0,6: os ombros e os braços se atravessavam).
    6.1.0 — SONO: dormir sempre leva para o dia seguinte (antes, quem dormia depois da meia-noite acordava no mesmo dia). Dormiu mal
      (depois das 22h; na noite de trabalho da pizzaria, depois das 2h) ou apagou de sono: −5 de Saudável (Sono.registrar, soma toda noite)
@@ -1654,6 +1657,19 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     'Ô moleque abusado! Respeita os mais velhos!': ['Hey, you cheeky brat! Respect your elders!', '¡Oye, mocoso atrevido! ¡Respeta a los mayores!', 'Ehi, ragazzino sfacciato! Rispetta i più grandi!', 'Hé, petit insolent ! Respecte tes aînés !'],
     'Ô menina abusada! Respeita os mais velhos!': ['Hey, you cheeky girl! Respect your elders!', '¡Oye, niña atrevida! ¡Respeta a los mayores!', 'Ehi, ragazzina sfacciata! Rispetta i più grandi!', 'Hé, petite insolente ! Respecte tes aînés !'],
   });
+  Object.assign(TRAD_F2, {   // (8.0.39) o anúncio da cama: pular para o dia do jogo do Brasileirão B
+    'Próximo jogo: {0}, contra o {1}. Dias pulados: {2}.': ['Next match: {0}, against {1}. Days skipped: {2}.', 'Próximo partido: {0}, contra {1}. Días saltados: {2}.', 'Prossima partita: {0}, contro {1}. Giorni saltati: {2}.', 'Prochain match : {0}, contre {1}. Jours sautés : {2}.'],
+    'Dormir normalmente': ['Sleep normally', 'Dormir normalmente', 'Dormire normalmente', 'Dormir normalement'],
+    'Anúncio de 30 s: acordar no dia do jogo (comeu e dormiu bem)': ['30 s ad: wake up on match day (ate and slept well)', 'Anuncio de 30 s: despertar el día del partido (comió y durmió bien)', 'Pubblicità di 30 s: svegliarsi il giorno della partita (mangiato e dormito bene)', 'Pub de 30 s : se réveiller le jour du match (bien mangé et bien dormi)'],
+    'Anúncio de 1 min: também treinou (sobe só a confiança do técnico)': ['1 min ad: also trained (only the coach’s confidence goes up)', 'Anuncio de 1 min: también entrenó (solo sube la confianza del técnico)', 'Pubblicità di 1 min: anche allenato (sale solo la fiducia dell’allenatore)', 'Pub de 1 min : entraîné aussi (seule la confiance du coach monte)'],
+    'Ir para o dia do jogo': ['Go to match day', 'Ir al día del partido', 'Vai al giorno della partita', 'Aller au jour du match'],
+    'Assista até o fim para pular para o dia da partida.': ['Watch to the end to skip to match day.', 'Mira hasta el final para saltar al día del partido.', 'Guarda fino alla fine per saltare al giorno della partita.', 'Regarde jusqu’au bout pour passer au jour du match.'],
+    'Pronto! Indo para o dia do jogo.': ['Done! Heading to match day.', '¡Listo! Vamos al día del partido.', 'Fatto! Si va al giorno della partita.', 'C’est bon ! En route pour le jour du match.'],
+    'Nenhum anúncio disponível agora. Vou tentar de novo daqui a pouco.': ['No ad available right now. I’ll try again in a bit.', 'No hay anuncios disponibles ahora. Lo intento de nuevo en un rato.', 'Nessuna pubblicità disponibile ora. Riprovo tra poco.', 'Aucune pub disponible pour l’instant. Je réessaie dans un moment.'],
+    'Bom dia! Hoje é dia de jogo contra o {0}.': ['Good morning! Today is match day against {0}.', '¡Buenos días! Hoy hay partido contra {0}.', 'Buongiorno! Oggi si gioca contro {0}.', 'Bonjour ! Aujourd’hui, c’est jour de match contre {0}.'],
+    'Dias pulados: {0}, comendo bem e dormindo cedo, sem treino. Confiança do técnico: {1}.': ['Days skipped: {0}, eating well and sleeping early, without training. Coach’s confidence: {1}.', 'Días saltados: {0}, comiendo bien y durmiendo temprano, sin entrenamiento. Confianza del técnico: {1}.', 'Giorni saltati: {0}, mangiando bene e dormendo presto, senza allenamento. Fiducia dell’allenatore: {1}.', 'Jours sautés : {0}, en mangeant bien et en dormant tôt, sans entraînement. Confiance du coach : {1}.'],
+    'Dias pulados: {0}, com treino, comida saudável e sono em dia. Confiança do técnico: {1}.': ['Days skipped: {0}, with training, healthy food and sleep in order. Coach’s confidence: {1}.', 'Días saltados: {0}, con entrenamiento, comida sana y sueño al día. Confianza del técnico: {1}.', 'Giorni saltati: {0}, con allenamento, cibo sano e sonno in regola. Fiducia dell’allenatore: {1}.', 'Jours sautés : {0}, avec entraînement, repas sains et sommeil en ordre. Confiance du coach : {1}.'],
+  });
   Object.assign(TRAD_F2, {   // a carta da peneira (serieb.js)
     "Vamos lá, vamos ver isso...": ["Here we go, let's see this...", "Vamos allá, a ver esto...", "Vediamo un po'...", "Allez, voyons ça..."],
     "Vai dar certo, amor. Eu confio.": ["It's going to work out, love. I believe in you.", "Va a salir bien, amor. Yo confío.", "Andrà bene, amore. Io ci credo.", "Ça va marcher, mon amour. J'ai confiance."],
@@ -2538,6 +2554,17 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     const cochilo = h < 12 ? h >= horaAcordar(nd) : h < 20;               // já amanheceu e ainda não é noite: cochilo (pula o resto do dia)
     const amanha = cochilo || h >= 12, acorda = amanha ? horaAcordar(dia) : horaAcordar(nd), diaAc = amanha ? dia + 1 : dia;
     await andar(J, [[-1.95, -1.5]], 1.9); olhar(J, Q.cama.cx, -1.5); await esperar(250);
+    // (8.0.39, pedido do Herick) no Brasileirão B (morando na cidadezinha), a cama também oferece um anúncio para acordar direto no dia do jogo
+    let pulo = null;
+    try { if (c.pro && c.pro.etapa === 'contratado' && c.pro.puloB) { if (!SB_DADOS) { const m = await Fases.carregar('serieb'); SB_DADOS = (m && m.dados) || null; } pulo = SB_DADOS && SB_DADOS.puloB ? SB_DADOS.puloB.info(c) : null; } } catch (e) { console.warn('[Fase 2] pulo para o jogo:', e); pulo = null; }
+    if (pulo) {
+      const quando = typeof Calendario !== 'undefined' ? Calendario.comAno(c, pulo.dia) : String(pulo.dia);
+      const r = await Escolha.mostrar(Tf('Próximo jogo: {0}, contra o {1}. Dias pulados: {2}.', quando, pulo.adv, pulo.n),
+        [T('Dormir normalmente'), T('Anúncio de 30 s: acordar no dia do jogo (comeu e dormiu bem)'), T('Anúncio de 1 min: também treinou (sobe só a confiança do técnico)')], { centro: true });   // três opções: cabem na tela do celular sem rolar
+      Dialogo.esconder();
+      if (r === 1 || r === 2) { await pularParaJogo(pulo, r === 1); return; }
+      if (r !== 0) return;
+    }
     if (cochilo) {                                                     // (5.4.3) dá para dormir a qualquer hora (pula o resto do dia)
       const txt = Tf('Ainda não é hora de dormir. Dormir mesmo assim e acordar amanhã às {0}h?', acorda);
       const r = await Escolha.mostrar(txt, [T('Dormir'), T('Agora não')], { centro: true });
@@ -2557,6 +2584,26 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     if (nivel > 0) await dizer(['jog', T('Dormi pouco... acho que não vou render como deveria hoje.')]);   // (6.1.0) só reclama se dormiu mal
     if (sujo) await dizer(['jog', T('Dormi fedendo, estou me sentindo meio mal.')]);
     if (typeof Sono !== 'undefined' && Sono.deveAvisarSaude()) await dizer(['jog', T('Eu estou com hábitos não saudáveis, isso com certeza vai me prejudicar nos jogos....')]);
+  }
+
+  // (8.0.39, pedido do Herick) O ANÚNCIO DA CAMA: pula para o dia do próximo jogo do Brasileirão B (a conta fica no serieb.js: dados.puloB).
+  //   Sem anúncio disponível, nada muda. curto = 30 s (comeu e dormiu cedo); senão 1 min (também treinou: só a confiança do técnico).
+  async function pularParaJogo(pulo, curto) {
+    const J = S.jog, seg = curto ? 30 : 60; let ok = false;
+    try { ok = await Anuncios.filme(seg, { nome: 'pular-para-o-jogo-b-' + seg, tit: T('Ir para o dia do jogo'), txt: T('Assista até o fim para pular para o dia da partida.'), fim: T('Pronto! Indo para o dia do jogo.') }); } catch (e) { console.warn('[Fase 2] anúncio:', e); }
+    if (!ok) { await dizer(['jog', T('Nenhum anúncio disponível agora. Vou tentar de novo daqui a pouco.')]); return; }
+    await preto(true, 900);
+    const novo = Object.assign({}, API.historia.ler('cidade') || {}); let R = null;
+    try { R = SB_DADOS.puloB.fazer(novo, !curto); } catch (e) { console.warn('[Fase 2] pulo para o jogo:', e); }
+    if (!R) { await preto(false, 600); return; }
+    registrarSono(0, 'dormiu bem');
+    if (S.relogio) { S.relogio.hora = novo.hora; S.relogio.dia = novo.dia; }
+    try { API.historia.gravar('cidade', novo); } catch (e) { console.warn('[Fase 2] pulo para o jogo:', e); }
+    gravar('fim');
+    aparecerNaCama(); await esperar(1600); await preto(false, 1400); await esperar(900);
+    J.seguir = true; J.pose = 'pe'; J.x = -1.95; J.z = -1.5; J.yaw = J.yawAlvo = 0; J.ySnap = true; await esperar(200);
+    await dizer(['jog', Tf('Bom dia! Hoje é dia de jogo contra o {0}.', R.adv)]);
+    await dizer(['jog', Tf(curto ? 'Dias pulados: {0}, comendo bem e dormindo cedo, sem treino. Confiança do técnico: {1}.' : 'Dias pulados: {0}, com treino, comida saudável e sono em dia. Confiança do técnico: {1}.', R.pulados, R.conf)]);
   }
 
   // ----- a porta da rua
