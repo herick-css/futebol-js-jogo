@@ -14,10 +14,16 @@
      final e os perdedores, a disputa do 3º lugar. 3 jogos por semana (sexta no horário do futebol, que nunca cai no trabalho; sábado e
      domingo à tarde). O nosso time é 3 estrelas; os outros vão de 1 a 5 (relativas a cada torneio).
      Prêmio do campeão: 300 fakes para o jogador no sintético; 350 por jogador no futsal (só para quem jogou pelo menos um jogo).
-   - DIA DE JOGO: a torcida chega de 2 h a 1 h antes e fica em volta da grade; meia hora antes os dois times aquecem lá dentro. De 1 h
-     antes até meia hora depois, o portão leva para o jogo: o jogador entra, os times se perfilam, o juiz tira cara ou coroa com os
-     capitães, a pré-partida (o confronto e a tabela) e a partida de 5 minutos (1 h no relógio da cidade). Depois, quem chamou comenta o
-     jogo, a tabela e o próximo jogo.
+   - DIA DE JOGO: a torcida chega de 2 h a 1 h antes e fica em volta da grade; uns 45 min antes os dois times chegam pelo portão e
+     aquecem lá dentro. De 1 h antes até meia hora depois, o portão leva para o jogo: (8.0.37) a abertura em cortes no próprio campo
+     (o juiz chega, o jogador entra, os times aquecendo, o apito e a fila, ímpar ou par, cara ou coroa com a moeda caindo no chão), a
+     pré-partida (o confronto e a tabela) e a partida de 5 minutos (1 h no relógio da cidade). Depois, quem chamou comenta o jogo, a
+     tabela e o próximo jogo.
+   - (8.0.37) LEVE: a torcida (metade dos lugares de antes) e os times são ATORES LEVES, fora de S.npcs, com um cérebro só (tickLeves);
+     quem está parado na grade vira uma malha (congelar da cidade) e só pula junto com os outros nos momentos do jogo. Longe do campo,
+     ninguém é posado. Ver "O DIA DE JOGO NO SINTÉTICO (E NA QUADRA), LEVE" mais abaixo.
+   - (8.0.37) ATRASADO DEMAIS (meia hora depois do horário): o portão tranca (cadeado, colisão, aviso) e o jogo rola lá dentro sem ele,
+     com o placar já sorteado (g.pre, o mesmo da mensagem); acabou, a torcida vai saindo, depois os jogadores, por último os fanáticos.
    - QUEM NÃO VAI: o time joga sem ele (simulado) e quem chamou manda mensagem (uma de 10 broncas), com o placar e o próximo jogo. Quem
      não foi a nenhum jogo da primeira fase é cortado das eliminatórias (se o time passar); se o time não passar, ele avisa também.
    - Todo jogo do torneio é missão no dia (textoMissoes da cidade chama missao()).
@@ -272,6 +278,7 @@
     }
     function poisson(l, r) { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= r(); } while (p > L && k < 12); return k - 1; }
     function simularPlacar(D, C, g) {
+      if (g.pre) { g.gc = g.pre.gc; g.gf = g.pre.gf; if (g.pre.pen) g.pen = g.pre.pen.slice(); delete g.pre; g.feito = true; return; }   // (8.0.37) o jogo de fundo (portão trancado) já sorteou: é o mesmo placar
       const r = Math.random, A = D.times[g.c], B = D.times[g.f], ni = nossoI(D);
       const pa = poder(D, A, g.c === ni), pb = poder(D, B, g.f === ni);
       const lam = (at, df, casa) => clampN(1.35 * Math.pow(at / df, 1.8) + (casa ? 0.12 : 0), 0.15, 5.5);
@@ -469,80 +476,478 @@
       return out;
     }
 
-    // ---------------------------------------------------------------- A TORCIDA (chega de 2 h a 1 h antes e espera em volta da grade)
-    function tickTorcida(id) {
-      const s = S(), C = camp(id), D = DEF[id];
-      const g = C.etapa === 'ativo' ? (C.jogos || []).find((x) => !x.feito && x.r >= (C.feitas | 0) && diaDa(C, x.r) === (dados().dia || 1)) : null;   // jogo de qualquer time hoje: a torcida vem
-      if (s.dentro || M.cena) { if (M.torc[id].length && s.dentro) limparTorcida(id); return; }
-      if (!g) { if (M.torc[id].length) dispersar(id); return; }
-      const H = hAbs(diaDa(C, g.r), horaDa(C, g.r, D)), t = agora();
-      if (M.torcK[id] !== diaDa(C, g.r)) {
-        limparTorcida(id); M.torcK[id] = diaDa(C, g.r);
-        M.plano[id] = vagas(id).map((v, i) => ({ v, cheg: H - 2 + ((i * 7919) % 97) / 97, fem: Math.random() < 0.45, A: null, fase: 'fora' }));
-      }
-      if (t >= H + 2.5) { dispersar(id); return; }
-      let novos = 0;
-      for (const p of M.plano[id] || []) {
-        if (p.fase !== 'fora' || t < p.cheg || novos >= 2) continue;
-        novos++;
-        const A = api.criarPessoa(s.f2, Math.random, p.fem); A.tipo = 'cena'; s.npcs.push(A); p.A = A; M.torc[id].push(p);
-        const passou = (t - p.cheg) / api.H_POR_S;
-        const dist = p.v.rota.reduce((acc, q, i) => acc + Math.hypot(q[0] - (i ? p.v.rota[i - 1][0] : p.v.sai.x), q[1] - (i ? p.v.rota[i - 1][1] : p.v.sai.z)), 0);
-        if (passou > dist / 1.2 + 2) noLugar(p);
-        else { A.x = p.v.sai.x; A.z = p.v.sai.z; A.y = api.altura(A.x, A.z); p.fase = 'indo'; api.andar(A, p.v.rota.map((q) => q.slice()), 1.2).then(() => { if (p.A === A && p.fase === 'indo') noLugar(p); }); }
-      }
+    // ================================================================= (8.0.37) O DIA DE JOGO NO SINTÉTICO (E NA QUADRA), LEVE
+    //   Pedido do Herick: a torcida e os times travavam a cidade (cada boneco era um NPC completo: rotina, desvio de todo mundo contra
+    //   todo mundo, a pose cheia a cada quadro). Agora:
+    //   - ATORES LEVES (um cérebro só): os bonecos do dia de jogo NÃO entram em S.npcs. tickLeves move todos em linha reta pelas rotas,
+    //     com o mesmo ciclo de passo (a mesma conta da partida) e poses curtas; o jogador e as pessoas da cidade desviam deles pela lista
+    //     S.atoresExtra (uma conta por boneco, não uma por par).
+    //   - A TORCIDA: metade dos lugares de antes (11 no sintético, 10 na quadra). Chega da rua (só nasce fora da vista ou longe do
+    //     jogador), para no lugar e vira UMA malha (o congelar da cidade). Depois disso só o corpo inteiro sobe e desce, todo mundo junto
+    //     (o mesmo pulo, com um atraso pequeno de cada um), nos momentos do jogo: os times entrando, o apito, os gols, o fim.
+    //   - O CAMPO: os dois times chegam andando pela rua e pelo portão e aquecem. Se o jogador não aparece até meia hora depois do
+    //     horário, o portão é TRANCADO (portão com cadeado, colisão e o aviso "o jogo já está rolando") e o jogo acontece lá dentro, de
+    //     mentira mas com o placar de verdade: o resultado é sorteado na hora de trancar (g.pre) e é o mesmo da mensagem depois. A bola
+    //     vai de pé em pé, quem está perto corre atrás, o goleiro acompanha, os gols saem nos minutos sorteados e a torcida pula.
+    //     Acabou: o apito, o portão abre, a torcida vai saindo, os jogadores saem pelo portão e os três mais fanáticos saem por último.
+    //   - LONGE (mais de 75 m do campo): o jogo continua na conta, mas os jogadores e a bola não são desenhados nem posados.
+    const RAIO_LONGE = 75;
+    const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _v3 = new THREE.Vector3();
+    let _frQ = -1;
+    function naVista(x, z) {
+      try { if (typeof camera === 'undefined') return true; if (_frQ !== M.quadro) { _frQ = M.quadro; _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm); } return _fr.containsPoint(_v3.set(x, 1, z)); } catch (e) { return true; }   // (o frustum é calculado uma vez por quadro)
     }
-    function noLugar(p) { const A = p.A, v = p.v; A.rota = null; A.andando = false; A.x = v.x; A.z = v.z; A.y = api.altura(A.x, A.z); A.yaw = A.yawAlvo = v.yaw; p.fase = 'la'; }
-    function dispersar(id) {
-      for (const p of M.torc[id]) {
-        if (p.fase === 'saindo' || !p.A) continue;
-        const A = p.A, v = p.v; p.fase = 'saindo';
-        const volta = v.rota.slice(0, -1).reverse().concat([[v.sai.x, v.sai.z]]);
-        api.andar(A, volta, 1.3).then(() => { try { if (api.irEmbora) api.irEmbora(A, null, 1.3); else api.descartarPessoa(A); } catch (e) { try { api.descartarPessoa(A); } catch (e2) { /* nada */ } } p.A = null; M.torc[id] = M.torc[id].filter((q) => q !== p); });
-      }
-      if (M.plano[id]) for (const p of M.plano[id]) if (p.fase === 'fora') p.fase = 'nao';
+    const longeDoJog = (x, z, d) => { const J = S().jog; return Math.hypot(J.x - x, J.z - z) > d; };
+    const podeAparecer = (x, z) => longeDoJog(x, z, 32) || !naVista(x, z);   // ninguém nasce nem some na frente do jogador
+    M.leves = new Set(); M.dia = { sin: null, fut: null };
+    // ---- os atores leves
+    function leve(A, colide) {
+      const s = S(), i = s.npcs.indexOf(A); if (i >= 0) s.npcs.splice(i, 1);
+      Object.assign(A, { leve: true, ph: Math.random() * 6.28, mov: null, poseL: null, dy: 0, vAtual: 0, corre: false, tipo: 'cena' });
+      M.leves.add(A);
+      if (colide) { s.atoresExtra = s.atoresExtra || []; s.atoresExtra.push(A); A.colide = true; }
+      return A;
     }
-    function limparTorcida(id) {
-      for (const p of M.torc[id]) if (p.A) try { api.descartarPessoa(p.A); } catch (e) { /* nada */ }
-      M.torc[id] = []; M.torcK[id] = null; M.plano[id] = null;
+    function soltar(A) {
+      if (!A || A.solto) return; A.solto = true; M.leves.delete(A); const s = S();
+      if (A.colide && s.atoresExtra) { const i = s.atoresExtra.indexOf(A); if (i >= 0) s.atoresExtra.splice(i, 1); }
+      try { api.descartarPessoa(A); } catch (e) { /* nada */ }
+    }
+    const pessoaLeve = (fem, colide) => leve(api.criarPessoa(S().f2, Math.random, fem), colide);
+    const jogadorLeve = (j, colide) => leve(api.criarNPCFixo(j.ap, j.fem, 7, coresDe(j.uni, j.gk)), colide);
+    function por(A, x, z, yaw) { A.x = x; A.z = z; A.y = api.altura(x, z); if (yaw != null) A.yaw = A.yawAlvo = yaw; }
+    // anda (ou trota) pela rota em linha reta; a promessa resolve na chegada (pulando a cena: chega na hora)
+    function ir(A, rota, vel, corre) {
+      if (A.congelado) try { api.descongelarAtor(A); } catch (e) { /* nada */ }
+      return new Promise((ok) => { A.mov = { rota: rota.map((p) => [p[0], p[1]]), i: 0, vel, ok }; A.corre = !!corre; });
+    }
+    function passoLeve(A, dt) {
+      const q = A.mov; if (!q) return;
+      if (typeof Cena !== 'undefined' && Cena.pulando && M.cena) { const [tx, tz] = q.rota[q.rota.length - 1]; const ant = q.rota.length > 1 ? q.rota[q.rota.length - 2] : [A.x, A.z]; por(A, tx, tz); if (Math.hypot(tx - ant[0], tz - ant[1]) > 0.01) A.yaw = A.yawAlvo = Math.atan2(-(tz - ant[1]), tx - ant[0]); A.mov = null; A.vAtual = 0; q.ok(); return; }
+      let v = q.vel * dt;
+      while (v > 0 && A.mov) {
+        const [tx, tz] = q.rota[q.i], dx = tx - A.x, dz = tz - A.z, d = Math.hypot(dx, dz);
+        if (d > 0.01) A.yaw = A.yawAlvo = Math.atan2(-dz, dx);
+        if (d <= v) { A.x = tx; A.z = tz; v -= d; q.i++; if (q.i >= q.rota.length) { A.mov = null; A.vAtual = 0; q.ok(); } }
+        else { A.x += dx / d * v; A.z += dz / d * v; v = 0; }
+      }
+      A.y = api.altura(A.x, A.z); if (A.mov) A.vAtual = q.vel;
+    }
+    // a pose de quem está de pé (a mesma conta de passo da partida: pernas e braços opostos); A.poseL vem por cima (apito, aceno...)
+    function poseLeve(A, dt) {
+      const m = A.m, r = m.raiz, v = A.vAtual || 0;
+      usarJoelhos(m, 0, 0); usarCotovelo(m.bracoE, 0, 0); usarCotovelo(m.bracoD, 0, 0); r.rotation.x = 0; r.rotation.z = 0; m.corpo.rotation.z = 0;
+      if (m.cabecaLigada) usarCabeca(m, 0);
+      let bob = 0;
+      if (v > 0.15) {
+        const corre = A.corre || v > 2.4; A.ph += dt * v * (corre ? 2.8 : 4.8);
+        const amp = corre ? 0.95 : 0.55, bal = Math.sin(A.ph) * amp;
+        m.pernaE.rotation.z = bal; m.pernaD.rotation.z = -bal; m.bracoE.rotation.z = -bal * 0.8; m.bracoD.rotation.z = bal * 0.8;
+        m.bracoE.rotation.x = 0.08; m.bracoD.rotation.x = -0.08;
+        if (corre) { usarCotovelo(m.bracoE, 0, 1.25); usarCotovelo(m.bracoD, 0, 1.25); usarJoelhos(m, -0.25 - Math.max(0, -Math.sin(A.ph)) * 0.9, -0.25 - Math.max(0, Math.sin(A.ph)) * 0.9); m.corpo.rotation.z = -0.16; }
+        bob = Math.abs(Math.sin(A.ph)) * (corre ? 0.08 : 0.05);
+      } else { m.pernaE.rotation.z = m.pernaD.rotation.z = 0; m.bracoE.rotation.z = m.bracoD.rotation.z = 0.05; m.bracoE.rotation.x = 0.08; m.bracoD.rotation.x = -0.08; }
+      r.position.set(A.x, A.y + bob + (A.dy || 0), A.z); r.rotation.y = A.yaw;
+      if (A.poseL) A.poseL(A, m, r, dt);
+      if (A.blob) A.blob.position.set(A.x, A.y + 0.02, A.z);
+    }
+    // as poses curtas (por cima do passo): o juiz, os capitães, a comemoração
+    const braco = (b, z, x, c) => { b.rotation.z = z; b.rotation.x = x; usarCotovelo(b, 0, c || 0); };
+    const POSE = {
+      apito: (A, m) => { braco(m.bracoD, 2.95, -0.1, 0.5); braco(m.bracoE, 1.55, 0.1, 0); },   // (o mesmo apito do juiz da partida)
+      boca: (A, m) => { braco(m.bracoD, 2.0, 0.45, 2.0); },                                   // o apito na boca
+      relogio: (A, m) => { braco(m.bracoE, 1.0, -0.35, 1.7); braco(m.bracoD, 0.75, 0.2, 1.2); if (m.cabecaLigada) usarCabeca(m, -0.35); },
+      fila: (A, m) => { braco(m.bracoE, 0.02, -0.04, 0.1); braco(m.bracoD, 0.02, 0.04, 0.1); },   // perfilado: braços colados ao corpo
+      cintura: (A, m) => { braco(m.bracoE, 0.35, 0.75, 1.7); braco(m.bracoD, 0.35, -0.75, 1.7); },
+      apontaD: (A, m) => { braco(m.bracoD, 2.95, -0.55, 0); braco(m.bracoE, 0.05, 0.08, 0); },   // (o braço para cima, aberto para o lado de quem ganhou: passa por cima do capitão)
+      apontaE: (A, m) => { braco(m.bracoE, 2.95, 0.55, 0); braco(m.bracoD, 0.05, -0.08, 0); },
+      chama: (A, m, r, dt) => { A.tP = (A.tP || 0) + dt; braco(m.bracoD, 1.55, -0.05, 0.6 + Math.max(0, Math.sin(A.tP * 9)) * 0.9); },   // "vem cá"
+      aceno: (A, m, r, dt) => { A.tP = (A.tP || 0) + dt; braco(m.bracoD, 2.75 + Math.sin(A.tP * 9) * 0.22, -0.3, 0.3); },
+      mao: (A, m, r, dt) => { A.tP = (A.tP || 0) + dt; const k = A.tP < 1.4 ? Math.abs(Math.sin(A.tP * 7)) * 0.4 : 0; braco(m.bracoD, 1.05 + k, 0.12, A.tP < 1.4 ? 0.3 : 0.05); },   // (a mão para a frente, na altura da cintura, na direção do outro capitão)   // ímpar ou par: um, dois, três... já!
+      moeda: (A, m, r, dt) => { A.tP = (A.tP || 0) + dt; const k = Math.min(1, A.tP / 0.18); braco(m.bracoD, 1.05 + k * 1.25, 0.15, 1.4 - k * 1.3); },
+      festa: (A, m, r, dt) => { A.tP = (A.tP || 0) + dt; const v = Math.sin(A.tP * 8) * 0.15; braco(m.bracoE, 2.75 + v, 0.35, 0); braco(m.bracoD, 2.75 - v, -0.35, 0); },
+      alonga: (A, m, r, dt) => { A.tP = (A.tP || 0) + dt; const k = (Math.sin(A.tP * 1.3) + 1) / 2; braco(m.bracoE, 2.9 - k * 0.3, 0.2 + k * 0.5, 0); braco(m.bracoD, 2.9 - k * 0.3, -0.2 - k * 0.5, 0); m.corpo.rotation.z = -0.25 * k; },
+    };
+    // ---- o cérebro: um laço só para todos os atores leves (e a pose só de quem está perto)
+    function tickLeves(dt) {
+      if (S().dentro) return;                                                // (a rua não está sendo desenhada)
+      M.quadro = (M.quadro | 0) + 1; const J = S().jog;
+      for (const A of M.leves) {
+        passoLeve(A, dt);
+        const perto = Math.hypot(A.x - J.x, A.z - J.z) < RAIO_LONGE + 10 || M.cena;
+        const vis = !A.escondido && (perto || !!A.congelado); A.m.longe = !vis;   // (o laço dos ATLETAS da cidade põe raiz.visible = !longe: é por aqui que se esconde)
+        if (A.blob && A.blob.visible !== vis) A.blob.visible = vis;
+        if (A.congelado) { const y = A.y + (A.dy || 0); if (A.m.raiz.position.y !== y) A.m.raiz.position.y = y; continue; }
+        if (perto) poseLeve(A, dt);
+      }
     }
 
-    // ---------------------------------------------------------------- O AQUECIMENTO: meia hora antes, os dois times correndo em volta de um ponto do seu lado
-    const PONTOS_AQ = [[-0.86, -0.45], [-0.62, 0.42], [-0.4, -0.1], [-0.25, 0.55], [-0.7, 0.05], [-0.33, -0.6]];
-    function jogadoresDoJogo(D, g) {                                         // [nosso (sem o jogador), adversário]: { nome, ap, gk, fem }
-      const ni = nossoI(D), adv = adversario(D, g), L = [];
-      for (const [ti, nosso] of [[ni, true], [adv, false]]) {
-        const t = D.times[ti], tt = titulares(D, t).filter((x) => !x.voce);
-        L.push(tt.map((x) => ({ nome: x.nome, ap: x.ap, gk: x.pos === 'GK', fem: x.ap && x.ap.genero === 'F', uni: t.uni, nosso })));
-      }
-      return L;
+    // ---- o jogo do dia no campo: o nosso (mesmo já jogado) ou, sem o nosso, o primeiro da rodada
+    function jogoDoDia(id) {
+      const D = DEF[id], C = camp(id), dia = dados().dia || 1; if (!C.jogos || (C.etapa !== 'ativo' && !(C.etapa === 'fim' && C.fimDia === dia))) return null;
+      const L = C.jogos.filter((x) => diaDa(C, x.r) === dia); if (!L.length) return null;
+      return L.find((x) => ehNosso(D, x) && !(x.r > 8 && C.cortado)) || L[0];
     }
-    function criarJogadorCena(x, j) { const A = api.criarNPCFixo(j.ap, j.fem, 7, coresDe(j.uni, j.gk)); A.tipo = 'cena'; A.x = x[0]; A.z = x[1]; A.y = api.altura(A.x, A.z); return A; }
-    function tickAquecimento(id, dt) {
-      const s = S(), D = DEF[id], g = jogoDeHoje(id), G = geo(id);
-      const H = g ? horaDa(camp(id), g.r, D) : 0, h = dados().hora;
-      const quer = !!g && !s.dentro && !M.cena && h >= H - 0.6 && h < H + 0.5 && G;
-      if (!quer) { if (M.aq[id] && !M.cena) tirarAquecimento(id); return; }
-      if (!M.aq[id]) {
-        const L = jogadoresDoJogo(D, g), atores = [];
-        L.forEach((lista, lado) => lista.forEach((j, i) => {
-          const [pu, pv] = PONTOS_AQ[i % PONTOS_AQ.length], u = (lado ? -pu : pu) * G.U, v = (lado ? -pv : pv) * G.V;
-          const A = criarJogadorCena(G.w(u, v), j); A.aq = { u, v, ang: Math.random() * 6.28, raio: 0.8 + (i % 3) * 0.35, vel: 0.9 + Math.random() * 0.5, parado: i === 0 ? 1 : 0 };
-          atores.push(A);
-        }));
-        M.aq[id] = { g, atores };
+    // os jogadores de cada lado do jogo (o nosso time primeiro quando é o nosso jogo; o jogador de fora: ele vem pelo portão)
+    function ladosDoJogo(D, g) {
+      const ni = nossoI(D), ids = ehNosso(D, g) ? [ni, adversario(D, g)] : [g.c, g.f];
+      return ids.map((ti) => { const t = D.times[ti]; return titulares(D, t).filter((x) => !x.voce).map((x) => ({ nome: x.nome, ap: x.ap, gk: x.pos === 'GK', fem: !!(x.ap && x.ap.genero === 'F'), uni: t.uni, ti })); });
+    }
+    function diaDoCampo(id) {
+      const g = jogoDoDia(id); if (!g) return null;
+      const D = DEF[id], C = camp(id), H = horaDa(C, g.r, D), dia = dados().dia || 1;
+      let Dd = M.dia[id];
+      if (!Dd || Dd.dia !== dia || Dd.g !== g) {
+        limparDia(id);
+        const pl = vagas(id).filter((v, i) => i % 2 === 0);              // metade dos lugares: a torcida mais leve
+        Dd = M.dia[id] = { dia, g, H: hAbs(dia, H), hh: H, torc: pl.map((v, i) => ({ v, cheg: hAbs(dia, H) - 2 + ((i * 7919) % 97) / 97, fiel: i % 4 === 1, fem: Math.random() < 0.45, A: null, fase: 'fora', sai: null })), campo: null, tranca: null, festa: null, fim: null };
       }
-      for (const A of M.aq[id].atores) {                                    // trotando em volta do ponto (o goleiro fica no lugar, se alongando)
-        const q = A.aq; if (A.rota) continue;
-        if (q.parado) { const [x, z] = G.w(q.u, q.v); A.x = x; A.z = z; A.andando = false; continue; }
+      return Dd;
+    }
+    function limparDia(id) {
+      const Dd = M.dia[id]; if (!Dd) return;
+      for (const p of Dd.torc) if (p.A) { soltar(p.A); p.A = null; }
+      tirarCampo(id); destrancar(id); M.dia[id] = null;
+    }
+    // a festa da torcida: todos pulam juntos (cada um com um atraso pequeno)
+    function festa(Dd, dur, alto) { const t = performance.now() / 1000; Dd.festa = { t0: t, dur: dur || 2.4, alto: alto || 0.16 }; }
+    function tickFesta(Dd) {
+      const F = Dd.festa, t = performance.now() / 1000;
+      for (const p of Dd.torc) {
+        if (!p.A || p.fase !== 'la') continue;
+        let dy = 0;
+        if (F && t < F.t0 + F.dur + 0.4) { const k = t - F.t0 - (p.v.x * 13.1 + p.v.z * 7.3) % 0.35; if (k > 0 && k < F.dur) dy = Math.max(0, Math.sin(k * 9.5)) * F.alto * (1 - k / F.dur * 0.5); }
+        p.A.dy = dy;
+      }
+      if (F && t > F.t0 + F.dur + 0.5) Dd.festa = null;
+    }
+
+    // ---- A TORCIDA
+    function tickTorcida(id, Dd, dt) {
+      const t = agora();
+      Dd.tNasce = (Dd.tNasce || 0) - dt;
+      for (const p of Dd.torc) {
+        if (p.fase === 'fora') {
+          if (t < p.cheg || (p.sai != null && t >= p.sai) || Dd.tNasce > 0) continue;
+          const chegou = t > p.cheg + 0.25;                                 // a hora de chegar já passou faz tempo: aparece no lugar (se ninguém vê)
+          if (chegou && podeAparecer(p.v.x, p.v.z)) { p.A = pessoaLeve(p.fem, false); noLugar(p); Dd.tNasce = 0.12; Dd.colT = null; continue; }   // (um de cada vez: sem engasgo)
+          if (!podeAparecer(p.v.sai.x, p.v.sai.z)) continue;
+          Dd.tNasce = 0.7;
+          const A = p.A = pessoaLeve(p.fem, false); Dd.colT = null; por(A, p.v.sai.x, p.v.sai.z); p.fase = 'indo';
+          ir(A, p.v.rota, 1.25).then(() => { if (p.A === A && p.fase === 'indo') noLugar(p); });
+        } else if (p.fase === 'la') {
+          if (p.cong > 0 && --p.cong === 0) try { api.congelarAtor(p.A); } catch (e) { /* fica sem congelar */ }
+          if (p.sai != null && t >= p.sai) {                                // vai embora: volta pela rota até a rua
+            const A = p.A; p.fase = 'saindo'; A.dy = 0;
+            const volta = p.v.rota.slice(0, -1).reverse().concat([[p.v.sai.x, p.v.sai.z]]);
+            ir(A, volta, 1.3).then(() => { p.fase = 'sumindo'; p.tSome = 0; });
+          }
+        } else if (p.fase === 'sumindo') {                                  // na rua: some quando ninguém está vendo; vendo, segue pelas calçadas até longe
+          p.tSome += dt;
+          if (podeAparecer(p.A.x, p.A.z) || p.tSome > 60) { soltar(p.A); p.A = null; p.fase = 'foi'; } else if (!p.longeIdo && !p.A.mov) { p.longeIdo = true; irLonge(p.A); }
+        }
+      }
+    }
+    // segue pela rede de calçadas da cidade até um ponto a mais de 45 m do jogador (lá some sem ninguém ver)
+    function irLonge(A) {
+      const s = S(), J = s.jog, N = s.rede || []; let b = null, bd = 1e9;
+      for (const n of N) { if (Math.hypot(n.x - J.x, n.z - J.z) < 45) continue; const d = Math.hypot(n.x - A.x, n.z - A.z); if (d < bd) { bd = d; b = n; } }
+      if (!b) return; let cam = null; try { cam = api.caminhoRede(A.x, A.z, b.x, b.z); } catch (e) { cam = null; }
+      if (cam && cam.length) ir(A, cam.map((q) => [q.x, q.z]), 1.3);
+    }
+    function noLugar(p) { const A = p.A, v = p.v; A.mov = null; A.vAtual = 0; por(A, v.x, v.z, v.yaw); poseLeve(A, 0.016); p.fase = 'la'; p.cong = 2; }
+    // a hora de ir embora de cada um (a maioria em ~20 min; os fanáticos depois dos jogadores)
+    function marcarSaida(Dd, t0) {
+      if (Dd.fim != null) return; Dd.fim = t0;
+      Dd.torc.forEach((p, i) => { p.sai = p.fiel ? t0 + 0.55 + (i % 3) * 0.04 : t0 + 0.04 + ((i * 37) % 11) / 11 * 0.32; });
+    }
+
+    // ---- O CAMPO: os times chegam, aquecem; sem o jogador, o portão tranca e o jogo acontece lá dentro
+    const PONTOS_AQ = [[-0.86, -0.45], [-0.62, 0.42], [-0.4, -0.1], [-0.25, 0.55], [-0.7, 0.05], [-0.33, -0.6]];
+    const CASAS = [[-0.62, -0.45], [-0.62, 0.45], [-0.3, 0], [0.0, -0.55], [0.0, 0.55], [0.22, 0], [-0.45, 0]];   // as posições no jogo (fração do campo; o goleiro à parte)
+    const golU = (id) => (id === 'sin' ? 15 : 11.8);
+    // os jogadores do campo: a ficha de cada um entra numa fila e o boneco nasce aos poucos (no máximo 2 por quadro: sem engasgo);
+    //   na cena (tela preta) nascem todos de uma vez
+    function criarCampo(id, Dd, chegando, deUmaVez) {
+      const D = DEF[id], G = geo(id), L = ladosDoJogo(D, Dd.g), fila = [];
+      L.forEach((lista, lado) => { let k = 0; lista.forEach((j, i) => { const c = j.gk ? [-0.93, 0] : CASAS[k++ % CASAS.length]; fila.push({ j, lado, i, n: lista.length, c }); }); });
+      Dd.campo = { atores: [], fila, chegando, fase: chegando ? 'chegando' : 'aquece', bola: null };
+      if (deUmaVez) while (fila.length) nascerJogador(id, Dd.campo, fila.shift());
+      if (chegando) festa(Dd, 1.6, 0.1);
+    }
+    function nascerJogador(id, Q, f) {
+      const G = geo(id), sai = vagas(id)[0].sai, { j, lado, i, c } = f, [pu, pv] = PONTOS_AQ[i % PONTOS_AQ.length], s0 = lado ? -1 : 1;
+      const A = jogadorLeve(j, false);                                       // (o desvio liga só com o jogador perto: colisaoPerto)
+      Object.assign(A, { lado, j, aq: { u: s0 * pu * G.U, v: s0 * pv * G.V, ang: Math.random() * 6.28, raio: 0.8 + (i % 3) * 0.35, vel: 0.9 + Math.random() * 0.5 }, casa: [s0 * c[0] * (golU(id) - 0.3), s0 * c[1] * G.V], gk: j.gk });
+      const [x0, z0] = G.w(A.aq.u, A.aq.v);
+      if (Q.chegando) { por(A, sai.x, sai.z); A.escondido = true; A.espera = (lado * f.n + i) * 0.55; A.rotaChega = [[G.out.x, G.out.z], [G.dentro.x, G.dentro.z], [x0, z0]]; }
+      else por(A, x0, z0, yawPara(x0, z0, G.cx, G.cz));
+      Q.atores.push(A); Q.colide = null;                                     // (a colisão é refeita com o novo)
+      return A;
+    }
+    function tirarCampo(id) {
+      const Dd = M.dia[id]; if (!Dd || !Dd.campo) return;
+      for (const A of Dd.campo.atores) soltar(A);
+      if (Dd.campo.juiz) soltar(Dd.campo.juiz);
+      if (Dd.campo.bola) { const b = Dd.campo.bola.m; if (b.parent) b.parent.remove(b); }
+      Dd.campo = null;
+    }
+    // o aquecimento: cada um trotando em volta do seu ponto (o goleiro se alongando); vale também durante a cena da abertura
+    function aquecer(id, Q, dt) {
+      const G = geo(id);
+      for (const A of Q.atores) {                                // trotando em volta do ponto (o goleiro se alongando)
+        if (A.mov || A.rotaChega || A.vindo) continue;
+        const q = A.aq;
+        if (A.gk) { const [x, z] = G.w(q.u, q.v); por(A, x, z, yawPara(x, z, G.cx, G.cz)); A.vAtual = 0; A.poseL = POSE.alonga; continue; }
+        if (A.esperaJog) continue;
         q.ang += dt * q.vel / q.raio;
         const [x, z] = G.w(q.u + Math.cos(q.ang) * q.raio, q.v + Math.sin(q.ang) * q.raio), [x2, z2] = G.w(q.u + Math.cos(q.ang + 0.1) * q.raio, q.v + Math.sin(q.ang + 0.1) * q.raio);
-        A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(x, z, x2, z2); A.andando = true; A.correndo = false; A.vel = q.vel;
+        A.x = x; A.z = z; A.y = api.altura(x, z); A.yaw = A.yawAlvo = yawPara(x, z, x2, z2); A.vAtual = q.vel; A.corre = false;
       }
     }
-    function tirarAquecimento(id) {
-      const Q = M.aq[id]; if (!Q) return; M.aq[id] = null;
-      for (const A of Q.atores) try { api.descartarPessoa(A); } catch (e) { /* nada */ }
+    // o jogador (e as pessoas da cidade) só precisam desviar dos bonecos do dia de jogo quando ele está perto do campo: fora disso ninguém
+    //   entra na conta de desvio (S.atoresExtra, que cada pessoa da cidade e cada carro percorre a cada passo)
+    function colisaoPerto(id, lista, chave, Dd) {
+      const s = S(), G = geo(id), r = G.r, J = s.jog, perto = !s.dentro && J.x > r.x0 - 9 && J.x < r.x1 + 9 && J.z > r.z0 - 9 && J.z < r.z1 + 9;
+      if (Dd[chave] === perto && !lista.some((A) => !!A.colide !== perto)) return; Dd[chave] = perto; s.atoresExtra = s.atoresExtra || [];
+      for (const A of lista) { if (!A || A.solto) continue; const i = s.atoresExtra.indexOf(A); if (perto && i < 0) { s.atoresExtra.push(A); A.colide = true; } else if (!perto && i >= 0) { s.atoresExtra.splice(i, 1); A.colide = false; } }
+    }
+    function tickCampo(id, Dd, dt) {
+      const G = geo(id), t = agora(), Q = Dd.campo, g = Dd.g, D = DEF[id];
+      if (Q) { for (let k = 0; k < 2 && Q.fila && Q.fila.length; k++) nascerJogador(id, Q, Q.fila.shift()); Dd.tColC = (Dd.tColC || 0) - dt; if (Dd.tColC <= 0 || Q.colide === null) { Dd.tColC = 0.5; Q.colide = false; colisaoPerto(id, Q.juiz ? Q.atores.concat([Q.juiz]) : Q.atores, 'colC', Dd); } }   // (2 vezes por segundo, ou quando alguém nasce)
+      if (!Q) {
+        if (g.feito && !Dd.bgJogo) return;                                   // o jogador jogou (ou o jogo já foi): o campo fica vazio
+        const ninguemVe = longeDoJog(G.cx, G.cz, RAIO_LONGE) || !naVista(G.cx, G.cz);
+        if (t >= Dd.H - 0.75 && t < Dd.H + 0.5) criarCampo(id, Dd, !ninguemVe);
+        else if ((t >= Dd.H + 0.5 && t < Dd.H + 1.5 && !g.feito || Dd.bgJogo && t < Dd.H + 1.5) && ninguemVe) { criarCampo(id, Dd, false, true); comecarJogo(id, Dd); }
+        return;
+      }
+      if (Q.fase === 'chegando') {
+        let todos = true;
+        for (const A of Q.atores) {
+          if (A.rotaChega) { A.espera -= dt; todos = false; if (A.espera <= 0 && podeAparecer(A.x, A.z)) { const r = A.rotaChega; A.rotaChega = null; A.escondido = false; A.vindo = true; ir(A, r, 3.0, true).then(() => { A.vindo = false; }); } }
+          else if (A.vindo) todos = false;
+        }
+        if (todos && !(Q.fila && Q.fila.length)) Q.fase = 'aquece';
+      }
+      if (Q.fase === 'chegando' || Q.fase === 'aquece') {
+        aquecer(id, Q, dt);
+        if (g.feito && !Dd.bgJogo) { Q.fase = 'fim'; marcarSaida(Dd, t); return; }   // (o jogo já foi: ninguém fica aquecendo à toa)
+        // passou do horário: o capitão do nosso time fica perto do portão, olhando para fora, esperando o jogador
+        if (t >= Dd.H && ehNosso(D, g) && !Q.esperando) {
+          const cap = Q.atores.find((A) => A.lado === 0 && !A.gk); if (cap) { Q.esperando = cap; cap.esperaJog = true; const [gu, gv] = G.l(G.dentro.x, G.dentro.z), [x, z] = G.w(gu * 0.82, gv * 0.82); ir(cap, [[x, z]], 1.4).then(() => { cap.yaw = cap.yawAlvo = yawPara(cap.x, cap.z, G.out.x, G.out.z); cap.poseL = POSE.cintura; }); }
+        }
+        if (t >= Dd.H + 0.5 && !g.feito && !M.cena) comecarJogo(id, Dd);
+        return;
+      }
+      if (Q.fase === 'jogo') {
+        if (t >= Dd.H + 1.5) { acabarJogo(id, Dd); return; }
+        if (longeDoJog(G.cx, G.cz, RAIO_LONGE)) { Q.acum = (Q.acum || 0) + dt; if (Q.acum < 0.2) return; dt = Q.acum; }   // longe: a conta a 5 vezes por segundo
+        Q.acum = 0; jogoDeFundo(id, Dd, Math.min(dt, 0.25)); return;
+      }
+      if (Q.fase === 'fim') {
+        if (t >= Dd.fim + 0.25 && !Q.saindo) {                               // os jogadores vão embora pelo portão, um atrás do outro
+          Q.saindo = true; const sai = vagas(id)[0].sai;
+          Q.atores.forEach((A, i) => { A.poseL = null; setTimeout(() => { if (!M.leves.has(A)) return; ir(A, [[G.dentro.x, G.dentro.z], [G.out.x, G.out.z], [sai.x, sai.z]], 1.35).then(() => { A.foi = true; A.tSome = 0; }); }, i * 700); });   // (0,9 m entre um e outro)
+        }
+        if (Q.saindo) {
+          for (let k = Q.atores.length - 1; k >= 0; k--) { const A = Q.atores[k]; if (!A.foi) continue; A.tSome += dt; if (podeAparecer(A.x, A.z) || A.tSome > 60) { soltar(A); Q.atores.splice(k, 1); } else if (!A.longeIdo && !A.mov) { A.longeIdo = true; irLonge(A); } }
+          if (!Q.atores.length) tirarCampo(id);
+        }
+      }
+    }
+    // ---- o portão trancado (colisão, o portão com cadeado e o aviso)
+    function trancar(id) {
+      const Dd = M.dia[id]; if (!Dd || Dd.tranca) return;
+      const s = S(), G = geo(id), gx = (G.out.x + G.dentro.x) / 2, gz = (G.out.z + G.dentro.z) / 2, larg = id === 'sin' ? 3.5 : 4.0;
+      const col = { x0: gx - larg / 2 - 0.2, x1: gx + larg / 2 + 0.2, z0: gz - 0.15, z1: gz + 0.15 }, arr = s.col; arr.push(col);   // (arr: a lista da rua; dentro de um prédio a S.col é outra)
+      const g3 = new api.Geo(), y0 = api.altura(gx, gz);
+      g3.box(larg, 0.06, 0.06, '#5a6066', gx, y0 + 0.1, gz); g3.box(larg, 0.06, 0.06, '#5a6066', gx, y0 + 1.95, gz); g3.box(0.06, 1.85, 0.06, '#5a6066', gx, y0 + 0.16, gz);
+      for (let i = 0; i <= 8; i++) g3.box(0.025, 1.85, 0.025, '#8a9096', gx - larg / 2 + i * larg / 8, y0 + 0.16, gz);   // a tela do portão
+      g3.box(0.32, 0.04, 0.08, '#9a9aa0', gx, y0 + 1.06, gz); g3.box(0.1, 0.12, 0.05, '#d8b43a', gx, y0 + 0.96, gz - 0.05);   // a corrente e o cadeado
+      const m = g3.malha(api.MAT); s.grupo.add(m);
+      Dd.tranca = { col, m, arr };
+      const J = S().jog, r = G.r;
+      if (J.x > r.x0 && J.x < r.x1 && J.z > r.z0 && J.z < r.z1) api.preto(true, 250).then(() => { J.x = G.out.x; J.z = G.out.z - 0.5; J.y = api.altura(J.x, J.z); J.rota = null; return api.preto(false, 350); }).catch(() => {});   // ficou lá dentro sem ir jogar: sai pelo portão (com tela preta)
+    }
+    function destrancar(id) {
+      const Dd = M.dia[id]; if (!Dd || !Dd.tranca) return; const s = S(), T0 = Dd.tranca; Dd.tranca = null;
+      const L0 = T0.arr || s.col, i = L0.indexOf(T0.col); if (i >= 0) L0.splice(i, 1); void s;
+      if (T0.m.parent) T0.m.parent.remove(T0.m); T0.m.geometry.dispose();
+    }
+
+    // ---- O JOGO DE FUNDO: uma bola e um cérebro (quem tem a bola conduz e toca; o mais perto de cada time corre nela; o resto acompanha a
+    //   jogada da sua posição; o goleiro anda na linha). Os gols saem nos minutos sorteados do placar de verdade.
+    function preSimular(id, g) {
+      if (g.pre) return g.pre;
+      const D = DEF[id], C = camp(id), cl = Object.assign({}, g); delete cl.pre; simularPlacar(D, C, cl);
+      g.pre = { gc: cl.gc, gf: cl.gf, pen: cl.pen || null }; return g.pre;
+    }
+    function comecarJogo(id, Dd) {
+      const D = DEF[id], g = Dd.g, Q = Dd.campo, G = geo(id); if (!Q) return;
+      const P = preSimular(id, g), ladoC = ehNosso(D, g) ? (g.c === nossoI(D) ? 0 : 1) : 0;
+      const gols = []; for (let i = 0; i < P.gc; i++) gols.push(ladoC); for (let i = 0; i < P.gf; i++) gols.push(1 - ladoC);
+      const n = gols.length; for (let i = n - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [gols[i], gols[k]] = [gols[k], gols[i]]; }
+      Q.gols = gols.map((lado, i) => ({ lado, t: Dd.H + 0.55 + (i + 0.3 + Math.random() * 0.4) / Math.max(1, n) * 0.85 }));
+      Q.fase = 'jogo'; Q.placar = [0, 0]; Q.pausa = 0; Dd.bgJogo = true; Q.esperando = null;
+      for (const A of Q.atores) { A.esperaJog = false; A.poseL = null; A.mov = null; A.vindo = false; A.rotaChega = null; A.escondido = false; [A.u, A.v] = G.l(A.x, A.z); }
+      // os gols que já deviam ter saído (voltou de dentro de um lugar no meio do jogo)
+      const t = agora(); while (Q.gols.length && Q.gols[0].t < t - 0.02) { Q.placar[Q.gols.shift().lado]++; }
+      const bm = new THREE.Mesh(BOLA_GEO(), BOLA_MAT()); S().grupo.add(bm);
+      if (!Q.juiz) { const R = Q.juiz = leve(api.criarNPCFixo(api.apFixa(5353, 'M'), false, 7, ['#1c1c1f', '#1c1c1f', '#f2c230', '#1c1c1f']), false); const [x, z] = G.w(0, -3); por(R, x, z, yawPara(x, z, G.cx, G.cz)); [R.u, R.v] = [0, -3]; }   // o juiz também (acompanha a bola de longe)
+      Q.bola = { m: bm, u: 0, v: 0, h: 0, voo: null, dono: null };
+      const saida = Math.random() < 0.5 ? 0 : 1, ja = longeDoJog(G.cx, G.cz, RAIO_LONGE) || !naVista(G.cx, G.cz);   // ninguém vendo: já na posição; senão eles vão andando até ela
+      reposicionar(id, Dd, saida, ja); if (!ja) { Q.pausa = 3.2; Q.volta = true; Q.saidaProx = saida; }
+      trancar(id); festa(Dd, 1.8, 0.12);
+      if (!longeDoJog(G.cx, G.cz, 40)) try { Som.apito(0.5); } catch (e) { /* nada */ }
+    }
+    let _bg = null, _bmat = null;
+    const BOLA_GEO = () => _bg || (_bg = new THREE.SphereGeometry(0.11, 10, 7));
+    const BOLA_MAT = () => _bmat || (_bmat = new THREE.MeshLambertMaterial({ color: 0xf4f4f0 }));
+    // todo mundo na sua posição; a bola no meio com quem dá a saída
+    function reposicionar(id, Dd, saida, ja) {
+      const Q = Dd.campo, G = geo(id);
+      for (const A of Q.atores) {
+        const [u, v] = A.casa, uu = A.gk ? u : A.lado ? Math.max(u, 1.2) : Math.min(u, -1.2);   // na saída, cada time no seu campo
+        A.u = ja ? uu : A.u; A.v = ja ? v : A.v; A.alvoU = uu; A.alvoV = v;
+        if (ja) { const [x, z] = G.w(uu, v); por(A, x, z, yawPara(x, z, G.cx, G.cz)); }
+      }
+      const b = Q.bola; b.u = 0; b.v = 0; b.h = 0; b.voo = null;
+      const L = Q.atores.filter((A) => A.lado === saida && !A.gk); b.dono = L.sort((a, c) => Math.abs(a.casa[0]) - Math.abs(c.casa[0]))[0] || null;
+      if (b.dono) { b.dono.u = saida ? 0.35 : -0.35; b.dono.v = 0; }
+      Q.tPosse = 1.2;
+    }
+    function jogoDeFundo(id, Dd, dt) {
+      const Q = Dd.campo, G = geo(id), b = Q.bola, GU = golU(id), UL = GU - 0.3, VL = G.V, t = agora(), longe = longeDoJog(G.cx, G.cz, RAIO_LONGE);
+      if (Q.pausa > 0) {                                                     // depois do gol: festa e todos voltando para a saída
+        Q.pausa -= dt;
+        if (Q.pausa < 1.6 && !Q.volta) { Q.volta = true; for (const A of Q.atores) A.poseL = null; reposicionar(id, Dd, Q.saidaProx, false); }
+        if (Q.volta) moverTodos(id, Dd, dt, 2.6); else for (const A of Q.atores) A.vAtual = 0;
+        desenharBola(id, Dd, longe); return;
+      }
+      Q.volta = false;
+      const devido = Q.gols.length && t >= Q.gols[0].t ? Q.gols[0] : null;
+      if (b.voo) {
+        const V = b.voo; V.k += dt / V.dur; const k = Math.min(1, V.k);
+        b.u = V.u0 + (V.u1 - V.u0) * k; b.v = V.v0 + (V.v1 - V.v0) * k; b.h = Math.sin(k * Math.PI) * V.alto;
+        if (k >= 1) {
+          b.voo = null; b.h = 0;
+          if (V.gol) { const lado = V.lado; Q.placar[lado]++; if (Q.gols.length && Q.gols[0].lado === lado) Q.gols.shift(); Q.pausa = 4.2; Q.saidaProx = 1 - lado; festa(Dd, 2.6, 0.18); if (V.quem) { V.quem.poseL = POSE.festa; V.quem.tP = 0; } b.dono = null; if (!longe) try { Som.apito(0.35); } catch (e) { /* nada */ } }
+          else if (V.para) { b.dono = V.para; Q.tPosse = 0.8 + Math.random() * 1.6; }
+          else { const gk = Q.atores.find((A) => A.gk && A.lado !== V.lado); b.dono = gk || null; Q.tPosse = 1.2; }
+        }
+      } else if (b.dono) {
+        const A = b.dono, ataca = A.lado ? -1 : 1;
+        b.u = A.u + ataca * 0.32; b.v = A.v;
+        Q.tPosse -= dt;
+        const naArea = Math.abs(ataca * GU - A.u) < 7.5;
+        if (devido && devido.lado !== A.lado) Q.tPosse = Math.min(Q.tPosse, 0.15);
+        if (devido && devido.lado === A.lado && t > devido.t + 0.05) Q.tPosse = Math.min(Q.tPosse, 0.3);
+        const roubo = !devido || devido.lado !== A.lado ? Q.atores.find((B) => B.lado !== A.lado && !B.gk && Math.hypot(B.u - A.u, B.v - A.v) < 0.7) : null;
+        if (roubo && Math.random() < dt * 0.9) { b.dono = roubo; Q.tPosse = 0.6 + Math.random(); }
+        else if (Q.tPosse <= 0) {
+          if (A.gk) passar(Q, A, GU);
+          else if (devido && devido.lado === A.lado && (naArea || t > devido.t + 0.05)) chutar(Q, A, GU, VL, true);   // (atrasado: chuta de onde estiver)
+          else if (naArea && Math.random() < 0.35 && !devido) chutar(Q, A, GU, VL, false);
+          else passar(Q, A, GU);
+        }
+      } else {                                                               // bola solta: o mais perto pega
+        let m = null, dm = 1e9; for (const A of Q.atores) { const d = Math.hypot(A.u - b.u, A.v - b.v); if (d < dm) { dm = d; m = A; } }
+        if (m && dm < 0.5) { b.dono = m; Q.tPosse = 0.8; }
+      }
+      if (devido && b.dono && b.dono.lado !== devido.lado && !b.voo) {     // um gol tem que sair agora: a bola vai para quem faz
+        const L = Q.atores.filter((A) => A.lado === devido.lado && !A.gk); if (L.length) { const B = L[Math.floor(Math.random() * L.length)]; b.dono = B; Q.tPosse = 1.4; }
+      }
+      // os alvos de cada um
+      const bu = b.voo ? b.voo.u1 : b.u, bv = b.voo ? b.voo.v1 : b.v;
+      const perto = [0, 1].map((lado) => { if (b.dono && b.dono.lado === lado) return null; let m = null, dm = 1e9; for (const A of Q.atores) {   // (só quem marca vai na bola; o time com a bola guarda posição)
+ if (A.lado !== lado || A.gk || A === b.dono) continue; const d = Math.hypot(A.u - bu, A.v - bv); if (d < dm) { dm = d; m = A; } } return m; });
+      for (const A of Q.atores) {
+        const ataca = A.lado ? -1 : 1;
+        if (A.gk) { A.alvoU = -ataca * (GU - 0.7); A.alvoV = Math.max(-1.4, Math.min(1.4, bv * 0.35)); A.vMax = 2.2; continue; }
+        if (A === b.dono) { A.alvoU = A.u + ataca * 1.2; A.alvoV = A.v + Math.sin(t * 40 + A.ph) * 0.6 - A.v * 0.15; A.vMax = 3.0; continue; }
+        if (A === perto[0] || A === perto[1]) { const du = A.u - bu, dv = A.v - bv, d = Math.hypot(du, dv) || 1, enc = b.dono ? 0.9 : 0; A.alvoU = bu + du / d * enc; A.alvoV = bv + dv / d * enc; A.vMax = 3.6; continue; }   // (quem marca para a 0,9 m de quem tem a bola: encosta, não entra nele)
+        A.alvoU = Math.max(-UL, Math.min(UL, A.casa[0] + bu * 0.45)); A.alvoV = Math.max(-VL + 0.4, Math.min(VL - 0.4, A.casa[1] * 0.8 + bv * 0.3)); A.vMax = 2.4;
+      }
+      moverTodos(id, Dd, dt, 0); desenharBola(id, Dd, longe);
+    }
+    function passar(Q, A, GU) {
+      const ataca = A.lado ? -1 : 1, L = Q.atores.filter((B) => B.lado === A.lado && B !== A && !B.gk);
+      if (!L.length) return; L.sort((a, c) => (c.u - a.u) * ataca - (Math.random() - 0.3) * 6);
+      const B = L[0], d = Math.hypot(B.u - Q.bola.u, B.v - Q.bola.v);
+      Q.bola.voo = { u0: Q.bola.u, v0: Q.bola.v, u1: B.u + ataca * 0.4, v1: B.v, k: 0, dur: Math.max(0.35, d / 11), alto: d > 8 ? 0.9 : 0.12, para: B, lado: A.lado };
+      Q.bola.dono = null; void GU;
+    }
+    function chutar(Q, A, GU, VL, gol) {
+      const ataca = A.lado ? -1 : 1, alvoV = gol ? (Math.random() - 0.5) * 3.2 : (Math.random() < 0.5 ? -1 : 1) * (2.6 + Math.random() * 1.5);
+      const d = Math.hypot(ataca * (GU + 0.6) - Q.bola.u, alvoV - Q.bola.v);
+      Q.bola.voo = { u0: Q.bola.u, v0: Q.bola.v, u1: ataca * (GU + (gol ? 0.6 : 1.2)), v1: alvoV, k: 0, dur: Math.max(0.3, d / 17), alto: gol ? 0.6 : 1.1, gol, lado: A.lado, quem: A };
+      Q.bola.dono = null; void VL;
+    }
+    function moverTodos(id, Dd, dt, vRepos) {
+      const Q = Dd.campo, G = geo(id);
+      for (const A of Q.atores) {
+        if (A.mov) continue;
+        const du = A.alvoU - A.u, dv = A.alvoV - A.v, d = Math.hypot(du, dv), vmax = vRepos || A.vMax || 2.4;
+        let v = 0; if (d > 0.15) { v = Math.min(vmax, d * 2.2); const p = Math.min(d, v * dt); A.u += du / d * p; A.v += dv / d * p; }
+        const [x, z] = G.w(A.u, A.v);
+        if (d > 0.15) { const [x2, z2] = G.w(A.u + du, A.v + dv); A.yaw = A.yawAlvo = yawPara(x, z, x2, z2); }
+        else if (Q.bola) { const [bx, bz] = G.w(Q.bola.u, Q.bola.v); A.yaw = A.yawAlvo = yawPara(x, z, bx, bz); }
+        A.x = x; A.z = z; A.y = api.altura(x, z); A.vAtual = v; A.corre = v > 2.4;
+      }
+      const R = Q.juiz;                                                      // o juiz: uns 3 m de lado da bola, sem entrar na jogada
+      if (R && Q.bola) {
+        const VL0 = geo(id).V - 0.6, tu = Math.max(-golU(id) + 2, Math.min(golU(id) - 2, Q.bola.u - 1.5)), tv = Math.max(-VL0, Math.min(VL0, Q.bola.v > 0 ? Q.bola.v - 5 : Q.bola.v + 5)), du = tu - R.u, dv = tv - R.v, d = Math.hypot(du, dv);
+        let v = 0; if (d > 0.4) { v = Math.min(3.4, d * 1.6); const p = Math.min(d, v * dt); R.u += du / d * p; R.v += dv / d * p; }
+        for (const A of Q.atores) { const eu = R.u - A.u, ev = R.v - A.v, d2 = Math.hypot(eu, ev); if (d2 < 1.8 && d2 > 1e-4) { R.u += eu / d2 * (1.8 - d2); R.v += ev / d2 * (1.8 - d2); } }   // (o juiz se afasta de quem chega perto)
+        const [x, z] = G.w(R.u, R.v), [bx, bz] = G.w(Q.bola.u, Q.bola.v); R.x = x; R.z = z; R.y = api.altura(x, z); R.yaw = R.yawAlvo = yawPara(x, z, bx, bz); R.vAtual = v; R.corre = v > 2.4;
+      }
+      const L = Q.atores;                                                    // ninguém dentro de ninguém: quem chega a menos de 1 m é empurrado (12 jogadores: 66 contas, duas vezes)
+      for (let it = 0; it < 2; it++) for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) {   // (duas passadas: quem empurra um não fica dentro de outro)
+        const A = L[i], B = L[k], du = B.u - A.u, dv = B.v - A.v, d = Math.hypot(du, dv);
+        if (d < 1.0 && d > 1e-4) { const e = (1.0 - d) / 2, nu = du / d, nv = dv / d; A.u -= nu * e; A.v -= nv * e; B.u += nu * e; B.v += nv * e; for (const C of [A, B]) { const [x, z] = G.w(C.u, C.v); C.x = x; C.z = z; } }
+      }
+    }
+    function desenharBola(id, Dd, longe) {
+      const b = Dd.campo.bola; if (!b) return; b.m.visible = !longe; if (longe) return;
+      const G = geo(id), [x, z] = G.w(b.u, b.v); b.m.position.set(x, api.altura(x, z) + 0.11 + b.h, z);
+    }
+    function acabarJogo(id, Dd) {
+      const Q = Dd.campo, G = geo(id);
+      Q.fase = 'fim'; Dd.bgJogo = false; destrancar(id);
+      while (Q.gols && Q.gols.length) Q.placar[Q.gols.shift().lado]++;   // (gol que não deu tempo de sair também conta: é o placar de verdade)
+      if (Q.juiz) { Q.juiz.vAtual = 0; Q.juiz.poseL = POSE.apito; Q.atores.push(Q.juiz); Q.juiz = null; }   // (o juiz sai junto com os jogadores)
+      if (Q.bola) { const bm = Q.bola.m; if (bm.parent) bm.parent.remove(bm); Q.bola = null; }
+      for (const A of Q.atores) { if (A.lado == null) continue; A.vAtual = 0; A.mov = null; const ganhou = Q.placar[A.lado] > Q.placar[1 - A.lado]; A.poseL = ganhou ? POSE.festa : null; A.tP = 0; }
+      marcarSaida(Dd, agora()); festa(Dd, 2.2, 0.12);
+      if (!longeDoJog(G.cx, G.cz, 40)) try { Som.apitoFinal(); } catch (e) { /* nada */ }
+    }
+
+    // a bola solta do racha (a roda da cidade) sai do campo enquanto o torneio usa o campo
+    function bolaDaRoda(id, vis) {
+      const R = (S().rodas || []).find((q) => q.nome === (id === 'sin' ? 'sintetico' : 'quadra')); if (!R || !R.bola || !R.bola.mesh) return;
+      if (R.bola.mesh.visible !== vis) { R.bola.mesh.visible = vis; if (R.bola.sombra) R.bola.sombra.visible = vis; }
+    }
+    // ---- o tique do dia: a torcida, o campo e a festa (um por campo)
+    function tickDia(id, dt) {
+      const s = S(); { const Dd0 = M.dia[id]; bolaDaRoda(id, !(M.cena && M.cenaId === id) && !(Dd0 && Dd0.campo)); }
+      if (s.dentro) { const Dd0 = M.dia[id]; if (Dd0) { colisaoPerto(id, Dd0.torc.map((p) => p.A).filter(Boolean), 'colT', Dd0); if (Dd0.campo) colisaoPerto(id, Dd0.campo.atores, 'colC', Dd0); } return; }   // dentro de um prédio: tudo fica parado onde está (a rua não é desenhada) e ninguém entra na conta de desvio; na volta continua de onde parou, sem recriar ninguém
+      if (M.cena) { const Dd = M.dia[id]; if (Dd) { if (Dd.cenaAq && Dd.campo) aquecer(id, Dd.campo, dt); tickFesta(Dd); } return; }   // a cena do dia de jogo cuida de quem está nela (o aquecimento e a festa continuam)
+      const Dd = diaDoCampo(id);
+      if (!Dd) { if (M.dia[id]) dispersarDia(id, dt); return; }
+      const t = agora();
+      if (Dd.g.feito && Dd.fim == null && !Dd.bgJogo) marcarSaida(Dd, t);   // o jogo acabou (com o jogador, ou simulado): a torcida vai saindo
+      if (t >= Dd.H + 2.6 && Dd.fim == null) marcarSaida(Dd, t);
+      if (t >= Dd.H + 1.5 && Dd.fim == null && !Dd.bgJogo && !Dd.campo) marcarSaida(Dd, Dd.H + 1.5);   // voltou de algum lugar depois do jogo: ninguém chega mais
+      tickTorcida(id, Dd, dt); tickCampo(id, Dd, dt); tickFesta(Dd);
+      Dd.tCol = (Dd.tCol || 0) - dt; if (Dd.tCol <= 0 || Dd.colT === null) { Dd.tCol = 0.5; colisaoPerto(id, Dd.torc.map((p) => p.A).filter(Boolean), 'colT', Dd); }   // (a torcida no desvio só com o jogador perto; conferido 2 vezes por segundo)
+    }
+    function dispersarDia(id, dt) {                                         // o dia virou (ou o torneio acabou): quem ainda está lá vai embora andando
+      const Dd = M.dia[id]; if (!Dd) return;
+      if (Dd.fim == null) marcarSaida(Dd, agora() - 0.6);
+      const Q = Dd.campo; if (Q && Q.fase === 'jogo') acabarJogo(id, Dd); else if (Q && Q.fase !== 'fim') { Q.fase = 'fim'; Q.fila = []; destrancar(id); }
+      tickTorcida(id, Dd, dt); if (Dd.campo) tickCampo(id, Dd, dt);
+      if (Dd.torc.every((p) => !p.A) && !Dd.campo) limparDia(id);
     }
 
     // ---------------------------------------------------------------- as missões do dia (todo jogo do torneio é missão)
@@ -575,7 +980,8 @@
         checarConvites();
         avisoDoDia('sin'); avisoDoDia('fut');
       }
-      for (const id of ['sin', 'fut']) { try { tickTorcida(id); tickAquecimento(id, dt); } catch (e) { if (!M.erro) { M.erro = true; console.warn('[Torneios]', e); } } }
+      for (const id of ['sin', 'fut']) { try { tickDia(id, dt); } catch (e) { if (!M.erro) { M.erro = true; console.warn('[Torneios]', e); } } }   // (8.0.37) a torcida e o campo, leves
+      try { tickLeves(dt); } catch (e) { if (!M.erroL) { M.erroL = true; console.warn('[Torneios] atores leves:', e); } }
       tickMensagens(dt);
     }
     // quando cada convite acontece
@@ -604,7 +1010,11 @@
         const g = jogoDeHoje(id); if (!g) continue;
         const D = DEF[id], C = camp(id), H = horaDa(C, g.r, D), h = dados().hora, G = geo(id); if (!G) continue;
         if (h >= H - 3 && h < H - 1) v.push({ x: G.out.x, z: G.out.z, r: 2.2, txt: Tf('{0}: jogo às {1}', T(D.nome), fmt(H)), fn: async () => {}, y: 2.6 });
-        else if (h >= H - 1 && h <= H + 0.5) v.push({ x: G.out.x, z: G.out.z, r: 2.4, txt: Tf('Jogar o torneio ({0} x {1})', D.times[g.c].sigla, D.times[g.f].sigla), fn: () => diaDeJogo(id, g), y: 2.6, pri: true });
+        else if (h >= H - 1 && h < H + 0.5) v.push({ x: G.out.x, z: G.out.z, r: 2.4, txt: Tf('Jogar o torneio ({0} x {1})', D.times[g.c].sigla, D.times[g.f].sigla), fn: () => diaDeJogo(id, g), y: 2.6, pri: true });
+      }
+      for (const id of ['sin', 'fut']) {                                   // (8.0.37) passou da hora: o portão está trancado e o jogo rola lá dentro
+        const Dd = M.dia[id], G = geo(id); if (!Dd || !Dd.tranca || !G) continue;
+        v.push({ x: G.out.x, z: G.out.z, r: 2.4, txt: T('O jogo já está rolando'), fn: async () => { try { api.aviso(T('O portão está trancado: o jogo já começou. Dá pra assistir da grade.')); } catch (e) { /* nada */ } }, y: 2.6 });
       }
     }
     // a cidade pergunta antes de começar outro jogo (racha, futsal) no mesmo horário
@@ -618,72 +1028,138 @@
       return !!g && Math.abs(dados().hora - horaDa(C, g.r, D)) < 2.5;
     }
 
-    // ---------------------------------------------------------------- O DIA DE JOGO: a entrada, a moeda, a pré-partida, a partida e a conversa depois
+    // ---------------------------------------------------------------- O DIA DE JOGO: a abertura em cortes, a pré-partida, a partida e a conversa depois
+    //   (8.0.37, pedido do Herick) a abertura é uma sequência de cortes no próprio campo, com quem já estava lá (ninguém nasce na frente
+    //   da câmera: os times já estão aquecendo; o juiz e o jogador vêm da rua): 1) o juiz entra pelo portão e olha o relógio; 2) o
+    //   jogador entra e o capitão dele chama; 3) os dois times aquecendo, cada um do seu lado (a torcida comemora a chegada); 4) o apito:
+    //   todo mundo corre para o meio e se perfila; 5) os capitães: ímpar ou par (quem ganha escolhe cara ou coroa); 6) a moeda sobe
+    //   girando, cai no chão, quica e para com o lado sorteado para cima (a câmera desce até ela); o juiz aponta para quem ganhou.
+    //   "Pular cena" leva direto às escolhas (quem anda chega na hora).
     async function diaDeJogo(id, g) {
       const s = S(), J = s.jog, d = dados(), D = DEF[id], C = camp(id), G = geo(id), H = horaDa(C, g.r, D); if (!G) return;
-      M.cena = true; C.jogandoK = g.r; const atores = [];
-      const trava = setInterval(() => { if (s.modo === 'livre') s.modo = 'cena'; try { const UI = api.UI(); if (UI && UI.ctl && !UI.ctl.hidden) UI.ctl.hidden = true; if (UI && UI.hud && !UI.hud.hidden) UI.hud.hidden = true; } catch (e) { /* nada */ } }, 120);   // sem controle, relógio nem ligação no meio da cena
+      M.cena = true; M.cenaId = id; C.jogandoK = g.r; const atores = [];
+      const trava = setInterval(() => { if (s.modo === 'livre') s.modo = 'cena'; try { const UI = api.UI(); if (UI && UI.ctl && !UI.ctl.hidden) UI.ctl.hidden = true; if (UI && UI.hud && !UI.hud.hidden) UI.hud.hidden = true; if (UI && UI.esq && !UI.esq.hidden) UI.esq.hidden = true; api.recolherMissao(); } catch (e) { /* nada */ } }, 120);   // (os botões da esquerda também)   // sem controle, relógio, missões nem ligação no meio da cena
       try { api.recolherMissao(); api.definirMarca(null); } catch (e) { /* nada */ }
-      let r = null;
+      let r = null, moeda = null;
+      const Dd = diaDoCampo(id);
+      destrancar(id); if (Dd) Dd.bgJogo = false; delete g.pre;   // (8.0.37) chegou no limite: o jogo de fundo não começa
       try {
         await api.preto(true, 500);
-        tirarAquecimento(id);
         const ni = nossoI(D), adv = adversario(D, g), tA = D.times[adv], tN = D.times[ni];
-        // 1) a ENTRADA: um de cada vez, os dois times entram pelo portão e se perfilam no meio do campo, de frente para a câmera; o juiz
-        //    no meio das duas filas (o jogador, de uniforme, é o primeiro do nosso time, do lado do juiz). Os goleiros ficam na ponta.
-        const L = jogadoresDoJogo(D, g).map((l) => l.filter((j) => !j.gk).concat(l.filter((j) => j.gk))), fem0 = fem(), ESP = 1.1;
-        const lugarDe = (lado, i) => G.w(lado ? 1.0 + i * ESP : -1.0 - i * ESP, 0);
-        const ref = api.criarNPCFixo(api.apFixa(5353, 'M'), false, 7, ['#1c1c1f', '#1c1c1f', '#f2c230', '#1c1c1f']); ref.tipo = 'cena'; atores.push(ref);
-        { const [x, z] = G.w(0, 0); ref.x = x; ref.z = z; ref.y = api.altura(x, z); ref.yaw = ref.yawAlvo = G.yawV; }
-        s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.arbitro = { A: ref, nome: T('Juiz'), voz: 1 };
+        // os times: os do aquecimento (se ainda não chegaram, já estão lá aquecendo quando a tela abre)
+        if (Dd.campo && Dd.campo.fase !== 'chegando' && Dd.campo.fase !== 'aquece') tirarCampo(id);
+        if (!Dd.campo) criarCampo(id, Dd, false, true);
+        while (Dd.campo.fila && Dd.campo.fila.length) nascerJogador(id, Dd.campo, Dd.campo.fila.shift());   // (tela preta: quem faltava nascer nasce agora)
+        const Q = Dd.campo;
+        for (const A of Q.atores) { A.mov = null; A.rotaChega = null; A.vindo = false; A.escondido = false; A.esperaJog = false; A.poseL = null; const [x, z] = G.w(A.aq.u + Math.cos(A.aq.ang) * A.aq.raio, A.aq.v + Math.sin(A.aq.ang) * A.aq.raio); por(A, x, z); }
+        Q.fase = 'aquece'; Q.esperando = null; Dd.cenaAq = true;
+        const nossos = Q.atores.filter((A) => A.lado === 0), deles = Q.atores.filter((A) => A.lado === 1);
+        const cap0 = nossos.find((A) => !A.gk) || nossos[0], cap = deles.find((A) => !A.gk) || deles[0];
+        // o juiz e o jogador, os dois na rua, do lado de fora do portão
+        const ax = G.dentro.x - G.out.x, az = G.dentro.z - G.out.z, al = Math.hypot(ax, az) || 1, ux = ax / al, uz = az / al;
+        const fora = (k, l) => [G.out.x - ux * k - uz * (l || 0), G.out.z - uz * k + ux * (l || 0)], dentro = (k) => [G.dentro.x + ux * k, G.dentro.z + uz * k];
+        const ref = leve(api.criarNPCFixo(api.apFixa(5353, 'M'), false, 7, ['#1c1c1f', '#1c1c1f', '#f2c230', '#1c1c1f']), false); atores.push(ref);
+        const U0 = leve(api.criarNPCFixo(api.aparenciaNaPartida(), fem(), 7, coresDe(tN.uni, posicaoJog() === 'GK')), false); atores.push(U0);
+        por(ref, ...fora(3.2), yawPara(...fora(3.2), G.dentro.x, G.dentro.z)); por(U0, ...fora(4.2), yawPara(...fora(4.2), G.dentro.x, G.dentro.z)); U0.escondido = true;   // (o jogador só aparece no corte 2)
+        s.falantesExtra = s.falantesExtra || {};
+        s.falantesExtra.arbitro = { A: ref, nome: T('Juiz'), voz: 1 };
+        s.falantesExtra.jog = { A: U0, nome: api.nomeJog(), voz: typeof PERSONAGEM.voz === 'number' ? PERSONAGEM.voz : 2 };
+        if (cap0) s.falantesExtra.cap0 = { A: cap0, nome: cap0.j.nome, voz: cap0.j.fem ? 0 : 3 };
+        if (cap) s.falantesExtra.capitao = { A: cap, nome: cap.j.nome, voz: cap.j.fem ? 0 : 1 };
         s.meus.delete(J.m); J.m.raiz.visible = false; if (J.anel) J.anel.visible = false;
-        // de longe: dá para ver os dois times entrando (na quadra: num canto, por dentro da grade, longe do portão)
-        const [cx0, cz0] = id === 'sin' ? G.w(-1.5, -12) : G.w(7, -8.2), [tx0, tz0] = id === 'sin' ? G.w(-1.5, 0) : G.w(-0.5, -1);
-        api.camCena({ px: cx0, py: id === 'sin' ? 4.4 : 5.4, pz: cz0, tx: tx0, ty: 0.6, tz: tz0 });
-        await api.preto(false, 500);
-        const fila = [{ lado: 0, i: 0, j: { ap: api.aparenciaNaPartida(), fem: fem0, gk: posicaoJog() === 'GK', uni: tN.uni }, voce: true }];
-        const n = Math.max(L[0].length + 1, L[1].length);
-        for (let k = 0; k < n; k++) { if (k < L[1].length) fila.push({ lado: 1, i: k, j: L[1][k] }); if (k < L[0].length) fila.push({ lado: 0, i: k + 1, j: L[0][k] }); }
-        let U0 = null; const outros = [], chegadas = [];
-        for (const q of fila) {                                            // sai do portão a cada 0,45 s (ninguém nasce dentro do outro)
-          const A = criarJogadorCena([G.dentro.x, G.dentro.z], q.j); atores.push(A); if (q.voce) U0 = A; else if (q.lado) outros.push(A);
-          if (q.voce) s.falantesExtra.jog = { A, nome: api.nomeJog(), voz: typeof PERSONAGEM.voz === 'number' ? PERSONAGEM.voz : 2 };
-          const alvo = lugarDe(q.lado, q.i), [au] = G.l(alvo[0], alvo[1]), [gu, gv] = G.l(G.dentro.x, G.dentro.z);
-          const ponta = 1.0 + (n + 1) * ESP + 2.5;                           // um pouco depois da ponta da fila
-          const rota = (gv > -0.5 ? [G.w(gu < 0 ? -ponta : ponta, -3)] : []).concat([G.w(au, -1.4), alvo]);   // pela frente da fila (o portão atrás dela: dá a volta pela ponta)
-          A.correndo = true;                                               // entram trotando
-          chegadas.push(api.andar(A, rota, 3.2).then(() => { A.yaw = A.yawAlvo = G.yawV; A.andando = false; A.correndo = false; }));
-          await api.esperar(340);
-        }
-        await Promise.all(chegadas);
-        const [cx2, cz2] = G.w(0, -7.6), [tx2, tz2] = G.w(0, 0);             // perfilados: a câmera chega perto
-        api.camCena({ px: cx2, py: 3.2, pz: cz2, tx: tx2, ty: 0.9, tz: tz2 });
-        await api.esperar(700);
-        // 2) a MOEDA: o juiz vem para a frente e chama os capitães (o jogador e o primeiro da linha do outro time)
-        const cap = outros[0];
-        await api.fala('arbitro', T('Capitães, aqui na frente! Vamos tirar no cara ou coroa.'));
-        Dialogo.esconder();
-        const pr = G.w(0, -1.35), pu = G.w(-0.8, -1.85), pc = G.w(0.8, -1.85);
-        await Promise.all([api.andar(ref, [pr], 1.3), api.andar(U0, [pu], 1.3), api.andar(cap, [pc], 1.3)]);
-        ref.yaw = ref.yawAlvo = G.yawV; U0.yaw = U0.yawAlvo = yawPara(U0.x, U0.z, pr[0], pr[1]); cap.yaw = cap.yawAlvo = yawPara(cap.x, cap.z, pr[0], pr[1]);
-        const [cx1, cz1] = G.w(0, -6.4), [tx1, tz1] = G.w(0, -1.4);
-        api.camCena({ px: cx1, py: 1.8, pz: cz1, tx: tx1, ty: 1.25, tz: tz1 });
-        const qq = T('Cara ou coroa?');
-        await api.fala('arbitro', qq);
-        const esc = await Escolha.mostrar(qq, [T('Cara!'), T('Coroa!')]);
-        await api.fala('jog', esc === 0 ? T('Cara!') : T('Coroa!')); Dialogo.esconder();
-        const deu = Math.random() < 0.5 ? 0 : 1;
-        await jogarMoeda(ref, G, G.w(0, -1.72));
-        const ganhou = deu === esc;
-        await api.fala('arbitro', (deu === 0 ? T('Deu cara!') : T('Deu coroa!')) + ' ' + (ganhou ? T('A saída é nossa!') : Tf('A escolha do lado fica com {0}.', T(tA.nome))));
-        if (ganhou) await api.fala('jog', pk([T('Boa! Vamos pra cima!'), T('Começou bem!')]));
-        Dialogo.esconder();
-        await api.esperar(300);
+        const cam = (x, y, z, tx, ty, tz) => api.camCena({ px: x, py: y, pz: z, tx, ty, tz });
+        await Cena.rodar(async () => {
+          // 1) o juiz chegando: a câmera de dentro do campo, olhando o portão (os times aquecendo atrás)
+          const [c1x, c1z] = dentro(6.5), lado1 = [-uz * 1.8, ux * 1.8];
+          cam(c1x + lado1[0], 1.75, c1z + lado1[1], G.out.x, 1.15, G.out.z);
+          const pRef = dentro(2.2);
+          const chegaRef = ir(ref, [[G.out.x, G.out.z], [G.dentro.x, G.dentro.z], pRef], 1.45);
+          await api.preto(false, 450);
+          await Promise.race([chegaRef, api.esperar(7000)]); ref.yaw = ref.yawAlvo = yawPara(ref.x, ref.z, G.cx, G.cz); ref.poseL = POSE.relogio;
+          await api.esperar(700);
+          await api.fala('arbitro', T('Fala, pessoal! Mais cinco minutinhos e a gente começa.')); Dialogo.esconder();
+          ref.poseL = null;
+          // 2) o jogador entrando: a câmera na rua, atrás dele; o capitão do time chama com a mão
+          const lado2 = [-uz, ux], [d2x, d2z] = dentro(7.5), [t2x, t2z] = fora(1.0);
+          cam(d2x - lado2[0] * 2.4, 1.6, d2z - lado2[1] * 2.4, t2x, 1.05, t2z);   // (de dentro do campo, de lado: o jogador vem de frente pelo portão)
+          U0.escondido = false;
+          const [mu, mv] = [nossos.length ? nossos[0].aq.u * 0.6 : -4, 0], [mx, mz] = G.w(mu, mv);
+          U0.aq = { u: mu - 0.9, v: mv, ang: 0, raio: 0.9, vel: 1.1 }; U0.lado = 0; U0.gk = false; U0.j = { nome: api.nomeJog() };   // (no ângulo 0 ele está exatamente onde parou: entra no trote sem pulo)
+          const [p0x, p0z] = dentro(3.4), pare = [p0x + lado2[0] * 1.3, p0z + lado2[1] * 1.3];   // (para a 1 m do capitão, fora da reta dele)
+          const entra = ir(U0, [[G.out.x, G.out.z], [G.dentro.x, G.dentro.z], pare], 2.6, true).then(() => { if (cap0) U0.yaw = U0.yawAlvo = yawPara(U0.x, U0.z, cap0.x, cap0.z); });
+          if (cap0) { const [px, pz] = dentro(3.4); cap0.esperaJog = true; cap0.mov = null; cap0.vAtual = 0; por(cap0, px + lado2[0] * 2.4, pz + lado2[1] * 2.4); cap0.yaw = cap0.yawAlvo = yawPara(cap0.x, cap0.z, G.out.x, G.out.z); cap0.poseL = POSE.aceno; cap0.tP = 0; }   // (no corte: o capitão já está perto do portão, acenando)
+          ref.poseL = POSE.cintura; ref.yaw = ref.yawAlvo = yawPara(ref.x, ref.z, G.cx, G.cz);   // (o juiz espera perto do portão, fora do caminho da câmera)
+          await api.esperar(1600);
+          if (cap0) { await Promise.race([entra, api.esperar(5000)]); cap0.poseL = null; await api.fala('cap0', pk([T('Chegou! Bora, aquece aí que já vai começar!'), T('Até que enfim! Vem, vem, que o juiz já chegou!')])); Dialogo.esconder(); }
+          await Promise.race([entra, api.esperar(8000)]); await api.esperar(500);
+          await Promise.race([ir(U0, [[mx, mz]], 3.0, true), api.esperar(6000)]); Q.atores.push(U0); if (cap0) { cap0.poseL = null; cap0.esperaJog = false; }
+          festa(Dd, 1.6, 0.12);
+          ref.poseL = null; ir(ref, [G.w(0, 0)], 1.3).then(() => { ref.yaw = ref.yawAlvo = G.yawV; ref.poseL = POSE.cintura; });   // o juiz vai para o meio (no corte do aquecimento)
+          // 3) os dois times aquecendo: a câmera alta, do canto
+          const [c3x, c3z] = G.w(-(golU(id) - 1.5), -(G.V + 2.2));   // (o canto do outro lado do portão: o juiz anda longe da câmera)
+          cam(c3x, 4.6, c3z, G.cx, 0.6, G.cz);
+          await api.esperar(2600);
+          // 4) o apito: todo mundo no meio, perfilado de frente para a câmera (o jogador do lado do juiz)
+          Dd.cenaAq = false; ref.poseL = POSE.apito; try { Som.apito(0.55); } catch (e) { /* nada */ }
+          await api.fala('arbitro', T('Vamos lá, pessoal! Todo mundo no meio!')); Dialogo.esconder();
+          ref.poseL = null;
+          const ESP = id === 'sin' ? 1.3 : 1.2, lugarDe = (lado, i) => G.w(lado ? 1.0 + i * ESP : -1.0 - i * ESP, 0);   // (ombro com ombro sem encostar)
+          const filaN = [U0].concat(nossos.filter((A) => !A.gk), nossos.filter((A) => A.gk)), filaD = deles.filter((A) => !A.gk).concat(deles.filter((A) => A.gk));
+          const [c4x, c4z] = G.w(0, -7.6), [t4x, t4z] = G.w(0, 0);
+          cam(c4x, 3.2, c4z, t4x, 0.9, t4z);
+          const chegadas = [];
+          const ordenar = (L) => { const fixo = L[0] === U0 ? [L[0]] : [], gks = L.filter((A) => A.gk && A !== U0), resto = L.filter((A) => !A.gk && A !== U0); resto.sort((a, b) => Math.abs(G.l(a.x, a.z)[0]) - Math.abs(G.l(b.x, b.z)[0])); return fixo.concat(resto, gks); };   // (quem está mais perto do meio fica mais perto do juiz: os caminhos não se cruzam)
+          for (const [L, lado] of [[ordenar(filaN), 0], [ordenar(filaD), 1]]) L.forEach((A, i) => { A.poseL = null; A.esperaJog = true; const [x, z] = lugarDe(lado, i); chegadas.push(api.esperar(i * 160).then(() => ir(A, [[x, z]], 3.4, true)).then(() => { A.yaw = A.yawAlvo = G.yawV; A.poseL = POSE.fila; })); });
+          await Promise.race([Promise.all(chegadas), api.esperar(9000)]); festa(Dd, 1.4, 0.1);   // (nunca trava a cena)
+          await api.esperar(600);
+          // 5) os capitães: ímpar ou par
+          const pr = G.w(0, -1.35), pu = G.w(-0.62, -2.4), pc = G.w(0.62, -2.4);   // (os capitães de frente um para o outro, 1 m à frente do juiz)
+          await api.fala('arbitro', T('Capitães, aqui na frente! Primeiro, ímpar ou par.')); Dialogo.esconder();
+          await Promise.race([Promise.all([ir(ref, [pr], 1.3), ir(U0, [pu], 1.3), cap ? ir(cap, [pc], 1.3) : Promise.resolve()]), api.esperar(6000)]);
+          ref.yaw = ref.yawAlvo = G.yawV; U0.yaw = U0.yawAlvo = yawPara(U0.x, U0.z, pc[0], pc[1]); if (cap) cap.yaw = cap.yawAlvo = yawPara(cap.x, cap.z, pu[0], pu[1]); U0.poseL = cap ? null : null;
+          const [c5x, c5z] = G.w(0, -6.5), [t5x, t5z] = G.w(0, -1.6);
+          cam(c5x, 1.55, c5z, t5x, 0.85, t5z);   // (os capitães na metade de cima da tela: a caixa da fala fica embaixo)
+          const eImpar = await Escolha.mostrar(T('Ímpar ou par?'), [T('Ímpar!'), T('Par!')]) === 0;
+          await api.fala('jog', eImpar ? T('Ímpar!') : T('Par!')); Dialogo.esconder();
+          U0.poseL = POSE.mao; U0.tP = 0; if (cap) { cap.poseL = POSE.mao; cap.tP = 0; }
+          await api.fala('arbitro', T('Um, dois, três... já!')); Dialogo.esconder();
+          const a = Math.floor(Math.random() * 6), b = Math.floor(Math.random() * 6), soma = a + b, ganhou1 = (soma % 2 === 1) === eImpar;
+          await api.fala('arbitro', Tf(soma % 2 ? '{0} e {1}, deu {2}: ímpar!' : '{0} e {1}, deu {2}: par!', a, b, soma)); Dialogo.esconder();
+          U0.poseL = null; if (cap) cap.poseL = null;
+          // quem ganhou o ímpar ou par escolhe cara ou coroa
+          let minha;
+          if (ganhou1) {
+            await api.fala('arbitro', T('Você escolhe: cara ou coroa?'));
+            minha = await Escolha.mostrar(T('Cara ou coroa?'), [T('Cara!'), T('Coroa!')]);
+            await api.fala('jog', minha === 0 ? T('Cara!') : T('Coroa!')); Dialogo.esconder();
+          } else {
+            const dele = Math.random() < 0.5 ? 0 : 1;
+            await api.fala('arbitro', Tf('{0}, você escolhe: cara ou coroa?', cap ? cap.j.nome : T(tA.nome)));
+            if (cap) await api.fala('capitao', dele === 0 ? T('Cara!') : T('Coroa!'));
+            await api.fala('arbitro', dele === 0 ? T('Então você fica com coroa.') : T('Então você fica com cara.')); Dialogo.esconder();
+            minha = 1 - dele;
+          }
+          // 6) a moeda
+          const deu = Math.random() < 0.5 ? 0 : 1;
+          moeda = await jogarMoeda(ref, G.w(0, -1.95), deu, (x, z) => { const dx = c5x - x, dz = c5z - z, dl = Math.hypot(dx, dz) || 1, y = api.altura(x, z); cam(x + dx / dl * 0.42, y + 0.6, z + dz / dl * 0.42, x, y, z); });   // (caiu, 0,6 m à frente do juiz: a câmera a 0,6 m de altura, olhando para baixo)
+          await api.esperar(1500);
+          cam(c5x, 1.55, c5z, t5x, 0.85, t5z);
+          const ganhou = deu === minha, alvo = ganhou ? U0 : cap || U0;
+          ref.yaw = ref.yawAlvo = G.yawV; ref.poseL = alvo === U0 ? POSE.apontaD : POSE.apontaE;   // (o braço em diagonal, para cima e para o lado de quem ganhou, por cima dos capitães)
+          await api.esperar(900);   // (aponta antes de falar: enquanto fala, a fala mexe nos braços de quem fala)
+          await api.fala('arbitro', (deu === 0 ? T('Deu cara!') : T('Deu coroa!')) + ' ' + (ganhou ? Tf('A saída é de {0}.', T(tN.nome)) : Tf('A escolha do lado fica com {0}.', T(tA.nome))));
+          if (ganhou) await api.fala('jog', pk([T('Boa! Vamos pra cima!'), T('Começou bem!')]));
+          else if (cap) await api.fala('capitao', T('A gente fica com a saída.'));
+          Dialogo.esconder();
+          await api.esperar(300);
+        });
         await api.preto(true, 400);
-        for (const A of atores) try { api.descartarPessoa(A); } catch (e) { /* nada */ }
-        atores.length = 0; delete s.falantesExtra.arbitro; delete s.falantesExtra.jog;
+        if (moeda) { moeda.fim(); moeda = null; }
+        tirarCampo(id); Dd.cenaAq = false;
+        for (const A of atores) soltar(A);
+        atores.length = 0; delete s.falantesExtra.arbitro; delete s.falantesExtra.jog; delete s.falantesExtra.cap0; delete s.falantesExtra.capitao;
         s.meus.add(J.m); J.m.raiz.visible = true;
-        // 3) a pré-partida e a partida (5 minutos; 1 h no relógio da cidade, a partir do horário marcado)
+        // a pré-partida e a partida (5 minutos; 1 h no relógio da cidade, a partir do horário marcado)
         await telaPrePartida(id, g);
         if (d.hora < H) api.tickHorario((H - d.hora) / api.H_POR_S);
         r = await jogarPartida(id, g);
@@ -693,35 +1169,61 @@
       } catch (e) {
         console.error('[Torneios] dia de jogo:', e);
       } finally {
-        for (const A of atores) try { api.descartarPessoa(A); } catch (e) { /* nada */ }
-        if (s.falantesExtra) { delete s.falantesExtra.arbitro; delete s.falantesExtra.jog; delete s.falantesExtra[D.quem]; delete s.falantesExtra.rafa; }
+        if (moeda) moeda.fim();
+        for (const A of atores) soltar(A);
+        if (Dd) { Dd.cenaAq = false; if (Dd.campo && g.feito) tirarCampo(id); else if (Dd.campo) Dd.campo.atores = Dd.campo.atores.filter((A) => !A.solto); }   // (deu erro no meio: ninguém descartado fica na lista)
+        if (s.falantesExtra) { delete s.falantesExtra.arbitro; delete s.falantesExtra.jog; delete s.falantesExtra.cap0; delete s.falantesExtra.capitao; delete s.falantesExtra[D.quem]; delete s.falantesExtra.rafa; }
         s.meus.add(J.m); J.m.raiz.visible = true;
-        clearInterval(trava); s.camCena = null; M.cena = false; C.jogandoK = null; try { const UI = api.UI(); if (UI && UI.hud) UI.hud.hidden = false; } catch (e) { /* nada */ }
+        clearInterval(trava); s.camCena = null; M.cena = false; C.jogandoK = null; try { const UI = api.UI(); if (UI && UI.hud) UI.hud.hidden = false; if (UI && UI.esq) UI.esq.hidden = false; } catch (e) { /* nada */ }
         try { Dialogo.esconder(); } catch (e) { /* nada */ }
         await api.preto(false, 500);
         if (s.ativo && s.modo === 'cena') api.liberar();
         api.gravar('chegada');
       }
     }
-    // a moeda: sobe da mão do juiz girando, cai de volta na mão e ele vira na outra mão
-    async function jogarMoeda(ref, G, onde) {
-      const g = new THREE.CylinderGeometry(0.1, 0.1, 0.016, 16), m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xe0b84a, emissive: 0x3a2a08 }));
-      const s = S(), [x0, z0] = onde, y0 = 1.18;
+    // (8.0.37) a moeda: sai da mão do juiz girando, sobe, cai NO CHÃO, quica uma vez e rola um pouco até parar com o lado sorteado para
+    //   cima (cara: o rosto; coroa: a coroa). aoCair: a câmera desce até ela. Devolve { fim } (tira a moeda da cena).
+    let _texMoeda = null;
+    function texturasMoeda() {
+      if (_texMoeda) return _texMoeda;
+      const faz = (desenha) => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#d8b04a'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#a8822a'; g.beginPath(); g.arc(16, 16, 14, 0, 6.2832); g.fill(); g.fillStyle = '#e8c45a'; g.beginPath(); g.arc(16, 16, 12, 0, 6.2832); g.fill(); g.fillStyle = '#8a6a1e'; desenha(g); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; return t; };
+      const giro = (t) => { t.center.set(0.5, 0.5); t.rotation = Math.PI; return t; };   // (a tampa de baixo do cilindro vira a imagem)
+      const cara = faz((g) => { g.beginPath(); g.arc(15, 13, 5.5, 0, 6.2832); g.fill(); g.fillRect(12, 17, 6, 4); g.fillRect(9, 21, 13, 4); g.fillRect(19, 12, 3, 2); g.fillStyle = '#e8c45a'; g.fillRect(17, 11, 1, 1); });   // um rosto de perfil (busto)
+      const coroa = faz((g) => { g.fillStyle = '#5a3a0a'; g.fillRect(8, 20, 16, 4); g.beginPath(); g.moveTo(8, 20); g.lineTo(8, 10); g.lineTo(12, 15); g.lineTo(16, 7); g.lineTo(20, 15); g.lineTo(24, 10); g.lineTo(24, 20); g.closePath(); g.fill(); g.fillStyle = '#e8c45a'; g.fillRect(7, 9, 2, 2); g.fillRect(15, 6, 2, 2); g.fillRect(23, 9, 2, 2); g.fillRect(11, 21, 2, 2); g.fillRect(15, 21, 2, 2); g.fillRect(19, 21, 2, 2); });   // a coroa: três pontas, as bolinhas e a faixa com pedras
+      _texMoeda = { cara, coroa: giro(coroa) }; return _texMoeda;
+    }
+    async function jogarMoeda(ref, onde, deu, aoCair) {
+      const s = S(), TX = texturasMoeda();
+      const geo = new THREE.CylinderGeometry(0.1, 0.1, 0.018, 18), lado = new THREE.MeshLambertMaterial({ color: 0xc8a040, emissive: 0x2a1e06 });
+      const mats = [lado, new THREE.MeshLambertMaterial({ map: TX.cara, emissive: 0x1a1404 }), new THREE.MeshLambertMaterial({ map: TX.coroa, emissive: 0x1a1404 })];
+      const m = new THREE.Mesh(geo, mats);
+      const fim = () => { if (m.parent) m.parent.remove(m); geo.dispose(); mats.forEach((x) => x.dispose()); };
+      const x0 = ref.x + Math.cos(ref.yaw) * 0.32, z0 = ref.z - Math.sin(ref.yaw) * 0.32, y0 = ref.y + 1.32, [x1, z1] = onde, yc = api.altura(x1, z1) + 0.009;
       m.position.set(x0, y0, z0); s.grupo.add(m);
-      try { ref.m.bracoD.rotation.z = 1.2; } catch (e) { /* nada */ }
-      const T0 = performance.now(), dur = 1100;
+      ref.poseL = POSE.moeda; ref.tP = 0;
+      const T1 = 1.05, vy = (yc - y0 + 4.9 * T1 * T1) / T1, fx = 0.08, fz = 0.05;
+      const finalX = deu === 0 ? 0 : Math.PI;                                // cara para cima: a tampa de cima (rotation.x = 0); coroa: virada
+      let tt = 0, ang = 0, caiu = false;
       await new Promise((ok) => {
+        let ant = performance.now();
         const passo = () => {
-          const k = Math.min(1, (performance.now() - T0) / dur);
-          m.position.y = y0 + Math.sin(k * Math.PI) * 1.1; m.rotation.x = k * Math.PI * 9; m.rotation.z = k * 0.6;
-          if (k < 1) requestAnimationFrame(passo); else ok();
+          const agoraT = performance.now(), dt = Math.min(0.05, (agoraT - ant) / 1000); ant = agoraT; tt += dt;
+          if (typeof Cena !== 'undefined' && Cena.pulando) tt = 9;
+          if (tt < T1) {                                                    // no ar, girando
+            const k = tt / T1; m.position.set(x0 + (x1 - x0) * k, y0 + vy * tt - 4.9 * tt * tt, z0 + (z1 - z0) * k); ang += dt * 30; m.rotation.set(ang, 0, 0.25);
+          } else if (tt < T1 + 0.32) {                                      // bateu no chão: um quique baixinho, girando mais devagar
+            if (!caiu) { caiu = true; ref.poseL = null; if (aoCair) aoCair(x1 + fx, z1 + fz); }
+            const k = (tt - T1) / 0.32; m.position.set(x1 + fx * k, yc + Math.sin(k * Math.PI) * 0.07, z1 + fz * k); ang += dt * 14 * (1 - k); m.rotation.set(ang, 0, 0.2 * (1 - k));
+          } else if (tt < T1 + 1.0) {                                       // rolando em volta de si e deitando com o lado sorteado para cima
+            const k = (tt - T1 - 0.32) / 0.68, e = 1 - Math.pow(1 - k, 3), base = finalX + 2 * Math.PI * Math.round((ang - finalX) / (2 * Math.PI));
+            m.position.set(x1 + fx, yc, z1 + fz); m.rotation.set(ang + (base - ang) * e, 0, Math.sin(k * 18) * 0.12 * (1 - k));
+          } else { m.rotation.set(finalX, 0, 0); m.position.set(x1 + fx, yc, z1 + fz); if (!caiu && aoCair) aoCair(x1 + fx, z1 + fz); ok(); return; }
+          requestAnimationFrame(passo);
         };
         requestAnimationFrame(passo);
       });
-      m.rotation.set(0, 0, 0);
-      await api.esperar(450);
-      s.grupo.remove(m); g.dispose(); m.material.dispose();
-      try { ref.m.bracoD.rotation.z = 0; } catch (e) { /* nada */ }
+      ref.poseL = null;
+      return { fim };
     }
     function cfgPartida(id, g) {
       const D = DEF[id], s = S(), ni = nossoI(D), adv = adversario(D, g), casa = g.c === ni;
@@ -904,7 +1406,7 @@
       return g ? horaDa(C, g.r, D) : null;
     }
     return { tick, alvos, missao, ocupado, campoOcupado, horaNoDia, horaDe, _M: M,
-      _fns: { camp, iniciar, jogoDeHoje, fecharRodadas, fecharRodada, encerrar, classificacao, diaDeJogo, telaPrePartida, painelFinal, depoisDoJogo, registrarJogo, cfgPartida, timeMotor, titulares, elenco, geo, vagas, tickTorcida, checarConvites, desempenhoRachas, mensagemJoao, conviteMensagem, conviteNaCena, jogarMoeda, diaDa, horaDa, simularPlacar, DEF } };
+      _fns: { camp, iniciar, jogoDeHoje, fecharRodadas, fecharRodada, encerrar, classificacao, diaDeJogo, telaPrePartida, painelFinal, depoisDoJogo, registrarJogo, cfgPartida, timeMotor, titulares, elenco, geo, vagas, tickTorcida, tickDia, jogoDoDia, comecarJogo, trancar, checarConvites, desempenhoRachas, mensagemJoao, conviteMensagem, conviteNaCena, jogarMoeda, diaDa, horaDa, simularPlacar, DEF } };
   }
 
   // ============================================================================================ TRADUÇÕES (en, es, it, fr)
@@ -1038,6 +1540,27 @@
     'O goleiro é o ponto fraco: chute de longe neles costuma entrar.': ['The goalkeeper is their weak spot: long shots against them tend to go in.', 'El arquero es el punto débil: los remates de lejos suelen entrar.', 'Il portiere è il punto debole: i tiri da lontano di solito entrano.', 'Le gardien est leur point faible : les frappes de loin rentrent souvent.'],
     'Primeiro torneio deles. Muita disposição e pouca experiência de quadra.': ['Their first tournament. Lots of energy and little court experience.', 'Su primer torneo. Muchas ganas y poca experiencia en la cancha.', 'Il loro primo torneo. Tanta voglia e poca esperienza di campetto.', 'Leur premier tournoi. Beaucoup d’énergie et peu d’expérience du terrain.'],
   };
+  Object.assign(TRAD, {   // (8.0.37) a abertura em cortes e o portão trancado
+    'Fala, pessoal! Mais cinco minutinhos e a gente começa.': ["Hey, everyone! Five more minutes and we kick off.", "¡Hola, gente! Cinco minutitos más y empezamos.", "Ciao a tutti! Ancora cinque minuti e si comincia.", "Salut tout le monde ! Encore cinq petites minutes et on commence."],
+    'Chegou! Bora, aquece aí que já vai começar!': ["You made it! Come on, warm up, we’re about to start!", "¡Llegaste! Dale, calentá que ya empieza.", "Sei arrivato! Dai, scaldati che si comincia!", "Te voilà ! Allez, échauffe-toi, ça va commencer !"],
+    'Até que enfim! Vem, vem, que o juiz já chegou!': ["Finally! Come on, the ref is already here!", "¡Por fin! Vení, vení, que el árbitro ya llegó.", "Finalmente! Vieni, vieni, l’arbitro è già qui!", "Enfin ! Viens, viens, l’arbitre est déjà là !"],
+    'Vamos lá, pessoal! Todo mundo no meio!': ["Let’s go, everyone! Everybody to the middle!", "¡Vamos, gente! ¡Todos al medio!", "Forza, ragazzi! Tutti a centrocampo!", "Allez, tout le monde ! Au milieu !"],
+    'Capitães, aqui na frente! Primeiro, ímpar ou par.': ["Captains, up front! First, odds or evens.", "¡Capitanes, acá adelante! Primero, pares o nones.", "Capitani, qui davanti! Prima, pari o dispari.", "Capitaines, ici devant ! D’abord, pair ou impair."],
+    'Ímpar ou par?': ["Odds or evens?", "¿Pares o nones?", "Pari o dispari?", "Pair ou impair ?"],
+    'Ímpar!': ["Odds!", "¡Nones!", "Dispari!", "Impair !"],
+    'Par!': ["Evens!", "¡Pares!", "Pari!", "Pair !"],
+    'Um, dois, três... já!': ["One, two, three... shoot!", "Uno, dos, tres... ¡ya!", "Uno, due, tre... via!", "Un, deux, trois... maintenant !"],
+    '{0} e {1}, deu {2}: ímpar!': ["{0} and {1}, that’s {2}: odds!", "{0} y {1}, da {2}: ¡nones!", "{0} e {1}, fa {2}: dispari!", "{0} et {1}, ça fait {2} : impair !"],
+    '{0} e {1}, deu {2}: par!': ["{0} and {1}, that’s {2}: evens!", "{0} y {1}, da {2}: ¡pares!", "{0} e {1}, fa {2}: pari!", "{0} et {1}, ça fait {2} : pair !"],
+    'Você escolhe: cara ou coroa?': ["Your call: heads or tails?", "Elegís vos: ¿cara o cruz?", "Scegli tu: testa o croce?", "À toi de choisir : pile ou face ?"],
+    '{0}, você escolhe: cara ou coroa?': ["{0}, your call: heads or tails?", "{0}, elegís vos: ¿cara o cruz?", "{0}, scegli tu: testa o croce?", "{0}, à toi de choisir : pile ou face ?"],
+    'Então você fica com coroa.': ["Then you get tails.", "Entonces a vos te toca cruz.", "Allora a te tocca croce.", "Alors tu as pile."],
+    'Então você fica com cara.': ["Then you get heads.", "Entonces a vos te toca cara.", "Allora a te tocca testa.", "Alors tu as face."],
+    'A saída é de {0}.': ["{0} kick off.", "El saque es de {0}.", "Il calcio d’inizio è di {0}.", "Le coup d’envoi est pour {0}."],
+    'A gente fica com a saída.': ["We’ll take the kickoff.", "Nos quedamos con el saque.", "Prendiamo noi il calcio d’inizio.", "On prend le coup d’envoi."],
+    'O jogo já está rolando': ["The game is already on", "El partido ya está en juego", "La partita è già in corso", "Le match a déjà commencé"],
+    'O portão está trancado: o jogo já começou. Dá pra assistir da grade.': ["The gate is locked: the game has already started. You can watch from the fence.", "El portón está cerrado: el partido ya empezó. Se puede mirar desde el alambrado.", "Il cancello è chiuso: la partita è già iniziata. Si può guardare dalla rete.", "Le portail est fermé : le match a déjà commencé. On peut regarder depuis le grillage."],
+  });
   if (typeof I18N !== 'undefined') for (const k of Object.keys(TRAD)) if (!I18N[k]) I18N[k] = TRAD[k];
   // iguais em português nos dois gêneros, mas que mudam no feminino em outro idioma (presentata, venue, entrata...)
   if (typeof FEM_TRAD !== 'undefined') Object.assign(FEM_TRAD, {

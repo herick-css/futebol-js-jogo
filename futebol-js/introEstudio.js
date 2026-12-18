@@ -10,6 +10,8 @@
      pixel art 128 x 128) com o zoom contínuo na caveira, a troca que estilhaça a prancha, o logo em pixel art com o nome e o voo de
      saída. Só mudou a moldura: uma tampa preta por cima de tudo (z-index 61, acima da tampa branca do Harbor), o palco 16:9 no
      tamanho da tela, sem o botão de repetir.
+   - (8.0.38) SONS em 8 bits feitos na hora (sem arquivo): fundo dramático no zoom, fogo e whoosh nas trocas, bipes no logo e o bater
+     das asas na saída. Como o som só toca depois de um toque, a intro espera o toque por até 5 s (igual ao Harbor).
    - (8.0.36) TELA CHEIA: o desenho nasce no formato da tela (sem faixas dos lados) e o relógio conta só os quadros desenhados, para
      a animação ir até o fim mesmo com o jogo carregando por trás.
    - Um toque (ou uma tecla) depois de 0,6 s pula para o Harbor. Sem som: o som do jogo continua acordando no Harbor.
@@ -35,9 +37,18 @@
     else { cv.width = 1280; cv.height = Math.min(1600, Math.max(720, Math.round(1280 / prop / 40) * 40)); }
     var render;
     try { render = montar(cv); } catch (e) { console.warn('[Intro do estúdio]', e); render = null; }
-    var t0 = performance.now(), raf = 0, fase = 'anima';
+    // (8.0.38) SOM: o navegador só deixa tocar depois de um toque. Igual ao Harbor: se o som ainda não foi liberado, a intro espera um
+    //   toque (tela escura e um triângulo piscando embaixo) por até 5 s; sem toque, começa assim mesmo, sem som.
+    var som = criarSom(); som.ligar();
+    var raf = 0, fase = 'espera', limite = null;
+    var comecar = function () { if (fase !== 'espera') return; som.ligar(); fase = 'anima'; clearTimeout(limite); };
+    var g2 = cv.getContext('2d');
+    var espera = function (ms) {
+      g2.setTransform(1, 0, 0, 1, 0, 0); g2.fillStyle = '#0c0a09'; g2.fillRect(0, 0, cv.width, cv.height);
+      if (Math.floor(ms / 400) % 2 === 0) { g2.fillStyle = '#efe6cf'; var e = cv.height / 135; for (var i = 0; i < 3; i++) g2.fillRect(Math.round(cv.width / 2 - e + i * e), Math.round(cv.height - 8 * e + i * e), Math.ceil(e), Math.ceil((5 - 2 * i) * e)); }
+    };
     var terminar = function () {
-      if (fase === 'fim') return; fase = 'fim'; cancelAnimationFrame(raf); feito = true; rodando = false;
+      if (fase === 'fim') return; fase = 'fim'; cancelAnimationFrame(raf); clearTimeout(limite); feito = true; rodando = false; som.fim();
       el.removeEventListener('pointerdown', toque); window.removeEventListener('keydown', tecla);
       try { if (aoFim) aoFim(); } catch (e) { console.error(e); }
       el.style.transition = 'opacity 0.35s ease'; el.style.opacity = '0';   // (a tampa continua engolindo os toques enquanto some)
@@ -45,24 +56,130 @@
     };
     var engole = function (ev) { ev.preventDefault(); ev.stopPropagation(); };
     ['click', 'pointerup', 'touchend', 'mousedown', 'mouseup'].forEach(function (tp) { el.addEventListener(tp, engole); });
-    var toque = function (ev) { if (ev) { if (ev.isTrusted === false) return; ev.preventDefault(); ev.stopPropagation(); } if (tAnim > 0.6) terminar(); };   // (8.0.36) só toque de verdade pula (o controle manda teclas de mentira)
+    var toque = function (ev) { if (ev) { if (ev.isTrusted === false) return; ev.preventDefault(); ev.stopPropagation(); } som.ligar(); if (fase === 'espera') comecar(); else if (tAnim > 0.6) terminar(); };   // (8.0.36) só toque de verdade pula (o controle manda teclas de mentira)
     var tecla = function (ev) { if (ev.key === 'Tab' || ev.isTrusted === false) return; toque(null); };
     el.addEventListener('pointerdown', toque); window.addEventListener('keydown', tecla);
+    ['touchend', 'click', 'pointerup'].forEach(function (tp) { el.addEventListener(tp, function () { som.ligar(); }); });   // o iPhone só acorda o áudio no touchend / click
     if (!render) { terminar(); return; }
     // (8.0.36) o relógio da intro conta só o tempo dos quadros desenhados (no máximo 0,1 s por quadro). Antes era o relógio do mundo:
     //   enquanto o jogo carregava por trás e travava a tela, o tempo corria, a animação pulava pedaços e o Harbor entrava antes do fim.
     var tAnim = 0, antes = null;
     var laco = function (agora) {
       if (fase === 'fim') return;
+      if (fase === 'espera') { if (som.pronto()) comecar(); else { espera(agora); raf = requestAnimationFrame(laco); return; } }
       if (antes !== null) tAnim += Math.min(0.1, Math.max(0, (agora - antes) / 1000));
       antes = agora;
       var t = Math.min(tAnim, DUR);
       try { render(t); } catch (e) { console.warn('[Intro do estúdio]', e); terminar(); return; }
+      som.quadro(t);
       if (t >= DUR) { setTimeout(terminar, 250); return; }
       raf = requestAnimationFrame(laco);
     };
+    limite = setTimeout(comecar, 5000);
     raf = requestAnimationFrame(laco);
   }
+  // ---------------------------------------------------------------- (8.0.38) os sons da intro, no jeito dos 8 bits
+  // Tudo é feito na hora com o Web Audio (onda quadrada, triangular e chiado), sem arquivo de som. Para ficar "abafado" como console
+  // antigo, a mistura passa por degraus (poucos níveis de volume, como som de 4-5 bits) e por um filtro que corta os agudos.
+  // Os sons seguem o relógio da ANIMAÇÃO (o mesmo tAnim do desenho), não o relógio do mundo: se a tela travar, o som espera junto.
+  //   0 a 6,3 s    fundo dramático (ré menor: baixo, arpejo e batida, crescendo com o zoom)
+  //   1,42 s       a prancha queimando e estalando (primeira troca)
+  //   3,2 e 4,8 s  um "whoosh" em cada troca de desenho
+  //   6,3 s        batida seca: a música para e fica só uma nota grave, que vai sumindo enquanto o logo aparece
+  //   6,75 s       a caveira encolhendo (notas descendo);  7,0 s  o contorno se desenhando (tiques subindo);  7,05 s  as letras (bipes)
+  //   10,6 s       o título se fechando (bipes descendo) e, daí em diante, só o bater das asas, que vai embora com a mariposa
+  function criarSom() {
+    var ctx = null, entrada = null, saida = null, chiadoBuf = null, cues = [], prox = 0, batida = -1;
+    var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+    var rng = function (seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };   // sorteio que sai sempre igual (os estalos são os mesmos toda vez)
+    var volume = function () { try { if (localStorage.getItem('futebolJsMudo') === '1') return 0; var v = JSON.parse(localStorage.getItem('futebolJs.volumes.v1') || 'null'); if (v && v.mudo && v.mudo.geral) return 0; return 0.55 * (v && v.vol && isFinite(v.vol.geral) ? v.vol.geral : 1); } catch (e) { return 0.55; } };   // o mesmo volume GERAL das configurações (igual ao Harbor)
+    function ligar() {
+      try {
+        if (!ctx) {
+          var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+          ctx = new AC();
+          entrada = ctx.createGain(); entrada.gain.value = 1;
+          var degraus = ctx.createWaveShaper(), curva = new Float32Array(1024), N = 14;   // 14 degraus para cada lado: o som fica "quadriculado"
+          for (var i = 0; i < 1024; i++) { var x = i / 511.5 - 1; curva[i] = Math.round(x * N) / N; }
+          degraus.curve = curva;
+          var abafa = ctx.createBiquadFilter(); abafa.type = 'lowpass'; abafa.frequency.value = 2600; abafa.Q.value = 0.6;   // corta os agudos: alto-falante de TV velha
+          saida = ctx.createGain(); saida.gain.value = volume();
+          entrada.connect(degraus); degraus.connect(abafa); abafa.connect(saida); saida.connect(ctx.destination);
+          // chiado de console antigo: cada valor sorteado é repetido por vários instantes (fica grosso, não um "shhh" limpo)
+          var n = ctx.sampleRate | 0, d; chiadoBuf = ctx.createBuffer(1, n, ctx.sampleRate); d = chiadoBuf.getChannelData(0);
+          var r = rng(77), val = 0; for (var k = 0; k < n; k++) { if (k % 5 === 0) val = r() * 2 - 1; d[k] = val; }
+        }
+        if (ctx.state !== 'running' && ctx.state !== 'closed') { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); }
+      } catch (e) { ctx = null; }
+    }
+    function pronto() { return !!ctx && ctx.state === 'running'; }
+    // uma nota: tipo da onda, frequência do começo e do fim (desliza), duração, volume, atraso em segundos
+    function nota(tipo, f0, f1, dur, vol, atraso) {
+      var t = ctx.currentTime + 0.01 + (atraso || 0), o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = tipo; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.setValueAtTime(vol, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(entrada); o.start(t); o.stop(t + dur + 0.03);
+    }
+    // um chiado filtrado: duração, volume, frequência do filtro no começo e no fim, largura (q), atraso, e em que ponto fica mais forte (0..1)
+    function chiado(dur, vol, f0, f1, q, atraso, pico) {
+      var t = ctx.currentTime + 0.01 + (atraso || 0), b = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), pk = pico == null ? 0.1 : pico;
+      b.buffer = chiadoBuf; b.loop = true; f.type = 'bandpass'; f.Q.value = q || 1; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.max(0.005, dur * pk)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      b.connect(f); f.connect(g); g.connect(entrada); b.start(t, (t * 0.37) % 0.9); b.stop(t + dur + 0.03);
+    }
+    var em = function (t, f) { cues.push({ t: t, f: f }); };
+    // ---- o fundo dramático: 32 passos de 0,2 s (4 compassos: Ré menor, Si bemol, Sol menor, Lá) que acabam junto com o zoom
+    var P = 0.2, BAIXO = [146.83, 116.54, 98.0, 110.0];
+    var ARP = [[293.66, 349.23, 440.0, 349.23, 293.66, 349.23, 440.0, 587.33], [293.66, 349.23, 466.16, 349.23, 293.66, 349.23, 466.16, 587.33],
+               [293.66, 392.0, 466.16, 392.0, 293.66, 392.0, 466.16, 587.33], [277.18, 329.63, 440.0, 329.63, 554.37, 659.25, 880.0, 1108.73]];
+    for (var st = 0; st < 32; st++) (function (st) {
+      var comp = st >> 3, i = st & 7, cresc = 0.6 + 0.4 * st / 31;       // vai crescendo com o zoom
+      em(st * P, function () {
+        nota('square', ARP[comp][i], ARP[comp][i], 0.17, 0.085 * cresc);
+        if (i % 2 === 0) nota('square', BAIXO[comp], BAIXO[comp], 0.36, 0.11 * cresc);
+        if (i % 4 === 0 || (comp === 3 && i % 2 === 0)) nota('triangle', 170, 48, 0.13, 0.34 * cresc);   // a batida (no último compasso, em dobro)
+      });
+    })(st);
+    // ---- primeira troca: a prancha pega fogo (chiado grave que cresce + estalos soltos + um tom caindo)
+    em(1.42, function () {
+      chiado(0.5, 0.32, 900, 260, 0.7, 0, 0.35); nota('square', 240, 55, 0.42, 0.07);
+      var r = rng(31), a = 0; for (var k = 0; k < 16; k++) { a += 0.012 + r() * 0.04; chiado(0.018 + r() * 0.03, 0.22 + r() * 0.3, 2200 + r() * 1800, 1500, 2.5, a, 0.05); }
+    });
+    // ---- as outras trocas de desenho: um "whoosh" (chiado que varre de grave a agudo; na segunda, de agudo a grave)
+    em(3.17, function () { chiado(0.34, 0.42, 420, 3400, 1.3, 0, 0.6); });
+    em(4.77, function () { chiado(0.36, 0.42, 3200, 380, 1.3, 0, 0.5); });
+    // ---- a caveira em pixel: batida seca; a música para e sobra uma nota grave que vai sumindo durante o logo
+    em(6.3, function () {
+      nota('triangle', 190, 40, 0.3, 0.5); chiado(0.3, 0.3, 700, 180, 0.8, 0, 0.03);
+      nota('square', 146.83, 146.83, 0.5, 0.12); nota('square', 220.0, 220.0, 0.5, 0.09); nota('square', 293.66, 293.66, 0.5, 0.08);
+      var t = ctx.currentTime + 0.3, g = ctx.createGain(), o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+      o1.type = o2.type = 'triangle'; o1.frequency.value = 146.83; o2.frequency.value = 220.5;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.2, t + 0.25); g.gain.linearRampToValueAtTime(0.0001, t + 4.0);   // some antes de a mariposa sair
+      o1.connect(g); o2.connect(g); g.connect(entrada); o1.start(t); o2.start(t); o1.stop(t + 4.1); o2.stop(t + 4.1);
+    });
+    // ---- a caveira encolhendo: escadinha de notas descendo
+    em(6.75, function () { for (var k = 0; k < 8; k++) nota('square', 740 * Math.pow(0.86, k), 740 * Math.pow(0.86, k), 0.06, 0.1, k * 0.07); });
+    // ---- o contorno se desenhando (tiques subindo) e as letras aparecendo (bipes de duas notas), fechando com um "plim"
+    em(7.0, function () { for (var k = 0; k < 10; k++) nota('square', 330 * Math.pow(1.1, k), 330 * Math.pow(1.1, k), 0.035, 0.07, k * 0.06); });
+    em(7.05, function () { for (var k = 0; k < 9; k++) nota('triangle', k % 2 ? 1568 : 1174.66, k % 2 ? 1568 : 1174.66, 0.045, 0.2, 0.02 + k * 0.061); });
+    em(7.62, function () { nota('square', 880, 880, 0.08, 0.11); nota('square', 1174.66, 1174.66, 0.3, 0.11, 0.08); nota('triangle', 587.33, 587.33, 0.34, 0.2, 0.08); });
+    // ---- a saída: o título se fecha (bipes descendo) e, quando ela decola, um sopro
+    em(10.6, function () { for (var k = 0; k < 9; k++) nota('triangle', 1400 * Math.pow(0.9, k), 1400 * Math.pow(0.9, k), 0.045, 0.18, k * 0.088); });
+    em(11.5, function () { chiado(0.55, 0.2, 500, 2000, 1.0, 0, 0.5); });
+    cues.sort(function (a, b) { return a.t - b.t; });
+    // chamado a cada quadro com o tempo da animação
+    function quadro(t) {
+      var ok = pronto();
+      while (prox < cues.length && cues[prox].t <= t) { if (ok && t - cues[prox].t < 0.3) { try { cues[prox].f(); } catch (e) { /* sem esse som */ } } prox++; }
+      // o bater das asas: um sopro curto a cada batida do desenho (a mesma conta do voo), mais fraco conforme ela se afasta
+      var ex = t - 10.6; if (ex <= 0) return;
+      var u = clamp((ex - 0.9) / 2.1), n = Math.floor(ex * (6 + 3 * u));
+      if (n !== batida) { batida = n; if (ok && u < 0.93) { var v = clamp(ex / 0.3) * (1 - 0.8 * u); try { chiado(0.055, 0.5 * v, 520, 210, 0.9, 0, 0.15); nota('triangle', 150, 80, 0.045, 0.22 * v); } catch (e) { /* nada */ } } }
+    }
+    function fim() { try { if (ctx && saida) { saida.gain.setTargetAtTime(0, ctx.currentTime, 0.08); var c = ctx; setTimeout(function () { try { c.close(); } catch (e) { /* nada */ } }, 600); } } catch (e) { /* nada */ } ctx = null; }
+    return { ligar: ligar, pronto: pronto, quadro: quadro, fim: fim };
+  }
+
   var DUR = 13.6;
 
   // ---------------------------------------------------------------- a animação (a mesma da página do Herick)

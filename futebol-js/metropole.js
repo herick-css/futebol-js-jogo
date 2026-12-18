@@ -557,7 +557,8 @@
     function posicionarRotulos() {
       if (!M.hud || !M.mapa) return; const cv = document.getElementById('game'); if (!cv) return; const r = cv.getBoundingClientRect(), c0 = { fov: 55, aspect: r.width / (r.height || 1), near: 0.3, far: 320 }, C = CAM_MAPA;
       const topo = M.hud.querySelector('.topo'), base = M.hud.querySelector('.base'), yTopo = (topo ? topo.getBoundingClientRect().bottom : r.top + 50) + 4, yBase = (base ? base.getBoundingClientRect().top : r.bottom - 52) - 4, sf = areaSegura();
-      const chave = [r.width, r.height, C.px, C.py, C.pz, C.tx, yTopo | 0, yBase | 0, M.aberto].concat(M.rotulos.map((q) => (q.b.hidden ? 0 : 1))).join(','); if (chave === M.rotChave) return; M.rotChave = chave;
+      const oh = M.hud.getBoundingClientRect();   // (8.0.37) onde o painel do mapa começa na página (ver abaixo)
+      const chave = [r.width, r.height, r.left | 0, r.top | 0, oh.left | 0, oh.top | 0, C.px, C.py, C.pz, C.tx, yTopo | 0, yBase | 0, M.aberto].concat(M.rotulos.map((q) => (q.b.hidden ? 0 : 1))).join(','); if (chave === M.rotChave) return; M.rotChave = chave;
       // (a câmera do jogo é mexida por outros passos do quadro: a conta usa uma cópia parada na pose do mapa)
       const cam = M.camL || (M.camL = new THREE.PerspectiveCamera(c0.fov, c0.aspect, c0.near, c0.far));
       if (cam.aspect !== c0.aspect || cam.fov !== c0.fov) { cam.aspect = c0.aspect; cam.fov = c0.fov; cam.updateProjectionMatrix(); }
@@ -569,7 +570,10 @@
         b.style.visibility = fora && M.aberto !== p.k ? 'hidden' : '';
         // (8.0.3) o rótulo aberto é medido sem a largura do estado fechado e, na altura do botão da cidadezinha, fica à direita dele
         if (M.aberto === p.k) { b.style.width = b.style.height = ''; const w = b.offsetWidth || 110, h = b.offsetHeight || 46, naFaixa = Math.abs(y - h / 2 - 6 - (r.top + r.height / 2)) < h / 2 + 28; x = clamp(x, r.left + w / 2 + 6 + sf.e + (naFaixa ? 50 : 0), r.right - w / 2 - 60 - sf.d); y = clamp(y - h / 2 - 6, yTopo + h / 2, yBase - h / 2); }
-        b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px'; p.sx = x; p.sy = y;
+        // (8.0.37) os quadradinhos ficam DENTRO do painel do mapa, então a posição é contada a partir do canto dele, não do canto da
+        //   página. Quando o jogo é encaixado mais abaixo (o Canva deixa o iframe passar do topo da tela e o #raizJogo desce), a conta
+        //   somava essa descida duas vezes e todos os ícones caíam abaixo dos prédios.
+        b.style.left = Math.round(x - oh.left) + 'px'; b.style.top = Math.round(y - oh.top) + 'px'; p.sx = x; p.sy = y;
       }
       // a área de toque de cada quadradinho: 44 px quando cabe; menos quando o vizinho está perto (nunca um por cima do outro)
       const vis = M.rotulos.filter((q) => !q.b.hidden && q.b.style.visibility !== 'hidden' && M.aberto !== q.p.k), todos = M.rotulos.filter((q) => !q.b.hidden); let aperto = 60;

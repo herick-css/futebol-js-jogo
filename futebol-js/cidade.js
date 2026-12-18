@@ -6424,7 +6424,7 @@
   }
   // o que o torneios.js (os torneios do sintético e do futsal) usa daqui: o da várzea e mais o futebol da cidade (racha, futsal, os rostos)
   function apiTorneios() {
-    return Object.assign(apiVarzea(), { fut, fsal, horaDoFutebol, FUTSAL, apFixa, apJulia, HAB_JULIA, AP_CAIO, apBiel: AP_BIEL, avaliarJogo, tickHorario, H_POR_S });
+    return Object.assign(apiVarzea(), { fut, fsal, horaDoFutebol, FUTSAL, apFixa, apJulia, HAB_JULIA, AP_CAIO, apBiel: AP_BIEL, avaliarJogo, tickHorario, H_POR_S, congelarAtor: congelar, descongelarAtor: descongelar });   // (8.0.37) a torcida leve vira 1 malha (congelar)
   }
   // o que o serieb.js (a peneira e a carreira no Brasileirão B) usa daqui: o da várzea, o ponto de ônibus, a Lúcia (cenas do presente) e a ida
   //   para o quarto com uma cena pronta (a carta da peneira)
