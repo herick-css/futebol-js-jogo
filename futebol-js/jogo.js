@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.41';
+const VERSAO_JOGO = '8.0.43';
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -3244,6 +3244,19 @@ const Som = (() => {
       tom(Math.random() < 0.7 ? 'sine' : 'triangle', f0, f0 * rand(0.4, 0.55), t, dur, (0.18 + 0.25 * f) * rand(0.8, 1.15));
       estalo(t, rand(0.015, 0.035), Math.random() < 0.5 ? 'highpass' : 'bandpass', rand(1800, 3600), (0.05 + 0.1 * f) * rand(0.7, 1.3));
       if (Math.random() < 0.3) tom('sine', f0 * 0.8, f0 * 0.4, t + rand(0.03, 0.06), 0.05, 0.08 + 0.08 * f);   // quique no pé
+    },
+    // (8.0.42) O TÊNIS: a raquete na bola ("pock": um estalo curto e oco, mais grave e forte na pancada) e o quique da bolinha
+    raquete(forca = 0.5) {
+      if (!pronto() || !vaga(0.08)) return;
+      const t = ctx.currentTime, f = clamp(forca, 0, 1), f0 = rand(620, 760) - 140 * f;
+      tom('triangle', f0, f0 * 0.55, t, 0.06, 0.22 + 0.3 * f);
+      estalo(t, 0.025, 'bandpass', rand(2400, 3200), 0.18 + 0.25 * f);
+    },
+    quique(k = 0.4) {
+      if (!pronto() || !vaga(0.06)) return;
+      const t = ctx.currentTime, f = clamp(k, 0, 1), f0 = rand(380, 460);
+      tom('sine', f0, f0 * 0.6, t, 0.045, 0.08 + 0.14 * f);
+      estalo(t, 0.015, 'highpass', 2600, 0.04 + 0.06 * f);
     },
     // Trave/travessão: "plém" metálico — tons que NÃO são harmônicos entre si (é o que soa a metal),
     // cada um sumindo num tempo diferente, mais um estalo na batida.
