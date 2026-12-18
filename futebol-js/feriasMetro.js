@@ -105,6 +105,7 @@
     // ---------------------------------------------------------------- QUANDO OFERECER
     function pendente() {
       const P = periodo(); if (!P || !P.pronto || !P.livre || lesionado()) return false;
+      try { const b = sb(), SL = b && b.selecao && b.selecao(); if (SL && SL.ocupado && SL.ocupado()) return false; } catch (e) { /* sem seleção */ }   // (8.0.33) convocado para a Copa: as férias esperam o torneio
       try { const b = sb(); if (b && b.apresentacaoPendente && b.apresentacaoPendente()) return false; } catch (e) { /* sem apresentação */ }   // a troca de clube na janela: primeiro a apresentação
       const F = mt().ferias; if (F && F.id === P.id) return F.feito === false && (dd().dia | 0) < (F.fim | 0);   // feito false: recarregou no meio da viagem (retoma sem cobrar de novo)
       return (P.fim | 0) - (dd().dia | 0) >= 3;
@@ -454,7 +455,8 @@
     }
     // ---------------------------------------------------------------- RODAR UM CENÁRIO (k: praia, esqui, paraq, mergulho, treino ou ponto)
     async function rodarCena(k, par, ponto) {
-      const mod = await Fases.carregar(k === 'ponto' ? 'feriasPontos' : 'feriasCenas').catch((e) => { console.warn('[Férias] cenário não veio:', e); return null; });
+      const dado = k && typeof k === 'object' ? k : null;   // (8.0.33) um cenário pronto (a sala da convocação: selecaoMetro.js) roda no mesmo motor
+      const mod = dado ? { cena: () => dado } : await Fases.carregar(k === 'ponto' ? 'feriasPontos' : 'feriasCenas').catch((e) => { console.warn('[Férias] cenário não veio:', e); return null; });
       if (!mod || !mod.cena) return false;
       for (let i = 0; i < 60 && !(M.lazer && M.lazer._fns && M.lazer._fns.vestir); i++) await new Promise((r) => setTimeout(r, 50));   // a roupa vem do lazerMetro.js (sem ele, o boneco sai com a camisa e o nome do jogo)
       const def = mod.cena(k === 'ponto' ? ponto : k); if (!def) return false;
@@ -462,7 +464,7 @@
       await api.preto(true, 400);
       if (s.dentro) await C.fechar(); else { try { C.desmontarHud(); } catch (e) { /* nada */ } }
       const grupo = new THREE.Group();
-      const R = { nome: 'ferias_' + (ponto || k), grupo, col: [], pisos: [], entrada: { x: 0, z: 600, yaw: SUL }, cam: { dist: 6, pitch: 0.4, yaw: 0 }, fundo: def.fundo || '#a8d0f0', lim: { x0: -200, x1: 200, z0: -200, z1: 200 }, semRelogio: true, semSaida: true, alvos: () => {}, luz: def.luz };
+      const R = { nome: 'ferias_' + (ponto || (dado ? dado.nome || 'cena' : k)), grupo, col: [], pisos: [], entrada: { x: 0, z: 600, yaw: SUL }, cam: { dist: 6, pitch: 0.4, yaw: 0 }, fundo: def.fundo || '#a8d0f0', lim: { x0: -200, x1: 200, z0: -200, z1: 200 }, semRelogio: true, semSaida: true, alvos: () => {}, luz: def.luz };
       api.entrarLugarExtra(R);
       const sc = grupo.parent, fog0 = sc && sc.fog ? { c: sc.fog.color.getHex(), n: sc.fog.near, f: sc.fog.far } : null;
       if (sc && sc.fog && def.nevoa) { sc.fog.color.set(def.nevoa.cor); sc.fog.near = def.nevoa.near; sc.fog.far = def.nevoa.far; }

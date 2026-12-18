@@ -1495,6 +1495,13 @@
       a: ['Chicho', 'Cafetero', 'Rolo', 'Costeño', 'Flaco', 'Negro'], pa: 0.07 },
   };
   const USADOS = new Set();
+  // (8.0.33) AS SELEÇÕES (selecoes.js) e o que mais vier de fora: os times entram no TIME_DE (com o nível de fábrica), os emblemas no
+  //   EMB_B e os nomes dos jogadores de cada país no NOMES_PAIS. Chamado uma vez pelo selecoes.js (registrar); repetir não faz nada.
+  function registrarExtras(o) {
+    for (const t of (o && o.times) || []) { if (TIME_DE[t.k]) continue; TIME_DE[t.k] = t; if (!t.setores0) { t.setores0 = Object.assign({}, t.setores); t.estrelas0 = t.estrelas; } }
+    for (const k of Object.keys((o && o.emb) || {})) { EMB_B[k] = o.emb[k]; delete ARTES[k]; }
+    for (const p of Object.keys((o && o.nomes) || {})) if (!NOMES_PAIS[p]) NOMES_PAIS[p] = o.nomes[p];
+  }
   function nomeNovo(r, pais) {
     const NP = NOMES_PAIS[pais];
     if (NP) {
@@ -3944,6 +3951,31 @@
       finally { try { api.voltarDaPartida(); } catch (e) { /* nada */ } d.hora = Math.max(d.hora, pv.v.h + VOLTA_DEPOIS); clearInterval(trava); M.cena = false; gravar(); }
       return res;
     }
+    // ---- (8.0.33, pedido do Herick) A PARTIDA DA SELEÇÃO (selecao.js chama): o mesmo motor da partida do dia, com as duas seleções,
+    //   no estádio que o selecao.js escolher (a casa de uma delas ou o do país-sede do torneio). PROVISÓRIO: sem a tela de enfrentamento,
+    //   sem a abertura e sem a imprensa do jogo (a entrevista da seleção é a da convocação). o = { nosso, adv, casa, modelo, h, comp, fase,
+    //   mata, final, fogos, num }. Devolve o resultado do motor (placar do ponto de vista da seleção dele) ou null.
+    async function partidaSelecao(o) {
+      if (M.cena) return null;
+      M.cena = true; const trava = travar(); let r = null;
+      try {
+        const tA = timeMotor(TIME_DE[o.nosso], { voce: posJ() }), tB = timeMotor(TIME_DE[o.adv]); tA.torcidaA = 0.92; tB.torcidaA = 0.92; tA.popularidade = 0.95; tB.popularidade = 0.75;
+        const eu = { nome: nomeJ(), posicao: posJ(), numero: o.num || numJ(), aparencia: api.aparenciaNaPartida(), confianca: 70, capitao: false };
+        const temA = typeof CAMPOS !== 'undefined' && CAMPOS.serieA, h = o.h || 20, horario = h < 15.5 ? 'dia' : h < 18.4 ? 'tarde' : 'noite';
+        const cfg = { eventosRaros: { final: !!o.final, rival: false }, campo: temA ? Object.assign({}, CAMPOS.serieA, { modelo: o.modelo || '' }) : 'oficial', fogos: !!o.fogos && !!temA, times: [tA, tB], mandante: o.casa ? 0 : 1,
+          competicao: { tipo: o.mata ? 'copa' : 'liga', nome: o.comp || T('Seleção'), rodada: 0, fase: o.fase || '', mataMata: !!o.mata, jogo: 'unico', placarIda: null },
+          dificuldade: difPorEstrelas(null, o.nosso, o.adv), difEstrelas: true, clima: 'seco', gramado: 'baixo', horario, duracao: DUR_JOGO, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };
+        await api.preto(true, 500); api.sairParaPartida();
+        try { showToast(o.comp + (o.fase ? ' · ' + o.fase : '')); } catch (e) { /* nada */ }
+        r = await Historia.partida({ cfg, aviso: '', aoPronto: async () => api.preto(false, 500) }).catch((e) => { console.error(e); try { Historia.abortar(); } catch (e2) { /* nada */ } return null; });
+        await api.preto(true, 600);
+        try { Historia.confirmarResultado(); } catch (e) { /* nada */ }
+        limparHudPartida();
+        if (r) try { if (api.evoluirPartida) api.evoluirPartida(r); } catch (e) { console.warn('[Seleção] evolução:', e); }
+      } catch (e) { console.error('[Seleção] partida:', e); try { Historia.abortar(); } catch (e2) { /* nada */ } }
+      finally { try { api.voltarDaPartida(); } catch (e) { /* nada */ } clearInterval(trava); M.cena = false; const d = dados(); d.hora = Math.max(d.hora, (o.h || 20) + 2.2); gravar(); }
+      return r;
+    }
     function devCarreira(div) {
       const d = dados(), P = pro(), lista = (div === 'A' ? TIMES_A : TIMES_B).filter((t) => t.k !== P.clube), T0 = temp();
       const daDiv = T0 && T0.times && T0.times[div] ? T0.times[div].filter((k) => k !== P.clube) : lista.map((t) => t.k);
@@ -3995,6 +4027,15 @@
         anoDo: (dia) => Calendario.data(dados(), dia).ano, jan1Do: (dia) => Calendario.data(dados(), dia).jan1, mesDo: (dia) => Calendario.data(dados(), dia).mes,
         jogador: () => { const T0 = pro().temporada; if (!T0) return null; let ano = T0.ano; if (ano == null) try { ano = Calendario.data(dados(), T0.j1).ano; } catch (e) { ano = 0; } return { pais: T0.pais || 'BR', ano }; } });
     } catch (e) { console.warn('[Brasileirão B] mundo.js:', e); MUg = null; }
+    // (8.0.33) A SELEÇÃO (selecoes.js: as 48 e o motor; selecao.js: a convocação, os jogos e os torneios do modo história)
+    let SELg = null;
+    try {
+      Fases.carregar('selecoes').then((SM) => { if (!SM) return; SM.registrar({ registrarExtras });
+        return Fases.carregar('selecao').then((SL) => { if (SL && SL.criar) SELg = SL.criar({ api, pro, dados, gravar, TIME_DE, timeMotor, elencoB, simularPlacar, penaltis, popularidade, nomeJ, posJ, numJ, contratado, temp, SM, nomeNovo, rndDe, semDe,
+          ctxImprensa, cenaImprensa, aplicarImprensa, partida: partidaSelecao, lesionado: () => { try { return lesaoNoDia(dados().dia | 0); } catch (e) { return false; } } }); }); })
+        .catch((e) => console.warn('[Brasileirão] seleção:', e));
+    } catch (e) { console.warn('[Brasileirão] seleção:', e); }
+    metroApi.selecao = () => SELg;
     return { metro: metroApi, tick, alvos, popularidade, presente, horasNoDia, ANTES_ONIBUS, VOLTA_DEPOIS, contratarAlcimar, demitirAlcimar, empresario: (id) => EMP_DE(id), _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
       _fns: { aceitarProposta, gerarPropostasJanela, trocarTimeNaTemporada, telaPropostas, telaClassificacao, fecharVagas, fecharVaga, cfgJogo, nomeComp, janelaDe, ligaDoClube, virarTemporada: (j1) => virarTemporada(pro(), j1), apresentacaoClube, ctxApresentacao, cenaApresentacao, coletivaApresentacao, gruposApresentacao, cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }
@@ -4565,5 +4606,5 @@
 
 
   window.FutebolJS.registrarFase({ id: 'serieb', nome: 'Brasileirão B', nucleoMinimo: '7.1', iniciar: async () => {}, criar, carta, aceitarOferta, fraseOferta,
-    dados: { _t: { simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS } });
+    dados: { _t: { simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, registrarExtras, nomeNovo, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS } });
 })();
