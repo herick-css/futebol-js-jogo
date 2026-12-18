@@ -10,6 +10,8 @@
      pixel art 128 x 128) com o zoom contínuo na caveira, a troca que estilhaça a prancha, o logo em pixel art com o nome e o voo de
      saída. Só mudou a moldura: uma tampa preta por cima de tudo (z-index 61, acima da tampa branca do Harbor), o palco 16:9 no
      tamanho da tela, sem o botão de repetir.
+   - (8.0.36) TELA CHEIA: o desenho nasce no formato da tela (sem faixas dos lados) e o relógio conta só os quadros desenhados, para
+     a animação ir até o fim mesmo com o jogo carregando por trás.
    - Um toque (ou uma tecla) depois de 0,6 s pula para o Harbor. Sem som: o som do jogo continua acordando no Harbor.
    DESEMPENHO: os 4 sprites, a sombra e as runas são feitos uma vez; por quadro, só drawImage (e o quantizar de uma tela de 320 x 180
    no final). Nada fica rodando depois que a intro some (o canvas sai do DOM).
@@ -23,9 +25,14 @@
     var raiz = document.getElementById('raizJogo') || document.body;
     var el = document.createElement('div'); el.id = 'introEstudio';
     el.style.cssText = 'position:fixed;inset:0;z-index:61;background:#0c0a09;display:grid;place-items:center;overflow:hidden;touch-action:none;';
-    var cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
-    cv.style.cssText = 'width:min(100%, calc(100 * var(--avh, 1vh) * 16 / 9));height:auto;aspect-ratio:16/9;display:block;background:#000;';
+    var cv = document.createElement('canvas');
+    cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#000;';   // (8.0.36) ocupa a tela toda
     el.appendChild(cv); raiz.appendChild(el);
+    // (8.0.36) o desenho nasce no formato da tela (antes era sempre 16:9 e sobravam faixas pretas dos lados): 720 de altura e a largura
+    //   que a tela pedir (ou 1280 de largura e mais altura, em tela mais quadrada). Múltiplos de 40 por causa dos blocos da troca.
+    var lw = el.clientWidth || window.innerWidth || 1280, lh = el.clientHeight || window.innerHeight || 720, prop = lw / Math.max(1, lh);
+    if (prop >= 16 / 9) { cv.height = 720; cv.width = Math.min(2400, Math.max(1280, Math.round(720 * prop / 40) * 40)); }
+    else { cv.width = 1280; cv.height = Math.min(1600, Math.max(720, Math.round(1280 / prop / 40) * 40)); }
     var render;
     try { render = montar(cv); } catch (e) { console.warn('[Intro do estúdio]', e); render = null; }
     var t0 = performance.now(), raf = 0, fase = 'anima';
@@ -38,13 +45,18 @@
     };
     var engole = function (ev) { ev.preventDefault(); ev.stopPropagation(); };
     ['click', 'pointerup', 'touchend', 'mousedown', 'mouseup'].forEach(function (tp) { el.addEventListener(tp, engole); });
-    var toque = function (ev) { if (ev) { ev.preventDefault(); ev.stopPropagation(); } if (performance.now() - t0 > 600) terminar(); };
-    var tecla = function (ev) { if (ev.key === 'Tab') return; toque(null); };
+    var toque = function (ev) { if (ev) { if (ev.isTrusted === false) return; ev.preventDefault(); ev.stopPropagation(); } if (tAnim > 0.6) terminar(); };   // (8.0.36) só toque de verdade pula (o controle manda teclas de mentira)
+    var tecla = function (ev) { if (ev.key === 'Tab' || ev.isTrusted === false) return; toque(null); };
     el.addEventListener('pointerdown', toque); window.addEventListener('keydown', tecla);
     if (!render) { terminar(); return; }
+    // (8.0.36) o relógio da intro conta só o tempo dos quadros desenhados (no máximo 0,1 s por quadro). Antes era o relógio do mundo:
+    //   enquanto o jogo carregava por trás e travava a tela, o tempo corria, a animação pulava pedaços e o Harbor entrava antes do fim.
+    var tAnim = 0, antes = null;
     var laco = function (agora) {
       if (fase === 'fim') return;
-      var t = Math.min((agora - t0) / 1000, DUR);
+      if (antes !== null) tAnim += Math.min(0.1, Math.max(0, (agora - antes) / 1000));
+      antes = agora;
+      var t = Math.min(tAnim, DUR);
       try { render(t); } catch (e) { console.warn('[Intro do estúdio]', e); terminar(); return; }
       if (t >= DUR) { setTimeout(terminar, 250); return; }
       raf = requestAnimationFrame(laco);
@@ -55,9 +67,10 @@
 
   // ---------------------------------------------------------------- a animação (a mesma da página do Herick)
   function montar(cv) {
-    var W = 1280, H = 720, ZOOM_END = 6.3, S0 = 55, S1 = 300;
+    var W = cv.width, H = cv.height, ZOOM_END = 6.3, S0 = 55, S1 = 300;   // (8.0.36) o tamanho vem da tela
+    var LW = W / 4, LH = H / 4, OX = (LW - 320) / 2, OY = (LH - 180) / 2;   // a tela pequena do final (era 320 x 180) e quanto o logo anda para ficar no meio
     var ctx = cv.getContext('2d');
-    var lo = document.createElement('canvas'); lo.width = 320; lo.height = 180;
+    var lo = document.createElement('canvas'); lo.width = LW; lo.height = LH;
     var lx = lo.getContext('2d', { willReadFrequently: true });
 
     function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
@@ -236,21 +249,22 @@
     function finalFrame(t) {
       var a = ease((t - ZOOM_END - 0.45) / 0.6), p = ease((t - ZOOM_END - 0.7) / 0.6);
       var px = lerp(lerp(S1 / U, 28, clamp((t - ZOOM_END) / 0.45)), 12, a);   // o tamanho na tela de cada pixel da caveira
-      var cx = lerp(160, 88, a), cy = lerp(90, 82, a);
+      var cx = lerp(160, 88, a) + OX, cy = lerp(90, 82, a) + OY;
       // a saída: o logo parado 3 s, depois o título se fecha e a mariposa bate as asas e voa para fora (3 s)
       var ex = t - (ZOOM_END + 1.3 + 3), flap = 1, nmax = 18, ang = 0;
       if (ex > 0) {
         var amp = clamp(ex / 0.4), u = clamp((ex - 0.9) / 2.1), q = Math.pow(u, 1.5);
         var ph = ex * 6.2832 * (6 + 3 * u);                                   // bate as asas mais rápido depois de decolar
         flap = 1 - amp * 0.6 * (0.5 - 0.5 * Math.cos(ph));
-        var P = flyAt(q), P2 = flyAt(Math.min(1, q + 0.03)), P1 = flyAt(Math.max(0, q - 0.01));
+        var voo = function (k) { var f = flyAt(k); return [f[0] + OX + k * k * OX * 1.6, f[1] + OY - k * k * OY * 1.6]; };   // (8.0.36) em tela mais larga ela voa mais longe, até sair
+        var P = voo(q), P2 = voo(Math.min(1, q + 0.03)), P1 = voo(Math.max(0, q - 0.01));
         var crouch = 3 * Math.sin(clamp((ex - 0.5) / 0.4) * 3.1416) * (u > 0 ? 0 : 1);   // encolhe um pouco antes de sair
         cx = P[0]; cy = P[1] + crouch + amp * 1.6 * Math.sin(ph);              // cada batida de asa sacode o corpo
         var head = Math.atan2(P2[0] - P1[0], -(P2[1] - P1[1]));               // o corpo aponta para onde ela vai
         ang = head * ease(u / 0.14) + 0.07 * amp * Math.sin(ex * 13);
         nmax = 18 - Math.floor(clamp(ex / 0.8) * 18);
       }
-      lx.setTransform(1, 0, 0, 1, 0, 0); lx.fillStyle = 'rgb(12,10,9)'; lx.fillRect(0, 0, 320, 180);
+      lx.setTransform(1, 0, 0, 1, 0, 0); lx.fillStyle = 'rgb(12,10,9)'; lx.fillRect(0, 0, LW, LH);
       if (p > 0) {
         var Sm = 13; lx.save(); lx.translate(cx, cy); lx.rotate(ang); lx.translate(0, 6); lx.scale(Sm, Sm);
         lx.lineCap = 'butt'; lx.lineJoin = 'miter'; lx.lineWidth = 2.6 / Sm;
@@ -265,16 +279,16 @@
         lx.restore();
       }
       lx.fillStyle = 'rgb(12,10,9)'; lx.beginPath(); lx.ellipse(cx, cy, 13 * px / 8 + 3, 14 * px / 8 + 3, 0, 0, 6.2832); lx.fill();
-      var im = lx.getImageData(0, 0, 320, 180), d = im.data;
+      var im = lx.getImageData(0, 0, LW, LH), d = im.data;
       for (var i = 0; i < d.length; i += 4) {
         var best = 0, bd = 1e9; for (var c = 0; c < 4; c++) { var qq = PAL[c], e = (d[i] - qq[0]) * (d[i] - qq[0]) + (d[i + 1] - qq[1]) * (d[i + 1] - qq[1]) + (d[i + 2] - qq[2]) * (d[i + 2] - qq[2]); if (e < bd) { bd = e; best = c; } }
         d[i] = PAL[best][0]; d[i + 1] = PAL[best][1]; d[i + 2] = PAL[best][2]; d[i + 3] = 255;
       }
       lx.putImageData(im, 0, 0);
       var n = Math.min(nmax, Math.floor(clamp((t - ZOOM_END - 0.75) / 0.55) * 18));
-      pixText('ATROPOS', 170, 60, 3, 'rgb(239,230,207)', n);
-      pixText('GAME STUDIO', 170, 92, 2, 'rgb(227,168,43)', n - 7);
-      if (n >= 18) { lx.fillStyle = 'rgb(91,68,36)'; lx.fillRect(170, 86, 123, 1); }
+      pixText('ATROPOS', 170 + OX, 60 + OY, 3, 'rgb(239,230,207)', n);
+      pixText('GAME STUDIO', 170 + OX, 92 + OY, 2, 'rgb(227,168,43)', n - 7);
+      if (n >= 18) { lx.fillStyle = 'rgb(91,68,36)'; lx.fillRect(170 + OX, 86 + OY, 123, 1); }
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(lo, 0, 0, W, H);
       if (ang) { ctx.save(); ctx.translate(Math.round(cx * 4), Math.round(cy * 4)); ctx.rotate(ang); ctx.drawImage(SKSPR, -6.5 * px, -7 * px, 13 * px, 14 * px); ctx.restore(); }
       else stampSkull(ctx, cx * 4 - 6.5 * px, cy * 4 - 7 * px, px, 'rgb(239,230,207)', 'rgb(12,10,9)');
