@@ -1,5 +1,12 @@
 /* =====================================================================================================================
    serieb.js — A PENEIRA E A CARREIRA PROFISSIONAL NA SÉRIE B (módulo da cidade, como a varzea.js).
+   - (8.0.46, pedidos do Herick) A FAMA (fama: os seguidores em cima da popularidade; salva pro.fama = { seg, feitos }; herda parte ao
+     trocar de clube; linha no pós-jogo dizendo se subiu ou caiu). PEDIR PARA SAIR DO CLUBE (saidaApi; salva pro.saida, pro.saidaConv,
+     pro.saidaAte, pro.emprestado): o técnico oferece de 10 a 30% de aumento a quem é importante; quem pediu e falta a jogo ou a treino
+     é chamado e emprestado; recusar a renovação baixa o salário, a confiança e tira a braçadeira; a despedida no estádio (saida.js)
+     roda antes da apresentação no clube novo. A VIAGEM DO JOGO FORA (metroApi.viagemJogo, chamado pelo metropole.js): a chegada é a
+     entrevista no aeroporto (outro estado ou país) ou na descida do ônibus no estádio (mesmo estado ou cidade: vooEntre), com as
+     perguntas escolhidas pelo momento (aeroSits; salva imp().aeroV = as 10 últimas).
    - (8.0.39, pedido do Herick) O PULO PARA O DIA DO JOGO NA CIDADEZINHA (dados.puloB: info e fazer, usados pela cama do fase2.js; o
      que salva: pro.puloB = a conversa com o Herick já aconteceu). Ver "O PULO PARA O DIA DO JOGO NA CIDADEZINHA" no fim do arquivo.
    - (8.0.32, pedidos do Herick) A PARTIDA DO DIA: a abertura do livre.js no modo história (aberturaHistoria: o estádio, o vestiário
@@ -2099,6 +2106,7 @@
         v = Math.round(clampN(v, 0, 100) * 100) / 100;                           // (7.6.20) 2 casas: os passos pequenos não somem no arredondamento
         if (k === P.clube) { const tj = (temp() && temp().j1) || 0; if (!P.popAc || P.popAc.t !== tj) P.popAc = { t: tj, v: 0 }; P.popAc.v = Math.round((P.popAc.v + v - v0) * 100) / 100; }   // o ganho da temporada (a coletiva)
         P.pop[k] = v; (P.popLog = P.popLog || []).push([dados().dia | 0, k, r1(v - v0), String(motivo || '')]); if (P.popLog.length > 80) P.popLog.shift();
+        if (k === P.clube) { try { fama.aoMudar(n, v - v0); } catch (e) { /* a fama não trava a popularidade */ } }   // (8.0.46) os seguidores andam junto (contam o que foi pedido, mesmo com a popularidade já no teto)
         return v;
       },
       decair() {                                                              // acima do teto (mudou de série ou perdeu estrela): −2 por jogo
@@ -2111,6 +2119,44 @@
       nomeFaixa(k) { return T(FAIXAS_POP[this.faixa(k)].nome); },
       ocupacao(k) { return FAIXAS_POP[this.faixa(k)].ocup; },
       FAIXAS: FAIXAS_POP,
+    };
+    // ================================================================ (8.0.46, pedido do Herick) A FAMA DO JOGADOR: OS SEGUIDORES E A TENDÊNCIA
+    //   A popularidade (acima) continua sendo a régua de 0 ao teto do clube, que enche o estádio. Por cima dela:
+    //   · OS SEGUIDORES (P.fama.seg) não têm teto: sobem a cada ganho de popularidade (mesmo com ela já no teto) e a cada jogo, e caem
+    //     um pouco a cada perda. O tamanho do passo é o ALCANCE da liga (Série B 60 mil; Série A 900 mil; fora do Brasil de 3 a 6
+    //     milhões, pelas estrelas do clube): é difícil ficar famoso na B e bem mais rápido num grande da Europa.
+    //   · OS DEGRAUS (FAMA_NIVEIS): o topo ("Estrela mundial") é com 10 milhões; a conta continua depois (12, 20, 200 milhões).
+    //   · A TENDÊNCIA: a soma do que a popularidade andou nos últimos 7 dias (subindo, caindo ou estável), mostrada no mapa da cidade
+    //     grande (famaMetro.js) e na tela do pós-jogo.
+    //   · A HERANÇA (herdarPop, chamada na troca de clube): ele não começa do zero. A fração do teto que ele tinha no clube antigo vai
+    //     para o novo (65% dela subindo de divisão ou de país, 80% no mesmo nível), nunca abaixo do começo normal do clube.
+    //   · QUEM JÁ É CONHECIDO SOBE MAIS FÁCIL: a partir de 500 mil seguidores os ganhos de popularidade valem até 1,4 vezes.
+    const FAMA_NIVEIS = [[0, 'Sem fama'], [10e3, 'Promessa'], [100e3, 'Nome na cidade'], [1e6, 'Fama nacional'], [5e6, 'Ídolo'], [10e6, 'Estrela mundial']];
+    const fama = {
+      alcance(k) { const t = TIME_DE[k]; if (!t || t.pequeno) return 8e3; let fora = false; try { fora = !!(MUg && MUg.paisDe(k) !== 'BR'); } catch (e) { fora = false; }
+        const e = clampN((t.estrelas || t.estrelas0 || 1) | 0, 1, 5); let div = 'B'; try { const T0 = temp(); div = (T0 && garantirLiga(T0) && divDe(T0, k)) || t.div0 || 'B'; } catch (er) { div = t.div0 || 'B'; }
+        return fora ? (div === 'A' ? 2.4e6 * (1 + e * 0.3) : 4e5) : div === 'A' ? 9e5 : 6e4; },
+      F() { const P = pro(); if (!P.fama || typeof P.fama.seg !== 'number') { const k = P.clube, v = k ? popularidade.valor(k) : POP0, tt = k ? popularidade.teto(k) : 60; P.fama = { seg: Math.round(this.alcance(k) * Math.pow(v / tt, 2) * 0.5) + 200 + (semDe('seg|' + nomeJ()) % 300), feitos: {} }; } return P.fama; },
+      seg() { return Math.round(this.F().seg); },
+      ganhoX() { const sg = this.F().seg; return sg >= 5e5 ? Math.min(1.4, 1 + Math.log10(sg / 5e5) * 0.25) : 1; },
+      aoMudar(pedido, real) {                                               // pedido: o que a regra quis somar; real: o que a popularidade andou (o teto corta)
+        const P = pro(), Fm = this.F(), k = P.clube, v = popularidade.valor(k), tt = popularidade.teto(k) || 60;
+        if (pedido > 0) Fm.seg += this.alcance(k) * 0.012 * pedido * (0.5 + v / tt); else if (pedido < 0) Fm.seg -= Fm.seg * Math.min(0.03, 0.006 * -pedido);
+        Fm.seg = Math.max(100, Fm.seg);
+      },
+      aoJogar(nota) { const P = pro(), Fm = this.F(), k = P.clube, v = popularidade.valor(k), tt = popularidade.teto(k) || 60; Fm.seg += this.alcance(k) * 0.004 * (v / tt) * clampN(((+nota || 6) - 4) / 3, 0.2, 1.6); },
+      nivel() { const sg = this.F().seg; let i = 0; FAMA_NIVEIS.forEach((n, j) => { if (sg >= n[0]) i = j; }); return i; },
+      tendencia(dias) { const P = pro(), h = dados().dia | 0, L = P.popLog || []; let sd = 0; for (const x of L) if (x[1] === P.clube && h - x[0] < (dias || 7) && h - x[0] >= 0) sd += x[2]; return Math.round(sd * 100) / 100; },
+      segTxt(n) { const v = n == null ? this.seg() : n, c = (x) => String(Math.round(x * 10) / 10).replace('.', /K/.test(T('{0} mil')) ? '.' : ','); return v >= 1e6 ? Tf('{0} mi', c(v / 1e6)) : v >= 1e4 ? Tf('{0} mil', c(v / 1e3)) : String(Math.round(v)); },
+      info() { const P = pro(), k = P.clube; if (!k) return null; const v = popularidade.valor(k), tt = popularidade.teto(k), d7 = this.tendencia(7), i = this.nivel(), px = FAMA_NIVEIS[i + 1];
+        return { v, teto: tt, d7, tend: d7 >= 0.3 ? 1 : d7 <= -0.3 ? -1 : 0, seg: this.seg(), segTxt: this.segTxt(), nivel: i, nome: T(FAMA_NIVEIS[i][1]), falta: px ? Math.max(0, Math.round(px[0] - this.F().seg)) : 0, proximo: px ? T(px[1]) : '', topo: !px, hoje: this.tendencia(1) }; },
+      // a campanha, o evento de rua, a doação: mexe na popularidade pelo tamanho do clube (como a entrevista) e conta para a tendência
+      evento(pts, motivo) { const P = pro(); if (!P.clube) return 0; const x = Math.round(pts * popularidade.escala(P.clube) * (pts > 0 ? this.ganhoX() : 1) * 100) / 100; popularidade.somar(P.clube, x, motivo); gravar(); return x; },
+      herdar(antigo, novo) {
+        const P = popP(); if (!antigo || !novo || antigo === novo) return; const f0 = clampN(popularidade.valor(antigo) / (popularidade.teto(antigo) || 60), 0, 1), tt = popularidade.teto(novo);
+        const sobe = this.alcance(novo) > this.alcance(antigo) * 1.5, v = Math.round(clampN(tt * f0 * (sobe ? 0.65 : 0.8), popularidade.inicio(novo), tt * 0.92) * 100) / 100;
+        if (v > popularidade.valor(novo)) P.pop[novo] = v;
+      },
     };
 
     // trava: enquanto uma cena longa roda, nada (ligação, mensagem, outra cena) devolve o controle no meio dela
@@ -2365,7 +2411,7 @@
         if (sono === null && agora() < hAbs(H + 1, 12)) break;          // ainda não acordou desse dia (ou não dormiu em casa): espera até o meio-dia
         const h = (P.hab && P.hab[H]) || { t: 0, c: 0 }, s = sono ? 1 : 0;
         const n = (h.t ? 1 : -1) + (h.c ? 1 : -1) + (s ? 1 : -1);
-        const [c0, c1] = mudarConf(n, 'habitos');
+        const [c0, c1] = mudarConf(n, 'habitos'); if (!h.t) saidaConta('treino');   // (8.0.46) dia sem treino depois de pedir para sair
         M.filaMsg.push(['habitos', { h, s, n, c0, c1 }]);
         P.habAval = H;
         if (P.hab) for (const k of Object.keys(P.hab)) if (+k < H - 6) delete P.hab[k];
@@ -2457,7 +2503,7 @@
           (Lv.jogosLog = Lv.jogosLog || []).push({ adv: nomeT(adv), nos, eles, comp: v.comp === 'liga' ? (MUg && T0.pais && T0.pais !== 'BR' ? MUg.nomeLiga(T0.pais, T0.divNosso) : T(T0.divNosso === 'A' ? 'Brasileirão A' : 'Brasileirão B')) : nomeCopa(v.comp), pago });   // (8.0.29) a liga de fora
         } else if (fora) { cumprirFora(); M.filaMsg.push(['fora', { adv, nos, eles, fora }]); }   // suspenso/machucado: cumpriu o jogo
         else {                                                           // faltou: o técnico não gostou
-          const [c0, c1] = mudarConf(-3, 'faltou'); P.manter = false;
+          const [c0, c1] = mudarConf(-3, 'faltou'); P.manter = false; saidaConta('falta');   // (8.0.46) faltar depois de pedir para sair conta como forçar a saída
           M.filaMsg.push(['faltou', { adv, nos, eles, c0, c1 }]);
         }
         (P.hist = P.hist || []).push({ i, comp: v.comp, adv, casa: jn.c === nosso, nos, eles, faltou: !fora, fora: !!fora });
@@ -2497,7 +2543,7 @@
               + (x.caemC && x.caemC.length ? ' ' + Tf('Caíram para a Série C: {0}. Voltaram da Série C: {1}.', nomes(x.caemC), nomes(x.voltamC || [])) : ''),
             x.novoClube ? (x.div === 'A' ? T('Clube novo, Brasileirão A! Bora mostrar serviço.') : T('Clube novo, vida nova no Brasileirão B. Bora!'))
               : x.subimos ? Tf('Agora somos Brasileirão A! O seu contrato subiu para {0} fakes por jogo.', x.base) : x.caimos ? T('Agora é Brasileirão B de novo. Vamos voltar mais fortes!') : x.div === 'A' ? T('Mais um ano no Brasileirão A. Bora!') : T('Mais um ano no Brasileirão B: dessa vez é o acesso!'));
-        } else if (['empRec', 'empOk', 'empCobra', 'empFim', 'janelaAbre', 'janelaOfertas', 'alcimarCom'].includes(tipo)) await mensagemCarreira(tipo, x);   // (7.4.6)
+        } else if (['empRec', 'empOk', 'empCobra', 'empFim', 'janelaAbre', 'janelaOfertas', 'alcimarCom', 'saidaMsg'].includes(tipo)) await mensagemCarreira(tipo, x);   // (7.4.6)
         else if (tipo === 'hoje') await api.mensagemCelular(clube().nome, Tf('Hoje tem jogo! {0} contra o {1}, às {2}.', x.comp, nomeT(x.adv), fmt(x.h)), Tf('O ônibus do clube passa no ponto da avenida às {0}. Não se atrase!', fmt(x.h - ANTES_ONIBUS)));
       } catch (e) { console.warn('[Brasileirão B] mensagem:', e); }
       M.lendo = false; M.tMsg = 2.5; gravar();
@@ -2875,6 +2921,7 @@
     function chegadaHoje() {
       const pv = proximaVaga(), d = dados(); if (!pv || pv.v.dia !== d.dia) return null;
       if (M.chegPre && M.chegPre.dia === d.dia && M.chegPre.h === pv.v.h) return M.chegPre.tipo;
+      if (M.viagemFora && M.viagemFora.dia === d.dia) { M.chegPre = { dia: d.dia, h: pv.v.h, aut: false, im: 'antes', tipo: 'imprensa' }; return 'imprensa'; }   // (8.0.46) veio de avião com o time: a chegada é a do aeroporto
       const P = pro(), A = (P.autog = P.autog || { vistos: [], ult: -9, n: 0 }), nJ = (P.est && P.est.j) | 0;
       const aut = !!(api.entrarLugarExtra && clube()) && Math.random() < (A.ult === nJ - 1 ? 0.15 : 0.4);
       let im = null; try { im = decidirImprensa(pv, jogoNosso(temp(), pv.v)); } catch (e) { im = null; }
@@ -2913,8 +2960,15 @@
     const CAPITAL = { AC: 'Rio Branco', AL: 'Maceió', AM: 'Manaus', AP: 'Macapá', BA: 'Salvador', CE: 'Fortaleza', DF: 'Brasília', ES: 'Vitória', GO: 'Goiânia', MA: 'São Luís', MG: 'Belo Horizonte',
       MS: 'Campo Grande', MT: 'Cuiabá', PA: 'Belém', PB: 'João Pessoa', PE: 'Recife', PI: 'Teresina', PR: 'Curitiba', RJ: 'Rio de Janeiro', RN: 'Natal', RO: 'Porto Velho', RR: 'Boa Vista', RS: 'Porto Alegre',
       SC: 'Florianópolis', SE: 'Aracaju', SP: 'São Paulo', TO: 'Palmas' };
-    function viagemDe(nosso, casa, h) {
-      const a = TIME_DE[nosso], b = TIME_DE[casa]; if (!a || !b || casa === nosso || !a.uf || !b.uf || a.uf === b.uf) return null;
+    function viagemDe(nosso, casa, h, sempre) {
+      const a = TIME_DE[nosso], b = TIME_DE[casa]; if (!a || !b || casa === nosso) return null;
+      if (!sempre && (!a.uf || !b.uf || a.uf === b.uf)) return null;
+      if (sempre && (!a.uf || !b.uf || a.uf === b.uf)) {                 // (8.0.46) a viagem da delegação (cidade grande): outra cidade do mesmo estado ou de outro país
+        const cb = cidadeDoClube(casa), ca = cidadeDoClube(nosso), hh2 = (x) => { const t = ((x % 24) + 24) % 24; return String(Math.floor(t)).padStart(2, '0') + ':' + String(Math.floor((t % 1) * 60 / 5) * 5).padStart(2, '0'); };
+        const r2 = rndDe(semDe('voo|' + nosso + '|' + casa + '|' + Math.round(h * 10))), ufs2 = Object.keys(CAPITAL), voos2 = [];
+        for (let i = 0; i < 5; i++) { const n1 = i === 1; voos2.push({ cod: (n1 ? 'FJ ' : ['AZ', 'GL', 'LA', 'TP', 'VB'][Math.floor(r2() * 5)] + ' ') + (1000 + Math.floor(r2() * 8999)), de: n1 ? ca : CAPITAL[ufs2[Math.floor(r2() * ufs2.length)]], h: hh2(Math.max(0, h - 5.2) - 0.7 + i * 0.35), nosso: n1, st: n1 ? 'DESEMBARCANDO' : i === 0 ? 'POUSOU' : r2() < 0.3 ? 'ATRASADO' : 'NO HORÁRIO' }); }
+        return { uf: b.uf || '', cidade: cb, voo: voos2[1].cod, voos: voos2 };
+      }
       const r = rndDe(semDe('voo|' + nosso + '|' + casa + '|' + Math.round(h * 10))), cods = ['AZ', 'GL', 'LA', 'TP', 'VB'], ufs = Object.keys(CAPITAL).filter((u) => u !== b.uf && u !== a.uf);
       const hh = (x) => { const t = ((x % 24) + 24) % 24; return String(Math.floor(t)).padStart(2, '0') + ':' + String(Math.floor((t % 1) * 60 / 5) * 5).padStart(2, '0'); };
       const hc = Math.max(0, h - 5.2), voos = [];
@@ -2924,6 +2978,36 @@
           st: nosso1 ? 'DESEMBARCANDO' : i === 0 ? 'POUSOU' : r() < 0.3 ? 'ATRASADO' : 'NO HORÁRIO' });
       }
       return { uf: b.uf, cidade: CAPITAL[b.uf], voo: voos[1].cod, voos };
+    }
+    // (8.0.46) a cidade de um clube (o registro do mundo.js; sem ele, a capital do estado; sem estado, o nome do clube)
+    // (8.0.46, adendo do Herick) "Se for um jogo fora de casa no mesmo estado, cidade... o ideal seria ter apenas a cena de ônibus e a
+    //   entrevista ser a da gente descendo do ônibus." Tem voo só para outro estado (Brasil) ou outro país; no exterior, onde não há
+    //   estado, para outra cidade.
+    function vooEntre(a, b) { const ta = TIME_DE[a] || {}, tb = TIME_DE[b] || {}; let la = {}, lb = {}; try { la = lugarDe(a) || {}; lb = lugarDe(b) || {}; } catch (e) { /* nada */ } if ((la.pais || 'BR') !== (lb.pais || 'BR')) return true; const ua = ta.uf || la.uf, ub = tb.uf || lb.uf; if (ua && ub) return ua !== ub; return cidadeDoClube(a) !== cidadeDoClube(b); }
+    function cidadeDoClube(k) { const t = TIME_DE[k] || {}; let L = null; try { L = lugarDe(k); } catch (e) { L = null; } return (L && L.cidade) || (t.uf && CAPITAL[t.uf]) || t.nome || ''; }
+    // (8.0.46, pedido do Herick) AS PERGUNTAS DO AEROPORTO (imprensa.js, AERO: 6 temas x 5 perguntas) escolhidas pelo que está acontecendo:
+    //   m = o mercado (pediu para sair, emprestado, contrato no fim, janela perto), r = vem de derrota, b = vem de vitória ou boa nota,
+    //   f = a fama (100 mil seguidores ou mais), c = o cansaço da viagem, t = a torcida de lá. Uma pergunta (às vezes duas, de temas
+    //   diferentes); as 10 últimas não se repetem enquanto houver outra.
+    function aeroSits(cx, semVoo, mesmaCidade) {
+      const P = pro(), I = imp(), vistos = (I.aeroV = I.aeroV || []), H = (P.hist || []).filter((h) => !h.cl || h.cl === P.clube), u = H[H.length - 1], u2 = H[H.length - 2];
+      const G = {}, add = (k, idx) => { G[k] = (G[k] || []).concat(idx.map((i) => 'aero_' + k + i)); };
+      const jan = inicioJanela(hoje(), true) - hoje(), fimC = P.contrato ? (P.contrato.fim | 0) - hoje() : 999;
+      if (P.saida) add('m', [0, 4]); if (P.emprestado) add('m', [1]); if (fimC <= 45) add('m', [2]); if (jan >= 0 && jan <= 20) add('m', [3]);
+      const ganhou = u && !u.faltou && (u.pen ? u.pen[0] > u.pen[1] : u.nos > u.eles), perdeu = u && !u.faltou && (u.pen ? u.pen[0] < u.pen[1] : u.nos < u.eles);
+      if (perdeu) add('r', cx.seqD >= 2 ? [0, 1, 2, 3, 4] : [0, 1, 3, 4]);
+      if (ganhou) add('b', [2].concat(cx.seqV >= 2 ? [0, 3] : []).concat(cx.forca === 'fraco' ? [4] : []));
+      if (u && (u.nota | 0) >= 70 && (u.min | 0) > 0) add('b', [1]);
+      let F = null; try { F = fama.info(); } catch (e) { F = null; }
+      if (F && F.seg >= 100000 && Math.random() < 0.6) add('f', [0, 1, 2, 4].concat(P.capitao || F.v >= F.teto * 0.7 ? [3] : []));
+      if (!semVoo) add('c', [0, 1, 3, 4].concat(u && u.casa === false && u2 && u2.casa === false ? [2] : [])); add('t', [0, 1, 2, 3, 4]);   // (o tema c é o do voo)
+      if (mesmaCidade) { for (const k of Object.keys(G)) G[k] = G[k].filter((x) => !['aero_f0', 'aero_f1', 'aero_f4', 'aero_t1', 'aero_t4'].includes(x)); for (const k of Object.keys(G)) if (!G[k].length) delete G[k]; }   // (clássico da cidade: ninguém viajou nem está "longe de casa")
+      const pega = (ks) => { let L = []; for (const k of ks) L = L.concat(G[k] || []); const novos = L.filter((x) => !vistos.includes(x)); const de = novos.length ? novos : L; return de.length ? de[Math.floor(Math.random() * de.length)] : null; };
+      const esp = ['m', 'r', 'b', 'f'].filter((k) => G[k]), out = [];
+      const p1 = (esp.length && Math.random() < 0.7 ? pega([esp[0]].concat(Math.random() < 0.4 ? esp.slice(1) : [])) : null) || pega(['c', 't']); out.push(p1);
+      if (Math.random() < 0.4) { const tema = p1.charAt(5), p2 = pega(['c', 't'].concat(esp).filter((k) => k !== tema)); if (p2) out.push(p2); }
+      for (const x of out) vistos.push(x); while (vistos.length > 10) vistos.shift();
+      return out;
     }
     // (8.0.10) A SÉRIE A: as primeiras vezes. Jogou na A antes? (os jogos novos guardam dv, a divisão; os de saves antigos, sem dv,
     //   contam se foram de liga contra um time que está na A agora). As marcas P.aEstreia / P.aTemp1 / P.aGol1 ficam no registrarJogo.
@@ -3061,6 +3145,7 @@
       const volta = () => { if (voltou) return; voltou = true; try { api.voltarDaPartida(); } catch (e) { /* nada */ } };
       try {
         await api.preto(true, 600); api.sairParaPartida();
+        if (A0.de && A0.tom && TIME_DE[A0.de]) { try { await cenaDespedida(A0); } catch (e) { console.warn('[Brasileirão] despedida:', e); } try { await api.preto(true, 10); } catch (e) { /* nada */ } }   // (8.0.46, pedido do Herick) antes da apresentação no clube novo, a despedida no estádio do antigo
         try { res = await cenaApresentacao(A0); } catch (e) { console.error('[Brasileirão] apresentação:', e); }
         volta();
         await coletivaApresentacao(A0);
@@ -3092,7 +3177,9 @@
       let autog = null; if (!pre || pre.aut) try { autog = await chegadaEstadio(pv, jn, pre ? true : undefined); } catch (e) { console.warn('[Brasileirão B] chegada no estádio:', e); }   // (7.6.19) às vezes um torcedor pede autógrafo
       let momento = null; try { momento = M.forcarImprensa || (pre ? pre.im : decidirImprensa(pv, jn)); M.forcarImprensa = null; } catch (e) { momento = null; }   // (7.6.20) a imprensa: antes ou depois
       if (momento === 'antes' && autog) momento = 'depois';                // nunca junto com o autógrafo
-      if (momento === 'antes') try { const cx = ctxImprensa(pv, jn, 'antes', null); aplicarImprensa(await cenaImprensa(cx), cx, null, false); } catch (e) { console.warn('[Brasileirão B] imprensa (antes):', e); }
+      const vf = !!(M.viagemFora && M.viagemFora.dia === d.dia && jn.c !== nosso); M.viagemFora = null;   // (8.0.46) veio de avião com a delegação (metropole.js: viagemJogo)
+      if (vf) momento = 'antes';                                           // a chegada no aeroporto de lá é sempre com a imprensa
+      if (momento === 'antes') try { const cx = ctxImprensa(pv, jn, 'antes', null); if (vf) { const voo = vooEntre(nosso, jn.c), ca = cidadeDoClube(nosso), cb = cidadeDoClube(jn.c); cx.viagem = cx.viagem || viagemDe(nosso, jn.c, v.h || 18, true); if (cx.viagem) { cx.forcarCenario = voo ? 'aeroporto' : 'chegada'; cx.forcarSit = aeroSits(cx, !voo, ca === cb); } }   /* (8.0.46) outro estado ou país: o aeroporto; mesmo estado ou cidade: a descida do ônibus no estádio */ aplicarImprensa(await cenaImprensa(cx), cx, null, false); } catch (e) { console.warn('[Brasileirão B] imprensa (antes):', e); }
       api.sairParaPartida();
       const esc = escalacao();
       await telaPreJogo(v, jn, esc);
@@ -3232,6 +3319,7 @@
           I.aposta = null;
         }
         popularidade.decair();
+        try { fama.aoJogar(nota); } catch (e) { /* nada */ }   // (8.0.46) cada jogo traz seguidores, mesmo com a popularidade no teto
       } catch (e) { console.warn('[Brasileirão B] popularidade:', e); }
       gravar();
       return { v, jn, adv, casa, nos, eles, pen, nota, gols, ass, venceu, empate, bom, c0, c1, esc, pag, pagamento: pag.total, min, expulso: !!(r && r.expulso), semJogo: !r, lesao: r && r.lesao ? r.lesao : null };   // (8.0.28) lesao: saiu machucado (o metropole.js chama o médico)
@@ -3507,7 +3595,8 @@
       const tecDiz = async (L) => { C.fala = 'tec'; await Dialogo.mostrar(L, { nome: t.tecnico, voz: femT ? 0 : 1 }); C.fala = null; };
       const euDigo = async (L) => { C.fala = 'eu'; await Dialogo.mostrar(L, { nome: nomeJ(), voz: vozJ() }); C.fala = null; };
       await api.preto(false, 600); await api.esperar(500);
-      if (tipo === 'numero') {
+      if (typeof tipo === 'function') { await tipo({ tecDiz, euDigo, C, femT, tecnico: t.tecnico }); }   // (8.0.46) a conversa vem de fora (saida.js): o pedido de saída, o empréstimo, a renovação recusada
+      else if (tipo === 'numero') {
         await tecDiz([Tf('{0}, vem cá um minuto.', nomeJ()), T(fem() ? 'Você conquistou o seu espaço aqui. O grupo confia em você, e eu também. ' : 'Você conquistou o seu espaço aqui. O grupo confia em você, e eu também.').trim(), Tf('A partir de agora, a camisa {0} é sua.', fav)]);
         await api.preto(true, 250); descartarBoneco(eu.raiz); eu = fazerEu(fav, false); C.cam = 'costas'; P.numFav = true; await api.preto(false, 350); await api.esperar(1200);
         await euDigo([Tf(femT ? 'A {0}! O número que eu sempre quis. Valeu, professora!' : 'A {0}! O número que eu sempre quis. Valeu, professor!', fav)]);
@@ -3524,6 +3613,13 @@
     }
     // (testes antigos) a cena do banco inteira de uma vez, sem a tela de enfrentamento
     async function assistirDoBanco(v, jn, entra) { const B = prepararBanco(v, jn, null); return rodarBanco(B, v, jn, entra); }
+    // (8.0.46, pedido do Herick: "deixando claro se a nossa popularidade está subindo ou descendo") a linha da popularidade no pós-jogo
+    function famaHtml() {
+      let I = null; try { I = fama.info(); } catch (e) { I = null; } if (!I) return '';
+      const h = I.hoje, cor = h > 0 ? '#2f7a3a' : h < 0 ? '#a8321e' : '#6b6f78', sinal = (h > 0 ? '+' : '') + String(h).replace('.', ',');
+      const txt = h > 0 ? Tf('Popularidade subindo: {0} hoje ({1} de {2})', sinal, String(I.v).replace('.', ','), I.teto) : h < 0 ? Tf('Popularidade caindo: {0} hoje ({1} de {2})', sinal, String(I.v).replace('.', ','), I.teto) : Tf('Popularidade estável ({0} de {1})', String(I.v).replace('.', ','), I.teto);
+      return '<p style="color:' + cor + ';font-weight:700">' + escH(txt) + '</p><p>' + escH(Tf('{0} seguidores · {1}', I.segTxt, I.nome)) + '</p>';
+    }
     function telaPosJogo(R) {
       cssSb();
       return new Promise((ok) => {
@@ -3546,7 +3642,7 @@
         el.innerHTML = '<div class="sbCaixa"><div class="sbComp">' + escH(nomeComp(T0, v)) + ' · ' + escH(res) + (R.pen ? ' · ' + escH(Tf('Pênaltis: {0} x {1}', R.casa ? R.pen[0] : R.pen[1], R.casa ? R.pen[1] : R.pen[0])) : '') + '</div>'
           + '<div class="sbVs">' + ladoHtml(R.jn.c, R.jn.c === nosso ? T('NÓS') : '', R.jn.f) + '<span class="sbPlacar">' + gc + ' x ' + gf + '</span>' + ladoHtml(R.jn.f, R.jn.f === nosso ? T('NÓS') : '', R.jn.c) + '</div>'
           + '<div class="sbInfo"><div class="sbCard"><h4>' + escH(T('Sua partida')) + '</h4><p>' + escH(Tf('Nota {0} · {1} gol(s) · {2} assistência(s)', R.nota.toFixed(1), R.gols, R.ass)) + '</p><p>' + escH(R.esc.titular ? T('Titular, 90 minutos') : Tf('Entrou aos {0}\' ({1} minutos)', R.esc.entra, R.min)) + '</p>'
-          + '<p>' + escH(Tf('{0}: confiança de {1} para {2}', R.bom ? T('Jogo bom') : T('Jogo abaixo'), R.c0, R.c1)) + '</p>' + barraConf(R.c1) + '</div>'
+          + '<p>' + escH(Tf('{0}: confiança de {1} para {2}', R.bom ? T('Jogo bom') : T('Jogo abaixo'), R.c0, R.c1)) + '</p>' + barraConf(R.c1) + famaHtml() + '</div>'
           + '<div class="sbCard"><h4>' + escH(T('Pagamento')) + '</h4><ul class="sbLista"><li><span>' + escH(T('Por jogo')) + '</span><span>' + R.pag.base + '</span></li>'
           + '<li><span>' + escH(Tf('Gols ({0})', R.gols)) + '</span><span>' + R.pag.gol + '</span></li><li><span>' + escH(Tf('Assistências ({0})', R.ass)) + '</span><span>' + R.pag.ass + '</span></li>'
           + '<li><span>' + escH(T('Bônus de vitória')) + '</span><span>' + R.pag.vit + '</span></li><li class="nos"><span>' + escH(T('Total')) + '</span><span>' + R.pag.total + ' ' + escH(T('fakes')) + '</span></li></ul></div></div>'
@@ -3647,7 +3743,7 @@
         return { k, base, gol: Math.round(base * 0.04), ass: Math.round(base * 0.02), vit: Math.round(base * 0.12), luvas: Math.round(base * 1.8 / 10) * 10,
           extra: pers === 'problematico' ? EXTRA_PROBLEMATICO : 0, meses: emp ? pega(emp.meses) : pega([6, 12]), emp: emp ? emp.id : 0, melhor: r < pos0 };
       };
-      const lim = pers === 'tranquilo' ? 6.8 : pers === 'problematico' ? 7.8 : 7.2, nNat = score >= lim + 1 ? 2 : score >= lim ? 1 : 0;
+      const lim = pers === 'tranquilo' ? 6.8 : pers === 'problematico' ? 7.8 : 7.2, nNat = (score >= lim + 1 ? 2 : score >= lim ? 1 : 0) + (P.saida && !P.saida.emprestado ? 2 : 0);   // (8.0.46) pediu para sair: o clube avisou o mercado, chegam 2 propostas a mais
       for (let i = 0; i < nNat; i++) out.push(oferta(escolher(0), null));
       if (e) for (let i = 0; i < e.times; i++) out.push(oferta(escolher(e.melhor), e));
       if (MUg && out.length) try {                                       // (8.0.29) o mesmo número de propostas de OUTROS países (pelo nível do jogo e do empresário)
@@ -3681,17 +3777,124 @@
       else {
         const quebrou = (P.contrato.fim | 0) > hoje() + 31;                 // ainda tinha contrato: saiu antes do fim
         let divAnt = null; try { divAnt = divDe(temp(), antigo); } catch (e) { divAnt = null; }
-        const E0 = P.est || {}, ap0 = { k: o.k, de: antigo, motivo: tipo === 'meio' ? 'meio' : 'fim', quebrou, divAnt, est: { j: E0.j | 0, g: E0.g | 0, tit: E0.tit | 0 }, emp: o.emp | 0, luvas: o.luvas | 0, base: o.base | 0, baseAnt: (P.contrato && P.contrato.base) | 0, volta: (P.clubes || []).some((x) => x.k === o.k), dia: hoje() };   // (8.0.25) a apresentação no clube novo
+        let tom = 'bem'; try { tom = o.emprestimo || (P.saida && P.saida.chamar) ? 'raiva' : desempenhoJanela() < 5.8 ? 'frio' : 'bem'; } catch (e) { tom = 'bem'; }   // (8.0.46) a despedida: forçou a saída = raiva; desempenho ruim = frio; o resto = bons termos
+        const E0 = P.est || {}, ap0 = { tom, k: o.k, de: antigo, motivo: tipo === 'meio' ? 'meio' : 'fim', quebrou, divAnt, est: { j: E0.j | 0, g: E0.g | 0, tit: E0.tit | 0 }, emp: o.emp | 0, luvas: o.luvas | 0, base: o.base | 0, baseAnt: (P.contrato && P.contrato.base) | 0, volta: (P.clubes || []).some((x) => x.k === o.k), dia: hoje() };   // (8.0.25) a apresentação no clube novo
         if (tipo === 'meio') try { Espectros.mover('tranquilo', quebrou ? -20 : -12, 'trocou de clube no meio da temporada'); } catch (e) { /* nada */ }
         (P.clubes = P.clubes || []).push({ k: antigo, ate: hoje(), quebrou });
+        try { fama.F(); fama.herdar(antigo, o.k); } catch (e) { /* sem a herança: começa do normal do clube */ }   // (8.0.46) a popularidade não começa do zero no clube novo
         Object.assign(P, { clube: o.k, contrato: Object.assign({ faixa: 'medio' }, novo), conf: CONF0, chance: false, manter: false, habAval: hoje(), contratoDia: hoje() }, novoNoClube());   // (8.0.17) clube novo: número qualquer, sem faixa
         trocarTimeNaTemporada(o.k);
-        P.apresentar = ap0;
+        P.apresentar = ap0; P.saida = null; P.saidaConv = null; P.emprestado = o.emprestimo ? { de: antigo, dia: hoje() } : null;   // (8.0.46)
       }
       d.fakes = (d.fakes | 0) + (o.luvas | 0);
       try { api.somDinheiro(); api.ganhoNaTela(o.luvas | 0); api.mostrarDinheiro(true); } catch (e) { /* sem hud */ }
       if (o.emp === 6) { const com = Math.round((o.luvas | 0) * 0.1); d.fakes -= com; M.filaMsg.push(['alcimarCom', { v: com }]); try { api.gastoNaTela(com); } catch (e) { /* sem hud */ } }   // (7.6.23) os 10% do Seu Alcimar
     }
+    // ================================================================ (8.0.46, pedido do Herick) PEDIR PARA SAIR DO CLUBE
+    //   O estado fica em pro.saida = { dia, imp (o peso dele no time na hora do pedido), faltas, semTreino, chamar, porFalta }.
+    //   · PEDIR (saidaApi.pedir, pela cidade grande: o cartão do CT): a cena do técnico no banco (saida.js). Com peso no time
+    //     (importancia() >= 0,6: confiança, faixa de capitão, nota e gols da temporada) o técnico aconselha a ficar e oferece de
+    //     10 a 30% de aumento. Ficou: o contrato sobe na hora e ele só pode pedir de novo em 60 dias. Manteve o pedido (ou não
+    //     tinha peso): a confiança cai (10 ou 5), a popularidade cai e, na janela seguinte, chegam 2 propostas a mais.
+    //   · FORÇAR: depois do pedido, 2 faltas a jogo, 5 dias sem treinar, ou 1 falta e 3 dias sem treino (saidaConta) marcam
+    //     pro.saida.chamar. A cidade pergunta saidaApi.pendente() e roda saidaApi.chamada(): o técnico diz que sabe o motivo e o
+    //     clube EMPRESTA ele (3 clubes mais fracos do mesmo país, 80% do salário, sem luvas) até a próxima janela; depois, livre.
+    //   · A DESPEDIDA (cenaDespedida, antes da apresentação no clube novo): o tom guardado em pro.apresentar.tom.
+    //   · RECUSAR A RENOVAÇÃO (ficouNaJanela): o vínculo é estendido por 6 meses com 10% a menos, a confiança cai 15, ele perde a
+    //     faixa e a popularidade cai; o técnico chama para a conversa (pro.saidaConv = 'renovacao').
+    //   · Pediu para sair e continuou depois da janela: o pedido acaba e o técnico fecha o assunto (pro.saidaConv = 'ficou').
+    function saidaImportancia() {
+      const P = pro(), E = P.est || {}, j = E.j | 0, nm = j ? (E.nota || 0) / j : 6;
+      return Math.round(clampN((P.conf == null ? CONF0 : P.conf) / 100 * 0.4 + (P.capitao ? 0.2 : 0) + 0.25 * clampN((nm - 6) / 2, 0, 1) + 0.15 * clampN(j ? (E.g | 0) / j / 0.5 : 0, 0, 1), 0, 1) * 100) / 100;
+    }
+    function saidaConta(q) {
+      const P = pro(), sd = P.saida; if (!sd || sd.chamar) return;
+      if (q === 'falta') sd.faltas = (sd.faltas | 0) + 1; else sd.semTreino = (sd.semTreino | 0) + 1;
+      if ((sd.faltas | 0) >= 2 || (sd.semTreino | 0) >= 5 || ((sd.faltas | 0) >= 1 && (sd.semTreino | 0) >= 3)) { sd.chamar = true; sd.porFalta = (sd.faltas | 0) >= 1; }
+    }
+    function saidaPode() {
+      const P = pro(); if (!contratado() || !P.contrato) return { ok: false, m: 'sem' };
+      if (P.saida) return { ok: false, m: 'ja' };
+      if (P.emprestado) return { ok: false, m: 'emprestado' };
+      if ((P.saidaAte | 0) > hoje()) return { ok: false, m: 'cedo', dia: P.saidaAte | 0 };
+      if (hoje() - (P.contratoDia | 0) < 20) return { ok: false, m: 'novo' };
+      if (janelaDe(hoje())) return { ok: false, m: 'janela' };
+      return { ok: true };
+    }
+    // a cena do técnico fora do dia de jogo (o mesmo banco de reservas), como a apresentação: monta a partida, conversa e devolve a cidade
+    async function conversaSaida(tipo, extra) {
+      const P = pro(); if (M.cena || !contratado()) return null;
+      M.cena = true; const trava = travar(); let r = null, voltou = false;
+      const volta = () => { if (voltou) return; voltou = true; try { api.voltarDaPartida(); } catch (e) { /* nada */ } };
+      try {
+        const Sd = await Fases.carregar('saida'), t = clube(), T0 = garantirLiga(temp());
+        const outro = ((T0.times[T0.divNosso] || []).find((k) => k !== P.clube)) || (TIMES_B.find((x) => x.k !== P.clube) || {}).k;
+        await api.preto(true, 500); api.sairParaPartida();
+        await cenaTecnico(async (K) => { r = await Sd.conversa(tipo, Object.assign({ tec: K.tecDiz, eu: K.euDigo, escolher: (tit, ops) => Escolha.mostrar(tit, ops), nome: nomeJ(), femT: K.femT, clube: t.nome, capitao: !!P.capitao }, extra || {})); }, { h: 16, comp: 'liga', r: 0 }, { c: P.clube, f: outro }, false);
+        volta();
+      } catch (e) { console.error('[Brasileirão] conversa da saída:', e); }
+      finally {
+        volta(); clearInterval(trava); M.cena = false; gravar();
+        if (!naMetro()) { try { await api.preto(false, 600); } catch (e) { /* nada */ } try { if (S().modo === 'cena') api.liberar(); } catch (e) { /* nada */ } }
+      }
+      return r;
+    }
+    async function saidaPedir() {
+      const P = pro(), pd = saidaPode(); if (!pd.ok) return null;
+      const imp = saidaImportancia(), pct = imp >= 0.6 ? Math.round((10 + 20 * clampN((imp - 0.6) / 0.4, 0, 1)) / 5) * 5 : 0, capit = !!P.capitao;
+      const r = await conversaSaida('pedir', { pct, fraco: imp < 0.25 });
+      if (r === 'fica') {
+        const C = P.contrato, m = 1 + pct / 100; for (const k of ['base', 'gol', 'ass', 'vit']) C[k] = Math.round((C[k] | 0) * m);
+        P.saidaAte = hoje() + 60; mudarConf(3, 'ficou no clube'); popularidade.somar(P.clube, Math.round(0.6 * popularidade.escala(P.clube) * 100) / 100, 'recusou sair do clube');
+        M.filaMsg.push(['saidaMsg', { q: 'fica', pct, base: C.base | 0 }]);
+      } else if (r === 'sai') {
+        P.saida = { dia: hoje(), imp, faltas: 0, semTreino: 0, pct }; mudarConf(pct ? -10 : -5, 'pediu para sair');
+        popularidade.somar(P.clube, -Math.round((pct ? 1.5 : 0.6) * popularidade.escala(P.clube) * 100) / 100, 'pediu para sair do clube');
+        M.filaMsg.push(['saidaMsg', { q: 'sai', dia: inicioJanela(hoje(), true) }]);
+      }
+      gravar(); return r ? { r, pct, capitao: capit } : null;
+    }
+    function ficouNaJanela(J) {
+      const P = pro(), d = dados();
+      if (J.res && J.res.vence) {                                        // recusou a renovação e todas as propostas
+        const C = P.contrato; C.base = Math.round((C.base | 0) * 0.9 / 5) * 5; C.fim = fimDoContrato(d, hoje(), 6); C.meses = 6; C.desde = hoje();
+        const capit = !!P.capitao; mudarConf(-15, 'recusou a renovação'); P.capitao = false; P.cap100 = false; P.manter = false; P.chance = false;
+        popularidade.somar(P.clube, -Math.round(1.5 * popularidade.escala(P.clube) * 100) / 100, 'recusou a renovação');
+        try { Espectros.mover('tranquilo', -8, 'recusou a renovação'); } catch (e) { /* nada */ }
+        P.saidaConv = { tipo: 'renovacao', capitao: capit }; P.saida = null;
+      } else if (P.saida) { P.saida = null; P.saidaConv = { tipo: 'ficou' }; }
+    }
+    const saidaPendente = () => { const P = pro(); return contratado() && !M.cena && !!((P.saida && P.saida.chamar) || P.saidaConv); };
+    async function saidaChamada() {
+      const P = pro(), d = dados(); if (!saidaPendente()) return false;
+      if (P.saidaConv) { const q = P.saidaConv; P.saidaConv = null; gravar(); await conversaSaida(q.tipo, { capitao: !!q.capitao }); return true; }
+      const sd = P.saida, antigo = P.clube, C = P.contrato;
+      await conversaSaida('emprestimo', { faltou: !!sd.porFalta });
+      // os 3 clubes do empréstimo: mais fracos que o atual, do mesmo país
+      const T0 = garantirLiga(temp()), R = rankingTimes(T0), pos0 = Math.max(0, R.indexOf(antigo));
+      let pool = R.filter((k, i) => k !== antigo && i > pos0).slice(0, 12); if (pool.length < 3) pool = R.filter((k) => k !== antigo).slice(-6);
+      const ks = []; while (ks.length < 3 && pool.length) ks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      const prox = inicioJanela(hoje(), true), meses = Math.max(1, Math.round((prox + 20 - hoje()) / 30)), b = Math.round((C.base | 0) * 0.8 / 5) * 5;
+      const Jf = { tipo: 'meio', emprestimo: true, res: { ofertas: ks.map((k) => ({ k, emprestimo: true, base: b, gol: Math.round((C.gol | 0) * 0.8), ass: Math.round((C.ass | 0) * 0.8), vit: Math.round((C.vit | 0) * 0.8), luvas: 0, extra: 0, meses, emp: 0 })), vence: false, emp: 0 } };
+      let i = -1; const trava = travar(); M.cena = true;
+      try {
+        try { await api.preto(false, 300); } catch (e) { /* nada */ }
+        while (i < 0) i = await telaPropostas(Jf);
+        popularidade.somar(antigo, -Math.round(3 * popularidade.escala(antigo) * 100) / 100, 'forçou a saída do clube');   // (antes da troca: a herança da popularidade já sai menor)
+        const o = Jf.res.ofertas[i]; aceitarProposta(o, 'meio'); P.contrato.fim = prox + 20;
+        try { await api.preto(true, 300); } catch (e) { /* nada */ }
+        await api.mensagemCelular(TIME_DE[o.k].nome, Tgf('Bem-vindo ao {0}! O seu contrato vai até {1}.', TIME_DE[o.k].nome, dataTxt(P.contrato.fim)), Tf('Empréstimo do {0}. Na janela de {1} você pode assinar com qualquer clube.', TIME_DE[antigo].nome, dataTxt(prox)));
+      } finally { clearInterval(trava); M.cena = false; gravar(); if (!naMetro()) { try { await api.preto(false, 600); } catch (e) { /* nada */ } try { if (S().modo === 'cena') api.liberar(); } catch (e) { /* nada */ } } }
+      return true;
+    }
+    async function cenaDespedida(A0) {
+      const tA = TIME_DE[A0.de], tm = timeMotor(tA), outro = (TIMES_B.find((x) => x.k !== A0.de) || {}).k;
+      const cfg = cfgJogo({ h: 17, comp: 'liga', r: 0 }, { c: A0.de, f: outro }, { duracao: DUR_JOGO }); cfg.fogos = false; cfg.clima = 'seco'; cfg.horario = 'tarde';
+      const Sd = await Fases.carregar('saida');
+      return Sd.cena({ cfg, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), clube: { nome: tA.nome }, tom: A0.tom, tec: apTecnico(tA), tecF: /^(Dona|Doña|Ms\.|Madame|Frau|Signora) /.test(tA.tecnico), genero: fem() ? 'F' : 'M',
+        jog: Object.assign({}, api.aparenciaNaPartida(), { nome: nomeJ() }), io: { preto: api.preto, esperar: api.esperar } });
+    }
+    const saidaApi = { estado: () => pro().saida || null, pode: saidaPode, importancia: saidaImportancia, pedir: saidaPedir, pendente: saidaPendente, chamada: saidaChamada, despedida: cenaDespedida, _conta: saidaConta };
     // ---- a janela do dia (junho ou dezembro): abre, as propostas chegam 2 dias depois e o jogador decide
     function tickJanela() {
       const P = pro(), T0 = temp(); if (!contratado() || !T0 || !P.contrato) return;
@@ -3777,7 +3980,7 @@
         const P = pro(), R = J.res, el = document.createElement('div'); el.className = 'sbCarta';
         const card = (o, i) => {
           const t = TIME_DE[o.k], div = temp().times.A.includes(o.k) ? 'A' : 'B', ondeTxt = ligaDoClube(o.k);   // (8.0.29) a liga e a cidade (com a bandeira)
-          const tag = o.renova ? T('Renovação') : o.emp ? Tf('Pelo empresário ({0})', nomeEmp(EMP_DE(o.emp))) : T('Proposta direta do clube');
+          const tag = o.emprestimo ? T('Empréstimo') : o.renova ? T('Renovação') : o.emp ? Tf('Pelo empresário ({0})', nomeEmp(EMP_DE(o.emp))) : T('Proposta direta do clube');
           const vm = S().vizMod, RK = rankingTimes(temp()), alc = P.emp && P.emp.id === 6 && vm && vm.opiniao ? vm.opiniao(Object.assign({ pior: RK.indexOf(o.k) > RK.indexOf(P.clube) + 3 }, o)) : '';   // (7.6.23) a opinião do Seu Alcimar
           return '<div class="sbOf"><div class="cab"><img src="' + urlArte(t.k) + '" alt=""><div><b>' + escH(t.nome) + '</b><span class="est">' + estrelasTxt(t.estrelas) + '</span> <small>' + (MUg ? '<img src="' + MUg.bandeiraURL(MUg.paisDe(o.k)) + '" alt="" style="width:18px;height:12px;image-rendering:pixelated;vertical-align:middle;margin-right:3px">' + escH(ondeTxt) : escH(Tf('Brasileirão {0}', div))) + '</small></div></div>'
             + '<p><b>' + escH(tag) + '</b>' + (o.melhor ? ' · <span style="color:#1f6a2a">' + escH(T('time melhor que o seu')) + '</span>' : '') + '</p>'
@@ -3788,13 +3991,14 @@
             + '<p>' + escH(Tf('Técnico: {0}', t.tecnico)) + ' · ' + escH(t.formacao) + '</p>'
             + '<button type="button" data-i="' + i + '">' + escH(o.renova ? T('Renovar') : T('Aceitar')) + '</button></div>';
         };
-        const ficar = () => (R.vence ? '' : '<div class="sbOf"><div class="cab"><img src="' + urlArte(P.clube) + '" alt=""><div><b>' + escH(TIME_DE[P.clube].nome) + '</b></div></div>'
+        const ficar = () => (J.emprestimo ? '' : R.vence ? '<div class="sbOf"><div class="cab"><img src="' + urlArte(P.clube) + '" alt=""><div><b>' + escH(T('Não assinar nada')) + '</b></div></div><p>' + escH(T('Recusar a renovação e todas as propostas.')) + '</p><p style="color:#a8321e">' + escH(T('O clube estende o seu vínculo por 6 meses com o salário 10% menor, o técnico perde a confiança em você e a torcida não gosta.')) + '</p><button type="button" data-i="-1">' + escH(T('Recusar tudo')) + '</button></div>'   // (8.0.46, pedido do Herick) recusar a renovação agora é uma escolha, com consequência
+          : '<div class="sbOf"><div class="cab"><img src="' + urlArte(P.clube) + '" alt=""><div><b>' + escH(TIME_DE[P.clube].nome) + '</b></div></div>'
           + '<p>' + escH(Tf('Seu contrato atual vai até {0}.', dataTxt(P.contrato.fim))) + '</p><p>' + escH(Tf('{0} fakes por jogo', (P.contrato.base | 0) + (P.contrato.extra | 0))) + '</p>'
           + '<button type="button" data-i="-1">' + escH(T('Ficar no clube')) + '</button></div>');
         const aviso = J.tipo === 'meio' ? '<p class="sub" style="color:#a8321e;opacity:1">' + escH(T('Trocar de clube no meio da temporada deixa você mais Problemático, e aí fica mais difícil receber propostas de times bons.')) + '</p>' : '';
         const lista = () => {
-          el.innerHTML = '<div class="sbFolha"><h2>' + escH(J.tipo === 'rebaixado' ? T('O CLUBE CAIU PARA A SÉRIE C') : J.tipo === 'meio' ? T('JANELA DO MEIO DA TEMPORADA') : T('JANELA DE FIM DE TEMPORADA')) + '</h2>'
-            + (J.tipo === 'rebaixado' ? '<p class="sub" style="color:#a8321e;opacity:1">' + escH(T('O seu contrato foi cancelado. Para continuar jogando, escolha um destes clubes:')) + '</p>'
+          el.innerHTML = '<div class="sbFolha"><h2>' + escH(J.emprestimo ? T('EMPRÉSTIMO ATÉ A PRÓXIMA JANELA') : J.tipo === 'rebaixado' ? T('O CLUBE CAIU PARA A SÉRIE C') : J.tipo === 'meio' ? T('JANELA DO MEIO DA TEMPORADA') : T('JANELA DE FIM DE TEMPORADA')) + '</h2>'
+            + (J.emprestimo ? '<p class="sub" style="color:#a8321e;opacity:1">' + escH(T('O clube vai emprestar você. Escolha para onde vai; depois do empréstimo, você fica livre.')) + '</p>' : J.tipo === 'rebaixado' ? '<p class="sub" style="color:#a8321e;opacity:1">' + escH(T('O seu contrato foi cancelado. Para continuar jogando, escolha um destes clubes:')) + '</p>'
               : '<p class="sub">' + escH(R.ofertas.filter((o) => !o.renova).length ? T('Chegaram propostas de outros clubes. Escolha o seu futuro:') : T('Nenhum outro clube mandou proposta desta vez.')) + '</p>') + aviso
             + '<div class="sbOfs">' + R.ofertas.map(card).join('') + ficar() + '</div></div>';
         };
@@ -3839,6 +4043,9 @@
           : Tf('Férias! Dezembro é todo seu. A janela de transferências está aberta e a próxima temporada começa em {0}.', dataTxt(temp().vagas[0].dia));
         await api.mensagemCelular(clube().nome, t1, vence ? T('O seu contrato termina nesta janela: renove ou escolha outro clube.') : Tf('O seu contrato vai até {0}.', dataTxt(C.fim)));
         if (P.emp && P.emp.id === 6 && alcimarOk() && S().vizMod) await api.mensagemCelular(T('Seu Alcimar'), S().vizMod.msgJanela(), '');   // (7.6.23)
+      } else if (tipo === 'saidaMsg') {                                   // (8.0.46) o clube confirma o que ficou combinado na conversa do pedido de saída
+        if (x.q === 'fica') await api.mensagemCelular(clube().nome, Tf('O seu aumento de {0}% já está no contrato.', x.pct), Tf('Novo valor: {0} fakes por jogo.', x.base));
+        else await api.mensagemCelular(clube().nome, Tf('O seu pedido de saída foi registrado. A próxima janela abre em {0}.', dataTxt(x.dia)), T('Até lá: faltar a jogo ou parar de treinar faz o clube emprestar você.'));
       } else if (tipo === 'janelaOfertas') {
         const J = P.janela; if (!J || !J.res) return;
         const n = J.res.ofertas.filter((o) => !o.renova).length, e = J.res.emp ? EMP_DE(J.res.emp) : null;
@@ -3853,6 +4060,7 @@
               !o.renova && J.tipo === 'meio' ? T('Você já joga pelo clube novo depois da pausa.') : '');
           }
           J.etapa = 'decidido'; P.estJ = Object.assign({}, P.est || {}); J.escolha = i >= 0 ? J.res.ofertas[i].k : P.clube;
+          if (i < 0) { try { ficouNaJanela(J); } catch (e) { console.warn('[Brasileirão] ficou na janela:', e); } } else if (J.res.ofertas[i].renova) { P.saida = null; }   // (8.0.46) recusou a renovação, ou pediu para sair e ficou
         }
         if (!empDaJanela(inicioJanela(hoje(), true))) {                    // sem empresário para a próxima janela: a lista de novo
           const id = await comTrava(() => telaEmpresarios('janela')); if (id) { contratarEmpresario(id); M.filaMsg.unshift(['empOk', { id }]); }
@@ -3880,6 +4088,7 @@
           else if (P.etapa === 'fimTemporada' && P.galaVista && !M.cena) novaTemporadaDoClube();   // (7.3.0) save que acabou a temporada antes da 7.3.0 (a festa já foi): a próxima começa agora
         }
         if (P.etapa === 'semClube' && P.caiuC && !M.cena && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro) fluxoRebaixado();   // (7.6.21) caiu para a C
+        if (saidaPendente() && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro && !naMetro() && !vaiProMetro(s) && !apresentacaoAgora()) saidaChamada();   // (8.0.46) o técnico chama (o empréstimo, a renovação recusada); na cidade grande é o mapa que chama
         if (apresentacaoAgora() && !M.cena && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro && !naMetro() && !vaiProMetro(s)) apresentacaoClube();   // (8.0.29) a cidade grande ainda vai ser ativada (a mudança, o avião): ela apresenta depois   // (8.0.25) a apresentação no clube novo (na cidade grande: pelo mapa, metropole.js)
       }
       tickMensagens(dt);
@@ -3964,9 +4173,11 @@
     function infoMetro() {
       const P = pro(), T0 = temp(), ok = contratado(), t = ok ? clube() : null, pv = ok ? proximaVaga() : null;
       let jogo = null;
-      if (pv) { const jn = jogoNosso(T0, pv.v), adv = jn.c === P.clube ? jn.f : jn.c; jogo = { dia: pv.v.dia, h: pv.v.h, adv: nomeT(adv), casa: jn.c === P.clube, comp: nomeComp(T0, pv.v), fora: foraDoJogo() }; }
+      if (pv) { const jn = jogoNosso(T0, pv.v), adv = jn.c === P.clube ? jn.f : jn.c; jogo = { dia: pv.v.dia, h: pv.v.h, adv: nomeT(adv), casa: jn.c === P.clube, comp: nomeComp(T0, pv.v), fora: foraDoJogo() };
+        if (!jogo.casa) { const ca = cidadeDoClube(P.clube), cb = cidadeDoClube(jn.c); jogo.cidade = cb; jogo.viaja = true; jogo.voo = vooEntre(P.clube, jn.c); jogo.mesmaCidade = !!cb && cb === ca; } }   // (8.0.46) todo jogo fora sai do CT com a delegação (metropole.js); voo = outro estado ou país (senão é só o ônibus)
+      const Hm = ok ? (P.hist || []).filter((h) => (!h.cl || h.cl === P.clube) && !h.faltou) : [], um = Hm[Hm.length - 1];
       return { contratado: ok, etapa: P.etapa, div: ok ? T0.divNosso : null, k: P.clube || null, time: t, lugar: P.clube ? lugarDe(P.clube) : null, jogo, conf: P.conf == null ? CONF0 : P.conf, idade: P.idade || 18, n: T0 ? T0.n : 0,
-        ferias: ok && janelaDe(hoje()) === 'fim' && T0.j1 > hoje(), contrato: P.contrato || null, fila: M.filaMsg.length, gols: (P.est && P.est.g) | 0, jogos: (P.est && P.est.j) | 0, ocupado: !!(M.cena || M.lendo), cidadeK: P.clube ? (MUg ? MUg.chaveCidade(P.clube) : 'clube|' + P.clube) : '',
+        ferias: ok && janelaDe(hoje()) === 'fim' && T0.j1 > hoje(), contrato: P.contrato || null, fila: M.filaMsg.length, gols: (P.est && P.est.g) | 0, jogos: (P.est && P.est.j) | 0, ocupado: !!(M.cena || M.lendo), ult: um ? ((um.pen ? um.pen[0] > um.pen[1] : um.nos > um.eles) ? 'v' : (um.pen ? um.pen[0] < um.pen[1] : um.nos < um.eles) ? 'd' : 'e') : null, saiu: !!(ok && P.saida), capitao: !!(ok && P.capitao), tecnico: t ? t.tecnico : '', /* (8.0.46) para a fala do técnico no ônibus */ cidadeK: P.clube ? (MUg ? MUg.chaveCidade(P.clube) : 'clube|' + P.clube) : '',
         fora: !!(ok && T0 && T0.pais && T0.pais !== 'BR'), pais: (T0 && T0.pais) || 'BR', liga: ok && T0 ? (MUg ? MUg.nomeLiga(T0.pais || 'BR', T0.divNosso) : T(T0.divNosso === 'A' ? 'Brasileirão A' : 'Brasileirão B')) : '' };   // (8.0.29) fora: mora na cidade grande em qualquer divisão
     }
     let ganchoVestiario = null;   // (8.0.45) a cena do vestiário da cidade grande, chamada antes da entrevista do pós-jogo
@@ -4022,7 +4233,7 @@
       P.nivelAviso = div === 'B' ? 'B' : null; P.idade = P.idade || 18; if (div === 'B') reequilibrar(d); else { d.metro = d.metro || {}; d.metro.avisarNivel = true; d.metro.nivelA = false; }
       gravar(); return k;
     }
-    const metroApi = { apresentacaoPendente: () => apresentacaoAgora(), apresentacao: () => apresentacaoClube(),   // (8.0.25)
+    const metroApi = { fama, saida: saidaApi, apresentacaoPendente: () => apresentacaoAgora(), apresentacao: () => apresentacaoClube(),   // (8.0.25)
       // (8.0.28) o que o lesaoMetro.js usa: a confiança (a exigência da fisioterapia), fechar os jogos que já passaram (o relatório da semana),
       //   limpar a lesão do motor (o histórico de partidas: a carreira passa a contar em dias) e o nome do clube
       lesaoApi: { conf: (n, mot) => (contratado() ? mudarConf(n, mot) : null), fecharVagas: () => { try { fecharVagas(); } catch (e) { console.warn('[Brasileirão] fechar vagas:', e); } },
@@ -4053,7 +4264,7 @@
       popFa: (sinal) => { if (!contratado()) return; const P = pro(); popularidade.somar(P.clube, Math.round((sinal > 0 ? 1 : -1) * POP_REGRAS.autografo * popularidade.escala(P.clube) * 100) / 100, sinal > 0 ? 'fã na cidade com carinho' : 'fã na cidade dispensado'); },
       // (8.0.42) uma entrevista fora do calendário, com perguntas próprias de outro módulo (o cassinoMetro.js: dirigir bêbado, a batida)
       entrevistaExtra: async (sits, ids, cenario) => { if (!contratado()) return null; const mod = await Fases.carregar('imprensa'); if (!mod || !mod.addSits) return null; mod.addSits(sits); const P = pro(), ctx = Object.assign(ctxImprensa({ v: { h: 11, comp: 'liga', r: 0 } }, { c: P.clube, f: P.clube }, 'convite', null), { forcarCenario: cenario || 'zonaMista', forcarSit: ids }); const r = await cenaImprensa(ctx); if (r) aplicarImprensa(r, ctx, 'e', false); return r; },
-      info: infoMetro, mundo: () => MUg, chaveCidade: (k) => (MUg ? MUg.chaveCidade(k) : 'clube|' + k), tv: tvApi,   /* (8.0.29) o registro das cidades para a mudança */ jogarHoje, chegadaHoje, definirVestiario: (fn) => { ganchoVestiario = typeof fn === 'function' ? fn : null; }, devCarreira, devFestaMundo: (o) => partidaSelecao(Object.assign({ nosso: 'sel_bra', adv: 'sel_arg', casa: true, modelo: '', h: 20, comp: T('Copa do Mundo'), fase: T('Final'), mata: true, final: true, fogos: true, mundial: true, devFesta: true }, o || {})), subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
+      info: infoMetro, mundo: () => MUg, chaveCidade: (k) => (MUg ? MUg.chaveCidade(k) : 'clube|' + k), tv: tvApi,   /* (8.0.29) o registro das cidades para a mudança */ jogarHoje, chegadaHoje, viagemJogo: () => { M.viagemFora = { dia: dados().dia | 0 }; M.chegPre = null; }, onibus: () => { try { return modeloOnibus(clube()); } catch (e) { return null; } }, /* (8.0.46) a viagem da delegação */ definirVestiario: (fn) => { ganchoVestiario = typeof fn === 'function' ? fn : null; }, devCarreira, devFestaMundo: (o) => partidaSelecao(Object.assign({ nosso: 'sel_bra', adv: 'sel_arg', casa: true, modelo: '', h: 20, comp: T('Copa do Mundo'), fase: T('Final'), mata: true, final: true, fogos: true, mundial: true, devFesta: true }, o || {})), subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
     // (8.0.29) O MUNDO (mundo.js, baixado antes pelo cidade.js): as ligas de fora, as continentais e o registro das cidades
     try {
       if (window.MundoFJS) MUg = window.MundoFJS.criar({ TIME_DE, LISTA: { ES: TIMES_ES, EN: TIMES_EN, FR: TIMES_FR, DE: TIMES_DE, IT: TIMES_IT, AR: TIMES_AR, CL: TIMES_CL, BO: TIMES_BO, CO: TIMES_CO }, divPadrao,
@@ -4071,7 +4282,7 @@
         .catch((e) => console.warn('[Brasileirão] seleção:', e));
     } catch (e) { console.warn('[Brasileirão] seleção:', e); }
     metroApi.selecao = () => SELg;
-    return { metro: metroApi, tick, alvos, popularidade, presente, horasNoDia, ANTES_ONIBUS, VOLTA_DEPOIS, contratarAlcimar, demitirAlcimar, empresario: (id) => EMP_DE(id), _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
+    return { metro: metroApi, tick, alvos, popularidade, fama, presente, horasNoDia, ANTES_ONIBUS, VOLTA_DEPOIS, contratarAlcimar, demitirAlcimar, empresario: (id) => EMP_DE(id), _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
       _fns: { aceitarProposta, gerarPropostasJanela, trocarTimeNaTemporada, telaPropostas, telaClassificacao, fecharVagas, fecharVaga, cfgJogo, nomeComp, janelaDe, ligaDoClube, virarTemporada: (j1) => virarTemporada(pro(), j1), apresentacaoClube, ctxApresentacao, cenaApresentacao, coletivaApresentacao, gruposApresentacao, cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }
 
@@ -4263,6 +4474,32 @@
     "Atenção: o seu saldo está negativo ({0} fakes).": ["Warning: your balance is negative ({0} fakes).", "Atención: tu saldo está en negativo ({0} fakes).", "Attenzione: il tuo saldo è in rosso ({0} fakes).", "Attention : ton solde est négatif ({0} fakes)."],
     "O nosso pacote de 5 meses terminou. Se quiser continuar comigo (ou com outro empresário), é só escolher.": ["Our 5-month package is over. If you want to keep working with me (or with another agent), just choose.", "Nuestro paquete de 5 meses terminó. Si quieres seguir conmigo (o con otro representante), solo elige.", "Il nostro pacchetto di 5 mesi è finito. Se vuoi continuare con me (o con un altro procuratore), basta scegliere.", "Notre forfait de 5 mois est terminé. Si tu veux continuer avec moi (ou avec un autre agent), il suffit de choisir."],
     "Pausa do meio da temporada! Junho é livre: sem jogos e sem as missões do clube. A janela de transferências está aberta até 30 de junho.": ["Mid-season break! June is free: no games and no club missions. The transfer window is open until June 30.", "¡Pausa de mitad de temporada! Junio es libre: sin partidos ni misiones del club. El mercado de fichajes está abierto hasta el 30 de junio.", "Pausa di metà stagione! Giugno è libero: niente partite né missioni del club. La finestra di mercato è aperta fino al 30 giugno.", "Trêve de mi-saison ! Juin est libre : pas de matchs ni de missions du club. Le mercato est ouvert jusqu'au 30 juin."],
+    // (8.0.46) pedir para sair
+    "Não assinar nada": ["Sign nothing", "No firmar nada", "Non firmare niente", "Ne rien signer"],
+    "Recusar a renovação e todas as propostas.": ["Refuse the renewal and every offer.", "Rechazar la renovación y todas las ofertas.", "Rifiutare il rinnovo e tutte le offerte.", "Refuser la prolongation et toutes les offres."],
+    "O clube estende o seu vínculo por 6 meses com o salário 10% menor, o técnico perde a confiança em você e a torcida não gosta.": ["The club extends your deal for 6 months on 10% lower pay, the coach loses trust in you and the fans dislike it.", "El club extiende tu vínculo por 6 meses con el sueldo un 10% menor, el técnico pierde la confianza en ti y a la hinchada no le gusta.", "Il club prolunga il tuo contratto di 6 mesi con lo stipendio più basso del 10%, il mister perde fiducia in te e ai tifosi non piace.", "Le club prolonge ton contrat de 6 mois avec un salaire inférieur de 10 %, le coach perd confiance en toi et les supporters n’apprécient pas."],
+    "Recusar tudo": ["Refuse everything", "Rechazar todo", "Rifiutare tutto", "Tout refuser"],
+    "EMPRÉSTIMO ATÉ A PRÓXIMA JANELA": ["LOAN UNTIL THE NEXT WINDOW", "CESIÓN HASTA EL PRÓXIMO MERCADO", "PRESTITO FINO ALLA PROSSIMA FINESTRA", "PRÊT JUSQU’AU PROCHAIN MERCATO"],
+    "O clube vai emprestar você. Escolha para onde vai; depois do empréstimo, você fica livre.": ["The club is loaning you out. Choose where you go; after the loan you are free.", "El club te va a ceder. Elige a dónde vas; después de la cesión quedas libre.", "Il club ti manda in prestito. Scegli dove andare; dopo il prestito puoi firmare con chi vuoi.", "Le club te prête. Choisis où tu vas ; après le prêt, tu es libre."],
+    "Empréstimo": ["Loan", "Cesión", "Prestito", "Prêt"],
+    "O seu aumento de {0}% já está no contrato.": ["Your {0}% raise is already in the contract.", "Tu aumento del {0}% ya está en el contrato.", "Il tuo aumento del {0}% è già nel contratto.", "Ton augmentation de {0} % figure déjà au contrat."],
+    "Novo valor: {0} fakes por jogo.": ["New amount: {0} fakes per match.", "Nuevo valor: {0} fakes por partido.", "Nuovo importo: {0} fakes a partita.", "Nouveau montant : {0} fakes par match."],
+    "O seu pedido de saída foi registrado. A próxima janela abre em {0}.": ["Your request to leave has been registered. The next window opens on {0}.", "Tu pedido de salida quedó registrado. El próximo mercado abre el {0}.", "La tua richiesta di cessione è stata registrata. La prossima finestra apre il {0}.", "Ta demande de départ est enregistrée. Le prochain mercato ouvre le {0}."],
+    "Até lá: faltar a jogo ou parar de treinar faz o clube emprestar você.": ["Until then: missing a match or stopping training makes the club loan you out.", "Hasta entonces: faltar a un partido o dejar de entrenar hace que el club te ceda.", "Fino ad allora: saltare una partita o smettere di allenarti fa sì che il club ti mandi in prestito.", "D’ici là : manquer un match ou arrêter de t’entraîner pousse le club à te prêter."],
+    "Empréstimo do {0}. Na janela de {1} você pode assinar com qualquer clube.": ["On loan from {0}. In the {1} window you can sign with any club.", "Cesión de {0}. En el mercado del {1} puedes firmar con cualquier club.", "Prestito dal {0}. Alla finestra del {1} puoi firmare con qualsiasi club.", "Prêt de {0}. Au mercato du {1}, tu peux signer avec n’importe quel club."],
+    // (8.0.46) a fama
+    "{0} mil": ["{0}K", "{0} mil", "{0} mila", "{0} k"],
+    "{0} mi": ["{0}M", "{0} M", "{0} mln", "{0} M"],
+    "Sem fama": ["No fame yet", "Sin fama", "Senza fama", "Sans renommée"],
+    "Promessa": ["Prospect", "Promesa", "Promessa", "Espoir"],
+    "Nome na cidade": ["A name in town", "Un nombre en la ciudad", "Un nome in città", "Un nom en ville"],
+    "Fama nacional": ["National fame", "Fama nacional", "Fama nazionale", "Renommée nationale"],
+    "Ídolo": ["Idol", "Ídolo", "Idolo", "Idole"],
+    "Estrela mundial": ["World star", "Estrella mundial", "Stella mondiale", "Star mondiale"],
+    "Popularidade subindo: {0} hoje ({1} de {2})": ["Popularity rising: {0} today ({1} of {2})", "Popularidad subiendo: {0} hoy ({1} de {2})", "Popolarità in salita: {0} oggi ({1} su {2})", "Popularité en hausse : {0} aujourd’hui ({1} sur {2})"],
+    "Popularidade caindo: {0} hoje ({1} de {2})": ["Popularity falling: {0} today ({1} of {2})", "Popularidad bajando: {0} hoy ({1} de {2})", "Popolarità in calo: {0} oggi ({1} su {2})", "Popularité en baisse : {0} aujourd’hui ({1} sur {2})"],
+    "Popularidade estável ({0} de {1})": ["Popularity steady ({0} of {1})", "Popularidad estable ({0} de {1})", "Popolarità stabile ({0} su {1})", "Popularité stable ({0} sur {1})"],
+    "{0} seguidores · {1}": ["{0} followers · {1}", "{0} seguidores · {1}", "{0} follower · {1}", "{0} abonnés · {1}"],
     "Férias! Dezembro é todo seu. A janela de transferências está aberta e a próxima temporada começa em {0}.": ["Holidays! December is all yours. The transfer window is open and the next season starts on {0}.", "¡Vacaciones! Diciembre es todo tuyo. El mercado de fichajes está abierto y la próxima temporada empieza el {0}.", "Ferie! Dicembre è tutto tuo. La finestra di mercato è aperta e la prossima stagione inizia il {0}.", "Vacances ! Décembre est tout à toi. Le mercato est ouvert et la prochaine saison commence le {0}."],
     "O seu contrato termina nesta janela: renove ou escolha outro clube.": ["Your contract ends in this window: renew or choose another club.", "Tu contrato termina en este mercado: renueva o elige otro club.", "Il tuo contratto scade in questa finestra: rinnova o scegli un altro club.", "Ton contrat se termine pendant ce mercato : renouvelle ou choisis un autre club."],
     "O seu contrato vai até {0}.": ["Your contract runs until {0}.", "Tu contrato dura hasta el {0}.", "Il tuo contratto dura fino al {0}.", "Ton contrat court jusqu'au {0}."],

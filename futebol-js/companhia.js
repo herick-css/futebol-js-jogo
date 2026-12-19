@@ -229,7 +229,7 @@
     // (8.0.15) pedido do Herick: o balão fica EM CIMA DA CABEÇA de quem fala e segue o boneco (api.balao, o BalaoMundo do cidade.js).
     //   Sem boneco (a marina antes de ele nascer) fica no alto, no meio. Um painel abrindo por cima faz a fala sair (parar).
     function dizer(ev, args, A) { return mostrar(linha(ev, ...(args || [])), A); }
-    const PAINEIS = '#mtCard, #pmP, #imP, #rmP, #amMini, #rtP';   // (8.0.14) #amMini: o minigame e os cartões da academia da cidade grande
+    const PAINEIS = '#mtCard, #pmP, #imP, #imCena, #rmP, #amMini, #rtP';   // (8.0.46) #imCena: a cena e o minijogo dos imóveis   // (8.0.14) #amMini: o minigame e os cartões da academia da cidade grande
     // (8.0.17) conta só o painel que está NA TELA: um elemento escondido (display:none, saindo) não pode segurar as falas para sempre
     const painelAberto = () => { for (const el of document.querySelectorAll(PAINEIS)) if (el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden') return true; return false; };   // (8.0.12) cartão, lojinha do píer, imobiliária, loja e salão: o balão ficaria atrás deles
     function mostrar(txt, A) {
@@ -331,7 +331,7 @@
       }
       if (!A.andando && dj < 2.4) A.yawAlvo = Math.atan2(-(J.z - A.z), J.x - A.x);
     }
-    return { fid: V.fid, quem: () => { const p = par(); return p ? p.id : null; }, ativo, nome, linha, dizer, calar, mostrar, balaoSobre, criarAtor, soltarAtor, refazerAtor, prender, silenciarCompra, ator: () => V.A, entrarLugar, sairLugar, tick, navPara, falas: F, _tx: TX, _V: V };
+    return { painelAberto, fid: V.fid, quem: () => { const p = par(); return p ? p.id : null; }, ativo, nome, linha, dizer, calar, mostrar, balaoSobre, criarAtor, soltarAtor, refazerAtor, prender, silenciarCompra, ator: () => V.A, entrarLugar, sairLugar, tick, navPara, falas: F, _tx: TX, _V: V };
   }
 
   window.FutebolJS.registrarFase({ id: 'companhia', nome: 'Quem mora junto vai junto', nucleoMinimo: '8.0.7', iniciar: async () => {}, criar, _tx: TX, _falas: F });

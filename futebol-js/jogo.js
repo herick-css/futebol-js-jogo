@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.45';
+const VERSAO_JOGO = '8.0.46';
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -2191,7 +2191,23 @@ const Marcas = (() => {
     if (esc === 1) return c;
     const [c2, g2] = tela(96 * esc, 64 * esc); g2.drawImage(c, 0, 0, 96 * esc, 64 * esc); return c2;
   }
-  return { lista, porId, icone, placa, cartao, desenharPlaca, ids: () => lista.map((m) => m.id), _Grade: Grade, _texto: texto, _largura: largura };
+  // (8.0.46, pedido do Herick) O ADESIVO da marca (40 × 40): só o desenho do ícone (o carrinho, a garrafa...), sem a caixa colorida,
+  //   recortado como um adesivo: os vãos de dentro fechados de branco, uma borda branca de 3 pixels em volta e, por fora dela, um fio
+  //   preto de 1 pixel. Em camisa escura aparece a borda branca; em camisa clara, o fio preto. Vai no peito (pintarPatrocinio).
+  const cacheAdesivo = {};
+  function adesivo(id) {
+    if (cacheAdesivo[id]) return cacheAdesivo[id];
+    const G0 = grade(id), W = 40, G = new Grade(W, W);
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const c = G0.get(x, y); if (c) G.px(x + 4, y + 4, c); }
+    const fora = new Uint8Array(W * W), fila = [];                         // o que é "fora" do desenho (enche a partir das bordas)
+    const tenta = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= W || fora[y * W + x] || G.get(x, y)) return; fora[y * W + x] = 1; fila.push(x, y); };
+    for (let i = 0; i < W; i++) { tenta(i, 0); tenta(i, W - 1); tenta(0, i); tenta(W - 1, i); }
+    while (fila.length) { const y = fila.pop(), x = fila.pop(); tenta(x + 1, y); tenta(x - 1, y); tenta(x, y + 1); tenta(x, y - 1); }
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (!fora[y * W + x] && !G.get(x, y)) G.px(x, y, '#ffffff');
+    G.contorno('#ffffff', true); G.contorno('#ffffff', false); G.contorno('#ffffff', true); G.contorno('#16161a', true);
+    const [c, g] = tela(W, W); G.desenhar(g, 0, 0, 1); cacheAdesivo[id] = c; return c;
+  }
+  return { lista, porId, icone, adesivo, placa, cartao, desenharPlaca, ids: () => lista.map((m) => m.id), _Grade: Grade, _texto: texto, _largura: largura };
 })();
 
 // Placas de publicidade em volta do campo: (7.6.4) as marcas de mentira do Marcas (no lugar dos nomes antigos). Cada estádio começa a
@@ -5088,15 +5104,14 @@ function pintarRosto(g, ox, oy, pele, o) {
   else if (boca === 'reta') px(6, 12, 4, 1, o.labio != null && LABIOS[o.labio] ? labio : (temBarba ? '#B0645A' : '#6A2F26'));
   else px(6, 12, 4, 1, labio);
 }
-// (8.0.8) O PATROCÍNIO NO PEITO (o patrocinador pessoal da cidade grande, Marcas): uma faixa de 22 x 7 no meio do peito, embaixo do
-//   escudo (y 14 a 22 da frente), no fundo da marca, com o ícone da marca no meio (8 x 8, sem suavizar: o nome não cabia legível)
+// (8.0.8) O PATROCÍNIO NO PEITO (o patrocinador pessoal da cidade grande, Marcas). (8.0.46, pedido do Herick: "atualmente ele é
+//   horrivelmente feio, é só uma logo em um retângulo") Agora é um ADESIVO: só o desenho da marca, com borda branca e fio preto
+//   (Marcas.adesivo, 40 × 40), do lado contrário ao do escudo e na mesma altura dele (10 × 10 do atlas; o escudo fica em x 19 a 27).
+//   Para o adesivo sair nítido, o atlas de quem tem patrocínio é feito 4 vezes maior (atlasJogador): cada pixel dele cai num pixel.
 function pintarPatrocinio(g, ox, id) {
-  const m = Marcas.porId[id]; if (!m) return;
-  const s0 = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;   // (o nome reduzido ficava ilegível: só o ícone, grande e sem suavizar)
-  try {
-    g.fillStyle = m.fundo2 || m.fundo; g.fillRect(ox + 6, 13.5, 20, 9); g.fillStyle = m.fundo; g.fillRect(ox + 6.5, 14, 19, 8);
-    g.drawImage(Marcas.icone(id, 1), 0, 0, 32, 32, ox + 12, 14, 8, 8);
-  } catch (e) { /* sem a marca */ }
+  if (!Marcas.porId[id]) return;
+  const s0 = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+  try { g.drawImage(Marcas.adesivo(id), 0, 0, 40, 40, ox + 3.5, 3, 10, 10); } catch (e) { /* sem a marca */ }
   g.imageSmoothingEnabled = s0;
 }
 function pintarCamisa(g, ox, cor, listra, gola, numero, costas, emblema, nomeCamisa, corTexto) {
@@ -5461,8 +5476,9 @@ function pintarSemCamisa(g, o) {
 }
 function atlasJogador(o) {
   const hd = o.modelo && !o.traje ? 2 : 1;          // camisa com desenho: o atlas em dobro (ver pintarCamisaModelo)
-  const t = drawTexture(ATLAS_W * hd, ATLAS_H * hd, (g) => {
-    if (hd > 1) { g.imageSmoothingEnabled = false; g.scale(hd, hd); }
+  const sc = o.patro && !o.traje && !o.semCamisa ? 4 : hd;   // (8.0.46) com o adesivo do patrocínio: 4 vezes (só o jogador dele; 512 × 128)
+  const t = drawTexture(ATLAS_W * sc, ATLAS_H * sc, (g) => {
+    if (sc > 1) { g.imageSmoothingEnabled = false; g.scale(sc, sc); }
     g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, ATLAS_W, ATLAS_H);
     pintarRosto(g, 0, 0, o.pele, o);
     if (hd > 1) pintarCamisaModelo(g, o);
@@ -5479,7 +5495,7 @@ function atlasJogador(o) {
     //   para a frente da camisa (que encosta nele) não puxar branco de longe (mipmap) — era a linha branca na beira da camisa
     if (o.camisa != null) { const [r, gg, b] = rgbCor(o.camisa); g.fillStyle = 'rgb(' + r + ',' + gg + ',' + b + ')'; g.fillRect(0, 16, 3, 16); g.fillRect(13, 16, 3, 16); g.fillRect(3, 16, 10, 3); g.fillRect(3, 29, 10, 3); }
   });
-  if (hd > 1) { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }   // de longe as listras não "piscam"
+  if (sc > 1) { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }   // de longe as listras não "piscam"
   return t;
 }
 // (7.6.6) a etiqueta era 128×20 com filtro "pixelado" sem mipmaps: quando o boneco ficava longe

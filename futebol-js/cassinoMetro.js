@@ -247,7 +247,7 @@
       X('Quem entrar no seu lugar vai jogar com essa frase na cabeça, {0}.', 'Whoever takes your place will play with that line in mind, {0}.', 'Quien entre en tu lugar va a jugar con esa frase en la cabeza, {0}.', 'Chi prenderà il tuo posto giocherà con questa frase in testa, {0}.', 'Celui qui prendra votre place jouera avec cette phrase en tête, {0}.'),
     ],
   };
-  const S_ = (id, quando, q, r) => ({ id, quando, q, r, rea: REA[id] || null });   // (8.0.45) rea: a reação própria de cada resposta (imprensa.js)
+  const S_ = (id, quando, q, r) => ({ id, quando, q, r, rea: REA[id] || null, direto: true });   // (8.0.45) rea: a reação própria de cada resposta (imprensa.js)
   const SITS = [
     S_('cas_beb1', 'cas_beb', X('Há um vídeo seu saindo de um cassino e dirigindo depois de beber. O que você tem a dizer?', 'There’s a video of you leaving a casino and driving after drinking. What do you have to say?', 'Hay un video tuyo saliendo de un casino y manejando después de beber. ¿Qué tienes para decir?', 'C’è un video di te che esci da un casinò e guidi dopo aver bevuto. Cos’hai da dire?', 'Une vidéo vous montre quittant un casino et conduisant après avoir bu. Qu’avez-vous à dire ?'), [
       X('Eu errei, e errei feio. Podia ter machucado alguém. Peço desculpas e não vai se repetir.', 'I was wrong, badly wrong. I could have hurt someone. I apologize and it won’t happen again.', 'Me equivoqué, y feo. Pude haber lastimado a alguien. Pido disculpas y no se va a repetir.', 'Ho sbagliato, e di brutto. Potevo fare male a qualcuno. Chiedo scusa e non si ripeterà.', 'J’ai eu tort, gravement. J’aurais pu blesser quelqu’un. Je présente mes excuses et cela ne se reproduira pas.'),

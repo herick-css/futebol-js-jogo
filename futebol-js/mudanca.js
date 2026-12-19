@@ -288,18 +288,21 @@
       api.camCena({ px: OFF - 4.6, py: 2.0, pz: -10.6, tx: OFF - 10.5, ty: 1.9, tz: -18.5 });   // (8.0.31: mais perto dos dois, com o movimento do terminal atrás)
       try { const fa = api.criarNPCFixo(api.apFixa(731, 'F'), true, 1, ['#2a3a6a', '#2a3a6a', '#f4f4f0', '#1c1c22']); M.temp.push(fa); C.emPe(fa, OFF + CX - 5.0, CZ + 0.8, Math.PI); } catch (e) { /* sem a comissária */ }   // (8.0.31) a comissária no corredor, atrás do carrinho
       const sentarCabine = () => { C.esconderJog(false); C.sentarEm(J, OFF + CX - 2.4, CZ - 0.75, 0.48, 0); if (par) C.sentarEm(par, OFF + CX - 2.4, CZ + 0.05, 0.48, 0); };
+      if (!o.curta) {                                                    // (8.0.46) a viagem da delegação (metropole.js) usa a versão curta: só a decolagem e a cabine
       C.legenda(t(TX.aero, o.para.cidadeNome) + (par && o.falaVoo ? '\n' + o.par.nome + ': ' + T(F_VOO[1]) : ''));
       await api.preto(false, 400); await api.esperar(3200); await api.preto(true, 300);
+      }
       // 2) a decolagem na pista (a câmera acompanha de lado)
       sentarCabine(); plano(1);   // (8.0.29) já sentados na cabine, longe (o cidade.js refaz o visible de quem está em S.meus a cada quadro: esconder não adianta)
       av.rotation.y = 0; fase = 1; x = 0; v = 6; alt = 0; ang = 0;
       api.camCena(() => ({ px: av.position.x - 10, py: av.position.y + 3.5, pz: 30, tx: av.position.x + 2, ty: av.position.y + 0.8, tz: 8 }));
-      C.legenda(T(TX.decola)); await api.preto(false, 300); await api.esperar(4400); await api.preto(true, 300);
+      C.legenda(T(TX.decola)); await api.preto(false, 300); await api.esperar(o.curta ? 3400 : 4400); await api.preto(true, 300);
       // 3) a janela: sentados, as nuvens passando lá fora
       fase = 2; av.visible = false; plano(2); sentarCabine();
       api.camCena({ px: OFF + CX + 1.5, py: HY + 1.75, pz: CZ + 0.85, tx: OFF + CX - 2.6, ty: HY + 0.85, tz: CZ - 0.2 });   // (8.0.31: um passo para trás: a cabine cheia, o corredor e a comissária) C.fundoCena('#8ec2ee');   // (os dois sentados de frente, a janela atrás)
-      C.legenda(t(TX.rumo, o.para.cidadeNome, o.para.paisNome) + '\n' + (par ? o.par.nome + ': ' + T(pk([F_VOO[0], F_VOO[2], F_VOO[3]])) : T(TX.sozinho)));
-      await api.preto(false, 300); await api.esperar(4400); await api.preto(true, 300);
+      C.legenda(o.legVoo || (t(TX.rumo, o.para.cidadeNome, o.para.paisNome) + '\n' + (par ? o.par.nome + ': ' + T(pk([F_VOO[0], F_VOO[2], F_VOO[3]])) : T(TX.sozinho))));   // (8.0.46) legVoo: a legenda de quem chama
+      await api.preto(false, 300); await api.esperar(o.curta ? 3400 : 4400); await api.preto(true, 300);
+      if (o.curta) { api.camCena(null); C.legenda(''); C.desmontarSet(); return; }
       // 4) lá no alto, em cima de uma cidadezinha qualquer
       fase = 3; x = 0; av.visible = true; plano(3);   // (os dois continuam sentados na cabine, que não aparece neste plano)
       api.camCena(() => ({ px: av.position.x - 16, py: 54, pz: av.position.z + 22, tx: av.position.x + 4, ty: 40, tz: av.position.z }));

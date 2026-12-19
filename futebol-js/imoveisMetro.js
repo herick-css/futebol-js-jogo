@@ -18,6 +18,16 @@
    - O PAINEL (#imP): a lista dos pontos (com a renda da última semana e as barras) e o detalhe: endereço, bairro, área, movimento,
      quem gerencia, conservação, satisfação, a renda estimada, as últimas semanas; equipe e preço; manutenção, reforma, propaganda e
      vender.
+   - (8.0.46, pedido do Herick: "é bem raso e focado nos textos; quase não chama atenção") OS IMPREVISTOS VIRAM PENDÊNCIA:
+     metro.imovPend = [{ ev, im, dia, prazo, av }] (até 3, um por ponto; sorteio de 4 em 4 dias). O aviso chega no celular (de quem
+     gerencia, no negócio do par), o ícone da imobiliária no mapa ganha um "!" pulando, o menu da imobiliária abre com "! Resolver nos
+     pontos (n)" e o painel marca o ponto com "!" e uma caixa "Precisa de você". Problema vale 3 dias; oportunidade, 2. Vencido: o pior
+     acontece no dia novo (metro.imovVenc) e o mapa mostra a cena do que foi perdido. Fechar o cartão agora é "Agora não" (fica).
+     Cada escolha vira uma CENA curta (imoveisAcao.js) com DEU CERTO / MAIS OU MENOS / DEU ERRADO, e cano, chuva, luz, reclamação,
+     festa, influenciadora, famoso e concorrente têm "Ir lá e resolver": um MINIJOGO (conserto, faxina, aperto, panfletagem) que
+     gasta 1 a 2 h do dia e decide o resultado. No painel: manutenção (a equipe ou o minijogo), reforma (a cena da obra), propaganda
+     (a agência ou a panfletagem), treinamento da equipe (novo: uma vez por semana, o minijogo do balcão) e equipe maior (a cena da
+     contratação: às vezes o novato derruba a bandeja). Sem o imoveisAcao.js, tudo continua em cartões de texto.
    ===================================================================== */
 (function () {
   'use strict';
@@ -70,6 +80,41 @@
     presQ: X('Um presente para {0}', 'A gift for {0}', 'Un regalo para {0}', 'Un regalo per {0}', 'Un cadeau pour {0}'),
     presTxt: X('{0}: um ponto em {1} ({2}, {3} m²), montado para {4} cuidar. {4} gerencia e o lucro fica com vocês. Custa {5} fakes.', '{0}: a place on {1} ({2}, {3} m²), set up for {4} to run. {4} manages it and the profit stays with you both. It costs {5} fakes.', '{0}: un local en {1} ({2}, {3} m²), montado para que {4} lo maneje. {4} lo gestiona y la ganancia es de los dos. Cuesta {5} fakes.', '{0}: un locale in {1} ({2}, {3} m²), pronto perché lo gestisca {4}. {4} lo dirige e il guadagno è di tutti e due. Costa {5} fakes.', '{0} : un local {1} ({2}, {3} m²), aménagé pour que {4} s’en occupe. {4} le gère et le bénéfice est partagé. Il coûte {5} fakes.'),
     presSim: X('Comprar e fazer surpresa', 'Buy it and surprise them', 'Comprarlo y dar la sorpresa', 'Comprarlo e fare la sorpresa', 'L’acheter et faire la surprise'),
+    // (8.0.46) o problema que espera o jogador na imobiliária (o aviso no celular, o "!" no mapa, o prazo, o minijogo)
+    prob: X('Problema', 'Problem', 'Problema', 'Problema', 'Problème'), opor: X('Oportunidade', 'Opportunity', 'Oportunidad', 'Opportunità', 'Occasion'),
+    avP2: X('Passe na imobiliária para resolver. Prazo: {0} dias.', 'Stop by the real estate agency to sort it out. Deadline: {0} days.', 'Pasa por la inmobiliaria para resolverlo. Plazo: {0} días.', 'Passa dall’agenzia immobiliare per risolvere. Scadenza: {0} giorni.', 'Passe à l’agence immobilière pour régler ça. Délai : {0} jours.'),
+    avO2: X('Passe na imobiliária para decidir. Vale por {0} dias.', 'Stop by the real estate agency to decide. It’s good for {0} days.', 'Pasa por la inmobiliaria para decidir. Vale por {0} días.', 'Passa dall’agenzia immobiliare per decidere. Vale per {0} giorni.', 'Passe à l’agence immobilière pour décider. Valable {0} jours.'),
+    prazo: X('Prazo: {0} dias', 'Deadline: {0} days', 'Plazo: {0} días', 'Scadenza: {0} giorni', 'Délai : {0} jours'), prazo1: X('Prazo: termina amanhã', 'Deadline: ends tomorrow', 'Plazo: termina mañana', 'Scadenza: finisce domani', 'Délai : se termine demain'),
+    prazo0: X('Prazo: termina hoje', 'Deadline: ends today', 'Plazo: termina hoy', 'Scadenza: finisce oggi', 'Délai : se termine aujourd’hui'),
+    menuRes: X('Resolver nos pontos ({0})', 'Deal with your places ({0})', 'Resolver en los locales ({0})', 'Risolvere nei locali ({0})', 'Régler dans tes locaux ({0})'), resTit: X('O que precisa de você', 'What needs you', 'Lo que te necesita', 'Cosa ha bisogno di te', 'Ce qui a besoin de toi'),
+    agoraNao: X('Agora não', 'Not now', 'Ahora no', 'Non ora', 'Pas maintenant'), voltar: X('Voltar', 'Back', 'Volver', 'Indietro', 'Retour'),
+    mgOp: X('Ir lá e resolver (minijogo)', 'Go there and handle it (minigame)', 'Ir allá y resolverlo (minijuego)', 'Andare lì e risolvere (minigioco)', 'Y aller et s’en charger (mini-jeu)'), deTempo: X('{0} de tempo', '{0} of your time', '{0} de tiempo', '{0} di tempo', '{0} de ton temps'),
+    vencTit: X('Prazo vencido: {0}', 'Deadline missed: {0}', 'Plazo vencido: {0}', 'Scadenza superata: {0}', 'Délai dépassé : {0}'), vencNing: X('Ninguém decidiu a tempo.', 'Nobody decided in time.', 'Nadie decidió a tiempo.', 'Nessuno ha deciso in tempo.', 'Personne n’a décidé à temps.'),
+    vencRuim: X('O problema ficou sem solução, cresceu e a semana sentiu.', 'The problem went unsolved, grew, and the week suffered.', 'El problema quedó sin solución, creció y la semana lo sintió.', 'Il problema è rimasto irrisolto, è cresciuto e la settimana ne ha risentito.', 'Le problème n’a pas été réglé, il a grossi et la semaine en a souffert.'),
+    pendBox: X('Precisa de você', 'Needs you', 'Te necesita', 'Ha bisogno di te', 'A besoin de toi'), btRes: X('Resolver', 'Handle it', 'Resolver', 'Risolvi', 'Régler'),
+    // os resultados do minijogo (0 = deu errado, 1 = mais ou menos, 2 = deu certo)
+    mgConserto0: X('O conserto não segurou e o estrago aumentou.', 'The fix didn’t hold and the damage got worse.', 'El arreglo no aguantó y el daño empeoró.', 'La riparazione non ha tenuto e il danno è peggiorato.', 'La réparation n’a pas tenu et les dégâts ont empiré.'),
+    mgConserto1: X('Funcionou, mas ainda falha de vez em quando.', 'It works, but it still acts up now and then.', 'Funcionó, pero todavía falla de vez en cuando.', 'Funziona, ma ogni tanto fa ancora i capricci.', 'Ça marche, mais ça lâche encore de temps en temps.'),
+    mgConserto2: X('Conserto firme: tudo funcionando de novo.', 'Solid fix: everything works again.', 'Arreglo firme: todo funciona de nuevo.', 'Riparazione solida: tutto funziona di nuovo.', 'Réparation solide : tout remarche.'),
+    mgFaxina0: X('Não deu tempo: o ponto ficou sujo e a umidade ficou.', 'You ran out of time: the place stayed dirty and damp.', 'No alcanzó el tiempo: el local quedó sucio y húmedo.', 'Non c’è stato tempo: il locale è rimasto sporco e umido.', 'Pas eu le temps : le local est resté sale et humide.'),
+    mgFaxina1: X('Ficou limpo, mas sobrou mancha nos cantos.', 'It’s clean, but there are stains left in the corners.', 'Quedó limpio, pero quedaron manchas en los rincones.', 'È pulito, ma negli angoli sono rimaste macchie.', 'C’est propre, mais il reste des taches dans les coins.'),
+    mgFaxina2: X('Ficou brilhando. Os clientes repararam.', 'It’s sparkling. The customers noticed.', 'Quedó reluciente. Los clientes lo notaron.', 'Brilla. I clienti se ne sono accorti.', 'Ça brille. Les clients l’ont remarqué.'),
+    mgAperto0: X('A fila travou e muita gente desistiu.', 'The line got stuck and lots of people gave up.', 'La fila se trabó y mucha gente se fue.', 'La fila si è bloccata e tanta gente ha rinunciato.', 'La file s’est bloquée et beaucoup de gens sont partis.'),
+    mgAperto1: X('Deu para atender a maioria, mas teve gente esperando demais.', 'Most people got served, but some waited too long.', 'Se atendió a la mayoría, pero hubo gente que esperó demasiado.', 'La maggior parte è stata servita, ma qualcuno ha aspettato troppo.', 'La plupart ont été servis, mais certains ont trop attendu.'),
+    mgAperto2: X('Fila andando e clientes felizes: o balcão funcionou direitinho.', 'The line kept moving and customers were happy: the counter ran smoothly.', 'La fila avanzó y los clientes quedaron felices: el mostrador funcionó perfecto.', 'La fila scorreva e i clienti erano contenti: il bancone ha funzionato alla perfezione.', 'La file avançait et les clients étaient ravis : le comptoir a tourné sans accroc.'),
+    mgPanfleto0: X('Quase ninguém se interessou.', 'Hardly anyone was interested.', 'Casi nadie se interesó.', 'Quasi nessuno si è interessato.', 'Presque personne n’a été intéressé.'),
+    mgPanfleto1: X('Alguns panfletos viraram clientes.', 'A few flyers turned into customers.', 'Algunos volantes se convirtieron en clientes.', 'Qualche volantino è diventato un cliente.', 'Quelques tracts sont devenus des clients.'),
+    mgPanfleto2: X('Muita gente pegou o panfleto e apareceu no ponto.', 'Lots of people took a flyer and showed up at the place.', 'Mucha gente tomó el volante y apareció por el local.', 'Tanta gente ha preso il volantino e si è presentata al locale.', 'Beaucoup de gens ont pris un tract et sont venus au local.'),
+    // as ações do painel com cena ou minijogo
+    manEq: X('Chamar a equipe de manutenção', 'Call the maintenance crew', 'Llamar al equipo de mantenimiento', 'Chiamare la squadra di manutenzione', 'Appeler l’équipe d’entretien'), manVc: X('Ir lá e fazer (minijogo)', 'Go there and do it (minigame)', 'Ir allá y hacerlo (minijuego)', 'Andare lì e farlo (minigioco)', 'Y aller et le faire (mini-jeu)'),
+    manMeio: X('A equipe fez o básico. Podia ter ficado melhor.', 'The crew did the basics. It could have been better.', 'El equipo hizo lo básico. Podría haber quedado mejor.', 'La squadra ha fatto il minimo. Poteva venire meglio.', 'L’équipe a fait le minimum. Ça aurait pu être mieux.'),
+    mkAg: X('Contratar uma agência', 'Hire an agency', 'Contratar una agencia', 'Assumere un’agenzia', 'Engager une agence'), mkVc: X('Panfletar na rua (minijogo)', 'Hand out flyers on the street (minigame)', 'Repartir volantes en la calle (minijuego)', 'Volantinaggio in strada (minigioco)', 'Distribuer des tracts dans la rue (mini-jeu)'),
+    mkRuim: X('A campanha da agência não pegou tanto quanto o esperado.', 'The agency’s campaign didn’t catch on as much as hoped.', 'La campaña de la agencia no pegó tanto como se esperaba.', 'La campagna dell’agenzia non ha attecchito quanto sperato.', 'La campagne de l’agence n’a pas autant pris que prévu.'),
+    ctOk: X('Gente boa de serviço: o atendimento melhorou.', 'Hard workers: the service got better.', 'Gente buena para el trabajo: la atención mejoró.', 'Gente che lavora bene: il servizio è migliorato.', 'Des gens efficaces : le service s’est amélioré.'),
+    ctRuim: X('O novato derrubou uma bandeja logo no primeiro dia. Vai precisar de um tempo para pegar o jeito.', 'The new hire dropped a tray on day one. They’ll need some time to get the hang of it.', 'El nuevo tiró una bandeja el primer día. Va a necesitar tiempo para agarrarle la mano.', 'Il nuovo arrivato ha fatto cadere un vassoio il primo giorno. Gli servirà un po’ per prenderci la mano.', 'Le nouveau a fait tomber un plateau dès le premier jour. Il lui faudra du temps pour prendre le coup.'),
+    trein: X('Treinamento', 'Training', 'Capacitación', 'Formazione', 'Formation'), treinTit: X('Treinamento da equipe', 'Staff training', 'Capacitación del equipo', 'Formazione del personale', 'Formation de l’équipe'),
+    treinFeito: X('Equipe treinada nesta semana', 'Staff trained this week', 'Equipo capacitado esta semana', 'Personale formato questa settimana', 'Équipe formée cette semaine'),
+    dicaTrein: X('O treinamento é um minijogo: quanto melhor você for no balcão, mais a equipe aprende.', 'Training is a minigame: the better you do at the counter, the more the staff learns.', 'La capacitación es un minijuego: cuanto mejor te vaya en el mostrador, más aprende el equipo.', 'La formazione è un minigioco: meglio te la cavi al bancone, più il personale impara.', 'La formation est un mini-jeu : mieux tu t’en sors au comptoir, plus l’équipe apprend.'),
   };
 
   // ---- OS IMPREVISTOS: { id, pode(im, par), txt, ops: [{ t, custo (fração do preço, + gasta, - ganha), fx(im, C), res } ou { t, custo, sorte: [p, {fx, res}, {fx, res}] }] }
@@ -131,8 +176,38 @@
     julia: X('um torneio para as crianças do bairro', 'a tournament for the neighborhood kids', 'un torneo para los chicos del barrio', 'un torneo per i bambini del quartiere', 'un tournoi pour les enfants du quartier'),
   };
 
+  // (8.0.46) OS IMPREVISTOS VIRAM PENDÊNCIA: o que é oportunidade (bom) vale por 2 dias; problema, 3. A cena de cada escolha (na ordem
+  //   das ops: [tipo, variação]) e o minijogo de "ir lá e resolver" (mg, custo em fração do preço, h = horas do dia, fx por resultado)
+  const BOM = { influ: 1, festa: 1, proposta: 1, famoso: 1, premio: 1, parIdeia: 1 };
+  const CENA_EV = {
+    cano: [['conserto', 'agua'], ['conserto', 'agua']], fiscal: [['fiscal'], ['fiscal']], influ: [['movimento', 'flash'], ['propaganda'], ['vazio']], aumento: [['contrata'], ['vazio']],
+    concorr: [['propaganda'], ['vazio']], festa: [['movimento', 'festa'], ['movimento']], proposta: [['venda'], ['movimento']], fornec: [['movimento'], ['vazio']], chuva: [['conserto', 'agua'], ['faxina']],
+    famoso: [['movimento', 'flash'], ['movimento', 'flash']], premio: [['movimento', 'trofeu'], ['movimento', 'trofeu']], luz: [['gerador'], ['vazio', 'luz']], reclama: [['movimento'], ['vazio']],
+    parIdeia: [['obra'], ['vazio']], parCansa: [['contrata'], ['vazio']],
+  };
+  const MG_EV = {
+    cano: { mg: 'conserto', custo: 0.008, h: 1.5, fx: [{ cond: -8, sat: -4, ef: [0.9, 1] }, { cond: 4 }, { cond: 12, sat: 2 }] },
+    chuva: { mg: 'faxina', custo: 0.005, h: 1.5, fx: [{ cond: -10, sat: -3 }, { cond: 2 }, { cond: 8, sat: 3 }] },
+    luz: { mg: 'conserto', custo: 0.005, h: 1, fx: [{ ef: [0.88, 1] }, { ef: [0.96, 1] }, { sat: 3 }] },
+    reclama: { mg: 'aperto', custo: 0, h: 2, fx: [{ sat: -6 }, { sat: 4 }, { sat: 12, ef: [1.1, 1] }] },
+    festa: { mg: 'aperto', custo: 0, h: 2, fx: [{ ef: [1.05, 1], sat: -4 }, { ef: [1.25, 1] }, { ef: [1.45, 1], sat: 5 }] },
+    influ: { mg: 'aperto', custo: 0, h: 1.5, fx: [{ sat: -5 }, { ef: [1.2, 2] }, { ef: [1.4, 2], sat: 6 }] },
+    famoso: { mg: 'aperto', custo: 0, h: 1.5, fx: [{ ef: [1.1, 2], sat: -3 }, { ef: [1.3, 2] }, { ef: [1.45, 2], sat: 8 }] },
+    concorr: { mg: 'panfleto', custo: 0.005, h: 1.5, fx: [{ ef: [0.88, 2] }, { ef: [0.98, 2], sat: 2 }, { ef: [1.1, 2], sat: 4 }] },
+  };
+  const MG_TX = { conserto: ['mgConserto0', 'mgConserto1', 'mgConserto2'], faxina: ['mgFaxina0', 'mgFaxina1', 'mgFaxina2'], aperto: ['mgAperto0', 'mgAperto1', 'mgAperto2'], panfleto: ['mgPanfleto0', 'mgPanfleto1', 'mgPanfleto2'] };
+  const nivelQ = (q) => (q >= 0.75 ? 2 : q >= 0.4 ? 1 : 0);
+  // o tamanho do efeito de uma escolha sem sorte: positivo deu certo (2), negativo deu errado (0), neutro mais ou menos (1); pagou e nada piorou: deu certo
+  function nivelFx(fx, custo) {
+    const f = fx || {}; let s = (f.cond || 0) / 10 + (f.sat || 0) / 5 + (f.ef ? (f.ef[0] - 1) * 10 : 0) + (f.ganho ? 2 : 0) + (f.eq || 0) * 2 + (f.amizade || 0) / 2 + (f.vender ? 2 : 0) - (f.pagar ? 2 : 0);
+    if (custo > 0 && s >= 0) s = Math.max(s, 1); return s > 0.5 ? 2 : s < -0.5 ? 0 : 1;
+  }
+  const durTxt = (h) => { const hh = Math.floor(h), mm = Math.round((h - hh) * 60); return hh + 'h' + (mm ? String(mm).padStart(2, '0') : ''); };
+
   function criar(C) {
     const api = C.api, t = C.t, T = (k) => C.t(k);
+    // (8.0.46) as cenas e os minijogos (imoveisAcao.js); sem o arquivo, tudo continua em cartões de texto
+    let AC = null; try { if (typeof Fases !== 'undefined') Fases.carregar('imoveisAcao').then((m) => { if (m && m.criar) AC = m.criar({ api, T }); }, (e) => console.warn('[Imóveis] imoveisAcao.js não veio:', e)); } catch (e) { /* sem as cenas */ }
     const mil = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '.');
     const lista = () => C.mt().imoveis || [];
     const infoDe = (im) => (im.lote === 'p' ? INFO_P : INFO[im.lote] || INFO[0]);
@@ -168,15 +243,27 @@
     }
     function textoRel(R) { return R.rel.map((x) => x.nome + ': ' + t(TX.fk, mil(x.v))).join('\n') + '\n' + t(TX.relTot, mil(R.tot)); }
 
-    // ---- OS IMPREVISTOS: o dia novo sorteia (de 6 em 6 dias, 60%); o mapa mostra
+    // ---- OS IMPREVISTOS (8.0.46, pedido do Herick: "quase não chama atenção"). O dia novo sorteia (de 4 em 4 dias, 60%) e o
+    //   imprevisto vira PENDÊNCIA (metro.imovPend: { ev, im, dia, prazo, av }, até 3, um por ponto): chega no celular (de quem
+    //   gerencia, quando é o negócio do par; senão, da imobiliária), o ícone da imobiliária no mapa ganha um "!" e ela espera o
+    //   jogador ir até a imobiliária. Lá, cada escolha vira uma cena curta (imoveisAcao.js) com DEU CERTO / MAIS OU MENOS / DEU
+    //   ERRADO, e os consertos, a fila e a concorrência têm o "ir lá e resolver" (um minijogo que gasta tempo do dia). Passou do
+    //   prazo: acontece o pior (o problema cresce; a oportunidade passa) e o mapa mostra o que foi perdido.
+    const pend = () => { const m = C.mt(); if (!Array.isArray(m.imovPend)) m.imovPend = []; if (m.imovEv) { const v = m.imovEv; m.imovEv = null; if (v.ev && v.im) m.imovPend.push({ ev: v.ev, im: v.im, dia: v.dia | 0, prazo: (v.dia | 0) + 3, av: 1 }); } return m.imovPend; };   // (o imprevisto antigo, de save velho, vira pendência)
+    const evDe = (p) => EV.find((x) => x.id === p.ev), imDe = (p) => daqui().find((x) => x.id === p.im);
+    const parNome = (im) => (im.par ? ((C.PARES.find((p) => p[0] === im.par) || [0, ''])[1]) : '');
+    function textoEv(k, im, E) { const P = precoDe(im); return t(k, nomeDe(im), E.id === 'proposta' ? mil(r5(P * 1.2)) : parNome(im), E.id === 'parIdeia' ? T(IDEIA[im.par] || IDEIA.carla) : ''); }
+    // as pendências que valem (o ponto ainda é dele e é desta cidade): [{ p, im, E }]
+    function pendentes() { const L = []; for (const p of pend()) { const im = imDe(p), E = evDe(p); if (im && E) L.push({ p, im, E, par: im.par || null, bom: !!BOM[E.id] }); } return L; }
     function sortearEvento(dia) {
-      const m = C.mt(), L = daqui(); if (!L.length || m.imovEv || dia - (m.imovEvDia | 0) < 6) return;
+      const m = C.mt(), L = daqui(); expirar(dia); if (!L.length || dia - (m.imovEvDia | 0) < 4) return;
       m.imovEvDia = dia; if (Math.random() >= 0.6) return;
+      const P0 = pend(); if (P0.length >= 3) return;
       const ops = [];
-      for (const im of L) for (const E of EV) if (!E.pode || E.pode(im)) ops.push({ im, E, p: E.peso ? E.peso(im) : 1 });
+      for (const im of L) { if (P0.some((p) => p.im === im.id)) continue; for (const E of EV) if (!E.pode || E.pode(im)) ops.push({ im, E, p: E.peso ? E.peso(im) : 1 }); }
       if (!ops.length) return; let v = Math.random() * ops.reduce((a, o) => a + o.p, 0), esc = ops[0];
       for (const o of ops) { v -= o.p; if (v <= 0) { esc = o; break; } }
-      m.imovEv = { ev: esc.E.id, im: esc.im.id, dia }; C.gravar();
+      P0.push({ ev: esc.E.id, im: esc.im.id, dia, prazo: dia + (BOM[esc.E.id] ? 2 : 3), av: 0 }); C.gravar();
     }
     function aplicar(im, fx, P) {
       if (!fx) return;
@@ -189,23 +276,79 @@
       if (fx.ganho) { const d = C.dd(); d.fakes = (d.fakes | 0) + r5(P * fx.ganho); try { api.somDinheiro(); } catch (e) { /* nada */ } }
       if (fx.vender) { const d = C.dd(), m = C.mt(); d.fakes = (d.fakes | 0) + r5(P * fx.vender); m.imoveis = m.imoveis.filter((x) => x !== im); try { api.somDinheiro(); } catch (e) { /* nada */ } }
     }
-    async function mostrarEvento() {
-      const m = C.mt(), ev = m.imovEv; if (!ev) return false; m.imovEv = null;
-      const im = daqui().find((x) => x.id === ev.im), E = EV.find((x) => x.id === ev.ev); if (!im || !E) { C.gravar(); return false; }
-      const P = precoDe(im), nome = nomeDe(im), par = im.par ? ((C.PARES.find((p) => p[0] === im.par) || [0, ''])[1]) : '';
-      const sub = (k) => t(k, nome, E.id === 'proposta' ? mil(r5(P * 1.2)) : par, E.id === 'parIdeia' ? T(IDEIA[im.par] || IDEIA.carla) : '');
-      const r = await C.card({ tit: t(TX.imprev, nome), txt: sub(E.txt), ops: E.ops.map((o) => ({ t: T(o.t), sub: o.custo > 0 ? '-' + t(TX.fk, mil(r5(P * o.custo))) : undefined })) });
-      const o = E.ops[r >= 0 && r < E.ops.length ? r : E.ops.length - 1];   // (fechou o cartão: a última, a que não custa)
-      let res = o, semDin = false;
-      if (o.custo > 0) { const d = C.dd(); if ((d.fakes | 0) < r5(P * o.custo) && !d.devInfinito) semDin = true; else d.fakes = (d.fakes | 0) - r5(P * o.custo); }
-      if (semDin) res = { fx: { cond: -10, sat: -5, ef: [0.85, 1] }, res: TX.semDinEv };   // sem dinheiro: o problema fica sem solução (nada de voltar o cartão)
-      else if (o.sorte) res = Math.random() < o.sorte[0] ? o.sorte[1] : o.sorte[2];
-      aplicar(im, res.fx || o.fx, P);
-      C.gravar(); try { C.pintarHud(); } catch (e) { /* nada */ }
-      const gasto = (o.custo > 0 && !semDin ? r5(P * o.custo) : 0) + ((res.fx || o.fx || {}).pagar ? r5(P * (res.fx || o.fx).pagar) : 0), ganho = ((res.fx || o.fx || {}).ganho ? r5(P * (res.fx || o.fx).ganho) : 0) + ((res.fx || o.fx || {}).vender ? r5(P * (res.fx || o.fx).vender) : 0);
-      await C.avisoCard(sub(res.res) + (gasto ? '\n-' + t(TX.fk, mil(gasto)) : '') + (ganho ? '\n+' + t(TX.fk, mil(ganho)) : ''), t(TX.imprev, nome));
+    // o aviso no celular (uma vez por pendência): devolve quantos avisou
+    function avisar() {
+      let n = 0;
+      for (const { p, im, E, bom } of pendentes()) {
+        if (p.av) continue; p.av = 1; n++;
+        const de = im.par ? parNome(im) : (C.nomeImob ? C.nomeImob() : T(TX.titulo)), resta = Math.max(1, p.prazo - (C.dd().dia | 0));
+        try { api.mensagemCelular(de, nomeDe(im) + ': ' + textoEv(E.txt, im, E), t(bom ? TX.avO2 : TX.avP2, resta)); } catch (e) { /* sem celular */ }
+      }
+      if (n) { C.gravar(); try { C.pintarHud(); } catch (e) { /* nada */ } }
+      return n;
+    }
+    const prazoTxt = (p) => { const r = p.prazo - (C.dd().dia | 0); return r <= 0 ? T(TX.prazo0) : r === 1 ? T(TX.prazo1) : t(TX.prazo, r); };
+    const tirar = (p) => { const m = C.mt(); m.imovPend = pend().filter((x) => x !== p); };
+    const linhasDin = (gasto, ganho) => (gasto ? '\n-' + t(TX.fk, mil(gasto)) : '') + (ganho ? '\n+' + t(TX.fk, mil(ganho)) : '');
+    // a cena de um resultado (sem o imoveisAcao.js: o cartão de texto de antes)
+    async function mostrarCena(o) { if (AC) { try { await AC.cena(o); return; } catch (e) { console.warn('[Imóveis] cena:', e); } } await C.avisoCard(o.txt, o.tit); }
+    // ---- RESOLVER uma pendência (na imobiliária): o cartão com as escolhas, o minijogo e a cena. Devolve true se resolveu
+    async function resolver(p) {
+      const im = imDe(p), E = evDe(p); if (!im || !E) { tirar(p); C.gravar(); return false; }
+      const P = precoDe(im), nome = nomeDe(im), MG = AC ? MG_EV[E.id] : null, tema = AC ? AC.temaDe(im.neg) : '';
+      const ops = E.ops.map((o) => ({ t: T(o.t), sub: o.custo > 0 ? '-' + t(TX.fk, mil(r5(P * o.custo))) : undefined }));
+      if (MG) ops.push({ t: T(TX.mgOp), sub: t(TX.deTempo, durTxt(MG.h)) + (MG.custo ? ' · -' + t(TX.fk, mil(r5(P * MG.custo))) : '') });
+      ops.push({ t: T(TX.agoraNao) });
+      const r = await C.card({ tit: T(BOM[E.id] ? TX.opor : TX.prob) + ': ' + nome, txt: textoEv(E.txt, im, E) + '\n' + prazoTxt(p), ops });
+      if (r < 0 || r >= ops.length - 1) return false;                                                     // (agora não: a pendência fica)
+      const d = C.dd();
+      if (MG && r === E.ops.length) {                                                                     // o minijogo: paga o material, gasta o tempo e joga
+        const cm = r5(P * MG.custo); if (cm && (d.fakes | 0) < cm && !d.devInfinito) { await C.avisoCard(T(TX.semGrana)); return false; }
+        if (cm) d.fakes = (d.fakes | 0) - cm; tirar(p); C.gravar();
+        try { if (C.passar) C.passar(MG.h); } catch (e) { /* nada */ }
+        await AC.jogar({ tipo: MG.mg, tema, tit: nome, resultado: (q) => { const nv = nivelQ(q), fx = MG.fx[nv]; aplicar(im, fx, P); C.gravar(); return { ok: nv, txt: T(TX[MG_TX[MG.mg][nv]]) + linhasDin(cm, 0) }; } });
+        try { C.pintarHud(); } catch (e) { /* nada */ }
+        return true;
+      }
+      const o = E.ops[r]; let res = o, semDin = false, nv;
+      if (o.custo > 0) { if ((d.fakes | 0) < r5(P * o.custo) && !d.devInfinito) semDin = true; else d.fakes = (d.fakes | 0) - r5(P * o.custo); }
+      if (semDin) { res = { fx: { cond: -10, sat: -5, ef: [0.85, 1] }, res: TX.semDinEv }; nv = 0; }   // sem dinheiro: o problema fica sem solução
+      else if (o.sorte) { const sorte = Math.random() < o.sorte[0]; res = sorte ? o.sorte[1] : o.sorte[2]; nv = sorte ? 2 : 0; }
+      const fx = res.fx || o.fx; if (nv == null) nv = nivelFx(fx, o.custo);
+      aplicar(im, fx, P); tirar(p); C.gravar(); try { C.pintarHud(); } catch (e) { /* nada */ }
+      const gasto = (o.custo > 0 && !semDin ? r5(P * o.custo) : 0) + ((fx || {}).pagar ? r5(P * fx.pagar) : 0), ganho = ((fx || {}).ganho ? r5(P * fx.ganho) : 0) + ((fx || {}).vender ? r5(P * fx.vender) : 0);
+      const cn = semDin ? ['vazio'] : (CENA_EV[E.id] || [])[r] || [nv ? 'movimento' : 'vazio'], v = cn[1];
+      await mostrarCena({ tipo: cn[0], prob: v === 'agua' || v === 'luz' ? v : 'geral', luz: v === 'luz' ? 0 : 1, flash: v === 'flash', trofeu: v === 'trofeu', festa: v === 'festa', tema, ok: nv, tit: nome, txt: textoEv(res.res, im, E) + linhasDin(gasto, ganho) });
       return true;
     }
+    // o menu da imobiliária: a lista do que espera o jogador (resolve uma por vez; volta para a lista enquanto houver)
+    async function menuPendencias() {
+      for (let volta = 0; volta < 6; volta++) {
+        const L = pendentes(); if (!L.length) return;
+        const r = await C.card({ tit: T(TX.resTit), ops: L.map(({ p, im, bom }) => ({ t: '! ' + nomeDe(im), sub: T(bom ? TX.opor : TX.prob) + ' · ' + prazoTxt(p), pri: !bom })).concat([{ t: T(TX.voltar) }]) });
+        if (r < 0 || r >= L.length) return; await resolver(L[r].p);
+      }
+    }
+    // ---- O PRAZO: o dia novo aplica o pior às pendências vencidas (a última escolha que não custa nada; sem ela, o problema cresce)
+    function expirar(dia) {
+      const m = C.mt(), P0 = pend(); if (!P0.length) return;
+      for (const p of P0.slice()) {
+        if (dia <= p.prazo) continue; tirar(p); const im = imDe(p), E = evDe(p); if (!im || !E) continue;
+        const pas = E.ops.filter((o) => !(o.custo > 0) && !o.sorte && !(o.fx && o.fx.vender)).pop(), fx = pas ? pas.fx : { cond: -12, sat: -6, ef: [0.85, 1] };
+        aplicar(im, fx, precoDe(im));
+        (m.imovVenc = m.imovVenc || []).push({ nome: nomeDe(im), neg: im.neg, txt: T(TX.vencNing) + '\n' + (pas ? textoEv(pas.res, im, E) : T(TX.vencRuim)), nv: pas ? nivelFx(fx, 0) : 0, luz: E.id === 'luz' });
+      }
+      if (m.imovVenc && m.imovVenc.length > 3) m.imovVenc.splice(0, m.imovVenc.length - 3);
+      C.gravar();
+    }
+    // o mapa mostra o que venceu (um por vez)
+    async function mostrarVencido() {
+      const m = C.mt(), v = (m.imovVenc || []).shift(); if (!v) return false; C.gravar();
+      await mostrarCena({ tipo: v.nv >= 2 ? 'movimento' : 'vazio', luz: v.luz ? 0 : 1, tema: AC ? AC.temaDe(v.neg) : '', ok: Math.min(1, v.nv), tit: t(TX.vencTit, v.nome), txt: v.txt });
+      return true;
+    }
+    // (compatibilidade: o metropole.js antigo chamava mostrarEvento no mapa; agora o imprevisto só avisa)
+    async function mostrarEvento() { pend(); avisar(); return false; }
 
     // ---- O PAINEL
     function css() {
@@ -219,6 +362,7 @@
         + '#imP .imBar{flex:none;height:10px;background:#0c1420;border:1px solid #3c5a7c}#imP .imBar i{display:block;height:100%}#imP .imSeg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#imP .imAcs{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}#imP .imDica{color:#c8d0da;font-size:12px}'
         + '#imP .imHs{display:flex;align-items:flex-end;gap:3px;height:46px}#imP .imHs i{flex:1;background:#8fe04a;min-height:2px}#imP .imMsg{flex:none;min-height:16px;padding:0 10px 8px;color:#f2c230}#imP .imMsg:empty{display:none}'
         + '@media (max-width:620px){#imP .imMi{flex-direction:column}#imP .imLs{flex:none;flex-direction:row;overflow-x:auto;overflow-y:hidden}#imP .imIt{flex:0 0 200px}}'
+        + '#imP .imIt{position:relative}#imP .imEx{position:absolute;top:4px;right:6px;width:18px;height:18px;display:grid;place-items:center;font:700 13px/1 var(--font-display,monospace);font-style:normal;background:#e8572a;color:#fff;border:2px solid #14202e}#imP .imPd{border-color:#e8572a}#imP .imPd h4{color:#ff9a6a}'   // (8.0.46) o "!" da pendência
         + '#imP .imDt::after{content:"";position:sticky;bottom:0;flex:none;min-height:16px;margin-top:-16px;background:linear-gradient(rgba(20,32,46,0),#14202e);pointer-events:none}'
         + '@media (max-height:430px){#imP .imTp{padding:5px 8px}#imP .imMi{padding:5px}#imP .imHs,#imP .imSemanas{display:none}#imP .imLs{flex-basis:30%}#imP .imBx{padding:5px 7px;gap:3px}}';
       document.head.appendChild(st);
@@ -235,6 +379,9 @@
         tp.append(el('h3', null, T(TX.titulo)), gr, bt(T(TX.fechar), fecha)); mi.append(ls, dt); raiz.append(tp, mi, msg);
         let sel = (daqui()[0] || {}).id;
         const pagarOu = (v) => { if (!C.pagar(v)) { msg.textContent = T(TX.semGrana); return false; } msg.textContent = ''; return true; };
+        // (8.0.46) o painel some enquanto um cartão, uma cena ou um minijogo está na tela, e volta redesenhado
+        let ocupado = false; const oculto = async (fn) => { if (ocupado) return; ocupado = true; raiz.style.visibility = 'hidden'; try { await fn(); } catch (e) { console.warn('[Imóveis] ação:', e); } finally { ocupado = false; if (raiz.isConnected) { raiz.style.visibility = ''; desenha(); } } };
+        const temaIm = (im) => (AC ? AC.temaDe(im.neg) : '');
         let desenha = function () {
           const L = daqui(); gr.textContent = t(TX.fk, mil(C.dd().fakes | 0)); ls.innerHTML = ''; dt.innerHTML = '';
           if (!L.length) { fecha(); return; }
@@ -243,6 +390,7 @@
             const b = el('button', 'imIt' + (im.id === sel ? ' imSel' : '')); b.type = 'button'; b.setAttribute('aria-pressed', im.id === sel ? 'true' : 'false');
             const ult = im.hist.length ? im.hist[im.hist.length - 1] : null;
             b.append(el('b', null, nomeDe(im)), el('span', null, infoDe(im).bairro), el('em', null, ult == null ? T(TX.nenhumaSem) : t(TX.ultSem, t(TX.fk, mil(ult)))), barra(im.cond));
+            if (pend().some((p) => p.im === im.id)) { const ex = el('i', 'imEx', '!'); ex.setAttribute('aria-label', T(TX.pendBox)); b.appendChild(ex); b.style.paddingRight = '30px'; }   // (8.0.46) o "!" de quem tem pendência
             b.onclick = () => { sel = im.id; msg.textContent = ''; desenha(); }; ls.appendChild(b);
           }
           const im = L.find((x) => x.id === sel), I = infoDe(im), P = precoDe(im), par = im.par ? ((C.PARES.find((p) => p[0] === im.par) || [0, ''])[1]) : '';
@@ -251,15 +399,41 @@
           const ln = (a, b2) => { const l = el('div', 'imLn'); l.append(el('span', null, a), el('b', null, b2)); return l; };
           f.append(ln(I.rua, I.bairro), ln(t(TX.area, I.area), t(TX.mov, I.mov)), el('div', null, par ? t(TX.gerente, par) : T(TX.gerVoce)));
           dt.appendChild(f);
+          // (8.0.46) o que espera o jogador neste ponto (o problema ou a oportunidade, o prazo e o botão de resolver)
+          for (const { p, E, bom } of pendentes().filter((x) => x.im === im)) {
+            const pb = el('div', 'imBx imPd'); pb.append(el('h4', null, '! ' + T(TX.pendBox) + ' · ' + T(bom ? TX.opor : TX.prob)), el('span', null, textoEv(E.txt, im, E)), el('span', 'imDica', prazoTxt(p)));
+            pb.appendChild(bt(T(TX.btRes), () => oculto(() => resolver(p)), 'imOn')); dt.appendChild(pb);
+          }
           const e = el('div', 'imBx'); e.append(ln(T(TX.cond), im.cond + '%'), barra(im.cond), ln(T(TX.sat), im.sat + '%'), barra(im.sat, im.sat >= 65 ? '#5ab0e8' : null), ln(T(TX.estim), t(TX.porSem, mil(renda(im)))));
           if (im.hist.length) { e.append(el('span', 'imDica imSemanas', T(TX.semanas))); const hs = el('div', 'imHs'), mx = Math.max(1, ...im.hist); for (const v of im.hist) { const i = el('i'); i.style.height = Math.max(4, v / mx * 100) + '%'; hs.appendChild(i); } e.appendChild(hs); }
           dt.appendChild(e);
           // as ações
           const a = el('div', 'imBx'); a.append(el('h4', null, T(TX.acoes))); const ac = el('div', 'imAcs');
           const cM = r5(P * 0.04), cR = r5(P * 0.15 * (im.ref + 1)), cK = r5(P * 0.05), mk = im.efs.find((x) => x.mkt);
-          const bM = bt(im.cond >= 95 ? T(TX.manutOk2) : T(TX.manut), () => { if (!pagarOu(cM)) return; im.cond = clamp(im.cond + 35, 0, 100); C.gravar(); msg.textContent = T(TX.manutOk); desenha(); }, null, im.cond >= 95 ? null : t(TX.fk, mil(cM))); bM.disabled = im.cond >= 95; ac.appendChild(bM);
-          const bR = bt(im.ref >= 3 ? T(TX.refMax) : t(TX.reforma, im.ref + 1), () => { if (!pagarOu(cR)) return; im.ref++; im.gasto += cR; im.cond = 100; C.gravar(); msg.textContent = T(TX.refOk); desenha(); }, null, im.ref >= 3 ? null : t(TX.fk, mil(cR))); bR.disabled = im.ref >= 3; ac.appendChild(bR);
-          const bK = bt(mk ? t(TX.mktAtivo, mk.sem) : T(TX.mkt), () => { if (!pagarOu(cK)) return; im.efs.push({ v: 1.3, sem: 3, mkt: 1 }); im.sat = clamp(im.sat + 5, 0, 100); C.gravar(); msg.textContent = T(TX.mktOk); desenha(); }, null, mk ? null : t(TX.fk, mil(cK))); bK.disabled = !!mk; ac.appendChild(bK);
+          // (8.0.46) manutenção: a equipe (cena do conserto) ou ir lá e fazer (o minijogo do conserto: mais barato, gasta 1h30 do dia)
+          const cMv = r5(P * 0.012), nome = nomeDe(im);
+          const bM = bt(im.cond >= 95 ? T(TX.manutOk2) : T(TX.manut), () => oculto(async () => {
+            const ops = [{ t: T(TX.manEq), sub: '-' + t(TX.fk, mil(cM)), pri: true }]; if (AC) ops.push({ t: T(TX.manVc), sub: t(TX.deTempo, durTxt(1.5)) + ' · -' + t(TX.fk, mil(cMv)) }); ops.push({ t: T(TX.nao) });
+            const r = await C.card({ tit: T(TX.manut) + ': ' + nome, ops }); if (r < 0 || r >= ops.length - 1) return;
+            if (r === 0) { if (!pagarOu(cM)) return; const bom = Math.random() < 0.9; im.cond = clamp(im.cond + (bom ? 35 : 20), 0, 100); C.gravar(); await mostrarCena({ tipo: 'conserto', prob: 'geral', tema: temaIm(im), ok: bom ? 2 : 1, tit: nome, txt: T(bom ? TX.manutOk : TX.manMeio) + linhasDin(cM, 0) }); return; }
+            if (!pagarOu(cMv)) return; try { if (C.passar) C.passar(1.5); } catch (e) { /* nada */ }
+            await AC.jogar({ tipo: 'conserto', tema: temaIm(im), tit: nome, resultado: (q) => { const nv = nivelQ(q); im.cond = clamp(im.cond + [8, 22, 35][nv], 0, 100); C.gravar(); return { ok: nv, txt: T(TX[MG_TX.conserto[nv]]) + linhasDin(cMv, 0) }; } });
+          }), null, im.cond >= 95 ? null : t(TX.fk, mil(cM))); bM.disabled = im.cond >= 95; ac.appendChild(bM);
+          const bR = bt(im.ref >= 3 ? T(TX.refMax) : t(TX.reforma, im.ref + 1), () => oculto(async () => { if (!pagarOu(cR)) return; im.ref++; im.gasto += cR; im.cond = 100; C.gravar(); await mostrarCena({ tipo: 'obra', tema: temaIm(im), ok: 2, tit: nome, txt: T(TX.refOk) + linhasDin(cR, 0) }); }), null, im.ref >= 3 ? null : t(TX.fk, mil(cR))); bR.disabled = im.ref >= 3; ac.appendChild(bR);
+          // (8.0.46) propaganda: a agência (a cena; às vezes não pega tanto) ou panfletar na rua (o minijogo, quase de graça, gasta 1h30)
+          const cKv = r5(P * 0.008);
+          const bK = bt(mk ? t(TX.mktAtivo, mk.sem) : T(TX.mkt), () => oculto(async () => {
+            const ops = [{ t: T(TX.mkAg), sub: '-' + t(TX.fk, mil(cK)), pri: true }]; if (AC) ops.push({ t: T(TX.mkVc), sub: t(TX.deTempo, durTxt(1.5)) + ' · -' + t(TX.fk, mil(cKv)) }); ops.push({ t: T(TX.nao) });
+            const r = await C.card({ tit: T(TX.mkt) + ': ' + nome, ops }); if (r < 0 || r >= ops.length - 1) return;
+            if (r === 0) { if (!pagarOu(cK)) return; const bom = Math.random() < 0.75; im.efs.push({ v: bom ? 1.3 : 1.12, sem: 3, mkt: 1 }); im.sat = clamp(im.sat + (bom ? 5 : 2), 0, 100); C.gravar(); await mostrarCena({ tipo: 'propaganda', tema: temaIm(im), ok: bom ? 2 : 1, tit: nome, txt: T(bom ? TX.mktOk : TX.mkRuim) + linhasDin(cK, 0) }); return; }
+            if (!pagarOu(cKv)) return; try { if (C.passar) C.passar(1.5); } catch (e) { /* nada */ }
+            await AC.jogar({ tipo: 'panfleto', tema: temaIm(im), tit: nome, resultado: (q) => { const nv = nivelQ(q); im.efs.push({ v: Math.round((1.05 + q * 0.25) * 100) / 100, sem: 3, mkt: 1 }); im.sat = clamp(im.sat + Math.round(q * 5), 0, 100); C.gravar(); return { ok: nv, txt: T(TX[MG_TX.panfleto[nv]]) + linhasDin(cKv, 0) }; } });
+          }), null, mk ? null : t(TX.fk, mil(cK))); bK.disabled = !!mk; ac.appendChild(bK);
+          // (8.0.46) o treinamento da equipe (uma vez por semana): o minijogo do balcão; quanto melhor, mais a satisfação sobe
+          if (AC) { const cT = r5(P * 0.03), feito = im.trein && (C.dd().dia | 0) - im.trein < 7;
+            const bT = bt(feito ? T(TX.treinFeito) : T(TX.trein), () => oculto(async () => { if (!pagarOu(cT)) return; im.trein = C.dd().dia | 0; C.gravar(); try { if (C.passar) C.passar(1); } catch (e) { /* nada */ }
+              await AC.jogar({ tipo: 'aperto', tema: temaIm(im), tit: nome, titMg: TX.treinTit, resultado: (q) => { const nv = nivelQ(q); im.sat = clamp(im.sat + Math.round(3 + 9 * q), 0, 100); if (q > 0.3) im.efs.push({ v: Math.round((1 + q * 0.15) * 100) / 100, sem: 2 }); C.gravar(); return { ok: nv, txt: T(TX[MG_TX.aperto[nv]]) + linhasDin(cT, 0) }; } }); }), null, feito ? null : t(TX.fk, mil(cT)));
+            bT.disabled = !!feito; bT.title = T(TX.dicaTrein); ac.appendChild(bT); }
           const vV = r5(P * 0.85 + im.gasto * 0.5);
           const bV = bt(im.par ? t(TX.naoVende, par) : T(TX.vender), async () => {
             raiz.style.visibility = 'hidden'; const r = await C.card({ tit: t(TX.vQ, nomeDe(im), mil(vV)), ops: [{ t: T(TX.sim), pri: true }, { t: T(TX.nao) }] }); raiz.style.visibility = '';
@@ -268,7 +442,10 @@
           a.appendChild(ac); dt.appendChild(a);
           // equipe e preços
           const g = el('div', 'imBx'); g.append(el('h4', null, T(TX.equipe)));
-          const s1 = el('div', 'imSeg'); [TX.eq0, TX.eq1, TX.eq2].forEach((k, i) => s1.appendChild(bt(T(k), () => { if (i < im.eq) im.sat = clamp(im.sat - 5, 0, 100); im.eq = i; C.gravar(); desenha(); }, im.eq === i ? 'imOn' : null)));
+          const s1 = el('div', 'imSeg'); [TX.eq0, TX.eq1, TX.eq2].forEach((k, i) => s1.appendChild(bt(T(k), () => {
+            if (i === im.eq) return; if (i < im.eq) { im.sat = clamp(im.sat - 5, 0, 100); im.eq = i; C.gravar(); desenha(); return; }
+            oculto(async () => { im.eq = i; const bom = Math.random() < 0.75; im.sat = clamp(im.sat + (bom ? 5 : -4), 0, 100); C.gravar(); await mostrarCena({ tipo: 'contrata', tema: temaIm(im), ok: bom ? 2 : 0, tit: nomeDe(im), txt: T(bom ? TX.ctOk : TX.ctRuim) }); });   // (8.0.46) contratar: a cena da gente nova chegando
+          }, im.eq === i ? 'imOn' : null)));
           g.append(s1, el('span', 'imDica', T(TX.dicaEq)), el('h4', null, T(TX.preco)));
           const s2 = el('div', 'imSeg'); [TX.pr0, TX.pr1, TX.pr2].forEach((k, i) => s2.appendChild(bt(T(k), () => { im.preco = i; C.gravar(); desenha(); }, im.preco === i ? 'imOn' : null)));
           g.append(s2, el('span', 'imDica', T(TX.dicaPr))); dt.appendChild(g);
@@ -289,7 +466,7 @@
     }
     const contaInvest = () => lista().filter((x) => x.lote !== 'p').length;
 
-    return { semana, textoRel, sortearEvento, mostrarEvento, painel, oferecerPresente, presentePossivel, contaInvest, renda, norm, daqui, INFO, INFO_P, PRECO_P, _EV: EV };
+    return { semana, textoRel, sortearEvento, mostrarEvento, pendentes, avisar, resolver, menuPendencias, mostrarVencido, nPend: () => pendentes().length, painel, oferecerPresente, presentePossivel, contaInvest, renda, norm, daqui, INFO, INFO_P, PRECO_P, _EV: EV, _tx: TX };
   }
 
   window.FutebolJS.registrarFase({ id: 'imoveisMetro', nome: 'Os imóveis de renda da cidade grande', nucleoMinimo: '8.0.11', iniciar: async () => {}, criar, _tx: TX });

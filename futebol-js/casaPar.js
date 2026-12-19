@@ -13,6 +13,10 @@
    - Conversar: o alvo segue o par (R.alvosVivos). Dormindo, sem alvo.
    (8.0.29) A MUDANÇA (mudanca.js): o negócio que ficou em outra cidade com gerente (im.cidade) não conta como trabalho: quem mora junto
      vive do lucro e não sai de casa. Fora do Brasil, sem negócio lá, também não sai (não dá para ir ao emprego da cidadezinha).
+   (8.0.46) AS FALAS SOLTAS NO BALÃO (pedido do Herick: "moro com a Lúcia e nunca vi ela falar nada pelos balõezinhos"): recebe o
+     jogador quando ele entra (não repete em menos de 30 min de jogo), puxa assunto a cada 50 a 80 s com ele perto (as 30 falas do
+     falasPar.js, pelo momento), lembra da imobiliária quando há pendência (e pede ajuda quando é no negócio dela/dele) e dá boa-noite
+     da cama. Só no modo livre, sem painel na tela e com ela/ele em casa (nem no trabalho, nem saindo).
    DESEMPENHO: nenhuma malha nova; a grade é montada uma vez por entrada; a rota só é calculada quando o canto muda (ou quando o
    jogador bloqueia o caminho, no máximo a cada 0,6 s).
    ===================================================================== */
@@ -55,8 +59,75 @@
       X('Ufa, em casa. Agora sim.', 'Phew, home. That’s more like it.', 'Uf, en casa. Ahora sí.', 'Uff, a casa. Così va meglio.', 'Ouf, à la maison. Voilà qui est mieux.')],
   };
 
+  // (8.0.46, pedido do Herick: "moro com a Lúcia e nunca vi ela falar nada pelos balõezinhos") em casa só existia a fala de sair e de
+  //   voltar do trabalho, e ela quase nunca era vista (a Lúcia sai às 5h48 e volta às 19h). Agora quem mora junto puxa assunto sozinho:
+  //   recebe o jogador quando ele chega, comenta de tempos em tempos (as 30 falas do falasPar.js, pelo momento), lembra da imobiliária
+  //   quando um dos pontos tem pendência (e pede ajuda quando o problema é no negócio dela/dele) e diz boa-noite da cama.
+  const FALA = {
+    lucia: {
+      chegou: [X('Você chegou! Guardei um pedaço de bolo pra você.|Você chegou! Guardei um pedaço de bolo pra você.', 'You’re home! I saved you a piece of cake.|You’re home! I saved you a piece of cake.', '¡Llegaste! Te guardé un pedazo de torta.|¡Llegaste! Te guardé un pedazo de torta.', 'Sei arrivato! Ti ho tenuto una fetta di torta.|Sei arrivata! Ti ho tenuto una fetta di torta.', 'Te voilà ! Je t’ai gardé une part de gâteau.|Te voilà ! Je t’ai gardé une part de gâteau.'),
+        X('Oi, amor. O Grão ficou te esperando na porta.', 'Hi, love. Grão was waiting for you by the door.', 'Hola, amor. Grão te estuvo esperando en la puerta.', 'Ciao, amore. Grão ti ha aspettato alla porta.', 'Coucou, mon cœur. Grão t’attendait devant la porte.'),
+        X('Que bom que você voltou. A casa fica quieta demais sem você.|Que bom que você voltou. A casa fica quieta demais sem você.', 'I’m so glad you’re back. The house is too quiet without you.|I’m so glad you’re back. The house is too quiet without you.', 'Qué bueno que volviste. La casa queda demasiado callada sin ti.|Qué bueno que volviste. La casa queda demasiado callada sin ti.', 'Che bello che sei tornato. La casa è troppo silenziosa senza di te.|Che bello che sei tornata. La casa è troppo silenziosa senza di te.', 'Je suis contente que tu sois rentré. La maison est trop calme sans toi.|Je suis contente que tu sois rentrée. La maison est trop calme sans toi.')],
+      imob: [X('Ligaram da imobiliária. Disseram que aconteceu alguma coisa num dos seus pontos.', 'The real estate agency called. They said something happened at one of your places.', 'Llamaron de la inmobiliaria. Dijeron que pasó algo en uno de tus locales.', 'Ha chiamato l’agenzia immobiliare. Hanno detto che è successo qualcosa in uno dei tuoi locali.', 'L’agence immobilière a appelé. Il s’est passé quelque chose dans un de tes locaux.'),
+        X('Amor, a moça da imobiliária mandou mensagem. Acho melhor você ir ver.', 'Love, the woman from the agency texted. I think you’d better go see.', 'Amor, la chica de la inmobiliaria mandó un mensaje. Creo que mejor vas a ver.', 'Amore, la ragazza dell’agenzia ha mandato un messaggio. Forse è meglio che tu vada a vedere.', 'Mon cœur, la dame de l’agence a envoyé un message. Tu devrais aller voir.')],
+      dela: [X('Deu problema no café. Você passa na imobiliária pra ver isso comigo?', 'Something went wrong at the café. Can you stop by the agency and sort it out with me?', 'Hubo un problema en el café. ¿Pasas por la inmobiliaria a verlo conmigo?', 'C’è un problema al caffè. Passi dall’agenzia a vederlo con me?', 'Il y a un souci au café. Tu passes à l’agence pour voir ça avec moi ?'),
+        X('Fiquei preocupada com o café o dia inteiro. Me ajuda a resolver?', 'I worried about the café all day. Will you help me fix it?', 'Estuve preocupada por el café todo el día. ¿Me ayudas a resolverlo?', 'Sono stata in pensiero per il caffè tutto il giorno. Mi aiuti a risolvere?', 'Je me suis inquiétée pour le café toute la journée. Tu m’aides à régler ça ?')],
+      sono: [X('Vem deitar... tá frio desse lado.', 'Come to bed... it’s cold on this side.', 'Ven a acostarte... hace frío de este lado.', 'Vieni a letto... fa freddo da questa parte.', 'Viens te coucher... il fait froid de ce côté.')],
+    },
+    julia: {
+      chegou: [X('Chegou! Bora alongar comigo um pouquinho?', 'You’re back! Want to stretch with me for a bit?', '¡Llegaste! ¿Elongamos un ratito juntos?', 'Sei qui! Facciamo un po’ di stretching insieme?', 'Te voilà ! On s’étire un peu ensemble ?'),
+        X('E aí? Corri oito quilômetros hoje. Sua vez amanhã.', 'Hey! I ran eight kilometers today. Your turn tomorrow.', '¿Qué tal? Hoy corrí ocho kilómetros. Mañana te toca.', 'Ehi! Oggi ho corso otto chilometri. Domani tocca a te.', 'Salut ! J’ai couru huit kilomètres aujourd’hui. Demain, c’est ton tour.'),
+        X('Opa! Bem na hora. Tava cronometrando quanto você ia demorar.', 'Oh! Right on time. I was timing how long you’d take.', '¡Epa! Justo a tiempo. Estaba cronometrando cuánto ibas a tardar.', 'Oh! Giusto in tempo. Stavo cronometrando quanto ci avresti messo.', 'Oh ! Pile à l’heure. Je chronométrais combien de temps tu mettrais.')],
+      imob: [X('Seu celular apitou: problema num dos pontos. Resolve logo, que prazo é prazo.', 'Your phone beeped: trouble at one of the places. Sort it out fast, a deadline is a deadline.', 'Tu celular sonó: problema en uno de los locales. Resuélvelo rápido, que el plazo es el plazo.', 'Il tuo telefono ha suonato: un problema in uno dei locali. Risolvi presto, la scadenza è la scadenza.', 'Ton téléphone a sonné : un souci dans un des locaux. Règle ça vite, un délai, c’est un délai.'),
+        X('A imobiliária ligou. Problema parado é ponto perdido, vai lá.', 'The agency called. A problem left sitting is a point lost, go.', 'Llamó la inmobiliaria. Problema quieto es punto perdido, ve.', 'Ha chiamato l’agenzia. Un problema fermo è un punto perso, vai.', 'L’agence a appelé. Un problème qui traîne, c’est un point perdu, vas-y.')],
+      dela: [X('A escolinha tá com problema. Preciso de você na imobiliária.', 'The football school has a problem. I need you at the agency.', 'La escuelita tiene un problema. Te necesito en la inmobiliaria.', 'La scuola calcio ha un problema. Ho bisogno di te all’agenzia.', 'L’école de foot a un problème. J’ai besoin de toi à l’agence.'),
+        X('A escolinha anda me dando trabalho. Passa na imobiliária e me ajuda a resolver?', 'The school has been giving me a hard time. Can you stop by the agency and help me fix it?', 'La escuelita me está dando trabajo. ¿Pasas por la inmobiliaria y me ayudas a resolverlo?', 'La scuola calcio mi sta facendo penare. Passi dall’agenzia e mi aiuti a risolvere?', 'L’école me donne du fil à retordre. Tu passes à l’agence m’aider à régler ça ?')],
+      sono: [X('Dorme cedo, atleta. Amanhã tem treino.', 'Sleep early, athlete. Practice tomorrow.', 'Duerme temprano, atleta. Mañana hay entrenamiento.', 'Dormi presto, atleta. Domani c’è allenamento.', 'Couche-toi tôt, l’athlète. Entraînement demain.')],
+    },
+    carla: {
+      chegou: [X('Chegou. Tem massa na geladeira, mas a receita é segredo.|Chegou. Tem massa na geladeira, mas a receita é segredo.', 'You’re back. There’s pasta in the fridge, but the recipe is a secret.|You’re back. There’s pasta in the fridge, but the recipe is a secret.', 'Llegaste. Hay pasta en la heladera, pero la receta es secreta.|Llegaste. Hay pasta en la heladera, pero la receta es secreta.', 'Sei tornato. C’è la pasta in frigo, ma la ricetta è segreta.|Sei tornata. C’è la pasta in frigo, ma la ricetta è segreta.', 'Te voilà. Il y a des pâtes au frigo, mais la recette est secrète.|Te voilà. Il y a des pâtes au frigo, mais la recette est secrète.'),
+        X('Oi. Tira o sapato, que eu acabei de passar pano.', 'Hi. Shoes off, I just mopped.', 'Hola. Sácate los zapatos, que acabo de pasar el trapo.', 'Ciao. Togliti le scarpe, ho appena lavato per terra.', 'Salut. Enlève tes chaussures, je viens de passer la serpillière.'),
+        X('Finalmente. Já ia pedir pizza. De outra pizzaria, pra comparar.', 'Finally. I was about to order pizza. From another place, to compare.', 'Por fin. Ya iba a pedir pizza. De otra pizzería, para comparar.', 'Finalmente. Stavo per ordinare una pizza. Da un’altra pizzeria, per confrontare.', 'Enfin. J’allais commander une pizza. Ailleurs, pour comparer.')],
+      imob: [X('A imobiliária ligou. Aconteceu algo num ponto seu. Não deixa pra depois.', 'The agency called. Something happened at one of your places. Don’t put it off.', 'Llamó la inmobiliaria. Pasó algo en uno de tus locales. No lo dejes para después.', 'Ha chiamato l’agenzia. È successo qualcosa in un tuo locale. Non rimandare.', 'L’agence a appelé. Il s’est passé un truc dans un de tes locaux. Ne remets pas à plus tard.'),
+        X('Tem coisa esperando na imobiliária. Problema não some sozinho, sabia?', 'Something’s waiting at the agency. Problems don’t disappear on their own, you know.', 'Hay algo esperando en la inmobiliaria. Los problemas no desaparecen solos, ¿sabías?', 'C’è qualcosa che aspetta all’agenzia. I problemi non spariscono da soli, sai?', 'Quelque chose t’attend à l’agence. Les problèmes ne disparaissent pas tout seuls, tu sais.')],
+      dela: [X('Deu problema na pizzaria. Eu resolvo a massa, você resolve a imobiliária.', 'There’s a problem at the pizzeria. I handle the dough, you handle the agency.', 'Hubo un problema en la pizzería. Yo resuelvo la masa, tú resuelves la inmobiliaria.', 'C’è un problema in pizzeria. Io penso all’impasto, tu pensi all’agenzia.', 'Souci à la pizzeria. Moi, je gère la pâte, toi, tu gères l’agence.'),
+        X('A pizzaria precisa de você. Não é drama: é forno, dinheiro e cliente.', 'The pizzeria needs you. It’s not drama: it’s oven, money and customers.', 'La pizzería te necesita. No es drama: es horno, plata y clientes.', 'La pizzeria ha bisogno di te. Non è un dramma: è forno, soldi e clienti.', 'La pizzeria a besoin de toi. Ce n’est pas du cinéma : c’est le four, l’argent et les clients.')],
+      sono: [X('Apaga a luz quando vier. Boa noite.', 'Turn off the light when you come. Good night.', 'Apaga la luz cuando vengas. Buenas noches.', 'Spegni la luce quando vieni. Buonanotte.', 'Éteins la lumière en venant. Bonne nuit.')],
+    },
+    rosa: {
+      chegou: [X('Até que enfim! Tenho uma fofoca do prédio que você não vai acreditar.', 'At last! I’ve got gossip from the building you won’t believe.', '¡Por fin! Tengo un chisme del edificio que no vas a creer.', 'Finalmente! Ho un pettegolezzo del palazzo a cui non crederai.', 'Enfin ! J’ai un potin de l’immeuble, tu ne vas pas y croire.'),
+        X('Chegou! Senta aqui, a novela tá no capítulo mais importante.', 'You’re back! Sit here, the soap is at the most important episode.', '¡Llegaste! Siéntate aquí, la novela está en el capítulo más importante.', 'Sei qui! Siediti, la telenovela è alla puntata più importante.', 'Te voilà ! Assieds-toi, le feuilleton en est à l’épisode le plus important.'),
+        X('Ai, que bom! Você comeu direito hoje? Fala a verdade.', 'Oh, good! Did you eat properly today? Tell the truth.', '¡Ay, qué bueno! ¿Comiste bien hoy? Di la verdad.', 'Oh, che bello! Hai mangiato bene oggi? Dimmi la verità.', 'Oh, super ! Tu as bien mangé aujourd’hui ? Dis la vérité.')],
+      imob: [X('A imobiliária ligou! Eu atendi, desculpa. Tem problema num dos pontos, vai ver.', 'The agency called! I answered, sorry. There’s trouble at one of the places, go see.', '¡Llamó la inmobiliaria! Atendí yo, perdón. Hay un problema en uno de los locales, ve a ver.', 'Ha chiamato l’agenzia! Ho risposto io, scusa. C’è un problema in uno dei locali, vai a vedere.', 'L’agence a appelé ! J’ai répondu, pardon. Il y a un souci dans un des locaux, va voir.'),
+        X('Fiquei sabendo que deu rolo num dos seus pontos. Passa na imobiliária, viu?', 'I heard there’s a mess at one of your places. Stop by the agency, okay?', 'Me enteré de que hubo lío en uno de tus locales. Pasa por la inmobiliaria, ¿eh?', 'Ho saputo che c’è un pasticcio in uno dei tuoi locali. Passa dall’agenzia, eh?', 'J’ai appris qu’il y a du grabuge dans un de tes locaux. Passe à l’agence, d’accord ?')],
+      dela: [X('Deu um rolo na clínica que você nem imagina. Vai na imobiliária comigo resolver?', 'There’s a mess at the clinic you wouldn’t believe. Will you go to the agency and fix it with me?', 'Hubo un lío en la clínica que ni te imaginas. ¿Vamos a la inmobiliaria a resolverlo?', 'In clinica c’è un pasticcio che non immagini. Vieni all’agenzia a risolverlo con me?', 'Il y a un grabuge à la clinique, tu n’imagines pas. Tu viens régler ça à l’agence avec moi ?'),
+        X('Tô nervosa com a clínica. Passa na imobiliária, por favor?', 'I’m nervous about the clinic. Stop by the agency, please?', 'Estoy nerviosa por la clínica. ¿Pasas por la inmobiliaria, por favor?', 'Sono in ansia per la clinica. Passi dall’agenzia, per favore?', 'Je suis stressée pour la clinique. Tu passes à l’agence, s’il te plaît ?')],
+      sono: [X('Sonhei que você ganhava a Copa... vem dormir.', 'I dreamed you won the Cup... come to sleep.', 'Soñé que ganabas la Copa... ven a dormir.', 'Ho sognato che vincevi la Coppa... vieni a dormire.', 'J’ai rêvé que tu gagnais la Coupe... viens dormir.')],
+    },
+    joao: {
+      chegou: [X('E ELE ENTRA PELA PORTA! A torcida vai à loucura!|E ELA ENTRA PELA PORTA! A torcida vai à loucura!', 'AND IN THROUGH THE DOOR HE COMES! The crowd goes wild!|AND IN THROUGH THE DOOR SHE COMES! The crowd goes wild!', '¡Y ENTRA POR LA PUERTA! ¡La hinchada enloquece!|¡Y ENTRA POR LA PUERTA! ¡La hinchada enloquece!', 'ED ECCOLO CHE ENTRA DALLA PORTA! Il pubblico impazzisce!|ED ECCOLA CHE ENTRA DALLA PORTA! Il pubblico impazzisce!', 'ET IL FRANCHIT LA PORTE ! La foule est en délire !|ET ELLE FRANCHIT LA PORTE ! La foule est en délire !'),
+        X('Chegou o craque da casa! Bora, conta tudo do dia.|Chegou a craque da casa! Bora, conta tudo do dia.', 'The star of the house is here! Come on, tell me about your day.|The star of the house is here! Come on, tell me about your day.', '¡Llegó el crack de la casa! Dale, cuéntame todo del día.|¡Llegó la crack de la casa! Dale, cuéntame todo del día.', 'È arrivato il fuoriclasse di casa! Dai, raccontami la giornata.|È arrivata la fuoriclasse di casa! Dai, raccontami la giornata.', 'Voilà la star de la maison ! Allez, raconte-moi ta journée.|Voilà la star de la maison ! Allez, raconte-moi ta journée.'),
+        X('Opa! Tava treinando a narração de você entrando em casa. Ficou boa.', 'Hey! I was practicing the commentary of you walking in. It came out great.', '¡Epa! Estaba practicando el relato de tu entrada a casa. Quedó bueno.', 'Ehi! Stavo provando la telecronaca del tuo ingresso in casa. È venuta bene.', 'Oh ! Je m’entraînais à commenter ton entrée dans la maison. C’était pas mal.')],
+      imob: [X('Plantão urgente: a imobiliária chama você para resolver um problema no ponto!', 'Breaking news: the agency is calling you to fix a problem at the place!', 'Último momento: ¡la inmobiliaria te llama para resolver un problema en el local!', 'Edizione straordinaria: l’agenzia ti chiama per risolvere un problema al locale!', 'Flash spécial : l’agence t’appelle pour régler un problème au local !'),
+        X('Atenção, ouvinte: tem pendência na imobiliária. Repito: tem pendência!', 'Attention, listeners: there’s something pending at the agency. I repeat: something pending!', 'Atención, oyente: hay algo pendiente en la inmobiliaria. Repito: ¡hay algo pendiente!', 'Attenzione, ascoltatori: c’è una questione in sospeso all’agenzia. Ripeto: in sospeso!', 'Attention, chers auditeurs : il y a une affaire en attente à l’agence. Je répète : en attente !')],
+      dela: [X('Problema no bar! A transmissão quase saiu do ar. Bora na imobiliária?', 'Trouble at the bar! The broadcast nearly went off the air. Shall we go to the agency?', '¡Problema en el bar! La transmisión casi sale del aire. ¿Vamos a la inmobiliaria?', 'Problema al bar! La trasmissione è quasi andata fuori onda. Andiamo all’agenzia?', 'Problème au bar ! L’émission a failli être coupée. On va à l’agence ?'),
+        X('O bar tá pedindo socorro. Passa na imobiliária e me salva?', 'The bar is crying for help. Stop by the agency and save me?', 'El bar está pidiendo auxilio. ¿Pasas por la inmobiliaria y me salvas?', 'Il bar chiede aiuto. Passi dall’agenzia e mi salvi?', 'Le bar appelle au secours. Tu passes à l’agence me sauver ?')],
+      sono: [X('E o jogo... termina... empatado... zzz...', 'And the match... ends... in a draw... zzz...', 'Y el partido... termina... empatado... zzz...', 'E la partita... finisce... in pareggio... zzz...', 'Et le match... se termine... sur un nul... zzz...')],
+    },
+    cadu: {
+      chegou: [X('Oi. Eu... anotei a hora que você ia chegar. Quase acertei.', 'Hi. I... wrote down what time you’d be home. Almost got it right.', 'Hola. Yo... anoté a qué hora llegabas. Casi acierto.', 'Ciao. Io... mi ero segnato l’ora del tuo arrivo. Ci sono andato vicino.', 'Salut. J’avais... noté l’heure où tu rentrerais. Presque bon.'),
+        X('Chegou. Arrumei a estante por cor. Depois você vê.|Chegou. Arrumei a estante por cor. Depois você vê.', 'You’re back. I sorted the bookshelf by color. Have a look later.|You’re back. I sorted the bookshelf by color. Have a look later.', 'Llegaste. Ordené la estantería por color. Después la ves.|Llegaste. Ordené la estantería por color. Después la ves.', 'Sei tornato. Ho sistemato la libreria per colore. Poi la guardi.|Sei tornata. Ho sistemato la libreria per colore. Poi la guardi.', 'Te voilà. J’ai rangé l’étagère par couleur. Tu regarderas plus tard.|Te voilà. J’ai rangé l’étagère par couleur. Tu regarderas plus tard.'),
+        X('Que bom que você chegou. Eu tava meio sem assunto com a parede.|Que bom que você chegou. Eu tava meio sem assunto com a parede.', 'Glad you’re home. I was running out of things to say to the wall.|Glad you’re home. I was running out of things to say to the wall.', 'Qué bueno que llegaste. Ya no tenía de qué hablar con la pared.|Qué bueno que llegaste. Ya no tenía de qué hablar con la pared.', 'Meno male che sei arrivato. Stavo finendo gli argomenti con il muro.|Meno male che sei arrivata. Stavo finendo gli argomenti con il muro.', 'Heureusement que tu es rentré. Je n’avais plus rien à dire au mur.|Heureusement que tu es rentrée. Je n’avais plus rien à dire au mur.')],
+      imob: [X('Anotei aqui: a imobiliária ligou. Tem coisa pra resolver num ponto.', 'I wrote it down: the agency called. There’s something to sort out at one of the places.', 'Lo anoté: llamó la inmobiliaria. Hay algo para resolver en un local.', 'L’ho segnato: ha chiamato l’agenzia. C’è qualcosa da risolvere in un locale.', 'Je l’ai noté : l’agence a appelé. Il y a quelque chose à régler dans un local.'),
+        X('Vi a mensagem da imobiliária. Fiz uma lista do que pode ser. Mas é melhor você ir ver.', 'I saw the agency’s message. I made a list of what it might be. But you’d better go see.', 'Vi el mensaje de la inmobiliaria. Hice una lista de lo que puede ser. Pero mejor ve a ver.', 'Ho visto il messaggio dell’agenzia. Ho fatto una lista di cosa può essere. Ma è meglio che tu vada a vedere.', 'J’ai vu le message de l’agence. J’ai fait une liste de ce que ça peut être. Mais va plutôt voir.')],
+      dela: [X('Deu problema no mercado. Anotei tudo, mas preciso que você vá na imobiliária.', 'There’s a problem at the market. I wrote it all down, but I need you to go to the agency.', 'Hubo un problema en el mercado. Anoté todo, pero necesito que vayas a la inmobiliaria.', 'C’è un problema al market. Ho segnato tutto, ma ho bisogno che tu vada all’agenzia.', 'Il y a un souci à l’épicerie. J’ai tout noté, mais il faut que tu ailles à l’agence.'),
+        X('O mercado tá com um problema. Eu não sei resolver sozinho. Me ajuda?', 'The market has a problem. I can’t fix it alone. Will you help?', 'El mercado tiene un problema. No sé resolverlo solo. ¿Me ayudas?', 'Il market ha un problema. Da solo non so risolverlo. Mi aiuti?', 'L’épicerie a un problème. Je ne sais pas le régler tout seul. Tu m’aides ?')],
+      sono: [X('Boa noite. Deixei a sua água do lado da cama.', 'Good night. I left your water by the bed.', 'Buenas noches. Te dejé el agua al lado de la cama.', 'Buonanotte. Ti ho lasciato l’acqua accanto al letto.', 'Bonne nuit. J’ai laissé ton eau à côté du lit.')],
+    },
+  };
+
   function criar(C) {
-    // C = { api, dd, mt, sentarEm, emPe, fora, aqui }
+    // C = { api, dd, mt, sentarEm, emPe, fora, aqui, t (o formatador com o gênero do jogador), falar(id) (falasPar.js), painel() (um painel na tela), pendImob() (as pendências dos imóveis) }
     const api = C.api, S = () => api.S();
     const P = { A: null, R: null, par: null, nav: null, canto: '', alvo: null, rota: null, assento: null, espera: 0, tRefaz: 0, o: null, fora: false, saindo: false, livreT: 0 };
     // (8.0.15) o trabalho: o expediente de hoje e se ela/ele está fora agora (null ou { volta, onde })
@@ -76,13 +147,42 @@
     const ausente = (id) => { const d = C.dd(); return id ? ausencia(id, d.dia, d.hora) : null; };
     // (8.0.15, revisor de rotinas) chegou em casa junto com o jogador no horário do trabalho: falta hoje (não some ao entrar)
     function folga(id) { const d = C.dd(), au = ausente(id), m = C.mt ? C.mt() : null; if (au && m) m.folgaPar = { id, dia: au.ontem ? d.dia - 1 : d.dia, ate: au.volta }; }   // (o resto do turno de ontem, depois da meia-noite: a folga é de ontem, não apaga o turno de hoje)
-    const fmt = (k, ...a) => { let s = T(k); a.forEach((v, i) => { s = s.split('{' + i + '}').join(String(v)); }); return s; };
+    const fmt = (k, ...a) => { let s = C.t ? C.t(k) : T(k); a.forEach((v, i) => { s = s.split('{' + i + '}').join(String(v)); }); return s; };   // (8.0.46) C.t: a forma do gênero de quem joga
     const pk = (L) => L[Math.floor(Math.random() * L.length)];
-    function dizer(txt) { try { if (api.balao && P.A) api.balao(P.A, P.par.nome, txt, { gesto: true }); } catch (e) { /* sem balão */ } }
-    function sumir() { const A = P.A; largar(A); P.rota = null; P.alvo = null; P.canto = ''; P.saindo = false; P.fora = true; try { api.sumirV(A); } catch (e) { A.x = 0; A.z = -500; } }
+    function dizer(txt) { try { if (api.balao && P.A && txt) api.balao(P.A, P.par.nome, txt, { gesto: true, parar: C.painel || null }); } catch (e) { /* sem balão */ } }
+    // (8.0.46) AS FALAS SOLTAS EM CASA: recebe o jogador (uma vez por entrada; não repete se ele saiu e voltou em menos de meia hora),
+    //   puxa assunto de 50 a 80 s (só com ele perto, no modo livre e sem painel na tela) e diz boa-noite da cama (uma vez por noite)
+    const minDia = () => { const d = C.dd(); return (d.dia | 0) * 1440 + Math.round((d.hora || 0) * 60); };
+    const FL = { ultSaud: -1e9, sonoDia: -1 };
+    const listaDe = (k) => { const F = FALA[P.par && P.par.id] || FALA.lucia; return F[k] || []; };
+    const doNegocio = () => { try { const L = C.pendImob ? C.pendImob() : []; return { meu: L.some((x) => x.par === P.par.id && !x.bom), algum: L.some((x) => !x.bom) }; } catch (e) { return { meu: false, algum: false }; } };   // (só problema; oportunidade não vira "deu problema")
+    function falaDe(k) { const L = listaDe(k); if (!L.length) return ''; const ult = FL['u' + k]; let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === ult) i = (i + 1) % L.length; FL['u' + k] = i; return fmt(L[i]); }
+    function saudar() {
+      const ng = doNegocio(); let txt = '';
+      const cedo = minDia() - (FL.ultImob || -1e9) < 180;   // (a mesma pendência não é lembrada em toda entrada: no máximo a cada 3 h de jogo)
+      if (!cedo && ng.meu) txt = falaDe('dela'); else if (!cedo && ng.algum && Math.random() < 0.6) txt = falaDe('imob');
+      FL.lembrou = !!txt; if (txt) FL.ultImob = minDia();
+      if (!txt && C.falar && Math.random() < 0.5) txt = C.falar(P.par.id);
+      dizer(txt || falaDe('chegou'));
+    }
+    function puxarAssunto() {
+      const ng = doNegocio(); let txt = ''; const lembrou = FL.lembrou; FL.lembrou = false;   // (a imobiliária não vira assunto duas vezes seguidas)
+      if (!lembrou && ng.meu && Math.random() < 0.3) txt = falaDe('dela'); else if (!lembrou && ng.algum && Math.random() < 0.2) txt = falaDe('imob');
+      if (txt) { FL.lembrou = true; FL.ultImob = minDia(); } else if (C.falar) txt = C.falar(P.par.id);
+      dizer(txt);
+    }
+    function falasCasa(dt, J) {
+      const A = P.A; if (!A || P.fora || P.saindo || !P.par) return;
+      const perto = Math.hypot(J.x - A.x, J.z - A.z), painel = C.painel ? C.painel() : false;
+      if (A.deitado) { P.tSaud = 0; const d = C.dd(), noite = (d.hora || 0) < 12 ? (d.dia | 0) - 1 : d.dia | 0; if (FL.sonoDia !== noite && perto < 2.6 && !painel && P.livreT > 2) { FL.sonoDia = noite; dizer(falaDe('sono')); } return; }   // (uma vez por noite: depois da meia-noite ainda é a mesma noite)
+      if (P.tSaud > 0 && P.tEnt > 8) P.tSaud = 0;   // (a recepção é da entrada: depois de dormir ou de ela voltar com ele dormindo, não sai "você chegou")
+      if (P.tSaud > 0 && (P.tSaud -= dt) <= 0) { if (painel || perto > 9) P.tSaud = 1.2; else { FL.ultSaud = minDia(); saudar(); } }
+      if (P.tPapo > 0 && (P.tPapo -= dt) <= 0) { if (painel || perto > 6) P.tPapo = 5; else { P.tPapo = 50 + Math.random() * 30; puxarAssunto(); } }
+    }
+    function sumir() { P.tSaud = 0; const A = P.A; largar(A); P.rota = null; P.alvo = null; P.canto = ''; P.saindo = false; P.fora = true; try { api.sumirV(A); } catch (e) { A.x = 0; A.z = -500; } }
     function voltar(daPorta) {
       const A = P.A, sd = P.R.saida || { x: 0, z: 0 }; P.fora = false; P.canto = ''; P.voltouH = C.dd().hora; P.voltouDia = C.dd().dia;   // (a conversa da volta do trabalho: falasPar.js)
-      if (daPorta) { const J = S().jog, cand = [[0, -0.6], [1.0, -0.7], [-1.0, -0.7], [0, -1.6], [1.3, -1.5], [-1.3, -1.5]].map(([dx, dz]) => (P.nav ? P.nav.pontoLivre(sd.x + dx, sd.z + dz) : null) || { x: sd.x + dx, z: sd.z + dz }), q = cand.find((c) => !J || Math.hypot(c.x - J.x, c.z - J.z) > 1.2) || cand.reduce((a, c) => (!J || Math.hypot(c.x - J.x, c.z - J.z) > Math.hypot(a.x - J.x, a.z - J.z) ? c : a)); try { api.surgirV(A, q.x, q.z, NORTE); } catch (e) { A.x = q.x; A.z = q.z; } dizer(fmt(pk(TXC.chega))); }   // (entra pela porta sem nascer em cima do jogador)
+      if (daPorta) { const J = S().jog, cand = [[0, -0.6], [1.0, -0.7], [-1.0, -0.7], [0, -1.6], [1.3, -1.5], [-1.3, -1.5]].map(([dx, dz]) => (P.nav ? P.nav.pontoLivre(sd.x + dx, sd.z + dz) : null) || { x: sd.x + dx, z: sd.z + dz }), q = cand.find((c) => !J || Math.hypot(c.x - J.x, c.z - J.z) > 1.2) || cand.reduce((a, c) => (!J || Math.hypot(c.x - J.x, c.z - J.z) > Math.hypot(a.x - J.x, a.z - J.z) ? c : a)); try { api.surgirV(A, q.x, q.z, NORTE); } catch (e) { A.x = q.x; A.z = q.z; } dizer(fmt(pk(TXC.chega))); P.tSaud = 0; P.tPapo = 30 + Math.random() * 15; }   // (entra pela porta sem nascer em cima do jogador)
       else { try { api.surgirV(A, A.x, A.z, A.yaw); } catch (e) { /* nada */ } irPara(cantoAgora(C.dd().hora), true); }
     }
 
@@ -150,6 +250,7 @@
       A.tipo = 'casaPar'; A.vel = 1.15;
       P.fora = false; P.saindo = false; P.livreT = 0;
       if (ausente(par.id)) sumir(); else irPara(cantoAgora(C.dd().hora), true);   // (8.0.15) no trabalho: a casa está sem ela/ele
+      P.tEnt = 0; P.tSaud = minDia() - FL.ultSaud > 30 ? 1.6 : 0; P.tPapo = 40 + Math.random() * 15;   // (8.0.46) a recepção e o primeiro assunto
       R.alvosVivos = (v) => { const s = S(); if (!P.A || s.modo !== 'livre' || P.A.deitado || P.fora || P.saindo) return; v.push({ x: P.A.x, z: P.A.z + 0.7, r: 1.2, txt: P.o.txt, y: P.A.sentado ? 1.9 : 2.4, fn: P.o.falar }); };
     }
     function sair() {
@@ -159,7 +260,7 @@
       P.A = null; P.R = null; P.par = null; P.nav = null; P.rota = null; P.alvo = null; P.assento = null; P.canto = ''; P.fora = false; P.saindo = false;
     }
     function tick(dt) {
-      const A = P.A, s = S(); if (!A || !s || !s.jog) return; A.t = (A.t || 0) + dt;
+      const A = P.A, s = S(); if (!A || !s || !s.jog) return; A.t = (A.t || 0) + dt; P.tEnt = (P.tEnt || 0) + dt;
       if (s.modo !== 'livre') { A.andando = false; P.livreT = 0; return; }   // numa cena (conversando, dormindo): fica onde está
       P.livreT += dt; const J = s.jog;
       // (8.0.15) o trabalho: na hora de ir, levanta, anda até a porta e some (com uma fala); na volta, entra pela porta. Se a hora chegou
@@ -172,6 +273,7 @@
       }
       if (P.saindo && !au) { P.saindo = false; P.rota = null; P.alvo = null; P.canto = ''; }   // (a hora pulou e o expediente acabou enquanto ela ia para a porta: fica)
       if (P.fora) { if (!au) voltar(P.livreT >= 0.6); return; }
+      if (!P.saindo) falasCasa(dt, J);   // (8.0.46) as falas soltas no balão
       if (!P.saindo) { const c = cantoAgora(C.dd().hora); if (c !== P.canto) irPara(c, false); }
       if (P.rota && P.rota.length) {
         const p = P.rota[0], dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz), st = (A.vel || 1.15) * dt;
