@@ -190,7 +190,7 @@
       return new Promise((fim) => {
         const raiz = el('div'); raiz.id = 'rmP'; raiz.className = 'em'; const tp = el('div', 'tp'), h = el('h3', null, T(NOME[vit])), gr = el('span', 'gr'), fala = el('div', 'fala'), abas = el('div', 'abas'), det = el('div', 'det'), corpo = el('div', 'corpo'), msg = el('div', 'msg');
         const out = { fazer: null, mudou: false }; let aba = tat ? 'tats' : 'oculos', sel = null, lug = 'bd';
-        const dizer = (txt) => { fala.innerHTML = ''; if (!txt) { fala.textContent = T(tat ? TX.toqueT : TX.toqueA); return; } fala.appendChild(el('b', null, PROF[vit] + ':')); fala.appendChild(document.createTextNode(' ' + txt)); };
+        const dizer = (txt) => { fala.innerHTML = ''; fala.style.display = txt ? '' : 'none'; if (!txt) return; fala.appendChild(el('b', null, PROF[vit] + ':')); fala.appendChild(document.createTextNode(' ' + txt)); };   // (8.0.45) sem fala do profissional a faixa some (antes repetia o "Toque num desenho...")
         const Pn = { raiz, dizer, fechar: () => { if (L.painel !== Pn) return; L.painel = null; raiz.remove(); fim(out); } }; L.painel = Pn;
         tp.append(h, gr, bt(T(TX.fechar), Pn.fechar)); raiz.append(tp, fala, abas, det, corpo, msg); dizer(L.falaV);
         const D = DA(), tem = (k) => (tat ? D.tats.includes(k) : D.tem.includes(k)), usando = (A) => (tat ? LUGS.some((lg) => D.t[lg] === A.k) : D.uso[SIGLA[A.tipo]] === A.k);
@@ -209,7 +209,7 @@
         function laser(lg) { if (!C.pagar(LASER)) { msg.textContent = T(TX.semGrana); return; } delete D.t[lg]; out.mudou = true; sincronizar(); provar(enfeitesDe(D), true); C.gravar(); dizer(falaV('laser')); sel = null; desenha(); }
         function detalhe() {
           det.innerHTML = ''; det.className = 'det' + (sel ? '' : ' nada'); det.style.display = tat && aba === 'suas' ? 'none' : '';   // nas suas tatuagens cada uma tem o seu botão do laser
-          if (!sel) { det.textContent = T(tat ? TX.toqueT : TX.toqueA); return; }
+          if (!sel) { det.style.display = 'none'; return; }   // (8.0.45, pedido do Herick) sem nada escolhido o quadro "Toque num desenho..." não existe: a lista fica com o espaço todo, e o quadro (o desenho, o lugar, o botão) só abre depois do toque
           const tx = el('div', 'tx'), dono = tem(sel.k), uso = usando(sel), ic = copia(tat ? iconeTat(sel) : iconeAc(sel)); if (tat) ic.className = 'tat'; det.appendChild(ic);
           tx.appendChild(el('b', null, T(sel.nome))); tx.appendChild(el('span', 'pr', !tat && dono ? T(TX.ehSua) : t(TX.fk, mil(sel.preco)) + (tat ? ' · ' + t(TX.horas, horasDe(sel)) : '')));
           if (tat) { const lg = el('div', 'lugs'); for (const q of LUGS) lg.appendChild(bt(T(TX[q]) + (D.t[q] ? ' *' : ''), () => { lug = q; provar(provaAtual(), true); camProva('tat', GIRO[q]); detalhe(); }, lug === q ? 'on' : '')); tx.appendChild(lg); }
@@ -258,7 +258,8 @@
     async function sessaoTatuagem(fz) {
       const re = L.re, Tt = TATUAGEM_POR_K[fz.k], h = horasDe(Tt), c = re.cadeira;
       await api.preto(true, 300); deitar(); poeTatuador(); provar(enfeitesDe(DA()), true);
-      api.camCena({ px: c.x - 1.6, py: 1.75, pz: c.z + 1.2, tx: c.x + 0.1, ty: 0.85, tz: c.z }); L.tatuando = true; L.tT = 0; await api.preto(false, 300);
+      api.camCena({ px: c.x - 0.2, py: 2.2, pz: c.z + 3.2, tx: c.x + 0.45, ty: 0.62, tz: c.z }); L.tatuando = true;   // (8.0.45, defeito visto pelo Herick: "o tatuador me atravessa") a câmera vem da frente da maca: ele de um lado, o tatuador do outro (antes vinha de lado e um corpo tapava o outro)
+      L.tT = 0; await api.preto(false, 300);
       try { await api.fala(quemFala(), fmt(pick([X('Respira fundo. Vai beliscar um pouco no começo.', 'Take a deep breath. It’ll sting a little at first.', 'Respira hondo. Va a picar un poco al principio.', 'Respira a fondo. All’inizio pizzicherà un po’.', 'Respire un bon coup. Ça va piquer un peu au début.'), X('Fica paradinho que eu cuido do resto.|Fica paradinha que eu cuido do resto.', 'Stay still and I’ll take care of the rest.|Stay still and I’ll take care of the rest.', 'Quédate quieto, que yo me encargo del resto.|Quédate quieta, que yo me encargo del resto.', 'Stai fermo che al resto penso io.|Stai ferma che al resto penso io.', 'Ne bouge pas, je m’occupe du reste.|Ne bouge pas, je m’occupe du reste.')]))); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
       for (let k = 0; k < 3; k++) { zumbido(1.2); await api.esperar(1500); }
       await api.preto(true, 450); const D = DA(); D.t[fz.lug] = fz.k; if (!D.tats.includes(fz.k)) D.tats.push(fz.k);

@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.44';
+const VERSAO_JOGO = '8.0.45';
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -16603,11 +16603,15 @@ function showToast(text, tone = '') {
 //   Tudo em CSS (sem desenhar nada no 3D): custa só o tempo de montar a camada uma vez. Fila: dois feitos no mesmo lance (hat-trick
 //   de bicicleta) aparecem um depois do outro. nivel 1 a 3 = o tamanho da festa (tremor, som e cor).
 const Epico = (() => {
-  let el = null, tit = null, sub = null, fila = [], ocupado = false, timer = 0;
+  let el = null, tit = null, sub = null, fila = [], ocupado = false, timer = 0, lento = false;
+  const LENTO = 0.05;   // (8.0.45) o tempo do jogo enquanto o aviso de um feito no meio da jogada está na tela
+  // (8.0.45, pedido do Herick) o jogo quase para enquanto o aviso está na tela (ele tapava a jogada com a bola rolando) e volta em rampa
+  function soltarTempo() { if (!lento) return; lento = false; if (G.targetScale === LENTO) rampaTempo(1, 0.4); }
   function montar() {
     if (el) return;
     const st = document.createElement('style');
-    st.textContent = '#epico{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;overflow:hidden}' +
+    st.textContent = '#epico{position:absolute;inset:0;z-index:7;pointer-events:none;display:none;overflow:hidden}' +   // (8.0.45, defeito visto pelo Herick) dentro do #raizJogo e por cima da HUD: no <body> ele media a página inteira (no Canva o aviso descia para fora do centro) e ficava por baixo dos botões
+      '#epico.curto .fx,#epico.curto .tt,#epico.curto .sb{animation-duration:1.9s,.5s}' +
       '#epico.on{display:block}' +
       '#epico .fl{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(255,255,240,.95),rgba(255,196,64,.55) 45%,rgba(255,140,0,0) 75%);opacity:0}' +
       '#epico.on .fl{animation:epFl .55s ease-out forwards}' +
@@ -16631,21 +16635,23 @@ const Epico = (() => {
     el = document.createElement('div'); el.id = 'epico';
     el.innerHTML = '<div class="fl"></div><div class="fx"></div><div class="tt"></div><div class="sb"></div>';
     tit = el.querySelector('.tt'); sub = el.querySelector('.sb');
-    document.body.appendChild(el);
+    ($('raizJogo') || document.body).appendChild(el);
   }
   function proximo() {
     const r = fila.shift();
-    if (!r) { ocupado = false; return; }
+    if (!r) { ocupado = false; soltarTempo(); return; }
     ocupado = true; montar();
     tit.textContent = r.titulo; sub.textContent = r.sub || '';
     el.className = 'on n' + r.nivel; el.style.visibility = 'hidden';   // mede com o texto da vez (o francês e o italiano são os mais longos)
     for (const e of [tit, sub]) { e.style.fontSize = ''; const lim = innerWidth * 0.92, w = e.scrollWidth; if (w > lim) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * lim / w).toFixed(1) + 'px'; }
     el.style.visibility = '';
-    el.className = ''; void el.offsetWidth; el.className = 'on n' + r.nivel;
+    const jogada = G.state === 'play' && !G.cine;   // (8.0.45) feito no meio da jogada (o drible perfeito): aviso mais curto e o jogo em câmera super lenta até ele sumir
+    el.className = ''; void el.offsetWidth; el.className = 'on n' + r.nivel + (jogada ? ' curto' : '');
+    if (jogada) { G.rampa = null; G.timeScale = G.targetScale = LENTO; lento = true; } else soltarTempo();
     G.tremor = Math.max(G.tremor || 0, 0.16 + 0.1 * r.nivel);
     Som.epico(r.nivel);
     clearTimeout(timer);
-    timer = setTimeout(() => { el.className = ''; setTimeout(proximo, 120); }, 2700);
+    timer = setTimeout(() => { el.className = ''; setTimeout(proximo, 120); }, jogada ? 1900 : 2700);
   }
   // titulo e sub já traduzidos (T/Tf)
   function mostrar(titulo, subtitulo, nivel = 1) {
@@ -16653,7 +16659,7 @@ const Epico = (() => {
     fila.push({ titulo, sub: subtitulo, nivel: clamp(nivel | 0, 1, 3) });
     if (!ocupado) proximo();
   }
-  function limpar() { fila = []; clearTimeout(timer); ocupado = false; if (el) el.className = ''; }
+  function limpar() { fila = []; clearTimeout(timer); ocupado = false; soltarTempo(); if (el) el.className = ''; }
   return { mostrar, limpar, get ativo() { return ocupado; } };
 })();
 // (8.0.40) o nome do feito pelo número de gols na partida (3, 4, 5, 6+)

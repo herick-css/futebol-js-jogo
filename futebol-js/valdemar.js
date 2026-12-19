@@ -318,7 +318,7 @@
       if (id === 'lanche') return L ? { x: L.portaX, z: L.portaZ - 1.6, dentro: { x: L.portaX, z: L.portaZ + 0.3 }, porta: 'lanche' } : null;
       if (id === 'mercado') { const P = portaMerc(); return P ? { x: P.x, z: P.z + 0.7, dentro: { x: P.x, z: P.z - 1.5 }, porta: 'supermercado' } : null; }
       if (id === 'bar') { const P = PORTA_BAR(); return { x: P.x, z: 8.1, dentro: { x: P.x, z: 10.8 }, porta: 'bar' }; }
-      if (id === 'varzea') { const V = api.VZ; return { x: 78.6, z: V.filas[0].z + 0.75, a: { x: 78.6, z: V.filas[0].z, h: V.filas[0].h, yaw: Math.PI / 2 } }; }
+      if (id === 'varzea') { const V = api.VZ, xp = V.arq[0][0] - 0.7; return { x: xp, z: V.filas[1].z + 0.8, a: { x: 78.6, z: V.filas[0].z, h: V.filas[0].h, yaw: Math.PI / 2 }, via: [{ x: xp, z: V.frente }, { x: 78.6, z: V.frente }] }; }   // (8.0.45, pedido do Herick: margem de respiro) o ponto de chegada era dentro da arquibancada: agora ele dá a volta pela ponta do lance e anda pelo corredor da frente (via)
       if (id === 'feiraFrutas' || id === 'feiraFlores') { const p = SPOT_FEIRA[id]; return { x: p.x, z: p.z, yaw: Math.PI / 2 }; }
       if (id === 'praca') { const a = bancoPraca(); return a ? { x: a.x, z: a.z - 0.75, a } : { x: 24.25, z: -15.35 }; }
       if (id === 'cemiterio') { const T = tumuloCida(); return T ? { x: T.fica.x, z: T.fica.z, yaw: T.yaw, T } : null; }
@@ -369,6 +369,7 @@
       if (a === 'casa') pts.push(c.dentro, c.porta);
       else if (A0.dentro) pts.push(A0.dentro);
       else if (a === 'cemiterio' && C) { const T = A0.T, cd = C.caminhoDentro(T).map((p) => ({ x: p.x, z: p.z })).reverse(); pts.push(...cd, C.FORA); }
+      else if (A0.via) for (let i = A0.via.length - 1; i >= 0; i--) pts.push(A0.via[i]);   // (8.0.45) sai do lugar pelo corredor por onde chegou
       pts.push({ x: de.x, z: de.z });
       const at = atalho(de, para);
       if (at) pts = pts.concat(at);
@@ -376,6 +377,7 @@
       pts.push({ x: para.x, z: para.z });
       if (b === 'casa') pts.push(c.porta, c.dentro);
       else if (B0.dentro) pts.push(B0.dentro);
+      else if (B0.via) for (const p of B0.via) pts.push(p);   // (8.0.45) o trecho final até o lugar (o corredor da arquibancada)
       else if (b === 'cemiterio' && C) { pts.push(C.FORA); pts.push(...C.caminhoDentro(B0.T).map((p) => ({ x: p.x, z: p.z }))); }
       const limpo = [pts[0]]; for (const p of pts.slice(1)) { const q = limpo[limpo.length - 1]; if (Math.hypot(p.x - q.x, p.z - q.z) > 0.05) limpo.push(p); }
       return (M.rotas[k] = api.rotaDePontos(limpo, VEL_V));

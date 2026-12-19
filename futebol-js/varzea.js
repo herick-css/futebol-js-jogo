@@ -20,6 +20,10 @@
    - ESTATÍSTICAS: gols, assistências, passes, notas de todo mundo (o jogo de verdade pela súmula do motor; os outros jogos
      simulados) para os prêmios do fim: melhor jogador, artilheiro e líder de assistências. A carreira do jogador fica em
      d.carreira.varzea (o app Carreira do computador do quarto mostra sintético, futsal e várzea).
+   - (8.0.45) O JOGO DE SÁBADO: no sábado sem rodada do campeonato, das 14h às 16h40, dois times de sete jogam no campo (o jogo que o seu
+     Valdemar xinga e o João narra). O portão fica trancado das 13h50 até o fim; quem está lá dentro sai numa cena curta. Os jogadores não
+     são bonecos: são malhas com instâncias (11 chamadas de desenho no total) e a conta do jogo só roda com o jogador a menos de 80 m.
+     peladaNoDia(dia) avisa a turma do treino (cidade.js janelaTurma) que o campo está ocupado. Não salva nada.
    ===================================================================================================================== */
 (() => {
   'use strict';
@@ -602,7 +606,7 @@
 
     // ---------------------------------------------------------------- A TORCIDA: chega de 2 h a 1 h antes e espera em volta
     function vagas() {
-      const out = [], F1 = VZ.filas[0], F2 = VZ.filas[1], [w, e] = VZ.arq, atras = F2.z + 0.8, frente = V.z1 + 0.2;
+      const out = [], F1 = VZ.filas[0], F2 = VZ.filas[1], [w, e] = VZ.arq, atras = F2.z + 0.8, frente = VZ.frente != null ? VZ.frente : V.z1 + 0.2;   // (8.0.45) o corredor entre a cerca e a fila 1 ficou com quase 1 m (cidade.js VZ.frente)
       const lesteSai = { x: V.x1 + 4, z: V.z1 + 3.6 }, oesteSai = { x: V.x0 - 0.9, z: V.z1 + 3.6 };
       const yN = Math.PI / 2, yS = -Math.PI / 2;
       // fila de cima: entra por trás
@@ -671,6 +675,175 @@
 
     // ---------------------------------------------------------------- tick e alvos
     let tLento = 0;
+    // ================================================================ (8.0.45, pedido do Herick) O JOGO DE SÁBADO NA VÁRZEA
+    //   "O seu Valdemar fica falando de um jogo que nunca acontece": no sábado em que não tem rodada do campeonato, das 14h às 16h40, dois times
+    //   de sete jogam no campo (é o jogo que o seu Valdemar xinga e o João narra da arquibancada). O portão fica TRANCADO das 13h50 até o fim;
+    //   quem estiver lá dentro é levado para fora numa cena curta.
+    //   DESEMPENHO: nenhum jogador é um boneco de verdade. Cada time são 2 malhas de corpo (dois tons de pele) e 2 de pernas, desenhadas com
+    //   INSTÂNCIAS (uma chamada de desenho por malha, seja qual for o número de jogadores); mais o juiz (2) e a bola (1): 11 chamadas no total,
+    //   menos que dois pedestres. Sem luz nova, sem sombra projetada, sem textura. A conta do jogo é de 15 pontos andando (sem física), e só
+    //   roda com o jogador na rua e a menos de 80 m do campo; longe, as malhas ficam escondidas.
+    const PL = { ini: 13.83, apito: 14.0, fim: 16.67, on: false, fase: 'fora', t: 0, tPausa: 0, gols: [0, 0], js: [], bola: null, malhas: null, portao: null, col: null, dono: null, tDec: 0, vis: false, saindo: false };
+    const peladaHoje = () => { try { return api.diaSemana() === 5 && rodadaHoje() < 0; } catch (e) { return false; } };
+    // o campo ocupado pelo jogo de sábado num dia qualquer ([início, fim] em horas, ou null): a turma do treino (cidade.js janelaTurma) não pega o campo
+    function peladaNoDia(dia) { if (((((dia || 1) - 1) % 7) + 7) % 7 !== 5) return null; const C = camp(); if (C.etapa === 'ativo') for (let k = C.feitas | 0; k <= 10; k++) if (diaDa(C, k) === dia) return null; return [PL.ini - 0.4, PL.fim + 0.5]; }
+    const naJanelaPelada = () => { const h = dados().hora || 0; return peladaHoje() && h >= PL.ini && h < PL.fim + 0.08; };
+    function montarPelada() {
+      if (PL.malhas) return;
+      const L = api.VARZEA_L, cx = (L.x0 + L.x1) / 2, cz = (L.z0 + L.z1) / 2, W = L.x1 - L.x0, D = L.z1 - L.z0, s = S();
+      const PELES = ['#8a5a3c', '#c99a77'], TIMES = [['#c8352b', '#f2f2ee', '#1c1c1f'], ['#2a64b8', '#f2c230', '#f2f2ee']];   // camisa, detalhe, calção
+      const corpo = (cam, det, cal, pele, cabelo) => { const G = new api.Geo();   // de frente para +x, os pés no chão (as pernas são outra malha)
+        G.box(0.2, 0.16, 0.36, cal, 0, 0.58, 0); G.box(0.22, 0.46, 0.4, cam, 0, 0.74, 0); G.box(0.225, 0.06, 0.41, det, 0, 0.9, 0);
+        for (const z of [-0.26, 0.26]) { G.box(0.13, 0.18, 0.12, cam, 0, 1.0, z); G.box(0.11, 0.3, 0.1, pele, 0, 0.7, z); }
+        G.box(0.24, 0.24, 0.24, pele, 0, 1.22, 0); G.box(0.26, 0.08, 0.26, cabelo, -0.01, 1.42, 0); G.box(0.04, 0.04, 0.16, '#1c1c1f', 0.12, 1.33, 0);
+        return G.malha(api.MAT).geometry; };
+      const perna = (pele, meia) => { const G = new api.Geo(); G.box(0.13, 0.28, 0.13, pele, 0, -0.3, 0); G.box(0.135, 0.22, 0.135, meia, 0, -0.52, 0); G.box(0.2, 0.08, 0.14, '#1c1c1f', 0.03, -0.6, 0); return G.malha(api.MAT).geometry; };   // o eixo no quadril (y = 0): gira para a frente e para trás
+      const inst = (geo, n) => { const m = new THREE.InstancedMesh(geo, api.MAT, n); m.frustumCulled = false; m.visible = false; m.matrixAutoUpdate = false; s.grupo.add(m); try { api.guardar(geo); } catch (e) { /* a cidade descarta o grupo */ } return m; };
+      const M2 = { corpos: [], pernas: [] }; PL.js = [];
+      const FORM = [['GK', -0.46, 0], ['DEF', -0.29, -0.23], ['DEF', -0.29, 0.23], ['MID', -0.1, -0.33], ['MID', -0.06, 0], ['MID', -0.1, 0.33], ['FWD', 0.14, 0]];
+      for (let t = 0; t < 2; t++) for (let p = 0; p < 2; p++) {               // por time, dois tons de pele: 4 jogadores num, 3 no outro
+        const n = p ? 3 : 4, C = TIMES[t];
+        const mc = inst(corpo(C[0], C[1], C[2], PELES[(t + p) % 2], p ? '#3a2416' : '#1c140f'), n), mp = inst(perna(PELES[(t + p) % 2], C[1]), n * 2);
+        M2.corpos.push(mc); M2.pernas.push(mp);
+        for (let i = 0; i < n; i++) { const f = FORM[p ? i * 2 + 1 : i * 2] || FORM[6], dir = t ? -1 : 1;
+          PL.js.push({ t, papel: f[0], dir, hx: cx + dir * f[1] * W, hz: cz + f[2] * D * (t ? -1 : 1), x: 0, z: 0, yaw: 0, v: 0, ph: Math.random() * 6, mc, mp, i, vmax: 4.6 + Math.random() * 1.2, some: false }); }
+      }
+      const mj = inst(corpo('#f2c230', '#1c1c1f', '#1c1c1f', PELES[1], '#9aa0a8'), 1), mjp = inst(perna(PELES[1], '#1c1c1f'), 2);   // o juiz
+      M2.corpos.push(mj); M2.pernas.push(mjp); PL.juiz = { t: 2, papel: 'JUIZ', x: 0, z: 0, yaw: 0, v: 0, ph: 0, mc: mj, mp: mjp, i: 0, vmax: 3.6, some: false };
+      const gb = new THREE.SphereGeometry(0.15, 8, 6), mb = new THREE.MeshLambertMaterial({ color: 0xf4f4ec }); try { api.guardar(gb); api.guardar(mb); } catch (e) { /* ok */ }
+      const bola = new THREE.Mesh(gb, mb); bola.visible = false; s.grupo.add(bola); PL.bola = { m: bola, x: cx, z: cz, y: 0.15, vx: 0, vz: 0, vy: 0 };
+      // o portão fechado: duas folhas de grade no vão da cerca (x 86 a 92), o cadeado no meio
+      const Gp = new api.Geo(), zp = V.z1, CG = '#8c949c';
+      for (const [xa, xb] of [[86, 88.97], [89.03, 92]]) { Gp.box(xb - xa, 0.07, 0.07, CG, (xa + xb) / 2, 0.12, zp); Gp.box(xb - xa, 0.07, 0.07, CG, (xa + xb) / 2, 2.3, zp); Gp.box(xb - xa, 0.05, 0.05, CG, (xa + xb) / 2, 1.2, zp);
+        for (let x = xa + 0.04; x <= xb; x += 0.245) Gp.box(0.04, 2.2, 0.04, CG, x, 0.12, zp); }
+      Gp.box(0.16, 0.14, 0.1, '#c9a43a', 89, 1.14, zp + 0.06); Gp.box(0.1, 0.1, 0.04, '#6a6a70', 89, 1.28, zp + 0.06);
+      PL.portao = Gp.malha(api.MAT); PL.portao.visible = false; s.grupo.add(PL.portao);
+      PL.col = { x0: 86, x1: 92, z0: zp - 0.14, z1: zp + 0.14 };
+      PL.malhas = M2; PL.campo = { cx, cz, W, D, x0: L.x0, x1: L.x1, z0: L.z0, z1: L.z1, gol: 3.8 };
+    }
+    function trancarPortao(on) {
+      const s = S(); if (!PL.portao) return; PL.portao.visible = !!on;
+      const i = s.col.indexOf(PL.col); if (on && i < 0) s.col.push(PL.col); else if (!on && i >= 0) s.col.splice(i, 1);
+    }
+    function mostrarPelada(on) { if (!PL.malhas || PL.vis === on) return; PL.vis = on; for (const m of PL.malhas.corpos.concat(PL.malhas.pernas)) m.visible = on; PL.bola.m.visible = on && PL.fase !== 'sai'; }
+    const DUM = typeof THREE !== 'undefined' ? new THREE.Object3D() : null;
+    function desenharPelada() {
+      const todos = PL.js.concat([PL.juiz]), sujos = new Set();
+      for (const j of todos) {
+        const esc = j.some ? 0 : 1, bal = Math.sin(j.ph) * 0.65 * Math.min(1, j.v / 3.2), sy = Math.sin(j.yaw), cy = Math.cos(j.yaw);
+        DUM.rotation.order = 'YXZ'; DUM.scale.set(esc, esc, esc);
+        DUM.position.set(j.x, Math.abs(Math.sin(j.ph)) * 0.03 * Math.min(1, j.v / 3), j.z); DUM.rotation.set(0, j.yaw, -0.1 * Math.min(1, j.v / 4)); DUM.updateMatrix(); j.mc.setMatrixAt(j.i, DUM.matrix);
+        for (let k = 0; k < 2; k++) { const oz = k ? 0.1 : -0.1; DUM.position.set(j.x + oz * sy, 0.62, j.z + oz * cy); DUM.rotation.set(0, j.yaw, k ? bal : -bal); DUM.updateMatrix(); j.mp.setMatrixAt(j.i * 2 + k, DUM.matrix); }
+        sujos.add(j.mc); sujos.add(j.mp);
+      }
+      for (const m of sujos) m.instanceMatrix.needsUpdate = true;
+      const B = PL.bola; B.m.position.set(B.x, B.y, B.z);
+    }
+    // um passo de quem anda: vai para (x, z) na velocidade vel, virando o corpo para onde anda
+    function irPara(j, x, z, vel, dt) {
+      const dx = x - j.x, dz = z - j.z, d = Math.hypot(dx, dz);
+      if (d < 0.12) { j.v += (0 - j.v) * Math.min(1, dt * 8); return d; }
+      const v = Math.min(vel, d * 3); j.v += (v - j.v) * Math.min(1, dt * 6);
+      j.x += dx / d * j.v * dt; j.z += dz / d * j.v * dt; j.ph += j.v * dt * 3.4;
+      let a = Math.atan2(-dz, dx) - j.yaw; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; j.yaw += a * Math.min(1, dt * 9);
+      return d;
+    }
+    function saidaDeBola(time) {
+      const c = PL.campo, B = PL.bola; B.x = c.cx; B.z = c.cz; B.y = 0.15; B.vx = B.vz = B.vy = 0; PL.dono = null; PL.tPausa = 3.2; PL.tDec = 1;
+      PL.sai = time == null ? (Math.random() < 0.5 ? 0 : 1) : time;
+    }
+    function chutar(B, x, z, vel, alto) { const dx = x - B.x, dz = z - B.z, d = Math.hypot(dx, dz) || 1; B.vx = dx / d * vel; B.vz = dz / d * vel; B.vy = alto ? 2.6 + Math.random() * 1.6 : 0.4; PL.dono = null; PL.semDono = 0.25; }
+    function jogarPelada(dt) {
+      const c = PL.campo, B = PL.bola, JS = PL.js;
+      if (PL.tPausa > 0) {                                                   // depois do gol (ou na saída): todo mundo volta para o seu lugar
+        PL.tPausa -= dt; for (const j of JS) irPara(j, j.hx, j.hz, j.vmax * 0.8, dt);
+        irPara(PL.juiz, c.cx + 2.5, c.cz - 4, 3, dt);
+        if (PL.tPausa <= 0) { const q = JS.filter((j) => j.t === PL.sai && j.papel !== 'GK').sort((a, b) => Math.hypot(a.x - B.x, a.z - B.z) - Math.hypot(b.x - B.x, b.z - B.z))[0]; if (q) { PL.dono = q; PL.tDec = 0.6; } }
+        return;
+      }
+      PL.semDono = Math.max(0, (PL.semDono || 0) - dt);
+      // ---- a bola
+      if (PL.dono) { const j = PL.dono; B.x = j.x + Math.cos(j.yaw) * 0.42; B.z = j.z - Math.sin(j.yaw) * 0.42; B.y = 0.15; }
+      else { B.x += B.vx * dt; B.z += B.vz * dt; B.y += B.vy * dt; B.vy -= 9.8 * dt; if (B.y < 0.15) { B.y = 0.15; B.vy = B.vy < -1.5 ? -B.vy * 0.45 : 0; const f = Math.exp(-dt * 1.5); B.vx *= f; B.vz *= f; } }
+      // ---- saiu? gol (dentro da trave, por baixo) ou a bola volta para o outro time na linha
+      if (!PL.dono && (B.x < c.x0 || B.x > c.x1)) {
+        const lado = B.x < c.x0 ? 0 : 1;                                    // 0 = gol do time 0 (que ataca para +x e defende o lado x0)
+        if (Math.abs(B.z - c.cz) < c.gol && B.y < 2.7) { PL.gols[lado ? 0 : 1]++; saidaDeBola(lado ? 1 : 0); return; }
+        const gk = JS.find((j) => j.papel === 'GK' && j.t === lado); B.vx = B.vz = B.vy = 0; if (gk) { PL.dono = gk; PL.tDec = 1.2; gk.x = lado ? c.x1 - 2.5 : c.x0 + 2.5; gk.z = c.cz; } return;
+      }
+      if (!PL.dono && (B.z < c.z0 || B.z > c.z1)) { B.z = Math.max(c.z0 + 0.3, Math.min(c.z1 - 0.3, B.z)); B.vz *= -0.2; B.vx *= 0.3; }
+      // ---- quem está mais perto da bola, em cada time
+      const perto = [null, null], dp = [1e9, 1e9];
+      for (const j of JS) { const d = Math.hypot(j.x - B.x, j.z - B.z); if (j.papel !== 'GK' || d < 7) { if (d < dp[j.t]) { dp[j.t] = d; perto[j.t] = j; } } }
+      const dono = PL.dono;
+      for (const j of JS) {
+        if (j === dono) continue;
+        const golX = j.t ? c.x1 : c.x0;                                     // o gol que ele defende
+        if (j.papel === 'GK') { const zz = Math.max(c.cz - c.gol + 0.6, Math.min(c.cz + c.gol - 0.6, B.z)); irPara(j, golX + (j.t ? -1.2 : 1.2), zz, j === perto[j.t] && dp[j.t] < 5 ? j.vmax : 3.2, dt); if (j === perto[j.t] && dp[j.t] < 5) irPara(j, B.x, B.z, j.vmax, dt); continue; }
+        if (j === perto[j.t] && (!dono || dono.t !== j.t)) { irPara(j, B.x, B.z, j.vmax, dt); continue; }   // o mais perto vai na bola (ou em quem está com ela)
+        const av = dono && dono.t === j.t ? 0.5 : 0.3, tx = j.hx + (B.x - c.cx) * av + (dono && dono.t === j.t ? j.dir * 3 : 0), tz = j.hz + (B.z - c.cz) * 0.3;
+        irPara(j, Math.max(c.x0 + 1, Math.min(c.x1 - 1, tx)), Math.max(c.z0 + 1, Math.min(c.z1 - 1, tz)), j.vmax * 0.75, dt);
+      }
+      // ---- a bola solta é de quem chega nela
+      if (!dono && PL.semDono <= 0 && B.y < 1.2) for (const t of (Math.random() < 0.5 ? [0, 1] : [1, 0])) if (perto[t] && dp[t] < 0.6) { PL.dono = perto[t]; PL.tDec = 0.5 + Math.random() * 1.6; B.vx = B.vz = 0; break; }
+      // ---- quem está com a bola: conduz para o gol, toca, chuta; o marcador rouba
+      if (dono) {
+        const alvoX = dono.dir > 0 ? c.x1 : c.x0, dGol = Math.abs(alvoX - dono.x), adv = perto[1 - dono.t], dAdv = adv ? Math.hypot(adv.x - dono.x, adv.z - dono.z) : 9;
+        if (dono.papel === 'GK') irPara(dono, dono.x + dono.dir * 2, dono.z, 2.5, dt);
+        else irPara(dono, alvoX - dono.dir * 6, c.cz + (dono.z - c.cz) * 0.6 + (dAdv < 2.5 && adv ? Math.sign(dono.z - adv.z || 1) * 2 : 0), dono.vmax * 0.86, dt);
+        PL.tDec -= dt;
+        if (dAdv < 0.75 && Math.random() < dt * 1.6) { PL.dono = adv; PL.tDec = 0.6 + Math.random() * 1.4; return; }   // o desarme
+        if (PL.tDec <= 0 || (dGol < 13 && dono.papel !== 'GK')) {
+          if (dGol < 15 && dono.papel !== 'GK' && Math.abs(dono.z - c.cz) < 10) { const erro = Math.random() < 0.45 ? (Math.random() < 0.5 ? -1 : 1) * (c.gol + 0.5 + Math.random() * 2.5) : (Math.random() * 2 - 1) * (c.gol - 0.5);
+            const gk = JS.find((j) => j.papel === 'GK' && j.t !== dono.t), pega = gk && Math.abs(erro) < c.gol && Math.random() < 0.55;
+            if (pega) { chutar(B, gk.x, gk.z, 15, false); } else chutar(B, alvoX + dono.dir * 1.5, c.cz + erro, 17, Math.random() < 0.4); }
+          else { const ops = JS.filter((j) => j.t === dono.t && j !== dono && j.papel !== 'GK' && (j.x - dono.x) * dono.dir > -6); const q = ops.length ? ops[Math.floor(Math.random() * ops.length)] : null;
+            if (q) chutar(B, q.x + q.dir * 1.2, q.z, 10 + Math.hypot(q.x - dono.x, q.z - dono.z) * 0.35, Math.hypot(q.x - dono.x, q.z - dono.z) > 16); else PL.tDec = 0.8; }
+        }
+      }
+      const R = PL.juiz; irPara(R, B.x - 5 * (B.x > c.cx ? 1 : -1), B.z + 5 * (B.z > c.cz ? -1 : 1), 3.6, dt);   // o juiz acompanha de longe
+    }
+    async function tirarDoCampo() {                                           // ele estava dentro da cerca quando o jogo vai começar: sai numa cena curta
+      const s = S(), J = s.jog; if (M.cena || PL.saindo) return; PL.saindo = true; M.cena = true; s.modo = 'cena';
+      const trava = setInterval(() => { if (s.modo === 'livre') s.modo = 'cena'; try { const U = api.UI(); if (U && U.ctl && !U.ctl.hidden) U.ctl.hidden = true; } catch (e) { /* nada */ } }, 120);
+      try {
+        J.rota = null; J.andando = false; J.correndo = false; J.sentado = false;
+        api.camCena({ px: J.x + 2.6, py: 1.9, pz: J.z + 3.2, tx: J.x, ty: 1.2, tz: J.z });
+        await api.fala('jog', T('O jogo de sábado já vai começar e o campo é dos dois times. Melhor eu sair.'));
+        try { Dialogo.esconder(); } catch (e) { /* nada */ }
+        await api.preto(true, 400);
+        J.x = PORTAO.x; J.z = V.z1 + 2.0; J.y = api.altura(J.x, J.z); J.yaw = J.yawAlvo = Math.PI / 2; trancarPortao(true);
+        api.camCena({ px: PORTAO.x + 3.4, py: 2.3, pz: V.z1 + 5.2, tx: PORTAO.x - 0.6, ty: 1.1, tz: V.z1 - 3 });
+        await api.preto(false, 450); await api.esperar(900);
+        await api.fala('jog', T('Portão trancado. Agora só da arquibancada.'));
+        try { Dialogo.esconder(); } catch (e) { /* nada */ }
+      } catch (e) { console.warn('[Várzea] saída do campo:', e); }
+      finally { clearInterval(trava); s.camCena = null; M.cena = false; PL.saindo = false; try { await api.preto(false, 200); } catch (e) { /* nada */ } if (s.ativo !== false && s.modo === 'cena') api.liberar(); }
+    }
+    function tickPelada(dt) {
+      const s = S(), J = s.jog; if (!J || !s.grupo || !DUM) return;
+      const ativa = naJanelaPelada();
+      if (!ativa) { if (PL.on) { PL.on = false; PL.fase = 'fora'; mostrarPelada(false); trancarPortao(false); } return; }
+      if (s.dentro) { mostrarPelada(false); return; }
+      montarPelada();
+      const c = PL.campo, h = dados().hora, dentroCerca = J.x > V.x0 && J.x < V.x1 && J.z > V.z0 && J.z < V.z1;
+      if (!PL.on) {                                                          // começou (ou a cidade abriu no meio do jogo)
+        PL.on = true; PL.gols = [0, 0]; const cedo = h < PL.apito;
+        const [px, pz] = pW(PORTA.x, PORTA.z);
+        PL.js.concat([PL.juiz]).forEach((j, i) => { j.some = false; j.v = 0; if (cedo) { j.x = px + (i % 4) * 0.5; j.z = pz + Math.floor(i / 4) * 0.5; } else { j.x = j.hx != null ? j.hx : c.cx; j.z = j.hz != null ? j.hz : c.cz - 4; } j.yaw = j.dir != null && j.dir < 0 ? Math.PI : 0; });
+        PL.fase = cedo ? 'entra' : 'joga'; saidaDeBola(null); if (!cedo) PL.tPausa = 0.5;
+      }
+      if (!PL.saindo) trancarPortao(true);
+      if (dentroCerca && s.modo === 'livre' && !M.cena && !PL.saindo) { tirarDoCampo(); }
+      const perto = Math.hypot(J.x - c.cx, J.z - c.cz) < 80;
+      mostrarPelada(perto); if (!perto) return;
+      const d2 = Math.min(dt, 0.05);
+      if (PL.fase === 'entra') { for (const j of PL.js) irPara(j, j.hx, j.hz, 3.4, d2); irPara(PL.juiz, c.cx + 2.5, c.cz - 4, 3, d2); if (h >= PL.apito) { PL.fase = 'joga'; PL.tPausa = 1.2; } }
+      else if (PL.fase === 'joga') { jogarPelada(d2); if (h >= PL.fim) { PL.fase = 'sai'; PL.dono = null; PL.bola.m.visible = false; } }
+      else if (PL.fase === 'sai') { const [px, pz] = pW(PORTA.x, PORTA.z); for (const j of PL.js.concat([PL.juiz])) { if (j.some) continue; if (irPara(j, px, pz, 3.2, d2) < 0.9) j.some = true; } }   // o apito final: todos descem para o vestiário
+      desenharPelada();
+    }
+
     function tick(dt) {
       const s = S(); if (!s || !s.dados) return;
       if ((tLento -= dt) <= 0) {
@@ -685,6 +858,7 @@
       }
       tickTorcida(dt);
       tickMensagens(dt);
+      try { tickPelada(dt); } catch (e) { if (!PL.erro) { PL.erro = true; console.warn('[Várzea] jogo de sábado:', e); } }   // (8.0.45) o jogo de sábado (sem rodada do campeonato)
     }
     function missaoDoDia() {
       const s = S(), C = camp(), g = jogoDeHoje(), d = dados(); if (!g || s.modo !== 'livre' || M.cena) return;
@@ -698,6 +872,7 @@
     function alvos(v) {
       const s = S(); if (s.dentro) return;
       if (M.rafa && M.rafa.excl && !M.rafa.via) v.push({ x: M.rafa.x, z: M.rafa.z, r: 2.2, txt: T('Falar com o Rafa'), fn: peneiraPendente() ? conversarRafaFim : conversarRafa, y: 2.6, pri: true });
+      if (PL.on && PL.portao && PL.portao.visible) v.push({ x: PORTAO.x, z: PORTAO.z, r: 2.2, txt: T('Portão trancado (jogo em andamento)'), fn: async () => {}, y: 2.4 });   // (8.0.45) o jogo de sábado: não dá para entrar
       const g = jogoDeHoje(); if (!g) return;
       const H = horaDa(g.r), h = dados().hora;
       if (h >= H - 3 && h < H - 1) v.push({ x: PORTAO.x, z: PORTAO.z, r: 2.2, txt: Tf('Jogo às {0} (o vestiário abre às {1})', fmt(H), fmt(H - 1)), fn: async () => {}, y: 2.4 });
@@ -1220,12 +1395,17 @@
       return { etapa: C.etapa, tabela: classificacao(C).map((x) => Object.assign({ nome: TIMES_VZ[x.i].nome, sigla: TIMES_VZ[x.i].sigla }, x)) };
     }
 
-    return { tick, alvos, horaNoDia, _M: M, _fns: { conversarRafa, diaDeJogo, iniciarCampeonato, fecharRodadas, fecharRodada, telaPrePartida, painelFinal, montarSala, tirarSala, alturaVestiario, encarada, registrarJogo, depoisDoJogo, camp, vagas, cfgPartida, jogoDeHoje, conversaVestiario, festaDoTitulo, noiteDosPremios, cenaPremios, premiosDaFesta },
+    M.pelada = PL;   // (8.0.45) para os testes
+    return { tick, alvos, horaNoDia, peladaNoDia, _M: M, _fns: { conversarRafa, diaDeJogo, iniciarCampeonato, fecharRodadas, fecharRodada, telaPrePartida, painelFinal, montarSala, tirarSala, alturaVestiario, encarada, registrarJogo, depoisDoJogo, camp, vagas, cfgPartida, jogoDeHoje, conversaVestiario, festaDoTitulo, noiteDosPremios, cenaPremios, premiosDaFesta },
       dados: { POSES, TIMES_VZ, elencoVz, forcaTime, estrelas, titulares, classificacao, premios, arte, urlArte, resumoCarreira, PREMIO_JOG, PREMIO_IND } };
   }
 
   // ============================================================================================ TRADUÇÕES (en, es, it, fr)
   const TRAD = {
+    // (8.0.45) o jogo de sábado
+    'O jogo de sábado já vai começar e o campo é dos dois times. Melhor eu sair.': ['The Saturday game is about to start and the pitch belongs to the two teams. I’d better leave.', 'El partido del sábado ya va a empezar y la cancha es de los dos equipos. Mejor salgo.', 'La partita del sabato sta per iniziare e il campo è delle due squadre. Meglio che esca.', 'Le match du samedi va commencer et le terrain est aux deux équipes. Je ferais mieux de sortir.'],
+    'Portão trancado. Agora só da arquibancada.': ['Gate locked. From the stands only now.', 'Portón cerrado. Ahora solo desde la tribuna.', 'Cancello chiuso. Adesso solo dalla tribuna.', 'Portail verrouillé. Maintenant, seulement depuis les gradins.'],
+    'Portão trancado (jogo em andamento)': ['Gate locked (game in progress)', 'Portón cerrado (partido en curso)', 'Cancello chiuso (partita in corso)', 'Portail verrouillé (match en cours)'],
     "Final": ["Final", "Final", "Finale", "Finale"],
     "Semifinal": ["Semifinal", "Semifinal", "Semifinale", "Demi-finale"],
     "Rodada {0} de 9": ["Round {0} of 9", "Jornada {0} de 9", "Giornata {0} di 9", "Journée {0} sur 9"],

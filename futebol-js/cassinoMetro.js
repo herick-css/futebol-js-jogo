@@ -219,7 +219,35 @@
     },
   };
   // ------------------------------------------------------------------ AS PERGUNTAS DA IMPRENSA (humilde, tranquilo, problemático, boçal)
-  const S_ = (id, quando, q, r) => ({ id, quando, q, r });
+  // (8.0.45, pedido do Herick: "deveria ter reações mais específicas para a situação") A REAÇÃO DO REPÓRTER a cada resposta do escândalo, na ordem das
+  //   respostas (humilde, tranquilo, problemático, boçal). Antes vinha a frase do jeito do repórter ("os números não mentem"), que não conversa com o assunto.
+  const REA = {
+    cas_beb1: [
+      X('Um pedido de desculpas claro. A torcida vai cobrar que ele seja cumprido.', 'A clear apology. The fans will hold you to it.', 'Una disculpa clara. La hinchada va a exigir que se cumpla.', 'Scuse chiare. I tifosi pretenderanno che vengano rispettate.', 'Des excuses claires. Les supporters veilleront à ce qu’elles soient tenues.'),
+      X('Assumir já é um começo. Vamos acompanhar o que o clube decide.', 'Owning it is a start. We’ll follow what the club decides.', 'Asumirlo ya es un comienzo. Vamos a seguir lo que decida el club.', 'Assumersi la colpa è già un inizio. Seguiremo cosa decide il club.', 'Assumer, c’est déjà un début. Nous suivrons la décision du club.'),
+      X('Dirigir depois de beber não é vida particular, {0}. É a vida de quem está na rua.', 'Driving after drinking isn’t private life, {0}. It’s the life of whoever is on the street.', 'Manejar después de beber no es vida privada, {0}. Es la vida de quien está en la calle.', 'Guidare dopo aver bevuto non è vita privata, {0}. È la vita di chi è per strada.', 'Conduire après avoir bu, ce n’est pas la vie privée, {0}. C’est la vie de ceux qui sont dans la rue.'),
+      X('Você acabou de dizer isso ao vivo, {0}. O clube e a polícia de trânsito também estão ouvindo.', 'You just said that live, {0}. The club and the traffic police are listening too.', 'Acabas de decir eso en vivo, {0}. El club y la policía de tránsito también están escuchando.', 'L’hai appena detto in diretta, {0}. Anche il club e la polizia stradale stanno ascoltando.', 'Vous venez de dire cela en direct, {0}. Le club et la police de la route écoutent aussi.'),
+    ],
+    cas_beb2: [
+      X('Então a resposta vem no próximo jogo. A torcida vai estar olhando.', 'Then the answer comes in the next match. The fans will be watching.', 'Entonces la respuesta llega en el próximo partido. La hinchada va a estar mirando.', 'Allora la risposta arriva alla prossima partita. I tifosi staranno a guardare.', 'Alors la réponse viendra au prochain match. Les supporters regarderont.'),
+      X('Fica registrado, {0}. A torcida vai cobrar essa promessa.', 'It’s on the record, {0}. The fans will hold you to that promise.', 'Queda registrado, {0}. La hinchada va a exigir esa promesa.', 'Resta agli atti, {0}. I tifosi ti chiederanno conto di questa promessa.', 'C’est enregistré, {0}. Les supporters vous rappelleront cette promesse.'),
+      X('A noite é sua, {0}. Mas o volante depois da bebida não foi assunto só seu.', 'The night is yours, {0}. But the steering wheel after the drinks wasn’t only your business.', 'La noche es tuya, {0}. Pero el volante después de beber no fue asunto solo tuyo.', 'La serata è tua, {0}. Ma il volante dopo aver bevuto non era affare solo tuo.', 'La soirée vous appartient, {0}. Mais le volant après l’alcool ne regardait pas que vous.'),
+      X('E no dia em que o gol não sair, {0}? Essa frase vai voltar.', 'And on the day the goal doesn’t come, {0}? That line will come back.', '¿Y el día que el gol no salga, {0}? Esa frase va a volver.', 'E il giorno in cui il gol non arriva, {0}? Questa frase tornerà.', 'Et le jour où le but ne viendra pas, {0} ? Cette phrase reviendra.'),
+    ],
+    cas_bat1: [
+      X('Palavras duras com você mesmo, {0}. Ainda bem que ninguém mais se feriu.', 'Hard words on yourself, {0}. Thankfully no one else was hurt.', 'Palabras duras contigo, {0}. Menos mal que nadie más salió herido.', 'Parole dure con te stesso, {0}. Per fortuna nessun altro si è fatto male.', 'Des mots durs envers vous-même, {0}. Heureusement, personne d’autre n’a été blessé.'),
+      X('Sem desculpa esfarrapada. Agora é esperar a decisão da lei e do clube.', 'No lame excuses. Now we wait for the law and the club to decide.', 'Sin excusas baratas. Ahora toca esperar la decisión de la ley y del club.', 'Nessuna scusa campata in aria. Ora si aspetta la decisione della legge e del club.', 'Pas de fausse excuse. Reste à attendre la décision de la justice et du club.'),
+      X('O poste não bebeu, {0}. A pergunta era sobre quem estava ao volante.', 'The lamp post didn’t drink, {0}. The question was about who was at the wheel.', 'El poste no bebió, {0}. La pregunta era sobre quién iba al volante.', 'Il palo non ha bevuto, {0}. La domanda riguardava chi era al volante.', 'Le poteau n’avait pas bu, {0}. La question portait sur celui qui tenait le volant.'),
+      X('Um poste se troca, sim. Uma pessoa na calçada, não. Fica a frase.', 'A lamp post can be replaced, yes. A person on the sidewalk can’t. The line stays.', 'Un poste se cambia, sí. Una persona en la vereda, no. Queda la frase.', 'Un palo si sostituisce, sì. Una persona sul marciapiede, no. La frase resta.', 'Un poteau se remplace, oui. Une personne sur le trottoir, non. La phrase restera.'),
+    ],
+    cas_bat2: [
+      X('O vestiário vai ouvir isso. Boa recuperação, {0}.', 'The locker room will hear that. Get well soon, {0}.', 'El vestuario va a escuchar eso. Buena recuperación, {0}.', 'Lo spogliatoio lo sentirà. Buona guarigione, {0}.', 'Le vestiaire l’entendra. Bon rétablissement, {0}.'),
+      X('Tratamento em dia e cabeça no lugar. Boa recuperação, {0}.', 'Treatment on schedule and a clear head. Get well soon, {0}.', 'Tratamiento al día y cabeza en su lugar. Buena recuperación, {0}.', 'Cure in regola e testa a posto. Buona guarigione, {0}.', 'Des soins suivis et la tête froide. Bon rétablissement, {0}.'),
+      X('Os companheiros vão ler essa frase amanhã, {0}. E vão entrar em campo sem você.', 'Your teammates will read that line tomorrow, {0}. And they’ll take the pitch without you.', 'Tus compañeros van a leer esa frase mañana, {0}. Y van a entrar a la cancha sin ti.', 'I compagni leggeranno questa frase domani, {0}. E scenderanno in campo senza di te.', 'Vos coéquipiers liront cette phrase demain, {0}. Et ils entreront sur le terrain sans vous.'),
+      X('Quem entrar no seu lugar vai jogar com essa frase na cabeça, {0}.', 'Whoever takes your place will play with that line in mind, {0}.', 'Quien entre en tu lugar va a jugar con esa frase en la cabeza, {0}.', 'Chi prenderà il tuo posto giocherà con questa frase in testa, {0}.', 'Celui qui prendra votre place jouera avec cette phrase en tête, {0}.'),
+    ],
+  };
+  const S_ = (id, quando, q, r) => ({ id, quando, q, r, rea: REA[id] || null });   // (8.0.45) rea: a reação própria de cada resposta (imprensa.js)
   const SITS = [
     S_('cas_beb1', 'cas_beb', X('Há um vídeo seu saindo de um cassino e dirigindo depois de beber. O que você tem a dizer?', 'There’s a video of you leaving a casino and driving after drinking. What do you have to say?', 'Hay un video tuyo saliendo de un casino y manejando después de beber. ¿Qué tienes para decir?', 'C’è un video di te che esci da un casinò e guidi dopo aver bevuto. Cos’hai da dire?', 'Une vidéo vous montre quittant un casino et conduisant après avoir bu. Qu’avez-vous à dire ?'), [
       X('Eu errei, e errei feio. Podia ter machucado alguém. Peço desculpas e não vai se repetir.', 'I was wrong, badly wrong. I could have hurt someone. I apologize and it won’t happen again.', 'Me equivoqué, y feo. Pude haber lastimado a alguien. Pido disculpas y no se va a repetir.', 'Ho sbagliato, e di brutto. Potevo fare male a qualcuno. Chiedo scusa e non si ripeterà.', 'J’ai eu tort, gravement. J’aurais pu blesser quelqu’un. Je présente mes excuses et cela ne se reproduira pas.'),
@@ -246,6 +274,9 @@
   function criar(C) {
     const { api, M, t, dd, mt, card, avisoCard, pagar, receber, passar, gravar, raiz } = C, S = api.S;
     const L = { R: null, P: null, vinheta: null, camb: false, falou: {}, som: null, emo: null, tAmb: 6 };   // o estado vivo (some quando ele sai)
+    // (8.0.45) a frase polêmica guardada é de uma entrevista do cassino: as perguntas daqui entram na imprensa já na chegada à cidade, para a
+    //   pergunta "Na última entrevista, você disse..." conseguir citar a frase (antes saía com as aspas vazias)
+    try { const P = dd().pro, pol = P && P.imp && P.imp.polemica; if (pol && /^cas_/.test(pol.sit || '')) Fases.carregar('imprensa').then((m) => { if (m && m.addSits) m.addSits(SITS); }).catch(() => {}); } catch (e) { /* sem carreira */ }
     const rnd = (a, b) => a + Math.random() * (b - a), pick = (v) => v[Math.floor(Math.random() * v.length)];
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const dc = () => { const d = dd(); if (!d.cas) d.cas = {}; return d.cas; };

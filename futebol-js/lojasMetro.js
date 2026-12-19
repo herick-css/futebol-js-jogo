@@ -70,7 +70,7 @@
         }
         bq(cx, cz, w + 0.1, dp + 0.1);
       };
-      for (const [c, w, dp] of o.cortes) recorte(c, w, dp);
+      void recorte;   // (8.0.45, pedido do Herick: "deixe o layout retangular mesmo, tire isso da loja") as lojas voltaram a ser retangulares: os cantos recortados (o.cortes) não são mais construídos; o canto que sobra entra no piso da loja
       // cadeira com assento (f = para onde olha); letreiro na parede; luminária pendurada; tapete; o boneco de vitrine
       const cadeira = (x, z, f, cor, cor2, senta) => { k.cadeira(B, x, z, f, cor, cor2); if (senta !== false) B.sentar(x, z, Math.cos(f), -Math.sin(f), 0.5); };
       const letreiro = (lado, c, y, w, h, fundo, cor, txt, mold) => k.quadro(B, lado, c, y, w, h, (g, W, Hh) => { pxl(g, fundo, 0, 0, W, Hh); pxl(g, cor, 0, 0, W, 2); pxl(g, cor, 0, Hh - 2, W, 2); k.texto(g, txt, W / 2, Hh / 2 + 1, Math.round(Math.min(Hh * 0.56, W / Math.max(4, txt.length) * 1.5)), cor); }, { moldura: mold, ppm: 56 });
@@ -655,8 +655,8 @@
     function estacao(bx, bq, k, B, x, z, lado, corTinta) {   // a bandeja das tintas e a luminária (lado: +1 a leste da maca, -1 a oeste)
       const tx = x + lado * 0.75; bx(0.06, 0.82, 0.06, '#c9ced4', tx, 0, z - 0.2); bx(0.5, 0.03, 0.36, '#c9ced4', tx, 0.82, z - 0.2);
       for (let i = 0; i < 6; i++) bx(0.05, 0.08, 0.05, corTinta[i % corTinta.length], tx - 0.18 + i * 0.07, 0.85, z - 0.3); bx(0.12, 0.04, 0.06, '#2a2a2e', tx + 0.12, 0.85, z - 0.1); bx(0.08, 0.1, 0.08, '#f4f4f0', tx - 0.14, 0.85, z - 0.08);   // as tintas, a máquina e as luvas
-      bq(tx, z - 0.2, 0.52, 0.4); bx(0.04, 1.7, 0.04, '#2a2a2e', tx + lado * 0.2, 0, z + 0.3); bx(0.6, 0.04, 0.04, '#2a2a2e', tx - lado * 0.1, 1.7, z + 0.3); bx(0.22, 0.12, 0.22, '#2a2a2e', x + lado * 0.15, 1.6, z + 0.3); bx(0.16, 0.02, 0.16, '#fff8e0', x + lado * 0.15, 1.59, z + 0.3);
-      bq(tx + lado * 0.2, z + 0.3, 0.1, 0.1);
+      bq(tx, z - 0.2, 0.52, 0.4); bx(0.04, 1.7, 0.04, '#2a2a2e', x + lado * 1.45, 0, z + 0.3); bx(1.3, 0.04, 0.04, '#2a2a2e', x + lado * 0.8, 1.7, z + 0.3); bx(0.22, 0.12, 0.22, '#2a2a2e', x + lado * 0.15, 1.6, z + 0.3); bx(0.16, 0.02, 0.16, '#fff8e0', x + lado * 0.15, 1.59, z + 0.3);
+      bq(x + lado * 1.45, z + 0.3, 0.1, 0.1);   // (8.0.45, pedido do Herick: margem de respiro) o pé da luminária saiu de onde o tatuador fica (o braço dela ficou mais comprido): ele trabalha a quase 1 m do cliente, sem encostar
       k.prisma(B, x - lado * 0.7, z + 0.5, 0.2, 0, 0.06, '#2a2a2e', 6); bx(0.06, 0.4, 0.06, '#c9ced4', x - lado * 0.7, 0.06, z + 0.5); bx(0.36, 0.08, 0.36, '#1c1c22', x - lado * 0.7, 0.46, z + 0.5); bq(x - lado * 0.7, z + 0.5, 0.4, 0.4);   // o banquinho
     }
     function tatuagem(A) {
@@ -686,10 +686,10 @@
       k.planta(B, 5.4, 3.9, 1.1, '#2a2a30'); k.planta(B, -5.4, -1.0, 1.0, '#2a2a30');
       // ---- o neon na parede leste (a mariposa da casa) e as luzes
       k.quadro(B, 'L', 2.6, 2.0, 1.0, 0.8, (g, w, h) => { pxl(g, PT_, 0, 0, w, h); g.strokeStyle = NE; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, 6); g.lineTo(w / 2, h - 6); g.stroke(); g.strokeStyle = CI; g.beginPath(); g.ellipse(w / 2 - 9, h / 2, 9, 12, 0.3, 0, Math.PI * 2); g.ellipse(w / 2 + 9, h / 2, 9, 12, -0.3, 0, Math.PI * 2); g.stroke(); }, { ppm: 40 });
-      figurante(B, 'mtTat2', 1301, { fem: true, x: -2.45, z: -3.0, yaw: LESTE, cores: [PT_, PT_, NE, PT_], nome: T(TXE.nTat2) });
+      figurante(B, 'mtTat2', 1301, { fem: true, x: -2.62, z: -2.6, yaw: LESTE + 0.32, cores: [PT_, PT_, NE, PT_], nome: T(TXE.nTat2) });   // (8.0.45) a tatuadora da outra maca também ficou a quase 1 m do cliente dela (os dois corpos se encostavam)
       figurante(B, 'mtTatC', 1302, { fem: false, x: -1.7, z: -2.9, senta: 0.62, yaw: SUL, cores: ['#2a64b8', '#3a3a40', BR, PT_], nome: T(TX.nCli) });
       k.luz(B, 0xffe8f0, 0.4, 12, -1.0, 2.8, -1.4); k.luz(B, 0xf0f8ff, 0.36, 11, 2.6, 2.8, 1.4);
-      B.R.mtEst = { vit: 'tat', porta: { x: 0, z: 3.8 }, cadeira: { x: 2.0, z: -2.95, h: 0.62 }, prof: { x: 2.75, z: -2.6 }, mostra: { x: -4.2, z: 0.2, yaw: LESTE }, reserva: ['flash', 'arquivo'],
+      B.R.mtEst = { vit: 'tat', porta: { x: 0, z: 3.8 }, cadeira: { x: 2.0, z: -2.95, h: 0.62 }, prof: { x: 2.92, z: -2.55 }, mostra: { x: -4.2, z: 0.2, yaw: LESTE }, reserva: ['flash', 'arquivo'],
         pontos: { sofa0: { x: lug[0].x, z: lug[0].z, yaw: NORTE, senta: 0.46 }, sofa1: { x: lug[1].x, z: lug[1].z, yaw: NORTE, senta: 0.46 }, flash: { x: -4.9, z: -0.7, yaw: OESTE }, arquivo: { x: -5.0, z: 1.4, yaw: OESTE },
           piercing: { x: 3.9, z: 1.4, yaw: LESTE }, neon: { x: 5.2, z: 2.6, yaw: LESTE }, discos: { x: -2.4, z: 3.0, yaw: SUL }, caixa: { x: 3.85, z: 0.3, yaw: LESTE, caixa: 1 } } };
       return C.pronto(B);

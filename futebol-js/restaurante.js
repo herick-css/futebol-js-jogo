@@ -818,7 +818,7 @@
         if (a) { api.levantar(); const k2 = chave; setTimeout(() => pratoNaMesa(k2, null, null, null), 7000); } else tirarPrato(J);
         if (M.renan) {
           M.jogPagando = true; tickFila();
-          await andarJog(D.pagar.x, D.pagar.z - 1.1, 2.4); await andarJog(D.pagar.x, D.pagar.z, 2.0);   // (7.6.12) por trás (norte), sem atravessar a fila   // (7.1.6) 1,5x mais rápido e pelo caminho dos corredores (as cadeiras entram na navegação) J.yawAlvo = 0; await api.esperar(300);
+          await andarJog(D.pagar.x, D.pagar.z - 1.1, 2.4); await andarJog(D.pagar.x, D.pagar.z, 2.0); J.yawAlvo = 0; await api.esperar(300);   // (7.6.12) por trás (norte), sem atravessar a fila   // (7.1.6) 1,5x mais rápido e pelo caminho dos corredores (as cadeiras entram na navegação)   // (8.0.45) o "J.yawAlvo = 0; await api.esperar(300)" estava dentro do comentário
           pose(M.renan, 'cobra'); await api.fala('renan', Tf('{0}: {1} fakes.', T(p.nome), precoR(p)));
           const pr = precoR(p); d.fakes = Math.max(0, d.fakes - pr); api.somCaixa(); api.somDinheiro(); api.mostrarDinheiro(false); api.gastoNaTela(pr); if (api.papoAmizade) { api.papoAmizade('renan', 1); api.papoAmizade('cida', 1); }
           pose(M.renan, 'balcao'); await api.fala('renan', T('Obrigado! Volte sempre!')); Dialogo.esconder();

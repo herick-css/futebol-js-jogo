@@ -1,6 +1,9 @@
 /* =====================================================================
    FUTEBOL JS · cidade.js · A CIDADEZINHA (arquivo SEPARADO do jogo.js, como fase1.js e fase2.js)
    ---------------------------------------------------------------------
+   (8.0.45) S.f2 voltou a ser guardado (o comando tinha ficado dentro de um comentário: sem ele as lojas de roupa abriam vazias, a rua ficava
+     sem pedestres e os NPCs fixos saíam com o boneco de reserva). genteNoAssento(): lugar com um corpo em cima não é oferecido para sentar.
+     A arquibancada da várzea saiu de cima da cerca (VZ.filas, VZ.frente = o corredor de quase 1 m entre a cerca e a fila 1).
    (8.0.29) O mundo.js (as ligas de fora, as continentais, as cidades) é baixado ANTES do serieb.js; sem ele, só o Brasil.
    (8.0.18) apiMetro.horarioClimaPartida(): a pelada do complexo de atividades (lazerMetro.js) de noite ou com chuva, como a cidade.
    (8.0.3) MORANDO NA CIDADE GRANDE (metropole.js) A CIDADEZINHA NÃO RODA: longeAgora() desliga a agenda do dia, o relógio daqui
@@ -2295,7 +2298,8 @@
       giro: -Math.PI / 2,                                                                    // ...girada 90° em volta do centro: a porta olha para o campo (sul)
       bancos: [cx - 8, cx + 8].map((x) => ({ x, z: VARZEA.z0 + 3.95 })),                    // os bancos de reserva (de frente para o campo)
       arq: [[VARZEA.x0 + 5.5, 86 - 0.5], [92 + 0.5, VARZEA.x1 - 5.5]],                       // os dois lances da arquibancada (x), um de cada lado do portão
-      filas: [{ z: VARZEA.z1 + 0.65, h: 0.45 }, { z: VARZEA.z1 + 1.55, h: 0.9 }],            // fila 1 (encostada na cerca) e fila 2 (mais alta)
+      filas: [{ z: VARZEA.z1 + 1.2, h: 0.45 }, { z: VARZEA.z1 + 2.1, h: 0.9 }],              // fila 1 e fila 2 (mais alta)   // (8.0.45, pedido do Herick: margem de respiro) a arquibancada saiu de cima da cerca: sobra um corredor de quase 1 m entre a cerca e a fila 1, por onde se chega ao lugar (antes eram 40 cm e o João atravessava a madeira)
+      frente: VARZEA.z1 + 0.5,                                                               // (8.0.45) o meio desse corredor: por onde anda quem vai sentar na fila 1
       leste: [-38, -30.5, -23, -15.5].map((z) => ({ x: VARZEA.x1 + 1.3, z })),               // os bancos da torcida, do lado de fora da cerca leste (de frente para o oeste; antes do prédio da esquina)
     };
   })();
@@ -2810,6 +2814,7 @@
     for (const k of [-1, 0, 1]) if (T0 && DT.includes(diaSemanaDe(dia + k))) ocup.push([k * 24 + T0[0] - 0.5, k * 24 + T0[1] + 0.5]);
     // (7.6.3) o treino agora é na VÁRZEA: no dia de jogo do campeonato da várzea a turma não pega o campo (2 h antes até 2 h depois)
     for (const k of [-1, 0, 1]) { let hv = null; try { hv = S.varzea && S.varzea.horaNoDia ? S.varzea.horaNoDia(dia + k) : null; } catch (e) { hv = null; } if (hv != null) ocup.push([k * 24 + hv - 2, k * 24 + hv + 2]); }
+    for (const k of [-1, 0, 1]) { let jp = null; try { jp = S.varzea && S.varzea.peladaNoDia ? S.varzea.peladaNoDia(dia + k) : null; } catch (e) { jp = null; } if (jp) ocup.push([k * 24 + jp[0], k * 24 + jp[1]]); }   // (8.0.45) o jogo de sábado na várzea (varzea.js): a turma do treino não fica no campo com o portão trancado
     let best = null, bs = -1;
     for (let s0 = 0; s0 < 24; s0 += 0.5) {
       const s1 = s0 + TURMA_H; if (ocup.some(([a, b]) => s0 < b && s1 > a)) continue;
@@ -5769,7 +5774,7 @@
       if (S.dentro && S.dentro.alvosSentado) { try { const vs = S.dentro.alvosSentado(S.sentadoEm); if (vs) return vs; } catch (e) { /* segue com o Levantar */ } }   // (8.0.44) o lugar pode dizer o que dá para fazer sentado (o cassino: pedir no bar, jogar na máquina)
       return [{ x: J.x, z: J.z, r: 9, txt: T('Levantar'), fn: async () => { levantar(); } }];
     }
-    if (!S.turno && !S.turnoMercado && !S.turnoPizza) for (const a of S.assentos) if (!a.ocupado) {      // no turno ele trabalha: nada de sentar
+    if (!S.turno && !S.turnoMercado && !S.turnoPizza) for (const a of S.assentos) if (!a.ocupado && !genteNoAssento(a)) {   // (8.0.45, pedido do Herick) lugar com alguém sentado não é oferecido, mesmo quando quem sentou não marcou o assento      // no turno ele trabalha: nada de sentar
       if (a.lanche && !lojaAberta()) { v.push({ x: a.x, z: a.z, r: 1.15, txt: textoLancheFechado(), fn: async () => {}, y: a.h + 1.3 }); continue; }   // (7.6.15) o horário do dia (ou a reforma)
       v.push({ x: a.x, z: a.z, r: 1.15, txt: a.lanche ? T('Sentar no balcão') : T('Sentar'), fn: () => sentar(a), y: a.h + 1.3 });
     }
@@ -5837,7 +5842,18 @@
     try { await a.fn(a); } catch (e) { console.error(e); try { Dialogo.esconder(); } catch (e2) { /* nada */ } }   // (7.4.19) deu erro no meio: a fala não fica presa na tela
     if (S && S.ativo && S.modo === 'cena' && UI.ficha.hidden) liberar();
   }
+  // (8.0.45, pedido do Herick: "não deixe eu sentar em um lugar onde já tem NPC sentado") Muita gente senta sem marcar o assento (a.ocupado):
+  //   os clientes de enfeite das salas, quem está numa cena, os fãs. Aqui a conta é pelo corpo: qualquer boneco visível a menos de 0,42 m do
+  //   assento ocupa o lugar. A lista dos corpos é refeita a cada 0,3 s (não por quadro) e é uma lista só para todos os assentos.
+  const GENTE_AS = { t: -9, xs: [], zs: [] };
+  function genteNoAssento(a) {
+    const G = GENTE_AS, agora = S.t || 0;
+    if (agora - G.t > 0.3 || agora < G.t) { G.t = agora; G.xs.length = 0; G.zs.length = 0; const mj = S.jog && S.jog.m; for (const m of S.meus) { if (m === mj || !m.raiz || !m.raiz.visible) continue; G.xs.push(m.raiz.position.x); G.zs.push(m.raiz.position.z); } }
+    for (let i = 0; i < G.xs.length; i++) { const dx = G.xs[i] - a.x, dz = G.zs[i] - a.z; if (dx * dx + dz * dz < 0.1764) return true; }
+    return false;
+  }
   async function sentar(a) {
+    if (a.ocupado || genteNoAssento(a)) return;   // (8.0.45) alguém sentou enquanto ele chegava
     const J = S.jog, p = pontoDeLevantar(a);
     if (Math.hypot(J.x - p.x, J.z - p.z) > 0.25) await andar(J, [[p.x, p.z]], 2.4);
     J.sentado = true; J.assento = a.h; J.x = a.x; J.z = a.z; J.yaw = J.yawAlvo = a.yaw; J.y = 0; a.ocupado = J; S.sentadoEm = a;
@@ -10940,7 +10956,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     try {
       let f2 = null; try { f2 = await Fases.carregar('fase2'); } catch (e) { console.warn('[Cidade] fase2.js não veio (roupa padrão):', e); }
       prepararMundo(); textos();
-      S.grupo = S.grupoCidade = new THREE.Group(); S.grupo.position.x = OX; scene.add(S.grupo); S.grupo.updateMatrixWorld = atualizaGrupoCidade;   // (8.0.39) filho escondido não entra na conta de posição S.f2 = f2;
+      S.grupo = S.grupoCidade = new THREE.Group(); S.grupo.position.x = OX; scene.add(S.grupo); S.grupo.updateMatrixWorld = atualizaGrupoCidade; S.f2 = f2;   // (8.0.39) filho escondido não entra na conta de posição   // (8.0.45) o "S.f2 = f2" tinha ficado DENTRO deste comentário: sem ele a cidade não achava o guarda-roupa (as lojas de roupa abriam vazias) nem os modelos das pessoas (o João do sintético saía com outro boneco)
       const mods = [];                                                  // os módulos da cidade (a espera antes de abrir a tela)
       mods.push(Fases.carregar('falas').then((m) => { if (S) S.falas = m; }, (e) => console.warn('[Cidade] falas.js não veio:', e)));   // as falas de amizade
       mods.push(Fases.carregar('interiores').then((m) => { if (S) S.interiores = m; }, (e) => console.warn('[Cidade] interiores.js não veio:', e)));

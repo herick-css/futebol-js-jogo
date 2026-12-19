@@ -242,7 +242,7 @@
       if (id === 'porta' || id === 'portaCena') return Pc ? { x: Pc.degrau.x, z: Pc.degrau.z, yaw: yawPara(0, Pc.s) } : null;
       if (id === 'chute') { const p = spotChute(); return { x: p.x + 1.2, z: p.z, yaw: Math.PI }; }
       if (id === 'vitrine') return vitrine();
-      if (id === 'narra') { const a = lugarArq(); return { x: a.x, z: a.z + 0.75, a }; }
+      if (id === 'narra') { const a = lugarArq(), V = VZ(), xp = V.arq[0][0] - 0.7; return { x: xp, z: V.filas[1].z + 0.8, a, via: [{ x: xp, z: V.frente }, { x: a.x, z: V.frente }] }; }   // (8.0.45, defeito visto pelo Herick: "ele só atravessou ali e depois sumiu") o ponto de chegada era DENTRO da arquibancada: agora ele dá a volta pela ponta do lance e anda pelo corredor da frente até o lugar (via)
       if (id === 'pagode') { const C = api.PRACA_C; return { x: C.x - 11, z: C.z + 10.5 }; }
       if (id === 'feira') return { x: 21.5, z: -24.85 };
       if (id === 'pesca' || id === 'radinho') { const b = bancoDeque(), a = b[1] || b[0]; return a ? { x: a.x - 0.75, z: a.z, a } : null; }
@@ -283,6 +283,7 @@
       let pts = [];
       const de = a === 'casa' ? Pc.rua : A0, para = b === 'casa' ? Pc.rua : B0;
       if (a === 'casa') pts.push(Pc.dentro, Pc.porta);
+      if (A0.via && a !== 'casa') for (let i = A0.via.length - 1; i >= 0; i--) pts.push(A0.via[i]);   // (8.0.45) sai do lugar pelo mesmo corredor por onde chegou
       pts.push({ x: de.x, z: de.z });
       const PI = api.PIER, basePier = { x: PI.x1 + 1.1, z: (PI.z0 + PI.z1) / 2 };   // o píer: anda até a cabeceira (em terra) e depois pelas tábuas
       const de2 = a === 'pier' ? basePier : de, para2 = b === 'pier' ? basePier : para;
@@ -291,7 +292,7 @@
       if (at) pts = pts.concat(at);
       else try { pts = pts.concat(api.rotaGente(de.x, de.z, para.x, para.z).map((p) => ({ x: p.x, z: p.z }))); } catch (e) { /* reta */ }
       if (b === 'pier') pts.push(basePier);
-      pts.push({ x: para.x, z: para.z });
+      pts.push({ x: para.x, z: para.z }); if (B0.via && b !== 'casa') for (const p of B0.via) pts.push(p);   // (8.0.45) o trecho final até o lugar (o corredor da arquibancada)
       if (b === 'casa') pts.push(Pc.porta, Pc.dentro);
       const limpo = [pts[0]]; for (const p of pts.slice(1)) { const q = limpo[limpo.length - 1]; if (Math.hypot(p.x - q.x, p.z - q.z) > 0.05) limpo.push(p); }
       return (M.rotas[k] = api.rotaDePontos(limpo, VEL_JO));

@@ -1,5 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · metropole.js · (8.0.0) A CIDADE GRANDE (arquivo SEPARADO, como casas.js / serieb.js)
+   (8.0.45) CORREÇÕES: dormir em casa devolve o direcional (a ação voltava sozinha para 'livre' e ninguém mostrava o direcional de novo); no
+     mapa aberto o boneco fica na rua ao lado da quadra onde ele está (mt().onde), do mesmo tamanho na tela a qualquer distância; a conversa
+     do vestiário roda ANTES da entrevista do pós-jogo (SB().definirVestiario: o serieb.js chama o gancho antes da imprensa).
    (8.0.44) HORÁRIOS: cada ponto do mapa tem o seu (HORARIO; o hospital e a casa não fecham; o CT, das 6h às 22h). Fechado, o rótulo diz
      quando abre e o cartão diz o horário; lá dentro, 20 min depois de fechar, ele volta para o mapa. O VAIVÉM DOS CLIENTES (R.mtFluxo, com
      o motor do roupasMetro.js) entrou na concessionária, na imobiliária, no hospital e no cassino.
@@ -1777,6 +1780,7 @@
       let outra = null; try { outra = SB().chegadaHoje ? SB().chegadaHoje() : null; } catch (e) { outra = null; }   // (8.0.7) hoje o autógrafo ou a imprensa já mostram a chegada
       if (!outra) try { await cenaTorcida(I); } catch (e) { console.warn('[Metrópole] torcida:', e); desmontarSet(); }
       await fechar();
+      try { const sb = SB(); if (sb && sb.definirVestiario) sb.definirVestiario(async (r0) => { if (!r0 || r0.lesao || !M.lazer) return false; r0.vestTentou = true; return M.lazer.depoisDoJogo(r0); }); } catch (e) { /* sem o gancho: o vestiário fica depois, como antes */ }   // (8.0.45) o vestiário antes da entrevista (serieb.js chama)
       let res = null; try { res = await SB().jogarHoje(); } catch (e) { console.warn('[Metrópole] jogo:', e); }
       try { await api.preto(true, 10); } catch (e) { /* nada */ }
       if (res && res.lesao && M.les) {                                   // (8.0.28) saiu machucado: o departamento médico (o diagnóstico) e o mapa no modo lesionado
@@ -1785,7 +1789,7 @@
         if (res.pagamento) { try { api.somDinheiro(); } catch (e) { /* nada */ } await avisoCard(t(TX.jogoPago, res.pagamento), T(PT.estadio)); }
         return;
       }
-      if (res && M.lazer) { try { await M.lazer.depoisDoJogo(res); } catch (e) { console.warn('[Metrópole] vestiário:', e); } }   // (8.0.18) um colega vem elogiar (às vezes passa o contato)
+      if (res && M.lazer && !res.vestTentou) { try { await M.lazer.depoisDoJogo(res); } catch (e) { console.warn('[Metrópole] vestiário:', e); } }   // (8.0.18) um colega vem elogiar (às vezes passa o contato)
       M.ocupado = false; await abrirMapa();
       if (res && res.pagamento) { try { api.somDinheiro(); } catch (e) { /* nada */ } await avisoCard(t(TX.jogoPago, res.pagamento), T(PT.estadio)); }
     }
@@ -1795,7 +1799,7 @@
     const acao = (fn) => async () => {
       if (M.ocupado) return; M.ocupado = true; const s = S(); s.modo = 'cena'; api.UI().ctl.hidden = true;
       try { await fn(); } catch (e) { console.warn('[Metrópole] ação:', e); }
-      finally { M.ocupado = false; const q = S(); if (q && q.dentro && /^mt/.test(q.dentro.nome) && q.dentro.nome !== 'mtMapa' && q.modo === 'cena') api.liberar(); }
+      finally { M.ocupado = false; const q = S(); if (q && q.dentro && /^mt/.test(q.dentro.nome) && q.dentro.nome !== 'mtMapa' && (q.modo === 'cena' || (q.modo === 'livre' && api.UI().ctl.hidden))) api.liberar(); }   // (8.0.45) a ação que voltou sozinha para 'livre' também recebe o direcional de volta
     };
     function sala(A, cfg) {
       const B = K().obra(A, cfg); B.R.extra = true; B.R.mtAcoes = []; B.R.mtNpcs = [];
@@ -1926,7 +1930,7 @@
         }
         await api.preto(true, 500); dormirAgora();
         if (cb && cb.cob) cb.cob.visible = false;
-        if (J && cb) { J.poseFn = null; J.sentado = false; J.assento = 0; if (J.m && J.m.raiz) J.m.raiz.rotation.z = 0; J.x = antes.x; J.z = antes.z; J.yaw = J.yawAlvo = antes.yaw; s.modo = antes.modo === 'cena' ? 'livre' : antes.modo; }
+        if (J && cb) { J.poseFn = null; J.sentado = false; J.assento = 0; if (J.m && J.m.raiz) J.m.raiz.rotation.z = 0; J.x = antes.x; J.z = antes.z; J.yaw = J.yawAlvo = antes.yaw; s.modo = antes.modo; }   // (8.0.45, defeito visto pelo Herick: "ao dormir em casa não dá para andar") ele voltava para 'livre' aqui, e quem chamou (acao) só devolve o direcional de quem ainda está em 'cena': a tela ficava sem o direcional
         await api.esperar(400); await api.preto(false, 500);
       };
       const lanche = async () => { const d = dd(); d.fome = Math.max(0, (d.fome || 0) - 0.5); d.comeuDia = d.dia; try { api.tickHorario(0.25 / api.H_POR_S); } catch (e) { /* nada */ } await avisoCard(T(TX.comeuCasa)); };
@@ -2606,6 +2610,13 @@
     }
     function tick(dt) {
       const s = S(); if (!s || !s.dados) return; M.t += dt;
+      // (8.0.45, pedido do Herick: "meu bonequinho fica eternamente parado no centro do mapa; ele deveria aparecer onde estivermos") no mapa aberto
+      //   (sem cena de viagem montada), o boneco fica de pé na rua ao lado da quadra onde ele está (mt().onde), de frente para a câmera (na esquina o quadradinho de outro lugar tapava)
+      if (M.mapa && !M.set && s.dentro && s.dentro.nome === 'mtMapa' && s.jog && s.jog.m) {
+        const J = s.jog, k = mt().onde || 'casa', p = M.mapa.pontos.find((q) => q.k === k) || M.mapa.pontos.find((q) => q.k === 'casa');
+        if (p) { const e = p.solto ? 0.9 : 3.25; J.x = p.x + e; J.z = p.z + (p.solto ? e : 1.3); J.y = 0; J.yaw = J.yawAlvo = -Math.PI / 4; J.sentado = false; J.andando = false; J.correndo = false; J.rota = null; J.poseFn = null; J.m.raiz.visible = true; if (J.blob) J.blob.visible = true;
+          if (!M.bonecoEsc) { M.bonecoEsc = J.m.raiz.scale.x || 1; } const dc = Math.hypot(CAM_MAPA.px - J.x, CAM_MAPA.py, CAM_MAPA.pz - J.z); J.m.raiz.scale.setScalar(M.bonecoEsc * Math.max(0.6, Math.min(2.2, 1.35 * dc / 43))); }   // o tamanho acompanha a distância da câmera (longe ele sumia entre os prédios; perto ficava gigante): na tela ele tem sempre a mesma altura; o tamanho de antes volta logo abaixo
+      } else if (M.bonecoEsc && s.jog && s.jog.m) { s.jog.m.raiz.scale.setScalar(M.bonecoEsc); M.bonecoEsc = 0; }
       for (const a of M.anim) {
         if (a.fn) { a.fn(dt); continue; }                              // (8.0.7) quem se mexe sozinho (bandeiras, flashes, papel picado)
         if (a.cap) {                                                    // o capacete entra na cabeça depois que o boneco assentou (dois quadros)

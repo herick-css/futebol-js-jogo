@@ -3163,6 +3163,9 @@
       let cidadeAMostra = false;                                         // (8.0.17) a cena do técnico só tira a cidade da tela se ela voltou aqui
       if (r && (momento === 'depois' || copaGanha)) try {
         api.voltarDaPartida(); cidadeAMostra = true;
+        // (8.0.45, pedido do Herick) a conversa do VESTIÁRIO (o colega que elogia e às vezes passa o contato) vem ANTES da entrevista: ele sai do campo,
+        //   passa no vestiário e só depois encontra a imprensa. Quem monta a cena é a cidade grande (metropole.js registra em definirVestiario).
+        if (ganchoVestiario && !copaGanha) { try { await ganchoVestiario(res); } catch (e) { console.warn('[Brasileirão] vestiário antes da imprensa:', e); } try { await api.preto(true, 10); } catch (e) { /* nada */ } }
         if (copaGanha) await coletivaImprensa({ copa: copaGanha });
         else {
           const cx = ctxImprensa(pv, jn, 'depois', { nos: res.nos, eles: res.eles, venceu: res.venceu, empate: res.empate, gols: res.gols, nota: res.nota, expulso: res.expulso,
@@ -3966,6 +3969,7 @@
         ferias: ok && janelaDe(hoje()) === 'fim' && T0.j1 > hoje(), contrato: P.contrato || null, fila: M.filaMsg.length, gols: (P.est && P.est.g) | 0, jogos: (P.est && P.est.j) | 0, ocupado: !!(M.cena || M.lendo), cidadeK: P.clube ? (MUg ? MUg.chaveCidade(P.clube) : 'clube|' + P.clube) : '',
         fora: !!(ok && T0 && T0.pais && T0.pais !== 'BR'), pais: (T0 && T0.pais) || 'BR', liga: ok && T0 ? (MUg ? MUg.nomeLiga(T0.pais || 'BR', T0.divNosso) : T(T0.divNosso === 'A' ? 'Brasileirão A' : 'Brasileirão B')) : '' };   // (8.0.29) fora: mora na cidade grande em qualquer divisão
     }
+    let ganchoVestiario = null;   // (8.0.45) a cena do vestiário da cidade grande, chamada antes da entrevista do pós-jogo
     async function jogarHoje() {
       const pv = proximaVaga(), d = dados(); if (!pv || pv.v.dia !== d.dia || M.cena || foraDoJogo(d.dia | 0)) return null;
       M.cena = true; const trava = travar(); let res = null;
@@ -4049,7 +4053,7 @@
       popFa: (sinal) => { if (!contratado()) return; const P = pro(); popularidade.somar(P.clube, Math.round((sinal > 0 ? 1 : -1) * POP_REGRAS.autografo * popularidade.escala(P.clube) * 100) / 100, sinal > 0 ? 'fã na cidade com carinho' : 'fã na cidade dispensado'); },
       // (8.0.42) uma entrevista fora do calendário, com perguntas próprias de outro módulo (o cassinoMetro.js: dirigir bêbado, a batida)
       entrevistaExtra: async (sits, ids, cenario) => { if (!contratado()) return null; const mod = await Fases.carregar('imprensa'); if (!mod || !mod.addSits) return null; mod.addSits(sits); const P = pro(), ctx = Object.assign(ctxImprensa({ v: { h: 11, comp: 'liga', r: 0 } }, { c: P.clube, f: P.clube }, 'convite', null), { forcarCenario: cenario || 'zonaMista', forcarSit: ids }); const r = await cenaImprensa(ctx); if (r) aplicarImprensa(r, ctx, 'e', false); return r; },
-      info: infoMetro, mundo: () => MUg, chaveCidade: (k) => (MUg ? MUg.chaveCidade(k) : 'clube|' + k), tv: tvApi,   /* (8.0.29) o registro das cidades para a mudança */ jogarHoje, chegadaHoje, devCarreira, devFestaMundo: (o) => partidaSelecao(Object.assign({ nosso: 'sel_bra', adv: 'sel_arg', casa: true, modelo: '', h: 20, comp: T('Copa do Mundo'), fase: T('Final'), mata: true, final: true, fogos: true, mundial: true, devFesta: true }, o || {})), subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
+      info: infoMetro, mundo: () => MUg, chaveCidade: (k) => (MUg ? MUg.chaveCidade(k) : 'clube|' + k), tv: tvApi,   /* (8.0.29) o registro das cidades para a mudança */ jogarHoje, chegadaHoje, definirVestiario: (fn) => { ganchoVestiario = typeof fn === 'function' ? fn : null; }, devCarreira, devFestaMundo: (o) => partidaSelecao(Object.assign({ nosso: 'sel_bra', adv: 'sel_arg', casa: true, modelo: '', h: 20, comp: T('Copa do Mundo'), fase: T('Final'), mata: true, final: true, fogos: true, mundial: true, devFesta: true }, o || {})), subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
     // (8.0.29) O MUNDO (mundo.js, baixado antes pelo cidade.js): as ligas de fora, as continentais e o registro das cidades
     try {
       if (window.MundoFJS) MUg = window.MundoFJS.criar({ TIME_DE, LISTA: { ES: TIMES_ES, EN: TIMES_EN, FR: TIMES_FR, DE: TIMES_DE, IT: TIMES_IT, AR: TIMES_AR, CL: TIMES_CL, BO: TIMES_BO, CO: TIMES_CO }, divPadrao,

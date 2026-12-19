@@ -692,7 +692,7 @@
   function situacoes(ctx) {
     const L = [], add = (id, v) => { if (SIT_DE(id) && !L.some((x) => x.id === id)) L.push({ id, v: v || {} }); };
     const r = ctx.res || {};
-    if (ctx.polemica && ctx.quando !== 'coletiva') add('polemica', { 6: { pol: ctx.polemica } });
+    if (polOk(ctx.polemica) && ctx.quando !== 'coletiva') add('polemica', { 6: { pol: ctx.polemica } });   // (8.0.45) só com a frase em mãos (polOk)
     if (ctx.quando === 'antes') {
       if (ctx.final) add('final');
       if (ctx.decisao) add('decisao');
@@ -743,7 +743,7 @@
       if ((t.g | 0) >= 5 || (t.notaMedia || 0) >= 7) add('colBoa', { 3: t.g | 0 }); else if ((t.j | 0) >= 5) add('colRuim');
       if ((t.popGanho || 0) >= 5) add('colTorcida');
       if (t.pos) add('colPosicao', { 3: t.pos });
-      if (ctx.polemica) add('polemica', { 6: { pol: ctx.polemica } });
+      if (polOk(ctx.polemica)) add('polemica', { 6: { pol: ctx.polemica } });   // (8.0.45) só com a frase em mãos (polOk)
     }
     return L;
   }
@@ -1633,7 +1633,8 @@
       const camJ = { px: mx - ux * 0.7 + px * lado * 2.6, py: 1.62 + yb, pz: mz - uz * 0.7 + pz * lado * 2.6, tx: mx + ux * 0.4, ty: 1.42 + yb, tz: mz + uz * 0.4 };       // a favor de quem responde (o repórter fica de lado)
       await api.esperar(350);
       cam(camRep); A.poseFn = poseMicFala;
-      if (!c.naTV) await api.fala('rep', fx(ABRE[rep.estilo][Math.floor(Math.random() * 2)], {}, rep));
+      const sit0 = perguntas[0] && SIT_DE(perguntas[0].id);
+      if (!c.naTV && !(sit0 && sit0.rea)) await api.fala('rep', fx(ABRE[rep.estilo][Math.floor(Math.random() * 2)], {}, rep));   // (8.0.45) pergunta de escândalo (sit.rea) vai direto ao assunto: a abertura do jeito do repórter ("os números não mentem") não combina
       for (const q of perguntas) {
         const sit = SIT_DE(q.id); if (!sit) continue;
         cam(camRep); A.poseFn = poseMicFala;
@@ -1646,7 +1647,8 @@
         await api.fala('jog', ops[k]);
         out.respostas.push({ sit: q.id, estilo: ESTILOS[est], i: est, txt: ops[k], v: q.v });
         const ultima = q === perguntas[perguntas.length - 1], pol = est >= 2;
-        if (pol || ultima) {                                                    // no meio: só reage à polêmica (sem se despedir); no fim: a reação do estilo, que fecha
+        if (sit.rea && sit.rea[est]) { cam(camRep); A.poseFn = poseMicFala; await api.fala('rep', fx(sit.rea[est], q.v, rep)); }   // (8.0.45, pedido do Herick) a situação tem a reação dela para cada resposta: o repórter responde ao que foi dito
+        else if (pol || ultima) {                                               // no meio: só reage à polêmica (sem se despedir); no fim: a reação do estilo, que fecha
           cam(camRep); A.poseFn = poseMicFala;
           await api.fala('rep', ultima ? fx(REAGE[rep.estilo][pol ? 1 : 0], {}, rep) : fx(MEIO[rep.estilo], {}, rep));
         }
@@ -1751,6 +1753,9 @@
   }
 
   // (8.0.25) as perguntas que moram em outro arquivo (a coletiva de apresentação: apresentacao.js) entram aqui uma vez
+  // (8.0.45, defeito visto pelo Herick: 'Na última entrevista, você disse: ""') a pergunta da polêmica só existe quando a frase guardada ainda pode ser
+  //   lida: a resposta de uma entrevista especial (o escândalo do cassino) mora noutro arquivo, que pode não ter sido carregado nesta sessão
+  function polOk(p) { if (!p) return false; const z = SIT_DE(p.sit); return !!(z && z.r && z.r[p.i]); }
   function addSits(L) { for (const x of L || []) if (x && x.id && !SIT_DE(x.id)) SIT.push(x); }
   const MOD = { id: 'imprensa', nome: 'A imprensa', nucleoMinimo: '7.5.9', iniciar() {}, cena, addSits,
     CENARIOS, EMISSORAS, REPORTERES, PROGRAMAS, SIT, ESTILOS, TIPO_GOL, TEC, situacoes, escolherPerguntas, resolverCenario, iconeEmi, crachaEmi,

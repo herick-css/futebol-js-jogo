@@ -194,7 +194,14 @@
     // ================================================================ O ATLAS (todos os quadros, pôsteres, etiquetas e tapetes da casa numa textura só)
     //   o = { x, y, z, w, h (metros), ry (0: olha para +z), plano: 'v' (na parede) | 'h' (deitado, olha para cima), ppm, d(g, w, h) }
     const FONTE = (px) => 'bold ' + px + "px Silkscreen, 'Courier New', monospace";
-    function texto(g, s, x, y, px, cor, al) { g.font = FONTE(px); g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillStyle = cor; g.fillText(s, x, y); }
+    // (8.0.45, pedido do Herick: "verifique se tem placas com nomes cortados e deixe que tudo fique visível") o texto de uma placa nunca passa
+    //   da borda do desenho dela: se não cabe no tamanho pedido, a letra diminui até caber (a conta é feita uma vez, quando a placa é pintada)
+    function texto(g, s, x, y, px, cor, al) {
+      g.font = FONTE(px); g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillStyle = cor;
+      const W = g.canvas ? g.canvas.width : 0;
+      if (W && x >= 0 && x <= W) { const cabe = Math.max(4, (al === 'left' ? W - x : al === 'right' ? x : 2 * Math.min(x, W - x)) - 2); let w = g.measureText(s).width; while (w > cabe && px > 3) { px = Math.max(3, px > 12 ? Math.floor(px * cabe / w) : px - 1); g.font = FONTE(px); w = g.measureText(s).width; } }
+      g.fillText(s, x, y);
+    }
     function fecharAtlas(B) {
       const L = B.atlas; if (!L.length) return;
       for (const o of L) { o.pw = Math.max(4, Math.round(o.w * (o.ppm || 48))); o.ph = Math.max(4, Math.round(o.h * (o.ppm || 48))); }

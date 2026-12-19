@@ -386,7 +386,7 @@
   function criar(C) {
     const api = C.api, S = api.S, dd = C.dd, T = C.T, t = C.t, M = { ocup: false, R: null, vest: null, sel: null, zap: null };
     const fem = () => typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F';
-    const nomeJog = () => (typeof PERSONAGEM !== 'undefined' && (PERSONAGEM.apelido || PERSONAGEM.nome)) || T(TX.voce);
+    const nomeJog = () => { let n = ''; try { n = api.nomeJog ? api.nomeJog() : ''; } catch (e) { n = ''; } return n || (typeof PERSONAGEM !== 'undefined' && (PERSONAGEM.apelido || PERSONAGEM.nome)) || T(TX.voce); };   // (8.0.45) o nome vem da cidade, como no resto do jogo (o colega do vestiário chamava o jogador de "Eu")
     const fmt = (s, ...a) => { let o = String(s); if (o.indexOf('|') >= 0) { const q = o.split('|'); o = fem() ? (q[1] || q[0]) : q[0]; } a.forEach((v, i) => { o = o.split('{' + i + '}').join(String(v)); }); return o; };
     const tt = (k, ...a) => fmt(T(k), ...a);
     const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -1038,7 +1038,7 @@
       await api.andar(col, [[0.45, -0.5]], 1.1);
       C.legenda(''); olhar(col, eu); olhar(eu, col); await esperar(300);
       // ele fala (por cima do ombro do jogador)
-      api.camCena({ px: 0.1, py: 1.55, pz: -2.3, tx: 0.45, ty: 1.42, tz: -0.5 });   // ele quase de frente (a câmera entre o banco e os armários)
+      api.camCena({ px: -1.55, py: 1.6, pz: 1.1, tx: 0.35, ty: 1.02, tz: -0.75 });   // (8.0.45, defeito visto pelo Herick) a câmera ficava a 85 cm, atrás da cabeça do jogador (o cabelo tapava a tela): agora vem da frente, de lado, com os dois no quadro acima da caixa de fala
       const LV = VEST[Vs.mot].filter((k) => (Vs.adv || k.indexOf('{1}') < 0) && (Vs.venceu || k.indexOf('Ganhar') < 0));   // (sem o adversário: as que não usam o nome; sem vitória: nada de "ganhar do...")
       await api.fala('lzCol', fmt(T(pk(LV.length ? LV : VEST[Vs.mot])), nome, Vs.adv));
       // o jogador responde (de frente para ele)
