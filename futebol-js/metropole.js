@@ -8,6 +8,9 @@
      ônibus, no estádio (SB().viagemJogo marca; as perguntas AERO são do imprensa.js).
      Depois, o diaDeJogo de sempre. SAIR DO CLUBE: o cartão do CT tem "Pedir para sair do clube" (SB().saida.pedir) e o mapa roda a
      conversa que o técnico marcou (SB().saida.pendente / chamada: o empréstimo, a renovação recusada). Nada novo é salvo aqui.
+   (8.0.47, pedido do Herick) A BARRA COMPACTA MAIS LIMPA: a hora, a popularidade e o dinheiro viram ícones brancos em pixel art (ICONES_HUD; tocar abre a caixa
+     por uns segundos; na fama, o 2º toque abre o cartão). Na caixa do lugar vai o ESCUDO do clube (SB().escudo) e a bandeira do país
+     fica pequena ao lado do nome; a bandeira grande só nos dias de seleção (naSelecao: convocado, dentro da janela).
    (8.0.45) CORREÇÕES: dormir em casa devolve o direcional (a ação voltava sozinha para 'livre' e ninguém mostrava o direcional de novo); no
      mapa aberto o boneco fica na rua ao lado da quadra onde ele está (mt().onde), do mesmo tamanho na tela a qualquer distância; a conversa
      do vestiário roda ANTES da entrevista do pós-jogo (SB().definirVestiario: o serieb.js chama o gancho antes da imprensa).
@@ -403,7 +406,10 @@
         + '#mtHud{position:fixed;inset:0;z-index:12;pointer-events:none;font:600 12px/1.25 var(--font-body,sans-serif);color:#f4f4ec}#mtHud>*{pointer-events:auto}#mtHud svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#mtHud svg line{stroke:#f2c230;stroke-width:2}#mtHud svg line.s{stroke:#0c1420;stroke-width:4}#mtHud svg circle{fill:#f2c230;stroke:#0c1420;stroke-width:1.5}'
         + '#mtHud .topo{position:absolute;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));top:calc(6px + env(safe-area-inset-top,0px));display:flex;gap:6px;align-items:stretch;pointer-events:none}'
         + '#mtHud .cx{background:rgba(16,26,40,.92);border:2px solid #3c5a7c;padding:5px 9px;display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;box-sizing:border-box}#mtHud .cx b{font:700 12px/1.2 var(--font-display,monospace);letter-spacing:.04em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-        + '#mtHud .cx span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d8dee6}#mtHud .cx>div{min-width:0}#mtHud .local{flex:0 1 520px;min-width:120px}#mtHud .vao{flex:1 1 0;min-width:0}#mtHud .local canvas{width:36px;height:24px;image-rendering:pixelated;border:1px solid #0c1420;flex:none}'
+        + '#mtHud .cx span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d8dee6}#mtHud .cx>div{min-width:0}#mtHud .local{flex:0 1 520px;min-width:120px}#mtHud .vao{flex:1 1 0;min-width:0}#mtHud .local canvas.esc{width:30px;height:30px;image-rendering:pixelated;flex:none}#mtHud .lg canvas{display:inline-block;width:15px;height:10px;image-rendering:pixelated;border:1px solid #0c1420;margin-left:6px;vertical-align:-1px}'
+        // (8.0.47, pedido do Herick) a barra compacta mais limpa: a hora, a popularidade e o dinheiro viram um ÍCONE branco em pixel art (como os dos pontos do mapa); tocar abre a caixa por uns segundos
+        + '#mtHud .cx .ic{display:none;width:22px;height:22px;flex:none;background:center/contain no-repeat;image-rendering:pixelated}#mtHud.cmp .rel .ic,#mtHud.cmp .din .ic,#mtHud.cmp .fm .ic{display:block}'
+        + '#mtHud.cmp .rel:not(.abre)>div,#mtHud.cmp .din:not(.abre)>div,#mtHud.cmp .fm:not(.abre)>div{display:none}#mtHud.cmp .rel:not(.abre),#mtHud.cmp .din:not(.abre),#mtHud.cmp .fm:not(.abre){min-width:44px;padding:5px;justify-content:center}'
         + '#mtHud .tr{flex:none}#mtHud .rel{flex:none;text-align:right}#mtHud .din{flex:none}#mtHud .din b{color:#8fe04a}#mtHud .pat{flex:none;padding:5px 7px}#mtHud .pat>div{display:none}@media (min-width:1000px){#mtHud .pat>div{display:block}}#mtHud .pat canvas{width:28px;height:28px;image-rendering:pixelated}'
         + '#mtHud .base{position:absolute;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end;justify-content:space-between;pointer-events:none}'
         + '#mtHud .agenda{background:rgba(16,26,40,.92);border:2px solid #3c5a7c;padding:6px 9px;flex:0 1 auto;min-width:0;max-width:min(64%,720px);pointer-events:auto;box-sizing:border-box}#mtHud .hoje .vg{display:none;white-space:nowrap}#mtHud .ck.perd{text-decoration:line-through;color:#9aa6b4}#mtHud .agenda .jg{font-weight:700}#mtHud .hoje{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:4px;color:#d8dee6}#mtHud .hoje i{font-style:normal;font-weight:700;color:#f2c230}'
@@ -459,13 +465,14 @@
     function montarHud() {
       css(); desmontarHud();
       const el = document.createElement('div'); el.id = 'mtHud';
-      el.innerHTML = '<div class="pega"></div><div class="topo"><div class="cx local"><canvas width="24" height="16"></canvas><div><b class="lg"></b><span class="cl"></span></div></div><div class="vao"></div><div class="cx pat" hidden><canvas width="32" height="32"></canvas><div><b class="ptn"></b><span class="ptt"></span></div></div><div class="cx rel"><div><b class="hr"></b><span class="dt"></span></div></div><div class="cx din"><div><b class="fk"></b><b class="fkc"></b><span class="id"></span></div></div></div>'
+      el.innerHTML = '<div class="pega"></div><div class="topo"><div class="cx local"><canvas class="esc" width="32" height="32"></canvas><div><b class="lg"></b><span class="cl"></span></div></div><div class="vao"></div><div class="cx pat" hidden><canvas width="32" height="32"></canvas><div><b class="ptn"></b><span class="ptt"></span></div></div><div class="cx rel"><i class="ic"></i><div><b class="hr"></b><span class="dt"></span></div></div><div class="cx din"><i class="ic"></i><div><b class="fk"></b><b class="fkc"></b><span class="id"></span></div></div></div>'
         + '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><div class="agenda"><b class="agc"></b><div class="jg"></div><div class="hoje"><i></i><span class="ck c1"></span><span class="ck c2"></span><span class="ck c3"></span></div></div><div class="avs"><button type="button" class="pj" hidden></button><button type="button" class="av"></button></div></div>';
       el.querySelector('.av').onclick = (e) => { if (M.ocupado || abrirItem(e.currentTarget)) return; if (M.les && M.les.ativa()) { lesAcao(() => M.les.pularSemana()); return; } avancarDia(); };   // (8.0.28) lesionado: pula a semana   // (8.0.26) compacta: o 1º toque abre, o 2º faz
       el.querySelector('.pj').onclick = (e) => { if (M.ocupado || abrirItem(e.currentTarget)) return; if (M.les && M.les.ativa()) { lesAcao(() => M.les.anuncioMes()); return; } irParaJogo(); };   // (8.0.28) lesionado: o anúncio do mês   // (8.0.6)
       for (const sel of ['.local', '.rel', '.din', '.agenda']) el.querySelector(sel).onclick = (e) => { if (M.ocupado) return; const it = e.currentTarget; if (it.classList.contains('abre')) fecharItem(it); else abrirItem(it, true); };
       el.querySelector('.pat').onclick = () => { if (!M.ocupado) cartaoPatro(); };   // (8.0.26) o patrocínio: as informações e o cancelamento
-      raiz().appendChild(el); M.hud = el; M.rotulos = [];
+      el.querySelector('.rel .ic').style.backgroundImage = 'url(' + iconeHud('hora') + ')'; el.querySelector('.din .ic').style.backgroundImage = 'url(' + iconeHud('din') + ')';   // (8.0.47) os ícones da barra compacta
+      raiz().appendChild(el); M.hud = el; M.rotulos = []; M.hudEscK = '';
       if (M.fama) { try { M.fama.hud(el); } catch (e) { console.warn('[Metrópole] marcador da fama:', e); } }   // (8.0.46) a popularidade, a tendência e os seguidores na barra do mapa (famaMetro.js)
       for (const p of M.mapa.pontos) {                                  // um quadradinho por lugar: o primeiro toque abre (mostra o nome), o segundo vai
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pt'; b.innerHTML = '<i></i><span></span><small></small><em></em>'; b.firstChild.style.backgroundImage = 'url(' + iconePonto(p.k) + ')';
@@ -499,6 +506,7 @@
       try { api.som(); } catch (e) { /* sem som */ }
       it.classList.add('abre'); clearTimeout(it._t); it._t = setTimeout(() => fecharItem(it), SEG_ITEM); textosBotoes(); M.rotChave = ''; posicionarRotulos(); return true;
     }
+    M.abrirItem = abrirItem;   // (8.0.47) a caixa da fama (famaMetro.js) abre do mesmo jeito: o 1º toque mostra, o 2º abre o cartão
     function fecharItem(it) { clearTimeout(it._t); it.classList.remove('abre'); textosBotoes(); M.rotChave = ''; posicionarRotulos(); }
     function barraDoDia() { const el = M.hud, d = dd(); if (!el) return; if (M.hudDia === d.dia) { if (!el.classList.contains('cmp') && !M.tCmp) compactar(true); return; } M.hudDia = d.dia; compactar(false); clearTimeout(M.tCmp); M.tCmp = setTimeout(() => { M.tCmp = 0; compactar(true); }, SEG_DIA); }
     // ---- (8.0.26) O PATROCÍNIO: tocar no logo mostra o contrato e deixa cancelar pagando a multa
@@ -529,6 +537,15 @@
       cassino: ['.#######.', '.#.###.#.', '.#######.', '.###.###.', '.#######.', '.#.###.#.', '.#######.'],   // (8.0.42) o dado (cinco pontos)
       boliche: ['...##....', '..####...', '...##....', '..####...', '.######..', '.######..', '..####...'],
       vila: ['.#######.', '.#.#.#.#.', '.#######.', '.#######.', '.#######.', '.##...##.', '.........'], hosp: ['...###...', '...###...', '#########', '#########', '#########', '...###...', '...###...'], lazer: ['..#####..', '.##.#.##.', '##.###.##', '#.#####.#', '##.###.##', '.##.#.##.', '..#####..'], onibus: ['....#....', '...##....', '..#######', '.########', '..#######', '...##....', '....#....'], pesca: ['.....#...', '....##...', '...#.#...', '..#..#...', '.#####..#', '..###..#.', '...#####.'] };
+    // (8.0.47, pedido do Herick) os ícones das caixas da barra compacta (11 x 11, só branco): o relógio, a moeda e a estrela da popularidade
+    const ICONES_HUD = {
+      hora: ['...#####...', '..#.....#..', '.#...#...#.', '#....#....#', '#....#....#', '#....###..#', '#.........#', '#.........#', '.#.......#.', '..#.....#..', '...#####...'],
+      din: ['...#####...', '..#.....#..', '.#...#...#.', '#...####..#', '#..#.#....#', '#...###...#', '#....#.#..#', '#..####...#', '.#...#...#.', '..#.....#..', '...#####...'],
+      pop: ['.....#.....', '....###....', '....###....', '###########', '.#########.', '..#######..', '..#######..', '.####.####.', '.###...###.', '##.......##', '...........'],
+    };
+    function iconeHud(k) { const c = document.createElement('canvas'); c.width = c.height = 11; const g = c.getContext('2d'), L = ICONES_HUD[k] || ICONES_HUD.hora; g.fillStyle = '#f4f4ec'; L.forEach((l, y) => { for (let x = 0; x < 11; x++) if (l[x] === '#') g.fillRect(x, y, 1, 1); }); return c.toDataURL(); }
+    // (8.0.47) convocado e dentro da janela da seleção (os dias dos jogos dela)? É quando a bandeira do país toma o lugar do escudo do clube
+    function naSelecao() { try { const s = SB() && SB().selecao ? SB().selecao() : null; if (!s) return false; const h = dd().dia | 0; for (const Wn of s.janelasPerto()) { const x = s.st(Wn); if (x && x.conv && h >= Wn.ini && h <= Wn.fim) return true; } } catch (e) { /* sem a seleção */ } return false; }
     function iconePonto(k) { const c = document.createElement('canvas'); c.width = c.height = 9; const g = c.getContext('2d'), L = ICONES[k === 'lazer' ? 'boliche' : k] || ICONES.casa; g.fillStyle = '#f4f4ec'; L.forEach((l, y) => { for (let x = 0; x < 9; x++) if (l[x] === '#') g.fillRect(x, y + 1, 1, 1); }); return c.toDataURL(); }
     // o zoom (1 = a ilha inteira; até 3,2) e o arrasto (a ilha nunca sai da tela)
     function zoomMapa(z) { M.zoom = clamp(z, 1, 3.2); arrastarMapa(0, 0); }
@@ -545,7 +562,17 @@
     function pintarHud(tudo) {
       const el = M.hud; if (!el) return; const d = dd(), I = info(), m = mt(); if (!I || !I.time) return;
       const q = (s) => el.querySelector(s);
-      if (tudo) { const g = q('.local canvas').getContext('2d'); bandeira(g, (I.lugar && I.lugar.pais) || 'BR', 24, 16); q('.lg').textContent = lugarTxt(I); q('.cl').textContent = I.time.nome + ' · ' + (I.liga || T('Brasileirão A')); }   // (8.0.29) a liga de fora pelo nome
+      // (8.0.47, pedido do Herick) na caixa do lugar vai o ESCUDO do clube; a bandeira do país fica pequenininha ao lado do nome do país.
+      //   A bandeira grande só aparece nos dias de seleção (convocado, dentro da janela): aí é a do Brasil, a seleção dele.
+      const sel = naSelecao(), pais = (I.lugar && I.lugar.pais) || 'BR', escK = (sel ? 'sel' : I.k) + '|' + pais;
+      if (tudo || M.hudEscK !== escK) {
+        M.hudEscK = escK; const cv = q('.local canvas.esc'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 32, 32);
+        const fl = (p) => { const c = document.createElement('canvas'); c.width = 24; c.height = 16; bandeira(c.getContext('2d'), p, 24, 16); return c; };
+        let esc = null; if (!sel) { try { esc = SB().escudo ? SB().escudo(I.k) : null; } catch (e) { esc = null; } }
+        if (esc) g.drawImage(esc, 0, 0, 32, 32); else { g.fillStyle = '#0c1420'; g.fillRect(0, 5, 32, 22); g.drawImage(fl(sel ? 'BR' : pais), 0, 0, 24, 16, 1, 6, 30, 20); }
+        const lg = q('.lg'); lg.textContent = lugarTxt(I); const mini = fl(pais); mini.setAttribute('aria-hidden', 'true'); lg.appendChild(mini);
+        q('.cl').textContent = I.time.nome + ' · ' + (I.liga || T('Brasileirão A'));   // (8.0.29) a liga de fora pelo nome
+      }
       if (M.fama) { try { M.fama.pintar(); } catch (e) { /* nada */ } }   // (8.0.46)
       q('.hr').textContent = hh(d.hora); q('.dt').textContent = typeof Calendario !== 'undefined' ? Calendario.longo(d) : String(d.dia);
       { const ck = (sel, ok, txt) => { const e = q(sel); e.className = 'ck ' + sel.slice(1) + (ok ? ' ok' : ''); e.textContent = txt; e.setAttribute('aria-label', txt + ': ' + T(ok ? TX.hFeito : TX.hFalta)); }; q('.hoje i').textContent = T(TX.hHoje); ck('.c1', m.treinoDia === d.dia, T(TX.hTreino)); ck('.c2', d.comeuSaudavelDia === d.dia, T(TX.hComida)); ck('.c3', false, t(TX.hSono, hh(H_FECHA))); if (d.hora > H_FECHA || d.hora < 5) q('.c3').className = 'ck c3 perd'; }
@@ -2811,7 +2838,7 @@
     try { Fases.carregar('lazerMetro').then((lm) => { if (lm && lm.criar) { M.lazer = lm.criar({ api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, receber, hh, sala, pronto, pxl, PISO, K, fechar, irPara, acao, emPe, sentarEm, semDe, raiz, avisoTV, poseNada, esconderJog, legenda, abrirMapa, pagar, semGrana, desmontarHud, fundoCena });   /* (8.0.21) desmontarHud e fundoCena: o basquete */ M.rotChave = ''; if (M.mapa) pintarHud(); } }, (e) => console.warn('[Metrópole] lazerMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lazerMetro.js:', e); }
     try { Fases.carregar('lesaoMetro').then((lm) => { if (lm && lm.criar) { M.les = lm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, hh, SB, sala, pronto, pxl, PISO, K, fechar, sentarEm, emPe, esconderJog, legenda, abrirMapa, desmontarHud, diaCerto, pintarHud, semDe, Fases }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] lesaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lesaoMetro.js:', e); }   // (8.0.28) a lesão e a fisioterapia
     // (8.0.29) as férias (feriasMetro.js): o cartão de quando as férias começam, as viagens com as cutscenes (feriasCenas.js e feriasPontos.js)
-    try { Fases.carregar('famaMetro').then((fm) => { if (fm && fm.criar) { M.fama = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, passar, hh }); if (M.hud) { M.fama.hud(M.hud); } } }, (e) => console.warn('[Metrópole] famaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] famaMetro.js:', e); }   // (8.0.46) a fama: o marcador do mapa e as campanhas
+    try { Fases.carregar('famaMetro').then((fm) => { if (fm && fm.criar) { M.fama = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, passar, hh, iconeHud }); if (M.hud) { M.fama.hud(M.hud); } } }, (e) => console.warn('[Metrópole] famaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] famaMetro.js:', e); }   // (8.0.46) a fama: o marcador do mapa e as campanhas
     try { Fases.carregar('feriasMetro').then((fm) => { if (fm && fm.criar) { M.fer = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, legenda, abrirMapa, fechar, desmontarHud, diaCerto, pintarHud, parCasa, criarPar, apPar, hh, semDe }); if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] feriasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] feriasMetro.js:', e); }
     try { Fases.carregar('selecaoMetro').then((sm) => { if (sm && sm.criar) { M.sel = sm.criar({ api, M, T, t, dd, mt, card, avisoCard, SB, parCasa, hh, semDe, abrirMapa, fechar, legenda }); if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] selecaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] selecaoMetro.js:', e); }   // (8.0.33) a seleção (os cartões e a cena da convocação)
     try { Fases.carregar('estiloMetro').then((em) => { if (em && em.criar) M.estilo = em.criar({ api, M, T, t, dd, mt, card, pagar, gravar, raiz, info, NORTE, SUL, LESTE, OESTE, parCasa, SB }); }, (e) => console.warn('[Metrópole] estiloMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] estiloMetro.js:', e); }   // (8.0.32) o estúdio de tatuagem e a loja de acessórios
