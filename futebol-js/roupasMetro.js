@@ -265,6 +265,9 @@
     const livreEm = (i, j) => { const N = L.nav; return i >= 0 && j >= 0 && i < N.nx && j < N.nz && N.livre[j * N.nx + i] === 1; };
     function maisPerto(i, j) { if (livreEm(i, j)) return [i, j]; for (let r = 1; r < 9; r++) { let m = null, bd = 1e9; for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r || !livreEm(i + di, j + dj)) continue; const d = di * di + dj * dj; if (d < bd) { bd = d; m = [i + di, j + dj]; } } if (m) return m; } return null; }
     function vista(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.1); for (let k = 1; k < n; k++) { const u = k / n, [i, j] = celDe(ax + (bx - ax) * u, az + (bz - az) * u); if (!livreEm(i, j)) return false; } return true; }
+    // (8.0.44, pedido do Herick) NINGUÉM PASSA DO PONTO E VOLTA: o caminho da grade acaba na célula livre mais perto do destino, que às vezes fica
+    //   do outro lado dele (o garçom passava da mesa e voltava). Se o trecho final dá meia-volta em menos de 0,7 m, o ponto da grade sai.
+    const semVaivem = (pts, x0, z0) => { for (let i = pts.length - 2; i >= 0; i--) { const a = i ? pts[i - 1] : { x: x0, z: z0 }, b = pts[i], c = pts[i + 1], v1x = b.x - a.x, v1z = b.z - a.z, v2x = c.x - b.x, v2z = c.z - b.z; if (Math.hypot(v2x, v2z) < 0.7 && v1x * v2x + v1z * v2z < 0) pts.splice(i, 1); } return pts; };
     function caminho(x0, z0, x1, z1) {
       const N = L.nav; if (!N) return [{ x: x1, z: z1 }]; const a = maisPerto(...celDe(x0, z0)), b = maisPerto(...celDe(x1, z1)); if (!a || !b) return null;
       const fim = { x: N.x0 + b[0] * CEL, z: N.z0 + b[1] * CEL }; if (vista(x0, z0, fim.x, fim.z)) return [fim];
@@ -282,16 +285,20 @@
     }
     // anda até (x, z) pelo A*, com o ponto exato no fim (o assento, o espelho)
     //   (se não chegar a tempo, encostado num móvel, chega de vez: a cena nunca fica presa)
-    const ir = (A, x, z, vel) => {
-      const r = caminho(A.x, A.z, x, z) || [], pts = r.map((p) => [p.x, p.z]); pts.push([x, z]); let d = 0, ax = A.x, az = A.z; for (const q of pts) { d += Math.hypot(q[0] - ax, q[1] - az); ax = q[0]; az = q[1]; }
+    const ir = (A, x, z, vel, vale) => {   // (8.0.44) vale(): a viagem ainda é esta? (quem mudou de destino no caminho não é encaixado no ponto antigo)
+      const r = semVaivem((caminho(A.x, A.z, x, z) || []).concat([{ x, z }]), A.x, A.z), pts = r.map((p) => [p.x, p.z]);   // (8.0.44) sem o vai e volta no fim
+       let d = 0, ax = A.x, az = A.z; for (const q of pts) { d += Math.hypot(q[0] - ax, q[1] - az); ax = q[0]; az = q[1]; }
       const v = vel || 1.6, lim = new Promise((ok) => setTimeout(ok, (d / v) * 1600 + 1500));
-      return Promise.race([api.andar(A, pts, v), lim]).then(() => { if (Math.hypot(A.x - x, A.z - z) > 0.05) { A.x = x; A.z = z; } A.rota = null; A.rotaRes = null; A.andando = false; });
+      return Promise.race([api.andar(A, pts, v), lim]).then(() => { if (vale && !vale()) return; if (Math.hypot(A.x - x, A.z - z) > 0.05) { A.x = x; A.z = z; } A.rota = null; A.rotaRes = null; A.andando = false; });
     };
 
     // ---------------------------------------------------------------- OS CLIENTES (como os da lojinha do píer, com A*)
-    const lotacao = () => { const h = C.dd().hora; return h >= 8 && h < 20 ? 3 : h >= 6 && h < 22 ? 2 : 1; };
+    const lotacao = () => { const h = C.dd().hora; if (L.rm && L.rm.lot) return L.rm.lot(h); return h >= 8 && h < 20 ? 3 : h >= 6 && h < 22 ? 2 : 1; };   // (8.0.44) o lugar pode dizer a lotação dele (rm.lot: o cassino enche à noite)
+    // (8.0.44) o assento do ponto (o da sala que fica no mesmo lugar): quem senta marca, para o jogador não sentar em cima; ocupado pelo jogador, o ponto não serve
+    const assentoDe = (P) => { const As = S().assentos; if (!P || !P.senta || !L.R || !As) return null; if (P._as === undefined) P._as = As.find((a) => Math.hypot(a.x - P.x, a.z - P.z) < 0.2) || null; return P._as; };
+    const soltarAs = (c) => { if (c.as) { if (c.as.ocupado === c.A) c.as.ocupado = null; c.as = null; } };
     const reservado = (k) => L.sessao && (L.rm.reserva || ['espelho']).includes(k);   // (8.0.32) os pontos perto de onde ele prova (o espelho; no estúdio de tatuagem, o mural e o arquivo)
-    const livresPontos = (sem) => Object.keys(L.rm.pontos).filter((k) => !L.ocup[k] && k !== sem && !reservado(k));
+    const livresPontos = (sem) => Object.keys(L.rm.pontos).filter((k) => { if (L.ocup[k] || k === sem || reservado(k)) return false; const as = assentoDe(L.rm.pontos[k]); return !(as && as.ocupado); });
     function novoCliente(dentro) {
       const rm = L.rm; if (!rm) return; const lv = livresPontos(); if (!lv.length) return;
       const f = Math.random() < 0.5, cs = pick(CORES_CLI), seed = 500 + Math.floor(Math.random() * 400);
@@ -305,33 +312,35 @@
     }
     function parar(c, P) {
       const A = c.A; A.rota = null; A.andando = false; A.yawAlvo = P.yaw != null ? P.yaw : A.yaw;
-      if (P.senta) { A.tipo = 'senta'; A.sentado = true; A.assento = P.senta; A.x = P.x; A.z = P.z; A.yaw = A.yawAlvo; } else { A.tipo = 'senta'; A.sentado = false; }
+      if (P.senta) { A.tipo = 'senta'; A.sentado = true; A.assento = P.senta; A.x = P.x; A.z = P.z; A.yaw = A.yawAlvo; const as = assentoDe(P); if (as && !as.ocupado) { as.ocupado = A; c.as = as; } } else { A.tipo = 'senta'; A.sentado = false; }
       A.tQuieto = 0; c.e = 'olha';
     }
     function irPonto(c, k) {
-      const rm = L.rm, A = c.A; if (c.ponto) L.ocup[c.ponto] = false; c.ponto = k; A.sentado = false; A.tipo = 'cena';
+      const rm = L.rm, A = c.A; if (c.ponto) L.ocup[c.ponto] = false; soltarAs(c); A.poseFn = null; c.ponto = k; A.sentado = false; A.tipo = 'cena';
       if (!k) { c.e = 'sai'; const pts = (caminho(A.x, A.z, rm.porta.x, rm.porta.z) || []).map((p) => [p.x, p.z]); pts.push([rm.porta.x, rm.porta.z + 0.6]); api.andar(A, pts, 1.05).then(() => { c.e = 'fim'; }); return; }
       L.ocup[k] = true; const P = rm.pontos[k]; c.e = 'vai';
-      if (P.senta && Math.hypot(S().jog.x - P.x, S().jog.z - P.z) < 0.7) { L.ocup[k] = false; c.ponto = null; return irPonto(c, null); }   // ele está sentado ali
-      ir(A, P.x, P.z, 1.05).then(() => { if (c.e !== 'vai' || c.ponto !== k) return; parar(c, P); c.t = P.caixa ? rnd(5, 8) : P.senta ? rnd(8, 14) : rnd(3.5, 7); });
+      if (P.senta && (Math.hypot(S().jog.x - P.x, S().jog.z - P.z) < 0.7 || (assentoDe(P) && assentoDe(P).ocupado))) { L.ocup[k] = false; c.ponto = null; return irPonto(c, null); }   // ele está sentado ali
+      ir(A, P.x, P.z, 1.05, () => c.e === 'vai' && c.ponto === k).then(() => { if (c.e !== 'vai' || c.ponto !== k) return; const as = assentoDe(P); if (as && as.ocupado && as.ocupado !== A) { L.ocup[k] = false; c.ponto = null; c.e = 'olha'; c.t = 0.3; A.tipo = 'senta'; A.sentado = false; return; }   // (8.0.44) o jogador sentou ali enquanto ele vinha: escolhe outro canto
+        parar(c, P); c.t = P.caixa ? rnd(5, 8) : P.senta ? rnd(8, 14) : rnd(3.5, 7); });
     }
     function sacola(c) {                                                  // saiu do caixa: a sacola na mão (uma caixinha presa no antebraço)
       try { const geo = sacola.g || (sacola.g = new THREE.BoxGeometry(0.22, 0.26, 0.08)), cor = COR_SACOLA[L.rm.vit] || 0xe86a9a; sacola.m = sacola.m || {}; const mat = sacola.m[cor] || (sacola.m[cor] = new THREE.MeshLambertMaterial({ color: cor }));
         const ms = new THREE.Mesh(geo, mat); ms.position.set(0.02, -0.4, 0.06); const br = c.A.m.bracoD && (c.A.m.bracoD.cotovelo || c.A.m.bracoD); if (br) { br.add(ms); c.sacola = ms; } } catch (e) { /* sem sacola */ }
     }
-    function tirarCliente(c) { if (c.ponto) L.ocup[c.ponto] = false; c.e = 'fim'; if (c.sacola && c.sacola.parent) c.sacola.parent.remove(c.sacola); c.sacola = null; try { api.descartarPessoa(c.A); } catch (e) { /* já saiu */ } }   // a sacola sai antes (a geometria e o material são de todas)
+    function tirarCliente(c) { if (c.ponto) L.ocup[c.ponto] = false; soltarAs(c); c.e = 'fim'; if (c.sacola && c.sacola.parent) c.sacola.parent.remove(c.sacola); c.sacola = null; try { api.descartarPessoa(c.A); } catch (e) { /* já saiu */ } }   // a sacola sai antes (a geometria e o material são de todas)
     function tickClientes(dt) {
       const rm = L.rm; if (!rm) return;
       if (L.cli.length < lotacao() && (L.tCli -= dt) <= 0) { L.tCli = rnd(10, 22); novoCliente(false); }
       for (const c of L.cli) {
+        if (c.e === 'vai' && c.ponto) { const as = assentoDe(rm.pontos[c.ponto]); if (as && as.ocupado && as.ocupado !== c.A) { const lv = livresPontos(c.ponto); irPonto(c, lv.length ? pick(lv) : null); continue; } }   // (8.0.44) alguém sentou onde ele ia (o jogador): muda de destino na hora, sem chegar em cima
         if (c.e === 'olha') {
           if (reservado(c.ponto)) { c.t = 0; }               // o espelho é de quem está provando
           if ((c.t -= dt) <= 0 && L.cli.some((q) => q !== c && (q.e === 'vai' || q.e === 'sai'))) c.t = rnd(1, 2.5);   // um andando por vez (cada boneco andando custa umas 10 chamadas)
           if (c.t <= 0) {
-            const P = rm.pontos[c.ponto] || {}; if (P.caixa && !c.sacola) sacola(c);
+            const P = rm.pontos[c.ponto] || {}; if (P.caixa && !c.sacola && !rm.semSacola) sacola(c);
             c.vez--; let prox = null;
             if (c.vez > 0) { const lv = livresPontos(c.ponto).filter((k) => !rm.pontos[k].caixa || !c.sacola); prox = lv.length ? pick(lv) : null; }
-            else if (!c.sacola && Math.random() < 0.4 && !L.ocup.caixa) prox = 'caixa';   // às vezes finge que compra antes de sair
+            else if (!c.sacola && Math.random() < 0.4 && !L.ocup.caixa && rm.pontos.caixa) prox = 'caixa';   // às vezes finge que compra antes de sair
             irPonto(c, prox);
           }
         } else if (c.e === 'fim') { tirarCliente(c); c.saiu = true; }
@@ -500,7 +509,8 @@
     // ---------------------------------------------------------------- entrar, sair, o quadro
     function entrou(R) {
       // (8.0.10) os clientes dos salões andam com este mesmo motor (R.mtSalao)
-      saiu(); L.R = R; L.rm = R.mtRoupas || R.mtSalao || R.mtEst || null; L.cli = []; L.ocup = {}; L.tCli = rnd(5, 10); L.falaV = '';   // (8.0.32) R.mtEst: o estúdio de tatuagem e a loja de acessórios (estiloMetro.js)
+      saiu(); L.R = R; L.rm = R.mtRoupas || R.mtSalao || R.mtEst || R.mtFluxo || null;   // (8.0.44) R.mtFluxo: a concessionária, a imobiliária, o hospital e o cassino (só o vaivém dos clientes)
+       L.cli = []; L.ocup = {}; L.tCli = rnd(5, 10); L.falaV = '';   // (8.0.32) R.mtEst: o estúdio de tatuagem e a loja de acessórios (estiloMetro.js)
       try { montarNav(R); } catch (e) { L.nav = null; console.warn('[Roupas] grade:', e); }
       const n0 = Math.max(0, lotacao() - 1); for (let i = 0; i < n0; i++) novoCliente(true);
     }

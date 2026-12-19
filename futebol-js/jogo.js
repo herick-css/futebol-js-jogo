@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.43';
+const VERSAO_JOGO = '8.0.44';
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -26319,6 +26319,57 @@ function comCarregamento(fn) {
     raf(() => raf(fim));
   }, 20)));
 }
+// ---------------------------------------------------------------------
+// (8.0.44, pedido do Herick) A TELA DE ESPERA: quando a tela fica PRETA por mais de 1,4 s (sair do apartamento, montar a cidade
+//   grande pela primeira vez, entrar num lugar pesado...), entra no lugar dela uma imagem "de cinema" do jogo, com a barra de
+//   carregamento embaixo. As imagens (provisórias) ficam no telasEspera.js, que é baixado depois que o jogo abre.
+//   - Não mexe em nenhuma cena: um vigia olha as capas pretas que já existem (#cdPreto da cidade, #f2Preto do apartamento, #f1Preto
+//     da Fase 1). Capa preta com texto (o "3 anos depois", a legenda de uma cena) não é espera: fica como está. Com a tela
+//     "Carregando" do menu aberta, também não entra (ela vem antes).
+//   - A entrada e a barra são animações de CSS (opacidade e escala): continuam andando mesmo com o jogo travado montando a cena.
+//   - Corte curto (menos de 1,4 s) nunca mostra a imagem. Fica acima do preto (z 21) e abaixo dos cartões (#mtCard, z 22).
+// ---------------------------------------------------------------------
+const TelaEspera = (() => {
+  const CAPAS = ['cdPreto', 'f2Preto', 'f1Preto']; let el = null, on = false, ult = -1, tmOff = 0;
+  function montar() {
+    if (el) return el;
+    const st = document.createElement('style');
+    st.textContent = '#espArte{position:fixed;inset:0;z-index:21;pointer-events:none;background:#000 center/cover no-repeat;opacity:0;image-rendering:pixelated}#espArte[hidden]{display:none}'
+      + '#espArte.on{animation:espEntra .5s ease 1.4s both}#espArte.sai{opacity:0;transition:opacity .22s linear}@keyframes espEntra{from{opacity:0}to{opacity:1}}'
+      + '#espArte:before{content:"";position:absolute;inset:0;background:linear-gradient(#000 0,#000 9%,rgba(0,0,0,0) 9.2%,rgba(0,0,0,0) 70%,rgba(0,0,0,.7) 84.8%,#000 85%,#000 100%),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}'
+      + '#espArte .espTxt{position:absolute;left:max(7%,env(safe-area-inset-left,0px));bottom:calc(34px + env(safe-area-inset-bottom,0px));margin:0;font:700 13px/1 var(--font-display,monospace);letter-spacing:.14em;text-transform:uppercase;color:#f4f4ec;text-shadow:0 2px 0 #000}'
+      + '#espArte .espBarra{position:absolute;left:max(7%,env(safe-area-inset-left,0px));right:max(7%,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));height:10px;border:2px solid #f4f4ec;background:rgba(0,0,0,.55);box-sizing:border-box;overflow:hidden}'
+      + '#espArte .espBarra i{display:block;width:100%;height:100%;background:#f2c230;transform-origin:left center;transform:scaleX(0)}#espArte.on .espBarra i{animation:espEnche 8s cubic-bezier(.12,.62,.3,1) 1.4s both}#espArte.sai .espBarra i{transform:scaleX(1);animation:none}@keyframes espEnche{from{transform:scaleX(.04)}to{transform:scaleX(.93)}}';
+    document.head.appendChild(st);
+    el = document.createElement('div'); el.id = 'espArte'; el.hidden = true; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<p class="espTxt"></p><div class="espBarra"><i></i></div>';
+    ($('raizJogo') || document.body).appendChild(el); return el;
+  }
+  // a tela está preta de verdade? (uma capa visível, opaca e sem texto; e a tela "Carregando" fechada)
+  function preta() {
+    const car = document.getElementById('carregando'); if (car && !car.hidden) return false;
+    for (const id of ['dialogo', 'escolha', 'mtCard', 'csP', 'lzZap']) { const q = document.getElementById(id); if (q && !q.hidden && getComputedStyle(q).display !== 'none') return false; }   // uma fala, uma escolha ou um cartão em cima do preto é cena, não espera
+    for (const id of CAPAS) { const c = document.getElementById(id); if (c && !c.hidden && !c.classList.contains('claro') && !(c.innerText || '').trim()) return true; }
+    return false;
+  }
+  function vigiar() {
+    const L = window.TELAS_ESPERA, p = L && L.length ? preta() : false;
+    if (p && !on) {
+      on = true; clearTimeout(tmOff); const e = montar(); let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === ult) i = (i + 1) % L.length; ult = i;
+      e.style.backgroundImage = 'url("' + L[i] + '")'; e.querySelector('.espTxt').textContent = T('Carregando'); e.classList.remove('sai', 'on'); e.hidden = false; void e.offsetWidth; e.classList.add('on');
+    } else if (!p && on) {
+      on = false; const e = el; if (getComputedStyle(e).opacity === '0') { e.classList.remove('on'); e.hidden = true; return; }   // não chegou a aparecer: some sem piscar
+      e.style.opacity = getComputedStyle(e).opacity; e.classList.remove('on');   // (some de onde estava: sem pular para 100%)
+      e.classList.add('sai'); void e.offsetWidth; e.style.opacity = ''; tmOff = setTimeout(() => { e.hidden = true; e.classList.remove('sai'); }, 260);
+    }
+  }
+  function iniciar() {
+    setInterval(vigiar, 120);
+    const baixar = () => { if (window.TELAS_ESPERA) return; try { Fases.script('telasEspera.js', 'TELAS_ESPERA').catch(() => {}); } catch (e) { /* sem o arquivo: a tela preta continua como era */ } };
+    setTimeout(baixar, 2500);
+  }
+  return { iniciar, vigiar, preta };
+})();
 function montarTelasPixel() {
   const css = document.createElement('style');
   css.textContent = `
@@ -26409,6 +26460,7 @@ html, body, #raizJogo { color: var(--chalk); forced-color-adjust: none; }
   telaCarregando();
 }
 montarTelasPixel();
+try { TelaEspera.iniciar(); } catch (e) { console.warn('[TelaEspera]', e); }   // (8.0.44)
 
 // ---------------------------------------------------------------------
 // PIXEL ART NÍTIDA EM CELULAR: os botões e molduras são sprites de poucos pixels esticados

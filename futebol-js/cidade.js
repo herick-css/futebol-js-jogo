@@ -2406,7 +2406,7 @@
     S.assentos.push(a); return a;
   }
   function pontoDeLevantar(a) {
-    const op = [[a.fx, a.fz], [-a.fz, a.fx], [a.fz, -a.fx], [-a.fx, -a.fz]];
+    const op = (a.sair ? [a.sair] : []).concat([[a.fx, a.fz], [-a.fz, a.fx], [a.fz, -a.fx], [-a.fx, -a.fz]]);   // (8.0.44) a.sair: o lado certo de chegar e de levantar (banqueta de balcão: por trás; sem isso ele dava a volta por dentro do balcão)
     for (const [ux, uz] of op) for (const dd of [0.8, 1.1, 1.5]) { const x = a.x + ux * dd, z = a.z + uz * dd; if (livre(x, z)) return { x, z }; }
     return { x: a.x + a.fx * 0.8, z: a.z + a.fz * 0.8 };
   }
@@ -5510,7 +5510,8 @@
     marcarEntrou(P.nome);                                             // (7.5.11) o nome do lugar passa a aparecer no mapa
     for (const o of R.ocl || []) oclusor(o.b, o.mesh);
     R.grupo.add(J.m.raiz, J.blob, J.anel);                            // o jogador vai junto para a sala
-    const idx = R.assentos.map((a) => { const q = assento(a.x, a.z, a.fx, a.fz, a.h, a.tipo); if (a.lanche) q.lanche = true; if (a.semFluxo) q.semFluxo = true; return q; });   // (7.6.15) as banquetas do balcão do salão novo
+    const idx = R.assentos.map((a) => { const q = assento(a.x, a.z, a.fx, a.fz, a.h, a.tipo); if (a.lanche) q.lanche = true; if (a.semFluxo) q.semFluxo = true; if (a.sair) q.sair = a.sair; return q; });   // (8.0.44) a.sair: o lado de chegar e de levantar (ver pontoDeLevantar)
+      // (7.6.15) as banquetas do balcão do salão novo
     // as cadeiras são sólidas para o jogador (só para ele: os clientes seguem as rotas deles até o assento)
     S.dentro.colJog = (R.colJog || []).concat(R.assentos.filter((a) => !R.col.some((b) => a.x > b.x0 && a.x < b.x1 && a.z > b.z0 && a.z < b.z1)).map((a) => ({ x0: a.x - 0.17, x1: a.x + 0.17, z0: a.z - 0.17, z1: a.z + 0.17 })));
     const rnd = semente(P.nome.length * 31 + 7);
@@ -5765,6 +5766,7 @@
       if (S.dentro && S.dentro.nome === 'restaurante' && S.restaurante) { const vr = S.restaurante.alvosSentado(); if (vr) return vr; }   // (7.1.3) comendo o prato
       if (S.dentro && S.dentro.nome === 'bar' && S.bar) { const vb = S.bar.alvosSentado(); if (vb) return vb; }   // (7.1.5) na banqueta: pedir no balcão
       if (J.esperaPedido && S.dentro && S.dentro.nome === 'cafeteria') return [{ x: J.x, z: J.z, r: 9, txt: S.comeBoloJog ? T('Comendo o bolo...') : T('Esperando o bolo...'), fn: async () => {} }];   // (6.6.18) a Lúcia está trazendo
+      if (S.dentro && S.dentro.alvosSentado) { try { const vs = S.dentro.alvosSentado(S.sentadoEm); if (vs) return vs; } catch (e) { /* segue com o Levantar */ } }   // (8.0.44) o lugar pode dizer o que dá para fazer sentado (o cassino: pedir no bar, jogar na máquina)
       return [{ x: J.x, z: J.z, r: 9, txt: T('Levantar'), fn: async () => { levantar(); } }];
     }
     if (!S.turno && !S.turnoMercado && !S.turnoPizza) for (const a of S.assentos) if (!a.ocupado) {      // no turno ele trabalha: nada de sentar

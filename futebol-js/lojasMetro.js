@@ -569,6 +569,9 @@
       bx(0.36, 0.04, 1.4, BR, -7.8, 1.2, 1.2); for (let i = 0; i < 3; i++) { const z = 0.7 + i * 0.5, c = ['#c8352b', '#1c1c1f', '#f2c230'][i]; bx(0.3, 0.28, 0.3, c, -7.78, 1.24, z); bx(0.06, 0.12, 0.22, '#2a3a4a', -7.62, 1.32, z); }
       // ---- a espera (sul, a oeste da porta): o sofá, a mesinha e a planta; o café (sul, a leste)
       const lug = k.sofa(B, { x: -2.6, z: 4.85, f: NORTE, len: 2.0, cor: AZ, lugares: 2 }); for (const q of lug) B.sentar(q.x, q.z, 0, -1, 0.46);
+      // (8.0.44) pedido do Herick: o vaivém dos clientes (o motor é o do roupasMetro.js): olham os carros, a moto, os pneus, as cores, sentam com a vendedora ou no sofá, tomam um café
+      B.R.mtFluxo = { vit: 'conc', porta: { x: 0, z: 4.9 }, semSacola: true, pontos: { carro1: { x: -2.2, z: 2.0, yaw: NORTE }, carro2: { x: 3.8, z: 3.15, yaw: NORTE }, moto: { x: -4.15, z: 3.3, yaw: OESTE }, pneus: { x: -6.6, z: -1.5, yaw: OESTE }, cores: { x: 7.1, z: -3.0, yaw: LESTE },
+        mesa: { x: 0.75, z: -3.55, yaw: NORTE, senta: 0.5 }, sofa0: { x: lug[0].x, z: lug[0].z, yaw: NORTE, senta: 0.46 }, sofa1: { x: lug[1].x, z: lug[1].z, yaw: NORTE, senta: 0.46 }, cafe: { x: 3.2, z: 4.3, yaw: SUL } } };
       bx(0.9, 0.36, 0.5, BR, -2.6, 0, 3.0); bx(0.3, 0.02, 0.22, AZ, -2.75, 0.36, 3.0); bx(0.1, 0.1, 0.1, '#f2c230', -2.3, 0.36, 3.0); bq(-2.6, 3.0, 0.92, 0.52);
       bx(1.6, 0.95, 0.5, PR, 3.2, 0, 5.0); bx(1.66, 0.04, 0.56, BR, 3.2, 0.95, 5.0); bx(0.3, 0.4, 0.3, '#3a3a40', 2.75, 0.99, 5.0); bx(0.12, 0.06, 0.1, CZ, 2.75, 1.1, 4.82); for (let i = 0; i < 4; i++) bx(0.08, 0.1, 0.08, BR, 3.2 + i * 0.14, 0.99, 4.95); k.prisma(B, 3.85, 5.0, 0.14, 0.99, 1.4, '#7ab8e8', 8); bq(3.2, 5.0, 1.66, 0.56);
       k.planta(B, 7.4, -1.8, 1.3); k.planta(B, -7.4, 4.9, 1.1);   // nada no vão entre os pneus e o pódio (fecharia o canto de trás)
@@ -612,6 +615,9 @@
       // ---- a espera (oeste): o sofá, a mesinha, o tapete e o mapa da cidade com os alfinetes
       k.tapete(B, -4.4, 0.9, 2.2, 1.8, (g, w, h) => { pxl(g, nt('#c8552b'), 0, 0, w, h); pxl(g, nt('#f2d890'), 3, 3, w - 6, h - 6); pxl(g, nt('#c8552b'), 6, 6, w - 12, h - 12); }, 20);
       const lug = k.sofa(B, { x: -5.35, z: 0.9, f: LESTE, len: 1.9, cor: '#8a5a2b', lugares: 2, almofadas: [{ b: -0.5, cor: OU }] }); for (const q of lug) B.sentar(q.x, q.z, 1, 0, 0.46);
+      // (8.0.44) o vaivém dos clientes (roupasMetro.js): o mural dos imóveis, a maquete, o cavalete do lançamento, o café, o sofá e a mesa do corretor
+      B.R.mtFluxo = { vit: 'imob', porta: { x: 0, z: 3.9 }, semSacola: true, lot: (h) => (h >= 9 && h < 18 ? 2 : 1), pontos: { mural: { x: 5.15, z: -0.4, yaw: LESTE }, maquete: { x: 3.0, z: 1.7, yaw: NORTE }, cavalete: { x: -1.8, z: 3.75, yaw: NORTE }, cafe: { x: 4.85, z: 3.4, yaw: LESTE },
+        sofa0: { x: lug[0].x, z: lug[0].z, yaw: LESTE, senta: 0.46 }, sofa1: { x: lug[1].x, z: lug[1].z, yaw: LESTE, senta: 0.46 }, corretor: { x: -3.0, z: -2.2, yaw: NORTE, senta: 0.5 } } };
       bx(0.5, 0.36, 0.8, MD, -3.5, 0, 0.9); bx(0.3, 0.02, 0.24, '#f8f4e8', -3.55, 0.36, 0.7); bx(0.14, 0.08, 0.14, '#3f8a3a', -3.45, 0.36, 1.1); bq(-3.5, 0.9, 0.52, 0.82);
       k.quadro(B, 'O', 0.9, 1.95, 2.4, 1.1, (g, w, h) => { pxl(g, '#e8e2c8', 0, 0, w, h); pxl(g, '#8fc8ec', 0, h * 0.72, w, h * 0.28); for (let i = 1; i < 6; i++) pxl(g, '#ffffff', i * w / 6, 0, 2, h * 0.72); for (let i = 1; i < 3; i++) pxl(g, '#ffffff', 0, i * h / 3.6, w, 2); for (const [px, py] of [[0.22, 0.3], [0.5, 0.18], [0.7, 0.5], [0.36, 0.6]]) { pxl(g, '#c8352b', px * w, py * h, 4, 4); pxl(g, '#2a2a2e', px * w + 1, py * h + 4, 1, 3); } pxl(g, '#5aa848', w * 0.56, h * 0.3, w * 0.1, h * 0.14); }, { moldura: OU, ppm: 40 });
       // ---- o cavalete do lançamento (no meio, a oeste do corredor): a foto do prédio novo com a faixa

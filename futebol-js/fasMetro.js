@@ -25,7 +25,8 @@
   const CHANCE = 0.22, ESPERA = 2.5;
   // (a academia fica de fora: a grade de andar não conhece as catracas e o balcão, e o fã parava dentro da catraca — revisor de cenas)
   // (o hospital também: a cadeira de rodas e as macas não estão na grade e o fã parava encostado nelas)
-  const LUGARES = { mtLoja: 1, mtSalao: 1, mtRest: 1, mtConc: 1, mtImob: 1, mtPesca: 1, mtTatu: 1, mtJoia: 1 };   // (8.0.32) o estúdio de tatuagem e a loja de acessórios
+  const LUGARES = { mtLoja: 1, mtSalao: 1, mtRest: 1, mtConc: 1, mtImob: 1, mtPesca: 1, mtTatu: 1, mtJoia: 1, mtCassino: 1 };   // (8.0.44) o cassino: também dá para ser reconhecido lá dentro
+  //   // (8.0.32) o estúdio de tatuagem e a loja de acessórios
 
   const TX = {
     fa: X('Fã', 'Fan', 'Fan', 'Tifoso', 'Fan'),

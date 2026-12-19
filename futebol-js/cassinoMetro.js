@@ -1,5 +1,5 @@
 /* =====================================================================
-   FUTEBOL JS · cassinoMetro.js · (8.0.42) O CASSINO DA CIDADE GRANDE ("Sorte Grande")
+   FUTEBOL JS · cassinoMetro.js · (8.0.42, 8.0.44) O CASSINO DA CIDADE GRANDE ("Sorte Grande")
    =====================================================================
    - Registrado com FutebolJS.registrarFase({ id: 'cassinoMetro' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      Quem usa é o metropole.js: criar(C) devolve o módulo (M.cas) e o metropole chama construir, entrou, saiu, tick, saida e evento.
@@ -24,8 +24,15 @@
      seguinte (evento, chamado pelo metropole com o mapa aberto; as perguntas são as SITS daqui, pela imprensa.js).
    - Salva em historia.cidade.cas = { alc: { dia, n }, corte, hoje: { dia, saldo, rod }, aposta, num, esc: { dia, tipo, par } }.
      Save antigo, sem o campo, abre: tudo nasce vazio.
-   - Desempenho: uma malha fundida e um atlas (a sala do kit), 2 luzes, 5 funcionários em pé, 2 clientes sentados congelados
-     e 1 cliente que circula. O tick só mexe no cliente e na vinheta do porre.
+   - (8.0.44, pedido do Herick) O MOVIMENTO: os clientes entram e saem pela porta com o motor do roupasMetro.js (R.mtFluxo: 12 pontos; 2 de
+     tarde, 3 no começo da noite, 4 depois das 20h). Quem para num ponto de jogo JOGA e REAGE (tickJogadores): braços para cima e a moeda
+     em cima da cabeça quando ganha; cabeça baixa e a gota, ou soco no ar e o risco vermelho, quando perde. Dá para ser reconhecido lá
+     dentro (fasMetro.js). SENTADO numa banqueta, o botão abre o que ela serve (o bar, a máquina, a mesa: alvosSentado) e ele chega e
+     levanta por trás dela (a.sair). O BAR virou painel com a pixel art de cada produto e as doses da noite. A ARTE do caça-níquel (a
+     fita rolando, três linhas, a alavanca, a bandeja) e da corrida (a arquibancada, cinco pelagens, o galope, a poeira) é nova, e os SONS
+     são próprios de cada jogo e passam por um filtro passa-baixa (abafados, de salão).
+   - Desempenho: uma malha fundida e um atlas (a sala do kit), 2 luzes, 5 funcionários em pé, 2 clientes sentados congelados e até 4
+     clientes do motor (um andando por vez). Medido às 20h: 53 chamadas de desenho, 7,7 mil triângulos.
    ===================================================================== */
 (function () {
   'use strict';
@@ -41,9 +48,9 @@
   const FIG = [
     { k: 'sete', p: 1, m: 100, cor: { R: '#e03a3a' }, d: ['RRRRRRR.', 'RRRRRRR.', '.....RR.', '....RR..', '...RR...', '..RR....', '..RR....', '..RR....'] },
     { k: 'taca', p: 2, m: 30, cor: { Y: '#f2c230', D: '#b8860b' }, d: ['.YYYYYY.', 'YYYYYYYY', 'Y.YYYY.Y', '.YYYYYY.', '..YYYY..', '...DD...', '..DDDD..', '.DDDDDD.'] },
-    { k: 'bola', p: 3, m: 15, cor: { W: '#f4f4ec', K: '#1c1c1f' }, d: ['..WWWW..', '.WKWWKW.', 'WWWKKWWW', 'WWKKKKWW', 'WWWKKWWW', 'WKWWWWKW', '.WWKKWW.', '..WWWW..'] },
+    { k: 'bola', p: 3, m: 15, cor: { W: '#f4f4ec', K: '#1c1c1f', O: '#3a3e46' }, d: ['.OOOOOO.', 'OWKWWKWO', 'OWWKKWWO', 'OWKKKKWO', 'OWWKKWWO', 'OKWWWWKO', 'OWWKKWWO', '.OOOOOO.'] },   // (8.0.44) o contorno escuro: no rolo branco a bola sumia
     { k: 'chut', p: 4, m: 10, cor: { B: '#3a8ac8', W: '#f4f4ec', K: '#1c1c1f' }, d: ['........', '.BB.....', '.BBB....', '.BBBB...', '.BBBBBB.', 'BBBWBBBB', 'BBBBBBBB', 'K.K.K.K.'] },
-    { k: 'apito', p: 5, m: 6, cor: { S: '#c9ced4', K: '#1c1c1f' }, d: ['........', '....KK..', 'SSSSSSS.', 'SSSSSSSS', 'SSS..SSS', '.SS..SS.', '..SSSS..', '........'] },
+    { k: 'apito', p: 5, m: 6, cor: { S: '#7a8088', K: '#1c1c1f', L: '#c9ced4' }, d: ['....KK..', '.KKKKKK.', 'KSLLSSSK', 'KSSSSSSK', 'KSSKKSSK', '.KSKKSK.', '..KSSK..', '...KK...'] },   // (8.0.44) mais escuro e com contorno
     { k: 'luva', p: 5, m: 6, cor: { G: '#4fae4a', W: '#f4f4ec' }, d: ['.G.G.G..', '.G.G.G.G', '.GGGGG.G', '.GGGGGGG', '.GGGGGGG', '..GGGGG.', '..WWWWW.', '..WWWWW.'] },
   ];
   const PAR_PAGA = 1.2;
@@ -102,6 +109,7 @@
     cavDica: X('Cinco cavalos, a mesma chance para cada um. O vencedor paga {0}x.', 'Five horses, the same odds for each. The winner pays {0}x.', 'Cinco caballos, la misma probabilidad para cada uno. El ganador paga {0}x.', 'Cinque cavalli, stessa probabilità per ognuno. Il vincitore paga {0}x.', 'Cinq chevaux, la même chance pour chacun. Le gagnant paie {0}x.'),
     cavVenceu: X('{0} cruzou na frente!', '{0} crosses the line first!', '¡{0} cruzó primero!', '{0} taglia il traguardo per primo!', '{0} franchit la ligne en tête !'),
     fk: X('{0} fakes', '{0} fakes', '{0} fakes', '{0} fakes', '{0} fakes'),
+    doses: X('Doses da noite', 'Tonight’s drinks', 'Copas de hoy', 'Bicchieri di stasera', 'Verres du soir'),
     barTxt: X('O que vai ser?', 'What will it be?', '¿Qué va a ser?', 'Cosa prendi?', 'Qu’est-ce que ce sera ?'),
     barCorteTxt: X('Hoje o bartender só serve bebida sem álcool para você.', 'Tonight the bartender only serves you soft drinks.', 'Hoy el barman solo te sirve bebidas sin alcohol.', 'Stasera il barman ti serve solo analcolici.', 'Ce soir, le barman ne vous sert que du sans alcool.'),
     cortado: X('cortado', 'cut off', 'cortado', 'bloccato', 'refusé'),
@@ -237,7 +245,7 @@
 
   function criar(C) {
     const { api, M, t, dd, mt, card, avisoCard, pagar, receber, passar, gravar, raiz } = C, S = api.S;
-    const L = { R: null, P: null, vinheta: null, cli: null, tCli: 6, camb: false, falou: {}, som: null };   // o estado vivo (some quando ele sai)
+    const L = { R: null, P: null, vinheta: null, camb: false, falou: {}, som: null, emo: null, tAmb: 6 };   // o estado vivo (some quando ele sai)
     const rnd = (a, b) => a + Math.random() * (b - a), pick = (v) => v[Math.floor(Math.random() * v.length)];
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const dc = () => { const d = dd(); if (!d.cas) d.cas = {}; return d.cas; };
@@ -257,16 +265,40 @@
       const lista = ((FP[p.id] || {})[ev] || []).concat(FP.todos[ev] || []); if (!lista.length) return '';
       return t(semRepetir('par_' + ev, lista));
     }
-    // ---------------------------------------------------------------- o som (uns bipes curtos; sem áudio, segue mudo)
-    function bip(f, dur, tipo, vol, quando) {
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!L.som) L.som = new AC(); const a = L.som; if (a.state === 'suspended') a.resume();
-        const o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + (quando || 0); o.type = tipo || 'square'; o.frequency.setValueAtTime(f, t0);
-        g.gain.setValueAtTime(vol || 0.05, t0); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
-      } catch (e) { /* sem som */ }
+    // ---------------------------------------------------------------- O SOM (8.0.44, pedido do Herick): sons próprios de cada jogo, todos
+    //   passando por um filtro passa-baixa (o som "abafado" de salão, como o de uma máquina antiga). Sem áudio no aparelho, segue mudo.
+    function audio() {
+      if (L.som) { if (L.som.ctx.state === 'suspended') L.som.ctx.resume(); return L.som; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      const ctx = new AC(), lp = ctx.createBiquadFilter(), out = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 1150; lp.Q.value = 0.8; out.gain.value = 0.9; lp.connect(out); out.connect(ctx.destination);
+      const n = Math.floor(ctx.sampleRate * 0.6), bf = ctx.createBuffer(1, n, ctx.sampleRate), ch = bf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;   // o chiado (cartas, cascos, copos)
+      return (L.som = { ctx, lp, ruido: bf });
     }
-    const somGanhou = () => { [523, 659, 784, 1047].forEach((f, i) => bip(f, 0.14, 'square', 0.05, i * 0.09)); };
-    const somPerdeu = () => { [330, 262, 196].forEach((f, i) => bip(f, 0.18, 'triangle', 0.06, i * 0.12)); };
+    function bip(f, dur, tipo, vol, quando, f1) {
+      try { const a = audio(); if (!a) return; const o = a.ctx.createOscillator(), g = a.ctx.createGain(), t0 = a.ctx.currentTime + (quando || 0); o.type = tipo || 'square'; o.frequency.setValueAtTime(f, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+        g.gain.setValueAtTime(vol || 0.05, t0); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur); o.connect(g); g.connect(a.lp); o.start(t0); o.stop(t0 + dur + 0.02); } catch (e) { /* sem som */ }
+    }
+    function chiado(dur, vol, quando, freq) {
+      try { const a = audio(); if (!a) return; const src = a.ctx.createBufferSource(), g = a.ctx.createGain(), bp = a.ctx.createBiquadFilter(), t0 = a.ctx.currentTime + (quando || 0); src.buffer = a.ruido; bp.type = 'bandpass'; bp.frequency.value = freq || 800; bp.Q.value = 1.2;
+        g.gain.setValueAtTime(vol || 0.05, t0); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur); src.connect(bp); bp.connect(g); g.connect(a.lp); src.start(t0, Math.random() * 0.3, dur + 0.02); } catch (e) { /* sem som */ }
+    }
+    const SOM = {
+      ganhou: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => bip(f, 0.16, 'square', 0.07, i * 0.085)); },
+      perdeu: () => { [311, 262, 208, 156].forEach((f, i) => bip(f, 0.22, 'triangle', 0.09, i * 0.13)); },
+      moedas: (n) => { for (let i = 0; i < Math.min(14, n); i++) { bip(1500 + Math.random() * 500, 0.07, 'triangle', 0.07, i * 0.07); chiado(0.03, 0.03, i * 0.07, 2400); } },   // as moedas caindo na bandeja
+      tique: () => bip(820, 0.018, 'square', 0.035),                                  // a bolinha passando pelas casas da roleta
+      bolaCai: () => { [0, 0.09, 0.16, 0.21].forEach((q, i) => { bip(700 - i * 90, 0.03, 'square', 0.05, q); chiado(0.02, 0.04, q, 1600); }); },   // a bolinha quicando até parar
+      carta: (q) => chiado(0.05, 0.1, q || 0, 1900),                                   // a carta deslizando no feltro
+      alavanca: () => { bip(180, 0.12, 'sawtooth', 0.07, 0, 90); chiado(0.08, 0.05, 0.02, 500); },
+      rolo: () => bip(300 + Math.random() * 60, 0.02, 'square', 0.025),
+      roloPara: (r) => { bip(140, 0.1, 'sine', 0.16, 0, 80); chiado(0.04, 0.06, 0, 900 + r * 200); },   // o tranco de cada rolo parando
+      sino: () => { [0, 0.28].forEach((q) => { bip(880, 0.5, 'sine', 0.1, q); bip(1320, 0.4, 'sine', 0.05, q); }); },   // a largada
+      galope: () => { chiado(0.035, 0.08, 0, 420); chiado(0.03, 0.06, 0.07, 360); },
+      copo: () => { bip(2100, 0.12, 'sine', 0.06); bip(2650, 0.09, 'sine', 0.04, 0.02); chiado(0.25, 0.035, 0.05, 1400); },   // o copo no balcão e a bebida servida
+      torcida: () => chiado(0.9, 0.06, 0, 700),
+      longe: () => { const k = Math.random(); if (k < 0.4) bip(1400 + Math.random() * 400, 0.06, 'triangle', 0.02); else if (k < 0.7) [0, 0.08, 0.16].forEach((q) => bip(1700, 0.05, 'triangle', 0.016, q)); else chiado(0.04, 0.022, 0, 1500); },   // o salão ao fundo
+    };
+    const somGanhou = SOM.ganhou, somPerdeu = SOM.perdeu;
 
     // ================================================================ O PAINEL DOS JOGOS (#csP)
     function css() {
@@ -281,7 +313,7 @@
         + '#csP .ap span{display:flex;align-items:center;justify-content:center;background:#0c0608;border:2px solid #5a3a14;font:700 13px/1 var(--font-display,monospace);color:#f2c230}'
         + '#csP .ops{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;min-height:0;align-content:start}'
         + '#csP button{min-height:44px;margin:0;padding:3px 4px;border:2px solid #c9a043;background:#3a1620;color:#f4f4ec;font:700 12px/1.15 var(--font-display,monospace);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:manipulation}'
-        + '#csP button small{font:600 12px/1 var(--font-body,sans-serif);color:#ffd9a0}#csP button.pri{background:#c9a043;color:#1c0d12}#csP button.pri small{color:#3a1620}#csP button:disabled{opacity:.4}#csP button:active{transform:translateY(1px)}';
+        + '#csP button small{font:600 12px/1 var(--font-body,sans-serif);color:#ffd9a0}#csP button.pri{background:#c9a043;color:#1c0d12}#csP button.pri small{color:#3a1620}#csP button:disabled{opacity:.4}#csP button.com{flex-direction:row;justify-content:flex-start;gap:6px;text-align:left;padding-left:6px}#csP button.com div{display:flex;flex-direction:column;gap:2px;min-width:0}#csP button canvas.ic{width:30px;height:30px;flex:0 0 30px;aspect-ratio:auto;border:0;background:none;image-rendering:pixelated}#csP button:active{transform:translateY(1px)}';
       document.head.appendChild(st);
     }
     function fecharPainel() { const el = document.getElementById('csP'); if (el) el.remove(); L.P = null; }
@@ -289,8 +321,9 @@
       css(); fecharPainel();
       const mk = (tag, cls, pai) => { const e = document.createElement(tag); if (cls) e.className = cls; if (pai) pai.appendChild(e); return e; };
       const el = mk('div'); el.id = 'csP'; const cx = mk('div', 'cx', el), esq = mk('div', 'esq', cx), topo = mk('div', 'topo', esq), h = mk('h3', '', topo), sd = mk('b', 'sd', topo);
-      const cv = mk('canvas', '', esq); cv.width = 360; cv.height = 200; const msg = mk('p', 'msg', esq), cmp = mk('p', 'cmp', esq), dir = mk('div', 'dir', cx), ap = mk('div', 'ap', dir), ops = mk('div', 'ops', dir);
-      h.textContent = tit; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+      const cv = mk('canvas', '', esq); cv.width = 720; cv.height = 400;   // (8.0.44) o dobro dos pontos (o desenho continua em 360 x 200): em tela menor o texto do desenho não perde pixels
+      const msg = mk('p', 'msg', esq), cmp = mk('p', 'cmp', esq), dir = mk('div', 'dir', cx), ap = mk('div', 'ap', dir), ops = mk('div', 'ops', dir);
+      h.textContent = tit; const g = cv.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false;
       const c = dc(); let iAp = clamp(CHIPS.indexOf(c.aposta | 0), 0, CHIPS.length - 1); if (CHIPS.indexOf(c.aposta | 0) < 0) iAp = 1;
       const P = { el, cv, g, vivo: () => el.isConnected,
         saldo: () => { sd.textContent = t(TX.saldo, fakes()); },
@@ -299,7 +332,8 @@
         // os botões da vez: [{ k, t, sub, w (de 6 colunas), pri, off }]; devolve o k do que ele tocou
         escolher: (lista) => new Promise((ok) => {
           ops.textContent = '';
-          for (const o of lista) { const b = mk('button', o.pri ? 'pri' : '', ops); b.type = 'button'; b.style.gridColumn = 'span ' + (o.w || 3); if (o.cor) b.style.background = o.cor; b.disabled = !!o.off; const a = mk('span', '', b); a.textContent = o.t; if (o.sub) { const sm = mk('small', '', b); sm.textContent = o.sub; } b.onclick = () => { try { api.som(); } catch (e) { /* sem som */ } ok(o.k); }; }
+          for (const o of lista) { const b = mk('button', o.pri ? 'pri' : '', ops); b.type = 'button'; b.style.gridColumn = 'span ' + (o.w || 3); if (o.cor) b.style.background = o.cor; b.disabled = !!o.off; let cx2 = b; if (o.ic != null) { b.classList.add('com'); const ci = mk('canvas', 'ic', b); ci.width = ci.height = 10; desenhaIco(ci.getContext('2d'), o.ic, 0, 0, 1, !!o.off); cx2 = mk('div', '', b); }   // (8.0.44) o desenho do produto ao lado do nome
+            const a = mk('span', '', cx2); a.textContent = o.t; if (o.sub) { const sm = mk('small', '', cx2); sm.textContent = o.sub; } b.onclick = () => { try { api.som(); } catch (e) { /* sem som */ } ok(o.k); }; }
         }),
         semOps: () => { ops.textContent = ''; } };
       if (comAposta) {
@@ -364,8 +398,8 @@
         const v = P.valor(); if (!apostar(P, v)) continue;
         c.num = num; P.semOps(); P.travar(true); P.msg(t(TX.pular));
         const r = Math.floor(Math.random() * 37), alvo = Math.floor(pos / 37) * 37 + 37 * 3 + RODA.indexOf(r), p0 = pos; let ult = -1;
-        await animar(P, 3600, (u) => { const e = 1 - Math.pow(1 - u, 3); pos = p0 + (alvo - p0) * e; desenhaRoleta(P, pos, u >= 1 ? r : null); const q = Math.floor(pos); if (q !== ult) { ult = q; if (u < 0.97) bip(900, 0.02, 'square', 0.025); } });
-        pos = alvo;
+        await animar(P, 3600, (u) => { const e = 1 - Math.pow(1 - u, 3); pos = p0 + (alvo - p0) * e; desenhaRoleta(P, pos, u >= 1 ? r : null); const q = Math.floor(pos); if (q !== ult) { ult = q; if (u < 0.97) SOM.tique(); } });
+        pos = alvo; SOM.bolaCai();
         const m = k === 'v' ? (r && VERM.has(r) ? 2 : 0) : k === 'p' ? (r && !VERM.has(r) ? 2 : 0) : k === 'par' ? (r && r % 2 === 0 ? 2 : 0) : k === 'imp' ? (r % 2 === 1 ? 2 : 0) : k === 'd1' ? (r >= 1 && r <= 12 ? 3 : 0) : k === 'd2' ? (r >= 13 && r <= 24 ? 3 : 0) : k === 'd3' ? (r >= 25 ? 3 : 0) : (r === num ? 36 : 0);
         fecharRodada(P, v, v * m, t(TX.rolSaiu, r, t(r === 0 ? TX.verde : VERM.has(r) ? TX.verm : TX.preto).toLowerCase()), 0.12); P.travar(false);
         if (fechando()) { await P.escolher([{ k: 'sair', t: t(TX.sair), w: 6, pri: true }]); break; }
@@ -396,7 +430,7 @@
         const k0 = await P.escolher([{ k: 'dar', t: t(TX.bjDar), w: 6, pri: true }, { k: 'sair', t: t(TX.sair), w: 6 }]); if (k0 === 'sair') break;
         let v = P.valor(); if (!apostar(P, v)) continue;
         P.travar(true); P.msg('');
-        const mesa = [novaCarta(), novaCarta()], eu = [novaCarta(), novaCarta()]; bip(700, 0.03, 'square', 0.03); desenha21(P, mesa, eu, true);
+        const mesa = [novaCarta(), novaCarta()], eu = [novaCarta(), novaCarta()]; [0, 0.12, 0.24, 0.36].forEach((q) => SOM.carta(q)); desenha21(P, mesa, eu, true);
         let volta = 0, texto = '';
         if (soma(eu) === 21) { if (soma(mesa) === 21) volta = v; else { volta = v * 2.5; texto = t(TX.bj21); } }   // 21 de saída paga 2,5x (a aposta e mais uma vez e meia)
         else {
@@ -405,13 +439,13 @@
             const pode = eu.length === 2 && (fakes() >= v || dd().devInfinito);
             const k = await P.escolher([{ k: 'pedir', t: t(TX.bjPedir), pri: true }, { k: 'parar', t: t(TX.bjParar) }, { k: 'dobrar', t: t(TX.bjDobrar), sub: t(TX.fk, v), w: 6, off: !pode }]);
             if (k === 'dobrar') { if (!pagar(v)) continue; gravar(); v *= 2; P.saldo(); eu.push(novaCarta()); parou = true; } else if (k === 'pedir') eu.push(novaCarta()); else parou = true;
-            bip(700, 0.03, 'square', 0.03); desenha21(P, mesa, eu, true);
+            SOM.carta(); desenha21(P, mesa, eu, true);
           }
           P.semOps();
           if (soma(eu) > 21) texto = t(TX.bjEstourou);
           else {
             desenha21(P, mesa, eu, false); await espera(500);
-            while (soma(mesa) < 17 && P.vivo()) { mesa.push(novaCarta()); bip(600, 0.03, 'square', 0.03); desenha21(P, mesa, eu, false); await espera(550); }   // a mesa compra até 17
+            while (soma(mesa) < 17 && P.vivo()) { mesa.push(novaCarta()); SOM.carta(); desenha21(P, mesa, eu, false); await espera(550); }   // a mesa compra até 17
             const a = soma(eu), b = soma(mesa); if (b > 21) { volta = v * 2; texto = t(TX.bjMesaEst); } else if (a > b) volta = v * 2; else if (a === b) volta = v;
           }
         }
@@ -426,57 +460,94 @@
     const SOMA_P = FIG.reduce((s, f) => s + f.p, 0);
     const sorteiaFig = () => { let r = Math.random() * SOMA_P; for (let i = 0; i < FIG.length; i++) { r -= FIG[i].p; if (r < 0) return i; } return FIG.length - 1; };
     function desenhaFig(g, i, x, y, e) { const F = FIG[i]; for (let j = 0; j < 8; j++) for (let q = 0; q < 8; q++) { const ch = F.d[j][q]; if (ch !== '.') px(g, F.cor[ch], x + q * e, y + j * e, e, e); } }
-    function desenhaSlot(P, figs, borrao, acesa) {
-      const g = P.g; px(g, '#3a1620', 0, 0, 360, 200); px(g, '#c9a043', 20, 30, 320, 124); px(g, '#1c0d12', 24, 34, 312, 116);
-      for (let r = 0; r < 3; r++) { const x = 34 + r * 100; px(g, '#f4f4ec', x, 42, 92, 100); if (borrao[r]) { for (let y = 0; y < 5; y++) px(g, y % 2 ? '#c9ced4' : '#9aa0a8', x + 10, 48 + y * 19, 72, 12); } else desenhaFig(g, figs[r], x + 14, 60, 8); px(g, '#8a1420', x, 90, 92, 2); }
-      txt(g, 'SORTE GRANDE', 180, 16, 14, '#f2c230'); for (let i = 0; i < 9; i++) px(g, acesa && i % 2 ? '#fff2b0' : '#c9a043', 30 + i * 37, 166, 10, 10);
-      FIG.forEach((F, i) => { desenhaFig(g, i, 16 + i * 58, 182, 2); txt(g, F.m + 'x', 36 + i * 58, 190, 12, '#f4f4ec', 'left'); });
+    // (8.0.44) cada rolo é uma FITA de 20 figuras (o peso de cada figura é quantas vezes ela aparece): parar em qualquer casa tem a mesma
+    //   chance, então a conta dos prêmios não muda. A janela mostra três linhas e a do meio é a que vale.
+    const FITA = [0, 1, 2].map(() => { const f = []; FIG.forEach((F, i) => { for (let q = 0; q < F.p; q++) f.push(i); }); for (let i = f.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [f[i], f[j]] = [f[j], f[i]]; } return f; });
+    const NF = FITA[0].length;
+    function desenhaSlot(P, pos, st) {                                   // pos: a casa de cada rolo (com fração); st: { luz, alav (0 a 1), ganhou }
+      const g = P.g; for (let i = 0; i < 9; i++) px(g, i % 2 ? '#3a1620' : '#31111a', i * 40, 0, 40, 200);
+      px(g, '#c9a043', 34, 3, 292, 24); px(g, '#1c0d12', 37, 6, 286, 18); txt(g, 'SORTE GRANDE', 180, 16, 14, '#ffd24a');
+      for (let i = 0; i < 15; i++) px(g, (i + (st.luz ? 1 : 0)) % 2 ? '#fff2b0' : '#8a6a20', 41 + i * 19.6, 0, 6, 3);   // as lâmpadas do letreiro (alternam)
+      px(g, '#6a6e76', 24, 30, 272, 134); px(g, '#c9ced4', 26, 32, 268, 130); px(g, '#8c9199', 26, 158, 268, 4); px(g, '#1c0d12', 34, 36, 252, 122);   // a moldura cromada e a janela
+      for (let r = 0; r < 3; r++) {
+        const x = 38 + r * 84, base = Math.floor(pos[r]), fr = pos[r] - base; px(g, '#f4f4ec', x, 38, 76, 118);
+        g.save(); g.beginPath(); g.rect(x, 38, 76, 118); g.clip();
+        for (let k = -2; k <= 2; k++) desenhaFig(g, FITA[r][((base + k) % NF + NF) % NF], x + 22, Math.round(97 - (k - fr) * 40) - 16, 4);   // a fita desce
+        g.restore();
+        px(g, 'rgba(20,8,12,0.42)', x, 38, 76, 22); px(g, 'rgba(20,8,12,0.42)', x, 134, 76, 22); px(g, 'rgba(255,255,255,0.35)', x + 2, 38, 3, 118);   // a curva do rolo: em cima e embaixo mais escuro, o brilho de lado
+      }
+      px(g, st.ganhou ? '#ffd24a' : 'rgba(224,58,58,0.55)', 34, 96, 252, 2); px(g, '#e03a3a', 28, 93, 6, 8); px(g, '#e03a3a', 286, 93, 6, 8);   // a linha que vale
+      const by = 46 + (st.alav || 0) * 50; px(g, '#5a5e66', 304, 100, 14, 56); px(g, '#3a3e46', 304, 150, 14, 6); px(g, '#c9ced4', 309, by, 4, 104 - by); px(g, '#e03a3a', 303, by - 10, 16, 16); px(g, '#ff8a8a', 306, by - 8, 4, 4);   // a alavanca (desce quando ele puxa)
+      px(g, '#5a5e66', 70, 164, 180, 5); px(g, '#1c0d12', 78, 165, 164, 3);                                                // a bandeja das moedas
+      FIG.forEach((F, i) => { desenhaFig(g, i, 12 + i * 58, 178, 2); txt(g, F.m + 'x', 31 + i * 58, 187, 12, '#f4f4ec', 'left'); });
     }
     async function slots() {
       if (fechando()) { await avisoCard(t(TX.fechando2), t(TX.aSlot)); return; }
-      const P = abrirPainel(t(TX.aSlot), true); let figs = [sorteiaFig(), sorteiaFig(), sorteiaFig()]; P.msg(t(TX.slDica)); desenhaSlot(P, figs, [0, 0, 0], false);
+      const P = abrirPainel(t(TX.aSlot), true), pos = [0, 1, 2].map(() => Math.floor(Math.random() * NF)); P.msg(t(TX.slDica)); desenhaSlot(P, pos, {});
       while (P.vivo()) {
         const k = await P.escolher([{ k: 'girar', t: t(TX.slGirar), w: 6, pri: true }, { k: 'sair', t: t(TX.sair), w: 6 }]); if (k === 'sair') break;
         const v = P.valor(); if (!apostar(P, v)) continue;
-        P.semOps(); P.travar(true); P.msg(t(TX.pular)); figs = [sorteiaFig(), sorteiaFig(), sorteiaFig()]; const parou = [false, false, false];
-        await animar(P, 2000, (u) => { const b = [u < 0.45, u < 0.72, u < 1]; for (let r = 0; r < 3; r++) if (!b[r] && !parou[r]) { parou[r] = true; bip(440 + r * 110, 0.06, 'square', 0.04); } desenhaSlot(P, figs, b, Math.floor(u * 16) % 2 === 0); });
-        const [a, b, c2] = figs; let m = 0, texto = t(TX.slNada);
+        P.semOps(); P.travar(true); P.msg(t(TX.pular)); SOM.alavanca();
+        const casa = [0, 1, 2].map(() => Math.floor(Math.random() * NF)), p0 = pos.slice(), alvo = casa.map((c, r) => { const b = Math.floor(p0[r] / NF) * NF + NF * (2 + r) + c; return b; }), fimR = [0.55, 0.78, 1], parou = [false, false, false]; let ult = -1;
+        await animar(P, 2700, (u) => {
+          for (let r = 0; r < 3; r++) { const x = Math.min(1, u / fimR[r]); pos[r] = p0[r] + (alvo[r] - p0[r]) * (1 - Math.pow(1 - x, 2.4)); if (x >= 1 && !parou[r]) { parou[r] = true; SOM.roloPara(r); } }
+          const q = Math.floor(pos[2] * 2); if (q !== ult) { ult = q; if (u < 0.95) SOM.rolo(); }
+          desenhaSlot(P, pos, { luz: Math.floor(u * 18) % 2 === 0, alav: u < 0.1 ? u / 0.1 : Math.max(0, 1 - (u - 0.1) / 0.18) });
+        });
+        for (let r = 0; r < 3; r++) pos[r] = alvo[r] % NF;
+        const figs = casa.map((c, r) => FITA[r][c]), [a, b, c2] = figs; let m = 0, texto = t(TX.slNada);
         if (a === b && b === c2) { m = FIG[a].m; texto = t(TX.slTres); } else if (a === b || b === c2 || a === c2) { m = PAR_PAGA; texto = t(TX.slPar); }
-        desenhaSlot(P, figs, [0, 0, 0], m > 0); fecharRodada(P, v, v * m, texto, 0.04); P.travar(false);
+        desenhaSlot(P, pos, { luz: true, ganhou: m > 0 }); fecharRodada(P, v, v * m, texto, 0.04); if (m > 0) SOM.moedas(m > 2 ? 14 : 5); P.travar(false);
         if (fechando()) { await P.escolher([{ k: 'sair', t: t(TX.sair), w: 6, pri: true }]); break; }
       }
       fecharPainel();
     }
 
     // ---------------------------------------------------------------- A CORRIDA DE CAVALOS (5 cavalos, 20% cada um)
-    function desenhaCorrida(P, prog, tempo, vencedor) {
-      const g = P.g; px(g, '#7ab8e8', 0, 0, 360, 26); px(g, '#3f8a3a', 0, 26, 360, 12); for (let i = 0; i < 12; i++) px(g, '#f4f4ec', i * 32 + 4, 30, 20, 3);
+    //   (8.0.44) a arte nova: a arquibancada, a cerca, a pista com as raias, a chegada quadriculada e cada cavalo com a sua pelagem
+    //   (alazão, preto, tordilho, castanho e baio), a crina, o rabo, o galope em quatro quadros, a poeira e o jóquei debruçado.
+    const PELO = ['#8a4a26', '#2a2422', '#a4a8b0', '#5a3420', '#c9a05a'], CRINA = ['#3a2414', '#0c0c0e', '#eceef0', '#1c1410', '#f4e8c0'];
+    const PERNAS = [[[1, 8], [5, 7], [21, 7], [25, 8]], [[3, 7], [7, 6], [18, 6], [22, 7]], [[8, 6], [11, 5], [15, 5], [18, 6]], [[3, 7], [7, 6], [18, 6], [22, 7]]];   // [x, comprimento] de cada perna: esticado, meio, recolhido, meio
+    function desenhaCavalo(g, x, y, i, f, corre) {
+      const c = PELO[i], m = CRINA[i], sd = CAV_COR[i], q = corre ? f : 1, yy = y + (corre && q === 2 ? -1 : 0);
+      px(g, 'rgba(0,0,0,0.25)', x - 1, y + 19, 30, 2);                                                                   // a sombra
+      PERNAS[q].forEach(([lx, ln], n) => { const d = !corre ? 0 : q === 0 ? (n < 2 ? -4 : 4) : q === 2 ? (n < 2 ? 2 : -2) : (n < 2 ? -1 : 1), cp = n % 2 ? m : c; px(g, cp, x + lx, yy + 11, 3, 4); px(g, cp, x + lx + Math.round(d / 2), yy + 14, 3, 2); px(g, cp, x + lx + d, yy + 15, 3, ln - 4); px(g, '#1c1410', x + lx + d, yy + 10 + ln, 3, 2); });   // as pernas em dois pedaços (8.0.44: no quadro esticado as de trás vão para trás e as da frente para a frente) e os cascos
+      px(g, c, x + 2, yy + 4, 22, 9); px(g, c, x, yy + 6, 4, 5); px(g, c, x + 20, yy - 2, 6, 9); px(g, c, x + 24, yy - 4, 8, 6); px(g, c, x + 30, yy - 1, 3, 3);   // o corpo, a garupa, o pescoço, a cabeça e o focinho
+      px(g, m, x + 19, yy - 3, 3, 8); px(g, m, x + 25, yy - 6, 2, 3); px(g, '#0c0c0e', x + 28, yy - 3, 1, 1);             // a crina, a orelha e o olho
+      px(g, m, x - 4, yy + 5 + (corre ? f % 2 : 2), 5, 3); px(g, m, x - 6, yy + 7 + (corre ? f % 2 : 3), 3, 3);          // o rabo (balança no galope)
+      px(g, '#f4f4ec', x + 9, yy + 4, 8, 6); px(g, sd, x + 10, yy + 5, 6, 4);                                             // a manta com a cor do número
+      px(g, sd, x + 11, yy - 3, 7, 7); px(g, '#f4f4ec', x + 11, yy + 1, 6, 2); px(g, '#f2c9a0', x + 15, yy - 7, 4, 4); px(g, sd, x + 14, yy - 9, 6, 3); px(g, sd, x + 19, yy - 8, 2, 1); px(g, '#1c1410', x + 17, yy - 1, 6, 1);   // o jóquei debruçado: a camisa, a calça, o rosto, o boné e a rédea
+    }
+    function desenhaCorrida(P, prog, tempo, vencedor, meu) {
+      const g = P.g; px(g, '#6aa8e0', 0, 0, 360, 14); px(g, '#8ec4ec', 0, 14, 360, 10);
+      px(g, '#5a5e66', 0, 24, 360, 26); px(g, '#3a3e46', 0, 24, 360, 3); px(g, '#c9a043', 0, 50, 360, 2);                 // a arquibancada
+      for (let i = 0; i < 130; i++) px(g, ['#e03a3a', '#f2c230', '#f4f4ec', '#3a8ac8', '#4fae4a', '#f2c9a0'][(i * 7) % 6], (i * 37) % 358, 29 + ((i * 13) % 19) - (vencedor != null && (i + Math.floor(tempo * 8)) % 2 ? 1 : 0), 2, 2);   // a torcida (pula na chegada)
+      px(g, '#3f8a3a', 0, 52, 360, 10); px(g, '#f4f4ec', 0, 56, 360, 1); for (let i = 0; i < 19; i++) px(g, '#f4f4ec', i * 20 + 4, 56, 2, 5);   // a grama e a cerca
+      for (let i = 0; i < 5; i++) { const y = 62 + i * 26; px(g, i % 2 ? '#a8763a' : '#b5834a', 0, y, 360, 26); for (let q = 0; q < 12; q++) px(g, '#96672f', (q * 31 + i * 11) % 356, y + 6 + ((q * 7) % 14), 3, 1); px(g, '#c9a06a', 0, y + 25, 360, 1); px(g, i === meu ? '#f4f4ec' : '#1c1c1f', 0, y + 4, 17, 18); px(g, CAV_COR[i], 1, y + 6, 14, 14); txt(g, String(i + 1), 8, y + 14, 12, '#1c1c1f'); if (i === meu) px(g, 'rgba(255,255,255,0.14)', 17, y, 343, 25); }   // (o cavalo em que ele apostou: a moldura branca e a raia mais clara)
+      px(g, '#3f8a3a', 0, 192, 360, 8);
+      for (let j = 0; j < 16; j++) { px(g, j % 2 ? '#1c1c1f' : '#f4f4ec', 332, 62 + j * 8.2, 4, 9); px(g, j % 2 ? '#f4f4ec' : '#1c1c1f', 336, 62 + j * 8.2, 4, 9); } px(g, '#f4f4ec', 330, 44, 2, 18); px(g, '#e03a3a', 332, 44, 10, 6);   // a chegada quadriculada e a bandeirinha
       for (let i = 0; i < 5; i++) {
-        const y = 38 + i * 32; px(g, i % 2 ? '#a8763a' : '#b5834a', 0, y, 360, 32); px(g, '#8a5a2b', 0, y + 31, 360, 1);
-        px(g, CAV_COR[i], 2, y + 8, 16, 16); txt(g, String(i + 1), 10, y + 17, 12, '#1c1c1f');
-        const x = 24 + prog[i] * 290, corre = prog[i] > 0 && prog[i] < 1, f = corre ? Math.floor(tempo * 10 + i) % 2 : 0;
-        px(g, '#6a4428', x, y + 10, 22, 9); px(g, '#6a4428', x + 19, y + 4, 6, 9); px(g, '#6a4428', x + 23, y + 5, 6, 5); px(g, '#3a2414', x - 3, y + 9, 4, 3); px(g, '#3a2414', x + 19, y + 2, 2, 4);   // o corpo, o pescoço, a cabeça, o rabo e a crina
-        px(g, '#3a2414', x + 2 + (f ? 3 : -2), y + 19, 3, 8); px(g, '#3a2414', x + 16 + (f ? -3 : 2), y + 19, 3, 8); px(g, '#3a2414', x + 6 + (f ? -2 : 2), y + 19, 3, 7); px(g, '#3a2414', x + 12 + (f ? 2 : -2), y + 19, 3, 7);   // as pernas (dois quadros)
-        px(g, CAV_COR[i], x + 8, y + 4, 7, 7); px(g, '#f2c9a0', x + 10, y, 4, 4); px(g, CAV_COR[i], x + 9, y - 2, 6, 2);   // o jóquei (a camisa e o boné na cor do cavalo)
+        const x = 18 + prog[i] * 282, y = 67 + i * 26, corre = prog[i] > 0 && (prog[i] < 1 || vencedor == null), f = Math.floor(tempo * 12 + i * 1.3) % 4;
+        if (corre && tempo > 0) { px(g, 'rgba(214,184,136,0.7)', x - 9 - f * 2, y + 15, 4, 3); px(g, 'rgba(214,184,136,0.45)', x - 15 - f * 2, y + 13, 3, 3); }   // a poeira
+        desenhaCavalo(g, Math.round(x), y, i, f, corre && tempo > 0);
       }
-      for (let j = 0; j < 20; j++) px(g, j % 2 ? '#1c1c1f' : '#f4f4ec', 336, 38 + j * 8, 4, 8);   // a chegada
-      if (vencedor != null) { const nm = (vencedor + 1) + ' ' + t(CAV[vencedor]); g.font = '700 12px monospace'; const lw = Math.min(352, Math.ceil(g.measureText(nm).width) + 20); px(g, '#1c0d12', 180 - lw / 2, 5, lw, 19); px(g, CAV_COR[vencedor], 180 - lw / 2, 22, lw, 2); txt(g, nm, 180, 15, 12, '#f2c230'); }   // (só o nome: a frase inteira, que estourava em outros idiomas, vai na linha de baixo do painel)
+      if (vencedor != null) { const nm = (vencedor + 1) + ' ' + t(CAV[vencedor]); g.font = '700 12px monospace'; const lw = Math.min(352, Math.ceil(g.measureText(nm).width) + 20); px(g, '#1c0d12', 180 - lw / 2, 5, lw, 19); px(g, CAV_COR[vencedor], 180 - lw / 2, 22, lw, 2); txt(g, nm, 180, 15, 12, '#f2c230'); }   // (só o nome: a frase inteira vai na linha de baixo do painel)
     }
     async function cavalos() {
       if (fechando()) { await avisoCard(t(TX.fechando2), t(TX.aCav)); return; }
-      const P = abrirPainel(t(TX.aCav), true); P.msg(t(TX.cavDica, String(PAGA_CAVALO).replace('.', ','))); desenhaCorrida(P, [0, 0, 0, 0, 0], 0, null);
+      const P = abrirPainel(t(TX.aCav), true); P.msg(t(TX.cavDica, t(TX.slDica).indexOf('1,2') >= 0 ? String(PAGA_CAVALO).replace('.', ',') : String(PAGA_CAVALO)));   // (a vírgula só nos idiomas que usam vírgula) desenhaCorrida(P, [0, 0, 0, 0, 0], 0, null);
       while (P.vivo()) {
         const ops = CAV.map((n, i) => ({ k: i, t: (i + 1) + ' ' + t(n), cor: i === 2 ? '#8a6a10' : CAV_COR[i] === '#e03a3a' ? '#8a1420' : i === 1 ? '#1f4f7a' : i === 3 ? '#1f6a2a' : '#5a2a7a', w: i < 4 ? 3 : 6 })); ops.push({ k: 'sair', t: t(TX.sair), w: 6 });
         const k = await P.escolher(ops); if (k === 'sair') break;
         const v = P.valor(); if (!apostar(P, v)) continue;
-        P.semOps(); P.travar(true); P.msg(t(TX.pular));
+        P.semOps(); P.travar(true); P.msg(t(TX.pular)); SOM.sino();
         const venc = Math.floor(Math.random() * 5);   // a mesma chance para os cinco
         const T = [0, 1, 2, 3, 4].map((i) => (i === venc ? 1 : 1.03 + Math.random() * 0.11)), fz = T.map(() => [1 + Math.random() * 2, Math.random() * 6.28]), prog = [0, 0, 0, 0, 0]; let passo = 0;
         await animar(P, 8500, (u) => {
           for (let i = 0; i < 5; i++) { const x = u / T[i]; prog[i] = clamp(x + 0.05 * Math.sin(u * 6.28 * fz[i][0] + fz[i][1]) * u * (1 - u) * 4, 0, 1); }   // (o balanço some no fim: quem cruza primeiro é sempre o sorteado)
-          desenhaCorrida(P, prog, u * 8.5, u >= 1 ? venc : null); const q = Math.floor(u * 60); if (q !== passo) { passo = q; if (u < 0.98) bip(150 + (q % 2) * 40, 0.03, 'triangle', 0.035); }
+          desenhaCorrida(P, prog, u * 8.5 + 0.01, u >= 1 ? venc : null, k); const q = Math.floor(u * 34); if (q !== passo) { passo = q; if (u < 0.98) SOM.galope(); }
         });
-        fecharRodada(P, v, k === venc ? v * PAGA_CAVALO : 0, t(TX.cavVenceu, t(CAV[venc])), 0.2); P.travar(false);
+        SOM.torcida(); fecharRodada(P, v, k === venc ? v * PAGA_CAVALO : 0, t(TX.cavVenceu, t(CAV[venc])), 0.2); P.travar(false);
         if (fechando()) { await P.escolher([{ k: 'sair', t: t(TX.sair), w: 6, pri: true }]); break; }
       }
       fecharPainel();
@@ -491,26 +562,54 @@
       await api.esperar(250); J.vomita = 0.001; await api.esperar(3400); J.vomita = 0;
       if (P) { try { if (M.comp.prender) M.comp.prender(false); } catch (e) { /* nada */ } }
     }
+    // (8.0.44, pedido do Herick) a pixel art de cada produto do bar (10 x 10), na mesma ordem das BEBIDAS
+    const ICO = [
+      { cor: { W: '#fff8e0', Y: '#f2b830', G: '#c9ced4' }, d: ['.WWWWWW...', 'WWWWWWWW..', '.YYYYYYGG.', '.YYYYYY.G.', '.YWYYYY.G.', '.YWYYYY.G.', '.YWYYYYGG.', '.YYYYYY...', '.YYYYYY...', '.GGGGGG...'] },   // o chope
+      { cor: { C: '#cfe8f4', L: '#b8e06a', D: '#3f8a3a', R: '#e03a3a' }, d: ['......R...', '.....R....', '.CCCCRCC..', '.CLLLRLC..', '.CLDLLLC..', '.CLLLDLC..', '.CLDLLLC..', '.CLLLLLC..', '.CCCCCCC..', '..........'] },   // a caipirinha
+      { cor: { C: '#cfe8f4', A: '#c8862a', I: '#f4f8ff' }, d: ['..........', '..........', '.C.....C..', '.C.....C..', '.CIIAAAC..', '.CIIAIIC..', '.CAAAIIC..', '.CAAAAAC..', '.CCCCCCC..', '..........'] },   // o uísque com gelo
+      { cor: { C: '#cfe8f4', P: '#f4e8a0', B: '#ffffff' }, d: ['..CPPPC...', '..CPBPC...', '..CPPPC...', '..CPBPC...', '...CPC....', '....C.....', '....C.....', '....C.....', '..CCCCC...', '..........'] },   // a taça de espumante
+      { cor: { S: '#c9ced4', G: '#2f8a3a', R: '#c8352b', W: '#f4f4ec' }, d: ['..SSSSS...', '..GGGGG...', '..GGGGG...', '..RRRRR...', '..RWWWR...', '..RRRRR...', '..GGGGG...', '..GGGGG...', '..SSSSS...', '..........'] },   // a lata de guaraná
+      { cor: { T: '#2a64b8', B: '#9ed0f0', W: '#f4f4ec' }, d: ['...TT.....', '...BB.....', '..BBBB....', '..BBBB....', '..WWWW....', '..WWWW....', '..BBBB....', '..BBBB....', '..BBBB....', '..........'] },   // a garrafa de água
+      { cor: { Y: '#f2c230', R: '#c8352b', W: '#f4f4ec' }, d: ['...Y...Y..', '.Y.Y.Y.Y..', '.Y.YYY.Y..', '.YYYYYYY..', '.RRRRRRR..', '.RRWWWRR..', '.RRWWWRR..', '..RRRRR...', '..RRRRR...', '..........'] },   // as fritas
+    ];
+    function desenhaIco(g, i, x, y, e, apagado) { const F = ICO[i]; if (!F) return; for (let j = 0; j < 10; j++) for (let q = 0; q < 10; q++) { const ch = F.d[j][q]; if (ch !== '.') { g.fillStyle = apagado ? '#4a3a3e' : F.cor[ch]; g.fillRect(x + q * e, y + j * e, e, e); } } }
+    function desenhaBar(P, sel) {
+      const g = P.g, a = alc(); px(g, '#2a1810', 0, 0, 360, 200); px(g, '#5a3a1c', 14, 8, 332, 62); px(g, '#f2d890', 18, 12, 324, 54); px(g, '#5a3a1c', 18, 38, 324, 3);   // a prateleira iluminada
+      const CG = ['#3f8a3a', '#c8352b', '#f2c230', '#3a64b8', '#f4f4ec', '#8a5a2b', '#b05ac8'];
+      for (let r = 0; r < 2; r++) for (let i = 0; i < 20; i++) { const hgt = 14 + ((i * 3 + r) % 3) * 3, x = 24 + i * 16, y = (r ? 66 : 38) - hgt; px(g, CG[(i + r * 3) % CG.length], x, y, 7, hgt); px(g, CG[(i + r * 3) % CG.length], x + 2, y - 4, 3, 4); px(g, 'rgba(255,255,255,0.4)', x + 1, y + 2, 1, hgt - 4); }
+      px(g, '#8a5a2b', 0, 124, 360, 8); px(g, '#c9a043', 0, 132, 360, 2); px(g, '#5a3a1c', 0, 134, 360, 66);                                            // o balcão
+      px(g, 'rgba(0,0,0,0.3)', 146, 120, 60, 4); desenhaIco(g, sel, 142, 62 - (sel === 3 ? 6 : 0), 7);                                                  // o pedido em cima do balcão
+      txt(g, t(BEBIDAS[sel][0]), 180, 146, 12, '#f4f4ec');
+      txt(g, t(TX.doses), 8, 176, 12, '#ffd9a0', 'left');
+      for (let i = 0; i < CORTE_EM; i++) { const x = 150 + i * 36; px(g, i >= BEBADO_EM - 1 ? '#c8352b' : '#8a6a20', x, 158, 28, 34); px(g, '#3a2414', x + 2, 160, 24, 30); desenhaIco(g, 0, x + 4, 164, 2, i >= a.n); }   // as doses da noite (da terceira em diante a borda é vermelha: bêbado)
+    }
     async function bar() {
       if (fechando()) { await avisoCard(t(TX.fechando2), t(TX.aBar)); return; }
-      const d = dd(), c = dc(), a = alc(), cortado = c.corte === noite(), h = hoje();
+      const d = dd(), c = dc(), a = alc(), h = hoje();
       // o bartender reage à noite dele: bebeu e veio dirigindo, está ganhando, está perdendo, ou a primeira vez
       const oi = a.n === 2 && C.meuVeic() ? TX.barVolante : h.saldo >= 500 ? TX.barGanha : h.saldo <= -500 ? TX.barPerde : !c.viuBar ? TX.barOi : null;
       if (oi && L.falou.bar !== oi) { L.falou.bar = oi; c.viuBar = true; await fala('csBar', t(oi)); try { Dialogo.esconder(); } catch (e) { /* nada */ } }
-      const ops = BEBIDAS.map(([n, p, tipo]) => ({ t: t(n), sub: tipo === 'alc' && cortado ? t(TX.cortado) : t(TX.fk, p), off: tipo === 'alc' && cortado })); ops.push({ t: t(TX.nada) });
-      const r = await card({ tit: t(TX.aBar), txt: t(cortado ? TX.barCorteTxt : TX.barTxt), ops });
-      if (r < 0 || r >= BEBIDAS.length) return;
-      const [, p, tipo] = BEBIDAS[r]; if (!pagar(p)) { await C.semGrana(); return; }
-      passar(0.2);
-      if (tipo === 'com') { d.fome = Math.max(0, (d.fome || 0) - 1); d.comidas = (d.comidas || 0) + 1; d.comeuDia = d.dia; gravar(); await avisoCard(t(TX.fritas)); return; }
-      if (tipo === 'beb') { gravar(); await fala('csBar', t(TX.semAlc)); try { Dialogo.esconder(); } catch (e) { /* nada */ } return; }
-      a.n += 1; try { Espectros.mover('saudavel', -2, 'bebeu no cassino'); } catch (e) { /* ok */ }
-      if (a.n === BEBADO_EM) { d.ressacaDia = noite() + 1; try { Espectros.mover('disciplinado', -4, 'porre no cassino'); Espectros.condicao('refeicaoPesada', true); } catch (e) { /* ok */ } }   // bêbado: a ressaca do dia seguinte (a mesma do bar) e, até o PRÓXIMO JOGO, seja quando for, corre menos e recupera o fôlego mais devagar (a condição que vale até a próxima partida)
-      gravar(); await fala('jog', t(a.n === 1 ? TX.b1 : a.n === 2 ? TX.b2 : a.n === 3 ? TX.b3 : a.n === 4 ? TX.b4 : TX.b5));
-      const pj = par();
-      if (a.n === BEBADO_EM && pj) await fala('mtComp', falaPar('bebe3'));
-      if (a.n >= CORTE_EM) {                                              // a quinta: passa mal e o bartender corta o álcool
-        try { Dialogo.esconder(); } catch (e) { /* nada */ } await vomitar();
+      const P = abrirPainel(t(TX.aBar), false); let sel = c.barSel | 0, passouMal = false; if (sel < 0 || sel >= BEBIDAS.length) sel = 0;
+      P.msg(t(c.corte === noite() ? TX.barCorteTxt : TX.barTxt));
+      while (P.vivo()) {
+        const cortado = c.corte === noite(); desenhaBar(P, sel);
+        const ops = BEBIDAS.map(([n, p, tipo], i) => ({ k: i, t: t(n), sub: tipo === 'alc' && cortado ? t(TX.cortado) : t(TX.fk, p), off: tipo === 'alc' && cortado, ic: i, w: 3 })); ops.push({ k: 'sair', t: t(TX.nada), w: 3 });
+        const r = await P.escolher(ops); if (r === 'sair' || !P.vivo()) break;
+        if (fechando()) { P.msg(t(TX.fechando2)); await P.escolher([{ k: 'sair', t: t(TX.sair), w: 6, pri: true }]); break; }
+        const [, p, tipo] = BEBIDAS[r]; sel = c.barSel = r; desenhaBar(P, sel);
+        if (!pagar(p)) { P.msg(t(TX.semFakes)); continue; }
+        P.saldo(); passar(0.2); SOM.copo(); P.cmp('');
+        if (tipo === 'com') { d.fome = Math.max(0, (d.fome || 0) - 1); d.comidas = (d.comidas || 0) + 1; d.comeuDia = d.dia; gravar(); P.msg(t(TX.fritas)); continue; }
+        if (tipo === 'beb') { gravar(); P.msg(t(TX.nBar) + ': ' + t(TX.semAlc)); continue; }
+        a.n += 1; try { Espectros.mover('saudavel', -2, 'bebeu no cassino'); } catch (e) { /* ok */ }
+        if (a.n === BEBADO_EM) { d.ressacaDia = noite() + 1; try { Espectros.mover('disciplinado', -4, 'porre no cassino'); Espectros.condicao('refeicaoPesada', true); } catch (e) { /* ok */ } }   // bêbado: a ressaca do dia seguinte (a mesma do bar) e, até o PRÓXIMO JOGO, seja quando for, corre menos e recupera o fôlego mais devagar (a condição que vale até a próxima partida)
+        gravar(); desenhaBar(P, sel);
+        if (a.n >= CORTE_EM) { passouMal = true; break; }
+        P.msg(t(a.n === 1 ? TX.b1 : a.n === 2 ? TX.b2 : a.n === 3 ? TX.b3 : TX.b4)); if (a.n === BEBADO_EM) P.cmp(falaPar('bebe3'));
+      }
+      fecharPainel();
+      if (passouMal) {                                                    // a quinta: passa mal e o bartender corta o álcool
+        const pj = par(); await fala('jog', t(TX.b5)); try { Dialogo.esconder(); } catch (e) { /* nada */ } await vomitar();
         c.corte = noite(); try { Espectros.mover('tranquilo', -2, 'passou mal no cassino'); } catch (e) { /* ok */ } gravar();
         await fala('csBar', t(TX.corte)); if (pj) await fala('mtComp', falaPar('bebe5'));
       }
@@ -534,7 +633,7 @@
       const k = C.K(), pxl = C.pxl, VIN = '#4a1420', VIN2 = '#6a1c2a', OURO = '#c9a043', MAD = '#3a2414', MAD2 = '#5a3a1c', FELTRO = '#1f7a45', PRETO = '#1c1c1f', CZ = '#c9ced4';
       const B = C.sala(A, { W: 20, D: 13, H: 3.2, fundo: 0x120608, dist: 8.4, baixo: VIN, alto: VIN2, friso: OURO, porta: '#8a6a20', capacho: '#a01828', piso: C.PISO.lajota('#5a1a26', '#4a141e') }), { x0, x1, z0, z1 } = B;
       const bx = (w, h, dp, c, x, y, z) => B.box(w, h, dp, c, x, y, z), bq = (x, z, w, dp) => B.bloq(x, z, w, dp), dc2 = (o) => B.decal(o);
-      const banq = (x, z, fx, fz) => { bx(0.34, 0.06, 0.34, '#8a1420', x, 0.66, z); bx(0.08, 0.66, 0.08, CZ, x, 0, z); bx(0.3, 0.03, 0.3, '#8c9199', x, 0, z); bq(x, z, 0.3, 0.3); return B.sentar(x, z, fx, fz, 0.72); };
+      const banq = (x, z, fx, fz) => { bx(0.34, 0.06, 0.34, '#8a1420', x, 0.66, z); bx(0.08, 0.66, 0.08, CZ, x, 0, z); bx(0.3, 0.03, 0.3, '#8c9199', x, 0, z); bq(x, z, 0.3, 0.3); const i = B.sentar(x, z, fx, fz, 0.72); B.R.assentos[i].sair = [-fx, -fz]; return i; };   // (8.0.44) a.sair: ele chega e levanta por trás da banqueta (pela frente fica o balcão: ele dava a volta por dentro)
       const placa = (txt2, x, y, z, w, cor) => { bx(w, 0.56, 0.05, PRETO, x, y, z); dc2({ x, y: y + 0.28, z: z + 0.03, w: w - 0.06, h: 0.5, ry: 0, ppm: 64, d: (g, W, H) => { pxl(g, PRETO, 0, 0, W, H); pxl(g, cor, 0, 0, W, 2); pxl(g, cor, 0, H - 2, W, 2); k.texto(g, txt2, W / 2, H / 2 + 1, Math.round(H * 0.72), cor); } }); };
       // ---- o tapete vermelho da porta ao salão e o tapete central (o desenho de losangos dourados)
       dc2({ x: 0, y: 0.008, z: 4.6, w: 1.8, h: 3.6, ry: 0, plano: 'h', ppm: 10, d: (g, W, H) => { pxl(g, '#a01828', 0, 0, W, H); pxl(g, OURO, 0, 0, 2, H); pxl(g, OURO, W - 2, 0, 2, H); } });
@@ -547,7 +646,8 @@
       for (let i = 0; i < 3; i++) { bx(0.08, 0.14, 0.08, '#f4f4ec', -1.9 + i * 1.5, 1.08, -4.9); bx(0.07, 0.03, 0.07, '#f2c230', -1.9 + i * 1.5, 1.2, -4.9); }   // os copos de chope no balcão
       bx(0.34, 0.3, 0.3, CZ, 2.3, 1.08, -5.0); bx(0.06, 0.26, 0.06, PRETO, 2.3, 1.38, -4.9);                                      // a chopeira
       placa('BAR', 0, 2.62, z0 + 0.12, 2.0, '#ffd24a');
-      let BAR_LIVRE = -1; for (const sx of [-1.8, -0.6, 0.6, 1.8]) { const i = banq(sx, -4.25, 0, -1); if (sx === 1.8) BAR_LIVRE = i; }
+      for (const sx of [-1.8, -0.6, 0.6, 1.8]) banq(sx, -4.25, 0, -1);
+      for (const sx of [-1.5, 1.5]) B.ac(sx, -3.7, 0.9, TX.aBar, bar);   // (8.0.44) o bar também atende de quem está nas banquetas das pontas
       B.npc({ id: 'csBar', seed: 911, fem: false, x: 0, z: -5.7, yaw: SUL, cores: ['#f4f4ec', PRETO, '#f4f4ec', PRETO], nome: t(TX.nBar), voz: 1, ax: 0, az: -3.5, txt: TX.aBar, fn: bar });
 
       // ================================ OS CAVALOS (fundo, à esquerda): o guichê com a grade dourada e o telão da pista
@@ -555,7 +655,7 @@
       for (let i = 0; i < 9; i++) bx(0.03, 0.7, 0.03, OURO, -8.6 + i * 0.35, 1.08, -4.95); bx(3.2, 0.05, 0.05, OURO, -7.2, 1.78, -4.95);
       bx(3.3, 1.2, 0.08, PRETO, -7.2, 1.85, z0 + 0.06);
       dc2({ x: -7.2, y: 2.45, z: z0 + 0.11, w: 3.1, h: 1.04, ry: 0, ppm: 48, d: (g, W, H) => {
-        pxl(g, '#3f8a3a', 0, 0, W, H); pxl(g, '#7ab8e8', 0, 0, W, 8);
+        pxl(g, '#3f8a3a', 0, 0, W, H); pxl(g, '#7ab8e8', 0, 0, W, 3); pxl(g, '#5a5e66', 0, 3, W, 5); for (let q = 0; q < 60; q++) pxl(g, ['#e03a3a', '#f2c230', '#f4f4ec', '#3a8ac8'][q % 4], (q * 13) % W, 4 + (q * 7) % 3, 1, 1);   // (8.0.44) a arquibancada com a torcida
         for (let i = 0; i < 5; i++) { const y = 9 + i * 8; pxl(g, i % 2 ? '#a8763a' : '#b5834a', 0, y, W, 8); const x = 30 + ((i * 37) % 70); pxl(g, '#6a4428', x, y + 2, 9, 4); pxl(g, '#6a4428', x + 8, y, 3, 4); pxl(g, CAV_COR[i], x + 3, y, 3, 3); pxl(g, CAV_COR[i], 2, y + 2, 4, 4); }
         for (let j = 0; j < 10; j++) pxl(g, j % 2 ? '#1c1c1f' : '#f4f4ec', W - 12, 9 + j * 4, 2, 4);
       } });
@@ -567,16 +667,18 @@
       bx(1.0, 1.3, 0.7, '#5a5e66', 7.2, 0, z0 + 0.4); bx(0.3, 0.3, 0.04, CZ, 7.2, 0.7, z0 + 0.77); bx(0.06, 0.12, 0.06, PRETO, 7.2, 0.79, z0 + 0.8);   // o cofre
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) bx(0.16, 0.05, 0.16, ['#c8352b', '#3a64b8', '#f2c230'][i], 5.7 + i * 0.22, 1.08 + j * 0.05, -4.9);   // as pilhas de fichas
       placa('CAIXA', 6.6, 2.45, z0 + 0.12, 2.4, '#ffd24a');
-      B.npc({ id: 'csCaixa', seed: 979, fem: true, x: 6.2, z: -5.7, yaw: SUL, cores: ['#f4f4ec', '#8a1420', '#f4f4ec', PRETO], nome: t(TX.nCaixa), voz: 0, ax: 6.2, az: -3.6, txt: TX.aCaixa, fn: caixa });
+      B.npc({ id: 'csCaixa', seed: 979, fem: true, x: 6.2, z: -5.7, yaw: SUL, cores: ['#f4f4ec', '#8a1420', '#f4f4ec', PRETO], nome: t(TX.nCaixa), voz: 0, ax: 5.9, az: -3.6, txt: TX.aCaixa, fn: caixa });
 
       // ================================ OS CAÇA-NÍQUEIS (parede da direita): quatro máquinas com a tela acesa e as banquetas
       for (let i = 0; i < 4; i++) {
         const mz = -3.6 + i * 1.3, mx = x1 - 0.42; bx(0.7, 1.75, 0.86, ['#8a1420', '#1f4f7a', '#8a1420', '#1f4f7a'][i], mx, 0, mz); bx(0.74, 0.1, 0.9, OURO, mx, 1.75, mz); bx(0.3, 0.06, 0.7, PRETO, mx - 0.4, 0.86, mz);
+        bx(0.5, 0.36, 0.9, PRETO, mx + 0.1, 1.85, mz); bx(0.22, 0.06, 0.6, CZ, mx - 0.46, 0.7, mz); for (const sz of [-0.41, 0.41]) bx(0.05, 1.3, 0.05, '#ffd24a', mx - 0.36, 0.36, mz + sz);   // (8.0.44) o letreiro em cima, a bandeja das moedas e as faixas de luz
+        dc2({ x: mx - 0.16, y: 2.03, z: mz, w: 0.84, h: 0.3, ry: -Math.PI / 2, ppm: 48, d: (g, W, H) => { pxl(g, '#1c0d12', 0, 0, W, H); for (let q = 0; q < W; q += 4) { pxl(g, '#ffd24a', q + 1, 0, 2, 2); pxl(g, '#ffd24a', q + 1, H - 2, 2, 2); } k.texto(g, ['777', 'JACKPOT', 'BONUS', '777'][i], W / 2, H / 2 + 1, Math.round(H * 0.56), i % 2 ? '#9dffb0' : '#ff5a5a'); } });
         bx(0.04, 0.3, 0.04, CZ, mx - 0.2, 1.0, mz + 0.5); bx(0.09, 0.09, 0.09, '#e03a3a', mx - 0.2, 1.3, mz + 0.5); bq(mx - 0.1, mz, 0.95, 0.9);   // a alavanca
         dc2({ x: mx - 0.36, y: 1.36, z: mz, w: 0.62, h: 0.5, ry: -Math.PI / 2, ppm: 48, d: (g, W, H) => { pxl(g, '#f4f4ec', 0, 0, W, H); pxl(g, PRETO, 0, 0, W, 2); pxl(g, PRETO, 0, H - 2, W, 2); for (let r = 0; r < 3; r++) { const F = FIG[(i + r * 2) % FIG.length]; for (let j = 0; j < 8; j++) for (let q = 0; q < 8; q++) { const ch = F.d[j][q]; if (ch !== '.') pxl(g, F.cor[ch], 2 + r * 10 + q, 8 + j, 1, 1); } if (r) pxl(g, PRETO, r * 10, 0, 1, H); } } });
         if (i < 3) banq(x1 - 1.35, mz, 1, 0);
       }
-      const SLOT_LIVRE = banq(x1 - 1.35, 0.3, 1, 0);   // a banqueta da última máquina (o cliente que circula senta aqui)
+      banq(x1 - 1.35, 0.3, 1, 0);
       B.ac(x1 - 1.9, -1.65, 1.5, TX.aSlot, slots);
 
       // ================================ A ROLETA (meio, à esquerda): a mesa de feltro com a roda e o pano das apostas
@@ -614,51 +716,65 @@
       k.quadro(B, 'L', 4.3, 2.3, 1.6, 0.6, (g, w, h) => { pxl(g, '#1c0d12', 0, 0, w, h); NAIPE.forEach(([cor, bm], n) => { for (let j = 0; j < bm.length; j++) for (let i = 0; i < 5; i++) if (bm[j][i] === '#') pxl(g, n < 2 ? '#e03a3a' : '#f4f4ec', 6 + n * (w - 8) / 4 + i * 2, h / 2 - 5 + j * 2, 2, 2); }); }, { moldura: OURO, ppm: 44 });
       k.luz(B, 0xffe2a8, 0.34, 16, -4.6, 2.6, 0.2); k.luz(B, 0xffe2a8, 0.34, 16, 4.2, 2.6, 0.2);
       // onde o cliente que circula para (a banqueta do caça-níqueis, a do bar, a ponta da roleta, o telão dos cavalos)
-      B.R.csPontos = { slot: { x: x1 - 1.35, z: 0.3, yaw: LESTE, senta: 0.72, i: SLOT_LIVRE }, bar: { x: 1.8, z: -4.25, yaw: NORTE, senta: 0.72 }, rol: { x: -2.75, z: 0.6, yaw: OESTE }, cav: { x: -8.3, z: -3.6, yaw: NORTE } };
-      B.R.csPontos.bar.i = BAR_LIVRE; B.R.csPorta = { x: 0, z: z1 - 0.9 }; B.R.csFixos = [BJ_MOCA, POLT_VELHO];   // (os assentos de quem já está sentado: ninguém mais senta ali)
+      // (8.0.44) os pontos de quem circula (o motor é o do roupasMetro.js): jogo = joga e reage ali; senta = a banqueta ou a poltrona
+      B.R.mtFluxo = { vit: 'cas', porta: { x: 0, z: z1 - 0.9 }, semSacola: true, lot: (h) => (h >= 20 ? 4 : h >= 17 ? 3 : 2), pontos: {
+        slotA: { x: x1 - 1.35, z: -3.6, yaw: LESTE, senta: 0.72, jogo: 'slot' }, slotB: { x: x1 - 1.35, z: 0.3, yaw: LESTE, senta: 0.72, jogo: 'slot' },
+        bar1: { x: 1.8, z: -4.25, yaw: NORTE, senta: 0.72 }, bar2: { x: -1.8, z: -4.25, yaw: NORTE, senta: 0.72 },
+        rol1: { x: -2.75, z: 0.6, yaw: OESTE, jogo: 'rol' }, rol2: { x: -5.6, z: 1.8, yaw: NORTE, jogo: 'rol' }, bj: { x: 4.3, z: 1.6, yaw: NORTE, senta: 0.72, jogo: 'bj' },
+        cav1: { x: -8.4, z: -3.6, yaw: NORTE, jogo: 'cav' }, cav2: { x: -6.0, z: -3.5, yaw: NORTE, jogo: 'cav' },
+        polt: { x: -6.55, z: 4.5, yaw: OESTE, senta: 0.5 }, caixa: { x: 7.2, z: -3.7, yaw: NORTE }, estatua: { x: 7.2, z: 3.3, yaw: SUL } } };
+      B.R.csFixos = [BJ_MOCA, POLT_VELHO];   // (os assentos de quem já está sentado: ninguém mais senta ali)
       return C.pronto(B);
     }
 
-    // ================================================================ O CLIENTE QUE CIRCULA (chega, joga num canto, muda de canto, vai embora)
-    const CORREDOR = 3.0;   // o corredor livre da sala (z): todo caminho passa por ele
-    const CORES_CLI = [['#3a64b8', '#2a2a30'], ['#c8352b', '#3a3a40'], ['#f2c230', '#2a3a4a'], ['#4fae4a', '#2a2a30'], ['#b05ac8', '#3a3a40'], ['#f4f4ec', '#1c1c1f']];
-    const pontosLivres = (menos) => Object.keys(L.R.csPontos).filter((q) => { const P = L.R.csPontos[q], as = P.i != null ? L.R.assentos[P.i] : null; return q !== menos && !(as && as.ocupado); });
-    function irCliente(c, k) {
-      const R = L.R, A = c.A; c.ponto = k; A.sentado = false; A.tipo = 'cena'; c.e = 'vai';
-      const P = k ? R.csPontos[k] : { x: R.csPorta.x, z: R.csPorta.z }, pts = []; soltarAssento(c);
-      if (Math.abs(A.z - CORREDOR) > 0.2) pts.push([A.x, CORREDOR]); if (Math.abs(P.x - A.x) > 0.2) pts.push([P.x, CORREDOR]); pts.push([P.x, P.z]);
-      api.andar(A, pts, 1.05).then(() => {
-        if (L.cli !== c || c.e !== 'vai') return; A.rota = null; A.andando = false;
-        if (!k) { c.e = 'fim'; return; }
-        const as = P.i != null ? R.assentos[P.i] : null; if (as && as.ocupado) { c.e = 'fica'; c.t = 0.4; A.tipo = 'senta'; A.sentado = false; A.yaw = A.yawAlvo = P.yaw; return; }   // o jogador sentou ali: fica em pé um instante e escolhe outro canto
-        A.yaw = A.yawAlvo = P.yaw; A.tipo = 'senta'; if (P.senta) { A.sentado = true; A.assento = P.senta; A.x = P.x; A.z = P.z; if (as) { as.ocupado = A; c.as = as; } } else A.sentado = false;
-        c.e = 'fica'; c.t = rnd(9, 16); c.vez -= 1;
-      });
+    // ================================================================ QUEM JOGA (8.0.44, pedido do Herick)
+    //   Os clientes andam com o motor do roupasMetro.js (R.mtFluxo: a porta, os pontos, a lotação pela hora). Aqui fica o que é do cassino:
+    //   quem para num ponto de jogo (caça-níquel, roleta, vinte e um, cavalos) joga de tempos em tempos e REAGE: ganhou, braços para cima
+    //   e as moedas em cima da cabeça; perdeu, cabeça baixa (a gota) ou soco no ar (o risco vermelho). De perto dá para ouvir.
+    const CHANCE = { slot: 0.3, rol: 0.42, bj: 0.45, cav: 0.2 }, RITMO = { slot: [3.5, 6], rol: [6, 9], bj: [5, 8], cav: [9, 13] };
+    const cot = (b, ax, az) => { try { usarCotovelo(b, ax, az); } catch (e) { /* sem cotovelo */ } }, cab = (m, v) => { try { usarCabeca(m, v); } catch (e) { /* sem cabeça */ } };
+    const POSE = {
+      feliz: (A, m, r, dt) => { const k = Math.sin((A.csT = (A.csT || 0) + (dt || 0.016)) * 11); m.bracoE.rotation.z = m.bracoD.rotation.z = 2.6 + k * 0.25; m.bracoE.rotation.x = -0.35; m.bracoD.rotation.x = 0.35; cot(m.bracoE, 0, 0.15); cot(m.bracoD, 0, 0.15); cab(m, -0.2); },
+      triste: (A, m) => { m.bracoE.rotation.z = m.bracoD.rotation.z = 0.12; m.bracoE.rotation.x = -0.1; m.bracoD.rotation.x = 0.1; cot(m.bracoE, 0, 0.1); cot(m.bracoD, 0, 0.1); cab(m, 0.5); if (m.corpo) m.corpo.rotation.z = -0.16; },
+      raiva: (A, m, r, dt) => { const k = Math.sin((A.csT = (A.csT || 0) + (dt || 0.016)) * 13); m.bracoD.rotation.z = 2.3 + k * 0.6; m.bracoD.rotation.x = 0.25; cot(m.bracoD, 0, 0.5);   // o punho sobe acima da cabeça e desce
+        m.bracoE.rotation.z = 0.3; m.bracoE.rotation.x = -0.2; cot(m.bracoE, 0, 0.5); cab(m, 0.14); if (m.corpo) m.corpo.rotation.z = -0.1; },
+      neutro: (A, m) => { cab(m, 0); if (m.corpo) m.corpo.rotation.z = 0; cot(m.bracoE, 0, 0); cot(m.bracoD, 0, 0); },   // um quadro para o corpo voltar antes de congelar de novo
+    };
+    const EMO = { feliz: ['....YYYY....', '..YYYYYYYY..', '.YYYOOOOYYY.', '.YYOYYYYOYY.', 'YYYOYYYYYYYY', 'YYYOYYYYYYYY', 'YYYOYYYYYYYY', 'YYYOYYYYYYYY', '.YYOYYYYOYY.', '.YYYOOOOYYY.', '..YYYYYYYY..', '....YYYY....'],
+      triste: ['.....BB.....', '.....BB.....', '....BBBB....', '....BBBB....', '...BBBBBB...', '..BBBBBBBB..', '..BWBBBBBB..', '.BBWBBBBBBB.', '.BBWBBBBBBB.', '.BBBBBBBBBB.', '..BBBBBBBB..', '...BBBBBB...'],
+      raiva: ['..RR....RR..', '..RR....RR..', '..RRRR.RRRR.', '....RR.RR...', '............', '..RRRR.RRRR.', '....RR.RR...', '............', '..RR.RR.....', '.RRRR.RRRR..', '.RR....RR...', '.RR....RR...'] };
+    const EMO_COR = { Y: '#f2c230', O: '#b8860b', B: '#4aa8e8', W: '#e8f6ff', R: '#e03a3a' };
+    function emoMat(tipo) {                                               // um material por tipo, de todos (some no saiu)
+      L.emo = L.emo || {}; if (L.emo[tipo]) return L.emo[tipo];
+      const cv = document.createElement('canvas'); cv.width = cv.height = 16; const g = cv.getContext('2d'), bm = EMO[tipo];
+      for (let j = 0; j < 12; j++) for (let i = 0; i < 12; i++) { const ch = bm[j][i]; if (ch !== '.') { g.fillStyle = '#1c1c1f'; g.fillRect(i + 1, j + 1, 3, 3); } }   // o contorno escuro (lê em cima de qualquer fundo)
+      for (let j = 0; j < 12; j++) for (let i = 0; i < 12; i++) { const ch = bm[j][i]; if (ch !== '.') { g.fillStyle = EMO_COR[ch]; g.fillRect(i + 2, j + 2, 1, 1); } }
+      const tx = new THREE.CanvasTexture(cv); tx.magFilter = tx.minFilter = THREE.NearestFilter; tx.generateMipmaps = false;
+      return (L.emo[tipo] = new THREE.SpriteMaterial({ map: tx, depthTest: false, transparent: true }));
     }
-    function soltarAssento(c) { if (c.as) { if (c.as.ocupado === c.A) c.as.ocupado = null; c.as = null; } }
-    function novoCliente() {
-      const R = L.R; if (!R || L.cli) return; const f = Math.random() < 0.5, cs = pick(CORES_CLI); let A = null;
-      try { A = api.criarNPCFixo(api.apFixa(600 + Math.floor(Math.random() * 300), f ? 'F' : 'M'), f, 1 + Math.floor(Math.random() * 6), [cs[0], cs[1], '#f4f4ec', '#3a3a40']); } catch (e) { console.warn('[Cassino] cliente:', e); return; }
-      A.y = 0; A.x = R.csPorta.x; A.z = R.csPorta.z; A.yaw = A.yawAlvo = NORTE; const c = { A, vez: 2 + Math.floor(Math.random() * 2), ponto: null, e: 'vai', t: 0 }; L.cli = c;
-      irCliente(c, pick(pontosLivres(null)));
+    function tirarEmote(c) { const q = c.cas; if (q && q.sp) { if (q.sp.parent) q.sp.parent.remove(q.sp); q.sp = null; } }
+    function mostrarEmote(c, tipo) {
+      tirarEmote(c); try { const sp = new THREE.Sprite(emoMat(tipo)), A = c.A, rz = A.m.raiz, pai = rz.parent; if (!pai) return; sp.scale.set(0.9, 0.9, 1); sp.renderOrder = 9;
+        sp.position.set(rz.position.x, rz.position.y + (A.sentado ? 2.15 : 2.45), rz.position.z); pai.add(sp); c.cas.sp = sp; c.cas.spY = sp.position.y; } catch (e) { /* sem o desenho */ }
     }
-    function tirarCliente() { const c = L.cli; if (!c) return; soltarAssento(c); L.cli = null; c.e = 'fim'; try { api.descartarPessoa(c.A); } catch (e) { /* já saiu */ } }
-    function tickCliente(dt) {
-      const c = L.cli, s = S();
-      if (!c) { if (!fechando() && (L.tCli -= dt) <= 0) { L.tCli = rnd(14, 26); novoCliente(); } return; }
-      const A = c.A;
-      if (c.e === 'vai' && A.rota && A.rota.length) {                    // alguém na frente (o jogador ou quem veio junto): espera passar
-        const p = A.rota[0], dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz) || 1; let perto = false;
-        for (const O of [s.jog, M.comp && M.comp.ator ? M.comp.ator() : null]) { if (!O) continue; const ox = O.x - A.x, oz = O.z - A.z, od = Math.hypot(ox, oz); if (od < 0.85 && (ox * dx + oz * dz) / (od * d || 1) > 0.2) perto = true; }
-        c.par = perto ? (c.par || 0) + dt : 0; A.vel = perto && c.par < 1.5 ? 0.0001 : 1.05; if (perto && c.par < 1.5) A.andando = false;
-        if (perto && c.par >= 1.5 && !c.desvio) {                        // ninguém saiu da frente: contorna (no corredor, pelo lado das mesas; nas travessas, pelo lado do meio da sala)
-          const ux = dx / d, uz = dz / d, lado = Math.abs(dx) > Math.abs(dz) ? [0, -1] : [A.x < -1 ? 1 : -1, 0], ate = Math.min(1.9, d);
-          A.rota.unshift({ x: A.x + lado[0] * 0.9 + ux * 0.2, z: A.z + lado[1] * 0.9 + uz * 0.2 }, { x: A.x + lado[0] * 0.9 + ux * ate, z: A.z + lado[1] * 0.9 + uz * ate }); c.desvio = 2.5; c.par = 0;
+    function tickJogadores(dt) {
+      const Lr = M.roupas && M.roupas._L, rm = L.R && L.R.mtFluxo; if (!Lr || !rm || !Lr.cli) return; const J = S().jog;
+      for (const c of Lr.cli) {
+        const q = c.cas || (c.cas = { t: rnd(2, 4), hum: null, fim: 0, sp: null }), P = c.e === 'olha' && c.ponto ? rm.pontos[c.ponto] : null, A = c.A;
+        if (!P || !P.jogo) { if (q.hum) { q.hum = null; A.poseFn = null; } tirarEmote(c); q.t = rnd(2, 4); q.ext = null; continue; }
+        if (q.ext !== c.ponto) { q.ext = c.ponto; c.t += rnd(9, 16); }      // num ponto de jogo ele fica mais tempo (umas duas ou três rodadas)
+        if (q.hum) {
+          q.fim -= dt; if (q.sp) q.sp.position.y = q.spY + Math.min(0.25, (q.dur - q.fim) * 0.5);                          // o desenho sobe um pouco
+          if (q.fim <= 0) { if (q.hum !== 'neutro') { q.hum = 'neutro'; q.fim = 0.12; A.poseFn = POSE.neutro; tirarEmote(c); } else { q.hum = null; A.poseFn = null; A.tQuieto = 0; } }
+          continue;
         }
-        if (c.desvio) { c.desvio -= dt; A.vel = 1.05; if (c.desvio <= 0) c.desvio = 0; }
-      } else if (c.e === 'fica') {
-        if ((c.t -= dt) <= 0) { const livres = pontosLivres(c.ponto); irCliente(c, c.vez > 0 && !fechando() && livres.length ? pick(livres) : null); }
-      } else if (c.e === 'fim') { tirarCliente(); L.tCli = rnd(10, 20); }
+        if ((q.t -= dt) > 0) continue;
+        if (c.t < 2.6) { q.t = 9; continue; }                              // já vai sair do ponto: não começa outra rodada
+        const ganhou = Math.random() < CHANCE[P.jogo], hum = ganhou ? 'feliz' : Math.random() < 0.5 ? 'triste' : 'raiva';
+        q.hum = hum; q.fim = q.dur = ganhou ? 2.4 : 2.0; q.t = rnd(RITMO[P.jogo][0], RITMO[P.jogo][1]); A.csT = 0; A.poseFn = POSE[hum]; mostrarEmote(c, hum);
+        if (!L.P && J && Math.hypot(J.x - A.x, J.z - A.z) < 7) { if (ganhou) SOM.moedas(P.jogo === 'slot' ? 8 : 3); else bip(190, 0.14, 'triangle', 0.05, 0, 120); }
+      }
+      if ((L.tAmb = (L.tAmb || 5) - dt) <= 0) { L.tAmb = rnd(4, 9); if (!L.P && L.som) SOM.longe(); }                     // o salão ao fundo (só depois do primeiro toque dele num jogo: o áudio precisa disso)
     }
 
     // ================================================================ o porre na tela (a vinheta roxa e o cambalear, como no bar)
@@ -752,12 +868,15 @@
 
     // ================================================================ o que o metropole chama
     const tem = (nome) => nome === 'mtCassino';
-    function entrou(nome, R) { if (nome !== 'mtCassino') return; L.R = R; L.cli = null; L.tCli = 5; L.falou = {}; for (const i of R.csFixos || []) if (R.assentos[i]) R.assentos[i].ocupado = true; }
-    function saiu() { fecharPainel(); tirarPorre(); tirarCliente(); L.R = null; }
-    function tick(dt) { if (!L.R) return; tickPorre(); tickCliente(dt); }
+    function entrou(nome, R) { if (nome !== 'mtCassino') return; L.R = R; L.falou = {}; L.tAmb = 6;
+      // (8.0.44) sentado numa banqueta, o botão faz o que aquela banqueta serve (o bar, a máquina, a mesa); saindo do painel ele levanta
+      (S().dentro || R).alvosSentado = (a) => { if (!a) return null; const J = S().jog, fn = a.z < -4 && Math.abs(a.x) < 2.2 ? bar : a.x > 8 ? slots : a.x > 2 && a.x < 5 && a.z > 1 && a.z < 2 ? vinteEUm : null; if (!fn) return null;
+        return [{ x: J.x, z: J.z, r: 9, txt: t(fn === bar ? TX.aBar : fn === slots ? TX.aSlot : TX.a21), fn: C.acao(async () => { await fn(); try { if (S().jog.sentado && api.levantar) api.levantar(); } catch (e) { /* nada */ } }) }]; }; const As = S().assentos || []; for (const i of R.csFixos || []) if (As[i]) As[i].ocupado = true; }   // (os assentos vivos são os da cena, S.assentos, na mesma ordem da planta)
+    function saiu() { fecharPainel(); tirarPorre(); if (L.emo) { for (const k in L.emo) { try { L.emo[k].map.dispose(); L.emo[k].dispose(); } catch (e) { /* nada */ } } L.emo = null; } L.R = null; }
+    function tick(dt) { if (!L.R) return; tickPorre(); tickJogadores(dt); }
     const aberto = () => { const h = dd().hora; return h >= H_ABRE && h < H_FECHA; };
     return { tem, construir, entrou, saiu, tick, saida, evento, aberto, bebado, TX, SITS, FP,
-      _fns: { novaCarta, roleta, vinteEUm, slots, cavalos, bar, acidente, irCliente, novoCliente, saida, evento, alc, hoje, dc, falaPar, soma, sorteiaFig, FIG, PAR_PAGA, PAGA_CAVALO }, _L: L };
+      _fns: { novaCarta, roleta, vinteEUm, slots, cavalos, bar, acidente, tickJogadores, SOM, saida, evento, alc, hoje, dc, falaPar, soma, sorteiaFig, FIG, PAR_PAGA, PAGA_CAVALO }, _L: L };
   }
   window.FutebolJS.registrarFase({ id: 'cassinoMetro', nome: 'Cassino da cidade grande', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar, _tx: TX });
 })();

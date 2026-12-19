@@ -281,6 +281,9 @@
 
       // ================================ A SALA DE ESPERA (no meio): as cadeiras viradas para a TV e as faixas no chão que levam a cada ala
       for (const z of [0.6, 2.4]) for (const x of [-3.3, -2.5, -1.7, 1.7, 2.5, 3.3]) { if (x === 1.7 && z === 2.4) k.cadeira(B, x, z, NORTE, '#3a8ac8', '#4a9ad8'); else cadeiraEsp(x, z); }
+      // (8.0.44) pedido do Herick: o vaivém dos pacientes e acompanhantes (o motor é o do roupasMetro.js): a recepção, a espera, a farmácia e a cantina; de madrugada, quase ninguém
+      B.R.mtFluxo = { vit: 'hosp', porta: { x: 0, z: z1 - 0.8 }, semSacola: true, lot: (h) => (h >= 7 && h < 21 ? 3 : h >= 5 && h < 23 ? 2 : 1), pontos: { recep: { x: 1.0, z: -4.6, yaw: NORTE }, esp0: { x: -3.3, z: 0.6, yaw: NORTE, senta: 0.5 }, esp1: { x: 3.3, z: 0.6, yaw: NORTE, senta: 0.5 }, esp2: { x: -2.5, z: 2.4, yaw: NORTE, senta: 0.5 }, esp3: { x: 2.5, z: 0.6, yaw: NORTE, senta: 0.5 },
+        farm: { x: 6.3, z: 0.9, yaw: LESTE }, cant: { x: -8.4, z: 4.1, yaw: OESTE }, tv: { x: -0.9, z: -1.4, yaw: NORTE } } };
       for (const z of [-5.0, -4.2, -3.4, -2.6]) { k.cadeira(B, -4.2, z, LESTE, '#3a8ac8', '#4a9ad8'); B.sentar(-4.2, z, 1, 0, 0.5); }   // encostadas na meia parede da enfermaria
       for (const z of [-6.4, -5.6, -4.8]) { k.cadeira(B, 4.2, z, OESTE, '#3a8ac8', '#4a9ad8'); B.sentar(4.2, z, -1, 0, 0.5); }             // e na da clínica (o vão da porta fica livre)
       k.quadro(B, 'N', 1.95, 2.08, 0.5, 0.34, (g, w, h) => { pxl(g, '#14202e', 0, 0, w, h); k.texto(g, 'A27', w / 2, h / 2 + 1, Math.round(h * 0.6), '#ff6a4a'); }, { moldura: PRETO, ppm: 44 });   // o painel de senhas

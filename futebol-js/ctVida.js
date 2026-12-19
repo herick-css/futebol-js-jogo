@@ -188,6 +188,7 @@
       const cs = []; for (let k = idx(ti, tj); k >= 0; k = de[k]) cs.push(cen(k % N.nx, (k / N.nx) | 0)); cs.reverse(); cs.push(alvo);
       const out = []; let a = { x: x0, z: z0 }, k = 0;
       while (k < cs.length) { let far = k; for (let q = cs.length - 1; q > k; q--) if (vistaL(L, a, cs[q])) { far = q; break; } out.push(cs[far]); a = cs[far]; k = far + 1; }
+      for (let i = out.length - 2; i >= 0; i--) { const p0 = i ? out[i - 1] : { x: x0, z: z0 }, b = out[i], c = out[i + 1], v1x = b.x - p0.x, v1z = b.z - p0.z, v2x = c.x - b.x, v2z = c.z - b.z; if (Math.hypot(v2x, v2z) < 0.7 && v1x * v2x + v1z * v2z < 0) out.splice(i, 1); }   // (8.0.44) ninguém passa do ponto e volta: o ponto da grade que fazia a meia-volta no fim sai (como no restaurantesMetro.js)
       return out;
     }
 

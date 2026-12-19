@@ -329,6 +329,9 @@
     const livreEm = (i, j) => { const N = L.nav; return i >= 0 && j >= 0 && i < N.nx && j < N.nz && N.livre[j * N.nx + i] === 1; };
     function maisPerto(i, j) { if (livreEm(i, j)) return [i, j]; for (let r = 1; r < 9; r++) { let m = null, bd = 1e9; for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r || !livreEm(i + di, j + dj)) continue; const d = di * di + dj * dj; if (d < bd) { bd = d; m = [i + di, j + dj]; } } if (m) return m; } return null; }
     function vista(ax, az, bx2, bz) { const d = Math.hypot(bx2 - ax, bz - az), n = Math.ceil(d / 0.1); for (let k = 1; k < n; k++) { const u = k / n, [i, j] = celDe(ax + (bx2 - ax) * u, az + (bz - az) * u); if (!livreEm(i, j)) return false; } return true; }
+    // (8.0.44, pedido do Herick) NINGUÉM PASSA DO PONTO E VOLTA: o caminho da grade acaba na célula livre mais perto do destino, que às vezes fica
+    //   do outro lado dele (o garçom passava da mesa e voltava). Se o trecho final dá meia-volta em menos de 0,7 m, o ponto da grade sai.
+    const semVaivem = (pts, x0, z0) => { for (let i = pts.length - 2; i >= 0; i--) { const a = i ? pts[i - 1] : { x: x0, z: z0 }, b = pts[i], c = pts[i + 1], v1x = b.x - a.x, v1z = b.z - a.z, v2x = c.x - b.x, v2z = c.z - b.z; if (Math.hypot(v2x, v2z) < 0.7 && v1x * v2x + v1z * v2z < 0) pts.splice(i, 1); } return pts; };
     function caminho(x0, z0, x1, z1) {
       const N = L.nav; if (!N) return [{ x: x1, z: z1 }]; const a = maisPerto(...celDe(x0, z0)), b = maisPerto(...celDe(x1, z1)); if (!a || !b) return null;
       const fim = { x: N.x0 + b[0] * CEL, z: N.z0 + b[1] * CEL }; if (vista(x0, z0, fim.x, fim.z)) return [fim];
@@ -352,7 +355,7 @@
         const xp = dentro(az) ? XS : XE, z1 = dentro(az) ? ZC - 0.75 : ZC + 0.75, z2 = dentro(az) ? ZC + 0.75 : ZC - 0.75;
         for (const p of caminho(ax, az, xp, z1) || []) pts.push([p.x, p.z]); pts.push([xp, z1], [xp, z2]); ax = xp; az = z2;
       }
-      for (const p of caminho(ax, az, x, z) || []) pts.push([p.x, p.z]); pts.push([x, z]); return pts;
+      for (const p of semVaivem((caminho(ax, az, x, z) || []).concat([{ x, z }]), ax, az)) pts.push([p.x, p.z]); return pts;   // (8.0.44) sem o vai e volta no fim
     }
     const ir = (A, x, z, vel) => {
       const id = A._ir = (A._ir | 0) + 1;                                 // (revisor-rotinas) só a última chamada encaixa o boneco no fim

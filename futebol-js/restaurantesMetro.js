@@ -558,6 +558,9 @@
       return null;
     }
     function vistaL(G, a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.1); for (let q = 1; q < n; q++) { const u = q / n, [i, j] = celDe(a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u); if (!livreEm(G, i, j)) return false; } return true; }
+    // (8.0.44, pedido do Herick) NINGUÉM PASSA DO PONTO E VOLTA: o caminho da grade acaba na célula livre mais perto do destino, que às vezes fica
+    //   do outro lado dele (o garçom passava da mesa e voltava). Se o trecho final dá meia-volta em menos de 0,7 m, o ponto da grade sai.
+    const semVaivem = (pts, x0, z0) => { for (let i = pts.length - 2; i >= 0; i--) { const a = i ? pts[i - 1] : { x: x0, z: z0 }, b = pts[i], c = pts[i + 1], v1x = b.x - a.x, v1z = b.z - a.z, v2x = c.x - b.x, v2z = c.z - b.z; if (Math.hypot(v2x, v2z) < 0.7 && v1x * v2x + v1z * v2z < 0) pts.splice(i, 1); } return pts; };
     function caminho(x0, z0, x1, z1, obst) {
       const N = L.nav; if (!N) return [{ x: x1, z: z1 }]; let G = N.livre;
       if (obst && obst.length) {
@@ -587,7 +590,7 @@
       const cs = []; for (let q = idx(ti, tj); q >= 0; q = de[q]) cs.push(cen(q % N.nx, (q / N.nx) | 0)); cs.reverse(); cs.push(alvo);
       const out = []; let a = { x: x0, z: z0 }, q = 0;
       while (q < cs.length) { let far = q; for (let w = cs.length - 1; w > q; w--) if (vistaL(G, a, cs[w])) { far = w; break; } out.push(cs[far]); a = cs[far]; q = far + 1; }
-      return out;
+      return semVaivem(out, x0, z0);   // (8.0.44)
     }
     const agDe = (A) => L.ags.find((q) => q.A === A) || L.garcons.find((q) => q.A === A) || L.tmp.find((q) => q.A === A) || null;
     function bloqueado(c, nx, nz) {
