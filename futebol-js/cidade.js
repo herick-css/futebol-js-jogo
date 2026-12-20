@@ -9609,7 +9609,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (ic !== relIco) { relIco = ic; const cv = iconeClima(ic); UI.climaIco.replaceChildren(cv); }
     { const hh = fmtHora(d.hora); if (UI.resumo.textContent !== hh) UI.resumo.textContent = hh; }   // (6.6.1) recolhido, o quadradinho mostra o HORÁRIO (não mais o ícone do clima)
     const nc = Math.round(nivelComida() * 8) / 8; if (UI.fome.dataset.n !== String(nc)) { UI.fome.dataset.n = String(nc); UI.fome.replaceChildren(iconeCoxa(nc)); }
-    { const fd = d.precisaBanho ? '1' : ''; if (UI.fedor.dataset.k !== fd) { UI.fedor.dataset.k = fd; UI.fedor.hidden = !fd; if (fd && !UI.fedor.firstChild) UI.fedor.appendChild(iconeFedor()); } }   // (7.6.0) fedendo (até o banho)
+    { const fd = d.precisaBanho === 'cloro' ? 'c' : d.precisaBanho ? '1' : ''; if (UI.fedor.dataset.k !== fd) { UI.fedor.dataset.k = fd; UI.fedor.hidden = !fd; UI.fedor.textContent = ''; if (fd) UI.fedor.appendChild(iconeFedor(fd === 'c')); } }   // (7.6.0) fedendo (até o banho)
     { const c = cafeEfeito(), k = c ? String(c.tier) : ''; if (UI.cafe.dataset.k !== k) { UI.cafe.dataset.k = k; UI.cafe.hidden = !c; UI.cafe.replaceChildren(); if (c) UI.cafe.appendChild(iconeCafezinho(c.tier, '24px')); } }   // o café que está fazendo efeito   // a coxinha fica até ele comer no dia
   }
   // a FOME: uma coxa de frango em pixel art 16x16, deitada na diagonal com a carne para CIMA (à direita) e o osso embaixo (à esquerda).
@@ -9641,10 +9641,10 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     return cv;
   }
   // (7.6.0) FEDENDO: um bonequinho em pixel art 16x16 com o cheirinho (três fumacinhas onduladas) subindo dele
-  function iconeFedor() {
+  function iconeFedor(cloro) {   // (8.0.50) cloro: depois da piscina (casaVida.js) a fumacinha é azul
     const N = 16, cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d');
     const px = (x, y, cor) => { c.fillStyle = cor; c.fillRect(x, y, 1, 1); };
-    const PELE = '#f0c89a', ROUPA = '#e8e4d0', CALCA = '#3a4a6a', CONT = '#1a2a10', FUM = '#d8f070', FUM2 = '#a8d040';
+    const PELE = '#f0c89a', ROUPA = '#e8e4d0', CALCA = '#3a4a6a', CONT = cloro ? '#0a1a30' : '#1a2a10', FUM = cloro ? '#8ad8f8' : '#d8f070', FUM2 = cloro ? '#3fa0d8' : '#a8d040';
     const fig = [];                                                      // o boneco (de frente, braços abertos), embaixo à esquerda
     for (let y = 7; y <= 9; y++) for (let x = 4; x <= 6; x++) fig.push([x, y, PELE]);          // cabeça
     for (let y = 10; y <= 12; y++) for (let x = 3; x <= 7; x++) fig.push([x, y, ROUPA]);       // camiseta

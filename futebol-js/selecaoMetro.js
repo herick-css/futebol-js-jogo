@@ -365,7 +365,7 @@
       if (ev.tipo === 'fimTorneio') {
         const F = s.resumoTorneio(W), FA = s.FASES || {};
         let txt;
-        if (F.campeao === F.nosso && F.conv) txt = t(TX.fimCamp, nm(F.campeao));
+        if (F.campeao === F.nosso && F.conv) { txt = t(TX.fimCamp, nm(F.campeao)); try { const m = C.mt(), L = m.trofeusSel || (m.trofeusSel = []); if (!L.some((x) => x.nome === F.nome && x.ano === F.ano)) L.push({ nome: F.nome, ano: F.ano, sel: nm(F.campeao) }); C.gravar(); } catch (e) { /* nada */ } }   // (8.0.50) o título da seleção vai para a estante de troféus da casa (casaVida.js)
         else {
           const nos = F.ondeCaiu === 'vice' ? T(TX.vice) : F.ondeCaiu === 'terceiro' ? T(TX.terceiro) : F.ondeCaiu === 'grupos' ? T(TX.caiuGrupos) : F.ondeCaiu === 'campeao' ? '' : t(TX.caiuFase, T(FA[F.ondeCaiu] || F.ondeCaiu));
           txt = F.campeao === F.nosso ? t(TX.fimCamp, nm(F.campeao)) : t(TX.fimOutro, nm(F.campeao), nm(F.vice), nos);

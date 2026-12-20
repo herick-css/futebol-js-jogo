@@ -22,6 +22,8 @@
    - O VENDEDOR (Augusto, Nina, Bia): uma fala ao chegar (pela hora, por quem veio junto, pela peça da casa que ele está vestindo, sem
      repetir a anterior), um comentário quando ele prova, quando compra, quando é presente, quando falta dinheiro e na despedida.
    - C (o que vem do metropole.js): { api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, criarPar, parCasa, raiz, OESTE, LESTE, NORTE, SUL }.
+   - (8.0.50) armario(o): o mesmo painel no guarda-roupa de casa (só as peças que já são dele, ou as que quem mora junto ganhou);
+     o.par veste quem mora junto (o.refazer troca o boneco). roupas(f), minhas() e gravarF2() servem às surpresas do casaVida.js.
    ===================================================================== */
 (function () {
   'use strict';
@@ -30,6 +32,7 @@
 
   // ------------------------------------------------------------------ os textos da HUD
   const TX = {
+    guarda: X('GUARDA-ROUPA', 'WARDROBE', 'ARMARIO', 'ARMADIO', 'ARMOIRE'), guardaDe: X('GUARDA-ROUPA · {0}', 'WARDROBE · {0}', 'ARMARIO · {0}', 'ARMADIO · {0}', 'ARMOIRE · {0}'),   // (8.0.50) o guarda-roupa de casa
     catalogo: X('CATÁLOGO', 'CATALOG', 'CATÁLOGO', 'CATALOGO', 'CATALOGUE'), suas: X('SUAS ROUPAS', 'YOUR CLOTHES', 'TU ROPA', 'I TUOI VESTITI', 'TES VÊTEMENTS'),
     dele: X('ROUPAS DE {0}', '{0}’S CLOTHES', 'ROPA DE {0}', 'VESTITI DI {0}', 'VÊTEMENTS DE {0}'), presPara: X('Presente para {0}', 'Gift for {0}', 'Regalo para {0}', 'Regalo per {0}', 'Cadeau pour {0}'),
     paraQuem: X('Para quem é a roupa?', 'Who are the clothes for?', '¿Para quién es la ropa?', 'Per chi sono i vestiti?', 'Pour qui sont les vêtements ?'), paraMim: X('Para mim', 'For me', 'Para mí', 'Per me', 'Pour moi'),
@@ -217,7 +220,8 @@
     const vestindo = () => { const r = hF2().roupa; return r && r.id >= 0 ? r.id : -1; };
     const coresVestidas = () => { const r = hF2().roupa, Lr = listaDe(fem()); if (!r || !(r.id >= 0) || !Lr[r.id]) return null; return RPS().c4(r.cores && r.cores.length ? r.cores : Lr[r.id].c); };
     const mil = (v) => String(v).replace(/\B(?=(\d{3})+$)/g, '.');
-    const parJunto = () => { const p = C.parCasa(); return p && M.junto === p.id && M.comp && M.comp.ator() ? p : null; };
+    const parJunto = () => { if (L.casa) return L.casa.par || null; const p = C.parCasa(); return p && M.junto === p.id && M.comp && M.comp.ator() ? p : null; };   // (8.0.50) L.casa: o guarda-roupa de casa (armario)
+    const refazPar = (prova) => (L.casa ? L.casa.refazer(prova) : M.comp.refazerAtor(prova));
     const femPar = (p) => p.id !== 'cadu' && p.id !== 'joao';
     const pres = () => { const m = C.mt(); if (!m.presentes) m.presentes = {}; if (!m.presentesTem) m.presentesTem = {}; return m; };
 
@@ -383,19 +387,19 @@
     function provarEm(quem, id, cores, semGiro) {
       const RR = RPS(); L.provando = { id, cores: cores.slice() };
       if (quem === 'eu') { try { api.refazerJogador({ roupa: { id, cores: RR.c4(cores) } }); } catch (e) { console.warn('[Roupas] provar:', e); } L.giroA = S().jog; }
-      else { const A = M.comp.refazerAtor({ id, cores: RR.c4(cores) }); L.giroA = A; }
+      else { const A = refazPar({ id, cores: RR.c4(cores) }); L.giroA = A; }
       if (!semGiro) L.giro = Math.PI * 2; else if (L.giroA) { L.giro = 0; L.giroA.yawAlvo = C.SUL; }   // trocar só a cor não gira (de frente, dá para comparar)
     }
     function desprovar(quem) {
       if (!L.provando) return; L.provando = null; L.giro = 0;
-      if (quem === 'eu') { try { api.refazerJogador(); } catch (e) { /* nada */ } } else if (M.comp && M.comp.ator()) M.comp.refazerAtor(null);
+      if (quem === 'eu') { try { api.refazerJogador(); } catch (e) { /* nada */ } } else if (L.casa) L.casa.refazer(null); else if (M.comp && M.comp.ator()) M.comp.refazerAtor(null);
     }
 
     // o painel inteiro; quem = 'eu' | 'par'; aba0 = 'cat' | 'suas'. Devolve { comprou, presente, nome }
     function abrirPainel(quem, aba0) {
-      css(); const rm = L.rm, vit = rm.vit, p = quem === 'par' ? parJunto() : null, f = p ? femPar(p) : fem(), Lr = listaDe(f), RR = RPS();
+      css(); const rm = L.rm || { vit: 'ger' }, vit = rm.vit, p = quem === 'par' ? parJunto() : null, f = p ? femPar(p) : fem(), Lr = listaDe(f), RR = RPS();
       return new Promise((fim) => {
-        const raiz = el('div'); raiz.id = 'rmP'; const tp = el('div', 'tp'), h = el('h3', null, p ? t(TX.presPara, p.nome) : T(NOME_LOJA[vit])), gr = el('span', 'gr');
+        const raiz = el('div'); raiz.id = 'rmP'; const tp = el('div', 'tp'), h = el('h3', null, L.casa ? (p ? t(TX.guardaDe, p.nome) : T(TX.guarda)) : p ? t(TX.presPara, p.nome) : T(NOME_LOJA[vit])), gr = el('span', 'gr');
         const fala = el('div', 'fala'), abas = el('div', 'abas'), corpo = el('div', 'corpo'), msg = el('div', 'msg');
         const out = { comprou: null, presente: null };
         let aba = aba0 || 'cat', sel = -1, coresSel = null, verCores = false, corN = 0;
@@ -407,7 +411,7 @@
         const meuTem = (i) => (p ? (pres().presentesTem[p.id] || []).includes(Lr[i].n) : minhas().includes(Lr[i].n));
         const emUso = (i) => { if (p) { const g = pres().presentes[p.id]; return !!g && g.id === i; } return vestindo() === i; };
         const coresDe = (i) => { if (p) { const g = pres().presentes[p.id]; if (g && g.id === i && g.cores) return RR.c4(g.cores); } else if (vestindo() === i) { const cv = coresVestidas(); if (cv) return cv; } return RR.c4(Lr[i].c); };
-        function escolher(i) { sel = i; coresSel = coresDe(i); msg.textContent = ''; provarEm(quem, i, coresSel); if (Math.random() < 0.75) { if (p) { const fp = Math.random() < 0.6 ? falaP(p.id, 'prova') : ''; if (fp) dizer(p.nome, fp); else dizer(NOME_VEND[vit], falaV('provaPar', p.nome)); } else dizer(NOME_VEND[vit], falaV('prova')); } desenha(); corpo.scrollTop = 0; }
+        function escolher(i) { sel = i; coresSel = coresDe(i); msg.textContent = ''; provarEm(quem, i, coresSel); if (Math.random() < 0.75) { if (p) { const fp = Math.random() < 0.6 ? falaP(p.id, 'prova') : ''; if (fp) dizer(p.nome, fp); else if (!L.casa) dizer(NOME_VEND[vit], falaV('provaPar', p.nome)); } else if (!L.casa) dizer(NOME_VEND[vit], falaV('prova')); } desenha(); corpo.scrollTop = 0; }
         function comprar() {
           const R = Lr[sel], preco = R.preco | 0; if (!C.pagar(preco)) { msg.textContent = T(TX.semGrana); dizer(NOME_VEND[vit], falaV('semGrana')); return; }
           try { Espectros.mover('confiante', vit === 'alf' ? 2 : 1, p ? 'deu roupa de presente' : 'roupa nova'); } catch (e) { /* ok */ }
@@ -416,7 +420,7 @@
           C.gravar(); desenha();
         }
         function vestirSel() {
-          if (p) { pres().presentes[p.id] = { id: sel, cores: coresSel.slice() }; L.provando = null; M.comp.refazerAtor(null); }
+          if (p) { pres().presentes[p.id] = { id: sel, cores: coresSel.slice() }; L.provando = null; refazPar(null); }
           else { gravarF2({ roupa: { id: sel, cores: coresSel.slice() } }); L.provando = null; try { api.refazerJogador(); } catch (e) { /* nada */ } }
           C.gravar(); desenha();
         }
@@ -445,14 +449,14 @@
         function desenha() {
           f2c = null;
           grana(); abas.innerHTML = ''; const rol = corpo.scrollTop; corpo.innerHTML = '';
-          for (const [k, rot] of [['cat', T(TX.catalogo)], ['suas', p ? t(TX.dele, p.nome).toUpperCase() : T(TX.suas)]]) abas.appendChild(bt(rot, () => { if (aba === k) return; aba = k; sel = -1; verCores = false; desenha(); }, aba === k ? 'on' : ''));
+          for (const [k, rot] of (L.casa ? [['suas', p ? t(TX.dele, p.nome).toUpperCase() : T(TX.suas)]] : [['cat', T(TX.catalogo)], ['suas', p ? t(TX.dele, p.nome).toUpperCase() : T(TX.suas)]])) abas.appendChild(bt(rot, () => { if (aba === k) return; aba = k; sel = -1; verCores = false; desenha(); }, aba === k ? 'on' : ''));
           detalhe();
           let ids;
           if (aba === 'cat') ids = daVit(vit, f);
-          else if (p) { const nomes = pres().presentesTem[p.id] || []; ids = Lr.map((r, i) => i).filter((i) => nomes.includes(Lr[i].n)); }
+          else if (p) { const nomes = pres().presentesTem[p.id] || []; ids = Lr.map((r, i) => i).filter((i) => nomes.includes(Lr[i].n) || (L.casa && !Lr[i].loja && !Lr[i].time)); }   // (8.0.50) no guarda-roupa de casa, as peças de casa também (não só os presentes)
           else { const mn = minhas(); ids = Lr.map((r, i) => i).filter((i) => !Lr[i].time && (!Lr[i].loja || mn.includes(Lr[i].n))); }
           if (!ids.length) corpo.appendChild(el('div', 'vazio', p ? t(TX.nadaDele, p.nome) : ''));
-          if (p && aba === 'suas' && pres().presentes[p.id]) corpo.appendChild(bt(t(TX.deSempre, p.nome), () => { delete pres().presentes[p.id]; L.provando = null; sel = -1; M.comp.refazerAtor(null); C.gravar(); desenha(); }));   // volta à roupa de sempre
+          if (p && aba === 'suas' && pres().presentes[p.id]) corpo.appendChild(bt(t(TX.deSempre, p.nome), () => { delete pres().presentes[p.id]; L.provando = null; sel = -1; refazPar(null); C.gravar(); desenha(); }));   // volta à roupa de sempre
           const g = el('div', 'grade');
           for (const i of ids) {
             const R = Lr[i], tem = aba === 'suas' || meuTem(i), b = el('button', 'cel' + (i === sel ? ' sel' : '') + (tem ? ' tem' : '') + (emUso(i) ? ' uso' : '')); b.type = 'button';
@@ -505,6 +509,12 @@
     }
     const FALA_JOG = [X('Ficou bom em mim!', 'It looks good on me!', '¡Me queda bien!', 'Mi sta bene!', 'Ça me va bien !'), X('Gostei desse visual.', 'I like this look.', 'Me gusta este look.', 'Mi piace questo look.', 'J’aime ce look.'), X('Agora sim, pronto para a próxima entrevista.|Agora sim, pronta para a próxima entrevista.', 'Now I’m ready for the next interview.|Now I’m ready for the next interview.', 'Ahora sí, listo para la próxima entrevista.|Ahora sí, lista para la próxima entrevista.', 'Ora sì, pronto per la prossima intervista.|Ora sì, pronta per la prossima intervista.', 'Là, je suis prêt pour la prochaine interview.|Là, je suis prête pour la prochaine interview.')];
     async function provador() { const rm = L.rm; if (!rm || L.painel) return; await sessao('eu', 'suas', null); }
+    // (8.0.50, pedido do Herick) O GUARDA-ROUPA DE CASA (casaVida.js): o mesmo painel, só com a aba das roupas que já são dele (quem = 'eu') ou
+    //   das que ela/ele ganhou (quem = 'par', o = { par, refazer(prova) => o boneco novo }). Fecha devolvendo a roupa vestida.
+    async function armario(o) {
+      if (L.painel) return null; L.casa = o || {};
+      try { return await abrirPainel(L.casa.par ? 'par' : 'eu', 'suas'); } finally { try { desprovar(L.casa.par ? 'par' : 'eu'); } catch (e) { /* nada */ } L.casa = null; L.giro = 0; L.giroA = null; }
+    }
 
     // ---------------------------------------------------------------- entrar, sair, o quadro
     function entrou(R) {
@@ -526,7 +536,7 @@
     }
     function falaUsando(id) { const g = (C.mt().presentes || {})[id]; return g && (C.dd().dia | 0) - (g.dia | 0) <= 7 ? falaP(id, 'usando') : ''; }   // só na primeira semana com a roupa nova
 
-    return { entrou, saiu, tick, atender, provador, falaUsando, iconeRoupa, _ui: { css, el, bt }, _L: L, _VEND: VEND, _PRES: PRES };
+    return { entrou, saiu, tick, atender, provador, armario, falaUsando, iconeRoupa, roupas: (f) => listaDe(f), minhas, gravarF2, _ui: { css, el, bt }, _L: L, _VEND: VEND, _PRES: PRES };
   }
 
   window.FutebolJS.registrarFase({ id: 'roupasMetro', nome: 'Lojas de roupa da cidade grande', nucleoMinimo: '8.0.9', iniciar: async () => {}, criar, _tx: TX });

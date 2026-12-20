@@ -46,6 +46,7 @@
      luz, 2 bonecos). O Zap Zap é HTML (dentro do #raizJogo, que já é a área visível: nada passa da tela) e não roda nada por quadro.
    - Salva em historia.cidade (dados.metro): contatos: [{ k, nome, sem, pos, hab, cl, dia, est }] · lazer: { jogos, v, e, d, ult,
      amigos: { id: dia } } · vest: { dia, grossos: [k] }.
+   - (8.0.50) selecionar(..., { sem, resto }): a festa em casa (casaVida.js) tira quem mora junto da lista e troca o aviso do sorteio.
    ===================================================================== */
 (function () {
   'use strict';
@@ -737,10 +738,10 @@
       document.head.appendChild(st);
     }
     // devolve a lista escolhida ([{ tipo: 'amigo'|'jog', id, nome, c }]) ou null
-    function selecionar(tipo, hj, o) {   // (8.0.19) o = { max, tit, nivel(amigo), nivelC(contato), nota(amigo), resto }: o boliche usa a mesma lista
+    function selecionar(tipo, hj, o) {   // (8.0.19) o = { max, tit, nivel(amigo), nivelC(contato), nota(amigo), resto }: o boliche usa a mesma lista; (8.0.50) sem = ids que não aparecem (a festa em casa tira quem mora junto)
       css(); fecharSel(); o = o || {};
       return new Promise((ok) => {
-        const max = o.max || VAGAS[tipo] - 1, escolhidos = new Map(), A = amigos(), J = contatos().slice().sort((a, b) => (b.dia | 0) - (a.dia | 0));
+        const max = o.max || VAGAS[tipo] - 1, escolhidos = new Map(), A = amigos().filter((a) => !(o.sem || []).includes(a.id)), J = contatos().slice().sort((a, b) => (b.dia | 0) - (a.dia | 0));
         let aba = A.length || !J.length ? 'a' : 'j';
         const el = document.createElement('div'); el.id = 'lzSel';
         el.innerHTML = '<div class="lzCx" role="dialog" aria-modal="true"><h3></h3><div class="lzAbas"><button type="button" data-a="a"></button><button type="button" data-a="j"></button></div><div class="lzLista"></div><div class="lzPe"><span class="lzCnt"></span><button type="button" class="lzNao"></button><button type="button" class="lzPri lzSim"></button></div></div>';

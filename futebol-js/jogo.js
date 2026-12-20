@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.49';
+const VERSAO_JOGO = '8.0.50';
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -24912,7 +24912,7 @@ const Espectros = (() => {
     for (const k of ['USER_WALK', 'USER_RUN', 'USER_WALK_BALL', 'USER_RUN_BALL']) CONFIG[k] *= vel;
     multLesao = clamp(efeito('lesao'), 0.7, 1.3);
     const e = ler(); let mudou = false;
-    if (e.buff) { delete e.buff; mudou = true; }                          // (8.0.16) o efeito do prato vale uma partida
+    if (e.buff) { if ((e.buff.jogos | 0) > 1) e.buff.jogos--; else delete e.buff; mudou = true; }   // (8.0.16) o efeito do prato vale uma partida; (8.0.50) o presente de quem mora junto vale e.buff.jogos partidas (casaVida.js)
     for (const [c, on] of Object.entries(e.cond)) if (on && CONDICOES[c] && CONDICOES[c].ate === 'proximaPartida') { e.cond[c] = false; mudou = true; }
     if (mudou) gravar(e);
     return { corrida, rec, bonus };

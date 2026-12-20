@@ -19,6 +19,8 @@
      da cama. Só no modo livre, sem painel na tela e com ela/ele em casa (nem no trabalho, nem saindo).
    DESEMPENHO: nenhuma malha nova; a grade é montada uma vez por entrada; a rota só é calculada quando o canto muda (ou quando o
    jogador bloqueia o caminho, no máximo a cada 0,6 s).
+   - (8.0.50) Para as cenas do casaVida.js: disponivel(), prender(on) (a rotina para e ela/ele fica parado na cena), deitar(), trocarAtor(A)
+     (a roupa nova do guarda-roupa) e nav() (a grade de navegação, usada para andar e para achar o lugar da câmera).
    ===================================================================== */
 (function () {
   'use strict';
@@ -261,6 +263,7 @@
     }
     function tick(dt) {
       const A = P.A, s = S(); if (!A || !s || !s.jog) return; A.t = (A.t || 0) + dt; P.tEnt = (P.tEnt || 0) + dt;
+      if (P.preso) { A.andando = false; return; }   // (8.0.50) numa cena da casa (casaVida.js): quem manda é a cena
       if (s.modo !== 'livre') { A.andando = false; P.livreT = 0; return; }   // numa cena (conversando, dormindo): fica onde está
       P.livreT += dt; const J = s.jog;
       // (8.0.15) o trabalho: na hora de ir, levanta, anda até a porta e some (com uma fala); na volta, entra pela porta. Se a hora chegou
@@ -293,6 +296,17 @@
       if (!A.sentado && !A.deitado && !A.poseFn && Math.hypot(J.x - A.x, J.z - A.z) < 2.2) A.yawAlvo = yawPara(J.x - A.x, J.z - A.z);   // parado sem fazer nada: olha para ele
     }
     const voltou = () => (P.voltouDia === C.dd().dia ? P.voltouH : null);
+    // (8.0.50) AS CENAS DA CASA (casaVida.js: a cama, o banho, a TV, o guarda-roupa, a surpresa) pegam quem mora junto: disponivel() diz se
+    //   ela/ele está em casa e de pé (nem no trabalho, nem saindo); prender(true) tira da rotina (levanta do canto, para de andar e de falar);
+    //   prender(false) devolve à rotina (o canto da hora); deitar() põe do lado dela/dele da cama, coberto; trocarAtor(A) troca o boneco
+    //   (a roupa nova do guarda-roupa)
+    const disponivel = () => !!(P.A && P.par && !P.fora && !P.saindo && !ausente(P.par.id));
+    function prender(on) {
+      const A = P.A; if (!A) return; P.preso = !!on; P.rota = null; P.alvo = null; A.andando = false;
+      if (on) { largar(A); A.tipo = 'cena'; } else { if (A.deitado) largar(A); A.tipo = 'casaPar'; A.rota = null; P.canto = ''; P.tSaud = 0; P.tPapo = 30 + Math.random() * 20; }
+    }
+    function deitar() { const A = P.A, K = P.R && P.R.mtCasaPar; if (!A || !K || !K.cama) return false; destino('cama').fim(A); return true; }
+    function trocarAtor(A) { if (!A) return; P.A = A; A.tipo = P.preso ? 'cena' : 'casaPar'; A.vel = 1.15; }
 
     // ================================================================ (8.0.24, pedido do Herick) O GRÃO EM CASA: o gato da Lúcia tem vida própria
     //   Passeia pela casa (a grade de caminhos da casa: serve para as quatro plantas), sobe no sofá e dorme nele (o lugar fica reservado:
@@ -395,7 +409,7 @@
       } finally { J.gesto = null; if (agachou) J.sentado = false; GR.ocup = false; }
     }
     const grao = { entrar: graoEntrar, sair: graoSair, tick: graoTick, carinho: graoCarinho, ocupado: () => GR.ocup, _GR: GR };
-    return { entrar, sair, tick, ausente, folga, trabalho: trabDe, voltou, grao, _P: P, _ausencia: ausencia };
+    return { entrar, sair, tick, ausente, folga, trabalho: trabDe, voltou, grao, disponivel, prender, deitar, trocarAtor, largar: () => { if (P.A) largar(P.A); }, cobertor, dizer, ator: () => P.A, par: () => P.par, nav: () => P.nav, _P: P, _ausencia: ausencia };
   }
 
   window.FutebolJS.registrarFase({ id: 'casaPar', nome: 'A rotina de quem mora junto', nucleoMinimo: '8.0.12', iniciar: async () => {}, criar });

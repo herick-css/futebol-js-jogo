@@ -4308,6 +4308,20 @@
       feriasApi: { periodo: () => feriasPeriodo(), clube: () => (contratado() && clube() ? clube().nome : '') },   // (8.0.29) as férias (feriasMetro.js): o período de agora e se já dá para escolher
       timeTreino: () => { const t = contratado() ? clube() : null; return t ? timeMotor(t) : null; },   // (8.0.2) o clube no formato do motor (o treino do CT usa o elenco, o uniforme e o escudo)
       emblema: () => { const t = contratado() ? clube() : null; return !t ? null : t.pequeno ? Object.assign({}, t.emblemaSimples) : { forma: 'escudo', cor1: t.uni[0], cor2: t.uni[1], letras: t.sigla.slice(0, 2), arte: arte(t.k) }; },   // (8.0.2) o escudo do clube (as paredes do CT), sem montar o elenco
+      // (8.0.50, pedido do Herick) A ESTANTE DE TROFÉUS da casa (casaVida.js): todos os títulos da carreira, em qualquer clube. [{ c (liga A/B ou a
+      //   copa), nome, n (a temporada), clube, sigla, cor }]. A temporada em curso entra só com a copa já decidida em que ele jogou pelo clube.
+      trofeus: () => {
+        const P = pro(); if (!P) return []; const out = [], trocou = (P.clubes || []).length > 0, T0 = temp();
+        const nomeT = (k) => (TIME_DE[k] ? TIME_DE[k].nome : k), sig = (k) => (TIME_DE[k] ? TIME_DE[k].sigla : ''), cor = (k) => (TIME_DE[k] && TIME_DE[k].uni ? TIME_DE[k].uni[0] : '#c8202e');
+        const nomeTit = (c, r) => (r && r.pais && r.pais !== 'BR' && MUg && (c === 'A' || c === 'B') ? MUg.nomeLiga(r.pais, c) : c === 'A' ? T('Brasileirão A') : c === 'B' ? T('Brasileirão B') : c === 'est' ? T('Copa Estadual') : c === 'reg' ? T('Copa Regional') : (MUg && T0 ? MUg.nomeComp(T0, c) : '') || T('Copa do Brasil'));
+        for (const r of P.temporadas || []) {
+          const cl = r.nosso || (trocou ? null : P.clube); if (!cl) continue;
+          if ((r.div === 'A' ? r.campA : r.campB) === cl) out.push({ c: r.div, nome: nomeTit(r.div, r), n: r.n, clube: nomeT(cl), sigla: sig(cl), cor: cor(cl) });
+          for (const c of ['est', 'reg', 'cdb', 'cn', 'lib', 'sul', 'cha', 'eur']) if (r.copas && r.copas[c] === cl) out.push({ c, nome: nomeTit(c, r), n: r.n, clube: nomeT(cl), sigla: sig(cl), cor: cor(cl) });
+        }
+        if (T0 && T0.copas && contratado()) { const nosso = P.clube; for (const c of ['est', 'reg', 'cdb', 'cn', 'lib', 'sul', 'cha', 'eur']) { const C = T0.copas[c]; if (C && C.campeao === nosso && (P.hist || []).some((h) => h.comp === c && h.cl === nosso) && !out.some((x) => x.c === c && x.n === T0.n)) out.push({ c, nome: nomeTit(c), n: T0.n, clube: nomeT(nosso), sigla: sig(nosso), cor: cor(nosso) }); } }
+        return out;
+      },
       // (8.0.6) a RESENHA do CT: o que os colegas comentam (os últimos jogos, o próximo, a tabela, os rivais) e os TÍTULOS com este clube
       resenha: () => {
         if (!contratado()) return null; const P = pro(), T0 = temp(), nosso = P.clube, t = clube(); if (!T0 || !t) return null;
