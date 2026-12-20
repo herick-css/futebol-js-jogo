@@ -28,6 +28,10 @@
      gasta 1 a 2 h do dia e decide o resultado. No painel: manutenção (a equipe ou o minijogo), reforma (a cena da obra), propaganda
      (a agência ou a panfletagem), treinamento da equipe (novo: uma vez por semana, o minijogo do balcão) e equipe maior (a cena da
      contratação: às vezes o novato derruba a bandeja). Sem o imoveisAcao.js, tudo continua em cartões de texto.
+   - (8.0.55) Cada minijogo agora recebe a situação (sit: o id do imprevisto, 'manut', 'propag' ou 'trein') e a dificuldade (dif 0 a 1,
+     difDe: o movimento do bairro e o tamanho da equipe). O imoveisMinijogos.js escolhe o jogo do lugar (chapa, forno, caixa,
+     provador, academia...) e a situação muda o ritmo (festa: mais gente; influenciadora e famoso: pedidos com estrela; reclamação:
+     paciência curta).
    ===================================================================== */
 (function () {
   'use strict';
@@ -211,6 +215,8 @@
     const mil = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '.');
     const lista = () => C.mt().imoveis || [];
     const infoDe = (im) => (im.lote === 'p' ? INFO_P : INFO[im.lote] || INFO[0]);
+    // (8.0.55) a dificuldade do minijogo (0 a 1): o movimento do bairro (mov 1 a 5) e a equipe (pequena pesa, grande ajuda)
+    const difDe = (im) => clamp((infoDe(im).mov - 1) / 4 * 0.7 + (im.eq === 0 ? 0.2 : im.eq === 2 ? -0.1 : 0), 0, 1);
     const precoDe = (im) => (im.lote === 'p' ? PRECO_P : C.LOTES[im.lote] || 8000);
     const kNeg = (im) => (im.par ? C.K_PAR : ((C.NEGOCIOS.find((n) => n[0] === im.neg) || [0, 1])[1]));
     const nomeDe = (im) => (im.par && NOME_PAR[im.par] ? T(NOME_PAR[im.par]) : C.nomeNeg(im));
@@ -306,7 +312,7 @@
         const cm = r5(P * MG.custo); if (cm && (d.fakes | 0) < cm && !d.devInfinito) { await C.avisoCard(T(TX.semGrana)); return false; }
         if (cm) d.fakes = (d.fakes | 0) - cm; tirar(p); C.gravar();
         try { if (C.passar) C.passar(MG.h); } catch (e) { /* nada */ }
-        await AC.jogar({ tipo: MG.mg, tema, tit: nome, resultado: (q) => { const nv = nivelQ(q), fx = MG.fx[nv]; aplicar(im, fx, P); C.gravar(); return { ok: nv, txt: T(TX[MG_TX[MG.mg][nv]]) + linhasDin(cm, 0) }; } });
+        await AC.jogar({ tipo: MG.mg, tema, tit: nome, sit: E.id, dif: difDe(im), resultado: (q) => { const nv = nivelQ(q), fx = MG.fx[nv]; aplicar(im, fx, P); C.gravar(); return { ok: nv, txt: T(TX[MG_TX[MG.mg][nv]]) + linhasDin(cm, 0), din: linhasDin(cm, 0) }; } });
         try { C.pintarHud(); } catch (e) { /* nada */ }
         return true;
       }
@@ -417,7 +423,7 @@
             const r = await C.card({ tit: T(TX.manut) + ': ' + nome, ops }); if (r < 0 || r >= ops.length - 1) return;
             if (r === 0) { if (!pagarOu(cM)) return; const bom = Math.random() < 0.9; im.cond = clamp(im.cond + (bom ? 35 : 20), 0, 100); C.gravar(); await mostrarCena({ tipo: 'conserto', prob: 'geral', tema: temaIm(im), ok: bom ? 2 : 1, tit: nome, txt: T(bom ? TX.manutOk : TX.manMeio) + linhasDin(cM, 0) }); return; }
             if (!pagarOu(cMv)) return; try { if (C.passar) C.passar(1.5); } catch (e) { /* nada */ }
-            await AC.jogar({ tipo: 'conserto', tema: temaIm(im), tit: nome, resultado: (q) => { const nv = nivelQ(q); im.cond = clamp(im.cond + [8, 22, 35][nv], 0, 100); C.gravar(); return { ok: nv, txt: T(TX[MG_TX.conserto[nv]]) + linhasDin(cMv, 0) }; } });
+            await AC.jogar({ tipo: 'conserto', tema: temaIm(im), tit: nome, sit: 'manut', dif: difDe(im), resultado: (q) => { const nv = nivelQ(q); im.cond = clamp(im.cond + [8, 22, 35][nv], 0, 100); C.gravar(); return { ok: nv, txt: T(TX[MG_TX.conserto[nv]]) + linhasDin(cMv, 0) }; } });
           }), null, im.cond >= 95 ? null : t(TX.fk, mil(cM))); bM.disabled = im.cond >= 95; ac.appendChild(bM);
           const bR = bt(im.ref >= 3 ? T(TX.refMax) : t(TX.reforma, im.ref + 1), () => oculto(async () => { if (!pagarOu(cR)) return; im.ref++; im.gasto += cR; im.cond = 100; C.gravar(); await mostrarCena({ tipo: 'obra', tema: temaIm(im), ok: 2, tit: nome, txt: T(TX.refOk) + linhasDin(cR, 0) }); }), null, im.ref >= 3 ? null : t(TX.fk, mil(cR))); bR.disabled = im.ref >= 3; ac.appendChild(bR);
           // (8.0.46) propaganda: a agência (a cena; às vezes não pega tanto) ou panfletar na rua (o minijogo, quase de graça, gasta 1h30)
@@ -427,12 +433,12 @@
             const r = await C.card({ tit: T(TX.mkt) + ': ' + nome, ops }); if (r < 0 || r >= ops.length - 1) return;
             if (r === 0) { if (!pagarOu(cK)) return; const bom = Math.random() < 0.75; im.efs.push({ v: bom ? 1.3 : 1.12, sem: 3, mkt: 1 }); im.sat = clamp(im.sat + (bom ? 5 : 2), 0, 100); C.gravar(); await mostrarCena({ tipo: 'propaganda', tema: temaIm(im), ok: bom ? 2 : 1, tit: nome, txt: T(bom ? TX.mktOk : TX.mkRuim) + linhasDin(cK, 0) }); return; }
             if (!pagarOu(cKv)) return; try { if (C.passar) C.passar(1.5); } catch (e) { /* nada */ }
-            await AC.jogar({ tipo: 'panfleto', tema: temaIm(im), tit: nome, resultado: (q) => { const nv = nivelQ(q); im.efs.push({ v: Math.round((1.05 + q * 0.25) * 100) / 100, sem: 3, mkt: 1 }); im.sat = clamp(im.sat + Math.round(q * 5), 0, 100); C.gravar(); return { ok: nv, txt: T(TX[MG_TX.panfleto[nv]]) + linhasDin(cKv, 0) }; } });
+            await AC.jogar({ tipo: 'panfleto', tema: temaIm(im), tit: nome, sit: 'propag', dif: difDe(im), resultado: (q) => { const nv = nivelQ(q); im.efs.push({ v: Math.round((1.05 + q * 0.25) * 100) / 100, sem: 3, mkt: 1 }); im.sat = clamp(im.sat + Math.round(q * 5), 0, 100); C.gravar(); return { ok: nv, txt: T(TX[MG_TX.panfleto[nv]]) + linhasDin(cKv, 0) }; } });
           }), null, mk ? null : t(TX.fk, mil(cK))); bK.disabled = !!mk; ac.appendChild(bK);
           // (8.0.46) o treinamento da equipe (uma vez por semana): o minijogo do balcão; quanto melhor, mais a satisfação sobe
           if (AC) { const cT = r5(P * 0.03), feito = im.trein && (C.dd().dia | 0) - im.trein < 7;
             const bT = bt(feito ? T(TX.treinFeito) : T(TX.trein), () => oculto(async () => { if (!pagarOu(cT)) return; im.trein = C.dd().dia | 0; C.gravar(); try { if (C.passar) C.passar(1); } catch (e) { /* nada */ }
-              await AC.jogar({ tipo: 'aperto', tema: temaIm(im), tit: nome, titMg: TX.treinTit, resultado: (q) => { const nv = nivelQ(q); im.sat = clamp(im.sat + Math.round(3 + 9 * q), 0, 100); if (q > 0.3) im.efs.push({ v: Math.round((1 + q * 0.15) * 100) / 100, sem: 2 }); C.gravar(); return { ok: nv, txt: T(TX[MG_TX.aperto[nv]]) + linhasDin(cT, 0) }; } }); }), null, feito ? null : t(TX.fk, mil(cT)));
+              await AC.jogar({ tipo: 'aperto', tema: temaIm(im), tit: nome, titMg: TX.treinTit, sit: 'trein', dif: Math.max(0, difDe(im) - 0.15), resultado: (q) => { const nv = nivelQ(q); im.sat = clamp(im.sat + Math.round(3 + 9 * q), 0, 100); if (q > 0.3) im.efs.push({ v: Math.round((1 + q * 0.15) * 100) / 100, sem: 2 }); C.gravar(); return { ok: nv, txt: T(TX[MG_TX.aperto[nv]]) + linhasDin(cT, 0), din: linhasDin(cT, 0) }; } }); }), null, feito ? null : t(TX.fk, mil(cT)));
             bT.disabled = !!feito; bT.title = T(TX.dicaTrein); ac.appendChild(bT); }
           const vV = r5(P * 0.85 + im.gasto * 0.5);
           const bV = bt(im.par ? t(TX.naoVende, par) : T(TX.vender), async () => {

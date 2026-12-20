@@ -17,6 +17,12 @@
    - Controles: toque e mouse em tudo; teclado (Espaço/Enter; 1, 2, 3 ou J, K, L; setas na faxina) e controle (A, X, B, direcional).
    (8.0.48, bug do Herick) O PAINEL CABE EM QUALQUER TELA: o canvas ocupa o espaço que sobra entre o título e a barra dos botões (antes
      o tamanho vinha de 100vh e, no celular, a barra do CONTINUAR ficava para fora: não dava para sair). Todo minijogo tem SAIR (Esc).
+   (8.0.55, pedido do Herick: "aumentar a quantidade e tempo, além de melhorar os minigames e pixel art", "margem para erro e perder
+     eles também") OS MINIJOGOS FORAM PARA O imoveisMinijogos.js: 14 minijogos, um por lugar e por situação, de 45 a 60 s, com 3 erros
+     de margem. jogar() baixa esse arquivo na 1ª vez e passa o kit de desenho daqui (boneco, cenário, painel, laço, fechamento);
+     sem ele, valem os 4 simples de antes (jogarSimples). A PIXEL ART melhorou para cenas e minijogos: o boneco tem sombra no chão,
+     sapato, sombra nas costas da roupa, cinto e cabelo comprido em parte da gente; o cenário ganhou lambri, prédios e reflexo na
+     vitrine, porta de vidro com tapete, cone de luz das luminárias, vaso de planta e as tábuas do balcão.
    DESEMPENHO: um canvas 2D de 240 x 135 ampliado com image-rendering: pixelated; o laço de desenho só existe com o painel aberto e
    para sozinho quando ele fecha. Nenhuma malha 3D nova.
    ===================================================================== */
@@ -113,7 +119,10 @@
 
     // ================================================================ O BONECO EM PIXEL (de lado, uns 23 px de altura)
     const PELES = ['#f2c8a0', '#d8a07a', '#a8704a', '#7a4a2a', '#5a3420'], CABELOS = ['#1c1c1f', '#4a2a1a', '#8a5a2a', '#d8b060', '#7a7a7a'], CAMISAS = ['#c8202e', '#2a64b8', '#4f9a3f', '#f2c230', '#7a4fb0', '#e8742a', '#e86a9a', '#3aa89a', '#5a6470'];
-    const coresGente = (o) => ({ pele: pick(PELES), cab: pick(CABELOS), cam: (o && o.cam) || pick(CAMISAS), cal: (o && o.cal) || pick(['#2a3a5a', '#3a3a40', '#5a4a3a', '#1c2a4a']) });
+    const coresGente = (o) => ({ pele: pick(PELES), cab: pick(CABELOS), cam: (o && o.cam) || pick(CAMISAS), cal: (o && o.cal) || pick(['#2a3a5a', '#3a3a40', '#5a4a3a', '#1c2a4a']), longo: Math.random() < 0.4, sap: pick(['#1c1c1f', '#3a2a1a', '#f4f4f0', '#8a2a2a']) });
+    // (8.0.55) o tom mais escuro de uma cor (a sombra da roupa e da parede); guardado para não criar texto a cada quadro
+    const TONS = new Map();
+    function tomEsc(hex, f) { const k = hex + f; let v = TONS.get(k); if (v) return v; if (typeof hex !== 'string' || hex[0] !== '#' || hex.length !== 7) return hex; const n = parseInt(hex.slice(1), 16), ch = (s) => Math.max(0, Math.round(((n >> s) & 255) * (1 - f))); v = 'rgb(' + ch(16) + ',' + ch(8) + ',' + ch(0) + ')'; TONS.set(k, v); return v; }
     function boneco(g, a) {
       const e = a.esc || 1, x = Math.round(a.x), y = Math.round(a.y), d = a.dir || 1, c = a.cor;
       const L = Math.max(4, Math.round(7 * e)), B = Math.max(5, Math.round(8 * e)), Hh = Math.max(4, Math.round(6 * e)), Wc = Math.max(6, Math.round(8 * e)) & ~1;
@@ -122,8 +131,10 @@
         return;
       }
       const sw = a.anda ? Math.round(Math.sin(a.fase || 0) * 2) : 0, pul = a.pula ? Math.round(Math.abs(Math.sin(a.fase || 0)) * 3) : 0, yy = y - pul;
-      R(g, x - 3 + sw, yy - L, 2, L, c.cal); R(g, x + 1 - sw, yy - L, 2, L, c.cal); R(g, x - 3 + sw, yy - 1, 3, 1, '#1c1c1f'); R(g, x + 1 - sw, yy - 1, 3, 1, '#1c1c1f');
-      const yb = yy - L - B, xl = x - Wc / 2; R(g, xl, yb, Wc, B, c.cam); if (a.avental) R(g, x - 2, yb + 2, 5, B - 1, a.avental);
+      if (!a.semSombra) R(g, x - Math.round(5 * e), y - 1, Math.round(11 * e), 2, 'rgba(0,0,0,.18)');   // (8.0.55) a sombra no chão
+      const sap = c.sap || '#1c1c1f'; R(g, x - 3 + sw, yy - L, 2, L, c.cal); R(g, x + 1 - sw, yy - L, 2, L, tomEsc(c.cal, 0.18)); R(g, x - 3 + sw, yy - 1, 3, 1, sap); R(g, x + 1 - sw, yy - 1, 3, 1, sap);
+      const yb = yy - L - B, xl = x - Wc / 2; R(g, xl, yb, Wc, B, c.cam); R(g, d > 0 ? xl : xl + Wc - 1, yb + 1, 1, B - 1, tomEsc(c.cam, 0.25)); R(g, xl, yb + B - 1, Wc, 1, tomEsc(c.cal, 0.3)); R(g, x - 1, yb, 2, 1, tomEsc(c.cam, 0.35));   // (8.0.55) a sombra das costas, o cinto e a gola
+      if (a.avental) R(g, x - 2, yb + 2, 5, B - 1, a.avental);
       // os braços: baixo, cima (comemorando), frente (segurando algo), trab (o braço da frente sobe e desce)
       const atras = d > 0 ? xl - 2 : xl + Wc, frente = d > 0 ? xl + Wc : xl - 2, br = a.braco || 'baixo';
       if (br === 'cima') { R(g, atras, yb - 6, 2, 7, c.cam); R(g, frente, yb - 6, 2, 7, c.cam); R(g, atras, yb - 7, 2, 2, c.pele); R(g, frente, yb - 7, 2, 2, c.pele); }
@@ -135,6 +146,8 @@
         if (a.ferr) ferramenta(g, a.ferr, hx, hy, d, a);
       }
       const yh = yb - Hh; R(g, x - 3, yh, 6, Hh, c.pele); R(g, x - 3, yh - 1, 6, 2, c.cab); R(g, d > 0 ? x - 3 : x + 2, yh, 1, 3, c.cab);
+      if (c.longo && !a.bone) R(g, d > 0 ? x - 4 : x + 3, yh, 1, Hh + 3, c.cab);   // (8.0.55) o cabelo comprido cai nas costas
+      R(g, x + (d > 0 ? -1 : 0), yh + 2, 1, 2, tomEsc(c.pele, 0.12));
       if (a.bone) { R(g, x - 3, yh - 2, 6, 2, a.bone); R(g, x + (d > 0 ? 3 : -5), yh - 1, 2, 1, a.bone); }
       R(g, x + (d > 0 ? 1 : -2), yh + 2, 1, 1, '#1c1c1f');
       if (a.humor === 'feliz') R(g, x + (d > 0 ? 0 : -2), yh + 4, 2, 1, '#8a2a2a'); else if (a.humor === 'triste') { R(g, x + (d > 0 ? 0 : -2), yh + 4, 2, 1, '#5a2a2a'); R(g, x + (d > 0 ? 2 : -3), yh + 1, 1, 1, '#5ab0e8'); }
@@ -158,24 +171,31 @@
       const Tm = TEMAS[tema] || TEMAS.lanche;
       if (Tm.ext) return externo(g, tema, Tm, E);
       R(g, 0, 0, W, CHAO, E.cor || Tm.parede); if (E.corNova != null) R(g, 0, 0, Math.round(W * E.corNova), CHAO, E.corPinta);   // (a reforma: a cor nova avança pela parede)
-      R(g, 0, 60, W, 4, Tm.faixa); R(g, 0, CHAO - 4, W, 4, '#2a2a2e');
-      for (let j = 0; j < 3; j++) for (let i = 0; i < 20; i++) R(g, i * 12, CHAO + j * 12, 12, 12, Tm.piso[(i + j) & 1]);   // o piso em xadrez
-      R(g, 0, CHAO, W, 1, 'rgba(0,0,0,.25)');
-      // a vitrine (a rua lá fora, com quem passa)
-      R(g, 12, 18, 60, 44, '#f4f4f0'); R(g, 14, 20, 56, 40, '#9ad0ec'); R(g, 14, 44, 56, 10, '#c9ced4'); R(g, 14, 54, 56, 6, '#5a6470'); R(g, 41, 20, 2, 40, '#f4f4f0');
+      if (E.corNova == null) { R(g, 0, 64, W, CHAO - 68, tomEsc(E.cor || Tm.parede, 0.1)); for (let x = 6; x < W; x += 18) R(g, x, 66, 1, CHAO - 70, tomEsc(E.cor || Tm.parede, 0.18)); }   // (8.0.55) o lambri embaixo da faixa
+      R(g, 0, 60, W, 4, Tm.faixa); R(g, 0, 60, W, 1, 'rgba(255,255,255,.25)'); R(g, 0, CHAO - 4, W, 4, '#2a2a2e');
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 20; i++) { R(g, i * 12, CHAO + j * 12, 12, 12, Tm.piso[(i + j) & 1]); R(g, i * 12, CHAO + j * 12, 12, 1, 'rgba(255,255,255,.12)'); }   // o piso em xadrez (com o brilho da borda)
+      R(g, 0, CHAO, W, 2, 'rgba(0,0,0,.25)');
+      // a vitrine (a rua lá fora, com quem passa): o céu, os prédios do outro lado, a calçada
+      R(g, 12, 18, 60, 44, '#f4f4f0'); R(g, 14, 20, 56, 12, '#9ad0ec'); R(g, 14, 32, 56, 12, '#b8def0');
+      for (const [bx, bw, bh] of [[14, 12, 16], [27, 16, 22], [44, 10, 13], [55, 15, 19]]) { R(g, bx, 44 - bh, bw, bh, '#a8b4c4'); for (let wy = 44 - bh + 3; wy < 42; wy += 5) for (let wx = bx + 2; wx < bx + bw - 2; wx += 4) R(g, wx, wy, 2, 2, '#d8e4ee'); }
+      R(g, 14, 44, 56, 10, '#c9ced4'); R(g, 14, 54, 56, 6, '#5a6470'); R(g, 41, 20, 2, 40, '#f4f4f0');
       g.save(); g.beginPath(); g.rect(14, 20, 56, 40); g.clip();
       if (!E.rua) { if (!E.amb) E.amb = [0, 1].map((i) => ({ x: 0, y: 55 + i * 3, dir: i ? -1 : 1, cor: coresGente(), esc: 0.6, fase: 0, anda: true, o: rnd(0, 90), v: rnd(10, 16) })); for (const p of E.amb) { const k = ((E.tt || 0) * p.v + p.o) % 90; p.x = p.dir > 0 ? 4 + k : 80 - k; p.fase = (E.tt || 0) * 9 + p.o; boneco(g, p); } }   // quem passa na calçada, lá fora
       for (const p of E.rua || []) boneco(g, p);
       g.restore();
+      for (let k = 0; k < 3; k++) R(g, 18 + k * 4, 22 + k * 7, 8, 1, 'rgba(255,255,255,.45)');   // (8.0.55) o reflexo no vidro
       if (E.placa) { R(g, 22, 28, 40, 16, '#f4f4f0'); R(g, 23, 29, 38, 14, '#c8202e'); R(g, 26, 33, 32, 2, '#f4f4f0'); R(g, 26, 37, 22, 2, '#f4f4f0'); }   // a placa de VENDIDO na vitrine
       // a porta
-      R(g, 212, 38, 24, CHAO - 38, '#2a2a2e'); R(g, 214, 40, 20, CHAO - 40, E.porta ? '#5a6470' : Tm.acento); R(g, 230, 70, 2, 3, '#f2c230');
-      // as luminárias
-      for (const lx of [60, 158]) { R(g, lx, 0, 1, 10, '#2a2a2e'); R(g, lx - 5, 10, 11, 4, Tm.faixa); if (E.luz !== 0) R(g, lx - 3, 14, 7, 1, '#fff2b0'); }
+      R(g, 212, 38, 24, CHAO - 38, '#2a2a2e'); R(g, 214, 40, 20, CHAO - 40, E.porta ? '#5a6470' : Tm.acento); R(g, 217, 44, 14, 20, E.porta ? '#3a4450' : '#9ad0ec'); R(g, 218, 45, 4, 1, 'rgba(255,255,255,.6)'); R(g, 230, 70, 2, 3, '#f2c230');
+      R(g, 210, CHAO + 1, 28, 3, tomEsc(Tm.acento || '#c8202e', 0.35));   // (8.0.55) o vidro da porta e o tapete da entrada
+      // as luminárias (com o cone de luz quando acesas)
+      for (const lx of [60, 158]) { R(g, lx, 0, 1, 10, '#2a2a2e'); R(g, lx - 5, 10, 11, 4, Tm.faixa); R(g, lx - 5, 10, 11, 1, 'rgba(255,255,255,.3)'); if (E.luz !== 0) { R(g, lx - 3, 14, 7, 1, '#fff2b0'); g.fillStyle = 'rgba(255,242,176,.08)'; g.beginPath(); g.moveTo(lx - 3, 15); g.lineTo(lx + 4, 15); g.lineTo(lx + 16, CHAO); g.lineTo(lx - 15, CHAO); g.closePath(); g.fill(); } }
+      R(g, 2, 86, 9, 14, '#8a5a2a'); R(g, 2, 86, 9, 2, '#6a4020'); for (const [fx, fy] of [[3, 78], [6, 74], [8, 79], [4, 82], [9, 84]]) R(g, fx, fy, 3, 5, '#4f9a3f');   // o vaso de planta no canto
       decorar(g, tema, Tm, E);
       if (E.atras) E.atras();   // quem está atrás do balcão (os pés escondidos por ele)
       // o balcão
-      R(g, 118, BT, 80, 3, Tm.tampo); R(g, 120, BT + 3, 76, CHAO - BT - 3, Tm.balcao); R(g, 124, BT + 6, 68, 1, 'rgba(255,255,255,.18)');
+      R(g, 118, BT, 80, 3, Tm.tampo); R(g, 118, BT, 80, 1, 'rgba(255,255,255,.35)'); R(g, 120, BT + 3, 76, CHAO - BT - 3, Tm.balcao); R(g, 124, BT + 6, 68, 1, 'rgba(255,255,255,.18)');
+      for (let x = 138; x < 196; x += 19) R(g, x, BT + 4, 1, CHAO - BT - 5, tomEsc(Tm.balcao, 0.2)); R(g, 120, CHAO - 2, 76, 2, tomEsc(Tm.balcao, 0.35));   // (8.0.55) as tábuas da frente do balcão e o rodapé
       if (E.quadro) { R(g, 92, 20, 18, 14, '#c9a043'); R(g, 94, 22, 14, 10, '#f2c230'); R(g, 99, 25, 4, 4, '#c8202e'); }   // o troféu/diploma na parede (o prêmio)
       cano(g, E); manchas(g, E); objetos(g, E);
     }
@@ -383,7 +403,7 @@
 
     // ================================================================ OS MINIJOGOS: jogar({ tipo, tema, tit, resultado(q) => { ok, txt } }) devolve q (0 a 1)
     function controlePad() { const G = navigator.getGamepads ? [...navigator.getGamepads()].find((x) => x) : null; return G ? G.buttons.map((b) => !!(b && b.pressed)) : []; }
-    async function jogar(o) {
+    async function jogarSimples(o) {   // (8.0.55) os 4 minijogos simples de antes: só valem se o imoveisMinijogos.js não carregar
       const tipo = o.tipo, tema = TEMAS[o.tema] ? o.tema : 'lanche', Tm = TEMAS[tema];
       const TIT = { conserto: TX.mgConserto, faxina: TX.mgFaxina, aperto: TX.mgAperto, panfleto: TX.mgPanfleto }, INS0 = { conserto: TX.inConserto, faxina: TX.inFaxina, aperto: TX.inAperto, panfleto: TX.inPanfleto }, KB = { faxina: TX.kFaxina, aperto: TX.kAperto, panfleto: TX.kPanfleto };
       const fino = (() => { try { return matchMedia('(pointer:fine)').matches; } catch (e) { return false; } })(), insTxt = (k) => T(INS0[k] || TX.inConserto) + (fino && KB[k] ? ' ' + T(KB[k]) : ''), INS = {};   // (revisor de HUD) a dica de teclado só aparece para quem tem mouse
@@ -487,6 +507,20 @@
       return q;
     }
 
+    // (8.0.55, pedido do Herick: mais minijogos, mais longos, de acordo com o lugar e a situação, e dando para perder) os minijogos
+    //   ficam no imoveisMinijogos.js, baixado na 1ª vez que alguém joga; ele usa este kit de desenho (o boneco, o cenário, o painel)
+    let MJ;
+    async function carregarMJ() {
+      if (MJ !== undefined) return MJ;
+      try { const m = typeof Fases !== 'undefined' ? await Fases.carregar('imoveisMinijogos') : null; MJ = m && m.criar ? m.criar({ T, t, R, boneco, cenario, icone, coresGente, bip, somOk, somErro, somToc, faisca, confete, particulas, coracao, balao, painel, laco, fechamento, controlePad, TEMAS, carro, CAMISAS, api, TXA: TX }) : null; }
+      catch (e) { console.warn('[Imóveis] imoveisMinijogos.js não veio:', e); MJ = null; }
+      return MJ;
+    }
+    async function jogar(o) {
+      const m = await carregarMJ();
+      if (m) { try { return await m.jogar(o); } catch (e) { console.warn('[Imóveis] minijogo:', e); const el = document.getElementById('imCena'); if (el) el.remove(); } }
+      return jogarSimples(o);
+    }
     const temaDe = (neg) => TEMA_NEG[neg] || 'lanche';
     return { cena, jogar, temaDe, _TEMAS: TEMAS };
   }
