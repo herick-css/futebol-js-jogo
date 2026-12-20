@@ -69,7 +69,8 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.55';
+const VERSAO_JOGO = '8.0.56';
+// 8.0.56: ao clicar num save a arte de carregamento entra na hora (TelaEspera.mostrarJa) e a cidade monta por trás dela; no Canva (origem github) os módulos ficam guardados no aparelho (CacheArq, IndexedDB) e só baixam de novo quando a versão muda. Mudou um arquivo do jogo, suba a versão.
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -24781,6 +24782,33 @@ const HistoriaSave = (() => {
 //   jogo.js (GitHub → jsDelivr, ou a pasta local) — e o arquivo se anuncia com FutebolJS.registrarFase({ id, nucleoMinimo, iniciar(ctx) }).
 //   iniciar(ctx) devolve uma Promise que resolve quando a fase termina. ctx = { id, args, versao, historia, personagem, api, raiz }.
 // fase1.js e fase2.js usam isto. A Fase 1 usa as variáveis internas deste arquivo (por isso os dois sobem juntos).
+// (8.0.56, pedido do Herick: "otimizar o carregamento") A CÓPIA DOS ARQUIVOS NO APARELHO. Aberto pelo carregador do Canva, o jogo baixava
+//   TODOS os arquivos do GitHub de novo a cada vez (sem cache, de propósito, para nunca rodar cópia velha): uns 7 MB até o menu e mais uns
+//   9 MB (69 arquivos) ao abrir um save da cidade. Agora cada arquivo baixado fica guardado no aparelho (IndexedDB) com a VERSÃO DO JOGO
+//   (VERSAO_JOGO, que o carregador sempre baixa novo): na mesma versão ele sai daqui, sem rede; versão nova, baixa de novo e troca.
+//   POR ISSO: mudou um arquivo, suba a versão (versao.txt e VERSAO_JOGO), como sempre. Só vale para o jogo aberto pelo GitHub (Canva);
+//   pasta (file://) e servidor local continuam lendo o arquivo do disco toda vez. Falhou (aba anônima, sem espaço): baixa como antes.
+const CacheArq = (() => {
+  const BANCO = 'futebolJs.arquivos', LOJA = 'txt';
+  let db = null;
+  const usar = () => window.__FUTEBOL_ORIGEM === 'github' && typeof indexedDB !== 'undefined';
+  const abrir = () => db || (db = new Promise((ok) => {
+    try { const r = indexedDB.open(BANCO, 1); r.onupgradeneeded = () => { try { r.result.createObjectStore(LOJA); } catch (e) { /* já tem */ } }; r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); r.onblocked = () => ok(null); setTimeout(() => ok(null), 3000); } catch (e) { ok(null); }
+  }));
+  async function ler(nome) {
+    if (!usar()) return null; const d = await abrir(); if (!d) return null;
+    return new Promise((ok) => { try { const q = d.transaction(LOJA, 'readonly').objectStore(LOJA).get(nome); q.onsuccess = () => { const v = q.result; ok(v && v.versao === VERSAO_JOGO && typeof v.texto === 'string' ? v.texto : null); }; q.onerror = () => ok(null); } catch (e) { ok(null); } });
+  }
+  async function gravar(nome, texto) {
+    if (!usar()) return; const d = await abrir(); if (!d) return;
+    try { d.transaction(LOJA, 'readwrite').objectStore(LOJA).put({ versao: VERSAO_JOGO, texto }, nome); } catch (e) { /* sem espaço: segue sem cópia */ }
+  }
+  async function apagar(nome) { const d = await abrir(); if (!d) return; try { d.transaction(LOJA, 'readwrite').objectStore(LOJA).delete(nome); } catch (e) { /* nada */ } }
+  // as cópias de versões velhas saem (uma vez, 20 s depois de abrir: não disputa com o carregamento)
+  setTimeout(async () => { if (!usar()) return; const d = await abrir(); if (!d) return;
+    try { const q = d.transaction(LOJA, 'readwrite').objectStore(LOJA).openCursor(); q.onsuccess = () => { const c = q.result; if (!c) return; if (!c.value || c.value.versao !== VERSAO_JOGO) c.delete(); c.continue(); }; } catch (e) { /* nada */ } }, 20000);
+  return { ler, gravar, apagar, get ativo() { return usar(); } };
+})();
 const Fases = (() => {
   const RAW = 'https://raw.githubusercontent.com/herick-css/futebol-js-jogo/main/futebol-js/';
   const CDN = 'https://cdn.jsdelivr.net/gh/herick-css/futebol-js-jogo@main/futebol-js/';
@@ -24826,11 +24854,14 @@ const Fases = (() => {
       for (const o of origens()) {
         try {
           if (o.texto) {
+            const guardado = o.base === RAW ? await CacheArq.ler(id + '.js') : null;   // (8.0.56) a cópia desta versão, se já tem
+            if (guardado != null) { try { await rodarTexto(guardado); } catch (e) { /* cópia ruim: baixa */ } if (reg[id]) return reg[id]; CacheArq.apagar(id + '.js'); }
             const r = await fetch(o.base + id + '.js' + marca(), { cache: 'no-store' });
             if (!r.ok) continue;
             const cod = await r.text();
             if (cod.indexOf('registrarFase') < 0) continue;                    // não é o arquivo da fase (página de erro etc.)
             await rodarTexto(cod);
+            if (reg[id] && o.base === RAW) CacheArq.gravar(id + '.js', cod);    // (8.0.56) rodou: guarda para a próxima vez
           } else await scriptSrc(o.base + id + '.js' + marca());
         } catch (e) { /* tenta o próximo caminho */ }
         if (reg[id]) return reg[id];
@@ -24858,11 +24889,14 @@ const Fases = (() => {
     for (const o of origens()) {
       try {
         if (o.texto) {
+          const guardado = o.base === RAW ? await CacheArq.ler(nome) : null;   // (8.0.56) a cópia desta versão (a capa, a intro, as imagens de espera)
+          if (guardado != null && (!sinal || guardado.indexOf(sinal) >= 0)) { try { await rodarTexto(guardado); return true; } catch (e) { CacheArq.apagar(nome); } }
           const r = await fetch(o.base + nome + marca(), { cache: 'no-store' });
           if (!r.ok) continue;
           const cod = await r.text();
           if (sinal && cod.indexOf(sinal) < 0) continue;
           await rodarTexto(cod);
+          if (o.base === RAW) CacheArq.gravar(nome, cod);
         } else await scriptSrc(o.base + nome + marca());
         return true;
       } catch (e) { /* tenta o próximo caminho */ }
@@ -26101,23 +26135,29 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
     if (emCena || !sv || !/^[a-z0-9_-]+$/i.test(sv.fase || '')) return false;
     emCena = true;
     try {
+      // (8.0.56, pedido do Herick: o clique no save levava mais de 10 s para mostrar o carregamento) A TELA DE CARREGAMENTO VEM PRIMEIRO:
+      //   a imagem com a barra (TelaEspera.mostrarJa) ou, sem ela baixada, a tela "Carregando" de antes, e só depois de ela PINTAR (dois
+      //   quadros) vem o resto. Antes, tudo (os cosméticos, gravar a história, montar a cidade inteira) rodava no mesmo toque, com o menu
+      //   parado na tela; a imagem só entrava 1,4 s depois de a cidade pôr o preto dela. A barra é animação de CSS: anda com o jogo ocupado.
+      if (Som.ligar) Som.ligar();
+      telaCheiaNoCelular();
+      // (6.1.1) enquanto a fase baixa e monta a cena, a tela "Carregando" cobre o campo de futebol que ficava aparecendo por trás
+      const capa = telaCarregando(), arte = TelaEspera.mostrarJa(); if (!arte) capa.hidden = false;
+      const soltaCapa = () => { clearInterval(vigia); clearTimeout(limite); setTimeout(() => { capa.hidden = true; }, 250); };
+      const vigia = setInterval(() => { if (document.querySelector('#f1Preto:not([hidden]), #f2Preto:not([hidden]), #cdPreto:not([hidden])')) soltaCapa(); }, 80);
+      const limite = setTimeout(() => { soltaCapa(); TelaEspera.soltar(); }, 45000);
+      tela.hidden = true; el.hidden = true;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));   // (8.0.56) a tela de carregamento PINTA antes do trabalho pesado
       if (sv.personagem && typeof sv.personagem === 'object') Object.assign(PERSONAGEM, sv.personagem);
       PERSONAGEM.ativo = true;
       await Promise.race([Cosmeticos.pronto, new Promise((r) => setTimeout(r, 6000))]); ajustarCortePersonagem();
       HistoriaSave.limpar();
       for (const f of Object.keys(sv.historia || {})) { try { HistoriaSave.gravar(f, sv.historia[f]); } catch (err) { console.warn(err); } }
-      if (Som.ligar) Som.ligar();
-      telaCheiaNoCelular();
-      // (6.1.1) enquanto a fase baixa e monta a cena, a tela "Carregando" cobre o campo de futebol que ficava aparecendo por trás
-      const capa = telaCarregando(); capa.hidden = false;
-      const soltaCapa = () => { clearInterval(vigia); clearTimeout(limite); setTimeout(() => { capa.hidden = true; }, 250); };
-      const vigia = setInterval(() => { if (document.querySelector('#f1Preto:not([hidden]), #f2Preto:not([hidden]), #cdPreto:not([hidden])')) soltaCapa(); }, 80);
-      const limite = setTimeout(soltaCapa, 25000);
-      tela.hidden = true; el.hidden = true;
       document.body.classList.add('criadorAberto');
       const rf = await Fases.executar(sv.fase, { retomar: sv.ponto || 'inicio' });
       if (!rf.ok) console.warn('[' + sv.fase + '] não rodou:', rf);
     } finally {
+      TelaEspera.soltar();                                             // (8.0.56) a fase acabou (ou nem abriu): a imagem do clique não fica presa
       comCarregamento(() => { desligar3D(); restaurarCenario(); el.hidden = true; tela.hidden = false; emCena = false; if (aoFechar) aoFechar(); });
     }
     return true;
@@ -26596,7 +26636,7 @@ const TelaEspera = (() => {
     if (el) return el;
     const st = document.createElement('style');
     st.textContent = '#espArte{position:fixed;inset:0;z-index:21;pointer-events:none;background:#000 center/cover no-repeat;opacity:0}#espArte[hidden]{display:none}'
-      + '#espArte.on{animation:espEntra .5s ease 1.4s both}#espArte.sai{opacity:0;transition:opacity .22s linear}@keyframes espEntra{from{opacity:0}to{opacity:1}}'
+      + '#espArte.on{animation:espEntra .5s ease 1.4s both}#espArte.on.ja{animation:none;opacity:1}#espArte.on.ja .espBarra i{animation-delay:0s}#espArte.sai{opacity:0;transition:opacity .22s linear}@keyframes espEntra{from{opacity:0}to{opacity:1}}'
       + '#espArte:before{content:"";position:absolute;inset:0;background:linear-gradient(#000 0,#000 9%,rgba(0,0,0,0) 9.2%,rgba(0,0,0,0) 70%,rgba(0,0,0,.7) 84.8%,#000 85%,#000 100%),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}'
       + '#espArte .espTxt{position:absolute;left:max(7%,env(safe-area-inset-left,0px));bottom:calc(34px + env(safe-area-inset-bottom,0px));margin:0;font:700 13px/1 var(--font-display,monospace);letter-spacing:.14em;text-transform:uppercase;color:#f4f4ec;text-shadow:0 2px 0 #000}'
       + '#espArte .espBarra{position:absolute;left:max(7%,env(safe-area-inset-left,0px));right:max(7%,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));height:10px;border:2px solid #f4f4ec;background:rgba(0,0,0,.55);box-sizing:border-box;overflow:hidden}'
@@ -26629,10 +26669,23 @@ const TelaEspera = (() => {
   function preparar(L) {                                               // decodifica a próxima do baralho (sem tirá-la de lá)
     try { const b = salvo.ler(CH, null), i = b && b.n === L.length && b.fila && b.fila.length ? b.fila[0] : -1; if (i < 0) return; const src = item(L, i).imagem; if (!src || src === preparada) return; preparada = src; const im = new Image(); im.src = src; if (im.decode) im.decode().catch(() => {}); } catch (e) { /* nada */ }
   }
+  // (8.0.56, pedido do Herick) mostrarJa(): o CLIQUE NUM SAVE põe a imagem na hora (sem esperar 1,4 s de preto) e ela segura a tela até a
+  //   capa preta da fase (#cdPreto, #f2Preto...) aparecer; daí em diante o vigia de sempre cuida (some quando a cena abre). soltar() tira.
+  //   Sem as imagens baixadas ainda: devolve false (quem chamou usa a tela "Carregando" de antes).
+  let forcado = 0;
+  function mostrarJa() {
+    const L = window.TELAS_ESPERA; if (!L || !L.length) return false;
+    const e = montar(), q = item(L, proxima(L)); clearTimeout(tmOff);
+    e.style.backgroundImage = 'url("' + q.imagem + '")'; e.style.backgroundPosition = q.foco || 'center'; preparar(L);
+    e.querySelector('.espTxt').textContent = T('Carregando'); e.classList.remove('sai', 'on'); e.hidden = false; void e.offsetWidth; e.classList.add('on', 'ja');
+    on = true; forcado = performance.now() + 45000; return true;
+  }
+  function soltar() { forcado = 0; vigiar(); }
   function vigiar() {
     const L = window.TELAS_ESPERA, p = L && L.length ? preta() : false;
+    if (forcado) { if (p || performance.now() > forcado) forcado = 0; else return; }   // (8.0.56) mostrada no clique: espera a capa preta da fase chegar
     if (p && !on) {
-      on = true; clearTimeout(tmOff); const e = montar(), q = item(L, proxima(L));
+      on = true; clearTimeout(tmOff); const e = montar(), q = item(L, proxima(L)); e.classList.remove('ja');
       e.style.backgroundImage = 'url("' + q.imagem + '")'; e.style.backgroundPosition = q.foco || 'center'; preparar(L); e.querySelector('.espTxt').textContent = T('Carregando'); e.classList.remove('sai', 'on'); e.hidden = false; void e.offsetWidth; e.classList.add('on');
     } else if (!p && on) {
       on = false; const e = el; if (getComputedStyle(e).opacity === '0') { e.classList.remove('on'); e.hidden = true; return; }   // não chegou a aparecer: some sem piscar
@@ -26645,7 +26698,7 @@ const TelaEspera = (() => {
     const baixar = () => { if (window.TELAS_ESPERA) return; try { Fases.script('telasEspera.js', 'TELAS_ESPERA').then(() => { if (window.TELAS_ESPERA) preparar(window.TELAS_ESPERA); }).catch(() => {});   /* (8.0.53) já decodifica a primeira */ } catch (e) { /* sem o arquivo: a tela preta continua como era */ } };
     setTimeout(baixar, 2500);
   }
-  return { iniciar, vigiar, preta };
+  return { iniciar, vigiar, preta, mostrarJa, soltar };
 })();
 function montarTelasPixel() {
   const css = document.createElement('style');
