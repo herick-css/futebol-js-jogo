@@ -18,6 +18,7 @@
    - Coordenadas (as mesmas do treino do seu Nonato): u = lado (z da partida), v = distância até a linha do gol de ataque (x = HALF_L − v).
      Aqui tudo em metros de verdade (o gol de referência da LOGICA é o oficial: GOL_W = 3,66 de meia-largura, GOL_H = 2,44).
      A defesa é jogada perto do NOSSO gol (v de 52 a 68: o campo tem 72).
+   - (8.0.51) O tempo do treino é o da cidade (TempoCidade.chovendo): chovendo lá fora, chove no campo do CT.
    - Salva em dados.metro.ct = { prog: { chute, passe, cruz, defesa }, hoje: { dia, n }, ganhos: { atributo: total } }.
    ===================================================================== */
 (function () {
@@ -297,7 +298,7 @@
         aparencia: { gramaA: '#2e7d34', gramaB: '#38903d', fundo: '#3a7a36', padrao: 'faixas', faixas: 12, linhas: '#f1f3ea' }, decorar: decorador(time) };
       const usuario = { nome: eu || 'Você', posicao: 'FWD', numero: typeof PERSONAGEM !== 'undefined' ? PERSONAGEM.numero : 9, aparencia: C.api.aparenciaNaPartida() };
       const cfg = { campo, times: [t0, t1], mandante: 0, competicao: { tipo: 'amistoso', nome: tr('Treino'), rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null },
-        dificuldade: 'normal', clima: 'seco', gramado: 'baixo', horario: hora >= 18.6 || hora < 5.6 ? 'noite' : hora >= 16.5 ? 'tarde' : 'dia', duracao: 600, usuario, atributos: atributos(), taticas: [null, null], formacoes: [null, null] };
+        dificuldade: 'normal', clima: (() => { try { return window.TempoCidade && window.TempoCidade.chovendo() ? 'chuva' : 'seco'; } catch (e) { return 'seco'; } })() /* (8.0.51) o campo do CT é a céu aberto: se chove na cidade, chove no treino */, gramado: 'baixo', horario: hora >= 18.6 || hora < 5.6 ? 'noite' : hora >= 16.5 ? 'tarde' : 'dia', duracao: 600, usuario, atributos: atributos(), taticas: [null, null], formacoes: [null, null] };
       return { cfg, nomes: nomesCfg };
     }
     // o cartão da situação (antes de entrar no campo)

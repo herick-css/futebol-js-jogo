@@ -21,6 +21,9 @@
    (8.0.44) HORÁRIOS: cada ponto do mapa tem o seu (HORARIO; o hospital e a casa não fecham; o CT, das 6h às 22h). Fechado, o rótulo diz
      quando abre e o cartão diz o horário; lá dentro, 20 min depois de fechar, ele volta para o mapa. O VAIVÉM DOS CLIENTES (R.mtFluxo, com
      o motor do roupasMetro.js) entrou na concessionária, na imobiliária, no hospital e no cassino.
+   (8.0.51) A CHUVA NAS VIAGENS: os cenários de rua (moto, carro, Udder, ônibus e o ônibus do clube) mostram a chuva que está caindo na
+     cidade (window.TempoCidade, do cidade.js); no metrô e no avião não chove e o som da chuva se cala. O TÉCNICO DO CT é o do clube
+     (SB().tecnicoClube: a mesma aparência da beira do campo e da coletiva).
    (8.0.49) A SAGITÁRIO'S (esporteMetro.js + bolasMetro.js, ponto 'esporte', lugar 'mtEsporte', das 9h às 22h): a loja de esportes, com 20
      bolas de textura, 20 chuteiras e 30 comemorações; os clientes entram pelo R.mtFluxo e o fã pelo fasMetro.js.
    (8.0.42) O CASSINO (cassinoMetro.js, ponto 'cassino', lugar 'mtCassino', das 14h às 23h): os jogos, o bar e a volta para casa
@@ -1752,12 +1755,20 @@
         const lado2 = mod.moto && par;                                    // (moto com garupa: a câmera mais de lado, para os dois aparecerem)
         api.camCena({ px: OFF + (lado2 ? 2.3 : 3.5), py: mod.moto ? 1.95 : 1.65, pz: sg * (lado2 ? 4.5 : 4.1), tx: OFF - 0.1, ty: mod.moto ? 1.1 : 0.95, tz: 0 }); M.anim.push({ cam: 1, vx: -0.3 });
       }
+      // (8.0.51, pedido do Herick: "se a gente está andando de moto, de carro no meio da chuva, tem que aparecer a chuva; de ônibus também;
+      //   o metrô não, é embaixo da terra") A chuva que está caindo na cidade aparece nos cenários de rua. Na moto, no carro, no Udder e
+      //   no ônibus do clube visto de fora, cai na rua inteira; nos ônibus vistos por dentro (sem a lateral de cá), só do lado de fora,
+      //   atrás das janelas. No metrô não chove e o som da chuva se cala (TempoCidade.cena; o desmontarSet devolve).
+      try { const TC = window.TempoCidade, kc = TC ? TC.chuva() : 0;
+        if (TC && modo === 'metro') TC.cena({ k: 0, som: 0 });
+        else if (TC && kc > 0.05) { const dentro = modo === 'onibus' || modo === 'delDentro'; set.add(TC.criarChuva({ x0: OFF - 17, x1: OFF + 17, y0: 0, y1: 9.5, z0: -11, z1: dentro ? -1.75 : 7.5, k: kc, n: dentro ? 640 : 900 })); }
+      } catch (e) { /* sem o tempo: o cenário de antes */ }
       set.add(g.malha(A.MAT));
       return set;
     }
     function fundoCena(c) { const sc = M.mapa && M.mapa.grupoPai.parent; if (!sc) return; if (c == null) { if (M.fundo0) { sc.background = M.fundo0; M.fundo0 = null; } return; } if (!M.fundo0) M.fundo0 = sc.background; sc.background = new THREE.Color(c); }
     function desmontarSet() {
-      fundoCena(null); soltarCapacetes(); const set = M.set; if (!set) return; soltarTemp(); M.anim = []; M.set = null;
+      fundoCena(null); soltarCapacetes(); try { if (window.TempoCidade) window.TempoCidade.cena(null); } catch (e) { /* nada */ } const set = M.set; if (!set) return; soltarTemp(); M.anim = []; M.set = null;
       set.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== M.apiInt.MAT && o.material.dispose) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
       if (set.parent) set.parent.remove(set); esconderJog(true);
     }
@@ -2278,7 +2289,8 @@
         g.fillStyle = c2; g.fillRect(x + w * 0.2, y + h * 0.12, w * 0.6, Math.max(1, h * 0.06)); k.texto(g, (tm.sigla || 'CT').slice(0, 3), x + w / 2, y + h * 0.42, Math.max(4, Math.round(h * 0.24)), c2);
       };
       // os nomes de verdade (o elenco e o técnico do clube; os mesmos do treino no campo)
-      let cols = ['Dudu', 'Marlon', 'Jota'], tec = tm.tecnico || T('Técnico');
+      let cols = ['Dudu', 'Marlon', 'Jota'], tec = tm.tecnico || T('Técnico'), tecAp = null, tecFem = false;
+      try { const q = SB() && SB().tecnicoClube ? SB().tecnicoClube() : null; if (q) { tecAp = q.ap; tecFem = !!q.fem; } } catch (e) { /* o boneco de sempre */ }   // (8.0.51, defeito que o Herick mostrou) o técnico do CT era o mesmo boneco em todos os clubes (semente 815, sempre homem); agora é o do clube, igual ao da beira do campo e ao da coletiva
       try { const tt = SB() && SB().timeTreino ? SB().timeTreino() : null, eu = typeof PERSONAGEM !== 'undefined' ? (PERSONAGEM.apelido || PERSONAGEM.nome || '') : ''; if (tt) { const el = (tt.elenco || []).filter((j) => j && j.nome && j.nome !== eu && j.pos !== 'GK'); if (el.length >= 3) cols = [el[1].nome, el[4 % el.length].nome, el[7 % el.length].nome]; if (tt.tecnico && tt.tecnico.nome) tec = tt.tecnico.nome; } } catch (e) { /* os nomes de sempre */ }
 
       // ---- o CONTORNO: 2 cantos recortados (3 nos portes 1 e 3). No ramo sul a parede de dentro do recorte tem a altura da mureta (não tapa a sala na câmera)
@@ -2429,7 +2441,7 @@
 
       // ================================ QUEM ESTÁ LÁ: o técnico (de olho no salão), dois colegas nos exercícios e um no corredor de dentro
       const falaCol = (i) => async () => { await api.fala('mtCol' + i, t(FALAS_COLEGA[(i + (dd().dia | 0)) % FALAS_COLEGA.length])); try { Dialogo.esconder(); } catch (e) { /* nada */ } };
-      B.npc({ id: 'mtTec', seed: 815, fem: false, x: s * (hA + 1.8), z: z0 + 1.9, yaw: SUL, cores: ['#2a2a2e', '#2a2a2e', c1, '#f4f4f0'], nome: tec, voz: 1, ax: s * (hA + 1.8), az: z0 + 2.8, txt: TX.tecnico, fn: async () => { const cf = (info() || {}).conf | 0; await api.fala('mtTec', t(cf >= 60 ? TX.tec2 : TX.tec1, cf)); try { Dialogo.esconder(); } catch (e) { /* nada */ } } });
+      B.npc({ id: 'mtTec', seed: 815, ap: tecAp, fem: tecFem, x: s * (hA + 1.8), z: z0 + 1.9, yaw: SUL, cores: ['#2a2a2e', '#2a2a2e', c1, '#f4f4f0'], nome: tec, voz: 1, ax: s * (hA + 1.8), az: z0 + 2.8, txt: TX.tecnico, fn: async () => { const cf = (info() || {}).conf | 0; await api.fala('mtTec', t(cf >= 60 ? TX.tec2 : TX.tec1, cf)); try { Dialogo.esconder(); } catch (e) { /* nada */ } } });
       const lz = Math.min(3.3, z1 - 2.4 - 1.7);
       if (!M.ctV) [[hA + 1.0, 1.7 + lz + 0.4, NORTE, null, null], [gx + 2.4, 2.8, fy(OESTE), null, null], [gx + 1.3, gz + 2.5, NORTE, gx + 2.2, gz + 2.5]].forEach(([x, z, yw, ax, az], i) =>
         B.npc({ id: 'mtCol' + i, seed: 820 + i, fem: false, x: s * x, z, yaw: yw, cores: [c1, k.escuro(c1), c2, c2], nome: cols[i], voz: 2 + i, ax: s * (ax != null ? ax : x), az: az != null ? az : z + 0.9, txt: TX.colega, fn: falaCol(i) }));
@@ -2760,7 +2772,7 @@
       M.gato = null; if (R.mtGato) { try { const nm = s.namoro, G = nm && nm._criarGrao ? nm._criarGrao(R.mtGato.guardar) : null; if (G && nm._poseGrao) { G.x = R.mtGato.x; G.z = R.mtGato.z; G.y = 0.07; G.sombraY = 0.06; G.yaw = SUL; G.estado = dd().hora >= 20 || dd().hora < 7 ? 'dorme' : 'deita'; R.grupo.add(G.raiz, G.sombra); nm._poseGrao(G, 0.016); M.gato = G; } } catch (e) { console.warn('[Metrópole] Grão:', e); } }
       s.falantesExtra = s.falantesExtra || {}; M.falantes = [];
       for (const o of R.mtNpcs || []) {
-        const A = o.par ? criarPar(o.par) : api.criarNPCFixo(api.apFixa(o.seed, o.fem ? 'F' : 'M'), !!o.fem, 1, o.cores || ['#5f6f7a', '#2a3a4a', '#f2f2ee', '#3a3a40']);
+        const A = o.par ? criarPar(o.par) : api.criarNPCFixo(o.ap || api.apFixa(o.seed, o.fem ? 'F' : 'M'), !!o.fem, 1, o.cores || ['#5f6f7a', '#2a3a4a', '#f2f2ee', '#3a3a40']);
         if (o.senta) { sentarEm(A, o.x, o.z, o.senta, o.yaw); if (o.congela && A.poseFn === poseNada) A.poseFn = null; }   /* (8.0.4) congela: o figurante sentado vira 1 malha parado (o poseNada impede) */ else emPe(A, o.x, o.z, o.yaw); s.falantesExtra[o.id] = { A, nome: o.nome, voz: o.voz | 0 }; M.falantes.push(o.id);
         if (o.fn) R.mtAcoes.push({ x: o.ax != null ? o.ax : o.x, z: o.az != null ? o.az : o.z + 0.9, r: 1.3, txt: o.txt, fn: acao(o.fn) });
       }

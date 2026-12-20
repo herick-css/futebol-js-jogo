@@ -3200,19 +3200,31 @@
     S.ultimaEvolucao = null;                                             // o comentário de evolução do jogador é só o desta partida
     Musica.parar(); MusicaCafe.parar();
     GANCHO_RENDER = null; camera.clearViewOffset();
-    S.visCidade = scene.children.filter((c) => !c.isLight && c.visible);   // o que é da cidade e está à mostra (volta igual depois)
-    for (const c of S.visCidade) c.visible = false;
-    restaurarMundo(); esconderHud(true); UI.arrasto.hidden = true; aviso('');
+    if (!S.naPartida) {                                                  // (8.0.51) só na primeira chamada: de novo, com a cidade já guardada, a lista virava o estádio e a cidade sumia na volta
+      S.visCidade = scene.children.filter((c) => !c.isLight && c.visible);   // o que é da cidade e está à mostra (volta igual depois)
+      for (const c of S.visCidade) c.visible = false;
+      restaurarMundo();
+    }
+    S.naPartida = true; S.climaCena = null;
+    esconderHud(true); UI.arrasto.hidden = true; aviso('');
     trocarBola(true);
   }
   function trocarBola(naPartida) {                                       // a bola comprada no Juca (Golaço Esportes) vale nas partidas; a cidade volta com a de sempre
     try { if (typeof FutebolCosmeticos !== 'undefined' && FutebolCosmeticos.usarBola) FutebolCosmeticos.usarBola(naPartida && S.dados && S.dados.bolas ? S.dados.bolas.usando || null : null); } catch (e) { console.warn('[Cidade] bola:', e); }
   }
   function voltarDaPartida() {
-    const volta = S.visCidade || [];
-    prepararMundo();                                                     // céu, névoa e câmera da cidade (e esconde o campo da partida)
-    trocarBola(false);
-    for (const c of volta) c.visible = true; S.visCidade = null;
+    // (8.0.51, defeito que o Herick mostrou: o treino de finalização sem campo e os botões da partida por cima do mapa) Várias cenas chamam
+    //   esta função duas vezes seguidas (uma no fim e outra no "finally", por garantia). Na segunda, o prepararMundo guardava o mundo da
+    //   partida JÁ ESCONDIDO: no jogo seguinte o gramado e o gol voltavam invisíveis (o campo do CT é reaproveitado, por isso era nele que
+    //   aparecia) e a cidade ficava escondida. Agora a troca de mundo só acontece se a partida estiver mesmo na tela (S.naPartida).
+    if (S.naPartida) {
+      const volta = S.visCidade || [];
+      prepararMundo();                                                   // céu, névoa e câmera da cidade (e esconde o campo da partida)
+      trocarBola(false);
+      for (const c of volta) c.visible = true; S.visCidade = null;
+    }
+    S.naPartida = false;
+    try { const fu = document.getElementById('faltaUI'); if (fu) fu.hidden = true; if (typeof fkEsconderMalhas === 'function') fkEsconderMalhas(); } catch (e) { /* nada */ }   // (8.0.51) sair do treino no meio da mira deixava o direcional, o PASSAR e o CHUTAR da cobrança por cima do CT e do mapa
     GANCHO_RENDER = gancho; S.cam.snap = true;
     const ps = document.getElementById('pauseScreen'), es = document.getElementById('endScreen'); if (ps) ps.hidden = true; if (es) es.hidden = true;
     document.body.classList.add('criadorAberto');                       // esconde o placar, o radar e os botões da partida (como a fase 1)
@@ -5748,6 +5760,7 @@
     g.traverse((o) => { if (o.geometry && o.geometry !== SHADOW_GEO) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (m && m !== MAT && m !== MAT_CORES && m !== SHADOW_MAT && m !== MAT_PRE && m !== S.matSombra) { if (m.map) m.map.dispose(); m.dispose(); } });
     Object.assign(S, { col: F.col, circ: F.circ, pisos: F.pisos, assentos: F.assentos, npcs: F.npcs, conversas: F.conversas, camBox: F.camBox, oclusores: F.oclusores, grupo: F.grupo });
     if (S.luciaSubst) { S.luciaSubst = false; if (S.falantesExtra) { delete S.falantesExtra.lucia; delete S.falantesExtra.subst_lucia; } }   // (8.0.15) a Bia fica na cafeteria
+    S.climaCena = null;   // (8.0.51) o tempo do cenário acaba com ele
     S.dentro = null; S.fora = null; S.fluxo = null; S.lucia = null; S.cenaConf = false; S.comeBoloJog = null; J.esperaPedido = false; S.grupoCidade.visible = true; S.setaAlvo = F.seta; if (S.bola) S.bola.jx = null;   // S.lucia só existe dentro da cafeteria; já foi descartada junto do grupo acima
     const P = F.porta; J.x = P.x + Math.cos(P.sai) * 0.4; J.z = P.z - Math.sin(P.sai) * 0.4; J.yaw = J.yawAlvo = P.sai; J.y = altura(J.x, J.z);
     if (P.nome) abrirPorta(P.nome, 1.2);                                // (7.6.0) saindo: a porta abre para ele passar (mesmo depois de fechar)
@@ -9419,11 +9432,11 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       if (!scene.background || !scene.background.isColor) scene.background = new THREE.Color(); scene.background.copy(_tmp);
       luzCeu.color.copy(R.hc); luzCeu.groundColor.copy(R.hg); luzCeu.intensity = Math.max(0.78 + 0.3 * R.lamp, R.hi * 1.1) * (1 - 0.25 * nuv) + C.flash * 0.45;   // (a maquete nunca fica preta)
       sun.color.copy(R.sc); sun.intensity = Math.max(0.3, R.si) * (1 - 0.6 * nuv) + C.flash * 0.2; sun.position.set(R.sp[0], R.sp[1], R.sp[2]);
-      if (typeof particulas.intens === 'function') particulas.intens(0);
+      if (typeof particulas.intens === 'function') particulas.intens(S.climaCena ? S.climaCena.k : 0);
       return;
     }
-    if (S.dentro && S.dentro.luz) { const L = S.dentro.luz; luzCeu.color.set(L.ceu); luzCeu.groundColor.set(L.chao); luzCeu.intensity = L.hi; sun.color.set(L.sol); sun.intensity = L.si; sun.position.set(L.sp[0], L.sp[1], L.sp[2]); if (typeof particulas.intens === 'function') particulas.intens(0); return; }   // (7.1.5) o lugar com a luz dele (o bar à meia-luz)
-    if (S.dentro) { luzCeu.color.setHex(0xffffff); luzCeu.groundColor.setHex(0x4a6a35); luzCeu.intensity = 0.72; sun.color.setHex(0xfff6ea); sun.intensity = 0.42; sun.position.set(20, 60, 25); if (typeof particulas.intens === 'function') particulas.intens(0); return; }
+    if (S.dentro && S.dentro.luz) { const L = S.dentro.luz; luzCeu.color.set(L.ceu); luzCeu.groundColor.set(L.chao); luzCeu.intensity = L.hi; sun.color.set(L.sol); sun.intensity = L.si; sun.position.set(L.sp[0], L.sp[1], L.sp[2]); if (typeof particulas.intens === 'function') particulas.intens(S.climaCena ? S.climaCena.k : 0); return; }   // (7.1.5) o lugar com a luz dele (o bar à meia-luz)
+    if (S.dentro) { luzCeu.color.setHex(0xffffff); luzCeu.groundColor.setHex(0x4a6a35); luzCeu.intensity = 0.72; sun.color.setHex(0xfff6ea); sun.intensity = 0.42; sun.position.set(20, 60, 25); if (typeof particulas.intens === 'function') particulas.intens(S.climaCena ? S.climaCena.k : 0); return; }
     const R = luzDoDia(d.hora), nuv = C.nuv;
     _tmp.copy(R.ceu); if (nuv > 0.001) { const g = (R.ceu.r + R.ceu.g + R.ceu.b) / 3 * 0.72; _cinza.setRGB(g * 0.97, g, g * 1.04); _tmp.lerp(_cinza, 0.8 * nuv); }
     if (!scene.background || !scene.background.isColor) scene.background = new THREE.Color();
@@ -9458,12 +9471,23 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   }
 
   // ---- som da chuva (ruído filtrado) e do trovão
+  // (8.0.51, pedido do Herick: "o som da chuva nunca para de rodar") O som era ligado pelo tickClima, que só roda com a cidade na tela.
+  //   Numa partida (ou em qualquer tela que pare a cidade) ninguém mais chamava nivel() e o chiado ficava preso no último volume, até
+  //   voltar para o mapa e a chuva acabar. Agora quem liga o som precisa RENOVAR o pedido: sem renovação por 0,7 s, o vigia (vigiar)
+  //   assume. Na partida, ele toca só se estiver chovendo NO JOGO (as gotas na tela: particulas.forca); fora disso, silêncio.
+  //   As cenas dizem o tempo delas com TempoCidade.cena({ k, som }): k = as gotas (0 a 1), som = o volume (0 = metrô, avião, sala).
   const SomChuva = {
-    no: null, g: null,
+    no: null, g: null, ult: 0,
+    vigiar() {
+      if (performance.now() - this.ult < 700) return;
+      let v = 0; try { if (S && S.ativo && S.naPartida && typeof particulas.forca === 'function') v = 0.6 * particulas.forca(); } catch (e) { v = 0; }
+      this.por(v);
+    },
+    nivel(v) { this.ult = performance.now(); this.por(v); },
     audio() { return typeof Som !== 'undefined' && Som.audio && !Som.mudo ? Som.audio.ctx : null; },
     ruido(A, seg) { const n = Math.floor(A.sampleRate * seg), b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; },
-    nivel(v) {
-      const A = this.audio(); if (!A) return;
+    por(v) {
+      const A = this.audio(); if (!A) { if (this.no) { try { this.no.stop(); } catch (e) { /* já parou */ } this.no = null; this.g = null; } return; }   // (8.0.51) som desligado no meio da chuva: o chiado para na hora
       try {
         if (!this.no && v > 0.01) { const s = A.createBufferSource(); s.buffer = this.ruido(A, 2); s.loop = true; const f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.35; const g = A.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(A.destination); s.start(); this.no = s; this.g = g; }
         if (this.g) this.g.gain.setTargetAtTime(v * 0.1, A.currentTime, 0.4);
@@ -9476,6 +9500,35 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     },
   };
 
+  setInterval(() => { try { SomChuva.vigiar(); } catch (e) { /* sem som */ } }, 350);
+  // (8.0.51) A CHUVA DAS CENAS: riscos caindo num volume (x0..x1, y0..y1, z0..z1), numa malha só que se anima sozinha (onBeforeRender:
+  //   só gasta quando está na tela). Serve para o que fica "lá fora" de um cenário coberto (atrás das janelas do ônibus, a pista do
+  //   aeroporto) e para os cenários de rua do mapa. k = 0 a 1 (quantas gotas). Quem cria põe no grupo do cenário e descarta junto.
+  const ChuvaCena = {
+    criar(o) {
+      const n = Math.max(20, Math.round((o.n || 520) * Math.max(0.25, Math.min(1, o.k == null ? 1 : o.k)))), pos = new Float32Array(n * 6), D = new Float32Array(n * 4), dx = o.x1 - o.x0, dy = o.y1 - o.y0, dz = o.z1 - o.z0;
+      for (let i = 0; i < n; i++) { D[i * 4] = o.x0 + Math.random() * dx; D[i * 4 + 1] = Math.random() * dy; D[i * 4 + 2] = o.z0 + Math.random() * dz; D[i * 4 + 3] = 13 + Math.random() * 6; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: o.cor || 0xc4d2e6, transparent: true, opacity: o.op || 0.62, depthWrite: false })); m.frustumCulled = false; m.renderOrder = 4; m.name = 'chuvaCena';
+      let t0 = performance.now();
+      const passo = () => { const t = performance.now(), dt = Math.min(0.1, (t - t0) / 1000); t0 = t;
+        for (let i = 0; i < n; i++) { let y = D[i * 4 + 1] - D[i * 4 + 3] * dt; if (y < 0) y += dy; D[i * 4 + 1] = y; const x = D[i * 4], z = D[i * 4 + 2], w = i * 6; pos[w] = x; pos[w + 1] = o.y0 + y + 0.8; pos[w + 2] = z; pos[w + 3] = x + 0.04; pos[w + 4] = o.y0 + y; pos[w + 5] = z; }
+        g.attributes.position.needsUpdate = true; };
+      passo(); m.onBeforeRender = passo; return m;
+    },
+  };
+  // o tempo para os outros arquivos (metropole.js, serieb.js, imprensa.js, mudanca.js): window.TempoCidade
+  window.TempoCidade = {
+    chuva: () => (S && S.clima ? S.clima.chuva : 0),                      // 0 a 1: o quanto chove AGORA na cidade onde ele está
+    chovendo: () => !!(S && S.clima && (S.clima.estado === 'chuva' || S.clima.chuva > 0.35)),
+    cena(o) { if (S) S.climaCena = o ? { k: Math.max(0, Math.min(1, o.k || 0)), som: Math.max(0, Math.min(1, o.som == null ? (o.k || 0) : o.som)) } : null; },   // o tempo de um cenário (null = o comportamento normal do lugar)
+    fixar(chuva, seg) {                                                   // dia de jogo em casa: o tempo da cidade não muda no meio do caminho até o estádio
+      if (!S || !S.clima) return; const C = S.clima; C.fixoAte = S.t + (seg || 900);
+      if (chuva) { C.estado = 'chuva'; C.dur = Math.max(C.dur - C.t, seg || 900); C.t = 0; }
+    },
+    criarChuva: (o) => ChuvaCena.criar(o), _som: SomChuva,
+  };
+
   // ---- o clima: a cada 1 min de tempo real, 2% de chance de começar a chover; a duração (2 a 10 min) é sorteada uma vez
   function tickClima(dt) {
     const C = S.clima;
@@ -9484,16 +9537,18 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (C.acum >= 60) {
       C.acum -= 60;
       if (C.dev) { /* (6.6.8) clima escolhido no painel do desenvolvedor: sem sorteio */ }
+      else if (C.fixoAte && S.t < C.fixoAte) { /* (8.0.51) dia de jogo em casa: o tempo fica como estava quando ele saiu para o estádio */ }
       else if (C.estado !== 'chuva' && Math.random() < 0.02) { C.estado = 'chuva'; C.t = 0; C.dur = (2 + Math.random() * 8) * 60; }
       else if (C.estado === 'limpo' && Math.random() < 0.15) { C.estado = 'nublado'; C.t = 0; C.dur = 60 + Math.random() * 120; }
     }
     if (C.estado !== 'limpo') { C.t += dt; if (C.t >= C.dur) { C.estado = 'limpo'; C.dev = null; C.devTemp = false; } }
     const nuvAlvo = C.estado === 'chuva' ? 0.95 : C.estado === 'nublado' ? 0.55 : 0, chuvaAlvo = C.estado === 'chuva' ? 1 : 0;
     C.nuv += clamp(nuvAlvo - C.nuv, -dt / 20, dt / 8); C.chuva += clamp(chuvaAlvo - C.chuva, -dt / 8, dt / 4);
-    if (C.chuva > 0.01 && typeof particulas.intens === 'function') particulas.definir('chuva');
+    const cc = S.climaCena;   // (8.0.51) o tempo do cenário que está na tela (a viagem, a chegada em outra cidade)
+    if ((C.chuva > 0.01 || (cc && cc.k > 0.01)) && typeof particulas.intens === 'function') particulas.definir('chuva');
     if (!C.molhado && C.chuva > 0.08) { C.molhado = true; chuvaComecou(); }
     if (C.molhado && C.chuva <= 0.02 && C.estado !== 'chuva') { C.molhado = false; chuvaTerminou(); particulas.definir('seco'); }
-    SomChuva.nivel(S.dentro ? C.chuva * (S.dentro.ceuVivo ? 0.7 : 0.35) : C.chuva);   // (8.0.13) no mapa da cidade grande a chuva está na tela
+    SomChuva.nivel(cc ? cc.som * 0.8 : S.dentro ? C.chuva * (S.dentro.ceuVivo ? 0.7 : 0.35) : C.chuva);   // (8.0.13) no mapa da cidade grande a chuva está na tela
     C.flash = Math.max(0, C.flash - dt * 2.2);
     if (C.estado === 'chuva' && C.chuva > 0.9) { C.trov -= dt; if (C.trov <= 0) { C.trov = C.devTemp ? 4 + Math.random() * 6 : 20 + Math.random() * 40; C.flash = 1; setTimeout(() => { if (S && S.ativo) SomChuva.trovao(); }, 500 + Math.random() * 1800); } }
   }

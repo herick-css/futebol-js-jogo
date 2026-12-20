@@ -199,6 +199,7 @@
     async function cenaAviao(o) {
       const A = M.apiInt, OFF = C.OFF, J = S().jog, set = new THREE.Group(), cor = o.cor || '#c8202e';
       C.desmontarHud(); M.mapa.raiz.visible = false; M.mapa.grupoPai.add(set); M.set = set; M.anim = []; C.fundoCena('#9ccbee');
+      try { if (window.TempoCidade) window.TempoCidade.cena({ k: 0, som: 0 }); } catch (e) { /* nada */ }   // (8.0.51) no voo não se ouve a chuva da cidade (o desmontarSet devolve o tempo normal)
       const gA = new A.Geo(), gC = new A.Geo(), gT = new A.Geo(); let g = gA; const b = (w, h, d, c, x, y, z) => g.box(w, h, d, c, OFF + x, y, z);   // (8.0.29) uma malha por plano (só a do plano da vez aparece)
       // o aeroporto: a grama, a pista (com as faixas), o pátio, o terminal envidraçado e a torre
       b(420, 0.1, 260, '#86ad6e', 60, -0.14, 0); b(240, 0.06, 10, '#3a3d44', 50, -0.08, 8); for (let x = -60; x < 170; x += 9) b(4.5, 0.01, 0.35, '#f2f2ee', x, -0.02, 8);

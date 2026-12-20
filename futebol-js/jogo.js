@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.50';
+const VERSAO_JOGO = '8.0.51';
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -20907,7 +20907,8 @@ function aplicarAmbiente(P) {
 //   delas; e a altura vai até acima da câmera (do helicóptero também se vê a chuva caindo lá embaixo).
 const particulas = (() => {
   const N = 3200, CAIXA0 = 60, ALT0 = 22;
-  let obj = null, tipo = 'seco';
+  let obj = null, tipo = 'seco', perto = null;   // (8.0.51) perto: a chuva de perto da lente (só nos planos abertos)
+  const NP = 420, pertoD = new Float32Array(NP * 4);
   const U = { uTempo: { value: 0 }, uCentro: { value: new THREE.Vector3() }, uCaixa: { value: CAIXA0 }, uAlt: { value: ALT0 }, uVel: { value: 18 }, uVento: { value: 0 }, uInt: { value: 1 } };
   const dir = new THREE.Vector3();
   // o menor degrau que cobre o valor pedido; só desce quando o pedido fica bem abaixo do degrau de baixo (folga de 25%)
@@ -20920,6 +20921,7 @@ const particulas = (() => {
   }
   function criar(t) {
     if (obj) { scene.remove(obj); obj.geometry.dispose(); obj.material.dispose(); obj = null; }
+    if (perto) { scene.remove(perto); perto.geometry.dispose(); perto.material.dispose(); perto = null; }
     tipo = t;
     if (t !== 'chuva' && t !== 'neve') return;
     const chuva = t === 'chuva';
@@ -20955,10 +20957,20 @@ const particulas = (() => {
     obj = chuva ? new THREE.LineSegments(g, m) : new THREE.Points(g, m);
     obj.frustumCulled = false;
     scene.add(obj);
+    // (8.0.51, pedido do Herick: "caiu a final com chuva e só mostrou fogos, não mostrou chuva") Nos planos abertos (o estádio por fora, a
+    //   grua, a câmera alta das cenas de abertura) a caixa da chuva cresce até 300 m e as 3.200 gotas, de 1 ponto de largura, somem na
+    //   distância: chovia e não se via. Estes riscos ficam num anel de 3 a 13 m em volta da câmera e só aparecem quando a caixa está
+    //   grande (nos planos de jogo, de perto, a chuva de sempre já enche a tela).
+    if (chuva) {
+      for (let i = 0; i < NP; i++) { const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 10; pertoD[i * 4] = Math.cos(a) * r; pertoD[i * 4 + 1] = Math.random() * 14; pertoD[i * 4 + 2] = Math.sin(a) * r; pertoD[i * 4 + 3] = 14 + Math.random() * 6; }
+      const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NP * 6), 3));
+      perto = new THREE.LineSegments(gp, new THREE.LineBasicMaterial({ color: 0xc0d0f0, transparent: true, opacity: 0.55, depthWrite: false })); perto.frustumCulled = false; perto.visible = false; scene.add(perto);
+    }
   }
   return {
     definir(t) { if (t !== tipo || (!obj && (t === 'chuva' || t === 'neve'))) criar(t); },
     tipo: () => tipo,
+    forca: () => (obj && obj.visible && tipo === 'chuva' ? U.uInt.value : 0),   // (8.0.51) o quanto de chuva está na tela agora (o som da chuva na partida usa)
     intens(k) { U.uInt.value = Math.max(0, Math.min(1, k)); if (obj) obj.visible = U.uInt.value > 0.01; },   // 0 a 1 (chuva que começa/para aos poucos; some dentro dos lugares)
     atualizar(dt) {
       if (!obj) return;
@@ -20975,6 +20987,12 @@ const particulas = (() => {
       const alt = Math.max(ALT0, Math.min(90, c.y + 8)), cx = Math.max(CAIXA0, Math.min(150, dist * 0.8 + 25));
       U.uAlt.value = degrau(U.uAlt.value, alt, [22, 32, 46, 64, 90]);
       U.uCaixa.value = degrau(U.uCaixa.value, cx, [60, 85, 115, 150]);
+      if (perto) {                                                   // (8.0.51) a chuva de perto da lente, nos planos abertos
+        const on = obj.visible && U.uInt.value > 0.01 && U.uCaixa.value > 60; perto.visible = on;
+        if (on) { const P = perto.geometry.attributes.position, p = P.array, n = Math.max(1, Math.floor(NP * U.uInt.value)), q = Math.min(dt, 0.1); perto.position.set(c.x, c.y - 7, c.z);
+          for (let i = 0; i < n; i++) { let y = pertoD[i * 4 + 1] - pertoD[i * 4 + 3] * q; if (y < 0) y += 14; pertoD[i * 4 + 1] = y; const x = pertoD[i * 4], z = pertoD[i * 4 + 2], w = i * 6; p[w] = x; p[w + 1] = y + 0.9; p[w + 2] = z; p[w + 3] = x + 0.05; p[w + 4] = y; p[w + 5] = z; }
+          P.needsUpdate = true; perto.geometry.setDrawRange(0, n * 2); }
+      }
     },
   };
 })();

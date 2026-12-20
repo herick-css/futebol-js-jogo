@@ -1,6 +1,9 @@
 /* =====================================================================
    FUTEBOL JS · imprensa.js · (7.6.20/7.6.21) A IMPRENSA (arquivo SEPARADO, baixado pelo serieb.js só quando tem entrevista)
    ---------------------------------------------------------------------
+   (8.0.51, pedidos do Herick) O TEMPO DO LUGAR (ctx.chuva, decidido pelo serieb.js junto com a partida): na chegada do ônibus chove em
+   tudo e o céu fica cinza; no aeroporto a chuva cai na pista, atrás da janela, com o som abafado; nas salas fechadas, silêncio.
+   AS MÃOS LEVANTADAS da coletiva e da torcida não passam mais por dentro da cabeça (o braço sobe para fora).
    (8.0.46, pedidos do Herick) REAÇÕES PELO CONTEXTO: REA_SIT traz, para 50 situações, uma reação do repórter para cada uma das 4
    respostas (situação com 'rea' não usa mais a frase genérica do jeito dele). AS 30 PERGUNTAS DO AEROPORTO (AERO: 6 temas x 5), com
    as respostas e as reações de cada tema; quem escolhe pelo momento é o serieb.js (aeroSits, em ctx.forcarSit).
@@ -1323,7 +1326,7 @@
     m.bracoD.rotation.set(0.12, 0, 1.25); cot(m.bracoD, 0.55, 1.55);
     m.bracoE.rotation.set(-0.12, 0, 1.25); cot(m.bracoE, -0.55, 1.55);
   }
-  function poseMaoLevantada(A, m) { m.bracoD.rotation.set(0.3, 0, 3.05); cot(m.bracoD, 0, 0.1); m.bracoE.rotation.set(-0.2, 0, 0.5); cot(m.bracoE, -0.3, 1.2); }
+  function poseMaoLevantada(A, m) { m.bracoD.rotation.set(-0.35, 0, 2.9); cot(m.bracoD, 0, 0.15);   /* (8.0.51, defeito que o Herick mostrou na coletiva) o braço subia inclinado PARA DENTRO (x positivo no braço direito) e a mão ficava dentro da cabeça: agora sobe para fora, a mão a uns 30 cm da orelha (conferido em 3D) */ m.bracoE.rotation.set(-0.2, 0, 0.5); cot(m.bracoE, -0.3, 1.2); }
   function poseBloco(A, m) { m.bracoD.rotation.set(0.2, 0, 0.85); cot(m.bracoD, 0.4, 1.4); m.bracoE.rotation.set(-0.2, 0, 0.85); cot(m.bracoE, -0.4, 1.4); }   // anotando no bloquinho (sentado)
   function poseBracos(A, m) { m.bracoE.rotation.set(-0.32, 0, 0.62); m.bracoD.rotation.set(0.32, 0, 0.62); cot(m.bracoE, -1.05, 1.5); cot(m.bracoD, 1.05, 1.5); }
   function poseMesa(A, m) { m.bracoE.rotation.set(-0.15, 0, 1.05); m.bracoD.rotation.set(0.15, 0, 1.05); cot(m.bracoE, -0.2, 0.75); cot(m.bracoD, 0.2, 0.75); }   // os antebraços na mesa
@@ -1928,8 +1931,16 @@
     const S = api.S(), J = S.jog, noite = c.h >= 18 || c.h < 6;
     const L = MONTA[M](api, c, noite);
     const R = { nome: 'imprensa_' + M, grupo: L.grupo, col: [], pisos: L.pisos || [], entrada: { x: 0, z: 2, yaw: 0 }, cam: { dist: 6, pitch: 0.4, yaw: 0 },
-      fundo: L.fundo, lim: { x0: -40, x1: 40, z0: -30, z1: 30 }, semRelogio: true, semSaida: true, alvos: () => {}, luz: L.luz };
+      fundo: c.chuva && (M === 'chegada' || M === 'chegadaRica' || M === 'aeroporto') ? (noite ? '#10151e' : '#8e98a6') : L.fundo /* (8.0.51) com chuva, o céu do lugar fica cinza */, lim: { x0: -40, x1: 40, z0: -30, z1: 30 }, semRelogio: true, semSaida: true, alvos: () => {}, luz: L.luz };
     api.entrarLugarExtra(R);
+    // (8.0.51, pedido do Herick) O TEMPO DO LUGAR: c.chuva = está chovendo ONDE a cena acontece (em casa, o tempo da cidade; fora, o da
+    //   cidade de lá: o serieb.js decide uma vez por jogo e a partida usa o mesmo). Na chegada do ônibus (ao ar livre) a chuva cai em
+    //   tudo; no aeroporto ela aparece lá fora, na pista, atrás da janela, com o som abafado; nas salas fechadas, nem chuva nem som.
+    try { const TC = window.TempoCidade; if (TC) {
+      if (M === 'chegada' || M === 'chegadaRica') TC.cena({ k: c.chuva ? 0.9 : 0 });
+      else if (M === 'aeroporto') { TC.cena({ k: 0, som: c.chuva ? 0.35 : 0 }); if (c.chuva) L.grupo.add(TC.criarChuva({ x0: -7, x1: 22, y0: -0.3, y1: 9, z0: -30, z1: -6.6, n: 520 })); }
+      else TC.cena({ k: 0, som: 0 });
+    } } catch (e) { /* sem o tempo: a cena de antes */ }
     const antes = { meus: S.meus.has(J.m), vis: J.m.raiz.visible, modo: S.modo, ctl: null };
     S.meus.add(J.m); J.m.raiz.visible = true; J.rota = null; J.sentado = false; J.gesto = null; J.poseFn = null;
     S.modo = 'cena'; try { api.aviso(''); } catch (e) { /* nada */ }
@@ -1985,8 +1996,8 @@
       A.poseFn = k === 0 ? ((B, m) => { const f = agora() * 7 + B.ph; m.bracoD.rotation.set(-0.3 + Math.sin(f) * 0.3, 0, 2.7); cot(m.bracoD, 0, 0.3); })
         : k === 1 ? ((B, m) => { const f = agora() * 8 + B.ph, q = (Math.sin(f) + 1) / 2; m.bracoE.rotation.set(-0.15 - 0.3 * q, 0, 1.2); m.bracoD.rotation.set(0.15 + 0.3 * q, 0, 1.2); cot(m.bracoE, -0.6, 0.6); cot(m.bracoD, 0.6, 0.6); })
           : k === 2 ? ((B, m) => { m.bracoD.rotation.set(0.1, 0, 2.2); cot(m.bracoD, 0.35, 0.9); })
-            : k === 3 && !crianca ? ((B, m) => { const f = agora() * 3 + B.ph; m.bracoD.rotation.set(-0.15 + Math.sin(f) * 0.35, 0, 2.85); cot(m.bracoD, 0, 0.12); })
-              : ((B, m) => { const f = agora() * 5 + B.ph; m.bracoE.rotation.set(-0.2, 0, 2.6 + Math.sin(f) * 0.15); m.bracoD.rotation.set(0.2, 0, 2.6 - Math.sin(f) * 0.15); cot(m.bracoE, 0, 0.2); cot(m.bracoD, 0, 0.2); });
+            : k === 3 && !crianca ? ((B, m) => { const f = agora() * 3 + B.ph; m.bracoD.rotation.set(-0.3 + Math.sin(f) * 0.25, 0, 2.85); cot(m.bracoD, 0, 0.12); })   /* (8.0.51) o aceno não passa mais por dentro da cabeça */
+              : ((B, m) => { const f = agora() * 5 + B.ph; m.bracoE.rotation.set(0.25, 0, 2.6 + Math.sin(f) * 0.15); m.bracoD.rotation.set(-0.25, 0, 2.6 - Math.sin(f) * 0.15); cot(m.bracoE, 0, 0.2); cot(m.bracoD, 0, 0.2); });
       if (k === 3 && !crianca) bandeiraNaMao(A, n % 2 ? c1 : c2, n % 2 ? c2 : c1);
       if (olha && P.publico.faixa !== false && x < -11.5 && z > -4.6 && z < -3.0) A.poseFn = poseSeguraFaixa;
       X0.atores.push(A);

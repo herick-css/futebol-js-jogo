@@ -223,6 +223,12 @@
       await api.preto(true, 400);
       try { await C.fechar(); } catch (e) { /* nada */ }
       try { C.mt().onde = 'casa'; } catch (e) { /* nada */ }
+      // (8.0.51, defeito que o Herick mostrou: a legenda dizia "Lúcia do lado" e ela não estava no sofá) A lista saía no horário do
+      //   trabalho de quem mora junto: a casa entrava sem ela (a rotina do casaPar some com quem está no expediente), mas o boneco ainda
+      //   existia e a cena contava com ele. A regra dele: "se tiver conflito entre o NPC estar trabalhando ou ver a convocação do jogador,
+      //   o NPC tem que estar junto com o jogador". Então, antes de entrar em casa, ela/ele tira folga hoje (casaPar.folga: o mesmo
+      //   "faltou hoje" de quando chega em casa junto com o jogador no horário do trabalho) e passa o resto do dia em casa.
+      try { const p0 = C.parCasa(); if (p0 && M.casaPar && M.casaPar.folga) M.casaPar.folga(p0.id); } catch (e) { /* sem a rotina de casa */ }
       M.selCena = true;
       await api.entrarEm({ nome: 'mtCasa', x: J.x - 0.4, z: J.z, sai: 0 });
       await api.preto(true, 0);
@@ -236,7 +242,7 @@
       const ls = sofa.filter((a) => a.fx === f[0] && a.fz === f[1]).sort((a, b) => u(a) - u(b));
       let i0 = 0, melhor = 1e9; for (let i = 0; i + 1 < ls.length; i++) { const v = Math.abs(u(ls[i]) + u(ls[i + 1])); if (v < melhor) { melhor = v; i0 = i; } }
       const qEu = ls[i0], qPar = ls[i0 + 1] || null, yaw = Math.atan2(-f[1], f[0]);
-      const parX = M.forcaPar === false ? null : s.falantesExtra && s.falantesExtra.mtPar ? s.falantesExtra.mtPar : null, PA = parX && qPar ? parX.A : null;
+      const parX = M.forcaPar === false ? null : s.falantesExtra && s.falantesExtra.mtPar ? s.falantesExtra.mtPar : null, PA = parX && qPar && !(M.casaPar && M.casaPar._P && M.casaPar._P.fora) ? parX.A : null;   // (8.0.51) se mesmo assim estiver fora (sumido), a cena e a legenda são as de quem vê sozinho
       const pc = PA ? (C.parCasa() || { id: 'lucia', nome: parX.nome }) : null, lin = pc ? LIN_PAR[pc.id] || LIN_PAR.lucia : null;
       const mid = PA ? { x: (qEu.x + qPar.x) / 2, z: (qEu.z + qPar.z) / 2 } : { x: qEu.x, z: qEu.z };
       const lado = 1;                                                    // (quem mora junto senta do lado +sd: o braço que alcança o jogador é o esquerdo dele)

@@ -2733,7 +2733,23 @@
       }
     }
     // (8.0.29) o clima: NEVE só onde neva, no inverno de lá (mundo.js: a cidade do mandante e o hemisfério); senão chuva às vezes
-    function climaDoJogo(mand, dia) { try { if (MUg && Math.random() < MUg.chanceNeve(mand, Calendario.data(dados(), dia).mes)) return 'neve'; } catch (e) { /* sem calendário */ } return Math.random() < 0.15 ? 'chuva' : 'seco'; }
+    // (8.0.51, pedido do Herick: "os horários aparecem corretinhos, mas o clima parece não estar correspondendo em cenas e nem na
+    //   abertura dos jogos") Antes o tempo era SORTEADO a cada vez que a partida era montada: a chegada, a abertura e o jogo podiam sair
+    //   cada um com um tempo, e nenhum tinha a ver com a chuva que ele via no mapa. Agora o tempo de um jogo é decidido UMA vez
+    //   (M.climaJogo, por dia e mandante) e vale para tudo daquele jogo:
+    //     · jogo NA CIDADE onde ele está: é o tempo que está fazendo lá fora agora (TempoCidade); e ele fica fixo até o fim do jogo;
+    //     · jogo em OUTRA cidade: o tempo de lá, que não depende do daqui (sai da cidade e do dia: sempre o mesmo para aquele jogo).
+    function climaDoJogo(mand, dia) {
+      const G = M.climaJogo || (M.climaJogo = {}), ch = (dia | 0) + '|' + mand; if (G[ch]) return G[ch];
+      const r = rndDe(semDe('clima|' + mand + '|' + (dia | 0))); let c = 'seco';
+      try { if (MUg && r() < MUg.chanceNeve(mand, Calendario.data(dados(), dia).mes)) c = 'neve'; } catch (e) { /* sem calendário */ }
+      if (c !== 'neve') {
+        let aqui = false; try { aqui = (dia | 0) === (dados().dia | 0) && cidadeDoClube(mand) === cidadeDoClube(pro().clube) && !!window.TempoCidade; } catch (e) { aqui = false; }
+        if (aqui) { c = window.TempoCidade.chovendo() ? 'chuva' : 'seco'; try { window.TempoCidade.fixar(c === 'chuva', 1500); } catch (e) { /* nada */ } }
+        else c = r() < 0.15 ? 'chuva' : 'seco';
+      }
+      G[ch] = c; return c;
+    }
     // (8.0.29) a continental no mata-mata: a ida e a volta (agregado, os pênaltis no motor quando empata); o placar da ida para o jogo de volta [nós, eles]
     function idaDoNosso(T0, v, nosso) {
       if (v.fase !== 7 && v.fase !== 9) return null;
@@ -3038,6 +3054,8 @@
       return { quando, nome: nomeJ(), fem: fem(), h: v.h, serie: iv.div,
         clube: { k: P.clube, nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { k: adv, nome: tA ? tA.nome : '', sigla: tA ? tA.sigla : '' },
         viagem: quando === 'antes' ? viagemDe(P.clube, jn.c, v.h || 18) : null,
+        chuva: quando === 'antes' && v.dia != null && climaDoJogo(jn.c, v.dia) === 'chuva',   // (8.0.51) o tempo onde a entrevista acontece (o estádio ou o aeroporto de lá): o mesmo da partida
+
         compNome: nomeComp(T0, v).split(' · ')[0], final: iv.final, decisao: iv.decisao, classico: classicoEntre(P.clube, adv),
         zona: iv.eu.j >= 3 && iv.eu.p - p17 <= 3,   /* (7.6.21) a B também tem rebaixamento (para a C) */ g4: iv.div === 'B' && iv.pos <= 4 && iv.eu.j >= 3, lider: iv.pos === 1 && iv.eu.j >= 3,
         seqV: conta(venc), seqD: conta((h) => !venc(h) && h.nos !== h.eles), semVencer: conta((h) => !venc(h)),
@@ -4306,7 +4324,9 @@
         limparMotor: () => { try { const H = lerHistorico(), f = fichaDe(H, 'sb_' + pro().clube, CHAVE_VOCE); f.lesao = null; salvo.gravar('futebolJs.historico.v1', H); } catch (e) { /* sem histórico */ } },
         clube: () => (contratado() && clube() ? clube().nome : ''), confAgora: () => { const P = pro(); return P.conf == null ? CONF0 : P.conf; } },
       feriasApi: { periodo: () => feriasPeriodo(), clube: () => (contratado() && clube() ? clube().nome : '') },   // (8.0.29) as férias (feriasMetro.js): o período de agora e se já dá para escolher
-      timeTreino: () => { const t = contratado() ? clube() : null; return t ? timeMotor(t) : null; },   // (8.0.2) o clube no formato do motor (o treino do CT usa o elenco, o uniforme e o escudo)
+      timeTreino: () => { const t = contratado() ? clube() : null; return t ? timeMotor(t) : null; },
+      _climaJogo: (mand, dia) => climaDoJogo(mand, dia),   // (8.0.51) para os testes: o tempo de um jogo (decidido uma vez)
+      tecnicoClube: () => { const t = contratado() ? clube() : null; return t ? { nome: t.tecnico, ap: apTecnico(t), fem: /^(Dona|Doña|Ms\.|Madame|Frau|Signora) /.test(t.tecnico) } : null; },   // (8.0.51) o técnico do clube com a MESMA aparência em todo lugar (a partida, a coletiva e o CT usam o apTecnico)   // (8.0.2) o clube no formato do motor (o treino do CT usa o elenco, o uniforme e o escudo)
       emblema: () => { const t = contratado() ? clube() : null; return !t ? null : t.pequeno ? Object.assign({}, t.emblemaSimples) : { forma: 'escudo', cor1: t.uni[0], cor2: t.uni[1], letras: t.sigla.slice(0, 2), arte: arte(t.k) }; },   // (8.0.2) o escudo do clube (as paredes do CT), sem montar o elenco
       // (8.0.50, pedido do Herick) A ESTANTE DE TROFÉUS da casa (casaVida.js): todos os títulos da carreira, em qualquer clube. [{ c (liga A/B ou a
       //   copa), nome, n (a temporada), clube, sigla, cor }]. A temporada em curso entra só com a copa já decidida em que ele jogou pelo clube.
@@ -4343,7 +4363,7 @@
       // (8.0.15) um fã reconheceu o jogador num lugar da cidade grande (fasMetro.js): +1 atendeu com carinho, -1 dispensou
       popFa: (sinal) => { if (!contratado()) return; const P = pro(); popularidade.somar(P.clube, Math.round((sinal > 0 ? 1 : -1) * POP_REGRAS.autografo * popularidade.escala(P.clube) * 100) / 100, sinal > 0 ? 'fã na cidade com carinho' : 'fã na cidade dispensado'); },
       // (8.0.42) uma entrevista fora do calendário, com perguntas próprias de outro módulo (o cassinoMetro.js: dirigir bêbado, a batida)
-      entrevistaExtra: async (sits, ids, cenario) => { if (!contratado()) return null; const mod = await Fases.carregar('imprensa'); if (!mod || !mod.addSits) return null; mod.addSits(sits); const P = pro(), ctx = Object.assign(ctxImprensa({ v: { h: 11, comp: 'liga', r: 0 } }, { c: P.clube, f: P.clube }, 'convite', null), { forcarCenario: cenario || 'zonaMista', forcarSit: ids }); const r = await cenaImprensa(ctx); if (r) aplicarImprensa(r, ctx, 'e', false); return r; },
+      entrevistaExtra: async (sits, ids, cenario, extra) => { if (!contratado()) return null; const mod = await Fases.carregar('imprensa'); if (!mod || !mod.addSits) return null; mod.addSits(sits); const P = pro(), ctx = Object.assign(ctxImprensa({ v: { h: 11, comp: 'liga', r: 0 } }, { c: P.clube, f: P.clube }, 'convite', null), { forcarCenario: cenario || 'zonaMista', forcarSit: ids }, extra || {}); /* (8.0.51) extra: o que mais a cena precisa saber (o tempo do lugar: chuva) */ const r = await cenaImprensa(ctx); if (r) aplicarImprensa(r, ctx, 'e', false); return r; },
       info: infoMetro, mundo: () => MUg, chaveCidade: (k) => (MUg ? MUg.chaveCidade(k) : 'clube|' + k), tv: tvApi,   /* (8.0.29) o registro das cidades para a mudança */ jogarHoje, chegadaHoje, clubeDados, _fecharVaga: fecharVaga, /* (8.0.48) o menu do clube (e, para os testes, fechar uma vaga do calendário) */ escudo: (k) => { try { return arte(k || pro().clube); } catch (e) { return null; } }, /* (8.0.47) o canvas 32 x 32 do escudo, para a barra do mapa */ viagemJogo: () => { M.viagemFora = { dia: dados().dia | 0 }; M.chegPre = null; }, onibus: () => { try { return modeloOnibus(clube()); } catch (e) { return null; } }, /* (8.0.46) a viagem da delegação */ definirVestiario: (fn) => { ganchoVestiario = typeof fn === 'function' ? fn : null; }, devCarreira, devFestaMundo: (o) => partidaSelecao(Object.assign({ nosso: 'sel_bra', adv: 'sel_arg', casa: true, modelo: '', h: 20, comp: T('Copa do Mundo'), fase: T('Final'), mata: true, final: true, fogos: true, mundial: true, devFesta: true }, o || {})), subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
     // (8.0.29) O MUNDO (mundo.js, baixado antes pelo cidade.js): as ligas de fora, as continentais e o registro das cidades
     try {
