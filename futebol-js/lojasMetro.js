@@ -27,6 +27,10 @@
          a tatuadora trabalhando num cliente. LOJA DE ACESSÓRIOS BRILHO RARO (12 x 9, madeira escura, creme e dourado): três vitrines
          (relógios, colares, brincos), a parede de óculos, a ilha de relógios, o espelho de prova com o tapete, o balcão, as poltronas e os
          lustres. Os dois exportam R.mtEst para o estiloMetro.js (a venda, a prova e a sessão) e os clientes andam com o roupasMetro.js.
+       · (8.0.49) SAGITÁRIO'S (18 x 12, grafite, madeira clara e laranja): a loja de esportes, a maior e a mais vazia no meio (corredores
+         de 1,6 a 3 m): a raia no chão da porta ao caixa, a parede de bolas e o pedestal giratório, a parede de 20 chuteiras com o banco
+         de prova, o gramado de teste das comemorações com o telão, o pódio dos manequins, a mesa de camisas e o sofá. Exporta R.mtEsp
+         para o esporteMetro.js e R.mtFluxo para os clientes (roupasMetro.js).
      Os NPCs são poucos de propósito (cada boneco custa umas 5 chamadas de desenho): o atendente (a ação de compra de sempre) e um ou
      dois clientes ou funcionários parados, em pé ou sentados.
    - Coordenadas da sala: x de oeste (-) a leste (+), z de norte (-) a sul (+); a porta é no sul, no meio (x = 0); a câmera olha do sul.
@@ -46,6 +50,13 @@
     imob: X('CHAVE CERTA IMÓVEIS', 'RIGHT KEY REALTY', 'INMOBILIARIA LLAVE CIERTA', 'IMMOBILIARE CHIAVE GIUSTA', 'IMMOBILIER BONNE CLÉ'), vende: X('VENDE-SE', 'FOR SALE', 'SE VENDE', 'VENDESI', 'À VENDRE'), aluga: X('ALUGA-SE', 'FOR RENT', 'SE ALQUILA', 'AFFITTASI', 'À LOUER'),
     nChef: X('Cozinheiro', 'Cook', 'Cocinero', 'Cuoco', 'Cuisinier'), nCli: X('Cliente', 'Customer', 'Cliente', 'Cliente', 'Client'), nCab: X('Cabeleireiro', 'Hairdresser', 'Peluquero', 'Parrucchiere', 'Coiffeur'),
     nVend: X('Vendedor', 'Salesperson', 'Vendedor', 'Venditore', 'Vendeur'), nCorr: X('Corretor', 'Real estate agent', 'Agente inmobiliario', 'Agente immobiliare', 'Agent immobilier'), nAluno: X('Aluno da academia', 'Gym member', 'Socio del gimnasio', 'Iscritto alla palestra', 'Membre de la salle'),
+  };
+
+  // (8.0.49) a Sagitário's (a loja de esportes): o nome é paródia das redes de artigos esportivos
+  const TXSP = {
+    nome: X('SAGITÁRIO’S', 'SAGITTARIUS', 'SAGITARIO’S', 'SAGITTARIO’S', 'SAGITTAIRE'), bolas: X('BOLAS', 'BALLS', 'BALONES', 'PALLONI', 'BALLONS'), chut: X('CHUTEIRAS', 'BOOTS', 'BOTINES', 'SCARPINI', 'CRAMPONS'),
+    celeb: X('COMEMORE', 'CELEBRATE', 'CELEBRA', 'ESULTA', 'CÉLÈBRE'), camisas: X('TREINO', 'TRAINING', 'ENTRENO', 'ALLENAMENTO', 'TRAINING'), nVend: X('Téo', 'Theo', 'Teo', 'Teo', 'Théo'),
+    verBolas: X('Ver as bolas', 'See the balls', 'Ver los balones', 'Vedi i palloni', 'Voir les ballons'), verChut: X('Ver as chuteiras', 'See the boots', 'Ver los botines', 'Vedi gli scarpini', 'Voir les crampons'), verCel: X('Ver as comemorações', 'See the celebrations', 'Ver las celebraciones', 'Vedi le esultanze', 'Voir les célébrations'),
   };
 
   function criar(C) {
@@ -77,7 +88,7 @@
       const pendente = (x, z, cor) => { bx(0.02, B.H - 2.25, 0.02, '#2a2a2e', x, 2.25, z); bx(0.38, 0.16, 0.38, cor, x, 2.1, z); bx(0.24, 0.02, 0.24, '#fff4c8', x, 2.09, z); };
       return { k, B, bx, bq, dc, nt, noite, x0, x1, z0, z1, cadeira, letreiro, pendente };
     }
-    const atendente = (B, nome, o) => B.npc(Object.assign({ congela: true, id: 'mtAt', seed: C.semDe(nome) % 900 + 50, voz: 0, txt: C.TXatend, fn: C.FN[nome], nome: T(C.PT[{ mtAcademia: 'academia', mtRest: 'rest', mtLoja: 'loja', mtSalao: 'salao', mtConc: 'conc', mtImob: 'imob', mtTatu: 'tatu', mtJoia: 'joia' }[nome]] || '') }, o));   // (8.0.32) o estúdio e a loja de acessórios
+    const atendente = (B, nome, o) => B.npc(Object.assign({ congela: true, id: 'mtAt', seed: C.semDe(nome) % 900 + 50, voz: 0, txt: C.TXatend, fn: C.FN[nome], nome: T(C.PT[{ mtAcademia: 'academia', mtRest: 'rest', mtLoja: 'loja', mtSalao: 'salao', mtConc: 'conc', mtImob: 'imob', mtTatu: 'tatu', mtJoia: 'joia', mtEsporte: 'esporte' }[nome]] || '') }, o));   // (8.0.32) o estúdio e a loja de acessórios
     const figurante = (B, id, seed, o) => B.npc(Object.assign({ id, seed, voz: 1, congela: true }, o));   // congela: sentado e parado vira 1 malha (de 5 a 7 chamadas a menos por boneco)   // sem ação: só gente no lugar
 
     // ================================================================ ACADEMIA (14 x 10)
@@ -738,7 +749,79 @@
       return C.pronto(B);
     }
 
-    const FAZ = { mtAcademia: academia, mtRest: restaurante, mtLoja: loja, mtSalao: salao, mtConc: concessionaria, mtImob: imobiliaria, mtTatu: tatuagem, mtJoia: joalheria };   // (8.0.32) o estúdio de tatuagem e a loja de acessórios
+    // ---------------------------------------------------------------- (8.0.49, pedido do Herick) A SAGITÁRIO'S (18 x 12): a loja de esportes da cidade grande
+    //   A maior loja da cidade, e de propósito a mais VAZIA no meio: o Herick pediu "espaços para respirar". Tudo que é alto fica encostado
+    //   nas paredes norte, leste e oeste; o miolo tem só a raia laranja no chão (da porta ao caixa), o pedestal da bola e o pódio dos
+    //   manequins. Os corredores têm de 1,6 a 3 m. Decoração de loja de marca (painéis de atleta, trilho de luz, madeira clara e grafite),
+    //   sem trave nem rede. Seções: BOLAS (noroeste: a parede de bolas e o pedestal giratório), CHUTEIRAS (leste: a parede de 20 pares e
+    //   o banco de prova), COMEMORAÇÕES (sudeste: o gramado de teste com o telão), camisas e espera (sudoeste), o caixa (norte).
+    //   Exporta R.mtEsp para o esporteMetro.js (a venda, a prova, o teste no gramado, as bolas de verdade nas prateleiras) e R.mtFluxo
+    //   para o roupasMetro.js (os clientes entram, olham as seções, passam no caixa e saem com a sacola).
+    function esporte(A) {
+      const L = abrir(A, 'mtEsporte', { W: 18, D: 12, H: 3.4, dist: 9.8, baixo: '#2a2e36', alto: '#eef0f2', friso: '#f26a1e', piso: (nt) => C.PISO.lajota(nt('#d9dcdf'), nt('#c8ccd0')) });
+      const { k, B, bx, bq, dc, nt, letreiro } = L, GR = '#2a2e36', LA = '#f26a1e', MD = '#c9a678', BR = '#f4f4f0', CZ = '#aeb4bc', PR = '#16181c', VD = '#3f9a52';
+      // ---- a raia de atletismo no chão, da porta até o caixa (o caminho do cliente), com os números das raias
+      dc({ x: 0, y: 0.008, z: 1.15, w: 2.2, h: 8.6, ry: 0, plano: 'h', ppm: 10, d: (g, w, h) => { pxl(g, nt('#d8622a'), 0, 0, w, h); for (const x of [0, Math.round(w / 2) - 1, w - 1]) pxl(g, nt('#f4f4f0'), x, 0, 1, h); pxl(g, nt('#f4f4f0'), 0, h - 3, w, 1); k.texto(g, '1', Math.round(w * 0.25), h - 9, 7, nt('#f4f4f0')); k.texto(g, '2', Math.round(w * 0.75), h - 9, 7, nt('#f4f4f0')); } });
+      // ---- o caixa (norte, no fim da raia): o balcão de madeira clara com a frente grafite, a máquina, as sacolas e as caixas atrás
+      bx(3.6, 1.0, 0.7, GR, 0, 0, -4.55); bx(3.7, 0.05, 0.8, MD, 0, 1.0, -4.55); bx(3.6, 0.06, 0.02, LA, 0, 0.78, -4.19); bq(0, -4.55, 3.7, 0.8);
+      bx(0.32, 0.22, 0.28, PR, -0.9, 1.05, -4.6); bx(0.2, 0.14, 0.02, '#7ad0e8', -0.9, 1.12, -4.45); for (let i = 0; i < 3; i++) bx(0.2, 0.28, 0.1, [LA, BR, GR][i], 0.7 + i * 0.26, 1.05, -4.6);
+      bx(3.6, 1.5, 0.34, GR, 0, 0, -5.8); for (let n = 0; n < 3; n++) for (let i = 0; i < 9; i++) bx(0.34, 0.2, 0.3, [LA, BR, '#3a66c8', PR, BR, LA, '#d8262e', BR, GR][(i + n * 2) % 9], -1.52 + i * 0.38, 1.5 + n * 0.21, -5.8);
+      k.quadro(B, 'N', 0, 2.85, 5.4, 0.9, (g, w, h) => { pxl(g, GR, 0, 0, w, h); pxl(g, LA, 0, h - 2, w, 2); const cx = 10, cy = Math.round(h / 2);
+        for (let i = -6; i <= 6; i++) pxl(g, LA, cx + 4 - Math.round(Math.abs(i) * Math.abs(i) / 9), cy + i, 1, 1); pxl(g, BR, cx - 4, cy, 12, 1); pxl(g, BR, cx + 7, cy - 1, 1, 3); pxl(g, BR, cx + 8, cy, 1, 1);   // o arco e a flecha
+        k.texto(g, T(TXSP.nome), w / 2 + 8, cy + 1, Math.round(h * 0.5), BR); }, { ppm: 28 });
+      atendente(B, 'mtEsporte', { fem: false, x: 0, z: -5.15, yaw: SUL, cores: [LA, GR, BR, PR], ax: 0, az: -3.6, nome: T(TXSP.nVend), seed: 913 });
+      // ---- BOLAS (noroeste): o painel ripado com duas prateleiras (as bolas de verdade entram no esporteMetro.js) e a faixa do letreiro
+      bx(5.8, 2.3, 0.1, GR, -5.7, 0.35, -5.92); for (let i = 0; i < 12; i++) bx(0.03, 2.3, 0.02, '#3a4048', -8.45 + i * 0.5, 0.35, -5.86);
+      for (const y of [0.78, 1.5]) { bx(5.8, 0.05, 0.46, MD, -5.7, y, -5.7); bx(5.8, 0.03, 0.02, LA, -5.7, y - 0.02, -5.47); }
+      bx(5.8, 0.36, 0.5, GR, -5.7, 0, -5.7); bq(-5.7, -5.72, 5.9, 0.56);
+      letreiro('N', -5.7, 2.95, 2.4, 0.42, GR, LA, T(TXSP.bolas));
+      // o pedestal giratório (a bola em destaque fica em cima, girando devagar) com o anel de luz no chão
+      k.prisma(B, -5.4, -2.3, 0.62, 0, 0.02, nt('#f4d8b0'), 14); k.prisma(B, -5.4, -2.3, 0.42, 0.02, 0.16, GR, 12); k.prisma(B, -5.4, -2.3, 0.3, 0.16, 0.95, MD, 10); k.prisma(B, -5.4, -2.3, 0.36, 0.95, 0.99, LA, 12); bq(-5.4, -2.3, 0.86, 0.86);
+      // os dois cestos de arame (oeste) com as bolas de treino
+      for (const z of [-2.9, -1.3]) { for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(0.03, 0.8, 0.03, CZ, -8.45 + dx * 0.38, 0, z + dz * 0.38); bx(0.82, 0.03, 0.82, CZ, -8.45, 0.8, z); bx(0.82, 0.03, 0.82, CZ, -8.45, 0.25, z);
+        for (const [dx, dz, y] of [[-0.18, -0.18, 0.5], [0.18, -0.16, 0.5], [0.0, 0.2, 0.5], [0.02, -0.02, 0.84]]) k.bola(B, -8.45 + dx, y, z + dz, 0.17); bq(-8.45, z, 0.86, 0.86); }
+      // o painel do atleta (oeste): a silhueta em faixas, sem rosto e sem clube
+      k.quadro(B, 'O', 1.2, 2.3, 2.6, 1.7, (g, w, h) => { pxl(g, GR, 0, 0, w, h); for (let i = 0; i < 9; i++) pxl(g, i % 2 ? LA : '#f28a4a', 0, 4 + i * 5, Math.round(w * (0.3 + 0.6 * Math.abs(Math.sin(i * 1.1)))), 3); pxl(g, BR, w - 16, h - 9, 12, 2); pxl(g, BR, w - 16, h - 5, 8, 2); }, { ppm: 22, moldura: PR });
+      // ---- CHUTEIRAS (leste): a parede com os 20 pares (as cores de cada uma), o banco de prova com o tapete e o espelho de pé
+      bx(0.1, 2.5, 5.8, GR, 8.93, 0.3, -2.9); bx(0.5, 0.3, 5.8, GR, 8.72, 0, -2.9); bq(8.7, -2.9, 0.56, 5.9);
+      const CHM = (typeof CHUTEIRAS !== 'undefined' ? CHUTEIRAS : []).filter((c) => c.metro);
+      for (let n = 0; n < 4; n++) { const y = 0.62 + n * 0.5; bx(0.42, 0.04, 5.8, MD, 8.72, y, -2.9); bx(0.02, 0.03, 5.8, LA, 8.5, y - 0.02, -2.9);
+        for (let i = 0; i < 5; i++) { const c = CHM[n * 5 + i] || { base: BR, det: LA, sola: PR }, z = -5.3 + i * 1.2; for (const dz of [-0.11, 0.11]) { bx(0.3, 0.05, 0.12, nt(c.sola || PR), 8.72, y + 0.04, z + dz); bx(0.28, 0.1, 0.11, nt(c.base), 8.72, y + 0.09, z + dz); bx(0.1, 0.07, 0.11, nt(c.cano || c.base), 8.81, y + 0.19, z + dz); bx(0.1, 0.03, 0.115, nt(c.det), 8.66, y + 0.13, z + dz); } } }
+      letreiro('L', -2.9, 3.05, 2.6, 0.42, GR, LA, T(TXSP.chut));
+      bx(0.5, 0.42, 1.9, MD, 6.3, 0, -2.9); bx(0.54, 0.05, 1.94, GR, 6.3, 0.42, -2.9); bq(6.3, -2.9, 0.56, 1.96); for (const z of [-3.45, -2.35]) B.sentar(6.3, z, 1, 0, 0.47);
+      k.tapete(B, 7.35, -2.9, 1.3, 2.6, (g, w, h) => { pxl(g, nt(GR), 0, 0, w, h); pxl(g, nt(LA), 1, 1, w - 2, 1); pxl(g, nt(LA), 1, h - 2, w - 2, 1); }, 14);
+      bx(0.7, 0.5, 0.06, '#bcd4e0', 7.4, 0.0, -0.95); bx(0.78, 0.04, 0.1, GR, 7.4, 0.5, -0.95); bx(0.78, 0.04, 0.16, GR, 7.4, 0, -0.95); bq(7.4, -0.95, 0.8, 0.2);   // o espelho baixo, inclinado para os pés
+      // ---- COMEMORAÇÕES (sudeste): o gramado de teste (só chão: dá para andar por cima), o telão na parede e a mureta de LED
+      dc({ x: 5.3, y: 0.009, z: 2.75, w: 6.6, h: 4.3, ry: 0, plano: 'h', ppm: 8, d: (g, w, h) => { for (let x = 0; x < w; x++) pxl(g, nt((x >> 3) % 2 ? '#3f9a52' : '#46a65a'), x, 0, 1, h); pxl(g, nt(BR), 0, 0, w, 1); pxl(g, nt(BR), 0, h - 1, w, 1); pxl(g, nt(BR), 0, 0, 1, h); pxl(g, nt(BR), w - 1, 0, 1, h); pxl(g, nt(BR), Math.round(w / 2), 0, 1, h);
+        const cx = Math.round(w / 2), cy = Math.round(h / 2); for (let a = 0; a < 40; a++) pxl(g, nt(BR), cx + Math.round(Math.cos(a / 40 * 6.283) * 7), cy + Math.round(Math.sin(a / 40 * 6.283) * 7), 1, 1); } });
+      k.quadro(B, 'L', 2.75, 2.35, 3.2, 1.3, (g, w, h) => { pxl(g, PR, 0, 0, w, h); pxl(g, '#12301c', 2, 2, w - 4, h - 4); for (let i = 0; i < 5; i++) pxl(g, i % 2 ? '#1a4a2a' : '#12301c', 2 + i * Math.round((w - 4) / 5), 2, Math.round((w - 4) / 5), h - 4);
+        const x = Math.round(w / 2), y = h - 6; pxl(g, LA, x - 2, y - 12, 4, 6); pxl(g, '#e8b48a', x - 1, y - 16, 3, 3); pxl(g, LA, x - 6, y - 16, 2, 6); pxl(g, LA, x + 4, y - 16, 2, 6); pxl(g, BR, x - 2, y - 6, 2, 5); pxl(g, BR, x, y - 6, 2, 5);   // o boneco de braços para cima
+        k.texto(g, T(TXSP.celeb), w / 2, 7, 6, BR); }, { ppm: 20, moldura: PR });
+      bx(0.14, 0.5, 3.6, PR, 8.9, 0, 2.75); bx(0.02, 0.36, 3.5, LA, 8.82, 0.07, 2.75);
+      // ---- o pódio dos manequins (a oeste da raia): os dois uniformes de treino
+      bx(1.9, 0.14, 0.9, GR, -2.9, 0, -1.3); bx(1.94, 0.02, 0.94, LA, -2.9, 0.14, -1.3); bq(-2.9, -1.3, 1.96, 0.96);
+      manequim((w, h, d, c, x, y, z) => bx(w, h, d, c, x, y + 0.16, z), () => {}, -3.35, -1.3, { calca: PR, top: LA }); manequim((w, h, d, c, x, y, z) => bx(w, h, d, c, x, y + 0.16, z), () => {}, -2.45, -1.3, { calca: '#3a66c8', top: BR, capuz: BR });
+      // ---- as camisas e a espera (sudoeste): a mesa baixa com as pilhas dobradas, o banco e as plantas
+      bx(1.9, 0.5, 1.0, MD, -5.6, 0, 2.2); bx(1.94, 0.04, 1.04, GR, -5.6, 0.5, 2.2); bq(-5.6, 2.2, 1.96, 1.06);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) k.pilha(B, -6.3 + i * 0.47, 0.54, 1.95 + j * 0.5, [[LA, BR, GR], [BR, '#3a66c8', BR], ['#d8262e', PR, BR], [VD, BR, '#f2c230']][(i + j) % 4], 0.34, 0.36);
+      letreiro('O', 2.9, 2.8, 2.0, 0.4, GR, LA, T(TXSP.camisas));
+      const lug = k.sofa(B, { x: -5.6, z: 5.35, f: NORTE, len: 2.2, cor: GR, cor2: LA, lugares: 2 }); for (const q of lug) B.sentar(q.x, q.z, 0, -1, 0.46);
+      k.planta(B, -8.4, 5.3, 1.3, GR); k.planta(B, -8.4, 0.3, 1.2, GR); k.planta(B, 2.6, -5.5, 1.1, GR); k.planta(B, 8.45, 0.35, 1.1, GR);
+      // ---- as luminárias penduradas em cima do que está à mostra (o trilho comprido no teto riscava a tela inteira e saiu)
+      for (const [x, z] of [[-2.9, -1.3], [6.3, -2.9], [-5.6, 2.2]]) L.pendente(x, z, LA);
+      k.luz(B, 0xfff4e4, 0.42, 18, -5.0, 3.0, -2.0); k.luz(B, 0xfff4e4, 0.42, 18, 5.0, 3.0, -2.0); k.luz(B, 0xf4fff0, 0.36, 16, 4.5, 3.0, 2.8);
+      const PRAT = []; for (const y of [0.83, 1.55]) for (let i = 0; i < 9; i++) PRAT.push({ x: -8.2 + i * 0.625, y: y + 0.21, z: -5.66 });
+      B.R.mtEsp = { porta: { x: 0, z: 5.0 }, pedestal: { x: -5.4, y: 1.3, z: -2.3 }, prateleiras: PRAT,
+        bolas: { x: -5.4, z: -0.95, yaw: NORTE }, chut: { x: 7.45, z: -2.9, yaw: OESTE }, campo: { x0: 3.0, x1: 7.9, z: 2.75, z0: 1.0, z1: 4.5 } };
+      B.ac(-5.4, -1.0, 1.25, TXSP.verBolas, () => C.FNesp('bolas')); B.ac(7.5, -2.9, 1.25, TXSP.verChut, () => C.FNesp('chut')); B.ac(4.2, 2.75, 1.5, TXSP.verCel, () => C.FNesp('cel'));
+      B.R.mtFluxo = { vit: 'esp', porta: { x: 0, z: 5.0 }, lot: (h) => (h >= 17 && h < 21 ? 4 : h >= 10 ? 3 : 2), reserva: ['pedestal', 'banco0', 'banco1'],
+        pontos: { bolasA: { x: -7.3, z: -4.85, yaw: NORTE }, bolasB: { x: -4.3, z: -4.85, yaw: NORTE }, pedestal: { x: -6.55, z: -2.3, yaw: LESTE }, cestos: { x: -7.45, z: -2.1, yaw: OESTE }, manequins: { x: -2.9, z: -0.25, yaw: NORTE },
+          chutA: { x: 7.95, z: -4.9, yaw: LESTE }, chutB: { x: 7.95, z: -1.0, yaw: LESTE }, banco0: { x: 6.3, z: -3.45, yaw: LESTE, senta: 0.47 }, banco1: { x: 6.3, z: -2.35, yaw: LESTE, senta: 0.47 }, gramado: { x: 4.2, z: 0.15, yaw: SUL },
+          camisas: { x: -5.6, z: 3.35, yaw: NORTE }, sofa0: { x: lug[0].x, z: lug[0].z, yaw: NORTE, senta: 0.46 }, sofa1: { x: lug[1].x, z: lug[1].z, yaw: NORTE, senta: 0.46 }, telao: { x: 7.6, z: 0.3, yaw: LESTE }, caixa: { x: 1.1, z: -3.65, yaw: NORTE, caixa: 1 } } };
+      return C.pronto(B);
+    }
+
+    const FAZ = { mtAcademia: academia, mtRest: restaurante, mtLoja: loja, mtSalao: salao, mtConc: concessionaria, mtImob: imobiliaria, mtTatu: tatuagem, mtJoia: joalheria, mtEsporte: esporte };   // (8.0.49) a Sagitário's   // (8.0.32) o estúdio de tatuagem e a loja de acessórios
     return { tem: (nome) => !!FAZ[nome], construir: (A, nome) => (FAZ[nome] ? FAZ[nome](A) : null) };
   }
 

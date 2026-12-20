@@ -290,8 +290,8 @@
         }),
       };
     }
-    const COMPRA = { mtLoja: 1, mtSalao: 1, mtConc: 1, mtImob: 1, mtPesca: 1, mtTatu: 1, mtJoia: 1 };   // onde gastar é compra (comer, treinar e o hospital não)
-    const LUGAR_EV = { mtLoja: 'chega_loja', mtSalao: 'chega_salao', mtAcademia: 'chega_academia', mtRest: 'chega_rest', mtConc: 'chega_conc', mtImob: 'chega_imob', mtHosp: 'chega_hosp', mtCassino: 'chega_cassino', mtPesca: 'chega_pesca', mtTatu: 'chega_loja', mtJoia: 'chega_loja' };   // (8.0.32) o estúdio de tatuagem e a loja de acessórios: as falas de loja
+    const COMPRA = { mtLoja: 1, mtSalao: 1, mtConc: 1, mtImob: 1, mtPesca: 1, mtTatu: 1, mtJoia: 1, mtEsporte: 1 };   // (8.0.49) a loja de esportes   // onde gastar é compra (comer, treinar e o hospital não)
+    const LUGAR_EV = { mtLoja: 'chega_loja', mtSalao: 'chega_salao', mtAcademia: 'chega_academia', mtRest: 'chega_rest', mtConc: 'chega_conc', mtImob: 'chega_imob', mtHosp: 'chega_hosp', mtCassino: 'chega_cassino', mtPesca: 'chega_pesca', mtTatu: 'chega_loja', mtJoia: 'chega_loja', mtEsporte: 'chega_loja' };   // (8.0.32) o estúdio de tatuagem e a loja de acessórios: as falas de loja
     function entrarLugar(R, nomeLugar) { sairLugar(); if (ativo() && LUGAR_EV[nomeLugar] && R && R.col && R.lim) V.pend = { R, nome: nomeLugar }; }
     function nascer(R, nomeLugar) {
       const A = criarAtor(); if (!A) return; const J = S().jog; V.A = A; V.R = R; V.lugar = nomeLugar; V.rota = null; V.tRep = 0; V.tChega = 1.3; V.tPapo = 26 + Math.random() * 18; V.fk = C.dd().fakes | 0;

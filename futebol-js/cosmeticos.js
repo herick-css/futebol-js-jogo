@@ -18,6 +18,7 @@
  *   Por isso, não apague nem mude a ordem de um cosmético que já está em uso (um personagem salvo guarda o número).
  *   Roupas viram uniformes:  FutebolCosmeticos.vestirTime('azulao', 'Nome da roupa')       (o 3º valor true = reserva)
  *   Bola:                     FutebolCosmeticos.usarBola('Nome da bola')                    (sem nome = a bola original)
+ *                             (8.0.49) as bolas de textura da cidade grande (bolasMetro.js) passam primeiro por BolasMetro.usar(nome)
  *
  *   Carregar (uma vez, antes de abrir o criador ou começar a partida):
  *     Fases.carregar('cosmeticos')            ou  <script src="cosmeticos.js"></script> depois do jogo.js
@@ -462,6 +463,7 @@
     const vestir = (A) => { if (geo.attributes.position === A.position) return; for (const k of ['position', 'normal', 'color']) if (A[k]) geo.setAttribute(k, A[k]); geo.computeBoundingSphere(); };
     res.usarBola = (nome) => {
       if (!geo || !J.__bolaBaixa) return false;
+      try { const BM = (typeof window !== 'undefined' ? window : globalThis).BolasMetro; if (BM && BM.usar(nome)) return true; } catch (e) { console.warn('Cosméticos: bola da cidade grande:', e); }   // (8.0.49) as bolas de textura da Sagitário's (bolasMetro.js); para qualquer outra, o usar() desfaz a textura e devolve false
       const b = nome && J.__bolas[nome];
       if (!b) { vestir(J.__bolaBaixa); J.__bolaBaixa.color.array.set(J.__bolaOriginal); J.__bolaBaixa.color.needsUpdate = true; return !nome; }
       const tri = b.tri || '', nBaixa = J.__bolaBaixa.position.count / 3;

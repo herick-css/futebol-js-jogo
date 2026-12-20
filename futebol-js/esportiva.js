@@ -5,6 +5,8 @@
    7.1.10 — a seção de CHUTEIRAS: 20 chuteiras premium, a parede premium, o catálogo do Biro e o provador.
    7.1.11 — a seção de BOLAS: 15 bolas premium com o Juca.
    7.1.12 — a seção de ROUPAS: 25 roupas da loja, o catálogo da Kelly, o provador e os manequins vestidos.
+   8.0.49 — as comemorações e chuteiras com metro: true são da Sagitário's (a loja da cidade grande: esporteMetro.js) e não aparecem aqui;
+            os dados são os mesmos (celeb, chuteiras, bolas), então o que foi comprado lá continua valendo aqui.
    - Registrado com FutebolJS.registrarFase({ id: 'esportiva' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      A cidade baixa em segundo plano e chama criar(api) (api = apiEsportiva() da cidade). A sala vem do interiores.js (R.esportiva):
      quadrada, com uma seção em cada canto (chuteiras, roupas, bolas, acessórios), o campinho das comemorações no meio e o caixa ao norte.
@@ -240,11 +242,11 @@
     const dadosC = () => { const d = S().dados; if (!d.celeb || !Array.isArray(d.celeb.tem)) d.celeb = { tem: [], slots: ['aviao', 'joelhada'] }; if (!Array.isArray(d.celeb.slots)) d.celeb.slots = ['aviao', 'joelhada']; return d.celeb; };
     const dadosE = () => { const d = S().dados; if (!d.esportiva) d.esportiva = {}; return d.esportiva; };
     const CELS = () => (typeof CELEBRACOES !== 'undefined' ? CELEBRACOES : {});
-    const daLoja = () => Object.keys(CELS()).filter((k) => CELS()[k].loja);
+    const daLoja = () => Object.keys(CELS()).filter((k) => CELS()[k].loja && !CELS()[k].metro);   // (8.0.49) as da Sagitário's (metro) só vendem na cidade grande
     const tem = (k) => !CELS()[k].loja || dadosC().tem.includes(k);
     // (7.1.10) as chuteiras premium (jogo.js: CHUTEIRAS com loja: true) e a sacola compartilhada (comemoração = a chave; chuteira = 'ch:' + nome)
     const CHS = () => (typeof CHUTEIRAS !== 'undefined' ? CHUTEIRAS : []);
-    const lojaCh = () => CHS().map((c, i) => i).filter((i) => CHS()[i].loja);
+    const lojaCh = () => CHS().map((c, i) => i).filter((i) => CHS()[i].loja && !CHS()[i].metro);   // (8.0.49) idem para as chuteiras
     const idxCh = (nome) => CHS().findIndex((c) => c.loja && c.nome === nome);
     const dadosCh = () => { const d = S().dados; if (!d.chuteiras || !Array.isArray(d.chuteiras.tem)) d.chuteiras = { tem: [], usando: null }; return d.chuteiras; };
     const apar = () => (typeof PERSONAGEM !== 'undefined' ? (PERSONAGEM.aparencia || (PERSONAGEM.aparencia = {})) : {});
