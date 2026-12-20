@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.51';
+const VERSAO_JOGO = '8.0.52';
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -22692,6 +22692,8 @@ const I18N = {
   'Sagitário I': ['Sagittarius I', 'Sagitario I', 'Sagittario I', 'Sagittaire I'], 'Costura Fina': ['Fine Stitch', 'Costura Fina', 'Cucitura Fine', 'Couture Fine'], 'Tricô Pro': ['Knit Pro', 'Tejido Pro', 'Maglia Pro', 'Tricot Pro'], 'Maori': ['Maori', 'Maorí', 'Maori', 'Maori'], 'Azulejo': ['Blue Tile', 'Azulejo', 'Azulejo', 'Azulejo'], 'Tsunami': ['Tsunami', 'Tsunami', 'Tsunami', 'Tsunami'], 'Argyle Real': ['Royal Argyle', 'Argyle Real', 'Argyle Reale', 'Argyle Royal'],
   'Tigre Branco': ['White Tiger', 'Tigre Blanco', 'Tigre Bianca', 'Tigre Blanc'], 'Sakura': ['Sakura', 'Sakura', 'Sakura', 'Sakura'], 'Prisma': ['Prism', 'Prisma', 'Prisma', 'Prisme'], 'Pôr do Sol': ['Sunset', 'Atardecer', 'Tramonto', 'Coucher de Soleil'], 'Crocodilo': ['Crocodile', 'Cocodrilo', 'Coccodrillo', 'Crocodile'], 'Meia-noite': ['Midnight', 'Medianoche', 'Mezzanotte', 'Minuit'], 'Asa Dourada': ['Golden Wing', 'Ala Dorada', 'Ala Dorata', 'Aile Dorée'],
   'Pérola': ['Pearl', 'Perla', 'Perla', 'Perle'], 'Obsidiana': ['Obsidian', 'Obsidiana', 'Ossidiana', 'Obsidienne'], 'Supernova': ['Supernova', 'Supernova', 'Supernova', 'Supernova'], 'Relíquia': ['Relic', 'Reliquia', 'Reliquia', 'Relique'], 'Fênix': ['Phoenix', 'Fénix', 'Fenice', 'Phénix'], 'Arqueiro Celeste': ['Celestial Archer', 'Arquero Celeste', 'Arciere Celeste', 'Archer Céleste'],
+  // (8.0.52) a capa do jogo
+  'Carregando os arquivos do jogo': ['Loading the game files', 'Cargando los archivos del juego', 'Caricamento dei file del gioco', 'Chargement des fichiers du jeu'], 'Toque na tela para continuar': ['Tap the screen to continue', 'Toca la pantalla para continuar', 'Tocca lo schermo per continuare', 'Touche l’écran pour continuer'],
   // (8.0.49) as 30 comemorações da Sagitário's
   'Mão no ouvido': ['Hand to the ear', 'Mano en la oreja', 'Mano all’orecchio', 'Main à l’oreille'], 'Calma, calma': ['Calm down', 'Calma, calma', 'Calma, calma', 'Du calme'], 'Óculos': ['Goggles', 'Gafas', 'Occhiali', 'Lunettes'], 'De braços abertos': ['Arms wide open', 'Brazos abiertos', 'A braccia aperte', 'Bras ouverts'], 'Bate no peito': ['Chest thump', 'Golpe en el pecho', 'Pugno sul petto', 'Poing sur le cœur'], 'Número um': ['Number one', 'Número uno', 'Numero uno', 'Numéro un'], 'Beija o escudo': ['Kiss the badge', 'Besa el escudo', 'Bacia lo stemma', 'Embrasse l’écusson'], 'Fazer o quê?': ['What can I do?', '¿Qué le voy a hacer?', 'Che ci posso fare?', 'Que voulez-vous ?'], 'Maestro': ['Conductor', 'Director', 'Direttore', 'Chef d’orchestre'], 'Chuva de dinheiro': ['Money rain', 'Lluvia de billetes', 'Pioggia di soldi', 'Pluie de billets'],
   'Giro e grito': ['Spin and shout', 'Giro y grito', 'Giro e urlo', 'Vrille et cri'], 'Chegou a hora': ['It is time', 'Llegó la hora', 'È arrivata l’ora', 'C’est l’heure'], 'Deslize do campeão': ['Champion slide', 'Deslizada del campeón', 'Scivolata del campione', 'Glissade du champion'], 'Flexões': ['Push-ups', 'Flexiones', 'Flessioni', 'Pompes'], 'Estátua': ['Statue', 'Estatua', 'Statua', 'Statue'], 'Samba no pé': ['Samba steps', 'Samba en los pies', 'Samba', 'Pas de samba'], 'Onda': ['Wave', 'Ola', 'Onda', 'Vague'], 'Voadora': ['Flying kick', 'Patada voladora', 'Calcio volante', 'Coup de pied sauté'], 'Tacada de golfe': ['Golf swing', 'Golpe de golf', 'Colpo da golf', 'Swing de golf'], 'Pescaria': ['Fishing', 'Pesca', 'Pesca', 'Partie de pêche'],
@@ -26879,19 +26881,73 @@ snapCamera();
 drawRadar();
 requestAnimationFrame(frame);
 try { document.documentElement.lang = ({ pt: 'pt-BR', en: 'en', es: 'es', it: 'it', fr: 'fr' })[Idioma.atual]; } catch (e) { /* ok */ }
-{ const harbor = () => Abertura.tocar(() => { if (IDIOMA_PERGUNTAR_SEMPRE || !salvo.ler('futebolJs.idioma.v1', {}).id) telaIdioma(); });
-  if (typeof IntroEstudio !== 'undefined') IntroEstudio.tocar(harbor);   // aberto pelo index.html: o introEstudio.js já veio junto
-  else {                                                                 // (8.0.35) aberto pelo carregador do Canva (só o jogo.js): o próprio jogo busca o introEstudio.js
-    const tampa = document.createElement('div');                         // tampa preta enquanto o arquivo chega, para o menu não aparecer antes da intro
-    tampa.style.cssText = 'position:fixed;inset:0;z-index:61;background:#0c0a09;';
-    ($('raizJogo') || document.body).appendChild(tampa);
-    let decidido = false;
-    const segue = (veio) => {
-      if (decidido) return; decidido = true;
-      if (veio && typeof IntroEstudio !== 'undefined') { IntroEstudio.tocar(harbor); setTimeout(() => tampa.remove(), 60); }
-      else { tampa.remove(); harbor(); }                                 // sem internet ou arquivo ainda não publicado: o Harbor abre direto, como antes
-    };
-    Fases.script('introEstudio.js', 'IntroEstudio').then(segue, () => segue(false));
-    setTimeout(() => segue(false), 4000);                                // rede lenta demais: não prende o jogador numa tela preta
+// (8.0.52, pedido do Herick) A CAPA DO JOGO: a primeira coisa que aparece. A arte em tela cheia (capa.js) com a faixa de carregamento
+//   embaixo; enquanto ela está na tela, os arquivos que o começo do jogo usa vão chegando (a intro do estúdio, as telas de espera, os
+//   cosméticos, as fases da história e a cidade) e a barra anda um passo por arquivo. Quando termina (ou depois de 25 s, com a rede
+//   lenta), aparece "Toque na tela para continuar"; o toque abre a mariposa (introEstudio.js), depois o Harbor e a abertura do jogo.
+//   O toque também é o primeiro gesto do jogador, que é o que o navegador exige para a intro poder tocar som.
+//   - Tudo dentro da área do jogo (#raizJogo), sem medida de janela: a imagem ocupa o que sobra em cima da faixa e corta as bordas.
+//   - Sem o capa.js (arquivo ainda não publicado, sem internet), o jogo abre como antes. Um save carregado direto (o evento
+//     'futebolJs:carregar', dos testes e do painel do desenvolvedor) tira a capa do caminho.
+const CapaJogo = (() => {
+  let el = null, ativa = false, aoFim = null, pronto = false;
+  const tirar = (seguir) => { if (!ativa) return; ativa = false; window.removeEventListener('keydown', tecla); if (el) { el.remove(); el = null; } const f = aoFim; aoFim = null; if (seguir && f) f(); };
+  const tecla = (e) => { if (pronto && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tirar(true); } };
+  window.addEventListener('futebolJs:carregar', () => tirar(false));
+  function tocar(depois) {
+    aoFim = depois; ativa = true; pronto = false;
+    if (!document.getElementById('cjCss')) { const st = document.createElement('style'); st.id = 'cjCss';
+      st.textContent = '#capaJogo{position:absolute;inset:0;z-index:63;background:#0c0a09;display:flex;flex-direction:column;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}'
+        + '#capaJogo .cjArte{flex:1 1 auto;min-height:0;width:100%;background:#0c0a09 center/cover no-repeat;opacity:0;transition:opacity .5s}#capaJogo .cjArte.on{opacity:1}'
+        + '#capaJogo .cjBase{flex:none;box-sizing:border-box;padding:8px calc(16px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:6px;align-items:center;background:#0c0a09;border-top:3px solid #f2c230}'
+        + '#capaJogo .cjBarra{width:100%;max-width:520px;height:12px;box-sizing:border-box;border:2px solid #f4f4ec;background:#1b1d1a}#capaJogo .cjBarra i{display:block;height:100%;width:0;background:#f2c230;transition:width .25s}'
+        + '#capaJogo .cjTxt{font:700 12px/1.25 var(--font-display,monospace);letter-spacing:.06em;text-transform:uppercase;color:#f4f4ec;text-align:center;min-height:15px;overflow-wrap:anywhere}'
+        + '#capaJogo.pronto .cjBarra{display:none}#capaJogo.pronto .cjTxt{color:#f2c230;font-size:14px;animation:cjPisca 1.1s steps(2,jump-none) infinite}@keyframes cjPisca{0%{opacity:1}100%{opacity:.25}}'
+        + '@media (prefers-reduced-motion:reduce){#capaJogo.pronto .cjTxt{animation:none}}';
+      document.head.appendChild(st); }
+    el = document.createElement('div'); el.id = 'capaJogo'; el.innerHTML = '<div class="cjArte"></div><div class="cjBase"><div class="cjBarra"><i></i></div><div class="cjTxt"></div></div>';
+    ($('raizJogo') || document.body).appendChild(el);
+    const arte = el.querySelector('.cjArte'), barra = el.querySelector('.cjBarra i'), txt = el.querySelector('.cjTxt');
+    const eu = el, vivo = () => ativa && el === eu;
+    // o que chega enquanto a capa está na tela (cada um é um passo da barra; o que falhar não prende ninguém)
+    const tem = (n) => { try { return n === 'IntroEstudio' ? typeof IntroEstudio !== 'undefined' : !!window[n]; } catch (e) { return false; } };
+    const solto = (arq, sinal) => (tem(sinal) ? Promise.resolve(true) : Fases.script(arq, sinal));
+    const passos = [() => solto('capa.js', 'CAPA_JOGO').then(() => { const C = window.CAPA_JOGO; if (!C || !C.imagem || !vivo()) return; const im = new Image(); im.onload = () => { if (!vivo()) return; arte.style.backgroundImage = 'url("' + C.imagem + '")'; if (C.foco) arte.style.backgroundPosition = C.foco; arte.classList.add('on'); }; im.src = C.imagem; }),
+      () => solto('introEstudio.js', 'IntroEstudio'), () => solto('telasEspera.js', 'TELAS_ESPERA'),
+      () => Fases.carregar('cosmeticos'), () => Fases.carregar('fase1'), () => Fases.carregar('fase2'), () => Fases.carregar('cidade')];
+    let feitos = 0; const total = passos.length;
+    const pinta = () => { if (!vivo() || pronto) return; const p = Math.round(feitos / total * 100); barra.style.width = p + '%'; txt.textContent = T('Carregando os arquivos do jogo') + ' ' + p + '%'; };
+    const acabou = () => { if (!vivo() || pronto) return;
+      if (!window.CAPA_JOGO) { tirar(true); return; }                 // a capa não veio: abre como antes, sem pedir toque numa tela preta
+      pronto = true; el.classList.add('pronto'); txt.textContent = T('Toque na tela para continuar'); el.addEventListener('pointerup', () => tirar(true)); window.addEventListener('keydown', tecla); };
+    pinta();
+    (async () => {                                                    // a capa primeiro (para ter o que mostrar); o resto, dois de cada vez
+      try { await Promise.race([passos[0](), new Promise((r) => setTimeout(r, 6000))]); } catch (e) { /* sem a capa */ }
+      feitos++; pinta(); if (!window.CAPA_JOGO) { acabou(); return; }
+      let i = 1; const um = async () => { while (i < total && vivo()) { const k = i++; try { await passos[k](); } catch (e) { /* segue sem esse */ } feitos++; pinta(); } };
+      await Promise.all([um(), um()]); acabou();
+    })();
+    setTimeout(acabou, 25000);                                        // rede lenta demais: não prende o jogador na capa
   }
-}   // primeiro a abertura (o Harbor); depois, a escolha do idioma · (8.0.34) antes do Harbor, a intro do estúdio (introEstudio.js)
+  return { tocar, get ativa() { return ativa; } };
+})();
+window.CapaJogo = CapaJogo;
+{ const harbor = () => Abertura.tocar(() => { if (IDIOMA_PERGUNTAR_SEMPRE || !salvo.ler('futebolJs.idioma.v1', {}).id) telaIdioma(); });
+  const estudio = () => {                                               // (8.0.52) o que vinha direto ao abrir agora espera o toque na capa
+    if (typeof IntroEstudio !== 'undefined') IntroEstudio.tocar(harbor);   // aberto pelo index.html: o introEstudio.js já veio junto
+    else {                                                                 // (8.0.35) aberto pelo carregador do Canva (só o jogo.js): o próprio jogo busca o introEstudio.js
+      const tampa = document.createElement('div');                         // tampa preta enquanto o arquivo chega, para o menu não aparecer antes da intro
+      tampa.style.cssText = 'position:fixed;inset:0;z-index:61;background:#0c0a09;';
+      ($('raizJogo') || document.body).appendChild(tampa);
+      let decidido = false;
+      const segue = (veio) => {
+        if (decidido) return; decidido = true;
+        if (veio && typeof IntroEstudio !== 'undefined') { IntroEstudio.tocar(harbor); setTimeout(() => tampa.remove(), 60); }
+        else { tampa.remove(); harbor(); }                                 // sem internet ou arquivo ainda não publicado: o Harbor abre direto, como antes
+      };
+      Fases.script('introEstudio.js', 'IntroEstudio').then(segue, () => segue(false));
+      setTimeout(() => segue(false), 4000);                                // rede lenta demais: não prende o jogador numa tela preta
+    }
+  };
+  CapaJogo.tocar(estudio);
+}   // (8.0.52) primeiro a capa (CapaJogo); depois do toque, a intro do estúdio (8.0.34, introEstudio.js), o Harbor e a escolha do idioma
