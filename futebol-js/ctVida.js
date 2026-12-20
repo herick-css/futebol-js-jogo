@@ -610,7 +610,7 @@
         await api.esperar(4600);
         await api.preto(true, 260);
         limparBanhoJog(); cortina(e.ch, false); J.poseFn = pf0; J.ctPose = null; api.camCena(null); toalhaJog(true);
-        try { api.tickHorario(0.25 / api.H_POR_S); } catch (x) { /* nada */ }
+        /* (8.0.48, pedido do Herick) o banho não pula mais 15 min do relógio: a cena já leva o tempo dela */
         await api.esperar(100); await api.preto(false, 260);
         await api.andar(J, [[wx(e.ap[0]), e.ap[1]]], 1.1); await api.esperar(900);
         return true;

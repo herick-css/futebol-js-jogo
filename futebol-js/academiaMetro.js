@@ -5,7 +5,7 @@
      Quem usa é o metropole.js (M.acad): o lojasMetro.js pergunta construir() antes da planta antiga (14 x 10, que fica de reserva se
      este arquivo não vier); entrou(), saiu() e tick() vêm do metropole.js; a ação da recepção (FN_LOJA.mtAcademia) é recepcao().
      Inspirada na academia da cidadezinha (academia.js), maior e mais completa.
-   - A SALA (18 x 13, cantos NE e SO recortados): na frente (sul) a RECEPÇÃO com a Tainá no balcão, o sofá de espera, a prateleira de
+   - A SALA (18 x 14 desde a 8.0.48, cantos NE e SO recortados): na frente (sul) a RECEPÇÃO com a Tainá no balcão, o sofá de espera, a prateleira de
      suplementos e a geladeira de bebidas; a linha de CATRACAS com o vidro (z = 3,6): a da ESQUERDA é a entrada (só com o plano em dia),
      a da DIREITA é a saída (sempre deixa sair). Lá dentro: 5 esteiras e 4 bicicletas viradas para as TVs (norte), 3 supinos e a parede
      de halteres com o espelho (oeste), 4 colchonetes de abdominal (meio), 3 gaiolas de agachamento (leste), o canto de alongamento,
@@ -215,7 +215,7 @@
     // ================================================================ A SALA
     // ferr: o que vem do lojasMetro.js (abrir: a sala com os cantos recortados e os ajudantes)
     function construir(A, ferr) {
-      const Lb = ferr.abrir(A, 'mtAcademia', { W: 18, D: 13, H: 3.6, dist: 10.4, baixo: '#e8742a', alto: '#f0ece4', friso: '#2a2a2e', piso: (nt) => C.PISO.borracha(nt('#34383e'), nt('#454a52')), cortes: [['NE', 2.4, 2.0], ['SO', 2.6, 2.0]] });
+      const Lb = ferr.abrir(A, 'mtAcademia', { W: 18, D: 14, H: 3.6, dist: 10.9, baixo: '#e8742a', alto: '#f0ece4', friso: '#2a2a2e', piso: (nt) => C.PISO.borracha(nt('#34383e'), nt('#454a52')), cortes: [['NE', 2.4, 2.0], ['SO', 2.6, 2.0]] });
       const { k, B, bx, bq, dc, nt, letreiro } = Lb, R = B.R, pxl = C.pxl, LJ = '#e8742a', PR = '#2a2a2e', CZ = '#c9ced4', ESC = '#1c1c1f', VID = '#9fc4d8';
       const E = { esteira: [], bicicleta: [], abdominal: [], supino: [], agachamento: [], rosca: [] }, dyn = [];
       const malha = (fn) => { const G = new A.Geo(); fn(G); const m = G.malha(A.MAT); B.grupo.add(m); dyn.push(m); return m; };
@@ -248,21 +248,23 @@
       const ls = k.sofa(B, { x: -4.2, z: ZC + 0.62, f: SUL, len: 2.2, cor: '#2a2a2e', cor2: '#3a3a40', lugares: 2, almofadas: [{ b: -0.6, cor: LJ }, { b: 0.6, cor: '#f2c230' }] }); for (const q of ls) B.sentar(q.x, q.z, 0, 1, 0.46, 'sofa');
       bx(1.0, 0.36, 0.5, '#8a5a2b', -4.2, 0, ZC + 1.55); bx(0.3, 0.02, 0.22, '#c8352b', -4.4, 0.36, ZC + 1.55); bx(0.3, 0.02, 0.22, '#3a64b8', -3.95, 0.37, ZC + 1.5); bq(-4.2, ZC + 1.55, 1.0, 0.5);
       k.planta(B, -2.6, ZC + 0.45, 1.3); k.planta(B, -5.7, ZC + 0.45, 1.1); k.planta(B, B.x1 - 0.5, B.z1 - 1.3, 1.2);
-      // ---- AS ESTEIRAS (5) e AS BICICLETAS (4), viradas para as TVs da parede norte
+      // ---- AS ESTEIRAS (5) e AS BICICLETAS (4), viradas para as TVs da parede norte. (8.0.48, pedido do Herick) a sala ganhou 1 m de fundo (13 -> 14)
+      //   e esta linha foi 0,5 m para o norte: o corredor entre as esteiras e os supinos passou de 1,5 para 2 m, e a Fernanda fica nele sem
+      //   entrar na cabeça de quem está deitado nem na lona da esteira
       [-7.6, -6.35, -5.1, -3.85, -2.6].forEach((x, i) => {
-        bx(0.7, 0.2, 1.7, PR, x, 0, -5.25); bx(0.56, 0.02, 1.42, '#4a525c', x, 0.2, -5.15); for (const e of [-0.31, 0.31]) { bx(0.06, 1.2, 0.06, CZ, x + e, 0, -6.05); bx(0.05, 0.05, 0.5, CZ, x + e, 0.95, -5.82); }
-        bx(0.7, 0.3, 0.12, LJ, x, 1.2, -6.05); bx(0.4, 0.14, 0.02, '#3fb7b0', x, 1.28, -5.98); bq(x, -5.25, 0.72, 1.72);
-        E.esteira.push({ tipo: 'esteira', i, x, z: -5.05, y: 0.22, yaw: NORTE, ap: { x, z: -4.0 } });
+        bx(0.7, 0.2, 1.7, PR, x, 0, -5.75); bx(0.56, 0.02, 1.42, '#4a525c', x, 0.2, -5.65); for (const e of [-0.31, 0.31]) { bx(0.06, 1.2, 0.06, CZ, x + e, 0, -6.55); bx(0.05, 0.05, 0.5, CZ, x + e, 0.95, -6.32); }
+        bx(0.7, 0.3, 0.12, LJ, x, 1.2, -6.55); bx(0.4, 0.14, 0.02, '#3fb7b0', x, 1.28, -6.48); bq(x, -5.75, 0.72, 1.72);
+        E.esteira.push({ tipo: 'esteira', i, x, z: -5.55, y: 0.22, yaw: NORTE, ap: { x, z: -4.5 } });
       });
       [-0.9, 0.2, 1.3, 2.4].forEach((x, i) => {                         // (a 2,1 m da parede: a câmera do treino fica na frente delas)
-        bx(0.36, 0.08, 1.1, PR, x, 0, -4.4);
-        bx(0.08, 0.5, 0.5, LJ, x, 0.18, -4.75); bx(0.1, 0.1, 0.1, '#56606c', x, 0.38, -4.75);   // o volante na frente
-        bx(0.06, 0.78, 0.06, CZ, x, 0.08, -4.05); bx(0.24, 0.06, 0.3, ESC, x, 0.86, -4.05);       // o selim
-        bx(0.06, 0.92, 0.06, CZ, x, 0.08, -4.62); bx(0.46, 0.05, 0.05, ESC, x, 1.0, -4.58); for (const e of [-0.21, 0.21]) bx(0.05, 0.05, 0.14, ESC, x + e, 1.0, -4.5);   // o guidão
-        bx(0.2, 0.12, 0.02, '#3fb7b0', x, 1.08, -4.64); bq(x, -4.4, 0.5, 1.12);
-        E.bicicleta.push({ tipo: 'bicicleta', i, x, z: -4.06, h: 0.92, yaw: NORTE, guidao: { y: 1.02, z: -4.55 }, ap: { x, z: -3.25 } });
+        bx(0.36, 0.08, 1.1, PR, x, 0, -4.9);
+        bx(0.08, 0.5, 0.5, LJ, x, 0.18, -5.25); bx(0.1, 0.1, 0.1, '#56606c', x, 0.38, -5.25);   // o volante na frente
+        bx(0.06, 0.78, 0.06, CZ, x, 0.08, -4.55); bx(0.24, 0.06, 0.3, ESC, x, 0.86, -4.55);       // o selim
+        bx(0.06, 0.92, 0.06, CZ, x, 0.08, -5.12); bx(0.46, 0.05, 0.05, ESC, x, 1.0, -5.08); for (const e of [-0.21, 0.21]) bx(0.05, 0.05, 0.14, ESC, x + e, 1.0, -5.0);   // o guidão
+        bx(0.2, 0.12, 0.02, '#3fb7b0', x, 1.08, -5.14); bq(x, -4.9, 0.5, 1.12);
+        E.bicicleta.push({ tipo: 'bicicleta', i, x, z: -4.56, h: 0.92, yaw: NORTE, guidao: { y: 1.02, z: -5.05 }, ap: { x, z: -3.75 } });
       });
-      bx(2.0, 0.16, 0.4, PR, 4.4, 0, -5.9); bx(0.4, 0.1, 0.36, ESC, 4.1, 0.16, -5.9); bx(0.34, 0.42, 0.42, LJ, 5.25, 0.1, -5.9); bx(0.5, 0.04, 0.04, CZ, 4.95, 0.55, -5.9); bq(4.4, -5.9, 2.02, 0.44);   // o remo
+      bx(2.0, 0.16, 0.4, PR, 4.4, 0, -6.4); bx(0.4, 0.1, 0.36, ESC, 4.1, 0.16, -6.4); bx(0.34, 0.42, 0.42, LJ, 5.25, 0.1, -6.4); bx(0.5, 0.04, 0.04, CZ, 4.95, 0.55, -6.4); bq(4.4, -6.4, 2.02, 0.44);   // o remo
       for (const [c, cor] of [[-6.35, '#1f5a34'], [-3.85, '#2a3a6a'], [0.75, '#1f3a6a']]) k.quadro(B, 'N', c, 2.45, 1.4, 0.8, (g, w, h) => { pxl(g, cor, 0, 0, w, h); pxl(g, '#3f8a3a', 2, h * 0.5, w - 4, h * 0.5 - 2); pxl(g, '#f4f4f0', w / 2, h * 0.5, 1, h * 0.5 - 2); pxl(g, '#f4f4f0', 3, 3, w * 0.4, 3); pxl(g, '#f2c230', w * 0.66, h * 0.66, 4, 4); }, { moldura: ESC, ppm: 40 });
       letreiro('N', 4.0, 2.6, 2.8, 0.55, LJ, '#14202e', T(TX.letreiro));
       // ---- OS SUPINOS (3): o banco, o suporte com a barra (cabeça para o norte) e as anilhas
@@ -306,7 +308,7 @@
       bx(0.36, 0.95, 0.36, CZ, B.x1 - 0.25, 0, 2.7); bx(0.3, 0.06, 0.3, '#8a9098', B.x1 - 0.25, 0.95, 2.7); bx(0.26, 0.34, 0.26, '#7ab8e8', B.x1 - 0.25, 1.0, 2.7); bq(B.x1 - 0.25, 2.7, 0.38, 0.38);
       k.quadro(B, 'O', -3.5, 2.6, 1.6, 0.5, (g, w, h) => { pxl(g, '#14202e', 0, 0, w, h); k.texto(g, T(TX.forca), w / 2, h / 2 + 1, Math.round(h * 0.56), LJ); }, { ppm: 48 });
       k.quadro(B, 'L', -0.2, 2.6, 1.6, 0.5, (g, w, h) => { pxl(g, '#14202e', 0, 0, w, h); k.texto(g, T(TX.foco), w / 2, h / 2 + 1, Math.round(h * 0.56), LJ); }, { ppm: 48 });
-      k.planta(B, -1.0, -6.0, 1.2); k.planta(B, 6.2, -4.1, 1.2);
+      k.planta(B, -1.0, -6.5, 1.2); k.planta(B, 6.2, -4.1, 1.2);
       k.luz(B, 0xfff4e0, 0.46, 16, -3.6, 3.2, -1.2); k.luz(B, 0xfff4e0, 0.46, 16, 3.2, 3.2, 0.4);   // (revisor-desempenho) duas luzes, como nos outros interiores
       // ---- quem está lá: a Tainá no balcão (a ação da recepção é dela)
       B.npc({ congela: false, id: 'mtAt', seed: 777, fem: true, x: RX, z: RZ - 0.62, yaw: SUL, cores: [ESC, '#2a2a2e', '#f4f4f0', LJ], nome: 'Tainá', voz: 0, txt: TX.tainaFalar, fn: () => recepcao(), ax: RX - 0.4, az: RZ + 0.9 });
@@ -749,7 +751,7 @@
       if (q.tipo === 'esteira') return { x: q.x - 0.85, z: q.z + 1.0, yaw: NORTE };            // no chão, no corredor entre as esteiras (fora de onde ele cai)
       if (q.tipo === 'bicicleta') return { x: (q2 ? (q.x + q2.x) / 2 : q.x + 0.55), z: q.z + 0.95, yaw: NORTE };   // atrás dos dois, de pé (a câmera vem da frente: ela aparece entre eles)
       if (q.tipo === 'abdominal') return { x: q.x - 0.6, z: q.z - 0.6, yaw: SUL };              // na cabeceira (a câmera vem do sul)
-      if (q.tipo === 'supino') return { x: q.x, z: q.z - 0.88, yaw: SUL };                     // (8.0.17) atrás do suporte, na cabeceira, de frente para ele (quem dá segurança): antes ficava do lado, dentro da barra
+      if (q.tipo === 'supino') return { x: q.x, z: q.z - 1.5, yaw: SUL };   // (8.0.48, bug do Herick) a 0,88 ela ficava dentro da cabeça dele; agora 1,5 m atrás, no corredor alargado                     // (8.0.17) atrás do suporte, na cabeceira, de frente para ele (quem dá segurança): antes ficava do lado, dentro da barra
       if (q.tipo === 'agachamento') return { x: q.x - 1.05, z: q.z + 0.75, yaw: LESTE, olha: { x: q.x, z: q.z + 2.4 } };   // na frente da gaiola, em três quartos para a câmera (a gaiola do lado fica livre na cena)
       return { x: q.x + 0.9, z: q.z - 1.0, yaw: OESTE, olha: { x: q.x + 1.8, z: q.z + 0.5 } };    // rosca: na frente e do lado dele, virada para a câmera
     }
@@ -759,7 +761,7 @@
       const cx = ps.reduce((a, p) => a + p[0], 0) / ps.length, cz = ps.reduce((a, p) => a + p[1], 0) / ps.length;
       const c = {
         esteira: { px: cx + 2.2, py: 2.6, pz: cz + 3.4, tx: cx - 0.2, ty: 0.9, tz: cz },              // de trás e do lado, por cima da esteira da frente
-        bicicleta: { px: cx + 0.6, py: 3.0, pz: -6.3, tx: cx, ty: 0.85, tz: cz + 0.5 },          // da frente (entre as bicicletas e as TVs): os rostos, as mãos no guidão e a Fernanda atrás        // da frente e do alto, pelo noroeste: os rostos e as mãos no guidão          // da frente e do alto (entre as bicicletas e as TVs): os rostos e as mãos no guidão
+        bicicleta: { px: cx + 0.6, py: 3.0, pz: -6.8, tx: cx, ty: 0.85, tz: cz + 0.5 },          // da frente (entre as bicicletas e as TVs): os rostos, as mãos no guidão e a Fernanda atrás        // da frente e do alto, pelo noroeste: os rostos e as mãos no guidão          // da frente e do alto (entre as bicicletas e as TVs): os rostos e as mãos no guidão
         abdominal: { px: cx + 0.3, py: 2.9, pz: cz + 2.9, tx: cx, ty: 0.3, tz: cz + 0.05 },        // de lado (perpendicular aos colchonetes) e do alto
         supino: { px: cx + 1.9, py: 3.1, pz: cz + 2.3, tx: cx, ty: 0.55, tz: cz - 0.1 },          // do alto: o rosto de quem está deitado aparece
         agachamento: { px: cx - 0.6, py: 1.9, pz: cz + 4.2, tx: cx, ty: 1.0, tz: cz },               // de frente (eles olham para o sul)
@@ -823,7 +825,7 @@
         if (!F && !Pa) await falar('jog', T(ok ? TX.ufa : TX.putz)); calar();
         // o resultado
         if (m.treinoCont !== dia()) { m.treinoCont = dia(); m.treinos = 0; }
-        m.treinos = (m.treinos | 0) + 1; a.total = (a.total | 0) + 1;
+        m.treinos = (m.treinos | 0) + 1; a.total = (a.total | 0) + 1; m.treinoDia = dia();   // (8.0.48, bug do Herick) faltava marcar o dia: a rotina do mapa e o técnico (serieb.js: treinouHoje) olham metro.treinoDia, e o treino daqui nunca contava
         if (!ok) { if (a.falhaDia !== dia()) { a.falhaDia = dia(); a.falhou = {}; } a.falhou[tipo] = 1; }
         let kT = 1; try { kT = Espectros.efeito('treino', true); } catch (e) { /* ok */ }
         const at = api.atributosJogador(), antes = +at[n] || 5, g = ok ? Math.round(GANHO * (F ? 2 : 1) * kT * 100) / 100 : 0, depois = Math.min(10, Math.round((antes + g) * 100) / 100);
@@ -944,7 +946,7 @@
         if (ok) { SOM.vitoria(); await api.esperar(1900); } else { if (tipo === 'esteira') SOM.tombo(); if (tipo === 'supino') SOM.barra(); await api.esperar(tipo === 'esteira' ? 3400 : 2600); }
         await falar('jog', T(ok ? TX.ufa : TX.putz)); calar();
         if (m.treinoCont !== dia()) { m.treinoCont = dia(); m.treinos = 0; }
-        m.treinos = (m.treinos | 0) + 1; if (!ok) ctFalha()[tipo] = 1;
+        m.treinos = (m.treinos | 0) + 1; m.treinoDia = dia(); if (!ok) ctFalha()[tipo] = 1;   // (8.0.48) os aparelhos da academia do CT também contam como o treino do dia
         let kT = 1; try { kT = Espectros.efeito('treino', true); } catch (e) { /* ok */ }
         const at = api.atributosJogador(), antes = +at[n] || 5, g = ok ? Math.round(GANHO * (o.k || 1) * kT * 100) / 100 : 0, depois = Math.min(10, Math.round((antes + g) * 100) / 100);
         at[n] = depois; PERSONAGEM.atributos = Object.assign({}, at);

@@ -421,7 +421,7 @@
           C.gravar(); desenha();
         }
         function detalhe() {
-          if (sel < 0) { corpo.appendChild(el('div', 'vazio', T(TX.toque))); return; }
+          if (sel < 0) return;   // (8.0.48, pedido do Herick) sem o aviso "Toque numa peça para ver": o detalhe só abre depois do toque
           const R = Lr[sel], tem = aba === 'suas' || meuTem(sel), uso = emUso(sel), d = el('div', 'det'), tx = el('div', 'tx');
           d.appendChild(copia(iconeRoupa(R, coresSel))); tx.appendChild(el('b', null, T(R.n)));
           tx.appendChild(el('span', 'pr', R.loja ? (tem ? (p ? t(TX.deDele, p.nome) : T(TX.ehSua)) : t(TX.fk, mil(R.preco | 0))) : T(TX.deCasa)));

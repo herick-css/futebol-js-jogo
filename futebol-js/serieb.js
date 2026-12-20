@@ -1,5 +1,9 @@
 /* =====================================================================================================================
    serieb.js — A PENEIRA E A CARREIRA PROFISSIONAL NA SÉRIE B (módulo da cidade, como a varzea.js).
+   - (8.0.48, pedidos do Herick) O MENU DO CLUBE (metroApi.clubeDados: a agenda e, por competição, a classificação, o grupo ou os
+     confrontos e os três primeiros em gols, assistências e nota; só leitura). AS COPAS ganharam estatística própria (C.est, no formato
+     da liga; marcarCopa) e os números do jogador em cada uma. O PEDIDO DE EMPRÉSTIMO (saidaApi.pedirEmp; telaEmprestimo serve ao pedido
+     e ao empréstimo forçado). A pergunta do aeroporto sobre a boa atuação comparava a nota com 70 (a nota vai de 0 a 10): corrigido.
    - (8.0.46, pedidos do Herick) A FAMA (fama: os seguidores em cima da popularidade; salva pro.fama = { seg, feitos }; herda parte ao
      trocar de clube; linha no pós-jogo dizendo se subiu ou caiu). PEDIR PARA SAIR DO CLUBE (saidaApi; salva pro.saida, pro.saidaConv,
      pro.saidaAte, pro.emprestado): o técnico oferece de 10 a 30% de aumento a quem é importante; quem pediu e falta a jogo ou a treino
@@ -1821,6 +1825,12 @@
       e[0] += g; e[1] += a; e[2] = (e[2] | 0) + 1; e[3] = r1((e[3] || 0) + notaB(x, g, a, res, sofr));
     }
   }
+  // (8.0.48, pedido do Herick: "quem é o artilheiro de cada competição separada") a estatística de uma COPA fica na própria copa (C.est,
+  //   no mesmo formato da liga: 'time|nome' -> [gols, assistências, jogos, soma das notas]); R = o resultado do jogo do jogador, quando é o dele
+  function marcarCopa(C, g, nosso, R) {
+    if (!C || !g || g.gc < 0) return; const E = (C.est = C.est || {}), eN = !!R && (g.c === nosso || g.f === nosso);
+    try { marcarJogo(E, g.c, eN && g.c === nosso ? R.golsNPC : g.gc, g.gf); marcarJogo(E, g.f, eN && g.f === nosso ? R.golsNPC : g.gf, g.gc); } catch (e) { /* time sem elenco simulado */ }
+  }
   // os prêmios individuais da temporada de uma divisão: artilheiro, líder de assistências e o melhor jogador (nota média, com pelo menos metade dos jogos)
   function premiosSerieB(T, div) {
     const L = Object.entries(estDe(T, div || 'B')).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), g: e[0] | 0, a: e[1] | 0, j: e[2] | 0, nota: e[3] || 0 }; });
@@ -2481,7 +2491,9 @@
           }
         }
       } else if (MUg && T0.copas[v.comp] && T0.copas[v.comp].cont) {      // (8.0.29) a continental: grupos, ida e volta (agregado) e a final
+        const Cc = T0.copas[v.comp], pend = ((Cc.fases || [])[v.fase] || []).filter((g) => g.gc < 0);   // (8.0.48) os jogos que fecham agora: entram na estatística da copa
         const camp = MUg.fecharCont(T0, v, nosso, R, sem); if (camp) M.filaMsg.push(['copa', { comp: v.comp, campeao: camp }]);
+        for (const g of pend) if (g.gc >= 0) marcarCopa(Cc, g, nosso, R);
       } else {
         const C = T0.copas[v.comp], F = C.fases[v.fase];
         if (F) for (const g of F) {
@@ -2489,6 +2501,7 @@
           const eNosso = g.c === nosso || g.f === nosso;
           if (eNosso && R) { g.gc = R.gc; g.gf = R.gf; g.pen = R.pen || null; }
           else { const p = simularPlacar(g.c, g.f, g.c === nosso ? sem : 1, g.f === nosso ? sem : 1); g.gc = p[0]; g.gf = p[1]; if (g.gc === g.gf) g.pen = penaltis(g.c, g.f); }
+          marcarCopa(C, g, nosso, R);                                     // (8.0.48) os artilheiros, os garçons e as notas de cada copa (menu do clube)
         }
         proximaFase(C);
         if (C.campeao) M.filaMsg.push(['copa', { comp: v.comp, campeao: C.campeao }]);
@@ -2997,7 +3010,7 @@
       const ganhou = u && !u.faltou && (u.pen ? u.pen[0] > u.pen[1] : u.nos > u.eles), perdeu = u && !u.faltou && (u.pen ? u.pen[0] < u.pen[1] : u.nos < u.eles);
       if (perdeu) add('r', cx.seqD >= 2 ? [0, 1, 2, 3, 4] : [0, 1, 3, 4]);
       if (ganhou) add('b', [2].concat(cx.seqV >= 2 ? [0, 3] : []).concat(cx.forca === 'fraco' ? [4] : []));
-      if (u && (u.nota | 0) >= 70 && (u.min | 0) > 0) add('b', [1]);
+      if (u && (+u.nota || 0) >= 7 && (u.min | 0) > 0) add('b', [1]);   // (8.0.48) a nota do histórico vai de 0 a 10 (estava comparando com 70 e a pergunta nunca saía)
       let F = null; try { F = fama.info(); } catch (e) { F = null; }
       if (F && F.seg >= 100000 && Math.random() < 0.6) add('f', [0, 1, 2, 4].concat(P.capitao || F.v >= F.teto * 0.7 ? [3] : []));
       if (!semVoo) add('c', [0, 1, 3, 4].concat(u && u.casa === false && u2 && u2.casa === false ? [2] : [])); add('t', [0, 1, 2, 3, 4]);   // (o tema c é o do voo)
@@ -3285,6 +3298,7 @@
       fecharVaga(T0, pv.i, R);
       const EV = estDe(garantirLiga(T0), T0.divNosso), k = nosso + '|__voce', ek = (EV[k] = EV[k] || [0, 0, 0, 0]);   // (7.3.0) na estatística da série em que o time joga
       if (v.comp === 'liga') { ek[0] += gols; ek[1] += ass; if (r) { ek[2] = (ek[2] | 0) + 1; ek[3] = r1((ek[3] || 0) + nota); } }
+      else if (T0.copas && T0.copas[v.comp]) { const Ec = (T0.copas[v.comp].est = T0.copas[v.comp].est || {}), ec = (Ec[k] = Ec[k] || [0, 0, 0, 0]); ec[0] += gols; ec[1] += ass; if (r) { ec[2] = (ec[2] | 0) + 1; ec[3] = r1((ec[3] || 0) + nota); } }   // (8.0.48) os números dele em cada copa
       if (T0.divNosso === 'A' && v.comp === 'liga') {                     // (8.0.10) as primeiras vezes na Série A (só a liga: o Estadual e as copas não contam) (antes do hist.push: 'antigo' = já tinha jogado/marcado)
         const id = (T0.j1 | 0) + ':' + pv.i, antes = jogouNaA(P, T0);
         if (P.aEstreia == null && r) P.aEstreia = antes ? 'antigo' : id;   // (só quando ele entra em campo)
@@ -3777,7 +3791,7 @@
       else {
         const quebrou = (P.contrato.fim | 0) > hoje() + 31;                 // ainda tinha contrato: saiu antes do fim
         let divAnt = null; try { divAnt = divDe(temp(), antigo); } catch (e) { divAnt = null; }
-        let tom = 'bem'; try { tom = o.emprestimo || (P.saida && P.saida.chamar) ? 'raiva' : desempenhoJanela() < 5.8 ? 'frio' : 'bem'; } catch (e) { tom = 'bem'; }   // (8.0.46) a despedida: forçou a saída = raiva; desempenho ruim = frio; o resto = bons termos
+        let tom = 'bem'; try { tom = (o.emprestimo && !o.pedido) || (P.saida && P.saida.chamar) ? 'raiva' : desempenhoJanela() < 5.8 ? 'frio' : 'bem'; } catch (e) { tom = 'bem'; }   // (8.0.46) a despedida: forçou a saída = raiva; desempenho ruim = frio; o resto = bons termos
         const E0 = P.est || {}, ap0 = { tom, k: o.k, de: antigo, motivo: tipo === 'meio' ? 'meio' : 'fim', quebrou, divAnt, est: { j: E0.j | 0, g: E0.g | 0, tit: E0.tit | 0 }, emp: o.emp | 0, luvas: o.luvas | 0, base: o.base | 0, baseAnt: (P.contrato && P.contrato.base) | 0, volta: (P.clubes || []).some((x) => x.k === o.k), dia: hoje() };   // (8.0.25) a apresentação no clube novo
         if (tipo === 'meio') try { Espectros.mover('tranquilo', quebrou ? -20 : -12, 'trocou de clube no meio da temporada'); } catch (e) { /* nada */ }
         (P.clubes = P.clubes || []).push({ k: antigo, ate: hoje(), quebrou });
@@ -3868,24 +3882,41 @@
     async function saidaChamada() {
       const P = pro(), d = dados(); if (!saidaPendente()) return false;
       if (P.saidaConv) { const q = P.saidaConv; P.saidaConv = null; gravar(); await conversaSaida(q.tipo, { capitao: !!q.capitao }); return true; }
-      const sd = P.saida, antigo = P.clube, C = P.contrato;
+      const sd = P.saida;
       await conversaSaida('emprestimo', { faltou: !!sd.porFalta });
-      // os 3 clubes do empréstimo: mais fracos que o atual, do mesmo país
+      await telaEmprestimo(true);
+      return true;
+    }
+    // a escolha do clube do empréstimo (3 clubes mais fracos, do mesmo país; 80% do salário, sem luvas; até 20 dias depois da próxima janela).
+    //   forcado = o técnico mandou (forçou a saída: a torcida fica com raiva); senão foi ele que pediu (8.0.48) e sai em bons termos.
+    async function telaEmprestimo(forcado) {
+      const P = pro(), antigo = P.clube, C = P.contrato;
       const T0 = garantirLiga(temp()), R = rankingTimes(T0), pos0 = Math.max(0, R.indexOf(antigo));
       let pool = R.filter((k, i) => k !== antigo && i > pos0).slice(0, 12); if (pool.length < 3) pool = R.filter((k) => k !== antigo).slice(-6);
       const ks = []; while (ks.length < 3 && pool.length) ks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
       const prox = inicioJanela(hoje(), true), meses = Math.max(1, Math.round((prox + 20 - hoje()) / 30)), b = Math.round((C.base | 0) * 0.8 / 5) * 5;
-      const Jf = { tipo: 'meio', emprestimo: true, res: { ofertas: ks.map((k) => ({ k, emprestimo: true, base: b, gol: Math.round((C.gol | 0) * 0.8), ass: Math.round((C.ass | 0) * 0.8), vit: Math.round((C.vit | 0) * 0.8), luvas: 0, extra: 0, meses, emp: 0 })), vence: false, emp: 0 } };
+      const Jf = { tipo: 'meio', emprestimo: true, res: { ofertas: ks.map((k) => ({ k, emprestimo: true, pedido: !forcado, base: b, gol: Math.round((C.gol | 0) * 0.8), ass: Math.round((C.ass | 0) * 0.8), vit: Math.round((C.vit | 0) * 0.8), luvas: 0, extra: 0, meses, emp: 0 })), vence: false, emp: 0 } };
       let i = -1; const trava = travar(); M.cena = true;
       try {
         try { await api.preto(false, 300); } catch (e) { /* nada */ }
         while (i < 0) i = await telaPropostas(Jf);
-        popularidade.somar(antigo, -Math.round(3 * popularidade.escala(antigo) * 100) / 100, 'forçou a saída do clube');   // (antes da troca: a herança da popularidade já sai menor)
+        popularidade.somar(antigo, -Math.round((forcado ? 3 : 0.5) * popularidade.escala(antigo) * 100) / 100, forcado ? 'forçou a saída do clube' : 'pediu para ser emprestado');   // (antes da troca: a herança da popularidade já sai menor)
         const o = Jf.res.ofertas[i]; aceitarProposta(o, 'meio'); P.contrato.fim = prox + 20;
         try { await api.preto(true, 300); } catch (e) { /* nada */ }
         await api.mensagemCelular(TIME_DE[o.k].nome, Tgf('Bem-vindo ao {0}! O seu contrato vai até {1}.', TIME_DE[o.k].nome, dataTxt(P.contrato.fim)), Tf('Empréstimo do {0}. Na janela de {1} você pode assinar com qualquer clube.', TIME_DE[antigo].nome, dataTxt(prox)));
       } finally { clearInterval(trava); M.cena = false; gravar(); if (!naMetro()) { try { await api.preto(false, 600); } catch (e) { /* nada */ } try { if (S().modo === 'cena') api.liberar(); } catch (e) { /* nada */ } } }
       return true;
+    }
+    // (8.0.48, pedido do Herick: "negociar com o time: pedir para sair do time, pedir para ser emprestado") O PEDIDO DE EMPRÉSTIMO: quem é
+    //   peça do time (importância de 0,5 para cima) ouve um não e perde um pouco de confiança; os outros ouvem que o técnico libera, e
+    //   escolhem entre aceitar (abre a tela dos 3 clubes, em bons termos) e desistir. Vale a mesma trava do pedido de saída (saidaPode).
+    async function saidaPedirEmp() {
+      const P = pro(), pd = saidaPode(); if (!pd.ok || P.emprestado) return null;
+      const imp = saidaImportancia(), nega = imp >= 0.5;
+      const r = await conversaSaida('pedirEmp', { nega });
+      if (r === 'nao') { mudarConf(-3, 'pediu para ser emprestado'); P.saidaAte = hoje() + 30; gravar(); return { r }; }
+      if (r === 'emprestimo') { mudarConf(-2, 'pediu para ser emprestado'); await telaEmprestimo(false); return { r }; }
+      P.saidaAte = hoje() + 10; gravar(); return { r: 'desistiu' };
     }
     async function cenaDespedida(A0) {
       const tA = TIME_DE[A0.de], tm = timeMotor(tA), outro = (TIMES_B.find((x) => x.k !== A0.de) || {}).k;
@@ -3894,7 +3925,42 @@
       return Sd.cena({ cfg, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), clube: { nome: tA.nome }, tom: A0.tom, tec: apTecnico(tA), tecF: /^(Dona|Doña|Ms\.|Madame|Frau|Signora) /.test(tA.tecnico), genero: fem() ? 'F' : 'M',
         jog: Object.assign({}, api.aparenciaNaPartida(), { nome: nomeJ() }), io: { preto: api.preto, esperar: api.esperar } });
     }
-    const saidaApi = { estado: () => pro().saida || null, pode: saidaPode, importancia: saidaImportancia, pedir: saidaPedir, pendente: saidaPendente, chamada: saidaChamada, despedida: cenaDespedida, _conta: saidaConta };
+    // ---- (8.0.48, pedido do Herick) OS DADOS DO MENU DO CLUBE (clubeMetro.js, aberto pelo escudo na barra do mapa): a agenda (os próximos
+    //   jogos), e para cada competição que o clube disputa: a classificação (liga), o grupo ou os confrontos da fase (copas) e os três
+    //   primeiros em gols, assistências e nota. Só leitura; nada é salvo aqui.
+    function clubeDados() {
+      const P = pro(), T0 = temp(); if (!contratado() || !T0) return null; garantirLiga(T0);
+      const nosso = P.clube, fora = !!(MUg && T0.pais && T0.pais !== 'BR'), div = T0.divNosso;
+      const sig = (k) => (TIME_DE[k] ? TIME_DE[k].sigla : '?'), nm = (k) => (TIME_DE[k] ? TIME_DE[k].nome : String(k));
+      const lideres = (E) => {
+        const L = Object.entries(E || {}).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), g: e[0] | 0, a: e[1] | 0, j: e[2] | 0, s: e[3] || 0 }; });
+        const mj = L.reduce((m, x) => Math.max(m, x.j), 0), minJ = Math.max(1, Math.ceil(mj / 2));
+        const top = (arr, v) => arr.slice(0, 3).filter((x) => v(x) > 0).map((x) => ({ nome: x.n === '__voce' ? nomeJ() : x.n, sig: sig(x.k), k: x.k, v: v(x), eu: x.n === '__voce' }));
+        return { gols: top(L.slice().sort((a, b) => b.g - a.g || b.a - a.a || a.j - b.j), (x) => x.g), ass: top(L.slice().sort((a, b) => b.a - a.a || b.g - a.g || a.j - b.j), (x) => x.a), nota: top(L.filter((x) => x.j >= minJ).sort((a, b) => b.s / b.j - a.s / a.j || b.j - a.j), (x) => r1(x.s / x.j)) };
+      };
+      const linha = (x, i) => ({ pos: i + 1, k: x.k, sig: sig(x.k), p: x.p, j: x.j, sg: x.gp - x.gc, nos: x.k === nosso });
+      const comps = [];
+      { const L = classificacao(T0, div), rod = L.reduce((m, x) => Math.max(m, x.j), 0);
+        comps.push({ id: 'liga', nome: fora ? MUg.nomeLiga(T0.pais, div) : Tf('Brasileirão {0}', div), tipo: 'liga', tabela: L.map(linha), rod, de: ligaDe(T0, div).length, lid: lideres(estDe(T0, div)) }); }
+      for (const id of Object.keys(T0.copas || {})) {
+        const C = T0.copas[id]; if (!C || !C.fases) continue;
+        let fiN = -1; for (let fi = C.fases.length - 1; fi >= 0 && fiN < 0; fi--) if ((C.fases[fi] || []).some((g) => g.c === nosso || g.f === nosso)) fiN = fi;
+        const giN = C.cont && C.grupos ? C.grupos.findIndex((G) => G.includes(nosso)) : -1;
+        if (fiN < 0 && giN < 0) continue;                                // o clube não está nesta copa
+        const ult = C.fases.length - 1, fiV = Math.max(0, ult), nosGrupos = !!(C.cont && fiV < 6);
+        const o = { id, nome: nomeCopa(id), tipo: 'copa', fase: nomeFase(C, fiV), lid: lideres(C.est), campeao: C.campeao ? nm(C.campeao) : '', nosCampeao: C.campeao === nosso, fora: !C.campeao && fiN >= 0 && fiN < ult && !nosGrupos };
+        if (nosGrupos && giN >= 0 && MUg) { o.grupo = 'ABCD'[giN]; o.tabela = MUg.tabelaGrupo(C, giN).map(linha); }
+        else o.jogos = (C.fases[fiV] || []).slice(0, 8).map((g) => ({ c: sig(g.c), f: sig(g.f), kc: g.c, kf: g.f, gc: g.gc, gf: g.gf, pen: g.pen || null, nos: g.c === nosso || g.f === nosso }));
+        comps.push(o);
+      }
+      const agenda = [];
+      for (let i = T0.fechadas; i < T0.vagas.length && agenda.length < 6; i++) { const v = T0.vagas[i]; if (v.feito) continue; const jn = jogoNosso(T0, v); if (!jn) continue; const adv = jn.c === nosso ? jn.f : jn.c;
+        agenda.push({ dia: v.dia, h: v.h, data: typeof Calendario !== 'undefined' && Calendario.curto ? Calendario.curto(dados(), v.dia) : String(v.dia), adv: nm(adv), sig: sig(adv), k: adv, casa: jn.c === nosso, comp: v.comp === 'liga' ? comps[0].nome : nomeCopa(v.comp), fase: v.comp === 'liga' ? Tf('Rodada {0}', v.r + 1) : nomeFase(T0.copas[v.comp], v.fase), hoje: v.dia === hoje() }); }
+      const EU = P.est || {};
+      return { k: nosso, nome: nm(nosso), sigla: sig(nosso), agenda, comps, eu: { j: EU.j | 0, g: EU.g | 0, a: EU.a | 0, nota: (EU.j | 0) > 0 ? r1((EU.nota || 0) / EU.j) : 0, conf: Math.round(P.conf == null ? CONF0 : P.conf), capitao: !!P.capitao },
+        saida: P.saida ? { janela: dataTxt(inicioJanela(hoje(), true)) } : null, emprestado: !!P.emprestado, contrato: P.contrato ? dataTxt(P.contrato.fim) : '' };
+    }
+    const saidaApi = { estado: () => pro().saida || null, pode: saidaPode, importancia: saidaImportancia, pedir: saidaPedir, pedirEmp: saidaPedirEmp, emprestado: () => !!pro().emprestado, pendente: saidaPendente, chamada: saidaChamada, despedida: cenaDespedida, _conta: saidaConta };
     // ---- a janela do dia (junho ou dezembro): abre, as propostas chegam 2 dias depois e o jogador decide
     function tickJanela() {
       const P = pro(), T0 = temp(); if (!contratado() || !T0 || !P.contrato) return;
@@ -4264,7 +4330,7 @@
       popFa: (sinal) => { if (!contratado()) return; const P = pro(); popularidade.somar(P.clube, Math.round((sinal > 0 ? 1 : -1) * POP_REGRAS.autografo * popularidade.escala(P.clube) * 100) / 100, sinal > 0 ? 'fã na cidade com carinho' : 'fã na cidade dispensado'); },
       // (8.0.42) uma entrevista fora do calendário, com perguntas próprias de outro módulo (o cassinoMetro.js: dirigir bêbado, a batida)
       entrevistaExtra: async (sits, ids, cenario) => { if (!contratado()) return null; const mod = await Fases.carregar('imprensa'); if (!mod || !mod.addSits) return null; mod.addSits(sits); const P = pro(), ctx = Object.assign(ctxImprensa({ v: { h: 11, comp: 'liga', r: 0 } }, { c: P.clube, f: P.clube }, 'convite', null), { forcarCenario: cenario || 'zonaMista', forcarSit: ids }); const r = await cenaImprensa(ctx); if (r) aplicarImprensa(r, ctx, 'e', false); return r; },
-      info: infoMetro, mundo: () => MUg, chaveCidade: (k) => (MUg ? MUg.chaveCidade(k) : 'clube|' + k), tv: tvApi,   /* (8.0.29) o registro das cidades para a mudança */ jogarHoje, chegadaHoje, escudo: (k) => { try { return arte(k || pro().clube); } catch (e) { return null; } }, /* (8.0.47) o canvas 32 x 32 do escudo, para a barra do mapa */ viagemJogo: () => { M.viagemFora = { dia: dados().dia | 0 }; M.chegPre = null; }, onibus: () => { try { return modeloOnibus(clube()); } catch (e) { return null; } }, /* (8.0.46) a viagem da delegação */ definirVestiario: (fn) => { ganchoVestiario = typeof fn === 'function' ? fn : null; }, devCarreira, devFestaMundo: (o) => partidaSelecao(Object.assign({ nosso: 'sel_bra', adv: 'sel_arg', casa: true, modelo: '', h: 20, comp: T('Copa do Mundo'), fase: T('Final'), mata: true, final: true, fogos: true, mundial: true, devFesta: true }, o || {})), subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
+      info: infoMetro, mundo: () => MUg, chaveCidade: (k) => (MUg ? MUg.chaveCidade(k) : 'clube|' + k), tv: tvApi,   /* (8.0.29) o registro das cidades para a mudança */ jogarHoje, chegadaHoje, clubeDados, _fecharVaga: fecharVaga, /* (8.0.48) o menu do clube (e, para os testes, fechar uma vaga do calendário) */ escudo: (k) => { try { return arte(k || pro().clube); } catch (e) { return null; } }, /* (8.0.47) o canvas 32 x 32 do escudo, para a barra do mapa */ viagemJogo: () => { M.viagemFora = { dia: dados().dia | 0 }; M.chegPre = null; }, onibus: () => { try { return modeloOnibus(clube()); } catch (e) { return null; } }, /* (8.0.46) a viagem da delegação */ definirVestiario: (fn) => { ganchoVestiario = typeof fn === 'function' ? fn : null; }, devCarreira, devFestaMundo: (o) => partidaSelecao(Object.assign({ nosso: 'sel_bra', adv: 'sel_arg', casa: true, modelo: '', h: 20, comp: T('Copa do Mundo'), fase: T('Final'), mata: true, final: true, fogos: true, mundial: true, devFesta: true }, o || {})), subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
     // (8.0.29) O MUNDO (mundo.js, baixado antes pelo cidade.js): as ligas de fora, as continentais e o registro das cidades
     try {
       if (window.MundoFJS) MUg = window.MundoFJS.criar({ TIME_DE, LISTA: { ES: TIMES_ES, EN: TIMES_EN, FR: TIMES_FR, DE: TIMES_DE, IT: TIMES_IT, AR: TIMES_AR, CL: TIMES_CL, BO: TIMES_BO, CO: TIMES_CO }, divPadrao,
@@ -4557,6 +4623,7 @@
     "Brasileirão A": ["Brasileirão A", "Brasileirão A", "Brasileirão A", "Brasileirão A"],
     "Brasileirão A · Rodada {0} de 38": ["Brasileirão A · Round {0} of 38", "Brasileirão A · Jornada {0} de 38", "Brasileirão A · Giornata {0} di 38", "Brasileirão A · Journée {0} sur 38"],
     "Brasileirão {0}": ["Brasileirão {0}", "Brasileirão {0}", "Brasileirão {0}", "Brasileirão {0}"],
+    "Rodada {0}": ["Round {0}", "Jornada {0}", "Giornata {0}", "Journée {0}"],
     "Temporada {0}": ["Season {0}", "Temporada {0}", "Stagione {0}", "Saison {0}"],
     "Temporada {0} começando! Subiram para o Brasileirão A: {1}. Caíram para o Brasileirão B: {2}.": ["Season {0} is starting! Promoted to Brasileirão A: {1}. Relegated to Brasileirão B: {2}.", "¡Empieza la temporada {0}! Subieron al Brasileirão A: {1}. Bajaron al Brasileirão B: {2}.", "Inizia la stagione {0}! Promosse nel Brasileirão A: {1}. Retrocesse nel Brasileirão B: {2}.", "La saison {0} commence ! Promus au Brasileirão A : {1}. Relégués au Brasileirão B : {2}."],
     "Temporada {0} · Classificação": ["Season {0} · Standings", "Temporada {0} · Clasificación", "Stagione {0} · Classifica", "Saison {0} · Classement"],

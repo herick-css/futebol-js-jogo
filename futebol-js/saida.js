@@ -81,6 +81,20 @@
     fxBem: X('OBRIGADO, {0}!', 'THANK YOU, {0}!', '¡GRACIAS, {0}!', 'GRAZIE, {0}!', 'MERCI, {0} !'),
     fxRaiva: X('A CAMISA FICA. VOCÊ VAI.', 'THE SHIRT STAYS. YOU GO.', 'LA CAMISETA SE QUEDA. TÚ TE VAS.', 'LA MAGLIA RESTA. TU VAI.', 'LE MAILLOT RESTE. TOI, TU PARS.'),
     fxFrio: X('BOA SORTE, {0}.', 'GOOD LUCK, {0}.', 'SUERTE, {0}.', 'BUONA FORTUNA, {0}.', 'BONNE CHANCE, {0}.'),
+    // (8.0.48, pedido do Herick) o pedido de EMPRÉSTIMO feito pelo jogador (menu do clube: Negociar)
+    m1: X('{0}, eu queria pedir um empréstimo para outro clube. Preciso de mais minutos em campo.', '{0}, I would like to ask for a loan to another club. I need more minutes on the pitch.', '{0}, quería pedir una cesión a otro club. Necesito más minutos en la cancha.', '{0}, vorrei chiedere un prestito a un altro club. Ho bisogno di più minuti in campo.', '{0}, je voudrais demander un prêt dans un autre club. J’ai besoin de plus de minutes sur le terrain.'),
+    mN1: X('Empréstimo? Você é peça deste time. Eu não abro mão de você agora.', 'A loan? You are a key part of this team. I am not giving you up now.', '¿Una cesión? Eres pieza de este equipo. No te suelto ahora.', 'Un prestito? Sei un pezzo di questa squadra. Non ti lascio andare adesso.', 'Un prêt ? Tu es une pièce de cette équipe. Je ne te lâche pas maintenant.'),
+    mN2: X('Se a questão é espaço, ele se ganha no treino. A resposta é não.', 'If it is about space, you earn it in training. The answer is no.', 'Si el tema es el lugar, se gana en el entrenamiento. La respuesta es no.', 'Se il problema è lo spazio, si conquista in allenamento. La risposta è no.', 'Si c’est une question de place, elle se gagne à l’entraînement. La réponse est non.'),
+    mN3: X('Entendi. Vou continuar trabalhando.', 'Understood. I will keep working.', 'Entendido. Voy a seguir trabajando.', 'Capito. Continuerò a lavorare.', 'Compris. Je vais continuer à travailler.'),
+    mS1: X('Eu entendo. A concorrência aqui está grande e você precisa de jogo.', 'I understand. Competition here is tough and you need games.', 'Lo entiendo. La competencia aquí es grande y necesitas partidos.', 'Capisco. Qui la concorrenza è tanta e tu hai bisogno di giocare.', 'Je comprends. La concurrence est forte ici et tu as besoin de jouer.'),
+    mS2: X('Falei com a diretoria: três clubes recebem você até a próxima janela, com 80% do salário.', 'I spoke to the board: three clubs will take you until the next window, on 80% of your salary.', 'Hablé con la directiva: tres clubes te reciben hasta el próximo mercado, con el 80% del sueldo.', 'Ho parlato con la dirigenza: tre club ti prendono fino alla prossima finestra, con l’80% dello stipendio.', 'J’ai parlé à la direction : trois clubs te prennent jusqu’au prochain mercato, avec 80 % du salaire.'),
+    mQ: X('O que você responde?', 'What do you answer?', '¿Qué respondes?', 'Cosa rispondi?', 'Que réponds-tu ?'),
+    mO1: X('Aceitar o empréstimo', 'Accept the loan', 'Aceptar la cesión', 'Accettare il prestito', 'Accepter le prêt'),
+    mO2: X('Pensar melhor e ficar', 'Think it over and stay', 'Pensarlo mejor y quedarme', 'Pensarci meglio e restare', 'Y réfléchir et rester'),
+    mA1: X('Aceito. Obrigado por liberar.', 'I accept. Thank you for letting me go.', 'Acepto. Gracias por dejarme ir.', 'Accetto. Grazie per avermi lasciato andare.', 'J’accepte. Merci de me laisser partir.'),
+    mA2: X('Vai, joga e volta maior. A gente se fala na janela.', 'Go, play and come back bigger. We will talk in the window.', 'Ve, juega y vuelve más grande. Hablamos en el mercado.', 'Vai, gioca e torna più grande. Ci sentiamo alla finestra.', 'Va, joue et reviens plus grand. On se parle au mercato.'),
+    mD1: X('Vou pensar melhor. Por enquanto eu fico.', 'I will think it over. For now I am staying.', 'Lo voy a pensar mejor. Por ahora me quedo.', 'Ci penso meglio. Per ora resto.', 'Je vais y réfléchir. Pour l’instant, je reste.'),
+    mD2: X('Tudo bem. A porta continua aberta.', 'All right. The door stays open.', 'Está bien. La puerta sigue abierta.', 'Va bene. La porta resta aperta.', 'Très bien. La porte reste ouverte.'),
     pular: X('Pular', 'Skip', 'Saltar', 'Salta', 'Passer'),
   };
 
@@ -96,6 +110,14 @@
         await K.eu([T(TX.sai1)]); await K.tec([T(TX.sai2), T(TX.sai3)]); return 'sai';
       }
       await K.tec([T(K.fraco ? TX.n1b : TX.n1), T(TX.n2), T(TX.n3)]); await K.eu([T(TX.n4)]); return 'sai';
+    }
+    if (tipo === 'pedirEmp') {                                         // (8.0.48) 'nao' = o técnico negou; 'emprestimo' = aceitou a oferta; 'desistiu' = preferiu ficar
+      await K.eu([fmt(T(TX.m1), prof)]);
+      if (K.nega) { await K.tec([T(TX.mN1), T(TX.mN2)]); await K.eu([T(TX.mN3)]); return 'nao'; }
+      await K.tec([T(TX.mS1), T(TX.mS2)]);
+      const i = await K.escolher(T(TX.mQ), [T(TX.mO1), T(TX.mO2)]);
+      if (i === 0) { await K.eu([T(TX.mA1)]); await K.tec([T(TX.mA2)]); return 'emprestimo'; }
+      await K.eu([T(TX.mD1)]); await K.tec([T(TX.mD2)]); return 'desistiu';
     }
     if (tipo === 'emprestimo') { await K.tec([fmt(T(TX.e1), K.nome), T(K.faltou ? TX.e2j : TX.e2t), G2(TX.e3), G2(TX.e4), T(TX.e5)]); await K.eu([T(TX.e6)]); return 'emprestimo'; }
     if (tipo === 'renovacao') { await K.tec([T(TX.r1), T(TX.r2), T(K.capitao ? TX.r3cap : TX.r3)].concat(K.capitao ? [T(TX.r3)] : [])); await K.eu([T(TX.r4)]); return 'ok'; }

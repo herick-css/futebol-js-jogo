@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.47';
+const VERSAO_JOGO = '8.0.48';
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -4985,6 +4985,23 @@ function peliculaTatuagem(cv, caixa, s, v0, v1, pai, iCor, pele, tinta) {
   return mesh;
 }
 // põe as tatuagens do atleta (depois de montado): antebraço (braço inteiro e o do cotovelo) ou coxa (perna inteira e a da joelhada)
+// (8.0.48, pedido do Herick) AS TATUAGENS DO TRONCO: o PEITO (tp) e as COSTAS (tc), feitas no estúdio da cidade grande (estiloMetro.js).
+//   Diferente das dos braços e pernas (películas em volta do membro), estas são pintadas no próprio atlas do boneco, por cima da pele
+//   do tronco: só aparecem com o tronco à mostra (sem camisa, de roupa de baixo, no banho). Nas COSTAS o desenho cobre as costas
+//   inteiras. No PEITO, os desenhos grandes (faixas, fechadas, ou com 14 cm de largura ou 16 de altura) cobrem o peito todo; os
+//   menores ficam localizados no lado esquerdo do peito (o do coração). O atlas de quem tem uma é feito 4 vezes maior (atlasJogador).
+const LUGARES_TRONCO = [{ k: 'tp', nome: 'Peito' }, { k: 'tc', nome: 'Costas' }];
+function pintarTatTronco(g, ox, o) {
+  const t = o.enfeites && o.enfeites.t, k = t && (ox === 16 ? t.tp : t.tc), T = k && TATUAGEM_POR_K[k]; if (!T) return;
+  const grande = !!(T.faixa || T.fechada) || T.w >= 14 || T.h >= 16;
+  const costas = ox !== 16, A = costas ? [2, 2, 28, 20] : grande ? [3, 3, 26, 15] : o.top ? [10, 0.5, 12, 7] : [18, 4, 9, 9];   // (ela: o desenho pequeno vai no colo, acima do top)   // a área, nas unidades do atlas (o tronco tem 32 × 32; da linha 22 para baixo fica o cós do calção)
+  g.save(); g.beginPath(); g.rect(ox + A[0], A[1], A[2], A[3]); g.clip(); g.globalAlpha = 0.9; g.imageSmoothingEnabled = true;
+  try {
+    if (T.faixa || T.fechada) { const e = A[3] / 26; g.translate(ox + A[0], A[1]); g.scale(e, e); T.desenho(g, A[2] / e, A[3] / e); }   // as faixas e as fechadas enchem a área toda
+    else { const D = desenhoTatuagem(k), cabe = Math.min(A[2] / T.w, A[3] / T.h), e = costas ? Math.min(Math.max(A[2] / T.w, A[3] / T.h), cabe * 1.5) : cabe, w = T.w * e, h = T.h * e; if (D) g.drawImage(D, ox + A[0] + (A[2] - w) / 2, A[1] + (A[3] - h) / 2, w, h); }   // nas costas o desenho cresce até cobrir (no máximo 1,5 vez além de caber inteiro; a sobra é cortada)
+  } catch (e) { /* sem o desenho */ }
+  g.restore();
+}
 function tatuarAtleta(at, t, pele) {
   const tinta = misturarCor(0xffffff, pele, 0.25);                       // a cor da tinta fica um pouco por baixo da pele
   for (const L of LUGARES_TATUAGEM) {
@@ -5465,9 +5482,12 @@ function pintarSemCamisa(g, o) {
     g.fillStyle = esc(0.86);
     if (ox === 16) { if (!o.top) { g.fillRect(ox + 8, 11, 6, 1); g.fillRect(ox + 18, 11, 6, 1); } g.fillRect(ox + 15, 21, 2, 2); }   // peito e umbigo
     else g.fillRect(ox + 15, 6, 2, 18);                  // a coluna
+    pintarTatTronco(g, ox, o);                           // (8.0.48) a tatuagem do peito ou das costas (o top dela passa por cima)
     if (o.top) {
-      g.fillStyle = o.top; g.fillRect(ox + 2, 5, 28, 10); g.fillRect(ox + 7, 0, 4, 5); g.fillRect(ox + 21, 0, 4, 5);
-      g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(ox + 2, 13, 28, 2);
+      // (8.0.48) com tatuagem naquele lado o top fica menor para o desenho aparecer: na frente uma faixa mais baixa; nas costas só a tira e as alças
+      const tt = o.enfeites && o.enfeites.t, tem = !!(tt && (ox === 16 ? tt.tp : tt.tc) && TATUAGEM_POR_K[ox === 16 ? tt.tp : tt.tc]), y0 = !tem ? 5 : ox === 16 ? 8 : 9, h = !tem ? 10 : ox === 16 ? 7 : 3;
+      g.fillStyle = o.top; g.fillRect(ox + 2, y0, 28, h); g.fillRect(ox + 7, 0, tem ? 2 : 4, y0); g.fillRect(ox + (tem ? 23 : 21), 0, tem ? 2 : 4, y0);
+      g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(ox + 2, y0 + h - 2, 28, tem && ox !== 16 ? 1 : 2);
     }
   }
   // as camisas com desenho usam também as laterais do tronco e as mangas do atlas (x 96–128, y 16–32): pele (o top também dos lados)
@@ -5476,7 +5496,9 @@ function pintarSemCamisa(g, o) {
 }
 function atlasJogador(o) {
   const hd = o.modelo && !o.traje ? 2 : 1;          // camisa com desenho: o atlas em dobro (ver pintarCamisaModelo)
-  const sc = o.patro && !o.traje && !o.semCamisa ? 4 : hd;   // (8.0.46) com o adesivo do patrocínio: 4 vezes (só o jogador dele; 512 × 128)
+  const tt = !o.traje && o.enfeites && o.enfeites.t && (o.enfeites.t.tp || o.enfeites.t.tc) ? o.enfeites.t : null;   // (8.0.48) tatuagem no peito ou nas costas
+  const peleTronco = !!tt && (!!o.semCamisa || (hd === 1 && String(o.camisa).toLowerCase() === String(o.pele).toLowerCase()));   // o tronco está à mostra? (sem camisa; ou de cueca e no banho, quando a "camisa" é a própria pele)
+  const sc = (o.patro && !o.traje && !o.semCamisa) || peleTronco ? 4 : hd;   // (8.0.46) com o adesivo do patrocínio: 4 vezes (só o jogador dele; 512 × 128). (8.0.48) e com a tatuagem do tronco à mostra
   const t = drawTexture(ATLAS_W * sc, ATLAS_H * sc, (g) => {
     if (sc > 1) { g.imageSmoothingEnabled = false; g.scale(sc, sc); }
     g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, ATLAS_W, ATLAS_H);
@@ -5489,6 +5511,10 @@ function atlasJogador(o) {
     if (o.traje) { pintarTraje(g, 16, o, false); pintarTraje(g, 48, o, true); }   // (7.4.1) técnico: terno, agasalho, polo...
     else if (o.patro && !o.semCamisa) pintarPatrocinio(g, 16, o.patro);
     if (o.semCamisa) pintarSemCamisa(g, o);                // (7.6.6) comemoração tirando a camisa: o peito e as costas na cor da pele (ela: com o top)
+    else if (hd === 1 && !o.traje && !o.emblema && String(o.camisa).toLowerCase() === String(o.pele).toLowerCase()) {   // (8.0.48) tronco de pele (de cueca, no banho)
+      g.fillStyle = o.pele; g.fillRect(16 + 19, 6, 7, 8);              // some o quadradinho branco do "escudo" que a camisa lisa pinta no peito (aparecia na pele)
+      if (peleTronco) { pintarTatTronco(g, 16, o); pintarTatTronco(g, 48, o); }   // e a tatuagem do peito e das costas por cima da pele
+    }
     pintarLadosCabeca(g, 80, 0, o);
     if (o.chuteira != null) pintarChuteira(g, 80, 16, CHUTEIRAS[o.chuteira] || CHUTEIRAS[0]);
     // (7.4.11) o quadrado das cores (x 0–16, y 16–32) só precisa de branco no meio (UV_BRANCO): a volta fica na cor da camisa,
@@ -16627,14 +16653,20 @@ const Epico = (() => {
     if (el) return;
     const st = document.createElement('style');
     st.textContent = '#epico{position:absolute;inset:0;z-index:7;pointer-events:none;display:none;overflow:hidden}' +   // (8.0.45, defeito visto pelo Herick) dentro do #raizJogo e por cima da HUD: no <body> ele media a página inteira (no Canva o aviso descia para fora do centro) e ficava por baixo dos botões
-      '#epico.curto .fx,#epico.curto .tt,#epico.curto .sb{animation-duration:1.9s,.5s}' +
-      '#epico.on{display:block}' +
+      '#epico.curto .fx,#epico.curto .tt,#epico.curto .sb{animation-duration:1.9s}' +
+      '#epico.on,#epico.vivo{display:block}' +
+      // (8.0.48, pedido do Herick: "senti um gargalo quando apareceu uma e depois a outra") a mesma aparência, mais leve: as riscas da faixa
+      //   andam por transform (num ::before; antes era background-position, que repintava a faixa a cada quadro), as quatro peças já
+      //   nascem em camada própria (will-change) e, entre dois avisos seguidos, a camada fica viva (.vivo) em vez de ser desmontada e remontada
+      '#epico .fl,#epico .fx,#epico .tt,#epico .sb{will-change:transform,opacity}' +
+      '#epico .fx{overflow:hidden}#epico .fx::before{content:"";position:absolute;left:-220px;right:0;top:5%;bottom:5%;background:repeating-linear-gradient(100deg,rgba(255,255,255,.07) 0 14px,rgba(255,255,255,0) 14px 46px);background-size:220px 100%;will-change:transform}' +
+      '#epico.on .fx::before{animation:epRisca .5s linear infinite}' +
       '#epico .fl{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(255,255,240,.95),rgba(255,196,64,.55) 45%,rgba(255,140,0,0) 75%);opacity:0}' +
       '#epico.on .fl{animation:epFl .55s ease-out forwards}' +
       '#epico .fx{position:absolute;left:-10%;right:-10%;top:30%;height:30%;transform:skewY(-5deg) translateX(-120%);' +
-      'background:repeating-linear-gradient(100deg,rgba(255,255,255,.07) 0 14px,rgba(255,255,255,0) 14px 46px),linear-gradient(180deg,#f7941d 0,#f7941d 5%,rgba(7,20,48,.92) 5%,rgba(7,20,48,.92) 95%,#f7941d 95%);' +
-      'background-size:220px 100%,100% 100%;box-shadow:0 0 40px rgba(0,0,0,.5)}' +
-      '#epico.on .fx{animation:epFx 2.7s cubic-bezier(.2,.8,.2,1) forwards,epRisca .5s linear infinite}' +
+      'background:linear-gradient(180deg,#f7941d 0,#f7941d 5%,rgba(7,20,48,.92) 5%,rgba(7,20,48,.92) 95%,#f7941d 95%);' +
+      'box-shadow:0 0 40px rgba(0,0,0,.5)}' +
+      '#epico.on .fx{animation:epFx 2.7s cubic-bezier(.2,.8,.2,1) forwards}' +
       '#epico .tt{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%) scale(2.6);font-family:var(--font-display);font-weight:700;' +
       'font-size:clamp(40px,11vw,96px);color:#ffd23f;-webkit-text-stroke:2px #000;text-shadow:5px 5px 0 #000,0 0 28px rgba(255,190,40,.8);white-space:nowrap;opacity:0;letter-spacing:.02em}' +
       '#epico.n1 .tt{color:#ffe9a8}#epico.n3 .tt{color:#ffd23f;text-shadow:5px 5px 0 #000,0 0 40px rgba(255,120,0,1)}' +
@@ -16644,7 +16676,7 @@ const Epico = (() => {
       '#epico.on .sb{animation:epSb 2.7s ease forwards}' +
       '@keyframes epFl{0%{opacity:0}12%{opacity:1}100%{opacity:0}}' +
       '@keyframes epFx{0%{transform:skewY(-5deg) translateX(-120%)}14%{transform:skewY(-5deg) translateX(0)}84%{transform:skewY(-5deg) translateX(0);opacity:1}100%{transform:skewY(-5deg) translateX(120%);opacity:0}}' +
-      '@keyframes epRisca{to{background-position:220px 0,0 0}}' +
+      '@keyframes epRisca{to{transform:translateX(220px)}}' +
       '@keyframes epTt{0%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}10%{opacity:1;transform:translate(-50%,-50%) scale(.92)}16%{transform:translate(-50%,-50%) scale(1.06)}22%{transform:translate(-50%,-50%) scale(1)}84%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}' +
       '@keyframes epSb{0%,16%{opacity:0;transform:translate(-50%,-30%)}26%{opacity:1;transform:translate(-50%,-50%)}84%{opacity:1}100%{opacity:0}}';
     document.head.appendChild(st);
@@ -16655,19 +16687,19 @@ const Epico = (() => {
   }
   function proximo() {
     const r = fila.shift();
-    if (!r) { ocupado = false; soltarTempo(); return; }
+    if (!r) { ocupado = false; soltarTempo(); if (el) el.className = ''; return; }
     ocupado = true; montar();
     tit.textContent = r.titulo; sub.textContent = r.sub || '';
-    el.className = 'on n' + r.nivel; el.style.visibility = 'hidden';   // mede com o texto da vez (o francês e o italiano são os mais longos)
+    el.className = 'vivo n' + r.nivel; el.style.visibility = 'hidden';   // mede com o texto da vez (o francês e o italiano são os mais longos)
     for (const e of [tit, sub]) { e.style.fontSize = ''; const lim = innerWidth * 0.92, w = e.scrollWidth; if (w > lim) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * lim / w).toFixed(1) + 'px'; }
     el.style.visibility = '';
     const jogada = G.state === 'play' && !G.cine;   // (8.0.45) feito no meio da jogada (o drible perfeito): aviso mais curto e o jogo em câmera super lenta até ele sumir
-    el.className = ''; void el.offsetWidth; el.className = 'on n' + r.nivel + (jogada ? ' curto' : '');
+    void el.offsetWidth; el.className = 'vivo on n' + r.nivel + (jogada ? ' curto' : '');
     if (jogada) { G.rampa = null; G.timeScale = G.targetScale = LENTO; lento = true; } else soltarTempo();
     G.tremor = Math.max(G.tremor || 0, 0.16 + 0.1 * r.nivel);
     Som.epico(r.nivel);
     clearTimeout(timer);
-    timer = setTimeout(() => { el.className = ''; setTimeout(proximo, 120); }, jogada ? 1900 : 2700);
+    timer = setTimeout(() => { el.className = fila.length ? 'vivo' : ''; setTimeout(proximo, 120); }, jogada ? 1900 : 2700);   // (8.0.48) com outro aviso na fila a camada continua montada
   }
   // titulo e sub já traduzidos (T/Tf)
   function mostrar(titulo, subtitulo, nivel = 1) {

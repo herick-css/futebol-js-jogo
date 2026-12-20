@@ -972,7 +972,7 @@
       const E = {}, t = {};
       for (const tipo of Object.keys(SIGLA)) { const k = DA.uso[SIGLA[tipo]]; if (k && ACESSORIO_POR_K[k]) E[SIGLA[tipo]] = [k, ACESSORIO_POR_K[k].metal || metalDe(tipo)]; }   // (8.0.32) as peças da cidade grande têm o metal fixo
       for (const sg of ['o', 'r']) { const k = DA.uso[sg], A = k && ACESSORIO_POR_K[k]; if (A) E[sg] = [k, A.metal || 'prata']; }   // (8.0.32) os óculos e o relógio (comprados na cidade grande: estiloMetro.js)
-      for (const L of LUGARES_TATUAGEM) if (DA.t[L.k] && TATUAGEM_POR_K[DA.t[L.k]]) t[L.k] = DA.t[L.k];
+      for (const L of LUGARES_TATUAGEM.concat(typeof LUGARES_TRONCO !== 'undefined' ? LUGARES_TRONCO : [])) if (DA.t[L.k] && TATUAGEM_POR_K[DA.t[L.k]]) t[L.k] = DA.t[L.k];   // (8.0.48) o peito e as costas (feitos no estúdio da cidade grande) não somem ao passar pela Tati
       if (Object.keys(t).length) E.t = t;
       return Object.keys(E).length ? E : null;
     }

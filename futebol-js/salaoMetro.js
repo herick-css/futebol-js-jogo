@@ -255,7 +255,7 @@
         const raiz = el('div'); raiz.id = 'rmP'; raiz.className = 'sl'; const tp = el('div', 'tp'), h = el('h3', null, T(NOME[vit])), gr = el('span', 'gr'), fala = el('div', 'fala'), abas = el('div', 'abas'), det = el('div', 'det'), corpo = el('div', 'corpo'), msg = el('div', 'msg');
         const out = { comprou: null }; let aba = 'cat', sel = null;                // sel = { k: 'c' (corte) ou 'b' (barba), i }
         const dica = () => (ehPar() ? t(TX.toquePar, L.par.nome) : T(aba === 'barb' ? TX.toqueB : TX.toque));
-        const dizer = (txt) => { fala.innerHTML = ''; fala.className = 'fala' + (txt ? '' : ' dica'); if (!txt) { fala.textContent = dica(); return; } fala.appendChild(el('b', null, PROF[vit] + ':')); fala.appendChild(document.createTextNode(' ' + txt)); };
+        const dizer = (txt) => { fala.innerHTML = ''; fala.className = 'fala'; fala.style.display = txt ? '' : 'none'; if (!txt) return;   /* (8.0.48, pedido do Herick) sem fala a faixa some: "Toque num corte para ver" não aparece mais */ fala.appendChild(el('b', null, PROF[vit] + ':')); fala.appendChild(document.createTextNode(' ' + txt)); };
         const Pn = { raiz, dizer, fechar: () => { if (L.painel !== Pn) return; L.painel = null; raiz.remove(); fim(out); } }; L.painel = Pn;
         tp.append(h, gr, bt(T(TX.fechar), Pn.fechar)); raiz.append(tp, fala, abas, det, corpo, msg); dizer('');
         // (revisor-desempenho) a grade é montada uma vez por aba; tocar num item só troca a marca da célula e refaz o detalhe
@@ -291,7 +291,7 @@
         function usar() { out.comprou = { k: sel.k, i: sel.i, nome: sel.k === 'c' ? (ESTILOS_CABELO[sel.i] || {}).nome || '' : (ESTILOS_BARBA[sel.i] || {}).nome || '', usar: true }; Pn.fechar(); }
         function detalhe() {
           det.innerHTML = ''; det.className = 'det' + (sel ? '' : ' nada');
-          if (!sel) { det.textContent = dica(); return; }
+          det.style.display = sel ? '' : 'none'; if (!sel) return;   // (8.0.48, pedido do Herick) o quadro do detalhe só existe depois de tocar num corte (como no estúdio de tatuagem); a grade fica com o espaço todo
           const tx = el('div', 'tx'), dono = aba === 'suas' || tem(sel), uso = usando(sel), pr = mil(preco(sel));
           det.appendChild(icone(sel)); tx.appendChild(el('b', null, nomeDe(sel)));
           tx.appendChild(el('span', 'pr', dono ? (ehPar() ? t(TX.ehSeuPar, L.par.nome) : T(TX.ehSeu)) : t(TX.fk, pr)));

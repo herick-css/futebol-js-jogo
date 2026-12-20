@@ -867,7 +867,9 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
   }
   // (cidade.js) o personagem com a roupa salva no guarda-roupa, sem ator nem cena: a cidadezinha usa isto (Fases.carregar('fase2').modeloJogador)
   function vestirModelo(base, R, c) {
-    const opt = Object.assign({ corTexto: '#F2F2EE', numero: '', nome: ' ', fundoNome: 'rgba(0,0,0,0)', barba: 0, manga: 0, meiao: 1, labio: 3, cabecao: 1.08, escala: 0.9 }, base, roupaOpts(R, c, base.pele)), m = makeAthlete(opt);
+    const opt = Object.assign({ corTexto: '#F2F2EE', numero: '', nome: ' ', fundoNome: 'rgba(0,0,0,0)', barba: 0, manga: 0, meiao: 1, labio: 3, cabecao: 1.08, escala: 0.9 }, base, roupaOpts(R, c, base.pele));
+    if (R.intima && R.top && opt.enfeites && opt.enfeites.t && (opt.enfeites.t.tp || opt.enfeites.t.tc)) { opt.semCamisa = true; opt.top = c[0]; opt.camisa = opt.listra = opt.gola = base.pele; }   // (8.0.48) ela, com tatuagem no peito ou nas costas: o top por cima da pele (a lingerie inteiriça tapava o desenho)
+    const m = makeAthlete(opt);
     m.etiqueta.visible = false; m.sombra.visible = false;
     if (R.t === 'calca' || R.t === 'bermuda' || R.t === 'jardineira') pintarCoxas(m, c[1]);
     if (R.t === 'macacao') pintarCoxas(m, c[0]);

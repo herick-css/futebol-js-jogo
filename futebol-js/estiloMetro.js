@@ -14,7 +14,8 @@
    - A LOJA DE ACESSÓRIOS: a Valentina recebe (pela hora e, quando reconhece o jogador, pelo nome, pelo clube e pelo último jogo).
      O jogador vai para o espelho; o painel (a HUD moderna das lojas de roupa) tem as abas ÓCULOS, RELÓGIOS, COLARES, BRINCOS e SUAS
      PEÇAS. Tocar numa peça já mostra nele; COMPRAR paga e já sai usando; USAR troca; TIRAR deixa sem.
-   - O ESTÚDIO: o Dante recebe do mesmo jeito. O painel tem TATUAGENS (os desenhos, e os 4 lugares: braço e perna, direito e esquerdo)
+   - O ESTÚDIO: o Dante recebe do mesmo jeito. O painel tem TATUAGENS (os desenhos, e os 6 lugares: braço e perna, direito e esquerdo,
+     e desde a 8.0.48 o PEITO e as COSTAS: nas costas o desenho cobre tudo; no peito, os grandes cobrem tudo e os pequenos ficam de um lado)
      e SUAS TATUAGENS. Provar mostra no corpo (de roupa de baixo, como na Tati); FAZER paga e começa a sessão: ele deita na maca, o Dante
      com a máquina (o zumbido), a tela escurece e o tempo passa (1 a 5 horas, pelo tamanho), e no fim ele se olha no espelho.
      O laser (TIRAR) apaga a tatuagem de um lugar por 600 fakes.
@@ -36,7 +37,7 @@
     fk: X('{0} fakes', '{0} fakes', '{0} fakes', '{0} fakes', '{0} fakes'), fechar: X('FECHAR', 'CLOSE', 'CERRAR', 'CHIUDI', 'FERMER'),
     comprar: X('COMPRAR', 'BUY', 'COMPRAR', 'COMPRA', 'ACHETER'), usar: X('USAR', 'WEAR', 'USAR', 'USA', 'PORTER'), usando: X('USANDO', 'WEARING', 'PUESTO', 'INDOSSATO', 'PORTÉ'), tirar: X('TIRAR', 'TAKE OFF', 'QUITAR', 'TOGLI', 'ENLEVER'),
     ehSua: X('É sua', 'Yours', 'Es tuya', 'È tua', 'À toi'), fazer: X('FAZER', 'GET IT', 'HACER', 'FALLO', 'LA FAIRE'), laser: X('APAGAR COM LASER ({0})', 'LASER REMOVAL ({0})', 'BORRAR CON LÁSER ({0})', 'CANCELLA COL LASER ({0})', 'EFFACER AU LASER ({0})'),
-    lugar: X('Onde?', 'Where?', '¿Dónde?', 'Dove?', 'Où ?'), bd: X('BRAÇO D', 'R ARM', 'BRAZO D', 'BRACCIO D', 'BRAS D'), be: X('BRAÇO E', 'L ARM', 'BRAZO I', 'BRACCIO S', 'BRAS G'), pd: X('PERNA D', 'R LEG', 'PIERNA D', 'GAMBA D', 'JAMBE D'), pe: X('PERNA E', 'L LEG', 'PIERNA I', 'GAMBA S', 'JAMBE G'),
+    lugar: X('Onde?', 'Where?', '¿Dónde?', 'Dove?', 'Où ?'), bd: X('BRAÇO D', 'R ARM', 'BRAZO D', 'BRACCIO D', 'BRAS D'), be: X('BRAÇO E', 'L ARM', 'BRAZO I', 'BRACCIO S', 'BRAS G'), pd: X('PERNA D', 'R LEG', 'PIERNA D', 'GAMBA D', 'JAMBE D'), pe: X('PERNA E', 'L LEG', 'PIERNA I', 'GAMBA S', 'JAMBE G'), tp: X('PEITO', 'CHEST', 'PECHO', 'PETTO', 'TORSE'), tc: X('COSTAS', 'BACK', 'ESPALDA', 'SCHIENA', 'DOS'),
     toqueA: X('Toque numa peça para ver em você.', 'Tap a piece to see it on you.', 'Toca una pieza para verla en ti.', 'Tocca un pezzo per vederlo su di te.', 'Touche une pièce pour la voir sur toi.'),
     toqueT: X('Toque num desenho e escolha o lugar.', 'Tap a design and choose the spot.', 'Toca un diseño y elige el lugar.', 'Tocca un disegno e scegli il punto.', 'Touche un dessin et choisis l’endroit.'),
     semGrana: X('Você não tem fakes suficientes.', 'You don’t have enough fakes.', 'No tienes suficientes fakes.', 'Non hai abbastanza fakes.', 'Tu n’as pas assez de fakes.'),
@@ -48,7 +49,7 @@
   const NOME = { tat: X('Tinta Viva', 'Living Ink', 'Tinta Viva', 'Inchiostro Vivo', 'Encre Vive'), joa: X('Brilho Raro', 'Rare Shine', 'Brillo Raro', 'Brillo Raro', 'Éclat Rare') };
   const PROF = { tat: 'Dante', joa: 'Valentina' };
   const SIGLA = { brinco: 'b', colar: 'c', oculos: 'o', relogio: 'r' };
-  const LUGS = ['bd', 'be', 'pd', 'pe'], LASER = 600;
+  const LUGS = ['bd', 'be', 'pd', 'pe', 'tp', 'tc'], LASER = 600;   // (8.0.48, pedido do Herick) tp = o peito, tc = as costas (pintadas no atlas do boneco: jogo.js, pintarTatTronco)
   // ---- as falas ({0} = o nome do jogador, {1} = o clube, {2} = o adversário do último jogo)
   const VEND = {
     tat: {
@@ -170,14 +171,14 @@
     }
     // ---- o painel (a HUD moderna das lojas de roupa)
     function cssEst() { if (document.getElementById('emCss')) return; const st = document.createElement('style'); st.id = 'emCss';
-      st.textContent = '#rmP.em .det{flex:none;margin:0 10px 6px;min-height:110px;box-sizing:border-box}#rmP.em .det.nada{align-items:center;justify-content:center;color:#d8dee6}#rmP.em .lugs{display:flex;gap:4px;flex-wrap:wrap}#rmP.em .lugs button{flex:1 1 40%;min-height:40px}#rmP.em .lugs button.on{background:#f2c230;color:#14202e;border-color:#b88a10}'
+      st.textContent = '#rmP.em .det{flex:none;margin:0 10px 6px;min-height:110px;box-sizing:border-box}#rmP.em .det.nada{align-items:center;justify-content:center;color:#d8dee6}#rmP.em .lugs{display:flex;gap:4px;flex-wrap:wrap}#rmP.em .lugs button{flex:1 1 30%;min-height:40px;padding-left:2px;padding-right:2px}#rmP.em .lugs button.on{background:#f2c230;color:#14202e;border-color:#b88a10}'
         + '#rmP.em .cel canvas.tat{width:48px;height:58px;image-rendering:auto}#rmP.em .det canvas.tat{width:80px;height:96px;image-rendering:auto}#rmP.em .fala{min-height:32px;box-sizing:border-box}@media (max-height:430px){#rmP.em .det{min-height:0;padding:4px 6px}#rmP.em .det canvas{width:40px;height:48px}#rmP.em .det canvas.tat{width:48px;height:58px}}';
       document.head.appendChild(st); }
     // a câmera da prova sai de onde ele está (mostra) e para onde olha: de frente, na distância e altura de cada peça, e deslocada para ele ficar
     // no lado esquerdo da tela (o painel fica à direita). Óculos e brinco: o rosto; colar: o peito; relógio e tatuagem: mais longe. O brinco e o
     // relógio giram um pouco o corpo para a orelha e o pulso esquerdo aparecerem.
     const ENQ = { oculos: [1.45, 1.56, 1.53, 0], brinco: [1.45, 1.56, 1.53, 0.9], colar: [1.85, 1.5, 1.32, 0], relogio: [2.3, 1.45, 1.0, -0.55], tat: [3.3, 1.55, 0.9, 0], revela: [3.4, 1.0, 0.5, 0] };
-    const GIRO = { bd: 1.0, pd: 1.0, be: -1.0, pe: -1.0 };   // de três quartos, com o lado da tatuagem para a câmera (ela fica na face de fora do braço e da perna)   // revela: o corpo inteiro na metade de cima da tela (a fala tapa a de baixo)
+    const GIRO = { bd: 1.0, pd: 1.0, be: -1.0, pe: -1.0, tp: 0, tc: Math.PI };   /* (8.0.48) o peito de frente e as costas viradas para a câmera */   // de três quartos, com o lado da tatuagem para a câmera (ela fica na face de fora do braço e da perna)   // revela: o corpo inteiro na metade de cima da tela (a fala tapa a de baixo)
     function camProva(tipo, giro) {
       const re = L.re; if (!re) return; const m = re.mostra, q = ENQ[tipo] || ENQ.tat, fx = Math.cos(m.yaw), fz = -Math.sin(m.yaw), rx = fz, rz = -fx, k = q[0] * 0.3;
       try { api.camCena({ px: m.x + fx * q[0] + rx * k, py: q[1], pz: m.z + fz * q[0] + rz * k, tx: m.x + rx * k, ty: q[2], tz: m.z + rz * k }); } catch (e) { /* nada */ }
@@ -198,7 +199,7 @@
         function provaAtual() { const E = JSON.parse(JSON.stringify(enfeitesDe(D) || {})); if (!sel) return E; if (tat) { E.t = E.t || {}; E.t[lug] = sel.k; } else E[SIGLA[sel.tipo]] = [sel.k, sel.metal]; return E; }
         function escolher(A) { const a = cels.get(sel && sel.k); if (a) a.classList.remove('sel'); sel = A; const b = cels.get(A.k); if (b) b.classList.add('sel'); msg.textContent = ''; provar(provaAtual(), tat); camProva(tat ? 'tat' : A.tipo, tat ? GIRO[lug] : null); if (Math.random() < 0.6) dizer(falaV('prova')); detalhe(); }
         function comprar() {
-          const A = sel; if (!A) return; if (tat && C.dd().hora + horasDe(A) > 23.2) { dizer(falaV('tarde')); return; }   // não começa uma sessão que acabaria depois da hora de ir para casa
+          const A = sel; if (!A) return; if (tat && C.dd().hora + horasDe(A, lug) > 23.2) { dizer(falaV('tarde')); return; }   // não começa uma sessão que acabaria depois da hora de ir para casa
           if (!C.pagar(A.preco)) { msg.textContent = T(TX.semGrana); dizer(falaV('semGrana')); return; }
           if (tat) { out.fazer = { k: A.k, lug }; Pn.fechar(); return; }   // a tatuagem: a sessão na maca (o estúdio cuida do resto)
           if (!D.tem.includes(A.k)) D.tem.push(A.k); D.uso[SIGLA[A.tipo]] = A.k; out.mudou = true; try { Espectros.mover('confiante', 1, 'acessório novo'); } catch (e) { /* ok */ }
@@ -211,7 +212,7 @@
           det.innerHTML = ''; det.className = 'det' + (sel ? '' : ' nada'); det.style.display = tat && aba === 'suas' ? 'none' : '';   // nas suas tatuagens cada uma tem o seu botão do laser
           if (!sel) { det.style.display = 'none'; return; }   // (8.0.45, pedido do Herick) sem nada escolhido o quadro "Toque num desenho..." não existe: a lista fica com o espaço todo, e o quadro (o desenho, o lugar, o botão) só abre depois do toque
           const tx = el('div', 'tx'), dono = tem(sel.k), uso = usando(sel), ic = copia(tat ? iconeTat(sel) : iconeAc(sel)); if (tat) ic.className = 'tat'; det.appendChild(ic);
-          tx.appendChild(el('b', null, T(sel.nome))); tx.appendChild(el('span', 'pr', !tat && dono ? T(TX.ehSua) : t(TX.fk, mil(sel.preco)) + (tat ? ' · ' + t(TX.horas, horasDe(sel)) : '')));
+          tx.appendChild(el('b', null, T(sel.nome))); tx.appendChild(el('span', 'pr', !tat && dono ? T(TX.ehSua) : t(TX.fk, mil(sel.preco)) + (tat ? ' · ' + t(TX.horas, horasDe(sel, lug)) : '')));
           if (tat) { const lg = el('div', 'lugs'); for (const q of LUGS) lg.appendChild(bt(T(TX[q]) + (D.t[q] ? ' *' : ''), () => { lug = q; provar(provaAtual(), true); camProva('tat', GIRO[q]); detalhe(); }, lug === q ? 'on' : '')); tx.appendChild(lg); }
           const bs = el('div', 'bs');
           if (tat) bs.appendChild(bt(T(TX.fazer), comprar, 'pri'));
@@ -238,7 +239,7 @@
         C.raiz().appendChild(raiz); desenha();
       });
     }
-    const horasDe = (Tt) => (Tt.fechada ? 5 : Tt.faixa ? 3 : Tt.preco >= 3000 ? 3 : 2);
+    const horasDe = (Tt, lg) => (lg === 'tc' ? 6 : lg === 'tp' && (Tt.fechada || Tt.faixa || Tt.w >= 14 || Tt.h >= 16) ? 5 : Tt.fechada ? 5 : Tt.faixa ? 3 : Tt.preco >= 3000 ? 3 : 2);   // (8.0.48) as costas inteiras levam 6 horas; o peito todo, 5
 
     // ---------------------------------------------------------------- A SESSÃO NA MACA (o tatuador, a máquina, o zumbido, o tempo passando)
     function poeTatuador() {
@@ -256,7 +257,7 @@
     function deitar() { const J = S().jog, c = L.re.cadeira; L.naMaca = true; J.sentado = true; J.assento = c.h; J.x = c.x; J.z = c.z; J.y = 0; J.yaw = J.yawAlvo = C.SUL; J.andando = J.correndo = false; J.rota = null; }
     function levantar() { const J = S().jog, c = L.re.cadeira; L.naMaca = false; J.sentado = false; J.assento = 0; J.x = c.x - 0.9; J.z = c.z + 0.9; J.yaw = J.yawAlvo = C.SUL; }
     async function sessaoTatuagem(fz) {
-      const re = L.re, Tt = TATUAGEM_POR_K[fz.k], h = horasDe(Tt), c = re.cadeira;
+      const re = L.re, Tt = TATUAGEM_POR_K[fz.k], h = horasDe(Tt, fz.lug), c = re.cadeira;
       await api.preto(true, 300); deitar(); poeTatuador(); provar(enfeitesDe(DA()), true);
       api.camCena({ px: c.x - 0.2, py: 2.2, pz: c.z + 3.2, tx: c.x + 0.45, ty: 0.62, tz: c.z }); L.tatuando = true;   // (8.0.45, defeito visto pelo Herick: "o tatuador me atravessa") a câmera vem da frente da maca: ele de um lado, o tatuador do outro (antes vinha de lado e um corpo tapava o outro)
       L.tT = 0; await api.preto(false, 300);

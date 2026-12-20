@@ -8,6 +8,10 @@
      ônibus, no estádio (SB().viagemJogo marca; as perguntas AERO são do imprensa.js).
      Depois, o diaDeJogo de sempre. SAIR DO CLUBE: o cartão do CT tem "Pedir para sair do clube" (SB().saida.pedir) e o mapa roda a
      conversa que o técnico marcou (SB().saida.pendente / chamada: o empréstimo, a renovação recusada). Nada novo é salvo aqui.
+   (8.0.48, pedidos do Herick) O MENU DO CLUBE: o 2º toque no escudo abre o clubeMetro.js (M.clube: agenda, desempenho por competição,
+     negociar); o pedido para sair saiu do cartão do CT. O RELÓGIO anda com o mapa aberto e parado (tick), e comer, lanchar e tomar
+     banho não pulam mais o relógio (dentro do lugar conta o tempo que ele fica lá). As caixas abertas da barra retraem em 5 s mesmo
+     depois do 2º toque. O PARALAXE das estrelas ficou bem mais forte (naCamera gira a camada conforme a câmera anda).
    (8.0.47, pedido do Herick) A BARRA COMPACTA MAIS LIMPA: a hora, a popularidade e o dinheiro viram ícones brancos em pixel art (ICONES_HUD; tocar abre a caixa
      por uns segundos; na fama, o 2º toque abre o cartão). Na caixa do lugar vai o ESCUDO do clube (SB().escudo) e a bandeira do país
      fica pequena ao lado do nome; a bandeira grande só nos dias de seleção (naSelecao: convocado, dentro da janela).
@@ -469,7 +473,8 @@
         + '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><div class="agenda"><b class="agc"></b><div class="jg"></div><div class="hoje"><i></i><span class="ck c1"></span><span class="ck c2"></span><span class="ck c3"></span></div></div><div class="avs"><button type="button" class="pj" hidden></button><button type="button" class="av"></button></div></div>';
       el.querySelector('.av').onclick = (e) => { if (M.ocupado || abrirItem(e.currentTarget)) return; if (M.les && M.les.ativa()) { lesAcao(() => M.les.pularSemana()); return; } avancarDia(); };   // (8.0.28) lesionado: pula a semana   // (8.0.26) compacta: o 1º toque abre, o 2º faz
       el.querySelector('.pj').onclick = (e) => { if (M.ocupado || abrirItem(e.currentTarget)) return; if (M.les && M.les.ativa()) { lesAcao(() => M.les.anuncioMes()); return; } irParaJogo(); };   // (8.0.28) lesionado: o anúncio do mês   // (8.0.6)
-      for (const sel of ['.local', '.rel', '.din', '.agenda']) el.querySelector(sel).onclick = (e) => { if (M.ocupado) return; const it = e.currentTarget; if (it.classList.contains('abre')) fecharItem(it); else abrirItem(it, true); };
+      for (const sel of ['.rel', '.din', '.agenda']) el.querySelector(sel).onclick = (e) => { if (M.ocupado) return; const it = e.currentTarget; if (it.classList.contains('abre')) fecharItem(it); else abrirItem(it, true); };
+      el.querySelector('.local').onclick = (e) => { if (M.ocupado) return; if (abrirItem(e.currentTarget)) return; if (M.clube) { try { api.som(); } catch (x) { /* sem som */ } M.clube.abrir(); } };   // (8.0.48, pedido do Herick) o escudo: o 1º toque abre a caixa; o 2º abre o MENU DO CLUBE (clubeMetro.js: agenda, desempenho, negociar)
       el.querySelector('.pat').onclick = () => { if (!M.ocupado) cartaoPatro(); };   // (8.0.26) o patrocínio: as informações e o cancelamento
       el.querySelector('.rel .ic').style.backgroundImage = 'url(' + iconeHud('hora') + ')'; el.querySelector('.din .ic').style.backgroundImage = 'url(' + iconeHud('din') + ')';   // (8.0.47) os ícones da barra compacta
       raiz().appendChild(el); M.hud = el; M.rotulos = []; M.hudEscK = '';
@@ -502,7 +507,7 @@
       av.textContent = T(c && !av.classList.contains('abre') ? TX.curAv : TX.avancar); pj.textContent = T(c && !pj.classList.contains('abre') ? TX.curPj : TX.irJogo); av.setAttribute('aria-label', T(TX.avancar)); pj.setAttribute('aria-label', T(TX.irJogo)); }
     // abre uma caixa da barra compacta. true = abriu agora (o toque fica só nisso); false = já estava aberta (ou a barra não está compacta)
     function abrirItem(it, sempre) {
-      const el = M.hud; if (!el || !el.classList.contains('cmp')) return false; if (it.classList.contains('abre') && !sempre) { clearTimeout(it._t); return false; }
+      const el = M.hud; if (!el || !el.classList.contains('cmp')) return false; if (it.classList.contains('abre') && !sempre) { clearTimeout(it._t); it._t = setTimeout(() => fecharItem(it), SEG_ITEM); return false; }   // (8.0.48, pedido do Herick) o 2º toque (que abre o cartão ou faz a ação) recomeça os 5 s em vez de cancelar: sem novo toque, a caixa retrai sozinha
       try { api.som(); } catch (e) { /* sem som */ }
       it.classList.add('abre'); clearTimeout(it._t); it._t = setTimeout(() => fecharItem(it), SEG_ITEM); textosBotoes(); M.rotChave = ''; posicionarRotulos(); return true;
     }
@@ -1021,7 +1026,7 @@
     //   para a noite e estrelas cadentes de vez em quando". A ilha flutua, então a noite é uma CÚPULA inteira (em cima, dos lados e embaixo)
     //   que anda junto com a câmera (a 300 m dela, atrás da ilha; o far da câmera é esticado enquanto ela aparece) e cobre todo o fundo da tela,
     //   em qualquer ângulo e zoom.
-    //   PARALAXE: as camadas de estrelas chegam um pouco para o lado da ilha (3%, 9% e 16%): girando e dando zoom, as grandes andam mais.
+    //   PARALAXE (8.0.48: bem mais forte): cada camada de estrelas gira em volta da câmera conforme ela anda (naCamera); as grandes andam mais.
     //   - AS CORES: azul-marinho no alto, índigo e violeta descendo, uma faixa de brilho roxo e turquesa no horizonte e quase preto embaixo;
     //     a VIA LÁCTEA atravessa inclinada (uma faixa de névoa violeta e turquesa com manchas), tudo nas cores dos vértices (uma malha só).
     //   - AS ESTRELAS: 3 grupos de pontos com o tamanho fixo em pixels (pixel art em qualquer zoom), brancas, azuladas, amareladas e rosadas,
@@ -1031,7 +1036,19 @@
     //   DESEMPENHO: 6 chamadas de desenho (a cúpula, 3 grupos de estrelas, 2 cadentes), 2,3 mil triângulos; nada é criado por quadro.
     const camDoJogo = () => (typeof camera !== 'undefined' ? camera : api.camera && api.camera());   // a câmera que desenha (a do jogo.js)
     const _vp = new THREE.Vector3();
-    const naCamera = (o, par, C) => { o.onBeforeRender = (r, sc, cam) => { const e = cam.matrixWorld.elements, m = C.raiz.matrixWorld.elements, p = par || 0; o.matrixWorld.makeTranslation(e[12] + (m[12] - e[12]) * p, e[13] + (m[13] - e[13]) * p, e[14] + (m[14] - e[14]) * p); o.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, o.matrixWorld); o.normalMatrix.getNormalMatrix(o.modelViewMatrix); }; };   // em volta da câmera que está desenhando (a posição só é certa na hora de desenhar); par > 0: a camada chega um pouco para o lado da ilha e se mexe quando a câmera gira e dá zoom (paralaxe)
+    // em volta da câmera que está desenhando (a posição só é certa na hora de desenhar). par > 0 = PARALAXE.
+    //   (8.0.48, pedido do Herick: "o paralaxe das estrelas quase não é visível; deixa consideravelmente mais visível") Antes a camada só
+    //   chegava uns metros para o lado da ilha (numa cúpula de 300 m isso dava 1 a 7 pixels). Agora a camada GIRA em volta da câmera
+    //   conforme ela anda: para o lado (gira no eixo de cima) e para a frente ou no zoom (gira no eixo da direita da tela). As estrelas
+    //   continuam a 291 m (atrás de tudo, dentro do far), e as camadas maiores giram mais: arrastar o mapa 20 m move as grandes uns 80
+    //   pixels, as médias uns 45 e as pequenas uns 15.
+    const PAR_G = 0.0115, _pUp = new THREE.Vector3(0, 1, 0), _pDir = new THREE.Vector3(1, 0, -1).normalize(), _pq1 = new THREE.Quaternion(), _pq2 = new THREE.Quaternion();
+    const naCamera = (o, par, C) => { o.onBeforeRender = (r, sc, cam) => {
+      const e = cam.matrixWorld.elements, m = C.raiz.matrixWorld.elements, p = par || 0;
+      if (p) { const dx = e[12] - m[12], dy = e[13] - m[13], dz = e[14] - m[14], lado = (dx - dz) * 0.7071, fundo = (dx + dz) * 0.7071 + dy * 0.5;
+        _pq1.setFromAxisAngle(_pUp, lado * p * PAR_G); _pq2.setFromAxisAngle(_pDir, fundo * p * PAR_G * 0.6); _pq1.multiply(_pq2); o.matrixWorld.makeRotationFromQuaternion(_pq1); o.matrixWorld.setPosition(e[12], e[13], e[14]); }
+      else o.matrixWorld.makeTranslation(e[12], e[13], e[14]);
+      o.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, o.matrixWorld); o.normalMatrix.getNormalMatrix(o.modelViewMatrix); }; };
     const CUP_R = 300, _vc = new THREE.Vector3(), _vd = new THREE.Vector3(), _ve = new THREE.Vector3();
     function montarCupula(C, rnd) {
       const cup = new THREE.Group(); cup.renderOrder = -100; C.raiz.add(cup); C.cupula = cup; cup.visible = false;
@@ -1069,7 +1086,7 @@
         const o = new THREE.Points(g, m); o.renderOrder = -99; o.frustumCulled = false; naCamera(o, par, C); cup.add(o); C.solto.push(g, m); return m;
       };
       const k = Math.min(2, window.devicePixelRatio || 1);   // (o tamanho é em pixels da tela: no celular a tela tem mais pixels)
-      C.estrelasM = [grupo(900, 1.4 * k, false, 0.03), grupo(420, 1.6 * k, true, 0.03), grupo(260, 2.4 * k, false, 0.09), grupo(46, 3.4 * k, false, 0.16)];   // (as maiores mais perto: paralaxe)
+      C.estrelasM = [grupo(900, 1.4 * k, false, 0.2), grupo(420, 1.6 * k, true, 0.2), grupo(260, 2.4 * k, false, 0.55), grupo(46, 3.4 * k, false, 1.0)];   // (8.0.48) o último número é a força do paralaxe (naCamera)   // (as maiores mais perto: paralaxe)
       C.estrelas = { material: C.estrelasM[0] };   // (o nome antigo)
       // as estrelas cadentes: um risco que afina (4 vértices), cabeça branca e rastro que some
       C.cadentes = []; for (let i = 0; i < 2; i++) {
@@ -1244,16 +1261,14 @@
         }
         let jaCT = false;
         if (k === 'ct') {                                                 // (8.0.46) o cartão do CT: a viagem da delegação e o pedido para sair do clube
-          const Jf = jogoFora(I), sd = SB() && SB().saida; let pode = false; try { pode = !!(sd && sd.pode().ok) && !(M.les && M.les.ativa()); } catch (e) { pode = false; }
-          if (Jf || pode) {
+          const Jf = jogoFora(I);                                           // (8.0.48, pedido do Herick) o pedido para sair saiu daqui: agora fica no menu do clube (o escudo na barra, Negociar)
+          if (Jf) {
             const ops = []; if (Jf) ops.push({ t: T(TX.delIr), sub: T(Jf.voo ? TX.delIrS : TX.delIrSB), pri: true, id: 'viagem' });
             if (!e.off && abertoK('ct')) ops.push({ t: T(Jf ? TX.delCT : aqui ? TX.entrarAqui : TX.ir), pri: !Jf, id: 'ct' });
-            if (pode && !Jf) ops.push({ t: T(TX.saiPedir), sub: T(TX.saiPedirS), id: 'sair' });   // (no dia da viagem o cartão fica só com a viagem: quatro botões não cabiam na tela deitada)
             ops.push({ t: T(TX.cancelar), id: 'x' });
             const r = await card({ tit: Jf ? T(TX.delTit) : t(TX.irQ, T(PT.ct)), txt: Jf ? t(Jf.voo ? TX.delTxt : TX.delTxtB, Jf.cidade, Jf.adv, hh(Jf.h)) : (aqui ? '' : t(TX.viagem, dur(min), como)), ops }), esc = ops[r] ? ops[r].id : 'x';
-            if (esc === 'viagem' || esc === 'sair') {
+            if (esc === 'viagem') {
               M.junto = null; if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = 'ct'; } else await api.preto(true, 300);
-              if (esc === 'sair') { gravar(); await cenaSaida(() => SB().saida.pedir()); return; }
               const I2 = info(); if (!jogoFora(I2)) { M.ocupado = false; await abrirMapa(); multar(I2); await avisoCard(T(TX.delAtras), T(PT.ct)); return; }   // a viagem até o CT passou da hora
               gravar(); await viagemJogo(I2); return;
             }
@@ -1994,7 +2009,7 @@
       if (!r) return banho();
       dd().precisaBanho = false; gravar(); await avisoCard(T(TX.banhoOk));
     }
-    async function banho() { await api.preto(true, 300); dd().precisaBanho = false; try { api.tickHorario(0.25 / api.H_POR_S); } catch (e) { passar(0.25); } await api.esperar(500); await api.preto(false, 300); await avisoCard(T(TX.banhoOk)); }
+    async function banho() { await api.preto(true, 300); dd().precisaBanho = false; await api.esperar(500);   /* (8.0.48, pedido do Herick) o banho não pula mais 15 min: dentro do lugar só conta o tempo que ele fica lá, como na cidadezinha */ await api.preto(false, 300); await avisoCard(T(TX.banhoOk)); }
     const NOME_AT = { passe: 'tPasse', finalizacao: 'tChute', cruzamento: 'tCruz', forca: 'tForca', resistencia: 'tRes', velocidade: 'tVel' };
     // (8.0.2) o = { k, h }: a academia do CT é de graça, mas rende menos (k) e demora mais (h horas) que a academia da cidade
     async function treinar(attr, extra, o) {
@@ -2087,7 +2102,7 @@
         if (J && cb) { J.poseFn = null; J.sentado = false; J.assento = 0; if (J.m && J.m.raiz) J.m.raiz.rotation.z = 0; J.x = antes.x; J.z = antes.z; J.yaw = J.yawAlvo = antes.yaw; s.modo = antes.modo; }   // (8.0.45, defeito visto pelo Herick: "ao dormir em casa não dá para andar") ele voltava para 'livre' aqui, e quem chamou (acao) só devolve o direcional de quem ainda está em 'cena': a tela ficava sem o direcional
         await api.esperar(400); await api.preto(false, 500);
       };
-      const lanche = async () => { const d = dd(); d.fome = Math.max(0, (d.fome || 0) - 0.5); d.comeuDia = d.dia; try { api.tickHorario(0.25 / api.H_POR_S); } catch (e) { /* nada */ } await avisoCard(T(TX.comeuCasa)); };
+      const lanche = async () => { const d = dd(); d.fome = Math.max(0, (d.fome || 0) - 0.5); d.comeuDia = d.dia; /* (8.0.48) o lanche não pula mais o relógio */ await avisoCard(T(TX.comeuCasa)); };
       const quarto = (bxc, larg, criadoDx) => { camaXZ = [bxc + larg * 0.22, z0 + 1.3]; B.R.mtCamaJog = { x: bxc - larg * 0.22, z: z0 + 2.2, cor: cc.col, xc: bxc - larg / 4 - 0.05, w: Math.min(1.3, larg / 2 + 0.1) }; camaCob = { x: bxc + larg / 4 + 0.05, w: Math.min(1.3, larg / 2 + 0.1) }; k.cama(B, { x: bxc, z: z0 + 1.2, w: larg, l: 2.0, colcha: cc.col, madeira: cc.mad, trav: [{ dx: -larg * 0.25, cor: '#f2f2ee', w: larg * 0.38 }, { dx: larg * 0.25, cor: '#f2f2ee', w: larg * 0.38 }] }); k.criado(B, bxc - criadoDx, z0 + 0.3, cc.mad); k.criado(B, bxc + criadoDx, z0 + 0.3, cc.mad); k.abajur(B, bxc - criadoDx, z0 + 0.3, 0.55, '#f2d890'); bx(0.12, 0.16, 0.08, '#2a2a2e', bxc + criadoDx, 0.55, z0 + 0.3); bx(0.1, 0.1, 0.006, '#5af27a', bxc + criadoDx, 0.58, z0 + 0.342); B.ac(bxc + larg / 2 + 0.5, z0 + 1.9, 1.3, TX.cama, dormir); };   // (8.0.17) mtCamaJog: o lado dele da cama (a raiz no pé)
       const sofaL = (o) => { const ls = k.sofa(B, o), fx = Math.round(Math.cos(o.f)), fz = -Math.round(Math.sin(o.f)); for (const q of ls) B.sentar(q.x, q.z, fx, fz, 0.46, 'sofa'); };
       const cadeiras = (mx, mz, L) => { for (const [dx, dz, f, fx, fz] of L) { k.cadeira(B, mx + dx, mz + dz, f, cc.mad); B.sentar(mx + dx, mz + dz, fx, fz, 0.5); } };
@@ -2775,6 +2790,12 @@
         if (p) { const e = p.solto ? 0.9 : 3.25; J.x = p.x + e; J.z = p.z + (p.solto ? e : 1.3); J.y = 0; J.yaw = J.yawAlvo = -Math.PI / 4; J.sentado = false; J.andando = false; J.correndo = false; J.rota = null; J.poseFn = null; J.m.raiz.visible = true; if (J.blob) J.blob.visible = true;
           if (!M.bonecoEsc) { M.bonecoEsc = J.m.raiz.scale.x || 1; } const dc = Math.hypot(CAM_MAPA.px - J.x, CAM_MAPA.py, CAM_MAPA.pz - J.z); J.m.raiz.scale.setScalar(M.bonecoEsc * Math.max(0.6, Math.min(2.2, 1.35 * dc / 43))); }   // o tamanho acompanha a distância da câmera (longe ele sumia entre os prédios; perto ficava gigante): na tela ele tem sempre a mesma altura; o tamanho de antes volta logo abaixo
       } else if (M.bonecoEsc && s.jog && s.jog.m) { s.jog.m.raiz.scale.setScalar(M.bonecoEsc); M.bonecoEsc = 0; }
+      // (8.0.48, pedido do Herick) "se eu ficar parado lá no minimapa olhando, o tempo tem que ir decorrendo": com o mapa aberto e sem cartão
+      //   nem cena, o relógio anda no mesmo passo de dentro dos lugares (1 hora do jogo = 50 s). A viagem continua custando o tempo do veículo.
+      if (M.mapa && !M.set && !M.ocupado && s.modo === 'cena' && s.dentro && s.dentro.nome === 'mtMapa' && !document.getElementById('mtCard')) {
+        try { api.tickHorario(dt); } catch (e) { /* sem o relógio */ }
+        const k10 = Math.floor(dd().hora * 6) + dd().dia * 144; if (k10 !== M.relK) { M.relK = k10; M.infoCache = null; pintarHud(); }   // a barra acompanha de 10 em 10 minutos
+      }
       for (const a of M.anim) {
         if (a.fn) { a.fn(dt); continue; }                              // (8.0.7) quem se mexe sozinho (bandeiras, flashes, papel picado)
         if (a.cap) {                                                    // o capacete entra na cabeça depois que o boneco assentou (dois quadros)
@@ -2831,13 +2852,14 @@
     // (8.0.14) a Academia Pulso (academiaMetro.js): a sala maior, a recepção com a catraca, os seis treinos, os frequentadores, a Fernanda e quem veio junto
     try { Fases.carregar('academiaMetro').then((am) => { if (am && am.criar) M.acad = am.criar({ api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, parCasa, pronto, pxl, PISO }); }, (e) => console.warn('[Metrópole] academiaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a academia nova:', e); }
     // (8.0.16) os três restaurantes (restaurantesMetro.js): Chapa 10, Sakura Sushi e Stella d’Oro; o cardápio com desenho e preço, a cena de comer, os clientes, os garçons e o efeito dos pratos
-    const refeicao = (saud, enche, h) => { const d = dd(); d.fome = Math.max(0, (d.fome || 0) - (enche || 1)); d.comidas = (d.comidas || 0) + 1; d.comeuDia = d.dia; try { if (saud) { d.comeuSaudavelDia = d.dia; Espectros.mover('saudavel', 2, 'comeu na cidade grande'); } else if (saud === 0) Espectros.mover('saudavel', -2, 'refeição pesada'); } catch (e) { /* ok */ } try { api.tickHorario((h || 0.5) / api.H_POR_S); } catch (e) { passar(h || 0.5); } };
+    const refeicao = (saud, enche, h) => { const d = dd(); d.fome = Math.max(0, (d.fome || 0) - (enche || 1)); d.comidas = (d.comidas || 0) + 1; d.comeuDia = d.dia; try { if (saud) { d.comeuSaudavelDia = d.dia; Espectros.mover('saudavel', 2, 'comeu na cidade grande'); } else if (saud === 0) Espectros.mover('saudavel', -2, 'refeição pesada'); } catch (e) { /* ok */ } };   // (8.0.48, pedido do Herick) comer não pula mais o relógio (o parâmetro h ficou sem uso): dentro do lugar o tempo é o que ele passa lá
     try { Fases.carregar('restaurantesMetro').then((rm) => { if (rm && rm.criar) M.rests = rm.criar({ api, M, T, t, dd, mt, info, card, avisoCard, pagar, gravar, parCasa, pronto, pxl, PISO, refeicao }); }, (e) => console.warn('[Metrópole] restaurantesMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os restaurantes novos:', e); }
     // (8.0.18) ATIVIDADES E ENTRETENIMENTO (lazerMetro.js): o ponto 'lazer' do mapa (o saguão mtLazer: futsal, sintético, várzea com o time
     //   formado pelo Zap Zap, cinema; boliche, tênis e basquete em breve) e, depois de um jogo oficial bom, a cena do colega no vestiário (mtVest)
     try { Fases.carregar('lazerMetro').then((lm) => { if (lm && lm.criar) { M.lazer = lm.criar({ api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, receber, hh, sala, pronto, pxl, PISO, K, fechar, irPara, acao, emPe, sentarEm, semDe, raiz, avisoTV, poseNada, esconderJog, legenda, abrirMapa, pagar, semGrana, desmontarHud, fundoCena });   /* (8.0.21) desmontarHud e fundoCena: o basquete */ M.rotChave = ''; if (M.mapa) pintarHud(); } }, (e) => console.warn('[Metrópole] lazerMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lazerMetro.js:', e); }
     try { Fases.carregar('lesaoMetro').then((lm) => { if (lm && lm.criar) { M.les = lm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, hh, SB, sala, pronto, pxl, PISO, K, fechar, sentarEm, emPe, esconderJog, legenda, abrirMapa, desmontarHud, diaCerto, pintarHud, semDe, Fases }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] lesaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lesaoMetro.js:', e); }   // (8.0.28) a lesão e a fisioterapia
     // (8.0.29) as férias (feriasMetro.js): o cartão de quando as férias começam, as viagens com as cutscenes (feriasCenas.js e feriasPontos.js)
+    try { Fases.carregar('clubeMetro').then((cm) => { if (cm && cm.criar) M.clube = cm.criar({ api, M, T, t, dd, SB, raiz, cenaSaida, hh }); }, (e) => console.warn('[Metrópole] clubeMetro.js não carregou:', e)); } catch (e) { /* sem o menu do clube */ }   // (8.0.48) o menu do clube (o 2º toque no escudo)
     try { Fases.carregar('famaMetro').then((fm) => { if (fm && fm.criar) { M.fama = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, passar, hh, iconeHud }); if (M.hud) { M.fama.hud(M.hud); } } }, (e) => console.warn('[Metrópole] famaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] famaMetro.js:', e); }   // (8.0.46) a fama: o marcador do mapa e as campanhas
     try { Fases.carregar('feriasMetro').then((fm) => { if (fm && fm.criar) { M.fer = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, legenda, abrirMapa, fechar, desmontarHud, diaCerto, pintarHud, parCasa, criarPar, apPar, hh, semDe }); if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] feriasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] feriasMetro.js:', e); }
     try { Fases.carregar('selecaoMetro').then((sm) => { if (sm && sm.criar) { M.sel = sm.criar({ api, M, T, t, dd, mt, card, avisoCard, SB, parCasa, hh, semDe, abrirMapa, fechar, legenda }); if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] selecaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] selecaoMetro.js:', e); }   // (8.0.33) a seleção (os cartões e a cena da convocação)

@@ -15,6 +15,8 @@
        O resultado (0 a 1) volta para quem chamou, que decide as consequências.
    - O tema do diorama vem do negócio (n1 lanchonete, n2 roupas, n3 academia, n4 estacionamento, n5 mercadinho e os seis do par).
    - Controles: toque e mouse em tudo; teclado (Espaço/Enter; 1, 2, 3 ou J, K, L; setas na faxina) e controle (A, X, B, direcional).
+   (8.0.48, bug do Herick) O PAINEL CABE EM QUALQUER TELA: o canvas ocupa o espaço que sobra entre o título e a barra dos botões (antes
+     o tamanho vinha de 100vh e, no celular, a barra do CONTINUAR ficava para fora: não dava para sair). Todo minijogo tem SAIR (Esc).
    DESEMPENHO: um canvas 2D de 240 x 135 ampliado com image-rendering: pixelated; o laço de desenho só existe com o painel aberto e
    para sozinho quando ele fecha. Nenhuma malha 3D nova.
    ===================================================================== */
@@ -25,7 +27,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), pick = (L) => L[Math.floor(Math.random() * L.length)];
 
   const TX = {
-    pular: X('PULAR', 'SKIP', 'SALTAR', 'SALTA', 'PASSER'), continuar: X('CONTINUAR', 'CONTINUE', 'CONTINUAR', 'CONTINUA', 'CONTINUER'),
+    pular: X('PULAR', 'SKIP', 'SALTAR', 'SALTA', 'PASSER'), sair: X('SAIR', 'LEAVE', 'SALIR', 'ESCI', 'QUITTER'), continuar: X('CONTINUAR', 'CONTINUE', 'CONTINUAR', 'CONTINUA', 'CONTINUER'),
     certo: X('DEU CERTO!', 'IT WORKED!', '¡SALIÓ BIEN!', 'È ANDATA BENE!', 'ÇA A MARCHÉ !'), meio: X('MAIS OU MENOS', 'SO-SO', 'MÁS O MENOS', 'COSÌ COSÌ', 'BOF, MOYEN'),
     errado: X('DEU ERRADO', 'IT WENT WRONG', 'SALIÓ MAL', 'È ANDATA MALE', 'ÇA A RATÉ'),
     apertar: X('APERTAR', 'TIGHTEN', 'APRETAR', 'STRINGI', 'SERRER'), entregar: X('ENTREGAR', 'HAND OUT', 'ENTREGAR', 'CONSEGNA', 'DONNER'),
@@ -234,15 +236,15 @@
     function css() {
       if (document.getElementById('imAcCss')) return; const st = document.createElement('style'); st.id = 'imAcCss';
       st.textContent = '#imCena{position:fixed;inset:0;z-index:160;display:flex;align-items:center;justify-content:center;background:rgba(8,12,20,.88);padding:calc(6px + env(safe-area-inset-top,0px)) max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));box-sizing:border-box}'
-        + '#imCena .icx{display:flex;flex-direction:column;width:min(100%,600px);max-height:100%;background:#14202e;border:2px solid #f2c230;box-shadow:0 4px 0 rgba(0,0,0,.5);color:#f4f4ec;font:600 12px/1.3 var(--font-body,sans-serif)}'
-        + '#imCena .itp{display:flex;flex-direction:column;gap:2px;padding:6px 10px;border-bottom:2px solid #2c4460}#imCena h3{margin:0;font:700 13px/1.15 var(--font-display,monospace);letter-spacing:.06em;text-transform:uppercase;color:#f2c230;overflow-wrap:anywhere}#imCena .isub{color:#d8dee6;min-height:15px;overflow-wrap:anywhere}'
-        + '#imCena .itela{position:relative;align-self:center;line-height:0;max-width:100%}#imCena canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;max-width:100%;width:min(600px,calc((100vh - 150px) * 16 / 9));height:auto;aspect-ratio:16/9;touch-action:none;cursor:pointer}'
+        + '#imCena .icx{display:flex;flex-direction:column;width:min(100%,600px);height:100%;max-height:460px;min-height:0;box-sizing:border-box;background:#14202e;border:2px solid #f2c230;box-shadow:0 4px 0 rgba(0,0,0,.5);color:#f4f4ec;font:600 12px/1.3 var(--font-body,sans-serif)}'
+        + '#imCena .itp{display:flex;flex-direction:column;gap:2px;padding:6px 10px;border-bottom:2px solid #2c4460;flex:none}#imCena h3{margin:0;font:700 13px/1.15 var(--font-display,monospace);letter-spacing:.06em;text-transform:uppercase;color:#f2c230;overflow-wrap:anywhere}#imCena .isub{color:#d8dee6;min-height:15px;overflow-wrap:anywhere}'
+        + '#imCena .itela{position:relative;flex:1 1 0;min-height:0;width:100%;line-height:0;background:#0c1420}#imCena .itela>canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:pointer}'   // (8.0.48, bug do Herick: "não estão dentro da tela totalmente, então eu nunca consigo sair") o tamanho do canvas vinha de 100vh, que no celular é maior que a área do jogo: a barra do CONTINUAR caía para fora. Agora o canvas ocupa só o que sobra entre o título e os botões (object-fit: contain), em qualquer tela
         + '#imCena .iselo{position:absolute;left:50%;top:13%;transform:translate(-50%,-50%) rotate(-5deg);padding:4px 12px;font:700 clamp(15px,3.4vw,26px)/1.1 var(--font-display,monospace);letter-spacing:.06em;white-space:nowrap;border:3px solid currentColor;background:rgba(20,32,46,.9);box-shadow:0 4px 0 rgba(0,0,0,.45);pointer-events:none;line-height:1.1}'
         + '#imCena .iselo.ok{color:#8fe04a}#imCena .iselo.meio{color:#f2c230}#imCena .iselo.err{color:#ff7a5a}'
-        + '#imCena .ibx{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:2px solid #2c4460;min-height:44px}#imCena .ires{flex:1;min-width:0;white-space:pre-line;overflow-wrap:anywhere;max-height:30vh;overflow-y:auto}#imCena .ires:empty{display:none}'
+        + '#imCena .ibx{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:2px solid #2c4460;min-height:44px;flex:none}#imCena .ires{flex:1;min-width:0;white-space:pre-line;overflow-wrap:anywhere;max-height:64px;overflow-y:auto}#imCena .ires:empty{display:none}'
         + '#imCena .ibts{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}#imCena button{min-height:44px;min-width:64px;padding:4px 12px;font:700 12px/1.1 var(--font-display,monospace);letter-spacing:.04em;background:#22364c;color:#f4f4ec;border:2px solid #3c5a7c;cursor:pointer}#imCena button.pri{background:#f2c230;color:#14202e;border-color:#b88a10}#imCena button:active{transform:translateY(2px)}'
         + '#imCena button.ico{min-width:60px;padding:4px 8px}#imCena button.ico canvas{width:32px;height:32px;aspect-ratio:auto;cursor:inherit;pointer-events:none}'
-        + '@media (max-height:420px){#imCena .itp{padding:4px 8px}#imCena h3{font-size:12px}#imCena .isub{font-size:11px}#imCena canvas{width:min(600px,calc((100vh - 128px) * 16 / 9))}#imCena .ibx{padding:4px 8px}#imCena .ires{font-size:11px}}'
+        + '@media (max-height:420px){#imCena .itp{padding:4px 8px}#imCena h3{font-size:12px}#imCena .isub{font-size:11px}#imCena .ibx{padding:4px 8px}#imCena .ires{font-size:11px}}'
         + '@media (prefers-reduced-motion:reduce){#imCena .iselo{transform:translate(-50%,-50%)}}';
       document.head.appendChild(st);
     }
@@ -258,7 +260,7 @@
       P.botao = (txt, fn, pri) => { const b = document.createElement('button'); b.type = 'button'; if (pri) b.className = 'pri'; b.textContent = txt; b.onclick = (e) => { e.stopPropagation(); try { api.som(); } catch (er) { /* nada */ } fn(); }; P.bts.appendChild(b); return b; };
       P.fechar = () => { P.aberto = false; el.remove(); };
       // o ponto lógico (0..240, 0..135) de um toque no canvas
-      P.ponto = (ev) => { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) / r.width * W, y: (ev.clientY - r.top) / r.height * H }; };
+      P.ponto = (ev) => { const r = cv.getBoundingClientRect(), e = Math.min(r.width / W, r.height / H) || 1, ox = r.left + (r.width - W * e) / 2, oy = r.top + (r.height - H * e) / 2; return { x: (ev.clientX - ox) / e, y: (ev.clientY - oy) / e }; };   // (8.0.48) o desenho fica centrado dentro do canvas (object-fit: contain)
       return P;
     }
     // o laço: chama passo(dt, tt) até ele devolver true ou o painel fechar
@@ -387,7 +389,7 @@
       const fino = (() => { try { return matchMedia('(pointer:fine)').matches; } catch (e) { return false; } })(), insTxt = (k) => T(INS0[k] || TX.inConserto) + (fino && KB[k] ? ' ' + T(KB[k]) : ''), INS = {};   // (revisor de HUD) a dica de teclado só aparece para quem tem mouse
       const P = painel((o.tit ? o.tit + ' · ' : '') + T(o.titMg || TIT[tipo] || TX.mgConserto), insTxt(tipo)), g = P.g, E = { tt: 0, luz: 1 }, PT = [];
       const info = document.createElement('span'); info.style.cssText = 'font-weight:700;color:#f2c230;white-space:nowrap'; P.res.textContent = ''; P.res.appendChild(info);
-      let q = 0, acabou = false, padAntes = [];
+      let q = 0, acabou = false, desistiu = false, padAntes = [];
       const eu = { x: 120, y: 114, dir: -1, cor: o.cor || coresGente({ cam: '#2a64b8' }), fase: 0 };
       const contagem = 1.6;   // "Prepare-se..." antes de valer
       let acao = null;        // o que o toque/tecla faz em cada minijogo
@@ -450,11 +452,13 @@
         P.extra = () => pass;
         P.rua = true;
       }
+      P.botao(T(TX.sair), () => { if (!acabou) { acabou = true; desistiu = true; } });   // (8.0.48, pedido do Herick) todo minijogo tem saída: SAIR (ou Esc) encerra na hora, valendo o que foi feito até ali
       // o botão grande (conserto: APERTAR; panfleto: ENTREGAR) e os toques no canvas
       if (tipo === 'conserto' || tipo === 'panfleto') { const b = P.botao(T(tipo === 'conserto' ? TX.apertar : TX.entregar), () => acao(null), true); b.style.minWidth = '120px'; }
       P.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (tipo === 'aperto') return; acao(tipo === 'conserto' ? null : P.ponto(e)); });
       const tecla = (e) => {
         const k = e.key;
+        if (k === 'Escape') { e.preventDefault(); if (!acabou) { acabou = true; desistiu = true; } return; }
         if (tipo === 'aperto') { const i = { 1: 0, 2: 1, 3: 2, j: 0, k: 1, l: 2, J: 0, K: 1, L: 2 }[k]; if (i != null) { e.preventDefault(); acao(i); } return; }
         if (tipo === 'faxina' && (k === 'ArrowLeft' || k === 'ArrowUp')) { e.preventDefault(); P.mover(-1); return; } if (tipo === 'faxina' && (k === 'ArrowRight' || k === 'ArrowDown')) { e.preventDefault(); P.mover(1); return; }
         if (k === ' ' || k === 'Enter') { e.preventDefault(); acao(null); }
@@ -477,6 +481,7 @@
       };
       await laco(P, (dt, tt) => { desenhar(dt, tt); return acabou; });
       document.removeEventListener('keydown', tecla);
+      if (desistiu) q = Math.min(q, 0.39);                               // saiu no meio: nunca conta como "deu certo"
       const R2 = o.resultado ? o.resultado(q) : { ok: q >= 0.75 ? 2 : q >= 0.4 ? 1 : 0, txt: '' };
       let tf = 0; await fechamento(P, R2.ok, R2.txt, (dt) => { tf += dt; desenhar(dt, 99 + tf); });
       return q;
