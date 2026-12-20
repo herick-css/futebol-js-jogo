@@ -366,8 +366,14 @@
     const ehTorneio = (W) => W.tipo === 'mundial' || W.tipo === 'america';
     const estadioJogo = (W, J) => { const nosso = E().pais || PAIS; return ehTorneio(W) ? estadioTorneio(torneio(W), J) : SM.estadioDe(J.casa ? nosso : J.adv); };
     // convocado para o torneio de junho que ainda não acabou (as férias esperam)
+    // (8.0.53, bug do Herick: "o amistoso parecia acontecer junto com a entrevista na TV") os dias dos jogos da seleção dele (convocado,
+    //   ainda por jogar): o serieb.js não marca o programa de TV nesses dias nem na véspera
+    function diasDeJogo() {
+      const out = []; try { for (const W of janelasPerto()) { if (!st(W).conv) continue; if (W.tipo === 'mundial' || W.tipo === 'america') { for (const d of W.dias || []) out.push(d); } else for (const J of jogosDa(W)) if (!J.feito) out.push(J.dia); } } catch (e) { /* sem seleção */ }
+      return out;
+    }
     function ocupado() { const h = hoje(); for (const W of janelasPerto()) if (ehTorneio(W) && h >= W.dConv && h <= W.fim + 1 && st(W).conv && !(E().tor[W.ano] && E().tor[W.ano].fim)) return true; return false; }
-    return { pendente, atualizar, marcar, decidir, avaliar, resumoJanela, reagir, entrevista, jogar, simularNosso, resumoTorneio, janelasPerto, dev, E, st, torneio, elim, sedeDe, ocupado, estadioJogo, nome: nomeT, FASES: SM.copa.FASES, SM, posJ, nomeJ, PAIS, VAGAS, SITS };
+    return { pendente, atualizar, marcar, decidir, avaliar, resumoJanela, reagir, entrevista, jogar, simularNosso, resumoTorneio, janelasPerto, dev, E, st, torneio, elim, sedeDe, ocupado, estadioJogo, diasDeJogo, nome: nomeT, FASES: SM.copa.FASES, SM, posJ, nomeJ, PAIS, VAGAS, SITS };
   }
 
   window.FutebolJS.registrarFase({ id: 'selecao', nome: 'A seleção (modo história)', nucleoMinimo: '8.0.33', iniciar: async () => {}, criar, SITS });

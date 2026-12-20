@@ -6437,7 +6437,7 @@
           const cx = (v.x + 1) / 2 * W, cy = (1 - v.y) / 2 * H, yc = Math.max(54, Math.min(H - h - 70, cy - h - 12)); let x = Math.max(8, Math.min(W - w - 8, cx - w / 2)), y = desviar(x, yc, w, h, H), cauda = 'cab';
           // (revisor de HUD) a HUD empurrou o balão para baixo: ele iria tapar a cabeça e a cauda apontaria para a HUD. Vai para o lado da cabeça
           //   (o lado com mais espaço), abaixo da HUD, sem cauda. Cabeça acima da tela (o balão preso no alto): a cauda vira para cima.
-          if (y > yc + 1) {
+          if (y > yc + 1 || (cy >= 30 && cy - h - 12 < 54)) {   // (8.0.53, bug do Herick: "o balão aponta para baixo mesmo com eles em cima") a cabeça no alto da tela, sem espaço para o balão em cima: vai para o lado, com a cauda na altura da cabeça (antes ficava preso no topo, por cima da cabeça, apontando para baixo ou sem cauda)
             // o lado: o que não cobre o jogador (a cabeça dele na tela) e tem espaço; a cauda sai da borda voltada para quem fala
             let jx = null; const rj = S && S.jog && S.jog !== B.quem && S.jog.m && S.jog.m.raiz; if (rj && B.v2 !== undefined) { const u = B.v2 || (B.v2 = new THREE.Vector3()); rj.updateWorldMatrix(true, false); u.setFromMatrixPosition(rj.matrixWorld); u.y += 1.85; u.project(camera); if (u.z < 1) jx = (u.x + 1) / 2 * W; }
             const xe = Math.max(8, cx - w - 30), xd = Math.min(W - w - 8, cx + 30), cobre = (xx) => jx != null && jx > xx - 20 && jx < xx + w + 20;

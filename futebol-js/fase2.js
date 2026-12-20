@@ -880,6 +880,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
   function modeloJogador(d, extra) {      // (7.1.10) extra = { chuteira }: a cidade usa para o jogador provar chuteira na loja
     const fem = PERSONAGEM.genero === 'F', lista = ROUPAS[fem ? 'F' : 'M'], pij = PIJAMA[fem ? 'F' : 'M'];
     const rs = d && d.roupa, sx = fem ? 'F' : 'M';
+    if (rs && rs.nu) { const pl = (PERSONAGEM.aparencia || {}).pele || aparenciaJogador().pele; return vestirModelo(Object.assign(aparenciaJogador(), extra || {}), NU, c4([pl, pl, pl, pl])); }   // (8.0.53) o banho a dois na cidade grande (casaVida.js): só a pele, a tarja vem de lá
     if (rs && rs.intima) { const ci = rs.cor || COR_INTIMA[sx]; return vestirModelo(Object.assign(aparenciaJogador(), { enfeites: (PERSONAGEM.aparencia || {}).enfeites || null }, extra || {}), INTIMA[sx], c4([ci, ci, ci, ci])); }   // (7.6.0) de cueca/lingerie
     const R = rs && rs.id >= 0 && lista[rs.id] ? lista[rs.id] : (lista[0] || pij), c = c4(rs && rs.cores ? rs.cores : R.c);
     return vestirModelo(Object.assign(aparenciaJogador(), { enfeites: (PERSONAGEM.aparencia || {}).enfeites || null }, extra || {}), R, c);   // brinco, colar, luva e tatuagens da Golaço Esportes
@@ -891,6 +892,8 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     const lista = todas.filter((R) => !R.time && !R.loja), R = dada || lista[(o.roupa | 0) % lista.length], c = c4(dada ? o.coresId || dada.c : o.cores || R.c);
     const ap = o.ap || {}, base = { pele: ap.pele, cabelo: ap.cabelo, estilo: ap.estilo | 0, rosto: ap.rosto | 0, labio: ap.labio == null ? 3 : ap.labio, corBarba: ap.corBarba || ap.cabelo, barba: o.fem ? 0 : ap.barba | 0, cabecao: o.cabecao || 1, escala: o.escala || 1,
       enfeites: (o.cabecao || 1) > 1.05 ? null : ap.enfeites || null };
+    if (o.nu) return vestirModelo(base, NU, c4([ap.pele, ap.pele, ap.pele, ap.pele]));   // (8.0.53) o banho a dois (casaVida.js): só a pele
+    if (o.intima) { const ci = o.cor || COR_INTIMA[o.fem ? 'F' : 'M']; return vestirModelo(base, INTIMA[o.fem ? 'F' : 'M'], c4([ci, ci, ci, ci])); }   // (8.0.53) a roupa de banho na piscina (sunga, biquíni): a mesma peça íntima, colorida
     return vestirModelo(base, R, c);
   }
   function fazCigarro(A) {

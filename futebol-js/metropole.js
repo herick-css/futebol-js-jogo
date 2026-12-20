@@ -1426,7 +1426,7 @@
     }
     // (8.0.9) quem ganhou roupa de presente (roupasMetro.js: metro.presentes[id] = { id, cores }) usa a roupa; prova = a que está provando na loja
     function criarPar(p, prova) {
-      const fe = p.id !== 'cadu' && p.id !== 'joao', pr = prova || ((mt().presentes || {})[p.id]) || null, ex = pr && pr.id >= 0 ? { roupaId: pr.id, coresId: pr.cores } : null;
+      const fe = p.id !== 'cadu' && p.id !== 'joao', pr = prova || ((mt().presentes || {})[p.id]) || null, ex = pr && (pr.nu || pr.intima) ? { nu: !!pr.nu, intima: !!pr.intima, cor: pr.cor } : pr && pr.id >= 0 ? { roupaId: pr.id, coresId: pr.cores } : null;   // (8.0.53) prova.nu / prova.intima: o banho e a piscina do casaVida.js
       return api.criarNPCFixo(apPar(p.id), fe, 1, fe ? ['#e86a9a', '#3a3a5a', '#f2f2ee', '#f4f4ec'] : ['#3a7a5a', '#2a3a4a', '#f2f2ee', '#3a3a40'], ex);
     }
     function soltarTemp() { for (const A of M.temp) { try { api.descartarPessoa(A); } catch (e) { /* já saiu */ } try { if (A.m && A.m.raiz && A.m.raiz.parent) A.m.raiz.parent.remove(A.m.raiz); if (A.blob && A.blob.parent) A.blob.parent.remove(A.blob); } catch (e2) { /* nada */ } } M.temp = []; }
@@ -1971,7 +1971,7 @@
     }
     async function diaDeJogo() {                                        // (a tela já está preta e o HUD do mapa já saiu)
       const d = dd(), I = info(), Jg = I && I.jogo;
-      if (!Jg || Jg.dia !== d.dia || d.hora > Jg.h + 0.2) { await fechar(); M.ocupado = false; await abrirMapa(); multar(I); await avisoCard(T(TX.atrasou), T(PT.estadio)); return; }
+      if (!Jg || Jg.dia !== d.dia || d.hora > Jg.h + 0.2) { await fechar(); M.ocupado = false; await abrirMapa(); multar(I); await avisoCard(Tg(TX.atrasou), T(PT.estadio));   /* (8.0.53) o texto tem a forma feminina: com T() aparecia o "|" e as duas frases */ return; }
       let outra = null; try { outra = SB().chegadaHoje ? SB().chegadaHoje() : null; } catch (e) { outra = null; }   // (8.0.7) hoje o autógrafo ou a imprensa já mostram a chegada
       if (!outra) try { await cenaTorcida(I); } catch (e) { console.warn('[Metrópole] torcida:', e); desmontarSet(); }
       await fechar();
@@ -2224,7 +2224,7 @@
         // a área da piscina: o deque, a piscina, as espreguiçadeiras, o guarda-sol, as palmeiras
         const qx = (xp + x1) / 2, alm = !claro(u1) ? u1 : !claro(u2) ? u2 : '#2a64b8'; lajota(qx + 0.03, 0, x1 - xp - 0.12, B.D - 0.1, fora('#e8dcc0'), fora('#c8b890')); muro(xp + 0.06, x1);
         { const px = x1 - 1.55, pz = -0.9, pw = 2.3, pd = 4.6; bx(pw + 0.3, 0.1, pd + 0.3, '#f4f0e6', px, 0, pz); k.tapete(B, px, pz, pw, pd, (g, W, H) => { pxl(g, fora('#3fb0e8'), 0, 0, W, H); for (let i = 0; i < 60; i++) pxl(g, fora(i % 2 ? '#7ad0f4' : '#2a98d4'), (i * 29) % W, (i * 41) % H, 3, 1); }, 12).y = 0.104; B.bloq(px, pz, pw + 0.3, pd + 0.3);
-          for (const s of [-1, 1]) { bx(0.05, 0.8, 0.05, CR, px - pw / 2 + 0.06, 0.1, pz + s * 0.24); bx(0.34, 0.05, 0.05, CR, px - pw / 2 - 0.08, 0.88, pz + s * 0.24); bx(0.05, 0.8, 0.05, CR, px - pw / 2 - 0.24, 0.1, pz + s * 0.24); } for (let j = 0; j < 2; j++) bx(0.05, 0.04, 0.48, CR, px - pw / 2 + 0.06, 0.2 + j * 0.24, pz); /* a escada, no meio da borda de dentro, à vista */ k.bola(B, px + 0.3, 0.34, pz - 0.8, 0.12); bx(0.5, 0.08, 0.5, '#f2c230', px - 0.4, 0.1, pz + 1.2); bx(0.3, 0.082, 0.3, '#3fb0e8', px - 0.4, 0.1, pz + 1.2); }
+          for (const s of [-1, 1]) { bx(0.05, 0.8, 0.05, CR, px - pw / 2 + 0.06, 0.1, pz + s * 0.24); bx(0.34, 0.05, 0.05, CR, px - pw / 2 - 0.08, 0.88, pz + s * 0.24); bx(0.05, 0.8, 0.05, CR, px - pw / 2 - 0.24, 0.1, pz + s * 0.24); } for (let j = 0; j < 2; j++) bx(0.05, 0.04, 0.48, CR, px - pw / 2 + 0.06, 0.2 + j * 0.24, pz); /* a escada, no meio da borda de dentro, à vista; (8.0.53, pedido do Herick) a bola parada no meio da água saiu */ bx(0.5, 0.08, 0.5, '#f2c230', px - 0.4, 0.1, pz + 1.2); bx(0.3, 0.082, 0.3, '#3fb0e8', px - 0.4, 0.1, pz + 1.2); }
         { const lx = xp + 1.15; for (const zz of [2.7, 3.7]) { bx(1.5, 0.16, 0.56, '#8a6a4a', lx, 0.12, zz); bx(0.4, 0.32, 0.56, '#8a6a4a', lx - 0.62, 0.2, zz); bx(1.0, 0.04, 0.5, alm, lx + 0.2, 0.28, zz); bx(0.36, 0.04, 0.5, alm, lx - 0.6, 0.52, zz); for (const s of [-1, 1]) bx(0.06, 0.12, 0.5, '#5a4030', lx + s * 0.6, 0, zz); B.bloq(lx, zz, 1.5, 0.58); } bx(0.06, 2.2, 0.06, '#8a5a2b', lx + 1.15, 0, 3.2); bx(1.5, 0.06, 1.5, alm, lx + 0.9, 2.2, 3.2); bx(0.5, 0.062, 1.5, '#f4f4ec', lx + 0.9, 2.2, 3.2); bx(0.06, 0.06, 0.3, '#8a5a2b', lx + 1.02, 2.14, 3.2); bx(0.4, 0.3, 0.4, '#e8e2d0', lx + 1.15, 0, 3.2); bx(0.14, 0.16, 0.14, '#f2a040', lx + 1.24, 0.3, 3.3); B.bloq(lx + 1.15, 3.2, 0.4, 0.4); }
         for (const [px2, pz2] of [[xp + 1.05, z0 + 1.0], [x1 - 1.0, z1 - 0.7]]) { k.prisma(B, px2, pz2, 0.24, 0, 0.4, '#e8e2d0', 8); bx(0.1, 1.5, 0.1, '#8a6a3a', px2, 0.4, pz2); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) bx(dx ? 0.7 : 0.2, 0.06, dz ? 0.7 : 0.2, '#3f8a3a', px2 + dx * 0.38, 1.86, pz2 + dz * 0.38); bx(0.24, 0.14, 0.24, '#4f9a3f', px2, 1.9, pz2); B.bloq(px2, pz2, 0.5, 0.5); }
         k.luz(B, 0xfff0d8, 0.5, 12, xq + 3.0, 2.4, 0); k.luz(B, 0xfff4e0, 0.4, 9, qx, 2.4, 0); k.luz(B, 0xfff0d8, 0.3, 7, sc, 2.4, 0.5); parXZ = [xq + 1.9, z0 + 1.3]; gatoXZ = [xq + 0.45, z0 + 3.9];
@@ -2825,7 +2825,7 @@
       const s = S(); if (!s || !s.dados) return; M.t += dt;
       // (8.0.45, pedido do Herick: "meu bonequinho fica eternamente parado no centro do mapa; ele deveria aparecer onde estivermos") no mapa aberto
       //   (sem cena de viagem montada), o boneco fica de pé na rua ao lado da quadra onde ele está (mt().onde), de frente para a câmera (na esquina o quadradinho de outro lugar tapava)
-      if (M.mapa && !M.set && s.dentro && s.dentro.nome === 'mtMapa' && s.jog && s.jog.m) {
+      if (M.mapa && !M.set && M.hud && s.dentro && s.dentro.nome === 'mtMapa' && s.jog && s.jog.m) {   // (8.0.53, bug do Herick: "as poses de pesca sumiram") só com o HUD do mapa na tela: a marina (pescamar.js) e as outras cenas montadas em cima do mapa desmontam o HUD, e antes este bloco zerava o poseFn do jogador a cada quadro (a vara e o peixe na mão sumiam)
         const J = s.jog, k = mt().onde || 'casa', p = M.mapa.pontos.find((q) => q.k === k) || M.mapa.pontos.find((q) => q.k === 'casa');
         if (p) { const e = p.solto ? 0.9 : 3.25; J.x = p.x + e; J.z = p.z + (p.solto ? e : 1.3); J.y = 0; J.yaw = J.yawAlvo = -Math.PI / 4; J.sentado = false; J.andando = false; J.correndo = false; J.rota = null; J.poseFn = null; J.m.raiz.visible = true; if (J.blob) J.blob.visible = true;
           if (!M.bonecoEsc) { M.bonecoEsc = J.m.raiz.scale.x || 1; } const dc = Math.hypot(CAM_MAPA.px - J.x, CAM_MAPA.py, CAM_MAPA.pz - J.z); J.m.raiz.scale.setScalar(M.bonecoEsc * Math.max(0.6, Math.min(2.2, 1.35 * dc / 43))); }   // o tamanho acompanha a distância da câmera (longe ele sumia entre os prédios; perto ficava gigante): na tela ele tem sempre a mesma altura; o tamanho de antes volta logo abaixo

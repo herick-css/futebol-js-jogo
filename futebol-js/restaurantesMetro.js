@@ -26,6 +26,8 @@
    - DESEMPENHO: os corpos dos clientes são montados no entrou (com a tela preta) e reaproveitados (L.pool); sentado e entre uma garfada e
      outra o boneco congela (tipo 'senta' sem poseFn); um material por (prato, estado), texturas descartadas no saiu; 2 luzes por casa.
    - Salva em metro.rests = { visitas: { bra, jap, ita }, senha } e o efeito em espectros.buff.
+   - (8.0.53, pedido do Herick) STELLA D’ORO: a ENTRADA (púlpito, portão e tapete vermelho) foi para o oeste, longe da SAÍDA (pl.entra:
+     quem chega nasce ali). Os garçons esperam 1,6 s depois de uma tarefa antes de voltar ao aparador e, voltando, não pegam mesa de trás.
    ===================================================================== */
 (function () {
   'use strict';
@@ -435,14 +437,14 @@
       const trecho = (a, b) => { if (b - a < 0.3) return; const n = Math.max(1, Math.round((b - a) / 1.5)), w = (b - a) / n; for (let i = 0; i <= n; i++) poste(a + i * w); for (let i = 0; i < n; i++) corda(null, a + i * w + 0.05, a + (i + 1) * w - 0.05); bq((a + b) / 2, z, b - a, 0.14); };
       let saida = null;
       if (s0 != null) {
-        trecho(x0, s0); trecho(s1, xp0 - 0.02); const VD = '#2a7a4a';
+        if (s0 > xp1) { trecho(x0, xp0 - 0.02); trecho(g1, s0); } else { trecho(x0, s0); trecho(s1, xp0 - 0.02); } const VD = '#2a7a4a';   // (8.0.53) a saída pode ficar do lado de cá ou de lá do portão
         for (const x of [s0, s1]) { bx(0.3, 0.03, 0.3, OUe, x, 0, z); bx(0.09, 1.62, 0.09, OUc, x, 0.03, z); bx(0.14, 0.08, 0.14, OUc, x, 1.65, z); bq(x, z, 0.3, 0.3); }   // os pedestais altos da saída
         bx(s1 - s0, 0.06, 0.06, OUc, (s0 + s1) / 2, 1.66, z);
         Lb.dc({ x: (s0 + s1) / 2, y: 1.2, z: z + 0.04, w: s1 - s0 - 0.14, h: 0.44, ry: 0, ppm: 50, d: (g, W, Hh) => { pxl(g, VD, 0, 0, W, Hh); pxl(g, '#f4f0e6', 0, 0, W, 2); pxl(g, '#f4f0e6', 0, Hh - 2, W, 2); Lb.k.texto(g, T(TX.saida), W / 2, Hh / 2 + 1, Math.round(Hh * 0.72), '#f4f0e6'); } });
         Lb.dc({ x: (s0 + s1) / 2, y: 0.011, z: (z - 1.0 + Lb.z1) / 2, w: s1 - s0 - 0.2, h: Lb.z1 - z + 1.0, ry: 0, plano: 'h', ppm: 10, d: (g, W, Hh) => { pxl(g, '#24563a', 0, 0, W, Hh); pxl(g, '#c9a43a', 1, 0, 1, Hh); pxl(g, '#c9a43a', W - 2, 0, 1, Hh); } });   // a passadeira verde até a porta
         saida = { x: (s0 + s1) / 2, z };
       } else trecho(x0, xp0 - 0.02);
-      trecho(g1, x1); poste(g0); bq(g0, z, 0.14, 0.14);
+      trecho(s0 != null && s0 > xp1 ? s1 : g1, x1); poste(g0); bq(g0, z, 0.14, 0.14);
       const Gf = new A.Geo(); corda(Gf, g0 + 0.05, g1 - 0.05); const fechado = Gf.malha(A.MAT); B.grupo.add(fechado);
       const Ga = new A.Geo(); Ga.box(0.05, 0.62, 0.05, VR, g0 + 0.06, 0.24, z + 0.04); Ga.box(0.07, 0.07, 0.07, OUc, g0 + 0.06, 0.18, z + 0.04); const aberto = Ga.malha(A.MAT); aberto.visible = false; B.grupo.add(aberto);
       return { fechado, aberto, x: (g0 + g1) / 2, z, aberta: false, saida };
@@ -499,7 +501,7 @@
       const Lb = ferr.abrir(A, 'mtRest', { W: 30, D: 19, H: 3.8, dist: 13.2, baixo: VN, alto: CR, friso: OU, piso: (nt) => C.PISO.lajota(nt('#e8dcc4'), nt('#b8a888')), cortes: [['NE', 1.6, 1.4], ['NO', 1.6, 1.4]] });
       const { k, B, bx, bq, dc, nt, letreiro } = Lb, F = ferramentas(Lb);
       // ---- o tapete do corredor central
-      dc({ x: 0, y: 0.012, z: 0.6, w: 2.6, h: 16.4, ry: 0, plano: 'h', ppm: 10, d: (g, w, h) => { pxl(g, nt(VN), 0, 0, w, h); pxl(g, nt(OU), 1, 1, w - 2, 1); pxl(g, nt(OU), 1, h - 2, w - 2, 1); pxl(g, nt(OU), 1, 1, 1, h - 2); pxl(g, nt(OU), w - 2, 1, 1, h - 2); for (let y = 8; y < h - 6; y += 12) { pxl(g, nt(OU), w / 2 - 2, y, 4, 1); pxl(g, nt(OU), w / 2 - 1, y - 1, 2, 3); } } });
+      dc({ x: 0, y: 0.012, z: -0.1, w: 2.6, h: 15.0, ry: 0, plano: 'h', ppm: 10, d: (g, w, h) => { pxl(g, nt(VN), 0, 0, w, h); pxl(g, nt(OU), 1, 1, w - 2, 1); pxl(g, nt(OU), 1, h - 2, w - 2, 1); pxl(g, nt(OU), 1, 1, 1, h - 2); pxl(g, nt(OU), w - 2, 1, 1, h - 2); for (let y = 8; y < h - 6; y += 12) { pxl(g, nt(OU), w / 2 - 2, y, 4, 1); pxl(g, nt(OU), w / 2 - 1, y - 1, 2, 3); } } });   // (8.0.53) o tapete do corredor para no cordão: a porta do meio agora é só da saída
       // ---- a adega (noroeste): a parede de vinhos (as garrafas são um desenho só), o barril, a mesa alta de degustação e a placa
       bx(6.6, 2.7, 0.5, MD, -7.0, 0, -9.2); bq(-7.0, -9.2, 6.62, 0.52);
       dc({ x: -7.0, y: 1.4, z: -8.94, w: 6.4, h: 2.5, ry: 0, ppm: 16, d: (g, w, h) => { pxl(g, '#2a1a12', 0, 0, w, h); for (let y = 0; y < h; y += 7) { pxl(g, '#5a3a22', 0, y + 6, w, 1); for (let x = 1; x < w - 3; x += 5) { pxl(g, [VD, '#3a1420', '#16281f', '#4a1a2a'][((x / 5) + (y / 7)) & 3], x, y + 1, 3, 5); if (((x / 5) * 7 + (y / 7) * 3) % 5 < 1) pxl(g, OU, x, y + 3, 3, 1); } } } });
@@ -529,14 +531,19 @@
       // ---- o aparador de apoio (leste): de onde saem os pratos da mesa do jogador
       bx(0.5, 0.92, 1.4, MD, 14.6, 0, 3.8); bx(0.56, 0.05, 1.46, '#d8d0c0', 14.6, 0.92, 3.8); for (let i = 0; i < 2; i++) { bx(0.34, 0.02, 0.34, '#f8f6f0', 14.55, 0.97, 3.42 + i * 0.76); k.prisma(B, 14.55, 3.42 + i * 0.76, 0.14, 0.99, 1.12, '#c9ced4', 8); } bq(14.6, 3.8, 0.56, 1.46);
       // ---- a entrada: o púlpito do maître (a espera fica ao lado, fora da porta) e as topiárias nos cantos e longe do púlpito
-      bx(0.6, 1.05, 0.44, MD, 2.8, 0, 7.6); bx(0.68, 0.05, 0.5, OU, 2.8, 1.05, 7.6); bq(2.8, 7.6, 0.68, 0.5);
-      const portao = cordao(A, Lb, 7.6, 2.46, 3.14, -2.2, -0.4);
-      for (const x of [-5.6, 11.0, -9.6, 14.2]) { k.prisma(B, x, 8.95, 0.22, 0, 0.44, OU, 8); bx(0.5, 0.5, 0.5, '#2a5a2a', x, 0.5, 8.95); bx(0.34, 0.34, 0.34, '#3a7a3a', x, 1.0, 8.95); bq(x, 8.95, 0.5, 0.5); }
+      // (8.0.53, pedido do Herick: "a entrada está no mesmo lugar que a saída") o púlpito e o portão de quem chega foram para o oeste
+      //   (x = -6,4), longe do vão da SAÍDA (-2,2 a -0,4): quem chega entra pela porta da esquerda e segue o tapete vermelho; quem sai vai pela
+      //   passadeira verde até a porta do meio. Antes as duas filas se cruzavam na mesma porta.
+      const PX = -6.4;
+      bx(0.6, 1.05, 0.44, MD, PX, 0, 7.6); bx(0.68, 0.05, 0.5, OU, PX, 1.05, 7.6); bq(PX, 7.6, 0.68, 0.5);
+      const portao = cordao(A, Lb, 7.6, PX - 0.34, PX + 0.34, -2.2, -0.4);
+      dc({ x: portao.x, y: 0.011, z: (7.6 - 0.2 + Lb.z1) / 2, w: 1.1, h: Lb.z1 - 7.6 + 0.2, ry: 0, plano: 'h', ppm: 10, d: (g, w, h) => { pxl(g, nt(VN), 0, 0, w, h); pxl(g, nt(OU), 1, 0, 1, h); pxl(g, nt(OU), w - 2, 0, 1, h); } });   // o tapete vermelho da entrada, da porta até o portão
+      for (const x of [5.6, 11.0, -10.2, 14.2]) { k.prisma(B, x, 8.95, 0.22, 0, 0.44, OU, 8); bx(0.5, 0.5, 0.5, '#2a5a2a', x, 0.5, 8.95); bx(0.34, 0.34, 0.34, '#3a7a3a', x, 1.0, 8.95); bq(x, 8.95, 0.5, 0.5); }
       // ---- quem trabalha: o maître na entrada e o pianista (os garçons andam: entrou())
-      B.npc({ id: 'mtAt', seed: 631, fem: false, x: 2.8, z: 7.0, yaw: SUL, cores: [PR, PR, '#f4f4f0', PR], nome: T(TX.nMaitre), voz: 1, txt: TX.aMesa, fn: () => pedirMesa(), ax: 2.8, az: 8.4 });
+      B.npc({ id: 'mtAt', seed: 631, fem: false, x: PX, z: 7.0, yaw: SUL, cores: [PR, PR, '#f4f4f0', PR], nome: T(TX.nMaitre), voz: 1, txt: TX.aMesa, fn: () => pedirMesa(), ax: PX, az: 8.4 });
       B.npc({ id: 'rtPiano', seed: 632, fem: true, x: 11.0, z: -6.15, senta: 0.6, yaw: NORTE, cores: [PR, PR, OU, PR], nome: T(TX.nPiano), voz: 0 });
       k.luz(B, 0xffe2b0, 0.48, 26, -6.5, 3.3, 0.5); k.luz(B, 0xffe2b0, 0.44, 26, 6.5, 3.3, 1.5);
-      B.R.mtRestN = { v: 'ita', tipo: 'mesa', portao, mesas: F.mesas, bar: [], porta: { x: 0, z: 8.8 }, anf: { x: 2.8, z: 7.0 }, esperaAnf: [[4.4, 7.9], [5.3, 8.4]], passe: { x: 0, z: -8.2 }, apoio: { x: 13.9, z: 3.8, yaw: LESTE },
+      B.R.mtRestN = { v: 'ita', tipo: 'mesa', portao, mesas: F.mesas, bar: [], porta: { x: 0, z: 8.8 }, entra: { x: portao.x, z: 8.8 }, anf: { x: PX, z: 7.0 }, esperaAnf: [[PX - 1.6, 7.9], [PX - 2.5, 8.4]], passe: { x: 0, z: -8.2 }, apoio: { x: 13.9, z: 3.8, yaw: LESTE },
         bases: [{ x: -2.4, z: -7.0, yaw: SUL }, { x: 2.4, z: -7.0, yaw: SUL }], coresG: ['#f4f4f0', PR, PR, PR] };
       return C.pronto(B);
     }
@@ -829,7 +836,7 @@
         if (cs[1]) { cs[1].passos = [['ate', () => m.acabou || m.uso !== cs], ['f', () => { if (cs[1].A.sentado) levantarA(cs[1].A, cs[1].lug); }]].concat(sairPassos()); cs[1].pi = 0; }
         return true;
       }
-      cs.forEach((c, i) => { c.A.x = pl.porta.x + (i ? 0.45 : -0.1) + rnd(-0.1, 0.1); c.A.z = pl.porta.z + i * 0.25; c.A.yaw = c.A.yawAlvo = NORTE; c.A.sentado = false; c.passos = m.bar ? planoBar(c, m) : pl.tipo === 'balcao' ? planoBalcao(c, m, i === 0) : planoMesa(c, m, i === 0, i); c.pi = 0; });
+      cs.forEach((c, i) => { const pe = pl.entra || pl.porta; c.A.x = pe.x + (i ? 0.45 : -0.1) + rnd(-0.1, 0.1); c.A.z = pe.z + i * 0.25;   /* (8.0.53) quem chega entra pela porta da entrada (a Stella tem as duas separadas) */ c.A.yaw = c.A.yawAlvo = NORTE; c.A.sentado = false; c.passos = m.bar ? planoBar(c, m) : pl.tipo === 'balcao' ? planoBalcao(c, m, i === 0) : planoMesa(c, m, i === 0, i); c.pi = 0; });
       return true;
     }
 
@@ -851,9 +858,10 @@
       }
       if (!g.cena && (parado || g.volta)) {
         g.ocioso = true; if (parado) { g.volta = false; g.tarefa = null; }
-        const tk = L.jogQuer ? null : L.tarefas.shift();
-        if (tk) { g.ocioso = false; g.volta = false; planoTarefa(g, tk); }
-        else if (parado && Math.hypot(g.A.x - g.base.x, g.A.z - g.base.z) > 0.25) { g.volta = true; g.rota = null; g.passos = [['ir', g.base.x, g.base.z], ['f', () => { g.A.yawAlvo = g.base.yaw; }]]; g.pi = 0; }
+        const t0 = L.tarefas[0], m0 = t0 && t0.m && t0.m.gp, atras = g.volta && !parado && m0 && ((m0.x - g.A.x) * (g.base.x - g.A.x) + (m0.z - g.A.z) * (g.base.z - g.A.z)) < 0 && Math.hypot(g.A.x - g.base.x, g.A.z - g.base.z) > 1.2;   // (8.0.53) voltando para o aparador, só pega mesa que está no caminho (a de trás fica para quem está livre, ou para quando ele chegar)
+        const tk = L.jogQuer || atras ? null : L.tarefas.shift();
+        if (tk) { g.ocioso = false; g.volta = false; g.tOcio = 0; planoTarefa(g, tk); }
+        else if (parado && Math.hypot(g.A.x - g.base.x, g.A.z - g.base.z) > 0.25) { g.tOcio = (g.tOcio || 0) + dt; if (g.tOcio > 1.6) { g.tOcio = 0; g.volta = true; g.rota = null; g.passos = [['ir', g.base.x, g.base.z], ['f', () => { g.A.yawAlvo = g.base.yaw; }]]; g.pi = 0; } }   // (8.0.53, bug do Herick: "os garçons passam do lugar e voltam") terminou a tarefa: espera 1,6 s ali antes de voltar ao aparador; a próxima mesa que chamar nesse meio tempo ele atende dali (antes já saía andando para o fundo e dava meia-volta no meio do salão)
       }
       tickAg(g, dt);
     }

@@ -360,6 +360,7 @@
         const comp = T(R.nome) + (J.fase && J.fase !== 'grupos' ? ' · ' + T(s.FASES[J.fase]) : J.grupo ? ' · ' + Tf('Grupo {0}', J.grupo) : '');
         let est = ''; try { const m = window.EstadiosA; est = m ? m.nome(s.estadioJogo(W, J)) : ''; } catch (e) { est = ''; }
         const i = await C.card({ tit: t(TX.jogoTit, comp), txt: t(TX.jogoTxt, C.hh(J.h), nm(kc), nm(kf), est || T(TX.tit)), ops: [{ t: T(TX.jogar), sub: T(TX.jogarSub), pri: true }, { t: T(TX.simular), sub: T(TX.simularSub) }] });
+        if (i === 0) { try { await C.fechar(); } catch (e) { /* já fechado */ } }   // (8.0.53, bug do Herick: o amistoso começava com o mapa, os pontos e os botões da cidade por cima do campo) fecha o mapa antes, como o jogo do clube (diaDeJogo)
         const res = await s.jogar(W, J, i === 0);
         if (i === 0) { try { if (!M.mapa && !api.S().dentro) await C.abrirMapa(); } catch (e) { /* nada */ } try { await api.preto(false, 400); } catch (e) { /* nada */ } }   // (voltou da partida: o mapa e a tela de volta antes do placar)
         const nota = res && res.nota != null ? String((+res.nota).toFixed(1)).replace('.', ',') : '-';

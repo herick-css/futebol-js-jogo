@@ -3226,7 +3226,7 @@
       let montagens = 0;
       const montarJogo = (kits) => {
         if (montagens++ && esp0) try { Espectros._gravar(JSON.parse(esp0)); } catch (e) { /* nada */ }
-        const cfg = cfgJogo(v, jn, { duracao }); cfg.kits = kits;
+        const cfg = cfgJogo(v, jn, { duracao }); cfg.kits = kits; if (montagens > 1) cfg.mesmoEstadio = true;   // (8.0.53) a remontagem (trocou o uniforme) não refaz o estádio
         if (!esc.titular) cfg.competicao.nome = cfg.competicao.nome + ' · ' + Tf('você entra aos {0}\'', esc.entra);
         let solta = null; const H = { cfg, kits, antes: null, liberado: new Promise((ok) => { solta = ok; }) }; H.solta = () => solta();
         H.p = Historia.partida({ cfg, inicio, aviso: '',
@@ -3256,7 +3256,7 @@
           if (!H || String(H.kits) !== String(E.kits)) { if (H) try { Historia.abortar(); } catch (e) { /* nada */ } H = montarJogo(E.kits); }
           await E.fechar(); H.solta(); r = await H.p;
         } else {
-          let B = null;
+          let B = null; M.bancoMontado = false;   // (8.0.53) a primeira montagem do banco deste jogo monta o estádio inteiro
           const E = await telaEnfrentamento(v, jn, esc, (kits) => { if (B) desmontarBanco(B); B = prepararBanco(v, jn, kits); });
           if (!B || String(B.kits) !== String(E.kits)) { if (B) desmontarBanco(B); B = prepararBanco(v, jn, E.kits); }
           await E.fechar();
@@ -3441,6 +3441,10 @@
         el.querySelector('[data-ir]').onclick = async () => { el.querySelector('[data-ir]').disabled = true; await api.preto(true, 250); el.remove(); ok(); };   // (8.0.32) era 400 ms
       });
     }
+    // (8.0.53, pedido do Herick: "para passar de uma tela para outra tá demorando, e fica travado numa tela que eu não consigo interagir")
+    //   Enquanto a partida é montada, o botão diz PREPARANDO A PARTIDA com uma faixa andando; tocou antes de terminar: aparece
+    //   "Entrando em campo, só um instante" e os uniformes travam. A troca de uniforme não refaz mais o estádio (só a torcida), e os
+    //   shaders são preparados por trás desta tela (renderer.compile), para o primeiro quadro da abertura não travar.
     // ---- (8.0.17) A TELA DE ENFRENTAMENTO (pedido do Herick): um jogador de cada time se encarando, como na partida livre, e os dois
     //   uniformes de cada time para escolher (os times podiam entrar com camisas iguais). preparar(kits) monta a partida (ou o banco)
     //   por trás desta tela, uns instantes depois dela aparecer; o botão só fecha quando já está tudo montado.
@@ -3460,7 +3464,7 @@
 .sbKitsL .k{display:flex;gap:6px}.sbKitsL .k.b{justify-content:flex-end}
 .sbKit{min-width:48px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#241b12;border:2px solid #4a3622;color:#f4efe2;cursor:pointer;padding:3px}
 .sbKit.on{border-color:#f2c230;background:#3a2c14}.sbKit small{font-size:9px}.sbKit:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.sbBtn[aria-busy="true"]{opacity:.75}
+.sbBtn[aria-busy="true"]{opacity:1}.sbBtn[data-ir]{position:relative;overflow:hidden}.sbBtn[data-ir] .bz{display:none}.sbBtn[data-ir][aria-busy="true"] .lb{display:none}.sbBtn[data-ir][aria-busy="true"] .bz{display:inline}.sbBtn[data-ir][aria-busy="true"]{background:#5a4a1c;color:#f4f4ec;cursor:progress}.sbBtn[data-ir][aria-busy="true"]::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:40%;background:#f2c230;animation:sbCarrega 1.1s linear infinite;will-change:transform}@keyframes sbCarrega{from{transform:translateX(-100%)}to{transform:translateX(250%)}}.sbEnf .sbAvisoCar{flex:none;text-align:center;font-size:11px;color:#d8dee6;min-height:14px;margin-top:4px}@media (prefers-reduced-motion:reduce){.sbBtn[data-ir][aria-busy="true"]::after{animation:none;width:100%}}
 @media (max-height:420px){.sbPalco{height:clamp(120px,40vh,190px)}.sbPalco .ld img{width:30px;height:30px}.sbKit{min-width:44px;min-height:44px}}
 `;
       document.head.appendChild(st);
@@ -3479,7 +3483,7 @@
       el.innerHTML = '<div class="sbCaixa"><div class="sbComp">' + escH(nomeComp(T0, v)) + ' · ' + escH(T(DIAS[semanaDe(v.dia)])) + ' ' + escH(fmt(v.h)) + '</div>'
         + '<div class="sbPalco"><canvas></canvas>' + ld(jn.c, T('CASA'), 'a') + ld(jn.f, T('FORA'), 'b') + '<div class="xx">' + escH(TIME_DE[jn.c].sigla + '  X  ' + TIME_DE[jn.f].sigla) + '</div></div>'
         + (Lt ? '<div class="sbKitsL"><div class="k a">' + kitsHtml(jn.c) + '</div><span>' + escH(T('Uniformes')) + '</span><div class="k b">' + kitsHtml(jn.f) + '</div></div>' : '')
-        + '<div class="sbBtns"><button type="button" class="sbBtn" data-ir="1" aria-busy="true">' + escH(esc.titular ? T('Jogar') : T('Ir para o banco')) + '</button></div></div>';
+        + '<div class="sbBtns"><button type="button" class="sbBtn" data-ir="1" aria-busy="true"><span class="lb">' + escH(esc.titular ? T('Jogar') : T('Ir para o banco')) + '</span><span class="bz">' + escH(T('Preparando a partida')) + '</span></button></div><div class="sbAvisoCar" aria-live="polite"></div></div>';   /* (8.0.53) enquanto monta, o botão diz que está preparando, com a faixa andando (a animação é do navegador: continua mesmo com o jogo ocupado) */
       (document.getElementById('raizJogo') || document.body).appendChild(el);
       const voce = { nome: nomeJ(), numero: numJ(), aparencia: Object.assign({}, api.aparenciaNaPartida(), { nomeCamisa: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || '' }) };
       const mPalco = () => ({ a: nosso, b: adv, casa, S: null, cfg: { pos: posJ() }, voce, uni: { a: (unis(nosso) || [])[kits[nosso]] || null, b: (unis(adv) || [])[kits[adv]] || null } });
@@ -3490,15 +3494,17 @@
       try { if (typeof pausarRender === 'function') pausarRender(true); } catch (e) { /* nada */ }   // (8.0.17, revisão de desempenho) a tela é opaca: o estádio atrás dela não precisa ser desenhado
       // a montagem por trás: depois que a tela já pintou e o palco começou a se mexer
       let montado = null, montando = false;
-      const montar = async () => { montando = true; await esperarPintar(); await api.esperar(350); try { preparar(arr()); montado = String(arr()); } catch (e) { console.error('[Brasileirão] montar a partida:', e); montado = 'erro'; } montando = false; const b = el.querySelector('[data-ir]'); if (b) b.setAttribute('aria-busy', 'false'); };
+      const aquecer = () => { try { if (typeof renderer !== 'undefined' && renderer.compile && typeof scene !== 'undefined' && typeof camera !== 'undefined') renderer.compile(scene, camera); } catch (e) { /* nada */ } };   // (8.0.53) os shaders do estádio e dos jogadores são preparados AQUI, por trás da tela (antes travava o primeiro quadro da abertura)
+      const montar = async () => { montando = true; await esperarPintar(); await api.esperar(350); try { preparar(arr()); montado = String(arr()); aquecer(); } catch (e) { console.error('[Brasileirão] montar a partida:', e); montado = 'erro'; } montando = false; const b = el.querySelector('[data-ir]'); if (b) b.setAttribute('aria-busy', 'false'); };
       let pM = montar(), tKit = null;
       // (8.0.32) trocou o uniforme: a partida é montada de novo LOGO (0,9 s depois do último toque), por trás desta tela; antes era só no
       //   "Jogar", e o jogador esperava a montagem inteira depois de escolher
-      const remontar = async () => { if (String(arr()) === montado) return; montando = true; const b0 = el.querySelector('[data-ir]'); if (b0) b0.setAttribute('aria-busy', 'true'); await esperarPintar(); try { preparar(arr()); montado = String(arr()); } catch (e) { console.error('[Brasileirão] montar a partida:', e); montado = 'erro'; } montando = false; if (b0) b0.setAttribute('aria-busy', 'false'); };
+      const remontar = async () => { if (String(arr()) === montado) return; montando = true; const b0 = el.querySelector('[data-ir]'); if (b0) b0.setAttribute('aria-busy', 'true'); await esperarPintar(); try { preparar(arr()); montado = String(arr()); aquecer(); } catch (e) { console.error('[Brasileirão] montar a partida:', e); montado = 'erro'; } montando = false; if (b0) b0.setAttribute('aria-busy', 'false'); };
       const pedirRemontar = () => { clearTimeout(tKit); tKit = setTimeout(() => { pM = pM.then(remontar); }, 900); };
       for (const b of el.querySelectorAll('[data-kit]')) b.onclick = () => { const [k, n] = b.dataset.kit.split(':'); kits[k] = Number(n); for (const x of el.querySelectorAll('[data-kit]')) { const [k2, n2] = x.dataset.kit.split(':'); const on = kits[k2] === Number(n2); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); } abrirPalco(); pedirRemontar(); };
       await new Promise((ok) => { const b = el.querySelector('[data-ir]'); b.onclick = () => { b.disabled = true; ok(); }; });
-      clearTimeout(tKit); if (montado !== 'erro' && montado !== null && String(arr()) !== montado) pM = pM.then(remontar);   // (8.0.32) tocou no Jogar logo depois de trocar
+      clearTimeout(tKit); if (montado !== 'erro' && montado !== null && String(arr()) !== montado) pM = pM.then(remontar);
+      { const b = el.querySelector('[data-ir]'), av = el.querySelector('.sbAvisoCar'); if (montando || (montado !== 'erro' && String(arr()) !== montado)) { if (b) b.setAttribute('aria-busy', 'true'); if (av) av.textContent = T('Entrando em campo, só um instante'); for (const x of el.querySelectorAll('[data-kit]')) x.disabled = true; await esperarPintar(); } }   // (8.0.53) tocou antes de terminar: fica claro que está carregando (e os uniformes travam, para não remontar de novo)   // (8.0.32) tocou no Jogar logo depois de trocar
       await pM;
       return { kits: arr(), fechar: async () => { try { await api.preto(true, 250); } finally { soltar(); try { if (palco) palco.parar(); } catch (e) { /* nada */ } el.remove(); } } };   // (8.0.32) o preto era 400 ms
     }
@@ -3506,7 +3512,7 @@
     //   LANCES narrados (ataque, chute de longe, escanteio, falta, pênalti, cartão) com as reações do banco: tenso no ataque, as mãos na
     //   cabeça no quase, de pé comemorando o gol, cabeça baixa no gol sofrido, reclamando do cartão. Entre os lances o jogo acelera.
     function prepararBanco(v, jn, kits) {                               // por trás da tela de enfrentamento (a parte pesada)
-      const cfg = cfgJogo(v, jn, { duracao: DUR_JOGO }); cfg.kits = kits;
+      const cfg = cfgJogo(v, jn, { duracao: DUR_JOGO }); cfg.kits = kits; if (M.bancoMontado) cfg.mesmoEstadio = true; M.bancoMontado = true;   // (8.0.53) idem no banco
       montarPartida(cfg); kickoff(0); G.state = 'menu'; snapCamera();
       let eu = null;
       try {
@@ -4219,6 +4225,7 @@
     function tvDiasLivres() {
       const T0 = temp(), d = dados().dia | 0, jogos = new Set();
       if (T0) for (const v of T0.vagas) if (!v.feito && (v.comp !== 'liga' || jogoNosso(T0, v))) jogos.add(v.dia);   // (as vagas de copa ainda sem sorteio contam como jogo)
+      try { if (SELg && SELg.diasDeJogo) for (const ds of SELg.diasDeJogo()) jogos.add(ds); } catch (e) { /* sem seleção */ }   // (8.0.53) os jogos da seleção também tiram o dia do programa de TV
       const out = []; for (let k = 1; k <= 6 && out.length < 3; k++) if (!jogos.has(d + k) && !jogos.has(d + k + 1)) out.push(d + k);
       return out;
     }

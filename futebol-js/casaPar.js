@@ -21,6 +21,8 @@
    jogador bloqueia o caminho, no máximo a cada 0,6 s).
    - (8.0.50) Para as cenas do casaVida.js: disponivel(), prender(on) (a rotina para e ela/ele fica parado na cena), deitar(), trocarAtor(A)
      (a roupa nova do guarda-roupa) e nav() (a grade de navegação, usada para andar e para achar o lugar da câmera).
+   - (8.0.53) As falas soltas em casa: a distância para falar acompanha o tamanho da casa (na mini mansão ela não falava nunca).
+     grao.pausar(on, x, z, r): numa cena do casaVida.js o Grão para e, se estiver perto, vai dormir na caminha (sai do sofá).
    ===================================================================== */
 (function () {
   'use strict';
@@ -176,10 +178,11 @@
     function falasCasa(dt, J) {
       const A = P.A; if (!A || P.fora || P.saindo || !P.par) return;
       const perto = Math.hypot(J.x - A.x, J.z - A.z), painel = C.painel ? C.painel() : false;
+      const Lm = (S().dentro && S().dentro.lim) || null, diag = Lm ? Math.hypot(Lm.x1 - Lm.x0, Lm.z1 - Lm.z0) : 0, lSaud = Math.max(9, diag * 0.7), lPapo = Math.max(6, diag * 0.5);   // (8.0.53, bug do Herick: "na mini mansão ela nunca fala") a distância para falar acompanha o tamanho da casa: na mini mansão (18 m) ela quase nunca ficava a menos de 6 m
       if (A.deitado) { P.tSaud = 0; const d = C.dd(), noite = (d.hora || 0) < 12 ? (d.dia | 0) - 1 : d.dia | 0; if (FL.sonoDia !== noite && perto < 2.6 && !painel && P.livreT > 2) { FL.sonoDia = noite; dizer(falaDe('sono')); } return; }   // (uma vez por noite: depois da meia-noite ainda é a mesma noite)
       if (P.tSaud > 0 && P.tEnt > 8) P.tSaud = 0;   // (a recepção é da entrada: depois de dormir ou de ela voltar com ele dormindo, não sai "você chegou")
-      if (P.tSaud > 0 && (P.tSaud -= dt) <= 0) { if (painel || perto > 9) P.tSaud = 1.2; else { FL.ultSaud = minDia(); saudar(); } }
-      if (P.tPapo > 0 && (P.tPapo -= dt) <= 0) { if (painel || perto > 6) P.tPapo = 5; else { P.tPapo = 50 + Math.random() * 30; puxarAssunto(); } }
+      if (P.tSaud > 0 && (P.tSaud -= dt) <= 0) { if (painel || perto > lSaud) P.tSaud = 1.2; else { FL.ultSaud = minDia(); saudar(); } }
+      if (P.tPapo > 0 && (P.tPapo -= dt) <= 0) { if (painel || perto > lPapo) P.tPapo = 5; else { P.tPapo = 50 + Math.random() * 30; puxarAssunto(); } }
     }
     function sumir() { P.tSaud = 0; const A = P.A; largar(A); P.rota = null; P.alvo = null; P.canto = ''; P.saindo = false; P.fora = true; try { api.sumirV(A); } catch (e) { A.x = 0; A.z = -500; } }
     function voltar(daPorta) {
@@ -408,7 +411,14 @@
         return true;
       } finally { J.gesto = null; if (agachou) J.sentado = false; GR.ocup = false; }
     }
-    const grao = { entrar: graoEntrar, sair: graoSair, tick: graoTick, carinho: graoCarinho, ocupado: () => GR.ocup, _GR: GR };
+    // (8.0.53, bug do Herick: "no sofá, os personagens e o Grão entram um dentro do outro") numa cena da casa (casaVida.js) o gato para
+    //   e, se estiver perto de onde a cena acontece, vai dormir na caminha (sai do sofá: o lugar volta a ficar livre)
+    function graoPausar(on, x, z, r) {
+      const G = GR.G; if (!G || !GR.R) return; if (!on) { if (GR.pausa) { GR.pausa = false; GR.ocup = false; GR.pl = []; } return; }
+      if (GR.ocup && !GR.pausa) return; GR.pausa = true; GR.ocup = true; G.rota = null; G.pulo = null;
+      if (x != null && Math.hypot(G.x - x, G.z - z) < (r || 2.5)) { soltarSofa(); const cm = GR.R.mtGato; if (cm) { G.x = cm.x; G.z = cm.z; G.y = 0.07; G.sombraY = 0.06; G.estado = 'dorme'; } else { const q = livre(x + 3, z) || { x: x + 3, z }; G.x = q.x; G.z = q.z; G.y = 0; G.sombraY = 0; G.estado = 'dorme'; } }
+    }
+    const grao = { entrar: graoEntrar, sair: graoSair, tick: graoTick, carinho: graoCarinho, ocupado: () => GR.ocup, pausar: graoPausar, _GR: GR };
     return { entrar, sair, tick, ausente, folga, trabalho: trabDe, voltou, grao, disponivel, prender, deitar, trocarAtor, largar: () => { if (P.A) largar(P.A); }, cobertor, dizer, ator: () => P.A, par: () => P.par, nav: () => P.nav, _P: P, _ausencia: ausencia };
   }
 

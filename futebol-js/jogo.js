@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.52';
+const VERSAO_JOGO = '8.0.53';
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
 //   está do lado de fora (reservas, bandeirinhas, 4º árbitro) tem corpo e cambaleia no esbarrão (colisaoGenteDeFora, balancoDeFora);
@@ -8754,13 +8754,13 @@ function planoDePasse(from, to, style) {
     if ((blocked && d > 10) || d > 28 || (d > 16 && Math.random() < 0.2)) style = 'lob';
   }
   // Rasteiro: chega no companheiro ainda com força (5 a 8 m/s), sem passar dele.
-  let speed = clamp(velRasteira(d, clamp(4 + d * 0.12, 5, 8)), 7, 26);
+  let speed = clamp(velRasteira(d, clamp(4 + d * 0.12, 5, 8)), 7, 22);   // (8.0.53) o rasteiro longo no máximo 22 m/s (era 26)
   let vy = 0.4, T = null;
   if (style === 'espaco') speed = clamp(velRasteira(d, 4.5), 7, 26);
   if (style === 'lob') {
     // Parábola que cai no ponto do passe: tempo de voo T, subida vy = g·T/2, velocidade com a resistência do ar.
-    T = clamp(0.7 + d * 0.035, 1.0, 1.9);
-    vy = CONFIG.GRAVITY * T / 2; speed = vArrasto(d, T);
+    T = clamp(0.75 + d * 0.042, 1.0, 3.0);   // (8.0.53, bug do Herick: "a bola vai para a outra ponta EXTREMAMENTE rápida") o tempo de voo cresce com a distância (antes parava em 1,9 s: 50 m saíam a mais de 30 m/s)
+    vy = CONFIG.GRAVITY * T / 2; speed = Math.min(vArrasto(d, T), 24);
   }
   if (style === 'throw') {
     // Lateral: a bola sai das mãos (2,15 m) e CAI no peito/pé de quem recebe — antes subia sempre igual e caía curta.
@@ -8777,7 +8777,7 @@ function planoDePasse(from, to, style) {
   if (style === 'pe') { speed = clamp(velRasteira(d, clamp(4 + d * 0.12, 5, 8)), 6, 24); vy = 0.3; }
   if (style === 'cross') { T = clamp(0.95 + d * 0.022, 1.05, 1.75); vy = (0.9 - 0.22 + 0.5 * CONFIG.GRAVITY * T * T) / T; speed = vArrasto(d, T); }
   if (style === 'short') { speed = clamp(velRasteira(d, 3.5), 5, 10); vy = 0.2; }        // toque curto (saída de bola)
-  if (style === 'long') { T = clamp(1.05 + d * 0.021, 1.2, 2.15); vy = CONFIG.GRAVITY * T / 2; speed = vArrasto(d, T); }   // chutão do goleiro: cai em quem vai receber
+  if (style === 'long') { T = clamp(1.2 + d * 0.042, 1.4, 3.6); vy = CONFIG.GRAVITY * T / 2; speed = Math.min(vArrasto(d, T), 25); }   // chutão do goleiro: cai em quem vai receber; (8.0.53) voo de 2,5 a 3,6 s nas bolas longas, no máximo 25 m/s (antes 2,15 s: o chutão de 70 m cruzava o campo a mais de 40 m/s)
   return { tx, tz, dx, dz, d, speed, vy, T, style };
 }
 
@@ -12618,7 +12618,7 @@ function escolherReposicao(p, kind) {
       //   menor) e a bola longa perde valor; no jogo direto/contra-ataque ela continua valendo. Antes saía no chutão até no tiki-taka.
       const mCurto = toque ? 0.08 : 0.25, bLonga = toque ? -2 : direto ? 5 : 4, fLonga = toque ? 0.05 : 0.14;
       if (d >= 4 && d < longa * 1.6) considerar(t, 'chao', (m, open, fwd) => (m > mCurto ? 10 + (toque ? 3 : 0) + Math.min(m, 1.5) * 4 + fwd * 0.05 + Math.min(open, 8) * 0.3 : -12 + m * 4));
-      if (d >= Math.max(10, longa * 0.6)) considerar(t, 'long', (m, open, fwd) => bLonga + fwd * fLonga + clamp(m, -1, 1.2) * 6 + Math.min(open, 8) * 0.35 - (m < 0.15 ? 6 : 0));
+      if (d >= Math.max(10, longa * 0.6) && d <= HALF_L * 1.25) considerar(t, 'long', (m, open, fwd) => bLonga + fwd * fLonga + clamp(m, -1, 1.2) * 6 + Math.min(open, 8) * 0.35 - (m < 0.15 ? 6 : 0));
     }
   }
   if (!best) { const n = nearestOf(teamOf(p).filter((t) => !t.out && t !== p), p).p; best = { alvo: n, estilo: kind === 'lateral' ? (PARTIDA.regras.lateral === 'pe' ? 'pe' : 'throw') : kind === 'escanteio' ? 'cross' : 'long', margem: -1 }; }
@@ -13225,7 +13225,7 @@ function chooseSpin(ox, oy) {
   k.spinChosen = true; k.ox = ox; k.oy = oy;
   const dot = $('spinDot');
   dot.hidden = false; dot.style.left = (50 + ox * 50) + '%'; dot.style.top = (50 + oy * 50) + '%';
-  $('spinInfo').textContent = k.kind === 'shot' && penaltiDoUsuario() && oy >= CAV_OY_MIN_PEN ? T('Cavadinha!') : describeSpin(ox, oy, k.kind === 'shot' && k.cruzar);
+  $('spinInfo').textContent = describeSpin(ox, oy, k.kind === 'shot' && k.cruzar);   // (8.0.53) sem o aviso "Cavadinha!" no pênalti
   setTimeout(() => { if (G.state === 'spin' && G.kick === k) executeUserKick(); }, 380);
 }
 
@@ -13290,8 +13290,12 @@ function lancarBolaAlta(k, u) {
   const pf = Atributos.fator('passe');
   let D, T, y1 = 0.4;
   if (k.throwIn) {
-    D = lerp(3, 17 * clamp(0.8 + 0.2 * pf, 0.6, 1.1), k.power);
-    T = k.aereo ? clamp(1.25 + D * 0.05, 1.35, 2.1) : clamp(0.5 + D * 0.03, 0.55, 1.05);   // (7.6.4) aéreo: a bola sobe bem mais (cai na cabeça)
+    // (8.0.53, pedido do Herick: "a barra do aéreo é FORÇA, não altura") no lateral AÉREO a força decide até onde vai: fraco cai perto e
+    //   baixo; na força máxima vira o "latereio" (até uns 30 m, dentro da área). Sobe mais com mais força, mas sai bem mais devagar que um
+    //   chute (no máximo uns 13 m/s na horizontal): o voo é longo e dá tempo de o cabeceador chegar.
+    const fz = clamp(0.8 + 0.2 * pf, 0.6, 1.1) * clamp(0.85 + 0.15 * fh(u, 'forca'), 0.7, 1.1);
+    D = k.aereo ? lerp(4, 30 * fz, k.power) : lerp(3, 17 * clamp(0.8 + 0.2 * pf, 0.6, 1.1), k.power);
+    T = k.aereo ? clamp(0.85 + D * 0.048, 1.0, 2.35) : clamp(0.5 + D * 0.03, 0.55, 1.05);   // (7.6.4) aéreo: a bola sobe bem mais (cai na cabeça)
   } else {
     // (7.4.19) o cruzamento/lançamento é um pouco mais FRACO que o chute: alcance máximo 15% menor e a bola sobe mais devagar
     //   (voa ~10% mais tempo), então chega com menos velocidade e não corre tanto depois de quicar.
@@ -16912,9 +16916,7 @@ function showStage(stage) {
   $('stageHint').textContent = T(STAGE_HINTS[stage]);
   $('powerUI').hidden = stage !== 'power';
   $('spinUI').hidden = stage !== 'spin';
-  { const pen = stage === 'spin' && G.kick.kind === 'shot' && penaltiDoUsuario();   // (7.6.6) pênalti: a faixa da cavadinha
-    document.body.classList.toggle('spinPenalti', pen);
-    if (pen) { const sp = document.querySelector('#spinBall .cavFaixa span'); if (sp) sp.textContent = T('CAVADINHA'); } }
+  document.body.classList.remove('spinPenalti');   // (8.0.53, pedido do Herick) o pênalti não marca mais a faixa da CAVADINHA na bola: ela continua funcionando (bater embaixo), como no jogo normal
   COB_UI.atualizar();                               // (7.6.4) os botões da cobrança (só na mira do lateral/escanteio)
 }
 
@@ -20284,8 +20286,20 @@ function construirQuadraFutsal(op) {
 }
 
 // Estádio de novo (campo novo, cores de torcida novas, mais ou menos gente).
-function montarEstadio() {
+let ESTADIO_CHAVE = '';                            // (8.0.53) o estádio que está montado agora (para reaproveitar na troca de uniforme)
+function chaveEstadio() { try { const c = PARTIDA.campo || {}, m = PARTIDA.timesObj && PARTIDA.timesObj[PARTIDA.mandante || 0]; return [c.estadio || 'arena', c.modelo || '', c.visual || '', c.nome || '', c.gramado || '', PARTIDA.horario || '', PARTIDA.clima || '', m ? m.nome : ''].join('|'); } catch (e) { return ''; } }
+function montarEstadio(op) {
   /* 'futsal' usa buildArredores('society') com visual próprio */
+  // (8.0.53, pedido do Herick: "para sair da tela do uniforme está demorando muito") Na tela de enfrentamento, trocar o uniforme monta a
+  //   partida de novo por trás. O estádio (no Brasileirão A, o modelo inteiro do estadiosA.js) era refeito do zero, e era a parte mais
+  //   pesada (mais da metade da montagem). Com op.mesmo (a mesma partida, só o uniforme mudou) e o mesmo estádio montado, só a torcida
+  //   é repintada com as cores novas; o resto fica como está.
+  if (op && op.mesmo && ESTADIO.children.length && ESTADIO_CHAVE && ESTADIO_CHAVE === chaveEstadio()) {
+    crowd.pintarAtlas(PARTIDA.uniformes[0].camisa, PARTIDA.uniformes[1].camisa);
+    for (const sp of spares) sp.mesh.position.set(sp.side * (HALF_L + recuoReserva(1.6)), 0.5 + CONFIG.BALL_R, GOAL_HALF + 2.5);
+    return;
+  }
+  ESTADIO_CHAVE = '';
   while (ESTADIO.children.length) {
     const o = ESTADIO.children.pop();
     o.traverse((q) => { if (q.geometry) q.geometry.dispose(); if (q.material && q.material.map && q.material !== crowd.material) q.material.map.dispose(); });
@@ -20312,6 +20326,7 @@ function montarEstadio() {
   if (PARTIDA.campo.visual === 'futsal') BANCOS.length = 0; else construirBancos();   // quadra de futsal: sem banco
   montarCones();
   for (const sp of spares) sp.mesh.position.set(sp.side * (HALF_L + recuoReserva(1.6)), 0.5 + CONFIG.BALL_R, GOAL_HALF + 2.5);
+  ESTADIO_CHAVE = chaveEstadio();                  // (8.0.53)
 }
 
 // ---------------------------------------------------------------------
@@ -21054,7 +21069,7 @@ function montarPartida(cfg) {
   CONFIG.MATCH_SECONDS = PARTIDA.duracao;
   CONFIG.AI_TACKLE_CHANCE = PARTIDA.ajuste.desarme;
   CONFIG.BROKEN_PASS_CHANCE = PARTIDA.ajuste.passeQuebrado;
-  montarEstadio();
+  montarEstadio({ mesmo: !!(cfg && cfg.mesmoEstadio) });   // (8.0.53) mesmoEstadio: o serieb.js pede ao trocar o uniforme na tela de enfrentamento
   Object.assign(G, { subsFila: [], trocas: [], lesoes: [] });
   montarTimes(PARTIDA);                            // (resetMatch monta de novo a cada partida: suspensões/lesões novas)
   montarTecnicos(PARTIDA);
@@ -21378,7 +21393,7 @@ function atualizarQuarto(dt, alguemEsperando) {
   q.pernaE.rotation.z = bal; q.pernaD.rotation.z = -bal;
   q.bracoE.rotation.z = lerp(-bal * 0.6, 2.5, a); q.bracoD.rotation.z = lerp(bal * 0.6, 2.5, a);
   q.bracoE.rotation.x = lerp(0.1, -0.2, a); q.bracoD.rotation.x = lerp(-0.1, 0.2, a);
-  balancoDeFora(q, Q4, dt);   // (8.0.32) o 4º árbitro esbarrado cambaleia
+  q.corpo.rotation.z = 0; balancoDeFora(q, Q4, dt);   // (8.0.32) o 4º árbitro esbarrado cambaleia; (8.0.53, bug do Herick: "cai se tocarmos nele e nunca levanta") a pose dele não zerava a inclinação: o balanço somava a cada quadro até ele deitar
   if (naTroca && a > 0.85) placaTroca.mostrar(Q4.x, Q4.z + 0.45, [G.subst.pares[iPlaca] || G.subst.pares[0]]); else placaTroca.esconder();   // só com os braços lá em cima (abaixando, a placa some)
 }
 // Pose do boneco do banco: mistura "em pé" e "sentado" (d.sentado de 0 a 1).
@@ -22692,6 +22707,8 @@ const I18N = {
   'Sagitário I': ['Sagittarius I', 'Sagitario I', 'Sagittario I', 'Sagittaire I'], 'Costura Fina': ['Fine Stitch', 'Costura Fina', 'Cucitura Fine', 'Couture Fine'], 'Tricô Pro': ['Knit Pro', 'Tejido Pro', 'Maglia Pro', 'Tricot Pro'], 'Maori': ['Maori', 'Maorí', 'Maori', 'Maori'], 'Azulejo': ['Blue Tile', 'Azulejo', 'Azulejo', 'Azulejo'], 'Tsunami': ['Tsunami', 'Tsunami', 'Tsunami', 'Tsunami'], 'Argyle Real': ['Royal Argyle', 'Argyle Real', 'Argyle Reale', 'Argyle Royal'],
   'Tigre Branco': ['White Tiger', 'Tigre Blanco', 'Tigre Bianca', 'Tigre Blanc'], 'Sakura': ['Sakura', 'Sakura', 'Sakura', 'Sakura'], 'Prisma': ['Prism', 'Prisma', 'Prisma', 'Prisme'], 'Pôr do Sol': ['Sunset', 'Atardecer', 'Tramonto', 'Coucher de Soleil'], 'Crocodilo': ['Crocodile', 'Cocodrilo', 'Coccodrillo', 'Crocodile'], 'Meia-noite': ['Midnight', 'Medianoche', 'Mezzanotte', 'Minuit'], 'Asa Dourada': ['Golden Wing', 'Ala Dorada', 'Ala Dorata', 'Aile Dorée'],
   'Pérola': ['Pearl', 'Perla', 'Perla', 'Perle'], 'Obsidiana': ['Obsidian', 'Obsidiana', 'Ossidiana', 'Obsidienne'], 'Supernova': ['Supernova', 'Supernova', 'Supernova', 'Supernova'], 'Relíquia': ['Relic', 'Reliquia', 'Reliquia', 'Relique'], 'Fênix': ['Phoenix', 'Fénix', 'Fenice', 'Phénix'], 'Arqueiro Celeste': ['Celestial Archer', 'Arquero Celeste', 'Arciere Celeste', 'Archer Céleste'],
+  // (8.0.53) a tela de enfrentamento
+  'Preparando a partida': ['Preparing the match', 'Preparando el partido', 'Preparazione della partita', 'Préparation du match'], 'Entrando em campo, só um instante': ['Taking the field, just a moment', 'Saliendo al campo, un momento', 'Si entra in campo, un attimo', 'Entrée sur le terrain, un instant'],
   // (8.0.52) a capa do jogo
   'Carregando os arquivos do jogo': ['Loading the game files', 'Cargando los archivos del juego', 'Caricamento dei file del gioco', 'Chargement des fichiers du jeu'], 'Toque na tela para continuar': ['Tap the screen to continue', 'Toca la pantalla para continuar', 'Tocca lo schermo per continuare', 'Touche l’écran pour continuer'],
   // (8.0.49) as 30 comemorações da Sagitário's
@@ -26574,11 +26591,11 @@ function comCarregamento(fn) {
 //   - Corte curto (menos de 1,4 s) nunca mostra a imagem. Fica acima do preto (z 21) e abaixo dos cartões (#mtCard, z 22).
 // ---------------------------------------------------------------------
 const TelaEspera = (() => {
-  const CAPAS = ['cdPreto', 'f2Preto', 'f1Preto']; let el = null, on = false, ult = -1, tmOff = 0;
+  const CAPAS = ['cdPreto', 'f2Preto', 'f1Preto']; let el = null, on = false, tmOff = 0;
   function montar() {
     if (el) return el;
     const st = document.createElement('style');
-    st.textContent = '#espArte{position:fixed;inset:0;z-index:21;pointer-events:none;background:#000 center/cover no-repeat;opacity:0;image-rendering:pixelated}#espArte[hidden]{display:none}'
+    st.textContent = '#espArte{position:fixed;inset:0;z-index:21;pointer-events:none;background:#000 center/cover no-repeat;opacity:0}#espArte[hidden]{display:none}'
       + '#espArte.on{animation:espEntra .5s ease 1.4s both}#espArte.sai{opacity:0;transition:opacity .22s linear}@keyframes espEntra{from{opacity:0}to{opacity:1}}'
       + '#espArte:before{content:"";position:absolute;inset:0;background:linear-gradient(#000 0,#000 9%,rgba(0,0,0,0) 9.2%,rgba(0,0,0,0) 70%,rgba(0,0,0,.7) 84.8%,#000 85%,#000 100%),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}'
       + '#espArte .espTxt{position:absolute;left:max(7%,env(safe-area-inset-left,0px));bottom:calc(34px + env(safe-area-inset-bottom,0px));margin:0;font:700 13px/1 var(--font-display,monospace);letter-spacing:.14em;text-transform:uppercase;color:#f4f4ec;text-shadow:0 2px 0 #000}'
@@ -26596,11 +26613,27 @@ const TelaEspera = (() => {
     for (const id of CAPAS) { const c = document.getElementById(id); if (c && !c.hidden && !c.classList.contains('claro') && !(c.innerText || '').trim()) return true; }
     return false;
   }
+  // (8.0.53, pedido do Herick: "prepare uma lógica para as telas variarem entre elas, pois terão mais") O BARALHO: cada imagem aparece
+  //   uma vez, em ordem sorteada, antes de alguma repetir; acabou, embaralha de novo (sem começar pela última que apareceu). O baralho
+  //   fica salvo no aparelho (futebolJs.telasEspera.v1), então abrir o jogo de novo continua de onde parou. Imagem nova na lista (o
+  //   tamanho mudou) recomeça com todas. A próxima já é decodificada antes de ser pedida: a imagem grande não trava a tela ao aparecer.
+  const CH = 'futebolJs.telasEspera.v1', item = (L, i) => { const x = L[i]; return typeof x === 'string' ? { imagem: x } : (x || { imagem: '' }); };
+  function proxima(L) {
+    let b = salvo.ler(CH, null); const n = L.length;
+    if (!b || b.n !== n || !Array.isArray(b.fila) || b.fila.some((i) => !(i >= 0 && i < n))) b = { n, fila: [], ult: -1 };
+    if (!b.fila.length) { const f = []; for (let i = 0; i < n; i++) f.push(i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [f[i], f[j]] = [f[j], f[i]]; }
+      if (n > 1 && f[0] === b.ult) [f[0], f[n - 1]] = [f[n - 1], f[0]]; b.fila = f; }
+    const i = b.fila.shift(); b.ult = i; salvo.gravar(CH, b); return i;
+  }
+  let preparada = '';
+  function preparar(L) {                                               // decodifica a próxima do baralho (sem tirá-la de lá)
+    try { const b = salvo.ler(CH, null), i = b && b.n === L.length && b.fila && b.fila.length ? b.fila[0] : -1; if (i < 0) return; const src = item(L, i).imagem; if (!src || src === preparada) return; preparada = src; const im = new Image(); im.src = src; if (im.decode) im.decode().catch(() => {}); } catch (e) { /* nada */ }
+  }
   function vigiar() {
     const L = window.TELAS_ESPERA, p = L && L.length ? preta() : false;
     if (p && !on) {
-      on = true; clearTimeout(tmOff); const e = montar(); let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === ult) i = (i + 1) % L.length; ult = i;
-      e.style.backgroundImage = 'url("' + L[i] + '")'; e.querySelector('.espTxt').textContent = T('Carregando'); e.classList.remove('sai', 'on'); e.hidden = false; void e.offsetWidth; e.classList.add('on');
+      on = true; clearTimeout(tmOff); const e = montar(), q = item(L, proxima(L));
+      e.style.backgroundImage = 'url("' + q.imagem + '")'; e.style.backgroundPosition = q.foco || 'center'; preparar(L); e.querySelector('.espTxt').textContent = T('Carregando'); e.classList.remove('sai', 'on'); e.hidden = false; void e.offsetWidth; e.classList.add('on');
     } else if (!p && on) {
       on = false; const e = el; if (getComputedStyle(e).opacity === '0') { e.classList.remove('on'); e.hidden = true; return; }   // não chegou a aparecer: some sem piscar
       e.style.opacity = getComputedStyle(e).opacity; e.classList.remove('on');   // (some de onde estava: sem pular para 100%)
@@ -26609,7 +26642,7 @@ const TelaEspera = (() => {
   }
   function iniciar() {
     setInterval(vigiar, 120);
-    const baixar = () => { if (window.TELAS_ESPERA) return; try { Fases.script('telasEspera.js', 'TELAS_ESPERA').catch(() => {}); } catch (e) { /* sem o arquivo: a tela preta continua como era */ } };
+    const baixar = () => { if (window.TELAS_ESPERA) return; try { Fases.script('telasEspera.js', 'TELAS_ESPERA').then(() => { if (window.TELAS_ESPERA) preparar(window.TELAS_ESPERA); }).catch(() => {});   /* (8.0.53) já decodifica a primeira */ } catch (e) { /* sem o arquivo: a tela preta continua como era */ } };
     setTimeout(baixar, 2500);
   }
   return { iniciar, vigiar, preta };

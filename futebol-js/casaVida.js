@@ -29,7 +29,7 @@
      loja ou chuteira premium (80% preço médio, 15% caro, 5% raro) ou um prato dela/dele que melhora um atributo nos próximos 3 jogos
      (Espectros.buff com jogos: 3). Salva metro.surpDia.
    - A CONVERSA: o que ela/ele diz (falasPar.js) e a resposta do jogador (carinhosa, neutra ou grossa), com a reação de cada um e os
-     corações (+2, +1, -4; os positivos até 3 conversas por dia: metro.papoPar).
+     corações (+2, +1, -4); (8.0.53) as conversas de verdade vêm do conversasCasa.js: 20 por pessoa, duas por dia (metro.papoPar, metro.convCasa).
    - Depois da festa ele vai direto para a cama (dormirNoite): sem isso o aviso de "já é tarde" do metropole fechava a casa às 01:30.
      A câmera da festa procura um ponto livre da casa (grade do casaPar), sem parede no meio e longe dos corpos (camPara).
    DESEMPENHO: nenhuma malha fica na casa; as cenas usam sprites (corações, vapor, respingos, as luzes da festa no chão) que saem no fim,
@@ -67,7 +67,7 @@
     banhoTit: X('Banho', 'Shower', 'Ducha', 'Doccia', 'Douche'), banhoSo: X('Tomar banho sozinho|Tomar banho sozinha', 'Shower alone|Shower alone', 'Ducharse solo|Ducharse sola', 'Fare la doccia da solo|Fare la doccia da sola', 'Se doucher seul|Se doucher seule'),
     banheiraSo: X('Banheira sozinho|Banheira sozinha', 'Bath alone|Bath alone', 'Bañera solo|Bañera sola', 'Vasca da solo|Vasca da sola', 'Bain seul|Bain seule'), chamar: X('Chamar {0}', 'Call {0}', 'Llamar a {0}', 'Chiama {0}', 'Appeler {0}'),
     cancelar: X('Cancelar', 'Cancel', 'Cancelar', 'Annulla', 'Annuler'), banhoOk: X('Banho tomado. Pronto para o que vier.|Banho tomado. Pronta para o que vier.', 'Showered. Ready for whatever comes.|Showered. Ready for whatever comes.', 'Bañado. Listo para lo que venga.|Bañada. Lista para lo que venga.', 'Doccia fatta. Pronto a tutto.|Doccia fatta. Pronta a tutto.', 'Douche prise. Prêt pour la suite.|Douche prise. Prête pour la suite.'),
-    lVapor: X('O vapor toma conta do banheiro.', 'Steam fills the bathroom.', 'El vapor llena el baño.', 'Il vapore riempie il bagno.', 'La vapeur envahit la salle de bain.'), lJuntos: X('A porta do banheiro fica fechada por um bom tempo.', 'The bathroom door stays closed for quite a while.', 'La puerta del baño queda cerrada un buen rato.', 'La porta del bagno resta chiusa per un bel po’.', 'La porte de la salle de bain reste fermée un bon moment.'),
+    lVapor: X('O vapor toma conta do banheiro.', 'Steam fills the bathroom.', 'El vapor llena el baño.', 'Il vapore riempie il bagno.', 'La vapeur envahit la salle de bain.'), lJuntos: X('Os dois abraçados debaixo do chuveiro, a água morna caindo.', 'The two of you hugging under the shower, warm water pouring down.', 'Los dos abrazados bajo la ducha, cae el agua tibia.', 'Voi due abbracciati sotto la doccia, scende l’acqua tiepida.', 'Tous les deux enlacés sous la douche, l’eau tiède qui coule.'),
     lEspuma: X('Espuma até o pescoço. O mundo lá fora pode esperar.', 'Foam up to your neck. The world outside can wait.', 'Espuma hasta el cuello. El mundo de afuera puede esperar.', 'Schiuma fino al collo. Il mondo fuori può aspettare.', 'De la mousse jusqu’au cou. Le monde dehors peut attendre.'),
     lEspuma2: X('Os dois na banheira, rindo da espuma no nariz.', 'The two of you in the tub, laughing at the foam on your noses.', 'Los dos en la bañera, riéndose de la espuma en la nariz.', 'Voi due nella vasca, a ridere della schiuma sul naso.', 'Tous les deux dans la baignoire, à rire de la mousse sur le nez.'),
     pisSo: X('Nadar sozinho|Nadar sozinha', 'Swim alone|Swim alone', 'Nadar solo|Nadar sola', 'Nuotare da solo|Nuotare da sola', 'Nager seul|Nager seule'), lPis: X('Água fresca e céu aberto. Uma volta, duas, dez.', 'Cool water, open sky. One lap, two, ten.', 'Agua fresca y cielo abierto. Una vuelta, dos, diez.', 'Acqua fresca e cielo aperto. Una vasca, due, dieci.', 'Eau fraîche et ciel ouvert. Une longueur, deux, dix.'),
@@ -297,11 +297,12 @@
     palma: (A, m) => { const k = Math.sin(agora() * 7 + (A._fs || 0)) * 0.12; braco(m.bracoE, 1.1, -0.6 - k, 1.2); braco(m.bracoD, 1.1, 0.6 + k, 1.2); },
     conversa: (A, m) => { const k = agora() * 1.6 + (A._fs || 0); braco(m.bracoD, 0.7 + Math.max(0, Math.sin(k)) * 0.6, 0.2, 0.9); braco(m.bracoE, 0.15, -0.1, 0.2); },
     nada: (A, m) => { braco(m.bracoE, 0.12, -0.05, 0.2); braco(m.bracoD, 0.12, 0.05, 0.2); },
+    abraco: (A, m) => { const ax = 0.4 + Math.sin(agora() * 1.4 + (A._fs || 0)) * 0.03; m.bracoE.rotation.set(ax, 0, 1.3); m.bracoD.rotation.set(-ax, 0, 1.3); if (typeof usarCotovelo === 'function') { usarCotovelo(m.bracoE, -1.4, 0); usarCotovelo(m.bracoD, 1.4, 0); } },   // (8.0.53) o banho a dois no chuveiro: abraçados (os antebraços dobram para dentro, como no cenasMetro)
     nado: (A, m) => { const k = agora() * 3 + (A._fs || 0); braco(m.bracoE, 1.6 + Math.sin(k) * 1.3, -0.3, 0.2); braco(m.bracoD, 1.6 + Math.sin(k + Math.PI) * 1.3, 0.3, 0.2); },
     come: (A, m) => { const k = agora() * 2.5; braco(m.bracoD, 1.2 + Math.max(0, Math.sin(k)) * 0.9, 0.3, 1.6); braco(m.bracoE, 0.6, -0.3, 0.8); },
     shh: (A, m) => { braco(m.bracoD, 1.45, 0.4, 2.1); braco(m.bracoE, 0.15, -0.1, 0.2); },
     churras: (A, m) => { const k = agora() * 3; braco(m.bracoD, 1.0 + Math.sin(k) * 0.15, 0.2, 0.8); braco(m.bracoE, 0.9, -0.2, 0.9); },
-    tv: (A, m) => { braco(m.bracoE, 0.45, -0.3, 0.6); braco(m.bracoD, 0.45, 0.3, 0.6); },
+    tv: (A, m) => { braco(m.bracoE, 0.32, -0.06, 1.15); braco(m.bracoD, 0.32, 0.06, 1.15); },   // (8.0.53) as mãos no colo: antes os braços abriam para o lado e entravam em quem estava do lado
     banho: (A, m) => { braco(m.bracoE, 0.9, -0.5, 1.0); braco(m.bracoD, 0.9, 0.5, 1.0); },
     dormir: (A, m, r) => { if (!r) return; r.rotation.z = Math.PI / 2; r.position.y = 0.57; if (m.pernaE) m.pernaE.rotation.z = 0; if (m.pernaD) m.pernaD.rotation.z = 0; if (typeof usarJoelhos === 'function') usarJoelhos(m, 0, 0); if (m.corpo) m.corpo.rotation.z = 0; for (const b of [m.bracoE, m.bracoD]) braco(b, 0.06, 0, 0); if (m.cabecaLigada && typeof usarCabeca === 'function') usarCabeca(m, 0); },   // (o deitado do dormir do metropole.js)
     acena: (A, m) => { const k = Math.sin(agora() * 6 + (A._fs || 0)) * 0.35; braco(m.bracoD, 2.7, 0.2 + k, 0.3); braco(m.bracoE, 0.15, -0.1, 0.2); },
@@ -354,6 +355,31 @@
       try { await api.andar(A, rota.map((p) => [p.x, p.z]), vel || 1.4); } catch (e) { /* chegou como deu */ }
       A.x = x; A.z = z; A.andando = false;
     }
+    // (8.0.53, pedido do Herick) O BANHO E A PISCINA DE VERDADE: no banho os dois ficam só de pele com a TARJA pixelada na frente (a mesma
+    //   do banho da Fase 2, estilo The Sims); na piscina, de roupa de banho (a peça íntima colorida: sunga, biquíni). O boneco é refeito
+    //   (api.refazerJogador / C.refazerPar) e volta ao normal no fim da cena, mesmo se ela for pulada.
+    const COR_BANHO = { M: ['#1e5aa8', '#c8202e', '#1f8a5a', '#2a2e36'], F: ['#e04a6a', '#2a98d4', '#f2c230', '#8a4ac8'] };
+    const TJ = { L: [], tex: null, k: 0 };
+    function texMosaico(pele) {
+      const n = parseInt(String(pele || '#e3b592').slice(1), 16) || 0xe3b592, cv = document.createElement('canvas'); cv.width = cv.height = 6; const g = cv.getContext('2d');
+      for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) { const f = 0.72 + Math.random() * 0.5, cz = Math.random() < 0.28 ? 0.55 : 0, v = (c) => Math.max(0, Math.min(255, Math.round(c * f * (1 - cz) + 140 * cz))); g.fillStyle = 'rgb(' + v((n >> 16) & 255) + ',' + v((n >> 8) & 255) + ',' + v(n & 255) + ')'; g.fillRect(x, y, 1, 1); }
+      const tx = new THREE.CanvasTexture(cv); tx.magFilter = THREE.NearestFilter; tx.minFilter = THREE.NearestFilter; return tx;
+    }
+    function tarja(A) {                                                    // o quadrado pixelado na frente (Sprite: sempre virado para a câmera, por cima de tudo)
+      if (!A || !A.m || !A.m.corpo) return; const pele = (A.opt && A.opt.pele) || '#e3b592', ts = [texMosaico(pele), texMosaico(pele), texMosaico(pele)];
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ts[0], depthTest: false, depthWrite: false })); const fe = A === J() ? fem() : !(par() && (par().id === 'cadu' || par().id === 'joao')); if (fe) { sp.scale.set(0.5, 0.9, 1); sp.position.set(0, 0.82, 0.05); } else { sp.scale.set(0.5, 0.5, 1); sp.position.set(0, 0.62, 0.05); }   // (ela: do peito ao quadril; ele: só o quadril) sp.renderOrder = 30; A.m.corpo.add(sp); TJ.L.push({ sp, ts });
+    }
+    function tirarTarjas() { for (const q of TJ.L) { if (q.sp.parent) q.sp.parent.remove(q.sp); q.sp.material.dispose(); for (const t of q.ts) t.dispose(); } TJ.L = []; }
+    function tickTarjas(dt) { if (!TJ.L.length) return; TJ.k += dt; if (TJ.k < 0.11) return; TJ.k = 0; for (const q of TJ.L) { q.sp.material.map = q.ts[Math.floor(Math.random() * q.ts.length)]; q.sp.material.needsUpdate = true; } }
+    const corBanho = (fe) => pick(COR_BANHO[fe ? 'F' : 'M']);
+    function trajarJ(modo) {                                               // modo: 'nu', 'banho' (roupa de banho) ou null (a roupa de sempre)
+      try { if (!modo) api.refazerJogador(); else api.refazerJogador({ roupa: modo === 'nu' ? { nu: true } : { intima: true, cor: corBanho(fem()) } }); } catch (e) { console.warn('[Casa] roupa do banho:', e); }
+    }
+    function trajarPar(modo) {                                             // devolve o ator novo (o boneco é trocado)
+      const p = par(); if (!p || !C.refazerPar) return PA(); const fe = p.id !== 'cadu' && p.id !== 'joao';
+      try { const A2 = C.refazerPar(modo === 'nu' ? { nu: true } : modo ? { intima: true, cor: corBanho(fe) } : null); if (A2) { const cp = CP(); if (cp && cp.trocarAtor) cp.trocarAtor(A2); return A2; } } catch (e) { console.warn('[Casa] roupa do banho dela:', e); }
+      return PA();
+    }
     const soltarPar = () => { const cp = CP(); if (cp && cp.prender) { try { cp.prender(false); } catch (e) { /* nada */ } } };
 
     // ---- os efeitos (sprites: coração, vapor, gota, confete; e os focos de luz no chão da festa). Nada fica na casa depois.
@@ -380,13 +406,14 @@
       [0xff4fa0, 0x4fd8ff, 0xffd84f, 0x7aff6a, 0xb47aff].forEach((cor, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: texDe('foco'), color: cor, transparent: true, depthWrite: false, opacity: 0.55, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.03, cz); m.userData = { i, cx, cz, rr }; Rr.grupo.add(m); FX.focos.push(m); });
     }
     function tickFX(dt) {
+      tickTarjas(dt);
       for (let i = FX.L.length - 1; i >= 0; i--) {
         const p = FX.L[i]; p.v -= dt; if (p.v <= 0) { if (p.sp.parent) p.sp.parent.remove(p.sp); p.sp.material.dispose(); FX.L.splice(i, 1); continue; }
         p.vy -= p.g * dt; p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; p.sp.position.z += p.vz * dt; const k = p.v / p.v0; p.sp.material.opacity = p.op * Math.min(1, k * 2); if (p.cresce) { const s = p.s * (1 + (1 - k) * p.cresce); p.sp.scale.set(s, s, s); }
       }
       const tt = agora(); for (const f of FX.focos) { const u = f.userData, a = tt * 0.9 + u.i * 1.26; f.position.x = u.cx + Math.cos(a) * u.rr * (0.4 + 0.6 * Math.abs(Math.sin(tt * 0.5 + u.i))); f.position.z = u.cz + Math.sin(a * 1.3) * u.rr * 0.7; }
     }
-    function limparFX() { for (const p of FX.L) { if (p.sp.parent) p.sp.parent.remove(p.sp); p.sp.material.dispose(); } FX.L = []; focos(false); for (const o of FX.extra || []) { if (o.parent) o.parent.remove(o); try { o.geometry.dispose(); o.material.dispose(); } catch (e) { /* nada */ } } FX.extra = []; }
+    function limparFX() { tirarTarjas(); for (const p of FX.L) { if (p.sp.parent) p.sp.parent.remove(p.sp); p.sp.material.dispose(); } FX.L = []; focos(false); for (const o of FX.extra || []) { if (o.parent) o.parent.remove(o); try { o.geometry.dispose(); o.material.dispose(); } catch (e) { /* nada */ } } FX.extra = []; }
     function caixa3d(w, h, d, cor, x, y, z) {                              // uma peça temporária da cena (a espuma, a caixa de pizza): sai com o limparFX
       const Rr = R(); if (!Rr || !Rr.grupo) return null; const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: cor })); m.position.set(x, y + h / 2, z); Rr.grupo.add(m); (FX.extra = FX.extra || []).push(m); return m;
     }
@@ -399,10 +426,10 @@
     }
     // ---- uma CENA: Pular funciona (Cena.rodar), a rotina de casa fica parada (M.selCena) e tudo volta no fim, com erro ou sem
     async function cena(fn) {
-      M.selCena = true; let ok = false; limparFalas();
+      M.selCena = true; let ok = false; limparFalas(); try { const g = CP() && CP().grao; if (g && g.pausar) { const jj = J(); g.pausar(true, jj.x, jj.z, 3.0); } } catch (e) { /* sem gato */ }   // (8.0.53) o Grão para e sai de perto da cena
       try { if (typeof Cena !== 'undefined' && Cena.rodar) await Cena.rodar(fn); else await fn(); ok = true; }
       catch (e) { console.warn('[Casa] cena:', e); }
-      finally { ANIM.length = 0; limparFX(); leg(''); calar(); try { api.camCena(null); } catch (e) { /* nada */ } M.selCena = false; }
+      finally { ANIM.length = 0; limparFX(); leg(''); calar(); try { api.camCena(null); } catch (e) { /* nada */ } M.selCena = false; try { const g = CP() && CP().grao; if (g && g.pausar) g.pausar(false); } catch (e) { /* sem gato */ } }
       return ok;
     }
 
@@ -487,24 +514,28 @@
     async function banho(tipo) {
       const cv = (R() && R().mtCasaV) || {}, ban = tipo === 'banheira' ? cv.banheira : null, ch = cv.chuveiro;
       const quem = await convidar(tipo === 'banheira' ? TX.aBanheira : TX.banhoTit, tipo === 'banheira' ? TX.banheiraSo : TX.banhoSo); if (quem === null) return;
-      const j = J(), x0 = j.x, z0 = j.z, y0 = j.yaw, A = quem ? PA() : null, pA = A ? { x: A.x, z: A.z, yaw: A.yaw } : null;
+      const j = J(), x0 = j.x, z0 = j.z, y0 = j.yaw; let A = quem ? PA() : null; const pA = A ? { x: A.x, z: A.z, yaw: A.yaw } : null;
       await cena(async () => {
         await api.preto(true, 300);
+        trajarJ('nu'); if (A) { CP().prender(true); A = trajarPar('nu'); A.tipo = 'cena'; }   // (8.0.53, pedido do Herick) só de pele, com a tarja na frente
         if (ban) {                                                          // a banheira: sentados dentro, a espuma até o peito
           const bx = ban.x, bz = ban.z, w = ban.w || 2.0, dz = ban.d || 0.95;
           if (A) { CP().prender(true); senta(j, bx - w * 0.22, bz, 0.22, LESTE, POSE.banho); senta(A, bx + w * 0.22, bz, 0.22, OESTE, POSE.banho); } else senta(j, bx, bz, 0.22, SUL, POSE.banho);
+          tarja(j); if (A) tarja(A);
           caixa3d(w - 0.2, 0.1, dz - 0.2, 0xf4f8fc, bx, 0.44, bz); for (let i = 0; i < 9; i++) caixa3d(0.18, 0.08, 0.18, 0xffffff, bx + rnd(-w / 2 + 0.25, w / 2 - 0.25), 0.52, bz + rnd(-dz / 2 + 0.2, dz / 2 - 0.2));
           cam(bx + 0.6, 1.7, bz + 2.3, bx, 0.75, bz); leg(T(A ? TX.lEspuma2 : TX.lEspuma));
           ANIM.push(() => { if (Math.random() < 0.08) emitir('vapor', bx + rnd(-0.8, 0.8), 0.7, bz + rnd(-0.3, 0.3), { s: 0.45, vy: 0.3, v: 2, op: 0.4, cresce: 1 }); if (A && Math.random() < 0.05) emitir('coracao', bx + rnd(-0.4, 0.4), 1.25, bz, { s: 0.16, vy: 0.35, v: 1.6 }); });
         } else {                                                            // o chuveiro: a porta do banheiro e o vapor saindo
-          const sx = ch ? ch.x : j.x, sz = ch ? ch.z : j.z;
-          if (A) { CP().prender(true); ver(A, false); } ver(j, false);
-          cam(sx + 2.2, 2.0, sz + 2.4, sx, 1.0, sz); leg(T(A ? TX.lJuntos : TX.lVapor));
-          ANIM.push(() => { if (Math.random() < 0.18) emitir('vapor', sx + rnd(-0.5, 0.5), 1.0, sz + rnd(-0.4, 0.4), { s: 0.55, vy: 0.4, v: 2.2, op: 0.45, cresce: 1.2 }); if (A && Math.random() < 0.05) emitir('coracao', sx + rnd(-0.4, 0.4), 1.6, sz, { s: 0.16, vy: 0.3, v: 1.8 }); });
+          const sx = ch ? ch.x : j.x, sz = ch ? ch.z : j.z;   // (8.0.53, pedido do Herick) a cena no banheiro: os dois abraçados debaixo d'água (antes a câmera só mostrava a porta e o vapor)
+          if (A) { dePe(j, sx - 0.2, sz, LESTE, POSE.abraco); dePe(A, sx + 0.2, sz, OESTE, POSE.abraco); A._fs = 0.8; } else dePe(j, sx, sz, NORTE);
+          tarja(j); if (A) tarja(A);
+          cam(sx + 1.1, 3.4, sz + 2.5, sx, 0.95, sz); leg(T(A ? TX.lJuntos : TX.lVapor));   // (de cima, por cima da parede do banheiro: o Herick preferiu este ângulo, a parede esconde mais e deixa a cena implícita)
+          ANIM.push(() => { if (Math.random() < 0.5) emitir('gota', sx + rnd(-0.35, 0.35), 2.2, sz + rnd(-0.25, 0.25), { s: 0.05, vy: -3.2, g: 2, v: 0.6, op: 0.8 }); if (Math.random() < 0.14) emitir('vapor', sx + rnd(-0.5, 0.5), 1.2, sz + rnd(-0.4, 0.4), { s: 0.55, vy: 0.4, v: 2.2, op: 0.4, cresce: 1.2 }); if (A && Math.random() < 0.05) emitir('coracao', sx + rnd(-0.3, 0.3), 1.9, sz, { s: 0.16, vy: 0.3, v: 1.8 }); });
         }
         await api.preto(false, 350); await esperar(A ? 4200 : 3000);
         await api.preto(true, 350);
       });
+      tirarTarjas(); trajarJ(null); if (A) A = trajarPar(null);   // (a roupa de sempre volta, mesmo com a cena pulada)
       ver(j, true); dePe(j, x0, z0, y0); if (A) { ver(A, true); dePe(A, pA.x, pA.z, pA.yaw); soltarPar(); }
       const d = dd(); d.precisaBanho = false; passar(A ? 0.5 : 0.3); if (A && umaVez('banho|' + quem.id)) somar(quem.id, 2); gravar();
       await api.preto(false, 350); await C.avisoCard(t(TX.banhoOk), T(tipo === 'banheira' ? TX.aBanheira : TX.banhoTit));
@@ -512,11 +543,12 @@
     async function piscina() {
       const cv = (R() && R().mtCasaV) || {}, P0 = cv.piscina; if (!P0) return;
       const quem = await convidar(TX.aPiscina, TX.pisSo); if (quem === null) return;
-      const j = J(), x0 = j.x, z0 = j.z, y0 = j.yaw, A = quem ? PA() : null, pA = A ? { x: A.x, z: A.z, yaw: A.yaw } : null, h = dd().hora, noite = h >= 18.6 || h < 5.6;
+      const j = J(), x0 = j.x, z0 = j.z, y0 = j.yaw, h = dd().hora, noite = h >= 18.6 || h < 5.6; let A = quem ? PA() : null; const pA = A ? { x: A.x, z: A.z, yaw: A.yaw } : null;
       const px = P0.x, pz = P0.z, Y = -0.8;
       await cena(async () => {
         await api.preto(true, 300);
-        const zc = pz - 0.75; dePe(j, px + 0.6, zc, NORTE, POSE.nado); j.y = Y; if (A) { CP().prender(true); dePe(A, px - 0.2, zc - 0.5, SUL, POSE.nado); A.y = Y; A._fs = 1.7; }   // (as raias: a boia fica na ponta de baixo, a escada na borda de dentro)
+        trajarJ('banho'); if (A) { CP().prender(true); A = trajarPar('banho'); A.tipo = 'cena'; }   // (8.0.53, pedido do Herick) de roupa de banho
+        const zc = pz - 0.75; dePe(j, px + 0.6, zc, NORTE, POSE.nado); j.y = Y; if (A) { dePe(A, px - 0.2, zc - 0.5, SUL, POSE.nado); A.y = Y; A._fs = 1.7; }   // (as raias: a boia fica na ponta de baixo, a escada na borda de dentro)
         const t0 = agora();
         ANIM.push(() => {
           const k = agora() - t0; j.y = Y; j.z = zc - Math.sin(k * 0.6) * 1.0; j.yaw = j.yawAlvo = Math.cos(k * 0.6) >= 0 ? NORTE : SUL;
@@ -529,6 +561,7 @@
         if (A) { leg(t(TX.lPis2, quem.nome)); for (let i = 0; i < 14; i++) emitir('gota', A.x + rnd(-0.4, 0.4), 0.3, A.z + rnd(-0.4, 0.4), { s: 0.07, vy: rnd(1, 1.8), g: 4, vx: rnd(-0.6, 0.6), vz: rnd(-0.6, 0.6), v: 0.7 }); await esperar(2600); }
         await api.preto(true, 350);
       });
+      trajarJ(null); if (A) A = trajarPar(null);   // (a roupa de sempre volta)
       j.y = 0; dePe(j, x0, z0, y0); if (A) { A.y = 0; dePe(A, pA.x, pA.z, pA.yaw); soltarPar(); }
       const d = dd(); d.precisaBanho = 'cloro'; d.ultFisico = d.dia; passar(1); esp('ativo', 1.5, 'nadou na piscina'); esp('tranquilo', 1, 'nadou na piscina'); if (A && umaVez('piscina|' + quem.id)) somar(quem.id, 2); gravar();
       await api.preto(false, 350);
@@ -567,8 +600,9 @@
       let prog = null;
       await cena(async () => {
         await api.preto(true, 280);
-        if (A) { CP().prender(true); senta(A, qPar.x, qPar.z, qPar.h || 0.46, yaw, POSE.tv); qPar.ocupado = A; }
-        senta(j, qEu.x, qEu.z, qEu.h || 0.46, yaw, POSE.tv); prog = programa(tela, r); ANIM.push((dt) => prog.pintar(dt));
+        const ab = A ? 0.12 : 0, sEu = pt(qEu, 0, -ab), sPar = qPar ? pt(qPar, 0, ab) : null;   // (8.0.53, bug do Herick: "pouco espaço no sofá") os dois um pouco mais para as pontas: os ombros não se encostam
+        if (A) { CP().prender(true); senta(A, sPar.x, sPar.z, qPar.h || 0.46, yaw, POSE.tv); qPar.ocupado = A; }
+        senta(j, sEu.x, sEu.z, qEu.h || 0.46, yaw, POSE.tv); prog = programa(tela, r); ANIM.push((dt) => prog.pintar(dt));
         { const c = pt(mid, Math.min(1.6, dTv - 0.5), 0.9); cam(c.x, 1.75, c.z, mid.x, 0.8, mid.z); } leg(T(TX.lCanal[r]));
         await api.preto(false, 350); await esperar(3200);
         { const c = pt(mid, -0.9, 0.45); cam(c.x, 1.6, c.z, tvp.x, tvp.y - 0.05, tvp.z); } await esperar(3200);
@@ -844,18 +878,28 @@
     }
 
     // ================================================================================================= A CONVERSA (o "Falar" com quem mora junto)
+    // (8.0.53, pedido do Herick: "o Falar está SUPER vago") AS CONVERSAS DE VERDADE (conversasCasa.js): 20 por pessoa, cada uma com as
+    //   suas três respostas e a reação a cada resposta; duas por dia, como na cidadezinha (depois disso ela/ele só puxa um assunto solto,
+    //   sem resposta). As últimas 10 não se repetem (metro.convCasa[id]). Fechar sem responder não conta nem mexe nos corações.
+    let CC = null; try { Fases.carregar('conversasCasa').then((m) => { CC = m || null; }, () => {}); } catch (e) { /* sem o arquivo: o jeito antigo */ }
     async function conversar() {
-      const p = par(); if (!p) return; let ln = '';
-      try { ln = M.falasPar ? M.falasPar.conversar(p.id, { voltou: CP() && CP().voltou ? CP().voltou() : null }) : ''; } catch (e) { ln = ''; }
-      if (!ln) ln = t(pick(pes(p).tv));
-      const A = PA(), j = J(); if (A && !A.deitado && !A.sentado) olhar(A, j.x, j.z); if (A) olhar(j, A.x, A.z);
-      await falar('mtPar', ln); calar();
-      const tipos = ['carinho', 'neutro', 'grosso'], r = await C.card({ tit: T(TX.responder), txt: p.nome + ': ' + ln, ops: tipos.map((k, i) => ({ t: t(pick(TX.resp[k])), pri: i === 0 })) }), k = tipos[r];
-      if (!k) return;   // (8.0.50, revisor) fechou sem responder: nada muda
-      await falar('mtPar', t(pick(pes(p).rea[k]))); calar();
+      const p = par(); if (!p) return;
       const m = mt(); if (!m.papoPar || m.papoPar.dia !== hoje()) m.papoPar = { dia: hoje(), n: 0 };
-      if (k === 'grosso') { somar(p.id, -4); m.parBriga = hoje(); esp('humilde', -1.5, 'grosso com quem mora junto'); esp('tranquilo', -1, 'grosso com quem mora junto'); }   // (a briga: hoje ela/ele não vem para a cama nem para o banho)
-      else if (m.papoPar.n < 3) { m.papoPar.n++; somar(p.id, k === 'carinho' ? 2 : 1); }
+      const A = PA(), j = J(); if (A && !A.deitado && !A.sentado) olhar(A, j.x, j.z); if (A) olhar(j, A.x, A.z);
+      const L = CC && CC.CONV ? CC.CONV[p.id] || CC.CONV.lucia : null;
+      if (!L || m.papoPar.n >= 2) {                                         // o dia de conversa acabou: só o assunto solto (o de antes, sem resposta)
+        let ln = ''; try { ln = M.falasPar ? M.falasPar.conversar(p.id, { voltou: CP() && CP().voltou ? CP().voltou() : null }) : ''; } catch (e) { ln = ''; }
+        await falar('mtPar', ln || t(pick(pes(p).tv))); calar(); return;
+      }
+      const us = (m.convCasa = m.convCasa || {})[p.id] = (m.convCasa[p.id] || []).filter((q) => q < L.length), livres = L.map((_, i) => i).filter((i) => !us.includes(i));
+      const i = pick(livres.length ? livres : L.map((_, q) => q)), cv = L[i];
+      await falar('mtPar', t(cv.q)); calar();
+      const r = await C.card({ tit: T(TX.responder), txt: p.nome + ': ' + t(cv.q), ops: cv.r.map((x, q) => ({ t: t(x), pri: q === 0 })) });
+      if (!(r >= 0 && r <= 2)) return;                                     // fechou sem responder: nada muda
+      await falar('mtPar', t(cv.rea[r])); calar();
+      us.push(i); while (us.length > 10) us.shift(); m.papoPar.n++;
+      if (r === 2) { somar(p.id, -4); m.parBriga = hoje(); esp('humilde', -1.5, 'grosso com quem mora junto'); esp('tranquilo', -1, 'grosso com quem mora junto'); }   // (a briga: hoje ela/ele não vem para a cama nem para o banho)
+      else somar(p.id, r === 0 ? 2 : 1);
       gravar();
     }
 
