@@ -1,5 +1,8 @@
 /* =====================================================================================================================
    FUTEBOL JS · mudanca.js · (8.0.29) A MUDANÇA DE CIDADE E DE PAÍS (pedido do Herick)
+   - (8.0.54, pedido do Herick: "NPCs genéricos que nem estão com qualidade") A CABINE com gente de verdade: os passageiros de blocos
+     saíram e cada poltrona ocupada ganha um NPC da cidade sentado (C.figurante; na delegação, os companheiros de agasalho nas cores
+     do clube); depois de uns quadros na pose, cada um vira uma malha só (o congelar do cidade.js). A câmera sobe e mostra o corredor.
    - Registrado com FutebolJS.registrarFase({ id: 'mudanca' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      Quem usa é o metropole.js (M.mud): ao trocar de clube para OUTRA CIDADE (no Brasil ou fora), o ativar() chama mudar(o).
    - O QUE ACONTECE (mudar):
@@ -219,7 +222,7 @@
       for (const x of [-27, -13, 5]) { b(0.4, 0.8, 0.4, '#3a6a3a', x, 0, -17.2); b(0.44, 0.06, 0.44, '#2a2a2e', x, 0.8, -17.2); }   // as lixeiras
       for (const [x, z] of [[-18, -16.6], [-3.6, -17.4], [8, -16.4]]) { b(1.2, 0.1, 0.6, '#9aa0a8', x, 0.3, z); for (const dx of [-0.5, 0.5]) b(0.1, 0.3, 0.1, '#2a2a2e', x + dx, 0, z); b(0.06, 0.8, 0.5, '#9aa0a8', x - 0.6, 0.4, z); b(0.6, 0.45, 0.4, ['#c8202e', '#2a64b8', '#3a3a40'][Math.abs(x) % 3], x + 0.1, 0.4, z); }   // os carrinhos com as malas
       let sp = 3; const rp = () => (sp = (sp * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 26; i++) { const x = -32 + rp() * 44, z = -18.2 + rp() * 6.5; if (x > -12 && x < 0 && z > -17.5) continue; if (x > -11.5 && x < -5.5) continue; pessoa(b, x, 0, z, Math.floor(rp() * 4), 300 + i, rp() < 0.2 ? 'braco' : 'pe', rp() < 0.6 ? ROUPAS[Math.floor(rp() * ROUPAS.length)] : null); }   // os viajantes (fora dos dois e da linha da câmera)
+      for (let i = 0; i < 26; i++) { const x = -32 + rp() * 44, z = -18.2 + rp() * 6.5; if (x > -12 && x < 0 && z > -17.5) continue; if (x > -11.5 && x < -5.5) continue; if ([-27, -13, 5].some((lx) => Math.abs(x - lx) < 0.8) && Math.abs(z + 17.2) < 0.8) continue; { const mb = ((x + 30) % 6 + 6) % 6; if (z < -17.0 && x > -31 && x < 1 && Math.min(mb, 6 - mb) < 1.1) continue; }   /* (8.0.54) ninguém dentro das lixeiras verdes nem dos bancos da fachada */ pessoa(b, x, 0, z, Math.floor(rp() * 4), 300 + i, rp() < 0.2 ? 'braco' : 'pe', rp() < 0.6 ? ROUPAS[Math.floor(rp() * ROUPAS.length)] : null); }   // os viajantes (fora dos dois e da linha da câmera)
       aviaoNaMalha(b, -34, 0.85, -6, '#2a64b8', false); aviaoNaMalha(b, 46, 0.85, -6, '#3fa36a', true);   // os aviões nas pontes de embarque
       b(1.6, 2.2, 7, '#c8ccd2', -30, 1.2, -14.6); b(1.6, 2.2, 1.6, '#c8ccd2', -30, 1.2, -10.4); b(0.4, 1.2, 0.4, '#6a6e76', -30, 0, -11);   // a ponte de embarque
       b(2.4, 1.0, 1.4, '#f2c230', -22, 0.2, -2.5); b(1.0, 0.8, 1.2, '#1c2a3a', -22.6, 1.2, -2.5); for (let i = 0; i < 3; i++) { b(2.0, 0.8, 1.2, '#c9ced4', -19 + i * 2.4, 0.3, -2.5); b(1.6, 0.4, 0.9, ['#c8202e', '#2a64b8', '#3a3a40'][i], -19 + i * 2.4, 1.1, -2.5); }   // o trator com os carrinhos de bagagem
@@ -246,13 +249,13 @@
       for (const sx of [X0, X1]) b(0.12, 2.4, 4.6, '#dcdce2', CX + sx, HY, CZ + 0.3);
       for (const [z0, z1] of [[-1.24, 0.32], [1.24, 2.54]]) { b(LC, 0.42, z1 - z0, '#c8ccd4', CX + MC, HY + 1.85, CZ + (z0 + z1) / 2); for (let x = X0 + 1; x < X1; x += 2) b(0.03, 0.4, z1 - z0 + 0.02, '#9aa0a8', CX + x, HY + 1.86, CZ + (z0 + z1) / 2); }   // os bagageiros
       for (let x = X0 + 0.6; x < X1; x += 1.0) { b(0.08, 0.02, 0.08, '#fff6c8', CX + x, HY + 1.83, CZ + 0.4); b(0.08, 0.02, 0.08, '#fff6c8', CX + x, HY + 1.83, CZ + 1.15); }   // as luzes de leitura
-      let sk = 11; const rk = () => (sk = (sk * 16807) % 2147483647) / 2147483647;
+      let sk = 11; const rk = () => (sk = (sk * 16807) % 2147483647) / 2147483647; const lugares = [];   // (8.0.54) as poltronas que vão ter gente
       for (let dx = X1 - 1.4; dx > X0 + 0.4; dx -= 1.0) for (const dz of [-0.75, 0.05, 1.45, 2.15]) {
         if (dx > -1.9 && dx < 1.9) continue;   // (a fileira do meio sai: a câmera fica ali)
         const nosso = Math.abs(dx + 2.4) < 0.2 && dz < 0.5;
         b(0.6, 0.48, 0.6, '#2a4a8a', CX + dx, HY, CZ + dz); b(0.12, 0.8, 0.6, '#2a4a8a', CX + dx - 0.34, HY + 0.4, CZ + dz); b(0.14, 0.18, 0.62, '#f4f4f0', CX + dx - 0.34, HY + 1.12, CZ + dz);   // a poltrona e a capinha do encosto
         b(0.02, 0.2, 0.3, '#2a3a5a', CX + dx - 0.42, HY + 0.85, CZ + dz); b(0.01, 0.15, 0.24, '#4ac0d8', CX + dx - 0.425, HY + 0.87, CZ + dz);   // a telinha no encosto
-        if (!nosso && rk() < 0.8) pessoa(b, CX + dx - 0.05, HY, CZ + dz, 0, 400 + Math.round(dx * 10 + dz * 3), 'banco');
+        if (!nosso && rk() < 0.8 && dx < 0) lugares.push([dx, dz]);   // (8.0.54, pedido do Herick: "NPCs genéricos que nem estão com qualidade") os passageiros de blocos saem: cada poltrona ocupada ganha um NPC de verdade (sentado mais abaixo). A fileira de trás da câmera fica vazia: ninguém a vê
       }
       b(0.6, 1.0, 0.4, '#c9ced4', CX - 5.6, HY, CZ + 0.8); b(0.62, 0.06, 0.42, '#9aa0a8', CX - 5.6, HY + 1.0, CZ + 0.8); for (let i = 0; i < 4; i++) b(0.06, 0.2, 0.06, ['#c8202e', '#3fa36a', '#f2c230', '#2a64b8'][i], CX - 5.8 + i * 0.13, HY + 1.06, CZ + 0.75);   // o carrinho do serviço de bordo
       b(0.3, 0.14, 0.05, '#1c1c22', CX + 2.8, HY + 2.05, CZ + 0.4);
@@ -288,6 +291,15 @@
       C.esconderJog(false); C.emPe(J, OFF - 9, -15.8, -Math.PI / 2); if (par) C.emPe(par, OFF - 10.6, -15.4, -Math.PI / 2 + 0.3);   // (8.0.31: do outro lado: não tapa mais o jogador)
       api.camCena({ px: OFF - 4.6, py: 2.0, pz: -10.6, tx: OFF - 10.5, ty: 1.9, tz: -18.5 });   // (8.0.31: mais perto dos dois, com o movimento do terminal atrás)
       try { const fa = api.criarNPCFixo(api.apFixa(731, 'F'), true, 1, ['#2a3a6a', '#2a3a6a', '#f4f4f0', '#1c1c22']); M.temp.push(fa); C.emPe(fa, OFF + CX - 5.0, CZ + 0.8, Math.PI); } catch (e) { /* sem a comissária */ }   // (8.0.31) a comissária no corredor, atrás do carrinho
+      // (8.0.54) OS PASSAGEIROS DE VERDADE: o mesmo boneco dos NPCs da cidade (C.figurante), sentados na poltrona (C.sentarEm, h 0,48 como o
+      //   jogador), de frente para o corredor da frente (yaw 0). Na viagem da delegação (o.agasalho = as cores do clube) são os companheiros
+      //   de agasalho, como no ônibus; na mudança, gente comum com roupa variada. Um mexe no celular, o resto com as mãos no colo.
+      //   Desempenho: cerca de 20 bonecos, só no plano da janela (nos outros planos a cabine fica longe da câmera e fora do quadro)
+      if (C.figurante) { const ag = o.agasalho, RP = [['#5f6f7a', '#2a3a4a', '#f2f2ee', '#3a3a40'], ['#a83a3a', '#2a2a2e', '#f2f2ee', '#3a3a40'], ['#3a6a9a', '#3a3a42', '#f4f4ec', '#2a2a2e'], ['#d8c8a8', '#4a4038', '#f2f2ee', '#3a3a40'], ['#4a7a4a', '#2a3a4a', '#f2f2ee', '#3a3a40'], ['#e8e2d6', '#5a4a3a', '#f4f4ec', '#2a2a2e'], ['#7a4a8a', '#2a2a32', '#f2f2ee', '#3a3a40']];
+        const sent = []; let tc = 0;
+        M.anim.push({ fn: (dt) => { if (tc > 0.4) return; tc += dt; if (tc > 0.4) for (const F of sent) { F.poseFn = null; F.tQuieto = 1; } } });   // (8.0.54) DESEMPENHO: a pose do colo/celular roda uns quadros e o boneco vira UMA malha nessa pose (o congelar do cidade.js: tQuieto já passou do tempo, então congela no quadro seguinte, antes de a pose padrão mexer nos braços). De ~280 chamadas de desenho para perto das 40
+        lugares.forEach(([dx, dz], i) => { try { const fem = !ag && (i * 7 + 3) % 5 < 2, cor = ag ? (i % 2 ? [ag[1], '#2a2a2e', ag[0], '#3a3a40'] : [ag[0], '#2a2a2e', ag[1], '#3a3a40']) : RP[(i * 3) % RP.length];
+          const F = C.figurante(ag ? 760 + i : 520 + i * 3, fem, cor); C.sentarEm(F, OFF + CX + dx - 0.05, CZ + dz, 0.48, 0); F.poseFn = i % 5 === 2 && C.poseCelular ? C.poseCelular : C.poseColo || F.poseFn; sent.push(F); } catch (e) { /* um a menos */ } }); }
       const sentarCabine = () => { C.esconderJog(false); C.sentarEm(J, OFF + CX - 2.4, CZ - 0.75, 0.48, 0); if (par) C.sentarEm(par, OFF + CX - 2.4, CZ + 0.05, 0.48, 0); };
       if (!o.curta) {                                                    // (8.0.46) a viagem da delegação (metropole.js) usa a versão curta: só a decolagem e a cabine
       C.legenda(t(TX.aero, o.para.cidadeNome) + (par && o.falaVoo ? '\n' + o.par.nome + ': ' + T(F_VOO[1]) : ''));
@@ -300,7 +312,7 @@
       C.legenda(T(TX.decola)); await api.preto(false, 300); await api.esperar(o.curta ? 3400 : 4400); await api.preto(true, 300);
       // 3) a janela: sentados, as nuvens passando lá fora
       fase = 2; av.visible = false; plano(2); sentarCabine();
-      api.camCena({ px: OFF + CX + 1.5, py: HY + 1.75, pz: CZ + 0.85, tx: OFF + CX - 2.6, ty: HY + 0.85, tz: CZ - 0.2 });   // (8.0.31: um passo para trás: a cabine cheia, o corredor e a comissária) C.fundoCena('#8ec2ee');   // (os dois sentados de frente, a janela atrás)
+      api.camCena({ px: OFF + CX + 1.4, py: HY + 1.86, pz: CZ + 0.8, tx: OFF + CX - 5.5, ty: HY + 0.95, tz: CZ + 0.4 });   // (8.0.54) a câmera sobe para perto do teto e olha o corredor inteiro: as cabeças das fileiras aparecem por cima dos encostos, não só a primeira   // (8.0.31: um passo para trás: a cabine cheia, o corredor e a comissária) C.fundoCena('#8ec2ee');   // (os dois sentados de frente, a janela atrás)
       C.legenda(o.legVoo || (t(TX.rumo, o.para.cidadeNome, o.para.paisNome) + '\n' + (par ? o.par.nome + ': ' + T(pk([F_VOO[0], F_VOO[2], F_VOO[3]])) : T(TX.sozinho))));   // (8.0.46) legVoo: a legenda de quem chama
       await api.preto(false, 300); await api.esperar(o.curta ? 3400 : 4400); await api.preto(true, 300);
       if (o.curta) { api.camCena(null); C.legenda(''); C.desmontarSet(); return; }

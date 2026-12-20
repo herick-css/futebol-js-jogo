@@ -1,5 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · metropole.js · (8.0.0) A CIDADE GRANDE (arquivo SEPARADO, como casas.js / serieb.js)
+   (8.0.54, defeitos do Herick) A VIAGEM ATÉ O CT QUE CHEGA DEPOIS DA SAÍDA DA DELEGAÇÃO não deixa mais a tela de carregamento para
+     sempre (o mapa escondido pela viagem é fechado e aberto de novo). O avião da delegação leva os companheiros de agasalho (o
+     mudanca.js recebe figurante, poseColo e poseCelular).
    (8.0.46, pedidos do Herick) A FAMA: o marcador da popularidade na barra do mapa e as campanhas (famaMetro.js: M.fama). A VIAGEM DO JOGO
      FORA DE CASA: todo jogo fora (info().jogo.viaja) some o ponto do estádio e o CT ganha "Viagem HH:MM"; o cartão do CT embarca
      com o time: o ônibus por fora e por dentro (montarSet 'delFora' e 'delDentro', com a fala do técnico pelo momento) e, SÓ para outro
@@ -1287,7 +1290,7 @@
             const r = await card({ tit: Jf ? T(TX.delTit) : t(TX.irQ, T(PT.ct)), txt: Jf ? t(Jf.voo ? TX.delTxt : TX.delTxtB, Jf.cidade, Jf.adv, hh(Jf.h)) : (aqui ? '' : t(TX.viagem, dur(min), como)), ops }), esc = ops[r] ? ops[r].id : 'x';
             if (esc === 'viagem') {
               M.junto = null; if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = 'ct'; } else await api.preto(true, 300);
-              const I2 = info(); if (!jogoFora(I2)) { M.ocupado = false; await abrirMapa(); multar(I2); await avisoCard(T(TX.delAtras), T(PT.ct)); return; }   // a viagem até o CT passou da hora
+              const I2 = info(); if (!jogoFora(I2)) { try { await fechar(); } catch (e) { /* nada */ } M.ocupado = false; M.infoCache = null; await abrirMapa(); multar(I2); await avisoCard(T(TX.delAtras), T(PT.ct)); return; }   // a viagem até o CT passou da hora · (8.0.54, defeito do Herick: "tela de carregamento infinito") o mapa ainda existia, só escondido pela viagem: o abrirMapa via o mapa e não fazia nada, e a tela ficava preta para sempre. Agora fecha o mapa velho antes, como no estádio
               gravar(); await viagemJogo(I2); return;
             }
             if (esc !== 'ct') return; jaCT = true;
@@ -1803,7 +1806,7 @@
         const fala = I.saiu ? t(TX.delF_s, nomeJ) : I.capitao ? t(TX.delF_c, nomeJ) : I.ult === 'v' ? T(TX.delF_v) : I.ult === 'd' ? T(TX.delF_d) : T(TX.delF_n);
         legenda((tecN ? tecN + ': ' : '') + fala);
         await api.preto(false, 300); await esp(4600); await api.preto(true, 300); desmontarSet(); legenda('');
-        if (Jg.voo && M.mud && M.mud.cenaAviao) { try { await M.mud.cenaAviao({ cor: c0, par: null, para: { cidadeNome: Jg.cidade, paisNome: '' }, falaVoo: false, curta: true, legVoo: t(TX.delVoo, Jg.cidade, Jg.adv) }); } catch (e) { console.warn('[Metrópole] avião da delegação:', e); try { desmontarSet(); } catch (e2) { /* nada */ } } }   // (adendo do Herick) mesmo estado ou cidade: só o ônibus, sem avião
+        if (Jg.voo && M.mud && M.mud.cenaAviao) { try { await M.mud.cenaAviao({ cor: c0, agasalho: [c0, c1], par: null, para: { cidadeNome: Jg.cidade, paisNome: '' }, falaVoo: false, curta: true, legVoo: t(TX.delVoo, Jg.cidade, Jg.adv) }); } catch (e) { console.warn('[Metrópole] avião da delegação:', e); try { desmontarSet(); } catch (e2) { /* nada */ } } }   // (adendo do Herick) mesmo estado ou cidade: só o ônibus, sem avião
       };
       if (typeof Cena !== 'undefined' && Cena.rodar) await Cena.rodar(roda); else await roda();
     }
@@ -2884,7 +2887,7 @@
     // (8.0.15) as conversas de quem mora junto (falasPar.js): 30 falas de cada um, pelo momento
     try { Fases.carregar('falasPar').then((fp) => { if (fp && fp.criar) M.falasPar = fp.criar({ mt, dd, t: (k) => t(k), info, resenha: () => { const sb = SB(); return sb && sb.resenha ? sb.resenha() : null; } }); }, (e) => console.warn('[Metrópole] falasPar.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as conversas do par:', e); }
     // (8.0.12) a rotina de quem mora junto, dentro de casa (casaPar.js)
-    try { Fases.carregar('mudanca').then((md) => { if (md && md.criar) M.mud = md.criar({ api, M, T, t, dd, mt, OFF, emPe, sentarEm, criarPar, legenda, card, avisoCard, fundoCena, desmontarSet, desmontarHud, esconderJog,
+    try { Fases.carregar('mudanca').then((md) => { if (md && md.criar) M.mud = md.criar({ api, M, T, t, dd, mt, OFF, emPe, sentarEm, criarPar, figurante, poseColo, poseCelular, legenda, card, avisoCard, fundoCena, desmontarSet, desmontarHud, esconderJog,
       nomeNeg, nomePais: (p) => T(PAIS[p] || PAIS.BR), bandeiraURL: (p) => { try { const c = document.createElement('canvas'); c.width = 24; c.height = 16; bandeira(c.getContext('2d'), p || 'BR', 24, 16); return c.toDataURL(); } catch (e) { return ''; } },
       cidadeK: (v) => (String(v).indexOf('|') >= 0 ? v : SB() && SB().chaveCidade ? SB().chaveCidade(v) : 'clube|' + v) }); }, (e) => console.warn('[Metrópole] mudanca.js não veio (a mudança antiga):', e)); } catch (e) { console.warn('[Metrópole] sem a mudança:', e); }   // (8.0.29) a mudança de cidade e de país
     // (8.0.50, pedido do Herick) A CASA COM VIDA (casaVida.js): a estante de troféus, a geladeira, o banho e a banheira, a piscina, a TV, a cama, o

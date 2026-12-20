@@ -1,6 +1,7 @@
 /* =====================================================================
    FUTEBOL JS · imprensa.js · (7.6.20/7.6.21) A IMPRENSA (arquivo SEPARADO, baixado pelo serieb.js só quando tem entrevista)
    ---------------------------------------------------------------------
+   (8.0.54, defeito do Herick) No aeroporto, o segurança ficava dentro do vaso de planta da porta do desembarque: agora fica à frente dele.
    (8.0.51, pedidos do Herick) O TEMPO DO LUGAR (ctx.chuva, decidido pelo serieb.js junto com a partida): na chegada do ônibus chove em
    tudo e o céu fica cinza; no aeroporto a chuva cai na pista, atrás da janela, com o som abafado; nas salas fechadas, silêncio.
    AS MÃOS LEVANTADAS da coletiva e da torcida não passam mais por dentro da cabeça (o braço sobe para fora).
@@ -1730,7 +1731,8 @@
       for (let x = -14; x <= 14; x += 0.5) G.box(0.4, 0.008, 0.3, '#f2c230', x + 0.25, 0, 7.0);   // a faixa tátil da saída
       G.box(0.1, 1.3, 0.1, '#5c6066', -6, 4.7, 2); G.box(1.6, 0.5, 0.1, '#1c1c1f', -6, 4.2, 2);
       for (const [x, z] of [[-14.5, 6], [12.5, -0.6], [-14.5, -1]]) G.box(0.7, 6, 0.7, '#e4e2dc', x, 0, z);
-      D.planta(G, -6.8, -5.4, 1.2); D.planta(G, -14.6, -5.2, 1.2); D.planta(G, 14.6, 2.2, 1.2); D.lixeira(G, -4.5, 3.3, '#5c6066'); D.lixeira(G, 12.5, 0.2, '#5c6066');
+      D.planta(G, -6.8, -5.4, 1.2); D.planta(G, -14.6, -5.2, 1.2);   // (8.0.54, defeito do Herick: "um NPC dentro do vaso de planta") o segurança ficava em (-6,6, -5,5), em cima deste vaso: agora fica 1 m à frente dele, entre o fim dos pedestais e a fila do público
+      D.planta(G, 14.6, 2.2, 1.2); D.lixeira(G, -4.5, 3.3, '#5c6066'); D.lixeira(G, 12.5, 0.2, '#5c6066');
       G.box(32, 0.2, 18, '#eceae4', 0, 6, 1); for (let x = -14; x <= 14; x += 4) G.box(0.4, 0.5, 18, '#d8d6d0', x, 5.5, 1);
       grupo.add(G.malha(api.MAT));
       // o vidro da janela (um pouco azulado e transparente)
@@ -1752,7 +1754,7 @@
       for (const [x, z, cor, h] of [[5.2, -2.2, '#1c1c1f', 0.62], [5.6, -2.15, '#c8352b', 0.48], [9.4, -2.25, '#2a72d6', 0.6], [-11.8, 2.2, '#3a3f45', 0.55]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, h, 0.26), mat(new THREE.Color(cor))); m.position.set(x, h / 2, z); grupo.add(m); const a = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.3, 0.04), mat(0x2a2a2a)); a.position.set(x, h + 0.15, z); grupo.add(a); }
       return { grupo, fundo: noite ? '#0b1322' : '#a8d0ee', luz: LUZ_DENTRO, folhas, malas,
         P: { jIni: [-9, -8.6], jRota: [[-9, -2.4]], jPara: [-0.6, -0.55], rep: [0.45, -0.3], porta: [[-0.6, 1.6], [9, 1.8]], extras: [[2.8, 0.4], [3.5, -0.6]],
-          publico: { linhas: [[[-12.2, -5.0], [-12.2, -2.6]], [[-5.8, -5.0], [-5.8, -2.6]]], olha: [-9, -4] }, seg: [[-6.6, -5.5, yawPara(-0.5, 1)]], foto: [[-4.6, -3.2]],
+          publico: { linhas: [[[-12.2, -5.0], [-12.2, -2.6]], [[-5.8, -5.0], [-5.8, -2.6]]], olha: [-9, -4] }, seg: [[-6.7, -4.35, yawPara(-0.5, 1)]], foto: [[-4.6, -3.2]],
           time: [[6.0, -1.9], [8.2, -1.85], [9.8, -1.95]], passa: { ini: [15, -2.0], rota: [[11.6, -1.6], [4.6, -1.4]], atraso: 1.5 }, passa2: { ini: [14, -5.1], rota: [[-4.4, -5.1]], atraso: 0.5, some: true },
           sentados: [[7.44, 3.0], [9.3, 3.0], [6.82, 4.6]] } };
     },
