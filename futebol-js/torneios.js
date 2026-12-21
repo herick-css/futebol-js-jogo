@@ -1406,7 +1406,7 @@
       return g ? horaDa(C, g.r, D) : null;
     }
     return { tick, alvos, missao, ocupado, campoOcupado, horaNoDia, horaDe, _M: M,
-      _fns: { camp, iniciar, jogoDeHoje, fecharRodadas, fecharRodada, encerrar, classificacao, diaDeJogo, telaPrePartida, painelFinal, depoisDoJogo, registrarJogo, cfgPartida, timeMotor, titulares, elenco, geo, vagas, tickTorcida, tickDia, jogoDoDia, comecarJogo, trancar, checarConvites, desempenhoRachas, mensagemJoao, conviteMensagem, conviteNaCena, jogarMoeda, diaDa, horaDa, simularPlacar, DEF } };
+      _fns: { textoProximo: (id) => textoProximo(DEF[id], camp(id)), camp, iniciar, jogoDeHoje, fecharRodadas, fecharRodada, encerrar, classificacao, diaDeJogo, telaPrePartida, painelFinal, depoisDoJogo, registrarJogo, cfgPartida, timeMotor, titulares, elenco, geo, vagas, tickTorcida, tickDia, jogoDoDia, comecarJogo, trancar, checarConvites, desempenhoRachas, mensagemJoao, conviteMensagem, conviteNaCena, jogarMoeda, diaDa, horaDa, simularPlacar, DEF } };   // (8.0.59) textoProximo: o João do modo carreira conta o primeiro jogo
   }
 
   // ============================================================================================ TRADUÇÕES (en, es, it, fr)

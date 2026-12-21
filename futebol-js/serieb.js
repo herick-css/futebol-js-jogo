@@ -2325,23 +2325,23 @@
     }
     async function presente() {
       if (M.cena) return; M.cena = true;
-      const P = pro(), d = dados(), trava = travar();
-      P.etapa = 'peneira'; P.presente = true; P.presenteDia = d.dia | 0;
+      const P = pro(), d = dados(), trava = travar(), car = !!d.modoCarreira;   // (8.0.59) o modo carreira não tem o "passado": sem o salto de dois anos
+      P.etapa = 'peneira'; P.presente = true; P.presenteDia = d.dia | 0; if (car) P.idade = 18;   // (8.0.59) começou com 17: na peneira ele já fez 18
       if (typeof Calendario !== 'undefined') Calendario.acertar(d, d.dia | 0, 1, 8);   // (7.4.6) "dois anos depois": a peneira é em 8 de janeiro
       gravar();
       let C = null, r = null;
       try {
         await api.preto(true, 900); api.aviso('');
         try { if (typeof Musica !== 'undefined') Musica.parar(); } catch (e) { /* nada */ }
-        await Dialogo.mostrar([T('Vocês ainda lembram que isso estava no passado, né?'), T('Pois é. Agora, no presente...')], { nome: nomeJ(), voz: vozJ() });
+        if (!car) await Dialogo.mostrar([T('Vocês ainda lembram que isso estava no passado, né?'), T('Pois é. Agora, no presente...')], { nome: nomeJ(), voz: vozJ() });
         Dialogo.esconder();
-        const ano = new Date().getFullYear(), elAno = await anosAvancando(ano - 2, ano, T('Dois anos depois'));
+        const ano = new Date().getFullYear(), elAno = car ? await anosAvancando(null, null, T('Alguns meses depois...')) : await anosAvancando(ano - 2, ano, T('Dois anos depois'));   // (8.0.59)
         api.sairParaPartida();
         C = await montarAquecimento(); C.aquece = true;
         GANCHO_RENDER = ganchoAquecimento(C);
         elAno.style.opacity = '0'; setTimeout(() => elAno.remove(), 900);
         await api.preto(false, 900); await api.esperar(1800);
-        await Dialogo.mostrar([T('É aqui que estamos, no presente.')], { nome: nomeJ(), voz: vozJ() });
+        if (!car) await Dialogo.mostrar([T('É aqui que estamos, no presente.')], { nome: nomeJ(), voz: vozJ() });   // (8.0.59) no modo carreira não teve flashback
         C.aquece = false; C.fala = true;
         await Dialogo.mostrar([Tg('Estou tendo a chance da minha vida, maior de idade agora: jogar futebol profissional.'), T('Por isso, eu preciso me destacar nessa peneira. Preciso chamar a atenção dos olheiros.')], { nome: nomeJ(), voz: vozJ(),
           aoLinha: (i) => { if (i === 1 && C.olheiros.length) { C.virar = -Math.PI / 2 + 0.5; C.cam = [0.1, 1.2, -(HALF_W - 2.8), 2.2, 0.6, -(HALF_W + 1.4)]; } } });
@@ -5044,6 +5044,7 @@
     "Você estava {0} e não jogou contra o {1}.": ["You were {0} and didn't play against {1}.", "Estabas {0} y no jugaste contra {1}.", "Eri {0} e non hai giocato contro {1}.", "Tu étais {0} et tu n'as pas joué contre {1}."],
     "Resultado: {0} x {1}. Cuida de você, que a vaga te espera.": ["Result: {0}-{1}. Look after yourself, your spot is waiting.", "Resultado: {0}-{1}. Cuídate, que el puesto te espera.", "Risultato: {0}-{1}. Riguardati, il posto ti aspetta.", "Résultat : {0}-{1}. Prends soin de toi, ta place t'attend."],
     "Vocês ainda lembram que isso estava no passado, né?": ["You still remember all that was in the past, right?", "¿Todavía recuerdan que todo eso era el pasado, verdad?", "Vi ricordate che tutto questo era nel passato, vero?", "Vous vous souvenez que tout ça, c'était le passé, hein ?"],
+    "Alguns meses depois...": ["A few months later...", "Unos meses después...", "Qualche mese dopo...", "Quelques mois plus tard..."],   // (8.0.59) a peneira do modo carreira
     "Pois é. Agora, no presente...": ["Yep. Now, in the present...", "Pues sí. Ahora, en el presente...", "Già. Adesso, nel presente...", "Eh oui. Maintenant, dans le présent..."],
     "Dois anos depois": ["Two years later", "Dos años después", "Due anni dopo", "Deux ans plus tard"],
     "É aqui que estamos, no presente.": ["This is where we are, in the present.", "Aquí es donde estamos, en el presente.", "È qui che siamo, nel presente.", "C'est ici que nous en sommes, dans le présent."],

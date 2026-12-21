@@ -1,6 +1,7 @@
 /* =====================================================================
    FUTEBOL JS · joao.js · (7.6.14) O JOÃO PINHA (arquivo SEPARADO, como julia.js / fimdesemana.js)
    ---------------------------------------------------------------------
+   (8.0.59) MODO CARREIRA: conviteCarreira(o), o reencontro na porta da várzea ("lembra de mim? da escola!") e o convite para o torneio.
    O João é o melhor amigo de infância (Fase 1: a bola de futsal nova, "MINHA BOLA!"). Fala sem parar, narra os próprios lances como
    locutor de rádio, sonha em narrar futebol de verdade, é leal e animado. Mora na Casa do João (a casa com degrau, na rua de terra).
    O que ele JÁ fazia continua no cidade.js: segunda e quarta espera a galera no portão do sintético (o racha). Aqui fica o resto:
@@ -924,6 +925,49 @@
         Dialogo.esconder(); await preto(true, 700);
       } finally { soltarCena(A); some(); J.gesto = null; J.chuteT = -1; dd().hora = Math.max(dd().hora, 17.9); api.gravar(dd().ponto || 'chegada'); terminar(); await preto(false, 500); }
     }
+    // ---- (8.0.59, pedido do Herick) MODO CARREIRA: O REENCONTRO. Depois do jogo-treino do Peladão, o João aparece na porta da várzea: os dois
+    //   estudaram juntos ("lembra de mim? da escola!") e ele já colocou o nome do jogador no time dele no torneio do sintético (o carreira.js
+    //   inscreve antes). o = { x, z: onde o jogador está (de frente para a rua), txt: o primeiro jogo (torneios.js) }.
+    async function conviteCarreira(o) {
+      if (M.cena) return false;
+      comecar(); const s = S(), J = s.jog, A = joaoDaCena('dia');
+      try {
+        await preto(true, 300);
+        J.x = o.x; J.z = o.z; chao(J); J.yaw = J.yawAlvo = yawPara(1, 0);
+        A.x = o.x + 7.5; A.z = o.z + 0.6; chao(A); A.yaw = A.yawAlvo = yawPara(-1, 0); A.tipo = 'cena';
+        zona(o.x + 3, o.z, 12);
+        cam({ px: o.x + 2.4, py: 1.7, pz: o.z + 4.6, tx: o.x + 2.6, ty: 1.0, tz: o.z });
+        await preto(false, 600);
+        await fala('joao', tt(X('{0}?! Ei, {0}!', '{0}?! Hey, {0}!', '¿{0}?! ¡Ey, {0}!', '{0}?! Ehi, {0}!', '{0} ?! Hé, {0} !')));
+        await andar(A, [[o.x + 1.15, o.z + 0.1]], 2.8);
+        A.yaw = A.yawAlvo = yawPara(J.x - A.x, J.z - A.z); J.yaw = J.yawAlvo = yawPara(A.x - J.x, A.z - J.z);
+        cam(ladoDoPar(A, J, 4.4, 2.0, 0.7));   // de lado e um pouco de cima: os dois inteiros acima da caixa de fala
+        const q = tt(X('Lembra de mim? João Pinha, da escola! A gente estudou junto, sentava perto! Faz um tempão!', 'Remember me? João Pinha, from school! We studied together, sat close by! It’s been ages!', '¿Te acuerdas de mí? ¡João Pinha, de la escuela! ¡Estudiamos juntos, nos sentábamos cerca! ¡Hace un montón!', 'Ti ricordi di me? João Pinha, della scuola! Abbiamo studiato insieme, ci sedevamo vicini! È passata una vita!', 'Tu te souviens de moi ? João Pinha, de l’école ! On était dans la même classe, assis pas loin ! Ça fait une éternité !'));
+        await fala('joao', q);
+        const r = await escolher(q, [tt(X('João! Claro que lembro!', 'João! Of course I remember!', '¡João! ¡Claro que me acuerdo!', 'João! Certo che mi ricordo!', 'João ! Bien sûr que je me souviens !')),
+          tt(X('Nossa... faz tempo mesmo, hein?', 'Wow... it really has been a while, huh?', 'Vaya... sí que hace tiempo, ¿eh?', 'Wow... è proprio passato tanto tempo, eh?', 'Waouh... ça fait vraiment longtemps, hein ?')),
+          tt(X('Lembro. Você não calava a boca.', 'I remember. You never shut up.', 'Me acuerdo. No te callabas nunca.', 'Mi ricordo. Non stavi mai zitto.', 'Je me souviens. Tu ne te taisais jamais.'))]);
+        if (r === 2) await api.falaGrossa('joao', 'joao', tt('Lembro. Você não calava a boca.'), tt(X('E continuo não calando! Mas tá, essa eu mereci.', 'And I still don’t! But okay, I deserved that one.', '¡Y sigo sin callarme! Pero bueno, esa me la merecía.', 'E continuo a non stare zitto! Ma va bene, questa me la sono meritata.', 'Et je ne me tais toujours pas ! Mais bon, celle-là, je l’ai méritée.')));
+        else {
+          await fala('jog', r ? tt('Nossa... faz tempo mesmo, hein?') : tt('João! Claro que lembro!'));
+          await fala('joao', r ? tt(X('Tempão! Mas jogador eu reconheço de longe. Te vi pela grade: que treino, hein!', 'Ages! But I can spot a player from afar. I saw you through the fence: what a session!', '¡Un montón! Pero a un jugador lo reconozco de lejos. Te vi por la reja: ¡qué entrenamiento!', 'Una vita! Ma un giocatore lo riconosco da lontano. Ti ho visto dalla rete: che allenamento!', 'Une éternité ! Mais un joueur, je le reconnais de loin. Je t’ai vu à travers le grillage : quel entraînement !'))
+            : tt(X('Eu sabia! Te vi pela grade e pensei: só pode ser você. Narrei o treino inteiro daqui de fora, ninguém pediu, mas narrei.', 'I knew it! I saw you through the fence and thought: it has to be you. I commentated the whole session from out here, nobody asked, but I did.', '¡Lo sabía! Te vi por la reja y pensé: tiene que ser tú. Narré todo el entrenamiento desde aquí afuera, nadie me lo pidió, pero lo narré.', 'Lo sapevo! Ti ho visto dalla rete e ho pensato: sei tu per forza. Ho fatto la telecronaca di tutto l’allenamento da qui fuori, nessuno me l’ha chiesto, ma l’ho fatta.', 'Je le savais ! Je t’ai vu à travers le grillage et je me suis dit : c’est forcément toi. J’ai commenté tout l’entraînement d’ici, personne ne m’a rien demandé, mais je l’ai fait.')));
+          somarJo(r ? 2 : 4);
+        }
+        await fala('joao', tt(X('Escuta: vai ter um torneio no sintético Doutor Bryan. Dez times, três jogos por semana. E eu já coloquei o seu nome no meu time.', 'Listen: there’s going to be a tournament at the Doutor Bryan turf pitch. Ten teams, three games a week. And I already put your name on my team.', 'Escucha: va a haber un torneo en el sintético Doutor Bryan. Diez equipos, tres partidos por semana. Y ya puse tu nombre en mi equipo.', 'Senti: ci sarà un torneo al sintetico Doutor Bryan. Dieci squadre, tre partite a settimana. E ho già messo il tuo nome nella mia squadra.', 'Écoute : il va y avoir un tournoi au synthétique Doutor Bryan. Dix équipes, trois matchs par semaine. Et j’ai déjà mis ton nom dans mon équipe.')));
+        if (o.txt) await fala('joao', o.txt);
+        const q2 = tt(X('Aparece lá, hein! O resto eu narro.', 'Show up, okay! I’ll commentate the rest.', '¡Aparece, eh! Lo demás lo narro yo.', 'Fatti vedere, eh! Il resto lo racconto io.', 'Viens, hein ! Le reste, je le commente.'));
+        await fala('joao', q2);
+        const r2 = await escolher(q2, [tt(X('Tô dentro!|Tô dentro!', 'I’m in!|I’m in!', '¡Me apunto!|¡Me apunto!', 'Ci sto!|Ci sto!', 'Je suis partant !|Je suis partante !')), tt(X('Você me inscreveu sem perguntar?|Você me inscreveu sem perguntar?', 'You signed me up without asking?|You signed me up without asking?', '¿Me inscribiste sin preguntar?|¿Me inscribiste sin preguntar?', 'Mi hai iscritto senza chiedere?|Mi hai iscritta senza chiedere?', 'Tu m’as inscrit sans demander ?|Tu m’as inscrite sans demander ?'))]);
+        if (r2 === 1) { await fala('jog', tt('Você me inscreveu sem perguntar?|Você me inscreveu sem perguntar?')); A.gesto = 'ri'; await fala('joao', tt(X('Perguntei agora, ué. E você disse sim. Pelo menos foi o que eu ouvi.', 'I’m asking now. And you said yes. At least that’s what I heard.', 'Te pregunto ahora, pues. Y dijiste que sí. Por lo menos eso escuché.', 'Te lo chiedo adesso, no? E hai detto sì. Almeno è quello che ho sentito.', 'Je te le demande maintenant. Et tu as dit oui. En tout cas, c’est ce que j’ai entendu.'))); A.gesto = null; }
+        else { await fala('jog', tt('Tô dentro!|Tô dentro!')); await fala('joao', tt(X('É ISSO! A torcida vai à loucura! Até lá!', 'THAT’S IT! The crowd goes wild! See you there!', '¡ESO! ¡La hinchada enloquece! ¡Nos vemos!', 'È COSÌ! Il pubblico impazzisce! Ci vediamo!', 'C’EST ÇA ! Le public est en délire ! À plus !'))); }
+        Dialogo.esconder();
+        A.gesto = 'acena'; await esperar(900); A.gesto = null;
+        const vai = andar(A, [[o.x + 9, o.z + 0.6]], 1.9); await esperar(1500); await preto(true, 700); await vai;
+        JO().carreiraOi = true; api.gravar(dd().ponto || 'chegada');
+      } finally { soltarCena(A); some(); terminar(); }
+      return true;
+    }
     // ---- A CENA DOS 60: O TESTE DE NARRADOR (na várzea, sábado às 10h) — o jogador joga, o João narra e grava
     async function cena60() {
       if (M.cena) return; const j = JO(); j.cena60 = 'feita'; api.gravar('chegada');
@@ -1109,7 +1153,7 @@
       M.A = null; M.roupa = null; M.cena = false; M.rotas = {};
     }
     return { tick, alvos, limpar, estado, agendaDoDia, lugar, _M: M, _api: api, JO, rotaEntre,
-      cenas: { encontro, encontroFeira, encontroPier, encontroPraca, encontroRole, cena30, cena60, cena100, pedirNamoro, conversar, despedida } };
+      conviteCarreira, cenas: { encontro, encontroFeira, encontroPier, encontroPraca, encontroRole, cena30, cena60, cena100, pedirNamoro, conversar, despedida } };   // (8.0.59) conviteCarreira: o reencontro do modo carreira
   }
 
   window.FutebolJS.registrarFase({ id: 'joao', nome: 'João', nucleoMinimo: '7.5.9', iniciar: async () => {}, criar });

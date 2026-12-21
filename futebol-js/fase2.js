@@ -840,7 +840,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
   function noPresente() {                                              // (8.0.14) no presente ele(a) é adulto(a): corpo e cabeça de adulto
     let c = null;
     try { c = API ? API.historia.ler('cidade') : (typeof HistoriaSave !== 'undefined' ? HistoriaSave.ler('cidade') : null); } catch (e) { c = null; }   // a cidade pode chamar antes da Fase 2 ter rodado (API ainda nula)
-    return !!(c && c.pro && c.pro.presente);
+    return !!(c && ((c.pro && c.pro.presente) || c.modoCarreira));   // (8.0.59) no modo carreira ele(a) já tem 17 anos: altura e barba de adulto
   }
   function aparenciaJogador() {
     const ap = PERSONAGEM.aparencia || {}, comBarba = barbaNoPresente(), adulto = noPresente();
@@ -1267,6 +1267,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
   // ---------------------------------------------------------------------------------------------------
   // IDIOMAS: textos novos da Fase 2 (chave = português; ordem [en, es, it, fr]). Só entra o que ainda NÃO existe na tabela I18N do jogo.js.
   const TRAD_F2 = {
+    'Modo carreira · Em casa': ['Career mode · At home', 'Modo carrera · En casa', 'Modalità carriera · A casa', 'Mode carrière · À la maison'],   // (8.0.59)
     // (8.0.9) as roupas das três lojas da cidade grande
     'Terno preto clássico': ['Classic black suit', 'Traje negro clásico', 'Abito nero classico', 'Costume noir classique'],
     'Terno azul-marinho': ['Navy suit', 'Traje azul marino', 'Abito blu navy', 'Costume bleu marine'],
@@ -1720,7 +1721,8 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     if (!slot) slot = lista.findIndex((s) => !s) + 1;
     if (!slot) { let velho = Infinity; slot = 1; lista.forEach((s, i) => { const t = s && s.data ? Date.parse(s.data) || 0 : 0; if (t < velho) { velho = t; slot = i + 1; } }); }
     const per = JSON.parse(JSON.stringify(PERSONAGEM)); delete per.historia;
-    F.salvarJogo(slot, { nome: nomeJog(), resumo: Tf('Modo história · Fase 2 · {0}', T(NOME_PONTO[d.ponto] || d.ponto)), fase: 'fase2', ponto: d.ponto, autosave: true, historia: API.historia.tudo(), personagem: per, versao: API.versao });
+    const car = !!((API.historia.ler('cidade') || {}).modoCarreira);   // (8.0.59) o modo carreira também usa o apartamento
+    F.salvarJogo(slot, { nome: nomeJog(), resumo: car ? T('Modo carreira · Em casa') : Tf('Modo história · Fase 2 · {0}', T(NOME_PONTO[d.ponto] || d.ponto)), fase: 'fase2', ponto: d.ponto, autosave: true, historia: API.historia.tudo(), personagem: per, versao: API.versao });
   }
   function gravar(ponto) {
     const d = S.dados; d.ponto = ponto;

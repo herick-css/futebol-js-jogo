@@ -110,7 +110,7 @@
     const nomeT = (k) => (TIME_DE[k] ? T(TIME_DE[k].nome) : k);
     function E() {
       const P = pro();
-      if (!P.selecao) P.selecao = { v: 1, pais: PAIS, desde: hoje(), jan: {}, sedes: {}, elim: {}, tor: {}, pool: null, conv: 0, jogos: 0, gols: 0, somaNota: 0, hist: [], titulos: [] };
+      if (!P.selecao) P.selecao = { v: 1, pais: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nacionalidade && /^sel_/.test(PERSONAGEM.nacionalidade)) ? PERSONAGEM.nacionalidade : PAIS, desde: hoje(), jan: {}, sedes: {}, elim: {}, tor: {}, pool: null, conv: 0, jogos: 0, gols: 0, somaNota: 0, hist: [], titulos: [] };   // (8.0.59) o modo carreira: a seleção é a da nacionalidade escolhida
       const s = P.selecao; if (!s.jan) s.jan = {}; if (!s.sedes) s.sedes = {}; if (!s.elim) s.elim = {}; if (!s.tor) s.tor = {}; if (!s.hist) s.hist = [];
       return s;
     }

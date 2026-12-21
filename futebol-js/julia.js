@@ -1,6 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · julia.js · (7.6.12) A JÚLIA (arquivo SEPARADO, como namoro.js / fimdesemana.js)
    ---------------------------------------------------------------------
+   (8.0.59) MODO CARREIRA: no lugar das embaixadinhas na praça (fora do alcance de quem não anda na rua), ela treina na ACADEMIA no
+     fim de semana (entrou/saiu/alvosDentro: o "Falar" de sempre, com o oi e os papos de academia).
    A Júlia joga no time do Caio no racha do sintético (cidade.js). Na semana ela fica na cidade vizinha (a faculdade de Educação
    Física) e vem para o racha; o FIM DE SEMANA ela passa na cidade, na casa da avó (Dona Nazaré: a casa da fileira em frente ao lago,
    do lado da rua de terra). Tudo aqui sai da hora, como a rotina da Lúcia:
@@ -70,6 +72,8 @@
       X('Senta aí! Mas o meu lanche você não pega, nem pensar.', 'Have a seat! But don’t even think about taking my sandwich.', '¡Siéntate! Pero ni se te ocurra agarrar mi sándwich.', 'Siediti! Ma il mio panino non lo tocchi, neanche per idea.', 'Assieds-toi ! Mais pas touche à mon sandwich, même pas en rêve.')],
     pordosol: [X('Eu venho aqui todo sábado ver o sol ir embora. É o único momento da semana em que eu fico parada.', 'I come here every Saturday to watch the sun go down. It’s the only moment of the week when I stay still.', 'Vengo aquí todos los sábados a ver irse el sol. Es el único momento de la semana en que me quedo quieta.', 'Vengo qui ogni sabato a vedere il sole che se ne va. È l’unico momento della settimana in cui sto ferma.', 'Je viens ici chaque samedi voir le soleil partir. C’est le seul moment de la semaine où je reste immobile.'),
       X('Senta aqui do lado. Mas em silêncio, que o pôr do sol não gosta de barulho.', 'Sit here next to me. But quietly, the sunset doesn’t like noise.', 'Siéntate aquí al lado. Pero en silencio, que al atardecer no le gusta el ruido.', 'Siediti qui accanto. Ma in silenzio, il tramonto non ama il rumore.', 'Assieds-toi là, à côté. Mais en silence, le coucher de soleil n’aime pas le bruit.')],
+    academia: [X('Treino de sábado e domingo: perna, core e tiro curto. Quem quer jogar num time grande não tira folga.', 'Saturday and Sunday training: legs, core and short sprints. Whoever wants to play for a big team doesn’t take days off.', 'Entrenamiento de sábado y domingo: piernas, core y piques cortos. Quien quiere jugar en un equipo grande no se toma días libres.', 'Allenamento del sabato e della domenica: gambe, core e scatti brevi. Chi vuole giocare in una grande squadra non si prende giorni liberi.', 'Entraînement du samedi et du dimanche : jambes, gainage et sprints courts. Quand on veut jouer dans une grande équipe, on ne prend pas de repos.'),
+      X('A Fernanda me passou uma série nova. Se eu sumir, foi ela que me matou de agachamento.', 'Fernanda gave me a new routine. If I disappear, she killed me with squats.', 'Fernanda me pasó una rutina nueva. Si desaparezco, fue ella que me mató a sentadillas.', 'Fernanda mi ha dato una scheda nuova. Se sparisco, mi ha uccisa lei a forza di squat.', 'Fernanda m’a donné un nouveau programme. Si je disparais, c’est elle qui m’a tuée à coups de squats.')],   // (8.0.59) o modo carreira
     anda: [X('Opa! Tô de passagem, mas fala aí.', 'Hey! Just passing through, but go ahead.', '¡Epa! Estoy de paso, pero dime.', 'Ehi! Sto passando, ma dimmi pure.', 'Salut ! Je ne fais que passer, mais vas-y.')],
     chega: [X('Acabei de descer do ônibus! A vó já deve estar com o café na mesa.', 'I just got off the bus! Grandma must already have coffee on the table.', '¡Acabo de bajar del autobús! La abuela ya debe tener el café en la mesa.', 'Sono appena scesa dall’autobus! La nonna avrà già il caffè in tavola.', 'Je viens de descendre du bus ! Mamie doit déjà avoir mis le café sur la table.')],
     ponto: [X('Esperando o ônibus de volta... fim de semana passa rápido demais, né?', 'Waiting for the bus back... the weekend goes by way too fast, right?', 'Esperando el autobús de vuelta... el fin de semana pasa demasiado rápido, ¿no?', 'Aspetto l’autobus del ritorno... il weekend passa troppo in fretta, vero?', 'J’attends le bus du retour... le week-end passe beaucoup trop vite, non ?')],
@@ -262,10 +266,16 @@
       if (id === 'pordosol') { const b = bancoDeque(), a = b[0]; return a ? { x: a.x - 0.75, z: a.z, a } : null; }
       if (id === 'sintetico') { const P = api.sintetico(); return P ? { x: P.x - 1.2, z: P.z - 0.5, yaw: -Math.PI / 2 } : null; }
       if (id === 'varanda') return Pc ? { x: Pc.frente.x - 0.75, z: Pc.frente.z, yaw: yawPara(1, 0) } : null;
+      if (id === 'academia') { const P = (api.PORTAS || []).find((q) => q.nome === 'academia'); return P ? { x: P.x + Math.cos(P.sai) * 0.6, z: P.z - Math.sin(P.sai) * 0.6 } : null; }   // (8.0.59) a porta da academia (modo carreira)
       return null;
     }
     // ================================================================ A AGENDA (a posição sai da hora)
     //   [lugar, até que horas fica lá]. Entre um lugar e outro ela anda (a caminhada começa na hora em que termina o anterior).
+    // (8.0.59, pedido do Herick) MODO CARREIRA: sem andar pela rua, a Júlia ficava fora do alcance (as embaixadinhas e o estudo eram na praça).
+    //   No lugar das embaixadinhas ela treina na ACADEMIA (sábado até 14h55, domingo até 12h): o boneco da rua some na porta e, lá dentro,
+    //   ela aparece perto da entrada com o "Falar" de sempre (entrou/saiu/alvosDentro). Fora do modo carreira nada muda.
+    const carreira = () => !!(dd() && dd().modoCarreira);
+    const EMB = () => (carreira() ? 'academia' : 'embaixa');
     function agendaDoDia() {
       const j = JU(), d = ds(), hoje = dia(), E = j.encontro && !j.encontro.feito && j.encontro.dia === hoje ? j.encontro : null;
       // (as caminhadas levam o tempo de verdade: ~110 m por hora do jogo; a hora de cada lugar já conta com elas)
@@ -274,7 +284,7 @@
         const L = [['onibus', 7.4]];
         if (c50) L.push(['sintetico', 11.6], ['casa', 13.6]);            // a cena dos 50: do ônibus direto para o sintético (às 10h)
         else L.push(['casa', 9.0], ['corre', 10.7], ['casa', 13.3]);
-        L.push(['embaixa', 14.9], ['estuda', 16.0]);
+        L.push([EMB(), 14.9], ['estuda', 16.0]);   // (8.0.59) EMB: no modo carreira, a academia
         if (E && E.lugar === 'lanche') L.push(['lanche', 21.2], ['casa', 24]);           // o encontro no lanche: ela vai para lá e espera
         else if (E && E.lugar === 'sintetico') L.push(['sintetico', 21.2], ['casa', 24]);
         else L.push(['pordosol', 18.4], ['casa', 24]);                                  // o fim de tarde no deque e volta para casa
@@ -284,7 +294,7 @@
         const c100 = j.convite100 && j.convite100.dia === hoje && !j.cena100;
         const L = [['casa', 7.0], ['corre', 8.6], ['casa', 10.2]];
         if (c100) L.push(['casa', 11.6], ['varanda', 14.2]);            // a cena dos 100: o almoço com a avó, na frente da casa
-        else L.push(['embaixa', 12.0], ['casa', 14.0]);
+        else L.push([EMB(), 12.0], ['casa', 14.0]);   // (8.0.59)
         L.push(['estuda', 15.0], ['lanche', 16.75], ['onibus', 18.5]);
         return { ini: 0, L, vai: 18.6 };
       }
@@ -349,10 +359,10 @@
       if (M.cena) { esconderZona(); return; }
       M.tAg -= dt; if (M.tAg <= 0) { M.tAg = 1; checarCompromissos(); }
       tickFutsal(dt);
-      if (s.dentro) { if (M.A) M.A.andando = false; return; }
+      if (s.dentro) { if (M.A) M.A.andando = false; if (!M.D && carreira() && s.dentro.nome === 'academia' && (M.tAcad = (M.tAcad || 0) - dt) <= 0) { M.tAcad = 2; if (estado().onde === 'academia') entrou('academia', s.dentro); } if (M.D && estado().onde !== 'academia') { try { api.descartarPessoa(M.D); } catch (e) { /* nada */ } M.D = null; } return; }   // (8.0.59) acabou o treino dela na academia
       const e = estado();
       if (tickLinhaJulia(e, dt)) return;                                  // (7.6.18) o ônibus da linha (desce no sábado, sobe no domingo)
-      if (e.onde === 'fora' || e.onde === 'casa') { some(); return; }
+      if (e.onde === 'fora' || e.onde === 'casa' || e.onde === 'academia') { some(); return; }   // (8.0.59) na academia: lá dentro (entrou)
       const A = ator(roupaDe(e)); A.ctx = e.onde === 'anda' ? (e.de === 'onibus' ? 'chega' : e.para === 'onibus' ? 'ponto' : 'anda') : e.onde;
       if (A.fala) { A.andando = false; return; }
       if (A.ondeAtual !== e.onde) {                                       // mudou de lugar: larga o que estava fazendo
@@ -481,7 +491,21 @@
       if (E && Pc && (E.lugar === 'lago' || E.lugar === 'role') && h >= E.hora - 0.25 && h < E.hora + 2) v.push({ x: Pc.rua.x, z: Pc.rua.z, r: 1.8, txt: T(TX.buscar), fn: () => encontro(E), y: 2.8, pri: true });
       if (M.F && !M.F.oculto && !M.F.via && !M.F.fala) v.push({ x: M.F.x, z: M.F.z, r: 2.0, txt: T(TX.falar), fn: () => conversarFutsal(M.F), y: 2.7, pri: true });
     }
-    function alvosDentro() { /* nada lá dentro (a casa da avó não abre) */ }
+    function alvosDentro(v) {                                            // (a casa da avó não abre) · (8.0.59) a Júlia na academia, no modo carreira
+      const A = M.D; if (!A || A.oculto || A.fala || M.cena || !v) return;
+      v.push({ x: A.x, z: A.z, r: 2.1, txt: T(TX.falar), fn: () => conversar('academia', A), y: 2.7, pri: true });
+    }
+    function entrou(nome, R) {
+      if (nome !== 'academia' || !carreira() || M.D || estado().onde !== 'academia' || !R || !R.entrada) return;
+      const e0 = R.entrada, fx = Math.cos(e0.yaw || 0), fz = -Math.sin(e0.yaw || 0), col = R.col || [];
+      const livre = (x, z) => !col.some((c) => x > c.x0 - 0.45 && x < c.x1 + 0.45 && z > c.z0 - 0.45 && z < c.z1 + 0.45);
+      let p = null;
+      for (const [f, l] of [[2.4, 1.3], [2.4, -1.3], [3.2, 1.6], [3.2, -1.6], [1.8, 1.8], [1.8, -1.8], [4.0, 0]]) { const x = e0.x + fx * f - fz * l, z = e0.z + fz * f + fx * l; if (livre(x, z)) { p = { x, z }; break; } }
+      if (!p) return;
+      const Rp = ROUPAS.corre, A = api.criarNPCFixo(api.apJulia(), true, Rp[0], Rp[1]);
+      A.x = p.x; A.z = p.z; A.y = 0; A.yaw = A.yawAlvo = yawPara(e0.x - p.x, e0.z - p.z); A.tipo = 'cena'; M.D = A; registrarFala(A);
+    }
+    function saiu(nome) { if (M.D) { try { api.descartarPessoa(M.D); } catch (e) { /* nada */ } M.D = null; } void nome; }
     const txg = (k) => { const i = String(k).indexOf('|'); return i < 0 ? T(k) : T(fem() ? k.slice(i + 1) : k.slice(0, i)); };
     // as chaves com "|" (masculino|feminino) também precisam da tradução de cada lado
     function regGenero(k, tr) { const i = k.indexOf('|'); if (i < 0) return; const m = k.slice(0, i), f = k.slice(i + 1); if (typeof I18N === 'undefined') return; if (!I18N[m]) I18N[m] = tr.map((t) => String(t).split('|')[0]); if (!I18N[f]) I18N[f] = tr.map((t) => { const q = String(t).split('|'); return q[1] || q[0]; }); }
@@ -531,7 +555,7 @@
     async function papo(ctx) {
       const d = dd(), us = d.juliaPapoFds || (d.juliaPapoFds = {});
       if (await api.recusaPapo('julia')) return;
-      const L = PAPOS[ctx] || PAPOS.anda, i = (us[ctx] | 0) % L.length; us[ctx] = (us[ctx] | 0) + 1;
+      const L = PAPOS[ctx] || (ctx === 'academia' ? PAPOS.corre : PAPOS.anda), i = (us[ctx] | 0) % L.length; us[ctx] = (us[ctx] | 0) + 1;
       const Q = L[i];
       await fala('julia', T(Q.p));
       const r = await Escolha.mostrar(T(Q.p), Q.ops.map((o) => txg(o[0])).concat([T(Q.c[0])]));
@@ -1133,7 +1157,7 @@
       if (M.A) { try { api.descartarPessoa(M.A); } catch (e) { /* nada */ } } if (M.F) { try { api.descartarPessoa(M.F); } catch (e) { /* nada */ } }
       M.A = null; M.F = null; M.roupa = null; M.cena = false; M.rotas = {}; M.trAcc = null; M.trIni = null; M.entrando = false; M.descendo = false;
     }
-    return { tick, viagensLinha, alvos, alvosDentro, limpar, estado, agendaDoDia, lugar, _M: M,
+    return { tick, viagensLinha, alvos, alvosDentro, entrou, saiu, limpar, estado, agendaDoDia, lugar, _M: M,
       cenas: { encontro, encontroLanche, encontroSintetico, encontroLago, encontroRole, cena50, cena100, pedirNamoro, conversar, despedida }, JU };
   }
 

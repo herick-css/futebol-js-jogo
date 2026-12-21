@@ -1,6 +1,10 @@
 /* =====================================================================
    FUTEBOL JS · cidade.js · A CIDADEZINHA (arquivo SEPARADO do jogo.js, como fase1.js e fase2.js)
    ---------------------------------------------------------------------
+   (8.0.59) MODO CARREIRA (carreira.js, só nos saves com dados.modoCarreira): o iniciar abre o mapa da cidadezinha (ou o começo com o
+     Seu Damião) atrás do preto; S.travaPasso trava o direcional na rua (mover); apiCarreira() = o da cidade grande + os alvos da rua,
+     as portas, os campos e o lago; adultoAgora e a barba da partida valem desde o começo (17 anos); a Júlia ganhou entrou/saiu (a
+     academia); o papo da Lúcia sobre a escola não aparece no modo; o resumo do save diz "Modo carreira".
    (8.0.45) S.f2 voltou a ser guardado (o comando tinha ficado dentro de um comentário: sem ele as lojas de roupa abriam vazias, a rua ficava
      sem pedestres e os NPCs fixos saíam com o boneco de reserva). genteNoAssento(): lugar com um corpo em cima não é oferecido para sentar.
      A arquibancada da várzea saiu de cima da cerca (VZ.filas, VZ.frente = o corredor de quase 1 m entre a cerca e a fila 1).
@@ -246,6 +250,7 @@
 
   // ------------------------------------------------------------------ textos novos (pt → en, es, it, fr)
   const TRAD_CD = {
+    'Modo carreira · Cidadezinha': ['Career mode · Hometown', 'Modo carrera · Pueblo', 'Modalità carriera · Paesino', 'Mode carrière · Petite ville'],   // (8.0.59)
     'FECHAR': ['CLOSE', 'CERRAR', 'CHIUDI', 'FERMER'], 'Você tem {0} fakes': ['You have {0} fakes', 'Tienes {0} fakes', 'Hai {0} fakes', 'Tu as {0} fakes'],
     // (7.1.19) a farmácia do hospital
     'Dra. Rita': ['Dr. Rita', 'Dra. Rita', 'Dott.ssa Rita', 'Dr Rita'],
@@ -3130,9 +3135,9 @@
   //   (7.6.16) depois do salto para o presente (18 anos) a barba do criador aparece (personagem masculino)
   // (8.0.14) depois do salto para o presente o jogador é ADULTO como os outros: corpo e cabeça normais (antes ficava com a proporção de 16 anos,
   //   escala 0,9 e cabeça 1,08, menor que todo mundo) e a barba do criador (o fase2.js lia a barba do save, que podia estar atrasado)
-  const adultoAgora = () => !!(S && S.dados && S.dados.pro && S.dados.pro.presente);
+  const adultoAgora = () => !!(S && S.dados && ((S.dados.pro && S.dados.pro.presente) || S.dados.modoCarreira));   // (8.0.59) no modo carreira ele começa com 17 anos, com a altura e a barba de adulto
   function extraAdulto() { if (!adultoAgora()) return null; const ap = personagemAparencia(); return { escala: 1, cabecao: 1, barba: fem() ? 0 : ap.barba | 0, corBarba: ap.corBarba || ap.cabelo || '#1C140F' }; }
-  function aparenciaNaPartida() { const ap = personagemAparencia(), barba = !fem() && S && S.dados && S.dados.pro && S.dados.pro.presente ? ap.barba | 0 : 0; return Object.assign(ap, { barba }); }
+  function aparenciaNaPartida() { const ap = personagemAparencia(), barba = !fem() && S && S.dados && ((S.dados.pro && S.dados.pro.presente) || S.dados.modoCarreira) ? ap.barba | 0 : 0; return Object.assign(ap, { barba }); }   // (8.0.59) no modo carreira: com a barba desde o começo
   // altura do topo do cabelo (o boneco tem a mesma altura em todo mundo; quem parece mais alto é o cabelo)
   function topoCabelo(estilo) { const e = ESTILOS_CABELO[estilo | 0]; const t = e && e.caixas.length ? Math.max(...e.caixas.map((c) => c[4] + c[1] / 2)) : 0; return Math.max(1.88, t); }
   // a Júlia do outro time com a mesma altura do jogador: o penteado dela (de menina) cujo topo fica mais perto do topo do cabelo dele
@@ -5047,6 +5052,7 @@
     if (T_.KeyQ) S.cam.yaw += dt * 1.8 * grafCidade('camSens'); if (T_.KeyE) S.cam.yaw -= dt * 1.8 * grafCidade('camSens');
     const corre = e.m > 0.12 && (T_.ShiftLeft || T_.ShiftRight || (UI.joy.id != null && e.m >= LIMIAR_CORRER));
     UI.pad.classList.toggle('corre', !!corre);
+    if (S.travaPasso && !S.dentro) { J.andando = false; J.correndo = false; return; }   // (8.0.59) modo carreira: na rua ele não anda (o mapa e os pontos fixos)
     if (J.sentado) { if (e.m > 0.5 && !(J.comendo > 0) && !J.esperaPedido) levantar(); return; }      // (4.9.3) sentado: empurrar o direcional levanta; (6.1.0) esperando a pizza, não
     const V = S.veiculo;                                                // (6.1.0) na bicicleta (pizzaria.js): mais rápido e, se bater, cai
     if (e.m < 0.12) { J.andando = false; J.correndo = false; if (V) V.bloq = 0; return; }
@@ -5568,6 +5574,7 @@
     if (P.nome === 'casaLucia' && S.namoro) try { S.namoro.entrouCasa(R, idx); } catch (e) { console.warn('[Cidade] namoro:', e); }
     if (S.valMod && S.valMod.entrou) try { S.valMod.entrou(P.nome, R, idx); } catch (e) { console.warn('[Cidade] valdemar:', e); }
     if (S.rosaMod && S.rosaMod.entrou) try { S.rosaMod.entrou(P.nome, R); } catch (e) { console.warn('[Cidade] rosa:', e); }
+    if (S.julia && S.julia.entrou) try { S.julia.entrou(P.nome, R, idx); } catch (e) { console.warn('[Cidade] júlia:', e); }   // (8.0.59) no modo carreira a Júlia aparece na academia
     if (S.caduMod && S.caduMod.entrou) try { S.caduMod.entrou(P.nome, R); } catch (e) { console.warn('[Cidade] cadu:', e); }
     if (S.metro && S.metro.entrou) try { S.metro.entrou(P.nome, R); } catch (e) { console.warn('[Cidade] metropole:', e); }   // (8.0.0)
     if (S.casasMod && S.casasMod.entrou) try { S.casasMod.entrou(P.nome, R); } catch (e) { console.warn('[Cidade] casas:', e); }   // (7.6.22) as casas do Valdemar, da Carla, do João, da Rosa e da Dona Nazaré
@@ -5749,6 +5756,7 @@
     if (S.namoro && S.dentro && S.dentro.nome === 'casaLucia') try { S.namoro.saiuCasa(); } catch (e) { console.warn('[Cidade] namoro:', e); }
     if (S.valMod && S.valMod.saiu && S.dentro) try { S.valMod.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] valdemar:', e); }
     if (S.rosaMod && S.rosaMod.saiu && S.dentro) try { S.rosaMod.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] rosa:', e); }   // (7.6.18)   // (7.6.15)
+    if (S.julia && S.julia.saiu && S.dentro) try { S.julia.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] júlia:', e); }   // (8.0.59)
     if (S.caduMod && S.caduMod.saiu && S.dentro) try { S.caduMod.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] cadu:', e); }   // (7.6.19)
     if (S.toninhoMod && S.toninhoMod.saiu && S.dentro) try { S.toninhoMod.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] toninho:', e); }   // (7.6.21)
     if (S.metro && S.metro.saiu && S.dentro) try { S.metro.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] metropole:', e); }   // (8.0.0)
@@ -6658,6 +6666,13 @@
     return Object.assign({}, apiSerieB(), apiCasas(), { virarDia, prepararDia, agendarHoje, tickHorario, H_POR_S, esconderHud, atributosJogador, diaSemana, levantar, gastoNaTela, ganhoNaTela, somDinheiro, mostrarDinheiro,
       serieb: () => S.serieb || null, casasMod: () => S.casasMod || null, camera: () => camera, devLiberado: () => devLiberado, fecharDev, criarPessoa, sairDoLugar, entrarEm,
       abrirFicha, painelFarmacia, PRECO_REMEDIO, chegarDeOnibus, mariposa, perdoarEncontros, horarioClimaPartida });   // (8.0.18) horarioClimaPartida: a pelada do complexo (lazerMetro.js) com a hora e o tempo da cidade   // (8.0.3) o hospital da cidade grande (a ficha e os remédios daqui) e a chegada de ônibus na visita
+  }
+  // (8.0.59) o que o carreira.js (o MODO CARREIRA: o mapa da cidadezinha, os pontos fixos e o começo com o Seu Damião) usa daqui: tudo o
+  //   que a cidade grande usa, mais os alvos da rua (o mapa toca neles), as portas, os campos e o lago
+  function apiCarreira() {
+    return Object.assign({}, apiTorneios(), apiPesca(), apiJoao(), apiMetro(), { alvos, alvoAtual, interagir, PORTAS, SPAWN, LIM, VZ, VARZEA, VARZEA_L, SOCIETY, FUTSAL, PRACA_C, LAGO, PIER, DEQUE_OESTE, CASA_PESCA, CEMITERIO,
+      sintetico, reorganizarRua, entrarNoPredio, definirMarca, mostrarMissao, recolherMissao, textoMissoes, cafeAberto, lojaAberta, lojaAbertaMov, cinemaAberto, alternarPausa, madrugada, encontroMarcado, horaDoFutebol, NOME_LUGAR,
+      grupoCidade: () => S.grupoCidade, renderer: () => renderer, cena3d: () => scene, liberar, casaAlves, casaJoao, atualizarRelogioUI, luciaNoCafe });
   }
   // (7.6.23) o que o vizinho.js (o Seu Alcimar) usa daqui
   function apiVizinho() {
@@ -7765,7 +7780,7 @@
     const ab = falaAmizade('lucia');                                  // a amizade negativa (ou de amigo) entra antes do assunto
     if (ab && ab.l && ab.est !== 'corte') await fala('lucia', ab.l);
     else if (Amizade.valor('lucia') >= 30) { const oi = d.namorando ? OI_NAMORO : OI_LUCIA; await fala('lucia', Tf(oi[Math.floor(Math.random() * oi.length)], nomeJog())); }   // (6.6.18) namorando: oi de namorada
-    const ok = (i) => { const so = papoLucia(PAPOS_LUCIA[i]).so; return !so || (so === 'conhece') === conheceLucia(); };
+    const ok = (i) => { const Q0 = papoLucia(PAPOS_LUCIA[i]), so = Q0.so; if (S.dados.modoCarreira && /escola/i.test(Q0.p || '')) return false; return !so || (so === 'conhece') === conheceLucia(); };   // (8.0.59) no modo carreira não existe a escola
     const livres = PAPOS_LUCIA.map((_, i) => i).filter((i) => ok(i) && !P.usados.includes(i) && i !== d.luciaUltimoPapo);
     const todos = PAPOS_LUCIA.map((_, i) => i).filter(ok);
     const i = livres.length ? livres[Math.floor(Math.random() * livres.length)] : todos[Math.floor(Math.random() * todos.length)];
@@ -9369,7 +9384,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (!slot) slot = lista.findIndex((s) => !s) + 1;
     if (!slot) { let velho = Infinity; slot = 1; lista.forEach((s, i) => { const t = s && s.data ? Date.parse(s.data) || 0 : 0; if (t < velho) { velho = t; slot = i + 1; } }); }
     const per = JSON.parse(JSON.stringify(PERSONAGEM)); delete per.historia;
-    F.salvarJogo(slot, { nome: nomeJog(), resumo: T('Modo história · Cidadezinha'), fase: 'cidade', ponto: d.ponto, autosave: true, historia: API.historia.tudo(), personagem: per, versao: API.versao });
+    F.salvarJogo(slot, { nome: nomeJog(), resumo: d.modoCarreira ? T('Modo carreira · Cidadezinha') : T('Modo história · Cidadezinha'), fase: 'cidade', ponto: d.ponto, autosave: true, historia: API.historia.tudo(), personagem: per, versao: API.versao });
   }
   function gravar(ponto) {
     if (!S) return; const d = S.dados; d.ponto = ponto;
@@ -10918,6 +10933,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (!longe && S.caduMod) try { S.caduMod.tick(dt); } catch (e) { if (!S.erroCadu) { S.erroCadu = true; console.warn('[Cidade] cadu:', e); } }
         if (!longe && S.toninhoMod) try { S.toninhoMod.tick(dt); } catch (e) { if (!S.erroToninho) { S.erroToninho = true; console.warn('[Cidade] toninho:', e); } }   // (7.6.21) o Toninho fora da barbearia (e a Isa no domingo)   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa (e no hospital)   // (7.6.16) a Carla fora da pizzaria   // (7.6.15) o seu Valdemar fora do balcão   // (7.6.14) o João fora do racha   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
         if (S.metro) try { S.metro.tick(dt); } catch (e) { if (!S.erroMetro) { S.erroMetro = true; console.warn('[Cidade] metropole:', e); } }   // (8.0.0) a cidade grande
+        if (S.carreira) try { S.carreira.tick(dt); } catch (e) { if (!S.erroCarreira) { S.erroCarreira = true; console.warn('[Cidade] carreira:', e); } }   // (8.0.59) o mapa da cidadezinha do modo carreira
         if (!longe && S.vizMod) try { S.vizMod.tick(dt); } catch (e) { if (!S.erroViz) { S.erroViz = true; console.warn('[Cidade] vizinho:', e); } }   // (7.6.23) o Seu Alcimar (rua, praça, a revelação)
         if (S.casasMod) try { S.casasMod.tick(dt); } catch (e) { if (!S.erroCasas) { S.erroCasas = true; console.warn('[Cidade] casas:', e); } }   // (7.6.22) quem está em casa (com o jogador lá dentro)
         if (!longe && S.varzea) try { S.varzea.tick(dt); } catch (e) { if (!S.erroVz) { S.erroVz = true; console.warn('[Cidade] várzea:', e); } }
@@ -10965,6 +10981,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (S.caduMod) try { S.caduMod.limpar(); } catch (e) { console.warn('[Cidade] cadu:', e); }
     if (S.toninhoMod) try { S.toninhoMod.limpar(); } catch (e) { console.warn('[Cidade] toninho:', e); }
     if (S.metro) try { S.metro.limpar(); } catch (e) { console.warn('[Cidade] metropole:', e); }
+    if (S.carreira) try { S.carreira.limpar(); } catch (e) { console.warn('[Cidade] carreira:', e); }   // (8.0.59)
     if (S.vizMod) try { S.vizMod.limpar(); } catch (e) { console.warn('[Cidade] vizinho:', e); }
     if (S.casasMod) try { S.casasMod.limpar(); } catch (e) { console.warn('[Cidade] casas:', e); }
     try { tirarLinha(); } catch (e) { /* nada */ } S.linha = null;
@@ -11038,6 +11055,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('vizinho').then((m) => { if (S && m && m.criar) S.vizMod = m.criar(apiVizinho()); }, (e) => console.warn('[Cidade] vizinho.js não veio:', e)));   // (7.6.23) o Seu Alcimar, o vizinho do 21
       mods.push(Fases.carregar('casas').then((m) => { if (S && m && m.criar) S.casasMod = m.criar(apiCasas()); }, (e) => console.warn('[Cidade] casas.js não veio:', e)));   // (7.6.22) as casas por dentro (Valdemar, Carla, João, Rosa e a Dona Nazaré)
       mods.push(Fases.carregar('metropole').then((m) => { if (S && m && m.criar) S.metro = m.criar(apiMetro()); }, (e) => console.warn('[Cidade] metropole.js não veio:', e)));   // (8.0.0) a cidade grande (Brasileirão A)
+      if (dados.modoCarreira) mods.push(Fases.carregar('carreira').then((m) => { if (S && m && m.criar) S.carreira = m.criar(apiCarreira()); }, (e) => console.warn('[Cidade] carreira.js não veio:', e)));   // (8.0.59) o MODO CARREIRA: o mapa da cidadezinha (o jogador não anda na rua)
       mods.push(Fases.carregar('cadu').then((m) => { if (S && m && m.criar) S.caduMod = m.criar(apiCadu()); }, (e) => console.warn('[Cidade] cadu.js não veio:', e)));   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa   // (7.6.16) a Carla
       mods.push(Fases.carregar('varzea').then((m) => { if (S && m && m.criar) S.varzea = m.criar(apiVarzea()); }, (e) => console.warn('[Cidade] varzea.js não veio:', e)));
       mods.push(Fases.carregar('torneios').then((m) => { if (S && m && m.criar) S.torneios = m.criar(apiTorneios()); }, (e) => console.warn('[Cidade] torneios.js não veio:', e)));   // os torneios do sintético e do futsal
@@ -11071,7 +11089,17 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         // (8.0.3) MORANDO NA CIDADE GRANDE (e fora do dia de visita): o mapa dela abre ATRÁS DO PRETO. A cidadezinha nem aparece (antes ele
         //   saía do prédio, a tela escurecia e só então vinha o mapa) e não roda por baixo (longeAgora). Se o módulo não vier, segue como antes.
         let direto = false;
-        if (dados.metro && dados.metro.ativa && dados.metro.vila !== dados.dia) {
+        // (8.0.59) MODO CARREIRA (fora da cidade grande): o carreira.js abre o mapa da cidadezinha (ou, no save novo, o treino do Seu Damião)
+        //   atrás do preto; o jogador nunca sai andando pela rua. Sem o arquivo, segue como antes.
+        if (dados.modoCarreira && !(dados.metro && dados.metro.ativa && dados.metro.vila !== dados.dia)) {
+          for (let i = 0; i < 240 && S && S.ativo && !(S.carreira && S.interiores && S.serieb && S.varzea && S.torneios && S.joaoMod); i++) await new Promise((r) => setTimeout(r, 50));   // os módulos que o modo usa (no máximo 12 s)
+          if (S && S.ativo && S.carreira) {
+            S.portao.alvo = 0; S.portao.k = 0; tickPortao(1); S.intro = false;
+            try { await aquecerCidade(mods); direto = !!(await S.carreira.abrirDeInicio(ctx.args || {})); } catch (e) { console.warn('[Cidade] modo carreira:', e); direto = false; }
+            if (!direto && S) S.intro = true;
+          }
+        }
+        if (!direto && dados.metro && dados.metro.ativa && dados.metro.vila !== dados.dia) {
           for (let i = 0; i < 180 && S && S.ativo && !(S.metro && S.serieb && S.casasMod && S.interiores); i++) await new Promise((r) => setTimeout(r, 50));   // só os 4 módulos que o mapa usa (no máximo 9 s)
           if (S && S.ativo && S.metro && S.metro.abrirDeInicio) {
             S.portao.alvo = 0; S.portao.k = 0; tickPortao(1); S.intro = false;

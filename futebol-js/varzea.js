@@ -1397,7 +1397,7 @@
 
     M.pelada = PL;   // (8.0.45) para os testes
     return { tick, alvos, horaNoDia, peladaNoDia, _M: M, _fns: { conversarRafa, diaDeJogo, iniciarCampeonato, fecharRodadas, fecharRodada, telaPrePartida, painelFinal, montarSala, tirarSala, alturaVestiario, encarada, registrarJogo, depoisDoJogo, camp, vagas, cfgPartida, jogoDeHoje, conversaVestiario, festaDoTitulo, noiteDosPremios, cenaPremios, premiosDaFesta },
-      dados: { POSES, TIMES_VZ, elencoVz, forcaTime, estrelas, titulares, classificacao, premios, arte, urlArte, resumoCarreira, PREMIO_JOG, PREMIO_IND } };
+      dados: { POSES, TIMES_VZ, elencoVz, forcaTime, estrelas, titulares, classificacao, premios, arte, urlArte, resumoCarreira, PREMIO_JOG, PREMIO_IND, apTecnico, timeMotor, NOSSO_I } };   // (8.0.59) o modo carreira (carreira.js) usa o Seu Damião e o Peladão no formato do motor
   }
 
   // ============================================================================================ TRADUÇÕES (en, es, it, fr)

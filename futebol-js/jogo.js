@@ -69,7 +69,8 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.58';
+const VERSAO_JOGO = '8.0.59';
+// 8.0.59 (pedido do Herick): o MODO CARREIRA (carreira.js): o botão no Jogar, o criador com o modo (cenaAberturaCarreira: 17 anos, o save nasce na cidade), o treino do Seu Damião (Historia.treino com op.cfg e op.mestre: as aulas do João nas palavras dele, no campinho 'varzeaTreino') e o jogo-treino sem torcida ('serieBTreino'; semTorcida esvazia a arquibancada da B e a cerca da várzea).
 // 8.0.56: ao clicar num save a arte de carregamento entra na hora (TelaEspera.mostrarJa) e a cidade monta por trás dela; no Canva (origem github) os módulos ficam guardados no aparelho (CacheArq, IndexedDB) e só baixam de novo quando a versão muda. Mudou um arquivo do jogo, suba a versão.
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem
@@ -477,6 +478,14 @@ const CAMPOS = {
   futsalTreino: { nome: 'Quadra da escola (treino)', oculto: true, comprimento: 44, largura: 26, jogadores: 4, gol: { largura: 4.4, altura: 2.2 }, estadio: 'society', visual: 'futsal', semTorcida: true, folga: 2.4,
     regras: { impedimento: false, acrescimos: false, lateral: 'pe', substituicoes: 0, cartoesAcumulam: false },
     aparencia: { gramaA: '#2f63b8', gramaB: '#2f63b8', fundo: '#d9732b', padrao: 'liso', faixas: 0, linhas: '#ffffff' } },
+  // (8.0.59, MODO CARREIRA) o treino do Seu Damião: as aulas do João (afinadas nas medidas do treino) num campinho de terra de várzea;
+  //   e a partida-treino 7 x 7, sem torcida, num estádio da Série B (as medidas do 7 x 7). Nenhum dos dois aparece no menu (oculto).
+  varzeaTreino: { nome: 'Campinho de várzea (treino)', oculto: true, categoria: 'varzea', comprimento: 44, largura: 26, jogadores: 4, gol: { largura: 4.4, altura: 2.2 }, estadio: 'varzea', semTorcida: true,
+    regras: { impedimento: false, acrescimos: false, lateral: 'pe', substituicoes: 0, cartoesAcumulam: false },
+    aparencia: { gramaA: '#946e42', gramaB: '#a18050', fundo: '#597a38', padrao: 'terra', faixas: 0, linhas: '#e6dcc0' } },
+  serieBTreino: { nome: 'Estádio do Brasileirão B (jogo-treino 7 x 7)', oculto: true, comprimento: 96, largura: 62, jogadores: 7, estadio: 'arenaB', semTorcida: true,
+    regras: { substituicoes: 5 },
+    aparencia: { gramaA: '#3a7330', gramaB: '#427e36', fundo: '#3a6630', padrao: 'faixas', faixas: 12, linhas: '#dfe2d2', gasto: true } },
   oficial: { nome: 'Oficial (11 x 11)', comprimento: 105, largura: 68, jogadores: 11, estadio: 'arena',
     regras: { substituicoes: 5 },
     aparencia: { gramaA: '#2f7a31', gramaB: '#37893a', fundo: '#2a6e2c', padrao: 'xadrez', faixas: 14, linhas: '#e9ecdf' } },
@@ -3639,7 +3648,7 @@ function buildStandsB() {
   const T = new Lote();
   const DEG_Y = 0.55, DEG_Z = 0.95, D0 = 11.5;
   const P = PARTIDA, M = P ? P.timesObj[P.mandante] : null, V = P ? P.timesObj[1 - P.mandante] : null;
-  const ocupacao = clamp(M && typeof M.torcidaB === 'number' ? M.torcidaB : 0.1 + 0.45 * (M ? M.popularidade : 0.5), 0.05, 0.92);
+  const ocupacao = PARTIDA && PARTIDA.campo && PARTIDA.campo.semTorcida ? 0 : clamp(M && typeof M.torcidaB === 'number' ? M.torcidaB : 0.1 + 0.45 * (M ? M.popularidade : 0.5), 0.05, 0.92);   // (8.0.59) o jogo-treino do modo carreira: o cimento vazio
   const casa = P ? P.mandante : 0;
   const partCasa = clamp(0.78 + 0.15 * ((M ? M.popularidade : 0.5) - (V ? V.popularidade : 0.5)), 0.6, 0.95);   // visitante: pouca gente
   const angulo = (x, z) => (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1;
@@ -20495,7 +20504,7 @@ function buildArredores(tipo, op) {
   const lamp = Lp.malha(lampadasMat); ESTADIO.add(lamp); freeze(lamp);
   // Torcida em pé do lado de fora da tela (e sentada/em pé na arquibancadinha). Popularidade
   // decide quanta gente: na várzea bem menos que num estádio.
-  if (futsal) return;                              // sem torcida
+  if (futsal || (PARTIDA && PARTIDA.campo.semTorcida)) return;   // sem torcida (8.0.59: o treino de várzea do modo carreira também)
   const P = PARTIDA, popM = P.timesObj[P.mandante].popularidade, popV = P.timesObj[1 - P.mandante].popularidade;
   const ocup = clamp(0.08 + 0.35 * popM + 0.12 * popV, 0.05, 0.6), casa = P.mandante;
   const ang = (x, z) => (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1;
@@ -22662,6 +22671,14 @@ const I18N = {
   'Configurações': ['Settings', 'Ajustes', 'Impostazioni', 'Paramètres'], 'Créditos': ['Credits', 'Créditos', 'Crediti', 'Crédits'],
   'Sair': ['Exit', 'Salir', 'Esci', 'Quitter'], 'Voltar': ['Back', 'Volver', 'Indietro', 'Retour'],
   'Modo história': ['Story mode', 'Modo historia', 'Modalità storia', 'Mode histoire'], 'Partida livre': ['Quick match', 'Partido libre', 'Partita libera', 'Match libre'],
+  // (8.0.59) o MODO CARREIRA
+  'Modo carreira': ['Career mode', 'Modo carrera', 'Modalità carriera', 'Mode carrière'],
+  'Modo carreira · Começo': ['Career mode · Start', 'Modo carrera · Inicio', 'Modalità carriera · Inizio', 'Mode carrière · Début'],
+  'Eu sou {0}. Tenho 17 anos e o meu sonho é ser jogador de futebol profissional.': ['I’m {0}. I’m 17 and my dream is to be a professional footballer.', 'Soy {0}. Tengo 17 años y mi sueño es ser futbolista profesional.', 'Sono {0}. Ho 17 anni e il mio sogno è diventare un calciatore professionista.', 'Je suis {0}. J’ai 17 ans et mon rêve, c’est de devenir footballeur professionnel.'],
+  'Eu sou {0}. Tenho 17 anos e o meu sonho é ser jogadora de futebol profissional.': ['I’m {0}. I’m 17 and my dream is to be a professional footballer.', 'Soy {0}. Tengo 17 años y mi sueño es ser futbolista profesional.', 'Sono {0}. Ho 17 anni e il mio sogno è diventare una calciatrice professionista.', 'Je suis {0}. J’ai 17 ans et mon rêve, c’est de devenir footballeuse professionnelle.'],
+  'Hoje é o meu primeiro treino no Peladão FC, um time de várzea aqui da cidade.': ['Today is my first training session with Peladão FC, an amateur team here in town.', 'Hoy es mi primer entrenamiento en el Peladão FC, un equipo de barrio de aquí del pueblo.', 'Oggi è il mio primo allenamento col Peladão FC, una squadra di quartiere qui in città.', 'Aujourd’hui, c’est mon premier entraînement au Peladão FC, une équipe de quartier d’ici.'],
+  'Ainda não é o profissional... mas todo mundo começa em algum lugar.': ['It’s not the pros yet... but everybody starts somewhere.', 'Todavía no es el profesional... pero todo el mundo empieza en algún lugar.', 'Non è ancora il professionismo... ma tutti iniziano da qualche parte.', 'Ce n’est pas encore le monde pro... mais tout le monde commence quelque part.'],
+  'Não deu para abrir o modo carreira. Confira a internet e, se continuar, recarregue a página.': ['Couldn’t open career mode. Check your connection and, if it keeps happening, reload the page.', 'No se pudo abrir el modo carrera. Revisa la conexión y, si sigue, recarga la página.', 'Non è stato possibile aprire la modalità carriera. Controlla la connessione e, se continua, ricarica la pagina.', 'Impossible d’ouvrir le mode carrière. Vérifie la connexion et, si ça continue, recharge la page.'],
   'Carregar jogo': ['Load game', 'Cargar partida', 'Carica partita', 'Charger une partie'], 'Vazio': ['Empty', 'Vacío', 'Vuoto', 'Vide'],
   'Nenhum jogo salvo aqui': ['No saved game here', 'Ninguna partida guardada aquí', 'Nessun salvataggio qui', 'Aucune sauvegarde ici'],
   'Jogo salvo': ['Saved game', 'Partida guardada', 'Partita salvata', 'Partie sauvegardée'],
@@ -25074,6 +25091,7 @@ Object.assign(I18N, {
 const Historia = (() => {
   let modo = null;                       // null | 'treino' | 'jogo'
   let UI = null, esp = null, TT = null, fimResolve = null;
+  let MESTRE = null;                     // (8.0.59, modo carreira) quem dá a aula no lugar do João: { nome, voz, jogador, troca(txt) } (o Seu Damião)
   let pendente = null;                   // o que a partida quer gravar ({ H: histórico, res: resultado }) — só vale depois de confirmarResultado()
   const esperar = (ms) => Cena.esperar(ms);                   // pulável
   function guardarPendente(o) { pendente = Object.assign(pendente || {}, o); }
@@ -25106,7 +25124,7 @@ const Historia = (() => {
     raiz.append(obj, pula);
     UI = { obj, pula };
   }
-  const objetivo = (txt) => { montarUI(); UI.obj.textContent = txt || ''; UI.obj.hidden = !txt; if (!txt) UI.pula.hidden = true; };
+  const objetivo = (txt) => { montarUI(); if (txt && MESTRE && MESTRE.troca) txt = MESTRE.troca(txt); UI.obj.textContent = txt || ''; UI.obj.hidden = !txt; if (!txt) UI.pula.hidden = true; };   // (8.0.59) o objetivo com o nome de quem dá a aula
 
   // espera uma condição (verificada a cada quadro). Depois de 'pularEm' ms aparece o botão "Pular". Resolve true (cumpriu) ou false (pulou / tempo).
   function esperarCond(fn, op) {
@@ -25205,7 +25223,8 @@ const Historia = (() => {
   async function dizer(txt, quem) {
     const joao = quem !== 'jog';
     congelar(true);
-    await Dialogo.mostrar([txt], { nome: joao ? 'João Pinha' : (PERSONAGEM.apelido || PERSONAGEM.nome || 'Você'), voz: joao ? 3 : (PERSONAGEM.voz == null ? 2 : PERSONAGEM.voz) });
+    if (joao && MESTRE && MESTRE.troca) txt = MESTRE.troca(txt);     // (8.0.59) a aula do Seu Damião: a fala dele no lugar da do João
+    await Dialogo.mostrar([txt], { nome: joao ? (MESTRE ? MESTRE.nome : 'João Pinha') : (PERSONAGEM.apelido || PERSONAGEM.nome || 'Você'), voz: joao ? (MESTRE ? MESTRE.voz : 3) : (PERSONAGEM.voz == null ? 2 : PERSONAGEM.voz) });
     Dialogo.esconder();
     congelar(false);
   }
@@ -25301,12 +25320,14 @@ const Historia = (() => {
     }
   }
 
+  // (8.0.59, modo carreira) op.cfg: a partida do treino montada por fora (o campinho de várzea); op.mestre: quem ensina no lugar do João
+  //   ({ nome, voz, jogador: o nome dele no time, troca(txt): a fala dele no lugar da do João }). As aulas e as medidas são as mesmas.
   async function treino(op) {
     montarUI();
-    modo = 'treino'; G.treinoGol = 0;
-    entrar(cfg(true)); bolaDoJoao(true);              // a bola é a do João
+    modo = 'treino'; G.treinoGol = 0; MESTRE = op && op.mestre ? op.mestre : null;
+    entrar(op && op.cfg ? op.cfg : cfg(true)); bolaDoJoao(!MESTRE);   // a bola é a do João (no treino do Seu Damião, a bola de sempre)
     TT = { spots: new Map(), corrida: 0, tErrada: 0, tParada: 0, tSp: 0, congelado: false, joaoSegura: false, livreBola: false, joao: null, fantasma: null, minJ: 99, medeJoao: false };
-    TT.joao = TEAMS[0].find((p) => p.name === 'João');
+    TT.joao = TEAMS[0].find((p) => p.name === (MESTRE ? MESTRE.jogador : 'João')) || TEAMS[0].find((p) => p !== user) || null;
     soJoaoEVoce();
     G.state = 'play';
     reposicionar(-8, 0);
@@ -25315,7 +25336,7 @@ const Historia = (() => {
     if (op && op.aoPronto) { try { await op.aoPronto(); } catch (e) { console.error(e); } }
     try { await roteiro(); } catch (e) { console.error(e); }
     objetivo('');
-    G.treinoGol = 0; G.fintaCerta = false; modo = null; sair();
+    G.treinoGol = 0; G.fintaCerta = false; modo = null; sair(); MESTRE = null;
   }
 
   // ---- bolas paradas na aula: falta, lateral e escanteio -----------------------------------------
@@ -25988,7 +26009,9 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
     return '';
   };
   const mudou = () => { reconstruir(); };
-  const abrir = () => {
+  let modoCr = 'historia';                                // (8.0.59) 'carreira': o concluir abre o modo carreira (sem a escola)
+  const abrir = (modo) => {
+    modoCr = modo === 'carreira' ? 'carreira' : 'historia';
     iniciar3D(); if (Som.ligar) Som.ligar(); textosFixos();
     comCarregamento(() => {                          // monta o campo de várzea do jogo (com a tela de carregando por cima)
       prepararCenario();
@@ -26049,11 +26072,48 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
     const t = $('anoTela'); if (t) { t.classList.remove('on'); setTimeout(() => t.remove(), 1000); }
     if (aoFechar) aoFechar();
   };
+  // (8.0.59, pedido do Herick) O MODO CARREIRA: sem a escola e sem a cidadezinha aberta. O personagem tem 17 anos (a altura e a barba
+  //   de adulto) e o save nasce direto na cidade (historia.cidade.modoCarreira): a fase da cidade abre o carreira.js, que faz o resto
+  //   (o treino do Seu Damião no campo de várzea, a partida-treino, o João, o mapa da cidadezinha).
+  const cenaAberturaCarreira = async () => {
+    if (emCena) return;
+    emCena = true; salvar(); PERSONAGEM.ativo = true;
+    Cena.entrar();
+    const H0 = { cidade: { modoCarreira: { etapa: 'inicio', v: 1 }, ponto: 'chegada', fakes: 150, hora: 8 } };
+    try { HistoriaSave.limpar(); HistoriaSave.gravar('cidade', H0.cidade); } catch (err) { console.warn('[save inicial da carreira]', err); }
+    if (SLOT_HISTORIA >= 1) {
+      try {
+        const per = JSON.parse(JSON.stringify(PERSONAGEM)); delete per.historia;
+        salvarJogo(SLOT_HISTORIA, { nome: per.apelido || per.nome || T('Jogo salvo'), resumo: T('Modo carreira · Começo'), fase: 'cidade', ponto: 'chegada', autosave: true, historia: H0, personagem: per, versao: VERSAO_JOGO });
+      } catch (err) { console.warn('[save inicial da carreira]', err); }
+    }
+    Fases.carregar('cidade').catch(() => {}); Fases.carregar('carreira').catch(() => {});   // baixam durante as falas
+    if (Som.ligar) Som.ligar();
+    reconstruir(); aquece = true; autoGira = false;
+    irPara('corpo'); ancora = null; el.classList.add('cena');
+    yawAlvo = -camAz + 2 * Math.PI * Math.round((yaw + camAz) / (2 * Math.PI));
+    await esperar(2200);
+    const nome = PERSONAGEM.apelido || PERSONAGEM.nome;
+    await Dialogo.mostrar([Tf(PERSONAGEM.genero === 'F' ? 'Eu sou {0}. Tenho 17 anos e o meu sonho é ser jogadora de futebol profissional.' : 'Eu sou {0}. Tenho 17 anos e o meu sonho é ser jogador de futebol profissional.', nome),
+      T('Hoje é o meu primeiro treino no Peladão FC, um time de várzea aqui da cidade.'), T('Ainda não é o profissional... mas todo mundo começa em algum lugar.')],
+    { nome, voz: E.voz, aoLinha: (i) => { if (i === 1) aquece = false; } });
+    Cena.sair();
+    aquece = false; desligar3D();
+    for (;;) {
+      const rf = await Fases.executar('cidade', { carreira: 'inicio' });
+      if (rf.ok) break;
+      console.warn('[Modo carreira] não rodou:', rf);
+      if ((await erroFase1(T('Não deu para abrir o modo carreira. Confira a internet e, se continuar, recarregue a página.'))) !== 'tentar') break;
+    }
+    restaurarCenario();
+    el.classList.remove('cena'); el.hidden = true; tela.hidden = false; emCena = false;
+    if (aoFechar) aoFechar();
+  };
   // A Fase 1 não carregou (sem internet, fase1.js ainda não publicado, ou jogo.js velho demais): tela preta com 2 botões.
-  const erroFase1 = () => new Promise((fim) => {
+  const erroFase1 = (txtErro) => new Promise((fim) => {
     const t = document.createElement('div');
     t.style.cssText = 'position:fixed;inset:0;z-index:30;background:#000;color:#f2f2ee;display:grid;place-items:center;text-align:center;padding:16px;box-sizing:border-box;font:15px/1.45 system-ui,sans-serif';
-    t.innerHTML = '<div><p style="margin:0 0 14px;max-width:460px">' + T('Não deu para abrir a Fase 1. Confira a internet e, se continuar, recarregue a página.') + '</p>' +
+    t.innerHTML = '<div><p style="margin:0 0 14px;max-width:460px">' + (txtErro || T('Não deu para abrir a Fase 1. Confira a internet e, se continuar, recarregue a página.')) + '</p>' +
       '<button type="button" class="pxBtn pxPrim" data-a="tentar" style="min-width:160px;margin:4px">' + T('Tentar de novo') + '</button> ' +
       '<button type="button" class="pxBtn" data-a="voltar" style="min-width:160px;margin:4px">' + T('Voltar ao menu') + '</button></div>';
     t.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; if (typeof Som !== 'undefined' && Som.clique) Som.clique(); t.remove(); fim(b.dataset.a); });
@@ -26111,7 +26171,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
     if (a === 'proximo') { if (passo === 1) { msg = validar1(); if (msg) { const m = el.querySelector('.crMsg'); m.textContent = msg; return; } } passo++; aba = abasDe(passo)[0][0]; desenhar(); return; }
     if (a === 'anterior') { passo--; msg = ''; aba = passo > 1 ? abasDe(passo)[0][0] : aba; desenhar(); return; }
     if (a === 'aba') { aba = b.dataset.k; desenhar(); return; }
-    if (a === 'concluir') { cenaAbertura(); return; }
+    if (a === 'concluir') { if (modoCr === 'carreira') cenaAberturaCarreira(); else cenaAbertura(); return; }   // (8.0.59)
     // escolhas de aparência
     if (a === 'pele') E.pele = i; else if (a === 'corte') E.estilo = i; else if (a === 'corCabelo') E.corCabelo = i;
     else if (a === 'barba') E.barba = i; else if (a === 'corBarba') E.corBarba = i; else if (a === 'rosto') E.rosto = i; else if (a === 'labio') E.labio = i;
@@ -26392,6 +26452,7 @@ function montarMenuInicial() {
     const nao = veu.querySelector('[data-acao="outroSlot"]'); if (nao) nao.focus({ preventScroll: true });   // o foco inicial é o "não" (Enter sem querer não apaga nada)
   };
 
+  let MODO_NOVO = 'historia';                              // (8.0.59) 'historia' | 'carreira': o que o personagem novo vai jogar
   const criador = montarCriador(tela, (como) => {          // criador de personagem (modo história)
     if (como === 'testar') { telaFecharVeu(); $('startBtn').click(); }
   });
@@ -26428,6 +26489,7 @@ function montarMenuInicial() {
   const MESTRE_DO_CLUBE = { pronto: false, modulo: 'mestre' };
   const MENU_ACOES = {
     jogar: () => abrirPainel(T('Jogar'), '<div class="mxBotoes mxEscolha"><button type="button" class="pxBtn pxPrim" data-acao="modoHistoria">' + T('Modo história') + '</button>' +
+      '<button type="button" class="pxBtn" data-acao="modoCarreira">' + T('Modo carreira') + '</button>' +   // (8.0.59, pedido do Herick) o modo carreira (carreira.js)
       '<button type="button" class="pxBtn" data-acao="partidaLivre">' + T('Partida livre') + '</button>' +
       '<button type="button" class="pxBtn mxBreve" data-acao="mestreClube"' + (MESTRE_DO_CLUBE.pronto ? '' : ' disabled aria-disabled="true"') + '>' + T('Mestre do clube') +
       (MESTRE_DO_CLUBE.pronto ? '' : ' <span class="mxTagBreve">' + T('EM BREVE') + '</span>') + '</button></div>' +
@@ -26463,12 +26525,13 @@ function montarMenuInicial() {
       return;
     }
     if (b.dataset.acao === 'idiomaCfg') { telaFecharVeu(); telaIdioma(); return; }
-    if (b.dataset.acao === 'modoHistoria') { abrirSlotsNovo(); return; }
+    if (b.dataset.acao === 'modoHistoria') { MODO_NOVO = 'historia'; abrirSlotsNovo(); return; }
+    if (b.dataset.acao === 'modoCarreira') { MODO_NOVO = 'carreira'; abrirSlotsNovo(); return; }   // (8.0.59) o mesmo jeito de escolher o espaço do save
     if (b.dataset.acao === 'outroSlot') { abrirSlotsNovo(); return; }
     if (b.dataset.novo) {
       const n = Number(b.dataset.novo);
       if (!b.dataset.acao && listarSaves()[n - 1]) { confirmarSobrescrever(n); return; }
-      SLOT_HISTORIA = n; telaFecharVeu(); criador.abrir(); return;
+      SLOT_HISTORIA = n; telaFecharVeu(); criador.abrir(MODO_NOVO); return;   // (8.0.59) o criador sabe se é história ou carreira
     }
     if (b.dataset.slot) {
       const r = carregarJogo(Number(b.dataset.slot));
