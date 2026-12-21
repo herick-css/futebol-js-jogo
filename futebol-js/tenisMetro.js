@@ -1457,7 +1457,7 @@
     const joyX = () => { const t = U.tec; let x = U.jx; if (t.a || t.arrowleft) x = -1; if (t.d || t.arrowright) x = 1; return x; };
     const joyZ = () => { const t = U.tec; let z = U.jz; if (t.w || t.arrowup) z = -1; if (t.s || t.arrowdown) z = 1; return z; };
     function css() {
-      if (document.getElementById('tnCss')) return; const st = document.createElement('style'); st.id = 'tnCss';
+      if (document.getElementById('tmCss')) return; const st = document.createElement('style'); st.id = 'tmCss';   // (8.1.1) era 'tnCss', o mesmo id do torneios.js: um dos dois ficava sem estilo
       st.textContent = '#tnHud{position:fixed;inset:0;z-index:13;pointer-events:none;font:700 13px/1.2 var(--font-display,monospace);color:#f4f4ec;user-select:none;-webkit-user-select:none;touch-action:none}'
         + '#tnHud>*{position:absolute}'
         + '#tnHud .pl{left:calc(max(8px,env(safe-area-inset-left,0px)) + 52px);top:calc(6px + env(safe-area-inset-top,0px));background:rgba(10,14,22,.9);border:2px solid #3c5a7c;display:flex;flex-direction:column;min-width:0}'

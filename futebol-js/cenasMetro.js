@@ -39,6 +39,8 @@
     qDia: X('Qual dia fica bom?', 'Which day works?', '¿Qué día te queda bien?', 'Quale giorno va bene?', 'Quel jour te convient ?'),
     diaH: X('{0}, às {1}', '{0}, at {1}', '{0}, a las {1}', '{0}, alle {1}', '{0}, à {1}'),
     // o motivo do convite (o que o apresentador conta)
+    mPoker: X('Quatro gols contra o {0}! Faz anos que ninguém faz isso por aqui.', 'Four goals against {0}! Nobody has done that around here in years.', '¡Cuatro goles contra {0}! Hace años que nadie hace eso por aquí.', 'Quattro gol contro il {0}! Da anni nessuno lo fa da queste parti.', 'Quatre buts contre {0} ! Personne n’a fait ça ici depuis des années.'),   // (8.1.1)
+    mManita: X('Cinco gols contra o {0}! Uma noite que vai entrar para a história.', 'Five goals against {0}! A night that will go down in history.', '¡Cinco goles contra {0}! Una noche que va a entrar en la historia.', 'Cinque gol contro il {0}! Una serata che entrerà nella storia.', 'Cinq buts contre {0} ! Une soirée qui va entrer dans l’histoire.'),
     mHat: X('Aquele hat-trick contra o {0} parou o país. Só se fala nisso.', 'That hat-trick against {0} stopped the country. It’s all anyone talks about.', 'Ese hat-trick contra {0} paralizó el país. No se habla de otra cosa.', 'Quella tripletta contro il {0} ha fermato il paese. Non si parla d’altro.', 'Ce triplé contre {0} a arrêté le pays. On ne parle que de ça.'),
     mNota: X('Sua atuação contra o {0} foi a melhor da rodada. Os comentaristas não param de falar.', 'Your performance against {0} was the best of the round. The pundits won’t stop talking about it.', 'Tu actuación contra {0} fue la mejor de la fecha. Los comentaristas no paran de hablar.', 'La tua prestazione contro il {0} è stata la migliore della giornata. I commentatori non smettono di parlarne.', 'Ton match contre {0} était le meilleur de la journée. Les consultants ne parlent que de ça.'),
     mViral: X('Seu golaço contra o {0} viralizou. Tem gente imitando até na praia!', 'Your stunning goal against {0} went viral. People are copying it even on the beach!', 'Tu golazo contra {0} se volvió viral. ¡Hasta en la playa lo imitan!', 'Il tuo golazo contro il {0} è diventato virale. Lo imitano perfino in spiaggia!', 'Ton super but contre {0} est devenu viral. On l’imite même sur la plage !'),
@@ -327,7 +329,7 @@
         const camConv = { px: mx - 0.5, py: 1.65, pz: mz + 3.0, tx: mx + 0.15, ty: 1.35, tz: mz }; cam(camConv);   // os dois de perfil
         const fala = (k, v) => t(k, ...(v || []));
         await api.fala('tvH', fala(TX.tv1, [nomeJog(), o.rep.nome, o.programa, o.emissora]));
-        const MOT = { hat: TX.mHat, nota: TX.mNota, viral: TX.mViral, gol1: TX.mGol1, zebra: TX.mZebra, art: TX.mArt, fama: TX.mFama }[o.motivo] || TX.mFama;
+        const MOT = { poker: TX.mPoker, manita: TX.mManita, hat: TX.mHat, nota: TX.mNota, viral: TX.mViral, gol1: TX.mGol1, zebra: TX.mZebra, art: TX.mArt, fama: TX.mFama }[o.motivo] || TX.mFama;
         await api.fala('tvH', fala(MOT, [o.adv || '']));
         await api.fala('tvH', T(TX.tvConv));
         esconderFala(); cam({ px: -4.6, py: 2.8, pz: 6.2, tx: 0.9, ty: 1.3, tz: -1.2 });   // os cartões com o plano aberto (ninguém tapa)

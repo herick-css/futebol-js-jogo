@@ -28,6 +28,9 @@
    - Salva em metro.rests = { visitas: { bra, jap, ita }, senha } e o efeito em espectros.buff.
    - (8.0.53, pedido do Herick) STELLA D’ORO: a ENTRADA (púlpito, portão e tapete vermelho) foi para o oeste, longe da SAÍDA (pl.entra:
      quem chega nasce ali). Os garçons esperam 1,6 s depois de uma tarefa antes de voltar ao aparador e, voltando, não pegam mesa de trás.
+   (8.1.1, pedido do Herick) STELLA D’ORO e SAKURA: três lugares separados — a porta por onde ele chega no meio, o portão de quem entra
+     (maître/anfitriã) de um lado e o vão verde da SAÍDA do outro, tão longe quanto; quem sai pelo vão vai embora pela porta da saída
+     (pl.sai). As plantas da frente só nos cantos.
    ===================================================================== */
 (function () {
   'use strict';
@@ -480,8 +483,8 @@
       bx(0.5, 0.9, 1.7, MD, 13.6, 0, 5.2); bx(0.56, 0.05, 1.76, '#d8b888', 13.6, 0.9, 5.2); for (let i = 0; i < 2; i++) { bx(0.26, 0.03, 0.3, PR, 13.55, 0.95, 4.8 + i * 0.8); bx(0.12, 0.06, 0.14, ['#f08a50', '#c8352b'][i], 13.55, 0.98, 4.8 + i * 0.8); } bq(13.6, 5.2, 0.56, 1.76);
       // ---- a entrada: o púlpito da anfitriã (a espera fica ao lado, fora da porta), os bambus e os quadros de cerejeira
       bx(0.6, 1.0, 0.4, MD, 2.8, 0, 7.0); bx(0.66, 0.04, 0.46, VM, 2.8, 1.0, 7.0); bq(2.8, 7.0, 0.66, 0.46);
-      const portao = cordao(A, Lb, 7.0, 2.47, 3.13, -2.2, -0.4);
-      for (const [x, z] of [[-5.2, 8.45], [10.4, 8.45], [-13.4, 8.3], [13.4, -2.0], [-13.4, -2.0], [-8.55, -6.9]]) { k.prisma(B, x, z, 0.2, 0, 0.4, ESC, 6); for (let i = 0; i < 3; i++) bx(0.05, 1.5 + i * 0.25, 0.05, BB, x - 0.08 + i * 0.08, 0.4, z + (i - 1) * 0.06); bx(0.3, 0.2, 0.3, '#5a8a3a', x, 1.7, z); bq(x, z, 0.4, 0.4); }
+      const portao = cordao(A, Lb, 7.0, 2.47, 3.13, -6.2, -4.4);   // (8.1.1) a saída longe da porta do meio, do outro lado da anfitriã
+      for (const [x, z] of [[-9.6, 8.45], [10.4, 8.45], [-13.4, 8.3], [13.4, -2.0], [-13.4, -2.0], [-8.55, -6.9]]) { k.prisma(B, x, z, 0.2, 0, 0.4, ESC, 6); for (let i = 0; i < 3; i++) bx(0.05, 1.5 + i * 0.25, 0.05, BB, x - 0.08 + i * 0.08, 0.4, z + (i - 1) * 0.06); bx(0.3, 0.2, 0.3, '#5a8a3a', x, 1.7, z); bq(x, z, 0.4, 0.4); }
       const cerej = (g, w, h) => { pxl(g, PP, 0, 0, w, h); pxl(g, '#5a3a22', w * 0.46, h * 0.4, 3, h * 0.6); pxl(g, '#5a3a22', w * 0.3, h * 0.5, w * 0.2, 2); for (let i = 0; i < 26; i++) pxl(g, i % 3 ? '#f0a8b8' : '#e87090', (i * 17) % (w - 4) + 1, (i * 11) % Math.round(h * 0.55) + 2, 3, 3); pxl(g, VM, w - 9, h - 9, 5, 5); };
       for (const lado of ['O', 'L']) for (const c of [-3.4, 2.0, 6.4]) { if (lado === 'L' && c > 6) continue; k.quadro(B, lado, c, 1.9, 1.6, 1.05, cerej, { moldura: PR, ppm: 40 }); }
       quadroItem(k, B, 'L', -5.6, 2.0, 0.95, 'barcaJ', PP, VM); quadroItem(k, B, 'O', -0.7, 2.0, 0.95, 'lamen', PP, VM);
@@ -490,7 +493,7 @@
       B.npc({ id: 'mtAt', seed: 621, fem: true, x: 2.8, z: 6.4, yaw: SUL, cores: [VM, PR, PP, PR], nome: T(TX.nAnf), voz: 0, txt: TX.aMesa, fn: () => pedirMesa(), ax: 2.8, az: 7.8 });
       B.npc({ id: 'rtSushi', seed: 622, fem: false, x: -3.0, z: -7.2, yaw: SUL, cores: ['#f4f4f0', PR, VM, '#f4f4f0'], nome: T(TX.nSushi), voz: 1 });
       k.luz(B, 0xffe8c8, 0.46, 24, -6, 3.1, 0.5); k.luz(B, 0xffe8c8, 0.42, 24, 6.5, 3.1, 1.5);
-      B.R.mtRestN = { v: 'jap', tipo: 'mesa', portao, mesas: F.mesas, bar, porta: { x: 0, z: 8.3 }, anf: { x: 2.8, z: 6.4 }, esperaAnf: [[4.4, 7.3], [5.3, 7.8]], passe: { x: 5.6, z: -7.7 }, apoio: { x: 12.9, z: 5.2, yaw: LESTE },
+      B.R.mtRestN = { v: 'jap', tipo: 'mesa', portao, mesas: F.mesas, bar, porta: { x: 0, z: 8.3 }, sai: { x: -5.3, z: 8.3 }, anf: { x: 2.8, z: 6.4 }, esperaAnf: [[4.4, 7.3], [5.3, 7.8]], passe: { x: 5.6, z: -7.7 }, apoio: { x: 12.9, z: 5.2, yaw: LESTE },
         bases: [{ x: 3.2, z: -5.2, yaw: SUL }, { x: 8.0, z: -5.2, yaw: SUL }], coresG: [PR, PR, VM, PR] };
       return C.pronto(B);
     }
@@ -536,14 +539,16 @@
       //   passadeira verde até a porta do meio. Antes as duas filas se cruzavam na mesma porta.
       const PX = -6.4;
       bx(0.6, 1.05, 0.44, MD, PX, 0, 7.6); bx(0.68, 0.05, 0.5, OU, PX, 1.05, 7.6); bq(PX, 7.6, 0.68, 0.5);
-      const portao = cordao(A, Lb, 7.6, PX - 0.34, PX + 0.34, -2.2, -0.4);
+      // (8.1.1, pedido do Herick: "3 coisas em 3 lugares diferentes") a porta por onde ele chega fica no MEIO (x = 0), o maître com o
+      //   portão de quem entra à esquerda (x = -6,4) e o vão verde da SAÍDA à direita, tão longe do meio quanto o maître (4,4 a 6,2)
+      const portao = cordao(A, Lb, 7.6, PX - 0.34, PX + 0.34, 4.4, 6.2);
       dc({ x: portao.x, y: 0.011, z: (7.6 - 0.2 + Lb.z1) / 2, w: 1.1, h: Lb.z1 - 7.6 + 0.2, ry: 0, plano: 'h', ppm: 10, d: (g, w, h) => { pxl(g, nt(VN), 0, 0, w, h); pxl(g, nt(OU), 1, 0, 1, h); pxl(g, nt(OU), w - 2, 0, 1, h); } });   // o tapete vermelho da entrada, da porta até o portão
-      for (const x of [5.6, 11.0, -10.2, 14.2]) { k.prisma(B, x, 8.95, 0.22, 0, 0.44, OU, 8); bx(0.5, 0.5, 0.5, '#2a5a2a', x, 0.5, 8.95); bx(0.34, 0.34, 0.34, '#3a7a3a', x, 1.0, 8.95); bq(x, 8.95, 0.5, 0.5); }
+      for (const x of [-11.6, 14.2]) { k.prisma(B, x, 8.95, 0.22, 0, 0.44, OU, 8); bx(0.5, 0.5, 0.5, '#2a5a2a', x, 0.5, 8.95); bx(0.34, 0.34, 0.34, '#3a7a3a', x, 1.0, 8.95); bq(x, 8.95, 0.5, 0.5); }   // (8.1.1, pedido do Herick) as topiárias só nos cantos: nada no caminho da porta, do maître e da saída
       // ---- quem trabalha: o maître na entrada e o pianista (os garçons andam: entrou())
       B.npc({ id: 'mtAt', seed: 631, fem: false, x: PX, z: 7.0, yaw: SUL, cores: [PR, PR, '#f4f4f0', PR], nome: T(TX.nMaitre), voz: 1, txt: TX.aMesa, fn: () => pedirMesa(), ax: PX, az: 8.4 });
       B.npc({ id: 'rtPiano', seed: 632, fem: true, x: 11.0, z: -6.15, senta: 0.6, yaw: NORTE, cores: [PR, PR, OU, PR], nome: T(TX.nPiano), voz: 0 });
       k.luz(B, 0xffe2b0, 0.48, 26, -6.5, 3.3, 0.5); k.luz(B, 0xffe2b0, 0.44, 26, 6.5, 3.3, 1.5);
-      B.R.mtRestN = { v: 'ita', tipo: 'mesa', portao, mesas: F.mesas, bar: [], porta: { x: 0, z: 8.8 }, entra: { x: portao.x, z: 8.8 }, anf: { x: PX, z: 7.0 }, esperaAnf: [[PX - 1.6, 7.9], [PX - 2.5, 8.4]], passe: { x: 0, z: -8.2 }, apoio: { x: 13.9, z: 3.8, yaw: LESTE },
+      B.R.mtRestN = { v: 'ita', tipo: 'mesa', portao, mesas: F.mesas, bar: [], porta: { x: 0, z: 8.8 }, entra: { x: portao.x, z: 8.8 }, sai: { x: 5.3, z: 8.8 }, anf: { x: PX, z: 7.0 }, esperaAnf: [[PX - 1.6, 7.9], [PX - 2.5, 8.4]], passe: { x: 0, z: -8.2 }, apoio: { x: 13.9, z: 3.8, yaw: LESTE },
         bases: [{ x: -2.4, z: -7.0, yaw: SUL }, { x: 2.4, z: -7.0, yaw: SUL }], coresG: ['#f4f4f0', PR, PR, PR] };
       return C.pronto(B);
     }
@@ -787,7 +792,7 @@
     const comerPassos = (m, D, e0) => { const P = [['f', () => comecarComer(m)]]; for (let e = (e0 | 0) + 1; e <= 3; e++) P.push(['t', D / 3], ['f', () => estadoMesa(m, e)]); P.push(['f', () => pararComer(m)]); return P; };
     const sairPassos = () => {
       const sd = L.pl.portao && L.pl.portao.saida, aqui = (c) => ({ x: c.A.x, z: c.A.z });
-      const fim = [['ir', () => ({ x: L.pl.porta.x + rnd(-0.3, 0.3), z: L.pl.porta.z })], ['f', (c) => guardar(c)]]; if (!sd) return fim;
+      const fim = [['ir', (c) => { const q = c.porSaida && L.pl.sai ? L.pl.sai : L.pl.porta; return { x: q.x + rnd(-0.3, 0.3), z: q.z }; }], ['f', (c) => guardar(c)]]; if (!sd) return fim;   // (8.1.1) quem passou pelo vão verde sai pela porta da saída
       return [['ir', (c) => { c.porSaida = c.A.z < sd.z; return c.porSaida ? { x: sd.x + rnd(-0.4, 0.4), z: sd.z - 0.8 } : aqui(c); }],   // (8.0.32) quem está do lado de dentro sai pelo vão da SAÍDA
         ['ir', (c) => (c.porSaida ? { x: sd.x + rnd(-0.3, 0.3), z: sd.z + 0.75 } : aqui(c))]].concat(fim);
     };

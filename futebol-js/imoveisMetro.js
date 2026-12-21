@@ -217,7 +217,7 @@
     const infoDe = (im) => (im.lote === 'p' ? INFO_P : INFO[im.lote] || INFO[0]);
     // (8.0.55) a dificuldade do minijogo (0 a 1): o movimento do bairro (mov 1 a 5) e a equipe (pequena pesa, grande ajuda)
     const difDe = (im) => clamp((infoDe(im).mov - 1) / 4 * 0.7 + (im.eq === 0 ? 0.2 : im.eq === 2 ? -0.1 : 0), 0, 1);
-    const precoDe = (im) => (im.lote === 'p' ? PRECO_P : C.LOTES[im.lote] || 8000);
+    const precoDe = (im) => (im.lote === 'p' ? PRECO_P : C.LOTES[im.lote] || C.LOTES[0]);   // (8.1.1) os preços dos pontos subiram (o menor é o 1o da lista)
     const kNeg = (im) => (im.par ? C.K_PAR : ((C.NEGOCIOS.find((n) => n[0] === im.neg) || [0, 1])[1]));
     const nomeDe = (im) => (im.par && NOME_PAR[im.par] ? T(NOME_PAR[im.par]) : C.nomeNeg(im));
     function norm(im) {

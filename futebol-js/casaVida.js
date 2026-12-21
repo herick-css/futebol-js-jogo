@@ -659,6 +659,7 @@
       await api.preto(true, 500); try { C.dormirAgora(); } catch (e) { console.warn('[Casa] dormir:', e); }
       cobJ(false); const cp = CP(); if (cp && cp._P && cp._P.preso) soltarPar(); const j = J(); zerar(j); dePe(j, antes.x, antes.z, antes.yaw);
       await esperar(400); try { api.camCena(null); } catch (e) { /* nada */ } await api.preto(false, 500);
+      try { if (dd().sono && dd().sono.tarde && M.avisoSonoTarde) await M.avisoSonoTarde(); } catch (e) { /* nada */ }   // (8.1.1) depois do jogo tarde: acordou às 9h, sem prejuízo
     }
     async function cama(dormirVelho) {
       const s = S(), Rr = R(), cb = Rr && Rr.mtCamaJog, j = J(); if (!cb || !j) return dormirVelho ? dormirVelho() : null;

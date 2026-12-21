@@ -334,6 +334,7 @@
     function pessoa(o) {
       const sem = o.sem || (1000 + Math.floor(Math.random() * 9000)), ap = (api.apFixa ? api.apFixa(sem, o.fem ? 'F' : 'M') : api.gerarAparencia(sem, o.fem ? 'F' : 'M'));
       if (o.idoso) ap.cabelo = '#d8d8d4'; if (o.barba != null) ap.barba = o.barba;
+      if (o.crianca) ap.barba = 0;                                         // (8.1.1, pedido do Herick) criança nunca tem barba (o fã do hospital saía barbudo)
       const cores = o.cores || [pick(['#2a64b8', '#c8352b', '#3a7a5a', '#e8742a', '#7a4ab0', '#5a5e66']), '#2a2a2e', '#f2f2ee', '#f2f2ee'];
       const A = api.criarNPCFixo(ap, !!o.fem, o.roupa == null ? sem % 20 : o.roupa, cores, o.crianca ? { cabecao: 1.5, escala: 0.68 } : null);
       A.tipo = 'cena'; A.x = o.x; A.z = o.z; A.y = 0; A.yaw = A.yawAlvo = o.yaw == null ? SUL : o.yaw; A.andando = false; A.vel = o.vel || 1.2;

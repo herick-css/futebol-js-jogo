@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.59';
+const VERSAO_JOGO = '8.1.1';
 // 8.0.59 (pedido do Herick): o MODO CARREIRA (carreira.js): o botão no Jogar, o criador com o modo (cenaAberturaCarreira: 17 anos, o save nasce na cidade), o treino do Seu Damião (Historia.treino com op.cfg e op.mestre: as aulas do João nas palavras dele, no campinho 'varzeaTreino') e o jogo-treino sem torcida ('serieBTreino'; semTorcida esvazia a arquibancada da B e a cerca da várzea).
 // 8.0.56: ao clicar num save a arte de carregamento entra na hora (TelaEspera.mostrarJa) e a cidade monta por trás dela; no Canva (origem github) os módulos ficam guardados no aparelho (CacheArq, IndexedDB) e só baixam de novo quando a versão muda. Mudou um arquivo do jogo, suba a versão.
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
@@ -2890,6 +2890,46 @@ const EscadaTorcida = (() => {
   const lado = (s, z) => { const L = lados[s]; if (!L || !L.length) return null; return L.slice().sort((a, b) => Math.abs(a.zs - (z || 0)) - Math.abs(b.zs - (z || 0)))[0]; };
   return { montar, lado, iniciarFesta, atualizarFesta, acabarFesta, get estado() { return { lados: [].concat(...Object.values(lados)).map((e) => ({ s: e.s, n: e.n, yTopo: +e.yTopo.toFixed(2), x0: +e.x0.toFixed(2), xFim: +e.xFim.toFixed(2), zs: e.zs })), festa: !!festa }; } };
 })();
+// (8.1.1, bug do Herick: "algumas bandeiras atravessam o teto nas cenas") O TETO EM CIMA DE CADA LUGAR. O anelAcima só via o anel de
+//   cima pela torcida; a cobertura (sem ninguém em cima) passava batido e o mastro furava o teto. Aqui: uma vez por estádio, os
+//   triângulos VIRADOS PARA BAIXO (o forro das coberturas, a face de baixo das vigas e dos anéis) acima de 2,6 m vão para uma grade de
+//   2 m (cada célula guarda as alturas dos tetos que passam por ela). DESEMPENHO: uma passada pelos triângulos do estádio na 1a cena
+//   (dezenas de ms), guardada até trocar a partida; a consulta é uma olhada em poucas células.
+const TETOS = { chave: null, g: null };
+function tetosDaCena() {
+  const ch = PARTIDA ? PARTIDA : null; if (TETOS.chave === ch && TETOS.g) return TETOS.g;
+  const CEL = 2, g = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
+  scene.updateMatrixWorld(true);
+  scene.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+    const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count; if (n > 900000) return;
+    const M = o.matrixWorld, NA = o.geometry.attributes.normal || null;
+    for (let t = 0; t + 2 < n; t += 3) {
+      const i0 = I ? I.getX(t) : t, i1 = I ? I.getX(t + 1) : t + 1, i2 = I ? I.getX(t + 2) : t + 2;
+      a.fromBufferAttribute(P, i0).applyMatrix4(M); b.fromBufferAttribute(P, i1).applyMatrix4(M); c.fromBufferAttribute(P, i2).applyMatrix4(M);
+      const yMin = Math.min(a.y, b.y, c.y); if (yMin < 2.6) continue;
+      if (NA) { nn.fromBufferAttribute(NA, i0); e1.fromBufferAttribute(NA, i1); e2.fromBufferAttribute(NA, i2); nn.add(e1).add(e2).transformDirection(M); }   // a normal guardada (a que a luz usa): diz para que lado a face olha
+      else nn.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)).normalize();
+      if (!(nn.y < -0.35)) continue;                                       // só o que olha para BAIXO: forro, viga, a barriga do anel (o degrau de trás, que olha para cima, não é teto)
+      const x0 = Math.floor(Math.min(a.x, b.x, c.x) / CEL), x1 = Math.floor(Math.max(a.x, b.x, c.x) / CEL), z0 = Math.floor(Math.min(a.z, b.z, c.z) / CEL), z1 = Math.floor(Math.max(a.z, b.z, c.z) / CEL);
+      if ((x1 - x0 + 1) * (z1 - z0 + 1) > 400) continue;                   // um triângulo gigante (o céu, o chão de fora): não é cobertura
+      for (let i = x0; i <= x1; i++) for (let k = z0; k <= z1; k++) { const key = i * 4096 + k; let L2 = g.get(key); if (!L2) g.set(key, (L2 = [])); if (L2.length < 24) L2.push(yMin); }
+    }
+  });
+  TETOS.chave = ch; TETOS.g = g; return g;
+}
+// o teto mais baixo acima de y (de y + 0,3 até y + alto) nas células do ponto (x, z); null = céu aberto
+function tetoAcima(x, z, y, alto) {
+  const g = tetosDaCena(), L = g.get(Math.floor(x / 2) * 4096 + Math.floor(z / 2)); if (!L) return null;
+  let m = null; for (const h of L) if (h > y + 0.3 && h < y + alto && (m == null || h < m)) m = h; return m;
+}
+// o mastro de um lugar (a = [x, y, z, dx, dz] da amostra) bate em algum teto? Testa a coluna da mão, os dois lados do balanço (o
+//   mastro inclina até ~0,4 do comprimento) e o pano saindo para o lado (até a largura W), do pé até 0,4 m acima da ponta
+function tetoNoMastro(a, L, W) {
+  const dl = Math.hypot(a[3], a[4]) || 1, sx = a[4] / dl, sz = -a[3] / dl, y = a[1] + 1.45, alto = L + 0.7;
+  for (const d of [0, -0.4 * L, 0.4 * L, W * 0.5, W, W + 0.4 * L]) if (tetoAcima(a[0] + sx * d, a[2] + sz * d, y - 0.6, alto + 0.6) != null) return true;
+  return false;
+}
 function bandeirasDaTorcida(team, filtro, foco, n = 14, escala = 1) {
   const A = Confete.amostra(team).filter((a) => filtro(a[0], a[2]));
   if (A.length < 3) return null;
@@ -2897,7 +2937,7 @@ function bandeirasDaTorcida(team, filtro, foco, n = 14, escala = 1) {
   // os lugares: espalhados (pelo menos 3,5 m um do outro); o mais perto do foco (e mais baixo = mais da frente) é o do bandeirão
   const ord = A.slice().sort((a, b) => (Math.hypot(a[0] - foco.x, a[2] - foco.z) + a[1] * 4) - (Math.hypot(b[0] - foco.x, b[2] - foco.z) + b[1] * 4));   // perto do foco e das fileiras da frente
   const lug = [];
-  for (const a of ord) { if (lug.length >= n) break; if (lug.every((b) => Math.hypot(a[0] - b[0], a[2] - b[2]) > (b === lug[0] ? 6.8 : 4.4) * escala) && !crowd.anelAcima(a[0], a[1], a[2], (lug.length ? 5 : 6.8) * escala, (lug.length ? 3.5 : 5.5) * escala)) lug.push(a); }   // com o anel de cima por cima: o mastro atravessaria — outro lugar   // o pano de uma não alcança o mastro da outra
+  for (const a of ord) { if (lug.length >= n) break; if (lug.every((b) => Math.hypot(a[0] - b[0], a[2] - b[2]) > (b === lug[0] ? 6.8 : 4.4) * escala) && !crowd.anelAcima(a[0], a[1], a[2], (lug.length ? 5 : 6.8) * escala, (lug.length ? 3.5 : 5.5) * escala) && !tetoNoMastro(a, lug.length ? 3.4 * escala : 4.6 * escala, lug.length ? 2.3 * escala : 4.4 * escala)) lug.push(a); }   // com o anel de cima por cima: o mastro atravessaria — outro lugar   // o pano de uma não alcança o mastro da outra
   // as artes
   const tela = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; f(g, w, h); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
   // as do time, em DOIS desenhos lado a lado na mesma textura (metade: fundo da camisa; outra metade: fundo da listra), alternando:
@@ -10022,8 +10062,9 @@ function userDesired(u, dt) {
   // (7.5.0) comemoração com a câmera de trás: a câmera vira para onde você corre; se o joystick seguisse o ângulo novo a cada
   //   quadro, segurar para o lado fazia você andar em círculo (parecia invertido). Enquanto você segura, vale o ângulo de quando
   //   começou a segurar; soltou, pega o da câmera de novo.
-  const yawCtl = cam.yaw;                          // (7.6.3) a câmera não gira mais enquanto você segura (updateCamera): o direcional é o da tela
-  u.yawCeleb = null;
+  let yawCtl = cam.yaw;                            // (7.6.3) fora da comemoração: o direcional é o da tela
+  if (G.state === 'celebrate' && cam.mode !== 'tv') { if (u.yawCeleb == null) u.yawCeleb = cam.yaw; yawCtl = u.yawCeleb; }   // (8.1.1, pedido do Herick) a câmera volta a ir atrás de você na comemoração (mostra para onde você corre); o direcional vale o ângulo de quando você começou a segurar, então segurar para um lado não vira círculo
+  else u.yawCeleb = null;
   const w = screenToWorld(inp.up / inp.mag, inp.right / inp.mag, yawCtl);
   let vx = w.x * s, vz = w.z * s;
   // Falta do adversário esperando a cobrança: você não consegue entrar nos 9,15 m da bola.
@@ -18607,8 +18648,10 @@ function updateYaw(rdt) {
     // (7.6.3) MAS NÃO enquanto você segura o direcional: a câmera girando atrás de você mudava o "para cima" da tela no meio da corrida
     //   e o controle parecia travado (segurando para o lado, ele acabava sempre correndo para o fundo). Segurando, a câmera só
     //   acompanha (anda junto, sem girar) e o direcional vale direto para a tela; soltou (ou é a animação da comemoração), ela vira.
-    const sp = Math.hypot(user.vx, user.vz), segurando = readMove().mag > 0.01 && !(user.celeb && !CELEBRACOES[user.celeb.name].controlado && !CELEBRACOES[user.celeb.name].anda);
-    want = sp > 1.5 && !segurando ? Math.atan2(user.vz, user.vx) : cam.yaw; rapidez = 4.2;
+    //   (8.1.1, pedido do Herick) ele quer de volta a câmera seguindo por trás e mostrando para onde ele vai, inclusive segurando: o
+    //   direcional fica preso ao ângulo do começo do toque (u.yawCeleb, no movimento do jogador), então a câmera pode virar sem entortar o controle.
+    const sp = Math.hypot(user.vx, user.vz);
+    want = sp > 1.2 ? Math.atan2(user.vz, user.vx) : cam.yaw; rapidez = 3.2;
   } else if (cam.mode === 'livre') return;               // (7.4.13) câmera livre: quem gira é você (arrastando a tela)
   else if (cam.mode === 'frente') want = atkDe(0) > 0 ? 0 : Math.PI;   // (8.0.32) para o gol que você ataca
   else if (G.possession === user) {

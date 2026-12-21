@@ -47,6 +47,9 @@
    - Salva em historia.cidade (dados.metro): contatos: [{ k, nome, sem, pos, hab, cl, dia, est }] · lazer: { jogos, v, e, d, ult,
      amigos: { id: dia } } · vest: { dia, grossos: [k] }.
    - (8.0.50) selecionar(..., { sem, resto }): a festa em casa (casaVida.js) tira quem mora junto da lista e troca o aviso do sorteio.
+   (8.1.1, pedidos do Herick) Fora do país só quem mora junto pode ser chamado (os amigos da cidadezinha não vêm). Quem mora junto e
+     deixou o negócio com gerente (ou está fora do país) não aparece como "trabalhando". O cinema do complexo abre 24 h. O vestiário
+     depois de 4 ou 5 gols: a conversa sempre acontece, com as falas próprias (VEST.muitos).
    ===================================================================== */
 (function () {
   'use strict';
@@ -340,6 +343,9 @@
 
   // ------------------------------------------------------------------ O VESTIÁRIO: o colega elogia ({0} = o jogador, {1} = o adversário)
   const VEST = {
+    muitos: [X('{0}, você fez {2} gols hoje! Eu nunca vi isso de perto. Assina a minha camisa?', '{0}, you scored {2} goals today! I’ve never seen that up close. Will you sign my shirt?', '{0}, ¡hiciste {2} goles hoy! Nunca vi eso de cerca. ¿Me firmas la camiseta?', '{0}, oggi hai fatto {2} gol! Non l’avevo mai visto da vicino. Mi firmi la maglia?', '{0}, tu as marqué {2} buts aujourd’hui ! Je n’avais jamais vu ça de près. Tu me signes le maillot ?'),   // (8.1.1, pedido do Herick) 4 e 5 gols
+      X('{2} gols, {0}! O vestiário vai falar disso a semana inteira. E o {1} vai ter pesadelo.', '{2} goals, {0}! The dressing room will talk about this all week. And {1} will have nightmares.', '¡{2} goles, {0}! El vestuario va a hablar de esto toda la semana. Y {1} va a tener pesadillas.', '{2} gol, {0}! Lo spogliatoio ne parlerà per tutta la settimana. E il {1} avrà gli incubi.', '{2} buts, {0} ! Le vestiaire va en parler toute la semaine. Et {1} va faire des cauchemars.'),
+      X('Eu parei de comemorar no {2}º gol. Fiquei só rindo. Que noite, {0}.', 'I stopped celebrating at goal number {2}. I was just laughing. What a night, {0}.', 'Dejé de festejar en el gol {2}. Me quedé riéndome. Qué noche, {0}.', 'Ho smesso di esultare al gol numero {2}. Ridevo e basta. Che serata, {0}.', 'J’ai arrêté de fêter au but numéro {2}. Je riais, c’est tout. Quelle soirée, {0}.')],
     gol: [X('Que gol, {0}! Contra o {1}, ainda por cima. Tava guardado esse, hein?', 'What a goal, {0}! Against {1}, no less. You were saving that one, huh?', '¡Qué gol, {0}! Contra el {1}, encima. Lo tenías guardado, ¿eh?', 'Che gol, {0}! Contro il {1}, per giunta. Te lo tenevi in serbo, eh?', 'Quel but, {0} ! Contre {1}, en plus. Tu le gardais en réserve, hein ?'),
       X('Ô, {0}! Aquele gol mudou o jogo. A torcida foi à loucura.', 'Hey, {0}! That goal changed the game. The fans went crazy.', '¡Eh, {0}! Ese gol cambió el partido. La hinchada se volvió loca.', 'Ehi, {0}! Quel gol ha cambiato la partita. I tifosi sono impazziti.', 'Hé, {0} ! Ce but a changé le match. Les supporters sont devenus fous.'),
       X('Eu tava do lado quando você chutou. Sabia que ia entrar.', 'I was right next to you when you shot. I knew it was going in.', 'Estaba al lado cuando pateaste. Sabía que iba a entrar.', 'Ero lì accanto quando hai tirato. Sapevo che sarebbe entrato.', 'J’étais juste à côté quand tu as frappé. Je savais que ça allait rentrer.'),
@@ -405,8 +411,9 @@
     function notaAmigo(id) { return id === 'vizinho' && !revelouViz() ? NOTA_VIZ_ANTES : id === 'cadu' ? NOTA_CADU : NIVEL_AMIGO[id].nota; }
     function nivelAmigo(id) { const h = id === 'cadu' ? habDoCadu() : null; return h ? h.goleiro : NIVEL_AMIGO[id].alvo; }
     function amigos() {
-      const A = api.Amizade, d = dd(), out = [];
+      const A = api.Amizade, d = dd(), out = [], fora = (() => { try { const I = C.info(); return !!(I && I.fora); } catch (e) { return false; } })(), par = (C.mt() || {}).parceiro;
       for (const id of ORDEM_AMIGOS) {
+        if (fora && par !== id) continue;                                 // (8.1.1, pedido do Herick) fora do país, quem mora na cidadezinha não vem (só quem mora junto)
         let v = -999; try { v = A.valor(id); if (A.cortado && A.cortado(id)) v = -999; } catch (e) { continue; }
         if (v < 20) continue;
         if (id === 'vizinho' && !(d.alcimar && d.alcimar.oi)) continue;   // o Seu Alcimar só depois de se apresentar
@@ -421,7 +428,8 @@
     const DONO = { cadu: 'dono', rosa: 'cuida', lucia: 'trab', carla: 'trab' };
     function trabalhando(id, h) {
       const d = dd();
-      try { const CP = C.M && C.M.casaPar, W = CP && CP.trabalho ? CP.trabalho(id) : null; if (W && W.presente && CP._ausencia) return CP._ausencia(id, d.dia, h) ? DONO[id] || 'trab' : null; } catch (e) { /* segue */ }
+      try { const CP = C.M && C.M.casaPar, W = CP && CP.trabalho ? CP.trabalho(id) : null; if (W && W.presente && CP._ausencia) return CP._ausencia(id, d.dia, h) ? DONO[id] || 'trab' : null;
+        if (CP && CP.trabalho && !W && (C.mt() || {}).parceiro === id) return null; } catch (e) { /* segue */ }   // (8.1.1, bug do Herick) quem mora junto e deixou o negócio com um gerente (ou está fora do país) não está trabalhando
       const md = MOD_AG[id] ? S()[MOD_AG[id]] : null;
       if (md && md.agendaDoDia) {
         try {
@@ -586,8 +594,7 @@
       } finally { M.semSaguao = false; }
     }
     async function cinema() {
-      { const h = dd().hora; if (h >= H_FECHA || h < H_ABRE) { await C.avisoCard(T(TX.fechadoAgora), T(TX.cinema)); return; } }
-      const r = await C.card({ tit: T(TX.cinema), txt: T(TX.cineQ), ops: [{ t: T(TX.cine15), pri: true }, { t: T(TX.cine30) }, { t: T(TX.cancelar) }] });
+      const r = await C.card({ tit: T(TX.cinema),   /* (8.1.1) o cinema abre 24 horas (sem a trava de horário) */ txt: T(TX.cineQ), ops: [{ t: T(TX.cine15), pri: true }, { t: T(TX.cine30) }, { t: T(TX.cancelar) }] });
       if (r !== 0 && r !== 1) return; const seg = r === 0 ? 15 : 30, v = r === 0 ? 30 : 100;
       let ok = false; try { ok = await Anuncios.filme(seg, { nome: 'complexo-' + seg, tit: T(TX.cinema), txt: T(TX.cineAd), fim: tt(TX.cineOk, v) }); } catch (e) { console.warn('[Complexo] anúncio:', e); }
       if (!ok) { await C.avisoCard(T(TX.cineSem), T(TX.cinema)); return; }
@@ -968,7 +975,7 @@
     //   uniforme sentado no banco e o colega (do elenco de verdade) vem falar. Tudo some no fim (o saiu limpa os bonecos).
     function motivo(res) {
       if (!res || res.semJogo || res.expulso || !(res.min > 0)) return null;
-      if ((res.gols | 0) > 0) return 'gol'; if ((res.ass | 0) > 0) return 'ass';
+      if ((res.gols | 0) >= 4) return 'muitos'; if ((res.gols | 0) > 0) return 'gol'; if ((res.ass | 0) > 0) return 'ass';   // (8.1.1) 4 ou 5 gols: o colega fala disso
       if ((res.venceu && res.nota >= 7) || res.nota >= 7.5) return 'bem';
       return null;
     }
@@ -983,11 +990,11 @@
     async function depoisDoJogo(res, forcar) {
       const mot = motivo(res), V = vestD(), d = dd();
       if (!mot && !forcar) return false;
-      if (!forcar && (V.dia === d.dia || Math.random() >= 0.6)) return false;
+      if (!forcar && (V.dia === d.dia || (mot !== 'muitos' && Math.random() >= 0.6))) return false;   // (8.1.1) depois de 4 ou 5 gols a conversa sempre acontece
       const cg = colegaParaCena(); if (!cg) return false;
       V.dia = d.dia;
       let adv = ''; try { const h = C.SB().resenha().hist; adv = (h[h.length - 1] || {}).adv || ''; } catch (e) { adv = ''; }
-      M.vest = { cg, mot: mot || 'bem', adv, venceu: !!(res && res.venceu), semCamisa: forcar && forcar.semCamisa != null ? !!forcar.semCamisa : Math.random() < 0.5, U: corClube() };   // (forcar: os testes)
+      M.vest = { cg, mot: mot || 'bem', adv, gols: (res && res.gols) | 0, venceu: !!(res && res.venceu), semCamisa: forcar && forcar.semCamisa != null ? !!forcar.semCamisa : Math.random() < 0.5, U: corClube() };   // (forcar: os testes)
       const s = S();
       try {
         s.manterPreto = true;
@@ -1041,7 +1048,7 @@
       // ele fala (por cima do ombro do jogador)
       api.camCena({ px: -1.55, py: 1.6, pz: 1.1, tx: 0.35, ty: 1.02, tz: -0.75 });   // (8.0.45, defeito visto pelo Herick) a câmera ficava a 85 cm, atrás da cabeça do jogador (o cabelo tapava a tela): agora vem da frente, de lado, com os dois no quadro acima da caixa de fala
       const LV = VEST[Vs.mot].filter((k) => (Vs.adv || k.indexOf('{1}') < 0) && (Vs.venceu || k.indexOf('Ganhar') < 0));   // (sem o adversário: as que não usam o nome; sem vitória: nada de "ganhar do...")
-      await api.fala('lzCol', fmt(T(pk(LV.length ? LV : VEST[Vs.mot])), nome, Vs.adv));
+      await api.fala('lzCol', fmt(T(pk(LV.length ? LV : VEST[Vs.mot])), nome, Vs.adv, Vs.gols | 0));   // (8.1.1) {2}: os gols
       // o jogador responde (de frente para ele)
       // ele senta do lado do jogador; os dois, de frente para a câmera, meio virados um para o outro
       C.sentarEm(col, 0.35, -1.45, 0.48, SUL - 0.5); eu.yaw = eu.yawAlvo = SUL + 0.5;

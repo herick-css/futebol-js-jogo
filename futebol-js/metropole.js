@@ -87,6 +87,11 @@
    (8.0.57, pedido do Herick) OS EVENTOS DE RUA e O BICHO ADOTADO (eventosRua.js: M.ev): na viagem entre dois pontos (tocarPonto, depois da
      cenaViagem) pode acontecer um evento com cutscene (para o estádio, o mapa volta antes da chegada); no mapa parado, a mensagem do hospital
      (eventosDoMapa). Em casa, o bicho adotado tem caminha, pote, vida própria e o carinho do dia (entrou / tick / saiu; R.mtGatoXZ marca o canto).
+   (8.1.1, pedidos do Herick) Os pontos para investir custam de 25 a 150 mil e aparecem numa lista rica (card({ rica }): nome, rua,
+     preço e renda, o Cancelar fixo embaixo); os textos pequenos dos cartões quebram a linha (nada sai do botão). O cinema abre 24 h.
+     Dentro de um lugar que ainda não abriu (antes do horário), ele volta para o mapa. O pulo para o dia do jogo: uma opção só (30 s) e
+     cada dia pulado tem treino, comida saudável e sono às 22h. Dia de jogo às 20h ou mais tarde: dormir até 1h conta como sono bom e
+     ele acorda às 9h (dormirAgora, jogoTarde, M.avisoSonoTarde).
    ===================================================================== */
 (function () {
   'use strict';
@@ -128,6 +133,8 @@
       'La prossima partita è il {0}, contro {1}. Giorni saltati: {2}.\n\nScegli come saltare:\n· 30 s di pubblicità: in tutti i giorni saltati hai mangiato bene e dormito presto, ma non ti sei allenato.\n· 1 min di pubblicità: in più, ti sei allenato ogni giorno.\n\nGli allenamenti dei giorni saltati aumentano solo la fiducia dell’allenatore. Non migliorano le tue abilità.',
       'Le prochain match est le {0}, contre {1}. Jours sautés : {2}.\n\nChoisis comment sauter :\n· 30 s de pub : chaque jour sauté, tu as bien mangé et dormi tôt, mais tu ne t’es pas entraîné.\n· 1 min de pub : en plus, tu t’es entraîné tous les jours.\n\nLes entraînements des jours sautés augmentent seulement la confiance du coach. Ils n’améliorent pas tes compétences.'),
     irJogoVer: X('Ver 1 min de anúncio', 'Watch a 1 min ad', 'Ver 1 min de anuncio', 'Guarda 1 min di pubblicità', 'Regarder 1 min de pub'), irJogoVerS: X('Treinou e comeu todo dia', 'Trained and ate every day', 'Entrenó y comió todos los días', 'Allenato e mangiato ogni giorno', 'Entraîné et mangé chaque jour'),
+    sonoTarde: X('O jogo foi até tarde: dormir até 1h não prejudica. Você acordou às 09:00, descansado.|O jogo foi até tarde: dormir até 1h não prejudica. Você acordou às 09:00, descansada.', 'The match ran late: sleeping by 1 a.m. does no harm. You woke up at 9:00, rested.', 'El partido terminó tarde: dormir hasta la 1 no perjudica. Te despertaste a las 09:00, descansado.|El partido terminó tarde: dormir hasta la 1 no perjudica. Te despertaste a las 09:00, descansada.', 'La partita è finita tardi: dormire entro l’una non fa male. Ti sei svegliato alle 09:00, riposato.|La partita è finita tardi: dormire entro l’una non fa male. Ti sei svegliata alle 09:00, riposata.', 'Le match a fini tard : dormir avant 1 h ne fait pas de mal. Tu t’es réveillé à 09:00, reposé.|Le match a fini tard : dormir avant 1 h ne fait pas de mal. Tu t’es réveillée à 09:00, reposée.'),   // (8.1.1)
+    sonoTardeQ: X('Dia de jogo tarde: você pode dormir até 1h sem prejuízo e amanhã acorda mais tarde (às 09:00).', 'Late match day: you can sleep by 1 a.m. with no harm and wake up later tomorrow (at 9:00).', 'Día de partido tarde: puedes dormir hasta la 1 sin perjuicio y mañana te despiertas más tarde (a las 09:00).', 'Giornata di partita serale: puoi dormire entro l’una senza danni e domani ti svegli più tardi (alle 09:00).', 'Jour de match tardif : tu peux dormir avant 1 h sans souci et demain tu te réveilles plus tard (à 09:00).'),
     irJogoVer30: X('Ver 30 s de anúncio', 'Watch a 30 s ad', 'Ver 30 s de anuncio', 'Guarda 30 s di pubblicità', 'Regarder 30 s de pub'), irJogoVer30S: X('Só comeu e dormiu', 'Only ate and slept', 'Solo comió y durmió', 'Ha solo mangiato e dormito', 'A seulement mangé et dormi'),
     irJogoAd: X('Assista até o fim para pular para o dia da partida.', 'Watch to the end to skip to match day.', 'Mira hasta el final para saltar al día del partido.', 'Guarda fino alla fine per saltare al giorno della partita.', 'Regarde jusqu’au bout pour passer au jour du match.'),
     irJogoFim: X('Pronto! Indo para o dia do jogo.', 'Done! Heading to match day.', '¡Listo! Vamos al día del partido.', 'Fatto! Si va al giorno della partita.', 'C’est bon ! En route pour le jour du match.'),
@@ -279,6 +286,14 @@
     c2: X('Casa com quintal', 'House with a yard', 'Casa con patio', 'Casa con giardino', 'Maison avec jardin'), c3: X('Mini-mansão', 'Mini-mansion', 'Minimansión', 'Mini-villa', 'Mini-manoir'),
     cMora: X('você mora aqui', 'you live here', 'vives aquí', 'vivi qui', 'tu habites ici'), cOk: X('Mudança feita: agora você mora em: {0}.', 'Moved: you now live in: {0}.', 'Mudanza hecha: ahora vives en: {0}.', 'Trasloco fatto: ora vivi in: {0}.', 'Déménagement fait : tu habites maintenant : {0}.'),
     cMudar: X('Mudar para cá', 'Move here', 'Mudarse aquí', 'Trasferisciti qui', 'Emménager ici'),
+    lotesTxt: X('Você tem {0} fakes. Escolha um ponto e o negócio que vai abrir nele.', 'You have {0} fakes. Pick a lot and the business you will open there.', 'Tienes {0} fakes. Elige un local y el negocio que vas a abrir.', 'Hai {0} fakes. Scegli un locale e l’attività che ci aprirai.', 'Tu as {0} fakes. Choisis un local et le commerce que tu vas y ouvrir.'),   // (8.1.1)
+    loteN0: X('Loja de bairro', 'Neighborhood shop', 'Tienda de barrio', 'Negozio di quartiere', 'Boutique de quartier'), loteD0: X('Rua tranquila, aluguel baixo, clientela fiel.', 'Quiet street, low costs, loyal customers.', 'Calle tranquila, costos bajos, clientela fiel.', 'Via tranquilla, costi bassi, clienti fedeli.', 'Rue calme, peu de frais, clientèle fidèle.'),
+    loteN1: X('Sala na avenida', 'Avenue unit', 'Local en la avenida', 'Locale sul viale', 'Local sur l’avenue'), loteD1: X('Muito movimento de dia e ponto de ônibus na porta.', 'Busy by day, with a bus stop at the door.', 'Mucho movimiento de día y parada de bus en la puerta.', 'Molto passaggio di giorno e fermata del bus davanti.', 'Beaucoup de passage le jour et un arrêt de bus devant.'),
+    loteN2: X('Esquina do centro', 'Downtown corner', 'Esquina del centro', 'Angolo del centro', 'Angle du centre-ville'), loteD2: X('Duas vitrines, perto do metrô e dos escritórios.', 'Two shop windows, near the subway and offices.', 'Dos vitrinas, cerca del metro y las oficinas.', 'Due vetrine, vicino alla metro e agli uffici.', 'Deux vitrines, près du métro et des bureaux.'),
+    loteN3: X('Galeria do shopping', 'Mall gallery', 'Galería del centro comercial', 'Galleria del centro commerciale', 'Galerie du centre commercial'), loteD3: X('Gente o dia inteiro e estacionamento coberto.', 'Crowds all day and covered parking.', 'Gente todo el día y estacionamiento techado.', 'Gente tutto il giorno e parcheggio coperto.', 'Du monde toute la journée et un parking couvert.'),
+    loteN4: X('Prédio na orla', 'Seafront building', 'Edificio en la costanera', 'Palazzo sul lungomare', 'Immeuble en bord de mer'), loteD4: X('O ponto mais caro da cidade: turistas, vista e fila na porta.', 'The priciest spot in town: tourists, a view and a line at the door.', 'El lugar más caro de la ciudad: turistas, vista y fila en la puerta.', 'Il posto più caro della città: turisti, vista e fila alla porta.', 'L’adresse la plus chère de la ville : touristes, vue et file à la porte.'),
+    loteSeu: X('Seu: {0}', 'Yours: {0}', 'Tuyo: {0}', 'Tuo: {0}', 'À toi : {0}'), lotePreco: X('Preço', 'Price', 'Precio', 'Prezzo', 'Prix'), loteRendeC: X('Rende', 'Yields', 'Rinde', 'Rende', 'Rapporte'),
+    fakesSem: X('{0}/semana', '{0}/week', '{0}/semana', '{0}/settimana', '{0}/semaine'),
     lote: X('Ponto comercial {0}', 'Commercial lot {0}', 'Local comercial {0}', 'Locale commerciale {0}', 'Local commercial {0}'), loteRende: X('rende cerca de {0} fakes por semana', 'yields about {0} fakes a week', 'rinde unos {0} fakes por semana', 'rende circa {0} fakes a settimana', 'rapporte environ {0} fakes par semaine'),
     negQ: X('O que você vai montar neste ponto?', 'What will you build on this lot?', '¿Qué vas a montar en este local?', 'Cosa apri in questo locale?', 'Que vas-tu ouvrir dans ce local ?'),
     n1: X('Lanchonete', 'Snack bar', 'Cafetería', 'Tavola calda', 'Snack-bar'), n2: X('Loja de roupas', 'Clothing store', 'Tienda de ropa', 'Negozio di abbigliamento', 'Boutique de vêtements'), n3: X('Academia', 'Gym', 'Gimnasio', 'Palestra', 'Salle de sport'),
@@ -375,7 +390,7 @@
   const MIN_SEM = 120, PINTAR = (v) => Math.max(150, Math.round(v.preco * 0.05 / 10) * 10);
   // (8.0.12) as quatro casas ficaram maiores (pedido do Herick: espaço para quem mora junto andar e ter a rotina dele): +1,5 m na largura e +1 m na fundura
   const CASAS = [{ k: 'c0', preco: 0, W: 10.5, D: 7.6 }, { k: 'c1', preco: 25000, W: 13, D: 8 }, { k: 'c2', preco: 60000, W: 15.5, D: 9 }, { k: 'c3', preco: 150000, W: 18.5, D: 10.4 }];
-  const LOTES = [8000, 12000, 18000, 26000, 36000], RENDA_SEM = 0.022;      // o preço de cada ponto e quanto do preço ele rende por semana
+  const LOTES = [25000, 45000, 70000, 105000, 150000], RENDA_SEM = 0.022;   // (8.1.1, pedido do Herick) mais caros: o mais caro custa 150 mil (eram de 8 a 36 mil)      // o preço de cada ponto e quanto do preço ele rende por semana
   const NEGOCIOS = [['n1', 1.0], ['n2', 1.05], ['n3', 0.95], ['n4', 0.85], ['n5', 1.0]], NEG_PAR = { lucia: 'npLucia', carla: 'npCarla', cadu: 'npCadu', joao: 'npJoao', rosa: 'npRosa', julia: 'npJulia' }, K_PAR = 1.2;
   const PRATOS_REST = [['pPeixe', 85, 1], ['pSalada', 60, 1], ['pMassa', 55, 0], ['pBurger', 45, 0]], PRATOS_CT = [['pFrango', 0, 1], ['pSalada', 0, 1], ['pVitamina', 0, 1], ['pPeixe', 0, 1]];   // (8.0.2) o refeitório do CT é por conta do clube (o porte decide quantos pratos)
   const GRIFE = [['g1', 900], ['g2', 1400], ['g3', 4500], ['g4', 8000]], SALAO = [['s1', 150, 2], ['s2', 600, 6]];
@@ -427,6 +442,11 @@
         + '#mtCard canvas{align-self:center;image-rendering:pixelated;width:144px;height:96px}#mtCard .ops{display:flex;flex-direction:column;gap:6px}'
         + '#mtCard button{min-height:44px;padding:6px 10px;font:700 13px/1.2 var(--font-display,monospace);background:#22364c;color:#f4f4ec;border:2px solid #3c5a7c;cursor:pointer;text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center}'
         + '#mtCard button small{font:600 12px/1.2 var(--font-body,sans-serif);color:#d8dee6;text-align:right;white-space:nowrap;flex:none}#mtCard button.pri small{color:#14202e}#mtCard button.pri{background:#f2c230;color:#14202e;border-color:#b88a10}#mtCard button:disabled{opacity:.45;cursor:default}'
+        + '#mtCard button>span{min-width:0;overflow-wrap:anywhere}#mtCard button small{white-space:normal;flex:0 1 auto;min-width:0;overflow-wrap:anywhere}#mtCard .ops.duas button{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}#mtCard .ops.duas button small{text-align:left}'   // (8.1.1, pedido do Herick: "texto extrapolando") nenhum texto sai do botão: quebra a linha; nas duas colunas o detalhe vai para baixo do nome
+        + '#mtCard .cx.rica{width:min(720px,100%);overflow:hidden;max-height:100%}#mtCard .ops.rica{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-right:2px}#mtCard .ops.rica button{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;align-items:center;text-align:left}'
+        + '#mtCard .ops.rica button>span{grid-column:1;font-size:13px}#mtCard .ops.rica button>small{grid-column:1;text-align:left;color:#b8c4d2}#mtCard .ops.rica .chips{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font:700 11px/1.2 var(--font-body,sans-serif);white-space:nowrap}'
+        + '#mtCard .ops.rica .chips b{font-weight:700;color:#f2c230}#mtCard .ops.rica .chips i{font-style:normal;color:#d8dee6}#mtCard .ops.rica button.tem{border-color:#2f7a4f;background:#1b3a2c}#mtCard .rodape{flex:none;display:flex}#mtCard .rodape button{flex:1;justify-content:center}'
+        + '@media (max-width:560px){#mtCard .ops.rica button{grid-template-columns:minmax(0,1fr)}#mtCard .ops.rica .chips{grid-column:1;grid-row:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 10px;white-space:normal}}'
         + '#mtCard .cx.larga{width:min(720px,100%)}#mtCard .ops.duas{display:grid;grid-template-columns:1fr 1fr}#mtCard .ops.duas button:last-child:nth-child(odd){grid-column:1 / -1}#mtCard .cores{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}#mtCard .cores button{min-height:44px;border:3px solid #0c1420;justify-content:center}'
         + '#mtHud{position:fixed;inset:0;z-index:12;pointer-events:none;font:600 12px/1.25 var(--font-body,sans-serif);color:#f4f4ec}#mtHud>*{pointer-events:auto}#mtHud svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#mtHud svg line{stroke:#f2c230;stroke-width:2}#mtHud svg line.s{stroke:#0c1420;stroke-width:4}#mtHud svg circle{fill:#f2c230;stroke:#0c1420;stroke-width:1.5}'
         + '#mtHud .topo{position:absolute;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));top:calc(6px + env(safe-area-inset-top,0px));display:flex;gap:6px;align-items:stretch;pointer-events:none}'
@@ -471,13 +491,16 @@
         if (o.tit) { const h = document.createElement('h3'); h.textContent = milTxt(o.tit); cx.appendChild(h); }
         if (o.tela) cx.appendChild(o.tela);
         if (o.txt) { const p = document.createElement('p'); p.textContent = milTxt(o.txt); cx.appendChild(p); }
-        const ops = document.createElement('div'), muitas = !o.cores && (o.ops || []).length > 5; ops.className = o.cores ? 'cores' : muitas ? 'ops duas' : 'ops'; if (muitas) cx.className = 'cx larga'; cx.appendChild(ops);
+        const ops = document.createElement('div'), muitas = !o.cores && !o.rica && (o.ops || []).length > 5; ops.className = o.cores ? 'cores' : o.rica ? 'ops rica' : muitas ? 'ops duas' : 'ops'; if (muitas) cx.className = 'cx larga'; if (o.rica) cx.className = 'cx rica'; cx.appendChild(ops);   // (8.1.1) rica: uma coluna, os números à direita e o último botão (o sair) fixo embaixo
+        const rod = o.rica ? document.createElement('div') : null; if (rod) { rod.className = 'rodape'; cx.appendChild(rod); }
         const fim = (i) => { el.remove(); ok(i); };
         (o.ops || [{ t: T(TX.ok), pri: true }]).forEach((op, i) => {
           const b = document.createElement('button'); b.type = 'button'; if (op.pri) b.className = 'pri'; if (op.off) b.disabled = true;
           if (o.cores) { b.style.background = op.cor; b.setAttribute('aria-label', op.cor); }
-          else { const a = document.createElement('span'); a.textContent = milTxt(op.t); b.appendChild(a); if (op.sub) { const sm = document.createElement('small'); sm.textContent = milTxt(op.sub); b.appendChild(sm); } }
-          b.onclick = () => { try { api.som(); } catch (e) { /* sem som */ } fim(i); }; ops.appendChild(b);
+          else { const a = document.createElement('span'); a.textContent = milTxt(op.t); b.appendChild(a); if (op.sub) { const sm = document.createElement('small'); sm.textContent = milTxt(op.sub); b.appendChild(sm); }
+            if (op.chips && op.chips.length) { const ch = document.createElement('div'); ch.className = 'chips'; for (const [rot, val] of op.chips) { const q = document.createElement('i'); q.textContent = milTxt(rot) + ' '; const v = document.createElement('b'); v.textContent = milTxt(val); q.appendChild(v); ch.appendChild(q); } b.appendChild(ch); }   // (8.1.1) os números do item, um por linha
+            if (op.tem) b.classList.add('tem'); }
+          b.onclick = () => { try { api.som(); } catch (e) { /* sem som */ } fim(i); }; (rod && i === o.ops.length - 1 ? rod : ops).appendChild(b);
         });
         raiz().appendChild(el);
       });
@@ -642,7 +665,7 @@
     // (8.0.44) pedido do Herick: CADA LUGAR TEM O SEU HORÁRIO (antes tudo abria das 6h às 22h30). [abre, fecha], em horas; quem não está
     //   aqui não fecha (a casa, o hospital 24 h, o estádio no dia de jogo, a rodoviária). Para abrir vale a hora em que ele CHEGA (a viagem
     //   conta); para fechar, a hora de agora. Lá dentro, 20 min depois de fechar, o governo avisa e ele volta para o mapa.
-    const HORARIO = { ct: [6, 22], academia: [5, 22], rest: [6, 22.5], loja: [9, 21], salao: [8, 20], conc: [9, 19], imob: [9, 18], pesca: [5, 22.5], lazer: [10, 22.5], quadra: [6, 22.5], campo: [6, 22.5], cine: [13, 23], tatu: [10, 20], joia: [10, 21], cassino: [14, 23], esporte: [9, 22] };   // (8.0.49) a loja de esportes: das 9h às 22h
+    const HORARIO = { ct: [6, 22], academia: [5, 22], rest: [6, 22.5], loja: [9, 21], salao: [8, 20], conc: [9, 19], imob: [9, 18], pesca: [5, 22.5], lazer: [10, 22.5], quadra: [6, 22.5], campo: [6, 22.5], tatu: [10, 20], joia: [10, 21], cassino: [14, 23], esporte: [9, 22] };   // (8.0.49) a loja de esportes: das 9h às 22h   // (8.1.1, pedido do Herick) o cinema saiu da lista: abre 24 horas
     const abertoK = (k) => { const h = HORARIO[k]; if (!h) return true; const x = dd().hora, aqui = (mt().onde || 'casa') === k, ch = aqui ? x : x + minViagem() / 60; return ch < h[1] && ch >= h[0]; };   // (revisão) a chegada também tem que ser antes de fechar: sem isso ele viajava 2 h e era posto para fora na porta
     const horarioTxt = (k) => { const h = HORARIO[k]; return h ? t(TX.hFunc, T(PT[k]), hh(h[0]), hh(h[1])) : T(TX.tarde); };
     function estadoPonto(k, I) {
@@ -1364,35 +1387,43 @@
       await abrirMapa(); return !!M.mapa;
     }
     // ---- dormir: em casa (a cama) ou pelo botão do mapa. Antes das 22h30 conta como dormir cedo (o hábito do clube)
-    function dormirAgora(semGravar) {   // (8.0.6) semGravar: o pulo de dias grava uma vez só, no fim
-      const d = dd(), m = mt(), cedo = d.hora >= 12 && d.hora <= 22.5, h0 = d.hora; M.junto = null;
-      if (d.hora >= 4) passar(24 - d.hora + 7); else { d.hora = 7; S().hRel = 7; }
-      d.sono = { horas: Math.round(((7 - h0 + 24) % 24) * 10) / 10, ok: cedo, dia: d.dia }; d.avisouDormir = false; m.onde = 'casa'; d.acordouHora = d.hora;   // (8.0.3) a hora em que acordou (a conta da fome: 12 h acordado sem comer); o virarDia do passar() gravava a hora de ANTES de dormir
+    // (8.1.1, pedido do Herick) DIA DE JOGO TARDE (começou às 20h ou depois): dormir até 1h não conta como hábito ruim, e ele acorda às 9h
+    const jogoTarde = () => { try { const sb = SB(); return !!(sb && sb.jogoTardeHoje && sb.jogoTardeHoje()); } catch (e) { return false; } };
+    function dormirAgora(semGravar, forcarCedo) {   // (8.0.6) semGravar: o pulo de dias grava uma vez só, no fim · (8.1.1) forcarCedo: o dia pulado (dormiu às 22h)
+      const d = dd(), m = mt(), tarde = jogoTarde(), cedo = !!forcarCedo || (d.hora >= 12 && d.hora <= 22.5) || (tarde && (d.hora >= 12 || d.hora <= 1.02)), h0 = d.hora, acorda = tarde && !forcarCedo ? 9 : 7; M.junto = null;
+      if (d.hora >= 4) passar(24 - d.hora + acorda); else { d.hora = acorda; S().hRel = acorda; }
+      d.sono = { horas: Math.round(((acorda - h0 + 24) % 24) * 10) / 10, ok: cedo, dia: d.dia, tarde: tarde && !forcarCedo }; d.avisouDormir = false; m.onde = 'casa'; d.acordouHora = d.hora;   // (8.0.3) a hora em que acordou (a conta da fome: 12 h acordado sem comer); o virarDia do passar() gravava a hora de ANTES de dormir
       try { if (typeof Sono !== 'undefined') Sono.registrar(cedo ? 0 : 1, 'cidade grande'); } catch (e) { /* sem sono */ }
       if (!semGravar) gravar();
     }
+    M.avisoSonoTarde = () => avisoCard(t(TX.sonoTarde));             // (8.1.1) a casa (casaVida.js) avisa depois da cama
     function multar(I) { const c = (I && I.contrato) || {}, v = Math.max(100, (c.base | 0) + (c.extra | 0)), d = dd(); d.fakes = (d.fakes | 0) - v; mt().multaAviso = v; }
     async function avancarDia() {
       const d = dd(), I = info(), J = I && I.jogo; M.ocupado = true;
       try {
         const temJogo = J && J.dia === d.dia && !J.fora && d.hora <= J.h + 0.2;
-        const r = await card({ tit: T(TX.avancar), txt: (temJogo ? t(TX.avancarJogo, hh(J.h)) : T(TX.avancarQ)) + avisoTV(dd().dia), ops: [{ t: T(TX.dormir), pri: !temJogo }, { t: T(TX.cancelar), pri: !!temJogo }] });
+        const r = await card({ tit: T(TX.avancar), txt: (temJogo ? t(TX.avancarJogo, hh(J.h)) : T(TX.avancarQ)) + (jogoTarde() ? '\n\n' + T(TX.sonoTardeQ) : '') + avisoTV(dd().dia), ops: [{ t: T(TX.dormir), pri: !temJogo }, { t: T(TX.cancelar), pri: !!temJogo }] });
         if (r !== 0) return;
         await api.preto(true, 500); if (temJogo) multar(I); dormirAgora(); M.infoCache = info(); pintarHud(); await api.esperar(350);
         if (M.mapa) { await fechar(); M.ocupado = false; await abrirMapa(); } else await api.preto(false, 500);     // o mapa é refeito (dia e noite)
+        if (dd().sono && dd().sono.tarde) { M.ocupado = true; await avisoCard(t(TX.sonoTarde)); }   // (8.1.1) o jogo foi tarde: ele acordou às 9h, sem prejuízo
       } finally { M.ocupado = false; }
     }
     // (8.0.6) IR PARA O DIA DO JOGO: 1 minuto de anúncio (opcional, como todos) pula direto para o dia da partida. Cada dia pulado conta
     //   como um dia certo: treinou (m.treinoDia), comeu saudável (a fome zera), tomou banho e dormiu cedo (22h, acorda às 7h). Os hábitos
     //   são avaliados dia a dia (a confiança do técnico sobe como se ele tivesse feito tudo) e o que é do dia novo (a renda dos imóveis,
     //   o patrocínio) roda em cada um. Sem anúncio disponível, nada muda.
-    function diaCerto(semTreino) {                                       // (8.0.27) semTreino: o pulo de 30 s (comeu e dormiu, não treinou)
+    // (8.1.1, pedido do Herick: "os dias pulados contam como hábitos não saudáveis") cada dia pulado é um dia CERTO: treinou, comeu
+    //   saudável (a comida entra depois das horas do dia, para a fome não voltar antes de dormir) e dormiu às 22h (mesmo que o pulo tenha
+    //   começado mais tarde: a noite conta como bem dormida). Antes, o pulo de 30 s não treinava e a primeira noite podia contar como tarde.
+    function diaCerto() {
       const d = dd(), m = mt(), sb = SB();
-      if (!semTreino) { m.treinoDia = d.dia; m.treinoCont = d.dia; d.ultFisico = d.ativoDia = d.dia; }
-      d.comeuSaudavelDia = d.comeuDia = d.dia; d.fome = 0; d.diasSemComer = 0; d.precisaBanho = false;
-      try { if (sb && sb.diaPerfeito) sb.diaPerfeito(!semTreino); } catch (e) { /* sem o clube */ }
+      m.treinoDia = d.dia; m.treinoCont = d.dia; d.ultFisico = d.ativoDia = d.dia;
       if (d.hora < 22 && d.hora >= 4) passar(22 - d.hora);
-      dormirAgora(true); if (d.sono) d.sono.ok = true;
+      d.comeuSaudavelDia = d.comeuDia = d.dia; d.fome = 0; d.diasSemComer = 0; d.precisaBanho = false;
+      try { Espectros.mover('saudavel', 2, 'dia pulado: comida saudável'); } catch (e) { /* sem espectros */ }
+      try { if (sb && sb.diaPerfeito) sb.diaPerfeito(true); } catch (e) { /* sem o clube */ }
+      dormirAgora(true, true); if (d.sono) d.sono.ok = true;
       try { if (sb && sb.fecharHabitos) sb.fecharHabitos(); } catch (e) { /* sem o clube */ }
       const I = info(); if (m.ultDia !== d.dia) novoDia(I);
     }
@@ -1401,12 +1432,13 @@
       try {
         const n = J.dia - d.dia, quando = typeof Calendario !== 'undefined' ? Calendario.comAno(d, J.dia) : String(J.dia);
         // (8.0.27, pedido do Herick) duas opções: 30 s (comeu e dormiu nos dias pulados) ou 1 min (também treinou: só a confiança do técnico sobe)
-        const r = await card({ tit: T(TX.irJogo), txt: t(TX.irJogoTxt, quando, J.adv, n) + avisoTV(J.dia), ops: [{ t: T(TX.irJogoVer30), sub: T(TX.irJogoVer30S) }, { t: T(TX.irJogoVer), sub: T(TX.irJogoVerS), pri: true }, { t: T(TX.cancelar) }] });
-        if (r !== 0 && r !== 1) return; const curto = r === 0, seg = curto ? 30 : 60;
+        // (8.1.1, pedido do Herick) uma opção só: o anúncio de 30 s e, em cada dia pulado, treino, comida saudável e sono antes das 23h
+        const r = await card({ tit: T(TX.irJogo), txt: t(TX.irJogoTxt, quando, J.adv, n) + avisoTV(J.dia), ops: [{ t: T(TX.irJogoVer30), sub: T(TX.irJogoVerS), pri: true }, { t: T(TX.cancelar) }] });
+        if (r !== 0) return; const curto = false, seg = 30;
         let ok = false; try { ok = await Anuncios.filme(seg, { nome: 'pular-para-o-jogo-' + seg, tit: T(TX.irJogo), txt: T(TX.irJogoAd), fim: T(TX.irJogoFim) }); } catch (e) { console.warn('[Metrópole] anúncio:', e); }
         if (!ok || !S() || !S().dados) { await avisoCard(T(TX.irJogoSem), T(TX.irJogo)); return; }
         await api.preto(true, 500); M.junto = null;
-        const dia0 = dd().dia; let voltas = 0; while (dd().dia < J.dia && voltas++ < 90) diaCerto(curto); const pulados = dd().dia - dia0;
+        const dia0 = dd().dia; let voltas = 0; while (dd().dia < J.dia && voltas++ < 90) diaCerto(); const pulados = dd().dia - dia0;
         let conf = (info() || {}).conf | 0; try { const sb = SB(); if (sb && sb.fecharHabitos) conf = sb.fecharHabitos() | 0; } catch (e) { /* nada */ }
         gravar(); M.infoCache = info(); pintarHud(); await api.esperar(350);
         if (M.mapa) { await fechar(); M.ocupado = false; await abrirMapa(); M.ocupado = true; } else await api.preto(false, 500);
@@ -2562,7 +2594,11 @@
         m.casa = r; gravar(); await avisoCard(t(TX.cOk, T(TX[CASAS[r].k]))); return;
       }
       if (r0 !== 1) return;
-      const r = await card({ tit: t(TX.iLotes, nInv), ops: LOTES.map((p, i) => { const im = m.imoveis.find((x) => x.lote === i && !x.cidade); return { t: t(TX.lote, i + 1), sub: im ? nomeNeg(im) + ' · ' + t(TX.loteRende, rendaLote(im)) : t(TX.fakes, p) + ' · ' + t(TX.loteRende, Math.round(p * RENDA_SEM / 5) * 5), off: !!im }; }).concat([{ t: T(TX.cancelar) }]) });
+      // (8.1.1, pedido do Herick: "a HUD está muito feia e tem pouco texto") uma linha por ponto: o nome com a rua, como é o lugar e, à
+      //   direita, o preço, quanto rende por semana e em quantas semanas o dinheiro volta; o que já é seu aparece em verde com o negócio
+      const r = await card({ tit: t(TX.iLotes, nInv), rica: true, txt: t(TX.lotesTxt, d.fakes | 0), ops: LOTES.map((p, i) => { const im = m.imoveis.find((x) => x.lote === i && !x.cidade), rs = im ? rendaLote(im) : Math.round(p * RENDA_SEM / 5) * 5;
+        return { t: t(TX.lote, i + 1) + ' · ' + T(TX['loteN' + i]), sub: im ? t(TX.loteSeu, nomeNeg(im)) : T(TX['loteD' + i]), tem: !!im, off: !!im || (nInv >= 5),
+          chips: im ? [[T(TX.loteRendeC), t(TX.fakesSem, rs)]] : [[T(TX.lotePreco), t(TX.fakes, p)], [T(TX.loteRendeC), t(TX.fakesSem, rs)]] }; }).concat([{ t: T(TX.cancelar) }]) });
       if (r < 0 || r >= LOTES.length || nInv >= 5) return; if ((d.fakes | 0) < LOTES[r] && !d.devInfinito) return semGrana();
       const par = parAtual(), lista = NEGOCIOS.map(([k2]) => ({ k: k2, par: null })); if (!IM && par && NEG_PAR[par.id] && !m.imoveis.some((x) => x.par === par.id)) lista.unshift({ k: NEG_PAR[par.id], par: par.id });   // (8.0.11) com o imoveisMetro.js o presente tem opção própria
       const r2 = await card({ tit: T(TX.negQ), ops: lista.map((o, i) => ({ t: o.par ? t(TX.nPar, T(TX[o.k]), par.nome) : T(TX[o.k]), pri: !!o.par && i === 0 })).concat([{ t: T(TX.cancelar) }]) });
@@ -2761,8 +2797,9 @@
         return;
       }
       { const ko = mt().onde, hq = HORARIO[ko];                           // (8.0.44) o lugar fechou com ele lá dentro (20 min de tolerância): avisa e volta para o mapa. O cassino tem a saída dele (abaixo)
-        if (M.lugar && M.lugar !== 'mtCasa' && M.lugar !== 'mtCassino' && ko !== 'ct' && hq && LUGAR[ko] && s.modo === 'livre' && d.hora >= hq[1] + 0.34 && d.hora < 23.3 && !document.querySelector('#mtCard')) {
-          M.ocupado = true; try { s.modo = 'cena'; await avisoCard(t(TX.hFechou, T(PT[ko]), hh(hq[1])), T(PT[ko])); await api.preto(true, 300); await fechar(); } finally { M.ocupado = false; } await abrirMapa(); return; } }
+        const antes = hq && d.hora < hq[0] - 0.02 && d.hora >= 5;          // (8.1.1, bug do Herick: "a imobiliária abria antes das 9") dentro de um lugar que ainda não abriu: volta para o mapa com o horário
+        if (M.lugar && M.lugar !== 'mtCasa' && M.lugar !== 'mtCassino' && ko !== 'ct' && hq && LUGAR[ko] && s.modo === 'livre' && ((d.hora >= hq[1] + 0.34 && d.hora < 23.3) || (antes && LUGAR[ko] === M.lugar)) && !document.querySelector('#mtCard')) {
+          M.ocupado = true; try { s.modo = 'cena'; await avisoCard(antes ? horarioTxt(ko) : t(TX.hFechou, T(PT[ko]), hh(hq[1])), T(PT[ko])); await api.preto(true, 300); await fechar(); } finally { M.ocupado = false; } await abrirMapa(); return; } }
       if (M.lugar && M.lugar !== 'mtHosp' && s.modo === 'livre' && (d.hora >= 23.3 || d.hora < 5)) {                        // ficou até tarde num lugar: vai para casa dormir   // (8.0.44) menos no hospital, que funciona 24 h
         if (M.lugar === 'mtCassino' && M.cas && !document.getElementById('csP')) {   // (8.0.42) o cassino fechou: bêbado e com veículo, a volta é a do cassinoMetro.js (dirigir, a chave, o Udder)
           M.ocupado = true; let r = null; s.modo = 'cena';
@@ -2771,6 +2808,7 @@
           M.ocupado = true; try { await api.preto(true, 500); dormirAgora(); await fechar(); } finally { M.ocupado = false; } await abrirMapa(); return;
         }
         if (document.getElementById('csP')) return;                       // (8.0.42) no meio de uma rodada: o próprio jogo avisa que é a última
+        if (jogoTarde() && d.hora < 1.0) return;                          // (8.1.1) dia de jogo tarde: ele tem até 1h para ir dormir
         M.ocupado = true; try { s.modo = 'cena'; await avisoCard(T(M.lugar === 'mtCasa' ? TX.tardeCasa : TX.tarde)); await api.preto(true, 500); dormirAgora(); await fechar(); } finally { M.ocupado = false; } await abrirMapa();   // (8.0.50) em casa o aviso é outro ("ir para casa" com ele já em casa não fazia sentido)
       }
     }
@@ -2931,7 +2969,7 @@
     try { Fases.carregar('cenasMetro').then((cm) => { if (cm && cm.criar) M.cenas = cm.criar({ api, T, t, card, criarPar }); }, (e) => console.warn('[Metrópole] cenasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as cenas de rua:', e); }
     // (8.0.10) os dois salões (salaoMetro.js): a cadeira, os 60 cortes, a cena do corte
     // (8.0.14) a Academia Pulso (academiaMetro.js): a sala maior, a recepção com a catraca, os seis treinos, os frequentadores, a Fernanda e quem veio junto
-    try { Fases.carregar('academiaMetro').then((am) => { if (am && am.criar) M.acad = am.criar({ api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, parCasa, pronto, pxl, PISO }); }, (e) => console.warn('[Metrópole] academiaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a academia nova:', e); }
+    try { Fases.carregar('academiaMetro').then((am) => { if (am && am.criar) M.acad = am.criar({ api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, parCasa, pronto, pxl, PISO, info });   /* (8.1.1) info: fora do país vem o(a) personal da casa */ }, (e) => console.warn('[Metrópole] academiaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a academia nova:', e); }
     // (8.0.16) os três restaurantes (restaurantesMetro.js): Chapa 10, Sakura Sushi e Stella d’Oro; o cardápio com desenho e preço, a cena de comer, os clientes, os garçons e o efeito dos pratos
     const refeicao = (saud, enche, h) => { const d = dd(); d.fome = Math.max(0, (d.fome || 0) - (enche || 1)); d.comidas = (d.comidas || 0) + 1; d.comeuDia = d.dia; try { if (saud) { d.comeuSaudavelDia = d.dia; Espectros.mover('saudavel', 2, 'comeu na cidade grande'); } else if (saud === 0) Espectros.mover('saudavel', -2, 'refeição pesada'); } catch (e) { /* ok */ } };   // (8.0.48, pedido do Herick) comer não pula mais o relógio (o parâmetro h ficou sem uso): dentro do lugar o tempo é o que ele passa lá
     try { Fases.carregar('restaurantesMetro').then((rm) => { if (rm && rm.criar) M.rests = rm.criar({ api, M, T, t, dd, mt, info, card, avisoCard, pagar, gravar, parCasa, pronto, pxl, PISO, refeicao }); }, (e) => console.warn('[Metrópole] restaurantesMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os restaurantes novos:', e); }

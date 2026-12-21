@@ -3337,6 +3337,7 @@
     irEmbora(A, 'alves', 1.7);
   }
   function criarNPCFixo(ap, fem, roupa, cores, extra) {                 // (7.6.19) extra: { cabecao, escala } (criança: o autografos.js)
+    if (extra && (extra.escala || 1) < 0.95 && ap && ap.barba) ap = Object.assign({}, ap, { barba: 0 });   // (8.1.1, pedido do Herick) criança e adolescente (escala menor) nunca têm barba, venha de onde vier
     let m = null, opt = null;
     try { if (S.f2 && S.f2.modeloPessoa) { const r = S.f2.modeloPessoa(Object.assign({ ap, fem, roupa, cores }, extra || {})); m = r.m; opt = r.opt; } } catch (e) { console.warn('[Cidade] NPC:', e); }
     if (!m) { opt = Object.assign({ camisa: cores[0], listra: cores[2], gola: cores[2], calcao: cores[1], meia: '#f2f2ee', sola: '#e6e6e0', corTexto: '#F2F2EE', numero: '', nome: ' ', fundoNome: 'rgba(0,0,0,0)', manga: 0, meiao: 1, cabecao: 1, escala: 1 }, ap); m = makeAthlete(opt); m.etiqueta.visible = false; m.sombra.visible = false; }
@@ -5608,7 +5609,7 @@
   // FLUXO DE CLIENTES: a cidade lá fora fica parada, mas aqui dentro gente sai e, quando tem lugar vazio, entra outra.
   // Segunda a quarta: vazio (pouca gente) · quinta: médio · sexta a domingo: cheio (só 2 a 4 lugares vazios). NUNCA lota (sempre 2+ vazios).
   const FLUXO_SEM = ['vazio', 'vazio', 'vazio', 'medio', 'cheio', 'cheio', 'cheio'];
-  const H_CINEMA_ABRE = 6, H_CINEMA_FECHA = 22;
+  const H_CINEMA_ABRE = 0, H_CINEMA_FECHA = 24.01;   // (8.1.1, pedido do Herick) o cinema fica aberto 24 horas (eram das 6h às 22h)
   const cinemaAberto = () => S.dados.hora >= H_CINEMA_ABRE && S.dados.hora < H_CINEMA_FECHA;
   const noCinema = () => !!(S.dentro && S.dentro.nome === 'cinema');
   const SEM_FLUXO = { hospital: 1, academia: 1, esportiva: 1, cinema: 1, barbearia: 1, casaLucia: 1, casaCadu: 1, casaToninho: 1, casaValdemar: 1, casaCarla: 1, casaJoao: 1, casaRosa: 1, casaAvo: 1 };   // o cinema tem a plateia fixa (cinema.js)           // a loja esportiva fica vazia por enquanto
@@ -6404,26 +6405,30 @@
       if (document.getElementById('cpCss')) return; const st = document.createElement('style'); st.id = 'cpCss';
       // (8.0.15, pedido do Herick) balão PIXELADO: branco, borda preta em degraus (box-shadow de 3 px), faixa cinza embaixo, letra pequena
       //   de pixel; a caudinha (um SVG de 5 x 4 pixels) aponta para quem fala: embaixo, ou em cima quando o balão desce para não cobrir a HUD
-      st.textContent = '#cpFala{position:fixed;left:0;top:0;z-index:17;width:max-content;max-width:min(240px,calc(100vw - 24px));box-sizing:border-box;padding:4px 7px 6px;background:#fff;color:#111;font:700 11px/1.3 var(--font-display,monospace);letter-spacing:.02em;pointer-events:none;transition:opacity .25s;will-change:transform;image-rendering:pixelated;'
+      st.textContent = '#cpFala{position:fixed;left:0;top:0;z-index:17;width:max-content;max-width:min(240px,calc(100% - 24px));box-sizing:border-box;padding:4px 7px 6px;background:#fff;color:#111;font:700 11px/1.3 var(--font-display,monospace);letter-spacing:.02em;pointer-events:none;transition:opacity .25s;will-change:transform;image-rendering:pixelated;'
         + 'box-shadow:0 -3px 0 0 #111,0 3px 0 0 #111,-3px 0 0 0 #111,3px 0 0 0 #111,inset 0 -3px 0 0 #d4d4d4,0 6px 0 0 rgba(0,0,0,.28)}'
         + '#cpFala b{display:block;font:700 9px/1.2 var(--font-display,monospace);letter-spacing:.06em;text-transform:uppercase;color:#5a4a1a;margin-bottom:1px}#cpFala.some{opacity:0}'
         + '#cpFala.cab:after{content:"";position:absolute;width:15px;height:12px;left:calc(50% - 4px + var(--bx,0px));bottom:-14px;background:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 5 4\' shape-rendering=\'crispEdges\'%3E%3Cpath fill=\'%23111\' d=\'M0 0h1v4H0zM4 0h1v1H4zM3 1h1v1H3zM2 2h1v1H2zM1 3h1v1H1z\'/%3E%3Cpath fill=\'%23fff\' d=\'M1 0h3v1H1zM1 1h2v1H1zM1 2h1v1H1z\'/%3E%3C/svg%3E") no-repeat;background-size:15px 12px;image-rendering:pixelated}'
         + '#cpFala.cab.dir:after{transform:scaleX(-1);left:calc(50% - 11px + var(--bx,0px))}'
         + '#cpFala.cab.baixo:after{bottom:auto;top:-14px;transform:scaleY(-1)}#cpFala.cab.baixo.dir:after{transform:scale(-1,-1)}'
-        + '#cpFala.cab.sem:after{display:none}#cpFala.cab.ladoE:after{bottom:auto;left:-14px;top:var(--by,8px);transform:rotate(90deg)}#cpFala.cab.ladoD:after{bottom:auto;left:auto;right:-14px;top:var(--by,8px);transform:rotate(-90deg)}#cpFala.topo{max-width:min(420px,calc(100vw - 24px))}'
-        + '@media (max-height:420px){#cpFala{font-size:10px;max-width:min(220px,calc(100vw - 24px))}}';
+        + '#cpFala.cab.sem:after{display:none}#cpFala.cab.ladoE:after{bottom:auto;left:-14px;top:var(--by,8px);transform:rotate(90deg)}#cpFala.cab.ladoD:after{bottom:auto;left:auto;right:-14px;top:var(--by,8px);transform:rotate(-90deg)}#cpFala.topo{max-width:min(420px,calc(100% - 24px))}'
+        + '@media (max-height:420px){#cpFala{font-size:10px;max-width:min(220px,calc(100% - 24px))}}';
       document.head.appendChild(st);
     }
     // (8.0.15, revisor de HUD) o balão não cobre a HUD da metade de cima (o recado e a barra de tensão da pesca, o relógio, o PULAR CENA,
     //   o minigame da academia): os retângulos dela são lidos a cada 0,5 s; se o balão cruzar um, sobe para cima dele (se couber) ou desce
     const HUD_SEL = '#raizJogo > *, #pmHud > *, #mtHud > *, #amMini > *, #hud > *, #bolLista, #bolTop, #bolMsg.on';   // (8.0.19) a lista, os botões e o aviso grande do boliche
+    // (8.1.1, bug do Herick: "o balão quase nunca é visto") o balão é 'fixed' dentro do #raizJogo, que tem transform: as contas são na área
+    //   DELE (no celular e no Canva ela é menor que a janela e pode começar mais abaixo). Antes usava a janela inteira: a cabeça projetada
+    //   caía noutro lugar e o balão ia para fora da área do jogo (cortado pelo overflow), com o boneco gesticulando para o nada.
+    const areaRaiz = () => { const R = document.getElementById('raizJogo'); if (!R) return { x: 0, y: 0, w: window.innerWidth || 960, h: window.innerHeight || 540 }; const r = R.getBoundingClientRect(); return { x: r.left, y: r.top, w: R.clientWidth || r.width || 960, h: R.clientHeight || r.height || 540 }; };
     function hudRets(H) {
-      const t = performance.now(); if (B.rets && t - B.tRets < 500) return B.rets; B.tRets = t; const L = [];
+      const t = performance.now(); if (B.rets && t - B.tRets < 500) return B.rets; B.tRets = t; const L = [], A0 = B.area || areaRaiz();
       for (const e of document.querySelectorAll(HUD_SEL)) {
         if (e === B.el || e.id === 'cpFala' || e.tagName === 'CANVAS' || e.id === 'pmHud' || e.id === 'mtHud' || e.id === 'hud' || e.id === 'amMini' || e.id === 'dialogo' || e.id === 'escolha' || e.id === 'game') continue;
         const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.height > H * 0.6 || r.top > H * 0.55) continue;
         const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.3 || cs.pointerEvents === 'none' && r.width > 0.9 * (window.innerWidth || 960)) continue;
-        L.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]);
+        L.push([r.left - A0.x - 4, r.top - A0.y - 4, r.right - A0.x + 4, r.bottom - A0.y + 4]);   // (8.1.1) na área do #raizJogo
       }
       return (B.rets = L);
     }
@@ -6436,7 +6441,8 @@
       return Math.min(y, H - h - 70);
     }
     function lugar() {
-      const el = B.el, W = window.innerWidth || 960, H = window.innerHeight || 540, r = B.quem && B.quem.m && B.quem.m.raiz;
+      const t0 = performance.now(); if (!B.area || t0 - (B.tArea || 0) > 500) { B.area = areaRaiz(); B.tArea = t0; }   // (8.1.1) a área do jogo, relida a cada 0,5 s
+      const el = B.el, W = B.area.w, H = B.area.h, r = B.quem && B.quem.m && B.quem.m.raiz;
       if (B.w == null || B.W !== W) { B.w = el.offsetWidth; B.h = el.offsetHeight; B.W = W; }   // (o tamanho só é relido quando o texto, o modo ou a janela mudam: ler a cada quadro forçava o layout)
       const w = B.w, h = B.h;
       if (camera && r && r.visible !== false) {

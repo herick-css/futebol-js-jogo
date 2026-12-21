@@ -78,6 +78,12 @@
    (8.0.57, pedido do Herick) AS REDES (redesSociais.js): redes(c) põe o feed na fila de mensagens depois do jogo (redesDoJogo: 45% e sempre
      o que deu o que falar), da entrevista polêmica, da falta ao jogo e ao programa de TV; metroApi.redes e metroApi.evSit para os eventos de rua.
      A entrevista ganhou o contexto da semana (ctx57: faltouUlt, redesTom, pet, evSit) e o efeito de cada resposta (aplicarImprensa: IMP_FX).
+   (8.1.1, pedidos do Herick) O BANCO: sem o botão de pular para a entrada, placar embaixo e câmera mais baixa (os rostos livres); às vezes
+     o técnico nem coloca (esc.naoEntra: o jogo inteiro no banco, sem nota, hist.nj = 1, confiança -1). AS PROPOSTAS E OS EMPRESÁRIOS
+     em carrossel (carrossel(): um cartão no meio, os vizinhos pequenos e escuros, o botão sempre no mesmo lugar). As estrelas sempre na
+     horizontal (estrelasTxt). O TETO DOS SALÁRIOS: proposta até 2 mil por jogo (só os mais fortes do mundo chegam: fatorTopo), com
+     empresário, renovação ou aumento até 3 mil (tetoSal). {cont} nas falas: a continental do país (contNome). Os troféus guardam o nome
+     da copa do país daquela temporada. 4 e 5 gols: posts, manchetes, TV e a fala do técnico próprios. metroApi.jogoTardeHoje.
    ===================================================================================================================== */
 (() => {
   'use strict';
@@ -1610,7 +1616,7 @@
     lista: icoSvg(['#######.', '#.....#.', '#.###.#.', '#.....#.', '#.###.#.', '#.....##', '#.###..#', '########']),
     pasta: icoSvg(['...####...', '...#..#...', '##########', '#........#', '####..####', '#...##...#', '#........#', '##########']),
   };
-  const estrelasTxt = (n, max) => { max = max || 5; n = clampN(n | 0, 0, max); return ICO.estrela.repeat(n) + ICO.estrelaV.repeat(max - n); };   // (8.0.54) eram os caracteres de estrela cheia e vazia
+  const estrelasTxt = (n, max) => { max = max || 5; n = clampN(n | 0, 0, max); return '<span class="sbEstrelas" style="display:inline-flex;flex-direction:row;flex-wrap:nowrap;white-space:nowrap;align-items:center;gap:1px;max-width:none">' + ICO.estrela.repeat(n) + ICO.estrelaV.repeat(max - n) + '</span>'; };   // (8.1.1, pedido do Herick) as estrelas sempre na HORIZONTAL (numa coluna flex elas viravam uma pilha)   // (8.0.54) eram os caracteres de estrela cheia e vazia
   // o desenho da camisa (modelo) e a pixel art do peito vêm do uniformes.js (Uniformes.kit(k, 0 = uniforme 1, 1 = uniforme 2))
   const uniDe = (u, k, n) => Object.assign({ camisa: u[0], listra: u[1], gola: u[2], calcao: u[3], meia: u[4], sola: u[5], goleiro: u[6] }, (k && window.Uniformes && window.Uniformes.kit(k, n)) || null);
   function apTecnico(t) { return typeof gerarAparencia === 'function' ? gerarAparencia(semDe('sb-tec|' + t.k), /^(Dona|Doña|Ms\.|Madame|Frau|Signora) /.test(t.tecnico) ? 'F' : 'M') : {}; }
@@ -2133,6 +2139,16 @@
   }
   // o salário de um clube pela posição dele entre os 40 (o melhor da A paga uns 450 por jogo; o pior da B, 100)
   function salarioDoClube(rank) { return 100 + (39 - clampN(rank, 0, 39)) * 9; }
+  // (8.1.1, pedido do Herick) O TETO DOS SALÁRIOS: uma proposta paga no máximo 2 mil fakes por jogo, e só os melhores clubes do mundo
+  //   chegam perto disso (o fator do topo sobe o salário dos ~10 mais fortes do mundo); o empresário, a renovação e o aumento do técnico
+  //   podem passar dos 2 mil, mas nunca dos 3 mil. SAL_TOPO é a força dos melhores (medida uma vez: o mais forte de todos os países).
+  const SAL_PROP = 2000, SAL_MAX = 3000;
+  let SAL_TOPO = null;
+  function fatorTopo(k) {
+    if (SAL_TOPO == null) { let mx = 0; for (const q of Object.keys(TIME_DE)) { const f = forcaNum(q); if (f > mx) mx = f; } SAL_TOPO = mx || 9; }
+    const u = clampN((forcaNum(k) - (SAL_TOPO - 1.1)) / 1.1, 0, 1); return 1 + 0.75 * u * u;   // até +75% para o mais forte do mundo
+  }
+  const tetoProposta = (v) => Math.min(SAL_PROP, v), tetoSal = (v) => Math.min(SAL_MAX, Math.max(0, v | 0));
 
   function criar(api) {
     const S = () => api.S();
@@ -2430,12 +2446,14 @@
     // titular ou banco no próximo jogo (e quando entra, se for do banco)
     function escalacao() {
       const P = pro(), c = P.conf == null ? CONF0 : P.conf;
-      if (M.forcarEntra != null) { const e = M.forcarEntra; M.forcarEntra = null; return { titular: false, entra: e }; }   // (8.0.7) testes: entrar do banco num minuto escolhido
+      if (M.forcarEntra != null) { const e = M.forcarEntra; M.forcarEntra = null; return e < 0 ? { titular: false, entra: 80, naoEntra: true } : { titular: false, entra: e }; }   // (8.0.7) testes: entrar do banco num minuto escolhido · (8.1.1) -1: não entra
       if (c >= 80) return { titular: true, motivo: 'sempre' };
       if (c >= 50 && (P.manter || P.chance)) return { titular: true, motivo: P.manter ? 'manteve' : 'chance' };
       const r = Math.random();
       if (c >= 35 && Math.random() < 0.12) return { titular: false, entra: Math.round(26 + r * 16) };   // (8.0.7) às vezes um titular se machuca e ele entra ainda no 1º tempo
-      return { titular: false, entra: Math.round(c < 35 ? 72 + r * 10 : c < 50 ? 62 + r * 10 : 55 + r * 9) };
+      const entra = Math.round(c < 35 ? 72 + r * 10 : c < 50 ? 62 + r * 10 : 55 + r * 9);
+      if (Math.random() < (c < 35 ? 0.22 : c < 50 ? 0.12 : 0.06)) return { titular: false, entra, naoEntra: true };   // (8.1.1, pedido do Herick) às vezes o técnico nem coloca: o jogo inteiro no banco
+      return { titular: false, entra };
     }
     // ---- os HÁBITOS (segunda, quarta, sexta e domingo): treinar, comer saudável, dormir cedo
     const diaDeHabito = (dia) => { const P = pro(); return contratado() && dia > (P.contratoDia | 0) && [0, 2, 4, 6].includes(semanaDe(dia)) && !janelaDe(dia) && !lesaoNoDia(dia); };   // (8.0.28) lesionado: sem missões (só a fisioterapia, lesaoMetro.js)
@@ -2654,7 +2672,7 @@
       const golaco = gols > 0 && tipos.some((g) => ['bicicleta', 'voleio', 'longe', 'cavadinha', 'calcanhar'].includes(g));
       let sub = null, tom = 0, grande = false;
       if (res.expulso) { sub = 'expulso'; tom = -1; grande = true; }
-      else if (gols >= 3) { sub = 'hat'; tom = 1; grande = true; }
+      else if (gols >= 3) { sub = gols >= 5 ? 'manita' : gols >= 4 ? 'poker' : 'hat'; tom = 1; grande = true; }   // (8.1.1) 4 e 5 gols têm os posts deles
       else if (golaco) { sub = 'golaco'; tom = 1; grande = true; }
       else if ((res.min | 0) === 0 && res.min != null) { sub = 'banco'; tom = -1; }
       else if (nota >= 8.5) { sub = 'nota'; tom = 1; grande = true; }
@@ -3001,7 +3019,7 @@
       };
       const oferta = (k, emp) => {
         const r = R.indexOf(k), m = clampN(0.85 + (score - 6) * 0.12, 0.8, 1.2), kG = 1 - 0.3 * ganancia(), sb = emp ? emp.sal : 0;
-        const base = Math.round((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(r)) * m * (1 + sb) * kG / 5) * 5;   // (8.0.29) clube de fora: o salário pelo nível e pelo país
+        const base = Math.round(tetoSal(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(r)) * fatorTopo(k) * m * kG) * (1 + sb)) / 5) * 5;   // (8.0.29) clube de fora: o salário pelo nível e pelo país   // (8.1.1) até 2 mil pela proposta; com o empresário, até 3 mil
         return { k, base, gol: Math.round(base * 0.04), ass: Math.round(base * 0.02), vit: Math.round(base * 0.12), luvas: Math.round(base * 1.2 / 10) * 10,
           extra: pers === 'problematico' ? EXTRA_PROBLEMATICO : 0, meses: emp ? pega(emp.meses) : 12, emp: emp ? emp.id : 0, melhor: false };
       };
@@ -3035,9 +3053,11 @@
     // ---- (7.6.19) A CHEGADA NO ESTÁDIO: de vez em quando (4 em 10 jogos; logo depois de um, 1,5 em 10) um torcedor no gradil pede
     //   autógrafo e o jogador assina a camisa com o dedo (autografos.js, baixado só quando acontece). O torcedor fala do que viu de
     //   verdade nos últimos jogos (os gols e como foram, as assistências, a derrota, a nota, a seca). A resposta mexe na popularidade.
+    // (8.1.1, pedido do Herick) a continental de quem joga no país da temporada: Libertadores (América do Sul) ou Liga dos Campeões (Europa)
+    function contNome() { try { const p = (temp() && temp().pais) || 'BR'; return MUg ? T(MUg.CONT[MUg.confDe(p) === 'eu' ? 'cha' : 'lib'].nome) : T('Libertadores'); } catch (e) { return 'Libertadores'; } }
     function autSerieA(pv) { try { if (pv && pv.v && pv.v.comp && pv.v.comp !== 'liga') return { serie: 'copa' }; const T0 = garantirLiga(temp()), div = T0.divNosso, cl = classificacao(T0, div), i = cl.findIndex((x) => x.k === pro().clube); return { serie: div, aG6: div === 'A' && i >= 0 && i < 6 && (cl[i].j | 0) >= 5 }; } catch (e) { return { serie: 'B' }; } }
     function ctxAutografo(pv, jn) {
-      const P = pro(), d = dados(), t = clube(), tm = timeMotor(t), adv = jn.c === P.clube ? jn.f : jn.c, H = P.hist || [], h = H[H.length - 1] || null;
+      const P = pro(), d = dados(), t = clube(), tm = timeMotor(t), adv = jn.c === P.clube ? jn.f : jn.c, H = (P.hist || []).filter((x) => !x.nj), h = H[H.length - 1] || null;   // (8.1.1) o jogo inteiro no banco não é o último jogo dele
       const nomeT = (k) => (TIME_DE[k] ? TIME_DE[k].nome : '');
       const tipoAdv = {};
       for (const x of H.slice(-3)) for (const g of String(x.gt || '').split(',')) if (g && g !== 'normal') tipoAdv[g] = nomeT(x.adv);
@@ -3049,7 +3069,7 @@
       return { nome: nomeJ(), fem: typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F', h: pv.v.h,
         clube: { nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { nome: nomeT(adv), uni: uniAdv },
         ult, tipoAdv, temp: { j: E.j | 0, g: E.g | 0, a: E.a | 0 }, seca: ult3.length >= 3 && ult3.every((x) => !(x.g > 0)), parceiro: par,
-        vistos: ((P.autog && P.autog.vistos) || []).slice(), onibus: () => modeloOnibus(t), ...autSerieA(pv),   // (8.0.10) serie e aG6: os torcedores da Série A
+        vistos: ((P.autog && P.autog.vistos) || []).slice(), onibus: () => modeloOnibus(t), ...autSerieA(pv), cont: contNome(),   // (8.0.10) serie e aG6: os torcedores da Série A
         numero: numJ(), nomeCamisa: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || nomeJ() };
     }
     // (8.0.7) QUEM FAZ A CHEGADA DE HOJE, decidido uma vez: o autógrafo ou a imprensa de antes (os dois mostram o ônibus chegando) ou
@@ -3164,7 +3184,7 @@
       const p17 = iv.cl[iv.n - 4] ? iv.cl[iv.n - 4].p : 0;
       const par = d.namorando ? { nome: 'Lúcia' } : d.joao && d.joao.namorando ? { nome: 'João' } : d.julia && d.julia.namorando ? { nome: 'Júlia' }
         : d.carla && d.carla.namorando ? { nome: 'Carla' } : d.rosa && d.rosa.namorando ? { nome: 'Rosa' } : d.cadu && d.cadu.namorando ? { nome: 'Cadu' } : null;
-      return { quando, nome: nomeJ(), fem: fem(), h: v.h, serie: iv.div,
+      return { quando, nome: nomeJ(), fem: fem(), h: v.h, serie: iv.div, cont: contNome(),   // (8.1.1) cont: a continental do país (as perguntas do G6)
         clube: { k: P.clube, nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { k: adv, nome: tA ? tA.nome : '', sigla: tA ? tA.sigla : '' },
         viagem: quando === 'antes' ? viagemDe(P.clube, jn.c, v.h || 18) : null,
         chuva: quando === 'antes' && v.dia != null && climaDoJogo(jn.c, v.dia) === 'chuva',   // (8.0.51) o tempo onde a entrevista acontece (o estádio ou o aeroporto de lá): o mesmo da partida
@@ -3184,7 +3204,7 @@
       const EA = estDe(T0, 'A')[P.clube + '|__voce'] || [0, 0, 0, 0], art = artilheiros(T0, 3, 'A').findIndex((x) => x.nome === '__voce' && x.k === P.clube) + 1;
       const ult = H.filter((h) => (h.min | 0) > 0 && h.nota).slice(-5), media = ult.length ? ult.reduce((a, h) => a + (+h.nota || 0), 0) / ult.length : 0;
       return { aEstreia: !P.aEstreia && !jogouNaA(P, T0), aG6: iv.pos >= 2 && iv.pos <= 6 && iv.eu.j >= 5, aArt: art > 0 && (EA[0] | 0) >= 3, aGols: EA[0] | 0,
-        aLiga: true, aAdvTopo: ((ia) => ia >= 0 && ia < 6)(iv.cl.findIndex((x) => x.k === iv.adv)), aSelecao: ult.length >= 4 && media >= 7.3, aExterior: (EA[0] | 0) >= 8 || ((EA[2] | 0) >= 10 && EA[3] / EA[2] >= 7.4),
+        aLiga: true, aAdvTopo: ((ia) => ia >= 0 && ia < 6)(iv.cl.findIndex((x) => x.k === iv.adv)), aSelecao: ult.length >= 4 && media >= 7.3, aExterior: (!T0.pais || T0.pais === 'BR') && ((EA[0] | 0) >= 8 || ((EA[2] | 0) >= 10 && EA[3] / EA[2] >= 7.4)),   /* (8.1.1) quem já joga fora não ouve 'clubes da Europa perguntam por você' */
         aGol1: pv.i != null && P.aGol1 === (T0.j1 | 0) + ':' + pv.i, aTemp1: P.aTemp1 === (T0.j1 | 0) };
     }
     async function cenaImprensa(ctx) {
@@ -3241,7 +3261,7 @@
       const P = pro(), T0 = garantirLiga(temp()), t = clube(), I = imp(), E = P.est || { j: 0, g: 0, nota: 0 };
       const div = T0.divNosso, cl = classificacao(T0, div), pos = cl.findIndex((x) => x.k === P.clube) + 1;
       const H = (P.hist || []).filter((h) => !h.cl || h.cl === P.clube), Hs = H.filter((h) => h.i != null && T0.vagas[h.i]);
-      const j = o.copa ? 0 : Hs.length, g = Hs.reduce((a, h) => a + (h.g | 0), 0), nm = j ? Hs.reduce((a, h) => a + (+h.nota || 0), 0) / j : 0;
+      const Hj = Hs.filter((h) => !h.nj), j = o.copa ? 0 : Hj.length, g = Hj.reduce((a, h) => a + (h.g | 0), 0), nm = j ? Hj.reduce((a, h) => a + (+h.nota || 0), 0) / j : 0;   // (8.1.1) o jogo no banco não entra na média
       const pg = P.popAc && P.popAc.t === (T0.j1 || 0) ? P.popAc.v : 0;      // o ganho de popularidade da temporada (acumulado no somar)
       const temp0 = o.copa ? { titulos: [o.copa], j: 0 } : { titulos: o.titulos || [], subiu: div === 'B' && pos <= 4, caiu: pos > cl.length - 4, pos, j, g, notaMedia: nm, popGanho: pg, aTemp1: div === 'A' && P.aTemp1 === (T0.j1 | 0) };
       const ctx = Object.assign(ctxImprensa({ v: { h: 20, comp: 'liga', r: 0 } }, { c: P.clube, f: P.clube }, 'coletiva', null), { temp: temp0, classico: null });
@@ -3278,7 +3298,7 @@
       const P = pro(), T0 = garantirLiga(temp()), I = imp(), velho = A0.de ? TIME_DE[A0.de] : null, divN = T0.divNosso;
       const ctx = ctxImprensa({ v: { h: 11, comp: 'liga', r: 0 } }, { c: P.clube, f: P.clube }, 'apresentacao', null);
       const P2 = presDe(P.clube);
-      return Object.assign(ctx, { classico: null, serie: divN, camisa: { nome: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || nomeJ(), numero: numJ() }, compNome: (MUg && T0.pais && T0.pais !== 'BR' ? MUg.nomeLiga(T0.pais, divN) : T(divN === 'A' ? 'Série A' : 'Série B')), adv: { k: A0.de || '', nome: velho ? velho.nome : '', sigla: velho ? velho.sigla : '' },
+      return Object.assign(ctx, { cont: contNome(), classico: null, serie: divN, camisa: { nome: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || nomeJ(), numero: numJ() }, compNome: (MUg && T0.pais && T0.pais !== 'BR' ? MUg.nomeLiga(T0.pais, divN) : T(divN === 'A' ? 'Série A' : 'Série B')), adv: { k: A0.de || '', nome: velho ? velho.nome : '', sigla: velho ? velho.sigla : '' },
         apres: { grupos: gruposApresentacao(A0), vistos: (I.apVistos || []).slice(), v: { 3: A0.est.g | 0, 4: (MUg && T0.pais && T0.pais !== 'BR' ? MUg.nomeLiga(T0.pais, divN) : T(divN === 'A' ? 'Série A' : 'Série B')) }, motivo: A0.motivo, luvas: A0.luvas | 0 },
         presidente: { nome: (P2.genero === 'F' ? ['Célia', 'Marta', 'Teresa', 'Lourdes', 'Regina', 'Vera'] : ['Augusto', 'Rubens', 'Valter', 'Otávio', 'Nelson', 'Gilberto'])[semDe('pn|' + P.clube) % 6] + ' ' + ['Bastos', 'Moreira', 'Arantes', 'Figueira', 'Sampaio', 'Lacerda', 'Viana'][semDe('ps|' + P.clube) % 7], fem: P2.genero === 'F', ap: P2 } });
     }
@@ -3392,14 +3412,17 @@
         } else {
           let B = null; M.bancoMontado = false;   // (8.0.53) a primeira montagem do banco deste jogo monta o estádio inteiro
           const E = await telaEnfrentamento(v, jn, esc, (kits) => { if (B) desmontarBanco(B); B = prepararBanco(v, jn, kits); });
-          if (E.simular) { if (B) try { desmontarBanco(B); } catch (e) { /* nada */ } B = null; await E.fechar(); r = await telaSimulacao(v, jn, esc, simularPartida(v, jn, esc)); }   // (8.0.54) do banco também: a simulação conta os minutos depois da entrada
+          if (E.simular) { if (B) try { desmontarBanco(B); } catch (e) { /* nada */ } B = null; await E.fechar(); r = await telaSimulacao(v, jn, esc, simularPartida(v, jn, esc)); if (esc.naoEntra && r) { sim = { placar: r.placar.slice(), min: 0 }; r = null; } }   // (8.1.1) simulou e ele não entrou: só o placar   // (8.0.54) do banco também: a simulação conta os minutos depois da entrada
           else {
           if (!B || String(B.kits) !== String(E.kits)) { if (B) desmontarBanco(B); B = prepararBanco(v, jn, E.kits); }
           await E.fechar();
+          if (esc.naoEntra) { sim = await rodarBanco(B, v, jn, 90, { fim: true, prev: esc.entra }); r = null; }   // (8.1.1) o jogo inteiro no banco: nada de partida
+          else {
           sim = await rodarBanco(B, v, jn, esc.entra);
           const aviso = avisoTroca(esc.entra);                             // o aviso da troca cobre a montagem da partida (a tela já está preta)
           await esperarPintar();
           H = montarJogo(E.kits); H.antes = () => aviso.remove(); H.solta(); r = await H.p;
+          }
           }
         }
       } catch (e) { console.error(e); try { Historia.abortar(); } catch (e2) { /* nada */ } try { if (typeof pausarRender === 'function') pausarRender(false); } catch (e3) { /* nada */ } for (const t of document.querySelectorAll('.sbEnf')) t.remove(); }   // (8.0.17, revisão) deu erro com a tela aberta: solta o 3D e tira a tela
@@ -3431,7 +3454,7 @@
         }
       } catch (e) { console.warn('[Brasileirão B] imprensa (depois):', e); }
       try { tvGatilho(pv, res, r); } catch (e) { console.warn('[Brasileirão] TV (gatilho):', e); }   // (8.0.11) o jogo deu o que falar: uma produção quer o jogador no programa
-      try { if (r) redesDoJogo(res, r.estatisticas || {}, ctxImprensa(pv, jn, 'depois', null), res.estiloEnt); } catch (e) { console.warn('[Brasileirão] redes do jogo:', e); }   // (8.0.57) o jogo nas redes
+      try { if (r || res.naoEntrou) redesDoJogo(res, (r && r.estatisticas) || {}, ctxImprensa(pv, jn, 'depois', null), res.estiloEnt); } catch (e) { console.warn('[Brasileirão] redes do jogo:', e); }   // (8.0.57) o jogo nas redes   // (8.1.1) o jogo inteiro no banco também (os posts do 'banco')
       await telaPosJogo(res);
       try {                                                              // (8.0.17) a conversa com o técnico: o número favorito (80 de confiança) ou a faixa de capitão (100 e uma temporada)
         const cf = P.conf == null ? CONF0 : P.conf; numJ();
@@ -3444,7 +3467,8 @@
     function registrarJogo(pv, jn, esc, sim, r) {
       const v = pv.v, T0 = temp(), P = pro(), d = dados(), nosso = P.clube, adv = jn.c === nosso ? jn.f : jn.c, casa = jn.c === nosso;
       const pl = r && r.placar ? r.placar : sim.placar, nos = pl[0], eles = pl[1];
-      const st = (r && r.estatisticas) || {}, gols = r ? r.gols | 0 : 0, ass = st.assist | 0, nota = r ? +r.nota || 6 : 5;
+      const nj = !r && !!esc.naoEntra;                                   // (8.1.1) ficou no banco o jogo inteiro
+      const st = (r && r.estatisticas) || {}, gols = r ? r.gols | 0 : 0, ass = st.assist | 0, nota = r ? +r.nota || 6 : nj ? 0 : 5;
       let pen = r && r.penaltis ? r.penaltis.slice() : null;
       const cj = !!(T0.copas[v.comp] && T0.copas[v.comp].cont), ida = cj ? idaDoNosso(T0, v, nosso) : null;   // (8.0.29) continental: pênaltis só na final empatada ou no agregado empatado da volta
       const empatou = cj ? (v.fase === 10 ? nos === eles : ida ? ida[0] + nos === ida[1] + eles : false) : nos === eles;
@@ -3463,20 +3487,20 @@
         if (gols > 0 && !P.aGol1) P.aGol1 = jogouNaA(P, T0, (h) => (h.g | 0) > 0) ? 'antigo' : id;
       }
       const venceu = pen ? pen[0] > pen[1] : nos > eles, empate = !pen && nos === eles;
-      const minJogados = esc.titular ? 90 : 90 - esc.entra, bom = nota >= (minJogados >= 45 ? 7 : 6.5) && !(r && r.expulso);   // quem entrou no fim tem pouco tempo: 6,5 já é um jogo bom
-      const [c0, c1] = mudarConf(bom ? 3 : -3, bom ? 'jogo bom' : 'jogo ruim');
+      const minJogados = nj ? 0 : esc.titular ? 90 : 90 - esc.entra, bom = !nj && nota >= (minJogados >= 45 ? 7 : 6.5) && !(r && r.expulso);   // quem entrou no fim tem pouco tempo: 6,5 já é um jogo bom
+      const [c0, c1] = nj ? mudarConf(-1, 'não entrou') : mudarConf(bom ? 3 : -3, bom ? 'jogo bom' : 'jogo ruim');   // (8.1.1) não entrar pesa pouco (não foi culpa de uma atuação)
       if (esc.titular) { P.chance = false; P.manter = c1 < 80 ? nota >= 8 : true; }
       else if (c1 >= 50 && nota >= 8) P.chance = true;
       const C = P.contrato || {}, pag = { base: (C.base | 0) + (C.extra | 0), gol: gols * (C.gol | 0), ass: ass * (C.ass | 0), vit: venceu ? (C.vit | 0) : 0 };
       { const Pt = d.metro && d.metro.patro; if (Pt && (d.dia | 0) <= (Pt.ate | 0)) { pag.patro = gols * (Pt.gol | 0) + ass * (Pt.ass | 0); Pt.ganho = (Pt.ganho | 0) + pag.patro; } }   // (8.0.0) o patrocinador paga por gol e por assistência
       pag.total = pag.base + pag.gol + pag.ass + pag.vit + (pag.patro | 0); d.fakes = (d.fakes | 0) + pag.total; P.ganhos = (P.ganhos | 0) + pag.total;
       const E = (P.est = P.est || { j: 0, tit: 0, g: 0, a: 0, nota: 0, bons: 0, min: 0, v: 0 });
-      const min = esc.titular ? 90 : 90 - esc.entra;
-      E.j++; if (esc.titular) E.tit++; E.g += gols; E.a += ass; E.nota = r1(E.nota + nota); if (bom) E.bons++; E.min += min; if (venceu) E.v++;
+      const min = nj ? 0 : esc.titular ? 90 : 90 - esc.entra;
+      if (!nj) E.j++; if (esc.titular) E.tit++; E.g += gols; E.a += ass; E.nota = r1(E.nota + nota); if (bom) E.bons++; E.min += min; if (venceu) E.v++;
       (P.hist = P.hist || []).push({ i: pv.i, comp: v.comp, adv, casa, nos, eles, pen, nota, g: gols, a: ass, tit: esc.titular, min, gt: ((st.golTipos || []).join(',')) || undefined,   // (7.6.19) gt: como foram os gols (os torcedores lembram)
-        cl: nosso, ch: r ? (st.chutes | 0) : undefined, ex: r && r.expulso ? 1 : undefined, dv: T0.divNosso });   // (8.0.10) dv: a divisão do time nesse jogo   // (7.6.20) o clube, os chutes e a expulsão (a imprensa pergunta)
+        cl: nosso, ch: r ? (st.chutes | 0) : undefined, ex: r && r.expulso ? 1 : undefined, dv: T0.divNosso, nj: nj ? 1 : undefined });   // (8.1.1) nj: ficou no banco   // (8.0.10) dv: a divisão do time nesse jogo   // (7.6.20) o clube, os chutes e a expulsão (a imprensa pergunta)
       if (P.hist.length > 60) P.hist.shift();
-      try { const K = api.carreira(); K.pro = K.pro || { j: 0, g: 0, a: 0, bons: 0 }; K.pro.j++; K.pro.g += gols; K.pro.a += ass; if (nota >= 8) K.pro.bons++; } catch (e) { /* nada */ }
+      if (!nj) try { const K = api.carreira(); K.pro = K.pro || { j: 0, g: 0, a: 0, bons: 0 }; K.pro.j++; K.pro.g += gols; K.pro.a += ass; if (nota >= 8) K.pro.bons++; } catch (e) { /* nada */ }
       if (!r && P.imp) P.imp.aposta = null;                                // (7.6.20) sem jogo, a entrevista de antes não vira nada
       if (r && !r.simulado) try { if (api.evoluirPartida) api.evoluirPartida(r); } catch (e) { console.warn('[Brasileirão B] evolução:', e); }   // (7.1.14) as habilidades e os espectros, como nas outras partidas
       if (r) try {                                                          // (7.1.14) a POPULARIDADE do clube (a lotação do estádio) com os seus jogos · (7.6.20) as regras novas
@@ -3493,7 +3517,7 @@
         try { fama.aoJogar(nota); } catch (e) { /* nada */ }   // (8.0.46) cada jogo traz seguidores, mesmo com a popularidade no teto
       } catch (e) { console.warn('[Brasileirão B] popularidade:', e); }
       gravar();
-      return { v, jn, adv, casa, nos, eles, pen, nota, gols, ass, venceu, empate, bom, c0, c1, esc, pag, pagamento: pag.total, min, expulso: !!(r && r.expulso), semJogo: !r, lesao: r && r.lesao ? r.lesao : null };   // (8.0.28) lesao: saiu machucado (o metropole.js chama o médico)
+      return { v, jn, adv, casa, nos, eles, pen, nota, gols, ass, venceu, empate, bom, c0, c1, esc, pag, pagamento: pag.total, min, expulso: !!(r && r.expulso), semJogo: !r && !nj, naoEntrou: nj, lesao: r && r.lesao ? r.lesao : null };   // (8.0.28) lesao: saiu machucado (o metropole.js chama o médico)
     }
 
     // ================================================================ AS TELAS (pré-jogo, banco, pós-jogo)
@@ -3529,12 +3553,11 @@
 .sbClCorpo .crCard{background:#241b12;border:2px solid #4a3622;padding:6px 9px;margin-bottom:6px}.sbClCorpo .crCard h4{margin:0 0 4px;font:700 11px/1.1 var(--font-display,monospace);color:#f2c230;text-transform:uppercase}
 .sbClCorpo .crCard p{margin:1px 0;font-size:10.5px}
 ` + CSS_TABELAS + `
-.sbTicker{position:fixed;z-index:39;left:0;right:0;margin:0 auto;top:calc(10px + env(safe-area-inset-top,0px));width:min(520px,calc(100% - 28px));background:rgba(20,16,12,.9);border:3px solid #f2c230;color:#f4efe2;padding:7px 10px;box-sizing:border-box;font:600 12px/1.3 var(--font-body,monospace)}
-.sbTicker .t1{display:flex;justify-content:space-between;align-items:center;font:700 13px/1 var(--font-display,monospace)}
+.sbTicker{position:fixed;z-index:39;left:0;right:0;margin:0 auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:min(500px,calc(100% - 28px));background:rgba(20,16,12,.88);border:3px solid #f2c230;color:#f4efe2;padding:6px 10px;box-sizing:border-box;font:600 12px/1.3 var(--font-body,monospace)}
+.sbTicker .t1{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 13px/1 var(--font-display,monospace)}
 .sbTicker .t1 img{width:22px;height:22px;image-rendering:pixelated;vertical-align:middle}
-.sbTicker .t2{margin-top:5px;min-height:15px;font-size:12px;color:#f2c230}.sbTicker .t3{font:700 12px/1.2 var(--font-display,monospace);color:#fff;min-height:14px}
-.sbTicker .sbPula{margin-top:6px;height:auto;min-height:44px;width:100%}
-@media (max-height:420px){.sbTicker{padding:5px 8px}.sbTicker .t2{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbTicker .sbPula{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;min-width:44px;padding:0 12px}}
+.sbTicker .t2{margin-top:4px;min-height:15px;font-size:12px;color:#f2c230;overflow-wrap:anywhere}.sbTicker .t3{font:700 12px/1.2 var(--font-display,monospace);color:#fff;min-height:14px;overflow-wrap:anywhere}
+@media (max-height:420px){.sbTicker{padding:4px 8px}.sbTicker .t2{margin-top:2px}}
 @media (max-height:420px){.sbLado img{width:40px;height:40px}.sbLado small{display:none}.sbPlacar{font-size:26px}.sbCaixa{gap:5px;padding:7px 12px}.sbCard{padding:5px 8px;gap:2px}.sbBtn{height:34px}.sbComp{font-size:11px}}
 `;
       document.head.appendChild(st);
@@ -3542,7 +3565,7 @@
     function barraConf(c) {
       return '<div class="sbBarra"><b style="width:' + c + '%"></b><i style="left:50%"></i><i style="left:80%"></i></div><div class="sbLeg"><span>0</span><span>' + escH(T('50: chance de titular')) + '</span><span>' + escH(T('80: sempre titular')) + '</span></div>';
     }
-    const ladoHtml = (k, etq, outro) => '<div class="sbLado"><img src="' + urlArte(k) + '" alt=""><b>' + escH(nomeT(k)) + '</b><span class="sbEst">' + (outro ? estrelasNoJogo(temp(), k, outro) : estrelasTxt(TIME_DE[k].estrelas || 1)) + '</span><small>' + escH(etq) + (outro && TIME_DE[k] && !TIME_DE[k].pequeno ? ' · ' + escH(Tf('Brasileirão {0}', divDe(garantirLiga(temp()), k) || '-')) : '') + '</small></div>';
+    const ladoHtml = (k, etq, outro) => '<div class="sbLado"><img src="' + urlArte(k) + '" alt=""><b>' + escH(nomeT(k)) + '</b><span class="sbEst">' + (outro ? estrelasNoJogo(temp(), k, outro) : estrelasTxt(TIME_DE[k].estrelas || 1)) + '</span><small>' + escH(etq) + (outro && TIME_DE[k] && !TIME_DE[k].pequeno ? ' · ' + escH(((dv) => (MUg && temp().pais && temp().pais !== 'BR' ? MUg.nomeLiga(temp().pais, dv) : Tf('Brasileirão {0}', dv || '-')))(divDe(garantirLiga(temp()), k))) : '') + '</small></div>';   // (8.1.1) fora do Brasil, a liga do país (estava escrito Brasileirão A na Inglaterra)
     // (7.3.0) A CLASSIFICAÇÃO: Brasileirão A, Brasileirão B, as copas e a artilharia (antes do jogo; o computador tem a mesma coisa)
     function telaClassificacao(aba) {
       cssSb();
@@ -3626,9 +3649,9 @@
     function simularPartida(v, jn, esc) {
       const P = pro(), T0 = temp(), nosso = P.clube, casa = jn.c === nosso, adv = casa ? jn.f : jn.c;
       const posTab = (k) => { if (v.comp !== 'liga') return 0; try { const div = divDe(T0, k); if (!div) return 0; const cl = classificacao(T0, div), i = cl.findIndex((x) => x.k === k); if (i < 0 || (cl[i].j | 0) < 3) return 0; return (0.5 - i / Math.max(1, cl.length - 1)) * 0.08; } catch (e) { return 0; } };
-      const H = (P.hist || []).slice(-5), nH = H.length, media = (f) => (nH ? H.reduce((s, h) => s + f(h), 0) / nH : 0);
+      const H = (P.hist || []).filter((x) => !x.nj).slice(-5), nH = H.length, media = (f) => (nH ? H.reduce((s, h) => s + f(h), 0) / nH : 0);
       const notaM = nH ? media((h) => +h.nota || 6) : 6.5, gpj = media((h) => h.g | 0), apj = media((h) => h.a | 0);
-      const entra = esc.titular ? 0 : clampN(esc.entra | 0, 1, 89), minFrac = (90 - entra) / 90;
+      const entra = esc.titular ? 0 : esc.naoEntra ? 91 : clampN(esc.entra | 0, 1, 89), minFrac = Math.max(0, (90 - entra) / 90);   // (8.1.1) naoEntra: o jogo inteiro no banco (nenhum gol dele)
       const fN = (1 + posTab(nosso)) * (1 + clampN((notaM - 6.5) * 0.015, -0.03, 0.04) * minFrac), fA = 1 + posTab(adv);
       const p = simularPlacar(jn.c, jn.f, casa ? fN : fA, casa ? fA : fN), nos = casa ? p[0] : p[1], eles = casa ? p[1] : p[0];
       const pos = posJ(), BASE = { FWD: [0.38, 0.18], MID: [0.16, 0.26], DEF: [0.05, 0.07], GK: [0, 0.01] }[pos] || [0.2, 0.2];
@@ -3638,7 +3661,7 @@
       let g = 0, a = 0;
       for (let i = 0; i < nos; i++) { const m = minuto(), dele = m >= entra && Math.random() < pG, ass = !dele && m >= entra && Math.random() < pA; if (dele) g++; if (ass) a++; ev.push({ m, nos: true, eu: dele, ass }); }
       for (let i = 0; i < eles; i++) ev.push({ m: minuto(), nos: false });
-      if (!esc.titular) ev.push({ m: entra, entra: true });
+      if (!esc.titular && !esc.naoEntra) ev.push({ m: entra, entra: true });
       ev.sort((x, y) => x.m - y.m || (x.entra ? -1 : 1));
       const res = Math.sign(nos - eles), defesa = pos === 'GK' || pos === 'DEF';
       const dn = (Math.random() + Math.random() + Math.random() - 1.5) * 0.6 + 0.75 * g + 0.4 * a + res * 0.3 + (defesa ? (eles === 0 ? 0.5 : -0.15 * Math.max(0, eles - 1)) : 0);
@@ -3677,7 +3700,7 @@
         const acabar = () => {
           if (fim) return; fim = true; clearInterval(iv); while (i < ev.length) linha(ev[i++]); rel.textContent = T('Fim de jogo'); bar.style.width = '100%';
           if (r.penaltis) { const lp = document.createElement('li'); lp.textContent = Tf('Pênaltis: {0} x {1}', casa ? r.penaltis[0] : r.penaltis[1], casa ? r.penaltis[1] : r.penaltis[0]); ul.appendChild(lp); }   // (o placar da casa primeiro, como no pós-jogo)
-          const li = document.createElement('li'); li.className = 'eu'; li.textContent = Tf('Sua nota: {0}', r.nota.toFixed(1)); ul.appendChild(li); ul.scrollTop = ul.scrollHeight;
+          const li = document.createElement('li'); li.className = 'eu'; li.textContent = esc.naoEntra ? T('Ficou no banco o jogo inteiro') : Tf('Sua nota: {0}', r.nota.toFixed(1));   // (8.1.1) ul.appendChild(li); ul.scrollTop = ul.scrollHeight;
           bts.innerHTML = '<button type="button" class="sbBtn" data-c="1">' + escH(T('Continuar')) + '</button>';
           bts.querySelector('[data-c]').onclick = async (e2) => { e2.currentTarget.disabled = true; try { await api.preto(true, 250); } catch (er) { /* nada */ } el.remove(); ok(r); };
         };
@@ -3760,7 +3783,8 @@
       el.innerHTML = '<div class="sbCaixa" style="width:min(420px,100%);text-align:center"><div class="sbComp">' + escH(T('Substituição')) + '</div><p style="margin:0;font-size:13px">' + escH(Tf('Substituição: você entra aos {0}\'!', entra)) + '</p></div>';
       (document.getElementById('raizJogo') || document.body).appendChild(el); return el;
     }
-    async function rodarBanco(B, v, jn, entra) {
+    async function rodarBanco(B, v, jn, entra, o) {   // (8.1.1) o = { fim: true (ele não entra: o jogo inteiro no banco), prev: o minuto que o técnico tinha falado }
+      o = o || {};
       cssSb();
       const P = pro(), nosso = P.clube, casa = jn.c === nosso, ladoNosso = casa ? 0 : 1;
       const a = assentoBanco(0, 2), noBanco = new Set(reservasBanco.map((x) => x.mesh));
@@ -3769,16 +3793,16 @@
         for (const A of ATLETAS) A.raiz.visible = noBanco.has(A);
         ball.mesh.visible = ball.shadow.visible = false; userRing.visible = targetRing.visible = dribbleRing.visible = aimArrow.visible = false;
         const t = performance.now() / 1000, z = cam.zoom;
-        camera.position.set(a.x + 0.8 - z * 0.5 + Math.sin(t * 0.15) * 0.3, 1.5 - z * 0.1, a.z + 5.3 - z * 1.7); camera.lookAt(a.x - 0.1, 0.95, a.z);
+        camera.position.set(a.x + 0.8 - z * 0.5 + Math.sin(t * 0.15) * 0.3, 1.55 - z * 0.1, a.z + 5.6 - z * 1.7); camera.lookAt(a.x - 0.1, 0.62, a.z);   // (8.1.1, pedido do Herick) o placar foi para baixo e a câmera mira mais baixo: os rostos ficam livres
       };
       const reage = (r0, r1) => { BANCO_REACAO.r = [r0, r1]; BANCO_REACAO.t0 = performance.now() / 1000; };
       // o placar: lances por minuto pela força dos dois times (o nosso sem o jogador); o gol é um dos desfechos do lance
       const el = document.createElement('div'); el.className = 'sbTicker';
       const sig = (k) => TIME_DE[k].sigla, img = (k) => '<img src="' + urlArte(k) + '" alt="">';
       el.innerHTML = '<div class="t1"><span>' + img(jn.c) + ' ' + escH(sig(jn.c)) + '</span><span class="pl">0 x 0</span><span>' + escH(sig(jn.f)) + ' ' + img(jn.f) + '</span><span class="mn">0\'</span></div><div class="t2">' + escH(T('Você está no banco. Acompanhe o jogo...')) + '</div><div class="t3"></div>'
-        + '<button type="button" class="sbBtn sec sbPula" data-pula="1">' + escH(T('Pular para a sua entrada')) + '</button>';
+        ;   // (8.1.1, pedido do Herick) sem o botão de pular para a entrada: o banco é assistido até o técnico chamar (ou até o apito final)
       (document.getElementById('raizJogo') || document.body).appendChild(el);
-      let pular = false; el.querySelector('[data-pula]').onclick = () => { pular = true; el.querySelector('[data-pula]').disabled = true; };
+      const pular = false;
       await api.preto(false, 500);
       const pc = poder(jn.c, jn.c === nosso ? 0.95 : 1), pf = poder(jn.f, jn.f === nosso ? 0.95 : 1);
       const lg = [lambda(pc.at, pf.df, true) / 90, lambda(pf.at, pc.df, false) / 90];      // gols por minuto (casa, fora)
@@ -3814,6 +3838,13 @@
         for (const lado of [0, 1]) if (!pular && Math.random() < lg[lado] * CHANCES_GOL) await lance(m, lado);   // um lance a cada 4 ou 5 gols esperados
         if (!pular && Math.random() < 0.012) { const lado = Math.random() < 0.5 ? 0 : 1, k = lado ? jn.f : jn.c; t2.textContent = m + '\' · ' + Tf('Cartão amarelo para {0}.', nomeT(k)); t3.textContent = ''; R('reclama', 'aplaude', lado); await esp(1500); reage('sentado', 'sentado'); }
         if (m === 45 && !pular) { t2.textContent = T('Fim do primeiro tempo.'); t3.textContent = ''; await esp(900); t2.textContent = T('Começa o segundo tempo.'); await esp(600); }
+        if (o.fim && o.prev && m === o.prev) { t2.textContent = m + '\' · ' + T('O técnico olhou para o banco... e chamou outro jogador.'); t3.textContent = ''; reage('sentado', 'sentado'); await esp(1900); }   // (8.1.1) a troca que era dele foi para outro
+      }
+      if (o.fim) {                                                     // (8.1.1) o apito final com ele no banco
+        reage('sentado', 'sentado'); t2.textContent = '90\' · ' + T('Fim de jogo. Você não saiu do banco.'); t3.textContent = '';
+        await api.esperar(2600); await api.preto(true, 600);
+        el.remove(); GANCHO_RENDER = null; desmontarBanco(B);
+        return { placar: casa ? [pl[0], pl[1]] : [pl[1], pl[0]], min: 0, naoEntrou: true };
       }
       if (pular) {                                                     // pulou: os lances que faltavam, só no placar
         const m0 = parseInt(mnE.textContent, 10) || 0; for (let m = m0 + 1; m <= entra; m++) for (const lado of [0, 1]) if (Math.random() < lg[lado]) pl[lado]++;
@@ -3898,12 +3929,12 @@
         }
         const res = R.venceu ? T('VITÓRIA') : R.empate ? T('EMPATE') : T('DERROTA');
         const tec = clube().tecnico;
-        const fala = R.semJogo ? T('O jogo não aconteceu como devia...') : R.bom ? (R.nota >= 8 ? T('Que jogo! É disso que eu preciso.') : T('Bom jogo. Continua assim.')) : R.expulso ? Tg('Expulso?! Assim você complica o time inteiro.') : Tg('Hoje não foi o seu dia. Treina, cuida do corpo e volta melhor.');
+        const fala = R.naoEntrou ? Tg('Não foi dessa vez. Fica pronto, que a chance vem.') : (R.gols | 0) >= 5 ? T('Cinco gols. Eu nunca treinei ninguém que fizesse isso. Obrigado.') : (R.gols | 0) >= 4 ? T('Quatro gols! Hoje você jogou por três.') : R.semJogo ? T('O jogo não aconteceu como devia...') : R.bom ? (R.nota >= 8 ? T('Que jogo! É disso que eu preciso.') : T('Bom jogo. Continua assim.')) : R.expulso ? Tg('Expulso?! Assim você complica o time inteiro.') : Tg('Hoje não foi o seu dia. Treina, cuida do corpo e volta melhor.');
         const el = document.createElement('div'); el.className = 'sbTela';
         el.innerHTML = '<div class="sbCaixa"><div class="sbComp">' + escH(nomeComp(T0, v)) + ' · ' + escH(res) + (R.pen ? ' · ' + escH(Tf('Pênaltis: {0} x {1}', R.casa ? R.pen[0] : R.pen[1], R.casa ? R.pen[1] : R.pen[0])) : '') + '</div>'
           + '<div class="sbVs">' + ladoHtml(R.jn.c, R.jn.c === nosso ? T('NÓS') : '', R.jn.f) + '<span class="sbPlacar">' + gc + ' x ' + gf + '</span>' + ladoHtml(R.jn.f, R.jn.f === nosso ? T('NÓS') : '', R.jn.c) + '</div>'
-          + '<div class="sbInfo"><div class="sbCard"><h4>' + escH(T('Sua partida')) + '</h4><p>' + escH(Tf('Nota {0} · {1} gol(s) · {2} assistência(s)', R.nota.toFixed(1), R.gols, R.ass)) + '</p><p>' + escH(R.esc.titular ? T('Titular, 90 minutos') : Tf('Entrou aos {0}\' ({1} minutos)', R.esc.entra, R.min)) + '</p>'
-          + '<p>' + escH(Tf('{0}: confiança de {1} para {2}', R.bom ? T('Jogo bom') : T('Jogo abaixo'), R.c0, R.c1)) + '</p>' + barraConf(R.c1) + famaHtml() + '</div>'
+          + '<div class="sbInfo"><div class="sbCard"><h4>' + escH(T('Sua partida')) + '</h4><p>' + escH(R.naoEntrou ? T('Sem nota') : Tf('Nota {0} · {1} gol(s) · {2} assistência(s)', R.nota.toFixed(1), R.gols, R.ass)) + '</p><p>' + escH(R.esc.titular ? T('Titular, 90 minutos') : R.naoEntrou ? T('Ficou no banco o jogo inteiro') : Tf('Entrou aos {0}\' ({1} minutos)', R.esc.entra, R.min)) + '</p>'
+          + '<p>' + escH(Tf('{0}: confiança de {1} para {2}', R.bom ? T('Jogo bom') : R.naoEntrou ? T('Não entrou') : T('Jogo abaixo'), R.c0, R.c1)) + '</p>' + barraConf(R.c1) + famaHtml() + '</div>'
           + '<div class="sbCard"><h4>' + escH(T('Pagamento')) + '</h4><ul class="sbLista"><li><span>' + escH(T('Por jogo')) + '</span><span>' + R.pag.base + '</span></li>'
           + '<li><span>' + escH(Tf('Gols ({0})', R.gols)) + '</span><span>' + R.pag.gol + '</span></li><li><span>' + escH(Tf('Assistências ({0})', R.ass)) + '</span><span>' + R.pag.ass + '</span></li>'
           + '<li><span>' + escH(T('Bônus de vitória')) + '</span><span>' + R.pag.vit + '</span></li><li class="nos"><span>' + escH(T('Total')) + '</span><span>' + R.pag.total + ' ' + escH(T('fakes')) + '</span></li></ul></div></div>'
@@ -4000,7 +4031,7 @@
       const oferta = (k, emp) => {
         let r = R.indexOf(k); if (r < 0 && MUg && MUg.paisDe(k) === 'BR') r = rBR(k);
         const m = clampN(0.85 + (score - 6) * 0.12, 0.8, 1.25), kG = 1 - 0.3 * ganancia(), sb = emp ? emp.sal : 0;
-        const base = Math.round((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(r)) * m * (1 + sb) * kG / 5) * 5;   // (8.0.29) clube de fora: o salário pelo nível e pelo país
+        const base = Math.round(tetoSal(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(r)) * fatorTopo(k) * m * kG) * (1 + sb)) / 5) * 5;   // (8.0.29) clube de fora: o salário pelo nível e pelo país   // (8.1.1) até 2 mil pela proposta; com o empresário, até 3 mil
         return { k, base, gol: Math.round(base * 0.04), ass: Math.round(base * 0.02), vit: Math.round(base * 0.12), luvas: Math.round(base * 1.8 / 10) * 10,
           extra: pers === 'problematico' ? EXTRA_PROBLEMATICO : 0, meses: emp ? pega(emp.meses) : pega([6, 12]), emp: emp ? emp.id : 0, melhor: r < pos0 };
       };
@@ -4012,7 +4043,7 @@
         ks.forEach((k, i) => { const o = oferta(k, i < nCasa - (e ? e.times : 0) ? null : e); o.fora = true; o.melhor = forcaNum(k) > forcaNum(P.clube); out.push(o); });
       } catch (er) { console.warn('[Brasileirão B] propostas de fora:', er); }
       if ((P.contrato.fim | 0) <= hoje() + 31) {                          // o contrato acaba nesta janela: o clube oferece renovar
-        const C = P.contrato, mR = score >= 7.5 ? 1.15 : score >= 6.5 ? 1.05 : 0.97, sb = e ? e.sal : 0, base = Math.round((C.base | 0) * mR * (1 + sb) / 5) * 5;
+        const C = P.contrato, mR = score >= 7.5 ? 1.15 : score >= 6.5 ? 1.05 : 0.97, sb = e ? e.sal : 0, base = Math.round(tetoSal((C.base | 0) * mR * (1 + sb)) / 5) * 5;   /* (8.1.1) renovar nunca passa dos 3 mil */
         out.unshift({ k: P.clube, renova: true, base, gol: Math.round((C.gol | 0) * mR), ass: Math.round((C.ass | 0) * mR), vit: Math.round((C.vit | 0) * mR), luvas: Math.round(base * 0.8 / 10) * 10,
           extra: C.extra | 0, meses: e ? pega(e.meses) : 12, emp: e ? e.id : 0 });
       }
@@ -4214,7 +4245,7 @@
       const imp = saidaImportancia(), pct = imp >= 0.6 ? Math.round((10 + 20 * clampN((imp - 0.6) / 0.4, 0, 1)) / 5) * 5 : 0, capit = !!P.capitao;
       const r = await conversaSaida('pedir', { pct, fraco: imp < 0.25 });
       if (r === 'fica') {
-        const C = P.contrato, m = 1 + pct / 100; for (const k of ['base', 'gol', 'ass', 'vit']) C[k] = Math.round((C[k] | 0) * m);
+        const C = P.contrato, m = 1 + pct / 100; for (const k of ['base', 'gol', 'ass', 'vit']) C[k] = Math.round((C[k] | 0) * m); C.base = tetoSal(C.base);   // (8.1.1) o aumento também para nos 3 mil
         P.saidaAte = hoje() + 60; mudarConf(3, 'ficou no clube'); popularidade.somar(P.clube, Math.round(0.6 * popularidade.escala(P.clube) * 100) / 100, 'recusou sair do clube');
         M.filaMsg.push(['saidaMsg', { q: 'fica', pct, base: C.base | 0 }]);
       } else if (r === 'sai') {
@@ -4369,6 +4400,7 @@
         const lista = () => {
           el.innerHTML = '<div class="sbFolha"><h2>' + escH(T('EMPRESÁRIOS')) + '</h2><p class="sub">' + escH(sub) + '</p><p class="sub">' + escH(Tf('Seu saldo: {0} fakes', d.fakes | 0)) + '</p>'
             + '<div class="sbOfs">' + EMPRESARIOS.filter((e) => !e.secreto).map(card).join('') + '</div><div class="sbConf"><button type="button" class="nao" data-c="x">' + escH(T('Agora não')) + '</button></div></div>';
+          carrossel(el, Math.max(0, EMPRESARIOS.filter((e) => !e.secreto).findIndex((e) => String(e.id) === String(el.dataset.sel))));   // (8.1.1) o carrossel (volta no que estava aberto)
         };
         const confirmar = (id) => {
           const e = EMP_DE(id), tot = e.preco * PACOTE_MESES, sobra = (d.fakes | 0) - tot;
@@ -4423,6 +4455,7 @@
             + (J.emprestimo ? '<p class="sub" style="color:#a8321e;opacity:1">' + escH(T('O clube vai emprestar você. Escolha para onde vai; depois do empréstimo, você fica livre.')) + '</p>' : J.tipo === 'rebaixado' ? '<p class="sub" style="color:#a8321e;opacity:1">' + escH(T('O seu contrato foi cancelado. Para continuar jogando, escolha um destes clubes:')) + '</p>'
               : '<p class="sub">' + escH(R.ofertas.filter((o) => !o.renova).length ? T('Chegaram propostas de outros clubes. Escolha o seu futuro:') : T('Nenhum outro clube mandou proposta desta vez.')) + '</p>') + aviso
             + '<div class="sbOfs">' + R.ofertas.map(card).join('') + ficar() + '</div></div>';
+          carrossel(el, el.dataset.sel != null ? +el.dataset.sel : 0);   // (8.1.1) o carrossel (volta no que estava aberto)
         };
         const confirmar = (i) => {
           const o = R.ofertas[i], t = TIME_DE[o.k];
@@ -4540,7 +4573,7 @@
       let art = 0; try { art = artilheiros(T0, 1, 'A').findIndex((x) => x.nome === '__voce' && x.k === P.clube) + 1; } catch (e) { /* nada */ }
       const rod = T0.vagas.filter((v) => v.comp === 'liga' && v.feito).length;
       const L = [];                                                       // [motivo, tipo, chance] na ordem de força
-      if ((res.gols | 0) >= 3) L.push(['hat', 'estudio', 1]);
+      if ((res.gols | 0) >= 3) L.push([(res.gols | 0) >= 5 ? 'manita' : (res.gols | 0) >= 4 ? 'poker' : 'hat', 'estudio', 1]);   // (8.1.1) a TV chama pelo motivo certo
       if (P.aGol1 === (T0.j1 | 0) + ':' + pv.i) L.push(['gol1', 'auditorio', 0.5]);
       if (bonito) L.push(['viral', 'auditorio', 0.55]);
       if ((res.nota || 0) >= 9) L.push(['nota', 'estudio', 0.7]);
@@ -4674,7 +4707,7 @@
       trofeus: () => {
         const P = pro(); if (!P) return []; const out = [], trocou = (P.clubes || []).length > 0, T0 = temp();
         const nomeT = (k) => (TIME_DE[k] ? TIME_DE[k].nome : k), sig = (k) => (TIME_DE[k] ? TIME_DE[k].sigla : ''), cor = (k) => (TIME_DE[k] && TIME_DE[k].uni ? TIME_DE[k].uni[0] : '#c8202e');
-        const nomeTit = (c, r) => (r && r.pais && r.pais !== 'BR' && MUg && (c === 'A' || c === 'B') ? MUg.nomeLiga(r.pais, c) : c === 'A' ? T('Brasileirão A') : c === 'B' ? T('Brasileirão B') : c === 'est' ? T('Copa Estadual') : c === 'reg' ? T('Copa Regional') : (MUg && T0 ? MUg.nomeComp(T0, c) : '') || T('Copa do Brasil'));
+        const nomeTit = (c, r) => (r && r.pais && r.pais !== 'BR' && MUg && (c === 'A' || c === 'B') ? MUg.nomeLiga(r.pais, c) : c === 'A' ? T('Brasileirão A') : c === 'B' ? T('Brasileirão B') : c === 'est' ? T('Copa Estadual') : c === 'reg' ? T('Copa Regional') : (MUg ? MUg.nomeComp(r ? { pais: r.pais || 'BR', divNosso: r.div } : T0, c) : '') || T('Copa do Brasil'));   // (8.1.1) a copa com o nome do PAÍS DAQUELA temporada (a Copa do Brasil virava Copa da Inglaterra depois da mudança)
         for (const r of P.temporadas || []) {
           const cl = r.nosso || (trocou ? null : P.clube); if (!cl) continue;
           if ((r.div === 'A' ? r.campA : r.campB) === cl) out.push({ c: r.div, nome: nomeTit(r.div, r), n: r.n, clube: nomeT(cl), sigla: sig(cl), cor: cor(cl) });
@@ -4699,6 +4732,10 @@
       },
       // (8.0.6) "Ir para o dia do jogo" (metropole.js): o dia pulado conta como treino e comida saudável feitos; o sono vem do dormirAgora.
       //   fecharHabitos avalia os dias que já passaram (a confiança anda) sem encher o celular: as mensagens de hábito desses dias saem da fila.
+      // (8.1.1, pedido do Herick) jogo que começou às 20h ou mais tarde (hoje, ou ontem se já passou da meia-noite): ele pode dormir até 1h
+      //   sem contar como hábito ruim e acorda mais tarde no outro dia (o metropole.js usa no dormirAgora e na hora de mandar para casa)
+      jogoTardeHoje: () => { try { if (!contratado()) return false; const T0 = temp(), d = dados(); if (!T0 || !T0.vagas) return false; const dia = d.dia | 0, h = +d.hora || 0;
+        return T0.vagas.some((v) => v && (v.dia === dia || (v.dia === dia - 1 && h < 4)) && (+v.h || 0) >= 19.9 && !!jogoNosso(T0, v) && (v.feito || v.dia < dia || h >= (+v.h || 0))); } catch (e) { return false; } },
       diaPerfeito: (treinou) => { if (!contratado()) return; const d = dados(), P = pro(); if (diaDeHabito(d.dia)) (P.hab = P.hab || {})[d.dia] = { t: treinou === false ? 0 : 1, c: 1 }; },   // (8.0.27) o pulo de 30 s não treina
       fecharHabitos: () => { if (!contratado()) return null; const n0 = M.filaMsg.length; try { avaliarHabitos(); } catch (e) { console.warn('[Brasileirão] hábitos:', e); } for (let i = M.filaMsg.length - 1; i >= n0; i--) if (M.filaMsg[i][0] === 'habitos') M.filaMsg.splice(i, 1); const P = pro(); return P.conf == null ? CONF0 : P.conf; },
       // (8.0.15) um fã reconheceu o jogador num lugar da cidade grande (fasMetro.js): +1 atendeu com carinho, -1 dispensou
@@ -4724,7 +4761,7 @@
     } catch (e) { console.warn('[Brasileirão] seleção:', e); }
     metroApi.selecao = () => SELg;
     return { metro: metroApi, tick, alvos, popularidade, fama, presente, horasNoDia, ANTES_ONIBUS, VOLTA_DEPOIS, contratarAlcimar, demitirAlcimar, empresario: (id) => EMP_DE(id), _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
-      _fns: { aceitarProposta, gerarPropostasJanela, prepararMercado, mensagemMercado, mercadoDaJanela, decidirSaidaJogador, simularPartida, trocarTimeNaTemporada, telaPropostas, telaClassificacao, fecharVagas, fecharVaga, cfgJogo, nomeComp, janelaDe, ligaDoClube, virarTemporada: (j1) => virarTemporada(pro(), j1), apresentacaoClube, ctxApresentacao, cenaApresentacao, coletivaApresentacao, gruposApresentacao, cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
+      _fns: { _salTopo: (k) => Math.round(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(rankingTimes(temp()).indexOf(k))) * fatorTopo(k) * 1.25)), _times: () => Object.keys(TIME_DE), _forca: forcaNum,   /* (8.1.1) testes do teto dos salários */ aceitarProposta, gerarPropostasJanela, prepararMercado, mensagemMercado, mercadoDaJanela, decidirSaidaJogador, simularPartida, trocarTimeNaTemporada, telaPropostas, telaClassificacao, fecharVagas, fecharVaga, cfgJogo, nomeComp, janelaDe, ligaDoClube, virarTemporada: (j1) => virarTemporada(pro(), j1), apresentacaoClube, ctxApresentacao, cenaApresentacao, coletivaApresentacao, gruposApresentacao, cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }
 
   // ============================================================================================ A CARTA (o quarto, fase2.js)
@@ -4748,8 +4785,45 @@
 .sbOf button{margin-top:auto;height:36px;font:700 12px/1 var(--font-display,monospace);letter-spacing:.06em;background:#2a1f14;color:#f4ecd8;border:2px solid #000;cursor:pointer;text-transform:uppercase}
 .sbConf{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.sbConf button{min-width:150px;height:38px;font:700 12px/1 var(--font-display,monospace);border:2px solid #000;cursor:pointer;text-transform:uppercase}
 .sbConf .sim{background:#1f6a2a;color:#fff}.sbConf .nao{background:#e8dcc0;color:#2a1f14}
+.sbFolha.comCar{height:100%;overflow:hidden}.sbFolha.comCar>*{flex:none}.sbFolha.comCar>.sbCar{flex:1 1 auto}
+.sbCar{position:relative;min-height:150px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.sbCar>.sbOf{position:absolute;top:2px;bottom:2px;left:50%;width:min(440px,62%);min-width:0;box-sizing:border-box;transform:translateX(-50%);transition:transform .28s ease,filter .28s ease,opacity .28s ease;display:flex;flex-direction:column;gap:5px;z-index:1;opacity:0;pointer-events:none}
+.sbCar>.sbOf.c0{opacity:1;pointer-events:auto;z-index:3;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.sbCar>.sbOf.cE,.sbCar>.sbOf.cD{opacity:1;pointer-events:auto;cursor:pointer;z-index:2;filter:brightness(.42) saturate(.6)}
+.sbCar>.sbOf.cE{transform:translateX(-50%) translateX(-80%) scale(.76)}.sbCar>.sbOf.cD{transform:translateX(-50%) translateX(80%) scale(.76)}
+.sbCar>.sbOf.cE *,.sbCar>.sbOf.cD *{pointer-events:none}
+.sbCar>.sbOf.antes{transform:translateX(-50%) translateX(-160%) scale(.6)}.sbCar>.sbOf.depois{transform:translateX(-50%) translateX(160%) scale(.6)}
+.sbCar .sbOf .cab{flex:none;min-width:0}.sbCar .sbOf .cab>div{min-width:0}.sbCar .sbOf .cab small{display:block;overflow-wrap:anywhere}
+.sbCar .sbOf .corpo{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px;padding-right:2px}
+.sbCar .sbOf p,.sbCar .sbOf b,.sbCar .sbOf h5{overflow-wrap:anywhere}.sbCar .sbOf .din{font-size:13px}
+.sbCar .sbOf>button{flex:none;margin-top:0;height:40px;min-height:40px}
+.sbCarNav{display:flex;align-items:center;justify-content:center;gap:6px;min-height:14px}.sbCarNav i{display:block;width:8px;height:8px;background:#c8b890;border:1px solid #8a6a3a}.sbCarNav i.on{background:#2a1f14;width:16px}
+@media (max-height:420px){.sbFolha.comCar{padding:6px 12px;gap:5px}.sbFolha.comCar h2{font-size:13px}.sbFolha.comCar .sub{font-size:10px;line-height:1.25}.sbCar .sbOf{padding:6px 8px}.sbCar .sbOf img{width:36px;height:36px}}
 `;
     document.head.appendChild(st);
+  }
+  // (8.1.1, pedido do Herick: "a HUD está horrível") O CARROSSEL das propostas e dos empresários: um cartão por vez no meio, claro e
+  //   inteiro; o de antes e o de depois pequenos e escuros nos cantos (como folhas soltas). Toque num deles, arraste para o lado ou use as
+  //   setas do teclado para passar. Todos os cartões têm a mesma altura: o botão fica sempre no mesmo lugar (embaixo) e o texto que não
+  //   cabe rola por dentro do cartão (nada sai da folha). Chamado depois de cada innerHTML com uma .sbOfs (vira .sbCar).
+  function carrossel(raiz, ini) {
+    const box = raiz.querySelector('.sbOfs'); if (!box) return null;
+    const folha = box.closest('.sbFolha'); if (folha) folha.classList.add('comCar');
+    box.className = 'sbCar'; const C = [...box.children].filter((c) => c.classList.contains('sbOf'));
+    for (const c of C) {                                                 // o miolo do cartão (tudo menos o cabeçalho e o botão) rola por dentro
+      const corpo = document.createElement('div'); corpo.className = 'corpo'; const filhos = [...c.children];
+      for (const f of filhos) if (!f.classList.contains('cab') && !(f.tagName === 'BUTTON' && f === filhos[filhos.length - 1])) corpo.appendChild(f);
+      const cab = c.querySelector(':scope > .cab'); if (cab && cab.nextSibling) c.insertBefore(corpo, cab.nextSibling); else c.insertBefore(corpo, c.firstChild);
+    }
+    const nav = document.createElement('div'); nav.className = 'sbCarNav'; nav.setAttribute('aria-hidden', 'true'); nav.innerHTML = C.map(() => '<i></i>').join(''); box.after(nav);
+    let i = Math.max(0, Math.min(C.length - 1, ini | 0));
+    const pintar = () => { C.forEach((c, k) => { c.classList.remove('c0', 'cE', 'cD', 'antes', 'depois'); c.classList.add(k === i ? 'c0' : k === i - 1 ? 'cE' : k === i + 1 ? 'cD' : k < i ? 'antes' : 'depois'); c.setAttribute('aria-hidden', k === i ? 'false' : 'true'); }); [...nav.children].forEach((q, k) => q.classList.toggle('on', k === i)); };
+    const ir = (k) => { const n = Math.max(0, Math.min(C.length - 1, k)); if (n === i) return; i = n; pintar(); try { if (typeof Som !== 'undefined' && Som.clique) Som.clique(); } catch (e) { /* sem som */ } };
+    box.addEventListener('click', (e) => { const c = e.target.closest('.sbOf'); if (!c || c.classList.contains('c0')) return; e.stopPropagation(); e.preventDefault(); ir(C.indexOf(c)); }, true);   // tocou no da esquerda ou da direita: ele vem para o meio (o botão dele não dispara)
+    let x0 = null; box.addEventListener('pointerdown', (e) => { x0 = e.clientX; }); box.addEventListener('pointerup', (e) => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) ir(i + (dx < 0 ? 1 : -1)); });
+    const tecla = (e) => { if (!raiz.isConnected) { window.removeEventListener('keydown', tecla, true); return; } if (e.key === 'ArrowLeft') { e.preventDefault(); ir(i - 1); } else if (e.key === 'ArrowRight') { e.preventDefault(); ir(i + 1); } };
+    window.addEventListener('keydown', tecla, true);
+    pintar(); return { ir, atual: () => i };
   }
   const carta = {
     mostrar(ofertas, nome) {
@@ -4766,7 +4840,7 @@
             + '<h5>' + escH(T('Como o time joga')) + '</h5><p>' + escH(Tf('{0} · {1}', t.formacao, T(NOME_TATICA[t.tatica] || t.tatica))) + '</p><p>' + escH(T(t.estilo)) + '</p><p>' + escH(Tf('Técnico: {0}', t.tecnico)) + '</p>'
             + '<button type="button" data-i="' + i + '">' + escH(T('Escolher')) + '</button></div>';
         };
-        const lista = () => { el.innerHTML = '<div class="sbFolha"><h2>' + escH(Tf('PROPOSTAS PARA {0}', String(nome || '').toUpperCase())) + '</h2><p class="sub">' + escH(T('Depois da peneira, três clubes do Brasileirão B querem você. Escolha um:')) + '</p><div class="sbOfs">' + ofertas.map(card).join('') + '</div></div>'; };
+        const lista = () => { el.innerHTML = '<div class="sbFolha"><h2>' + escH(Tf('PROPOSTAS PARA {0}', String(nome || '').toUpperCase())) + '</h2><p class="sub">' + escH(T('Depois da peneira, três clubes do Brasileirão B querem você. Escolha um:')) + '</p><div class="sbOfs">' + ofertas.map(card).join('') + '</div></div>'; carrossel(el, +el.dataset.sel || 0); };   // (8.1.1) o carrossel
         const confirmar = (i) => {
           const t = TIME_DE[ofertas[i].k];
           el.innerHTML = '<div class="sbFolha" style="width:min(460px,100%)"><h2>' + escH(Tf('Aceitar a proposta do {0}?', t.nome)) + '</h2><div style="text-align:center"><img src="' + urlArte(t.k) + '" alt="" style="width:72px;height:72px;image-rendering:pixelated"></div>'
@@ -5287,7 +5361,14 @@
     "Pode deixar, professora. Vou honrar essa faixa.": ["You can count on me, coach. I will honor this armband.", "Cuente conmigo, profe. Voy a honrar este brazalete.", "Conti su di me, mister. Onorerò questa fascia.", "Comptez sur moi, coach. Je vais honorer ce brassard."],
     "Ir para o banco": ["Go to the bench", "Ir al banquillo", "Vai in panchina", "Aller sur le banc"],
     "Uniforme {0}": ["Kit {0}", "Uniforme {0}", "Divisa {0}", "Tenue {0}"],
-    "Pular para a sua entrada": ["Skip to your entrance", "Saltar hasta tu entrada", "Salta al tuo ingresso", "Passer à ton entrée"],
+    "O técnico olhou para o banco... e chamou outro jogador.": ["The coach looked at the bench... and called someone else.", "El técnico miró al banco... y llamó a otro jugador.", "L'allenatore ha guardato la panchina... e ha chiamato un altro.", "Le coach a regardé le banc... et a appelé un autre joueur."],
+    "Fim de jogo. Você não saiu do banco.": ["Full time. You never left the bench.", "Fin del partido. No saliste del banco.", "Fine partita. Non ti sei mai alzato dalla panchina.", "Fin du match. Tu n'as pas quitté le banc."],
+    "Cinco gols. Eu nunca treinei ninguém que fizesse isso. Obrigado.": ["Five goals. I’ve never coached anyone who did that. Thank you.", "Cinco goles. Nunca entrené a nadie que hiciera eso. Gracias.", "Cinque gol. Non ho mai allenato nessuno capace di farlo. Grazie.", "Cinq buts. Je n’ai jamais entraîné quelqu’un qui fasse ça. Merci."],
+    "Quatro gols! Hoje você jogou por três.": ["Four goals! Today you played for three.", "¡Cuatro goles! Hoy jugaste por tres.", "Quattro gol! Oggi hai giocato per tre.", "Quatre buts ! Aujourd’hui tu as joué pour trois."],
+    "Não entrou": ["On the bench", "En el banco", "In panchina", "Sur le banc"],
+    "Sem nota": ["No rating", "Sin nota", "Senza voto", "Pas de note"],
+    "Ficou no banco o jogo inteiro": ["On the bench the whole game", "En el banco todo el partido", "In panchina per tutta la partita", "Sur le banc tout le match"],
+    "Não foi dessa vez. Fica pronto, que a chance vem.": ["Not this time. Stay ready, your chance will come.", "Esta vez no. Mantente listo, que la oportunidad llega.", "Non stavolta. Resta pronto, l'occasione arriva.", "Pas cette fois. Reste prêt, ta chance viendra."],
     "Substituição": ["Substitution", "Sustitución", "Sostituzione", "Remplacement"],
     "GOOOL!": ["GOOOAL!", "¡GOOOL!", "GOOOL!", "BUUUT !"],
     "GOLAÇO!": ["WHAT A GOAL!", "¡GOLAZO!", "GOLAZO!", "QUEL BUT !"],
@@ -5333,8 +5414,10 @@
   if (typeof I18N !== 'undefined') for (const k of Object.keys(TRAD)) if (!I18N[k]) I18N[k] = TRAD[k];
   // o que muda quando a personagem é feminina (o português muda: FEM_PT; só outro idioma muda: FEM_TRAD)
   if (typeof FEM_PT !== 'undefined') Object.assign(FEM_PT, { "Bem-vindo ao {0}! Você chega por empréstimo até a próxima janela.": "Bem-vinda ao {0}! Você chega por empréstimo até a próxima janela.", "O clube aceitou uma proposta e você foi vendido ao {0}.": "O clube aceitou uma proposta e você foi vendida ao {0}." });   // (8.0.54) o mercado da janela
-  if (typeof FEM_PT !== 'undefined') Object.assign(FEM_PT, {"Bem-vindo ao {0}! O seu contrato vai até {1}.": "Bem-vinda ao {0}! O seu contrato vai até {1}.", "machucado por {0} jogo(s)": "machucada por {0} jogo(s)", "Expulso?! Assim você complica o time inteiro.": "Expulsa?! Assim você complica o time inteiro.", "Você ainda não é jogador profissional.": "Você ainda não é jogadora profissional."});
+  if (typeof FEM_PT !== 'undefined') Object.assign(FEM_PT, {"Bem-vindo ao {0}! O seu contrato vai até {1}.": "Bem-vinda ao {0}! O seu contrato vai até {1}.", "machucado por {0} jogo(s)": "machucada por {0} jogo(s)", "Não foi dessa vez. Fica pronto, que a chance vem.": "Não foi dessa vez. Fica pronta, que a chance vem.", "Expulso?! Assim você complica o time inteiro.": "Expulsa?! Assim você complica o time inteiro.", "Você ainda não é jogador profissional.": "Você ainda não é jogadora profissional."});
   const FEM = {
+    "Fim de jogo. Você não saiu do banco.": [null, null, "Fine partita. Non ti sei mai alzata dalla panchina.", null],   // (8.1.1)
+    "Não foi dessa vez. Fica pronto, que a chance vem.": [null, "Esta vez no. Mantente lista, que la oportunidad llega.", "Non stavolta. Resta pronta, l'occasione arriva.", "Pas cette fois. Reste prête, ta chance viendra."],   // (8.1.1)
     "Bem-vindo ao {0}! O seu contrato vai até {1}.": [null, "¡Bienvenida a {0}! Tu contrato dura hasta el {1}.", "Benvenuta al {0}! Il tuo contratto dura fino al {1}.", null],
     "suspenso por {0} jogo(s)": [null, "suspendida por {0} partido(s)", "squalificata per {0} partita/e", "suspendue pour {0} match(s)"],
     "Você não apareceu no ônibus do jogo contra o {0}.": [null, null, "Non ti sei presentata al pullman per la partita contro {0}.", "Tu n'es pas venue prendre le bus du match contre {0}."],

@@ -149,8 +149,8 @@
 
   // ---- CSS (uma vez)
   function css() {
-    if (document.getElementById('trCss')) return;
-    const st = document.createElement('style'); st.id = 'trCss';
+    if (document.getElementById('tfCss')) return;   // (8.1.1, bug do Herick: "os treinos continuam bugadíssimos") era 'trCss', o mesmo id do treino.js: depois de abrir as transferências o CSS do treino nunca entrava e o cartão do desafio virava só um "BORA!" esticado, sem jeito de seguir
+    const st = document.createElement('style'); st.id = 'tfCss';
     st.textContent = `
 .trTela{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#1d2430,#090c12);color:#f4efe2;padding:8px 12px;box-sizing:border-box;font:600 12px/1.3 var(--font-body,monospace)}
 .trCaixa{width:min(720px,100%);height:100%;max-height:100%;display:flex;flex-direction:column;gap:6px;background:#141820;border:3px solid #f2c230;box-shadow:0 6px 0 rgba(0,0,0,.5);padding:8px 12px;box-sizing:border-box;min-height:0}
