@@ -14,6 +14,8 @@
      (comida saudável: quem acordou do desmaio come ali mesmo), a sala de espera com a TV (dicas de saúde) e o bebedouro.
    - A planta tem 22 x 15 m com três cantos recortados (nordeste, sudoeste e sudeste): o contorno não é um retângulo, como nas casas.
      Camera ao sul: as placas penduradas e os remédios do expositor ficam virados para o sul (ou na diagonal).
+   - (8.0.58) A CLÍNICA também é onde a jogadora descobre a gravidez (o ultrassom com a Dra. Helena) e a ENFERMARIA é a maternidade (o
+     parto): as duas cenas são do familia.js, que monta as peças por cima e devolve o lugar como estava.
    - C (o que vem do metropole.js): { api, M, mt, dd, t, card, avisoCard, pagar, semGrana, passar, gravar, sala, pronto, pxl, PISO, K,
      fechar, info }.
    - Salva em dados (os campos do cidade.js: soroDia, diasSemComer, desnutridoAte, desmaios, avisoFomeDia) e em dados.metro
@@ -150,6 +152,7 @@
     // ---------------------------------------------------------------- os atendimentos
     async function ficha() { await fala('mtRecep', t(TX.recepOi)); calar(); try { api.abrirFicha(t(TX.fichaSub)); } catch (e) { console.warn('[Hospital] ficha:', e); } }
     async function consulta() {
+      try { if (M && M.fam && M.fam.consultaHosp && await M.fam.consultaHosp()) return; } catch (e) { console.warn('[Hospital] família:', e); }   // (8.0.58) a jogadora com os enjoos: a consulta vira o ultrassom (familia.js)
       const d = dd(); await fala('mtMed', t(TX.cOi));
       let disse = false;
       if ((d.diasSemComer | 0) >= 1) { await fala('mtMed', t(TX.cFome, d.diasSemComer | 0)); disse = true; }

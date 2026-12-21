@@ -5985,7 +5985,7 @@
       if (d.comeuDia === fim || d.soroDia === fim) d.diasSemComer = 0;
       else { d.diasSemComer = (d.diasSemComer | 0) + 1; try { Espectros.mover('saudavel', -4, 'dia sem comer'); } catch (e) { /* ok */ } }
       if (d.ativoDia !== fim) try { Espectros.mover('ativo', -3, 'dia parado'); } catch (e) { /* ok */ }
-      const lesF = d.metro && d.metro.lesao && fim >= (d.metro.lesao.ini | 0) && fim < (d.metro.lesao.fim | 0);   // (8.0.28) lesionado: sem destreino (a lesão tira 0,3 por mês: lesaoMetro.js)
+      const lesF = d.metro && d.metro.lesao && fim >= (d.metro.lesao.ini | 0) && fim < (d.metro.lesao.fim | 0) || !!(d.metro && d.metro.licenca && fim >= (d.metro.licenca.ini | 0) && fim < (d.metro.licenca.fim | 0));   // (8.0.28) lesionado: sem destreino (a lesão tira 0,3 por mês: lesaoMetro.js)   // (8.0.58) de licença-maternidade (familia.js): também sem destreino
       const ferF = d.metro && d.metro.ferias && d.metro.ferias.fim != null && fim >= (d.metro.ferias.ini | 0) && fim < (d.metro.ferias.fim | 0);   // (8.0.29) de férias (feriasMetro.js): sem destreino
       if (at && !lesF && !ferF) {
         const piso = (n) => (d.atribPiso && d.atribPiso[n] != null ? d.atribPiso[n] : 5);   // (7.4.5) nunca abaixo do começo
@@ -5998,7 +5998,7 @@
       const nv = Sono.nivel();
       if (d.sonoProc !== d.dia) {
         d.sonoProc = d.dia;
-        const lesS = d.metro && d.metro.lesao && (d.dia | 0) >= (d.metro.lesao.ini | 0) && (d.dia | 0) <= (d.metro.lesao.fim | 0);   // (8.0.28) lesionado: o sono não sobe a recuperação
+        const lesS = d.metro && d.metro.lesao && (d.dia | 0) >= (d.metro.lesao.ini | 0) && (d.dia | 0) <= (d.metro.lesao.fim | 0) || !!(d.metro && d.metro.licenca && (d.dia | 0) >= (d.metro.licenca.ini | 0) && (d.dia | 0) <= (d.metro.licenca.fim | 0));   // (8.0.28) lesionado: o sono não sobe a recuperação   // (8.0.58) nem na licença
         const ferS = d.metro && d.metro.ferias && d.metro.ferias.fim != null && (d.dia | 0) > (d.metro.ferias.ini | 0) && (d.dia | 0) <= (d.metro.ferias.fim | 0);   // (8.0.29) as noites da viagem de férias também não sobem
         if (nv === 0) { if (at && !lesS && !ferS) at.recuperacao = Math.min(10, r2((+at.recuperacao || 5) + 0.05)); Espectros.mover('disciplinado', 1.5, 'dormiu cedo'); }
         else if (nv >= 2) Espectros.mover('disciplinado', -2, 'dormiu tarde');
@@ -6996,12 +6996,16 @@
     for (const id in A) { if (id === 'lucia') continue; A[id] = Math.max(-100, Math.min(100, A[id] - (id === 'cadu' ? 10 : 50))); }
     d.amizadeEscala = 2;
   }
+  // (8.0.58, pedido do Herick) OS 100 CORAÇÕES EXTRAS: quem mora junto (dados.metro.parceiro, o convite do metropole.js) pode passar de 100
+  //   e chegar a 200 (com 200, o pedido de casamento: familia.js). Quem deixa de morar junto volta para o teto de 100 na próxima mudança.
+  const tetoAmizade = (id) => { const m = S && S.dados && S.dados.metro; return m && m.parceiro && m.parceiro === id ? 200 : 100; };
   const Amizade = {
     tabela() { const d = S.dados; migrarAmizade(d); return d.amizade || (d.amizade = {}); },
+    teto: tetoAmizade,
     valor(id) { const A = this.tabela(); if (A[id] == null) A[id] = clamp(BASE_AMIZADE[id] ? BASE_AMIZADE[id]() : 0, -100, 100); return A[id]; },
     cortado(id) { const c = S.dados.amizadeCorte; return !!(c && c[id]); },
     definir(id, v) {
-      const A = this.tabela(), ant = this.valor(id); let n = clamp(Math.round(v), -100, 100);
+      const A = this.tabela(), ant = this.valor(id); let n = clamp(Math.round(v), -100, tetoAmizade(id));   // (8.0.58) o teto: 200 com quem mora junto
       if (this.cortado(id) && n > ant) n = ant;                        // depois do corte não sobe mais
       A[id] = n;
       if (n <= AMIZADE_CORTE) (S.dados.amizadeCorte || (S.dados.amizadeCorte = {}))[id] = true;
@@ -7108,7 +7112,7 @@
   const desceMariposa = () => { try { return typeof Mariposa !== 'undefined' && Mariposa.comTexto() ? 46 : 0; } catch (e) { return 0; } };   // a explicação da mariposa ocupa o alto
   function amizadeNaTela(id, n) {                  // "♥ +2 Lúcia" rosa subindo
     const pai = (UI && UI.hud && UI.hud.parentNode) || document.getElementById('raizJogo') || document.body;   // (também na fase2.js, sem a tela da cidade)
-    const el = document.createElement('div'); el.textContent = '♥ ' + (n > 0 ? '+' : '') + n + ' ' + T(nomeAmigo(id));
+    const el = document.createElement('div'); el.textContent = '♥ ' + (n > 0 ? '+' : '') + n + ' ' + T(nomeAmigo(id)) + (tetoAmizade(id) > 100 ? ' · ' + Amizade.valor(id) + '/' + tetoAmizade(id) : '');   // (8.0.58) com quem mora junto, a conta até 200 aparece junto
     el.style.cssText = 'position:fixed;z-index:40;left:50%;top:calc(' + (92 + desceMariposa()) + 'px + env(safe-area-inset-top,0px));transform:translateX(-50%);font:700 15px/1 var(--font-display);color:#ff8fc0;text-shadow:0 2px 0 #2a1206;pointer-events:none;transition:transform 1.4s ease,opacity 1.4s ease;';
     pai.appendChild(el); setTimeout(() => { el.style.transform = 'translate(-50%,-26px)'; el.style.opacity = '0'; }, 700); setTimeout(() => el.remove(), 2300);
   }

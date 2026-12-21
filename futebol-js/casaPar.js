@@ -17,6 +17,7 @@
      jogador quando ele entra (não repete em menos de 30 min de jogo), puxa assunto a cada 50 a 80 s com ele perto (as 30 falas do
      falasPar.js, pelo momento), lembra da imobiliária quando há pendência (e pede ajuda quando é no negócio dela/dele) e dá boa-noite
      da cama. Só no modo livre, sem painel na tela e com ela/ele em casa (nem no trabalho, nem saindo).
+   (8.0.58) C.semTrab(id) (familia.js): quem mora junto grávida não trabalha, nem nos 4 meses depois do parto.
    DESEMPENHO: nenhuma malha nova; a grade é montada uma vez por entrada; a rota só é calculada quando o canto muda (ou quando o
    jogador bloqueia o caminho, no máximo a cada 0,6 s).
    - (8.0.50) Para as cenas do casaVida.js: disponivel(), prender(on) (a rotina para e ela/ele fica parado na cena), deitar(), trocarAtor(A)
@@ -138,7 +139,8 @@
     const aqui = (im) => (C.aqui ? C.aqui(im) : !im.cidade);   // (8.0.29) o imóvel é da cidade onde mora (o metropole.js compara as cidades; saves antigos guardavam a chave do clube)
     const presente = (id) => { const m = C.mt ? C.mt() : null; return !!(m && Array.isArray(m.imoveis) && m.imoveis.some((im) => im && im.par === id && aqui(im))); };   // (8.0.29) só o negócio DAQUI (da cidade onde mora)
     const longe = (id) => { const m = C.mt ? C.mt() : null; return !!(m && Array.isArray(m.imoveis) && m.imoveis.some((im) => im && im.par === id && !aqui(im))); };   // (8.0.29) o negócio ficou em outra cidade, com gerente
-    function trabDe(id) { const p = presente(id); if (!p && (longe(id) || (C.fora && C.fora()))) return null;   // (8.0.29) vive do lucro do negócio (com gerente) / fora do Brasil não dá para ir ao emprego da cidadezinha
+    function trabDe(id) { if (C.semTrab && C.semTrab(id)) return null;   // (8.0.58) grávida (depois de contar) e nos 4 meses depois do parto: fica em casa (familia.js)
+      const p = presente(id); if (!p && (longe(id) || (C.fora && C.fora()))) return null;   // (8.0.29) vive do lucro do negócio (com gerente) / fora do Brasil não dá para ir ao emprego da cidadezinha
       const W = (p ? TRAB_P : TRAB)[id]; return W ? Object.assign({ via: p ? VIA_P : VIA, presente: p }, W) : null; }
     function ausencia(id, dia, h) {
       const W = trabDe(id); if (!W) return null;

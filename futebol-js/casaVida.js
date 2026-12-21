@@ -32,6 +32,9 @@
      corações (+2, +1, -4); (8.0.53) as conversas de verdade vêm do conversasCasa.js: 20 por pessoa, duas por dia (metro.papoPar, metro.convCasa).
    - Depois da festa ele vai direto para a cama (dormirNoite): sem isso o aviso de "já é tarde" do metropole fechava a casa às 01:30.
      A câmera da festa procura um ponto livre da casa (grade do casaPar), sem parede no meio e longe dos corpos (camPara).
+   - (8.0.58) A FAMÍLIA (familia.js): o "Namorar" de noivos ou casados chama M.fam.namorou (o 1%), o "Falar" passa antes pelo M.fam.aoConversar
+     (o pedido de casamento com 200 corações e o anel, o planejamento da festa) e o _k empresta a cena, a câmera e os corações para as cenas
+     de lá (o pedido, o anúncio da gravidez, a adoção, o bebê no colo e no berço).
    DESEMPENHO: nenhuma malha fica na casa; as cenas usam sprites (corações, vapor, respingos, as luzes da festa no chão) que saem no fim,
      nenhuma luz nova (não recompila material) e os convidados são bonecos temporários (M.temp, soltos no fim da cena).
    ===================================================================================================================== */
@@ -683,6 +686,7 @@
                 await esperar(3600); leg('');
               });
               camCama(); if (umaVez('namorar|' + p.id)) somar(p.id, 3); mt().noiteBoa = hoje() + 1; noiteBoa = true;
+              try { if (M.fam && M.fam.namorou) M.fam.namorou(p); } catch (e) { console.warn('[Casa] família:', e); }   // (8.0.58) noivos ou casados: o 1% (a gravidez ou, com o mesmo gênero, o pedido de adoção: familia.js)
             }
             await dormirNoite(antes); dormiu = true; break;
           }
@@ -884,6 +888,7 @@
     let CC = null; try { Fases.carregar('conversasCasa').then((m) => { CC = m || null; }, () => {}); } catch (e) { /* sem o arquivo: o jeito antigo */ }
     async function conversar() {
       const p = par(); if (!p) return;
+      try { if (M.fam && M.fam.aoConversar && await M.fam.aoConversar(p)) return; } catch (e) { console.warn('[Casa] família:', e); }   // (8.0.58) com 200 corações e o anel: o pedido; noivos: o planejamento do casamento (familia.js)
       const m = mt(); if (!m.papoPar || m.papoPar.dia !== hoje()) m.papoPar = { dia: hoje(), n: 0 };
       const A = PA(), j = J(); if (A && !A.deitado && !A.sentado) olhar(A, j.x, j.z); if (A) olhar(j, A.x, A.z);
       const L = CC && CC.CONV ? CC.CONV[p.id] || CC.CONV.lucia : null;
@@ -914,7 +919,9 @@
     }
     function entrou() { V.tentou = false; }
     function saiu() { ANIM.length = 0; limparFX(); }
-    return { montar, nTrofeus, listaTrofeus, geladeira, banho: (tipo) => banho(tipo || 'chuveiro'), cama, conversar, tick, eventoMapa, entrou, saiu, piscina, assistirTV, guardaRoupa, trofeus, marcarFesta, rodarFesta, surpresa, _sortear: sortearPresente, _TX: TX, _PES: PES, _SITS: SITS };
+    return { montar, nTrofeus, listaTrofeus, geladeira, banho: (tipo) => banho(tipo || 'chuveiro'), cama, conversar, tick, eventoMapa, entrou, saiu, piscina, assistirTV, guardaRoupa, trofeus, marcarFesta, rodarFesta, surpresa, _sortear: sortearPresente, _TX: TX, _PES: PES, _SITS: SITS,
+      // (8.0.58) O KIT DAS CENAS EM CASA para o familia.js (o pedido, o anúncio, a adoção, o berço): a mesma cena, câmera, quem mora junto e os corações
+      _k: { cena, cam, camVer, dePe, senta, zerar, emitir, trazerPar, PA, parAqui, livre, nav, J, R, lim, CP, POSE } };
   }
 
   window.FutebolJS.registrarFase({ id: 'casaVida', nome: 'A casa do jogador com vida', nucleoMinimo: '8.0.50', iniciar: async () => {}, criar, _tx: TX });

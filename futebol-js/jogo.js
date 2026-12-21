@@ -69,7 +69,7 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.0.57';
+const VERSAO_JOGO = '8.0.58';
 // 8.0.56: ao clicar num save a arte de carregamento entra na hora (TelaEspera.mostrarJa) e a cidade monta por trás dela; no Canva (origem github) os módulos ficam guardados no aparelho (CacheArq, IndexedDB) e só baixam de novo quando a versão muda. Mudou um arquivo do jogo, suba a versão.
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
 //   FINTA (avança e volta, ou anda pouco e para: fintaSaida), contra a cobertura; uma placa por troca, 2 s no alto, sem repetir; quem

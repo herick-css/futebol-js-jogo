@@ -1,5 +1,8 @@
 /* =====================================================================================================================
    serieb.js — A PENEIRA E A CARREIRA PROFISSIONAL NA SÉRIE B (módulo da cidade, como a varzea.js).
+   - (8.0.58) A LICENÇA-MATERNIDADE da jogadora (familia.js, dados.metro.licenca e licencasHist) passa pelo lesaoNoDia como a lesão: os jogos
+     do clube fecham sem ela, com o salário do jogo pago, e o "fora do jogo" diz "de licença-maternidade". metroApi.famaEvento: o casamento
+     e o nascimento mexem na popularidade do clube atual.
    - (8.0.54, pedidos do Herick) SIMULAR A PARTIDA (o botão na tela de enfrentamento, com um anúncio opcional de 15 s; simularPartida:
      o placar pela força dos times, a posição na tabela da liga e a fase do jogador; os gols e as assistências dele pelos 5 últimos
      jogos; telaSimulacao: o relógio de 0 a 90 com os lances; o resultado segue como o de uma partida jogada, só sem evoluir as
@@ -2442,6 +2445,7 @@
       const m = dados().metro; if (!m) return null; const L = m.lesao;
       if (L && dia >= (L.ini | 0) && dia < (L.fim | 0)) return L;
       for (const h of m.lesoesHist || []) if (dia >= (h.ini | 0) && dia < (h.fim | 0)) return h;
+      { const Lc = m.licenca; if (Lc && dia >= (Lc.ini | 0) && dia < (Lc.fim | 0)) return Lc; for (const h of m.licencasHist || []) if (dia >= (h.ini | 0) && dia < (h.fim | 0)) return h; }   // (8.0.58) a LICENÇA-MATERNIDADE (familia.js) conta como a lesão: o salário do jogo segue, sem jogo, sem hábito e sem perder confiança
       return null;
     }   // (7.4.6) junho (pausa) e dezembro (férias): sem missões
     // (8.0.0) A CIDADE GRANDE (metropole.js): com o clube no Brasileirão A o jogador mora lá. O ônibus do clube e as missões da cidadezinha
@@ -2505,7 +2509,7 @@
     //   ônibus não passa e o jogo que ele perde conta como cumprido (sem perder confiança nem receber)
     function fichaVoce() { try { const H = lerHistorico(), t = H.times['sb_' + pro().clube]; return t ? t[CHAVE_VOCE] || null : null; } catch (e) { return null; } }
     function foraDoJogo(dia) {
-      { const L = lesaoNoDia(dia == null ? dados().dia | 0 : dia); if (L) return Tf('em recuperação de lesão ({0})', L.nomeTxt || T('lesão')); }   // (8.0.28)
+      { const L = lesaoNoDia(dia == null ? dados().dia | 0 : dia); if (L) return L.licenca ? T('de licença-maternidade') : Tf('em recuperação de lesão ({0})', L.nomeTxt || T('lesão')); }   // (8.0.58) a licença-maternidade   // (8.0.28)
       const f = fichaVoce(); if (!f) return '';
       if (f.suspenso > 0) return Tgf('suspenso por {0} jogo(s)', f.suspenso);
       if (f.lesao && f.lesao.jogos > 0) return Tgf('machucado por {0} jogo(s)', f.lesao.jogos);
@@ -4659,7 +4663,8 @@
       lesaoApi: { conf: (n, mot) => (contratado() ? mudarConf(n, mot) : null), fecharVagas: () => { try { fecharVagas(); } catch (e) { console.warn('[Brasileirão] fechar vagas:', e); } },
         limparMotor: () => { try { const H = lerHistorico(), f = fichaDe(H, 'sb_' + pro().clube, CHAVE_VOCE); f.lesao = null; salvo.gravar('futebolJs.historico.v1', H); } catch (e) { /* sem histórico */ } },
         clube: () => (contratado() && clube() ? clube().nome : ''), confAgora: () => { const P = pro(); return P.conf == null ? CONF0 : P.conf; } },
-      feriasApi: { periodo: () => feriasPeriodo(), clube: () => (contratado() && clube() ? clube().nome : '') },   // (8.0.29) as férias (feriasMetro.js): o período de agora e se já dá para escolher
+      feriasApi: { periodo: () => feriasPeriodo(), clube: () => (contratado() && clube() ? clube().nome : '') },
+      famaEvento: (n, motivo) => (contratado() ? popularidade.somar(pro().clube, n, motivo) : null),   // (8.0.58) o casamento e o bebê mexem na popularidade (e nos seguidores) no clube atual: familia.js   // (8.0.29) as férias (feriasMetro.js): o período de agora e se já dá para escolher
       timeTreino: () => { const t = contratado() ? clube() : null; return t ? timeMotor(t) : null; },
       _climaJogo: (mand, dia) => climaDoJogo(mand, dia),   // (8.0.51) para os testes: o tempo de um jogo (decidido uma vez)
       tecnicoClube: () => { const t = contratado() ? clube() : null; return t ? { nome: t.tecnico, ap: apTecnico(t), fem: /^(Dona|Doña|Ms\.|Madame|Frau|Signora) /.test(t.tecnico) } : null; },   // (8.0.51) o técnico do clube com a MESMA aparência em todo lugar (a partida, a coletiva e o CT usam o apTecnico)   // (8.0.2) o clube no formato do motor (o treino do CT usa o elenco, o uniforme e o escudo)
@@ -5032,6 +5037,7 @@
     "Time 2": ["Team 2", "Equipo 2", "Squadra 2", "Équipe 2"],
     "Missão do clube: hoje tem jogo contra o {0}, mas você está {1}. Descanse e se recupere.": ["Club mission: there's a game against {0} today, but you're {1}. Rest and recover.", "Misión del club: hoy hay partido contra {0}, pero estás {1}. Descansa y recupérate.", "Missione del club: oggi c'è la partita contro {0}, ma sei {1}. Riposati e recupera.", "Mission du club : il y a match contre {0} aujourd'hui, mais tu es {1}. Repose-toi et récupère."],
     "suspenso por {0} jogo(s)": ["suspended for {0} game(s)", "suspendido por {0} partido(s)", "squalificato per {0} partita/e", "suspendu pour {0} match(s)"],
+    "de licença-maternidade": ["on maternity leave", "de licencia por maternidad", "in congedo di maternità", "en congé maternité"],   // (8.0.58)
     "em recuperação de lesão ({0})": ["recovering from an injury ({0})", "recuperándote de una lesión ({0})", "in recupero da un infortunio ({0})", "en convalescence ({0})"], "lesão": ["injury", "lesión", "infortunio", "blessure"],   // (8.0.28)
     "machucado por {0} jogo(s)": ["injured for {0} game(s)", "lesionado por {0} partido(s)", "infortunato per {0} partita/e", "blessé pour {0} match(s)"],
     "machucada por {0} jogo(s)": ["injured for {0} game(s)", "lesionada por {0} partido(s)", "infortunata per {0} partita/e", "blessée pour {0} match(s)"],
