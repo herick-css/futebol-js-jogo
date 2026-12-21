@@ -80,6 +80,9 @@
    - (8.0.50) A CASA INTERATIVA mora no casaVida.js (M.casaV): construirCasa passa os pontos de cada casa (CV) para montar(B, CV); a
      geladeira, o banho, a cama e o "Falar" com quem mora junto passam por lá; o tick e o eventoMapa cuidam da festa, da surpresa e da
      imprensa. Em casa depois das 23h20 o aviso é "hora de dormir" (TX.tardeCasa).
+   (8.0.57, pedido do Herick) OS EVENTOS DE RUA e O BICHO ADOTADO (eventosRua.js: M.ev): na viagem entre dois pontos (tocarPonto, depois da
+     cenaViagem) pode acontecer um evento com cutscene (para o estádio, o mapa volta antes da chegada); no mapa parado, a mensagem do hospital
+     (eventosDoMapa). Em casa, o bicho adotado tem caminha, pote, vida própria e o carinho do dia (entrou / tick / saiu; R.mtGatoXZ marca o canto).
    ===================================================================== */
 (function () {
   'use strict';
@@ -1305,6 +1308,11 @@
         if (podeLevar) { if (r !== 0 && r !== 1) return; M.junto = r === 0 ? pc.id : null; m.levaPar = r === 0; }
         else { if (r !== 0) return; if (sem || !pc) M.junto = null; }   /* para casa: quem foi junto volta junto (e fica lá) */
         if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k === 'estadio' || k === 'vila' ? 'casa' : k; } else await api.preto(true, 300);
+        if (!aqui && M.ev && k !== 'vila') {                              // (8.0.57) um evento de rua no caminho (eventosRua.js): a cena fecha o mapa; para o estádio ele volta (a chegada com a torcida monta em cima do mapa)
+          let ev = false; try { ev = await M.ev.noCaminho(k); } catch (e) { console.warn('[Metrópole] evento de rua:', e); }
+          if (ev && k === 'estadio') { M.ocupado = false; await abrirMapa(); M.ocupado = true; try { await api.preto(true, 250); } catch (e) { /* nada */ } desmontarHud(); if (M.mapa) M.mapa.raiz.visible = false; }
+          if (ev && k !== 'estadio' && S().dentro) { try { await fechar(); } catch (e) { /* nada */ } }
+        }
         if (k === 'casa') { if (M.junto && M.casaPar && M.casaPar.folga) M.casaPar.folga(M.junto); M.junto = null; }   // (8.0.15) veio junto no horário do trabalho: hoje faltou                                  // chegou em casa: cada um no seu canto (quem mora junto já está lá)
         if (k === 'estadio') { await diaDeJogo(); return; }
         if (k === 'pesca' && M.mar) {                                     // (8.0.1) a marina: a cena do píer com o menu (lojinha, píer, barco)
@@ -2233,6 +2241,7 @@
         k.luz(B, 0xfff0d8, 0.5, 12, xq + 3.0, 2.4, 0); k.luz(B, 0xfff4e0, 0.4, 9, qx, 2.4, 0); k.luz(B, 0xfff0d8, 0.3, 7, sc, 2.4, 0.5); parXZ = [xq + 1.9, z0 + 1.3]; gatoXZ = [xq + 0.45, z0 + 3.9];
         CV = { nv, trofeu: { x: xp - 0.75, z: z0 + 1.0, olho: [xp - 0.75, 1.5, z0 + 0.2], fx: 0, fz: 1, lx: 1 }, guarda: { x: xb + 1.0, z: -0.6, fx: 1 }, tv: { x: (xq + 2.5 + xp - 0.3) / 2, z: z1 - 0.95 }, festa: { x: xp - 1.6, z: z0 + 3.7 }, banheira: { x: (x0 + xb) / 2, z: zB + 0.62, w: 2.0, d: 0.95 }, piscina: { x: x1 - 1.55, z: -0.9, w: 2.3, d: 4.6 }, sala: { x: xq + 3.9, z: z1 - 2.1 } };   // (8.0.50)
       }
+      if (gatoXZ) B.R.mtGatoXZ = gatoXZ;   // (8.0.57) o canto do bicho adotado (eventosRua.js: cantoBicho) fica perto do lugar reservado para gato
       if (parCasa() && parCasa().id === 'lucia' && gatoXZ) { const [gx, gz] = gatoXZ, pl = (gatoXZ[2] || 1) * 0.5; k.prisma(B, gx, gz, 0.3, 0, 0.06, '#e86a9a', 10); k.prisma(B, gx, gz, 0.23, 0.005, 0.075, '#f4c8d8', 10); bx(0.2, 0.05, 0.2, '#3fb7b0', gx + pl, 0, gz + 0.1); bx(0.14, 0.02, 0.14, '#8a5a2b', gx + pl, 0.05, gz + 0.1); /* o potinho fica do lado livre: o terceiro número do lugar do gato */ B.R.mtGato = { x: gx, z: gz, guardar: B.guardar, pote: { x: gx + pl, z: gz + 0.1 }, lado: gatoXZ[2] || 1 }; }   // (8.0.24) o carinho virou alvo que anda com ele (casaPar.js: o Grão tem vida própria)
       const par = parCasa(); if (par && parXZ) B.npc({ id: 'mtPar', par, x: parXZ[0], z: parXZ[1], yaw: SUL, nome: par.nome, voz: par.id === 'cadu' || par.id === 'joao' ? 3 : 0, txt: () => t(TX.parFalar, par.nome), fn: M.casaPar ? null : falarPar });
       B.R.mtCasaPar = { coz: parXZ, cama: camaXZ, nv, colcha: cc.col, cobX: camaCob ? camaCob.x : null, cobW: camaCob ? camaCob.w : null };
@@ -2693,6 +2702,7 @@
       if (M.cas && await M.cas.evento()) return;   // (8.0.42) a imprensa depois de dirigir bêbado ou da batida
       if (M.casaV && await M.casaV.eventoMapa()) return;   // (8.0.50) a festa perdida e a imprensa da "farra"
       if (await eventoTV()) return;                                     // (8.0.11) a TV: o programa de hoje, o que ele perdeu, o convite novo
+      if (M.ev) { let ev = false; try { ev = await M.ev.mapa(I); } catch (e) { console.warn('[Metrópole] evento do mapa:', e); } if (ev) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } }   // (8.0.57) a mensagem do hospital (eventosRua.js)
       if (m.multaAviso) { const v = m.multaAviso; m.multaAviso = 0; pintarHud(); await avisoCard(t(TX.multa, v), T(PT.estadio)); return; }
       if (m.rendaAviso) { const v = m.rendaAviso, rel = m.rendaRel; m.rendaAviso = 0; m.rendaRel = null; try { api.somDinheiro(); } catch (e) { /* nada */ } pintarHud(); await avisoCard(rel || t(TX.renda, v), T(PT.imob)); return; }
       if (M.imoveis && M.imoveis.avisar) { M.imoveis.avisar(); if (await M.imoveis.mostrarVencido()) return; }   // (8.0.46) o imprevisto avisa no celular e espera na imobiliária; o que venceu o prazo aparece aqui
@@ -2796,10 +2806,12 @@
       if (nome === 'mtCasa' && M.sel && M.sel.marcarCasa) { try { M.sel.marcarCasa(R); } catch (e) { console.warn('[Metrópole] seleção em casa:', e); } }   // (8.0.34) a bandeirinha da seleção no rack de quem já foi convocado
       if (nome === 'mtCasa' && M.casaPar && R.mtCasaPar && s.falantesExtra.mtPar) { try { const pc = parCasa(); M.casaPar.entrar(R, s.falantesExtra.mtPar.A, pc, { txt: t(TX.parFalar, pc.nome), falar: acao(falarPar), nav: M.comp && M.comp.navPara ? M.comp.navPara(R) : null }); } catch (e) { console.warn('[Metrópole] rotina de casa:', e); } }   // (8.0.12)
       if (nome === 'mtCasa' && M.gato && M.casaPar && M.casaPar.grao) { try { const GP = M.casaPar.grao, nav = M.casaPar._P && M.casaPar._P.nav ? M.casaPar._P.nav : M.comp && M.comp.navPara ? M.comp.navPara(R) : null; GP.entrar(R, M.gato, nav, { sons: s.namoro && s.namoro._sons }); const prev = R.alvosVivos; R.alvosVivos = (v) => { const G = M.gato; if (G && S().modo === 'livre' && !G.pulo && !GP.ocupado()) v.push({ x: G.x, z: G.z, r: 1.15, txt: T(TX.grao), fn: M.fnGrao || (M.fnGrao = acao(carinhoGrao)), y: (G.y || 0) + 0.75 }); if (prev) prev(v); }; } catch (e) { console.warn('[Metrópole] Grão:', e); } }   // (8.0.24) o Grão anda pela casa
+      if (nome === 'mtCasa' && M.ev && mt().bicho) { try { const nav = M.casaPar && M.casaPar._P && M.casaPar._P.nav ? M.casaPar._P.nav : M.comp && M.comp.navPara ? M.comp.navPara(R) : null; M.ev.casaEntrar(R, nav); } catch (e) { console.warn('[Metrópole] bicho em casa:', e); } }   // (8.0.57) o bicho adotado (eventosRua.js): caminha, pote, vida própria e o carinho do dia
     }
     function saiu(nome) {
       if (!/^mt[A-Z]/.test(nome)) return; const s = S();
       if (nome === 'mtMapa') { desmontarSet(); M.mapa = null; desmontarHud(); legenda(''); try { api.camCena(null); } catch (e) { s.camCena = null; } esconderJog(false); return; }
+      if (nome === 'mtCasa' && M.ev) { try { M.ev.casaSair(); } catch (e) { /* nada */ } }   // (8.0.57) o bicho adotado
       if (nome === 'mtPesca' && M.mar) M.mar.sairLoja();
       if (nome === 'mtCassino' && M.cas) { try { M.cas.saiu(); } catch (e) { /* nada */ } }   // (8.0.42)
       if ((nome === 'mtLoja' || nome === 'mtSalao' || nome === 'mtTatu' || nome === 'mtJoia' || M.fluxoOn) && M.roupas) { try { M.roupas.saiu(); } catch (e) { /* nada */ } M.fluxoOn = false; }
@@ -2848,6 +2860,7 @@
         if (a.cam) { const c = s.camCena; if (c && typeof c === 'object') c.px += a.vx * dt; continue; }
         if (a.bob) a.o.position.y = Math.abs(Math.sin(M.t * 11)) * 0.02; else if (a.pula) a.o.position.y = a.y0 + Math.abs(Math.sin(M.t * 6 + a.o.position.x)) * 0.12; else { a.o.position.x += a.v * dt; if (a.o.position.x - a.x0 < -a.lim) a.o.position.x += a.lim * 2; if (a.npc) a.npc.x = a.o.position.x + a.dx; }
       }
+      if (M.ev && M.lugar === 'mtCasa') { try { M.ev.casaTick(dt); } catch (e) { /* nada */ } }   // (8.0.57) o bicho adotado anda pela casa
       if (M.gato && M.lugar === 'mtCasa') { try { if (M.casaPar && M.casaPar.grao) M.casaPar.grao.tick(dt); s.namoro._poseGrao(M.gato, dt); } catch (e) { console.warn('[Metrópole] Grão:', e); M.gato = null; } }
       if (M.mar) { M.mar.tick(dt); if (M.lugar === 'mtPesca') M.mar.tickLoja(dt); }
       if (M.lazer && M.lazer.tickBq) { try { M.lazer.tickBq(dt); } catch (e) { if (!M.erroBq) { M.erroBq = true; console.warn('[Metrópole] basquete:', e); } } }   // (8.0.21) o basquete do complexo (cena sobre o mapa)
@@ -2914,6 +2927,7 @@
     try { Fases.carregar('lesaoMetro').then((lm) => { if (lm && lm.criar) { M.les = lm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, hh, SB, sala, pronto, pxl, PISO, K, fechar, sentarEm, emPe, esconderJog, legenda, abrirMapa, desmontarHud, diaCerto, pintarHud, semDe, Fases }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] lesaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lesaoMetro.js:', e); }   // (8.0.28) a lesão e a fisioterapia
     // (8.0.29) as férias (feriasMetro.js): o cartão de quando as férias começam, as viagens com as cutscenes (feriasCenas.js e feriasPontos.js)
     try { Fases.carregar('clubeMetro').then((cm) => { if (cm && cm.criar) M.clube = cm.criar({ api, M, T, t, dd, SB, raiz, cenaSaida, hh }); }, (e) => console.warn('[Metrópole] clubeMetro.js não carregou:', e)); } catch (e) { /* sem o menu do clube */ }   // (8.0.48) o menu do clube (o 2º toque no escudo)
+    try { Fases.carregar('eventosRua').then((em) => { if (em && em.criar) M.ev = em.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, passar, SB, hh, meuVeic, parJunto, fechar, modeloVeiculo, acao }); }, (e) => console.warn('[Metrópole] eventosRua.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os eventos de rua:', e); }   // (8.0.57, pedido do Herick) os eventos de rua (a adoção, a esmola, a carona, o hospital...) e o bicho adotado em casa
     try { Fases.carregar('famaMetro').then((fm) => { if (fm && fm.criar) { M.fama = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, passar, hh, iconeHud }); if (M.hud) { M.fama.hud(M.hud); } } }, (e) => console.warn('[Metrópole] famaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] famaMetro.js:', e); }   // (8.0.46) a fama: o marcador do mapa e as campanhas
     try { Fases.carregar('feriasMetro').then((fm) => { if (fm && fm.criar) { M.fer = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, legenda, abrirMapa, fechar, desmontarHud, diaCerto, pintarHud, parCasa, criarPar, apPar, hh, semDe }); if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] feriasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] feriasMetro.js:', e); }
     try { Fases.carregar('selecaoMetro').then((sm) => { if (sm && sm.criar) { M.sel = sm.criar({ api, M, T, t, dd, mt, card, avisoCard, SB, parCasa, hh, semDe, abrirMapa, fechar, legenda, gravar }); if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] selecaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] selecaoMetro.js:', e); }   // (8.0.33) a seleção (os cartões e a cena da convocação)

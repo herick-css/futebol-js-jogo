@@ -426,10 +426,10 @@
     }
     // ---- uma CENA: Pular funciona (Cena.rodar), a rotina de casa fica parada (M.selCena) e tudo volta no fim, com erro ou sem
     async function cena(fn) {
-      M.selCena = true; let ok = false; limparFalas(); try { const g = CP() && CP().grao; if (g && g.pausar) { const jj = J(); g.pausar(true, jj.x, jj.z, 3.0); } } catch (e) { /* sem gato */ }   // (8.0.53) o Grão para e sai de perto da cena
+      M.selCena = true; let ok = false; limparFalas(); try { const g = CP() && CP().grao; if (g && g.pausar) { const jj = J(); g.pausar(true, jj.x, jj.z, 3.0); } } catch (e) { /* sem gato */ } try { if (M.ev && M.ev.casaPausar) { const jj = J(); M.ev.casaPausar(true, jj.x, jj.z, 3.0); } } catch (e) { /* sem bicho */ }   // (8.0.57) o bicho adotado também   // (8.0.53) o Grão para e sai de perto da cena
       try { if (typeof Cena !== 'undefined' && Cena.rodar) await Cena.rodar(fn); else await fn(); ok = true; }
       catch (e) { console.warn('[Casa] cena:', e); }
-      finally { ANIM.length = 0; limparFX(); leg(''); calar(); try { api.camCena(null); } catch (e) { /* nada */ } M.selCena = false; try { const g = CP() && CP().grao; if (g && g.pausar) g.pausar(false); } catch (e) { /* sem gato */ } }
+      finally { ANIM.length = 0; limparFX(); leg(''); calar(); try { api.camCena(null); } catch (e) { /* nada */ } M.selCena = false; try { const g = CP() && CP().grao; if (g && g.pausar) g.pausar(false); } catch (e) { /* sem gato */ } try { if (M.ev && M.ev.casaPausar) M.ev.casaPausar(false); } catch (e) { /* sem bicho */ } }
       return ok;
     }
 

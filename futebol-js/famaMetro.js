@@ -200,6 +200,7 @@
       const esc = ops[i >= 0 ? i : 2], o = esc.o, seg0 = F.seg();
       if (o[1] === 'din') pagar(esc.v); else if (o[1] === 'cache') { d.fakes = (d.fakes | 0) + esc.v; try { api.somDinheiro(); api.ganhoNaTela(esc.v); } catch (er) { /* sem hud */ } } else if (o[1] === 'hora') { try { passar(Math.min(esc.v, Math.max(0, 22.5 - (d.hora || 0)))); } catch (er) { /* nada */ } }
       const x = o[3] ? F.evento(o[3] * 0.5, 'campanha: ' + ev.id) : 0, seg1 = F.seg(), ds = seg1 - seg0;
+      if (x && Math.random() < 0.5) { try { const sb = C.SB ? C.SB() : null; if (sb && sb.redes) sb.redes({ g: 'decisao', s: '*', tom: x > 0 ? 1 : -1, extra: T(ev.de) }); } catch (er) { /* sem as redes */ } }   // (8.0.57) a decisão também vai para as redes (metade das vezes)
       gravar(); pintar();
       const dsTxt = (ds >= 0 ? '+' : '\u2212') + F.segTxt(Math.abs(ds));
       await avisoCard(x > 0 ? t(TX.rSobe, sinal(x), F.segTxt(), dsTxt) : x < 0 ? t(TX.rCai, sinal(x), F.segTxt(), dsTxt) : t(TX.rIgual, F.segTxt()), T(ev.de));

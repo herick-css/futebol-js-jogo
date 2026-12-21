@@ -72,6 +72,9 @@
      temporada (o time do jogador pode subir e cair). A Copa do Brasil (32 times: os 20 da A e os 12 mais fortes da B) entra no
      calendário; Estadual e Regional passam a misturar as duas séries. Nos jogos entre séries as estrelas da A valem o dobro na tela.
      A classificação (Brasileirão A, Brasileirão B, copas e artilharia) abre antes de cada jogo e no app Carreira do computador.
+   (8.0.57, pedido do Herick) AS REDES (redesSociais.js): redes(c) põe o feed na fila de mensagens depois do jogo (redesDoJogo: 45% e sempre
+     o que deu o que falar), da entrevista polêmica, da falta ao jogo e ao programa de TV; metroApi.redes e metroApi.evSit para os eventos de rua.
+     A entrevista ganhou o contexto da semana (ctx57: faltouUlt, redesTom, pet, evSit) e o efeito de cada resposta (aplicarImprensa: IMP_FX).
    ===================================================================================================================== */
 (() => {
   'use strict';
@@ -2565,6 +2568,7 @@
         else {                                                           // faltou: o técnico não gostou
           const [c0, c1] = mudarConf(-3, 'faltou'); P.manter = false; saidaConta('falta');   // (8.0.46) faltar depois de pedir para sair conta como forçar a saída
           M.filaMsg.push(['faltou', { adv, nos, eles, c0, c1 }]);
+          redes({ g: 'falta', s: 'jogo', tom: -1, adv: nomeT(adv), placar: nos + ' x ' + eles, grande: true });   // (8.0.57) a falta repercute nas redes (sempre)
         }
         (P.hist = P.hist || []).push({ i, comp: v.comp, adv, casa: jn.c === nosso, nos, eles, faltou: !fora, fora: !!fora });
       }
@@ -2604,10 +2608,61 @@
             x.novoClube ? (x.div === 'A' ? T('Clube novo, Brasileirão A! Bora mostrar serviço.') : T('Clube novo, vida nova no Brasileirão B. Bora!'))
               : x.subimos ? Tf('Agora somos Brasileirão A! O seu contrato subiu para {0} fakes por jogo.', x.base) : x.caimos ? T('Agora é Brasileirão B de novo. Vamos voltar mais fortes!') : x.div === 'A' ? T('Mais um ano no Brasileirão A. Bora!') : T('Mais um ano no Brasileirão B: dessa vez é o acesso!'));
         } else if (['empRec', 'empOk', 'empCobra', 'empFim', 'janelaAbre', 'janelaOfertas', 'alcimarCom', 'saidaMsg'].includes(tipo)) await mensagemCarreira(tipo, x);   // (7.4.6)
-        else if (tipo === 'mercado') await mensagemMercado();   // (8.0.54) o mercado da janela: quem saiu, quem chegou e, às vezes, o próprio jogador
+        else if (tipo === 'mercado') await mensagemMercado();
+        else if (tipo === 'redes') await mostrarRedes(x);   // (8.0.57) a repercussão nas redes (redesSociais.js)   // (8.0.54) o mercado da janela: quem saiu, quem chegou e, às vezes, o próprio jogador
         else if (tipo === 'hoje') await api.mensagemCelular(clube().nome, Tf('Hoje tem jogo! {0} contra o {1}, às {2}.', x.comp, nomeT(x.adv), fmt(x.h)), Tf('O ônibus do clube passa no ponto da avenida às {0}. Não se atrase!', fmt(x.h - ANTES_ONIBUS)));
       } catch (e) { console.warn('[Brasileirão B] mensagem:', e); }
       M.lendo = false; M.tMsg = 2.5; gravar();
+    }
+    // ================================================================ (8.0.57, pedido do Herick) A REPERCUSSÃO NAS REDES (redesSociais.js)
+    //   redes(c): entra na fila de mensagens e aparece quando ele estiver livre (como as outras mensagens). Uma por vez: se já tem uma
+    //   esperando, fica a de assunto maior (grande) ou a mais nova. O tom fica guardado em pro.redes ({ v, dia }: cai 20% por dia) e a
+    //   entrevista pergunta das redes quando ele passa de 2 para um lado (imprensa.js: redesCritica / redesViral).
+    //   c = { g: 'jogo' | 'entrevista' | 'falta' | 'decisao' | 'ev', s: o detalhe, tom: 1 | 0 | -1, adv, placar, nota, gols, extra, grande }
+    function redes(c) {
+      try {
+        const P = pro(), d = dados(), t = clube(), R0 = (P.redes = P.redes || { v: 0, dia: d.dia | 0 }), dias = Math.max(0, (d.dia | 0) - (R0.dia | 0));
+        R0.v = Math.round((R0.v * Math.pow(0.8, dias) + (c.tom || 0) * (c.grande ? 2 : 1)) * 10) / 10; R0.dia = d.dia | 0;
+        let seg = 5000; try { if (P.clube) seg = fama.seg(); } catch (e) { /* sem clube */ }
+        const x = Object.assign({ nome: nomeJ(), fem: fem(), clube: t ? t.nome : '', sigla: t ? t.sigla : '', seg }, c);
+        const i = M.filaMsg.findIndex((q) => q[0] === 'redes');
+        if (i >= 0) { if (!M.filaMsg[i][1].grande || x.grande) M.filaMsg[i] = ['redes', x]; } else M.filaMsg.push(['redes', x]);
+        gravar();
+      } catch (e) { console.warn('[Brasileirão] redes:', e); }
+    }
+    async function mostrarRedes(x) {
+      let R = null; try { R = await Fases.carregar('redesSociais'); } catch (e) { console.warn('[Brasileirão] redesSociais.js não veio:', e); return; }
+      if (!R || !R.feed) return;
+      { const mo = S().metro && S().metro._M; if (document.querySelector('#mtCard, #rsFeed') || (mo && (mo.ocupado || mo.evAgora))) { M.filaMsg.push(['redes', x]); return; } }   // um cartão abriu, a viagem ou um evento da cidade grande está rodando: o feed espera a vez (com o mapa parado)
+      const s = S(), m0 = s.modo; let ctl = null; try { ctl = api.UI && api.UI() ? api.UI().ctl : null; } catch (e) { ctl = null; }
+      const h0 = ctl ? ctl.hidden : null; s.modo = 'cena'; if (ctl) ctl.hidden = true;   // (o direcional some enquanto o feed está na tela e volta como estava)
+      let segTxt = ''; try { if (pro().clube) segTxt = fama.segTxt(); } catch (e) { segTxt = ''; }
+      try { await R.feed(x, { T, segTxt, som: () => { try { api.som(); } catch (e) { /* sem som */ } } }); }
+      finally { const q = S(); if (q && q.modo === 'cena') q.modo = m0; if (ctl) ctl.hidden = h0; }
+    }
+    // o jogo nas redes: 45% dos jogos, mas sempre o que deu o que falar (hat-trick, golaço, expulsão, nota muito alta ou muito baixa, clássico,
+    //   final, decisão). A entrevista polêmica de depois do jogo (estiloEnt) toma o lugar do jogo: o assunto passa a ser a fala.
+    function redesDoJogo(res, st, cx, estiloEnt) {
+      if (!res || res.semJogo) return;
+      const gols = res.gols | 0, nota = Math.round((+res.nota || 0) * 10) / 10, tipos = (st && st.golTipos) || [], adv = res.adv ? nomeT(res.adv) : '';
+      const plc = res.nos + ' x ' + res.eles, base = { adv, placar: plc, nota: nota.toFixed(1), gols };
+      if (estiloEnt === 'problematico' || estiloEnt === 'bocal') { redes(Object.assign(base, { g: 'entrevista', s: estiloEnt, tom: -1, grande: estiloEnt === 'bocal' })); return; }
+      const golaco = gols > 0 && tipos.some((g) => ['bicicleta', 'voleio', 'longe', 'cavadinha', 'calcanhar'].includes(g));
+      let sub = null, tom = 0, grande = false;
+      if (res.expulso) { sub = 'expulso'; tom = -1; grande = true; }
+      else if (gols >= 3) { sub = 'hat'; tom = 1; grande = true; }
+      else if (golaco) { sub = 'golaco'; tom = 1; grande = true; }
+      else if ((res.min | 0) === 0 && res.min != null) { sub = 'banco'; tom = -1; }
+      else if (nota >= 8.5) { sub = 'nota'; tom = 1; grande = true; }
+      else if (nota > 0 && nota <= 5) { sub = 'notaBaixa'; tom = -1; grande = true; }
+      else if (gols > 0) { sub = 'gol'; tom = 1; }
+      else if ((res.ass | 0) > 0) { sub = 'assist'; tom = 1; base.gols = res.ass | 0; }
+      else if (res.venceu) { sub = nota >= 7.5 ? 'nota' : 'vitoria'; tom = 1; }
+      else if (res.empate) { sub = 'empate'; tom = 0; }
+      else { sub = nota < 6 ? 'notaBaixa' : (((st && st.chutes) | 0) >= 3 ? 'semGol' : 'derrota'); tom = -1; }
+      const forte = grande || !!(cx && (cx.classico || cx.final || cx.decisao));
+      if (!forte && Math.random() >= 0.45) { if (estiloEnt && Math.random() < 0.25) redes(Object.assign(base, { g: 'entrevista', s: estiloEnt, tom: 1 })); return; }
+      redes(Object.assign(base, { g: 'jogo', s: sub, tom, grande: forte }));
     }
     function avisarJogoDeHoje() {
       const d = dados(), P = pro(), pv = proximaVaga(); if (!pv || pv.v.dia !== d.dia || d.hora < 6.5) return;
@@ -3089,6 +3144,12 @@
     // (8.0.10) A SÉRIE A: as primeiras vezes. Jogou na A antes? (os jogos novos guardam dv, a divisão; os de saves antigos, sem dv,
     //   contam se foram de liga contra um time que está na A agora). As marcas P.aEstreia / P.aTemp1 / P.aGol1 ficam no registrarJogo.
     function jogouNaA(P, T0, f) { const A = (T0.times && T0.times.A) || []; return (P.hist || []).some((h) => h.comp === 'liga' && !h.faltou && (h.min == null || h.min > 0) && (h.dv ? h.dv === 'A' : A.includes(h.adv)) && (!f || f(h))); }   // só jogo de liga em que ele entrou   // só jogo de liga (a copa não é Série A)
+    // (8.0.57) o que a semana dele deu para perguntar: faltou ao último jogo, o tom das redes, o bicho novo de casa, o evento de rua (10 dias)
+    function ctx57(P, d, H) {
+      const ult = H.length ? H[H.length - 1] : null, R0 = P.redes, dia = d.dia | 0, Rv = R0 && dia - (R0.dia | 0) <= 7 ? R0.v : 0;
+      const b = d.metro && d.metro.bicho, ev = P.evSit && dia - (P.evSit.dia | 0) <= 10 ? P.evSit : null;
+      return { faltouUlt: !!(ult && ult.faltou), redesTom: Rv <= -2 ? -1 : Rv >= 2 ? 1 : 0, pet: b && b.nome ? { nome: b.nome, novo: dia - (b.desde | 0) <= 14 } : null, evSit: ev ? { id: ev.id, x: ev.x || '' } : null };
+    }
     function ctxImprensa(pv, jn, quando, res) {
       const P = pro(), d = dados(), T0 = garantirLiga(temp()), t = clube(), tm = timeMotor(t), v = pv.v, I = imp();
       const iv = infoVaga(T0, v, jn), adv = iv.adv, tA = TIME_DE[adv];
@@ -3111,7 +3172,7 @@
         estreia: !H.length, forca: dif >= 2 ? 'forte' : dif <= -2 ? 'fraco' : null, parceiro: par,
         polemica: I.polemica ? { sit: I.polemica.sit, i: I.polemica.i, v: I.polemica.v } : null, vistosRep: I.vistos.slice(),
         tecnico: { nome: t.tecnico, ap: apTecnico(t), fem: /^(Dona|Doña|Ms\.|Madame|Frau|Signora) /.test(t.tecnico) }, conf: P.conf == null ? CONF0 : P.conf,
-        res: res || null, onibus: () => modeloOnibus(t), ...ctxSerieA(P, T0, iv, pv, H) };
+        res: res || null, onibus: () => modeloOnibus(t), ...ctxSerieA(P, T0, iv, pv, H), ...ctx57(P, d, H) };
     }
     // (8.0.10) o que só existe na Série A: a estreia, o G6, a artilharia, a seleção, a Europa, o primeiro gol e a primeira temporada
     function ctxSerieA(P, T0, iv, pv, H) {
@@ -3125,8 +3186,12 @@
     async function cenaImprensa(ctx) {
       let mod = null; try { mod = await Fases.carregar('imprensa'); } catch (e) { console.warn('[Brasileirão B] imprensa.js não veio:', e); return null; }
       if (!mod || !mod.cena || !api.entrarLugarExtra) return null;
+      IMP_FX = mod.fxSit || null;                                         // (8.0.57) o efeito de cada resposta (aplicarImprensa)
       return mod.cena(Object.assign({}, api, { T: (k) => T(k), Dialogo, Escolha }), ctx);
     }
+    let IMP_FX = null;
+    // (8.0.57) a resposta mais atravessada da entrevista (o que as redes vão comentar)
+    function piorEstilo(r) { const L = ((r && r.respostas) || []).map((x) => x.estilo).filter(Boolean); for (const e of ['bocal', 'problematico', 'humilde', 'tranquilo']) if (L.includes(e)) return e; return null; }
     // os efeitos (resultado: 'v' | 'e' | 'd' | null = ainda não jogou: vira aposta)
     function aplicarImprensa(r, ctx, resultado, coletiva) {
       if (!r) return;
@@ -3139,10 +3204,24 @@
         if (resultado) { const b = bonusEntrevista(x.estilo, resultado, coletiva, popularidade.escala(P.clube)); if (b) popularidade.somar(P.clube, b, (coletiva ? 'coletiva' : 'entrevista') + ' (' + x.estilo + ')'); }
         else (I.aposta = I.aposta || []).push(x.estilo);
       }
+      try {                                                              // (8.0.57) o efeito da RESPOSTA na situação (imprensa.js: fx), além do do estilo
+        for (const x of r.respostas || []) {
+          if (!x.estilo || !x.sit) continue;
+          const F = IMP_FX ? IMP_FX(x.sit, x.i) : null;
+          if (F) { if (F[0]) { const pts = Math.round(F[0] * popularidade.escala(P.clube) * 100) / 100; popularidade.somar(P.clube, pts, 'entrevista: ' + x.sit); } if (F[1] && F[2]) { try { Espectros.mover(F[1], F[2], 'entrevista: ' + x.sit); } catch (e) { /* nada */ } } }
+          if (/^ev_/.test(x.sit) && P.evSit && P.evSit.id === x.sit) P.evSit = null;   // o evento de rua já foi perguntado
+          if ((x.sit === 'redesCritica' || x.sit === 'redesViral') && P.redes) P.redes.v = 0;   // o assunto das redes foi respondido
+        }
+      } catch (e) { console.warn('[Brasileirão] efeito da resposta:', e); }
       const resp = (r.respostas || []).filter((x) => x.estilo), pol = resp.filter((x) => (x.estilo === 'problematico' || x.estilo === 'bocal') && x.sit !== 'polemica' && x.sit !== '__tec').pop();
       if (resp.some((x) => x.sit === 'polemica')) I.polemica = null;
       if (pol) I.polemica = { sit: pol.sit, i: pol.i, v: pol.v, dia: dados().dia | 0 };
       for (const id of [r.rep].concat(r.reps || [])) if (id) { I.vistos.push(id); if (I.vistos.length > 12) I.vistos.shift(); }
+      if (ctx && ctx.quando !== 'depois') {                              // (8.0.57) a entrevista de antes do jogo, a coletiva, a TV: a fala polêmica vai para as redes (70%); a boa, às vezes (20%)
+        const e = piorEstilo(r), adv = ctx.adv && ctx.adv.nome ? ctx.adv.nome : '';
+        if ((e === 'bocal' || e === 'problematico') && Math.random() < 0.7) redes({ g: 'entrevista', s: e, tom: -1, adv, grande: e === 'bocal' });
+        else if ((e === 'humilde' || e === 'tranquilo') && Math.random() < 0.2) redes({ g: 'entrevista', s: e, tom: 1, adv });
+      }
       I.n = (I.n | 0) + 1; I.log.push({ dia: dados().dia | 0, quando: ctx.quando, cen: r.cenario, pedido: r.pedido, rep: r.rep || (r.reps || []).join(','), sits: resp.map((x) => x.sit + ':' + x.estilo) });
       if (I.log.length > 40) I.log.shift();
       gravar();
@@ -3340,13 +3419,15 @@
         if (ganchoVestiario && !copaGanha) { try { await ganchoVestiario(res); } catch (e) { console.warn('[Brasileirão] vestiário antes da imprensa:', e); } try { await api.preto(true, 10); } catch (e) { /* nada */ } }
         if (copaGanha) await coletivaImprensa({ copa: copaGanha });
         else {
-          const cx = ctxImprensa(pv, jn, 'depois', { nos: res.nos, eles: res.eles, venceu: res.venceu, empate: res.empate, gols: res.gols, nota: res.nota, expulso: res.expulso,
+          const cx = ctxImprensa(pv, jn, 'depois', { nos: res.nos, eles: res.eles, venceu: res.venceu, empate: res.empate, gols: res.gols, nota: res.nota, expulso: res.expulso, ass: res.ass | 0,
             chutes: ((r.estatisticas || {}).chutes) | 0, golTipos: ((r.estatisticas || {}).golTipos || []).slice() });
-          aplicarImprensa(await cenaImprensa(cx), cx, res.venceu ? 'v' : res.empate ? 'e' : 'd', false);
+          const rEnt = await cenaImprensa(cx); aplicarImprensa(rEnt, cx, res.venceu ? 'v' : res.empate ? 'e' : 'd', false);
+          res.estiloEnt = piorEstilo(rEnt);                                // (8.0.57) a entrevista polêmica vira o assunto das redes
           res.c1 = P.conf;                                                 // a tela do pós-jogo já mostra a confiança com a entrevista
         }
       } catch (e) { console.warn('[Brasileirão B] imprensa (depois):', e); }
       try { tvGatilho(pv, res, r); } catch (e) { console.warn('[Brasileirão] TV (gatilho):', e); }   // (8.0.11) o jogo deu o que falar: uma produção quer o jogador no programa
+      try { if (r) redesDoJogo(res, r.estatisticas || {}, ctxImprensa(pv, jn, 'depois', null), res.estiloEnt); } catch (e) { console.warn('[Brasileirão] redes do jogo:', e); }   // (8.0.57) o jogo nas redes
       await telaPosJogo(res);
       try {                                                              // (8.0.17) a conversa com o técnico: o número favorito (80 de confiança) ou a faixa de capitão (100 e uma temporada)
         const cf = P.conf == null ? CONF0 : P.conf; numJ();
@@ -4497,6 +4578,7 @@
       tv.marcado = null; tv.ult = dados().dia | 0;
       try { popularidade.somar(pro().clube, -Math.round(0.8 * popularidade.escala(pro().clube) * 100) / 100, 'faltou ao programa de TV'); } catch (e) { /* nada */ }
       tv.log.push({ dia: dados().dia | 0, tipo: mk.tipo, emi: mk.emi, motivo: mk.motivo, foi: false }); if (tv.log.length > 20) tv.log.shift(); gravar();
+      if (Math.random() < 0.6) Fases.carregar('imprensa').then((imp) => { const E = (imp.EMISSORAS || []).find((e) => e.id === mk.emi); const prog = E ? (((imp.PROGRAMAS || {})[E.id] || {}).nome || E.nome) : ''; if (prog) redes({ g: 'falta', s: 'tv', tom: -1, extra: prog, grande: true }); }, () => {});   // (8.0.57) faltar ao programa também vira assunto (60%): o nome do programa vem do imprensa.js
     }
     const tvApi = {
       estado: () => { const tv = tvDe(), d = dados().dia | 0; if (tv.pend && (d - (tv.pend.dia | 0) > 5 || pro().etapa === 'fimTemporada')) { tv.pend = null; gravar(); } return { pend: tv.pend, marcado: tv.marcado }; },   // (o convite que não chegou em 5 dias expira)
@@ -4511,7 +4593,7 @@
     function infoMetro() {
       const P = pro(), T0 = temp(), ok = contratado(), t = ok ? clube() : null, pv = ok ? proximaVaga() : null;
       let jogo = null;
-      if (pv) { const jn = jogoNosso(T0, pv.v), adv = jn.c === P.clube ? jn.f : jn.c; jogo = { dia: pv.v.dia, h: pv.v.h, adv: nomeT(adv), casa: jn.c === P.clube, comp: nomeComp(T0, pv.v), fora: foraDoJogo() };
+      if (pv) { const jn = jogoNosso(T0, pv.v), adv = jn.c === P.clube ? jn.f : jn.c; jogo = { dia: pv.v.dia, h: pv.v.h, adv: nomeT(adv), advUni: TIME_DE[adv] && TIME_DE[adv].uni ? TIME_DE[adv].uni.slice(0, 2) : null, casa: jn.c === P.clube, comp: nomeComp(T0, pv.v), fora: foraDoJogo() };   // (8.0.57) advUni: as cores do adversário (os torcedores rivais do eventosRua.js)
         if (!jogo.casa) { const ca = cidadeDoClube(P.clube), cb = cidadeDoClube(jn.c); jogo.cidade = cb; jogo.viaja = true; jogo.voo = vooEntre(P.clube, jn.c); jogo.mesmaCidade = !!cb && cb === ca; } }   // (8.0.46) todo jogo fora sai do CT com a delegação (metropole.js); voo = outro estado ou país (senão é só o ônibus)
       const Hm = ok ? (P.hist || []).filter((h) => (!h.cl || h.cl === P.clube) && !h.faltou) : [], um = Hm[Hm.length - 1];
       return { contratado: ok, etapa: P.etapa, div: ok ? T0.divNosso : null, k: P.clube || null, time: t, lugar: P.clube ? lugarDe(P.clube) : null, jogo, conf: P.conf == null ? CONF0 : P.conf, idade: P.idade || 18, n: T0 ? T0.n : 0,
@@ -4571,7 +4653,7 @@
       P.nivelAviso = div === 'B' ? 'B' : null; P.idade = P.idade || 18; if (div === 'B') reequilibrar(d); else { d.metro = d.metro || {}; d.metro.avisarNivel = true; d.metro.nivelA = false; }
       gravar(); return k;
     }
-    const metroApi = { fama, saida: saidaApi, apresentacaoPendente: () => apresentacaoAgora(), apresentacao: () => apresentacaoClube(),   // (8.0.25)
+    const metroApi = { fama, saida: saidaApi, redes, evSit: (id, x) => { const P = pro(); P.evSit = { id, x: x || '', dia: dados().dia | 0 }; gravar(); },   // (8.0.57) as redes e a pergunta do evento de rua (eventosRua.js) apresentacaoPendente: () => apresentacaoAgora(), apresentacao: () => apresentacaoClube(),   // (8.0.25)
       // (8.0.28) o que o lesaoMetro.js usa: a confiança (a exigência da fisioterapia), fechar os jogos que já passaram (o relatório da semana),
       //   limpar a lesão do motor (o histórico de partidas: a carreira passa a contar em dias) e o nome do clube
       lesaoApi: { conf: (n, mot) => (contratado() ? mudarConf(n, mot) : null), fecharVagas: () => { try { fecharVagas(); } catch (e) { console.warn('[Brasileirão] fechar vagas:', e); } },
