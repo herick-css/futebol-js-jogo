@@ -27,7 +27,7 @@
    - (8.0.39, pedido do Herick) O PULO PARA O DIA DO JOGO NA CIDADEZINHA (dados.puloB: info e fazer, usados pela cama do fase2.js; o
      que salva: pro.puloB = a conversa com o Herick já aconteceu). Ver "O PULO PARA O DIA DO JOGO NA CIDADEZINHA" no fim do arquivo.
    - (8.1.4, pedidos do Herick) O INTERVALO NO VESTIÁRIO: vestiarioIntervalo() roda o intervalo.js (28 cenários com efeito no 2º tempo) e
-     cobrarIntervalo() acerta depois do jogo (a promessa, o bicho, a confiança e a vaga nova). A POSIÇÃO NA FORMAÇÃO: posicaoApi (o painel
+     cobrarIntervalo() acerta depois do jogo (a promessa, o bicho, a confiança e a vaga nova); (8.1.6) cobrarPenaltis() faz o mesmo com a disputa. A POSIÇÃO NA FORMAÇÃO: posicaoApi (o painel
      GERENCIAR TIME) e tickPosicao() (o técnico responde no dia seguinte; pro.posPed, pro.posResp, pro.lugar; posicaoTime.js).
    - (8.0.32, pedidos do Herick) A PARTIDA DO DIA: a abertura do livre.js no modo história (aberturaHistoria: o estádio, o vestiário
      com você, a torcida, a entrada, o hino e o extra, SEM o ônibus: você já chegou sozinho); a dificuldade pelas estrelas dos dois
@@ -1565,11 +1565,10 @@
   //   desde, ateN, volta } } } (o mercado da janela, mais abaixo: mercadoDaJanela). O movElenco é ligado pelo criar (que conhece o save).
   //   Quem chega ocupa o lugar de quem saiu (mesma posição, titular ou reserva), com o nível do setor do clube mais o off dele.
   let movElenco = () => null;
-  const visual = (j) => (typeof vestirVisual === 'function' ? vestirVisual(j) : j);   // (8.1.5) o cabelo, as tatuagens, os acessórios e as comemorações de cada um já no elenco (jogo.js: visualDoJogador)
   function jogadorMov(t, b, o) {
     const alvo = clampN(setorDe(t, b.pos) + o.off, 3, 10), ap = typeof gerarAparencia === 'function' ? gerarAparencia(o.sem, 'M') : {};
     const j = Object.assign({ nome: o.nome, genero: 'M', semente: o.sem, pos: b.pos, titular: b.titular, _off: o.off, hab: gerarHab(alvo, b.pos, o.sem), novo: o.tipo || 'compra' }, ap);
-    j.media = r1(mediaPos(j.hab, b.pos)); return visual(j);
+    j.media = r1(mediaPos(j.hab, b.pos)); return j;
   }
   function aplicarMov(t, E) {                       // troca os donos dos lugares pelo que está no save (e devolve o da base quando o empréstimo acaba)
     const MV = movElenco(t.k), S = (MV && MV.s) || {}; E._base = E._base || {};
@@ -1582,7 +1581,7 @@
   }
   function elencoB(t) {
     const chave = JSON.stringify(t.setores), E0 = ELENCOS[t.k], MV = movElenco(t.k), cm = MV ? MV.v | 0 : 0;   // (8.0.54) cm: muda a cada janela com troca no elenco deste clube
-    if (E0 && E0._chave === chave && (E0._cm | 0) === cm) { for (const j of E0) visual(j); return E0; }   // (8.1.5) a loja carregou depois: o visual é refeito
+    if (E0 && E0._chave === chave && (E0._cm | 0) === cm) return E0;
     if (E0) {                                       // (7.3.0) o nível do time mudou (subiu, caiu...): os MESMOS jogadores, com as habilidades novas
       if ((E0._cm | 0) !== cm) aplicarMov(t, E0);   // (8.0.54) teve janela: os donos novos dos lugares
       if (E0._chave !== chave) { for (const j of E0.concat(Object.values(E0._base || {}))) { j.hab = gerarHab(clampN(setorDe(t, j.pos) + j._off, 3, 10), j.pos, j.semente); j.media = r1(mediaPos(j.hab, j.pos)); } }
@@ -1595,7 +1594,7 @@
       const nome = nomeNovo(r, t.pais), sem = semDe('sb|' + t.k + '|' + nome);
       const ap = typeof gerarAparencia === 'function' ? gerarAparencia(sem, 'M') : {};
       const j = Object.assign({ nome, genero: 'M', semente: sem, pos, titular, _off: off, hab: gerarHab(alvo, pos, sem) }, ap);
-      j.media = r1(mediaPos(j.hab, pos)); out.push(visual(j));
+      j.media = r1(mediaPos(j.hab, pos)); out.push(j);
     });
     out._chave = chave; if (cm) aplicarMov(t, out);   // (8.0.54) as transferências que já aconteceram (save carregado)
     return (ELENCOS[t.k] = out);
@@ -1635,7 +1634,7 @@
       const r = rndDe(semDe('sb-pq|' + t.k));
       elenco = (ELENCOS[t.k] = ELENCOS[t.k] || papeis11(t.formacao).concat(['GK', 'DEF', 'MID', 'FWD', 'MID']).map((pos, i) => {
         const nome = nomeNovo(r), sem = semDe('sbpq|' + t.k + '|' + nome), alvo = clampN(fz.media + (r() - 0.5) * 0.8 - (i < 11 ? 0 : 0.5), 3, 9);
-        return visual(Object.assign({ nome, genero: 'M', semente: sem, pos, titular: i < 11, hab: gerarHab(alvo, pos, sem) }, typeof gerarAparencia === 'function' ? gerarAparencia(sem, 'M') : {}));
+        return Object.assign({ nome, genero: 'M', semente: sem, pos, titular: i < 11, hab: gerarHab(alvo, pos, sem) }, typeof gerarAparencia === 'function' ? gerarAparencia(sem, 'M') : {});
       }));
     } else elenco = elencoB(t);
     elenco = elenco.map((j) => Object.assign({}, j));
@@ -1662,7 +1661,7 @@
     if (voce) { const i = lista.indexOf(voce); if (i > 0 && i < 7) lista.splice(i, 1); }
     const elenco = lista.map((pos, i) => {
       const nome = nomeNovo(r), sem = semDe('pen|' + lado + '|' + nome), alvo = 5.2 + r() * 1.4;
-      return visual(Object.assign({ nome, genero: 'M', semente: sem, pos, titular: i < 7, hab: gerarHab(alvo, pos, sem) }, typeof gerarAparencia === 'function' ? gerarAparencia(sem, 'M') : {}));
+      return Object.assign({ nome, genero: 'M', semente: sem, pos, titular: i < 7, hab: gerarHab(alvo, pos, sem) }, typeof gerarAparencia === 'function' ? gerarAparencia(sem, 'M') : {});
     });
     return { id: 'peneira' + (lado + 1), nome: lado ? T('Time 2') : T('Time 1'), sigla: lado ? 'T2' : 'T1', forca: 58, popularidade: 0.1, formacao: lado ? '4-3-3' : '4-4-2', tatica: 'tikitaka',
       uniforme: lado ? CINZA : BRANCO, uniforme2: lado ? CINZA : BRANCO, emblema: { vazio: true }, tecnicoFixo: true,
@@ -3428,6 +3427,12 @@
       if (F.txt.length) M.filaMsg.push(['intMsg', { txt: F.txt.join(' '), pe: c0 !== c1 ? IV.linhaConf(Math.round(c0), Math.round(c1)) : '' }]);
       gravar();
     }
+    // (8.1.6, pedido do Herick) DEPOIS DE UMA DISPUTA DE PÊNALTIS: o técnico lembra do que você pediu na conversa (penaltis.js, fechar): pediu e fez
+    // rende confiança (mais ainda na decisiva), errou custa pouco, não quis bater custa mais. A mensagem chega como a do intervalo.
+    async function cobrarPenaltis(r) {
+      if (!r || !r.disputa) return; const PN = await Fases.carregar('penaltis'), IV = await Fases.carregar('intervalo'), F = PN && PN.fechar ? PN.fechar(r.disputa) : null; if (!F) return;
+      const [c0, c1] = F.conf ? mudarConf(F.conf, 'penaltis') : [0, 0]; M.filaMsg.push(['intMsg', { txt: F.txt, pe: c0 !== c1 ? IV.linhaConf(Math.round(c0), Math.round(c1)) : '' }]); gravar();
+    }
     async function partidaDoDia(pv) {
       const v = pv.v, T0 = temp(), jn = jogoNosso(T0, v), P = pro(), d = dados(), nosso = P.clube, adv = jn.c === nosso ? jn.f : jn.c;
       try { Fases.carregar('livre').then((LV) => LV && LV._t && LV._t.prepararLeve && LV._t.prepararLeve()).catch(() => {}); } catch (e) { /* nada */ }   // (8.0.32) o livre.js (encarada, uniformes, abertura) baixa enquanto ele chega ao estádio
@@ -3510,6 +3515,7 @@
       limparHudPartida();
       const res = registrarJogo(pv, jn, esc, sim, r);
       try { await cobrarIntervalo(r); } catch (e) { console.warn('[Brasileirão B] intervalo:', e); }   // (8.1.4)
+      try { await cobrarPenaltis(r); } catch (e) { console.warn('[Brasileirão B] pênaltis:', e); }   // (8.1.6)
       let copaGanha = null;
       if (r) {                                                           // título decidido neste jogo: a festa no gramado antes da tela do pós-jogo
         const T1 = temp(), C = v.comp !== 'liga' ? T1.copas[v.comp] : null; M.jogoFesta = { v, jn: { c: jn.c, f: jn.f } };   // (8.1.4) o que a festa guardada precisa para rodar depois

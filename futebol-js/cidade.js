@@ -1208,6 +1208,7 @@
     "SOM": ["SOUND", "SONIDO", "AUDIO", "SON"],
     "GRÁFICOS": ["GRAPHICS", "GRÁFICOS", "GRAFICA", "GRAPHISMES"],
     "CÂMERA": ["CAMERA", "CÁMARA", "TELECAMERA", "CAMÉRA"],
+    "QUALIDADE E DISTÂNCIA": ["QUALITY AND DISTANCE", "CALIDAD Y DISTANCIA", "QUALITÀ E DISTANZA", "QUALITÉ ET DISTANCE"],
     "Gráficos padrão": ["Default graphics", "Gráficos por defecto", "Grafica predefinita", "Graphismes par défaut"],
     "Câmera padrão": ["Default camera", "Cámara por defecto", "Telecamera predefinita", "Caméra par défaut"],
     "Qualidade gráfica": ["Graphics quality", "Calidad gráfica", "Qualità grafica", "Qualité graphique"],
@@ -9316,9 +9317,11 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     const corpo = UI.cfg.querySelector('.cdCfgCorpo'), lin = (g) => CFG_LINHAS.filter((L) => L[0] === g).map(([, k, nome, dica, mn, mx, pa, , esc]) =>
       '<label class="cdCfgLin" data-k="' + k + '" data-esc="' + esc + '"><span>' + T(nome) + '</span><output></output><input type="range" min="' + mn + '" max="' + mx + '" step="' + pa + '">' + (dica ? '<small>' + T(dica) + '</small>' : '') + '</label>').join('');
     let somH = ''; try { somH = typeof cfgSomHTML === 'function' ? cfgSomHTML() : ''; } catch (e) { somH = ''; }
-    corpo.innerHTML = (somH ? '<details open><summary>' + T('SOM') + '</summary>' + somH + '</details>' : '') +
-      '<details open><summary>' + T('GRÁFICOS') + '</summary>' + lin('graf') + '<div class="cdBtns"><button type="button" class="pxBtn" data-pad="graf">' + T('Gráficos padrão') + '</button></div></details>' +
+    let grafH = ''; try { grafH = typeof cfgGraficosHTML === 'function' ? cfgGraficosHTML() : ''; } catch (e) { grafH = ''; }   // (8.1.5) os três modos, na primeira opção
+    corpo.innerHTML = (grafH ? '<details data-sec="graficos"><summary>' + cfgGraficosTitulo() + '</summary>' + grafH + '</details>' : '') + (somH ? '<details open><summary>' + T('SOM') + '</summary>' + somH + '</details>' : '') +
+      '<details open><summary>' + T('QUALIDADE E DISTÂNCIA') + '</summary>' + lin('graf') + '<div class="cdBtns"><button type="button" class="pxBtn" data-pad="graf">' + T('Gráficos padrão') + '</button></div></details>' +
       '<details open><summary>' + T('CÂMERA') + '</summary>' + lin('cam') + '<div class="cdBtns"><button type="button" class="pxBtn" data-pad="cam">' + T('Câmera padrão') + '</button></div></details>';
+    if (grafH) cfgGraficosLigar(corpo.querySelector('[data-sec="graficos"]'));
     try { if (somH && typeof cfgSomLigar === 'function') cfgSomLigar(corpo); } catch (e) { console.warn('[Cidade] som nas configurações:', e); }
     const pinta = () => corpo.querySelectorAll('.cdCfgLin[data-k]').forEach((l) => {
       const k = l.dataset.k, esc = Number(l.dataset.esc), L = CFG_LINHAS.find((q) => q[1] === k), v = Math.round(grafCidade(k) * esc);
@@ -9575,7 +9578,11 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     },
   };
   // o tempo para os outros arquivos (metropole.js, serieb.js, imprensa.js, mudanca.js): window.TempoCidade
+  const lugar_ = { lugar: '', lamp: 0, nuv: 0, chuva: 0, lampadas: null, ox: 0, oz: 0 };   // ox, oz: onde o grupo da cidade fica no mundo (os postes são contados a partir dele)
   window.TempoCidade = {
+    // (8.1.5) onde ele está e a luz de agora, para os modos de gráficos (graficos.js); null = a cidade não está na tela (partida, menu)
+    lugar: () => { if (!S || !S.ativo || S.naPartida || !S.grupo || !S.grupo.visible) return null; const v = S.dentro && typeof S.dentro.ceuVivo === 'function' ? S.dentro.ceuVivo() : null, C = S.clima || {};
+      const o = lugar_; o.lugar = v != null ? 'mapa' : S.dentro ? 'dentro' : 'rua'; o.lamp = S.dentro && v == null ? 0 : LUZ.lamp; o.nuv = C.nuv || 0; o.chuva = C.chuva || 0; o.lampadas = S.lampadas; o.ox = S.grupo.position.x; o.oz = S.grupo.position.z; return o; },
     chuva: () => (S && S.clima ? S.clima.chuva : 0),                      // 0 a 1: o quanto chove AGORA na cidade onde ele está
     chovendo: () => !!(S && S.clima && (S.clima.estado === 'chuva' || S.clima.chuva > 0.35)),
     cena(o) { if (S) S.climaCena = o ? { k: Math.max(0, Math.min(1, o.k || 0)), som: Math.max(0, Math.min(1, o.som == null ? (o.k || 0) : o.som)) } : null; },   // o tempo de um cenário (null = o comportamento normal do lugar)

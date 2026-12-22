@@ -249,7 +249,7 @@
     const S = { g, jogs, atores: [], luz: 1, P, U, tecN: (P.tecnicos[0] && P.tecnicos[0].nome) || '', Y: op.Y };
     const entra = (m, x, z, ang, o) => { if (m.etiqueta) m.etiqueta.visible = false; ATLETAS.delete(m); if (m.raiz.parent) m.raiz.parent.remove(m.raiz); g.add(m.raiz); bon.push(m); const a = ator(m, x, z, ang, o); S.atores.push(a); return a; };
     S.jogador = (i, x, z, ang, o) => {                                   // o boneco do jogador i (o de campo: a mesma cara, o mesmo número, a faixa de capitão)
-      const J = jogs[i % jogs.length], d = J.voce ? Object.assign({ pele: '#946042', cabelo: '#1C140F' }, P.usuario.aparencia || {}, { capitao: !!P.usuario.capitao }) : J.p.dados, m = bonecoDoBanco(P, 0, d, J.role, J.num, J.voce, !!op.antes);   // (8.1.5) antes do jogo, com brinco, colar, óculos...; no intervalo eles já tiraram para jogar
+      const J = jogs[i % jogs.length], d = J.voce ? Object.assign({ pele: '#946042', cabelo: '#1C140F' }, P.usuario.aparencia || {}, { capitao: !!P.usuario.capitao }) : J.p.dados, m = bonecoDoBanco(P, 0, d, J.role, J.num, J.voce);
       const a = entra(m, x, z, ang, o); a.J = J; a.nome = J.nome; a.i = i; return a;
     };
     S.sentado = (i, lug, o) => { const q = LUG[lug]; return S.jogador(i, q[0], q[1], q[2], o); };
@@ -350,7 +350,7 @@
 
   // v: 0 a 9 (as cenas acima). Devolve { g, dur, leg, som, quadro(t) (os bonecos e a câmera no instante t), fechar }
   function entrada(v, op) {
-    const S = palco(Object.assign({}, op, { antes: true })), C = CENAS[((v % CENAS.length) + CENAS.length) % CENAS.length](S);
+    const S = palco(op), C = CENAS[((v % CENAS.length) + CENAS.length) % CENAS.length](S);
     if (C.bate) C.bate.forEach(comBatida);
     return { g: S.g, S, dur: C.dur, leg: C.leg, som: C.som == null ? 0.09 : C.som, quadro: (tt) => { if (C.quadro) C.quadro(tt); S.quadro(tt); C.cam(tt); }, fechar: S.fechar };
   }
