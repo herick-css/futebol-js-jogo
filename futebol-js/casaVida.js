@@ -370,7 +370,7 @@
     }
     function tarja(A) {                                                    // o quadrado pixelado na frente (Sprite: sempre virado para a câmera, por cima de tudo)
       if (!A || !A.m || !A.m.corpo) return; const pele = (A.opt && A.opt.pele) || '#e3b592', ts = [texMosaico(pele), texMosaico(pele), texMosaico(pele)];
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ts[0], depthTest: false, depthWrite: false })); const fe = A === J() ? fem() : !(par() && (par().id === 'cadu' || par().id === 'joao')); if (fe) { sp.scale.set(0.5, 0.9, 1); sp.position.set(0, 0.82, 0.05); } else { sp.scale.set(0.5, 0.5, 1); sp.position.set(0, 0.62, 0.05); }   // (ela: do peito ao quadril; ele: só o quadril) sp.renderOrder = 30; A.m.corpo.add(sp); TJ.L.push({ sp, ts });
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ts[0], depthTest: false, depthWrite: false })); const fe = A === J() ? fem() : !(par() && (par().id === 'cadu' || par().id === 'joao')); if (fe) { sp.scale.set(0.5, 0.9, 1); sp.position.set(0, 0.82, 0.05); } else { sp.scale.set(0.5, 0.5, 1); sp.position.set(0, 0.62, 0.05); } sp.renderOrder = 30; A.m.corpo.add(sp); TJ.L.push({ sp, ts });   // (ela: do peito ao quadril; ele: só o quadril)   (8.1.4: este comando estava dentro do comentário)
     }
     function tirarTarjas() { for (const q of TJ.L) { if (q.sp.parent) q.sp.parent.remove(q.sp); q.sp.material.dispose(); for (const t of q.ts) t.dispose(); } TJ.L = []; }
     function tickTarjas(dt) { if (!TJ.L.length) return; TJ.k += dt; if (TJ.k < 0.11) return; TJ.k = 0; for (const q of TJ.L) { q.sp.material.map = q.ts[Math.floor(Math.random() * q.ts.length)]; q.sp.material.needsUpdate = true; } }

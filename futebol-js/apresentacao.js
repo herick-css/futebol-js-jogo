@@ -353,7 +353,7 @@
             clearTimeout(fimE); await io.preto(true, 0); legenda(''); continue;
           }
           esconde(jogAg, false); esconde(pres, false);
-          p0(jogAg, -7, 0.4, 0); p0(pres, -7.8, -1.2, 0); jogAg.rota = [[-0.6, Z(0.4)]]; pres.rota = [[-1.4, Z(-1.2)]];   // (o presidente um passo atrás e mais para dentro: um não esconde o outro) jogAg.vel = pres.vel = 1.45; jogAg.pose = 'acena'; jogAg.olha = null; pres.olha = null;
+          p0(jogAg, -7, 0.4, 0); p0(pres, -7.8, -1.2, 0); jogAg.rota = [[-0.6, Z(0.4)]]; pres.rota = [[-1.4, Z(-1.2)]]; jogAg.vel = pres.vel = 1.45; jogAg.pose = 'acena'; jogAg.olha = null; pres.olha = null;   // (o presidente um passo atrás e mais para dentro: um não esconde o outro)   (8.1.4: este comando estava dentro do comentário)
           const zc = Z(0);
           if (v.chegada === 2) corta({ p: [-6, 9, Z(9)], p2: [-1.5, 2.2, Z(5.5)], t: [-6, 0.8, zc], t2: [-1, 1.2, zc], dur: 4.6 });
           else if (v.chegada === 3) corta({ p: [2.4, 1.6, Z(2.0)], p2: [4.2, 1.65, Z(2.5)], t: [-6, 1.2, zc], t2: [-1.2, 1.25, zc], dur: 4.6 });   // de frente: no fim do caminho deles, recuando

@@ -2934,8 +2934,10 @@
         : Object.assign({}, j, { numero: j.pos === 'GK' ? 1 : livres.shift(), gk: j.pos === 'GK' })));
     }
     async function festaTitulo(trofeu, cfg) {                           // a tela já está preta e a cidade escondida
+      let F = null; try { F = await Fases.carregar('festa'); M.festaMod = true; } catch (e) { console.warn('[Brasileirão] festa.js não veio (sem internet?): a cena do título fica guardada:', e); }
+      if (!F) { const P = pro(), g = M.jogoFesta; if (g) { (P.festas = P.festas || []).push({ trofeu, k: P.clube, v: g.v, jn: g.jn, dia: dados().dia | 0 }); gravar(); } return; }   // (8.1.4) antes a cena do título sumia calada; agora ela roda depois (festaGuardada)
       try {
-        const F = await Fases.carregar('festa'), t = TIME_DE[pro().clube], tm = timeMotor(t);
+        const t = TIME_DE[pro().clube], tm = timeMotor(t);
         await F.campeao({ cfg, lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(), trofeu, cores: [t.uni[0], t.uni[1]], io: { preto: api.preto, esperar: api.esperar } });
       } catch (e) { console.error('[Brasileirão B] festa do título:', e); }
     }
@@ -2980,7 +2982,7 @@
         if (classificacao(T0, div)[0].k === T0.nosso && !P.comemorou) {
           P.comemorou = true;
           const v = T0.vagas.filter((x) => x.comp === 'liga').pop(), jn = v && jogoNosso(T0, v);
-          if (jn) await festaTitulo(div === 'A' ? 'seriea' : 'serieb', cfgJogo(v, jn, {}));
+          M.jogoFesta = jn ? { v, jn: { c: jn.c, f: jn.f } } : null; if (jn) await festaTitulo(div === 'A' ? 'seriea' : 'serieb', cfgJogo(v, jn, {}));
         }
         const lista = premiosDaFesta(T0), meus = lista.filter((x) => x.voce).length;
         const valor = div === 'A' ? PREMIO_IND_B * 2 : PREMIO_IND_B;
@@ -3356,8 +3358,21 @@
       IT: [['Alberto', 'Renzo', 'Gianni'], ['Lucia', 'Paola', 'Carla'], ['Bellini', 'Moretti', 'Galli']],
     };
     const presDeFora = (p, f, k) => { const q = PRES_FORA[p]; return q ? q[f ? 1 : 0][semDe('pn|' + k) % 3] + ' ' + q[2][semDe('ps|' + k) % 3] : ''; };
-    const apresentacaoAgora = () => { const P = pro(); if (!P.apresentar || !contratado()) return false; let pv = null; try { pv = proximaVaga(); } catch (e) { pv = null; } return !(pv && pv.v && pv.v.dia === dados().dia); };   // (dia de jogo: só depois da partida)
+    const festaGuardada = () => { const P = pro(); return !!(M.festaMod && P.festas && P.festas.length && contratado()); };   // (8.1.4) o título ganho sem internet, com o festa.js já no aparelho: passa na próxima ida ao mapa, pelo mesmo caminho da apresentação
+    const apresentacaoAgora = () => { const P = pro(); if (!(P.apresentar || festaGuardada()) || !contratado()) return false; let pv = null; try { pv = proximaVaga(); } catch (e) { pv = null; } return !(pv && pv.v && pv.v.dia === dados().dia); };   // (dia de jogo: só depois da partida)
+    async function festaAtrasada() {                                    // (8.1.4) a cena do título que ficou para trás
+      const P = pro(), q = P.festas.shift(); gravar(); if (!q || !TIME_DE[q.k] || q.k !== P.clube) return false;
+      M.cena = true; const trava = travar();
+      try { await api.preto(true, 600); api.sairParaPartida(); M.jogoFesta = null; await festaTitulo(q.trofeu, cfgJogo(q.v, q.jn, {})); }
+      catch (e) { console.error('[Brasileirão] festa guardada:', e); }
+      finally {
+        try { api.voltarDaPartida(); } catch (e) { /* nada */ } clearInterval(trava); M.cena = false; gravar();
+        if (!naMetro()) { try { await api.preto(false, 600); } catch (e) { /* nada */ } try { if (S().modo === 'cena') api.liberar(); } catch (e) { /* nada */ } }
+      }
+      return true;
+    }
     async function apresentacaoClube() {
+      if (!M.cena && festaGuardada()) return festaAtrasada();
       const P = pro(), A0 = P.apresentar, d = dados(); if (!A0 || M.cena || !contratado()) return false;
       if (A0.k !== P.clube) { P.apresentar = null; gravar(); return false; }   // (trocou de novo antes de ser apresentado)
       M.cena = true; const trava = travar(); P.apresentar = null; gravar();
@@ -3470,7 +3485,7 @@
       const res = registrarJogo(pv, jn, esc, sim, r);
       let copaGanha = null;
       if (r) {                                                           // título decidido neste jogo: a festa no gramado antes da tela do pós-jogo
-        const T1 = temp(), C = v.comp !== 'liga' ? T1.copas[v.comp] : null;
+        const T1 = temp(), C = v.comp !== 'liga' ? T1.copas[v.comp] : null; M.jogoFesta = { v, jn: { c: jn.c, f: jn.f } };   // (8.1.4) o que a festa guardada precisa para rodar depois
         if (C && C.campeao === nosso && v.fase === nFases(C) - 1) { await festaTitulo(v.comp === 'est' ? 'estadual' : v.comp === 'cdb' ? 'cdb' : 'regional', cfgJogo(v, jn, {})); copaGanha = nomeCopa(v.comp); }
         else if (!C && T1.fechadas >= T1.vagas.length && classificacao(T1, T1.divNosso)[0].k === nosso && !P.comemorou) { P.comemorou = true; await festaTitulo(T1.divNosso === 'A' ? 'seriea' : 'serieb', cfgJogo(v, jn, {})); }
         limparHudPartida();
@@ -4582,6 +4597,7 @@
         }
         if (P.etapa === 'semClube' && P.caiuC && !M.cena && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro) fluxoRebaixado();   // (7.6.21) caiu para a C
         if (saidaPendente() && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro && !naMetro() && !vaiProMetro(s) && !apresentacaoAgora()) saidaChamada();   // (8.0.46) o técnico chama (o empréstimo, a renovação recusada); na cidade grande é o mapa que chama
+        if (!M.festaMod && !M.festaTenta && pro().festas && pro().festas.length) { M.festaTenta = true; Fases.carregar('festa').then(() => { M.festaMod = true; }, () => { setTimeout(() => { M.festaTenta = false; }, 30000); }); }   // (8.1.4) a internet voltou? tenta a cada 30 s
         if (apresentacaoAgora() && !M.cena && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro && !naMetro() && !vaiProMetro(s)) apresentacaoClube();   // (8.0.29) a cidade grande ainda vai ser ativada (a mudança, o avião): ela apresenta depois   // (8.0.25) a apresentação no clube novo (na cidade grande: pelo mapa, metropole.js)
       }
       tickMensagens(dt);
@@ -4800,7 +4816,7 @@
     } catch (e) { console.warn('[Brasileirão] seleção:', e); }
     metroApi.selecao = () => SELg;
     return { metro: metroApi, tick, alvos, popularidade, fama, presente, horasNoDia, ANTES_ONIBUS, VOLTA_DEPOIS, contratarAlcimar, demitirAlcimar, empresario: (id) => EMP_DE(id), _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
-      _fns: { ctxImprensa, cenaImprensa, _salTopo: (k) => Math.round(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(rankingTimes(temp()).indexOf(k))) * fatorTopo(k) * 1.25)), _times: () => Object.keys(TIME_DE), _forca: forcaNum,   /* (8.1.1) testes do teto dos salários */ aceitarProposta, gerarPropostasJanela, prepararMercado, mensagemMercado, mercadoDaJanela, decidirSaidaJogador, simularPartida, trocarTimeNaTemporada, telaPropostas, telaClassificacao, fecharVagas, fecharVaga, cfgJogo, nomeComp, janelaDe, ligaDoClube, virarTemporada: (j1) => virarTemporada(pro(), j1), apresentacaoClube, ctxApresentacao, cenaApresentacao, coletivaApresentacao, gruposApresentacao, cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
+      _fns: { _festa: (tr, v, jn) => { M.jogoFesta = { v, jn }; return festaTitulo(tr, cfgJogo(v, jn, {})); }, ctxImprensa, cenaImprensa, _salTopo: (k) => Math.round(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(rankingTimes(temp()).indexOf(k))) * fatorTopo(k) * 1.25)), _times: () => Object.keys(TIME_DE), _forca: forcaNum,   /* (8.1.1) testes do teto dos salários */ aceitarProposta, gerarPropostasJanela, prepararMercado, mensagemMercado, mercadoDaJanela, decidirSaidaJogador, simularPartida, trocarTimeNaTemporada, telaPropostas, telaClassificacao, fecharVagas, fecharVaga, cfgJogo, nomeComp, janelaDe, ligaDoClube, virarTemporada: (j1) => virarTemporada(pro(), j1), apresentacaoClube, ctxApresentacao, cenaApresentacao, coletivaApresentacao, gruposApresentacao, cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }
 
   // ============================================================================================ A CARTA (o quarto, fase2.js)

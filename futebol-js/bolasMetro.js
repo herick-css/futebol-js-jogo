@@ -1,10 +1,11 @@
 /* =====================================================================
-   FUTEBOL JS · bolasMetro.js · (8.0.49, pedido do Herick) AS 20 BOLAS DA SAGITÁRIO'S, COM TEXTURA DESENHADA PARA A ESFERA
+   FUTEBOL JS · bolasMetro.js · (8.0.49, pedido do Herick) AS BOLAS COM TEXTURA DESENHADA PARA A ESFERA: as 20 da Sagitário's e, desde a 8.1.4,
+   as da cidadezinha (a padrão, a do João e as 15 do Juca)
    ---------------------------------------------------------------------
    - Registrado com FutebolJS.registrarFase({ id: 'bolasMetro' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
-     Quem carrega é o metropole.js (ao criar a cidade grande); quem vende é o esporteMetro.js; quem põe em campo é o cosmeticos.js
+     Quem carrega é o jogo.js, junto com o cosmeticos.js (8.1.4; antes, só o metropole.js); quem vende é o esporteMetro.js; quem põe em campo é o cosmeticos.js
      (FutebolCosmeticos.usarBola pergunta primeiro a BolasMetro.usar(nome)).
-   - POR QUE EXISTE: as bolas da cidadezinha pintam uma cor por triângulo do icosaedro, então o desenho nunca acompanha a esfera
+   - POR QUE EXISTE: as bolas da cidadezinha pintavam (até a 8.1.3) uma cor por triângulo do icosaedro, então o desenho nunca acompanha a esfera
      ("mais uma imagem que é textura, ao invés de algo pixelado"). Aqui cada bola é uma FUNÇÃO da direção (x, y, z) na esfera:
      a textura (512 x 256, equirretangular) é pintada ponto a ponto perguntando "que cor tem a bola nesta direção?". Como a conta é
      feita na esfera, e não no retângulo, os gomos fecham certinho nos polos e na emenda, sem esticar.
@@ -77,6 +78,13 @@
     c = mix(c, corAro, dentro(Math.abs(p[1] - 0.47), 0.008));
     return mix(c, corEstrela, dentro(p[1], raio));
   }
+  // (8.1.4) o raio da estrela de cinco pontas na direção ang: a reta da ponta (R) até o vale (r)
+  function pontaEstrela(ang, R, r) { const S36 = 0.5878, th = Math.abs(((ang % 1.2566) + 1.2566) % 1.2566 - 0.6283), te = 0.6283 - th; return R * r * S36 / (R * Math.sin(te) + r * Math.sin(0.6283 - te)); }
+  // (8.1.4) n pontos espalhados por igual na esfera (espiral de Fibonacci), para confete, rosetas e estrelas: [número, x, y] do mais perto, no plano dele, ou null se passar do limite.
+  //   Eles ficam em faixas de altura, então só os vizinhos são olhados (a textura sai rápido no celular)
+  const _fib = {};
+  function pertoN(d, n, lim) { const P = _fib[n] || (_fib[n] = Array.from({ length: n }, (_, i) => { const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), a = i * 2.399963; const v = [Math.cos(a) * r, y, Math.sin(a) * r]; return { v, E: base2(v) }; }));
+    const h = Math.ceil(lim * n / 2) + 1, m = Math.round((1 - d[1]) / 2 * n - 0.5), c = Math.cos(lim); let b = c, k = -1; for (let i = Math.max(0, m - h); i <= Math.min(n - 1, m + h); i++) { const q = dot(d, P[i].v); if (q > b) { b = q; k = i; } } return k < 0 ? null : [k, dot(d, P[k].E[0]), dot(d, P[k].E[1])]; }
   const DES = {
     classica: (d) => { const g = gomos(d); return costura(g.tipo ? BR : PR, g, [70, 70, 76]); },
     ouroNegro: (d) => { const g = gomos(d), o = mix([214, 168, 60], [250, 220, 120], ruido(d, 9)); return costura(g.tipo ? [26, 26, 30] : o, g, [214, 168, 60], 0.01); },
@@ -124,6 +132,38 @@
       const P = [[200, 40, 50], [30, 90, 190], [240, 190, 40], [40, 150, 90], [130, 60, 170], [230, 120, 40], [60, 170, 200]], cor = P[Math.floor(h3(pf[0] * 7.1 + ia, ib * 3.3, pf[0]) * 7) % 7];
       let c = mix(cor, [cor[0] * 0.7, cor[1] * 0.7, cor[2] * 0.7], ruido(d, 16)); const l = Math.min(a - ia, 1 - (a - ia), b - ib, 1 - (b - ib)) / 9;
       c = mix(c, [18, 16, 20], dentro(l, 0.006)); return mix(c, [18, 16, 20], dentro(pf[3], 0.012)); },
+    // ---- (8.1.4, pedido do Herick) AS BOLAS DA CIDADEZINHA no mesmo padrão: a de estrelas de sempre, a do João e as 15 do Juca (Golaço Esportes)
+    padrao: (d) => { const g = gomos(d), p = perto(d, V12, EIXO_V); let c = costura(BR, g, [168, 168, 170], 0.006, 0.6); return mix(c, PR, dentro(p[1], pontaEstrela(p[2], 0.45, 0.19))); },
+    joao: (d) => { const g = gomos(d); let c = costura(g.tipo ? BR : [29, 63, 143], g, [150, 156, 176], 0.007, 0.7); if (!g.tipo) c = mix(c, BR, dentro(Math.abs(g.ang - 0.16), 0.012)); c = mix(c, [29, 63, 143], dentro(Math.abs(d[1]), 0.105)); return mix(c, [224, 118, 42], dentro(Math.abs(d[1]), 0.078)); },
+    cOuro: (d) => { const g = gomos(d), o = mix([190, 138, 30], [255, 226, 120], ruido(d, 9)); let c = g.tipo ? BR : PR; c = mix(c, o, dentro(g.borda, 0.022)); if (!g.tipo) c = mix(c, o, dentro(Math.abs(g.borda - 0.06), 0.008)); return mix(c, [96, 66, 10], dentro(Math.abs(g.borda - 0.024), 0.004)); },
+    cHelice: (d) => { const lat = Math.asin(d[1]), x = (Math.atan2(d[2], d[0]) * 4 + lat * 3.4) / (Math.PI * 2), f = x - Math.floor(x), k = Math.max(0.06, Math.cos(lat)) * Math.PI / 2, faixa = (m, l) => dentro((Math.abs(f - m) - l) * k, 0);
+      let c = mix(BR, [226, 226, 222], 1 - sm(0, 0.05, Math.min(f, 1 - f) * k)); c = mix(c, [224, 177, 42], faixa(0.27, 0.165)); c = mix(c, [200, 32, 46], faixa(0.27, 0.14)); c = mix(c, [224, 177, 42], faixa(0.77, 0.165)); c = mix(c, [29, 63, 158], faixa(0.77, 0.14));
+      const pl = Math.acos(Math.min(1, Math.abs(d[1]))); c = mix(c, [224, 177, 42], dentro(pl, 0.24)); return mix(c, d[1] > 0 ? [200, 32, 46] : [29, 63, 158], dentro(pl, 0.215)); },
+    cOceano: (d) => { const a = Math.atan2(d[2], d[0]), ct = Math.sqrt(1 - d[1] * d[1]), h = d[1] * 3.1 + (Math.sin(a * 3 + d[1] * 4) * 0.34 + Math.sin(a * 7 - d[1] * 9) * 0.12) * ct + (ruido(d, 3) - 0.5) * 0.5, i = Math.floor(h), f = h - i, P = [[11, 42, 92], [16, 78, 142], [31, 138, 184], [92, 200, 216], [31, 138, 184], [16, 78, 142]];
+      let c = mix(P[((i % 6) + 6) % 6], P[(((i + 1) % 6) + 6) % 6], f * 0.55); c = mix(c, [255, 255, 255], sm(0.86, 0.99, f) * 0.9); c = mix(c, [232, 246, 248], dentro(Math.abs(f - 0.72), 0.018) * 0.6); return mix(c, [255, 255, 255], (f > 0.7 && ruido(d, 34) > 0.72 ? 0.7 : 0)); },
+    cRaio: (d) => { const z = (q) => Math.abs(((q % 1) + 1) % 1 - 0.5) * 2 - 0.5, e = nrm([d[0] + z(d[1] * 5.3 + d[2] * 2.1) * 0.12, d[1] + z(d[2] * 5.9 + d[0] * 1.7) * 0.12, d[2] + z(d[0] * 5.1 + d[1] * 2.7) * 0.12]), r = perto(e, V12, EIXO_V)[3];
+      let c = mix([14, 15, 18], [34, 36, 42], ruido(d, 5)); c = mix(c, [40, 150, 20], (1 - sm(0, 0.12, r)) * 0.75); c = mix(c, [125, 255, 58], dentro(r, 0.024)); return mix(c, [236, 255, 220], dentro(r, 0.009)); },
+    cChamas: (d) => { const a = Math.atan2(d[2], d[0]), ct = Math.sqrt(1 - d[1] * d[1]), n = ruido([d[0] * 1.6, d[1] * 0.7, d[2] * 1.6], 4), lg = Math.abs(Math.sin(a * 4 + Math.sin(d[1] * 5) * 0.5)), h = (d[1] + 1) / 2 + (0.5 - n) * 0.34 - (Math.pow(1 - lg, 1.6) * 0.42 - 0.1) * ct;
+      let c = mix([14, 14, 16], [40, 22, 20], ruido(d, 8)); c = mix(c, [122, 20, 8], dentro(h, 0.74)); c = mix(c, [210, 52, 15], dentro(h, 0.64)); c = mix(c, [242, 134, 26], dentro(h, 0.48)); c = mix(c, [255, 211, 74], dentro(h, 0.32)); return mix(c, [255, 246, 200], (1 - sm(0.02, 0.26, h)) * 0.85); },
+    cCarnaval: (d) => { const a = Math.atan2(d[2], d[0]), lat = Math.asin(d[1]); let c = mix([62, 22, 110], [106, 40, 160], ruido(d, 3)); const p = pertoN(d, 190, 0.085); if (p) { const C = [[242, 194, 48], [255, 79, 139], [63, 208, 224], [125, 212, 74], [255, 138, 31], [255, 255, 255]], g = p[0] * 2.4, u = p[1] * Math.cos(g) + p[2] * Math.sin(g), v = -p[1] * Math.sin(g) + p[2] * Math.cos(g); c = mix(c, C[p[0] % 6], dentro(Math.max(Math.abs(u) - 0.05, Math.abs(v) - 0.026), 0)); }
+      for (const [f, n, o, cor, esc] of [[0.42, 3, 0, [242, 194, 48], [170, 120, 16]], [-0.4, 4, 1.4, [255, 79, 139], [170, 30, 86]]]) { const y = Math.abs(lat - f - Math.sin(a * n + o) * 0.2); c = mix(c, Math.sin(a * n * 6 + o) > 0.1 ? cor : esc, dentro(y, 0.055)); c = mix(c, [40, 12, 70], dentro(Math.abs(y - 0.058), 0.006)); } return c; },
+    cMarmore: (d) => { const w = [(ruido(d, 2.1) - 0.5) * 0.9, (ruido([d[1], d[2], d[0]], 2.4) - 0.5) * 0.9, (ruido([d[2], d[0], d[1]], 2.2) - 0.5) * 0.9], e = [d[0] + w[0], d[1] + w[1], d[2] + w[2]], v = Math.abs(ruido(e, 2.6) - 0.5), u = Math.abs(ruido([e[1] + 3, e[2], e[0]], 3.4) - 0.5), o = Math.abs(ruido([e[2] + 7, e[0], e[1]], 1.9) - 0.5), g = gomos(d);
+      let c = mix([240, 237, 231], [214, 210, 204], ruido(e, 1.6)); c = mix(c, [150, 146, 142], (1 - sm(0, 0.05, v)) * 0.75); c = mix(c, [111, 108, 104], (1 - sm(0, 0.014, v)) * 0.8); c = mix(c, [170, 166, 160], (1 - sm(0, 0.02, u)) * 0.6); c = mix(c, [201, 154, 42], 1 - sm(0.006, 0.018, o)); return mix(c, [201, 154, 42], dentro(g.borda, 0.009)); },
+    cGalaxia: (d) => { const e = nrm([d[0] * 0.8 + d[1] * 0.6, d[1] * 0.8 - d[0] * 0.6, d[2]]), a = Math.atan2(e[2], e[0]), r = Math.acos(Math.min(1, Math.abs(e[1]))), b = Math.pow(0.5 + 0.5 * Math.cos(a * 2 - r * 5.2), 2.2), n = ruido(d, 5);
+      let c = mix([7, 10, 28], [34, 21, 90], ruido(d, 2.2)); c = mix(c, [90, 42, 143], b * (0.4 + n * 0.8)); c = mix(c, [196, 90, 176], Math.pow(b, 3) * n * 1.1); c = mix(c, [255, 236, 214], (1 - sm(0, 0.42, r)) * 0.95); const p = pertoN(d, 240, 0.05); if (p) { const R = Math.hypot(p[1], p[2]), q = h3(p[0], 3.3, 1.7), t = 0.007 + q * 0.012; c = mix(c, [255, 255, 255], Math.max(dentro(R, t), q > 0.72 ? Math.max(dentro(Math.abs(p[1]) + Math.abs(p[2]) * 9, 0.04), dentro(Math.abs(p[2]) + Math.abs(p[1]) * 9, 0.04)) : 0)); } return c; },
+    cOnca: (d) => { let c = mix([228, 168, 60], [198, 126, 34], ruido(d, 3)); c = mix(c, [244, 206, 120], sm(0.35, 0.95, -d[1]) * 0.6); const p = pertoN(d, 92, 0.24); if (p) { const an = Math.atan2(p[2], p[1]), R = Math.hypot(p[1], p[2]), q = h3(p[0], 1.1, 7.7), m = 0.098 + q * 0.022 + Math.sin(an * 3 + q * 9) * 0.012; c = mix(c, [158, 88, 22], dentro(R, m) * 0.85); if (Math.sin(an * (q > 0.5 ? 3 : 4) + q * 20) > -0.62) c = mix(c, [26, 18, 12], dentro(Math.abs(R - m), 0.021 + Math.sin(an * 2 + q * 5) * 0.006)); if (q > 0.45) c = mix(c, [26, 18, 12], dentro(Math.hypot(p[1] - 0.02, p[2]), 0.018)); }
+      return mix(c, [255, 224, 150], (ruido([d[0] * 6, d[1] * 40, d[2] * 6], 1) > 0.78 ? 0.18 : 0)); },
+    cDiamante: (d) => { const w = V12.map((v, i) => [dot(d, v), i]).sort((a, b) => b[0] - a[0]).slice(0, 3), s = w[0][0] + w[1][0] + w[2][0], n = 3, q = w.sort((a, b) => a[1] - b[1]).map((v) => v[0] / s * n - 0), i = q.map(Math.floor), f = q.map((v, k) => v - i[k]), sobe = f[0] + f[1] + f[2] < 1.5, h = h3(w[0][1] * 3.1 + i[0] * 1.7, w[1][1] * 5.3 + i[1] * 2.9, w[2][1] * 7.7 + i[2] * 4.1 + (sobe ? 0.5 : 0)), P = [[10, 30, 90], [26, 63, 154], [58, 116, 208], [127, 182, 242], [204, 230, 255]], x = Math.min(3.999, h * 4), k = Math.floor(x);
+      let c = mix(P[k], P[k + 1], x - k); const m = sobe ? Math.min(f[0], f[1], f[2]) : 1 - Math.max(f[0], f[1], f[2]); c = mix(c, [255, 255, 255], sm(0.1, 0.33, m) * 0.22); return mix(c, [226, 242, 255], dentro(m / 5, 0.006) * 0.9); },
+    cJabulana: (d) => { const p = perto(d, T4, EIXO_T), a = p[2] + (p[0] % 2 ? 0.5 : 0), R = 0.55 * (1 + 0.26 * Math.cos(3 * a)), dl = Math.abs(p[1] - R), P = [[216, 38, 46], [242, 134, 26], [244, 207, 31], [140, 198, 63], [31, 154, 77], [20, 165, 156], [63, 183, 224], [29, 79, 176], [106, 61, 154]], x = ((a / (Math.PI * 2)) % 1 + 1) % 1 * 9, k = Math.floor(x) % 9;
+      let c = mix(BR, [212, 212, 206], dentro(Math.abs(Math.sin(p[1] * 26)) * 0.04, 0.008) * (p[1] > R ? 0.8 : 0)); c = mix(c, [21, 21, 21], dentro(dl, 0.088)); c = mix(c, mix(P[k], P[(k + 1) % 9], x - Math.floor(x)), dentro(dl, 0.068)); c = mix(c, BR, dentro(dl, 0.01) * 0.85); return mix(c, [190, 190, 186], dentro(Math.abs(p[1] - R * 0.42), 0.008)); },
+    cBrasuca: (d) => { const p = perto(d, C6, EIXO_C), q = p[2] + p[1] * 0.9, R = 0.6 + 0.2 * Math.cos(4 * q), dl = p[1] - R, P = [[240, 122, 26], [31, 154, 77], [31, 79, 176], [42, 138, 208]]; const s = Math.floor(((q / (Math.PI * 2)) % 1 + 1) % 1 * 4) % 4; let c = BR;
+      c = mix(c, [21, 21, 21], dentro(Math.abs(dl), 0.105)); c = mix(c, P[(s + (p[0] >> 1)) % 4], dentro(Math.abs(dl + 0.018), 0.07)); c = mix(c, BR, dentro(Math.abs(dl + 0.018), 0.012)); c = mix(c, P[(s + 1 + (p[0] >> 1)) % 4], dentro(Math.abs(dl - 0.078), 0.012)); return mix(c, [200, 200, 196], dentro(Math.abs(p[1] - 0.14 - 0.04 * Math.cos(4 * q)), 0.008)); },
+    cTriunda: (d) => { const p = perto(d, T4, EIXO_T), a = p[2] + p[1] * 1.5, R = 0.62 + 0.26 * Math.cos(3 * a), P = [[212, 32, 46], [31, 154, 77], [29, 79, 176], [212, 32, 46]], s = Math.floor(((a + Math.PI / 3) / (Math.PI * 2 / 3) % 3 + 3) % 3), cor = P[(s + p[0]) % 3]; let c = mix(BR, [222, 222, 218], dentro(p[3], 0.008));
+      c = mix(c, [216, 172, 52], dentro(p[1], R + 0.03)); c = mix(c, mix(cor, [cor[0] * 0.5, cor[1] * 0.5, cor[2] * 0.5], sm(0.1, 0.8, p[1])), dentro(p[1], R)); c = mix(c, BR, dentro(Math.abs(p[1] - R * 0.74), 0.016)); const e = pontaEstrela(p[2], 0.2, 0.08); c = mix(c, [216, 172, 52], dentro(p[1], e + 0.025)); return mix(c, BR, dentro(p[1], e)); },
+    cRubi: (d) => { const g = gomos(d), v = g.tipo ? F20[g.i - 12] : V12[g.i], E = g.tipo ? base2(v) : EIXO_V[g.i], an = Math.atan2(dot(d, E[1]), dot(d, E[0])), n = g.tipo ? 6 : 5, f = Math.floor(((an / (Math.PI * 2)) % 1 + 1) % 1 * n), luz = h3(g.i * 1.7, f * 3.1, 2.2);
+      let c = g.tipo ? mix([112, 8, 28], [214, 34, 62], luz) : mix([164, 116, 28], [250, 220, 120], luz); if (g.borda > (g.tipo ? 0.12 : 0.09)) c = g.tipo ? mix([168, 14, 40], [226, 44, 76], h3(g.i, 5, 5)) : [250, 236, 176]; c = mix(c, g.tipo ? [250, 120, 136] : [255, 246, 210], dentro(Math.abs(g.borda - (g.tipo ? 0.12 : 0.09)), 0.005) * 0.8); c = mix(c, [246, 214, 110], dentro(g.borda, 0.024)); return mix(c, [120, 80, 16], dentro(g.borda, 0.006)); },
+    cLenda: (d) => { const g = gomos(d), p = perto(d, V12, EIXO_V), o = mix([168, 122, 28], [252, 222, 120], ruido(d, 8)), e = pontaEstrela(p[2], 0.225, 0.095); let c = mix([12, 12, 14], [32, 32, 37], ruido(d, 30)); if (!g.tipo) c = mix(c, [4, 4, 6], 0.6); c = mix(c, o, dentro(g.borda, 0.013)); c = mix(c, o, dentro(Math.abs(g.borda - 0.045), 0.005) * (g.tipo ? 0.8 : 0)); c = mix(c, o, dentro(p[1], e)); return mix(c, [255, 246, 214], dentro(p[1], e * 0.42)); },
   };
   // nome, desenho, preço e a frase do vendedor
   const BOLAS = [
@@ -149,6 +189,10 @@
     ['Bola de Ouro', 'ouro', 9000, X('Dourada inteira. Para quem já ganhou tudo.', 'All gold. For those who have won it all.', 'Toda dorada. Para quien ya lo ganó todo.', 'Tutta d’oro. Per chi ha già vinto tutto.', 'Tout en or. Pour qui a déjà tout gagné.')],
   ].map(([nome, des, preco, txt]) => ({ nome, des, preco, txt, metro: true }));
   const POR_NOME = {}; for (const b of BOLAS) POR_NOME[b.nome] = b;
+  // (8.1.4) as da cidadezinha (o nome e o preço ficam no esportiva.js; os nomes são os mesmos do cosmeticos.js e dos saves). Não entram na lista da Sagitário's
+  const PADRAO = 'Bola padrão', CIDADE = [[PADRAO, 'padrao'], ['Bola do João', 'joao'], ['Clássica Ouro', 'cOuro'], ['Hélice Tricolor', 'cHelice'], ['Oceano Profundo', 'cOceano'], ['Raio Neon', 'cRaio'], ['Chamas', 'cChamas'], ['Carnaval', 'cCarnaval'], ['Mármore Real', 'cMarmore'], ['Galáxia', 'cGalaxia'],
+    ['Onça Pintada', 'cOnca'], ['Diamante Azul', 'cDiamante'], ['Jabulana', 'cJabulana'], ['Brasuca', 'cBrasuca'], ['Triunda', 'cTriunda'], ['Rubi Imperial', 'cRubi'], ['Lenda Negra', 'cLenda']];
+  for (const [nome, des] of CIDADE) POR_NOME[nome] = { nome, des };
 
   // ---------------------------------------------------------------- a textura e o ícone
   function pintar(des, W, H) {                                           // a textura equirretangular: u = volta em torno do eixo y, v = do polo norte ao sul
@@ -181,18 +225,18 @@
   function materiais() { const L = [BALL_MAT]; try { scene.traverse((o) => { if (o.isMesh && o.geometry === BALL_GEO && o.material && !L.includes(o.material)) L.push(o.material); }); } catch (e) { /* sem cena */ } return L; }   // o da bola e os das reservas, dos cones e da bola perdida (todas usam a mesma malha)
   function usar(nome) {
     if (typeof BALL_GEO === 'undefined' || typeof BALL_MAT === 'undefined') return false;
-    const b = nome && POR_NOME[nome];
+    nome = nome || PADRAO; const b = POR_NOME[nome];                     // (8.1.4) sem nome = a bola padrão, que agora também é de textura
     if (!b) {                                                            // outra bola (ou nenhuma): tira a textura e o UV; o cosmeticos.js devolve a malha de triângulos
-      if (E.nome) { for (const m of materiais()) { m.map = null; m.needsUpdate = true; } if (BALL_GEO.attributes.uv) BALL_GEO.deleteAttribute('uv'); if (E.tex) E.tex.dispose(); E.tex = null; E.nome = null; }
+      if (E.nome) { for (const m of materiais()) { m.map = null; m.flatShading = true; m.needsUpdate = true; } if (BALL_GEO.attributes.uv) BALL_GEO.deleteAttribute('uv'); if (E.tex) E.tex.dispose(); E.tex = null; E.nome = null; }
       return false;
     }
     const A = esfera();
     if (E.nome !== nome) { const velha = E.tex; E.tex = textura(nome); E.nome = nome; if (velha) velha.dispose(); }
-    for (const m of materiais()) { if (m.map !== E.tex) { m.map = E.tex; m.needsUpdate = true; } }
+    for (const m of materiais()) { if (m.map !== E.tex) { m.map = E.tex; m.flatShading = false; m.needsUpdate = true; } }
     for (const k of ['position', 'normal', 'uv', 'color']) if (BALL_GEO.attributes[k] !== A[k]) BALL_GEO.setAttribute(k, A[k]);
     BALL_GEO.computeBoundingSphere();
     return true;
   }
-  window.BolasMetro = { lista: BOLAS, porNome: POR_NOME, tem: (nome) => !!POR_NOME[nome], usar, icone, malha, textura, _pintar: pintar, _DES: DES };
-  window.FutebolJS.registrarFase({ id: 'bolasMetro', nome: 'Bolas da cidade grande', nucleoMinimo: '8.0.49', iniciar: async () => {}, criar: () => window.BolasMetro });
+  window.BolasMetro = { lista: BOLAS, porNome: POR_NOME, tem: (nome) => !!POR_NOME[nome], usar, icone, malha, textura, PADRAO, pintar, _pintar: pintar, _DES: DES };
+  window.FutebolJS.registrarFase({ id: 'bolasMetro', nome: 'Bolas de textura', nucleoMinimo: '8.0.49', iniciar: async () => {}, criar: () => window.BolasMetro });
 })();

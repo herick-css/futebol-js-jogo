@@ -69,7 +69,8 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.1.3';
+const VERSAO_JOGO = '8.1.4';
+// 8.1.4 (pedido do Herick): as 60 tatuagens redesenhadas (desenho em alta convertido depois) com até 3 cores escolhidas nos dois estúdios (esportiva.js e estiloMetro.js); as bolas da cidadezinha com textura de esfera (bolasMetro.js); 12 comandos que estavam dentro de comentários; o jogo sem internet (Fases.guardarTudo) e a cena do título guardada para depois (serieb.js)
 // 8.1.3: as duas 8.1.2 juntas (a dos países e a dos empregos, da barbearia e da Série B)
 // 8.1.2 (pedido do Herick): a cidade grande muda com o país do clube (paisMetro.js e comidasMetro.js); 18 emissoras de fora (imprensa.js); a linha "Sua nota" volta na simulação (serieb.js)
 // 8.0.59 (pedido do Herick): o MODO CARREIRA (carreira.js): o botão no Jogar, o criador com o modo (cenaAberturaCarreira: 17 anos, o save nasce na cidade), o treino do Seu Damião (Historia.treino com op.cfg e op.mestre: as aulas do João nas palavras dele, no campinho 'varzeaTreino') e o jogo-treino sem torcida ('serieBTreino'; semTorcida esvazia a arquibancada da B e a cerca da várzea).
@@ -4269,6 +4270,8 @@ const PADS_PREMIUM = {
 // ACESSÓRIOS E TATUAGENS (vendidos pela Tati, na Golaço Esportes: esportiva.js). Ficam na aparência como aparencia.enfeites:
 //   { t: { bd, be, pd, pe }   a tatuagem (chave de TATUAGENS) em cada lugar: braço direito/esquerdo, perna direita/esquerda
 //     b: [chave, metal]       o brinco (os dois lados)       c: [chave, metal]  o colar       l: [chave, metal]  a luva (as duas mãos) }
+//     cor: { bd: ['#...', '#...', '#...'], ... }   (8.1.4) as cores escolhidas da tatuagem de cada lugar (1 a 3, na ordem de TATUAGENS[].cores); sem o campo = as originais
+//     leve: 1                 (8.1.4) desenho com metade do tamanho (NPC e jogador da partida)
 //   O metal é a chave de METAIS. Os brincos, os colares e as luvas entram nas mesmas malhas do boneco (não custam chamada de desenho);
 //   cada tatuagem é uma "película" em volta do antebraço (ou da coxa) com o desenho (traço e sombra em canvas), e só aparece com a pele à mostra
 //   (manga comprida, calça e meião por cima escondem). Os NPCs ganham alguns no gerarAparencia (enfeitesNPC, sorteio à parte).
@@ -4426,633 +4429,531 @@ function pecasRelogio(A, M, add, y, s, larg, prof) {
   add(0.01, 0.012, 0.012, M, cx / 2 + 0.004, y + 0.01, zf);                               // a coroa de dar corda
 }
 const LUGARES_TATUAGEM = [{ k: 'bd', nome: 'Braço direito' }, { k: 'be', nome: 'Braço esquerdo' }, { k: 'pd', nome: 'Perna direita' }, { k: 'pe', nome: 'Perna esquerda' }];
-// AS 30 TATUAGENS (as 10 últimas, de 7.6.0, são as FECHADAS: braço/perna fechados — fechada: true, ver voltaTatuagem): desenhos de traço (canvas) em centímetros, w x h cm. O preto e o cinza são tinta com transparência (a pele aparece
-//   por baixo, como tatuagem de verdade, em qualquer tom de pele). faixa: true = dá a volta no membro (desenho(g, larg, alt) em cm).
-const TINTA_A = (a) => 'rgba(14,14,18,' + a + ')';
-const TINTA_C = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + (a == null ? 0.9 : a) + ')'; };
-// pedaços de desenho reaproveitados (todos em cm)
-const TatDes = {
-  traco(g, w, cor) { g.lineWidth = w; g.strokeStyle = cor || TINTA_A(0.95); g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); },
-  curva(g, pts) {                                                       // curva suave pelos pontos (Catmull-Rom → Bézier)
-    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-      g.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
-    }
-  },
-  pontosCurva(pts, n) {                                                 // pontos ao longo da curva (para as escamas)
-    const out = [];
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-      for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t;
-        const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
-        out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); }
-    }
-    out.push(pts[pts.length - 1]); return out;
-  },
-  // o corpo da cobra: contorno, o cinza do corpo, a barriga clara num lado e as escamas
-  cobra(g, pts, larg, cor) {
-    const tinta = cor ? TINTA_C(cor, 0.85) : TINTA_A(0.42), escura = cor ? TINTA_C(cor, 1) : TINTA_A(0.7);
-    this.curva(g, pts); this.traco(g, larg + 0.5);
-    this.curva(g, pts); g.globalCompositeOperation = 'destination-out'; this.traco(g, larg - 0.1, '#000'); g.globalCompositeOperation = 'source-over';
-    this.curva(g, pts); this.traco(g, larg - 0.1, tinta);
-    const P = this.pontosCurva(pts, 14);
-    for (let i = 1; i < P.length - 1; i++) {
-      const [x0, y0] = P[i - 1], [x1, y1] = P[i + 1], dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, [x, y] = P[i];
-      if (i % 2 === 0) { g.beginPath(); g.moveTo(x + nx * larg * 0.42, y + ny * larg * 0.42); g.lineTo(x + nx * larg * 0.1, y + ny * larg * 0.1); this.traco(g, 0.16, TINTA_A(0.6)); }   // a barriga em gomos
-      g.beginPath(); g.arc(x - nx * larg * 0.18 + (i % 3 - 1) * 0.12, y - ny * larg * 0.18, larg * 0.13, 0, Math.PI * 2); g.fillStyle = escura; g.fill();     // as escamas do dorso
-    }
-  },
-  // a naja de capuz aberto: (x, y) = a base do capuz (onde o corpo continua), a cabeça no alto olhando para a direita, boca aberta
-  cabecaNaja(g, x, y, e, cor) {
-    g.save(); g.translate(x, y); g.scale(e, e);
-    const pele = cor ? TINTA_C(cor, 0.75) : TINTA_A(0.32), escura = cor ? TINTA_C(cor, 1) : TINTA_A(0.62);
-    g.beginPath(); g.moveTo(-0.7, 0); g.bezierCurveTo(-2.6, -1.4, -2.7, -3.6, -1.0, -5.0); g.lineTo(0.9, -5.0); g.bezierCurveTo(2.5, -3.6, 2.3, -1.4, 0.7, 0); g.closePath();   // o capuz
-    g.fillStyle = pele; g.fill(); this.traco(g, 0.3);
-    for (let k = 0; k < 6; k++) { const yy = -0.6 - k * 0.72, ww = 0.45 + Math.sin((k + 1) / 7 * Math.PI) * 0.55; g.beginPath(); g.moveTo(-ww, yy); g.quadraticCurveTo(0, yy + 0.25, ww, yy); this.traco(g, 0.13, TINTA_A(0.7)); }   // as escamas da frente
-    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 1.45, -2.6, 0.32, 0.75, s * 0.2, 0, Math.PI * 2); g.fillStyle = escura; g.fill(); }
-    g.beginPath(); g.moveTo(-1.0, -5.0); g.bezierCurveTo(-0.9, -6.5, 1.2, -7.3, 3.0, -6.6); g.lineTo(3.4, -6.1); g.lineTo(1.6, -5.7); g.closePath();                 // a cabeça (maxilar de cima)
-    g.fillStyle = cor ? TINTA_C(cor, 0.9) : TINTA_A(0.48); g.fill(); this.traco(g, 0.26);
-    g.beginPath(); g.moveTo(1.6, -5.7); g.lineTo(3.2, -4.9); g.bezierCurveTo(2.2, -4.4, 1.0, -4.5, 0.9, -5.0); g.closePath(); g.fillStyle = cor ? TINTA_C(cor, 0.8) : TINTA_A(0.38); g.fill(); this.traco(g, 0.24);   // o de baixo
-    g.beginPath(); g.moveTo(1.7, -5.65); g.lineTo(3.35, -6.05); g.lineTo(3.15, -4.95); g.closePath(); g.fillStyle = TINTA_C('#B3202A', 0.85); g.fill();          // a boca aberta
-    for (const [x0, y0, y1] of [[3.0, -6.05, -5.55], [2.6, -5.95, -5.5]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 - 0.05, y1); this.traco(g, 0.12, '#f4f0e6'); }   // as presas
-    g.beginPath(); g.moveTo(2.2, -5.5); g.lineTo(4.4, -5.6); g.lineTo(5.0, -6.1); g.moveTo(4.4, -5.6); g.lineTo(5.1, -5.2); this.traco(g, 0.13, TINTA_C('#B3202A', 0.9));   // a língua
-    g.beginPath(); g.arc(0.8, -6.2, 0.26, 0, Math.PI * 2); g.fillStyle = TINTA_A(1); g.fill(); g.beginPath(); g.arc(0.86, -6.28, 0.08, 0, Math.PI * 2); g.fillStyle = '#f4f0e6'; g.fill();
-    g.beginPath(); g.moveTo(-0.4, -6.3); g.quadraticCurveTo(0.6, -6.9, 1.6, -6.7); this.traco(g, 0.12, TINTA_A(0.7));
-    g.restore();
-  },
-  // a caveira (preto e cinza), w ≈ 10 cm em e = 1, centro do crânio em (x, y)
-  caveira(g, x, y, e) {
-    g.save(); g.translate(x, y); g.scale(e, e);
-    g.beginPath(); g.moveTo(-4.6, -0.6); g.bezierCurveTo(-5.2, -6.2, 5.2, -6.2, 4.6, -0.6); g.bezierCurveTo(4.5, 1.2, 3.8, 1.6, 3.5, 2.6); g.lineTo(3.2, 4.4); g.lineTo(-3.2, 4.4); g.lineTo(-3.5, 2.6);
-    g.bezierCurveTo(-3.8, 1.6, -4.5, 1.2, -4.6, -0.6); g.closePath();
-    const sombra = g.createRadialGradient(0, -1.2, 1.5, 0, 0, 5.4); sombra.addColorStop(0, TINTA_A(0)); sombra.addColorStop(0.7, TINTA_A(0.12)); sombra.addColorStop(1, TINTA_A(0.5));
-    g.fillStyle = sombra; g.fill(); this.traco(g, 0.32);
-    for (const s of [-1, 1]) {                                          // as órbitas, a maçã do rosto
-      g.beginPath(); g.ellipse(s * 1.85, 0.3, 1.45, 1.3, s * 0.15, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.92); g.fill();
-      g.beginPath(); g.ellipse(s * 1.6, -0.1, 0.4, 0.35, 0, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.35); g.fill();
-      g.beginPath(); g.moveTo(s * 4.1, 1.6); g.quadraticCurveTo(s * 2.8, 2.4, s * 1.4, 2.3); this.traco(g, 0.18, TINTA_A(0.7));
-    }
-    g.beginPath(); g.moveTo(0, 1.6); g.lineTo(-0.7, 2.9); g.quadraticCurveTo(0, 3.2, 0.7, 2.9); g.closePath(); g.fillStyle = TINTA_A(0.92); g.fill();           // o nariz
-    g.beginPath(); g.rect(-2.6, 3.4, 5.2, 1.6); g.fillStyle = TINTA_A(0.12); g.fill();                                                  // os dentes
-    for (let i = 0; i <= 6; i++) { g.beginPath(); g.moveTo(-2.6 + i * 0.866, 3.4); g.lineTo(-2.6 + i * 0.866, 5.0); this.traco(g, 0.14, TINTA_A(0.8)); }
-    g.beginPath(); g.moveTo(-2.7, 4.2); g.lineTo(2.7, 4.2); this.traco(g, 0.16, TINTA_A(0.85));
-    g.beginPath(); g.moveTo(-3.2, 4.4); g.quadraticCurveTo(-3.0, 5.6, -1.8, 5.5); g.lineTo(1.8, 5.5); g.quadraticCurveTo(3.0, 5.6, 3.2, 4.4); this.traco(g, 0.3);   // o queixo
-    g.beginPath(); g.moveTo(0.6, -4.9); g.lineTo(0.2, -3.6); g.lineTo(0.8, -2.8); g.lineTo(0.4, -2.1); this.traco(g, 0.12, TINTA_A(0.75));    // a rachadura
-    g.restore();
-  },
-  // a rosa: as pétalas de fora (círculos que se juntam), o botão em espiral e a sombra do miolo (cor ou preto e cinza)
-  rosa(g, x, y, r, cor) {
-    g.save(); g.translate(x, y);
-    const fundo = cor ? TINTA_C(cor, 0.8) : TINTA_A(0.2), escuro = cor ? TINTA_C(cor, 1) : TINTA_A(0.6), N = 7, P = [];
-    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + 0.3; P.push([Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.44, r * 0.5, a]); }
-    const uniao = () => { g.beginPath(); for (const [px, py, pr] of P) { g.moveTo(px + pr, py); g.arc(px, py, pr, 0, Math.PI * 2); } };
-    for (const [px, py, pr] of P) { g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); this.traco(g, r * 0.15); }                     // o contorno: só a metade de fora do traço fica
-    uniao(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over';
-    uniao(); g.fillStyle = fundo; g.fill();
-    const sombra = g.createRadialGradient(0, 0, 0, 0, 0, r); sombra.addColorStop(0, cor ? TINTA_A(0.35) : TINTA_A(0.4)); sombra.addColorStop(0.55, TINTA_A(0)); uniao(); g.fillStyle = sombra; g.fill();
-    for (const [px, py, pr, a] of P) { g.beginPath(); g.arc(px * 0.55, py * 0.55, pr * 0.8, a - 0.6, a + 0.6); this.traco(g, r * 0.05, TINTA_A(0.55)); }   // as dobras das pétalas
-    for (const [a0, rr, dx] of [[3.6, 0.55, 0], [0.6, 0.42, 0.05], [2.4, 0.3, -0.04], [4.6, 0.2, 0.02]]) { g.beginPath(); g.arc(r * dx, 0, r * rr, a0, a0 + 3.4); this.traco(g, r * 0.07); }
-    g.beginPath(); g.arc(r * 0.02, -r * 0.02, r * 0.11, 0, Math.PI * 2); g.fillStyle = escuro; g.fill();
-    g.restore();
-  },
-  folha(g, x, y, ang, L, cor) {
-    g.save(); g.translate(x, y); g.rotate(ang);
-    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.5, -L * 0.36, L, 0); g.quadraticCurveTo(L * 0.5, L * 0.36, 0, 0);
-    g.fillStyle = cor ? TINTA_C(cor, 0.85) : TINTA_A(0.32); g.fill(); this.traco(g, 0.22);
-    g.beginPath(); g.moveTo(L * 0.08, 0); g.lineTo(L * 0.88, 0); this.traco(g, 0.12, TINTA_A(0.7));
-    g.restore();
-  },
-  estrela(g, x, y, R, r, n, rot) { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, rr = i % 2 ? r : R; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); },
-};
+// (8.1.4, pedido do Herick) AS TATUAGENS SÃO ILUSTRAÇÕES CONVERTIDAS: cada desenho é feito grande e fino, com traço de pena (grosso no meio,
+//   afinando nas pontas), pétalas, penas, escamas e pelos, e só DEPOIS é reduzido para a pele (tatConverter), do mesmo jeito dos pôsteres
+//   do quarto. Nada de círculo como base: as formas são curvas livres ou quinas.
+//   AS TINTAS: cada tatuagem tem de 1 a 3 (campo cores: a primária, a secundária e a terciária). O desenho nunca usa uma cor fixa: pede a
+//   tinta a K.a, K.b ou K.c, com (claro/escuro de -1 a 1, transparência). Por isso qualquer estúdio troca as cores (ver coresTat). K.luz é o
+//   branco do papel (o brilho, o osso, o dente): não conta como tinta e não muda.
+const tatTinta = (h) => { const n = parseInt(String(h).slice(1), 16), R = (n >> 16) & 255, G2 = (n >> 8) & 255, B = n & 255;
+  return (l, a) => { l = l || 0; const m = (v, claro, esc) => Math.round(l >= 0 ? v + (claro - v) * l : v + (esc - v) * -l); return 'rgba(' + m(R, 250, 14) + ',' + m(G2, 246, 12) + ',' + m(B, 236, 18) + ',' + (a == null ? 0.93 : a) + ')'; }; };
+const tatTintas = (cores) => { const t = cores.map(tatTinta), u = t[t.length - 1]; return { a: t[0], b: t[1] || u, c: t[2] || u, luz: (a) => 'rgba(246,242,232,' + (a == null ? 0.88 : a) + ')', n: cores.length }; };
+// A AGULHA: o jogo de pincéis de um desenho (g = o canvas, já na escala de cm)
+function tatAgulha(g, K0) {
+  const TAU = Math.PI * 2, A = {};
+  // a curva que passa pelos pontos, em n pedaços por trecho
+  A.liso = (P, n, fechada) => { n = n || 10; const o = [], L = P.length, q = (i) => (fechada ? P[(i + L) % L] : P[i < 0 ? 0 : i >= L ? L - 1 : i]);
+    for (let i = 0; i < (fechada ? L : L - 1); i++) { const a = q(i - 1), b = q(i), c = q(i + 1), d = q(i + 2); for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t, f = (j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3); o.push([f(0), f(1)]); } }
+    if (!fechada) o.push(P[L - 1]); return o; };
+  // forma fechada pelos pontos: [x, y] passa em curva, [x, y, 1] é quina. Aceita também o texto de um caminho de SVG
+  A.cam = (P) => { if (typeof P === 'string') return new Path2D(P); if (P instanceof Path2D) return P; const c = new Path2D(), L = P.length, q = (i) => P[(i + L) % L]; c.moveTo(P[0][0], P[0][1]);
+    for (let i = 0; i < L; i++) { const a = q(i - 1), b = q(i), d = q(i + 1), e = q(i + 2); c.bezierCurveTo(b[2] ? b[0] + (d[0] - b[0]) / 3 : b[0] + (d[0] - a[0]) / 6, b[2] ? b[1] + (d[1] - b[1]) / 3 : b[1] + (d[1] - a[1]) / 6, d[2] ? d[0] - (d[0] - b[0]) / 3 : d[0] - (e[0] - b[0]) / 6, d[2] ? d[1] - (d[1] - b[1]) / 3 : d[1] - (e[1] - b[1]) / 6, d[0], d[1]); }
+    c.closePath(); return c; };
+  A.forma = (P, cor, w, corTraco) => { const c = A.cam(P); if (cor) { g.fillStyle = cor; g.fill(c); } if (w) { g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = corTraco; g.stroke(c); } return c; };
+  A.reta = (P, cor, w, corTraco) => { const c = new Path2D(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); if (cor) { g.fillStyle = cor; g.fill(c); } if (w) { g.lineWidth = w; g.lineJoin = 'miter'; g.miterLimit = 4; g.strokeStyle = corTraco; g.stroke(c); } return c; };
+  // o traço de pena: w no ponto mais grosso; perfil 0 = fino nas duas pontas, 1 = grosso no começo, 2 = grosso no fim, 3 = quase por igual
+  A.pena = (P, w, cor, perfil, n) => { const S = P.length > 2 ? A.liso(P, n || 9) : [P[0], [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], P[1]], L = S.length, e = [], d = [];
+    for (let i = 0; i < L; i++) { const a = S[Math.max(0, i - 1)], b = S[Math.min(L - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], m = Math.hypot(x, y) || 1, t = i / (L - 1); const k = perfil === 1 ? Math.pow(1 - t, 0.8) : perfil === 2 ? Math.pow(t, 0.8) : perfil === 3 ? 0.75 + 0.25 * Math.sin(t * Math.PI) : Math.pow(Math.sin(t * Math.PI), 0.7); const h = w / 2 * Math.max(0.07, k); e.push([S[i][0] - y / m * h, S[i][1] + x / m * h]); d.push([S[i][0] + y / m * h, S[i][1] - x / m * h]); }
+    g.beginPath(); e.concat(d.reverse()).forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fillStyle = cor; g.fill(); };
+  // pinta só dentro da forma
+  A.dentro = (P, f) => { g.save(); g.clip(A.cam(P)); f(); g.restore(); };
+  A.grad = (x0, y0, x1, y1, ...c) => { const q = g.createLinearGradient(x0, y0, x1, y1); c.forEach((h, i) => q.addColorStop(i / (c.length - 1), h)); return q; };
+  // o sombreado de agulha: riscos paralelos que saem de (x0,y0) e afinam até (x1,y1), numa faixa de largura lar
+  A.hach = (P, x0, y0, x1, y1, lar, passo, w, cor) => A.dentro(P, () => { const dx = x1 - x0, dy = y1 - y0, m = Math.hypot(dx, dy) || 1, nx = -dy / m, ny = dx / m; let i = 0; for (let s = -lar / 2; s <= lar / 2; s += passo, i++) { const k = 0.72 + 0.28 * ((i * 7) % 5) / 4; A.pena([[x0 + nx * s, y0 + ny * s], [x0 + nx * s + dx * k, y0 + ny * s + dy * k]], w, cor, 1); } });
+  // o pontilhado: a densidade vem de f(x, y) de 0 a 1 (a caixa x0..x1, y0..y1)
+  A.pts = (P, x0, y0, x1, y1, passo, f, cor, sem) => A.dentro(P, () => { const r = sorteador(sem || 11); g.fillStyle = cor; for (let y = y0; y < y1; y += passo) for (let x = x0; x < x1; x += passo) { if (r() < f(x, y)) { const s = passo * (0.42 + r() * 0.25); g.fillRect(x + r() * passo, y + r() * passo, s, s); } } });
+  A.em = (x, y, e, ang, f, espelho) => { g.save(); g.translate(x, y); if (ang) g.rotate(ang); g.scale(espelho ? -e : e, e); f(); g.restore(); };
+  A.dois = (x, f) => { for (const s of [1, -1]) { g.save(); g.translate(x, 0); g.scale(s, 1); f(s); g.restore(); } };   // o desenho de um lado, espelhado no outro (x = o eixo)
+  A.losango = (x, y, w, h, cor, l, ct) => A.reta([[x, y - h], [x + w, y], [x, y + h], [x - w, y]], cor, l, ct);
+  A.faisca = (x, y, r, cor, k) => { const q = []; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, m = i % 2 ? r * 0.16 : i % 4 ? r * (k || 0.6) : r; q.push([x + Math.cos(a) * m, y + Math.sin(a) * m]); } A.reta(q, cor); };   // a estrela de quatro pontas
+  A.estrela = (x, y, R, r, n, rot, cor, w, ct) => { const q = []; for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, m = i % 2 ? r : R; q.push([x + Math.cos(a) * m, y + Math.sin(a) * m]); } return A.reta(q, cor, w, ct); };
+
+  // ------------------------------------------------ OS MOTIVOS (t, s, l = as tintas: o corpo, a segunda, a linha)
+  // folha com serrilha e nervuras
+  A.folha = (x, y, ang, L, t, l) => A.em(x, y, L / 10, ang, () => { const P = [[0, 0, 1], [1.6, -1.7], [2.6, -1.5, 1], [3.8, -2.5], [4.7, -2, 1], [6, -2.4], [6.8, -1.6, 1], [8.2, -1.3], [10, 0.2, 1], [8.2, 1.2], [7, 1.3, 1], [5.6, 2.3], [4.6, 1.8, 1], [3.2, 2.3], [2.2, 1.5, 1], [1.2, 1.3]];
+    A.forma(P, A.grad(0, -2, 0, 2, t(0.22), t(-0.45)), 0.42, l(0)); A.pena([[0, 0], [5, -0.3], [9, 0.1]], 0.4, l(0, 0.8), 1); for (let i = 0; i < 4; i++) { const q = 1.6 + i * 1.7; A.pena([[q, -0.1], [q + 1.5, -1.5]], 0.22, l(0, 0.65), 1); A.pena([[q, -0.1], [q + 1.4, 1.4]], 0.22, l(0, 0.65), 1); } });
+  // a rosa: três voltas de pétalas de borda enrolada (cada uma diferente) e o botão torcido no meio
+  A.rosa = (x, y, r, t, l, sem) => A.em(x, y, r / 10, 0, () => { const rd = sorteador((sem || 5) * 977);
+    for (const [n, R, larg, base, l0, l1] of [[5, 10, 6.2, 0.2, -0.5, 0.16], [5, 7.2, 4.8, 0.85, -0.62, 0.08], [4, 4.8, 3.6, 0.35, -0.7, 0.02]]) for (let i = 0; i < n; i++) { const a = base + i / n * TAU + (rd() - 0.5) * 0.26, k = R * (0.92 + rd() * 0.16), w = larg * (0.9 + rd() * 0.2), d = (rd() - 0.5) * w * 0.7;
+      g.save(); g.rotate(a); const P = [[0, 0, 1], [-w * 0.8, -k * 0.34], [-w * 0.98, -k * 0.72], [-w * 0.52, -k * 0.98], [d - w * 0.08, -k * 0.9, 1], [w * 0.42, -k * 1.03], [w * 1.0, -k * 0.7], [w * 0.78, -k * 0.3]];
+      A.forma(P, A.grad(0, 0, 0, -k, t(l0), t(l1 - 0.12), t(l1)), R * 0.05 + 0.12, l(0));
+      A.hach(P, 0, -k * 0.16, 0, -k * 0.7, w * 1.6, w * 0.24, 0.3, l(0, 0.5));
+      A.pena([[-w * 0.9, -k * 0.66], [-w * 0.42, -k * 0.84], [d - w * 0.08, -k * 0.8]], 0.4, t(0.45, 0.8)); A.pena([[d, -k * 0.82], [w * 0.4, -k * 0.9], [w * 0.88, -k * 0.62]], 0.36, t(0.45, 0.75)); g.restore(); }
+    A.forma([[-1.9, 1], [-2.2, -0.9], [-0.7, -2.4, 1], [1.4, -2.1], [2.3, -0.3], [1.4, 1.7], [-0.4, 2.2, 1]], t(-0.35), 0.35, l(0)); A.pena([[-1.6, 0.7], [-1.3, -1.1], [0.5, -1.5], [1.4, -0.2], [0.4, 0.9], [-0.4, 0.1]], 0.7, l(0, 0.9), 1); A.pena([[1.9, -0.6], [1.2, 1.2], [-0.6, 1.5]], 0.4, t(0.4, 0.8)); });
+  // a caveira de frente, com maçãs, têmporas e dentes (osso = o tom claro; h = o risco)
+  A.caveira = (x, y, e, osso, l, semQueixo) => A.em(x, y, e, 0, () => {
+    const cr = [[0, -6.9], [2.9, -6.2], [4.8, -4.2], [5.3, -1.4], [4.7, 0.5], [5, 1.5, 1], [4.3, 2.8], [3.2, 3.3, 1], [2.9, 5.1, 1], [1.5, 5.5], [-1.5, 5.5], [-2.9, 5.1, 1], [-3.2, 3.3, 1], [-4.3, 2.8], [-5, 1.5, 1], [-4.7, 0.5], [-5.3, -1.4], [-4.8, -4.2], [-2.9, -6.2]];
+    const furo = (P) => { g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(A.cam(P)); g.restore(); }; furo(cr); if (!semQueixo) furo([[-4.1, 3, 1], [-3.9, 5.6], [-2.6, 7.4, 1], [0, 7.9], [2.6, 7.4, 1], [3.9, 5.6], [4.1, 3, 1]]);   // o osso é pele à mostra: nada do que está atrás aparece
+    if (!semQueixo) { const q = [[-4.1, 3, 1], [-3.9, 5.6], [-2.6, 7.4, 1], [0, 7.9], [2.6, 7.4, 1], [3.9, 5.6], [4.1, 3, 1], [3, 5.3, 1], [-3, 5.3, 1]]; A.forma(q, osso, 0.3, l(0)); A.hach(q, 0, 8.2, 0, 6.2, 8, 0.42, 0.24, l(0, 0.7)); }
+    A.forma(cr, osso, 0.34, l(0));
+    A.dois(0, () => { A.hach(cr, 5.6, -2.2, 3.1, -2.4, 7, 0.4, 0.26, l(0, 0.72)); A.hach(cr, 4.6, 3.3, 2.2, 2.1, 2.6, 0.36, 0.22, l(0, 0.65));
+      A.forma([[0.75, 0.2, 1], [1.5, -1.6], [3.4, -1.9], [4.2, -0.5, 1], [3.7, 1.1], [2.2, 1.7], [1, 1.3, 1]], l(0, 0.96)); A.pena([[1.3, 0.9], [2.4, 1.1], [3.4, 0.5]], 0.34, l(0.45, 0.6)); A.pena([[0.5, -1.4], [1.7, -2.5], [3.6, -2.7], [4.6, -1.7]], 0.36, l(0, 0.9)); A.pena([[4.6, 1.7], [3.2, 2.4], [1.9, 2.5]], 0.32, l(0, 0.85), 1); });
+    A.reta([[0, 1.1], [0.95, 3.1], [0.35, 3], [0, 2.5], [-0.35, 3], [-0.95, 3.1]], l(0, 0.96));
+    for (let i = -3; i <= 3; i++) { A.pena([[i * 0.78, 3.7], [i * 0.8, 5.3]], 0.24, l(0, 0.9), 3); if (!semQueixo) A.pena([[i * 0.7, 5.5], [i * 0.66, 6.6]], 0.2, l(0, 0.8), 1); } A.pena([[-2.8, 4.9], [0, 5.4], [2.8, 4.9]], 0.34, l(0, 0.95), 3);
+    A.pena([[-1.6, -6], [-0.8, -4.4], [-1.5, -3.6], [-0.7, -2.4]], 0.24, l(0, 0.8), 1); A.pena([[-0.9, -4.3], [0.1, -3.9]], 0.18, l(0, 0.7), 1); });
+  // o corpo de cobra (ou de dragão): afina no rabo, barriga em gomos de um lado, losangos nas costas. lar = a largura; op.crista = as barbatanas
+  A.cobra = (P, lar, t, l, op) => { op = op || {}; const S = A.liso(P, 16), L = S.length, e = [], d = [], N = [], W = [];
+    for (let i = 0; i < L; i++) { const a = S[Math.max(0, i - 1)], b = S[Math.min(L - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], m = Math.hypot(x, y) || 1, k = i / (L - 1); let h = lar / 2 * (op.rabo === false ? 1 : Math.min(1, 0.05 + (op.inv ? 1 - k : k) * 2.6)); N.push([-y / m, x / m]); W.push(h); e.push([S[i][0] - y / m * h, S[i][1] + x / m * h]); d.push([S[i][0] + y / m * h, S[i][1] - x / m * h]); }
+    const lado = op.lado || 1, cam = () => { g.beginPath(); e.concat(d.slice().reverse()).forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); };
+    if (op.crista) for (let i = 3; i < L - 3; i += 4) { const n = N[i], h = W[i], x = S[i][0] - n[0] * h * lado, y = S[i][1] - n[1] * h * lado, u = S[Math.min(L - 1, i + 3)], v = S[Math.max(0, i - 3)]; A.reta([[(x + v[0] - n[0] * h * lado) / 2, (y + v[1] - n[1] * h * lado) / 2], [x - n[0] * h * 1.05 * lado + (v[0] - S[i][0]) * 0.8, y - n[1] * h * 1.05 * lado + (v[1] - S[i][1]) * 0.8], [(x + u[0] - n[0] * h * lado) / 2, (y + u[1] - n[1] * h * lado) / 2]], op.crista, lar * 0.07, l(0)); }
+    if (op.apaga) { cam(); g.save(); g.globalCompositeOperation = 'destination-out'; g.lineWidth = lar * 0.34; g.strokeStyle = '#000'; g.fillStyle = '#000'; g.lineJoin = 'round'; g.stroke(); g.fill(); g.restore(); }   // o que passa por trás fica com uma folga de pele
+    cam(); g.fillStyle = t(-0.12); g.fill(); g.save(); cam(); g.clip();
+    for (let i = 0; i < L - 1; i++) { const n = N[i], h = W[i], [x, y] = S[i]; if (i % 2 === 0) A.pena([[x + n[0] * h * 1.02 * lado, y + n[1] * h * 1.02 * lado], [x + n[0] * h * 0.34 * lado, y + n[1] * h * 0.34 * lado]], lar * 0.11, l(0, 0.75), 3); }
+    A.pena(S.filter((_, i) => i % 6 === 0 || i === L - 1).map((p, i) => { const j = Math.min(L - 1, i * 6), n = N[j]; return [p[0] + n[0] * W[j] * 0.7 * lado, p[1] + n[1] * W[j] * 0.7 * lado]; }), lar * 0.34, op.barriga || t(0.6, 0.55), 3, 6);
+    for (let i = 0; i < L - 1; i++) { const n = N[i], h = W[i], [x, y] = S[i]; if (i % 2 === 0) A.pena([[x + n[0] * h * 1.02 * lado, y + n[1] * h * 1.02 * lado], [x + n[0] * h * 0.36 * lado, y + n[1] * h * 0.36 * lado]], lar * 0.07, l(0, 0.7), 3);
+      if (i % 5 === 2) { const u = S[Math.min(L - 1, i + 2)], v = S[Math.max(0, i - 2)], o = -0.28 * lado; A.reta([[v[0] + n[0] * h * o, v[1] + n[1] * h * o], [x + n[0] * h * (o + 0.42), y + n[1] * h * (o + 0.42)], [u[0] + n[0] * h * o, u[1] + n[1] * h * o], [x + n[0] * h * (o - 0.42), y + n[1] * h * (o - 0.42)]], l(0, 0.78)); } }
+    g.restore(); cam(); g.lineWidth = lar * 0.13; g.lineJoin = 'round'; g.strokeStyle = l(0); g.stroke(); return S; };
+  // a cabeça da víbora de boca aberta, olhando para a direita ((x, y) = a nuca)
+  A.vibora = (x, y, e, ang, t, l, s, esp) => A.em(x, y, e, ang, () => {
+    A.pena([[3.4, 0.5], [5.6, 0.9], [7, 0.3], [8.2, 0.7]], 0.3, s(0), 3); A.pena([[6.6, 0.45], [7.6, -0.4], [8.4, -0.3]], 0.22, s(0), 1);
+    A.forma([[2.2, 0.2, 1], [5.2, -1.3, 1], [5, 0.2], [5.1, 1.9, 1], [2.6, 1.6]], s(-0.35), 0.2, l(0));
+    A.forma([[-0.2, 1.2], [1.4, 0.7, 1], [3, 1.5], [5.4, 2.2, 1], [4, 3], [1.4, 2.8], [-0.6, 2]], t(-0.25), 0.3, l(0));
+    const c = [[-1, -1.3], [0.6, -2.6], [2.6, -2.7], [4.4, -2.2], [6, -1.2, 1], [5.2, -0.8], [3, -0.4], [1.6, 0.9, 1], [0.2, 1.6], [-1, 1.2]]; A.forma(c, A.grad(0, -2.8, 0, 1, t(0.12), t(-0.5)), 0.34, l(0));
+    A.hach(c, -1, 0, 1.8, -0.5, 4, 0.42, 0.24, l(0, 0.7)); A.forma([[2, -1.6, 1], [3.1, -2], [3.8, -1.4, 1], [2.9, -1.1]], K0.luz(0.95), 0.14, l(0)); A.pena([[2.9, -1.95], [2.95, -1.1]], 0.3, l(0), 3); A.pena([[1.6, -2.1], [3, -2.5], [4.2, -1.8]], 0.3, l(0));
+    A.reta([[4.6, -0.9], [5.1, -0.95], [4.7, 0.7]], K0.luz(1), 0.1, l(0)); A.reta([[4.1, 1.7], [4.5, 1.8], [4.4, 0.8]], K0.luz(1), 0.1, l(0)); A.pena([[5.2, -1.3], [5.5, -1.2]], 0.2, l(0)); }, esp);
+  // uma pena de ave, da base (0,0) para cima, comprimento L
+  A.plumaria = (x, y, ang, L, larg, t, l, l0, l1) => A.em(x, y, 1, ang, () => { const w = larg / 2, P = [[0, 0, 1], [-w * 0.8, -L * 0.22], [-w, -L * 0.62], [-w * 0.3, -L * 0.94], [w * 0.12, -L, 1], [w * 0.75, -L * 0.82], [w, -L * 0.5], [w * 0.66, -L * 0.16]];
+    A.forma(P, A.grad(0, 0, 0, -L, t(l0), t(l1)), larg * 0.1 + 0.05, l(0)); A.pena([[0, 0], [w * 0.05, -L * 0.5], [w * 0.08, -L * 0.92]], larg * 0.13, l(0, 0.85), 1); A.dentro(P, () => { for (let k = 0; k < 5; k++) { const q = -L * (0.2 + k * 0.15); A.pena([[0, q], [w * 1.05, q - L * 0.1]], larg * 0.05, l(0, 0.55), 1); A.pena([[0, q], [-w * 1.05, q - L * 0.1]], larg * 0.05, l(0, 0.55), 1); } }); });
+  // a asa aberta para a direita a partir do ombro (0,0): as remiges em leque, duas fileiras de coberteiras e o osso
+  A.asa = (x, y, e, ang, t, l, op, esp) => A.em(x, y, e, ang, () => { op = op || {}; const n = op.n || 9, ar = op.abre || 1.75, a0 = op.a0 == null ? 0.55 : op.a0;
+    for (let i = 0; i < n; i++) { const k = i / (n - 1), a = a0 + (1 - k) * ar, bx = 0.6 + k * 4.4, by = -0.2 - Math.sin(k * 1.8) * 2.2; A.plumaria(bx, by, a, 4.4 + k * 5.4, 1.75, t, l, op.e0 == null ? -0.4 : op.e0, op.e1 == null ? 0.2 : op.e1); }
+    for (let i = 0; i < n - 1; i++) { const k = i / (n - 2), a = a0 + 0.1 + (1 - k) * ar, bx = 0.4 + k * 4.2, by = -0.5 - Math.sin(k * 1.8) * 2.3; A.plumaria(bx, by, a, 2.6 + k * 2.4, 1.5, op.t2 || t, l, op.c0 == null ? -0.2 : op.c0, op.c1 == null ? 0.4 : op.c1); }
+    A.forma([[-0.6, 0.6], [0.6, -1.4], [2.8, -3], [5, -3.6], [6, -3, 1], [4.6, -2.2], [2.8, -1.4], [1.2, 0.2], [0, 1.2]], (op.t2 || t)(op.osso == null ? -0.1 : op.osso), 0.26, l(0)); for (let i = 0; i < 5; i++) A.pena([[0.6 + i * 1, -0.9 - i * 0.44], [1.2 + i * 0.95, -0.3 - i * 0.48]], 0.18, l(0, 0.7)); }, esp);
+  // uma língua de fogo, da base (0,0) para cima
+  A.chama = (x, y, ang, L, larg, cor, w, ct, esp) => A.em(x, y, 1, ang, () => { const w2 = larg / 2; A.forma([[-w2 * 0.7, 0, 1], [-w2 * 1.05, -L * 0.24], [-w2 * 0.5, -L * 0.5], [-w2 * 0.75, -L * 0.72], [0.1 * w2, -L, 1], [w2 * 0.05, -L * 0.72], [w2 * 0.55, -L * 0.52], [w2 * 0.6, -L * 0.36, 1], [w2 * 1.1, -L * 0.2], [w2 * 0.7, 0, 1]], cor, w, ct); }, esp);
+  // a onda japonesa: a crista vira para a direita e abre em garras de espuma. Caixa de 10 x 8, base em y = 0
+  A.onda = (x, y, e, t, l, esp) => A.em(x, y, e, 0, () => { const c = [[-6, 0.3, 1], [-4.6, -1.4], [-3.4, -4.2], [-1, -6.8], [2, -7.4], [4.3, -6.1], [4.9, -4.4, 1], [3.6, -5], [2, -4.6], [1, -3.2], [1.3, -1.6], [3, -0.5], [6, 0.3, 1]];
+    A.forma(c, A.grad(0, -7.4, 0, 0, t(0.22), t(-0.1), t(-0.5)), 0.32, l(0));
+    A.dentro(c, () => { for (let k = 0; k < 5; k++) A.pena([[-5 + k * 1.05, 0.4], [-3.4 + k * 0.85, -3.1 + k * 0.1], [-1 + k * 0.62, -5.7 + k * 0.4], [2 + k * 0.1, -6.4 + k * 0.42], [3.6, -5.6 + k * 0.2]], k % 2 ? 0.3 : 0.44, k % 2 ? l(0, 0.75) : K0.luz(0.75), 0); });
+    for (const [px, py, a, L] of [[4.7, -4.6, 2.9, 1.5], [4.5, -5.7, 2.2, 1.7], [3.6, -6.6, 1.5, 1.6], [2.3, -7.3, 0.95, 1.5], [0.7, -7.4, 0.5, 1.3], [3.4, -5, 3.3, 1.1], [2.2, -4.7, 3.6, 0.9]]) A.em(px, py, L, a, () => { A.forma([[-0.5, 0.3, 1], [-0.52, -0.3], [-0.2, -0.85], [0.6, -1.35, 1], [0.2, -0.62], [0.36, 0.3, 1]], K0.luz(0.96), 0.17, l(0)); });
+    for (const [px, py] of [[5.8, -6.4], [6.3, -5.2], [4.9, -7.6], [6.6, -6.9]]) A.losango(px, py, 0.17, 0.26, K0.luz(0.95), 0.09, l(0)); }, esp);
+  // a nuvem de vento: volutas de pena, sem bola nenhuma
+  A.nuvem = (x, y, e, t, l, esp) => A.em(x, y, e, 0, () => { const c = [[-6, 1, 1], [-3.6, 0.4], [-3.9, -1], [-2.4, -1.7], [-1.2, -0.9, 1], [-1, -2.6], [1, -3.2], [2.3, -2], [2.2, -1.1, 1], [3.6, -1.8], [4.8, -0.8], [4.4, 0.4], [7, 1, 1], [3, 1.5], [-2, 1.6]]; A.forma(c, A.grad(0, -3, 0, 1.6, t(0.55, 0.75), t(0, 0.8)), 0.26, l(0));
+    A.pena([[-3.4, 0.4], [-3.1, -0.8], [-2.1, -0.8], [-2, 0.1], [-2.6, 0]], 0.26, l(0, 0.85)); A.pena([[-0.2, 0.5], [-0.3, -1.6], [0.9, -2.2], [1.4, -1.2], [0.6, -0.7]], 0.28, l(0, 0.85)); A.pena([[2.9, 0.5], [3, -0.7], [3.9, -0.8], [3.8, 0]], 0.24, l(0, 0.8)); A.pena([[-5, 1.2], [0, 0.9], [5.6, 1.1]], 0.18, l(0, 0.6)); }, esp);
+  // a carpa: nada para cima em S (12 x 20), manchas da tinta t no corpo claro, escamas e nadadeiras com raios
+  A.carpa = (x, y, e, ang, t, l, esp) => A.em(x, y, e, ang, () => {
+    const nad = (P, ox, oy, raios) => { A.forma(P, A.grad(ox, oy, P[2][0], P[2][1], t(-0.2), t(0.35, 0.85)), 0.24, l(0)); for (const [a, b] of raios) A.pena([[ox, oy], [a, b]], 0.18, l(0, 0.65), 1); };
+    nad([[0.4, 5, 1], [2.6, 6.6], [5.4, 9.6, 1], [2.6, 8.8], [1, 9.4, 1], [0.6, 8], [-2.8, 10, 1], [-1.6, 7]], 0.4, 5.2, [[4.4, 8.8], [3, 8.4], [1.4, 8.6], [-0.4, 8.2], [-2, 9.2]]);
+    nad([[-2.5, -3.4, 1], [-4.6, -3], [-6.2, -0.6, 1], [-4.4, -0.8], [-2.6, -1, 1]], -2.4, -2.6, [[-5.4, -1], [-4.4, -1.1], [-3.4, -1.2]]); nad([[2.4, -2.6, 1], [4.4, -1.8], [5.6, 0.8, 1], [3.8, 0.4], [2.6, -0.2, 1]], 2.4, -1.8, [[4.8, 0.3], [3.8, 0.1], [3, -0.2]]);
+    const c = [[0.5, -9], [2, -7.8], [2.9, -5], [2.8, -1.6], [2, 1.8], [1.4, 4], [1.1, 5.8, 1], [-0.2, 5.6, 1], [-0.8, 3.4], [-1.9, 0.6], [-2.7, -3], [-2.3, -6.4], [-1, -8.6]]; A.forma(c, K0.luz(0.95), 0.34, l(0));
+    A.dentro(c, () => { A.forma([[-3, -6], [-0.4, -7.2], [1.6, -5.6], [0.8, -3.8, 1], [2, -2.6], [0.6, -1.2], [-1.6, -2.2, 1], [-3, -3.4]], t(0)); A.forma([[3, -0.6], [0.8, 0.2], [-0.4, 1.8, 1], [0.8, 3], [0.4, 4.4], [2.6, 5]], t(-0.08)); A.forma([[1.2, -9.4], [2.6, -8], [2, -6.8, 1], [0.8, -7.8]], t(-0.1));
+      for (let j = 0; j < 11; j++) for (let i = -2; i <= 2; i++) { const px = i * 1.15 + (j % 2) * 0.57 + 0.15, py = -4.8 + j * 0.86; A.pena([[px - 0.5, py - 0.1], [px, py + 0.52], [px + 0.5, py - 0.1]], 0.17, l(0, 0.62), 0, 4); } A.hach(c, -3, 0, -0.9, 0, 14, 0.42, 0.24, l(0, 0.5)); });
+    A.pena([[-2.3, -5.6], [0, -5], [2.6, -5.6]], 0.28, l(0, 0.9)); A.dois(0.2, () => { A.forma([[1.1, -7.4, 1], [1.7, -7.5], [1.8, -6.7, 1], [1.2, -6.6]], l(0)); A.pena([[0.9, -8.8], [2.4, -9.8], [2.6, -11.2]], 0.26, l(0), 1); }); A.forma([[0.2, -4.2, 1], [0.9, -2.4], [0.6, 0.6], [0.2, 1.4, 1], [-0.4, -1.4]], t(-0.35), 0.2, l(0)); }, esp);
+  // flor de cerejeira: pétalas fendidas na ponta
+  A.sakura = (x, y, r, t, l, rot) => A.em(x, y, r / 10, rot || 0, () => { for (let i = 0; i < 5; i++) { g.save(); g.rotate(i / 5 * TAU); A.forma([[0, 0, 1], [-4.6, -3.6], [-3.9, -8.4], [-1.3, -10, 1], [0, -8, 1], [1.4, -10, 1], [4, -8.2], [4.4, -3.6]], A.grad(0, 0, 0, -10, t(-0.35), t(0.3)), 0.8, l(0)); A.pena([[0, -1], [0, -6.4]], 0.8, l(0, 0.75), 1); A.pena([[0, -1], [-1.9, -5]], 0.5, l(0, 0.6), 1); A.pena([[0, -1], [1.9, -5]], 0.5, l(0, 0.6), 1); g.restore(); } });
+  // a bola de futebol sem compasso: o contorno é feito dos gomos (12 lados) e o sombreado é de agulha
+  A.bola = (x, y, r, l, rot) => A.em(x, y, r / 10, rot || 0, () => { const pt = (a, m) => [Math.cos(a) * m, Math.sin(a) * m], B = []; for (let i = 0; i < 10; i++) B.push(pt(i / 10 * TAU - Math.PI / 2, i % 2 ? 10.1 : 9.7)); const c = A.reta(B, K0.luz(0.95), 0.9, l(0));
+    const p5 = []; for (let i = 0; i < 5; i++) p5.push(pt(i / 5 * TAU - Math.PI / 2, 3.7)); A.reta(p5, l(0)); g.save(); g.clip(c);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU - Math.PI / 2, u = a + Math.PI / 5; A.pena([pt(a, 3.6), pt(a, 7)], 0.7, l(0), 3); A.reta([pt(a, 7), pt(a - 0.33, 8.7), pt(a - 0.27, 11), pt(a + 0.27, 11), pt(a + 0.33, 8.7)], l(0)); A.pena([pt(a + 0.33, 8.6), pt(u - 0.02, 7.7), pt(u + 0.3, 8.6)], 0.55, l(0), 3); }
+    g.restore(); A.hach(c, 9, 7, 3, 2.4, 18, 1.1, 0.6, l(0, 0.5)); });
+  // a taça (10 x 13): facetada, com alças em S
+  A.taca = (x, y, e, t, l) => A.em(x, y, e, 0, () => { A.dois(5, () => { A.pena([[3, 1.4], [4.9, 1.2], [4.7, 3.6], [2.6, 5.2], [1.7, 5.6]], 0.85, l(0), 3); A.pena([[3, 1.4], [4.8, 1.3], [4.6, 3.5], [2.6, 5.1], [1.8, 5.5]], 0.42, t(0.1), 3); });
+    const c = [[1.6, 0.2, 1], [8.4, 0.2, 1], [8, 3.6], [6.8, 5.8], [5.6, 6.8, 1], [5.5, 8.6, 1], [4.5, 8.6, 1], [4.4, 6.8, 1], [3.2, 5.8], [2, 3.6]]; A.forma(c, t(0), 0.32, l(0)); A.dentro(c, () => { A.reta([[1.4, 0], [3.4, 0], [4.4, 7], [3, 7]], t(0.55)); A.reta([[6.6, 0], [8.6, 0], [7.6, 7], [5.4, 7]], t(-0.4)); }); A.hach(c, 8.4, 3, 5.8, 3, 8, 0.4, 0.22, l(0, 0.6)); A.reta([[1.2, 0], [8.8, 0], [8.5, 0.9], [1.5, 0.9]], t(0.25), 0.26, l(0));
+    A.reta([[4.2, 8.4], [5.8, 8.4], [6.4, 9.5], [3.6, 9.5]], t(-0.15), 0.26, l(0)); A.reta([[3, 9.5], [7, 9.5], [7.9, 12.4], [2.1, 12.4]], t(-0.35), 0.3, l(0)); A.reta([[3.4, 10.2], [6.6, 10.2], [7, 11.6], [3, 11.6]], t(0.3), 0.16, l(0)); });
+  // o relógio de bolso visto meio de lado (octogonal, com a tampa aberta): r = o raio
+  A.relogio = (x, y, r, t, l, hora) => A.em(x, y, r / 10, -0.16, () => { const oc = (m, k) => { const q = []; for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU; q.push([Math.cos(a) * m * (k || 0.92), Math.sin(a) * m]); } return q; };
+    A.pena([[-1.8, -10], [-2, -13.4], [2, -13.4], [1.8, -10]], 1.1, l(0), 3); A.reta([[-1.6, -11], [1.6, -11], [2, -9.4], [-2, -9.4]], t(0.1), 0.5, l(0)); const c = A.reta(oc(10.4), t(0), 0.8, l(0)); A.hach(c, 10, 5, 4, 2, 24, 0.9, 0.5, l(0, 0.55)); A.hach(c, -10, -6, -5, -3, 18, 1.1, 0.5, t(0.7, 0.8)); A.reta(oc(8.1), K0.luz(0.93), 0.6, l(0));
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU - Math.PI / 2, u = i % 3 ? 6.6 : 5.4; A.pena([[Math.cos(a) * u * 0.92, Math.sin(a) * u], [Math.cos(a) * 7.4 * 0.92, Math.sin(a) * 7.4]], i % 3 ? 0.5 : 1.05, l(0), 3); }
+    const po = (a, L, w) => { const s = Math.sin(a), k = -Math.cos(a); A.reta([[-s * 1.4, -k * 1.4], [s * L * 0.55 - k * w, k * L * 0.55 + s * w], [s * L, k * L], [s * L * 0.55 + k * w, k * L * 0.55 - s * w]], l(0)); }; po(hora || 1.1, 4.6, 0.75); po((hora || 1.1) * 4.7, 6.8, 0.6); A.hach(oc(8.1), 8, 4, 3, 1.5, 18, 1, 0.4, l(0, 0.4)); });
+  // o pinheiro de galhos soltos (altura h, base em (x, y))
+  A.pinheiro = (x, y, h, cor, sem) => { const r = sorteador((sem || 1) * 131); A.pena([[x, y], [x, y - h]], h * 0.06, cor, 1); for (let i = 0; i < 11; i++) { const k = i / 11, w = h * 0.27 * (1 - k) + h * 0.02, yy = y - h * (0.1 + k * 0.84); for (const s of [-1, 1]) A.pena([[x, yy - h * 0.05], [x + s * w * 0.6, yy - h * 0.005], [x + s * w * (0.88 + r() * 0.24), yy + h * (0.035 + r() * 0.03)]], h * 0.085, cor, 1, 5); } };
+  // a corrente de elos alongados
+  A.corrente = (P, w, t, l) => { const S = A.liso(P, 12); let ac = 0, k = 0; for (let i = 1; i < S.length; i++) { ac += Math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1]); if (ac >= w * 1.15) { ac = 0; const a = Math.atan2(S[i][1] - S[i - 1][1], S[i][0] - S[i - 1][0]); A.em(S[i][0], S[i][1], w, a, () => { if (k++ % 2) A.pena([[-0.8, 0], [0.8, 0]], 0.5, l(0), 3); else { A.forma([[-0.85, 0], [-0.4, -0.42], [0.4, -0.42], [0.85, 0], [0.4, 0.42], [-0.4, 0.42]], null, 0.34, l(0)); A.forma([[-0.85, 0], [-0.4, -0.42], [0.4, -0.42], [0.85, 0], [0.4, 0.42], [-0.4, 0.42]], null, 0.14, t(0.3)); } }); } } };
+  // o braço de polvo: afina até a ponta, com as ventosas de um lado
+  A.tentaculo = (P, lar, t, l, lado) => { A.pena(P, lar + 0.5, l(0), 1, 12); A.pena(P, lar, t(-0.05), 1, 12); const S = A.liso(P, 12), L = S.length; for (let i = 2; i < L - 6; i += 3) { const x = S[i + 1][0] - S[i][0], y = S[i + 1][1] - S[i][1], m = Math.hypot(x, y) || 1, h = lar / 2 * Math.pow(1 - i / L, 0.8), px = S[i][0] - y / m * h * 0.55 * (lado || 1), py = S[i][1] + x / m * h * 0.55 * (lado || 1); A.losango(px, py, h * 0.3, h * 0.3, K0.luz(0.9), h * 0.12, l(0)); } };
+  // a cabeça do dragão oriental, olhando para a direita ((x, y) = a nuca): chifres, juba de fogo, bigodes e dentes. t o corpo, s a juba e a boca
+  A.dragao = (x, y, e, ang, t, s, l, esp) => A.em(x, y, e, ang, () => {
+    for (const [a, L, w] of [[-2.5, 5.4, 1.9], [-2, 6.4, 2.1], [-1.5, 6.6, 2.1], [-1.05, 5.8, 2], [-0.6, 4.8, 1.8]]) A.chama(-0.6, 0.4, a, L, w, A.grad(0, 0, 0, -L, s(-0.4), s(0.25)), 0.24, l(0)); for (const [P, w] of [[[[1.4, -2.2], [-0.6, -4.8], [-3.6, -5.6], [-5.4, -7.4]], 1.15], [[[-1.6, -5], [-2, -6.6], [-1.4, -7.8]], 0.7], [[[2.4, -2.4], [1.6, -5], [-0.4, -6.8]], 0.95]]) { A.pena(P, w + 0.4, l(0), 1); A.pena(P, w, K0.luz(0.95), 1); }
+    A.forma([[1.6, 0.4, 1], [7.6, -0.2, 1], [7.4, 2.6, 1], [2, 2.4]], s(-0.4), 0.2, l(0)); A.pena([[3, 1.8], [5, 1.2], [6.6, 1.9], [8.4, 1.5]], 0.8, s(0.25), 1); const M = [[-0.8, 2.2], [1.6, 1.6, 1], [3.6, 2.6], [6.4, 2.6], [8, 1.9, 1], [7.7, 3.3], [5.6, 4.2], [2.4, 4], [-0.6, 3.6]]; A.forma(M, t(-0.3), 0.3, l(0)); for (const px of [3.6, 4.8, 6, 7.2]) A.reta([[px - 0.3, 2.6], [px + 0.3, 2.6], [px + 0.1, 1.5]], K0.luz(1), 0.1, l(0));
+    for (const [a, L] of [[2.5, 2.6], [2.9, 3], [3.4, 2.4]]) A.chama(2.4 + (3 - a) * 2, 3.8, a, L, 1, s(0.05), 0.2, l(0));
+    const C = [[-2.2, 0], [-1, -2.2], [1.4, -3], [3.2, -2.2, 1], [4.8, -2], [6.6, -2.9], [8.4, -2.6], [9, -1.2, 1], [8.3, 0.1, 1], [6.8, -0.1], [5, 0.7], [2.6, 0.6, 1], [1.2, 2.2], [-0.6, 2.6]]; A.forma(C, A.grad(0, -3, 0, 2.4, t(0.18), t(-0.42)), 0.34, l(0)); A.hach(C, -2.4, 1, 1, 0, 5, 0.42, 0.24, l(0, 0.7)); for (const px of [3.6, 4.8, 6, 7.2, 8]) A.reta([[px - 0.32, 0.3 - (px > 6.4 ? 0.3 : 0)], [px + 0.32, 0.1 - (px > 6.4 ? 0.3 : 0)], [px + 0.1, 1.5]], K0.luz(1), 0.1, l(0));
+    A.pena([[7.2, -2.2], [7.9, -1.9], [7.8, -1.2]], 0.5, l(0)); for (let i = 0; i < 3; i++) A.pena([[5 + i * 0.7, -1.9 - i * 0.2], [5.3 + i * 0.7, -1], [5 + i * 0.6, -0.3]], 0.2, l(0, 0.8)); A.forma([[2, -0.9, 1], [3, -1.7], [4.3, -1.2, 1], [3.2, -0.5]], K0.luz(1), 0.18, l(0)); A.pena([[3.3, -1.6], [3.3, -0.6]], 0.42, l(0), 3); A.forma([[1.4, -1.6, 1], [3, -2.9], [5, -2.2, 1], [3.4, -1.9]], s(0.1), 0.2, l(0));
+    for (const P of [[[8.2, -0.8], [10.6, -0.4], [11, 2.2], [9.6, 4], [10.8, 6]], [[7.8, 0], [9.2, 1.4], [8.9, 3.6], [7.6, 5.4]]]) { A.pena(P, 0.55, l(0), 1); A.pena(P, 0.24, K0.luz(0.9), 1); } }, esp);
+  // a pata com garras
+  A.garra = (x, y, e, ang, t, l, esp) => A.em(x, y, e, ang, () => { for (const P of [[[0, 0], [2, 0.6], [3.4, -0.6], [4.8, -0.2]], [[0, 0.4], [2.2, 1.6], [4, 1.4], [5.2, 2.4]], [[0, 0.8], [1.6, 2.6], [2.8, 3.2], [3.2, 4.6]]]) { A.pena(P, 1.5, l(0), 1); A.pena(P, 0.95, t(0.05), 1); const f = P[3], h = P[2]; A.pena([[(f[0] + h[0]) / 2, (f[1] + h[1]) / 2], f, [f[0] + (f[0] - h[0]) * 0.3, f[1] + (f[1] - h[1]) * 0.3 + 0.4]], 0.6, K0.luz(1), 1); } A.forma([[-2.4, -1.2], [0, -0.9], [1.2, 0.4], [0.4, 1.7], [-2.2, 1.4]], t(-0.1), 0.3, l(0)); }, esp);
+  return A;
+}
+const TAT_PRETO = '#141218';
+// AS 20 DA CIDADEZINHA (a Tati, esportiva.js) e as 10 FECHADAS. desenho(g, W, H, K, A) em centímetros: K = as tintas, A = a agulha; faixa: true = dá a volta no membro
 const TATUAGENS = [
-  { k: 'infinito', nome: 'Infinito', preco: 150, w: 10, h: 5, desenho(g) {
-    g.beginPath(); for (let i = 0; i <= 80; i++) { const t = i / 80 * Math.PI * 2, d = 1 + Math.sin(t) ** 2; g.lineTo(5 + 4.4 * Math.cos(t) / d, 2.5 + 4.4 * Math.sin(t) * Math.cos(t) / d); } TatDes.traco(g, 0.5);
+  { k: 'infinito', nome: 'Infinito', preco: 150, w: 14, h: 8, cores: [TAT_PRETO], desenho(g, W, H, K, A) {
+    A.pena([[0.5, 4.6], [3, 6.8], [6.4, 4.6], [9.6, 2.5], [12, 4.6]], 1.25, K.a()); A.pena([[0.5, 4.6], [3, 2.5], [6.4, 4.6], [9.6, 6.8], [12, 4.6]], 0.7, K.a());
+    A.pena([[1.6, 5.2], [3.4, 6], [5.4, 4.8]], 0.22, K.a(0, 0.6)); A.pena([[8, 3.4], [9.8, 3.2], [11, 4.2]], 0.22, K.a(0, 0.6));
+    for (const [x, y, e] of [[12.2, 2.2, 1], [13.1, 1.1, 0.7], [11.4, 0.9, 0.55]]) { A.pena([[x - e, y - 0.5 * e], [x - 0.4 * e, y - 0.35 * e], [x, y]], 0.3 * e, K.a(), 2); A.pena([[x, y], [x + 0.35 * e, y - 0.5 * e], [x + e, y - 0.7 * e]], 0.3 * e, K.a(), 1); }   // os passarinhos que saem dele
   } },
-  { k: 'raio', nome: 'Raio', preco: 180, w: 6, h: 12, desenho(g) {
-    g.beginPath(); g.moveTo(3.6, 0.3); g.lineTo(0.8, 6.4); g.lineTo(2.9, 6.4); g.lineTo(1.6, 11.7); g.lineTo(5.4, 4.6); g.lineTo(3.2, 4.6); g.lineTo(5.2, 0.3); g.closePath();
-    const gr = g.createLinearGradient(0, 0, 6, 12); gr.addColorStop(0, TINTA_C('#F5D44A')); gr.addColorStop(1, TINTA_C('#D98A12')); g.fillStyle = gr; g.fill(); TatDes.traco(g, 0.4);
+  { k: 'raio', nome: 'Raio', preco: 180, w: 10, h: 15, cores: ['#E8AE1C', TAT_PRETO], desenho(g, W, H, K, A) {
+    const P = [[6.8, 0.3], [2, 7.6], [4.6, 7.4], [2.8, 14.7], [8.4, 5.6], [5.6, 5.9], [8.6, 0.6]]; A.reta(P, A.grad(3, 0, 7, 14, K.a(0.35), K.a(-0.3)), 0.4, K.b());
+    A.reta([[7.1, 0.8], [3.2, 6.9], [4, 6.9], [8, 0.9]], K.a(0.7, 0.9)); A.reta([[5.4, 6.4], [3.9, 11.4], [7.4, 6]], K.a(0.5, 0.8)); A.hach(A.cam(P.map((p) => [p[0], p[1], 1])), 8, 7, 4.8, 5, 14, 0.42, 0.24, K.b(0, 0.55));
+    for (const q of [[[1.9, 9.4], [0.7, 10.6], [1.4, 10.9], [0.4, 12.4]], [[8.6, 7.6], [9.4, 8.6], [8.8, 9], [9.6, 10.6]], [[3.4, 2.6], [2.2, 3.4], [2.8, 3.8], [1.6, 5]]]) { A.pena([q[0], q[1]], 0.26, K.b(), 1); A.pena([q[1], q[2]], 0.24, K.b(), 3); A.pena([q[2], q[3]], 0.3, K.b(), 1); }
   } },
-  { k: 'trevo', nome: 'Trevo de quatro folhas', preco: 200, w: 10, h: 13, desenho(g) {
-    g.beginPath(); g.moveTo(5, 5); g.quadraticCurveTo(5.6, 9, 4.2, 12.6); TatDes.traco(g, 0.45);
-    for (let i = 0; i < 4; i++) { g.save(); g.translate(5, 5); g.rotate(Math.PI / 4 + i * Math.PI / 2);
-      g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-3.2, -1.2, -2.6, -4.6, -0.9, -3.8); g.quadraticCurveTo(0, -3.2, 0.9, -3.8); g.bezierCurveTo(2.6, -4.6, 3.2, -1.2, 0, 0);
-      const gr = g.createLinearGradient(0, 0, 0, -4); gr.addColorStop(0, TINTA_C('#1E6A30')); gr.addColorStop(1, TINTA_C('#5DB04C')); g.fillStyle = gr; g.fill(); TatDes.traco(g, 0.32);
-      g.beginPath(); g.moveTo(0, -0.4); g.lineTo(0, -3.2); TatDes.traco(g, 0.14, TINTA_A(0.55)); g.restore(); }
+  { k: 'trevo', nome: 'Trevo de quatro folhas', preco: 200, w: 13, h: 16, cores: ['#2E8A3E', TAT_PRETO], desenho(g, W, H, K, A) {
+    A.pena([[6.5, 6.4], [7.3, 10.6], [5.4, 15.6]], 0.9, K.b(), 2); A.pena([[6.6, 6.6], [7.3, 10.6], [5.7, 15]], 0.4, K.a(-0.1), 2);
+    for (let i = 0; i < 4; i++) A.em(6.5, 6.4, 1 + (i % 2) * 0.06, Math.PI / 4 + i * Math.PI / 2 + 0.12, () => { const P = [[0, 0, 1], [-2.4, -1.5], [-3.7, -3.6], [-3.1, -5.2, 1], [-1.6, -5.5], [0, -4.3, 1], [1.8, -5.7], [3.2, -5, 1], [3.6, -3.4], [2.2, -1.4]];
+      A.forma(P, A.grad(0, 0, 0, -5.4, K.a(-0.55), K.a(0.12)), 0.32, K.b()); A.pena([[0, 0], [0.1, -2.2], [0, -4]], 0.34, K.b(0, 0.85), 1); for (const s of [-1, 1]) for (let j = 0; j < 3; j++) A.pena([[0, -1 - j * 0.8], [s * 1.2, -1.9 - j * 0.95], [s * 2.1, -2.3 - j * 1.05]], 0.2, K.b(0, 0.6), 1); A.pena([[-2.9, -4.6], [-2, -5], [-0.9, -4.5]], 0.3, K.a(0.6, 0.8)); A.pena([[1, -4.6], [2, -5.1], [2.8, -4.4]], 0.3, K.a(0.6, 0.8)); });
   } },
-  { k: 'coracao', nome: 'Coração com faixa', preco: 220, w: 13, h: 11, desenho(g) {
-    g.beginPath(); g.moveTo(6.5, 10.6); g.bezierCurveTo(1, 7, -0.4, 2.6, 2.2, 1); g.bezierCurveTo(4, 0, 5.8, 0.8, 6.5, 2.4); g.bezierCurveTo(7.2, 0.8, 9, 0, 10.8, 1); g.bezierCurveTo(13.4, 2.6, 12, 7, 6.5, 10.6); g.closePath();
-    const gr = g.createRadialGradient(4.5, 3, 0.5, 6.5, 5, 7); gr.addColorStop(0, TINTA_C('#F06A5A')); gr.addColorStop(1, TINTA_C('#9A1422')); g.fillStyle = gr; g.fill(); TatDes.traco(g, 0.42);
-    g.beginPath(); g.ellipse(4, 3, 1, 0.6, -0.5, 0, Math.PI * 2); g.fillStyle = 'rgba(255,245,235,0.75)'; g.fill();
-    g.beginPath(); g.moveTo(0.2, 4.6); g.lineTo(12.8, 4.6); g.lineTo(12.2, 6.2); g.lineTo(0.8, 6.2); g.closePath(); g.fillStyle = TINTA_C('#EAC64A'); g.fill(); TatDes.traco(g, 0.32);
-    for (const s of [0, 1]) { g.beginPath(); const x = s ? 12.8 : 0.2; g.moveTo(x, 4.6); g.lineTo(x + (s ? 0.9 : -0.9), 5.0); g.lineTo(x + (s ? 0.3 : -0.3), 5.4); g.lineTo(x + (s ? 0.9 : -0.9), 6.6); g.lineTo(x + (s ? -0.6 : 0.6), 6.2); TatDes.traco(g, 0.28); }
+  { k: 'coracao', nome: 'Coração com faixa', preco: 220, w: 16, h: 16, cores: ['#B81E2C', '#E0A92A', TAT_PRETO], desenho(g, W, H, K, A) {
+    for (const [x, L, w, a] of [[5.8, 3.2, 1.7, -0.35], [10.2, 3.2, 1.7, 0.35], [7, 4.2, 1.9, -0.12], [9, 4.2, 1.9, 0.12], [8, 5, 2, 0]]) { A.chama(x, 5, a, L, w, K.b(0.05), 0.24, K.c(), a > 0); A.chama(x, 5, a, L * 0.55, w * 0.5, K.b(0.6), 0, '', a > 0); }   // o coração em brasa
+    const P = [[8, 5, 1], [9.6, 3.6], [12.4, 3.4], [14, 5.4], [13.4, 8.6], [11, 12], [8, 15.6, 1], [5, 12], [2.6, 8.6], [2, 5.4], [3.6, 3.4], [6.4, 3.6]]; A.forma(P, A.grad(3, 3, 12, 14, K.a(0.12), K.a(-0.12), K.a(-0.5)), 0.42, K.c());
+    A.hach(P, 13.8, 10.5, 9.4, 7.8, 13, 0.46, 0.28, K.c(0, 0.6)); A.pena([[3, 7], [3.1, 5.2], [4.6, 4.4]], 0.6, K.a(0.75, 0.85)); A.pena([[3.6, 8.2], [4.1, 9.3]], 0.34, K.a(0.7, 0.8));
+    A.reta([[0.3, 7.9], [3, 8.9], [3.1, 11.8], [0.2, 11.4], [1.3, 9.7]], K.b(-0.35), 0.28, K.c()); A.reta([[15.7, 9.7], [13, 10.2], [12.9, 13], [15.8, 13], [14.7, 11.2]], K.b(-0.35), 0.28, K.c());
+    const F = [[1.4, 8.6, 1], [5, 7.9], [8.6, 9.6], [14.6, 9.3, 1], [14.5, 12.1, 1], [9, 12.5], [5, 10.8], [1.5, 11.4, 1]]; A.forma(F, A.grad(0, 8, 0, 12.5, K.b(0.4), K.b(-0.05)), 0.32, K.c()); A.hach(F, 1.4, 10, 3.6, 9.8, 4, 0.36, 0.2, K.c(0, 0.6)); A.hach(F, 14.6, 10.8, 12.4, 11, 4, 0.36, 0.2, K.c(0, 0.6));
+    for (let i = 0; i < 5; i++) A.pena([[5.2 + i * 1.3, 9.2 + i * 0.26], [5.8 + i * 1.3, 10 + i * 0.26], [6.1 + i * 1.3, 9.3 + i * 0.26]], 0.3, K.c(0, 0.85));
   } },
-  { k: 'ancora', nome: 'Âncora', preco: 240, w: 10, h: 13.5, desenho(g) {
-    g.beginPath(); g.arc(5, 1.4, 1.0, 0, Math.PI * 2); TatDes.traco(g, 0.42);
-    g.beginPath(); g.rect(4.5, 2.4, 1, 9.4); g.fillStyle = TINTA_A(0.35); g.fill(); TatDes.traco(g, 0.34);
-    g.beginPath(); g.rect(2.2, 3.6, 5.6, 0.9); g.fillStyle = TINTA_A(0.35); g.fill(); TatDes.traco(g, 0.32);
-    g.beginPath(); g.moveTo(0.6, 8.2); g.quadraticCurveTo(1.4, 12.8, 5, 12.8); g.quadraticCurveTo(8.6, 12.8, 9.4, 8.2); TatDes.traco(g, 0.95); g.beginPath(); g.moveTo(0.6, 8.2); g.quadraticCurveTo(1.4, 12.8, 5, 12.8); g.quadraticCurveTo(8.6, 12.8, 9.4, 8.2); TatDes.traco(g, 0.4, TINTA_A(0.2));
-    for (const s of [-1, 1]) { g.beginPath(); const x = 5 + s * 4.4; g.moveTo(x - s * 0.9, 8.6); g.lineTo(x, 7.2); g.lineTo(x + s * 0.5, 8.9); g.closePath(); g.fillStyle = TINTA_A(0.9); g.fill(); }
-    TatDes.curva(g, [[5, 2.2], [7.4, 5], [3.4, 7.6], [6.6, 10.4], [5.4, 12.6]]); TatDes.traco(g, 0.24, TINTA_A(0.6));                    // a corda enrolada
+  { k: 'ancora', nome: 'Âncora', preco: 240, w: 14, h: 17, cores: [TAT_PRETO, '#B8763A'], desenho(g, W, H, K, A) {
+    A.forma([[7, 0.3, 1], [8.5, 1.4], [8, 3, 1], [7, 3.4], [6, 3, 1], [5.5, 1.4]], null, 0.55, K.a()); const H1 = [[6.3, 3, 1], [7.7, 3, 1], [7.9, 10], [8.3, 14.6, 1], [5.7, 14.6, 1], [6.1, 10]]; A.forma(H1, K.a(0.35, 0.75), 0.32, K.a()); A.hach(H1, 8.3, 9, 6.7, 9, 13, 0.36, 0.24, K.a(0, 0.8));
+    A.reta([[2.6, 4.3], [3.4, 3.8], [10.6, 3.8], [11.4, 4.3], [10.6, 5.2], [3.4, 5.2]], K.a(0.2, 0.85), 0.32, K.a());
+    A.dois(7, () => { const B = [[0, 12.8, 1], [2.6, 12.4], [4.6, 10.6], [5, 8.8, 1], [3.6, 9.2, 1], [5.9, 6.4, 1], [6.9, 9.9, 1], [6, 9.4, 1], [5.6, 12], [3.4, 14.6], [0, 16.4, 1]]; A.forma(B, K.a(0.12, 0.9), 0.32, K.a()); A.pena([[0.4, 14.6], [3, 13.6], [5, 11]], 0.34, K.a(0.75, 0.75)); });
+    for (const [P, w] of [[[[8, 2.2], [10.6, 3.2], [10.4, 6.4], [7, 7.6]], 0.9], [[[7, 7.5], [3.6, 8.8], [4.2, 10.9], [7.6, 11.2]], 0.9], [[[7.4, 11.2], [10.6, 11.8], [10.8, 14], [12.6, 16.2]], 0.85]]) { A.pena(P, w + 0.35, K.a(), 3); A.pena(P, w, K.b(0.05), 3); const S = A.liso(P, 6); for (let i = 1; i < S.length; i++) { const a = Math.atan2(S[i][1] - S[i - 1][1], S[i][0] - S[i - 1][0]) + 0.9; A.pena([[S[i][0] - Math.cos(a) * w * 0.42, S[i][1] - Math.sin(a) * w * 0.42], [S[i][0] + Math.cos(a) * w * 0.42, S[i][1] + Math.sin(a) * w * 0.42]], 0.17, K.a(0, 0.85), 3); } }
+    for (let i = 0; i < 3; i++) A.pena([[12.4, 16], [12.6 + i * 0.5, 16.4], [12.4 + i * 0.6, 17]], 0.2, K.b(), 1);
   } },
-  { k: 'estrela', nome: 'Estrela náutica', preco: 260, w: 11, h: 11, desenho(g) {
-    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5, b = a + Math.PI / 5, c = a - Math.PI / 5;
-      for (const [lado, cor] of [[b, TINTA_A(0.9)], [c, TINTA_C('#244A9C', 0.85)]]) { g.beginPath(); g.moveTo(5.5, 5.5); g.lineTo(5.5 + Math.cos(a) * 5.3, 5.5 + Math.sin(a) * 5.3); g.lineTo(5.5 + Math.cos(lado) * 2.1, 5.5 + Math.sin(lado) * 2.1); g.closePath(); g.fillStyle = cor; g.fill(); } }
-    TatDes.estrela(g, 5.5, 5.5, 5.3, 2.1, 5, -Math.PI / 2); TatDes.traco(g, 0.32);
+  { k: 'estrela', nome: 'Estrela náutica', preco: 260, w: 14, h: 14, cores: ['#24509C', TAT_PRETO], desenho(g, W, H, K, A) {
+    const c = 7, y = 7.5; for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5, p = (b, r) => [c + Math.cos(b) * r, y + Math.sin(b) * r], q = Math.PI / 5; const e = [[c, y], p(a, 6.8), p(a + q, 2.7)], d = [[c, y], p(a, 6.8), p(a - q, 2.7)];
+      A.reta(d, A.grad(c, y, ...p(a, 6.8), K.a(0.45), K.a(0)), 0.26, K.b()); A.reta(e, K.a(-0.62), 0.26, K.b()); A.hach(A.cam(e.map((v) => [v[0], v[1], 1])), c, y, ...p(a + 0.12, 4.6), 5, 0.34, 0.26, K.b(0, 0.8)); A.pena([p(a - 0.16, 3), p(a - 0.05, 5.6)], 0.24, K.luz(0.8)); A.pena([p(a + q, 4), p(a + q, 5.8)], 0.42, K.b(), 1); A.losango(...p(a + q, 6.5), 0.2, 0.3, K.a()); }
   } },
-  { k: 'andorinha', nome: 'Andorinha', preco: 300, w: 13, h: 9, desenho(g) {
-    g.beginPath(); g.moveTo(1.2, 3.8); g.bezierCurveTo(3, 2.6, 5, 2.8, 6.2, 3.6); g.bezierCurveTo(7.8, 0.6, 10.4, 0.2, 12.6, 0.6); g.bezierCurveTo(10.8, 1.8, 9.4, 3.2, 8.6, 4.6);
-    g.bezierCurveTo(9.6, 5.4, 10.6, 7.6, 11.6, 8.6); g.bezierCurveTo(10, 8.2, 8.6, 7, 7.6, 6.2); g.lineTo(6.8, 8.2); g.lineTo(6.2, 6.2); g.bezierCurveTo(4.2, 6.4, 2.4, 5.4, 1.2, 3.8); g.closePath();
-    g.fillStyle = TINTA_C('#244A9C', 0.88); g.fill(); TatDes.traco(g, 0.32);
-    g.beginPath(); g.moveTo(1.3, 3.9); g.bezierCurveTo(2.4, 4.8, 3.6, 5.2, 5, 5.1); g.bezierCurveTo(3.8, 4.2, 2.4, 3.9, 1.3, 3.9); g.fillStyle = TINTA_C('#C8202A'); g.fill();
-    g.beginPath(); g.arc(2.6, 3.6, 0.28, 0, Math.PI * 2); g.fillStyle = TINTA_A(1); g.fill();
-    g.beginPath(); g.moveTo(1.2, 3.8); g.lineTo(0.2, 3.9); g.lineTo(1.3, 4.2); TatDes.traco(g, 0.24);
-    for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(8 + i * 1.2, 2.2 - i * 0.4); g.lineTo(9.2 + i * 1.2, 1.4 - i * 0.3); TatDes.traco(g, 0.14, TINTA_A(0.6)); }
+  { k: 'andorinha', nome: 'Andorinha', preco: 300, w: 17, h: 14, cores: ['#24509C', '#C0282E', TAT_PRETO], desenho(g, W, H, K, A) {
+    const asa = (P, r) => { A.forma(P, A.grad(...r[0], ...r[1], K.a(0.2), K.a(-0.5)), 0.32, K.c()); A.dentro(P, () => { for (let i = 0; i < 7; i++) { const k = i / 6, x = r[2][0] + (r[3][0] - r[2][0]) * k, z = r[2][1] + (r[3][1] - r[2][1]) * k; A.pena([r[0], [(r[0][0] + x) / 2 + 0.4, (r[0][1] + z) / 2 - 0.3], [x, z]], 0.3, K.c(0, 0.8), 2); } A.pena([r[0], [(r[0][0] + r[1][0]) / 2, (r[0][1] + r[1][1]) / 2 - 0.5], r[1]], 0.5, K.a(0.7, 0.75)); }); };
+    asa([[6, 5, 1], [7.6, 2.2], [10.4, 0.8], [14.8, 0.4, 1], [13.2, 1.9], [12.9, 2.8, 1], [12, 3.2], [11.7, 4.2, 1], [10.7, 4.3], [10.2, 5.4, 1], [8.8, 6.6]], [[7, 5.2], [13.6, 0.8], [13.6, 1.6], [9.4, 6]]);
+    A.forma([[8.8, 7.4, 1], [12, 8.2], [16.6, 7.2, 1], [13.4, 9.4], [11.8, 9.8, 1], [13, 11], [15, 13.8, 1], [11.4, 12], [8.4, 9.2]], A.grad(9, 8, 15, 12, K.a(0.05), K.a(-0.5)), 0.32, K.c()); A.pena([[9.4, 8.4], [12.4, 8.8], [15.6, 7.7]], 0.3, K.c(0, 0.75), 1); A.pena([[9.4, 9], [12, 11], [14.4, 13.2]], 0.3, K.c(0, 0.75), 1);
+    A.forma([[1.6, 4.5, 1], [2.6, 3.2], [4.6, 3.1], [7.4, 4.8], [10, 8, 1], [8.8, 9.2], [5.8, 8.6], [3.2, 6.8], [2.2, 5.3]], K.a(-0.05), 0.34, K.c()); A.forma([[3, 6.4, 1], [5, 6.2], [7.4, 7.6], [9, 9, 1], [6, 8.5]], K.luz(0.92), 0.16, K.c()); A.forma([[1.8, 4.9, 1], [3.4, 4.6], [5, 5.8], [4.8, 6.7, 1], [3, 6.4]], K.b(), 0.2, K.c());
+    asa([[5, 6, 1], [4.4, 8.6], [3.6, 10.4], [1.8, 13.7, 1], [4, 12.9], [4.7, 12.2, 1], [5.7, 12], [6, 11, 1], [7, 10.6], [7.2, 9.4, 1], [8.4, 7.2]], [[6.4, 6.6], [2.4, 13], [2.8, 13], [7.6, 8.8]]);
+    A.reta([[1.7, 4.2], [0.2, 4.7], [1.9, 5]], K.b(0.2), 0.22, K.c()); A.forma([[2.7, 4, 1], [3.2, 3.8], [3.5, 4.2, 1], [3.1, 4.4]], K.c()); A.losango(3.05, 4.02, 0.12, 0.1, K.luz(1)); A.pena([[2.4, 3.7], [3.6, 3.3], [5, 3.8]], 0.24, K.a(0.6, 0.8));
   } },
-  { k: 'coroa', nome: 'Coroa', preco: 320, w: 12, h: 9, desenho(g) {
-    g.beginPath(); g.moveTo(1, 7); g.lineTo(0.4, 1.6); g.lineTo(3.4, 4.4); g.lineTo(6, 0.4); g.lineTo(8.6, 4.4); g.lineTo(11.6, 1.6); g.lineTo(11, 7); g.closePath();
-    const gr = g.createLinearGradient(0, 0, 0, 8); gr.addColorStop(0, TINTA_C('#F2D35A')); gr.addColorStop(1, TINTA_C('#B07A12')); g.fillStyle = gr; g.fill(); TatDes.traco(g, 0.38);
-    g.beginPath(); g.rect(0.8, 7, 10.4, 1.6); g.fillStyle = TINTA_C('#C8921A'); g.fill(); TatDes.traco(g, 0.34);
-    for (const [x, y, c] of [[0.4, 1.4, '#C8202A'], [6, 0.2, '#244A9C'], [11.6, 1.4, '#C8202A'], [3.4, 7.8, '#1F8A4D'], [6, 7.8, '#C8202A'], [8.6, 7.8, '#1F8A4D']]) { g.beginPath(); g.arc(x, y, 0.55, 0, Math.PI * 2); g.fillStyle = TINTA_C(c); g.fill(); TatDes.traco(g, 0.18); }
+  { k: 'coroa', nome: 'Coroa', preco: 320, w: 15, h: 12, cores: ['#DDA62A', '#B81E2C', TAT_PRETO], desenho(g, W, H, K, A) {
+    A.forma([[2.4, 8.2, 1], [2.6, 5.6], [7.5, 4.2], [12.4, 5.6], [12.6, 8.2, 1]], K.b(-0.35), 0.24, K.c());
+    const P = [[1.8, 9], [0.5, 2.6], [4.3, 5.6], [5.4, 5.2], [7.5, 0.6], [9.6, 5.2], [10.7, 5.6], [14.5, 2.6], [13.2, 9]]; A.reta(P, A.grad(0, 1, 0, 9, K.a(0.35), K.a(-0.2)), 0.36, K.c());
+    for (const q of [[[0.5, 2.6], [4.3, 5.6], [3.4, 9], [1.8, 9]], [[7.5, 0.6], [9.6, 5.2], [9, 9], [7.5, 9]], [[14.5, 2.6], [13.2, 9], [11.8, 9]]]) A.reta(q, K.a(-0.38, 0.75)); A.reta([[7.5, 1.4], [5.9, 5.4], [6.4, 9], [7.3, 9]], K.a(0.6, 0.75)); A.pena([[1, 3.6], [2.2, 8.6]], 0.3, K.a(0.75, 0.85)); A.hach(A.cam(P.map((p) => [p[0], p[1], 1])), 7, 9.2, 7, 6.6, 13, 0.4, 0.22, K.c(0, 0.6));
+    const B = [[1.4, 9], [13.6, 9], [13.2, 11.6], [1.8, 11.6]]; A.reta(B, A.grad(0, 9, 0, 11.6, K.a(0.2), K.a(-0.35)), 0.34, K.c());
+    for (const [x, y, w, h] of [[7.5, 10.3, 1, 0.95], [4, 10.3, 0.75, 0.7], [11, 10.3, 0.75, 0.7], [7.5, 5.8, 0.75, 1.1], [0.5, 2, 0.5, 0.75], [7.5, 0.9, 0.55, 0.85], [14.5, 2, 0.5, 0.75]]) { A.losango(x, y, w, h, K.b(), 0.2, K.c()); A.reta([[x, y - h * 0.8], [x + w * 0.1, y - h * 0.1], [x - w * 0.75, y]], K.b(0.6, 0.9)); }
+    for (const x of [2.5, 5.7, 9.3, 12.5]) A.losango(x, 10.3, 0.3, 0.42, K.luz(0.95), 0.14, K.c());
   } },
-  { k: 'rosa', nome: 'Rosa', preco: 340, w: 10, h: 13, desenho(g) {
-    g.beginPath(); g.moveTo(5, 8); g.quadraticCurveTo(4.4, 10.6, 5.2, 12.8); TatDes.traco(g, 0.4);
-    TatDes.folha(g, 4.8, 10, Math.PI * 1.15, 3.8, '#2E7A3A'); TatDes.folha(g, 5.1, 11.2, -0.35, 3.6, '#2E7A3A');
-    TatDes.rosa(g, 5, 4.6, 4.1, '#B3202A');
+  { k: 'rosa', nome: 'Rosa', preco: 340, w: 14, h: 18, cores: ['#B81E2C', '#2E7A3A', TAT_PRETO], desenho(g, W, H, K, A) {
+    A.pena([[7, 9], [6.2, 13], [7.8, 17.8]], 1, K.c(), 3); A.pena([[7, 9], [6.3, 13], [7.7, 17.4]], 0.5, K.b(-0.1), 3); for (const [x, y, s] of [[6.3, 12.4, -1], [6.8, 15.2, 1]]) A.reta([[x, y - 0.4], [x + s * 1, y - 0.7], [x + s * 0.2, y + 0.4]], K.c());
+    A.folha(6.2, 12.8, Math.PI * 1.12, 6, K.b, K.c); A.folha(6.8, 14.6, -0.42, 6.6, K.b, K.c); A.rosa(7, 6.8, 6, K.a, K.c, 3);
   } },
-  { k: 'borboleta', nome: 'Borboleta', preco: 360, w: 12, h: 9.5, desenho(g) {
-    for (const s of [-1, 1]) {
-      g.beginPath(); g.moveTo(6, 3.6); g.bezierCurveTo(6 + s * 2, 0, 6 + s * 6.2, -0.6, 6 + s * 5.6, 2.6); g.bezierCurveTo(6 + s * 5.2, 4.6, 6 + s * 2.4, 4.8, 6, 4.6); g.closePath();
-      const gr = g.createRadialGradient(6, 3.6, 0.5, 6 + s * 3, 2, 4.5); gr.addColorStop(0, TINTA_C('#5C3494')); gr.addColorStop(1, TINTA_C('#D45A9A')); g.fillStyle = gr; g.fill(); TatDes.traco(g, 0.3);
-      g.beginPath(); g.moveTo(6, 4.8); g.bezierCurveTo(6 + s * 4.4, 4.6, 6 + s * 4.8, 8.4, 6 + s * 2.4, 8.6); g.bezierCurveTo(6 + s * 1.2, 8.4, 6 + s * 0.4, 6.8, 6, 5.4); g.closePath(); g.fill(); TatDes.traco(g, 0.3);
-      for (const [x, y, r] of [[3.6, 1.8, 0.6], [2.4, 6.6, 0.45]]) { g.beginPath(); g.arc(6 + s * x, y, r, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.75); g.fill(); }
-      g.beginPath(); g.moveTo(6, 3.8); g.lineTo(6 + s * 4.6, 1.6); g.moveTo(6, 5.2); g.lineTo(6 + s * 2.6, 7.6); TatDes.traco(g, 0.12, TINTA_A(0.6));
-    }
-    g.beginPath(); g.ellipse(6, 5, 0.45, 2.6, 0, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.95); g.fill();
-    g.beginPath(); g.moveTo(5.8, 2.6); g.quadraticCurveTo(5, 1, 4.2, 0.6); g.moveTo(6.2, 2.6); g.quadraticCurveTo(7, 1, 7.8, 0.6); TatDes.traco(g, 0.14);
+  { k: 'borboleta', nome: 'Borboleta', preco: 360, w: 17, h: 13, cores: ['#6A3AA8', '#E07AB0', TAT_PRETO], desenho(g, W, H, K, A) {
+    A.dois(8.5, () => { const B = [[0.3, 6, 1], [2.6, 6.2], [5.4, 7.4], [5.9, 9.2], [4.8, 10.2, 1], [4.2, 11.2], [3.9, 12.8, 1], [2.6, 11], [0.4, 7.8, 1]], T = [[0.3, 5.8, 1], [1.2, 3], [4, 0.9], [8, 0.3, 1], [7.9, 2.2], [7.1, 3.3, 1], [7.3, 4.6], [6.3, 5.6, 1], [5, 6.6], [2.4, 6.7]];
+      for (const [P, cx, cy, cel] of [[B, 0.3, 6.6, [[4.6, 8, 1.1, 0.3], [3.8, 9.7, 1, 0.75], [2.7, 10.2, 0.8, 1.1]]], [T, 0.3, 5.4, [[6.3, 1.5, 1.4, -0.65], [6, 2.9, 1.2, -0.4], [5.6, 4.4, 1.1, -0.1], [3.6, 5.6, 0.9, 0.1]]]]) { A.forma(P, K.c(0, 0.95), 0.3, K.c()); g.save(); g.clip(A.cam(P)); g.translate(cx, cy); g.scale(0.86, 0.86); g.translate(-cx, -cy); A.forma(P, A.grad(cx, cy, 6, cy > 6 ? 10 : 2, K.a(-0.4), K.a(0.1), K.b(0.1))); g.restore();
+        A.dentro(P, () => { for (const [x, y, w, a] of cel) { A.pena([[cx, cy], [(cx + x) / 2, (cy + y) / 2 - 0.2], [x + Math.cos(a) * 1.4, y + Math.sin(a) * 1.4]], 0.34, K.c(0, 0.92), 3); A.em(x, y, w, a, () => A.forma([[-0.9, 0, 1], [0, -0.42], [0.8, -0.2, 1], [0.7, 0.3, 1], [0, 0.4]], K.b(0.45, 0.95), 0, '')); } }); }
+      for (const [x, y] of [[7.6, 1.5], [7.1, 4.1], [5.3, 9.4], [4.1, 11.4]]) A.losango(x, y, 0.2, 0.26, K.luz(0.95)); A.pena([[0.2, 3.4], [1.2, 1.6], [2.6, 0.7]], 0.24, K.c(), 1); A.losango(2.7, 0.6, 0.24, 0.3, K.c()); });
+    A.forma([[8.5, 2.9, 1], [9, 3.8], [8.9, 5], [9.2, 6.2], [8.9, 9], [8.5, 10.8, 1], [8.1, 9], [7.8, 6.2], [8.1, 5], [8, 3.8]], K.c()); for (let i = 0; i < 5; i++) A.pena([[8.1, 6.4 + i * 0.75], [8.5, 6.65 + i * 0.75], [8.9, 6.4 + i * 0.75]], 0.17, K.b(0.4, 0.8));
   } },
-  { k: 'bussola', nome: 'Bússola', preco: 380, w: 11, h: 11, desenho(g) {
-    g.beginPath(); g.arc(5.5, 5.5, 5.1, 0, Math.PI * 2); TatDes.traco(g, 0.42); g.beginPath(); g.arc(5.5, 5.5, 4.3, 0, Math.PI * 2); TatDes.traco(g, 0.2, TINTA_A(0.7));
-    for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2, r0 = i % 4 ? 4.3 : 3.8; g.beginPath(); g.moveTo(5.5 + Math.cos(a) * r0, 5.5 + Math.sin(a) * r0); g.lineTo(5.5 + Math.cos(a) * 4.9, 5.5 + Math.sin(a) * 4.9); TatDes.traco(g, 0.1, TINTA_A(0.7)); }
-    TatDes.estrela(g, 5.5, 5.5, 3.3, 0.8, 8, -Math.PI / 2); g.fillStyle = TINTA_A(0.25); g.fill(); TatDes.traco(g, 0.18);
-    g.beginPath(); g.moveTo(5.5, 1.6); g.lineTo(6.2, 5.5); g.lineTo(4.8, 5.5); g.closePath(); g.fillStyle = TINTA_C('#C8202A'); g.fill(); TatDes.traco(g, 0.16);
-    g.beginPath(); g.moveTo(5.5, 9.4); g.lineTo(6.2, 5.5); g.lineTo(4.8, 5.5); g.closePath(); g.fillStyle = TINTA_A(0.85); g.fill();
-    g.beginPath(); g.arc(5.5, 5.5, 0.4, 0, Math.PI * 2); g.fillStyle = '#e8e2d6'; g.fill(); TatDes.traco(g, 0.12);
+  { k: 'bussola', nome: 'Bússola', preco: 380, w: 15, h: 15, cores: [TAT_PRETO, '#B81E2C'], desenho(g, W, H, K, A) {
+    const c = 7.5, p = (a, r) => [c + Math.cos(a) * r, c + Math.sin(a) * r]; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, m = i % 12, k = 6.1 - 0.5 * Math.abs(Math.sin(a * 2)); if (m === 0 || m === 1 || m === 11) continue; A.pena([p(a, k - (i % 6 ? 0.5 : 1.1)), p(a, k + 0.25)], i % 6 ? 0.16 : 0.34, K.a(0, 0.9), 3); }
+    for (const [n, R, r, d] of [[4, 5, 1.25, Math.PI / 4], [4, 7.3, 1.45, 0]]) for (let i = 0; i < n; i++) { const a = d + i * Math.PI / 2 - Math.PI / 2, norte = !d && !i, t = norte ? K.b : K.a; A.reta([[c, c], p(a, R), p(a + Math.PI / 4, r)], t(norte ? -0.3 : 0), 0.2, K.a()); A.reta([[c, c], p(a, R), p(a - Math.PI / 4, r)], norte ? t(0.3) : K.luz(0.6), 0.2, K.a()); A.hach(A.cam([[c, c, 1], [...p(a, R), 1], [...p(a - Math.PI / 4, r), 1]]), ...p(a, 0.4), ...p(a - 0.05, R * 0.55), 2.4, 0.24, 0.18, K.a(0, 0.7)); }
+    A.losango(c, c, 0.5, 0.5, K.luz(1), 0.2, K.a());
   } },
-  { k: 'caveira', nome: 'Caveira', preco: 400, w: 11, h: 12.5, desenho(g) { TatDes.caveira(g, 5.5, 6, 1); } },
-  { k: 'taca', nome: 'Taça', preco: 420, w: 10, h: 12.5, desenho(g) {
-    g.beginPath(); g.moveTo(1.8, 0.4); g.lineTo(8.2, 0.4); g.bezierCurveTo(8.2, 4.6, 6.6, 6.4, 5.6, 6.8); g.lineTo(5.6, 8.6); g.lineTo(4.4, 8.6); g.lineTo(4.4, 6.8); g.bezierCurveTo(3.4, 6.4, 1.8, 4.6, 1.8, 0.4); g.closePath();
-    const gr = g.createLinearGradient(1.8, 0, 8.2, 0); gr.addColorStop(0, TINTA_C('#F2D35A')); gr.addColorStop(0.5, TINTA_C('#E0A82A')); gr.addColorStop(1, TINTA_C('#A06A10')); g.fillStyle = gr; g.fill(); TatDes.traco(g, 0.36);
-    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(5 + s * 3.1, 1.2); g.bezierCurveTo(5 + s * 5.2, 1.2, 5 + s * 5, 4.6, 5 + s * 2.4, 4.8); TatDes.traco(g, 0.42); }
-    g.beginPath(); g.rect(3, 8.6, 4, 1.2); g.rect(2.2, 9.8, 5.6, 2.2); g.fillStyle = TINTA_C('#8A5A1A'); g.fill(); TatDes.traco(g, 0.32);
-    g.beginPath(); g.moveTo(3, 1.4); g.quadraticCurveTo(3, 4, 4.2, 5.4); TatDes.traco(g, 0.3, 'rgba(255,248,225,0.7)');
-    TatDes.estrela(g, 5, 3.2, 1.3, 0.55, 5, -Math.PI / 2); g.fillStyle = TINTA_A(0.5); g.fill();
+  { k: 'caveira', nome: 'Caveira', preco: 400, w: 13, h: 17, cores: [TAT_PRETO], desenho(g, W, H, K, A) { A.caveira(6.5, 7.9, 1.08, K.luz(0.32), K.a); } },
+  { k: 'taca', nome: 'Taça', preco: 420, w: 13, h: 16, cores: ['#DDA62A', TAT_PRETO], desenho(g, W, H, K, A) {
+    for (let i = 0; i < 9; i++) { const a = -Math.PI + (i + 0.5) / 9 * Math.PI; A.pena([[6.5 + Math.cos(a) * 5, 5.6 + Math.sin(a) * 4.2], [6.5 + Math.cos(a) * (6 + (i % 2) * 0.6), 5.6 + Math.sin(a) * (5 + (i % 2) * 0.5)]], 0.34, K.a(), 1); }
+    A.taca(1.5, 3, 1, K.a, K.b); A.estrela(6.5, 6.2, 1.35, 0.55, 5, -Math.PI / 2, K.b(0, 0.9)); 
   } },
-  { k: 'bola_chamas', nome: 'Bola em chamas', preco: 450, w: 10, h: 13, desenho(g) {
-    g.beginPath(); g.moveTo(1.2, 9); g.bezierCurveTo(-0.6, 5.6, 1.4, 4.4, 1.6, 2.4); g.bezierCurveTo(2.6, 3.8, 2.8, 4.6, 3, 5.4); g.bezierCurveTo(3.4, 3, 4.6, 1.6, 4.8, 0.2);
-    g.bezierCurveTo(6, 1.8, 6.4, 3.4, 6.2, 5); g.bezierCurveTo(7, 4.2, 7.4, 3.2, 8, 2.6); g.bezierCurveTo(9.2, 4.6, 10.6, 6.4, 8.8, 9); g.closePath();
-    const gr = g.createLinearGradient(0, 0, 0, 10); gr.addColorStop(0, TINTA_C('#F5D44A')); gr.addColorStop(0.6, TINTA_C('#E8741A')); gr.addColorStop(1, TINTA_C('#C0301A')); g.fillStyle = gr; g.fill(); TatDes.traco(g, 0.3);
-    g.beginPath(); g.arc(5, 9.2, 3.5, 0, Math.PI * 2); g.fillStyle = 'rgba(244,240,230,0.85)'; g.fill(); TatDes.traco(g, 0.36);
-    TatDes.estrela(g, 5, 9.2, 1.25, 1.05, 5, -Math.PI / 2); g.fillStyle = TINTA_A(0.95); g.fill();
-    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; g.beginPath(); g.moveTo(5 + Math.cos(a) * 1.25, 9.2 + Math.sin(a) * 1.25); g.lineTo(5 + Math.cos(a) * 2.6, 9.2 + Math.sin(a) * 2.6); TatDes.traco(g, 0.18); }
-    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + Math.PI / 5 + i * Math.PI * 2 / 5; g.beginPath(); g.arc(5 + Math.cos(a) * 3.0, 9.2 + Math.sin(a) * 3.0, 0.62, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.9); g.fill(); }
+  { k: 'bola_chamas', nome: 'Bola em chamas', preco: 450, w: 18, h: 18, cores: ['#D8401C', '#F0B428', TAT_PRETO], desenho(g, W, H, K, A) {
+    g.translate(0, 1.4);
+    for (const [x, y, a, L, w] of [[4, 9.4, 0.12, 6.2, 3.2], [11.4, 12.6, 1.12, 6, 3.2], [5.6, 8, 0.34, 9, 3.8], [10.6, 11.4, 0.92, 8.6, 3.8], [8, 9.6, 0.62, 11.4, 5]]) { A.chama(x, y, a, L, w, A.grad(0, 0, 0, -L, K.a(-0.25), K.a(0.12)), 0.3, K.c(), a > 0.6); }
+    for (const [x, y, a, L, w] of [[5, 9.2, 0.3, 5.4, 2], [10.6, 12, 0.95, 5.4, 2], [7.4, 9.4, 0.5, 7, 2.4], [8.8, 10, 0.76, 6.6, 2.2]]) A.chama(x, y, a, L, w, A.grad(0, 0, 0, -L, K.b(0.35), K.b(-0.05)), 0.16, K.a(-0.3), a > 0.6);
+    A.bola(5.8, 11.6, 4.6, K.c, 0.35); A.chama(2.4, 14.4, -0.2, 4, 1.7, K.a(), 0.24, K.c()); A.chama(8.6, 16, 0.9, 4.2, 1.8, K.a(), 0.24, K.c(), true); for (const [x, y] of [[13.6, 1.6], [15, 4.8], [9.4, 1.2], [14.8, 9.6]]) A.losango(x, y, 0.24, 0.42, K.a(0.1));
   } },
-  { k: 'ondas', nome: 'Ondas', preco: 480, faixa: true, desenho(g, W, H) {
-    const y0 = H / 2 - 2.6, per = W / 4;
-    g.beginPath(); g.moveTo(0, y0 + 5.2); for (let x = 0; x <= W + 0.1; x += 0.25) { const f = (x % per) / per; g.lineTo(x, y0 + 1.6 - Math.sin(f * Math.PI) * 1.8 + (f > 0.75 ? (f - 0.75) * 9 : 0)); } g.lineTo(W, y0 + 5.2); g.closePath();
-    const gr = g.createLinearGradient(0, y0, 0, y0 + 5.2); gr.addColorStop(0, TINTA_C('#4A8FD4')); gr.addColorStop(1, TINTA_C('#1C3A80')); g.fillStyle = gr; g.fill();
-    g.beginPath(); for (let x = 0; x <= W + 0.1; x += 0.25) { const f = (x % per) / per; const y = y0 + 1.6 - Math.sin(f * Math.PI) * 1.8 + (f > 0.75 ? (f - 0.75) * 9 : 0); if (x === 0 || f < 0.01) g.moveTo(x, y); else g.lineTo(x, y); } TatDes.traco(g, 0.38);
-    for (let i = 0; i < 4; i++) { const cx = per * (i + 0.62); g.beginPath(); g.arc(cx, y0 + 0.9, 0.9, Math.PI * 0.9, Math.PI * 2.3); TatDes.traco(g, 0.3); g.beginPath(); g.arc(cx + 0.2, y0 + 0.9, 0.35, 0, Math.PI * 2); g.fillStyle = 'rgba(240,240,232,0.8)'; g.fill();
-      for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(per * (i + 0.3) + k * 1.4, y0 + 3.6 + (k % 2) * 0.6, 0.9, Math.PI * 1.1, Math.PI * 1.9); TatDes.traco(g, 0.16, 'rgba(235,240,245,0.75)'); } }
-    g.beginPath(); g.moveTo(0, y0 + 5.2); g.lineTo(W, y0 + 5.2); TatDes.traco(g, 0.32);
+  { k: 'ondas', nome: 'Ondas', preco: 480, faixa: true, cores: ['#1E5AA8', TAT_PRETO], desenho(g, W, H, K, A) {
+    const n = Math.round(W / 10), p = W / n, y = H / 2 + 4; for (let i = -1; i <= n; i++) A.onda(i * p + p * 0.5, y - 1.4, p / 12.5, (l, a) => K.a((l || 0) * 0.7 + 0.18, a), K.b);
+    for (let i = -1; i <= n; i++) A.onda(i * p + p, y + 0.6, p / 15, K.a, K.b); const B = []; for (let i = 0; i <= n * 4; i++) B.push([i * p / 4, y + 0.3 + (i % 2) * 0.5]); A.forma([[-1, y + 0.4, 1], ...B, [W + 1, y + 0.4, 1], [W + 1, y + 2.4, 1], [-1, y + 2.4, 1]], K.a(-0.5)); 
+    for (let i = 0; i < n * 2; i++) A.pena([[i * p / 2 + 0.4, y + 1.4], [i * p / 2 + p / 4, y + 0.9], [i * p / 2 + p / 2 - 0.4, y + 1.5]], 0.34, K.luz(0.75)); A.pena([[0, y + 2.4], [W / 2, y + 2.4], [W, y + 2.4]], 0.5, K.b(), 3);
   } },
-  { k: 'arame', nome: 'Arame farpado', preco: 500, faixa: true, desenho(g, W, H) {
-    const c = H / 2, per = 3.1;
-    for (const f of [0, Math.PI]) { g.beginPath(); for (let x = 0; x <= W + 0.1; x += 0.2) { const y = c + 0.55 * Math.sin(x / per * Math.PI * 2 + f); if (!x) g.moveTo(x, y); else g.lineTo(x, y); } TatDes.traco(g, 0.45); }
-    for (const f of [0, Math.PI]) { g.beginPath(); for (let x = 0; x <= W + 0.1; x += 0.2) { const y = c - 0.12 + 0.55 * Math.sin(x / per * Math.PI * 2 + f); if (!x) g.moveTo(x, y); else g.lineTo(x, y); } TatDes.traco(g, 0.12, 'rgba(200,200,200,0.5)'); }
-    for (let x = per / 4; x < W; x += per * 2) { g.beginPath(); g.moveTo(x - 0.9, c - 1.1); g.lineTo(x + 0.9, c + 1.1); g.moveTo(x + 0.9, c - 1.1); g.lineTo(x - 0.9, c + 1.1); TatDes.traco(g, 0.28); }
+  { k: 'arame', nome: 'Arame farpado', preco: 500, faixa: true, cores: [TAT_PRETO], desenho(g, W, H, K, A) {
+    const c = H / 2, n = Math.round(W / 7.6), p = W / n; for (const s of [1, -1]) { const P = []; for (let i = 0; i <= n * 8; i++) P.push([i * p / 8, c + s * 0.55 * Math.sin(i * Math.PI / 2 + 0.4) + 0.35 * Math.sin(i / 8 * Math.PI * 2)]); A.pena(P, 0.62, K.a(), 3, 4); A.pena(P.map((q) => [q[0], q[1] - 0.1]), 0.14, K.luz(0.6), 3, 4); }
+    for (let i = 0; i < n; i++) { const x = (i + 0.5) * p, y = c + 0.35 * Math.sin((i + 0.5) * Math.PI * 2); for (const [a, b, w] of [[-2, -2, 0.7], [1.9, -2.3, 0.7], [-1.7, 2.3, 0.7], [2.2, 1.9, 0.7]]) A.pena([[x + a * 0.12, y - b * 0.12], [x + a * 0.5, y + b * 0.42], [x + a, y + b]], w, K.a(), 1); for (const d of [-0.5, 0, 0.5]) A.pena([[x + d - 0.3, y - 0.95], [x + d + 0.3, y + 0.95]], 0.42, K.a(), 3); }
   } },
-  { k: 'tribal', nome: 'Tribal', preco: 550, w: 11, h: 24, desenho(g) {
-    const preto = TINTA_A(0.96);
-    const gancho = (x, y, e, s) => { g.save(); g.translate(x, y); g.scale(e * s, e);
-      g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(3, -0.6, 4.6, 2.2, 3.2, 4.2); g.bezierCurveTo(2.2, 5.6, 0.2, 5.2, 0.4, 3.6); g.bezierCurveTo(0.6, 2.6, 2, 2.8, 2, 3.6);
-      g.bezierCurveTo(2.6, 2.2, 1.6, 0.8, -0.2, 1.2); g.closePath(); g.fillStyle = preto; g.fill(); g.restore(); };
-    g.beginPath(); g.moveTo(5.5, 0.4); g.bezierCurveTo(9.6, 3.8, 1.4, 7.6, 5.6, 11.6); g.bezierCurveTo(9.4, 15.4, 1.6, 19, 5.5, 23.6);
-    g.bezierCurveTo(3.8, 19.4, 7.6, 16.4, 4.4, 12.4); g.bezierCurveTo(1.6, 8.6, 8.2, 5.2, 5.5, 0.4); g.closePath(); g.fillStyle = preto; g.fill();
-    gancho(6.2, 2.6, 0.9, 1); gancho(4.8, 8.4, 0.9, -1); gancho(6.4, 13.6, 0.95, 1); gancho(4.6, 18.6, 0.8, -1);
-    for (const [x, y, a] of [[2.2, 4.2, 0.5], [8.6, 9.6, -0.5], [2.4, 15.2, 0.6], [8.4, 20.4, -0.4]]) { g.save(); g.translate(x, y); g.rotate(a);
-      g.beginPath(); g.moveTo(0, -2.2); g.quadraticCurveTo(1, 0, 0, 2.2); g.quadraticCurveTo(-0.5, 0, 0, -2.2); g.fillStyle = preto; g.fill(); g.restore(); }
+  { k: 'tribal', nome: 'Tribal', preco: 550, w: 16, h: 27, cores: [TAT_PRETO], desenho(g, W, H, K, A) {
+    g.translate(1, 0);
+    const t = K.a(0, 0.97); for (const [P, w, f] of [[[[7, 0.3], [9.8, 5], [5, 11], [8.4, 17], [6.6, 26.8]], 2.3, 0], [[[8.8, 3.6], [13, 5.4], [12.2, 10], [8.2, 12.2]], 1.9, 0], [[[12.8, 7], [14, 3.6], [11.6, 0.8]], 1.1, 1], [[[6, 8.2], [1.4, 9.4], [1.2, 14], [5.6, 16.4]], 1.9, 0], [[[1.2, 11.6], [-0.2, 8], [2.4, 4.6]], 1.1, 1], [[[8, 14.4], [12.4, 15.4], [12.6, 19.8], [8.2, 22.2]], 1.8, 0], [[[12.9, 17.4], [14, 13.6], [12.4, 11.6]], 1, 1], [[[6.6, 19.4], [2.6, 19.8], [2, 23.2], [5, 25.6]], 1.5, 0], [[[1.9, 21.6], [0.8, 18.6], [2.4, 16.4]], 0.9, 1], [[[5.2, 5.4], [3, 3.6], [3.8, 0.8]], 1, 1], [[[9.6, 8.2], [10.8, 7], [10.2, 5.8]], 0.7, 1], [[[4, 13], [3, 11.8], [3.8, 10.8]], 0.7, 1], [[[9.6, 19], [10.8, 18], [10.2, 16.9]], 0.65, 1]]) A.pena(P, w, t, f);
   } },
-  { k: 'mandala', nome: 'Mandala', preco: 600, w: 12, h: 12, desenho(g) {
-    const c = 6;
-    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; g.save(); g.translate(c, c); g.rotate(a); g.beginPath(); g.moveTo(0, -3.4); g.quadraticCurveTo(0.9, -4.6, 0, -5.8); g.quadraticCurveTo(-0.9, -4.6, 0, -3.4); g.fillStyle = TINTA_A(0.3); g.fill(); TatDes.traco(g, 0.16); g.restore(); }
-    for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; g.save(); g.translate(c, c); g.rotate(a); g.beginPath(); g.moveTo(0, -1.4); g.quadraticCurveTo(1.3, -2.6, 0, -3.6); g.quadraticCurveTo(-1.3, -2.6, 0, -1.4); g.fillStyle = TINTA_A(0.6); g.fill(); TatDes.traco(g, 0.16); g.restore(); }
-    for (const [r, w] of [[5.9, 0.26], [3.4, 0.2], [1.3, 0.2]]) { g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); TatDes.traco(g, w); }
-    for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2; g.beginPath(); g.arc(c + Math.cos(a) * 5.95 * 1.04, c + Math.sin(a) * 6.2 * 0.99, 0.15, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.9); g.fill(); }
-    g.beginPath(); g.arc(c, c, 0.6, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.95); g.fill();
+  { k: 'mandala', nome: 'Mandala', preco: 600, w: 16, h: 16, cores: [TAT_PRETO], desenho(g, W, H, K, A) {
+    const roda = (n, d, f) => { for (let i = 0; i < n; i++) A.em(8, 8, 1, d + i / n * Math.PI * 2, f); }, petala = (r0, r1, w, cor, l) => { const m = (r0 + r1) / 2, P = [[0, -r0, 1], [-w * 0.75, -m + (r1 - r0) * 0.18], [-w, -m - (r1 - r0) * 0.12, 1], [-w * 0.42, -r1 + (r1 - r0) * 0.16], [0, -r1, 1], [w * 0.42, -r1 + (r1 - r0) * 0.16], [w, -m - (r1 - r0) * 0.12, 1], [w * 0.75, -m + (r1 - r0) * 0.18]]; A.forma(P, cor, l, K.a()); return P; };
+    roda(8, Math.PI / 8, () => { const P = petala(3.2, 6.6, 1.25, K.a(0.4, 0.3), 0.2); A.hach(P, 0, -3.2, 0, -5.4, 2.4, 0.24, 0.18, K.a(0, 0.8)); }); roda(8, 0, () => { const P = petala(3, 7.9, 1.35, K.luz(0.22), 0.26); A.hach(P, 0, -3, 0, -5.6, 2.6, 0.26, 0.2, K.a(0, 0.85)); A.pena([[0, -3.4], [0, -7.2]], 0.24, K.a(), 1); A.losango(0, -6.4, 0.22, 0.4, K.a()); });
+    roda(16, Math.PI / 16, () => { A.losango(0, -7.1, 0.13, 0.3, K.a()); }); roda(8, Math.PI / 8, () => petala(1.5, 4, 1.05, K.a(0, 0.88), 0.18)); roda(8, 0, () => { petala(1, 3.3, 0.85, K.luz(0.75), 0.2); A.pena([[0, -1.2], [0, -2.8]], 0.26, K.a(), 1); }); A.estrela(8, 8, 1.7, 0.7, 8, 0, K.a()); A.estrela(8, 8, 0.85, 0.34, 8, 0, K.luz(0.95));
   } },
-  // a cobra enrolada num punhal (o corpo cruza a lâmina na frente e atrás)
-  { k: 'punhal', nome: 'Punhal com serpente', preco: 700, w: 10, h: 28, desenho(g) {
-    const x = 5;
-    const lamina = () => { g.beginPath(); g.moveTo(x - 0.9, 8.4); g.lineTo(x + 0.9, 8.4); g.lineTo(x + 0.7, 25); g.lineTo(x, 27.6); g.lineTo(x - 0.7, 25); g.closePath();
-      const gr = g.createLinearGradient(x - 1, 0, x + 1, 0); gr.addColorStop(0, TINTA_A(0.15)); gr.addColorStop(0.5, TINTA_A(0.02)); gr.addColorStop(1, TINTA_A(0.5)); g.fillStyle = gr; g.fill(); TatDes.traco(g, 0.3);
-      g.beginPath(); g.moveTo(x, 8.6); g.lineTo(x, 25.6); TatDes.traco(g, 0.12, TINTA_A(0.6)); };
-    lamina();
-    g.beginPath(); g.ellipse(x, 1.2, 0.9, 1.1, 0, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.85); g.fill();
-    g.beginPath(); g.rect(x - 0.65, 2.2, 1.3, 5); g.fillStyle = TINTA_A(0.9); g.fill(); for (let y = 2.8; y < 7; y += 0.8) { g.beginPath(); g.moveTo(x - 0.65, y); g.lineTo(x + 0.65, y); TatDes.traco(g, 0.12, 'rgba(220,220,220,0.5)'); }
-    g.beginPath(); g.moveTo(x - 4, 7.2); g.lineTo(x + 4, 7.2); g.lineTo(x + 3.6, 8.4); g.lineTo(x - 3.6, 8.4); g.closePath(); g.fillStyle = TINTA_A(0.9); g.fill();
-    for (const s of [-1, 1]) { g.beginPath(); g.arc(x + s * 4.1, 7.8, 0.6, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.9); g.fill(); }
-    const corpo = [[x + 1.4, 12.2], [x + 3.4, 12.8], [x + 2.6, 14.6], [x - 3.2, 15.4], [x - 3.6, 17.6], [x + 3.4, 18.8], [x + 3.2, 21], [x - 2.8, 21.8], [x - 2.4, 23.6], [x + 1.8, 24.4], [x + 0.6, 26.4]];
-    TatDes.cobra(g, corpo, 1.25);
-    for (const [ya, yb] of [[14.2, 15.9], [20.4, 21.6]]) { g.save(); g.beginPath(); g.rect(x - 1, ya, 2, yb - ya); g.clip(); g.clearRect(x - 1, ya, 2, yb - ya); lamina(); g.restore(); }   // aqui a cobra passa por trás
-    TatDes.cabecaNaja(g, x + 1.6, 12.6, 0.72);
+  { k: 'punhal', nome: 'Punhal com serpente', preco: 700, w: 14, h: 29.5, cores: [TAT_PRETO, '#2E7A3A', '#B81E2C'], desenho(g, W, H, K, A) {
+    const x = 7, lam = () => { const P = [[x - 1.3, 8.8], [x + 1.3, 8.8], [x + 1, 24], [x, 29.2], [x - 1, 24]]; A.reta(P, K.luz(0.75), 0.3, K.a()); A.reta([[x, 8.8], [x + 1.3, 8.8], [x + 1, 24], [x, 29.2]], K.a(0.35, 0.6)); A.hach(A.cam(P.map((p) => [p[0], p[1], 1])), x + 1.3, 18, x + 0.1, 17.2, 24, 0.4, 0.2, K.a(0, 0.75)); A.pena([[x, 9], [x, 28]], 0.24, K.a(), 1); };
+    A.cobra([[x - 1, 15.2], [x + 3.6, 14.6], [x + 5, 12.6], [x + 3, 10.6]], 1.9, K.b, K.a, { rabo: false }); A.cobra([[x + 1, 21.4], [x + 3.8, 20], [x + 3, 18.4], [x - 1, 17.6]], 1.8, K.b, K.a, { rabo: false }); lam();
+    A.reta([[x - 0.9, 2.4], [x + 0.9, 2.4], [x + 0.75, 7.2], [x - 0.75, 7.2]], K.a(0.1), 0.26, K.a()); for (let i = 0; i < 6; i++) A.pena([[x - 0.9, 3.2 + i * 0.75], [x + 0.9, 2.7 + i * 0.75]], 0.22, K.luz(0.6), 3); A.reta([[x, 0.2], [x + 1.1, 1.3], [x + 0.8, 2.5], [x - 0.8, 2.5], [x - 1.1, 1.3]], K.c(), 0.26, K.a()); A.reta([[x, 0.6], [x + 0.1, 1.4], [x - 0.8, 1.4]], K.c(0.65));
+    A.forma([[x, 6.6, 1], [x + 2, 7.4], [x + 4.6, 6.4], [x + 5.4, 7.2, 1], [x + 4.8, 8.4], [x + 2, 8.9], [x, 9.6, 1], [x - 2, 8.9], [x - 4.8, 8.4], [x - 5.4, 7.2, 1], [x - 4.6, 6.4], [x - 2, 7.4]], K.a(0.2, 0.95), 0.3, K.a()); A.losango(x, 8.1, 0.6, 0.8, K.c(), 0.18, K.a()); for (const s of [-1, 1]) A.pena([[x + s * 1.2, 8], [x + s * 3, 7.9], [x + s * 4.6, 7.2]], 0.24, K.luz(0.7));
+    A.cobra([[x + 1.6, 27.2], [x - 0.4, 25.8], [x - 2.8, 23.8], [x - 3, 22.4], [x + 1.6, 21]], 1.7, K.b, K.a, {}); A.cobra([[x - 0.6, 17.9], [x - 3.8, 17], [x - 3.6, 15.6], [x + 1, 14.9]], 1.95, K.b, K.a, { rabo: false }); A.vibora(x + 2.8, 10.6, 0.62, -0.25, K.b, K.a, K.c); for (const [a, b] of [[28.4, 0.3], [29, -0.5]]) A.losango(x + b * 2, a, 0.18, 0.34, K.c());
   } },
-  // a da Fernanda (a personal da academia): caveira em preto e cinza, a naja de capuz aberto no alto, o corpo enrolado em volta e as rosas
-  { k: 'caveira_serpentes', nome: 'Caveira com serpentes', preco: 900, w: 24, h: 30, desenho(g) {
-    TatDes.folha(g, 3.2, 10.8, Math.PI * 0.95, 3.6); TatDes.folha(g, 20.8, 10.6, 0.1, 3.6); TatDes.folha(g, 6.2, 27.4, Math.PI * 0.85, 3.8); TatDes.folha(g, 17.6, 27.2, 0.25, 3.8); TatDes.folha(g, 11.6, 28.4, Math.PI * 0.5, 2.4);
-    TatDes.rosa(g, 5.2, 7.4, 4); TatDes.rosa(g, 18.8, 7.2, 4);
-    TatDes.cobra(g, [[12, 8.4], [15.8, 10], [19.6, 12.8], [20.6, 16]], 2.1);                                                        // atrás: desce do pescoço pelo lado direito
-    TatDes.cobra(g, [[5.2, 20.6], [3.4, 16.2], [5, 12.4], [8.4, 11]], 2.1);                                                           // atrás: sobe pelo lado esquerdo
-    TatDes.caveira(g, 12, 15.4, 1.05);
-    TatDes.cobra(g, [[20.6, 15.6], [20.4, 19.4], [16.6, 22.6], [11, 23.2], [5.8, 21.6], [5, 20.4]], 2.1);                              // na frente: passa por baixo do queixo
-    TatDes.cobra(g, [[13.4, 24.4], [17, 26.4], [15.6, 29], [12.4, 28.6], [12.8, 27.2]], 1.5);                                          // a ponta do rabo, enrolada
-    TatDes.cabecaNaja(g, 11.8, 8.6, 1.05);
+  // a da Fernanda (a personal da academia): a caveira, as duas serpentes em volta e as rosas
+  { k: 'caveira_serpentes', nome: 'Caveira com serpentes', preco: 900, w: 25, h: 29.5, cores: [TAT_PRETO, '#B81E2C'], desenho(g, W, H, K, A) {
+    const cz = (l, a) => K.a((l || 0) * 0.5 + 0.42, a == null ? 0.8 : a); for (const [x, y, a, L] of [[4.4, 13, 3.3, 4.6], [20.6, 13, -0.15, 4.6], [5, 25, 2.5, 5], [20, 25, 0.62, 5], [9, 3.4, 4.2, 4], [16, 3.4, 5.2, 4]]) A.folha(x, y, a, L, cz, K.a);
+    A.cobra([[12.5, 9.4], [6, 9.6], [2.4, 13.4], [3, 18.6], [7.4, 22]], 2.2, cz, K.a, { rabo: false }); A.cobra([[12.5, 9.4], [19, 9.6], [22.6, 13.4], [22, 18.6], [17.6, 22]], 2.2, cz, K.a, { rabo: false, lado: -1 });
+    A.caveira(12.5, 14.6, 1.06, K.luz(0.4), K.a); A.rosa(5.4, 6.6, 4.2, K.b, K.a, 3); A.rosa(19.6, 6.6, 4.2, K.b, K.a, 8);
+    A.cobra([[20, 28.4], [14, 27.6], [9, 26], [5.4, 23], [6, 20.6]], 2.2, cz, K.a, { apaga: true }); A.cobra([[5, 28.6], [11, 27.8], [16, 25.6], [19.8, 22.6], [18.8, 20.4]], 2.2, cz, K.a, { apaga: true, lado: -1 });
+    A.vibora(6.4, 20.6, 0.72, -0.5, cz, K.a, K.b, true); A.vibora(18.6, 20.6, 0.72, 0.5, cz, K.a, K.b); A.rosa(12.5, 25.8, 3.4, K.b, K.a, 5);
   } },
   // ---- (7.6.0) AS 10 FECHADAS: "braço fechado" / "perna fechada". O desenho cobre toda a parte da volta do antebraço (ou da coxa) que
-  //   se vê — frente, lado de fora e costas (os 3 primeiros quartos da volta, ver voltaTatuagem) — e o lado de DENTRO (encostado no
-  //   corpo, que ninguém enxerga) fica sem nada. desenho(g, W, H): W x H cm (a largura das 3 faces x a altura).
-  { k: 'f_tribal', nome: 'Tribal fechado', preco: 950, fechada: true, desenho(g, W, H) {
-    const preto = TINTA_A(0.95), n = Math.max(3, Math.round(W / 9)), p = W / n;
-    for (let i = 0; i < n; i++) {                                         // as lanças subindo, uma para cada lado, e o gancho no meio
-      const x = i * p, s = i % 2 ? -1 : 1, cx = x + p / 2;
-      g.beginPath(); g.moveTo(x + 0.4, H); g.bezierCurveTo(x + p * 0.1, H * 0.55, cx + s * p * 0.5, H * 0.38, cx + s * p * 0.15, H * 0.02);
-      g.bezierCurveTo(cx + s * p * 0.05, H * 0.36, cx - s * p * 0.2, H * 0.5, x + p - 0.4, H); g.closePath(); g.fillStyle = preto; g.fill();
-      g.beginPath(); g.moveTo(cx - s * p * 0.42, H * 0.3); g.bezierCurveTo(cx - s * p * 0.1, H * 0.18, cx + s * p * 0.05, H * 0.36, cx - s * p * 0.12, H * 0.48);
-      g.bezierCurveTo(cx - s * p * 0.08, H * 0.36, cx - s * p * 0.22, H * 0.3, cx - s * p * 0.42, H * 0.3); g.fill();
-      g.beginPath(); g.moveTo(x, H * 0.12); g.quadraticCurveTo(x + p * 0.25, H * 0.2, x + p * 0.18, H * 0.4); g.quadraticCurveTo(x + p * 0.1, H * 0.22, x, H * 0.12); g.fill();
-    }
-    g.beginPath(); g.rect(0, H - 1.1, W, 1.1); g.fillStyle = preto; g.fill();                                 // a faixa de baixo (punho/joelho)
+  //   se vê (frente, lado de fora e costas: os 3 primeiros quartos da volta, ver voltaTatuagem); o lado de DENTRO, encostado no corpo,
+  //   fica sem nada. desenho(g, W, H, K, A): W x H cm (a largura das 3 faces x a altura).
+  { k: 'f_tribal', nome: 'Tribal fechado', preco: 950, fechada: true, cores: [TAT_PRETO], desenho(g, W, H, K, A) {
+    const t = K.a(0, 0.97), n = Math.max(3, Math.round(W / 12)), p = W / n, e = H / 30; for (let i = 0; i < n; i++) A.em((i + 0.5) * p, 0, 1, 0, () => { const q = p / 12, P = (v) => v.map(([x, y]) => [x * q, y * e]);
+      A.pena(P([[-3, 30.5], [-5, 21], [1.6, 13], [-1.6, 0.4]]), 4.4 * q, t, 0); A.pena(P([[3.6, 30.5], [4.4, 24], [0.6, 18], [4.6, 8.6], [3, 1.6]]), 3 * q, t, 0); A.pena(P([[-1.2, 11], [-5.2, 10.4], [-5.6, 4.6], [-3.4, 1]]), 2 * q, t, 0); A.pena(P([[1, 16.6], [-2.8, 18.6], [-1, 23.6], [0.8, 28.6]]), 1.8 * q, t, 0); A.pena(P([[5.2, 12.4], [6.6, 17], [4.2, 20.6]]), 1.4 * q, t, 0); A.pena(P([[1.4, 6.4], [2.6, 3.6], [1.4, 0.6]]), 1.1 * q, t, 0);
+      A.pena(P([[-6, 14], [-3.8, 16], [-6.2, 20.4]]), 1.5 * q, t, 0); A.pena(P([[-3.4, 27], [-4.4, 21.4], [0.6, 13.6], [-0.9, 6]]), 0.42 * q, K.luz(0.35), 0); A.pena(P([[4, 25], [2.4, 18.8], [4.6, 11]]), 0.32 * q, K.luz(0.3), 0); }, i % 2 === 1);
+    for (let x = 0; x < W; x += 1.5) A.reta([[x, H], [x + 0.75, H - 1.9 * e], [x + 1.5, H]], t);
   } },
-  { k: 'f_carpa', nome: 'Carpa e ondas', preco: 1100, fechada: true, desenho(g, W, H) {
-    const az = (a) => TINTA_C('#1C3A80', a), y0 = H * 0.62, per = 7;
-    g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 0.1; x += 0.25) { const f = (x % per) / per; g.lineTo(x, y0 - Math.sin(f * Math.PI) * 2.4 + (f > 0.78 ? (f - 0.78) * 12 : 0)); } g.lineTo(W, H); g.closePath();
-    const gr = g.createLinearGradient(0, y0 - 3, 0, H); gr.addColorStop(0, TINTA_C('#4A8FD4')); gr.addColorStop(1, az(0.95)); g.fillStyle = gr; g.fill();
-    for (let x = per * 0.6; x < W; x += per) { g.beginPath(); g.arc(x, y0 - 1.2, 1.2, Math.PI * 0.9, Math.PI * 2.3); TatDes.traco(g, 0.32); g.beginPath(); g.arc(x + 0.25, y0 - 1.2, 0.45, 0, Math.PI * 2); g.fillStyle = 'rgba(240,240,232,0.85)'; g.fill();
-      for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x - 2.4 + k * 1.6, y0 + 2.2 + (k % 2) * 1.6, 1.1, Math.PI * 1.1, Math.PI * 1.9); TatDes.traco(g, 0.18, 'rgba(235,240,245,0.8)'); } }
-    const carpa = (cx, cy, e, flip) => {                                  // a carpa nadando para cima, laranja, com as escamas
-      g.save(); g.translate(cx, cy); g.scale(e * flip, e);
-      g.beginPath(); g.moveTo(0, -6); g.bezierCurveTo(2.6, -4.6, 2.8, 0.6, 1.2, 3.6); g.lineTo(3.2, 6.6); g.lineTo(0, 5); g.lineTo(-3.2, 6.6); g.lineTo(-1.2, 3.6); g.bezierCurveTo(-2.8, 0.6, -2.6, -4.6, 0, -6); g.closePath();
-      const gc = g.createLinearGradient(0, -6, 0, 6); gc.addColorStop(0, TINTA_C('#F2A23A')); gc.addColorStop(1, TINTA_C('#C8402A')); g.fillStyle = gc; g.fill(); TatDes.traco(g, 0.32);
-      for (let y = -3; y < 3; y += 1.1) for (let x = -1.6; x <= 1.6; x += 1.1) { g.beginPath(); g.arc(x + (y % 2.2 ? 0.5 : 0), y, 0.55, 0.2, Math.PI - 0.2); TatDes.traco(g, 0.12, TINTA_A(0.55)); }
-      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 1.8, -1.6); g.quadraticCurveTo(s * 4, -1, s * 3.4, 0.6); g.quadraticCurveTo(s * 2.6, -0.2, s * 1.8, -0.4); g.fillStyle = TINTA_C('#E8741A', 0.85); g.fill(); TatDes.traco(g, 0.2); }
-      g.beginPath(); g.arc(-0.8, -4.4, 0.3, 0, Math.PI * 2); g.arc(0.8, -4.4, 0.3, 0, Math.PI * 2); g.fillStyle = TINTA_A(1); g.fill();
-      g.beginPath(); g.moveTo(-0.6, -5.8); g.quadraticCurveTo(-2.4, -6.8, -2.8, -8); g.moveTo(0.6, -5.8); g.quadraticCurveTo(2.4, -6.8, 2.8, -8); TatDes.traco(g, 0.16);
-      g.restore(); };
-    const n = Math.max(1, Math.round(W / 22));
-    for (let i = 0; i < n; i++) carpa(W * (i + 0.5) / n + (i % 2 ? 2 : -2), H * 0.38, Math.min(1.2, H / 20), i % 2 ? -1 : 1);
-    for (let i = 0; i < W / 6; i++) { const x = 3 + i * 6 + (i % 2) * 2.4, y = H * (i % 3 === 0 ? 0.1 : 0.2); g.beginPath(); g.arc(x, y, 0.5 + (i % 2) * 0.3, 0, Math.PI * 2); TatDes.traco(g, 0.16, az(0.8)); }   // as bolhas
+  { k: 'f_carpa', nome: 'Carpa e ondas', preco: 1100, fechada: true, cores: ['#D8501A', '#1E5AA8', TAT_PRETO], desenho(g, W, H, K, A) {
+    const e = H / 30, n = 3, p = W / n;   /* uma carpa por face do braço */ for (let i = 0; i < 26; i++) { const x = ((i * 0.618) % 1) * W; A.pena([[x, 0], [x + 0.6, H * 0.34], [x - 0.3, H * (0.5 + (i % 5) * 0.08)]], 0.7 + (i % 3) * 0.4, K.b(0.35, 0.34), 1); }   // a queda de água
+    for (let i = 0; i < n; i++) { A.carpa((i + 0.5) * p, H * (i === 1 ? 0.45 : 0.42), (i === 1 ? 1.12 : 1) * Math.min(e, p / 14), (i % 2 ? -0.32 : 0.3), K.a, K.c, i % 2 === 1); }
+    const m = Math.round(W / 9), q = W / m; for (let i = -1; i <= m; i++) A.onda((i + 0.6) * q, H - 2.6 * e, q / 11, (l, a) => K.b((l || 0) * 0.7 + 0.15, a), K.c); for (let i = -1; i <= m; i++) A.onda((i + 1.1) * q, H + 0.3, q / 12, K.b, K.c);
+    for (const [x, y, s] of [[0.04, 0.12, 1], [0.48, 0.1, 1.2], [0.53, 0.5, 0.9], [0.95, 0.2, 1], [0.02, 0.6, 0.8]]) for (let k = 0; k < 3; k++) A.forma([[W * x + k * 0.9, H * y + k * 1.1 - 0.7 * s, 1], [W * x + k * 0.9 + 0.36 * s, H * y + k * 1.1 + 0.15], [W * x + k * 0.9, H * y + k * 1.1 + 0.5 * s], [W * x + k * 0.9 - 0.36 * s, H * y + k * 1.1 + 0.15]], K.luz(0.8), 0.16, K.c());   // as gotas
   } },
-  { k: 'f_floral', nome: 'Jardim de rosas', preco: 1050, fechada: true, desenho(g, W, H) {
-    const r = sorteador(4242), n = Math.max(3, Math.round(W / 10));
-    for (let i = 0; i < n * 2.2; i++) TatDes.folha(g, r() * W, r() * H, r() * Math.PI * 2, 3 + r() * 2.2, '#2E7A3A');
-    for (let i = 0; i < n * 2; i++) { const x = (i + 0.5) / (n * 2) * W, y = H * (i % 2 ? 0.28 : 0.72) + (r() - 0.5) * 3; TatDes.rosa(g, x, y, 2.8 + r() * 1.3, i % 3 === 2 ? null : '#B3202A'); }
-    for (let i = 0; i < n * 3; i++) { const x = r() * W, y = r() * H; g.beginPath(); g.arc(x, y, 0.35, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.7); g.fill(); }
+  { k: 'f_floral', nome: 'Jardim de rosas', preco: 1050, fechada: true, cores: ['#B81E2C', '#2E7A3A', TAT_PRETO], desenho(g, W, H, K, A) {
+    const e = H / 30, n = Math.max(3, Math.round(W / 14)), p = W / n; A.pts(A.cam([[0, 0, 1], [W, 0, 1], [W, H, 1], [0, H, 1]]), 0, 0, W, H, 0.55, (x, y) => 0.34 * Math.pow(Math.abs(y / H - 0.5) * 2, 1.2), K.c(0, 0.7), 5);
+    for (let i = 0; i < n; i++) { const x = (i + 0.5) * p; A.pena([[x - p * 0.7, H * 0.95], [x - p * 0.2, H * 0.55], [x + p * 0.4, H * 0.5], [x + p * 0.8, H * 0.05]], 0.7, K.b(-0.35), 3); for (const [dx, y, a, L] of [[-0.44, 0.2, 3.7, 7], [0.42, 0.44, -0.5, 7], [-0.4, 0.62, 2.7, 7.6], [0.36, 0.86, 0.5, 7], [0.1, 0.95, 2.2, 6.4], [0.12, 0.06, 5.2, 6]]) A.folha(x + dx * p * 0.6, H * y, a, L * e, K.b, K.c); }
+    for (let i = 0; i < n; i++) { const x = (i + 0.5) * p; A.rosa(x, H * (i % 2 ? 0.68 : 0.3), 6.6 * e, K.a, K.c, i + 2); A.rosa(x + p * 0.36, H * (i % 2 ? 0.26 : 0.76), 4.2 * e, (l, a) => K.a((l || 0) + 0.2, a), K.c, i + 9); }
   } },
-  { k: 'f_geometrico', nome: 'Geométrico', preco: 1000, fechada: true, desenho(g, W, H) {
-    const t = 4.2, n = Math.ceil(W / t) + 1, m = Math.ceil(H / (t * 0.866)) + 1;
-    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {                  // a malha de triângulos, uns cheios, uns pontilhados
-      const x = i * t + (j % 2 ? t / 2 : 0) - t / 2, y = j * t * 0.866, cima = (i + j) % 2 === 0;
-      g.beginPath(); if (cima) { g.moveTo(x, y + t * 0.866); g.lineTo(x + t / 2, y); g.lineTo(x + t, y + t * 0.866); } else { g.moveTo(x, y); g.lineTo(x + t, y); g.lineTo(x + t / 2, y + t * 0.866); } g.closePath();
-      const tipo = (i * 7 + j * 13) % 5;
-      if (tipo === 0) { g.fillStyle = TINTA_A(0.92); g.fill(); }
-      else if (tipo === 1) { g.save(); g.clip(); for (let yy = y; yy < y + t; yy += 0.5) for (let xx = x + ((yy - y) / 0.5 % 2) * 0.25; xx < x + t; xx += 0.5) { g.beginPath(); g.arc(xx, yy, 0.12, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.75); g.fill(); } g.restore(); }
-      else if (tipo === 2) { g.save(); g.clip(); for (let k = -t; k < t * 2; k += 0.6) { g.beginPath(); g.moveTo(x + k, y); g.lineTo(x + k - t, y + t); TatDes.traco(g, 0.14, TINTA_A(0.7)); } g.restore(); }
-      TatDes.traco(g, 0.22);
-    }
+  { k: 'f_geometrico', nome: 'Geométrico', preco: 1000, fechada: true, cores: [TAT_PRETO], desenho(g, W, H, K, A) {
+    const L = H / 6.1, h = L * 0.866, R = (x, y) => [x + 0, y]; for (let j = -1; j < H / (L * 1.5) + 1; j++) for (let i = -1; i < W / (2 * h) + 1; i++) {     // cubos: três losangos cada um, com o claro, o risco e o cheio
+      const x = i * 2 * h + (j & 1 ? h : 0) + h, y = j * L * 1.5 + L, t = ((i * 5 + j * 3) % 7 + 7) % 7, topo = [R(x, y - L), R(x + h, y - L / 2), R(x, y), R(x - h, y - L / 2)], esq = [R(x - h, y - L / 2), R(x, y), R(x, y + L), R(x - h, y + L / 2)], dir = [R(x + h, y - L / 2), R(x, y), R(x, y + L), R(x + h, y + L / 2)];
+      A.reta(topo, t === 3 ? K.a() : K.luz(0.35), 0.24, K.a()); A.reta(esq, t % 3 === 1 ? K.a(0, 0.94) : null, 0.24, K.a()); A.reta(dir, null, 0.24, K.a()); const cd = A.cam(dir.map((q) => [q[0], q[1], 1])), ce = A.cam(esq.map((q) => [q[0], q[1], 1]));
+      A.hach(cd, x + h, y + L * 0.4, x + h * 0.02, y + L * 0.2, L * 2.4, 0.36, 0.22, K.a(0, 0.85)); if (t % 3 !== 1) A.pts(ce, x - h, y - L / 2, x, y + L, 0.4, (u, v) => 0.75 * (1 - (v - y + L / 2) / (L * 1.5)), K.a(0, 0.85), 3 + t); if (t === 5) { A.losango(x, y - L / 2, h * 0.42, L * 0.22, K.a()); } if (t === 2) A.reta([[x, y - L * 0.82], [x + h * 0.6, y - L / 2], [x, y - L * 0.18], [x - h * 0.6, y - L / 2]], null, 0.2, K.a()); }
   } },
-  { k: 'f_mandalas', nome: 'Mandalas', preco: 1150, fechada: true, desenho(g, W, H) {
-    const flor = (c0, c1, R) => {
-      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.save(); g.translate(c0, c1); g.rotate(a); g.beginPath(); g.moveTo(0, -R * 0.55); g.quadraticCurveTo(R * 0.18, -R * 0.8, 0, -R); g.quadraticCurveTo(-R * 0.18, -R * 0.8, 0, -R * 0.55); g.fillStyle = TINTA_A(0.35); g.fill(); TatDes.traco(g, 0.18); g.restore(); }
-      for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; g.save(); g.translate(c0, c1); g.rotate(a); g.beginPath(); g.moveTo(0, -R * 0.2); g.quadraticCurveTo(R * 0.24, -R * 0.38, 0, -R * 0.55); g.quadraticCurveTo(-R * 0.24, -R * 0.38, 0, -R * 0.2); g.fillStyle = TINTA_A(0.65); g.fill(); g.restore(); }
-      for (const [rr, w] of [[R, 0.22], [R * 0.55, 0.18], [R * 0.2, 0.16]]) { g.beginPath(); g.arc(c0, c1, rr, 0, Math.PI * 2); TatDes.traco(g, w); }
-      g.beginPath(); g.arc(c0, c1, R * 0.08, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.95); g.fill(); };
-    const n = Math.max(2, Math.round(W / 15)), R = Math.min(H * 0.3, W / n * 0.42);
-    for (let i = 0; i < n; i++) flor((i + 0.5) / n * W, H * (i % 2 ? 0.66 : 0.34), R);
-    for (let y = 0.6; y < H; y += 0.9) for (let x = 0.4 + (Math.round(y / 0.9) % 2) * 0.45; x < W; x += 0.9) {   // o pontilhismo do fundo, mais denso nas bordas
-      const k = Math.abs(y - H / 2) / (H / 2); if (((x * 37 + y * 17) % 1) > k * 0.9) continue; g.beginPath(); g.arc(x, y, 0.13, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.7); g.fill(); }
+  { k: 'f_mandalas', nome: 'Mandalas', preco: 1150, fechada: true, cores: [TAT_PRETO], desenho(g, W, H, K, A) {
+    A.pts(A.cam([[0, 0, 1], [W, 0, 1], [W, H, 1], [0, H, 1]]), 0, 0, W, H, 0.5, (x, y) => 0.1 + 0.55 * Math.pow(Math.abs(y / H - 0.5) * 2, 2.2), K.a(0, 0.8), 9);
+    const flor = (cx, cy, R, n) => { const vol = (d, r0, r1, w, f, hz) => { for (let i = 0; i < n; i++) A.em(cx, cy, R, (i + d) / n * Math.PI * 2, () => { const m = r1 - r0, P = [[0, -r0, 1], [-w * 0.8, -r0 - m * 0.3], [-w, -r0 - m * 0.56, 1], [-w * 0.36, -r0 - m * 0.84], [0, -r1, 1], [w * 0.36, -r0 - m * 0.84], [w, -r0 - m * 0.56, 1], [w * 0.8, -r0 - m * 0.3]]; g.save(); g.globalCompositeOperation = 'destination-out'; g.fill(A.cam(P)); g.restore(); A.forma(P, f, 0.24 / R, K.a()); if (hz) A.hach(P, 0, -r0, 0, -r0 - m * 0.72, w * 2.2, 0.32 / R, 0.24 / R, K.a(0, 0.9)); else A.losango(0, -r0 - m * 0.55, w * 0.22, m * 0.2, K.luz(0.8)); }); };
+      const s = Math.PI / n; vol(0.5, 0.5, 0.84, Math.sin(s) * 0.62, K.luz(0.3), 1); vol(0, 0.46, 1, Math.sin(s) * 0.66, K.luz(0.35), 1); vol(0.5, 0.24, 0.6, Math.sin(s) * 0.42, K.a(0, 0.93), 0); vol(0, 0.14, 0.46, Math.sin(s) * 0.32, K.luz(0.75), 1); A.estrela(cx, cy, R * 0.22, R * 0.09, n, 0, K.a()); A.estrela(cx, cy, R * 0.1, R * 0.045, n, 0, K.luz(0.95)); };
+    const n = Math.max(2, Math.round(W / 16)), p = W / n; for (let i = 0; i <= n; i++) flor(i * p, H * (i % 2 ? 0.08 : 0.92), H * 0.3, 10); for (let i = 0; i < n; i++) flor((i + 0.5) * p, H * 0.5, H * 0.42, 12); 
   } },
-  { k: 'f_maori', nome: 'Maori', preco: 1200, fechada: true, desenho(g, W, H) {
-    const preto = TINTA_A(0.95);
-    for (const y of [0.6, H - 0.6]) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); TatDes.traco(g, 1.0); }
-    for (let x = 0; x < W; x += 1.6) { g.beginPath(); g.moveTo(x, 1.2); g.lineTo(x + 0.8, 2.4); g.lineTo(x + 1.6, 1.2); g.fillStyle = preto; g.fill(); g.beginPath(); g.moveTo(x, H - 1.2); g.lineTo(x + 0.8, H - 2.4); g.lineTo(x + 1.6, H - 1.2); g.fill(); }
-    const n = Math.max(2, Math.round(W / 12)), R = Math.min((H - 6) * 0.42, W / n * 0.4);
-    for (let i = 0; i < n; i++) {                                          // as espirais (koru) com as linhas paralelas em volta
-      const cx = (i + 0.5) / n * W, cy = H / 2, s = i % 2 ? -1 : 1;
-      for (let k = 0; k < 4; k++) { g.beginPath(); for (let a = 0; a < Math.PI * 3.2; a += 0.08) { const rr = R * (1 - a / (Math.PI * 3.6)) - k * 0.55; if (rr < 0.4) break; g.lineTo(cx + Math.cos(a * s) * rr, cy + Math.sin(a * s) * rr); } TatDes.traco(g, k === 0 ? 0.5 : 0.2); }
-      g.beginPath(); g.arc(cx, cy, R * 0.18, 0, Math.PI * 2); g.fillStyle = preto; g.fill();
-    }
-    for (let i = 0; i <= n; i++) { const x = i / n * W; g.beginPath(); g.moveTo(x, 3); g.bezierCurveTo(x + 2, H * 0.3, x - 2, H * 0.7, x, H - 3); TatDes.traco(g, 0.9); for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(x + k * 0.55, 3.5); g.bezierCurveTo(x + 2 + k * 0.55, H * 0.3, x - 2 + k * 0.55, H * 0.7, x + k * 0.55, H - 3.5); TatDes.traco(g, 0.14, TINTA_A(0.8)); } }
+  { k: 'f_maori', nome: 'Maori', preco: 1200, fechada: true, cores: [TAT_PRETO], desenho(g, W, H, K, A) {
+    const t = K.a(0, 0.96), e = H / 30, linha = (y, w) => A.reta([[0, y], [W, y], [W, y + w], [0, y + w]], t), n = Math.max(3, Math.round(W / 9)), p = W / n;
+    const dentes = (y, h, l, cima) => { for (let x = 0; x < W; x += l) A.reta(cima ? [[x, y + h], [x + l / 2, y], [x + l, y + h]] : [[x, y], [x + l / 2, y + h], [x + l, y]], t); };
+    linha(0, 0.7 * e); dentes(0.7 * e, 1.9 * e, 1.7); linha(3.4 * e, 0.4 * e); for (let i = 0; i < n * 2; i++) { const x = (i + 0.5) * p / 2; A.reta([[x - p * 0.22, 6.6 * e], [x, 4.4 * e], [x + p * 0.22, 6.6 * e], [x, 5.7 * e]], t); A.reta([[x - p * 0.22, 7.7 * e], [x, 5.9 * e], [x + p * 0.22, 7.7 * e], [x, 7 * e]], t); } linha(8.2 * e, 0.5 * e);   // as pontas de lança
+    for (let i = 0; i < n; i++) A.em((i + 0.5) * p, 14.6 * e, 1, 0, () => { const u = p / 9, v = e; A.reta([[-4.4 * u, -5.4 * v], [0, -5.4 * v], [-4.4 * u, 0]], t); A.reta([[4.4 * u, 5.4 * v], [0, 5.4 * v], [4.4 * u, 0]], t); for (let k = 0; k < 4; k++) { A.pena([[(-4.2 + k * 1.1) * u, (1.4 + k * 0.5) * v], [(-2 + k * 1.1) * u, (1 - k * 1.6) * v], [(1 + k * 0.9) * u, (-5 + k * 0.7) * v]], 0.62, t, 0); }   // a onda em lâminas
+      A.reta([[-4.2 * u, 5.4 * v], [-4.2 * u, 2.6 * v], [-2.6 * u, 4 * v], [-1.4 * u, 2.4 * v], [-0.4 * u, 5.4 * v]], t); A.reta([[4.2 * u, -5.4 * v], [4.2 * u, -2.6 * v], [3.2 * u, -3.6 * v], [2.6 * u, -5.4 * v]], t); A.losango(3 * u, 1.4 * v, 0.9 * u, 1.5 * v, null, 0.3, t); A.losango(3 * u, 1.4 * v, 0.36 * u, 0.7 * v, t); }, i % 2 === 1);
+    linha(20.6 * e, 0.5 * e); for (let i = 0; i < n * 2; i++) { const x = (i + 0.5) * p / 2, y = 23.4 * e, q = p / 4 * 0.86; for (let a = 0; a < 4; a++) A.em(x, y, 1, a * Math.PI / 2, () => A.reta([[0, 0], [-q * 0.52, -1.9 * e], [0, -1.2 * e], [q * 0.52, -1.9 * e]], t)); }   // a cruz marquesana
+    linha(25.8 * e, 0.4 * e); dentes(26.4 * e, 1.7 * e, 1.7, true); dentes(28.2 * e, 1.5 * e, 1.7); linha(29.7 * e, 0.8 * e);
   } },
-  { k: 'f_galaxia', nome: 'Galáxia', preco: 1250, fechada: true, desenho(g, W, H) {
-    const r = sorteador(777);
-    const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, TINTA_C('#1A1450', 0.85)); gr.addColorStop(0.5, TINTA_C('#5C3494', 0.8)); gr.addColorStop(1, TINTA_C('#1C3A80', 0.85));
-    g.beginPath(); for (let x = 0; x <= W + 0.1; x += 0.5) g.lineTo(x, 1.2 + Math.sin(x * 0.9) * 0.6 + r() * 0.4); for (let x = W; x >= -0.1; x -= 0.5) g.lineTo(x, H - 1.2 - Math.sin(x * 0.7) * 0.6 - r() * 0.4); g.closePath(); g.fillStyle = gr; g.fill();   // a nebulosa (borda de nuvem)
-    for (let i = 0; i < W * H / 6; i++) { const x = r() * W, y = 1.5 + r() * (H - 3), s = r(); g.beginPath(); g.arc(x, y, s < 0.9 ? 0.12 : 0.28, 0, Math.PI * 2); g.fillStyle = 'rgba(250,250,240,' + (0.5 + s * 0.5) + ')'; g.fill(); }
-    for (let i = 0; i < W / 10; i++) { TatDes.estrela(g, r() * W, 2 + r() * (H - 4), 1.1, 0.3, 4, 0); g.fillStyle = 'rgba(255,250,230,0.95)'; g.fill(); }
-    const planeta = (x, y, R, cor) => { g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); const p = g.createRadialGradient(x - R * 0.4, y - R * 0.4, R * 0.1, x, y, R); p.addColorStop(0, TINTA_C(cor, 0.95)); p.addColorStop(1, TINTA_A(0.85)); g.fillStyle = p; g.fill(); TatDes.traco(g, 0.25);
-      g.beginPath(); g.ellipse(x, y, R * 1.8, R * 0.45, -0.35, 0, Math.PI * 2); TatDes.traco(g, 0.3, TINTA_C('#F2D35A', 0.9)); };
-    planeta(W * 0.22, H * 0.42, Math.min(3, H * 0.12), '#E8741A'); planeta(W * 0.7, H * 0.62, Math.min(2.2, H * 0.09), '#3FB7B0');
-    g.beginPath(); g.arc(W * 0.46, H * 0.3, Math.min(2.6, H * 0.1), 0, Math.PI * 2); g.fillStyle = 'rgba(240,238,226,0.92)'; g.fill(); g.beginPath(); g.arc(W * 0.46 + 1, H * 0.3 - 0.6, Math.min(2.4, H * 0.09), 0, Math.PI * 2); g.globalCompositeOperation = 'destination-out'; g.fill(); g.globalCompositeOperation = 'source-over';   // a lua
+  { k: 'f_galaxia', nome: 'Galáxia', preco: 1250, fechada: true, cores: ['#5A2E9A', '#D85A8A', '#16163A'], desenho(g, W, H, K, A) {
+    const e = H / 30, r = sorteador(777), borda = []; for (let i = 0; i <= 18; i++) borda.push([W * i / 18, (0.8 + r() * 2) * e]); for (let i = 18; i >= 0; i--) borda.push([W * i / 18, H - (0.8 + r() * 2) * e]); const c = A.cam(borda); A.forma(c, A.grad(0, 0, W, H, K.c(0.1), K.a(-0.15), K.c(0.05), K.a(-0.25)));
+    A.dentro(c, () => { for (let i = 0; i < 46; i++) { const k = i / 46, x = W * k, y = H * (0.72 - k * 0.45) + Math.sin(k * 9) * 2.4 * e, L = (5 + r() * 9) * e; A.pena([[x - L * 0.6, y + L * 0.34 + (r() - 0.5) * 7 * e], [x, y + (r() - 0.5) * 7 * e], [x + L * 0.7, y - L * 0.3 + (r() - 0.5) * 6 * e]], (0.7 + r() * 1.7) * e, (i % 3 ? K.b : K.a)(0.1 + r() * 0.4, 0.3 + r() * 0.3)); } });   // a poeira da via láctea, em pinceladas
+    A.pts(c, 0, 0, W, H, 0.62, (x, y) => 0.05 + 0.2 * Math.max(0, 1 - Math.abs(y / H - (0.72 - x / W * 0.45)) * 4), K.luz(0.95), 21); for (let i = 0; i < 20; i++) A.faisca(r() * W, (3 + r() * 24) * e, (0.6 + r() * 1.1) * e, K.luz(0.97));
+    A.em(W * 0.2, H * 0.32, e, -0.35, () => { const L = [[2.6, -4.4, 1], [-1.4, -3.6], [-3.2, 0.2], [-1, 3.8], [3.4, 4.2, 1], [0.6, 2.4], [-0.2, -0.6], [0.8, -2.8]]; A.forma(L, K.luz(0.95), 0.2, K.c()); A.hach(L, -3.4, 0.4, -0.8, 0, 9, 0.42, 0.24, K.c(0, 0.7)); });   // a lua minguante
+    A.em(W * 0.5, H * 0.6, 1.25 * e, -0.3, () => { const P = [[-3.2, 0.4], [-2.4, -2.4], [0.2, -3.3], [2.6, -2.2], [3.3, 0.2], [2.2, 2.6], [-0.4, 3.3], [-2.6, 2.3]]; A.pena([[-6.4, 0.4], [-3, -1.5], [3, -1.5], [6.4, 0.4]], 0.5, K.b(0.4)); A.forma(P, K.b(-0.05), 0.24, K.c()); A.dentro(P, () => { for (let i = 0; i < 5; i++) A.pena([[-3.6, -2 + i], [0, -1.6 + i * 1.05], [3.6, -2.2 + i]], 0.5, i % 2 ? K.a(0.1, 0.85) : K.b(0.5, 0.8), 3); }); A.hach(P, 3.2, 2.2, 0.6, 1, 8, 0.4, 0.24, K.c(0, 0.8)); A.pena([[-6.6, 0.3], [-3, 2], [3, 2], [6.6, 0.3]], 0.9, K.b(0.5)); A.pena([[-6.2, 0.5], [-3, 2.1], [3, 2.1], [6.2, 0.5]], 0.24, K.c()); });
+    A.em(W * 0.55, H * 0.2, e, 0, () => { A.pena([[8, -4], [3, -1.2], [0, 0.6]], 1.3, K.luz(0.55), 2); A.pena([[8, -3], [3, -0.6], [0, 0.6]], 0.5, K.b(0.5, 0.9), 2); A.faisca(0, 0.6, 1.5, K.luz(1), 0.9); });   // o cometa
+    const co = [[0.74, 0.66], [0.8, 0.54], [0.87, 0.6], [0.93, 0.74], [0.78, 0.8]]; co.forEach((q, i) => { const s = co[(i + 1) % 5]; if (i < 4) A.pena([[q[0] * W, q[1] * H], [s[0] * W, s[1] * H]], 0.16, K.luz(0.8), 3); A.faisca(q[0] * W, q[1] * H, 0.9 * e, K.luz(1), 0.8); });
   } },
-  { k: 'f_futebol', nome: 'Paixão pelo futebol', preco: 1300, fechada: true, desenho(g, W, H) {
-    for (let x = -H; x < W + H; x += 1.8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H, H); g.moveTo(x + H, 0); g.lineTo(x, H); TatDes.traco(g, 0.1, TINTA_A(0.45)); }   // a rede no fundo
-    const bola = (x, y, R) => { g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = 'rgba(244,240,230,0.92)'; g.fill(); TatDes.traco(g, 0.3);
-      TatDes.estrela(g, x, y, R * 0.36, R * 0.3, 5, -Math.PI / 2); g.fillStyle = TINTA_A(0.95); g.fill();
-      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; g.beginPath(); g.moveTo(x + Math.cos(a) * R * 0.36, y + Math.sin(a) * R * 0.36); g.lineTo(x + Math.cos(a) * R * 0.75, y + Math.sin(a) * R * 0.75); TatDes.traco(g, 0.16);
-        const b = a + Math.PI / 5; g.beginPath(); g.arc(x + Math.cos(b) * R * 0.86, y + Math.sin(b) * R * 0.86, R * 0.18, 0, Math.PI * 2); g.fillStyle = TINTA_A(0.9); g.fill(); } };
-    const n = Math.max(2, Math.round(W / 14));
-    for (let i = 0; i < n; i++) {
-      const cx = (i + 0.5) / n * W;
-      if (i % 2 === 0) { bola(cx, H * 0.56, Math.min(4.2, H * 0.17)); g.beginPath(); g.moveTo(cx - 4, H * 0.56 + 4.6); g.lineTo(cx + 4, H * 0.56 + 4.6); TatDes.traco(g, 0.2, TINTA_A(0.5)); }
-      else { g.save(); g.translate(cx - 5, H * 0.3); g.scale(0.85, 0.85);                    // a taça com as estrelas em cima
-        g.beginPath(); g.moveTo(1.8, 0.4); g.lineTo(8.2, 0.4); g.bezierCurveTo(8.2, 4.6, 6.6, 6.4, 5.6, 6.8); g.lineTo(5.6, 8.6); g.lineTo(4.4, 8.6); g.lineTo(4.4, 6.8); g.bezierCurveTo(3.4, 6.4, 1.8, 4.6, 1.8, 0.4); g.closePath();
-        const gt = g.createLinearGradient(1.8, 0, 8.2, 0); gt.addColorStop(0, TINTA_C('#F2D35A')); gt.addColorStop(1, TINTA_C('#A06A10')); g.fillStyle = gt; g.fill(); TatDes.traco(g, 0.36);
-        g.beginPath(); g.rect(2.2, 8.6, 5.6, 2.4); g.fillStyle = TINTA_C('#8A5A1A'); g.fill(); TatDes.traco(g, 0.3); g.restore(); }
-      for (let k = 0; k < 3; k++) { TatDes.estrela(g, cx - 3 + k * 3, H * 0.12, 0.9, 0.38, 5, -Math.PI / 2); g.fillStyle = TINTA_C('#F2C230'); g.fill(); TatDes.traco(g, 0.12); }
-    }
-    g.beginPath(); g.rect(0, H - 1.6, W, 1.6); g.fillStyle = TINTA_C('#1F7A4D', 0.85); g.fill(); TatDes.traco(g, 0.2);   // o gramado embaixo
+  { k: 'f_futebol', nome: 'Paixão pelo futebol', preco: 1300, fechada: true, cores: ['#DDA62A', '#2A7A3E', TAT_PRETO], desenho(g, W, H, K, A) {
+    const e = H / 30, n = Math.max(2, Math.round(W / 15)), p = W / n; for (let i = -12; i < W / 1.9 + 12; i++) { A.pena([[i * 1.9, 0], [i * 1.9 + 2.4 * Math.sin(i), H * 0.45], [i * 1.9 + 9, H * 0.88]], 0.2, K.c(0, 0.5), 3); A.pena([[i * 1.9 + 9, 0], [i * 1.9 + 5 + 2 * Math.cos(i), H * 0.45], [i * 1.9, H * 0.88]], 0.2, K.c(0, 0.5), 3); }   // a rede balançando
+    const r = sorteador(12), chao = [[0, H * 0.86, 1], [W * 0.3, H * 0.84], [W * 0.7, H * 0.86], [W, H * 0.84, 1], [W, H, 1], [0, H, 1]]; A.forma(chao, A.grad(0, H * 0.84, 0, H, K.b(0.1), K.b(-0.5)), 0.3, K.c()); for (let i = 0; i < W * 2.2; i++) { const x = r() * W, y = H * (0.86 + r() * 0.12); A.pena([[x, y], [x + (r() - 0.5) * 0.5, y - 1 * e], [x + (r() - 0.5) * 1.6, y - (1.6 + r() * 1.4) * e]], 0.36, r() < 0.35 ? K.c(0, 0.9) : K.b(r() * 0.5 - 0.2), 1); }
+    for (let i = 0; i < n; i++) { const x = (i + 0.5) * p; if (i % 2) { for (const s of [-1, 1]) for (let k = 0; k < 7; k++) { const a = Math.PI / 2 + s * (0.35 + k * 0.34); A.folha(x + Math.cos(a) * 6.6 * e, H * 0.52 + Math.sin(a) * 9 * e, a + s * 1.9, 3.6 * e, K.b, K.c); } A.taca(x - 6 * e, H * 0.27, 1.2 * e, K.a, K.c); A.estrela(x, H * 0.4, 1.4 * e, 0.58 * e, 5, -Math.PI / 2, K.c()); }
+      else { for (const [dx, a, L, w, c] of [[-4, -0.5, 11, 4.4, -0.2], [4, 0.35, 11, 4.4, -0.2], [-2, -0.24, 13.4, 5, 0.05], [2.4, 0.12, 12.6, 5, 0.05], [0, -0.05, 15, 5.4, 0.2]]) A.chama(x + dx * e, H * 0.66, a, L * e, w * e, A.grad(0, 0, 0, -L * e, K.a(c - 0.35), K.a(c + 0.2)), 0.26, K.c(), a > 0); A.bola(x, H * 0.64, 5.8 * e, K.c, 0.3); }
+      for (let k = -1; k <= 1; k++) A.estrela(x + k * 3.4 * e, (k ? 3.4 : 2.4) * e, 1.5 * e, 0.62 * e, 5, -Math.PI / 2, K.a(0.15), 0.2, K.c()); }
   } },
-  { k: 'f_relogio', nome: 'Relógio e rosas', preco: 1400, fechada: true, desenho(g, W, H) {
-    const r = sorteador(1919), n = Math.max(1, Math.round(W / 24));
-    for (let i = 0; i < W / 4; i++) TatDes.folha(g, r() * W, 1 + r() * (H - 2), r() * Math.PI * 2, 2.6 + r() * 1.6);
-    for (let i = 0; i < n; i++) {                                          // o relógio de bolso em preto e cinza, com os ponteiros e a corrente
-      const cx = (i + 0.5) / n * W, cy = H * 0.5, R = Math.min(H * 0.3, 7);
-      g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); const sb = g.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.2, cx, cy, R); sb.addColorStop(0, TINTA_A(0.05)); sb.addColorStop(1, TINTA_A(0.5)); g.fillStyle = sb; g.fill(); TatDes.traco(g, 0.5);
-      g.beginPath(); g.arc(cx, cy, R * 0.86, 0, Math.PI * 2); TatDes.traco(g, 0.18, TINTA_A(0.7));
-      const rom = ['XII', 'III', 'VI', 'IX']; g.font = 'bold ' + (R * 0.22).toFixed(2) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = TINTA_A(0.9);
-      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 - Math.PI / 2; if (k % 3 === 0) g.fillText(rom[k / 3], cx + Math.cos(a) * R * 0.68, cy + Math.sin(a) * R * 0.68); else { g.beginPath(); g.arc(cx + Math.cos(a) * R * 0.7, cy + Math.sin(a) * R * 0.7, R * 0.04, 0, Math.PI * 2); g.fill(); } }
-      g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + R * 0.32, cy - R * 0.36); g.moveTo(cx, cy); g.lineTo(cx - R * 0.1, cy - R * 0.62); TatDes.traco(g, 0.28);
-      g.beginPath(); g.arc(cx, cy - R - 0.7, 0.8, 0, Math.PI * 2); TatDes.traco(g, 0.35);
-      for (let k = 0; k < 9; k++) { g.beginPath(); g.ellipse(cx + 1.2 + k * 1.1, cy - R - 1.4 - Math.sin(k * 0.5) * 1.2, 0.55, 0.32, 0.4, 0, Math.PI * 2); TatDes.traco(g, 0.16, TINTA_A(0.8)); }
-      TatDes.rosa(g, cx - R - 1.5, cy + R * 0.55, 3.3); TatDes.rosa(g, cx + R + 1.8, cy - R * 0.2, 3.8, '#B3202A'); TatDes.rosa(g, cx + R * 0.4, cy + R + 1.4, 2.6);
-    }
-    for (const y of [0.3, H - 0.3]) { g.beginPath(); for (let x = 0; x <= W; x += 0.5) g.lineTo(x, y + Math.sin(x * 1.3) * 0.25); TatDes.traco(g, 0.16, TINTA_A(0.4)); }   // o esfumado das bordas
+  { k: 'f_relogio', nome: 'Relógio e rosas', preco: 1400, fechada: true, cores: [TAT_PRETO, '#B81E2C'], desenho(g, W, H, K, A) {
+    const e = H / 30, cz = (l, a) => K.a((l || 0) * 0.55 + 0.42, a == null ? 0.82 : a), n = 3, p = W / 2, r = sorteador(1919);
+    A.pts(A.cam([[0, 0, 1], [W, 0, 1], [W, H, 1], [0, H, 1]]), 0, 0, W, H, 0.5, (x, y) => 0.15 + 0.4 * Math.abs(Math.sin(x * 0.22 + y * 0.1)), K.a(0, 0.5), 9); for (let i = 0; i < 14; i++) { const x = r() * W, y = r() * H; A.pena([[x - 6, y + 2], [x - 2, y - 2], [x + 2, y + 1.6], [x + 7, y - 2.4]], 1.6 + r() * 1.4, K.a(0.2, 0.28)); }   // a fumaça
+    for (let i = 0; i < n; i++) { const x = i * p; for (const [dx, y, a, L] of [[-7.5, 5, 3.9, 7], [8, 9, -0.5, 7], [-9, 20, 2.8, 7], [8.6, 21, 0.4, 7], [1, 28, 1.9, 5], [-3, 26, 2.4, 6]]) A.folha(x + dx * e, y * e, a, L * e, cz, K.a); A.corrente([[x - 1.6 * e, 4.6 * e], [x + 3 * e, 1.6 * e], [x + 8 * e, 4 * e], [x + 11 * e, 1.4 * e], [x + p - 1.6 * e, 4.6 * e]], 1.5 * e, cz, K.a);
+      A.relogio(x, 15 * e, 8 * e, cz, K.a, 1.1 + i); A.rosa(x - 7.4 * e, 23 * e, 5 * e, K.b, K.a, i + 3); A.rosa(x + 7.6 * e, 13.6 * e, 4.4 * e, K.b, K.a, i + 6); A.rosa(x + 2.4 * e, 25.8 * e, 3.6 * e, cz, K.a, i + 11); A.rosa(x - 8.6 * e, 8.6 * e, 3.2 * e, cz, K.a, i + 14); }
   } },
-  { k: 'f_chamas', nome: 'Chamas', preco: 1000, fechada: true, desenho(g, W, H) {
-    const r = sorteador(5150), n = Math.max(4, Math.round(W / 5));
-    const chama = (x, larg, alt, cor) => { g.beginPath(); g.moveTo(x - larg / 2, H); g.bezierCurveTo(x - larg * 0.7, H - alt * 0.5, x + larg * 0.3, H - alt * 0.6, x + larg * 0.05, H - alt);
-      g.bezierCurveTo(x + larg * 0.6, H - alt * 0.6, x + larg * 0.8, H - alt * 0.3, x + larg / 2, H); g.closePath(); g.fillStyle = cor; g.fill(); TatDes.traco(g, 0.22); };
-    for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * W, a = H * (0.75 + r() * 0.22); chama(x, W / n * 1.5, a, TINTA_C('#C0301A', 0.9)); }
-    for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * W + 1, a = H * (0.48 + r() * 0.2); chama(x, W / n * 1.1, a, TINTA_C('#E8741A', 0.92)); }
-    for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * W - 0.6, a = H * (0.22 + r() * 0.12); chama(x, W / n * 0.7, a, TINTA_C('#F5D44A', 0.95)); }
+  { k: 'f_chamas', nome: 'Chamas', preco: 1000, fechada: true, cores: ['#C0301A', '#F0B428', TAT_PRETO], desenho(g, W, H, K, A) {
+    const r = sorteador(5150), n = Math.max(5, Math.round(W / 6)), p = W / n, fila = (dx, y, L0, L1, w, cor, li, ct) => { for (let i = -1; i <= n; i++) { const L = H * (L0 + r() * L1); A.chama((i + 0.5 + dx) * p, y, (r() - 0.5) * 0.16, L, p * w, A.grad(0, 0, 0, -L, ...cor), li, ct, r() < 0.5); } };
+    fila(0, H, 0.72, 0.26, 1.7, [K.a(-0.5), K.a(-0.1), K.a(0.1)], 0.3, K.c()); fila(0.5, H, 0.52, 0.2, 1.5, [K.a(-0.1), K.a(0.2), K.b(-0.15)], 0.26, K.c()); fila(0.1, H, 0.34, 0.16, 1.2, [K.a(0.15), K.b(-0.05), K.b(0.25)], 0.22, K.c()); fila(0.6, H, 0.18, 0.12, 0.9, [K.b(0.2), K.b(0.7)], 0.16, K.a(-0.4));
+    for (let i = 0; i < n * 3; i++) { const x = r() * W, y = H * (0.03 + r() * 0.4); A.losango(x, y, 0.16 + r() * 0.2, 0.3 + r() * 0.4, r() < 0.5 ? K.a() : K.b()); }
   } },
 ];
-// (8.0.32) AS 30 TATUAGENS DO ESTÚDIO DA CIDADE GRANDE (estiloMetro.js: só são vendidas lá; metro: true deixa de fora da Tati, na cidadezinha).
-//   Mais elaboradas: peças grandes e coloridas, com várias camadas (sombra, cor, traço e brilho), as faixas e as fechadas de manga inteira.
-//   Os pedaços comuns ficam em TatM (polígono, círculo, raios, pétalas, nuvem japonesa, onda japonesa, flor de cerejeira, estrela de brilho).
-const TatM = {
-  poly(g, pts, fill, tr) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (tr) TatDes.traco(g, tr); },
-  circ(g, x, y, r, fill, tr) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (tr) TatDes.traco(g, tr); },
-  raios(g, x, y, r0, r1, n, w, cor) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; g.beginPath(); g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); TatDes.traco(g, w, cor || TINTA_A(0.8)); } },
-  brilho(g, x, y, r) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.25 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fill(); },
-  pontilhado(g, x0, y0, w, h, n, cor, sem) { const r = sorteador(sem || 7); for (let i = 0; i < n; i++) { const x = x0 + r() * w, y = y0 + r() * h; g.beginPath(); g.arc(x, y, 0.12 + r() * 0.12, 0, Math.PI * 2); g.fillStyle = cor || TINTA_A(0.6); g.fill(); } },
-  sakura(g, x, y, r, cor) { for (let i = 0; i < 5; i++) { g.save(); g.translate(x, y); g.rotate(i / 5 * Math.PI * 2); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-r * 0.7, -r * 0.4, -r * 0.5, -r * 1.1, 0, -r); g.bezierCurveTo(r * 0.5, -r * 1.1, r * 0.7, -r * 0.4, 0, 0); g.fillStyle = TINTA_C(cor || '#F2A0B8', 0.9); g.fill(); TatDes.traco(g, r * 0.12); g.restore(); } TatM.circ(g, x, y, r * 0.22, TINTA_C('#F5D44A', 0.95)); },
-  nuvemJp(g, x, y, e, cor) { g.save(); g.translate(x, y); g.scale(e, e); g.beginPath(); g.moveTo(-5, 1); g.bezierCurveTo(-5.5, -1.5, -2.5, -2.4, -1.6, -0.8); g.bezierCurveTo(-1.2, -3.6, 2.6, -3.6, 2.4, -0.8); g.bezierCurveTo(3.6, -2, 6, -0.6, 5, 1); g.closePath();
-    g.fillStyle = cor ? TINTA_C(cor, 0.75) : TINTA_A(0.18); g.fill(); TatDes.traco(g, 0.3 / e); g.beginPath(); g.arc(-1.6, 0.2, 1.1, Math.PI * 1.1, Math.PI * 1.9); g.arc(2.4, 0.2, 1.1, Math.PI * 1.1, Math.PI * 1.9); TatDes.traco(g, 0.18 / e, TINTA_A(0.6)); g.restore(); },
-  ondaJp(g, x, y, r, cor) { for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(x, y, r * (1 - k * 0.24), Math.PI, Math.PI * 2); TatDes.traco(g, r * 0.07, k ? TINTA_A(0.7) : TINTA_A(0.95)); } g.beginPath(); g.arc(x, y, r, Math.PI, Math.PI * 2); g.lineTo(x + r, y + r * 0.2); g.lineTo(x - r, y + r * 0.2); g.closePath(); g.fillStyle = TINTA_C(cor || '#2A6AB8', 0.45); g.fill();
-    for (let k = 0; k < 5; k++) { const a = Math.PI + 0.3 + k * 0.6; TatM.circ(g, x + Math.cos(a) * r * 1.05, y + Math.sin(a) * r * 1.05, r * 0.08, 'rgba(255,255,255,0.85)', r * 0.03); } },
-  folhas(g, x, y, L, n, ang, cor) { for (let i = 0; i < n; i++) { const t = i / n, px = x + Math.cos(ang) * L * t, py = y + Math.sin(ang) * L * t; TatDes.folha(g, px, py, ang - 0.9, L * 0.22, cor); TatDes.folha(g, px, py, ang + 0.9, L * 0.22, cor); } g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(ang) * L, y + Math.sin(ang) * L); TatDes.traco(g, 0.25); },
-  gradiente(g, x0, y0, x1, y1, a, b) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; },
-};
+// (8.0.32) AS 30 TATUAGENS DO ESTÚDIO DA CIDADE GRANDE (estiloMetro.js: só são vendidas lá; metro: true deixa de fora da Tati, na cidadezinha)
 const TAT_METRO = [
-  { k: 'mt_leao', nome: 'Leão geométrico', preco: 2400, w: 16, h: 18, desenho(g) {
-    const P = [[8, 1], [12, 3], [14.5, 7], [15, 11], [12.5, 15.5], [8, 17.4], [3.5, 15.5], [1, 11], [1.5, 7], [4, 3]];
-    const fac = [['#B8661A', 0, 1, 9], ['#D88A2A', 1, 2, 9], ['#8A4A12', 2, 3, 4], ['#C87A22', 4, 5, 6], ['#8A4A12', 6, 7, 8], ['#D88A2A', 8, 9, 0]];
-    for (const [c, a, b, d] of fac) TatM.poly(g, [P[a], P[b], P[d]], TINTA_C(c, 0.85), 0.2);
-    TatM.poly(g, [[8, 4.5], [11, 6.5], [11.5, 10], [10, 13.5], [8, 14.5], [6, 13.5], [4.5, 10], [5, 6.5]], TINTA_C('#E8B060', 0.9), 0.3);   // o rosto
-    TatM.poly(g, [[8, 4.5], [11, 6.5], [8, 9]], TINTA_C('#F2C878', 0.9), 0.15); TatM.poly(g, [[8, 4.5], [5, 6.5], [8, 9]], TINTA_C('#D89848', 0.9), 0.15);
-    for (const s of [-1, 1]) { TatM.poly(g, [[8 + s * 1.2, 8.6], [8 + s * 2.6, 8.2], [8 + s * 2.2, 9.2]], TINTA_A(0.95)); TatM.circ(g, 8 + s * 1.9, 8.6, 0.18, TINTA_C('#F5D44A', 1)); }
-    TatM.poly(g, [[7, 10.4], [9, 10.4], [8, 11.6]], TINTA_A(0.95)); g.beginPath(); g.moveTo(8, 11.6); g.lineTo(8, 12.4); g.moveTo(6.8, 12.6); g.quadraticCurveTo(8, 13.4, 9.2, 12.6); TatDes.traco(g, 0.2);
-    TatM.raios(g, 8, 9.5, 8.2, 9.4, 20, 0.12, TINTA_A(0.5));
+  { k: 'mt_leao', nome: 'Leão geométrico', preco: 2400, w: 18, h: 21, cores: ['#C8821E', TAT_PRETO], desenho(g, W, H, K, A) {
+    const cx = 9, r = sorteador(8), pt = (a, m) => [cx + Math.cos(a) * m * 0.92, 10 + Math.sin(a) * m]; for (const [n, r0, r1, l] of [[18, 5, 10.2, -0.4], [16, 4, 8.6, -0.05], [14, 3.4, 7, 0.2]]) for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i + (l === -0.05 ? 0.5 : 0)) / n * Math.PI * 2, d = Math.PI / n * 1.15, m = r1 * (0.9 + ((i * 5) % 4) * 0.045); A.reta([pt(a - d, r0), pt(a, m), pt(a, r0 * 0.8)], K.a(l + 0.18), 0.16, K.b()); A.reta([pt(a + d, r0), pt(a, m), pt(a, r0 * 0.8)], K.a(l - 0.22), 0.16, K.b()); }   // a juba em lascas
+    A.dois(cx, (s) => { const f = (P, l) => A.reta(P, K.a(l + (s > 0 ? -0.12 : 0.06)), 0.18, K.b()); f([[2.6, 5.4], [4.4, 3.4], [5.4, 6.2], [4.2, 7.2]], 0.1); f([[3.2, 5.6], [4.3, 4.3], [4.8, 6.1]], -0.55); f([[0, 4.4], [2.6, 5.2], [2.2, 7.4], [0, 7]], 0.45); f([[2.6, 5.2], [4.4, 7.2], [4.8, 9.6], [2.2, 7.4]], 0.25); f([[2.2, 7.4], [4.8, 9.6], [4.4, 12.4], [2, 11]], 0.1); f([[0, 7], [2.2, 7.4], [1.4, 9], [1.6, 12], [0, 12]], 0.6); f([[1.4, 9], [2.2, 7.4], [3.8, 8.7], [2, 11], [1.6, 12]], 0.32); f([[1.6, 12], [2, 11], [4.4, 12.4], [3.4, 15], [1.4, 15.2], [0, 13.6]], 0.7); f([[4.4, 12.4], [3.4, 15], [1.6, 17.4], [3.8, 15.6]], -0.2); f([[0, 15], [1.4, 15.2], [3.4, 15], [1.6, 17.4], [0, 18]], 0.15);
+      A.reta([[1.3, 9.3], [2.4, 8.3], [3.8, 8.7], [2.8, 9.6]], K.b()); A.reta([[2, 9.1], [2.6, 8.6], [3.1, 8.9], [2.6, 9.4]], K.luz(1)); A.reta([[0, 11.9], [1.8, 11.8], [1.1, 13.1], [0, 13.7]], K.b()); A.pena([[0, 13.6], [0, 14.6]], 0.3, K.b(), 3); A.pena([[0, 14.6], [1.2, 15.3], [2.8, 14.7]], 0.36, K.b()); for (let i = 0; i < 3; i++) A.losango(1.8 + i * 0.5, 13.5 + (i % 2) * 0.4, 0.12, 0.12, K.b()); A.pena([[1, 7.6], [2.2, 7.5], [3.9, 8.3]], 0.4, K.b(), 0); });
   } },
-  { k: 'mt_lobo_lua', nome: 'Lobo e lua cheia', preco: 2600, w: 16, h: 20, desenho(g) {
-    TatM.circ(g, 8, 8, 7, TatM.gradiente(g, 1, 1, 15, 15, TINTA_C('#E8E4D0', 0.75), TINTA_C('#9AA8C8', 0.75)), 0.35);
-    for (const [x, y, r] of [[5.5, 6, 1.2], [10, 9, 0.8], [7.5, 11, 0.6], [11, 5, 0.5]]) TatM.circ(g, x, y, r, TINTA_A(0.18));
-    TatM.poly(g, [[3, 18], [4.4, 12], [5, 11.6], [5.4, 9.4], [6.2, 7.4], [6.6, 8.6], [7.4, 6.2], [7.6, 8.4], [9.2, 9.6], [9.6, 11.4], [8.8, 12.4], [9.8, 14.8], [10.6, 18]], TINTA_A(0.92));   // o lobo uivando
-    for (let i = 0; i < 4; i++) { const x = 1 + i * 4.4, h = 3 + (i % 2) * 2; TatM.poly(g, [[x, 19.6], [x + 1.6, 19.6 - h], [x + 3.2, 19.6]], TINTA_C('#1A3A2A', 0.9)); }   // os pinheiros
-    TatM.pontilhado(g, 0.5, 0.5, 15, 3, 20, TINTA_A(0.55), 3);
+  { k: 'mt_lobo_lua', nome: 'Lobo e lua cheia', preco: 2600, w: 18, h: 22, cores: [TAT_PRETO, '#3E5E8E'], desenho(g, W, H, K, A) {
+    const L = [[9, 1], [12.6, 1.8], [15.4, 4.2], [16.6, 7.6], [15.8, 11.4], [13.4, 14.2], [9.6, 15.6], [5.6, 14.8], [2.6, 12.2], [1.4, 8.6], [2.2, 4.8], [5, 2]]; A.forma(L, K.luz(0.85)); A.pts(L, 1, 0, 17, 16, 0.42, (x, y) => 0.75 * Math.max(0, (Math.hypot(x - 7.4, y - 6.4) - 5.2) / 5), K.b(0, 0.85), 3);
+    A.dentro(L, () => { for (const P of [[[4, 5], [6, 4.2], [7, 5.6], [5, 6.4]], [[11.6, 9], [13.4, 8.4], [14.4, 10.4], [12, 11]], [[12, 3.4], [13.2, 3.6], [12.8, 4.8]], [[3.6, 9.6], [5, 9.4], [4.6, 10.8]]]) { A.forma(P, K.b(0.25, 0.5)); A.pena([P[0], [(P[0][0] + P[1][0]) / 2, P[1][1] - 0.2], P[1]], 0.2, K.b(-0.2, 0.7)); } });
+    for (const [y, a, b] of [[5.2, 9.6, 17.6], [12.6, 0.2, 6], [3, 0.6, 6]]) for (let i = 0; i < 3; i++) A.pena([[a + i * 0.6, y + i * 0.55], [(a + b) / 2, y - 0.4 + i * 0.5], [b - i * 0.8, y + 0.2 + i * 0.5]], 0.4, K.b(0.15, 0.8));   // as nuvens finas na frente da lua
+    A.pinheiro(1.8, 21.6, 7.4, K.b(-0.35), 1); A.pinheiro(16.2, 21.6, 8.6, K.b(-0.35), 2); A.pinheiro(14, 21.8, 5.8, K.b(-0.1), 3);
+    const C = [[3.4, 21.8, 1], [4, 18], [3.2, 16.6, 1], [4.6, 15.2], [3.8, 13.4, 1], [5.2, 12.2], [5, 10.2, 1], [5.8, 9.2], [3.6, 7.2, 1], [5.6, 7.4], [6.2, 7, 1], [5.6, 4.6, 1], [7.6, 6], [8.4, 5.6, 1], [9.4, 4.2], [10.6, 2.6], [11.6, 1.6, 1], [12.6, 2.2, 1], [12.3, 3.4], [10.9, 5], [10, 6.7, 1], [11.4, 6], [12.7, 4.7, 1], [12.8, 5.9], [11.6, 7.6], [10.3, 9.2], [10.4, 10.4, 1], [11, 11.6], [10.6, 12.6, 1], [12, 14.2], [11.4, 15.4, 1], [12.6, 17.4], [12.4, 21.8, 1]]; A.forma(C, K.a(0.04, 0.98), 0.24, K.a());
+    A.dentro(C, () => { const r = sorteador(4); for (let i = 0; i < 70; i++) { const y = 8 + r() * 14, x = 4 + r() * 8; A.pena([[x, y], [x + 0.3 - (8 - x) * 0.05, y + 0.9], [x + (x - 8) * 0.12, y + 1.9]], 0.24, i % 3 ? K.b(0.35, 0.85) : K.luz(0.55), 1); } A.pena([[8.2, 6.4], [9.6, 4.6], [11.4, 2.4]], 0.34, K.b(0.4, 0.9)); A.pena([[6.2, 9.4], [7.6, 8.6], [8.8, 8.6]], 0.3, K.b(0.35, 0.85)); }); A.pena([[7.5, 7.5], [8.2, 6.7], [9, 6.6]], 0.42, K.luz(1), 0); A.pena([[4.3, 7.5], [5.8, 8.2]], 0.36, K.b(0.35), 0); A.pena([[6, 5.4], [6.9, 6.8]], 0.36, K.b(0.35), 0); A.reta([[11.7, 5.1], [12, 4.8], [11.6, 4.3]], K.luz(1)); A.reta([[11.2, 4.6], [11.5, 4.3], [11.6, 5]], K.luz(1));
   } },
-  { k: 'mt_tigre', nome: 'Tigre', preco: 2800, w: 15, h: 16, desenho(g) {
-    g.beginPath(); g.moveTo(7.5, 1); g.bezierCurveTo(13, 1, 15, 6, 14, 10); g.bezierCurveTo(13, 14, 10, 15.6, 7.5, 15.6); g.bezierCurveTo(5, 15.6, 2, 14, 1, 10); g.bezierCurveTo(0, 6, 2, 1, 7.5, 1); g.fillStyle = TINTA_C('#E8741A', 0.88); g.fill(); TatDes.traco(g, 0.35);
-    for (const s of [-1, 1]) { TatM.poly(g, [[7.5 + s * 4, 2.2], [7.5 + s * 6, 0.2], [7.5 + s * 6.2, 3.6]], TINTA_C('#E8741A', 0.88), 0.3); TatM.poly(g, [[7.5 + s * 4.6, 2.6], [7.5 + s * 5.7, 1.3], [7.5 + s * 5.8, 3.2]], TINTA_C('#F4E8D8', 0.9)); }
-    g.beginPath(); g.ellipse(7.5, 12, 4, 3.2, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#F4ECE0', 0.9); g.fill();   // o focinho claro
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(7.5 + s * (1.5 + i * 1.4), 2 + i * 0.6); g.quadraticCurveTo(7.5 + s * (2.5 + i * 1.4), 4 + i, 7.5 + s * (2 + i * 1.5), 6.5 + i * 0.8); TatDes.traco(g, 0.55, TINTA_A(0.9)); }   // as listras
-    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(7.5 + s * 2.6, 8, 1.1, 0.7, s * 0.3, 0, Math.PI * 2); g.fillStyle = TINTA_C('#9AD040', 0.95); g.fill(); TatDes.traco(g, 0.25); TatM.poly(g, [[7.5 + s * 2.6, 7.4], [7.5 + s * 2.8, 8], [7.5 + s * 2.6, 8.6], [7.5 + s * 2.4, 8]], TINTA_A(1)); }
-    TatM.poly(g, [[6.3, 10.2], [8.7, 10.2], [7.5, 11.6]], TINTA_C('#C86A6A', 0.95), 0.25); g.beginPath(); g.moveTo(7.5, 11.6); g.lineTo(7.5, 12.6); g.moveTo(5.4, 13.2); g.quadraticCurveTo(7.5, 14.4, 9.6, 13.2); TatDes.traco(g, 0.25);
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) TatM.circ(g, 7.5 + s * (2.4 + i * 0.6), 12.2 + (i % 2) * 0.5, 0.12, TINTA_A(0.9));
+  { k: 'mt_tigre', nome: 'Tigre', preco: 2800, w: 18, h: 19, cores: ['#DE7420', '#5E9A34', TAT_PRETO], desenho(g, W, H, K, A) {
+    const M = [[0, 2.2], [2.2, 1.8, 1], [3.4, 0.6], [5.6, 0.5], [6.6, 2.4], [6.4, 4.2, 1], [7.2, 6.4], [8.6, 9, 1], [7.2, 9.2], [8.2, 11.6, 1], [6.6, 11.6], [7, 14, 1], [5.2, 13.8], [4.4, 16], [2.4, 17.6], [0, 18.2]], P = M.concat(M.slice(1, -1).reverse().map((p) => [-p[0], p[1], p[2]])); g.translate(9, 0);
+    A.forma(P, A.grad(0, 0, 0, 18, K.a(-0.08), K.a(0.1), K.a(-0.2)), 0.36, K.c());
+    A.dois(0, () => { A.forma([[3.4, 2.8, 1], [3.9, 1.5], [5.4, 1.4], [5.7, 3.6, 1], [4.6, 3.4]], K.c(0, 0.95)); A.pena([[4, 3], [4.6, 2]], 0.36, K.luz(0.9), 1); A.pena([[4.7, 3.2], [5.1, 2.2]], 0.3, K.luz(0.8), 1);
+      A.forma([[1.4, 5.4, 1], [2.6, 4.4], [4.6, 5], [5.2, 6.8, 1], [3.4, 6.2]], K.luz(0.95)); A.forma([[4.6, 9.2, 1], [6.6, 8.4], [7.6, 9.6, 1], [6.8, 10], [7.4, 11.4, 1], [5.6, 12.6], [4.2, 12, 1]], K.luz(0.92)); A.forma([[0, 11.2, 1], [1.6, 10.6], [3.6, 11.6], [3.8, 13.8], [2.2, 15], [0, 14.2, 1]], K.luz(0.97), 0.2, K.c()); A.forma([[0, 14.6, 1], [2.2, 15.2], [2.8, 16], [1.4, 17.4], [0, 17.7, 1]], K.luz(0.9));
+      A.forma([[1, 8.6, 1], [2, 7.2], [3.8, 6.9], [4.9, 7.3, 1], [4, 8.6], [2.4, 9.1]], K.c()); A.forma([[1.7, 8.4, 1], [2.4, 7.5], [3.8, 7.4], [3.4, 8.3], [2.4, 8.7]], K.b(0.3)); A.pena([[2.8, 7.4], [2.8, 8.6]], 0.5, K.c(), 3); A.losango(3.1, 7.7, 0.16, 0.16, K.luz(1)); A.pena([[1, 8.6], [1.1, 9.8], [1.6, 10.6]], 0.5, K.c(), 1);
+      for (const [Q, w] of [[[[0.5, 2.6], [1.3, 3.6], [0.6, 4.8]], 0.7], [[[1.9, 2.4], [2.5, 3.3], [1.4, 4.9]], 0.7], [[[3, 2.9], [3.4, 3.7], [2.8, 4.4]], 0.5], [[[6.4, 4.8], [5.2, 5.2], [4.4, 4.9]], 0.75], [[[7, 6.4], [5.8, 6.8], [5, 7.9]], 0.75], [[[7.9, 8.4], [6.4, 8.4], [5.2, 9.3]], 0.75], [[[7.8, 11.2], [6.2, 10.7], [4.8, 11]], 0.75], [[[6.8, 13.6], [5.6, 12.8], [4.4, 13.1]], 0.7], [[[4.8, 15.4], [4, 14.8], [3.2, 15.6]], 0.55], [[[0.2, 5.4], [0.9, 6.2], [0.3, 7.2]], 0.55]]) A.pena(Q, w, K.c(), 1);
+      A.pena([[1.3, 9.6], [1.5, 11]], 0.24, K.c(0, 0.7)); A.pena([[0, 13.2], [1, 14.4], [3.2, 13.9]], 0.4, K.c(), 0); for (let i = 0; i < 4; i++) A.losango(1.5 + (i % 2) * 0.8 + (i > 1 ? 0.4 : 0), 12 + (i > 1 ? 0.8 : 0), 0.13, 0.13, K.c()); for (let i = 0; i < 4; i++) A.pena([[2.8, 12.2 + i * 0.45], [5.4, 11.6 + i * 0.8], [8.4, 11.4 + i * 1.3]], 0.17, K.luz(1), 1); A.hach(P, 6.6, 15, 3.4, 14, 5, 0.4, 0.22, K.c(0, 0.5)); });
+    A.reta([[-1.8, 10], [1.8, 10], [1.1, 11.5], [0, 12.2], [-1.1, 11.5]], K.a(-0.35), 0.26, K.c()); A.pena([[-1, 10.4], [0, 10.6], [1, 10.4]], 0.24, K.luz(0.7)); A.pena([[0, 12], [0, 13.3]], 0.32, K.c(), 3);
   } },
-  { k: 'mt_aguia', nome: 'Águia de asas abertas', preco: 2700, w: 24, h: 14, desenho(g) {
-    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const x0 = 12 + s * (1.5 + i * 1.5), y0 = 5 + i * 0.3, L = 5 - i * 0.35; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + s * 1.2, y0 + L * 0.6, x0 + s * 0.4, y0 + L); g.lineTo(x0 - s * 0.9, y0 + L * 0.8); g.closePath(); g.fillStyle = i % 2 ? TINTA_C('#6A4422', 0.9) : TINTA_C('#8A5A2A', 0.9); g.fill(); TatDes.traco(g, 0.2); }
-    for (const s of [-1, 1]) TatM.poly(g, [[12, 6], [12 + s * 11.6, 1], [12 + s * 10, 4.6]], TINTA_C('#5A3A1A', 0.88), 0.3);
-    g.beginPath(); g.ellipse(12, 8.5, 2.2, 4, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#6A4422', 0.92); g.fill(); TatDes.traco(g, 0.3);
-    g.beginPath(); g.ellipse(12, 3.6, 1.8, 2, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#F4F0E6', 0.95); g.fill(); TatDes.traco(g, 0.3);   // a cabeça branca
-    TatM.poly(g, [[12.6, 3.6], [14.4, 4.2], [12.8, 5]], TINTA_C('#F5C42A', 1), 0.2); TatM.circ(g, 12.4, 3.1, 0.25, TINTA_A(1));
-    for (const s of [-1, 1]) TatM.poly(g, [[12 + s * 0.8, 12], [12 + s * 1.8, 13.8], [12 + s * 0.4, 13.2]], TINTA_C('#F5C42A', 1), 0.15);
+  { k: 'mt_aguia', nome: 'Águia de asas abertas', preco: 2700, w: 27, h: 18, cores: ['#6E4420', '#E8B02A', TAT_PRETO], desenho(g, W, H, K, A) {
+    A.dois(13.5, () => A.asa(1.2, 8.6, 1.02, 0.28, K.a, K.c, { n: 9, abre: 1.7, a0: 0.5, e0: -0.55, e1: 0.06, c0: -0.25, c1: 0.32 })); for (let i = -3; i <= 3; i++) A.plumaria(13.5 + i * 0.5, 12, Math.PI + -i * 0.17, 5.4 - Math.abs(i) * 0.3, 1.5, K.a, K.c, -0.3, 0.7);
+    const C = [[12, 5.8], [15, 5.8], [16, 8.4], [15.4, 11.6], [13.5, 13.4, 1], [11.6, 11.6], [11, 8.4]]; A.forma(C, A.grad(0, 5, 0, 13, K.a(0.12), K.a(-0.45)), 0.3, K.c()); for (let j = 0; j < 6; j++) for (let i = -2; i <= 2; i++) { const x = 13.5 + i * 0.95 + (j % 2) * 0.47 - 0.24, y = 7 + j * 0.95; if (Math.abs(x - 13.5) < 2.2 - j * 0.16) A.pena([[x - 0.45, y], [x, y + 0.8], [x + 0.45, y]], 0.24, K.c(0, 0.75), 0, 4); }
+    A.dois(13.5, () => { A.forma([[0.6, 11.4, 1], [2.2, 11.4], [2.6, 13.4], [1.6, 14.2, 1]], K.a(-0.15), 0.24, K.c()); for (const [a, b] of [[0.7, 16.6], [1.7, 17.2], [2.9, 16.4]]) { A.pena([[1.7, 13.8], [(1.7 + a) / 2 + 0.2, 15.4], [a, b]], 0.85, K.c(), 1); A.pena([[1.7, 13.8], [(1.7 + a) / 2 + 0.2, 15.2], [a, b - 0.5]], 0.5, K.b(), 1); } });
+    A.forma([[11.2, 6.6, 1], [11.4, 3.6], [13, 1.5], [15, 1.6], [16, 2.9, 1], [15.4, 4.2], [15.6, 6.8, 1], [14.9, 6.2], [14.4, 7.6, 1], [13.6, 6.7], [12.8, 7.8, 1], [12.3, 6.6]], K.luz(0.97), 0.3, K.c()); for (let i = 0; i < 4; i++) A.pena([[12 + i * 0.7, 4.4], [11.9 + i * 0.75, 6]], 0.18, K.c(0, 0.6), 1);
+    A.forma([[15.4, 2.5, 1], [17, 2.4], [18, 3.6], [17.7, 4.9, 1], [16.7, 4], [15.2, 4.2, 1]], K.b(), 0.26, K.c()); A.pena([[15.3, 3.6], [16.8, 3.6]], 0.17, K.c(), 1); A.pena([[13.7, 2.3], [14.7, 2.5], [15.4, 3]], 0.42, K.c(), 0); A.losango(14.7, 3, 0.36, 0.26, K.b(0.2), 0.12, K.c()); A.losango(14.8, 3, 0.13, 0.2, K.c());
   } },
-  { k: 'mt_fenix', nome: 'Fênix', preco: 3400, w: 16, h: 24, desenho(g) {
-    const fogo = ['#C0301A', '#E8741A', '#F5D44A'];
-    for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(8, 9); g.bezierCurveTo(8 + s * (3 + k), 6 - k * 2, 8 + s * (7 - k), 2 + k, 8 + s * (7.6 - k * 1.5), 0.6 + k * 2); g.bezierCurveTo(8 + s * (5 - k), 6, 8 + s * (3.4 - k * 0.6), 9 + k, 8, 12); g.closePath(); g.fillStyle = TINTA_C(fogo[k], 0.85); g.fill(); TatDes.traco(g, 0.22); }
-    for (let i = 0; i < 5; i++) { const s = i - 2; g.beginPath(); g.moveTo(8, 12); g.bezierCurveTo(8 + s * 1.2, 16, 8 + s * 2.4, 19, 8 + s * 1.6, 23.4); g.lineTo(8 + s * 1.2 + 0.4, 22); g.bezierCurveTo(8 + s * 1.2, 18, 8 + s * 0.6, 15, 8, 12); g.fillStyle = TINTA_C(fogo[Math.abs(s) % 3], 0.88); g.fill(); TatDes.traco(g, 0.2); }
-    g.beginPath(); g.ellipse(8, 9.5, 1.4, 3, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#E8741A', 0.95); g.fill(); TatDes.traco(g, 0.3);
-    g.beginPath(); g.moveTo(8, 6.8); g.quadraticCurveTo(9.6, 4.4, 8.6, 3); g.quadraticCurveTo(7.4, 3.6, 7.6, 5.4); TatDes.traco(g, 0.6, TINTA_C('#C0301A', 1)); TatM.poly(g, [[8.6, 3], [10, 3.2], [8.9, 3.7]], TINTA_C('#F5D44A', 1), 0.15);
-    for (const [x, y] of [[3, 4], [13, 6], [5, 15], [11.5, 16]]) TatM.brilho(g, x, y, 0.6);
+  { k: 'mt_fenix', nome: 'Fênix', preco: 3400, w: 23, h: 29.5, cores: ['#C8341C', '#F0AE28', TAT_PRETO], desenho(g, W, H, K, A) {
+    g.translate(1.5, 3.4); for (const [x, a, L, w, q] of [[7.6, 2.72, 11, 2.2, 0], [12.4, 3.56, 11, 2.2, 0], [8.4, 2.92, 13, 2.4, 1], [11.6, 3.36, 13, 2.4, 1], [10, 3.14, 14.4, 2.8, 0]]) { A.chama(x, 13.4, a, L, w, A.grad(0, 0, 0, -L, K.a(-0.4), q ? K.b(0.05) : K.a(0.1)), 0.28, K.c(), a > 3.14); A.chama(x, 13.6, a, L * 0.74, w * 0.42, q ? K.a(-0.1) : K.b(0.2), 0.12, K.c(), a > 3.14); }   // a cauda de fogo
+    for (const [P, y] of [[[[9, 14.6], [4.4, 16.4], [1.6, 20], [3.4, 23.4]], 24.2], [[[11, 14.6], [15.6, 16.4], [18.4, 20], [16.6, 23.4]], 24.2]]) { A.pena(P, 0.85, K.c(), 1); A.pena(P, 0.44, K.b(), 1); const f = P[3], k = f[0] < 10 ? 0.5 : -0.5; A.em(f[0], f[1], 1, k * 0.7, () => { A.forma([[0, -1.6, 1], [1.3, -0.2], [0.7, 1.4], [0, 2.4, 1], [-0.7, 1.4], [-1.3, -0.2]], K.b(0.15), 0.26, K.c()); A.forma([[0, -0.6, 1], [0.6, 0.3], [0, 1.4, 1], [-0.6, 0.3]], K.a(-0.2), 0.14, K.c()); }); }
+    A.dois(10, () => { A.asa(1, 10, 0.98, -0.28, K.a, K.c, { n: 9, abre: 1.8, a0: 0.5, e0: -0.3, e1: 0.14, t2: K.b, c0: -0.1, c1: 0.5, osso: 0 }); }); A.dois(10, () => { for (const [x, y, a, L] of [[7.4, 1.6, 0.3, 2.4], [8.6, 3.6, 0.8, 2.2], [9.2, 6.2, 1.2, 2]]) A.chama(x, y, a, L, 0.9, K.b(), 0.16, K.c()); });
+    const C = [[8.6, 8.6], [10.6, 7.6], [12, 9], [12, 12.4], [10.4, 16.4, 1], [8.4, 13.4], [7.8, 10.6]]; A.forma(C, A.grad(8, 8, 12, 16, K.b(0.1), K.a(-0.05), K.a(-0.45)), 0.3, K.c()); for (let j = 0; j < 7; j++) for (let i = -1; i <= 1; i++) { const x = 10 + i * 1 + (j % 2) * 0.5 - 0.25, y = 9.2 + j * 0.9; if (Math.abs(x - 10) < 1.6 - j * 0.13) A.pena([[x - 0.42, y], [x, y + 0.75], [x + 0.42, y]], 0.22, K.c(0, 0.75), 0, 4); }
+    for (const [a, L] of [[-1.5, 3.2], [-1.1, 3.8], [-0.7, 4], [-0.3, 3.4]]) A.chama(10, 4.4, a, L, 1, K.b(0.05), 0.18, K.c()); A.forma([[8.8, 9, 1], [9.4, 6.6], [8.8, 5], [9.6, 3.4], [11.4, 3], [12.6, 4, 1], [11.8, 5], [11.4, 6.6], [11.8, 9, 1]], A.grad(9, 3, 11, 9, K.a(0.08), K.a(-0.25)), 0.28, K.c()); A.forma([[12.2, 3.6, 1], [13.6, 3.8], [14.2, 5, 1], [13, 4.8], [11.9, 5, 1]], K.b(0.2), 0.2, K.c()); A.forma([[10.6, 4, 1], [11.3, 3.6], [11.9, 4.1, 1], [11.2, 4.4]], K.luz(1), 0.14, K.c()); A.losango(11.4, 4.05, 0.14, 0.2, K.c());
   } },
-  { k: 'mt_koi_yinyang', nome: 'Carpas yin-yang', preco: 2900, w: 16, h: 16, desenho(g) {
-    TatM.circ(g, 8, 8, 7.6, TINTA_C('#2A6AB8', 0.4), 0.35);
-    for (const [s, cor] of [[1, '#E8741A'], [-1, '#F4F0E6']]) { g.save(); g.translate(8, 8); g.rotate(s > 0 ? 0 : Math.PI);
-      g.beginPath(); g.moveTo(0, -5.6); g.bezierCurveTo(4.2, -5.6, 5.6, -1, 3.4, 1.6); g.bezierCurveTo(2.2, 3.2, -0.6, 3, -1.4, 5.6); g.lineTo(-2.6, 6.6); g.lineTo(-0.8, 6.8); g.bezierCurveTo(0.6, 4, 3.6, 4, 4.6, 1); g.bezierCurveTo(6.2, -3.6, 2.6, -6.6, 0, -5.6); g.fillStyle = TINTA_C(cor, 0.92); g.fill(); TatDes.traco(g, 0.3);
-      for (const [x, y, r] of [[2, -3.6, 0.8], [3.4, -1, 0.6], [1, -1.8, 0.5]]) TatM.circ(g, x, y, r, TINTA_C(s > 0 ? '#C0301A' : '#1A1A1A', 0.8)); TatM.circ(g, 1.6, -4.8, 0.3, TINTA_A(1)); g.restore(); }
-    for (let i = 0; i < 6; i++) TatM.circ(g, 3 + i * 2, 15.2 - (i % 2) * 0.4, 0.3, null, 0.12);
+  { k: 'mt_koi_yinyang', nome: 'Carpas yin-yang', preco: 2900, w: 19, h: 21, cores: ['#D8501A', '#2E68B0', TAT_PRETO], desenho(g, W, H, K, A) {
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, p = (d, m) => [9.5 + Math.cos(a + d) * m * 0.88, 10.5 + Math.sin(a + d) * m]; A.pena([p(0, 7.4 + (i % 3) * 0.7), p(0.32, 9 + (i % 2) * 0.5), p(0.66, 9.2 - (i % 3) * 0.3), p(0.95, 8)], 0.75, K.b(i % 2 ? 0.25 : -0.05, 0.85)); if (i % 2) A.pena([p(0.1, 8.7), p(0.4, 9.8), p(0.75, 9.9)], 0.26, K.c(0, 0.8)); }   // a água girando em volta
+    A.carpa(6.1, 10, 0.84, 0.3, K.a, K.c); A.carpa(12.9, 11, 0.84, Math.PI + 0.3, (l, a) => K.c((l || 0) * 0.5 + 0.1, a), K.c); for (const [x, y] of [[9.4, 2.6], [9.8, 18.4]]) A.sakura(x, y, 1.7, (l, a) => K.a((l || 0) * 0.6 + 0.5, a), K.c, x);
   } },
-  { k: 'mt_dragao', nome: 'Dragão oriental', preco: 3800, w: 14, h: 28, desenho(g) {
-    TatDes.cobra(g, [[3, 27], [10, 23], [4, 18], [10, 13], [5, 8.4], [7, 6]], 2.6, '#2A8A4A');
-    for (const [x, y, s] of [[9, 23, 1], [4.6, 17.5, -1], [9.4, 12.6, 1]]) { for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * (1.6 + k * 0.3), y + 0.8 + k * 0.5); TatDes.traco(g, 0.3); } }   // as garras
-    for (let i = 0; i < 9; i++) { const y = 26 - i * 2.4, x = [3.6, 8, 10, 6.4, 4.6, 8, 9.6, 6.4, 5.4][i]; TatM.poly(g, [[x, y], [x + 0.6, y - 1.2], [x + 1.1, y]], TINTA_C('#C0301A', 0.9), 0.15); }   // a crista
-    g.beginPath(); g.moveTo(5.4, 7); g.bezierCurveTo(4.6, 3.6, 7.4, 1.2, 11.6, 2.2); g.lineTo(12.4, 3.8); g.lineTo(10, 4.2); g.lineTo(11.8, 5.2); g.bezierCurveTo(10, 6.8, 7.4, 7.8, 5.4, 7); g.fillStyle = TINTA_C('#2A8A4A', 0.92); g.fill(); TatDes.traco(g, 0.3);   // a cabeça
-    TatM.circ(g, 8.6, 3.4, 0.45, TINTA_C('#F5D44A', 1), 0.15); TatM.circ(g, 8.7, 3.4, 0.16, TINTA_A(1));
-    for (const s of [0, 1]) { g.beginPath(); g.moveTo(10.8, 4.4 + s * 0.6); g.bezierCurveTo(13, 6 + s, 12.4, 9 + s, 13.6, 11 + s * 2); TatDes.traco(g, 0.22, TINTA_C('#F5D44A', 0.95)); }   // os bigodes
-    for (const s of [0, 1]) { g.beginPath(); g.moveTo(6.6 + s, 2.6); g.quadraticCurveTo(5.4 + s, 0.6, 3.6 + s * 2, 0.4); TatDes.traco(g, 0.35, TINTA_C('#F4F0E6', 0.95)); }   // os chifres
+  { k: 'mt_dragao', nome: 'Dragão oriental', preco: 3800, w: 18, h: 29.5, cores: ['#26804A', '#C8341C', TAT_PRETO], desenho(g, W, H, K, A) {
+    const nu = (x, y, e, s) => A.nuvem(x, y, e, (l, a) => K.c(0.72 + (l || 0) * 0.2, a), K.c, s); nu(4, 25, 0.62); nu(14, 14.4, 0.6, true); const P = [[9, 6.6], [4.4, 8.6], [4, 12.4], [9.6, 14.6], [14.4, 17], [13.4, 21], [7.4, 22.4], [4.8, 24.8], [8, 27.6], [13.4, 28]];
+    A.garra(4.4, 15.4, 0.62, 2.5, K.a, K.c, false); A.garra(14.8, 21.6, 0.66, 0.5, K.a, K.c); A.cobra(P, 2.9, K.a, K.c, { inv: true, crista: K.b(), barriga: K.luz(0.8), lado: -1 }); A.garra(5.2, 10.6, 0.6, 2.6, K.a, K.c); for (const [a, L] of [[0.9, 2.4], [1.4, 3], [1.9, 2.4]]) A.chama(13.2, 28, a, L, 0.9, K.b(), 0.18, K.c());
+    nu(12.6, 25, 0.55); nu(3.6, 19, 0.6); A.dragao(8.2, 6.4, 0.86, -0.12, K.a, K.b, K.c);
   } },
-  { k: 'mt_catrina', nome: 'Caveira mexicana', preco: 3000, w: 13, h: 15, desenho(g) {
-    g.beginPath(); g.moveTo(1.4, 6.4); g.bezierCurveTo(0.6, -0.6, 12.4, -0.6, 11.6, 6.4); g.bezierCurveTo(11.4, 9, 10, 9.6, 9.6, 11); g.lineTo(9.2, 13.6); g.lineTo(3.8, 13.6); g.lineTo(3.4, 11); g.bezierCurveTo(3, 9.6, 1.6, 9, 1.4, 6.4); g.closePath(); g.fillStyle = TINTA_C('#F4F0E6', 0.92); g.fill(); TatDes.traco(g, 0.35);
-    for (const s of [-1, 1]) { TatM.circ(g, 6.5 + s * 2.3, 7, 1.6, TINTA_A(0.95)); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; TatM.circ(g, 6.5 + s * 2.3 + Math.cos(a) * 2.1, 7 + Math.sin(a) * 2.1, 0.32, TINTA_C(['#E84A8A', '#2AB8C8'][i % 2], 0.95)); } TatM.circ(g, 6.5 + s * 2.3, 7, 0.4, TINTA_C('#F5D44A', 1)); }
-    TatM.poly(g, [[6.5, 8.6], [5.8, 10], [7.2, 10]], TINTA_A(0.95)); g.beginPath(); g.moveTo(4.4, 11.6); g.lineTo(8.6, 11.6); TatDes.traco(g, 0.25); for (let i = 0; i <= 6; i++) { g.beginPath(); g.moveTo(4.4 + i * 0.7, 11); g.lineTo(4.4 + i * 0.7, 12.4); TatDes.traco(g, 0.15); }
-    for (const [x, y, c] of [[3.8, 2.6, '#E84A8A'], [6.5, 1.8, '#F5D44A'], [9.2, 2.6, '#9A4AE8']]) { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; TatM.circ(g, x + Math.cos(a) * 0.55, y + Math.sin(a) * 0.55, 0.4, TINTA_C(c, 0.9), 0.08); } TatM.circ(g, x, y, 0.3, TINTA_A(0.9)); }
-    for (const s of [-1, 1]) TatDes.folha(g, 6.5 + s * 3.6, 3.4, s > 0 ? -0.4 : Math.PI + 0.4, 1.8, '#2A8A4A');
-    g.beginPath(); g.moveTo(6.5, 13.6); g.lineTo(6.5, 14.8); TatDes.traco(g, 0.2);
+  { k: 'mt_catrina', nome: 'Caveira mexicana', preco: 3000, w: 17, h: 21, cores: ['#D0306E', '#1C98A2', TAT_PRETO], desenho(g, W, H, K, A) {
+    const x = 8.5, y = 12; for (const [dx, dy, a, L] of [[-6.4, -6, 3.5, 4], [6.4, -6, -0.35, 4], [-3, -9, 4.2, 3], [3, -9, 5.2, 3]]) A.folha(x + dx * 0.8, y + dy * 0.85, a, L, K.b, K.c); A.caveira(x, y, 1.06, K.luz(0.96), K.c);
+    for (const s of [-1, 1]) { for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, px = x + s * 2.62 + Math.cos(a) * 2, py = y - 0.05 + Math.sin(a) * 2.05; A.em(px, py, 1, a + Math.PI / 2, () => A.forma([[0, 0.5, 1], [-0.62, 0], [-0.3, -0.72], [0, -0.55, 1], [0.3, -0.72], [0.62, 0]], i % 2 ? K.b(0.05) : K.a(0.05), 0.13, K.c())); } A.forma([[x + s * 1.2, y - 0.2, 1], [x + s * 2.4, y - 1.5], [x + s * 3.9, y - 0.4, 1], [x + s * 2.7, y + 1.2]], K.c()); A.estrela(x + s * 2.6, y - 0.1, 0.62, 0.24, 8, 0, K.a(0.4));
+      A.pena([[x + s * 3.2, y + 3.1], [x + s * 4.4, y + 2.7], [x + s * 4.3, y + 3.9], [x + s * 3.6, y + 3.8]], 0.36, K.b(), 0); A.losango(x + s * 2.2, y + 6.6, 0.3, 0.42, K.a()); A.pena([[x + s * 0.5, y + 7.4], [x + s * 1.4, y + 7], [x + s * 1.6, y + 6.2]], 0.24, K.b()); }
+    A.em(x, y - 3.6, 1, 0, () => { for (let i = -2; i <= 2; i++) A.em(0, 0.9, 1, i * 0.52, () => A.forma([[0, 0, 1], [-0.5, -0.9], [0, -1.9, 1], [0.5, -0.9]], i % 2 ? K.b() : K.a(), 0.14, K.c())); A.losango(0, 0.9, 0.3, 0.3, K.luz(1), 0.14, K.c()); }); A.losango(x, y + 7, 0.34, 0.56, K.a(), 0.12, K.c());
+    A.rosa(x, y - 8.2, 3.3, K.a, K.c, 4); A.rosa(x - 4.7, y - 6.6, 2.7, (l, a) => K.a((l || 0) + 0.25, a), K.c, 7); A.rosa(x + 4.7, y - 6.6, 2.7, (l, a) => K.a((l || 0) + 0.25, a), K.c, 9);
   } },
-  { k: 'mt_rosa_ventos', nome: 'Rosa dos ventos com mapa', preco: 2500, w: 17, h: 17, desenho(g) {
-    TatM.circ(g, 8.5, 8.5, 8, TINTA_C('#D8C8A0', 0.35), 0.3); TatM.circ(g, 8.5, 8.5, 7.2, null, 0.15);
-    g.beginPath(); for (let i = 0; i < 6; i++) { g.moveTo(1, 3 + i * 2.2); g.bezierCurveTo(5, 2 + i * 2.2, 11, 5 + i * 2.2, 16, 3.4 + i * 2.2); } TatDes.traco(g, 0.08, TINTA_A(0.35));
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 - Math.PI / 2, L = i % 2 ? 4.4 : 7, w = i % 2 ? 0.8 : 1.2, p = [8.5 + Math.cos(a) * L, 8.5 + Math.sin(a) * L], l = [8.5 + Math.cos(a - Math.PI / 2) * w, 8.5 + Math.sin(a - Math.PI / 2) * w], r = [8.5 + Math.cos(a + Math.PI / 2) * w, 8.5 + Math.sin(a + Math.PI / 2) * w];
-      TatM.poly(g, [[8.5, 8.5], l, p], TINTA_C(i % 2 ? '#2A4A7A' : '#B8302A', 0.9), 0.15); TatM.poly(g, [[8.5, 8.5], p, r], TINTA_C(i % 2 ? '#4A7AB8' : '#E8603A', 0.9), 0.15); }
-    TatM.circ(g, 8.5, 8.5, 0.8, TINTA_C('#F5D44A', 1), 0.2); TatM.poly(g, [[8.5, 0.2], [8, 1.2], [9, 1.2]], TINTA_A(1));
+  { k: 'mt_rosa_ventos', nome: 'Rosa dos ventos com mapa', preco: 2500, w: 20, h: 20, cores: ['#B8863A', '#B81E2C', TAT_PRETO], desenho(g, W, H, K, A) {
+    const M = [[1.4, 3.4, 1], [4.6, 2.6], [6.4, 3.4, 1], [10, 2.2], [14.4, 3.2, 1], [18.8, 2, 1], [18.2, 6.2], [19, 8.4, 1], [18, 12], [18.8, 17.6, 1], [14.6, 16.8], [12.4, 18, 1], [8, 17], [5.2, 18.2, 1], [1, 17, 1], [2, 13], [1, 10.4, 1], [2.2, 7]]; A.forma(M, A.grad(0, 2, 20, 18, K.a(0.6, 0.85), K.a(0.25, 0.85)), 0.26, K.c()); A.hach(M, 1, 10, 3.4, 10, 18, 0.5, 0.22, K.c(0, 0.5)); A.hach(M, 19, 10, 16.8, 10, 18, 0.5, 0.22, K.c(0, 0.5));
+    A.dentro(M, () => { for (const C of [[[2.4, 6], [4.4, 5], [6.2, 6.2], [5.6, 8], [6.4, 9.6], [4.6, 11.4], [3, 9.6]], [[13.6, 12], [16, 11.4], [17.4, 13], [16.4, 15.4], [14, 15], [12.8, 13.6]], [[13.4, 4.4], [15.6, 4], [16.8, 5.4], [15, 6.6]]]) { A.forma(C, K.a(-0.15, 0.75), 0.18, K.c(0, 0.8)); A.hach(C, C[0][0], C[0][1] + 2, C[0][0] + 3, C[0][1] + 2, 9, 0.4, 0.14, K.c(0, 0.5)); } for (let i = 0; i < 5; i++) A.pena([[1, 4 + i * 3.4], [10, 3.4 + i * 3.4], [19, 4 + i * 3.4]], 0.1, K.c(0, 0.45), 3); });
+    const R = A.liso([[4, 14.6], [6.6, 15.8], [9, 14.6], [12, 15.6], [15.4, 13.4]], 8); for (let i = 0; i < R.length - 1; i += 2) A.pena([R[i], R[i + 1]], 0.3, K.b(), 3); A.pena([[14.8, 12.8], [16, 14]], 0.5, K.b(), 3); A.pena([[16, 12.8], [14.8, 14]], 0.5, K.b(), 3);
+    const c = [10.2, 9.4], p = (a, r) => [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; for (let i = 0; i < 32; i++) if (i % 4) A.pena([p(i / 16 * Math.PI, 5.2), p(i / 16 * Math.PI, 5.8)], 0.2, K.c(), 3); for (const [R0, r0, d, n] of [[4.4, 1.3, Math.PI / 8, 8], [6, 1.5, Math.PI / 4, 4], [8.8, 1.8, 0, 4]]) for (let i = 0; i < n; i++) { const a = d + i / n * Math.PI * 2 - Math.PI / 2, h = Math.PI / (n === 8 ? 8 : 4), t = n === 4 && !d ? K.b : K.a; A.reta([c, p(a, R0), p(a + h, r0)], n === 8 ? K.c() : t(-0.45), 0.18, K.c()); A.reta([c, p(a, R0), p(a - h, r0)], n === 8 ? K.luz(0.9) : t(0.2), 0.18, K.c()); }
+    A.losango(c[0], c[1], 0.7, 0.7, K.luz(1), 0.2, K.c());
   } },
-  { k: 'mt_relogio_bolso', nome: 'Relógio de bolso e corrente', preco: 2300, w: 14, h: 22, desenho(g) {
-    g.beginPath(); for (let i = 0; i < 14; i++) { const t = i / 13, x = 2 + Math.sin(t * 5) * 1.5 + t * 4, y = 1 + t * 7; g.moveTo(x + 0.45, y); g.ellipse(x, y, 0.45, 0.3, t, 0, Math.PI * 2); } TatDes.traco(g, 0.15, TINTA_C('#C89A2A', 1));   // a corrente
-    TatM.circ(g, 7, 14, 6.4, TINTA_C('#C89A2A', 0.85), 0.35); TatM.circ(g, 7, 14, 5.4, TINTA_C('#F4F0E6', 0.92), 0.25); TatM.circ(g, 7, 7.2, 0.8, TINTA_C('#C89A2A', 0.9), 0.2);
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.beginPath(); g.moveTo(7 + Math.cos(a) * 4.4, 14 + Math.sin(a) * 4.4); g.lineTo(7 + Math.cos(a) * 5, 14 + Math.sin(a) * 5); TatDes.traco(g, i % 3 ? 0.12 : 0.3); }
-    g.beginPath(); g.moveTo(7, 14); g.lineTo(7, 10.2); g.moveTo(7, 14); g.lineTo(9.6, 15.4); TatDes.traco(g, 0.3); TatM.circ(g, 7, 14, 0.35, TINTA_A(1));
-    TatDes.rosa(g, 11.6, 19.4, 2.2, '#B3202A'); TatDes.folha(g, 9.6, 20.4, 2.6, 2.4, '#2A6A3A'); TatDes.folha(g, 13, 17.4, -0.6, 2.2, '#2A6A3A');
+  { k: 'mt_relogio_bolso', nome: 'Relógio de bolso e corrente', preco: 2300, w: 18, h: 26, cores: ['#C8982E', '#B81E2C', TAT_PRETO], desenho(g, W, H, K, A) {
+    A.corrente([[8.2, 6.6], [4, 5.4], [3, 2.6], [7, 0.9], [12, 2], [15.6, 5], [16.4, 9.6], [14.8, 13]], 1.5, K.a, K.c); A.folha(4, 21, 2.7, 5.4, (l, a) => K.c((l || 0) * 0.5 + 0.35, a), K.c); A.folha(14.4, 21, 0.5, 5, (l, a) => K.c((l || 0) * 0.5 + 0.35, a), K.c); A.folha(9, 23.4, 1.4, 3.4, (l, a) => K.c((l || 0) * 0.5 + 0.35, a), K.c);
+    A.relogio(8.8, 14.6, 7.2, K.a, K.c, 1.15); A.rosa(4.4, 20.6, 4, K.b, K.c, 6); A.rosa(13.4, 20.4, 4.2, K.b, K.c, 3); A.rosa(9, 22.6, 2.9, (l, a) => K.b((l || 0) + 0.2, a), K.c, 9);
   } },
-  { k: 'mt_lotus_mandala', nome: 'Lótus e mandala', preco: 2600, w: 17, h: 15, desenho(g) {
-    for (let k = 0; k < 3; k++) { const r = 7 - k * 1.6; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + k * 0.2; g.beginPath(); g.arc(8.5 + Math.cos(a) * r, 7 + Math.sin(a) * r * 0.9, 0.5 - k * 0.1, 0, Math.PI * 2); TatDes.traco(g, 0.1, TINTA_A(0.6)); } }
-    TatM.circ(g, 8.5, 7, 6, null, 0.12); TatM.pontilhado(g, 3, 1.5, 11, 11, 70, TINTA_A(0.35), 21);
-    const pet = (a, L, w, cor) => { g.save(); g.translate(8.5, 11.5); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-w, -L * 0.4, -w * 0.6, -L * 0.9, 0, -L); g.bezierCurveTo(w * 0.6, -L * 0.9, w, -L * 0.4, 0, 0); g.fillStyle = TINTA_C(cor, 0.88); g.fill(); TatDes.traco(g, 0.22); g.restore(); };
-    for (const [a, L, w] of [[-1.2, 5, 1.6], [1.2, 5, 1.6], [-0.7, 6, 1.8], [0.7, 6, 1.8]]) pet(a, L, w, '#C85A9A'); for (const [a, L, w] of [[-0.3, 7, 2], [0.3, 7, 2], [0, 7.6, 2.1]]) pet(a, L, w, '#E88AC0');
-    g.beginPath(); g.moveTo(2, 12.4); g.quadraticCurveTo(8.5, 15.4, 15, 12.4); TatDes.traco(g, 0.3, TINTA_C('#2A8A6A', 1));
+  { k: 'mt_lotus_mandala', nome: 'Lótus e mandala', preco: 2600, w: 20, h: 21, cores: ['#C84A8E', '#2A8478', TAT_PRETO], desenho(g, W, H, K, A) {
+    const c = [10, 11.6], fol = (a, r0, r1, w, f, hz) => A.em(c[0], c[1], 1, a, () => { const m = r1 - r0, P = [[0, -r0, 1], [-w * 0.8, -r0 - m * 0.34], [-w, -r0 - m * 0.56, 1], [-w * 0.3, -r0 - m * 0.86], [0, -r1, 1], [w * 0.3, -r0 - m * 0.86], [w, -r0 - m * 0.56, 1], [w * 0.8, -r0 - m * 0.34]]; A.forma(P, f, 0.2, K.c()); A.hach(P, 0, -r0, 0, -r0 - m * 0.66, w * 2, 0.28, 0.19, hz); });
+    for (let i = 0; i < 9; i++) fol(-Math.PI / 2 + (i + 0.5) / 9 * Math.PI, 5.6, 10, 1.15, K.luz(0.35), K.c(0, 0.8)); for (let i = 0; i < 10; i++) fol(-Math.PI / 2 + i / 9 * Math.PI, 5.2, 8.6, 1, K.b(0.15), K.c(0, 0.8)); for (let i = 0; i < 9; i++) A.losango(c[0] + Math.sin(-Math.PI / 2 + (i + 0.5) / 9 * Math.PI) * 10.6, c[1] - Math.cos(-Math.PI / 2 + (i + 0.5) / 9 * Math.PI) * 10.6, 0.2, 0.4, K.c());
+    const pet = (a, L, w, l) => A.em(10, 16.2, 1, a, () => { const P = [[0, 0, 1], [-w * 0.8, -L * 0.24], [-w, -L * 0.56], [-w * 0.36, -L * 0.86], [0, -L, 1], [w * 0.36, -L * 0.86], [w, -L * 0.56], [w * 0.8, -L * 0.24]]; g.save(); g.globalCompositeOperation = 'destination-out'; g.fill(A.cam(P)); g.restore(); A.forma(P, A.grad(0, 0, 0, -L, K.a(0.75 + l), K.a(0.1 + l), K.a(-0.3 + l)), 0.28, K.c()); for (const k of [-0.5, 0, 0.5]) A.pena([[k * w * 0.4, -L * 0.1], [k * w, -L * 0.5], [k * w * 0.5, -L * 0.8]], 0.18, K.c(0, 0.6), 1); });
+    for (const s of [-1, 1]) { pet(s * 1.42, 9, 1.5, -0.1); pet(s * 1.12, 9.6, 1.8, 0); } for (const s of [-1, 1]) pet(s * 0.76, 9.6, 1.9, -0.05); for (const s of [-1, 1]) pet(s * 0.4, 10, 2, 0.05); pet(0, 10.4, 2, 0.12); for (const s of [-1, 1]) pet(s * 0.95, 5.6, 1.3, 0.2); for (const s of [-1, 1]) pet(s * 0.42, 6, 1.4, 0.2);
+    for (const [y, w] of [[17, 9], [18.2, 6.6], [19.3, 4], [20.2, 1.8]]) A.pena([[10 - w, y], [10 - w * 0.4, y + 0.5], [10 + w * 0.4, y - 0.2], [10 + w, y + 0.3]], 0.55, K.b(-0.1));
   } },
-  { k: 'mt_olho', nome: 'Olho que tudo vê', preco: 2200, w: 15, h: 15, desenho(g) {
-    TatM.raios(g, 7.5, 8.5, 5, 7.4, 28, 0.14, TINTA_A(0.6));
-    TatM.poly(g, [[7.5, 1.4], [14, 13.4], [1, 13.4]], TINTA_C('#C89A2A', 0.3), 0.4); TatM.poly(g, [[7.5, 3.4], [12.4, 12.4], [2.6, 12.4]], null, 0.15);
-    g.beginPath(); g.moveTo(3.6, 9.4); g.quadraticCurveTo(7.5, 5.4, 11.4, 9.4); g.quadraticCurveTo(7.5, 13.4, 3.6, 9.4); g.fillStyle = TINTA_C('#F4F0E6', 0.92); g.fill(); TatDes.traco(g, 0.3);
-    TatM.circ(g, 7.5, 9.4, 1.8, TINTA_C('#2A8AB8', 0.95), 0.2); TatM.circ(g, 7.5, 9.4, 0.8, TINTA_A(1)); TatM.circ(g, 8, 8.9, 0.3, 'rgba(255,255,255,0.95)');
-    for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(4.6 + i * 1.5, 7.4 - Math.sin(i / 4 * Math.PI) * 0.3); g.lineTo(4.3 + i * 1.6, 6.4 - Math.sin(i / 4 * Math.PI) * 0.5); TatDes.traco(g, 0.12); }
+  { k: 'mt_olho', nome: 'Olho que tudo vê', preco: 2200, w: 19, h: 19, cores: ['#C8982E', '#2E74B8', TAT_PRETO], desenho(g, W, H, K, A) {
+    for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = 6.9 / Math.max(Math.abs(c) * 0.86 + s * 0.5, Math.abs(c) * 0.86 + s * 0.5, -s * 1.02, 0.72); A.pena([[9.5 + c * k * 0.98, 10.6 + s * k * 0.98], [9.5 + c * (k + (i % 2 ? 1.6 : 3)), 10.6 + s * (k + (i % 2 ? 1.6 : 3))]], 0.42, i % 2 ? K.a() : K.c(), 1); }
+    const T = [[9.5, 1.8], [17, 15], [2, 15]]; A.reta(T, A.grad(2, 4, 16, 15, K.a(0.35), K.a(-0.3)), 0.4, K.c()); A.reta([[9.5, 4.4], [14.8, 13.7], [4.2, 13.7]], K.luz(0.9), 0.24, K.c()); const C = A.cam([[9.5, 4.4, 1], [14.8, 13.7, 1], [4.2, 13.7, 1]]); A.hach(C, 9.5, 13.9, 9.5, 11.8, 11, 0.34, 0.2, K.c(0, 0.7)); for (let i = 0; i < 4; i++) { A.pena([[3.4 + i * 3.6, 14], [3.1 + i * 3.7, 14.9]], 0.2, K.c(), 3); }
+    A.forma([[5.6, 10.6, 1], [7.4, 8.8], [9.6, 8.2], [11.8, 8.9], [13.6, 10.4, 1], [11.6, 12.1], [9.4, 12.6], [7.2, 12]], K.luz(1), 0.34, K.c()); A.dentro([[5.6, 10.6, 1], [7.4, 8.8], [9.6, 8.2], [11.8, 8.9], [13.6, 10.4, 1], [11.6, 12.1], [9.4, 12.6], [7.2, 12]], () => { A.estrela(9.6, 10.3, 2.2, 1.95, 9, 0, K.b(-0.1), 0.24, K.c()); for (let i = 0; i < 18; i++) { const a = i / 9 * Math.PI; A.pena([[9.6 + Math.cos(a) * 0.9, 10.3 + Math.sin(a) * 0.9], [9.6 + Math.cos(a) * 1.9, 10.3 + Math.sin(a) * 1.9]], 0.2, i % 2 ? K.b(0.6) : K.c(0, 0.8), 1); } A.estrela(9.6, 10.3, 0.95, 0.8, 8, 0, K.c()); A.losango(10.1, 9.6, 0.34, 0.4, K.luz(1)); });
+    A.pena([[5.2, 10], [7.2, 7.9], [9.6, 7.3], [12, 8], [14, 9.8]], 0.5, K.c()); for (let i = 0; i < 6; i++) { const x = 6.6 + i * 1.15; A.pena([[x, 8.9 - Math.sin((i + 0.6) / 6.4 * Math.PI) * 0.9], [x + (i - 2.5) * 0.18, 7.9 - Math.sin((i + 0.6) / 6.4 * Math.PI) * 1.3]], 0.26, K.c(), 1); } A.forma([[9.4, 13.1, 1], [9.9, 14.2], [9.4, 14.8], [8.9, 14.2]], K.b(0.2), 0.16, K.c());
+    A.dois(9.5, () => { A.folha(0.4, 17.6, -0.2, 4.4, (l, a) => K.a((l || 0) * 0.8, a), K.c); A.folha(3.8, 16.9, -0.5, 3.4, (l, a) => K.a((l || 0) * 0.8, a), K.c); });
   } },
-  { k: 'mt_beijaflor', nome: 'Beija-flor e hibiscos', preco: 2700, w: 18, h: 16, desenho(g) {
-    for (const [x, y, r] of [[13, 11, 3], [16, 7, 2]]) { for (let i = 0; i < 5; i++) { g.save(); g.translate(x, y); g.rotate(i / 5 * Math.PI * 2); g.beginPath(); g.ellipse(0, -r * 0.6, r * 0.5, r * 0.7, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#E83A5A', 0.85); g.fill(); TatDes.traco(g, 0.18); g.restore(); } g.beginPath(); g.moveTo(x, y); g.lineTo(x - r * 0.9, y - r * 0.9); TatDes.traco(g, 0.2, TINTA_C('#F5D44A', 1)); }
-    TatDes.folha(g, 10, 13.6, 2.6, 3, '#2A8A4A'); TatDes.folha(g, 14, 14.4, 0.4, 2.8, '#2A8A4A');
-    g.beginPath(); g.ellipse(6, 6.6, 3, 1.4, -0.5, 0, Math.PI * 2); g.fillStyle = TatM.gradiente(g, 3, 8, 9, 4, TINTA_C('#2AB87A', 0.92), TINTA_C('#2A6AB8', 0.92)); g.fill(); TatDes.traco(g, 0.28);
-    TatM.circ(g, 8.6, 4.8, 1.2, TINTA_C('#2AB87A', 0.95), 0.25); TatM.circ(g, 9, 4.5, 0.25, TINTA_A(1)); g.beginPath(); g.moveTo(9.7, 5); g.lineTo(13.6, 6.4); TatDes.traco(g, 0.2);
-    for (const s of [0, 1]) { g.beginPath(); g.moveTo(5.6, 5.6); g.bezierCurveTo(4 + s * 2, 1 - s, 1 + s * 3, 0.4 + s * 0.6, 0.6 + s * 2.6, 2 + s); g.bezierCurveTo(3, 3.4, 4.4, 4.6, 5.6, 5.6); g.fillStyle = TINTA_C(s ? '#7ACAE8' : '#4A9AC8', 0.85); g.fill(); TatDes.traco(g, 0.2); }
-    TatM.poly(g, [[3.4, 8.2], [0.6, 11.2], [1.8, 8.4], [0.4, 9.2]], TINTA_C('#2A6AB8', 0.9), 0.2);
+  { k: 'mt_beijaflor', nome: 'Beija-flor e hibiscos', preco: 2700, w: 21, h: 21, cores: ['#1C8A92', '#D23A5E', TAT_PRETO], desenho(g, W, H, K, A) {
+    const hib = (x, y, r, ro) => A.em(x, y, r / 10, ro, () => { for (let i = 0; i < 5; i++) { g.save(); g.rotate(i / 5 * Math.PI * 2); const P = [[0, 0, 1], [-3.4, -3.4], [-6, -7.4], [-4.8, -9.2, 1], [-3.2, -9], [-2, -10.4, 1], [0, -9.6], [1.8, -10.6, 1], [3.4, -9], [5.2, -8.6, 1], [5.6, -6.6], [2.8, -3]]; A.forma(P, A.grad(0, 0, 0, -10, K.b(-0.55), K.b(0), K.b(0.3)), 0.6, K.c()); for (const k of [-1, -0.4, 0.3, 0.9]) A.pena([[0, -1.6], [k * 2, -5], [k * 3.6, -8]], 0.4, K.c(0, 0.55), 1); A.pena([[-4.6, -8], [-2.6, -8.4], [-1, -9.2]], 0.5, K.b(0.7, 0.8)); g.restore(); } A.pena([[0, 0], [2.4, -3.4], [3, -7.6]], 1.5, K.c(), 3); A.pena([[0, 0], [2.4, -3.4], [3, -7.4]], 0.8, K.luz(0.95), 3); for (const [a, b] of [[2, -7], [4, -6.8], [2.4, -8.6], [4, -8.4]]) A.losango(a, b, 0.5, 0.5, K.luz(1), 0.25, K.c()); });
+    A.folha(17.6, 12, -0.6, 4.4, K.a, K.c); A.folha(12.6, 18.4, 2.6, 5, K.a, K.c); A.folha(18.6, 18.6, 0.8, 3.6, K.a, K.c); hib(15.6, 15.4, 4.8, 0.3); hib(19, 9.4, 2.4, 1);
+    for (let i = 0; i < 7; i++) A.plumaria(6.4 + i * 0.22, 7.8 - i * 0.16, -0.95 + i * 0.27, 6.2 + Math.sin(i / 6 * Math.PI) * 2, 1.5, K.a, K.c, -0.45, 0.35);   // a asa de trás
+    for (let i = 0; i < 4; i++) A.plumaria(4.6, 12.4, -2.75 + i * 0.22, 6 - i * 0.5, 1.2, K.a, K.c, -0.2, -0.45);
+    const C = [[11.6, 6.4], [10.4, 5], [8.4, 5.2], [7.4, 7], [6, 9.4], [4.2, 12.4], [3.8, 14, 1], [6.4, 13.2], [9, 10.8], [10.4, 8.4], [11.8, 7.4, 1]]; A.forma(C, A.grad(6, 5, 9, 13, K.a(0.25), K.a(-0.3)), 0.3, K.c()); A.forma([[11.4, 7.2, 1], [10.4, 7], [9.2, 8], [8.4, 10], [9.4, 10], [10.4, 8.4]], K.b(0.05), 0.18, K.c()); A.forma([[8.2, 10.2, 1], [6, 11.2], [4.6, 13.4, 1], [6.6, 12.8], [8.8, 10.8]], K.luz(0.85));
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 3; i++) { const x = 8.6 - j * 0.68 + i * 0.6, y = 6.8 + j * 0.95 + i * 0.35; A.pena([[x - 0.35, y], [x, y + 0.55], [x + 0.4, y + 0.1]], 0.2, K.c(0, 0.7), 0, 4); }
+    A.pena([[11.4, 6.6], [13.4, 8.4], [15.4, 11.4]], 0.62, K.c(), 1); for (let i = 0; i < 7; i++) A.plumaria(7.4 - i * 0.12, 8.6 + i * 0.12, -1.4 - i * 0.24, 6.6 - i * 0.35, 1.45, K.a, K.c, -0.3, 0.5); A.forma([[9.9, 5.9, 1], [10.4, 5.6], [10.9, 6, 1], [10.4, 6.3]], K.c()); A.losango(10.5, 5.85, 0.13, 0.13, K.luz(1));
   } },
-  { k: 'mt_polvo', nome: 'Polvo', preco: 2500, w: 16, h: 20, desenho(g) {
-    g.beginPath(); g.ellipse(8, 5.6, 4.4, 5, 0, 0, Math.PI * 2); g.fillStyle = TatM.gradiente(g, 4, 1, 12, 10, TINTA_C('#C84A6A', 0.9), TINTA_C('#8A2A5A', 0.9)); g.fill(); TatDes.traco(g, 0.35);
-    for (let i = 0; i < 8; i++) { const x0 = 4.6 + i, s = i < 4 ? -1 : 1, pts = [[x0, 9], [x0 + s * (1 + (i % 3)), 13], [x0 - s * (0.4 + i % 2), 16], [x0 + s * (2 + i % 3), 19.4]]; TatDes.curva(g, pts); TatDes.traco(g, 1.1); TatDes.curva(g, pts); TatDes.traco(g, 0.8, TINTA_C('#B84A6A', 0.95));
-      const P = TatDes.pontosCurva(pts, 3); for (let q = 1; q < P.length; q += 2) TatM.circ(g, P[q][0] + 0.3, P[q][1], 0.2, TINTA_C('#F2C8C8', 0.95)); }
-    for (const s of [-1, 1]) { TatM.circ(g, 8 + s * 1.8, 6.6, 0.9, TINTA_C('#F5D44A', 0.95), 0.2); g.beginPath(); g.rect(8 + s * 1.8 - 0.6, 6.4, 1.2, 0.35); g.fillStyle = TINTA_A(1); g.fill(); }
-    for (const [x, y] of [[6, 3], [9.6, 2.4], [10.6, 4.4]]) TatM.circ(g, x, y, 0.4, TINTA_A(0.35));
+  { k: 'mt_polvo', nome: 'Polvo', preco: 2500, w: 20, h: 24, cores: ['#A23A5E', TAT_PRETO], desenho(g, W, H, K, A) {
+    for (const [P, s] of [[[[7.6, 10], [3.4, 11], [1, 14.4], [2.6, 17.2], [4.6, 15.6], [3.4, 14.4]], 1], [[[12.4, 10], [16.6, 10.4], [19, 13.6], [17.6, 16.6], [15.6, 15.2], [16.6, 14]], -1], [[[8, 11], [4.6, 15], [5.6, 19.6], [2.6, 22.6], [0.8, 20.4], [2.2, 19.6]], 1], [[[12, 11], [15.4, 15], [14.6, 19.4], [17.8, 22], [19.4, 19.8], [18, 19]], -1]]) A.tentaculo(P, 2.1, K.a, K.b, s);
+    for (const [P, s] of [[[[9, 11.4], [7, 16], [9, 20], [6.4, 23.4], [4.6, 22.4]], 1], [[[11, 11.4], [13, 16], [11.4, 20], [13.8, 23.4], [15.4, 22.2]], -1], [[[10, 11.4], [10.8, 15.6], [9, 19], [11, 23.2]], 1]]) A.tentaculo(P, 2.2, (l, a) => K.a((l || 0) + 0.12, a), K.b, s);
+    const C = [[7, 11.4], [6.8, 9.2], [5.2, 6.6], [5.6, 3], [8.4, 0.7], [12, 0.6], [14.8, 2.8], [15, 6.4], [13.2, 9.2], [13, 11.4], [10, 12.6]]; A.forma(C, A.grad(6, 1, 14, 12, K.a(0.25), K.a(-0.05), K.a(-0.5)), 0.34, K.b()); A.hach(C, 15, 5.4, 11.8, 4.8, 9, 0.42, 0.24, K.b(0, 0.6)); A.pts(C, 5, 0, 15, 8, 0.6, (x, y) => 0.35 * (1 - y / 9), K.b(0, 0.55), 6); for (const P of [[[7.4, 3.6], [8.6, 2.6], [9, 3.8], [8, 4.6]], [[11.2, 2.2], [12.4, 2.4], [12, 3.4]], [[9.4, 5.4], [10.4, 5], [10.6, 6.2], [9.8, 6.4]]]) A.forma(P, K.a(0.6, 0.7)); A.pena([[6.4, 5.4], [6.6, 3.4], [8.4, 1.8]], 0.55, K.luz(0.7));
+    A.dois(10, () => { A.forma([[0.9, 9.6, 1], [1.7, 8.3], [3.3, 8.2], [3.7, 9.4, 1], [2.6, 10.4]], K.luz(0.98), 0.26, K.b()); A.reta([[1.5, 9.1], [3.2, 8.9], [3, 9.6], [1.8, 9.7]], K.b()); A.pena([[0.7, 8.8], [2.2, 7.4], [4, 8.2]], 0.55, K.b()); });
   } },
-  { k: 'mt_coroa_joias', nome: 'Coroa cravejada', preco: 3200, w: 16, h: 13, desenho(g) {
-    TatM.poly(g, [[1.4, 11], [1, 3], [4.4, 7], [8, 1], [11.6, 7], [15, 3], [14.6, 11]], TatM.gradiente(g, 0, 1, 0, 11, TINTA_C('#F5D44A', 0.95), TINTA_C('#B8861A', 0.95)), 0.4);
-    g.beginPath(); g.rect(1.2, 9.4, 13.6, 2.4); g.fillStyle = TINTA_C('#A87A1A', 0.95); g.fill(); TatDes.traco(g, 0.3);
-    for (const [x, y, c] of [[4, 10.6, '#B3202A'], [8, 10.6, '#2A6AB8'], [12, 10.6, '#2A9A4A'], [8, 5.6, '#B3202A']]) { TatM.poly(g, [[x, y - 0.8], [x + 0.8, y], [x, y + 0.8], [x - 0.8, y]], TINTA_C(c, 1), 0.15); TatM.brilho(g, x - 0.2, y - 0.3, 0.3); }
-    for (const [x, y] of [[1, 3], [8, 1], [15, 3]]) TatM.circ(g, x, y, 0.6, TINTA_C('#F4F0E6', 1), 0.15);
-    for (const s of [-1, 1]) TatM.folhas(g, 8 - s * 0.5, 12.6, 6, 4, s > 0 ? Math.PI + 0.1 : -0.1, '#2A8A4A');
+  { k: 'mt_coroa_joias', nome: 'Coroa cravejada', preco: 3200, w: 19, h: 17, cores: ['#DDA62A', '#7A1E4A', TAT_PRETO], desenho(g, W, H, K, A) {
+    A.forma([[2.6, 11.6, 1], [2.2, 7], [5.4, 3.6], [9.5, 3], [13.6, 3.6], [16.8, 7], [16.4, 11.6, 1]], A.grad(2, 3, 16, 12, K.b(0.3), K.b(-0.35)), 0.26, K.c()); A.dois(9.5, () => { for (const P of [[[0.6, 11], [1.6, 7], [0.5, 3.4]], [[3.6, 11], [4.4, 7.4], [2.6, 4]]]) A.pena(P, 0.3, K.c(0, 0.6)); });
+    A.dois(9.5, (s) => { const B = [[0, 2.4, 1], [3, 2.6], [6.6, 5], [8, 8.6], [7.4, 11.8, 1], [6, 11.8, 1], [6.3, 8.6], [4.8, 5.8], [2.4, 4.2], [0, 3.9, 1]]; A.forma(B, A.grad(0, 2, 8, 11, K.a(0.4), K.a(-0.25)), 0.28, K.c()); for (const [x, y] of [[2.2, 3.3], [4.6, 4.7], [6.4, 6.9], [7, 9.4]]) A.losango(x, y, 0.42, 0.42, K.luz(1), 0.15, K.c()); 
+      A.forma([[4.4, 12, 1], [4.2, 9.6], [2.6, 9.4], [2.9, 8, 1], [4.6, 8.2], [4.2, 6.6, 1], [5.6, 6.2, 1], [5.6, 8, 1], [7.4, 7.6, 1], [7.2, 9, 1], [5.8, 9.4], [6, 12, 1]], A.grad(3, 6, 7, 12, K.a(0.35), K.a(-0.3)), 0.24, K.c()); A.losango(5, 8.8, 0.55, 0.75, K.b(0.1), 0.18, K.c()); A.losango(4.8, 8.5, 0.16, 0.26, K.b(0.75)); A.losango(9, 11, 0.4, 0.9, K.a(), 0.2, K.c()); });
+    A.forma([[8, 12, 1], [8.4, 8.6], [6.4, 8.2], [6.8, 6.4, 1], [8.8, 6.8], [8.3, 4.8, 1], [10.7, 4.8, 1], [10.2, 6.8], [12.2, 6.4, 1], [12.6, 8.2], [10.6, 8.6], [11, 12, 1]], A.grad(7, 5, 12, 12, K.a(0.5), K.a(-0.25)), 0.28, K.c()); A.losango(9.5, 7.6, 1, 1.35, K.b(0.05), 0.22, K.c()); A.reta([[9.5, 6.5], [9.6, 7.5], [8.7, 7.6]], K.b(0.7)); A.reta([[9.5, 0.2], [10.2, 1], [11.4, 1], [10.4, 1.7], [10.5, 3], [8.5, 3], [8.6, 1.7], [7.6, 1], [8.8, 1]], K.a(0.25), 0.24, K.c());
+    const F = [[1, 11.8, 1], [5, 12.6], [9.5, 12.8], [14, 12.6], [18, 11.8, 1], [17.6, 15.2, 1], [14, 16.2], [9.5, 16.5], [5, 16.2], [1.4, 15.2, 1]]; A.forma(F, A.grad(0, 12, 0, 16, K.a(0.25), K.a(-0.4)), 0.34, K.c()); A.hach(F, 18, 14, 14.6, 14, 5, 0.38, 0.2, K.c(0, 0.6)); A.hach(F, 1, 14, 3.4, 14, 5, 0.38, 0.2, K.c(0, 0.6)); for (const [x, y, w, h, b] of [[9.5, 14.6, 1.3, 1.05, 1], [5.7, 14.3, 0.9, 0.8, 0], [13.3, 14.3, 0.9, 0.8, 0], [2.9, 13.8, 0.65, 0.7, 1], [16.1, 13.8, 0.65, 0.7, 1]]) { A.losango(x, y, w, h, b ? K.b(0.05) : K.luz(0.97), 0.2, K.c()); A.reta([[x, y - h * 0.8], [x + w * 0.1, y], [x - w * 0.75, y]], b ? K.b(0.65) : K.c(0.8, 0.7)); } for (let i = 0; i < 8; i++) A.losango(3.9 + i * 1.6 + (i > 3 ? 0.0 : 0), 12.9 + Math.sin(i / 7 * Math.PI) * 0.25, 0.2, 0.2, K.luz(1));
   } },
-  { k: 'mt_trofeu', nome: 'Taça com louros', preco: 3000, w: 17, h: 19, desenho(g) {
-    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const a = Math.PI / 2 + s * (0.5 + i * 0.32), x = 8.5 + Math.cos(a) * 7.6, y = 10 + Math.sin(a) * 7.6; TatDes.folha(g, x, y, a + s * 1.6, 2, '#2A8A4A'); }
-    g.beginPath(); g.moveTo(4.6, 2); g.lineTo(12.4, 2); g.bezierCurveTo(12.4, 7, 11, 10, 8.5, 10.6); g.bezierCurveTo(6, 10, 4.6, 7, 4.6, 2); g.fillStyle = TatM.gradiente(g, 4, 2, 13, 10, TINTA_C('#F5D44A', 0.95), TINTA_C('#B8861A', 0.95)); g.fill(); TatDes.traco(g, 0.35);
-    for (const s of [-1, 1]) { g.beginPath(); g.arc(8.5 + s * 4.4, 4.4, 1.6, s > 0 ? -1.4 : Math.PI - 1.7, s > 0 ? 1.7 : Math.PI + 1.4); TatDes.traco(g, 0.4, TINTA_C('#C89A2A', 1)); }
-    g.beginPath(); g.rect(7.8, 10.6, 1.4, 2.6); g.rect(5.8, 13.2, 5.4, 1.4); g.rect(5, 14.6, 7, 1.8); g.fillStyle = TINTA_C('#8A5A1A', 0.95); g.fill(); TatDes.traco(g, 0.25);
-    TatDes.estrela(g, 8.5, 5.4, 1.6, 0.7, 5, -Math.PI / 2); g.fillStyle = TINTA_C('#F4F0E6', 0.95); g.fill(); TatDes.traco(g, 0.15);
-    for (const [x, y] of [[3, 1.4], [14, 1.4], [8.5, 0.4]]) TatM.brilho(g, x, y, 0.7);
+  { k: 'mt_trofeu', nome: 'Taça com louros', preco: 3000, w: 20, h: 23, cores: ['#DDA62A', '#2E7A3A', TAT_PRETO], desenho(g, W, H, K, A) {
+    for (let i = 0; i < 15; i++) { const a = -Math.PI * 0.96 + i / 14 * Math.PI * 0.92; A.pena([[10 + Math.cos(a) * 6.6, 8.4 + Math.sin(a) * 5], [10 + Math.cos(a) * (8 + (i % 2) * 1.6), 8.4 + Math.sin(a) * (6.4 + (i % 2) * 1.6)]], 0.4, i % 2 ? K.a() : K.c(), 1); }
+    A.dois(10, () => { A.pena([[0.6, 21.8], [5, 20.4], [8, 16], [8.4, 10.4], [7.4, 6.4]], 0.4, K.c(), 1); const S = A.liso([[1.6, 21.6], [5, 20.4], [8, 16], [8.4, 10.4], [7.4, 6.6]], 3); for (let i = 1; i < S.length; i++) { const a = Math.atan2(S[i][1] - S[i - 1][1], S[i][0] - S[i - 1][0]); A.folha(S[i][0], S[i][1], a - 0.62, 3, K.b, K.c); A.folha(S[i][0], S[i][1], a + 0.62, 2.8, (l, q) => K.b((l || 0) + 0.18, q), K.c); } });
+    A.taca(3.6, 4, 1.28, K.a, K.c); A.estrela(10, 8, 1.6, 0.66, 5, -Math.PI / 2, K.c()); A.estrela(9.9, 7.9, 0.8, 0.32, 5, -Math.PI / 2, K.luz(0.95)); A.forma([[6.4, 21, 1], [10, 20.4], [13.6, 21, 1], [13.4, 22.8, 1], [10, 22.2], [6.6, 22.8, 1]], K.luz(0.95), 0.26, K.c()); for (let i = 0; i < 5; i++) A.pena([[7.6 + i * 1.1, 21.3], [8 + i * 1.1, 22]], 0.26, K.c(), 3); for (const [x, s] of [[10, 1.1], [6.6, 0.8], [13.4, 0.8]]) A.estrela(x, x === 10 ? 1.6 : 2.4, s, s * 0.42, 5, -Math.PI / 2, K.a(0.2), 0.2, K.c());
   } },
-  { k: 'mt_chuteira_asas', nome: 'Chuteira alada', preco: 2600, w: 20, h: 12, desenho(g) {
-    for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(8, 5); g.quadraticCurveTo(5 - i * 0.6, 1 - i * 0.1, 1.6 - i * 0.2, 1 + i * 1.2); g.quadraticCurveTo(4 - i * 0.3, 3 + i * 0.6, 8, 6); g.fillStyle = TINTA_C(i % 2 ? '#F4F0E6' : '#D8E0E8', 0.9); g.fill(); TatDes.traco(g, 0.2); }
-    g.beginPath(); g.moveTo(7, 3); g.lineTo(11, 2.6); g.lineTo(12.4, 6); g.bezierCurveTo(15, 6.4, 18.6, 7, 19, 8.6); g.lineTo(19, 9.6); g.lineTo(7, 9.6); g.closePath(); g.fillStyle = TatM.gradiente(g, 7, 3, 19, 10, TINTA_C('#E8402F', 0.92), TINTA_C('#F5D44A', 0.92)); g.fill(); TatDes.traco(g, 0.35);
-    g.beginPath(); g.rect(7, 9.6, 12, 0.8); g.fillStyle = TINTA_A(0.9); g.fill(); for (let i = 0; i < 5; i++) { g.beginPath(); g.rect(8 + i * 2.4, 10.4, 0.6, 0.9); g.fill(); }
-    for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(10 + i * 0.7, 4 + i * 0.4); g.lineTo(11.4 + i * 0.7, 3.8 + i * 0.4); TatDes.traco(g, 0.18, '#f4f0e6'); }
-    g.beginPath(); g.moveTo(12, 8.6); g.quadraticCurveTo(15, 7, 18.4, 8.2); TatDes.traco(g, 0.3, TINTA_C('#F4F0E6', 1));
+  { k: 'mt_chuteira_asas', nome: 'Chuteira alada', preco: 2600, w: 25, h: 19, cores: ['#D2461E', '#E8B02A', TAT_PRETO], desenho(g, W, H, K, A) {
+    g.translate(2.4, 2);
+    const br = (l, a) => K.c(Math.min(1, 0.86 + (l || 0) * 0.45), a); A.asa(9.6, 9, 0.86, -0.1, br, K.c, { n: 8, abre: 1.5, a0: 0.05, e0: -0.35, e1: 0.2, t2: K.b, c0: -0.2, c1: 0.3 }, true);
+    const B = [[7.4, 6.4, 1], [8.6, 5.7], [11, 6, 1], [11.6, 7.6], [13.6, 8.6], [17, 9.4], [20.4, 10.8], [22.2, 12.6], [22, 14, 1], [16, 14.2], [11, 13.6], [7.6, 14, 1], [6.8, 12], [7.4, 9]]; A.forma(B, A.grad(7, 6, 20, 14, K.a(0.15), K.a(-0.1), K.a(-0.4)), 0.36, K.c());
+    A.forma([[7.4, 6.4, 1], [8.8, 6.9], [11, 6, 1], [11.2, 7], [8.9, 8], [7.4, 7.6]], K.c(0, 0.92)); A.forma([[9, 13.8, 1], [11, 11.4], [14.6, 9.4, 1], [16.2, 9.4, 1], [13, 11.8], [11.4, 13.7, 1]], K.b(0.1), 0.18, K.c()); A.forma([[12.8, 13.9, 1], [14.4, 12], [17.6, 10, 1], [18.6, 10.4, 1], [16, 12.4], [14.8, 14, 1]], K.b(0.1), 0.18, K.c()); for (let i = 0; i < 4; i++) { A.pena([[11.4 + i * 1.3, 7.8 + i * 0.4], [12.6 + i * 1.3, 9.5 + i * 0.3]], 0.42, K.luz(1), 3); A.pena([[12.6 + i * 1.3, 7.9 + i * 0.4], [11.6 + i * 1.3, 9.3 + i * 0.3]], 0.42, K.luz(1), 3); } A.pena([[19, 11], [20.8, 11.8], [21.6, 13]], 0.45, K.a(0.75, 0.85)); A.hach(B, 7, 14, 8.4, 11, 7, 0.4, 0.24, K.c(0, 0.6));
+    A.forma([[6.8, 13.6, 1], [11, 13.4], [16, 14], [22.4, 13.6, 1], [21.8, 14.9], [16, 15.3], [11, 14.8], [7.2, 15, 1]], K.luz(0.95), 0.28, K.c()); for (const x of [7.8, 9.4, 14.6, 16.8, 19.2, 20.8]) A.reta([[x - 0.45, 15], [x + 0.45, 15], [x + 0.26, 16.7], [x - 0.26, 16.7]], K.b(-0.15), 0.2, K.c()); for (const [y, x] of [[10.4, 1], [12.6, 2.2], [14.6, 0.6]]) A.pena([[x, y], [x + 2, y + 0.1], [x + 4.4, y - 0.1]], 0.36, K.c(), 2);
   } },
-  { k: 'mt_escudo_asas', nome: 'Escudo alado', preco: 2800, w: 22, h: 16, desenho(g) {
-    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(11 + s * 3, 6 + i); g.quadraticCurveTo(11 + s * (7 + i), 1 + i * 1.4, 11 + s * (10.6 - i * 0.8), 2 + i * 2.2); g.quadraticCurveTo(11 + s * (6 + i * 0.4), 5 + i * 1.6, 11 + s * 3, 8 + i); g.fillStyle = TINTA_C(i % 2 ? '#C8D0D8' : '#F4F0E6', 0.88); g.fill(); TatDes.traco(g, 0.2); }
-    g.beginPath(); g.moveTo(6.6, 2); g.lineTo(15.4, 2); g.lineTo(15.4, 8); g.bezierCurveTo(15.4, 12, 13, 14, 11, 15.4); g.bezierCurveTo(9, 14, 6.6, 12, 6.6, 8); g.closePath(); g.fillStyle = TINTA_C('#2A4A9A', 0.92); g.fill(); TatDes.traco(g, 0.4);
-    g.beginPath(); g.moveTo(7.6, 3); g.lineTo(14.4, 3); g.lineTo(14.4, 8); g.bezierCurveTo(14.4, 11.4, 12.4, 13, 11, 14.2); g.bezierCurveTo(9.6, 13, 7.6, 11.4, 7.6, 8); g.closePath(); TatDes.traco(g, 0.18, TINTA_C('#F5D44A', 1));
-    g.beginPath(); g.rect(10.3, 3, 1.4, 11); g.fillStyle = TINTA_C('#F4F0E6', 0.9); g.fill();
-    for (const [x, y] of [[9, 5.4], [13, 5.4], [11, 1]]) { TatDes.estrela(g, x, y, 0.9, 0.4, 5, -Math.PI / 2); g.fillStyle = TINTA_C('#F5D44A', 1); g.fill(); TatDes.traco(g, 0.12); }
+  { k: 'mt_escudo_asas', nome: 'Escudo alado', preco: 2800, w: 27, h: 20, cores: ['#24509C', '#DDA62A', TAT_PRETO], desenho(g, W, H, K, A) {
+    const br = (l, a) => K.c(Math.min(1, 0.84 + (l || 0) * 0.5), a); A.dois(13.5, () => A.asa(2.4, 11.6, 1.02, 0.1, br, K.c, { n: 9, abre: 1.75, a0: 0.4, e0: -0.45, e1: 0.2, c0: -0.3, c1: 0.24 }));
+    const E = [[13.5, 3.2, 1], [16, 4.2], [19.2, 3.8, 1], [19, 8], [18.6, 13], [16.6, 16.8], [13.5, 19.4, 1], [10.4, 16.8], [8.4, 13], [8, 8], [7.8, 3.8, 1], [11, 4.2]]; A.forma(E, K.b(), 0.38, K.c()); g.save(); g.translate(13.5, 10.6); g.scale(0.84, 0.86); g.translate(-13.5, -10.6); A.forma(E, A.grad(8, 4, 18, 18, K.a(0.2), K.a(-0.25)), 0.26, K.c()); A.dentro(E, () => { A.reta([[13.5, 2], [20, 2], [20, 20], [13.5, 20]], K.a(-0.45, 0.6)); A.reta([[6, 13], [21, 6.2], [21, 10.4], [6, 17.2]], K.luz(0.95), 0.22, K.c()); }); A.hach(E, 19.4, 13, 15.6, 11.4, 16, 0.44, 0.24, K.c(0, 0.6)); g.restore();
+    A.bola(13.5, 11, 2.9, K.c, 0.2); for (const [x, y] of [[10.5, 6.9], [13.5, 6.3], [16.5, 6.9]]) A.estrela(x, y, 1.05, 0.44, 5, -Math.PI / 2, K.b(0.15), 0.17, K.c()); A.reta([[10.8, 3], [10.2, 0.4], [12, 1.7], [13.5, 0], [15, 1.7], [16.8, 0.4], [16.2, 3]], K.b(0.1), 0.28, K.c());
   } },
-  { k: 'mt_cartas', nome: 'Ás, rei e os dados', preco: 2200, w: 18, h: 15, desenho(g) {
-    for (const [x, rot, nai] of [[3, -0.3, 'A'], [7.6, 0.15, 'K']]) { g.save(); g.translate(x + 3, 7); g.rotate(rot); g.beginPath(); g.rect(-3, -5, 6, 9); g.fillStyle = TINTA_C('#F4F0E6', 0.95); g.fill(); TatDes.traco(g, 0.3); g.font = 'bold 2.4px monospace'; g.fillStyle = nai === 'A' ? TINTA_A(1) : TINTA_C('#B3202A', 1); g.fillText(nai, -2.6, -2.6);
-      if (nai === 'A') { g.beginPath(); g.moveTo(0, -2); g.bezierCurveTo(2.2, 0, 1.6, 2, 0, 1); g.bezierCurveTo(-1.6, 2, -2.2, 0, 0, -2); g.fillStyle = TINTA_A(1); g.fill(); g.beginPath(); g.moveTo(0, 0.6); g.lineTo(0.5, 2.4); g.lineTo(-0.5, 2.4); g.fill(); }
-      else { TatM.poly(g, [[-1.6, 1.6], [-1.8, -1.2], [-0.8, 0], [0, -1.8], [0.8, 0], [1.8, -1.2], [1.6, 1.6]], TINTA_C('#F5D44A', 1), 0.15); } g.restore(); }
-    for (const [x, y, n] of [[14.4, 4, 5], [15.4, 10.6, 3]]) { g.beginPath(); g.rect(x - 1.8, y - 1.8, 3.6, 3.6); g.fillStyle = TINTA_C('#B3202A', 0.92); g.fill(); TatDes.traco(g, 0.25); const P = n === 5 ? [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]] : [[-1, -1], [0, 0], [1, 1]]; for (const [dx, dy] of P) TatM.circ(g, x + dx * 0.9, y + dy * 0.9, 0.32, 'rgba(255,255,255,0.95)'); }
+  { k: 'mt_cartas', nome: 'Ás, rei e os dados', preco: 2200, w: 21, h: 19, cores: ['#B81E2C', TAT_PRETO], desenho(g, W, H, K, A) {
+    const esp = (e, c) => A.forma([[0, -1.5 * e, 1], [0.5 * e, -0.7 * e], [1.4 * e, 0.2 * e], [0.8 * e, 0.95 * e], [0.16 * e, 0.6 * e, 1], [0.5 * e, 1.5 * e, 1], [-0.5 * e, 1.5 * e, 1], [-0.16 * e, 0.6 * e, 1], [-0.8 * e, 0.95 * e], [-1.4 * e, 0.2 * e], [-0.5 * e, -0.7 * e]], c), cor = (e, c) => A.forma([[0, 1.5 * e, 1], [-1.1 * e, 0.3 * e], [-1.3 * e, -0.7 * e], [-0.5 * e, -1.1 * e], [0, -0.5 * e, 1], [0.5 * e, -1.1 * e], [1.3 * e, -0.7 * e], [1.1 * e, 0.3 * e]], c), letra = (P, c) => P.forEach((q) => A.pena(q, 0.42, c, 3));
+    const carta = (x, y, a, f) => A.em(x, y, 1, a, () => { A.reta([[-3.7, -5.1], [-3.3, -5.4], [3.3, -5.4], [3.7, -5.1], [3.7, 5.1], [3.3, 5.4], [-3.3, 5.4], [-3.7, 5.1]], K.luz(0.98), 0.32, K.b()); A.hach([[-3.7, -5.4, 1], [3.7, -5.4, 1], [3.7, 5.4, 1], [-3.7, 5.4, 1]], 3.8, 3, 1.8, 2, 7, 0.4, 0.17, K.b(0, 0.45)); f(); });
+    carta(6, 8, -0.28, () => { for (const r of [0, Math.PI]) { g.save(); g.rotate(r); letra([[[-3.1, -3.2], [-2.6, -4.7]], [[-2.6, -4.7], [-2.1, -3.2]], [[-2.9, -3.7], [-2.3, -3.7]]], K.b()); g.translate(-2.6, -2.2); esp(0.45, K.b()); g.restore(); } esp(2, K.b()); A.pena([[-1.6, 0.2], [-0.8, -0.8], [0, -1.9]], 0.3, K.luz(0.8)); });
+    carta(12.4, 8.4, 0.2, () => { for (const r of [0, Math.PI]) { g.save(); g.rotate(r); letra([[[-3, -4.7], [-3, -3.2]], [[-2.1, -4.7], [-2.9, -3.9]], [[-2.8, -4], [-2.1, -3.2]]], K.a()); g.translate(-2.6, -2.2); cor(0.45, K.a()); g.restore(); }
+      A.reta([[-2, -2.4], [-2.2, -4.4], [-1, -3.4], [0, -4.7], [1, -3.4], [2.2, -4.4], [2, -2.4]], K.a(0.1), 0.2, K.b()); A.reta([[-1.7, -2.3], [1.7, -2.3], [1.6, 0], [0.9, 0.7], [-0.9, 0.7], [-1.6, 0]], K.luz(1), 0.18, K.b()); for (const s of [-1, 1]) { A.pena([[s * 0.35, -1.5], [s * 1.2, -1.4]], 0.3, K.b(), 0); A.pena([[s * 1.7, -2], [s * 2.2, -0.4], [s * 1.7, 0.8]], 0.55, K.b()); } A.pena([[0, -1.4], [0.2, -0.5], [-0.1, -0.4]], 0.2, K.b()); A.reta([[-1.5, -0.3], [0, -0.2], [1.5, -0.3], [1.2, 2.2], [0, 3.4], [-1.2, 2.2]], K.b(), 0.12, K.b()); for (const q of [-0.7, 0, 0.7]) A.pena([[q, 0.4], [q * 0.7, 2.4]], 0.2, K.luz(0.8), 1); A.reta([[-2.4, 1], [-1.2, 1.6], [0, 3.6], [1.2, 1.6], [2.4, 1], [2.6, 4.4], [-2.6, 4.4]], K.a(-0.05), 0.2, K.b()); cor(0.5, K.luz(0)); });
+    const dado = (x, y, e, a, n) => A.em(x, y, e, a, () => { const t = [[0, -2.3], [2, -1.2], [0, -0.1], [-2, -1.2]], l = [[-2, -1.2], [0, -0.1], [0, 2.3], [-2, 1.2]], d = [[2, -1.2], [0, -0.1], [0, 2.3], [2, 1.2]]; A.reta(t, K.a(0.25), 0.2, K.b()); A.reta(l, K.a(0), 0.2, K.b()); A.reta(d, K.a(-0.4), 0.2, K.b()); const p = (o, u, v, i, j) => A.losango(o[0] + u[0] * i + v[0] * j, o[1] + u[1] * i + v[1] * j, 0.27, 0.27, K.luz(1)); for (const [i, j] of n) p([0, -2.3], [2, 1.1], [-2, 1.1], i, j); for (const [i, j] of [[0.25, 0.25], [0.75, 0.75], [0.5, 0.5]]) p([-2, -1.2], [2, 1.1], [0, 2.4], i, j); for (const [i, j] of [[0.3, 0.25], [0.7, 0.75]]) p([0, -0.1], [2, -1.1], [0, 2.4], i, j); });
+    dado(15.4, 14.6, 1.25, 0.2, [[0.25, 0.25], [0.75, 0.75], [0.25, 0.75], [0.75, 0.25], [0.5, 0.5]]); dado(9.6, 16, 1, -0.3, [[0.5, 0.5]]);
   } },
-  { k: 'mt_arvore_vida', nome: 'Árvore da vida', preco: 2700, w: 16, h: 18, desenho(g) {
-    TatM.circ(g, 8, 9, 7.6, null, 0.35); TatM.circ(g, 8, 9, 7.1, null, 0.12);
-    g.beginPath(); g.moveTo(7, 16.4); g.bezierCurveTo(7.4, 13, 6.6, 11, 7.6, 8); g.lineTo(8.4, 8); g.bezierCurveTo(9.4, 11, 8.6, 13, 9, 16.4); g.closePath(); g.fillStyle = TINTA_C('#6A4422', 0.92); g.fill(); TatDes.traco(g, 0.25);
-    for (const [a, L] of [[-2.4, 4.6], [-1.9, 5.4], [-1.25, 5.6], [-0.7, 5.2], [-3.0, 4]]) { g.beginPath(); g.moveTo(8, 8.4); g.quadraticCurveTo(8 + Math.cos(a) * L * 0.5, 8.4 + Math.sin(a) * L * 0.3, 8 + Math.cos(a) * L, 8.4 + Math.sin(a) * L); TatDes.traco(g, 0.4, TINTA_C('#6A4422', 1)); }
-    const r = sorteador(41); for (let i = 0; i < 46; i++) { const a = -Math.PI + r() * Math.PI, d = 2 + r() * 4.6; TatM.circ(g, 8 + Math.cos(a) * d, 7.4 + Math.sin(a) * d * 0.9, 0.55, TINTA_C(['#2A8A4A', '#4AAA5A', '#7ACA6A'][i % 3], 0.88), 0.08); }
-    for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(8, 16); g.quadraticCurveTo(8 + (i - 2.5) * 1.6, 16.4, 8 + (i - 2.5) * 2.4, 16.2 - (i % 2) * 0.4); TatDes.traco(g, 0.2, TINTA_C('#6A4422', 1)); }
+  { k: 'mt_arvore_vida', nome: 'Árvore da vida', preco: 2700, w: 20, h: 22, cores: ['#3A8A46', '#5A3A20'], desenho(g, W, H, K, A) {
+    const r = sorteador(41), F = [], ramo = (x, y, a, L, w, n, raiz) => { const x1 = x + Math.cos(a) * L, y1 = y + Math.sin(a) * L * (raiz ? 0.62 : 1), d = (r() - 0.5) * L * 0.5; A.pena([[x, y], [(x + x1) / 2 - Math.sin(a) * d, (y + y1) / 2 + Math.cos(a) * d], [x1, y1]], w, K.b(), raiz ? 1 : 1); if (!raiz) { F.push([x1, y1, a]); F.push([(x + x1) / 2, (y + y1) / 2, a + 0.8]); } if (n) for (const q of [-0.55 - r() * 0.3, 0.1 + r() * 0.2, 0.65 + r() * 0.3]) ramo((x + x1 * 2) / 3, (y + y1 * 2) / 3, a + q * (raiz ? 0.7 : 1), L * (0.62 + r() * 0.12), w * 0.55, n - 1, raiz); };
+    for (const a of [0.35, 0.85, 1.4, 1.9, 2.4, 2.85]) ramo(10 + Math.cos(a) * 1.2, 15.4, a, 4.4, 1.5, 1, true); const T = [[8, 16.6, 1], [9, 14], [9, 11.6], [8.2, 9.6, 1], [10, 10.4], [11.6, 9.2, 1], [11.2, 11.8], [11.2, 14], [12.2, 16.6, 1], [10, 15.6]]; A.forma(T, K.b(0.12), 0.26, K.b(-0.3)); for (const P of [[[9.4, 15.6], [9.6, 13], [9.2, 10.6]], [[10.4, 15.4], [10.2, 12.6], [10.8, 10.4]], [[11, 15.4], [10.8, 13], [11, 11]]]) A.pena(P, 0.28, K.b(-0.55));
+    for (const [a, L] of [[-2.85, 4.4], [-2.3, 5], [-1.75, 5], [-1.25, 5], [-0.75, 5], [-0.25, 4.4]]) ramo(10 + Math.cos(a) * 0.8, 10.4, a, L, 1.1, 2, false); F.forEach(([x, y, a], i) => { for (const q of [-0.7, 0.5]) A.em(x, y, 1, a + q + (r() - 0.5), () => A.forma([[0, 0, 1], [0.6, -0.42], [1.5, 0, 1], [0.6, 0.42]], K.a([-0.35, 0, 0.25, 0.4][(i + (q > 0 ? 1 : 0)) % 4]), 0.1, K.b(-0.5))); });
   } },
-  { k: 'mt_montanhas', nome: 'Montanhas e sol (pontilhismo)', preco: 2100, w: 16, h: 16, desenho(g) {
-    TatM.circ(g, 8, 8, 7.6, null, 0.4); g.save(); g.beginPath(); g.arc(8, 8, 7.4, 0, Math.PI * 2); g.clip();
-    TatM.circ(g, 8, 6, 2.6, TINTA_C('#E8741A', 0.85)); TatM.raios(g, 8, 6, 3.2, 4.4, 14, 0.15, TINTA_C('#E8741A', 0.9));
-    TatM.poly(g, [[0, 15], [4.4, 7.6], [7, 11], [10.4, 5.4], [16, 15]], TINTA_A(0.2), 0.3); TatM.poly(g, [[10.4, 5.4], [9.2, 7.4], [10.4, 7], [11.4, 7.6]], 'rgba(255,255,255,0.9)'); TatM.poly(g, [[4.4, 7.6], [3.6, 9], [4.6, 8.8], [5.2, 9]], 'rgba(255,255,255,0.9)');
-    TatM.pontilhado(g, 0, 9, 16, 7, 160, TINTA_A(0.65), 13); for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(1, 13.4 + i * 0.6); g.lineTo(15, 13.4 + i * 0.6); TatDes.traco(g, 0.1, TINTA_A(0.6)); }
-    g.restore();
+  { k: 'mt_montanhas', nome: 'Montanhas e sol (pontilhismo)', preco: 2100, w: 18, h: 24, cores: [TAT_PRETO, '#DE7420'], desenho(g, W, H, K, A) {
+    const L = [[9, 0.4], [17.4, 12], [9, 23.6], [0.6, 12]], c = A.cam(L.map((p) => [p[0], p[1], 1])); A.dentro(c, () => { A.reta([[0, 0], [18, 0], [18, 14], [0, 14]], A.grad(0, 0, 0, 14, K.b(-0.05, 0.25), K.b(0.35, 0.7))); for (let i = 0; i < 24; i++) { const a = -Math.PI + i / 23 * Math.PI; A.pena([[9 + Math.cos(a) * 3, 8.6 + Math.sin(a) * 3], [9 + Math.cos(a) * (4.6 + (i % 2) * 2.4), 8.6 + Math.sin(a) * (4.6 + (i % 2) * 2.4)]], 0.44, K.b(), 1); } A.estrela(9, 8.6, 2.6, 2.3, 10, 0, K.b(0.15), 0.2, K.a());
+      const M = [[[-1, 13.6], [3.6, 7.8], [5.4, 9.8], [7, 8.4], [11, 13.6]], [[6, 13.6], [9.6, 8.2], [12.4, 4.9], [15, 8.6], [16.4, 8], [20, 13.6]]]; M.forEach((P, i) => { A.reta(P, K.luz(0.95), 0.28, K.a()); const q = A.cam(P.map((p) => [p[0], p[1], 1])); A.pts(q, -1, 4, 20, 14, 0.36, (x, y) => (i ? (x > 12.4 ? 0.8 : 0.12) : (x > 3.8 ? 0.7 : 0.14)) * Math.min(1, (y - 5) / 5), K.a(), 3 + i); A.hach(q, i ? 14.6 : 6, 8, i ? 13 : 4.4, 13.4, 5, 0.5, 0.36, K.a(0, 0.85)); }); 
+      for (let i = 0; i < 9; i++) A.pinheiro(1.2 + i * 2, 14.4 + (i % 2) * 0.3, 2.6 + (i * 7 % 4) * 0.5, K.a(), i); A.reta([[0, 14.2], [18, 14.2], [18, 24], [0, 24]], K.luz(0.5)); for (let i = 0; i < 16; i++) { const y = 14.8 + i * 0.52, w = 8 * (1 - i / 17); A.pena([[9 - w + ((i * 3) % 5) * 0.4, y], [9, y + 0.16], [9 + w - ((i * 7) % 5) * 0.4, y]], 0.24, i % 3 ? K.a(0, 0.85) : K.b(), 0); } for (let i = 0; i < 9; i++) A.pena([[8 + (i % 2) * 0.5, 15 + i * 0.8], [10 - (i % 3) * 0.4, 15 + i * 0.8]], 0.4, K.b(0.1)); });
+    A.reta(L, null, 0.42, K.a()); A.reta([[9, -0.2], [9.5, 0.6], [9, 1.4], [8.5, 0.6]], K.b()); A.reta([[9, 22.6], [9.5, 23.4], [9, 24.2], [8.5, 23.4]], K.b()); for (const [x, y] of [[4.4, 5], [5.6, 4.2], [4.9, 6]]) { A.pena([[x - 0.6, y - 0.3], [x - 0.2, y - 0.2], [x, y]], 0.2, K.a(), 2); A.pena([[x, y], [x + 0.2, y - 0.3], [x + 0.6, y - 0.4]], 0.2, K.a(), 1); }
   } },
-  { k: 'mt_astronauta', nome: 'Astronauta e planetas', preco: 3100, w: 17, h: 20, desenho(g) {
-    TatM.pontilhado(g, 0, 0, 17, 20, 30, 'rgba(255,255,255,0.8)', 31); for (const [x, y] of [[2, 3], [15, 6], [3, 17]]) TatM.brilho(g, x, y, 0.6);
-    TatM.circ(g, 13.6, 3.6, 2.4, TINTA_C('#E8741A', 0.88), 0.25); g.beginPath(); g.ellipse(13.6, 3.6, 3.8, 0.9, -0.3, 0, Math.PI * 2); TatDes.traco(g, 0.25, TINTA_C('#F5D44A', 1)); TatM.circ(g, 2.6, 9.4, 1.4, TINTA_C('#4A7AC8', 0.9), 0.2);
-    g.beginPath(); g.rect(5.6, 9.6, 6, 6.4); g.fillStyle = TINTA_C('#F4F0E6', 0.95); g.fill(); TatDes.traco(g, 0.3);   // o corpo
-    g.beginPath(); g.rect(4, 10, 1.8, 4.6); g.rect(11.2, 10, 1.8, 4.6); g.rect(6, 16, 2, 3.2); g.rect(9.2, 16, 2, 3.2); g.fillStyle = TINTA_C('#E8E4DC', 0.95); g.fill(); TatDes.traco(g, 0.25);
-    TatM.circ(g, 8.6, 6.6, 3.4, TINTA_C('#F4F0E6', 0.95), 0.3); g.beginPath(); g.ellipse(8.8, 6.6, 2.4, 1.8, 0, 0, Math.PI * 2); g.fillStyle = TatM.gradiente(g, 6, 5, 11, 8, TINTA_C('#2A3A6A', 0.95), TINTA_C('#9A4AC8', 0.95)); g.fill(); TatDes.traco(g, 0.2); TatM.brilho(g, 9.6, 5.8, 0.5);
-    g.beginPath(); g.rect(7, 11, 3.2, 1.8); g.fillStyle = TINTA_C('#3A6AB8', 0.9); g.fill(); for (const [x, c] of [[7.6, '#E8402F'], [8.6, '#F5D44A'], [9.6, '#3FA36A']]) TatM.circ(g, x, 12, 0.3, TINTA_C(c, 1));
-    g.beginPath(); g.moveTo(5.6, 13); g.bezierCurveTo(2, 15, 1.4, 19, 4, 19.6); TatDes.traco(g, 0.25);   // o cabo de segurança
+  { k: 'mt_astronauta', nome: 'Astronauta e planetas', preco: 3100, w: 21, h: 25, cores: ['#5A3A9A', '#E0782A', TAT_PRETO], desenho(g, W, H, K, A) {
+    for (const [P, w] of [[[[0.6, 18], [5, 12], [10, 9], [19.6, 1.6]], 4.6], [[[1.4, 21], [7, 15], [13, 11], [20.4, 5]], 3.4]]) A.pena(P, w, K.a(0.15, 0.42)); A.pena([[1, 19], [6, 13], [12, 9.4], [20, 3]], 1.4, K.b(0.2, 0.35)); for (const [x, y, s] of [[2.4, 5, 1.1], [18.6, 9.6, 1], [3, 12, 0.6], [17.8, 19.6, 1.2], [6, 23.4, 0.7], [12, 1.2, 0.7]]) A.faisca(x, y, s, K.c(), 0.7);
+    A.em(17, 3.8, 0.8, -0.3, () => { const P = [[-3, 0.4], [-2.2, -2.2], [0.2, -3], [2.4, -2], [3, 0.2], [2, 2.4], [-0.4, 3], [-2.4, 2.1]]; A.forma(P, K.b(), 0.28, K.c()); A.dentro(P, () => { for (let i = 0; i < 4; i++) A.pena([[-3.4, -1.7 + i * 1.1], [0, -1.3 + i * 1.1], [3.4, -1.9 + i * 1.1]], 0.42, i % 2 ? K.b(0.55) : K.b(-0.4), 3); }); A.hach(P, 3.2, 2, 0.6, 0.8, 8, 0.44, 0.26, K.c(0, 0.75)); A.pena([[-5.6, -0.3], [-3.2, 1.6], [3.2, 1.6], [5.6, -0.3]], 1, K.c()); A.pena([[-5.4, -0.2], [-3.2, 1.6], [3.2, 1.6], [5.4, -0.2]], 0.56, K.luz(0.95)); });
+    A.pena([[7, 15.4], [2.6, 15], [1, 18.4], [4.4, 20.6], [2.6, 24.4]], 0.5, K.c(), 3); A.em(10.4, 13.4, 1, 0.16, () => { const br = K.luz(0.98); A.forma([[-3.6, -1.6, 1], [3.8, -1.6, 1], [4.2, 4.4, 1], [-3.9, 4.4, 1]], K.c(0.35), 0.28, K.c());
+      const membro = (P) => { A.forma(P, br, 0.32, K.c()); }; membro([[-2.6, 4.6, 1], [0, 5, 1], [-0.3, 7.6], [-1, 10.4], [-3.8, 10.2], [-3.4, 7.4]]); membro([[0.2, 5, 1], [2.8, 4.4, 1], [4.4, 6.6], [6.4, 8.4], [4.8, 10.4], [2.2, 8.6]]); membro([[-4.4, 10.2, 1], [-0.8, 10.4, 1], [-0.9, 12.2, 1], [-5, 12, 1]]); membro([[4.4, 10.6, 1], [6.8, 8, 1], [8.4, 9.2, 1], [6.2, 12, 1]]); membro([[-2.8, -1.4, 1], [-5.2, -0.6], [-7, 2], [-5.4, 3.6], [-3.4, 1.8], [-2.6, 2.4, 1]]); membro([[2.6, -1.6, 1], [5, -2.4], [6.6, -5.2], [8.6, -4.6], [7, -0.4], [3.4, 1.6, 1]]); A.forma([[6.4, -5, 1], [6, -7], [7.2, -7.4], [7.6, -6.6, 1], [8.4, -7.6], [9.2, -6.8], [8.9, -4.6, 1]], K.b(0.05), 0.28, K.c()); A.forma([[-7.2, 1.8, 1], [-8.2, 3.2], [-7.2, 4.6], [-5.4, 4], [-5.2, 3.4, 1]], K.b(0.05), 0.28, K.c());
+      const C = [[-3, -2, 1], [3, -2, 1], [3.3, 1.6], [2.9, 5.2, 1], [-2.9, 5.2, 1], [-3.2, 1.6]]; membro(C); A.hach(C, 3.3, 3, 1, 2.4, 6, 0.42, 0.22, K.c(0, 0.6)); A.reta([[-1.9, 0.8], [1.9, 0.8], [1.7, 3.2], [-1.7, 3.2]], K.a(0.1), 0.24, K.c()); for (const [x, y, t] of [[-1, 1.5, K.b()], [0, 1.5, K.luz(1)], [1, 1.5, K.b(0.4)]]) A.losango(x, y, 0.32, 0.32, t); A.pena([[-1.2, 2.5], [1.2, 2.5]], 0.26, K.luz(0.9), 3); for (const [a, b, c2, d] of [[-3.2, 7.2, -0.6, 7.8], [3, 6.8, 4.4, 6], [-5.8, 0.6, -4.6, 1.8], [4.6, -1.8, 6.4, -1.2]]) A.pena([[a, b], [(a + c2) / 2, (b + d) / 2 + 0.3], [c2, d]], 0.26, K.c(0, 0.8));
+      A.forma([[-4, -5.2], [-3.6, -8], [-1, -9.6], [1.8, -9.4], [4, -7.6], [4.2, -4.6], [2.8, -2.2, 1], [-2.8, -2.2, 1]], br, 0.34, K.c()); const V = [[-3, -5], [-2.4, -7.2], [0, -8], [2.6, -7.2], [3.3, -5.2], [2.4, -3.4], [0, -2.9], [-2.4, -3.4]]; A.forma(V, A.grad(-3, -8, 3, -3, K.a(-0.35), K.a(0), K.b(0.1)), 0.3, K.c()); A.dentro(V, () => { A.pena([[-3, -3.6], [0, -5.2], [3.4, -7]], 1.1, K.luz(0.3)); A.faisca(-1, -6.4, 0.7, K.luz(1), 0.8); A.reta([[-3, -3.6], [-1, -4.6], [0.2, -4], [1.6, -5], [3.4, -3.6], [2, -2], [-2, -2]], K.c(0, 0.85)); }); A.pena([[2.4, -7.4], [3, -6.2]], 0.4, K.luz(0.9)); A.reta([[-3, -2.6], [3, -2.6], [3.2, -1.6], [-3.2, -1.6]], K.b(0.05), 0.26, K.c()); });
   } },
-  { k: 'mt_f_ondas_jp', nome: 'Faixa de ondas japonesas', preco: 3200, faixa: true, desenho(g, W, H) {
-    const n = Math.max(4, Math.round(W / 7)); for (let i = 0; i < n; i++) TatM.ondaJp(g, (i + 0.5) / n * W, H * 0.62, W / n * 0.55, '#2A6AB8');
-    g.beginPath(); g.rect(0, H * 0.72, W, H * 0.28); g.fillStyle = TINTA_C('#2A6AB8', 0.5); g.fill(); g.beginPath(); g.moveTo(0, H * 0.72); g.lineTo(W, H * 0.72); TatDes.traco(g, 0.3);
-    for (let i = 0; i < n * 2; i++) TatM.circ(g, (i + 0.5) / (n * 2) * W, H * 0.86, 0.35, 'rgba(255,255,255,0.8)');
+  { k: 'mt_f_ondas_jp', nome: 'Faixa de ondas japonesas', preco: 3200, faixa: true, cores: ['#16407E', '#D0405E', TAT_PRETO], desenho(g, W, H, K, A) {
+    const e = H / 30.5, n = Math.max(3, Math.round(W / 13)), p = W / n, y = H / 2 + 7 * e; for (let i = 0; i < n * 2; i++) A.pena([[(i + 0.2) * p / 2, y - 12.6 * e], [(i + 0.7) * p / 2, y - 13 * e], [(i + 1.4) * p / 2, y - 12.4 * e]], 0.5, K.c(0, 0.85)); for (let i = 0; i < n; i++) A.nuvem((i + 0.95) * p, y - 9.4 * e, 0.62 * e, (l, a) => K.c(0.72 + (l || 0) * 0.2, a), K.c, i % 2 === 1);
+    for (let i = -1; i <= n; i++) A.onda((i + 0.5) * p, y, p / 11, K.a, K.c); for (let i = -1; i <= n; i++) A.onda((i + 1.05) * p, y + 1.2 * e, p / 17, (l, a) => K.a((l || 0) + 0.2, a), K.c); A.reta([[0, y + 1.2 * e], [W, y + 1.2 * e], [W, y + 3 * e], [0, y + 3 * e]], K.a(-0.4), 0.3, K.c()); for (let x = 0; x < W; x += 1.8) A.reta([[x, y + 3 * e], [x + 0.9, y + 1.5 * e], [x + 1.8, y + 3 * e]], K.luz(0.85));
+    for (let i = 0; i < n; i++) { A.sakura((i + 0.18) * p, y - 9.2 * e, 1.9 * e, K.b, K.c, i); A.sakura((i + 0.42) * p, y - 11 * e, 1.25 * e, (l, a) => K.b((l || 0) + 0.25, a), K.c, i + 2); for (const [dx, dy] of [[0.6, -6.6], [0.9, -5.4], [0.08, -5.8]]) A.em((i + dx) * p, y + dy * e, e, dx * 9, () => A.forma([[0, -0.6, 1], [0.4, 0], [0, 0.6], [-0.4, 0]], K.b(0.2), 0.1, K.c())); }
   } },
-  { k: 'mt_f_louros', nome: 'Faixa de louros dourados', preco: 2400, faixa: true, desenho(g, W, H) {
-    const y = H * 0.55; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); TatDes.traco(g, 0.35, TINTA_C('#B8861A', 1));
-    const n = Math.round(W / 2.2); for (let i = 0; i < n; i++) { const x = i * 2.2 + 0.6; TatDes.folha(g, x, y, -0.6, 2.6, '#C89A2A'); TatDes.folha(g, x + 1.1, y, 0.6, 2.6, '#B8861A'); }
-    for (let i = 0; i < Math.round(W / 9); i++) { const x = i * 9 + 4.5; TatM.circ(g, x, y, 0.9, TINTA_C('#F5D44A', 0.95), 0.2); TatM.brilho(g, x - 0.3, y - 0.3, 0.4); }
+  { k: 'mt_f_louros', nome: 'Faixa de louros dourados', preco: 2400, faixa: true, cores: ['#C8982E', TAT_PRETO], desenho(g, W, H, K, A) {
+    const y = H / 2, n = Math.max(3, Math.round(W / 15)), p = W / n; for (let i = 0; i < n; i++) { const x = (i + 0.5) * p; for (const s of [-1, 1]) A.em(x, y, 1, 0, () => { const S = A.liso([[1.4, 0.5], [p * 0.2, -0.4], [p * 0.36, 0.4], [p * 0.5, 0]], 3); A.pena(S, 0.5, K.b(), 3); for (let k = 0; k < S.length - 1; k++) { const a = Math.atan2(S[k + 1][1] - S[k][1], S[k + 1][0] - S[k][0]); A.folha(S[k][0], S[k][1], a - 0.62, 3.1, K.a, K.b); A.folha(S[k][0], S[k][1], a + 0.62, 3.1, (l, q) => K.a((l || 0) - 0.12, q), K.b); } }, s < 0);
+      A.losango(x, y, 1.5, 2.2, K.a(0.15), 0.3, K.b()); A.reta([[x, y - 1.7], [x, y + 1.7], [x - 1.1, y]], K.a(0.65)); A.losango(x, y, 0.5, 0.8, K.b()); } for (const s of [-1, 1]) A.pena([[0, y + s * 3.4], [W / 2, y + s * 3.4], [W, y + s * 3.4]], 0.34, K.b(), 3);
   } },
-  { k: 'mt_fc_japonesa', nome: 'Manga japonesa (carpas e cerejeiras)', preco: 7800, fechada: true, desenho(g, W, H) {
-    g.fillStyle = TINTA_C('#1A3A6A', 0.32); g.fillRect(0, 0, W, H);
-    for (let i = 0; i < 5; i++) TatM.ondaJp(g, W * (0.1 + i * 0.2), H * 0.96, W * 0.11, '#2A5AA8');
-    for (let i = 0; i < 4; i++) TatM.nuvemJp(g, W * (0.15 + i * 0.25), H * (0.12 + (i % 2) * 0.1), W * 0.018);
-    for (const [cx, cy, s, cor] of [[0.3, 0.46, 1, '#E8741A'], [0.7, 0.62, -1, '#C0301A']]) { g.save(); g.translate(W * cx, H * cy); g.scale(s * W * 0.022, W * 0.022);
-      g.beginPath(); g.moveTo(-6, 0); g.bezierCurveTo(-4, -3, 3, -3, 5, -0.6); g.lineTo(8, -2.6); g.lineTo(7.4, 0); g.lineTo(8, 2.6); g.lineTo(5, 0.6); g.bezierCurveTo(3, 3, -4, 3, -6, 0); g.fillStyle = TINTA_C(cor, 0.92); g.fill(); TatDes.traco(g, 0.3);
-      for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(-3 + k * 1.3, 0, 1, -1.2, 1.2); TatDes.traco(g, 0.12, TINTA_A(0.6)); } TatM.circ(g, -4.6, -0.6, 0.4, TINTA_A(1)); g.restore(); }
-    for (let i = 0; i < 9; i++) TatM.sakura(g, W * (0.06 + (i * 0.37) % 0.9), H * (0.2 + ((i * 0.53) % 0.6)), W * 0.025);
+  { k: 'mt_fc_japonesa', nome: 'Manga japonesa (carpas e cerejeiras)', preco: 7800, fechada: true, cores: ['#D8461E', '#16407E', TAT_PRETO], desenho(g, W, H, K, A) {
+    const e = H / 30.5, tudo = [[0, 0, 1], [W, 0, 1], [W, H, 1], [0, H, 1]], ro = (l, a) => K.a(0.52 + (l || 0) * 0.45, a); A.forma(tudo, A.grad(0, 0, 0, H, K.c(0.35, 0.85), K.c(0.12, 0.92))); for (let i = 0; i < 9; i++) { const y = H * (0.03 + i * 0.085), x0 = ((i * 0.37) % 1) * W * 0.5 - 4; A.pena([[x0, y + 1.4 * e], [x0 + W * 0.2, y], [x0 + W * 0.45, y + 1.6 * e], [x0 + W * 0.75, y + 0.4 * e]], 1.5 * e, i % 2 ? K.c(0.62, 0.75) : K.c(0, 0.85)); }   // as barras de vento
+    A.pena([[-1, H * 0.1], [W * 0.18, H * 0.2], [W * 0.36, H * 0.08], [W * 0.56, H * 0.17]], 1.5 * e, K.c(), 1); A.pena([[W * 0.2, H * 0.19], [W * 0.26, H * 0.3], [W * 0.36, H * 0.32]], 0.8 * e, K.c(), 1); A.pena([[W + 1, H * 0.34], [W * 0.92, H * 0.24], [W * 0.8, H * 0.28]], 1.1 * e, K.c(), 1);
+    A.carpa(W * 0.16, H * 0.52, 1.02 * e, 0.45, K.a, K.c); A.carpa(W * 0.84, H * 0.5, 1.02 * e, -0.5, K.a, K.c, true); A.carpa(W * 0.5, H * 0.51, 1.2 * e, 0.28, K.a, K.c); const n = Math.max(3, Math.round(W / 10)), p = W / n; for (let i = -1; i <= n; i++) A.onda((i + 0.5) * p, H - 2 * e, p / 11, K.b, K.c); for (let i = -1; i <= n; i++) A.onda((i + 1) * p, H + 0.6 * e, p / 13, (l, a) => K.b((l || 0) + 0.15, a), K.c);
+    for (const [x, y, s] of [[0.05, 0.15, 2.5], [0.15, 0.1, 1.9], [0.24, 0.22, 2.3], [0.36, 0.33, 1.9], [0.36, 0.08, 2.4], [0.62, 0.4, 2], [0.58, 0.2, 1.6], [0.95, 0.27, 2.4], [0.84, 0.23, 1.8], [0.38, 0.55, 1.4], [0.07, 0.5, 1.6]]) A.sakura(W * x, H * y, s * e, ro, K.c, x * 20); for (let i = 0; i < 14; i++) A.em(((i * 0.618) % 1) * W, H * (0.12 + ((i * 0.37) % 0.6)), 1.1 * e, i, () => A.forma([[0, -0.7, 1], [0.45, 0], [0, 0.7], [-0.45, 0]], ro(0.1), 0.12, K.c()));
   } },
-  { k: 'mt_fc_dragao', nome: 'Manga do dragão nas nuvens', preco: 8400, fechada: true, desenho(g, W, H) {
-    for (let i = 0; i < 6; i++) TatM.nuvemJp(g, W * ((i * 0.31) % 1), H * (0.15 + (i % 3) * 0.32), W * 0.02, '#8A9AB8');
-    const pts = []; for (let i = 0; i <= 8; i++) pts.push([W * (0.05 + i * 0.11), H * (0.5 + Math.sin(i * 1.2) * 0.32)]);
-    TatDes.cobra(g, pts, W * 0.07, '#2A8A4A');
-    const [hx, hy] = pts[pts.length - 1]; g.save(); g.translate(hx - W * 0.05, hy); g.scale(W * 0.012, W * 0.012);
-    g.beginPath(); g.moveTo(-2, 2); g.bezierCurveTo(-3, -2, 1, -4, 6, -3); g.lineTo(7, -1); g.lineTo(4, -0.4); g.lineTo(6.4, 1); g.bezierCurveTo(4, 3, 1, 4, -2, 2); g.fillStyle = TINTA_C('#2A8A4A', 0.95); g.fill(); TatDes.traco(g, 0.35);
-    TatM.circ(g, 2.6, -1.6, 0.6, TINTA_C('#F5D44A', 1), 0.15); for (const s of [0, 1]) { g.beginPath(); g.moveTo(5, s); g.bezierCurveTo(8, 2 + s, 7, 5 + s, 9, 7 + s); TatDes.traco(g, 0.3, TINTA_C('#F5D44A', 1)); } g.restore();
-    for (let i = 0; i < 8; i++) { const [x, y] = pts[i]; TatM.poly(g, [[x, y - W * 0.04], [x + W * 0.015, y - W * 0.07], [x + W * 0.03, y - W * 0.04]], TINTA_C('#C0301A', 0.9), 0.15); }
-    TatM.circ(g, W * 0.82, H * 0.2, W * 0.05, TINTA_C('#F5D44A', 0.8), 0.25);   // a pérola
+  { k: 'mt_fc_dragao', nome: 'Manga do dragão nas nuvens', preco: 8400, fechada: true, cores: ['#26804A', '#C8341C', TAT_PRETO], desenho(g, W, H, K, A) {
+    const e = H / 30.5, nv = (l, a) => K.c(0.74 + (l || 0) * 0.22, a); for (let i = 0; i < 9; i++) { const y = H * (0.05 + i * 0.11), x0 = ((i * 0.41) % 1) * W * 0.6 - 5; A.pena([[x0, y], [x0 + W * 0.18, y + 1.6 * e], [x0 + W * 0.42, y - 0.6 * e], [x0 + W * 0.7, y + 1 * e]], 1.3 * e, K.c(0.2, 0.62)); } for (const [x, y, s, q] of [[0.1, 0.12, 0.95, 0], [0.5, 0.12, 0.8, 1], [0.88, 0.2, 0.95, 1], [0.28, 0.52, 0.8, 0]]) A.nuvem(W * x, H * y, s * e, nv, K.c, !!q);
+    const P = [[W * 0.548, H * 0.3], [W * 0.429, H * 0.2], [W * 0.311, H * 0.34], [W * 0.37, H * 0.6], [W * 0.503, H * 0.78], [W * 0.37, H * 0.92], [W * 0.192, H * 0.8], [W * 0.104, H * 0.52], [W * 0.037, H * 0.3], [W * 0.0962, H * 0.12]]; A.garra(W * 0.266, H * 0.5, 1.05 * e, 2.7, K.a, K.c); A.garra(W * 0.533, H * 0.84, 1.05 * e, 0.3, K.a, K.c); A.garra(W * 0.148, H * 0.86, 1 * e, 2.2, K.a, K.c); A.cobra(P, 5.2 * e, K.a, K.c, { inv: true, crista: K.b(), barriga: K.luz(0.85), lado: -1 }); for (const a of [-0.8, -0.3, 0.2, 0.7]) A.chama(W * 0.0962, H * 0.13, a, 4 * e, 1.5 * e, K.b(), 0.22, K.c()); A.garra(W * 0.385, H * 0.4, 1.05 * e, 0.6, K.a, K.c);
+    A.dragao(W * 0.5, H * 0.31, 1.18 * e, 0.12, K.a, K.b, K.c); for (const [x, y, s, q] of [[0.88, 0.95, 1, 1], [0.36, 0.97, 0.85, 0], [0.04, 0.92, 0.9, 0], [0.66, 0.7, 0.85, 1]]) A.nuvem(W * x, H * y, s * e, nv, K.c, !!q);
+    A.em(W * 0.85, H * 0.5, 1.8 * e, 0, () => { for (const a of [-1, -0.4, 0.2, 0.8]) A.chama(0, 0.6, a, 5, 1.8, K.b(0.15), 0.2, K.c()); A.estrela(0, 0, 2, 1.75, 8, 0, K.luz(1), 0.28, K.c()); A.hach(A.cam([[-2, -2, 1], [2, -2, 1], [2, 2, 1], [-2, 2, 1]]), 1.6, 1, 0.2, 0.2, 4, 0.36, 0.2, K.c(0, 0.6)); });   // a pérola em chamas
   } },
-  { k: 'mt_fc_oceano', nome: 'Manga do oceano', preco: 7600, fechada: true, desenho(g, W, H) {
-    g.fillStyle = TatM.gradiente(g, 0, 0, 0, H, TINTA_C('#3A8AC8', 0.4), TINTA_C('#1A3A6A', 0.55)); g.fillRect(0, 0, W, H);
-    g.save(); g.translate(W * 0.3, H * 0.35); g.scale(W * 0.016, W * 0.016); g.beginPath(); g.moveTo(-8, 0); g.bezierCurveTo(-4, -3, 4, -3, 7, 0); g.lineTo(10, -3); g.lineTo(9, 0); g.lineTo(10, 3); g.lineTo(7, 0.6); g.bezierCurveTo(4, 2.4, -4, 2.4, -8, 0); g.fillStyle = TINTA_C('#8A9AA8', 0.92); g.fill(); TatDes.traco(g, 0.3);
-    TatM.poly(g, [[0, -2.2], [1.6, -5], [2.6, -2]], TINTA_C('#8A9AA8', 0.92), 0.25); TatM.circ(g, -5.6, -0.6, 0.35, TINTA_A(1)); for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(-4 + k * 0.6, -0.6); g.lineTo(-4.2 + k * 0.6, 0.8); TatDes.traco(g, 0.12); } g.restore();
-    g.save(); g.translate(W * 0.68, H * 0.62); g.scale(W * 0.014, W * 0.014); g.beginPath(); g.ellipse(0, 0, 4, 3, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#3A8A4A', 0.92); g.fill(); TatDes.traco(g, 0.3);
-    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; TatM.poly(g, [[Math.cos(a) * 1.2, Math.sin(a) * 0.9], [Math.cos(a + 1) * 1.2, Math.sin(a + 1) * 0.9], [Math.cos(a + 0.5) * 3.2, Math.sin(a + 0.5) * 2.4]], TINTA_C('#6AAA5A', 0.9), 0.12); }
-    TatM.circ(g, 5, -0.6, 1.2, TINTA_C('#6AAA5A', 0.92), 0.2); for (const [x, y, a] of [[-3, -3, -2.2], [3, -3, -0.9], [-3, 3, 2.2], [3, 3, 0.9]]) { g.beginPath(); g.ellipse(x, y, 1.6, 0.7, a, 0, Math.PI * 2); g.fillStyle = TINTA_C('#3A8A4A', 0.9); g.fill(); TatDes.traco(g, 0.2); } g.restore();
-    for (let i = 0; i < 12; i++) TatM.circ(g, W * ((i * 0.29) % 1), H * ((i * 0.47) % 1), W * 0.008, null, 0.12);
-    for (let i = 0; i < 5; i++) { const x = W * (0.1 + i * 0.2); g.beginPath(); g.moveTo(x, H); g.bezierCurveTo(x - 1, H * 0.86, x + 1, H * 0.8, x, H * 0.7); TatDes.traco(g, 0.6, TINTA_C('#2A8A4A', 0.9)); }
+  { k: 'mt_fc_oceano', nome: 'Manga do oceano', preco: 7600, fechada: true, cores: ['#1E5E96', '#3A8A5E', TAT_PRETO], desenho(g, W, H, K, A) {
+    const e = H / 30.5, r = sorteador(61); A.forma([[0, 0, 1], [W, 0, 1], [W, H, 1], [0, H, 1]], A.grad(0, 0, 0, H, K.a(0.45, 0.85), K.a(0, 0.9), K.a(-0.6, 0.95))); for (let i = 0; i < 7; i++) { const x = W * (0.05 + i * 0.15); A.reta([[x, 0], [x + 2.4 * e, 0], [x - (5 - i) * 1.4 * e + 4 * e, H * 0.75], [x - (5 - i) * 2 * e, H * 0.75]], A.grad(0, 0, 0, H * 0.75, K.luz(0.35), K.luz(0))); }   // a luz entrando na água
+    for (let i = 0; i < 12; i++) A.pena([[((i * 0.29) % 1) * W - 2, (0.6 + (i % 3) * 0.7) * e], [((i * 0.29) % 1) * W + 1.4, (0.2 + (i % 3) * 0.7) * e], [((i * 0.29) % 1) * W + 5, (0.8 + (i % 3) * 0.7) * e]], 0.4, K.luz(0.8));
+    A.em(W * 0.46, H * 0.32, 1.05 * e, -0.12, () => { const cz = (l, a) => K.c(0.42 + (l || 0) * 0.4, a); A.forma([[1.6, -2.4, 1], [3, -6.4, 1], [5, -2, 1]], cz(-0.1), 0.3, K.c()); A.forma([[-1.4, 1.8, 1], [-0.4, 5.8, 1], [2.4, 1.6, 1]], cz(-0.3), 0.3, K.c()); A.forma([[10.6, -0.4, 1], [14.4, -4.6, 1], [13.2, -0.4], [14, 2.6, 1], [10.6, 0.6, 1]], cz(-0.15), 0.3, K.c()); const C = [[-10.4, -0.6, 1], [-7, -2.4], [-2, -3.2], [4, -2.6], [9, -1], [11.4, 0], [8, 1], [2, 2.2], [-4, 2.6], [-8, 1.6, 1], [-7, 0.8, 1], [-9.6, 0.4]]; A.forma(C, A.grad(0, -3, 0, 2.4, cz(-0.2), cz(0.1), K.luz(1), K.luz(1)), 0.36, K.c()); for (let i = 0; i < 5; i++) A.pena([[-3.6 + i * 0.62, -1], [-3.9 + i * 0.62, 0.1], [-3.5 + i * 0.62, 1.1]], 0.26, K.c()); A.forma([[-7.6, -1.3, 1], [-7, -1.7], [-6.5, -1.2, 1], [-7, -1]], K.c()); A.losango(-7.1, -1.4, 0.14, 0.14, K.luz(1)); A.pena([[-9.4, 0.4], [-8, 1.1], [-5.6, 0.7]], 0.34, K.c()); for (let i = 0; i < 5; i++) A.reta([[-9 + i * 0.7, 0.55 + i * 0.05], [-8.5 + i * 0.7, 0.6 + i * 0.03], [-8.75 + i * 0.7, 1.15]], K.luz(1), 0.08, K.c()); A.hach(C, 9, -2, 3, -1, 6, 0.5, 0.24, K.c(0, 0.6)); });
+    A.em(W * 0.84, H * 0.58, 1.1 * e, -0.55, () => { const nad = (P) => { A.forma(P, K.b(-0.15), 0.3, K.c()); A.hach(P, 0, 0, P[2][0], P[2][1], 8, 0.8, 0.3, K.b(0.55, 0.8)); }; nad([[2, -3, 1], [4.4, -5], [8.2, -7.6, 1], [7, -4], [3.6, -1.4, 1]]); nad([[-2, -3, 1], [-4.4, -5], [-8.2, -7.6, 1], [-7, -4], [-3.6, -1.4, 1]].map((q) => [q[0], q[1], q[2]])); nad([[1.6, 4, 1], [3.6, 5.6], [4.4, 8, 1], [2, 6.8], [0.6, 5, 1]]); nad([[-1.6, 4, 1], [-3.6, 5.6], [-4.4, 8, 1], [-2, 6.8], [-0.6, 5, 1]]); A.forma([[-1.2, -4.6, 1], [-1.5, -7], [0, -8.4], [1.5, -7], [1.2, -4.6, 1]], K.b(0.1), 0.3, K.c()); for (const s of [-1, 1]) A.losango(s * 0.8, -7, 0.24, 0.3, K.c()); const C = [[0, -5.4, 1], [2.8, -4.4], [4.4, -1.4], [3.8, 2.4], [0, 6, 1], [-3.8, 2.4], [-4.4, -1.4], [-2.8, -4.4]]; A.forma(C, K.b(-0.3), 0.4, K.c()); for (const y of [-3, 0, 2.9]) { const w = y === 0 ? 1.7 : 1.35; A.reta([[-w * 0.6, y - 1.4], [w * 0.6, y - 1.4], [w, y], [w * 0.6, y + 1.4], [-w * 0.6, y + 1.4], [-w, y]], K.b(0.35), 0.2, K.c()); } A.dentro(C, () => { for (const s of [-1, 1]) for (const [a, b] of [[-2.4, -2], [1.2, 1.4]]) A.reta([[s * 1.5, a], [s * 4.6, a - 1.2], [s * 4.6, b + 1.4], [s * 1.9, b + 0.9]], K.b(0.15), 0.2, K.c()); }); });
+    for (let i = 0; i < 16; i++) { const x = W * (0.42 + (i % 6) * 0.045 + ((i * 3) % 4) * 0.008), y = H * (0.62 + Math.floor(i / 6) * 0.055 + (i % 2) * 0.02); A.forma([[x - 0.9 * e, y, 1], [x, y - 0.34 * e], [x + 0.7 * e, y, 1], [x + 1.3 * e, y - 0.4 * e, 1], [x + 1.2 * e, y + 0.4 * e, 1], [x + 0.7 * e, y, 1], [x, y + 0.34 * e]], K.luz(0.95), 0.12, K.c()); }
+    for (let i = 0; i < Math.round(W / 2.6); i++) { const x = i * 2.6 + r() * 1.6, L = H * (0.12 + r() * 0.26); A.pena([[x, H + 0.4], [x + 1 * e, H - L * 0.35], [x - 0.8 * e, H - L * 0.7], [x + 0.6 * e, H - L]], 1.25 * e, K.c(), 1); A.pena([[x, H + 0.4], [x + 1 * e, H - L * 0.35], [x - 0.8 * e, H - L * 0.7], [x + 0.6 * e, H - L]], 0.75 * e, K.b(r() * 0.5 - 0.3), 1); }
   } },
-  { k: 'mt_fc_floresta', nome: 'Manga da floresta e da lua', preco: 7200, fechada: true, desenho(g, W, H) {
-    TatM.circ(g, W * 0.7, H * 0.22, H * 0.15, TINTA_C('#E8E4D0', 0.75), 0.3); TatM.pontilhado(g, 0, 0, W, H * 0.4, 40, 'rgba(255,255,255,0.8)', 17);
-    TatM.poly(g, [[0, H * 0.75], [W * 0.2, H * 0.35], [W * 0.38, H * 0.6], [W * 0.55, H * 0.3], [W * 0.8, H * 0.65], [W, H * 0.45], [W, H], [0, H]], TINTA_A(0.22), 0.3);
-    const r = sorteador(77); for (let i = 0; i < 22; i++) { const x = r() * W, h = H * (0.18 + r() * 0.22), y = H; for (let k = 0; k < 3; k++) TatM.poly(g, [[x - h * 0.22 + k * h * 0.05, y - k * h * 0.28], [x, y - h - k * h * 0.05], [x + h * 0.22 - k * h * 0.05, y - k * h * 0.28]], TINTA_C('#1A3A2A', 0.9)); }
-    for (let i = 0; i < 4; i++) { const x = W * (0.2 + i * 0.18), y = H * (0.18 + (i % 2) * 0.06); g.beginPath(); g.moveTo(x - 0.8, y); g.quadraticCurveTo(x, y - 0.6, x, y); g.quadraticCurveTo(x, y - 0.6, x + 0.8, y); TatDes.traco(g, 0.18); }   // os pássaros
+  { k: 'mt_fc_floresta', nome: 'Manga da floresta e da lua', preco: 7200, fechada: true, cores: ['#1E4A3A', '#5E7EA8', TAT_PRETO], desenho(g, W, H, K, A) {
+    const e = H / 30.5, r = sorteador(77), t = [[0, 0, 1], [W, 0, 1], [W, H, 1], [0, H, 1]]; A.forma(t, A.grad(0, 0, 0, H, K.b(-0.45, 0.9), K.b(0.1, 0.85), K.b(0.6, 0.8))); for (let i = 0; i < 34; i++) { const x = r() * W, y = r() * H * 0.4; (i % 4 ? A.losango(x, y, 0.13, 0.13, K.luz(1)) : A.faisca(x, y, 0.8 * e, K.luz(1))); }
+    A.em(W * 0.52, H * 0.21, 1.25 * e, 0.3, () => { const L = [[2.4, -4.6, 1], [-1.8, -3.8], [-3.8, 0], [-1.6, 3.8], [2.8, 4.4, 1], [0.2, 2.4], [-0.8, -0.4], [0.2, -2.8]]; A.forma(L, K.luz(1), 0.22, K.c()); A.pts(L, -4, -5, 3, 5, 0.42, (x) => 0.55 * Math.max(0, (-0.6 - x) / 3), K.b(-0.3), 4); });
+    for (let i = 0; i < 6; i++) A.pena([[W * (0.28 + (i % 3) * 0.14), H * (0.19 + i * 0.028)], [W * (0.42 + (i % 3) * 0.14), H * (0.18 + i * 0.028)], [W * (0.6 + (i % 3) * 0.12), H * (0.2 + i * 0.028)]], 0.5 * e, K.b(0.35, 0.8));
+    for (const [P, l] of [[[[0, 0.62], [0.12, 0.38], [0.2, 0.46], [0.31, 0.28], [0.42, 0.5], [0.52, 0.4], [0.64, 0.56], [0.78, 0.36], [0.9, 0.5], [1, 0.42], [1, 1], [0, 1]], 0.25]]) { const Q = P.map(([x, y]) => [x * W, y * H]); A.reta(Q, K.b(l), 0.28, K.c()); const c = A.cam(Q.map((p) => [p[0], p[1], 1])); for (const i of [1, 3, 5, 7]) { const [x, y] = Q[i]; A.reta([[x, y], [x + 1.6 * e, y + 3 * e], [x + 0.4 * e, y + 2.4 * e], [x - 0.6 * e, y + 3.4 * e], [x - 1.7 * e, y + 2.6 * e]], K.luz(0.97)); A.hach(c, x + 0.4 * e, y + 0.4 * e, x + 4 * e, y + 8 * e, 5 * e, 0.6, 0.34, K.c(0, 0.7)); } }
+    for (const [n, y, h, t2, w] of [[20, 0.72, 0.2, K.a(0.42), 0], [17, 0.84, 0.27, K.a(0.12), 0], [13, 1.0, 0.36, K.a(-0.35), 1]]) { A.forma([[0, H * y - 1, 1], [W * 0.3, H * (y - 0.03)], [W * 0.7, H * y - 0.6], [W, H * (y - 0.03), 1], [W, H, 1], [0, H, 1]], t2); for (let i = 0; i < n; i++) A.pinheiro((i + 0.2 + r() * 0.6) / n * W, H * y + 0.4, H * h * (0.75 + r() * 0.4), t2, i + n); }
+    A.em(W * 0.48, H * 0.985, 1.1 * e, 0, () => { const c = K.c(0, 1); A.forma([[-3.4, 0, 1], [-3.2, -3.4], [-3.6, -5.2, 1], [-1, -5.6], [1.6, -5.8], [2.4, -8.2, 1], [2.9, -8.9], [4.9, -8.6, 1], [4.6, -7.8], [3.7, -7.2], [3.4, -4.8], [2.8, -3.6], [2.9, 0, 1], [2.2, 0, 1], [1.9, -3.2], [-1.8, -3.2], [-2.6, -2.4], [-2.7, 0, 1]], c); for (const s of [-1, 1]) { A.pena([[3, -8.6], [2.6 + s * 1.2, -10.6], [3 + s * 1.9, -13]], 0.42, c, 1); A.pena([[2.7 + s * 0.9, -10], [2.9 + s * 0.1, -11.8]], 0.3, c, 1); A.pena([[2.8 + s * 1.5, -11.4], [3 + s * 2.7, -12.4]], 0.3, c, 1); } A.losango(3.9, -8.3, 0.14, 0.14, K.luz(1)); });   // o cervo
+    for (const [x, y] of [[0.16, 0.14], [0.2, 0.11], [0.23, 0.16], [0.86, 0.22], [0.9, 0.19]]) { A.pena([[W * x - 1.3 * e, H * y - 0.6 * e], [W * x - 0.5 * e, H * y - 0.5 * e], [W * x, H * y]], 0.36, K.c(), 2); A.pena([[W * x, H * y], [W * x + 0.4 * e, H * y - 0.6 * e], [W * x + 1.4 * e, H * y - 0.8 * e]], 0.36, K.c(), 1); }
   } },
-  { k: 'mt_fc_cosmos', nome: 'Manga do cosmos', preco: 8000, fechada: true, desenho(g, W, H) {
-    for (const [x, y, r, c] of [[0.2, 0.3, 0.4, '#7A3AC8'], [0.7, 0.6, 0.5, '#2A8AC8'], [0.5, 0.2, 0.3, '#C83A8A']]) { const gr = g.createRadialGradient(W * x, H * y, 0, W * x, H * y, W * r); gr.addColorStop(0, TINTA_C(c, 0.6)); gr.addColorStop(1, TINTA_C(c, 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
-    TatM.pontilhado(g, 0, 0, W, H, 90, 'rgba(255,255,255,0.85)', 5); for (let i = 0; i < 8; i++) TatM.brilho(g, W * ((i * 0.37) % 1), H * ((i * 0.61) % 1), W * 0.012);
-    TatM.circ(g, W * 0.3, H * 0.62, H * 0.16, TatM.gradiente(g, W * 0.2, H * 0.5, W * 0.4, H * 0.8, TINTA_C('#E8741A', 0.9), TINTA_C('#8A2A1A', 0.9)), 0.3); g.beginPath(); g.ellipse(W * 0.3, H * 0.62, H * 0.26, H * 0.06, -0.3, 0, Math.PI * 2); TatDes.traco(g, 0.35, TINTA_C('#F5D44A', 1));
-    TatM.circ(g, W * 0.75, H * 0.3, H * 0.1, TINTA_C('#3A8AC8', 0.9), 0.25); TatM.circ(g, W * 0.6, H * 0.85, H * 0.06, TINTA_C('#E8E4D0', 0.9), 0.2);
-    g.beginPath(); g.moveTo(W * 0.05, H * 0.1); g.lineTo(W * 0.18, H * 0.04); g.lineTo(W * 0.24, H * 0.12); g.lineTo(W * 0.36, H * 0.08); TatDes.traco(g, 0.12, 'rgba(255,255,255,0.9)');   // a constelação
+  { k: 'mt_fc_cosmos', nome: 'Manga do cosmos', preco: 8000, fechada: true, cores: ['#4A2A8E', '#E0702E', '#121230'], desenho(g, W, H, K, A) {
+    const e = H / 30.5, r = sorteador(5), t = [[0, 0, 1], [W, 0, 1], [W, H, 1], [0, H, 1]]; A.forma(t, A.grad(0, 0, W, H, K.c(0), K.a(-0.35), K.c(0.05))); A.dentro(t, () => { for (let i = 0; i < 60; i++) { const k = r(), a = k * Math.PI * 5, m = (2 + k * 17) * e, x = W * 0.84 + Math.cos(a) * m * 1.25, y = H * 0.44 + Math.sin(a) * m * 0.6, q = a + Math.PI / 2, L = (3 + k * 5) * e; A.pena([[x - Math.cos(q) * L * 1.25, y - Math.sin(q) * L * 0.6], [x + Math.cos(a) * L * 0.16, y + Math.sin(a) * L * 0.08], [x + Math.cos(q) * L * 1.25, y + Math.sin(q) * L * 0.6]], (0.7 + r() * 1.3) * e, k < 0.3 ? K.b(0.45, 0.55) : r() < 0.55 ? K.a(0.35, 0.5) : K.b(0, 0.42)); } A.faisca(W * 0.84, H * 0.44, 3.6 * e, K.luz(0.95), 0.8); });   // a galáxia em espiral, de pinceladas
+    A.pts(A.cam(t), 0, 0, W, H, 0.7, () => 0.06, K.luz(1), 8); for (let i = 0; i < 13; i++) A.faisca(((i * 0.618) % 1) * W, ((i * 0.37) % 1) * H, (0.6 + (i % 3) * 0.35) * e, K.luz(1));
+    A.em(W * 0.5, H * 0.32, 1.2 * e, -0.36, () => { const P = [[-4.2, 0.4], [-3.2, -3], [0.2, -4.2], [3.4, -2.9], [4.2, 0.2], [3, 3.2], [-0.4, 4.2], [-3.2, 3]]; for (const [w, c] of [[0.9, K.luz(0.9)], [0.3, K.c()]]) A.pena([[-7.8, 0], [-4, -1.9], [4, -1.9], [7.8, 0]], w, c); A.forma(P, K.b(), 0.32, K.c()); A.dentro(P, () => { for (let i = 0; i < 7; i++) A.pena([[-4.6, -3.2 + i * 1.05], [0, -2.7 + i * 1.05], [4.6, -3.4 + i * 1.05]], 0.65, [K.b(0.5), K.b(-0.3), K.b(0.25)][i % 3], 3); }); A.hach(P, 4.4, 2.8, 0.8, 1.2, 11, 0.44, 0.28, K.c(0, 0.85)); for (const [w, c] of [[1.5, K.c()], [1, K.luz(0.95)], [0.26, K.b()]]) A.pena([[-8, 0], [-4.2, 2.5], [4.2, 2.5], [8, 0]], w, c); });
+    A.em(W * 0.17, H * 0.72, 1.05 * e, 0.6, () => { for (const [L, w, c] of [[8.6, 3.4, K.b(0)], [6, 2.2, K.b(0.4)], [3.6, 1.2, K.luz(1)]]) A.chama(0, 3.6, Math.PI, L, w, c, 0.18, K.c()); A.dois(0, () => A.forma([[1.6, 0.4, 1], [3.8, 2.6], [4, 5, 1], [1.4, 3.4, 1]], K.b(-0.1), 0.28, K.c())); const F = [[0, -8.4, 1], [2, -5], [2.4, -1], [1.7, 3.8, 1], [-1.7, 3.8, 1], [-2.4, -1], [-2, -5]]; A.forma(F, K.luz(0.98), 0.34, K.c()); A.dentro(F, () => { A.reta([[-3, -9], [3, -9], [3, -5], [-3, -5]], K.b()); }); A.hach(F, 2.6, -1, 0.8, -1, 13, 0.44, 0.22, K.c(0, 0.6)); A.losango(0, -2.4, 1.15, 1.3, K.a(0.3), 0.3, K.c()); A.losango(-0.3, -2.8, 0.3, 0.4, K.luz(1)); A.pena([[-2, 1.4], [0, 1.9], [2, 1.4]], 0.34, K.c()); });   // o foguete
+    A.em(W * 0.53, H * 0.78, 1.2 * e, 0.3, () => { const P = [[-2.6, 0.4], [-1.8, -2], [0.4, -2.6], [2.4, -1.4], [2.5, 1], [0.8, 2.6], [-1.6, 2.2]]; A.forma(P, K.a(0.45), 0.28, K.c()); for (const q of [[[-1.2, -0.8], [0, -1.4], [0.4, -0.4], [-0.6, 0.2]], [[0.6, 0.6], [1.6, 0.4], [1.3, 1.4]]]) A.forma(q, K.a(0, 0.8), 0.14, K.c()); A.hach(P, 2.6, 1.6, 0.4, 0.6, 6, 0.4, 0.24, K.c(0, 0.8)); }); const co = [[0.8, 0.66], [0.85, 0.78], [0.92, 0.72], [0.96, 0.84], [0.87, 0.92]]; co.forEach((q, i) => { const s = co[i + 1]; if (s) A.pena([[q[0] * W, q[1] * H], [s[0] * W, s[1] * H]], 0.18, K.luz(0.85), 3); A.faisca(q[0] * W, q[1] * H, e, K.luz(1), 0.8); });
   } },
-  { k: 'mt_fc_estadio', nome: 'Manga do estádio', preco: 8600, fechada: true, desenho(g, W, H) {
-    g.fillStyle = TINTA_C('#1A2A4A', 0.35); g.fillRect(0, 0, W, H * 0.5);
-    g.beginPath(); g.ellipse(W * 0.5, H * 0.62, W * 0.46, H * 0.22, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#8A9AA8', 0.6); g.fill(); TatDes.traco(g, 0.35);
-    g.beginPath(); g.ellipse(W * 0.5, H * 0.64, W * 0.34, H * 0.13, 0, 0, Math.PI * 2); g.fillStyle = TINTA_C('#2A8A4A', 0.85); g.fill(); TatDes.traco(g, 0.25);
-    g.beginPath(); g.moveTo(W * 0.5, H * 0.51); g.lineTo(W * 0.5, H * 0.77); TatDes.traco(g, 0.18, 'rgba(255,255,255,0.9)'); g.beginPath(); g.ellipse(W * 0.5, H * 0.64, W * 0.05, H * 0.03, 0, 0, Math.PI * 2); TatDes.traco(g, 0.18, 'rgba(255,255,255,0.9)');
-    for (const s of [-1, 1]) { const x = W * (0.5 + s * 0.45); g.beginPath(); g.rect(x - 0.4, H * 0.12, 0.8, H * 0.4); g.fillStyle = TINTA_A(0.8); g.fill(); for (let k = 0; k < 6; k++) TatM.circ(g, x - 1.2 + (k % 3) * 1.2, H * 0.1 + Math.floor(k / 3) * 1.2, 0.5, 'rgba(255,250,200,0.95)'); }
-    TatM.raios(g, W * 0.5, H * 0.22, H * 0.12, H * 0.2, 16, 0.15, TINTA_C('#F5D44A', 0.8));
-    g.save(); g.translate(W * 0.5, H * 0.22); TatM.circ(g, 0, 0, H * 0.1, 'rgba(255,255,255,0.95)', 0.3); TatDes.estrela(g, 0, 0, H * 0.045, H * 0.03, 5, -Math.PI / 2); g.fillStyle = TINTA_A(0.95); g.fill(); g.restore();
-    for (let i = 0; i < 4; i++) { const x = W * (0.1 + i * 0.27), y = H * 0.93; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - H * 0.16); TatDes.traco(g, 0.2); TatM.poly(g, [[x, y - H * 0.16], [x + W * 0.06, y - H * 0.13], [x, y - H * 0.1]], TINTA_C(['#E8402F', '#F5D44A', '#2A64B8', '#3FA36A'][i], 0.9), 0.12); }
+  { k: 'mt_fc_estadio', nome: 'Manga do estádio', preco: 8600, fechada: true, cores: ['#2A7A3E', '#DDA62A', '#141828'], desenho(g, W, H, K, A) {
+    const e = H / 30.5, r = sorteador(23), P = (v) => v.map(([x, y]) => [x * W, y * H]); A.reta(P([[0, 0], [1, 0], [1, 1], [0, 1]]), A.grad(0, 0, 0, H * 0.6, K.c(0.05, 0.95), K.c(0.4, 0.85))); for (const [x, a, b] of [[0.08, 0.3, 0.62], [0.92, 0.38, 0.7], [0.08, 0.08, 0.34], [0.92, 0.66, 0.92]]) A.reta(P([[x, 0.12], [a, 0.72], [b, 0.72]]), A.grad(x * W, H * 0.12, (a + b) / 2 * W, H * 0.72, K.luz(0.5), K.luz(0)));   // os fachos dos refletores
+    A.reta(P([[0, 0.4], [0.2, 0.36], [0.5, 0.35], [0.8, 0.36], [1, 0.4], [1, 0.7], [0, 0.7]]), K.c(0.28), 0.3, K.c()); for (let j = 0; j < 9; j++) for (let i = 0; i < W * 1.5; i++) { const x = i / 1.5 + (j % 2) * 0.33, y = H * (0.395 + j * 0.03) - Math.sin(x / W * Math.PI) * H * 0.03, q = r(); if (q < 0.82) A.losango(x, y, 0.24, 0.32, q < 0.24 ? K.b(r() * 0.4) : q < 0.46 ? K.luz(0.85) : q < 0.6 ? K.a(0.25) : K.c(0.05)); } A.reta(P([[0, 0.36], [0.2, 0.32], [0.5, 0.3], [0.8, 0.32], [1, 0.36], [1, 0.4], [0.8, 0.355], [0.5, 0.335], [0.2, 0.355], [0, 0.4]]), K.c(0.6), 0.28, K.c()); for (let i = 0; i <= 14; i++) A.pena([[W * i / 14, H * (0.36 - Math.sin(i / 14 * Math.PI) * 0.055)], [W * i / 14, H * 0.4]], 0.28, K.c(), 3);
+    A.reta(P([[0, 0.68], [1, 0.68], [1, 1], [0, 1]]), K.a(-0.1), 0.3, K.c()); for (let i = 0; i < 8; i++) if (i % 2) A.reta(P([[0.22 + i * 0.07, 0.68], [0.29 + i * 0.07, 0.68], [-0.4 + (i + 1) * 0.2, 1], [-0.4 + i * 0.2, 1]]), K.a(0.25)); for (const q of [[[0, 0.75], [1, 0.75]], [[0.5, 0.68], [0.5, 1]]]) A.pena(P(q), 0.26, K.luz(0.95), 3); A.reta(P([[0.36, 0.86], [0.42, 0.8], [0.58, 0.8], [0.64, 0.86], [0.58, 0.95], [0.42, 0.95]]), null, 0.28, K.luz(0.95));
+    for (const x of [0.08, 0.92]) { A.pena(P([[x, 0.4], [x, 0.14]]), 0.9 * e, K.c(), 3); A.reta(P([[x - 0.055, 0.03], [x + 0.055, 0.03], [x + 0.045, 0.16], [x - 0.045, 0.16]]), K.c(0.15), 0.26, K.c()); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { A.faisca(W * (x - 0.032 + i * 0.032), H * (0.055 + j * 0.04), 1.05 * e, K.b(0.55), 1); A.losango(W * (x - 0.032 + i * 0.032), H * (0.055 + j * 0.04), 0.42 * e, 0.42 * e, K.luz(1)); } }
+    A.taca(W * 0.5 - 6.4 * e, H * 0.3, 1.28 * e, K.b, K.c); A.estrela(W * 0.5, H * 0.43, 1.7 * e, 0.7 * e, 5, -Math.PI / 2, K.c()); A.bola(W * 0.27, H * 0.84, 3.7 * e, K.c, 0.3); A.bola(W * 0.74, H * 0.2, 2.4 * e, K.c, 0.9); for (let i = 0; i < 3; i++) A.pena([[W * 0.74 - (5 + i) * e, H * 0.2 + (5 + i * 1.2) * e], [W * 0.74 - (3.4 + i * 0.2) * e, H * 0.2 + (2.4 + i) * e], [W * 0.74 - (1.8 - i * 0.6) * e, H * 0.2 + (1.4 + i * 0.7) * e]], 0.5 * e, K.luz(0.85), 2); for (let i = -1; i <= 1; i++) A.estrela(W * 0.5 + i * 4 * e, H * (i ? 0.17 : 0.12), 1.6 * e, 0.66 * e, 5, -Math.PI / 2, K.b(0.1), 0.2, K.c());
+    for (let i = 0; i < 46; i++) { const x = r() * W, y = r() * H * 0.95; A.em(x, y, e, r() * 6, () => A.reta([[-0.4, -0.16], [0.4, -0.16], [0.3, 0.18], [-0.3, 0.18]], [K.b(0.2), K.luz(1), K.a(0.4)][i % 3])); }   // o papel picado
   } },
 ];
 for (const t of TAT_METRO) { t.metro = true; TATUAGENS.push(t); }
@@ -5060,32 +4961,51 @@ const TATUAGEM_POR_K = {}, ACESSORIO_POR_K = {}, METAL_POR_K = {};
 for (const t of TATUAGENS) TATUAGEM_POR_K[t.k] = t;
 for (const a of ACESSORIOS) ACESSORIO_POR_K[a.k] = a;
 for (const m of METAIS) METAL_POR_K[m.k] = m;
-// o desenho sozinho, num canvas a 8 px/cm (as faixas não têm: são desenhadas direto na volta do membro)
-const _desTat = {}, PX_CM_DES = 8;
-function desenhoTatuagem(k) {
-  const T = TATUAGEM_POR_K[k]; if (!T || T.faixa || T.fechada) return null;
-  if (_desTat[k]) return _desTat[k];
-  const cv = document.createElement('canvas'); cv.width = Math.ceil(T.w * PX_CM_DES); cv.height = Math.ceil(T.h * PX_CM_DES);
-  const g = cv.getContext('2d'); g.scale(PX_CM_DES, PX_CM_DES); T.desenho(g, T.w, T.h);
-  return (_desTat[k] = cv);
+// (8.1.4) as cores de uma tatuagem: as escolhidas pelo jogador (cor = ['#rrggbb', ...], ver aparencia.enfeites.cor) ou as do desenho; só vale a quantidade que ela tem
+function coresTat(k, cor) { const T = TATUAGEM_POR_K[k]; if (!T) return []; return T.cores.map((c, i) => (cor && /^#[0-9a-f]{6}$/i.test(cor[i] || '') ? cor[i] : c)); }
+// a conversão: o desenho sai quatro vezes maior e desce em duas reduções pela metade até px por cm (é isso que dá o traço fino virando pixel). mg = a folga em volta (cm)
+function tatConverter(T, W, H, px, cores, mg, leve) {
+  const w = Math.max(1, Math.round((W + mg * 2) * px)), h = Math.max(1, Math.round((H + mg * 2) * px)), novo = (l, a) => { const c = document.createElement('canvas'); c.width = l; c.height = a; return c; };
+  const F = leve ? 2 : 4; let cv = novo(w * F, h * F), g = cv.getContext('2d'); g.scale(px * F, px * F); g.translate(mg, mg); const K = tatTintas(cores); T.desenho(g, W, H, K, tatAgulha(g, K));
+  for (const f of leve ? [1] : [2, 1]) { const q = novo(w * f, h * f), z = q.getContext('2d'); z.imageSmoothingEnabled = true; z.drawImage(cv, 0, 0, w * f, h * f); cv.width = cv.height = 0; cv = q; }
+  return cv;
 }
-// a volta do membro (as 4 faces lado a lado; o "lado de fora" fica no 2º quarto). Braço: 256x128 (o antebraço, ~4,2 px/cm);
-//   perna: 256x96 (a coxa, ~3,3 px/cm; o alto fica embaixo do calção, então o desenho desce). Desenho maior que o espaço encolhe.
-const _voltaTat = {};
-function voltaTatuagem(k, perna) {
-  const id = k + (perna ? '|p' : '|b'); if (_voltaTat[id]) return _voltaTat[id];
-  const T = TATUAGEM_POR_K[k]; if (!T) return null;
-  const W = 256, H = perna ? 96 : 128, pc = perna ? 3.3 : 4.2, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-  if (T.faixa) {
-    g.save(); g.translate(0, perna ? 10 : 0); g.scale(pc, pc); T.desenho(g, W / pc, (H - (perna ? 10 : 0)) / pc); g.restore();
-  } else if (T.fechada) {                                               // (7.6.0) as fechadas: só os 3 quartos que se veem (o de dentro fica vazio)
-    const y0 = perna ? 10 : 0; g.save(); g.beginPath(); g.rect(0, y0, W * 0.75, H - y0); g.clip(); g.translate(0, y0); g.scale(pc, pc); T.desenho(g, W * 0.75 / pc, (H - y0) / pc); g.restore();
-  } else {
-    const D = desenhoTatuagem(k), maxW = 28, maxH = perna ? 19 : 29.5, e = Math.min(1, maxW / T.w, maxH / T.h);
-    const w = T.w * e * pc, h = T.h * e * pc, cy = perna ? 60 : 64;
-    g.imageSmoothingEnabled = true; g.drawImage(D, W * 0.375 - w / 2, cy - h / 2, w, h);
-  }
-  return (_voltaTat[id] = cv);
+// o cache dos desenhos convertidos: guarda os últimos (quem fica muito tempo trocando de cor no estúdio não enche a memória)
+const _tatArte = new Map(), TAT_CACHE_MAX = 90;
+function tatGuardada(id, fazer) { let c = _tatArte.get(id); if (c) { _tatArte.delete(id); _tatArte.set(id, c); return c; } c = fazer(); _tatArte.set(id, c); if (_tatArte.size > TAT_CACHE_MAX) _tatArte.delete(_tatArte.keys().next().value); return c; }
+// o desenho sozinho, num canvas a 8 px/cm (as faixas e as fechadas não têm: são desenhadas direto na volta do membro)
+const PX_CM_DES = 8;
+function desenhoTatuagem(k, cor) {
+  const T = TATUAGEM_POR_K[k]; if (!T || T.faixa || T.fechada) return null; const C = coresTat(k, cor);
+  return tatGuardada('d|' + k + '|' + C.join(), () => tatConverter(T, T.w, T.h, PX_CM_DES, C, 0.5));
+}
+// a volta do membro (as 4 faces lado a lado; o "lado de fora" fica no 2º quarto). (8.1.4) o dobro de antes. Braço: 512x256 (o antebraço, ~8,4 px/cm);
+//   perna: 512x192 (a coxa, ~6,6 px/cm; o alto fica embaixo do calção, então o desenho desce). Desenho maior que o espaço encolhe.
+//   leve = a dos figurantes e dos jogadores das partidas: metade do tamanho (o de antes), para não pesar no carregamento
+function voltaTatuagem(k, perna, cor, leve) {
+  const T = TATUAGEM_POR_K[k]; if (!T) return null; const C = coresTat(k, cor);
+  return tatGuardada((perna ? 'p|' : 'b|') + (leve ? 'l|' : '') + k + '|' + C.join(), () => {
+    const m = leve ? 1 : 2, W = 256 * m, H = (perna ? 96 : 128) * m, pc = (perna ? 3.3 : 4.2) * m, y0 = perna ? 10 * m : 0, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    if (T.faixa || T.fechada) { const L = T.faixa ? W : W * 0.75; g.drawImage(tatConverter(T, L / pc, (H - y0) / pc, pc, C, 0, leve), 0, y0); }   // (7.6.0) as fechadas: só os 3 quartos que se veem (o de dentro fica vazio)
+    else { const e = Math.min(1, 28 / T.w, (perna ? 19 : 29.5) / T.h), D = tatConverter(T, T.w, T.h, pc * e, C, 0.5, leve); g.drawImage(D, Math.round(W * 0.375 - D.width / 2), Math.round((perna ? 60 : 64) * m - D.height / 2)); }
+    return cv;
+  });
+}
+// (8.1.4, pedido do Herick) AS TINTAS DOS ESTÚDIOS (a Tati, esportiva.js, e o da cidade grande, estiloMetro.js, em qualquer país): as 18 cores e o seletor.
+//   A tatuagem de uma cor só mostra uma; a de duas, duas; a de três, a primária, a secundária e a terciária. Os textos ficam aqui para os dois usarem.
+const TINTAS_TAT = ['#141218', '#5C626C', '#F2EEE4', '#6A3E1E', '#7A1630', '#C0282E', '#E0702A', '#D9A42A', '#F0CE3A', '#6EB44A', '#2A7A3E', '#1C8A86', '#4AA0DA', '#24509C', '#5E35A0', '#A87AD8', '#E0709E', '#C02A7A'];
+const TX_TINTA = { cores: 'CORES', c0: 'PRIMÁRIA', c1: 'SECUNDÁRIA', c2: 'TERCIÁRIA', cor: 'COR', orig: 'ORIGINAIS', retocar: 'RETOCAR' };
+const coresIguais = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+// o seletor: E = { k (a tatuagem), cores (as de agora), qual (a tinta aberta: 0, 1 ou 2) }; mudou(cores, qual) recebe a escolha. Devolve o elemento
+function seletorTintas(E, mudou) {
+  const Tt = TATUAGEM_POR_K[E.k], C = coresTat(E.k, E.cores), q = Math.min(E.qual | 0, C.length - 1), el = (tag, css) => { const e = document.createElement(tag); e.style.cssText = css; return e; };
+  const raiz = el('div', 'display:flex;flex-direction:column;gap:4px;width:100%;box-sizing:border-box;'); raiz.className = 'tatTintas';
+  const topo = el('div', 'display:flex;gap:4px;'), B = 'min-width:0;min-height:40px;padding:3px 1px;display:flex;align-items:center;justify-content:center;gap:3px;letter-spacing:-0.03em;font:700 10px/1.15 var(--font-display,monospace);cursor:pointer;box-sizing:border-box;';
+  C.forEach((c, i) => { const b = el('button', B + 'flex:1 1 0;background:#101a26;color:#f4f4ec;border:2px solid ' + (i === q ? '#f2c230' : '#3c5a7c') + ';'); b.type = 'button'; const s = el('i', 'flex:none;width:14px;height:14px;border:1px solid #f4f4ec;box-sizing:border-box;background:' + c + ';'), t = el('span', 'min-width:0;white-space:nowrap;'); t.textContent = T(C.length === 1 ? TX_TINTA.cor : TX_TINTA['c' + i]); b.style.fontSize = '10px'; b.append(s, t); b.onclick = (e) => { e.stopPropagation(); mudou(C.slice(), i); }; topo.appendChild(b); });
+  if (!coresIguais(C, Tt.cores)) { const b = el('button', B + 'flex:0 1 auto;background:#22364c;color:#f4f4ec;border:2px solid #3c5a7c;'); b.type = 'button'; b.style.fontSize = '10px'; b.textContent = T(TX_TINTA.orig); b.onclick = (e) => { e.stopPropagation(); mudou(Tt.cores.slice(), q); }; topo.appendChild(b); }
+  const pal = el('div', 'display:grid;grid-template-columns:repeat(9,1fr);gap:3px;');
+  for (const h of TINTAS_TAT) { const b = el('button', 'min-width:0;min-height:0;height:36px;padding:0;cursor:pointer;box-sizing:border-box;background:' + h + ';border:' + (coresIguais(h, C[q]) ? '3px solid #f2c230' : '2px solid #0b1430') + ';'); b.type = 'button'; b.dataset.cor = h; b.onclick = (e) => { e.stopPropagation(); const n = C.slice(); n[q] = h; mudou(n, q); }; pal.appendChild(b); }
+  raiz.append(topo, pal); return raiz;
 }
 // NPCs: alguns com brinco, colar ou tatuagem (sorteio à parte, pela semente: o resto da aparência não muda)
 function enfeitesNPC(semente, fem) {
@@ -5094,7 +5014,7 @@ function enfeitesNPC(semente, fem) {
   if (r() < (fem ? 0.5 : 0.12)) E.b = [pk(tipo('brinco')).k, metal()];
   if (r() < (fem ? 0.22 : 0.18)) E.c = [pk(tipo('colar')).k, metal()];
   if (r() < 0.04) E.l = [pk(tipo('luva')).k, metal()];
-  if (r() < 0.28) { const L = TATUAGENS.filter((t) => t.k !== 'caveira_serpentes' && !t.metro); E.t = {}; const n = r() < 0.25 ? 2 : 1; for (let i = 0; i < n; i++) E.t[pk(LUGARES_TATUAGEM).k] = pk(L).k; }
+  if (r() < 0.28) { const L = TATUAGENS.filter((t) => t.k !== 'caveira_serpentes' && !t.metro); E.t = {}; E.leve = 1; const n = r() < 0.25 ? 2 : 1; for (let i = 0; i < n; i++) E.t[pk(LUGARES_TATUAGEM).k] = pk(L).k; }
   if (r() < 0.12) { const A = pk(tipo('oculos')); E.o = [A.k, A.metal]; }   // (8.0.32) óculos e relógio (as peças da Brilho Raro; sorteados por último: o resto do visual dos NPCs não muda)
   if (r() < 0.16) { const A = pk(tipo('relogio')); E.r = [A.k, A.metal]; }
   return E.b || E.c || E.l || E.t || E.o || E.r ? E : null;
@@ -5158,7 +5078,7 @@ function peliculaTatuagem(cv, caixa, s, v0, v1, pai, iCor, pele, tinta) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
   const tex = new THREE.CanvasTexture(cv); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;   // de perto, pixelado; de longe, sem cintilar
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, alphaTest: 0.02, color: tinta, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));   // sempre na frente da pele (não pisca)
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, alphaTest: 0.02, color: tinta, emissive: 0x303030, emissiveMap: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));   // sempre na frente da pele (não pisca)
   const pr = ((pele >> 16) & 255) / 255, pg = ((pele >> 8) & 255) / 255, pb = (pele & 255) / 255;
   mesh.onBeforeRender = function () {                                                    // pele à mostra? (barato: 3 números da malha do membro)
     const at = pai.geometry && pai.geometry.attributes.color, a = at && at.array, j = iCor * 3;
@@ -5175,21 +5095,21 @@ function peliculaTatuagem(cv, caixa, s, v0, v1, pai, iCor, pele, tinta) {
 //   menores ficam localizados no lado esquerdo do peito (o do coração). O atlas de quem tem uma é feito 4 vezes maior (atlasJogador).
 const LUGARES_TRONCO = [{ k: 'tp', nome: 'Peito' }, { k: 'tc', nome: 'Costas' }];
 function pintarTatTronco(g, ox, o) {
-  const t = o.enfeites && o.enfeites.t, k = t && (ox === 16 ? t.tp : t.tc), T = k && TATUAGEM_POR_K[k]; if (!T) return;
+  const t = o.enfeites && o.enfeites.t, k = t && (ox === 16 ? t.tp : t.tc), T = k && TATUAGEM_POR_K[k]; if (!T) return; const cor = (o.enfeites.cor || {})[ox === 16 ? 'tp' : 'tc'];   // (8.1.4) as cores escolhidas
   const grande = !!(T.faixa || T.fechada) || T.w >= 14 || T.h >= 16;
   const costas = ox !== 16, A = costas ? [2, 2, 28, 20] : grande ? [3, 3, 26, 15] : o.top ? [10, 0.5, 12, 7] : [18, 4, 9, 9];   // (ela: o desenho pequeno vai no colo, acima do top)   // a área, nas unidades do atlas (o tronco tem 32 × 32; da linha 22 para baixo fica o cós do calção)
   g.save(); g.beginPath(); g.rect(ox + A[0], A[1], A[2], A[3]); g.clip(); g.globalAlpha = 0.9; g.imageSmoothingEnabled = true;
   try {
-    if (T.faixa || T.fechada) { const e = A[3] / 26; g.translate(ox + A[0], A[1]); g.scale(e, e); T.desenho(g, A[2] / e, A[3] / e); }   // as faixas e as fechadas enchem a área toda
-    else { const D = desenhoTatuagem(k), cabe = Math.min(A[2] / T.w, A[3] / T.h), e = costas ? Math.min(Math.max(A[2] / T.w, A[3] / T.h), cabe * 1.5) : cabe, w = T.w * e, h = T.h * e; if (D) g.drawImage(D, ox + A[0] + (A[2] - w) / 2, A[1] + (A[3] - h) / 2, w, h); }   // nas costas o desenho cresce até cobrir (no máximo 1,5 vez além de caber inteiro; a sobra é cortada)
+    if (T.faixa || T.fechada) { const e = A[3] / 26, C = coresTat(k, cor); g.drawImage(tatGuardada('t|' + A[2] + '|' + A[3] + '|' + k + '|' + C.join(), () => tatConverter(T, A[2] / e, 26, 8 * e, C, 0)), ox + A[0], A[1], A[2], A[3]); }   // as faixas e as fechadas enchem a área toda
+    else { const D = desenhoTatuagem(k, cor), cabe = Math.min(A[2] / T.w, A[3] / T.h), e = costas ? Math.min(Math.max(A[2] / T.w, A[3] / T.h), cabe * 1.5) : cabe, w = (T.w + 1) * e, h = (T.h + 1) * e; if (D) g.drawImage(D, ox + A[0] + (A[2] - w) / 2, A[1] + (A[3] - h) / 2, w, h); }   // nas costas o desenho cresce até cobrir (no máximo 1,5 vez além de caber inteiro; a sobra é cortada)
   } catch (e) { /* sem o desenho */ }
   g.restore();
 }
-function tatuarAtleta(at, t, pele) {
-  const tinta = misturarCor(0xffffff, pele, 0.25);                       // a cor da tinta fica um pouco por baixo da pele
+function tatuarAtleta(at, t, pele, cor, leve) {
+  const tinta = misturarCor(0xffffff, pele, 0.12);   // (8.1.4) era 0,25: na pele escura as cores escolhidas quase não apareciam (a cor da tinta fica um pouco por baixo da pele)
   for (const L of LUGARES_TATUAGEM) {
     const k = t[L.k]; if (!k || !TATUAGEM_POR_K[k]) continue;
-    const s = L.k[1] === 'd' ? 1 : -1, perna = L.k[0] === 'p', cv = voltaTatuagem(k, perna); if (!cv) continue;
+    const s = L.k[1] === 'd' ? 1 : -1, perna = L.k[0] === 'p', cv = voltaTatuagem(k, perna, cor && cor[L.k], leve); if (!cv) continue;
     if (perna) {
       const p = s > 0 ? at.pernaD : at.pernaE;
       for (const malha of [p.inteira, p.coxa]) if (malha) malha.add(peliculaTatuagem(cv, [0, -0.14, 0, 0.2, 0.28, 0.2], s, 0, 1, malha, 0, pele, tinta));
@@ -5681,7 +5601,8 @@ function atlasJogador(o) {
   const hd = o.modelo && !o.traje ? 2 : 1;          // camisa com desenho: o atlas em dobro (ver pintarCamisaModelo)
   const tt = !o.traje && o.enfeites && o.enfeites.t && (o.enfeites.t.tp || o.enfeites.t.tc) ? o.enfeites.t : null;   // (8.0.48) tatuagem no peito ou nas costas
   const peleTronco = !!tt && (!!o.semCamisa || (hd === 1 && String(o.camisa).toLowerCase() === String(o.pele).toLowerCase()));   // o tronco está à mostra? (sem camisa; ou de cueca e no banho, quando a "camisa" é a própria pele)
-  const sc = (o.patro && !o.traje && !o.semCamisa) || peleTronco ? 4 : hd;   // (8.0.46) com o adesivo do patrocínio: 4 vezes (só o jogador dele; 512 × 128). (8.0.48) e com a tatuagem do tronco à mostra
+  const sc = peleTronco ? 8 : o.patro && !o.traje && !o.semCamisa ? 4 : hd;   // (8.1.4) o tronco tatuado: 8 vezes (o desenho fino)
+    // (8.0.46) com o adesivo do patrocínio: 4 vezes (só o jogador dele; 512 × 128). (8.0.48) e com a tatuagem do tronco à mostra
   const t = drawTexture(ATLAS_W * sc, ATLAS_H * sc, (g) => {
     if (sc > 1) { g.imageSmoothingEnabled = false; g.scale(sc, sc); }
     g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, ATLAS_W, ATLAS_H);
@@ -6002,7 +5923,7 @@ function makeAthlete(o) {
   // (6.6.15) o topo da cabeça COM o cabelo (no espaço do corpo): o jornal da chuva fica em cima dele; cabelo muito alto = só a mão
   let topoCabeca = 1.36 + 0.52 * kc; for (const p of pecasCabeca) topoCabeca = Math.max(topoCabeca, p[5] + p[1] / 2);
   const atleta = { raiz, corpo, pernaE, pernaD, bracoE, bracoD, etiqueta, troncoInteiro, troncoSemCabeca, cabeca, sombra, topoCabeca, cabelo: topoCabeca - (1.36 + 0.52 * kc), opts: o };   // (7.6.6) opts: tirar a camisa refaz o desenho
-  if (enf && enf.t) tatuarAtleta(atleta, enf.t, pele);
+  if (enf && enf.t) tatuarAtleta(atleta, enf.t, pele, enf.cor, !!enf.leve);
   if (o.escala) raiz.scale.setScalar(o.escala);
   raiz.updateMatrixWorld = atualizaSeVisivel;   // (8.0.39) boneco escondido (longe, guardado) não recalcula as ~30 peças a cada quadro
   raiz.userData.atleta = atleta; ATLETAS.add(atleta);
@@ -6884,7 +6805,9 @@ function bolaDoJoao(on) {
   if (on === BOLA_JOAO_ON) return;
   if (on && !BOLA_JOAO_MAT) {
     BOLA_JOAO_GEO = new THREE.SphereGeometry(CONFIG.BALL_R, 12, 8);
-    BOLA_JOAO_MAT = new THREE.MeshLambertMaterial({ map: drawTexture(64, 32, (g, w, h) => {
+    const BM = window.BolasMetro;                                         // (8.1.4) desenhada para a esfera, como as outras
+    if (BM) BOLA_JOAO_GEO = new THREE.SphereGeometry(CONFIG.BALL_R, 28, 18);
+    BOLA_JOAO_MAT = new THREE.MeshLambertMaterial({ map: BM ? BM.textura('Bola do João') : drawTexture(64, 32, (g, w, h) => {
       g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#1d3f8f';
       for (let i = 0; i < 6; i++) { const x = 5 + i * 11; g.fillRect(x, 6, 6, 6); g.fillRect(x + 5, 20, 6, 6); }
@@ -21183,7 +21106,7 @@ function visualDaIA(j, isGK) {
   const premium = CHUTEIRAS.map((c, i) => i).filter((i) => CHUTEIRAS[i].loja);
   if (premium.length && r() < VISUAL_IA.CHUTEIRA) V.chuteira = pk(premium);
   const E = {}, tipo = (t) => ACESSORIOS.filter((a) => a.tipo === t && !a.metro), metal = () => pk(METAIS).k, TATS = TATUAGENS.filter((t) => !t.metro);   // (8.0.32) os jogadores das partidas: só as peças de antes (o visual sorteado de cada um não muda)
-  if (r() < VISUAL_IA.TATUAGEM) { E.t = {}; const n = r() < VISUAL_IA.DUAS_TAT ? 2 : 1; for (let i = 0; i < n; i++) E.t[pk(LUGARES_TATUAGEM).k] = pk(TATS).k; }
+  if (r() < VISUAL_IA.TATUAGEM) { E.t = {}; E.leve = 1; const n = r() < VISUAL_IA.DUAS_TAT ? 2 : 1; for (let i = 0; i < n; i++) E.t[pk(LUGARES_TATUAGEM).k] = pk(TATS).k; }
   if (r() < VISUAL_IA.JOIA) {                       // 1 em 5: brinco, colar ou os dois
     const q = r();
     if (q < 0.7 || fem) E.b = [pk(tipo('brinco')).k, metal()];
@@ -23403,6 +23326,9 @@ const Idioma = {
   for (const k of Object.keys(NOVAS)) if (!(k in I18N)) I18N[k] = NOVAS[k];
 })();
 // (7.6.4) a cobrança de lateral/escanteio
+// (8.1.4) o seletor de tintas dos estúdios de tatuagem (seletorTintas)
+Object.assign(I18N, { 'CORES': ['COLORS', 'COLORES', 'COLORI', 'COULEURS'], 'PRIMÁRIA': ['PRIMARY', 'PRIMARIO', 'PRIMARIO', 'PRIMAIRE'], 'SECUNDÁRIA': ['SECONDARY', 'SECUNDARIO', 'SECONDARIO', 'SECONDAIRE'], 'TERCIÁRIA': ['TERTIARY', 'TERCIARIO', 'TERZIARIO', 'TERTIAIRE'],
+  'COR': ['COLOR', 'COLOR', 'COLORE', 'COULEUR'], 'ORIGINAIS': ['ORIGINAL', 'ORIGINALES', 'ORIGINALI', 'D’ORIGINE'], 'RETOCAR': ['TOUCH UP', 'RETOCAR', 'RITOCCA', 'RETOUCHER'] });
 Object.assign(I18N, {
   'LATERAL AÉREO': ['AERIAL THROW-IN', 'SAQUE DE BANDA AÉREO', 'RIMESSA ALTA', 'TOUCHE AÉRIENNE'],
   'COBRAR': ['TAKE IT', 'SACAR', 'BATTI', 'TIRER'],
@@ -24972,7 +24898,29 @@ const Fases = (() => {
     }
     return false;
   }
-  return { registrar, carregar, executar, versaoOk, script, get registradas() { return Object.keys(reg); } };
+  // (8.1.4) JOGAR SEM INTERNET: os arquivos só chegavam quando o lugar ou a cena era usado pela primeira vez; caindo a internet antes disso, a
+  //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
+  //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
+  //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
+  const TODOS = ('academia academiaMetro apresentacao autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+    + 'casaVida casas cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke '
+    + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro '
+    + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
+    + 'lazerMetro lesaoMetro libertadores livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pesca pescamar pizzaria redesSociais '
+    + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
+    + 'transferencias treino treinoCT treinoCampo uniformes valdemar varzea vidaB vizinho').split(' ');
+  async function guardarTudo() {
+    if (!CacheArq.ativo || guardarTudo.on || (navigator.connection && navigator.connection.saveData)) return 0; guardarTudo.on = true; let n = 0;
+    for (const id of TODOS) {
+      if (reg[id] || await CacheArq.ler(id + '.js') != null) continue;
+      for (let k = 0; k < 40 && (document.hidden || navigator.onLine === false); k++) await new Promise((r) => setTimeout(r, 15000));   // sem internet ou fora da tela: espera (até 10 min)
+      try { const r = await fetch(RAW + id + '.js' + marca(), { cache: 'no-store' }); if (r.ok) { const cod = await r.text(); if (cod.length > 200) { await CacheArq.gravar(id + '.js', cod); n++; } } } catch (e) { /* fica para a próxima vez */ }
+      await new Promise((r) => setTimeout(r, 1200));
+    }
+    guardarTudo.on = false; return n;
+  }
+  setTimeout(() => { guardarTudo().catch(() => {}); }, 45000);
+  return { registrar, carregar, executar, versaoOk, script, guardarTudo, TODOS, get registradas() { return Object.keys(reg); } };
 })();
 
 // =====================================================================
@@ -26635,7 +26583,7 @@ function ajustarCortePersonagem() {
 }
 Fases.carregar('estadiosA').catch((e) => console.warn('[Estádio A] estadiosA.js não veio:', e));   // os estádios do Brasileirão A (antes da 1ª partida de lá)
 Fases.carregar('uniformes').catch((e) => console.warn('[Uniformes] uniformes.js não veio:', e));   // o desenho das camisas dos times do Brasileirão A e B
-const Cosmeticos = { pronto: Fases.carregar('cosmeticos').then(() => { ajustarCortePersonagem(); }, (e) => console.warn('[Cosméticos] cosmeticos.js não veio:', e)) };
+const Cosmeticos = { pronto: Fases.carregar('cosmeticos').then(() => { ajustarCortePersonagem(); return Fases.carregar('bolasMetro').then(() => { FutebolCosmeticos.reaplicarBola(); }, (e) => console.warn('[Cosméticos] bolasMetro.js não veio (as bolas ficam nas de triângulos):', e)); /* (8.1.4) */ }, (e) => console.warn('[Cosméticos] cosmeticos.js não veio:', e)) };
 
 montarTelaDeConfig();
 montarTelaDeTatica();

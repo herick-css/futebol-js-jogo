@@ -1448,7 +1448,7 @@
       const z = BIKE_PARADA.z - 0.55, x0 = BIKE_PARADA.x - 5.4, x1 = BIKE_PARADA.x - 0.3;
       J.x = x0; J.z = z; J.y = api.altura(x0, z); J.yaw = J.yawAlvo = 0; J.rota = null; J.andando = false; J.correndo = false; J.ySnap = true;
       B.estado = 'parada'; B.tomba = 0; M.empurra = { ux: J.x }; tickEmpurra();
-      s.camCena = { px: (x0 + x1) / 2 - 1.4, py: 3.0, pz: z - 6.2, tx: (x0 + x1) / 2 + 0.3, ty: 2.0, tz: z + 0.4 };   // mira acima dele: o celular (no alto da tela) não o cobre s.cam.snap = true;
+      s.camCena = { px: (x0 + x1) / 2 - 1.4, py: 3.0, pz: z - 6.2, tx: (x0 + x1) / 2 + 0.3, ty: 2.0, tz: z + 0.4 }; s.cam.snap = true;   // mira acima dele: o celular (no alto da tela) não o cobre   (8.1.4: este comando estava dentro do comentário)
       await api.esperar(150); await api.preto(false, 700);
       await Promise.race([api.andar(J, [[x1, z]], 1.35), api.esperar(6000)]);
       J.rota = null; J.andando = false; M.empurra = null; guardarBike();

@@ -302,7 +302,7 @@
             CAM.frente(); leg(t(TX.chamado, nomeEu)); await api.esperar(2600);
             const yJ = Math.atan2(-sd[1], sd[0]);                              // um de frente para o outro (o jogador olha para +sd)
             dePe(J, fr.x - sd[0] * 0.22, fr.z - sd[1] * 0.22, yJ, POSE.abraco); dePe(PA, fr.x + sd[0] * 0.22, fr.z + sd[1] * 0.22, yJ + Math.PI, POSE.abraco);
-            cam(ponto(fr, Math.min(dTv - 0.8, 2.4), 0.5, 1.6), { x: fr.x, y: 1.3, z: fr.z });   // (de frente para os dois, um pouco de lado: os dois rostos de perfil) leg(t(lin[1])); await api.esperar(3600);
+            cam(ponto(fr, Math.min(dTv - 0.8, 2.4), 0.5, 1.6), { x: fr.x, y: 1.3, z: fr.z }); leg(t(lin[1])); await api.esperar(3600);   // (de frente para os dois, um pouco de lado: os dois rostos de perfil)   (8.1.4: este comando estava dentro do comentário)
           } else {
             dePe(J, fr.x, fr.z, yaw, POSE.pula()); CAM.frente(); leg(t(TX.chamado, nomeEu)); await api.esperar(2600);
             J.poseFn = POSE.soco; leg(t(TXC.sozSim)); await api.esperar(3000);

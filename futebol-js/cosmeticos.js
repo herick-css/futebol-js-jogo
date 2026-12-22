@@ -20,6 +20,9 @@
  *   Bola:                     FutebolCosmeticos.usarBola('Nome da bola')                    (sem nome = a bola original)
  *                             (8.0.49) as bolas de textura da cidade grande (bolasMetro.js) passam primeiro por BolasMetro.usar(nome)
  *
+ *                             (8.1.4) as bolas daqui (e a original) também têm textura de esfera no bolasMetro.js; o desenho por triângulos
+ *                             (tri) só aparece se aquele arquivo não carregar
+ *
  *   Carregar (uma vez, antes de abrir o criador ou começar a partida):
  *     Fases.carregar('cosmeticos')            ou  <script src="cosmeticos.js"></script> depois do jogo.js
  */
@@ -462,6 +465,7 @@
     };
     const vestir = (A) => { if (geo.attributes.position === A.position) return; for (const k of ['position', 'normal', 'color']) if (A[k]) geo.setAttribute(k, A[k]); geo.computeBoundingSphere(); };
     res.usarBola = (nome) => {
+      J.__bolaAtual = nome || null;                                      // (8.1.4) o bolasMetro.js pode chegar depois: aí a bola de agora é vestida de novo (reaplicarBola)
       if (!geo || !J.__bolaBaixa) return false;
       try { const BM = (typeof window !== 'undefined' ? window : globalThis).BolasMetro; if (BM && BM.usar(nome)) return true; } catch (e) { console.warn('Cosméticos: bola da cidade grande:', e); }   // (8.0.49) as bolas de textura da Sagitário's (bolasMetro.js); para qualquer outra, o usar() desfaz a textura e devolve false
       const b = nome && J.__bolas[nome];
@@ -500,7 +504,7 @@
     indices: { cabelos: res.cabelos, barbas: res.barbas, chuteiras: res.chuteiras },
     roupas: res.roupas,          // { nome: uniforme } no formato do TIMES (camisa, listra, gola, calcao, meia, sola, goleiro)
     bolas: res.bolas,
-    usarBola: res.usarBola,
+    usarBola: res.usarBola, reaplicarBola: () => res.usarBola(J.__bolaAtual || null),
     // veste um time com uma roupa: vestirTime('azulao', 'Meu uniforme') · reserva = true troca o uniforme2
     vestirTime(time, nome, reserva) {
       const U = res.roupas[nome], t = typeof TIMES !== 'undefined' && TIMES[time];

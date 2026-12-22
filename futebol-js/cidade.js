@@ -2067,7 +2067,8 @@
         },
         obst: [[-1.75, 0.42, 0.25, 0.35], [1.75, 0.42, 0.25, 0.35]] });
       if (mLoja && typeof BALL_GEO !== 'undefined') {                                    // a bola gigante (a mesma malha da bola do jogo)
-        const bola = new THREE.Mesh(guardar(BALL_GEO.clone()), BALL_MAT); bola.scale.setScalar(7); bola.position.set(0, 6.8 + 0.22 * 7, 0); mLoja.add(bola); S.bolaLoja = bola;
+        const BM = window.BolasMetro, lisa = BM && BM.malha(BM.PADRAO, CONFIG.BALL_R); if (lisa) { guardar(lisa.geometry); guardar(lisa.material); guardar(lisa.material.map); }   // (8.1.4) com a textura de esfera (material próprio: não muda junto com a bola da partida)
+        const bola = lisa || new THREE.Mesh(guardar(BALL_GEO.clone()), guardar(BALL_MAT.clone())); bola.scale.setScalar(7); bola.position.set(0, 6.8 + 0.22 * 7, 0); mLoja.add(bola); S.bolaLoja = bola;
       }
     }
     edificio({ r: R(55, 432, 88, 58), frente: -1, h: 3.6, andares: 1, cor: '#d9c27a', barrado: '#8a6b3a', platibanda: '#c9ae62',
@@ -2191,7 +2192,7 @@
 
     // --- postes da avenida (dos dois lados) e ponto de ônibus
     { const G = new Geo(), LG = new Geo();
-      for (let x0 = -112; x0 <= 112; x0 += 24) for (const [z, s] of [[AV.z0 - 0.4, 1], [AV.z1 + 0.4, -1]]) {   // (6.6.5) os postes na beira do meio-fio if ((x0 > -63 && x0 < -54) || (x0 > 52 && x0 < 62)) continue;
+      for (let x0 = -112; x0 <= 112; x0 += 24) for (const [z, s] of [[AV.z0 - 0.4, 1], [AV.z1 + 0.4, -1]]) { if ((x0 > -63 && x0 < -54) || (x0 > 52 && x0 < 62)) continue;   // (6.6.5) os postes na beira do meio-fio   (8.1.4: este comando estava dentro do comentário)
         const x = x0 === -40 && z < 0 ? -31 : x0;                                    // o poste que atravessava o cinema foi para depois dele
         G.box(0.18, 7, 0.18, '#7d8288', x, 0.12, z); G.box(0.12, 0.12, 1.6, '#7d8288', x, 6.95, z + s * 0.75); LG.box(0.35, 0.18, 0.6, '#f4efc8', x, 6.8, z + s * 1.5);
         S.lampadas.push({ x, y: 6.75, z: z + s * 1.5, px: x, pz: z + s * 1.2, r: 6.6 });
@@ -2733,10 +2734,10 @@
   }
 
   // ------------------------------------------------------------------ a BOLA da quadra de futsal (física simples) e o gol com comemoração
-  const texBolinha = () => texCanvas(32, 16, (g, w, h) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#1c1c1f'; for (const [x, y] of [[4, 4], [14, 3], [24, 5], [9, 11], [20, 11], [29, 11]]) g.fillRect(x, y, 4, 4); }, false);
+  const texBolinha = () => (window.BolasMetro ? texCanvas(256, 128, (g) => { g.drawImage(window.BolasMetro.pintar('classica', 256, 128), 0, 0); }, false) : texCanvas(32, 16, (g, w, h) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#1c1c1f'; for (const [x, y] of [[4, 4], [14, 3], [24, 5], [9, 11], [20, 11], [29, 11]]) g.fillRect(x, y, 4, 4); }, false));   // (8.1.4) a bola da rua e da quadra: os gomos de verdade, desenhados para a esfera (bolasMetro.js)
   function criarBolaQuadra() {
     const Q = S.quadra, R0 = 0.15;
-    const mesh = new THREE.Mesh(guardar(new THREE.SphereGeometry(R0, 12, 8)), guardar(new THREE.MeshLambertMaterial({ map: guardar(texBolinha()) })));
+    const mesh = new THREE.Mesh(guardar(new THREE.SphereGeometry(R0, 18, 12)), guardar(new THREE.MeshLambertMaterial({ map: guardar(texBolinha()) })));
     const sombra = sombraAtor(0.17); S.grupo.add(mesh);
     S.bola = { mesh, sombra, R: R0, x: Q.cx, z: Q.cz, vx: 0, vz: 0, jx: null, jz: null, noGol: 0, eixo: new THREE.Vector3(), q: new THREE.Quaternion() };
     // as redes dos gols da quadra viram parede para o jogador (não dá para entrar no gol andando)
@@ -5427,7 +5428,7 @@
   function criarPortaAnim(id, x, zf, s, D) {
     if (D.tipo === 'vao') return null;
     const g = new THREE.Group(); g.position.set(x, 0, zf); g.rotation.y = s > 0 ? 0 : Math.PI; S.grupoCidade.add(g);   // local: +z = para a rua
-    const Gv = new Geo(); Gv.box(D.w, D.h, 0.02, '#120e0b', 0, 0, 0.116);   // (6.6.19) mais para fora: cobre os enfeites pintados das portas de vidro (até 0,106) Gv.box(D.w - 0.1, 0.05, 0.12, '#2a2018', 0, 0, 0.0);   // o vão escuro (cobre a porta pintada) + soleira
+    const Gv = new Geo(); Gv.box(D.w, D.h, 0.02, '#120e0b', 0, 0, 0.116); Gv.box(D.w - 0.1, 0.05, 0.12, '#2a2018', 0, 0, 0.0);   // (6.6.19) mais para fora: cobre os enfeites pintados das portas de vidro (até 0,106); o vão escuro (cobre a porta pintada) + soleira   (8.1.4: este comando estava dentro do comentário)
     const vao = Gv.malha(MAT); vao.visible = false; g.add(vao);
     const P = { id, x, zf, s, w: D.w, h: D.h, tipo: D.tipo, g, vao, k: 0, alvo: 0, segura: 0, folhas: [], prim: true }, z = 0.12;
     if (D.tipo === 'gira') { const piv = new THREE.Group(); piv.position.set(-D.w / 2 + 0.02, 0.02, z); const f = folhaPorta(D.w - 0.05, D.h - 0.04, D.cor, false, 1); f.position.x = (D.w - 0.05) / 2; piv.add(f); g.add(piv); P.folhas.push({ piv, lado: 1 }); }

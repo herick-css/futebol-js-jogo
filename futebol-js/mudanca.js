@@ -312,7 +312,7 @@
       C.legenda(T(TX.decola)); await api.preto(false, 300); await api.esperar(o.curta ? 3400 : 4400); await api.preto(true, 300);
       // 3) a janela: sentados, as nuvens passando lá fora
       fase = 2; av.visible = false; plano(2); sentarCabine();
-      api.camCena({ px: OFF + CX + 1.4, py: HY + 1.86, pz: CZ + 0.8, tx: OFF + CX - 5.5, ty: HY + 0.95, tz: CZ + 0.4 });   // (8.0.54) a câmera sobe para perto do teto e olha o corredor inteiro: as cabeças das fileiras aparecem por cima dos encostos, não só a primeira   // (8.0.31: um passo para trás: a cabine cheia, o corredor e a comissária) C.fundoCena('#8ec2ee');   // (os dois sentados de frente, a janela atrás)
+      api.camCena({ px: OFF + CX + 1.4, py: HY + 1.86, pz: CZ + 0.8, tx: OFF + CX - 5.5, ty: HY + 0.95, tz: CZ + 0.4 }); C.fundoCena('#8ec2ee');   // (8.0.54) a câmera sobe para perto do teto e olha o corredor inteiro: as cabeças das fileiras aparecem por cima dos encostos, não só a primeira; (8.0.31: um passo para trás: a cabine cheia, o corredor e a comissária); (os dois sentados de frente, a janela atrás)   (8.1.4: este comando estava dentro do comentário)
       C.legenda(o.legVoo || (t(TX.rumo, o.para.cidadeNome, o.para.paisNome) + '\n' + (par ? o.par.nome + ': ' + T(pk([F_VOO[0], F_VOO[2], F_VOO[3]])) : T(TX.sozinho))));   // (8.0.46) legVoo: a legenda de quem chama
       await api.preto(false, 300); await api.esperar(o.curta ? 3400 : 4400); await api.preto(true, 300);
       if (o.curta) { api.camCena(null); C.legenda(''); C.desmontarSet(); return; }

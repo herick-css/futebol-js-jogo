@@ -179,7 +179,7 @@
       // ---- as mesas redondas com toalha e luminária
       for (const [mx, mz] of [[-2.9, -0.6], [2.6, -0.6], [-2.9, 1.8], [2.6, 1.8]]) {
         k.mesaRedonda(B, mx, mz, 0.42, '#f4f0e8'); bx(0.7, 0.012, 0.7, '#c8352b', mx, 0.745, mz); bx(0.5, 0.014, 0.5, '#f4f0e8', mx, 0.746, mz); bx(0.06, 0.1, 0.06, '#f4f4f0', mx - 0.1, 0.76, mz); bx(0.05, 0.08, 0.05, '#2a2a2e', mx + 0.08, 0.76, mz);
-        for (const sd of [-1, 1]) cadeira(mx + sd * 0.74, mz, sd > 0 ? OESTE : LESTE, '#6a3a22', VH, !(mx < 0 && mz > 0 && sd < 0) && !(mx > 0 && mz < 0 && sd < 0));   // sem assento: o do cliente e o que fica perto do botão do caixa pendente(mx, mz, VH);
+        for (const sd of [-1, 1]) cadeira(mx + sd * 0.74, mz, sd > 0 ? OESTE : LESTE, '#6a3a22', VH, !(mx < 0 && mz > 0 && sd < 0) && !(mx > 0 && mz < 0 && sd < 0)); pendente(mx, mz, VH);   // sem assento: o do cliente e o que fica perto do botão do caixa   (8.1.4: este comando estava dentro do comentário)
       }
       // ---- o balcão de sucos (leste): as máquinas, a fruteira, as banquetas e a prateleira das garrafas de suco
       bx(0.6, 1.05, 3.6, VH, 5.9, 0, 0); bx(0.7, 0.06, 3.7, OU, 5.9, 1.05, 0); bq(5.9, 0, 0.7, 3.7);

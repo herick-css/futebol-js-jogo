@@ -566,7 +566,7 @@
     }
     async function cavalos() {
       if (fechando()) { await avisoCard(t(TX.fechando2), t(TX.aCav)); return; }
-      const P = abrirPainel(t(TX.aCav), true); P.msg(t(TX.cavDica, t(TX.slDica).indexOf('1,2') >= 0 ? String(PAGA_CAVALO).replace('.', ',') : String(PAGA_CAVALO)));   // (a vírgula só nos idiomas que usam vírgula) desenhaCorrida(P, [0, 0, 0, 0, 0], 0, null);
+      const P = abrirPainel(t(TX.aCav), true); P.msg(t(TX.cavDica, t(TX.slDica).indexOf('1,2') >= 0 ? String(PAGA_CAVALO).replace('.', ',') : String(PAGA_CAVALO))); desenhaCorrida(P, [0, 0, 0, 0, 0], 0, null);   // (a vírgula só nos idiomas que usam vírgula)   (8.1.4: este comando estava dentro do comentário)
       while (P.vivo()) {
         const ops = CAV.map((n, i) => ({ k: i, t: (i + 1) + ' ' + t(n), cor: i === 2 ? '#8a6a10' : CAV_COR[i] === '#e03a3a' ? '#8a1420' : i === 1 ? '#1f4f7a' : i === 3 ? '#1f6a2a' : '#5a2a7a', w: i < 4 ? 3 : 6 })); ops.push({ k: 'sair', t: t(TX.sair), w: 6 });
         const k = await P.escolher(ops); if (k === 'sair') break;

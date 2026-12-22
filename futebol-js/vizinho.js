@@ -579,7 +579,7 @@
       comecar(); registrarFala(A);
       try {
         await api.preto(true, 350);
-        J.x = E.x - 0.85; J.z = E.z + 1.05;   // (7.6.24) mais para a esquerda: na frente da câmera ele tapava as taças J.yaw = J.yawAlvo = yawPara(E.x - J.x, E.z - 0.2 - J.z); J.sentado = false;
+        J.x = E.x - 0.85; J.z = E.z + 1.05; J.yaw = J.yawAlvo = yawPara(E.x - J.x, E.z - 0.2 - J.z); J.sentado = false;   // (7.6.24) mais para a esquerda: na frente da câmera ele tapava as taças   (8.1.4: este comando estava dentro do comentário)
         A.x = E.x + 1.4; A.z = E.z + 1.05; A.yaw = A.yawAlvo = yawPara(J.x - A.x, J.z - A.z); A.sentado = false; A.poseFn = null;
         cam({ px: E.x + 0.7, py: 1.75, pz: E.z + 3.0, tx: E.x - 0.15, ty: 1.45, tz: E.z });
         await api.preto(false, 450);

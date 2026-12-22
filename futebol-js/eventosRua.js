@@ -692,7 +692,7 @@
         J.x = -3.2; J.z = -1.1; J.yaw = J.yawAlvo = LESTE;
         cam({ px: 0.2, py: 2.0, pz: 4.6, tx: 0.2, ty: 1.0, tz: -1.3 });
         await preto(false, 450);
-        const pR1 = andar(R1, [[1.55, -0.95]], 1.1), pR2 = andar(R2, [[2.45, -1.3]], 1.1);   // (o pilar da marquise fica em 1,9; -1,65) await andar(J, [[0.3, -1.1]], 1.1); await Promise.all([pR1, pR2]);
+        const pR1 = andar(R1, [[1.55, -0.95]], 1.1), pR2 = andar(R2, [[2.45, -1.3]], 1.1); await andar(J, [[0.3, -1.1]], 1.1); await Promise.all([pR1, pR2]);   // (o pilar da marquise fica em 1,9; -1,65)   (8.1.4: este comando estava dentro do comentário)
         olhar(J, R1); olhar(R1, J); olhar(R2, J); await esperar(300);
         cam(camDois(J, R1, 3.0)); pose(R1, P_.bravo); await fala('evRiv', t(TX.rvGrito)); pose(R1, null); esconderFala();
         const r = await card({ tit: T(TX.rvTit), txt: t(TX.rvTxt, adv), ops: [{ t: T(TX.rvHumor), pri: true }, { t: T(TX.rvIgnora) }, { t: T(TX.rvProvoca) }] });
