@@ -433,7 +433,7 @@
           } else if (v.fim === 2) {
             jogU.extra = 'beija'; corta({ p: [0.9, 1.55, Z(2.6)], p2: [0.6, 1.5, Z(3.3)], t: [0, 1.4, zc], t2: [0, 1.55, zc], dur: 3.8 }); legenda(fmt(G2(TX.fim), o.clube.nome));
           } else if (v.fim === 3) {
-            p0(jogU, 0, 0, Math.atan2(s, 0)); jogU.extra = 'abre'; corta({ p: [0.6, 1.2, Z(3.2)], p2: [0.2, 1.7, Z(4.4)], t: [0, 1.5, zc], t2: [0, 2.3, ZS + s * 4], dur: 3.8 });   // (ele e a arquibancada atrás: ele não sai do quadro) legenda(fmt(G2(TX.fim), o.clube.nome));
+            p0(jogU, 0, 0, Math.atan2(s, 0)); jogU.extra = 'abre'; corta({ p: [0.6, 1.2, Z(3.2)], p2: [0.2, 1.7, Z(4.4)], t: [0, 1.5, zc], t2: [0, 2.3, ZS + s * 4], dur: 3.8 }); legenda(fmt(G2(TX.fim), o.clube.nome));   // (ele e a arquibancada atrás: ele não sai do quadro); (8.1.2, defeito) a legenda final tinha ficado dentro do comentário
           } else { jogU.pose = 'acena'; corta({ p: [0.9, 1.35, Z(4.2)], p2: [0.4, 1.5, Z(2.4)], t: [0, 1.3, zc], t2: [0, 1.55, zc], dur: 3.8 }); legenda(fmt(G2(TX.fim), o.clube.nome)); }
           jogU.tExtra = performance.now(); torcida();
           await io.preto(false, 350);

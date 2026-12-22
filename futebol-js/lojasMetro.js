@@ -63,7 +63,7 @@
     const T = C.T, pxl = C.pxl;
     // ---------------------------------------------------------------- o que toda loja usa
     function abrir(A, nome, o) {
-      const k = C.K(), d = C.dd(), noite = d.hora >= 18.6 || d.hora < 5.6, nt = (c, f) => (noite ? k.mistura(c, '#0a1020', f == null ? 0.26 : f) : c);
+      const k = C.K(), d = C.dd(), noite = d.hora >= 18.6 || d.hora < 5.6, PS = window.FutebolJS._pais, nt = (c, f) => (noite ? (PS ? PS.feita(k.mistura(PS.corNoite(c), '#0a1020', f == null ? 0.26 : f)) : k.mistura(c, '#0a1020', f == null ? 0.26 : f)) : c);   // (8.1.2) à noite a cor do país entra antes de escurecer
       const PB = nt(o.baixo), PA = nt(o.alto), FR = nt(o.friso);
       const B = C.sala(A, { W: o.W, D: o.D, H: o.H || 3.2, fundo: 0x10141a, dist: o.dist || 8.4, baixo: PB, alto: PA, friso: FR, porta: o.porta || o.friso, capacho: o.capacho || o.baixo, piso: o.piso(nt) });
       const bx = (w, h, dp, c, x, y, z) => B.box(w, h, dp, c, x, y, z), bq = (x, z, w, dp) => B.bloq(x, z, w, dp), dc = (q) => B.decal(q);

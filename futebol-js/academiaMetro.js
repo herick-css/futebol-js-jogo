@@ -324,7 +324,7 @@
       k.planta(B, -1.0, -6.5, 1.2); k.planta(B, 6.2, -4.1, 1.2);
       k.luz(B, 0xfff4e0, 0.46, 16, -3.6, 3.2, -1.2); k.luz(B, 0xfff4e0, 0.46, 16, 3.2, 3.2, 0.4);   // (revisor-desempenho) duas luzes, como nos outros interiores
       // ---- quem está lá: a Tainá no balcão (a ação da recepção é dela)
-      B.npc({ congela: false, id: 'mtAt', seed: 777, fem: true, x: RX, z: RZ - 0.62, yaw: SUL, cores: [ESC, '#2a2a2e', '#f4f4f0', LJ], nome: 'Tainá', voz: 0, txt: TX.tainaFalar, fn: () => recepcao(), ax: RX - 0.4, az: RZ + 0.9 });
+      B.npc({ congela: false, id: 'mtAt', seed: 777, fem: true, x: RX, z: RZ - 0.62, yaw: SUL, cores: [ESC, '#2a2a2e', '#f4f4f0', LJ], nome: M.pais ? M.pais.nomes('Tainá') : 'Tainá', voz: 0, txt: TX.tainaFalar, fn: () => recepcao(), ax: RX - 0.4, az: RZ + 0.9 });
       // os papéis: o aparelho do jogador (o do meio) e o do lado (quem veio junto) ficam fora da conta dos frequentadores
       const papel = { esteira: [2, 3], bicicleta: [1, 2], abdominal: [1, 2], supino: [1, 0], agachamento: [1, 2], rosca: [1, 2] };   // (no supino o par fica no banco do oeste, longe da câmera)
       for (const tp of TIPOS) E[tp].forEach((q, i) => { q.papel = i === papel[tp][0] ? 'jog' : i === papel[tp][1] ? 'par' : null; q.uso = null; });
@@ -790,7 +790,7 @@
       const ps = [[q.x, q.z]]; if (q2) ps.push([q2.x, q2.z]); if (f) ps.push([f.x, f.z]);
       const cx = ps.reduce((a, p) => a + p[0], 0) / ps.length, cz = ps.reduce((a, p) => a + p[1], 0) / ps.length;
       const c = {
-        esteira: { px: cx + 2.2, py: 2.6, pz: cz + 3.4, tx: cx - 0.2, ty: 0.9, tz: cz },              // de trás e do lado, por cima da esteira da frente
+        esteira: cx > -2 ? { px: cx + 2.1, py: 2.9, pz: cz + 2.55, tx: cx - 0.1, ty: 0.9, tz: cz } : { px: cx + 2.2, py: 2.6, pz: cz + 3.4, tx: cx - 0.2, ty: 0.9, tz: cz },              // de trás e do lado, por cima da esteira da frente; (8.1.2) com as esteiras do outro lado, mais perto e do alto, longe das gaiolas
         bicicleta: { px: cx + 0.6, py: 3.0, pz: -6.8, tx: cx, ty: 0.85, tz: cz + 0.5 },          // da frente (entre as bicicletas e as TVs): os rostos, as mãos no guidão e a Fernanda atrás        // da frente e do alto, pelo noroeste: os rostos e as mãos no guidão          // da frente e do alto (entre as bicicletas e as TVs): os rostos e as mãos no guidão
         abdominal: { px: cx + 0.3, py: 2.9, pz: cz + 2.9, tx: cx, ty: 0.3, tz: cz + 0.05 },        // de lado (perpendicular aos colchonetes) e do alto
         supino: { px: cx + 1.9, py: 3.1, pz: cz + 2.3, tx: cx, ty: 0.55, tz: cz - 0.1 },          // do alto: o rosto de quem está deitado aparece

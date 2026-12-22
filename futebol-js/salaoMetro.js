@@ -1,5 +1,6 @@
 /* =====================================================================
    FUTEBOL JS · salaoMetro.js · (8.0.10) OS DOIS SALÕES DA CIDADE GRANDE
+   (8.1.2) a planta pode vir espelhada (paisMetro.js): o profissional e as câmeras usam lado(); os nomes de quem atende vêm do país.
    ---------------------------------------------------------------------
    - Registrado com FutebolJS.registrarFase({ id: 'salaoMetro' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      Quem usa é o metropole.js (M.salao). Sem este arquivo o salão volta ao cartão antigo (corte simples e escova).
@@ -329,8 +330,9 @@
     }
 
     // ---------------------------------------------------------------- A SESSÃO NA CADEIRA
+    const lado = () => (L.rs && L.rs.cam && L.rs.cam.px > L.rs.cadeira.x ? -1 : 1);   // (8.1.2) a planta espelhada (paisMetro.js): o profissional fica do outro lado da cadeira
     function poeProf() {                                                   // o profissional atrás da cadeira, olhando para o jogador (e para o espelho)
-      const rs = L.rs; try { const f = rs.vit === 'sal', A2 = api.criarNPCFixo(api.apFixa(rs.vit === 'bar' ? 517 : 529, f ? 'F' : 'M'), f, 1, rs.vit === 'bar' ? ['#1c1c1f', '#1c1c1f', '#ece6da', '#c9a043'] : ['#c98a96', '#2a2a2e', '#f4f4f0', '#d97a96']);
+      const rs = L.rs; try { const f = rs.vit === 'sal', PS = M.pais, sm = rs.vit === 'bar' ? 517 : 529, corS = (l) => (PS ? l.map(PS.corV) : l), A2 = api.criarNPCFixo(api.apFixa(PS ? PS.semente(sm, 'mtAt') : sm, f ? 'F' : 'M'), f, 1, corS(rs.vit === 'bar' ? ['#1c1c1f', '#1c1c1f', '#ece6da', '#c9a043'] : ['#c98a96', '#2a2a2e', '#f4f4f0', '#d97a96']));   // (8.1.2) a mesma pessoa que estava no balcão, no país que for
         // a tesoura e o pente: na frente da mão, presos no antebraço, como na barbearia do Toninho
         try {
           const naPonta = (braco, malha, rec) => { const ant = braco.cotovelo || braco; malha.position.set(0, -0.65 + (rec || 0) - (braco.cotovelo ? braco.cotovelo.position.y : 0), 0); malha.visible = false; ant.add(malha); return malha; };
@@ -338,9 +340,9 @@
           const Gp = new api.Geo(); Gp.box(0.04, 0.2, 0.016, '#e6e1d8', 0, -0.1, 0); for (let k = 0; k < 6; k++) Gp.box(0.03, 0.01, 0.016, '#e6e1d8', 0.034, -0.025 - k * 0.03, 0);   // o pente claro (contra o cabelo escuro)
           L.tesoura = naPonta(A2.m.bracoD, Gt.malha(api.MAT), 0.06); L.pente = naPonta(A2.m.bracoE, Gp.malha(api.MAT));   // a tesoura 6 cm para dentro da mão (o cabo na mão)
         } catch (e) { L.tesoura = L.pente = null; }
-        const c = rs.cadeira; A2.x = c.x + 0.6; A2.z = c.z + 0.75; A2.y = 0; A2.yaw = A2.yawAlvo = C.NORTE; A2.tipo = 'parado'; L.prof = A2;   // atrás da cadeira, do lado (a câmera do espelho quase não o vê)
+        const c = rs.cadeira; A2.x = c.x + 0.6 * lado(); A2.z = c.z + 0.75; A2.y = 0; A2.yaw = A2.yawAlvo = C.NORTE; A2.tipo = 'parado'; L.prof = A2;   // atrás da cadeira, do lado (a câmera do espelho quase não o vê)
         // (revisor-rotinas) o profissional É quem estava no balcão: o do balcão some durante a sessão e as falas saem de trás da cadeira
-        const s = S(), at = s.falantesExtra && s.falantesExtra.mtAt; s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.mtProf = { A: A2, nome: PROF[rs.vit], voz: at ? at.voz | 0 : 0 };
+        const s = S(), at = s.falantesExtra && s.falantesExtra.mtAt; s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.mtProf = { A: A2, nome: M.pais ? M.pais.nomes(PROF[rs.vit]) : PROF[rs.vit], voz: at ? at.voz | 0 : 0 };
         if (at && at.A && at.A.m) { at.A.m.raiz.visible = false; if (at.A.blob) at.A.blob.visible = false; L.atOculto = at.A; }
       } catch (e) { L.prof = null; }
     }
@@ -354,7 +356,7 @@
     function sentar() { const s = S(), J = s.jog, c = L.rs.cadeira; L.naCadeira = true; J.sentado = true; J.assento = c.h; J.x = c.x; J.z = c.z; J.y = 0; J.yaw = J.yawAlvo = C.NORTE; J.andando = J.correndo = false; J.rota = null; }
     // (8.0.12) o par: o corte fica gravado (metro.cortesPar) e o boneco é refeito; depois ela/ele levanta e volta a andar junto
     function fixarPar(i) { const H = ESTILOS_CABELO[i], q = cortesPar(); q.estilo = i; q.estiloNome = H && H.cosmetico ? H.nome : null; M.provaCorte = null; refazPar(); }
-    function levantarPar() { const c = L.rs.cadeira, A = M.comp && M.comp.ator(); L.naCadeira = false; if (A) { A.sentado = false; A.assento = 0; A.x = c.x + 0.7; A.z = c.z + 0.75; A.y = 0; A.yaw = A.yawAlvo = C.SUL; A.tipo = 'comp'; } if (M.comp) M.comp.prender(false); }
+    function levantarPar() { const c = L.rs.cadeira, A = M.comp && M.comp.ator(); L.naCadeira = false; if (A) { A.sentado = false; A.assento = 0; A.x = c.x + 0.7 * lado(); A.z = c.z + 0.75; A.y = 0; A.yaw = A.yawAlvo = C.SUL; A.tipo = 'comp'; } if (M.comp) M.comp.prender(false); }
     function levantar() { const s = S(), J = s.jog, c = L.rs.cadeira; L.naCadeira = false; J.sentado = false; J.assento = 0; J.x = c.x; J.z = c.z + 0.7; J.yaw = J.yawAlvo = C.SUL; }
     async function atender() {
       const rs = L.rs; if (!rs || L.painel) return;
@@ -367,7 +369,7 @@
       let res = null;
       try {
         await api.preto(true, 300); try { api.esconderHud(true); } catch (e) { /* nada */ }
-        if (ehPar()) { const c = rs.cadeira, J = S().jog; M.comp.prender(true); sentaPar(M.comp.ator()); L.naCadeira = true; J.sentado = false; J.rota = null; J.x = c.x - 1.25; J.z = c.z + 0.95; J.y = 0; J.yaw = J.yawAlvo = Math.atan2(-(c.z - J.z), c.x - J.x); J.andando = false; }   // o jogador em pé do lado, olhando
+        if (ehPar()) { const c = rs.cadeira, J = S().jog; M.comp.prender(true); sentaPar(M.comp.ator()); L.naCadeira = true; J.sentado = false; J.rota = null; J.x = c.x - 1.25 * lado(); J.z = c.z + 0.95; J.y = 0; J.yaw = J.yawAlvo = Math.atan2(-(c.z - J.z), c.x - J.x); J.andando = false; }   // o jogador em pé do lado, olhando
         else sentar();
         poeProf(); api.camCena(rs.cam); if (M.roupas && M.roupas._L) M.roupas._L.sessao = true; await api.preto(false, 300);
         res = await abrirPainel();
@@ -376,9 +378,9 @@
           // o profissional do lado da cadeira, um pouco atrás, virado para a cabeça, com a tesoura e o pente; a câmera por trás e do alto
           //   (a nuca dele, o profissional à direita e a tesoura clara contra o cabelo); a tela pisca no meio e o corte novo entra
           const c = rs.cadeira; await api.preto(true, 250);
-          if (L.prof) { L.prof.x = c.x + 0.55; L.prof.z = c.z + 0.35; L.prof.yaw = L.prof.yawAlvo = Math.atan2(0.35, -0.55);   // de lado e um pouco atrás, virado para a cabeça
+          if (L.prof) { L.prof.x = c.x + 0.55 * lado(); L.prof.z = c.z + 0.35; L.prof.yaw = L.prof.yawAlvo = Math.atan2(0.35, -0.55 * lado());   // de lado e um pouco atrás, virado para a cabeça
             if (L.tesoura) L.tesoura.visible = true; if (L.pente) L.pente.visible = true; }
-          L.cortando = true; L.tCorte = 0; L.ajustado = false; L.fioCor = res.comprou.k === 'b' ? ap().corBarba || ap().cabelo || '#3B2416' : null; api.camCena({ px: c.x - 0.8, py: 2.1, pz: c.z + 2.0, tx: c.x + 0.15, ty: 1.5, tz: c.z + 0.1 }); await api.preto(false, 250);   // (8.0.14) os fios da barba têm a cor da barba
+          L.cortando = true; L.tCorte = 0; L.ajustado = false; L.fioCor = res.comprou.k === 'b' ? ap().corBarba || ap().cabelo || '#3B2416' : null; api.camCena({ px: c.x - 0.8 * lado(), py: 2.1, pz: c.z + 2.0, tx: c.x + 0.15 * lado(), ty: 1.5, tz: c.z + 0.1 }); await api.preto(false, 250);   // (8.0.14) os fios da barba têm a cor da barba
           for (let k = 0; k < 5; k++) { somTesoura(); await api.esperar(430); }
           await api.preto(true, 350); if (ehPar()) fixarPar(res.comprou.i); else if (res.comprou.k === 'b') vestirB(res.comprou.i); else vestir(res.comprou.i); C.gravar(); await api.esperar(300); await api.preto(false, 350);
           for (let k = 0; k < 3; k++) { somTesoura(); await api.esperar(380); }

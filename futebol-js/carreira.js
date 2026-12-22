@@ -27,6 +27,10 @@
        mesmas aulas do João, nas palavras dele, no campinho 'varzeaTreino') → 'partida' → a partida-treino 7 x 7 sem torcida num estádio
        da Série B ('serieBTreino') → 'joao' → o João reencontra o jogador na saída da várzea (joao.js: conviteCarreira) e já inscreveu
        no torneio do sintético (torneios.js) → 'mapa'.
+     · (8.1.2, pedido do Herick) O EMPREGO: sem emprego e sem clube a missão é escolher uma vaga no computador de casa (o pino da casa pisca);
+       as entregas da pizzaria soltam o direcional (é a rua de verdade, de bicicleta). TODA GENTE: as casas de quem ele já conhece e quem
+       está na rua longe dos pinos fixos ganham pino próprio (tipos 'moradia' e 'gente'), que acompanha quem anda; tocar vai até lá e já
+       faz a ação. A praça e o sintético listam o que dá para fazer. O treino do seu Nonato fica na várzea, dia sim, dia não.
      · Morando na cidade grande (Série A), quem manda é o metropole.js; no dia de visita à cidadezinha, o mapa daqui volta.
    O cidade.js chama: criar(api) · tick(dt) · abrirDeInicio(args) · limpar().
    Salva em historia.cidade.modoCarreira = { etapa, v, onde (a chave do último lugar), dica (o aviso do mapa já foi visto) }.
@@ -72,6 +76,15 @@
     varzea: X('Campo de várzea', 'Amateur pitch', 'Cancha de barrio', 'Campo di quartiere', 'Terrain de quartier'),
     treino: X('Treino do seu Nonato', 'Mr. Nonato’s training', 'Entrenamiento de don Nonato', 'Allenamento del signor Nonato', 'Entraînement de M. Nonato'),
     praca: X('Praça', 'Square', 'Plaza', 'Piazza', 'Place'),
+    // (8.1.2) quem está na rua, as casas de quem ele conhece, o emprego e o treino
+    casas: { casaValdemar: X('Casa do seu Valdemar', 'Mr. Valdemar’s house', 'Casa de don Valdemar', 'Casa del signor Valdemar', 'Maison de M. Valdemar'), casaCarla: X('Casa da Carla', 'Carla’s house', 'Casa de Carla', 'Casa di Carla', 'Maison de Carla'), casaJoao: X('Casa do João', 'João’s house', 'Casa de João', 'Casa di João', 'Maison de João'),
+      casaRosa: X('Casa da Rosa', 'Rosa’s house', 'Casa de Rosa', 'Casa di Rosa', 'Maison de Rosa'), casaVizinho: X('Apartamento do seu Alcimar', 'Mr. Alcimar’s apartment', 'Apartamento de don Alcimar', 'Appartamento del signor Alcimar', 'Appartement de M. Alcimar'), casaAvo: X('Casa da dona Nazaré', 'Dona Nazaré’s house', 'Casa de doña Nazaré', 'Casa di dona Nazaré', 'Maison de dona Nazaré') },
+    visitar: X('Visitar', 'Visit', 'Visitar', 'Fare visita', 'Rendre visite'),
+    oQue: X('O que você quer fazer aqui?', 'What do you want to do here?', '¿Qué quieres hacer aquí?', 'Cosa vuoi fare qui?', 'Que veux-tu faire ici ?'), soFicar: X('Só ficar por aqui', 'Just hang around', 'Solo quedarme por aquí', 'Solo restare qui', 'Juste rester ici'),
+    foiEmbora: X('Quando você chegou, não tinha mais ninguém ali.', 'By the time you got there, nobody was around.', 'Cuando llegaste, ya no había nadie.', 'Quando sei arrivato non c’era più nessuno.|Quando sei arrivata non c’era più nessuno.', 'À ton arrivée, il n’y avait plus personne.'),
+    semEmprego: X('Arrumar um emprego no computador', 'Get a job on the computer', 'Conseguir trabajo en la computadora', 'Trova un lavoro al computer', 'Trouver un travail sur l’ordinateur'),
+    treinoAte: X('Treino hoje até {0}', 'Training today until {0}', 'Entrenamiento hoy hasta {0}', 'Allenamento oggi fino alle {0}', 'Entraînement aujourd’hui jusqu’à {0}'), treinoDia: X('Dia sim, dia não. Próximo: {0}, {1}', 'Every other day. Next: {0}, {1}', 'Un día sí, un día no. Próximo: {0}, {1}', 'Un giorno sì e uno no. Prossimo: {0}, {1}', 'Un jour sur deux. Prochain : {0}, {1}'),
+    treinoHj: X('hoje', 'today', 'hoy', 'oggi', 'aujourd’hui'), treinoAm: X('amanhã', 'tomorrow', 'mañana', 'domani', 'demain'),
     // o lago
     lagoQ: X('Onde você quer ficar?', 'Where do you want to stay?', '¿Dónde quieres quedarte?', 'Dove vuoi stare?', 'Où veux-tu te mettre ?'),
     pier: X('Ponta do píer', 'End of the pier', 'Punta del muelle', 'In fondo al molo', 'Bout du ponton'), pierS: X('pescar na parte funda', 'fish in the deep part', 'pescar en lo hondo', 'pescare nel profondo', 'pêcher dans le profond'),
@@ -216,6 +229,8 @@
     varzea: ['.........', '#########', '#.......#', '#.......#', '#.......#', '.........', '.........'],
     treino: ['....#....', '....#....', '...###...', '...###...', '..#####..', '..#####..', '.#######.'],
     praca: ['...###...', '..#####..', '.#######.', '..#####..', '....#....', '....#....', '..#####..'],
+    gente: ['..#####..', '..#.#.#..', '..#####..', '...###...', '.#######.', '.#.###.#.', '...#.#...'],
+    moradia: ['....#....', '...###...', '..#####..', '.#######.', '..#####..', '..#.#.#..', '..#.###..'],
     missao: ['...###...', '...###...', '...###...', '...###...', '...###...', '.........', '...###...'],
   };
   const ICO_URL = {};
@@ -229,8 +244,8 @@
 
   // ------------------------------------------------------------------ a tela (o mapa, a HUD de madeira, o cartão)
   function css() {
-    if (document.getElementById('cvCss')) return;
-    const st = document.createElement('style'); st.id = 'cvCss';
+    if (document.getElementById('carreiraCss')) return;
+    const st = document.createElement('style'); st.id = 'carreiraCss';
     st.textContent = ''
       // o mapa fica ABAIXO da HUD da cidade (o dinheiro, o relógio, a pausa e as missões continuam por cima, z 9) e acima do jogo
       + '#cvMapa{position:fixed;inset:0;z-index:8;overflow:hidden;touch-action:none;cursor:grab;background:#3b2412 repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 2px,transparent 2px 46px),repeating-linear-gradient(0deg,#4a2e16 0 23px,#3e2612 23px 25px);opacity:0;transition:opacity .25s ease}'
@@ -311,6 +326,9 @@
       return L[0] ? { x: (L[0].r.x0 + L[0].r.x1) / 2, z: (L[0].r.z0 + L[0].r.z1) / 2 } : { x, z };
     }
     const yawOlhando = (dx, dz) => Math.atan2(-dz, dx);
+    // (8.1.2) a marca da missão some quando ele chega a 2,2 m dela (cidade.js). Quem chegou cedo, voltou ao mapa e queria ir de novo ficava sem o
+    //   pino: enquanto a mesma missão continua valendo, o lugar dela fica guardado aqui
+    function marcaAtual() { const s = S(), m = s.marca; if (m && s.missao) M.ultMarca = { x: m.x, z: m.z, txt: s.missao }; return m || (M.ultMarca && s.missao && M.ultMarca.txt === s.missao ? M.ultMarca : null); }
     function pontos() {
       const L = [], sp = api.SPAWN;
       { const c = centroPredio(sp.x, sp.z - 4); L.push({ k: 'casa', tipo: 'casa', nome: TX.casa, ic: 'casa', pos: { x: sp.x, z: -3.3, yaw: Math.PI / 2 }, pin: { x: c.x, z: c.z, y: 8 } }); }
@@ -326,14 +344,38 @@
       }
       { const Lg = api.LAGO; L.push({ k: 'lago', tipo: 'lago', nome: TX.lago, ic: 'lago', pin: { x: Lg.cx, z: Lg.cz, y: 1 } }); }
       const socs = S().societys || [];
-      if (socs[1]) { const F = socs[1]; L.push({ k: 'sintetico', tipo: 'fixo', nome: TX.sintetico, ic: 'sintetico', raio: 7, pos: { x: F.gate.out.x, z: F.gate.out.z - 0.4, yaw: -Math.PI / 2 }, pin: { x: F.cx, z: F.cz, y: 1 } }); }
-      if (socs[0]) { const F = socs[0]; L.push({ k: 'treino', tipo: 'fixo', nome: TX.treino, ic: 'treino', raio: 9, pos: { x: F.gate.in.x, z: F.gate.in.z + 0.6, yaw: -Math.PI / 2 }, pin: { x: F.cx, z: F.cz, y: 1 } }); }
+      if (socs[1]) { const F = socs[1]; L.push({ k: 'sintetico', tipo: 'fixo', nome: TX.sintetico, ic: 'sintetico', raio: 12, lista: true, pos: { x: F.gate.out.x, z: F.gate.out.z - 0.4, yaw: -Math.PI / 2 }, pin: { x: F.cx, z: F.cz, y: 1 } }); }
+      { const Tr = S().treino, V = api.VZ, b0 = Tr && Tr.bat && Tr.bat[0]; if (Tr && V) { const x0 = Tr.spot ? Tr.spot.x : V.portao.x + 20, z0 = Tr.spot ? Tr.spot.z : V.cz, ax = b0 && !b0.oculto ? b0.x : x0, az = b0 && !b0.oculto ? b0.z : z0;   // (8.1.2, pedido do Herick) dia sim, dia não, a turma treina no gol leste da VÁRZEA (o pino apontava para o society, onde nunca tinha ninguém)
+        L.push({ k: 'treino', tipo: 'fixo', nome: TX.treino, ic: 'treino', raio: 4, pos: { x: ax - 1.5, z: az + 1.0, yaw: yawOlhando(1.5, -1.0) }, pin: { x: x0, z: z0, y: 1 } }); } }
       { const r = api.FUTSAL; if (r) L.push({ k: 'quadra', tipo: 'fixo', nome: TX.quadra, ic: 'quadra', raio: 7, pos: { x: -39, z: r.z0 - 1.4, yaw: -Math.PI / 2 }, pin: { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, y: 1 } }); }
       { const V = api.VZ; if (V && V.portao) L.push({ k: 'varzea', tipo: 'fixo', nome: TX.varzea, ic: 'varzea', raio: 8, pos: { x: V.portao.x, z: V.portao.z - 0.3, yaw: Math.PI / 2 }, pin: { x: V.cx, z: V.cz, y: 1 } }); }
-      if (api.PRACA_C) L.push({ k: 'praca', tipo: 'fixo', nome: TX.praca, ic: 'praca', raio: 12, so: true, pos: { x: api.PRACA_C.x, z: api.PRACA_C.z + 6, yaw: Math.PI / 2 }, pin: { x: api.PRACA_C.x, z: api.PRACA_C.z, y: 1 } });
-      const mk = S().marca; if (mk) L.push({ k: 'missao', tipo: 'missao', nome: TX.missao, ic: 'missao', raio: 7, pos: { x: mk.x, z: mk.z, yaw: 0 }, pin: { x: mk.x, z: mk.z, y: 2 } });
+      if (api.PRACA_C) L.push({ k: 'praca', tipo: 'fixo', nome: TX.praca, ic: 'praca', raio: 24, lista: true, so: true, pos: { x: api.PRACA_C.x, z: api.PRACA_C.z + 6, yaw: Math.PI / 2 }, pin: { x: api.PRACA_C.x, z: api.PRACA_C.z, y: 1 } });
+      const mk = marcaAtual();
+      // (8.1.2, pedido do Herick) AS CASAS de quem ele já conhece (casas.js) e TODA GENTE que dá para encontrar na rua agora: quem não está
+      //   perto de um pino fixo ganha o próprio pino (a Carla no píer, a Júlia correndo, a Rosa indo para casa, o Alcimar, a casa da Lúcia...)
+      { const CM = S().casasMod; if (CM && CM.DEF) for (const n in CM.DEF) { try { const D = CM.DEF[n], C = D.casa(); if (!C || !D.visto() || !TX.casas[n]) continue; const lado = C.z != null && C.z < C.sz ? 1 : -1; L.push({ k: n, tipo: 'moradia', nome: TX.casas[n], ic: 'moradia', pos: { x: C.sx, z: C.sz + lado * 0.5, yaw: lado > 0 ? Math.PI / 2 : -Math.PI / 2 }, pin: { x: C.x == null ? C.sx : C.x, z: C.z == null ? C.sz : C.z, y: 4 } }); } catch (e) { /* casa não montada */ } } }
+      for (const g of genteNaRua(L, mk)) L.push(g);
+      if (mk) L.push({ k: 'missao', tipo: 'missao', nome: TX.missao, ic: 'missao', raio: 7, pos: { x: mk.x, z: mk.z, yaw: 0 }, pin: { x: mk.x, z: mk.z, y: 2 } });
       return L;
     }
+    // os alvos que nenhum pino alcança, juntos por lugar (até 4 m) e com no máximo 12 pinos
+    function genteNaRua(L, mk) {
+      const Pi = api.PIER, D = api.DEQUE_OESTE, C = api.CASA_PESCA, G = [];
+      const lago = [{ x: Pi.x0 + 1.0, z: (Pi.z0 + Pi.z1) / 2 }, { x: D.x1 - 1.3, z: (D.z0 + D.z1) / 2 }, { x: (C.x0 + C.x1) / 2, z: C.z1 + 1.3 }];
+      const fora_ = [T('Entrar no prédio'), T('Sentar'), T('Sentar no balcão'), T('Levantar')];
+      for (const a of todosAlvos()) {
+        if (!a || !a.fn || !Number.isFinite(a.x) || !a.txt || fora_.includes(a.txt)) continue;
+        if (lago.some((q) => Math.hypot(q.x - a.x, q.z - a.z) <= (a.r || 1) + 0.6)) continue;
+        if (L.some((p) => (p.tipo === 'porta' ? Math.hypot(p.P.x - a.x, p.P.z - a.z) < 1.2 : p.tipo === 'fixo' && Math.hypot(p.pos.x - a.x, p.pos.z - a.z) <= p.raio + (a.r || 1)))) continue;
+        if (mk && Math.hypot(mk.x - a.x, mk.z - a.z) < 6) continue;
+        if (a.casa) continue;                                             // a porta de casa tem o pino da casa (quem está na calçada dela, não)
+        const g = G.find((q) => Math.hypot(q.x - a.x, q.z - a.z) < 4); if (g) { if (!g.L.some((q) => q.txt === a.txt)) g.L.push(a); } else if (G.length < 12) G.push({ x: a.x, z: a.z, L: [a] });
+      }
+      return G.map((g) => ({ k: 'g:' + g.L[0].txt, tipo: 'gente', nome: g.L[0].txt, ic: /casa|house|maison/i.test(g.L[0].txt) ? 'moradia' : 'gente', alvos: g.L, pos: { x: g.x, z: g.z, yaw: 0 }, pin: { x: g.x, z: g.z, y: 1.5 } }));
+    }
+    // o ponto ao lado de um alvo (dentro do alcance do Interagir, virado para ele)
+    function aoLado(a, de) { const dx = (de.x - a.x) || 1, dz = (de.z - a.z) || 0, n = Math.hypot(dx, dz) || 1, r = Math.min(1.0, (a.r || 1.4) * 0.55); return { x: a.x + dx / n * r, z: a.z + dz / n * r, yaw: yawOlhando(-dx, -dz) }; }
+    const acharAlvo = (txt, x, z) => { M.alvosT = 0; return todosAlvos().filter((a) => a && a.fn && a.txt === txt && Math.hypot(a.x - x, a.z - z) < 60).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] || null; };
     // ------------------------------------------------------------------ os alvos da rua perto de um ponto (o que dá para fazer lá agora)
     function todosAlvos() {                                               // a lista da cidade inteira, guardada por 0,4 s (os pinos perguntam juntos)
       const t0 = performance.now(); if (M.alvosT && t0 - M.alvosT < 400) return M.alvosL;
@@ -347,16 +389,21 @@
     }
     function alvoDaPorta(P) { const v = todosAlvos(); return v.find((a) => a && Math.abs(a.x - P.x) < 0.05 && Math.abs(a.z - P.z) < 0.05) || null; }
     const abertoTxt = (a) => !!a && String(a.txt || '').indexOf(T('Entrar')) === 0;
+    const semTrabalho = () => { try { return car().etapa === 'mapa' && !api.empregoEscolhido(); } catch (e) { return false; } };
     // o status do pino (o que aparece no rótulo): aberto/fechado, jogo hoje, a missão
     function statusDe(p) {
       try {
         if (p.tipo === 'porta') { const a = alvoDaPorta(p.P); return a ? { off: !abertoTxt(a), txt: abertoTxt(a) ? T(TX.aberto) : a.txt } : { off: true, txt: T(TX.fechadoAgora) }; }
         if (p.tipo === 'missao') { const m = String(S().missao || '').split('\n')[0]; return { txt: m || T(TX.missao), mis: true }; }
-        if (p.tipo === 'casa') return { txt: '' };
+        if (p.tipo === 'casa') return semTrabalho() ? { txt: T(TX.semEmprego), mis: true } : { txt: '' };   // (8.1.2) sem emprego e sem clube: a missão é em casa
+        if (p.tipo === 'moradia') return { txt: T(TX.visitar) };
+        if (p.tipo === 'gente') return { txt: p.alvos.slice(1, 3).map((a) => a.txt).join(' · ') };
+        if (p.k === 'treino') { const ag = api.turmaAgora ? api.turmaAgora() : null; if (ag && alvosPerto(p.pos.x, p.pos.z, p.raio).length) return { txt: t(TX.treinoAte, hh(ag.fim % 24)) };   // (8.1.2) dia sim, dia não
+          const px = api.proximaTurma ? api.proximaTurma() : null; if (px) { const k = px.dia - (dd().dia || 1); return { off: true, txt: t(TX.treinoDia, k <= 0 ? T(TX.treinoHj) : k === 1 ? T(TX.treinoAm) : T(DIAS[(((px.dia - 1) % 7) + 7) % 7]), hh(px.ini % 24)) }; } }
         if (p.k === 'sintetico' || p.k === 'quadra') { const tn = S().torneios, id = p.k === 'sintetico' ? 'sin' : 'fut', F = tn && tn._fns; const g = F ? F.jogoDeHoje(id) : null; if (g) { const C = F.camp(id), h = F.horaDa(C, g.r, F.DEF[id]); return { txt: t(TX.jogoHoje, hh(h)), jogo: true }; } }
         if (p.k === 'varzea') { const vz = S().varzea, F = vz && vz._fns, g = F ? F.jogoDeHoje() : null; if (g) return { txt: t(TX.jogoHoje, hh(g.r % 2 ? 10 : 14)), jogo: true }; }
         if (p.k === 'sintetico') { const f = api.fut ? api.fut() : null, A = f && f.agenda; if (A && !A.feito && A.dia === dd().dia) return { txt: t(TX.jogoHoje, hh(A.hora)), jogo: true }; }
-        if (p.raio) { const v = alvosPerto(p.pos.x, p.pos.z, p.raio); return { off: !v.length, txt: v.length ? v[0].txt : T(TX.nada) }; }
+        if (p.raio) { let v = alvosPerto(p.pos.x, p.pos.z, p.raio); if (p.lista) { const L = listar(v); v = L.length ? L : v.filter((a) => !naPorta(a)); } return { off: !v.length, txt: v.length ? v[0].txt : T(TX.nada) }; }
       } catch (e) { /* sem status */ }
       return { txt: '' };
     }
@@ -458,6 +505,11 @@
       M.pinsK = pontos().map((p) => p.k).join();
       pintarPins(); aplicarPalco();
     }
+    // quem anda na rua muda de lugar: o pino acompanha
+    function atualizarGente() {
+      const F = M.foto; if (!F || !M.pins.some((P) => P.p.tipo === 'gente')) return; const L = pontos();
+      for (const P of M.pins) { if (P.p.tipo !== 'gente') continue; const q = L.find((x) => x.k === P.p.k); if (!q) continue; P.p = q; const o = F.proj(q.pin.x, q.pin.y, q.pin.z); P.u = o.u; P.v = o.v; P.b.style.left = o.u.toFixed(1) + 'px'; }
+    }
     function pintarPins() {
       const aqui = car().onde || 'casa';
       for (const P of M.pins) {
@@ -480,7 +532,7 @@
       D.hud.querySelector('.zi').setAttribute('aria-label', T(TX.zMais)); D.hud.querySelector('.zo').setAttribute('aria-label', T(TX.zMenos));
       const h = dd().hora; D.noite.hidden = !(h >= 19 || h < 5.5);
       let ch = false; try { ch = !!(window.TempoCidade && window.TempoCidade.chovendo && window.TempoCidade.chovendo()); } catch (e) { ch = false; } D.chuva.hidden = !ch;
-      if ((M.tSt -= 0.5) <= 0) { M.tSt = 2; M.st = {}; if (M.pinsK !== pontos().map((p) => p.k).join()) montarPins(); else pintarPins(); }
+      if ((M.tSt -= 0.5) <= 0) { M.tSt = 2; M.st = {}; if (M.pinsK !== pontos().map((p) => p.k).join()) montarPins(); else { atualizarGente(); pintarPins(); } }
     }
     async function abrirMapa() {
       if (M.ocupado) return; M.ocupado = true;
@@ -524,6 +576,8 @@
         else if (p.tipo === 'casa') await irCasa(p);
         else if (p.tipo === 'lago') await irLago(p);
         else if (p.tipo === 'missao') await irMissao(p);
+        else if (p.tipo === 'moradia') await irMoradia(p);
+        else if (p.tipo === 'gente') await irGente(p);
         else await irFixo(p);
       } catch (e) { console.warn('[Carreira] ponto:', e); try { await preto(false, 200); } catch (e2) { /* nada */ } }
       finally { M.ocupado = false; if (M.vis) pintarPins(); }
@@ -565,12 +619,47 @@
     async function irFixo(p) {
       const v = alvosPerto(p.pos.x, p.pos.z, p.raio || 6);
       if (!v.length) { const st = statusDe(p); await card({ tit: T(p.nome), txt: st.jogo ? st.txt + '\n' + T(TX.nada) : T(TX.nada) }); return; }
+      const L = p.lista ? listar(v) : [];                                  // (8.1.2) a praça na feira e o sintético cheio: escolhe com quem falar ou em que barraca parar
+      if (L.length > 1) {
+        const r = await card({ tit: T(p.nome), txt: T(TX.oQue), duas: L.length > 3, ops: L.map((a) => ({ t: a.txt })).concat([{ t: T(TX.soFicar) }, { t: T(TX.cancelar) }]) });
+        if (r > L.length) return;
+        if (r < L.length) { await irAlvo(p, L[r]); return; }
+        mostrarMapa(false); await viajar(p, p.pos, minutosAte(p.pos)); entrarFixo(p.k, p.pos); await preto(false, 350); return;
+      }
       const c = await confirmar(p, p.pos, v[0].txt); if (!c) return;
       mostrarMapa(false); await viajar(p, p.pos, c.min);
       entrarFixo(p.k, p.pos); await preto(false, 350);
     }
+    const naPorta = (a) => (api.PORTAS || []).some((P) => Math.hypot(P.x - a.x, P.z - a.z) < 1.2);   // as lojas têm o próprio pino
+    const listar = (v) => { const L = []; for (const a of v) if (![T('Sentar'), T('Sentar no balcão')].includes(a.txt) && !naPorta(a) && !L.some((q) => q.txt === a.txt)) L.push(a); return L.slice(0, 10); };
+    // (8.1.2) vai até um alvo da rua e já faz a ação dele. Quem anda pode ter saído do lugar: procura de novo na chegada
+    async function irAlvo(p, a) {
+      let pos = aoLado(a, S().jog); const min = minutosAte(pos);
+      mostrarMapa(false); await viajar(p.tipo === 'gente' ? null : p, pos, min);
+      const b = acharAlvo(a.txt, a.x, a.z);
+      if (!b) { entrarFixo(p.k, pos); await preto(false, 300); await card({ txt: t(TX.foiEmbora) }); sairFixo(); return; }
+      pos = aoLado(b, S().jog); const J = S().jog; J.x = pos.x; J.z = pos.z; J.y = api.altura(J.x, J.z); J.yaw = J.yawAlvo = pos.yaw; S().cam.yaw = Math.atan2(-Math.cos(J.yaw), Math.sin(J.yaw)); S().cam.snap = true;
+      entrarFixo(p.k, pos); await preto(false, 350);
+      const cam = S().cam, d0 = cam.dist; cam.dist = Math.min(d0, 5.2);     // de perto: quem fala aparece mesmo no meio da feira
+      try { await rodarAlvo(b); } finally { if (S() && S().cam) S().cam.dist = d0; }
+    }
+    async function irGente(p) {
+      let a = p.alvos[0];
+      if (p.alvos.length > 1) { const r = await card({ tit: p.nome, txt: T(TX.oQue), ops: p.alvos.map((q) => ({ t: q.txt })).concat([{ t: T(TX.cancelar) }]) }); a = p.alvos[r]; if (!a) return; }
+      else { const min = minutosAte(aoLado(a, S().jog)), r = await card({ tit: a.txt, txt: min ? t(TX.aPe, min) : '', ops: [{ t: T(TX.ir), pri: true }, { t: T(TX.cancelar) }] }); if (r !== 0) return; }
+      await irAlvo(p, a);
+    }
+    async function irMoradia(p) {
+      const c = await confirmar(p, p.pos); if (!c) return;
+      mostrarMapa(false); await viajar(p, p.pos, c.min); entrarFixo(p.k, p.pos); await preto(false, 300);
+      const s = S(); s.modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ }
+      try { await s.casasMod.entrar(p.k); } catch (e) { console.warn('[Carreira] casa:', e); }   // (a casa decide: o convite, o interfone, "ainda não")
+      const q = S(); if (q && q.ativo && q.modo === 'cena') api.liberar();
+      if (q && !q.dentro) { try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ } await api.esperar(2600); }                         // dá para ler o recado da porta antes de o mapa voltar
+      if (M.fixo && !S().dentro) sairFixo();
+    }
     async function irMissao(p) {
-      const mk = S().marca; if (!mk) return;
+      const mk = marcaAtual(); if (!mk) return;
       const v = alvosPerto(mk.x, mk.z, p.raio || 7), txtM = String(S().missao || '').trim();
       let pos = { x: mk.x, z: mk.z, yaw: 0 };
       if (v.length) {                                                     // fica do lado de quem ele vai encontrar (dentro do alcance do Interagir)
@@ -649,8 +738,9 @@
     // ------------------------------------------------------------------ o quadro: quem aparece (o mapa, o ponto fixo, a cidade numa cena)
     function tick(dt) {
       const s = S(); if (!s || !s.dados || !s.dados.modoCarreira) return;
+      if (s.turnoPizza && !s.dentro) { s.travaPasso = false; if (M.vis) mostrarMapa(false); if (M.fixo) sairFixo(); mostrarPad(true); if (M.dom) M.dom.fx.hidden = true; M.suja = true; return; }   // (8.1.2) as entregas da pizzaria são de bicicleta na rua de verdade: aqui ele pedala
       if (longe()) { s.travaPasso = false; if (M.vis) mostrarMapa(false); if (M.fixo) sairFixo(); if (M.dom) M.dom.fx.hidden = true; return; }
-      s.travaPasso = true;
+      s.travaPasso = true; if (s.marca) marcaAtual();
       if (M.inicio) return;                                               // o começo (o Damião, o treino, a partida, o João) cuida da tela
       const U = api.UI(), D = M.dom;
       if (s.dentro) { if (M.vis) mostrarMapa(false); if (M.fixo) sairFixo(); mostrarPad(true); if (D) D.fx.hidden = true; return; }   // nos interiores a cidade cuida de tudo

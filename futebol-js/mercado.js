@@ -176,8 +176,8 @@
   const H_ABRE = 8, H_TURNO = 14, H_CHEIO_ATE = 14.5, H_FECHA = 22, H_ULTIMO_CLIENTE = 21;   // mercado 8h–22h · turno do jogador 14h–22h
   const H_CADU_CHEGA = 7.75, H_ROSA_CHEGA = 7 + 50 / 60, H_CADU_CAIXA2 = 13 + 40 / 60, H_CADU_SAI = 15, H_CADU_VOLTA = 21 + 50 / 60;   // às 13h40 ele já vai para o caixa
   const H_PARA_ENTRAR = 12, H_TODOS_FORA = 13 + 50 / 60, H_VOLTA_PASSEIO = 15, H_FIM_PASSEIO = 21, H_CADU_FICA = 23;   // troca de turno sem ninguém
-  const PACIENCIA = 90, PACIENCIA_AVISO = 60, IRRITADO = 5;          // segundos na fila · −5 fakes por cliente que vai embora irritado
-  const PAGA = 95, AUMENTO = 15, DESCONTO = 5, FALTA = 3;     // salário fixo · aumento do Cadu · troco errado · produto em falta
+  const PACIENCIA = 90, PACIENCIA_AVISO = 60, IRRITADO = PAGA_EMPREGO.mercado.irritado;          // segundos na fila · −5 fakes por cliente que vai embora irritado
+  const PAGA = PAGA_EMPREGO.mercado.base, AUMENTO = 15, DESCONTO = PAGA_EMPREGO.mercado.troco, FALTA = PAGA_EMPREGO.mercado.falta;     // salário fixo · aumento do Cadu · troco errado · produto em falta
   const EST_MAX = 14, REPOR_EM = 5;                          // unidades por seção · abaixo disso o jogo pede para repor
   const SECOES = ['higiene', 'comida', 'bebida', 'fruta'];
   const NOME_SEC = { higiene: 'Higiênico', comida: 'Comida', bebida: 'Bebida', fruta: 'Fruta' };

@@ -197,7 +197,7 @@
   // ------------------------------------------------------------------ regras (fáceis de ajustar)
   const H_ABRE = 17, H_FECHA = 24, H_EQUIPE = 16.75, H_ULTIMO_GRUPO = 23.25, H_TURNO = 17, H_CHEIO_ATE = 17.5, H_ULTIMO_TURNO = 23;
   const DIAS_TRABALHO = [3, 4, 5, 6];                                  // diaSemana(): 0 = segunda → quinta, sexta, sábado e domingo (4 x 3)
-  const PAGA = 70, GORJETA = 5, ATRASO = 5, PRAZO = 25;                // por noite · por entrega no prazo · por entrega atrasada · segundos
+  const PAGA = PAGA_EMPREGO.pizzaria.base, GORJETA = PAGA_EMPREGO.pizzaria.prazo, ATRASO = PAGA_EMPREGO.pizzaria.atraso, PRAZO = PAGA_EMPREGO.pizzaria.segundos;                // por noite · por entrega no prazo · por entrega atrasada · segundos
   const PRECO_PIZZA = 200, SAUDE_PIZZA = -3, SAUDE_EXAGERO = -4;       // a pizza do jogador (enche a fome do dia); (7.5.11) o preço é por sabor (SABORES[].preco), este é o mínimo
   const VEL_BIKE = 1.5;                                                // × a velocidade do jogador correndo
   const DIST_MIN = 40, DIST_MAX = 140;                                 // (m, pela rede de calçadas) da pizzaria até a casa do cliente

@@ -198,18 +198,19 @@
     //   da borda do desenho dela: se não cabe no tamanho pedido, a letra diminui até caber (a conta é feita uma vez, quando a placa é pintada)
     function texto(g, s, x, y, px, cor, al) {
       g.font = FONTE(px); g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillStyle = cor;
-      const W = g.canvas ? g.canvas.width : 0;
+      const PS = window.FutebolJS._pais; if (PS && PS.placa) { s = PS.placa(s); cor = PS.letra(g, cor); g.fillStyle = cor; }   // (8.1.2) a placa na língua e com os nomes do país do clube (paisMetro.js; só durante a obra de um lugar da cidade grande)
+      const W = g._larg || (g.canvas ? g.canvas.width : 0);                // (8.1.2) numa placa do atlas, a largura é a da placa (era a da textura inteira: nome comprido saía cortado)
       if (W && x >= 0 && x <= W) { const cabe = Math.max(4, (al === 'left' ? W - x : al === 'right' ? x : 2 * Math.min(x, W - x)) - 2); let w = g.measureText(s).width; while (w > cabe && px > 3) { px = Math.max(3, px > 12 ? Math.floor(px * cabe / w) : px - 1); g.font = FONTE(px); w = g.measureText(s).width; } }
       g.fillText(s, x, y);
     }
     function fecharAtlas(B) {
-      const L = B.atlas; if (!L.length) return;
+      const L = B.atlas, PS = window.FutebolJS._pais; if (!L.length) return;
       for (const o of L) { o.pw = Math.max(4, Math.round(o.w * (o.ppm || 48))); o.ph = Math.max(4, Math.round(o.h * (o.ppm || 48))); }
       const ord = L.slice().sort((a, b) => b.ph - a.ph);
       const arruma = (AW) => { let x = 0, y = 0, lh = 0; for (const o of ord) { if (o.pw + 2 > AW) return 1e9; if (x + o.pw + 2 > AW) { x = 0; y += lh; lh = 0; } o.u = x + 1; o.v = y + 1; x += o.pw + 2; lh = Math.max(lh, o.ph + 2); } return y + lh; };
       let AW = 256, AH = arruma(AW); while (AH > AW) { AW *= 2; AH = arruma(AW); }
       let P2 = 16; while (P2 < AH) P2 *= 2; AH = P2;
-      const tex = B.guardar(B.A.texCanvas(AW, AH, (g) => { for (const o of L) { g.save(); g.translate(o.u, o.v); g.beginPath(); g.rect(0, 0, o.pw, o.ph); g.clip(); o.d(g, o.pw, o.ph); g.restore(); } }));
+      const tex = B.guardar(B.A.texCanvas(AW, AH, (g) => { for (const o of L) { g.save(); g.translate(o.u, o.v); g.beginPath(); g.rect(0, 0, o.pw, o.ph); g.clip(); g._larg = o.pw; if (PS && !o.puro) PS.pintar(g, () => o.d(g, o.pw, o.ph), o.plano === 'h', o.pw * o.ph); else o.d(g, o.pw, o.ph); g._larg = 0; g.restore(); } }));   // (8.1.2) as cores do país (paisMetro.js)
       const n = L.length, pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), uv = new Float32Array(n * 8), idx = new Uint16Array(n * 6);
       L.forEach((o, i) => {
         const c = Math.cos(o.ry || 0), s = Math.sin(o.ry || 0), rx = c, rz = -s, h = o.plano === 'h';
@@ -229,13 +230,14 @@
       const grupo = new THREE.Group(), Gc = new A.Geo();
       const R = { grupo, col: [], colJog: [], pisos: [], assentos: [], pessoas: [], extras: [], ocl: [], fundo: cfg.fundo || 0x120e0c, cam: { dist: cfg.dist || 6.2, pitch: 0.82 } };
       R.lim = { x0: x0 + 0.3, x1: x1 - 0.3, z0: z0 + 0.3, z1: z1 - 0.3 };
+      const PS = window.FutebolJS._pais; if (PS && PS._L.tinta) { const pura = Gc._cor.bind(Gc); Gc._corPura = pura; Gc._cor = (c) => pura(PS.cor(c)); }   // (8.1.2) toda cor da sala passa pelo estilo do país (paisMetro.js)
       const B = { A, R, grupo, Gc, W, D, H, x0, x1, z0, z1, atlas: [], K: {}, guardar: A.guardar, h: hora(),
         box: (w, h, d, cor, x, y, z, topo) => Gc.box(w, h, d, cor, x, y, z, topo),
         bloq: (x, z, w, d) => R.col.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }),
         sentar: (x, z, fx, fz, h, tipo) => R.assentos.push({ x, z, fx, fz, h, tipo: tipo || 'cadeira' }) - 1,
         decal: (o) => { B.atlas.push(o); return o; } };
       // o piso (textura própria, repetida) e as paredes (barrado embaixo, a cor de cima, o friso e o rodapé)
-      const pt = cfg.piso || {}, tile = pt.m || 1.2, tex = A.guardar(A.texCanvas(32, 32, pt.d));
+      const pt = cfg.piso || {}, tile = pt.m || 1.2, tex = A.guardar(A.texCanvas(32, 32, PS && pt.d ? (g, w, h) => PS.pintar(g, () => pt.d(g, w, h), true) : pt.d));
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       const geo = A.guardar(new THREE.PlaneGeometry(W, D)), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / tile, uv.getY(i) * D / tile);
       const piso = new THREE.Mesh(geo, A.guardar(new THREE.MeshLambertMaterial({ map: tex }))); piso.rotation.x = -Math.PI / 2; grupo.add(piso);
@@ -1437,7 +1439,7 @@
       const J = s.jog;
       for (const nome in DEF) {
         const D = DEF[nome], C = D.casa(); if (!C || Math.abs(C.sx - J.x) > 4 || Math.abs(C.sz - J.z) > 4 || !D.visto()) continue;
-        v.push({ x: C.sx, z: C.sz, r: 1.2, txt: T(TX.entrar[nome]), fn: () => entrar(nome), y: 2.8 });
+        v.push({ x: C.sx, z: C.sz, r: 1.2, txt: T(TX.entrar[nome]), fn: () => entrar(nome), y: 2.8, casa: nome });   // (8.1.2) casa: o mapa do modo carreira já tem o pino dela
       }
     }
     // (testes) as rotas entre todos os cantos de uma casa passam longe dos móveis?

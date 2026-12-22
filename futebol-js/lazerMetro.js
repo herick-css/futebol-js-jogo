@@ -465,7 +465,7 @@
       return Object.assign({ nome: c.nome, genero: 'M', pos: c.pos }, ap, { hab: Object.assign({}, c.hab) });
     }
     function jogadorSorteado(rnd, usados, alvo, pos) {
-      const f = rnd() < 0.22, L = f ? NOMES_F : NOMES_M; let nome = L[Math.floor(rnd() * L.length)];
+      const f = rnd() < 0.22, G = M.pais && M.pais.atual() && M.pais.atual().fora ? M.pais.gente() : null, L = G ? (f ? G.f : G.m) : f ? NOMES_F : NOMES_M; let nome = L[Math.floor(rnd() * L.length)];   // (8.1.2) fora do Brasil, gente de lá
       for (let i = 0; i < 12 && usados.has(nome); i++) nome = L[Math.floor(rnd() * L.length)];
       if (usados.has(nome)) nome = nome + ' ' + (2 + Math.floor(rnd() * 8)); usados.add(nome);
       const sem = Math.floor(rnd() * 9e8) + 7;

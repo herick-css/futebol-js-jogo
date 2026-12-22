@@ -4,7 +4,10 @@
    - Registrado com FutebolJS.registrarFase({ id: 'barbearia' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      A cidade (cidade.js) baixa em segundo plano e chama criar(api) (api = apiBarbearia() da cidade). O prédio fica entre a quadra
      de futsal e a pizzaria (porta em x −19, na calçada sul) e o interior vem do interiores.js (R.barbearia).
-   - Lá dentro só tem o TONINHO, o barbeiro. Falando com ele, o jogador SENTA na cadeira de corte (que gira para a sala) e escolhe
+   - (8.1.2, pedido do Herick) O MOVIMENTO: clientes entram, sentam no banco de espera, cortam o cabelo com o Toninho (que trabalha de
+     verdade, com a tesoura e o pente), pagam e saem pela mesma porta. Com alguém na cadeira ele está ocupado: o jogador espera e é o
+     próximo (tickFluxo, esperarVez, chamarJogador). Ao entrar já tem gente; no máximo 3 clientes, e um lugar do banco sempre livre.
+   - Lá dentro quem atende é o TONINHO, o barbeiro. Falando com ele, o jogador SENTA na cadeira de corte (que gira para a sala) e escolhe
      vendo o corte nele mesmo (como no guarda-roupa). Três seções:
        Padrão ......... os cortes do criador de personagem, PRECO_PADRAO (50 fakes) cada;
        Meus cortes .... os que já são dele (o do criador e os que comprou): trocar é de graça;
@@ -169,6 +172,26 @@
     'Ih, chegou azedo, hein, chefe? Senta aí que eu te dou um trato mesmo assim.': ['Whoa, someone’s grumpy today, boss. Have a seat, I’ll fix you up anyway.', 'Uy, llegaste amargado, ¿eh, jefe? Siéntate que igual te dejo bien.', 'Eh, arrivi acido, eh, capo? Siediti che ti sistemo lo stesso.', 'Oh là, t’es de mauvais poil, chef ? Assieds-toi, je m’occupe de toi quand même.'],
     'Agora não': ['Not now', 'Ahora no', 'Non adesso', 'Pas maintenant'],
   });
+  Object.assign(TRAD, {   // (8.1.2) o movimento da barbearia
+    'O que você quer fazer?': ['What do you want to do?', '¿Qué quieres hacer?', 'Cosa vuoi fare?', 'Que veux-tu faire ?'],
+    'Opa, chefe! Tô com a tesoura na cabeça de outro aqui. Senta ali que o próximo é você.': ['Hey, boss! I’ve got my scissors on someone else’s head here. Have a seat, you’re next.', '¡Opa, jefe! Tengo la tijera en la cabeza de otro. Siéntate ahí que sigues tú.', 'Ehi, capo! Ho le forbici sulla testa di un altro. Siediti lì, il prossimo sei tu.', 'Oh, chef ! J’ai les ciseaux sur la tête d’un autre. Assieds-toi là, tu es le prochain.'],
+    'Calma, chefe, se eu olhar pra você eu corto a orelha do homem. Espera ali um minutinho.': ['Easy, boss, if I look at you I’ll cut this one’s ear off. Wait there a minute.', 'Calma, jefe, si te miro le corto la oreja a este. Espera ahí un minutito.', 'Calma, capo, se ti guardo taglio un orecchio a questo qui. Aspetta lì un minutino.', 'Doucement, chef, si je te regarde je coupe l’oreille de celui-ci. Attends là une minute.'],
+    'Esperar a minha vez': ['Wait for my turn', 'Esperar mi turno', 'Aspettare il mio turno', 'Attendre mon tour'],
+    'Volto outra hora': ['I’ll come back later', 'Vuelvo en otro momento', 'Torno un’altra volta', 'Je repasserai'],
+    'De boa! Mais tarde a fila anda.': ['No worries! The line moves later on.', '¡Tranquilo! Más tarde avanza la fila.', 'Tranquillo! Più tardi la fila scorre.', 'Pas de souci ! Plus tard, la file avance.'],
+    'Próximo! Vem, chefe, a cadeira tá quentinha.': ['Next! Come on, boss, the chair’s warm.', '¡Siguiente! Ven, jefe, la silla está calentita.', 'Il prossimo! Vieni, capo, la sedia è calda.', 'Au suivant ! Viens, chef, le fauteuil est tout chaud.'],
+    'Pronto, chefe. Na régua.': ['Done, boss. Sharp as a ruler.', 'Listo, jefe. Quedó impecable.', 'Fatto, capo. Preciso al millimetro.', 'Voilà, chef. Tiré au cordeau.'],
+    'Próximo!': ['Next!', '¡Siguiente!', 'Il prossimo!', 'Au suivant !'],
+    'Ó o talento! Cinquenta fakes, chefe.': ['Look at that talent! Fifty fakes, boss.', '¡Mira qué talento! Cincuenta fakes, jefe.', 'Guarda che talento! Cinquanta fakes, capo.', 'Admire le talent ! Cinquante fakes, chef.'],
+    'Falar com quem está esperando': ['Talk to someone waiting', 'Hablar con quien está esperando', 'Parlare con chi aspetta', 'Parler à quelqu’un qui attend'],
+    'Cliente': ['Customer', 'Cliente', 'Cliente', 'Client'],
+    'Eu só vim aparar. Da última vez saí daqui com um raio na nuca.': ['I just came for a trim. Last time I left with a lightning bolt on my neck.', 'Solo vine a recortar. La última vez salí con un rayo en la nuca.', 'Sono venuto solo per una spuntata. L’ultima volta sono uscito con un fulmine sulla nuca.', 'Je viens juste pour égaliser. La dernière fois, je suis reparti avec un éclair sur la nuque.'],
+    'O Toninho corta bem, mas não pergunta de futebol que a tesoura para no ar.': ['Toninho cuts well, but don’t ask about football or the scissors stop mid-air.', 'Toninho corta bien, pero no le preguntes de fútbol que la tijera se queda en el aire.', 'Toninho taglia bene, ma non chiedergli di calcio, che le forbici si fermano a mezz’aria.', 'Toninho coupe bien, mais ne parle pas de foot, sinon les ciseaux s’arrêtent en l’air.'],
+    'Essa revista aqui é de quando eu tinha cabelo.': ['This magazine is from when I still had hair.', 'Esta revista es de cuando yo tenía pelo.', 'Questa rivista è di quando avevo i capelli.', 'Ce magazine date de l’époque où j’avais des cheveux.'],
+    'Tem casamento sábado. A noiva mandou eu vir aqui, não foi convite.': ['There’s a wedding Saturday. The bride sent me here, and it wasn’t a suggestion.', 'Hay una boda el sábado. La novia me mandó aquí, y no fue una sugerencia.', 'C’è un matrimonio sabato. La sposa mi ha mandato qui, e non era un consiglio.', 'Il y a un mariage samedi. La mariée m’a envoyé ici, et ce n’était pas une suggestion.'],
+    'Pode sentar, a conversa é de graça e a espera também.': ['Have a seat, the chat is free and so is the wait.', 'Siéntate, la charla es gratis y la espera también.', 'Siediti, le chiacchiere sono gratis e l’attesa pure.', 'Assieds-toi, la causette est gratuite et l’attente aussi.'],
+    'Quarenta minutos de fila por um corte de cinco. E eu volto toda semana.': ['Forty minutes in line for a five-minute cut. And I come back every week.', 'Cuarenta minutos de fila por un corte de cinco. Y vuelvo todas las semanas.', 'Quaranta minuti di fila per un taglio di cinque. E torno ogni settimana.', 'Quarante minutes d’attente pour cinq de coupe. Et je reviens chaque semaine.'],
+  });
   if (typeof I18N !== 'undefined') for (const k of Object.keys(TRAD)) if (!I18N[k]) I18N[k] = TRAD[k];
   const DESISTIR = ['Pensando bem, acho melhor eu pesquisar uns cortes antes.', 'Hmm... vou dar uma olhada em umas fotos e depois eu volto.', 'Sabe de uma coisa? Vou pensar mais um pouco antes de mexer no cabelo.', 'Acho que hoje não. Deixa eu ver umas referências primeiro.', 'Melhor não arriscar. Vou pesquisar uns estilos e volto outro dia.'];
 
@@ -274,7 +297,7 @@
     const S = api.S, T_ = (t) => T(t), Tf_ = (t, ...a) => Tf(t, ...a);
     // (7.6.16) a barba só existe no PRESENTE (depois da peneira "dois anos depois"); antes disso ela ainda está crescendo
     const presente = () => { const d = S() && S().dados; return !!(d && d.pro && d.pro.presente); };
-    const M = { R: null, B: null, T: null, cortando: 0, fios: [], tTes: 0, quadro: null, tesoura: null, pente: null, cadeiraM: null, anim: null };
+    const M = { R: null, B: null, T: null, cortando: 0, fios: [], tTes: 0, quadro: null, tesoura: null, pente: null, cadeiraM: null, anim: null, cli: [], serv: null, vez: false, tProx: 20, folga: 0 };
     const dadosB = () => { const d = S().dados; d.barbearia = d.barbearia || { conheceu: false, cortes: [] }; d.barbearia.cortes = d.barbearia.cortes || []; d.barbearia.barbas = d.barbearia.barbas || []; return d.barbearia; };
     const hora = () => S().dados.hora;
     const TM = () => { const s = S(); return (s && s.toninhoMod) || null; };   // (7.6.21) o toninho.js (a agenda, os corações, as cenas)
@@ -330,6 +353,7 @@
       montarCadeira(R, B);
       montarQuadro(R);
       montarDentinho(B);
+      montarFluxo();                                                       // (8.1.2) os clientes
       try { if (typeof Musica !== 'undefined' && Musica.ceder) Musica.ceder('barbearia'); } catch (e) { /* sem música */ }
       MusicaBarb.tocar();
     }
@@ -376,9 +400,9 @@
       const s = S();
       MusicaBarb.parar(); fecharPainel();
       try { if (typeof Musica !== 'undefined' && Musica.retomar) Musica.retomar('barbearia'); } catch (e) { /* sem música */ }
-      M.cortando = 0; M.anim = null; for (const f of M.fios) if (f.m.parent) f.m.parent.remove(f.m); M.fios = [];
+      soltarFluxo(); M.cortando = 0; M.anim = null; for (const f of M.fios) if (f.m.parent) f.m.parent.remove(f.m); M.fios = [];
       M.R = null; M.B = null; M.T = null; M.quadro = null; M.tesoura = null; M.pente = null; M.cadeira = null; M.cadeiraM = null;
-      if (s && s.falantesExtra) { delete s.falantesExtra.toninho; delete s.falantesExtra.dentinho; }
+      if (s && s.falantesExtra) { delete s.falantesExtra.toninho; delete s.falantesExtra.dentinho; delete s.falantesExtra.clienteBarb; }
       M.D = null;
     }
     const dentro = () => { const s = S(); return !!(s && s.dentro && s.dentro.nome === 'barbearia' && M.B); };
@@ -387,7 +411,8 @@
       if (!dentro() || M.cortando || M.ocupado) return;
       if (M.D && !M.D.fala) v.push({ x: M.D.x, z: M.D.z, r: 1.5, txt: T_('Falar com o Dentinho'), fn: falarComDentinho, y: 2.3 });
       if (!M.T) return;
-      v.push({ x: M.T.x, z: M.T.z, r: 1.7, txt: T_('Falar com o Toninho'), fn: falarComToninho, y: 2.3, pri: true });
+      for (const c of M.cli) if (c.fase === 'espera' && !c.A.fala) v.push({ x: c.A.x, z: c.A.z, r: 1.3, txt: T_('Falar com quem está esperando'), fn: () => papoCliente(c), y: 1.9 });
+      v.push({ x: M.T.x, z: M.T.z, r: 1.7, txt: T_('Falar com o Toninho'), fn: () => falarComToninho(), y: 2.3, pri: !M.vez });
     }
     async function falarComDentinho() {
       const D = M.D, J = S().jog, tm = TM(); if (!D || !tm) return;
@@ -396,8 +421,110 @@
     }
 
     // ---------------------------------------------------------------- senta e ESCOLHE (preview no próprio jogador): cabelo e barba
-    async function falarComToninho() {
-      const s = S(), J = s.jog, A = M.T, b = dadosB(), ap = aparencia();
+    // ---------------------------------------------------------------- (8.1.2, pedido do Herick) O MOVIMENTO: OS CLIENTES DO TONINHO
+    //   Entram pela porta, sentam no banco de espera (três lugares; um fica sempre livre), vão um de cada vez para a cadeira, o Toninho
+    //   corta (do lado e por trás, com a mesma animação do corte do jogador), o cabelo novo aparece, eles pagam e saem pela mesma porta.
+    //   Ao entrar já tem gente (é o meio do dia): quase sempre alguém na cadeira e até dois esperando. Com o Toninho cortando ele está
+    //   OCUPADO: o jogador espera a vez (sentado no banco ou de pé) e é o próximo da cadeira. M.cli = [{ A, fase, lugar, ap, t }], M.serv = o da
+    //   cadeira. Perto de fechar ninguém mais entra; nas cenas 30 e 60 (sem o Toninho) não tem movimento.
+    const TON_LADO = () => ({ x: M.B.cadeira.x + 0.94, z: M.B.cadeira.z - 0.05, yaw: Math.PI }), TON_TRAS = () => ({ x: M.B.cadeira.x + 0.05, z: M.B.cadeira.z + 0.95, yaw: Math.PI / 2 });
+    const bancos = () => (S().assentos || []).filter((a) => Math.abs(a.x + 4.45) < 0.12);
+    const portaB = () => { const e = M.R.entrada || { x: 0, z: 3 }; return { x: e.x, z: e.z }; };
+    // o jogador parado na frente da porta: quem entra ou sai desvia dele
+    const desvioX = () => { const J = S().jog, P = portaB(); return Math.hypot(J.x - P.x, J.z - P.z) < 1.6 && Math.abs(J.x - P.x) < 0.75 ? P.x + (J.x > P.x ? -0.85 : 0.85) : P.x; };
+    const ESTILOS_NOVOS = ['Raspado', 'Curto', 'Degradê com risco', 'Topete', 'Militar'];
+    function novoCli() {
+      const f = Math.random() < 0.22, ap = api.apFixa ? api.apFixa(20000 + Math.floor(Math.random() * 70000), f ? 'F' : 'M') : null; if (!ap) return null;
+      const cor = pk([['#2a64b8', '#2a2a2e'], ['#c8352b', '#3a4a5a'], ['#f4f4ec', '#4a6fa5'], ['#3a7a5a', '#2a2a2e'], ['#e8a33a', '#3a3a5a'], ['#7a7e86', '#1c1c1f']]), roupa = f ? 1 : 0, cores = [cor[0], cor[1], '#f2f2ee', '#f2f2ee'];
+      const A = api.criarNPCFixo(ap, f, roupa, cores); A.tipo = 'cena'; A.y = 0; A.vel = 1.15; return { A, f, ap, roupa, cores, fase: 'novo', lugar: null, t: 0 };
+    }
+    function sentarCli(c, a) { const A = c.A; A.rota = null; A.andando = false; A.sentado = true; A.assento = a.h; A.x = a.x; A.z = a.z; A.yaw = A.yawAlvo = a.yaw; a.ocupado = A; c.lugar = a; c.fase = 'espera'; c.t = 0; }
+    function naCadeira(c) {
+      const C = M.cadeira, A = c.A; if (c.lugar) { c.lugar.ocupado = null; c.lugar = null; } girarCadeira(Math.PI / 2);
+      A.rota = null; A.andando = false; A.sentado = true; A.assento = C.h; A.x = C.x; A.z = C.z; A.y = 0; A.yaw = A.yawAlvo = Math.PI / 2; C.ocupado = A; c.fase = 'corte'; c.t = 0; M.serv = c; M.serv.passo = 0;
+    }
+    function posToninho(q) { const T = M.T; T.tipo = 'cena'; T.rota = null; T.andando = false; T.x = q.x; T.z = q.z; T.yaw = T.yawAlvo = q.yaw; }
+    function montarFluxo() {
+      M.cli = []; M.serv = null; M.vez = false; M.tProx = 12 + Math.random() * 18; if (!M.T || !aberto()) return;
+      const L = bancos().slice().sort(() => Math.random() - 0.5), n = Math.floor(Math.random() * 2.4);
+      for (let i = 0; i < n && i < L.length - 1; i++) { const c = novoCli(); if (!c) break; sentarCli(c, L[i]); M.cli.push(c); }
+      if (Math.random() < 0.7) { const c = novoCli(); if (c) { naCadeira(c); c.t = Math.random() * 12; M.cli.push(c); posToninho(TON_LADO()); c.passo = 1; c.corta = true; pegarFerramentas(c); } }
+    }
+    function soltarFluxo() { for (const c of M.cli || []) { if (c.lugar) c.lugar.ocupado = null; try { api.descartarPessoa(c.A); } catch (e) { /* já saiu */ } } M.cli = []; M.serv = null; M.vez = false; }
+    function pegarFerramentas(c) { const C = M.B.cadeira; M.cab = { x: C.x, y: 1.3, z: C.z }; M.corFio = c.ap.cabelo || '#1C140F'; mostrarFerramentas(true); }
+    const ir = (A, pts, v) => { A.tipo = 'cena'; A.sentado = false; api.andar(A, pts, v || 1.15); };
+    const parou = (c, lim) => { const A = c.A || c; return !A.rota || !A.rota.length || c.t > lim; };
+    const tonLivre = () => !M.serv && !M.ocupado && !M.cortando;
+    function balao(txt, A, nome) { try { if (api.balao && S().modo === 'livre') api.balao(A, nome, T_(txt), { seg: 2.8 }); } catch (e) { /* sem balão */ } }
+    // o corte terminou: o mesmo cliente com o cabelo novo, em pé do lado oeste da cadeira
+    function cabeloNovo(c) {
+      const A0 = c.A; try {
+        const nomes = ESTILOS_NOVOS.map((n) => ESTILOS_CABELO.findIndex((x) => x.nome === n)).filter((i) => i >= 0 && i !== c.ap.estilo);
+        if (!c.f && nomes.length) { c.ap = Object.assign({}, c.ap, { estilo: pk(nomes) }); delete c.ap.estiloNome; if (Math.random() < 0.5) c.ap.barba = 0; }
+        const N = api.criarNPCFixo(c.ap, c.f, c.roupa, c.cores); N.tipo = 'cena'; N.vel = 1.15; api.descartarPessoa(A0); c.A = N;
+      } catch (e) { c.A = A0; }
+      const C = M.B.cadeira, A = c.A; A.sentado = false; A.y = 0; A.x = C.x - 0.95; A.z = C.z + 0.25; A.yaw = A.yawAlvo = 0;
+    }
+    function tickFluxo(dt) {
+      if (!M.cli || !M.T) return; const s = S(), T = M.T, C = M.B.cadeira, P = portaB();
+      if (s.modo !== 'livre' && !M.ocupado && !M.serv) return;             // uma cena de outro arquivo: ninguém novo se mexe
+      // quem chega
+      if ((M.tProx -= dt) <= 0) {
+        M.tProx = 22 + Math.random() * 30; const L = bancos().filter((a) => !a.ocupado && !(s.jog.sentado && Math.hypot(s.jog.x - a.x, s.jog.z - a.z) < 0.4));
+        if (aberto() && s.modo === 'livre' && L.length >= 2 && M.cli.filter((c) => c.fase !== 'sai').length < 3) { const c = novoCli(); if (c) { const a = pk(L); a.ocupado = c.A; c.lugar = a; c.fase = 'entra'; c.A.x = P.x; c.A.z = P.z; c.A.yaw = c.A.yawAlvo = Math.PI / 2; const dx = desvioX(); c.A.x = dx; ir(c.A, [[dx, P.z - 1.4], [-3.4, a.z], [-3.95, a.z]]); M.cli.push(c); } }
+      }
+      for (const c of M.cli.slice()) {
+        c.t += dt; const A = c.A;
+        if (c.fase === 'entra' && parou(c, 9)) sentarCli(c, c.lugar);
+        else if (c.fase === 'vai' && parou(c, 9)) naCadeira(c);
+        else if (c.fase === 'sai' && parou(c, 12)) { try { api.descartarPessoa(A); } catch (e) { /* já saiu */ } M.cli.splice(M.cli.indexOf(c), 1); }
+        else if (c.fase === 'paga' && c.t > 2.6) { c.fase = 'sai'; c.t = 0; const dx = desvioX(); ir(A, [[-3.0, -1.0], [-1.2, 0.2], [dx, P.z - 1.4], [dx, P.z + 0.1]]); if (M.serv === c) M.serv = null; }
+      }
+      // a cadeira e o Toninho
+      const c = M.serv;
+      if (c && c.fase === 'corte') {
+        if (c.passo === 0) { const q = TON_LADO(); T.tipo = 'cena'; if (!c.foi) { c.foi = true; c.t = 0; ir(T, [[q.x + 0.2, q.z + 0.5], [q.x, q.z]], 1.4); } else if (parou({ A: T, t: c.t }, 5)) { posToninho(q); c.passo = 1; c.t = 0; c.corta = true; pegarFerramentas(c); if (s.modo === 'livre') maquina(1.4); } }
+        else if (c.passo === 1 && c.t > 13) { c.passo = 2; c.t = 0; c.corta = false; const q = TON_TRAS(); ir(T, [[q.x + 0.95, q.z], [q.x, q.z]], 1.3); }
+        else if (c.passo === 2 && parou({ A: T, t: c.t }, 4)) { posToninho(TON_TRAS()); c.passo = 3; c.t = 0; c.corta = true; if (s.modo === 'livre') tesoura(); }
+        else if (c.passo === 3 && c.t > 11) {
+          c.passo = 4; c.t = 0; c.corta = false; mostrarFerramentas(false); for (const f of M.fios) if (f.m.parent) f.m.parent.remove(f.m); M.fios = [];
+          M.cadeira.ocupado = { reservado: true }; cabeloNovo(c); c.fase = 'paga'; c.t = 0; const q = M.B.toninho; ir(T, [[C.x + 0.9, C.z + 0.95], [q.x - 0.9, q.z + 0.3]], 1.3); T.voltar = 1.4;
+          balao(Math.random() < 0.5 ? 'Pronto, chefe. Na régua.' : 'Ó o talento! Cinquenta fakes, chefe.', T, T_('Toninho'));
+        }
+      }
+      if (T.voltar != null && !M.ocupado && !(M.serv && M.serv.corta)) { T.voltar -= dt; if (T.voltar <= 0 && (!T.rota || !T.rota.length)) { T.voltar = null; if (!M.serv || M.serv.fase !== 'corte') { const q = M.B.toninho; T.yawAlvo = q.yaw; } } }
+      // o próximo: o jogador, se está esperando a vez; senão quem está há mais tempo no banco
+      if (tonLivre() && s.modo === 'livre') {
+        if (M.vez) { M.vez = false; chamarJogador(); return; }
+        const L = M.cli.filter((q) => q.fase === 'espera').sort((a, b) => b.t - a.t), prox = L[0]; M.folga = (M.folga || 0) + dt;
+        const conversando = Math.hypot(s.jog.x - T.x, s.jog.z - T.z) < 2.2;   // o jogador chegou perto: o Toninho espera ele falar
+        if (prox && prox.t > 3 && M.folga > (conversando ? 9 : 2.5)) { M.folga = 0; prox.fase = 'vai'; prox.t = 0; M.serv = prox; if (prox.lugar) { prox.lugar.ocupado = null; } balao('Próximo!', T, T_('Toninho')); const A = prox.A; A.x = -3.95; ir(A, [[-3.5, A.z], [-3.15, -0.9], [-3.0, -2.2]]); prox.lugar = null; }
+      } else M.folga = 0;
+    }
+    async function papoCliente(c) {
+      const s = S(), A = c.A; if (!A || A.fala) return; A.fala = true; s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.clienteBarb = { A, nome: T_('Cliente'), voz: c.f ? 0 : 3 };
+      const L = ['Eu só vim aparar. Da última vez saí daqui com um raio na nuca.', 'O Toninho corta bem, mas não pergunta de futebol que a tesoura para no ar.', 'Essa revista aqui é de quando eu tinha cabelo.', 'Tem casamento sábado. A noiva mandou eu vir aqui, não foi convite.', 'Pode sentar, a conversa é de graça e a espera também.', 'Quarenta minutos de fila por um corte de cinco. E eu volto toda semana.'];
+      M.papoI = ((M.papoI == null ? Math.floor(Math.random() * L.length) : M.papoI) + 1) % L.length;
+      try { await api.fala('clienteBarb', T_(L[M.papoI])); } finally { A.fala = false; Dialogo.esconder(); }
+    }
+    // o Toninho ocupado: esperar (sentado, se tiver lugar) ou voltar outra hora
+    async function esperarVez() {
+      const s = S(), J = s.jog;
+      await api.fala('toninho', T_(pk(['Opa, chefe! Tô com a tesoura na cabeça de outro aqui. Senta ali que o próximo é você.', 'Calma, chefe, se eu olhar pra você eu corto a orelha do homem. Espera ali um minutinho.'])));
+      const r = await Escolha.mostrar(T_('O que você quer fazer?'), [T_('Esperar a minha vez'), T_('Volto outra hora')]); Dialogo.esconder();
+      if (r !== 0) { M.vez = false; await api.fala('toninho', T_('De boa! Mais tarde a fila anda.')); Dialogo.esconder(); return; }
+      M.vez = true;
+      const a = bancos().find((q) => !q.ocupado); if (!a) return;
+      await api.preto(true, 220); J.rota = null; J.andando = J.correndo = false; J.sentado = true; J.assento = a.h; J.x = a.x; J.z = a.z; J.y = 0; J.yaw = J.yawAlvo = a.yaw; a.ocupado = J; s.sentadoEm = a; s.cam.snap = true; await api.preto(false, 220);
+    }
+    async function chamarJogador() {
+      const s = S(), J = s.jog; if (M.ocupado) return; s.modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ }
+      try { if (J.sentado) api.levantar(); await falarComToninho(true); } catch (e) { console.warn('[Barbearia] a vez do jogador:', e); }
+      finally { const q = S(); if (q && q.ativo && q.modo === 'cena') api.liberar(); }
+    }
+    async function falarComToninho(vez) {
+      if (M.serv && vez !== true) return esperarVez();                    // (8.1.2) tem alguém na cadeira (ou indo para ela)
+      const s = S(), J = s.jog, A = M.T, b = dadosB(), ap = aparencia(); M.vez = false;
       A.yawAlvo = Math.atan2(-(J.z - A.z), J.x - A.x); M.ocupado = true;
       try {
         if (!b.conheceu) {
@@ -409,7 +536,7 @@
           if (ab && ab.est === 'corte') { if (ab.l) await api.fala('toninho', ab.l); Dialogo.esconder(); return; }   // -80: o Toninho não perde mais tempo com você
           if (!aberto()) { await api.fala('toninho', T_('Ih, chefe, já deu minha hora! Fechando aqui. Volta depois que eu te deixo na régua.')); Dialogo.esconder(); return; }   // (7.6.21) a hora dele sair (o almoço, o fim do dia)
           let fl = null; const tm = TM(); if (!(ab && ab.est === 'neg') && tm && tm.falaNaBarbearia) { try { fl = tm.falaNaBarbearia(); } catch (e) { fl = null; } }   // (7.6.21) o aviso dos corações ou uma reativa
-          await api.fala('toninho', fl || (ab && ab.l ? ab.l : T_(pk(['Opa! Senta aí que hoje tem corte bom.', 'Voltou! Vai dar um tapa no visual?', 'Chega mais, a cadeira tá livre!']))));
+          await api.fala('toninho', vez === true ? T_('Próximo! Vem, chefe, a cadeira tá quentinha.') : fl || (ab && ab.l ? ab.l : T_(pk(['Opa! Senta aí que hoje tem corte bom.', 'Voltou! Vai dar um tapa no visual?', 'Chega mais, a cadeira tá livre!']))));
           if (api.checarAtendimento && await api.checarAtendimento('toninho', 'toninho')) { Dialogo.esconder(); return; }   // -50: não corta mais o seu cabelo
         }
         const q = T_('Senta aí que a gente escolhe com calma.');
@@ -619,8 +746,9 @@
       const D = M.D; if (D && D.m && !D.fala) { M.tV = (M.tV || 0) + dt; const m = D.m; m.bracoD.rotation.z = 0.55 + Math.sin(M.tV * 3.2) * 0.22; m.bracoD.rotation.x = 0.25; if (typeof usarCotovelo === 'function') usarCotovelo(m.bracoD, 0, 0.5); m.bracoE.rotation.z = 0.5 + Math.sin(M.tV * 3.2) * 0.18; m.bracoE.rotation.x = -0.15; if (typeof usarCotovelo === 'function') usarCotovelo(m.bracoE, 0, 0.9); }   // (7.6.21) varrendo
       else if (D && D.m && D.fala && D.vassoura) { /* parado, conversando */ }
       const A = M.T; if (!A || !A.m) return;
-      if (M.cortando) {
-        M.tCorte = (M.tCorte || 0) + dt; const t = M.tCorte, m = A.m, alto = M.cortando === 2 ? 0.12 : 0.1;
+      try { tickFluxo(dt); } catch (e) { if (!M.erroFl) { M.erroFl = true; console.warn('[Barbearia] clientes:', e); } }   // (8.1.2)
+      if (M.cortando || (M.serv && M.serv.corta)) {
+        M.tCorte = (M.tCorte || 0) + dt; const t = M.tCorte, m = A.m, alto = (M.cortando === 2 || (!M.cortando && M.serv && M.serv.passo === 3)) ? 0.12 : 0.1;
         m.bracoD.rotation.z = 1.05 + alto + Math.sin(t * 2.2) * 0.08; m.bracoD.rotation.x = -0.18;                         // a tesoura na altura da cabeça
         m.bracoE.rotation.z = 0.95 + alto + Math.sin(t * 1.7 + 1) * 0.06; m.bracoE.rotation.x = 0.22;                      // o pente segurando a mecha
         if (typeof usarCotovelo === 'function') { usarCotovelo(m.bracoD, 0.12, 0.75 + Math.abs(Math.sin(t * 11)) * 0.12); usarCotovelo(m.bracoE, -0.12, 0.7); }
@@ -642,7 +770,7 @@
       }
     }
 
-    return { entrou, saiu, alvos, tick, aberto, rotuloFechada, CORTES_ESPECIAIS, BARBAS_ESPECIAIS, CORTES_PREMIUM, BARBAS_PREMIUM, PRECO_PADRAO, _M: M, _fns: { falarComToninho, cenaDoCorte, painel, vestirLook, sentarParaEscolher, levantar, Musica: MusicaBarb, TIPOS } };
+    return { entrou, saiu, alvos, tick, aberto, rotuloFechada, CORTES_ESPECIAIS, BARBAS_ESPECIAIS, CORTES_PREMIUM, BARBAS_PREMIUM, PRECO_PADRAO, _M: M, _fns: { falarComToninho, cenaDoCorte, painel, vestirLook, sentarParaEscolher, levantar, tickFluxo, novoCli, montarFluxo, soltarFluxo, Musica: MusicaBarb, TIPOS } };
   }
 
   window.FutebolJS.registrarFase({ id: 'barbearia', nome: 'Barbearia', nucleoMinimo: '6.6.12', iniciar: async () => {}, criar });

@@ -1,5 +1,7 @@
 /* =====================================================================
    FUTEBOL JS · restaurantesMetro.js · (8.0.16) OS TRÊS RESTAURANTES DA CIDADE GRANDE
+   (8.1.2, pedido do Herick) FORA DO BRASIL: o barato serve comida típica e o caro alta cozinha de lá (comidasMetro.js), com os mesmos preços e efeitos;
+   o japonês continua japonês. As posições usam lado() porque a planta pode vir espelhada (paisMetro.js).
    ---------------------------------------------------------------------
    - Registrado com FutebolJS.registrarFase({ id: 'restaurantesMetro' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      Quem usa é o metropole.js (M.rests) e o lojasMetro.js (a planta: restaurante(A) chama construir(A, { abrir })).
@@ -252,6 +254,25 @@
   };
   const ITEM = {}; for (const v of VARS) for (const q of MENU[v]) ITEM[q.id] = q;
 
+  // (8.1.2) fora do Brasil, quem foi junto comenta a comida típica e a alta cozinha local (as falas do Chapa 10 falam de hambúrguer e lanchonete)
+  const REA_FORA = {
+    chega: { bra: { lucia: X('Que cheiro bom! Eu quero provar tudo o que a gente não conhece.', 'It smells so good! I want to try everything we don’t know.', '¡Qué rico huele! Quiero probar todo lo que no conocemos.', 'Che profumino! Voglio provare tutto quello che non conosciamo.', 'Que ça sent bon ! Je veux goûter tout ce qu’on ne connaît pas.'),
+      julia: X('Comida do lugar. Atleta de verdade se adapta ao prato também.', 'Local food. A real athlete adapts to the plate too.', 'Comida del lugar. Un atleta de verdad también se adapta al plato.', 'Cucina del posto. Un vero atleta si adatta anche al piatto.', 'Cuisine du coin. Un vrai athlète s’adapte aussi à l’assiette.'),
+      carla: X('Aqui a cozinha manda. Eu respeito lugar assim.', 'The kitchen is in charge here. I respect places like this.', 'Aquí manda la cocina. Respeto los lugares así.', 'Qui comanda la cucina. Rispetto i posti così.', 'Ici, c’est la cuisine qui commande. Je respecte ce genre d’endroit.'),
+      rosa: X('Eu não entendi metade do cardápio. Escolhe pra mim? Mas escolhe bem!', 'I didn’t understand half the menu. Will you pick for me? But pick well!', 'No entendí la mitad del menú. ¿Eliges por mí? ¡Pero elige bien!', 'Non ho capito metà del menù. Scegli tu per me? Ma scegli bene!', 'Je n’ai pas compris la moitié de la carte. Tu choisis pour moi ? Mais choisis bien !'),
+      joao: X('Senhoras e senhores, a primeira garfada fora de casa! O estádio prende a respiração!', 'Ladies and gentlemen, the first bite away from home! The stadium holds its breath!', '¡Señoras y señores, el primer bocado fuera de casa! ¡El estadio contiene la respiración!', 'Signore e signori, il primo boccone fuori casa! Lo stadio trattiene il respiro!', 'Mesdames et messieurs, la première bouchée à l’extérieur ! Le stade retient son souffle !'),
+      cadu: X('Tá cheio de gente daqui. Quando o povo do lugar come, é porque presta.', 'It’s full of locals. When the locals eat here, it’s because it’s good.', 'Está lleno de gente de aquí. Si la gente del lugar come, es porque es bueno.', 'È pieno di gente del posto. Se ci mangiano loro, vuol dire che è buono.', 'C’est plein de gens d’ici. Quand les locaux y mangent, c’est que c’est bon.') },
+      ita: { carla: X('Cozinha da terra, feita com calma. Meu pai ia querer conhecer quem cozinha aqui.', 'Local cooking, done with patience. My dad would have wanted to meet the cook.', 'Cocina de la tierra, hecha con calma. Mi papá habría querido conocer a quien cocina aquí.', 'Cucina del territorio, fatta con calma. Mio padre avrebbe voluto conoscere chi cucina qui.', 'Une cuisine du terroir, faite avec patience. Mon père aurait voulu rencontrer qui cuisine ici.') } },
+    come: { bra: { lucia: X('Hmm! Isso eu vou tentar fazer em casa. Me ajuda a adivinhar o tempero?', 'Mmm! I’m going to try making this at home. Help me guess the seasoning?', '¡Mmm! Esto lo voy a intentar en casa. ¿Me ayudas a adivinar el condimento?', 'Mmm! Questo provo a farlo a casa. Mi aiuti a indovinare le spezie?', 'Mmm ! Je vais essayer de le faire à la maison. Tu m’aides à deviner l’assaisonnement ?'),
+      julia: X('Tá, valeu cada caloria. Não espalha.', 'Okay, worth every calorie. Don’t spread it around.', 'Bueno, valió cada caloría. No lo cuentes.', 'Va bene, ne è valsa ogni caloria. Non dirlo in giro.', 'Bon, ça valait chaque calorie. Ne le répète pas.'),
+      carla: X('Simples e bem feito. É o mais difícil de achar.', 'Simple and well made. That’s the hardest thing to find.', 'Simple y bien hecho. Es lo más difícil de encontrar.', 'Semplice e fatto bene. È la cosa più difficile da trovare.', 'Simple et bien fait. C’est le plus dur à trouver.'),
+      rosa: X('Gente! Por que ninguém me contou que isso existia?', 'Oh my! Why did nobody tell me this existed?', '¡Pero bueno! ¿Por qué nadie me contó que esto existía?', 'Ma dai! Perché nessuno mi ha detto che esisteva?', 'Mais enfin ! Pourquoi personne ne m’a dit que ça existait ?'),
+      joao: X('Que prato, minha gente! Esse vai pro replay!', 'What a dish, folks! This one goes to the replay!', '¡Qué plato, señores! ¡Este va a la repetición!', 'Che piatto, signori! Questo va al replay!', 'Quel plat, mes amis ! Celui-là passe au ralenti !'),
+      cadu: X('Bom. Diferente do nosso, mas bom. Vou anotar o nome no caderno.', 'Good. Different from ours, but good. I’ll write the name in my notebook.', 'Rico. Distinto al nuestro, pero rico. Voy a anotar el nombre en el cuaderno.', 'Buono. Diverso dal nostro, ma buono. Mi segno il nome sul quaderno.', 'Bon. Différent du nôtre, mais bon. Je vais noter le nom dans mon carnet.') }, ita: {} },
+  };
+  const SUB_FORA = { bra: X('comida típica do país · o mais barato', 'typical local food · the cheapest', 'comida típica del país · el más barato', 'cucina tipica del paese · il più economico', 'cuisine typique du pays · le moins cher'),
+    ita: X('alta cozinha local, com mesa e garçom · o mais caro', 'local fine dining, with table service · the most expensive', 'alta cocina local, con mesa y mesero · el más caro', 'alta cucina locale, con servizio al tavolo · il più costoso', 'haute cuisine locale, service à table · le plus cher') };
+
   // ------------------------------------------------------------------ AS REAÇÕES de quem foi junto (uma por pessoa e por casa)
   const REA = {
     chega: {
@@ -329,6 +350,10 @@
     const L = { R: null, pl: null, nav: null, ags: [], pool: [], garcons: [], fila: [], tarefas: [], mats: new Map(), texs: [], geo: null, props: [], pend: [], tmp: [], t: 0, ger: 0, cena: false, cam: null, caixaJog: false, retUso: null, jogQuer: false, tChega: 0, seq: 0, tBal: 0, auto: null, erro: false };
     const dia = () => C.dd().dia | 0, hora = () => C.dd().hora;
     const dados = () => { const m = C.mt(); const r = m.rests || (m.rests = {}); if (!r.visitas) r.visitas = {}; if (!r.senha) r.senha = 100; return r; };
+    // (8.1.2, pedido do Herick) o cardápio do país do clube (comidasMetro.js): mesmo preço e efeito, comida típica no barato e alta cozinha no caro
+    const pais = () => { const P = M.pais && M.pais.atual(); return P && P.fora ? P.pais : ''; };
+    function acertarCardapio() { try { if (C.comidas && C.comidas.aplicar(pais(), ITEM, ARTE, BEBIDA)) cacheArte.clear(); } catch (e) { console.warn('[Restaurantes] cardápio do país:', e); } }
+    const reacao = (q, v, id) => (pais() && REA_FORA[q][v] && REA_FORA[q][v][id]) || REA[q][v][id];
     const varAtual = () => { if (!VARS.includes(M.restVar)) { const sv = (C.mt().rests || {}).v; M.restVar = VARS.includes(sv) ? sv : 'bra'; } return M.restVar; };
     const abertoV = (v) => hora() + 2 >= ABRE[v];                       // a viagem até lá leva 2 h: vale a hora em que chega
     const parJ = () => { const p = C.parCasa ? C.parCasa() : null; return p && M.junto === p.id && M.comp && M.comp.ator() ? p : null; };
@@ -552,7 +577,7 @@
         bases: [{ x: -2.4, z: -7.0, yaw: SUL }, { x: 2.4, z: -7.0, yaw: SUL }], coresG: ['#f4f4f0', PR, PR, PR] };
       return C.pronto(B);
     }
-    function construir(A, ferr) { const v = varAtual(); return (v === 'ita' ? plantaIta : v === 'jap' ? plantaJap : plantaBra)(A, ferr); }
+    function construir(A, ferr) { acertarCardapio(); const v = varAtual(); return (v === 'ita' ? plantaIta : v === 'jap' ? plantaJap : plantaBra)(A, ferr); }
 
     // ================================================================ A GRADE E O A* (o mesmo motor do ctVida.js)
     function montarNav(R) {
@@ -692,7 +717,7 @@
       if (ped.duo) porNaMesa(m, ped.duo.id, m.x, m.z + 0.04);
       m.lug.forEach((lg, i) => {
         const p = lugarPrato(m, lg); if (!ped.duo && ped.pratos[i]) porNaMesa(m, ped.pratos[i].id, p.x, p.z);
-        if (ped.beb[i]) porNaMesa(m, ped.beb[i].id, m.bar ? p.x + 0.26 : p.x, m.bar ? p.z : m.z - 0.27);
+        if (ped.beb[i]) porNaMesa(m, ped.beb[i].id, m.bar ? p.x + 0.26 * lado() : p.x, m.bar ? p.z : m.z - 0.27);
       });
       if (ped.garrafa) porNaMesa(m, ped.garrafa.id, m.x, m.z - 0.3);
     }
@@ -805,7 +830,7 @@
       const pl = L.pl, D = rnd(20, 30);
       if (!lider) return [['t', 0.5], ['ir', () => apDe(c.lug)], ['f', sentarOuSair], ['ate', () => m.acabou || m.uso !== c.grupo], ['f', () => { if (c.A.sentado) levantarA(c.A, c.lug); }]].concat(sairPassos());
       return [['f', () => L.fila.push(c)], ['fila'],
-        ['f', () => { const lv = pl.espera.filter((q) => !q.uso); c.espera = lv.length ? pick(lv) : null; if (c.espera) c.espera.uso = c; }], ['ir', () => c.espera || { x: pl.ret.x + 1.6, z: pl.ret.z + 1.2 }], ['f', () => { c.A.yawAlvo = NORTE; }], ['t', rnd(4, 8)],
+        ['f', () => { const lv = pl.espera.filter((q) => !q.uso); c.espera = lv.length ? pick(lv) : null; if (c.espera) c.espera.uso = c; }], ['ir', () => c.espera || { x: pl.ret.x + 1.6 * lado(), z: pl.ret.z + 1.2 }], ['f', () => { c.A.yawAlvo = NORTE; }], ['t', rnd(4, 8)],
         ['ate', () => !L.retUso], ['f', () => { L.retUso = c; if (c.espera) { c.espera.uso = null; c.espera = null; } }], ['ir', pl.ret.x, pl.ret.z], ['f', () => { c.A.yawAlvo = NORTE; }], ['t', 1.1],
         ['f', () => { const P = m.ped; c.bandEst = 0; darBandeja(c, [(P.duo || P.pratos[0]).id].concat(P.beb[0] ? [P.beb[0].id] : [])); pose(c.A, 'leva'); L.retUso = null; }],
         ['ir', () => apDe(c.lug)], ['f', (q) => { tirarBandeja(q); pose(q.A, null); sentarOuSair(q); if (m.uso === q.grupo) servir(m, m.ped); }]]
@@ -921,7 +946,8 @@
     // a dois: de frente para a mesa, baixa, os dois de perfil; sozinho: do lado da cadeira vazia, de frente para o jogador
     // andando em cena (até o caixa, a retirada, a mesa): a câmera acompanha o jogador de perto, em vez da vista aérea do modo livre
     const camSegue = () => { const o = { px: 0, py: 4.3, pz: 0, tx: 0, ty: 1.0, tz: 0 }, pos = () => { const J = S().jog; o.px = J.x + 0.8; o.pz = J.z + 5.2; o.tx = J.x; o.tz = J.z - 0.6; return o; }; pos(); L.cam = null; try { api.camCena(pos); } catch (e) { /* nada */ } };   // (alta, por cima: ninguém tapa o jogador)
-    const camMesa = (m, par) => (par ? { px: m.x - 0.5, py: 1.8, pz: m.z + 3.0, tx: m.x, ty: 1.02, tz: m.z } : { px: m.x + 2.3, py: 1.75, pz: m.z + 2.1, tx: m.x - 0.45, ty: 1.02, tz: m.z });
+    const lado = () => (L.R && L.R.espelho ? -1 : 1);                    // (8.1.2) a planta espelhada (paisMetro.js): o que é medido a partir de um ponto vai para o outro lado
+    const camMesa = (m, par) => (par ? { px: m.x - 0.5 * lado(), py: 1.8, pz: m.z + 3.0, tx: m.x, ty: 1.02, tz: m.z } : { px: m.x + 2.3 * lado(), py: 1.75, pz: m.z + 2.1, tx: m.x - 0.45 * lado(), ty: 1.02, tz: m.z });
 
     // ================================================================ O CARDÁPIO (#rtP): o desenho, o preço, as etiquetas e o efeito de cada item
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1048,7 +1074,7 @@
       L.cena = true; L.caixaJog = true; botaoAcel(true);
       try {
         let agP = null; if (Pa) { M.comp.prender(true); agP = agTmp(Pa, 1.7); st.tmp.push(agP); } camSegue();
-        await Promise.all([andarJog(pl.caixaJ.x, pl.caixaJ.z, vj()), agP ? irAg(agP, pl.caixaJ.x + 1.0, pl.caixaJ.z + 0.45) : null]); if (!vivo(ger)) return;
+        await Promise.all([andarJog(pl.caixaJ.x, pl.caixaJ.z, vj()), agP ? irAg(agP, pl.caixaJ.x + 1.0 * lado(), pl.caixaJ.z + 0.45) : null]); if (!vivo(ger)) return;
         J.yawAlvo = NORTE; if (cx) virar(cx, J.x, J.z); if (Pa && cx) virar(Pa, cx.x, cx.z); camera(pl.camBalcao);
         await falar('mtAt', T(TX.cxOi)); calar(); if (!vivo(ger)) return;
         const ped = await cardapio('bra', p); if (!vivo(ger) || !ped) return;
@@ -1057,7 +1083,7 @@
         const d = dados(), sen = (d.senha = (d.senha | 0) % 899 + 101);
         await falar('mtAt', t(TX.cxOk, sen)); calar(); if (!vivo(ger)) return;
         L.caixaJog = false; if (cx) cx.yawAlvo = SUL; camSegue();
-        await Promise.all([andarJog(pl.esperaJ.x, pl.esperaJ.z, vj()), agP ? irAg(agP, pl.esperaJ.x - 0.9, pl.esperaJ.z + 0.4) : null]); if (!vivo(ger)) return;
+        await Promise.all([andarJog(pl.esperaJ.x, pl.esperaJ.z, vj()), agP ? irAg(agP, pl.esperaJ.x - 0.9 * lado(), pl.esperaJ.z + 0.4) : null]); if (!vivo(ger)) return;
         J.yawAlvo = NORTE; await esp(1500); await ate(() => !L.retUso, 9000, ger); if (!vivo(ger)) return; L.retUso = J;
         await andarJog(pl.ret.x, pl.ret.z, vj()); if (!vivo(ger)) return; J.yawAlvo = NORTE; camera(pl.camRet);
         await falar('rtEnt', t(TX.retOk, sen)); calar(); if (!vivo(ger)) return;
@@ -1065,11 +1091,11 @@
         const ap0 = apDe(m.lug[0]), ap1 = apDe(m.lug[1]);
         await Promise.all([andarJog(ap0.x, ap0.z, vj()), agP ? irAg(agP, ap1.x, ap1.z) : null]); if (!vivo(ger)) return;
         tirarBandeja(jc); pose(J, null); zona(m); await sentarJog(m.lug[0]); if (Pa) sentarA(Pa, m.lug[1]); m.bebEst = 0; servir(m, pm); camera(camMesa(m, !!Pa));
-        if (Pa) { balaoPar(Pa, p, REA.chega.bra[p.id], 2.8); await esp(2400); if (!vivo(ger)) return; if (ped.beb) await brinde(ger, ped, p, Pa); }
-        await comerCena(ger, m, ped.prato, ped.beb, 'bra', p, Pa, Pa ? REA.come.bra[p.id] : null); if (!vivo(ger)) return;
+        if (Pa) { balaoPar(Pa, p, reacao('chega', 'bra', p.id), 2.8); await esp(2400); if (!vivo(ger)) return; if (ped.beb) await brinde(ger, ped, p, Pa); }
+        await comerCena(ger, m, ped.prato, ped.beb, 'bra', p, Pa, Pa ? reacao('come', 'bra', p.id) : null); if (!vivo(ger)) return;
         if (ped.doce) { porSobremesa(m, ped.doce, !!Pa); if (Pa) balaoPar(Pa, p, REA.doce[p.id], 2.6); await comerCena(ger, m, ped.doce, null, 'bra', p, Pa, null, 1700); if (!vivo(ger)) return; }
         await esp(500); limparMesa(m); levantarJog(m.lug[0]); if (Pa) levantarA(Pa, m.lug[1]); jc.bandEst = 3; darBandeja(jc, []); pose(J, 'leva'); camSegue();
-        await Promise.all([andarJog(pl.band.x, pl.band.z, vj()), agP ? irAg(agP, pl.band.x - 1.0, pl.band.z - 0.9) : null]); if (!vivo(ger)) return;
+        await Promise.all([andarJog(pl.band.x, pl.band.z, vj()), agP ? irAg(agP, pl.band.x - 1.0 * lado(), pl.band.z - 0.9) : null]); if (!vivo(ger)) return;
         J.yawAlvo = pl.band.yaw; pose(J, 'poe'); await esp(800); tirarBandeja(jc); pose(J, null);
         await resultado(ped, 'bra');
       } finally { if (vivo(ger)) fimCena(st); }
@@ -1083,7 +1109,7 @@
       try {
         let agP = null, agA = null; if (Pa) { M.comp.prender(true); agP = agTmp(Pa, 1.6); st.tmp.push(agP); }
         const ax = pl.anf.x, az = pl.anf.z + 1.35;                       // (revisão) todo mundo no lugar antes da câmera: o jogador na frente do púlpito, o par um passo atrás
-        await Promise.all([andarJog(ax, az, vj()), agP ? irAg(agP, ax - 0.6, az + 0.8) : null]); if (!vivo(ger)) return;
+        await Promise.all([andarJog(ax, az, vj()), agP ? irAg(agP, ax - 0.6 * lado(), az + 0.8) : null]); if (!vivo(ger)) return;
         if (an) { virar(an, J.x, J.z); virar(J, an.x, an.z); } if (Pa && an) virar(Pa, an.x, an.z);
         camera(ladoLivre([{ px: ax + 3.6, py: 1.8, pz: az - 0.3, tx: ax - 0.15, ty: 1.25, tz: az - 0.45 }, { px: ax - 3.6, py: 1.8, pz: az - 0.3, tx: ax + 0.15, ty: 1.25, tz: az - 0.45 }]));   // de lado: o maître, o jogador e o par em fila na tela. (8.0.17, revisão) do lado com menos gente em pé no caminho (a fila de espera fica a leste)
         await falar('mtAt', T(TX.mesaQ)); await falar('jog', T(p ? TX.mesa2 : TX.mesa1)); await falar('mtAt', T(TX.porAqui)); calar(); if (!vivo(ger)) return;
@@ -1091,9 +1117,9 @@
         if (an) { agA = agTmp(an, 1.5); agA.tmpOk = true; st.tmp.push(agA); irAg(agA, ...ladoMaitre(m)).then(() => { if (vivo(ger)) virar(an, m.x, m.z); }); await esp(700); }
         await Promise.all([andarJog(ap0.x, ap0.z, vj()), agP ? irAg(agP, ap1.x, ap1.z) : null]); if (!vivo(ger)) return;
         zona(m); await sentarJog(m.lug[0]); if (Pa) sentarA(Pa, m.lug[1]); m.bebEst = 0;
-        if (agA) { agA.cena = false; const nx = m.x + 1.3, nz = m.z - 1.8; (livreXZ(nx, nz) ? irAg(agA, nx, nz) : Promise.resolve()).then(() => vivo(ger) ? irAg(agA, pl.anf.x, pl.anf.z) : null).then(() => { if (vivo(ger)) an.yawAlvo = SUL; }); }   // (8.0.17, revisão) a volta ao púlpito obedece a zona (antes cortava a frente da câmera da mesa)
+        if (agA) { agA.cena = false; const nx = m.x + 1.3 * lado(), nz = m.z - 1.8; (livreXZ(nx, nz) ? irAg(agA, nx, nz) : Promise.resolve()).then(() => vivo(ger) ? irAg(agA, pl.anf.x, pl.anf.z) : null).then(() => { if (vivo(ger)) an.yawAlvo = SUL; }); }   // (8.0.17, revisão) a volta ao púlpito obedece a zona (antes cortava a frente da câmera da mesa)
         { const cm = camMesa(m, !!Pa), vx = cm.tx - cm.px, vz = cm.tz - cm.pz, n = Math.hypot(vx, vz) || 1; if (an) await ate(() => !noCaminho(an, cm, vx, vz, n, true), 2200, ger); if (!vivo(ger)) return; camera(cm); }   // (8.0.17, revisão) o corte para a mesa só quando o maître já saiu do corredor da câmera
-        if (Pa) { balaoPar(Pa, p, REA.chega[v][p.id], 3.0); await esp(2300); if (!vivo(ger)) return; }
+        if (Pa) { balaoPar(Pa, p, reacao('chega', v, p.id), 3.0); await esp(2300); if (!vivo(ger)) return; }
         // (8.0.17, pedido do Herick) o garçom da mesa do jogador é EXCLUSIVO (fica no aparador de apoio, ao lado) e faz menos viagens:
         //   o cardápio e o pedido numa ida, a comida (e o vinho) na outra, a sobremesa com a conta na última (sem sobremesa: só a conta)
         const g = st.g = await pegarGarcom(ger); if (!g) return;
@@ -1113,7 +1139,7 @@
         await falar('rtG', T(TX.gServe)); calar(); if (!vivo(ger)) return;
         aoApoio();                                                       // (não espera: ele volta para o aparador enquanto os dois começam)
         if (ped.beb && Pa) await brinde(ger, ped, p, Pa); if (!vivo(ger)) return;
-        await comerCena(ger, m, ped.prato, ped.beb, v, p, Pa, Pa ? REA.come[v][p.id] : null); if (!vivo(ger)) return;
+        await comerCena(ger, m, ped.prato, ped.beb, v, p, Pa, Pa ? reacao('come', v, p.id) : null); if (!vivo(ger)) return;
         if (ped.doce) {
           await ate(() => !g.passos[g.pi], 6000, ger); if (!vivo(ger)) return; await esp(400);
           g.bandEst = 0; darBandeja(g, [ped.doce.id], '#c9ced4'); pose(g.A, 'leva');
@@ -1146,7 +1172,7 @@
       for (const q of pl.espera || []) q.uso = null;
       for (const id of ['mtAt', 'rtChapa', 'rtEnt', 'rtSushi', 'rtPiano']) { const fe = sx.falantesExtra && sx.falantesExtra[id]; if (fe && fe.A) { fe.A.rtId = -1; if (id !== 'rtPiano') fe.A.tipo = 'senta'; L.staff[id] = fe.A; if (id !== 'mtAt' && M.falantes && !M.falantes.includes(id)) M.falantes.push(id); } }
       if (L.staff.rtPiano) pose(L.staff.rtPiano, 'piano');
-      (pl.bases || []).concat(pl.apoio ? [{ x: pl.apoio.x, z: pl.apoio.z, yaw: pl.apoio.yaw + Math.PI, ded: true }] : []).forEach((b, i) => { let A = null; const f = i === 1; try { A = api.criarNPCFixo(api.apFixa(640 + i, f ? 'F' : 'M'), f, f ? 8 : 6, pl.coresG); } catch (e) { console.warn('[Restaurantes] garçom:', e); return; }
+      (pl.bases || []).concat(pl.apoio ? [{ x: pl.apoio.x, z: pl.apoio.z, yaw: pl.apoio.yaw + Math.PI, ded: true }] : []).forEach((b, i) => { let A = null; const f = i === 1; try { A = api.criarNPCFixo(api.apFixa(M.pais ? M.pais.semente(640 + i, 'garcom') : 640 + i, f ? 'F' : 'M'), f, f ? 8 : 6, M.pais ? pl.coresG.map(M.pais.corV) : pl.coresG); } catch (e) { console.warn('[Restaurantes] garçom:', e); return; }
         A.tipo = 'senta'; A.rtId = -2 - i; A.x = b.x; A.z = b.z; A.yaw = A.yawAlvo = b.yaw; L.garcons.push({ dedicado: !!b.ded, A, i: -1 + i * 0.1, vel: 1.5, fem: f, base: b, passos: [], pi: 0, rota: null, dest: null, trava: 0, tReplan: 0, fantasma: 0, mord: null, ocioso: true }); });
       const n0 = Math.max(2, Math.round(alvo() * 0.7)), total = Math.round(ALVO[pl.v] * 1.3) + 2;
       for (let i = 0; i < total; i++) { const c = novoCorpo(); if (c) { c.tLivre = 0; visivel(c, false); c.A.oculto = true; c.A.z = 60; L.pool.push(c); } }
@@ -1183,11 +1209,12 @@
     }
     // o cartão do mapa: qual dos três (o que ainda não abriu fica apagado, com a hora em que abre)
     async function escolher() {
-      const ops = VARS.map((v) => ({ t: T(TX.nome[v]), sub: abertoV(v) ? T(TX.sub[v]) : t(TX.abreAs, ABRE[v]), off: !abertoV(v) })); ops.push({ t: T(TX.cancelar) });
+      acertarCardapio(); const subDe = (v) => (pais() && SUB_FORA[v]) || TX.sub[v];
+      const ops = VARS.map((v) => ({ t: T(TX.nome[v]), sub: abertoV(v) ? T(subDe(v)) : t(TX.abreAs, ABRE[v]), off: !abertoV(v) })); ops.push({ t: T(TX.cancelar) });
       const r = await C.card({ tit: T(TX.qual), ops }); if (!(r >= 0 && r <= 2) || !abertoV(VARS[r])) return false;
       M.restVar = VARS[r]; dados().v = VARS[r]; return true;
     }
-    return { construir, entrou, saiu, tick, escolher, nome: () => T(TX.nome[varAtual()]), _L: L, _tx: TX, _fns: { estado: () => ({ t: Math.round(L.t), n: L.ags.length, pool: L.pool.length, fila: L.fila.length, tar: L.tarefas.length, sent: L.ags.filter((c) => c.A.sentado).length, trava: +Math.max(0, ...L.ags.concat(L.garcons).map((c) => c.trava || 0)).toFixed(1), usadas: L.pl.mesas.concat(L.pl.bar).filter((m) => m.uso).length, sujas: L.pl.mesas.concat(L.pl.bar).filter((m) => m.suja).length, pratos: L.pl.mesas.concat(L.pl.bar).reduce((a, m) => a + m.pratos.length, 0), mats: L.mats.size, props: L.props.length, erro: L.erro }), canvasItem, MENU, ITEM, REA, cardapio, pedirBalcao, pedirMesa, novoGrupo, caminho, camMesa, camera, pose, darTalher, servir, estadoMesa, alvo } };
+    return { construir, entrou, saiu, tick, escolher, varAtual, nome: () => T(TX.nome[varAtual()]), _L: L, _tx: TX, _fns: { canvasItem, estado: () => ({ t: Math.round(L.t), n: L.ags.length, pool: L.pool.length, fila: L.fila.length, tar: L.tarefas.length, sent: L.ags.filter((c) => c.A.sentado).length, trava: +Math.max(0, ...L.ags.concat(L.garcons).map((c) => c.trava || 0)).toFixed(1), usadas: L.pl.mesas.concat(L.pl.bar).filter((m) => m.uso).length, sujas: L.pl.mesas.concat(L.pl.bar).filter((m) => m.suja).length, pratos: L.pl.mesas.concat(L.pl.bar).reduce((a, m) => a + m.pratos.length, 0), mats: L.mats.size, props: L.props.length, erro: L.erro }), canvasItem, MENU, ITEM, REA, cardapio, pedirBalcao, pedirMesa, novoGrupo, caminho, camMesa, camera, pose, darTalher, servir, estadoMesa, alvo } };
   }
 
   window.FutebolJS.registrarFase({ id: 'restaurantesMetro', nome: 'Os restaurantes da cidade grande', nucleoMinimo: '8.0.16', iniciar: async () => {}, criar, _tx: TX, _arte: { canvasItem, MENU, VARS } });

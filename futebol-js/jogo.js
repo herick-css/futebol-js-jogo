@@ -69,7 +69,9 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.1.1';
+const VERSAO_JOGO = '8.1.3';
+// 8.1.3: as duas 8.1.2 juntas (a dos países e a dos empregos, da barbearia e da Série B)
+// 8.1.2 (pedido do Herick): a cidade grande muda com o país do clube (paisMetro.js e comidasMetro.js); 18 emissoras de fora (imprensa.js); a linha "Sua nota" volta na simulação (serieb.js)
 // 8.0.59 (pedido do Herick): o MODO CARREIRA (carreira.js): o botão no Jogar, o criador com o modo (cenaAberturaCarreira: 17 anos, o save nasce na cidade), o treino do Seu Damião (Historia.treino com op.cfg e op.mestre: as aulas do João nas palavras dele, no campinho 'varzeaTreino') e o jogo-treino sem torcida ('serieBTreino'; semTorcida esvazia a arquibancada da B e a cerca da várzea).
 // 8.0.56: ao clicar num save a arte de carregamento entra na hora (TelaEspera.mostrarJa) e a cidade monta por trás dela; no Canva (origem github) os módulos ficam guardados no aparelho (CacheArq, IndexedDB) e só baixam de novo quando a versão muda. Mudou um arquivo do jogo, suba a versão.
 // 8.0.32 (pedidos do Herick): os times TROCAM DE LADO no 2º tempo (G.lado, atkDe, golX, aplicarLado); metade das saídas do goleiro é
@@ -782,6 +784,13 @@ function tecnicoDoUsuario() {
 }
 
 // ---- A partida padrão (a de teste da tela inicial). Tudo opcional em novaPartida().
+// (8.1.2, pedido do Herick) QUANTO CADA EMPREGO PAGA, num lugar só: o site de vagas (fase2.js) mostra e a cafeteria (cidade.js), o mercado
+//   (mercado.js) e a pizzaria (pizzaria.js) pagam por aqui. Mudou o valor aqui, muda no anúncio e no pagamento.
+const PAGA_EMPREGO = {
+  cafeteria: { base: 20, pedido: 5, gorjeta: [1, 3] },
+  mercado: { base: 95, troco: 5, falta: 3, irritado: 5 },
+  pizzaria: { base: 70, prazo: 5, atraso: 5, segundos: 25 },
+};
 const PARTIDA_PADRAO = {
   campo: 'estadio',                 // chave de CAMPOS ou um objeto de campo
   times: ['azulao', 'ataliba'],     // [o seu time, o adversário] (chaves de TIMES ou objetos)

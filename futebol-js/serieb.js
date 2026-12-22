@@ -78,6 +78,8 @@
    (8.0.57, pedido do Herick) AS REDES (redesSociais.js): redes(c) põe o feed na fila de mensagens depois do jogo (redesDoJogo: 45% e sempre
      o que deu o que falar), da entrevista polêmica, da falta ao jogo e ao programa de TV; metroApi.redes e metroApi.evSit para os eventos de rua.
      A entrevista ganhou o contexto da semana (ctx57: faltouUlt, redesTom, pet, evSit) e o efeito de cada resposta (aplicarImprensa: IMP_FX).
+   (8.1.2, pedidos do Herick) QUEM NAMORA COM ELE (api.parAtual) torce na peneira e vai para a cena da carta, seja quem for (FALA_TORCIDA);
+     ctxSerieB: o que só a Série B dá para perguntar (o emprego de antes, o primeiro gol). Os acontecimentos da cidadezinha: vidaB.js.
    (8.1.1, pedidos do Herick) O BANCO: sem o botão de pular para a entrada, placar embaixo e câmera mais baixa (os rostos livres); às vezes
      o técnico nem coloca (esc.naoEntra: o jogo inteiro no banco, sem nota, hist.nj = 1, confiança -1). AS PROPOSTAS E OS EMPRESÁRIOS
      em carrossel (carrossel(): um cartão no meio, os vizinhos pequenos e escuros, o botão sempre no mesmo lugar). As estrelas sempre na
@@ -2267,6 +2269,23 @@
       try { const F2 = await Fases.carregar('fase2'); if (F2 && F2.modeloPessoa) return F2.modeloPessoa({ ap, fem: femi, roupa, cores }); } catch (e) { console.warn('[Brasileirão B] modelo:', e); }
       return null;
     }
+    // (8.1.2, pedido do Herick) quem namora com ele na beira do campo: [o que o jogador diz, o grito], do jeito de cada um
+    const XP = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
+    const Tx2 = (k) => { const v = T(k); if (v.indexOf('|') < 0) return v; const q = v.split('|'); return fem() ? q[1] : q[0]; };
+    const FALA_TORCIDA = {
+      lucia: [XP('Ah, e claro que a Lúcia está aqui.', 'Oh, and of course Lúcia is here.', 'Ah, y claro que Lúcia está aquí.', 'Ah, e ovviamente c’è Lúcia.', 'Ah, et bien sûr, Lúcia est là.'),
+        XP('Vai lá, amor! Mostra pra eles quem você é!', 'Go on, love! Show them who you are!', '¡Vamos, amor! ¡Muéstrales quién eres!', 'Vai, amore! Fagli vedere chi sei!', 'Vas-y, mon amour ! Montre-leur qui tu es !')],
+      julia: [XP('A Júlia veio direto do treino, de tênis e tudo.', 'Júlia came straight from training, running shoes and all.', 'Júlia vino directo del entrenamiento, con zapatillas y todo.', 'Júlia è venuta direttamente dall’allenamento, con le scarpe da corsa.', 'Júlia est venue directement de l’entraînement, en baskets.'),
+        XP('Primeiro toque limpo e cabeça erguida! Você sabe fazer isso!', 'Clean first touch and head up! You know how to do this!', '¡Primer toque limpio y cabeza arriba! ¡Tú sabes hacerlo!', 'Primo tocco pulito e testa alta! Lo sai fare!', 'Première touche propre et tête haute ! Tu sais le faire !')],
+      joao: [XP('O João chegou antes de todo mundo. Tá mais nervoso do que eu.', 'João got here before everyone. He’s more nervous than I am.', 'João llegó antes que todos. Está más nervioso que yo.', 'João è arrivato prima di tutti. È più nervoso di me.', 'João est arrivé avant tout le monde. Il a plus le trac que moi.'),
+        XP('É a mesma bola do sintético! Joga do nosso jeito que ninguém te segura!', 'It’s the same ball as on the turf! Play our way and nobody can stop you!', '¡Es la misma pelota del sintético! ¡Juega a nuestra manera y nadie te para!', 'È lo stesso pallone del sintetico! Gioca a modo nostro e nessuno ti ferma!', 'C’est le même ballon qu’au synthétique ! Joue à notre façon et personne ne t’arrêtera !')],
+      carla: [XP('A Carla veio. Ela disse que não ia gritar.', 'Carla came. She said she wouldn’t shout.', 'Vino Carla. Dijo que no iba a gritar.', 'È venuta Carla. Ha detto che non avrebbe urlato.', 'Carla est venue. Elle avait dit qu’elle ne crierait pas.'),
+        XP('EU ACREDITO EM VOCÊ, TÁ OUVINDO? VAI!', 'I BELIEVE IN YOU, YOU HEAR ME? GO!', '¡CREO EN TI! ¿ME OYES? ¡VAMOS!', 'IO CREDO IN TE, MI SENTI? VAI!', 'JE CROIS EN TOI, TU M’ENTENDS ? VAS-Y !')],
+      rosa: [XP('E a Rosa trouxe uma sacola de lanche para depois do jogo.', 'And Rosa brought a bag of snacks for after the game.', 'Y Rosa trajo una bolsa de comida para después del partido.', 'E Rosa ha portato una borsa di merende per dopo la partita.', 'Et Rosa a apporté un sac de goûters pour après le match.'),
+        XP('Joga feliz, viu? E se cair, levanta, que eu tô de olho nesse joelho!', 'Play happy, okay? And if you fall, get up, I’m watching that knee!', 'Juega feliz, ¿sí? ¡Y si te caes, levántate, que estoy mirando esa rodilla!', 'Gioca felice, eh? E se cadi, rialzati, che tengo d’occhio quel ginocchio!', 'Joue avec le sourire, d’accord ? Et si tu tombes, relève-toi, je surveille ce genou !')],
+      cadu: [XP('O Cadu está ali, com um caderninho. Aposto que anotou os olheiros.', 'Cadu’s over there with a little notebook. I bet he wrote down the scouts.', 'Cadu está allí con una libretita. Apuesto a que anotó a los ojeadores.', 'C’è Cadu, con un quadernetto. Scommetto che si è segnato gli osservatori.', 'Cadu est là, avec un petit carnet. Je parie qu’il a noté les recruteurs.'),
+        XP('De nós dois, a coragem sempre foi sua. Agora joga com ela!', 'Out of the two of us, you were always the brave one. Now play like it!', 'De los dos, tú siempre tuviste más valor. ¡Ahora juega así!', 'Tra noi due sei sempre stato tu il coraggio. Adesso gioca così!|Tra noi due sei sempre stata tu il coraggio. Adesso gioca così!', 'De nous deux, c’est toi qui as toujours eu du cran. Maintenant, joue comme ça !')],
+    };
     async function montarAquecimento() {
       const P0 = typeof PARTIDA_PADRAO !== 'undefined' ? PARTIDA_PADRAO : {};
       montarPartida(Object.assign({}, P0, { campo: 'varzea', horario: 'dia', clima: 'seco', times: [timePeneira(0, posJ()), timePeneira(1)], mandante: 0, usuario: { nome: nomeJ(), posicao: posJ() } }));
@@ -2290,11 +2309,12 @@
         olheiros.push(m); atores.push(m);
       }
       let lucia = null;
-      if (namorando()) {
-        const r = await modeloAdulto(api.apLucia(), true, 21, ['#3a6a9a', '#e8c27a', '#f2f2ee', '#f2f2ee']);
+      const par = api.parAtual ? api.parAtual() : null;                   // (8.1.2) quem namora com ele torce do lado de fora, seja quem for
+      if (par) {
+        const r = await modeloAdulto(par.ap, par.fem, par.roupa[0], par.roupa[1]);
         if (r) { lucia = r.m; ATLETAS.delete(lucia); scene.add(lucia.raiz); lucia.raiz.position.set(-2.2, 0.45, BOARD_Z + 1.75); lucia.raiz.rotation.y = Math.PI / 2; lucia.y0 = 0.45; atores.push(lucia); }
       }
-      return { b, olheiros, lucia, atores };
+      return { b, olheiros, lucia, par, atores };
     }
     function desmontarAquecimento(C) {
       GANCHO_RENDER = null; camera.clearViewOffset();
@@ -2363,8 +2383,9 @@
           aoLinha: (i) => { if (i === 1 && C.olheiros.length) { C.virar = -Math.PI / 2 + 0.5; C.cam = [0.1, 1.2, -(HALF_W - 2.8), 2.2, 0.6, -(HALF_W + 1.4)]; } } });
         if (C.lucia) {
           C.virar = -Math.PI / 2; C.cam = [-1.3, 3.35, BOARD_Z - 0.25, -2.2, 1.2, BOARD_Z + 1.75];   // por cima do alambrado (2,6 m): nada de tela na frente dela
-          await Dialogo.mostrar([T('Ah, e claro que a Lúcia está aqui.')], { nome: nomeJ(), voz: vozJ() });
-          await Dialogo.mostrar([Tg('Vai lá, amor! Mostra pra eles quem você é!')], { nome: T('Lúcia Alves'), voz: 0 });
+          const FP = FALA_TORCIDA[C.par.id] || FALA_TORCIDA.lucia;
+          await Dialogo.mostrar([Tx2(FP[0])], { nome: nomeJ(), voz: vozJ() });
+          await Dialogo.mostrar([Tx2(FP[1])], { nome: C.par.nome, voz: C.par.fem ? 0 : 3 });
         }
         C.fala = false; C.cam = null; C.virar = null; C.aquece = true;
         await Dialogo.mostrar([T('Bora!')], { nome: nomeJ(), voz: vozJ() });
@@ -2385,7 +2406,7 @@
         d.dia = (d.dia | 0) + 3; d.hora = 10; d.avisouDormir = false;
         clearInterval(trava);
         if (el) setTimeout(() => el.remove(), 2600);
-        api.irParaFase2({ cartaPeneira: true, ap: api.apLucia(), namorando: namorando(), trabalhaComLucia: api.empregoEscolhido() === 'cafeteria' && !!dados().confeitaria });
+        api.irParaFase2({ cartaPeneira: true, par: api.parAtual ? api.parAtual() : null });   // (8.1.2) a carta com quem ele namora, seja quem for
       } catch (e) {
         console.error('[Brasileirão B] presente:', e);
         clearInterval(trava);
@@ -2659,6 +2680,7 @@
       const s = S(), m0 = s.modo; let ctl = null; try { ctl = api.UI && api.UI() ? api.UI().ctl : null; } catch (e) { ctl = null; }
       const h0 = ctl ? ctl.hidden : null; s.modo = 'cena'; if (ctl) ctl.hidden = true;   // (o direcional some enquanto o feed está na tela e volta como estava)
       let segTxt = ''; try { if (pro().clube) segTxt = fama.segTxt(); } catch (e) { segTxt = ''; }
+      if (x && !x.pais) { const T0 = temp(); x.pais = (T0 && T0.pais) || 'BR'; }   // (8.1.2) quem comenta fora do Brasil é, na maioria, de lá
       try { await R.feed(x, { T, segTxt, som: () => { try { api.som(); } catch (e) { /* sem som */ } } }); }
       finally { const q = S(); if (q && q.modo === 'cena') q.modo = m0; if (ctl) ctl.hidden = h0; }
     }
@@ -3184,7 +3206,7 @@
       const p17 = iv.cl[iv.n - 4] ? iv.cl[iv.n - 4].p : 0;
       const par = d.namorando ? { nome: 'Lúcia' } : d.joao && d.joao.namorando ? { nome: 'João' } : d.julia && d.julia.namorando ? { nome: 'Júlia' }
         : d.carla && d.carla.namorando ? { nome: 'Carla' } : d.rosa && d.rosa.namorando ? { nome: 'Rosa' } : d.cadu && d.cadu.namorando ? { nome: 'Cadu' } : null;
-      return { quando, nome: nomeJ(), fem: fem(), h: v.h, serie: iv.div, cont: contNome(),   // (8.1.1) cont: a continental do país (as perguntas do G6)
+      return { quando, pais: (T0 && T0.pais) || 'BR', metro: !!(d.metro && d.metro.ativa),   /* (8.1.2) as emissoras do país onde ele joga (imprensa.js) */ nome: nomeJ(), fem: fem(), h: v.h, serie: iv.div, cont: contNome(),   // (8.1.1) cont: a continental do país (as perguntas do G6)
         clube: { k: P.clube, nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { k: adv, nome: tA ? tA.nome : '', sigla: tA ? tA.sigla : '' },
         viagem: quando === 'antes' ? viagemDe(P.clube, jn.c, v.h || 18) : null,
         chuva: quando === 'antes' && v.dia != null && climaDoJogo(jn.c, v.dia) === 'chuva',   // (8.0.51) o tempo onde a entrevista acontece (o estádio ou o aeroporto de lá): o mesmo da partida
@@ -3196,7 +3218,14 @@
         estreia: !H.length, forca: dif >= 2 ? 'forte' : dif <= -2 ? 'fraco' : null, parceiro: par,
         polemica: I.polemica ? { sit: I.polemica.sit, i: I.polemica.i, v: I.polemica.v } : null, vistosRep: I.vistos.slice(),
         tecnico: { nome: t.tecnico, ap: apTecnico(t), fem: /^(Dona|Doña|Ms\.|Madame|Frau|Signora) /.test(t.tecnico) }, conf: P.conf == null ? CONF0 : P.conf,
-        res: res || null, onibus: () => modeloOnibus(t), ...ctxSerieA(P, T0, iv, pv, H), ...ctx57(P, d, H) };
+        res: res || null, onibus: () => modeloOnibus(t), ...ctxSerieA(P, T0, iv, pv, H), ...ctx57(P, d, H), ...ctxSerieB(P, d, iv, H, res) };
+    }
+    // (8.1.2, pedido do Herick) o que só existe na Série B: o emprego de antes (nos 60 primeiros dias de clube, até ser perguntado) e o primeiro gol
+    const LUGAR_EX = { cafeteria: 'na cafeteria', mercado: 'no Mercadinho Bom Preço', pizzaria: 'na pizzaria' };
+    function ctxSerieB(P, d, iv, H, res) {
+      if (iv.div !== 'B') return {};
+      const E = d.exEmprego, ja = (P.imp && P.imp.log || []).some((l) => (l.sits || []).some((x) => String(x).indexOf('bEmprego:') === 0)), gols = (P.hist || []).reduce((a, h) => a + (h.g | 0), 0);
+      return { bEx: E && E.feito && d.trabalhouAlgumDia && !ja && (d.dia | 0) - (P.contratoDia | 0) <= 60 && LUGAR_EX[E.k] ? T(LUGAR_EX[E.k]) : '', bGol1: !!(res && (res.gols | 0) > 0 && gols <= (res.gols | 0)) };
     }
     // (8.0.10) o que só existe na Série A: a estreia, o G6, a artilharia, a seleção, a Europa, o primeiro gol e a primeira temporada
     function ctxSerieA(P, T0, iv, pv, H) {
@@ -3300,7 +3329,7 @@
       const P2 = presDe(P.clube);
       return Object.assign(ctx, { cont: contNome(), classico: null, serie: divN, camisa: { nome: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || nomeJ(), numero: numJ() }, compNome: (MUg && T0.pais && T0.pais !== 'BR' ? MUg.nomeLiga(T0.pais, divN) : T(divN === 'A' ? 'Série A' : 'Série B')), adv: { k: A0.de || '', nome: velho ? velho.nome : '', sigla: velho ? velho.sigla : '' },
         apres: { grupos: gruposApresentacao(A0), vistos: (I.apVistos || []).slice(), v: { 3: A0.est.g | 0, 4: (MUg && T0.pais && T0.pais !== 'BR' ? MUg.nomeLiga(T0.pais, divN) : T(divN === 'A' ? 'Série A' : 'Série B')) }, motivo: A0.motivo, luvas: A0.luvas | 0 },
-        presidente: { nome: (P2.genero === 'F' ? ['Célia', 'Marta', 'Teresa', 'Lourdes', 'Regina', 'Vera'] : ['Augusto', 'Rubens', 'Valter', 'Otávio', 'Nelson', 'Gilberto'])[semDe('pn|' + P.clube) % 6] + ' ' + ['Bastos', 'Moreira', 'Arantes', 'Figueira', 'Sampaio', 'Lacerda', 'Viana'][semDe('ps|' + P.clube) % 7], fem: P2.genero === 'F', ap: P2 } });
+        presidente: { nome: presDeFora(ctx.pais, P2.genero === 'F', P.clube) || (P2.genero === 'F' ? ['Célia', 'Marta', 'Teresa', 'Lourdes', 'Regina', 'Vera'] : ['Augusto', 'Rubens', 'Valter', 'Otávio', 'Nelson', 'Gilberto'])[semDe('pn|' + P.clube) % 6] + ' ' + ['Bastos', 'Moreira', 'Arantes', 'Figueira', 'Sampaio', 'Lacerda', 'Viana'][semDe('ps|' + P.clube) % 7], fem: P2.genero === 'F', ap: P2 } });
     }
     async function cenaApresentacao(A0) {
       const P = pro(), t = clube(), tm = timeMotor(t), T0 = garantirLiga(temp()), nosso = P.clube;
@@ -3318,6 +3347,15 @@
       if (r) { aplicarImprensa(r, ctx, 'e', true); const I = imp(); I.apVistos = (I.apVistos || []).concat((r.respostas || []).map((x) => x.sit).filter((id) => /^ap_/.test(id || ''))).slice(-40); gravar(); }
       return r;
     }
+    // (8.1.2, pedido do Herick) o presidente do clube de fora tem nome do país: { país: [nomes de homem, nomes de mulher, sobrenomes] }
+    const PRES_FORA = {
+      AR: [['Horacio', 'Osvaldo', 'Néstor'], ['Graciela', 'Mirta', 'Beatriz'], ['Ferrari', 'Quiroga', 'Sosa']], CO: [['Hernando', 'Álvaro', 'Jairo'], ['Gloria', 'Amparo', 'Luz'], ['Restrepo', 'Ospina', 'Cárdenas']],
+      CL: [['Arturo', 'Patricio', 'Germán'], ['Ximena', 'Isabel', 'Marcela'], ['Undurraga', 'Tapia', 'Sepúlveda']], BO: [['Wálter', 'Gonzalo', 'Ramiro'], ['Elsa', 'Nancy', 'Teresa'], ['Mamani', 'Quispe', 'Arce']],
+      ES: [['Ramón', 'Ignacio', 'Joaquín'], ['Carmen', 'Pilar', 'Mercedes'], ['Olmedo', 'Villalba', 'Serrano']], EN: [['Edward', 'Geoffrey', 'Harold'], ['Margaret', 'Judith', 'Helen'], ['Whitlock', 'Barnes', 'Ashworth']],
+      FR: [['Philippe', 'Gérard', 'Bernard'], ['Hélène', 'Martine', 'Odile'], ['Marchand', 'Delorme', 'Rousseau']], DE: [['Karl', 'Dieter', 'Jürgen'], ['Ursula', 'Ingrid', 'Petra'], ['Vogel', 'Brandt', 'Hoffmann']],
+      IT: [['Alberto', 'Renzo', 'Gianni'], ['Lucia', 'Paola', 'Carla'], ['Bellini', 'Moretti', 'Galli']],
+    };
+    const presDeFora = (p, f, k) => { const q = PRES_FORA[p]; return q ? q[f ? 1 : 0][semDe('pn|' + k) % 3] + ' ' + q[2][semDe('ps|' + k) % 3] : ''; };
     const apresentacaoAgora = () => { const P = pro(); if (!P.apresentar || !contratado()) return false; let pv = null; try { pv = proximaVaga(); } catch (e) { pv = null; } return !(pv && pv.v && pv.v.dia === dados().dia); };   // (dia de jogo: só depois da partida)
     async function apresentacaoClube() {
       const P = pro(), A0 = P.apresentar, d = dados(); if (!A0 || M.cena || !contratado()) return false;
@@ -3700,7 +3738,7 @@
         const acabar = () => {
           if (fim) return; fim = true; clearInterval(iv); while (i < ev.length) linha(ev[i++]); rel.textContent = T('Fim de jogo'); bar.style.width = '100%';
           if (r.penaltis) { const lp = document.createElement('li'); lp.textContent = Tf('Pênaltis: {0} x {1}', casa ? r.penaltis[0] : r.penaltis[1], casa ? r.penaltis[1] : r.penaltis[0]); ul.appendChild(lp); }   // (o placar da casa primeiro, como no pós-jogo)
-          const li = document.createElement('li'); li.className = 'eu'; li.textContent = esc.naoEntra ? T('Ficou no banco o jogo inteiro') : Tf('Sua nota: {0}', r.nota.toFixed(1));   // (8.1.1) ul.appendChild(li); ul.scrollTop = ul.scrollHeight;
+          const li = document.createElement('li'); li.className = 'eu'; li.textContent = esc.naoEntra ? T('Ficou no banco o jogo inteiro') : Tf('Sua nota: {0}', r.nota.toFixed(1)); ul.appendChild(li); ul.scrollTop = ul.scrollHeight;   // (8.1.1) quem não entrou não tem nota   // (8.1.2) a linha "Sua nota" não aparecia: o comando que a põe na lista tinha ficado dentro do comentário
           bts.innerHTML = '<button type="button" class="sbBtn" data-c="1">' + escH(T('Continuar')) + '</button>';
           bts.querySelector('[data-c]').onclick = async (e2) => { e2.currentTarget.disabled = true; try { await api.preto(true, 250); } catch (er) { /* nada */ } el.remove(); ok(r); };
         };
@@ -4533,7 +4571,7 @@
         if (!M.cena && s.modo === 'livre') {
           if ((P.etapa === 'nada' || !P.etapa) && vz && vz.peneira === 'convidado') presente();
           else if (P.etapa === 'peneira') presente();
-          else if (P.etapa === 'carta') { M.cena = true; api.irParaFase2({ cartaPeneira: true, ap: api.apLucia(), namorando: namorando(), trabalhaComLucia: api.empregoEscolhido() === 'cafeteria' && !!s.dados.confeitaria }); }
+          else if (P.etapa === 'carta') { M.cena = true; api.irParaFase2({ cartaPeneira: true, par: api.parAtual ? api.parAtual() : null }); }
         }
         if (P.nivelAviso && contratado() && !M.cena) { P.nivelAviso = null; M.filaMsg.push(['nivel', null]); }   // (8.0.0)
         if (contratado() || P.etapa === 'fimTemporada') {
@@ -4582,7 +4620,7 @@
       if (popularidade.valor && popularidade.valor(P.clube) >= popularidade.teto(P.clube) * 0.85 && (tv.n | 0) < 6) L.push(['fama', 'auditorio', 0.2]);
       for (const [motivo, tipo, ch] of L) {
         if (Math.random() >= ch) continue;
-        const emis = TV_EMI[tipo], emi = emis[(d + (tv.n | 0) * 3) % emis.length];
+        const emis = TV_EMI[tipo], pT = (T0.pais || 'BR').toLowerCase(), emi = pT !== 'br' && Math.random() < 0.7 ? pT + (tipo === 'estudio' ? 1 : 2) : emis[(d + (tv.n | 0) * 3) % emis.length];   // (8.1.2) fora do Brasil, quase sempre a TV de lá (os ids do imprensa.js: 'ar1' é o canal de esportes, 'ar2' a TV aberta)
         tv.pend = { motivo, tipo, emi, adv: nomeT(adv), gols: res.gols | 0, dia: d }; gravar(); return;
       }
     }
@@ -4690,7 +4728,8 @@
       P.nivelAviso = div === 'B' ? 'B' : null; P.idade = P.idade || 18; if (div === 'B') reequilibrar(d); else { d.metro = d.metro || {}; d.metro.avisarNivel = true; d.metro.nivelA = false; }
       gravar(); return k;
     }
-    const metroApi = { fama, saida: saidaApi, redes, evSit: (id, x) => { const P = pro(); P.evSit = { id, x: x || '', dia: dados().dia | 0 }; gravar(); },   // (8.0.57) as redes e a pergunta do evento de rua (eventosRua.js) apresentacaoPendente: () => apresentacaoAgora(), apresentacao: () => apresentacaoClube(),   // (8.0.25)
+    const metroApi = { fama, saida: saidaApi, redes, evSit: (id, x) => { const P = pro(); P.evSit = { id, x: x || '', dia: dados().dia | 0 }; gravar(); },
+      apresentacaoPendente: () => apresentacaoAgora(), apresentacao: () => apresentacaoClube(),   // (8.0.25); evSit: (8.0.57) as redes e a pergunta do evento de rua (eventosRua.js); (8.1.2, defeito) estes dois tinham ficado depois de um comentário e a apresentação no clube novo não acontecia mais na cidade grande
       // (8.0.28) o que o lesaoMetro.js usa: a confiança (a exigência da fisioterapia), fechar os jogos que já passaram (o relatório da semana),
       //   limpar a lesão do motor (o histórico de partidas: a carreira passa a contar em dias) e o nome do clube
       lesaoApi: { conf: (n, mot) => (contratado() ? mudarConf(n, mot) : null), fecharVagas: () => { try { fecharVagas(); } catch (e) { console.warn('[Brasileirão] fechar vagas:', e); } },
@@ -4761,7 +4800,7 @@
     } catch (e) { console.warn('[Brasileirão] seleção:', e); }
     metroApi.selecao = () => SELg;
     return { metro: metroApi, tick, alvos, popularidade, fama, presente, horasNoDia, ANTES_ONIBUS, VOLTA_DEPOIS, contratarAlcimar, demitirAlcimar, empresario: (id) => EMP_DE(id), _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
-      _fns: { _salTopo: (k) => Math.round(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(rankingTimes(temp()).indexOf(k))) * fatorTopo(k) * 1.25)), _times: () => Object.keys(TIME_DE), _forca: forcaNum,   /* (8.1.1) testes do teto dos salários */ aceitarProposta, gerarPropostasJanela, prepararMercado, mensagemMercado, mercadoDaJanela, decidirSaidaJogador, simularPartida, trocarTimeNaTemporada, telaPropostas, telaClassificacao, fecharVagas, fecharVaga, cfgJogo, nomeComp, janelaDe, ligaDoClube, virarTemporada: (j1) => virarTemporada(pro(), j1), apresentacaoClube, ctxApresentacao, cenaApresentacao, coletivaApresentacao, gruposApresentacao, cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
+      _fns: { ctxImprensa, cenaImprensa, _salTopo: (k) => Math.round(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(rankingTimes(temp()).indexOf(k))) * fatorTopo(k) * 1.25)), _times: () => Object.keys(TIME_DE), _forca: forcaNum,   /* (8.1.1) testes do teto dos salários */ aceitarProposta, gerarPropostasJanela, prepararMercado, mensagemMercado, mercadoDaJanela, decidirSaidaJogador, simularPartida, trocarTimeNaTemporada, telaPropostas, telaClassificacao, fecharVagas, fecharVaga, cfgJogo, nomeComp, janelaDe, ligaDoClube, virarTemporada: (j1) => virarTemporada(pro(), j1), apresentacaoClube, ctxApresentacao, cenaApresentacao, coletivaApresentacao, gruposApresentacao, cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }
 
   // ============================================================================================ A CARTA (o quarto, fase2.js)
@@ -5478,5 +5517,5 @@
   }
 
   window.FutebolJS.registrarFase({ id: 'serieb', nome: 'Brasileirão B', nucleoMinimo: '7.1', iniciar: async () => {}, criar, carta, aceitarOferta, fraseOferta,
-    dados: { puloB: { info: puloInfo, fazer: puloFazer }, _t: { simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, registrarExtras, nomeNovo, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS } });
+    dados: { puloB: { info: puloInfo, fazer: puloFazer }, nomeClube: (k) => (TIME_DE[k] ? TIME_DE[k].nome : ''), _t: { gerarOfertas, simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, registrarExtras, nomeNovo, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS } });
 })();

@@ -1,5 +1,6 @@
 /* =====================================================================
    FUTEBOL JS · bolicheMetro.js · (8.0.19) O BOLICHE DO COMPLEXO DE ATIVIDADES (a cidade grande)
+   (8.1.2) fora do Brasil, os adversários têm nomes do país (M.pais.gente).
    ---------------------------------------------------------------------
    - Registrado com FutebolJS.registrarFase({ id: 'bolicheMetro' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      Quem usa é o lazerMetro.js (M.bol): a escolha "Boliche" no cartão das atividades (direto no mapa, sem saguão) chama
@@ -530,7 +531,7 @@
     function genteDaCasa(n, usados, r) {
       const out = [];
       for (let i = 0; i < n; i++) {
-        const f = r() < 0.4, Ls = f ? NOMES_F : NOMES_M; let nome = Ls[Math.floor(r() * Ls.length)];
+        const f = r() < 0.4, PG = M.pais && M.pais.atual(), G = PG && PG.fora ? M.pais.gente() : null, Ls = G ? (f ? G.f : G.m) : f ? NOMES_F : NOMES_M; let nome = Ls[Math.floor(r() * Ls.length)];
         for (let k = 0; k < 10 && usados.has(nome); k++) nome = Ls[Math.floor(r() * Ls.length)]; if (usados.has(nome)) nome += ' ' + (2 + i); usados.add(nome);
         out.push({ tipo: 'casa', nome, f, sem: Math.floor(r() * 9e6) + 11, pf: perfilCasa(r) });
       }

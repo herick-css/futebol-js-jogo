@@ -1,5 +1,7 @@
 /* =====================================================================
    FUTEBOL JS · metropole.js · (8.0.0) A CIDADE GRANDE (arquivo SEPARADO, como casas.js / serieb.js)
+   (8.1.2, pedido do Herick) OS LUGARES E O MAPA MUDAM COM O PAÍS DO CLUBE (paisMetro.js: M.pais; comidasMetro.js: M.comidas): o construir embrulha cada lugar
+   (cores, letreiros, objetos e arrumação), o T() troca os nomes das marcas e o mapa troca prédios, telhados, árvores e o monumento da praça. Nada é salvo.
    (8.0.58, pedido do Herick) A FAMÍLIA (familia.js: M.fam): os anéis de noivado na joalheria (FN_LOJA.mtJoia), a barriga no boneco de
      quem mora junto (criarPar), o berço na casa (construirCasa), os eventos do mapa (o parto, o casamento nas férias, os enjoos, a
      imprensa), a licença-maternidade da jogadora com os mesmos botões da lesão (AF: pular a semana e o mês; o mapa esconde o CT, o
@@ -406,7 +408,10 @@
     g.fillStyle = '#1f8a4d'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2c230'; g.beginPath(); g.moveTo(w / 2, 2); g.lineTo(w - 3, h / 2); g.lineTo(w / 2, h - 2); g.lineTo(3, h / 2); g.fill(); g.fillStyle = '#2a4fa8'; g.beginPath(); g.arc(w / 2, h / 2, h / 4.2, 0, 7); g.fill();   // BR
   }
 
+  const T_JOGO = (k) => T(k);                                            // (8.1.2) o T() do jogo; dentro do criar() ele passa pelos nomes do país (paisMetro.js)
   function criar(api) {
+    // (8.1.2, pedido do Herick: os lugares mudam com o país) os nomes de lojas e de quem atende trocam aqui, num ponto só: vale para placa, cartão, conversa e balão
+    const T = (k) => { const s = T_JOGO(k), P = M.pais; if (!P) return s; P.anotar(s, k); return P.nomes(s); };
     const S = api.S, dd = () => S().dados;
     const M = { zoom: 1, pan: { x: 0, z: 0 }, aberto: null, mapa: null, lugar: null, ocupado: false, tLento: 0, anim: [], temp: [], npcs: [], rotulos: [], hud: null, t: 0, tHud: 0 };
     const mt = () => { const d = dd(); const m = (d.metro = d.metro || {}); if (!m.veic) Object.assign(m, { ativa: !!m.ativa, casa: m.casa | 0, veic: {}, usa: null, imoveis: [], grife: [] }); return m; };
@@ -765,17 +770,18 @@
     }
     function montarMapa(A) {
       const I = info(), m = mt(), kClube = (I && I.k) || 'x', rnd = rndDe(semDe('mapa|' + (m.semMapa || kClube))),   /* (8.0.29) a cidade monta o mapa */ uni = (I && I.time && I.time.uni) || ['#c8202e', '#f4f4f0'], c1 = uni[0], c2 = uni[1] || '#f4f4f0';
-      const grupo = new THREE.Group(), raizM = new THREE.Group(); grupo.add(raizM);
+      M.monu = false; const grupo = new THREE.Group(), raizM = new THREE.Group(); grupo.add(raizM);
       const G = new A.Geo(), N = 6, BS = 5, RW = 1.5, TT = N * BS + (N + 1) * RW, x0 = -TT / 2, bc = (i) => x0 + RW + BS / 2 + i * (BS + RW), rc = (i) => x0 + RW / 2 + i * (BS + RW), H = TT / 2;
-      const noite = dd().hora >= 18.6 || dd().hora < 5.6, kk = K(), mis = (c, o, f) => (kk ? kk.mistura(c, o, f) : c), tom = (c) => (noite ? mis(c, '#0c1220', 0.3) : c);   // (8.0.13) de noite a luz do céu (que muda com a hora) escurece o resto: a tinta só ajuda
-      const b = (w, h, d, c, x, y, z) => G.box(w, h, d, tom(c), x, y, z), cru = (w, h, d, c, x, y, z) => G.box(w, h, d, c, x, y, z);
+      const MP = M.pais ? M.pais.mapa() : null; let tP = null; const cp = (c) => (tP ? tP(c) : c);   // (8.1.2, pedido do Herick) os prédios, os telhados, as árvores e o monumento da praça mudam com o país; tP = a tinta da fachada do ponto que está sendo desenhado
+      const noite = dd().hora >= 18.6 || dd().hora < 5.6, kk = K(), mis = (c, o, f) => (kk ? kk.mistura(c, o, f) : c), tom = (c) => (noite ? mis(cp(c), '#0c1220', 0.3) : cp(c));   // (8.0.13) de noite a luz do céu (que muda com a hora) escurece o resto: a tinta só ajuda
+      const b = (w, h, d, c, x, y, z) => G.box(w, h, d, tom(c), x, y, z), cru = (w, h, d, c, x, y, z) => G.box(w, h, d, cp(c), x, y, z);
       const chao = (w, d, c, x, y, z, puro) => G.quad([x - w / 2, y, z - d / 2], [x + w / 2, y, z - d / 2], [x + w / 2, y, z + d / 2], [x - w / 2, y, z + d / 2], puro ? c : tom(c), [0, 1, 0]);   // uma face deitada (2 triângulos)
       const par = (ex, w, h, c, x, y, z, sg, puro) => { const cc = puro ? c : tom(c); if (ex) G.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], cc, [0, 0, sg]); else G.quad([x, y, z - w / 2], [x, y, z + w / 2], [x, y + h, z + w / 2], [x, y + h, z - w / 2], cc, [sg, 0, 0]); };   // uma face em pé
       const enx = Enxame(A), anim = [];
       // ---------------- o chão: o entorno (o gramado, os morros), o asfalto, as faixas, as travessias
-      const ASF = '#3a4048', CAL = '#9a9ea6', GRA = '#5aa848', AGUA = noite ? '#1f3a5a' : '#3f8ac8';
+      const ASF = '#3a4048', CAL = '#9a9ea6', GRA = MP ? MP.gra : '#5aa848', AGUA = noite ? '#1f3a5a' : '#3f8ac8';
       // a ILHA: um quadradinho que flutua (a cidade no meio, uma margem de grama em três lados e a orla no quarto); nada de rua saindo para o nada
-      const MG = 2.6, Hs = H + MG, TERRA = ['#6a9a4a', '#8a6a42', '#6e5236', '#5a5a62'];
+      const MG = 2.6, Hs = H + MG, TERRA = [MP ? MP.gra : '#6a9a4a', '#8a6a42', '#6e5236', '#5a5a62'];
       b(2 * Hs, 0.3, 2 * Hs, TERRA[0], 0, -0.36, 0); b(2 * Hs - 0.3, 0.7, 2 * Hs - 0.3, TERRA[1], 0, -1.06, 0); b(2 * Hs - 1.4, 0.8, 2 * Hs - 1.4, TERRA[2], 0, -1.86, 0); b(2 * Hs - 3.6, 0.9, 2 * Hs - 3.6, TERRA[3], 0, -2.76, 0); b(2 * Hs - 7, 0.9, 2 * Hs - 7, TERRA[3], 0, -3.66, 0);
       for (let q = 0; q < 14; q++) { const u = -Hs + 1.5 + rnd() * (2 * Hs - 3), lg = 0.6 + rnd() * 1.4; b(lg, 0.3 + rnd() * 0.5, 0.2, TERRA[2], u, -1.3 - rnd() * 0.3, Hs - 0.12); b(0.2, 0.3 + rnd() * 0.5, lg, TERRA[2], Hs - 0.12, -1.3 - rnd() * 0.3, u); }   // as pedras da borda
       b(TT + 0.6, 0.5, TT + 0.6, ASF, 0, -0.5, 0);
@@ -793,8 +799,8 @@
       const tipoDe = {}; pontos.forEach((p) => { tipoDe[p.i + ',' + p.j] = 'ponto'; });
       ['praca', 'praca', 'quadra', 'feira', 'estac', 'obra', 'torres', 'torres'].forEach((t2, n) => { const q = alt[PONTOS.length + n]; if (q && !tipoDe[q[0] + ',' + q[1]]) tipoDe[q[0] + ',' + q[1]] = t2; });
       ['praca', 'torres', 'escola'].forEach((t2, n) => { tipoDe[resto[n][0] + ',' + resto[n][1]] = t2; });
-      const PAL = [['#c9b38c', '#a89068'], ['#b8c4cc', '#8a98a4'], ['#d8a080', '#b07a5a'], ['#a8b89c', '#7e9070'], ['#c8c0d8', '#9a90b0'], ['#e0d4b8', '#b8a888'], ['#d8c0a8', '#a88a70'], ['#e8d0c0', '#b89a88']];
-      const TELH = ['#c8552b', '#b8482a', '#8a5a3a', '#5a6a7a', '#a8402a'], LOJA = ['#c8352b', '#2a64b8', '#4f9a3f', '#e8742a', '#7a4fb0', '#3fb7b0', '#f2c230'];
+      const PAL = MP ? MP.pal : [['#c9b38c', '#a89068'], ['#b8c4cc', '#8a98a4'], ['#d8a080', '#b07a5a'], ['#a8b89c', '#7e9070'], ['#c8c0d8', '#9a90b0'], ['#e0d4b8', '#b8a888'], ['#d8c0a8', '#a88a70'], ['#e8d0c0', '#b89a88']];
+      const TELH = MP ? MP.telh : ['#c8552b', '#b8482a', '#8a5a3a', '#5a6a7a', '#a8402a'], LOJA = ['#c8352b', '#2a64b8', '#4f9a3f', '#e8742a', '#7a4fb0', '#3fb7b0', '#f2c230'];
       const JAN = () => (noite ? (rnd() < 0.62 ? '#f2d860' : '#28303c') : (rnd() < 0.2 ? '#d8d2c2' : '#5a7a98'));
       // ---------------- as peças
       const janelas = (x, z, w, d, y0, h, passo) => {                    // as janelas (faces) nos quatro lados
@@ -804,7 +810,17 @@
           for (let i = 0; i < nz; i++) { const pz = z - d / 2 + (i + 0.5) * d / nz; par(false, 0.26, 0.26, JAN(), x + w / 2 + 0.006, y, pz, 1, true); }
         }
       };
-      const arvore = (x, z, s, cor) => { s = s || 1; b(0.1 * s, 0.34 * s, 0.1 * s, '#6a4428', x, 0.06, z); b(0.56 * s, 0.5 * s, 0.56 * s, cor || (rnd() < 0.5 ? '#3f8a3a' : '#4f9a3f'), x, 0.36 * s, z); };
+      const arvore = (x, z, s, cor) => { s = s || 1;
+        if (MP) {                                                          // (8.1.2) a árvore típica do país
+          const tp = MP.arv[rnd() < 0.62 ? 0 : 1], vd = cor || MP.verdes[Math.floor(rnd() * 2)], tr = '#6a4428';
+          if (tp === 'palmeira') { palmeira(x, z); return; }
+          if (tp === 'pinheiro') { b(0.1 * s, 0.24 * s, 0.1 * s, tr, x, 0.06, z); b(0.56 * s, 0.26 * s, 0.56 * s, vd, x, 0.26 * s, z); b(0.4 * s, 0.26 * s, 0.4 * s, vd, x, 0.52 * s, z); b(0.22 * s, 0.28 * s, 0.22 * s, MP.verdes[2], x, 0.78 * s, z); return; }
+          if (tp === 'cipreste') { b(0.08 * s, 0.16 * s, 0.08 * s, tr, x, 0.06, z); b(0.26 * s, 0.9 * s, 0.26 * s, vd, x, 0.2 * s, z); b(0.14 * s, 0.2 * s, 0.14 * s, vd, x, 1.1 * s, z); return; }
+          if (tp === 'araucaria') { b(0.08 * s, 0.9 * s, 0.08 * s, tr, x, 0.06, z); b(0.62 * s, 0.12 * s, 0.62 * s, vd, x, 0.9 * s, z); b(0.36 * s, 0.12 * s, 0.36 * s, vd, x, 1.04 * s, z); return; }
+          if (tp === 'cacto') { b(0.12 * s, 0.7 * s, 0.12 * s, vd, x, 0.06, z); b(0.3 * s, 0.08 * s, 0.1 * s, vd, x + 0.12 * s, 0.34 * s, z); b(0.09 * s, 0.26 * s, 0.09 * s, vd, x + 0.24 * s, 0.34 * s, z); return; }
+          if (tp === 'flor') { b(0.09 * s, 0.4 * s, 0.09 * s, tr, x, 0.06, z); b(0.6 * s, 0.34 * s, 0.6 * s, MP.verdes[2], x, 0.42 * s, z); b(0.36 * s, 0.18 * s, 0.36 * s, MP.verdes[1], x, 0.74 * s, z); return; }
+          b(0.1 * s, 0.34 * s, 0.1 * s, tr, x, 0.06, z); b(0.56 * s, 0.5 * s, 0.56 * s, vd, x, 0.36 * s, z); return;
+        } b(0.1 * s, 0.34 * s, 0.1 * s, '#6a4428', x, 0.06, z); b(0.56 * s, 0.5 * s, 0.56 * s, cor || (rnd() < 0.5 ? '#3f8a3a' : '#4f9a3f'), x, 0.36 * s, z); };
       const palmeira = (x, z) => { b(0.08, 0.9, 0.08, '#8a6a3a', x, 0.06, z); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) b(dx ? 0.44 : 0.14, 0.05, dz ? 0.44 : 0.14, '#3f8a3a', x + dx * 0.24, 0.94 - 0.03, z + dz * 0.24); b(0.16, 0.1, 0.16, '#4f9a3f', x, 0.94, z); };
       const poste = (x, z) => { b(0.05, 0.9, 0.05, '#3a3a40', x, 0.06, z); cru(0.16, 0.05, 0.16, noite ? '#fff2b0' : '#d8dce0', x, 0.94, z); if (noite) chao(1.1, 1.1, '#4c5058', x, 0.007, z, true); };
       const banco = (x, z, ex) => { b(ex ? 0.5 : 0.16, 0.05, ex ? 0.16 : 0.5, '#8a5a2b', x, 0.16, z); b(ex ? 0.5 : 0.04, 0.16, ex ? 0.04 : 0.5, '#8a5a2b', x - (ex ? 0 : 0.08), 0.2, z - (ex ? 0.08 : 0)); };
@@ -836,13 +852,14 @@
             if (q === 0) { chao(0.7, 0.7, '#4a4e56', x, h + 0.125, z); chao(0.4, 0.08, '#f2c230', x, h + 0.13, z, true); chao(0.08, 0.4, '#f2c230', x - 0.16, h + 0.13, z, true); chao(0.08, 0.4, '#f2c230', x + 0.16, h + 0.13, z, true); } else { b(0.04, 1.0, 0.04, '#c9ced4', x, h + 0.12, z); cru(0.08, 0.08, 0.08, '#c8202e', x, h + 1.1, z); } }
           for (const [dx, dz] of [[-2, 2], [2, -2], [2, 2]]) arvore(cx + dx * 0.95, cz + dz * 0.95, 0.9); b(0.9, 0.1, 0.5, '#8a8e96', cx - 1.4, 0.06, cz - 1.6); chao(0.7, 0.3, noite ? '#2a5a8a' : '#7ab8e8', cx - 1.4, 0.165, cz - 1.6, true); },
         praca: (cx, cz) => { chao(BS - 0.6, BS - 0.6, GRA, cx, 0.065, cz); chao(BS - 0.6, 0.5, '#d8c8a0', cx, 0.068, cz); chao(0.5, BS - 0.6, '#d8c8a0', cx, 0.068, cz); chao(1.5, 1.5, '#d8c8a0', cx, 0.069, cz);
-          b(1.0, 0.14, 1.0, '#b8bec6', cx, 0.06, cz); chao(0.8, 0.8, noite ? '#2a5a8a' : '#6ac0f0', cx, 0.205, cz, true); b(0.16, 0.34, 0.16, '#b8bec6', cx, 0.06, cz);
-          for (let q = 0; q < 4; q++) { const g = new A.Geo(); g.box(0.07, 0.22, 0.07, noite ? '#8ab0d8' : '#d8f0ff', 0, 0, 0); const a = q * Math.PI / 2; enx.add(g, { x: cx + Math.cos(a) * 0.2, z: cz + Math.sin(a) * 0.2, y0: 0.3, fase: q * 1.6, mov: (it, dt, t) => { it.y = it.y0 + Math.abs(Math.sin(t * 3 + it.fase)) * 0.22; } }); }   // os jatos do chafariz
+          const monu = MP && MP.monumento && !M.monu; if (monu) { M.monu = { x: cx, z: cz }; chao(1.7, 1.7, '#c9c4b8', cx, 0.0695, cz); MP.monumento((w, h, d, c, dx, y, dz) => b(w, h * 1.25, d, c, cx + dx, 0.06 + (y - 0.06) * 1.25, cz + dz)); }   // (8.1.2) o monumento do país na primeira praça
+          else { b(1.0, 0.14, 1.0, '#b8bec6', cx, 0.06, cz); chao(0.8, 0.8, noite ? '#2a5a8a' : '#6ac0f0', cx, 0.205, cz, true); b(0.16, 0.34, 0.16, '#b8bec6', cx, 0.06, cz); }
+          if (!monu) for (let q = 0; q < 4; q++) { const g = new A.Geo(); g.box(0.07, 0.22, 0.07, noite ? '#8ab0d8' : '#d8f0ff', 0, 0, 0); const a = q * Math.PI / 2; enx.add(g, { x: cx + Math.cos(a) * 0.2, z: cz + Math.sin(a) * 0.2, y0: 0.3, fase: q * 1.6, mov: (it, dt, t) => { it.y = it.y0 + Math.abs(Math.sin(t * 3 + it.fase)) * 0.22; } }); }   // os jatos do chafariz
           for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { arvore(cx + dx * 1.5, cz + dz * 1.5, 1.15); arvore(cx + dx * 0.75, cz + dz * 1.75, 0.8, '#4f9a3f'); b(0.5, 0.06, 0.2, dx * dz > 0 ? '#e86a9a' : '#f2c230', cx + dx * 1.7, 0.07, cz + dz * 0.6); }
           banco(cx - 0.95, cz - 0.5, false); banco(cx + 0.95, cz + 0.5, false); banco(cx + 0.5, cz - 0.95, true); poste(cx - 0.55, cz + 0.55); poste(cx + 0.55, cz - 0.55);
           b(0.5, 0.04, 0.16, '#c8352b', cx - 1.45, 0.3, cz + 0.9); b(0.04, 0.3, 0.04, '#3a3a40', cx - 1.68, 0.06, cz + 0.9); G.quad([cx - 1.2, 0.34, cz + 0.82], [cx - 1.2, 0.34, cz + 0.98], [cx - 0.8, 0.07, cz + 0.98], [cx - 0.8, 0.07, cz + 0.82], tom('#f2c230'), [1, 1, 0]);   // o escorregador
           for (const s of [-1, 1]) b(0.04, 0.44, 0.04, '#2a64b8', cx + 1.35 + s * 0.26, 0.06, cz - 1.0); b(0.6, 0.04, 0.04, '#2a64b8', cx + 1.35, 0.5, cz - 1.0); for (const s of [-1, 1]) b(0.12, 0.03, 0.08, '#f2c230', cx + 1.35 + s * 0.13, 0.2, cz - 1.0);   // o balanço
-          gentes.push({ tipo: 'vai', x: cx - 2.0, z: cz + 0.0, ex: true, amp: 4.0 }, { tipo: 'vai', x: cx, z: cz - 2.0, ex: false, amp: 4.0 }, { tipo: 'fica', x: cx - 0.8, z: cz - 0.5 }, { tipo: 'fica', x: cx + 1.1, z: cz + 0.5 }); },
+          gentes.push({ tipo: 'vai', x: cx - 2.0, z: cz + (monu ? 1.2 : 0.0), ex: true, amp: 4.0 }, { tipo: 'vai', x: cx + (monu ? 1.2 : 0), z: cz - 2.0, ex: false, amp: 4.0 }, { tipo: 'fica', x: cx - 0.8, z: cz - 0.5 }, { tipo: 'fica', x: cx + 1.1, z: cz + 0.5 }); },
         quadra: (cx, cz) => { chao(BS - 0.6, BS - 0.6, '#6a8a6a', cx, 0.065, cz); chao(3.4, 2.0, '#c8663a', cx, 0.068, cz - 0.8); for (const [w, d, dx, dz] of [[3.4, 0.05, 0, -1.0], [3.4, 0.05, 0, 1.0], [0.05, 2.0, -1.7, 0], [0.05, 2.0, 1.7, 0], [0.05, 2.0, 0, 0]]) chao(w, d, '#f4f4f0', cx + dx, 0.07, cz - 0.8 + dz, true); chao(0.5, 0.5, '#f4f4f0', cx, 0.0695, cz - 0.8, true); chao(0.4, 0.4, '#c8663a', cx, 0.07, cz - 0.8);
           for (const s of [-1, 1]) { b(0.04, 0.5, 0.04, '#c9ced4', cx + s * 1.78, 0.06, cz - 0.8); b(0.04, 0.22, 0.3, '#f4f4f0', cx + s * 1.72, 0.44, cz - 0.8); b(0.05, 0.3, 0.6, '#f4f4f0', cx + s * 1.66, 0.06, cz - 0.8); }
           for (let q = 0; q < 3; q++) b(3.0, 0.12 + q * 0.12, 0.22, q % 2 ? c2 : c1, cx, 0.06, cz + 0.6 + q * 0.22); chao(1.6, 1.0, '#3f7ab0', cx - 0.9, 0.068, cz + 1.75); chao(1.2, 0.04, '#f4f4f0', cx - 0.9, 0.07, cz + 1.75, true); arvore(cx + 1.6, cz + 1.7, 1.2); arvore(cx + 0.8, cz + 1.8, 0.9); poste(cx - 2.0, cz - 2.0); poste(cx + 2.0, cz - 2.0);
@@ -955,7 +972,7 @@
         if (t2 !== 'praca' && rnd() < 0.8) for (let q = 0; q < 3; q++) if (rnd() < 0.6) { const lado = Math.floor(rnd() * 4), u = (rnd() - 0.5) * 3.6; arvore(cx + (lado < 2 ? u : (lado === 2 ? 2.32 : -2.32)), cz + (lado < 2 ? (lado ? 2.32 : -2.32) : u), 0.62); }
         gentes.push({ tipo: 'volta', cx, cz }); if (rnd() < 0.6) gentes.push({ tipo: 'volta', cx, cz, inv: true });
       }
-      for (const p of pontos) { if (p.solto) continue; P[p.k](p.x, p.z); gentes.push({ tipo: 'volta', cx: p.x, cz: p.z }); }
+      for (const p of pontos) { if (p.solto) continue; tP = MP ? MP.ponto(p.k) : null; P[p.k](p.x, p.z); tP = null; gentes.push({ tipo: 'volta', cx: p.x, cz: p.z }); }
       // ---------------- a orla (o rio ou o mar num dos lados): a areia, os guarda-sóis, o píer e os barcos
       // ---------------- a orla (num dos dois lados de frente para a câmera): a areia, os guarda-sóis, o mar até a borda (a água cai da ilha), o píer da PESCA e os barcos
       const eixoX = rnd() < 0.5, sgO = 1, borda = H + 0.3;
@@ -1607,7 +1624,7 @@
     function faixaCidade(A, o) {
       const { lado, zc, C, rw } = o, noite = o.noite, g = new A.Geo(), rnd = rndDe(o.seed), k = K(), mis = (c, f) => (k ? k.mistura(c, '#0c1220', f) : c), tom = (c) => (noite ? mis(c, 0.5) : c);
       const Z = (d) => zc + lado * d, b = (w, h, d, c, x, y, dz) => g.box(w, h, d, tom(c), x, y, Z(dz)), cru = (w, h, d, c, x, y, dz) => g.box(w, h, d, c, x, y, Z(dz));
-      const PAL = [['#c9b38c', '#a89068'], ['#b8c4cc', '#8a98a4'], ['#d8a080', '#b07a5a'], ['#a8b89c', '#7e9070'], ['#c8c0d8', '#9a90b0'], ['#e0d4b8', '#b8a888'], ['#d8c0a8', '#a88a70']], LOJA = ['#c8352b', '#2a64b8', '#4f9a3f', '#e8742a', '#7a4fb0', '#3fb7b0'];
+      const MPv = M.pais ? M.pais.mapa() : null, PAL = MPv ? MPv.pal : [['#c9b38c', '#a89068'], ['#b8c4cc', '#8a98a4'], ['#d8a080', '#b07a5a'], ['#a8b89c', '#7e9070'], ['#c8c0d8', '#9a90b0'], ['#e0d4b8', '#b8a888'], ['#d8c0a8', '#a88a70']], LOJA = ['#c8352b', '#2a64b8', '#4f9a3f', '#e8742a', '#7a4fb0', '#3fb7b0'];
       const face = (w, h, c, x, y, dz) => { const z = Z(dz); g.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], c, [0, 0, -lado]); };   // (uma face só, virada para a rua: as janelas custam 2 triângulos, não 12)
       const jan = () => (noite ? (rnd() < 0.6 ? '#f2d860' : '#28303c') : (rnd() < 0.25 ? '#d8d2c2' : '#5a7a98')), planos = [];
       for (let x = -C / 2; x < C / 2 - 0.01; x += 2.2) g.quad([x - 0.02, 0.165, Z(0)], [x + 0.02, 0.165, Z(0)], [x + 0.02, 0.165, Z(1.9)], [x - 0.02, 0.165, Z(1.9)], tom('#7a7e86'), [0, 1, 0]);                                  // as juntas da calçada
@@ -2049,12 +2066,12 @@
       finally { M.ocupado = false; const q = S(); if (q && q.dentro && /^mt/.test(q.dentro.nome) && q.dentro.nome !== 'mtMapa' && (q.modo === 'cena' || (q.modo === 'livre' && api.UI().ctl.hidden))) api.liberar(); }   // (8.0.45) a ação que voltou sozinha para 'livre' também recebe o direcional de volta
     };
     function sala(A, cfg) {
-      const B = K().obra(A, cfg); B.R.extra = true; B.R.mtAcoes = []; B.R.mtNpcs = [];
+      const PS = window.FutebolJS._pais, B = K().obra(A, cfg); B.R.extra = true; B.R.mtAcoes = []; B.R.mtNpcs = [];
       B.R.alvos = (v) => { v.push({ x: B.R.saida.x, z: B.R.saida.z, r: 1.4, txt: T(TX.sair), fn: voltarAoMapa, y: 2.6 }); for (const a of B.R.mtAcoes) v.push({ x: a.x, z: a.z, r: a.r, txt: typeof a.txt === 'function' ? a.txt() : T(a.txt), fn: a.fn, y: 2.4 }); if (B.R.alvosVivos) B.R.alvosVivos(v); };   /* (8.0.6) alvosVivos: as ações que andam junto com alguém (os colegas do CT) */
-      B.ac = (x, z, r, txt, fn) => B.R.mtAcoes.push({ x, z, r, txt, fn: acao(fn) }); B.npc = (o) => B.R.mtNpcs.push(o);
+      B.ac = (x, z, r, txt, fn) => B.R.mtAcoes.push({ x, z, r, txt, fn: acao(fn) }); B.npc = (o) => B.R.mtNpcs.push(PS ? PS.pessoa(o) : o);   // (8.1.2) quem atende muda com o país e com o clube
       return B;
     }
-    const pronto = (B) => { K().fecharAtlas(B); B.grupo.add(B.Gc.malha(B.A.MAT)); return B.R; };
+    const pronto = (B) => { const PS = window.FutebolJS._pais; if (PS) PS.fechar(B);   /* (8.1.2) a arrumação e os objetos típicos do país (paisMetro.js) */ K().fecharAtlas(B); B.grupo.add(B.Gc.malha(B.A.MAT)); return B.R; };
     const pxl = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
     const PISO = {
       madeira: (a, b2) => ({ m: 1.2, d: (g, w, h) => { pxl(g, a, 0, 0, w, h); for (let i = 0; i < 4; i++) pxl(g, b2, 0, i * 8, w, 1); pxl(g, b2, 12, 0, 1, 8); pxl(g, b2, 24, 8, 1, 8); pxl(g, b2, 6, 16, 1, 8); pxl(g, b2, 20, 24, 1, 8); } }),
@@ -2815,7 +2832,12 @@
 
     // ================================================================ o que o cidade.js chama
     const tem = (nome) => /^mt[A-Z]/.test(nome) && !!K();
+    // (8.1.2) durante a obra de um lugar, o paisMetro.js fica à mão em FutebolJS._pais (o casas.js e o lojasMetro.js pintam por ele)
     function construir(nome, A) {
+      const P = M.pais; if (!P) return construir2(nome, A);
+      try { P.comecar(nome); window.FutebolJS._pais = P; return construir2(nome, A); } finally { window.FutebolJS._pais = null; P.terminar(); }
+    }
+    function construir2(nome, A) {
       M.apiInt = A;
       if (nome === 'mtMapa') return montarMapa(A);
       if (nome === 'mtCasa') return construirCasa(A);
@@ -2859,7 +2881,7 @@
       if (nome === 'mtCasa' && M.ev && mt().bicho) { try { const nav = M.casaPar && M.casaPar._P && M.casaPar._P.nav ? M.casaPar._P.nav : M.comp && M.comp.navPara ? M.comp.navPara(R) : null; M.ev.casaEntrar(R, nav); } catch (e) { console.warn('[Metrópole] bicho em casa:', e); } }   // (8.0.57) o bicho adotado (eventosRua.js): caminha, pote, vida própria e o carinho do dia
     }
     function saiu(nome) {
-      if (!/^mt[A-Z]/.test(nome)) return; const s = S();
+      if (!/^mt[A-Z]/.test(nome)) return; const s = S(); if (M.pais) M.pais.sair();
       if (nome === 'mtMapa') { desmontarSet(); M.mapa = null; desmontarHud(); legenda(''); try { api.camCena(null); } catch (e) { s.camCena = null; } esconderJog(false); return; }
       if (nome === 'mtCasa' && M.ev) { try { M.ev.casaSair(); } catch (e) { /* nada */ } }   // (8.0.57) o bicho adotado
       if (nome === 'mtPesca' && M.mar) M.mar.sairLoja();
@@ -2887,6 +2909,8 @@
       const m = mt(); if (!m.ativa || !m.vila || M.ocupado) return;
       v.push({ x: api.PONTO.x + 2.2, z: api.PONTO.z, r: 2.2, txt: T(TX.vilaVolta), y: 2.6, fn: async () => { if (M.ocupado) return; M.ocupado = true; let vai = false; try { S().modo = 'cena'; api.UI().ctl.hidden = true; const r = await card({ tit: T(TX.vilaVolta), txt: t(TX.viagem, dur(MIN_SEM), T(TX.onibus)) + '\n' + T(TX.vilaVoltaQ), ops: [{ t: T(TX.ir), pri: true }, { t: T(TX.cancelar) }] }); vai = r === 0; if (vai) { await api.preto(true, 500); passar(MIN_SEM / 60); m.vila = null; gravar(); } else api.liberar(); } finally { M.ocupado = false; } if (vai) await abrirMapa(); } });   // (8.0.3) a volta também é de ônibus (2 h)
     }
+    // (8.1.2) quem está por perto (os clientes de roupasMetro, dos restaurantes e da academia), para a frase solta na língua do lugar
+    const clientesPerto = () => { const J = S().jog, l = []; for (const q of [M.roupas && M.roupas._L.cli, M.rests && M.rests._L.ags, M.acad && M.acad._L.npcs]) for (const c of q || []) if (c && c.A && c.A.m && Math.hypot(c.A.x - J.x, c.A.z - J.z) < 6) l.push(c.A); return l; };
     function tick(dt) {
       const s = S(); if (!s || !s.dados) return; M.t += dt;
       // (8.0.45, pedido do Herick: "meu bonequinho fica eternamente parado no centro do mapa; ele deveria aparecer onde estivermos") no mapa aberto
@@ -2921,6 +2945,7 @@
       if (M.acad && M.lugar === 'mtAcademia') { try { M.acad.tick(dt); } catch (e) { if (!M.erroAcad) { M.erroAcad = true; console.warn('[Metrópole] academia:', e); } } }   // (8.0.14) a academia nova
       if (M.les && M.les.tick && M.lugar === 'mtFisio') { try { M.les.tick(dt); } catch (e) { if (!M.erroFis) { M.erroFis = true; console.warn('[Metrópole] fisioterapia:', e); } } }   // (8.0.28) o boneco fazendo o exercício
       if (M.lazer && M.lazer.tick && M.lugar === 'mtBoliche') { try { M.lazer.tick(dt); } catch (e) { if (!M.erroBol) { M.erroBol = true; console.warn('[Metrópole] boliche:', e); } } }   // (8.0.19) o boliche: as bolas, os pinos e quem joga
+      if (M.pais && M.lugar && M.lugar !== 'mtMapa' && S().modo === 'livre' && !M.ocupado) { try { M.pais.tick(dt, clientesPerto); } catch (e) { /* sem frase */ } }   // (8.1.2) de vez em quando um cliente solta uma frase na língua do lugar
       if (M.rests && M.lugar === 'mtRest') { try { M.rests.tick(dt); } catch (e) { if (!M.erroRest) { M.erroRest = true; console.warn('[Metrópole] restaurante:', e); } } }   // (8.0.16) os três restaurantes
       if (M.esp && M.lugar === 'mtEsporte') { try { M.esp.tick(dt); } catch (e) { if (!M.erroEsp) { M.erroEsp = true; console.warn('[Metrópole] loja de esportes:', e); } } }   // (8.0.49) a bola do pedestal girando e o teste da comemoração
       if (M.estilo && (M.lugar === 'mtTatu' || M.lugar === 'mtJoia')) { try { M.estilo.tick(dt); } catch (e) { if (!M.erroEst) { M.erroEst = true; console.warn('[Metrópole] estúdio:', e); } } }   // (8.0.32)
@@ -2941,6 +2966,13 @@
     try { Fases.carregar('companhia').then((cm) => { if (cm && cm.criar) M.comp = cm.criar({ api, M, T, t, dd, criarPar, parCasa, acao }); }, (e) => console.warn('[Metrópole] companhia.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a companhia:', e); }
     // (8.0.3) o hospital da cidade grande (hospitalMetro.js): o lugar 'mtHosp', a fome longe da cidadezinha e a internação
     // (8.0.4) o interior das seis lojas (lojasMetro.js): planta, móveis e gente próprios de cada uma
+    // (8.1.2, pedido do Herick) os lugares mudam com o país do clube (paisMetro.js): cores, arrumação, nomes, quem atende, objetos típicos, o mapa
+    try {
+      Fases.carregar('paisMetro').then((pm) => {
+        if (!pm || !pm.criar) return; M.pais = pm.criar({ api, M, T, info, K, varRest: () => (M.rests && M.rests.varAtual ? M.rests.varAtual() : 'bra') });
+        const fala0 = api.fala; api.fala = (id, txt, ...r) => fala0(id, M.pais.falar(id, txt), ...r);   // o cumprimento na língua do lugar, na 1ª fala da visita
+      }, (e) => console.warn('[Metrópole] paisMetro.js não veio:', e));
+    } catch (e) { console.warn('[Metrópole] sem os lugares por país:', e); }
     try { Fases.carregar('lojasMetro').then((lm) => { if (lm && lm.criar) M.lojas = lm.criar({ K, sala, pronto, pxl, PISO, T, dd, mt, VEICULOS, modeloVeiculo, FN: FN_LOJA, PT, TXatend: TX.atend, semDe, acad: () => M.acad || null, rest: () => M.rests || null, varLoja: () => M.lojaVar || 'ger', varSalao: () => M.salaoVar || 'sal', FNprov: () => (M.roupas ? M.roupas.provador() : Promise.resolve()), FNesp: (aba) => (M.esp && M.esp._L.re ? M.esp.atender(aba) : Promise.resolve()) }); }, (e) => console.warn('[Metrópole] lojasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as lojas novas:', e); }
     // (8.0.9) as três lojas de roupa (roupasMetro.js): o catálogo, o provador, as cores, o presente para quem foi junto, os clientes e o vendedor
     try { Fases.carregar('roupasMetro').then((rm) => { if (rm && rm.criar) M.roupas = rm.criar({ api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, criarPar, parCasa, raiz, OESTE, LESTE, NORTE, SUL }); }, (e) => console.warn('[Metrópole] roupasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as lojas de roupa:', e); }
@@ -2972,7 +3004,7 @@
     try { Fases.carregar('academiaMetro').then((am) => { if (am && am.criar) M.acad = am.criar({ api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, parCasa, pronto, pxl, PISO, info });   /* (8.1.1) info: fora do país vem o(a) personal da casa */ }, (e) => console.warn('[Metrópole] academiaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a academia nova:', e); }
     // (8.0.16) os três restaurantes (restaurantesMetro.js): Chapa 10, Sakura Sushi e Stella d’Oro; o cardápio com desenho e preço, a cena de comer, os clientes, os garçons e o efeito dos pratos
     const refeicao = (saud, enche, h) => { const d = dd(); d.fome = Math.max(0, (d.fome || 0) - (enche || 1)); d.comidas = (d.comidas || 0) + 1; d.comeuDia = d.dia; try { if (saud) { d.comeuSaudavelDia = d.dia; Espectros.mover('saudavel', 2, 'comeu na cidade grande'); } else if (saud === 0) Espectros.mover('saudavel', -2, 'refeição pesada'); } catch (e) { /* ok */ } };   // (8.0.48, pedido do Herick) comer não pula mais o relógio (o parâmetro h ficou sem uso): dentro do lugar o tempo é o que ele passa lá
-    try { Fases.carregar('restaurantesMetro').then((rm) => { if (rm && rm.criar) M.rests = rm.criar({ api, M, T, t, dd, mt, info, card, avisoCard, pagar, gravar, parCasa, pronto, pxl, PISO, refeicao }); }, (e) => console.warn('[Metrópole] restaurantesMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os restaurantes novos:', e); }
+    try { Promise.all([Fases.carregar('restaurantesMetro'), Fases.carregar('comidasMetro').catch(() => null)]).then(([rm, cm]) => { M.comidas = cm; if (rm && rm.criar) M.rests = rm.criar({ comidas: cm, api, M, T, t, dd, mt, info, card, avisoCard, pagar, gravar, parCasa, pronto, pxl, PISO, refeicao }); }, (e) => console.warn('[Metrópole] restaurantesMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os restaurantes novos:', e); }
     // (8.0.18) ATIVIDADES E ENTRETENIMENTO (lazerMetro.js): o ponto 'lazer' do mapa (o saguão mtLazer: futsal, sintético, várzea com o time
     //   formado pelo Zap Zap, cinema; boliche, tênis e basquete em breve) e, depois de um jogo oficial bom, a cena do colega no vestiário (mtVest)
     try { Fases.carregar('lazerMetro').then((lm) => { if (lm && lm.criar) { M.lazer = lm.criar({ api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, receber, hh, sala, pronto, pxl, PISO, K, fechar, irPara, acao, emPe, sentarEm, semDe, raiz, avisoTV, poseNada, esconderJog, legenda, abrirMapa, pagar, semGrana, desmontarHud, fundoCena });   /* (8.0.21) desmontarHud e fundoCena: o basquete */ M.rotChave = ''; if (M.mapa) pintarHud(); } }, (e) => console.warn('[Metrópole] lazerMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lazerMetro.js:', e); }

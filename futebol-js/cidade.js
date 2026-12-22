@@ -3092,7 +3092,7 @@
     J.andando = false; J.correndo = false; J.fone = { t: 0 }; foneNaMao(true);
     await esperar(900);
     await fala('joao', Tf('Fala, {0}! É o João!', nomeJog()));
-    await fala('jog', T('Opa, João! Acabei de sair do trabalho. E aí?'));
+    await fala('jog', S.dados.trabalhouAlgumDia ? T('Opa, João! Acabei de sair do trabalho. E aí?') : T('E aí, João! Tô aqui conhecendo a cidade. Fala!'));
     await fala('joao', Tf('Bora jogar uma bola? A galera joga no campo sintético Doutor Bryan. Te espero lá {0}!', textoHorarioJogo(f.agenda)));
     await fala('jog', T('Bora! Tô dentro.'));
     await fala('joao', T('Fechou! Te mandei a localização. Até lá!'));
@@ -3796,7 +3796,7 @@
   }
   // depois do 1º turno de trabalho, o João liga (alguns segundos depois, com o jogador livre)
   function tickConvite(dt) {
-    const f = fut(); if (f.ligou || !S.dados.trabalhouAlgumDia) return;
+    const f = fut(), mc = S.dados.modoCarreira; if (f.ligou || !(S.dados.trabalhouAlgumDia || (mc && mc.etapa === 'mapa' && (S.dados.dia || 1) >= 2))) return;   // (8.1.2) no modo carreira ele liga no 2º dia mesmo sem turno: sem essa ligação a turma toda (João, Carla, Rosa, Valdemar, Alcimar) nunca saía na rua
     if (S.modo !== 'livre' || S.ligando || S.turno || S.turnoMercado || S.turnoPizza) return;
     S.ligarT = (S.ligarT == null ? 6 : S.ligarT) - dt;
     if (S.ligarT <= 0) { S.ligarT = null; tocarCelular(); }
@@ -3997,7 +3997,7 @@
     const C = S.casaValdemar, P = PORTA_BAR_V;
     return [{ t: 'surgir', x: P.x, z: 10.6, yaw: Math.PI / 2 }, { t: 'ir', pts: [[P.x, 8.1], [57, 8.1], [57, 38.2], [C.sx, 38.2], [C.sx, C.sz]], vel: VEL_V * 0.9 }, { t: 'sumir' }, { t: 'estado', e: 'casa' }];
   }
-  const H_TRAB_INI = 8, H_TRAB_FIM = 16, PAGA_BASE = 20, PAGA_PEDIDO = 5;   // expediente da cafeteria: 20 fakes pelo dia + 5 por pedido atendido (ver falarComLucia/turnoTrabalho)
+  const H_TRAB_INI = 8, H_TRAB_FIM = 16, PAGA_BASE = PAGA_EMPREGO.cafeteria.base, PAGA_PEDIDO = PAGA_EMPREGO.cafeteria.pedido;   // expediente da cafeteria: 20 fakes pelo dia + 5 por pedido atendido (ver falarComLucia/turnoTrabalho)
   // (7.6.15) no sábado, no domingo e na segunda (e na semana da reforma) quem diz o horário é o valdemar.js: null = o de sempre
   const lojaAberta = () => { const m = valMod('lancheAberto'); return m != null ? m : S.dados.hora >= H_ABRE && S.dados.hora < H_FECHA; };
   function valMod(fn, ...a) { try { return S && S.valMod && S.valMod[fn] ? S.valMod[fn](...a) : null; } catch (e) { if (!S.erroValMod) { S.erroValMod = true; console.warn('[Cidade] valdemar:', e); } return null; } }
@@ -6514,7 +6514,7 @@
   }
   // o que o barbearia.js usa daqui: o do cinema e mais refazer o modelo do jogador (corte novo), o letreiro e o assento
   function apiBarbearia() {
-    return Object.assign(apiCinema(), { refazerJogador, texLetreiro, assento, OX });
+    return Object.assign(apiCinema(), { apFixa, refazerJogador, texLetreiro, assento, OX });
   }
   // (7.1.3) o que o restaurante.js (self-service: Renan no caixa, Dona Cida na cozinha, os clientes e o prato do jogador) usa daqui
   function apiRestaurante() {
@@ -6547,8 +6547,26 @@
   // o que o serieb.js (a peneira e a carreira no Brasileirão B) usa daqui: o da várzea, o ponto de ônibus, a Lúcia (cenas do presente) e a ida
   //   para o quarto com uma cena pronta (a carta da peneira)
   function apiSerieB() {
-    return Object.assign(apiVarzea(), { PONTO: { x: -114.6, z: 9.0 }, apLucia, irParaFase2, linhaNoPonto: () => !!(S && S.linha && S.linha.O),
+    return Object.assign(apiVarzea(), { parAtual, PONTO: { x: -114.6, z: 9.0 }, apLucia, irParaFase2, linhaNoPonto: () => !!(S && S.linha && S.linha.O),
       entrarLugarExtra, sairDoLugar, esconderHud });                   // (7.6.19) a chegada no estádio (autografos.js): um lugar montado por fora · (7.6.20) esconderHud: a imprensa esconde o relógio e o dinheiro
+  }
+  // (8.1.2, pedido do Herick) COM QUEM ELE NAMORA AGORA: { id, nome, fem, ap, roupa: [n, cores] } ou null. É a mesma pessoa (o rosto e a
+  //   roupa do dia a dia) na peneira, na carta com as propostas e na saída do emprego.
+  const ROUPA_PAR = { lucia: [21, ['#3a6a9a', '#e8c27a', '#f2f2ee', '#f2f2ee']], julia: [16, ['#1c1c1f', '#4a6fa5', '#f2c230', '#f2c230']], joao: [0, ['#c8352b', '#8c9199', '#f2f2ee', '#f2f2ee']],
+    carla: [1, ['#f2c230', '#4a6fa5', '#2f6fd8', '#2f6fd8']], rosa: [1, ['#e86a9a', '#3a5a8c', '#f2c230', '#f2c230']], cadu: [0, ['#3a7ab8', '#2a2a30', '#f2f2ee', '#f2f2ee']] };
+  function apPessoa(id) {
+    if (id === 'lucia') return apLucia(); if (id === 'julia') return apJulia(); if (id === 'joao') return apJoao();
+    const md = S && S[id + 'Mod']; try { return md && md.ap ? md.ap() : null; } catch (e) { return null; }
+  }
+  function parAtual() {
+    const d = S && S.dados; if (!d) return null;
+    const id = d.namorando ? 'lucia' : ['julia', 'joao', 'carla', 'rosa', 'cadu'].find((k) => d[k] && d[k].namorando); if (!id) return null;
+    const ap = apPessoa(id); if (!ap) return null;
+    return { id, nome: id === 'lucia' ? T('Lúcia Alves') : T({ julia: 'Júlia', joao: 'João', carla: 'Carla', rosa: 'Rosa', cadu: 'Cadu' }[id]), fem: id !== 'joao' && id !== 'cadu', ap, roupa: ROUPA_PAR[id] };
+  }
+  // o que o vidaB.js (a despedida do emprego e a vida de jogador da Série B na cidadezinha) usa daqui
+  function apiVidaB() {
+    return Object.assign(apiJulia(), apiSerieB(), { apPessoa, ROUPA_PAR, grupoCidade: () => S.grupoCidade, nomeJog, PORTAS, apFixa, empregoEscolhido, Amizade, altura, gastoNaTela, criarNPCFixo, andar, chovendo: () => { try { return !!(window.TempoCidade && window.TempoCidade.chovendo()); } catch (e) { return false; } }, longeAgora, camCena: (c) => { S.camCena = c; if (S.cam) S.cam.snap = true; } });
   }
   function irParaFase2(args) {
     try { Dialogo.esconder(); } catch (e) { /* nada */ }
@@ -6676,7 +6694,7 @@
   // (8.0.59) o que o carreira.js (o MODO CARREIRA: o mapa da cidadezinha, os pontos fixos e o começo com o Seu Damião) usa daqui: tudo o
   //   que a cidade grande usa, mais os alvos da rua (o mapa toca neles), as portas, os campos e o lago
   function apiCarreira() {
-    return Object.assign({}, apiTorneios(), apiPesca(), apiJoao(), apiMetro(), { alvos, alvoAtual, interagir, PORTAS, SPAWN, LIM, VZ, VARZEA, VARZEA_L, SOCIETY, FUTSAL, PRACA_C, LAGO, PIER, DEQUE_OESTE, CASA_PESCA, CEMITERIO,
+    return Object.assign({}, apiTorneios(), apiPesca(), apiJoao(), apiMetro(), { turmaAgora, proximaTurma, empregoEscolhido, altura, alvos, alvoAtual, interagir, PORTAS, SPAWN, LIM, VZ, VARZEA, VARZEA_L, SOCIETY, FUTSAL, PRACA_C, LAGO, PIER, DEQUE_OESTE, CASA_PESCA, CEMITERIO,
       sintetico, reorganizarRua, entrarNoPredio, definirMarca, mostrarMissao, recolherMissao, textoMissoes, cafeAberto, lojaAberta, lojaAbertaMov, cinemaAberto, alternarPausa, madrugada, encontroMarcado, horaDoFutebol, NOME_LUGAR,
       grupoCidade: () => S.grupoCidade, renderer: () => renderer, cena3d: () => scene, liberar, casaAlves, casaJoao, atualizarRelogioUI, luciaNoCafe });
   }
@@ -6912,7 +6930,11 @@
   function empregoEscolhido() {
     const agora = performance.now(), c = S && S.cacheEmprego;
     if (c && agora - c.t < 500) return c.v;
-    const h2 = API.historia.ler('fase2'), v = (h2 && h2.emprego) || null;
+    const h2 = API.historia.ler('fase2'); let v = (h2 && h2.emprego) || null; const P = S && S.dados && S.dados.pro;
+    if (P && P.clube && P.etapa !== 'semClube' && v !== 'clube') {         // (8.1.2, pedido do Herick) contratado por um clube: o emprego é jogar bola, e o de antes acabou (a despedida: vidaB.js)
+      if (v && !S.dados.exEmprego) S.dados.exEmprego = { k: v, dia: S.dados.dia || 1 };
+      v = 'clube'; try { API.historia.gravar('fase2', Object.assign({}, h2 || {}, { emprego: v })); } catch (e) { console.warn('[Cidade] emprego:', e); }
+    }
     if (S) S.cacheEmprego = { t: agora, v };
     return v;
   }
@@ -8038,7 +8060,7 @@
     // no fim (sem pular): quem não trabalha na cafeteria pode dizer que vai trabalhar com ela
     const fimTxt = io.final === 'comer' ? T('Enfim... vamos comer?') : T('Passar');
     let passou = pulou;
-    if (!pulou && !io.trabalha && io.emprego) {
+    if (!pulou && !io.trabalha && io.emprego && io.emprego !== 'clube') {   // (8.1.2) jogador profissional não troca o clube pela cafeteria
       const r4 = await io.escolha(T('O que você diz?'), [T('Eu vou trabalhar com você!'), fimTxt]);
       if (r4 !== 0) passou = true;
       if (r4 === 0) {
@@ -8217,7 +8239,7 @@
     S.camCena = null; if (luz && luz.parent) luz.parent.remove(luz);
     // demissão: o emprego vira a cafeteria a partir de amanhã (a mensagem do trabalho antigo chega quando ele acorda)
     const antigo = empregoEscolhido();
-    if (R.demissao && antigo && antigo !== 'cafeteria') {
+    if (R.demissao && antigo && antigo !== 'cafeteria' && antigo !== 'clube') {
       try { const h2 = API.historia.ler('fase2') || {}; API.historia.gravar('fase2', Object.assign({}, h2, { emprego: 'cafeteria' })); S.cacheEmprego = null; } catch (e) { console.warn('[Cidade] demissão:', e); }
       d.luciaContratou = { de: antigo, dia: (d.dia || 1) + (d.hora >= 12 ? 1 : 0) }; d.luciaApresentou = false; d.luciaConheceu = true;
     }
@@ -9312,6 +9334,12 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   //   trabalho: dia de trabalho do seu emprego (cafeteria e mercado de segunda a sexta; pizzaria de quinta a domingo, menos no dia
   //   do encontro com a Lúcia), a partir do 2º dia, enquanto ainda dá para começar o turno e você ainda não trabalhou hoje.
   //   banho: depois de jogar bola (d.precisaBanho) até tomar banho em casa.
+  // (8.1.2, pedido do Herick) sem emprego e sem clube (o modo carreira começa assim): a missão é escolher uma vaga no computador de casa
+  const TXT_SEM_EMPREGO = 'Missão: arrumar um emprego no computador de casa.';
+  if (typeof I18N !== 'undefined') Object.assign(I18N, { [TXT_SEM_EMPREGO]: ['Mission: get a job on the computer at home.', 'Misión: conseguir un trabajo en la computadora de casa.', 'Missione: trova un lavoro al computer di casa.', 'Mission : trouver un travail sur l’ordinateur de la maison.'],
+    'E aí, João! Tô aqui conhecendo a cidade. Fala!': ['Hey, João! I’m just getting to know the town. What’s up?', '¡Hola, João! Estoy conociendo el pueblo. ¡Dime!', 'Ehi, João! Sto girando per il paese. Dimmi!', 'Salut, João ! Je découvre la ville. Dis-moi !'] });
+  function semEmprego() { const d = S && S.dados, m = d && d.modoCarreira; return !!(d && m && m.etapa === 'mapa' && !longeAgora() && !empregoEscolhido()); }
+  const missaoEmprego = () => (semEmprego() ? T(TXT_SEM_EMPREGO) : '');
   const NOME_LUGAR_EMPREGO = { cafeteria: 'na cafeteria', mercado: 'no Mercadinho Bom Preço', pizzaria: 'na pizzaria' };
   const ULTIMA_HORA_TURNO = { cafeteria: 16, mercado: 21, pizzaria: 23 };   // depois disso o patrão não deixa mais começar
   function missaoTrabalho() {
@@ -9326,7 +9354,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   function missaoBanho() { return S && S.dados && S.dados.precisaBanho ? T('Missão: tomar banho em casa.') : ''; }
   function textoMissoes() {
     let tn = ''; try { tn = S.torneios ? S.torneios.missao() : ''; } catch (e) { tn = ''; }   // os jogos dos torneios de hoje
-    const L = longeAgora() ? [S.missao].filter(Boolean) : [S.missao, tn, missaoTrabalho(), missaoBanho()].filter(Boolean);   // (8.0.3) morando longe: sem o trabalho, o banho de casa e os torneios daqui
+    const L = longeAgora() ? [S.missao].filter(Boolean) : [S.missao, tn, missaoEmprego(), missaoTrabalho(), missaoBanho()].filter(Boolean);   // (8.0.3) morando longe: sem o trabalho, o banho de casa e os torneios daqui
     return L.length ? L.join('\n') : T('Nenhuma missão por enquanto.');
   }
   // mudou o trabalho ou o banho (novo dia, turno feito, jogou bola, tomou banho): mostra a lista de novo
@@ -9334,7 +9362,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if ((S.tRotina = (S.tRotina || 0) - dt) > 0) return;
     S.tRotina = 0.5;
     let tn = ''; try { tn = S.torneios ? S.torneios.missao() : ''; } catch (e) { tn = ''; }
-    const k = missaoTrabalho() + '|' + missaoBanho() + '|' + tn;
+    const k = missaoTrabalho() + missaoEmprego() + '|' + missaoBanho() + '|' + tn;
     if (k === S.rotinaK) return;
     const antes = S.rotinaK; S.rotinaK = k;
     if (antes !== undefined && S.modo === 'livre' && k !== '||') mostrarMissao();
@@ -10939,6 +10967,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (!longe && S.caduMod) try { S.caduMod.tick(dt); } catch (e) { if (!S.erroCadu) { S.erroCadu = true; console.warn('[Cidade] cadu:', e); } }
         if (!longe && S.toninhoMod) try { S.toninhoMod.tick(dt); } catch (e) { if (!S.erroToninho) { S.erroToninho = true; console.warn('[Cidade] toninho:', e); } }   // (7.6.21) o Toninho fora da barbearia (e a Isa no domingo)   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa (e no hospital)   // (7.6.16) a Carla fora da pizzaria   // (7.6.15) o seu Valdemar fora do balcão   // (7.6.14) o João fora do racha   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
         if (S.metro) try { S.metro.tick(dt); } catch (e) { if (!S.erroMetro) { S.erroMetro = true; console.warn('[Cidade] metropole:', e); } }   // (8.0.0) a cidade grande
+        if (S.vidaB) try { S.vidaB.tick(dt); } catch (e) { if (!S.erroVidaB) { S.erroVidaB = true; console.warn('[Cidade] vida na Série B:', e); } }   // (8.1.2)
         if (S.carreira) try { S.carreira.tick(dt); } catch (e) { if (!S.erroCarreira) { S.erroCarreira = true; console.warn('[Cidade] carreira:', e); } }   // (8.0.59) o mapa da cidadezinha do modo carreira
         if (!longe && S.vizMod) try { S.vizMod.tick(dt); } catch (e) { if (!S.erroViz) { S.erroViz = true; console.warn('[Cidade] vizinho:', e); } }   // (7.6.23) o Seu Alcimar (rua, praça, a revelação)
         if (S.casasMod) try { S.casasMod.tick(dt); } catch (e) { if (!S.erroCasas) { S.erroCasas = true; console.warn('[Cidade] casas:', e); } }   // (7.6.22) quem está em casa (com o jogador lá dentro)
@@ -11061,6 +11090,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('vizinho').then((m) => { if (S && m && m.criar) S.vizMod = m.criar(apiVizinho()); }, (e) => console.warn('[Cidade] vizinho.js não veio:', e)));   // (7.6.23) o Seu Alcimar, o vizinho do 21
       mods.push(Fases.carregar('casas').then((m) => { if (S && m && m.criar) S.casasMod = m.criar(apiCasas()); }, (e) => console.warn('[Cidade] casas.js não veio:', e)));   // (7.6.22) as casas por dentro (Valdemar, Carla, João, Rosa e a Dona Nazaré)
       mods.push(Fases.carregar('metropole').then((m) => { if (S && m && m.criar) S.metro = m.criar(apiMetro()); }, (e) => console.warn('[Cidade] metropole.js não veio:', e)));   // (8.0.0) a cidade grande (Brasileirão A)
+      mods.push(Fases.carregar('vidaB').then((m) => { if (S && m && m.criar) S.vidaB = m.criar(apiVidaB()); }, (e) => console.warn('[Cidade] vidaB.js não veio:', e)));   // (8.1.2) a despedida do emprego e os acontecimentos da Série B
       if (dados.modoCarreira) mods.push(Fases.carregar('carreira').then((m) => { if (S && m && m.criar) S.carreira = m.criar(apiCarreira()); }, (e) => console.warn('[Cidade] carreira.js não veio:', e)));   // (8.0.59) o MODO CARREIRA: o mapa da cidadezinha (o jogador não anda na rua)
       mods.push(Fases.carregar('cadu').then((m) => { if (S && m && m.criar) S.caduMod = m.criar(apiCadu()); }, (e) => console.warn('[Cidade] cadu.js não veio:', e)));   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa   // (7.6.16) a Carla
       mods.push(Fases.carregar('varzea').then((m) => { if (S && m && m.criar) S.varzea = m.criar(apiVarzea()); }, (e) => console.warn('[Cidade] varzea.js não veio:', e)));

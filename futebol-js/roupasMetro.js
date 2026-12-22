@@ -205,6 +205,7 @@
   const CORES_CLI = [['#3fb7b0', '#2a3a5a'], ['#f2c230', '#3a3a40'], ['#e86a9a', '#2a2a2e'], ['#4f9a3f', '#8a6a4a'], ['#c8352b', '#2a3a5a'], ['#f4f4f0', '#3f7ab0'], ['#7a4fb0', '#3a3a40'], ['#e8742a', '#1c1c1f']];
 
   function criar(C) {
+    const nomeVend = (v) => (C.M.pais ? C.M.pais.nomes(NOME_VEND[v]) : NOME_VEND[v]);   // (8.1.2) o nome de quem atende muda com o país e o clube
     const api = C.api, S = api.S, T = C.T, t = C.t, M = C.M;
     const L = { R: null, rm: null, cli: [], tCli: 0, ocup: {}, nav: null, painel: null, giro: 0, giroA: null, falaV: '', sessao: false, provando: null };
     const som = () => { try { api.som(); } catch (e) { /* sem som */ } };
@@ -411,12 +412,12 @@
         const meuTem = (i) => (p ? (pres().presentesTem[p.id] || []).includes(Lr[i].n) : minhas().includes(Lr[i].n));
         const emUso = (i) => { if (p) { const g = pres().presentes[p.id]; return !!g && g.id === i; } return vestindo() === i; };
         const coresDe = (i) => { if (p) { const g = pres().presentes[p.id]; if (g && g.id === i && g.cores) return RR.c4(g.cores); } else if (vestindo() === i) { const cv = coresVestidas(); if (cv) return cv; } return RR.c4(Lr[i].c); };
-        function escolher(i) { sel = i; coresSel = coresDe(i); msg.textContent = ''; provarEm(quem, i, coresSel); if (Math.random() < 0.75) { if (p) { const fp = Math.random() < 0.6 ? falaP(p.id, 'prova') : ''; if (fp) dizer(p.nome, fp); else if (!L.casa) dizer(NOME_VEND[vit], falaV('provaPar', p.nome)); } else if (!L.casa) dizer(NOME_VEND[vit], falaV('prova')); } desenha(); corpo.scrollTop = 0; }
+        function escolher(i) { sel = i; coresSel = coresDe(i); msg.textContent = ''; provarEm(quem, i, coresSel); if (Math.random() < 0.75) { if (p) { const fp = Math.random() < 0.6 ? falaP(p.id, 'prova') : ''; if (fp) dizer(p.nome, fp); else if (!L.casa) dizer(nomeVend(vit), falaV('provaPar', p.nome)); } else if (!L.casa) dizer(nomeVend(vit), falaV('prova')); } desenha(); corpo.scrollTop = 0; }
         function comprar() {
-          const R = Lr[sel], preco = R.preco | 0; if (!C.pagar(preco)) { msg.textContent = T(TX.semGrana); dizer(NOME_VEND[vit], falaV('semGrana')); return; }
+          const R = Lr[sel], preco = R.preco | 0; if (!C.pagar(preco)) { msg.textContent = T(TX.semGrana); dizer(nomeVend(vit), falaV('semGrana')); return; }
           try { Espectros.mover('confiante', vit === 'alf' ? 2 : 1, p ? 'deu roupa de presente' : 'roupa nova'); } catch (e) { /* ok */ }
-          if (p) { const m = pres(); m.presentes[p.id] = { id: sel, cores: coresSel.slice(), dia: C.dd().dia | 0 }; const tem = m.presentesTem[p.id] || (m.presentesTem[p.id] = []); if (!tem.includes(R.n)) tem.push(R.n); out.presente = { R, preco }; try { M.comp.silenciarCompra(); } catch (e) { /* nada */ } L.provando = null; dizer(NOME_VEND[vit], falaV('presente', p.nome)); msg.textContent = t(TX.deuPres, p.nome, T(R.n)); }
-          else { const lj = minhas(); if (!lj.includes(R.n)) lj.push(R.n); gravarF2({ roupa: { id: sel, cores: coresSel.slice() }, roupasLoja: lj }); L.provando = null; try { api.refazerJogador(); } catch (e) { /* nada */ } out.comprou = { R, preco }; dizer(NOME_VEND[vit], falaV('compra')); msg.textContent = t(TX.comprou, T(R.n)); }
+          if (p) { const m = pres(); m.presentes[p.id] = { id: sel, cores: coresSel.slice(), dia: C.dd().dia | 0 }; const tem = m.presentesTem[p.id] || (m.presentesTem[p.id] = []); if (!tem.includes(R.n)) tem.push(R.n); out.presente = { R, preco }; try { M.comp.silenciarCompra(); } catch (e) { /* nada */ } L.provando = null; dizer(nomeVend(vit), falaV('presente', p.nome)); msg.textContent = t(TX.deuPres, p.nome, T(R.n)); }
+          else { const lj = minhas(); if (!lj.includes(R.n)) lj.push(R.n); gravarF2({ roupa: { id: sel, cores: coresSel.slice() }, roupasLoja: lj }); L.provando = null; try { api.refazerJogador(); } catch (e) { /* nada */ } out.comprou = { R, preco }; dizer(nomeVend(vit), falaV('compra')); msg.textContent = t(TX.comprou, T(R.n)); }
           C.gravar(); desenha();
         }
         function vestirSel() {

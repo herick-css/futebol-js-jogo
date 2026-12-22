@@ -1,6 +1,10 @@
 /* =====================================================================
    FUTEBOL JS · fase2.js · Fase 2 — "Dez anos depois" (arquivo SEPARADO do jogo.js)
    ---------------------------------------------------------------------
+   8.1.2 — (pedidos do Herick) AS VAGAS DO COMPUTADOR: títulos e descrições que dizem o trabalho de verdade, com o horário e QUANTO PAGA (PAGA_EMPREGO
+     do jogo.js); com clube, o emprego é o clube (acertarEmprego) e a tela mostra o salário por jogo. No celular deitado o anúncio cabe
+     inteiro. A CARTA DA PENEIRA é reativa a quem namora com ele (PAR_CARTA) e tem a cena sozinho (o envelope por baixo da porta e a
+     mensagem de quem é mais amigo: MSG_CARTA). O emprego de antes fica em cidade.exEmprego para a despedida (vidaB.js).
    8.0.39 — (pedido do Herick) A CAMA NO BRASILEIRÃO B: além de dormir, um anúncio opcional acorda direto no dia do próximo jogo
      (30 s: comeu e dormiu cedo nos dias pulados; 1 min: também treinou, e isso só sobe a confiança do técnico). A conta é do
      serieb.js (dados.puloB); a opção aparece depois da conversa com o Herick (cinema.js), que marca cidade.pro.puloB.
@@ -664,6 +668,25 @@
 #f2Pc .loCard small { color: #777; }
 #f2Pc .loVaga { display: flex; gap: 12px; align-items: center; cursor: pointer; width: 100%; text-align: left; font: inherit; }
 #f2Pc .loVaga:hover, #f2Pc .loVaga:focus-visible { border-color: #3a64b8; outline: none; }
+#f2Pc .loPaga { display: block; font-size: 14px; color: #1f7a4d; margin: 0 0 2px; }
+#f2Pc .loPag { background: #eef6f0; border-left: 4px solid #1f7a4d; padding: 7px 10px; margin: 0 0 8px; }
+#f2Pc .loPag p { margin: 2px 0 0; font-size: 12px; }
+#f2Pc .loDuas { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; align-items: start; }
+#f2Pc .loDuas .loCab { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+#f2Pc .loDuas .loCab p { margin: 0; }
+#f2Pc .loCorpo.larga { max-width: 860px; }
+#f2Pc .loVagas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+#f2Pc .loVagas .loVaga { flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; padding: 10px; }
+#f2Pc .loVagas .loVaga p { font-size: 12px; }
+@media (max-width: 560px) { #f2Pc .loDuas, #f2Pc .loVagas { grid-template-columns: 1fr; } }
+/* (8.1.2) no celular deitado: sem a aba e o endereço, a página inteira para o anúncio (o pagamento e os botões aparecem sem rolar) */
+@media (max-height: 430px) {
+  #f2Pc { padding: 3px; } #f2Pc .pcMonitor { border-width: 5px; } #f2Pc .pcBarra { height: 20px; }
+  #f2Pc .pcJanela { inset: 4px; } #f2Pc .pcAbas, #f2Pc .pcUrl { display: none; } #f2Pc .loTopo { padding: 6px 170px 6px 12px; }
+  #f2Pc .loCorpo { padding: 8px 10px; } #f2Pc .loCard { padding: 9px 12px; margin-bottom: 0; } #f2Pc .loCard p { font-size: 12.5px; line-height: 1.32; } #f2Pc .loPag { padding: 5px 9px; margin-bottom: 5px; } #f2Pc .loPag p { font-size: 11.5px; }
+  #f2Pc .loVagas .loIco, #f2Pc .loDuas .loIco { width: 44px; height: 44px; } #f2Pc .loVagas .loCard h4 { font-size: 14px; } #f2Pc .loDuas h4 { font-size: 15px; } #f2Pc .pcIcones { grid-template-columns: repeat(4, 78px); top: 40px; }
+  #f2Pc .pcSair { top: 8px; right: 10px; }
+}
 #f2Pc .loIco { flex: 0 0 auto; font-size: 34px; width: 54px; height: 54px; display: grid; place-items: center; background: #eaf0f6; border-radius: 8px; }
 #f2Pc .loBtn { background: #3a64b8; color: #fff; border: 0; border-radius: 20px; padding: 9px 20px; font: 700 14px/1 system-ui; cursor: pointer; }
 #f2Pc .loBtn.sec { background: #fff; color: #3a64b8; border: 1px solid #3a64b8; }
@@ -1254,11 +1277,45 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
 
   // ------------------------------------------------------------------ dados, texto e save
   const OFFS = { quarto: 0, banheiro: 100, escada: 200 };
+  // (8.1.2, pedido do Herick) AS VAGAS: o título diz o que se faz lá, a descrição conta o trabalho de verdade, e o anúncio traz o horário e
+  //   QUANTO PAGA (os valores vêm do PAGA_EMPREGO do jogo.js, os mesmos que a cafeteria, o mercado e a pizzaria usam no fim do turno).
+  const XV = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
+  const tv = (k, ...a) => { let s = T(k); if (s.indexOf('|') >= 0) { const q = s.split('|'); s = PERSONAGEM.genero === 'F' ? q[1] : q[0]; } a.forEach((v, i) => { s = s.split('{' + i + '}').join(String(v)); }); return s; };
+  const PE = PAGA_EMPREGO;
   const VAGAS = [
-    { id: 'mercado', ico: '🛒', emp: 'Mercadinho Bom Preço', titulo: 'Mercado - Reposição e Limpeza', desc: 'Repor as prateleiras, organizar o estoque e manter o salão limpo.', info: 'Meio período · perto de casa' },
-    { id: 'cafeteria', ico: '☕', emp: 'Café da Esquina', titulo: 'Cafeteria - Atendente', desc: 'Atender os clientes no balcão, anotar os pedidos e servir as mesas.', info: 'Meio período · ambiente tranquilo' },
-    { id: 'pizzaria', ico: '🛵', emp: 'Pizzaria Forno a Lenha', titulo: 'Entregador - Pizzaria', desc: 'Levar as pizzas quentinhas para as casas do bairro, de bicicleta.', info: 'Meio período · à noite' },
+    { id: 'mercado', emp: 'Mercadinho Bom Preço', titulo: XV('Caixa e Repositor de Mercado|Caixa e Repositora de Mercado', 'Supermarket Cashier and Stocker', 'Cajero y Repositor de Mercado|Cajera y Repositora de Mercado', 'Cassiere e Scaffalista di Mercato|Cassiera e Scaffalista di Mercato', 'Caissier et Employé de Rayon|Caissière et Employée de Rayon'),
+      desc: XV('Você fica no caixa: passa as compras, recebe em dinheiro ou cartão e dá o troco certo. Quando uma prateleira esvazia, você busca no estoque e repõe.', 'You run the register: scan the shopping, take cash or card and give the right change. When a shelf empties, you restock it from the back.', 'Estás en la caja: pasas las compras, cobras en efectivo o tarjeta y das el cambio correcto. Cuando un estante se vacía, vas al depósito y lo repones.', 'Stai alla cassa: passi la spesa, incassi in contanti o con carta e dai il resto giusto. Quando uno scaffale si svuota, lo riempi dal magazzino.', 'Tu tiens la caisse : tu passes les courses, tu encaisses en espèces ou par carte et tu rends la monnaie exacte. Quand un rayon se vide, tu le remplis depuis la réserve.'),
+      hora: XV('Segunda a sexta, das 14h às 22h', 'Monday to Friday, 2 p.m. to 10 p.m.', 'Lunes a viernes, de 14 a 22 h', 'Da lunedì a venerdì, dalle 14 alle 22', 'Du lundi au vendredi, de 14 h à 22 h'),
+      paga: () => tv(XV('{0} fakes por turno', '{0} fakes per shift', '{0} fakes por turno', '{0} fakes a turno', '{0} fakes par service'), PE.mercado.base),
+      regra: () => tv(XV('Desconto de {0} por troco errado, {1} por produto em falta e {2} por cliente que desiste da fila.', 'Minus {0} per wrong change, {1} per missing product and {2} per customer who leaves the line.', 'Descuento de {0} por cambio equivocado, {1} por producto faltante y {2} por cliente que abandona la fila.', 'Meno {0} per resto sbagliato, {1} per prodotto mancante e {2} per cliente che lascia la fila.', 'Moins {0} par erreur de monnaie, {1} par produit manquant et {2} par client qui quitte la file.'), PE.mercado.troco, PE.mercado.falta, PE.mercado.irritado) },
+    { id: 'cafeteria', emp: 'Café da Esquina', titulo: XV('Barista e Atendente de Cafeteria', 'Barista and Café Server', 'Barista y Camarero de Cafetería|Barista y Camarera de Cafetería', 'Barista e Cameriere di Caffetteria|Barista e Cameriera di Caffetteria', 'Barista et Serveur de Café|Barista et Serveuse de Café'),
+      desc: XV('Você anota os pedidos nas mesas, prepara os cafés na bancada e leva até o cliente antes que ele se canse de esperar.', 'You take orders at the tables, make the coffees at the counter and bring them over before the customer gets tired of waiting.', 'Anotas los pedidos en las mesas, preparas los cafés en la barra y los llevas antes de que el cliente se canse de esperar.', 'Prendi le ordinazioni ai tavoli, prepari i caffè al banco e li porti prima che il cliente si stanchi di aspettare.', 'Tu prends les commandes aux tables, tu prépares les cafés au comptoir et tu les apportes avant que le client se lasse.'),
+      hora: XV('Segunda a sexta, das 8h às 16h', 'Monday to Friday, 8 a.m. to 4 p.m.', 'Lunes a viernes, de 8 a 16 h', 'Da lunedì a venerdì, dalle 8 alle 16', 'Du lundi au vendredi, de 8 h à 16 h'),
+      paga: () => tv(XV('{0} fakes por dia + {1} por pedido', '{0} fakes a day + {1} per order', '{0} fakes por día + {1} por pedido', '{0} fakes al giorno + {1} a ordinazione', '{0} fakes par jour + {1} par commande'), PE.cafeteria.base, PE.cafeteria.pedido),
+      regra: () => tv(XV('Cada cliente atendido ainda deixa de {0} a {1} fakes de gorjeta, na hora.', 'Each customer served also leaves a tip of {0} to {1} fakes, on the spot.', 'Cada cliente atendido deja además de {0} a {1} fakes de propina, al momento.', 'Ogni cliente servito lascia anche da {0} a {1} fakes di mancia, subito.', 'Chaque client servi laisse aussi de {0} à {1} fakes de pourboire, sur-le-champ.'), PE.cafeteria.gorjeta[0], PE.cafeteria.gorjeta[1]) },
+    { id: 'pizzaria', emp: 'Pizzaria Forno a Lenha', titulo: XV('Entregador de Pizza de Bicicleta|Entregadora de Pizza de Bicicleta', 'Pizza Delivery by Bike', 'Repartidor de Pizza en Bicicleta|Repartidora de Pizza en Bicicleta', 'Fattorino di Pizze in Bicicletta', 'Livreur de Pizzas à Vélo|Livreuse de Pizzas à Vélo'),
+      desc: XV('Você pega a pizza no balcão, põe no caixote da bicicleta e pedala até a casa do cliente. São {0} segundos por entrega, e se cair a pizza amassa.', 'You pick up the pizza at the counter, put it in the bike crate and ride to the customer’s house. You get {0} seconds per delivery, and if you fall the pizza gets squashed.', 'Tomas la pizza en el mostrador, la pones en la caja de la bici y pedaleas hasta la casa del cliente. Son {0} segundos por entrega, y si te caes la pizza se aplasta.', 'Prendi la pizza al banco, la metti nella cassetta della bici e pedali fino a casa del cliente. Hai {0} secondi a consegna, e se cadi la pizza si schiaccia.', 'Tu prends la pizza au comptoir, tu la mets dans la caisse du vélo et tu pédales jusque chez le client. Tu as {0} secondes par livraison, et si tu tombes la pizza s’écrase.'),
+      descV: () => [PE.pizzaria.segundos],
+      hora: XV('Quinta a domingo, das 17h à meia-noite', 'Thursday to Sunday, 5 p.m. to midnight', 'Jueves a domingo, de 17 h a medianoche', 'Da giovedì a domenica, dalle 17 a mezzanotte', 'Du jeudi au dimanche, de 17 h à minuit'),
+      paga: () => tv(XV('{0} fakes por noite + {1} por entrega no prazo', '{0} fakes a night + {1} per on-time delivery', '{0} fakes por noche + {1} por entrega a tiempo', '{0} fakes a notte + {1} a consegna puntuale', '{0} fakes par nuit + {1} par livraison à l’heure'), PE.pizzaria.base, PE.pizzaria.prazo),
+      regra: () => tv(XV('Desconto de {0} por entrega atrasada. Pizza amassada não ganha o extra.', 'Minus {0} per late delivery. Squashed pizzas earn no extra.', 'Descuento de {0} por entrega atrasada. La pizza aplastada no gana el extra.', 'Meno {0} per consegna in ritardo. La pizza schiacciata non dà l’extra.', 'Moins {0} par livraison en retard. Une pizza écrasée ne rapporte pas le supplément.'), PE.pizzaria.atraso) },
   ];
+  // os desenhos das vagas em pixel art (nada de emoji): [cor, x, y, largura, altura] numa grade de 16
+  const PX_VAGA = {
+    mercado: [['#2a3f66', 1, 2, 3, 1], ['#2a3f66', 3, 2, 1, 7], ['#c8352b', 4, 4, 10, 5], ['#8a1f24', 4, 8, 10, 1], ['#f2c230', 6, 2, 3, 3], ['#3f8a3a', 10, 1, 2, 4], ['#2a3f66', 4, 10, 9, 1], ['#1c1c1f', 5, 12, 2, 2], ['#1c1c1f', 11, 12, 2, 2]],
+    cafeteria: [['#c9ced4', 5, 1, 1, 2], ['#c9ced4', 8, 1, 1, 2], ['#f4efe2', 3, 4, 8, 7], ['#6b4423', 4, 5, 6, 2], ['#d8cfb8', 11, 5, 2, 1], ['#d8cfb8', 12, 6, 1, 3], ['#d8cfb8', 11, 8, 2, 1], ['#8a5a2b', 2, 12, 10, 1], ['#8a5a2b', 3, 13, 8, 1]],
+    pizzaria: [['#c8352b', 2, 3, 6, 4], ['#f2c230', 3, 4, 4, 1], ['#1c1c1f', 1, 9, 4, 1], ['#1c1c1f', 1, 13, 4, 1], ['#1c1c1f', 0, 10, 1, 3], ['#1c1c1f', 5, 10, 1, 3], ['#1c1c1f', 11, 9, 4, 1], ['#1c1c1f', 11, 13, 4, 1], ['#1c1c1f', 10, 10, 1, 3], ['#1c1c1f', 15, 10, 1, 3], ['#2a64b8', 3, 8, 8, 1], ['#2a64b8', 7, 9, 1, 3], ['#2a64b8', 11, 5, 1, 5], ['#2a64b8', 10, 4, 3, 1]],
+    clube: [['#f4f4ec', 4, 1, 8, 14], ['#f4f4ec', 1, 4, 14, 8], ['#f4f4ec', 2, 2, 12, 12], ['#1c1c1f', 6, 6, 4, 4], ['#1c1c1f', 7, 1, 2, 2], ['#1c1c1f', 1, 6, 2, 3], ['#1c1c1f', 13, 6, 2, 3], ['#1c1c1f', 4, 12, 2, 2], ['#1c1c1f', 10, 12, 2, 2]],
+  };
+  const PX_PC = {   // os ícones do computador (o sino, a bola, o globo, a pasta e o controle)
+    sino: [['#f2c230', 7, 1, 2, 2], ['#f2c230', 5, 3, 6, 7], ['#f2c230', 3, 10, 10, 2], ['#c9982a', 7, 13, 2, 2]],
+    bola: [['#f4f4ec', 4, 1, 8, 14], ['#f4f4ec', 1, 4, 14, 8], ['#f4f4ec', 2, 2, 12, 12], ['#1c1c1f', 6, 6, 4, 4], ['#1c1c1f', 7, 1, 2, 2], ['#1c1c1f', 1, 6, 2, 3], ['#1c1c1f', 13, 6, 2, 3], ['#1c1c1f', 4, 12, 2, 2], ['#1c1c1f', 10, 12, 2, 2]],
+    globo: [['#3a8ad8', 4, 1, 8, 14], ['#3a8ad8', 1, 4, 14, 8], ['#3a8ad8', 2, 2, 12, 12], ['#4fae5a', 4, 3, 4, 4], ['#4fae5a', 5, 7, 2, 4], ['#4fae5a', 10, 5, 3, 4], ['#4fae5a', 9, 11, 2, 2]],
+    pasta: [['#c9982a', 1, 3, 6, 2], ['#f2c230', 1, 5, 14, 8], ['#ffe08a', 1, 5, 14, 1]],
+    controle: [['#9aa1ab', 2, 5, 12, 6], ['#9aa1ab', 1, 8, 3, 5], ['#9aa1ab', 12, 8, 3, 5], ['#1c1c1f', 4, 6, 1, 3], ['#1c1c1f', 3, 7, 3, 1], ['#c8352b', 11, 6, 1, 1], ['#3a64b8', 10, 8, 1, 1]],
+  };
+  const icoPc = (k, t) => '<svg viewBox="0 0 16 16" width="' + t + '" height="' + t + '" shape-rendering="crispEdges" aria-hidden="true">' + PX_PC[k].map(([c, x, y, w, h]) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>').join('') + '</svg>';
+  const icoVaga = (k) => '<svg viewBox="0 0 16 16" width="38" height="38" shape-rendering="crispEdges" aria-hidden="true">' + (PX_VAGA[k] || PX_VAGA.clube).map(([c, x, y, w, h]) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>').join('') + '</svg>';
   const PONTOS_TRANQUILO = 2;            // qualquer emprego dá pontos no lado "Tranquilo" (negativo = Problemático)
   const NOME_PONTO = { inicio: 'Dez anos depois', emprego: 'Emprego escolhido', escada: 'A escada do prédio', fim: 'Saída do prédio' };
   const dadosPadrao = () => ({ ponto: 'inicio', ano: 0, idade: IDADE, luz: false, roupa: null, emprego: null, tranquilo: 0, vizinho: { grosso: false, pediuCigarro: false, mandouFumarFora: false, perguntouComer: false, sabeValdemar: false } });
@@ -1610,15 +1667,6 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     'Mercadinho Bom Preço': ['Bom Preço Minimarket', 'Minimercado Bom Preço', 'Minimarket Bom Preço', 'Supérette Bom Preço'],
     'Café da Esquina': ['Corner Café', 'Café de la Esquina', "Caffè all'Angolo", 'Café du Coin'],
     'Pizzaria Forno a Lenha': ['Wood-Fired Oven Pizzeria', 'Pizzería Horno de Leña', 'Pizzeria Forno a Legna', 'Pizzeria au Feu de Bois'],
-    'Mercado - Reposição e Limpeza': ['Market - Restocking and Cleaning', 'Mercado - Reposición y Limpieza', 'Mercato - Rifornimento e Pulizia', 'Marché - Réapprovisionnement et Nettoyage'],
-    'Cafeteria - Atendente': ['Café - Attendant', 'Cafetería - Atención al cliente', 'Caffetteria - Addetto al banco', 'Café - Serveur'],
-    'Entregador - Pizzaria': ['Delivery Rider - Pizzeria', 'Repartidor - Pizzería', 'Fattorino - Pizzeria', 'Livreur - Pizzeria'],
-    'Repor as prateleiras, organizar o estoque e manter o salão limpo.': ['Restock the shelves, organize the stockroom and keep the floor clean.', 'Reponer los estantes, organizar el almacén y mantener el salón limpio.', 'Rifornire gli scaffali, organizzare il magazzino e tenere pulito il negozio.', 'Réapprovisionner les rayons, ranger le stock et garder la salle propre.'],
-    'Atender os clientes no balcão, anotar os pedidos e servir as mesas.': ['Serve customers at the counter, take orders and wait the tables.', 'Atender a los clientes en el mostrador, anotar pedidos y servir las mesas.', 'Servire i clienti al banco, prendere le ordinazioni e servire ai tavoli.', 'Servir les clients au comptoir, prendre les commandes et servir les tables.'],
-    'Levar as pizzas quentinhas para as casas do bairro, de bicicleta.': ['Take hot pizzas to homes around the neighborhood, by bicycle.', 'Llevar pizzas calientes a las casas del barrio, en bicicleta.', 'Portare le pizze calde alle case del quartiere, in bicicletta.', 'Livrer des pizzas chaudes dans le quartier, à vélo.'],
-    'Meio período · perto de casa': ['Part-time · close to home', 'Medio tiempo · cerca de casa', 'Part-time · vicino a casa', 'Mi-temps · près de chez soi'],
-    'Meio período · ambiente tranquilo': ['Part-time · relaxed atmosphere', 'Medio tiempo · ambiente tranquilo', 'Part-time · ambiente tranquillo', 'Mi-temps · ambiance tranquille'],
-    'Meio período · à noite': ['Part-time · evenings', 'Medio tiempo · por la noche', 'Part-time · la sera', 'Mi-temps · le soir'],
     // casa / vizinho / banheiro
     'Eu não preciso tomar banho agora.': ['I do not need a shower right now.', 'No necesito bañarme ahora.', 'Non ho bisogno di fare la doccia adesso.', "Je n'ai pas besoin de prendre une douche maintenant."],
     'Antes de sair, eu preciso ver as candidaturas no computador.': ['Before leaving, I need to check the applications on the computer.', 'Antes de salir, necesito ver las solicitudes en la computadora.', 'Prima di uscire, devo vedere le candidature al computer.', "Avant de sortir, je dois voir les candidatures sur l'ordinateur."],
@@ -1928,7 +1976,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
       : '<p class="crVazio">' + esc(T('Nenhum jogo aqui ainda.')) + '</p>';
     if (aba === 'varzea') corpo += cardVarzea(c, K);
     if (aba === 'serieb') corpo = SB_DADOS ? SB_DADOS.carreiraHtml(c, nomeJog, esc) : '<p class="crVazio">' + esc(T('Carregando...')) + '</p>';
-    return '<div class="crTopo">⚽ ' + esc(T('Carreira')) + '<small>' + esc(nomeJog()) + '</small></div>' + abas + '<div class="crCorpo">' + corpo
+    return '<div class="crTopo">' + esc(T('Carreira')) + '<small>' + esc(nomeJog()) + '</small></div>' + abas + '<div class="crCorpo">' + corpo
       + '<div class="loBtns"><button type="button" class="loBtn sec" data-a="desktop">' + esc(T('Voltar')) + '</button></div></div>';
   }
   function cardVarzea(c, K) {
@@ -1936,7 +1984,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     let h = '';
     if ((K.titulos | 0) || (K.premios && K.premios.length)) {
       const NOME_P = { melhor: 'Melhor jogador', art: 'Artilheiro', ass: 'Líder de assistências' };
-      h += '<div class="crCard"><h4>🏆 ' + esc(T('Conquistas')) + '</h4>' + (K.titulos ? '<p>' + esc(Tf('Campeão da várzea: {0}x', K.titulos)) + '</p>' : '') + (K.premios || []).map((p) => '<p>' + esc(T(NOME_P[p] || p)) + '</p>').join('') + '</div>';
+      h += '<div class="crCard"><h4>' + esc(T('Conquistas')) + '</h4>' + (K.titulos ? '<p>' + esc(Tf('Campeão da várzea: {0}x', K.titulos)) + '</p>' : '') + (K.premios || []).map((p) => '<p>' + esc(T(NOME_P[p] || p)) + '</p>').join('') + '</div>';
     }
     if (!V.jogos) return h + '<p class="crVazio">' + esc(T('Você ainda não joga em nenhum time de várzea.')) + '</p>';
     if (!D) return h + '<p class="crVazio">' + esc(T('Carregando...')) + '</p>';
@@ -1946,8 +1994,21 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     const est = Object.values(V.est || {}), nomeE = (s) => (s.n === '__voce' ? nomeJog() : s.n) + ' (' + T10[s.t].sigla + ')';
     const top = (k, t, f) => { const l = est.filter((s) => s[k] > 0).sort((a, b) => b[k] - a[k] || a.j - b.j).slice(0, 5); return '<div class="crCard"><h4>' + esc(T(t)) + '</h4>' + (l.length ? l.map((s, i) => '<p>' + (i + 1) + '. ' + esc(nomeE(s)) + ' · ' + esc(f(s)) + '</p>').join('') : '<p class="crVazio">—</p>') + '</div>'; };
     h += top('g', 'Artilharia', (s) => Tf('{0} gols', s.g)) + top('a', 'Assistências', (s) => Tf('{0} assistências', s.a));
-    if (V.premios && V.campeao != null) h += '<div class="crCard"><h4>🏆 ' + esc(Tf('Campeão: {0}', T10[V.campeao].nome)) + '</h4>' + [['melhor', 'Melhor jogador'], ['art', 'Artilheiro'], ['ass', 'Líder de assistências']].map(([k, t]) => V.premios[k] ? '<p>' + esc(T(t)) + ': ' + esc(nomeE(V.premios[k])) + '</p>' : '').join('') + '</div>';
+    if (V.premios && V.campeao != null) h += '<div class="crCard"><h4>' + esc(Tf('Campeão: {0}', T10[V.campeao].nome)) + '</h4>' + [['melhor', 'Melhor jogador'], ['art', 'Artilheiro'], ['ass', 'Líder de assistências']].map(([k, t]) => V.premios[k] ? '<p>' + esc(T(t)) + ': ' + esc(nomeE(V.premios[k])) + '</p>' : '').join('') + '</div>';
     return h;
+  }
+  // (8.1.2) o contrato de agora (o save da cidade): { nome, base } ou null. O nome vem do serieb.js, já baixado (o preCarregarCidade cuida)
+  function contratoAtual() {
+    let P = null; try { P = (API.historia.ler('cidade') || {}).pro; } catch (e) { P = null; } if (!P || !P.clube) return null;
+    let nome = ''; try { nome = SB_DADOS && SB_DADOS.nomeClube ? SB_DADOS.nomeClube(P.clube) : ''; } catch (e) { nome = ''; }
+    return { nome, base: P.contrato ? (P.contrato.base | 0) + (P.contrato.extra | 0) : 0 };
+  }
+  // contratado por um clube: o emprego é o clube, venha o save de onde vier (o de antes ficava guardado e ele continuava com dois empregos)
+  function acertarEmprego() {
+    let c = null; try { c = API.historia.ler('cidade') || {}; } catch (e) { c = {}; } const P = c.pro, D = S.dados;
+    if (!P || !P.clube || P.etapa === 'semClube' || D.emprego === 'clube') return;
+    if (D.emprego && !c.exEmprego) { try { API.historia.gravar('cidade', Object.assign({}, c, { exEmprego: { k: D.emprego, dia: c.dia || 1 } })); } catch (e) { console.warn('[Fase 2] ex-emprego:', e); } }   // a despedida do trabalho (vidaB.js)
+    D.emprego = 'clube';
   }
   function abrirPc() {
     return new Promise((fim) => {
@@ -1959,34 +2020,38 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
       };
       const sair = (r) => { if (fechou) return; fechou = true; el.hidden = true; el.onclick = null; fim(r); };
       const vagaPorId = (id) => VAGAS.find((v) => v.id === id);
-      const cardVaga = (v, botao) => '<button type="button" class="loCard loVaga" data-a="vaga" data-v="' + v.id + '"><span class="loIco">' + v.ico + '</span><span><h4>' + esc(T(v.titulo)) + '</h4><p>' + esc(Tf('{0} respondeu à sua candidatura', T(v.emp))) + '</p><small>' + esc(T(v.info)) + '</small></span></button>';
+      const cardVaga = (v, botao) => '<button type="button" class="loCard loVaga" data-a="vaga" data-v="' + v.id + '"><span class="loIco">' + icoVaga(v.id) + '</span><span><h4>' + esc(tv(v.titulo)) + '</h4><p>' + esc(Tf('{0} respondeu à sua candidatura', T(v.emp))) + '</p><b class="loPaga">' + esc(v.paga()) + '</b><small>' + esc(T(v.hora)) + '</small></span></button>';
+const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><span class="loIco">' + icoVaga(v.id) + '</span><div><h4>' + esc(tv(v.titulo)) + '</h4><p><b>' + esc(T(v.emp)) + '</b></p></div></div><p>' + esc(tv(v.desc, ...(v.descV ? v.descV() : []))) + '</p></div><div><div class="loPag"><small>' + esc(T(XV('Quanto você recebe', 'What you get paid', 'Cuánto recibes', 'Quanto guadagni', 'Ce que tu gagnes'))) + '</small><b class="loPaga">' + esc(v.paga()) + '</b><p>' + esc(v.regra()) + '</p></div><small>' + esc(T(v.hora)) + '</small>' + (btns || '') + '</div></div>';   // (8.1.2) o anúncio em duas colunas: o trabalho · o pagamento, o horário e os botões
       const janela = (url, corpo) => '<div class="pcJanela"><div class="pcAbas"><div class="pcAba">' + esc(url === 'buscador.net' ? T('Nova aba') : 'LoggedOn') + '</div></div><div class="pcUrl"><div>' + esc(url) + '</div></div><div class="pcPag">' + corpo + '</div></div>';
-      const topoLo = (sino) => '<div class="loTopo"><span class="loLogo">Logged<i>On</i></span><span class="loBusca">' + esc(T('Buscar vagas, empresas e pessoas')) + '</span>' + (sino ? '<button type="button" class="loSino pulsa" data-a="sino" aria-label="' + esc(T('Notificações')) + '">🔔<b>3</b></button>' : '<span class="loSino">🔔</span>') + '</div>';
+      const topoLo = (sino) => '<div class="loTopo"><span class="loLogo">Logged<i>On</i></span><span class="loBusca">' + esc(T('Buscar vagas, empresas e pessoas')) + '</span>' + (sino ? '<button type="button" class="loSino pulsa" data-a="sino" aria-label="' + esc(T('Notificações')) + '">' + icoPc('sino', 20) + '<b>3</b></button>' : '<span class="loSino">' + icoPc('sino', 20) + '</span>') + '</div>';
       const render = () => {
         let tela = '';
         if (etapa === 'desktop') {
-          tela = '<div class="pcIcones"><button type="button" class="pcIcone" data-a="carreira"><span>⚽</span>' + esc(T('Carreira')) + '</button><button type="button" class="pcIcone" data-a="nav"><span>🌐</span>' + esc(T('Navegador')) + '</button><button type="button" class="pcIcone" data-a="outro"><span>📁</span>' + esc(T('Arquivos')) + '</button><button type="button" class="pcIcone" data-a="outro"><span>🎮</span>' + esc(T('Jogos')) + '</button></div><p class="pcMsg" style="position:absolute;left:108px;right:14px;bottom:10px;color:#ffd98a;text-shadow:0 1px 0 rgba(0,0,0,.6)">' + esc(msg) + '</p>';
+          tela = '<div class="pcIcones"><button type="button" class="pcIcone" data-a="carreira"><span>' + icoPc('bola', 34) + '</span>' + esc(T('Carreira')) + '</button><button type="button" class="pcIcone" data-a="nav"><span>' + icoPc('globo', 34) + '</span>' + esc(T('Navegador')) + '</button><button type="button" class="pcIcone" data-a="outro"><span>' + icoPc('pasta', 34) + '</span>' + esc(T('Arquivos')) + '</button><button type="button" class="pcIcone" data-a="outro"><span>' + icoPc('controle', 34) + '</span>' + esc(T('Jogos')) + '</button></div><p class="pcMsg" style="position:absolute;left:108px;right:14px;bottom:10px;color:#ffd98a;text-shadow:0 1px 0 rgba(0,0,0,.6)">' + esc(msg) + '</p>';
         } else if (etapa === 'carreira') {
           tela = '<div class="pcJanela"><div class="pcPag">' + telaCarreira(abaCr) + '</div></div>';
         } else if (etapa === 'busca') {
-          tela = janela('buscador.net', '<div class="pcBusca"><h3>Buscador</h3><div class="pcCampo">' + esc(T('Pesquisar na internet...')) + '</div><div class="pcFavs"><button type="button" class="pcFav" data-a="lo">💼 LoggedOn</button><button type="button" class="pcFav" data-a="outro">📰 ' + esc(T('Notícias')) + '</button><button type="button" class="pcFav" data-a="outro">▶️ ' + esc(T('Vídeos')) + '</button><button type="button" class="pcFav" data-a="outro">⚽ ' + esc(T('Futebol')) + '</button></div><p class="pcMsg">' + esc(msg) + '</p></div>');
+          tela = janela('buscador.net', '<div class="pcBusca"><h3>Buscador</h3><div class="pcCampo">' + esc(T('Pesquisar na internet...')) + '</div><div class="pcFavs"><button type="button" class="pcFav" data-a="lo">LoggedOn</button><button type="button" class="pcFav" data-a="outro">' + esc(T('Notícias')) + '</button><button type="button" class="pcFav" data-a="outro">' + esc(T('Vídeos')) + '</button><button type="button" class="pcFav" data-a="outro">' + esc(T('Futebol')) + '</button></div><p class="pcMsg">' + esc(msg) + '</p></div>');
         } else if (etapa === 'carrega') {
           tela = janela('loggedon.com', '<div class="pcCarrega">' + esc(T('Carregando...')) + '</div>');
         } else if (etapa === 'lo') {
-          tela = janela('loggedon.com/inicio', topoLo(true) + '<div class="loCorpo"><div class="loCard"><h4>' + esc(Tf('Olá, {0}!', nomeJog())) + '</h4><p>' + esc(T('Você tem 3 notificações novas: empresas responderam às suas candidaturas.')) + '</p><div class="loBtns"><button type="button" class="loBtn" data-a="sino">🔔 ' + esc(T('Ver notificações')) + '</button></div></div><div class="loCard"><p><b>' + esc(T('Suas candidaturas')) + '</b></p><p>' + esc(T('3 enviadas · 3 respostas')) + '</p></div></div>');
+          tela = janela('loggedon.com/inicio', topoLo(true) + '<div class="loCorpo"><div class="loCard"><h4>' + esc(Tf('Olá, {0}!', nomeJog())) + '</h4><p>' + esc(T('Você tem 3 notificações novas: empresas responderam às suas candidaturas.')) + '</p><div class="loBtns"><button type="button" class="loBtn" data-a="sino">' + esc(T('Ver notificações')) + '</button></div></div><div class="loCard"><p><b>' + esc(T('Suas candidaturas')) + '</b></p><p>' + esc(T('3 enviadas · 3 respostas')) + '</p></div></div>');
         } else if (etapa === 'notifs') {
-          tela = janela('loggedon.com/notificacoes', topoLo(false) + '<div class="loCorpo"><p><b>' + esc(T('Notificações')) + '</b> · ' + esc(T('escolha UMA vaga para aceitar')) + '</p>' + VAGAS.map((v) => cardVaga(v)).join('') + '<div class="loBtns"><button type="button" class="loBtn sec" data-a="inicio">' + esc(T('Voltar')) + '</button></div></div>');
+          tela = janela('loggedon.com/notificacoes', topoLo(false) + '<div class="loCorpo larga"><p style="margin:0"><b>' + esc(T('Notificações')) + '</b> · ' + esc(T('escolha UMA vaga para aceitar')) + '</p>' + '<div class="loVagas">' + VAGAS.map((v) => cardVaga(v)).join('') + '</div><div class="loBtns"><button type="button" class="loBtn sec" data-a="inicio">' + esc(T('Voltar')) + '</button></div></div>');
         } else if (etapa === 'vaga') {
           const v = vagaPorId(sel);
-          tela = janela('loggedon.com/vagas/' + v.id, topoLo(false) + '<div class="loCorpo"><div class="loCard"><span class="loIco">' + v.ico + '</span><h4>' + esc(T(v.titulo)) + '</h4><p><b>' + esc(T(v.emp)) + '</b></p><p>' + esc(T(v.desc)) + '</p><small>' + esc(T(v.info)) + '</small><div class="loBtns"><button type="button" class="loBtn" data-a="aceitar">' + esc(T('Aceitar esta vaga')) + '</button><button type="button" class="loBtn sec" data-a="notifs">' + esc(T('Voltar')) + '</button></div></div></div>');
+          tela = janela('loggedon.com/vagas/' + v.id, topoLo(false) + '<div class="loCorpo larga"><div class="loCard">' + corpoVaga(v, '<div class="loBtns"><button type="button" class="loBtn" data-a="aceitar">' + esc(T('Aceitar esta vaga')) + '</button><button type="button" class="loBtn sec" data-a="notifs">' + esc(T('Voltar')) + '</button></div>') + '</div></div>');
         } else if (etapa === 'conf') {
           const v = vagaPorId(sel);
-          tela = janela('loggedon.com/vagas/' + v.id, topoLo(false) + '<div class="loCorpo"><div class="loCard"><h4>' + esc(T('Aceitar esta vaga?')) + '</h4><p>' + esc(T(v.titulo)) + '</p><p><small>' + esc(T('Você só pode aceitar uma vaga.')) + '</small></p><div class="loBtns"><button type="button" class="loBtn" data-a="sim">' + esc(T('Sim, aceitar')) + '</button><button type="button" class="loBtn sec" data-a="vaga" data-v="' + v.id + '">' + esc(T('Voltar')) + '</button></div></div></div>');
+          tela = janela('loggedon.com/vagas/' + v.id, topoLo(false) + '<div class="loCorpo"><div class="loCard"><h4>' + esc(T('Aceitar esta vaga?')) + '</h4><p>' + esc(tv(v.titulo)) + '</p><b class="loPaga">' + esc(v.paga()) + '</b><p><small>' + esc(T('Você só pode aceitar uma vaga.')) + '</small></p><div class="loBtns"><button type="button" class="loBtn" data-a="sim">' + esc(T('Sim, aceitar')) + '</button><button type="button" class="loBtn sec" data-a="vaga" data-v="' + v.id + '">' + esc(T('Voltar')) + '</button></div></div></div>');
         } else {
-          const v = vagaPorId(D.emprego) || { titulo: 'Jogador profissional', emp: 'Clube do Brasileirão B' };   // (serieb.js) o emprego virou o clube
-          tela = janela('loggedon.com/aceito', topoLo(false) + '<div class="loCorpo"><div class="loCard"><h4>✅ ' + esc(T('Vaga aceita!')) + '</h4><p>' + esc(T(v.titulo)) + ' · ' + esc(T(v.emp)) + '</p><p><small>' + esc(T('A empresa vai entrar em contato com você.')) + '</small></p><div class="loBtns"><button type="button" class="loBtn" data-a="fim">' + esc(T('Fechar o computador')) + '</button></div></div></div>');
+          const BF = '<div class="loBtns"><button type="button" class="loBtn" data-a="fim">' + esc(T('Fechar o computador')) + '</button></div>', v = vagaPorId(D.emprego), CL = v ? null : contratoAtual();   // (8.1.2) o emprego de agora: a vaga aceita ou o clube (com quanto ele recebe por jogo)
+          tela = janela('loggedon.com/aceito', topoLo(false) + '<div class="loCorpo larga"><div class="loCard">' + (v
+            ? '<h4>' + esc(T('Vaga aceita!')) + ' <small>' + esc(T('A empresa vai entrar em contato com você.')) + '</small></h4>' + corpoVaga(v, BF)
+            : '<span class="loIco">' + icoVaga('clube') + '</span><h4>' + esc(tv(XV('Jogador de futebol profissional|Jogadora de futebol profissional', 'Professional footballer', 'Futbolista profesional', 'Calciatore professionista|Calciatrice professionista', 'Footballeur professionnel|Footballeuse professionnelle'))) + '</h4><p><b>' + esc(CL && CL.nome ? CL.nome : T('Clube do Brasileirão B')) + '</b></p>' + (CL && CL.base ? '<div class="loPag"><small>' + esc(T(XV('Quanto você recebe', 'What you get paid', 'Cuánto recibes', 'Quanto guadagni', 'Ce que tu gagnes'))) + '</small><b class="loPaga">' + esc(tv(XV('{0} fakes por jogo', '{0} fakes per game', '{0} fakes por partido', '{0} fakes a partita', '{0} fakes par match'), CL.base)) + '</b></div>' : '') + '<p>' + esc(T(XV('O futebol é o seu emprego agora: nada de outro trabalho enquanto durar o contrato.', 'Football is your job now: no other work while the contract lasts.', 'El fútbol es tu trabajo ahora: nada de otro empleo mientras dure el contrato.', 'Il calcio è il tuo lavoro adesso: nessun altro impiego finché dura il contratto.', 'Le football est ton métier maintenant : pas d’autre travail pendant le contrat.'))) + '</p>')
+            + (v ? '' : BF) + '</div></div>');
         }
-        el.innerHTML = '<div class="pcMonitor"><div class="pcTela">' + tela + '<button type="button" class="pcSair" data-a="sair">✕ ' + esc(T('Sair do computador')) + '</button></div><div class="pcBarra"><span>' + esc(T('Computador')) + '</span><span class="pcHora">' + hora() + '</span></div></div>';
+        el.innerHTML = '<div class="pcMonitor"><div class="pcTela">' + tela + '<button type="button" class="pcSair" data-a="sair">' + esc(T('Sair do computador')) + '</button></div><div class="pcBarra"><span>' + esc(T('Computador')) + '</span><span class="pcHora">' + hora() + '</span></div></div>';
       };
       el.onclick = async (e) => {
         const b = e.target.closest('[data-a]'); if (!b || fechou) return; somClique();
@@ -1998,7 +2063,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
         if (a === 'carreira') { etapa = 'carreira'; msg = ''; render(); carregarVarzea().then(() => { if (!fechou && etapa === 'carreira') render(); }); return; }
         if (a === 'abaCr') { abaCr = b.dataset.v; render(); return; }
         if (a === 'desktop') { etapa = 'desktop'; render(); return; }
-        if (a === 'lo') { etapa = 'carrega'; render(); await esperar(1100); if (fechou) return; etapa = D.emprego ? 'feito' : 'lo'; render(); return; }
+        if (a === 'lo') { etapa = 'carrega'; render(); await esperar(1100); if (D.emprego === 'clube') try { await carregarVarzea(); } catch (er) { /* sem o nome do clube */ } if (fechou) return; etapa = D.emprego ? 'feito' : 'lo'; render(); return; }
         if (a === 'sino' || a === 'notifs') { etapa = D.emprego ? 'feito' : 'notifs'; render(); return; }
         if (a === 'inicio') { etapa = 'lo'; render(); return; }
         if (a === 'vaga') { sel = b.dataset.v; etapa = 'vaga'; render(); return; }
@@ -2425,31 +2490,97 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'translate(-50%,-80%) scale(1)'; });
     setTimeout(() => { el.style.opacity = '0'; }, 1300); setTimeout(() => el.remove(), 2600);
   }
+  // (8.1.2, pedido do Herick) A CARTA É REATIVA A QUEM NAMORA COM ELE (E.par: { id, nome, fem, ap, roupa }, montado pelo parAtual da cidade):
+  //   cada um com o próprio rosto, a própria roupa e as próprias falas [antes de abrir, depois de assinar, "vou sair do trabalho" (só para quem
+  //   trabalha no mesmo lugar que ele)]. Sem namorar ninguém, a cena é dele sozinho: o envelope por baixo da porta, a leitura na beira da
+  //   cama e, depois de assinar, as mensagens de quem é mais amigo dele.
+  const PAR_CARTA = {
+    lucia: { lugar: 'cafeteria', antes: 'Vai dar certo, amor. Eu confio.', depois: 'Eu sabia! Estou muito orgulhosa de você.', sai: 'Nem pense em recusar isso por causa de mim. É o seu sonho! Vai dar tudo certo no meu trabalho.' },
+    julia: { antes: XV('Abre logo! Eu tô com o coração a mil, parece final de campeonato.', 'Open it already! My heart’s racing like it’s a final.', '¡Ábrela ya! Tengo el corazón a mil, parece una final.', 'Aprila subito! Ho il cuore a mille, sembra una finale.', 'Ouvre vite ! J’ai le cœur à cent à l’heure, on dirait une finale.'),
+      depois: XV('Profissional! Agora é treino sério: amanhã cedo a gente corre junto. E eu vou na frente.', 'A pro! Now it’s serious training: tomorrow morning we run together. And I’ll be ahead.', '¡Profesional! Ahora es entrenamiento en serio: mañana temprano corremos juntos. Y yo voy adelante.|¡Profesional! Ahora es entrenamiento en serio: mañana temprano corremos juntas. Y yo voy adelante.', 'Professionista! Adesso ci si allena sul serio: domattina corriamo insieme. E io sto davanti.', 'Pro ! Maintenant, c’est du sérieux : demain matin on court ensemble. Et je serai devant.') },
+    joao: { antes: XV('E atenção, torcida: lá vem ela, a carta! Abre, abre, que eu não aguento.', 'Attention, fans: here it comes, the letter! Open it, open it, I can’t take it.', '¡Atención, hinchada: ahí viene, la carta! Ábrela, ábrela, que no aguanto.', 'Attenzione, tifosi: eccola, la lettera! Aprila, aprila, che non resisto.', 'Attention, supporters : la voilà, la lettre ! Ouvre, ouvre, je n’en peux plus.'),
+      depois: XV('É GOL! É do meu amor! Eu vi você aprender a chutar, e agora é jogador profissional. Eu vou chorar, narra você.|É GOL! É do meu amor! Eu vi você aprender a chutar, e agora é jogadora profissional. Eu vou chorar, narra você.', 'GOAL! By my love! I watched you grow on the pitch, and now you’re a professional. I’m going to cry, you do the commentary.', '¡GOL! ¡De mi amor! Te vi crecer en la cancha, y ahora eres profesional. Voy a llorar, narra tú.', 'GOL! Del mio amore! Ti ho visto crescere in campo, e adesso sei un professionista. Mi viene da piangere, fai tu la telecronaca.|GOL! Del mio amore! Ti ho vista crescere in campo, e adesso sei una professionista. Mi viene da piangere, fai tu la telecronaca.', 'BUT ! De mon amour ! Je t’ai vu grandir sur le terrain, et te voilà pro. Je vais pleurer, commente à ma place.|BUT ! De mon amour ! Je t’ai vue grandir sur le terrain, et te voilà pro. Je vais pleurer, commente à ma place.') },
+    carla: { lugar: 'pizzaria', antes: XV('Abre. Pior que segunda-feira na pizzaria não pode ser.', 'Open it. It can’t be worse than a Monday at the pizzeria.', 'Ábrela. Peor que un lunes en la pizzería no puede ser.', 'Aprila. Peggio di un lunedì in pizzeria non può essere.', 'Ouvre. Ça ne peut pas être pire qu’un lundi à la pizzeria.'),
+      depois: XV('Tá. Eu tô chorando, mas é a cebola. Não tem cebola? Então é orgulho mesmo.', 'Fine. I’m crying, but it’s the onions. No onions? Then it’s pride.', 'Bueno. Estoy llorando, pero es la cebolla. ¿No hay cebolla? Entonces es orgullo.', 'Va bene. Sto piangendo, ma è la cipolla. Non c’è cipolla? Allora è orgoglio.', 'Bon. Je pleure, mais c’est l’oignon. Il n’y a pas d’oignon ? Alors c’est de la fierté.'),
+      sai: XV('Pizza a gente entrega de qualquer jeito. Um contrato desses não bate na porta duas vezes. Vai, que do forno cuido eu.', 'Pizzas get delivered one way or another. A contract like this doesn’t knock twice. Go, I’ll look after the oven.', 'Las pizzas se entregan de cualquier modo. Un contrato así no llama dos veces. Ve, que del horno me encargo yo.', 'Le pizze si consegnano in ogni caso. Un contratto così non bussa due volte. Vai, al forno ci penso io.', 'Les pizzas, on les livrera de toute façon. Un contrat pareil ne frappe pas deux fois. Vas-y, je m’occupe du four.') },
+    rosa: { lugar: 'mercado', antes: XV('Ai, eu já sonhei com essa carta! Quer dizer, na novela era um testamento, mas vai, abre!', 'Oh, I dreamed about this letter! Well, in the soap opera it was a will, but go on, open it!', '¡Ay, ya soñé con esta carta! Bueno, en la novela era un testamento, ¡pero ábrela!', 'Oh, questa lettera l’ho sognata! Cioè, nella telenovela era un testamento, ma dai, aprila!', 'Oh, j’ai rêvé de cette lettre ! Enfin, dans le feuilleton c’était un testament, mais vas-y, ouvre !'),
+      depois: XV('Eu avisei a cidade inteira que você ia conseguir! Ai, me segura, que eu tô chorando mais que no último capítulo.', 'I told the whole town you’d make it! Oh, hold me, I’m crying more than in the final episode.', '¡Le dije a todo el pueblo que lo ibas a lograr! Ay, sostenme, que lloro más que en el último capítulo.', 'L’avevo detto a tutto il paese che ce l’avresti fatta! Oh, tienimi, piango più che all’ultima puntata.', 'J’avais dit à toute la ville que tu y arriverais ! Oh, tiens-moi, je pleure plus qu’au dernier épisode.'),
+      sai: XV('Do mercado você pode sair sossegado: do caixa cuido eu. E pode deixar que eu conto pra freguesia, uma por uma.|Do mercado você pode sair sossegada: do caixa cuido eu. E pode deixar que eu conto pra freguesia, uma por uma.', 'You can leave the market in peace: I’ll take care of the register. And I’ll tell the customers myself, one by one.', 'Del mercado puedes irte en paz: de la caja me encargo yo. Y a los clientes se lo cuento yo, uno por uno.', 'Dal mercato puoi andartene in pace: alla cassa ci penso io. E ai clienti lo racconto io, uno per uno.', 'Tu peux quitter le marché l’esprit tranquille : la caisse, je m’en occupe. Et je le raconterai aux clients, un par un.') },
+    cadu: { lugar: 'mercado', antes: XV('Eu fiz uma tabela com os prós e os contras de cada clube. Mas primeiro... abre.', 'I made a chart with the pros and cons of every club. But first... open it.', 'Hice una tabla con los pros y los contras de cada club. Pero primero... ábrela.', 'Ho fatto una tabella con i pro e i contro di ogni squadra. Ma prima... aprila.', 'J’ai fait un tableau avec les pour et les contre de chaque club. Mais d’abord... ouvre.'),
+      depois: XV('Eu anotei a data. É para a gente lembrar desse dia todo ano.', 'I wrote down the date. So we can remember this day every year.', 'Anoté la fecha. Para que recordemos este día todos los años.', 'Mi sono segnato la data. Così ricorderemo questo giorno ogni anno.', 'J’ai noté la date. Pour qu’on se souvienne de ce jour chaque année.'),
+      sai: XV('Eu já refiz a escala do mercado sem você. Fiz ontem, na verdade. Eu tinha certeza que ia dar certo.', 'I already redid the market schedule without you. Yesterday, actually. I was sure it would work out.', 'Ya rehíce los turnos del mercado sin ti. Ayer, en realidad. Estaba seguro de que saldría bien.', 'Ho già rifatto i turni del mercato senza di te. Ieri, in realtà. Ero sicuro che sarebbe andata bene.', 'J’ai déjà refait le planning du marché sans toi. Hier, en fait. J’étais sûr que ça marcherait.') },
+  };
+  const TX_CARTA = {
+    porta: XV('Passaram um envelope por baixo da porta...', 'Someone slid an envelope under the door...', 'Pasaron un sobre por debajo de la puerta...', 'Hanno infilato una busta sotto la porta...', 'On a glissé une enveloppe sous la porte...'),
+    peneira: XV('É da peneira. Olha a minha mão, tá tremendo.', 'It’s from the tryout. Look at my hand, it’s shaking.', 'Es de la prueba. Mira mi mano, está temblando.', 'È del provino. Guarda la mia mano, trema.', 'Ça vient de la détection. Regarde ma main, elle tremble.'),
+    sozinho: XV('Tá. Somos só eu e essa carta. Um... dois... três.', 'Okay. It’s just me and this letter. One... two... three.', 'Bueno. Somos solo yo y esta carta. Uno... dos... tres.', 'Va bene. Siamo solo io e questa lettera. Uno... due... tre.', 'Bon. Il n’y a que moi et cette lettre. Un... deux... trois.'),
+    silencio: XV('Este quarto nunca ficou tão quieto. Eu precisava contar isso para alguém.', 'This room has never been this quiet. I need to tell someone.', 'Este cuarto nunca estuvo tan callado. Necesito contárselo a alguien.', 'Questa stanza non è mai stata così silenziosa. Devo dirlo a qualcuno.', 'Cette chambre n’a jamais été aussi silencieuse. Il faut que je le dise à quelqu’un.'),
+    fimMsg: XV('Sozinho no quarto, mas não sozinho nessa.|Sozinha no quarto, mas não sozinha nessa.', 'Alone in this room, but not alone in this.', 'Solo en el cuarto, pero no solo en esto.|Sola en el cuarto, pero no sola en esto.', 'Solo nella stanza, ma non solo in questa storia.|Sola nella stanza, ma non sola in questa storia.', 'Seul dans la chambre, mais pas seul dans l’aventure.|Seule dans la chambre, mais pas seule dans l’aventure.'),
+    eu: XV('Chegou! Assinei com o {0}. Ainda não caiu a ficha.', 'It came! I signed with {0}. It hasn’t sunk in yet.', '¡Llegó! Firmé con {0}. Todavía no lo creo.', 'È arrivata! Ho firmato con il {0}. Non ci credo ancora.', 'Elle est arrivée ! J’ai signé avec {0}. Je ne réalise pas encore.'),
+    saio: XV('Mas isso significa que eu vou ter que sair do trabalho. Eu não queria te deixar na mão.', 'But that means I’ll have to leave the job. I didn’t want to let you down.', 'Pero eso significa que voy a tener que dejar el trabajo. No quería fallarte.', 'Ma questo significa che dovrò lasciare il lavoro. Non volevo lasciarti nei guai.', 'Mais ça veut dire que je vais devoir quitter le travail. Je ne voulais pas te laisser tomber.'),
+  };
+  // as mensagens de quem é mais amigo (a cena sozinho): [o nome no celular, 1ª, 2ª ({0} = o clube)]
+  const MSG_CARTA = {
+    lucia: ['Lúcia', XV('Saiu a carta? Me conta, eu queimei dois cafés de nervoso!', 'Did the letter come? Tell me, I burned two coffees from nerves!', '¿Llegó la carta? ¡Cuéntame, quemé dos cafés de los nervios!', 'È arrivata la lettera? Dimmi, ho bruciato due caffè per l’ansia!', 'La lettre est arrivée ? Raconte, j’ai brûlé deux cafés de stress !'), XV('{0}! Eu sabia! Tem bolo te esperando.', '{0}! I knew it! There’s cake waiting for you.', '¡{0}! ¡Lo sabía! Te espera un pastel.', '{0}! Lo sapevo! C’è una torta che ti aspetta.', '{0} ! Je le savais ! Un gâteau t’attend.')],
+    joao: ['João', XV('E aí? E aí? E aí? Fala logo!', 'So? So? So? Tell me already!', '¿Y? ¿Y? ¿Y? ¡Habla ya!', 'Allora? Allora? Allora? Parla!', 'Alors ? Alors ? Alors ? Parle !'), XV('{0}! É PROFISSIONAL! Eu já narrei isso pra rua inteira.', '{0}! A PRO! I already announced it to the whole street.', '¡{0}! ¡PROFESIONAL! Ya se lo narré a toda la calle.', '{0}! PROFESSIONISTA! L’ho già annunciato a tutta la strada.', '{0} ! PRO ! Je l’ai déjà annoncé à toute la rue.')],
+    julia: ['Júlia', XV('Chegou? Se não chegou, corre 5 km que passa.', 'Did it come? If not, run 5 km, it helps.', '¿Llegó? Si no llegó, corre 5 km y se te pasa.', 'È arrivata? Se no, corri 5 km e passa.', 'Elle est arrivée ? Sinon, cours 5 km, ça passe.'), XV('{0}! Agora é treino de gente grande. Parabéns!', '{0}! Now it’s grown-up training. Congratulations!', '¡{0}! Ahora es entrenamiento de verdad. ¡Felicidades!', '{0}! Adesso ci si allena sul serio. Complimenti!', '{0} ! Maintenant, on passe aux choses sérieuses. Bravo !')],
+    carla: ['Carla', XV('Abriu a carta ou tá olhando pra ela?', 'Did you open the letter or are you staring at it?', '¿Abriste la carta o la estás mirando?', 'Hai aperto la lettera o la stai fissando?', 'Tu as ouvert la lettre ou tu la regardes ?'), XV('{0}. Tá bom. Tô sorrindo, não espalha.', '{0}. All right. I’m smiling, don’t spread it.', '{0}. Está bien. Estoy sonriendo, no lo cuentes.', '{0}. Va bene. Sto sorridendo, non dirlo in giro.', '{0}. D’accord. Je souris, ne le répète pas.')],
+    rosa: ['Rosa', XV('O carteiro passou aí que eu vi! E aí, o que dizia?', 'The mail carrier went by, I saw! So, what did it say?', '¡El cartero pasó por ahí, lo vi! ¿Y, qué decía?', 'Il postino è passato, l’ho visto! Allora, che diceva?', 'Le facteur est passé, je l’ai vu ! Alors, ça disait quoi ?'), XV('{0}! Tô chorando no caixa! A fila que espere!', '{0}! I’m crying at the register! The line can wait!', '¡{0}! ¡Estoy llorando en la caja! ¡Que espere la fila!', '{0}! Sto piangendo alla cassa! La fila aspetti!', '{0} ! Je pleure à la caisse ! La file attendra !')],
+    cadu: ['Cadu', XV('Desculpa perguntar, mas... chegou a carta?', 'Sorry to ask, but... did the letter come?', 'Perdona que pregunte, pero... ¿llegó la carta?', 'Scusa se chiedo, ma... è arrivata la lettera?', 'Désolé de demander, mais... la lettre est arrivée ?'), XV('{0}. Anotei no caderno, com a data de hoje. Parabéns de verdade.', '{0}. I wrote it in my notebook, with today’s date. Truly, congratulations.', '{0}. Lo anoté en el cuaderno, con la fecha de hoy. Felicidades de verdad.', '{0}. L’ho scritto sul quaderno, con la data di oggi. Complimenti davvero.', '{0}. Je l’ai noté dans mon carnet, à la date d’aujourd’hui. Sincèrement, bravo.')],
+    toninho: ['Toninho', XV('E aí, chefe, chegou o papel?', 'Hey boss, did the paper come?', '¿Qué tal, jefe, llegó el papel?|¿Qué tal, jefa, llegó el papel?', 'Allora, capo, è arrivata la carta?', 'Alors, chef, le papier est arrivé ?'), XV('{0}! Jogador meu não entra em campo de cabelo feio. Passa aqui, chefe.', '{0}! No player of mine steps on the pitch with bad hair. Come by, boss.', '¡{0}! Ningún jugador mío entra a la cancha mal peinado. Pasa por aquí, jefe.|¡{0}! Ninguna jugadora mía entra a la cancha mal peinada. Pasa por aquí, jefa.', '{0}! Nessuno dei miei entra in campo con i capelli brutti. Passa di qua, capo.', '{0} ! Aucun de mes joueurs n’entre sur le terrain mal coiffé. Passe me voir, chef.')],
+    damiao: ['Seu Damião', XV('O carteiro me disse que passou aí. Abre com calma.', 'The mail carrier told me he stopped there. Open it calmly.', 'El cartero me dijo que pasó por ahí. Ábrela con calma.', 'Il postino mi ha detto che è passato. Aprila con calma.', 'Le facteur m’a dit qu’il était passé. Ouvre-la calmement.'), XV('{0}. Quinze anos de várzea e eu ainda me arrepio. Vai lá e não esquece da gente.', '{0}. Fifteen years of amateur football and I still get goosebumps. Go, and don’t forget us.', '{0}. Quince años de barrio y todavía se me eriza la piel. Ve, y no te olvides de nosotros.', '{0}. Quindici anni di campetti e mi viene ancora la pelle d’oca. Vai, e non dimenticarti di noi.', '{0}. Quinze ans de foot de quartier et j’en ai encore des frissons. Vas-y, et ne nous oublie pas.')],
+  };
+  async function falaPar(P, texto) {
+    const A = S.lucia; if (A) A.fala = true;
+    await Dialogo.mostrar([texto], { nome: P.nome, voz: P.fem ? 0 : 3, manter: true });
+    if (A) A.fala = false; Dialogo.esconder();
+  }
   async function cartaPeneira(E) {
     let SB = null; try { SB = await Fases.carregar('serieb'); } catch (e) { console.warn('[Fase 2] serieb.js:', e); }
-    const c0 = API.historia.ler('cidade') || {}, ofertas = (c0.pro && c0.pro.ofertas) || [];
-    const J = S.jog, bx = Q.cama.x1 - 0.12, com = !!E.namorando;
-    S.escuro = false; mudarLugar('quarto', bx, -1.6, 0.35, 0); missao('');
-    J.seguir = true; J.pose = poseCarta; J.assento = 0.53; J.x = bx; J.z = -1.5; J.yaw = J.yawAlvo = 0.3; fazCarta(J);
+    const c0 = API.historia.ler('cidade') || {}, ofertas = (c0.pro && c0.pro.ofertas) || [], P = E.par && E.par.ap ? E.par : null, FP = P ? PAR_CARTA[P.id] || PAR_CARTA.lucia : null;
+    const J = S.jog, bx = Q.cama.x1 - 0.12;
+    S.escuro = false; missao('');
     let L = null;
-    if (com) { L = criarPessoaF2(E.ap || {}, [21, ['#3a6a9a', '#e8c27a', '#f2f2ee', '#f2f2ee']]); S.lucia = L; L.pose = poseSentado; L.assento = 0.53; L.x = bx; L.z = -2.45; L.yaw = L.yawAlvo = -0.3; }
-    S.camEspecial = [0.9, 1.6, com ? -0.05 : 0.2, bx + 0.1, 0.95, com ? -1.98 : -1.5]; S.camSnap = true;
-    await preto(false, 900); await esperar(500);
-    await dizer(['jog', T('Vamos lá, vamos ver isso...')]);
-    if (L) { L.fala = true; await falaLucia(T('Vai dar certo, amor. Eu confio.')); L.fala = false; Dialogo.esconder(); }
+    if (P) {                                                             // com quem ele namora, sentados na beira da cama
+      mudarLugar('quarto', bx, -1.6, 0.35, 0);
+      J.seguir = true; J.pose = poseCarta; J.assento = 0.53; J.x = bx; J.z = -1.5; J.yaw = J.yawAlvo = 0.3; fazCarta(J);
+      L = criarPessoaF2(P.ap, P.roupa); S.lucia = L; L.pose = poseSentado; L.assento = 0.53; L.x = bx; L.z = -2.45; L.yaw = L.yawAlvo = -0.3;
+      S.camEspecial = [0.9, 1.6, -0.05, bx + 0.1, 0.95, -1.98]; S.camSnap = true;
+      await preto(false, 900); await esperar(500);
+      await dizer(['jog', T('Vamos lá, vamos ver isso...')]);
+      await falaPar(P, tv(FP.antes));
+    } else {                                                             // sozinho: o envelope por baixo da porta
+      const px = Q.pSaida.spot[0], pz = Q.pSaida.spot[1];
+      mudarLugar('quarto', px + 2.0, pz - 1.0, Math.PI * 1.1, 0); J.seguir = true;
+      const G = new Lote(); G.caixa(0.15, 0.012, 0.22, 0xf4f0e4, 0, 0, 0); G.caixa(0.03, 0.014, 0.03, 0xc8352b, 0, 0.002, 0);
+      const env = G.malha(MAT_CORES); env.position.set(px - 0.3, 0.012, pz); S.quarto.g.add(env);
+      S.camEspecial = [px + 3.0, 2.15, pz + 2.5, px + 0.75, 0.35, pz - 0.1]; S.camSnap = true;
+      await preto(false, 900); await esperar(500);
+      const ini = performance.now(); await new Promise((ok) => { const f = (n) => { const k = Math.min(1, (n - ini) / 700); env.position.x = px - 0.3 + 0.45 * k; if (k < 1 && S) requestAnimationFrame(f); else ok(); }; requestAnimationFrame(f); });   // o envelope desliza para dentro
+      await dizer(['jog', T(TX_CARTA.porta)]);
+      await andar(J, [[px + 0.62, pz]], 1.6); J.yawAlvo = Math.PI; await esperar(500);
+      S.quarto.g.remove(env); env.geometry.dispose(); fazCarta(J); await esperar(300);
+      await dizer(['jog', T(TX_CARTA.peneira)]);
+      await preto(true, 450);
+      J.rota = null; J.pose = poseCarta; J.assento = 0.53; J.x = bx; J.z = -1.5; J.yaw = J.yawAlvo = 0.3;
+      S.camEspecial = [0.9, 1.6, 0.2, bx + 0.1, 0.95, -1.5]; S.camSnap = true;
+      await preto(false, 600); await esperar(500);
+      await dizer(['jog', T(TX_CARTA.sozinho)]);
+    }
     if (!SB || !ofertas.length) { await dizer(['jog', T('Hmm... a carta veio sem as propostas.')]); tirarCarta(J); return; }
     const i = await SB.carta.mostrar(ofertas, nomeJog()), o = ofertas[i] || ofertas[0];
-    // grava o contrato no save da cidade (clube, temporada, luvas) e troca o emprego pelo clube
-    try { const c = API.historia.ler('cidade') || {}; SB.aceitarOferta(c, ofertas.indexOf(o)); API.historia.gravar('cidade', c); } catch (e) { console.warn('[Fase 2] contrato:', e); }
-    const antigo = S.dados.emprego; S.dados.emprego = 'clube'; gravar('fim'); mariposa();   // assinar com o clube
+    const antigo = S.dados.emprego;
+    // grava o contrato no save da cidade (clube, temporada, luvas) e troca o emprego pelo clube; o emprego de antes fica para a despedida (vidaB.js)
+    try { const c = API.historia.ler('cidade') || {}; SB.aceitarOferta(c, ofertas.indexOf(o)); if (antigo && antigo !== 'clube' && !c.exEmprego) c.exEmprego = { k: antigo, dia: c.dia || 1 }; API.historia.gravar('cidade', c); } catch (e) { console.warn('[Fase 2] contrato:', e); }
+    S.dados.emprego = 'clube'; gravar('fim'); mariposa();   // assinar com o clube
     await dizer(['jog', SB.fraseOferta(o)]);
     if (L) {
-      if (E.trabalhaComLucia || antigo === 'cafeteria') {
-        await dizer(['jog', T('Mas... isso significa que eu vou ter que sair do trabalho?! Eu não posso deixar você sozinha.')]);
-        L.fala = true; await falaLucia(T('Nem pense em recusar isso por causa de mim. É o seu sonho! Vai dar tudo certo no meu trabalho.')); L.fala = false; Dialogo.esconder();
+      if (FP.lugar && FP.lugar === antigo) {                             // trabalha com ela (ou com ele): a conversa é sobre deixar o trabalho
+        await dizer(['jog', T(TX_CARTA.saio)]);
+        await falaPar(P, tv(FP.sai));
         await dizer(['jog', Tg('Obrigado, amor. De verdade.')]);
       } else {
-        L.fala = true; await falaLucia(T('Eu sabia! Estou muito orgulhosa de você.')); L.fala = false; Dialogo.esconder();
+        await falaPar(P, tv(FP.depois));
         await dizer(['jog', Tg('Obrigado por estar sempre do meu lado.')]);
       }
       // de pé, de frente, mãos dadas; o beijo fica no corte para o preto
@@ -2464,7 +2595,14 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
       S.palco.remove(L.m.raiz); if (L.blob) S.palco.remove(L.blob); S.elenco = S.elenco.filter((x) => x !== L); S.lucia = null;
       S.camEspecial = null; S.camSnap = true;
       await preto(false, 700);
-    } else { tirarCarta(J); J.pose = 'pe'; }
+    } else {                                                             // sozinho: o silêncio do quarto e o celular (quem tem mais corações com ele)
+      await dizer(['jog', T(TX_CARTA.silencio)]);
+      const am = c0.amizade || {}, id = Object.keys(MSG_CARTA).filter((k) => (am[k] | 0) >= 10).sort((a, b) => am[b] - am[a])[0] || (c0.modoCarreira ? 'damiao' : 'joao'), MC = MSG_CARTA[id];
+      let clubeN = ''; try { clubeN = SB.dados && SB.dados.nomeClube ? SB.dados.nomeClube(o.k) : ''; } catch (e) { clubeN = ''; }
+      try { await celularMensagens(MC[0], [[false, tv(MC[1])], [true, tv(TX_CARTA.eu, clubeN)], [false, tv(MC[2], clubeN)]]); } catch (e) { console.warn('[Fase 2] mensagens da carta:', e); const el = document.getElementById('f2Celular'); if (el) el.remove(); }
+      await dizer(['jog', tv(TX_CARTA.fimMsg)]);
+      await preto(true, 450); tirarCarta(J); J.pose = 'pe'; J.x = -1.0; J.z = 0.6; J.yaw = J.yawAlvo = 0; S.camEspecial = null; S.camSnap = true; await preto(false, 600);
+    }
     await dizer(['jog', T('Uma nova jornada vai começar agora.')]);
     try {
       const c = API.historia.ler('cidade') || {}, T0 = c.pro && c.pro.temporada, v = T0 && T0.vagas.find((x) => x.comp === 'liga' || x.comp === 'est');
@@ -2826,6 +2964,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
       GANCHO_RENDER = gancho;
       // o personagem (com 16 anos: sem barba) e a roupa
       const ap = aparenciaJogador(), pij = PIJAMA[S.fem ? 'F' : 'M'];
+      acertarEmprego();                                                  // (8.1.2) com clube, o emprego é o clube
       S.jog = criar(S.palco, Object.assign({}, ap, roupaOpts(pij, pij.c, ap.pele)));
       const rs = dados.roupa, lista = ROUPAS[S.fem ? 'F' : 'M'];
       vestirRoupa(S.jog, rs && rs.id >= 0 && lista[rs.id] ? lista[rs.id] : pij, rs ? rs.cores : pij.c);

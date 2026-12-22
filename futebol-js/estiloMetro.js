@@ -191,7 +191,7 @@
       return new Promise((fim) => {
         const raiz = el('div'); raiz.id = 'rmP'; raiz.className = 'em'; const tp = el('div', 'tp'), h = el('h3', null, T(NOME[vit])), gr = el('span', 'gr'), fala = el('div', 'fala'), abas = el('div', 'abas'), det = el('div', 'det'), corpo = el('div', 'corpo'), msg = el('div', 'msg');
         const out = { fazer: null, mudou: false }; let aba = tat ? 'tats' : 'oculos', sel = null, lug = 'bd';
-        const dizer = (txt) => { fala.innerHTML = ''; fala.style.display = txt ? '' : 'none'; if (!txt) return; fala.appendChild(el('b', null, PROF[vit] + ':')); fala.appendChild(document.createTextNode(' ' + txt)); };   // (8.0.45) sem fala do profissional a faixa some (antes repetia o "Toque num desenho...")
+        const dizer = (txt) => { fala.innerHTML = ''; fala.style.display = txt ? '' : 'none'; if (!txt) return; fala.appendChild(el('b', null, (M.pais ? M.pais.nomes(PROF[vit]) : PROF[vit]) + ':')); fala.appendChild(document.createTextNode(' ' + txt)); };   // (8.0.45) sem fala do profissional a faixa some (antes repetia o "Toque num desenho...")
         const Pn = { raiz, dizer, fechar: () => { if (L.painel !== Pn) return; L.painel = null; raiz.remove(); fim(out); } }; L.painel = Pn;
         tp.append(h, gr, bt(T(TX.fechar), Pn.fechar)); raiz.append(tp, fala, abas, det, corpo, msg); dizer(L.falaV);
         const D = DA(), tem = (k) => (tat ? D.tats.includes(k) : D.tem.includes(k)), usando = (A) => (tat ? LUGS.some((lg) => D.t[lg] === A.k) : D.uso[SIGLA[A.tipo]] === A.k);
@@ -243,11 +243,11 @@
 
     // ---------------------------------------------------------------- A SESSÃO NA MACA (o tatuador, a máquina, o zumbido, o tempo passando)
     function poeTatuador() {
-      try { const re = L.re, A2 = api.criarNPCFixo(api.apFixa(731, 'M'), false, 1, ['#1c1c22', '#1c1c22', '#e83a8a', '#1c1c22']);
+      try { const re = L.re, A2 = api.criarNPCFixo(api.apFixa(M.pais ? M.pais.semente(731, 'mtAt') : 731, 'M'), false, 1, ['#1c1c22', '#1c1c22', '#e83a8a', '#1c1c22'].map((c) => (M.pais ? M.pais.corV(c) : c)));   // (8.1.2) o mesmo tatuador do balcão
         const g = new api.Geo(); g.box(0.05, 0.16, 0.05, '#2a2a2e', 0.07, -0.31, 0.04); g.box(0.03, 0.06, 0.03, '#c9ced4', 0.07, -0.41, 0.04); g.box(0.06, 0.04, 0.06, '#e83a8a', 0.07, -0.24, 0.04);   // a máquina na mão
         const ant = A2.m.bracoD.cotovelo || A2.m.bracoD, mq = g.malha(api.MAT); mq.position.y = A2.m.bracoD.cotovelo ? 0.3 : 0; ant.add(mq); L.maquina = mq;
         A2.x = re.prof.x; A2.z = re.prof.z; A2.y = 0; A2.yaw = A2.yawAlvo = Math.atan2(-(re.cadeira.z - re.prof.z), re.cadeira.x - re.prof.x); A2.tipo = 'parado'; L.prof = A2;
-        const s = S(), at = s.falantesExtra && s.falantesExtra.mtAt; s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.mtProf = { A: A2, nome: PROF.tat, voz: at ? at.voz | 0 : 0 };
+        const s = S(), at = s.falantesExtra && s.falantesExtra.mtAt; s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.mtProf = { A: A2, nome: M.pais ? M.pais.nomes(PROF.tat) : PROF.tat, voz: at ? at.voz | 0 : 0 };
         if (at && at.A && at.A.m) { at.A.m.raiz.visible = false; if (at.A.blob) at.A.blob.visible = false; L.atOculto = at.A; }
       } catch (e) { L.prof = null; console.warn('[Estilo] tatuador:', e); }
     }
@@ -255,11 +255,12 @@
       L.tatuando = false; if (L.prof) { try { api.descartarPessoa(L.prof); } catch (e) { /* nada */ } L.prof = null; } L.maquina = null; }
     const quemFala = () => (L.prof && S().falantesExtra && S().falantesExtra.mtProf ? 'mtProf' : 'mtAt');
     function deitar() { const J = S().jog, c = L.re.cadeira; L.naMaca = true; J.sentado = true; J.assento = c.h; J.x = c.x; J.z = c.z; J.y = 0; J.yaw = J.yawAlvo = C.SUL; J.andando = J.correndo = false; J.rota = null; }
-    function levantar() { const J = S().jog, c = L.re.cadeira; L.naMaca = false; J.sentado = false; J.assento = 0; J.x = c.x - 0.9; J.z = c.z + 0.9; J.yaw = J.yawAlvo = C.SUL; }
+    const ladoProf = () => (L.re.prof.x < L.re.cadeira.x ? -1 : 1);       // (8.1.2) de que lado da maca fica o tatuador (a planta pode estar espelhada)
+    function levantar() { const J = S().jog, c = L.re.cadeira; L.naMaca = false; J.sentado = false; J.assento = 0; J.x = c.x - 0.9 * ladoProf(); J.z = c.z + 0.9; J.yaw = J.yawAlvo = C.SUL; }
     async function sessaoTatuagem(fz) {
       const re = L.re, Tt = TATUAGEM_POR_K[fz.k], h = horasDe(Tt, fz.lug), c = re.cadeira;
       await api.preto(true, 300); deitar(); poeTatuador(); provar(enfeitesDe(DA()), true);
-      api.camCena({ px: c.x - 0.2, py: 2.2, pz: c.z + 3.2, tx: c.x + 0.45, ty: 0.62, tz: c.z }); L.tatuando = true;   // (8.0.45, defeito visto pelo Herick: "o tatuador me atravessa") a câmera vem da frente da maca: ele de um lado, o tatuador do outro (antes vinha de lado e um corpo tapava o outro)
+      api.camCena({ px: c.x - 0.2 * ladoProf(), py: 2.2, pz: c.z + 3.2, tx: c.x + 0.45 * ladoProf(), ty: 0.62, tz: c.z }); L.tatuando = true;   // (8.0.45, defeito visto pelo Herick: "o tatuador me atravessa") a câmera vem da frente da maca: ele de um lado, o tatuador do outro (antes vinha de lado e um corpo tapava o outro)
       L.tT = 0; await api.preto(false, 300);
       try { await api.fala(quemFala(), fmt(pick([X('Respira fundo. Vai beliscar um pouco no começo.', 'Take a deep breath. It’ll sting a little at first.', 'Respira hondo. Va a picar un poco al principio.', 'Respira a fondo. All’inizio pizzicherà un po’.', 'Respire un bon coup. Ça va piquer un peu au début.'), X('Fica paradinho que eu cuido do resto.|Fica paradinha que eu cuido do resto.', 'Stay still and I’ll take care of the rest.|Stay still and I’ll take care of the rest.', 'Quédate quieto, que yo me encargo del resto.|Quédate quieta, que yo me encargo del resto.', 'Stai fermo che al resto penso io.|Stai ferma che al resto penso io.', 'Ne bouge pas, je m’occupe du reste.|Ne bouge pas, je m’occupe du reste.')]))); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
       for (let k = 0; k < 3; k++) { zumbido(1.2); await api.esperar(1500); }

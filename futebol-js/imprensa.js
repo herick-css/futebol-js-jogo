@@ -1,5 +1,7 @@
 /* =====================================================================
    FUTEBOL JS · imprensa.js · (7.6.20/7.6.21) A IMPRENSA (arquivo SEPARADO, baixado pelo serieb.js só quando tem entrevista)
+   (8.1.2, pedido do Herick) FORA DO BRASIL: duas emissoras por país (EMI_FORA, 18), cada uma com logo e 2 repórteres (REP_FORA, 36); ctx.pais escolhe:
+   70% das entrevistas são de lá e 30% das brasileiras, que perguntam da vida fora (fora1 a fora4). No Brasil nada muda.
    ---------------------------------------------------------------------
    (8.0.54, defeito do Herick) No aeroporto, o segurança ficava dentro do vaso de planta da porta do desembarque: agora fica à frente dele.
    (8.0.51, pedidos do Herick) O TEMPO DO LUGAR (ctx.chuva, decidido pelo serieb.js junto com a partida): na chegada do ônibus chove em
@@ -28,6 +30,9 @@
    txt }], polemica }.
    (8.0.57, pedido do Herick) MAIS PERGUNTAS, REAÇÕES E EFEITOS: SIT57 (24 situações: faltou ao jogo, as redes contra e a favor, o bicho novo,
      assistência, goleada feita e sofrida, 0 a 0 e os 16 dos eventos de rua) com a reação do repórter e o efeito (fx) de cada resposta; fxSit(id, i).
+   (8.1.2, pedido do Herick) SÓ DA SÉRIE B: a Rádio da Cidade (Nando e Cotinha, EMI_LOCAIS / REP_LOCAIS) entrevista na CANTINA embaixo da
+     arquibancada (antes do jogo) e na BEIRA DO ALAMBRADO (depois), com 13 assuntos que só ela pergunta (ctx.local): o emprego de antes, a
+     viagem de ônibus, o gramado, a arquibancada, o primeiro gol, o G4, o público e os acontecimentos do vidaB.js (ev_b*).
    ===================================================================== */
 (function () {
   'use strict';
@@ -51,12 +56,18 @@
     { id: 'cnnada', nome: 'CNNada', txt: 'CNNADA', cor: '#cc1414', cor2: '#f4f4f0', parodia: 'CNN' },
     { id: 'velhapanela', nome: 'Velha Panela', txt: 'VELHA PANELA', cor: '#f07a1a', cor2: '#2a2a30', parodia: 'Jovem Pan' },
   ];
-  const EMI = (id) => EMISSORAS.find((e) => e.id === id) || EMISSORAS[0];
+  // (8.1.2, pedido do Herick) A IMPRENSA DA CIDADE, só na Série B: a rádio de doze ouvintes, com o Nando e a Cotinha (fora do sorteio das grandes)
+  const EMI_LOCAIS = [
+    { id: 'radiocid', nome: 'Rádio da Cidade', txt: 'RADIO DA CIDADE', cor: '#d8892a', cor2: '#2a3a4a', local: true },
+  ];
+  const EMI = (id) => TODAS_EMI.find((e) => e.id === id) || EMI_LOCAIS.find((e) => e.id === id) || EMISSORAS[0];   // (8.1.2) as brasileiras, as de cada país e a rádio da cidade
   const M_ = () => window.Marcas;
   function grade() { const Mc = M_(); return Mc && Mc._Grade ? new Mc._Grade(32, 32) : null; }
   // os desenhos (G = Grade 32 x 32). (7.6.21) Mais detalhe e mais contraste: cada logo tem um contorno escuro grosso, luz e sombra
   //   (o volume) e as cores fortes da emissora contra um miolo claro, para ser lido de longe no cubo do microfone e no peito.
   const DESENHO = {
+    // (8.1.2) a rádio da cidade: o radinho de pilha com a antena
+    radiocid(G) { G.ret(3, 10, 26, 18, '#2a1a0a'); G.ret(4, 11, 24, 16, '#d8892a'); G.ret(6, 13, 11, 12, '#3a2412'); for (let y = 14; y < 25; y += 2) G.ret(7, y, 9, 1, '#8a5a2a'); G.ret(19, 13, 7, 4, '#f4e8c0'); G.ret(22, 13, 1, 4, '#c8352b'); G.ret(20, 20, 5, 5, '#f4efe2'); G.ret(22, 20, 1, 3, '#2a1a0a'); G.ret(23, 3, 1, 8, '#c9ced4'); G.ret(22, 2, 3, 2, '#c8352b'); },
     esferico(G) {                                                     // a esfera azul com o brilho, a "tela" branca no meio e a bolinha dentro (o globo redondo)
       G.disco(16, 16, 14.5, '#1f5fbf', (x, y, u, v) => (u + v < -1.05 ? '#9fd6ff' : u + v < -0.45 ? '#5aa8f2' : u + v < 0.55 ? '#2a70d8' : u + v < 1.1 ? '#1a54b0' : '#0f3c88'));
       G.elip(16, 16, 9.2, 7.6, '#ffffff', (x, y, u, v) => (v > 0.55 ? '#d8e4f2' : '#ffffff'));
@@ -145,6 +156,62 @@
       G.contorno('#2a1404', true);
     },
   };
+  // ------------------------------------------------------------------ (8.1.2, pedido do Herick) AS EMISSORAS DE CADA PAÍS
+  //   "duas extras para cada país e ser comum": a 1ª de cada par é o canal de esportes (a mesa-redonda) e a 2ª a TV aberta (o auditório), com
+  //   logo próprio, programa e dois repórteres cada. Fora do Brasil, 70% das entrevistas são delas e 30% continuam sendo das brasileiras
+  //   (escolherReps), que perguntam da vida longe de casa (as situações fora*). Todas são paródia de canais de verdade.
+  const EMI_FORA = {
+    AR: [{ id: 'ar1', nome: 'Té y Se Deportes', txt: 'TÉ Y SE', cor: '#1f4fa0', cor2: '#f2c230', parodia: 'TyC Sports' }, { id: 'ar2', nome: 'Telefideo', txt: 'TELEFIDEO', cor: '#d8402a', cor2: '#f2e0a0', parodia: 'Telefe' }],
+    CO: [{ id: 'co1', nome: 'Caracolito Gol', txt: 'CARACOLITO', cor: '#1a5aa8', cor2: '#f0b41e', parodia: 'Caracol' }, { id: 'co2', nome: 'RCNada Televisión', txt: 'RCNADA', cor: '#c8202a', cor2: '#f4f4f0', parodia: 'RCN' }],
+    CL: [{ id: 'cl1', nome: 'TNTé Deportes', txt: 'TNTÉ', cor: '#1c1c24', cor2: '#e8c050', parodia: 'TNT Sports' }, { id: 'cl2', nome: 'Canal Trece y Medio', txt: 'TRECE Y MEDIO', cor: '#e87a1a', cor2: '#f4f4f0', parodia: 'Canal 13' }],
+    BO: [{ id: 'bo1', nome: 'Unitelita Deportes', txt: 'UNITELITA', cor: '#1f8a4d', cor2: '#f2c21e', parodia: 'Unitel' }, { id: 'bo2', nome: 'Red Uno y Medio', txt: 'UNO Y MEDIO', cor: '#c8242e', cor2: '#f2c21e', parodia: 'Red Uno' }],
+    ES: [{ id: 'es1', nome: 'Marcador TV', txt: 'MARCADOR', cor: '#c81a24', cor2: '#f4f4f0', parodia: 'Marca' }, { id: 'es2', nome: 'Antena Torcida', txt: 'ANTENA TORCIDA', cor: '#f08a1a', cor2: '#2a4aa0', parodia: 'Antena 3' }],
+    EN: [{ id: 'en1', nome: 'Sly Sports', txt: 'SLY SPORTS', cor: '#1a2f8a', cor2: '#e8303a', parodia: 'Sky Sports' }, { id: 'en2', nome: 'BB Tea', txt: 'BB TEA', cor: '#8a1420', cor2: '#f4eee0', parodia: 'BBC' }],
+    FR: [{ id: 'fr1', nome: 'L’Équipage', txt: 'L’ÉQUIPAGE', cor: '#d8202c', cor2: '#f4f4f0', parodia: 'L’Équipe' }, { id: 'fr2', nome: 'Canal Moins', txt: 'CANAL MOINS', cor: '#1c1c22', cor2: '#f4f4f0', parodia: 'Canal+' }],
+    DE: [{ id: 'de1', nome: 'Kicher Sport', txt: 'KICHER', cor: '#c8141c', cor2: '#f4f4f0', parodia: 'Kicker' }, { id: 'de2', nome: 'Das Ernste', txt: 'DAS ERNSTE', cor: '#1a3f7a', cor2: '#8ac0f0', parodia: 'Das Erste' }],
+    IT: [{ id: 'it1', nome: 'Gazzosa Sport', txt: 'GAZZOSA', cor: '#e87a9a', cor2: '#2a2a30', parodia: 'La Gazzetta dello Sport' }, { id: 'it2', nome: 'Raggio Uno', txt: 'RAGGIO UNO', cor: '#1a5ab8', cor2: '#f2d23a', parodia: 'Rai 1' }],
+  };
+  for (const p of Object.keys(EMI_FORA)) for (const e of EMI_FORA[p]) e.pais = p;
+  const TODAS_EMI = EMISSORAS.concat(...Object.values(EMI_FORA));
+  Object.assign(DESENHO, {
+    ar1(G) {                                                          // a xícara de chá com a bola saindo da fumaça
+      G.disco(16, 16, 14.5, '#1f4fa0', (x, y, u, v) => (u + v < -0.7 ? '#3f7ad8' : u + v > 0.9 ? '#143a7a' : '#1f4fa0')); G.elip(15, 21, 8, 5.5, '#ffffff', (x, y, u, v) => (u > 0.4 ? '#d8e0ea' : '#ffffff')); G.ret(7, 16, 16, 4, '#ffffff'); G.arco(23.5, 19, 2, 3.6, -1.5, 1.5, '#ffffff');
+      G.ret(8, 16, 14, 2, '#c8782a'); G.disco(15, 9, 4.2, '#f2c230'); G.px(15, 9, '#1c1c1f'); G.px(13, 7, '#1c1c1f'); G.px(17, 7, '#1c1c1f'); G.px(13, 11, '#1c1c1f'); G.px(17, 11, '#1c1c1f'); G.ret(9, 27, 13, 1, '#c9d4e4'); G.contorno('#081a40', true); },
+    ar2(G) {                                                          // o prato de macarrão com o garfo
+      G.disco(16, 17, 14, '#d8402a', (x, y, u, v) => (u + v < -0.7 ? '#f0705a' : '#d8402a')); G.elip(16, 19, 10, 7, '#f8f4e8'); for (let i = 0; i < 6; i++) G.arco(16, 19, 1.5 + i * 1.1, 2.1 + i * 1.1, i * 0.9, i * 0.9 + 4.2, i % 2 ? '#e8b83a' : '#f6d870'); G.disco(18, 17, 2, '#a8281a'); G.ret(23, 3, 2, 17, '#c9ced4'); for (const x of [21, 24, 27]) G.ret(x, 2, 1, 6, '#e8ecf0'); G.ret(21, 7, 7, 2, '#c9ced4'); G.contorno('#3a0a06', true); },
+    co1(G) {                                                          // o caracol com a concha de bola
+      G.disco(18, 14, 10.5, '#f0b41e', (x, y, u, v) => (u + v < -0.6 ? '#ffd860' : u + v > 0.8 ? '#c88a0e' : '#f0b41e')); G.arco(18, 14, 6.4, 7.6, 0, 5.4, '#1a5aa8'); G.arco(18, 14, 2.6, 3.8, 1, 6.6, '#1a5aa8'); G.elip(14, 25, 12, 3.4, '#8ad0e8'); G.elip(5, 20, 3.4, 5.4, '#8ad0e8'); G.lin(4, 15, 2, 9, '#8ad0e8'); G.lin(7, 15, 8, 9, '#8ad0e8'); G.px(2, 8, '#1c1c1f'); G.px(8, 8, '#1c1c1f'); G.px(4, 20, '#1c1c1f'); G.contorno('#0a2448', true); },
+    co2(G) {                                                          // a tela com o ponto de interrogação (nada no ar)
+      G.ret(3, 6, 26, 19, '#c8202a'); G.ret(5, 8, 22, 15, '#f4f4f0'); G.ret(5, 8, 22, 2, '#ffffff'); G.arco(16, 13, 2.4, 4.2, -3.1, 1.4, '#c8202a'); G.ret(15, 16, 2, 2, '#c8202a'); G.ret(15, 20, 2, 2, '#c8202a'); G.ret(11, 25, 10, 2, '#7a0f16'); G.ret(8, 27, 16, 2, '#a8161e'); G.lin(11, 5, 7, 1, '#f4f4f0'); G.lin(21, 5, 25, 1, '#f4f4f0'); G.contorno('#2a0408', true); },
+    cl1(G) {                                                          // a dinamite com saquinho de chá
+      G.ret(9, 11, 14, 18, '#e8c050', (x) => (x < 13 ? '#f8dc80' : x > 19 ? '#b88a20' : '#e8c050')); G.ret(8, 15, 16, 3, '#1c1c24'); G.ret(8, 23, 16, 3, '#1c1c24'); G.lin(16, 11, 16, 6, '#d8d2c2'); G.lin(16, 6, 21, 4, '#d8d2c2'); G.disco(23, 5, 3.2, '#ff7a1a'); G.disco(23, 5, 1.6, '#ffe080'); G.ret(3, 5, 6, 7, '#f4f4f0'); G.lin(9, 8, 15, 7, '#f4f4f0'); G.contorno('#0a0a10', true); },
+    cl2(G) {                                                          // o relógio parado no treze e meio
+      G.disco(16, 16, 14.5, '#e87a1a', (x, y, u, v) => (u + v < -0.7 ? '#ffb05a' : u + v > 0.9 ? '#b8560a' : '#e87a1a')); G.disco(16, 16, 10.5, '#fffaf0'); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; G.px(16 + Math.cos(a) * 9, 16 + Math.sin(a) * 9, '#7a3a0a'); } G.lin(16, 16, 20, 11, '#1c1c1f'); G.lin(17, 16, 21, 11, '#1c1c1f'); G.lin(16, 16, 16, 24, '#c8202e'); G.disco(16, 16, 1.6, '#1c1c1f'); G.contorno('#3a1804', true); },
+    bo1(G) {                                                          // a lhama de fone, de perfil
+      G.disco(16, 16, 14.5, '#1f8a4d', (x, y, u, v) => (u + v < -0.7 ? '#4ac07a' : u + v > 0.9 ? '#126a38' : '#1f8a4d')); G.ret(11, 12, 7, 17, '#fff6e0'); G.elip(17, 11, 7, 4.4, '#fff6e0'); G.ret(11, 3, 2, 6, '#f0e0c0'); G.ret(15, 3, 2, 6, '#f0e0c0'); G.px(18, 10, '#1c1c1f'); G.px(18, 11, '#1c1c1f'); G.ret(22, 12, 2, 1, '#8a6a4a'); G.arco(14, 9, 5.4, 7, -2.8, -0.5, '#f2c21e'); G.ret(8, 9, 3, 5, '#c8242e'); G.ret(11, 20, 7, 2, '#c8242e'); G.ret(11, 23, 7, 2, '#f2c21e'); G.contorno('#06301a', true); },
+    bo2(G) {                                                          // o um cortado ao meio
+      G.disco(16, 16, 14.5, '#c8242e', (x, y, u, v) => (u + v < -0.7 ? '#f0606a' : u + v > 0.9 ? '#8a121a' : '#c8242e')); G.ret(8, 7, 5, 18, '#f2c21e'); G.poli([[4, 12], [8, 7], [8, 13]], '#f2c21e'); G.ret(5, 24, 11, 3, '#f2c21e'); G.lin(18, 25, 25, 9, '#ffffff'); G.lin(19, 25, 26, 9, '#ffffff'); G.ret(18, 8, 2, 6, '#ffffff'); G.ret(23, 18, 5, 2, '#ffffff'); G.ret(26, 20, 2, 3, '#ffffff'); G.ret(23, 23, 5, 2, '#ffffff'); G.contorno('#30060a', true); },
+    es1(G) {                                                          // o placar de lâmpadas com 1 a 0
+      G.ret(2, 6, 28, 20, '#c81a24'); G.ret(2, 6, 28, 2, '#f0505a'); G.ret(4, 10, 24, 13, '#16181c'); G.ret(8, 12, 2, 9, '#ffd23a'); G.px(7, 13, '#ffd23a'); G.ret(20, 12, 6, 9, '#ffd23a'); G.ret(22, 14, 2, 5, '#16181c'); G.ret(14, 14, 2, 2, '#ffffff'); G.ret(14, 18, 2, 2, '#ffffff'); G.ret(7, 26, 2, 4, '#8a9098'); G.ret(23, 26, 2, 4, '#8a9098'); G.contorno('#300408', true); },
+    es2(G) {                                                          // a antena torta com as ondas
+      G.disco(16, 16, 14.5, '#f08a1a', (x, y, u, v) => (u + v < -0.7 ? '#ffc06a' : u + v > 0.9 ? '#c0600a' : '#f08a1a')); G.ret(10, 25, 12, 2, '#2a4aa0'); G.lin(16, 25, 15, 19, '#2a4aa0'); G.lin(15, 19, 19, 14, '#2a4aa0'); G.lin(19, 14, 16, 8, '#2a4aa0'); G.lin(17, 25, 16, 19, '#2a4aa0'); G.lin(16, 19, 20, 14, '#2a4aa0'); G.lin(20, 14, 17, 8, '#2a4aa0'); G.disco(16, 7, 2.2, '#ffffff'); G.arco(16, 7, 4.4, 5.6, -0.7, 0.7, '#ffffff'); G.arco(16, 7, 4.4, 5.6, 2.45, 3.85, '#ffffff'); G.arco(16, 7, 7.6, 8.8, -0.6, 0.6, '#ffffff'); G.arco(16, 7, 7.6, 8.8, 2.55, 3.75, '#ffffff'); G.contorno('#3a1a04', true); },
+    en1(G) {                                                          // a raposa esperta com o microfone
+      G.disco(16, 16, 14.5, '#1a2f8a', (x, y, u, v) => (u + v < -0.7 ? '#4a6ae0' : u + v > 0.9 ? '#101f60' : '#1a2f8a')); G.poli([[5, 4], [12, 10], [6, 15]], '#f0782a'); G.poli([[27, 4], [20, 10], [26, 15]], '#f0782a'); G.poli([[6, 11], [26, 11], [16, 27]], '#f0782a'); G.poli([[6, 15], [13, 19], [16, 27]], '#fff4e8'); G.poli([[26, 15], [19, 19], [16, 27]], '#fff4e8'); G.ret(15, 25, 3, 2, '#1c1c1f'); G.ret(10, 15, 3, 1, '#1c1c1f'); G.ret(19, 15, 3, 2, '#1c1c1f'); G.contorno('#060e30', true); },
+    en2(G) {                                                          // três blocos com B, B e a xícara
+      for (const x of [1, 12]) { G.ret(x, 10, 10, 12, '#8a1420'); G.ret(x, 10, 10, 1, '#c03a48'); G.ret(x + 3, 12, 2, 8, '#ffffff'); G.ret(x + 4, 12, 3, 1, '#ffffff'); G.ret(x + 4, 15, 3, 1, '#ffffff'); G.ret(x + 4, 19, 3, 1, '#ffffff'); G.ret(x + 7, 13, 1, 2, '#ffffff'); G.ret(x + 7, 16, 1, 3, '#ffffff'); } G.ret(23, 10, 8, 12, '#8a1420'); G.ret(23, 10, 8, 1, '#c03a48'); G.ret(24, 14, 5, 5, '#ffffff'); G.ret(29, 15, 1, 3, '#ffffff'); G.ret(25, 14, 3, 1, '#c8782a'); G.px(25, 12, '#ffffff'); G.px(27, 11, '#ffffff'); G.contorno('#2a0408', true); },
+    fr1(G) {                                                          // o barco com os remos e a bandeirola
+      G.disco(16, 16, 14.5, '#4ab0e0', (x, y, u, v) => (v > 0.25 ? '#1a5a9a' : u + v < -0.7 ? '#a8e0f8' : '#6ac0ea')); G.poli([[4, 18], [28, 18], [23, 25], [9, 25]], '#d8202c', (x, y) => (y < 20 ? '#f0505a' : '#d8202c')); G.ret(15, 4, 2, 14, '#7a4a24'); G.poli([[17, 5], [26, 9], [17, 12]], '#ffffff'); for (const x of [9, 14, 19]) { G.disco(x, 16, 1.7, '#f0c090'); G.lin(x, 21, x - 4, 29, '#f2d8a0'); } G.contorno('#06203a', true); },
+    fr2(G) {                                                          // o sinal de menos num quadro preto
+      G.ret(2, 4, 28, 24, '#1c1c22'); G.ret(2, 4, 28, 1, '#5a5a66'); G.ret(2, 4, 1, 24, '#44444e'); G.ret(8, 14, 16, 4, '#ffffff'); G.ret(8, 17, 16, 1, '#c9ced4'); G.ret(5, 24, 5, 2, '#2a4a9c'); G.ret(10, 24, 5, 2, '#ffffff'); G.ret(15, 24, 5, 2, '#d8202c'); G.contorno('#000000', true); },
+    de1(G) {                                                          // a carinha segurando a risada
+      G.disco(16, 16, 14.5, '#ffd23a', (x, y, u, v) => (u + v < -0.7 ? '#fff08a' : u + v > 0.9 ? '#d8a01a' : '#ffd23a')); G.arco(10, 13, 2, 3.4, -3.14, 0, '#1c1c1f'); G.arco(22, 13, 2, 3.4, -3.14, 0, '#1c1c1f'); G.elip(16, 21, 6, 3.4, '#c8141c'); G.ret(11, 19, 10, 2, '#ffffff'); G.elip(24, 23, 5, 4, '#f4f4f0'); G.lin(21, 21, 27, 21, '#c8c8c0'); G.lin(21, 23, 27, 23, '#c8c8c0'); G.ret(5, 17, 3, 2, '#f08a6a'); G.contorno('#3a2a04', true); },
+    de2(G) {                                                          // o número um de gravata, sério
+      G.disco(16, 16, 14.5, '#1a3f7a', (x, y, u, v) => (u + v < -0.7 ? '#4a80c8' : u + v > 0.9 ? '#0e2850' : '#1a3f7a')); G.ret(13, 5, 6, 22, '#ffffff', (x) => (x > 17 ? '#c8d8ea' : '#ffffff')); G.poli([[8, 11], [13, 5], [13, 11]], '#ffffff'); G.ret(9, 25, 14, 3, '#ffffff'); G.poli([[16, 12], [18, 14], [17, 22], [15, 22], [14, 14]], '#1c1c1f'); G.ret(14, 9, 1, 1, '#1c1c1f'); G.ret(17, 9, 1, 1, '#1c1c1f'); G.contorno('#061430', true); },
+    it1(G) {                                                          // a garrafa de refrigerante estourando
+      G.ret(11, 13, 10, 17, '#e87a9a', (x) => (x < 14 ? '#ffb0c6' : x > 18 ? '#b84a6a' : '#e87a9a')); G.poli([[11, 13], [14, 8], [18, 8], [21, 13]], '#e87a9a'); G.ret(14, 6, 4, 3, '#c9ced4'); G.ret(11, 18, 10, 6, '#ffffff'); G.disco(16, 21, 2.2, '#1c1c1f'); G.px(16, 20, '#ffffff'); for (const [x, y] of [[8, 4], [12, 2], [16, 3], [21, 2], [25, 5], [6, 9], [26, 10]]) G.disco(x, y, 1.6, '#fff0f6'); G.contorno('#3a0a1a', true); },
+    it2(G) {                                                          // o sol com um raio só
+      G.disco(16, 16, 14.5, '#1a5ab8', (x, y, u, v) => (u + v < -0.7 ? '#5a9af0' : u + v > 0.9 ? '#103a80' : '#1a5ab8')); G.disco(13, 19, 7, '#f2d23a', (x, y, u, v) => (u + v < -0.5 ? '#fff29a' : u + v > 0.8 ? '#d8a01a' : '#f2d23a')); G.poli([[17, 13], [27, 4], [20, 16]], '#f2d23a'); G.poli([[18, 13], [27, 4], [19, 14]], '#fff29a'); G.px(11, 18, '#7a4a0a'); G.px(15, 18, '#7a4a0a'); G.lin(11, 21, 15, 21, '#7a4a0a'); G.contorno('#061a3a', true); },
+  });
   const _cacheLogo = {};
   // o ícone (canvas 32·esc) e o crachá (ícone + nome na fonte de pixels), cada um no cache
   function iconeEmi(id, esc) {
@@ -194,7 +261,29 @@
     { id: 'dani', nome: 'Dani Urgente', fem: true, emi: 'cnnada', estilo: 'sensacionalista', voz: 0, sem: 51067, cabelo: '#2a1c12', estiloCab: 37 },
     { id: 'zeca', nome: 'Zeca Trombone', fem: false, emi: 'velhapanela', estilo: 'piadista', voz: 4, sem: 51071, cabelo: '#5a3a1c' },
   ];
-  const REP = (id) => REPORTERES.find((r) => r.id === id) || REPORTERES[0];
+  const REP_LOCAIS = [
+    { id: 'nando', nome: 'Nando', fem: false, emi: 'radiocid', estilo: 'piadista', voz: 3, sem: 5101, cabelo: '#2a1c12' },
+    { id: 'cotinha', nome: 'Cotinha', fem: true, emi: 'radiocid', estilo: 'seria', voz: 0, sem: 51219, cabelo: '#8a8a8a', estiloCab: 12 },
+  ];
+  // (8.1.2) os repórteres de fora (dois por emissora)
+  const REP_FORA = [
+    ['AR', 0, 'Mariano Gambeta', 0, 'piadista', 3, '#2a1c12'], ['AR', 0, 'Celeste Ferreyra', 1, 'estatistico', 0, '#5a3420', 14], ['AR', 1, 'Rocío Vidriera', 1, 'fofoqueira', 0, '#c8902a', 31], ['AR', 1, 'Horacio Micrófono', 0, 'seria', 1, '#8a8a88'],
+    ['CO', 0, 'Yamid Cancha', 0, 'sensacionalista', 1, '#1c1c1f'], ['CO', 0, 'Luisa Tabla', 1, 'estatistico', 0, '#1c140f', 12], ['CO', 1, 'Paola Chisme', 1, 'fofoqueira', 0, '#3a2418', 37], ['CO', 1, 'Édgar Titular', 0, 'seria', 3, '#4a4a48'],
+    ['CL', 0, 'Cristián Palomita', 0, 'piadista', 4, '#3a2a1c'], ['CL', 0, 'Javiera Planilla', 1, 'estatistico', 0, '#6a4428', 12], ['CL', 1, 'Tita Copucha', 1, 'fofoqueira', 0, '#a83a24', 31], ['CL', 1, 'Sergio Al Tiro', 0, 'sensacionalista', 1, '#1c1c1f'],
+    ['BO', 0, 'Wálter Puna', 0, 'seria', 1, '#1c1c1f'], ['BO', 0, 'Nayra Pizarra', 1, 'estatistico', 0, '#1c140f', 14], ['BO', 1, 'Gladys Primicia', 1, 'sensacionalista', 0, '#1c140f', 37], ['BO', 1, 'Freddy Matraca', 0, 'piadista', 4, '#2a1c12'],
+    ['ES', 0, 'Paco Primera Plana', 0, 'sensacionalista', 1, '#1c1c1f'], ['ES', 0, 'Nuria Rondo', 1, 'estatistico', 0, '#3a2418', 12], ['ES', 1, 'Lola Portada', 1, 'fofoqueira', 0, '#7a2a1c', 31], ['ES', 1, 'Gonzalo Tertulia', 0, 'piadista', 3, '#5a4a3a'],
+    ['EN', 0, 'Archie Fulltime', 0, 'estatistico', 1, '#a8642a'], ['EN', 0, 'Poppy Deadline', 1, 'sensacionalista', 0, '#d8b060', 14], ['EN', 1, 'Nigel Teaspoon', 0, 'seria', 3, '#c9c9c4'], ['EN', 1, 'Imogen Tabloid', 1, 'fofoqueira', 0, '#8a3a1c', 37],
+    ['FR', 0, 'Bastien Tribune', 0, 'seria', 1, '#3a2a1c'], ['FR', 0, 'Manon Statistique', 1, 'estatistico', 0, '#5a3420', 12], ['FR', 1, 'Apolline Scoop', 1, 'fofoqueira', 0, '#c89a48', 31], ['FR', 1, 'Gérard Bon Mot', 0, 'piadista', 4, '#8a8a88'],
+    ['DE', 0, 'Jonas Abseits', 0, 'estatistico', 1, '#c8a050'], ['DE', 0, 'Lena Anstoß', 1, 'piadista', 0, '#d8b868', 14], ['DE', 1, 'Dr. Heinrich Ernst', 0, 'seria', 3, '#c9c9c4'], ['DE', 1, 'Svenja Schlagzeile', 1, 'sensacionalista', 0, '#7a4a28', 12],
+    ['IT', 0, 'Matteo Moviola', 0, 'estatistico', 1, '#1c1c1f'], ['IT', 0, 'Ginevra Fischio', 1, 'sensacionalista', 0, '#2a1c12', 14], ['IT', 1, 'Donatella Gossip', 1, 'fofoqueira', 0, '#c8902a', 31], ['IT', 1, 'Umberto Dopocena', 0, 'piadista', 4, '#6a6a68'],
+  ].map(([p, e, nome, f, estilo, voz, cabelo, estiloCab], i) => { const r = { id: p.toLowerCase() + '_r' + (i % 4), nome, fem: !!f, emi: EMI_FORA[p][e].id, estilo, voz, sem: 52001 + i * 37, cabelo, pais: p }; if (estiloCab) r.estiloCab = estiloCab; return r; });
+  const TODOS_REP = REPORTERES.concat(REP_FORA);
+  // o país da entrevista de agora (escolherReps): fora do Brasil, as de lá vêm primeiro nos painéis, microfones e figurantes
+  let PAIS = 'BR';
+  const emisAgora = () => (EMI_FORA[PAIS] ? EMI_FORA[PAIS].concat(EMISSORAS) : EMISSORAS);
+  const repsAgora = () => { const l = REP_FORA.filter((r) => r.pais === PAIS); return l.length ? l.concat(REPORTERES) : REPORTERES; };
+  const OLA_REP = { AR: '¡Hola! ', CO: '¡Hola! ', CL: '¡Hola! ', BO: '¡Hola! ', ES: '¡Hola! ', EN: 'Hello! ', FR: 'Bonjour ! ', DE: 'Hallo! ', IT: 'Ciao! ' };
+  const REP = (id) => TODOS_REP.find((r) => r.id === id) || REP_LOCAIS.find((r) => r.id === id) || REPORTERES[0];
 
   // ------------------------------------------------------------------ OS TEXTOS
   //   {0} o jogador · {1} o clube · {2} o adversário · {3} um número (posição, gols, jogos) · {4} a competição · {5} quem namora
@@ -1091,6 +1180,43 @@
   const FX_MAU = [[0.7, 'humilde', 3], [0, null, 0], [-0.6, 'humilde', -2], [-1.5, 'humilde', -4]]; // o assunto é um vacilo: a resposta pode consertar ou piorar
   const FX_NEU = [[0.4, 'humilde', 1], [0.3, 'tranquilo', 1], [-0.3, null, 0], [-0.8, 'humilde', -2]];
   const SIT57 = [
+    // (8.1.2, pedido do Herick) os repórteres BRASILEIROS que vão entrevistá-lo no exterior perguntam da vida longe de casa
+    S57('fora1', 'antes', X('Matando a saudade: o Brasil inteiro quer saber como está a vida aí fora. Já se adaptou?', 'All of Brazil wants to know how life is over there. Have you settled in?', 'Todo Brasil quiere saber cómo va la vida allá afuera. ¿Ya te adaptaste?', 'Tutto il Brasile vuole sapere come va la vita laggiù. Ti sei già ambientato?|Tutto il Brasile vuole sapere come va la vita laggiù. Ti sei già ambientata?', 'Tout le Brésil veut savoir comment se passe la vie là-bas. Tu t’es déjà adapté ?|Tout le Brésil veut savoir comment se passe la vie là-bas. Tu t’es déjà adaptée ?'), [
+      X('Com saudade de casa, mas aprendendo todo dia. Me receberam muito bem.', 'I miss home, but I learn something every day. They’ve welcomed me really well.', 'Extraño mi casa, pero aprendo todos los días. Me recibieron muy bien.', 'Mi manca casa, ma imparo ogni giorno. Mi hanno accolto benissimo.', 'La maison me manque, mais j’apprends chaque jour. On m’a très bien accueilli.|La maison me manque, mais j’apprends chaque jour. On m’a très bien accueillie.'),
+      X('Já tenho a minha rotina: treino, casa e um restaurante que me conhece pelo nome.', 'I have my routine now: training, home and a restaurant that knows me by name.', 'Ya tengo mi rutina: entrenamiento, casa y un restaurante que me conoce por el nombre.', 'Ho già la mia routine: allenamento, casa e un ristorante che mi conosce per nome.', 'J’ai déjà ma routine : entraînement, maison et un restaurant qui me connaît par mon prénom.'),
+      X('Quem tem que se adaptar é a defesa deles. Eu cheguei pronto.|Quem tem que se adaptar é a defesa deles. Eu cheguei pronta.', 'It’s their defence that has to adapt. I arrived ready.', 'La que tiene que adaptarse es la defensa de ellos. Yo llegué listo.|La que tiene que adaptarse es la defensa de ellos. Yo llegué lista.', 'È la loro difesa che deve ambientarsi. Io sono arrivato pronto.|È la loro difesa che deve ambientarsi. Io sono arrivata pronta.', 'C’est leur défense qui doit s’adapter. Moi, je suis arrivé prêt.|C’est leur défense qui doit s’adapter. Moi, je suis arrivée prête.'),
+      X('O frio incomoda, a comida é estranha e o povo fala rápido demais. Pergunta outra.', 'The cold is annoying, the food is weird and people talk too fast. Next question.', 'El frío molesta, la comida es rara y la gente habla demasiado rápido. Otra pregunta.', 'Il freddo dà fastidio, il cibo è strano e la gente parla troppo in fretta. Altra domanda.', 'Le froid m’agace, la cuisine est bizarre et les gens parlent trop vite. Question suivante.')], [
+      X('A torcida daqui vai gostar de ouvir isso. A de lá também.', 'The fans back home will like hearing that. The ones there too.', 'A la hinchada de aquí le va a gustar oír eso. A la de allá también.', 'Ai tifosi di casa farà piacere sentirlo. A quelli di laggiù pure.', 'Les supporters d’ici vont aimer entendre ça. Ceux de là-bas aussi.'),
+      X('Pelo nome! Então já é de casa.', 'By name! So you’re a local already.', '¡Por el nombre! Entonces ya eres de la casa.', 'Per nome! Allora sei già di casa.', 'Par ton prénom ! Tu es déjà chez toi, alors.'),
+      X('Essa frase vai abrir o jornal aqui no Brasil.', 'That line will open the news back in Brazil.', 'Esa frase va a abrir el noticiero en Brasil.', 'Questa frase aprirà il telegiornale in Brasile.', 'Cette phrase va ouvrir le journal au Brésil.'),
+      X('Anotado. Torço para que ninguém do clube esteja traduzindo.', 'Noted. I hope nobody at the club is translating.', 'Anotado. Espero que nadie del club esté traduciendo.', 'Annotato. Spero che nessuno del club stia traducendo.', 'C’est noté. J’espère que personne au club ne traduit.')], FX_NEU),
+    S57('fora2', 'antes', X('O que mais faz falta do Brasil quando o treino acaba?', 'What do you miss most about Brazil when training is over?', '¿Qué es lo que más extrañas de Brasil cuando termina el entrenamiento?', 'Cosa ti manca di più del Brasile quando finisce l’allenamento?', 'Qu’est-ce qui te manque le plus du Brésil quand l’entraînement est fini ?'), [
+      X('A minha gente. Eu ligo para casa toda noite, sem falhar.', 'My people. I call home every night, without fail.', 'Mi gente. Llamo a casa todas las noches, sin falta.', 'La mia gente. Chiamo casa ogni sera, senza saltarne una.', 'Les miens. J’appelle la maison tous les soirs, sans exception.'),
+      X('Arroz, feijão e o barulho da rua. O resto a gente ajeita.', 'Rice, beans and the noise of the street. The rest you sort out.', 'Arroz, frijoles y el ruido de la calle. Lo demás se arregla.', 'Riso, fagioli e il rumore della strada. Il resto si sistema.', 'Du riz, des haricots et le bruit de la rue. Le reste, ça s’arrange.'),
+      X('Nada. Eu saí para vencer, não para sentir saudade.', 'Nothing. I left to win, not to be homesick.', 'Nada. Me fui para ganar, no para extrañar.', 'Niente. Sono partito per vincere, non per avere nostalgia.|Niente. Sono partita per vincere, non per avere nostalgia.', 'Rien. Je suis parti pour gagner, pas pour avoir le mal du pays.|Rien. Je suis partie pour gagner, pas pour avoir le mal du pays.'),
+      X('De jornalista ligando é que eu não sinto falta nenhuma.', 'Reporters calling is the one thing I don’t miss at all.', 'Que me llamen los periodistas es lo que no extraño para nada.', 'Dei giornalisti che chiamano non sento proprio la mancanza.', 'Les journalistes qui appellent, ça, ça ne me manque pas du tout.')], [
+      X('Alguém em casa acabou de ficar com os olhos cheios.', 'Someone back home just got teary-eyed.', 'A alguien en casa se le acaban de llenar los ojos.', 'Qualcuno a casa ha appena gli occhi lucidi.', 'Quelqu’un à la maison vient d’avoir les larmes aux yeux.'),
+      X('Arroz e feijão: a seleção que nunca perde.', 'Rice and beans: the team that never loses.', 'Arroz y frijoles: la selección que nunca pierde.', 'Riso e fagioli: la nazionale che non perde mai.', 'Riz et haricots : l’équipe qui ne perd jamais.'),
+      X('Direto. Vou respeitar.', 'Straight to the point. I’ll respect that.', 'Directo. Lo voy a respetar.', 'Diretto. Lo rispetto.|Diretta. Lo rispetto.', 'Direct. Je respecte.|Directe. Je respecte.'),
+      X('Recado recebido. A redação também te ama.', 'Message received. The newsroom loves you too.', 'Mensaje recibido. La redacción también te quiere.', 'Messaggio ricevuto. Anche la redazione ti vuole bene.', 'Message reçu. La rédaction t’aime aussi.')], FX_NEU),
+    S57('fora3', 'depois', X('O futebol daqui é muito diferente do nosso? O que mudou no seu jogo?', 'Is the football here very different from ours? What has changed in your game?', '¿El fútbol de aquí es muy distinto al nuestro? ¿Qué cambió en tu juego?', 'Il calcio di qui è molto diverso dal nostro? Cos’è cambiato nel tuo gioco?', 'Le football d’ici est très différent du nôtre ? Qu’est-ce qui a changé dans ton jeu ?'), [
+      X('Muito. Eu ouço os mais velhos do elenco e tento aprender rápido.', 'Very. I listen to the older players and try to learn fast.', 'Mucho. Escucho a los mayores del plantel y trato de aprender rápido.', 'Molto. Ascolto i più esperti della rosa e cerco di imparare in fretta.', 'Très. J’écoute les anciens de l’effectif et j’essaie d’apprendre vite.'),
+      X('A bola chega mais rápido, então eu penso antes. É só isso.', 'The ball arrives faster, so I think earlier. That’s all.', 'La pelota llega más rápido, entonces pienso antes. Es solo eso.', 'La palla arriva più veloce, quindi penso prima. Tutto qui.', 'Le ballon arrive plus vite, alors je pense plus tôt. C’est tout.'),
+      X('Eles é que estão aprendendo comigo. Drible não se ensina aqui.', 'They’re the ones learning from me. Nobody teaches dribbling here.', 'Son ellos los que aprenden de mí. Aquí no se enseña la gambeta.', 'Sono loro che imparano da me. Qui il dribbling non lo insegna nessuno.', 'Ce sont eux qui apprennent de moi. Ici, personne n’enseigne le dribble.'),
+      X('É mais fácil do que eu pensava. Achei que ia ter marcação.', 'It’s easier than I thought. I expected some marking.', 'Es más fácil de lo que pensaba. Creí que iba a haber marca.', 'È più facile di quanto pensassi. Credevo che ci fosse una marcatura.', 'C’est plus facile que je ne pensais. Je croyais qu’il y aurait du marquage.')], [
+      X('Quem ouve cresce mais rápido.', 'Those who listen grow faster.', 'Quien escucha crece más rápido.', 'Chi ascolta cresce più in fretta.', 'Qui écoute progresse plus vite.'),
+      X('Parece simples quando você explica.', 'It sounds simple when you explain it.', 'Parece simple cuando lo explicas.', 'Sembra semplice quando lo spieghi tu.', 'Ça a l’air simple quand tu l’expliques.'),
+      X('Já vi que o orgulho veio na mala.', 'I see the pride came along in the suitcase.', 'Ya veo que el orgullo vino en la maleta.', 'Vedo che l’orgoglio era in valigia.', 'Je vois que la fierté était dans la valise.'),
+      X('Os zagueiros daqui vão adorar saber disso.', 'The defenders here will love to hear that.', 'A los defensores de aquí les va a encantar saberlo.', 'I difensori di qui saranno felici di saperlo.', 'Les défenseurs d’ici vont adorer l’apprendre.')], FX_NEU),
+    S57('fora4', 'depois', X('No Brasil já se fala em seleção. Pensa nisso daí, tão longe?', 'Back in Brazil people are already talking about the national team. Do you think about it from so far away?', 'En Brasil ya se habla de la selección. ¿Piensas en eso desde tan lejos?', 'In Brasile si parla già di nazionale. Ci pensi da così lontano?', 'Au Brésil, on parle déjà de la sélection. Tu y penses, de si loin ?'), [
+      X('Todo dia. Mas primeiro eu preciso merecer aqui.', 'Every day. But first I have to earn it here.', 'Todos los días. Pero primero tengo que merecerlo aquí.', 'Ogni giorno. Ma prima devo meritarmelo qui.', 'Tous les jours. Mais je dois d’abord le mériter ici.'),
+      X('Se chamarem, eu vou. Se não, eu treino mais.', 'If they call me, I’ll go. If not, I’ll train more.', 'Si me llaman, voy. Si no, entreno más.', 'Se mi chiamano, vado. Se no, mi alleno di più.', 'S’ils m’appellent, j’y vais. Sinon, je m’entraîne plus.'),
+      X('A seleção precisa de quem joga em alto nível. Eu jogo.', 'The national team needs top-level players. I am one.', 'La selección necesita a quien juega en alto nivel. Yo juego.', 'La nazionale ha bisogno di chi gioca ad alto livello. Io ci gioco.', 'La sélection a besoin de joueurs de haut niveau. J’en fais partie.'),
+      X('Se não me chamarem, o problema é de quem não vê jogo.', 'If they don’t call me, that’s a problem for whoever doesn’t watch games.', 'Si no me llaman, el problema es de quien no ve partidos.', 'Se non mi chiamano, il problema è di chi non guarda le partite.', 'S’ils ne m’appellent pas, c’est le problème de ceux qui ne regardent pas les matchs.')], [
+      X('Pé no chão até a oito mil quilômetros. Bonito.', 'Feet on the ground even thousands of miles away. Nice.', 'Los pies en la tierra hasta a miles de kilómetros. Lindo.', 'Piedi per terra anche a migliaia di chilometri. Bello.', 'Les pieds sur terre, même à des milliers de kilomètres. Beau.'),
+      X('Resposta de quem dorme tranquilo.', 'The answer of someone who sleeps well.', 'Respuesta de quien duerme tranquilo.', 'La risposta di chi dorme sereno.', 'La réponse de quelqu’un qui dort bien.'),
+      X('O recado chegou inteiro do lado de cá.', 'The message came through loud and clear on this side.', 'El mensaje llegó entero de este lado.', 'Il messaggio è arrivato intero da questa parte.', 'Le message est bien arrivé de ce côté-ci.'),
+      X('O técnico da seleção assiste a este canal, viu?', 'The national team coach watches this channel, you know?', 'El técnico de la selección ve este canal, ¿eh?', 'Il ct guarda questo canale, sai?', 'Le sélectionneur regarde cette chaîne, tu sais ?')], FX_NEU),
     S57('faltouJogo', 'antes', X('Você não apareceu no último jogo do {1}. O que aconteceu?', 'You didn’t show up for {1}’s last game. What happened?', 'No apareciste en el último partido de {1}. ¿Qué pasó?', 'Hai saltato l’ultima partita del {1}. Cos’è successo?', 'Tu as manqué le dernier match de {1}. Que s’est-il passé ?'), [
       X('Errei, e já pedi desculpa ao grupo. Não vai se repetir.', 'I messed up, and I’ve already apologized to the squad. It won’t happen again.', 'Me equivoqué, y ya le pedí disculpas al grupo. No se va a repetir.', 'Ho sbagliato e ho già chiesto scusa al gruppo. Non si ripeterà.', 'J’ai fait une erreur et j’ai déjà présenté mes excuses au groupe. Ça ne se reproduira pas.'),
       X('Foi um problema pessoal. Resolvi com o técnico, está tudo certo.', 'It was a personal matter. I sorted it out with the coach, all good.', 'Fue un tema personal. Lo hablé con el técnico, está todo bien.', 'Era una questione personale. Ho chiarito con il mister, tutto a posto.', 'C’était une affaire personnelle. J’ai réglé ça avec le coach, tout va bien.'),
@@ -1320,6 +1446,125 @@
       X('Explicação aceita por uns, não por todos.', 'An explanation some will accept, not all.', 'Una explicación que algunos aceptan y otros no.', 'Una spiegazione che alcuni accettano, altri no.', 'Une explication que certains acceptent, pas tous.'),
       X('Ligar para a emergência não precisa de diploma.', 'Calling an ambulance doesn’t need a degree.', 'Llamar a emergencias no requiere un título.', 'Chiamare un’ambulanza non richiede una laurea.', 'Appeler les secours, ça ne demande pas de diplôme.'),
       X('A agenda vale muito... a imagem, depois dessa, vale menos.', 'The schedule is worth a lot... your image, after that, a bit less.', 'La agenda vale mucho... la imagen, después de esto, vale menos.', 'L’agenda vale molto... l’immagine, dopo questa, vale meno.', 'L’agenda vaut cher... l’image, après ça, un peu moins.')], FX_MAU),
+    // ---------------- (8.1.2, pedido do Herick) SÓ DA SÉRIE B: o futebol pequeno (o emprego de antes, o ônibus, o gramado, a arquibancada em que se
+    //   ouve tudo, o primeiro gol, o G4) e os acontecimentos da cidadezinha (vidaB.js: ev_b*)
+    S57('bEmprego', 'antes', X('Até outro dia você trabalhava {3}. Hoje entra em campo pelo {1}. Já caiu a ficha?', 'Not long ago you were working {3}. Today you take the pitch for {1}. Has it sunk in?', 'Hasta hace poco trabajabas {3}. Hoy sales a la cancha con {1}. ¿Ya te cayó la ficha?', 'Fino a poco fa lavoravi {3}. Oggi scendi in campo con il {1}. Te ne rendi conto?', 'Il n’y a pas si longtemps, tu travaillais {3}. Aujourd’hui tu joues pour {1}. Tu réalises ?'), [
+      X('Eu devo muito a quem me deu aquele trabalho. Jogo por eles também.', 'I owe a lot to the people who gave me that job. I play for them too.', 'Le debo mucho a quien me dio ese trabajo. También juego por ellos.', 'Devo molto a chi mi ha dato quel lavoro. Gioco anche per loro.', 'Je dois beaucoup à ceux qui m’ont donné ce travail. Je joue aussi pour eux.'),
+      X('Acordo no mesmo horário. Só mudou o uniforme.', 'I wake up at the same time. Only the uniform changed.', 'Me despierto a la misma hora. Solo cambió el uniforme.', 'Mi sveglio alla stessa ora. È cambiata solo la divisa.', 'Je me lève à la même heure. Il n’y a que l’uniforme qui a changé.'),
+      X('Prefiro não lembrar. Aquilo não era vida.', 'I’d rather not remember. That was no life.', 'Prefiero no acordarme. Eso no era vida.', 'Preferisco non ricordare. Quella non era vita.', 'Je préfère ne pas y repenser. Ce n’était pas une vie.'),
+      X('Eles é que vão contar para os netos que trabalharam comigo.', 'They’re the ones who’ll tell their grandkids they worked with me.', 'Son ellos los que les van a contar a sus nietos que trabajaron conmigo.', 'Saranno loro a raccontare ai nipoti di aver lavorato con me.', 'C’est eux qui raconteront à leurs petits-enfants qu’ils ont travaillé avec moi.')], [
+      X('Quem não esquece de onde veio costuma ir longe.', 'People who don’t forget where they came from tend to go far.', 'Quien no olvida de dónde viene suele llegar lejos.', 'Chi non dimentica da dove viene di solito va lontano.', 'Ceux qui n’oublient pas d’où ils viennent vont souvent loin.'),
+      X('Pontualidade de quem já bateu ponto. Gostei.', 'The punctuality of someone who’s clocked in before. I like it.', 'La puntualidad de quien ya fichó. Me gustó.', 'La puntualità di chi ha già timbrato il cartellino. Mi piace.', 'La ponctualité de quelqu’un qui a déjà pointé. J’aime bien.'),
+      X('O pessoal de lá está ouvindo esta entrevista, viu?', 'The folks over there are listening to this interview, you know.', 'La gente de allá está escuchando esta entrevista, ¿eh?', 'Quelli di là stanno ascoltando questa intervista, eh.', 'Les gens de là-bas écoutent cette interview, tu sais.'),
+      X('Tá. Vou perguntar para eles se é assim mesmo.', 'Okay. I’ll ask them if that’s how it is.', 'Bueno. Les voy a preguntar si es así.', 'Va bene. Chiederò a loro se è proprio così.', 'D’accord. Je leur demanderai si c’est bien ça.')], [[0.7, 'humilde', 2], [0.2, null, 0], [-0.7, 'humilde', -2], [-0.8, 'humilde', -3]]),
+    S57('bViagem', 'antes', X('Viagem de ônibus até {8}, marmita no colo. É assim a vida na Série B?', 'A bus ride to {8}, lunchbox on your lap. Is that life in the Série B?', 'Viaje en autobús hasta {8}, con la vianda en las rodillas. ¿Así es la vida en la Serie B?', 'Viaggio in autobus fino a {8}, pranzo al sacco sulle ginocchia. È questa la vita in Série B?', 'Trajet en bus jusqu’à {8}, la gamelle sur les genoux. C’est ça, la vie en Série B ?'), [
+      X('É, e eu não reclamo. O motorista dirige mais do que eu corro.', 'It is, and I’m not complaining. The driver works harder than I run.', 'Así es, y no me quejo. El chofer maneja más de lo que yo corro.', 'Sì, e non mi lamento. L’autista guida più di quanto io corra.', 'Oui, et je ne me plains pas. Le chauffeur roule plus que je ne cours.'),
+      X('Dá para dormir, ouvir música e pensar no jogo. É tranquilo.', 'You can sleep, listen to music and think about the game. It’s fine.', 'Se puede dormir, escuchar música y pensar en el partido. Es tranquilo.', 'Si dorme, si ascolta musica e si pensa alla partita. È tranquillo.', 'On peut dormir, écouter de la musique et penser au match. C’est tranquille.'),
+      X('O banco quebrou a minha coluna. O clube podia pensar nisso.', 'The seat wrecked my back. The club could think about that.', 'El asiento me rompió la espalda. El club podría pensar en eso.', 'Il sedile mi ha spezzato la schiena. Il club potrebbe pensarci.', 'Le siège m’a cassé le dos. Le club pourrait y penser.'),
+      X('Eu fui feito para avião. Isto aqui é passagem rápida.|Eu fui feita para avião. Isto aqui é passagem rápida.', 'I was made for planes. This is just a quick stopover.', 'Yo nací para el avión. Esto es algo de paso.', 'Io sono fatto per l’aereo. Qui sono solo di passaggio.|Io sono fatta per l’aereo. Qui sono solo di passaggio.', 'Moi, je suis fait pour l’avion. Ici, je ne fais que passer.|Moi, je suis faite pour l’avion. Ici, je ne fais que passer.')], [
+      X('Um abraço para o motorista, então. Merecido.', 'A hug to the driver, then. Well deserved.', 'Un abrazo para el chofer, entonces. Merecido.', 'Un abbraccio all’autista, allora. Meritato.', 'Une pensée pour le chauffeur, alors. C’est mérité.'),
+      X('Cabeça boa até na estrada. Bom jogo.', 'A clear head even on the road. Have a good game.', 'Buena cabeza hasta en la ruta. Buen partido.', 'Testa a posto anche in viaggio. Buona partita.', 'La tête froide même sur la route. Bon match.'),
+      X('Recado para a diretoria, ao vivo.', 'A message for the board, live on air.', 'Mensaje para la directiva, en vivo.', 'Un messaggio per la dirigenza, in diretta.', 'Un message pour la direction, en direct.'),
+      X('O ônibus volta hoje à noite. Com você dentro, imagino.', 'The bus goes back tonight. With you in it, I imagine.', 'El autobús vuelve esta noche. Contigo adentro, me imagino.', 'L’autobus riparte stasera. Con te sopra, immagino.', 'Le bus repart ce soir. Avec toi dedans, j’imagine.')], [[0.5, 'humilde', 2], [0.2, 'tranquilo', 1], [-0.4, null, 0], [-0.9, 'humilde', -3]]),
+    S57('bGramado', 'antes', X('Choveu e o gramado aqui já não era grande coisa. Dá para jogar futebol nisso?', 'It rained, and the pitch wasn’t great to begin with. Can you play football on that?', 'Llovió y el césped ya no era gran cosa. ¿Se puede jugar al fútbol en eso?', 'Ha piovuto e il campo già non era un granché. Si può giocare a calcio così?', 'Il a plu et la pelouse n’était déjà pas terrible. On peut jouer au foot là-dessus ?'), [
+      X('Aprendi a jogar em campo pior. Os dois times pisam na mesma lama.', 'I learned to play on worse. Both teams step in the same mud.', 'Aprendí a jugar en canchas peores. Los dos equipos pisan el mismo barro.', 'Ho imparato a giocare su campi peggiori. Le due squadre calpestano lo stesso fango.', 'J’ai appris à jouer sur pire. Les deux équipes marchent dans la même boue.'),
+      X('Muda o jogo: bola longa, chute de fora, menos firula.', 'It changes the game: long balls, shots from range, fewer tricks.', 'Cambia el juego: pelota larga, tiros de afuera, menos lujos.', 'Cambia il gioco: palla lunga, tiri da fuori, meno fronzoli.', 'Ça change le jeu : longs ballons, frappes de loin, moins de fioritures.'),
+      X('Isso aí é um pasto. Alguém vai se machucar.', 'That’s a cow field. Someone’s going to get hurt.', 'Eso es un potrero. Alguien se va a lesionar.', 'Quello è un pascolo. Qualcuno si farà male.', 'C’est un champ. Quelqu’un va se blesser.'),
+      X('Para mim tanto faz. Eu jogo bem até em areia movediça.', 'It’s all the same to me. I’d play well in quicksand.', 'Me da igual. Yo juego bien hasta en arena movediza.', 'Per me è uguale. Gioco bene anche nelle sabbie mobili.', 'Ça m’est égal. Je joue bien même dans des sables mouvants.')], [
+      X('Resposta de quem tem barro na chuteira. Bom jogo.', 'The answer of someone with mud on their boots. Good game.', 'Respuesta de quien tiene barro en los botines. Buen partido.', 'La risposta di chi ha il fango sugli scarpini. Buona partita.', 'La réponse de quelqu’un qui a de la boue sur les crampons. Bon match.'),
+      X('Aula de tática grátis para o ouvinte.', 'A free tactics lesson for our listeners.', 'Clase de táctica gratis para el oyente.', 'Lezione di tattica gratis per gli ascoltatori.', 'Cours de tactique gratuit pour l’auditeur.'),
+      X('O zelador do estádio não vai gostar, mas está registrado.', 'The groundskeeper won’t like it, but it’s on record.', 'Al encargado del estadio no le va a gustar, pero queda registrado.', 'Al custode dello stadio non piacerà, ma è agli atti.', 'Le gardien du stade ne va pas aimer, mais c’est noté.'),
+      X('Areia movediça a gente não tem. Mas a lama está caprichada.', 'We don’t have quicksand. But the mud is first class.', 'Arena movediza no tenemos. Pero el barro es de primera.', 'Sabbie mobili non ne abbiamo. Ma il fango è di prima qualità.', 'On n’a pas de sables mouvants. Mais la boue est de première qualité.')], [[0.5, 'humilde', 1.5], [0.2, 'disciplinado', 1], [-0.4, 'tranquilo', -1.5], [-0.5, 'confiante', 1.5]]),
+    S57('bTorcida', 'antes', X('Neste estádio dá para ouvir cada grito da arquibancada. Isso ajuda ou atrapalha?', 'In this stadium you can hear every shout from the stands. Does that help or hurt?', 'En este estadio se oye cada grito de la tribuna. ¿Eso ayuda o molesta?', 'In questo stadio si sente ogni urlo dagli spalti. Aiuta o disturba?', 'Dans ce stade, on entend chaque cri des tribunes. Ça aide ou ça gêne ?'), [
+      X('Ajuda. Eu conheço metade dessas vozes pelo nome.', 'It helps. I know half of those voices by name.', 'Ayuda. Conozco la mitad de esas voces por el nombre.', 'Aiuta. Conosco metà di quelle voci per nome.', 'Ça aide. Je connais la moitié de ces voix par leur prénom.'),
+      X('Depois que a bola rola, vira barulho de fundo.', 'Once the ball’s rolling, it becomes background noise.', 'Cuando rueda la pelota, es ruido de fondo.', 'Quando la palla rotola, diventa un rumore di fondo.', 'Une fois le ballon lancé, ça devient un bruit de fond.'),
+      X('Atrapalha. Tem gente que paga ingresso só para xingar.', 'It hurts. Some people buy a ticket just to swear at us.', 'Molesta. Hay gente que paga la entrada solo para insultar.', 'Disturba. C’è chi paga il biglietto solo per insultare.', 'Ça gêne. Certains paient leur billet juste pour insulter.'),
+      X('Grita quem quiser. No fim, todos gritam o meu nome.', 'Let them shout. In the end, they all shout my name.', 'Que grite quien quiera. Al final, todos gritan mi nombre.', 'Gridi chi vuole. Alla fine, gridano tutti il mio nome.', 'Crie qui veut. À la fin, ils crient tous mon nom.')], [
+      X('E eles conhecem você. Isso só existe aqui.', 'And they know you. That only exists here.', 'Y ellos te conocen. Eso solo existe aquí.', 'E loro conoscono te. Questo esiste solo qui.', 'Et eux te connaissent. Ça n’existe qu’ici.'),
+      X('Concentração de profissional. Bom jogo.', 'A pro’s focus. Have a good game.', 'Concentración de profesional. Buen partido.', 'Concentrazione da professionista. Buona partita.', 'Une concentration de pro. Bon match.'),
+      X('Eles vão responder daqui a pouco, da arquibancada mesmo.', 'They’ll answer shortly, right from the stands.', 'Te van a responder en un rato, desde la misma tribuna.', 'Ti risponderanno tra poco, direttamente dagli spalti.', 'Ils te répondront bientôt, directement depuis les tribunes.'),
+      X('Vou ficar aqui embaixo ouvindo para conferir.', 'I’ll stay down here and listen, just to check.', 'Me quedo aquí abajo escuchando para comprobarlo.', 'Resto qua sotto ad ascoltare, per controllare.', 'Je reste ici en bas à écouter, pour vérifier.')], [[0.6, 'humilde', 1.5], [0.1, 'tranquilo', 1], [-0.7, 'tranquilo', -2], [-0.6, 'humilde', -2]]),
+    S57('bGol1', 'depois', X('O seu primeiro gol como profissional! Para quem vai essa bola?', 'Your first goal as a professional! Who does this one go to?', '¡Tu primer gol como profesional! ¿Para quién va esta pelota?', 'Il tuo primo gol da professionista! A chi lo dedichi?', 'Ton premier but en professionnel ! À qui tu le dédies ?'), [
+      X('Para a minha cidade, que me viu jogar em campo de terra.', 'To my town, that watched me play on dirt pitches.', 'Para mi pueblo, que me vio jugar en cancha de tierra.', 'Al mio paese, che mi ha visto giocare sulla terra battuta.', 'À ma ville, qui m’a vu jouer sur des terrains en terre.|À ma ville, qui m’a vue jouer sur des terrains en terre.'),
+      X('Para o grupo. A jogada foi de todo mundo, eu só terminei.', 'To the squad. Everyone built the move, I just finished it.', 'Para el grupo. La jugada fue de todos, yo solo la terminé.', 'Al gruppo. L’azione è stata di tutti, io l’ho solo conclusa.', 'Au groupe. L’action était collective, je l’ai juste terminée.'),
+      X('Para quem disse que eu não ia passar da várzea.', 'To those who said I’d never make it past amateur football.', 'Para los que dijeron que no iba a pasar del barrio.', 'A chi diceva che non sarei andato oltre i campetti.|A chi diceva che non sarei andata oltre i campetti.', 'À ceux qui disaient que je ne dépasserais pas le foot de quartier.'),
+      X('Para mim. Guardem a data, porque vai ter museu.', 'To me. Save the date, there’ll be a museum.', 'Para mí. Guarden la fecha, porque va a haber museo.', 'A me. Segnatevi la data, perché ci sarà un museo.', 'À moi. Notez la date, il y aura un musée.')], [
+      X('A cidade inteira ouviu isso agora. Tem gente chorando no portão.', 'The whole town just heard that. There are people crying at their gates.', 'Todo el pueblo acaba de escucharlo. Hay gente llorando en la puerta.', 'L’ha appena sentito tutto il paese. C’è gente che piange al cancello.', 'Toute la ville vient de l’entendre. Il y a des gens qui pleurent à leur portail.'),
+      X('Gol dividido vale igual. Parabéns.', 'A shared goal counts the same. Congratulations.', 'Un gol compartido vale igual. Felicidades.', 'Un gol condiviso vale uguale. Complimenti.', 'Un but partagé compte autant. Bravo.'),
+      X('Eles sabem quem são. E agora o ouvinte também quer saber.', 'They know who they are. And now the listeners want to know too.', 'Ellos saben quiénes son. Y ahora el oyente también quiere saberlo.', 'Loro sanno chi sono. E ora vuole saperlo anche chi ascolta.', 'Ils se reconnaîtront. Et maintenant l’auditeur veut savoir aussi.'),
+      X('O museu fica para depois. Primeiro me dá a bola para eu fotografar.', 'The museum can wait. First let me photograph the ball.', 'El museo queda para después. Primero dame la pelota para la foto.', 'Il museo può aspettare. Prima fammi fotografare il pallone.', 'Le musée attendra. D’abord, laisse-moi photographier le ballon.')], [[1.0, 'humilde', 2], [0.5, 'humilde', 1.5], [-0.2, 'confiante', 1.5], [-0.5, 'humilde', -2.5]]),
+    S57('bAcesso', 'depois', X('O {1} está entre os quatro primeiros. Já dá para sonhar com a Série A?', '{1} are in the top four. Can you start dreaming of the Série A?', '{1} está entre los cuatro primeros. ¿Ya se puede soñar con la Serie A?', 'Il {1} è tra le prime quattro. Si può già sognare la Série A?', '{1} est dans le top 4. On peut déjà rêver de la Série A ?'), [
+      X('Sonhar pode. Mas acesso se ganha é no campo ruim, na terça à noite.', 'Dreaming’s allowed. But promotion is won on bad pitches, on a Tuesday night.', 'Soñar se puede. Pero el ascenso se gana en cancha mala, un martes a la noche.', 'Sognare si può. Ma la promozione si vince sui campi brutti, il martedì sera.', 'On peut rêver. Mais la montée se gagne sur de mauvais terrains, un mardi soir.'),
+      X('Falta muito. A gente olha para o próximo jogo e só.', 'There’s a long way to go. We only look at the next game.', 'Falta mucho. Miramos el próximo partido y nada más.', 'Manca tanto. Guardiamo alla prossima partita e basta.', 'Il reste beaucoup. On regarde le prochain match, c’est tout.'),
+      X('Dá, se pararem de roubar a gente na arbitragem.', 'Yes, if the refs stop robbing us.', 'Sí, si los árbitros dejan de robarnos.', 'Sì, se gli arbitri smettono di derubarci.', 'Oui, si les arbitres arrêtent de nous voler.'),
+      X('Eu já estou na Série A. O resto do time é que precisa subir.', 'I’m already Série A level. It’s the rest of the team that has to go up.', 'Yo ya estoy en la Serie A. El que tiene que subir es el resto del equipo.', 'Io sono già in Série A. È il resto della squadra che deve salire.', 'Moi, je suis déjà en Série A. C’est le reste de l’équipe qui doit monter.')], [
+      X('Terça à noite, frio e gramado ruim: anotado.', 'Tuesday night and a bad pitch: noted.', 'Martes a la noche y cancha mala: anotado.', 'Martedì sera e campo brutto: segnato.', 'Mardi soir et mauvais terrain : c’est noté.'),
+      X('Jogo a jogo. O ouvinte já está fazendo conta, mas tudo bem.', 'Game by game. The listeners are already doing the math, but fine.', 'Partido a partido. El oyente ya está haciendo cuentas, pero bueno.', 'Partita dopo partita. Chi ascolta sta già facendo i conti, ma va bene.', 'Match après match. L’auditeur fait déjà les calculs, mais bon.'),
+      X('Acusação séria. O juiz de hoje ainda está no vestiário, hein.', 'A serious accusation. Today’s ref is still in the dressing room, mind you.', 'Acusación seria. El árbitro de hoy todavía está en el vestuario, ¿eh?', 'Accusa seria. L’arbitro di oggi è ancora nello spogliatoio, eh.', 'Accusation sérieuse. L’arbitre du jour est encore au vestiaire, hein.'),
+      X('O resto do time está saindo agora por aquela porta. Boa sorte.', 'The rest of the team is coming out of that door right now. Good luck.', 'El resto del equipo está saliendo ahora por esa puerta. Suerte.', 'Il resto della squadra sta uscendo adesso da quella porta. Buona fortuna.', 'Le reste de l’équipe sort justement par cette porte. Bonne chance.')], [[0.5, 'disciplinado', 1.5], [0.2, 'tranquilo', 1], [-0.7, 'tranquilo', -2], [-1.2, 'humilde', -3]]),
+    S57('bLocal', 'depois', X('Terminou o jogo, o público já está no portão esperando ônibus. O que você diz para quem veio hoje?', 'The game’s over and the crowd is at the gate waiting for the bus. What do you say to those who came today?', 'Terminó el partido y la gente está en la puerta esperando el autobús. ¿Qué le dices a los que vinieron hoy?', 'La partita è finita e il pubblico è al cancello ad aspettare l’autobus. Cosa dici a chi è venuto oggi?', 'Le match est fini, le public attend le bus au portail. Que dis-tu à ceux qui sont venus aujourd’hui ?'), [
+      X('Obrigado de verdade. Eu sei quanto pesa um ingresso no fim do mês.|Obrigada de verdade. Eu sei quanto pesa um ingresso no fim do mês.', 'Truly, thank you. I know what a ticket costs at the end of the month.', 'Gracias de verdad. Sé lo que pesa una entrada a fin de mes.', 'Grazie davvero. So quanto pesa un biglietto a fine mese.', 'Merci, vraiment. Je sais ce que pèse un billet en fin de mois.'),
+      X('Que voltem no próximo. A gente joga melhor com eles.', 'Come back for the next one. We play better with them.', 'Que vuelvan al próximo. Jugamos mejor con ellos.', 'Che tornino alla prossima. Con loro giochiamo meglio.', 'Qu’ils reviennent au prochain. On joue mieux avec eux.'),
+      X('Que na próxima cheguem antes do segundo tempo.', 'Next time, try arriving before the second half.', 'Que la próxima lleguen antes del segundo tiempo.', 'Che la prossima volta arrivino prima del secondo tempo.', 'Que la prochaine fois ils arrivent avant la deuxième mi-temps.'),
+      X('De nada. Um dia vai ser caro me ver jogar.', 'You’re welcome. One day it’ll be expensive to watch me play.', 'De nada. Un día será caro verme jugar.', 'Prego. Un giorno costerà caro vedermi giocare.', 'De rien. Un jour, ça coûtera cher de me voir jouer.')], [
+      X('Tem uma senhora aplaudindo você ali no ponto.', 'There’s a lady clapping for you over at the bus stop.', 'Hay una señora aplaudiéndote allá en la parada.', 'C’è una signora che ti applaude laggiù alla fermata.', 'Il y a une dame qui t’applaudit là-bas à l’arrêt.'),
+      X('Recado dado. O portão abre uma hora antes.', 'Message delivered. Gates open an hour before.', 'Mensaje dado. La puerta abre una hora antes.', 'Messaggio arrivato. I cancelli aprono un’ora prima.', 'Message passé. Le portail ouvre une heure avant.'),
+      X('O ônibus deles atrasou, viu? Igual ao de todo mundo.', 'Their bus was late, you know. Like everyone’s.', 'El autobús se les atrasó, ¿eh? Como a todos.', 'Il loro autobus era in ritardo, eh. Come quello di tutti.', 'Leur bus était en retard, tu sais. Comme celui de tout le monde.'),
+      X('Por enquanto custa vinte e ganha uma pipoca.', 'For now it’s twenty, popcorn included.', 'Por ahora cuesta veinte e incluye palomitas.', 'Per ora costa venti, popcorn compresi.', 'Pour l’instant c’est vingt, pop-corn compris.')], [[0.7, 'humilde', 2], [0.4, null, 0], [-0.7, 'tranquilo', -1.5], [-0.6, 'humilde', -2]]),
+    S57('ev_bRifa', 'pessoal', X('A rifa da igrejinha vendeu tudo por causa da sua camisa. Você imaginava?', 'The little church’s raffle sold out because of your shirt. Did you expect that?', 'La rifa de la iglesita se vendió toda por tu camiseta. ¿Te lo imaginabas?', 'La lotteria della chiesetta ha venduto tutto grazie alla tua maglia. Te lo aspettavi?', 'La tombola de la petite église a tout vendu grâce à ton maillot. Tu t’y attendais ?'), [
+      X('Quem fez foi a dona Zefinha. Eu só dei um pano com número.', 'Dona Zefinha did it all. I just gave a cloth with a number.', 'Lo hizo doña Zefinha. Yo solo di una tela con un número.', 'Ha fatto tutto dona Zefinha. Io ho dato solo un pezzo di stoffa con un numero.', 'C’est dona Zefinha qui a tout fait. Moi, j’ai juste donné un tissu avec un numéro.'),
+      X('Fico feliz. Tomara que não chova até o telhado ficar pronto.', 'I’m glad. Hopefully it won’t rain until the roof is done.', 'Me alegro. Ojalá no llueva hasta que esté listo el techo.', 'Sono contento. Speriamo non piova finché il tetto non è pronto.|Sono contenta. Speriamo non piova finché il tetto non è pronto.', 'Tant mieux. Espérons qu’il ne pleuve pas avant que le toit soit prêt.'),
+      X('A prefeitura é que devia consertar, não eu.', 'The city hall should fix it, not me.', 'Quien debería arreglarlo es la alcaldía, no yo.', 'Dovrebbe ripararlo il comune, non io.', 'C’est la mairie qui devrait le réparer, pas moi.'),
+      X('Claro que eu imaginava. É a minha camisa.', 'Of course I did. It’s my shirt.', 'Claro que sí. Es mi camiseta.', 'Certo che sì. È la mia maglia.', 'Bien sûr. C’est mon maillot.')], [
+      X('Ela vai recortar essa frase do jornal, pode apostar.', 'She’ll cut that line out of the paper, you can bet.', 'Ella va a recortar esa frase del periódico, seguro.', 'Lei ritaglierà questa frase dal giornale, scommetto.', 'Elle va découper cette phrase dans le journal, c’est sûr.'),
+      X('A previsão é de sol. Dessa vez deu certo.', 'The forecast says sun. It worked out this time.', 'El pronóstico es de sol. Esta vez salió bien.', 'Le previsioni danno sole. Stavolta è andata bene.', 'La météo annonce du soleil. Cette fois, ça a marché.'),
+      X('O prefeito torce para o {1}. Vai ouvir essa.', 'The mayor supports {1}. He’ll hear about this.', 'El alcalde es hincha de {1}. Va a escuchar esto.', 'Il sindaco tifa {1}. Lo sentirà.', 'Le maire supporte {1}. Il va entendre ça.'),
+      X('A camisa agradece. A modéstia, nem tanto.', 'The shirt says thanks. Modesty, not so much.', 'La camiseta agradece. La modestia, no tanto.', 'La maglia ringrazia. La modestia, un po’ meno.', 'Le maillot remercie. La modestie, un peu moins.')], FX_BOM),
+    S57('ev_bPelada', 'pessoal', X('Circula um vídeo de alguém muito parecido com você jogando pelada no campinho. Era você?', 'There’s a video of someone who looks a lot like you in a kickabout at the little pitch. Was it you?', 'Circula un video de alguien muy parecido a ti jugando en la canchita. ¿Eras tú?', 'Gira un video di qualcuno che ti somiglia molto in una partitella al campetto. Eri tu?', 'Une vidéo circule : quelqu’un qui te ressemble beaucoup joue sur le petit terrain. C’était toi ?'), [
+      X('Era. Errei com o clube e já me desculpei com o técnico.', 'It was. I let the club down and I’ve apologized to the coach.', 'Era yo. Le fallé al club y ya me disculpé con el técnico.', 'Sì, ero io. Ho sbagliato con il club e mi sono già scusato con il mister.|Sì, ero io. Ho sbagliato con il club e mi sono già scusata con il mister.', 'C’était moi. J’ai eu tort envers le club et je me suis déjà excusé auprès du coach.|C’était moi. J’ai eu tort envers le club et je me suis déjà excusée auprès du coach.'),
+      X('Era o meu primo. A família toda tem esse passe.|Era a minha prima. A família toda tem esse passe.', 'That was my cousin. The whole family has that pass.', 'Era mi primo. Toda la familia tiene ese pase.|Era mi prima. Toda la familia tiene ese pase.', 'Era mio cugino. Tutta la famiglia ha quel passaggio.|Era mia cugina. Tutta la famiglia ha quel passaggio.', 'C’était mon cousin. Toute la famille fait cette passe.|C’était ma cousine. Toute la famille fait cette passe.'),
+      X('Quem filma os outros escondido devia arrumar o que fazer.', 'People who secretly film others should find something to do.', 'Quien filma a escondidas debería buscarse algo que hacer.', 'Chi filma gli altri di nascosto dovrebbe trovarsi qualcosa da fare.', 'Ceux qui filment en cachette devraient se trouver une occupation.'),
+      X('Era, e fui o melhor em campo. O clube devia agradecer.|Era, e fui a melhor em campo. O clube devia agradecer.', 'It was, and I was the best out there. The club should thank me.', 'Era yo, y fui lo mejor de la cancha. El club debería agradecer.', 'Ero io, e sono stato il migliore in campo. Il club dovrebbe ringraziare.|Ero io, e sono stata la migliore in campo. Il club dovrebbe ringraziare.', 'C’était moi, et j’étais au-dessus du lot. Le club devrait me remercier.')], [
+      X('Assumir é meio caminho. A outra metade é não repetir.', 'Owning up is half the way. The other half is not doing it again.', 'Asumirlo es la mitad del camino. La otra mitad es no repetirlo.', 'Ammetterlo è metà strada. L’altra metà è non ripeterlo.', 'L’admettre, c’est la moitié du chemin. L’autre moitié, c’est de ne pas recommencer.'),
+      X('Com a sua chuteira e o seu corte de cabelo. Família unida.', 'With your boots and your haircut. A close family.', 'Con tus botines y tu corte de pelo. Familia unida.', 'Con i tuoi scarpini e il tuo taglio di capelli. Famiglia unita.', 'Avec tes crampons et ta coupe de cheveux. Une famille soudée.'),
+      X('Isso foi um sim, então.', 'So that was a yes.', 'Entonces eso fue un sí.', 'Quindi era un sì.', 'Donc c’était un oui.'),
+      X('O departamento médico do clube acabou de desligar o rádio.', 'The club’s medical staff just switched off the radio.', 'El cuerpo médico del club acaba de apagar la radio.', 'Lo staff medico del club ha appena spento la radio.', 'Le staff médical du club vient d’éteindre la radio.')], [[0.4, 'disciplinado', 1.5], [0, null, 0], [-0.6, 'tranquilo', -2], [-1.0, 'disciplinado', -3]]),
+    S57('ev_bSalario', 'pessoal', X('Dizem que você cobrou do presidente o salário atrasado dos meninos da base. Procede?', 'Word is you pressed the president about the youth players’ late pay. Is it true?', 'Dicen que le reclamaste al presidente los sueldos atrasados de los juveniles. ¿Es cierto?', 'Si dice che hai chiesto conto al presidente degli stipendi arretrati dei ragazzi. È vero?', 'On dit que tu as réclamé au président les salaires en retard des jeunes. C’est vrai ?'), [
+      X('Falei, sim, com respeito. Eles têm aluguel para pagar.', 'I did, respectfully. They have rent to pay.', 'Sí, hablé, con respeto. Ellos tienen un alquiler que pagar.', 'Sì, ne ho parlato, con rispetto. Hanno un affitto da pagare.', 'Oui, j’en ai parlé, avec respect. Ils ont un loyer à payer.'),
+      X('Foi uma conversa interna. O que importa é que resolva.', 'It was an internal talk. What matters is that it gets solved.', 'Fue una charla interna. Lo importante es que se resuelva.', 'È stata una conversazione interna. L’importante è che si risolva.', 'C’était une discussion interne. L’important, c’est que ça se règle.'),
+      X('Procede. E se não pagar, eu falo de novo, com microfone.', 'It is. And if he doesn’t pay, I’ll say it again, on a microphone.', 'Es cierto. Y si no paga, lo digo otra vez, con micrófono.', 'È vero. E se non paga, lo ripeto, al microfono.', 'C’est vrai. Et s’il ne paie pas, je le redirai, au micro.'),
+      X('Alguém tinha que mandar naquele clube.', 'Somebody had to run that club.', 'Alguien tenía que mandar en ese club.', 'Qualcuno doveva pur comandare in quel club.', 'Il fallait bien que quelqu’un dirige ce club.')], [
+      X('Os meninos estão ouvindo isso no alojamento agora.', 'The kids are listening to this in their dorm right now.', 'Los chicos están escuchando esto ahora en la pensión.', 'I ragazzi lo stanno ascoltando adesso nel convitto.', 'Les jeunes écoutent ça en ce moment au centre.'),
+      X('Que resolva logo. A gente vai acompanhar.', 'Hopefully soon. We’ll follow up.', 'Que se resuelva pronto. Vamos a seguirlo.', 'Che si risolva presto. Seguiremo la vicenda.', 'Espérons que ce soit rapide. On suivra ça.'),
+      X('Presidente, o recado foi dado. A linha está aberta.', 'President, message delivered. Our line is open.', 'Presidente, el mensaje está dado. La línea está abierta.', 'Presidente, il messaggio è arrivato. La linea è aperta.', 'Président, le message est passé. La ligne est ouverte.'),
+      X('O presidente deve ter engasgado com o café.', 'The president must have choked on his coffee.', 'El presidente se debe haber atragantado con el café.', 'Al presidente sarà andato di traverso il caffè.', 'Le président a dû s’étouffer avec son café.')], [[0.9, 'humilde', 2], [0.3, 'tranquilo', 1], [0.5, 'confiante', 2], [-0.8, 'humilde', -3]]),
+    S57('ev_bColchao', 'pessoal', X('A sua foto está na traseira do ônibus da cidade, com um travesseiro. Já se acostumou?', 'Your photo is on the back of the town bus, with a pillow. Used to it yet?', 'Tu foto está en la parte trasera del autobús, con una almohada. ¿Ya te acostumbraste?', 'La tua foto è sul retro dell’autobus del paese, con un cuscino. Ti sei abituato?|La tua foto è sul retro dell’autobus del paese, con un cuscino. Ti sei abituata?', 'Ta photo est à l’arrière du bus de la ville, avec un oreiller. Tu t’y es habitué ?|Ta photo est à l’arrière du bus de la ville, avec un oreiller. Tu t’y es habituée ?'), [
+      X('O seu Osvaldo apoia o esporte daqui. Fiz com gosto.', 'Mr. Osvaldo supports local sports. I was glad to do it.', 'Don Osvaldo apoya el deporte de aquí. Lo hice con gusto.', 'Il signor Osvaldo sostiene lo sport locale. L’ho fatto volentieri.', 'Monsieur Osvaldo soutient le sport local. Je l’ai fait avec plaisir.'),
+      X('Ainda não. Ontem eu parei no sinal atrás de mim.', 'Not yet. Yesterday I stopped at a light behind myself.', 'Todavía no. Ayer me paré en el semáforo detrás de mí.', 'Non ancora. Ieri mi sono fermato al semaforo dietro a me stesso.|Non ancora. Ieri mi sono fermata al semaforo dietro a me stessa.', 'Pas encore. Hier, je me suis retrouvé derrière moi au feu rouge.|Pas encore. Hier, je me suis retrouvée derrière moi au feu rouge.'),
+      X('Escolheram a pior foto. Eu ia reclamar, mas cansei.', 'They picked the worst photo. I was going to complain, but I gave up.', 'Eligieron la peor foto. Iba a quejarme, pero me cansé.', 'Hanno scelto la foto peggiore. Volevo protestare, ma ho lasciato perdere.', 'Ils ont choisi la pire photo. J’allais râler, mais j’ai laissé tomber.'),
+      X('O ônibus é que ficou bonito. Deviam cobrar mais caro a passagem.', 'It’s the bus that looks better. They should raise the fare.', 'El que quedó lindo fue el autobús. Deberían cobrar más caro el boleto.', 'È l’autobus che ci ha guadagnato. Dovrebbero aumentare il biglietto.', 'C’est le bus qui y a gagné. Ils devraient augmenter le ticket.')], [
+      X('Propaganda dentro da propaganda. Seu Osvaldo sorriu.', 'An ad within the ad. Mr. Osvaldo is smiling.', 'Publicidad dentro de la publicidad. Don Osvaldo sonrió.', 'Pubblicità nella pubblicità. Il signor Osvaldo sorride.', 'De la pub dans la pub. Monsieur Osvaldo sourit.'),
+      X('Essa imagem não vai sair da minha cabeça.', 'I won’t get that image out of my head.', 'Esa imagen no se me va a ir de la cabeza.', 'Questa immagine non mi uscirà più dalla testa.', 'Cette image ne me sortira plus de la tête.'),
+      X('O fotógrafo é meu cunhado. Eu aviso.', 'The photographer’s my brother-in-law. I’ll let him know.', 'El fotógrafo es mi cuñado. Yo le aviso.', 'Il fotografo è mio cognato. Glielo riferisco.', 'Le photographe est mon beau-frère. Je lui dirai.'),
+      X('Os passageiros não concordam com essa parte.', 'The passengers disagree with that part.', 'Los pasajeros no están de acuerdo con esa parte.', 'I passeggeri non sono d’accordo su questo.', 'Les passagers ne sont pas d’accord sur ce point.')], [[0.6, 'humilde', 1.5], [0.6, 'tranquilo', 1.5], [-0.3, null, 0], [-0.6, 'humilde', -2.5]]),
+    S57('ev_bCobranca', 'pessoal', X('Um torcedor cobrou você na rua depois da derrota e saiu com um ingresso. O que ele te ensinou?', 'A fan confronted you after the loss and left with a ticket. What did he teach you?', 'Un hincha te reclamó en la calle tras la derrota y se fue con una entrada. ¿Qué te enseñó?', 'Un tifoso ti ha contestato per strada dopo la sconfitta ed è andato via con un biglietto. Cosa ti ha insegnato?', 'Un supporter t’a interpellé après la défaite et est reparti avec un billet. Que t’a-t-il appris ?'), [
+      X('Que cinco horas de ônibus merecem noventa minutos de entrega.', 'That five hours on a bus deserve ninety minutes of effort.', 'Que cinco horas de autobús merecen noventa minutos de entrega.', 'Che cinque ore di autobus meritano novanta minuti di impegno.', 'Que cinq heures de bus méritent quatre-vingt-dix minutes d’efforts.'),
+      X('Que torcedor bravo ainda é torcedor. Pior é o silêncio.', 'That an angry fan is still a fan. Silence is worse.', 'Que un hincha enojado sigue siendo hincha. Peor es el silencio.', 'Che un tifoso arrabbiato è pur sempre un tifoso. Peggio è il silenzio.', 'Qu’un supporter en colère reste un supporter. Le silence, c’est pire.'),
+      X('Que não dá nem para comprar pão sem ouvir desaforo.', 'That you can’t even buy bread without getting an earful.', 'Que no se puede ni comprar pan sin que te insulten.', 'Che non si può nemmeno comprare il pane senza sentirsele dire.', 'Qu’on ne peut même pas acheter du pain sans se faire engueuler.'),
+      X('Nada. Mas ele ganhou um ingresso para me ver melhorar o time.', 'Nothing. But he got a ticket to watch me fix this team.', 'Nada. Pero ganó una entrada para verme mejorar al equipo.', 'Niente. Ma ha vinto un biglietto per vedermi migliorare la squadra.', 'Rien. Mais il a gagné un billet pour me voir relever l’équipe.')], [
+      X('Essa frase devia estar pintada no vestiário.', 'That line should be painted in the dressing room.', 'Esa frase debería estar pintada en el vestuario.', 'Questa frase andrebbe scritta nello spogliatoio.', 'Cette phrase devrait être peinte dans le vestiaire.'),
+      X('Boa leitura. O estádio vazio é que assusta.', 'Good point. It’s an empty stadium that’s scary.', 'Buena lectura. Lo que asusta es el estadio vacío.', 'Giusto. È lo stadio vuoto che fa paura.', 'Bien vu. C’est le stade vide qui fait peur.'),
+      X('Cidade pequena é assim: o torcedor também está na fila do pão.', 'That’s a small town: the fan is in the bread line too.', 'Así es un pueblo chico: el hincha también está en la fila del pan.', 'Il paese piccolo è così: anche il tifoso è in fila per il pane.', 'C’est ça, une petite ville : le supporter fait aussi la queue à la boulangerie.'),
+      X('Ele prometeu gritar com você do mesmo jeito.', 'He promised he’d yell at you anyway.', 'Él prometió gritarte igual.', 'Ha promesso di urlarti dietro lo stesso.', 'Il a promis de te crier dessus quand même.')], FX_BOM),
+    S57('ev_bCobrancaMal', 'pessoal', X('Um torcedor gravou você mandando ele calçar a chuteira. Quer explicar?', 'A fan recorded you telling him to put the boots on himself. Care to explain?', 'Un hincha te grabó diciéndole que se pusiera los botines. ¿Quieres explicarlo?', 'Un tifoso ti ha registrato mentre gli dicevi di mettersi gli scarpini. Vuoi spiegare?', 'Un supporter t’a enregistré en train de lui dire de mettre les crampons. Tu veux t’expliquer ?'), [
+      X('Perdi a cabeça e ele não merecia. Quero pedir desculpa a ele.', 'I lost my temper and he didn’t deserve it. I want to apologize to him.', 'Perdí la cabeza y él no lo merecía. Quiero pedirle disculpas.', 'Ho perso la testa e non se lo meritava. Voglio chiedergli scusa.', 'J’ai perdu mon calme et il ne le méritait pas. Je veux lui présenter mes excuses.'),
+      X('Foi no calor da derrota. Não me orgulho.', 'It was in the heat of the loss. I’m not proud of it.', 'Fue en el calor de la derrota. No me enorgullece.', 'È stato a caldo, dopo la sconfitta. Non ne vado fiero.|È stato a caldo, dopo la sconfitta. Non ne vado fiera.', 'C’était à chaud, après la défaite. Je n’en suis pas fier.|C’était à chaud, après la défaite. Je n’en suis pas fière.'),
+      X('Ele gravou só o final. Ninguém gravou o que ele me disse.', 'He only recorded the end. Nobody recorded what he told me.', 'Grabó solo el final. Nadie grabó lo que él me dijo.', 'Ha registrato solo la fine. Nessuno ha registrato cosa mi ha detto lui.', 'Il n’a enregistré que la fin. Personne n’a enregistré ce qu’il m’a dit.'),
+      X('A oferta continua de pé. Eu empresto a chuteira.', 'The offer still stands. I’ll lend him the boots.', 'La oferta sigue en pie. Le presto los botines.', 'L’offerta è ancora valida. Gli presto io gli scarpini.', 'L’offre tient toujours. Je lui prête les crampons.')], [
+      X('Ele deve estar ouvindo. Foi bonito.', 'He’s probably listening. That was decent of you.', 'Seguro está escuchando. Fue un lindo gesto.', 'Probabilmente sta ascoltando. Bel gesto.', 'Il doit être en train d’écouter. C’est un beau geste.'),
+      X('Derrota esquenta mesmo. Fica o aprendizado.', 'Losing does get heated. Lesson learned.', 'La derrota calienta, sí. Queda el aprendizaje.', 'La sconfitta scalda gli animi. Resta la lezione.', 'Une défaite, ça échauffe. On retient la leçon.'),
+      X('Então a gente quer ouvir ele também. A linha está aberta.', 'Then we want to hear from him too. Our line is open.', 'Entonces queremos escucharlo a él también. La línea está abierta.', 'Allora vogliamo sentire anche lui. La linea è aperta.', 'Alors on veut l’entendre aussi. La ligne est ouverte.'),
+      X('Lenha na fogueira, ao vivo. Boa sorte na padaria.', 'Fuel on the fire, live. Good luck at the bakery.', 'Más leña al fuego, en vivo. Suerte en la panadería.', 'Benzina sul fuoco, in diretta. Buona fortuna dal panettiere.', 'De l’huile sur le feu, en direct. Bonne chance à la boulangerie.')], [[0.9, 'humilde', 2.5], [0.4, 'tranquilo', 1], [-0.6, 'tranquilo', -1.5], [-1.4, 'humilde', -3]])
   ];
   for (const z of SIT57) SIT.push(z);
   for (const k of Object.keys(AERO)) AERO[k].q.forEach((q, i) => { const z = S_('aero_' + k + i, 'antes', q, AERO[k].r); z.rea = AERO[k].rea; z.direto = true; SIT.push(z); });   // (direto: o repórter não abre com a frase do jeito dele; a pergunta já é o assunto)
@@ -1362,6 +1607,11 @@
     { id: 'zonaMista', nome: 'Zona mista', serie: ['B'], gatilho: 'depois', reps: 1, emissoras: null, peso: 1, pronto: true,
       lugar: 'corredor na saída do gramado: piso de borracha, painel de patrocinadores (as Marcas) com o escudo, cordão separando a imprensa',
       cams: ['aberta', 'repórter', 'jogador', 'os dois'], figurino: { jogador: 'a roupa do dia', reporter: 'camisa da emissora' }, monta: 'zonaMista' },
+    // (8.1.2, pedido do Herick) dois lugares que só a Série B tem, com a imprensa da cidade
+    { id: 'cantina', nome: 'A cantina do estádio', serie: ['B'], gatilho: 'antes', reps: 1, emissoras: ['radiocid'], peso: 1.2, pronto: true,
+      lugar: 'embaixo da arquibancada: o balcão da cantina com o pastel e o café, a lousa dos preços, as mesas de plástico, a porta do vestiário', cams: ['aberta', 'repórter', 'jogador'], figurino: { jogador: 'a roupa do dia', reporter: 'camisa da rádio' }, monta: 'cantina' },
+    { id: 'alambrado', nome: 'A beira do alambrado', serie: ['B'], gatilho: 'depois', reps: 1, emissoras: ['radiocid'], peso: 1.2, pronto: true,
+      lugar: 'o campo pequeno depois do jogo: o alambrado, a arquibancada de madeira com meia dúzia de torcedores, a mesa da rádio com o guarda-sol, o placar de tabuleta', cams: ['aberta', 'repórter', 'jogador'], figurino: { jogador: 'a roupa do dia', reporter: 'camisa da rádio' }, monta: 'alambrado' },
     { id: 'coletiva', nome: 'Entrevista coletiva', serie: ['B'], gatilho: 'coletiva', reps: 5, emissoras: null, peso: 1, pronto: true,
       lugar: 'sala de imprensa do clube: mesa com toalha na cor do clube, backdrop com o escudo e as Marcas, microfones com logo, cadeiras dos repórteres, cinegrafistas no fundo, flashes',
       cams: ['a sala', 'quem pergunta', 'o jogador', 'o técnico'], figurino: { jogador: 'a roupa do dia', reporter: 'camisa da emissora', tecnico: 'agasalho do clube' }, monta: 'coletiva' },
@@ -1390,8 +1640,9 @@
   // o cenário de um momento (série + gatilho); se não estiver pronto, o equivalente (ex.: a Série A usa os da B por enquanto)
   function resolverCenario(ctx) {
     if (ctx.forcarCenario && CEN(ctx.forcarCenario)) return { cfg: CEN(ctx.forcarCenario), pedido: ctx.forcarCenario };
-    const L = CENARIOS.filter((c) => c.serie.includes(ctx.serie || 'B') && c.gatilho === ctx.quando && (!c.requer || ctx[c.requer]));   // (7.6.21) requer: o aeroporto só quando é viagem
-    let c = L.length ? pesoDe(L) : CENARIOS.find((x) => x.gatilho === ctx.quando && x.pronto);
+    const L = CENARIOS.filter((c) => c.serie.includes(ctx.serie || 'B') && c.gatilho === ctx.quando && (!c.requer || ctx[c.requer]) && !(EMI_FORA[ctx.pais] && c.emissoras && c.emissoras.includes('radiocid')));   // (8.1.3) a Rádio da Cidade só existe no Brasil: na 2ª divisão de fora quem pergunta é a imprensa de lá; (7.6.21) requer: o aeroporto só quando é viagem
+    const daqui = L.filter((c) => c.emissoras && c.emissoras.includes('radiocid'));   // (8.1.2) o assunto é da cidadezinha (vidaB.js), o emprego de antes ou o primeiro gol: quem pergunta é a rádio da cidade
+    let c = daqui.length && ((ctx.evSit && /^ev_b[A-Z]/.test(ctx.evSit.id)) || ctx.bGol1 || (ctx.bEx && Math.random() < 0.5)) ? pesoDe(daqui) : L.length ? pesoDe(L) : CENARIOS.find((x) => x.gatilho === ctx.quando && x.pronto);
     const pedido = c ? c.id : null;
     while (c && !c.pronto && c.equivalente) c = CEN(c.equivalente);
     return { cfg: c, pedido };
@@ -1401,7 +1652,14 @@
   // ------------------------------------------------------------------ QUEM PERGUNTA E O QUÊ
   //   o repórter: quem não apareceu nas últimas 9 entrevistas (o que já apareceu espera os outros); n > 1 na coletiva
   function escolherReps(ctx, cfg, n) {
-    const vistos = (ctx.vistosRep || []).slice(-9), pode = REPORTERES.filter((r) => !cfg.emissoras || cfg.emissoras.includes(r.emi));
+    PAIS = EMI_FORA[ctx.pais] ? ctx.pais : 'BR';
+    if (PAIS !== 'BR' && !(ctx.forcarRep && REP(ctx.forcarRep))) {       // (8.1.2, pedido do Herick) fora do Brasil: 70% das emissoras de lá, 30% das brasileiras
+      const tv = cfg.id === 'estudio' ? 0 : cfg.id === 'auditorio' ? 1 : -1, v2 = (ctx.vistosRep || []).slice(-9), mist = (l) => l.slice().sort(() => Math.random() - 0.5);
+      const la = REP_FORA.filter((r) => r.pais === PAIS && (tv < 0 || r.emi === EMI_FORA[PAIS][tv].id)), br = REPORTERES.filter((r) => !cfg.emissoras || cfg.emissoras.includes(r.emi)), out = [];
+      const fila = (l, k) => mist(l).sort((a, b) => (v2.slice(-k).includes(a.id) ? 1 : 0) - (v2.slice(-k).includes(b.id) ? 1 : 0)), A = fila(la, 3), B = fila(br, 9);
+      while (out.length < n && (A.length || B.length)) out.push((B.length === 0 || (A.length && Math.random() < 0.7) ? A : B).shift()); return out;
+    }
+    const vistos = (ctx.vistosRep || []).slice(-9), pode = cfg.emissoras ? REPORTERES.concat(REP_LOCAIS).filter((r) => cfg.emissoras.includes(r.emi)) : REPORTERES;
     const novos = pode.filter((r) => !vistos.includes(r.id)), base = (novos.length >= n ? novos : pode).slice().sort(() => Math.random() - 0.5);
     if (ctx.forcarRep && REP(ctx.forcarRep)) { const f = REP(ctx.forcarRep); return [f].concat(base.filter((r) => r !== f)).slice(0, n); }
     return base.slice(0, n);
@@ -1414,7 +1672,7 @@
     if (ctx.quando === 'antes') {
       if (ctx.final) add('final');
       if (ctx.decisao) add('decisao');
-      if (ctx.evSit) add(ctx.evSit.id, { 3: ctx.evSit.x || '' });   // (8.0.57) o que ele fez na rua (eventosRua.js) vira a pergunta da semana
+      if (ctx.evSit && (ctx.local || !/^ev_b[A-Z]/.test(ctx.evSit.id))) add(ctx.evSit.id, { 3: ctx.evSit.x || '' });   // (8.0.57) o que ele fez na rua (eventosRua.js) vira a pergunta da semana
       if (ctx.faltouUlt) add('faltouJogo');                                // (8.0.57) faltou ao último jogo
       if (ctx.redesTom < 0) add('redesCritica'); else if (ctx.redesTom > 0) add('redesViral');   // (8.0.57) o tom das redes na semana
       if (ctx.aEstreia) add('aEstreia');                                   // (8.0.10) a Série A
@@ -1426,6 +1684,7 @@
       if (ctx.seqV >= 3) add('seqBoa', { 3: ctx.seqV });
       if (ctx.semVencer >= 4 || ctx.seqD >= 3) add('maFase', { 3: Math.max(ctx.semVencer | 0, ctx.seqD | 0) });
       if (ctx.voltaExpulsao) add('voltaExpulsao');
+      if (ctx.local) { if (ctx.bEx && Math.random() < 0.6) add('bEmprego', { 3: ctx.bEx }); if (ctx.chuva && Math.random() < 0.6) add('bGramado'); if (ctx.viagem && Math.random() < 0.5) add('bViagem', { 8: ctx.viagem.cidade }); if (Math.random() < 0.4) add('bTorcida'); }   // (8.1.2) o que só a Série B tem
       if (ctx.estreia) add('estreia');
       if (ctx.jogosSemGol >= 3) add('seca', { 3: ctx.jogosSemGol });
       if (ctx.banco >= 2) add('reserva', { 3: ctx.banco });
@@ -1439,7 +1698,9 @@
       if ((r.gols | 0) >= 5) add('manita'); else if ((r.gols | 0) >= 4) add('poker'); else if ((r.gols | 0) >= 3) add('hattrick');   // (8.1.1) 4 e 5 gols têm as perguntas deles
       const dif = (r.nos | 0) - (r.eles | 0), plc = (r.nos | 0) + ' x ' + (r.eles | 0);   // (8.0.57) o placar do nosso lado
       if (dif >= 3) add('goleada', { 3: plc }); else if (dif <= -3) add('goleadaSofrida', { 3: plc });
-      if (ctx.evSit) add(ctx.evSit.id, { 3: ctx.evSit.x || '' });   // (8.0.57) o evento de rua, depois do que o jogo teve de maior
+      if (ctx.evSit && (ctx.local || !/^ev_b[A-Z]/.test(ctx.evSit.id))) add(ctx.evSit.id, { 3: ctx.evSit.x || '' });   // (8.0.57) o evento de rua, depois do que o jogo teve de maior
+      if (ctx.local && ctx.bGol1 && (r.gols | 0) > 0) add('bGol1');                    // (8.1.2) o primeiro gol como profissional
+      if (ctx.local && r.venceu && ctx.g4 && Math.random() < 0.6) add('bAcesso');
       if (ctx.aGol1 && (r.gols | 0) > 0) add('aGol1');                    // (8.0.10) o primeiro gol na Série A
       const bonito = (r.golTipos || []).find((g) => TIPO_GOL[g] && g !== 'cabeca' && g !== 'falta') || (r.golTipos || []).find((g) => TIPO_GOL[g]);
       if (bonito && (r.gols | 0) < 3) { if (ctx.aLiga && Math.random() < 0.5) add('aViral'); else add('golBonito', { 3: { k: TIPO_GOL[bonito] } }); }   // (8.0.10) na A, o gol bonito viraliza
@@ -1451,6 +1712,7 @@
       if (r.nota >= 8) add('notaOtima'); else if (r.nota < 6) add('notaRuim');
       if (!(r.gols > 0) && (r.ass | 0) > 0) add('assistencia');           // (8.0.57)
       if (r.nos === 0 && r.eles === 0 && r.nos != null) add('zeroZero');    // (8.0.57)
+      if (ctx.local && Math.random() < 0.4) add('bLocal');         // (8.1.2)
       add(r.venceu ? 'vitoria' : r.empate ? 'empate' : 'derrota');
     } else if (ctx.quando === 'apresentacao') {                        // (8.0.25) a primeira do grupo mais importante, mais uma de outro grupo e as gerais
       const A = ctx.apres || {}, vistos = new Set(A.vistos || []), gr = (A.grupos || []).slice();
@@ -1474,7 +1736,11 @@
     return L;
   }
   // as perguntas de uma entrevista: a 1ª da lista, às vezes uma 2ª; a fofoqueira pode trocar a 2ª pela pessoal
-  function escolherPerguntas(ctx, rep) {
+  // (8.1.2) o repórter brasileiro que foi entrevistá-lo no exterior
+  const brFora = (c, rep) => !!(EMI_FORA[c.pais] && rep && !rep.pais);
+  const sitFora = (c) => { const l = c.quando === 'depois' ? ['fora3', 'fora4', 'fora2'] : ['fora1', 'fora2', 'fora4']; return { id: l[Math.floor(Math.random() * l.length)], v: {} }; };
+  function escolherPerguntas(ctx, rep) { const l = escolherPerguntas0(ctx, rep); if (!ctx.naTV && !ctx.forcarSit && brFora(ctx, rep) && Math.random() < 0.7 && !(l[0] && (l[0].id === 'polemica' || (SIT_DE(l[0].id) || {}).direto))) { const f = sitFora(ctx); if (l.length > 1) l[1] = f; else l.push(f); } return l; }
+  function escolherPerguntas0(ctx, rep) {
     if (ctx.naTV && !ctx.forcarSit) {                                  // (7.6.21) no programa: 2 de bate-papo (o desafio só no auditório) e, às vezes, uma do jogo
       const tv = ['tvSonho', 'tvIdolo', 'tvRecado', 'tvBastidor', 'tvRotina'].concat(ctx.naTV === 'auditorio' ? ['tvDesafio', 'tvDesafio'] : []).sort(() => Math.random() - 0.5);
       // (8.0.11) o motivo do convite abre o programa (o adversário e os gols daquele jogo)
@@ -1485,7 +1751,7 @@
     const out = L.slice(0, 1);
     const resto = L.slice(1).filter((x) => x.id !== 'normalAntes' || out[0].id === 'polemica');
     if (resto.length && Math.random() < 0.5) out.push(resto[0]);
-    if (rep.estilo === 'fofoqueira' && Math.random() < 0.4) { const p = ctx.pet && Math.random() < 0.5 ? { id: 'pet', v: { 3: ctx.pet.nome } } : ctx.parceiro ? { id: 'namoro', v: { 5: ctx.parceiro.nome } } : { id: 'cidade', v: {} }; if (out.length > 1) out[1] = p; else out.push(p); }   // (8.0.57) o bicho novo de casa também é assunto da fofoqueira
+    if (rep.estilo === 'fofoqueira' && Math.random() < 0.4) { const p = ctx.pet && Math.random() < 0.5 ? { id: 'pet', v: { 3: ctx.pet.nome } } : ctx.parceiro ? { id: 'namoro', v: { 5: ctx.parceiro.nome } } : brFora(ctx, rep) ? sitFora(ctx) : ctx.metro ? null : { id: 'cidade', v: {} }; if (p) { if (out.length > 1) out[1] = p; else out.push(p); } }   // (8.0.57) o bicho novo de casa também é assunto da fofoqueira   // (8.1.2) quem já mora na cidade grande (ou fora do país) não ouve mais a pergunta de quem mora na cidadezinha
     else if (ctx.pet && ctx.pet.novo && !out.some((x) => x.id === 'pet') && Math.random() < 0.25) { const p = { id: 'pet', v: { 3: ctx.pet.nome } }; if (out.length > 1) out[1] = p; else out.push(p); }   // (8.0.57) nas primeiras semanas, qualquer um pode perguntar
     return out;
   }
@@ -1664,6 +1930,15 @@
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t })); p.position.set(x, y, z); if (ry) p.rotation.y = ry; grupo.add(p); return p;
   };
   const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; f(g, w, h); return c; };
+  // (8.1.2) a cantina do estádio da Série B: o letreiro e a lousa dos preços (nos cinco idiomas)
+  const TXB = { cantina: X('CANTINA', 'SNACK BAR', 'CANTINA', 'BAR', 'BUVETTE'), pastel: X('PASTEL', 'PASTRY', 'EMPANADA', 'PANZEROTTO', 'BEIGNET'), cafe: X('CAFÉ', 'COFFEE', 'CAFÉ', 'CAFFÈ', 'CAFÉ'), agua: X('ÁGUA', 'WATER', 'AGUA', 'ACQUA', 'EAU'), fiado: X('FIADO: NÃO', 'NO CREDIT', 'NO SE FÍA', 'NIENTE CREDITO', 'PAS DE CRÉDIT') };
+  function cvLousa(api) {
+    const c = document.createElement('canvas'); c.width = 240; c.height = 160; const g = c.getContext('2d');
+    g.fillStyle = '#6a4a28'; g.fillRect(0, 0, 240, 160); g.fillStyle = '#1f2a22'; g.fillRect(8, 8, 224, 144); g.textBaseline = 'middle'; g.fillStyle = '#f4efe2';
+    [[TXB.pastel, 4], [TXB.cafe, 2], [TXB.agua, 1]].forEach(([k, v], i) => { let px = 24; const s = api.T(k); do { g.font = 'bold ' + px + 'px monospace'; px--; } while (g.measureText(s).width > 160 && px > 10); g.textAlign = 'left'; g.fillText(s, 18, 32 + i * 30); g.textAlign = 'right'; g.font = 'bold 24px monospace'; g.fillText(String(v), 222, 32 + i * 30); });
+    g.fillStyle = '#f2c230'; g.textAlign = 'center'; let px = 22; const f = api.T(TXB.fiado); do { g.font = 'bold ' + px + 'px monospace'; px--; } while (g.measureText(f).width > 206 && px > 10); g.fillText(f, 120, 130);
+    return c;
+  }
   function cvTexto(api, s, w, h, fundo, cor, px) {
     return canvas(w, h, (g) => { g.fillStyle = fundo; g.fillRect(0, 0, w, h); g.fillStyle = cor; g.font = 'bold ' + (px || Math.round(h * 0.56)) + 'px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, w / 2, h / 2 + 2, w - 8); });
   }
@@ -1674,7 +1949,7 @@
     const lin = Math.max(2, Math.round(h / 0.5)), H = lin * 128, W = Math.round(H * w / h), col = Math.max(2, Math.round(W / 176)), cw = W / col;
     return canvas(W, H, (g) => {
       g.fillStyle = '#f6f5f0'; g.fillRect(0, 0, W, H);
-      const Mc = M_(), marcas = Mc && Mc.ids ? Mc.ids() : [], emis = EMISSORAS.map((e) => e.id);
+      const Mc = M_(), marcas = Mc && Mc.ids ? Mc.ids() : [], emis = emisAgora().map((e) => e.id);
       let km = 0, ke = 0;
       for (let j = 0; j < lin; j++) for (let i = 0; i < col; i++) {
         const x = i * cw, y = j * 128, cx = x + cw / 2, tipo = (i + j) % 3;     // (7.6.21) o escudo, a marca (o cartão com o ícone E o nome: lê como patrocinador) e a emissora
@@ -1805,6 +2080,12 @@
     redepeixe: { formato: 'auditorio', nome: 'Pescaria da Bola', fundo: '#04121a', piso: '#0e2630', palco: '#1d6a7a', sofa: '#ff8c1a', sofa2: '#d8601a', cortina: ['#0f4a5a', '#1d8a9c'], cadeira: '#1a3a44', luz: 0xa0f0ff, luzes: [0x3ec8dc, 0xffc04a, 0xffffff, 0x7aff8a] },
     sobate: { formato: 'auditorio', nome: 'Show do Sobate', fundo: '#12081a', piso: '#3a1c4a', palco: '#5a2a7a', sofa: '#e8742a', sofa2: '#c85a1a', cortina: ['#7a1f3a', '#8a2a4a'], cadeira: '#7a2a3a', luz: 0xffd0f0, luzes: [0xff5a8a, 0xffd23a, 0x5ab4ff, 0x7aff8a] },
   };
+  // (8.1.2) os programas das emissoras de fora: as cores saem da cor de cada uma
+  { const mx = (a, b, f) => { const p = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)), q = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16)); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * f).toString(16).padStart(2, '0')).join(''); }, num = (c) => parseInt(c.slice(1), 16);
+    const NOMES_PG = { ar1: 'Mate y Pelota', ar2: 'La Noche del Fideo', co1: 'Tarde de Cancha', co2: 'El Show de Nada', cl1: 'Mesa Explosiva', cl2: 'Sábado y Medio', bo1: 'Altura y Fútbol', bo2: 'Noche a Medias', es1: 'La Última Jugada', es2: 'El Sofá Torcido', en1: 'Sunday Slide', en2: 'Tea Time Tonight', fr1: 'Tous à Bord', fr2: 'Le Petit Moins', de1: 'Doppelkicher', de2: 'Ernst am Abend', it1: 'Bollicine e Pallone', it2: 'Sotto il Raggio' };
+    for (const p of Object.keys(EMI_FORA)) EMI_FORA[p].forEach((e, i) => { const c = e.cor === '#1c1c24' || e.cor === '#1c1c22' ? '#4a4a58' : e.cor, claro = num(mx(c, '#ffffff', 0.6));
+      PROGRAMAS[e.id] = i === 0 ? { formato: 'estudio', nome: NOMES_PG[e.id], fundo: mx(c, '#000000', 0.88), piso: mx(c, '#101014', 0.76), parede: mx(c, '#000000', 0.8), bancada: c, tampo: mx(c, '#000000', 0.62), tapete: mx(c, '#101014', 0.58), luz: claro }
+        : { formato: 'auditorio', nome: NOMES_PG[e.id], fundo: mx(c, '#000000', 0.88), piso: mx(c, '#101014', 0.72), palco: mx(c, '#000000', 0.4), sofa: e.cor2, sofa2: mx(e.cor2, '#000000', 0.25), cortina: [mx(c, '#000000', 0.5), mx(c, '#000000', 0.25)], cadeira: mx(c, '#101014', 0.6), luz: claro, luzes: [num(c), 0xffffff, num(e.cor2), 0xffd23a] }; }); }
   // a vinheta do programa (o nome, o logo e as faixas da emissora)
   function cvPrograma(Q, emi, w, h) {
     const E = EMI(emi);
@@ -1816,6 +2097,64 @@
     });
   }
   const MONTA = {
+    // ---- (8.1.2) A CANTINA embaixo da arquibancada (Série B, antes do jogo): os degraus de concreto por cima, o balcão com a estufa e a
+    //   cafeteira, a lousa, as mesas de plástico com quem veio cedo e a porta do vestiário no fim do corredor
+    cantina(api, c) {
+      const G = new api.Geo(), grupo = new THREE.Group(), u = c.clube.uni || {}, c1 = u.camisa || '#c8352b', c2 = u.listra || '#f2f2ee';
+      G.box(24, 0.06, 13, '#8a857a', 0, -0.06, 0.5); for (let x = -11; x <= 11; x += 2.2) G.box(0.03, 0.012, 13, '#78736a', x, 0, 0.5);
+      G.box(24, 2.9, 0.3, '#d8cfb8', 0, 0, -3.8); G.box(24, 1.0, 0.04, c1, 0, 0, -3.63); G.box(24, 0.1, 0.05, c2, 0, 1.0, -3.62);
+      G.box(0.3, 4.4, 13, '#cfc6b0', -12, 0, 0.5); G.box(0.3, 4.4, 13, '#cfc6b0', 12, 0, 0.5);
+      for (let k = 0; k < 5; k++) { G.box(24, 0.35, 1.05, '#9a958a', 0, 2.9 + k * 0.34, -3.3 + k * 1.0); G.box(24, 0.05, 0.05, '#7a756a', 0, 2.88 + k * 0.34, -2.8 + k * 1.0); }   // a arquibancada por cima, em degraus
+      for (const x of [-9, -3.2, 3.2, 9]) { G.box(0.4, 3.1, 0.4, '#a8a296', x, 0, -3.35); }
+      // o balcão com a estufa de pastel, a cafeteira, os potes e o refrigerante
+      G.box(4.6, 1.02, 0.7, '#8a5a2b', 5.6, 0, -2.55, '#6a4420'); G.box(4.8, 0.06, 0.84, '#e8e4da', 5.6, 1.02, -2.55);
+      G.box(1.1, 0.05, 0.5, '#c9ced4', 4.4, 1.08, -2.55); G.box(1.1, 0.05, 0.5, '#c9ced4', 4.4, 1.5, -2.55); for (const x of [3.87, 4.93]) G.box(0.04, 0.42, 0.5, '#c9ced4', x, 1.08, -2.55); for (let i = 0; i < 8; i++) G.box(0.18, 0.07, 0.13, '#d8a040', 4.05 + (i % 4) * 0.24, 1.13, -2.66 + (i > 3 ? 0.22 : 0));
+      G.box(0.4, 0.5, 0.36, '#3a3a40', 6.2, 1.08, -2.6); G.box(0.3, 0.08, 0.05, '#c8352b', 6.2, 1.42, -2.4); G.box(0.14, 0.14, 0.14, '#4a2a14', 6.2, 1.1, -2.36);
+      for (let i = 0; i < 4; i++) G.box(0.11, 0.26, 0.11, ['#c8352b', '#2f8a4a', '#e8742a', '#3a64b8'][i], 6.8 + i * 0.2, 1.08, -2.6);
+      G.box(1.1, 1.9, 0.6, '#c8352b', 9.9, 0, -3.25); G.box(0.94, 1.3, 0.03, '#dfeaf2', 9.9, 0.45, -2.94); for (let i = 0; i < 12; i++) G.box(0.12, 0.24, 0.02, ['#e8742a', '#2f8a4a', '#3a2016'][i % 3], 9.58 + (i % 4) * 0.21, 0.52 + Math.floor(i / 4) * 0.42, -2.92);   // a geladeira
+      // as mesas e as cadeiras de plástico, a lixeira, os engradados, as bandeirinhas
+      for (const [x, z] of [[6.4, 2.0], [9.3, 0.2]]) { G.box(0.95, 0.05, 0.95, '#f4d040', x, 0.72, z); for (const a of [-0.4, 0.4]) for (const b of [-0.4, 0.4]) G.box(0.05, 0.72, 0.05, '#e0bc30', x + a, 0, z + b); for (const s of [-1, 1]) { G.box(0.46, 0.05, 0.46, '#f4f4f0', x + s * 0.95, 0.45, z); G.box(0.05, 0.5, 0.46, '#f4f4f0', x + s * 1.17, 0.48, z); for (const a of [-0.19, 0.19]) for (const b of [-0.19, 0.19]) G.box(0.04, 0.45, 0.04, '#dcdcd6', x + s * 0.95 + a, 0, z + b); } G.box(0.1, 0.2, 0.1, '#c8352b', x + 0.15, 0.77, z + 0.1); }
+      D.lixeira(G, 2.6, -3.2, '#2f8a4a'); D.caixas(G, -11.0, -3.0); D.caixas(G, -11.0, -2.4, ['#e8742a', '#2a72d6']); D.extintor(G, -1.4, 0.95, -3.62);
+      for (let x = -11; x < 11.4; x += 0.6) G.box(0.26, 0.24, 0.02, [c1, c2, '#f2c230'][Math.round(x * 2) % 3 < 0 ? 0 : Math.abs(Math.round(x * 2)) % 3], x, 2.62 - Math.abs(Math.sin(x * 0.8)) * 0.12, -1.4);
+      G.box(1.7, 2.3, 0.08, '#1c1c1f', -8.2, 0, -3.62); G.box(0.06, 0.3, 0.06, '#c9c9c9', -7.55, 1.05, -3.56);
+      grupo.add(G.malha(api.MAT));
+      placa(grupo, 3.4, null, cvTexto(api, api.T(TXB.cantina), 320, 56, c1, '#f4f4f0', 34), 5.6, 2.45, -3.6);
+      placa(grupo, 1.5, null, cvTexto(api, api.T(TX.vestiario), 256, 48, '#1c1c1f', '#f4f4f0', 26), -8.2, 2.5, -3.58);
+      placa(grupo, 1.5, 1.0, cvLousa(api), 2.0, 1.72, -3.6);
+      for (const x of [-7, -1, 5]) luzTeto(grupo, x, 2.86, -1.9, 1.2, 0.3);
+      const L1 = new THREE.PointLight(0xfff0d0, 0.55, 12, 1.4); L1.position.set(0.5, 2.6, 0.4); grupo.add(L1);
+      return { grupo, fundo: '#4a4438', luz: LUZ_DENTRO, P: { jIni: [-10.6, -1.7], jRota: [[-4.5, -1.6]], jPara: [-0.25, -1.45], rep: [0.45, -0.55], sai: [[-1.0, -1.9], [-8.2, -1.9], [-8.2, -3.1]],
+        sentados: [[7.35, 2.0], [8.35, 0.2]], atende: [5.6, -3.2], camX0: -11.2 } };
+    },
+    // ---- (8.1.2) A BEIRA DO ALAMBRADO (Série B, depois do jogo): o gramado pequeno, a tela, a arquibancada de madeira, a mesa da rádio
+    alambrado(api, c, noite) {
+      const G = new api.Geo(), grupo = new THREE.Group(), u = c.clube.uni || {}, c1 = u.camisa || '#c8352b', c2 = u.listra || '#f2f2ee', LV = '#4f8a3a', LV2 = '#5a9642', MD = '#8a6238';
+      G.box(46, 0.06, 6.4, '#a88a5a', 0, -0.06, -0.6);                                  // a faixa de terra entre o campo e a arquibancada
+      G.box(46, 0.06, 4.6, '#6f8f4a', 0, -0.06, -6.05);
+      G.box(46, 0.06, 18, LV, 0, -0.06, 11.6); for (let x = -21; x < 23; x += 5) G.box(2.5, 0.012, 18, LV2, x, 0.001, 11.6); G.box(46, 0.014, 0.1, '#f0f0e8', 0, 0.004, 3.4);
+      for (let i = 0; i < 26; i++) G.box(0.5 + (i % 3) * 0.3, 0.014, 0.35, '#8f7446', -20 + i * 1.65, 0.001, -2.6 + (i * 1.7) % 4.6);
+      // o alambrado (postes, três fios e a tela rala), com a passagem por onde ele veio
+      for (let x = -22; x <= 22; x += 2.2) if (Math.abs(x + 6.6) > 1) { G.box(0.07, 1.3, 0.07, '#b8bcc2', x, 0, 2.35); }
+      for (const y of [0.35, 0.8, 1.26]) { G.box(14.6, 0.035, 0.03, '#b8bcc2', -14.7, y, 2.35); G.box(27.4, 0.035, 0.03, '#b8bcc2', 8.3, y, 2.35); }
+      for (const [w, x] of [[2.6, 4.5], [2.6, 8.9], [2.6, -11]]) G.box(w, 0.7, 0.05, x === 4.5 ? c1 : x > 0 ? '#2a64b8' : '#f2c230', x, 0.28, 2.42);
+      // a arquibancada de madeira (4 degraus), a grade e o barranco atrás com as árvores
+      for (let k = 0; k < 4; k++) { G.box(20, 0.1, 0.62, MD, 0, 0.42 + k * 0.42, -4.2 - k * 0.72, '#7a5630'); for (const x of [-9.6, -4.8, 0, 4.8, 9.6]) G.box(0.14, 0.42 + k * 0.42, 0.14, '#6a4a28', x, 0, -4.2 - k * 0.72); }
+      G.box(46, 1.6, 3, '#6a8a4a', 0, 0, -9.2); G.box(46, 1.4, 3, '#5f7f42', 0, 1.2, -11.4);
+      for (const x of [-15, -8.5, 7.5, 14]) { G.box(0.4, 2.4, 0.4, '#6a4a2a', x, 1.6, -10.6); G.box(2.8, 2.0, 2.4, '#3f7a34', x, 3.6, -10.8); G.box(1.8, 1.2, 1.6, '#4a8a3c', x + 0.3, 5.2, -10.8); }
+      // os refletores, a tabuleta do placar, a mesa da rádio com o guarda-sol, a caixa de som, o isopor
+      for (const x of [-13, 13]) { G.box(0.22, 7, 0.22, '#9aa1ab', x, 0, -7.3); G.box(1.6, 0.7, 0.2, '#c9ced4', x, 6.6, -7.2); }
+      G.box(3.2, 1.7, 0.14, '#1f2a22', -13.6, 1.7, -3.6); for (const x of [-15, -12.2]) G.box(0.14, 1.7, 0.14, '#6a4a28', x, 0, -3.6);
+      G.box(1.7, 0.06, 0.7, '#e8e4da', 5.2, 0.74, -2.0); for (const a of [-0.75, 0.75]) for (const b of [-0.27, 0.27]) G.box(0.05, 0.74, 0.05, '#9aa1ab', 5.2 + a, 0, -2.0 + b); G.box(1.72, 0.45, 0.02, '#d8892a', 5.2, 0.3, -1.64);
+      G.box(0.46, 0.14, 0.32, '#2a2a30', 5.0, 0.8, -2.0); for (let i = 0; i < 4; i++) G.box(0.05, 0.04, 0.05, i % 2 ? '#f2c230' : '#c8352b', 4.85 + i * 0.1, 0.94, -1.95); G.box(0.03, 0.26, 0.03, '#1c1c1f', 5.55, 0.8, -1.95); G.box(0.07, 0.1, 0.07, '#5a5a60', 5.55, 1.04, -1.95);
+      G.box(0.06, 2.5, 0.06, '#c9ced4', 6.25, 0, -2.3); for (let k = 0; k < 4; k++) G.box(2.3 - k * 0.55, 0.12, 2.3 - k * 0.55, k % 2 ? '#f4f4ec' : '#d8892a', 6.25, 2.3 + k * 0.12, -2.3);
+      G.box(0.5, 0.9, 0.45, '#1c1c1f', 3.9, 0, -2.7); G.box(0.34, 0.34, 0.02, '#4a4a50', 3.9, 0.45, -2.46); G.box(0.6, 0.42, 0.4, '#f4f4f0', 7.6, 0, -2.3); G.box(0.62, 0.05, 0.42, '#c8352b', 7.6, 0.42, -2.3);
+      grupo.add(G.malha(api.MAT));
+      const rs = c.res || {}, nos = rs.nos == null ? '-' : rs.nos, el = rs.eles == null ? '-' : rs.eles;
+      placa(grupo, 3.0, null, cvTexto(api, (c.clube.sigla || '') + ' ' + nos + ' x ' + el + ' ' + ((c.adv && c.adv.sigla) || ''), 320, 80, '#1f2a22', '#f4f4f0', 36), -13.6, 2.55, -3.52);
+      placa(grupo, 1.6, null, cvTexto(api, 'RÁDIO DA CIDADE', 320, 64, '#d8892a', '#1c1c1f', 30), 5.2, 0.53, -1.62);
+      return { grupo, fundo: noite ? '#141c30' : '#8fc4e8', luz: noite ? LUZ_NOITE : LUZ_DIA, P: { jIni: [-6.6, 4.6], jRota: [[-6.6, 1.0], [-3.4, -0.6]], jPara: [-0.25, -0.75], rep: [0.45, 0.15], sai: [[-1.2, -1.2], [-9.5, -1.4]],
+        torcida: [[-6.2, 0], [-4.9, 1], [-2.1, 0], [-0.8, 1], [1.9, 0], [3.4, 2], [6.1, 1], [-7.7, 2]] } };
+    },
     // ---- a entrada das delegações (antes do jogo): o corredor do ônibus até o portão, o gradil com a torcida atrás, a fachada do
     //   estádio com as janelas, as bandeiras e o nome, os refletores, a van da TV, os seguranças e os fotógrafos
     chegada(api, c, noite) {
@@ -1963,7 +2302,7 @@
       { const bd = canvas(32, 48, (g) => { g.fillStyle = c1; g.fillRect(0, 0, 32, 48); g.fillStyle = c2; g.fillRect(0, 18, 32, 12); emblemaEm(g, 9, 12, 14, 22, c); }); const p = placa(grupo, 0.7, null, bd, 3.32, 2.4, -4.75); p.material.side = THREE.DoubleSide; }
       // os microfones de mesa: 3 na frente de cada um (no pedestal curto, apontados para a boca)
       const mics = [];
-      [-0.8, 0.8].forEach((xs, si) => EMISSORAS.slice(si * 3, si * 3 + 3).forEach((e, i) => {
+      [-0.8, 0.8].forEach((xs, si) => emisAgora().slice(si * 3, si * 3 + 3).forEach((e, i) => {
         const g = new THREE.Group(), base = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.12), mat(0x1c1c1f));
         base.position.y = 0.015; g.add(base);
         const m = microfone(e.id); m.scale.setScalar(0.8); m.position.set(0, 0.03, 0.03); const dx = (i - 1) * 0.15; m.rotation.set(-1.0, 0, dx * 1.4); g.add(m);   // quase deitado, a espuma para a boca de quem está sentado
@@ -2054,7 +2393,7 @@
       const L2 = new api.Geo(); for (const x of [-5.6, 5.6]) L2.box(0.4, 0.04, 0.4, '#d8b84a', x, 0, -3.0); D.vaso(L2, -5.6, -3.0); D.vaso(L2, 5.6, -3.0);
       L2.box(2.4, 0.45, 0.9, '#5a2a1c', 8.0, 0, 2.4); L2.box(2.4, 0.5, 0.2, '#5a2a1c', 8.0, 0.45, 2.85); L2.box(1.0, 0.42, 0.6, '#d8b84a', 8.0, 0, 1.3); R.grupo.add(L2.malha(api.MAT));
       { const q = new THREE.PointLight(0xffd8a0, 0.6, 10, 1.4); q.position.set(-3, 3.2, -1.5); R.grupo.add(q); }
-      const led = canvas(512, 32, (g) => { g.fillStyle = '#05060a'; g.fillRect(0, 0, 512, 32); for (let i = 0; i < 8; i++) g.drawImage(iconeEmi(EMISSORAS[i].id, 1), 8 + i * 64, 0, 32, 32); });
+      const led = canvas(512, 32, (g) => { g.fillStyle = '#05060a'; g.fillRect(0, 0, 512, 32); for (let i = 0; i < 8; i++) g.drawImage(iconeEmi(emisAgora()[i].id, 1), 8 + i * 64, 0, 32, 32); });
       placaLuz(R.grupo, 9.6, null, led, 0, 3.55, -3.4);
       R.P.extras = [[2.0, -0.35], [2.9, -0.5], [3.8, -0.4]];
       return R;
@@ -2192,10 +2531,27 @@
   }
 
   // ------------------------------------------------------------------ O MOTOR DA CENA
+  // (8.1.2) fora do Brasil a frase não fala da Série A, da B nem do Brasileirão: vira a primeira e a segunda divisão; na Europa, 'a América que se prepare'
+  //   vira a Europa; e o repórter de lá não abre com 'Atenção, Brasil!'. Cada lista: [o que procura, o que entra], na ordem
+  const FORA_BR = {
+    pt: [[/do Brasileirão A/g, 'da primeira divisão'], [/para a A\b/g, 'para a primeira divisão'], [/Série A/g, 'primeira divisão'], [/Série B/g, 'segunda divisão']],
+    en: [[/first Série A goal/g, 'first top-flight goal'], [/Brasileirão A|Série A/g, 'the top flight'], [/Série B/g, 'the second tier'], [/\b(a|the) the /g, '$1 '], [/^the /, 'The '], [/([.!?] )the /g, '$1The ']],
+    es: [[/del Brasileirão A/g, 'de la primera división'], [/para la A\b/g, 'para la primera división'], [/S[ée]rie A/g, 'primera división'], [/S[ée]rie B/g, 'segunda división']],
+    it: [[/del Brasileirão A/g, 'della massima serie'], [/in S[ée]rie ([AB])/g, 'nella Serie $1'], [/all’altezza della A\b/g, 'all’altezza della massima serie'], [/\bda S[ée]rie A/g, 'da massima serie'], [/S[ée]rie A/g, 'massima serie'], [/S[ée]rie B/g, 'seconda serie']],
+    fr: [[/du Brasileirão A/g, 'de la première division'], [/pour la A\b/g, 'pour la première division'], [/Série A/g, 'première division'], [/Série B/g, 'deuxième division']],
+  };
+  const EUROPA = { pt: [[/\bAmérica\b/g, 'Europa']], en: [[/South America\b/g, 'Europe']], es: [[/\bAmérica\b/g, 'Europa']], it: [[/Il Sudamerica/g, 'L’Europa'], [/Sudamerica/g, 'Europa']], fr: [] };
+  const SEM_BRASIL = [[/^Atenção, Brasil!/, 'Atenção, torcida!'], [/^Attention, Brazil!/, 'Attention, fans!'], [/^¡Atención, Brasil!/, '¡Atención, hinchada!'], [/^Attenzione, Brasile!/, 'Attenzione, tifosi!'], [/^Attention, Brésil !/, 'Attention, supporters !']];
+  function foraBR(s, c, rep) {
+    if (!c || !EMI_FORA[c.pais] || !s) return s; const id = (typeof Idioma !== 'undefined' && Idioma.atual) || 'pt';
+    let l = FORA_BR[id] || []; if (/^(ES|EN|FR|DE|IT)$/.test(c.pais)) l = l.concat(EUROPA[id] || []); if (rep && rep.pais) l = l.concat(SEM_BRASIL);
+    for (const [r, t] of l) s = s.replace(r, t); return s;
+  }
   function textos(api, c) {
     const T = api.T;
     // § separa a forma do repórter (masc§fem); | separa a do jogador (masc|fem)
-    const fx = (k, v, rep) => {
+    const fx = (k, v, rep) => foraBR(fx0(k, v, rep), c, rep);
+    const fx0 = (k, v, rep) => {
       let s = T(k);
       if (s.indexOf('§') >= 0) { const q = s.split('§'); s = rep && rep.fem ? (q[1] || q[0]) : q[0]; }
       if (s.indexOf('|') >= 0) { const q = s.split('|'); s = c.fem ? (q[1] || q[0]) : q[0]; }
@@ -2209,13 +2565,13 @@
     const S = api.S(), J = S.jog, noite = c.h >= 18 || c.h < 6;
     const L = MONTA[M](api, c, noite);
     const R = { nome: 'imprensa_' + M, grupo: L.grupo, col: [], pisos: L.pisos || [], entrada: { x: 0, z: 2, yaw: 0 }, cam: { dist: 6, pitch: 0.4, yaw: 0 },
-      fundo: c.chuva && (M === 'chegada' || M === 'chegadaRica' || M === 'aeroporto') ? (noite ? '#10151e' : '#8e98a6') : L.fundo /* (8.0.51) com chuva, o céu do lugar fica cinza */, lim: { x0: -40, x1: 40, z0: -30, z1: 30 }, semRelogio: true, semSaida: true, alvos: () => {}, luz: L.luz };
+      fundo: c.chuva && (M === 'chegada' || M === 'chegadaRica' || M === 'aeroporto' || M === 'alambrado') ? (noite ? '#10151e' : '#8e98a6') : L.fundo /* (8.0.51) com chuva, o céu do lugar fica cinza */, lim: { x0: -40, x1: 40, z0: -30, z1: 30 }, semRelogio: true, semSaida: true, alvos: () => {}, luz: L.luz };
     api.entrarLugarExtra(R);
     // (8.0.51, pedido do Herick) O TEMPO DO LUGAR: c.chuva = está chovendo ONDE a cena acontece (em casa, o tempo da cidade; fora, o da
     //   cidade de lá: o serieb.js decide uma vez por jogo e a partida usa o mesmo). Na chegada do ônibus (ao ar livre) a chuva cai em
     //   tudo; no aeroporto ela aparece lá fora, na pista, atrás da janela, com o som abafado; nas salas fechadas, nem chuva nem som.
     try { const TC = window.TempoCidade; if (TC) {
-      if (M === 'chegada' || M === 'chegadaRica') TC.cena({ k: c.chuva ? 0.9 : 0 });
+      if (M === 'chegada' || M === 'chegadaRica' || M === 'alambrado') TC.cena({ k: c.chuva ? 0.9 : 0 });
       else if (M === 'aeroporto') { TC.cena({ k: 0, som: c.chuva ? 0.35 : 0 }); if (c.chuva) L.grupo.add(TC.criarChuva({ x0: -7, x1: 22, y0: -0.3, y1: 9, z0: -30, z1: -6.6, n: 520 })); }
       else TC.cena({ k: 0, som: 0 });
     } } catch (e) { /* sem o tempo: a cena de antes */ }
@@ -2290,7 +2646,7 @@
     (P.foto || []).forEach(([x, z], i) => criarFotografo(api, X0, 7700 + i * 29, x, z, P.jPara || P.jog || [0, 0]));
     if (P.assessora && P.jPara) { const [x, z, yaw] = P.assessora; const A = pessoa(api, 7377, true, ['#1c1c1f', '#23262d', '#f2f2ee', '#1c1c1f'], 0); A.x = x; A.z = z; A.yaw = A.yawAlvo = yaw; A.poseFn = poseCelular; X0.atores.push(A); }
     if (P.extras && (cfg.reps > 1 || Math.random() < 0.7)) {             // os outros repórteres esperando a vez (com o microfone já apontado)
-      const outros = REPORTERES.filter((r) => r !== rep && r.emi !== rep.emi).sort(() => Math.random() - 0.5);
+      const outros = repsAgora().filter((r) => r !== rep && r.emi !== rep.emi).sort(() => Math.random() - 0.5);
       P.extras.slice(0, cfg.reps > 1 ? P.extras.length : 1).forEach(([x, z], i) => {
         const r = outros[i]; if (!r) return; const A = criarReporter(api, r); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(P.jPara[0] - x, P.jPara[1] - z);
         darMicrofone(A, r.emi, J); A.poseFn = poseMicEspera; X0.atores.push(A);
@@ -2299,10 +2655,20 @@
     if (P.time) P.time.forEach(([x, z], i) => { const A = pessoa(api, 7900 + i * 41, false, [u.camisa || '#c8352b', u.camisa || '#c8352b', u.listra || '#f2f2ee', '#23262d'], 1); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(0.2, -1); A.poseFn = i === 1 ? poseCelular : null; X0.atores.push(A); });
     if (P.sentados) P.sentados.forEach(([x, z], i) => { const A = pessoa(api, 8000 + i * 23, i % 2 === 0, null, 4); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(0, 1); A.sentado = true; A.assento = 0.47; A.poseFn = i === 0 ? poseCelular : null; X0.atores.push(A); });
     const ke = Math.max(0, EMISSORAS.findIndex((e) => e.id === c.repEmi));
-    if (P.bancada) P.bancada.forEach(([x, z], i) => { const r = REPORTERES.filter((q) => q.emi !== c.repEmi)[(ke * 2 + i * 4) % (REPORTERES.length - 1)], A = criarReporter(api, r); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(0, 1); A.sentado = true; A.assento = 0.5; A.poseFn = poseMesa; X0.atores.push(A); });   // os comentaristas na bancada
+    if (P.bancada) P.bancada.forEach(([x, z], i) => { const lr = repsAgora().filter((q) => q.emi !== c.repEmi), r = lr[(ke * 2 + i * 4) % lr.length], A = criarReporter(api, r); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(0, 1); A.sentado = true; A.assento = 0.5; A.poseFn = poseMesa; X0.atores.push(A); });   // os comentaristas na bancada
     if (P.plateia) { let k = 0; for (const x of P.plateia.x) for (const z of P.plateia.z) { const A = pessoa(api, 8100 + ke * 211 + (k++) * 19, k % 2 === 0, null, 4); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(-x, -3 - z); A.sentado = true; A.assento = 0.45; A.poseFn = k % 3 ? null : ((B, m) => { const f = agora() * 8 + B.ph, q = (Math.sin(f) + 1) / 2; m.bracoE.rotation.set(-0.15 - 0.3 * q, 0, 1.2); m.bracoD.rotation.set(0.15 + 0.3 * q, 0, 1.2); cot(m.bracoE, -0.6, 0.6); cot(m.bracoD, 0.6, 0.6); }); X0.atores.push(A); } }
   }
   // os que passam andando (o companheiro indo para o vestiário, o passageiro): saem depois de um tempo, somem no fim se pedir
+  // (8.1.2) quem está na cantina e na arquibancada de madeira da Série B: a moça do balcão, quem veio cedo, a torcida que ficou até o fim
+  function genteB(api, X0, c) {
+    const P = X0.L.P, u = c.clube.uni || {}, c1 = u.camisa || '#c8352b', c2 = u.listra || '#f2f2ee';
+    if (P.atende) { const A = pessoa(api, 8511, true, ['#f4f4f0', '#3a3a5a', '#c8352b', '#f2f2ee'], 1); A.x = P.atende[0]; A.z = P.atende[1]; A.yaw = A.yawAlvo = yawPara(0, 1); X0.atores.push(A); }
+    (P.torcida || []).forEach(([x, k], i) => {
+      const A = pessoa(api, 8600 + i * 37, i % 3 === 1, i % 4 === 3 ? ['#f2f2ee', '#23262d', c1, c1] : [c1, '#2a3f66', c2, c2], i % 5 === 4 ? 0 : 4);
+      A.x = x; A.z = -4.12 - k * 0.72; A.y = 0; A.yaw = A.yawAlvo = yawPara(0, 1); A.sentado = true; A.assento = 0.52 + k * 0.42; A.fase = i;
+      A.poseFn = i % 3 === 0 ? ((B, m) => { const q = (Math.sin(agora() * 8 + i) + 1) / 2; m.bracoE.rotation.set(-0.15 - 0.3 * q, 0, 1.2); m.bracoD.rotation.set(0.15 + 0.3 * q, 0, 1.2); cot(m.bracoE, -0.6, 0.6); cot(m.bracoD, 0.6, 0.6); }) : null; X0.atores.push(A);
+    });
+  }
   function passantes(api, X0, c) {
     const P = X0.L.P, u = c.clube.uni || {};
     [P.passa, P.passa2].forEach((Q, qi) => {
@@ -2327,7 +2693,7 @@
   }
   // ---- UMA ENTREVISTA (chegada, zona mista, aeroporto e os da Série A): o jogador vem andando, o repórter chama, 1 ou 2 perguntas
   async function entrevista(api, c, cfg) {
-    const [rep] = escolherReps(c, cfg, 1); c.repEmi = rep.emi;
+    const [rep] = escolherReps(c, cfg, 1); c.repEmi = rep.emi; c.local = !!EMI(rep.emi).local;   // (8.1.2) local: as perguntas da Série B são da rádio da cidade
     if (cfg.id === 'aeroporto') c.noAeroporto = true;
     if (cfg.monta === 'estudio' || cfg.monta === 'auditorio') { c.naTV = cfg.monta; c.programa = (PROGRAMAS[rep.emi] || {}).nome || EMI(rep.emi).nome; }
     const fx = textos(api, c), M = cfg.monta, X0 = await preparar(api, c, M), { S, J, L } = X0, P = L.P, cam = camDe(S);
@@ -2344,7 +2710,7 @@
       S.falantesExtra.rep = { A, nome: rep.nome + ' · ' + EMI(rep.emi).nome, voz: rep.voz };
       if (X0.noite) { const lz = new THREE.PointLight(0xfff6e8, 1.1, 7, 1.4); lz.position.set(C.x, 2.0, C.z); L.grupo.add(lz); }   // a luz da câmera (de noite)
       if (M === 'aeroporto') { X0.cor = (c.clube.uni || {}).camisa; mochila(X0, J); }
-      passantes(api, X0, c);
+      passantes(api, X0, c); genteB(api, X0, c);
       // 1. o jogador chega andando
       const ini = P.jIni, rota = (P.jRota || []).concat([P.jPara]);
       J.x = ini[0]; J.z = ini[1]; J.y = 0; J.yaw = J.yawAlvo = yawPara(rota[0][0] - ini[0], rota[0][1] - ini[1]);
@@ -2362,7 +2728,7 @@
       const t0 = agora(); while (agora() - t0 < 12 && Math.hypot(J.x - P.jPara[0], J.z - P.jPara[1]) > 0.08) await api.esperar(40);
       await anda.catch(() => {});
       cam(camL);
-      await api.fala('rep', fx(c.naTV ? [TX.abreTV1, TX.abreTV2, TX.abreTV3, TX.abreTV4][Math.floor(Math.random() * 4)] : M === 'aeroporto' ? TX.chamaAero : TX.chama, {}, rep));
+      await api.fala('rep', (OLA_REP[rep.pais] || '') + fx(c.naTV ? [TX.abreTV1, TX.abreTV2, TX.abreTV3, TX.abreTV4][Math.floor(Math.random() * 4)] : M === 'aeroporto' ? TX.chamaAero : TX.chama, {}, rep));
       J.yawAlvo = yawPara(-dx, -dz); A.poseFn = poseMic;
       // os planos: dois-planos a 2,5 m, do lado aberto (a cabeça de quem está de costas não tapa o quadro)
       const camRep = { px: mx + ux * 0.7 + px * lado * 2.6, py: 1.62 + yb, pz: mz + uz * 0.7 + pz * lado * 2.6, tx: mx - ux * 0.4, ty: 1.42 + yb, tz: mz - uz * 0.4 };   // os dois no quadro, a favor de quem pergunta
@@ -2416,11 +2782,11 @@
       S.falantesExtra.ass = { A: AS, nome: api.T(TX.assessora), voz: 0 };
       // os repórteres sentados nas fileiras (os que perguntam + figurantes de outras emissoras)
       const lugares = []; for (let r = 0; r < 3; r++) for (const x of P.filas.x) lugares.push([x, P.filas.z0 + r * P.filas.dz]);
-      const quem = reps.concat(REPORTERES.filter((r) => !reps.includes(r))).slice(0, 8);
+      const quem = reps.concat(repsAgora().filter((r) => !reps.includes(r))).slice(0, 8);
       const RA = {};
       const ORDEM = [0, 1, 2, 3, 5, 6, 9, 10, 4, 7, 8, 11];                         // quem pergunta senta na 1ª fileira (a 5ª pergunta, na 2ª)
       quem.forEach((rep, i) => { const [x, z] = lugares[ORDEM[i % ORDEM.length]]; const A = criarReporter(api, rep); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(0, -1); A.sentado = true; A.assento = 0.5; A.poseFn = poseBloco; X0.atores.push(A); RA[rep.id] = A; });
-      for (const [k, [x, z]] of P.cin.entries()) { const r = REPORTERES[(k * 3 + 2) % REPORTERES.length], C = criarCinegrafista(api, r, 7400 + k); C.x = x; C.z = z; C.y = P.cinY || 0; C.yaw = C.yawAlvo = yawPara(-x * 0.15, -1); X0.atores.push(C); }
+      for (const [k, [x, z]] of P.cin.entries()) { const lc = repsAgora(), r = lc[(k * 3 + 2) % lc.length], C = criarCinegrafista(api, r, 7400 + k); C.x = x; C.z = z; C.y = P.cinY || 0; C.yaw = C.yawAlvo = yawPara(-x * 0.15, -1); X0.atores.push(C); }
       // os fotógrafos dos lados (com o flash na câmera) e o segurança da porta
       (P.foto || []).forEach(([x, z], i) => criarFotografo(api, X0, 7700 + i * 29, x, z, [0, -3.6]));
       criarSeguranca(api, X0, 7650, 5.3, 5.5, yawPara(-0.3, -1));
@@ -2433,9 +2799,9 @@
       await api.fala('ass', fx(TX.abre));
       if (apr) { cam(camT); await api.fala('tec', fx(PRES.abre)); }   // (8.0.25) o presidente dá as boas-vindas
       let iTec = sits.length >= 3 ? 2 : sits.length;                                   // a pergunta do técnico (no meio)
-      const fila = sits.slice(0, n - 1); fila.splice(Math.min(iTec, fila.length), 0, { id: '__tec' });
+      let usouFora = false; const fila = sits.slice(0, n - 1); fila.splice(Math.min(iTec, fila.length), 0, { id: '__tec' });
       for (let qi = 0; qi < fila.length && qi < reps.length; qi++) {
-        const q = fila[qi], rep = reps[qi], A = RA[rep.id]; if (!A) continue;
+        const rep = reps[qi], A = RA[rep.id]; let q = fila[qi]; if (!A) continue; if (q.id !== '__tec' && !apr && !usouFora && brFora(c, rep) && Math.random() < 0.65) { q = sitFora(c); usouFora = true; }   // (8.1.2) o brasileiro da sala pergunta da vida fora
         S.falantesExtra.rep = { A, nome: rep.nome + ' · ' + EMI(rep.emi).nome, voz: rep.voz };
         const outros = Object.values(RA).filter((B) => B !== A && B.sentado).sort(() => Math.random() - 0.5).slice(0, 1 + (qi % 2));
         A.poseFn = poseMaoLevantada; for (const B of outros) B.poseFn = poseMaoLevantada;   // as mãos levantadas (a assessora escolhe)
@@ -2496,7 +2862,7 @@
   function addSits(L) { for (const x of L || []) if (x && x.id && !SIT_DE(x.id)) SIT.push(x); }
   function fxSit(id, i) { const z = SIT_DE(id); return z && z.fx ? z.fx[i] || null : null; }   // (8.0.57) o efeito extra da resposta (serieb.js: aplicarImprensa)
   const MOD = { id: 'imprensa', nome: 'A imprensa', nucleoMinimo: '7.5.9', iniciar() {}, cena, addSits,
-    CENARIOS, EMISSORAS, REPORTERES, PROGRAMAS, SIT, ESTILOS, fxSit, TIPO_GOL, TEC, situacoes, escolherPerguntas, resolverCenario, iconeEmi, crachaEmi,
+    CENARIOS, EMISSORAS: TODAS_EMI, REPORTERES: TODOS_REP, EMI_FORA, PROGRAMAS, SIT, ESTILOS, fxSit, TIPO_GOL, TEC, situacoes, escolherPerguntas, resolverCenario, iconeEmi, crachaEmi,
     _monta: MONTA, _textos: textos, _criarReporter: (api, rep) => criarReporter(api, rep), _criarCinegrafista: (api, rep, sem) => criarCinegrafista(api, rep, sem) };   // (8.0.11) o convite da TV (cenasMetro.js) usa os mesmos bonecos
   if (window.FutebolJS && window.FutebolJS.registrarFase) window.FutebolJS.registrarFase(MOD);
 })();

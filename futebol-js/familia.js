@@ -1131,18 +1131,22 @@
     const licFora = (k) => !!(licAtiva() && LIC_FORA[k]);
 
     // ================================================================= OS DESEJOS (quem mora junto grávida pede pelo celular)
-    const nomeLugar = (D) => (D.p === 'rest' ? NOME_REST[D.v] : C.nomePonto ? C.nomePonto(D.p) : D.p);
+    // (8.1.2) fora do Brasil, o desejo é um prato do cardápio de lá (comidasMetro.js), no restaurante com o nome de lá (paisMetro.js)
+    const PRATO_FORA = { lasanha: 'tagliatelle', tiramisu: 'tiramisu', xtudo: 'duplo', shake: 'shake', batata: 'batata' };
+    const nomeRest = (v) => (M.pais ? M.pais.nomes(NOME_REST[v]) : NOME_REST[v]);
+    const nomeDes = (D) => { const P = M.pais && M.pais.atual(), n = P && P.fora && PRATO_FORA[D.k] && M.comidas ? M.comidas.nomeDe(P.pais, D.v, PRATO_FORA[D.k]) : null; return n ? n + ' (' + nomeRest(D.v) + ')' : T(D.nome); };
+    const nomeLugar = (D) => (D.p === 'rest' ? nomeRest(D.v) : C.nomePonto ? C.nomePonto(D.p) : D.p);
     function novoDesejo() {
       const f = F(), g = gravidaPar(); if (!g) return; const p = parDe(g.par);
       const ult = f.desejo ? f.desejo.i : -1; let i = Math.floor(Math.random() * DESEJOS.length); if (i === ult) i = (i + 1) % DESEJOS.length;
       const D = DESEJOS[i]; f.desejo = { i, dia: hoje(), ate: hoje() + 1, comprado: false };
-      try { api.mensagemCelular(p.nome, t(pk(TX.dMsg), T(D.nome)), t(TX.dOnde, nomeLugar(D))); } catch (e) { /* sem celular */ }
+      try { api.mensagemCelular(p.nome, t(pk(TX.dMsg), nomeDes(D)), t(TX.dOnde, nomeLugar(D))); } catch (e) { /* sem celular */ }
       gravar();
     }
     function lugarDoDesejo() { const f = F(), De = f.desejo; if (!De || De.comprado) return null; const D = DESEJOS[De.i]; if (!D) return null; const nome = LUGAR_DE[D.p]; if (M.lugar !== nome) return null; if (D.p === 'rest' && M.restVar && M.restVar !== D.v) return null; return D; }
     async function ofertaDesejo(D) {
       const f = F(), g = gravidaPar(); if (!g) return; const p = parDe(g.par);
-      const r = await C.card({ tit: t(TX.dTit, p.nome), txt: t(TX.dComprar, T(D.nome), p.nome, mil(D.preco)), ops: [{ t: T(TX.dSim), sub: t(TX.preco, mil(D.preco)), pri: true }, { t: T(TX.dNao) }] });
+      const r = await C.card({ tit: t(TX.dTit, p.nome), txt: t(TX.dComprar, nomeDes(D), p.nome, mil(D.preco)), ops: [{ t: T(TX.dSim), sub: t(TX.preco, mil(D.preco)), pri: true }, { t: T(TX.dNao) }] });
       if (r !== 0) return;
       if (!C.pagar(D.preco)) { await C.avisoCard(T(TX.dSemDin), t(TX.dTit, p.nome)); return; }
       f.desejo.comprado = true; gravar(); await C.avisoCard(T(TX.dLevando), t(TX.dTit, p.nome));
@@ -1158,7 +1162,7 @@
     async function desejoPerdido(p) {
       const f = F(), De = f.desejo; if (!De) return; const D = DESEJOS[De.i];
       somar(p.id, -3); f.desejo = null; f.desejoProx = hoje() + 2 + Math.floor(Math.random() * 2); gravar();
-      await falar('mtPar', t(pk(TX.dPerdeu), D ? T(D.nome) : '')); calar();
+      await falar('mtPar', t(pk(TX.dPerdeu), D ? nomeDes(D) : '')); calar();
     }
 
     // ================================================================= O BERÇO (montado com a casa: metropole construirCasa chama montarCasa)
