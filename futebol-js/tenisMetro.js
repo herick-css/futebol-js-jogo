@@ -493,7 +493,7 @@
     function genteDaCasa(n, usados, r) {
       const out = [];
       for (let i = 0; i < n; i++) {
-        const f = r() < 0.4, Ls = f ? NOMES_F : NOMES_M; let nome = Ls[Math.floor(r() * Ls.length)];
+        const f = r() < 0.4, GT = C.M && C.M.pais && C.M.pais.atual() && C.M.pais.atual().fora ? C.M.pais.gente() : null, Ls = GT ? (f ? GT.f : GT.m) : f ? NOMES_F : NOMES_M; let nome = Ls[Math.floor(r() * Ls.length)];
         for (let k = 0; k < 10 && usados.has(nome); k++) nome = Ls[Math.floor(r() * Ls.length)]; if (usados.has(nome)) nome += ' ' + (2 + i); usados.add(nome);
         const nv = 3 + r() * 4.8, b = habTenis(habSorteada(r, nv), r() < 0.11 ? { mao: -1 } : null);
         out.push({ tipo: 'casa', nome, f, sem: Math.floor(r() * 9e6) + 11, b, est: Math.floor(r() * 3) });
@@ -545,7 +545,7 @@
     // o plano vira os jogadores da partida: j = { nome, f, ap, b (habilidades do tênis), eu, amigo, est, tipo }
     function jogadorDe(c, r) {
       if (c.tipo === 'amigo') { const N = LZ.NIVEL_AMIGO[c.id] || {}; let ap = null; try { ap = LZ.apAmigo(c.id); } catch (e) { ap = null; } return { nome: c.nome, f: !!N.f, ap, b: habAmigo(c.id), amigo: c.id, est: semDe(c.id) % 3, tipo: 'amigo' }; }
-      if (c.tipo === 'jog') { let ap = null; const sem = (c.c && c.c.sem) || semDe(c.nome); try { ap = api.gerarAparencia ? api.gerarAparencia(sem, 'M') : null; } catch (e) { ap = null; } return { nome: c.nome, f: false, ap, b: habTenis(c.c && c.c.hab), est: (c.c && c.c.est != null ? c.c.est : semDe(c.nome)) % 3, tipo: 'jog' }; }
+      if (c.tipo === 'jog') { let ap = null; const sem = (c.c && c.c.sem) || semDe(c.nome); try { ap = c.c && c.c.sem ? aparenciaDoJogador(sem, 'M') : api.gerarAparencia(sem, 'M'); } catch (e) { ap = null; } return { nome: c.nome, f: false, ap, b: habTenis(c.c && c.c.hab), est: (c.c && c.c.est != null ? c.c.est : semDe(c.nome)) % 3, tipo: 'jog' }; }
       return { nome: c.nome, f: c.f, ap: null, sem: c.sem, b: c.b, est: c.est, tipo: 'casa' };
     }
     function jogadorEu() {
@@ -773,7 +773,7 @@
       // a cadeira do juiz (do lado de lá da rede: x negativo) e os bancos dos jogadores (do outro lado), com toalha, garrafa e raqueteira
       const xj = -(X_POSTE + 1.15); P.xJuiz = xj;
       for (const [dx, dz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) g.box(0.07, 1.75, 0.07, '#e8e8e0', xj + dx, 0, dz);
-      g.box(0.85, 0.08, 0.85, '#1f4a32', xj, 1.75, 0); g.box(0.12, 0.7, 0.7, '#1f4a32', xj - 0.38, 1.83, 0); g.box(0.6, 0.06, 0.55, '#1c2a3a', xj, 1.83, 0);
+      g.box(0.58, 0.08, 0.85, '#1f4a32', xj - 0.135, 1.75, 0); g.box(0.12, 0.7, 0.7, '#1f4a32', xj - 0.38, 1.83, 0); g.box(0.46, 0.06, 0.55, '#1c2a3a', xj - 0.08, 1.83, 0);   // (8.1.4) o assento acaba no joelho do juiz (a canela atravessava o tablado)
       for (let k = 0; k < 5; k++) g.box(0.05, 0.05, 0.6, '#e8e8e0', xj + 0.45, 0.3 + k * 0.32, 0);
       g.box(0.4, 0.05, 0.3, '#2a2a2e', xj + 0.25, 2.05, 0.3);               // a prancheta do placar
       const xb = X_POSTE + 1.2; P.xBanco = xb;

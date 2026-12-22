@@ -577,8 +577,9 @@
   async function cena(api, c) {
     const S = api.S(), J = S.jog, sit = escolher(c);
     if (!sit) return null;
+    let nomeSit = sit.nome; try { const Pm = S.metro && S.metro._M && S.metro._M.pais; if (Pm && Pm.local) nomeSit = Pm.local(sit.nome, ['mulher', 'menina', 'teenF', 'idosa'].includes(sit.quem)); } catch (e) { /* o nome de sempre */ }   // (8.1.4) o torcedor de fora tem nome do país do clube
     const T = api.T, tt = (k) => { let s = T(k); if (s.indexOf('|') >= 0) { const q = s.split('|'); s = c.fem ? (q[1] || q[0]) : q[0]; } return s; };
-    const V = ['', c.clube.nome, c.adv ? c.adv.nome : '', sit.v3 ? sit.v3(c) : c.ult ? c.ult.adv : '', c.ult ? c.ult.g : 0, c.temp.a, c.parceiro ? c.parceiro.nome : '', c.temp.g, sit.nome, c.ult ? String(c.ult.nota).replace('.', ',') : ''];
+    const V = ['', c.clube.nome, c.adv ? c.adv.nome : '', sit.v3 ? sit.v3(c) : c.ult ? c.ult.adv : '', c.ult ? c.ult.g : 0, c.temp.a, c.parceiro ? c.parceiro.nome : '', c.temp.g, nomeSit, c.ult ? String(c.ult.nota).replace('.', ',') : ''];
     const fx = (k) => tt(k).replace(/\{(\d)\}/g, (m, i) => (i === '0' ? c.nome : V[+i] != null ? String(V[+i]) : m)).replace(/\{cont\}/g, c.cont || 'Libertadores');   // (8.1.1, pedido do Herick) {cont}: a continental do país onde ele joga (na Inglaterra o Seu Durval fala da Liga dos Campeões)
     const noite = c.h >= 18 || c.h < 6;
     const sementeBase = 9100 + Math.floor(Math.random() * 5000);
@@ -629,7 +630,7 @@
     if (sit.touca) { const tc = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x3a7bd5 })); tc.position.set(0, 1.56, 0); tc.scale.set(1, 0.9, 1); try { (fa.m.cabeca && fa.m.cabeca.parent ? fa.m.troncoInteiro : fa.m.raiz).add(tc); } catch (e) { fa.m.raiz.add(tc); } fa.touca = tc; }
     let acomp = null;
     if (sit.acomp) { acomp = pessoa(api, sementeBase + 4322, sit.acomp === 'mae' ? 'mulher' : 'homem', coresFa); acomp.x = ABRE.x0 - 0.42; acomp.z = -2.45; acomp.y = 0; acomp.yaw = acomp.yawAlvo = yawPara(0.5, 1); acomp.poseFn = PUBLICO.acena; atores.push(acomp); }
-    const nomeFa = sit.nome, vozFa = sit.quem === 'menino' || sit.quem === 'teenM' ? 4 : sit.quem === 'idoso' ? 1 : sit.quem === 'homem' ? 3 : 0;
+    const nomeFa = nomeSit, vozFa = sit.quem === 'menino' || sit.quem === 'teenM' ? 4 : sit.quem === 'idoso' ? 1 : sit.quem === 'homem' ? 3 : 0;
     S.falantesExtra = S.falantesExtra || {};
     S.falantesExtra.fa = { A: fa, nome: nomeFa, voz: vozFa };
     S.falantesExtra.seg = { A: seg, nome: T(TX.seg), voz: 3 };

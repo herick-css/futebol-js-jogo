@@ -461,7 +461,7 @@
       return Object.assign({ nome: nomeAmigo(id), genero: N.f ? 'F' : 'M', pos: N.pos }, apAmigo(id), { hab: hc ? Object.assign({}, hc) : gerarHab(N.alvo, N.pos, sem, N.d) });
     }
     function jogadorContato(c) {
-      let ap = {}; try { ap = api.gerarAparencia(c.sem, 'M') || {}; } catch (e) { ap = api.apFixa(c.sem % 9000, 'M'); }
+      let ap = {}; try { ap = aparenciaDoJogador(c.sem, 'M') || {}; } catch (e) { ap = api.apFixa(c.sem % 9000, 'M'); }
       return Object.assign({ nome: c.nome, genero: 'M', pos: c.pos }, ap, { hab: Object.assign({}, c.hab) });
     }
     function jogadorSorteado(rnd, usados, alvo, pos) {

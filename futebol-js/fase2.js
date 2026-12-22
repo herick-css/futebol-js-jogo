@@ -1010,9 +1010,11 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     else if (A.pose === 'fuma') poseFuma(A, t, dt);
     else if (typeof A.pose === 'function') A.pose(A, t, dt);           // poses de cena (encontro com a Lúcia)
     else posePe(A, t, dt, false);
-    r.position.x = A.x; r.position.z = A.z; r.rotation.y = A.yaw;
+    let av = 0;                                                      // (8.1.4) senta na beirada: a canela não atravessa a cama, a cadeira nem o vaso (BordaAssento, jogo.js)
+    if (!mov && A.assento && r.parent && BordaAssento.dobrado(m)) { av = BordaAssento.doAtor(A, S.lugar === 'quarto' ? S.quarto : S.lugar === 'escada' ? S.esc : S.banh, r.parent, null, t, scene); if (A.borda.fundo) BordaAssento.esticar(m); }
+    r.position.x = A.x + Math.cos(A.yaw) * av; r.position.z = A.z - Math.sin(A.yaw) * av; r.rotation.y = A.yaw;
     r.visible = !A.oculto;
-    if (A.blob) { A.blob.visible = !A.oculto && A.pose !== 'deitado'; A.blob.position.set(A.x, A.y + 0.03, A.z); }
+    if (A.blob) { A.blob.visible = !A.oculto && A.pose !== 'deitado'; A.blob.position.set(r.position.x, A.y + 0.03, r.position.z); }
   }
 
   // ------------------------------------------------------------------ cenários (tudo montado longe do campo; fora das paredes é preto sólido)
@@ -2061,7 +2063,12 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
         if (a === 'outro') { msg = D.emprego ? T('Agora não... tenho muita coisa pra fazer hoje.') : T('Agora não... eu preciso ver as candidaturas.'); render(); return; }
         if (a === 'nav') { etapa = 'busca'; msg = ''; render(); return; }
         if (a === 'carreira') { etapa = 'carreira'; msg = ''; render(); carregarVarzea().then(() => { if (!fechou && etapa === 'carreira') render(); }); return; }
-        if (a === 'abaCr') { abaCr = b.dataset.v; render(); return; }
+        if (a === 'abaCr') { abaCr = b.dataset.v; render(); if (abaCr === 'serieb') Fases.carregar('posicaoTime').then(() => { if (!fechou && etapa === 'carreira' && abaCr === 'serieb') render(); }, () => {}); return; }
+        if (a === 'gerTime') {                                           // (8.1.4, pedido do Herick) GERENCIAR TIME: pedir outra vaga na formação (o técnico responde no dia seguinte)
+          const PT = await Fases.carregar('posicaoTime'), ler = () => API.historia.ler('cidade') || {}, c0 = ler(), D0 = SB_DADOS && SB_DADOS.posicao && SB_DADOS.posicao.estado(c0, PT); if (!D0 || fechou) return;
+          await PT.janela(D0, SB_DADOS.posicao.cores(c0), (i) => { const c = ler(), D = SB_DADOS.posicao.estado(c, PT); if (!PT.pedir(c.pro, D, i, c.dia | 0)) return null; API.historia.gravar('cidade', c); return SB_DADOS.posicao.estado(c, PT); });
+          return;
+        }
         if (a === 'desktop') { etapa = 'desktop'; render(); return; }
         if (a === 'lo') { etapa = 'carrega'; render(); await esperar(1100); if (D.emprego === 'clube') try { await carregarVarzea(); } catch (er) { /* sem o nome do clube */ } if (fechou) return; etapa = D.emprego ? 'feito' : 'lo'; render(); return; }
         if (a === 'sino' || a === 'notifs') { etapa = D.emprego ? 'feito' : 'notifs'; render(); return; }

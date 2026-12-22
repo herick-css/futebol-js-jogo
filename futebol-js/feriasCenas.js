@@ -310,8 +310,8 @@
           ini(E) {
             const j = !!E.par, Y = E.esq.AV;
             capacete(E, E.eu, '#f2c230'); mochila(E, E.eu); if (j) { capacete(E, E.par, '#f4f4f0'); mochila(E, E.par); }
-            E.eu.poseFn = E.P.portaAviao({ x: j ? 0.4 : 1.0, z: 0.92, h: Y + 0.12, yaw: SUL });
-            if (j) E.par.poseFn = E.P.portaAviao({ x: 1.2, z: 0.92, h: Y + 0.12, yaw: SUL - 0.15 });
+            E.eu.poseFn = E.P.portaAviao({ x: j ? 0.4 : 1.0, z: 1.03, h: Y + 0.12, yaw: SUL });
+            if (j) E.par.poseFn = E.P.portaAviao({ x: 1.2, z: 1.03, h: Y + 0.12, yaw: SUL - 0.15 });   // (8.1.4) mais na beirada: a canela atravessava o piso da porta
             if (!E.esq.inst) { E.esq.inst = E.extra(451, false, ['#1c1c2e', '#1c1c2e', '#f2c230', '#2a2a2e'], 1.0, 0.1, SUL); if (E.esq.inst) capacete(E, E.esq.inst, '#1c1c2e'); }
             if (E.esq.inst) E.esq.inst.poseFn = E.P.aponta({ x: -0.15, z: -0.1, yaw: SUL + 0.6, y: Y, alto: 1.7 });   // (8.0.31: no vão da porta, atrás dos dois: aparece na câmera de fora)
             E.cam({ px: 1.3, py: Y + 1.1, pz: 3.9, tx: -0.6, ty: Y + 0.7, tz: -0.6 });   // (8.0.31: de fora, na frente da porta: os dois sentados na beirada e, lá dentro, os outros paraquedistas e o instrutor)

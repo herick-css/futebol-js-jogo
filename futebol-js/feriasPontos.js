@@ -347,8 +347,8 @@
           ini(E) {
             const j = !!E.par, bD = [1.35, -0.2, 1.6];
             sorvete(E, E.eu); if (j) sorvete(E, E.par);
-            E.eu.poseFn = E.P.sentado({ x: j ? -21.6 : -21.1, z: -18.4, yaw: SUL + 0.2, h: 0.62, bD });
-            if (j) E.par.poseFn = E.P.sentado({ x: -20.5, z: -18.4, yaw: SUL - 0.2, h: 0.62, bD });
+            E.eu.poseFn = E.P.sentado({ x: j ? -21.6 : -21.1, z: -17.93, yaw: SUL + 0.2, h: 0.62, bD });
+            if (j) E.par.poseFn = E.P.sentado({ x: -20.5, z: -17.93, yaw: SUL - 0.2, h: 0.62, bD });   // (8.1.4) na beirada do degrau (no meio dele, a canela atravessava a pedra)
             E.cam({ px: -19.0, py: 1.35, pz: -15.0, tx: -21, ty: 1.2, tz: -18.8 });
           } },
       ],
@@ -533,7 +533,7 @@
             const fa = pos(j ? -2.2 : -1, 14, 0), fb = pos(0.6, 15.6, 0.3), t0 = E.agora();
             c2.m.visible = j;
             E.anim(() => { const t = E.agora() - t0; if (t > 9.5) return; const a = fa(t), b = fb(t); c1.m.position.set(a.x, 0, a.z); c1.m.rotation.y = NORTE; c2.m.position.set(b.x, 0, b.z); c2.m.rotation.y = NORTE; for (const c of [c1, c2]) for (const q of c.pernas) q.p.rotation.z = Math.sin(t * 4 + q.f) * 0.35; });
-            const sela = (A, f) => (B, m, r, dt) => { const p = f(E.agora() - t0); E.P.sentado({ x: p.x, z: p.z + 0.15, yaw: NORTE, h: 2.92, abre: 0.55, bE: [0.7, 0.2, 1.2], bD: [0.7, -0.2, 1.2] })(B, m, r, dt); };
+            const sela = (A, f) => (B, m, r, dt) => { const p = f(E.agora() - t0); E.P.sentado({ x: p.x, z: p.z + 0.15, yaw: NORTE, h: 2.92, semBorda: true, abre: 0.55, bE: [0.7, 0.2, 1.2], bD: [0.7, -0.2, 1.2] })(B, m, r, dt); };
             E.eu.poseFn = sela(E.eu, fa); if (j) E.par.poseFn = sela(E.par, fb);
             if (E.esq.guia) { const fg = pos(j ? -2.2 : -1, 11.6, 0); E.esq.guia.poseFn = (B, m, r, dt) => { const p = fg(E.agora() - t0); E.P.corre({ x: p.x, z: p.z, yaw: NORTE, cad: 6 })(B, m, r, dt); }; }
             E.cam(() => { const a = fa(E.agora() - t0); return { px: a.x - 6.4, py: 2.8, pz: a.z + 3.6, tx: a.x + 1.4, ty: 3.6, tz: a.z - 6 }; });   // (do lado oeste: o camelo do par fica atrás)

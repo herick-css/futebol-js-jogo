@@ -46,6 +46,7 @@
 
   // ------------------------------------------------------------------ os textos (pt, en, es, it, fr; "masculino|feminino" quando muda)
   const TX = {
+    time: X('Time', 'Team', 'Equipo', 'Squadra', 'Équipe'),
     mapa: X('Cidadezinha', 'Hometown', 'Pueblo', 'Paesino', 'Petite ville'),
     sair: X('Voltar ao mapa', 'Back to the map', 'Volver al mapa', 'Torna alla mappa', 'Retour à la carte'),
     esperar: X('Esperar 30 min', 'Wait 30 min', 'Esperar 30 min', 'Aspetta 30 min', 'Attendre 30 min'),
@@ -447,7 +448,7 @@
       const chuva = document.createElement('div'); chuva.className = 'chuva'; chuva.hidden = true;
       const eu = document.createElement('div'); eu.className = 'eu';
       const hud = document.createElement('div'); hud.id = 'cvHud'; hud.hidden = true;
-      hud.innerHTML = '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><button type="button" class="pj" hidden></button><button type="button" class="av"></button></div>';
+      hud.innerHTML = '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><button type="button" class="tm" hidden></button><button type="button" class="pj" hidden></button><button type="button" class="av"></button></div>';
       const fx = document.createElement('div'); fx.id = 'cvFixo'; fx.hidden = true;
       fx.innerHTML = '<button type="button" class="esp"></button><button type="button" class="vm"></button>';
       raiz().append(el, hud, fx);
@@ -455,6 +456,7 @@
       hud.querySelector('.zi').onclick = () => zoomar(M.zoom * 1.35); hud.querySelector('.zo').onclick = () => zoomar(M.zoom / 1.35);
       hud.querySelector('.av').onclick = () => { if (!M.ocupado) avancarDia(); };
       hud.querySelector('.pj').onclick = () => { if (!M.ocupado) irParaJogo(); };
+      hud.querySelector('.tm').onclick = () => { if (!M.ocupado) gerenciarTime(); };
       fx.querySelector('.vm').onclick = () => { if (M.ocupado) return; const s = S(); if (s.modo !== 'livre') return; try { if (typeof Som !== 'undefined' && Som.clique) Som.clique(); } catch (e) { /* sem som */ } sairFixo(); };
       fx.querySelector('.esp').onclick = () => { if (!M.ocupado && S().modo === 'livre') esperarMeiaHora(); };
       // arrastar move o mapa; pinça e rodinha dão zoom; um toque no vazio fecha o rótulo aberto
@@ -526,7 +528,7 @@
     }
     function pintarHud() {
       const D = M.dom; if (!D) return;
-      const av = D.hud.querySelector('.av'), pj = D.hud.querySelector('.pj');
+      const av = D.hud.querySelector('.av'), pj = D.hud.querySelector('.pj'), tm = D.hud.querySelector('.tm'), PA = posicaoApi(); tm.hidden = !PA; if (PA) tm.textContent = T(TX.time);
       av.textContent = T(TX.curAv); av.setAttribute('aria-label', T(TX.avancar));
       const I = puloInfo(); pj.hidden = !I; if (I) { pj.textContent = T(TX.curPj); pj.setAttribute('aria-label', T(TX.irJogo)); }
       D.hud.querySelector('.zi').setAttribute('aria-label', T(TX.zMais)); D.hud.querySelector('.zo').setAttribute('aria-label', T(TX.zMenos));
@@ -714,6 +716,14 @@
       } finally { M.ocupado = false; }
     }
     function puloInfo() { try { const PB = M.sbMod && M.sbMod.dados && M.sbMod.dados.puloB; return PB ? PB.info(dd()) : null; } catch (e) { return null; } }
+    // (8.1.4, pedido do Herick) GERENCIAR TIME na Série B: a formação do clube e o pedido de mudar de vaga (posicaoTime.js)
+    function posicaoApi() { const P = dd().pro, SB = S().serieb; return P && P.clube && P.etapa !== 'semClube' && SB && SB.metro && SB.metro.posicao ? SB.metro.posicao : null; }
+    async function gerenciarTime() {
+      const PA = posicaoApi(); if (!PA) return; M.ocupado = true;
+      try { const PT = await PA.preparar(), E = PA.estado(); if (E) await PT.janela(E, PA.cores(), (i) => PA.pedir(i)); }
+      catch (e) { console.warn('[Carreira] time:', e); const w = document.getElementById('ptJan'); if (w) w.remove(); }
+      finally { M.ocupado = false; }
+    }
     async function irParaJogo() {
       const I = puloInfo(); if (!I) return; M.ocupado = true;
       try {

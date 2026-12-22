@@ -564,7 +564,8 @@
       return ret;
     }
     CENAS.hospital = async () => {
-      const mae = pick(MAES), fa = pick(FAS), idade = 9 + Math.floor(Math.random() * 6);
+      const GT = M.pais && M.pais.atual() && M.pais.atual().fora ? M.pais.gente() : null, mae = pick(GT ? GT.f : MAES), fa = pick(GT ? GT.m : FAS),   // (8.1.4) no país do clube
+        idade = 9 + Math.floor(Math.random() * 6);
       try { if (api.somCelular) api.somCelular(); } catch (e) { /* sem som */ }
       const r = await card({ tit: T(TX.hoTit), txt: t(TX.hoTxt, nomeJ(), mae, fa, idade), ops: [{ t: T(TX.hoIr), sub: t(TX.min, 120), pri: true }, { t: T(TX.hoVideo), sub: t(TX.min, 30) }, { t: T(TX.hoNao) }] });
       if (r === 2 || r < 0) {
@@ -864,7 +865,7 @@
         const MO = C.modeloVeiculo(A0, { tipo: 'moto', forma: { L: 1.9, est: 'street' } }, '#c8352b', false, X1.noite); MO.malha.position.set(2.6, 0.3, 2.3); MO.malha.rotation.set(Math.PI / 2 - 0.1, 0.5, 0); X1.L.grupo.add(MO.malha); X1.objs.push(MO.malha);   // a moto deitada na faixa
         const bau = objeto((b) => { b(0.46, 0.4, 0.46, '#e8342a', 0, 0, 0); b(0.48, 0.06, 0.48, '#c8202a', 0, 0.4, 0); b(0.3, 0.1, 0.02, '#f4f4ee', 0, 0.18, 0.24); }); bau.position.set(1.3, 0, 1.6); bau.rotation.set(0, 0.7, 0);   // o baú caído
         const Mb = pessoa({ id: 'evMoto', nome: T(TX.nMotoboy), sem: 1500 + Math.floor(Math.random() * 300), x: 1.8, z: 0.55, yaw: SUL, cores: ['#1c1c22', '#2a2a30', '#e8342a', '#2a2a2e'] });
-        Mb.sentado = true; Mb.assento = 0.2; pose(Mb, P_.bracoDoi);
+        Mb.sentado = true; Mb.chao = true; Mb.assento = 0.2; pose(Mb, P_.bracoDoi);   // (8.1.4) no chão, de perna esticada: dobrada, a canela atravessava a calçada
         const cap = objeto((b) => { b(0.26, 0.2, 0.3, '#e8342a', 0, 0, 0); b(0.24, 0.08, 0.04, '#1c2a3a', 0, 0.06, 0.15); }); cap.position.set(2.5, 0, 0.6); cap.rotation.y = 0.8;   // o capacete do lado
         J.x = -3.4; J.z = -0.8; J.yaw = J.yawAlvo = LESTE;
         cam({ px: -1.6, py: 2.3, pz: 5.4, tx: 1.4, ty: 0.6, tz: 0.9 });

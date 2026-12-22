@@ -223,7 +223,8 @@
         const sem = semDe('tn|' + D.id + '|' + t.k + '|' + nome);
         const j = Object.assign({ nome, genero: f ? 'F' : 'M', semente: sem, pos, titular, hab: gerarHab(alvo, pos, sem, t.rapido && pos !== 'GK' ? { velocidade: 1.5 } : null) }, rostoDe(typeof e === 'string' ? null : e.ap, nome, f));
         j.media = r1(mediaPos(j.hab, pos));
-        out.push(j);
+        if (typeof e !== 'string' && e.ap != null) j.rostoFixo = true;     // (8.1.5) quem já existe na cidade fica com o rosto dele
+        out.push(typeof vestirVisual === 'function' ? vestirVisual(j) : j);
       });
       return (ELENCOS[ch] = out);
     }

@@ -167,6 +167,12 @@
     IT: { f: ['Chiara', 'Ginevra', 'Lucrezia', 'Martina', 'Ilaria', 'Rosaria', 'Benedetta', 'Giada', 'Elisa', 'Serena'], m: ['Gennaro', 'Tommaso', 'Edoardo', 'Vittorio', 'Mattia', 'Salvatore', 'Rocco', 'Umberto'] },
     BR: { f: ['Tainá', 'Camila', 'Valentina', 'Nina', 'Bia', 'Helena', 'Kátia', 'Jussara', 'Lorena', 'Marlene', 'Thaís', 'Iracema'], m: ['Valdir', 'Dante', 'Téo', 'Augusto', 'Davi', 'Jurandir', 'Cauã', 'Everaldo', 'Otávio', 'Murilo'] },
   };
+  const HONRA = { AR: ['Don', 'Doña'], CO: ['Don', 'Doña'], CL: ['Don', 'Doña'], BO: ['Don', 'Doña'], ES: ['Don', 'Doña'], EN: ['Mr.', 'Mrs.'], FR: ['Monsieur', 'Madame'], DE: ['Herr', 'Frau'], IT: ['Signor', 'Signora'] };   // (8.1.4)
+  // (8.1.4) o que troca nas falas quando o clube é de fora, na língua do jogo: [o que está escrito, o que aparece]
+  const DAQUI = {
+    pt: [['açaí', 'sorvete'], ['água e guaraná', 'água e refrigerante'], ['Refri de guaraná', 'Refrigerante de limão']], en: [['açaí', 'ice cream'], ['guaraná', 'soda'], ['Guaraná soda', 'Lemon soda']],
+    es: [['açaí', 'helado'], ['guaraná', 'gaseosa'], ['Gaseosa de guaraná', 'Gaseosa de limón']], it: [['l’açaí', 'il gelato'], ['açaí', 'gelato'], ['guaraná', 'aranciata'], ['Bibita al guaranà', 'Bibita al limone']], fr: [['l’açaí', 'la glace'], ['açaí', 'glace'], ['du guaraná', 'de la limonade'], ['guaraná', 'limonade'], ['Soda au guarana', 'Soda au citron']],
+  };
   // o cumprimento de quem atende, na língua do lugar (a primeira fala da visita) e as frases soltas dos clientes
   const OI = {
     AR: ['¡Buenas! ', '¡Hola, che! ', '¿Todo bien? '], CO: ['¡Quiubo! ', '¡Buenas, parce! ', '¡Bienvenido, pues! |¡Bienvenida, pues! '], CL: ['¡Hola, po! ', '¡Buenas! ', '¿Cómo estái? '], BO: ['¡Buen día! ', '¡Hola, pues! ', '¡Pase, caserito! |¡Pase, caserita! '],
@@ -384,11 +390,20 @@
       const mapa = new Map(), MA = P.fora ? MARCAS[P.pais] : null, G = GENTE[P.fora ? P.pais : 'BR'];
       if (MA) for (const k of Object.keys(ORIG)) for (const s of ORIG[k]) { mapa.set(s, MA[k]); mapa.set(s.toUpperCase(), MA[k].toUpperCase()); }
       for (const s of ['f', 'm']) { const l = embaralha(G[s], P.sem + (s === 'f' ? 1 : 2)); PAPEIS[s].forEach((ns, i) => { for (const n of ns) mapa.set(n, l[i % l.length]); }); }
+      if (P.fora) {                                                      // (8.1.4) o que só existe no Brasil e aparecia nas conversas de fora: o açaí da aposta, o guaraná e a Dona Cida dos eventos de rua
+        const lg = typeof Idioma !== 'undefined' ? Idioma.atual : 'pt', D = DAQUI[lg] || DAQUI.pt; for (const [a, b] of D) mapa.set(a, b);
+        const H = HONRA[P.pais], v = G.f[P.sem % G.f.length]; for (const s of ['Dona Cida', 'Mrs. Cida', 'Doña Cida', 'Signora Cida', 'Madame Cida', 'Mme Cida']) mapa.set(s, H[1] + ' ' + v);
+      }
       const ks = [...mapa.keys()].sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
       const re = new RegExp('(^|[^\\p{L}])(' + ks.join('|') + ')(?![\\p{L}])', 'gu'), memo = new Map();
       return (s) => { if (typeof s !== 'string' || s.length < 3) return s; let r = memo.get(s); if (r === undefined) { r = s.replace(re, (t, a, n) => a + mapa.get(n)); if (memo.size > 4000) memo.clear(); memo.set(s, r); } return r; };
     }
     const nomes = (s) => { try { const P = atual(); return P ? P.troca(s) : s; } catch (e) { return s; } };
+    // (8.1.4) o nome de uma pessoa da rua ou da torcida no país do clube (sempre o mesmo para o mesmo nome): 'Seu Jair' vira 'Herr Uwe'
+    function local(nome, fem) {
+      const P = atual(); if (!P || !P.fora || !nome) return nome; const m = /^(Seu|Tio|Dona|Tia) (.+)$/.exec(nome), G = GENTE[P.pais], L = fem ? G.f : G.m, n = L[sem(P.k + '|' + nome) % L.length];
+      return m ? HONRA[P.pais][fem ? 1 : 0] + ' ' + n : n;
+    }
     const marca = (k) => { const P = atual(); return P && P.fora ? MARCAS[P.pais][k] : null; };
 
     // ---------------------------------------------------------------- as placas: o texto que saiu do T() volta para a língua do país
@@ -571,7 +586,7 @@
       const l = (clientes ? clientes() : []).filter((A) => A && !A.oculto); if (!l.length) return; const A = l[Math.floor(Math.random() * l.length)], f = SOLTAS[P.pais]; let i = Math.floor(Math.random() * f.length); if (i === L.uSolta) i = (i + 1) % f.length; L.uSolta = i;
       try { C.api.balao(A, C.T('Cliente'), f[i], { seg: 2.6 }); } catch (e) { /* sem balão */ }
     }
-    return { atual, nomes, marca, placa, anotar, comecar, terminar, sair: () => { L.falou = null; L.lugar = ''; }, cor, corV, corNoite, feita, letra, pintar, pessoa, semente, fechar, falar, tick, mapa, forcar: (o) => { L.forcado = o; cache = null; }, gente: () => { const P = atual(); return GENTE[P && P.fora ? P.pais : 'BR']; }, _L: L, _dados: { EST, MARCAS, GENTE, OBJETOS, CARTAZES, MEXER, OI, SOLTAS, MONUMENTO, MAPA, ANC } };
+    return { atual, nomes, local, marca, placa, anotar, comecar, terminar, sair: () => { L.falou = null; L.lugar = ''; }, cor, corV, corNoite, feita, letra, pintar, pessoa, semente, fechar, falar, tick, mapa, forcar: (o) => { L.forcado = o; cache = null; }, gente: () => { const P = atual(); return GENTE[P && P.fora ? P.pais : 'BR']; }, _L: L, _dados: { EST, MARCAS, GENTE, OBJETOS, CARTAZES, MEXER, OI, SOLTAS, MONUMENTO, MAPA, ANC } };
   }
 
   window.FutebolJS.registrarFase({ id: 'paisMetro', nome: 'Os lugares de cada país', nucleoMinimo: '8.0.4', iniciar: async () => {}, criar });

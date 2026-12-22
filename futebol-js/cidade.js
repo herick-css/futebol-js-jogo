@@ -48,6 +48,7 @@
        fora do turno do jogador, na janela com mais luz do dia. Com o treino.js carregado, ele cuida deles (S.treinoMod: tick, alvos,
        limpar; apiTreino) e o tickTreino antigo só roda sem ele. Treinando com o jogador (S.treino.ocupado), os moradores não mexem neles.
      - poseAtor: A.poseFn (pose de outro arquivo, por cima da pose normal; boneco com poseFn não congela).
+       (8.1.4) quem senta chega para a beirada do assento (BordaAssento, jogo.js): a canela não atravessa o móvel; A.semBorda = true desliga.
    NOVIDADES DA 6.6.15
      - PORTAS ANIMADAS (PORTAS_ANIM, criarPortasAnim, tickPortas): lojas (giratória, dupla, de correr, vão aberto) e as casas abrem quando
        alguém chega (jogador, visitantes, moradores) e fecham ~0,5 s depois. Quem entra pára NA porta (aparaPorta), espera ela abrir e
@@ -4415,7 +4416,7 @@
       A.blob.position.set(A.x, A.y + 0.02, A.z); return;
     }
     if (A.sentado) {                                                 // sentado no banco (as mãos gesticulam quando fala)
-      r.position.y = A.y + A.assento - 0.67 * es; if (A.chao) { m.pernaE.rotation.z = m.pernaD.rotation.z = 1.4; usarJoelhos(m, -0.3, -0.3); } else { m.pernaE.rotation.z = m.pernaD.rotation.z = 1.5; usarJoelhos(m, -1.5, -1.5); }
+      r.position.y = A.y + A.assento - 0.67 * es; if (A.chao) { m.pernaE.rotation.z = m.pernaD.rotation.z = 1.4; usarJoelhos(m, -0.3, -0.3); } else { const falta = 0.45 - A.assento / es - 0.07, coxa = falta > 0.01 ? 1.57 + Math.asin(Math.min(0.9, falta / 0.28)) : 1.5; m.pernaE.rotation.z = m.pernaD.rotation.z = coxa; usarJoelhos(m, -coxa, -coxa); }   // (8.1.4) assento baixo (caixote, agachado): o joelho sobe; antes o pé entrava no chão
       const f = Math.sin(A.t * 5.5) * 0.3;
       m.bracoE.rotation.z = lerp(m.bracoE.rotation.z, A.fala ? 0.55 + f * 0.4 : 0.4, e); m.bracoD.rotation.z = lerp(m.bracoD.rotation.z, A.fala ? 1.0 + f : 0.4, e);
       if (A.fala) usarCotovelo(m.bracoD, 0, 0.8 + f);
@@ -4467,8 +4468,10 @@
     if (A.copoCli && A.sentado && A.bebe > 0) A.copoCli.rotation.x = -0.45;
     if (A.gesto) gestoAtor(A);
     if (A.poseFn) A.poseFn(A, m, r, dt); else if (m.corpo.rotation.x) m.corpo.rotation.x = 0;   // (6.6.16) pose de outro arquivo (treino.js: chutes, goleiro, cabeceio)
-    r.position.x = A.x; r.position.z = A.z; r.rotation.y = A.yaw;
-    A.blob.position.set(A.x, A.y + 0.02, A.z);
+    let av = 0;                                                      // (8.1.4) senta na beirada: a canela desce na frente do assento, não por dentro dele (BordaAssento, jogo.js)
+    if (A.sentado && !A.chao && !A.semBorda && BordaAssento.dobrado(m)) { av = BordaAssento.doAtor(A, (S.metro && S.metro._M && S.metro._M.set) || S.dentro || S.grupo, r.parent || S.grupo, S.assentos, S.t || 0, scene); if (A.borda.fundo) BordaAssento.esticar(m); }   // fundo (maca, cama): a perna vai esticada por cima
+    m.avx = Math.cos(A.yaw) * av; m.avz = -Math.sin(A.yaw) * av; r.position.x = A.x + m.avx; r.position.z = A.z + m.avz; r.rotation.y = A.yaw;
+    A.blob.position.set(r.position.x, A.y + 0.02, r.position.z);
   }
   // (6.3.0) esperando para atravessar. O corpo já está virado (esperaFaixa mexe no yawAlvo); aqui ficam os braços/pernas e a CABEÇA,
   // que gira sozinha (rotation.y relativa ao corpo, no máximo ~86°) para o carro mais perto, ou varre a rua quando não vem nenhum.
@@ -4959,7 +4962,7 @@
         if (A.boneco) A.boneco.visible = false;
         if (podeCongelar(A)) { A.tQuieto = (A.tQuieto || 0) + dt; if (A.tQuieto > 0.8 && !A.congelado) congelar(A); }   // (6.6.6) parado: vira 1 malha
         else { A.tQuieto = 0; if (A.congelado) descongelar(A); }
-        if (A.congelado) { const r = A.m.raiz; r.position.x = A.x; r.position.z = A.z; r.rotation.y = A.yaw; A.blob.position.set(A.x, A.y + 0.02, A.z); }
+        if (A.congelado) { const m = A.m, r = m.raiz; r.position.x = A.x + (m.avx || 0); r.position.z = A.z + (m.avz || 0); r.rotation.y = A.yaw; A.blob.position.set(r.position.x, A.y + 0.02, r.position.z); }
         else poseAtor(A, dt);
       }
       if (A.prop) atualizarProp(A);
@@ -4996,7 +4999,7 @@
     for (const z of [-0.31, 0.31]) G.box(k(0.16), k(0.56), k(0.12), o.pele || '#946042', 0, k(0.86), k(z));
     G.box(k(0.36), k(0.36), k(0.36), o.pele || '#946042', 0, k(1.44), 0);
     G.box(k(0.38), k(0.12), k(0.38), o.cabelo || '#1c140f', 0, k(1.76), 0);
-    const m = G.malha(MAT); S.grupo.add(m); return m;
+    const m = G.malha(MAT); m.userData.boneco = true; S.grupo.add(m); return m;   // (8.1.4) userData.boneco: gente não é móvel (BordaAssento)
   }
 
   // dentro dos interiores: anda até um ponto qualquer da área, para um pouco e escolhe outro
@@ -5871,7 +5874,7 @@
   const GENTE_AS = { t: -9, xs: [], zs: [] };
   function genteNoAssento(a) {
     const G = GENTE_AS, agora = S.t || 0;
-    if (agora - G.t > 0.3 || agora < G.t) { G.t = agora; G.xs.length = 0; G.zs.length = 0; const mj = S.jog && S.jog.m; for (const m of S.meus) { if (m === mj || !m.raiz || !m.raiz.visible) continue; G.xs.push(m.raiz.position.x); G.zs.push(m.raiz.position.z); } }
+    if (agora - G.t > 0.3 || agora < G.t) { G.t = agora; G.xs.length = 0; G.zs.length = 0; const mj = S.jog && S.jog.m; for (const m of S.meus) { if (m === mj || !m.raiz || !m.raiz.visible) continue; G.xs.push(m.raiz.position.x - (m.avx || 0)); G.zs.push(m.raiz.position.z - (m.avz || 0)); } }
     for (let i = 0; i < G.xs.length; i++) { const dx = G.xs[i] - a.x, dz = G.zs[i] - a.z; if (dx * dx + dz * dz < 0.1764) return true; }
     return false;
   }
@@ -11172,5 +11175,5 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   window.FutebolJS.registrarFase({ id: 'cidade', nome: 'Cidadezinha', nucleoMinimo: '5.0.0', iniciar, encontro: encontroApi,
     icones: { coxa: iconeCoxa, fedor: iconeFedor, comida: nivelComidaDe },   // o fase2.js (o prédio) mostra a fome e o fedor com os mesmos ícones
     _estado: () => S, _planta: { R, PX, PZ, LAGO, PIER, SPAWN },
-    _fns: { Amizade, fimDeSemana, diaSemana, entrarCasaLucia, alvoEntrarCasaLucia, cfgFutsal, cfgSintetico, encontroMarcado, PORTAS, casaAlves, portaCasaLucia, entrarEm, sairDoLugar, luciaJogoAgora, conversarLuciaJogo, luciaJogo, cafeFecha, luciaSai, novoCliente, pedirGarcom, reorganizarRua, janelaTurma, turmaAgora, turmaVai, idaTurma, missaoTrabalho, missaoBanho, textoMissoes, atendimento, conversarRacha, alvosRacha, linhaAmizade, falaAmizade, precoAmizade, checarAtendimento, abrirFarmacia, tomarRemedio, REMEDIOS, desenharRemedio, aplicarDiaHora, evoluirPartida, prepararDia, processarDias, checarFome, desmaio, chamarLuciaSair, livre, livreNPC, caminhoRede, joaoAgora, tickJoao, conversarJoao, pontoJoaoSintetico, rotaJoao, cruzar, passoNPC, faixaLivre, encontroAgora, despedidaLucia, cenaEncontroPredio, encontroMarcado, cafeAberto, luciaNoCafe, cafeFecha, luciaSai, Amizade, luciaJogaHoje, jogarFutsal, jogarSintetico, tocarCelular, atenderLigacao, perdeuLigacao, agendarHoje, cfgSintetico, horaDoFutebol, lugarDoEmprego, fut, MusicaCafe, SomCafe, interagir, falarComLucia, iniciarTurno, encerrarTurno, abrirBancada, anotarPedido, entregarPedido, clientesDoTurno, rotaLucia, menuBalcao, alvoAtual, alvos, tickDescobertas, gravar, virarDia, madrugada, avisoDormir, entrarEm, sairDoLugar, abrirMapa, fecharMapa, marcarEntrou, PORTAS, vomitar, gotaVomito, fase1Lucia, luciaDepoisDoJogo, criarNPCFixo, irEmbora, chegarDeFora, luciaVaiParaCasa, empregoEscolhido, liberar, TIERS, atributosJogador, apiAcademia, abrirDev, climaDev, dukeDev, comecarPapo, comecarPedra, comecarFoto, comecarSelfieDupla, entrarNaRoda, rodas, fimAtiv, darCel, tirarCel, flashCel, bordaLago, dentroLago, LAGO, tickLojas, viagem, lojaGente, maoDireita, grosseria, falaGrossa, conversaLucia, apresentacaoLuciaVisitante, janelaTurma, turmaAgora, proximaTurma, PORTAS, abrirPorta, dentroDaPorta, irParaArvore, acharSlot, costasAtor, trasNoTronco, cenaConfeitaria, comprarBolo, montarConfeitaria, iconeBolo, BOLOS, CONF, garcom, pedirNamoro, chamarLuciaSair, convidarLuciaJogar, iniciarTurno, encerrarTurno, pegarBoloTurno, bolosAnotados, mostrarAgendaEncontro, falarComLucia, checarFaltaEncontro, alvosPortaLucia, portaCasaLucia, pedirDesculpasLucia, chamarLuciaDeNovo, apiNamoro, dobrarPagamento, regraNoite, apiMercado, reacaoVisual, sigVisual, falaAmizade } });   // (_estado/_planta/_fns: para testes)
+    _fns: { Amizade, sairParaPartida, voltarDaPartida, fimDeSemana, diaSemana, entrarCasaLucia, alvoEntrarCasaLucia, cfgFutsal, cfgSintetico, encontroMarcado, PORTAS, casaAlves, portaCasaLucia, entrarEm, sairDoLugar, luciaJogoAgora, conversarLuciaJogo, luciaJogo, cafeFecha, luciaSai, novoCliente, pedirGarcom, reorganizarRua, janelaTurma, turmaAgora, turmaVai, idaTurma, missaoTrabalho, missaoBanho, textoMissoes, atendimento, conversarRacha, alvosRacha, linhaAmizade, falaAmizade, precoAmizade, checarAtendimento, abrirFarmacia, tomarRemedio, REMEDIOS, desenharRemedio, aplicarDiaHora, evoluirPartida, prepararDia, processarDias, checarFome, desmaio, chamarLuciaSair, livre, livreNPC, caminhoRede, joaoAgora, tickJoao, conversarJoao, pontoJoaoSintetico, rotaJoao, cruzar, passoNPC, faixaLivre, encontroAgora, despedidaLucia, cenaEncontroPredio, encontroMarcado, cafeAberto, luciaNoCafe, cafeFecha, luciaSai, Amizade, luciaJogaHoje, jogarFutsal, jogarSintetico, tocarCelular, atenderLigacao, perdeuLigacao, agendarHoje, cfgSintetico, horaDoFutebol, lugarDoEmprego, fut, MusicaCafe, SomCafe, interagir, falarComLucia, iniciarTurno, encerrarTurno, abrirBancada, anotarPedido, entregarPedido, clientesDoTurno, rotaLucia, menuBalcao, alvoAtual, alvos, tickDescobertas, gravar, virarDia, madrugada, avisoDormir, entrarEm, sairDoLugar, abrirMapa, fecharMapa, marcarEntrou, PORTAS, vomitar, gotaVomito, fase1Lucia, luciaDepoisDoJogo, criarNPCFixo, irEmbora, chegarDeFora, luciaVaiParaCasa, empregoEscolhido, liberar, TIERS, atributosJogador, apiAcademia, abrirDev, climaDev, dukeDev, comecarPapo, comecarPedra, comecarFoto, comecarSelfieDupla, entrarNaRoda, rodas, fimAtiv, darCel, tirarCel, flashCel, bordaLago, dentroLago, LAGO, tickLojas, viagem, lojaGente, maoDireita, grosseria, falaGrossa, conversaLucia, apresentacaoLuciaVisitante, janelaTurma, turmaAgora, proximaTurma, PORTAS, abrirPorta, dentroDaPorta, irParaArvore, acharSlot, costasAtor, trasNoTronco, cenaConfeitaria, comprarBolo, montarConfeitaria, iconeBolo, BOLOS, CONF, garcom, pedirNamoro, chamarLuciaSair, convidarLuciaJogar, iniciarTurno, encerrarTurno, pegarBoloTurno, bolosAnotados, mostrarAgendaEncontro, falarComLucia, checarFaltaEncontro, alvosPortaLucia, portaCasaLucia, pedirDesculpasLucia, chamarLuciaDeNovo, apiNamoro, dobrarPagamento, regraNoite, apiMercado, reacaoVisual, sigVisual, falaAmizade } });   // (_estado/_planta/_fns: para testes)
 })();

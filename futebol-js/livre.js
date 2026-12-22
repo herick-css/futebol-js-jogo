@@ -34,6 +34,8 @@
      finais num estádio GRANDE (o Anel, a Fachada ou a Concha) — se o dono dele estiver na final, vai para outro.
    - (8.0.32) O modo história usa a abertura daqui (serieb.js, aberturaHistoria): J.semOnibus tira o ônibus e J.voce põe o jogador no
      vestiário; _t.preto e _t.prepararLeve (só os times, sem a várzea, a Copa dos Campeões e a Libertadores) são para ele.
+   - (8.1.4, pedido do Herick) O VESTIÁRIO da abertura (10 cenas) e OS TÉCNICOS à beira do campo (4 jeitos) são do vestiario.js; o sorteio das
+     cenas lembra as últimas mesmo fechando o jogo (futebolJs.aberturas.v1).
    - Os dados: futebolJs.livre.v1 = { camp, copa } (um campeonato e uma copa salvos) e futebolJs.livreCfg.v1 (as configurações).
    ============================================================================================================================== */
 (() => {
@@ -1570,28 +1572,28 @@
     try { usarCabeca(m, 0.02 + r * 0.01); } catch (e) { /* nada */ }
   }
   function andar(m, fase, v) { const b = Math.sin(fase) * 0.5 * Math.min(1, v / 1.4); m.pernaE.rotation.z = b; m.pernaD.rotation.z = -b; m.bracoE.rotation.z = -b * 0.7; m.bracoD.rotation.z = b * 0.7; m.bracoE.rotation.x = 0.12; m.bracoD.rotation.x = -0.12; m.corpo.position.y = Math.abs(Math.sin(fase)) * 0.04; }
-  function sentar(m) { m.raiz.position.y = -0.27; m.pernaE.rotation.z = m.pernaD.rotation.z = 1.5; usarJoelhos(m, -1.5, -1.5); m.bracoE.rotation.z = m.bracoD.rotation.z = 0.75; m.bracoE.rotation.x = 0.15; m.bracoD.rotation.x = -0.15; }
   const virar = (m, dx, dz) => { m.raiz.rotation.y = -Math.atan2(dz, dx); };
   function camOlha(px, py, pz, tx, ty, tz) { camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); }
   const ESP_HINO = 1.3;                                                // (7.4.10) a distância entre os jogadores perfilados no hino (era 0,95)
 
   // ---------------------------------------------------------------------------------------- (7.5.4) AS VARIAÇÕES DA ABERTURA
-  //   Cada cena tem 4 jeitos. O sorteio é feito na TELA DO CONFRONTO (sortearAbertura, nada é montado ali) e vai no J (J.cenas);
-  //   a abertura só monta o que saiu. São 7 cenas com 4 jeitos cada: 4^7 = 16.384 aberturas diferentes. O mesmo jeito não sai duas
+  //   Cada cena tem 4 jeitos (o vestiário, 10). O sorteio é feito na TELA DO CONFRONTO (sortearAbertura, nada é montado ali) e vai no J (J.cenas);
+  //   a abertura só monta o que saiu. São 40.960 aberturas diferentes. O mesmo jeito não sai duas
   //   vezes seguidas na mesma cena (de um jogo para o outro).
   //     estadio .... 0 a volta em torno, do alto · 1 o mergulho (de longe até por cima da cobertura) · 2 o helicóptero (de cima, descendo)
   //                  · 3 a grua (passando de lado)                                                       (estadiosA.js: cena({ variante }))
   //     onibus ..... 0 de lado, acompanhando · 1 de frente (da porta do vestiário) · 2 o técnico descendo (de baixo, na porta do
   //                  ônibus) · 3 o ônibus do ADVERSÁRIO chegando (do alto)
-  //     vestiario .. 0 o técnico passa as instruções · 1 a roda (de cima, girando) · 2 a concentração (cada um no seu canto)
-  //                  · 3 o capitão puxa o grito
+  //     vestiario .. (8.1.4) as 10 cenas do vestiario.js: 0 a palestra no quadro · 1 a roda · 2 cada um no seu ritual · 3 o capitão puxa
+  //                  o grito · 4 o batuque · 5 a saída pelo corredor · 6 o técnico de um em um · 7 a entrega da camisa · 8 a rodinha de
+  //                  bola · 9 a corrente de mãos dadas
   //     torcida .... 0 a câmera correndo na frente da lateral · 1 a organizada atrás do gol · 2 o geral do alto · 3 do canto, girando
   //     entrada .... 0 de lado, na frente da fila · 1 de baixo, na boca do túnel · 2 a grua (do alto, descendo) · 3 de frente,
   //                  recuando na frente do trio de arbitragem
   //     hino ....... 0 passando na frente · 1 por trás deles · 2 de perto, devagar · 3 o geral do alto. Com o tema de copa (a Copa dos
   //                  Campeões; depois a Libertadores) os 4 ângulos são outros, sempre com o pano do círculo central à vista
   //     extra ...... (depois do hino) 0 a foto oficial do time titular · 1 o destaque (o artilheiro do time, você ou a estrela;
-  //                  se você começa no banco, o banco) · 2 o sorteio do campo (cara ou coroa) · 3 os técnicos à beira do campo
+  //                  se você começa no banco, o banco) · 2 o sorteio do campo (cara ou coroa) · 3 os técnicos à beira do campo (4 jeitos: vestiario.js)
   //   A ORDEM DOS FATOS NÃO MUDA, só o jeito de cada cena: o estádio (vazio de time) → o ônibus chegando → o vestiário → a torcida →
   //   a entrada → o hino → o extra. (7.5.5) Até a entrada, NINGUÉM do jogo aparece no campo (jogadores, trio, técnicos e reservas
   //   ficam escondidos: antes o helicóptero e o mergulho do estádio já mostravam o time lá dentro); os técnicos e o banco aparecem
@@ -1599,16 +1601,16 @@
   //   chegar ao vestiário).
   //   Abertura curta: o estádio, a entrada e o hino. Sem estádio do Brasileirão A (society, futsal, várzea): sem estádio, ônibus e
   //   torcida.
-  const VARIACOES = { estadio: 4, onibus: 4, vestiario: 4, torcida: 4, entrada: 4, hino: 4, extra: 4 };
-  let ultimaAbertura = null;
-  function sortearAbertura() {
-    const v = {};
+  const VARIACOES = { estadio: 4, onibus: 4, vestiario: 10, torcida: 4, entrada: 4, hino: 4, extra: 4 };
+  const CHAVE_AB = 'futebolJs.aberturas.v1';
+  function sortearAbertura() {                                          // (8.1.4) lembra as últimas metades de cada cena, mesmo fechando o jogo: o vestiário só repete depois de 5 jogos
+    const v = {}, R = ler(CHAVE_AB, null) || {};
     for (const k in VARIACOES) {
-      const n = VARIACOES[k]; let x = Math.floor(Math.random() * n);
-      if (ultimaAbertura && x === ultimaAbertura[k]) x = (x + 1 + Math.floor(Math.random() * (n - 1))) % n;
-      v[k] = x;
+      const n = VARIACOES[k], rec = Array.isArray(R[k]) ? R[k] : [], L = []; for (let i = 0; i < n; i++) if (!rec.includes(i)) L.push(i);
+      v[k] = L[Math.floor(Math.random() * L.length)] || 0; R[k] = [v[k]].concat(rec).slice(0, Math.floor(n / 2));
     }
-    return (ultimaAbertura = v);
+    gravar(CHAVE_AB, R);
+    return v;
   }
   // (7.5.4) O TEMA DA COPA: a copa com cerimônia própria entrega um objeto com intro(op) (a vinheta: Promise de { fechar }),
   //   tocar('intro' | 'hino'), parar(seg), pano() (o canvas do pano redondo do círculo central) e, se quiser, preparar() (grava a
@@ -1627,25 +1629,6 @@
     try { usarJoelhos(m, 0, 0); usarCotovelos(m, 0, 0); usarCabeca(m, 0); } catch (e) { /* nada */ }
   }
   const suave = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
-  // o vestiário do time k (a sala: piso, paredes, armários com as camisas, banco, luzes, escudo e o quadro tático)
-  function salaVestiario(k, Y) {
-    const g = new THREE.Group(), t = TD(k) || TV(k), c1 = new THREE.Color(t.uni[0]).getHex(), esc = new THREE.Color(t.uni[0]).multiplyScalar(0.6).getHex();
-    g.position.set(0, Y, 0);
-    g.add(caixaM(12.4, 0.2, 8.4, 0x5b6470, 0, -0.1, 0)); for (let x = -6; x < 6; x += 1) for (let z = -4; z < 4; z += 1) if ((x + z) % 2 === 0) g.add(caixaM(1, 0.02, 1, 0x4e5662, x + 0.5, 0.005, z + 0.5));
-    g.add(caixaM(12.4, 3.6, 0.2, 0xe9e6dc, 0, 1.8, -4.1)); g.add(caixaM(0.2, 3.6, 8.4, 0xe9e6dc, -6.1, 1.8, 0)); g.add(caixaM(0.2, 3.6, 8.4, 0xe9e6dc, 6.1, 1.8, 0)); g.add(caixaM(12.4, 3.6, 0.2, 0xe9e6dc, 0, 1.8, 4.1));
-    g.add(caixaM(12.4, 0.2, 8.4, 0xcfd2d6, 0, 3.6, 0, true));
-    for (const [x, z, w, d] of [[0, -3.98, 12.2, 0.05], [-5.98, 0, 0.05, 8.2], [5.98, 0, 0.05, 8.2]]) g.add(caixaM(w, 1.1, d, c1, x, 0.55, z));   // a faixa na cor do time
-    for (let i = 0; i < 10; i++) {                                    // os armários com as camisas
-      const x = -5.2 + i * 1.12; g.add(caixaM(1.02, 2.15, 0.5, esc, x, 1.08, -3.7)); g.add(caixaM(0.6, 0.72, 0.06, c1, x, 1.55, -3.43)); g.add(caixaM(0.18, 0.1, 0.07, 0xffffff, x, 1.62, -3.39));
-    }
-    g.add(caixaM(11.4, 0.12, 0.55, 0x9b7448, 0, 0.45, -2.95)); for (const x of [-5, -2.5, 0, 2.5, 5]) g.add(caixaM(0.12, 0.45, 0.4, 0x6b4a2b, x, 0.22, -2.95));
-    for (const x of [-3.5, 0, 3.5]) g.add(caixaM(1.4, 0.05, 0.35, 0xffffff, x, 3.48, 0, true));
-    g.add(plano(1.3, 1.3, texImg(urlT(k)), 0, 2.85, -3.42, 0));
-    const quadro = document.createElement('canvas'); quadro.width = 192; quadro.height = 120; { const q = quadro.getContext('2d'); q.fillStyle = '#f4f4f0'; q.fillRect(0, 0, 192, 120); q.strokeStyle = '#2a72d6'; q.lineWidth = 2; q.strokeRect(8, 8, 176, 104); q.beginPath(); q.moveTo(96, 8); q.lineTo(96, 112); q.stroke(); q.beginPath(); q.arc(96, 60, 14, 0, 7); q.stroke(); q.fillStyle = '#c8202e'; for (const [x, y] of [[30, 60], [55, 30], [55, 90], [75, 50], [75, 70], [118, 40], [118, 80]]) { q.beginPath(); q.arc(x, y, 4, 0, 7); q.fill(); } q.strokeStyle = '#1a1a1a'; q.beginPath(); q.moveTo(75, 50); q.lineTo(110, 30); q.moveTo(75, 70); q.lineTo(130, 96); q.stroke(); }
-    const tq = new THREE.CanvasTexture(quadro); tq.magFilter = THREE.NearestFilter; g.add(plano(2.2, 1.4, tq, 5.94, 1.9, -0.8, -Math.PI / 2));
-    return g;
-  }
-
   async function abertura(J, cfgE) {
     const modo = J.cfg.abertura || 'completa';
     if (modo === 'nenhuma' || J.campo === 'society' || J.campo === 'futsal') { await preto(false, 600); return; }   // sintético e futsal: direto para o jogo
@@ -1657,7 +1640,7 @@
     let pular = false;
     if (!pularEl) { pularEl = document.createElement('button'); pularEl.type = 'button'; pularEl.id = 'lvPular'; pularEl.className = 'pxBtn'; document.body.appendChild(pularEl); }
     pularEl.textContent = T('Pular') + ' ▶'; pularEl.hidden = false; pularEl.onclick = () => { clique(); pular = true; preto(true, 160); };
-    const lixo = [];
+    const lixo = [], cenasVs = [];                                      // (8.1.4) cenasVs: o que o vestiario.js montou (fecha no fim)
     const ocultos = new Set();                                         // quem alguma cena escondeu (volta a aparecer no fim)
     // (7.5.4) o sorteio veio da tela do confronto (J.cenas); sem ele (partida retomada, chamada de fora), sorteia aqui
     const V = Object.assign({}, J.cenas || sortearAbertura()), TM = temaDe(J);
@@ -1764,6 +1747,7 @@
       if (TM) { try { TM.parar(pular ? 0.5 : 1.8); } catch (e) { /* nada */ } const vv = document.getElementById('cpVinheta'); if (vv) vv.remove(); }
       try { if (typeof mostrarTunel === 'function') mostrarTunel(false); } catch (e) { /* nada */ }
       for (const p of ocultos) if (p.mesh) p.mesh.raiz.visible = true;   // (7.4.10) pulou no meio da entrada (ou de outra cena)
+      for (const x of cenasVs) try { x.fechar(); } catch (e) { console.warn('[Livre] vestiário:', e); }
       for (const x of lixo) { if (x.boneco) { try { descartarBoneco(x.boneco.raiz); } catch (e) { /* nada */ } } else descartar(x); }
       for (const s of salvos) { s.p.x = s.x; s.p.z = s.z; s.p.angle = s.a; s.p.vx = s.p.vz = 0; deP(s.p); }
       ball.hidden = bolaH; ball.mesh.visible = bolaV; ball.shadow.visible = bolaV;
@@ -1822,62 +1806,12 @@
     }
 
     // ------------------------------------------------------------------------ O VESTIÁRIO
+    //   (8.1.4, pedido do Herick: "muito morta, sem animações, jogadores sentados em posições estranhas, pouca variação") as 10 cenas
+    //   são do vestiario.js: quem entra em campo faz coisas de verdade (amarra a chuteira, bebe água, alonga, batuca, sai pelo corredor)
     async function cenaVestiario(v) {
-      const Y = -40, g = salaVestiario(J.a, Y); lixo.push(g);
-      const tit = titularesDe(J.S, J.a).slice(), nomeTec = (TD(J.a) || TV(J.a)).tecnico;
-      if (J.voce) { const iv = tit.findIndex((j) => j.pos === J.voce.pos); tit[iv >= 0 ? iv : Math.min(1, tit.length - 1)] = J.voce; }   // (8.0.32) no modo história, você está no vestiário (no lugar de quem joga na sua posição)
-      const novo = (j, i) => { const m = boneco(J.a, j, j.pos === 'GK' ? 1 : i + 2); g.add(m.raiz); lixo.push({ boneco: m }); return m; };
-      const tec = tecnicoDe(J.a, true); g.add(tec.raiz); lixo.push({ boneco: tec });
-      let anim = null, cam = null, leg = '';
-      if (v === 1) {
-        // A RODA: os onze de pé em círculo, abraçados (os braços nos ombros de quem está do lado), pulando juntos; a câmera de cima, girando
-        const roda = tit.slice(0, 11).map((j, i) => novo(j, i)), R = 1.85, cz = -0.2;
-        roda.forEach((m, i) => { const a = (i / roda.length) * Math.PI * 2; m.raiz.position.set(Math.cos(a) * R, 0, cz + Math.sin(a) * R); virar(m, -Math.cos(a), -Math.sin(a)); m.bracoE.rotation.set(1.3, 0, 0.15); m.bracoD.rotation.set(-1.3, 0, 0.15); try { usarCotovelo(m.bracoE, -0.5, 0.2); usarCotovelo(m.bracoD, 0.5, 0.2); } catch (e) { /* nada */ } });
-        tec.raiz.position.set(4.3, 0, 1.6); virar(tec, -1, -0.5);
-        anim = (tt) => { roda.forEach((m, i) => { const f = tt > 1.6 ? tt * 8.5 : 0; m.raiz.position.y = Math.max(0, Math.sin(f)) * 0.16; m.corpo.rotation.z = tt > 1.6 ? 0 : 0.25 * Math.min(1, tt); try { usarCabeca(m, tt > 1.6 ? -0.05 : 0.3); } catch (e) { /* nada */ } }); };
-        cam = (tt) => { const a = -0.6 + tt * 0.5, r = 1.1 - tt * 0.08; camOlha(Math.cos(a) * r, Y + 3.38, cz + Math.sin(a) * r, 0, Y + 0.2, cz); };
-        leg = T('A roda: o grito antes de entrar em campo');
-      } else if (v === 2) {
-        // A CONCENTRAÇÃO: cada um no seu canto (a cabeça baixa, os cotovelos nos joelhos), dois de pé alongando; a câmera passa baixa
-        tit.slice(0, 9).forEach((j, i) => {
-          const m = novo(j, i);
-          if (i < 7) { m.raiz.position.set(-4.4 + i * 1.3, 0, -2.9); virar(m, 0.0001, 1); sentar(m); m.bracoE.rotation.z = m.bracoD.rotation.z = 1.25; usarCabeca(m, 0.42 - (i % 3) * 0.08); }
-          else { m.raiz.position.set(i === 7 ? -5.3 : 4.9, 0, -1.1); virar(m, i === 7 ? 1 : -1, 0.3); m.bracoE.rotation.set(0.15, 0, 2.95); m.bracoD.rotation.set(-0.15, 0, 2.95); }
-        });
-        tec.raiz.visible = false;
-        anim = () => { /* eles quase não se mexem */ };
-        cam = (tt) => { const x = -4.6 + tt * 1.45; camOlha(x, Y + 1.45, 1.3, x + 1.3, Y + 0.75, -2.9); };
-        leg = T('Concentração: cada um no seu canto');
-      } else if (v === 3) {
-        // O CAPITÃO PUXA O GRITO: a estrela do time na frente (os braços para cima), os outros atrás, de pé, batendo palmas
-        const cap = estrela(J.a, J.S), resto = tit.filter((j) => j !== cap).slice(0, 8), mc = novo(cap, 9);
-        mc.raiz.position.set(0, 0, 0.8); virar(mc, 0.0001, 1);
-        const atras = resto.map((j, i) => { const m = novo(j, i); const a = Math.PI * (0.15 + 0.7 * (i / Math.max(1, resto.length - 1))); m.raiz.position.set(-Math.cos(a) * 2.6, 0, 0.6 - Math.sin(a) * 2.2); virar(m, -m.raiz.position.x * 0.3 + 0.0001, 1); return m; });
-        tec.raiz.position.set(4.6, 0, -1.6); virar(tec, -1, 0.6);
-        anim = (tt) => {
-          mc.bracoE.rotation.set(0.25, 0, 2.7 + Math.sin(tt * 4.2) * 0.25); mc.bracoD.rotation.set(-0.25, 0, 2.7 + Math.cos(tt * 4.2) * 0.25); mc.raiz.position.y = Math.max(0, Math.sin(tt * 4.2)) * 0.1;
-          atras.forEach((m, i) => { const q = Math.sin(tt * 9 + i * 0.4); m.bracoE.rotation.set(-0.28 - 0.2 * q, 0, 1.1); m.bracoD.rotation.set(0.28 + 0.2 * q, 0, 1.1); m.raiz.position.y = tt > 2.4 ? Math.max(0, Math.sin(tt * 8 + i)) * 0.12 : 0; });
-        };
-        cam = (tt) => camOlha(0.5 - tt * 0.12, Y + 1.12, 3.4 - tt * 0.26, 0, Y + 1.55, -0.4);
-        leg = Tf('{0} puxa o grito no vestiário', cap.nome || nomeT(J.a));
-      } else {
-        // O TÉCNICO FALANDO (o de sempre): sete sentados no banco, dois de pé de braços cruzados e o técnico na frente
-        tit.slice(0, 9).forEach((j, i) => {
-          const m = novo(j, i);
-          if (i < 7) { m.raiz.position.set(-4.4 + i * 1.3, 0, -2.9); virar(m, 0.0001, 1); sentar(m); usarCabeca(m, 0.08); }
-          else { m.raiz.position.set(i === 7 ? -5.2 : 4.6, 0, -1.4 + (i - 7) * 0.6); virar(m, i === 7 ? 1 : -1, 0.6); m.bracoE.rotation.set(-0.32, 0, 0.62); m.bracoD.rotation.set(0.32, 0, 0.62); usarCotovelo(m.bracoE, -1.05, 1.5); usarCotovelo(m.bracoD, 1.05, 1.5); }
-        });
-        tec.raiz.position.set(0.4, 0, 0.8); virar(tec, 0.0001, -1);
-        anim = (tt) => {
-          const fala = Math.sin(tt * 3.2), aponta = tt % 2.6 < 1.3;
-          tec.bracoD.rotation.z = aponta ? 1.45 + fala * 0.12 : 0.9 + fala * 0.3; tec.bracoD.rotation.x = -0.15; tec.bracoE.rotation.z = aponta ? 0.2 : 0.7 + Math.cos(tt * 2.7) * 0.25; tec.bracoE.rotation.x = 0.2;
-          tec.corpo.rotation.z = Math.sin(tt * 1.7) * 0.05;
-        };
-        cam = (tt) => camOlha(4.6 - tt * 0.28, Y + 1.62, 3.3 - tt * 0.12, -0.6 + tt * 0.1, Y + 1.0, -2.3);
-        leg = Tf('No vestiário, {0} passa as últimas instruções', nomeTec);
-      }
-      await corte(() => { scene.add(g); G.torcidaCena = v === 1 || v === 3 ? 0.18 : 0.08; legenda(leg); });
-      await plano1(5.6, (tt) => { anim(tt); cam(tt); });
+      const VS = await Fases.carregar('vestiario'); let C = null;
+      await corte(() => { C = VS.entrada(v, { Y: -40, escudo: urlT(J.a) }); cenasVs.push(C); C.quadro(0); scene.add(C.g); G.torcidaCena = C.som; legenda(C.leg); });
+      await plano1(C.dur, (tt) => C.quadro(tt));
       legenda('');
     }
 
@@ -2088,20 +2022,13 @@
       legenda('');
     }
     // OS TÉCNICOS À BEIRA DO CAMPO: a câmera vai de um técnico ao outro (cada um gesticulando na sua área), com o banco atrás
+    //   (8.1.4, pedido do Herick: "uma animaçãozinha de andar deslizando, toda bugada") agora é do vestiario.js: o cumprimento, a mania de
+    //   cada um, a conversa com o auxiliar ou o aceno para a torcida, com o passo contado pela distância andada
     async function osTecnicos() {
-      const t0 = tecnicos[0], t1 = tecnicos[1];
-      await corte(() => { aoLugar(); G.torcidaCena = 0.6; legenda(Tf('{0} e {1} à beira do campo', t0.nome || '', t1.nome || '')); });
-      const DUR = 5.4;
-      await plano1(DUR, (tt) => {
-        [t0, t1].forEach((t, i) => {
-          const m = t.mesh; if (!m || !m.bracoD) return;
-          const f = tt * (2.6 + i * 0.7);
-          m.bracoD.rotation.z = (i ? 1.3 : 0.9) + Math.sin(f) * 0.35; m.bracoD.rotation.x = -0.2; m.bracoE.rotation.z = i ? 0.4 + Math.cos(f) * 0.2 : 1.1 + Math.cos(f) * 0.25; m.bracoE.rotation.x = 0.2;
-          m.raiz.position.set(t.x, 0, t.z); m.raiz.rotation.y = -Math.PI / 2 + Math.sin(tt * 0.8 + i) * 0.35;   // de frente para o campo
-        });
-        const k = suave((tt / DUR - 0.36) / 0.3), x = t0.x + (t1.x - t0.x) * k, z = t0.z + (t1.z - t0.z) * k;   // para em cada um; a passagem é rápida
-        camOlha(x + 0.6, 1.6, z + 3.4, x, 1.35, z - 0.3);
-      });
+      const VS = await Fases.carregar('vestiario'), t0 = tecnicos[0], t1 = tecnicos[1]; let C = null;
+      const auxiliar = (i) => { const j = Object.assign({ pele: '#946042' }, gerarAparencia(sementeDe('auxiliar|' + (PARTIDA.timesObj[i].id || i)), 'M')); return bonecoTecnico({ nome: 'aux' + (PARTIDA.timesObj[i].id || i), aparencia: j }, Object.assign({}, PARTIDA.timesObj[i], { uniforme: PARTIDA.uniformes[i] })); };
+      await corte(() => { aoLugar(); G.torcidaCena = 0.6; if (typeof quartoArbitro !== 'undefined' && quartoArbitro) ocultar(quartoArbitro); C = VS.tecnicos(J.cenaTec == null ? Math.floor(Math.random() * VS.N_TECNICOS) : J.cenaTec, { auxiliar }); cenasVs.push(C); C.quadro(0); legenda(C.leg); });
+      await plano1(C.dur, (tt) => C.quadro(tt));
       legenda('');
     }
   }

@@ -770,6 +770,7 @@
           for (let i = 0; i < 20; i++) {
             const c = convidados[i]; let ap = null, f2 = false;
             if (c && c.tipo === 'amigo' && lz && lz.apAmigo) { try { ap = lz.apAmigo(c.id); f2 = !!(lz.NIVEL_AMIGO && lz.NIVEL_AMIGO[c.id] && lz.NIVEL_AMIGO[c.id].f); } catch (e) { ap = null; } }
+            if (!ap && c && c.tipo === 'jog' && c.sem != null) ap = aparenciaDoJogador(c.sem, 'M');   // (8.1.5) o colega de time com a cara dele
             if (!ap) { f2 = c ? (c.f == null ? (i * 7) % 5 < 2 : !!c.f) : (i * 7 + 3) % 5 < 2; ap = api.apFixa(c && c.sem != null ? c.sem : (C.semDe ? C.semDe('casamento|' + (c ? c.nome : i)) : 900 + i), f2 ? 'F' : 'M'); }
             const L = f2 ? vestidos : ternos, ex = L.length ? { roupaId: L[(i * 5 + 1) % L.length] } : null;
             const A = novo(ap, f2, ex, f2 ? ['#7a4fb0', '#7a4fb0', '#f6f4ee', '#1c1c1f'] : ['#2a2d33', '#2a2d33', '#f6f4ee', '#1c1c1f']); A._fs = Math.random() * 6; A._nome = c ? c.nome : ''; G.gente.push(A);

@@ -1173,7 +1173,7 @@
       jog.push({ eu: true, nome: nomeJog(), A: J, pf: { nivel: nivelJog(), mao: maoJog(), hook: 0.5, v: 7 }, frames: [], cor: CORES_BOLA[0], lug: lugs[ordem[0]], tipo: 'eu' });
       pl.adv.forEach((a, i) => {
         let ap = null, f = !!a.f;
-        try { if (a.tipo === 'amigo') ap = LZ.apAmigo(a.id); else if (a.tipo === 'jog') ap = api.gerarAparencia ? api.gerarAparencia(a.sem, 'M') : null; } catch (e) { ap = null; }
+        try { if (a.tipo === 'amigo') ap = LZ.apAmigo(a.id); else if (a.tipo === 'jog') ap = aparenciaDoJogador(a.sem, 'M'); } catch (e) { ap = null; }
         if (!ap) ap = api.apFixa((a.sem || semDe(a.nome)) % 9000 + 11, f ? 'F' : 'M');
         const sd = semDe(a.nome), cores = [ROUPA_CORES[sd % ROUPA_CORES.length], CALCAS[(sd >> 3) % CALCAS.length], ROUPA_CORES[(sd >> 6) % ROUPA_CORES.length], '#f2f2ee'];
         let A = null; try { A = novoAtor(ap, f, cores, sd % 6); } catch (e) { console.warn('[Boliche] adversário:', e); return; }

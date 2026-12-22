@@ -167,8 +167,8 @@ const Fase1 = (() => {
       F(1.0, 0.05, 0.56, 0xd9a45c, cx, 0.6, dz); F(0.9, 0.04, 0.46, 0xb9854a, cx, 0.5, dz);
       for (const sx of [-0.44, 0.44]) for (const sz of [-0.24, 0.24]) F(0.04, 0.58, 0.04, 0x8c9199, cx + sx, 0.29, dz + sz);
       const cz = dz + 0.62;
-      F(0.42, 0.04, 0.42, 0xa4492a, cx, 0.3, cz); F(0.42, 0.34, 0.04, 0xa4492a, cx, 0.5, cz + 0.2);
-      for (const sx of [-0.18, 0.18]) for (const sz of [-0.18, 0.18]) F(0.03, 0.3, 0.03, 0x8c9199, cx + sx, 0.15, cz + sz);
+      F(0.42, 0.04, 0.32, 0xa4492a, cx, 0.3, cz + 0.06); F(0.42, 0.34, 0.04, 0xa4492a, cx, 0.5, cz + 0.2);   // (8.1.4) o assento acaba onde o joelho da criança dobra (era 0,1 m mais fundo e a canela atravessava)
+      for (const sx of [-0.18, 0.18]) for (const sz of [-0.07, 0.18]) F(0.03, 0.3, 0.03, 0x8c9199, cx + sx, 0.15, cz + sz);
     }
     F(2.0, 0.78, 0.8, 0xa8723c, MESA_PROF.x, 0.39, MESA_PROF.z); F(2.1, 0.05, 0.9, 0xc58a4a, MESA_PROF.x, 0.8, MESA_PROF.z);               // mesa da professora
     F(0.32, 0.2, 0.24, 0xc8202a, MESA_PROF.x - 0.6, 0.93, MESA_PROF.z); F(0.32, 0.12, 0.24, 0x2a4f9a, MESA_PROF.x - 0.6, 1.09, MESA_PROF.z); F(0.3, 0.14, 0.22, 0x3f9d2a, MESA_PROF.x - 0.1, 0.9, MESA_PROF.z - 0.1);

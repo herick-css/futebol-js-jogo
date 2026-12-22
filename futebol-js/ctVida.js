@@ -43,7 +43,7 @@
     agora: X('Nesta temporada', 'This season', 'Esta temporada', 'Questa stagione', 'Cette saison'),
     vazio: X('Nenhum título ainda com o {0}. A prateleira do meio está esperando a primeira taça.', 'No titles yet with {0}. The middle shelf is waiting for the first trophy.', 'Todavía ningún título con {0}. El estante del medio espera la primera copa.', 'Ancora nessun titolo con il {0}. Il ripiano centrale aspetta il primo trofeo.', 'Aucun titre encore avec {0}. L’étagère du milieu attend le premier trophée.'),
     nTit: X('Títulos', 'Titles', 'Títulos', 'Titoli', 'Titres'), nJog: X('Jogos', 'Matches', 'Partidos', 'Partite', 'Matchs'), nGol: X('Gols', 'Goals', 'Goles', 'Gol', 'Buts'), nAss: X('Assist.', 'Assists', 'Asist.', 'Assist', 'Passes D.'),
-    campanha: X('Campanha atual: {0}º no Brasileirão {1} · {2} pts em {3} jogos', 'Current campaign: {0} in Brasileirão {1} · {2} pts in {3} matches', 'Campaña actual: {0}º en el Brasileirão {1} · {2} pts en {3} partidos', 'Stagione in corso: {0}º nel Brasileirão {1} · {2} punti in {3} partite', 'Saison en cours : {0}e en Brasileirão {1} · {2} pts en {3} matchs'),
+    campanha: X('{1}: {0}º lugar · {2} pts em {3} jogos', '{1}: position {0} · {2} pts in {3} matches', '{1}: puesto {0} · {2} pts en {3} partidos', '{1}: {0}º posto · {2} punti in {3} partite', '{1} : {0}e place · {2} pts en {3} matchs'),
     historia: X('Taças da história do clube na prateleira de baixo: {0}', 'Club history trophies on the bottom shelf: {0}', 'Copas de la historia del club en el estante de abajo: {0}', 'Trofei della storia del club sul ripiano in basso: {0}', 'Trophées historiques du club sur l’étagère du bas : {0}'),
     fechar: X('Fechar', 'Close', 'Cerrar', 'Chiudi', 'Fermer'),
     cardTit: X('Refeitório do CT', 'Training center canteen', 'Comedor del CT', 'Mensa del centro sportivo', 'Cantine du centre'),
@@ -232,14 +232,20 @@
       L.push('sai'); return L;
     }
     const CORES = () => { const p = V.pl; return [p.c1, C.K().escuro(p.c1), p.c2, p.c2]; };
+    // (8.1.5) o colega com a cara dele: a mesma do elenco (o cabelo, as tatuagens e os acessórios com que ele aparece no vestiário e em campo)
+    let elencoCT = null;
+    function apColega(nome, seed) {
+      try { const k = C.SB().resenha().k; if (!elencoCT || elencoCT.k !== k) elencoCT = { k, L: C.SB().timeTreino().elenco || [] }; const j = elencoCT.L.find((x) => x.nome === nome); if (j && j.pele) { const ap = {}; for (const q of ['pele', 'cabelo', 'estilo', 'rosto', 'labio', 'barba', 'corBarba', 'enfeites', 'genero']) if (j[q] != null) ap[q] = j[q]; return ap; } } catch (e) { /* sem o elenco: o rosto pela semente */ }
+      return api.apFixa(seed, 'M');
+    }
     function novoColega(dentro) {
       const usados = new Set(V.cols.map((c) => c.nome)), noPool = new Set((V.pool || []).map((g) => g.nome)), livres = rosterNomes().filter((n) => !usados.has(n) && !noPool.has(n)); if (!livres.length) return null;   // quem acabou de ir embora não volta logo
       const id = 'ctC' + (V.seq = (V.seq | 0) + 1), gi = V.pool.findIndex((g) => !usados.has(g.nome) && (dentro === 'pool' || !(V.foram[g.nome] > V.t - 60)));
       if (gi >= 0 && dentro !== 'pool') { const g = V.pool.splice(gi, 1)[0]; esconder(g.A, false); return vestir(g.A, g.nome, id, dentro); }
       if (dentro !== 'pool' && dentro !== true && V.pool.length) return null;   // (os guardados acabaram de sair: espera a vez deles em vez de montar um boneco no meio da visita)
       const nome = pick(livres), seed = 820 + (nome.length * 37 + nome.charCodeAt(0) * 13) % 400;
-      if (dentro === 'pool') { let B = null; try { B = api.criarNPCFixo(api.apFixa(seed, 'M'), false, 1, CORES()); } catch (e) { return null; } B.tipo = 'ctv'; B.ctId = 'ctPool'; esconder(B, true); V.pool.push({ A: B, nome }); V.seq--; return null; }
-      let A = null; try { A = api.criarNPCFixo(api.apFixa(seed, 'M'), false, 1, CORES()); } catch (e) { console.warn('[CT] colega:', e); return null; }
+      if (dentro === 'pool') { let B = null; try { B = api.criarNPCFixo(apColega(nome, seed), false, 1, CORES()); } catch (e) { return null; } B.tipo = 'ctv'; B.ctId = 'ctPool'; esconder(B, true); V.pool.push({ A: B, nome }); V.seq--; return null; }
+      let A = null; try { A = api.criarNPCFixo(apColega(nome, seed), false, 1, CORES()); } catch (e) { console.warn('[CT] colega:', e); return null; }
       return vestir(A, nome, id, dentro);
     }
     // (desempenho) montar um boneco custa de 4 a 13 ms: os corpos de quem vai chegar são montados no entrou (com a tela preta) e quem vai
@@ -815,7 +821,7 @@
       const p = V.pl || {}, nome = (R && R.clube) || p.nomeClube || 'CT', tits = (R && R.titulos) || [], est = (R && R.est) || {};
       const nums = [[tits.length, T(TX.nTit)], [est.j | 0, T(TX.nJog)], [est.g | 0, T(TX.nGol)], [est.a | 0, T(TX.nAss)]].map(([n, l]) => '<div><b>' + n + '</b><span>' + esc(l) + '</span></div>').join('');
       const lista = tits.length ? tits.slice().sort((a, b) => b.n - a.n).map((x, i) => '<div class="tit"><canvas data-i="' + i + '" data-c="' + x.c + '" width="24" height="24" style="width:48px;height:48px"></canvas><div><b>' + esc(x.nome) + '</b><span>' + esc(t(TX.temporada, x.n)) + '</span></div>' + (x.agora ? '<em>' + esc(T(TX.agora)) + '</em>' : '') + '</div>').join('') : '<div class="vazio">' + esc(t(TX.vazio, nome)) + '</div>';
-      const camp = R && R.jogos ? '<p class="rod">' + esc(t(TX.campanha, R.pos, R.div, R.pts, R.jogos)) + '</p>' : '';
+      const camp = R && R.jogos ? '<p class="rod">' + esc(t(TX.campanha, R.pos, (C.info && C.info() && C.info().liga) || 'Brasileirão ' + R.div, R.pts, R.jogos)) + '</p>' : '';
       const hist = '<p class="rod">' + esc(t(TX.historia, p.nHist | 0)) + '</p>';
       const html = '<div class="cx" role="dialog" aria-modal="true" aria-labelledby="ctPt"><div class="tp"><canvas width="20" height="20"></canvas><div><h3 id="ctPt">' + esc(T(TX.salaTit)) + '</h3><p class="sub">' + esc(nome) + '</p></div><button class="pri" data-f>' + esc(T(TX.fechar)) + '</button></div>'
         + '<div class="corpo"><div class="nums">' + nums + '</div><h4>' + esc(T(TX.nossos)) + '</h4>' + lista + camp + hist + '</div></div>';

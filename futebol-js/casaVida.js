@@ -734,6 +734,7 @@
     function boneco(c) {                                                    // um convidado: a aparência de amigo (lazerMetro.js apAmigo) ou do contato
       const lz = LZ(); let ap = null, f = false;
       try { if (c.tipo === 'amigo' && lz && lz.apAmigo) { ap = lz.apAmigo(c.id); f = !!(lz.NIVEL_AMIGO && lz.NIVEL_AMIGO[c.id] && lz.NIVEL_AMIGO[c.id].f); } } catch (e) { ap = null; }
+      if (!ap && c.tipo === 'jog' && c.sem != null) ap = aparenciaDoJogador(c.sem, 'M');   // (8.1.5) o colega de time com a cara dele
       if (!ap) { f = c.f == null ? Math.random() < 0.4 : !!c.f; ap = api.apFixa(c.sem != null ? c.sem : (C.semDe ? C.semDe('festa|' + c.nome) : 7), f ? 'F' : 'M'); }
       const A = api.criarNPCFixo(ap, f, 1, pick(CORES_ROUPA)); A.tipo = 'cena'; A._fs = Math.random() * 6; M.temp.push(A); return A;
     }

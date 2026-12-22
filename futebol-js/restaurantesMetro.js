@@ -384,7 +384,7 @@
       const mesa2 = (x, z, o) => {
         const dx = o.red ? 0.85 : 0.72, pe = o.pe || '#2a2220';
         if (o.red) { k.prisma(B, x, z, 0.56, 0.4, 0.75, o.toalha || '#f4f0e8', 8); bq(x, z, 1.0, 1.0); }   // só a toalha (o pé fica escondido embaixo)
-        else { bx(0.8, 0.04, 0.72, o.cor, x, 0.7, z); bx(0.05, 0.7, 0.6, pe, x - 0.33, 0, z); bx(0.05, 0.7, 0.6, pe, x + 0.33, 0, z); bq(x, z, 0.82, 0.74); }
+        else { bx(0.8, 0.04, 0.72, o.cor, x, 0.7, z); bx(0.05, 0.7, 0.6, pe, x - 0.15, 0, z); bx(0.05, 0.7, 0.6, pe, x + 0.15, 0, z); bq(x, z, 0.82, 0.74); }   // (8.1.4) os pés da mesa no meio: na ponta eles entravam na canela de quem senta
         cad(x - dx, z, 1, o.c1, o.c2, pe); cad(x + dx, z, -1, o.c1, o.c2, pe);
         const m = { x, z, pd: o.red ? 0.58 : 0.5, py: o.red ? 0.758 : 0.748, lug: [{ x: x - dx, z }, { x: x + dx, z }], gp: { x, z: z - (o.red ? 1.2 : 1.02) }, jog: !!o.jog, uso: null, suja: false, pratos: [] };
         mesas.push(m); return m;
@@ -542,7 +542,7 @@
       for (const s of [-1, 1]) { bx(0.9, 2.1, 0.05, '#6a4428', 3.6 + s * 0.46, 0, -9.44); bx(0.3, 0.3, 0.03, '#cfe8f4', 3.6 + s * 0.46, 1.5, -9.4); }
       // ---- o piano (nordeste): o tablado, o piano de cauda e a banqueta
       bx(4.4, 0.14, 3.2, MD, 10.6, 0, -7.5); bx(4.44, 0.03, 3.24, OU, 10.6, 0.12, -7.5); bq(10.6, -7.5, 4.44, 3.24);
-      bx(1.5, 0.5, 1.9, PR, 11.0, 0.6, -7.7); bx(1.5, 0.1, 0.5, PR, 11.0, 0.5, -6.6); bx(1.3, 0.04, 0.3, '#f8f6f0', 11.0, 0.6, -6.5); for (let i = 0; i < 5; i++) bx(0.08, 0.045, 0.18, PR, 10.5 + i * 0.25, 0.6, -6.56); for (const [x, z] of [[10.4, -6.9], [11.6, -6.9], [11.0, -8.5]]) bx(0.08, 0.5, 0.08, PR, x, 0.14, z); bx(1.5, 0.03, 1.6, '#2a2a2e', 11.2, 1.1, -7.8); bx(0.03, 0.5, 0.03, PR, 11.6, 1.1, -7.4);
+      bx(1.5, 0.5, 1.9, PR, 11.0, 0.86, -7.7); bx(1.5, 0.1, 0.5, PR, 11.0, 0.8, -6.6); bx(1.3, 0.04, 0.3, '#f8f6f0', 11.0, 0.9, -6.5); for (let i = 0; i < 5; i++) bx(0.08, 0.045, 0.18, PR, 10.5 + i * 0.25, 0.9, -6.56); for (const [x, z] of [[10.4, -6.9], [11.6, -6.9], [11.0, -8.5]]) bx(0.08, 0.72, 0.08, PR, x, 0.14, z); bx(1.5, 0.03, 1.6, '#2a2a2e', 11.2, 1.36, -7.8); bx(0.03, 0.5, 0.03, PR, 11.6, 1.36, -7.4);   // (8.1.4) o teclado subiu para a altura de um piano de verdade (0,76 m do tablado): o joelho do pianista entrava nele
       bx(0.7, 0.44, 0.36, VN, 11.0, 0.14, -6.15);
       // ---- as colunas, os lustres (cruz dourada com velas), as cortinas com pregas, os quadros e as flores
       for (const x of [-4.2, 4.2, -11.0, 7.2]) { k.prisma(B, x, -5.4, 0.24, 0, B.H, CR, 8); k.prisma(B, x, -5.4, 0.32, 0, 0.3, OU, 8); bq(x, -5.4, 0.6, 0.6); }

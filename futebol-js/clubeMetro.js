@@ -9,7 +9,8 @@
      jogos. A HUD tem que ser minimalista: a menor quantidade de texto possível, ícones quando possível. Macro opções: ver a agenda,
      ver o desempenho do time (a classificação e, dentro dela, os líderes) e negociar com o time (pedir para sair, pedir para ser
      emprestado)." O pedido de saída saiu do cartão do CT e mora aqui.
-   - AS TELAS: INÍCIO (três botões grandes com ícone: AGENDA, DESEMPENHO, NEGOCIAR) · AGENDA (até 6 jogos: data, hora, casa ou
+   - (8.1.4, pedido do Herick) TIME: gerenciar a posição na formação (posicaoTime.js; o técnico responde no dia seguinte).
+   - AS TELAS: INÍCIO (quatro botões grandes com ícone: AGENDA, DESEMPENHO, TIME, NEGOCIAR) · AGENDA (até 6 jogos: data, hora, casa ou
      fora em ícone, o escudo e a sigla do adversário, a competição) · DESEMPENHO (uma aba por competição que o clube disputa; à
      esquerda a classificação, o grupo ou os confrontos da fase; à direita os três primeiros em gols, assistências e nota) · NEGOCIAR
      (pedir para sair e pedir empréstimo; quando não dá, uma linha diz por quê).
@@ -23,7 +24,7 @@
   const X = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
   const TX = {
     agenda: X('AGENDA', 'FIXTURES', 'AGENDA', 'CALENDARIO', 'CALENDRIER'), desemp: X('DESEMPENHO', 'STANDINGS', 'RENDIMIENTO', 'RENDIMENTO', 'CLASSEMENT'), negociar: X('NEGOCIAR', 'NEGOTIATE', 'NEGOCIAR', 'TRATTARE', 'NÉGOCIER'),
-    voltar: X('Voltar', 'Back', 'Volver', 'Indietro', 'Retour'), fechar: X('Fechar', 'Close', 'Cerrar', 'Chiudi', 'Fermer'),
+    time: X('TIME', 'TEAM', 'EQUIPO', 'SQUADRA', 'ÉQUIPE'), voltar: X('Voltar', 'Back', 'Volver', 'Indietro', 'Retour'), fechar: X('Fechar', 'Close', 'Cerrar', 'Chiudi', 'Fermer'),
     semJogos: X('Sem jogos marcados.', 'No games scheduled.', 'Sin partidos programados.', 'Nessuna partita in programma.', 'Aucun match prévu.'),
     casa: X('Em casa', 'Home', 'En casa', 'In casa', 'À domicile'), fora: X('Fora', 'Away', 'De visitante', 'In trasferta', 'À l’extérieur'), hoje: X('HOJE', 'TODAY', 'HOY', 'OGGI', 'AUJ.'),
     cPts: X('P', 'Pts', 'Pts', 'Pt', 'Pts'), cJ: X('J', 'P', 'PJ', 'G', 'J'), cSG: X('SG', 'GD', 'DG', 'DR', 'DB'),
@@ -47,6 +48,7 @@
   const IC = {
     agenda: ['.#.....#...', '###########', '#.........#', '###########', '#.#.#.#.#.#', '#.........#', '#.#.#.#.#.#', '#.........#', '#.#.#.#...#', '#.........#', '###########'],
     desemp: ['...........', '....###....', '....#.#....', '....#.#....', '.####.#....', '.#..#.#....', '.#..#.####.', '.#..#.#..#.', '.#..#.#..#.', '.#..#.#..#.', '###########'],
+    time: ['###########', '#....#....#', '#.#..#..#.#', '#....#....#', '###..#..###', '#.#.###.#.#', '###..#..###', '#....#....#', '#.#..#..#.#', '#....#....#', '###########'],
     negociar: ['.#######...', '.#.....##..', '.#.###..#..', '.#......#..', '.#.####.#..', '.#......#..', '.#.###..#..', '.#......#..', '.#..#.#.#..', '.#...#..#..', '.########..'],
     casa: ['.....#.....', '....###....', '...#####...', '..#######..', '.#########.', '.##.....##.', '.##.###.##.', '.##.#.#.##.', '.##.#.#.##.', '.##.#.#.##.', '...........'],
     fora: ['...........', '.#########.', '.#.#.#.#.#.', '.#.#.#.#.#.', '.#########.', '.#########.', '.#########.', '.##.###.##.', '..#.....#..', '...........', '...........'],
@@ -97,7 +99,7 @@
         const limpa = (titulo, comVoltar) => { cp.innerHTML = ''; abas.innerHTML = ''; abas.style.display = 'none'; tit.textContent = titulo; btV.style.display = comVoltar ? '' : 'none'; };
         function inicio() {
           limpa(D.nome, false);
-          for (const [k, fn] of [['agenda', agenda], ['desemp', desempenho], ['negociar', negociar]]) { const b = bt('', fn, 'macro'); b.append(ic(k), el('span', null, T(TX[k]))); cp.appendChild(b); }
+          for (const [k, fn] of [['agenda', agenda], ['desemp', desempenho], ['time', time], ['negociar', negociar]]) { const b = bt('', fn, 'macro'); b.append(ic(k), el('span', null, T(TX[k]))); cp.appendChild(b); }
         }
         function agenda() {
           limpa(T(TX.agenda), true); const L = el('div', 'lista'); cp.appendChild(L);
@@ -138,6 +140,11 @@
             else { const w = el('div', 'tb'); for (const g of atual.jogos || []) { const r = el('div', 'cf' + (g.nos ? ' nos' : '')); r.append(el('span', null, g.c), el('b', null, g.gc < 0 ? 'x' : g.gc + ' x ' + g.gf + (g.pen ? ' (' + g.pen[0] + '-' + g.pen[1] + ')' : '')), el('span', null, g.f)); w.appendChild(r); } if (!(atual.jogos || []).length) w.appendChild(el('p', 'sub', T(TX.semDados))); esq.appendChild(w); }
           }
           cp.appendChild(lideres(atual.lid));
+        }
+        // (8.1.4, pedido do Herick) O TIME: a formação com quem joga em cada vaga e o pedido de mudar de lugar dentro do setor (posicaoTime.js)
+        function time() {
+          limpa(T(TX.time), true); const PA = SB().posicao; if (!PA) return;
+          PA.preparar().then((PT) => { if (!cp.isConnected || tit.textContent !== T(TX.time)) return; const E = PA.estado(); if (!E) { cp.appendChild(el('p', 'sub', T(TX.m_sem))); return; } tit.textContent = T(PT.TITULO); PT.desenhar(cp, E, D.cores || ['#c8202e', '#f4f4f0'], (i) => PA.pedir(i)); }, () => cp.appendChild(el('p', 'sub', T(TX.semDados))));
         }
         function negociar() {
           limpa(T(TX.negociar), true); const bx = el('div', 'neg'); cp.appendChild(bx);

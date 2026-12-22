@@ -149,11 +149,11 @@
       const ap = typeof gerarAparencia === 'function' ? gerarAparencia(sem, fem ? 'F' : 'M') : {};
       const j = Object.assign({ nome: nome0, genero: fem ? 'F' : 'M', semente: sem, pos, titular, hab: gerarHab(alvo, pos, sem, extra) }, ap);
       j.media = r1(mediaPos(j.hab, pos));
-      out.push(j);
+      out.push(typeof vestirVisual === 'function' ? vestirVisual(j) : j);   // (8.1.5) o visual sorteado entre tudo o que existe no jogo
     });
     if (t.k === NOSSO) {                                                   // o Rafa é o olheiro: o rosto dele é o do sintético
       const rafa = out.find((j) => j.nome === 'Rafa');
-      if (rafa && typeof gerarAparencia === 'function') Object.assign(rafa, gerarAparencia(6161, 'M'), { nome: 'Rafa', genero: 'M' });
+      if (rafa && typeof gerarAparencia === 'function') Object.assign(rafa, gerarAparencia(6161, 'M'), { nome: 'Rafa', genero: 'M', rostoFixo: true });
     }
     return (ELENCOS[t.k] = out);
   }
@@ -1102,7 +1102,7 @@
     // ---------------------------------------------------------------- a partida de verdade (motor) e o que fica guardado dela
     function cfgPartida(g) {
       const s = S(), adv = adversario(g), casa = g.c === NOSSO_I;
-      const eu = { nome: (typeof PERSONAGEM !== 'undefined' && (PERSONAGEM.apelido || PERSONAGEM.nome)) || T('Você'), posicao: posicaoJog(), numero: PERSONAGEM.numero, aparencia: api.aparenciaNaPartida() };
+      const eu = { nome: (typeof PERSONAGEM !== 'undefined' && (PERSONAGEM.apelido || PERSONAGEM.nome)) || T('Você'), posicao: posicaoJog(), numero: PERSONAGEM.numero, aparencia: api.aparenciaNaPartida(), confianca: 70 };   // (8.1.4) 70 = o de sempre; a conversa do intervalo muda no 2º tempo
       const clima = s.clima && (s.clima.estado === 'chuva' || s.clima.chuva > 0.35) ? 'chuva' : 'seco', h = dados().hora;
       const horario = h >= 6 && h < 15.5 ? 'dia' : h >= 15.5 && h < 18.4 ? 'tarde' : 'noite';
       const mm = g.r > 8;
@@ -1114,7 +1114,9 @@
       const cfg = cfgPartida(g);
       api.sairParaPartida();
       let r = null;
-      try { r = await Historia.partida({ cfg, aviso: Tf('{0}: {1} x {2}', faseNome(g.r), TIMES_VZ[g.c].nome, TIMES_VZ[g.f].nome), aoPronto: () => api.preto(false, 800) }); }
+      // (8.1.4, pedido do Herick) o vestiário no intervalo (intervalo.js), com o Professor Damião; os últimos cenários ficam em dados.varzea.intv
+      const aoIntervalo = async () => { const IV = await Fases.carregar('intervalo'), V = dados().varzea || {}, rec = Array.isArray(V.intv) ? V.intv : [], R = await IV.rodar({ final: g.r === 10, base: 0, escudo: urlArte(TIMES_VZ[NOSSO_I].k), recentes: rec }); if (R) V.intv = [R.id].concat(rec).slice(0, 9); return R ? R.notas : null; };
+      try { r = await Historia.partida({ cfg, aoIntervalo, aviso: Tf('{0}: {1} x {2}', faseNome(g.r), TIMES_VZ[g.c].nome, TIMES_VZ[g.f].nome), aoPronto: () => api.preto(false, 800) }); }
       catch (e) { console.error(e); try { Historia.abortar(); } catch (e2) { /* nada */ } }
       await api.preto(true, 900);
       api.voltarDaPartida();
