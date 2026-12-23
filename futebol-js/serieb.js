@@ -90,6 +90,7 @@
      empresário, renovação ou aumento até 3 mil (tetoSal). {cont} nas falas: a continental do país (contNome). Os troféus guardam o nome
      da copa do país daquela temporada. 4 e 5 gols: posts, manchetes, TV e a fala do técnico próprios. metroApi.jogoTardeHoje.
    - (8.1.11) metroApi.prisao(anos): o salto de 2 anos da prisão por pensão (pensaoMetro.js): fecha a temporada, troca para um clube fraco da Série B, popularidade a 10%.
+   - (8.4.22) falas da Violeta, do Índigo e do Breno.
    ===================================================================================================================== */
 (() => {
   'use strict';
@@ -2460,7 +2461,7 @@
     const vozJ = () => (typeof PERSONAGEM !== 'undefined' && typeof PERSONAGEM.voz === 'number' ? PERSONAGEM.voz : 2);
     const posJ = () => { const p = (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.posicaoHist) || 'FWD'; return ['GK', 'DEF', 'MID', 'FWD'].includes(p) ? p : 'FWD'; };
     const namorando = () => { const n = dados().namorando; return !!(n && !n.amante); };   // (8.1.8) o amante não conta
-    const parDe = (d) => { for (const [k, nome, fem] of [['lucia', 'Lúcia', true], ['joao', 'João', false], ['julia', 'Júlia', true], ['carla', 'Carla', true], ['rosa', 'Rosa', true], ['cadu', 'Cadu', false]]) { const x = k === 'lucia' ? d : d[k]; if (x && x.namorando && !x.namorando.amante) return { nome, fem }; } return null; };
+    const parDe = (d) => { for (const [k, nome, fem] of [['lucia', 'Lúcia', true], ['joao', 'João', false], ['julia', 'Júlia', true], ['carla', 'Carla', true], ['rosa', 'Rosa', true], ['cadu', 'Cadu', false], ['violeta', 'Violeta', true], ['indigo', 'Índigo', false], ['breno', 'Breno', false]]) { const x = k === 'lucia' ? d : d[k]; if (x && x.namorando && !x.namorando.amante) return { nome, fem }; } return null; };
     const gravar = () => { try { api.gravar(dados().ponto || 'chegada'); } catch (e) { /* sem save */ } };
     const fmt = (h) => api.fmtHora(h);
     const DIAS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
@@ -2582,6 +2583,12 @@
         XP('Joga feliz, viu? E se cair, levanta, que eu tô de olho nesse joelho!', 'Play happy, okay? And if you fall, get up, I’m watching that knee!', 'Juega feliz, ¿sí? ¡Y si te caes, levántate, que estoy mirando esa rodilla!', 'Gioca felice, eh? E se cadi, rialzati, che tengo d’occhio quel ginocchio!', 'Joue avec le sourire, d’accord ? Et si tu tombes, relève-toi, je surveille ce genou !')],
       cadu: [XP('O Cadu está ali, com um caderninho. Aposto que anotou os olheiros.', 'Cadu’s over there with a little notebook. I bet he wrote down the scouts.', 'Cadu está allí con una libretita. Apuesto a que anotó a los ojeadores.', 'C’è Cadu, con un quadernetto. Scommetto che si è segnato gli osservatori.', 'Cadu est là, avec un petit carnet. Je parie qu’il a noté les recruteurs.'),
         XP('De nós dois, a coragem sempre foi sua. Agora joga com ela!', 'Out of the two of us, you were always the brave one. Now play like it!', 'De los dos, tú siempre tuviste más valor. ¡Ahora juega así!', 'Tra noi due sei sempre stato tu il coraggio. Adesso gioca così!|Tra noi due sei sempre stata tu il coraggio. Adesso gioca così!', 'De nous deux, c’est toi qui as toujours eu du cran. Maintenant, joue comme ça !')],
+      violeta: [XP('Aquela mancha preta na arquibancada é a Violeta. Ela trouxe cartaz com caveira.', 'That black spot in the stands is Violet. She brought a skull sign.', 'Esa mancha negra en la tribuna es Violeta. Trajo un cartel con calavera.', 'Quella macchia nera in tribuna è Viola. Ha un cartello con il teschio.', 'Cette tache noire en tribune, c’est Violette. Elle a une pancarte tête de mort.'),
+        XP('Vai lá e faz arte! Se errar, a gente chama de abstrato!', 'Go out there and make art! If you miss, we’ll call it abstract!', '¡Ve y haz arte! ¡Si fallas, decimos que es abstracto!', 'Vai e fai arte! Se sbagli, diciamo che è astratto!', 'Vas-y, fais de l’art ! Si tu rates, on dira que c’est abstrait !')],
+      indigo: [XP('O Índigo veio. De terno. Na arquibancada de cimento, com um lencinho para sentar em cima.', 'Indigo came. In a suit. On the concrete stands, sitting on a handkerchief.', 'Vino Índigo. De traje. En la tribuna de cemento, sentado sobre un pañuelo.', 'È venuto Indaco. In abito. Sugli spalti di cemento, seduto su un fazzoletto.', 'Indigo est venu. En costume. Sur les gradins en béton, assis sur un mouchoir.'),
+        XP('Vá e termine o que começou. É o conselho que eu demorei anos para seguir.', 'Go and finish what you started. It’s the advice I took years to follow.', 'Ve y termina lo que empezaste. Es el consejo que tardé años en seguir.', 'Vai e finisci quello che hai iniziato. È il consiglio che ho seguito dopo anni.', 'Va finir ce que tu as commencé. C’est le conseil que j’ai mis des années à suivre.')],
+      breno: [XP('Aquele de camisa apertada gritando antes de o jogo começar é o Breno. O jogo ainda não começou.', 'That guy in the tight shirt yelling before kickoff is Breno. The game hasn’t started yet.', 'Ese de camisa apretada que grita antes de empezar es Breno. Aún no empezó el partido.', 'Quello con la maglia stretta che urla prima del fischio è Breno. La partita non è iniziata.', 'Le gars au maillot serré qui crie avant le coup d’envoi, c’est Breno. Le match n’a pas commencé.'),
+        XP('Esquece o olheiro! Joga igual no quintal! Eu tô aqui!', 'Forget the scout! Play like in the yard! I’m right here!', '¡Olvida al ojeador! ¡Juega como en el patio! ¡Aquí estoy!', 'Dimentica l’osservatore! Gioca come in cortile! Io sono qui!', 'Oublie le recruteur ! Joue comme dans le jardin ! Je suis là !')],
     };
     async function montarAquecimento() {
       const P0 = typeof PARTIDA_PADRAO !== 'undefined' ? PARTIDA_PADRAO : {};

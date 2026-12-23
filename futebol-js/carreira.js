@@ -36,6 +36,7 @@
    Salva em historia.cidade.modoCarreira = { etapa, v, onde (a chave do último lugar), dica (o aviso do mapa já foi visto) }.
    DESEMPENHO: com o mapa na tela, a cidade não é desenhada (grupoCidade invisível); a foto é uma renderização só (1280 x ~760) lida
    uma vez para um canvas; os pinos são botões; nada roda por quadro além de uma checagem leve (a HUD repinta 2 vezes por segundo).
+   - (8.4.22) no mapa do modo carreira: o Estúdio da Violeta, a Botão e Linha e as casas dos irmãos e do Breno.
    ===================================================================== */
 (function () {
   'use strict';
@@ -71,6 +72,7 @@
     bar: X('Bar do Jairo', 'Jairo’s bar', 'Bar de Jairo', 'Bar di Jairo', 'Bar de Jairo'), academia: X('Academia', 'Gym', 'Gimnasio', 'Palestra', 'Salle de sport'),
     hospital: X('Hospital', 'Hospital', 'Hospital', 'Ospedale', 'Hôpital'), barbearia: X('Barbearia', 'Barbershop', 'Barbería', 'Barbiere', 'Barbier'),
     esportiva: X('Golaço Esportes', 'Golaço Sports', 'Golaço Deportes', 'Golaço Sport', 'Golaço Sports'), cinema: X('Cinema', 'Cinema', 'Cine', 'Cinema', 'Cinéma'),
+    estudioVioleta: X('Estúdio da Violeta', 'Violet’s Studio', 'Estudio de Violeta', 'Studio di Viola', 'Studio de Violette'), lojaIndigo: X('Botão e Linha', 'Button & Thread', 'Botón e Hilo', 'Bottone e Filo', 'Bouton et Fil'),   // (8.4.22) a tatuadora e o costureiro
     lago: X('Lago (pesca)', 'Lake (fishing)', 'Lago (pesca)', 'Lago (pesca)', 'Lac (pêche)'),
     sintetico: X('Sintético Doutor Bryan', 'Doutor Bryan turf pitch', 'Sintético Doutor Bryan', 'Sintetico Doutor Bryan', 'Synthétique Doutor Bryan'),
     quadra: X('Quadra de futsal', 'Futsal court', 'Cancha de futsal', 'Campo di futsal', 'Terrain de futsal'),
@@ -79,7 +81,8 @@
     praca: X('Praça', 'Square', 'Plaza', 'Piazza', 'Place'),
     // (8.1.2) quem está na rua, as casas de quem ele conhece, o emprego e o treino
     casas: { casaValdemar: X('Casa do seu Valdemar', 'Mr. Valdemar’s house', 'Casa de don Valdemar', 'Casa del signor Valdemar', 'Maison de M. Valdemar'), casaCarla: X('Casa da Carla', 'Carla’s house', 'Casa de Carla', 'Casa di Carla', 'Maison de Carla'), casaJoao: X('Casa do João', 'João’s house', 'Casa de João', 'Casa di João', 'Maison de João'),
-      casaRosa: X('Casa da Rosa', 'Rosa’s house', 'Casa de Rosa', 'Casa di Rosa', 'Maison de Rosa'), casaVizinho: X('Apartamento do seu Alcimar', 'Mr. Alcimar’s apartment', 'Apartamento de don Alcimar', 'Appartamento del signor Alcimar', 'Appartement de M. Alcimar'), casaAvo: X('Casa da dona Nazaré', 'Dona Nazaré’s house', 'Casa de doña Nazaré', 'Casa di dona Nazaré', 'Maison de dona Nazaré') },
+      casaRosa: X('Casa da Rosa', 'Rosa’s house', 'Casa de Rosa', 'Casa di Rosa', 'Maison de Rosa'), casaVizinho: X('Apartamento do seu Alcimar', 'Mr. Alcimar’s apartment', 'Apartamento de don Alcimar', 'Appartamento del signor Alcimar', 'Appartement de M. Alcimar'), casaAvo: X('Casa da dona Nazaré', 'Dona Nazaré’s house', 'Casa de doña Nazaré', 'Casa di dona Nazaré', 'Maison de dona Nazaré'),
+      casaIrmaos: X('Casa da Violeta e do Índigo', 'Violet and Indigo’s house', 'Casa de Violeta e Índigo', 'Casa di Viola e Indaco', 'Maison de Violette et Indigo'), casaBreno: X('Casa do Breno', 'Breno’s house', 'Casa de Breno', 'Casa di Breno', 'Maison de Breno') },   // (8.4.22)
     visitar: X('Visitar', 'Visit', 'Visitar', 'Fare visita', 'Rendre visite'),
     oQue: X('O que você quer fazer aqui?', 'What do you want to do here?', '¿Qué quieres hacer aquí?', 'Cosa vuoi fare qui?', 'Que veux-tu faire ici ?'), soFicar: X('Só ficar por aqui', 'Just hang around', 'Solo quedarme por aquí', 'Solo restare qui', 'Juste rester ici'),
     foiEmbora: X('Quando você chegou, não tinha mais ninguém ali.', 'By the time you got there, nobody was around.', 'Cuando llegaste, ya no había nadie.', 'Quando sei arrivato non c’era più nessuno.|Quando sei arrivata non c’era più nessuno.', 'À ton arrivée, il n’y avait plus personne.'),
@@ -224,6 +227,8 @@
     barbearia: ['##....##.', '##...##..', '.##.##...', '..###....', '.##.##...', '#.#..##..', '###...##.'],
     esportiva: ['...###...', '..#.#.#..', '.#######.', '.#.###.#.', '.#######.', '..#.#.#..', '...###...'],
     cinema: ['#########', '#.#.#.#.#', '#########', '#.......#', '#.......#', '#########', '#.#.#.#.#'],
+    estudioVioleta: ['......##.', '.....###.', '....###..', '.######..', '.#####...', '..###....', '.##......', '#........'],
+    lojaIndigo: ['...##....', '.....#...', '....#....', '...###...', '..#...#..', '.#.....#.', '#########'],
     lago: ['.........', '...###..#', '.#######.', '##.######', '.#######.', '...###..#', '.........'],
     sintetico: ['#########', '#.......#', '#.#####.#', '#.#...#.#', '#.#...#.#', '#.#####.#', '#########'],
     quadra: ['#########', '#...#...#', '#..###..#', '#.##.##.#', '#..###..#', '#...#...#', '#########'],
@@ -241,7 +246,7 @@
     L.forEach((l, y) => { for (let x = 0; x < 9; x++) if (l[x] === '#') g.fillRect(x, y + (9 - L.length) / 2 | 0, 1, 1); });
     return (ICO_URL[k] = c.toDataURL());
   }
-  const LOJAS = ['cafeteria', 'supermercado', 'pizzaria', 'restaurante', 'bar', 'academia', 'hospital', 'barbearia', 'esportiva', 'cinema'];
+  const LOJAS = ['cafeteria', 'supermercado', 'pizzaria', 'restaurante', 'bar', 'academia', 'hospital', 'barbearia', 'esportiva', 'cinema', 'estudioVioleta', 'lojaIndigo'];
 
   // ------------------------------------------------------------------ a tela (o mapa, a HUD de madeira, o cartão)
   function css() {

@@ -21,6 +21,7 @@
      e "Sem barba", de graça). Provar é uma coisa por vez (o corte OU a barba); comprar faz a mesma cena da cadeira. Salva em
      metro.barbas (nomes) e metro.barbaOriginal; no personagem, aparencia.barba e barbaNome (como na barbearia do Toninho).
    - C (o que vem do metropole.js): { api, M, T, t, dd, mt, card, pagar, gravar, NORTE, SUL }.
+   - (8.4.22) falas da Violeta, do Índigo e do Breno.
    ===================================================================== */
 (function () {
   'use strict';
@@ -55,6 +56,9 @@
     lucia: X('Ai, adorei! Vou tirar uma foto pro Grão ver.', 'Oh, I love it! I’m taking a photo so Grão can see.', '¡Ay, me encantó! Voy a sacarme una foto para que la vea Grão.', 'Oddio, lo adoro! Faccio una foto così la vede Grão.', 'Oh, j’adore ! Je prends une photo pour que Grão voie.'),
     carla: X('Corte novo, vida nova. Obrigada, de verdade.', 'New cut, new life. Thank you, really.', 'Corte nuevo, vida nueva. Gracias, de verdad.', 'Taglio nuovo, vita nuova. Grazie, davvero.', 'Nouvelle coupe, nouvelle vie. Merci, vraiment.'),
     cadu: X('Ficou maneiro! Agora sim, eu tô na moda.', 'Looks cool! Now I’m really in style.', '¡Quedó genial! Ahora sí estoy a la moda.', 'Che figata! Adesso sì che sono alla moda.', 'Trop bien ! Là, je suis vraiment à la mode.'),
+    violeta: X('Amei! Pareço a vilã que ganha no final.', 'Love it! I look like the villain who wins in the end.', '¡Me encanta! Parezco la villana que gana al final.', 'Lo adoro! Sembro la cattiva che vince alla fine.', 'J’adore ! On dirait la méchante qui gagne à la fin.'),
+    indigo: X('Aprovado. A nuca está honesta.', 'Approved. The nape is honest.', 'Aprobado. La nuca es honesta.', 'Approvato. La nuca è onesta.', 'Approuvé. La nuque est honnête.'),
+    breno: X('Ficou bom, hein? Eu passei a mão três vezes. Quatro.', 'Looks good, huh? I’ve touched it three times. Four.', 'Quedó bien, ¿no? Me pasé la mano tres veces. Cuatro.', 'Sta bene, eh? Ci ho passato la mano tre volte. Quattro.', 'Pas mal, hein ? J’y ai passé la main trois fois. Quatre.'),
     joao: X('E o João sai do salão de visual novo! A torcida aprova!', 'And João leaves the salon with a new look! The fans approve!', '¡Y João sale de la peluquería con look nuevo! ¡La hinchada aprueba!', 'E João esce dal salone con un look nuovo! I tifosi approvano!', 'Et João sort du salon avec un nouveau look ! Les supporters approuvent !'),
     rosa: X('Fazia tempo que eu não cuidava de mim assim. Obrigada.', 'It’s been a while since I took care of myself like this. Thank you.', 'Hacía tiempo que no me cuidaba así. Gracias.', 'Era da tanto che non mi prendevo cura di me così. Grazie.', 'Ça faisait longtemps que je ne prenais pas soin de moi comme ça. Merci.'),
     julia: X('Ficou top! Agora eu jogo até de cabelo novo.', 'It’s awesome! Now I even play with new hair.', '¡Quedó genial! Ahora juego hasta con pelo nuevo.', 'È fantastico! Adesso gioco anche con i capelli nuovi.', 'C’est top ! Maintenant je joue même avec une nouvelle coupe.'),
@@ -142,7 +146,7 @@
     const ap = () => (PERSONAGEM.aparencia || (PERSONAGEM.aparencia = {}));
     // (8.0.12) quem está na cadeira: o jogador ('eu') ou quem mora junto e veio junto ('par', L.par)
     const parJ = () => { const p = C.parCasa ? C.parCasa() : null; return p && M.junto === p.id && M.comp && M.comp.ator() ? p : null; };
-    const ehPar = () => L.quem === 'par' && !!L.par, femPar = (p) => p.id !== 'cadu' && p.id !== 'joao';
+    const ehPar = () => L.quem === 'par' && !!L.par, femPar = (p) => !NPC_HOMEM[p.id];
     const apCad = () => (ehPar() && C.apPar ? C.apPar(L.par.id) || ap() : ap());
     const cortesPar = () => { const m = C.mt(); m.cortesPar = m.cortesPar || {}; const q = m.cortesPar[L.par.id] || (m.cortesPar[L.par.id] = { estilo: null, estiloNome: null, lista: [] }); if (!Array.isArray(q.lista)) q.lista = []; return q; };
     const mil = (v) => String(v).replace(/\B(?=(\d{3})+$)/g, '.');

@@ -65,6 +65,7 @@
 //  (aquecimento + pontos jogados + trocas de lado: uma rápida dá uns 45 min a 1 h, uma longa 2 h ou mais).
 //  Desempenho: a quadra é UMA malha (Geo fundida) + o piso (1 textura) + a rede (1 textura) + o alambrado (1 textura) + a torcida
 //  (1 malha, 1 atlas); 3 a 5 bonecos; as raquetes dividem geometria e material; a física e a previsão não criam objeto por quadro.
+//  (8.4.22) falas da Violeta, do Índigo e do Breno.
 // =====================================================================================================================
 (function () {
   'use strict';
@@ -377,6 +378,27 @@
       vitoria: X('Eu ganhei? Sério? Obrigado por me chamar, {0}!', 'I won? Seriously? Thanks for inviting me, {0}!', '¿Gané? ¿En serio? ¡Gracias por invitarme, {0}!', 'Ho vinto? Davvero? Grazie per avermi invitato, {0}!', 'J’ai gagné ? Sérieux ? Merci de m’avoir invité, {0} !'),
       derrota: X('Perdi, mas aprendi a sacar. Quase.', 'I lost, but I learned to serve. Almost.', 'Perdí, pero aprendí a sacar. Casi.', 'Ho perso, ma ho imparato a servire. Quasi.', 'J’ai perdu, mais j’ai appris à servir. Presque.'),
     },
+    violeta: {
+      inicio: X('Uma raquete parece uma teia. Eu vou me dar bem.', 'A racket looks like a web. I’ll do great.', 'La raqueta parece una telaraña. Me va a ir bien.', 'Una racchetta sembra una ragnatela. Me la caverò.', 'Une raquette, ça ressemble à une toile. Je vais assurer.'),
+      ponto: X('Ponto! A aranha pegou a mosca!', 'Point! The spider got the fly!', '¡Punto! ¡La araña atrapó a la mosca!', 'Punto! Il ragno ha preso la mosca!', 'Point ! L’araignée a eu la mouche !'),
+      erro: X('A bola saiu para tomar um ar.', 'The ball went out for some air.', 'La pelota salió a tomar aire.', 'La palla è uscita a prendere aria.', 'La balle est sortie prendre l’air.'),
+      vitoria: X('Ganhei! Eu! Num esporte com roupa BRANCA!', 'I won! Me! At a sport played in WHITE!', '¡Gané! ¡Yo! ¡En un deporte de ropa BLANCA!', 'Ho vinto! Io! In uno sport in BIANCO!', 'J’ai gagné ! Moi ! À un sport en BLANC !'),
+      derrota: X('Você ganhou, {0}. Vou te tatuar uma raquete torta.', 'You won, {0}. I’ll tattoo you a crooked racket.', 'Ganaste, {0}. Te voy a tatuar una raqueta torcida.', 'Hai vinto, {0}. Ti tatuo una racchetta storta.', 'Tu as gagné, {0}. Je te tatoue une raquette tordue.'),
+    },
+    indigo: {
+      inicio: X('Roupa branca, linhas retas. Este esporte foi feito por alguém sensato.', 'White clothes, straight lines. A sensible person invented this sport.', 'Ropa blanca, líneas rectas. Este deporte lo hizo alguien sensato.', 'Abiti bianchi, linee dritte. Questo sport l’ha inventato una persona sensata.', 'Tenue blanche, lignes droites. Ce sport vient de quelqu’un de sensé.'),
+      ponto: X('Na linha. Eu trabalho com linhas.', 'On the line. I work with lines.', 'En la línea. Trabajo con líneas.', 'Sulla riga. Io lavoro con le linee.', 'Sur la ligne. Les lignes, c’est mon métier.'),
+      erro: X('Perdão. Cortei torto.', 'Pardon. I cut it crooked.', 'Perdón. Corté torcido.', 'Scusa. Ho tagliato storto.', 'Pardon. J’ai coupé de travers.'),
+      vitoria: X('Venci? Que inesperado. Deixe eu ajeitar a gola para a foto.', 'I won? How unexpected. Let me fix my collar for the photo.', '¿Gané? Qué inesperado. Déjame arreglarme el cuello para la foto.', 'Ho vinto? Inaspettato. Mi sistemo il colletto per la foto.', 'J’ai gagné ? Inattendu. Laisse-moi arranger mon col pour la photo.'),
+      derrota: X('Merecido, {0}. Você joga com caimento.', 'Well deserved, {0}. You play with drape.', 'Merecido, {0}. Juegas con caída.', 'Meritato, {0}. Giochi con stile.', 'Mérité, {0}. Tu joues avec un beau tombé.'),
+    },
+    breno: {
+      inicio: X('Raquete leve essa. Vou ter que controlar a força. Fica atrás de mim.', 'Light racket. I’ll have to hold back. Stand behind me.', 'Raqueta liviana. Tendré que controlar la fuerza. Ponte detrás.', 'Racchetta leggera. Dovrò dosare la forza. Stammi dietro.', 'Raquette légère. Je vais devoir me retenir. Reste derrière moi.'),
+      ponto: X('Ponto do cowboy!', 'Point for the cowboy!', '¡Punto del cowboy!', 'Punto del cowboy!', 'Point pour le cow-boy !'),
+      erro: X('Essa foi para a rua. Alguém ganhou uma bolinha.', 'That one went to the street. Someone got a free ball.', 'Esa se fue a la calle. Alguien ganó una pelotita.', 'Quella è finita in strada. Qualcuno ha una pallina gratis.', 'Celle-là est partie dans la rue. Quelqu’un a gagné une balle.'),
+      vitoria: X('Ganhei! Desculpa. Quer dizer, não desculpa. Ganhei!', 'I won! Sorry. I mean, not sorry. I won!', '¡Gané! Perdón. Digo, no perdón. ¡Gané!', 'Ho vinto! Scusa. Cioè, non scusa. Ho vinto!', 'J’ai gagné ! Pardon. Enfin, pas pardon. J’ai gagné !'),
+      derrota: X('Perdi para {0} e estou feliz. Quem sou eu?', 'I lost to {0} and I’m happy. Who am I?', 'Perdí con {0} y estoy feliz. ¿Quién soy?', 'Ho perso contro {0} e sono felice. Chi sono?', 'J’ai perdu contre {0} et je suis content. Qui suis-je ?'),
+    },
     toninho: {
       inicio: X('Tênis é igual barbearia: tem que ter capricho no corte!', 'Tennis is like a barbershop: the cut has to be neat!', '¡El tenis es como la barbería: el corte tiene que ser prolijo!', 'Il tennis è come la barberia: il taglio dev’essere curato!', 'Le tennis, c’est comme le barbier : la coupe doit être soignée !'),
       ponto: X('Corte perfeito! Pode me chamar de mestre!', 'Perfect cut! You can call me master!', '¡Corte perfecto! ¡Pueden llamarme maestro!', 'Taglio perfetto! Chiamatemi maestro!', 'Coupe parfaite ! Appelez-moi maître !'),
@@ -403,7 +425,10 @@
   const TEN_AMIGO = {
     val: { vel: -2.2, res: -1.6, gol: 0.4, vol: -0.6, saq: -0.8, men: 1.6, estilo: 'cortador' }, vizinho: { vol: 2.4, men: 1.0, res: -3.0, vel: -1.6, estilo: 'rede' },
     joao: { saq: 1.8, gol: -0.2, men: -1.0, estilo: 'sacador' }, lucia: { gol: 0.6, saq: -1.0, men: 0.6, estilo: 'fundo' }, julia: { vel: 1.2, res: 1.4, gol: 1.0, saq: 0.6, estilo: 'fundo' },
-    cadu: { gol: -1.4, saq: -1.6, vol: -1.0, men: -1.0, mao: -1, estilo: 'fundo' }, toninho: { vol: 1.2, men: -0.4, estilo: 'rede' }, carla: { saq: 1.0, gol: 0.6, men: -0.8, estilo: 'sacador' },
+    cadu: { gol: -1.4, saq: -1.6, vol: -1.0, men: -1.0, mao: -1, estilo: 'fundo' },
+    violeta: { men: 1.2, vol: 0.4, vel: -1.0, res: -0.8, estilo: 'cortador' },
+    indigo: { gol: 1.0, men: 1.0, vel: -0.6, saq: 0.2, estilo: 'fundo' },
+    breno: { saq: 2.0, gol: -0.8, men: -0.8, res: 0.6, estilo: 'sacador' }, toninho: { vol: 1.2, men: -0.4, estilo: 'rede' }, carla: { saq: 1.0, gol: 0.6, men: -0.8, estilo: 'sacador' },
     rosa: { men: 1.6, gol: 0.4, mao: -1, estilo: 'cortador' },
   };
   const NOTA_TEN = {
@@ -413,6 +438,9 @@
     lucia: X('Devolve tudo, sem força nenhuma', 'Gets everything back, with no power at all', 'Devuelve todo, sin nada de fuerza', 'Rimanda tutto, senza nessuna forza', 'Renvoie tout, sans aucune force'),
     julia: X('A atleta: corre a quadra inteira', 'The athlete: covers the whole court', 'La atleta: corre toda la cancha', 'L’atleta: copre tutto il campo', 'L’athlète : couvre tout le court'),
     cadu: X('Canhoto e iniciante: primeira vez com raquete', 'Left-handed beginner: first time with a racket', 'Zurdo y principiante: primera vez con raqueta', 'Mancino e principiante: prima volta con la racchetta', 'Gaucher et débutant : première fois avec une raquette'),
+    violeta: X('Mão firme, pé perdido', 'Steady hand, lost feet', 'Mano firme, pies perdidos', 'Mano ferma, piedi persi', 'Main sûre, pieds perdus'),
+    indigo: X('Toque fino, sem pressa', 'Fine touch, never rushed', 'Toque fino, sin prisa', 'Tocco fine, senza fretta', 'Toucher fin, sans hâte'),
+    breno: X('Saque canhão, controle de foguete', 'Cannon serve, rocket control', 'Saque cañón, control de cohete', 'Servizio cannone, controllo da razzo', 'Service canon, contrôle de fusée'),
     toninho: X('Sobe à rede e fala o jogo inteiro', 'Rushes the net and talks the whole match', 'Sube a la red y habla todo el partido', 'Va a rete e parla tutta la partita', 'Monte au filet et parle tout le match'),
     carla: X('Saque e direita fortes, mira nem tanto', 'Strong serve and forehand, not so much aim', 'Saque y drive fuertes, puntería no tanto', 'Servizio e dritto forti, mira meno', 'Service et coup droit puissants, visée moins'),
     rosa: X('Canhota, calma e chata de vencer', 'Left-handed, calm and tough to beat', 'Zurda, tranquila y difícil de vencer', 'Mancina, calma e dura da battere', 'Gauchère, calme et dure à battre'),
@@ -428,6 +456,9 @@
     lucia: [X('Eba, tênis! Eu vou de saia de tenista!', 'Yay, tennis! I’m wearing a tennis skirt!', '¡Bien, tenis! ¡Voy con falda de tenista!', 'Evviva, tennis! Metto la gonnellina da tennista!', 'Youpi, du tennis ! Je mets une jupette !'), X('Vou sim, {0}! Mas me ensina a contar os pontos.', 'I’m coming, {0}! But teach me how to keep score.', '¡Claro que voy, {0}! Pero enséñame a contar los puntos.', 'Vengo, {0}! Ma insegnami a contare i punti.', 'Je viens, {0} ! Mais apprends-moi à compter les points.')],
     julia: [X('Tênis às {1}? Prepara as pernas, {0}.', 'Tennis at {1}? Get your legs ready, {0}.', '¿Tenis a las {1}? Prepara las piernas, {0}.', 'Tennis alle {1}? Prepara le gambe, {0}.', 'Tennis à {1} ? Prépare tes jambes, {0}.'), X('Tô dentro. E quem perder paga o açaí.', 'I’m in. And the loser buys the açaí.', 'Me apunto. Y el que pierda paga el açaí.', 'Ci sto. E chi perde paga l’açaí.', 'J’en suis. Et le perdant paie l’açaí.')],
     cadu: [X('E-eu nunca joguei tênis, mas quero aprender. Vou!', 'I-I’ve never played tennis, but I want to learn. I’m in!', 'N-nunca jugué al tenis, pero quiero aprender. ¡Voy!', 'N-non ho mai giocato a tennis, ma voglio imparare. Vengo!', 'J-je n’ai jamais joué au tennis, mais je veux apprendre. J’arrive !'), X('Obrigado por chamar, {0}. Às {1} eu tô lá.', 'Thanks for inviting me, {0}. I’ll be there at {1}.', 'Gracias por invitarme, {0}. A las {1} estoy.', 'Grazie dell’invito, {0}. Alle {1} ci sono.', 'Merci de m’inviter, {0}. J’y serai à {1}.')],
+    violeta: [X('Tênis? Eu topo, mas vou de preto e não negocio.', 'Tennis? I’m in, but I’m wearing black and that’s final.', '¿Tenis? Va, pero voy de negro y no negocio.', 'Tennis? Ci sto, ma vengo in nero e non si discute.', 'Du tennis ? D’accord, mais je viens en noir, point final.'), X('Combinado, {0}. Às {1}, na quadra, com drama.', 'Deal, {0}. At {1}, on the court, with drama.', 'Hecho, {0}. A las {1}, en la cancha, con drama.', 'D’accordo, {0}. Alle {1}, in campo, con dramma.', 'Entendu, {0}. À {1}, sur le court, avec du drame.')],
+    indigo: [X('Tênis, sim. Finalmente um convite com código de vestimenta.', 'Tennis, yes. At last, an invitation with a dress code.', 'Tenis, sí. Por fin una invitación con código de vestimenta.', 'Tennis, sì. Finalmente un invito con un codice d’abbigliamento.', 'Du tennis, oui. Enfin une invitation avec un code vestimentaire.'), X('Combinado, {0}. Às {1}. Levo água e uma toalha dobrada.', 'Agreed, {0}. At {1}. I’ll bring water and a folded towel.', 'De acuerdo, {0}. A las {1}. Llevo agua y una toalla doblada.', 'D’accordo, {0}. Alle {1}. Porto acqua e un asciugamano piegato.', 'Entendu, {0}. À {1}. J’apporte de l’eau et une serviette pliée.')],
+    breno: [X('Tênis? Eu tenho o short. Só o short. Vou!', 'Tennis? I have the shorts. Only the shorts. I’m in!', '¿Tenis? Tengo el short. Solo el short. ¡Voy!', 'Tennis? Ho i pantaloncini. Solo quelli. Vengo!', 'Du tennis ? J’ai le short. Juste le short. J’arrive !'), X('Marcado, {0}! Às {1}. Quem perder paga o açaí.', 'Booked, {0}! At {1}. Loser buys the açaí.', '¡Agendado, {0}! A las {1}. El que pierde paga el açaí.', 'Segnato, {0}! Alle {1}. Chi perde paga l’açaí.', 'C’est noté, {0} ! À {1}. Le perdant paie l’açaï.')],
     toninho: [X('Tênis! Fecho a cadeira e vou, que barba espera.', 'Tennis! I’ll close up the chair and come, beards can wait.', '¡Tenis! Cierro el sillón y voy, que las barbas esperan.', 'Tennis! Chiudo la poltrona e vengo, le barbe possono aspettare.', 'Du tennis ! Je ferme le fauteuil et j’arrive, les barbes attendront.'), X('Às {1}? Já separei a faixa de cabelo.', 'At {1}? I’ve already got my headband ready.', '¿A las {1}? Ya preparé la vincha.', 'Alle {1}? Ho già preparato la fascetta.', 'À {1} ? J’ai déjà sorti mon bandeau.')],
     carla: [X('Tênis? Saio da pizzaria e vou direto!', 'Tennis? I’ll leave the pizzeria and head straight there!', '¿Tenis? ¡Salgo de la pizzería y voy directo!', 'Tennis? Esco dalla pizzeria e vengo dritta!', 'Du tennis ? Je sors de la pizzeria et j’y vais direct !'), X('Fechou, {0}! Levo meu braço de forno.', 'Deal, {0}! I’m bringing my oven-strong arm.', '¡Hecho, {0}! Llevo mi brazo de horno.', 'Fatto, {0}! Porto il mio braccio da forno.', 'Ça marche, {0} ! J’apporte mon bras de four.')],
     rosa: [X('Tênis às {1}? Vou sim. Canhota tem vantagem, sabia?', 'Tennis at {1}? I’m in. Lefties have an edge, you know?', '¿Tenis a las {1}? Voy. Las zurdas tienen ventaja, ¿sabías?', 'Tennis alle {1}? Vengo. Le mancine hanno un vantaggio, sai?', 'Tennis à {1} ? Je viens. Les gauchères ont un avantage, tu sais ?'), X('Saio do plantão e passo aí. Me espera, {0}.', 'I’ll get off my shift and come by. Wait for me, {0}.', 'Salgo de la guardia y paso. Espérame, {0}.', 'Finisco il turno e passo. Aspettami, {0}.', 'Je sors de ma garde et je passe. Attends-moi, {0}.')],

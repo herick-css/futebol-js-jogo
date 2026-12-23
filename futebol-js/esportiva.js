@@ -42,7 +42,10 @@
    - (8.1.4, pedido do Herick) TATUAGEM COM CORES: provando uma tatuagem, a paleta abre embaixo dela (seletorTintas do jogo.js): primária,
      secundária e terciária, só as que o desenho tem. Escolher não custa nada; RETOCAR (de graça) troca as cores de uma já feita. Salva em
      historia.cidade.acessorios.cor. AS BOLAS DO JUCA: a vitrine e a lista mostram a textura de esfera do bolasMetro.js.
-   - (8.1.10) A Tati também tatua nos quatro lados de cada braço e perna (FRENTE, FORA, TRÁS, DENTRO), a mesma conta do estúdio (jogo.js: LUGARES_FACE).
+   - (8.4.22, pedido do Herick) A TATUAGEM SAIU DAQUI: a Tati ficou com brincos, colares e luvas, e quem tatua é a Violeta, no estúdio dela (violeta.js e
+     irmaos.js). As tatuagens já feitas continuam no jogador. As roupas casuais e sociais foram para a Botão e Linha, do Índigo (fase2.js: loja 3,
+     vit 'ind'); a Kelly ficou com a moda esportiva, com peças novas.
+   - (8.1.10, até a 8.2.4) A Tati também tatuava nos quatro lados de cada braço e perna (FRENTE, FORA, TRÁS, DENTRO), a mesma conta do estúdio (jogo.js: LUGARES_FACE).
    ===================================================================== */
 (function () {
   'use strict';
@@ -163,8 +166,8 @@
     'Ficou bom em mim!': ['Looks good on me!', '¡Me queda bien!', 'Mi sta bene!', 'Ça me va bien !'],
     'Gostei desse visual.': ['I like this look.', 'Me gusta este look.', 'Mi piace questo look.', 'J’aime bien ce look.'],
     'ROUPAS': ['CLOTHES', 'ROPA', 'VESTITI', 'VÊTEMENTS'],
-    'Oi! Aqui é a moda da Golaço: 55 peças que você não acha em outro lugar.': ['Hi! This is Golaço fashion: 55 pieces you won’t find anywhere else.', '¡Hola! Esta es la moda de Golaço: 55 prendas que no encuentras en otro lugar.', 'Ciao! Questa è la moda Golaço: 55 capi che non trovi da nessun’altra parte.', 'Salut ! Voici la mode Golaço : 55 pièces introuvables ailleurs.'],
-    'Estampa, listra, xadrez, tie-dye... cada uma com o seu estilo. Prova aqui mesmo, sem compromisso.': ['Prints, stripes, plaid, tie-dye... each with its own style. Try them on right here, no strings attached.', 'Estampados, rayas, cuadros, tie-dye... cada una con su estilo. Pruébatelas aquí mismo, sin compromiso.', 'Stampe, righe, quadri, tie-dye... ognuno col suo stile. Provali qui, senza impegno.', 'Imprimés, rayures, carreaux, tie-dye... chacun son style. Essaie ici même, sans engagement.'],
+    'Oi! Aqui é a moda da Golaço: agasalho, regata, dry-fit, tudo para treinar e para sair do treino.': ['Hi! This is Golaço fashion: tracksuits, tank tops, dry-fit, all for training and for after training.', '¡Hola! Esta es la moda de Golaço: chándal, camisetas sin mangas, dry-fit, todo para entrenar y para salir del entrenamiento.', 'Ciao! Questa è la moda Golaço: tute, canotte, dry-fit, tutto per allenarsi e per il dopo allenamento.', 'Salut ! Voici la mode Golaço : survêtements, débardeurs, dry-fit, tout pour l’entraînement et pour après.'],
+    'Roupa social e do dia a dia é com o Índigo, na Botão e Linha. Aqui é esporte! Prova aí, sem compromisso.': ['Formal and everyday clothes are Indigo’s thing, at Button & Thread. Here it’s sports! Try something on, no strings attached.', 'La ropa formal y de diario es con Índigo, en Botón e Hilo. ¡Aquí es deporte! Pruébate algo, sin compromiso.', 'I vestiti eleganti e di tutti i giorni li ha Indaco, da Bottone e Filo. Qui è sport! Prova qualcosa, senza impegno.', 'Les tenues habillées et de tous les jours, c’est chez Indigo, à Bouton et Fil. Ici, c’est le sport ! Essaie, sans engagement.'],
     'O que você comprar já sai vestido e vai para o guarda-roupa de casa. Paga com a Marta.': ['Whatever you buy you wear out of the store, and it goes to your wardrobe at home. Pay Marta.', 'Lo que compres sale puesto y va al armario de casa. Le pagas a Marta.', 'Quello che compri lo indossi subito e va nell’armadio di casa. Paghi da Marta.', 'Ce que tu achètes, tu le portes en sortant et ça va dans l’armoire à la maison. Tu paies Marta.'],
     'Chegou peça nova! Quer provar?': ['New pieces just arrived! Want to try them on?', '¡Llegaron prendas nuevas! ¿Te las pruebas?', 'Sono arrivati capi nuovi! Vuoi provarli?', 'Nouvelles pièces arrivées ! Tu veux essayer ?'],
     'Vamos montar esse visual?': ['Shall we put that look together?', '¿Armamos ese look?', 'Mettiamo insieme questo look?', 'On compose ce look ?'],
@@ -208,9 +211,10 @@
     'Ondas': ['Waves', 'Olas', 'Onde', 'Vagues'], 'Arame farpado': ['Barbed wire', 'Alambre de púas', 'Filo spinato', 'Fil barbelé'], 'Tribal': ['Tribal', 'Tribal', 'Tribale', 'Tribal'],
     'Mandala': ['Mandala', 'Mandala', 'Mandala', 'Mandala'], 'Punhal com serpente': ['Dagger and serpent', 'Puñal con serpiente', 'Pugnale con serpente', 'Poignard au serpent'],
     'Caveira com serpentes': ['Skull with serpents', 'Calavera con serpientes', 'Teschio con serpenti', 'Crâne aux serpents'],
-    'Oi! Aqui é a seção de acessórios: brincos, colares, luvas e tatuagens.': ['Hi! This is the accessories section: earrings, necklaces, gloves and tattoos.', '¡Hola! Esta es la sección de accesorios: pendientes, collares, guantes y tatuajes.', 'Ciao! Questo è il reparto accessori: orecchini, collane, guanti e tatuaggi.', 'Salut ! Ici, c’est le rayon accessoires : boucles d’oreilles, colliers, gants et tatouages.'],
+    'Oi! Aqui é a seção de acessórios: brincos, colares e luvas.': ['Hi! This is the accessories section: earrings, necklaces and gloves.', '¡Hola! Esta es la sección de accesorios: pendientes, collares y guantes.', 'Ciao! Questo è il reparto accessori: orecchini, collane e guanti.', 'Salut ! Ici, c’est le rayon accessoires : boucles d’oreilles, colliers et gants.'],
     'Tudo que é de metal sai em oito tons, do ouro ao grafite. É só escolher.': ['Everything made of metal comes in eight tones, from gold to graphite. Just pick one.', 'Todo lo de metal viene en ocho tonos, del oro al grafito. Solo tienes que elegir.', 'Tutto ciò che è di metallo è disponibile in otto tonalità, dall’oro alla grafite. Basta scegliere.', 'Tout ce qui est en métal existe en huit teintes, de l’or au graphite. Il suffit de choisir.'],
-    'As tatuagens eu mesma faço, no estúdio aqui do fundo. Você escolhe o desenho e o lugar: braço ou perna, direito ou esquerdo.': ['I do the tattoos myself, in the studio at the back. You pick the design and the spot: arm or leg, right or left.', 'Los tatuajes los hago yo misma, en el estudio del fondo. Tú eliges el diseño y el lugar: brazo o pierna, derecho o izquierdo.', 'I tatuaggi li faccio io, nello studio sul retro. Scegli il disegno e il punto: braccio o gamba, destra o sinistra.', 'Les tatouages, je les fais moi-même, dans le studio au fond. Tu choisis le dessin et l’endroit : bras ou jambe, droite ou gauche.'],
+    'Tatuagem agora é com a Violeta, no estúdio dela, depois da academia. Ela tem a mão boa. Eu ficava tremendo.': ['Tattoos are Violet’s business now, at her studio past the gym. She has a steady hand. I used to shake.', 'Los tatuajes ahora son cosa de Violeta, en su estudio, después del gimnasio. Ella tiene buena mano. A mí me temblaba.', 'I tatuaggi adesso li fa Viola, nel suo studio, dopo la palestra. Lei ha la mano ferma. A me tremava.', 'Les tatouages, c’est Violette maintenant, dans son studio, après la salle de sport. Elle a la main sûre. Moi, je tremblais.'],
+    'Novidade: a tatuagem mudou de endereço! Agora quem faz é a Violeta, no estúdio dela, depois da academia. Eu fiquei só com os acessórios.': ['News: tattoos have moved! Violet does them now, at her studio past the gym. I just do accessories.', 'Novedad: ¡los tatuajes cambiaron de dirección! Ahora los hace Violeta, en su estudio, después del gimnasio. Yo me quedé solo con los accesorios.', 'Novità: i tatuaggi hanno cambiato indirizzo! Adesso li fa Viola, nel suo studio, dopo la palestra. Io tengo solo gli accessori.', 'Du nouveau : les tatouages ont déménagé ! C’est Violette qui les fait, dans son studio, après la salle de sport. Moi, je garde les accessoires.'],
     'Pode provar tudo no espelho. O que gostar vai para a sacola e a Marta cobra.': ['You can try everything on at the mirror. What you like goes in the bag and Marta rings it up.', 'Puedes probarte todo en el espejo. Lo que te guste va a la bolsa y Marta te lo cobra.', 'Puoi provare tutto allo specchio. Quello che ti piace va nella borsa e Marta te lo fa pagare.', 'Tu peux tout essayer devant le miroir. Ce qui te plaît va dans le sac et Marta l’encaisse.'],
     'Bora se enfeitar?': ['Ready to dress up?', '¿Nos arreglamos?', 'Ci facciamo belli?', 'On s’embellit ?'],
     'Chegou peça nova! Quer ver?': ['New pieces just arrived! Want to see?', '¡Llegaron piezas nuevas! ¿Quieres ver?', 'Sono arrivati pezzi nuovi! Vuoi vedere?', 'Il y a de nouvelles pièces ! Tu veux voir ?'],
@@ -819,8 +823,8 @@
       const y0 = A.yawAlvo; A.yawAlvo = Math.atan2(-(J.z - A.z), J.x - A.x);
       try {
         if (!E.kelly) {
-          await api.fala('esp_kelly', Tx('Oi! Aqui é a moda da Golaço: 55 peças que você não acha em outro lugar.'));
-          await api.fala('esp_kelly', Tx('Estampa, listra, xadrez, tie-dye... cada uma com o seu estilo. Prova aqui mesmo, sem compromisso.'));
+          await api.fala('esp_kelly', Tx('Oi! Aqui é a moda da Golaço: agasalho, regata, dry-fit, tudo para treinar e para sair do treino.'));
+          await api.fala('esp_kelly', Tx('Roupa social e do dia a dia é com o Índigo, na Botão e Linha. Aqui é esporte! Prova aí, sem compromisso.'));
           await api.fala('esp_kelly', Tx('O que você comprar já sai vestido e vai para o guarda-roupa de casa. Paga com a Marta.'));
           E.kelly = true; api.gravar(d.ponto || 'chegada');
         } else await api.fala('esp_kelly', Tx(pk(['Chegou peça nova! Quer provar?', 'Vamos montar esse visual?'])));
@@ -968,7 +972,7 @@
     //   (os desenhos e as peças ficam no jogo.js: ACESSORIOS, TATUAGENS, METAIS). PROVAR refaz o jogador com aparencia.enfeites de prova,
     //   ali na frente do painel da parede (ele gira devagar); o tom do metal vale para o tipo inteiro (o que está em uso muda junto).
     const temAc = () => typeof ACESSORIOS !== 'undefined' && typeof TATUAGENS !== 'undefined';
-    const SIGLA = { brinco: 'b', colar: 'c', luva: 'l' }, ABAS_AC = [['brinco', 'BRINCOS'], ['colar', 'COLARES'], ['luva', 'LUVAS'], ['tat', 'TATUAGENS']];
+    const SIGLA = { brinco: 'b', colar: 'c', luva: 'l' }, ABAS_AC = [['brinco', 'BRINCOS'], ['colar', 'COLARES'], ['luva', 'LUVAS']];   // (8.4.22) a tatuagem saiu daqui: quem tatua é a Violeta, no estúdio dela (irmaos.js)
     const ROT_FACE = { F: 'FRENTE', '': 'FORA', T: 'TRÁS', I: 'DENTRO' }, NOME_FACE = { F: 'frente', '': 'lado de fora', T: 'trás', I: 'lado de dentro' }, nomeLug = (k) => Tx((LUGARES_TATUAGEM.find((q) => q.k === String(k).slice(0, 2)) || {}).nome || '') + ', ' + Tx(NOME_FACE[String(k).slice(2)] || '');   // (8.1.10) quatro lugares em cada braço e em cada perna
     const ROT_LUGAR = { bd: 'BRAÇO D', be: 'BRAÇO E', pd: 'PERNA D', pe: 'PERNA E' };
     const PROV_AC = { x: 9.1, z: 6.4 };                                  // na frente do painel da parede leste (luvas, bonés, garrafas)
@@ -1034,14 +1038,6 @@
       }
       return cv;
     }
-    function iconeTat(k, cor) {                                          // (8.1.4) maior e liso (o desenho agora é fino), nas cores escolhidas
-      const cv = document.createElement('canvas'); cv.width = 104; cv.height = 104; cv.style.cssText = 'width:52px;height:52px;border:2px solid #0b1430;background:#e9d6c2;flex:none;';
-      const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-      const D = desenhoTatuagem(k, cor);
-      if (D) { const e = Math.min(100 / D.width, 100 / D.height), w = D.width * e, h = D.height * e; g.drawImage(D, 52 - w / 2, 52 - h / 2, w, h); }
-      else { const V = voltaTatuagem(k, false, cor), L = V && V.height; if (V) { const fx = TATUAGEM_POR_K[k].faixa ? L * 0.6 : L; g.drawImage(V, L * 0.1, (L - fx) / 2, fx, fx, 0, 0, 104, 104); } }
-      return cv;
-    }
     function abrirPainelAc() {
       return new Promise((fim) => {
         const d = S().dados, DA = dadosA();
@@ -1082,73 +1078,21 @@
           else bs.appendChild(bt(Tx('LEVAR'), AMAR, () => { M.sacola.push(k); try { api.som && api.som('pop'); } catch (e) { /* nada */ } render(); }));
           dir.append(top, bs); lin.append(iconeAc(A, metal.cor), dir); return lin;
         }
-        // (8.1.4) as cores: escolhidas no painel para cada desenho (M.corTat), começam nas que ele já tem naquele lugar; guardadas junto com o lugar
-        const corDe = (k) => (M.corTat && M.corTat[k]) || (DA.t[M.lugarTat] === k && DA.cor[M.lugarTat]) || TATUAGEM_POR_K[k].cores;
-        const guardarCor = (k, lug) => { const c = coresTat(k, corDe(k)); if (coresIguais(c, TATUAGEM_POR_K[k].cores)) delete DA.cor[lug]; else DA.cor[lug] = c; }, porAqui = (k, lug) => { const c = coresTat(k, corDe(k)); return porTatuagem(DA.t, DA.cor, lug, k, coresIguais(c, TATUAGEM_POR_K[k].cores) ? null : c); };
-        const provarTat = (k, lug) => { const e = copiaEnf(M.provAc); e.t = e.t || {}; e.cor = e.cor || {}; if (k) porTatuagem(e.t, e.cor, lug, k, coresTat(k, corDe(k))); else { delete e.t[lug]; delete e.cor[lug]; } provarAc(e); };
-        function linhaTat(T) {
-          const lug = M.lugarTat, meu = DA.tats.includes(T.k), k = 'tat:' + T.k, naSac = M.sacola.includes(k), aqui = DA.t[lug] === T.k;
-          const vendo = M.provAc && M.provAc.t && M.provAc.t[lug] === T.k, onde = LUGARES_TATUAGEM.filter((L) => FACES_TATUAGEM.some((f) => DA.t[L.k + f] === T.k)).map((L) => Tx(ROT_LUGAR[L.k])).join(' + ');
-          const lin = document.createElement('div'); lin.dataset.k = T.k;
-          lin.style.cssText = 'background:' + (vendo ? '#5a4410' : '#3a2c0c') + ';border:2px solid ' + (aqui ? '#3fb76a' : naSac ? AMAR : meu ? '#2f7a55' : '#5a4410') + ';padding:5px 6px;display:flex;gap:7px;align-items:center;';
-          const dir = document.createElement('div'); dir.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;';
-          const top = document.createElement('div'); top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;';
-          const n = document.createElement('span'); n.style.cssText = 'font:700 12.5px/1.1 var(--font-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'; n.textContent = Tx(T.nome);
-          const tag = document.createElement('span'); tag.style.cssText = 'font:700 10px/1 var(--font-display);padding:3px 5px;white-space:nowrap;background:' + (onde ? '#1f7a4d' : meu ? '#2f5a45' : naSac ? '#8a6a10' : '#1a1406') + ';color:' + (meu || naSac ? '#fff' : AMAR) + ';';
-          tag.textContent = onde || (meu ? Tx('É sua') : naSac ? Tx('Na sacola') : Tfx('{0} fakes', T.preco));
-          top.append(n, tag);
-          const bs = document.createElement('div'); bs.style.cssText = 'display:flex;gap:4px;';
-          bs.appendChild(bt(vendo ? Tx('Provando') : Tx('PROVAR'), '#3a64b8', () => { provarTat(T.k, lug); render(); }, vendo));
-          if (aqui && !coresIguais(coresTat(T.k, DA.cor[lug]), coresTat(T.k, corDe(T.k)))) bs.appendChild(bt(Tx(TX_TINTA.retocar), AMAR, () => { guardarCor(T.k, lug); gravar(); provarTat(T.k, lug); render(); }));   // (8.1.4) a que já está ali muda de cor sem pagar de novo (como pôr e tirar)
-          if (meu) bs.appendChild(bt(aqui ? Tx('TIRAR DAQUI') : Tx('PÔR AQUI'), aqui ? '#a3162a' : '#2a5a7a', () => {
-            if (aqui) { delete DA.t[lug]; delete DA.cor[lug]; } else porAqui(T.k, lug); gravar();
-            provarTat(aqui ? null : T.k, lug); render(); }));
-          else if (naSac) bs.appendChild(bt(Tx('TIRAR'), '#a3162a', () => { M.sacola = M.sacola.filter((q) => q !== k); delete M.tatLugar[T.k]; render(); }));
-          else bs.appendChild(bt(Tx('FAZER'), AMAR, () => fazerTatuagem(T, lug)));   // (7.6.0) a tatuagem se paga na hora, com a Tati (não vai para o caixa)
-          dir.append(top, bs); lin.append(iconeTat(T.k, corDe(T.k)), dir);
-          if (vendo) { lin.style.flexWrap = 'wrap'; lin.appendChild(seletorTintas({ k: T.k, cores: corDe(T.k), qual: M.qualTinta | 0 }, (c, q) => { const mesma = coresIguais(c, corDe(T.k)); M.corTat = M.corTat || {}; M.corTat[T.k] = c; M.qualTinta = q; if (!mesma) provarTat(T.k, lug); render(); })); }   // (8.1.4) provando: as tintas aparecem embaixo
-          return lin;
-        }
-        let fazendo = false;
-        async function fazerTatuagem(T, lug) {
-          if (fazendo) return; fazendo = true;
-          try {
-            const preco = T.preco, onde = nomeLug(daVolta(T) ? lug.slice(0, 2) : lug).toLowerCase();
-            if (!d.devInfinito && d.fakes < preco) { api.aviso(Tfx('Faltam {0} fakes para essa tatuagem.', preco - d.fakes)); setTimeout(() => api.aviso(''), 2600); return; }
-            const r = await Escolha.mostrar(Tfx('Fazer a tatuagem "{0}" ({1}) agora, por {2} fakes?', Tx(T.nome), onde, preco), [Tfx('Pagar {0} fakes', preco), Tx('Agora não')], { centro: true });
-            Dialogo.esconder(); if (r !== 0) return;
-            d.fakes -= preco; if (d.devInfinito && d.fakes < 0) d.fakes = 0;
-            if (!DA.tats.includes(T.k)) DA.tats.push(T.k); porAqui(T.k, lug); gravar();
-            try { api.somCaixa(); api.somDinheiro(); api.mostrarDinheiro(false); api.gastoNaTela(preco); } catch (e) { /* sem som */ }
-            provarTat(T.k, lug);
-            api.aviso(Tfx('Pronto! A tatuagem "{0}" está feita: {1}.', Tx(T.nome), onde)); setTimeout(() => api.aviso(''), 3200);
-            render();
-          } finally { fazendo = false; }
-        }
         function render() {
-          const aba = M.abaAc, eTat = aba === 'tat';
-          pe.style.display = eTat ? 'none' : 'flex'; if (eTat) lt.appendChild(fechar); else pe.appendChild(fechar);   // (8.1.4) nas tatuagens o rodapé e a sacola saem (paga-se na hora) e o FECHAR sobe: a lista e as tintas ficam com o espaço
-          nota.textContent = Tx('PROVAR mostra no espelho, sem compromisso.') + ' ' + (aba === 'tat' ? Tx('A tatuagem você paga na hora, aqui com a Tati.') : Tx('O que está na sacola você paga no caixa, com a Marta.'));   // (7.6.0)
-          inf.textContent = eTat ? Tfx('{0} fakes', d.fakes) : Tfx('Você tem {0} fakes', d.fakes) + '\n' + (M.sacola.length ? Tfx('Sacola: {0} ({1} fakes)', M.sacola.length, totalSacola()) : Tx('Sacola vazia'));
-          abas.innerHTML = ''; for (const [a, rot] of ABAS_AC) abas.appendChild(bt(Tx(rot), a === aba ? '#1a1406' : '#6a5010', () => { if (M.abaAc === a) return; const tat = M.abaAc === 'tat' || a === 'tat'; M.abaAc = a; lista.scrollTop = 0; camAc(a); if (tat) provarAc(M.provAc); render(); }, a === aba));
+          const aba = M.abaAc;
+          pe.style.display = 'flex'; pe.appendChild(fechar);
+          nota.textContent = Tx('PROVAR mostra no espelho, sem compromisso.') + ' ' + Tx('O que está na sacola você paga no caixa, com a Marta.');
+          inf.textContent = Tfx('Você tem {0} fakes', d.fakes) + '\n' + (M.sacola.length ? Tfx('Sacola: {0} ({1} fakes)', M.sacola.length, totalSacola()) : Tx('Sacola vazia'));
+          abas.innerHTML = ''; for (const [a, rot] of ABAS_AC) abas.appendChild(bt(Tx(rot), a === aba ? '#1a1406' : '#6a5010', () => { if (M.abaAc === a) return; M.abaAc = a; lista.scrollTop = 0; camAc(a); render(); }, a === aba));
           extra.innerHTML = '';
-          if (aba === 'tat') {
-            const fc = M.lugarTat.slice(2), mb = M.lugarTat.slice(0, 2), linha = () => { const g = document.createElement('div'); g.style.cssText = 'display:flex;gap:4px;width:100%;'; extra.appendChild(g); return g; }; extra.style.flexWrap = 'wrap'; const g1 = linha(), g2 = linha();
-            for (const L of LUGARES_TATUAGEM) g1.appendChild(bt(Tx(ROT_LUGAR[L.k]), L.k === mb ? '#1a1406' : '#6a5010', () => { M.lugarTat = L.k + fc; camAc('tat'); render(); }, L.k === mb));
-            for (const f of FACES_TATUAGEM) g2.appendChild(bt(Tx(ROT_FACE[f]) + (DA.t[mb + f] ? ' *' : ''), f === fc ? '#1a1406' : '#6a5010', () => { M.lugarTat = mb + f; camAc('tat'); render(); }, f === fc));
-            const k = DA.t[M.lugarTat]; extraTxt.textContent = Tfx('Neste lugar: {0}', k && TATUAGEM_POR_K[k] ? Tx(TATUAGEM_POR_K[k].nome) : Tx('nada'))
-              + (cobertoAc(M.lugarTat.slice(0, 2)) ? '\n' + Tx(M.lugarTat[0] === 'p' ? 'Com essa roupa a perna fica coberta: a tatuagem não aparece.' : 'Com essa roupa o braço fica coberto: a tatuagem não aparece.') : '');
-          } else {
-            const mk = metalDe(aba);
-            for (const m of METAIS) { const b = document.createElement('button'); b.type = 'button'; b.title = Tx(m.nome); b.dataset.metal = m.k;
-              b.style.cssText = 'width:26px;height:22px;flex:none;cursor:pointer;background:' + m.cor + ';border:3px solid ' + (m.k === mk ? '#ffffff' : '#1a1406') + ';';
-              b.onclick = (e) => { e.stopPropagation(); DA.metal[SIGLA[aba]] = m.k; gravar(); const tp = SIGLA[aba], en = copiaEnf(M.provAc); if (en[tp]) { en[tp][1] = m.k; provarAc(en); } render(); };
-              extra.appendChild(b); }
-            extraTxt.textContent = Tfx('Tom do metal: {0}', Tx(METAL_POR_K[mk].nome));
-          }
+          const mk = metalDe(aba);
+          for (const m of METAIS) { const b = document.createElement('button'); b.type = 'button'; b.title = Tx(m.nome); b.dataset.metal = m.k;
+            b.style.cssText = 'width:26px;height:22px;flex:none;cursor:pointer;background:' + m.cor + ';border:3px solid ' + (m.k === mk ? '#ffffff' : '#1a1406') + ';';
+            b.onclick = (e) => { e.stopPropagation(); DA.metal[SIGLA[aba]] = m.k; gravar(); const tp = SIGLA[aba], en = copiaEnf(M.provAc); if (en[tp]) { en[tp][1] = m.k; provarAc(en); } render(); };
+            extra.appendChild(b); }
+          extraTxt.textContent = Tfx('Tom do metal: {0}', Tx(METAL_POR_K[mk].nome));
           const rolagem = lista.scrollTop; lista.innerHTML = '';
-          if (aba === 'tat') for (const T of TATUAGENS) { if (!T.metro) lista.appendChild(linhaTat(T)); }   // (8.0.32) as da cidade grande ficam no estúdio de lá
-          else for (const A of ACESSORIOS) if (A.tipo === aba && !A.metro) lista.appendChild(linhaAc(A));
+          for (const A of ACESSORIOS) if (A.tipo === aba && !A.metro) lista.appendChild(linhaAc(A));
           lista.scrollTop = rolagem;
         }
         fechar.onclick = () => { el.remove(); M.painel = null; fim(); };
@@ -1162,19 +1106,18 @@
       const y0 = A.yawAlvo; A.yawAlvo = Math.atan2(-(J.z - A.z), J.x - A.x);
       try {
         if (!E.tati) {
-          await api.fala('esp_tati', Tx('Oi! Aqui é a seção de acessórios: brincos, colares, luvas e tatuagens.'));
+          await api.fala('esp_tati', Tx('Oi! Aqui é a seção de acessórios: brincos, colares e luvas.'));
           await api.fala('esp_tati', Tx('Tudo que é de metal sai em oito tons, do ouro ao grafite. É só escolher.'));
-          await api.fala('esp_tati', Tx('As tatuagens eu mesma faço, no estúdio aqui do fundo. Você escolhe o desenho e o lugar: braço ou perna, direito ou esquerdo.'));
-          await api.fala('esp_tati', Tx('Na hora da tatuagem você fica só de roupa de baixo, para ver bem onde vai ficar. E a tatuagem se paga aqui comigo, na hora.'));   // (7.6.0)
-          E.tatiNova = true;
+          await api.fala('esp_tati', Tx('Tatuagem agora é com a Violeta, no estúdio dela, depois da academia. Ela tem a mão boa. Eu ficava tremendo.'));
+          E.tatiNova = 2;
           await api.fala('esp_tati', Tx('Pode provar tudo no espelho. O que gostar vai para a sacola e a Marta cobra.'));
           E.tati = true; api.gravar(d.ponto || 'chegada');
-        } else if (!E.tatiNova) { E.tatiNova = true; await api.fala('esp_tati', Tx('Novidade: agora a tatuagem é feita e paga na hora, aqui comigo. Você fica só de roupa de baixo para ver bem onde vai ficar.')); api.gravar(d.ponto || 'chegada'); }   // (7.6.0)
+        } else if (E.tatiNova !== 2) { E.tatiNova = 2; await api.fala('esp_tati', Tx('Novidade: a tatuagem mudou de endereço! Agora quem faz é a Violeta, no estúdio dela, depois da academia. Eu fiquei só com os acessórios.')); api.gravar(d.ponto || 'chegada'); }   // (8.4.22)
         else await api.fala('esp_tati', Tx(pk(['Bora se enfeitar?', 'Chegou peça nova! Quer ver?'])));
         Dialogo.esconder();
         await andarJog(PROV_AC.x, PROV_AC.z, 2.2); J.yaw = J.yawAlvo = Math.PI;
         A.yawAlvo = Math.atan2(-(J.z - A.z), J.x - A.x);
-        if (!M.abaAc) M.abaAc = 'brinco'; if (!M.lugarTat) M.lugarTat = 'bd';
+        if (!M.abaAc || M.abaAc === 'tat') M.abaAc = 'brinco'; if (!M.lugarTat) M.lugarTat = 'bd';
         M.cobre = null; { const cb = {}; for (const L of LUGARES_TATUAGEM) cb[L.k] = cobertoAc(L.k); M.cobre = cb; }   // (7.6.0) com a roupa de verdade (no estúdio ele fica de cueca)
         try { api.esconderHud(true); } catch (e) { /* nada */ } sincronizarEnfeites(); camAc(M.abaAc); provarAc(enfeitesDe(dadosA()));
         const n0 = M.sacola.filter((k) => ehAc(k) || ehTat(k)).length;

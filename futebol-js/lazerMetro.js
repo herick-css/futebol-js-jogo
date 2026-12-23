@@ -47,6 +47,7 @@
    (8.1.1, pedidos do Herick) Fora do país só quem mora junto pode ser chamado (os amigos da cidadezinha não vêm). Quem mora junto e
      deixou o negócio com gerente (ou está fora do país) não aparece como "trabalhando". O cinema do complexo abre 24 h. O vestiário
      depois de 4 ou 5 gols: a conversa sempre acontece, com conversas próprias.
+   - (8.4.22) falas da Violeta, do Índigo e do Breno.
    ===================================================================== */
 (function () {
   'use strict';
@@ -179,6 +180,15 @@
     cadu: { nome: 'Cadu', alvo: 5.0, pos: 'GK', d: { goleiro: 1.4, defesa: 0.4, drible: -1.0, finalizacao: -1.0 },
       nota: X('Tímido, mas seguro no gol', 'Shy, but reliable in goal', 'Tímido, pero seguro en el arco', 'Timido, ma sicuro in porta', 'Timide, mais solide dans les buts'),
       trab: [[[0, 1, 2, 3, 4], 7.75, 15]] },
+    violeta: { nome: 'Violeta', f: true, alvo: 3.4, pos: 'MID', d: { velocidade: -1.0, resistencia: -1.0, efeito: 1.0, passe: 0.4 },
+      nota: X('Corre pouco, mas distrai o adversário com piada', 'Barely runs, but distracts rivals with jokes', 'Corre poco, pero distrae al rival con chistes', 'Corre poco, ma distrae gli avversari con le battute', 'Court peu, mais distrait l’adversaire avec des blagues'),
+      trab: [[[0, 1, 2, 3, 4], 10, 18], [[5], 9.5, 13]] },
+    indigo: { nome: 'Índigo', alvo: 4.4, pos: 'MID', d: { passe: 1.2, efeito: 0.8, forca: -1.0, desarme: -0.8 },
+      nota: X('Elegante e preciso; não se joga no chão', 'Elegant and precise; won’t dive', 'Elegante y preciso; no se tira al suelo', 'Elegante e preciso; non si butta a terra', 'Élégant et précis ; ne se jette pas au sol'),
+      trab: [[[0, 1, 2, 3, 4], 9, 18], [[5], 9, 13]] },
+    breno: { nome: 'Breno', alvo: 5.4, pos: 'DEF', d: { forca: 2.0, chute: 0.8, velocidade: -0.8, drible: -1.0 },
+      nota: X('Forte no corpo, joelho pedindo calma', 'Strong body, knee asking for mercy', 'Fuerte de cuerpo, rodilla pidiendo calma', 'Forte di fisico, ginocchio che chiede calma', 'Physique solide, genou qui réclame du calme'),
+      trab: [[[0, 1, 2, 3, 4], 9, 12]] },
     toninho: { nome: 'Toninho', alvo: 4.0, pos: 'DEF', d: { forca: 1.2, desarme: 0.8, passe: -0.8, efeito: -0.6 },
       nota: X('Raçudo: chega forte na dividida', 'Gritty: goes in hard on tackles', 'Aguerrido: va fuerte a cada pelota', 'Grintoso: entra duro in ogni contrasto', 'Accrocheur : va fort dans les duels'),
       trab: [[[1, 3, 4], 8.75, 19], [[2], 8.75, 13], [[5], 7.75, 16]] },
@@ -189,7 +199,7 @@
       nota: X('Falante, joga se os pés deixarem', 'Chatty, plays if her feet allow', 'Habladora, juega si los pies la dejan', 'Chiacchierona, gioca se i piedi glielo permettono', 'Bavarde, joue si ses pieds le permettent'),
       trab: [[[0, 1, 2, 3, 4, 5], 7.83, 15]] },
   };
-  const ORDEM_AMIGOS = ['vizinho', 'julia', 'joao', 'cadu', 'lucia', 'toninho', 'carla', 'rosa', 'val'];
+  const ORDEM_AMIGOS = ['vizinho', 'julia', 'joao', 'cadu', 'lucia', 'toninho', 'breno', 'indigo', 'violeta', 'carla', 'rosa', 'val'];
 
   // as confirmações no Zap Zap: 3 do jeito de cada um e, para quem trabalha nessa hora, 3 do trabalho. {0} = o nome do jogador, {1} = a hora
   const ZAP = {
@@ -229,6 +239,30 @@
       X('Tô no mercado com meu pai, mas falo com ele. Eu vou, sim.', 'I’m at the market with my dad, but I’ll talk to him. I’ll be there.', 'Estoy en el mercado con mi papá, pero hablo con él. Sí, voy.', 'Sono al mercato con mio padre, ma gli parlo. Vengo, sì.', 'Je suis au marché avec mon père, mais je lui en parle. Je viens.'),
       X('Ainda tô no caixa. Meu pai disse que fecha pra mim hoje. Vou!', 'Still at the register. My dad said he’ll close for me today. I’m coming!', 'Todavía estoy en la caja. Mi papá dijo que hoy cierra por mí. ¡Voy!', 'Sono ancora alla cassa. Mio padre ha detto che oggi chiude lui. Vengo!', 'Je suis encore à la caisse. Mon père a dit qu’il fermait pour moi aujourd’hui. J’arrive !'),
       X('Termino de arrumar as prateleiras e vou. Chego às {1}.', 'I’ll finish stocking the shelves and come. I’ll be there at {1}.', 'Termino de ordenar los estantes y voy. Llego a las {1}.', 'Finisco di sistemare gli scaffali e vengo. Arrivo alle {1}.', 'Je finis de ranger les rayons et j’arrive. Je serai là à {1}.')] },
+    violeta: { ok: [
+        X('Vou! Posso jogar de preto ou o juiz é preconceituoso?', 'I’m in! Can I wear black or is that the ref’s color?', '¡Voy! ¿Puedo jugar de negro o ese es el color del árbitro?', 'Ci sto! Posso giocare in nero o è il colore dell’arbitro?', 'J’en suis ! Je peux jouer en noir ou c’est la couleur de l’arbitre ?'),
+        X('Conta comigo, {0}. Eu não corro, mas grito bonito.', 'Count me in, {0}. I don’t run, but I yell nicely.', 'Cuenta conmigo, {0}. No corro, pero grito lindo.', 'Contami, {0}. Non corro, ma urlo bene.', 'Compte sur moi, {0}. Je ne cours pas, mais je crie bien.'),
+        X('Às {1}? Fechado. Vou de tênis. Preto.', 'At {1}? Deal. I’ll wear sneakers. Black ones.', '¿A las {1}? Hecho. Voy en tenis. Negros.', 'Alle {1}? Fatta. Vengo con le scarpe da ginnastica. Nere.', 'À {1} ? Marché conclu. Je viens en baskets. Noires.')],
+      trab: [
+        X('Estou terminando um dragão, mas ele espera. Vou!', 'I’m finishing a dragon, but it can wait. I’m coming!', 'Estoy terminando un dragón, pero espera. ¡Voy!', 'Sto finendo un drago, ma aspetta. Vengo!', 'Je termine un dragon, mais il attendra. J’arrive !'),
+        X('Tem cliente na cadeira. Faltam cinco minutos de rabo de sereia e já saio.', 'Client in the chair. Five more minutes of mermaid tail and I’m out.', 'Hay cliente en la silla. Cinco minutos de cola de sirena y salgo.', 'Ho un cliente. Cinque minuti di coda di sirena e arrivo.', 'J’ai un client. Cinq minutes de queue de sirène et je sors.'),
+        X('Fecho o estúdio, deixo o Osvaldo de vigia e chego às {1}.', 'I’ll close the studio, leave Osvaldo on guard and be there at {1}.', 'Cierro el estudio, dejo a Osvaldo de guardia y llego a las {1}.', 'Chiudo lo studio, lascio Osvaldo di guardia e arrivo alle {1}.', 'Je ferme le studio, je laisse Osvaldo monter la garde et j’arrive à {1}.')] },
+    indigo: { ok: [
+        X('Aceito. Só preciso de vinte minutos para escolher a camisa.', 'I accept. I only need twenty minutes to choose a shirt.', 'Acepto. Solo necesito veinte minutos para elegir camiseta.', 'Accetto. Mi servono solo venti minuti per scegliere la maglia.', 'J’accepte. Il me faut juste vingt minutes pour choisir mon maillot.'),
+        X('Com prazer, {0}. Não prometo gols. Prometo presença.', 'With pleasure, {0}. I don’t promise goals. I promise presence.', 'Con gusto, {0}. No prometo goles. Prometo presencia.', 'Con piacere, {0}. Non prometto gol. Prometto presenza.', 'Avec plaisir, {0}. Je ne promets pas de buts. Je promets d’être là.'),
+        X('Às {1}. Estarei lá às {1} menos dez.', '{1}. I’ll be there ten minutes early.', 'A las {1}. Estaré diez minutos antes.', 'Alle {1}. Ci sarò dieci minuti prima.', 'À {1}. J’y serai dix minutes avant.')],
+      trab: [
+        X('Estou com uma prova, mas a cliente entende de urgência. Vou.', 'I’m in a fitting, but my client understands urgency. I’m coming.', 'Estoy en una prueba, pero la clienta entiende. Voy.', 'Sono a una prova, ma la cliente capisce le urgenze. Arrivo.', 'Je suis en plein essayage, mais la cliente comprend. J’arrive.'),
+        X('Fecho a loja, tiro o alfineteiro do pulso e saio.', 'I’ll close the shop, take the pincushion off my wrist and leave.', 'Cierro la tienda, me quito el alfiletero y salgo.', 'Chiudo il negozio, tolgo il puntaspilli dal polso e arrivo.', 'Je ferme la boutique, j’ôte ma pelote d’épingles et je sors.'),
+        X('Falta uma bainha. Chego às {1}, sem linha na roupa.', 'One hem left. I’ll be there at {1}, with no loose threads.', 'Falta un dobladillo. Llego a las {1}, sin hilos en la ropa.', 'Mi manca un orlo. Arrivo alle {1}, senza fili addosso.', 'Il me reste un ourlet. J’arrive à {1}, sans fil sur moi.')] },
+    breno: { ok: [
+        X('Tô dentro! Avisa o meu joelho por mim.', 'I’m in! Break it to my knee for me.', '¡Voy! Avísale a mi rodilla.', 'Ci sto! Avvisa tu il mio ginocchio.', 'J’en suis ! Préviens mon genou.'),
+        X('Bora, {0}! Levo água, gelo e a caixa de som.', 'Let’s go, {0}! I’ll bring water, ice and the speaker.', '¡Vamos, {0}! Llevo agua, hielo y el parlante.', 'Andiamo, {0}! Porto acqua, ghiaccio e la cassa.', 'C’est parti, {0} ! J’apporte de l’eau, de la glace et l’enceinte.'),
+        X('Às {1}! Aquecimento às {1} menos vinte. Cedo demais? Tá, às {1}.', 'At {1}! Warm-up twenty minutes before. Too early? Fine, {1}.', '¡A las {1}! Calentamiento veinte antes. ¿Muy temprano? Bueno, a las {1}.', 'Alle {1}! Riscaldamento venti minuti prima. Troppo presto? Ok, alle {1}.', 'À {1} ! Échauffement vingt minutes avant. Trop tôt ? D’accord, à {1}.')],
+      trab: [
+        X('Fecho as telas e vou. O gráfico não vai sentir a minha falta.', 'I’ll close the screens and come. The charts won’t miss me.', 'Cierro las pantallas y voy. El gráfico no me va a extrañar.', 'Chiudo gli schermi e arrivo. Al grafico non mancherò.', 'Je ferme les écrans et j’arrive. Je ne manquerai pas au graphique.'),
+        X('Estou gravando, mas ninguém precisa de mais um vídeo meu hoje. Vou!', 'I’m recording, but no one needs another video from me today. I’m coming!', 'Estoy grabando, pero nadie necesita otro video mío hoy. ¡Voy!', 'Sto registrando, ma oggi nessuno ha bisogno di un altro mio video. Arrivo!', 'Je filme, mais personne n’a besoin d’une vidéo de plus aujourd’hui. J’arrive !'),
+        X('Termino uma aula e chego às {1}, de picape e de bom humor.', 'I’ll finish a class and be there at {1}, in the pickup and in a good mood.', 'Termino una clase y llego a las {1}, en camioneta y de buen humor.', 'Finisco una lezione e arrivo alle {1}, in pickup e di buon umore.', 'Je finis un cours et j’arrive à {1}, en pick-up et de bonne humeur.')] },
     toninho: { ok: [
       X('Fechado, chefe! Vou de degradê na régua pra assustar a zaga.', 'Deal, boss! Fresh sharp fade, ready to scare the defense.', '¡Hecho, jefe! Voy con un degradado recién hecho para asustar a la defensa.', 'Affare fatto, capo! Arrivo con una sfumatura fresca per spaventare la difesa.', 'Marché conclu, chef ! J’arrive avec un dégradé tout frais pour effrayer la défense.'),
       X('Tô dentro, chefe. Só não reclama se eu chegar chegando.', 'I’m in, boss. Just don’t complain if I go in hard.', 'Me apunto, jefe. No te quejes si entro fuerte.', 'Ci sto, capo. Non lamentarti se entro duro.', 'J’en suis, chef. Ne te plains pas si je rentre dans le tas.'),
@@ -294,6 +328,9 @@
     lucia: [0, X('Vou sim, {0}! Só não me põe pra marcar o mais alto, por favor.', 'I’m coming, {0}! Just don’t make me guard the tallest one, please.', '¡Voy, {0}! Solo no me pongas a marcar al más alto, por favor.', 'Vengo, {0}! Solo non farmi marcare il più alto, per favore.', 'Je viens, {0} ! Mais me fais pas défendre sur le plus grand, s’il te plaît.'), 2],
     julia: [X('Bora! Já vou aquecendo. Hoje eu pego todos os rebotes!', 'Let’s go! Warming up already. Today I’m grabbing every rebound!', '¡Vamos! Ya voy calentando. ¡Hoy agarro todos los rebotes!', 'Forza! Mi sto già scaldando. Oggi prendo tutti i rimbalzi!', 'Allez ! Je m’échauffe déjà. Aujourd’hui, je prends tous les rebonds !'), 1, 2],
     cadu: [X('Eu vou, sim. Mas eu nunca acertei uma cesta na vida...', 'I’ll come, yes. But I’ve never made a basket in my life...', 'Voy, sí. Pero nunca metí una canasta en mi vida...', 'Vengo, sì. Ma non ho mai fatto un canestro in vita mia...', 'Je viens, oui. Mais j’ai jamais marqué un panier de ma vie...'), 1, 2],
+    violeta: [X('Basquete? Eu tenho um metro e sessenta e muita ilusão. Vou!', 'Basketball? I’m five foot three with big dreams. I’m in!', '¿Básquet? Mido un metro sesenta y tengo mucha ilusión. ¡Voy!', 'Basket? Sono alta un metro e sessanta e ho tante illusioni. Vengo!', 'Du basket ? Un mètre soixante et beaucoup d’illusions. J’arrive !'), 2],
+    indigo: [X('Basquete. Bermuda larga. Muito bem, {0}, por você eu enfrento.', 'Basketball. Baggy shorts. Very well, {0}, for you I’ll face it.', 'Básquet. Pantalón ancho. Muy bien, {0}, por ti lo enfrento.', 'Basket. Pantaloncini larghi. E va bene, {0}, per te li affronto.', 'Du basket. Short large. Très bien, {0}, pour toi j’affronte ça.'), 1, 2],
+    breno: [X('Basquete, {0}? Eu enterro! No sonho. Mas eu enterro! Vou!', 'Basketball, {0}? I can dunk! In my dreams. But I can dunk! I’m in!', '¿Básquet, {0}? ¡Yo hago mates! En sueños. ¡Pero los hago! ¡Voy!', 'Basket, {0}? Io schiaccio! Nei sogni. Ma schiaccio! Vengo!', 'Du basket, {0} ? Je dunke ! En rêve. Mais je dunke ! J’arrive !'), 1, 2],
     toninho: [X('Fechado, chefe! Vou de degradê na régua pra assustar o garrafão.', 'Deal, boss! Fresh sharp fade, ready to scare the paint.', '¡Hecho, jefe! Voy con un degradado recién hecho para asustar la pintura.', 'Affare fatto, capo! Arrivo con una sfumatura fresca per spaventare l’area.', 'Marché conclu, chef ! J’arrive avec un dégradé tout frais pour faire peur dans la raquette.'), 1, X('Às {1}? Pode contar, chefe. Punk também enterra.', 'At {1}? Count on me, boss. Punks dunk too.', '¿A las {1}? Cuenta conmigo, jefe. Los punks también clavan.', 'Alle {1}? Conta su di me, capo. Anche i punk schiacciano.', 'À {1} ? Compte sur moi, chef. Les punks aussi font des dunks.')],   // (8.0.21) o Z.ok[2] dizia futebol em en/it/fr
     carla: [0, 1, 2], rosa: [0, 1, 2],
   };
@@ -313,6 +350,9 @@
     lucia: X('Toca a bola certinho', 'Moves the ball neatly', 'Mueve la pelota con prolijidad', 'Fa girare la palla con cura', 'Fait tourner le ballon proprement'),
     julia: X('Atleta: corre, pula e pega rebote', 'Athlete: runs, jumps and rebounds', 'Atleta: corre, salta y rebotea', 'Atleta: corre, salta e prende rimbalzi', 'Athlète : court, saute et prend les rebonds'),
     cadu: X('Tímido; boas mãos, arremesso torto', 'Shy; good hands, crooked shot', 'Tímido; buenas manos, tiro torcido', 'Timido; buone mani, tiro storto', 'Timide ; bonnes mains, tir de travers'),
+    violeta: X('Mira de tatuadora, pulo de almofada', 'Tattooist’s aim, jumps like a cushion', 'Puntería de tatuadora, salto de almohadón', 'Mira da tatuatrice, salto da cuscino', 'Visée de tatoueuse, détente de coussin'),
+    indigo: X('Alto e preciso; economiza corrida', 'Tall and precise; saves his legs', 'Alto y preciso; ahorra carrera', 'Alto e preciso; risparmia le gambe', 'Grand et précis ; économise ses jambes'),
+    breno: X('Domina o garrafão; drible de geladeira', 'Owns the paint; dribbles like a fridge', 'Domina la pintura; dribla como heladera', 'Domina l’area; palleggia come un frigo', 'Règne sous le panier ; dribble comme un frigo'),
     toninho: X('Raçudo na defesa (faz falta à beça)', 'Gritty on defense (fouls a lot)', 'Aguerrido en defensa (hace muchas faltas)', 'Grintoso in difesa (fa tanti falli)', 'Accrocheur en défense (fait beaucoup de fautes)'),
     carla: X('Mão boa, pouco fôlego', 'Good touch, little stamina', 'Buena mano, poco aliento', 'Buona mano, poco fiato', 'Bonne main, peu de souffle'),
     rosa: X('Joga leve, se os pés deixarem', 'Plays light, if her feet allow', 'Juega liviana, si los pies la dejan', 'Gioca leggera, se i piedi glielo permettono', 'Joue léger, si ses pieds le permettent'),
@@ -395,9 +435,9 @@
     }
     // (8.0.18) trabalhando na hora h? Devolve qual conjunto de falas usar ('trab', 'obra', 'cuida', 'dono') ou null. Vem da agenda de verdade:
     //   quem ganhou o negócio na cidade grande, o horário do casaPar.js; os outros, a agendaDoDia do módulo de cada um; a tabela trab é a reserva.
-    const MOD_AG = { val: 'valMod', rosa: 'rosaMod', cadu: 'caduMod', carla: 'carlaMod', toninho: 'toninhoMod' };
-    const LUG_TRAB = { val: { lanche: 'trab', obra: 'obra' }, rosa: { mercado: 'trab', hospital: 'cuida' }, cadu: { mercado: 'trab', quiosque: 'dono' }, carla: { pizzaria: 'trab', loja: 'trab' }, toninho: { barbearia: 'trab' } };
-    const DONO = { cadu: 'dono', rosa: 'cuida', lucia: 'trab', carla: 'trab' };
+    const MOD_AG = { val: 'valMod', rosa: 'rosaMod', cadu: 'caduMod', violeta: 'violetaMod', indigo: 'indigoMod', breno: 'brenoMod', carla: 'carlaMod', toninho: 'toninhoMod' };
+    const LUG_TRAB = { val: { lanche: 'trab', obra: 'obra' }, rosa: { mercado: 'trab', hospital: 'cuida' }, cadu: { mercado: 'trab', quiosque: 'dono' }, violeta: { estudioVioleta: 'trab' }, indigo: { lojaIndigo: 'trab' }, breno: { casaBreno: 'trab' }, carla: { pizzaria: 'trab', loja: 'trab' }, toninho: { barbearia: 'trab' } };
+    const DONO = { cadu: 'dono', violeta: 'trab', indigo: 'trab', breno: 'trab', rosa: 'cuida', lucia: 'trab', carla: 'trab' };
     function trabalhando(id, h) {
       const d = dd();
       try { const CP = C.M && C.M.casaPar, W = CP && CP.trabalho ? CP.trabalho(id) : null; if (W && W.presente && CP._ausencia) return CP._ausencia(id, d.dia, h) ? DONO[id] || 'trab' : null;

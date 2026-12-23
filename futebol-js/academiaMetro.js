@@ -33,6 +33,7 @@
    - C (o que vem do metropole.js): { api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, parCasa, K, pronto, pxl, PISO, sala }.
    (8.1.1, pedido do Herick) Fora do país a Fernanda não vem: o(a) personal da casa de cada país (PERS_LOCAL, pers()) rende +50% em vez
      do dobro, com as falas próprias. O mesmo contrato semanal (ferAte) e o nome guardado em acad.persLocal.
+   - (8.4.22) falas e gostos da Violeta, do Índigo e do Breno.
    ===================================================================== */
 (function () {
   'use strict';
@@ -161,6 +162,9 @@
     carla: X('Isso aqui limpa a cabeça. Obrigada por me trazer.', 'This clears my head. Thanks for bringing me.', 'Esto despeja la cabeza. Gracias por traerme.', 'Questo libera la mente. Grazie di avermi portata.', 'Ça vide la tête. Merci de m’avoir amenée.'),
     rosa: X('Vou contar para a turma da faculdade que eu treino na mesma academia que os jogadores profissionais.', 'I’m telling my college friends I train at the same gym as the pro players.', 'Voy a contarle a la gente de la facultad que entreno en el mismo gimnasio que los jugadores profesionales.', 'Racconterò ai compagni dell’università che mi alleno nella stessa palestra dei giocatori professionisti.', 'Je vais dire à ceux de la fac que je m’entraîne dans la même salle que les joueurs professionnels.'),
     cadu: X('Anotei tudo: séries, tempo e quanto eu suei. Muito.', 'I wrote it all down: sets, time and how much I sweated. A lot.', 'Lo anoté todo: series, tiempo y cuánto sudé. Mucho.', 'Ho annotato tutto: serie, tempo e quanto ho sudato. Tanto.', 'J’ai tout noté : séries, temps et combien j’ai transpiré. Beaucoup.'),
+    violeta: X('Eu malhei um dedo. O do aperto da máquina. Amanhã ele nem levanta.', 'I worked out one finger. The machine one. It won’t move tomorrow.', 'Entrené un dedo. El de la máquina. Mañana ni se levanta.', 'Ho allenato un dito. Quello della macchinetta. Domani non si alza.', 'J’ai musclé un doigt. Celui de la machine. Demain il ne bouge plus.'),
+    indigo: X('Suei com elegância. É possível. Exige toalha de linho.', 'I sweated elegantly. It’s possible. It takes a linen towel.', 'Sudé con elegancia. Es posible. Exige toalla de lino.', 'Ho sudato con eleganza. Si può. Serve un asciugamano di lino.', 'J’ai transpiré avec élégance. C’est possible. Il faut une serviette en lin.'),
+    breno: X('Que treino! Eu contei as suas séries e esqueci as minhas. Nunca tinha acontecido.', 'What a workout! I counted your sets and forgot mine. First time ever.', '¡Qué entrenamiento! Conté tus series y olvidé las mías. Primera vez.', 'Che allenamento! Ho contato le tue serie e scordato le mie. Mai successo.', 'Quelle séance ! J’ai compté tes séries et oublié les miennes. Une première.'),
     joao: X('E a dupla termina o treino com chave de ouro! Que fôlego!', 'And the duo finishes the workout in style! What stamina!', '¡Y la dupla termina el entrenamiento a lo grande! ¡Qué aliento!', 'E la coppia chiude l’allenamento in bellezza! Che fiato!', 'Et le duo termine l’entraînement en beauté ! Quel souffle !'),
   };
   const PAR_OK2 = [X('Ufa! Treinar junto é outra coisa.', 'Phew! Training together is something else.', '¡Uf! Entrenar juntos es otra cosa.', 'Uff! Allenarsi insieme è un’altra cosa.', 'Ouf ! S’entraîner ensemble, c’est autre chose.'), X('Tô sem ar, mas feliz.', 'I’m out of breath, but happy.', 'Estoy sin aire, pero feliz.', 'Sono senza fiato, ma felice.', 'Je n’ai plus de souffle, mais quel bonheur !')];

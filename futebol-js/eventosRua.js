@@ -39,6 +39,7 @@
    - SALVA em dados.metro.evRua = { ult, vistos: { id: dia }, mapaDia, n, lug: { id: o último lugar } } e dados.metro.bicho = { raca, nome, desde, carinho } (a adoção).
    - SAIR: o cartão de cada momento tem a opção de seguir; a cena roda dentro de try/finally (erro no meio devolve o controle).
    - DESEMPENHO: o cenário de rua é uma malha só (o do cenasMetro.js) e os objetos de cada evento cabem numa malha; 2 a 5 bonecos.
+   - (8.4.22) a voz do Índigo e do Breno quando vão junto (as falas estão no PAR3 do eventosRua2.js).
    ===================================================================== */
 (function () {
   'use strict';
@@ -360,7 +361,7 @@
     //   Vem atrás dele, pelo mesmo caminho (as pegadas dele: não atravessa ninguém), para quando ele para e olha para o que ele olha.
     function entrarPar() {
       const p = C.parJunto && C.parJunto(); if (!p || !C.criarPar) return;
-      const A = C.criarPar(p); A.tipo = 'cena'; A.y = 0; A.vel = 1.2; A.sentado = false; X0.atores.push(A); X0.par = A; X0.parDe = p; parUlt = p; falante('evPar', A, p.nome, p.id === 'joao' || p.id === 'cadu' ? 3 : 0);
+      const A = C.criarPar(p); A.tipo = 'cena'; A.y = 0; A.vel = 1.2; A.sentado = false; X0.atores.push(A); X0.par = A; X0.parDe = p; parUlt = p; falante('evPar', A, p.nome, ['joao', 'cadu', 'indigo', 'breno'].includes(p.id) ? 3 : 0);
       const J = X0.J, eu = X0, pe = [], vao = M.evAgora === 'adocao' ? 2.3 : 1.05; let ini = false; eu.segue = true;   // (na adoção o bicho vem no meio dos dois)
       eu.tk.push((dt) => {
         

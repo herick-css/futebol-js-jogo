@@ -26,6 +26,7 @@
      o.par veste quem mora junto (o.refazer troca o boneco). roupas(f), minhas() e gravarF2() servem às surpresas do casaVida.js.
    - (8.1.10, pedido do Herick) NINGUÉM ATRAVESSA NINGUÉM: quem anda e acha um corpo no caminho para e contorna (desviarCorpo: o A* com os corpos em L.obst); quem
      senta chega e levanta pela frente do assento (frente); na prova e na sessão os outros ficam parados e abrem espaço (abrirEspaco); com ele parado na porta, ninguém entra.
+   - (8.4.22) a loja do Índigo, na cidadezinha, usa este mesmo provador (C.ind, vindo do irmaos.js); falas dos três no provador.
    ===================================================================== */
 (function () {
   'use strict';
@@ -54,11 +55,12 @@
     deSempre: X('{0} VOLTA À ROUPA DE SEMPRE', '{0} GOES BACK TO THE USUAL CLOTHES', '{0} VUELVE A SU ROPA DE SIEMPRE', '{0} TORNA AI SOLITI VESTITI', '{0} REMET SES VÊTEMENTS HABITUELS'),
     naoComprar: X('Sem compra por hoje.', 'No purchase today.', 'Nada de compras hoy.', 'Niente acquisti oggi.', 'Pas d’achat aujourd’hui.'),
   };
-  const NOME_LOJA = { alf: X('Alfaiataria Monteiro', 'Monteiro Tailors', 'Sastrería Monteiro', 'Sartoria Monteiro', 'Tailleur Monteiro'), str: X('Rua Nove', 'Ninth Street', 'Calle Nueve', 'Via Nove', 'Rue Neuf'), ger: X('Grife Brisa', 'Breeze Boutique', 'Boutique Brisa', 'Boutique Brezza', 'Boutique Brise') };
-  const NOME_VEND = { alf: 'Augusto', str: 'Nina', ger: 'Bia' };
+  const NOME_LOJA = { ind: X('Botão e Linha', 'Button & Thread', 'Botón e Hilo', 'Bottone e Filo', 'Bouton et Fil'), alf: X('Alfaiataria Monteiro', 'Monteiro Tailors', 'Sastrería Monteiro', 'Sartoria Monteiro', 'Tailleur Monteiro'), str: X('Rua Nove', 'Ninth Street', 'Calle Nueve', 'Via Nove', 'Rue Neuf'), ger: X('Grife Brisa', 'Breeze Boutique', 'Boutique Brisa', 'Boutique Brezza', 'Boutique Brise') };
+  const NOME_VEND = { ind: 'Índigo', alf: 'Augusto', str: 'Nina', ger: 'Bia' };
 
   // ------------------------------------------------------------------ AS FALAS DO VENDEDOR (o Augusto é formal; a Nina é da rua; a Bia é simpática)
   const VEND = {
+    ind: null,   // (8.4.22) a loja do Índigo, na cidadezinha: as falas vêm do indigo.js (C.ind.falas)
     alf: {
       oi: [X('Seja bem-vindo à Alfaiataria Monteiro. Um bom terno muda a postura.|Seja bem-vinda à Alfaiataria Monteiro. Uma boa peça muda a postura.', 'Welcome to Monteiro Tailors. A good suit changes your posture.|Welcome to Monteiro Tailors. A good piece changes your posture.', 'Bienvenido a la Sastrería Monteiro. Un buen traje cambia la postura.|Bienvenida a la Sastrería Monteiro. Una buena prenda cambia la postura.', 'Benvenuto alla Sartoria Monteiro. Un buon abito cambia la postura.|Benvenuta alla Sartoria Monteiro. Un buon capo cambia la postura.', 'Bienvenue chez Tailleur Monteiro. Un bon costume change la posture.|Bienvenue chez Tailleur Monteiro. Une belle pièce change la posture.'),
         X('Aqui cada costura é feita para durar.', 'Here every seam is made to last.', 'Aquí cada costura está hecha para durar.', 'Qui ogni cucitura è fatta per durare.', 'Ici, chaque couture est faite pour durer.'),
@@ -122,7 +124,7 @@
 
   // ------------------------------------------------------------------ AS FALAS DE QUEM GANHA O PRESENTE (cada um com o seu jeito)
   //   prova: provando na loja · presente: a reação · gosto: a loja é o estilo dela/dele · caro: peça de 9.000 fakes ou mais · usando: depois
-  const GOSTO = { lucia: 'ger', julia: 'str', carla: 'str', rosa: 'alf', joao: 'alf', cadu: 'ger' };
+  const GOSTO = { lucia: 'ger', julia: 'str', carla: 'str', rosa: 'alf', joao: 'alf', cadu: 'ger' , violeta: 'str', indigo: 'alf', breno: 'str' };
   const PRES = {
     // LÚCIA: doce e carinhosa; o Grão (o gato), o café, o bolo da avó
     lucia: {
@@ -196,25 +198,75 @@
       caro: [X('Isso é caro demais... Você tem certeza?|Isso é caro demais... Você tem certeza?', 'This is way too expensive... Are you sure?|This is way too expensive... Are you sure?', 'Esto es carísimo... ¿Estás seguro?|Esto es carísimo... ¿Estás segura?', 'È troppo caro... Sei sicuro?|È troppo caro... Sei sicura?', 'C’est beaucoup trop cher... Tu es sûr ?|C’est beaucoup trop cher... Tu es sûre ?'), X('Eu anotei o preço. Vou fingir que não anotei.', 'I wrote down the price. I’ll pretend I didn’t.', 'Anoté el precio. Voy a fingir que no lo anoté.', 'Ho annotato il prezzo. Farò finta di no.', 'J’ai noté le prix. Je vais faire comme si de rien n’était.')],
       usando: [X('Estou com a roupa que você me deu. Ela é confortável.', 'I’m wearing the clothes you gave me. They’re comfortable.', 'Llevo la ropa que me diste. Es cómoda.', 'Ho addosso i vestiti che mi hai dato. Sono comodi.', 'Je porte les vêtements que tu m’as offerts. Ils sont confortables.'), X('Eu uso essa roupa quase todo dia. Desculpa se repete.', 'I wear these clothes almost every day. Sorry if I repeat them.', 'Uso esta ropa casi todos los días. Perdón si la repito.', 'Indosso questi vestiti quasi ogni giorno. Scusa se li ripeto.', 'Je porte ces vêtements presque tous les jours. Désolé si je les remets.')],
     },
+    violeta: {
+      prova: [X('Girei e fez vento. Aprovado.', 'I spun and it made a breeze. Approved.', 'Giré e hizo viento. Aprobado.', 'Ho girato e ha fatto vento. Approvato.', 'J’ai tourné et ça a fait du vent. Validé.'),
+        X('Pareço uma viúva rica? Diz que sim.', 'Do I look like a rich widow? Say yes.', '¿Parezco una viuda rica? Di que sí.', 'Sembro una vedova ricca? Dimmi di sì.', 'J’ai l’air d’une veuve riche ? Dis oui.'),
+        X('Tem bolso! Vestido com bolso! Chama a imprensa!', 'It has pockets! A dress with pockets! Call the press!', '¡Tiene bolsillos! ¡Vestido con bolsillos! ¡Llama a la prensa!', 'Ha le tasche! Un vestito con le tasche! Chiama la stampa!', 'Il y a des poches ! Une robe avec des poches ! Appelle la presse !')],
+      presente: [X('Você escolheu sozinho? E acertou? ...Tá, agora eu estou sem graça de verdade.|Você escolheu sozinha? E acertou? ...Tá, agora eu estou sem graça de verdade.', 'You picked it yourself? And got it right? ...Okay, now I’m actually blushing.|You picked it yourself? And got it right? ...Okay, now I’m actually blushing.', '¿Lo elegiste solo? ¿Y acertaste? ...Bueno, ahora sí me dio vergüenza.|¿Lo elegiste sola? ¿Y acertaste? ...Bueno, ahora sí me dio vergüenza.', 'L’hai scelto da solo? E ci hai preso? ...Ok, ora sono imbarazzata davvero.|L’hai scelto da sola? E ci hai preso? ...Ok, ora sono imbarazzata davvero.', 'Tu l’as choisi tout seul ? Et c’est réussi ? ...Bon, là je rougis vraiment.|Tu l’as choisi toute seule ? Et c’est réussi ? ...Bon, là je rougis vraiment.'),
+        X('Vou usar até desmanchar. E depois eu emolduro.', 'I’ll wear it till it falls apart. Then I’ll frame it.', 'Lo usaré hasta que se deshaga. Y después lo enmarco.', 'Lo metterò finché si disfa. Poi lo incornicio.', 'Je le porterai jusqu’à l’usure. Puis je l’encadre.'),
+        X('O Índigo vai analisar a costura e eu vou só amar. Cada um com o seu dom.', 'Indigo will inspect the seams and I’ll just love it. To each their gift.', 'Índigo analizará la costura y yo solo voy a amarlo. Cada uno con su don.', 'Indaco esaminerà le cuciture e io lo amerò e basta. A ognuno il suo dono.', 'Indigo inspectera les coutures et moi je vais juste l’adorer. Chacun son don.'),
+        X('Isso é para mim? Para MIM? Vou ali gritar no banheiro e já volto.', 'This is for me? For ME? I’m going to go scream in the bathroom, be right back.', '¿Es para mí? ¿Para MÍ? Voy a gritar al baño y vuelvo.', 'È per me? Per ME? Vado a urlare in bagno e torno.', 'C’est pour moi ? Pour MOI ? Je vais crier dans la salle de bains et je reviens.'),
+        X('Ganhei presente e nem é sexta-feira treze.', 'A present, and it’s not even Friday the 13th.', 'Un regalo y ni siquiera es viernes trece.', 'Un regalo e non è nemmeno venerdì tredici.', 'Un cadeau, et ce n’est même pas vendredi treize.')],
+      gosto: [X('Escuro, dramático e confortável. Você fez um retrato meu em pano.', 'Dark, dramatic and comfy. You made my portrait in fabric.', 'Oscuro, dramático y cómodo. Hiciste mi retrato en tela.', 'Scuro, drammatico e comodo. Mi hai fatto il ritratto in stoffa.', 'Sombre, dramatique et confortable. Tu as fait mon portrait en tissu.'),
+        X('Isso é TÃO eu que eu achei que já era meu.', 'This is SO me I thought I already owned it.', 'Es TAN yo que pensé que ya era mío.', 'È COSÌ da me che pensavo fosse già mio.', 'C’est TELLEMENT moi que j’ai cru que je l’avais déjà.')],
+      caro: [X('Tem zero demais nessa etiqueta. Um deles é desenho, né?', 'There are too many zeros on this tag. One of them’s a doodle, right?', 'Hay demasiados ceros en la etiqueta. Uno es un dibujo, ¿no?', 'Ci sono troppi zeri sull’etichetta. Uno è un disegno, vero?', 'Il y a trop de zéros sur l’étiquette. L’un d’eux est un dessin, non ?'),
+        X('Por esse preço eu espero que ela conte piada.', 'At this price I expect it to tell jokes.', 'Por ese precio espero que cuente chistes.', 'A quel prezzo mi aspetto che racconti barzellette.', 'À ce prix-là, j’espère qu’elle raconte des blagues.')],
+      usando: [X('Reconhece? Foi você que me deu. Hoje três pessoas elogiaram e uma fez o sinal da cruz.', 'Recognize it? You gave it to me. Three people praised it today and one made the sign of the cross.', '¿La reconoces? Me la diste tú. Hoy tres la elogiaron y una se persignó.', 'Lo riconosci? Me l’hai regalato tu. Oggi tre complimenti e un segno della croce.', 'Tu reconnais ? C’est ton cadeau. Trois compliments aujourd’hui et un signe de croix.'),
+        X('Estou usando o seu presente. Ele combina com o meu humor: preto por fora, feliz por dentro.', 'I’m wearing your gift. It matches my mood: black outside, happy inside.', 'Llevo tu regalo. Combina con mi humor: negro por fuera, feliz por dentro.', 'Indosso il tuo regalo. Va d’accordo col mio umore: nero fuori, felice dentro.', 'Je porte ton cadeau. Il va avec mon humeur : noir dehors, heureux dedans.')],
+    },
+    indigo: {
+      prova: [X('O ombro senta bem. A manga precisa de meio centímetro. Meio.', 'The shoulder sits well. The sleeve needs half a centimeter. Half.', 'El hombro asienta bien. A la manga le falta medio centímetro. Medio.', 'La spalla cade bene. Alla manica serve mezzo centimetro. Mezzo.', 'L’épaule tombe bien. La manche demande un demi-centimètre. Demi.'),
+        X('Caminhe três passos e olhe de novo. Roupa se julga andando.', 'Take three steps and look again. Clothes are judged in motion.', 'Camina tres pasos y mira de nuevo. La ropa se juzga andando.', 'Tre passi e guarda di nuovo. I vestiti si giudicano camminando.', 'Trois pas et regarde encore. Un vêtement se juge en marchant.'),
+        X('Estou tentando não virar do avesso para ver a costura. Falhei.', 'I’m trying not to turn it inside out to check the seams. I failed.', 'Intento no darlo vuelta para ver la costura. Fallé.', 'Cerco di non rivoltarlo per vedere le cuciture. Ho fallito.', 'J’essaie de ne pas le retourner pour voir les coutures. Raté.')],
+      presente: [X('Você escolheu uma roupa. Para mim. Você tem ideia da coragem que isso exige?', 'You chose clothes. For me. Do you know how brave that is?', 'Elegiste ropa. Para mí. ¿Sabes el valor que eso exige?', 'Hai scelto un vestito. Per me. Hai idea del coraggio che ci vuole?', 'Tu as choisi un vêtement. Pour moi. Tu sais le courage que ça demande ?'),
+        X('Passo a vida vestindo os outros. Quase ninguém faz isso por mim. Obrigado.', 'I spend my life dressing others. Hardly anyone does it for me. Thank you.', 'Paso la vida vistiendo a otros. Casi nadie lo hace por mí. Gracias.', 'Passo la vita a vestire gli altri. Quasi nessuno lo fa per me. Grazie.', 'Je passe ma vie à habiller les autres. Presque personne ne le fait pour moi. Merci.'),
+        X('Vou guardar o papel do embrulho também. E a data.', 'I’ll keep the wrapping paper too. And the date.', 'Voy a guardar el papel también. Y la fecha.', 'Conserverò anche la carta. E la data.', 'Je garde aussi le papier. Et la date.'),
+        X('Tem defeito? Tem um. Está comigo, e não tira os olhos de você.', 'Any flaw? Just one. It’s on me, and I can’t take my eyes off you.', '¿Algún defecto? Uno. Lo tengo yo, que no dejo de mirarte.', 'Difetti? Uno. Ce l’ho io, che non smetto di guardarti.', 'Un défaut ? Un seul. C’est moi, qui ne te quitte pas des yeux.'),
+        X('Bonito. Muito bonito. E eu não digo "bonito" por educação.', 'Beautiful. Truly beautiful. And I never say that out of politeness.', 'Hermoso. Muy hermoso. Y no lo digo por cortesía.', 'Bello. Molto bello. E non lo dico per educazione.', 'C’est beau. Très beau. Et je ne dis jamais ça par politesse.')],
+      gosto: [X('Linha limpa, cor calma, tecido honesto. Você me leu.', 'Clean line, calm color, honest fabric. You read me.', 'Línea limpia, color calmo, tela honesta. Me leíste.', 'Linea pulita, colore calmo, tessuto onesto. Mi hai letto.', 'Ligne nette, couleur calme, tissu honnête. Tu m’as lu.'),
+        X('É a peça que eu ficaria olhando sem comprar. Obrigado por comprar.', 'It’s the piece I’d stare at without buying. Thank you for buying it.', 'Es la prenda que miraría sin comprar. Gracias por comprarla.', 'È il capo che guarderei senza comprare. Grazie di averlo comprato.', 'C’est la pièce que je regarderais sans l’acheter. Merci de l’avoir fait.')],
+      caro: [X('Vi a etiqueta. Sei quanto custa fazer. Você pagou o lustre da loja também.', 'I saw the tag. I know what it costs to make. You paid for the store’s chandelier too.', 'Vi la etiqueta. Sé cuánto cuesta hacerlo. Pagaste también la araña de la tienda.', 'Ho visto il cartellino. So quanto costa farlo. Hai pagato anche il lampadario.', 'J’ai vu l’étiquette. Je sais ce que ça coûte à faire. Tu as payé le lustre aussi.'),
+        X('É caro demais. E perfeito demais. Estou dividido ao meio, na costura.', 'It’s too expensive. And too perfect. I’m split in half, along the seam.', 'Es demasiado caro. Y demasiado perfecto. Estoy partido al medio, en la costura.', 'È troppo caro. E troppo perfetto. Sono diviso a metà, sulla cucitura.', 'C’est trop cher. Et trop parfait. Je suis partagé en deux, sur la couture.')],
+      usando: [X('É a sua. Hoje eu quis sair vestido de alguém que gosta de mim.', 'It’s the one you gave me. Today I wanted to wear someone who cares about me.', 'Es la tuya. Hoy quise vestirme de alguien que me quiere.', 'È il tuo regalo. Oggi volevo indossare qualcuno che mi vuole bene.', 'C’est ton cadeau. Aujourd’hui, je voulais porter quelqu’un qui m’aime.'),
+        X('Me perguntaram de que marca era. Respondi "presente".', 'Someone asked what brand it was. I said “a gift.”', 'Me preguntaron de qué marca era. Respondí "regalo".', 'Mi hanno chiesto la marca. Ho risposto “regalo”.', 'On m’a demandé la marque. J’ai répondu « cadeau ».')],
+    },
+    breno: {
+      prova: [X('Consigo levantar o braço? Consigo. Aprovada.', 'Can I lift my arm? Yes. Approved.', '¿Puedo levantar el brazo? Sí. Aprobada.', 'Riesco ad alzare il braccio? Sì. Approvata.', 'Je peux lever le bras ? Oui. Validé.'),
+        X('Eu faço pose ou fico normal? ...O que é normal? Esqueci.', 'Should I pose or act normal? ...What’s normal? I forgot.', '¿Poso o me quedo normal? ...¿Qué es normal? Lo olvidé.', 'Mi metto in posa o sto normale? ...Com’è normale? L’ho scordato.', 'Je pose ou je reste normal ? ...C’est quoi normal ? J’ai oublié.'),
+        X('O Índigo falou que a minha gola "tem futuro". Será que essa tem?', 'Indigo said my collar “has a future.” Think this one does?', 'Índigo dijo que mi cuello "tiene futuro". ¿Este tendrá?', 'Indaco ha detto che il mio colletto “ha un futuro”. Questo ce l’ha?', 'Indigo a dit que mon col « a de l’avenir ». Et celui-ci ?')],
+      presente: [X('Para mim? ...Faz muito tempo que ninguém me dá uma coisa sem querer nada.', 'For me? ...It’s been a long time since anyone gave me something without wanting anything.', '¿Para mí? ...Hace mucho que nadie me da algo sin querer nada a cambio.', 'Per me? ...È da tanto che nessuno mi dà qualcosa senza volere niente.', 'Pour moi ? ...Ça fait longtemps qu’on ne m’a rien donné sans rien attendre.'),
+        X('Olha isso! Vou lavar à mão. Eu, lavando à mão. Você entendeu o nível.', 'Look at this! I’m hand-washing it. Me, hand-washing. That’s how much it means.', '¡Mira esto! Lo voy a lavar a mano. Yo, lavando a mano. Imagínate.', 'Guarda qui! Lo lavo a mano. Io, a mano. Capisci il livello.', 'Regarde ça ! Je le laverai à la main. Moi, à la main. Tu vois le niveau.'),
+        X('Obrigado. Sem piada, sem frase. Obrigado.', 'Thank you. No joke, no line. Thank you.', 'Gracias. Sin chiste, sin frase. Gracias.', 'Grazie. Niente battute, niente frasi. Grazie.', 'Merci. Sans blague, sans phrase. Merci.'),
+        X('Você acertou o tamanho do meu ombro. Ninguém acerta o tamanho do meu ombro.', 'You got my shoulder size right. No one gets my shoulder size right.', 'Acertaste el tamaño de mis hombros. Nadie acierta mis hombros.', 'Hai azzeccato la misura delle mie spalle. Nessuno ci riesce.', 'Tu as trouvé la bonne taille d’épaules. Personne n’y arrive.'),
+        X('Eu vou usar hoje. E amanhã. Me avisa quando virar problema.', 'I’ll wear it today. And tomorrow. Tell me when it becomes a problem.', 'Lo uso hoy. Y mañana. Avísame cuando sea un problema.', 'Lo metto oggi. E domani. Avvisami quando diventa un problema.', 'Je le mets aujourd’hui. Et demain. Préviens-moi quand ça pose problème.')],
+      gosto: [X('Aguenta agachamento e jantar. Peça completa.', 'Handles squats and dinner. The complete package.', 'Aguanta sentadilla y cena. Prenda completa.', 'Regge squat e cena. Capo completo.', 'Ça tient les squats et le dîner. Pièce complète.'),
+        X('Isso é muito eu. O eu de agora, não o do vídeo.', 'This is so me. The me of now, not the one in the videos.', 'Es muy yo. El yo de ahora, no el del video.', 'È proprio da me. Il me di adesso, non quello dei video.', 'C’est tout moi. Le moi d’aujourd’hui, pas celui des vidéos.')],
+      caro: [X('Fiz a conta de cabeça. Parei a conta de cabeça. É presente. Obrigado.', 'I did the math in my head. I stopped the math. It’s a gift. Thank you.', 'Hice la cuenta mental. Paré la cuenta. Es un regalo. Gracias.', 'Ho fatto i conti a mente. Ho smesso. È un regalo. Grazie.', 'J’ai calculé de tête. J’ai arrêté. C’est un cadeau. Merci.'),
+        X('Isso pagava três parcelas da Morena! ...Mas a Morena não me abraça.', 'This would pay three installments on Morena! ...But Morena doesn’t hug me.', '¡Esto pagaba tres cuotas de Morena! ...Pero Morena no me abraza.', 'Ci pagavo tre rate di Morena! ...Ma Morena non mi abbraccia.', 'Ça payait trois mensualités de Morena ! ...Mais Morena ne me fait pas de câlins.')],
+      usando: [X('Olha o que eu estou usando! Três pessoas perguntaram onde comprei. Falei "não vende, eu que ganhei".', 'Look what I’m wearing! Three people asked where I got it. I said “not for sale, it was a gift.”', '¡Mira lo que llevo! Tres personas preguntaron dónde lo compré. Dije "no se vende, me lo regalaron".', 'Guarda cosa indosso! In tre mi hanno chiesto dove l’ho comprato. “Non si vende, è un regalo”.', 'Regarde ce que je porte ! Trois personnes m’ont demandé où je l’ai acheté. « Pas à vendre, c’est un cadeau. »'),
+        X('Treinei com outra para não suar nessa. Isso é amor em linguagem de academia.', 'I trained in another one so I wouldn’t sweat in this. That’s love, in gym language.', 'Entrené con otra para no sudar esta. Eso es amor en idioma de gimnasio.', 'Mi sono allenato con un’altra per non sudare questa. È amore, in lingua da palestra.', 'Je me suis entraîné avec un autre pour ne pas transpirer dans celui-ci. L’amour, version salle de sport.')],
+    },
   };
   // as paletas das cores (a de cada loja: a alfaiataria é sóbria, a Rua Nove é viva, a Grife Brisa tem de tudo)
   const PAL = {
+    ind: ['#f2efe6', '#1c1c1f', '#2c3a5c', '#1f2a44', '#4a6fa5', '#9bd1f0', '#8c9199', '#5b5f66', '#d8c39a', '#b98a5a', '#7a4a2a', '#4f7a5a', '#556b2f', '#a3162a', '#6a1424', '#c98a96', '#7a4fb0', '#c9a43a'],
     alf: ['#141416', '#1c1c1f', '#2a2d33', '#4a4d52', '#8c9199', '#1f2a44', '#141c34', '#5a1a26', '#6a1424', '#3a3f47', '#7a4a2a', '#d8c39a', '#f2efe6', '#f8f8f4', '#c9a043', '#a3162a', '#1f6a4d', '#c98a96'],
     str: ['#1c1c1f', '#f4f4f0', '#5b5f66', '#e8742a', '#f2c230', '#3fb7b0', '#d95fa0', '#7a4fb0', '#c8352b', '#556b2f', '#4a6fa5', '#1f3a73', '#3fe06a', '#b9a6e0', '#e8a0b8', '#9bd1f0', '#2e3b1f', '#b9a36a'],
     ger: ['#f2f2ee', '#1c1c1f', '#8c9199', '#c8352b', '#e8742a', '#f2c230', '#6cae3e', '#1f7a4d', '#3fb7b0', '#3a64b8', '#1f3a73', '#7a4fb0', '#d95fa0', '#f4a6c0', '#7a4a2a', '#d8c39a', '#b98a5a', '#9bd1f0'],
   };
-  const COR_SACOLA = { alf: 0x24392f, str: 0xf2c230, ger: 0xe86a9a, bar: 0x1c1c1f, sal: 0xf4a6c0 };   // (8.0.10) bar/sal: os dois salões
+  const COR_SACOLA = { ind: 0x2c3a5c, alf: 0x24392f, str: 0xf2c230, ger: 0xe86a9a, bar: 0x1c1c1f, sal: 0xf4a6c0 };   // (8.0.10) bar/sal: os dois salões
   const CORES_CLI = [['#3fb7b0', '#2a3a5a'], ['#f2c230', '#3a3a40'], ['#e86a9a', '#2a2a2e'], ['#4f9a3f', '#8a6a4a'], ['#c8352b', '#2a3a5a'], ['#f4f4f0', '#3f7ab0'], ['#7a4fb0', '#3a3a40'], ['#e8742a', '#1c1c1f']];
 
   function criar(C) {
     const nomeVend = (v) => (C.M.pais ? C.M.pais.nomes(NOME_VEND[v]) : NOME_VEND[v]);   // (8.1.2) o nome de quem atende muda com o país e o clube
-    const api = C.api, S = api.S, T = C.T, t = C.t, M = C.M;
+    const api = C.api, S = api.S, T = C.T, t = C.t, M = C.M, IN = C.ind || null, QUEM = IN ? IN.quem : 'mtAt'; if (IN) VEND.ind = IN.falas;   // (8.4.22) IN: a loja do Índigo (irmaos.js) usa o mesmo painel, com o desconto da amizade e as peças que vão abrindo
+    const precoR = (R) => (IN && R.loja === 3 ? IN.preco(R) : R.preco | 0);
     const L = { R: null, rm: null, cli: [], tCli: 0, ocup: {}, nav: null, painel: null, giro: 0, giroA: null, falaV: '', sessao: false, provando: null };
     const som = () => { try { api.som(); } catch (e) { /* sem som */ } };
     const RPS = () => { const s = S(), f2 = s && s.f2; return f2 && f2._roupas ? f2._roupas : null; };
     const fem = () => typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F';
     const listaDe = (f) => { const R = RPS(); return R ? R.ROUPAS[f ? 'F' : 'M'] : []; };
-    const daVit = (vit, f) => { const Lr = listaDe(f); return Lr.map((r, i) => i).filter((i) => Lr[i].vit === vit).sort((a, b) => Lr[a].preco - Lr[b].preco || a - b); };
+    const daVit = (vit, f) => { const Lr = listaDe(f); return Lr.map((r, i) => i).filter((i) => Lr[i].vit === vit && (!IN || IN.tem(Lr[i]))).sort((a, b) => Lr[a].preco - Lr[b].preco || a - b); };
     //   (o save é lido uma vez e guardado: o painel pergunta várias vezes por célula; quem grava ou redesenha o painel limpa a cópia)
     let f2c = null;
     const hF2 = () => { if (f2c) return f2c; try { f2c = api.historia().ler('fase2') || {}; } catch (e) { f2c = {}; } return f2c; };
@@ -225,7 +277,7 @@
     const mil = (v) => String(v).replace(/\B(?=(\d{3})+$)/g, '.');
     const parJunto = () => { if (L.casa) return L.casa.par || null; const p = C.parCasa(); return p && M.junto === p.id && M.comp && M.comp.ator() ? p : null; };   // (8.0.50) L.casa: o guarda-roupa de casa (armario)
     const refazPar = (prova) => (L.casa ? L.casa.refazer(prova) : M.comp.refazerAtor(prova));
-    const femPar = (p) => p.id !== 'cadu' && p.id !== 'joao';
+    const femPar = (p) => !NPC_HOMEM[p.id];
     const pres = () => { const m = C.mt(); if (!m.presentes) m.presentes = {}; if (!m.presentesTem) m.presentesTem = {}; return m; };
 
     // ---------------------------------------------------------------- A PIXEL ART DE CADA PEÇA (40 x 48): a blusa com a estampa de verdade
@@ -420,7 +472,7 @@
     function abrirPainel(quem, aba0) {
       css(); const rm = L.rm || { vit: 'ger' }, vit = rm.vit, p = quem === 'par' ? parJunto() : null, f = p ? femPar(p) : fem(), Lr = listaDe(f), RR = RPS();
       return new Promise((fim) => {
-        const raiz = el('div'); raiz.id = 'rmP'; const tp = el('div', 'tp'), h = el('h3', null, L.casa ? (p ? t(TX.guardaDe, p.nome) : T(TX.guarda)) : p ? t(TX.presPara, p.nome) : T(NOME_LOJA[vit])), gr = el('span', 'gr');
+        const raiz = el('div'); raiz.id = 'rmP'; const tp = el('div', 'tp'), h = el('h3', null, L.casa ? (p ? t(TX.guardaDe, p.nome) : T(TX.guarda)) : p ? t(TX.presPara, p.nome) : T(IN ? IN.titulo() : NOME_LOJA[vit])), gr = el('span', 'gr');
         const fala = el('div', 'fala'), abas = el('div', 'abas'), corpo = el('div', 'corpo'), msg = el('div', 'msg');
         const out = { comprou: null, presente: null };
         let aba = aba0 || 'cat', sel = -1, coresSel = null, verCores = false, corN = 0;
@@ -434,7 +486,7 @@
         const coresDe = (i) => { if (p) { const g = pres().presentes[p.id]; if (g && g.id === i && g.cores) return RR.c4(g.cores); } else if (vestindo() === i) { const cv = coresVestidas(); if (cv) return cv; } return RR.c4(Lr[i].c); };
         function escolher(i) { sel = i; coresSel = coresDe(i); msg.textContent = ''; provarEm(quem, i, coresSel); if (Math.random() < 0.75) { if (p) { const fp = Math.random() < 0.6 ? falaP(p.id, 'prova') : ''; if (fp) dizer(p.nome, fp); else if (!L.casa) dizer(nomeVend(vit), falaV('provaPar', p.nome)); } else if (!L.casa) dizer(nomeVend(vit), falaV('prova')); } desenha(); corpo.scrollTop = 0; }
         function comprar() {
-          const R = Lr[sel], preco = R.preco | 0; if (!C.pagar(preco)) { msg.textContent = T(TX.semGrana); dizer(nomeVend(vit), falaV('semGrana')); return; }
+          const R = Lr[sel], preco = precoR(R); if (!C.pagar(preco)) { msg.textContent = T(TX.semGrana); dizer(nomeVend(vit), falaV('semGrana')); return; }
           try { Espectros.mover('confiante', vit === 'alf' ? 2 : 1, p ? 'deu roupa de presente' : 'roupa nova'); } catch (e) { /* ok */ }
           if (p) { const m = pres(); m.presentes[p.id] = { id: sel, cores: coresSel.slice(), dia: C.dd().dia | 0 }; const tem = m.presentesTem[p.id] || (m.presentesTem[p.id] = []); if (!tem.includes(R.n)) tem.push(R.n); out.presente = { R, preco }; try { M.comp.silenciarCompra(); } catch (e) { /* nada */ } L.provando = null; dizer(nomeVend(vit), falaV('presente', p.nome)); msg.textContent = t(TX.deuPres, p.nome, T(R.n)); }
           else { const lj = minhas(); if (!lj.includes(R.n)) lj.push(R.n); gravarF2({ roupa: { id: sel, cores: coresSel.slice() }, roupasLoja: lj }); L.provando = null; try { api.refazerJogador(); } catch (e) { /* nada */ } out.comprou = { R, preco }; dizer(nomeVend(vit), falaV('compra')); msg.textContent = t(TX.comprou, T(R.n)); }
@@ -449,11 +501,11 @@
           if (sel < 0) return;   // (8.0.48, pedido do Herick) sem o aviso "Toque numa peça para ver": o detalhe só abre depois do toque
           const R = Lr[sel], tem = aba === 'suas' || meuTem(sel), uso = emUso(sel), d = el('div', 'det'), tx = el('div', 'tx');
           d.appendChild(copia(iconeRoupa(R, coresSel))); tx.appendChild(el('b', null, T(R.n)));
-          tx.appendChild(el('span', 'pr', R.loja ? (tem ? (p ? t(TX.deDele, p.nome) : T(TX.ehSua)) : t(TX.fk, mil(R.preco | 0))) : T(TX.deCasa)));
+          tx.appendChild(el('span', 'pr', R.loja ? (tem ? (p ? t(TX.deDele, p.nome) : T(TX.ehSua)) : t(TX.fk, mil(precoR(R)))) : T(TX.deCasa)));
           const bs = el('div', 'bs'), prov = L.provando && L.provando.id === sel;
           bs.appendChild(bt(prov ? T(TX.provando) : T(TX.provar), () => { provarEm(quem, sel, coresSel); desenha(); }, prov ? 'on' : ''));
           if (tem) bs.appendChild(bt(uso && !prov ? T(TX.vestindo) : p ? t(TX.usarNele, p.nome) : T(TX.vestir), () => { if (!(uso && !prov)) vestirSel(); }, uso && !prov ? 'on' : 'pri'));
-          else bs.appendChild(bt(T(TX.comprar) + ' · ' + mil(R.preco | 0), comprar, 'pri'));
+          else bs.appendChild(bt(T(TX.comprar) + ' · ' + mil(precoR(R)), comprar, 'pri'));
           bs.appendChild(bt(T(TX.cores), () => { verCores = !verCores; desenha(); }, verCores ? 'on' : ''));
           tx.appendChild(bs); d.appendChild(tx); corpo.appendChild(d);
           if (verCores) {
@@ -482,7 +534,7 @@
           for (const i of ids) {
             const R = Lr[i], tem = aba === 'suas' || meuTem(i), b = el('button', 'cel' + (i === sel ? ' sel' : '') + (tem ? ' tem' : '') + (emUso(i) ? ' uso' : '')); b.type = 'button';
             b.appendChild(copia(iconeRoupa(R, i === sel && coresSel ? coresSel : coresDe(i)))); b.appendChild(el('span', null, T(R.n)));
-            b.appendChild(el('em', null, aba === 'suas' ? (emUso(i) ? T(TX.vestindo) : R.loja ? T(TX.daLoja) : T(TX.deCasa)) : tem ? (p ? t(TX.deDele, p.nome) : T(TX.ehSua)) : t(TX.fk, mil(R.preco | 0))));
+            b.appendChild(el('em', null, aba === 'suas' ? (emUso(i) ? T(TX.vestindo) : R.loja ? T(TX.daLoja) : T(TX.deCasa)) : tem ? (p ? t(TX.deDele, p.nome) : T(TX.ehSua)) : t(TX.fk, mil(precoR(R)))));
             b.onclick = () => { som(); escolher(i); }; g.appendChild(b);
           }
           corpo.appendChild(g); corpo.scrollTop = sel >= 0 ? 0 : rol;
@@ -516,7 +568,7 @@
     async function atender() {
       const rm = L.rm; if (!rm || L.painel) return;
       const vit = rm.vit, p = parJunto(), oi = falaChegada(vit, p);
-      try { await api.fala('mtAt', oi); } catch (e) { /* sem fala */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
+      try { await api.fala(QUEM, oi); } catch (e) { /* sem fala */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
       let quem = 'eu';
       if (p) { const r = await C.card({ tit: T(TX.paraQuem), ops: [{ t: T(TX.paraMim), pri: true }, { t: t(TX.presPara, p.nome) }, { t: T(X('Cancelar', 'Cancel', 'Cancelar', 'Annulla', 'Annuler')) }] }); if (r !== 0 && r !== 1) return; quem = r === 1 ? 'par' : 'eu'; }
       const res = await sessao(quem, 'cat', null); if (!res || !L.rm) return;   // (saiu da loja no meio: sem falas depois)
@@ -525,7 +577,7 @@
         for (const fz of Lf.filter(Boolean).slice(0, 2)) { try { await api.fala(M.comp.fid, fz); } catch (e) { /* nada */ } }
         try { Dialogo.esconder(); } catch (e) { /* nada */ } void R;
       }
-      try { await api.fala('mtAt', falaV('tchau')); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
+      try { await api.fala(QUEM, falaV('tchau')); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
       if (res.comprou && !res.presente) { try { await api.fala('jog', t(pick(FALA_JOG))); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ } }
     }
     const FALA_JOG = [X('Ficou bom em mim!', 'It looks good on me!', '¡Me queda bien!', 'Mi sta bene!', 'Ça me va bien !'), X('Gostei desse visual.', 'I like this look.', 'Me gusta este look.', 'Mi piace questo look.', 'J’aime ce look.'), X('Agora sim, pronto para a próxima entrevista.|Agora sim, pronta para a próxima entrevista.', 'Now I’m ready for the next interview.|Now I’m ready for the next interview.', 'Ahora sí, listo para la próxima entrevista.|Ahora sí, lista para la próxima entrevista.', 'Ora sì, pronto per la prossima intervista.|Ora sì, pronta per la prossima intervista.', 'Là, je suis prêt pour la prochaine interview.|Là, je suis prête pour la prochaine interview.')];

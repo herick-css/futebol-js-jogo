@@ -21,6 +21,8 @@
      K() dá os pontos da estante e do recorte para as câmeras. 45 malhas e 2 luzes.
    O cidade.js chama: criar(api) · tick(dt) · alvos(v) · alvosDentro(v) · tem(nome) · construir(nome, apiInt) · entrou(nome, R) ·
      saiu(nome) · limpar(). O vizinho.js chama: cenaMorador(id, on) · K().
+   - (8.4.22) as casas do irmaos.js entram pela tabela DEF (canto e vestir próprios, mais de um morador). Quem mora desvia dos outros corpos do cômodo,
+     do jogador e dos móveis; os objetos de mão saem da memória na saída.
    ===================================================================== */
 (function () {
   'use strict';
@@ -1184,7 +1186,7 @@
     function vestir(m, fala_) { const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra[m.D.fala] = { A: m.A, nome: T(m.D.nomeK), voz: m.D.voz }; void fala_; }
     function criarAtor(m, at, direto) {
       const D = m.D, P = m.C.def.SP[at], dorme = direto && P && P.dorme === true, R = dorme ? D.pijama : D.roupa();
-      const A = api.criarNPCFixo(D.ap(), D.fem, R[0], R[1], D.extra); A.tipo = 'casaNPC'; A.vel = 1.15; A.y = 0; A.casaRes = m; m.A = A;
+      const A = api.criarNPCFixo(D.ap(), D.fem, R[0], R[1], R[2] || D.extra); A.tipo = 'casaNPC'; A.vel = 1.15; A.y = 0; A.casaRes = m; m.A = A; if (D.vestir) try { D.vestir(A, dorme); } catch (e) { console.warn('[Casas] roupa:', e); }   // (8.4.22)
       return A;
     }
     function largarProps(m) {
@@ -1246,7 +1248,7 @@
         case 'avo:plantas': { const o = propDe(C, 'regador'); noCorpo(A, o, 0.47, 1.15, 0.27, 0); A.pC = o; A.poseFn = poseRega; break; }   // preso no corpo, na altura da mão (o bico sempre para a frente)
         case 'avo:mesaAvo': case 'julia:mesaJulia': if (hora() < 10 || hora() > 18) { pr('xicara', 'D'); A.poseFn = poseCafeSent; } else { const [ax, az] = fr(0.36); naMesa('prato', ax, az, 0.745); pr('colher', 'D'); A.poseFn = poseComeSent; } break;
         case 'julia:livro': { const o = propDe(C, 'livro', '#7a4fb0'); noCorpo(A, o, 0.56, 1.0, 0, 0.35); A.pC = o; A.poseFn = poseLivroSent; break; }
-        default: break;
+        default: if (m.D.canto) m.D.canto(at, { A, C, P, m, pr, naMesa, fr, noCorpo, naPonta, propDe: (k, arg) => propDe(C, k, arg), ds, hora }); break;   // (8.4.22) as casas do irmaos.js trazem os próprios cantos
       }
       void direto;
     }
@@ -1266,7 +1268,7 @@
     function irPara(m, alvo) {                                             // alvo: nome do canto | 'sai'
       const C = m.C, A = m.A, P = alvo === 'sai' ? null : C.def.SP[alvo];
       const fim = P ? (P.cama ? P.ap : P.ap || { x: P.x, z: P.z }) : { x: C.R.saida.x, z: C.R.saida.z + 0.25 };
-      const J = S().jog, ev = [{ x: J.x, z: J.z, r: 0.62 }]; for (const o of C.mor) if (o !== m && o.A) ev.push({ x: o.A.x, z: o.A.z, r: 0.5 });   // desvia do jogador e de quem mais mora na casa
+      const J = S().jog, ev = [{ x: J.x, z: J.z, r: 0.62 }]; for (const o of C.mor) if (o !== m && o.A) ev.push({ x: o.A.x, z: o.A.z, r: 0.5 }); for (const o of S().npcs) if (o !== A && !o.casaRes && !o.oculto && o.m && Math.hypot(o.x - fim.x, o.z - fim.z) > 0.6) ev.push({ x: o.x, z: o.z, r: 0.5 });   /* (8.4.22) os clientes da loja também */   // desvia do jogador e de quem mais mora na casa
       m.rota = caminho(C.G, { x: A.x, z: A.z }, fim, ev) || caminho(C.G, { x: A.x, z: A.z }, fim, null) || [{ x: fim.x, z: fim.z }];
       m.alvo = alvo; m.est = 'indo'; m.espera = 0;
     }
@@ -1276,6 +1278,7 @@
       const v = Math.min(d, A.vel * dt), J = S().jog, nx = A.x + dx / d * v, nz = A.z + dz / d * v;
       let bate = false, dj = Math.hypot(J.x - nx, J.z - nz); if (dj < 0.62 && dj < Math.hypot(J.x - A.x, J.z - A.z)) bate = true;
       for (const o of m.C.mor) { if (o === m || !o.A || bate) continue; const dn = Math.hypot(o.A.x - nx, o.A.z - nz); if (dn < 0.6 && dn < Math.hypot(o.A.x - A.x, o.A.z - A.z) && (o.est !== 'indo' || m.D.id > o.D.id)) bate = true; }   // (entre dois andando, um só cede)
+      if (!bate) for (const o of S().npcs) { if (o === A || o.casaRes || o.oculto || !o.m) continue; const dn = Math.hypot(o.x - nx, o.z - nz); if (dn < 0.56 && dn < Math.hypot(o.x - A.x, o.z - A.z)) { bate = true; break; } }   // (8.4.22) física: nem quem não mora ali
       if (bate) {                                                       // alguém no caminho: para, espera e procura outro caminho (nunca atravessa)
         A.andando = false; A.yawAlvo = yawPara(dx, dz); m.espera += dt;
         if (m.espera > 1.0) { m.espera = 0; const alvo = m.alvo; irPara(m, alvo); }
@@ -1327,7 +1330,7 @@
       C.t = (C.t || 0) + dt; const K = C.K, t = C.t;
       let tv = false, sinuca = false, zz = null, bal = false;
       for (const m of C.mor) { if (!m.A || m.est !== 'no') continue; const at = m.at, P = C.def.SP[at];
-        if (at === 'tv' || at === 'cochilo' || at === 'novela' || ((m.D.id === 'joao' || m.D.id === 'carla') && at === 'sofa')) { tv = true; if (m.D.id === 'valdemar') sinuca = true; }
+        if ((P && P.tv) || at === 'tv' || at === 'cochilo' || at === 'novela' || ((m.D.id === 'joao' || m.D.id === 'carla') && at === 'sofa')) { tv = true; if (m.D.id === 'valdemar') sinuca = true; }
         if (P && (P.dorme === true || P.dorme === 'cochilo')) zz = { m, P };
         if (P && P.balanco) bal = true; }
       if (K.tela) { if (tv) { if ((C.tTv = (C.tTv || 0) - dt) <= 0) { C.tTv = 0.35 + Math.random() * 0.5; const L = sinuca ? COR_TV_SINUCA : COR_TV; K.tela.material.color.setHex(L[Math.floor(Math.random() * L.length)]); } } else K.tela.material.color.setHex(0x14161a); }
@@ -1364,6 +1367,7 @@
       const C = M.casa; if (!C || (nome && nome !== C.nome)) return; M.casa = null;
       const s = S();
       for (const m of C.mor) { if (m.cobAtual) { m.cobAtual.visible = false; m.cobAtual = null; } if (!m.A) continue; largarProps(m); if (s && s.falantesExtra && s.falantesExtra[m.D.fala] && s.falantesExtra[m.D.fala].A === m.A) delete s.falantesExtra[m.D.fala]; try { api.descartarPessoa(m.A); } catch (e) { /* nada */ } m.A = null; }
+      for (const k in C.pool) { try { const o = C.pool[k]; if (o.parent) o.parent.remove(o); o.traverse((q) => { if (q.geometry) q.geometry.dispose(); }); } catch (e) { /* nada */ } } C.pool = {};   // (8.4.22) os objetos de mão da visita saem da memória na hora (antes ficava um a cada entrada, até sair da cidade)
     }
     function limpar() { saiu(); }
     function tick(dt) {
@@ -1425,6 +1429,7 @@
       if (D.porta) return D.porta();                                       // (7.6.23) o interfone do Seu Alcimar
       const dono = D.mor[0];
       if (!D.pode()) { recado(tt(D.longe || TX.longe[dono.id])); return; }
+      if (D.mor.length > 1 && D.todos) { if (!D.mor.some((q) => q.agora(hora()))) { recado(T(D.vazia)); return; } await api.entrarEm({ nome, x: C.sx, z: C.sz, sai: Math.atan2(-(C.sz - C.z), 0) }); return; }   // (8.4.22) a casa dos irmãos: basta um dos dois estar
       const h = hora(); if (!(M.forca && M.forca[dono.id] ? M.forca[dono.id] : dono.agora(h))) { const o = dono.onde(h); recado(comNome(o && TX.onde[o] ? TX.onde[o] : TX.fora, dono.id)); return; }
       await api.entrarEm({ nome, x: C.sx, z: C.sz, sai: Math.atan2(-(C.sz - C.z), 0) });
     }
@@ -1462,8 +1467,11 @@
       return out;
     }
     // (8.0.0) o KIT de obra (sala, móveis, atlas) emprestado para o metropole.js (a cidade grande) montar os lugares dele do mesmo jeito
-    const kit = { obra, divisoria, luz, prisma, cama, cobertor, criado, abajur, guardaRoupa, sofa, poltrona, cadeira, mesa, mesaRedonda, cozinha, geladeira, planta, quadro, tapete, televisao, janela, fecharAtlas, texto, pxl, rostoFoto, bola, mistura, escuro, clareia, fileiraLivros, pilha, bxL, bloqL, poseDeitado };
-    return { kit, tick, alvos, alvosDentro, tem, construir, entrou, saiu, limpar, entrar, DEF, cenaMorador, K: () => (M.casa ? M.casa.K : null), _M: M, _checar, _ds: () => ds() };
+    const kit = { obra, divisoria, luz, prisma, cama, cobertor, criado, abajur, luminaria, guardaRoupa, sofa, poltrona, cadeira, mesa, mesaRedonda, cozinha, geladeira, planta, quadro, tapete, televisao, janela, fecharAtlas, texto, pxl, rostoFoto, bola, mistura, escuro, clareia, fileiraLivros, pilha, bxL, bloqL, poseDeitado };
+    Object.assign(kit, { yawPara, braco, cab, t_, onda, PROPS, grupoDe, noCorpo, naPonta, poses: { poseAbraca, poseAponta, poseArranja, poseArruma, poseBolo, poseBuque, poseCaderno, poseCafeEmPe, poseCafeSent, poseCelularSent, poseCoa, poseCochilo, poseComeSent, poseControle, poseCroche, poseDeitado, poseEscova, poseEscreveMesa, poseEstuda, poseFoto, poseJanela, poseLivroSent, poseMassa, poseMexe, poseMicrofone, poseNovela, posePes, poseRadinho, poseRadio, poseRega, poseRemedio, poseTelefone } });
+    // (8.4.22) uma casa trazida por outro arquivo (irmaos.js): def = o mesmo formato do DEF; tx = { art, falar, entrar, longe }; oi = { canto: [falas] }
+    function registrar(nome, def, tx) { DEF[nome] = def; if (tx.entrar) TX.entrar[nome] = tx.entrar; for (const id in tx.quem || {}) { const q = tx.quem[id]; TX.art[id] = q.art; TX.falar[id] = q.falar; if (q.longe) TX.longe[id] = q.longe; OI_ID[id] = q.oi || {}; } Object.assign(TX.onde, tx.onde || {}); }
+    return { registrar, kit, tick, alvos, alvosDentro, tem, construir, entrou, saiu, limpar, entrar, DEF, cenaMorador, K: () => (M.casa ? M.casa.K : null), _M: M, _checar, _ds: () => ds() };
   }
 
   window.FutebolJS.registrarFase({ id: 'casas', nome: 'Casas', nucleoMinimo: '7.6.21', iniciar: async () => {}, criar });

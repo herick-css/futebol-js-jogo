@@ -101,6 +101,7 @@
    - (8.1.15, pedido do Herick) M.cri (crimesMetro.js, com os textos no crimesFalas.js): as propostas erradas, a investigação, o julgamento e a prisão. Roda nos eventos do
      mapa logo depois do M.pen; os cenários dele são o lugar 'mtCrime'. Com a carteira suspensa, meuVeic() devolve null (o veículo fica na garagem).
    - (8.1.11) M.pen (pensaoMetro.js): a gravidez, a pensão mensal e a prisão. Roda antes do relacoes.js nos eventos do mapa; os cenários dele são o lugar 'mtCela'.
+   - (8.4.22) a Violeta, o Índigo e o Breno na cidade grande, com as roupas deles (criarPar usa o PER de cada módulo).
    ===================================================================== */
 (function () {
   'use strict';
@@ -314,6 +315,7 @@
     iPresente: X('Um presente para {0}', 'A gift for {0}', 'Un regalo para {0}', 'Un regalo per {0}', 'Un cadeau pour {0}'),
     nPar: X('{0} (para {1})', '{0} (for {1})', '{0} (para {1})', '{0} (per {1})', '{0} (pour {1})'),
     npLucia: X('Cafeteria com confeitaria', 'Café with pastry shop', 'Cafetería con pastelería', 'Caffetteria con pasticceria', 'Café-pâtisserie'), npCarla: X('Pizzaria', 'Pizzeria', 'Pizzería', 'Pizzeria', 'Pizzeria'), npCadu: X('Mercado', 'Market', 'Mercado', 'Market', 'Marché'),   /* (8.0.11) o Cadu ganha um mercado */
+    npVioleta: X('Estúdio de tatuagem', 'Tattoo studio', 'Estudio de tatuajes', 'Studio di tatuaggi', 'Studio de tatouage'), npIndigo: X('Loja de alta moda', 'Luxury fashion house', 'Casa de alta costura', 'Boutique di alta moda', 'Maison de haute couture'), npBreno: X('Escola de finanças', 'Finance school', 'Escuela de finanzas', 'Scuola di finanza', 'École de finances'),   // (8.4.22) o estúdio da Violeta, a casa de alta moda do Índigo e a escola do Breno
     npJoao: X('Bar esportivo com estúdio de rádio', 'Sports bar with a radio studio', 'Bar deportivo con estudio de radio', 'Bar sportivo con studio radio', 'Bar sportif avec studio radio'), npRosa: X('Clínica de cuidados', 'Care clinic', 'Clínica de cuidados', 'Clinica di cura', 'Clinique de soins'), npJulia: X('Escolinha de futebol', 'Football school', 'Escuelita de fútbol', 'Scuola calcio', 'École de football'),
     loteOk: X('Negócio montado: {0}. A renda cai na sua conta toda semana.', 'Business set up: {0}. The income lands in your account every week.', 'Negocio montado: {0}. La renta cae en tu cuenta cada semana.', 'Attività avviata: {0}. La rendita arriva sul conto ogni settimana.', 'Commerce ouvert : {0}. Le revenu arrive sur ton compte chaque semaine.'),
     renda: X('Renda dos imóveis desta semana: {0} fakes.', 'This week’s property income: {0} fakes.', 'Renta de los inmuebles de esta semana: {0} fakes.', 'Rendita degli immobili di questa settimana: {0} fakes.', 'Revenus immobiliers de la semaine : {0} fakes.'),
@@ -403,11 +405,11 @@
   // (8.0.12) as quatro casas ficaram maiores (pedido do Herick: espaço para quem mora junto andar e ter a rotina dele): +1,5 m na largura e +1 m na fundura
   const CASAS = [{ k: 'c0', preco: 0, W: 10.5, D: 7.6 }, { k: 'c1', preco: 25000, W: 13, D: 8 }, { k: 'c2', preco: 60000, W: 15.5, D: 9 }, { k: 'c3', preco: 150000, W: 18.5, D: 10.4 }];
   const LOTES = [25000, 45000, 70000, 105000, 150000], RENDA_SEM = 0.022;   // (8.1.1, pedido do Herick) mais caros: o mais caro custa 150 mil (eram de 8 a 36 mil)      // o preço de cada ponto e quanto do preço ele rende por semana
-  const NEGOCIOS = [['n1', 1.0], ['n2', 1.05], ['n3', 0.95], ['n4', 0.85], ['n5', 1.0]], NEG_PAR = { lucia: 'npLucia', carla: 'npCarla', cadu: 'npCadu', joao: 'npJoao', rosa: 'npRosa', julia: 'npJulia' }, K_PAR = 1.2;
+  const NEGOCIOS = [['n1', 1.0], ['n2', 1.05], ['n3', 0.95], ['n4', 0.85], ['n5', 1.0]], NEG_PAR = { lucia: 'npLucia', carla: 'npCarla', cadu: 'npCadu', joao: 'npJoao', rosa: 'npRosa', julia: 'npJulia', violeta: 'npVioleta', indigo: 'npIndigo', breno: 'npBreno' }, K_PAR = 1.2;
   const PRATOS_REST = [['pPeixe', 85, 1], ['pSalada', 60, 1], ['pMassa', 55, 0], ['pBurger', 45, 0]], PRATOS_CT = [['pFrango', 0, 1], ['pSalada', 0, 1], ['pVitamina', 0, 1], ['pPeixe', 0, 1]];   // (8.0.2) o refeitório do CT é por conta do clube (o porte decide quantos pratos)
   const GRIFE = [['g1', 900], ['g2', 1400], ['g3', 4500], ['g4', 8000]], SALAO = [['s1', 150, 2], ['s2', 600, 6]];
   const PRECO_ACAD = 80, GANHO = 0.1, TREINOS_DIA = 3, H_FECHA = 22.5;
-  const PARES = [['lucia', 'Lúcia', 'namorandoLucia'], ['julia', 'Júlia', 'namorandoJulia'], ['carla', 'Carla', 'namorandoCarla'], ['rosa', 'Rosa', 'namorandoRosa'], ['joao', 'João', 'namorandoJoao'], ['cadu', 'Cadu', 'namorandoCadu']];
+  const PARES = [['lucia', 'Lúcia', 'namorandoLucia'], ['julia', 'Júlia', 'namorandoJulia'], ['carla', 'Carla', 'namorandoCarla'], ['rosa', 'Rosa', 'namorandoRosa'], ['joao', 'João', 'namorandoJoao'], ['cadu', 'Cadu', 'namorandoCadu'], ['violeta', 'Violeta', 'namorandoVioleta'], ['indigo', 'Índigo', 'namorandoIndigo'], ['breno', 'Breno', 'namorandoBreno']];
   // as bandeiras (pixel art simples, 24 × 16)
   const FAIXAS = { FR: ['v', '#2a4fa8', '#f4f4f0', '#c8202e'], IT: ['v', '#1f8a4d', '#f4f4f0', '#c8202e'], DE: ['h', '#1c1c1f', '#c8202e', '#f2c230'], CO: ['h', '#f2c230', '#f2c230', '#2a4fa8', '#c8202e'], BO: ['h', '#c8202e', '#f2c230', '#1f8a4d'], ES: ['h', '#c8202e', '#f2c230', '#f2c230', '#c8202e'], AR: ['h', '#7ab8e8', '#f4f4f0', '#7ab8e8'] };
   function bandeira(g, p, w, h) {
@@ -436,7 +438,7 @@
     const veicDe = (id) => VEICULOS.find((v) => v.id === id) || null;
     const veicMeu = () => { const m = mt(); return m.usa && m.veic[m.usa] ? veicDe(m.usa) : null; }, meuVeic = () => (M.cri && M.cri.suspenso() ? null : veicMeu());   // (8.1.15) com a carteira suspensa (crimesMetro.js) o veículo fica na garagem
     const minViagem = () => { const v = meuVeic(); return v ? v.min : MIN_SEM; };
-    const parAtual = () => { for (const [id, nome, f] of PARES) { try { if (api[f] && api[f]()) return { id, nome }; } catch (e) { /* módulo que não veio */ } } return null; };
+    const parAtual = () => { for (const [id, nome, f] of PARES) { try { if (api[f] && api[f]()) return { id, nome: T(nome) }; } catch (e) { /* módulo que não veio */ } } return null; };
     const parCasa = () => { const m = mt(), p = parAtual(); return p && m.parceiro === p.id ? p : null; };   // quem mora junto (e continua namorando)
     const parEmCasa = () => M.visita || parCasa();                         // (8.1.10) quem está em casa com ele: quem mora junto ou a visita (barMetro.js: comecarVisita)
     const parJunto = () => { if (M.moca) return M.moca; const p = parCasa(); return p && M.junto === p.id ? p : null; };   // (8.0.7) quem mora junto E foi junto nesta saída (M.junto, escolhido no cartão da viagem)
@@ -1503,7 +1505,7 @@
     function apParBase(id) {
       const s = S();
       try { if (id === 'lucia') return api.apLucia(); if (id === 'julia') return api.apJulia(); if (id === 'joao') return api.apJoao(); const md = s[id + 'Mod']; if (md && md.ap) return md.ap(); } catch (e) { /* cai no genérico */ }
-      return api.apFixa(semDe('par' + id), id === 'cadu' || id === 'joao' ? 'M' : 'F');
+      return api.apFixa(semDe('par' + id), NPC_HOMEM[id] ? 'M' : 'F');
     }
     // (8.0.12) o corte de cabelo de quem mora junto (salaoMetro.js): metro.cortesPar[id] = { estilo, estiloNome, lista, orig } · provando: M.provaCorte
     function apPar(id) {
@@ -1516,8 +1518,10 @@
     // (8.0.9) quem ganhou roupa de presente (roupasMetro.js: metro.presentes[id] = { id, cores }) usa a roupa; prova = a que está provando na loja
     function criarPar(p, prova) {
       if (p && p.criar) return p.criar(prova);                                // (8.1.8) quem saiu com ele do bar (barMetro.js): M.moca
-      const fe = p.id !== 'cadu' && p.id !== 'joao', pr = prova || ((mt().presentes || {})[p.id]) || null, ex = pr && (pr.nu || pr.intima) ? { nu: !!pr.nu, intima: !!pr.intima, cor: pr.cor } : pr && pr.id >= 0 ? { roupaId: pr.id, coresId: pr.cores } : null;   // (8.0.53) prova.nu / prova.intima: o banho e a piscina do casaVida.js
-      const A = api.criarNPCFixo(apPar(p.id), fe, 1, fe ? ['#e86a9a', '#3a3a5a', '#f2f2ee', '#f4f4ec'] : ['#3a7a5a', '#2a3a4a', '#f2f2ee', '#3a3a40'], ex);
+      const fe = !NPC_HOMEM[p.id], pr = prova || ((mt().presentes || {})[p.id]) || null, ex = pr && (pr.nu || pr.intima) ? { nu: !!pr.nu, intima: !!pr.intima, cor: pr.cor } : pr && pr.id >= 0 ? { roupaId: pr.id, coresId: pr.cores } : null;   // (8.0.53) prova.nu / prova.intima: o banho e a piscina do casaVida.js
+      const md = S()[p.id + 'Mod'], PE = md && md.PER && md.PER.roupas ? md.PER : null, Rp = PE && !ex ? PE.roupas[fe || dd().hora < 18 ? 'casual' : 'noite'] || PE.roupas.casual : null;   // (8.4.22) a Violeta, o Índigo e o Breno trazem as próprias roupas (npcMotor.js): o preto, o colete, a camisa
+      const A = Rp ? api.criarNPCFixo(apPar(p.id), fe, Rp[0], Rp[1], Rp[2] || null) : api.criarNPCFixo(apPar(p.id), fe, 1, fe ? ['#e86a9a', '#3a3a5a', '#f2f2ee', '#f4f4ec'] : ['#3a7a5a', '#2a3a4a', '#f2f2ee', '#3a3a40'], ex);
+      if (PE && PE.vestir && !((mt().cortesPar || {})[p.id]) && !(M.provaCorte && M.provaCorte.id === p.id)) { try { PE.vestir(A, Rp ? 'casual' : 'casa', md.H); } catch (e) { console.warn('[Metrópole] roupa do par:', e); } }   // (com o cabelo cortado no salão a mecha não entra)
       if (M.fam && M.fam.barriga) { try { M.fam.barriga(A, p.id); } catch (e) { /* sem a barriga */ } }   // (8.0.58) grávida: a barriga cresce com os meses (familia.js)
       return A;
     }
@@ -2361,7 +2365,7 @@
       }
       if (gatoXZ) B.R.mtGatoXZ = gatoXZ;   // (8.0.57) o canto do bicho adotado (eventosRua.js: cantoBicho) fica perto do lugar reservado para gato
       if (parCasa() && parCasa().id === 'lucia' && gatoXZ) { const [gx, gz] = gatoXZ, pl = (gatoXZ[2] || 1) * 0.5; k.prisma(B, gx, gz, 0.3, 0, 0.06, '#e86a9a', 10); k.prisma(B, gx, gz, 0.23, 0.005, 0.075, '#f4c8d8', 10); bx(0.2, 0.05, 0.2, '#3fb7b0', gx + pl, 0, gz + 0.1); bx(0.14, 0.02, 0.14, '#8a5a2b', gx + pl, 0.05, gz + 0.1); /* o potinho fica do lado livre: o terceiro número do lugar do gato */ B.R.mtGato = { x: gx, z: gz, guardar: B.guardar, pote: { x: gx + pl, z: gz + 0.1 }, lado: gatoXZ[2] || 1 }; }   // (8.0.24) o carinho virou alvo que anda com ele (casaPar.js: o Grão tem vida própria)
-      const par = parEmCasa(); if (par && parXZ) B.npc({ id: 'mtPar', par, x: parXZ[0], z: parXZ[1], yaw: SUL, nome: par.nome, voz: (par.vis ? !par.fem : par.id === 'cadu' || par.id === 'joao') ? 3 : 0, txt: () => t(TX.parFalar, par.nome), fn: M.casaPar ? null : falarPar });
+      const par = parEmCasa(); if (par && parXZ) B.npc({ id: 'mtPar', par, x: parXZ[0], z: parXZ[1], yaw: SUL, nome: par.nome, voz: (par.vis ? !par.fem : NPC_HOMEM[par.id]) ? 3 : 0, txt: () => t(TX.parFalar, par.nome), fn: M.casaPar ? null : falarPar });
       B.R.mtCasaPar = { coz: parXZ, cama: camaXZ, nv, colcha: cc.col, cobX: camaCob ? camaCob.x : null, cobW: camaCob ? camaCob.w : null };
       if (M.fam && CV) { try { M.fam.montarCasa(B, CV); } catch (e) { console.warn('[Metrópole] berço:', e); } }   // (8.0.58) o berço de balanço perto da cama (familia.js)
       if (M.casaV && CV) { try { M.casaV.montar(B, CV); } catch (e) { console.warn('[Metrópole] casa com vida:', e); } }   // (8.0.50) os troféus, o guarda-roupa, a TV, a festa, a banheira e a piscina   // (8.0.12) os cantos da rotina de quem mora junto (casaPar.js): a cozinha (o lugar de sempre) e a cama
@@ -2644,7 +2648,7 @@
       if (r2 === 1) { const c = await card({ tit: T(TX.vCor), cores: true, ops: CORES_V.map((cor) => ({ cor })) }); if (c < 0) return; if (!pagar(PINTAR(v))) return semGrana(); m.veic[v.id] = CORES_V[c]; gravar(); await avisoCard(T(TX.vPintou)); }
     }
     const rendaLote = (im) => Math.round((LOTES[im.lote] || 22000) * RENDA_SEM * (im.par ? K_PAR : (NEGOCIOS.find((n) => n[0] === im.neg) || [0, 1])[1]) / 5) * 5;
-    const nomeNeg = (im) => (im.par ? t(TX.nPar, T(TX[im.neg]), (PARES.find((p) => p[0] === im.par) || [0, ''])[1]) : T(TX[im.neg]));
+    const nomeNeg = (im) => (im.par ? t(TX.nPar, T(TX[im.neg]), T((PARES.find((p) => p[0] === im.par) || [0, ''])[1])) : T(TX[im.neg]));
     async function menuImob() {
       const m = mt(), d = dd(); m.casasTem = m.casasTem || [0];
       // (8.0.11) os imóveis de renda (imoveisMetro.js): gerenciar o que já tem e o presente para quem namora
@@ -2691,7 +2695,7 @@
       const s = S(), J = s.jog, R = s.dentro; if (!R || !par) return;
       await api.preto(true, 400);
       const P = criarPar(par); M.temp.push(P); const e = R.entrada; emPe(J, e.x - 0.7, e.z - 0.6, LESTE); emPe(P, e.x + 0.7, e.z - 0.6, OESTE);
-      s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.mtPar = { A: P, nome: par.nome, voz: par.id === 'cadu' || par.id === 'joao' ? 3 : 0 };
+      s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.mtPar = { A: P, nome: par.nome, voz: NPC_HOMEM[par.id] ? 3 : 0 };
       api.camCena({ px: e.x, py: 1.6, pz: e.z + 2.6, tx: e.x, ty: 1.15, tz: e.z - 0.6 });
       await api.preto(false, 400);
       await api.fala('jog', t(TX.par1)); P.poseFn = poseTorce; await api.fala('mtPar', t(TX.par2)); P.poseFn = null; await api.andar(P, [[e.x - 0.05, e.z - 0.6]], 1.6).catch(() => {}); P.poseFn = (A, m2) => { braco(m2.bracoE, 1.2, -0.5, 0.2); braco(m2.bracoD, 1.2, 0.5, 0.2); }; await api.fala('mtPar', t(TX.par3));
@@ -2724,7 +2728,7 @@
     }
     async function convidarPar() {
       const m = mt(), p = parAtual(); if (p && m.parceiro === p.id) return; if (!p) m.parceiro = null;
-      let q = p; if (!q) { let melhor = 59; for (const [id, nome] of PARES) { let v = -999; try { v = api.Amizade.valor(id); } catch (e) { /* não conhece */ } if (v > melhor) { melhor = v; q = { id, nome, amigo: true }; } } }   // sem namoro: a pessoa mais próxima (60 corações ou mais)
+      let q = p; if (!q) { let melhor = 59; for (const [id, nome] of PARES) { let v = -999; try { v = api.Amizade.valor(id); } catch (e) { /* não conhece */ } if (v > melhor) { melhor = v; q = { id, nome: T(nome), amigo: true }; } } }   // sem namoro: a pessoa mais próxima (60 corações ou mais)
       if (!q) return;
       const r = await card({ tit: q.nome, txt: t(TX.convQ, q.nome), ops: [{ t: T(TX.convSim), pri: true }, { t: fx(T(TX.convNao)) }] }); m.convidou = dd().dia;
       if (r !== 0) return;

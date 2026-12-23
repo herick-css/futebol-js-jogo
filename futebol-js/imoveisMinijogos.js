@@ -6,7 +6,7 @@
      panfletagem e o treinamento). O imoveisAcao.js passa o kit de desenho dele (o boneco, o cenário, o painel, o laço, o fim);
      sem este arquivo, ele volta para os 4 minijogos simples de antes.
    - Pedido do Herick: "aumentar a quantidade e tempo, além de melhorar os minigames e pixel art", "de acordo com o que está
-     acontecendo e em qual lugar", "margem para erro e perder eles também". Agora são 14 minijogos:
+     acontecendo e em qual lugar", "margem para erro e perder eles também". Agora são 15 minijogos:
        PROBLEMAS (qualquer ponto): cano (apertar as juntas no verde enquanto a água sobe; depois o teste de pressão segurando),
          quadro de luz (ligar cada fio no borne da mesma cor no escuro; depois religar os disjuntores no verde), faxina da chuva
          (goteiras, baldes que enchem, lama dos clientes; poça grande derruba cliente) e panfletagem (andar até quem tem "?";
@@ -17,6 +17,8 @@
          academia (segurar a barra de quem vai falhar, levar água, baixar a esteira), estacionamento (vaga certa para carro e
          van, liberar a saída), triagem da clínica (chamar sempre o caso mais urgente) e treino da escolinha (passe para quem
          pede, com a linha livre). E o balcão de sempre (o pedido no balão, com paciência), que se alterna com o do lugar.
+       (8.4.22) TRAÇO FIRME, no estúdio da Violeta: segurar para tatuar o decalque, soltar quando o cliente avisa que vai se mexer e antes de a
+         tinta acabar. A casa de alta moda do Índigo usa o provador e a escola de finanças do Breno, o caixa (o troco certo).
      A SITUAÇÃO MUDA O JOGO: festa (muito mais gente), influenciadora e famoso (pedidos com estrela valem o dobro), reclamação
      (paciência curta), treinamento (começo mais calmo). O movimento do bairro (mov 1 a 5) e o tamanho da equipe dão a
      dificuldade (dif 0 a 1), que o imoveisMetro.js passa.
@@ -69,6 +71,7 @@
     mgForno: X('Forno a lenha', 'Wood-fired oven', 'Horno de leña', 'Forno a legna', 'Four à bois'), mgCafe: X('Balcão do café', 'Coffee bar', 'Barra del café', 'Banco del caffè', 'Comptoir du café'),
     mgChope: X('Chope no ponto', 'Perfect draft', 'Caña en su punto', 'Birra alla spina perfetta', 'Pression parfaite'), mgCaixa: X('Fila do caixa', 'Checkout line', 'Fila de la caja', 'Fila alla cassa', 'File à la caisse'),
     mgProvador: X('Provador', 'Fitting room', 'Probador', 'Camerino', 'Cabine d’essayage'), mgAcademia: X('Academia lotada', 'Packed gym', 'Gimnasio lleno', 'Palestra piena', 'Salle de sport bondée'),
+    mgTraco: X('Traço firme', 'Steady line', 'Trazo firme', 'Tratto fermo', 'Trait sûr'),
     mgManobra: X('Manobrista', 'Parking attendant', 'Aparcacoches', 'Parcheggiatore', 'Voiturier'), mgTriagem: X('Triagem', 'Triage', 'Triaje', 'Triage', 'Tri des patients'),
     mgTreino: X('Treino de passe', 'Passing drill', 'Práctica de pases', 'Esercizio di passaggi', 'Exercice de passes'),
     // as instruções (embaixo do título)
@@ -81,6 +84,7 @@
     inForno: X('Toque numa boca para pôr a pizza e tire no verde. Perto do fogo assa mais rápido. Ponha LENHA para o fogo não apagar.', 'Tap a spot to put a pizza in and take it out on green. Closer to the fire bakes faster. Add WOOD so the fire doesn’t die.', 'Toca un lugar para meter la pizza y sácala en el verde. Cerca del fuego se hace más rápido. Echa LEÑA para que el fuego no se apague.', 'Tocca un posto per infornare la pizza e tirala fuori sul verde. Vicino al fuoco cuoce prima. Metti LEGNA perché il fuoco non si spenga.', 'Touche un emplacement pour enfourner la pizza et sors-la sur le vert. Près du feu, elle cuit plus vite. Ajoute du BOIS pour que le feu ne s’éteigne pas.'),
     inCafe: X('Segure para encher cada camada até a linha verde e solte (dá para completar uma vez). Ainda pinga um pouco depois de soltar. Passou da faixa: derramou.', 'Hold to fill each layer up to the green line, then let go (you can top up once). It still drips a bit after you release. Past the band: it spills.', 'Mantén pulsado para llenar cada capa hasta la línea verde y suelta (puedes completar una vez). Todavía cae un poco después de soltar. Pasarse de la franja: se derrama.', 'Tieni premuto per riempire ogni strato fino alla linea verde e lascia (puoi rabboccare una volta). Cola ancora un po’ dopo aver lasciato. Oltre la fascia: trabocca.', 'Maintiens pour remplir chaque couche jusqu’à la ligne verte, puis relâche (tu peux compléter une fois). Ça coule encore un peu après. Au-delà de la bande : ça déborde.'),
     inChope: X('Segure para tirar o chope até a linha e solte; depois vem o colarinho (dá para completar uma vez). Ainda cai um pouco depois de soltar. Passou da faixa: derramou.', 'Hold to pour the beer up to the line and let go; then comes the foam head (you can top up once). It still pours a bit after you release. Past the band: it spills.', 'Mantén pulsado para tirar la caña hasta la línea y suelta; después viene la espuma (puedes completar una vez). Todavía cae un poco después de soltar. Pasarse de la franja: se derrama.', 'Tieni premuto per spillare la birra fino alla linea e lascia; poi viene la schiuma (puoi rabboccare una volta). Scende ancora un po’ dopo aver lasciato. Oltre la fascia: trabocca.', 'Maintiens pour tirer la bière jusqu’à la ligne et relâche ; ensuite vient le faux col (tu peux compléter une fois). Ça coule encore un peu après. Au-delà de la bande : ça déborde.'),
+    inTraco: X('Segure para tatuar por cima do decalque. Solte quando o cliente avisar com "!": ele vai se mexer. Solte também para molhar a agulha antes de a tinta acabar.', 'Hold to tattoo over the stencil. Let go when the client warns you with "!": they’re about to move. Let go to dip the needle before the ink runs out, too.', 'Mantén pulsado para tatuar sobre la plantilla. Suelta cuando el cliente avise con "!": se va a mover. Suelta también para mojar la aguja antes de que se acabe la tinta.', 'Tieni premuto per tatuare sullo stencil. Lascia quando il cliente avvisa con "!": sta per muoversi. Lascia anche per intingere l’ago prima che finisca l’inchiostro.', 'Maintiens pour tatouer sur le calque. Relâche quand le client prévient avec « ! » : il va bouger. Relâche aussi pour tremper l’aiguille avant la fin de l’encre.'),
     inCaixa: X('Aperte PASSAR NO LEITOR quando o código do produto estiver no laser vermelho. No fim, escolha o troco certo (o que foi pago menos o total).', 'Press SCAN when the product’s barcode is on the red laser. At the end, pick the right change (amount paid minus the total).', 'Pulsa PASAR cuando el código del producto esté en el láser rojo. Al final, elige el cambio correcto (lo pagado menos el total).', 'Premi PASSA quando il codice del prodotto è sul laser rosso. Alla fine scegli il resto giusto (quanto pagato meno il totale).', 'Appuie sur SCANNER quand le code du produit est sur le laser rouge. À la fin, choisis la bonne monnaie (le payé moins le total).'),
     inProvador: X('Toque na peça da cor pedida e depois no tamanho. Quem traz uma peça na mão quer devolver: toque no cabide dela.', 'Tap the piece in the requested color, then the size. Someone holding a piece wants to return it: tap its hanger.', 'Toca la prenda del color pedido y luego la talla. Quien trae una prenda en la mano quiere devolverla: toca su percha.', 'Tocca il capo del colore richiesto e poi la taglia. Chi ha un capo in mano vuole restituirlo: tocca la sua gruccia.', 'Touche le vêtement de la couleur demandée, puis la taille. Quelqu’un qui tient un vêtement veut le rendre : touche son cintre.'),
     inAcademia: X('Corra até quem precisa: "!" é urgente (barra pesada, esteira rápida); água e toalha podem esperar um pouco.', 'Run to whoever needs you: "!" is urgent (heavy bar, fast treadmill); water and towel can wait a little.', 'Corre hasta quien te necesita: "!" es urgente (barra pesada, cinta rápida); el agua y la toalla pueden esperar un poco.', 'Corri da chi ha bisogno: "!" è urgente (bilanciere pesante, tapis roulant veloce); acqua e asciugamano possono aspettare un po’.', 'Cours vers qui a besoin de toi : « ! » est urgent (barre lourde, tapis trop rapide) ; l’eau et la serviette peuvent attendre un peu.'),
@@ -104,6 +108,7 @@
     bApertar: X('APERTAR', 'TIGHTEN', 'APRETAR', 'STRINGI', 'SERRER'), bSegurar: X('SEGURAR: PRESSÃO', 'HOLD: PRESSURE', 'MANTENER: PRESIÓN', 'TIENI: PRESSIONE', 'MAINTENIR : PRESSION'),
     bLigar: X('RELIGAR', 'SWITCH ON', 'SUBIR', 'RIATTIVA', 'RÉARMER'), bBalde: X('BALDE', 'BUCKET', 'BALDE', 'SECCHIO', 'SEAU'), bLenha: X('LENHA', 'WOOD', 'LEÑA', 'LEGNA', 'BOIS'),
     bServir: X('SEGURAR: ENCHER', 'HOLD: FILL', 'MANTENER: LLENAR', 'TIENI: RIEMPI', 'MAINTENIR : REMPLIR'), bTirar: X('SEGURAR: TIRAR', 'HOLD: POUR', 'MANTENER: TIRAR', 'TIENI: SPILLA', 'MAINTENIR : TIRER'),
+    bTatuar: X('SEGURAR: TATUAR', 'HOLD: TATTOO', 'MANTENER: TATUAR', 'TIENI: TATUA', 'MAINTENIR : TATOUER'),
     bPassar: X('PASSAR NO LEITOR', 'SCAN', 'PASAR', 'PASSA', 'SCANNER'),
     tamP: X('Tamanho P', 'Size S', 'Talla S', 'Taglia S', 'Taille S'), tamM: X('Tamanho M', 'Size M', 'Talla M', 'Taglia M', 'Taille M'), tamG: X('Tamanho G', 'Size L', 'Talla L', 'Taglia L', 'Taille L'),
     // por que contou erro (e o porquê de ter perdido)
@@ -121,6 +126,7 @@
     mPaciencia: X('Um cliente cansou de esperar e foi embora.', 'A customer got tired of waiting and left.', 'Un cliente se cansó de esperar y se fue.', 'Un cliente si è stancato di aspettare ed è andato via.', 'Un client en a eu assez d’attendre et est parti.'),
     mCru: X('Hambúrguer cru.', 'Raw burger.', 'Hamburguesa cruda.', 'Hamburger crudo.', 'Steak cru.'), mQueimou: X('Hambúrguer queimado.', 'Burnt burger.', 'Hamburguesa quemada.', 'Hamburger bruciato.', 'Steak brûlé.'),
     mCrua: X('Pizza crua.', 'Raw pizza.', 'Pizza cruda.', 'Pizza cruda.', 'Pizza pas cuite.'), mQueimouP: X('Pizza queimada.', 'Burnt pizza.', 'Pizza quemada.', 'Pizza bruciata.', 'Pizza brûlée.'),
+    mBorrou: X('O cliente se mexeu com a agulha na pele.', 'The client moved with the needle on the skin.', 'El cliente se movió con la aguja en la piel.', 'Il cliente si è mosso con l’ago sulla pelle.', 'Le client a bougé, l’aiguille sur la peau.'), mSeco: X('A agulha secou no meio do traço.', 'The needle ran dry mid-line.', 'La aguja se secó en medio del trazo.', 'L’ago si è asciugato a metà del tratto.', 'L’aiguille a séché en plein trait.'), mPressa: X('A agulha encostou fora de hora.', 'The needle touched down at the wrong time.', 'La aguja tocó a destiempo.', 'L’ago ha toccato fuori tempo.', 'L’aiguille a touché au mauvais moment.'),
     mDerramou: X('Derramou.', 'It spilled.', 'Se derramó.', 'È traboccato.', 'Ça a débordé.'),
     mFaltou: X('Ficou faltando: a camada não chegou na linha.', 'Came up short: the layer didn’t reach the line.', 'Quedó corto: la capa no llegó a la línea.', 'È rimasto scarso: lo strato non è arrivato alla linea.', 'Pas assez : la couche n’a pas atteint la ligne.'),
     mLeitor: X('O leitor não pegou nada.', 'The scanner didn’t read anything.', 'El lector no leyó nada.', 'Il lettore non ha letto niente.', 'Le lecteur n’a rien lu.'),
@@ -154,6 +160,9 @@
     vChope0: X('O chope desandou: copo derramado e mesa esperando.', 'The draft went wrong: spilled glasses and tables waiting.', 'La caña salió mal: vasos derramados y mesas esperando.', 'La birra è andata male: bicchieri rovesciati e tavoli in attesa.', 'La pression a mal tourné : verres renversés et tables qui attendent.'),
     vChope1: X('O chope saiu, mas com espera e uns copos refeitos.', 'The beer went out, but with waiting and a few glasses redone.', 'La caña salió, pero con espera y algunos vasos rehechos.', 'La birra è uscita, ma con attesa e qualche bicchiere rifatto.', 'La bière est sortie, mais avec de l’attente et quelques verres refaits.'),
     vChope2: X('Chope no ponto, com colarinho: o balcão não parou.', 'Perfect draft with a nice head: the bar never stopped.', 'Caña perfecta, con espuma: la barra no paró.', 'Birra perfetta, con la sua schiuma: il bancone non si è fermato.', 'Pression parfaite, avec son faux col : le comptoir n’a pas arrêté.'),
+    vTra0: X('Traço tremido e cliente pedindo para cobrir com um polvo.', 'Shaky lines and clients asking to cover it with an octopus.', 'Trazos temblados y clientes pidiendo taparlo con un pulpo.', 'Tratti tremolanti e clienti che chiedono di coprirli con un polpo.', 'Traits tremblés et clients qui veulent tout recouvrir d’un poulpe.'),
+    vTra1: X('As tatuagens saíram, mas com uns retoques marcados.', 'The tattoos got done, but some need a touch-up.', 'Los tatuajes salieron, pero con algunos retoques pendientes.', 'I tatuaggi sono venuti, ma con qualche ritocco da fare.', 'Les tatouages sont faits, mais il faudra quelques retouches.'),
+    vTra2: X('Traço limpo do começo ao fim: a agenda da semana encheu.', 'Clean lines from start to finish: the week is fully booked.', 'Trazo limpio de principio a fin: la agenda de la semana se llenó.', 'Tratto pulito dall’inizio alla fine: l’agenda della settimana è piena.', 'Trait net du début à la fin : l’agenda de la semaine est plein.'),
     vCaixa0: X('O caixa travou: produto sem registrar e troco errado.', 'Checkout jammed: unscanned products and wrong change.', 'La caja se trabó: productos sin registrar y cambio equivocado.', 'La cassa si è bloccata: prodotti non battuti e resti sbagliati.', 'La caisse a calé : produits non scannés et mauvaise monnaie.'),
     vCaixa1: X('A fila andou, mas com uns tropeços no caixa.', 'The line moved, with a few stumbles at the register.', 'La fila avanzó, pero con tropiezos en la caja.', 'La fila è andata avanti, ma con qualche intoppo alla cassa.', 'La file a avancé, avec quelques couacs à la caisse.'),
     vCaixa2: X('Caixa ligeiro e troco certo: a fila voou.', 'Quick checkout and the right change: the line flew by.', 'Caja rápida y cambio correcto: la fila voló.', 'Cassa veloce e resto giusto: la fila è volata.', 'Caisse rapide et bonne monnaie : la file a filé.'),
@@ -180,6 +189,7 @@
     rsBalcao: X('Atendidos: {0} · Foram embora: {1}', 'Served: {0} · Walked out: {1}', 'Atendidos: {0} · Se fueron: {1}', 'Serviti: {0} · Andati via: {1}', 'Servis : {0} · Partis : {1}'),
     rsChapa: X('Hambúrgueres: {0} · Queimados: {1} · Crus: {2}', 'Burgers: {0} · Burnt: {1} · Raw: {2}', 'Hamburguesas: {0} · Quemadas: {1} · Crudas: {2}', 'Hamburger: {0} · Bruciati: {1} · Crudi: {2}', 'Steaks : {0} · Brûlés : {1} · Crus : {2}'),
     rsForno: X('Pizzas: {0} · Queimadas: {1} · Cruas: {2}', 'Pizzas: {0} · Burnt: {1} · Raw: {2}', 'Pizzas: {0} · Quemadas: {1} · Crudas: {2}', 'Pizze: {0} · Bruciate: {1} · Crude: {2}', 'Pizzas : {0} · Brûlées : {1} · Pas cuites : {2}'),
+    rsTraco: X('Tatuagens prontas: {0} · Traços borrados: {1}', 'Tattoos done: {0} · Smudged lines: {1}', 'Tatuajes listos: {0} · Trazos corridos: {1}', 'Tatuaggi finiti: {0} · Tratti sbavati: {1}', 'Tatouages finis : {0} · Traits ratés : {1}'),
     rsEncher: X('Servidos: {0} · Derramados: {1}', 'Served: {0} · Spilled: {1}', 'Servidos: {0} · Derramados: {1}', 'Serviti: {0} · Traboccati: {1}', 'Servis : {0} · Renversés : {1}'),
     rsCaixa: X('Produtos: {0} · Passaram direto: {1} · Trocos certos: {2}', 'Products: {0} · Went by unscanned: {1} · Right change: {2}', 'Productos: {0} · Pasaron sin registrar: {1} · Cambios correctos: {2}', 'Prodotti: {0} · Passati senza battere: {1} · Resti giusti: {2}', 'Produits : {0} · Passés sans scan : {1} · Bonne monnaie : {2}'),
     rsProvador: X('Vendas: {0} · Devoluções: {1} · Foram embora: {2}', 'Sales: {0} · Returns: {1} · Walked out: {2}', 'Ventas: {0} · Devoluciones: {1} · Se fueron: {2}', 'Vendite: {0} · Resi: {1} · Andati via: {2}', 'Ventes : {0} · Retours : {1} · Partis : {2}'),
@@ -890,6 +900,75 @@
       };
     };
 
+    // ================================================================ (8.4.22) TRAÇO (o estúdio da Violeta): segurar para tatuar por cima do decalque
+    //   a agulha anda sozinha pela linha enquanto segura; o cliente avisa ("!", 0,55 s) e se mexe (0,8 s): agulha na pele nessa hora borra.
+    //   A tinta dura uns 3,4 s de traço seguido e volta quando solta. Aperto curtinho (menos de 0,18 s) três vezes seguidas conta erro: não é carimbo.
+    ENG.traco = (ctx) => {
+      const DES = [   // os decalques: cada um é uma lista de linhas (pontos de 0 a 60 na horizontal e 0 a 44 na vertical)
+        [[[30, 40], [10, 20], [8, 10], [15, 4], [24, 6], [30, 14], [36, 6], [45, 4], [52, 10], [50, 20], [30, 40]]],                                       // coração
+        [[[34, 2], [16, 24], [28, 24], [20, 42], [44, 18], [31, 18], [40, 2], [34, 2]]],                                                                   // raio
+        [[[40, 4], [24, 6], [14, 16], [14, 28], [24, 39], [40, 41], [30, 33], [26, 23], [30, 12], [40, 4]], [[46, 14], [48, 19], [53, 20], [48, 22], [46, 27], [44, 22], [40, 20], [44, 19], [46, 14]]],   // lua e estrela
+        [[[4, 10], [20, 14], [30, 22], [44, 6], [40, 22], [56, 18], [42, 30], [30, 34], [18, 42], [22, 30], [4, 10]]],                                     // andorinha
+        [[[30, 8], [30, 40]], [[20, 14], [40, 14]], [[10, 28], [14, 36], [30, 41], [46, 36], [50, 28]], [[30, 8], [26, 5], [30, 1], [34, 5], [30, 8]]],    // âncora
+        [[[8, 8], [14, 16], [22, 14], [30, 18], [38, 14], [46, 16], [52, 8], [54, 22], [46, 26], [40, 34], [34, 28], [30, 34], [26, 28], [20, 34], [14, 26], [6, 22], [8, 8]]],   // morcego
+      ];
+      const X0 = 78, Y0 = 34, VEL = 34 + ctx.dif * 8, TINTA = 3.4, PELE = ['#f2c8a0', '#d8a07a', '#a8704a', '#7a4a2a'];
+      let ult = -1, trechos = [], iT = 0, pos = 0, pontos = [], tatu = 0, borr = 0, segura = false, tinta = 1, mexe = 0, aviso = 0, prox = 3, tSeg = 0, curtos = 0, pele = pick(PELE), tBot = 0, tremeu = 0, novo = 0.6, borroes = [], feitosPt = 0, totPt = 1, partes = 0;
+      function linha(P) { const L = []; for (let i = 0; i < P.length - 1; i++) { const [ax, ay] = P[i], [bx, by] = P[i + 1], d = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(d)); for (let k = 0; k < n; k++) L.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]); } L.push(P[P.length - 1]); return L; }
+      function novoCliente() { let i; do i = ri(0, DES.length - 1); while (i === ult); ult = i; trechos = DES[i].map(linha); iT = 0; pos = 0; pontos = []; borroes = []; pele = pick(PELE); feitosPt = 0; partes = 0; totPt = trechos.reduce((s, l) => s + l.length, 0); novo = 0.7; prox = rnd(1.6, 2.8); aviso = 0; mexe = 0; }
+      novoCliente();
+      function erro(m) { borr++; segura = false; tremeu = 0.3; const q = agulha(); borroes.push([q[0], q[1]]); ctx.erro(X0 + q[0], Y0 + q[1] - 8, m); }
+      const agulha = () => { const L = trechos[iT] || trechos[trechos.length - 1]; return L[Math.min(L.length - 1, Math.floor(pos))]; };
+      function pousar(b) {
+        if (b) { if (segura) return; segura = true; tSeg = 0; if (mexe > 0 && !novo) { erro('mBorrou'); } }
+        else { if (segura && tSeg < 0.18) { if (++curtos >= 3) { curtos = 0; erro('mPressa'); } } else if (segura) curtos = 0; segura = false; }
+      }
+      return {
+        tit: 'mgTraco', ins: 'inTraco', kb: 'kSegura', tempo: 50, meta: 16 + Math.round(ctx.dif * 3),
+        botoes: [{ txt: 'bTatuar', pri: true, segurar: true, larg: 160, fn: (b) => pousar(b) }],
+        toque(p) { if (p.y > 12) pousar(true); }, solta() { if (segura) pousar(false); },
+        tecla(k, b) { if (k === ' ' || k === 'Enter') { pousar(b); return true; } return false; },
+        pad(nv, so) { if (nv(0)) pousar(true); if (so(0)) pousar(false); },
+        passo(dt) {
+          if (novo > 0) { novo = Math.max(0, novo - dt); return; }
+          tremeu -= dt;
+          if (mexe > 0) { mexe -= dt; if (segura && mexe > 0) erro('mBorrou'); }
+          else if (aviso > 0) { aviso -= dt; if (aviso <= 0) { aviso = 0; mexe = 0.8; prox = rnd(2.4, 4.2) * ctx.mod.pac * (1 - ctx.dif * 0.2); } }
+          else { prox -= dt; if (prox <= 0) { aviso = 0.55; bip(880, 1200, 0.08, 0.05); } }
+          if (!segura) { tinta = Math.min(1, tinta + dt * 1.5); return; }
+          tSeg += dt; tinta -= dt / TINTA; if (tinta <= 0) { tinta = 0.25; erro('mSeco'); return; }
+          const L = trechos[iT], a0 = Math.floor(pos); pos += VEL * dt; for (let k = a0; k <= Math.min(L.length - 1, Math.floor(pos)); k++) if (k > a0 || !k) { pontos.push(L[k]); feitosPt++; }
+          if (Math.random() < 0.3) { const q = agulha(); ctx.PT.push({ x: X0 + q[0], y: Y0 + q[1], vx: rnd(-14, 14), vy: rnd(-18, -4), c: '#5a3a8a', v: 0.25, s: 1, gr: 60 }); }
+          while (partes < 3 && feitosPt >= totPt * (partes + 1) / 3 - 1) { partes++; const q = agulha(); ctx.ponto(ctx.mod.vip && ult % 3 === 0 ? 2 : 1, X0 + q[0], Y0 + q[1] - 6); }
+          if (pos >= L.length - 1) { iT++; pos = 0; if (iT >= trechos.length) { while (partes < 3) { partes++; ctx.ponto(1, X0 + 30, Y0 + 10); } tatu++; segura = false; curtos = 0; bip(990, 1480, 0.14, 0.05); novoCliente(); } }
+        },
+        desenha(g) {
+          // a parede roxa com os desenhos, o braço do cliente (que treme), o decalque, o traço pronto, a mão de luva com a máquina e a tinta
+          R(g, 0, 9, W, H - 9, '#3a3046'); for (let i = 0; i < 7; i++) { R(g, 6 + i * 34, 13, 18, 13, '#f4f0e0'); R(g, 11 + i * 34, 16, 8, 7, ['#7a4fb0', '#c8202e', '#2a64b8', '#1c1c1f'][i % 4]); } R(g, 0, 98, W, 37, '#1c1c1f'); R(g, 0, 98, W, 2, '#7a4fb0');
+          const sx = novo > 0 ? Math.round(novo * 60) : mexe > 0 ? Math.round(Math.sin(ctx.tt * 40) * 2) : 0;
+          R(g, 0 + sx, 30, W, 56, pele); R(g, sx, 30, W, 3, 'rgba(255,255,255,.18)'); R(g, sx, 82, W, 4, 'rgba(0,0,0,.2)'); R(g, 206 + sx, 28, 40, 60, '#f4f4f0'); R(g, 206 + sx, 28, 3, 60, '#c9ced4');
+          for (const L of trechos) for (let k = 0; k < L.length; k += 2) R(g, X0 + L[k][0] + sx, Y0 + L[k][1], 1, 1, '#8a5ad0');
+          for (const q of pontos) R(g, X0 + q[0] + sx, Y0 + q[1], 2, 2, '#1c1420');
+          for (const q of borroes) { R(g, X0 + q[0] - 2 + sx, Y0 + q[1] - 1, 6, 4, 'rgba(60,30,90,.55)'); }
+          const q = agulha(), ax = X0 + q[0] + sx, ay = Y0 + q[1], up = segura ? 0 : 5, tr = segura ? (Math.floor(ctx.tt * 30) % 2) : 0;
+          R(g, ax, ay - 5 - up + tr, 1, 5, '#e8eef4'); R(g, ax - 1, ay - 10 - up, 4, 5, '#9aa6b4'); R(g, ax, ay - 18 - up, 8, 9, '#c79af2'); R(g, ax + 1, ay - 17 - up, 6, 2, '#e8d8ff'); R(g, ax + 5, ay - 14 - up, 16, 12, '#1c1c1f'); R(g, ax + 3, ay - 12 - up, 4, 3, '#2a2a2e'); R(g, ax + 3, ay - 8 - up, 4, 3, '#2a2a2e'); R(g, ax + 20, ay - 13 - up, 60, 10, '#1c1c1f'); R(g, ax + 20, ay - 13 - up, 60, 1, '#3a3a40');
+          if (!segura && !novo) cursor(g, Math.round(ax) - 4, Math.round(ay) - 4, 9, 9, ctx.tt);
+          // o cliente: o rosto no canto, com o "!" antes de se mexer
+          R(g, 8, 104, 26, 26, '#2a2230'); R(g, 13, 110, 16, 16, pele); R(g, 13, 107, 16, 5, '#2a1a14'); const ap = aviso > 0 || mexe > 0; R(g, 16, 116, 3, ap ? 1 : 3, '#1c1c1f'); R(g, 23, 116, 3, ap ? 1 : 3, '#1c1c1f'); R(g, 18, 122, 7, ap ? 3 : 1, ap ? '#8a2a2a' : '#7a3a2a');
+          if (aviso > 0) { R(g, 38, 104, 13, 15, Math.floor(ctx.tt * 10) % 2 ? '#f2c230' : '#ff5a4a'); texto(g, '!', 43, 107, '#1c1c1f', 2); } else if (mexe > 0) { R(g, 38, 104, 13, 15, '#c8202e'); texto(g, 'x', 41, 107, '#f4f4f0', 2); }
+          // a tinta (o potinho) e as tatuagens prontas
+          R(g, 64, 108, 14, 18, '#5a6470'); R(g, 66, 110, 10, 14, '#14101a'); R(g, 66, 110 + Math.round(14 * (1 - tinta)), 10, Math.round(14 * tinta), tinta < 0.28 ? '#ff5a4a' : '#7a4fb0'); barra(g, 84, 114, 70, 6, tinta, tinta < 0.28 ? '#ff5a4a' : '#c79af2', '#2a2230');
+          for (let i = 0; i < Math.min(tatu, 8); i++) { R(g, 164 + (i % 4) * 16, 105 + Math.floor(i / 4) * 13, 12, 10, '#f4f0e0'); R(g, 167 + (i % 4) * 16, 108 + Math.floor(i / 4) * 13, 6, 4, '#7a4fb0'); }
+        },
+        resumo() { return t(TX.rsTraco, tatu, borr); },
+        bot(dt) {
+          tBot -= dt; if (novo > 0 || tBot > 0) return;
+          if (segura) { if (aviso > 0 && aviso < 0.33 || mexe > 0 || tinta < 0.16) { pousar(false); tBot = rnd(0.12, 0.2); } }
+          else if (!aviso && mexe <= 0 && tinta > 0.8 && prox > 0.25) pousar(true);
+        },
+      };
+    };
+
     // ================================================================ CAIXA (mercadinho): passar cada produto no leitor (no vermelho) e dar o troco certo
     ENG.caixa = (ctx) => {
       const PROD = ['iFruta', 'iCaixa', 'iPao', 'iAgua', 'iRefri', 'iSuco', 'iBolo'], LX = 66, JAN = 8;
@@ -1291,7 +1370,7 @@
     };
 
     // ================================================================ QUAL MINIJOGO: pelo tipo que o imoveisMetro pediu, o lugar e a situação
-    const SERV = { lanche: 'chapa', pizza: 'forno', cafe: 'encher', bar: 'encher', mercado: 'caixa', roupa: 'provador', academia: 'academia', estac: 'manobra', clinica: 'triagem', escola: 'treino' };
+    const SERV = { lanche: 'chapa', pizza: 'forno', cafe: 'encher', bar: 'encher', mercado: 'caixa', roupa: 'provador', academia: 'academia', estac: 'manobra', clinica: 'triagem', escola: 'treino', tattoo: 'traco', grife: 'provador', contas: 'caixa' };   // (8.4.22) o traço do estúdio é um jogo próprio; a alta moda usa o provador; a escola de finanças, o troco certo
     const vezes = {};   // quantas vezes cada lugar já jogou o atendimento (alterna com o balcão de sempre)
     let ultConserto = '';
     function escolher(tipo, tema, sit) {
@@ -1302,7 +1381,7 @@
       return n % 3 === 0 ? 'balcao' : SERV[tema] || 'balcao';   // a cada 3 vezes, o balcão de sempre (pedido no balão)
     }
     // o que a situação muda: fluxo (gente chegando), pac (a paciência), vip (pedidos que valem o dobro)
-    const VEREDITO = { chapa: ['vChapa0', 'vChapa1', 'vChapa2'], forno: ['vForno0', 'vForno1', 'vForno2'], encher: ['vCafe0', 'vCafe1', 'vCafe2'], chope: ['vChope0', 'vChope1', 'vChope2'], caixa: ['vCaixa0', 'vCaixa1', 'vCaixa2'], provador: ['vProv0', 'vProv1', 'vProv2'], academia: ['vAcad0', 'vAcad1', 'vAcad2'], manobra: ['vMan0', 'vMan1', 'vMan2'], triagem: ['vTri0', 'vTri1', 'vTri2'], treino: ['vTre0', 'vTre1', 'vTre2'] };
+    const VEREDITO = { chapa: ['vChapa0', 'vChapa1', 'vChapa2'], forno: ['vForno0', 'vForno1', 'vForno2'], encher: ['vCafe0', 'vCafe1', 'vCafe2'], chope: ['vChope0', 'vChope1', 'vChope2'], caixa: ['vCaixa0', 'vCaixa1', 'vCaixa2'], traco: ['vTra0', 'vTra1', 'vTra2'], provador: ['vProv0', 'vProv1', 'vProv2'], academia: ['vAcad0', 'vAcad1', 'vAcad2'], manobra: ['vMan0', 'vMan1', 'vMan2'], triagem: ['vTri0', 'vTri1', 'vTri2'], treino: ['vTre0', 'vTre1', 'vTre2'] };
     const MODS = { festa: { fluxo: 1.35, tx: 'sFesta' }, influ: { vip: true, tx: 'sInflu' }, famoso: { vip: true, fluxo: 1.1, tx: 'sFamoso' }, reclama: { pac: 0.75, tx: 'sReclama' }, trein: { fluxo: 0.9, tx: 'sTrein' } };
 
     // ================================================================ O JOGO: jogar({ tipo, tema, sit, dif, tit, titMg, resultado(q) }) devolve q (0 a 1)

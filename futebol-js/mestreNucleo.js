@@ -13,6 +13,7 @@
      vermelho: corre juro, o vestiário reclama e, com dívida alta por tempo demais, é falência ou SAF (LIMITE, checarFalencia).
    - A TÁTICA: encaixe(meu, dele) devolve { ata, def } em pontos de habilidade: formação contra formação, jeito de jogar contra jeito de jogar,
      linha, ritmo, lado e marcação. A mesma conta vale na partida em 3D (difHab), na prancheta e na simulação.
+   - (8.5.0) OS GANCHOS: aoJogo(r, out, J), aSemana() e aVolta(j, semanas) são do mestreVida.js (papel no elenco, banco, volta de lesão, metas).
    - O SAVE: futebolJs.mestre.v1 = { 1..5: { nome, resumo, data } } (o índice que o menu lê) e futebolJs.mestre.v1.s1 a s5 (o clube inteiro).
      Uns 60 a 90 mil caracteres por clube. As outras ligas guardam só a tabela e um ajuste de força por time (S.fz).
    - Os textos guardados no save são a frase em português (a chave da tradução) e os valores: trocar o idioma troca o que já estava escrito.
@@ -151,7 +152,7 @@
   const fit = (p, lugar) => (FIT[p] && FIT[p][lugar]) || (p === 'GK' || lugar === 'GK' ? 0.35 : 0.8);
   const podeJogar = (j) => !!j && !j.l && !j.su && !(j.fo && j.fo > S.sem);      // fo: fora (afastado ou não apareceu) até a semana
   // o quanto ele rende hoje: a média, o lugar em campo, a moral, a condição e se está jogando de má vontade
-  const rende = (j, lugar) => media(j) * fit(j.p, lugar || j.p) + (j.m - 60) / 100 * 0.7 - Math.max(0, 88 - j.cd) / 100 * 2.2 - (j.mv && j.mv > S.sem ? 1.3 : 0);
+  const rende = (j, lugar) => media(j) * fit(j.p, lugar || j.p) + (j.m - 60) / 100 * 0.7 - Math.max(0, 88 - j.cd) / 100 * 2.2 - (j.mv && j.mv > S.sem ? 1.3 : 0) - (j.rt != null ? Math.max(0, 90 - j.rt) / 100 * 1.3 : 0);   // (8.5.0) rt: o ritmo de jogo de quem volta de lesão
   const papeis = (f) => ED.papeis11(f || S.tat.form);
   function escalar(manter) {                                             // completa (ou refaz) os 11 e o banco com quem pode jogar
     const P = papeis(), usa = new Set(), T2 = new Array(11).fill(0);
@@ -280,7 +281,7 @@
   }
   const tvSemana = () => Math.round(({ V: 0, Q: 1.6e3, B: 175e3, A: 2.0e6 })[S.div] * (MU.PAISES[S.pais].sal || 1) * (S.div === 'A' || S.div === 'B' ? 1.12 - 0.012 * (S.posAnt || 10) : 1));
   const lojaSemana = () => Math.round(S.fas * (0.02 + 0.028 * S.pred.loja) * (0.4 + S.hum / 100) * (S.div === 'A' ? 0.9 : S.div === 'B' ? 1.3 : 3.5) * (S.craqueLoja && S.craqueLoja > S.sem ? 1.6 : 1));
-  const patroSemana = () => S.pat.reduce((s, p) => s + p.v, 0);
+  const patroSemana = () => S.pat.reduce((s, p) => s + p.v, 0) + (S.nomeEst ? S.nomeEst.v : 0);   // (8.5.0) nomeEst: o nome do estádio vendido { id, v, ate }
   function previsao() { return { entra: patroSemana() + tvSemana() + lojaSemana() + Math.round(bilheteriaMedia()), sai: folha() + folhaEq() + manutencao() + S.emp.reduce((s, e) => s + e.par, 0) }; }
   const bilheteriaMedia = () => { const n = S.cal.filter((c) => c.t === 'L').length; return publico(S.comp.ts.find((k) => k !== 'eu'), 'L') * S.ingresso * n / 2 / Math.max(1, S.cal.length); };
   function fecharSemana() {                                              // o caixa da semana. Devolve as linhas (o cartão da semana mostra)
@@ -337,15 +338,17 @@
   }
   // quanto um jogador quer ganhar para vir (ou ficar)
   const pedeSalario = (j) => arred(salarioDe(media(j)) * (1 + Math.max(0, j.pt - media(j)) * 0.12) * (j.pe === 'ambicioso' ? 1.2 : 1) * (S.rep < 20 ? 1.1 : 1) * (S.pres.tr === 'negociador' ? 0.92 : 1));
-  function contratarLivre(id, sal, anos) {
-    const j = S.livres.find((x) => x.id === id); if (!j) return 'x'; if (S.jog.length >= 28) return 'cheio'; if (!podeGastar(sal * 4)) return 'dinheiro'; const q = sal / pedeSalario(j); if (q < 0.97 && !sorte(clamp((q - 0.7) / 0.3, 0, 1) * 0.6)) { j.nao = (j.nao || 0) + 1; if (j.nao > 1) S.livres.splice(S.livres.indexOf(j), 1); return 'nao'; }
-    S.livres.splice(S.livres.indexOf(j), 1); entrarNoElenco(j, sal, anos); mexer(-sal * 2, 'compra', TX.xLuvasJ, j.n); return 'ok';
+  // (8.5.0) o papel prometido pesa na resposta: 2 titular, 1 disputa a vaga, 0 compor o elenco (quem é bom quer jogar)
+  const querPapel = (j, pl) => (pl == null ? 1 : pl === 2 ? 1.08 : pl === 1 ? 1 : media(j) > mediaTime() - 0.1 ? 0.88 : j.i < 21 ? 1 : 0.96);
+  function contratarLivre(id, sal, anos, pl) {
+    const j = S.livres.find((x) => x.id === id); if (!j) return 'x'; if (S.jog.length >= 28) return 'cheio'; if (!podeGastar(sal * 4)) return 'dinheiro'; const q = sal / pedeSalario(j) * querPapel(j, pl); if (q < 0.97 && !sorte(clamp((q - 0.7) / 0.3, 0, 1) * 0.6)) { j.nao = (j.nao || 0) + 1; if (j.nao > 1) S.livres.splice(S.livres.indexOf(j), 1); return 'nao'; }
+    S.livres.splice(S.livres.indexOf(j), 1); if (pl != null) j.pl = pl; j.de = ''; entrarNoElenco(j, sal, anos); mexer(-sal * 2, 'compra', TX.xLuvasJ, j.n); return 'ok';
   }
-  function entrarNoElenco(j, sal, anos) { j.c = sal; j.f = S.temp + anos - 1; j.r = 60; j.m = 75; j.num = 0; j.fo = 0; delete j.nao; delete j.k; S.jog.push(j); numerar(); }
+  function entrarNoElenco(j, sal, anos) { j.c = sal; j.f = S.temp + anos - 1; j.r = 60; j.m = 75; j.num = 0; j.fo = 0; delete j.nao; delete j.k; j.cg = S.sem; S.jog.push(j); numerar(); }   // (8.5.0) cg: a semana em que chegou
   // um jogador de outro clube virando ficha (para negociar)
   function fichaDeFora(k, nome) { const x = elencoAdv(k).find((e) => e.nome === nome); if (!x) return null; const r = rndDe(semDe(k + nome)), i = Math.round(18 + r() * 16), m = x.media, j = { id: ++S.nId, n: nome, g: x.genero || 'M', p: x.pos, s: x.semente, h: habArr(x.hab), i, pt: r1(clamp(m + (i < 23 ? r() * 1.6 : i < 27 ? r() * 0.7 : r() * 0.2), m, 9.8)), c: salarioDe(m), f: S.temp + Math.floor(r() * 3), m: 65, cd: 100, l: null, su: 0, am: 0, tr: 'auto', pe: PERS[Math.floor(r() * PERS.length)], r: 55, st: { j: 0, g: 0, a: 0, n: 0 }, num: 0, k }; return j; }
   const olheiros = () => S.eq.filter((e) => e.c === 'olheiro'), ocupado = (id) => S.neg.some((n) => n.ol === id) || S.bus.some((b) => b.ol === id);
-  function negociar(op) { S.neg.push({ id: ++S.nId, j: op.j, k: op.k, val: op.val, sal: op.sal, an: op.an, ol: op.ol, em: S.sem + (sorte(0.5) ? 1 : 2), tent: op.tent || 0 }); }
+  function negociar(op) { S.neg.push({ id: ++S.nId, j: op.j, k: op.k, val: op.val, sal: op.sal, an: op.an, ol: op.ol, em: S.sem + (sorte(0.5) ? 1 : 2), tent: op.tent || 0, pl: op.pl }); }
   function buscar(op) { const o = S.eq.find((e) => e.id === op.ol); if (!o) return; const c = arred(o.s * 2 * (op.fora ? 2.2 : 1)); if (!podeGastar(c)) return 'dinheiro'; mexer(-c, 'olh', TX.xBusca, o.n); S.bus.push({ ol: op.ol, p: op.p, id: op.id, fora: op.fora, em: S.sem + (op.fora ? 5 : 3) - (o.nv >= 4 ? 1 : 0) }); return 'ok'; }
   function andarMercado() {
     for (const b of S.bus.slice()) if (b.em <= S.sem) {                    // o olheiro volta com a lista dele
@@ -355,10 +358,10 @@
     }
     S.ach = S.ach.filter((j) => !j.ex || j.ex > S.sem);
     for (const n of S.neg.slice()) if (n.em <= S.sem) {                    // a resposta do clube e do jogador
-      S.neg.splice(S.neg.indexOf(n), 1); const o = S.eq.find((e) => e.id === n.ol), nv = o ? o.nv : 0, v = valorDe(n.j), qv = n.val / Math.max(1, v), qs = n.sal / pedeSalario(n.j), dr = forca(n.k).media - mediaTime(), t = time(n.k), f = clamp((qv - 0.72) * 1.35 + nv * 0.06 + (S.pres.tr === 'negociador' ? 0.06 : 0) - (n.j.titular ? 0.1 : 0), 0, 0.97);
+      S.neg.splice(S.neg.indexOf(n), 1); const o = S.eq.find((e) => e.id === n.ol), nv = o ? o.nv : 0, v = valorDe(n.j), qv = n.val / Math.max(1, v), qs = n.sal / pedeSalario(n.j) * querPapel(n.j, n.pl), dr = forca(n.k).media - mediaTime(), t = time(n.k), f = clamp((qv - 0.72) * 1.35 + nv * 0.06 + (S.pres.tr === 'negociador' ? 0.06 : 0) - (n.j.titular ? 0.1 : 0), 0, 0.97);
       if (!sorte(f)) { msg('mercado', TX.mClubeNao, { t: n.k }, n.j.n, arred(v * entre(1.05, 1.25))); continue; } if (!sorte(clamp((qs - 0.72) * 1.7 + nv * 0.05 - Math.max(0, dr) * 0.32 + S.rep / 400, 0, 0.97))) { msg('mercado', TX.mJogNao, n.j.n); continue; }
       if (S.jog.length >= 28) { msg('mercado', TX.mCheio, n.j.n); continue; } if (!podeGastar(n.val)) { msg('mercado', TX.mSemCaixa, n.j.n); S.rep = clamp(S.rep - 1, 1, 100); continue; }
-      mexer(-n.val, 'compra', TX.xCompra, n.j.n); (S.lev[n.k] = S.lev[n.k] || []).push(n.j.n); entrarNoElenco(n.j, n.sal, n.an); msg('mercado', TX.mChegou, n.j.n, { t: n.k }); if (media(n.j) > mediaTime() + 0.5) { humor(4); S.craqueLoja = S.sem + 8; } S.novos.push(n.j.id);
+      mexer(-n.val, 'compra', TX.xCompra, n.j.n); (S.lev[n.k] = S.lev[n.k] || []).push(n.j.n); n.j.de = n.k; n.j.cu = n.val; if (n.pl != null) n.j.pl = n.pl; entrarNoElenco(n.j, n.sal, n.an); msg('mercado', TX.mChegou, n.j.n, { t: n.k }); if (media(n.j) > mediaTime() + 0.5) { humor(4); S.craqueLoja = S.sem + 8; } S.novos.push(n.j.id);
     }
     if (janela()) for (const j of S.jog) if (j.av && sorte(0.3) || !j.av && media(j) > mediaTime() + 0.45 && sorte(0.018)) { if (S.ofV.some((o) => o.j === j.id)) continue; const alvo = S.div === 'A' ? S.ligas.A : S.div === 'B' ? S.ligas.A.concat(S.ligas.B) : S.div === 'Q' ? S.ligas.B.concat(S.ligas.Q) : S.ligas.Q.concat(S.ligas.V), k = pick(alvo.filter((x) => x !== 'eu')); S.ofV.push({ id: ++S.nId, j: j.id, k, v: arred(valorDe(j) * entre(j.av ? 0.7 : 0.95, j.av ? 1.1 : 1.45)), em: S.sem + 2 }); msg('mercado', TX.mProposta, { t: k }, j.n); }
     S.ofV = S.ofV.filter((o) => o.em >= S.sem && acha(o.j));
@@ -388,11 +391,11 @@
     const x = rnd(); let a = 0, T4 = TIPOS_LES[0]; for (const t of TIPOS_LES) { a += t[3]; if (x <= a) { T4 = t; break; } } const red = 1 - S.pred.medico * 0.055 - nivelEq('medico') * 0.035 - nivelEq('fisio') * 0.04 - (S.aux && S.aux.tr === 'cuidador' ? 0.06 : 0), w = Math.max(1, Math.round(entre(T4[1], T4[2]) * clamp(red + 0.14, 0.45, 1.1) * (grave ? 1.3 : 1))); j.l = { t: T4[0], w, tot: w }; j.cd = Math.min(j.cd, 55); return j.l;
   }
   // a chance de lesão numa partida (90 minutos)
-  const chanceLesao = (j) => 0.021 * (1.35 - S.pred.academia * 0.09 - nivelEq('preparador') * 0.06) * (j.cd < 60 ? 2.6 : j.cd < 75 ? 1.6 : 1) * (j.i > 31 ? 1.35 : 1) * (S.tat.ritmo > 0 ? 1.2 : 1) * (j.volta && j.volta > S.sem ? 1.7 : 1);
+  const chanceLesao = (j) => 0.021 * (1.35 - S.pred.academia * 0.09 - nivelEq('preparador') * 0.06) * (j.cd < 60 ? 2.6 : j.cd < 75 ? 1.6 : 1) * (j.i > 31 ? 1.35 : 1) * (S.tat.ritmo > 0 ? 1.2 : 1) * (j.rt != null && j.rt < 90 ? 1 + (90 - j.rt) / 70 : j.volta && j.volta > S.sem ? 1.7 : 1);
   function recuperar() {
     const f = 0.62 + S.pred.academia * 0.03 + nivelEq('preparador') * 0.02 + nivelEq('fisio') * 0.015 + (S.treino.k === 'folga' ? 0.18 : -[0, 0.04, 0.12][S.treino.i]);   // a parte do cansaço que some em uma semana
     for (const j of S.jog) {
-      if (j.l) { j.l.w--; if (j.l.w <= 0) { msg('medico', TX.mVoltou, j.n); j.l = null; j.cd = 72; j.volta = S.sem + 3; } continue; }
+      if (j.l) { j.l.w--; if (j.l.w <= 0) { msg('medico', TX.mVoltou, j.n); const tot = j.l.tot || 2; j.l = null; j.cd = 78; j.rt = clamp(96 - tot * 8, 34, 82); j.volta = S.sem + 1; if (API.aVolta) API.aVolta(j, tot); } continue; }
       j.cd = clamp(j.cd + (100 - j.cd) * Math.min(0.96, f) * (j.pe === 'prof' ? 1.1 : j.pe === 'festeiro' ? 0.85 : 1) * (j.i > 30 ? 0.88 : 1), 5, 100); if (S.treino.i === 2 && S.treino.k !== 'folga' && sorte(0.0045 * (1.4 - S.pred.academia * 0.1))) { const l = machucar(j); msg('medico', TX.mLesTreino, j.n, { l: l.t }, l.w); }
     }
   }
@@ -402,7 +405,7 @@
   function msg(cat, tx, ...a) { S.cx.unshift({ w: S.sem, c: cat, t: tx, a, n: 1 }); if (S.cx.length > 70) S.cx.length = 70; }
   // passa uma semana. Devolve { tipo: 'jogo', jogo } (parou antes da partida), { tipo: 'semana' } ou { tipo: 'fim' } (a temporada acabou)
   function avancarSemana() {
-    const c = S.cal[S.iw]; if (!c || c.t === 'fim') return { tipo: 'fim' }; const J = jogoDe(); if (J) return { tipo: 'jogo', jogo: J };
+    const c = S.cal[S.iw]; if (!c || c.t === 'fim') return { tipo: 'fim' }; const J = jogoDe(); if (J) { S._ap = S.jog.filter(podeJogar).map((j) => j.id); return { tipo: 'jogo', jogo: J }; }
     rodarOutros(c); virarSemana(); return { tipo: 'semana' };
   }
   function virarSemana() {                                               // depois do jogo (ou de uma semana sem jogo): treino, corpo, contas, mercado, obras
@@ -411,7 +414,7 @@
     const alvoF = FAS_ALVO[S.div] * (0.6 + S.rep / 100); S.fas = Math.round(S.fas + (alvoF - S.fas) * 0.006 * clamp((S.hum - 30) / 40, -0.4, 1.5) * (1 + (S.pred.imprensa - 1) * 0.12)); S.hum = S.hum + (52 - S.hum) * 0.035; S.rep = clamp(S.rep + (REP_DIV[S.div] - S.rep) * 0.008, 1, 100);
     for (const p of S.pat.slice()) { p.h = clamp(p.h + (S.hum - 50) * 0.02, 0, 100); if (p.h < 12) { S.pat.splice(S.pat.indexOf(p), 1); msg('patro', TX.mPatSaiu, { m: p.id }); S.rep = clamp(S.rep - 1, 1, 100); } }
     S.ofPat = S.ofPat.filter((o) => o.em > S.sem); const liv = livresPat(); if (S.ofPat.length < 3 && (liv.length ? sorte(0.4 + nivelEq('comercial') * 0.06) : sorte(0.06))) { const o = novaOfertaPat(liv.length ? pick(liv) : pick(SLOTS_PAT)); if (o) { S.ofPat.push(o); msg('patro', TX.mOferta, { m: o.id }); } }
-    if (S.sem % 3 === 0) renovarLivres(); if (S.sem % 4 === 1) renovarCandidatos(); S.sem++; S.iw++; S.adv = null;
+    if (S.sem % 3 === 0) renovarLivres(); if (S.sem % 4 === 1) renovarCandidatos(); if (API.aSemana) try { API.aSemana(); } catch (e) { console.warn('[Mestre] semana:', e); } S.sem++; S.iw++; S.adv = null;
   }
 
   // ============================================================================================ O RESULTADO DE UM JOGO MEU
@@ -424,7 +427,7 @@
     if (casa || J.neutro) { out.pub = publico(J.adv, J.tipo); out.renda = Math.round(out.pub * S.ingresso * (J.neutro ? 0.5 : 1)); mexer(out.renda, 'bil', TX.xBil, { t: J.adv }); S.pubs.push(out.pub); if (S.pubs.length > 20) S.pubs.shift(); }
     const u = PREMIO[S.div], pr = J.tipo === 'C' ? (ganhou ? u * [1.2, 2, 3.5, 6, 14][J.f] : 0) : ganhou ? u * 0.55 : perdeu ? 0 : u * 0.18; if (pr) { out.premio = arred(pr); mexer(out.premio, 'pre', J.tipo === 'C' ? TX.xCopa : TX.xBicho); } if (ganhou) for (const p of S.pat) { mexer(p.bv * 0.25, 'pat'); }
     // a torcida, a imagem e os patrocinadores
-    const h0 = S.hum; humor((ganhou ? 4.2 + clamp(dif * 3, -2, 5) + Math.min(2, r.gp - r.gc) * 0.6 : perdeu ? -4.6 + clamp(dif * 2.6, -4, 2.4) - Math.min(3, r.gc - r.gp) * 0.7 : clamp(dif * 2.4, -2.5, 2.5)) * (J.tipo === 'C' ? 1.3 : 1)); torcida((ganhou ? 0.011 : perdeu ? -0.004 : 0.002) * (1 + (S.pred.imprensa - 1) * 0.1)); S.rep = clamp(S.rep + (ganhou ? 0.28 : perdeu ? -0.2 : 0.03) * (J.tipo === 'C' ? 1.8 : 1), 1, 100); humPat(ganhou ? 1.6 : perdeu ? -1.4 : 0.1); out.dh = S.hum - h0;
+    const h0 = S.hum; humor((ganhou ? 4.2 + clamp(dif * 3, -2, 5) + Math.min(2, r.gp - r.gc) * 0.6 : perdeu ? -4.6 + clamp(dif * 2.6, -4, 2.4) - Math.min(3, r.gc - r.gp) * 0.7 : clamp(dif * 2.4, -2.5, 2.5)) * (J.tipo === 'C' ? 1.3 : 1) * (J.adv === S.riv ? 1.6 : 1)); torcida((ganhou ? 0.011 : perdeu ? -0.004 : 0.002) * (1 + (S.pred.imprensa - 1) * 0.1)); S.rep = clamp(S.rep + (ganhou ? 0.28 : perdeu ? -0.2 : 0.03) * (J.tipo === 'C' ? 1.8 : 1), 1, 100); humPat(ganhou ? 1.6 : perdeu ? -1.4 : 0.1); out.dh = S.hum - h0;
     S.seq = ganhou ? Math.max(1, (S.seq || 0) + 1) : perdeu ? Math.min(-1, (S.seq || 0) - 1) : 0;
     // os jogadores
     const usou = r.usou && r.usou.length ? r.usou : S.tit.slice();
@@ -433,7 +436,7 @@
     for (const id of r.am || []) { const j = acha(id); if (j && ++j.am >= 3) { j.am = 0; j.su = 1; out.sus.push(id); } } for (const id of r.vm || []) { const j = acha(id); if (j) { j.su = 1 + (sorte(0.3) ? 1 : 0); out.sus.push(id); } }
     for (const id of r.les || []) { const j = acha(id); if (j && !j.l) { const l = machucar(j); out.les.push([id, l.t, l.w]); msg('medico', TX.mLesJogo, j.n, { l: l.t }, l.w); } }
     ganharEnt(2.2); S.ult = { k: J.adv, gp: r.gp, gc: r.gc, casa, pen: r.pen || null, tipo: J.tipo }; S.hist.push([S.temp, S.div, J.adv, casa ? 1 : 0, r.gp, r.gc, J.tipo]); if (S.hist.length > 60) S.hist.shift();
-    out.ganhou = !!ganhou; out.perdeu = !!perdeu; out.pos0 = J.tipo === 'L' ? S.posL || 0 : 0; rodarOutros(c); if (J.tipo === 'L') S.posL = out.pos = minhaPos(); virarSemana(); return out;
+    out.ganhou = !!ganhou; out.perdeu = !!perdeu; out.pos0 = J.tipo === 'L' ? S.posL || 0 : 0; rodarOutros(c); if (J.tipo === 'L') S.posL = out.pos = minhaPos(); if (API.aoJogo) try { API.aoJogo(r, out, J); } catch (e) { console.warn('[Mestre] depois do jogo:', e); } virarSemana(); return out;
   }
 
   // ============================================================================================ A PARTIDA CONTADA (a prancheta e o "só o resultado")
@@ -460,7 +463,7 @@
   function trocar(M, saiId, entraId) {                                   // substituição na prancheta (5 por jogo)
     if (M.subs >= 5 || !M.bco.includes(entraId)) return false; const j = acha(entraId); let x = M.campo.find((q) => q.id === saiId), lu; if (x) { M.campo.splice(M.campo.indexOf(x), 1); M.saiu.push(x); lu = x.lu; } else { x = M.saiu.find((q) => q.id === saiId && M.les.includes(q.id) && !q.trocado); if (!x) return false; x.trocado = 1; lu = x.lu; } M.subs++; M.bco.splice(M.bco.indexOf(entraId), 1); M.campo.push({ id: entraId, lu, cd: j.cd, nota: 6.2, am: 0, min: 0 }); M.conta = null; if (M.machucado === x) M.machucado = null; return true;
   }
-  function trocarAuto(M) { while (M.machucado && M.subs < 5) { const x = M.machucado, b = M.bco.map(acha).filter(Boolean).sort((p, q) => rende(q, x.lu) - rende(p, x.lu))[0]; if (!b) { M.machucado = null; break; } trocar(M, x.id, b.id); } M.machucado = null; if (M.min >= 60 && M.min % 9 === 0 && M.subs < 4) { const c = M.campo.filter((x) => x.lu !== 'GK').sort((p, q) => p.cd - q.cd)[0]; if (c && c.cd < 52) { const b = M.bco.map(acha).filter((j) => j && j.p !== 'GK').sort((p, q) => rende(q, c.lu) - rende(p, c.lu))[0]; if (b && rende(b, c.lu) > rende(Object.assign({}, acha(c.id), { cd: c.cd }), c.lu) - 0.2) trocar(M, c.id, b.id); } } }
+  function trocarAuto(M) { for (const x of M.campo) { const j = acha(x.id); if (j && j.lim && x.min >= j.lim && M.subs < 5) { const b = M.bco.map(acha).filter((q) => q && (q.p === 'GK') === (x.lu === 'GK') && !(q.lim && q.lim < 45)).sort((p, q) => rende(q, x.lu) - rende(p, x.lu))[0]; if (b) { trocar(M, x.id, b.id); break; } } } while (M.machucado && M.subs < 5) { const x = M.machucado, b = M.bco.map(acha).filter(Boolean).sort((p, q) => rende(q, x.lu) - rende(p, x.lu))[0]; if (!b) { M.machucado = null; break; } trocar(M, x.id, b.id); } M.machucado = null; if (M.min >= 60 && M.min % 9 === 0 && M.subs < 4) { const c = M.campo.filter((x) => x.lu !== 'GK').sort((p, q) => p.cd - q.cd)[0]; if (c && c.cd < 52) { const b = M.bco.map(acha).filter((j) => j && j.p !== 'GK').sort((p, q) => rende(q, c.lu) - rende(p, c.lu))[0]; if (b && rende(b, c.lu) > rende(Object.assign({}, acha(c.id), { cd: c.cd }), c.lu) - 0.2) trocar(M, c.id, b.id); } } }
   function penaltisSim(M) { const f = contaSim(M), q = 0.74 + clamp((f.A.fwd - f.B.gk) * 0.02, -0.08, 0.08), q2 = 0.74 + clamp((f.B.fwd - f.A.gk) * 0.02, -0.08, 0.08); let a = 0, b = 0; for (let i = 0; i < 5; i++) { a += sorte(q) ? 1 : 0; b += sorte(q2) ? 1 : 0; } while (a === b) { a += sorte(q) ? 1 : 0; b += sorte(q2) ? 1 : 0; } return [a, b]; }
   function resultadoSim(M) { const notas = {}, min = {}; for (const x of M.campo.concat(M.saiu)) { notas[x.id] = r1(clamp(x.nota + (M.pl[0] > M.pl[1] ? 0.5 : M.pl[0] < M.pl[1] ? -0.4 : 0) + entre(-0.4, 0.5), 3, 10)); min[x.id] = x.min; } return { gp: M.pl[0], gc: M.pl[1], pen: M.pen || null, gols: M.gols, am: M.am, vm: M.vm, les: M.les, usou: M.campo.concat(M.saiu).map((x) => x.id), notas, min, fin: M.fin }; }
   function simular(J) { const M = criarSim(J); while (M.min < 90) { passo(M); trocarAuto(M); } if (J.tipo === 'C' && M.pl[0] === M.pl[1]) M.pen = penaltisSim(M); return resultadoSim(M); }
@@ -489,13 +492,13 @@
     for (const e of S.eq.slice()) if (e.f <= S.temp) { if (sorte(0.75)) { e.f = S.temp + int(1, 2); e.s = arred(Math.max(e.s, SAL_EQ[e.nv]) * entre(1, 1.12)); } else { S.eq.splice(S.eq.indexOf(e), 1); msg('equipe', TX.mProfSaiu, e.n); } }
     S.div = d1; S.temp++; const nb = 2 + S.pred.base; S.jovens = []; for (let i = 0; i < nb; i++) { const m0 = { V: 3.3, Q: 3.9, B: 4.7, A: 5.5 }[d1] + S.pred.base * 0.12 + entre(-0.5, 0.4), j = novoJogador({ p: pick(['GK', 'DEF', 'DEF', 'MID', 'MID', 'FWD']), i: int(16, 18), alvo: m0, pt: m0 + 0.9 + rnd() * rnd() * (2.4 + S.pred.base * 0.45) * (S.pres.tr === 'formador' ? 1.15 : 1) }); j.c = arred(j.c * 0.5); S.jovens.push(j); } R.base = S.jovens.map((j) => j.id);
     let g = 0; while (S.jog.length < 16 && g++ < 20) { const c = { GK: 2, DEF: 5, MID: 5, FWD: 3 }, p = Object.keys(c).find((q) => S.jog.filter((j) => j.p === q).length < c[q]) || 'MID', j = novoJogador({ p, alvo: mediaTime() - 0.4 }); j.f = S.temp; S.jog.push(j); }   // o clube nunca fica sem time para entrar em campo
-    S.ingresso = Math.round(INGRESSO[S.div] * (S.div === d0 ? S.ingresso / INGRESSO[d0] : 1)); S.fin.hist.push([R.temp, d0, pos, Math.round(S.din)]); S.fin.temp = {}; S.contas = S.contas.filter((c) => c); for (const j of S.jog) { j.su = 0; j.cd = 95; if (j.l) { j.l.w = Math.max(0, j.l.w - 4); if (!j.l.w) j.l = null; } } numerar(); montarTemporada(); renovarLivres(); renovarCandidatos(); escalar(true); S.posL = 0; return R;
+    S.ingresso = Math.round(INGRESSO[S.div] * (S.div === d0 ? S.ingresso / INGRESSO[d0] : 1)); S.fin.hist.push([R.temp, d0, pos, Math.round(S.din)]); S.fin.temp = {}; S.contas = S.contas.filter((c) => c); for (const j of S.jog) { j.su = 0; j.cd = 95; if (j.l) { j.l.w = Math.max(0, j.l.w - 4); if (!j.l.w) j.l = null; } } numerar(); montarTemporada(); renovarLivres(); renovarCandidatos(); escalar(true); S.posL = 0; if (API.aTemporada) API.aTemporada(); return R;
   }
 
   // ============================================================================================ UM CLUBE NOVO
   const MIN_J = 16, MAX_J = 28;
   function novoClube(op) {                                               // op: { pais, clube: { nome, sigla, cidade, uni, uni2, kit, emb }, pres, aux }
-    S = { v: 1, nId: 100, sem: 1, temp: 1, iw: 0, pais: op.pais || 'BR', div: 'V', clube: op.clube, pres: op.pres, aux: op.aux || null, din: 60000, jog: [], tit: [], bco: [], tat: { form: '4-4-2', com: 'posse', sem: 'media', linha: 0, ritmo: 0, foco: 'n', marca: 0 }, ent: {}, treino: { k: 'equilibrado', i: 1 }, eq: [], cand: [], pred: { estadio: 1, ct: 1, medico: 1, academia: 1, adm: 1, base: 1, loja: 1, imprensa: 1 }, obras: [], inaug: [], pat: [], ofPat: [], inv: [], fas: 420, hum: 55, rep: 6, ingresso: INGRESSO.V, emp: [], contas: [], ext: [], fin: { sem: {}, temp: {}, ant: {}, cx: [], hist: [] }, livres: [], ach: [], neg: [], bus: [], ofV: [], lev: {}, novos: [], jovens: [], fz: {}, cx: [], hist: [], tacas: [], pubs: [], evs: {}, pend: [], verm: 0, capitao: 0, seq: 0 };
+    S = { v: 1, nId: 100, sem: 1, temp: 1, iw: 0, pais: op.pais || 'BR', div: 'V', clube: op.clube, pres: op.pres, aux: op.aux || null, din: 60000, jog: [], tit: [], bco: [], tat: { form: '4-4-2', com: 'posse', sem: 'media', linha: 0, ritmo: 0, foco: 'n', marca: 0 }, ent: {}, treino: { k: 'equilibrado', i: 1 }, eq: [], cand: [], pred: { estadio: 1, ct: 1, medico: 1, academia: 1, adm: 1, base: 1, loja: 1, imprensa: 1 }, obras: [], inaug: [], pat: [], ofPat: [], inv: [], fas: 420, hum: 55, rep: 6, ingresso: INGRESSO.V, emp: [], contas: [], ext: [], fin: { sem: {}, temp: {}, ant: {}, cx: [], hist: [] }, livres: [], ach: [], neg: [], bus: [], ofV: [], lev: {}, novos: [], jovens: [], fz: {}, cx: [], hist: [], tacas: [], pubs: [], evs: {}, pend: [], verm: 0, capitao: 0, seq: 0, imp: 50, ar: 60, miss: [], prom: [], manch: [], papo: [] };
     return S;
   }
   const PRECISA = { GK: 2, DEF: 6, MID: 6, FWD: 4 };
@@ -515,7 +518,7 @@
   }
   const resumo = () => Tf(TX.resumo, S.temp, T(nomeDiv()), S.comp ? minhaPos() : 1);
   function abrir(slot) { let o = null; try { o = JSON.parse(localStorage.getItem(CH + '.s' + slot)); } catch (e) { o = null; } if (!o || !o.clube) return null; S = o; remendar(); return S; }
-  function remendar() { const D = { evs: {}, pend: [], inaug: [], novos: [], jovens: [], ach: [], bus: [], neg: [], ofV: [], lev: {}, inv: [], pubs: [], tacas: [], ext: [], obras: [], ofPat: [], contas: [], emp: [] }; for (const k in D) if (S[k] == null) S[k] = D[k]; for (const k in PRED) if (!S.pred[k]) S.pred[k] = 1; }   // um save de versão mais velha ganha o que faltar
+  function remendar() { const D = { evs: {}, pend: [], inaug: [], novos: [], jovens: [], ach: [], bus: [], neg: [], ofV: [], lev: {}, inv: [], pubs: [], tacas: [], ext: [], obras: [], ofPat: [], contas: [], emp: [], miss: [], prom: [], manch: [], papo: [] }; if (S.imp == null) S.imp = 50; if (S.ar == null) S.ar = 60; for (const k in D) if (S[k] == null) S[k] = D[k]; for (const k in PRED) if (!S.pred[k]) S.pred[k] = 1; }   // um save de versão mais velha ganha o que faltar
   function apagar(slot) { try { localStorage.removeItem(CH + '.s' + slot); const I = indice(); delete I[slot]; localStorage.setItem(CH, JSON.stringify(I)); } catch (e) { /* nada */ } }
 
   // ============================================================================================ OS TEXTOS QUE FICAM NO SAVE
@@ -547,7 +550,7 @@
   const API = { preparar, get S() { return S; }, set S(v) { S = v; }, DIVS, U, LIMITE, PRED, LUGARES, INGRESSO, CARGOS, PERS, SLOTS_PAT, FORMS, COMS, SEMS, TREINOS, TRACOS_P, TRACOS_A, DES, HABS, GRUPO, FASES, MIN_J, MAX_J, PRECISA, NOME_PRED, TX, LOCAIS, AMADORES,
     clamp, r1, rnd, sorte, pick, entre, int, embaralha, semDe, rndDe, arred, grana, texto, time, escudo, pintarEmb, media, estrelas, salarioDe, valorDe, pedeSalario, novoJogador, nomeNovo, acha, aparencia, paraMotor, patrosCamisa, arteMinha, uniObj, timeMeu, timeMotor, numerar, habObj, habArr, fit, podeJogar, rende, papeis, escalar, faltam, setores, meusSetores, mediaTime, encaixe, ataqueContra, entros, minhaTat, tatDe, melhorTatica, forca, elencoAdv, nomeDiv, tabela, minhaPos, jogoDe, proximo, nSobe,
     nivelEq, mexer, folha, folhaEq, manutencao, divida, podeGastar, limiteCred, capacidade, publico, tvSemana, lojaSemana, patroSemana, previsao, pagarConta, adiarConta, ofertasBanco, pegarEmprestimo, risco, humPat, humor, torcida, novaOfertaPat, negociarPat, assinarPat, livresPat, novoProf, vagasEq, contratarProf, demitirProf, obrasMax, custoObra, iniciarObra, janela, contratarLivre, entrarNoElenco, fichaDeFora, olheiros, ocupado, negociar, buscar, vender, pedirMais, dispensar, renovar, machucar, ganharEnt, crescer,
-    chanceLesao, msg, avancarSemana, virarSemana, fecharJogo, criarSim, contaSim, passo, trocar, trocarAuto, penaltisSim, resultadoSim, simular, fecharTemporada, novoClube, sortearElenco, comecar, indice, gravar, abrir, apagar, resumo, get SB() { return SB; }, get ED() { return ED; }, get MU() { return MU; } };
+    TIPOS_LES, chanceLesao, msg, avancarSemana, virarSemana, fecharJogo, criarSim, contaSim, passo, trocar, trocarAuto, penaltisSim, resultadoSim, simular, fecharTemporada, novoClube, sortearElenco, comecar, indice, gravar, abrir, apagar, resumo, get SB() { return SB; }, get ED() { return ED; }, get MU() { return MU; } };
   window.MestreNucleo = API;
   window.FutebolJS.registrarFase(Object.assign({ id: 'mestreNucleo', nome: 'Mestre de Clube (contas)', nucleoMinimo: '8.3.0', iniciar: async () => {} }, { api: API }));
 })();

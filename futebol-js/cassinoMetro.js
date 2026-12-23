@@ -34,6 +34,7 @@
    - Desempenho: uma malha fundida e um atlas (a sala do kit), 2 luzes, 5 funcionários em pé, 2 clientes sentados congelados e até 4
      clientes do motor (um andando por vez). Medido às 20h: 53 chamadas de desenho, 7,7 mil triângulos.
    - (8.1.15, pedido do Herick) na saída, quem dirige bêbado e NÃO bate pode cair na blitz (crimesMetro.js: blitz). Nunca os dois.
+   - (8.4.22) falas da Violeta, do Índigo e do Breno.
    ===================================================================== */
 (function () {
   'use strict';
@@ -218,6 +219,21 @@
       muito: [X('Fiz a conta: a casa fica com uma fatia de toda aposta. Valor alto, fatia alta.', 'I ran the numbers: the house keeps a slice of every bet. Big bet, big slice.', 'Hice la cuenta: la casa se queda con una tajada de cada apuesta. Monto alto, tajada alta.', 'Ho fatto i conti: il banco si tiene una fetta di ogni puntata. Cifra alta, fetta alta.', 'J’ai fait le calcul : la maison garde une part de chaque mise. Grosse mise, grosse part.')],
       perdeu: [X('Prejuízo lançado. Pescaria dá mais retorno, e ainda tem peixe no fim.', 'Loss recorded. Fishing pays better, and there’s fish at the end.', 'Pérdida anotada. La pesca rinde más, y encima hay pescado al final.', 'Perdita registrata. La pesca rende di più, e alla fine c’è pure il pesce.', 'Perte enregistrée. La pêche rapporte plus, et il y a du poisson à la fin.')],
       ganhou: [X('Lucro! Boa. Regra de gestão: realizou o ganho, fecha o caixa.', 'Profit! Nice. Management rule: once the gain is in, close the till.', '¡Ganancia! Bien. Regla de gestión: realizaste la ganancia, cierra la caja.', 'Guadagno! Bene. Regola di gestione: incassato l’utile, chiudi la cassa.', 'Bénéfice ! Bien. Règle de gestion : le gain encaissé, on ferme la caisse.')],
+    },
+    violeta: {
+      muito: [X('Isso é muito fake. Dava para tatuar um elefante em tamanho real.', 'That’s a lot of fakes. Enough to tattoo a life-size elephant.', 'Son muchos fakes. Alcanza para tatuar un elefante a tamaño real.', 'Sono tanti fakes. Ci tatui un elefante a grandezza naturale.', 'Ça fait beaucoup de fakes. De quoi tatouer un éléphant grandeur nature.')],
+      perdeu: [X('A casa sempre ganha. Vamos para a nossa, então.', 'The house always wins. Let’s go to ours, then.', 'La casa siempre gana. Vamos a la nuestra, entonces.', 'La casa vince sempre. Allora torniamo alla nostra.', 'La maison gagne toujours. Rentrons à la nôtre, alors.')],
+      ganhou: [X('Ganhou! Agora corre, que cassino cobra sorriso.', 'You won! Now run, casinos charge for smiles.', '¡Ganaste! Ahora corre, que el casino cobra la sonrisa.', 'Hai vinto! Adesso scappa, il casinò fa pagare i sorrisi.', 'Gagné ! Maintenant file, le casino facture les sourires.')],
+    },
+    indigo: {
+      muito: [X('Com esse valor eu faria três ternos. E os ternos ficam.', 'I’d make three suits with that. And suits stay.', 'Con eso haría tres trajes. Y los trajes quedan.', 'Con quella cifra farei tre abiti. E gli abiti restano.', 'Avec cette somme, je ferais trois costumes. Et eux, ils restent.')],
+      perdeu: [X('O carpete daqui já me avisava. Vamos embora?', 'The carpet here already warned me. Shall we leave?', 'La alfombra ya me lo advertía. ¿Nos vamos?', 'La moquette me l’aveva già detto. Andiamo via?', 'La moquette m’avait prévenu. On s’en va ?')],
+      ganhou: [X('Parabéns. Sair agora é o acabamento perfeito.', 'Congratulations. Leaving now is the perfect finish.', 'Felicidades. Irse ahora es la terminación perfecta.', 'Complimenti. Uscire adesso è la rifinitura perfetta.', 'Félicitations. Partir maintenant, c’est la finition parfaite.')],
+    },
+    breno: {
+      muito: [X('Para. Eu trabalho com risco e isso aqui não é risco, é matemática contra você.', 'Stop. I work with risk, and this isn’t risk, it’s math against you.', 'Para. Trabajo con riesgo y esto no es riesgo, es matemática en tu contra.', 'Fermati. Lavoro col rischio e questo non è rischio, è matematica contro di te.', 'Arrête. Je travaille avec le risque, et ça, c’est des maths contre toi.')],
+      perdeu: [X('Regra que eu demorei anos para aprender: não tenta recuperar. Levanta e vai.', 'A rule that took me years: don’t chase it. Get up and go.', 'Una regla que me costó años: no intentes recuperar. Levántate y vete.', 'Una regola imparata in anni: non rincorrere le perdite. Alzati e vai.', 'Une règle que j’ai mis des années à apprendre : ne cours pas après tes pertes. Lève-toi.')],
+      ganhou: [X('Ganhou! Agora faz o que ninguém faz: vai embora ganhando.', 'You won! Now do what no one does: leave while ahead.', '¡Ganaste! Ahora haz lo que nadie hace: irte ganando.', 'Hai vinto! Ora fai ciò che nessuno fa: vai via in vantaggio.', 'Gagné ! Maintenant, fais ce que personne ne fait : pars en gagnant.')],
     },
   };
   // ------------------------------------------------------------------ AS PERGUNTAS DA IMPRENSA (humilde, tranquilo, problemático, boçal)
@@ -845,7 +861,7 @@
       gravar();
       await C.voltaBebado({ V, udder: modo === 'udder', parDirige: modo === 'par', parId: pj ? pj.id : null, bate, legenda: t(modo === 'par' ? TX.lPar : modo === 'udder' ? TX.lUdder : TX.lBebado, pj ? pj.nome : '') });
       if (bate) { await acidente(pj); return 'fim'; }
-      if (modo === 'bebado' && M.cri) { let bz = false; try { bz = await M.cri.blitz({ V, n: alc().n, ac: pj ? { id: pj.id, nome: pj.nome, fem: pj.id !== 'cadu' && pj.id !== 'joao', criar: () => C.criarPar({ id: pj.id, nome: pj.nome }) } : null }); } catch (e) { console.warn('[Cassino] blitz:', e); } if (bz) { M.junto = null; return 'fim'; } }   // (8.1.15, pedido do Herick) quem não bateu pode cair na blitz: um ou outro (crimesMetro.js)
+      if (modo === 'bebado' && M.cri) { let bz = false; try { bz = await M.cri.blitz({ V, n: alc().n, ac: pj ? { id: pj.id, nome: pj.nome, fem: !NPC_HOMEM[pj.id], criar: () => C.criarPar({ id: pj.id, nome: pj.nome }) } : null }); } catch (e) { console.warn('[Cassino] blitz:', e); } if (bz) { M.junto = null; return 'fim'; } }   // (8.1.15, pedido do Herick) quem não bateu pode cair na blitz: um ou outro (crimesMetro.js)
       // chegou em casa: o mapa volta (com a hora da viagem já passada) e o cartão conta como foi
       M.junto = null; if (tarde) { try { C.dormirAgora(); } catch (e) { /* nada */ } }
       await C.fechar(); M.ocupado = false; await C.abrirMapa(); M.ocupado = true;

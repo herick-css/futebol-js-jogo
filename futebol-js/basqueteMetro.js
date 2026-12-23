@@ -59,6 +59,7 @@
 //  uma malha e um atlas): só quem torce para o time da jogada comemora. O balão é da quadra: pequeno, embaixo, com a ponta
 //  apontando para quem fala. A IA faz tudo o que o jogador faz (dribles, variações, roubo no jogador, toco de verdade).
 //  A reposição: quem repõe anda até a linha antes de passar. O fôlego gasta bem menos (a quadra é pequena).
+//  (8.4.22) falas da Violeta, do Índigo e do Breno.
 // =====================================================================================================================
 (function () {
   'use strict';
@@ -271,6 +272,36 @@
       derrota: X('Foi legal jogar com vocês, mesmo perdendo.', 'It was fun playing with you guys, even losing.', 'Fue lindo jugar con ustedes, aunque perdimos.', 'È stato bello giocare con voi, anche perdendo.', 'C’était sympa de jouer avec vous, même en perdant.'),
       passaEu: X('T-toma, {0}!', 'H-here, {0}!', '¡T-toma, {0}!', 'T-tieni, {0}!', 'T-tiens, {0} !'),
     },
+    violeta: {
+      inicio: X('Eu não sei jogar, mas sei fazer cara de quem sabe. Metade já foi.', 'I can’t play, but I can look like I can. That’s half of it.', 'No sé jugar, pero sé poner cara de que sí. Ya es la mitad.', 'Non so giocare, ma so fare la faccia di chi sa. Metà è fatta.', 'Je ne sais pas jouer, mais je sais faire semblant. C’est la moitié.'),
+      cesta: X('Caiu! Gótica pontua! Cadê a minha música de entrada?', 'It’s in! Goth scores! Where’s my entrance song?', '¡Entró! ¡Punto gótico! ¿Y mi música de entrada?', 'Dentro! La gotica segna! Dov’è la mia musica?', 'C’est dedans ! Panier gothique ! Où est ma musique ?'),
+      cestaEu: X('Boa, {0}! Esse eu tatuo se você pedir com jeitinho.', 'Nice, {0}! I’d tattoo that one if you ask nicely.', '¡Bien, {0}! Ese te lo tatúo si lo pides bonito.', 'Bravo, {0}! Questo te lo tatuo, se chiedi bene.', 'Joli, {0} ! Celui-là, je te le tatoue si tu demandes gentiment.'),
+      erro: X('A tabela me odeia. É recíproco.', 'The backboard hates me. It’s mutual.', 'El tablero me odia. Es mutuo.', 'Il tabellone mi odia. È reciproco.', 'Le panneau me déteste. C’est réciproque.'),
+      cansado: X('Estou morta. Finalmente combinei com a roupa.', 'I’m dead. I finally match the outfit.', 'Estoy muerta. Por fin combino con la ropa.', 'Sono morta. Finalmente mi intono ai vestiti.', 'Je suis morte. Enfin assortie à ma tenue.'),
+      vitoria: X('Ganhamos! Eu fiz dois pontos e vou contar como se fossem vinte.', 'We won! I scored two points and I’ll tell it like it was twenty.', '¡Ganamos! Hice dos puntos y voy a contar veinte.', 'Abbiamo vinto! Ho fatto due punti e ne racconterò venti.', 'On a gagné ! J’ai mis deux points et je raconterai vingt.'),
+      derrota: X('Perdemos com estilo. Preto disfarça derrota.', 'We lost with style. Black hides defeat.', 'Perdimos con estilo. El negro disimula la derrota.', 'Abbiamo perso con stile. Il nero nasconde le sconfitte.', 'On a perdu avec style. Le noir cache la défaite.'),
+      passaEu: X('Vai, {0}, que eu só atrapalho com classe!', 'Go, {0}, I only get in the way with class!', '¡Dale, {0}, que yo solo estorbo con clase!', 'Vai, {0}, io intralcio con classe!', 'Vas-y, {0}, moi je gêne avec classe !'),
+    },
+    indigo: {
+      inicio: X('Sou alto por acaso, não por vocação. Vamos ver.', 'I’m tall by accident, not by calling. Let’s see.', 'Soy alto por casualidad, no por vocación. Veamos.', 'Sono alto per caso, non per vocazione. Vediamo.', 'Je suis grand par hasard, pas par vocation. Voyons.'),
+      cesta: X('Entrou sem encostar no aro. Um corte limpo.', 'In without touching the rim. A clean cut.', 'Entró sin tocar el aro. Un corte limpio.', 'Dentro senza toccare il ferro. Un taglio pulito.', 'Dedans sans toucher l’arceau. Une coupe nette.'),
+      cestaEu: X('Belo arco, {0}. Parecia desenhado.', 'Lovely arc, {0}. It looked drawn.', 'Bello arco, {0}. Parecía dibujado.', 'Bella parabola, {0}. Sembrava disegnata.', 'Belle courbe, {0}. On aurait dit un dessin.'),
+      erro: X('Errei a medida. Isso me ofende mais do que deveria.', 'I misjudged the measurement. That offends me more than it should.', 'Erré la medida. Me ofende más de lo que debería.', 'Ho sbagliato la misura. Mi offende più del dovuto.', 'J’ai raté la mesure. Ça me vexe plus que ça ne devrait.'),
+      cansado: X('Um minuto. Estou respirando com postura.', 'One minute. I’m breathing with good posture.', 'Un minuto. Respiro con postura.', 'Un minuto. Sto respirando con portamento.', 'Une minute. Je respire avec tenue.'),
+      vitoria: X('Vencemos. E ninguém amassou a camisa. Dia raro.', 'We won. And no one wrinkled a shirt. A rare day.', 'Ganamos. Y nadie arrugó la camiseta. Día raro.', 'Abbiamo vinto. E nessuno ha sgualcito la maglia. Giorno raro.', 'On a gagné. Et personne n’a froissé son maillot. Jour rare.'),
+      derrota: X('Perdemos com bom acabamento.', 'We lost with a nice finish.', 'Perdimos con buena terminación.', 'Abbiamo perso con buone rifiniture.', 'On a perdu avec de belles finitions.'),
+      passaEu: X('Para você, {0}. Com cuidado.', 'For you, {0}. With care.', 'Para ti, {0}. Con cuidado.', 'A te, {0}. Con cura.', 'Pour toi, {0}. Avec soin.'),
+    },
+    breno: {
+      inicio: X('Basquete é agachamento com bola. Deixa comigo.', 'Basketball is squats with a ball. I’ve got this.', 'El básquet son sentadillas con pelota. Déjamelo a mí.', 'Il basket è squat con la palla. Ci penso io.', 'Le basket, c’est des squats avec un ballon. Je gère.'),
+      cesta: X('Na cesta! Isso é perna, {0}! Tudo vem da perna!', 'In the hoop! That’s legs, {0}! It all comes from the legs!', '¡Adentro! ¡Eso es pierna, {0}! ¡Todo viene de la pierna!', 'Canestro! Sono le gambe, {0}! Viene tutto dalle gambe!', 'Panier ! C’est les jambes, {0} ! Tout vient des jambes !'),
+      cestaEu: X('Que bola, {0}! Isso no gráfico é vela verde gigante!', 'What a shot, {0}! On a chart that’s a giant green candle!', '¡Qué tiro, {0}! ¡En el gráfico es una vela verde gigante!', 'Che tiro, {0}! Sul grafico è una candela verde gigante!', 'Quel tir, {0} ! Sur un graphique, c’est une bougie verte géante !'),
+      erro: X('Muita força. O aro que lute.', 'Too much power. Poor rim.', 'Mucha fuerza. Pobre aro.', 'Troppa forza. Povero ferro.', 'Trop de force. Pauvre arceau.'),
+      cansado: X('Tô só alongando. Alongando sentado. No chão.', 'I’m just stretching. Stretching sitting down. On the floor.', 'Solo estoy estirando. Sentado. En el piso.', 'Sto solo facendo stretching. Seduto. Per terra.', 'Je m’étire, c’est tout. Assis. Par terre.'),
+      vitoria: X('GANHAMOS! Abraço coletivo! ...Pode ser aperto de mão. Não, abraço!', 'WE WON! Group hug! ...A handshake’s fine. No, hug!', '¡GANAMOS! ¡Abrazo grupal! ...Puede ser la mano. ¡No, abrazo!', 'ABBIAMO VINTO! Abbraccio di gruppo! ...Va bene una stretta di mano. No, abbraccio!', 'ON A GAGNÉ ! Câlin collectif ! ...Ou une poignée de main. Non, câlin !'),
+      derrota: X('Perdemos. Antes eu culpava o piso. Hoje eu culpo o meu joelho.', 'We lost. I used to blame the floor. Now I blame my knee.', 'Perdimos. Antes culpaba al piso. Hoy culpo a mi rodilla.', 'Abbiamo perso. Prima davo la colpa al parquet. Oggi al ginocchio.', 'Perdu. Avant, j’accusais le parquet. Aujourd’hui, mon genou.'),
+      passaEu: X('Toma, {0}! Confio mais em você que na bolsa!', 'Here, {0}! I trust you more than the stock market!', '¡Toma, {0}! ¡Confío más en ti que en la bolsa!', 'Tieni, {0}! Mi fido più di te che della borsa!', 'Tiens, {0} ! J’ai plus confiance en toi qu’en la bourse !'),
+    },
     toninho: {
       inicio: X('Bora, chefe! Hoje é na raça!', 'Let’s go, boss! Today it’s all heart!', '¡Vamos, jefe! ¡Hoy es con garra!', 'Forza, capo! Oggi si gioca col cuore!', 'Allez, chef ! Aujourd’hui, c’est à l’arrache !'),
       cesta: X('Na régua, chefe! Igual meu degradê.', 'Clean, boss! Just like my fades.', '¡Perfecta, jefe! Como mis degradados.', 'Precisa, capo! Come le mie sfumature.', 'Nickel, chef ! Comme mes dégradés.'),
@@ -306,7 +337,7 @@
   // o jeito de jogar dos amigos no basquete (somado às habilidades que saem do futebol); f = chance a mais de falta
   const BASQ_AMIGO = {
     val: { arr: -0.8, vel: -1.6, res: -1.2, sal: -2.2, dri: -1.0, pas: 0.6 }, vizinho: { mao: 2.6, sal: 0.8, def: 1.0, res: -3.2, vel: -1.8, arr: 0.4 },
-    joao: { arr: 1.2, dri: 0.4 }, lucia: { pas: 1.2, def: -0.4 }, julia: { vel: 1.0, res: 1.2, sal: 1.2, def: 0.6 }, cadu: { arr: -1.2, dri: -1.0, mao: 1.0 },
+    joao: { arr: 1.2, dri: 0.4 }, lucia: { pas: 1.2, def: -0.4 }, julia: { vel: 1.0, res: 1.2, sal: 1.2, def: 0.6 }, cadu: { arr: -1.2, dri: -1.0, mao: 1.0 }, violeta: { arr: 0.6, vel: -0.8, sal: -1.0, pas: 0.4 }, indigo: { arr: 0.8, pas: 0.8, vel: -0.6, res: -0.4 }, breno: { sal: 1.0, def: 0.8, arr: -0.6, dri: -0.8, f: 0.06 },
     toninho: { def: 1.0, sal: 0.6, f: 0.08 }, carla: { arr: 0.8, res: -1.0 }, rosa: { vel: -0.8, res: -0.6, pas: 0.4 },
   };
 

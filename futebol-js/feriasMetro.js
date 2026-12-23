@@ -21,6 +21,7 @@
      (gente de blocos fundida na malha do cenário: 1 chamada para todos, uns 90 triângulos por pessoa; simples = 4 blocos, uns 40),
      E.horizonte (chão até a névoa e um anel de morros), E.passeio (figurante de verdade indo e voltando). Os figurantes de
      verdade (11 malhas cada) ficam em 2 a 4 por cenário, perto da câmera; o resto é a multidão de fundo.
+   - (8.4.22) quem é homem vem de NPC_HOMEM (o Índigo e o Breno entram na lista).
    ===================================================================== */
 (function () {
   'use strict';
@@ -449,7 +450,7 @@
       eu.nomePar = ''; return eu;
     }
     function criarParAtor(par, roupa) {
-      const fe = par.id !== 'cadu' && par.id !== 'joao';
+      const fe = !NPC_HOMEM[par.id];
       const A = C.criarPar(par); A.tipo = 'cena';
       const r = roupa ? (fe ? roupa.parF || roupa.par : roupa.par) : null;
       if (r && C.apPar) { const ap = Object.assign({}, C.apPar(par.id)); vestirAtor(A, ap, r, fe, r.semCamisa); }

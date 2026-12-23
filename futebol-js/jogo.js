@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.4.2';
+const VERSAO_JOGO = '8.5.1';
+// 8.5.1: a 8.5.0 (o Mestre de Clube) e a 8.4.22 (a Violeta, o Índigo e o Breno) juntas
+// 8.5.0 (pedido do Herick): o MESTRE DE CLUBE mais cheio: apresentação de quem chega, coletivas antes e depois do jogo que cobram o que aconteceu, papel e paciência de cada
+//   jogador, volta de lesão com limite de minutos, auxiliar com função própria, metas de marca, clássico e 30 acontecimentos novos (mestreVida.js, mestreImprensa.js, mestrePerguntas.js, mestreHistorias.js)
+// 8.4.22 (pedido do Herick): três moradores novos na cidadezinha, com rotina, casa, cenas e namoro: a Violeta (tatuadora), o Índigo (costureiro) e o Breno (npcMotor.js, irmaos.js, violeta.js, indigo.js, breno.js)
 // 8.4.2 (pedidos do Herick): os números do clube são só do clube e a manchete conta os gols do jogo (serieb.js, redesSociais.js); nenhuma roupa leva
 //   material de vidro ou ouro (graficos.js); a camisa e a faixa de capitão no vestiário, com o técnico certo (vestDepois.js, novo); 6 eventos de rua novos,
 //   com o assalto, e quem está junto reagindo (eventosRua2.js, novo); 10 cenários para os eventos (cenariosRua.js, novo) e nada de cidadezinha no fim
@@ -4103,6 +4107,7 @@ const ORDEM_PELE = PELES_FITZ.map((p, i) => { const n = parseInt(p.cor.slice(1),
 // letras pintadas por cima das laterais ('#' = raspado na pele, '+' = cabelo, '.' = nada; a frente fica à direita e o outro lado sai
 // espelhado) · desenhoNuca = o mesmo na nuca.
 const HC = (nome, caixas, o) => Object.assign({ nome, caixas, a: 0, s: 4, f: 4, n: 8, nf: 10, t: 1, p: 3, tipo: 'liso' }, o);
+const NPC_HOMEM = { joao: 1, cadu: 1, indigo: 1, breno: 1 };   // (8.4.22) os homens com quem dá para namorar (as falas e o corpo certo em todos os arquivos)
 const ESTILOS_CABELO = [
   HC('Curto', [[0.52, 0.13, 0.56, -0.01, 1.94, 0]], { s: 5, f: 6, n: 9, nf: 11, t: 1, p: 3 }),
   HC('Volumoso', [[0.54, 0.24, 0.58, -0.01, 1.995, 0]], { s: 7, f: 8, n: 11, nf: 12, t: 2, p: 5 }),
@@ -5027,6 +5032,39 @@ const TATUAGENS = [
     const r = sorteador(5150), n = Math.max(5, Math.round(W / 6)), p = W / n, fila = (dx, y, L0, L1, w, cor, li, ct) => { for (let i = -1; i <= n; i++) { const L = H * (L0 + r() * L1); A.chama((i + 0.5 + dx) * p, y, (r() - 0.5) * 0.16, L, p * w, A.grad(0, 0, 0, -L, ...cor), li, ct, r() < 0.5); } };
     fila(0, H, 0.72, 0.26, 1.7, [K.a(-0.5), K.a(-0.1), K.a(0.1)], 0.3, K.c()); fila(0.5, H, 0.52, 0.2, 1.5, [K.a(-0.1), K.a(0.2), K.b(-0.15)], 0.26, K.c()); fila(0.1, H, 0.34, 0.16, 1.2, [K.a(0.15), K.b(-0.05), K.b(0.25)], 0.22, K.c()); fila(0.6, H, 0.18, 0.12, 0.9, [K.b(0.2), K.b(0.7)], 0.16, K.a(-0.4));
     for (let i = 0; i < n * 3; i++) { const x = r() * W, y = H * (0.03 + r() * 0.4); A.losango(x, y, 0.16 + r() * 0.2, 0.3 + r() * 0.4, r() < 0.5 ? K.a() : K.b()); }
+  } },
+  // (8.4.22, pedido do Herick) OS DESENHOS DA VIOLETA (o estúdio da cidadezinha: irmaos.js): vio = os corações com ela para o desenho abrir
+  { k: 'vio_morcego', nome: 'Morcego da sorte', preco: 360, vio: 10, w: 18, h: 10, cores: [TAT_PRETO, '#7A3FB8'], desenho(g, W, H, K, A) {
+    const L = [[9, 2.2], [7.9, 1], [7.6, 3], [5.2, 1.4], [0.6, 2.6], [2.4, 4.4], [2, 7.2], [4.4, 6], [6, 8], [7.6, 6.8], [9, 9.4]], R = L.slice(1, -1).reverse().map(([x, y]) => [18 - x, y]);
+    A.reta(L.concat(R), A.grad(9, 0, 9, 10, K.a(0.28), K.a(-0.2)), 0.35, K.a(-0.4)); for (const q of [[[7, 3.6], [4.4, 3], [1.6, 3]], [[7, 4.6], [5, 5], [3.2, 6]], [[11, 3.6], [13.6, 3], [16.4, 3]], [[11, 4.6], [13, 5], [14.8, 6]]]) A.pena(q, 0.32, K.b(0.2, 0.9), 1);
+    for (const x of [8.3, 9.7]) A.forma([[x - 0.45, 4], [x, 3.5], [x + 0.45, 4], [x, 4.5]], K.b(0.35), 0.12, K.b(-0.2));
+  } },
+  { k: 'vio_fantasma', nome: 'Fantasminha de chuteira', preco: 420, vio: 25, w: 12, h: 16, cores: ['#C9C2DE', '#7A3FB8', '#E8AE1C'], desenho(g, W, H, K, A) {
+    A.forma([[6, 0.6], [9.6, 2.6], [10.4, 7], [10, 12, 1], [8.6, 11, 1], [7.4, 12.4, 1], [6, 11.2, 1], [4.6, 12.4, 1], [3.4, 11, 1], [2, 12, 1], [1.6, 7], [2.4, 2.6]], A.grad(6, 0, 6, 13, K.a(0.25), K.a(-0.12)), 0.45, K.b());
+    for (const x of [4.4, 7.6]) A.forma([[x - 0.75, 5.6], [x, 4.5], [x + 0.75, 5.6], [x, 6.8]], K.b(-0.45), 0.1, K.b(-0.5)); A.pena([[4.6, 8.2], [6, 9.3], [7.4, 8.2]], 0.5, K.b(), 1);
+    for (const x of [3.2, 7.4]) { A.forma([[x, 13.1, 1], [x + 1.8, 13.1, 1], [x + 3, 14.4], [x + 2.6, 15.2, 1], [x - 0.2, 15.2, 1]], K.c(), 0.28, K.b(-0.3)); A.pena([[x + 0.5, 13.8], [x + 1.6, 14]], 0.25, K.b(-0.3), 1); }
+  } },
+  { k: 'vio_gato', nome: 'Gato e lua', preco: 520, vio: 40, w: 14, h: 16, cores: [TAT_PRETO, '#D8B24A'], desenho(g, W, H, K, A) {
+    A.forma([[10.6, 0.8], [13.4, 4.6], [12.4, 9], [8.6, 11, 1], [11, 7.6], [11.4, 4], [10.6, 0.8, 1]], K.b(0.15), 0.3, K.b(-0.35));
+    A.forma([[2.8, 15.2, 1], [2.2, 11], [3.6, 7.6], [3.2, 5.4], [3, 2.6, 1], [4.6, 3.9, 1], [6, 3.9, 1], [7.6, 2.6, 1], [7.4, 5.4], [7, 7.6], [8.6, 11], [8.2, 15.2, 1]], A.grad(5, 2, 5, 15, K.a(0.25), K.a(-0.25)), 0.35, K.a(-0.45));
+    A.pena([[8, 14.6], [10.6, 14.8], [12, 13.2], [11.2, 11.8]], 1, K.a(-0.1)); for (const x of [4.3, 6.3]) A.forma([[x - 0.5, 5.6], [x, 5.2], [x + 0.5, 5.6], [x, 6]], K.b(0.3), 0.08, K.b()); for (const d of [-1, 1]) for (const q of [0, 0.5]) A.pena([[5.3 + d * 0.8, 6.6 + q * 0.6], [5.3 + d * 3, 6.4 + q]], 0.14, K.a(0.5), 1);
+  } },
+  { k: 'vio_luas', nome: 'Fases da lua', preco: 640, vio: 60, w: 9, h: 21, cores: ['#7A3FB8', TAT_PRETO], desenho(g, W, H, K, A) {
+    const lua = (y, r, m) => { const P = [], Q = []; for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + Math.PI * i / 10; P.push([4.5 + Math.cos(a) * r * (m < 0 ? -1 : 1), y + Math.sin(a) * r]); Q.push([4.5 + Math.cos(a) * r * (m === 0 ? -1 : (m < 0 ? -1 : 1) * 0.35), y + Math.sin(a) * r]); } A.reta(P.concat(Q.reverse()), A.grad(1, y - r, 8, y + r, K.a(0.4), K.a(-0.2)), 0.28, K.b()); };
+    lua(2.6, 1.9, -1); lua(6.6, 2, -1); lua(11, 2.8, 0); lua(15.4, 2, 1); lua(19, 1.7, 1); for (const [x, y] of [[3.4, 10], [5.4, 11.8], [4.2, 12.3]]) A.forma([[x - 0.4, y], [x, y - 0.4], [x + 0.4, y], [x, y + 0.4]], K.a(-0.35), 0.05, K.a(-0.35));
+    for (const [x, y] of [[1, 9], [8, 13], [1.2, 14.6], [7.8, 7.6]]) { A.pena([[x - 0.7, y], [x + 0.7, y]], 0.22, K.b(), 1); A.pena([[x, y - 0.9], [x, y + 0.9]], 0.22, K.b(), 1); }
+  } },
+  { k: 'vio_ramo', nome: 'Ramo de violetas', preco: 780, vio: 80, w: 14, h: 20, cores: ['#7A3FB8', '#3F7A3A', '#E8C23A'], desenho(g, W, H, K, A) {
+    for (const P of [[[7, 19.6], [6.8, 13], [4, 7]], [[7, 19.6], [7.4, 12], [7.4, 5]], [[7, 19.6], [8.2, 14], [10.6, 9]]]) A.pena(P, 0.5, K.b(-0.1));
+    for (const [x, y, s2] of [[3, 14.4, -1], [11, 15.4, 1]]) A.forma([[7, 17.6, 1], [7 + s2 * 2, 13.6], [x, y], [7 + s2 * 2.4, 17]], A.grad(7, 13, 7, 18, K.b(0.3), K.b(-0.2)), 0.3, K.b(-0.45));
+    const flor = (x, y, r) => { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5, c = Math.cos(a), sn = Math.sin(a); A.forma([[x, y, 1], [x + c * r * 0.8 - sn * r * 0.5, y + sn * r * 0.8 + c * r * 0.5], [x + c * r * 1.35, y + sn * r * 1.35], [x + c * r * 0.8 + sn * r * 0.5, y + sn * r * 0.8 - c * r * 0.5]], K.a(i % 2 ? 0.25 : 0.05), 0.26, K.a(-0.45)); } A.forma([[x - 0.5, y], [x, y - 0.5], [x + 0.5, y], [x, y + 0.5]], K.c(), 0.1, K.c(-0.3)); };
+    flor(3.6, 6.4, 2.1); flor(7.4, 3.6, 2.3); flor(10.8, 7.8, 2);
+  } },
+  { k: 'vio_mariposa', nome: 'Mariposa da meia-noite', preco: 990, vio: 100, w: 22, h: 15, cores: [TAT_PRETO, '#7A3FB8', '#D8B24A'], desenho(g, W, H, K, A) {
+    for (const d of [-1, 1]) { const X = (x) => 11 + d * x;
+      A.forma([[X(0.8), 4, 1], [X(4), 1], [X(9.6), 0.8, 1], [X(10.2), 3.6], [X(7.6), 6.6], [X(1), 7.6, 1]], A.grad(X(1), 4, X(10), 3, K.a(0.3), K.a(-0.15)), 0.4, K.a(-0.45)); A.forma([[X(1), 7.4, 1], [X(6.6), 7.4], [X(7.2), 11], [X(4.4), 13.4], [X(1.2), 10.6, 1]], A.grad(X(1), 8, X(7), 12, K.b(0.2), K.b(-0.3)), 0.36, K.a(-0.4));
+      A.forma([[X(5.6), 2.9], [X(6.9), 3.9], [X(5.6), 4.9], [X(4.3), 3.9]], K.c(0.1), 0.25, K.a(-0.45)); A.forma([[X(5.6), 3.4], [X(6.1), 3.9], [X(5.6), 4.4], [X(5.1), 3.9]], K.a(-0.4), 0.05, K.a(-0.4)); for (const y of [2.4, 5.6]) A.pena([[X(1.4), 5], [X(5), y], [X(9), y - 0.2]], 0.24, K.b(0.2, 0.9), 1); A.pena([[X(2), 8.6], [X(4.4), 9.4], [X(5.4), 11.4]], 0.24, K.c(0, 0.9), 1); A.pena([[X(0.5), 2.6], [X(1.8), 0.9], [X(3), 0.4]], 0.26, K.a(-0.2), 1); }
+    A.forma([[11, 2], [12, 4], [11.9, 9], [11, 14, 1], [10.1, 9], [10, 4]], A.grad(11, 2, 11, 14, K.a(0.35), K.a(-0.35)), 0.35, K.a(-0.5)); A.caveira(11, 5.2, 0.2, K.c(0.3), K.a);
   } },
 ];
 // (8.0.32) AS 30 TATUAGENS DO ESTÚDIO DA CIDADE GRANDE (estiloMetro.js: só são vendidas lá; metro: true deixa de fora da Tati, na cidadezinha)
@@ -25785,8 +25823,8 @@ const Fases = (() => {
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
-    + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest '
-    + 'mestre mestreNucleo mestreEventos mestreMapa mestreCenas mestrePaineis mestreJogo').split(' ');
+    + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest npcMotor irmaos violeta indigo breno '
+    + 'mestre mestreNucleo mestreEventos mestreMapa mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias').split(' ');
   async function guardarTudo() {
     if (!CacheArq.ativo || guardarTudo.on || (navigator.connection && navigator.connection.saveData)) return 0; guardarTudo.on = true; let n = 0;
     for (const id of TODOS) {

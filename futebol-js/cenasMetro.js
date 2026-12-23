@@ -14,6 +14,7 @@
    - O PRESENTE (presente): a inauguração do negócio do par (a pizzaria da Carla, o mercado do Cadu, a cafeteria da Lúcia...). Os
      dois chegam andando, o par com as mãos nos olhos; "pode abrir": o pano do letreiro cai, confete, o par pula, corre e abraça; as
      falas de cada um. Coordenadas: x de oeste (-) a leste (+), z de norte (-) a sul (+); a câmera olha do sul.
+   - (8.4.22) falas da Violeta, do Índigo e do Breno.
    ===================================================================== */
 (function () {
   'use strict';
@@ -72,6 +73,12 @@
       X('Eu topo. E a cozinha é minha, combinado? Pizza de domingo nunca mais falta.', 'I’m in. And the kitchen is mine, deal? We’ll never go without Sunday pizza again.', 'Me apunto. Y la cocina es mía, ¿trato? La pizza del domingo no falta nunca más.', 'Ci sto. E la cucina è mia, d’accordo? La pizza della domenica non mancherà mai più.', 'Je suis partante. Et la cuisine est à moi, d’accord ? Plus jamais de dimanche sans pizza.')],
     cadu: [X('Sério?! Eu vou ter a minha própria cópia da chave?!', 'Seriously?! I get my own copy of the key?!', '¡¿En serio?! ¡¿Voy a tener mi propia copia de la llave?!', 'Davvero?! Avrò la mia copia della chiave?!', 'Sérieux ?! J’aurai mon propre double de la clé ?!'),
       X('Já vou separar uma gaveta pras minhas coisas. E a geladeira eu organizo!', 'I’m already picking a drawer for my stuff. And I’ll organize the fridge!', 'Ya voy a separar un cajón para mis cosas. ¡Y la heladera la ordeno yo!', 'Mi prendo subito un cassetto per le mie cose. E il frigo lo sistemo io!', 'Je réserve déjà un tiroir pour mes affaires. Et le frigo, c’est moi qui le range !')],
+    violeta: [X('Morar com você? Eu vou responder com uma piada... não consigo. Eu quero. Quero muito.', 'Live with you? I’ll answer with a joke... I can’t. I want to. So much.', '¿Vivir contigo? Iba a responder con un chiste... no puedo. Quiero. Mucho.', 'Vivere con te? Volevo rispondere con una battuta... non ci riesco. Lo voglio. Tanto.', 'Vivre avec toi ? J’allais répondre par une blague... je n’y arrive pas. Je veux. Vraiment.'),
+      X('O Osvaldo vai no banco da frente. Ele enjoa atrás.', 'Osvaldo rides up front. He gets carsick in the back.', 'Osvaldo va adelante. Atrás se marea.', 'Osvaldo sta davanti. Dietro gli viene la nausea.', 'Osvaldo monte devant. À l’arrière, il a mal au cœur.')],
+    indigo: [X('Você está me oferecendo metade do armário? ...Desculpe. Fiquei sem palavras e fui para os cabides. Sim.', 'You’re offering me half the closet? ...Sorry. I ran out of words and went to hangers. Yes.', '¿Me ofreces la mitad del armario? ...Perdón. Me quedé sin palabras y pensé en perchas. Sí.', 'Mi offri metà armadio? ...Scusa. Senza parole, sono passato alle grucce. Sì.', 'Tu m’offres la moitié du dressing ? ...Pardon. À court de mots, je suis passé aux cintres. Oui.'),
+      X('Levo os discos, o Anselmo e um ferro de passar decente. O resto a gente constrói.', 'I’ll bring the records, Anselmo and a decent iron. The rest we’ll build.', 'Llevo los discos, a Anselmo y una plancha decente. El resto lo construimos.', 'Porto i dischi, Anselmo e un ferro da stiro decente. Il resto lo costruiamo.', 'J’apporte les disques, Anselmo et un fer à repasser correct. Le reste, on le construit.')],
+    breno: [X('Morar junto? ...Eu falava para todo mundo que cowboy dorme sozinho. Que frase idiota. Sim. Sim!', 'Move in together? ...I told everyone cowboys sleep alone. What a dumb line. Yes. Yes!', '¿Vivir juntos? ...Les decía a todos que el cowboy duerme solo. Qué frase idiota. Sí. ¡Sí!', 'Vivere insieme? ...Dicevo a tutti che il cowboy dorme da solo. Che frase idiota. Sì. Sì!', 'Vivre ensemble ? ...Je disais à tout le monde qu’un cow-boy dort seul. Quelle phrase idiote. Oui. Oui !'),
+      X('Eu levo os halteres, o violão e a Morena. As três telas viram uma. Fechado?', 'I’ll bring the dumbbells, the guitar and Morena. Three screens become one. Deal?', 'Llevo las mancuernas, la guitarra y a Morena. Las tres pantallas pasan a ser una. ¿Trato?', 'Porto i manubri, la chitarra e Morena. I tre schermi diventano uno. Affare fatto?', 'J’apporte les haltères, la guitare et Morena. Trois écrans deviennent un. Marché conclu ?')],
     joao: [X('Atenção, torcida: a gente vai morar junto! E a resposta é SIM!', 'Attention, fans: we’re moving in together! And the answer is YES!', 'Atención, hinchada: ¡vamos a vivir juntos! ¡Y la respuesta es SÍ!', 'Attenzione, tifosi: andiamo a vivere insieme! E la risposta è SÌ!', 'Attention, supporters : on emménage ensemble ! Et la réponse est OUI !'),
       X('Eu levo o rádio e a coleção de camisas. O sofá é nosso.', 'I’ll bring the radio and the jersey collection. The couch is ours.', 'Yo llevo la radio y la colección de camisetas. El sofá es nuestro.', 'Io porto la radio e la collezione di maglie. Il divano è nostro.', 'J’apporte la radio et la collection de maillots. Le canapé est à nous.')],
     rosa: [X('Eu cuido de todo mundo... e agora alguém quer cuidar de mim também.', 'I take care of everyone... and now someone wants to take care of me too.', 'Yo cuido de todo el mundo... y ahora alguien quiere cuidarme a mí también.', 'Io mi prendo cura di tutti... e ora qualcuno vuole prendersi cura anche di me.', 'Je prends soin de tout le monde... et maintenant quelqu’un veut prendre soin de moi aussi.'),
@@ -83,6 +90,9 @@
   const LETREIRO = {
     carla: X('PIZZARIA DA CARLA', 'CARLA’S PIZZERIA', 'PIZZERÍA DE CARLA', 'PIZZERIA DA CARLA', 'PIZZERIA DE CARLA'),
     cadu: X('MERCADO DO CADU', 'CADU’S MARKET', 'MERCADO DE CADU', 'MARKET DI CADU', 'MARCHÉ DE CADU'),
+    violeta: X('ESTÚDIO DA VIOLETA', 'VIOLET’S TATTOO STUDIO', 'ESTUDIO DE VIOLETA', 'STUDIO DI VIOLA', 'STUDIO DE VIOLETTE'),
+    indigo: X('ÍNDIGO ALTA MODA', 'INDIGO COUTURE', 'ÍNDIGO ALTA COSTURA', 'INDACO ALTA MODA', 'INDIGO COUTURE'),
+    breno: X('CONTAS SEM MEDO', 'FEARLESS FINANCE', 'CUENTAS SIN MIEDO', 'CONTI SENZA PAURA', 'DES COMPTES SANS PEUR'),
     lucia: X('CAFÉ DA LÚCIA', 'LÚCIA’S CAFÉ', 'CAFÉ DE LÚCIA', 'CAFFÈ DI LÚCIA', 'CAFÉ DE LÚCIA'),
     joao: X('BAR DO JOÃO', 'JOÃO’S BAR', 'BAR DE JOÃO', 'BAR DI JOÃO', 'BAR DE JOÃO'),
     rosa: X('CUIDADOS DA ROSA', 'ROSA’S CARE', 'CUIDADOS DE ROSA', 'CURE DI ROSA', 'SOINS DE ROSA'),
@@ -92,6 +102,9 @@
   const VISUAL = {
     carla: { toldo: ['#c8202e', '#f4f4ec'], fachada: '#f0e2c8', base: '#7a3a22', placa: '#2f7a3a', letra: '#f4f4ec', icone: 'pizza', dentro: '#ffcf8a' },
     cadu: { toldo: ['#2f7a3a', '#f2c230'], fachada: '#e8e4d4', base: '#3a5a3a', placa: '#f2c230', letra: '#1f4a24', icone: 'cesta', dentro: '#fff2c8' },
+    violeta: { toldo: ['#4a2a6a', '#1c1c1f'], fachada: '#d8d0e0', base: '#2a2230', placa: '#2a2230', letra: '#c79af2', icone: 'agulha', dentro: '#e0b8ff' },
+    indigo: { toldo: ['#26306a', '#e8dcc0'], fachada: '#efe8dc', base: '#26304a', placa: '#26304a', letra: '#e6c87a', icone: 'cabide', dentro: '#ffe6b8' },
+    breno: { toldo: ['#1f6a4a', '#f4f4f0'], fachada: '#e4e8e0', base: '#2a4a3a', placa: '#1f6a4a', letra: '#f4f4f0', icone: 'grafico', dentro: '#e8ffe8' },
     lucia: { toldo: ['#e8a0b0', '#f6eee2'], fachada: '#f6eee2', base: '#6a4428', placa: '#6a4428', letra: '#f6dccc', icone: 'xicara', dentro: '#ffd8a8' },
     joao: { toldo: ['#1f3a6a', '#f2c230'], fachada: '#d8dce4', base: '#1f2a3a', placa: '#1f3a6a', letra: '#f2c230', icone: 'bola', dentro: '#a8d0ff' },
     rosa: { toldo: ['#2a9a9a', '#f4f4f0'], fachada: '#f4f4f0', base: '#2a6a6a', placa: '#f4f4f0', letra: '#1f6a6a', icone: 'coracao', dentro: '#e8fff8' },
@@ -105,6 +118,15 @@
     cadu: [X('Pera... Mercado do Cadu? Sou eu? Sou eu!', 'Wait... Cadu’s Market? That’s me? That’s me!', 'Espera... ¿Mercado de Cadu? ¿Soy yo? ¡Soy yo!', 'Aspetta... Market di Cadu? Sono io? Sono io!', 'Attends... Marché de Cadu ? C’est moi ? C’est moi !'),
       X('Eu sei de cor o preço de tudo. Vou organizar cada prateleira!', 'I know the price of everything by heart. I’m going to organize every shelf!', 'Me sé de memoria el precio de todo. ¡Voy a ordenar cada estante!', 'So a memoria il prezzo di tutto. Sistemerò ogni scaffale!', 'Je connais le prix de tout par cœur. Je vais ranger chaque rayon !'),
       X('Vai ter fruta fresquinha todo dia. E desconto de família, viu?', 'There’ll be fresh fruit every day. And a family discount, okay?', 'Va a haber fruta fresca todos los días. Y descuento familiar, ¿eh?', 'Ci sarà frutta fresca ogni giorno. E lo sconto di famiglia, eh?', 'Il y aura des fruits frais tous les jours. Et une remise famille, hein ?')],
+    violeta: [X('Pera. Lê para mim. Eu preciso ouvir na voz de outra pessoa. Está escrito o meu nome?', 'Wait. Read it to me. I need to hear someone else say it. Is that my name?', 'Espera. Léemelo. Necesito oírlo en otra voz. ¿Dice mi nombre?', 'Aspetta. Leggimelo. Devo sentirlo da un’altra voce. C’è scritto il mio nome?', 'Attends. Lis-le-moi. J’ai besoin de l’entendre d’une autre voix. C’est mon nom ?'),
+      X('Teto alto! Eu falei de teto alto UMA vez! Você guardou isso?!|Teto alto! Eu falei de teto alto UMA vez! Você guardou isso?!', 'High ceilings! I mentioned high ceilings ONCE! You remembered that?!|High ceilings! I mentioned high ceilings ONCE! You remembered that?!', '¡Techo alto! ¡Hablé del techo alto UNA vez! ¡¿Lo guardaste?!|¡Techo alto! ¡Hablé del techo alto UNA vez! ¡¿Lo guardaste?!', 'Soffitti alti! Li ho nominati UNA volta! Te lo sei ricordato?!|Soffitti alti! Li ho nominati UNA volta! Te lo sei ricordato?!', 'Des hauts plafonds ! J’en ai parlé UNE fois ! Tu t’en es souvenu ?!|Des hauts plafonds ! J’en ai parlé UNE fois ! Tu t’en es souvenue ?!'),
+      X('O Osvaldo de dois metros vai ficar bem ali. E a primeira sessão é sua, para sempre.', 'The two-meter Osvaldo goes right there. And the first session is yours, forever.', 'El Osvaldo de dos metros va justo ahí. Y la primera sesión es tuya, para siempre.', 'L’Osvaldo di due metri va proprio lì. E la prima seduta è tua, per sempre.', 'L’Osvaldo de deux mètres ira juste là. Et la première séance est à toi, pour toujours.')],
+    indigo: [X('A porta é pesada. ...É a porta que eu descrevi para você. Há anos.', 'The door is heavy. ...It’s the door I described to you. Years ago.', 'La puerta es pesada. ...Es la puerta que te describí. Hace años.', 'La porta è pesante. ...È la porta che ti avevo descritto. Anni fa.', 'La porte est lourde. ...C’est la porte que je t’avais décrite. Il y a des années.'),
+      X('E o lustre. Você achou O lustre. Perdão, eu preciso sentar. Não, em pé. Não, sentar.', 'And the chandelier. You found THE chandelier. Sorry, I need to sit. No, stand. No, sit.', 'Y la araña. Encontraste LA araña. Perdón, debo sentarme. No, de pie. No, sentarme.', 'E il lampadario. Hai trovato IL lampadario. Scusa, devo sedermi. No, in piedi. No, seduto.', 'Et le lustre. Tu as trouvé LE lustre. Pardon, je dois m’asseoir. Non, debout. Non, assis.'),
+      X('Um cabide por peça. E o primeiro cabide leva o seu nome.', 'One hanger per piece. And the first hanger carries your name.', 'Una percha por pieza. Y la primera percha lleva tu nombre.', 'Una gruccia per capo. E la prima gruccia porta il tuo nome.', 'Un cintre par pièce. Et le premier porte ton nom.')],
+    breno: [X('"Contas sem Medo". Na cidade grande. Você pôs o nome da aula da praça. Do lado da igreja. Com oito pessoas.', '“Fearless Finance.” In the big city. You used the name of that class. By the church. With eight people.', '"Cuentas sin Miedo". En la ciudad grande. Le pusiste el nombre de aquella clase. Junto a la iglesia. Con ocho personas.', '“Conti senza Paura”. In città. Hai messo il nome di quella lezione. Accanto alla chiesa. Con otto persone.', '« Des Comptes sans Peur ». En grande ville. Tu as mis le nom du cours. Près de l’église. Avec huit personnes.'),
+      X('Eu vendi "sucesso" a vida inteira e nunca tinha visto um de perto. Era isso aqui.', 'I sold “success” all my life and never saw one up close. This was it.', 'Vendí "éxito" toda la vida y nunca vi uno de cerca. Era esto.', 'Ho venduto “successo” per una vita e non ne avevo mai visto uno da vicino. Era questo.', 'J’ai vendu du « succès » toute ma vie sans jamais en voir de près. C’était ça.'),
+      X('Primeira aula: de graça. Segunda também. Tá, eu preciso rever esse modelo. Vem cá, me abraça.', 'First class: free. The second too. Okay, I need to rethink this model. Come here, hug me.', 'Primera clase: gratis. La segunda también. Bueno, debo revisar el modelo. Ven, abrázame.', 'Prima lezione: gratis. Anche la seconda. Ok, devo rivedere il modello. Vieni, abbracciami.', 'Premier cours : gratuit. Le deuxième aussi. Bon, il faut revoir ce modèle. Viens, serre-moi.')],
     lucia: [X('Ai, meu Deus... uma cafeteria? Com confeitaria e tudo?', 'Oh my... a café? With a pastry shop and everything?', 'Ay, Dios mío... ¿una cafetería? ¿Con pastelería y todo?', 'Oddio... una caffetteria? Con la pasticceria e tutto?', 'Oh là là... un café ? Avec une pâtisserie et tout ?'),
       X('Eu sempre sonhei com o cheiro de café de manhã cedo, num lugar meu!', 'I always dreamed of the smell of coffee early in the morning, in a place of my own!', '¡Siempre soñé con el olor a café temprano, en un lugar mío!', 'Ho sempre sognato il profumo del caffè la mattina presto, in un posto mio!', 'J’ai toujours rêvé de l’odeur du café tôt le matin, dans un endroit à moi !'),
       X('O primeiro bolo de cenoura é seu. Com bastante cobertura.', 'The first carrot cake is yours. With lots of frosting.', 'La primera torta de zanahoria es tuya. Con mucha cobertura.', 'La prima torta di carote è tua. Con tanta glassa.', 'Le premier gâteau à la carotte est pour toi. Avec plein de nappage.')],
@@ -148,6 +170,9 @@
       if (ic === 'pizza') { p('#f2c230', 2, 2, 24, 24); p('#e8892a', 0, 0, 28, 3); p('#c8202e', 6, 7, 5, 5); p('#c8202e', 16, 12, 5, 5); p('#c8202e', 9, 18, 5, 5); }
       else if (ic === 'cesta') { p('#8a5a2b', 2, 12, 24, 14); p('#c9a043', 4, 14, 20, 2); p('#c8202e', 6, 6, 7, 7); p('#4f9a3f', 15, 5, 7, 8); }
       else if (ic === 'xicara') { p('#f6eee2', 4, 10, 16, 14); p('#6a4428', 6, 10, 12, 3); p('#f6eee2', 20, 13, 5, 6); p(cor, 7, 2, 2, 6); p(cor, 13, 2, 2, 6); }
+      else if (ic === 'agulha') { p('#c79af2', 3, 3, 20, 20); p('#2a2230', 5, 5, 16, 16); p('#f4f4f0', 8, 8, 3, 9); p('#c9ced4', 11, 11, 8, 3); p('#c79af2', 8, 17, 3, 2); p('#e86a9a', 16, 15, 3, 3); }   // (8.4.22) a máquina de tatuar
+      else if (ic === 'cabide') { p('#e6c87a', 12, 3, 4, 2); p('#e6c87a', 13, 5, 2, 5); p('#e6c87a', 9, 10, 10, 2); p('#e6c87a', 5, 12, 18, 2); p('#e6c87a', 2, 14, 24, 2); p('#f4f4f0', 8, 16, 12, 9); }
+      else if (ic === 'grafico') { p('#f4f4f0', 2, 3, 24, 21); p('#1f6a4a', 5, 15, 4, 7); p('#1f6a4a', 11, 11, 4, 11); p('#f2c230', 17, 6, 4, 16); }
       else if (ic === 'coracao') { p('#e86a9a', 4, 6, 8, 8); p('#e86a9a', 14, 6, 8, 8); p('#e86a9a', 6, 12, 14, 8); p('#e86a9a', 10, 20, 6, 4); }
       else { p('#f4f4f0', 4, 4, 20, 20); p('#1c1c1f', 11, 4, 6, 4); p('#1c1c1f', 4, 11, 4, 6); p('#1c1c1f', 20, 11, 4, 6); p('#1c1c1f', 11, 20, 6, 4); p('#1c1c1f', 11, 11, 6, 6); }
     }
@@ -356,7 +381,7 @@
     // ================================================================ O PRESENTE: a inauguração do negócio do par
     //   o = { par: { id, nome }, noite }. Devolve true quando a cena rodou até o fim.
     async function presente(o) {
-      const p = o.par, vis = VISUAL[p.id] || VISUAL.carla, fe = p.id !== 'cadu' && p.id !== 'joao';
+      const p = o.par, vis = VISUAL[p.id] || VISUAL.carla, fe = !NPC_HOMEM[p.id];
       const X0 = await entrarRua({ tipo: 'loja', noite: o.noite, vis, letreiro: T(LETREIRO[p.id] || LETREIRO.carla) }), { s, J, L } = X0;
       let ok = false;
       try {
@@ -428,7 +453,7 @@
       const g = new THREE.Group(), mm = G.malha(api.MAT); mm.position.set(0.01, -0.33, 0); g.add(mm); return g;   // a argola dentro do punho (a mão vai de 0,19 a 0,35 do cotovelo) e a haste saindo dele   // na ponta da mão (presa no antebraço)
     }
     async function moraJunto(o) {
-      const p = o.par, fe = p.id !== 'cadu' && p.id !== 'joao';
+      const p = o.par, fe = !NPC_HOMEM[p.id];
       const X0 = await entrarRua({ tipo: 'predio', noite: o.noite }), { s, J } = X0;
       let ok = false, chave = null;
       try {

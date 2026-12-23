@@ -25,6 +25,7 @@
      · PEDIR EM NAMORO (só jogadora, 100 e a cena dos 100 sem grosseria). Namorando a Lúcia ou a Júlia, ele recusa — e elas, ele.
    Em toda escolha romântica há uma saída de AMIZADE e uma grosseria (−5, arrogância).
    O cidade.js chama: criar(api) · tick(dt) · alvos(v) · limpar().
+   - (8.4.22) o que o João diz do namoro com a Violeta, o Índigo e o Breno.
    ===================================================================== */
 (function () {
   'use strict';
@@ -137,7 +138,10 @@
   // as amigas: o João comenta o namoro do jogador com a Lúcia ou com a Júlia
   const OI_AMIGA = { lucia: X('E a Lúcia, hein? Você cuida bem dela, senão eu narro o seu vacilo pra cidade inteira.', 'And Lúcia, huh? You take good care of her, or I’ll commentate your slip-up for the whole town.', '¿Y Lúcia, eh? Cuídala bien, si no narro tu metida de pata para toda la ciudad.', 'E Lúcia, eh? Trattala bene, sennò racconto la tua figuraccia a tutta la città.', 'Et Lúcia, hein ? Prends bien soin d’elle, sinon je commente ta bourde pour toute la ville.'),
     rosa: X('Você e a Rosa, hein? Agora a cidade inteira vai saber das coisas antes de mim. Até da minha narração!', 'You and Rosa, huh? Now the whole town will know things before me. Even my commentary!', 'Tú y Rosa, ¿eh? Ahora toda la ciudad se va a enterar de las cosas antes que yo. ¡Hasta de mi narración!', 'Tu e Rosa, eh? Adesso tutta la città saprà le cose prima di me. Perfino la mia telecronaca!', 'Toi et Rosa, hein ? Maintenant, toute la ville saura les choses avant moi. Même mes commentaires !'),
-    cadu: X('Você e o Cadu, hein? Cuida bem dele. Ele é tímido, mas é gente finíssima.', 'You and Cadu, huh? Take good care of him. He’s shy, but he’s a really great guy.', 'Tú y Cadu, ¿eh? Cuídalo bien. Es tímido, pero es buenísima gente.', 'Tu e Cadu, eh? Trattalo bene. È timido, ma è una persona d’oro.', 'Toi et Cadu, hein ? Prends bien soin de lui. Il est timide, mais c’est quelqu’un d’en or.'),   // (7.6.19)
+    cadu: X('Você e o Cadu, hein? Cuida bem dele. Ele é tímido, mas é gente finíssima.', 'You and Cadu, huh? Take good care of him. He’s shy, but he’s a really great guy.', 'Tú y Cadu, ¿eh? Cuídalo bien. Es tímido, pero es buenísima gente.', 'Tu e Cadu, eh? Trattalo bene. È timido, ma è una persona d’oro.', 'Toi et Cadu, hein ? Prends bien soin de lui. Il est timide, mais c’est quelqu’un d’en or.'),
+    violeta: X('E a Violeta, hein? Eu tinha medo dela. Agora eu tenho medo é de ficar sem ouvir a próxima piada.', 'And Violet, huh? I used to be scared of her. Now I’m scared of missing her next joke.', '¿Y Violeta, eh? Antes le tenía miedo. Ahora tengo miedo de perderme el próximo chiste.', 'E Viola, eh? Prima mi faceva paura. Ora ho paura di perdermi la prossima battuta.', 'Et Violette, hein ? Elle me faisait peur. Maintenant, j’ai peur de rater sa prochaine blague.'),
+    indigo: X('Você e o Índigo, hein? Desde que ele olhou para o meu tênis eu ando de cabeça baixa. Mas é boa gente demais.', 'You and Indigo, huh? Ever since he looked at my shoes I walk with my head down. But he’s a great guy.', 'Tú e Índigo, ¿eh? Desde que miró mis tenis camino cabizbajo. Pero es muy buena gente.', 'Tu e Indaco, eh? Da quando ha guardato le mie scarpe cammino a testa bassa. Ma è una gran brava persona.', 'Toi et Indigo, hein ? Depuis qu’il a regardé mes baskets, je marche tête basse. Mais c’est quelqu’un de super.'),
+    breno: X('O Breno, hein? Eu achava que ele era uma propaganda ambulante. Aí ele me perguntou como eu estava e ESCUTOU.', 'Breno, huh? I thought he was a walking ad. Then he asked how I was and LISTENED.', '¿Breno, eh? Creía que era un anuncio con piernas. Y me preguntó cómo estaba y ESCUCHÓ.', 'Breno, eh? Pensavo fosse una pubblicità ambulante. Poi mi ha chiesto come stavo e ha ASCOLTATO.', 'Breno, hein ? Je le prenais pour une pub ambulante. Puis il m’a demandé comment j’allais et il a ÉCOUTÉ.'),   // (7.6.19)
     julia: X('Você e a Júlia, hein? A dupla mais perigosa do racha. Eu tô morrendo de orgulho.', 'You and Júlia, huh? The most dangerous duo in the pickup game. I’m so proud.', 'Tú y Júlia, ¿eh? La dupla más peligrosa del picadito. Me muero de orgullo.', 'Tu e Júlia, eh? La coppia più pericolosa della partitella. Sono orgogliosissimo.', 'Toi et Júlia, hein ? Le duo le plus dangereux du match. Je suis tellement fier.') };
 
   // ------------------------------------------------------------------ roupas (fase2.js ROUPAS.M)
@@ -505,7 +509,7 @@
       else if (A.ctx === 'sintetico' && j.convite100 && j.convite100.dia === hoje && !j.cena100 && h >= 20.5) v.push({ x: A.x, z: A.z, r: 2.4, txt: T(TX.encontrar), fn: cena100, y: yA, pri: true });
       else v.push({ x: A.x, z: A.z, r: 2.1, txt: T(TX.falar), fn: () => conversar(A.ctx || 'anda', A), y: yA, pri: true });
     }
-    const namoraLucia = () => !!(api.namorandoLucia && api.namorandoLucia()), namoraJulia = () => !!(api.namorandoJulia && api.namorandoJulia()), namoraRosa = () => !!(api.namorandoRosa && api.namorandoRosa()), namoraCadu = () => !!(api.namorandoCadu && api.namorandoCadu());   // (7.6.18) a Rosa · (7.6.19) o Cadu
+    const namoraLucia = () => !!(api.namorandoLucia && api.namorandoLucia()), namoraJulia = () => !!(api.namorandoJulia && api.namorandoJulia()), namoraRosa = () => !!(api.namorandoRosa && api.namorandoRosa()), namoraCadu = () => !!(api.namorandoCadu && api.namorandoCadu()), namoraNovo = () => ((api.namorandoVioleta && api.namorandoVioleta()) ? 'violeta' : (api.namorandoIndigo && api.namorandoIndigo()) ? 'indigo' : (api.namorandoBreno && api.namorandoBreno()) ? 'breno' : null);   // (7.6.18) a Rosa · (7.6.19) o Cadu
     async function conversar(ctx, A) {
       const s = S(), d = dd(), J = s.jog, j = JO();
       registrarFala(A); A.fala = true; A.andando = false;
@@ -520,7 +524,7 @@
         for (const q of Object.keys(vistos)) if (!q.startsWith(dia() + ':')) delete vistos[q];
         if (ab && ab.l) await fala('joao', ab.l);
         else if (j.namorando) { if (!(await api.relOrigem('joao'))) await fala('joao', tt(pk(OI_NAMORO))); }
-        else if (!api.relSabe('joao') && (namoraLucia() || namoraJulia() || namoraRosa() || namoraCadu()) && !vistos[dia() + ':amiga']) { vistos[dia() + ':amiga'] = 1; await fala('joao', tt(namoraLucia() ? OI_AMIGA.lucia : namoraJulia() ? OI_AMIGA.julia : namoraCadu() ? OI_AMIGA.cadu : OI_AMIGA.rosa)); }
+        else if (!api.relSabe('joao') && (namoraLucia() || namoraJulia() || namoraRosa() || namoraCadu() || namoraNovo()) && !vistos[dia() + ':amiga']) { vistos[dia() + ':amiga'] = 1; await fala('joao', tt(namoraLucia() ? OI_AMIGA.lucia : namoraJulia() ? OI_AMIGA.julia : namoraCadu() ? OI_AMIGA.cadu : namoraRosa() ? OI_AMIGA.rosa : OI_AMIGA[namoraNovo()])); }
         else if (!vistos[k] && OI[ctx]) { vistos[k] = 1; const L = OI[ctx]; await fala('joao', tt(L[dia() % L.length])); }
         const ops = [['papo', T(TX.conversar)]], val = api.Amizade.valor('joao');
         if (api.relPode('joao') && val >= 50 && !j.fechou && !j.recusou && !j.namorando && !(j.encontro && !j.encontro.feito)) ops.push(['sair', T(TX.sair)]);

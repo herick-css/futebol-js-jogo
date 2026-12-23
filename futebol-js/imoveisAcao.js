@@ -25,6 +25,7 @@
      vitrine, porta de vidro com tapete, cone de luz das luminárias, vaso de planta e as tábuas do balcão.
    DESEMPENHO: um canvas 2D de 240 x 135 ampliado com image-rendering: pixelated; o laço de desenho só existe com o painel aberto e
    para sozinho quando ele fecha. Nenhuma malha 3D nova.
+   - (8.4.22) temas tattoo, grife e contas: a decoração e o trabalho dos negócios da Violeta, do Índigo e do Breno.
    ===================================================================== */
 (function () {
   'use strict';
@@ -71,7 +72,8 @@
     iTicket: X('Tíquete', 'Ticket', 'Boleto', 'Biglietto', 'Ticket'), iChave: X('Chave', 'Key', 'Llave', 'Chiave', 'Clé'), iMoeda: X('Troco', 'Change', 'Cambio', 'Resto', 'Monnaie'),
     iFruta: X('Fruta', 'Fruit', 'Fruta', 'Frutta', 'Fruit'), iCaixa: X('Caixa de leite', 'Milk carton', 'Caja de leche', 'Cartone di latte', 'Brique de lait'),
     iPizza: X('Pizza', 'Pizza', 'Pizza', 'Pizza', 'Pizza'), iRefri: X('Refrigerante', 'Soda', 'Refresco', 'Bibita', 'Soda'), iCopo: X('Chope', 'Draft beer', 'Caña', 'Birra alla spina', 'Demi'),
-    iRemedio: X('Remédio', 'Medicine', 'Remedio', 'Medicina', 'Médicament'), iCha: X('Chá', 'Tea', 'Té', 'Tè', 'Thé'), iBola: X('Bola', 'Ball', 'Pelota', 'Pallone', 'Ballon'), iCone: X('Cone', 'Cone', 'Cono', 'Cono', 'Plot'),
+    iRemedio: X('Remédio', 'Medicine', 'Remedio', 'Medicina', 'Médicament'), iCha: X('Chá', 'Tea', 'Té', 'Tè', 'Thé'), iFlash: X('Desenho', 'Design', 'Diseño', 'Disegno', 'Dessin'), iTinta: X('Tinta', 'Ink', 'Tinta', 'Inchiostro', 'Encre'), iPomada: X('Pomada', 'Ointment', 'Pomada', 'Pomata', 'Pommade'), iTerno: X('Terno', 'Suit', 'Traje', 'Completo', 'Costume'), iVestido: X('Vestido', 'Dress', 'Vestido', 'Vestito', 'Robe'), iCaixaFita: X('Caixa de presente', 'Gift box', 'Caja de regalo', 'Scatola regalo', 'Boîte cadeau'), iCaderno: X('Caderno', 'Notebook', 'Cuaderno', 'Quaderno', 'Cahier'),   // (8.4.22)
+    iBola: X('Bola', 'Ball', 'Pelota', 'Pallone', 'Ballon'), iCone: X('Cone', 'Cone', 'Cono', 'Cono', 'Plot'),
   };
 
   // ---- OS TEMAS: as cores do lugar e o que tem no balcão. ext = ao ar livre (o estacionamento, a escolinha)
@@ -85,9 +87,13 @@
     pizza: { parede: '#f0dcc0', faixa: '#2a7a3a', piso: ['#a0522d', '#8e4826'], balcao: '#6a2a1a', tampo: '#e8d8b8', acento: '#c8202e', itens: ['iPizza', 'iRefri', 'iSuco'] },
     bar: { parede: '#2a3440', faixa: '#f2c230', piso: ['#5a3a24', '#4e321f'], balcao: '#3a2414', tampo: '#8a5a3a', acento: '#2a64b8', itens: ['iCopo', 'iRefri', 'iBatata'] },
     clinica: { parede: '#e6f2f0', faixa: '#3aa89a', piso: ['#f0f0ec', '#e0e0da'], balcao: '#f4f4f0', tampo: '#3aa89a', acento: '#5ab0e8', itens: ['iRemedio', 'iCha', 'iToalha'] },
+    // (8.4.22) o estúdio da Violeta (escuro, com néon), a casa de alta moda do Índigo (lustre e um cabide por peça) e a escola do Breno (lousa e carteiras)
+    tattoo: { parede: '#3a3046', faixa: '#7a4fb0', piso: ['#5a5460', '#4c4652'], balcao: '#1c1c1f', tampo: '#7a4fb0', acento: '#c79af2', itens: ['iFlash', 'iTinta', 'iPomada'] },
+    grife: { parede: '#efe8dc', faixa: '#26306a', piso: ['#e6dcc8', '#d8ccb4'], balcao: '#26304a', tampo: '#e6c87a', acento: '#26306a', itens: ['iTerno', 'iVestido', 'iCaixaFita'] },
+    contas: { parede: '#e4ece0', faixa: '#1f6a4a', piso: ['#b8936a', '#a8845c'], balcao: '#8a5a2a', tampo: '#d8b888', acento: '#1f6a4a', itens: ['iCaderno', 'iMoeda', 'iCafe'] },
     escola: { ext: true, ceu: ['#9ad0ec', '#c4e4f4'], chao: ['#4f9a3f', '#468a38'], acento: '#f2c230', balcao: '#2a64b8', tampo: '#f4f4f0', itens: ['iBola', 'iCone', 'iAgua'] },
   };
-  const TEMA_NEG = { n1: 'lanche', n2: 'roupa', n3: 'academia', n4: 'estac', n5: 'mercado', npLucia: 'cafe', npCarla: 'pizza', npCadu: 'mercado', npJoao: 'bar', npRosa: 'clinica', npJulia: 'escola' };
+  const TEMA_NEG = { n1: 'lanche', n2: 'roupa', n3: 'academia', n4: 'estac', n5: 'mercado', npLucia: 'cafe', npCarla: 'pizza', npCadu: 'mercado', npJoao: 'bar', npRosa: 'clinica', npJulia: 'escola', npVioleta: 'tattoo', npIndigo: 'grife', npBreno: 'contas' };
 
   // ---- OS ÍCONES 8 x 8 dos itens (uma letra por pixel: a paleta de cada um). Ponto = vazio
   const ICONE = {
@@ -102,9 +108,13 @@
     iCaixa: ['..bb....', '.wwww...', 'wwwwww..', 'wbbbbw..', 'wbwwbw..', 'wbbbbw..', 'wwwwww..', '........'], iPizza: ['yyyyyyyy', '.oroooo.', '.ooroo..', '..oooo..', '..oro...', '...oo...', '...o....', '........'],
     iRefri: ['..ss....', '.rrrr...', '.rwwr...', '.rrrr...', '.rrrr...', '.rrrr...', '.rrrr...', '........'], iCopo: ['.wwwww..', '.yyyyyw.', '.yyyyy.w', '.yyyyy.w', '.yyyyyw.', '.yyyyy..', '........', '........'],
     iRemedio: ['........', '.wwwwww.', '.wwgwww.', '.wgggww.', '.wwgwww.', '.wwwwww.', '........', '........'], iCha: ['....g...', '...g....', 'wwwwww..', 'woooowww', 'woooow.w', '.wwww...', 'ssssss..', '........'],
+    iFlash: ['wwwwwwww', 'w.vvv.ww', 'wvwvwvww', 'wvvvvvww', 'w.vkv.ww', 'w.vvv.ww', 'wwwwwwww', '........'], iTinta: ['...kk...', '..kkkk..', '..vvvv..', '.vvvvvv.', '.vwwwwv.', '.vvvvvv.', '.vvvvvv.', '........'],
+    iPomada: ['........', '.gggggg.', '.wwwwww.', 'wwwgwwww', 'wwgggwww', 'wwwgwwww', '.wwwwww.', '........'], iTerno: ['.nn..nn.', 'nnnwwnnn', 'nnnwrnnn', '.nnrwnn.', '.nnnnnn.', '.nnynnn.', '.nnnnnn.', '........'],
+    iVestido: ['..v..v..', '..vvvv..', '...vv...', '..vvvv..', '.vvvvvv.', '.vvvvvv.', 'vvvvvvvv', '........'], iCaixaFita: ['..y..y..', '...yy...', 'nnnyynnn', 'nnnyynnn', 'yyyyyyyy', 'nnnyynnn', 'nnnyynnn', '........'],
+    iCaderno: ['.gggggg.', 'sgwwwwg.', '.gwwwwg.', 'sgggggg.', '.gggggg.', 'sgggggg.', '.gggggg.', '........'],
     iBola: ['..ssss..', '.swwkws.', 'swkkwwws', 'swwwwkws', 'swkwwwws', '.swwkws.', '..ssss..', '........'], iCone: ['...o....', '...o....', '..owo...', '..ooo...', '.owwwo..', '.ooooo..', 'ssssssss', '........'],
   };
-  const PAL = { w: '#f4f4f0', c: '#6a3f24', b: '#2a64b8', s: '#5a6470', r: '#c8202e', p: '#e86a9a', m: '#8a4a2a', y: '#f2c230', o: '#e8742a', g: '#4f9a3f', k: '#1c1c1f' };
+  const PAL = { w: '#f4f4f0', c: '#6a3f24', b: '#2a64b8', s: '#5a6470', r: '#c8202e', p: '#e86a9a', m: '#8a4a2a', y: '#f2c230', o: '#e8742a', g: '#4f9a3f', k: '#1c1c1f', v: '#7a4fb0', n: '#26304a' };
 
   function criar(C) {
     // C = { api, T, t }
@@ -227,6 +237,21 @@
       else if (tema === 'mercado') { for (const sx of [78, 160]) { R(g, sx, 30, 34, 40, '#c9ced4'); for (let j = 0; j < 4; j++) { R(g, sx, 38 + j * 10, 34, 1, '#9aa6b4'); for (let i = 0; i < 5; i++) R(g, sx + 2 + i * 6, 32 + j * 10, 5, 6, ['#c8202e', '#f2c230', '#2a64b8', '#4f9a3f', '#e8742a'][(i + j * 2) % 5]); } } R(g, 120, 77, 12, 8, '#2a2a2e'); }
       else if (tema === 'pizza') { R(g, 82, 36, 30, 26, '#a0522d'); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) R(g, 82 + i * 8 + (j & 1) * 4, 36 + j * 6, 7, 5, '#8e4826'); R(g, 88, 50, 18, 10, '#1c1c1f'); R(g, 90, 54, 14, 6, E.luz === 0 ? '#3a1a10' : '#e8742a'); R(g, 136, 82, 20, 3, '#f2c230'); R(g, 138, 81, 16, 2, '#c8202e'); }
       else if (tema === 'bar') { R(g, 84, 18, 30, 20, '#1c1c1f'); R(g, 86, 20, 26, 16, E.luz === 0 ? '#101418' : '#4f9a3f'); R(g, 98, 20, 1, 16, '#f4f4f0'); for (let i = 0; i < 6; i++) R(g, 126 + i * 10, 52, 4, 10, ['#4f9a3f', '#8a4a2a', '#c9a043'][i % 3]); R(g, 120, 62, 72, 2, '#5a3a24'); R(g, 160, 77, 2, 8, '#9aa6b4'); R(g, 158, 75, 6, 3, '#1c1c1f'); for (const sx of [96, 108]) { R(g, sx, 86, 8, 2, Tm.acento); R(g, sx + 3, 88, 2, 12, '#9aa6b4'); } }
+      else if (tema === 'tattoo') {                                     // (8.4.22) o painel de desenhos, o néon da lua, a maca e o Osvaldo no canto
+        R(g, 78, 18, 32, 38, '#1c1c1f'); for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { R(g, 81 + i * 9, 21 + j * 11, 7, 9, '#f4f0e0'); R(g, 83 + i * 9, 23 + j * 11, 3, 4, ['#7a4fb0', '#c8202e', '#1c1c1f', '#2a64b8'][(i + j * 2) % 4]); }
+        const on = E.luz !== 0; R(g, 128, 22, 14, 3, on ? '#e0b8ff' : '#5a4a6a'); R(g, 125, 25, 4, 14, on ? '#c79af2' : '#5a4a6a'); R(g, 128, 39, 14, 3, on ? '#e0b8ff' : '#5a4a6a'); R(g, 133, 26, 3, 3, on ? '#fff2b0' : '#5a4a6a');
+        R(g, 80, 84, 32, 4, '#1c1c1f'); R(g, 80, 78, 8, 6, '#2a2a2e'); R(g, 84, 88, 3, 12, '#9aa6b4'); R(g, 106, 88, 3, 12, '#9aa6b4');
+        R(g, 201, 66, 7, 7, '#f4f4ec'); R(g, 202, 68, 2, 2, '#1c1c1f'); R(g, 205, 68, 2, 2, '#1c1c1f'); R(g, 204, 73, 1, 14, '#e0e0d4'); for (let j = 0; j < 4; j++) R(g, 201, 75 + j * 3, 7, 1, '#f4f4ec'); R(g, 202, 87, 1, 12, '#e0e0d4'); R(g, 206, 87, 1, 12, '#e0e0d4'); }
+      else if (tema === 'grife') {                                      // o lustre, o arco com as peças (uma por cabide), o manequim e o espelho dourado
+        const on = E.luz !== 0; R(g, 108, 0, 1, 8, '#c9a043'); R(g, 98, 8, 21, 2, '#e6c87a'); for (let i = 0; i < 6; i++) { R(g, 99 + i * 4, 10, 1, 3, '#e6c87a'); R(g, 98 + i * 4, 13, 2, 3, on ? '#fff2b0' : '#c9ced4'); }
+        R(g, 78, 34, 34, 1, '#c9a043'); R(g, 78, 34, 1, 40, '#c9a043'); R(g, 111, 34, 1, 40, '#c9a043'); [['#26306a', 20], ['#8a2a3a', 26], ['#1c1c1f', 20]].forEach(([c, h], i) => { R(g, 84 + i * 10, 35, 1, 3, '#9aa6b4'); R(g, 81 + i * 10, 38, 7, h, c); R(g, 84 + i * 10, 39, 1, 8, '#f4f4f0'); });
+        R(g, 128, 20, 18, 34, '#c9a043'); R(g, 130, 22, 14, 30, '#d8eaf4'); R(g, 131, 23, 3, 12, 'rgba(255,255,255,.7)');
+        R(g, 200, 72, 9, 4, '#e8dcc0'); R(g, 199, 76, 11, 14, '#26306a'); R(g, 204, 77, 1, 12, '#e6c87a'); R(g, 204, 90, 1, 8, '#8a5a2a'); R(g, 200, 98, 9, 2, '#8a5a2a'); }
+      else if (tema === 'contas') {                                     // a lousa com o gráfico, as carteiras e o violão encostado
+        R(g, 78, 18, 40, 30, '#8a5a2a'); R(g, 80, 20, 36, 26, '#1f4a3a'); [[82, 38, 6], [88, 34, 10], [94, 36, 8], [100, 28, 16], [106, 24, 20]].forEach(([x, y, h], i) => R(g, x, y, 4, h, i === 2 ? '#e86a5a' : '#8fe04a')); R(g, 82, 44, 30, 1, '#f4f4f0');
+        R(g, 128, 22, 22, 16, '#f4f4f0'); R(g, 130, 25, 14, 1, '#5a6470'); R(g, 130, 29, 18, 1, '#5a6470'); R(g, 130, 33, 10, 1, '#5a6470');
+        for (const x of [78, 97]) { R(g, x, 82, 15, 2, '#d8b888'); R(g, x + 1, 84, 1, 16, '#9aa6b4'); R(g, x + 13, 84, 1, 16, '#9aa6b4'); R(g, x + 4, 80, 6, 2, '#f4f4f0'); }
+        R(g, 203, 62, 2, 18, '#5a3a24'); R(g, 200, 80, 8, 7, '#c98a4a'); R(g, 199, 86, 10, 9, '#c98a4a'); R(g, 203, 84, 2, 2, '#1c1c1f'); }
       else if (tema === 'clinica') { R(g, 92, 22, 14, 14, '#f4f4f0'); R(g, 97, 24, 4, 10, Tm.faixa); R(g, 94, 27, 10, 4, Tm.faixa); R(g, 78, 84, 30, 4, '#f4f4f0'); R(g, 80, 88, 2, 12, '#9aa6b4'); R(g, 104, 88, 2, 12, '#9aa6b4'); R(g, 200, 82, 8, 14, '#c9a043'); R(g, 198, 70, 12, 12, '#4f9a3f'); }
     }
     // o cano da parede (o vazamento: E.agua de 0 a 1 = o jato; E.poca = a poça no chão)

@@ -32,6 +32,7 @@
      difDe: o movimento do bairro e o tamanho da equipe). O imoveisMinijogos.js escolhe o jogo do lugar (chapa, forno, caixa,
      provador, academia...) e a situação muda o ritmo (festa: mais gente; influenciadora e famoso: pedidos com estrela; reclamação:
      paciência curta).
+   - (8.4.22) os negócios da Violeta (estúdio), do Índigo (loja de alta moda) e do Breno (escola de finanças Contas sem Medo).
    ===================================================================== */
 (function () {
   'use strict';
@@ -49,7 +50,7 @@
   ];
   const INFO_P = { rua: 'Rua das Flores, 18', bairro: 'Bela Vista', area: 90, mov: 4 }, PRECO_P = 22000;
   const NOME_PAR = {   // o nome do negócio do par (o mesmo do letreiro, sem caixa alta)
-    carla: X('Pizzaria da Carla', 'Carla’s Pizzeria', 'Pizzería de Carla', 'Pizzeria da Carla', 'Pizzeria de Carla'), cadu: X('Mercado do Cadu', 'Cadu’s Market', 'Mercado de Cadu', 'Market di Cadu', 'Marché de Cadu'),
+    carla: X('Pizzaria da Carla', 'Carla’s Pizzeria', 'Pizzería de Carla', 'Pizzeria da Carla', 'Pizzeria de Carla'), cadu: X('Mercado do Cadu', 'Cadu’s Market', 'Mercado de Cadu', 'Market di Cadu', 'Marché de Cadu'), violeta: X('Estúdio da Violeta', 'Violet’s Tattoo Studio', 'Estudio de Violeta', 'Studio di Viola', 'Studio de Violette'), indigo: X('Índigo Alta Moda', 'Indigo Couture', 'Índigo Alta Costura', 'Indaco Alta Moda', 'Indigo Couture'), breno: X('Contas sem Medo', 'Fearless Finance', 'Cuentas sin Miedo', 'Conti senza Paura', 'Des Comptes sans Peur'),
     lucia: X('Café da Lúcia', 'Lúcia’s Café', 'Café de Lúcia', 'Caffè di Lúcia', 'Café de Lúcia'), joao: X('Bar do João', 'João’s Bar', 'Bar de João', 'Bar di João', 'Bar de João'),
     rosa: X('Cuidados da Rosa', 'Rosa’s Care', 'Cuidados de Rosa', 'Cure di Rosa', 'Soins de Rosa'), julia: X('Escolinha da Júlia', 'Júlia’s Football School', 'Escuelita de Júlia', 'Scuola calcio di Júlia', 'École de foot de Júlia'),
   };
@@ -174,6 +175,9 @@
   const IDEIA = {
     carla: X('um forno a lenha novo', 'a new wood-fired oven', 'un horno a leña nuevo', 'un nuovo forno a legna', 'un nouveau four à bois'),
     cadu: X('entrega em casa para o bairro todo', 'home delivery for the whole neighborhood', 'envío a domicilio para todo el barrio', 'consegna a domicilio per tutto il quartiere', 'la livraison à domicile dans tout le quartier'),
+    violeta: X('uma parede para expor artistas do bairro', 'a wall to show neighborhood artists', 'una pared para exponer artistas del barrio', 'una parete per esporre gli artisti del quartiere', 'un mur pour exposer les artistes du quartier'),
+    indigo: X('um desfile na calçada, aberto a quem passar', 'a sidewalk fashion show open to everyone', 'un desfile en la vereda, abierto a todos', 'una sfilata sul marciapiede, aperta a tutti', 'un défilé sur le trottoir, ouvert à tous'),
+    breno: X('uma turma de graça para quem tem dívida', 'a free class for people in debt', 'un grupo gratis para quien tiene deudas', 'un corso gratis per chi ha debiti', 'un cours gratuit pour les gens endettés'),
     lucia: X('uma linha de bolos de festa', 'a line of party cakes', 'una línea de tortas de fiesta', 'una linea di torte per feste', 'une gamme de gâteaux de fête'),
     joao: X('transmitir os jogos com narração ao vivo', 'broadcasting games with live commentary', 'transmitir los partidos con relato en vivo', 'trasmettere le partite con la telecronaca dal vivo', 'diffuser les matchs avec des commentaires en direct'),
     rosa: X('aulas de alongamento para os idosos do bairro', 'stretching classes for the neighborhood’s seniors', 'clases de estiramiento para los mayores del barrio', 'lezioni di stretching per gli anziani del quartiere', 'des cours d’étirement pour les seniors du quartier'),

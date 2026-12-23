@@ -26,6 +26,7 @@
      num cache. Nada é criado por quadro fora da sessão.
    - (8.1.4, pedido do Herick) CORES DA TATUAGEM: o botão CORES abre a paleta (seletorTintas do jogo.js), com 1, 2 ou 3 tintas conforme o
      desenho, de graça na hora de fazer. RETOCAR (em "suas tatuagens") troca as cores por 25% do preço, 1 h na maca. O laser apaga a cor junto.
+   - (8.4.22) o estúdio da Violeta, na cidadezinha, usa este mesmo painel (C.est: falas, preços, lista e tatuadora do irmaos.js).
    ===================================================================== */
 (function () {
   'use strict';
@@ -148,7 +149,8 @@
   }
 
   function criar(C) {
-    const api = C.api, S = api.S, T = C.T, t = C.t, M = C.M;
+    const api = C.api, S = api.S, T = C.T, t = C.t, M = C.M, EV = C.est || null;   // (8.4.22) EV: o estúdio da VIOLETA na cidadezinha (irmaos.js) usa este mesmo painel e a mesma sessão, com as falas, os preços, a lista e a tatuadora dela
+    const VENDE = EV ? { tat: EV.falas } : VEND, PROFS = EV ? { tat: EV.nome } : PROF, NOMES = EV ? { tat: EV.titulo } : NOME, QUEM = EV ? EV.quem : 'mtAt', precoT = (A) => (EV ? EV.preco(A) : A.preco), PRECO_LASER = EV ? EV.laser : LASER, ROUPA_TAT = EV ? { tatua: true } : { intima: true };
     const L = { re: null, painel: null, prof: null, antes: null, falaV: '', tCli: 0, nRec: 0, tatuando: false, tT: 0, maquina: null, atOculto: null };
     const som = () => { try { api.som(); } catch (e) { /* sem som */ } };
     const mil = (v) => String(v).replace(/\B(?=(\d{3})+$)/g, '.');
@@ -161,7 +163,7 @@
     function fama() { try { const s = S(), P = s.dados.pro, sb = s.serieb; return P && P.clube && sb && sb.popularidade ? sb.popularidade.valor(P.clube) : 0; } catch (e) { return 0; } }
     const ultJogo = () => { try { const sb = C.SB(), R = sb && sb.resenha ? sb.resenha() : null; return R && R.hist && R.hist.length ? R.hist[R.hist.length - 1] : null; } catch (e) { return null; } };
     const ult = {}, semRepetir = (Lp, k) => { const ops = Lp.length > 1 ? Lp.filter((x) => x !== ult[k]) : Lp, r = pick(ops); ult[k] = r; return r; };
-    const falaV = (ev) => fmt(semRepetir(VEND[L.re.vit][ev], L.re.vit + ev));
+    const falaV = (ev) => fmt(semRepetir(VENDE[L.re.vit][ev], L.re.vit + ev));
     // ---- o que ele tem (o mesmo lugar da Tati: dados.acessorios)
     function DA() { const d = S().dados; if (!d.acessorios || !Array.isArray(d.acessorios.tem)) d.acessorios = { tem: [], tats: [], uso: {}, metal: {}, t: {} }; const A = d.acessorios; if (!A.uso) A.uso = {}; if (!A.metal) A.metal = {}; if (!A.t) A.t = {}; if (!Array.isArray(A.tats)) A.tats = []; if (!A.cor) A.cor = {}; return A; }
     function enfeitesDe(D) {
@@ -169,7 +171,7 @@
       for (const lg of LUGS) if (D.t[lg] && TATUAGEM_POR_K[D.t[lg]]) { tt[lg] = D.t[lg]; if (D.cor && D.cor[lg]) (E.cor = E.cor || {})[lg] = D.cor[lg]; } if (Object.keys(tt).length) E.t = tt; return Object.keys(E).length ? E : null;
     }
     function sincronizar() { const e = enfeitesDe(DA()); if (e) ap().enfeites = e; else delete ap().enfeites; try { api.refazerJogador(); } catch (e2) { /* nada */ } }
-    const provar = (E, intima) => { try { api.refazerJogador(intima ? { enfeites: E, roupa: { intima: true } } : { enfeites: E }); } catch (e) { console.warn('[Estilo] provar:', e); } };
+    const provar = (E, intima) => { try { api.refazerJogador(intima ? { enfeites: E, roupa: ROUPA_TAT } : { enfeites: E }); } catch (e) { console.warn('[Estilo] provar:', e); } };
 
     // ---------------------------------------------------------------- OS ÍCONES (pixel art 40 x 48; as tatuagens 80 x 96)
     const cache = new Map(), hexS = (c) => (typeof c === 'number' ? '#' + c.toString(16).padStart(6, '0') : c);
@@ -212,12 +214,13 @@
       const cv = document.createElement('canvas'); cv.width = 18; cv.height = 24; const g = cv.getContext('2d'), base = on ? '#6a5410' : '#5b7894', luz = on ? '#14202e' : '#f2c230', R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
       R(base, 6, 0, 6, 6); R(k[0] === 't' ? luz : base, 5, 7, 8, 8); R(k === 'b' ? luz : base, 2, 7, 2, 8); R(k === 'b' ? luz : base, 14, 7, 2, 8); R(k === 'p' ? luz : base, 5, 16, 3, 8); R(k === 'p' ? luz : base, 10, 16, 3, 8); if (k === 'tc') R(base, 8, 8, 2, 6); if (k === 'tp') { R(base, 6, 10, 2, 1); R(base, 10, 10, 2, 1); } return cv;
     }
-    const precoRetoque = (Tt) => Math.max(60, Math.round(Tt.preco * 0.25 / 10) * 10);   // (8.1.4) trocar as cores de uma que já está na pele custa um quarto do preço
+    const precoRetoque = (Tt) => Math.max(60, Math.round(precoT(Tt) * 0.25 / 10) * 10);   // (8.1.4) trocar as cores de uma que já está na pele custa um quarto do preço
     const copia = (cv) => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return c; };
 
     // ---------------------------------------------------------------- O ATENDIMENTO: a fala de chegada (com o reconhecimento)
     function falaChegada() {
-      const re = L.re, V = VEND[re.vit], h = C.dd().hora, f = fama(), Lf = V.oi.concat([pick(h < 12 ? V.manha : h < 18 ? V.tarde : V.noite)]).map((k) => fmt(k));
+      if (EV) { L.falaV = fmt(semRepetir(EV.chegada, 'chegada')); return L.falaV; }
+      const re = L.re, V = VENDE[re.vit], h = C.dd().hora, f = fama(), Lf = V.oi.concat([pick(h < 12 ? V.manha : h < 18 ? V.tarde : V.noite)]).map((k) => fmt(k));
       const u = ultJogo(), cl = clube(); let rec = '';
       if (cl && f >= 55 && Math.random() < 0.85) rec = fmt(pick(RECON.muito), nomeJog(), cl);
       else if (cl && f >= 25 && Math.random() < 0.6) rec = fmt(pick(RECON.conhecido), nomeJog(), cl);
@@ -232,6 +235,7 @@
         + '#rmP.em .dt .nt{flex:none;font:600 11px/1.25 var(--font-body,sans-serif);color:#d8dee6}#rmP.em .dt .bs{flex:none;display:flex;gap:5px}#rmP.em .dt .bs button{flex:1;min-height:40px}#rmP.em .dt .bs button.pri{flex:2}'
         + '#rmP.em .det{flex:none;margin:0 10px 6px;min-height:110px;box-sizing:border-box}#rmP.em .det.nada{align-items:center;justify-content:center;color:#d8dee6}#rmP.em .lugs{display:flex;gap:4px;flex-wrap:wrap}#rmP.em .lugs button{flex:1 1 30%;min-height:40px;padding-left:2px;padding-right:2px}#rmP.em .lugs button.on{background:#f2c230;color:#14202e;border-color:#b88a10}'
         + '#rmP.em .cel canvas.tat{width:48px;height:58px;image-rendering:auto}#rmP.em .det canvas.tat{width:80px;height:96px;image-rendering:auto}#rmP.em .fala{min-height:32px;box-sizing:border-box}@media (max-height:430px){#rmP.em .det{min-height:0;padding:4px 6px}#rmP.em .det canvas{width:40px;height:48px}#rmP.em .det canvas.tat{width:48px;height:58px}}';
+      st.textContent += '#rmP.em .cel.trv{opacity:.62;border-style:dashed}#rmP.em .cel.trv canvas{filter:grayscale(1) brightness(.75)}';   // (8.4.22) as que a Violeta ainda não faz para ele
       document.head.appendChild(st); }
     // a câmera da prova sai de onde ele está (mostra) e para onde olha: de frente, na distância e altura de cada peça, e deslocada para ele ficar
     // no lado esquerdo da tela (o painel fica à direita). Óculos e brinco: o rosto; colar: o peito; relógio e tatuagem: mais longe. O brinco e o
@@ -251,10 +255,10 @@
       const U = M.roupas && M.roupas._ui; if (!U) return Promise.resolve(null); U.css(); cssEst();
       const { el, bt } = U, re = L.re, vit = re.vit, tat = vit === 'tat';
       return new Promise((fim) => {
-        const raiz = el('div'); raiz.id = 'rmP'; raiz.className = 'em'; const tp = el('div', 'tp'), h = el('h3', null, T(NOME[vit])), gr = el('span', 'gr'), fala = el('div', 'fala'), abas = el('div', 'abas'), det = el('div', 'det'), corpo = el('div', 'corpo'), msg = el('div', 'msg');
+        const raiz = el('div'); raiz.id = 'rmP'; raiz.className = 'em'; const tp = el('div', 'tp'), h = el('h3', null, T(NOMES[vit])), gr = el('span', 'gr'), fala = el('div', 'fala'), abas = el('div', 'abas'), det = el('div', 'det'), corpo = el('div', 'corpo'), msg = el('div', 'msg');
         const out = { fazer: null, mudou: false }; let aba = tat ? 'tats' : 'oculos', sel = null, lug = 'bd', loc = { parte: 'b', lado: 'd', face: '' }, cores = {}, qual = 0, verCor = false, ret = false;   // (8.1.4) cores = as tintas escolhidas por desenho; verCor = o quadro mostra as tintas no lugar dos lugares; ret = retocando uma que já está na pele
         const corDe = (k) => cores[k] || TATUAGEM_POR_K[k].cores;
-        const dizer = (txt) => { fala.innerHTML = ''; fala.style.display = txt ? '' : 'none'; if (!txt) return; fala.appendChild(el('b', null, (M.pais ? M.pais.nomes(PROF[vit]) : PROF[vit]) + ':')); fala.appendChild(document.createTextNode(' ' + txt)); };   // (8.0.45) sem fala do profissional a faixa some (antes repetia o "Toque num desenho...")
+        const dizer = (txt) => { fala.innerHTML = ''; fala.style.display = txt ? '' : 'none'; if (!txt) return; fala.appendChild(el('b', null, (M.pais ? M.pais.nomes(PROFS[vit]) : T(PROFS[vit])) + ':')); fala.appendChild(document.createTextNode(' ' + txt)); };   // (8.0.45) sem fala do profissional a faixa some (antes repetia o "Toque num desenho...")
         const Pn = { raiz, dizer, fechar: () => { if (L.painel !== Pn) return; L.painel = null; posar(null); raiz.remove(); fim(out); } }; L.painel = Pn;
         tp.append(h, gr, bt(T(TX.fechar), Pn.fechar)); raiz.append(tp, fala, abas, det, corpo, msg); dizer(L.falaV);
         const D = DA(), mostrar = () => { provar(provaAtual(), true); camProva(planoTat(lug), GIRO[lug]); posar(lug); }, tem = (k) => (tat ? D.tats.includes(k) : D.tem.includes(k)), usando = (A) => (tat ? LUGS.some((lg) => D.t[lg] === A.k) : D.uso[SIGLA[A.tipo]] === A.k);
@@ -263,25 +267,25 @@
         function lugarDe() { lug = loc.parte === 'tp' || loc.parte === 'tc' ? loc.parte : loc.parte + loc.lado + (daVolta(sel) ? '' : loc.face); return lug; }
         function escolher(A) { if (tat) { ret = false; verCor = false; qual = 0; sel = A; lugarDe(); msg.textContent = ''; mostrar(); detalhe(); return; } ret = false; verCor = false; const a = cels.get(sel && sel.k); if (a) a.classList.remove('sel'); sel = A; const b = cels.get(A.k); if (b) b.classList.add('sel'); msg.textContent = ''; provar(provaAtual(), tat); camProva(tat ? planoTat(lug) : A.tipo, tat ? GIRO[lug] : null); if (Math.random() < 0.6) dizer(falaV('prova')); detalhe(); }
         function comprar() {
-          const A = sel; if (!A) return; if (tat && C.dd().hora + (ret ? 1 : horasDe(A, lug)) > 23.2) { msg.textContent = falaV('tarde'); return; }   // não começa uma sessão que acabaria depois da hora de ir para casa
-          if (!C.pagar(ret ? precoRetoque(A) : A.preco)) { msg.textContent = T(TX.semGrana); dizer(falaV('semGrana')); return; }
+          const A = sel; if (!A) return; if (tat && C.dd().hora + (ret ? 1 : horasDe(A, lug)) > (EV ? EV.ate : 23.2)) { msg.textContent = falaV('tarde'); return; }   // não começa uma sessão que acabaria depois da hora de ir para casa
+          if (!C.pagar(ret ? precoRetoque(A) : precoT(A))) { msg.textContent = T(TX.semGrana); dizer(falaV('semGrana')); return; }
           if (tat) { out.fazer = { k: A.k, lug, cor: coresTat(A.k, corDe(A.k)), ret }; Pn.fechar(); return; }   // a tatuagem: a sessão na maca (o estúdio cuida do resto)
           if (!D.tem.includes(A.k)) D.tem.push(A.k); D.uso[SIGLA[A.tipo]] = A.k; out.mudou = true; try { Espectros.mover('confiante', 1, 'acessório novo'); } catch (e) { /* ok */ }
           sincronizar(); C.gravar(); dizer(falaV('compra')); desenha();
         }
         function usar() { D.uso[SIGLA[sel.tipo]] = sel.k; out.mudou = true; sincronizar(); C.gravar(); desenha(); }
         function tirar() { if (tat) return; delete D.uso[SIGLA[sel.tipo]]; out.mudou = true; sincronizar(); C.gravar(); desenha(); }
-        function laser(lg) { if (!C.pagar(LASER)) { msg.textContent = T(TX.semGrana); return; } delete D.t[lg]; delete D.cor[lg]; out.mudou = true; sincronizar(); provar(enfeitesDe(D), true); C.gravar(); dizer(falaV('laser')); sel = null; desenha(); }
+        function laser(lg) { if (!C.pagar(PRECO_LASER)) { msg.textContent = T(TX.semGrana); return; } delete D.t[lg]; delete D.cor[lg]; out.mudou = true; sincronizar(); provar(enfeitesDe(D), true); C.gravar(); dizer(falaV('laser')); sel = null; desenha(); }
         // (8.1.10, pedido do Herick: "a HUD da tatuagem está feia e confusa") O QUADRO DO LUGAR ocupa o painel: a parte do corpo (com o desenho dela), o lado e a face; embaixo, CORES e FAZER
         function quadroTat() {
           det.innerHTML = ''; det.className = 'det dt'; det.style.cssText = ''; const topo = el('div', 'tt'), ic = copia(iconeTat(sel, corDe(sel.k))), tx = el('div', 'tx'); ic.className = 'tat';
           const sai = () => { posar(null); if (verCor && !ret) { verCor = false; mostrar(); detalhe(); return; } sel = null; ret = false; verCor = false; msg.textContent = ''; provar(enfeitesDe(D), true); camProva('tat'); desenha(); };
-          tx.append(el('b', null, T(sel.nome)), el('span', 'pr', t(TX.fk, mil(ret ? precoRetoque(sel) : sel.preco)) + (ret ? '' : ' · ' + t(TX.horas, horasDe(sel, lug))))); topo.append(ic, tx, bt(T(TL.voltar), sai)); det.appendChild(topo);
+          tx.append(el('b', null, T(sel.nome)), el('span', 'pr', t(TX.fk, mil(ret ? precoRetoque(sel) : precoT(sel))) + (ret ? '' : ' · ' + t(TX.horas, horasDe(sel, lug))))); topo.append(ic, tx, bt(T(TL.voltar), sai)); det.appendChild(topo);
           const meio = el('div', 'mm'); det.appendChild(meio); const bs = el('div', 'bs');
           if (verCor) { meio.appendChild(el('span', 'nt', nomeLugar(lug))); meio.appendChild(seletorTintas({ k: sel.k, cores: corDe(sel.k), qual }, (c, q) => { const mesma = coresIguais(c, corDe(sel.k)); cores[sel.k] = c; qual = q; som(); if (!mesma) provar(provaAtual(), true); detalhe(); })); }
           else {
             const lin = (cls) => { const g = el('div', 'ln ' + cls); meio.appendChild(g); return g; }, muda = (o) => { Object.assign(loc, o); lugarDe(); msg.textContent = ''; mostrar(); detalhe(); }, tronco = loc.parte[0] === 't', volta = daVolta(sel);
-            const g1 = lin('pt'); for (const [k, rot] of [['b', TL.braco], ['p', TL.perna], ['tp', TX.tp], ['tc', TX.tc]]) { const b = bt('', () => muda({ parte: k }), loc.parte === k ? 'on' : ''); b.append(iconeCorpo(k, loc.parte === k), el('span', null, T(rot))); g1.appendChild(b); }
+            const g1 = lin('pt'); for (const [k, rot] of [['b', TL.braco], ['p', TL.perna], ['tp', TX.tp], ['tc', TX.tc]].slice(0, EV ? 2 : 4)) { const b = bt('', () => muda({ parte: k }), loc.parte === k ? 'on' : ''); b.append(iconeCorpo(k, loc.parte === k), el('span', null, T(rot))); g1.appendChild(b); }
             if (!tronco) { const g2 = lin('ld'), sx = loc.parte === 'p' ? 'p' : ''; for (const k of ['d', 'e']) g2.appendChild(bt(T(TL[k + sx]), () => muda({ lado: k }), loc.lado === k ? 'on' : '')); }
             if (!tronco && !volta) { const g3 = lin('fc'); for (const f of FACES_TATUAGEM) { const q = loc.parte + loc.lado + f, b = bt(T(TL[f || 'fora']), () => muda({ face: f }), loc.face === f ? 'on' : ''); if (D.t[q]) b.appendChild(el('i', 'tem')); g3.appendChild(b); } }
             const m = lug.slice(0, 2), oc = (volta && !tronco ? FACES_TATUAGEM.map((f) => m + f) : [lug].concat(!tronco && daVolta(TATUAGEM_POR_K[D.t[m]]) && !(TATUAGEM_POR_K[D.t[m]].fechada && loc.face === 'I') ? [m] : [])).filter((q, i, a) => D.t[q] && TATUAGEM_POR_K[D.t[q]] && a.indexOf(q) === i).map((q) => T(TATUAGEM_POR_K[D.t[q]].nome));
@@ -294,7 +298,7 @@
           det.innerHTML = ''; det.className = 'det' + (sel ? '' : ' nada'); det.style.display = tat && aba === 'suas' && !ret ? 'none' : '';   // nas suas tatuagens cada uma tem o seu botão do laser
           corpo.style.display = ''; if (!sel) { det.style.display = 'none'; fala.style.display = fala.childNodes.length ? '' : 'none'; return; }   // (8.0.45, pedido do Herick) sem nada escolhido o quadro "Toque num desenho..." não existe: a lista fica com o espaço todo, e o quadro (o desenho, o lugar, o botão) só abre depois do toque
           const tx = el('div', 'tx'), dono = tem(sel.k), uso = usando(sel), ic = copia(tat ? iconeTat(sel, corDe(sel.k)) : iconeAc(sel)); if (tat) ic.className = 'tat'; det.appendChild(ic);
-          tx.appendChild(el('b', null, T(sel.nome))); tx.appendChild(el('span', 'pr', !tat && dono ? T(TX.ehSua) : t(TX.fk, mil(ret ? precoRetoque(sel) : sel.preco)) + (tat && !ret ? ' · ' + t(TX.horas, horasDe(sel, lug)) : '')));
+          tx.appendChild(el('b', null, T(sel.nome))); tx.appendChild(el('span', 'pr', !tat && dono ? T(TX.ehSua) : t(TX.fk, mil(ret ? precoRetoque(sel) : precoT(sel))) + (tat && !ret ? ' · ' + t(TX.horas, horasDe(sel, lug)) : '')));
           fala.style.display = tat && verCor ? 'none' : fala.childNodes.length ? '' : 'none'; det.style.flexWrap = tat && verCor ? 'wrap' : ''; corpo.style.display = tat && verCor ? 'none' : '';   // escolhendo a cor, a fala e a lista saem: o quadro inteiro cabe na tela
           const tintas = tat && verCor ? seletorTintas({ k: sel.k, cores: corDe(sel.k), qual }, (c, q) => { const mesma = coresIguais(c, corDe(sel.k)); cores[sel.k] = c; qual = q; som(); if (!mesma) provar(provaAtual(), true); detalhe(); }) : null;   // (8.1.4) as tintas
           if (tat && !verCor) { const lg = el('div', 'lugs'); for (const q of LUGS) lg.appendChild(bt(T(TX[q]) + (D.t[q] ? ' *' : ''), () => { lug = q; provar(provaAtual(), true); camProva(planoTat(q), GIRO[q]); detalhe(); }, lug === q ? 'on' : '')); tx.appendChild(lg); }
@@ -314,10 +318,10 @@
             for (const q of LUGS) { const k = D.t[q], Tt = k && TATUAGEM_POR_K[k]; if (!Tt || n > 17) continue; n++; const b = el('div', 'cel tem'); const ic = copia(iconeTat(Tt, D.cor[q])); ic.className = 'tat'; b.appendChild(ic); b.appendChild(el('span', null, nomeLugar(q))); b.appendChild(el('em', null, T(Tt.nome))); b.appendChild(bt(T(TX_TINTA.retocar) + ' (' + mil(precoRetoque(Tt)) + ')', () => { sel = Tt; lug = q; ret = true; verCor = true; qual = 0; cores[Tt.k] = coresTat(Tt.k, D.cor[q]); msg.textContent = ''; mostrar(); detalhe(); })); b.appendChild(bt(t(TX.laser, mil(LASER)), () => laser(q))); g.appendChild(b); }
             if (!n) g.appendChild(el('p', 'dica', T(TX.vazio))); corpo.appendChild(g); return;
           }
-          const its = tat ? TATUAGENS.filter((x) => x.metro) : aba === 'suas' ? ACESSORIOS.filter((x) => x.metro && D.tem.includes(x.k)) : ACESSORIOS.filter((x) => x.metro && x.tipo === aba);
+          const its = tat && EV ? EV.lista() : tat ? TATUAGENS.filter((x) => x.metro) : aba === 'suas' ? ACESSORIOS.filter((x) => x.metro && D.tem.includes(x.k)) : ACESSORIOS.filter((x) => x.metro && x.tipo === aba);
           const g = el('div', 'grade');
           for (const A of its) { const seu = tem(A.k), b = el('button', 'cel' + (sel && sel.k === A.k ? ' sel' : '') + (seu && !tat ? ' tem' : '') + (usando(A) ? ' uso' : '')); b.type = 'button'; const ic = tat ? iconeLogo(A) : copia(iconeAc(A)); if (tat) ic.className = 'tat'; b.appendChild(ic);
-            b.appendChild(el('span', null, T(A.nome))); b.appendChild(el('em', null, !tat && seu ? T(TX.ehSua) : t(TX.fk, mil(A.preco)))); b.onclick = () => { som(); if (!sel || sel.k !== A.k) escolher(A); }; g.appendChild(b); cels.set(A.k, b); }
+            b.appendChild(el('span', null, T(A.nome))); b.appendChild(el('em', null, !tat && seu ? T(TX.ehSua) : t(TX.fk, mil(precoT(A))))); const tr = EV && EV.trava(A); if (tr) { b.classList.add('trv'); b.lastChild.textContent = tr; } b.onclick = () => { som(); if (tr) { dizer(EV.falaTrava(A)); fala.style.display = ''; return; } if (!sel || sel.k !== A.k) escolher(A); }; g.appendChild(b); cels.set(A.k, b); }
           if (!its.length) g.appendChild(el('p', 'dica', T(TX.vazio))); corpo.appendChild(g);
         }
         C.raiz().appendChild(raiz); desenha();
@@ -327,6 +331,7 @@
 
     // ---------------------------------------------------------------- A SESSÃO NA MACA (o tatuador, a máquina, o zumbido, o tempo passando)
     function poeTatuador() {
+      if (EV) { try { const A2 = EV.tatuadora(true, L.re); L.prof = A2; const g = new api.Geo(); g.box(0.05, 0.16, 0.05, '#2a2a2e', 0.07, -0.31, 0.04); g.box(0.03, 0.06, 0.03, '#c9ced4', 0.07, -0.41, 0.04); g.box(0.06, 0.04, 0.06, '#9a6ad8', 0.07, -0.24, 0.04); const ant = A2.m.bracoD.cotovelo || A2.m.bracoD, mq = g.malha(api.MAT); mq.position.y = A2.m.bracoD.cotovelo ? 0.3 : 0; ant.add(mq); L.maquina = mq; } catch (e) { L.prof = null; console.warn('[Estilo] Violeta:', e); } return; }
       try { const re = L.re, A2 = api.criarNPCFixo(api.apFixa(M.pais ? M.pais.semente(731, 'mtAt') : 731, 'M'), false, 1, ['#1c1c22', '#1c1c22', '#e83a8a', '#1c1c22'].map((c) => (M.pais ? M.pais.corV(c) : c)));   // (8.1.2) o mesmo tatuador do balcão
         const g = new api.Geo(); g.box(0.05, 0.16, 0.05, '#2a2a2e', 0.07, -0.31, 0.04); g.box(0.03, 0.06, 0.03, '#c9ced4', 0.07, -0.41, 0.04); g.box(0.06, 0.04, 0.06, '#e83a8a', 0.07, -0.24, 0.04);   // a máquina na mão
         const ant = A2.m.bracoD.cotovelo || A2.m.bracoD, mq = g.malha(api.MAT); mq.position.y = A2.m.bracoD.cotovelo ? 0.3 : 0; ant.add(mq); L.maquina = mq;
@@ -335,9 +340,9 @@
         if (at && at.A && at.A.m) { at.A.m.raiz.visible = false; if (at.A.blob) at.A.blob.visible = false; L.atOculto = at.A; }
       } catch (e) { L.prof = null; console.warn('[Estilo] tatuador:', e); }
     }
-    function tiraTatuador() { const s = S(); if (s.falantesExtra) delete s.falantesExtra.mtProf; if (L.atOculto) { try { L.atOculto.m.raiz.visible = true; if (L.atOculto.blob) L.atOculto.blob.visible = true; } catch (e) { /* nada */ } L.atOculto = null; }
+    function tiraTatuador() { if (EV) { L.tatuando = false; if (L.maquina && L.maquina.parent) L.maquina.parent.remove(L.maquina); L.maquina = null; if (L.prof) { L.prof = null; try { EV.tatuadora(false, L.re); } catch (e) { console.warn('[Estilo] Violeta:', e); } } return; } const s = S(); if (s.falantesExtra) delete s.falantesExtra.mtProf; if (L.atOculto) { try { L.atOculto.m.raiz.visible = true; if (L.atOculto.blob) L.atOculto.blob.visible = true; } catch (e) { /* nada */ } L.atOculto = null; }
       L.tatuando = false; if (L.prof) { try { api.descartarPessoa(L.prof); } catch (e) { /* nada */ } L.prof = null; } L.maquina = null; }
-    const quemFala = () => (L.prof && S().falantesExtra && S().falantesExtra.mtProf ? 'mtProf' : 'mtAt');
+    const quemFala = () => (EV ? QUEM : L.prof && S().falantesExtra && S().falantesExtra.mtProf ? 'mtProf' : 'mtAt');
     function deitar() { const J = S().jog, c = L.re.cadeira; L.naMaca = true; J.sentado = true; J.assento = c.h; J.x = c.x; J.z = c.z; J.y = 0; J.yaw = J.yawAlvo = C.SUL; J.andando = J.correndo = false; J.rota = null; }
     const ladoProf = () => (L.re.prof.x < L.re.cadeira.x ? -1 : 1);       // (8.1.2) de que lado da maca fica o tatuador (a planta pode estar espelhada)
     function levantar() { const J = S().jog, c = L.re.cadeira; L.naMaca = false; J.sentado = false; J.assento = 0; J.x = c.x - 0.9 * ladoProf(); J.z = c.z + 0.9; J.yaw = J.yawAlvo = C.SUL; }
@@ -350,9 +355,9 @@
       for (let k = 0; k < 3; k++) { zumbido(1.2); await api.esperar(1500); }
       await api.preto(true, 450); const D = DA(); fz.lug = porTatuagem(D.t, D.cor, fz.lug, fz.k, fz.cor && !coresIguais(fz.cor, Tt.cores) ? fz.cor : null); if (!D.tats.includes(fz.k)) D.tats.push(fz.k);
       try { api.tickHorario(h / api.H_POR_S); } catch (e) { /* o tempo do jogo */ } try { Espectros.mover('confiante', 2, 'tatuagem nova'); } catch (e) { /* ok */ }
-      sincronizar(); C.gravar(); L.tatuando = false; tiraTatuador(); levantar(); irEspelho(); provar(enfeitesDe(D), true); camProva('revela', GIRO[fz.lug]); L.falaV = falaV('oi');
+      sincronizar(); C.gravar(); if (EV && EV.fez) EV.fez(Tt); L.tatuando = false; tiraTatuador(); levantar(); irEspelho(); provar(enfeitesDe(D), true); camProva('revela', GIRO[fz.lug]); L.falaV = falaV('oi');
       await api.esperar(200); await api.preto(false, 450);
-      try { await api.fala('mtAt', falaV('compra')); await api.fala('jog', fmt(pick(FALA_JOG))); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
+      try { await api.fala(QUEM, falaV('compra')); await api.fala('jog', fmt(pick(FALA_JOG))); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
       await api.esperar(900); posar(fz.lug); camProva(planoTat(fz.lug), GIRO[fz.lug]);
     }
     // quem veio junto (companhia.js) espera atrás da câmera durante a prova e a sessão, olhando para ele (não entra na frente)
@@ -366,7 +371,7 @@
       const re = L.re; if (!re || L.painel || L.ocupado) return; L.ocupado = true;
       if (M.roupas && M.roupas._L) M.roupas._L.sessao = true;   // os clientes saem de perto de onde ele vai provar (R.mtEst.reserva)
       try {
-        try { await api.fala('mtAt', falaChegada()); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
+        try { await api.fala(QUEM, falaChegada()); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
         L.antes = JSON.stringify(ap().enfeites || null);
         await api.preto(true, 300); try { if (M.roupas && M.roupas.abrirEspaco) M.roupas.abrirEspaco(re.mostra.x + Math.cos(re.mostra.yaw) * 1.4, re.mostra.z - Math.sin(re.mostra.yaw) * 1.4, 2.6); } catch (e) { console.warn('[Estilo] espaço:', e); }   // (8.1.10) ninguém fica entre ele e a câmera nem encostado nele
         try { api.esconderHud(true); } catch (e) { /* nada */ }
@@ -380,8 +385,9 @@
         if (L.re) { await api.preto(true, 250); tiraTatuador(); if (L.naMaca) levantar(); sincronizar(); api.camCena(null); try { api.esconderHud(false); } catch (e) { /* nada */ } await api.preto(false, 250); } else { tiraTatuador(); api.camCena(null); }
         L.antes = null; L.ocupado = false;
       }
+      if (EV && EV.fim) { try { await EV.fim(); } catch (e) { console.warn('[Estilo] fim:', e); } return; }
       if (!L.re) return;
-      try { await api.fala('mtAt', falaV('tchau')); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
+      try { await api.fala(QUEM, falaV('tchau')); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
     }
     // ---------------------------------------------------------------- os clientes que reconhecem (um balão de vez em quando)
     function tickRec(dt) {

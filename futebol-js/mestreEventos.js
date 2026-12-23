@@ -318,17 +318,17 @@
   }
   function sortear() {                                                   // um acontecimento para esta semana (ou null). Os desdobramentos marcados vêm primeiro
     S = M.S; S.pend = S.pend.filter((p) => p.em > S.sem - 6); const L = S.pend.filter((p) => p.em <= S.sem); for (const p of L) { S.pend.splice(S.pend.indexOf(p), 1); const e = montar(p.id, p); if (e) return e; }
-    const c = S.cal[S.iw]; const certo = c && c.t === 'pre' && S.iw <= 1 && cd('excursao', 20); if (!certo && !S.novos.length && S.ultEv === S.sem - 1 && !M.sorte(0.35)) return null; if (!certo && !M.sorte(0.62)) return null;
+    const c = S.cal[S.iw]; const certo = c && c.t === 'pre' && S.iw <= 1 && cd('excursao', 20); if (!certo && S.ultEv === S.sem - 1 && !M.sorte(0.45)) return null; if (!certo && !M.sorte(0.76)) return null;
     const T3 = []; let t = 0; for (const id in EV) { let p = 0; try { p = EV[id].p({}); } catch (e) { p = 0; } if (p > 0) { if (S.ulCat === EV[id].c) p *= 0.6; T3.push([id, p]); t += p; } }
     for (let k = 0; k < 4 && T3.length; k++) { let x = M.rnd() * t, i = 0; while (i < T3.length - 1 && (x -= T3[i][1]) > 0) i++; const id = T3[i][0], e = montar(id, null); if (e) return e; t -= T3[i][1]; T3.splice(i, 1); } return null;
   }
   // faz valer a escolha i. Devolve { r: [quem, frase], dif: o que mudou } (a cena mostra)
-  function foto(C) { return { din: S.din, hum: S.hum, rep: S.rep, fas: S.fas, pat: S.pat.reduce((s, p) => s + p.h, 0), inv: S.inv.reduce((s, p) => s + p.h, 0), time: S.jog.length ? S.jog.reduce((s, j) => s + j.m, 0) / S.jog.length : 0, jm: C.j ? C.j.m : 0, jr: C.j ? C.j.r : 0, ent: M.entros() }; }
+  function foto(C) { return { din: S.din, hum: S.hum, rep: S.rep, fas: S.fas, pat: S.pat.reduce((s, p) => s + p.h, 0), inv: S.inv.reduce((s, p) => s + p.h, 0), time: S.jog.length ? S.jog.reduce((s, j) => s + j.m, 0) / S.jog.length : 0, jm: C.j ? C.j.m : 0, jr: C.j ? C.j.r : 0, ent: M.entros(), imp: S.imp, ar: S.ar, cl: S.clima || 0 }; }
   function aplicar(ev, i) {
     S = M.S; const o = ev.V.ops[i], a = foto(ev.C); S.evs[ev.id] = S.sem; S.ultEv = S.sem; S.ulCat = ev.V.c; o.e(ev.C); const b = foto(ev.C), dif = []; const p = (k, v, lim) => { if (Math.abs(v) >= lim) dif.push([k, v]); };
-    p('din', Math.round(b.din - a.din), 1); p('hum', b.hum - a.hum, 0.5); p('rep', b.rep - a.rep, 0.4); if (ev.C.j && S.jog.includes(ev.C.j)) { p('jm', b.jm - a.jm, 1); p('jr', b.jr - a.jr, 1); } p('time', b.time - a.time, 0.7); if (S.pat.length) p('pat', b.pat - a.pat, 2); if (S.inv.length) p('inv', b.inv - a.inv, 2); p('fas', b.fas - a.fas, Math.max(3, a.fas * 0.004)); p('ent', b.ent - a.ent, 0.9); return { r: o.r, dif };
+    p('din', Math.round(b.din - a.din), 1); p('hum', b.hum - a.hum, 0.5); p('rep', b.rep - a.rep, 0.4); if (ev.C.j && S.jog.includes(ev.C.j)) { p('jm', b.jm - a.jm, 1); p('jr', b.jr - a.jr, 1); } p('time', b.time - a.time, 0.7); if (S.pat.length) p('pat', b.pat - a.pat, 2); if (S.inv.length) p('inv', b.inv - a.inv, 2); p('fas', b.fas - a.fas, Math.max(3, a.fas * 0.004)); p('ent', b.ent - a.ent, 0.9); p('imp', b.imp - a.imp, 0.9); p('ar', b.ar - a.ar, 0.9); p('cl', b.cl - a.cl, 0.02); return { r: o.r, dif };
   }
   const quemFala = (q, C) => { const a = S.eq.find((e) => e.c === 'auxiliar'); return q === 'j' ? C.j && C.j.n : q === 'k' ? C.j2 && C.j2.n : q === 'a' ? (S.aux ? S.aux.n : a ? a.n : T(TX.roup)) : q === 'r' ? T(TX.rep) : q === 't' ? T(TX.torc) : q === 'm' ? T(TX.med) : q === 'p' ? Tf(TX.pat, (Marcas.porId[C.x] || Marcas.porId[(S.pat[0] || {}).id] || { nome: '' }).nome) : q === 'i' ? (C.x && C.x.n) || C.x || '' : q === 'g' ? T(TX.cid) : ''; };
 
-  window.FutebolJS.registrarFase({ id: 'mestreEventos', nome: 'Mestre de Clube (acontecimentos)', nucleoMinimo: '8.3.0', iniciar: async () => {}, ligar, EV, sortear, montar, aplicar, quemFala, TX });
+  window.FutebolJS.registrarFase({ id: 'mestreEventos', nome: 'Mestre de Clube (acontecimentos)', nucleoMinimo: '8.3.0', iniciar: async () => {}, ligar, EV, E, cd, sortear, montar, aplicar, quemFala, TX });
 })();
