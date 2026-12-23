@@ -69,7 +69,12 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.6.1';
+const VERSAO_JOGO = '8.7.0';
+// 8.7.0 (pedido do Herick): O MAPA DA CIDADEZINHA EM ILHA FLUTUANTE, no modo história e no modo carreira (ilhaBase.js, ilhaVila.js e mapaIlha.js, novos): nuvens passando por cima, chuva que cai
+//   delas com raio e trovão, neve no inverno do país escolhido, neblina e noite; o relógio corre com o mapa aberto; ir a um lugar pelo mapa gasta 30 minutos; os pinos e a lista
+//   "Hoje na cidade" mostram onde tem jogo, missão, encontro e evento. A neve e a neblina também existem na rua (cidade.js, tickClima e tickNeve).
+// 8.6.2 (pedido do Herick): OS ANIMAIS da chácara com animação, física, sono e som próprio (animais.js e animaisSons.js, novos), toque no bicho pela tela, as vacas do pasto que respondem
+//   na cerca (entorno.js) e O PARQUINHO que se usa: gangorra, balanço, escorregador e trepa-trepa (parquinho.js, novo). Os 17 bichos são uma chamada de desenho (eram 10).
 // 8.6.1: a 8.6.0 (a adoção e os dez moradores do bairro) e a 8.5.2 do repositório (o Melhor do Mundo e o presidente) juntas, sem tirar nada de nenhuma das duas
 // 8.6.0 (pedidos do Herick): A ADOÇÃO NA VETERINÁRIA (6 cachorros e 6 gatos; 1 na cidadezinha e até 3 contando ele na cidade grande; o Grão da Lúcia é extra): adocao.js (novo),
 //   bichos.js e a clínica Pata Amiga (metropole.js). OS DEZ MORADORES DO BAIRRO, com rotina, casa, conversas, brincadeiras e quatro cenas de coração cada um: bairroGente.js (a base, novo),
@@ -25828,7 +25833,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('ilhaBase ilhaVila mapaIlha animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '

@@ -1,6 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · cidade.js · A CIDADEZINHA (arquivo SEPARADO do jogo.js, como fase1.js e fase2.js)
    ---------------------------------------------------------------------
+   (8.6.2) OS ANIMAIS E O PARQUINHO (animais.js, animaisSons.js, parquinho.js, criados pelo bairroLugares.js): daqui sai o toque curto na tela (no arrasto da câmera), e S.brinquedo
+   manda no botão e no direcional enquanto o jogador está na gangorra, no balanço, no escorregador ou no trepa-trepa.
    (8.5.2) O BAIRRO (bairro.js, bairroLugares.js, bairroFestas.js, bairroInt.js): oito modelos de casa, duas ruas de terra novas, os quintais e cinco
      lugares (a escola, a chácara, o terreiro, a oficina e a mata), com porta e interior. Aqui fica só a ligação: ligarBairro() soma as ruas, as
      portas e os nomes às listas daqui, casa() entrega o desenho, e o quadro chama tick (rotina) e depois (depois da câmera). Sem os arquivos,
@@ -207,6 +209,9 @@
      - É uma "fase" registrada com FutebolJS.registrarFase({ id: 'cidade' }). O fase2.js chama Fases.executar('cidade') quando o
        personagem sai do prédio (no lugar do antigo "Continua..."). Também abre por um save (tela CARREGAR) com { fase: 'cidade' }.
      - Suba o cidade.js no GitHub junto do jogo.js / fase2.js (mesma pasta futebol-js/) e atualize o versao.txt.
+     - (8.7.0, pedido do Herick) O MAPA EM ILHA: abrirMapa/fecharMapa abrem a ilha (S.mapaIlha, mapaIlha.js; apiMapaIlha); o relógio continua correndo e S.mapaAberto segura o jogador parado.
+       O mapa 2D (desenharMapa) é a reserva. S.marcaMis = o lugar da missão. NEVE (S.clima.neve, no inverno do país escolhido: NEVE_PAIS) e NEBLINA (S.clima.nebl) no sorteio do
+       tickClima e no painel do desenvolvedor; chaoComNeve() é a folha branca por cima do chão.
      - Usa as variáveis internas do jogo.js (makeAthlete, scene, camera, GANCHO_RENDER, Fases, Cena, Musica, Som, T/Tf, I18N, HistoriaSave...)
        e, do fase2.js, só o modeloJogador() (o personagem com a roupa escolhida no guarda-roupa).
 
@@ -1982,7 +1987,7 @@
   function ligarBairro() {
     const { B, BL, BF, BI } = S.bairroM;
     try {
-      S.bairro = B.criar({ S, Geo, MAT, guardar, texCanvas, granular, semente, texLetreiro, janela, porta, naFace, telhado, toldo, caixaDagua, escurece, addMalha, bloquear, oclusor, assento, TONS_GRAMA, TONS_TERRA, OX, quadradinhosGrama, dentroLago, diaSemana, aviso, liberar, Calendario: typeof Calendario !== 'undefined' ? Calendario : null, camera: () => (typeof camera !== 'undefined' ? camera : null), ctl: (v) => { UI.ctl.hidden = !v; } }, BL, BF);
+      S.bairro = B.criar({ S, Geo, MAT, guardar, texCanvas, granular, semente, texLetreiro, janela, porta, naFace, telhado, toldo, caixaDagua, escurece, addMalha, bloquear, oclusor, assento, TONS_GRAMA, TONS_TERRA, OX, quadradinhosGrama, dentroLago, diaSemana, aviso, liberar, Calendario: typeof Calendario !== 'undefined' ? Calendario : null, camera: () => (typeof camera !== 'undefined' ? camera : null), ctl: (v) => { UI.ctl.hidden = !v; }, mods: S.bairroM.mods, livre, ctlEl: () => UI.ctl, somUI: som, npc: criarNPCFixo, descartar: descartarPessoa, apFixa }, BL, BF);
       S.bairroInt = BI.criar({ S, aviso, preto, falar: typeof falar === 'function' ? falar : null });
     } catch (e) { console.error(e); S.bairro = null; S.bairroInt = null; return; }
     for (const r of B.RUAS) if (!RUAS_TERRA.includes(r)) RUAS_TERRA.push(r);
@@ -5202,7 +5207,8 @@
     if (T_.KeyQ) S.cam.yaw += dt * 1.8 * grafCidade('camSens'); if (T_.KeyE) S.cam.yaw -= dt * 1.8 * grafCidade('camSens');
     const corre = e.m > 0.12 && (T_.ShiftLeft || T_.ShiftRight || (UI.joy.id != null && e.m >= LIMIAR_CORRER));
     UI.pad.classList.toggle('corre', !!corre);
-    if (S.travaPasso && !S.dentro) { J.andando = false; J.correndo = false; return; }   // (8.0.59) modo carreira: na rua ele não anda (o mapa e os pontos fixos)
+    if (S.mapaAberto || (S.travaPasso && !S.dentro)) { J.andando = false; J.correndo = false; return; }   // (8.0.59) modo carreira: na rua ele não anda (o mapa e os pontos fixos)
+    if (S.brinquedo) { S.brinquedo.joy(e.m); return; }                    // (8.6.2) no brinquedo, empurrar o direcional desce
     if (J.sentado) { if (e.m > 0.5 && !(J.comendo > 0) && !J.esperaPedido) levantar(); return; }      // (4.9.3) sentado: empurrar o direcional levanta; (6.1.0) esperando a pizza, não
     const V = S.veiculo;                                                // (6.1.0) na bicicleta (pizzaria.js): mais rápido e, se bater, cai
     if (e.m < 0.12) { J.andando = false; J.correndo = false; if (V) V.bloq = 0; return; }
@@ -5313,6 +5319,7 @@
     if (UI && UI.pad) UI.pad.classList.remove('corre');
   }
   function tickJogador(dt) {
+    if (S.brinquedo && (S.dentro || S.modo !== 'livre')) S.brinquedo.fim();   // (8.6.2) uma cena começou com ele na gangorra: desce antes
     const J = S.jog; J.t += dt;
     if (J.rota && J.rota.length) {
       const x0 = J.x, z0 = J.z; if (J.rota.length === 1) for (const B of luciasNaCena()) if ((S.modo === 'cena' || S.modo === 'saindo') && !encostados(J, B)) chegadaLivre(J, B, J.rota[0]);
@@ -5410,7 +5417,7 @@
     S.marca3d = { g, gema, mats: [anel.material, luz.material, gema.material] };
   }
   function definirMarca(x, z) {
-    S.marca = x == null ? null : { x, z };
+    S.marca = x == null ? null : { x, z }; if (S.marca && S.missao) S.marcaMis = { x, z, txt: S.missao };   // (8.7.0) o lugar da missão fica guardado: o mapa continua mostrando mesmo que o jogador marque outro destino por cima
     const cor = new THREE.Color(S.dados.corMarca || CORES_MARCA[0]);
     for (const m of S.marca3d.mats) m.color.copy(cor); S.jog.anel.material.color.copy(cor);
     S.marca3d.g.visible = !!S.marca; S.jog.anel.visible = !!S.marca; UI.seta.hidden = !S.marca;
@@ -5537,12 +5544,24 @@
   }
   function abrirMapa() {
     if (!S || S.modo !== 'livre') return; som();
+    if (S.mapaIlha) { let ok = false; try { ok = S.mapaIlha.abrir(); } catch (e) { console.warn('[Cidade] mapa em ilha:', e); try { S.mapaIlha.fechar(true); } catch (e2) { /* nada */ } } if (ok) { S.pausado = !!(S.turno || S.turnoPizza || S.turnoMercado); return; } }   // (8.7.0) a cidadezinha em ilha flutuante (mapaIlha.js): o relógio continua correndo; no meio de um turno de trabalho, para. O mapa 2D daqui para baixo é a reserva
     S.pausado = true; UI.mapa.hidden = false; atualizarCoresMapa(); desenharMapa();
     // (7.6.14) o mapa (720 × 456) quase sempre aparece MENOR na tela; "pixelado" ao reduzir joga fora linhas inteiras e os nomes
     //   (fonte de 7 px) perdiam metade das letras, uns mais que outros conforme a posição. Reduzido: suave; ampliado: pixelado.
     requestAnimationFrame(() => { const c = UI.mapaCv; if (!c) return; const w = c.getBoundingClientRect().width; if (w > 0) c.style.imageRendering = w < c.width - 1 ? 'auto' : ''; });
   }
-  function fecharMapa() { if (!S) return; som(); UI.mapa.hidden = true; S.pausado = !UI.pausa.hidden; }
+  function fecharMapa() { if (!S) return; som(); if (S.mapaIlha && S.mapaIlha.aberto()) { S.mapaIlha.fechar(); return; } UI.mapa.hidden = true; S.pausado = !UI.pausa.hidden; }
+  // (8.7.0) com a ilha aberta a HUD da rua sai da tela inteira (uma classe no body: ao fechar, cada peça volta como estava)
+  function hudRua(esconde) { document.body.classList.toggle('cdMapaOn', !!esconde); if (!esconde && S) S.pausado = !UI.pausa.hidden; }
+  function nomeDoLugar(id) {                                               // o nome que o mapa escreve em cada lugar: portas, pontos nomeados e casas de quem ele conhece
+    if (NOME_LUGAR[id]) return T(NOME_LUGAR[id]); const m = marcos().find((q) => q.id === id); if (m) return m.nome;
+    if (id === 'carla') return S.dados.carla && S.dados.carla.loja ? 'Carla’s Pizza' : T('Casa da Carla'); return CASA_BAIRRO[id] ? T(CASA_BAIRRO[id]) : '';
+  }
+  // (8.7.0) o que o mapaIlha.js usa daqui
+  function apiMapaIlha() {
+    return { S: () => S, UI: () => UI, PORTAS, VZ, PIER, Calendario, CORES_MARCA, DIAS_SEM, H_POR_S, alvos, altura, livre, tickHorario, preto, esperar, aviso, caminhoRede, definirMarca, gravar, levantar, reorganizarRua, compromissosMarcados, missaoTrabalho, empregoEscolhido, fmtHora, diaSemana, fut, hudRua, nomeDoLugar, marcaDaMissao: () => (S.missao && S.marcaMis && S.marcaMis.txt === S.missao ? S.marcaMis : null),
+      trovao: () => SomChuva.trovao(), apJog: () => { const a = personagemAparencia() || {}; return { pele: a.pele, camisa: null }; } };
+  }
   function atualizarCoresMapa() { for (const b of UI.cores.children) b.classList.toggle('on', b.dataset.cor === (S.dados.corMarca || CORES_MARCA[0])); UI.remover.disabled = !S.marca; }
   const som = () => { if (typeof Som !== 'undefined' && Som.clique) Som.clique(); };
 
@@ -5955,6 +5974,7 @@
   function alvos() {
     const J = S.jog, v = [];
     if (S.pizzaria && S.pizzaria.montado()) return S.pizzaria.alvosMontado();   // (6.1.0) na bicicleta: só descer (e entregar)
+    if (S.brinquedo) return S.brinquedo.txt ? [{ x: J.x, z: J.z, r: 9, txt: S.brinquedo.txt, fn: async () => {} }] : [];   // (8.6.2) em cima de um brinquedo do parquinho
     if (J.sentado) {
       if (S.sentadoEm && S.sentadoEm.lanche) return [{ x: J.x, z: J.z, r: 9, txt: T('No balcão'), fn: menuBalcao }];       // sentado no balcão: "Valdemar" ou "Sair"
       if (S.dentro && S.dentro.nome === 'pizzaria' && S.pizzaria) { const vp = S.pizzaria.alvosSentado(); if (vp) return vp; }   // (6.1.0) pedir pizza
@@ -6031,6 +6051,7 @@
   }
   async function interagir() {
     if (!S || S.modo !== 'livre') return;
+    if (S.brinquedo) { S.brinquedo.acao(); return; }                     // (8.6.2) o botão empurra a gangorra, dá impulso no balanço...
     const a = alvoAtual(); if (!a) return;
     som(); S.modo = 'cena'; UI.ctl.hidden = true; aviso('');
     S.jog.andando = false; S.jog.correndo = false;     // sem isto, interagir andando/correndo deixava a animação "correndo" travada até a cena acabar
@@ -6905,7 +6926,7 @@
   // (8.0.59) o que o carreira.js (o MODO CARREIRA: o mapa da cidadezinha, os pontos fixos e o começo com o Seu Damião) usa daqui: tudo o
   //   que a cidade grande usa, mais os alvos da rua (o mapa toca neles), as portas, os campos e o lago
   function apiCarreira() {
-    return Object.assign({}, apiTorneios(), apiPesca(), apiJoao(), apiMetro(), { turmaAgora, proximaTurma, empregoEscolhido, altura, alvos, alvoAtual, interagir, PORTAS, SPAWN, LIM, VZ, VARZEA, VARZEA_L, SOCIETY, FUTSAL, PRACA_C, LAGO, PIER, DEQUE_OESTE, CASA_PESCA, CEMITERIO,
+    return Object.assign({}, apiTorneios(), apiPesca(), apiJoao(), apiMetro(), { caminhoRede, turmaAgora, proximaTurma, empregoEscolhido, altura, alvos, alvoAtual, interagir, PORTAS, SPAWN, LIM, VZ, VARZEA, VARZEA_L, SOCIETY, FUTSAL, PRACA_C, LAGO, PIER, DEQUE_OESTE, CASA_PESCA, CEMITERIO,
       sintetico, reorganizarRua, entrarNoPredio, definirMarca, mostrarMissao, recolherMissao, textoMissoes, cafeAberto, lojaAberta, lojaAbertaMov, cinemaAberto, alternarPausa, madrugada, encontroMarcado, horaDoFutebol, NOME_LUGAR,
       grupoCidade: () => S.grupoCidade, renderer: () => renderer, cena3d: () => scene, liberar, casaAlves, casaJoao, atualizarRelogioUI, luciaNoCafe });
   }
@@ -9191,6 +9212,7 @@
 #cdSeta .cdGira { width: 44px; height: 44px; display: grid; place-items: center; transition: transform 0.08s linear; }
 #cdSeta .cdPonta { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 30px solid #f0a020; filter: drop-shadow(0 2px 0 #2a1206) drop-shadow(0 0 2px #2a1206); }
 #cdSeta .cdDist { font: 700 11px/1 var(--font-display); color: #fff0c8; text-shadow: 0 2px 0 #2a1206, 0 0 4px #000; }
+body.cdMapaOn #cdArrasto, body.cdMapaOn #cdCtl, body.cdMapaOn #cdHud, body.cdMapaOn #cdEsq, body.cdMapaOn #cdAviso, body.cdMapaOn #cdSeta { display: none !important; } body.cdMapaOn #cdNotif { right: 64px !important; }
 #cdMapa, #cdPausa { position: fixed; inset: 0; z-index: 14; display: grid; place-items: center; background: rgba(6, 4, 2, 0.6); padding: 10px; box-sizing: border-box; }
 #cdMapa .cdCard, #cdPausa .cdCard { background: #2a1206; border: 4px solid #f0a020; color: #fff0c8; padding: 10px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; max-height: 96%; overflow: auto; --mx-ink: #2a1206; --mx-creme: #fff0c8; }
 #cdMapa .cdCard { width: min(760px, 100%); }
@@ -9254,11 +9276,12 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     UI.pad.addEventListener('pointerup', solta); UI.pad.addEventListener('pointercancel', solta);
     UI.pad.addEventListener('lostpointercapture', solta);               // o direcional sumiu debaixo do dedo (cena começou): solta, senão ele voltava correndo sozinho
     // arrastar em qualquer outro lugar da tela gira a câmera
-    const arr = { id: null, x: 0 };
-    arrasto.addEventListener('pointerdown', (e) => { if (arr.id != null) return; arr.id = e.pointerId; arr.x = e.clientX; arrasto.setPointerCapture(e.pointerId); });
+    const arr = { id: null, x: 0, x0: 0, y0: 0, t0: 0 };
+    arrasto.addEventListener('pointerdown', (e) => { if (arr.id != null) return; arr.id = e.pointerId; arr.x = arr.x0 = e.clientX; arr.y0 = e.clientY; arr.t0 = performance.now(); arrasto.setPointerCapture(e.pointerId); });
     arrasto.addEventListener('pointermove', (e) => { if (e.pointerId !== arr.id || !S) return; S.cam.yaw -= (e.clientX - arr.x) * 0.0075 * grafCidade('camSens'); arr.x = e.clientX; });   // (7.6.1) sensibilidade
     const soltaArr = (e) => { if (e.pointerId === arr.id) arr.id = null; };
-    arrasto.addEventListener('pointerup', soltaArr); arrasto.addEventListener('pointercancel', soltaArr);
+    arrasto.addEventListener('pointerup', (e) => { const curto = e.pointerId === arr.id && performance.now() - arr.t0 < 320 && Math.hypot(e.clientX - arr.x0, e.clientY - arr.y0) < 12; soltaArr(e); if (!curto || !S || S.modo !== 'livre' || S.dentro || S.travaPasso) return; const AN = S.bairro && S.bairro.LU && S.bairro.LU.AN, r = arrasto.getBoundingClientRect(); if (AN) try { AN.toque(e.clientX - r.left, e.clientY - r.top, r.width, r.height); } catch (err) { console.warn('[Cidade] toque no bicho:', err); } });   // (8.6.2, pedido do Herick) toque curto num bicho (não é arrastar a câmera)
+    arrasto.addEventListener('pointercancel', soltaArr);
     arrasto.addEventListener('wheel', (e) => { if (!S) return; e.preventDefault(); S.cam.dist = Math.max(5, Math.min(16, S.cam.dist + Math.sign(e.deltaY) * 0.8)); }, { passive: false });
     // ao girar a tela (ou qualquer resize) com o dedo em cima do direcional ou do arrasto da câmera, o toque pode não soltar
     // de verdade (o layout muda debaixo do dedo); sem isto o personagem ficava "andando sozinho" na direção em que o joystick travou.
@@ -9269,9 +9292,9 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       if (!S || !S.ativo) return; UI.teclas[e.code] = true;
       if (/^(Arrow|Key[WASDQE])/.test(e.code) && S.modo === 'livre') e.preventDefault();
       if (e.repeat || S.modo !== 'livre') return;
-      if (e.code === 'Escape' || e.code === 'KeyP') { if (!UI.mapa.hidden) fecharMapa(); else alternarPausa(); }
-      if (e.code === 'KeyM') { if (UI.mapa.hidden) abrirMapa(); else fecharMapa(); }
-      if ((e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyF') && UI.mapa.hidden && UI.pausa.hidden) { e.preventDefault(); interagir(); }
+      if (e.code === 'Escape' || e.code === 'KeyP') { if (!UI.mapa.hidden || (S && S.mapaAberto)) fecharMapa(); else alternarPausa(); }
+      if (e.code === 'KeyM') { if (UI.mapa.hidden && !(S && S.mapaAberto)) abrirMapa(); else fecharMapa(); }
+      if ((e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyF') && UI.mapa.hidden && UI.pausa.hidden && !(S && S.mapaAberto)) { e.preventDefault(); interagir(); }
     });
     window.addEventListener('keyup', (e) => { UI.teclas[e.code] = false; });
     window.addEventListener('blur', () => { if (UI && UI.teclas) for (const k in UI.teclas) UI.teclas[k] = false; });   // trocou de janela com a tecla apertada
@@ -9396,8 +9419,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     const pintaGrana = () => { q('.dvGrana').textContent = T('Dinheiro infinito') + ': ' + T(d.devInfinito ? 'Ligado' : 'Desligado'); q('.dvGrana').classList.toggle('pxPrim', !!d.devInfinito); };
     pintaGrana();
     // (6.6.8) CLIMA: escolhe na hora (Limpo / Nublado / Chuva / Tempestade) e fica assim ~20 min; Automático volta ao sorteio normal
-    const CLIMAS_DEV = [['auto', 'Automático'], ['limpo', 'Limpo'], ['nublado', 'Nublado'], ['chuva', 'Chuva'], ['tempestade', 'Tempestade']];
-    const climaAgora = () => { const C = S.clima; return C.estado === 'chuva' ? (C.devTemp ? 'Tempestade' : 'Chuva') : C.estado === 'nublado' ? 'Nublado' : 'Limpo'; };
+    const CLIMAS_DEV = [['auto', 'Automático'], ['limpo', 'Limpo'], ['nublado', 'Nublado'], ['chuva', 'Chuva'], ['tempestade', 'Tempestade'], ['neve', 'Neve'], ['neblina', 'Neblina']];
+    const climaAgora = () => { const C = S.clima; return C.estado === 'chuva' ? (C.devTemp ? 'Tempestade' : 'Chuva') : C.estado === 'nublado' ? 'Nublado' : C.estado === 'neve' ? 'Neve' : C.estado === 'neblina' ? 'Neblina' : 'Limpo'; };
     const pintaClima = () => { for (const b of q('.dvClima').children) b.classList.toggle('pxPrim', b.dataset.k === (S.clima.dev || 'auto')); q('.dvClimaSt').textContent = Tf('Clima agora: {0}', T(climaAgora())); };
     for (const [k, nome] of CLIMAS_DEV) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'pxBtn'; b.dataset.k = k; b.textContent = T(nome); b.style.cssText = 'width:auto;flex:1 1 28%;min-width:0;padding-left:6px;padding-right:6px';   // lado a lado (quebra a linha no celular)
@@ -9451,7 +9474,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     C.dev = k === 'auto' ? null : k; C.devTemp = k === 'tempestade'; C.devFim = S.t + 1200;
     if (k === 'auto') { if (C.estado !== 'limpo') C.dur = Math.min(C.dur, C.t + 30); return; }
     C.estado = k === 'tempestade' ? 'chuva' : k; C.t = 0; C.dur = k === 'limpo' ? 0 : 1200;
-    C.nuv = k === 'limpo' ? 0 : k === 'nublado' ? 0.55 : 0.95; C.chuva = k === 'chuva' || k === 'tempestade' ? 1 : 0;
+    C.nuv = k === 'limpo' ? 0 : k === 'nublado' ? 0.55 : k === 'neblina' ? 0.3 : k === 'neve' ? 0.8 : 0.95; C.neve = k === 'neve' ? 1 : 0; C.nebl = k === 'neblina' ? 1 : 0; C.branco = C.neve; C.chuva = k === 'chuva' || k === 'tempestade' ? 1 : 0;
     if (C.devTemp) { C.trov = 1.5; C.flash = 1; }
   }
   // (6.6.8) liga/desliga a pesca do Duke (pesca.js: dukeForcado = 'sempre'; zera o "uma vez por dia" e já baixa o duke.js)
@@ -9723,7 +9746,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     for (let i = 0; i < 3; i++) L.sp[i] = lerp(a.sp[i], b.sp[i], t); for (let i = 0; i < 2; i++) L.ng[i] = lerp(a.ng[i], b.ng[i], t);
     return L;
   }
-  const novoClima = () => ({ estado: 'limpo', nuv: 0, chuva: 0, acum: 0, t: 0, dur: 0, flash: 0, trov: 12, molhado: false });
+  const novoClima = () => ({ estado: 'limpo', nuv: 0, chuva: 0, neve: 0, nebl: 0, branco: 0, acum: 0, t: 0, dur: 0, flash: 0, trov: 12, molhado: false });
   const fmtHora = (h) => { const m = Math.floor((h * 60 + 0.001) / 10) * 10, hh = Math.floor(m / 60) % 24, mm = m % 60; return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm; };
 
   // o céu e as luzes: a cada quadro, a partir da hora e do clima (dentro de um lugar fechado a luz é fixa)
@@ -9747,7 +9770,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     _tmp.copy(R.ceu); if (nuv > 0.001) { const g = (R.ceu.r + R.ceu.g + R.ceu.b) / 3 * 0.72; _cinza.setRGB(g * 0.97, g, g * 1.04); _tmp.lerp(_cinza, 0.8 * nuv); }
     if (!scene.background || !scene.background.isColor) scene.background = new THREE.Color();
     const lg = grafCidade('longe');                                      // (7.6.1) a distância de renderização escolhida
-    scene.background.copy(_tmp); if (scene.fog) { scene.fog.color.copy(_tmp); scene.fog.near = R.ng[0] * (1 - 0.25 * nuv) * lg; scene.fog.far = R.ng[1] * (1 - 0.25 * nuv) * lg; }
+    if (C.neve > 0.01) { _cinza.setRGB(0.80, 0.85, 0.91).multiplyScalar(0.3 + 0.7 * (1 - R.lamp)); _tmp.lerp(_cinza, 0.5 * C.neve); } if (C.nebl > 0.01) { _cinza.setRGB(0.82, 0.86, 0.88).multiplyScalar(0.24 + 0.76 * (1 - R.lamp)); _tmp.lerp(_cinza, 0.85 * C.nebl); }   // (8.7.0) o céu da neve e da neblina
+    scene.background.copy(_tmp); if (scene.fog) { scene.fog.color.copy(_tmp); scene.fog.near = lerp(R.ng[0] * (1 - 0.25 * nuv) * lg, 9, C.nebl * 0.95); scene.fog.far = lerp(R.ng[1] * (1 - 0.25 * nuv) * lg, 78, C.nebl * 0.95); }
     { const fim = Math.max(90, Math.min(700, (scene.fog ? scene.fog.far : 300) * 1.12)); if (Math.abs(camera.far - fim) > 2) { camera.far = fim; camera.updateProjectionMatrix(); } }   // o que passa da névoa nem é desenhado
     if (S.entorno) S.entorno.ceu(_tmp, scene.fog ? scene.fog.far : 215, R.lamp, nuv);   // (8.2.3) o horizonte na cor da hora
     luzCeu.color.copy(R.hc); luzCeu.groundColor.copy(R.hg); luzCeu.intensity = R.hi * (1 - 0.38 * nuv) + C.flash * 1.4;
@@ -9762,7 +9786,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (S.matFarol) { const f = 0.78 + 0.22 * Math.max(noite, nuv * 0.6); S.matFarol.color.setRGB(f, f, f); }
     if (S.matFarolChao) { const fo = Math.max(noite, nuv * 0.5) * 0.5; S.matFarolChao.opacity = fo; const fv = fo > 0.01; if (fv !== S.farolLigado) { S.farolLigado = fv; for (const c of S.carros || []) if (c.chao) c.chao.visible = fv; } }
     if (S.letreiros) for (const m of S.letreiros) m.emissive.setRGB(on * 0.85, on * 0.85, on * 0.85);
-    if (typeof particulas.intens === 'function') particulas.intens(C.chuva);
+    if (typeof particulas.intens === 'function') particulas.intens(Math.max(C.chuva, C.neve));
   }
   function montarLuzes() {
     const L = S.lampadas || []; if (!L.length) return;
@@ -9841,6 +9865,22 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   };
 
   // ---- o clima: a cada 1 min de tempo real, 2% de chance de começar a chover; a duração (2 a 10 min) é sorteada uma vez
+  // (8.7.0, pedido do Herick) NEVE conforme o país que o jogador escolheu (PERSONAGEM.nacionalidade, a escolha do modo carreira; sem escolha, Brasil): o quanto
+  //   neva em cada um e o hemisfério (N = dezembro a março, S = junho a agosto). NEBLINA: principalmente de manhã cedo. As duas só existem na cidadezinha.
+  const NEVE_PAIS = { sel_can: [1, 'N'], sel_ger: [0.75, 'N'], sel_jpn: [0.6, 'N'], sel_kor: [0.6, 'N'], sel_usa: [0.6, 'N'], sel_eng: [0.4, 'N'], sel_fra: [0.4, 'N'], sel_ita: [0.35, 'N'], sel_esp: [0.2, 'N'], sel_arg: [0.35, 'S'], sel_chi: [0.35, 'S'], sel_bol: [0.25, 'S'] }, INVERNO_MES = { N: { 11: 0.35, 12: 1, 1: 1, 2: 0.8, 3: 0.35 }, S: { 5: 0.25, 6: 0.8, 7: 1, 8: 0.7, 9: 0.25 } };
+  function neveDoPais() { const k = typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nacionalidade, P = NEVE_PAIS[k]; if (!P) return 0; let m = 3; try { m = Calendario.data(S.dados).mes; } catch (e) { /* sem calendário */ } return P[0] * (INVERNO_MES[P[1]][m] || 0); }
+  // o chão da rua branco quando neva: uma folha por cima da pintura (o gramado cobre, o asfalto junta pouco). Só existe depois da primeira neve
+  function chaoComNeve() {
+    const W = 1440, H = 1128, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), X = (x) => (x + 120) * 6, Z = (z) => (z + 94) * 6; g.fillStyle = VERDE; g.fillRect(0, 0, W, H); g.drawImage(S.chaoImg, 0, Z(-76), W, 152 * 6); if (S.bairro) S.bairro.desenharFaixas(g, X, Z);
+    const D = g.getImageData(0, 0, W, H), d = D.data; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, v = d[i + 1] - Math.max(d[i], d[i + 2]), n = ((((x >> 2) * 73856093) ^ ((y >> 2) * 19349663)) >>> 0) % 100 / 100, mato = v > 14; d[i] = 236 - n * 14; d[i + 1] = 242 - n * 12; d[i + 2] = 250 - n * 6; d[i + 3] = mato ? 246 : n < 0.34 ? 150 : 44; } g.putImageData(D, 0, 0);
+    const t = guardar(new THREE.CanvasTexture(c)); t.magFilter = THREE.NearestFilter; t.anisotropy = 4; const m = guardar(new THREE.MeshLambertMaterial({ map: t, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), q = new THREE.Mesh(guardar(new THREE.PlaneGeometry(240, 188)), m); q.rotation.x = -Math.PI / 2; q.position.y = 0.014; q.renderOrder = 1; S.grupoCidade.add(q);
+    const L = [[-420, 420, -420, -94], [-420, 420, 94, 420], [-420, -120, -94, AV.z0], [-420, -120, AV.z1, 94], [120, 420, -94, AV.z0], [120, 420, AV.z1, 94]], p = []; for (const [a, b, e, f] of L) p.push(a, 0, e, a, 0, f, b, 0, f, a, 0, e, b, 0, f, b, 0, e); const gf = guardar(new THREE.BufferGeometry()); gf.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); gf.computeVertexNormals(); const mf = guardar(new THREE.MeshLambertMaterial({ color: 0xe8eef6, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), f = new THREE.Mesh(gf, mf); f.position.y = 0.014; f.renderOrder = 1; S.grupoCidade.add(f); return { q, f, m, mf };
+  }
+  function tickNeve(dt) {
+    const C = S.clima, nv = C.estado === 'neve' ? 1 : 0, nb = C.estado === 'neblina' ? 1 : 0; C.neve += clamp(nv - C.neve, -dt / 8, dt / 5); C.nebl += clamp(nb - C.nebl, -dt / 14, dt / 10); C.branco += clamp((C.neve > 0.4 ? 1 : 0) - C.branco, -dt / 60, dt / 25);
+    if (C.branco > 0.01 && !S.neveChao && S.grupoCidade && S.chaoImg && !S.dentro) try { S.neveChao = chaoComNeve(); } catch (e) { S.neveChao = { m: null }; console.warn('[Cidade] chão com neve:', e); }
+    const N = S.neveChao; if (N && N.m) { N.q.visible = N.f.visible = C.branco > 0.01; N.m.opacity = C.branco; N.mf.opacity = C.branco * 0.92; }
+  }
   function tickClima(dt) {
     const C = S.clima;
     if (C.dev && C.devFim && S.t > C.devFim) { C.dev = null; C.devTemp = false; }   // (6.6.8) o clima do painel durou ~20 min: volta ao sorteio
@@ -9849,14 +9889,18 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       C.acum -= 60;
       if (C.dev) { /* (6.6.8) clima escolhido no painel do desenvolvedor: sem sorteio */ }
       else if (C.fixoAte && S.t < C.fixoAte) { /* (8.0.51) dia de jogo em casa: o tempo fica como estava quando ele saiu para o estádio */ }
-      else if (C.estado !== 'chuva' && Math.random() < 0.02) { C.estado = 'chuva'; C.t = 0; C.dur = (2 + Math.random() * 8) * 60; }
+      else if (!longeAgora() && C.estado !== 'neve' && C.estado !== 'chuva' && Math.random() < neveDoPais() * 0.14) { C.estado = 'neve'; C.t = 0; C.dur = (3 + Math.random() * 7) * 60; }   // (8.7.0) no inverno do país dele
+      else if (!longeAgora() && C.estado === 'limpo' && Math.random() < (S.dados.hora >= 4.5 && S.dados.hora < 8 ? 0.2 : S.dados.hora >= 20 || S.dados.hora < 4.5 ? 0.03 : 0.006)) { C.estado = 'neblina'; C.t = 0; C.dur = 70 + Math.random() * 110; }   // (8.7.0)
+      else if (C.estado !== 'chuva' && C.estado !== 'neve' && Math.random() < 0.02) { C.estado = 'chuva'; C.t = 0; C.dur = (2 + Math.random() * 8) * 60; }
       else if (C.estado === 'limpo' && Math.random() < 0.15) { C.estado = 'nublado'; C.t = 0; C.dur = 60 + Math.random() * 120; }
     }
     if (C.estado !== 'limpo') { C.t += dt; if (C.t >= C.dur) { C.estado = 'limpo'; C.dev = null; C.devTemp = false; } }
-    const nuvAlvo = C.estado === 'chuva' ? 0.95 : C.estado === 'nublado' ? 0.55 : 0, chuvaAlvo = C.estado === 'chuva' ? 1 : 0;
+    if (longeAgora() && (C.estado === 'neve' || C.estado === 'neblina')) C.estado = 'limpo'; tickNeve(dt);   // (8.7.0) a neve e a neblina são da cidadezinha
+    const nuvAlvo = C.estado === 'chuva' ? 0.95 : C.estado === 'neve' ? 0.8 : C.estado === 'nublado' ? 0.55 : C.estado === 'neblina' ? 0.3 : 0, chuvaAlvo = C.estado === 'chuva' ? 1 : 0;
     C.nuv += clamp(nuvAlvo - C.nuv, -dt / 20, dt / 8); C.chuva += clamp(chuvaAlvo - C.chuva, -dt / 8, dt / 4);
     const cc = S.climaCena;   // (8.0.51) o tempo do cenário que está na tela (a viagem, a chegada em outra cidade)
     if ((C.chuva > 0.01 || (cc && cc.k > 0.01)) && typeof particulas.intens === 'function') particulas.definir('chuva');
+    else if (C.neve > 0.01 && typeof particulas.intens === 'function') particulas.definir('neve'); else if (particulas.tipo() === 'neve' && !S.naPartida) particulas.definir('seco');   // (8.7.0)
     if (!C.molhado && C.chuva > 0.08) { C.molhado = true; chuvaComecou(); }
     if (C.molhado && C.chuva <= 0.02 && C.estado !== 'chuva') { C.molhado = false; chuvaTerminou(); particulas.definir('seco'); }
     SomChuva.nivel(cc ? cc.som * 0.8 : S.dentro ? C.chuva * (S.dentro.ceuVivo ? 0.7 : 0.35) : C.chuva);   // (8.0.13) no mapa da cidade grande a chuva está na tela
@@ -9971,7 +10015,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   const diaSemana = () => ((((S.dados.dia || 1) - 1) % 7) + 7) % 7;
   function atualizarRelogioUI() {
     const d = S.dados, C = S.clima, t = T(DIAS_SEM[diaSemana()]) + ' ' + Calendario.curto(d) + (diaDeFutebol() ? ' ⚽' : '') + ' ' + fmtHora(d.hora); if (t !== relUlt) { relUlt = t; UI.hora.textContent = t; }   // ⚽ = dia de futebol · (7.4.6) com a data: "Ter 14 mar 15:30"
-    const noite = d.hora < 6.2 || d.hora >= 19.5, ic = C.chuva > 0.3 ? 'chuva' : C.nuv > 0.35 ? 'nuvem' : noite ? 'lua' : 'sol';
+    const noite = d.hora < 6.2 || d.hora >= 19.5, ic = C.neve > 0.3 ? 'neve' : C.chuva > 0.3 ? 'chuva' : C.nebl > 0.35 ? 'neblina' : C.nuv > 0.35 ? 'nuvem' : noite ? 'lua' : 'sol';
     if (ic !== relIco) { relIco = ic; const cv = iconeClima(ic); UI.climaIco.replaceChildren(cv); }
     { const hh = fmtHora(d.hora); if (UI.resumo.textContent !== hh) UI.resumo.textContent = hh; }   // (6.6.1) recolhido, o quadradinho mostra o HORÁRIO (não mais o ícone do clima)
     const nc = Math.round(nivelComida() * 8) / 8; if (UI.fome.dataset.n !== String(nc)) { UI.fome.dataset.n = String(nc); UI.fome.replaceChildren(iconeCoxa(nc)); }
@@ -10034,6 +10078,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (tipo === 'sol') { disco(6, 6, 3, '#f2c230'); for (let a = 0; a < 8; a++) px(6 + Math.round(Math.cos(a * Math.PI / 4) * 4.7) - (Math.cos(a * Math.PI / 4) > 0.1 ? 1 : 0), 6 + Math.round(Math.sin(a * Math.PI / 4) * 4.7) - (Math.sin(a * Math.PI / 4) > 0.1 ? 1 : 0), '#f2c230'); }
     else if (tipo === 'lua') { disco(6, 6, 4.2, '#e8e4c8'); disco(8.2, 4.6, 3.4, null); }
     else if (tipo === 'nuvem') nuvem(0, '#dfe3e8');
+    else if (tipo === 'neve') { nuvem(-2, '#c4d0dc'); for (const [x, y] of [[3, 9], [6, 10], [9, 9], [4, 11], [8, 11]]) px(x, y, '#ffffff'); }   // (8.7.0)
+    else if (tipo === 'neblina') { for (const [y, a, b] of [[3, 2, 9], [5, 1, 11], [7, 3, 10], [9, 1, 8]]) for (let x = a; x < b; x++) px(x, y, '#dfe3e8'); }
     else { nuvem(-2, '#9aa4b0'); for (const [x, y] of [[3, 9], [6, 10], [9, 9], [4, 11]]) px(x, y, '#5a9ae8'); }
     const out = g.map((r) => r.slice());
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!g[y][x]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < N && xx >= 0 && xx < N && g[yy][xx]) { out[y][x] = '#2a1206'; break; } }
@@ -11257,10 +11303,11 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (S.bairro && !S.dentro) try { S.bairro.depois(dt); } catch (e) { if (!S.erroBairroD) { S.erroBairroD = true; console.warn('[Cidade] bairro (câmera):', e); } }   // (8.5.2) a copa que tapa o jogador e os detalhes ao alcance da vista
     if (S.soltas) try { S.soltas.tick(dt); } catch (e) { if (!S.erroSoltas) { S.erroSoltas = true; console.warn('[Cidade] frases soltas:', e); } }   // (8.1.10) os figurantes: depois da câmera (antes dela, a posição ainda é a do quadro do jogo)
     particulas.atualizar(0);                                            // a chuva acompanha a câmera da cidade (o quadro do jogo já usou a câmera antiga)
+    if (S.mapaIlha) try { S.mapaIlha.quadro(dt); } catch (e) { if (!S.erroMapaI) { S.erroMapaI = true; console.warn('[Cidade] mapa em ilha:', e); } try { S.mapaIlha.fechar(true); } catch (e2) { /* nada */ } }   // (8.7.0) desenha a ilha no lugar da rua
   }
   function limpar() {
     if (!S) return;
-    S.ativo = false; GANCHO_RENDER = null; clearTimeout(tMissao); SomChuva.nivel(0);
+    S.ativo = false; if (S.mapaIlha) try { S.mapaIlha.limpar(); } catch (e) { console.warn('[Cidade] mapa em ilha:', e); } GANCHO_RENDER = null; clearTimeout(tMissao); SomChuva.nivel(0);
     if (S.mercado) try { S.mercado.limpar(); } catch (e) { console.warn('[Cidade] mercado:', e); }
     if (S.pizzaria) try { S.pizzaria.limpar(); } catch (e) { console.warn('[Cidade] pizzaria:', e); }
     if (S.restaurante) try { S.restaurante.limpar(); } catch (e) { console.warn('[Cidade] restaurante:', e); }
@@ -11336,7 +11383,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     try {
       let f2 = null; try { f2 = await Fases.carregar('fase2'); } catch (e) { console.warn('[Cidade] fase2.js não veio (roupa padrão):', e); }
       try { S.entM = await Fases.carregar('entorno'); BORDA = Object.assign({}, S.entM.AND); noVaoDaCerca = S.entM.noVao; for (const z of S.entM.ZONAS) if (!ZONAS_FORA.includes(z)) ZONAS_FORA.push(z); } catch (e) { console.warn('[Cidade] entorno.js não veio (sem a roça em volta):', e); }   // (8.2.3)
-      try { const B = await Fases.carregar('bairro'), BL = await Fases.carregar('bairroLugares'), BF = await Fases.carregar('bairroFestas'), BI = await Fases.carregar('bairroInt'); S.bairroM = { B, BL, BF, BI }; } catch (e) { console.warn('[Cidade] bairro.js não veio (a cidadezinha de antes):', e); }   // (8.5.2)
+      try { const B = await Fases.carregar('bairro'), BL = await Fases.carregar('bairroLugares'), BF = await Fases.carregar('bairroFestas'), BI = await Fases.carregar('bairroInt'); S.bairroM = { B, BL, BF, BI, mods: {} }; for (const [k, id] of [['AS', 'animaisSons'], ['AN', 'animais'], ['PQ', 'parquinho']]) try { S.bairroM.mods[k] = await Fases.carregar(id); } catch (e) { console.warn('[Cidade] ' + id + '.js não veio:', e); } } catch (e) { console.warn('[Cidade] bairro.js não veio (a cidadezinha de antes):', e); }   // (8.5.2)
       prepararMundo(); textos();
       S.grupo = S.grupoCidade = new THREE.Group(); S.grupo.position.x = OX; scene.add(S.grupo); S.grupo.updateMatrixWorld = atualizaGrupoCidade; S.f2 = f2;   // (8.0.39) filho escondido não entra na conta de posição   // (8.0.45) o "S.f2 = f2" tinha ficado DENTRO deste comentário: sem ele a cidade não achava o guarda-roupa (as lojas de roupa abriam vazias) nem os modelos das pessoas (o João do sintético saía com outro boneco)
       try { const Mdir = await Fases.carregar('direcao'); S.dir = Mdir.criar({ S: () => S, esperar, andar, coracoes, ABRACO_D, criarNPCFixo, apFixa, descartarPessoa, altura, sentarAtor, ligar: () => { S.camCena = S.dir.quadro; if (S.cam) S.cam.snap = true; }, camCena: (c) => { S.camCena = S.dir.on && S.dir.cam(c) ? S.dir.quadro : c; if (S.cam) S.cam.snap = true; } }); } catch (e) { console.warn('[Cidade] direcao.js não veio (cenas com a câmera parada):', e); }   // (8.2.3)
@@ -11364,6 +11411,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('metropole').then((m) => { if (S && m && m.criar) S.metro = m.criar(apiMetro()); }, (e) => console.warn('[Cidade] metropole.js não veio:', e)));   // (8.0.0) a cidade grande (Brasileirão A)
       mods.push(Fases.carregar('vidaB').then((m) => { if (S && m && m.criar) S.vidaB = m.criar(apiVidaB()); }, (e) => console.warn('[Cidade] vidaB.js não veio:', e)));   // (8.1.2) a despedida do emprego e os acontecimentos da Série B
       mods.push(Fases.carregar('relacoes').then((m) => { if (S && m && m.criar) S.rel = m.criar(apiRelacoes()); }, (e) => console.warn('[Cidade] relacoes.js não veio:', e)));   // (8.1.8) mais de um relacionamento
+      mods.push(Fases.carregar('ilhaBase').then(() => Fases.carregar('ilhaVila')).then(() => Fases.carregar('mapaIlha')).then((m) => { if (S && m && m.criar) S.mapaIlha = m.criar(apiMapaIlha()); }, (e) => console.warn('[Cidade] a ilha do mapa não veio:', e)));   // (8.7.0) o mapa da cidadezinha em ilha flutuante
       if (dados.modoCarreira) mods.push(Fases.carregar('carreira').then((m) => { if (S && m && m.criar) S.carreira = m.criar(apiCarreira()); }, (e) => console.warn('[Cidade] carreira.js não veio:', e)));   // (8.0.59) o MODO CARREIRA: o mapa da cidadezinha (o jogador não anda na rua)
       mods.push(Fases.carregar('cadu').then((m) => { if (S && m && m.criar) S.caduMod = m.criar(apiCadu()); }, (e) => console.warn('[Cidade] cadu.js não veio:', e)));   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa   // (7.6.16) a Carla
       mods.push(Fases.carregar('npcMotor').then((mt) => Promise.all(['irmaos', 'violeta', 'indigo', 'breno'].map((k) => Fases.carregar(k).catch((e) => { console.warn('[Cidade] ' + k + '.js não veio:', e); return null; }))).then(([ir, vi, ind, br]) => { if (S && ir && ir.criar) S.irmaos = ir.criar(apiCasas(), mt, { violeta: vi, indigo: ind, breno: br }); })).catch((e) => console.warn('[Cidade] irmaos.js não veio:', e)));   // (8.4.22, pedido do Herick) a Violeta e o Índigo (irmãos) e o Breno: um motor só (npcMotor.js) e o conteúdo de cada um

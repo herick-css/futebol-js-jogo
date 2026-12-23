@@ -435,7 +435,7 @@
     for (const Q of [PER].filter(Boolean)) if (Q.preparar) Q.preparar(api);
 
     const H = { limparLuz: () => { for (const l of M.luzes) if (l.parent) l.parent.remove(l); M.luzes = []; }, api, M, S, PER, ID, T, tt, X, TX, CA, dd, dia, ds, dsDe, hora, val, somar, fem, nome, adulto, cam, camLado, zona, prop, luz, limparProps, sentarEm, sentarA, naPonta, noCorpo, dar, soltar, extra, registrarExtra, tirarExtras, olhar, placa, escolha, dizer, eu, fala, esperar, preto, andar, chao, G, malha, grupoDe, yawPara, frente, lugar, portaC, PORTA, bancoPerto, assentosRua, noBanco, emPe, despedida, Dr, abraco, aperto, confete, criarNPC, largar, some, estado, moraComigo, presenteado, noTrabalho, grupoCidade, colCidade, gravar, mudouAgenda, zerarRotas, pk, conviteDe, rodarCena, segLivre };
-    return { tick, alvos, alvosDentro, entrou, saiu, limpar, estado, estadoAgora, noTrabalho, conversar, papo, piada, reacao, CA, ap: () => PER.ap(H), criarNPC, H, PER, nome, val, rodarCena, encontro, pedirNamoro, agendaDoDia, rotaEntre, _M: M, _api: api, tt };
+    return { tick, alvos, alvosDentro, entrou, saiu, limpar, estado, estadoAgora, noTrabalho, conversar, papo, piada, reacao, ondeDaCena: (v) => { const K = PER.cenas.find((q) => q.v === v); return K ? pontoCena(K) : null; }, CA, ap: () => PER.ap(H), criarNPC, H, PER, nome, val, rodarCena, encontro, pedirNamoro, agendaDoDia, rotaEntre, _M: M, _api: api, tt };
   }
   void DOS_DIAS;
   window.FutebolJS.registrarFase({ id: 'npcMotor', nome: 'Motor dos moradores', nucleoMinimo: '8.2.2', iniciar: async () => {}, criar, TX });

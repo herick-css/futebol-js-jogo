@@ -39,6 +39,8 @@
    - (8.5.2) os cinco lugares do bairro têm porta, e a chácara, o terreiro, o mirante e o campinho são pontos fixos; a foto vai até a cerca, sem o horizonte.
    - (8.4.22) no mapa do modo carreira: o Estúdio da Violeta, a Botão e Linha e as casas dos irmãos e do Breno.
    - (8.6.0) as quatro casas dos moradores do bairro, e os dez moradores entre quem está na rua (o npcMotor.js cria o boneco deles com o mapa aberto).
+   - (8.7.0, pedido do Herick) O MAPA É A ILHA FLUTUANTE (mapaIlha.js): a foto da cidade só volta se o arquivo não baixar. O primeiro toque mostra o lugar num cartão com o estado e o
+     botão Ir; toda ida gasta 30 minutos (minutosAte) e ele anda pela ilha enquanto o relógio passa (andarNaIlha). Jogo, missão, encontro e evento aparecem no pino e na lista "Hoje".
    ===================================================================== */
 (function () {
   'use strict';
@@ -273,7 +275,7 @@
     st.textContent = ''
       // o mapa fica ABAIXO da HUD da cidade (o dinheiro, o relógio, a pausa e as missões continuam por cima, z 9) e acima do jogo
       + '#cvMapa{position:fixed;inset:0;z-index:8;overflow:hidden;touch-action:none;cursor:grab;background:#3b2412 repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 2px,transparent 2px 46px),repeating-linear-gradient(0deg,#4a2e16 0 23px,#3e2612 23px 25px);opacity:0;transition:opacity .25s ease}'
-      + '#cvMapa.on{opacity:1}#cvMapa[hidden]{display:none}#cvMapa .palco{position:absolute;left:0;top:0;transform-origin:0 0}'
+      + '#cvMapa.ilha{background:none;transition:none;cursor:default}#cvMapa.ilha .palco{display:none}#cvHud.ilha .zm{display:none}body.cvIlha #cdNotif{right:64px!important}#cvMapa.on{opacity:1}#cvMapa[hidden]{display:none}#cvMapa .palco{position:absolute;left:0;top:0;transform-origin:0 0}'
       + '#cvMapa canvas.foto{display:block;image-rendering:pixelated;box-shadow:0 0 0 4px #2a1206,0 0 0 7px #a8742e,0 6px 0 7px rgba(0,0,0,.45)}'
       + '#cvMapa .noite{position:absolute;inset:0;pointer-events:none;background:rgba(10,14,40,.22)}#cvMapa .noite[hidden]{display:none}'
       + '#cvMapa .chuva{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(105deg,rgba(200,220,255,.0) 0 14px,rgba(200,220,255,.28) 14px 15px);background-size:60px 60px;animation:cvChove .5s linear infinite}#cvMapa .chuva[hidden]{display:none}'
@@ -439,7 +441,27 @@
     }
 
     // ------------------------------------------------------------------ a FOTO da cidadezinha (uma renderização só, numa câmera ortográfica)
+    // (8.7.0, pedido do Herick) A ILHA no lugar da foto (mapaIlha.js): os mesmos pontos, estados e cartões; muda o que está embaixo deles.
+    //   Sem o arquivo (não baixou), o mapa continua sendo a foto.
+    const ilhaOn = () => !!(S() && S().mapaIlha && window.FutebolJS._ilhaBase), I_ = () => S().mapaIlha._M, DA_ILHA = { sintetico: 'society2', treino: '' };
+    const naIlha = (p) => { const id = DA_ILHA[p.k] != null ? DA_ILHA[p.k] : p.k; return (id && window.FutebolJS._ilhaVila.LUGARES.find((l) => l.id === id)) || null; };
+    function lugaresIlha() {
+      const aqui = car().onde || 'casa', A = S().mapaIlha.agenda(), L = [], usados = new Set(), PR = { missao: 4, jogo: 3, encontro: 2, evento: 1 };
+      for (const p of pontos()) {
+        const st = M.st[p.k] || (M.st[p.k] = statusDe(p)), l = naIlha(p), id = l ? l.id : p.k, mine = A.filter((q) => q.id === id).sort((a, b) => PR[b.selo] - PR[a.selo]), a0 = mine[0]; mine.forEach((q) => usados.add(q)); if (p.so && st.off && !a0) continue;
+        const q = { id: p.k, p, nome: T(p.nome), ico: l ? l.ico : p.ic, x: l ? l.x : p.pin.x, z: l ? l.z : p.pin.z, y: l ? l.y : (p.pin.y || 1) + 4, pri: l ? l.pri : p.tipo === 'gente' ? 52 : 60, casa: p.tipo === 'moradia', estado: p.tipo === 'missao' ? '' : st.txt || '', fechado: !!st.off, aqui: aqui === p.k };
+        if (a0) { q.selo = a0.selo; q.seloHora = a0.hora; q.seloTx = mine.map((m, i) => (i && m.hora ? m.hora + ' ' : '') + m.tx).join(' · '); } else if (st.jogo) { q.selo = 'jogo'; q.seloTx = st.txt; q.estado = ''; } else if (st.mis) { q.selo = 'missao'; q.seloTx = st.txt; } L.push(q);
+      }
+      A.forEach((q, i) => { if (!usados.has(q) && q.id !== 'missao' && !(q.selo === 'missao' && L.some((l) => l.id === 'missao'))) L.push({ id: 'aviso' + i, semPino: true, nome: '', selo: q.selo, seloHora: q.hora, seloTx: q.tx }); });
+      return L;
+    }
+    function pintarIlha() { const H = I_().hud; if (!H) return; const L = lugaresIlha(), k = L.map((l) => [l.id, l.x | 0, l.z | 0, l.fechado ? 1 : 0, l.aqui ? 1 : 0, l.estado, l.selo, l.seloTx].join()).join('|'); if (k !== M.kIlha) { M.kIlha = k; H.lugares(L); } }
+    function mostrarIlha() {
+      const D = montarDom(); D.el.classList.add('ilha'); D.hud.classList.add('ilha'); M.kIlha = ''; S().mapaIlha.mostrar(D.el, { lugares: [], tempoIr: (l) => (l.p ? minutosDe(l.p) : null), rotuloIr: (l) => T(l.p && l.p.tipo === 'missao' ? TX.irEsperar : TX.ir), podeIr: (l) => !l.fechado || !!l.selo, aoIr: (l) => { if (l.p && !M.ocupado && S().modo === 'livre') tocar(l.p); }, aoEscolher: (l) => { const b = D.hud.querySelector('.base'); if (b) b.style.visibility = l ? 'hidden' : ''; }, tema: 'sem', medidas: [40, 64, 40, 40] }); pintarIlha();
+    }
+    const minutosDe = (p) => { if (p.tipo === 'lago') return 30; const pos = p.pos || (p.alvos && p.alvos[0]); return pos ? minutosAte(pos) || null : null; };
     function fotografar() {
+      if (ilhaOn()) { M.suja = false; M.fotoH = horaAbs(); return; }
       const R = api.renderer(), sc = api.cena3d(), G = api.grupoCidade(), s = S(), J = s.jog, OX = api.OX || 6000;
       const zB = s.bairro ? 94 : 80, W = 1280, H = s.bairro ? 850 : 760;   // (8.5.2) com o bairro, a cidade vai até a cerca
       const Eq = s.entorno && s.entorno._M, pano = Eq ? [Eq.pan, Eq.luz, Eq.nuv].filter((o) => o && o.visible) : [];   // (8.5.2) a serra e as nuvens do horizonte passavam por cima do mapa
@@ -491,11 +513,11 @@
       fx.querySelector('.esp').onclick = () => { if (!M.ocupado && S().modo === 'livre') esperarMeiaHora(); };
       // arrastar move o mapa; pinça e rodinha dão zoom; um toque no vazio fecha o rótulo aberto
       const dedos = new Map(); let d0 = 0, z0 = 1, andou = 0;
-      el.onpointerdown = (e) => { if (e.target.closest('.pin')) return; dedos.set(e.pointerId, [e.clientX, e.clientY]); try { el.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } andou = 0; if (dedos.size === 2) { const [a, c] = [...dedos.values()]; d0 = Math.hypot(a[0] - c[0], a[1] - c[1]) || 1; z0 = M.zoom; } };
+      el.onpointerdown = (e) => { if (ilhaOn() || e.target.closest('.pin')) return; dedos.set(e.pointerId, [e.clientX, e.clientY]); try { el.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } andou = 0; if (dedos.size === 2) { const [a, c] = [...dedos.values()]; d0 = Math.hypot(a[0] - c[0], a[1] - c[1]) || 1; z0 = M.zoom; } };
       el.onpointermove = (e) => { const a = dedos.get(e.pointerId); if (!a) return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; dedos.set(e.pointerId, [e.clientX, e.clientY]); andou += Math.abs(dx) + Math.abs(dy);
         if (dedos.size === 2) { const [q, c] = [...dedos.values()]; zoomar(z0 * Math.hypot(q[0] - c[0], q[1] - c[1]) / d0, (q[0] + c[0]) / 2, (q[1] + c[1]) / 2); } else if (dedos.size === 1) { M.pan.x += dx; M.pan.y += dy; aplicarPalco(); } };
       el.onpointerup = el.onpointercancel = (e) => { dedos.delete(e.pointerId); if (andou < 8 && M.aberto && !e.target.closest('.pin')) { M.aberto = null; pintarPins(); } };
-      el.onwheel = (e) => { e.preventDefault(); zoomar(M.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); };
+      el.onwheel = (e) => { if (ilhaOn()) return; e.preventDefault(); zoomar(M.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); };
       return M.dom;
     }
     const zMin = () => { const F = M.foto; if (!F) return 0.3; return Math.min(AREA.w / F.W, AREA.h / F.H) * 0.92; };
@@ -523,6 +545,7 @@
       for (const P of L) P.b.style.top = (P.v + P.dy).toFixed(1) + 'px';
     }
     function montarPins() {
+      if (ilhaOn()) { M.st = {}; pintarIlha(); return; }
       const D = M.dom, F = M.foto; if (!D || !F) return;
       D.palco.replaceChildren(F.cv, D.noite, D.chuva, D.eu); M.pins = [];
       for (const p of pontos()) {
@@ -543,6 +566,7 @@
       for (const P of M.pins) { if (P.p.tipo !== 'gente') continue; const q = L.find((x) => x.k === P.p.k); if (!q) continue; P.p = q; const o = F.proj(q.pin.x, q.pin.y, q.pin.z); P.u = o.u; P.v = o.v; P.b.style.left = o.u.toFixed(1) + 'px'; }
     }
     function pintarPins() {
+      if (ilhaOn()) { pintarIlha(); return; }
       const aqui = car().onde || 'casa';
       for (const P of M.pins) {
         const p = P.p, st = M.st[p.k] || (M.st[p.k] = statusDe(p)), ab = M.aberto === p.k, b = P.b;
@@ -564,7 +588,7 @@
       D.hud.querySelector('.zi').setAttribute('aria-label', T(TX.zMais)); D.hud.querySelector('.zo').setAttribute('aria-label', T(TX.zMenos));
       const h = dd().hora; D.noite.hidden = !(h >= 19 || h < 5.5);
       let ch = false; try { ch = !!(window.TempoCidade && window.TempoCidade.chovendo && window.TempoCidade.chovendo()); } catch (e) { ch = false; } D.chuva.hidden = !ch;
-      if ((M.tSt -= 0.5) <= 0) { M.tSt = 2; M.st = {}; if (M.pinsK !== pontos().map((p) => p.k).join()) montarPins(); else { atualizarGente(); pintarPins(); } }
+      if ((M.tSt -= 0.5) <= 0) { M.tSt = 2; M.st = {}; if (ilhaOn()) pintarIlha(); else if (M.pinsK !== pontos().map((p) => p.k).join()) montarPins(); else { atualizarGente(); pintarPins(); } }
     }
     async function abrirMapa() {
       if (M.ocupado) return; M.ocupado = true;
@@ -572,6 +596,7 @@
         const s = S(); s.travaPasso = true; if (s.jog.sentado) try { api.levantar(); } catch (e) { /* nada */ }
         if (!M.foto || M.suja || Math.abs(horaAbs() - M.fotoH) > 1) fotografar();
         const D = montarDom(); M.st = {}; M.tSt = 2; montarPins();
+        if (ilhaOn()) { mostrarMapa(true); pintarHud(); if (!car().dica) { car().dica = true; gravar(); await card({ tit: T(TX.mapa), txt: T(TX.dica) }); } return; }
         if (!M.zoomOk) { M.zoomOk = true; M.zoom = Math.max(zMin(), AREA.w / M.foto.W); const q = M.foto.proj(s.jog.x, 0, s.jog.z); M.pan.x = AREA.w / 2 - q.u * M.zoom; M.pan.y = AREA.h / 2 - q.v * M.zoom; }
         aplicarPalco(); mostrarMapa(true); pintarHud();
         if (!car().dica) { car().dica = true; gravar(); await card({ tit: T(TX.mapa), txt: T(TX.dica) }); }
@@ -581,13 +606,16 @@
     function mostrarMapa(sim) {
       const D = M.dom, G = api.grupoCidade(); if (!D) return;
       M.vis = !!sim; D.el.hidden = !sim; D.hud.hidden = !sim;
+      if (ilhaOn()) { if (sim) mostrarIlha(); else S().mapaIlha.esconder(); document.body.classList.toggle('cvIlha', !!sim); }
       if (sim) { requestAnimationFrame(() => D.el.classList.add('on')); if (G) G.visible = false; }
       else { D.el.classList.remove('on'); if (G && !S().dentro) G.visible = true; }
     }
 
     // ------------------------------------------------------------------ ir a um lugar
-    function minutosAte(pos) { const J = S().jog, d = Math.hypot(pos.x - J.x, pos.z - J.z); return d < 6 ? 0 : Math.max(2, Math.round(d * 1.3 / 1.35 / 60)); }
+    function minutosAte(pos) { const J = S().jog, d = Math.hypot(pos.x - J.x, pos.z - J.z); return d < 6 ? 0 : 30; }   // (8.7.0, pedido do Herick) toda ida gasta o tempo padrão: 30 minutos (antes, de 2 a 6 conforme a distância)
     async function viajar(p, pos, min) {
+      min = await andarNaIlha(pos, min);                                  // (8.7.0) com a ilha na tela, ele anda até lá enquanto o tempo passa
+      if (M.vis) mostrarMapa(false);
       await preto(true, 260);
       const s = S(), J = s.jog; if (J.sentado) try { api.levantar(); } catch (e) { /* nada */ }
       J.rota = null; J.andando = false; J.correndo = false; J.x = pos.x; J.z = pos.z; J.yaw = J.yawAlvo = pos.yaw || 0; J.y = api.altura(J.x, J.z);
@@ -595,6 +623,13 @@
       if (p) car().onde = p.k;
       s.cam.yaw = Math.atan2(-Math.cos(J.yaw), Math.sin(J.yaw)); s.cam.snap = true;   // a câmera atrás dele, olhando para onde ele olha
       M.suja = true; M.alvosT = 0;
+    }
+    // (8.7.0) a viagem na ilha: o boneco pelo caminho das ruas e o relógio correndo junto (um toque adianta). Devolve os minutos que ainda faltam gastar
+    async function andarNaIlha(pos, min) {
+      const I = ilhaOn() && M.vis && I_().ilha; if (!I || !min) return min; const J = S().jog; let gasto = 0, pts = [[J.x, J.z]]; try { pts = pts.concat(api.caminhoRede(J.x, J.z, pos.x, pos.z).map((q) => [q.x, q.z])); } catch (e) { /* em linha reta */ }
+      pts.push([pos.x, pos.z]); pts = pts.filter((q, i) => !i || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 0.5); let T0 = 0; for (let i = 1; i < pts.length; i++) T0 += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      const seg = Math.max(1.2, Math.min(3, T0 / 55)), id = setInterval(() => { const q = S(); if (!q || !q.ativo || q.modo !== 'livre' || gasto >= 10) return; gasto++; api.tickHorario(min / 600 / api.H_POR_S); }, seg * 100);
+      if (I_().hud) I_().hud.escolher(null); try { await I.viajar(pts, seg); } catch (e) { /* segue direto */ } finally { clearInterval(id); } return min * (10 - gasto) / 10;
     }
     async function rodarAlvo(a) {                                         // o mesmo que o Interagir da cidade faz
       const s = S(); s.modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ } api.aviso('');
@@ -615,7 +650,7 @@
       finally { M.ocupado = false; if (M.vis) pintarPins(); }
     }
     async function confirmar(p, pos, extra) {
-      const min = minutosAte(pos);
+      const min = minutosAte(pos); if (ilhaOn() && M.vis) return { min };   // (8.7.0) o cartão da ilha já mostrou o lugar, o tempo e o que tem lá: o botão Ir é a confirmação
       const r = await card({ tit: t(TX.irQ, T(p.nome)), txt: [min ? t(TX.aPe, min) : '', extra || ''].filter(Boolean).join('\n'), ops: [{ t: T(TX.ir), pri: true }, { t: T(TX.cancelar) }] });
       return r === 0 ? { min } : null;
     }
@@ -623,7 +658,7 @@
       const a = alvoDaPorta(p.P);
       if (!a || !abertoTxt(a)) { await card({ tit: T(p.nome), txt: a ? a.txt : T(TX.fechadoAgora) }); return; }
       const c = await confirmar(p, p.pos); if (!c) return;
-      mostrarMapa(false); await viajar(p, p.pos, c.min);
+      await viajar(p, p.pos, c.min);
       const a2 = alvoDaPorta(p.P);                                        // o tempo andou: pode ter fechado no caminho
       if (!a2 || !abertoTxt(a2)) { M.fixo = { k: p.k, x: p.pos.x, z: p.pos.z }; await preto(false, 300); await card({ tit: T(p.nome), txt: a2 ? a2.txt : T(TX.fechadoAgora) }); M.fixo = null; return; }
       await rodarAlvo(a2);                                                // a porta abre o lugar (entrarEm: a própria cidade clareia a tela)
@@ -631,7 +666,7 @@
     }
     async function irCasa(p) {
       const c = await confirmar(p, p.pos); if (!c) return;
-      mostrarMapa(false); await viajar(p, p.pos, c.min);
+      await viajar(p, p.pos, c.min);
       const v = alvosPerto(p.pos.x, p.pos.z, 2.5).filter((a) => a.pri);    // a Lúcia esperando no portão (o encontro no prédio): fica ali para escolher
       if (v.length) { M.fixo = { k: p.k, x: p.pos.x, z: p.pos.z }; await preto(false, 300); return; }
       try { await api.entrarNoPredio(); } catch (e) { console.warn('[Carreira] prédio:', e); await preto(false, 300); }
@@ -645,7 +680,7 @@
       ];
       const ops = spots.map((q) => ({ t: q.t, sub: q.sub + (minutosAte(q.pos) ? ' · ' + t(TX.aPe, minutosAte(q.pos)) : '') })).concat([{ t: T(TX.cancelar) }]);
       const r = await card({ tit: T(TX.lago), txt: T(TX.lagoQ), ops }); const q = spots[r]; if (!q) return;
-      mostrarMapa(false); await viajar(p, q.pos, minutosAte(q.pos));
+      await viajar(p, q.pos, minutosAte(q.pos));
       entrarFixo(p.k, q.pos); await preto(false, 350);
     }
     async function irFixo(p) {
@@ -656,10 +691,10 @@
         const r = await card({ tit: T(p.nome), txt: T(TX.oQue), duas: L.length > 3, ops: L.map((a) => ({ t: a.txt })).concat([{ t: T(TX.soFicar) }, { t: T(TX.cancelar) }]) });
         if (r > L.length) return;
         if (r < L.length) { await irAlvo(p, L[r]); return; }
-        mostrarMapa(false); await viajar(p, p.pos, minutosAte(p.pos)); entrarFixo(p.k, p.pos); await preto(false, 350); return;
+        await viajar(p, p.pos, minutosAte(p.pos)); entrarFixo(p.k, p.pos); await preto(false, 350); return;
       }
       const c = await confirmar(p, p.pos, v[0].txt); if (!c) return;
-      mostrarMapa(false); await viajar(p, p.pos, c.min);
+      await viajar(p, p.pos, c.min);
       entrarFixo(p.k, p.pos); await preto(false, 350);
     }
     const naPorta = (a) => (api.PORTAS || []).some((P) => Math.hypot(P.x - a.x, P.z - a.z) < 1.2);   // as lojas têm o próprio pino
@@ -667,7 +702,7 @@
     // (8.1.2) vai até um alvo da rua e já faz a ação dele. Quem anda pode ter saído do lugar: procura de novo na chegada
     async function irAlvo(p, a) {
       let pos = aoLado(a, S().jog); const min = minutosAte(pos);
-      mostrarMapa(false); await viajar(p.tipo === 'gente' ? null : p, pos, min);
+      await viajar(p.tipo === 'gente' ? null : p, pos, min);
       const b = acharAlvo(a.txt, a.x, a.z);
       if (!b) { entrarFixo(p.k, pos); await preto(false, 300); await card({ txt: t(TX.foiEmbora) }); sairFixo(); return; }
       pos = aoLado(b, S().jog); const J = S().jog; J.x = pos.x; J.z = pos.z; J.y = api.altura(J.x, J.z); J.yaw = J.yawAlvo = pos.yaw; S().cam.yaw = Math.atan2(-Math.cos(J.yaw), Math.sin(J.yaw)); S().cam.snap = true;
@@ -683,7 +718,7 @@
     }
     async function irMoradia(p) {
       const c = await confirmar(p, p.pos); if (!c) return;
-      mostrarMapa(false); await viajar(p, p.pos, c.min); entrarFixo(p.k, p.pos); await preto(false, 300);
+      await viajar(p, p.pos, c.min); entrarFixo(p.k, p.pos); await preto(false, 300);
       const s = S(); s.modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ }
       try { await s.casasMod.entrar(p.k); } catch (e) { console.warn('[Carreira] casa:', e); }   // (a casa decide: o convite, o interfone, "ainda não")
       const q = S(); if (q && q.ativo && q.modo === 'cena') api.liberar();
@@ -698,11 +733,11 @@
         const a = v[0], J = S().jog, dx = (mk.x - a.x) || (J.x - a.x), dz = (mk.z - a.z) || (J.z - a.z), n = Math.hypot(dx, dz) || 1, r = Math.min(1.0, (a.r || 1.4) * 0.55);
         pos = { x: a.x + dx / n * r, z: a.z + dz / n * r, yaw: yawOlhando(-dx, -dz) };
         const c = await confirmar(p, pos, txtM); if (!c) return;
-        mostrarMapa(false); await viajar(p, pos, c.min);
+        await viajar(p, pos, c.min);
       } else {
         const r = await card({ tit: T(TX.missao), txt: (txtM ? txtM + '\n\n' : '') + T(TX.ninguem), ops: [{ t: T(TX.irEsperar), pri: true }, { t: T(TX.cancelar) }] });
         if (r !== 0) return;
-        mostrarMapa(false); await viajar(p, pos, minutosAte(pos));
+        await viajar(p, pos, minutosAte(pos));
       }
       entrarFixo(p.k, pos); await preto(false, 350);
     }
@@ -951,6 +986,7 @@
       return true;
     }
     function limpar() {
+      document.body.classList.remove('cvIlha');
       try { mostrarPad(true); } catch (e) { /* nada */ }
       for (const k of ['cvMapa', 'cvHud', 'cvFixo', 'cvCard']) { const e = document.getElementById(k); if (e) e.remove(); }
       M.dom = null; M.foto = null; M.vis = false; M.fixo = null; M.pins = [];

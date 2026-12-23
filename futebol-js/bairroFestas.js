@@ -118,7 +118,7 @@
       if (F) { const v = d < 112 || !!M.tudo, pl = d < 62 || !!M.tudo; if (F.g.visible !== v) { F.g.visible = v; F.g.matrixWorldNeedsUpdate = true; } if (F.pl !== pl) { F.pl = pl; for (const p of F.placas) p.visible = pl; } }   // longe, a festa some no horizonte (e as placas dela, antes)
       if (F && d < 90) { const on = hora >= 15 && hora < 23; for (const f of F.gira) f(dt, on); if (F.sempre) F.sempre(dt, hora); }
     }
-    return { montarTerreiro, montar: () => montarQual(daVez()), pintar, alvos, tick, forcar: (q) => { N.forca = q; montarQual(daVez()); }, limpar: desmontar, FAZ, _N: N };
+    return { montarTerreiro, montar: () => montarQual(daVez()), pintar, alvos, tick, agora: daVez, forcar: (q) => { N.forca = q; montarQual(daVez()); }, limpar: desmontar, FAZ, _N: N };
   }
   window.FutebolJS.registrarFase({ id: 'bairroFestas', nome: 'O terreiro de festa', nucleoMinimo: '8.4.2', iniciar: async () => {}, criar, FESTAS });
 })();

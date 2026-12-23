@@ -15,6 +15,7 @@
        nuvens que andam devagar. Os dois acompanham a câmera: nunca se chega neles, e a cor sai do céu da hora.
    DESEMPENHO: tudo parado é uma malha só (a cidade.js reparte em setores, setorizarPecas), os morros viraram uma peça (eram 33 chamadas
      de desenho), as estradas são duas e o panorama, duas (três à noite). Por quadro só mexem o cata-vento, o trator e as nuvens.
+   (8.6.2) O GADO também responde: vaca(H, v, acao, confianca) é chamado pelo animais.js quando o jogador mexe com uma vaca na cerca (estado 'gente'); deitada, ela só faz conta 6 vezes por segundo.
    (8.3.1) O GADO: dois rebanhos (11 bichos, com 2 bezerros) que pastam, andam, olham, bebem, deitam e dormem. Ver "O GADO".
    O cidade.js chama: criar(api) antes de montarCidade · montar(g, te) · tick(dt, hora) · ceu(cor, alcance, noite, nuv).
    Não salva nada.
@@ -170,8 +171,8 @@
       q.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(D.i, 4)); q.setAttribute('skinWeight', new THREE.Float32BufferAttribute(D.w, 4));
       const cx = (area[0] + area[1]) / 2, cz = (area[2] + area[3]) / 2; q.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0.8, cz), Math.hypot(area[1] - area[0], area[3] - area[2]) / 2 + 1.5);
       const m = new THREE.SkinnedMesh(q, guardar(new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true }))); m.userData.fixo = true; m.userData.semRamo = true;
-      const inv = ossos.map(() => new THREE.Matrix4()), esq = new THREE.Skeleton(ossos, inv); guardar({ dispose() { esq.dispose(); } }); m.bindMode = 'detached'; m.bind(esq, new THREE.Matrix4()); g.add(m);   // (detached: os ossos ficam nas medidas da cidade, que é montada longe do estádio)
-      const H = { m, V, ossos, area, evita, cocho, cx, cz, bebe: null, curiosa: null, pronto: false }; GADO.push(H); return H;
+      const inv = ossos.map(() => new THREE.Matrix4()), esq = new THREE.Skeleton(ossos, inv); guardar({ dispose() { esq.dispose(); } }); m.bindMode = 'detached'; m.bind(esq, new THREE.Matrix4()); g.add(m); const up = esq.update.bind(esq); esq.update = () => { if (H.sujo) { H.sujo = false; up(); } };   // (8.6.2) as juntas só vão para a placa de vídeo quando alguma vaca se mexeu ·   // (detached: os ossos ficam nas medidas da cidade, que é montada longe do estádio)
+      const H = { m, V, ossos, area, evita, cocho, cx, cz, bebe: null, curiosa: null, pronto: false, sujo: true, lim: cz < 0 ? [area[0] - 1, area[1] + 1, area[2], -94.7] : [area[0] - 1, area[1] + 1, 94.7, area[3]] }; GADO.push(H); return H;
     }
     const gE = new THREE.Euler(), gM = new THREE.Matrix4(), gQ = new THREE.Matrix4(), gV = new THREE.Vector3();
     const osso = (H, i, pai, x, y, z, rx, ry, rz) => { gE.set(rx, ry, rz); gM.makeRotationFromEuler(gE).setPosition(x, y, z); H.ossos[i].matrixWorld.multiplyMatrices(pai, gM); return H.ossos[i].matrixWorld; };
@@ -195,10 +196,10 @@
       v.st = 'pasta'; v.t = 9 + rnd() * 16;
     }
     function tickGado(dt, hora) {
-      const J = S.jog, noite = hora >= 20 || hora < 5.6; dt = Math.min(dt, 0.1);
+      const J = S.jog, noite = hora >= 20 || hora < 5.6; const dtQ = Math.min(dt, 0.1);
       for (const H of GADO) {
-        const d = J ? Math.hypot(J.x - clampG(J.x, H.area[0], H.area[1]), J.z - clampG(J.z, H.area[2], H.area[3])) : 0; H.m.visible = d < 135; if (H.pronto && (d > 80 || !H.m.visible)) continue; H.pronto = true;
-        for (let n = 0; n < H.V.length; n++) { const v = H.V[n]; v.desl += dt; if ((v.t -= dt) <= 0) mudarG(H, v, noite, J);
+        const d = J ? Math.hypot(J.x - clampG(J.x, H.area[0], H.area[1]), J.z - clampG(J.z, H.area[2], H.area[3])) : 0; H.m.visible = d < 135; if (H.pronto && (d > 80 || !H.m.visible)) continue; const novoH = !H.pronto; H.pronto = true;
+        for (let n = 0; n < H.V.length; n++) { const v = H.V[n]; let dt = dtQ; if (v.st === 'deita' && v.dt > 0.98 && !novoH) { v.ac6 = (v.ac6 || 0) + dtQ; if (v.ac6 < 0.16) continue; dt = v.ac6; v.ac6 = 0; } H.sujo = true; v.desl += dt; if ((v.t -= dt) <= 0) mudarG(H, v, noite, J);
           let quer = 0, neck = 0.62, cab = -0.75, lado = 0; const t = v.desl;
           if (v.st === 'anda') {
             const dx = v.ax - v.x, dz = v.az - v.z, dd = Math.hypot(dx, dz), al = Math.atan2(-dz, dx); neck = 0.10 + Math.sin(v.fase * 2) * 0.03; cab = -0.42;
@@ -209,6 +210,11 @@
             neck = -1.22 + Math.sin(t * 0.5) * 0.05; cab = -0.26 + Math.max(0, Math.sin(t * 8.5)) * 0.10 * (Math.sin(t * 0.7) > -0.5 ? 1 : 0); lado = Math.sin(t * 0.43) * 0.38;   // arranca o capim, muda de lado
             v.passo -= dt; if (v.passo < 0) { v.passo = 5 + rnd() * 6; v.anda = 1.5; } if (v.anda > 0) { v.anda -= dt; const fx = v.x + Math.cos(v.yaw) * 1.7, fz = v.z - Math.sin(v.yaw) * 1.7; if (livreG(H, v, fx, fz, 1.6)) quer = 0.30; else v.yaw += dt * 0.5; }
           } else if (v.st === 'bebe') { const C = H.cocho; v.yaw = giroPara(v.yaw, C[2], dt * 1.2); neck = -0.62; cab = -0.62 + Math.sin(t * 3.2) * 0.03; }
+          else if (v.st === 'gente') {                                        // (8.6.2) com o jogador na cerca: estica o pescoço para a mão dele, mastiga, ou levanta a cabeça e muge
+            const dj = J ? Math.hypot(J.x - v.x, J.z - v.z) : 99; let a = J ? (Math.atan2(-(J.z - v.z), J.x - v.x) - v.yaw) % 6.28318 : 0; if (a > 3.14159) a -= 6.28318; if (a < -3.14159) a += 6.28318; if (Math.abs(a) > 0.25) v.yaw += clampG(a, -dt * 0.9, dt * 0.9); lado = clampG(a, -1, 1);
+            if (v.ac === 'carinho') { neck = 0.30 + Math.sin(t * 4.2) * 0.07; cab = -0.42 + Math.sin(t * 4.2 + 1) * 0.10; } else if (v.ac === 'comida') { neck = 0.16; cab = -0.40 + Math.sin(t * 9) * 0.07; } else { const q = Math.sin(Math.min(1, (v.t0 - v.t) / 2) * 3.14159); neck = 0.55 + q * 0.30; cab = -0.66 + q * 0.62; }
+            if ((v.ac === 'comida' || v.ac === 'carinho') && dj > 2.35) { const fx = v.x + Math.cos(v.yaw) * 0.35, fz = v.z - Math.sin(v.yaw) * 0.35; if (Math.abs(a) < 0.5 && livreG({ area: H.lim || H.area, evita: H.evita, V: H.V }, v, fx, fz, 1.5)) quer = 0.5; } if (dj > 9) v.t = 0;
+          }
           else {                                                            // olhando ou deitada: rumina
             const m = Math.sin(t * 5.2) * 0.022; neck = v.st === 'deita' ? (noite ? 0.05 : 0.40) + Math.sin(t * 0.3) * 0.05 : 0.46; cab = -0.66 + m;
             const dj = J ? Math.hypot(J.x - v.x, J.z - v.z) : 99; if (dj < 15 && !(noite && v.st === 'deita')) { let a = (Math.atan2(-(J.z - v.z), J.x - v.x) - v.yaw) % 6.28318; if (a > 3.14159) a -= 6.28318; if (a < -3.14159) a += 6.28318; lado = clampG(a, -1.0, 1.0); if (v.st === 'olha' && Math.abs(a) > 1.1) v.yaw = giroPara(v.yaw, v.yaw + a, dt * 0.5); } else lado = Math.sin(t * 0.23) * 0.7;
@@ -229,6 +235,12 @@
       }
     }
     const mixG = (a, b, t) => a + (b - a) * t;
+    // (8.6.2, pedido do Herick) mexer com uma vaca (animais.js): ac = 'carinho', 'comida', 'chama' ou 'olhar' (tocada de longe). Dormindo, ela só abre o olho. As do lado olham também
+    function vaca(H, v, ac, conf) {
+      const h = S.dados ? S.dados.hora : 12, noite = h >= 20 || h < 5.6; if (H.bebe === v) H.bebe = null; if (v.st === 'deita' && noite && ac !== 'chama') return 'sono'; const J = S.jog; if (v.st === 'deita') { v.st = 'olha'; v.t = 3; return 'levanta'; }
+      if (ac === 'olhar' || ac === 'chama') { for (const o of H.V) if (o !== v && o.st === 'pasta' && Math.hypot(o.x - v.x, o.z - v.z) < 11) { o.st = 'olha'; o.t = 4 + rnd() * 3; } if (ac === 'chama' && J && (conf || 0) >= 1 && !H.curiosa) { const x = clampG(J.x, H.area[0], H.area[1]), z = clampG(J.z, H.area[2] + 0.2, H.area[3] - 0.2); for (const o of H.V) if (o !== v && !o.bez && o.st !== 'deita' && livreG(H, o, x + 2.6, z)) { H.curiosa = o; o.st = 'anda'; o.ax = x + 2.6; o.az = z; o.depois = 'olha'; o.t = 26; break; } } }
+      v.st = 'gente'; v.ac = ac; v.t = v.t0 = ac === 'comida' ? 4.4 : ac === 'carinho' ? 3.6 : 2.6; v.vam = 1; return 'ok';
+    }
     function feno(G, x, z) { G.box(1.5, 1.4, 1.3, '#d8b860', x, 0, z); G.box(1.52, 0.9, 1.32, '#c9a650', x, 0.25, z); }
     function cataVento(G, g, x, z) {
       for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { G.box(0.14, 8.4, 0.14, '#9aa0a6', x + a * 0.55, 0, z + b * 0.55); } for (const y of [2, 4.2, 6.4]) { G.box(1.2, 0.08, 1.2, '#8a9096', x, y, z); }
@@ -395,7 +407,7 @@
           if (u < L) { T.position.set(-40 + u, 0, z0); T.rotation.y = 0; } else if (u < L + 4) { const k = (u - L) / 4; T.position.set(40 + Math.sin(k * 3.14) * 1.6, 0, z0 + k * 1.4); T.rotation.y = -k * 3.1416; } else if (u < L * 2 + 4) { T.position.set(40 - (u - L - 4), 0, z0 + 1.4); T.rotation.y = Math.PI; } else { const k = (u - L * 2 - 4) / 4; T.position.set(-40 - Math.sin(k * 3.14) * 1.6, 0, z0 + 1.4 + k * (faixa === 3 ? -9.8 : 1.4)); T.rotation.y = Math.PI - k * 3.1416; }
           T.position.y = Math.sin(M.tt * 9) * 0.02; } }
     }
-    return { montar, tick, ceu, _M: M, _t: { GADO } };
+    return { montar, tick, ceu, vaca, _M: M, _t: { GADO } };
   }
 
   window.FutebolJS.registrarFase({ id: 'entorno', nome: 'Em volta da cidade', nucleoMinimo: '7.5.9', iniciar: async () => {}, criar, AND, CERCA, SAIDAS, ZONAS, Z_CASA, noVao });
