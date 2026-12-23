@@ -9493,9 +9493,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   // ------------------------------------------------------------------ save
   function gravarSlot(d) {
     const F = window.FutebolJS; if (!F || !F.salvarJogo || !F.listarSaves) return;
-    const lista = F.listarSaves(); let slot = (F.slotHistoria && F.slotHistoria()) || (lista.findIndex((s) => s && s.autosave) + 1);
-    if (!slot) slot = lista.findIndex((s) => !s) + 1;
-    if (!slot) { let velho = Infinity; slot = 1; lista.forEach((s, i) => { const t = s && s.data ? Date.parse(s.data) || 0 : 0; if (t < velho) { velho = t; slot = i + 1; } }); }
+    const slot = (F.slotHistoria && F.slotHistoria()) || F.espacoPara(d.modoCarreira ? 'carreira' : 'historia');   // (8.3.0) o espaço escolhido no menu; sem ele, um dos 5 do mesmo modo
     const per = JSON.parse(JSON.stringify(PERSONAGEM)); delete per.historia;
     F.salvarJogo(slot, { nome: nomeJog(), resumo: d.modoCarreira ? T('Modo carreira · Cidadezinha') : T('Modo história · Cidadezinha'), fase: 'cidade', ponto: d.ponto, autosave: true, historia: API.historia.tudo(), personagem: per, versao: API.versao });
   }

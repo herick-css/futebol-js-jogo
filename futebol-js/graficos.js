@@ -338,7 +338,8 @@
     const R = renderer, C = canvas;
     let nivel = 0, quebrou = false;
     const grupo = new T3.Group(); grupo.name = 'graficos'; grupo.visible = false; scene.add(grupo);
-    const cidade = () => { try { return window.TempoCidade && window.TempoCidade.lugar ? window.TempoCidade.lugar() : null; } catch (e) { return null; } };
+    const cidade = () => { if (window.LUGAR_GFX) return window.LUGAR_GFX;   // (8.3.0) o Mestre de Clube diz onde está: { lugar: 'mapa' | 'dentro', lamp, nuv, chuva, grande }
+      try { return window.TempoCidade && window.TempoCidade.lugar ? window.TempoCidade.lugar() : null; } catch (e) { return null; } };
 
     // ------------------------------------------------------------------ onde o jogo está e que horas são
     const A = { lugar: 'outro', horario: 'noite', clima: 'seco', noite: 0, tarde: 0, nuv: 0, molhado: 0, barato: 1 };

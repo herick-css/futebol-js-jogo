@@ -69,7 +69,8 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.2.4';
+const VERSAO_JOGO = '8.3.0';
+// 8.3.0 (pedido do Herick): o modo MESTRE DE CLUBE (mestre.js e mestreNucleo, mestreEventos, mestreMapa, mestreCenas, mestrePaineis e mestreJogo, novos): fundar um clube na várzea e administrar até a Série A. No menu, o Carregar foi para dentro do Jogar e cada modo tem 5 espaços de save; os saves antigos continuam valendo (arrumarSaves)
 // 8.2.4 (pedido do Herick): o nome do animal adotado é o jogador quem escreve, na adoção e depois, em casa (eventosRua.js: pedirNome)
 // 8.2.3 (pedido do Herick): A CIDADEZINHA SEM FIM DO MUNDO E AS CENAS DE CORAÇÃO. entorno.js (novo): cerca com porteiras, sítios, vila, girassóis, moinho, túnel, mata, morros e a cidade grande no horizonte, leve; mais espaço para andar em volta do lago; os pedestres saem por porteiras e entram em casas. direcao.js (novo): o diretor das cenas (planos, gestos, olhares, abraços, luz), com todas as cenas de coração revistas (Cadu, Júlia, João, Carla, Rosa, Seu Valdemar, Toninho, Seu Alcimar e Lúcia).
 // 8.2.2: a 8.2.1 junto com a 8.1.16 do repositório (crimes, blitz, vestiário, avião, materiais e mar), sem tirar nada de nenhuma das duas
@@ -1051,7 +1052,7 @@ function gerarHabilidades(faixa, role, semente) {
 function hab(p, nome) {
   if (!p) return 7;
   if (p.voce) return Atributos.valor(nome) ?? 7;            // (7.4.13) o SEU personagem (no "time inteiro" você também controla os outros, com as habilidades deles)
-  return ((p.hab && p.hab[nome]) ?? 7) + (p.difHab || 0);
+  return Math.max(0.4, ((p.hab && p.hab[nome]) ?? 7) + (p.difHab || 0));   // (8.3.0) nunca zero nem negativo: a força do passe é uma potência da habilidade e virava "não é número" (o jogo parava)
 }
 function fh(p, nome, exp) {
   return Math.pow(clamp(hab(p, nome) / 7, 0.15, 1.6), (exp ?? HAB_EXP[nome] ?? 1) * (nome === 'velocidade' ? 1 : HAB_PESO));
@@ -2042,6 +2043,7 @@ const Marcas = (() => {
     '!': ['#', '#', '#', '#', '#', '.', '#'], '&': ['.##..', '#..#.', '#.#..', '.#...', '#.#.#', '#..#.', '.##.#'],
   };
   for (const k in UP) def(k, UP[k]);
+  def('Ã', ['.#.#.', '#.#..', '.###.', '#...#', '#####', '#...#', '#...#']); def('Á', ['...#.', '..#..', '.###.', '#...#', '#####', '#...#', '#...#']); def('Ó', ['...#.', '..#..', '.###.', '#...#', '#...#', '#...#', '.###.']);   // (8.3.0) as marcas do bairro
   def('Ê', ['..#..', '.#.#.', '#####', '#....', '####.', '#....', '#####']);
   // largura do texto (px de fonte, sem escala): cada letra + 1 de espaço
   function largura(txt) { let w = 0; for (const ch of txt) w += ((F[ch] || F[' ']).w + 1); return Math.max(0, w - 1); }
@@ -2360,7 +2362,20 @@ const Marcas = (() => {
     G.contorno('#ffffff', true); G.contorno('#ffffff', false); G.contorno('#ffffff', true); G.contorno('#16161a', true);
     const [c, g] = tela(W, W); G.desenhar(g, 0, 0, 1); cacheAdesivo[id] = c; return c;
   }
-  return { lista, porId, icone, adesivo, placa, cartao, desenharPlaca, ids: () => lista.map((m) => m.id), _Grade: Grade, _texto: texto, _largura: largura };
+  // (8.3.0) A FAIXA do patrocínio na camisa: o fundo e o nome da marca, com o ícone do lado quando cabe (com = true). L e A em pixels
+  const cacheFaixa = {};
+  function faixa(id, L, A, com) {
+    const k = id + L + 'x' + A + (com ? 'i' : ''); if (cacheFaixa[k]) return cacheFaixa[k]; const m = porId[id], [c, g] = tela(L, A); if (!m) return c;
+    g.fillStyle = m.fundo; g.fillRect(0, 0, L, A); g.fillStyle = m.fundo2; g.fillRect(0, 0, L, 1); g.fillRect(0, A - 1, L, 1);
+    const larg = (l) => largura(l.map((r) => r.t).join('')), l1 = m.linhas[0], l2 = m.linhas[1], junto = l2 ? l1.concat([{ t: ' ', c: '#fff' }], l2) : l1, x0 = com ? 34 : 2, W = L - x0 - 2, por = (l, y, e) => texto(g, x0 + Math.max(0, Math.round((W - larg(l) * e) / 2)), y, l, { esc: e, contorno: m.som }), alt = (e) => 7 * e;
+    if (com) grade(id).desenhar(g, 1, Math.round((A - 32) / 2), 1);
+    if (larg(junto) * 2 <= W) por(junto, Math.round((A - alt(2)) / 2), 2); else if (l2 && larg(l1) <= W && larg(l2) <= W && A >= 20) { const e = larg(l1) * 2 <= W && larg(l2) * 2 <= W && A >= 32 ? 2 : 1, t = alt(e) * 2 + e; por(l1, Math.round((A - t) / 2), e); por(l2, Math.round((A - t) / 2) + alt(e) + e, e); }
+    else if (larg(junto) <= W) por(junto, Math.round((A - alt(1)) / 2), 1); else { const e = 1; por(l1, Math.round((A - alt(e)) / 2), e); }
+    return (cacheFaixa[k] = c);
+  }
+  // (8.3.0) uma marca que só existe num modo (o comércio do bairro do Mestre de Clube): entra no porId, mas não na lista das placas dos estádios
+  function registrar(m, desenho) { if (porId[m.id]) return; porId[m.id] = m; ICONES[m.id] = desenho; }
+  return { registrar, faixa, lista, porId, icone, adesivo, placa, cartao, desenharPlaca, ids: () => lista.map((m) => m.id), _Grade: Grade, _texto: texto, _largura: largura };
 })();
 
 // Placas de publicidade em volta do campo: (7.6.4) as marcas de mentira do Marcas (no lugar dos nomes antigos). Cada estádio começa a
@@ -5498,6 +5513,21 @@ function pintarPatrocinio(g, ox, id, esc) {           // (8.1.9) esc: com o escu
   try { g.drawImage(Marcas.adesivo(id), 0, 0, 40, 40, ox + (esc === 'd' ? 18.5 : 3.5), 3, 10, 10); } catch (e) { /* sem a marca */ }
   g.imageSmoothingEnabled = s0;
 }
+// (8.3.0, pedido do Herick) OS CINCO PATROCÍNIOS DA CAMISA (Mestre de Clube). o.patros = { master, costas, manga, calcao, ombro } com os ids
+//   das marcas; cada um é opcional. O master é a faixa grande no meio do peito; o das costas fica em cima do número; o do ombro é um adesivo
+//   do lado contrário ao do escudo. O da manga e o do calção são plaquinhas finas coladas na roupa (makeAthlete, colaPatros), com o desenho
+//   guardado no pedaço do atlas que o calção esconde (a barra da camisa, y 22 a 32). Atlas 4 vezes maior, como no patrocínio pessoal.
+const UV_PATRO_CALCAO = regiaoF(38, 22, 48, 32), UV_PATRO_MANGA = regiaoF(48, 22, 58, 32);
+function pintarPatros(g, o) {
+  const P = o.patros, s0 = g.imageSmoothingEnabled, poe = (c, x, y, w, h) => g.drawImage(c, 0, 0, c.width, c.height, x, y, w, h), tem = (id) => id && Marcas.porId[id];
+  g.imageSmoothingEnabled = false;
+  if (tem(P.master)) poe(Marcas.faixa(P.master, 104, 32, true), 19, 14, 26, 8);
+  if (tem(P.costas)) poe(Marcas.faixa(P.costas, 104, 18, false), 51, 1.6, 26, 4.5);
+  if (tem(P.ombro)) poe(Marcas.adesivo(P.ombro), 16 + (o.modelo && o.modelo.esc === 'd' ? 18.5 : 3.8), 3.4, 9, 9);
+  g.fillStyle = typeof o.calcao === 'number' ? '#' + o.calcao.toString(16).padStart(6, '0') : o.calcao; if (tem(P.calcao)) { g.fillRect(38, 22, 10, 10); poe(Marcas.adesivo(P.calcao), 38, 22, 10, 10); }
+  g.fillStyle = o.camisa; if (tem(P.manga)) { g.fillRect(48, 22, 10, 10); poe(Marcas.adesivo(P.manga), 48, 22, 10, 10); }
+  g.imageSmoothingEnabled = s0;
+}
 function pintarCamisa(g, ox, cor, listra, gola, numero, costas, emblema, nomeCamisa, corTexto) {
   g.fillStyle = cor; g.fillRect(ox, 0, 32, 32);
   g.fillStyle = listra; g.fillRect(ox, 22, 32, 4);
@@ -5868,7 +5898,7 @@ function atlasJogador(o) {
   const hd = o.modelo && !o.traje ? 2 : 1;          // camisa com desenho: o atlas em dobro (ver pintarCamisaModelo)
   const tt = !o.traje && o.enfeites && o.enfeites.t && (o.enfeites.t.tp || o.enfeites.t.tc) ? o.enfeites.t : null;   // (8.0.48) tatuagem no peito ou nas costas
   const peleTronco = !!tt && (!!o.semCamisa || (hd === 1 && String(o.camisa).toLowerCase() === String(o.pele).toLowerCase()));   // o tronco está à mostra? (sem camisa; ou de cueca e no banho, quando a "camisa" é a própria pele)
-  const sc = peleTronco ? 8 : o.patro && !o.traje && !o.semCamisa ? 4 : hd;   // (8.1.4) o tronco tatuado: 8 vezes (o desenho fino)
+  const sc = peleTronco ? 8 : (o.patro || o.patros) && !o.traje && !o.semCamisa ? 4 : hd;   // (8.1.4) o tronco tatuado: 8 vezes (o desenho fino)
     // (8.0.46) com o adesivo do patrocínio: 4 vezes (só o jogador dele; 512 × 128). (8.0.48) e com a tatuagem do tronco à mostra
   const t = drawTexture(ATLAS_W * sc, ATLAS_H * sc, (g) => {
     if (sc > 1) { g.imageSmoothingEnabled = false; g.scale(sc, sc); }
@@ -5881,6 +5911,7 @@ function atlasJogador(o) {
     }
     if (o.traje) { pintarTraje(g, 16, o, false); pintarTraje(g, 48, o, true); }   // (7.4.1) técnico: terno, agasalho, polo...
     else if (o.patro && !o.semCamisa) pintarPatrocinio(g, 16, o.patro, o.modelo && o.modelo.esc);
+    if (o.patros && !o.traje && !o.semCamisa) pintarPatros(g, o);   // (8.3.0) os cinco patrocínios do clube
     if (o.semCamisa) pintarSemCamisa(g, o);                // (7.6.6) comemoração tirando a camisa: o peito e as costas na cor da pele (ela: com o top)
     else if (hd === 1 && !o.traje && !o.emblema && String(o.camisa).toLowerCase() === String(o.pele).toLowerCase()) {   // (8.0.48) tronco de pele (de cueca, no banho)
       g.fillStyle = o.pele; g.fillRect(16 + 19, 6, 7, 8);              // some o quadradinho branco do "escudo" que a camisa lisa pinta no peito (aparecia na pele)
@@ -6102,6 +6133,7 @@ function makeAthlete(o) {
   // Braço: igual à perna — normalmente UMA malha (braço inteiro). Para poses com o braço dobrado
   // (mão na cintura) existe a versão com COTOVELO, a 0,30 m do ombro: "ombro" (manga + braço) e o
   // antebraço com a mão, que gira no cotovelo. Fica escondida e só aparece quando é usada.
+  const patOk = o.patros && !o.traje && !o.semCamisa, patM = patOk && !!Marcas.porId[o.patros.manga], patC = patOk && !!Marcas.porId[o.patros.calcao], patUV = (f, uv) => (i) => (i === f ? uv : false);   // (8.3.0) as plaquinhas dos patrocínios (só a face de fora existe)
   const longa = o.manga === 1;
   const braco = (z) => {
     const p = pivo(0, 1.27, z), L = new Lote(UV_BRANCO);
@@ -6109,6 +6141,7 @@ function makeAthlete(o) {
     const luva = (Lt, yMao) => { if (acL) pecasAcessorio(acL.A, acL.metal, (w, h, d, c, x, y, zz) => Lt.caixa(w, h, d, c, x, yMao + y, zz), lado); };
     L.caixa(0.21, 0.24, 0.19, camisa, 0, -0.1, 0, uvManga);
     if (o.capitao && z < 0) { L.caixa(0.225, 0.075, 0.205, hex('#f2c230'), 0, -0.16, 0); L.caixa(0.228, 0.03, 0.08, hex('#1a1a1a'), 0, -0.16, -0.068); }   // (8.0.17) a braçadeira de capitão no braço esquerdo (com o C escuro de lado)
+    if (patM) L.caixa(0.13, 0.13, 0.008, 0xffffff, 0, -0.1, lado * 0.0975, patUV(lado > 0 ? 4 : 5, UV_PATRO_MANGA));   // (8.3.0) o patrocínio da manga
     if (longa) L.caixa(0.18, 0.3, 0.17, corManga, 0, -0.36, 0); else L.caixa(0.16, 0.3, 0.15, pele, 0, -0.36, 0);
     L.caixa(0.17, 0.16, 0.17, corMao, 0, -0.57, 0); luva(L, -0.57);
     const relogio = (Lt, y) => { if (acR && lado < 0 && !o.luva) pecasRelogio(acR.A, acR.metal, (w, h, d, c, x, yy, zz) => Lt.caixa(w, h, d, c, x, yy, zz), y, lado, longa ? 0.18 : 0.16, longa ? 0.17 : 0.15); };   // (8.0.32) o relógio no pulso esquerdo
@@ -6116,6 +6149,7 @@ function makeAthlete(o) {
     p.inteira = L.malha(material); p.add(p.inteira);
     const LO = new Lote(UV_BRANCO);
     LO.caixa(0.21, 0.24, 0.19, camisa, 0, -0.1, 0, uvManga);
+    if (patM) LO.caixa(0.13, 0.13, 0.008, 0xffffff, 0, -0.1, lado * 0.0975, patUV(lado > 0 ? 4 : 5, UV_PATRO_MANGA));
     if (o.capitao && z < 0) { LO.caixa(0.225, 0.075, 0.205, hex('#f2c230'), 0, -0.16, 0); LO.caixa(0.228, 0.03, 0.08, hex('#1a1a1a'), 0, -0.16, -0.068); }
     if (longa) LO.caixa(0.18, 0.17, 0.17, corManga, 0, -0.295, 0); else LO.caixa(0.16, 0.17, 0.15, pele, 0, -0.295, 0);       // até um pouco depois do cotovelo (tapa a "dobra")
     p.ombro = LO.malha(material); p.ombro.visible = false; p.add(p.ombro);
@@ -6136,6 +6170,7 @@ function makeAthlete(o) {
   //   pega toda a luz); sem ela, olhando de cima vê-se a camisa entrando no calção
   const semTampa = (i) => (i === 2 ? false : null);
   C.caixa(0.34, 0.26, 0.6, hex(o.calcao), 0, 0.8, 0, semTampa);   // 0,6: as laterais não ficam no mesmo plano da camisa (piscava)
+  if (patC) C.caixa(0.008, 0.13, 0.13, 0xffffff, 0.171, 0.79, 0.16, patUV(0, UV_PATRO_CALCAO));   // (8.3.0) o patrocínio do calção
   C.caixa(0.32, 0.58, 0.58, camisa, 0, 1.03, 0, uvTronco); // tronco
   C.caixa(0.16, 0.06, 0.18, pele, 0, 1.34, 0);                                                              // pescoço
   const fCab = faceCabeca(o);
@@ -6168,7 +6203,7 @@ function makeAthlete(o) {
   // Cabeça que abaixa (tristeza): corpo SEM cabeça + cabeça num pivô no pescoço (y 1,36).
   // Mesmo truque do joelho: escondidos, não custam nada; só aparecem na pose de cabeça baixa.
   const CT = new Lote(UV_BRANCO);
-  CT.caixa(0.34, 0.26, 0.6, hex(o.calcao), 0, 0.8, 0, semTampa);
+  CT.caixa(0.34, 0.26, 0.6, hex(o.calcao), 0, 0.8, 0, semTampa); if (patC) CT.caixa(0.008, 0.13, 0.13, 0xffffff, 0.171, 0.79, 0.16, patUV(0, UV_PATRO_CALCAO));
   CT.caixa(0.32, 0.58, 0.58, camisa, 0, 1.03, 0, uvTronco);
   CT.caixa(0.16, 0.06, 0.18, pele, 0, 1.34, 0); colar(CT);
   const troncoSemCabeca = CT.malha(material); troncoSemCabeca.visible = false; corpo.add(troncoSemCabeca);
@@ -18109,7 +18144,7 @@ function tecnicoPlanejaTrocas() {
   const agora = decorridoPartida();
   for (const team of [0, 1]) {
     for (const J of G.trocasPlano) {
-      if (J[team] == null || agora < J[team]) continue;
+      if (J[team] == null || agora < J[team] || (team === 0 && G.trocasManuais)) continue;
       J[team] = null;
       const saldo = G.score[team] - G.score[1 - team], r = Math.random();
       let n = saldo < 0 ? (r < 0.5 ? 2 : 1) : saldo >= 2 ? (r < 0.5 ? 0 : 1) : (r < 0.25 ? 2 : r < 0.85 ? 1 : 0);
@@ -20173,6 +20208,9 @@ function syncMeshes(dt) {
 function stepGame(dt, rdt) {
   if (G.lastTouch !== G.toqueAtual) { G.toqueAnt = G.toqueAtual; G.toqueAntT = G.time; G.toqueAtual = G.lastTouch; }   // a súmula dos gols (assistência)
   if (relogioCorre()) G.clock -= dt;
+  // (8.3.0) cobrança sem dono: um apito marcado bem na hora fazia a bola não ficar com o cobrador e a partida esperava para sempre
+  //   (aparecia 1 vez em umas 60 partidas, no "ir para o resultado"). Depois de 3 s assim, a bola é entregue a ele (ou o jogo segue solto)
+  if (G.sp && G.sp.phase === 'wait' && !G.possession && !G.pen && !G.desafio && G.state === 'play') { G.spSemDono = (G.spSemDono || 0) + dt; if (G.spSemDono > 3) { const q = G.sp.taker; G.spSemDono = 0; G.apito = null; if (q && !q.out && players.includes(q)) givePossession(q, { silent: true, forcar: true }); else G.sp = null; } } else G.spSemDono = 0;
   if (!G.desafio) { tecnicoPensa(); verificarSubstituicoes(); }   // treino: sem técnico mexendo e sem trocas
   if (G.voando) andarVoadores(rdt || dt);
   atualizarPenaltis(dt);
@@ -20761,7 +20799,7 @@ function frame(now) {
         const R = G.rampa; R.t += rdt; const u = clamp(R.t / R.dur, 0, 1), e = u * u * (3 - 2 * u);
         G.timeScale = lerp(R.de, R.para, e); G.targetScale = R.para; if (u >= 1) G.rampa = null;
       } else G.timeScale += (G.targetScale - G.timeScale) * Math.min(1, rdt * 10);
-      dt = rdt * G.timeScale * (G.espectador && G.state === 'play' ? 2.5 : 1);   // sem você em campo: mais rápido
+      dt = rdt * G.timeScale * (G.espectador && G.state === 'play' ? G.velEspectador || 2.5 : 1);   // sem você em campo: mais rápido
       G.time += dt;
       stepGame(dt, rdt);
     }
@@ -21263,6 +21301,7 @@ function visualTecnico(T, timeObj) {
   const c1 = U.camisa || '#2b2f36', c2 = U.listra && U.listra !== c1 ? U.listra : U.calcao && U.calcao !== c1 ? U.calcao : (((hexNum(c1) >> 16) * 0.3 + ((hexNum(c1) >> 8) & 255) * 0.59 + (hexNum(c1) & 255) * 0.11) > 140 ? '#1b1d22' : '#f2f2ee');
   const escuro = (c, k) => '#' + misturarCor(hexNum(c), 0x000000, k).toString(16).padStart(6, '0');
   const x = r(), tipo = A.traje || (x < 0.24 ? 'terno' : x < 0.5 ? 'agasalho' : x < 0.68 ? 'polo' : x < 0.84 ? 'social' : 'jaqueta');
+  if (A.visual) return Object.assign({ fem }, A.visual);                                  // (8.3.0) o presidente do Mestre de Clube: o traje que ele escolheu
   const V = { tipo };
   let camisa, listra, gola, calca, manga = 1, sola = '#1d1f24';
   if (tipo === 'terno') { camisa = r() < 0.3 ? escuro(c1, 0.55) : pick(TEC_TERNOS); listra = camisa; gola = '#f2f2ee'; calca = camisa; V.camisaInt = r() < 0.75 ? '#f2f2ee' : '#cfe0f2'; V.gravata = r() < 0.8 ? (r() < 0.6 ? c1 : c2) : null; }
@@ -21570,7 +21609,14 @@ function tecnicoPensa() {
     }
   }
 }
-const taticaDe = (team) => { const t = PARTIDA && PARTIDA.tat ? PARTIDA.tat[team] : null; return t ? juntarTatica(t.com, t.sem) : juntarTatica('posse', 'media'); };
+const taticaDe = (team) => { const t = PARTIDA && PARTIDA.tat ? PARTIDA.tat[team] : null, T0 = t ? juntarTatica(t.com, t.sem) : juntarTatica('posse', 'media'), a = G.ajTat && G.ajTat[team]; return a ? taticaAjustada(T0, a) : T0; };
+// (8.3.0) G.ajTat = [{ l, r } | null, ...]: a linha (-1 recuada, 1 adiantada) e o ritmo (-1 calma, 1 acelerado) do Mestre de Clube, por cima das duas táticas
+const _tatAj = new Map();
+function taticaAjustada(T0, a) {
+  const k = T0.com + '|' + T0.sem + '|' + a.l + '|' + a.r; let N = _tatAj.get(k);
+  if (!N) { N = Object.assign({}, T0, { bloco: T0.bloco + a.l * 3, blocoDef: T0.blocoDef + a.l * 3.5, linha: T0.linha + a.l * 2.5, passe: T0.passe * (a.r > 0 ? 0.75 : a.r < 0 ? 1.35 : 1), chute: T0.chute * (a.r > 0 ? 1.12 : a.r < 0 ? 0.9 : 1), corridas: T0.corridas * (a.r > 0 ? 1.3 : a.r < 0 ? 0.75 : 1), pressAte: T0.pressAte + a.r * 6 }); _tatAj.set(k, N); }
+  return N;
+}
 const nomeTatica = (team) => { const t = PARTIDA && PARTIDA.tat ? PARTIDA.tat[team] : null; return t ? T(TATICAS_COM[t.com].nome) + ' + ' + T(TATICAS_SEM[t.sem].nome) : '—'; };
 
 // ---------------------------------------------------------------------
@@ -21772,7 +21818,7 @@ function montarPartida(cfg) {
   atualizarPlacarFixo();
   limparReplay();
   G.penCine = null; G.penInfo = null; G.penOrdem = null; if (DISPUTA) DISPUTA.limpar(); if (PARTIDA.competicao && PARTIDA.competicao.mataMata) carregarDisputa();   // (8.1.6) mata-mata: as cenas da disputa de pênaltis baixam em segundo plano
-  G.taticaManual = false; G.tecnicoT = 0;
+  G.taticaManual = false; G.tecnicoT = 0; G.velEspectador = 0; G.trocasManuais = false; G.ajTat = null;   // (8.3.0) as três últimas são do Mestre de Clube
   return PARTIDA;
 }
 
@@ -21849,7 +21895,7 @@ function criarJogador(P, team, f, j, num, isUser) {
   const mesh = makeAthlete({
     cabecao: P.criancas ? P.criancas.cabecao : undefined, escala: P.criancas ? P.criancas.escala : undefined,   // partida da história: bonecos infantis
     camisa: isGK ? U.goleiro : U.camisa, listra: U.listra, gola: U.gola, numero: num,
-    calcao: U.calcao, meia: isGK ? U.goleiro : U.meia, sola: U.sola, emblema: T.emblema, modelo: modeloDaCamisa(U, isGK), peito: U.peito,
+    calcao: U.calcao, meia: isGK ? U.goleiro : U.meia, sola: U.sola, emblema: T.emblema, modelo: modeloDaCamisa(U, isGK), peito: U.peito, patros: U.patros || null,
     patro: isUser && !isGK && P.usuario && P.usuario.patro ? P.usuario.patro : null,   // (8.0.8) o patrocínio pessoal no peito
     capitao: isUser && !!(P.usuario && P.usuario.capitao),   // (8.0.17) a braçadeira de capitão (modo história: confiança 100 e uma temporada no clube)
     pele: j.pele, cabelo: j.cabelo, estilo: j.estilo, barba: j.barba, rosto: j.rosto, labio: j.labio, corBarba: j.corBarba, nomeCamisa: j.nomeCamisa, manga: j.manga, meiao: j.meiao, chuteira: j.chuteira, luva: isGK ? 0xf2f2ee : null, enfeites: enfeitesEmCampo(P, j.enfeites),
@@ -21997,7 +22043,7 @@ function esperaBanco(team, k) { const s = team === 0 ? -1 : 1; return { x: s * (
 function bonecoDoBanco(P, team, j, role, numero, isUser, noVestiario) {   // (8.1.5) noVestiario: com os acessórios (no banco e em campo, nos estádios, só a tatuagem)
   const T = P.timesObj[team], U = P.uniformes[team], gk = role === 'GK';
   const m = makeAthlete({ camisa: gk ? U.goleiro : U.camisa, listra: U.listra, gola: U.gola, numero: numero || '', calcao: U.calcao, meia: gk ? U.goleiro : U.meia, sola: U.sola,
-    capitao: !!j.capitao, emblema: T.emblema, modelo: modeloDaCamisa(U, gk), peito: U.peito, pele: j.pele, cabelo: j.cabelo, estilo: j.estilo || 0, barba: j.barba, rosto: j.rosto, labio: j.labio, corBarba: j.corBarba, nomeCamisa: j.nomeCamisa, manga: j.manga, meiao: j.meiao, chuteira: j.chuteira, luva: gk ? 0xf2f2ee : null, enfeites: noVestiario && !P.criancas ? j.enfeites : enfeitesEmCampo(P, j.enfeites), nome: isUser ? 'VOCÊ' : j.nome, fundoNome: corFundoNome(U.camisa) });
+    capitao: !!j.capitao, emblema: T.emblema, modelo: modeloDaCamisa(U, gk), peito: U.peito, patros: U.patros || null, pele: j.pele, cabelo: j.cabelo, estilo: j.estilo || 0, barba: j.barba, rosto: j.rosto, labio: j.labio, corBarba: j.corBarba, nomeCamisa: j.nomeCamisa, manga: j.manga, meiao: j.meiao, chuteira: j.chuteira, luva: gk ? 0xf2f2ee : null, enfeites: noVestiario && !P.criancas ? j.enfeites : enfeitesEmCampo(P, j.enfeites), nome: isUser ? 'VOCÊ' : j.nome, fundoNome: corFundoNome(U.camisa) });
   m.etiqueta.visible = false;
   marcarFusao(m);
   scene.add(m.raiz);
@@ -22243,7 +22289,7 @@ function pedirSubstituicao(team, sai, motivo, urgente) {
 function tecnicoOlhaCansaco() {
   if (trocasVoadoras()) return;                    // futsal: as trocas voadoras cuidam disso (verificarVoadoras)
   for (const team of [0, 1]) {
-    if (G.subsFila.some((s) => s.team === team)) continue;
+    if (G.subsFila.some((s) => s.team === team) || (team === 0 && G.trocasManuais)) continue;   // (8.3.0) trocasManuais: no Mestre de Clube quem troca é o presidente
     const cansado = TEAMS[team].filter((p) => !p.isUser && !p.voce && !p.out && p.role !== 'GK' && (p.folego ?? 1) < 0.38)
       .sort((a, b) => a.folego - b.folego)[0];
     if (cansado) pedirSubstituicao(team, cansado, 'cansaço', false);
@@ -22341,10 +22387,10 @@ function andarVoadores(dt) {
 function trocarNasListas(item) {
   const P = PARTIDA, sai = item.sai, team = item.team;
   if (sai.isUser && controleDoTime()) trocarControle(proximoControlavel(sai), true);   // (7.4.13) time inteiro: quem sai deixa de ser o controlado
-  const j = P.reservas[team].shift();
+  const Rv = P.reservas[team], ie = item.entra ? Rv.findIndex((x) => x.nome === item.entra) : -1, j = ie >= 0 ? Rv.splice(ie, 1)[0] : Rv.shift();   // (8.3.0) item.entra: quem o Mestre de Clube escolheu no banco
   const f = sai.slotF || { role: sai.role, fx: sai.base.x / HALF_L, fz: sai.base.z / HALF_W };
   const usados = P.numerosUsados[team];
-  const num = NUMEROS[f.role].find((v) => !usados.has(v)) || (20 + usados.size); usados.add(num);
+  const num = item.entra && j.numFixo && !usados.has(j.numFixo) ? j.numFixo : NUMEROS[f.role].find((v) => !usados.has(v)) || (20 + usados.size); usados.add(num);
   const entra = criarJogador(P, team, f, j, num, false);
   entra.folego = 1; entra.stamina = 1; entra.exhausted = false; entra.cansadoT = 0; entra.entrouNoJogo = true;
   const i = players.indexOf(sai), t = TEAMS[team].indexOf(sai);
@@ -23157,14 +23203,14 @@ function atualizarResumoConfig() {
   const txt = (id) => { const s = $(id); return s && s.selectedOptions[0] ? s.selectedOptions[0].textContent : ''; };
   r.textContent = txt('cfgTime0') + ' x ' + txt('cfgTime1') + ' · ' + txt('cfgCampo') + ' · ' + txt('cfgComp') + ' · ' + txt('cfgClima') + ', ' + txt('cfgHora').toLowerCase() + ' · ' + txt('cfgDur') + ' · ' + txt('cfgDif');
 }
-// "Usar personagem do modo história" na partida rápida: até 3 personagens, um por espaço de save (CARREGAR).
+// "Usar personagem do modo história" na partida rápida: um por espaço de save da história e da carreira (8.3.0: todos os espaços; eram 3).
 function personagensSalvos() {
   const lst = [];
   listarSaves().forEach((sv, i) => {
     const pp = sv && sv.personagem;
     if (pp && pp.aparencia && (pp.nome || pp.apelido)) lst.push({ slot: String(i + 1), nome: pp.apelido || pp.nome, p: pp });
   });
-  return lst.slice(0, 3);
+  return lst;
 }
 function opcoesDePersonagem() {
   const sel = $('cfgPersonagem'); if (!sel) return;
@@ -23257,7 +23303,7 @@ function resultadoCompeticao() {
 //                   o original em tamanho grande está em imagens/logo.png).
 //   Botões ........ MENU_ACOES dentro de montarMenuInicial (sair ainda não faz nada).
 //   Configurações . abre a tela de OPÇÕES DA PARTIDA (montarTelaDeSelecao); o JOGAR usa o que estiver lá.
-//   Saves ......... 3 espaços no aparelho (chave futebolJs.saves.v1). Para guardar um jogo:
+//   Saves ......... 5 espaços por modo no aparelho (8.3.0; chave futebolJs.saves.v1). Para guardar um jogo:
 //                     FutebolJS.salvarJogo(1, { nome: 'Herick', resumo: 'Copa · semifinal',
 //                                               partida: { ...mesmo formato do FutebolJS.novaPartida } })
 //                   Ao carregar, o jogo dispara o evento 'futebolJs:carregar' (cancelável;
@@ -23329,8 +23375,15 @@ function spPainel(miolo, borda) {
 }
 
 // ---- Saves (só o sistema de carregar; quem grava é o modo história) ----
+//   (8.3.0, pedido do Herick) CINCO ESPAÇOS PARA CADA MODO. O save guarda o mesmo de sempre, na mesma chave; o que muda é o número do espaço:
+//     história 1 a 5 · carreira 11 a 15 · Mestre de Clube 21 a 25 (este só existe no menu: o mestre.js guarda cada clube na chave dele).
+//   Nenhum save antigo se perde: os 3 espaços de antes continuam onde estavam, e o que era do modo carreira vai uma vez para o primeiro
+//   espaço livre da carreira (arrumarSaves, ao abrir o menu). Se não couber, fica onde está e continua aparecendo.
 const SAVES_CHAVE = 'futebolJs.saves.v1';
-const SAVES_SLOTS = 3;
+const MODOS_SAVE = { historia: 0, carreira: 10, mestre: 20 }, ESPACOS = 5;
+const SAVES_SLOTS = 25;
+const slotValido = (n) => n >= 1 && n <= SAVES_SLOTS && n % 10 >= 1 && n % 10 <= ESPACOS;
+const modoDoSave = (sv) => (sv && sv.historia && sv.historia.cidade && sv.historia.cidade.modoCarreira ? 'carreira' : 'historia');
 let SLOT_HISTORIA = 0;   // espaço do CARREGAR escolhido para o personagem da história atual (0 = ainda não escolhido)
 function lerSaves() {
   const v = salvo.ler(SAVES_CHAVE, {});
@@ -23342,12 +23395,36 @@ function listarSaves() {
 }
 function salvarJogo(slot, dados) {
   slot = Math.round(Number(slot));
-  if (!(slot >= 1 && slot <= SAVES_SLOTS)) throw new Error('O espaço de save vai de 1 a ' + SAVES_SLOTS);
+  if (!slotValido(slot)) throw new Error('Espaço de save inválido: ' + slot);   // (8.3.0) 1 a 5 (história), 11 a 15 (carreira)
   const todos = lerSaves();
   todos[slot] = Object.assign({}, dados, { data: new Date().toISOString() });
-  salvo.gravar(SAVES_CHAVE, todos);
+  try { localStorage.setItem(SAVES_CHAVE, JSON.stringify(todos)); } catch (e) { console.warn('[Save] a memória do aparelho encheu: o jogo não foi guardado', e && e.name); try { showToast(T('A memória do aparelho encheu: apague um save antigo para continuar guardando.')); } catch (e2) { /* menu */ } }   // (8.3.0) antes falhava calado
   return todos[slot];
 }
+// (8.3.0) os 5 espaços de um modo: [{ slot, sv }]. O Mestre de Clube tem o índice dele (só nome, resumo e data).
+function espacosDoModo(modo) {
+  const base = MODOS_SAVE[modo] || 0, todos = modo === 'mestre' ? salvo.ler('futebolJs.mestre.v1', {}) || {} : lerSaves(), out = [];
+  for (let i = 1; i <= ESPACOS; i++) out.push({ n: i, slot: base + i, sv: (modo === 'mestre' ? todos[i] : todos[base + i]) || null });
+  return out;
+}
+// o espaço que uma fase usa quando ninguém escolheu um (aberto por um teste): o autosave do mesmo modo, o primeiro vazio ou o mais antigo
+function espacoPara(modo) {
+  const L = espacosDoModo(modo), a = L.find((x) => x.sv && x.sv.autosave && modoDoSave(x.sv) === modo) || L.find((x) => !x.sv); if (a) return a.slot;
+  return L.slice().sort((x, y) => (Date.parse(x.sv.data) || 0) - (Date.parse(y.sv.data) || 0))[0].slot;
+}
+function arrumarSaves() {                              // (8.3.0) o save de carreira que estava num dos 3 espaços antigos vai para um espaço da carreira
+  const antes = localStorage.getItem(SAVES_CHAVE); if (!antes) return 0;
+  const todos = lerSaves(), n0 = Object.keys(todos).length; let mudou = 0;
+  for (let i = 1; i <= ESPACOS; i++) {
+    if (!todos[i] || modoDoSave(todos[i]) !== 'carreira') continue;
+    const livre = espacosVazios(todos, MODOS_SAVE.carreira); if (!livre) break;
+    todos[livre] = todos[i]; delete todos[i]; mudou++;
+  }
+  if (!mudou || Object.keys(todos).length !== n0) return 0;
+  try { localStorage.setItem(SAVES_CHAVE, JSON.stringify(todos)); } catch (e) { return 0; }   // (o setItem troca tudo ou nada: se falhar, continua o de antes)
+  return mudou;
+}
+function espacosVazios(todos, base) { for (let i = 1; i <= ESPACOS; i++) if (!todos[base + i]) return base + i; return 0; }
 function apagarSave(slot) {
   const todos = lerSaves();
   delete todos[Math.round(Number(slot))];
@@ -23680,6 +23757,13 @@ const Idioma = {
   "As setas sempre andam e o Enter sempre confirma. Toque numa tecla da lista e aperte a nova (Esc cancela).": ["The arrow keys always move and Enter always confirms. Tap a key on the list and press the new one (Esc cancels).", "Las flechas siempre mueven y Enter siempre confirma. Toca una tecla de la lista y pulsa la nueva (Esc cancela).", "Le frecce muovono sempre e Invio conferma sempre. Tocca un tasto della lista e premi quello nuovo (Esc annulla).", "Les flèches déplacent toujours et Entrée confirme toujours. Touche une touche de la liste et appuie sur la nouvelle (Échap annule)."],
   "TECLADO": ["KEYBOARD", "TECLADO", "TASTIERA", "CLAVIER"],
   "CONTROLES": ["CONTROLS", "CONTROLES", "COMANDI", "COMMANDES"],
+  'Novo jogo': ['New game', 'Nuevo juego', 'Nuova partita', 'Nouvelle partie'], 'Mestre de Clube': ['Club Master', 'Maestro de Club', 'Maestro di Club', 'Maître de Club'],   // (8.3.0)
+  'Mestre de Clube: funde um clube na várzea, cuide do dinheiro, do elenco e das obras e leve o time até a Série A.': ['Club Master: found a Sunday league club, look after the money, the squad and the buildings, and take the team to the top division.', 'Maestro de Club: funda un club de barrio, cuida el dinero, la plantilla y las obras, y lleva al equipo hasta la primera división.', 'Maestro di Club: fonda un club di quartiere, cura i soldi, la rosa e i lavori e porta la squadra fino alla prima divisione.', 'Maître de Club : fondez un club de quartier, gérez l’argent, l’effectif et les travaux, et menez l’équipe jusqu’en première division.'],
+  'Escolha o espaço onde este jogo vai ficar guardado.': ['Choose the slot where this game will be saved.', 'Elige el espacio donde se guardará esta partida.', 'Scegli lo spazio dove salvare questa partita.', 'Choisissez l’emplacement où cette partie sera enregistrée.'],
+  'Substituir este jogo?': ['Replace this game?', '¿Reemplazar esta partida?', 'Sostituire questa partita?', 'Remplacer cette partie ?'],
+  'Salvar por cima de {0} apaga TODOS os dados desse jogo. Você tem certeza?': ['Saving over {0} erases ALL the data of that game. Are you sure?', 'Guardar encima de {0} borra TODOS los datos de esa partida. ¿Seguro?', 'Salvare sopra {0} cancella TUTTI i dati di quella partita. Vuoi continuare?', 'Enregistrer par-dessus {0} efface TOUTES les données de cette partie. Vous êtes sûr ?'],
+  'Não deu para abrir o modo agora. Confira a internet e tente de novo.': ['The mode could not be opened now. Check your internet and try again.', 'No se pudo abrir el modo ahora. Revisa internet e inténtalo de nuevo.', 'Impossibile aprire la modalità ora. Controlla internet e riprova.', 'Impossible d’ouvrir le mode maintenant. Vérifiez internet et réessayez.'],
+  'A memória do aparelho encheu: apague um save antigo para continuar guardando.': ['The device storage is full: delete an old save to keep saving.', 'La memoria del aparato está llena: borra una partida antigua para seguir guardando.', 'La memoria del dispositivo è piena: elimina un salvataggio vecchio per continuare a salvare.', 'La mémoire de l’appareil est pleine : supprimez une ancienne sauvegarde pour continuer.'],
   "Mestre do clube": ["Club master", "Maestro del club", "Maestro del club", "Maître du club"],
   "Mestre do clube: funde o seu clube, dê nome, busque patrocínio e organize a parte técnica. As partidas são robô contra robô.": ["Club master: found your club, name it, find sponsors and run the technical side. The matches are bot vs bot.", "Maestro del club: funda tu club, ponle nombre, busca patrocinio y organiza la parte técnica. Los partidos son robot contra robot.", "Maestro del club: fonda il tuo club, dagli un nome, cerca sponsor e organizza la parte tecnica. Le partite sono robot contro robot.", "Maître du club : fonde ton club, donne-lui un nom, trouve des sponsors et organise la partie technique. Les matchs sont robot contre robot."],
   "CÂM: LIVRE": ["CAM: FREE", "CÁM: LIBRE", "CAM: LIBERA", "CAM : LIBRE"],
@@ -24224,7 +24308,7 @@ function telaIdioma(aoEscolher) {
 
 { const sv = salvo.ler('futebolJs.idioma.v1', {}).id; if (IDIOMAS.some((i) => i.id === sv)) Idioma.atual = sv; }
 
-const MENU_ROTULOS = [['jogar', 'Jogar'], ['carregar', 'Carregar'], ['editar', 'Editar'], ['config', 'Configurações'], ['creditos', 'Créditos'], ['sair', 'Sair']];
+const MENU_ROTULOS = [['jogar', 'Jogar'], ['editar', 'Editar'], ['config', 'Configurações'], ['creditos', 'Créditos'], ['sair', 'Sair']];
 // ---------------------------------------------------------------------
 // 14a. FALA "MUMBLE" — componente reutilizável.
 // Em vez de gravar vozes, cada letra do texto vira um "blip" curto (estilo Animal Crossing / Undertale):
@@ -25687,7 +25771,8 @@ const Fases = (() => {
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
-    + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest').split(' ');
+    + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest '
+    + 'mestre mestreNucleo mestreEventos mestreMapa mestreCenas mestrePaineis mestreJogo').split(' ');
   async function guardarTudo() {
     if (!CacheArq.ativo || guardarTudo.on || (navigator.connection && navigator.connection.saveData)) return 0; guardarTudo.on = true; let n = 0;
     for (const id of TODOS) {
@@ -27110,6 +27195,7 @@ function montarMenuInicial() {
 .mxSlot:disabled .mxSlotN { color: #a8864f; }
 .mxSlotInfo b { display: block; font: 700 14px/1.2 var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; }
 .mxSlotInfo small { display: block; margin-top: 3px; font: 600 12px/1.2 var(--font-body); }
+.mxQtd { margin-left: 8px; font: 700 12px/1 var(--font-body); opacity: .75; } .mxDica { opacity: .85; font-size: 12px; }   /* (8.3.0) */
 .mxMsg { margin: 0; text-align: center; font: 600 13px/1.3 var(--font-body); color: #ffb27a; }
 .mxMsg:empty { display: none; }
 .mxCredPeq { margin: 6px 0 0; text-align: center; font: 700 14px/1 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; color: #dcc08c; }
@@ -27125,6 +27211,9 @@ function montarMenuInicial() {
   .mxSlot { --p: var(--p2, 2px); min-height: 0; padding: 2px 6px; }
   .mxSlotInfo b, .mxSlotInfo small { display: inline; }
   .mxSlotInfo small { margin-left: 8px; }
+  /* (8.3.0) os 5 espaços cabem no celular deitado sem rolar: linhas de 44 px e o Voltar sempre na tela */
+  .mxCaixa.cinco { width: min(600px, 100%); } .mxCaixa.cinco .mxCorpo { gap: 4px; padding: 14px 4px 0; } .mxCaixa.cinco .mxSlots { gap: 3px; } .mxCaixa.cinco .mxSlot { min-height: 37px; padding: 0 6px; }
+  .mxCaixa.cinco .mxAcoes { padding: 0; } .mxCaixa.cinco .mxMsg { font-size: 12px; }
 }
 
 /* ---------- tela de configurações (OPÇÕES DA PARTIDA) com a mesma madeira ---------- */
@@ -27201,37 +27290,43 @@ function montarMenuInicial() {
     veu.hidden = true; veu.innerHTML = '';
     if (abriu) { abriu.focus({ preventScroll: true }); abriu = null; }
   };
-  const abrirPainel = (titulo, corpo) => {
-    veu.innerHTML = '<div class="mxCaixa" role="dialog" aria-modal="true" aria-label="' + titulo + '"><div class="mxTitulo">' + titulo + '</div>' +
+  const abrirPainel = (titulo, corpo, cls) => {
+    degrau = null;
+    veu.innerHTML = '<div class="mxCaixa' + (cls ? ' ' + cls : '') + '" role="dialog" aria-modal="true" aria-label="' + titulo + '"><div class="mxTitulo">' + titulo + '</div>' +
       '<div class="mxCorpo">' + corpo + '<div class="mxAcoes"><button type="button" class="pxBtn pxPeq" data-acao="fechar">' + T('Voltar') + '</button></div></div></div>';
     veu.hidden = false; veu.scrollTop = 0;
     (veu.querySelector('.mxSlot:not(:disabled)') || veu.querySelector('[data-acao="fechar"]')).focus({ preventScroll: true });
   };
+  // (8.3.0, pedido do Herick) JOGAR abre "Novo jogo" e "Carregar"; os dois perguntam o MODO e mostram os 5 espaços dele.
+  //   NOME_MODO: o nome de cada modo · modoTela: o modo que está aberto (o "Voltar" sobe um degrau: espaços, modos, Jogar, menu)
+  const NOME_MODO = { historia: 'Modo história', carreira: 'Modo carreira', mestre: 'Mestre de Clube' };
+  let modoTela = 'historia', degrau = null;
+  const linhaSlot = (x, novo) => { const sv = x.sv; return '<li><button type="button" class="mxSlot" ' + (novo ? 'data-novo' : 'data-slot') + '="' + x.slot + '"' + (sv || novo ? '' : ' disabled') + '><span class="mxSlotN">' + x.n + '</span><span class="mxSlotInfo">' + (sv
+    ? '<b>' + esc(sv.nome || T('Jogo salvo')) + '</b><small>' + esc([sv.resumo, quando(sv.data)].filter(Boolean).join(' · ')) + '</small>'
+    : '<b>' + T('Vazio') + '</b><small>' + T('Nenhum jogo salvo aqui') + '</small>') + '</span></button></li>'; };
+  const btModo = (m, acao, extra) => '<button type="button" class="pxBtn' + (m === 'historia' ? ' pxPrim' : '') + '" data-acao="' + acao + '" data-modo="' + m + '">' + T(NOME_MODO[m]) + (extra || '') + '</button>';
+  const abrirJogar = () => { abrirPainel(T('Jogar'), '<div class="mxBotoes mxEscolha"><button type="button" class="pxBtn pxPrim" data-acao="novoJogo">' + T('Novo jogo') + '</button><button type="button" class="pxBtn" data-acao="carregarModos">' + T('Carregar') + '</button><button type="button" class="pxBtn" data-acao="partidaLivre">' + T('Partida livre') + '</button></div>'); degrau = null; };
+  const abrirModosNovo = () => { abrirPainel(T('Novo jogo'), '<div class="mxBotoes mxEscolha">' + ['historia', 'carreira', 'mestre'].map((m) => btModo(m, 'novoModo')).join('') + '</div><p class="mxMsg mxDica">' + T('Mestre de Clube: funde um clube na várzea, cuide do dinheiro, do elenco e das obras e leve o time até a Série A.') + '</p>'); degrau = abrirJogar; };
+  const abrirModosCarregar = () => { abrirPainel(T('Carregar jogo'), '<div class="mxBotoes mxEscolha">' + ['historia', 'carreira', 'mestre'].map((m) => btModo(m, 'carregarModo', ' <small class="mxQtd">' + espacosDoModo(m).filter((x) => x.sv).length + '/' + ESPACOS + '</small>')).join('') + '</div>'); degrau = abrirJogar; };
   const abrirCarregar = (msg) => {
-    const lista = listarSaves();
-    const itens = lista.map((sv, i) => sv
-      ? '<li><button type="button" class="mxSlot" data-slot="' + (i + 1) + '"><span class="mxSlotN">' + (i + 1) + '</span><span class="mxSlotInfo"><b>' + esc(sv.nome || T('Jogo salvo')) + '</b><small>' +
-        esc([sv.resumo, quando(sv.data)].filter(Boolean).join(' · ')) + '</small></span></button></li>'
-      : '<li><button type="button" class="mxSlot" disabled><span class="mxSlotN">' + (i + 1) + '</span><span class="mxSlotInfo"><b>' + T('Vazio') + '</b><small>' + T('Nenhum jogo salvo aqui') + '</small></span></button></li>').join('');
-    abrirPainel(T('Carregar jogo'), '<ul class="mxSlots">' + itens + '</ul><p class="mxMsg" role="status">' + esc(msg ? T(msg) : (lista.some(Boolean) ? '' : T('Ainda não há jogos salvos.'))) + '</p>');
+    const L = espacosDoModo(modoTela), tem = L.some((x) => x.sv);
+    abrirPainel(T(NOME_MODO[modoTela]), '<ul class="mxSlots">' + L.map((x) => linhaSlot(x, false)).join('') + '</ul><p class="mxMsg" role="status">' + esc(msg ? T(msg) : (tem ? '' : T('Ainda não há jogos salvos.'))) + '</p>', 'cinco'); degrau = abrirModosCarregar;
   };
 
-  // Depois de "Modo história": primeiro escolhe onde o personagem novo será salvo. Espaço ocupado pede confirmação.
-  const abrirSlotsNovo = (msg) => {
-    const lista = listarSaves();
-    const itens = lista.map((sv, i) => '<li><button type="button" class="mxSlot" data-novo="' + (i + 1) + '"><span class="mxSlotN">' + (i + 1) + '</span><span class="mxSlotInfo">' + (sv
-      ? '<b>' + esc(sv.nome || T('Jogo salvo')) + '</b><small>' + esc([sv.resumo, quando(sv.data)].filter(Boolean).join(' · ')) + '</small>'
-      : '<b>' + T('Vazio') + '</b><small>' + T('Nenhum jogo salvo aqui') + '</small>') + '</span></button></li>').join('');
-    abrirPainel(T('Onde salvar o novo personagem?'), '<p class="mxMsg">' + T('Escolha um espaço para guardar a sua história.') + '</p><ul class="mxSlots">' + itens + '</ul>');
+  // Depois de escolher o modo novo: onde ele será salvo. Espaço ocupado pede confirmação.
+  const abrirSlotsNovo = () => {
+    abrirPainel(T(NOME_MODO[modoTela]), '<p class="mxMsg">' + T('Escolha o espaço onde este jogo vai ficar guardado.') + '</p><ul class="mxSlots">' + espacosDoModo(modoTela).map((x) => linhaSlot(x, true)).join('') + '</ul>', 'cinco'); degrau = abrirModosNovo;
   };
+  const saveDe = (slot) => (espacosDoModo(modoTela).find((x) => x.slot === slot) || {}).sv || null;
   const confirmarSobrescrever = (n) => {
-    const sv = listarSaves()[n - 1];
-    abrirPainel(T('Substituir este personagem?'), '<p class="mxMsg">' + esc(Tf('Salvar por cima de {0} apaga TODOS os dados desse personagem. Você tem certeza?', (sv && sv.nome) || T('Jogo salvo'))) + '</p>' +
+    const sv = saveDe(n);
+    abrirPainel(T('Substituir este jogo?'), '<p class="mxMsg">' + esc(Tf('Salvar por cima de {0} apaga TODOS os dados desse jogo. Você tem certeza?', (sv && sv.nome) || T('Jogo salvo'))) + '</p>' +
       '<div class="mxBotoes mxEscolha"><button type="button" class="pxBtn pxPrim" data-acao="sobrescrever" data-novo="' + n + '">' + T('Sim, apagar e usar este espaço') + '</button>' +
-      '<button type="button" class="pxBtn" data-acao="outroSlot">' + T('Não, escolher outro espaço') + '</button></div>');
+      '<button type="button" class="pxBtn" data-acao="outroSlot">' + T('Não, escolher outro espaço') + '</button></div>'); degrau = abrirSlotsNovo;
     const nao = veu.querySelector('[data-acao="outroSlot"]'); if (nao) nao.focus({ preventScroll: true });   // o foco inicial é o "não" (Enter sem querer não apaga nada)
   };
 
+  try { arrumarSaves(); } catch (e) { console.warn('[Save] arrumar os espaços:', e); }   // (8.3.0)
   let MODO_NOVO = 'historia';                              // (8.0.59) 'historia' | 'carreira': o que o personagem novo vai jogar
   const criador = montarCriador(tela, (como) => {          // criador de personagem (modo história)
     if (como === 'testar') { telaFecharVeu(); $('startBtn').click(); }
@@ -27265,18 +27360,13 @@ function montarMenuInicial() {
     cfgTecladoLigar(box.querySelector('[data-sec="teclado"]'));
     cfgControleLigar(box.querySelector('[data-sec="controle"]'));
   };
-  // (7.4.13) MESTRE DO CLUBE: ainda "EM BREVE". O botão já existe (desligado) e, quando o módulo mestre.js existir, é só ligar
-  //   MESTRE_DO_CLUBE.pronto: fundar o clube (nome, escudo, cores), buscar patrocínio, organizar a parte técnica (elenco,
-  //   tática, comissão) e assistir às partidas — robô contra robô (a partida roda com G.espectador desde o começo).
-  const MESTRE_DO_CLUBE = { pronto: false, modulo: 'mestre' };
+  // (8.3.0, pedido do Herick) MESTRE DE CLUBE: mestre.js. abrir({ slot: 1 a 5, novo }) monta o modo e só volta ao menu quando o jogador sai.
+  const abrirMestre = (n, novo) => {
+    PERSONAGEM.ativo = false; telaFecharVeu(); Som.ligar();
+    Fases.carregar('mestre').then((m) => m.abrir({ slot: n, novo: !!novo })).catch((e) => { console.error('[Mestre de Clube]', e); abrirPainel(T('Mestre de Clube'), '<p class="mxMsg">' + T('Não deu para abrir o modo agora. Confira a internet e tente de novo.') + '</p>'); });
+  };
   const MENU_ACOES = {
-    jogar: () => abrirPainel(T('Jogar'), '<div class="mxBotoes mxEscolha"><button type="button" class="pxBtn pxPrim" data-acao="modoHistoria">' + T('Modo história') + '</button>' +
-      '<button type="button" class="pxBtn" data-acao="modoCarreira">' + T('Modo carreira') + '</button>' +   // (8.0.59, pedido do Herick) o modo carreira (carreira.js)
-      '<button type="button" class="pxBtn" data-acao="partidaLivre">' + T('Partida livre') + '</button>' +
-      '<button type="button" class="pxBtn mxBreve" data-acao="mestreClube"' + (MESTRE_DO_CLUBE.pronto ? '' : ' disabled aria-disabled="true"') + '>' + T('Mestre do clube') +
-      (MESTRE_DO_CLUBE.pronto ? '' : ' <span class="mxTagBreve">' + T('EM BREVE') + '</span>') + '</button></div>' +
-      (MESTRE_DO_CLUBE.pronto ? '' : '<p class="mxMsg" style="opacity:.8">' + T('Mestre do clube: funde o seu clube, dê nome, busque patrocínio e organize a parte técnica. As partidas são robô contra robô.') + '</p>')),
-    carregar: () => abrirCarregar(),
+    jogar: () => abrirJogar(),                             // (8.3.0) Novo jogo · Carregar · Partida livre
     editar: () => { Som.ligar(); carregarComLogo((passo) => Fases.carregar('editar').then((m) => { passo(0.15); return m.abrir((p) => passo(0.15 + 0.85 * p)); })).catch((e) => { console.error('[Editar]', e); abrirPainel(T('Editar'), '<p class="mxMsg">' + T('Não deu para abrir o editor agora. Confira a internet e tente de novo.') + '</p>'); }); },   // (8.1.9)
     config: () => abrirConfigGerais(),                      // (7.4.1) som, idioma, como jogar e versão (as opções da partida agora ficam no confronto da partida livre)
     creditos: () => abrirPainel(T('Créditos'), '<p class="mxCredPeq">' + T('Feito por') + '</p><p class="mxCredNome">Herick</p>'),
@@ -27294,29 +27384,27 @@ function montarMenuInicial() {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     if (Som.clique) Som.clique();
-    if (b.dataset.acao === 'fechar') { fecharPainel(); return; }
+    if (b.dataset.acao === 'fechar') { if (degrau) degrau(); else fecharPainel(); return; }   // (8.3.0) um degrau de cada vez
+    if (b.dataset.acao === 'novoJogo') { abrirModosNovo(); return; }
+    if (b.dataset.acao === 'carregarModos') { abrirModosCarregar(); return; }
+    if (b.dataset.acao === 'novoModo') { modoTela = MODO_NOVO = b.dataset.modo; abrirSlotsNovo(); return; }
+    if (b.dataset.acao === 'carregarModo') { modoTela = b.dataset.modo; abrirCarregar(); return; }
     if (b.dataset.acao === 'partidaLivre') {                // (7.4.1) a partida livre nova (livre.js): campeonato, copa, amistoso, várzea, sintético e futsal
       PERSONAGEM.ativo = false; telaFecharVeu(); Som.ligar();
       Fases.carregar('livre').then((m) => m.abrir()).catch((e) => { console.error('[Partida livre]', e); $('startBtn').click(); });   // sem o arquivo: o jogo de sempre
       return;
     }
     if (b.dataset.acao === 'somCfg') { Som.ligar(); Som.alternarMudo(); abrirConfigGerais(); return; }
-    if (b.dataset.acao === 'mestreClube') {                 // (7.4.13) o modo novo (quando o mestre.js existir)
-      if (!MESTRE_DO_CLUBE.pronto) return;
-      PERSONAGEM.ativo = false; telaFecharVeu(); Som.ligar();
-      Fases.carregar(MESTRE_DO_CLUBE.modulo).then((m) => m.abrir()).catch((e) => { console.error('[Mestre do clube]', e); });
-      return;
-    }
     if (b.dataset.acao === 'idiomaCfg') { telaFecharVeu(); telaIdioma(); return; }
-    if (b.dataset.acao === 'modoHistoria') { MODO_NOVO = 'historia'; abrirSlotsNovo(); return; }
-    if (b.dataset.acao === 'modoCarreira') { MODO_NOVO = 'carreira'; abrirSlotsNovo(); return; }   // (8.0.59) o mesmo jeito de escolher o espaço do save
     if (b.dataset.acao === 'outroSlot') { abrirSlotsNovo(); return; }
     if (b.dataset.novo) {
       const n = Number(b.dataset.novo);
-      if (!b.dataset.acao && listarSaves()[n - 1]) { confirmarSobrescrever(n); return; }
+      if (!b.dataset.acao && saveDe(n)) { confirmarSobrescrever(n); return; }
+      if (modoTela === 'mestre') { abrirMestre(n - MODOS_SAVE.mestre, true); return; }   // (8.3.0)
       SLOT_HISTORIA = n; telaFecharVeu(); criador.abrir(MODO_NOVO); return;   // (8.0.59) o criador sabe se é história ou carreira
     }
     if (b.dataset.slot) {
+      if (modoTela === 'mestre') { abrirMestre(Number(b.dataset.slot) - MODOS_SAVE.mestre, false); return; }   // (8.3.0)
       const r = carregarJogo(Number(b.dataset.slot));
       if (r === 'sem-partida') abrirCarregar('Este save não tem uma partida para abrir.');
       else if (r === 'vazio') abrirCarregar('Esse espaço está vazio.');
@@ -27333,7 +27421,7 @@ function montarMenuInicial() {
       if (voltar) voltar.click();
       return;
     }
-    if (e.code === 'Escape' && !veu.hidden) { e.preventDefault(); fecharPainel(); return; }
+    if (e.code === 'Escape' && !veu.hidden) { e.preventDefault(); if (degrau) degrau(); else fecharPainel(); return; }
     if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
       const bs = [...(veu.hidden ? menu : veu).querySelectorAll('button:not(:disabled)')];
       if (!bs.length) return;
@@ -27799,8 +27887,8 @@ window.FutebolJS = {
   versao: '4.8.2',
   personagem: PERSONAGEM,                       // personagem do modo história (nome, número, aparência, pé, comemoração, voz)
   novaPartida(cfg) { montarPartida(cfg); resetMatch(); return PARTIDA; },
-  // Saves (tela CARREGAR do menu): salvarJogo(1..3, { nome, resumo, partida }), listarSaves(), apagarSave(n).
-  salvarJogo, listarSaves, apagarSave,
+  // Saves (JOGAR > Carregar): salvarJogo(1..5 da história ou 11..15 da carreira, { nome, resumo, partida }), listarSaves(), apagarSave(n).
+  salvarJogo, listarSaves, apagarSave, espacosDoModo, espacoPara,   // (8.3.0) 5 espaços por modo
   slotHistoria: () => SLOT_HISTORIA,            // espaço escolhido para o personagem da história (0 = nenhum)
   partida: () => PARTIDA,
   // história salva por fase + fases em arquivos separados (veja Fases / HistoriaSave)

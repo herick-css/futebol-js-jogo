@@ -1767,9 +1767,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
 
   function gravarSlot(d) {                                       // espaço do CARREGAR: reaproveita o autosave desta história, senão o primeiro vazio, senão o mais antigo
     const F = window.FutebolJS; if (!F || !F.salvarJogo || !F.listarSaves) return;
-    const lista = F.listarSaves(); let slot = (F.slotHistoria && F.slotHistoria()) || (lista.findIndex((s) => s && s.autosave) + 1);   // o espaço escolhido ao começar a história vem primeiro
-    if (!slot) slot = lista.findIndex((s) => !s) + 1;
-    if (!slot) { let velho = Infinity; slot = 1; lista.forEach((s, i) => { const t = s && s.data ? Date.parse(s.data) || 0 : 0; if (t < velho) { velho = t; slot = i + 1; } }); }
+    const slot = (F.slotHistoria && F.slotHistoria()) || F.espacoPara((API.historia.ler('cidade') || {}).modoCarreira ? 'carreira' : 'historia');   // (8.3.0) o espaço escolhido no menu; sem ele, um dos 5 do mesmo modo
     const per = JSON.parse(JSON.stringify(PERSONAGEM)); delete per.historia;
     const car = !!((API.historia.ler('cidade') || {}).modoCarreira);   // (8.0.59) o modo carreira também usa o apartamento
     F.salvarJogo(slot, { nome: nomeJog(), resumo: car ? T('Modo carreira · Em casa') : Tf('Modo história · Fase 2 · {0}', T(NOME_PONTO[d.ponto] || d.ponto)), fase: 'fase2', ponto: d.ponto, autosave: true, historia: API.historia.tudo(), personagem: per, versao: API.versao });

@@ -30,7 +30,7 @@
   const L = {
     editar: X('Editar', 'Edit', 'Editar', 'Modifica', 'Éditer'), times: X('Times', 'Teams', 'Equipos', 'Squadre', 'Équipes'), jogadores: X('Jogadores', 'Players', 'Jugadores', 'Giocatori', 'Joueurs'),
     ligas: X('Ligas', 'Leagues', 'Ligas', 'Campionati', 'Ligues'), criarTime: X('Criar time', 'Create team', 'Crear equipo', 'Crea squadra', 'Créer une équipe'), criarJog: X('Criar jogador', 'Create player', 'Crear jugador', 'Crea giocatore', 'Créer un joueur'),
-    voltar: X('Voltar', 'Back', 'Volver', 'Indietro', 'Retour'), desfazer: X('Desfazer', 'Undo', 'Deshacer', 'Annulla', 'Annuler'), salvo: X('Salvo', 'Saved', 'Guardado', 'Salvato', 'Enregistré'),
+    pronto: X('Pronto', 'Done', 'Listo', 'Fatto', 'Terminé'), voltar: X('Voltar', 'Back', 'Volver', 'Indietro', 'Retour'), desfazer: X('Desfazer', 'Undo', 'Deshacer', 'Annulla', 'Annuler'), salvo: X('Salvo', 'Saved', 'Guardado', 'Salvato', 'Enregistré'),
     naoSalvou: X('Não salvou: memória cheia', 'Not saved: storage full', 'No se guardó: memoria llena', 'Non salvato: memoria piena', 'Non enregistré : mémoire pleine'),
     exportar: X('Salvar em arquivo', 'Save to file', 'Guardar en archivo', 'Salva su file', 'Enregistrer un fichier'), importar: X('Abrir arquivo', 'Open file', 'Abrir archivo', 'Apri file', 'Ouvrir un fichier'),
     original: X('Voltar ao original', 'Restore original', 'Volver al original', 'Ripristina originale', 'Rétablir l’original'), original1: X('Original', 'Original', 'Original', 'Originale', 'Original'),
@@ -134,13 +134,16 @@
   const p100 = (v) => Math.round(v * 10);
 
   // ---- mudar: guarda o de antes (Desfazer), muda, grava e aplica. id igual em seguida (o mesmo controle) conta como uma mudança só.
+  // (8.3.0) O MODO AVULSO (avulso(), quem usa: mestre.js): a mesma tela para montar um clube ou um jogador que não é do Editar. O registro
+  //   provisório (AVK) vive só em Edicoes.dados enquanto a tela está aberta; ao fechar, tudo volta a ser como era e os dados são devolvidos.
+  let AV = null; const AVK = 'me_avulso';
   let pilha = [], ultMud = { id: '', t: 0 }, gravou = true;
   const foto = () => ({ d: JSON.stringify(DD()), P: ((t) => (t ? Object.assign({}, t.P) : null))(pilhaT.filter((t) => t.P).pop()) });
   function mudar(id, fn) {
     const agora = Date.now(); if (!id || ultMud.id !== id || agora - ultMud.t > 1500) { pilha.push(foto()); if (pilha.length > 30) pilha.shift(); } ultMud = { id, t: agora };
-    fn(DD()); sinal(Edicoes.gravar()); SBE.aplicar();
+    fn(DD()); sinal(AV ? true : Edicoes.gravar()); SBE.aplicar();                      // (8.3.0) no modo avulso nada vai para a memória
   }
-  function desfazer() { if (!pilha.length) return; const f = pilha.pop(), ok = Edicoes.trocarTudo(JSON.parse(f.d)); if (f.P && TL().P) { TL().P = f.P; if (f.P.k) TL().k = f.P.k; } ultMud = { id: '', t: 0 }; SBE.aplicar(); sinal(ok); render(); }
+  function desfazer() { if (!pilha.length) return; const f = pilha.pop(), ok = AV ? (Object.assign(DD(), JSON.parse(f.d)), true) : Edicoes.trocarTudo(JSON.parse(f.d)); if (f.P && TL().P) { TL().P = f.P; if (f.P.k) TL().k = f.P.k; } ultMud = { id: '', t: 0 }; SBE.aplicar(); sinal(ok); render(); }
   function sinal(ok) {
     gravou = ok;
     const e = raiz && raiz.querySelector('.edSalvo'), d = raiz && raiz.querySelector('[data-a="desfazer"]'); if (d) d.disabled = !pilha.length; if (!e) return;
@@ -274,7 +277,7 @@
     const t = TL(), rol = {}; raiz.querySelectorAll('[data-rol]').forEach((e) => { rol[e.dataset.rol] = [e.scrollTop, e.scrollLeft]; });
     const chave = t.n + '|' + (t.k || '') + '|' + (t.aba || '') + '|' + (t.l || ''); if (raiz.dataset.chave !== chave) { for (const x in rol) if (x !== 'ligas') delete rol[x]; raiz.dataset.chave = chave; }
     Palco.soltar(); const R = TELAS[t.n](t); raiz.classList.toggle('noInicio', t.n === 'inicio');
-    raiz.innerHTML = '<header class="edTopo">' + btn(voltar, escH(T(L.voltar)), 'edVolta') + (R.img || '') + '<div class="edTit"><b>' + escH(R.tit) + '</b>' + (R.sub ? '<small>' + R.sub + '</small>' : '') + '</div><span class="edSalvo' + (gravou ? '' : ' ruim') + '" role="status">' + (!gravou ? escH(T(L.naoSalvou)) : pilha.length ? escH(T(L.salvo)) : '') + '</span><button type="button" class="pxBtn" data-a="desfazer"' + (pilha.length ? '' : ' disabled') + (R.semDesf && !pilha.length ? ' style="visibility:hidden"' : '') + '>' + escH(T(L.desfazer)) + '</button></header><div class="edCorpo ' + (R.cls || '') + '">' + R.html + '</div>';
+    raiz.innerHTML = '<header class="edTopo">' + btn(voltar, escH(T(AV && pilhaT.length === 1 ? L.pronto : L.voltar)), 'edVolta' + (AV && pilhaT.length === 1 ? ' on' : '')) + (R.img || '') + '<div class="edTit"><b>' + escH(R.tit) + '</b>' + (R.sub ? '<small>' + R.sub + '</small>' : '') + '</div><span class="edSalvo' + (gravou ? '' : ' ruim') + '" role="status">' + (!gravou ? escH(T(L.naoSalvou)) : pilha.length ? escH(T(L.salvo)) : '') + '</span><button type="button" class="pxBtn" data-a="desfazer"' + (pilha.length ? '' : ' disabled') + (R.semDesf && !pilha.length ? ' style="visibility:hidden"' : '') + '>' + escH(T(L.desfazer)) + '</button></header><div class="edCorpo ' + (R.cls || '') + '">' + R.html + '</div>';
     raiz.querySelectorAll('[data-rol]').forEach((e) => { const v = rol[e.dataset.rol]; if (v) { e.scrollTop = v[0]; e.scrollLeft = v[1]; } });
     const on = raiz.querySelector('.edLigas .on'); if (on && !rol.ligas) try { const p = on.parentNode; p.scrollLeft = on.offsetLeft - p.clientWidth / 2 + on.offsetWidth / 2; } catch (e) { /* nada */ }
     if (R.depois) R.depois();
@@ -311,16 +314,16 @@
     },
     time(t) {
       const k = t.k, tm = time(k), vz = ehVz(k), sel = !!tm.selecao, f = forcaDe(k), lg = ligaDe(k);
-      const ab = [['dados', 'ficha', L.aTime], ['escudo', 'escudo', L.aEscudo], ['uni', 'camisa', L.aUni], ['elenco', 'gente', L.aElenco]]; if (!vz && !sel && !tm.convidado) ab.push(['liga', 'taca', L.aLiga]);
+      const ab = [['dados', 'ficha', L.aTime], ['escudo', 'escudo', L.aEscudo], ['uni', 'camisa', L.aUni], ['elenco', 'gente', L.aElenco]]; if (!vz && !sel && !tm.convidado && !AV) ab.push(['liga', 'taca', L.aLiga]); if (AV) ab.splice(3, 1);
       const A = ABAS_T[t.aba](t, k, tm), st = estrelasDe(k);
-      const lado = t.aba === 'dados' || t.aba === 'uni' ? '<aside class="edLado"><div class="edPalco"></div><div class="edForca">' + ['gk', 'def', 'mid', 'fwd'].map((s) => '<span><small>' + escH(T(L[s])) + '</small><b>' + p100(f[s]) + '</b></span>').join('') + '</div></aside>' : '';
-      return { tit: T(tm.nome), img: img(k, 32), sub: estrelasTxt(st) + ' <span>' + escH(T(L.forca)) + ' ' + p100(f.media) + '</span> <span>' + escH(T(LIGA_N[lg])) + '</span>', html: abas(t, ab) + A.html + lado, cls: 'com',
+      const lado = t.aba === 'dados' || t.aba === 'uni' ? '<aside class="edLado"><div class="edPalco"></div>' + (AV ? '' : '<div class="edForca">' + ['gk', 'def', 'mid', 'fwd'].map((s) => '<span><small>' + escH(T(L[s])) + '</small><b>' + p100(f[s]) + '</b></span>').join('') + '</div>') + '</aside>' : '';
+      return { tit: T(tm.nome), img: img(k, 32), sub: AV ? '' : estrelasTxt(st) + ' <span>' + escH(T(L.forca)) + ' ' + p100(f.media) + '</span> <span>' + escH(T(LIGA_N[lg])) + '</span>', html: abas(t, ab) + A.html + lado, cls: 'com',
         depois: () => { if (lado) { const E = elencoDe(k), craque = t.gk ? E.find((j) => j.pos === 'GK') : E.slice(0, 11).filter((j) => j.pos !== 'GK').sort((a, b) => b.media - a.media)[0]; boneco(craque, k, t.kit || 0); } if (A.depois) A.depois(); } };
     },
     jog(t) {
-      const j = jogDe(t.P), k = t.P.k || Object.keys(SBE.FAB)[0], A = ABAS_J[t.aba](t, j, t.P);
-      return { tit: j.nome, img: t.P.k ? img(t.P.k, 32) : '', sub: selo(j.posN || j.pos) + ' <span>' + escH(T(L.forca)) + ' <b class="edMedT">' + p100(j.media) + '</b></span> <span>' + escH(t.P.k ? T(time(t.P.k).nome) : T(L.semTime)) + '</span>', cls: 'com',
-        html: abas(t, [['dados', 'ficha', L.aDados], ['visual', 'rosto', L.aVisual], ['hab', 'barras', L.aHab]]) + A.html + '<aside class="edLado"><div class="edPalco"></div>' + (A.pe || '') + '</aside>', depois: () => { boneco(j, k, 0, t.aba === 'visual' && t.perto !== false); if (A.depois) A.depois(); } };
+      const j = jogDe(t.P), k = t.P.k || (AV ? AVK : Object.keys(SBE.FAB)[0]), A = ABAS_J[t.aba](t, j, t.P);
+      return { tit: j.nome, img: t.P.k ? img(t.P.k, 32) : '', sub: AV ? selo(j.posN || j.pos) : selo(j.posN || j.pos) + ' <span>' + escH(T(L.forca)) + ' <b class="edMedT">' + p100(j.media) + '</b></span> <span>' + escH(t.P.k ? T(time(t.P.k).nome) : T(L.semTime)) + '</span>', cls: 'com',
+        html: abas(t, [['dados', 'ficha', L.aDados], ['visual', 'rosto', L.aVisual]].concat(AV ? [] : [['hab', 'barras', L.aHab]])) + A.html + '<aside class="edLado"><div class="edPalco"></div>' + (A.pe || '') + '</aside>', depois: () => { boneco(j, k, 0, t.aba === 'visual' && t.perto !== false); if (A.depois) A.depois(); } };
     },
     ligas(t) {
       const op = LIGAS_JOGO.slice(0, 2).concat(['R'], LIGAS_JOGO.slice(2)).map((l) => [l, T(LIGA_N[l])]);
@@ -349,6 +352,7 @@
       const lig = ligaDe(k), br = ['A', 'B', 'C', 'R'].includes(lig), C0 = (window.MundoFJS && window.MundoFJS.CID[k]) || (tm && tm.cid) || ['', ''];
       const refaz = (campoN, n) => (v) => { const x = limpo(v, n); if (x && x !== tm[campoN]) setT(k, campoN, campoN === 'sigla' ? x.toUpperCase() : x); render(); };
       const cid = e.cidade || (C0[0] ? T(C0[0]) : '');
+      if (AV) return { html: '<div class="edRola edForm" data-rol="c">' + campo(L.nome, tm.nome, 24, refaz('nome', 24), 'larga') + campo(L.sigla, tm.sigla, 3, refaz('sigla', 3)) + campo(L.cidade, cid, 24, (v) => { const x = limpo(v, 24); if (x) mudar(k + '|cidade', (D) => { regT(D, k).cidade = x; }); render(); }) + '</div>' };
       return { html: '<div class="edRola edForm" data-rol="c">' + campo(L.nome, T(tm.nome), 24, refaz('nome', 24), 'larga') + campo(L.sigla, tm.sigla, 3, refaz('sigla', 3)) + campo(L.tecnico, tm.tecnico, 24, refaz('tecnico', 24)) +
         (vz || tm.selecao ? '' : campo(L.cidade, cid, 24, (v) => { const x = limpo(v, 24); if (x !== cid) mudar(k + '|cidade', (D) => { const r = regT(D, k); if (x && (!C0[0] || x !== T(C0[0]))) r.cidade = x; else delete r.cidade; }); render(); }) + (br ? escolher(L.estado, UFS.map((u) => [u, u]), tm.uf || C0[1] || 'SP', (v) => { setT(k, 'uf', v); render(); }) : '')) +
         passo(L.formacao, tm.formacao, (d) => { setT(k, 'formacao', gira(F, tm.formacao, d)); render(); }) + passo(L.tatica, T(TATICAS[tm.tatica] ? TATICAS[tm.tatica].nome : tm.tatica), (d) => { setT(k, 'tatica', gira(TA, tm.tatica, d)); render(); }) +
@@ -451,11 +455,11 @@
       const r0 = P.l != null ? DD().livres[P.l] : (DD().j[P.k] || {})[P.i], vz = P.k && ehVz(P.k), CE = [''].concat(Object.keys(CELEBRACOES).filter((c) => CELEBRACOES[c].loja || CELEB_BASE.includes(c))), ce = r0 && r0.cel && (typeof r0.cel === 'string' ? r0.cel : r0.cel[0] === r0.cel[1] ? r0.cel[0] : '');
       return { html: '<div class="edRola edForm" data-rol="c">' + campo(L.nome, j.nome, 22, (v) => { const x = limpo(v, 22); if (x && x !== j.nome) mudaJ(P, 'nome', (r) => { r.ant = Array.from(new Set((r.ant || []).concat([r.nome]))).filter((n) => n !== x).slice(-4); r.nome = x; }); render(); }, 'larga') +
         passo(L.numero, j.numFixo ? String(j.numFixo) : T(L.auto), (d) => { mudaJ(P, 'num', (r) => { const v = ((r.num | 0) + d + 100) % 100; if (v) r.num = v; else delete r.num; }); render(); }) +
-        chips(L.corpo, [['M', T(L.masc)], ['F', T(L.fem)]], j.genero === 'F' ? 'F' : 'M', (g) => { if (g === (j.genero === 'F' ? 'F' : 'M')) return; mudaJ(P, 'g', (r) => { r.g = g; const a = apSorteada((Math.random() * 4294967296) >>> 0, g); for (const c of ['estilo', 'barba', 'rosto']) r.ap[c] = a[c]; }); render(); }) +
+        (AV ? '' : chips(L.corpo, [['M', T(L.masc)], ['F', T(L.fem)]], j.genero === 'F' ? 'F' : 'M', (g) => { if (g === (j.genero === 'F' ? 'F' : 'M')) return; mudaJ(P, 'g', (r) => { r.g = g; const a = apSorteada((Math.random() * 4294967296) >>> 0, g); for (const c of ['estilo', 'barba', 'rosto']) r.ap[c] = a[c]; }); render(); })) +
         (vz ? '' : chips(L.posicao, Object.keys(PAL_POS).map((p) => [p, T(PAL_POS[p][1])]), j.posN || j.pos, (p) => { mudaJ(P, 'pos', (r) => { r.pos = p; }, true); render(); })) +
         passo(L.comemora, ce ? T(CELEBRACOES[ce].nome) : T(L.variada), (d) => { const v = gira(CE, ce || '', d); mudaJ(P, 'cel', (r) => { if (v) r.cel = [v, v]; else delete r.cel; }); render(); }) +
-        '<div class="edBts larga">' + btn(() => (P.l != null ? colocar(P.l) : mandar(P)), ico('escudo', 18) + escH(T(P.l != null ? L.porNoTime : L.outroTime))) + btn(() => { let l; mudar('', (D) => { l = D.livres.length; const r = registro(j, true); delete r.ant; D.livres.push(r); }); ir({ n: 'jog', P: { l }, aba: 'dados' }); }, escH(T(L.copiar))) +
-        (P.l != null ? btn(() => pergunta(Tf(L.cExcluir, j.nome), () => { mudar('', (D) => { D.livres.splice(P.l, 1); }); pilhaT.pop(); render(); }), ico('lixo', 18) + escH(T(L.excluir))) : btn(() => { mudar('', (D) => { guardarVindos(D, P.k, P.i); delete D.j[P.k][P.i]; if (!Object.keys(D.j[P.k]).length) delete D.j[P.k]; }); render(); }, escH(T(L.original1)), '', r0 && !(DD().t[P.k] || {}).novo ? '' : 'disabled')) + '</div></div>' };
+        (AV ? '' : '<div class="edBts larga">' + btn(() => (P.l != null ? colocar(P.l) : mandar(P)), ico('escudo', 18) + escH(T(P.l != null ? L.porNoTime : L.outroTime))) + btn(() => { let l; mudar('', (D) => { l = D.livres.length; const r = registro(j, true); delete r.ant; D.livres.push(r); }); ir({ n: 'jog', P: { l }, aba: 'dados' }); }, escH(T(L.copiar))) +
+        (P.l != null ? btn(() => pergunta(Tf(L.cExcluir, j.nome), () => { mudar('', (D) => { D.livres.splice(P.l, 1); }); pilhaT.pop(); render(); }), ico('lixo', 18) + escH(T(L.excluir))) : btn(() => { mudar('', (D) => { guardarVindos(D, P.k, P.i); delete D.j[P.k][P.i]; if (!Object.keys(D.j[P.k]).length) delete D.j[P.k]; }); render(); }, escH(T(L.original1)), '', r0 && !(DD().t[P.k] || {}).novo ? '' : 'disabled')) + '</div>') + '</div>' };
     },
     visual(t, j, P) {
       const g = j.genero === 'F' ? 'F' : 'M', V = ap(j), N = (n) => T(n), poe = (id, fn) => { mudaJ(P, id, (r) => fn(r.ap)); render(); };
@@ -683,19 +687,31 @@
   }
   const escFora = (e) => { if (raiz && e.key === 'Escape' && !raiz.contains(e.target)) { e.stopPropagation(); e.preventDefault(); voltar(); } };
   let abrindo = false;
+  // avulso({ tipo: 'time' | 'jog', time: { nome, sigla, cidade, uni, uni2, kit, emb }, jog: { nome, pos, sem, ap, num } }) => Promise com o time ou o jogador pronto
+  function avulso(op) { if (raiz || abrindo) return Promise.reject(new Error('o Editar já está aberto')); return new Promise((ok, nao) => { AV = { op, ok, antes: JSON.stringify(DD()) }; abrir().catch((e) => { AV = null; nao(e); }); }); }
   async function abrir(passo) {   // passo(0..1): a barra da tela da logo (jogo.js: carregarComLogo)
     if (raiz || abrindo) return; abrindo = true; css(); let nP = 0; const mais = (P) => { const f = () => { nP++; if (passo) passo(nP / 7); }; P.then(f, f); return P; };
     raiz = document.createElement('div'); raiz.id = 'editar'; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-label', T(L.editar)); (document.getElementById('raizJogo') || document.body).appendChild(raiz);
     try {
       const S = (await mais(Fases.carregar('serieb'))).dados; SBD = S; SBE = S.editar; const outros = await Promise.allSettled(['varzea', 'uniformes', 'estadiosA', 'cosmeticos', 'mundo'].map((id) => mais(Fases.carregar(id)))); VZD = outros[0].status === 'fulfilled' ? outros[0].value.dados : null;
       if (Object.keys(DD().t).concat(Object.keys(DD().j)).some((k) => k.startsWith('sel_'))) try { SEL = await Fases.carregar('selecoes'); SEL.registrar(SBD); } catch (e) { SEL = null; }
-      SBE.sessao(true); pilha = []; gravou = true; ultMud = { id: '', t: 0 }; sigP = ''; pilhaT = [{ n: 'inicio' }]; eventos(); window.addEventListener('keydown', escFora, true); render();
+      SBE.sessao(true); pilha = []; gravou = true; ultMud = { id: '', t: 0 }; sigP = ''; pilhaT = [{ n: 'inicio' }]; if (AV) prepararAvulso(); eventos(); window.addEventListener('keydown', escFora, true); render();
     } catch (e) { fechar(); throw e; } finally { abrindo = false; }
   }
+  function prepararAvulso() {
+    const D = DD(), t = AV.op.time, g = AV.op.jog; D.t[AVK] = { novo: 1, nome: t.nome, sigla: t.sigla, cidade: t.cidade || '', tecnico: 'Professor', formacao: '4-4-2', tatica: 'tikitaka', uf: 'SP', uni: t.uni.slice(), uni2: t.uni2.slice(), kit: copia(t.kit && t.kit[0] ? t.kit : [{ gola: 'redonda', golaCor: 'g', punho: 'l' }, { gola: 'redonda', golaCor: 'g', punho: 'l' }]), emb: copia(t.emb) };
+    SBE.aplicar(); regT(D, AVK); if (AV.op.tipo === 'time') { pilhaT = [{ n: 'time', k: AVK, aba: 'dados', kit: 0 }]; return; }
+    const h = SBE.gerarHab(4, g.pos, g.sem); D.livres.push(Object.assign({ nome: g.nome, g: g.g || 'M', pos: g.pos, sem: g.sem, ap: copia(g.ap), hab: Edicoes.HABS.map((n) => r1(h[n])) }, g.num ? { num: g.num } : null)); pilhaT = [{ n: 'jog', P: { l: D.livres.length - 1 }, aba: 'dados' }];
+  }
+  function sairDoAvulso() {
+    const A = AV, D = DD(), l = D.livres[D.livres.length - 1], e = D.t[AVK] || {}, q = A.op.tipo === 'time' ? { nome: e.nome, sigla: e.sigla, cidade: e.cidade || '', uni: copia(e.uni), uni2: copia(e.uni2), kit: copia(e.kit || [null, null]), emb: copia(e.emb) } : { nome: l.nome, g: l.g, pos: l.pos, sem: l.sem, ap: copia(l.ap), num: l.num || 0 };
+    Object.assign(D, JSON.parse(A.antes)); AV = null; SBE.aplicar(); return () => A.ok(q);
+  }
   function fechar() {
+    let fim = null; if (AV) try { fim = sairDoAvulso(); } catch (e) { console.error('[Editar] avulso:', e); const A = AV; AV = null; fim = () => A && A.ok(null); }
     window.removeEventListener('keydown', escFora, true); try { if (SBE) SBE.sessao(false); } catch (e) { console.warn('[Editar] fechar:', e); }
-    Palco.fim(); if (arqIn) { arqIn.remove(); arqIn = null; } if (raiz) raiz.remove(); raiz = null; pilha = []; pilhaT = []; H = []; mods = null; PX.k = ''; brA = null;
+    Palco.fim(); if (arqIn) { arqIn.remove(); arqIn = null; } if (raiz) raiz.remove(); raiz = null; pilha = []; pilhaT = []; H = []; mods = null; PX.k = ''; brA = null; if (fim) fim();
   }
 
-  window.FutebolJS.registrarFase({ id: 'editar', nome: 'Editar', nucleoMinimo: '8.1.9', iniciar: async () => {}, abrir, fechar, _teste: { TL: () => TL(), ir, render, mudar, trocarLiga, trocarJogadores, validar, trocarEdicoes, tudoOriginal, reduzir, fazEmb, lerEmb, MODS, timesDe, elencoDe, criarTime, tirarTime, desfazer } });
+  window.FutebolJS.registrarFase({ id: 'editar', nome: 'Editar', nucleoMinimo: '8.1.9', iniciar: async () => {}, abrir, avulso, fechar, _teste: { TL: () => TL(), ir, render, mudar, trocarLiga, trocarJogadores, validar, trocarEdicoes, tudoOriginal, reduzir, fazEmb, lerEmb, MODS, timesDe, elencoDe, criarTime, tirarTime, desfazer } });
 })();
