@@ -69,7 +69,14 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.7.0';
+const VERSAO_JOGO = '8.8.2';
+// 8.8.2 (pedido do Herick): na cidade grande, as mensagens vêm uma de cada vez, na casa de cima da coluna da direita, e o mais e o menos ficam logo abaixo, no mesmo passo dos ícones da esquerda.
+// 8.8.1 (pedido do Herick): a HUD da cidade grande: o espaço das mensagens no canto direito (a mensagem encolhe e vira o ícone do celular), girar e "onde estou" na esquerda, a cidadezinha num ícone
+//   compacto fora da ilha, e o patrocínio dentro do clube (o logo na caixa do escudo aberta e o contrato no menu do clube).
+// 8.8.0 (pedido do Herick): O MAPA DA CIDADE GRANDE EM ILHA FLUTUANTE (ilhaMetro.js, hudMetro.js e mapaMetro.js, novos), no lugar da maquete, para todos os clubes e países: os lugares nas mesmas
+//   quadras de antes, nuvens por cima, chuva com raio, neve conforme a cidade do clube, neblina, noite e a torcida no estádio no dia de jogo. A HUD nova: os números continuam na tela com a barra
+//   encolhida, ícones que mudam com a distância, toque no prédio, a hora da chegada e o aviso de que não dá tempo para o jogo, loja, salão, restaurante e bar escolhidos no cartão, a lista de
+//   hoje e o botão que esconde os ícones. Nas duas ilhas dá para afastar mais o mapa (ilhaBase.js: zoomMin).
 // 8.7.0 (pedido do Herick): O MAPA DA CIDADEZINHA EM ILHA FLUTUANTE, no modo história e no modo carreira (ilhaBase.js, ilhaVila.js e mapaIlha.js, novos): nuvens passando por cima, chuva que cai
 //   delas com raio e trovão, neve no inverno do país escolhido, neblina e noite; o relógio corre com o mapa aberto; ir a um lugar pelo mapa gasta 30 minutos; os pinos e a lista
 //   "Hoje na cidade" mostram onde tem jogo, missão, encontro e evento. A neve e a neblina também existem na rua (cidade.js, tickClima e tickNeve).
@@ -25833,7 +25840,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('ilhaBase ilhaVila mapaIlha animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('ilhaBase ilhaVila mapaIlha ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '

@@ -1239,13 +1239,15 @@
       }
     }
     // o cartão do mapa: qual dos três (o que ainda não abriu fica apagado, com a hora em que abre)
-    async function escolher() {
-      acertarCardapio(); const subDe = (v) => (pais() && SUB_FORA[v]) || TX.sub[v];
+    // (8.8.0) as três casas para o cartão da ilha (mapaMetro.js): ch = a hora em que ele chega; abre = a hora em que a casa abre, quando ainda não abriu
+    const opcoes = (ch) => VARS.map((v) => ({ v, nome: T(TX.nome[v]), sub: T((pais() && SUB_FORA[v]) || TX.sub[v]).split(' · ').pop(), abre: ch >= ABRE[v] ? 0 : ABRE[v] }));
+    async function escolher(dir) {   // (8.8.0) dir: a casa já escolhida no cartão do mapa
+      acertarCardapio(); if (dir && VARS.includes(dir)) { M.restVar = dir; dados().v = dir; return true; } const subDe = (v) => (pais() && SUB_FORA[v]) || TX.sub[v];
       const ops = VARS.map((v) => ({ t: T(TX.nome[v]), sub: abertoV(v) ? T(subDe(v)) : t(TX.abreAs, ABRE[v]), off: !abertoV(v) })); ops.push({ t: T(TX.cancelar) });
       const r = await C.card({ tit: T(TX.qual), ops }); if (!(r >= 0 && r <= 2) || !abertoV(VARS[r])) return false;
       M.restVar = VARS[r]; dados().v = VARS[r]; return true;
     }
-    return { construir, entrou, saiu, tick, escolher, varAtual, nome: () => T(TX.nome[varAtual()]), _L: L, _tx: TX, _fns: { canvasItem, estado: () => ({ t: Math.round(L.t), n: L.ags.length, pool: L.pool.length, fila: L.fila.length, tar: L.tarefas.length, sent: L.ags.filter((c) => c.A.sentado).length, trava: +Math.max(0, ...L.ags.concat(L.garcons).map((c) => c.trava || 0)).toFixed(1), usadas: L.pl.mesas.concat(L.pl.bar).filter((m) => m.uso).length, sujas: L.pl.mesas.concat(L.pl.bar).filter((m) => m.suja).length, pratos: L.pl.mesas.concat(L.pl.bar).reduce((a, m) => a + m.pratos.length, 0), mats: L.mats.size, props: L.props.length, erro: L.erro }), canvasItem, MENU, ITEM, REA, cardapio, pedirBalcao, pedirMesa, novoGrupo, caminho, camMesa, camera, pose, darTalher, servir, estadoMesa, alvo } };
+    return { construir, entrou, saiu, tick, escolher, opcoes, varAtual, nome: () => T(TX.nome[varAtual()]), _L: L, _tx: TX, _fns: { canvasItem, estado: () => ({ t: Math.round(L.t), n: L.ags.length, pool: L.pool.length, fila: L.fila.length, tar: L.tarefas.length, sent: L.ags.filter((c) => c.A.sentado).length, trava: +Math.max(0, ...L.ags.concat(L.garcons).map((c) => c.trava || 0)).toFixed(1), usadas: L.pl.mesas.concat(L.pl.bar).filter((m) => m.uso).length, sujas: L.pl.mesas.concat(L.pl.bar).filter((m) => m.suja).length, pratos: L.pl.mesas.concat(L.pl.bar).reduce((a, m) => a + m.pratos.length, 0), mats: L.mats.size, props: L.props.length, erro: L.erro }), canvasItem, MENU, ITEM, REA, cardapio, pedirBalcao, pedirMesa, novoGrupo, caminho, camMesa, camera, pose, darTalher, servir, estadoMesa, alvo } };
   }
 
   window.FutebolJS.registrarFase({ id: 'restaurantesMetro', nome: 'Os restaurantes da cidade grande', nucleoMinimo: '8.0.16', iniciar: async () => {}, criar, _tx: TX, _arte: { canvasItem, MENU, VARS } });

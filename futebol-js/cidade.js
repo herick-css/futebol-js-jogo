@@ -209,6 +209,7 @@
      - É uma "fase" registrada com FutebolJS.registrarFase({ id: 'cidade' }). O fase2.js chama Fases.executar('cidade') quando o
        personagem sai do prédio (no lugar do antigo "Continua..."). Também abre por um save (tela CARREGAR) com { fase: 'cidade' }.
      - Suba o cidade.js no GitHub junto do jogo.js / fase2.js (mesma pasta futebol-js/) e atualize o versao.txt.
+     - (8.8.0) A ilha da cidade grande é do metropole.js (S.metro.desenhar, no fim do gancho); a neve e a neblina também valem lá (tickClima: a cidade do clube decide se neva).
      - (8.7.0, pedido do Herick) O MAPA EM ILHA: abrirMapa/fecharMapa abrem a ilha (S.mapaIlha, mapaIlha.js; apiMapaIlha); o relógio continua correndo e S.mapaAberto segura o jogador parado.
        O mapa 2D (desenharMapa) é a reserva. S.marcaMis = o lugar da missão. NEVE (S.clima.neve, no inverno do país escolhido: NEVE_PAIS) e NEBLINA (S.clima.nebl) no sorteio do
        tickClima e no painel do desenvolvedor; chaoComNeve() é a folha branca por cima do chão.
@@ -3122,10 +3123,10 @@
   function mostrarNotif() {
     let box = document.getElementById('cdNotif'); if (!box) { box = document.createElement('div'); box.id = 'cdNotif'; ($('raizJogo') || document.body).appendChild(box); }
     // embaixo do dinheiro (e do ACELERAR do restaurante) e acima do zoom do mapa: quantas cabem nesse espaço (pelo menos 1)
-    let topo = 0; for (const q of ['#cdHud', '#mtHud .cx', '#mtHud', '#rtAcel']) { const h = document.querySelector(q); if (h && h.getClientRects().length) { const r = h.getBoundingClientRect(); if (r.bottom > topo && r.bottom < window.innerHeight * 0.4) topo = r.bottom; } }
+    let topo = 0; for (const q of ['#cdHud', '#mtHud .cx', '#mtHud', '#mtIlha .td', '#rtAcel']) { const h = document.querySelector(q); if (h && h.getClientRects().length) { const r = h.getBoundingClientRect(); if (r.bottom > topo && r.bottom < window.innerHeight * 0.4) topo = r.bottom; } }
     topo = Math.round(topo ? topo + 8 : 52); box.style.top = topo + 'px';
-    let fundo = (typeof AREA !== 'undefined' ? AREA.topo + AREA.h : window.innerHeight) - 70; { const zm = document.querySelector('#mtHud .zm'); if (zm && zm.getClientRects().length) fundo = Math.min(fundo, zm.getBoundingClientRect().top - 8); }
-    const cabem = Math.max(1, Math.min(3, Math.floor((fundo - topo + 6) / 52)));
+    let fundo = (typeof AREA !== 'undefined' ? AREA.topo + AREA.h : window.innerHeight) - 70; { const zm = document.querySelector('#mtHud .zm, #mtIlha .ld'); if (zm && zm.getClientRects().length) fundo = Math.min(fundo, zm.getBoundingClientRect().top - 8); }
+    const cabem = document.body.classList.contains('mtIlhaOn') ? 1 : Math.max(1, Math.min(3, Math.floor((fundo - topo + 6) / 52)));   // (8.8.2, pedido do Herick) no mapa da cidade grande vem uma mensagem de cada vez, no espaço dela (hudMetro.js)
     while (filaNotif.length && box.querySelectorAll('.nt:not(.sai)').length < cabem) {
       const { de, linhas } = filaNotif.shift();
       const nt = document.createElement('button'); nt.type = 'button'; nt.className = 'nt';
@@ -3133,7 +3134,7 @@
       nt.setAttribute('aria-label', de + ': ' + T('Nova mensagem'));
       const tirar = () => { clearTimeout(tm); if (nt.classList.contains('sai')) return; nt.classList.add('sai'); setTimeout(() => { nt.remove(); mostrarNotif(); }, 260); };
       nt.onclick = (e) => { e.stopPropagation(); tirar(); abrirMensagem(de, linhas); };
-      const tm = setTimeout(tirar, 14000);
+      const passou = () => { if (nt.isConnected && !nt.getClientRects().length) tm = setTimeout(passou, 3000); else tirar(); }; let tm = setTimeout(passou, 14000);   // (8.8.2) a que está escondida atrás de outra não some sem ter aparecido
       box.appendChild(nt);
     }
   }
@@ -6628,7 +6629,7 @@
     }
     // (8.0.15, revisor de HUD) o balão não cobre a HUD da metade de cima (o recado e a barra de tensão da pesca, o relógio, o PULAR CENA,
     //   o minigame da academia): os retângulos dela são lidos a cada 0,5 s; se o balão cruzar um, sobe para cima dele (se couber) ou desce
-    const HUD_SEL = '#raizJogo > *, #pmHud > *, #mtHud > *, #amMini > *, #hud > *, #bolLista, #bolTop, #bolMsg.on';   // (8.0.19) a lista, os botões e o aviso grande do boliche
+    const HUD_SEL = '#raizJogo > *, #pmHud > *, #mtHud > *, #mtIlha > *, #amMini > *, #hud > *, #bolLista, #bolTop, #bolMsg.on';   // (8.0.19) a lista, os botões e o aviso grande do boliche
     // (8.1.1, bug do Herick: "o balão quase nunca é visto") o balão é 'fixed' dentro do #raizJogo, que tem transform: as contas são na área
     //   DELE (no celular e no Canva ela é menor que a janela e pode começar mais abaixo). Antes usava a janela inteira: a cabeça projetada
     //   caía noutro lugar e o balão ia para fora da área do jogo (cortado pelo overflow), com o boneco gesticulando para o nada.
@@ -6636,7 +6637,7 @@
     function hudRets(H) {
       const t = performance.now(); if (B.rets && t - B.tRets < 500) return B.rets; B.tRets = t; const L = [], A0 = B.area || areaRaiz();
       for (const e of document.querySelectorAll(HUD_SEL)) {
-        if (e === B.el || e.id === (ID === 'cpFala' ? 'cpSolta' : ID) || e.tagName === 'CANVAS' || e.id === 'pmHud' || e.id === 'mtHud' || e.id === 'hud' || e.id === 'amMini' || e.id === 'dialogo' || e.id === 'escolha' || e.id === 'game') continue;
+        if (e === B.el || e.id === (ID === 'cpFala' ? 'cpSolta' : ID) || e.tagName === 'CANVAS' || e.id === 'pmHud' || e.id === 'mtHud' || e.id === 'mtIlha' || e.id === 'hud' || e.id === 'amMini' || e.id === 'dialogo' || e.id === 'escolha' || e.id === 'game') continue;
         const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.height > H * 0.6 || r.top > H * 0.55) continue;
         const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.3 || cs.pointerEvents === 'none' && r.width > 0.9 * (window.innerWidth || 960)) continue;
         L.push([r.left - A0.x - 4, r.top - A0.y - 4, r.right - A0.x + 4, r.bottom - A0.y + 4]);   // (8.1.1) na área do #raizJogo
@@ -6919,7 +6920,7 @@
   }
   // (8.0.0) o que o metropole.js (a CIDADE GRANDE do Brasileirão A: o mapa, as viagens, os lugares, a casa, os veículos, os imóveis) usa daqui
   function apiMetro() {
-    return Object.assign({}, apiSerieB(), apiCasas(), { virarDia, prepararDia, agendarHoje, tickHorario, H_POR_S, esconderHud, atributosJogador, diaSemana, levantar, gastoNaTela, ganhoNaTela, somDinheiro, mostrarDinheiro,
+    return Object.assign({}, apiSerieB(), apiCasas(), { DIAS_SEM, trovao: () => SomChuva.trovao(), apMapa: () => { const a = personagemAparencia() || {}; return { pele: a.pele, camisa: null }; },   /* (8.8.0) o mapa em ilha (mapaMetro.js) */ virarDia, prepararDia, agendarHoje, tickHorario, H_POR_S, esconderHud, atributosJogador, diaSemana, levantar, gastoNaTela, ganhoNaTela, somDinheiro, mostrarDinheiro,
       serieb: () => S.serieb || null, casasMod: () => S.casasMod || null, camera: () => camera, devLiberado: () => devLiberado, fecharDev, criarPessoa, sairDoLugar, entrarEm,
       abrirFicha, painelFarmacia, PRECO_REMEDIO, chegarDeOnibus, mariposa, perdoarEncontros, horarioClimaPartida, congelarAtor: congelar, descongelarAtor: descongelar });   // (8.1.8) congelarAtor: quem fica parado numa pose no bar (barMetro.js) vira 1 malha   // (8.0.18) horarioClimaPartida: a pelada do complexo (lazerMetro.js) com a hora e o tempo da cidade   // (8.0.3) o hospital da cidade grande (a ficha e os remédios daqui) e a chegada de ônibus na visita
   }
@@ -9856,6 +9857,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       const o = lugar_; o.lugar = v != null ? 'mapa' : S.dentro ? 'dentro' : 'rua'; o.lamp = S.dentro && v == null ? 0 : LUZ.lamp; o.nuv = C.nuv || 0; o.chuva = C.chuva || 0; o.lampadas = S.lampadas; o.ox = S.grupo.position.x; o.oz = S.grupo.position.z; o.grande = !!(S.dentro && /^mt/.test(S.dentro.nome || '')) || !!(S.dados && S.dados.metro && S.dados.metro.ativa && S.dentro); return o; },   // (8.1.15) grande: um lugar da cidade grande
     chuva: () => (S && S.clima ? S.clima.chuva : 0),                      // 0 a 1: o quanto chove AGORA na cidade onde ele está
     chovendo: () => !!(S && S.clima && (S.clima.estado === 'chuva' || S.clima.chuva > 0.35)),
+    nevando: () => !!(S && S.clima && S.clima.neve > 0.4),                // (8.8.0) o jogo em casa sai com a neve que está no mapa (serieb.js: climaDoJogo)
     cena(o) { if (S) S.climaCena = o ? { k: Math.max(0, Math.min(1, o.k || 0)), som: Math.max(0, Math.min(1, o.som == null ? (o.k || 0) : o.som)) } : null; },   // o tempo de um cenário (null = o comportamento normal do lugar)
     fixar(chuva, seg) {                                                   // dia de jogo em casa: o tempo da cidade não muda no meio do caminho até o estádio
       if (!S || !S.clima) return; const C = S.clima; C.fixoAte = S.t + (seg || 900);
@@ -9866,7 +9868,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
 
   // ---- o clima: a cada 1 min de tempo real, 2% de chance de começar a chover; a duração (2 a 10 min) é sorteada uma vez
   // (8.7.0, pedido do Herick) NEVE conforme o país que o jogador escolheu (PERSONAGEM.nacionalidade, a escolha do modo carreira; sem escolha, Brasil): o quanto
-  //   neva em cada um e o hemisfério (N = dezembro a março, S = junho a agosto). NEBLINA: principalmente de manhã cedo. As duas só existem na cidadezinha.
+  //   neva em cada um e o hemisfério (N = dezembro a março, S = junho a agosto). NEBLINA: principalmente de manhã cedo. (8.8.0) Na cidade grande as duas também existem, no mapa em ilha: neva conforme a cidade do clube e o mês de lá (S.metro.chanceNeve).
   const NEVE_PAIS = { sel_can: [1, 'N'], sel_ger: [0.75, 'N'], sel_jpn: [0.6, 'N'], sel_kor: [0.6, 'N'], sel_usa: [0.6, 'N'], sel_eng: [0.4, 'N'], sel_fra: [0.4, 'N'], sel_ita: [0.35, 'N'], sel_esp: [0.2, 'N'], sel_arg: [0.35, 'S'], sel_chi: [0.35, 'S'], sel_bol: [0.25, 'S'] }, INVERNO_MES = { N: { 11: 0.35, 12: 1, 1: 1, 2: 0.8, 3: 0.35 }, S: { 5: 0.25, 6: 0.8, 7: 1, 8: 0.7, 9: 0.25 } };
   function neveDoPais() { const k = typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nacionalidade, P = NEVE_PAIS[k]; if (!P) return 0; let m = 3; try { m = Calendario.data(S.dados).mes; } catch (e) { /* sem calendário */ } return P[0] * (INVERNO_MES[P[1]][m] || 0); }
   // o chão da rua branco quando neva: uma folha por cima da pintura (o gramado cobre, o asfalto junta pouco). Só existe depois da primeira neve
@@ -9889,18 +9891,18 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       C.acum -= 60;
       if (C.dev) { /* (6.6.8) clima escolhido no painel do desenvolvedor: sem sorteio */ }
       else if (C.fixoAte && S.t < C.fixoAte) { /* (8.0.51) dia de jogo em casa: o tempo fica como estava quando ele saiu para o estádio */ }
-      else if (!longeAgora() && C.estado !== 'neve' && C.estado !== 'chuva' && Math.random() < neveDoPais() * 0.14) { C.estado = 'neve'; C.t = 0; C.dur = (3 + Math.random() * 7) * 60; }   // (8.7.0) no inverno do país dele
-      else if (!longeAgora() && C.estado === 'limpo' && Math.random() < (S.dados.hora >= 4.5 && S.dados.hora < 8 ? 0.2 : S.dados.hora >= 20 || S.dados.hora < 4.5 ? 0.03 : 0.006)) { C.estado = 'neblina'; C.t = 0; C.dur = 70 + Math.random() * 110; }   // (8.7.0)
+      else if (C.estado !== 'neve' && C.estado !== 'chuva' && Math.random() < (longeAgora() ? (S.metro.chanceNeve ? S.metro.chanceNeve() : 0) : neveDoPais()) * 0.14) { C.estado = 'neve'; C.t = 0; C.dur = (3 + Math.random() * 7) * 60; }   // (8.7.0) no inverno do país dele · (8.8.0) na cidade grande, a chance é a da cidade do clube
+      else if (C.estado === 'limpo' && Math.random() < (S.dados.hora >= 4.5 && S.dados.hora < 8 ? 0.2 : S.dados.hora >= 20 || S.dados.hora < 4.5 ? 0.03 : 0.006)) { C.estado = 'neblina'; C.t = 0; C.dur = 70 + Math.random() * 110; }   // (8.7.0)
       else if (C.estado !== 'chuva' && C.estado !== 'neve' && Math.random() < 0.02) { C.estado = 'chuva'; C.t = 0; C.dur = (2 + Math.random() * 8) * 60; }
       else if (C.estado === 'limpo' && Math.random() < 0.15) { C.estado = 'nublado'; C.t = 0; C.dur = 60 + Math.random() * 120; }
     }
     if (C.estado !== 'limpo') { C.t += dt; if (C.t >= C.dur) { C.estado = 'limpo'; C.dev = null; C.devTemp = false; } }
-    if (longeAgora() && (C.estado === 'neve' || C.estado === 'neblina')) C.estado = 'limpo'; tickNeve(dt);   // (8.7.0) a neve e a neblina são da cidadezinha
+    { const lg = longeAgora(); if (C.longe != null && C.longe !== lg && (C.estado === 'neve' || C.estado === 'neblina')) { C.estado = 'limpo'; C.neve = C.nebl = C.branco = 0; } C.longe = lg; } tickNeve(dt);   // (8.8.0) a neve e a neblina também existem na ilha da cidade grande; quem viaja de uma cidade para a outra não leva o tempo junto
     const nuvAlvo = C.estado === 'chuva' ? 0.95 : C.estado === 'neve' ? 0.8 : C.estado === 'nublado' ? 0.55 : C.estado === 'neblina' ? 0.3 : 0, chuvaAlvo = C.estado === 'chuva' ? 1 : 0;
     C.nuv += clamp(nuvAlvo - C.nuv, -dt / 20, dt / 8); C.chuva += clamp(chuvaAlvo - C.chuva, -dt / 8, dt / 4);
     const cc = S.climaCena;   // (8.0.51) o tempo do cenário que está na tela (a viagem, a chegada em outra cidade)
     if ((C.chuva > 0.01 || (cc && cc.k > 0.01)) && typeof particulas.intens === 'function') particulas.definir('chuva');
-    else if (C.neve > 0.01 && typeof particulas.intens === 'function') particulas.definir('neve'); else if (particulas.tipo() === 'neve' && !S.naPartida) particulas.definir('seco');   // (8.7.0)
+    else if (C.neve > 0.01 && !C.longe && typeof particulas.intens === 'function') particulas.definir('neve'); else if (particulas.tipo() === 'neve' && !S.naPartida) particulas.definir('seco');   // (8.7.0)
     if (!C.molhado && C.chuva > 0.08) { C.molhado = true; chuvaComecou(); }
     if (C.molhado && C.chuva <= 0.02 && C.estado !== 'chuva') { C.molhado = false; chuvaTerminou(); particulas.definir('seco'); }
     SomChuva.nivel(cc ? cc.som * 0.8 : S.dentro ? C.chuva * (S.dentro.ceuVivo ? 0.7 : 0.35) : C.chuva);   // (8.0.13) no mapa da cidade grande a chuva está na tela
@@ -11304,6 +11306,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (S.soltas) try { S.soltas.tick(dt); } catch (e) { if (!S.erroSoltas) { S.erroSoltas = true; console.warn('[Cidade] frases soltas:', e); } }   // (8.1.10) os figurantes: depois da câmera (antes dela, a posição ainda é a do quadro do jogo)
     particulas.atualizar(0);                                            // a chuva acompanha a câmera da cidade (o quadro do jogo já usou a câmera antiga)
     if (S.mapaIlha) try { S.mapaIlha.quadro(dt); } catch (e) { if (!S.erroMapaI) { S.erroMapaI = true; console.warn('[Cidade] mapa em ilha:', e); } try { S.mapaIlha.fechar(true); } catch (e2) { /* nada */ } }   // (8.7.0) desenha a ilha no lugar da rua
+    if (S.metro && S.metro.desenhar) S.metro.desenhar(dt);              // (8.8.0) a ilha da cidade grande, quando o mapa dela está na tela
   }
   function limpar() {
     if (!S) return;

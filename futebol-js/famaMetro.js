@@ -155,14 +155,14 @@
     }
     // ---- o marcador na barra do mapa
     function hud(el) {
-      const F = fama(); if (!F || !el || el.querySelector('.fm')) return; css();
+      const F = fama(); if (!F || !el) return; if (el.id === 'mtIlha') { if (M.ilhaM) M.ilhaM.pintar(true); return; } if (el.querySelector('.fm')) return; css();
       const b = document.createElement('div'); b.className = 'cx fm e'; b.innerHTML = '<i class="ic"></i><div><b class="fv"></b><span class="td"></span><span class="sg"></span></div>'; try { b.firstChild.style.backgroundImage = 'url(' + C.iconeHud('pop') + ')'; } catch (e) { /* sem o ícone: a caixa abre com o texto */ }   // (8.0.47) na barra compacta só a estrela aparece
       const rel = el.querySelector('.rel'); if (rel && rel.parentNode) rel.parentNode.insertBefore(b, rel); else return;
       b.onclick = () => { if (M.ocupado) return; if (M.abrirItem && M.abrirItem(b)) return; cartao(); };   // (8.0.47) compacta: o 1º toque abre a caixa, o 2º abre o cartão
       pintar();
     }
     function pintar() {
-      const el = M.hud, F = fama(); if (!el || !F) return; const b = el.querySelector('.fm'); if (!b) return;
+      const el = M.hud, F = fama(); if (!el || !F) return; const b = el.querySelector('.fm'); if (!b) return; if (!b.querySelector('.fv')) { if (M.ilhaM) M.ilhaM.pintar(); return; }   /* (8.8.0) na HUD da ilha a caixa é do hudMetro.js */
       let I = null; try { I = F.info(); } catch (e) { I = null; } if (!I) { b.hidden = true; return; } b.hidden = false;
       b.className = 'cx fm ' + (I.tend > 0 ? 's' : I.tend < 0 ? 'c' : 'e') + (b.classList.contains('abre') ? ' abre' : '');
       b.querySelector('.fv').textContent = T(TX.pop) + ' ' + Math.round(I.v);

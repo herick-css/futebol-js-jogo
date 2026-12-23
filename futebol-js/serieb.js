@@ -3237,7 +3237,7 @@
       try { if (MUg && r() < MUg.chanceNeve(mand, Calendario.data(dados(), dia).mes)) c = 'neve'; } catch (e) { /* sem calendário */ }
       if (c !== 'neve') {
         let aqui = false; try { aqui = (dia | 0) === (dados().dia | 0) && cidadeDoClube(mand) === cidadeDoClube(pro().clube) && !!window.TempoCidade; } catch (e) { aqui = false; }
-        if (aqui) { c = window.TempoCidade.chovendo() ? 'chuva' : 'seco'; try { window.TempoCidade.fixar(c === 'chuva', 1500); } catch (e) { /* nada */ } }
+        if (aqui) { c = window.TempoCidade.chovendo() ? 'chuva' : window.TempoCidade.nevando && window.TempoCidade.nevando() ? 'neve' : 'seco'; try { window.TempoCidade.fixar(c === 'chuva', 1500); } catch (e) { /* nada */ } }
         else c = r() < 0.15 ? 'chuva' : 'seco';
       }
       G[ch] = c; return c;
@@ -5178,7 +5178,7 @@
     function infoMetro() {
       const P = pro(), T0 = temp(), ok = contratado(), t = ok ? clube() : null, pv = ok ? proximaVaga() : null;
       let jogo = null;
-      if (pv) { const jn = jogoNosso(T0, pv.v), adv = jn.c === P.clube ? jn.f : jn.c; jogo = { dia: pv.v.dia, h: pv.v.h, adv: nomeT(adv), advUni: TIME_DE[adv] && TIME_DE[adv].uni ? TIME_DE[adv].uni.slice(0, 2) : null, casa: jn.c === P.clube, comp: nomeComp(T0, pv.v), fora: foraDoJogo() };   // (8.0.57) advUni: as cores do adversário (os torcedores rivais do eventosRua.js)
+      if (pv) { const jn = jogoNosso(T0, pv.v), adv = jn.c === P.clube ? jn.f : jn.c; jogo = { dia: pv.v.dia, h: pv.v.h, adv: nomeT(adv), advK: adv, /* (8.8.0) o escudo dele na HUD da ilha */ advUni: TIME_DE[adv] && TIME_DE[adv].uni ? TIME_DE[adv].uni.slice(0, 2) : null, casa: jn.c === P.clube, comp: nomeComp(T0, pv.v), fora: foraDoJogo() };   // (8.0.57) advUni: as cores do adversário (os torcedores rivais do eventosRua.js)
         if (!jogo.casa) { const ca = cidadeDoClube(P.clube), cb = cidadeDoClube(jn.c); jogo.cidade = cb; jogo.viaja = true; jogo.voo = vooEntre(P.clube, jn.c); jogo.mesmaCidade = !!cb && cb === ca; } }   // (8.0.46) todo jogo fora sai do CT com a delegação (metropole.js); voo = outro estado ou país (senão é só o ônibus)
       const Hm = ok ? (P.hist || []).filter((h) => (!h.cl || h.cl === P.clube) && !h.faltou) : [], um = Hm[Hm.length - 1];
       return { contratado: ok, etapa: P.etapa, div: ok ? T0.divNosso : null, k: P.clube || null, time: t, lugar: P.clube ? lugarDe(P.clube) : null, jogo, conf: P.conf == null ? CONF0 : P.conf, idade: P.idade || 18, n: T0 ? T0.n : 0,

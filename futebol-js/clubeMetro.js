@@ -9,6 +9,7 @@
      jogos. A HUD tem que ser minimalista: a menor quantidade de texto possível, ícones quando possível. Macro opções: ver a agenda,
      ver o desempenho do time (a classificação e, dentro dela, os líderes) e negociar com o time (pedir para sair, pedir para ser
      emprestado)." O pedido de saída saiu do cartão do CT e mora aqui.
+   - (8.8.1, pedido do Herick) O PATROCÍNIO aparece na tela inicial, embaixo dos quatro botões (C.patro e C.cartaoPatro, do metropole.js); saiu da barra do mapa.
    - (8.1.4, pedido do Herick) TIME: gerenciar a posição na formação (posicaoTime.js; o técnico responde no dia seguinte).
    - AS TELAS: INÍCIO (quatro botões grandes com ícone: AGENDA, DESEMPENHO, TIME, NEGOCIAR) · AGENDA (até 6 jogos: data, hora, casa ou
      fora em ícone, o escudo e a sigla do adversário, a competição) · DESEMPENHO (uma aba por competição que o clube disputa; à
@@ -42,6 +43,7 @@
     m_les: X('Lesão em tratamento: a conversa fica para depois.', 'Injury under treatment: the talk waits.', 'Lesión en tratamiento: la charla queda para después.', 'Infortunio in cura: se ne parla dopo.', 'Blessure en soins : la discussion attendra.'),
     m_sem: X('Sem contrato com um clube.', 'No club contract.', 'Sin contrato con un club.', 'Nessun contratto con un club.', 'Aucun contrat avec un club.'),
     virg: X(',', '.', ',', ',', ','),
+    pat: X('Patrocínio', 'Sponsor', 'Patrocinio', 'Sponsor', 'Sponsor'), patPaga: X('+{0} por gol · +{1} por assistência', '+{0} per goal · +{1} per assist', '+{0} por gol · +{1} por asistencia', '+{0} per gol · +{1} per assist', '+{0} par but · +{1} par passe décisive'), patAte: X('Contrato até {0}', 'Contract until {0}', 'Contrato hasta {0}', 'Contratto fino al {0}', 'Contrat jusqu’au {0}'),
     eu: X('{0} jogos · {1} gols · {2} assistências · nota {3}', '{0} games · {1} goals · {2} assists · rating {3}', '{0} partidos · {1} goles · {2} asistencias · nota {3}', '{0} partite · {1} gol · {2} assist · voto {3}', '{0} matchs · {1} buts · {2} passes · note {3}'),
   };
   // os ícones (11 × 11, só branco, como os dos pontos do mapa)
@@ -72,6 +74,7 @@
         + '#mtClube button{font:700 11px/1.2 var(--font-display,monospace);letter-spacing:.04em;color:#f2f2ea;background:#1c2c40;border:2px solid #3c5a7c;min-height:44px;padding:4px 12px;cursor:pointer}#mtClube button:disabled{opacity:.45;cursor:default}#mtClube button.pri{background:#f2c230;border-color:#fff2b0;color:#14202e}'
         + '#mtClube .cp{flex:1 1 0;min-height:0;display:flex;padding:8px;gap:8px;box-sizing:border-box}'
         + '#mtClube .macro{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0}#mtClube .macro i,#mtClube i.ic{display:block;background:center/contain no-repeat;image-rendering:pixelated}#mtClube .macro i{width:55px;height:55px}'
+        + '#mtClube .patc{flex:none;display:flex;align-items:center;gap:12px;margin:0 8px 8px;padding:6px 12px;text-align:left}#mtClube .patc[hidden]{display:none}#mtClube .patc canvas{flex:none;width:44px;height:44px;image-rendering:pixelated}#mtClube .patc div{flex:1 1 0;min-width:0}#mtClube .patc small{display:block;font:500 11px/1.25 var(--font-ui,system-ui,sans-serif);letter-spacing:0;color:#aab6c4}#mtClube .patc span{display:block;font:600 12px/1.3 var(--font-ui,system-ui,sans-serif);letter-spacing:0;overflow-wrap:anywhere}#mtClube .patc b{display:block;font-size:13px;overflow-wrap:anywhere}#mtClube .patc em{flex:0 1 auto;font:600 12px/1.3 var(--font-ui,system-ui,sans-serif);letter-spacing:0;color:#f2c230;text-align:right}'   // (8.8.1) o patrocínio na tela inicial
         + '#mtClube .lista{flex:1 1 0;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px}#mtClube .jg{display:flex;align-items:center;gap:8px;background:#16263a;border:1px solid #24384e;padding:4px 8px;min-height:38px;box-sizing:border-box}#mtClube .jg.hj{border-color:#f2c230}'
         + '#mtClube .jg .dt{flex:none;width:92px;font-weight:700}#mtClube .jg .dt em{display:block;font-style:normal;font-weight:500;color:#aab6c4}#mtClube .jg i.ic{width:22px;height:22px;flex:none}#mtClube .jg img{width:22px;height:22px;image-rendering:pixelated;flex:none}#mtClube .jg .ad{flex:1 1 0;min-width:0;font-weight:700;overflow-wrap:anywhere}#mtClube .jg .cm{flex:0 1 40%;min-width:0;text-align:right;color:#aab6c4;font-size:11px;overflow-wrap:anywhere}'
         + '#mtClube .abas{display:flex;gap:4px;padding:6px 8px 0;flex:none;overflow-x:auto;scrollbar-width:none}#mtClube .abas::-webkit-scrollbar{display:none}#mtClube .abas button{flex:none;min-height:36px;padding:3px 10px;white-space:nowrap}#mtClube .abas button.on{background:#f2c230;border-color:#fff2b0;color:#14202e}'
@@ -94,12 +97,14 @@
       return new Promise((fim) => {
         const raiz = el('div'); raiz.id = 'mtClube'; const cx = el('div', 'cx'), tp = el('div', 'tp'), abas = el('div', 'abas'), cp = el('div', 'cp'); raiz.appendChild(cx);
         const tit = el('b', null, D.nome), btV = bt(T(TX.voltar), () => inicio()), btF = bt(T(TX.fechar), () => fechar(null));
-        { const e = img(D.k, 'es'); if (e) tp.appendChild(e); } tp.append(tit, btV, btF); cx.append(tp, abas, cp);
+        { const e = img(D.k, 'es'); if (e) tp.appendChild(e); } tp.append(tit, btV, btF); cx.append(tp, abas, cp); const pb = el('button', 'patc'); pb.type = 'button'; pb.hidden = true; cx.appendChild(pb);
         const fechar = (r) => { raiz.remove(); fim(r); };
-        const limpa = (titulo, comVoltar) => { cp.innerHTML = ''; abas.innerHTML = ''; abas.style.display = 'none'; tit.textContent = titulo; btV.style.display = comVoltar ? '' : 'none'; };
+        const limpa = (titulo, comVoltar) => { pb.hidden = true; cp.innerHTML = ''; abas.innerHTML = ''; abas.style.display = 'none'; tit.textContent = titulo; btV.style.display = comVoltar ? '' : 'none'; };
         function inicio() {
           limpa(D.nome, false);
           for (const [k, fn] of [['agenda', agenda], ['desemp', desempenho], ['time', time], ['negociar', negociar]]) { const b = bt('', fn, 'macro'); b.append(ic(k), el('span', null, T(TX[k]))); cp.appendChild(b); }
+          // (8.8.1, pedido do Herick) o PATROCÍNIO mora aqui (antes era uma caixa solta na barra do mapa): o logo, quanto paga e até quando; tocar abre o cartão do contrato (metropole.js: cartaoPatro)
+          const p = C.patro ? C.patro() : null; if (p) { pb.textContent = ''; const d = el('div'); d.append(el('small', null, T(TX.pat)), el('b', null, p.nome), el('span', null, t(TX.patPaga, p.gol, p.ass))); if (p.arte) pb.appendChild(p.arte); pb.append(d, el('em', null, t(TX.patAte, p.ate))); pb.onclick = () => { try { api.som(); } catch (e) { /* sem som */ } fechar('pat'); }; pb.hidden = false; }
         }
         function agenda() {
           limpa(T(TX.agenda), true); const L = el('div', 'lista'); cp.appendChild(L);
@@ -166,7 +171,7 @@
       if (M.ocupado) return; M.ocupado = true; let r = null;
       try { r = await painel(); } catch (e) { console.warn('[Clube] painel:', e); r = null; const p = document.getElementById('mtClube'); if (p) p.remove(); }
       if (r === 'sair' || r === 'emp') { try { await C.cenaSaida(() => (r === 'sair' ? SB().saida.pedir() : SB().saida.pedirEmp())); } catch (e) { console.warn('[Clube] negociar:', e); } return; }   // (a cenaSaida devolve o mapa e solta M.ocupado)
-      M.ocupado = false;
+      M.ocupado = false; if (r === 'pat' && C.cartaoPatro) await C.cartaoPatro();
     }
     return { abrir, _painel: painel, _icone: icone };
   }

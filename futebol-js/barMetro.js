@@ -239,8 +239,9 @@
     const par = () => { try { return C.parJunto(); } catch (e) { return null; } };
 
     // ================================================================== NO MAPA: o cassino ou o bar
-    async function escolher() {
-      if (!maior()) { await avisoCard(t(TX.menor), T(TX.qual)); return false; }
+    const opcoes = () => [{ v: 'cassino', nome: T(TX.opC) }, { v: 'bar', nome: T(TX.nome) }];   // (8.8.0) para o cartão da ilha (mapaMetro.js)
+    async function escolher(dir) {   // (8.8.0) dir: a casa já escolhida no cartão do mapa
+      if (!maior()) { await avisoCard(t(TX.menor), T(TX.qual)); return false; } if (dir === 'cassino' || dir === 'bar') { M.noiteOnde = dir; return true; }
       const r = await card({ tit: T(TX.qual), ops: [{ t: T(TX.opC), sub: T(TX.opCs) }, { t: T(TX.nome), sub: T(TX.opBs) }, { t: T(TX.cancelar) }] }); if (r !== 0 && r !== 1) return false; M.noiteOnde = r === 0 ? 'cassino' : 'bar'; return true;
     }
 
@@ -580,7 +581,7 @@
       gravar(); return true;
     }
     const tem = (nome) => nome === 'mtBar' || nome === 'mtNoite';
-    return { tem, construir: (nome, A) => (nome === 'mtBar' ? construir(A) : construirNoite(A)), entrou, saiu, tick, parado: () => !!L.conv, escolher, evento, falarVisita, fimVisita, nome: () => T(TX.nome), _fns: { doDia, GN, conversar, sairCom, noLugar, comecarVisita, falarVisita, fimVisita, viagem, bateu, dancar, evento, reg, nomeDe, B0, ator, POSE, tocar }, _L: L, _D: { GENTE, ESTILO, PAPO, CENA, TX } };
+    return { tem, construir: (nome, A) => (nome === 'mtBar' ? construir(A) : construirNoite(A)), entrou, saiu, tick, parado: () => !!L.conv, escolher, opcoes, evento, falarVisita, fimVisita, nome: () => T(TX.nome), _fns: { doDia, GN, conversar, sairCom, noLugar, comecarVisita, falarVisita, fimVisita, viagem, bateu, dancar, evento, reg, nomeDe, B0, ator, POSE, tocar }, _L: L, _D: { GENTE, ESTILO, PAPO, CENA, TX } };
   }
   window.FutebolJS.registrarFase({ id: 'barMetro', nome: 'O bar da cidade grande', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar, _tx: TX });
 })();

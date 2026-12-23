@@ -689,7 +689,7 @@
     // ---------------------------------------------------------------- o mapa (metropole.js: montarMapa)
     function mapa() {
       const P = atual(), Q = P && MAPA[P.est]; if (!Q) return null;
-      return Object.assign({ monumento: MONUMENTO[P.est] || null, ponto: (k) => { const a = ANC_PONTO[k]; return a && P.E ? criarTinta(P.E, ((ANC[a[0]] || {}).n | 0) + (P.sem % 4), a[1]) : null; } }, Q);
+      return Object.assign({ est: P.est, monumento: MONUMENTO[P.est] || null, ponto: (k) => { const a = ANC_PONTO[k]; return a && P.E ? criarTinta(P.E, ((ANC[a[0]] || {}).n | 0) + (P.sem % 4), a[1]) : null; } }, Q);
     }
     // ---------------------------------------------------------------- a língua de quem atende e dos clientes
     const ATENDE = /^(mtAt|mtRecep|mtMed|mtEnf|mtFarm|mtCant|lzRecep|bolAt|bolLan|csBar|csGui|csCaixa|csCrup|csCart|rtEnt|rtSushi|acFer)$/;

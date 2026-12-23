@@ -1,5 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · metropole.js · (8.0.0) A CIDADE GRANDE (arquivo SEPARADO, como casas.js / serieb.js)
+   (8.8.0, pedido do Herick) O MAPA É UMA ILHA (M.ilhaM, mapaMetro.js): construir('mtMapa') pede a obra a ela, montarHud e pintarHud usam a HUD do hudMetro.js e o
+     cidade.js chama desenhar(dt) no fim do quadro. A maquete (montarMapa), a barra (#mtHud) e a câmera dela continuam aqui como RESERVA, para quando um arquivo da ilha não
+     baixa. tocarPonto(k, op): com op, o que foi escolhido no cartão da ilha não é perguntado de novo. As viagens, os horários, o dia de jogo e a lesão não mudaram.
    (8.1.12, pedido do Herick) AS VIAGENS: a rua tem quatro pedaços empurrados para o lado que a câmera vê e some na névoa (nevoaCena; o
      desmontarSet devolve a de antes); de moto, a cabeça do boneco é trocada pela de um gêmeo careca e sem barba (cabecaLisa) e o capacete é filho dela.
    (8.1.2, pedido do Herick) OS LUGARES E O MAPA MUDAM COM O PAÍS DO CLUBE (paisMetro.js: M.pais; comidasMetro.js: M.comidas): o construir embrulha cada lugar
@@ -532,7 +535,7 @@
 
     // ---- a barra do mapa: o registro do lugar (bandeira, estado e país, o clube), a data e a hora, o dinheiro, a agenda e o botão do dia
     function montarHud() {
-      css(); desmontarHud();
+      css(); desmontarHud(); if (M.mapa && M.mapa.ilha) { M.hud = M.ilhaM.montarHud(); M.rotulos = []; pintarHud(true); return; }   // (8.8.0) a HUD da ilha (hudMetro.js, com os dados do mapaMetro.js)
       const el = document.createElement('div'); el.id = 'mtHud';
       el.innerHTML = '<div class="pega"></div><div class="topo"><div class="cx local"><canvas class="esc" width="32" height="32"></canvas><div><b class="lg"></b><span class="cl"></span></div></div><div class="vao"></div><div class="cx pat" hidden><canvas width="32" height="32"></canvas><div><b class="ptn"></b><span class="ptt"></span></div></div><div class="cx rel"><i class="ic"></i><div><b class="hr"></b><span class="dt"></span></div></div><div class="cx din"><i class="ic"></i><div><b class="fk"></b><b class="fkc"></b><span class="id"></span></div></div></div>'
         + '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><div class="agenda"><b class="agc"></b><div class="jg"></div><div class="hoje"><i></i><span class="ck c1"></span><span class="ck c2"></span><span class="ck c3"></span></div></div><div class="avs"><button type="button" class="pj" hidden></button><button type="button" class="av"></button></div></div>';
@@ -566,8 +569,8 @@
     //   e "Ir ao jogo"). Tocar numa caixa compacta abre só ela (por uns segundos); nos botões o 1º toque abre e o 2º faz. Aberta ou não,
     //   nenhuma caixa passa do espaço dela: o texto que não couber desliza para o lado.
     const SEG_DIA = 6000, SEG_ITEM = 5000;
-    function compactar(sim) { const el = M.hud; if (!el) return; el.classList.toggle('cmp', !!sim); if (sim) for (const it of el.querySelectorAll('.abre')) it.classList.remove('abre'); textosBotoes(); M.rotChave = ''; posicionarRotulos(); }
-    function textosBotoes() { const el = M.hud; if (!el) return; const c = el.classList.contains('cmp'), av = el.querySelector('.av'), pj = el.querySelector('.pj');
+    function compactar(sim) { const el = M.hud; if (!el || el.id === 'mtIlha') return; el.classList.toggle('cmp', !!sim); if (sim) for (const it of el.querySelectorAll('.abre')) it.classList.remove('abre'); textosBotoes(); M.rotChave = ''; posicionarRotulos(); }
+    function textosBotoes() { const el = M.hud; if (!el || el.id === 'mtIlha') return; const c = el.classList.contains('cmp'), av = el.querySelector('.av'), pj = el.querySelector('.pj');
       { const H = AF() ? AF().hud() : null; if (H) { av.textContent = c && !av.classList.contains('abre') ? H.semanaC : H.semana; pj.textContent = c && !pj.classList.contains('abre') ? H.mesC : H.mes; av.setAttribute('aria-label', H.semana); pj.setAttribute('aria-label', H.mes); return; } }
       av.textContent = T(c && !av.classList.contains('abre') ? TX.curAv : TX.avancar); pj.textContent = T(c && !pj.classList.contains('abre') ? TX.curPj : TX.irJogo); av.setAttribute('aria-label', T(TX.avancar)); pj.setAttribute('aria-label', T(TX.irJogo)); }
     // abre uma caixa da barra compacta. true = abriu agora (o toque fica só nisso); false = já estava aberta (ou a barra não está compacta)
@@ -631,9 +634,9 @@
       Object.assign(CAM_MAPA, { tx, tz, px: tx + 24 * k, py: (Bc.fy || 25) * k, pz: tz + 24 * k }); M.rotChave = ''; posicionarRotulos();
       if (M.hud) { M.hud.querySelector('.zi').disabled = M.zoom >= 3.19; M.hud.querySelector('.zo').disabled = M.zoom <= 1.01; }
     }
-    function desmontarHud() { if (M.hud) { M.hud.remove(); M.hud = null; } M.rotulos = []; M.btVila = null; }
+    function desmontarHud() { if (M.ilhaM) M.ilhaM.tirarHud(); if (M.hud) { M.hud.remove(); M.hud = null; } M.rotulos = []; M.btVila = null; }
     function pintarHud(tudo) {
-      const el = M.hud; if (!el) return; const d = dd(), I = info(), m = mt(); if (!I || !I.time) return;
+      const el = M.hud; if (!el) return; const d = dd(), I = info(), m = mt(); if (!I || !I.time) return; if (M.mapa && M.mapa.ilha) { M.infoCache = I; M.ilhaM.pintar(tudo); pendencias(); return; }   // (8.8.0)
       const q = (s) => el.querySelector(s);
       // (8.0.47, pedido do Herick) na caixa do lugar vai o ESCUDO do clube; a bandeira do país fica pequenininha ao lado do nome do país.
       //   A bandeira grande só aparece nos dias de seleção (convocado, dentro da janela): aí é a do Brasil, a seleção dele.
@@ -677,11 +680,15 @@
       if (M.btVila && !M.btVila.hidden) { const ev = estadoVila(I), ab = M.aberto === 'vila', b = M.btVila; b.className = 'pt vl' + (ev.ok ? '' : ' off') + (ab ? ' ab' : ''); b.children[1].textContent = T(TX.vilaIr); b.children[2].textContent = ev.ok ? T(TX.onibus) + ' · ' + dur(MIN_SEM) : ev.curto || T(TX.vilaNao); b.children[3].textContent = T(ev.ok ? TX.ir : TX.vilaPq); b.setAttribute('aria-expanded', ab ? 'true' : 'false'); b.setAttribute('aria-label', T(TX.vilaIr) + '. ' + (ev.ok ? T(TX.onibus) + ' ' + dur(MIN_SEM) : T(TX.vilaNao) + ': ' + ev.curto) + (ab ? '. ' + T(ev.ok ? TX.hIr : TX.vilaPq) : '')); }
       if (M.aberto && M.aberto !== 'vila' && !M.rotulos.some((r) => r.p.k === M.aberto && !r.b.hidden)) M.aberto = null;
       barraDoDia(); textosBotoes();
+      pendencias();
+      posicionarRotulos();
+    }
+    // (8.8.0) o que espera por ele no mapa (as férias, a fama, a seleção, a volta da lesão): vale para as duas HUDs
+    function pendencias() {
       if (M.fer && !M.ocupado && !M.ferVez && !AF() && !(M.fam && M.fam.casamentoAgora && M.fam.casamentoAgora()) && M.fer.pendente()) { M.ferVez = true; setTimeout(() => { ferAcao(() => M.fer.oferecer()).finally(() => { M.ferVez = false; }); }, 0); }   // (8.0.29) as férias começaram: o cartão da escolha
       if (M.fama && !M.ocupado && !M.famaVez && !M.ferVez && !M.selVez && !AF() && M.fama.pendente()) { M.famaVez = true; setTimeout(() => { famaAcao(() => M.fama.agir()).finally(() => { M.famaVez = false; }); }, 0); }   // (8.0.46) uma campanha pede a ajuda dele
       if (M.sel && !M.ocupado && !M.selVez && !M.ferVez && M.sel.pendente()) { M.selVez = true; setTimeout(() => { selAcao(() => M.sel.agir()).finally(() => { M.selVez = false; }); }, 0); }   // (8.0.33) a seleção: o aviso, a convocação, os jogos e o fim do torneio
       if (M.les && M.les.pendente && M.les.pendente() && !M.ocupado && !M.lesVolta) { M.lesVolta = true; setTimeout(() => { lesAcao(() => M.les.fecharVolta()).finally(() => { M.lesVolta = false; }); }, 0); }   // (8.0.28) a volta que chegou sem os botões
-      posicionarRotulos();
     }
     // o que cada ponto mostra agora: vis (aparece), off (fechado), aqui (ele está lá), sub (a linha pequena)
     // (8.0.44) pedido do Herick: CADA LUGAR TEM O SEU HORÁRIO (antes tudo abria das 6h às 22h30). [abre, fecha], em horas; quem não está
@@ -712,7 +719,7 @@
     }
     function areaSegura() { let s = M.sonda; if (!s || !s.isConnected) { s = M.sonda = document.createElement('div'); s.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)'; raiz().appendChild(s); } const c = getComputedStyle(s); return { e: parseFloat(c.paddingLeft) || 0, d: parseFloat(c.paddingRight) || 0 }; }
     function posicionarRotulos() {
-      if (!M.hud || !M.mapa) return; const cv = document.getElementById('game'); if (!cv) return; const r = cv.getBoundingClientRect(), c0 = { fov: 55, aspect: r.width / (r.height || 1), near: 0.3, far: 320 }, C = CAM_MAPA;
+      if (!M.hud || !M.mapa || M.mapa.ilha) return; const cv = document.getElementById('game'); if (!cv) return; const r = cv.getBoundingClientRect(), c0 = { fov: 55, aspect: r.width / (r.height || 1), near: 0.3, far: 320 }, C = CAM_MAPA;
       const topo = M.hud.querySelector('.topo'), base = M.hud.querySelector('.base'), yTopo = (topo ? topo.getBoundingClientRect().bottom : r.top + 50) + 4, yBase = (base ? base.getBoundingClientRect().top : r.bottom - 52) - 4, sf = areaSegura();
       const oh = M.hud.getBoundingClientRect();   // (8.0.37) onde o painel do mapa começa na página (ver abaixo)
       const chave = [r.width, r.height, r.left | 0, r.top | 0, oh.left | 0, oh.top | 0, C.px, C.py, C.pz, C.tx, yTopo | 0, yBase | 0, M.aberto].concat(M.rotulos.map((q) => (q.b.hidden ? 0 : 1))).join(','); if (chave === M.rotChave) return; M.rotChave = chave;
@@ -1274,6 +1281,7 @@
     }
     const CAM_MAPA = { px: 24, py: 25, pz: 25.2, tx: 0, ty: 0, tz: 1.2 };   // (isométrica: a 45 graus, a maquete vira um losango largo, que enche a tela deitada)
     function ajustarCamMapa() {
+      if (M.mapa && M.mapa.ilha) return false;   // (8.8.0) a ilha tem a câmera dela
       const cv = document.getElementById('game'), rc0 = cv ? cv.getBoundingClientRect() : null; if (!rc0 || !rc0.height || !M.mapa) return false; const tp = M.hud && M.hud.querySelector('.topo'), bs = M.hud && M.hud.querySelector('.base'), yT = tp ? tp.getBoundingClientRect().bottom - rc0.top : 50, yB = bs ? rc0.bottom - bs.getBoundingClientRect().top : 56, lt = 1 - 2 * (yT + 30) / rc0.height, lb = -(1 - 2 * (yB + 8) / rc0.height), sfA = areaSegura(), lx = 0.96 - 2 * Math.max(sfA.e, sfA.d) / rc0.width;
       const c0 = { fov: 55, aspect: rc0.width / rc0.height, near: 0.3, far: 320 }, chave = c0.aspect + '|' + Math.round(yT) + '|' + Math.round(yB); if (M.camChave === chave) return false; M.camChave = chave;   // (o campo de visão da cidade é sempre 55)
       // afasta a câmera até a maquete inteira caber entre a barra de cima e a de baixo (em qualquer tela e campo de visão)
@@ -1298,6 +1306,7 @@
       try {
         if (J.sentado && api.levantar) { try { api.levantar(); } catch (e) { /* nada */ } }
         s.modo = 'cena'; api.UI().ctl.hidden = true;
+        if (M.pIlha) { try { await Promise.race([M.pIlha, api.esperar(5000)]); } catch (e) { /* sem a ilha: a maquete */ } }   // (8.8.0) no começo do save os arquivos da ilha ainda estão chegando
         await api.entrarEm({ nome: 'mtMapa', x: J.x - 0.4, z: J.z, sai: 0 });
       } finally { M.ocupado = false; }
     }
@@ -1326,7 +1335,8 @@
     // (8.0.58) O AFASTAMENTO: a lesão (lesaoMetro.js) ou a licença-maternidade da jogadora (familia.js): os mesmos botões do mapa (pular a semana e o mês)
     const AF = () => (M.les && M.les.ativa() ? M.les : M.fam && M.fam.licAtiva && M.fam.licAtiva() ? M.fam.lic : null);
     async function lesAcao(fn) { if (M.ocupado || !AF()) return; M.ocupado = true; try { await fn(); } catch (e) { console.warn('[Metrópole] lesão:', e); } finally { M.ocupado = false; M.infoCache = null; M.rotChave = ''; if (M.mapa) pintarHud(true); } }
-    async function tocarPonto(k) {
+    // (8.8.0) op: o que já foi escolhido no cartão da ilha ({ v: a loja, ct: 'viagem' ou 'ct', levar: quem mora junto vai }); com ele, nada pergunta de novo
+    async function tocarPonto(k, op) {
       if (k === 'fisio') { if (M.les && M.les.ativa()) await lesAcao(() => M.les.fisio()); return; }   // (8.0.28) a clínica de fisioterapia do clube
       const d = dd(), m = mt(), I = info(), e = estadoPonto(k, I), aqui = (m.onde || 'casa') === k && k !== 'estadio' && k !== 'vila';
       if (!e.vis) return;
@@ -1334,17 +1344,17 @@
       try {
         if (e.off) { await avisoCard(horarioTxt(k), T(PT[k])); return; }   // (8.0.44) fechado: o cartão diz o horário do lugar
         const v = meuVeic(), min = aqui ? 0 : minViagem(), como = v ? v.nome : T(TX.metro) + ' / ' + T(TX.onibus) + ' / Udder';
-        if (k === 'loja' && M.roupas && M.lojas) {                         // (8.0.9) as três lojas de roupa: qual delas
+        if (k === 'loja' && op && op.v) M.lojaVar = op.v; else if (k === 'loja' && M.roupas && M.lojas) {                         // (8.0.9) as três lojas de roupa: qual delas
           const VAR = ['alf', 'str', 'ger'], rq = await card({ tit: T(TX.lojaQual), ops: [{ t: T(TX.lojaAlf), sub: T(TX.lojaAlfS) }, { t: T(TX.lojaStr), sub: T(TX.lojaStrS) }, { t: T(TX.lojaGer), sub: T(TX.lojaGerS) }, { t: T(TX.cancelar) }] });
           if (rq < 0 || rq > 2) return; M.lojaVar = VAR[rq];
         }
-        if (k === 'salao' && M.salao && M.lojas) {                        // (8.0.10) os dois salões: qual deles
+        if (k === 'salao' && op && op.v) M.salaoVar = op.v; else if (k === 'salao' && M.salao && M.lojas) {                        // (8.0.10) os dois salões: qual deles
           const rq = await card({ tit: T(TX.salaoQual), ops: [{ t: T(TX.salaoBar), sub: T(TX.salaoBarS) }, { t: T(TX.salaoSal), sub: T(TX.salaoSalS) }, { t: T(TX.cancelar) }] });
           if (rq !== 0 && rq !== 1) return; M.salaoVar = rq === 0 ? 'bar' : 'sal';
         }
-        if (k === 'cassino' && M.bar) { if (!(await M.bar.escolher())) return; }   // (8.1.8, pedido do Herick) "quando a gente clica, aparece a opção: ir para o cassino ou ir para o bar" (a porta confere a idade)
+        if (k === 'cassino' && M.bar) { if (!(await M.bar.escolher(op && op.v))) return; }   // (8.1.8, pedido do Herick) "quando a gente clica, aparece a opção: ir para o cassino ou ir para o bar" (a porta confere a idade)
         const noBar = k === 'cassino' && M.bar && M.noiteOnde === 'bar';
-        if (k === 'rest' && M.rests && M.lojas) { if (!(await M.rests.escolher())) return; }   // (8.0.16) os três restaurantes: qual deles
+        if (k === 'rest' && M.rests && M.lojas) { if (!(await M.rests.escolher(op && op.v))) return; }   // (8.0.16) os três restaurantes: qual deles
         if ((k === 'lazer' || k === 'quadra' || k === 'campo') && M.lazer && M.lazer.escolher) {   // (8.0.19, pedido do Herick) as atividades pela HUD: escolhe a atividade (e o jeito de jogar) aqui no mapa, viaja e volta ao mapa · (8.0.27) cada ponto com as dele
           const plano = await M.lazer.escolher(aqui ? '' : t(TX.viagem, dur(min), como), k); if (!plano || !M.mapa) return;
           M.junto = null; if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k; } else await api.preto(true, 300);
@@ -1353,7 +1363,7 @@
           return;
         }
         if (k === 'cine') {                                               // (8.0.27, pedido do Herick) o cinema: a mesma sala da cidadezinha (cinema.js), com o Herick pagando mais
-          const r = await card({ tit: t(TX.irQ, T(PT.cine)), txt: (aqui ? '' : t(TX.viagem, dur(min), como) + '\n\n') + T(TX.cineTxt), ops: [{ t: T(aqui ? TX.entrarAqui : TX.ir), pri: true }, { t: T(TX.cancelar) }] }); if (r !== 0) return;
+          const r = op ? 0 : await card({ tit: t(TX.irQ, T(PT.cine)), txt: (aqui ? '' : t(TX.viagem, dur(min), como) + '\n\n') + T(TX.cineTxt), ops: [{ t: T(aqui ? TX.entrarAqui : TX.ir), pri: true }, { t: T(TX.cancelar) }] }); if (r !== 0) return;
           M.junto = null; if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k; } else await api.preto(true, 300);
           gravar(); await fechar(); S().cinemaMetro = true; try { await api.entrarEm({ nome: 'cinema', x: S().jog.x - 0.4, z: S().jog.z, sai: 0 }); } finally { S().cinemaMetro = false; }   // (o entrou do cinema.js roda dentro do entrarEm: o Herick já precisa saber)
           const D = S().dentro; if (D && D.nome === 'cinema') D.voltaMetro = () => voltarAoMapa(); else { M.ocupado = false; await abrirMapa(); return; }
@@ -1366,7 +1376,7 @@
             const ops = []; if (Jf) ops.push({ t: T(TX.delIr), sub: T(Jf.voo ? TX.delIrS : TX.delIrSB), pri: true, id: 'viagem' });
             if (!e.off && abertoK('ct')) ops.push({ t: T(Jf ? TX.delCT : aqui ? TX.entrarAqui : TX.ir), pri: !Jf, id: 'ct' });
             ops.push({ t: T(TX.cancelar), id: 'x' });
-            const r = await card({ tit: Jf ? T(TX.delTit) : t(TX.irQ, T(PT.ct)), txt: Jf ? t(Jf.voo ? TX.delTxt : TX.delTxtB, Jf.cidade, Jf.adv, hh(Jf.h)) : (aqui ? '' : t(TX.viagem, dur(min), como)), ops }), esc = ops[r] ? ops[r].id : 'x';
+            const r = op && op.ct ? ops.findIndex((q) => q.id === op.ct) : await card({ tit: Jf ? T(TX.delTit) : t(TX.irQ, T(PT.ct)), txt: Jf ? t(Jf.voo ? TX.delTxt : TX.delTxtB, Jf.cidade, Jf.adv, hh(Jf.h)) : (aqui ? '' : t(TX.viagem, dur(min), como)), ops }), esc = ops[r] ? ops[r].id : 'x';
             if (esc === 'viagem') {
               M.junto = null; if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = 'ct'; } else await api.preto(true, 300);
               const I2 = info(); if (!jogoFora(I2)) { try { await fechar(); } catch (e) { /* nada */ } M.ocupado = false; M.infoCache = null; await abrirMapa(); multar(I2); await avisoCard(T(TX.delAtras), T(PT.ct)); return; }   // a viagem até o CT passou da hora · (8.0.54, defeito do Herick: "tela de carregamento infinito") o mapa ainda existia, só escondido pela viagem: o abrirMapa via o mapa e não fazia nada, e a tela ficava preta para sempre. Agora fecha o mapa velho antes, como no estádio
@@ -1380,7 +1390,7 @@
         const podeLevar = !!(pc && cp && !noTrab && !aqui && !sem && k !== 'casa' && ((m.onde || 'casa') === 'casa' || M.junto === pc.id));   // só quem está com ele (em casa ou junto)
         const txt = (aqui ? '' : t(TX.viagem, dur(min), como)) + (semFam && !aqui ? '\n' + M.fam.naoVaiTxt() : '') + (pc && cp && k === 'ct' && !aqui ? '\n' + t(cp._tx.ficaCasa, pc.nome) : '') + (noTrab && cp && !aqui && !sem && k !== 'casa' ? '\n' + t(TX.parTrab, pc.nome, T(noTrab.onde), hh(noTrab.volta)) : '');
         const leva = m.levaPar !== false, ops = podeLevar ? [{ t: t(cp._tx.levar, pc.nome), sub: T(cp._tx.levarS), pri: leva }, { t: t(cp._tx.sozinho), pri: !leva }, { t: T(TX.cancelar) }] : [{ t: T(aqui ? TX.entrarAqui : TX.ir), pri: true }, { t: T(TX.cancelar) }];
-        const r = jaCT ? 0 : await card({ tit: t(TX.irQ, noBar ? M.bar.nome() : k === 'cassino' && M.bar ? 'Sorte Grande' : k === 'rest' && M.rests && M.lojas ? M.rests.nome() : k === 'salao' && M.salao && M.lojas ? T(TX[M.salaoVar === 'bar' ? 'salaoBar' : 'salaoSal']) : k === 'loja' && M.roupas && M.lojas ? T(TX[{ alf: 'lojaAlf', str: 'lojaStr', ger: 'lojaGer' }[M.lojaVar] || 'lojaGer']) : T(PT[k])), txt, ops });
+        const r = jaCT ? 0 : op ? (podeLevar && !op.levar ? 1 : 0) : await card({ tit: t(TX.irQ, noBar ? M.bar.nome() : k === 'cassino' && M.bar ? 'Sorte Grande' : k === 'rest' && M.rests && M.lojas ? M.rests.nome() : k === 'salao' && M.salao && M.lojas ? T(TX[M.salaoVar === 'bar' ? 'salaoBar' : 'salaoSal']) : k === 'loja' && M.roupas && M.lojas ? T(TX[{ alf: 'lojaAlf', str: 'lojaStr', ger: 'lojaGer' }[M.lojaVar] || 'lojaGer']) : T(PT[k])), txt, ops });
         if (podeLevar) { if (r !== 0 && r !== 1) return; M.junto = r === 0 ? pc.id : null; m.levaPar = r === 0; }
         else { if (r !== 0) return; if (sem || !pc) M.junto = null; }   /* para casa: quem foi junto volta junto (e fica lá) */
         if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k === 'estadio' || k === 'vila' ? 'casa' : k; } else await api.preto(true, 300);
@@ -1911,6 +1921,7 @@
       if (set.parent) set.parent.remove(set); esconderJog(true);
     }
     async function cenaViagem(V, dest, min) {
+      if (dest && M.ilhaM && M.mapa && M.mapa.ilha && M.hud) { try { await M.ilhaM.partir(dest, V); } catch (e) { console.warn('[Metrópole] saída pela ilha:', e); } }   // (8.8.0) ele sai pela rua da ilha e a cena entra por cima
       await api.preto(true, 300); desmontarHud(); M.mapa.raiz.visible = false;
       const modo = V ? V.tipo : (M.forcaModo || pk(['metro', 'onibus', 'udder']));
       montarSet(modo, V, { dest });
@@ -2961,7 +2972,7 @@
     }
     function construir2(nome, A) {
       M.apiInt = A;
-      if (nome === 'mtMapa') return montarMapa(A);
+      if (nome === 'mtMapa') { if (M.ilhaM && M.ilhaM.pode()) { try { return M.ilhaM.obra(A); } catch (e) { console.warn('[Metrópole] mapa em ilha:', e); M.ilhaM._L.falhou = true; } } return montarMapa(A); }   // (8.8.0) a ilha; a maquete antiga é a reserva
       if (nome === 'mtCasa') return construirCasa(A);
       if (nome === 'mtCT') return construirCT(A);
       if (nome === 'mtHosp') return M.hosp ? M.hosp.construir(A) : null;
@@ -2977,7 +2988,7 @@
     function hudDaCidade(esconde) { if (!!M.hudOff === !!esconde) return; M.hudOff = !!esconde; try { api.esconderHud(!!esconde); } catch (e) { /* nada */ } }
     function entrou(nome, R) {
       if (!/^mt[A-Z]/.test(nome)) return; const s = S();
-      if (nome === 'mtMapa') { M.mapa = R.mtMapa; M.mapa.grupoPai = R.grupo; M.lugar = null; M.zoom = 1; M.pan.x = M.pan.z = 0; M.aberto = null; esconderJog(true); hudDaCidade(true); try { api.aviso(''); } catch (e) { /* nada */ } s.modo = 'cena'; api.UI().ctl.hidden = true; M.camChave = ''; M.infoCache = info(); montarHud(); ajustarCamMapa(); api.camCena(CAM_MAPA); M.rotChave = ''; posicionarRotulos(); return; }
+      if (nome === 'mtMapa') { M.mapa = R.mtMapa; M.mapa.grupoPai = R.grupo; M.lugar = null; M.zoom = 1; M.pan.x = M.pan.z = 0; M.aberto = null; esconderJog(true); hudDaCidade(true); try { api.aviso(''); } catch (e) { /* nada */ } s.modo = 'cena'; api.UI().ctl.hidden = true; M.camChave = ''; M.infoCache = info(); montarHud(); if (M.mapa.ilha) return; ajustarCamMapa(); api.camCena(CAM_MAPA); M.rotChave = ''; posicionarRotulos(); return; }
       M.lugar = nome; hudDaCidade(false); try { api.mostrarDinheiro(false); } catch (e) { /* nada */ }
       M.gato = null; if (R.mtGato) { try { const nm = s.namoro, G = nm && nm._criarGrao ? nm._criarGrao(R.mtGato.guardar) : null; if (G && nm._poseGrao) { G.x = R.mtGato.x; G.z = R.mtGato.z; G.y = 0.07; G.sombraY = 0.06; G.yaw = SUL; G.estado = dd().hora >= 20 || dd().hora < 7 ? 'dorme' : 'deita'; R.grupo.add(G.raiz, G.sombra); nm._poseGrao(G, 0.016); M.gato = G; } } catch (e) { console.warn('[Metrópole] Grão:', e); } }
       s.falantesExtra = s.falantesExtra || {}; M.falantes = [];
@@ -3009,7 +3020,7 @@
     }
     function saiu(nome) {
       if (!/^mt[A-Z]/.test(nome)) return; const s = S(); if (M.pais) M.pais.sair();
-      if (nome === 'mtMapa') { desmontarSet(); M.mapa = null; desmontarHud(); legenda(''); try { api.camCena(null); } catch (e) { s.camCena = null; } esconderJog(false); return; }
+      if (nome === 'mtMapa') { if (M.ilhaM) M.ilhaM.parar(); desmontarSet(); M.mapa = null; desmontarHud(); legenda(''); try { api.camCena(null); } catch (e) { s.camCena = null; } esconderJog(false); return; }
       if (nome === 'mtCasa' && M.visita && M.bar) { try { M.bar.fimVisita(false); } catch (e) { M.visita = null; } }   // (8.1.10) ele saiu de casa: a visita vai junto até a porta
       if (nome === 'mtCasa' && M.ev) { try { M.ev.casaSair(); } catch (e) { /* nada */ } }   // (8.0.57) o bicho adotado
       if (nome === 'mtPesca' && M.mar) M.mar.sairLoja();
@@ -3042,7 +3053,7 @@
       const s = S(); if (!s || !s.dados) return; M.t += dt;
       // (8.0.45, pedido do Herick: "meu bonequinho fica eternamente parado no centro do mapa; ele deveria aparecer onde estivermos") no mapa aberto
       //   (sem cena de viagem montada), o boneco fica de pé na rua ao lado da quadra onde ele está (mt().onde), de frente para a câmera (na esquina o quadradinho de outro lugar tapava)
-      if (M.mapa && !M.set && M.hud && s.dentro && s.dentro.nome === 'mtMapa' && s.jog && s.jog.m) {   // (8.0.53, bug do Herick: "as poses de pesca sumiram") só com o HUD do mapa na tela: a marina (pescamar.js) e as outras cenas montadas em cima do mapa desmontam o HUD, e antes este bloco zerava o poseFn do jogador a cada quadro (a vara e o peixe na mão sumiam)
+      if (M.mapa && !M.set && M.hud && s.dentro && s.dentro.nome === 'mtMapa' && s.jog && s.jog.m && !M.mapa.ilha) {   // (8.8.0: na ilha o boneco é dela)   // (8.0.53, bug do Herick: "as poses de pesca sumiram") só com o HUD do mapa na tela: a marina (pescamar.js) e as outras cenas montadas em cima do mapa desmontam o HUD, e antes este bloco zerava o poseFn do jogador a cada quadro (a vara e o peixe na mão sumiam)
         const J = s.jog, k = mt().onde || 'casa', p = M.mapa.pontos.find((q) => q.k === k) || M.mapa.pontos.find((q) => q.k === 'casa');
         if (p) { const e = p.solto ? 0.9 : 3.25; J.x = p.x + e; J.z = p.z + (p.solto ? e : 1.3); J.y = 0; J.yaw = J.yawAlvo = -Math.PI / 4; J.sentado = false; J.andando = false; J.correndo = false; J.rota = null; J.poseFn = null; J.m.raiz.visible = true; if (J.blob) J.blob.visible = true;
           if (!M.bonecoEsc) { M.bonecoEsc = J.m.raiz.scale.x || 1; } const dc = Math.hypot(CAM_MAPA.px - J.x, CAM_MAPA.py, CAM_MAPA.pz - J.z); J.m.raiz.scale.setScalar(M.bonecoEsc * Math.max(0.6, Math.min(2.2, 1.35 * dc / 43))); }   // o tamanho acompanha a distância da câmera (longe ele sumia entre os prédios; perto ficava gigante): na tela ele tem sempre a mesma altura; o tamanho de antes volta logo abaixo
@@ -3083,6 +3094,12 @@
       if (M.imoveis && M.imoveis.avisar && M.lugar && s.modo === 'livre' && !M.ocupado && (M.tAvImob = (M.tAvImob || 0) - dt) <= 0) { M.tAvImob = 2; try { M.imoveis.avisar(); } catch (e) { /* nada */ } }   // (8.0.46) o imprevisto que chegou com ele dentro de um lugar (em casa, de manhã): o aviso no celular sai na hora
       if ((M.tLento -= dt) <= 0) { M.tLento = 0.5; governar().catch((e) => { M.ocupado = false; if (!M.erro) { M.erro = true; console.warn('[Metrópole] governo:', e); } }); }
     }
+    // (8.8.0, pedido do Herick) O MAPA EM ILHA: a base (ilhaBase.js), a cidade (ilhaMetro.js), a HUD (hudMetro.js) e a ligação (mapaMetro.js). Sem um deles, a maquete e a barra antigas continuam valendo
+    try {
+      M.pIlha = Fases.carregar('ilhaBase').then(() => Promise.all([Fases.carregar('ilhaMetro'), Fases.carregar('hudMetro'), Fases.carregar('mapaMetro'), Fases.carregar('paisMetro').catch(() => null)])).then(([, , mm]) => {
+        if (mm && mm.criar) M.ilhaM = mm.criar({ api, M, T, t, fx, dd, mt, info, SB, TX, PT, HORARIO, H_FECHA, hh, dur, minViagem, meuVeic, estadoPonto, estadoVila, abertoK, parCasa, AF, naSelecao, lugarTxt, bandeira, raiz, ir: tocarPonto, tocarVila, avancarDia, irParaJogo, lesAcao, cartaoPatro, refazer: async () => { if (M.ocupado) return; try { await fechar(); await abrirMapa(); } catch (e) { console.warn('[Metrópole] maquete:', e); } } });
+      }).catch((e) => console.warn('[Metrópole] a ilha não veio:', e));
+    } catch (e) { console.warn('[Metrópole] sem a ilha:', e); }
     // (8.0.1) a pesca no mar (pescamar.js) usa a matemática e o pintor da pesca do lago (pesca.js): os dois chegam juntos
     try { Promise.all([Fases.carregar('pescamar'), Fases.carregar('pesca')]).then(([pm, pf]) => { if (pm && pm.criar && pf && pf._arte && pf._arte.comConjunto) M.mar = pm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, receber, passar, gravar, esconderJog, emPe, fundoCena, raiz, OFF, TXfakes: TX.fakes, comp: () => M.comp }, pf); }, (e) => console.warn('[Metrópole] pescamar.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a pesca no mar:', e); }
     // (8.0.7) quem mora junto pode ir junto (companhia.js): as falas de cada um, o balão e o andar junto nos lugares
@@ -3133,7 +3150,7 @@
     try { Fases.carregar('lazerMetro').then((lm) => { if (lm && lm.criar) { M.lazer = lm.criar({ api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, receber, hh, sala, pronto, pxl, PISO, K, fechar, irPara, acao, emPe, sentarEm, semDe, raiz, avisoTV, poseNada, esconderJog, legenda, abrirMapa, pagar, semGrana, desmontarHud, fundoCena });   /* (8.0.21) desmontarHud e fundoCena: o basquete */ M.rotChave = ''; if (M.mapa) pintarHud(); } }, (e) => console.warn('[Metrópole] lazerMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lazerMetro.js:', e); }
     try { Fases.carregar('lesaoMetro').then((lm) => { if (lm && lm.criar) { M.les = lm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, hh, SB, sala, pronto, pxl, PISO, K, fechar, sentarEm, emPe, esconderJog, legenda, abrirMapa, desmontarHud, diaCerto, pintarHud, semDe, Fases }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] lesaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lesaoMetro.js:', e); }   // (8.0.28) a lesão e a fisioterapia
     // (8.0.29) as férias (feriasMetro.js): o cartão de quando as férias começam, as viagens com as cutscenes (feriasCenas.js e feriasPontos.js)
-    try { Fases.carregar('clubeMetro').then((cm) => { if (cm && cm.criar) M.clube = cm.criar({ api, M, T, t, dd, SB, raiz, cenaSaida, hh }); }, (e) => console.warn('[Metrópole] clubeMetro.js não carregou:', e)); } catch (e) { /* sem o menu do clube */ }   // (8.0.48) o menu do clube (o 2º toque no escudo)
+    try { Fases.carregar('clubeMetro').then((cm) => { if (cm && cm.criar) M.clube = cm.criar({ api, M, T, t, dd, SB, raiz, cenaSaida, hh, cartaoPatro, patro: () => { const p = mt().patro, d = dd(); if (!p || (d.dia | 0) > (p.ate | 0) || !Marcas.porId[p.id]) return null; return { nome: Marcas.porId[p.id].nome, gol: p.gol | 0, ass: p.ass | 0, ate: Calendario.longo(d, p.ate), arte: Marcas.icone(p.id, 1) }; } }); }, (e) => console.warn('[Metrópole] clubeMetro.js não carregou:', e)); } catch (e) { /* sem o menu do clube */ }   // (8.0.48) o menu do clube (o 2º toque no escudo)
     try { Fases.carregar('eventosRua').then((em) => { if (em && em.criar) M.ev = em.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, passar, SB, hh, meuVeic, parJunto, fechar, modeloVeiculo, acao, criarPar, parCasa, legenda }); }, (e) => console.warn('[Metrópole] eventosRua.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os eventos de rua:', e); }   // (8.0.57, pedido do Herick) os eventos de rua (a adoção, a esmola, a carona, o hospital...) e o bicho adotado em casa
     try { Fases.carregar('famaMetro').then((fm) => { if (fm && fm.criar) { M.fama = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, passar, hh, iconeHud }); if (M.hud) { M.fama.hud(M.hud); } } }, (e) => console.warn('[Metrópole] famaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] famaMetro.js:', e); }   // (8.0.46) a fama: o marcador do mapa e as campanhas
     try { Fases.carregar('familia').then((fm) => { if (fm && fm.criar) { M.fam = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, legenda, abrirMapa, fechar, desmontarHud, diaCerto, pintarHud, parCasa, criarPar, apPar, hh, semDe, emPe, sentarEm, acao, raiz, passar, info, nomePonto: (k) => T(PT[k]) }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] familia.js não veio:', e)); } catch (e) { console.warn('[Metrópole] familia.js:', e); }   // (8.0.58) a família: o anel, o pedido, o casamento, a gravidez, a adoção, a licença e o bebê
@@ -3152,9 +3169,12 @@
     try { Fases.carregar('pensaoMetro').then((pm) => { if (pm && pm.criar) M.pen = pm.criar({ api, M, T, t, dd, mt, info, SB, card, gravar, passar, sala, pronto, pxl, PISO, K, fechar, abrirMapa, sentarEm, emPe, legenda, ligar: () => { if (S().rel) S().rel.ligarMetro(CTX_REL); } }); }, (e) => console.warn('[Metrópole] pensaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a pensão:', e); }   // (8.1.11)
     try { Promise.all([Fases.carregar('crimesFalas'), Fases.carregar('crimesMetro')]).then(([cf, cm]) => { if (cf && cm && cm.criar) M.cri = cm.criar({ api, M, t, dd, mt, info, SB, card, gravar, passar, sala, pronto, pxl, PISO, K, fechar, abrirMapa, sentarEm, emPe, legenda, meuVeic, modeloVeiculo, voltaBebado, diaCerto, dormirAgora, criarPar, F: cf }); }, (e) => console.warn('[Metrópole] crimesMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os crimes:', e); }   // (8.1.15)
     const CTX_REL = { M, T, t, card, legenda, cenaViagem, minViagem, meuVeic, passar, fechar, abrirMapa, criarPar, dormirAgora };
-    function limpar() { try { if (M.cas) M.cas.saiu(); } catch (e) { /* nada */ } try { if (M.bar) M.bar.saiu('mtBar'); } catch (e) { /* nada */ } try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.lazer) M.lazer.limpar(); } catch (e) { /* nada */ } try { if (M.acad) M.acad.saiu(); } catch (e) { /* nada */ } try { if (M.rests) M.rests.saiu(); } catch (e) { /* nada */ } try { if (M.roupas) M.roupas.saiu(); } catch (e) { /* nada */ } try { if (M.salao) M.salao.saiu(); } catch (e) { /* nada */ } try { if (M.comp) M.comp.sairLugar(); } catch (e) { /* nada */ } M.junto = null; try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }   // (8.0.18) M.lazer: o complexo de atividades
+    function limpar() { try { if (M.ilhaM) M.ilhaM.limpar(); } catch (e) { /* nada */ } try { if (M.cas) M.cas.saiu(); } catch (e) { /* nada */ } try { if (M.bar) M.bar.saiu('mtBar'); } catch (e) { /* nada */ } try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.lazer) M.lazer.limpar(); } catch (e) { /* nada */ } try { if (M.acad) M.acad.saiu(); } catch (e) { /* nada */ } try { if (M.rests) M.rests.saiu(); } catch (e) { /* nada */ } try { if (M.roupas) M.roupas.saiu(); } catch (e) { /* nada */ } try { if (M.salao) M.salao.saiu(); } catch (e) { /* nada */ } try { if (M.comp) M.comp.sairLugar(); } catch (e) { /* nada */ } M.junto = null; try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }   // (8.0.18) M.lazer: o complexo de atividades
     function devMudou() { M.erro = false; M.tLento = 0; }
-    return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { api, eventosDoMapa, cenaDelegacao, seguir, /* (8.0.46) para os testes */ posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, voltaBebado, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
+    const desenhar = (dt) => { if (M.ilhaM) M.ilhaM.quadro(dt); };   // (8.8.0) o cidade.js chama no fim do quadro
+    // (8.8.0) a chance de nevar onde ele mora agora (mundo.js: a cidade do clube e o mês do hemisfério)
+    const chanceNeve = () => { try { const I = M.infoCache || info(), Mu = SB() && SB().mundo ? SB().mundo() : null; return I && I.k && Mu ? Mu.chanceNeve(I.k, Calendario.data(dd()).mes) : 0; } catch (e) { return 0; } };
+    return { desenhar, chanceNeve, tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { api, eventosDoMapa, cenaDelegacao, seguir, /* (8.0.46) para os testes */ posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, voltaBebado, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
   }
 
   window.FutebolJS.registrarFase({ id: 'metropole', nome: 'Cidade grande', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar });
