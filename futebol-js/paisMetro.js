@@ -12,7 +12,7 @@
      3. OS NOMES. Nomes das lojas, dos restaurantes e do cassino, próprios de cada país (MARCAS), e de quem atende (GENTE, GENTE_BR). A troca
         acontece no T() do metropole.js, então vale para placa, conversa, cartão e balão.
      4. A LÍNGUA. As placas ficam na língua do país (o alemão tem dicionário próprio, PLACAS_DE); o resto fica na língua do jogo. Quem
-        atende cumprimenta na língua do lugar na primeira fala da visita (OI) e os clientes soltam frases dela (SOLTAS).
+        atende cumprimenta na língua do lugar na primeira fala da visita (OI) e os clientes soltam frases dela (SOLTAS: 40 de cada país, 8.1.10; quem escolhe a hora é o falasSoltas.js).
      5. OS OBJETOS TÍPICOS (OBJETOS e CARTAZES): cada país tem 4 objetos 3D e 4 quadros. O lugar deles é procurado na hora, em parede e canto
         livres, com 0,9 m de passagem e sem fechar o caminho de ninguém (cabe()).
      6. O MAPA: as cores dos prédios, telhados, árvores e o monumento da praça (MAPA e MONUMENTO).
@@ -178,11 +178,128 @@
     AR: ['¡Buenas! ', '¡Hola, che! ', '¿Todo bien? '], CO: ['¡Quiubo! ', '¡Buenas, parce! ', '¡Bienvenido, pues! |¡Bienvenida, pues! '], CL: ['¡Hola, po! ', '¡Buenas! ', '¿Cómo estái? '], BO: ['¡Buen día! ', '¡Hola, pues! ', '¡Pase, caserito! |¡Pase, caserita! '],
     ES: ['¡Hola, buenas! ', '¡Hombre, qué tal! |¡Mujer, qué tal! ', '¡Buenas, majo! |¡Buenas, maja! '], EN: ['Alright, mate? ', 'Hiya! ', 'Hello there! '], FR: ['Bonjour ! ', 'Salut ! ', 'Bienvenue ! '], DE: ['Guten Tag! ', 'Servus! ', 'Moin! '], IT: ['Buongiorno! ', 'Ciao! ', 'Salve! '],
   };
+  // (8.1.10, pedido do Herick) 40 frases próprias de cada país, na língua do lugar: comida, clima, costumes e futebol dali. Neutras para quem fala.
   const SOLTAS = {
-    AR: ['¿Cuánto sale esto?', 'Che, ¿viste el partido?', 'Un golazo, boludo.', 'Dale, vamos yendo.', '¡Qué frío hace afuera!', 'Después tomamos unos mates.'], CO: ['¡Qué chévere!', '¿A cómo me lo deja?', 'Parce, qué partidazo.', 'Ahorita vengo.', 'Me regala un tintico.', '¡Qué bacano!'],
-    CL: ['¿Cuánto vale, oye?', '¡Qué bacán!', 'Ya, po, vamos.', 'Fome el partido ayer.', 'Al tiro vuelvo.', '¿Cachái?'], BO: ['¿En cuánto está, caserita?', 'Rebájame un poquito, pues.', 'Harto frío hace.', '¡Qué lindo está!', 'Ya vuelvo, ya.', 'En la altura se siente el partido.'],
-    ES: ['¿Qué precio tiene?', '¡Vaya partidazo!', 'Venga, vámonos.', 'Me pones un cafelito.', '¡Qué chulo!', 'Vale, ahora vuelvo.'], EN: ['How much is this?', 'Lovely, cheers.', 'Bit of rain again.', 'Did you see the match?', 'Fancy a cuppa?', 'Brilliant, that.'],
-    FR: ['C’est combien, ça ?', 'Oh là là, joli !', 'T’as vu le match ?', 'On y va ?', 'Un petit café ?', 'Pas mal du tout.'], DE: ['Was kostet das?', 'Sehr schön!', 'Hast du das Spiel gesehen?', 'Na, dann los.', 'Alles klar.', 'Ganz schön kalt heute.'], IT: ['Quanto costa?', 'Che bello!', 'Hai visto la partita?', 'Dai, andiamo.', 'Un caffè al volo?', 'Mamma mia, che gol!'],
+    BR: [
+      'Bora tomar um cafezinho?', 'Tá um calor de rachar hoje.', 'Sextou, minha gente!', 'Vou ali rapidinho e já volto.',
+      'Esse pão de queijo salva qualquer manhã.', 'Feijoada no sábado é lei.', 'Só mais cinco minutinhos e a gente sai.', 'Vai chover, viu? Minha avó sente no joelho.',
+      'Tem Wi-Fi? Qual é a senha?', 'Aqui tudo acaba em pizza. Ainda bem.', 'Já guardei o dinheiro para o Carnaval.', 'Um pastel e um caldo de cana, por favor.',
+      'No fim dá certo. Sempre dá.', 'Saudade de uma festa junina.', 'Quem não gosta de samba não me entende.', 'Brigadeiro de colher conta como sobremesa?',
+      'Aceita Pix?', 'Cadê o farelo do meu açaí?', 'Coxinha de frente ou de costas? Eu como do jeito que vier.', 'Churrasco no domingo lá em casa. Traz o gelo.',
+      'Meu tio jura que quase virou profissional.', 'A gente marca qualquer dia desses. Nunca marca.', 'Isso aí é gambiarra, mas funciona.', 'Chinelo é traje de gala no meu bairro.',
+      'Que preguiça boa dá depois do almoço.', 'Deu a hora da novela, preciso ir.', 'Farofa combina com tudo, sim.', 'Arroz por cima ou por baixo do feijão?',
+      'Põe na conta do meu primo!', 'Eita, que trânsito é esse?', 'Biscoito ou bolacha? Não começa.', 'Na Copa a rua toda fica verde e amarela.',
+      'Fiado só amanhã.', 'Lá em casa sempre cabe mais um.', 'Com água de coco, qualquer dia vira férias.', 'Vou no mercado de chinelo e volto de sacola cheia.',
+      'Que golaço! Até o cachorro latiu.', 'Meu time me mata do coração toda quarta.', 'Rapadura é doce, mas não é mole.', 'Ô, meu bem, passa a farinha!',
+    ],
+    AR: [
+      '¿Cuánto sale esto?', 'Che, ¿viste el partido?', 'Un golazo, boludo.', 'Dale, vamos yendo.',
+      '¡Qué frío hace afuera!', 'Después tomamos unos mates.', '¿Quién ceba hoy?', 'El domingo hay asado, no me falten.',
+      'Una medialuna y un cortado, por favor.', '¿Tenés cargada la tarjeta del bondi?', 'El dulce de leche va con todo.', 'Qué quilombo el tránsito, por favor.',
+      'Me quedé sin batería justo ahora, qué garrón.', 'Ese pibe la rompe toda.', 'Me voy a dormir la siesta, avisá.', 'Un tango y se me pasa la bronca.',
+      '¡Aguante el fútbol del potrero!', 'La birome la tenía acá recién.', 'Fugazzeta o nada.', 'Mirá vos, no sabía.',
+      'En la cancha se canta los noventa minutos.', 'Te juro que llego en diez. Son cuarenta.', '¿Chimichurri? Ponele nomás.', 'Todo bien, pero el fernet va con cola.',
+      'Qué lindo está para ir a la plaza.', '¿Alfajor de chocolate o de maicena?', 'Subió todo otra vez, viste.', 'El colectivo venía hasta las manos.',
+      'Mi abuela hace las mejores empanadas. No se discute.', 'Ahí nomás, a dos cuadras.', '¡Qué capo el arquero!', 'Estoy al horno con este laburo.',
+      'Hoy ñoquis, que es veintinueve.', 'Me tomé el subte para el otro lado.', 'Esa milanesa no entra en el plato.', 'Bancame un toque.',
+      'La yerba no se lava, se cuida.', 'Che, qué facha esa campera.', 'Truco. ¿Querés o no querés?', 'En el sur ya está nevando.',
+    ],
+    CO: [
+      '¡Qué chévere!', '¿A cómo me lo deja?', 'Parce, qué partidazo.', 'Ahorita vengo.',
+      'Me regala un tintico.', '¡Qué bacano!', 'Hágale, pues, sin miedo.', 'Una arepita con quesito y arranco el día.',
+      '¿Una bandeja paisa para una sola persona? Valiente.', 'En Bogotá uno sale con paraguas y con gafas.', 'Qué pena con usted, ¿me da permiso?', 'Este fin de semana, a rumbear.',
+      'La salsa se baila, no se explica.', 'Ese man juega como los dioses.', '¡Uy, qué frío tan berraco!', 'Un vallenato y se arregla la tarde.',
+      '¿Quiere aguapanela con queso?', 'Me dio la pálida subiendo esa loma.', 'Deje así, después cuadramos.', 'El trancón está terrible.',
+      '¿Quién pidió pandebono?', 'Hoy juega la selección: nadie trabaja.', 'Eso queda aquí mismito, a media hora.', 'Tenga juicio, pues.',
+      '¡Ave María, qué golazo!', 'En la costa ya estarían bailando.', 'Un ajiaco con este clima, imagínese.', 'Me encarta esta bolsa, téngame ahí.',
+      'No dé papaya con ese celular.', 'Tocó madrugar otra vez.', 'Qué cafecito tan bueno. Es de por aquí cerca.', '¿Entonces qué, parce? ¿Todo bien?',
+      'Las flores de esta tierra no tienen igual.', 'Vamos en bici, que es domingo de ciclovía.', 'Eche, ¡qué calor!', 'Esa buseta va llena, esperemos la otra.',
+      'Sumercé, siga, que hay puesto.', 'Ese trámite es un chicharrón.', '¿Tejo? Yo pongo la mecha.', 'Un jugo de lulo bien frío.',
+    ],
+    CL: [
+      '¿Cuánto vale, oye?', '¡Qué bacán!', 'Ya, po, vamos.', 'Fome el partido ayer.',
+      'Al tiro vuelvo.', '¿Cachái?', 'Un completo italiano, porfa.', 'La once en mi casa es sagrada.',
+      '¿Tembló o fui yo?', 'Eso no fue temblor, fue un camión.', 'La marraqueta tiene que estar crujiente.', 'Qué taco más grande hay en la avenida.',
+      'Mira la cordillera, está toda nevada.', 'Hace un frío que pela, po.', 'Se echó a perder la micro.', '¡Vamos, que se puede!',
+      'Me quedé dormido en el metro.', 'Pastel de choclo como el de mi abuela, ninguno.', 'Ese cabro chico va a llegar lejos.', '¿Me convidái una papita?',
+      'Tengo caña y son las once.', 'Mote con huesillo para la sed.', 'Para el Dieciocho nos vemos en la fonda.', 'Una sopaipilla con pebre y soy feliz.',
+      'Dale, sí, en la tarde te llamo.', 'La palta está más cara que el arriendo.', 'Bajamos al puerto a ver los cerros.', '¡Buena, cabros!',
+      'Está heavy la cosa.', 'En el norte no llueve nunca, en el sur no para.', 'Me tinca que ganamos el domingo.', 'Ese perrito anda solo y conoce a todo el barrio.',
+      'Oye, qué amoroso el caballero.', 'Estoy chato de la pega.', 'La empanada de pino lleva aceituna, no se discute.', '¿Vamos a la playa? Lleva parka.',
+      'Filo, después lo arreglo.', 'Un pololo así quiere mi hermana.', 'Te pasaste, gracias.', 'Este vino es de aquí del valle.',
+    ],
+    BO: [
+      '¿En cuánto está, caserita?', 'Rebájame un poquito, pues.', 'Harto frío hace.', '¡Qué lindo está!',
+      'Ya vuelvo, ya.', 'En la altura se siente el partido.', 'Una salteña antes de las once, por favor.', 'La salteña se come sin derramar el jugo.',
+      'En teleférico se llega rapidito.', 'Un matecito de coca para la altura.', 'Camina despacio, que aquí falta el aire.', '¿Me da mi yapa, caserita?',
+      'Mi mamá está preparando picante de pollo.', 'El minibús para donde uno le diga.', '¡Esquina, por favor!', 'En carnaval, todos a Oruro.',
+      '¿Has visto cómo brilla el Illimani hoy?', 'Los de visita se cansan al minuto diez.', 'Con este frío, un api con pastel.', 'Mi abuelita teje esos aguayos.',
+      'Hay feria hoy, todo está lleno.', 'Grave está el tráfico, ¿no ve?', 'Un sillpancho y siesta.', 'Harto ha crecido la ciudad.',
+      'En el salar parece que caminas en el cielo.', '¡Dale, dale, que se puede!', 'Está rico, pero la llajua pica fuerte.', 'En Santa Cruz están en polera ahorita.',
+      '¿Vas a bailar en la entrada este año?', 'Chuño con todo, así me criaron.', 'Mañanita hay que ir al mercado.', 'El sol quema y la sombra congela.',
+      '¿Qué tal, pues? ¿Cómo has estado?', 'La papa de aquí tiene mil nombres.', 'Se suspendió la clase por el desfile.', 'Un partidito a tres mil seiscientos metros, ¿te animas?',
+      'Anticucho a medianoche, no hay mejor.', 'Así nomás es, pues.', 'Mi compadre toca en una banda.', 'Abrígate, que baja el sol y hiela.',
+    ],
+    ES: [
+      '¿Qué precio tiene?', '¡Vaya partidazo!', 'Venga, vámonos.', 'Me pones un cafelito.',
+      '¡Qué chulo!', 'Vale, ahora vuelvo.', '¿Tortilla con cebolla o sin cebolla? Cuidado con lo que dices.', 'Quedamos a las nueve para cenar. Pronto, ¿no?',
+      'Una de bravas y dos cañas.', 'La siesta es cultura.', '¡Hala, qué golazo!', 'Eso está a tomar viento.',
+      'Hace un calor que se cae el mundo.', 'En agosto aquí no queda nadie.', '¿Bajamos al bar un rato?', 'Churros con chocolate, y luego ya veremos.',
+      'No me digas. ¿En serio?', 'Mi pueblo tiene las mejores fiestas.', 'Ese chaval tiene un toque de balón finísimo.', '¡Madre mía, qué cola!',
+      'La paella lleva lo que lleva. Punto.', 'Estoy hasta el gorro de los atascos.', 'Ponme un bocata de calamares.', '¿Quién se viene de tapas?',
+      'Esto en mi abuela era un puchero.', 'Doce uvas y casi no llego a la sexta.', '¡Qué pasada de sitio!', 'Me piro, que cierran.',
+      'No pasa nada, tranqui.', 'Jamón, pan y aceite. Lo demás sobra.', 'Te invito yo. No, yo. Que no, que yo.', 'Eso me lo cuentas con una caña.',
+      'Mañana es puente, por fin.', 'Vaya tela con el alquiler.', 'Está el patio que echa humo.', 'A la sombra se está de lujo.',
+      '¿Fútbol hoy? Pues como todos los días.', 'Qué arte tiene esa gente.', 'Mi abuela dice que me abrigue. Hace treinta grados.', 'Bueno, bueno, bueno. Me voy ya. Bueno.',
+    ],
+    EN: [
+      'How much is this?', 'Lovely, cheers.', 'Bit of rain again.', 'Did you see the match?',
+      'Fancy a cuppa?', 'Brilliant, that.', 'Mind the gap, love.', 'Sorry. No, sorry. After you.',
+      'It’s not raining, it’s just wet.', 'Proper Sunday roast, that’s what I need.', 'Queue starts back there, mate.', 'I’m absolutely knackered.',
+      'Two sugars, splash of milk.', 'Fish and chips on a Friday. It’s the law.', 'The train’s delayed. Leaves on the line.', 'Not bad. Not bad at all.',
+      'Twenty degrees! Shorts on, everyone!', 'Popping down the pub, you coming?', 'That pass was pure class.', 'This is our year. I say it every year.',
+      'Blimey, look at the price of that.', 'Milk before tea? I’m calling the police.', 'You all right? Yeah, you all right?', 'Bank holiday and it’s pouring. Classic.',
+      'I’ll have a cheeky biscuit.', 'He couldn’t hit a barn door from there.', 'Gravy on chips. Trust me.', 'My nan makes the best apple crumble.',
+      'Left my brolly on the bus again.', 'It’s a bit parky today, innit?', 'Pie at half-time, that’s football.', 'Ta very much.',
+      'I’m not being funny, but that was a foul.', 'Beans on toast and an early night.', 'Right. I’d better be off. Right then.', 'Never cross a proper queue.',
+      'That’ll do nicely.', 'The away fans were in good voice.', 'Four seasons before lunch, this weather.', 'Chin up, there’s always next season.',
+    ],
+    FR: [
+      'C’est combien, ça ?', 'Oh là là, joli !', 'T’as vu le match ?', 'On y va ?',
+      'Un petit café ?', 'Pas mal du tout.', 'Une baguette bien cuite, s’il vous plaît.', 'Le bout du pain, je l’ai mangé en route.',
+      'Pain au chocolat ou chocolatine ? Attention à la réponse.', 'Il y a encore grève aujourd’hui ?', 'On prend l’apéro à quelle heure ?', 'Du coup, on fait quoi ?',
+      'C’est pas faux.', 'Le fromage, c’est avant le dessert.', 'Il fait un froid de canard.', 'J’ai raté le dernier métro.',
+      'Bof. J’ai vu mieux.', 'Ce petit a un sacré pied gauche !', 'Allez, une crêpe et ça repart.', 'En août, tout est fermé.',
+      'On se fait la bise ? Deux ou trois ?', 'La terrasse est pleine, comme toujours.', 'Voilà, voilà.', 'Quel but ! J’en ai renversé mon café.',
+      'Ma mamie fait un gratin, je te dis pas.', 'C’est la rentrée, tout le monde court.', 'Je dis ça, je dis rien.', 'Un croissant, ça ne se refuse pas.',
+      'Faut pas pousser mamie dans les orties.', 'La galette des rois, j’ai jamais la fève.', 'Il pleut des cordes dehors.', 'On mange bien ici, hein ?',
+      'Tu viens à la pétanque dimanche ?', 'C’est quoi, ce bazar ?', 'Le marché, c’est le samedi matin.', 'Ça va ? Ça va. Et toi, ça va ?',
+      'Encore des travaux dans la rue.', 'Bon appétit, tout le monde !', 'On a gagné la Coupe, on en parle encore.', 'Je râle, donc je suis.',
+    ],
+    DE: [
+      'Was kostet das?', 'Sehr schön!', 'Hast du das Spiel gesehen?', 'Na, dann los.',
+      'Alles klar.', 'Ganz schön kalt heute.', 'Ein Brötchen mit Käse, bitte.', 'Der Zug hat Verspätung. Schon wieder.',
+      'Pünktlich um acht. Also fünf vor.', 'Feierabend! Endlich.', 'Bei Rot bleibt man stehen.', 'Das Pfand nicht vergessen!',
+      'Eine Currywurst mit Pommes, bitte.', 'Bezahlen Sie bar oder mit Karte?', 'Ordnung muss sein.', 'Heute wird gegrillt, egal wie das Wetter ist.',
+      'Es gibt kein schlechtes Wetter, nur falsche Kleidung.', 'Was für ein Tor! Wahnsinn!', 'Sonntags hat alles zu.', 'Kaffee und Kuchen um drei?',
+      'Erst mal lüften.', 'Der Müll wird getrennt, bitte.', 'Die Brezel ist noch warm.', 'Moment, ich schau in den Kalender.',
+      'Das Spiel dauert neunzig Minuten.', 'Spargelzeit ist die beste Zeit.', 'Auf dem Weihnachtsmarkt ist es am schönsten.', 'Hier ist doch keine Autobahn!',
+      'Na ja, passt schon.', 'Mein Opa hat noch auf Asche gespielt.', 'Haben Sie einen Termin?', 'Brot kann hier einfach jeder.',
+      'Der Krimi läuft gleich, ich muss los.', 'Die Kurve war heute richtig laut.', 'Mahlzeit!', 'Ist hier noch frei?',
+      'Ich drück dir die Daumen.', 'Eine Schorle, bitte. Groß.', 'Elfmeter können wir eigentlich.', 'Doch, doch. Das stimmt.',
+    ],
+    IT: [
+      'Quanto costa?', 'Che bello!', 'Hai visto la partita?', 'Dai, andiamo.',
+      'Un caffè al volo?', 'Mamma mia, che gol!', 'Il cappuccino dopo pranzo? Ma stiamo scherzando?', 'La pasta si butta quando bolle.',
+      'La nonna dice che non mangio abbastanza.', 'Panna nella carbonara? Chiamo i carabinieri.', 'Domenica pranzo dai miei. Finisce alle sei.', 'Ma che vuoi?',
+      'Andiamo a fare due passi in piazza.', 'Un gelato, pistacchio e nocciola.', 'Che traffico, non si respira.', 'Suona il clacson e poi saluta.',
+      'Al dente, per favore.', 'Lo sciopero è di venerdì, come sempre.', 'Quel ragazzo ha i piedi buoni.', 'Il catenaccio è un’arte.',
+      'Facciamo l’aperitivo?', 'La pizza si mangia con le mani.', 'Boh. Chi lo sa.', 'A Ferragosto tutti al mare.',
+      'In bocca al lupo!', 'Mio zio fa l’olio in casa.', 'Il caffè è buono solo al bar.', 'Ho preso freddo alla cervicale.',
+      'Metti la maglia di lana, che poi ti ammali.', 'Che bella giornata per un giro in motorino.', 'Ci vediamo alle otto. Cioè alle nove.', 'Il difensore lo ha mangiato vivo.',
+      'Il parmigiano sul pesce? Mai.', 'Ma tu di che squadra sei?', 'Piano piano si arriva dappertutto.', 'Non si spezzano gli spaghetti!',
+      'Sotto casa mia c’è il miglior forno.', 'Tutti in piedi per l’inno.', 'Fuori dallo stadio, panino con la porchetta.', 'Ammazza, quanto è buono!',
+    ],
   };
   const LINGUA = { AR: 1, CO: 1, CL: 1, BO: 1, ES: 1, EN: 0, FR: 3, IT: 2 };   // o índice no I18N ([en, es, it, fr]); o alemão usa o dicionário abaixo
   const PLACAS_DE = { FOCO: 'FOKUS', 'FORÇA': 'KRAFT', PROVADOR: 'UMKLEIDE', NOVIDADES: 'NEUHEITEN', 'OFERTAS DA SEMANA': 'WOCHENANGEBOTE', 'VENDE-SE': 'ZU VERKAUFEN', 'ALUGA-SE': 'ZU VERMIETEN', BOLAS: 'BÄLLE', CHUTEIRAS: 'FUSSBALLSCHUHE', COMEMORE: 'JUBEL', TREINO: 'TRAINING',
@@ -370,7 +487,7 @@
 
   // ================================================================== o módulo
   function criar(C) {
-    const L = { forcado: null, lugar: '', tinta: null, tintaP: null, placas: null, falou: null, tSolta: 0, nObj: 0, nQd: 0 };
+    const L = { forcado: null, lugar: '', tinta: null, tintaP: null, placas: null, falou: null, nObj: 0, nQd: 0 };
     let cache = null;                                                    // { chave, E, pais, fora, k, troca }
     // onde ele mora agora: o país do clube, a região (no Brasil) e o clube
     function onde() {
@@ -422,7 +539,7 @@
     const variante = (nome) => { const M = C.M; return nome === 'mtLoja' ? 'mtLoja/' + (M.lojaVar || 'ger') : nome === 'mtSalao' ? 'mtSalao/' + (M.salaoVar || 'sal') : nome === 'mtRest' ? 'mtRest/' + (C.varRest ? C.varRest() : 'bra') : nome; };
     function comecar(nome) {
       L.lugar = ''; L.tinta = L.tintaV = L.tintaP = L.placas = null; const P = atual(); if (!P || nome === 'mtMapa' || nome === 'mtCasa' || nome === 'mtCT') return;
-      L.lugar = variante(nome); L.falou = {}; L.tSolta = 6 + Math.random() * 6; if (P.fora) L.placas = new Map();
+      L.lugar = variante(nome); L.falou = {}; if (P.fora) L.placas = new Map();
       const A = ANC[L.lugar]; if (P.E && A) { const n = (A.n | 0) + (P.sem % 4); L.tinta = L.tintaV = criarTinta(P.E, n, A.g); L.tintaP = criarTinta(P.E, n, Object.assign({}, A.g, A.p)); }
     }
     function terminar() { L.tinta = L.tintaP = L.placas = null; }
@@ -581,12 +698,8 @@
       const P = atual(); if (!P || !P.fora || !L.falou || L.falou[id] || !ATENDE.test(id) || typeof txt !== 'string') return txt;
       L.falou[id] = 1; const l = OI[P.pais], oi = fx(l[sem(P.k + id) % l.length]); return txt.indexOf(oi.trim()) === 0 ? txt : oi + txt;
     }
-    function tick(dt, clientes) {
-      const P = atual(); if (!P || !P.fora || !L.falou || (L.tSolta -= dt) > 0) return; L.tSolta = 14 + Math.random() * 12;
-      const l = (clientes ? clientes() : []).filter((A) => A && !A.oculto); if (!l.length) return; const A = l[Math.floor(Math.random() * l.length)], f = SOLTAS[P.pais]; let i = Math.floor(Math.random() * f.length); if (i === L.uSolta) i = (i + 1) % f.length; L.uSolta = i;
-      try { C.api.balao(A, C.T('Cliente'), f[i], { seg: 2.6 }); } catch (e) { /* sem balão */ }
-    }
-    return { atual, nomes, local, marca, placa, anotar, comecar, terminar, sair: () => { L.falou = null; L.lugar = ''; }, cor, corV, corNoite, feita, letra, pintar, pessoa, semente, fechar, falar, tick, mapa, forcar: (o) => { L.forcado = o; cache = null; }, gente: () => { const P = atual(); return GENTE[P && P.fora ? P.pais : 'BR']; }, _L: L, _dados: { EST, MARCAS, GENTE, OBJETOS, CARTAZES, MEXER, OI, SOLTAS, MONUMENTO, MAPA, ANC } };
+    const soltas = () => { const P = atual(); return (P && SOLTAS[P.pais]) || null; };   // (8.1.10) as frases do país (o falasSoltas.js escolhe quem fala e quando)
+    return { soltas, atual, nomes, local, marca, placa, anotar, comecar, terminar, sair: () => { L.falou = null; L.lugar = ''; }, cor, corV, corNoite, feita, letra, pintar, pessoa, semente, fechar, falar, mapa, forcar: (o) => { L.forcado = o; cache = null; }, gente: () => { const P = atual(); return GENTE[P && P.fora ? P.pais : 'BR']; }, _L: L, _dados: { EST, MARCAS, GENTE, OBJETOS, CARTAZES, MEXER, OI, SOLTAS, MONUMENTO, MAPA, ANC } };
   }
 
   window.FutebolJS.registrarFase({ id: 'paisMetro', nome: 'Os lugares de cada país', nucleoMinimo: '8.0.4', iniciar: async () => {}, criar });

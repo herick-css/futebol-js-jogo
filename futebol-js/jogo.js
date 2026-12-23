@@ -69,7 +69,8 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.1.9';
+const VERSAO_JOGO = '8.1.10';
+// 8.1.10 (pedido do Herick): gente nova todo dia no bar (amizade, número, levar para casa), 300 frases soltas dos figurantes (falasSoltas.js, arquivo novo) e 40 próprias de cada país, tatuagem nos quatro lados do braço e da perna, o anúncio de 1 min de volta
 // 8.1.9 (pedido do Herick): EDITAR no menu inicial (editar.js, arquivo novo): times, jogadores, uniformes, escudo em pixel art, ligas e reservas; o que foi editado fica no Edicoes e vale na partida livre, na história e na carreira
 // 8.1.7: a 8.1.6 (pênaltis, vestiário, intervalo, pernas) e a 8.1.5 dos modos de gráficos juntas
 // 8.1.6 (pedido do Herick): A DISPUTA DE PÊNALTIS nova (penaltis.js): a conversa com o técnico (qual cobrança é a sua), as cenas de espera, de chegada, da batida e das reações, e a festa do goleiro que defende 3; o goleiro não treme mais na linha e quem cobra não corre atrás da bola
@@ -4471,6 +4472,26 @@ function pecasRelogio(A, M, add, y, s, larg, prof) {
   add(0.01, 0.012, 0.012, M, cx / 2 + 0.004, y + 0.01, zf);                               // a coroa de dar corda
 }
 const LUGARES_TATUAGEM = [{ k: 'bd', nome: 'Braço direito' }, { k: 'be', nome: 'Braço esquerdo' }, { k: 'pd', nome: 'Perna direita' }, { k: 'pe', nome: 'Perna esquerda' }];
+// (8.1.10, pedido do Herick) QUATRO LUGARES EM CADA BRAÇO E EM CADA PERNA: a chave do membro sozinha ('bd') é o lado de FORA (é onde estavam todas até aqui, os saves
+//   continuam iguais); com a letra, os outros três: F = frente, T = trás, I = lado de dentro ('bdF', 'peT'...). Peito (tp) e costas (tc): uma só.
+//   Faixa e fechada dão a volta no membro: ficam na chave sozinha e ocupam os quatro.
+const FACES_TATUAGEM = ['F', '', 'T', 'I'], LUGARES_FACE = [];
+for (const L of LUGARES_TATUAGEM) for (const f of FACES_TATUAGEM) LUGARES_FACE.push({ k: L.k + f, membro: L.k, face: f });
+const daVolta = (T) => !!(T && (T.faixa || T.fechada));
+// põe a tatuagem k (com as tintas c) no lugar lug de t/cor e devolve o lugar de verdade. A que dá a volta apaga as outras do membro; uma nova no lugar de uma que
+//   dá a volta apaga a antiga (a fechada não chega no lado de dentro: ali cabe outra)
+function porTatuagem(t, cor, lug, k, c) {
+  const tronco = lug[0] === 't', m = lug.slice(0, 2), tira = (q) => { delete t[q]; delete cor[q]; };
+  if (!tronco) { if (daVolta(TATUAGEM_POR_K[k])) { for (const f of ['F', 'T', 'I']) tira(m + f); lug = m; } else { const v = TATUAGEM_POR_K[t[m]]; if (daVolta(v) && !(v.fechada && !v.faixa && lug === m + 'I')) tira(m); } }
+  t[lug] = k; if (c) cor[lug] = c; else delete cor[lug]; return lug;
+}
+// como ele se vira (somado ao "de frente para a câmera") e fica para mostrar cada lugar: de fora, de três quartos; de dentro, com o braço ou a perna para a frente
+function giroTatuagem(lug) { if (lug[0] === 't') return lug === 'tc' ? Math.PI : 0; const s = lug[1] === 'd' ? 1 : -1, f = lug.slice(2); return f === 'F' ? s * 0.4 : f === 'T' ? Math.PI - s * 0.4 : f === 'I' ? -s * 0.95 : s * 1.3; }
+function poseTatuagem(lug) {
+  const d = lug[1] === 'd', perna = lug[0] === 'p'; if (perna && lug.length === 2) return (A, m) => { (d ? m.bracoD : m.bracoE).rotation.set(0, 0, 1.1); };   // (o lado de fora da coxa: a mão sai da frente)
+  if (lug[0] === 't' || lug.slice(2) !== 'I') return null;
+  return (A, m) => { const a = d ? m.bracoD : m.bracoE, b = d ? m.bracoE : m.bracoD; a.rotation.set(0, 0, perna ? 0.1 : 1.25); b.rotation.set(0, 0, -0.35); usarCotovelo(a, 0, 0.05); usarCotovelo(b, 0, 0); if (perna) { (d ? m.pernaD : m.pernaE).rotation.z = 0.7; } };
+}
 // (8.1.4, pedido do Herick) AS TATUAGENS SÃO ILUSTRAÇÕES CONVERTIDAS: cada desenho é feito grande e fino, com traço de pena (grosso no meio,
 //   afinando nas pontas), pétalas, penas, escamas e pelos, e só DEPOIS é reduzido para a pele (tatConverter), do mesmo jeito dos pôsteres
 //   do quarto. Nada de círculo como base: as formas são curvas livres ou quinas.
@@ -5033,6 +5054,19 @@ function voltaTatuagem(k, perna, cor, leve) {
     return cv;
   });
 }
+// (8.1.10) o membro com mais de uma: a mesma película, com cada desenho no seu quarto da volta (um quarto do braço tem uns 15 cm: o desenho largo encolhe para caber)
+//   t = as tatuagens, m = o membro ('bd'...), cor = as tintas de cada lugar. Só a de fora: a imagem de sempre (voltaTatuagem), do tamanho de sempre
+function voltaMembro(t, m, cor, leve) {
+  const perna = m[0] === 'p', s = m[1] === 'd' ? 1 : -1, L = FACES_TATUAGEM.filter((f) => t[m + f] && TATUAGEM_POR_K[t[m + f]]); if (!L.length) return null;
+  cor = cor || {}; if (L.length === 1 && L[0] === '') return voltaTatuagem(t[m], perna, cor[m], leve);
+  const quarto = { '': 1, I: 3, F: s < 0 ? 0 : 2, T: s < 0 ? 2 : 0 }, volta = daVolta(TATUAGEM_POR_K[t[m]]);
+  return tatGuardada('m|' + m + (leve ? 'l' : '') + L.map((f) => f + t[m + f] + coresTat(t[m + f], cor[m + f]).join()).join('|'), () => {
+    const e2 = leve ? 1 : 2, W = 256 * e2, H = (perna ? 96 : 128) * e2, pc = (perna ? 3.3 : 4.2) * e2, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    if (volta) { const base = voltaTatuagem(t[m], perna, cor[m], leve); if (base) g.drawImage(base, 0, 0); }
+    for (const f of L) { if (f === '' && volta) continue; const k = t[m + f], T = TATUAGEM_POR_K[k], e = Math.min(1, 14.4 / T.w, (perna ? 19 : 29.5) / T.h), D = tatConverter(T, T.w, T.h, pc * e, coresTat(k, cor[m + f]), 0.5, leve); g.drawImage(D, Math.round(W * (quarto[f] + 0.5) / 4 - D.width / 2), Math.round((perna ? 60 : 64) * e2 - D.height / 2)); }
+    return cv;
+  });
+}
 // (8.1.4, pedido do Herick) AS TINTAS DOS ESTÚDIOS (a Tati, esportiva.js, e o da cidade grande, estiloMetro.js, em qualquer país): as 18 cores e o seletor.
 //   A tatuagem de uma cor só mostra uma; a de duas, duas; a de três, a primária, a secundária e a terciária. Os textos ficam aqui para os dois usarem.
 const TINTAS_TAT = ['#141218', '#5C626C', '#F2EEE4', '#6A3E1E', '#7A1630', '#C0282E', '#E0702A', '#D9A42A', '#F0CE3A', '#6EB44A', '#2A7A3E', '#1C8A86', '#4AA0DA', '#24509C', '#5E35A0', '#A87AD8', '#E0709E', '#C02A7A'];
@@ -5150,8 +5184,7 @@ function pintarTatTronco(g, ox, o) {
 function tatuarAtleta(at, t, pele, cor, leve) {
   const tinta = misturarCor(0xffffff, pele, 0.12);   // (8.1.4) era 0,25: na pele escura as cores escolhidas quase não apareciam (a cor da tinta fica um pouco por baixo da pele)
   for (const L of LUGARES_TATUAGEM) {
-    const k = t[L.k]; if (!k || !TATUAGEM_POR_K[k]) continue;
-    const s = L.k[1] === 'd' ? 1 : -1, perna = L.k[0] === 'p', cv = voltaTatuagem(k, perna, cor && cor[L.k], leve); if (!cv) continue;
+    const s = L.k[1] === 'd' ? 1 : -1, perna = L.k[0] === 'p', cv = voltaMembro(t, L.k, cor, leve); if (!cv) continue;   // (8.1.10) até quatro por membro, na mesma película
     if (perna) {
       const p = s > 0 ? at.pernaD : at.pernaE;
       for (const malha of [p.inteira, p.coxa]) if (malha) malha.add(peliculaTatuagem(cv, [0, -0.14, 0, 0.2, 0.28, 0.2], s, 0, 1, malha, 0, pele, tinta));
@@ -25397,7 +25430,7 @@ const Fases = (() => {
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
   const TODOS = ('intervalo posicaoTime vestiario academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
-    + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
+    + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
     + 'lazerMetro lesaoMetro libertadores livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '

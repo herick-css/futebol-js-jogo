@@ -24,6 +24,8 @@
      (a roupa nova do guarda-roupa) e nav() (a grade de navegação, usada para andar e para achar o lugar da câmera).
    - (8.0.53) As falas soltas em casa: a distância para falar acompanha o tamanho da casa (na mini mansão ela não falava nunca).
      grao.pausar(on, x, z, r): numa cena do casaVida.js o Grão para e, se estiver perto, vai dormir na caminha (sai do sofá).
+   - (8.1.10) A VISITA (par.vis, vinda do bar: barMetro.js) usa a mesma rotina de canto e balão de quem mora junto: entra com ele, senta, fala de 18 em
+     18 s e, com par.indo, vai até a porta e some (visitaFoi). Não tem trabalho, folga nem corações da rotina.
    ===================================================================== */
 (function () {
   'use strict';
@@ -150,7 +152,7 @@
       if (b > 24 && W.dias.indexOf((ds + 6) % 7) >= 0 && h < b - 24) return { volta: b - 24, onde: W.onde, ontem: true };   // (o expediente que passa da meia-noite)
       return null;
     }
-    const ausente = (id) => { const d = C.dd(); return id ? ausencia(id, d.dia, d.hora) : null; };
+    const ausente = (id) => { const d = C.dd(); if (P.par && P.par.vis) return P.par.indo ? { volta: 99, onde: '' } : null; return id ? ausencia(id, d.dia, d.hora) : null; };
     // (8.0.15, revisor de rotinas) chegou em casa junto com o jogador no horário do trabalho: falta hoje (não some ao entrar)
     function folga(id) { const d = C.dd(), au = ausente(id), m = C.mt ? C.mt() : null; if (au && m) m.folgaPar = { id, dia: au.ontem ? d.dia - 1 : d.dia, ate: au.volta }; }   // (o resto do turno de ontem, depois da meia-noite: a folga é de ontem, não apaga o turno de hoje)
     const fmt = (k, ...a) => { let s = C.t ? C.t(k) : T(k); a.forEach((v, i) => { s = s.split('{' + i + '}').join(String(v)); }); return s; };   // (8.0.46) C.t: a forma do gênero de quem joga
@@ -164,6 +166,7 @@
     const doNegocio = () => { try { const L = C.pendImob ? C.pendImob() : []; return { meu: L.some((x) => x.par === P.par.id && !x.bom), algum: L.some((x) => !x.bom) }; } catch (e) { return { meu: false, algum: false }; } };   // (só problema; oportunidade não vira "deu problema")
     function falaDe(k) { const L = listaDe(k); if (!L.length) return ''; const ult = FL['u' + k]; let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === ult) i = (i + 1) % L.length; FL['u' + k] = i; return fmt(L[i]); }
     function saudar() {
+      if (P.par.vis) { dizer(P.par.fala('chegou')); return; }
       const ng = doNegocio(); let txt = '';
       const cedo = minDia() - (FL.ultImob || -1e9) < 180;   // (a mesma pendência não é lembrada em toda entrada: no máximo a cada 3 h de jogo)
       if (!cedo && ng.meu) txt = falaDe('dela'); else if (!cedo && ng.algum && Math.random() < 0.6) txt = falaDe('imob');
@@ -172,6 +175,7 @@
       dizer(txt || falaDe('chegou'));
     }
     function puxarAssunto() {
+      if (P.par.vis) { P.tPapo = 18 + Math.random() * 10; dizer(P.par.fala('')); return; }   // (a visita fala mais: fica pouco tempo)
       const ng = doNegocio(); let txt = ''; const lembrou = FL.lembrou; FL.lembrou = false;   // (a imobiliária não vira assunto duas vezes seguidas)
       if (!lembrou && ng.meu && Math.random() < 0.3) txt = falaDe('dela'); else if (!lembrou && ng.algum && Math.random() < 0.2) txt = falaDe('imob');
       if (txt) { FL.lembrou = true; FL.ultImob = minDia(); } else if (C.falar) txt = C.falar(P.par.id);
@@ -181,12 +185,12 @@
       const A = P.A; if (!A || P.fora || P.saindo || !P.par) return;
       const perto = Math.hypot(J.x - A.x, J.z - A.z), painel = C.painel ? C.painel() : false;
       const Lm = (S().dentro && S().dentro.lim) || null, diag = Lm ? Math.hypot(Lm.x1 - Lm.x0, Lm.z1 - Lm.z0) : 0, lSaud = Math.max(9, diag * 0.7), lPapo = Math.max(6, diag * 0.5);   // (8.0.53, bug do Herick: "na mini mansão ela nunca fala") a distância para falar acompanha o tamanho da casa: na mini mansão (18 m) ela quase nunca ficava a menos de 6 m
-      if (A.deitado) { P.tSaud = 0; const d = C.dd(), noite = (d.hora || 0) < 12 ? (d.dia | 0) - 1 : d.dia | 0; if (FL.sonoDia !== noite && perto < 2.6 && !painel && P.livreT > 2) { FL.sonoDia = noite; dizer(falaDe('sono')); } return; }   // (uma vez por noite: depois da meia-noite ainda é a mesma noite)
+      if (A.deitado) { P.tSaud = 0; const d = C.dd(), noite = (d.hora || 0) < 12 ? (d.dia | 0) - 1 : d.dia | 0; if (FL.sonoDia !== noite && perto < 2.6 && !painel && P.livreT > 2) { FL.sonoDia = noite; dizer(P.par.vis ? P.par.fala('sono') : falaDe('sono')); } return; }   // (uma vez por noite: depois da meia-noite ainda é a mesma noite)
       if (P.tSaud > 0 && P.tEnt > 8) P.tSaud = 0;   // (a recepção é da entrada: depois de dormir ou de ela voltar com ele dormindo, não sai "você chegou")
       if (P.tSaud > 0 && (P.tSaud -= dt) <= 0) { if (painel || perto > lSaud) P.tSaud = 1.2; else { FL.ultSaud = minDia(); saudar(); } }
       if (P.tPapo > 0 && (P.tPapo -= dt) <= 0) { if (painel || perto > lPapo) P.tPapo = 5; else { P.tPapo = 50 + Math.random() * 30; puxarAssunto(); } }
     }
-    function sumir() { P.tSaud = 0; const A = P.A; largar(A); P.rota = null; P.alvo = null; P.canto = ''; P.saindo = false; P.fora = true; try { api.sumirV(A); } catch (e) { A.x = 0; A.z = -500; } }
+    function sumir() { P.tSaud = 0; const A = P.A; largar(A); P.rota = null; P.alvo = null; P.canto = ''; P.saindo = false; P.fora = true; try { api.sumirV(A); } catch (e) { A.x = 0; A.z = -500; } if (P.par && P.par.vis && C.visitaFoi) C.visitaFoi(); }
     function voltar(daPorta) {
       const A = P.A, sd = P.R.saida || { x: 0, z: 0 }; P.fora = false; P.canto = ''; P.voltouH = C.dd().hora; P.voltouDia = C.dd().dia;   // (a conversa da volta do trabalho: falasPar.js)
       if (daPorta) { const J = S().jog, cand = [[0, -0.6], [1.0, -0.7], [-1.0, -0.7], [0, -1.6], [1.3, -1.5], [-1.3, -1.5]].map(([dx, dz]) => (P.nav ? P.nav.pontoLivre(sd.x + dx, sd.z + dz) : null) || { x: sd.x + dx, z: sd.z + dz }), q = cand.find((c) => !J || Math.hypot(c.x - J.x, c.z - J.z) > 1.2) || cand.reduce((a, c) => (!J || Math.hypot(c.x - J.x, c.z - J.z) > Math.hypot(a.x - J.x, a.z - J.z) ? c : a)); try { api.surgirV(A, q.x, q.z, NORTE); } catch (e) { A.x = q.x; A.z = q.z; } dizer(fmt(pk(TXC.chega))); P.tSaud = 0; P.tPapo = 30 + Math.random() * 15; }   // (entra pela porta sem nascer em cima do jogador)
@@ -200,7 +204,8 @@
     function poseAlonga(A, m) { const t = (A.t || 0), k = Math.sin(t * 1.3); braco(m.bracoE, 2.9 + k * 0.08, 0.25 + k * 0.1, 0); braco(m.bracoD, 2.9 - k * 0.08, -0.25 + k * 0.1, 0); m.corpo.rotation.x = k * 0.12; }   // alongando, os braços para cima, inclinando de um lado para o outro
     function poseTv(A, m) { const t = (A.t || 0); braco(m.bracoD, 0.9 + Math.max(0, Math.sin(t * 2.2)) * 0.5, 0.2, 0.9); braco(m.bracoE, 0.45, -0.3, 0.6); }   // no sofá, gesticulando com a TV
 
-    function cantoAgora(h) { const L = DIA.find((q) => h < q[0]) || DIA[DIA.length - 1]; let c = L[1]; if (c === 'canto1' || c === 'canto2') c = (CANTO[P.par.id] || CANTO.lucia)[c === 'canto1' ? 0 : 1]; return c; }
+    function cantoAgora(h) { if (P.par.vis) return ['sofa', 'livre', 'mesa'][Math.floor((h || 0) * 1.4) % 3];   // (8.1.10) a visita passeia: o sofá, a sala, a mesa (na cama, só quando ele chama)
+      const L = DIA.find((q) => h < q[0]) || DIA[DIA.length - 1]; let c = L[1]; if (c === 'canto1' || c === 'canto2') c = (CANTO[P.par.id] || CANTO.lucia)[c === 'canto1' ? 0 : 1]; return c; }
     function assentoDe(tipo) {
       // (8.0.24, pedido do Herick) os assentos de VERDADE da sala (S().assentos: cópias feitas pelo entrarEm, as que o jogador usa e marca);
       //   o P.R.assentos é a lista crua da planta: marcar ocupado nela não impedia o jogador de sentar em cima de quem já estava sentado
@@ -256,8 +261,9 @@
       P.R = R; P.A = A; P.par = par; P.o = o || {}; P.nav = P.o.nav || null;
       A.tipo = 'casaPar'; A.vel = 1.15;
       P.fora = false; P.saindo = false; P.livreT = 0;
-      if (ausente(par.id)) sumir(); else irPara(cantoAgora(C.dd().hora), true);   // (8.0.15) no trabalho: a casa está sem ela/ele
-      P.tEnt = 0; P.tSaud = minDia() - FL.ultSaud > 30 ? 1.6 : 0; P.tPapo = 40 + Math.random() * 15;   // (8.0.46) a recepção e o primeiro assunto
+      if (par.vis) { const J = S().jog, q = (P.nav && P.nav.pontoLivre(J.x + 0.95, J.z - 0.35)) || { x: J.x + 0.95, z: J.z - 0.35 }; C.emPe(A, q.x, q.z, NORTE); irPara(cantoAgora(C.dd().hora), false); }   // (8.1.10) a visita entra com ele, do lado, e vai andando até o canto
+      else if (ausente(par.id)) sumir(); else irPara(cantoAgora(C.dd().hora), true);   // (8.0.15) no trabalho: a casa está sem ela/ele
+      P.tEnt = 0; P.tSaud = par.vis || minDia() - FL.ultSaud > 30 ? 1.6 : 0; P.tPapo = par.vis ? 14 : 40 + Math.random() * 15;   // (8.0.46) a recepção e o primeiro assunto
       R.alvosVivos = (v) => { const s = S(); if (!P.A || s.modo !== 'livre' || P.A.deitado || P.fora || P.saindo) return; v.push({ x: P.A.x, z: P.A.z + 0.7, r: 1.2, txt: P.o.txt, y: P.A.sentado ? 1.9 : 2.4, fn: P.o.falar }); };
     }
     function sair() {
@@ -277,7 +283,7 @@
       if (au && !P.fora && !P.saindo) {
         if (P.livreT < 0.6) { sumir(); return; }
         largar(A); const sd0 = P.R.saida || { x: A.x, z: A.z }, sd = Math.hypot(sd0.x - J.x, sd0.z - J.z) > 1.1 ? sd0 : [[1.2, 0], [-1.2, 0], [1.2, -0.6], [-1.2, -0.6]].map(([dx, dz]) => (P.nav ? P.nav.pontoLivre(sd0.x + dx, sd0.z + dz) : null) || { x: sd0.x + dx, z: sd0.z + dz }).reduce((a, c) => (Math.hypot(c.x - J.x, c.z - J.z) > Math.hypot(a.x - J.x, a.z - J.z) ? c : a)); P.saindo = true; P.canto = 'saida'; P.alvo = { x: sd.x, z: sd.z, fim: () => sumir() };   // (o jogador em cima do tapete da porta: sai pelo lado dele, sem encostar)
-        P.rota = P.nav ? P.nav.caminho(A.x, A.z, sd.x, sd.z, { x: J.x, z: J.z, r: 0.9 }) || P.nav.caminho(A.x, A.z, sd.x, sd.z) || [{ x: sd.x, z: sd.z }] : [{ x: sd.x, z: sd.z }]; dizer(fmt(pk(TXC.sai), api.fmtHora ? api.fmtHora(au.volta) : au.volta));   // (contorna o jogador: não passa por dentro dele)
+        P.rota = P.nav ? P.nav.caminho(A.x, A.z, sd.x, sd.z, { x: J.x, z: J.z, r: 0.9 }) || P.nav.caminho(A.x, A.z, sd.x, sd.z) || [{ x: sd.x, z: sd.z }] : [{ x: sd.x, z: sd.z }]; dizer(P.par.vis ? P.par.fala('tchau') : fmt(pk(TXC.sai), api.fmtHora ? api.fmtHora(au.volta) : au.volta));   // (contorna o jogador: não passa por dentro dele)
       }
       if (P.saindo && !au) { P.saindo = false; P.rota = null; P.alvo = null; P.canto = ''; }   // (a hora pulou e o expediente acabou enquanto ela ia para a porta: fica)
       if (P.fora) { if (!au) voltar(P.livreT >= 0.6); return; }

@@ -1143,6 +1143,7 @@
       const d = dados(), casa = g.c === NOSSO_I;
       if (!r || !r.placar) { g.comVoce = false; simularPlacar(C, g); fecharRodada(C, g.r, false); return { semJogo: true }; }
       g.comVoce = true;
+      camp().ult = { nos: r.placar[0], eles: r.placar[1], dia: dados().dia };   // (8.1.10) as frases soltas dos figurantes falam do último jogo
       const [nos, eles] = r.placar; g.gc = casa ? nos : eles; g.gf = casa ? eles : nos;
       if (r.penaltis) g.pen = casa ? r.penaltis.slice() : [r.penaltis[1], r.penaltis[0]];
       g.feito = true;

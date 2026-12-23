@@ -36,6 +36,7 @@
    - Coordenadas da sala: x de oeste (-) a leste (+), z de norte (-) a sul (+); a porta é no sul, no meio (x = 0); a câmera olha do sul.
      Nada alto encostado na parede sul (aparece "para fora" na câmera). O corredor da porta (x de -0,8 a 0,8) fica livre até o atendente.
    - C (o que vem do metropole.js): { K, sala, pronto, pxl, PISO, T, dd, mt, VEICULOS, modeloVeiculo, FN, PT, TXatend, semDe }.
+   - (8.1.10) O estúdio de tatuagem com folga: a mesinha longe do sofá, a planta fora da passagem e quase 1 m entre os tatuadores e a maca.
    ===================================================================== */
 (function () {
   'use strict';
@@ -690,17 +691,17 @@
       letreiro('L', -1.6, 2.2, 2.2, 0.5, PT_, NE, T(TXE.tat));
       // ---- a espera (sudoeste): o sofá de couro, a mesinha com os álbuns, o toca-discos, a caveira e o neon da caveira
       const lug = k.sofa(B, { x: -4.4, z: 3.85, f: NORTE, len: 2.0, cor: '#3a1c2a', cor2: '#4a2a3a', lugares: 2 }); for (const q of lug) B.sentar(q.x, q.z, 0, -1, 0.46);
-      bx(1.0, 0.36, 0.6, MD, -4.4, 0, 2.75); bx(0.36, 0.04, 0.46, '#e83a8a', -4.6, 0.36, 2.75); bx(0.36, 0.05, 0.46, '#2ab8c8', -4.15, 0.36, 2.73); bq(-4.4, 2.75, 1.02, 0.62);   // (8.0.32) o sofá encostado na parede: ninguém passa por trás dele
+      bx(1.0, 0.36, 0.5, MD, -4.4, 0, 2.2); bx(0.36, 0.04, 0.4, '#e83a8a', -4.6, 0.36, 2.2); bx(0.36, 0.05, 0.4, '#2ab8c8', -4.15, 0.36, 2.18); bq(-4.4, 2.2, 1.02, 0.52);   /* (8.1.10) quase 1 m entre a mesinha e o sofá: dava 34 cm e quem ia sentar atravessava os dois */   // (8.0.32) o sofá encostado na parede: ninguém passa por trás dele
       bx(0.6, 0.8, 0.5, MD, -2.4, 0, 3.7); bx(0.5, 0.06, 0.42, PT_, -2.4, 0.8, 3.7); k.prisma(B, -2.4, 3.7, 0.18, 0.86, 0.88, '#1c1c1f', 12); bq(-2.4, 3.7, 0.62, 0.52);   // o toca-discos
       bx(0.22, 0.2, 0.22, BR, -5.75, 1.15, 0.9); bx(0.06, 0.05, 0.02, PT_, -5.65, 1.25, 0.84); bx(0.06, 0.05, 0.02, PT_, -5.65, 1.25, 0.96);   // a caveira de enfeite
       dc({ x: -1.6, y: 0.008, z: 1.0, w: 3.0, h: 2.0, ry: 0, plano: 'h', ppm: 12, d: (g, w, h) => { pxl(g, nt('#2a1c2a'), 0, 0, w, h); pxl(g, nt(NE), 2, 2, w - 4, 1); pxl(g, nt(NE), 2, h - 3, w - 4, 1); for (let q = 0; q < 8; q++) pxl(g, nt(CI), 6 + q * (w - 12) / 8, h / 2, 2, 2); } });
-      k.planta(B, 5.4, 3.9, 1.1, '#2a2a30'); k.planta(B, -5.4, -1.0, 1.0, '#2a2a30');
+      k.planta(B, 5.4, 3.9, 1.1, '#2a2a30'); k.planta(B, -5.45, -3.95, 1.0, '#2a2a30');   /* (8.1.10) aparecia colada no braço dele na prova */
       // ---- o neon na parede leste (a mariposa da casa) e as luzes
       k.quadro(B, 'L', 2.6, 2.0, 1.0, 0.8, (g, w, h) => { pxl(g, PT_, 0, 0, w, h); g.strokeStyle = NE; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, 6); g.lineTo(w / 2, h - 6); g.stroke(); g.strokeStyle = CI; g.beginPath(); g.ellipse(w / 2 - 9, h / 2, 9, 12, 0.3, 0, Math.PI * 2); g.ellipse(w / 2 + 9, h / 2, 9, 12, -0.3, 0, Math.PI * 2); g.stroke(); }, { ppm: 40 });
-      figurante(B, 'mtTat2', 1301, { fem: true, x: -2.62, z: -2.6, yaw: LESTE + 0.32, cores: [PT_, PT_, NE, PT_], nome: T(TXE.nTat2) });   // (8.0.45) a tatuadora da outra maca também ficou a quase 1 m do cliente dela (os dois corpos se encostavam)
+      figurante(B, 'mtTat2', 1301, { fem: true, x: -2.72, z: -2.3, yaw: LESTE + 0.53, cores: [PT_, PT_, NE, PT_], nome: T(TXE.nTat2) });   // (8.0.45) a tatuadora da outra maca também ficou a quase 1 m do cliente dela (os dois corpos se encostavam)
       figurante(B, 'mtTatC', 1302, { fem: false, x: -1.7, z: -2.9, senta: 0.62, yaw: SUL, cores: ['#2a64b8', '#3a3a40', BR, PT_], nome: T(TX.nCli) });
       k.luz(B, 0xffe8f0, 0.4, 12, -1.0, 2.8, -1.4); k.luz(B, 0xf0f8ff, 0.36, 11, 2.6, 2.8, 1.4);
-      B.R.mtEst = { vit: 'tat', porta: { x: 0, z: 3.8 }, cadeira: { x: 2.0, z: -2.95, h: 0.62 }, prof: { x: 2.92, z: -2.55 }, mostra: { x: -4.2, z: 0.2, yaw: LESTE }, reserva: ['flash', 'arquivo'],
+      B.R.mtEst = { vit: 'tat', porta: { x: 0, z: 3.8 }, cadeira: { x: 2.0, z: -2.95, h: 0.62 }, prof: { x: 3.02, z: -2.35 }, mostra: { x: -4.2, z: 0.2, yaw: LESTE }, reserva: ['flash', 'arquivo'],
         pontos: { sofa0: { x: lug[0].x, z: lug[0].z, yaw: NORTE, senta: 0.46 }, sofa1: { x: lug[1].x, z: lug[1].z, yaw: NORTE, senta: 0.46 }, flash: { x: -4.9, z: -0.7, yaw: OESTE }, arquivo: { x: -5.0, z: 1.4, yaw: OESTE },
           piercing: { x: 3.9, z: 1.4, yaw: LESTE }, neon: { x: 5.2, z: 2.6, yaw: LESTE }, discos: { x: -2.4, z: 3.0, yaw: SUL }, caixa: { x: 3.85, z: 0.3, yaw: LESTE, caixa: 1 } } };
       return C.pronto(B);

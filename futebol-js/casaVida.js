@@ -37,6 +37,8 @@
      de lá (o pedido, o anúncio da gravidez, a adoção, o bebê no colo e no berço).
    DESEMPENHO: nenhuma malha fica na casa; as cenas usam sprites (corações, vapor, respingos, as luzes da festa no chão) que saem no fim,
      nenhuma luz nova (não recompila material) e os convidados são bonecos temporários (M.temp, soltos no fim da cena).
+   - (8.1.10) A visita do bar entra nas mesmas cenas (pes(p) = as respostas dela; p.romance() = conta como caso; amigo recusa a cama e o banho). O filme agora
+     pergunta se chama ou se assiste sozinho. Quem vem para a cama é visto pela vista da casa, não pela câmera da cama (passava com a cabeça na lente).
    ===================================================================================================================== */
 (function () {
   'use strict';
@@ -68,7 +70,7 @@
     comeuPar: X('{0}. Tem o tempero de {1}.', '{0}. It has {1}’s touch.', '{0}. Tiene el toque de {1}.', '{0}. Ha il tocco di {1}.', '{0}. Ça a la touche de {1}.'),
     // ---- o banho, a banheira e a piscina
     banhoTit: X('Banho', 'Shower', 'Ducha', 'Doccia', 'Douche'), banhoSo: X('Tomar banho sozinho|Tomar banho sozinha', 'Shower alone|Shower alone', 'Ducharse solo|Ducharse sola', 'Fare la doccia da solo|Fare la doccia da sola', 'Se doucher seul|Se doucher seule'),
-    banheiraSo: X('Banheira sozinho|Banheira sozinha', 'Bath alone|Bath alone', 'Bañera solo|Bañera sola', 'Vasca da solo|Vasca da sola', 'Bain seul|Bain seule'), chamar: X('Chamar {0}', 'Call {0}', 'Llamar a {0}', 'Chiama {0}', 'Appeler {0}'),
+    tvSo: X('Assistir sozinho|Assistir sozinha', 'Watch alone', 'Mirar solo|Mirar sola', 'Guardare da solo|Guardare da sola', 'Regarder seul|Regarder seule'), banheiraSo: X('Banheira sozinho|Banheira sozinha', 'Bath alone|Bath alone', 'Bañera solo|Bañera sola', 'Vasca da solo|Vasca da sola', 'Bain seul|Bain seule'), chamar: X('Chamar {0}', 'Call {0}', 'Llamar a {0}', 'Chiama {0}', 'Appeler {0}'),
     cancelar: X('Cancelar', 'Cancel', 'Cancelar', 'Annulla', 'Annuler'), banhoOk: X('Banho tomado. Pronto para o que vier.|Banho tomado. Pronta para o que vier.', 'Showered. Ready for whatever comes.|Showered. Ready for whatever comes.', 'Bañado. Listo para lo que venga.|Bañada. Lista para lo que venga.', 'Doccia fatta. Pronto a tutto.|Doccia fatta. Pronta a tutto.', 'Douche prise. Prêt pour la suite.|Douche prise. Prête pour la suite.'),
     lVapor: X('O vapor toma conta do banheiro.', 'Steam fills the bathroom.', 'El vapor llena el baño.', 'Il vapore riempie il bagno.', 'La vapeur envahit la salle de bain.'), lJuntos: X('Os dois abraçados debaixo do chuveiro, a água morna caindo.', 'The two of you hugging under the shower, warm water pouring down.', 'Los dos abrazados bajo la ducha, cae el agua tibia.', 'Voi due abbracciati sotto la doccia, scende l’acqua tiepida.', 'Tous les deux enlacés sous la douche, l’eau tiède qui coule.'),
     lEspuma: X('Espuma até o pescoço. O mundo lá fora pode esperar.', 'Foam up to your neck. The world outside can wait.', 'Espuma hasta el cuello. El mundo de afuera puede esperar.', 'Schiuma fino al collo. Il mondo fuori può aspettare.', 'De la mousse jusqu’au cou. Le monde dehors peut attendre.'),
@@ -322,9 +324,10 @@
     const par = () => { try { return C.parCasa(); } catch (e) { return null; } };
     const PA = () => { const cp = CP(); return cp && cp.ator ? cp.ator() : null; };
     const parAqui = () => { const p = par(), cp = CP(), s = S(); return p && cp && cp.disponivel && cp.disponivel() && s.falantesExtra && s.falantesExtra.mtPar && PA() ? p : null; };   // em casa, de pé ou deitada (nem no trabalho, nem saindo)
-    const pes = (p) => PES[p && p.id] || PES.lucia;
-    const amz = (id) => { try { return api.Amizade.valor(id); } catch (e) { return 0; } };
-    const somar = (id, n) => { try { api.Amizade.somar(id, n); } catch (e) { /* nada */ } };
+    const pes = (p) => (p && p.pes) || PES[p && p.id] || PES.lucia;          // (8.1.10) a visita traz as falas dela (barMetro.js)
+    const femDe = (p) => (p && p.vis ? !!p.fem : !!p && p.id !== 'cadu' && p.id !== 'joao');
+    const amz = (id) => { if (id === 'visita') return 100; try { return api.Amizade.valor(id); } catch (e) { return 0; } };
+    const somar = (id, n) => { if (id === 'visita') { if (M.visita) M.visita.somar(n); return; } try { api.Amizade.somar(id, n); } catch (e) { /* nada */ } };
     const hoje = () => dd().dia | 0;
     const bem = (p) => amz(p.id) >= 50 && mt().parBriga !== hoje();      // a relação boa: 50 corações e sem briga hoje
     const umaVez = (k) => { const m = mt(); m.cvDia = m.cvDia || {}; if (m.cvDia[k] === hoje()) return false; m.cvDia[k] = hoje(); return true; };
@@ -370,7 +373,7 @@
     }
     function tarja(A) {                                                    // o quadrado pixelado na frente (Sprite: sempre virado para a câmera, por cima de tudo)
       if (!A || !A.m || !A.m.corpo) return; const pele = (A.opt && A.opt.pele) || '#e3b592', ts = [texMosaico(pele), texMosaico(pele), texMosaico(pele)];
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ts[0], depthTest: false, depthWrite: false })); const fe = A === J() ? fem() : !(par() && (par().id === 'cadu' || par().id === 'joao')); if (fe) { sp.scale.set(0.5, 0.9, 1); sp.position.set(0, 0.82, 0.05); } else { sp.scale.set(0.5, 0.5, 1); sp.position.set(0, 0.62, 0.05); } sp.renderOrder = 30; A.m.corpo.add(sp); TJ.L.push({ sp, ts });   // (ela: do peito ao quadril; ele: só o quadril)   (8.1.4: este comando estava dentro do comentário)
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ts[0], depthTest: false, depthWrite: false })); const fe = A === J() ? fem() : femDe(par()); if (fe) { sp.scale.set(0.5, 0.9, 1); sp.position.set(0, 0.82, 0.05); } else { sp.scale.set(0.5, 0.5, 1); sp.position.set(0, 0.62, 0.05); } sp.renderOrder = 30; A.m.corpo.add(sp); TJ.L.push({ sp, ts });   // (ela: do peito ao quadril; ele: só o quadril)   (8.1.4: este comando estava dentro do comentário)
     }
     function tirarTarjas() { for (const q of TJ.L) { if (q.sp.parent) q.sp.parent.remove(q.sp); q.sp.material.dispose(); for (const t of q.ts) t.dispose(); } TJ.L = []; }
     function tickTarjas(dt) { if (!TJ.L.length) return; TJ.k += dt; if (TJ.k < 0.11) return; TJ.k = 0; for (const q of TJ.L) { q.sp.material.map = q.ts[Math.floor(Math.random() * q.ts.length)]; q.sp.material.needsUpdate = true; } }
@@ -379,7 +382,7 @@
       try { if (!modo) api.refazerJogador(); else api.refazerJogador({ roupa: modo === 'nu' ? { nu: true } : { intima: true, cor: corBanho(fem()) } }); } catch (e) { console.warn('[Casa] roupa do banho:', e); }
     }
     function trajarPar(modo) {                                             // devolve o ator novo (o boneco é trocado)
-      const p = par(); if (!p || !C.refazerPar) return PA(); const fe = p.id !== 'cadu' && p.id !== 'joao';
+      const p = par(); if (!p || !C.refazerPar) return PA(); const fe = femDe(p);
       try { const A2 = C.refazerPar(modo === 'nu' ? { nu: true } : modo ? { intima: true, cor: corBanho(fe) } : null); if (A2) { const cp = CP(); if (cp && cp.trocarAtor) cp.trocarAtor(A2); return A2; } } catch (e) { console.warn('[Casa] roupa do banho dela:', e); }
       return PA();
     }
@@ -489,7 +492,7 @@
     // ================================================================================================= A GELADEIRA
     async function geladeira() {
       limparFalas();
-      const p = par(), d = dd(); let saud = 0; try { saud = Espectros.valor('saudavel'); } catch (e) { saud = 0; }
+      const p = M.visita ? null : par(), d = dd(); let saud = 0; try { saud = Espectros.valor('saudavel'); } catch (e) { saud = 0; }
       const leve = saud >= 0, ops = [{ t: T(TX.gelMeu), sub: T(leve ? TX.gelSaud : TX.gelRuim), pri: true }]; if (p) ops.push({ t: t(TX.gelPar, p.nome) }); ops.push({ t: T(TX.gelFechar) });
       const r = await C.card({ tit: T(TX.gelTit), ops }); if (r < 0 || r >= ops.length - 1) return;
       const doPar = r === 1 && !!p, L = doPar ? pes(p).pratos : leve ? COMIDA.leve : COMIDA.pesado;
@@ -508,10 +511,10 @@
     }
 
     // ================================================================================================= O BANHO (chuveiro e banheira) E A PISCINA
-    async function convidar(tit, so) {                                    // devolve null (cancelou), false (sozinho) ou o par (vem junto)
+    async function convidar(tit, so, amigoVai) {                                    // devolve null (cancelou), false (sozinho) ou o par (vem junto)
       const p = parAqui(), ops = [{ t: t(so), pri: true }]; if (p) ops.push({ t: t(TX.chamar, p.nome) }); ops.push({ t: T(TX.cancelar) });
       const r = await C.card({ tit: T(tit), ops }); if (r < 0 || r >= ops.length - 1) return null; if (r === 0) return false;
-      if (!bem(p)) { const A = PA(); if (A && !A.deitado) A.yawAlvo = yawPara(J().x - A.x, J().z - A.z); await falar('mtPar', t(pick(pes(p).recusa))); calar(); return null; }
+      if (!bem(p) || (p.amigo && !amigoVai)) { const A = PA(); if (A && !A.deitado) A.yawAlvo = yawPara(J().x - A.x, J().z - A.z); await falar('mtPar', t(pick(pes(p).recusa))); calar(); return null; }
       await falar('mtPar', t(pes(p).banho)); calar(); return p;
     }
     async function banho(tipo) {
@@ -540,12 +543,12 @@
       });
       tirarTarjas(); trajarJ(null); if (A) A = trajarPar(null);   // (a roupa de sempre volta, mesmo com a cena pulada)
       ver(j, true); dePe(j, x0, z0, y0); if (A) { ver(A, true); dePe(A, pA.x, pA.z, pA.yaw); soltarPar(); }
-      const d = dd(); d.precisaBanho = false; passar(A ? 0.5 : 0.3); if (A && umaVez('banho|' + quem.id)) somar(quem.id, 2); gravar();
+      const d = dd(); d.precisaBanho = false; passar(A ? 0.5 : 0.3); if (A && umaVez('banho|' + quem.id)) somar(quem.id, 2); if (A && quem.vis) quem.romance(); gravar();
       await api.preto(false, 350); await C.avisoCard(t(TX.banhoOk), T(tipo === 'banheira' ? TX.aBanheira : TX.banhoTit));
     }
     async function piscina() {
       const cv = (R() && R().mtCasaV) || {}, P0 = cv.piscina; if (!P0) return;
-      const quem = await convidar(TX.aPiscina, TX.pisSo); if (quem === null) return;
+      const quem = await convidar(TX.aPiscina, TX.pisSo, true); if (quem === null) return;
       const j = J(), x0 = j.x, z0 = j.z, y0 = j.yaw, h = dd().hora, noite = h >= 18.6 || h < 5.6; let A = quem ? PA() : null; const pA = A ? { x: A.x, z: A.z, yaw: A.yaw } : null;
       const px = P0.x, pz = P0.z, Y = -0.8;
       await cena(async () => {
@@ -588,7 +591,7 @@
       }
       pintar(0); return { pintar, fim: () => { try { tela.material.dispose(); tex.dispose(); } catch (e) { /* nada */ } tela.material = mat0; } };
     }
-    async function assistirTV() {
+    async function assistirTV(chamado) {
       const Rr = R(), tela = Rr && Rr.mtTV; if (!tela) return;
       const r = await C.card({ tit: T(TX.tvTit), ops: TX.canal.map((k, i) => ({ t: T(k), pri: i === 0 })).concat([{ t: T(TX.cancelar) }]) }); if (r < 0 || r >= TX.canal.length) return;
       // o sofá de frente para a TV (a lógica da cena da convocação: os dois lugares do meio)
@@ -597,7 +600,8 @@
       if (!sofa.length) return;
       const f = [sofa[0].fx, sofa[0].fz], sd = [-f[1], f[0]], u = (a) => sd[0] * (a.x - tvp.x) + sd[1] * (a.z - tvp.z), ls = sofa.filter((a) => a.fx === f[0] && a.fz === f[1]).sort((a, b) => u(a) - u(b));
       let i0 = 0, mel = 1e9; for (let i = 0; i + 1 < ls.length; i++) { const v = Math.abs(u(ls[i]) + u(ls[i + 1])); if (v < mel) { mel = v; i0 = i; } }
-      const qEu = ls[i0], qPar = ls[i0 + 1] || null, yaw = Math.atan2(-f[1], f[0]), p = parAqui(), A = p && qPar && bem(p) && Math.random() < 0.75 ? PA() : null, pA = A ? { x: A.x, z: A.z, yaw: A.yaw } : null;
+      const qEu = ls[i0], qPar = ls[i0 + 1] || null, yaw = Math.atan2(-f[1], f[0]), p = parAqui(); let vem = !!chamado; if (p && qPar && bem(p) && !chamado) { const r2 = await C.card({ tit: T(TX.canal[r]), ops: [{ t: t(TX.chamar, p.nome), pri: true }, { t: t(TX.tvSo) }] }); if (r2 < 0) return; vem = r2 === 0; }   // (8.1.10) chamar para assistir junto (quem mora com ele ou a visita)
+      const A = p && qPar && bem(p) && vem ? PA() : null, pA = A ? { x: A.x, z: A.z, yaw: A.yaw } : null;
       const j = J(), x0 = j.x, z0 = j.z, y0 = j.yaw, mid = A ? { x: (qEu.x + qPar.x) / 2, z: (qEu.z + qPar.z) / 2 } : { x: qEu.x, z: qEu.z }, dTv = Math.hypot(tvp.x - mid.x, tvp.z - mid.z);
       const pt = (b, a, l) => ({ x: b.x + f[0] * a + sd[0] * l, z: b.z + f[1] * a + sd[1] * l });
       let prog = null;
@@ -622,7 +626,7 @@
       limparFalas();
       const cv = (R() && R().mtCasaV) || {}, G = cv.guarda; if (!G) return;
       if (!M.roupas || !M.roupas.armario) { await C.avisoCard(T(TX.gSem)); return; }
-      const p = parAqui(), ops = [{ t: T(TX.gEu), pri: true }]; if (p) ops.push({ t: t(TX.gPar, p.nome) }); ops.push({ t: T(TX.cancelar) });
+      const p = parAqui(), ops = [{ t: T(TX.gEu), pri: true }]; if (p && !p.vis) ops.push({ t: t(TX.gPar, p.nome) }); ops.push({ t: T(TX.cancelar) });
       const r = await C.card({ tit: T(TX.gTit), ops }); if (r < 0 || r >= ops.length - 1) return;
       const j = J(), x0 = j.x, z0 = j.z, y0 = j.yaw, dele = r === 1 && !!p, A = dele ? PA() : null;
       const cx = G.x + (G.fx || 1) * 1.9, cz = G.z + 1.1, yv = yawPara(cx - G.x, cz - G.z);
@@ -678,7 +682,7 @@
             break;
           }
           if (r === 0 || (junto && chamada && r === 1)) { if (festaHoje()) { const f = festaPend(); await C.avisoCard(t(TX.camaFesta, C.hh ? C.hh(f.h) : f.h + 'h'), T(TX.naCama)); continue; } }
-          if (!junto && r === 0) { await dormirNoite(antes); dormiu = true; break; }
+          if (!junto && r === 0) { await dormirNoite(antes); if (M.visita) M.visita.acordou(); dormiu = true; break; }
           if (junto) {
             if (r === 0 || !chamada) { if (mt().parBriga !== hoje() && umaVez('dormirJ|' + p.id)) somar(p.id, 1); leg(T(TX.lJuntosC)); cobJ(true); for (let i = 0; i < 4; i++) emitir('coracao', cb.x + rnd(0.1, 0.8), 1.0, cb.z - 1.2, { s: 0.15, vy: 0.3, v: 1.8 }); await esperar(1800); leg(''); }
             else {
@@ -687,15 +691,15 @@
                 await esperar(3600); leg('');
               });
               camCama(); if (umaVez('namorar|' + p.id)) somar(p.id, 3); mt().noiteBoa = hoje() + 1; noiteBoa = true;
-              try { if (M.fam && M.fam.namorou) M.fam.namorou(p); } catch (e) { console.warn('[Casa] família:', e); }   // (8.0.58) noivos ou casados: o 1% (a gravidez ou, com o mesmo gênero, o pedido de adoção: familia.js)
+              if (p.vis) p.romance(); else try { if (M.fam && M.fam.namorou) M.fam.namorou(p); } catch (e) { console.warn('[Casa] família:', e); }   // (8.0.58) noivos ou casados: o 1% (a gravidez ou, com o mesmo gênero, o pedido de adoção: familia.js)
             }
-            await dormirNoite(antes); dormiu = true; break;
+            await dormirNoite(antes); if (p.vis) p.acordou(); dormiu = true; break;
           }
           // chamar quem mora junto
           if (mt().camaNao === hoje()) { await falar('mtPar', T(TX.deNovo)); calar(); continue; }
-          if (!bem(p)) { await falar('mtPar', t(pick(pes(p).recusa))); calar(); recusou = true; continue; }
+          if (!bem(p) || p.amigo) { await falar('mtPar', t(pick(pes(p).recusa))); calar(); recusou = true; continue; }
           const K = Rr.mtCasaPar || {}; if (!K.cama) continue;
-          const pt0 = livre(K.cama[0] + 0.55, K.cama[1] + 0.9); await trazerPar(pt0.x, pt0.z, 1.4);
+          const pt0 = livre(K.cama[0] + 0.55, K.cama[1] + 0.9); try { api.camCena(null); S().cam.snap = true; } catch (e) { /* a câmera da cama mesmo */ } await trazerPar(pt0.x, pt0.z, 1.4);   // (8.1.10) a vista da casa enquanto a pessoa vem: na câmera da cama ela passava com a cabeça na frente da lente
           CP().deitar(); mt().camaVeio = hoje(); camCama();
           await falar('mtPar', t(pes(p).deita)); calar();
         }
@@ -838,7 +842,7 @@
     // ================================================================================================= A SURPRESA de quem mora junto
     const V = { tentou: false };
     function podeSurpresa() {
-      const m = mt(), p = parAqui(), A = PA(); if (!p || !A || A.deitado || A.sentado && A.assento > 0.7) return false;
+      const m = mt(), p = parAqui(), A = PA(); if (!p || p.vis || !A || A.deitado || A.sentado && A.assento > 0.7) return false;
       if (hoje() - (m.surpDia == null ? -99 : m.surpDia) < 4) return false; if (amz(p.id) < 40 || m.parBriga === hoje()) return false;
       const h = dd().hora; return h >= 7 && h < 22.5;
     }

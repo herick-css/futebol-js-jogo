@@ -239,6 +239,7 @@
 
    O QUE FICA SALVO (FutebolJS.historia.ler('cidade'))
      { ponto: 'chegada', fakes: 150, visitas }  e um save no espaço da tela CARREGAR: { fase: 'cidade', ponto, autosave: true, ... }
+   - (8.1.10) FRASES SOLTAS: S.soltas (falasSoltas.js) faz os figurantes falarem num segundo balão (criarBalao('cpSolta')); o das conversas continua sendo o #cpFala.
    ===================================================================== */
 (function () {
   'use strict';
@@ -5185,6 +5186,7 @@
   }
   function passoCena(A, dt) {                                           // NPC de cutscene: segue A.rota (andar(A, pontos, vel))
     if (!(A.rota && A.rota.length)) { A.andando = false; return; }
+    if (A.pausaT > 0) { A.pausaT -= dt; A.andando = false; return; }        // (8.1.10) alguém na frente: espera (roupasMetro.js: desviarCorpo)
     const x0 = A.x, z0 = A.z; if (A.rota.length === 1 && luciasNaCena().includes(A) && S.jog && !encostados(A, S.jog) && (S.modo === 'cena' || S.modo === 'saindo')) chegadaLivre(A, S.jog, A.rota[0]);
     const p = A.rota[0], dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz), st = (A.vel || 1.2) * dt;
     // (8.0.12) dentro de casa, fora de cena (a Lúcia na rotina dela, com o jogador andando livre): se ele está na frente, ela espera um
@@ -6404,10 +6406,11 @@
   //   posição 3D da cabeça projetada na câmera), com a pontinha para baixo. Sem boneco (ou fora da tela) fica no alto, no meio. Um balão
   //   por vez (#cpFala). z-index 17: acima da HUD (a da pesca escondia a fala antiga no alto da tela) e abaixo dos painéis (18 ou mais).
   //   balao(A, nome, txt, { seg, gesto, parar }) · parar() = true faz o balão sair na hora (um painel abriu por cima) · calarBalao()
-  const BalaoMundo = (() => {
+  // (8.1.10) uma fábrica: criarBalao(ID) devolve um balão independente. O #cpFala é o das conversas; o #cpSolta, o das frases soltas dos figurantes (falasSoltas.js)
+  const criarBalao = (ID) => {
     const B = { el: null, quem: null, raf: 0, tm: 0, v: null, v2: null, parar: null };
     function css() {
-      if (document.getElementById('cpCss')) return; const st = document.createElement('style'); st.id = 'cpCss';
+      if (document.getElementById(ID + 'Css')) return; const st = document.createElement('style'); st.id = ID + 'Css';
       // (8.0.15, pedido do Herick) balão PIXELADO: branco, borda preta em degraus (box-shadow de 3 px), faixa cinza embaixo, letra pequena
       //   de pixel; a caudinha (um SVG de 5 x 4 pixels) aponta para quem fala: embaixo, ou em cima quando o balão desce para não cobrir a HUD
       st.textContent = '#cpFala{position:fixed;left:0;top:0;z-index:17;width:max-content;max-width:min(240px,calc(100% - 24px));box-sizing:border-box;padding:4px 7px 6px;background:#fff;color:#111;font:700 11px/1.3 var(--font-display,monospace);letter-spacing:.02em;pointer-events:none;transition:opacity .25s;will-change:transform;image-rendering:pixelated;'
@@ -6417,7 +6420,8 @@
         + '#cpFala.cab.dir:after{transform:scaleX(-1);left:calc(50% - 11px + var(--bx,0px))}'
         + '#cpFala.cab.baixo:after{bottom:auto;top:-14px;transform:scaleY(-1)}#cpFala.cab.baixo.dir:after{transform:scale(-1,-1)}'
         + '#cpFala.cab.sem:after{display:none}#cpFala.cab.ladoE:after{bottom:auto;left:-14px;top:var(--by,8px);transform:rotate(90deg)}#cpFala.cab.ladoD:after{bottom:auto;left:auto;right:-14px;top:var(--by,8px);transform:rotate(-90deg)}#cpFala.topo{max-width:min(420px,calc(100% - 24px))}'
-        + '@media (max-height:420px){#cpFala{font-size:10px;max-width:min(220px,calc(100% - 24px))}}';
+        + '#cpFala b:empty{display:none}@media (max-height:420px){#cpFala{font-size:10px;max-width:min(220px,calc(100% - 24px))}}';
+      if (ID !== 'cpFala') st.textContent = st.textContent.replace(/#cpFala/g, '#' + ID);
       document.head.appendChild(st);
     }
     // (8.0.15, revisor de HUD) o balão não cobre a HUD da metade de cima (o recado e a barra de tensão da pesca, o relógio, o PULAR CENA,
@@ -6430,7 +6434,7 @@
     function hudRets(H) {
       const t = performance.now(); if (B.rets && t - B.tRets < 500) return B.rets; B.tRets = t; const L = [], A0 = B.area || areaRaiz();
       for (const e of document.querySelectorAll(HUD_SEL)) {
-        if (e === B.el || e.id === 'cpFala' || e.tagName === 'CANVAS' || e.id === 'pmHud' || e.id === 'mtHud' || e.id === 'hud' || e.id === 'amMini' || e.id === 'dialogo' || e.id === 'escolha' || e.id === 'game') continue;
+        if (e === B.el || e.id === (ID === 'cpFala' ? 'cpSolta' : ID) || e.tagName === 'CANVAS' || e.id === 'pmHud' || e.id === 'mtHud' || e.id === 'hud' || e.id === 'amMini' || e.id === 'dialogo' || e.id === 'escolha' || e.id === 'game') continue;
         const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.height > H * 0.6 || r.top > H * 0.55) continue;
         const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.3 || cs.pointerEvents === 'none' && r.width > 0.9 * (window.innerWidth || 960)) continue;
         L.push([r.left - A0.x - 4, r.top - A0.y - 4, r.right - A0.x + 4, r.bottom - A0.y + 4]);   // (8.1.1) na área do #raizJogo
@@ -6473,7 +6477,7 @@
     function calar() { cancelAnimationFrame(B.raf); clearTimeout(B.tm); if (B.quem) B.quem.fala = false; B.quem = null; B.parar = null; if (B.el) B.el.remove(); B.el = null; }
     function mostrar(A, nome, txt, o) {
       if (!txt) return ''; o = o || {}; css();
-      let el = document.getElementById('cpFala'); if (!el) { el = document.createElement('div'); el.id = 'cpFala'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); (document.getElementById('raizJogo') || document.body).appendChild(el); }
+      let el = document.getElementById(ID); if (!el) { el = document.createElement('div'); el.id = ID; el.setAttribute('role', 'status'); el.setAttribute('aria-live', ID === 'cpFala' ? 'polite' : 'off'); (document.getElementById('raizJogo') || document.body).appendChild(el); }
       if (B.quem && B.quem !== A) B.quem.fala = false;
       B.el = el; B.quem = A || null; B.parar = o.parar || null; B.w = null; B.rets = null; B.baixo = el.classList.contains('baixo'); B.dir = el.classList.contains('dir'); B.cauda = null; B.modo = el.classList.contains('cab') ? 'cab' : el.classList.contains('topo') ? 'topo' : ''; el.innerHTML = ''; const b = document.createElement('b'); b.textContent = nome || ''; el.appendChild(b); el.appendChild(document.createTextNode(txt)); el.classList.remove('some');
       if (A && o.gesto) A.fala = true;
@@ -6482,8 +6486,15 @@
       clearTimeout(B.tm); B.tm = setTimeout(() => { el.classList.add('some'); if (A) A.fala = false; setTimeout(() => { if (B.el === el && el.classList.contains('some')) calar(); }, 300); }, seg * 1000);
       return txt;
     }
-    return { mostrar, calar, falando: () => !!B.el };
-  })();
+    return { mostrar, calar, falando: () => !!B.el, quem: () => (B.el ? B.quem : null) };
+  };
+  const BalaoMundo = criarBalao('cpFala'), BalaoSolto = criarBalao('cpSolta');
+  // (8.1.10) o que o falasSoltas.js usa: o segundo balão, quem fala no primeiro, a cabeça dentro da tela (com folga), o lago e a frente das casas
+  function apiSoltas() {
+    const v = new THREE.Vector3();
+    const naTela = (A) => { const r = A && A.m && A.m.raiz; if (!r || !camera) return false; camera.updateMatrixWorld(); v.set(OX + A.x, 1.7 + (A.y || 0), A.z).project(camera); return v.z < 1 && Math.abs(v.x) < 0.8 && v.y > -0.55 && v.y < 0.85; };
+    return { api: { T }, S: () => S, balao: BalaoSolto, principal: () => BalaoMundo.quem(), naTela, lago: (x, z) => dentroLago(x, z, 7), casas: () => (S.casas || []).map((q) => ({ x: q.sx, z: q.sz })) };
+  }
   function apiMercado() {
     return {
       S: () => S, UI: () => UI, historia: () => API.historia, fala, aviso, esperar, preto, liberar, gravar, som, balao: BalaoMundo.mostrar, calarBalao: BalaoMundo.calar, parPresenteado, falaSubst, criarSubst, falarSubst, nomeSubst: (id) => (SUBST[id] ? SUBST[id].nome : ''), rotSubst: (id) => (SUBST[id] ? Tf('Falar com {0}', SUBST[id].nome) : ''),   // (8.0.15) o balão na cabeça e o substituto de quem ganhou o negócio
@@ -9434,7 +9445,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     UI.hud.hidden = false; const alvo = UI.info.hidden ? UI.resumo : UI.grana; if (pop) { alvo.classList.remove('pop'); void alvo.offsetWidth; alvo.classList.add('pop'); }
   }
   function liberar() { S.modo = 'livre'; UI.ctl.hidden = false; UI.arrasto.hidden = false; UI.esq.hidden = false; }
-  async function sair() { BalaoMundo.calar(); UI.ctl.hidden = true; UI.arrasto.hidden = true; UI.mapa.hidden = true; UI.seta.hidden = true; aviso(''); gravar(S.dados.ponto || 'chegada'); await preto(true, 700); if (S && S.fimRes) S.fimRes(); }
+  async function sair() { BalaoMundo.calar(); BalaoSolto.calar(); UI.ctl.hidden = true; UI.arrasto.hidden = true; UI.mapa.hidden = true; UI.seta.hidden = true; aviso(''); gravar(S.dados.ponto || 'chegada'); await preto(true, 700); if (S && S.fimRes) S.fimRes(); }
 
   // ------------------------------------------------------------------ save
   function gravarSlot(d) {
@@ -11020,6 +11031,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     socorrerJogador();
     for (const a of ATLETAS) { if (a.novo && ((a.raiz.position.x !== 0 || a.raiz.position.z !== 0) || ++a.novo > 4)) a.novo = 0; a.raiz.visible = S.meus.has(a) && !a.longe && !a.novo; }
     atualizarCamera(dt);
+    if (S.soltas) try { S.soltas.tick(dt); } catch (e) { if (!S.erroSoltas) { S.erroSoltas = true; console.warn('[Cidade] frases soltas:', e); } }   // (8.1.10) os figurantes: depois da câmera (antes dela, a posição ainda é a do quadro do jogo)
     particulas.atualizar(0);                                            // a chuva acompanha a câmera da cidade (o quadro do jogo já usou a câmera antiga)
   }
   function limpar() {
@@ -11124,6 +11136,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('relacoes').then((m) => { if (S && m && m.criar) S.rel = m.criar(apiRelacoes()); }, (e) => console.warn('[Cidade] relacoes.js não veio:', e)));   // (8.1.8) mais de um relacionamento
       if (dados.modoCarreira) mods.push(Fases.carregar('carreira').then((m) => { if (S && m && m.criar) S.carreira = m.criar(apiCarreira()); }, (e) => console.warn('[Cidade] carreira.js não veio:', e)));   // (8.0.59) o MODO CARREIRA: o mapa da cidadezinha (o jogador não anda na rua)
       mods.push(Fases.carregar('cadu').then((m) => { if (S && m && m.criar) S.caduMod = m.criar(apiCadu()); }, (e) => console.warn('[Cidade] cadu.js não veio:', e)));   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa   // (7.6.16) a Carla
+      mods.push(Fases.carregar('falasSoltas').then((m) => { if (S && m && m.criar) S.soltas = m.criar(apiSoltas()); }, (e) => console.warn('[Cidade] falasSoltas.js não veio:', e)));   // (8.1.10) as 300 frases dos figurantes
       mods.push(Fases.carregar('varzea').then((m) => { if (S && m && m.criar) S.varzea = m.criar(apiVarzea()); }, (e) => console.warn('[Cidade] varzea.js não veio:', e)));
       mods.push(Fases.carregar('torneios').then((m) => { if (S && m && m.criar) S.torneios = m.criar(apiTorneios()); }, (e) => console.warn('[Cidade] torneios.js não veio:', e)));   // os torneios do sintético e do futsal
       mods.push(Fases.carregar('mundo').catch((e) => { console.warn('[Cidade] mundo.js não veio (só o Brasil):', e); return null; }).then(() => Fases.carregar('serieb')).then((m) => { if (S && m && m.criar) S.serieb = m.criar(apiSerieB()); }, (e) => console.warn('[Cidade] serieb.js não veio:', e)));   // a peneira e o Brasileirão B   // o campeonato de várzea   // a barbearia (cortes da loja)

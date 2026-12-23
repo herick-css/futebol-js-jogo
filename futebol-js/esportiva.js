@@ -42,6 +42,7 @@
    - (8.1.4, pedido do Herick) TATUAGEM COM CORES: provando uma tatuagem, a paleta abre embaixo dela (seletorTintas do jogo.js): primária,
      secundária e terciária, só as que o desenho tem. Escolher não custa nada; RETOCAR (de graça) troca as cores de uma já feita. Salva em
      historia.cidade.acessorios.cor. AS BOLAS DO JUCA: a vitrine e a lista mostram a textura de esfera do bolasMetro.js.
+   - (8.1.10) A Tati também tatua nos quatro lados de cada braço e perna (FRENTE, FORA, TRÁS, DENTRO), a mesma conta do estúdio (jogo.js: LUGARES_FACE).
    ===================================================================== */
 (function () {
   'use strict';
@@ -179,6 +180,7 @@
     'BRINCOS': ['EARRINGS', 'PENDIENTES', 'ORECCHINI', 'BOUCLES'], 'COLARES': ['NECKLACES', 'COLLARES', 'COLLANE', 'COLLIERS'], 'LUVAS': ['GLOVES', 'GUANTES', 'GUANTI', 'GANTS'],
     'TATUAGENS': ['TATTOOS', 'TATUAJES', 'TATUAGGI', 'TATOUAGES'],
     'BRAÇO D': ['R ARM', 'BRAZO D', 'BRACCIO D', 'BRAS D'], 'BRAÇO E': ['L ARM', 'BRAZO I', 'BRACCIO S', 'BRAS G'], 'PERNA D': ['R LEG', 'PIERNA D', 'GAMBA D', 'JAMBE D'], 'PERNA E': ['L LEG', 'PIERNA I', 'GAMBA S', 'JAMBE G'],
+    'FRENTE': ['FRONT', 'FRENTE', 'DAVANTI', 'DEVANT'], 'FORA': ['OUTER', 'AFUERA', 'FUORI', 'EXTÉRIEUR'], 'TRÁS': ['BACK', 'ATRÁS', 'DIETRO', 'ARRIÈRE'], 'DENTRO': ['INNER', 'ADENTRO', 'DENTRO', 'INTÉRIEUR'], 'frente': ['front', 'frente', 'davanti', 'devant'], 'lado de fora': ['outer side', 'lado de afuera', 'lato esterno', 'côté extérieur'], 'trás': ['back', 'atrás', 'dietro', 'arrière'], 'lado de dentro': ['inner side', 'lado de adentro', 'lato interno', 'côté intérieur'],
     'Braço direito': ['Right arm', 'Brazo derecho', 'Braccio destro', 'Bras droit'], 'Braço esquerdo': ['Left arm', 'Brazo izquierdo', 'Braccio sinistro', 'Bras gauche'],
     'Perna direita': ['Right leg', 'Pierna derecha', 'Gamba destra', 'Jambe droite'], 'Perna esquerda': ['Left leg', 'Pierna izquierda', 'Gamba sinistra', 'Jambe gauche'],
     'Tom do metal: {0}': ['Metal tone: {0}', 'Tono del metal: {0}', 'Tonalità del metallo: {0}', 'Teinte du métal : {0}'], 'Neste lugar: {0}': ['In this spot: {0}', 'En este lugar: {0}', 'In questo punto: {0}', 'À cet endroit : {0}'],
@@ -967,6 +969,7 @@
     //   ali na frente do painel da parede (ele gira devagar); o tom do metal vale para o tipo inteiro (o que está em uso muda junto).
     const temAc = () => typeof ACESSORIOS !== 'undefined' && typeof TATUAGENS !== 'undefined';
     const SIGLA = { brinco: 'b', colar: 'c', luva: 'l' }, ABAS_AC = [['brinco', 'BRINCOS'], ['colar', 'COLARES'], ['luva', 'LUVAS'], ['tat', 'TATUAGENS']];
+    const ROT_FACE = { F: 'FRENTE', '': 'FORA', T: 'TRÁS', I: 'DENTRO' }, NOME_FACE = { F: 'frente', '': 'lado de fora', T: 'trás', I: 'lado de dentro' }, nomeLug = (k) => Tx((LUGARES_TATUAGEM.find((q) => q.k === String(k).slice(0, 2)) || {}).nome || '') + ', ' + Tx(NOME_FACE[String(k).slice(2)] || '');   // (8.1.10) quatro lugares em cada braço e em cada perna
     const ROT_LUGAR = { bd: 'BRAÇO D', be: 'BRAÇO E', pd: 'PERNA D', pe: 'PERNA E' };
     const PROV_AC = { x: 9.1, z: 6.4 };                                  // na frente do painel da parede leste (luvas, bonés, garrafas)
     const dadosA = () => {
@@ -979,7 +982,7 @@
       const E = {}, t = {};
       for (const tipo of Object.keys(SIGLA)) { const k = DA.uso[SIGLA[tipo]]; if (k && ACESSORIO_POR_K[k]) E[SIGLA[tipo]] = [k, ACESSORIO_POR_K[k].metal || metalDe(tipo)]; }   // (8.0.32) as peças da cidade grande têm o metal fixo
       for (const sg of ['o', 'r']) { const k = DA.uso[sg], A = k && ACESSORIO_POR_K[k]; if (A) E[sg] = [k, A.metal || 'prata']; }   // (8.0.32) os óculos e o relógio (comprados na cidade grande: estiloMetro.js)
-      for (const L of LUGARES_TATUAGEM.concat(typeof LUGARES_TRONCO !== 'undefined' ? LUGARES_TRONCO : [])) if (DA.t[L.k] && TATUAGEM_POR_K[DA.t[L.k]]) { t[L.k] = DA.t[L.k]; if (DA.cor && DA.cor[L.k]) (E.cor = E.cor || {})[L.k] = DA.cor[L.k]; }   // (8.0.48) o peito e as costas (feitos no estúdio da cidade grande) não somem ao passar pela Tati
+      for (const L of LUGARES_FACE.concat(typeof LUGARES_TRONCO !== 'undefined' ? LUGARES_TRONCO : [])) if (DA.t[L.k] && TATUAGEM_POR_K[DA.t[L.k]]) { t[L.k] = DA.t[L.k]; if (DA.cor && DA.cor[L.k]) (E.cor = E.cor || {})[L.k] = DA.cor[L.k]; }   // (8.0.48) o peito e as costas (feitos no estúdio da cidade grande) não somem ao passar pela Tati
       if (Object.keys(t).length) E.t = t;
       return Object.keys(E).length ? E : null;
     }
@@ -1081,11 +1084,11 @@
         }
         // (8.1.4) as cores: escolhidas no painel para cada desenho (M.corTat), começam nas que ele já tem naquele lugar; guardadas junto com o lugar
         const corDe = (k) => (M.corTat && M.corTat[k]) || (DA.t[M.lugarTat] === k && DA.cor[M.lugarTat]) || TATUAGEM_POR_K[k].cores;
-        const guardarCor = (k, lug) => { const c = coresTat(k, corDe(k)); if (coresIguais(c, TATUAGEM_POR_K[k].cores)) delete DA.cor[lug]; else DA.cor[lug] = c; };
-        const provarTat = (k, lug) => { const e = copiaEnf(M.provAc); e.t = e.t || {}; e.cor = e.cor || {}; if (k) { e.t[lug] = k; e.cor[lug] = coresTat(k, corDe(k)); } else { delete e.t[lug]; delete e.cor[lug]; } provarAc(e); };
+        const guardarCor = (k, lug) => { const c = coresTat(k, corDe(k)); if (coresIguais(c, TATUAGEM_POR_K[k].cores)) delete DA.cor[lug]; else DA.cor[lug] = c; }, porAqui = (k, lug) => { const c = coresTat(k, corDe(k)); return porTatuagem(DA.t, DA.cor, lug, k, coresIguais(c, TATUAGEM_POR_K[k].cores) ? null : c); };
+        const provarTat = (k, lug) => { const e = copiaEnf(M.provAc); e.t = e.t || {}; e.cor = e.cor || {}; if (k) porTatuagem(e.t, e.cor, lug, k, coresTat(k, corDe(k))); else { delete e.t[lug]; delete e.cor[lug]; } provarAc(e); };
         function linhaTat(T) {
           const lug = M.lugarTat, meu = DA.tats.includes(T.k), k = 'tat:' + T.k, naSac = M.sacola.includes(k), aqui = DA.t[lug] === T.k;
-          const vendo = M.provAc && M.provAc.t && M.provAc.t[lug] === T.k, onde = LUGARES_TATUAGEM.filter((L) => DA.t[L.k] === T.k).map((L) => Tx(ROT_LUGAR[L.k])).join(' + ');
+          const vendo = M.provAc && M.provAc.t && M.provAc.t[lug] === T.k, onde = LUGARES_TATUAGEM.filter((L) => FACES_TATUAGEM.some((f) => DA.t[L.k + f] === T.k)).map((L) => Tx(ROT_LUGAR[L.k])).join(' + ');
           const lin = document.createElement('div'); lin.dataset.k = T.k;
           lin.style.cssText = 'background:' + (vendo ? '#5a4410' : '#3a2c0c') + ';border:2px solid ' + (aqui ? '#3fb76a' : naSac ? AMAR : meu ? '#2f7a55' : '#5a4410') + ';padding:5px 6px;display:flex;gap:7px;align-items:center;';
           const dir = document.createElement('div'); dir.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;';
@@ -1098,7 +1101,7 @@
           bs.appendChild(bt(vendo ? Tx('Provando') : Tx('PROVAR'), '#3a64b8', () => { provarTat(T.k, lug); render(); }, vendo));
           if (aqui && !coresIguais(coresTat(T.k, DA.cor[lug]), coresTat(T.k, corDe(T.k)))) bs.appendChild(bt(Tx(TX_TINTA.retocar), AMAR, () => { guardarCor(T.k, lug); gravar(); provarTat(T.k, lug); render(); }));   // (8.1.4) a que já está ali muda de cor sem pagar de novo (como pôr e tirar)
           if (meu) bs.appendChild(bt(aqui ? Tx('TIRAR DAQUI') : Tx('PÔR AQUI'), aqui ? '#a3162a' : '#2a5a7a', () => {
-            if (aqui) { delete DA.t[lug]; delete DA.cor[lug]; } else { guardarCor(T.k, lug); DA.t[lug] = T.k; } gravar();
+            if (aqui) { delete DA.t[lug]; delete DA.cor[lug]; } else porAqui(T.k, lug); gravar();
             provarTat(aqui ? null : T.k, lug); render(); }));
           else if (naSac) bs.appendChild(bt(Tx('TIRAR'), '#a3162a', () => { M.sacola = M.sacola.filter((q) => q !== k); delete M.tatLugar[T.k]; render(); }));
           else bs.appendChild(bt(Tx('FAZER'), AMAR, () => fazerTatuagem(T, lug)));   // (7.6.0) a tatuagem se paga na hora, com a Tati (não vai para o caixa)
@@ -1110,12 +1113,12 @@
         async function fazerTatuagem(T, lug) {
           if (fazendo) return; fazendo = true;
           try {
-            const preco = T.preco, onde = Tx((LUGARES_TATUAGEM.find((q) => q.k === lug) || {}).nome || '').toLowerCase();
+            const preco = T.preco, onde = nomeLug(daVolta(T) ? lug.slice(0, 2) : lug).toLowerCase();
             if (!d.devInfinito && d.fakes < preco) { api.aviso(Tfx('Faltam {0} fakes para essa tatuagem.', preco - d.fakes)); setTimeout(() => api.aviso(''), 2600); return; }
             const r = await Escolha.mostrar(Tfx('Fazer a tatuagem "{0}" ({1}) agora, por {2} fakes?', Tx(T.nome), onde, preco), [Tfx('Pagar {0} fakes', preco), Tx('Agora não')], { centro: true });
             Dialogo.esconder(); if (r !== 0) return;
             d.fakes -= preco; if (d.devInfinito && d.fakes < 0) d.fakes = 0;
-            if (!DA.tats.includes(T.k)) DA.tats.push(T.k); guardarCor(T.k, lug); DA.t[lug] = T.k; gravar();
+            if (!DA.tats.includes(T.k)) DA.tats.push(T.k); porAqui(T.k, lug); gravar();
             try { api.somCaixa(); api.somDinheiro(); api.mostrarDinheiro(false); api.gastoNaTela(preco); } catch (e) { /* sem som */ }
             provarTat(T.k, lug);
             api.aviso(Tfx('Pronto! A tatuagem "{0}" está feita: {1}.', Tx(T.nome), onde)); setTimeout(() => api.aviso(''), 3200);
@@ -1130,9 +1133,11 @@
           abas.innerHTML = ''; for (const [a, rot] of ABAS_AC) abas.appendChild(bt(Tx(rot), a === aba ? '#1a1406' : '#6a5010', () => { if (M.abaAc === a) return; const tat = M.abaAc === 'tat' || a === 'tat'; M.abaAc = a; lista.scrollTop = 0; camAc(a); if (tat) provarAc(M.provAc); render(); }, a === aba));
           extra.innerHTML = '';
           if (aba === 'tat') {
-            for (const L of LUGARES_TATUAGEM) extra.appendChild(bt(Tx(ROT_LUGAR[L.k]), L.k === M.lugarTat ? '#1a1406' : '#6a5010', () => { M.lugarTat = L.k; camAc('tat'); render(); }, L.k === M.lugarTat));
+            const fc = M.lugarTat.slice(2), mb = M.lugarTat.slice(0, 2), linha = () => { const g = document.createElement('div'); g.style.cssText = 'display:flex;gap:4px;width:100%;'; extra.appendChild(g); return g; }; extra.style.flexWrap = 'wrap'; const g1 = linha(), g2 = linha();
+            for (const L of LUGARES_TATUAGEM) g1.appendChild(bt(Tx(ROT_LUGAR[L.k]), L.k === mb ? '#1a1406' : '#6a5010', () => { M.lugarTat = L.k + fc; camAc('tat'); render(); }, L.k === mb));
+            for (const f of FACES_TATUAGEM) g2.appendChild(bt(Tx(ROT_FACE[f]) + (DA.t[mb + f] ? ' *' : ''), f === fc ? '#1a1406' : '#6a5010', () => { M.lugarTat = mb + f; camAc('tat'); render(); }, f === fc));
             const k = DA.t[M.lugarTat]; extraTxt.textContent = Tfx('Neste lugar: {0}', k && TATUAGEM_POR_K[k] ? Tx(TATUAGEM_POR_K[k].nome) : Tx('nada'))
-              + (cobertoAc(M.lugarTat) ? '\n' + Tx(M.lugarTat[0] === 'p' ? 'Com essa roupa a perna fica coberta: a tatuagem não aparece.' : 'Com essa roupa o braço fica coberto: a tatuagem não aparece.') : '');
+              + (cobertoAc(M.lugarTat.slice(0, 2)) ? '\n' + Tx(M.lugarTat[0] === 'p' ? 'Com essa roupa a perna fica coberta: a tatuagem não aparece.' : 'Com essa roupa o braço fica coberto: a tatuagem não aparece.') : '');
           } else {
             const mk = metalDe(aba);
             for (const m of METAIS) { const b = document.createElement('button'); b.type = 'button'; b.title = Tx(m.nome); b.dataset.metal = m.k;
@@ -1231,7 +1236,7 @@
         if (ultRp) await api.fala('esp_marta', Tfx('A roupa "{0}" você já está vestindo. Para trocar, é só entrar no provador ou usar o guarda-roupa de casa.', Tx(ultRp)));
         if ((acs.length || tats.length) && !rps.length) { try { api.refazerJogador(); } catch (e) { /* nada */ } }
         if (acs.length) await api.fala('esp_marta', Tx('Os acessórios novos são seus. Para usar ou trocar, é com a Tati.'));
-        for (const k of tats) { const L = LUGARES_TATUAGEM.find((q) => q.k === (M.tatLugar[k] || 'bd')); await api.fala('esp_marta', Tfx('A tatuagem "{0}" já está feita: {1}.', Tx(TATUAGEM_POR_K[k].nome), Tx(L.nome).toLowerCase())); }
+        for (const k of tats) { await api.fala('esp_marta', Tfx('A tatuagem "{0}" já está feita: {1}.', Tx(TATUAGEM_POR_K[k].nome), nomeLug(M.tatLugar[k] || 'bd').toLowerCase())); }
         M.tatLugar = {};
         await api.fala('esp_marta', Tx('Agora é fazer gol para estrear!'));
       } catch (e) { console.error('[Esportiva] caixa:', e); }
@@ -1281,7 +1286,7 @@
       if (M.destaque) M.destaque.rotation.y += dt * 0.7;                // a mais cara girando na redoma
       if (M.escondeJog && s.jog) { s.meus.delete(s.jog.m); if (s.jog.blob) s.jog.blob.visible = false; if (s.jog.anel) s.jog.anel.visible = false; }
       if (M.giro > 0 && s.jog) { const J = s.jog, g = Math.min(M.giro, dt * 2.6); J.yaw += g; J.yawAlvo = J.yaw; M.giro -= g; }   // (7.5.11) a voltinha de quem sai do provador
-      if (M.provAc && M.abaAc === 'tat') { const J = s.jog; M.tGiro = (M.tGiro || 0) + dt; J.yaw = J.yawAlvo = Math.PI + (GIRO_TAT[M.lugarTat] || 1.3) + Math.sin(M.tGiro * 0.9) * 0.22; }   // (8.1.4) no estúdio: de lado, mostrando a tatuagem
+      if (M.provAc && M.abaAc === 'tat') { const J = s.jog; M.tGiro = (M.tGiro || 0) + dt; J.yaw = J.yawAlvo = Math.PI + giroTatuagem(M.lugarTat || 'bd') + Math.sin(M.tGiro * 0.9) * 0.22; J.poseFn = poseTatuagem(M.lugarTat || 'bd'); M.posou = true; } else if (M.posou) { M.posou = false; const J = s.jog; J.poseFn = null; if (J.m) { for (const b of [J.m.bracoE, J.m.bracoD]) b.rotation.set(0, 0, 0); for (const p of [J.m.pernaE, J.m.pernaD]) if (p) p.rotation.z = 0; } }   // (8.1.4) no estúdio: de lado, mostrando a tatuagem
       else if (M.provando != null || M.provandoRp != null || M.provAc) { const J = s.jog; J.yaw += dt * 0.8; J.yawAlvo = J.yaw; }   // o provador: o jogador gira devagar para mostrar a chuteira (ou a roupa)
       for (const E of EQUIPE) { const A = M.eq[E.k]; if (A && !A.falando && E.k !== 'dede' && s.modo === 'livre') { const J = s.jog, perto = Math.hypot(J.x - A.x, J.z - A.z) < 3.2; A.yawAlvo = perto ? Math.atan2(-(J.z - A.z), J.x - A.x) : A.casa.yaw; } }   // quem está perto: o vendedor olha para o jogador
     }

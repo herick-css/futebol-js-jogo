@@ -24,6 +24,8 @@
    - C (o que vem do metropole.js): { api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, criarPar, parCasa, raiz, OESTE, LESTE, NORTE, SUL }.
    - (8.0.50) armario(o): o mesmo painel no guarda-roupa de casa (só as peças que já são dele, ou as que quem mora junto ganhou);
      o.par veste quem mora junto (o.refazer troca o boneco). roupas(f), minhas() e gravarF2() servem às surpresas do casaVida.js.
+   - (8.1.10, pedido do Herick) NINGUÉM ATRAVESSA NINGUÉM: quem anda e acha um corpo no caminho para e contorna (desviarCorpo: o A* com os corpos em L.obst); quem
+     senta chega e levanta pela frente do assento (frente); na prova e na sessão os outros ficam parados e abrem espaço (abrirEspaco); com ele parado na porta, ninguém entra.
    ===================================================================== */
 (function () {
   'use strict';
@@ -267,7 +269,7 @@
       L.nav = { nx, nz, livre, x0: Lm.x0, z0: Lm.z0, g: new Float32Array(nx * nz), de: new Int32Array(nx * nz), fe: new Uint8Array(nx * nz) };
     }
     const celDe = (x, z) => { const N = L.nav; return [clamp(Math.round((x - N.x0) / CEL), 0, N.nx - 1), clamp(Math.round((z - N.z0) / CEL), 0, N.nz - 1)]; };
-    const livreEm = (i, j) => { const N = L.nav; return i >= 0 && j >= 0 && i < N.nx && j < N.nz && N.livre[j * N.nx + i] === 1; };
+    const livreEm = (i, j) => { const N = L.nav, O = L.obst; if (O) { const x = N.x0 + i * CEL, z = N.z0 + j * CEL; for (const q of O) if ((q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < 0.4) return false; } return i >= 0 && j >= 0 && i < N.nx && j < N.nz && N.livre[j * N.nx + i] === 1; };   // (8.1.10) L.obst: os corpos no caminho (o jogador e os outros)
     function maisPerto(i, j) { if (livreEm(i, j)) return [i, j]; for (let r = 1; r < 9; r++) { let m = null, bd = 1e9; for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r || !livreEm(i + di, j + dj)) continue; const d = di * di + dj * dj; if (d < bd) { bd = d; m = [i + di, j + dj]; } } if (m) return m; } return null; }
     function vista(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.1); for (let k = 1; k < n; k++) { const u = k / n, [i, j] = celDe(ax + (bx - ax) * u, az + (bz - az) * u); if (!livreEm(i, j)) return false; } return true; }
     // (8.0.44, pedido do Herick) NINGUÉM PASSA DO PONTO E VOLTA: o caminho da grade acaba na célula livre mais perto do destino, que às vezes fica
@@ -290,10 +292,11 @@
     }
     // anda até (x, z) pelo A*, com o ponto exato no fim (o assento, o espelho)
     //   (se não chegar a tempo, encostado num móvel, chega de vez: a cena nunca fica presa)
-    const ir = (A, x, z, vel, vale) => {   // (8.0.44) vale(): a viagem ainda é esta? (quem mudou de destino no caminho não é encaixado no ponto antigo)
-      const r = semVaivem((caminho(A.x, A.z, x, z) || []).concat([{ x, z }]), A.x, A.z), pts = r.map((p) => [p.x, p.z]);   // (8.0.44) sem o vai e volta no fim
+    const ir = (A, x, z, vel, vale, fr) => {   // (8.0.44) vale(): a viagem ainda é esta? (quem mudou de destino no caminho não é encaixado no ponto antigo)
+      const x9 = fr ? fr.x : x, z9 = fr ? fr.z : z;                        // (8.1.10) fr: a frente do assento (chega por ela, sem atravessar a mesinha nem o braço do sofá)
+      const r = semVaivem((caminho(A.x, A.z, x9, z9) || []).concat([{ x: x9, z: z9 }]), A.x, A.z).concat(fr ? [{ x, z }] : []), pts = r.map((p) => [p.x, p.z]);   // (8.0.44) sem o vai e volta no fim
        let d = 0, ax = A.x, az = A.z; for (const q of pts) { d += Math.hypot(q[0] - ax, q[1] - az); ax = q[0]; az = q[1]; }
-      const v = vel || 1.6, lim = new Promise((ok) => setTimeout(ok, (d / v) * 1600 + 1500));
+      const v = vel || 1.6, lim = new Promise((ok) => setTimeout(ok, (d / v) * 1600 + (vale ? 12000 : 1500)));
       return Promise.race([api.andar(A, pts, v), lim]).then(() => { if (vale && !vale()) return; if (Math.hypot(A.x - x, A.z - z) > 0.05) { A.x = x; A.z = z; } A.rota = null; A.rotaRes = null; A.andando = false; });
     };
 
@@ -320,12 +323,27 @@
       if (P.senta) { A.tipo = 'senta'; A.sentado = true; A.assento = P.senta; A.x = P.x; A.z = P.z; A.yaw = A.yawAlvo; const as = assentoDe(P); if (as && !as.ocupado) { as.ocupado = A; c.as = as; } } else { A.tipo = 'senta'; A.sentado = false; }
       A.tQuieto = 0; c.e = 'olha';
     }
+    // (8.1.10) a frente livre de um assento: o lado para onde ele olha (sofá, cadeira) ou, na banqueta do balcão, o lado de trás
+    function frente(P) { if (!P || !P.senta || !L.nav) return null; if (P._fr !== undefined) return P._fr; const dx = Math.cos(P.yaw || 0), dz = -Math.sin(P.yaw || 0); P._fr = null; for (const s of [0.66, -0.66]) { const q = { x: P.x + dx * s, z: P.z + dz * s }, [i, j] = celDe(q.x, q.z); if (livreEm(i, j)) { P._fr = q; break; } } return P._fr; }
+    // (8.1.10, pedido do Herick: "ainda tem gente se atravessando") NINGUÉM PASSA POR DENTRO DE NINGUÉM: quem anda e encontra um corpo na frente para, espera um pouco e contorna
+    function desviarCorpo(c, dt) {
+      const A = c.A, p = A.rota && A.rota[0]; if (!p) { c.esp = 0; return; } const J = S().jog, dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz) || 1; let q = null;
+      for (const B of S().npcs.concat([J])) { if (B === A || B.oculto) continue; const bx = B.x - A.x, bz = B.z - A.z, db = Math.hypot(bx, bz); if (db < 0.74 && db > 0.01 && (bx * dx + bz * dz) / (db * d) > 0.25 && !(B.sentado && A.rota.length === 1)) { q = B; break; } }
+      if (!q) { c.esp = Math.max(0, (c.esp || 0) - dt * 0.5); return; }
+      A.pausaT = 0.2; c.esp = (c.esp || 0) + dt; if (c.esp < 0.8) return;
+      const f = A.rota[A.rota.length - 1], ass = c.ponto && L.rm.pontos[c.ponto], fr = ass && ass.senta ? frente(ass) : null, a = fr || f; L.obst = S().npcs.concat([J]).filter((B) => B !== A && !B.oculto && Math.hypot(B.x - A.x, B.z - A.z) < 2.6 && Math.hypot(B.x - a.x, B.z - a.z) > 0.5).map((B) => ({ x: B.x, z: B.z }));
+      let r = null; try { r = caminho(A.x, A.z, a.x, a.z); } catch (e) { r = null; } finally { L.obst = null; }
+      if (r && r.length) { A.rota = r.concat([{ x: a.x, z: a.z }], fr ? [{ x: f.x, z: f.z }] : []); A.pausaT = 0; c.esp = 0.3; } else if (c.esp > 3.5) { A.pausaT = 0; c.esp = 0; }   // (sem volta possível: depois de um tempo ele passa apertado)
+    }
+    // (8.1.10) com a tela preta: abre espaço em volta de onde o jogador vai ficar (a prova, a sessão). Quem estava ali vai para outro ponto livre
+    function abrirEspaco(x, z, r) { for (const c of L.cli) { if (Math.hypot(c.A.x - x, c.A.z - z) > r && c.e !== 'vai' && c.e !== 'sai') continue; const lv = livresPontos().filter((k) => Math.hypot(L.rm.pontos[k].x - x, L.rm.pontos[k].z - z) > r); if (c.ponto) L.ocup[c.ponto] = false; soltarAs(c); c.A.rota = null; c.A.rotaRes = null; if (!lv.length) { c.e = 'fim'; continue; } const k = pick(lv), P = L.rm.pontos[k]; L.ocup[k] = true; c.ponto = k; c.A.x = P.x; c.A.z = P.z; parar(c, P); c.t = rnd(8, 16); } }
     function irPonto(c, k) {
-      const rm = L.rm, A = c.A; if (c.ponto) L.ocup[c.ponto] = false; soltarAs(c); A.poseFn = null; c.ponto = k; A.sentado = false; A.tipo = 'cena';
+      const rm = L.rm, A = c.A, Pa = c.ponto && rm.pontos[c.ponto]; if (Pa && Pa.senta && A.sentado) { const q = frente(Pa); if (q) { A.x = q.x; A.z = q.z; } }   // (8.1.10) levanta para a frente do assento
+      if (c.ponto) L.ocup[c.ponto] = false; soltarAs(c); A.poseFn = null; c.ponto = k; A.sentado = false; A.tipo = 'cena';
       if (!k) { c.e = 'sai'; const pts = (caminho(A.x, A.z, rm.porta.x, rm.porta.z) || []).map((p) => [p.x, p.z]); pts.push([rm.porta.x, rm.porta.z + 0.6]); api.andar(A, pts, 1.05).then(() => { c.e = 'fim'; }); return; }
       L.ocup[k] = true; const P = rm.pontos[k]; c.e = 'vai';
       if (P.senta && (Math.hypot(S().jog.x - P.x, S().jog.z - P.z) < 0.7 || (assentoDe(P) && assentoDe(P).ocupado))) { L.ocup[k] = false; c.ponto = null; return irPonto(c, null); }   // ele está sentado ali
-      ir(A, P.x, P.z, 1.05, () => c.e === 'vai' && c.ponto === k).then(() => { if (c.e !== 'vai' || c.ponto !== k) return; const as = assentoDe(P); if (as && as.ocupado && as.ocupado !== A) { L.ocup[k] = false; c.ponto = null; c.e = 'olha'; c.t = 0.3; A.tipo = 'senta'; A.sentado = false; return; }   // (8.0.44) o jogador sentou ali enquanto ele vinha: escolhe outro canto
+      ir(A, P.x, P.z, 1.05, () => c.e === 'vai' && c.ponto === k, frente(P)).then(() => { if (c.e !== 'vai' || c.ponto !== k) return; const as = assentoDe(P); if (as && as.ocupado && as.ocupado !== A) { L.ocup[k] = false; c.ponto = null; c.e = 'olha'; c.t = 0.3; A.tipo = 'senta'; A.sentado = false; return; }   // (8.0.44) o jogador sentou ali enquanto ele vinha: escolhe outro canto
         parar(c, P); c.t = P.caixa ? rnd(5, 8) : P.senta ? rnd(8, 14) : rnd(3.5, 7); });
     }
     function sacola(c) {                                                  // saiu do caixa: a sacola na mão (uma caixinha presa no antebraço)
@@ -335,8 +353,10 @@
     function tirarCliente(c) { if (c.ponto) L.ocup[c.ponto] = false; soltarAs(c); c.e = 'fim'; if (c.sacola && c.sacola.parent) c.sacola.parent.remove(c.sacola); c.sacola = null; try { api.descartarPessoa(c.A); } catch (e) { /* já saiu */ } }   // a sacola sai antes (a geometria e o material são de todas)
     function tickClientes(dt) {
       const rm = L.rm; if (!rm) return;
-      if (L.cli.length < lotacao() && (L.tCli -= dt) <= 0) { L.tCli = rnd(10, 22); novoCliente(false); }
+      if (L.cli.length < lotacao() && (L.tCli -= dt) <= 0) { if (Math.hypot(S().jog.x - rm.porta.x, S().jog.z - rm.porta.z) < 1.1) L.tCli = 1.5; else { L.tCli = rnd(10, 22); novoCliente(false); } }   // (8.1.10) com o jogador parado na porta, o próximo cliente espera lá fora
       for (const c of L.cli) {
+        if (c.e === 'vai' || c.e === 'sai') desviarCorpo(c, dt);
+        if (L.sessao && c.e === 'olha' && !reservado(c.ponto)) continue;   // (8.1.10) durante a prova e a sessão os outros ficam onde estão: ninguém cruza a cena
         if (c.e === 'vai' && c.ponto) { const as = assentoDe(rm.pontos[c.ponto]); if (as && as.ocupado && as.ocupado !== c.A) { const lv = livresPontos(c.ponto); irPonto(c, lv.length ? pick(lv) : null); continue; } }   // (8.0.44) alguém sentou onde ele ia (o jogador): muda de destino na hora, sem chegar em cima
         if (c.e === 'olha') {
           if (reservado(c.ponto)) { c.t = 0; }               // o espelho é de quem está provando
@@ -537,7 +557,7 @@
     }
     function falaUsando(id) { const g = (C.mt().presentes || {})[id]; return g && (C.dd().dia | 0) - (g.dia | 0) <= 7 ? falaP(id, 'usando') : ''; }   // só na primeira semana com a roupa nova
 
-    return { entrou, saiu, tick, atender, provador, armario, falaUsando, iconeRoupa, roupas: (f) => listaDe(f), minhas, gravarF2, _ui: { css, el, bt }, _L: L, _VEND: VEND, _PRES: PRES };
+    return { abrirEspaco: (x, z, r) => { if (L.rm) abrirEspaco(x, z, r); }, entrou, saiu, tick, atender, provador, armario, falaUsando, iconeRoupa, roupas: (f) => listaDe(f), minhas, gravarF2, _ui: { css, el, bt }, _L: L, _VEND: VEND, _PRES: PRES };
   }
 
   window.FutebolJS.registrarFase({ id: 'roupasMetro', nome: 'Lojas de roupa da cidade grande', nucleoMinimo: '8.0.9', iniciar: async () => {}, criar, _tx: TX });
