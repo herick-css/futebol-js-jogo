@@ -8,6 +8,7 @@
      do campo (a substituição) e volta no resultado da partida (r.lesao, registrarJogo devolve res.lesao). Aqui ela vira um dos 20
      DIAGNÓSTICOS (DIAG), com o tempo sorteado entre o mínimo e o máximo de cada um (o maior: 1 ano, a temporada inteira). A lesão do
      motor (o histórico de partidas, contado em jogos) é apagada: na carreira a conta é em dias.
+   - (8.4.2) deFora(id): a lesão que não veio do campo (o assalto do eventosRua2.js: 'facada' e 'tiro', que nunca saem no sorteio do jogo).
    - A CENA DO MÉDICO (mtMed, o departamento médico do clube): o jogador de uniforme sentado na maca, o médico examina, mostra o
      raio-x no negatoscópio, dá o diagnóstico e o tempo; o jogador reage (4 jeitos: preocupado, focado, frustrado e o boçal, que
      comemora ficar sem jogar ganhando; o médico responde e a confiança do técnico mexe) e o médico explica a exigência do clube.
@@ -75,6 +76,11 @@
       ex: X('O tendão do calcanhar rompeu. É cirurgia e muito tempo de recuperação.', 'The heel tendon ruptured. That means surgery and a long recovery.', 'El tendón del talón se rompió. Es cirugía y mucho tiempo de recuperación.', 'Il tendine del tallone si è rotto. Ci vogliono un intervento e un lungo recupero.', 'Le tendon du talon a rompu. C’est une opération et une longue convalescence.') },
     { id: 'lca', g: 'g', min: 240, max: 365, p: 0.5, reg: 'joelho', nome: X('Ruptura do ligamento cruzado anterior', 'Torn anterior cruciate ligament', 'Rotura del ligamento cruzado anterior', 'Rottura del legamento crociato anteriore', 'Rupture du ligament croisé antérieur'),
       ex: X('O ligamento principal de dentro do joelho rompeu. É cirurgia e uma temporada praticamente inteira fora.', 'The main ligament inside the knee tore. That means surgery and practically a whole season out.', 'El ligamento principal de dentro de la rodilla se rompió. Es cirugía y prácticamente una temporada entera fuera.', 'Il legamento principale dentro il ginocchio si è rotto. Ci vogliono un intervento e praticamente una stagione intera fuori.', 'Le ligament principal à l’intérieur du genou a rompu. C’est une opération et pratiquement une saison entière à l’arrêt.') },
+    // (8.4.2, pedido do Herick) os ferimentos do assalto (eventosRua2.js): g 'x' = nunca saem no sorteio do jogo, só pelo deFora
+    { id: 'facada', g: 'x', min: 28, max: 45, p: 0, reg: 'perna', nome: X('Corte profundo na coxa', 'Deep cut in the thigh', 'Corte profundo en el muslo', 'Taglio profondo alla coscia', 'Coupure profonde à la cuisse'),
+      ex: X('A lâmina cortou parte do músculo da coxa. Com os pontos fechados e fisioterapia, ele volta a ter a mesma força.', 'The blade cut part of the thigh muscle. Once the stitches close, physio brings back the same strength.', 'La hoja cortó parte del músculo del muslo. Con los puntos cerrados y fisioterapia, recupera la misma fuerza.', 'La lama ha tagliato una parte del muscolo della coscia. Chiusi i punti, con la fisioterapia torna la stessa forza.', 'La lame a coupé une partie du muscle de la cuisse. Une fois les points refermés, la kiné lui rend sa force.') },
+    { id: 'tiro', g: 'x', min: 60, max: 95, p: 0, reg: 'perna', nome: X('Ferimento de bala na panturrilha', 'Gunshot wound in the calf', 'Herida de bala en la pantorrilla', 'Ferita da proiettile al polpaccio', 'Blessure par balle au mollet'),
+      ex: X('A bala atravessou o músculo da panturrilha sem pegar o osso. O músculo precisa cicatrizar e reaprender a fazer força.', 'The bullet went through the calf muscle without touching the bone. The muscle has to heal and learn to push again.', 'La bala atravesó el músculo de la pantorrilla sin tocar el hueso. El músculo tiene que cicatrizar y volver a hacer fuerza.', 'Il proiettile ha attraversato il muscolo del polpaccio senza toccare l’osso. Il muscolo deve guarire e reimparare a spingere.', 'La balle a traversé le muscle du mollet sans toucher l’os. Le muscle doit cicatriser et réapprendre à pousser.') },
   ];
   const DIAG_DE = Object.fromEntries(DIAG.map((x) => [x.id, x]));
 
@@ -189,6 +195,11 @@
       const la = lesApi(); if (la) la.limparMotor();
       C.gravar(); return L;
     }
+
+    // (8.4.2, pedido do Herick) a lesão que não veio do campo (o assalto do eventosRua2.js): entra na carreira sem a cena do médico do clube
+    //   (o hospital já é a cena de lá) e o resto é igual: o mapa no modo lesionado, a fisioterapia semanal e a volta
+    function deFora(id) { if (!DIAG_DE[id]) return null; const L = criarLesao('media', id); try { const la = lesApi(); if (la) la.fecharVagas(); } catch (e) { /* sem clube */ } return L; }
+    const resumo = (L) => T(DIAG_DE[L.id].nome) + '\n\n' + tt(TX.resTxt, duracaoTxt(L.total), data(L.fim));
 
     // ---------------------------------------------------------------- A SALA DO DEPARTAMENTO MÉDICO (mtMed)
     const tem = (nome) => nome === 'mtMed' || nome === 'mtFisio';
@@ -563,7 +574,7 @@
       return { linha: tt(TX.hudLes, T(DIAG_DE[L.id].nome), duracaoTxt(falta), data(L.fim)), fisio: T(fez ? TX.hudFisioOk : TX.hudFisioNao), fez, curto: tt(TX.curLes, duracaoTxt(falta)),
         semana: T(TX.btSemana), semanaC: T(TX.btSemanaC), mes: T(falta <= 30 ? TX.btVolta : TX.btMes), mesC: T(TX.btMesC) };
     }
-    return { tem, construir, entrou, saiu, tick, ativa, pendente, fecharVolta, lesionou, pularSemana, anuncioMes, fisio, hud, criarLesao, TX, DIAG, _fns: { recuperou, relatorio, perderHabilidade, duracaoTxt, semanaDe, raioX } };
+    return { tem, construir, entrou, saiu, tick, ativa, pendente, fecharVolta, lesionou, pularSemana, anuncioMes, fisio, hud, criarLesao, deFora, resumo, TX, DIAG, _fns: { recuperou, relatorio, perderHabilidade, duracaoTxt, semanaDe, raioX } };
   }
 
   window.FutebolJS.registrarFase({ id: 'lesaoMetro', nome: 'Lesão e fisioterapia', nucleoMinimo: '8.0.28', iniciar: async () => {}, criar, _tx: TX, DIAG });

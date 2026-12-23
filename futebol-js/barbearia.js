@@ -121,6 +121,7 @@
     'Corte novo: {0}': ['New cut: {0}', 'Corte nuevo: {0}', 'Taglio nuovo: {0}', 'Nouvelle coupe : {0}'],
     'CORTES': ['CUTS', 'CORTES', 'TAGLI', 'COUPES'],
     'Cabelo': ['Hair', 'Pelo', 'Capelli', 'Cheveux'],
+    'Tirar a barba': ['Shave it off', 'Afeitarse', 'Radersi', 'Se raser'], 'grátis': ['free', 'gratis', 'gratis', 'gratuit'], 'Barba feita!': ['Clean shave!', '¡Afeitado listo!', 'Rasatura fatta!', 'Rasage terminé !'], 'Rosto liso. Dá para mudar o corte também.': ['Smooth face. You can change the cut too.', 'Cara lisa. También puedes cambiar el corte.', 'Viso liscio. Puoi cambiare anche il taglio.', 'Visage lisse. Tu peux aussi changer la coupe.'],   // (8.4.2)
     'Barba e bigode': ['Beard & mustache', 'Barba y bigote', 'Barba e baffi', 'Barbe et moustache'],
     'Minhas barbas': ['My beards', 'Mis barbas', 'Le mie barbe', 'Mes barbes'],
     'Barba': ['Beard', 'Barba', 'Barba', 'Barbe'],
@@ -581,7 +582,7 @@
         const depois = { cabelo: sel.cabelo ? sel.cabelo.i : antes.cabelo, barba: sel.barba ? sel.barba.i : antes.barba };
         const avisos = [];
         if (depois.cabelo !== antes.cabelo) avisos.push(Tf_('Corte novo: {0}', T_(TIPOS.cabelo.nome(depois.cabelo))));
-        if (depois.barba !== antes.barba) avisos.push(Tf_('Barba nova: {0}', T_(TIPOS.barba.nome(depois.barba))));
+        if (depois.barba !== antes.barba) avisos.push(depois.barba === 0 ? T_('Barba feita!') : Tf_('Barba nova: {0}', T_(TIPOS.barba.nome(depois.barba))));
         await cenaDoCorte(antes, depois, avisos.join(' · '));
       } catch (e) { console.error(e); fecharPainel(); }
       finally { Dialogo.esconder(); M.ocupado = false; if (M.T && M.B && !M.cortando) { M.T.tipo = 'parado'; M.T.yawAlvo = M.B.toninho.yaw; } api.gravar(s.dados.ponto || 'chegada'); }
@@ -661,6 +662,7 @@
             corpo = [['barba', 'Barba'], ['bigode', 'Só bigodinho']].map(([g, n]) => { const sub = L.filter((c) => (ESTILOS_BARBA[c.i].grupo || 'barba') === g); return sub.length ? '<p class="bSub">' + escH(T_(n)) + '</p><div class="bGrade">' + sub.map(botao).join('') + '</div>' : ''; }).join('');
           } else corpo = '<div class="bGrade">' + L.map(botao).join('') + '</div>';
           if (travado() && L.length) corpo = '<p class="bVazio">' + escH(T_(modo === 'barba' ? 'O Toninho ainda está treinando essas barbas. Fica mais amigo dele!' : 'O Toninho ainda está treinando esses cortes no manequim. Fica mais amigo dele!')) + '</p>' + corpo;
+          if (comBarba && presente() && antes.barba > 0 && ESTILOS_BARBA[0]) { const bT = '<button type="button" class="pxBtn bTira' + (sel.barba && sel.barba.i === 0 ? ' on' : '') + '" data-tira="1">' + escH(T_('Tirar a barba')) + '<small>' + escH(T_('grátis')) + '</small></button>', G0 = '<div class="bGrade">'; corpo = corpo.includes(G0) ? corpo.replace(G0, () => G0 + bT) : bT + corpo; }   // (8.4.2, pedido do Herick) em todas as abas, dos cortes e das barbas
           const dc = Math.round(desconto() * 100);
           const p = custo('cabelo') + custo('barba');
           el.innerHTML = '<p class="bTit">' + escH(T_('Barbearia do Toninho')) + '</p><p class="bGrana">' + escH(Tf_('Você tem {0} fakes', s.dados.fakes)) + (dc ? ' · ' + escH(Tf_('Desconto de amigo: {0}%', dc)) : '') + '</p>'
@@ -677,6 +679,7 @@
           if (typeof Som !== 'undefined' && Som.clique) Som.clique();
           if (bt.dataset.modo) { modo = bt.dataset.modo; aba = 'padrao'; msg = modo === 'barba' ? (presente() ? T_('Toque numa barba para ver como fica.') : T_('Ainda não tem barba pra fazer, chefe. Volta daqui a uns anos!')) : T_('Toque num corte para ver como fica.'); render(false); return; }
           if (bt.dataset.aba) { aba = bt.dataset.aba; render(false); return; }
+          if (bt.dataset.tira) { const de = sel.barba && sel.barba.i === 0; sel.barba = de ? null : { i: 0, nome: TIPOS.barba.nome(0), preco: 0 }; vestirLook({ barba: de ? antes.barba : 0 }); msg = de ? '' : T_('Rosto liso. Dá para mudar o corte também.'); render(true); return; }   // (8.4.2) toque de novo: desfaz
           if (bt.dataset.fim === 'nao') { el.onclick = null; fim(null); return; }
           if (bt.dataset.fim === 'sim') {
             const p = custo('cabelo') + custo('barba'), d = s.dados;

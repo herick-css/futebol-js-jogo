@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.4.1';
+const VERSAO_JOGO = '8.4.2';
+// 8.4.2 (pedidos do Herick): os números do clube são só do clube e a manchete conta os gols do jogo (serieb.js, redesSociais.js); nenhuma roupa leva
+//   material de vidro ou ouro (graficos.js); a camisa e a faixa de capitão no vestiário, com o técnico certo (vestDepois.js, novo); 6 eventos de rua novos,
+//   com o assalto, e quem está junto reagindo (eventosRua2.js, novo); 10 cenários para os eventos (cenariosRua.js, novo) e nada de cidadezinha no fim
+//   deles; os braços de quem marca e do invasor da foto (aqui); tirar a barba na barbearia e em todo salão
 // 8.4.1: a 8.4.0 (a apresentação da partida e a torcida) e a 8.3.1 (a cidadezinha) juntas
 // 8.4.0: a apresentação da partida refeita: chegada.js (ônibus em casa e fora), arquibancada.js, aquecimento.js, titulo.js (a festa do título com o peso de cada competição), povo.js (o país e o mundo celebrando) e multidao.js; mais vestiário, técnicos, estádios por fora e a comemoração dos pênaltis pelo que aconteceu
 // 8.3.1 (pedido do Herick): a cidadezinha sem cara de jogo de terror: parede, calçada, barrado e praça com materiais limpos no Bonito e no O melhor (o granulado ficou só no asfalto), a rua mais clara de noite e sem estourar de dia (graficos.js), e as vacas com modelo novo e animadas (entorno.js)
@@ -7389,7 +7393,7 @@ function seek(p, tx, tz, maxSpeed) {
 const DISPUTA_POSES = [
   { ox: 0.75, oz: 0.4, cx: 0, cz: 1.25 },
   { ox: 0.55, oz: 0.12, cx: 0, cz: 0.3 },
-  { ox: 1.05, oz: 0.55, cx: 0.15, cz: 1.6 },
+  { ox: 0.82, oz: 0.42, cx: 0.12, cz: 1.35 },
   { ox: 0.9, oz: -0.15, cx: 0.4, cz: 0.6 },
   { ox: 0.42, oz: -0.62, cx: 0.25, cz: 1.35 },   // 4: marcador colado nas costas → cotovelo para TRÁS, encostando nele
 ];
@@ -7432,7 +7436,10 @@ function bloqueioDeCorpo(dt) {
   }
 }
 function atualizarDisputas(dt) {
-  for (const p of players) { p.disputaAlvo = null; }
+  // (8.4.2, defeito do Herick: "quando eles estão disputando bola, o braço deles fica bugado, levantando e descendo") A disputa ligava e
+  //   desligava a cada passo (o limite era o mesmo para começar e para acabar) e o jeito do braço era sorteado de novo no meio. Agora ela
+  //   começa perto, só acaba quando os dois se afastam de verdade (ou 0,5 s depois), e o jeito do braço é um só do começo ao fim.
+  for (const p of players) { p.disputaAntes = p.disputaAlvo; p.disputaAlvo = null; }
   const vivo = G.state === 'play' && !G.sp && !G.kickoffPending && !G.cine;
   if (vivo) {
     const h = G.possession;
@@ -7457,20 +7464,21 @@ function atualizarDisputas(dt) {
       if (a && b && dist2D(a, b) < 1.8 && indo(a) && indo(b)) { a.disputaAlvo = b; b.disputaAlvo = a; }
     }
   }
+  if (vivo) for (const p of players) {                                  // (8.4.2) quem já estava disputando continua até se afastar
+    const o = p.disputaAntes; if (p.disputaAlvo) { p.disputaSeg = 0.5; continue; }
+    if (o && !o.out && !p.out && p.fall === 0 && o.fall === 0 && !p.scripted && dist2D(p, o) < 2.1 && (p.disputaSeg = (p.disputaSeg || 0) - dt) > 0) p.disputaAlvo = o;
+  }
   // Marcador colado nas costas: quem é marcado protege com o cotovelo para trás (encostando nele).
   if (vivo) for (const p of players) { const q = p.colado; if (q && !q.disputaAlvo && !q.out && q.role !== 'GK') { q.disputaAlvo = p; q.disputaCostas = true; } }
   for (const p of players) {
     const o = p.disputaAlvo;
     if (o) {
       const lat = (o.x - p.x) * -Math.sin(p.angle) + (o.z - p.z) * Math.cos(p.angle);
-      if (!p.disputaLado || Math.abs(lat) > 0.2) p.disputaLado = lat >= 0 ? 1 : -1;   // não fica trocando de braço
+      if (!p.disputaLado || ((p.disputaK || 0) < 0.08 && Math.abs(lat) > 0.05)) p.disputaLado = lat >= 0 ? 1 : -1;   // não troca de braço no meio (8.4.2: antes trocava)
     }
-    if (o && p.disputaCostas) { p.disputaVar = 4; p.disputaTrocaT = 0.5; }
-    else if (o && ((p.disputaK || 0) < 0.05 || (p.disputaTrocaT = (p.disputaTrocaT || 0) - dt) <= 0)) {
-      p.disputaVar = Math.floor(Math.random() * 4); p.disputaTrocaT = rand(0.8, 1.6);   // outro jeito de proteger
-    }
+    if (o && (p.disputaK || 0) < 0.08) p.disputaVar = p.disputaCostas ? 4 : Math.floor(Math.random() * 4);   // (8.4.2) o jeito de proteger é escolhido quando o braço ainda está solto e vale até o fim
     p.disputaCostas = false;
-    p.disputaK = clamp((p.disputaK || 0) + (o ? dt * 5 : -dt * 4), 0, 1);
+    p.disputaK = clamp((p.disputaK || 0) + (o ? dt * 3.6 : -dt * 2.6), 0, 1);
   }
 }
 
@@ -19799,9 +19807,10 @@ function poseColado(p, m, ck) {
   const fx = Math.cos(p.angle), fz = Math.sin(p.angle), rx = -fz, rz = fx;
   const lat = (dx * rx + dz * rz) / d;                       // ele está mais para a direita (+) ou esquerda (−)
   const vLat = q.vx * rx + q.vz * rz;                        // para que lado ele está indo
-  const alcance = clamp(d - 0.3, 0.22, 0.6);
-  const az = Math.asin(clamp(alcance / 0.62, 0.2, 0.98)) + 0.12;
-  p.coladoSh = lerp(p.coladoSh || 0, clamp(lat * 0.45 + vLat * 0.06, -0.38, 0.38), 0.2);
+  const alcance = clamp(d - 0.3, 0.36, 0.54);
+  // (8.4.2, defeito do Herick) a altura dos braços seguia a distância quadro a quadro: a cada passo dos dois os braços subiam e desciam
+  if ((p.coladoK || 0) < 0.12 || p.coladoAz == null) p.coladoAz = Math.asin(alcance / 0.62) + 0.12; p.coladoAz = lerp(p.coladoAz, Math.asin(alcance / 0.62) + 0.12, 0.035); const az = p.coladoAz;
+  p.coladoSh = lerp(p.coladoSh || 0, clamp(lat * 0.45 + vLat * 0.04, -0.34, 0.34), 0.07);
   const sh = p.coladoSh, resp = Math.sin(performance.now() / 260 + p.id) * 0.04;   // as mãos "seguram" e acompanham o tranco
   return { aZL: az + resp, aZR: az - resp, aXL: 0.06 - sh, aXR: -0.06 - sh, roll: sh * 0.25, ck };
 }
@@ -19819,11 +19828,13 @@ function atualizarColados(dt) {
         const ownGx = -p.dir * HALF_L, gx = ownGx - q.x, gz = -q.z, gl = Math.hypot(gx, gz) || 1;
         const ladoGol = (-dx * gx + -dz * gz) / (d * gl) > 0.35;                       // ele está entre o atacante e o nosso gol
         const costas = (-dx * Math.cos(q.angle) - dz * Math.sin(q.angle)) / d < -0.2; // ...e atrás de quem ele marca
-        if (d < (p.colado === q ? 1.18 : 1.0) && (ladoGol || costas)) alvo = q;
+        const ja = p.colado === q;                                      // (8.4.2) para começar: perto e atrás; para largar: só longe ou passando para a frente dele
+        if (ja ? d < 1.55 && (-dx * gx + -dz * gz) / (d * gl) > -0.25 : d < 0.98 && (ladoGol || costas) && !(p.coladoCd > G.time)) alvo = q;
       }
     }
+    if (p.colado && !alvo) p.coladoCd = G.time + 0.7;                  // (8.4.2) largou: espera um pouco antes de pôr as mãos de novo
     p.colado = alvo;
-    p.coladoK = clamp((p.coladoK || 0) + (alvo ? dt * 5 : -dt * 4), 0, 1);
+    p.coladoK = clamp((p.coladoK || 0) + (alvo ? dt * 3.4 : -dt * 2.6), 0, 1);
     if (alvo) p.coladoUlt = alvo;
   }
 }
@@ -19973,11 +19984,11 @@ function syncMeshes(dt) {
     // EMPURRÃO NAS COSTAS: os dois braços esticados para a frente.
     if (p.empurrao > 0) { const e = Math.sin(clamp(p.empurrao / 0.55, 0, 1) * Math.PI); aZL = aZR = lerp(aZL, 1.5, e); aXL = lerp(aXL, -0.1, e); aXR = lerp(aXR, 0.1, e); }
     // DISPUTA DE CORPO: o braço do lado do adversário "segura o espaço". 4 jeitos
-    // (DISPUTA_POSES), trocando a cada 0,8–1,6 s, com um balanço leve — fica mais natural.
+    // (DISPUTA_POSES), um por disputa, com um balanço bem leve.
     // O outro braço continua o balanço da corrida.
     const dk = p.disputaK > 0.01 && p.fall === 0 && !(p.tackle > 0) ? p.disputaK : 0;
     if (dk > 0) {
-      const V = DISPUTA_POSES[p.disputaVar || 0], sw = Math.sin(p.anim * 0.5 + p.id) * 0.08;
+      const V = DISPUTA_POSES[p.disputaVar || 0], sw = Math.sin(p.anim * 0.5 + p.id) * 0.03;
       if (p.disputaLado < 0) { aXL = lerp(aXL, V.ox + sw, dk); aZL = lerp(aZL, V.oz + sw, dk); }
       else { aXR = lerp(aXR, -V.ox - sw, dk); aZR = lerp(aZR, V.oz + sw, dk); }
     }
@@ -22743,7 +22754,7 @@ const EventoRaro = (() => {
     if (!ev) return; const E = ev;
     for (const p of players) { const perto = !p.out && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 2.2; if (perto && p.mesh.raiz.visible) { p.mesh.raiz.visible = false; p._ocultoEv = true; } else if (!perto && p._ocultoEv) { p.mesh.raiz.visible = true; p._ocultoEv = false; } }   // quem está colado na câmera some (não tampa a cena)
     for (const p of E.extras) if (p.y) p.mesh.raiz.position.y = p.y;
-    if (E.tipo === 'invasao' && E.fase === 'foto' && E.fa.mesh.bracoD) { const m = E.fa.mesh; m.bracoD.rotation.set(0.85, 0, 2.3); usarCotovelo(m.bracoD, 0, 0); }   // o braço reto, aberto para o lado e no alto (antes o cotovelo dobrado cruzava o rosto)
+    if (E.tipo === 'invasao' && E.fase === 'foto' && E.fa.mesh.bracoD) { const m = E.fa.mesh; m.bracoD.rotation.set(-0.5, 0, 1.95); usarCotovelo(m.bracoD, 0, 0.12); m.bracoE.rotation.set(0.2, 0, 0.25); usarCotovelo(m.bracoE, 0, 0.2); }   // (8.4.2, defeito do Herick: "o braço dele ultrapassa a cara dele") no braço direito, x positivo entra na cabeça: agora abre para FORA, à frente do rosto
     const B = E.B; if (!B) return;
     B.raiz.position.set(B.x, B.y, B.z); B.raiz.rotation.y = -B.angle;
     B.anim += B.v * 3.2 * 0.016; const a = Math.sin(B.anim) * Math.min(1, B.v / 3) * 0.8;
@@ -25768,7 +25779,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('intervalo posicaoTime entorno direcao vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '

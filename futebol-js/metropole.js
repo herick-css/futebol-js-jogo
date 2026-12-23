@@ -1293,6 +1293,8 @@
     }
     // sai do mapa (ou do lugar) com a tela preta; a cidadezinha volta por baixo, parada
     async function fechar() { desmontarHud(); legenda(''); const s = S(); if (s.dentro) await api.sairDoLugar(true); esconderJog(false); }
+    // (8.4.2) o mapa de volta com a tela ainda preta (o que vem depois monta em cima dele: a chegada no estádio, a marina)
+    async function mapaNoEscuro() { const s = S(); if (s.dentro) await fechar(); M.ocupado = false; s.manterPreto = true; try { await abrirMapa(); } finally { s.manterPreto = false; M.ocupado = true; } desmontarHud(); if (M.mapa) M.mapa.raiz.visible = false; }
     async function irPara(nome) { await fechar(); await api.entrarEm({ nome, x: S().jog.x - 0.4, z: S().jog.z, sai: 0 }); api.liberar(); }
     async function voltarAoMapa() {
       if (M.ocupado) return;
@@ -1374,8 +1376,9 @@
         if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k === 'estadio' || k === 'vila' ? 'casa' : k; } else await api.preto(true, 300);
         if (!aqui && M.ev && k !== 'vila') {                              // (8.0.57) um evento de rua no caminho (eventosRua.js): a cena fecha o mapa; para o estádio ele volta (a chegada com a torcida monta em cima do mapa)
           let ev = false; try { ev = await M.ev.noCaminho(k); } catch (e) { console.warn('[Metrópole] evento de rua:', e); }
-          if (ev && k === 'estadio') { M.ocupado = false; await abrirMapa(); M.ocupado = true; try { await api.preto(true, 250); } catch (e) { /* nada */ } desmontarHud(); if (M.mapa) M.mapa.raiz.visible = false; }
-          if (ev && k !== 'estadio' && S().dentro) { try { await fechar(); } catch (e) { /* nada */ } }
+          if (ev === 'mapa') { m.onde = 'casa'; M.junto = null; gravar(); if (S().dentro) await fechar(); M.ocupado = false; M.infoCache = null; await abrirMapa(); return; }   // (8.4.2) ferido no assalto: a viagem acaba, o mapa volta no modo lesionado
+          if (ev && (k === 'estadio' || k === 'pesca' || !LUGAR[k])) await mapaNoEscuro();   // (8.4.2, defeito do Herick: "depois que eles acabam, aparece a cidadezinha") a marina também monta em cima do mapa: sem ele a cena quebrava e a cidadezinha ficava na tela
+          if (ev && !M.mapa && S().dentro) { try { await fechar(); } catch (e) { /* nada */ } }
         }
         if (k === 'casa') { if (M.junto && M.casaPar && M.casaPar.folga) M.casaPar.folga(M.junto); M.junto = null; }   // (8.0.15) veio junto no horário do trabalho: hoje faltou                                  // chegou em casa: cada um no seu canto (quem mora junto já está lá)
         if (k === 'estadio') { await diaDeJogo(); return; }
@@ -1386,8 +1389,10 @@
           await fechar(); M.ocupado = false; await abrirMapa(); return;
         }
         gravar(); await irPara(noBar ? 'mtBar' : LUGAR[k]);
-      } catch (er) { console.warn('[Metrópole] ponto:', er); try { await api.preto(false, 200); } catch (e2) { /* nada */ } }
-      finally { M.ocupado = false; }
+      } catch (er) {
+        console.warn('[Metrópole] ponto:', er);
+        try { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); } else await api.preto(false, 200); } catch (e2) { /* nada */ }   // (8.4.2) qualquer erro no caminho volta para o mapa, nunca para a cidadezinha
+      } finally { M.ocupado = false; }
     }
     // (8.0.3) IR PARA A CIDADEZINHA (o botão da borda esquerda): qualquer dia SEM jogo e sem véspera de jogo, até as 19h. Sempre de ônibus
     //   (a cena do ônibus, 2 h); lá ele desce no ponto da avenida. Bloqueado: o cartão diz o motivo.
@@ -3098,7 +3103,7 @@
     try { Fases.carregar('lesaoMetro').then((lm) => { if (lm && lm.criar) { M.les = lm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, hh, SB, sala, pronto, pxl, PISO, K, fechar, sentarEm, emPe, esconderJog, legenda, abrirMapa, desmontarHud, diaCerto, pintarHud, semDe, Fases }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] lesaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lesaoMetro.js:', e); }   // (8.0.28) a lesão e a fisioterapia
     // (8.0.29) as férias (feriasMetro.js): o cartão de quando as férias começam, as viagens com as cutscenes (feriasCenas.js e feriasPontos.js)
     try { Fases.carregar('clubeMetro').then((cm) => { if (cm && cm.criar) M.clube = cm.criar({ api, M, T, t, dd, SB, raiz, cenaSaida, hh }); }, (e) => console.warn('[Metrópole] clubeMetro.js não carregou:', e)); } catch (e) { /* sem o menu do clube */ }   // (8.0.48) o menu do clube (o 2º toque no escudo)
-    try { Fases.carregar('eventosRua').then((em) => { if (em && em.criar) M.ev = em.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, passar, SB, hh, meuVeic, parJunto, fechar, modeloVeiculo, acao }); }, (e) => console.warn('[Metrópole] eventosRua.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os eventos de rua:', e); }   // (8.0.57, pedido do Herick) os eventos de rua (a adoção, a esmola, a carona, o hospital...) e o bicho adotado em casa
+    try { Fases.carregar('eventosRua').then((em) => { if (em && em.criar) M.ev = em.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, passar, SB, hh, meuVeic, parJunto, fechar, modeloVeiculo, acao, criarPar, parCasa, legenda }); }, (e) => console.warn('[Metrópole] eventosRua.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os eventos de rua:', e); }   // (8.0.57, pedido do Herick) os eventos de rua (a adoção, a esmola, a carona, o hospital...) e o bicho adotado em casa
     try { Fases.carregar('famaMetro').then((fm) => { if (fm && fm.criar) { M.fama = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, passar, hh, iconeHud }); if (M.hud) { M.fama.hud(M.hud); } } }, (e) => console.warn('[Metrópole] famaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] famaMetro.js:', e); }   // (8.0.46) a fama: o marcador do mapa e as campanhas
     try { Fases.carregar('familia').then((fm) => { if (fm && fm.criar) { M.fam = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, legenda, abrirMapa, fechar, desmontarHud, diaCerto, pintarHud, parCasa, criarPar, apPar, hh, semDe, emPe, sentarEm, acao, raiz, passar, info, nomePonto: (k) => T(PT[k]) }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] familia.js não veio:', e)); } catch (e) { console.warn('[Metrópole] familia.js:', e); }   // (8.0.58) a família: o anel, o pedido, o casamento, a gravidez, a adoção, a licença e o bebê
     try { Fases.carregar('feriasMetro').then((fm) => { if (fm && fm.criar) { M.fer = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, legenda, abrirMapa, fechar, desmontarHud, diaCerto, pintarHud, parCasa, criarPar, apPar, hh, semDe }); if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] feriasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] feriasMetro.js:', e); }

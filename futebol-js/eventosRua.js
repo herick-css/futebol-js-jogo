@@ -3,6 +3,12 @@
    ---------------------------------------------------------------------
    (8.2.4) O NOME DO BICHO é o jogador quem escreve (pedirNome), na adoção e depois, em casa (carinho pela 2ª vez no dia: "Trocar o nome").
      Salvo em mt().bicho.nome, como antes.
+   (8.4.2, pedidos do Herick) (1) CENÁRIOS DIFERENTES: cada evento tem o lugar dele (LUGARES; os lugares são do cenariosRua.js; com mais de um,
+     nunca o mesmo da última vez; sem o arquivo, a calçada do prédio de antes). M.forcaLugar = 'orla' força (teste). (2) EVENTOS NOVOS
+     (eventosRua2.js): assalto, carteira, perdida, aliciador, paparazzo e gato. (3) QUEM ESTÁ JUNTO (M.junto ou quem saiu do bar com ele) vem na
+     cena pelas pegadas dele (entrarPar), comenta antes da escolha e reage no fim (parFala); os corações mudam no efeito (cor, ou o tom das
+     redes). (4) O FIM: a caminhada acaba com a cena e a tela fica preta até o lugar seguinte; a marina e o estádio, que montam em cima do mapa,
+     recebem o mapa de volta (metropole.js: mapaNoEscuro). rodar() devolve 'mapa' quando a viagem acaba ali (ferido no assalto).
    - Registrado com FutebolJS.registrarFase({ id: 'eventosRua' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      Quem usa é o metropole.js (M.ev): noCaminho(k) logo depois da viagem (cenaViagem) de um ponto do mapa para outro, e mapa() no
      mapa parado (eventosDoMapa: a mensagem do hospital). Os dois devolvem true quando um evento rodou.
@@ -30,7 +36,7 @@
    - QUANDO: na viagem entre dois pontos (22%; no máximo um a cada 2 dias; o mesmo evento não volta antes de 12 dias), entre 7h e 22h. A
      caminho do estádio só os da rua (rival, criancas, carona) e só com folga de 1h20 antes do jogo (custam 20 min no máximo ali). O hospital:
      uma vez por dia o sorteio de 8%, das 9h às 19h, fora de dia de jogo, no máximo a cada 45 dias. M.forcaEv = 'id' força (teste).
-   - SALVA em dados.metro.evRua = { ult, vistos: { id: dia }, mapaDia, n } e dados.metro.bicho = { raca, nome, desde, carinho } (a adoção).
+   - SALVA em dados.metro.evRua = { ult, vistos: { id: dia }, mapaDia, n, lug: { id: o último lugar } } e dados.metro.bicho = { raca, nome, desde, carinho } (a adoção).
    - SAIR: o cartão de cada momento tem a opção de seguir; a cena roda dentro de try/finally (erro no meio devolve o controle).
    - DESEMPENHO: o cenário de rua é uma malha só (o do cenasMetro.js) e os objetos de cada evento cabem numa malha; 2 a 5 bonecos.
    ===================================================================== */
@@ -215,8 +221,10 @@
   ];
 
   function criar(C) {
-    const { api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, passar, SB } = C;
+    const { api, M, T, t, dd, mt, avisoCard, gravar, pagar, passar, SB } = C;
     const S = () => api.S();
+    // (8.4.2) o cartão da escolha: antes dele, quem está junto comenta o que está vendo
+    const card = async (o) => { if (X0 && X0.par && !X0.parFalou && o.ops && o.ops.length > 2) { X0.parFalou = true; await parFala(0); } return C.card(o); };
     const st = () => { const m = mt(); const e = (m.evRua = m.evRua || { ult: -99, vistos: {}, mapaDia: -1, n: 0 }); e.vistos = e.vistos || {}; return e; };
     const info = () => { try { return SB() ? SB().info() : null; } catch (e) { return null; } };
     const nomeJ = () => { try { return PERSONAGEM.nome || ''; } catch (e) { return ''; } };
@@ -279,12 +287,13 @@
       return rodar(L[0], { onde: 'mapa', I });
     }
     async function rodar(ev, o) {
+      if (M.evAgora) return false;                                         // (8.4.2) um evento de cada vez
       const e = st(), d = dd(); e.ult = d.dia | 0; e.vistos[ev.id] = d.dia | 0; e.n = (e.n | 0) + 1; gravar();
       const fn = CENAS[ev.id]; if (!fn) return false;
-      M.evAgora = ev.id;
-      try { await fn(o); } catch (er) { console.warn('[Eventos] ' + ev.id + ':', er); try { await sair(); } catch (e2) { /* nada */ } try { await api.preto(false, 200); } catch (e3) { /* nada */ } }
+      M.evAgora = ev.id; let ret = null; parUlt = null;
+      try { ret = await fn(o); } catch (er) { console.warn('[Eventos] ' + ev.id + ':', er); try { await sair(); } catch (e2) { /* nada */ } try { await api.preto(false, 200); } catch (e3) { /* nada */ } }
       finally { M.evAgora = null; }
-      return true;
+      return ret === 'mapa' ? 'mapa' : true;                               // (8.4.2) 'mapa': saiu ferido, a viagem acaba aqui (metropole.js)
     }
 
     // ---------------------------------------------------------------- OS EFEITOS (e o cartão do resultado)
@@ -294,25 +303,35 @@
       for (const [eixo, dl] of o.esp || []) { try { Espectros.mover(eixo, dl, 'rua: ' + id); } catch (e) { /* sem os espectros */ } }
       let x = 0; if (o.pop && F) { try { x = F.evento(o.pop, 'rua: ' + id); } catch (e) { x = 0; } }
       if (o.horas) passar(o.horas);
+      const pj = o.par !== undefined ? o.par : parUlt, vc = o.cor != null ? o.cor : o.redes ? (o.redes.tom > 0 ? 2 : -2) : (o.pop || 0) > 0 ? 1 : 0; let corTxt = '';   // (8.4.2) os corações de quem viu tudo
+      if (pj && vc && E2) { try { corTxt = '\n' + t(vc > 0 ? E2.tx.corMais : E2.tx.corMenos, pj.nome, Math.abs(vc)); if (pj.criar) corTxt = ''; } catch (e) { corTxt = ''; } }
       let filmou = false;
       if (o.redes && sb && sb.redes && Math.random() < (o.redes.p == null ? 1 : o.redes.p)) { filmou = true; try { sb.redes({ g: 'ev', s: o.redes.s || id, tom: o.redes.tom, extra: o.redes.x || '', adv: o.redes.adv || '', grande: Math.abs(o.pop || 0) >= 1.5 }); } catch (e) { /* nada */ } }
+      if (filmou && o.popSeFilmou && F) { try { x += F.evento(o.popSeFilmou, 'rua: ' + id); } catch (e) { /* nada */ } }   // (8.4.2) ficou com a carteira e alguém viu
       if (o.sit && sb && sb.evSit && (filmou || o.sitSempre)) { try { sb.evSit(o.sit.id, o.sit.x || ''); } catch (e) { /* nada */ } }
       gravar();
       let seg1 = seg0; try { seg1 = F ? F.seg() : 0; } catch (e) { seg1 = seg0; }
       const ds = seg1 - seg0, dsTxt = (ds >= 0 ? '+' : '\u2212') + (F ? F.segTxt(Math.abs(ds)) : Math.abs(ds));
       const linha = x > 0 ? t(TX.rSobe, sinal(x).replace('+', ''), F ? F.segTxt() : '', dsTxt) : x < 0 ? t(TX.rCai, sinal(x), F ? F.segTxt() : '', dsTxt) : T(TX.rIgual);
-      await card({ tit: o.tit || '', txt: (o.txt ? o.txt + '\n\n' : '') + linha + (filmou ? '\n' + T(TX.filmou) : '') });
+      await card({ tit: o.tit || '', txt: (o.txt ? o.txt + '\n\n' : '') + linha + (filmou ? '\n' + T(TX.filmou) : '') + corTxt });
+      if (corTxt) { try { api.Amizade.somar(pj.id, vc); gravar(); } catch (e) { /* nada */ } }   // (depois do cartão: o aviso dos corações não fica por cima do texto)
       return { x, filmou };
     }
 
     // ================================================================ A RUA (o cenário do cenasMetro.js) E AS FERRAMENTAS DA CENA
     let X0 = null;
-    async function entrar(tipo) {
+    // (8.4.2, pedido do Herick: "eles sempre usam o mesmo cenário") o lugar de cada evento (cenariosRua.js). Com mais de um, nunca o mesmo da última vez
+    const LUGARES = { adocao: ['bairro', 'praca'], esmola: ['viaduto'], carona: ['estrada'], criancas: ['bairro'], rival: ['arena'], idosa: ['feira'], musico: ['orla', 'praca'], youtuber: ['calcadao', 'orla'], motoboy: ['avenida'],
+      assalto: ['beco'], carteira: ['avenida'], perdida: ['praca', 'feira'], aliciador: ['orla', 'calcadao'], paparazzo: ['calcadao', 'orla'], gato: ['bairro'] };
+    function lugarDe(id) { const L = LUGARES[id]; if (!L) return null; const e = st(); e.lug = e.lug || {}; const P = L.filter((x) => x !== e.lug[id]), n = M.forcaLugar || pick(P.length ? P : L); e.lug[id] = n; return n; }
+    let CR = null, E2 = null, parUlt = null;
+    async function entrar(tipo, op) {
       const s = S(), J = s.jog, d = dd(), noite = d.hora >= 18.5 || d.hora < 5.6;
       await api.preto(true, 350); try { if (C.fechar) await C.fechar(); } catch (e) { /* o mapa já estava fechado */ }
       let L;
       if (tipo === 'quarto') L = quartoHospital(noite);
-      else { if (!M.cenas || !M.cenas._montarRua) throw new Error('cenasMetro.js não carregado'); L = M.cenas._montarRua({ tipo: 'predio', noite }); }
+      else if (M.evAgora && LUGARES[M.evAgora] && (CR || (CR = await Fases.carregar('cenariosRua').then((m) => m && m.criar ? m.criar({ api, M, T, C }) : null, () => null)))) { const n = lugarDe(M.evAgora), I = info(); L = CR.montar(n, { noite, uni: I && I.time && I.time.uni, sem: 4000 + (dd().dia | 0) * 37 }); L.nome = n; }
+      if (!L) { if (!M.cenas || !M.cenas._montarRua) throw new Error('cenasMetro.js não carregado'); L = M.cenas._montarRua({ tipo: 'predio', noite }); }
       const R = { nome: 'eventosRua', grupo: L.grupo, col: L.col, pisos: [], entrada: { x: 0, z: -1, yaw: SUL }, cam: { dist: 6, pitch: 0.4, yaw: 0 }, fundo: L.fundo, lim: L.lim || { x0: -12, x1: 12, z0: -2.9, z1: 9 }, semRelogio: true, semSaida: true, alvos: () => {}, luz: L.luz, ceuVivo: tipo !== 'quarto' };
       api.entrarLugarExtra(R);
       const antes = { modo: s.modo, vis: J.m.raiz.visible, meus: s.meus.has(J.m) };
@@ -320,26 +339,63 @@
       try { api.esconderHud(true); } catch (e) { /* nada */ }
       try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ }
       s.falantesExtra = s.falantesExtra || {};
-      X0 = { s, J, L, R, antes, atores: [], objs: [], tk: [], cam: null, falas: [], noite, chuva: null };
-      s.camCena = (dt) => { for (const f of X0 ? X0.tk.slice() : []) { try { f(dt); } catch (e) { /* um passo com erro não para a cena */ } } const c = X0 && X0.cam; return typeof c === 'function' ? c(dt) : c; };
+      J.andando = false; J.correndo = false; X0 = { s, J, L, R, antes, atores: [], objs: [], tk: [], cam: null, falas: [], noite, chuva: null, par: null, guardados: [] };
+      for (const f of L.tk || []) X0.tk.push(f);
+      if (L.gente) for (const g of L.gente) { try { gente(g); } catch (e) { console.warn('[Eventos] gente do lugar:', e); } }
+      if (tipo !== 'quarto' && !(op && op.semPar)) { try { entrarPar(); } catch (e) { console.warn('[Eventos] quem está junto:', e); } }
+      s.camCena = (dt) => { if (X0 && X0.L.ver) { const o = X0.cam; X0.L.ver(typeof o === 'function' ? null : o); } for (const f of X0 ? X0.tk.slice() : []) { try { f(dt); } catch (e) { /* um passo com erro não para a cena */ } } const c = X0 && X0.cam; return typeof c === 'function' ? c(dt) : c; };
       if (tipo !== 'quarto') {                                             // a chuva que está caindo na cidade cai na rua (e o som acompanha)
         try { const TC = window.TempoCidade, kc = TC ? TC.chuva() : 0; if (TC && kc > 0.05) { X0.chuva = TC.criarChuva({ x0: -16, x1: 16, y0: 0, y1: 9.5, z0: -3, z1: 9, k: kc, n: 900 }); L.grupo.add(X0.chuva); TC.cena({ k: kc, som: kc }); } } catch (e) { /* sem o tempo */ }
       } else { try { if (window.TempoCidade) window.TempoCidade.cena({ k: 0, som: 0.15 }); } catch (e) { /* nada */ } }
       return X0;
     }
+    // (8.4.2) quem vive no lugar: o feirante, quem toma café, quem passeia no fundo (anda: as pontas do vai e vem)
+    function gente(g) {
+      const A = pessoa({ x: g.x, z: g.z, yaw: g.yaw, fem: !!g.fem, idoso: !!g.idoso, cores: g.cores, barba: g.barba, roupa: g.roupa, sem: g.sem || 12000 + Math.floor(Math.random() * 5000) }); if (g.y) A.y = g.y;
+      if (g.sentado) { A.sentado = true; A.assento = g.sentado; }
+      if (g.anda) { let i = 1; X0.tk.push(() => { if (!A.rota || !A.rota.length) { const p = g.anda[i]; i = (i + 1) % g.anda.length; A.rota = [{ x: p[0], z: p[1] }]; A.vel = g.v || 1; } if (X0 && X0.L.tapa && A.z > 0.9) some(A, X0.L.tapa(A)); }); }
+      return A;
+    }
+    // ================================================================ QUEM ESTÁ JUNTO (8.4.2, pedido do Herick: "se eu tiver com a Lúcia, também coloque a reatividade")
+    //   Vem atrás dele, pelo mesmo caminho (as pegadas dele: não atravessa ninguém), para quando ele para e olha para o que ele olha.
+    function entrarPar() {
+      const p = C.parJunto && C.parJunto(); if (!p || !C.criarPar) return;
+      const A = C.criarPar(p); A.tipo = 'cena'; A.y = 0; A.vel = 1.2; A.sentado = false; X0.atores.push(A); X0.par = A; X0.parDe = p; parUlt = p; falante('evPar', A, p.nome, p.id === 'joao' || p.id === 'cadu' ? 3 : 0);
+      const J = X0.J, eu = X0, pe = [], vao = M.evAgora === 'adocao' ? 2.3 : 1.05; let ini = false; eu.segue = true;   // (na adoção o bicho vem no meio dos dois)
+      eu.tk.push((dt) => {
+        
+        if (!ini) { ini = true; A.x = J.x - Math.cos(J.yaw) * vao; A.z = J.z + Math.sin(J.yaw) * vao; A.yaw = A.yawAlvo = J.yaw; pe.push([J.x, J.z]); }
+        const u = pe[pe.length - 1]; if (!u || Math.hypot(J.x - u[0], J.z - u[1]) > 0.1) pe.push([J.x, J.z]); if (pe.length > 300) pe.shift();
+        if (!eu.segue) return;
+        let d = 0; for (let i = pe.length - 1; i > 0; i--) d += Math.hypot(pe[i][0] - pe[i - 1][0], pe[i][1] - pe[i - 1][1]);
+        while (pe.length > 1 && d > vao - 0.05) { d -= Math.hypot(pe[1][0] - pe[0][0], pe[1][1] - pe[0][1]); pe.shift(); }
+        const q = pe[0], f = q ? Math.hypot(q[0] - A.x, q[1] - A.z) : 0, dj = Math.hypot(J.x - A.x, J.z - A.z);
+        if (q && f > 0.08 && dj > vao - 0.25) { A.rota = [{ x: q[0], z: q[1] }]; A.vel = Math.min(4.6, Math.max(1.0, 1.1 + (dj - vao + 0.05) * 1.8)); } else if (A.rota) { A.rota = null; A.andando = false; } if (!A.rota) A.yawAlvo = J.yaw; void dt; });
+    }
+    // quando: 0 = antes da escolha; 'grito'; 'fim' com tom 1 (gostou) ou -1 (não gostou): os dois de frente um para o outro, em primeiro plano
+    async function parFala(quando, tom) {
+      if (!X0 || !X0.par || !E2) return; const { par: A, parDe: p, J } = X0, fim = quando === 'fim', tx = E2.falaDoPar(M.evAgora, p.id, fim ? tom : quando); if (!tx) return;
+      if (fim) { X0.segue = false; A.rota = null; A.andando = false; J.rota = null; J.andando = false; pose(J, null); J.gesto = null; J.m.raiz.visible = true; const dx = A.x - J.x, dz = A.z - J.z, l = Math.hypot(dx, dz) || 1, k = 0.95; A.x = J.x + dx / l * k; A.z = J.z + dz / l * k; olhar(A, J); olhar(J, A); cam(camDois(J, A, 1.7, 1.58)); for (const B of X0.atores) if (B !== A && Math.hypot(B.x - J.x, B.z - J.z) < 2.8) some(B, true); await esperar(250); }   // (o primeiro plano é só dos dois: quem estava colado neles sai do quadro)
+      await fala('evPar', tx); esconderFala();
+      if (fim) { if (tom > 0) { try { api.coracoes((J.x + A.x) / 2, 1.95, (J.z + A.z) / 2); } catch (e) { /* nada */ } await esperar(500); } }
+    }
+    // some com um boneco da cena (e com a sombra dele) ou traz de volta
+    function some(A, sim) { const s = S(), eu = A === s.jog; if (!!(eu ? A.fora_ : A.oculto) === !!sim) return; if (eu) A.fora_ = !!sim; else A.oculto = !!sim; if (sim) s.meus.delete(A.m); else s.meus.add(A.m); A.m.raiz.visible = !sim; if (A.blob) A.blob.visible = !sim; }
     async function sair() {
       const x = X0; if (!x) return; X0 = null;
       const { s, J, antes } = x;
       esconderFala();
       for (const k of x.falas) { try { delete s.falantesExtra[k]; } catch (e) { /* nada */ } }
       for (const A of x.atores) { try { A.poseFn = null; A.gesto = null; api.descartarPessoa(A); } catch (e) { /* já saiu */ } }
+      for (const o of x.guardados) { try { if (o.parent) o.parent.remove(o); if (o.geometry) o.geometry.dispose(); } catch (e) { /* nada */ } }
       for (const o of x.objs) { try { if (o.parent) o.parent.remove(o); if (o.geometry) o.geometry.dispose(); } catch (e) { /* nada */ } }
       if (x.chuva) { try { if (x.chuva.parent) x.chuva.parent.remove(x.chuva); x.chuva.geometry.dispose(); x.chuva.material.dispose(); } catch (e) { /* nada */ } }
       try { if (window.TempoCidade) window.TempoCidade.cena(null); } catch (e) { /* nada */ }
-      J.poseFn = null; J.gesto = null; J.y = 0; J.sentado = false; J.m.raiz.visible = true; s.camCena = null;
+      J.poseFn = null; J.gesto = null; J.y = 0; J.sentado = false; J.fora_ = false; if (J.blob) J.blob.visible = true; J.m.raiz.visible = true; s.camCena = null;
+      await api.preto(true, 10); J.rota = null; J.andando = false; J.correndo = false;   // (8.4.2, defeito do Herick) a caminhada da cena acaba com ela (antes o boneco seguia andando parado na cidadezinha)
       await api.sairDoLugar(true);
       try { api.esconderHud(false); } catch (e) { /* nada */ }
-      s.modo = antes.modo === 'cena' ? 'cena' : antes.modo; if (!antes.meus) s.meus.delete(J.m); J.m.raiz.visible = antes.vis;
+      s.modo = antes.modo === 'cena' ? 'cena' : antes.modo; if (!antes.meus) s.meus.delete(J.m); else s.meus.add(J.m); J.m.raiz.visible = antes.vis;
     }
     const esconderFala = () => { try { (api.Dialogo || (typeof Dialogo !== 'undefined' ? Dialogo : null)).esconder(); } catch (e) { /* nada */ } };
     const esperar = (ms) => api.esperar(ms);
@@ -354,7 +410,7 @@
     // um boneco da cena (adulto, idoso ou criança). cores: [camisa, calça, detalhe, meia]
     function pessoa(o) {
       const sem = o.sem || (1000 + Math.floor(Math.random() * 9000)), ap = (api.apFixa ? api.apFixa(sem, o.fem ? 'F' : 'M') : api.gerarAparencia(sem, o.fem ? 'F' : 'M'));
-      if (o.idoso) ap.cabelo = '#d8d8d4'; if (o.barba != null) ap.barba = o.barba;
+      if (o.ap) Object.assign(ap, o.ap); if (o.idoso) ap.cabelo = '#d8d8d4'; if (o.barba != null) ap.barba = o.barba;
       if (o.crianca) ap.barba = 0;                                         // (8.1.1, pedido do Herick) criança nunca tem barba (o fã do hospital saía barbudo)
       const cores = o.cores || [pick(['#2a64b8', '#c8352b', '#3a7a5a', '#e8742a', '#7a4ab0', '#5a5e66']), '#2a2a2e', '#f2f2ee', '#f2f2ee'];
       const A = api.criarNPCFixo(ap, !!o.fem, o.roupa == null ? sem % 20 : o.roupa, cores, o.crianca ? { cabecao: 1.5, escala: 0.68 } : null);
@@ -363,7 +419,7 @@
       return A;
     }
     // objetos: uma malha por chamada (as caixas do Geo), guardada para sair
-    function objeto(fn, pai) { const G = new api.Geo(); fn((w, h, d, c, x, y, z) => G.box(w, h, d, c, x, y, z), G); const m = G.malha(api.MAT); (pai || X0.L.grupo).add(m); X0.objs.push(m); return m; }
+    function objeto(fn, pai) { const G = new api.Geo(); fn((w, h, d, c, x, y, z) => G.box(w, h, d, c, x, y, z), G); G.gt = 0; const m = G.malha(api.MAT); (pai || X0.L.grupo).add(m); X0.objs.push(m); return m; }
     function naMao(A, fn, lado, y) {                                       // um objeto preso no antebraço (saindo da mão, nunca dentro do corpo)
       const b = lado === 'E' ? A.m.bracoE : A.m.bracoD; if (typeof usarCotovelo === 'function') { try { usarCotovelo(b, 0.001, 0.001); } catch (e) { /* nada */ } }
       const m = objeto(fn, b.cotovelo || b); m.position.set(0.05, b.cotovelo ? (y == null ? -0.4 : y) : (y == null ? -0.4 : y) - 0.28, 0); return m;
@@ -432,7 +488,7 @@
           J.gesto = 'estende'; G.estado = esp === 'cao' ? 'abana' : 'esfrega'; B.Sons.voz(G); try { if (api.coracoes) api.coracoes(G.x, 0.7, G.z); } catch (e) { /* nada */ }
           await esperar(1800); J.gesto = null; await fala('jog', t(TX.adF2, nm)); esconderFala(); agachar(J, false); await esperar(300);
           segue = true; cam(() => ({ px: J.x - 1.2, py: 1.7, pz: 3.2, tx: J.x, ty: 0.8, tz: -1.0 }), false);
-          await andar(J, [[5.5, -1.0]], 1.1); await preto(true, 450);
+          await andar(J, [[5.5, -1.0]], 1.1); await parFala('fim', 1); await preto(true, 450);
           mt().bicho = { raca: raca.id, nome: nm, desde: dd().dia | 0, carinho: -1 }; gravar();
           await sair();
           await efeito('adocao', { tit: T(TX.adTit), txt: t(TX.adR1, nm), pop: 1.5, esp: [['humilde', 3], ['tranquilo', 2]], horas: 0.3, redes: { s: 'adocao', tom: 1, p: 0.65, x: nm }, sit: { id: 'ev_adocao' }, sitSempre: true });
@@ -446,7 +502,7 @@
           const pote = objeto((b) => { b(0.22, 0.05, 0.22, '#d8d4c8', 0, 0, 0); b(0.18, 0.02, 0.18, '#8a5a2b', 0, 0.05, 0); }); pote.position.set(G.x + Math.cos(G.yaw) * 0.32 * G.esc, 0, G.z - Math.sin(G.yaw) * 0.32 * G.esc);
           await fala('jog', t(TX.adF3)); esconderFala(); agachar(J, false); G.yaw = yawPara(pote.position.x - G.x, pote.position.z - G.z); G.estado = 'come';
           await esperar(800); cam(() => ({ px: J.x - 1.0, py: 1.7, pz: 3.0, tx: J.x - 1.2, ty: 0.7, tz: -1.0 }), false);
-          await andar(J, [[5.0, -1.1]], 1.15); await preto(true, 450); await sair();
+          await andar(J, [[5.0, -1.1]], 1.15); await parFala('fim', 1); await preto(true, 450); await sair();
           await efeito('adocao', { tit: T(TX.adTit), txt: T(TX.adR2), pop: 0.4, esp: [['humilde', 1]], horas: 0.15 });
           return;
         }
@@ -455,7 +511,7 @@
         await fala('jog', t(TX.adF4)); esconderFala();
         cam(() => ({ px: G.x - 0.3, py: 1.1, pz: G.z + 2.2, tx: G.x + 1.5, ty: 0.6, tz: G.z }), false);
         const vai = andar(J, [[6.0, -1.0]], 1.25); const tkO = () => { G.yaw = yawPara(J.x - G.x, J.z - G.z); }; X1.tk.push(tkO);
-        await vai; await preto(true, 450); await sair();
+        await vai; await parFala('fim', -1); await preto(true, 450); await sair();
         await efeito('adocao', { tit: T(TX.adTit), txt: T(TX.adR3), pop: -0.3, esp: [['humilde', -1]], redes: { s: 'adocao', tom: -1, p: 0.3 } });
       } finally { if (X0) await sair(); }
     };
@@ -490,13 +546,13 @@
           await esperar(300); pose(A, null); tirar(nA);
           J.gesto = 'aperto'; A.gesto = 'aperto'; await fala('evMor', t([TX.esN1, TX.esN2, TX.esN3, TX.esN4][r])); J.gesto = null; A.gesto = null; esconderFala();
           if (r === 2) { try { if (api.coracoes) api.coracoes(A.x, 2.0, A.z); } catch (e) { /* nada */ } await esperar(900); }
-          cam({ px: -1.6, py: 2.1, pz: 4.4, tx: -2.6, ty: 0.9, tz: -1.6 }); await andar(J, [[-3.3, -0.9], [-6.2, -1.1]], 1.2); await preto(true, 450); await sair();
+          cam({ px: -1.6, py: 2.1, pz: 4.4, tx: -2.6, ty: 0.9, tz: -1.6 }); await andar(J, [[-3.3, -0.9], [-6.2, -1.1]], 1.2); await parFala('fim', 1); await preto(true, 450); await sair();
           const E = [{ pop: 0.3, h: 1, p: 0.2 }, { pop: 0.8, h: 2, p: 0.45 }, { pop: 1.6, h: 4, p: 0.9 }, { pop: 0.6, h: 2, p: 0.4 }][r];
           await efeito('esmola', { tit: T(TX.esTit), pop: E.pop, esp: [['humilde', E.h]], horas: r === 3 ? 0.35 : 0.15, redes: { s: 'esmola', tom: 1, p: E.p }, sit: { id: 'ev_esmolaSim' } });
           return;
         }
         await fala('evMor', t(TX.esN5)); esconderFala();
-        cam({ px: -2.0, py: 1.7, pz: 1.8, tx: -3.6, ty: 1.0, tz: -1.6 }); await andar(J, [[-6.2, -1.1]], 1.3); await preto(true, 450); await sair();
+        cam({ px: -2.0, py: 1.7, pz: 1.8, tx: -3.6, ty: 1.0, tz: -1.6 }); await andar(J, [[-6.2, -1.1]], 1.3); await parFala('fim', -1); await preto(true, 450); await sair();
         await efeito('esmola', { tit: T(TX.esTit), pop: -0.2, esp: [['humilde', -1]], redes: { s: 'esmola', tom: -1, p: 0.3 }, sit: { id: 'ev_esmolaNao' } });
       } finally { if (X0) await sair(); }
     };
@@ -514,12 +570,12 @@
         const CJ = C.modeloVeiculo(A0, V, m.veic[V.id] || V.cor, false, X1.noite); CJ.malha.position.set(-18, 0, 2.15); X1.L.grupo.add(CJ.malha); X1.objs.push(CJ.malha);
         const M0 = pessoa({ id: 'evMot', nome: T(TX.nMotorista), sem: 5200 + Math.floor(Math.random() * 400), x: 1.4, z: 0.15, yaw: OESTE, cores: ['#f2f2ee', '#2a3a5a', '#c8c8c8', '#2a2a2e'] });
         pose(M0, P_.ombros);
-        J.m.raiz.visible = false; J.x = -30; J.z = -1;
+        some(J, true); J.x = -30; J.z = -1;
         cam({ px: -4.2, py: 2.0, pz: 6.4, tx: 0.2, ty: 0.9, tz: 1.4 });
         await preto(false, 450);
         await anima(2.6, (k) => { const e = 1 - Math.pow(1 - k, 2.2); CJ.malha.position.x = -18 + (-3.2 + 18) * e; });   // chega e para atrás
         await esperar(300);
-        J.x = -3.2 + CJ.mot.x; J.z = 2.15 + CJ.mot.z - 0.55; J.yaw = J.yawAlvo = NORTE; J.m.raiz.visible = true;   // sai pela porta do motorista (do lado da calçada)
+        J.x = -3.2 + CJ.mot.x; J.z = 2.15 + CJ.mot.z - 0.55; J.yaw = J.yawAlvo = NORTE; some(J, false);   // sai pela porta do motorista (do lado da calçada)
         await andar(J, [[J.x, 0.35], [0.4, 0.2]], 1.2); J.yawAlvo = yawPara(M0.x - J.x, M0.z - J.z); M0.yawAlvo = yawPara(J.x - M0.x, J.z - M0.z); pose(M0, null); await esperar(300);
         cam(camFachada(J, M0)); await fala('evMot', t(TX.caN1)); esconderFala();
         cam({ px: -1.6, py: 2.3, pz: 6.0, tx: 0.9, ty: 1.0, tz: 1.0 });
@@ -531,7 +587,7 @@
           cam({ px: -1.0, py: 2.1, pz: 6.6, tx: -2.6, ty: 0.9, tz: 1.6 });
           const pJ = andar(J, [[J.x - 1.2, 0.3], [-3.2 + CJ.mot.x, 2.15 + CJ.mot.z - 0.55]], 1.2);
           const pM = andar(M0, [[-0.6, 0.6], [-1.2, 3.6], [-3.2 + CJ.pas.x, 2.15 + CJ.pas.z + 0.55]], 1.25);
-          await Promise.all([pJ, pM]); J.m.raiz.visible = false; M0.m.raiz.visible = false; await esperar(400);
+          await Promise.all([pJ, pM]); some(J, true); some(M0, true); await esperar(400);
           await anima(3.2, (k) => { CJ.malha.position.x = -3.2 + k * 26; CJ.malha.position.z = 2.15 + Math.min(1, k * 3) * 2.4; });   // sai pela outra faixa, contornando o quebrado
           await preto(true, 450); await sair();
           await efeito('carona', { tit: T(TX.caTit), pop: 1.2, esp: [['humilde', 3], ['tranquilo', 1]], horas: 0.42, redes: { s: 'carona', tom: 1, p: 0.7 }, sit: { id: 'ev_caronaSim' } });
@@ -548,7 +604,7 @@
         }
         // seguir viagem: volta para o carro e passa; o motorista abre os braços
         cam({ px: -1.0, py: 2.1, pz: 6.6, tx: -1.6, ty: 0.9, tz: 1.6 });
-        await andar(J, [[J.x - 1.2, 0.3], [-3.2 + CJ.mot.x, 2.15 + CJ.mot.z - 0.55]], 1.3); J.m.raiz.visible = false; await esperar(250);
+        await andar(J, [[J.x - 1.2, 0.3], [-3.2 + CJ.mot.x, 2.15 + CJ.mot.z - 0.55]], 1.3); some(J, true); await esperar(250);
         pose(M0, P_.ombros); const pF = fala('evMot', t(TX.caN4));
         await anima(3.0, (k) => { CJ.malha.position.x = -3.2 + k * 26; CJ.malha.position.z = 2.15 + Math.min(1, k * 3) * 2.4; }); await pF; esconderFala();
         await preto(true, 450); await sair();
@@ -676,7 +732,7 @@
           cam({ px: gx - 0.6, py: 1.5, pz: 1.25, tx: gx + 0.35, ty: 0.95, tz: -2.0 });   // o goleiro à esquerda, ele à direita: ninguém tapa ninguém
           if (pega) { pose(Gk, P_.comemora); await fala('evGol', t(TX.crPegou)); pose(Gk, null); esconderFala(); J.yawAlvo = yawPara(Gk.x - J.x, Gk.z - J.z); J.gesto = 'acena'; await fala('jog', t(TX.crF1)); J.gesto = null; }
           else { pose(K1, P_.comemora); pose(K2, P_.comemora); await fala('evGol', t(TX.crGol)); pose(K1, null); pose(K2, null); }
-          esconderFala(); await preto(true, 500); await sair();
+          esconderFala(); await parFala('fim', 1); await preto(true, 500); await sair();
           await efeito('criancas', { tit: T(TX.crTit), pop: pega ? (deixa ? 1.2 : 1.0) : 0.8, esp: [['humilde', deixa ? 2 : 1], ['tranquilo', 1]], horas: 0.25, redes: { s: 'criancas', tom: 1, p: 0.55 }, sit: { id: 'ev_criancas' } });
           return;
         }
@@ -687,7 +743,7 @@
           const cn = naMao(J, (b) => { b(0.018, 0.14, 0.018, '#1c1c1f', 0, 0, 0); b(0.02, 0.03, 0.02, '#f2c230', 0, 0.06, 0); }, 'D', -0.4);
           await fala('jog', t(TX.crAutF)); esconderFala(); pose(J, P_.assina); await esperar(1500); pose(J, null); tirar(cn);
           pose(K1, P_.comemora); await esperar(1100); pose(K1, null);
-          await preto(true, 450); await sair();
+          await parFala('fim', 1); await preto(true, 450); await sair();
           await efeito('criancas', { tit: T(TX.crTit), pop: 0.5, esp: [['humilde', 1]], horas: 0.2, redes: { s: 'criancas', tom: 1, p: 0.3 } });
           return;
         }
@@ -697,7 +753,7 @@
         await fala('jog', t(TX.crSegF)); esconderFala(); if (Tr && Tr.limparPose) Tr.limparPose(J);
         cam({ px: gx + 0.6, py: 1.5, pz: 2.4, tx: gx - 0.6, ty: 0.9, tz: -1.0 });
         const vai = andar(J, [[gx - 1.0, 0.25], [7, 0.25]], 1.3); await esperar(600); await fala('evKid', t(TX.crAh)); esconderFala(); await vai;
-        await preto(true, 450); await sair();
+        await parFala('fim', -1); await preto(true, 450); await sair();
         await efeito('criancas', { tit: T(TX.crTit), pop: -0.2, esp: [['humilde', -1]], redes: { s: 'criancas', tom: -1, p: 0.3 } });
       } finally { if (X0) await sair(); }
     };
@@ -770,19 +826,19 @@
             await fala('jog', t(TX.idF1)); await fala('evIdo', t(TX.idN2)); esconderFala();
             pose(Id, null); tirar(sac); tirar(caida); const s1 = naMao(J, (b) => { b(0.22, 0.3, 0.14, '#f2f2ee', 0, -0.1, 0); }, 'E', -0.5), s2 = naMao(J, (b) => { b(0.22, 0.3, 0.14, '#f2f2ee', 0, -0.1, 0); }, 'D', -0.5); pose(J, P_.sacolas);
             cam({ px: 2.2, py: 1.8, pz: 3.0, tx: 1.4, ty: 0.9, tz: -1.0 });
-            const a1 = andar(Id, [[1.0, -0.9], [7.5, -0.9]], 0.7), a2 = andar(J, [[1.4, -0.4], [7, -0.4]], 0.7); await esperar(3200); await preto(true, 500); await Promise.race([Promise.all([a1, a2]), esperar(200)]);
+            const a1 = andar(Id, [[1.0, -0.9], [7.5, -0.9]], 0.7), a2 = andar(J, [[1.4, -0.4], [7, -0.4]], 0.7); await esperar(3200); await parFala('fim', 1); await preto(true, 500); await Promise.race([Promise.all([a1, a2]), esperar(200)]);
             tirar(s1); tirar(s2); pose(J, null); await sair();
             await efeito('idosa', { tit: T(TX.idTit), txt: T(TX.idFim), pop: 1.0, esp: [['humilde', 3]], horas: 0.5, redes: { s: 'idosa', tom: 1, p: 0.5 }, sit: { id: 'ev_idosa' } });
             return;
           }
-          await fala('evIdo', t(TX.idN3)); esconderFala(); await preto(true, 450); await sair();
+          await fala('evIdo', t(TX.idN3)); esconderFala(); await parFala('fim', 1); await preto(true, 450); await sair();
           await efeito('idosa', { tit: T(TX.idTit), pop: 0.5, esp: [['humilde', 1]], horas: 0.15 });
           return;
         }
         const cel = naMao(J, (b) => { b(0.03, 0.16, 0.085, '#1c1c1f', 0, 0, 0); }, 'D', -0.39); pose(J, P_.celOrelha);
         cam(camDois(J, Id, 3.1)); await fala('jog', t(TX.idF2)); esconderFala();
         const vai = andar(J, [[-0.6, 0.25], [6.5, 0.25]], 1.25); await esperar(900); await fala('evIdo', t(TX.idN4)); esconderFala(); await vai; tirar(cel); pose(J, null);
-        await preto(true, 450); await sair();
+        await parFala('fim', -1); await preto(true, 450); await sair();
         await efeito('idosa', { tit: T(TX.idTit), pop: -0.3, esp: [['humilde', -2]], redes: { s: 'idosa', tom: -1, p: 0.4 } });
       } finally { if (X0) await sair(); }
     };
@@ -813,11 +869,11 @@
         const r = await card({ tit: T(TX.muTit), txt: t(TX.muTxt, clube), ops: [{ t: T(TX.muCanta), pri: true }, { t: T(TX.muGorjeta), sub: t(TX.custa, 50), off: (dd().fakes | 0) < 50 && !dd().devInfinito }, { t: T(TX.esSegue) }] });
         if (r === 0) {
           await irAte(J, 3.4, -1.45, 0.9); J.yawAlvo = SUL; await esperar(250);
-          const P1 = pessoa({ sem: 6500 + Math.floor(Math.random() * 99), x: 2.3, z: 0.2, yaw: yawPara(1.4, -1.8), fem: true }), P2 = pessoa({ sem: 6700 + Math.floor(Math.random() * 99), x: 5.3, z: 0.05, yaw: yawPara(-1.4, -1.8) });
+          const P1 = pessoa({ sem: 6500 + Math.floor(Math.random() * 99), x: X1.par ? 1.3 : 2.3, z: X1.par ? 0.45 : 0.2, yaw: yawPara(1.4, -1.8), fem: true }), P2 = pessoa({ sem: 6700 + Math.floor(Math.random() * 99), x: 5.3, z: 0.05, yaw: yawPara(-1.4, -1.8) });
           for (const Q of [P1, P2]) { naMao(Q, (b) => { b(0.03, 0.16, 0.085, '#1c1c1f', 0, 0, 0); }, 'D', -0.39); pose(Q, P_.filma); }
-          pose(J, P_.canta); cam({ px: 3.6, py: 1.6, pz: 0.75, tx: 3.75, ty: 1.15, tz: -2.0 }); await fala('jog', t(TX.muF1)); esconderFala();
+          pose(J, P_.canta); if (X1.par) { X1.segue = false; X1.par.rota = null; await andar(X1.par, [[2.45, -1.5]], 1.6); X1.par.yawAlvo = SUL; X1.par.gesto = 'ri'; } cam({ px: X1.par ? 3.3 : 3.6, py: 1.6, pz: X1.par ? 1.0 : 0.75, tx: X1.par ? 3.25 : 3.75, ty: 1.15, tz: -2.0 }); await fala('jog', t(TX.muF1)); esconderFala();
           await esperar(2600); cam({ px: 3.8, py: 2.3, pz: 3.6, tx: 3.8, ty: 1.0, tz: -1.4 }); await esperar(1800); pose(J, null);
-          await preto(true, 450); pararSom(); await sair();
+          await parFala('fim', 1); await preto(true, 450); pararSom(); await sair();
           await efeito('musico', { tit: T(TX.muTit), pop: 1.2, esp: [['tranquilo', 2], ['confiante', 2]], horas: 0.25, redes: { s: 'musico', tom: 1, p: 0.85 }, sit: { id: 'ev_musico' } });
           return;
         }
@@ -825,12 +881,12 @@
           await irAte(J, 4.15, -0.95, 0.9); J.yawAlvo = NORTE; await esperar(250); cam({ px: 3.2, py: 1.5, pz: 0.9, tx: 4.1, ty: 0.5, tz: -1.6 });
           const nota = naMao(J, notaVerde, 'D', -0.38); agachar(J, true); await esperar(500); tirar(nota); objeto(notaVerde).position.set(4.2, 0.1, -1.45); agachar(J, false); await esperar(300);
           olhar(J, Mu); cam(cM); await fala('evMus', t(TX.muN2)); esconderFala();
-          await preto(true, 450); pararSom(); await sair();
+          await parFala('fim', 1); await preto(true, 450); pararSom(); await sair();
           await efeito('musico', { tit: T(TX.muTit), pop: 0.4, esp: [['humilde', 1]], horas: 0.1 });
           return;
         }
         cam({ px: 5.6, py: 1.7, pz: 2.0, tx: 3.6, ty: 1.0, tz: -1.6 }); const vai = andar(J, [[3.4, -0.6], [8, -0.6]], 1.3); await esperar(900); await fala('evMus', t(TX.muN3)); esconderFala(); await vai;
-        await preto(true, 450); pararSom(); await sair();
+        await parFala('fim', -1); await preto(true, 450); pararSom(); await sair();
         await efeito('musico', { tit: T(TX.muTit), pop: -0.2, esp: [['humilde', -1]], redes: { s: 'musico', tom: -1, p: 0.35 } });
       } finally { pararSom(); if (X0) await sair(); }
     };
@@ -857,13 +913,13 @@
         if (r === 0) {
           J.gesto = 'ri'; await fala('jog', t(TX.ytF2)); J.gesto = null; await irAte(J, Yt.x - 0.7, Yt.z - 0.05, 0.9); olhar(J, Yt); olhar(Yt, J); pose(Yt, null);
           J.gesto = 'tocaAqui'; Yt.gesto = 'tocaAqui'; await esperar(900); J.gesto = null; Yt.gesto = null; esconderFala();
-          await preto(true, 450); await sair();
+          await parFala('fim', 1); await preto(true, 450); await sair();
           await efeito('youtuber', { tit: T(TX.ytTit), pop: 1.2, esp: [['tranquilo', 2], ['confiante', 1]], horas: 0.2, redes: { s: 'youtuber', tom: 1, p: 0.85 }, sit: { id: 'ev_youtuberTopou' } });
           return;
         }
         if (r === 1) {
           await fala('jog', t(TX.ytF3)); pose(Yt, P_.celFrente); await fala('evYt', t(TX.ytN4)); pose(Yt, null); esconderFala();
-          await preto(true, 450); await sair();
+          await parFala('fim', 1); await preto(true, 450); await sair();
           await efeito('youtuber', { tit: T(TX.ytTit), pop: 0, esp: [['tranquilo', 1]], horas: 0.15 });
           return;
         }
@@ -873,7 +929,7 @@
         const cF = naMao(Fi, (b) => { b(0.03, 0.16, 0.085, '#1c1c1f', 0, 0, 0); }, 'D', -0.39); olhar(Fi, J); pose(Fi, P_.filma);
         await fala('evYt', t(TX.ytN5)); esconderFala(); cam({ px: -0.4, py: 1.6, pz: 2.4, tx: 1.6, ty: 1.1, tz: -0.8 }); await esperar(1200);
         tirar(cJ); tirar(cF); pose(Fi, null); pose(Yt, null);
-        await preto(true, 450); await sair();
+        await parFala('fim', -1); await preto(true, 450); await sair();
         await efeito('youtuber', { tit: T(TX.ytTit), pop: -1.5, esp: [['tranquilo', -5]], horas: 0.15, redes: { s: 'youtuber', tom: -1, p: 1 }, sit: { id: 'ev_youtuberBriga' } });
       } finally { if (X0) await sair(); }
     };
@@ -899,19 +955,19 @@
           agachar(J, false); await esperar(200); await preto(true, 400);
           const amb = objeto((b) => { b(4.2, 1.9, 1.9, '#f4f4f0', 0, 0.35, 0); b(4.22, 0.22, 1.92, '#c8202a', 0, 1.0, 0); b(0.8, 0.22, 0.24, '#c8202a', 0.6, 2.25, 0); b(0.24, 0.22, 0.8, '#c8202a', 0.6, 2.25, 0); b(1.0, 0.7, 1.86, '#4a6a86', 1.62, 1.3, 0); for (const [dx, dz] of [[-1.4, -0.92], [1.3, -0.92], [-1.4, 0.92], [1.3, 0.92]]) b(0.62, 0.62, 0.22, '#1c1c1f', dx, -0.06, dz); b(0.4, 0.14, 0.4, '#2a64e8', 0.4, 2.27, 0); }); amb.position.set(-2.4, 0, 3.0);
           await esperar(300); await preto(false, 400); cam({ px: -2.8, py: 2.4, pz: 7.6, tx: 0.2, ty: 0.9, tz: 1.0 }); await esperar(1800);
-          await preto(true, 450); await sair();
+          await parFala('fim', 1); await preto(true, 450); await sair();
           await efeito('motoboy', { tit: T(TX.moTit), txt: T(TX.moFim), pop: 1.4, esp: [['humilde', 3], ['tranquilo', 1]], horas: 0.65, redes: { s: 'motoboy', tom: 1, p: 0.7 }, sit: { id: 'ev_motoboySim' } });
           return;
         }
         if (r === 1) {
           const cel = naMao(J, (b) => { b(0.03, 0.16, 0.085, '#1c1c1f', 0, 0, 0); }, 'D', -0.39); pose(J, P_.celOrelha); cam(camDois(J, Mb, 3.0, 1.5)); await fala('jog', t(TX.moF3)); esconderFala(); pose(J, null); tirar(cel);
           cam({ px: 0.6, py: 2.5, pz: 5.8, tx: 2.0, ty: 0.6, tz: -0.2 }); await andar(J, [[1.0, -0.8], [6.5, -0.8]], 1.25);
-          await preto(true, 450); await sair();
+          await parFala('fim', 1); await preto(true, 450); await sair();
           await efeito('motoboy', { tit: T(TX.moTit), pop: 0.3, esp: [['humilde', 1]], horas: 0.15 });
           return;
         }
         cam({ px: 0.6, py: 2.5, pz: 5.8, tx: 2.0, ty: 0.6, tz: -0.2 }); const vai = andar(J, [[1.0, -1.0], [6.5, -1.0]], 1.35); await esperar(1100); await fala('evMoto', t(TX.moN3)); esconderFala(); await vai;
-        await preto(true, 450); await sair();
+        await parFala('fim', -1); await preto(true, 450); await sair();
         await efeito('motoboy', { tit: T(TX.moTit), pop: -0.5, esp: [['humilde', -3]], redes: { s: 'motoboy', tom: -1, p: 0.5 }, sit: { id: 'ev_motoboyNao' } });
       } finally { if (X0) await sair(); }
     };
@@ -962,7 +1018,16 @@
     function casaSair() { const c = CASA; CASA = null; if (!c) return; try { c.V.sair(); } catch (e) { /* nada */ } for (const o of [c.G.raiz, c.G.sombra, c.malha]) { try { if (o.parent) o.parent.remove(o); } catch (e) { /* nada */ } } try { c.malha.geometry.dispose(); } catch (e) { /* nada */ } }
     function casaPausar(on, x, z, r) { if (CASA) try { CASA.V.pausar(on, x, z, r); } catch (e) { /* nada */ } }
 
-    return { noCaminho, mapa, rodar: (id, o) => rodar(EV.find((x) => x.id === id), o || { onde: 'rua' }), casaEntrar, casaTick, casaSair, casaPausar, bicho: () => CASA, EV, _tx: TX };
+    // (8.4.2) os eventos novos (eventosRua2.js) usam as mesmas ferramentas da cena
+    Fases.carregar('eventosRua2').then((m) => {
+      if (!m || !m.criar) return;
+      E2 = m.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, C, S, nomeJ, info, entrar, sair, cam, camDois, olhar, andar, irAte, fala, falante, esconderFala, esperar, pessoa, objeto, naMao, tirar, braco, pose, agachar, P_, flash, preto, anima, efeito, parFala, bichos, some,
+        par: () => !!(X0 && X0.par), parAntes: () => parUlt, soltaPar: () => { if (X0 && X0.par) { X0.segue = false; X0.par.rota = null; } }, X0: () => X0, ator: (A) => { if (X0) X0.atores.push(A); }, guarda: (o) => { if (X0) X0.guardados.push(o); } });
+      E2.tx = m._tx; Object.assign(CENAS, E2.CENAS); for (const e of m.EV) if (!EV.some((x) => x.id === e.id)) EV.push(e);
+    }, (e) => console.warn('[Eventos] eventosRua2.js não veio:', e));
+    Fases.carregar('cenariosRua').catch(() => null);
+
+    return { noCaminho, mapa, rodar: (id, o) => rodar(EV.find((x) => x.id === id), o || { onde: 'rua' }), casaEntrar, casaTick, casaSair, casaPausar, bicho: () => CASA, EV, _tx: TX, _t: { entrar, sair, cam, preto } };
   }
   window.FutebolJS.registrarFase({ id: 'eventosRua', nome: 'Os eventos de rua', nucleoMinimo: '8.0.57', iniciar: async () => {}, criar, EV, _tx: TX });
 })();

@@ -177,7 +177,7 @@
   }
   // olha uma malha uma vez: junta as faces que se encostam (uma caixa, um prisma) numa peça e dá o material das que ninguém marcou
   const VISTAS = new WeakSet();
-  function classificar(o, dentro) {
+  function classificar(o, dentro, roupa) {                                // (8.4.2) roupa: peça de roupa de gente (gola, capuz, saia, avental): fica como é, sem material
     const G = o.geometry; if (VISTAS.has(G)) return; VISTAS.add(G);
     const P = G.attributes.position, N = G.attributes.normal, C = G.attributes.color, I = G.index; if (!P || !N || !C || !N.array || P.isInterleavedBufferAttribute || N.isInterleavedBufferAttribute || C.isInterleavedBufferAttribute || (P.usage && P.usage !== T3.StaticDrawUsage)) return;
     const p = P.array, n = N.array, c = C.array, cs = C.itemSize, ck = C.normalized ? 1 / 255 : 1, tot = I ? I.count : P.count, ix = I ? I.array : null, feito = new Uint8Array(P.count); let mudou = false;
@@ -194,14 +194,16 @@
       const pc = [x1 - x0, y1 - y0, z1 - z0, y0];
       for (let q = ini; q < t; q += 3) {
         const a = ix ? ix[q] : q, b = ix ? ix[q + 1] : q + 1, d = ix ? ix[q + 2] : q + 2, nx = n[a * 3], ny = n[a * 3 + 1], nz = n[a * 3 + 2], l = Math.sqrt(nx * nx + ny * ny + nz * nz);
-        if (feito[a] || !(l < 1.5 || (dentro && l > 7.5 && l < 8.5))) continue;   // só o que ninguém marcou (e, dentro de casa, o chão grande)
+        // (8.4.2, a causa dos riscos na diagonal das golas) nas peças com cantos repartidos (gola, capuz, saia), o 2º triângulo da face era pulado e o 4º canto
+        //   ficava sem material: no meio da face a conta passava por TODOS os materiais (vidro, ouro, tecido...). Agora ele herda o do canto ao lado
+        if (feito[a]) { for (const i of [b, d]) if (!feito[i]) { feito[i] = 1; const k = l / (Math.hypot(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]) || 1); n[i * 3] *= k; n[i * 3 + 1] *= k; n[i * 3 + 2] *= k; } continue; }
+        if (!(l < 1.5 || (dentro && l > 7.5 && l < 8.5))) continue;   // só o que ninguém marcou (e, dentro de casa, o chão grande)
         // a área da face (o quadrado inteiro: dois destes triângulos)
         const ax = p[b * 3] - p[a * 3], ay = p[b * 3 + 1] - p[a * 3 + 1], az = p[b * 3 + 2] - p[a * 3 + 2], bx = p[d * 3] - p[a * 3], by = p[d * 3 + 1] - p[a * 3 + 1], bz = p[d * 3 + 2] - p[a * 3 + 2];
         const area = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx), uy = ny / (l || 1);
-        let m = materialDe(c[a * cs] * ck, c[a * cs + 1] * ck, c[a * cs + 2] * ck, pc, uy, area, dentro, (t - ini) / 3);
+        let m = roupa ? 23 : materialDe(c[a * cs] * ck, c[a * cs + 1] * ck, c[a * cs + 2] * ck, pc, uy, area, dentro, (t - ini) / 3);
         if (m === 16 || m === 15) { const deitada = Math.abs(uy) > 0.6, cx = pc[0] >= pc[2]; m = deitada ? (cx ? 16 : 15) : pc[1] >= Math.max(Math.abs(nx) > Math.abs(nz) ? pc[2] : pc[0], 0.01) ? 15 : 16; }   // 15: o veio corre no segundo eixo da textura (para cima, ou em z); 16: no primeiro
-        const k = (1 + m) / (l || 1);
-        for (const i of [a, b, d]) if (!feito[i]) { feito[i] = 1; n[i * 3] *= k; n[i * 3 + 1] *= k; n[i * 3 + 2] *= k; } mudou = true;
+        for (const i of [a, b, d]) if (!feito[i]) { feito[i] = 1; const k = (1 + m) / (Math.hypot(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]) || 1); n[i * 3] *= k; n[i * 3 + 1] *= k; n[i * 3 + 2] *= k; } mudou = true;
       }
     }
     if (mudou) N.needsUpdate = true;
@@ -694,17 +696,19 @@
         else return;
         if (vestidos.has(m)) vestidos.get(m).nivel = nivel;
       };
-      const anda = (o) => {
-        const u = o.userData; if (u && u.gfx) return;
-        if (o.isMesh && o.visible && !u.agua && !VISTAS.has(o.geometry) && (Array.isArray(o.material) ? o.material.some(temCor) : temCor(o.material))) { try { classificar(o, !aoArLivre()); } catch (e) { VISTAS.add(o.geometry); console.warn('[Gráficos] material:', e); } }   // (8.1.15)
+      // (8.4.2, defeito do Herick: "nas golas está com essa textura de vidro") gente: a gola amarela da jaqueta era reconhecida como DOURADO, a azul-clara
+      //   como VIDRO. Tudo que está preso no corpo de um boneco é roupa; só o que está na mão (abaixo do cotovelo) continua sendo reconhecido
+      const anda = (o, gente) => {
+        const u = o.userData; if (u && u.gfx) return; if (u && u.atleta) gente = u.atleta; else if (gente && (o === gente.bracoE.cotovelo || o === gente.bracoD.cotovelo)) gente = null;
+        if (o.isMesh && o.visible && !u.agua && !VISTAS.has(o.geometry) && (Array.isArray(o.material) ? o.material.some(temCor) : temCor(o.material))) { try { classificar(o, !aoArLivre(), !!gente); } catch (e) { VISTAS.add(o.geometry); console.warn('[Gráficos] material:', e); } }   // (8.1.15)
         if (u && u.agua && o.isMesh && !aguas.has(o)) tomarAgua(o, u.agua);
         if (!o.visible) return;
         if (o.isMesh) {
           if (u.agua) { if (u.agua.tipo !== 'rio') comAgua.push(o); } else { if (u.aguaY != null) comAgua.push(o); if (!ramos.has(o) && !u.semRamo && o.material && o.material.vertexColors && !o.material.map && o.material.isMeshLambertMaterial) porRamos(o); if (Array.isArray(o.material)) for (const m of o.material) um(o, m); else um(o, o.material); }
         }
-        for (const f of o.children) anda(f);
+        for (const f of o.children) anda(f, gente);
       };
-      anda(scene);
+      anda(scene, null);
     }
     // a hora, o vento, o sol e o céu que as texturas usam neste quadro
     const t0Tex = performance.now();
