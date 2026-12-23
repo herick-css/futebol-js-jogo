@@ -11,6 +11,8 @@
                       (turno e returno). A tabela, as
                       rodadas simuladas dos outros jogos, artilharia, cartões e suspensões (3 amarelos ou 1 vermelho = 1 jogo fora,
                       como na vida real), lesões, a festa do título e a noite dos prêmios individuais. Fica salvo no aparelho.
+                      (8.1.14) Cada país tem a 1ª e a 2ª divisão (códigos 'ES2', 'EN2'...; ligasB.js), com as zonas, os acessos e as quedas
+                      do mundo.js na tabela.
        Copa ......... a Copa do Brasil: 32 times (os 20 da A e os 12 mais fortes da B, o seu sempre entra), mata-mata em jogo único
                       (empate = pênaltis), a final num estádio grande neutro. Também fica salva.
        Copa dos Campeões  a copa europeia: os 36 melhores de Inglaterra, Espanha, Itália, Alemanha e França (o seu sempre entra),
@@ -65,14 +67,17 @@
   // (7.5.2) as ligas: 'A' e 'B' (Brasil), 'ES' (Espanha), 'EN' (Inglaterra), 'FR' (França), 'DE' (Alemanha) e 'IT' (Itália);
   //   e as da América do Sul: 'AR' (Argentina), 'CL' (Chile), 'BO' (Bolívia) e 'CO' (Colômbia)
   const LISTA_DIV = { A: 'TIMES_A', B: 'TIMES_B', ES: 'TIMES_ES', EN: 'TIMES_EN', FR: 'TIMES_FR', DE: 'TIMES_DE', IT: 'TIMES_IT', AR: 'TIMES_AR', CL: 'TIMES_CL', BO: 'TIMES_BO', CO: 'TIMES_CO' };
-  const timesDiv = (div) => (LISTA_DIV[div] ? SBD[LISTA_DIV[div]] || [] : VZD ? VZD.TIMES_VZ : []).map((t) => t.k);
+  // (8.1.14, pedido do Herick) 'ES2', 'EN2'...: as segundas divisões; 'ES3'...: os 4 reservas da terceira; 'FORA': os convidados das continentais (Portugal, Uruguai...)
+  const div2 = (div) => /^[A-Z]{2}2$/.test(div || ''), paisDiv = (div) => (/^[A-Z]{2}[23]?$/.test(div || '') ? div.slice(0, 2) : 'BR');
+  const timesDiv = (div) => (LISTA_DIV[div] ? SBD[LISTA_DIV[div]] || [] : /^[A-Z]{2}[23]$/.test(div) ? (div[2] === '2' ? SBD.LIGAS_B : SBD.LIGAS_C)[div.slice(0, 2)] || [] : div === 'C' ? SBD.TIMES_C : div === 'FORA' ? SBD.TIMES_FORA || [] : VZD ? VZD.TIMES_VZ : []).map((t) => t.k);
   const NOME_DIV = { A: 'Brasileirão A', B: 'Brasileirão B', ES: 'Liga Espanhola', EN: 'Liga Inglesa', FR: 'Liga Francesa', DE: 'Liga Alemã', IT: 'Liga Italiana',
-    AR: 'Liga Argentina', CL: 'Liga Chilena', BO: 'Liga Boliviana', CO: 'Liga Colombiana', C: 'Times reservas', R: 'Times reservas' };
-  const nomeDiv = (div) => NOME_DIV[div] || 'Brasileirão A';
+    AR: 'Liga Argentina', CL: 'Liga Chilena', BO: 'Liga Boliviana', CO: 'Liga Colombiana', C: 'Times reservas', R: 'Times reservas', FORA: 'Outros países' };
+  const LIGA2_N = { ES: '2ª divisão espanhola', EN: '2ª divisão inglesa', IT: '2ª divisão italiana', DE: '2ª divisão alemã', FR: '2ª divisão francesa', AR: '2ª divisão argentina', CO: '2ª divisão colombiana', CL: '2ª divisão chilena', BO: '2ª divisão boliviana' };   // (traduzidas pelo mundo.js)
+  const nomeDiv = (div) => NOME_DIV[div] || (div2(div) ? LIGA2_N[div.slice(0, 2)] : /^[A-Z]{2}3$/.test(div || '') ? 'Times reservas' : 'Brasileirão A');
   const LIGAS_EUROPA = ['EN', 'ES', 'IT', 'DE', 'FR'];
-  const europa = (div) => LIGAS_EUROPA.includes(div);
+  const europa = (div) => LIGAS_EUROPA.includes(paisDiv(div));
   const LIGAS_SUL = ['AR', 'CO', 'CL', 'BO'];
-  const sulAm = (div) => LIGAS_SUL.includes(div);
+  const sulAm = (div) => LIGAS_SUL.includes(paisDiv(div));
 
   // ============================================================================================ A TELA (pixel art, como o menu)
   let raiz = null, cssFeito = false;
@@ -125,6 +130,9 @@
 #livre .lvTab tr.z1 td:first-child { box-shadow: inset 4px 0 0 #3f9d2a; }
 #livre .lvTab tr.z2 td:first-child { box-shadow: inset 4px 0 0 #2a7ad6; }
 #livre .lvTab tr.z3 td:first-child { box-shadow: inset 4px 0 0 #c8202e; }
+#livre .z_c1 { --z: #2a7ad6; } #livre .z_pre { --z: #5fb8e0; } #livre .z_c2 { --z: #e8742a; } #livre .z_c3 { --z: #9a50d0; } #livre .z_sobe { --z: #3f9d2a; } #livre .z_po { --z: #d8a820; } #livre .z_out { --z: #d86020; } #livre .z_cai { --z: #c8202e; }
+#livre .lvTab tr[class*="z_"] td:first-child { box-shadow: inset 4px 0 0 var(--z); } #livre .lvLeg span { white-space: nowrap; display: inline-block; } #livre .lvLeg span i { background: var(--z); }
+#livre .lvParte { font: 700 13px/1.2 var(--font-display); margin: 12px 0 6px; }
 #livre .lvLeg { font: 600 11px/1.3 var(--font-body); opacity: .85; margin-top: 6px; }
 #livre .lvLeg i { display: inline-block; width: 10px; height: 10px; vertical-align: -1px; margin: 0 4px 0 10px; }
 #livre .lvJogo { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 2px; border-top: 1px solid rgba(255,240,200,.12); font: 600 12px/1.2 var(--font-body); }
@@ -367,7 +375,7 @@
       const G0 = grupos[g];
       const el = tela('<div class="lvCaixa">' + topo(titulo) + (sub ? '<p class="lvSub">' + escH(sub) + '</p>' : '') +
         (grupos.length > 1 ? '<div class="lvAbas">' + grupos.map((x, i) => '<button type="button" class="pxBtn' + (i === g ? ' on' : '') + '" data-a="aba' + i + '">' + escH(T(x.nome)) + '</button>').join('') + '</div>' : '') +
-        '<div class="lvTimes">' + G0.times.map((k) => cartaoTime(k, tira && tira.includes(k))).join('') + '</div></div>');
+        (G0.partes || [{ times: G0.times }]).filter((x) => x.times.length).map((x) => (x.nome ? '<h4 class="lvParte">' + escH(T(x.nome)) + '</h4>' : '') + '<div class="lvTimes">' + x.times.map((k) => cartaoTime(k, tira && tira.includes(k))).join('') + '</div>').join('') + '</div>');   // (8.1.14) partes: a 1ª divisão, a 2ª e os reservas de cada país
       const r = await escolha(el);
       if (r.a === 'voltar') return null;
       if (r.a.startsWith('aba')) { g = Number(r.a.slice(3)); continue; }
@@ -378,7 +386,9 @@
   // (7.5.2) amistoso, sintético e futsal: o Brasil e as ligas da Europa
   const GRUPOS_EU = () => ['ES', 'EN', 'IT', 'DE', 'FR'].map((d) => ({ nome: NOME_DIV[d], times: timesDiv(d) }));
   const GRUPOS_SUL = () => LIGAS_SUL.map((d) => ({ nome: NOME_DIV[d], times: timesDiv(d) }));
-  const GRUPOS_TODOS = () => GRUPOS_BR().concat(GRUPOS_EU(), GRUPOS_SUL());
+  const comB = (G, d) => ({ nome: G.nome, partes: [{ nome: G.nome, times: G.times }, { nome: nomeDiv(d + '2'), times: timesDiv(d + '2') }, { nome: 'Times reservas', times: timesDiv(d + '3') }] });   // (8.1.14)
+  const GRUPOS_TODOS = () => { const B = GRUPOS_BR(); B[1] = { nome: B[1].nome, partes: [{ nome: B[1].nome, times: B[1].times }, { nome: 'Times reservas', times: timesDiv('C') }] };
+    return B.concat(GRUPOS_EU().map((G, i) => comB(G, ['ES', 'EN', 'IT', 'DE', 'FR'][i])), GRUPOS_SUL().map((G, i) => comB(G, LIGAS_SUL[i])), [{ nome: NOME_DIV.FORA, times: timesDiv('FORA') }]); };
 
   // ============================================================================================ OS JOGADORES, AS FICHAS E OS DESFALQUES
   //   S.fichas[k][nome] = { am: amarelos, su: jogos de suspensão, le: jogos de lesão }  (nome do jogador; o seu é '__voce')
@@ -511,9 +521,11 @@
   }
   const HORAS = ['tarde', 'noite', 'dia', 'noite', 'tarde', 'noite', 'dia'];
   function novoCampeonato(div, formato, nosso) {
-    const ks = timesDiv(div), ida = tabelaTurno(ks.length);
+    let ks = timesDiv(div), ida; const zonas = div === 'AR2';            // (8.1.14) a 2ª argentina: duas zonas de 18 (S.zonas), cada time joga na dele
+    if (zonas) { ks = embaralha(ks.slice()); const m = ks.length / 2, a = tabelaTurno(m), b = tabelaTurno(m); ida = a.map((r, i) => r.concat(b[i].map(([c, f]) => [c + m, f + m, -1, -1]))); }
+    else ida = tabelaTurno(ks.length);
     const rod = formato === 'padrao' ? ida.concat(ida.map((r) => r.map(([c, f]) => [f, c, -1, -1]))) : ida;
-    return { tipo: 'camp', v: 1, pais: europa(div) || sulAm(div) ? div : 'BR', div, formato, nosso, times: ks, rod, r: 0, est: {}, fichas: {}, jogosNosso: 0, fim: false, festa: false, gala: false, hist: [], sem: (Math.random() * 1e9) >>> 0, criado: Date.now() };
+    return { tipo: 'camp', v: 1, pais: paisDiv(div), zonas: zonas ? 2 : 0, div, formato, nosso, times: ks, rod, r: 0, est: {}, fichas: {}, jogosNosso: 0, fim: false, festa: false, gala: false, hist: [], sem: (Math.random() * 1e9) >>> 0, criado: Date.now() };
   }
   function classificacao(S) {
     const L = S.times.map((k, i) => ({ i, k, j: 0, p: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 }));
@@ -522,7 +534,17 @@
       const A = L[c], B = L[f]; A.j++; B.j++; A.gp += a; A.gc += b; B.gp += b; B.gc += a;
       if (a > b) { A.v++; A.p += 3; B.d++; } else if (a < b) { B.v++; B.p += 3; A.d++; } else { A.e++; B.e++; A.p++; B.p++; }
     }
-    return L.sort((x, y) => y.p - x.p || y.v - x.v || (y.gp - y.gc) - (x.gp - x.gc) || y.gp - x.gp || x.i - y.i);
+    const ord = (x, y) => y.p - x.p || y.v - x.v || (y.gp - y.gc) - (x.gp - x.gc) || y.gp - x.gp || x.i - y.i;
+    if (S.zonas) { const m = L.length / 2, z = [L.slice(0, m).sort(ord), L.slice(m).sort(ord)], out = []; for (let i = 0; i < m; i++) { z.forEach((Z, n) => { Z[i].ps = i + 1; Z[i].zn = n; }); out.push(...[z[0][i], z[1][i]].sort(ord)); } return out; }   // (8.1.14) os dois líderes, os dois segundos...
+    return L.sort(ord);
+  }
+  // (8.1.14, pedido do Herick) O EFEITO DE CADA POSIÇÃO de verdade (as vagas, o acesso direto, os playoffs e a queda de cada país): a conta é a do mundo.js, com
+  //   um "mundo" só para isso, sem save
+  let MUL = null;
+  function mundoLivre() {
+    if (MUL || !window.MundoFJS || !SBD) return MUL; const D = SBD, E = D.editar, vazio = {};
+    try { MUL = window.MundoFJS.criar({ TIME_DE: D.TIME_DE, LISTA: { ES: D.TIMES_ES, EN: D.TIMES_EN, FR: D.TIMES_FR, DE: D.TIMES_DE, IT: D.TIMES_IT, AR: D.TIMES_AR, CL: D.TIMES_CL, BO: D.TIMES_BO, CO: D.TIMES_CO }, LISTA2: D.LIGAS_B, LISTA3: D.LIGAS_C, FORA: D.TIMES_FORA, forcaNum: D._t.forcaNum, mediaSet: D._t.mediaSet, semDe: E.semDe, rndDe: E.rndDe, W: () => vazio, jogador: () => null, anoDo: () => 0, hoje: () => 0 }); } catch (e) { console.warn('[Livre] as regras das ligas:', e); }
+    return MUL;
   }
   const jogoDoNosso = (S, r) => { const i = S.times.indexOf(S.nosso), g = S.rod[r] && S.rod[r].find((x) => x[0] === i || x[1] === i); return g ? { g, c: S.times[g[0]], f: S.times[g[1]] } : null; };
   function simularJogo(S, kc, kf, neutro) {
@@ -547,7 +569,12 @@
   const VAGAS_SUL = { AR: [6, 12], CO: [4, 8], CL: [4, 7], BO: [4, 7] };
   const zonaCamp = (S, pos) => (sulAm(S.div) ? (pos <= VAGAS_SUL[S.div][0] ? 'z1' : pos <= VAGAS_SUL[S.div][1] ? 'z2' : pos > S.times.length - 2 ? 'z3' : '') : europa(S.div) ? (pos <= 4 ? 'z1' : pos <= 6 ? 'z2' : pos > S.times.length - 3 ? 'z3' : '') : S.div === 'A' ? (pos <= 4 ? 'z1' : pos <= 6 ? 'z2' : pos > S.times.length - 4 ? 'z3' : '') : (pos <= 4 ? 'z1' : pos > S.times.length - 4 ? 'z3' : ''));
   function htmlTabela(S) {
-    const cl = classificacao(S);
+    const cl = classificacao(S), MU = mundoLivre(), dZ = S.div === 'A' || /^[A-Z]{2}$/.test(S.div) ? 'A' : 'B';
+    if (MU) try {
+      const p = paisDiv(S.div), Z = MU.zonas(cl, { pais: p, div: dZ, ano: 0, A: timesDiv(p === 'BR' ? 'A' : p) }), cab = '<tr><th>#</th><th style="text-align:left">' + escH(T('Time')) + '</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>' + escH(T('SG')) + '</th></tr>';
+      const ln = (x, i) => '<tr class="' + (x.k === S.nosso ? 'nos ' : '') + (Z[i] ? 'z_' + Z[i].z : '') + '"><td>' + (x.ps || i + 1) + '</td><td class="n"><img src="' + urlT(x.k) + '" alt="">' + escH(nomeT(x.k)) + '</td><td><b>' + x.p + '</b></td><td>' + x.j + '</td><td>' + x.v + '</td><td>' + x.e + '</td><td>' + x.d + '</td><td>' + (x.gp - x.gc) + '</td></tr>';
+      return '<p class="lvLeg">' + MU.legenda(Z).map(([z, t]) => '<span class="z_' + z + '"><i></i>' + escH(t) + '</span> ').join('') + '</p>' + (S.zonas ? [0, 1].map((z) => '<h4 class="lvParte">' + escH(Tf('Zona {0}', 'AB'[z])) + '</h4><table class="lvTab">' + cab + cl.map((x, i) => (x.zn === z ? ln(x, i) : '')).join('') + '</table>').join('') : '<table class="lvTab">' + cab + cl.map(ln).join('') + '</table>');
+    } catch (e) { console.warn('[Livre] tabela:', e); }
     return '<table class="lvTab"><tr><th>#</th><th style="text-align:left">' + escH(T('Time')) + '</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>' + escH(T('SG')) + '</th></tr>' +
       cl.map((x, i) => '<tr class="' + (x.k === S.nosso ? 'nos ' : '') + zonaCamp(S, i + 1) + '"><td>' + (i + 1) + '</td><td class="n"><img src="' + urlT(x.k) + '" alt="">' + escH(nomeT(x.k)) + '</td><td><b>' + x.p + '</b></td><td>' + x.j + '</td><td>' + x.v + '</td><td>' + x.e + '</td><td>' + x.d + '</td><td>' + (x.gp - x.gc) + '</td></tr>').join('') + '</table>' +
       '<p class="lvLeg">' + (sulAm(S.div) ? '<i style="background:#3f9d2a"></i>' + escH(T('Libertadores')) + '<i style="background:#2a7ad6"></i>' + escH(T('Copa Sul-Americana')) + '<i style="background:#c8202e"></i>' + escH(T('Rebaixamento'))
@@ -2180,7 +2207,11 @@
             '<button type="button" class="pxBtn lvTipo" data-a="B"><b>' + escH(T('Brasileirão B')) + '</b><small>' + escH(T('20 times brigando pelo acesso')) + '</small></button></div></div>');
           div = (await escolha(e2)).a; if (div !== 'A' && div !== 'B') return;
         }
-        const nR = timesDiv(div).length - 1;
+        if (pais !== 'BR') {                                             // (8.1.14) a 1ª ou a 2ª divisão de cada país
+          const e2 = tela('<div class="lvCaixa">' + topo(T('Escolha o campeonato')) + '<div class="lvGrade">' + [pais, pais + '2'].map((d) => '<button type="button" class="pxBtn lvTipo" data-a="' + d + '"><b>' + escH(T(nomeDiv(d))) + '</b><small>' + escH(Tf(d === pais ? '{0} times: a elite do país' : '{0} times brigando pelo acesso', timesDiv(d).length)) + '</small></button>').join('') + '</div></div>');
+          div = (await escolha(e2)).a; if (div !== pais && div !== pais + '2') return;
+        }
+        const nR = (div === 'AR2' ? timesDiv(div).length / 2 : timesDiv(div).length) - 1;
         const e3 = tela('<div class="lvCaixa">' + topo(T('Formato')) + '<div class="lvGrade">' +
           '<button type="button" class="pxBtn lvTipo" data-a="rapido"><b>' + escH(T('Rápido')) + '</b><small>' + escH(Tf('{0} rodadas: todos se enfrentam uma vez', nR)) + '</small></button>' +
           '<button type="button" class="pxBtn lvTipo" data-a="padrao"><b>' + escH(T('Padrão')) + '</b><small>' + escH(Tf('{0} rodadas: turno e returno, como o de verdade', nR * 2)) + '</small></button></div></div>');
@@ -2323,7 +2354,7 @@
   async function hubCamp(S) {
     for (;;) {
       if (S.fim) { const a = await fimDoTorneio(S, 'camp'); if (a === 'novo') { salvar('camp', null); return modoTorneio('camp'); } return; }
-      const J = jogoDeHoje(S), cl = classificacao(S), pos = cl.findIndex((x) => x.k === S.nosso) + 1;
+      const J = jogoDeHoje(S), cl = classificacao(S), iN = cl.findIndex((x) => x.k === S.nosso), pos = (cl[iN] && cl[iN].ps) || iN + 1;
       const adv = J ? J.b : null;
       const el = tela('<div class="lvCaixa">' + topo(T(nomeDiv(S.div)) + ' · ' + nomeT(S.nosso)) +
         '<p class="lvSub">' + escH(Tf('Rodada {0} de {1} · {2}º lugar · {3} pts', S.r + 1, S.rod.length, pos, cl[pos - 1].p)) + '</p>' +
@@ -2375,7 +2406,7 @@
         telao: tipo === 'champ' ? T('CAMPEÕES') : tipo === 'liberta' ? T('LIBERTADORES') : tipo === 'mundial' ? T('COPA DO MUNDO') : '', comp: { tipo: tipo === 'camp' ? 'liga' : 'copa', nome: T(tipo === 'mundial' ? NOME_MUNDIAL : tipo === 'copa' ? 'Copa do Brasil' : tipo === 'champ' ? NOME_CHAMP : tipo === 'liberta' ? NOME_LIB : nomeDiv(S.div)) }, cfg: Object.assign({}, cfgU, { horario: 'noite', clima: 'seco' }) };
       const cfg = montarCfg(J);
       esconder(); await preto(true, 300); semTitulo();
-      await F.campeao({ cfg, lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(S, k, cfgU), trofeu: tipo === 'mundial' ? 'mundo' : tipo === 'champ' ? 'europa' : tipo === 'liberta' ? 'liberta' : tipo === 'copa' ? 'cdb' : S.div === 'B' ? 'serieb' : 'seriea', cores: [t.uni[0], t.uni[1]], io: { preto, esperar } });
+      await F.campeao({ cfg, lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(S, k, cfgU), trofeu: tipo === 'mundial' ? 'mundo' : tipo === 'champ' ? 'europa' : tipo === 'liberta' ? 'liberta' : tipo === 'copa' ? 'cdb' : S.div === 'B' || div2(S.div) ? 'serieb' : 'seriea', cores: [t.uni[0], t.uni[1]], io: { preto, esperar } });
     } catch (e) { console.error('[Livre] festa do título:', e); }
   }
   function listaPremios(S) {
@@ -2399,8 +2430,8 @@
       const lista = listaPremios(S); if (!lista.length) return;
       const F = await Fases.carregar('festa');
       esconder(); await preto(true, 300); semTitulo();
-      await F.gala({ nivel: tipo === 'camp' && S.div === 'B' ? 'serieb' : 'seriea', titulo: tipo === 'mundial' ? T('PRÊMIOS DA COPA DO MUNDO') : tipo === 'champ' ? T('PRÊMIOS DA COPA DOS CAMPEÕES') : tipo === 'liberta' ? T('PRÊMIOS DA LIBERTADORES') : tipo === 'copa' ? T('PRÊMIOS DA COPA DO BRASIL') : GALA_EU[S.div] ? T(GALA_EU[S.div][0]) : S.div === 'A' ? T('PRÊMIOS DO BRASILEIRÃO A') : T('PRÊMIOS DO BRASILEIRÃO B'),
-        saudacao: tipo === 'mundial' ? T('Boa noite! Bem-vindos à festa de premiação da Copa do Mundo!') : tipo === 'champ' ? T('Boa noite! Bem-vindos à festa de premiação da Copa dos Campeões!') : tipo === 'liberta' ? T('Boa noite! Bem-vindos à festa de premiação da Libertadores!') : tipo === 'copa' ? T('Boa noite! Bem-vindos à festa de premiação da Copa do Brasil!') : GALA_EU[S.div] ? T(GALA_EU[S.div][1]) : null, premios: lista, io: { preto, esperar } });
+      await F.gala({ nivel: tipo === 'camp' && (S.div === 'B' || div2(S.div)) ? 'serieb' : 'seriea', titulo: tipo === 'mundial' ? T('PRÊMIOS DA COPA DO MUNDO') : tipo === 'champ' ? T('PRÊMIOS DA COPA DOS CAMPEÕES') : tipo === 'liberta' ? T('PRÊMIOS DA LIBERTADORES') : tipo === 'copa' ? T('PRÊMIOS DA COPA DO BRASIL') : GALA_EU[S.div] ? T(GALA_EU[S.div][0]) : div2(S.div) ? Tf('PRÊMIOS · {0}', T(nomeDiv(S.div)).toUpperCase()) : S.div === 'A' ? T('PRÊMIOS DO BRASILEIRÃO A') : T('PRÊMIOS DO BRASILEIRÃO B'),
+        saudacao: tipo === 'mundial' ? T('Boa noite! Bem-vindos à festa de premiação da Copa do Mundo!') : tipo === 'champ' ? T('Boa noite! Bem-vindos à festa de premiação da Copa dos Campeões!') : tipo === 'liberta' ? T('Boa noite! Bem-vindos à festa de premiação da Libertadores!') : tipo === 'copa' ? T('Boa noite! Bem-vindos à festa de premiação da Copa do Brasil!') : GALA_EU[S.div] ? T(GALA_EU[S.div][1]) : div2(S.div) ? T('Boa noite! Bem-vindos à festa de premiação!') : null, premios: lista, io: { preto, esperar } });
     } catch (e) { console.error('[Livre] noite dos prêmios:', e); }
   }
   async function fimDoTorneio(S, tipo) {
@@ -2471,7 +2502,7 @@
         '<button type="button" class="pxBtn" data-a="descartar">' + escH(T('Descartar')) + '</button></div></div>';
     }
     const el = tela('<div class="lvCaixa">' + topo(T('Partida livre')) + cont + '<p class="lvSub">' + escH(T('Escolha o tipo de jogo.')) + '</p><div class="lvGrade">' +
-      item('camp', 'Campeonato', 'Brasil (Brasileirão A ou B), as cinco grandes ligas da Europa ou Argentina, Colômbia, Chile e Bolívia: rápido (só turno) ou padrão (turno e returno). Fica salvo.', !!D0.camp) +
+      item('camp', 'Campeonato', 'A 1ª ou a 2ª divisão de 10 países, com as vagas, os acessos e as quedas de verdade: rápido (só turno) ou padrão (turno e returno). Fica salvo.', !!D0.camp) +
       item('copa', 'Copa', 'Copa do Brasil: 32 times, mata-mata e a final num estádio grande. Fica salva.', !!D0.copa) +
       item('champ', 'Copa dos Campeões', 'Os 36 melhores da Europa: fase de liga, mata-mata em ida e volta e a final em campo neutro. Fica salva.', !!D0.champ) +
       item('liberta', 'Libertadores', 'Os 44 melhores da América do Sul: fases prévias, 8 grupos, mata-mata em ida e volta e a final em campo neutro. Fica salva.', !!D0.liberta) +
@@ -2502,6 +2533,7 @@
       tela('<div class="lvCaixa"><p class="lvMsg">' + escH(T('Carregando')) + '…</p></div>');
       if (!SBD) SBD = (await Fases.carregar('serieb')).dados;
       await garantirSelecoes();   // (8.0.33) as 48 seleções
+      if (!window.MundoFJS) try { await Fases.carregar('mundo'); } catch (e) { console.warn('[Livre] mundo.js:', e); }   // (8.1.14) as regras das ligas (as zonas da tabela)
       if (!VZD) try { VZD = (await Fases.carregar('varzea')).dados; } catch (e) { console.warn('[Livre] várzea:', e); }
       if (!CP()) try { await Fases.carregar('campeoes'); } catch (e) { console.warn('[Livre] campeoes.js:', e); }
       if (!LB()) try { await Fases.carregar('libertadores'); } catch (e) { console.warn('[Livre] libertadores.js:', e); }
@@ -2695,6 +2727,7 @@
     "Liga Italiana: 20 times, a elite do país": ["Italian League: 20 teams, the country's elite", "Liga italiana: 20 equipos, la élite del país", "Campionato italiano: 20 squadre, l'élite del paese", "Championnat d'Italie : 20 équipes, l'élite du pays"],
     "Liga Alemã: 18 times, a elite do país": ["German League: 18 teams, the country's elite", "Liga alemana: 18 equipos, la élite del país", "Campionato tedesco: 18 squadre, l'élite del paese", "Championnat d'Allemagne : 18 équipes, l'élite du pays"],
     "Liga Francesa: 18 times, a elite do país": ["French League: 18 teams, the country's elite", "Liga francesa: 18 equipos, la élite del país", "Campionato francese: 18 squadre, l'élite del paese", "Championnat de France : 18 équipes, l'élite du pays"],
+    "{0} times: a elite do país": ["{0} teams: the country’s elite", "{0} equipos: la élite del país", "{0} squadre: l’élite del paese", "{0} équipes : l’élite du pays"], "{0} times brigando pelo acesso": ["{0} teams fighting for promotion", "{0} equipos peleando el ascenso", "{0} squadre in lotta per la promozione", "{0} équipes en lutte pour la montée"], "Boa noite! Bem-vindos à festa de premiação!": ["Good evening! Welcome to the awards night!", "¡Buenas noches! ¡Bienvenidos a la gala de premios!", "Buonasera! Benvenuti alla serata delle premiazioni!", "Bonsoir ! Bienvenue à la soirée des récompenses !"],
     "{0} rodadas: todos se enfrentam uma vez": ["{0} rounds: everyone plays each other once", "{0} jornadas: todos se enfrentan una vez", "{0} giornate: tutti si affrontano una volta", "{0} journées : tout le monde s'affronte une fois"],
     "{0} rodadas: turno e returno, como o de verdade": ["{0} rounds: home and away, like the real one", "{0} jornadas: ida y vuelta, como el de verdad", "{0} giornate: andata e ritorno, come quello vero", "{0} journées : aller et retour, comme le vrai"],
     "PRÊMIOS DA LIGA FRANCESA": ["FRENCH LEAGUE AWARDS", "PREMIOS DE LA LIGA FRANCESA", "PREMI DEL CAMPIONATO FRANCESE", "PRIX DU CHAMPIONNAT DE FRANCE"],
@@ -2773,6 +2806,7 @@
     "Boa noite! Bem-vindos à festa de premiação da Liga Chilena!": ["Good evening! Welcome to the Chilean League awards night!", "¡Buenas noches! ¡Bienvenidos a la gala de premios de la Liga Chilena!", "Buonasera! Benvenuti alla serata dei premi del campionato cileno!", "Bonsoir ! Bienvenue à la soirée des prix du championnat chilien !"],
     "Boa noite! Bem-vindos à festa de premiação da Liga Boliviana!": ["Good evening! Welcome to the Bolivian League awards night!", "¡Buenas noches! ¡Bienvenidos a la gala de premios de la Liga Boliviana!", "Buonasera! Benvenuti alla serata dei premi del campionato boliviano!", "Bonsoir ! Bienvenue à la soirée des prix du championnat bolivien !"],
     "Boa noite! Bem-vindos à festa de premiação da Liga Colombiana!": ["Good evening! Welcome to the Colombian League awards night!", "¡Buenas noches! ¡Bienvenidos a la gala de premios de la Liga Colombiana!", "Buonasera! Benvenuti alla serata dei premi del campionato colombiano!", "Bonsoir ! Bienvenue à la soirée des prix du championnat colombien !"],
+    "A 1ª ou a 2ª divisão de 10 países, com as vagas, os acessos e as quedas de verdade: rápido (só turno) ou padrão (turno e returno). Fica salvo.": ["The 1st or 2nd division of 10 countries, with the real places, promotions and relegations: quick (single round) or standard (home and away). It is saved.", "La 1ª o la 2ª división de 10 países, con los cupos, ascensos y descensos de verdad: rápido (solo ida) o estándar (ida y vuelta). Se guarda.", "La 1ª o la 2ª divisione di 10 paesi, con posti, promozioni e retrocessioni reali: veloce (solo andata) o standard (andata e ritorno). Viene salvato.", "La 1re ou la 2e division de 10 pays, avec les vraies places, montées et descentes : rapide (aller simple) ou standard (aller-retour). C’est sauvegardé."],
     "Brasil (Brasileirão A ou B), as cinco grandes ligas da Europa ou Argentina, Colômbia, Chile e Bolívia: rápido (só turno) ou padrão (turno e returno). Fica salvo.": ["Brazil (Brasileirão A or B), Europe's five big leagues or Argentina, Colombia, Chile and Bolivia: quick (single round) or standard (home and away). It's saved.", "Brasil (Brasileirão A o B), las cinco grandes ligas de Europa o Argentina, Colombia, Chile y Bolivia: rápido (solo ida) o estándar (ida y vuelta). Se guarda.", "Brasile (Brasileirão A o B), i cinque grandi campionati europei o Argentina, Colombia, Cile e Bolivia: veloce (solo andata) o standard (andata e ritorno). Viene salvato.", "Brésil (Brasileirão A ou B), les cinq grands championnats d'Europe ou Argentine, Colombie, Chili et Bolivie : rapide (matchs aller) ou standard (aller et retour). C'est sauvegardé."],
     "Os 44 melhores da América do Sul: fases prévias, 8 grupos, mata-mata em ida e volta e a final em campo neutro. Fica salva.": ["South America's best 44: qualifying rounds, 8 groups, two-legged knockouts and the final at a neutral ground. It's saved.", "Los 44 mejores de Sudamérica: fases previas, 8 grupos, eliminatorias de ida y vuelta y la final en cancha neutral. Se guarda.", "Le 44 migliori del Sudamerica: turni preliminari, 8 gironi, eliminazione diretta andata e ritorno e la finale in campo neutro. Viene salvata.", "Les 44 meilleurs d'Amérique du Sud : tours préliminaires, 8 groupes, élimination directe en aller-retour et la finale sur terrain neutre. C'est sauvegardé."],
     "Um jogo entre quaisquer times do Brasil, da Europa e da América do Sul, no estádio que você quiser.": ["A match between any teams from Brazil, Europe and South America, at the stadium of your choice.", "Un partido entre cualquier equipo de Brasil, Europa y Sudamérica, en el estadio que quieras.", "Una partita tra qualsiasi squadra di Brasile, Europa e Sudamerica, nello stadio che vuoi.", "Un match entre n'importe quelles équipes du Brésil, d'Europe et d'Amérique du Sud, dans le stade de ton choix."],

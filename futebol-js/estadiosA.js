@@ -3,6 +3,8 @@
    - O campo da partida é o CAMPOS.serieA do jogo.js (estadio: 'arenaA', 105 x 68) com campo.modelo = uma das chaves de MODELOS.
      Sem modelo (ou com um que não existe), o modelo sai do nome do mandante (o mesmo time cai sempre no mesmo estádio).
      Sem este arquivo, a partida usa o estádio oficial de sempre.
+   - (8.1.14) as casas dos times do ligasB.js (prepararCasasB): cada clube tem o seu estádio ('b_' + chave), montado a partir de um molde com as
+     cores e o nome dele. Moldes novos: olimpico, verde, apertado, caixa e ladeira. temCasa(k) diz se o clube tem estádio próprio.
    - Cada modelo é inspirado num estádio de verdade, mas é outro (nome próprio e desenho próprio):
        anel ....... Estádio do Anel: o bowl oval de dois anéis com a cobertura em anel por cima (lembra o Maracanã)
        caldeirao .. Arena Caldeirão: retangular, colada no campo, camarotes entre os anéis e o teto escuro de treliça (Nubank Parque)
@@ -2219,6 +2221,83 @@
     E.txtTelao = 'SÉRIE B'; E.chaoCor = 0x2a5a2e;
   };
 
+  // ============================================================================================ (8.1.14, pedido do Herick) OS DAS SEGUNDAS DIVISÕES
+  //   Cinco desenhos novos; cada clube da 2ª divisão usa um deles (ou um dos de cima) com o nome e as cores dele (ligasB.js, CASAS):
+  //   olimpico ... Estádio Olímpico: o oval enorme com a pista de atletismo, dois anéis, a cobertura em volta e as colunas de pedra por fora
+  //   verde ...... Estádio da Pista Velha: o oval baixo de um anel, com a pista, a tribuna coberta e as árvores em volta
+  //   apertado ... Estádio Colado no Campo: as quatro arquibancadas de dois anéis curtos, quase em cima do gramado, todas cobertas
+  //   caixa ...... Arena Caixa: a moderna de um anel só, fechada em volta, com o teto reto e as placas na cor do time por fora
+  //   ladeira .... Estádio da Ladeira: o pequeno, com uma tribuna coberta, degraus baixos de concreto e a ladeira de grama com árvores atrás de um gol
+  NOMES.olimpico = 'Estádio Olímpico';
+  MODELOS.olimpico = (E) => {
+    const cc = corCadeira(E), c2 = ehBranco(E.c2) ? 0xe8e8e4 : E.c2;
+    pistaAtletismo(E, 3, 3, 24, 6, ehBranco(E.c1) ? 0x3a62a8 : 0xa8503a);
+    const T = tribunas(E, { recuo: 10, rb: 30, nArc: 12, lados: { 'z-': [18, 14], 'z+': [18, 14], 'x-': [18, 14], 'x+': [18, 14] }, cantos: [18, 14],
+      dy: [0.52, 0.68], vao: [0, 4.6], organizada: 'x-',
+      assento: (r, i, info, a) => (a === 1 ? (r % 6 === 5 ? c2 : tom(cc, 0.92)) : r % 6 === 5 ? c2 : cc),
+      teto: { lados: 'todos', cor: 0xd8dbdf, baixo: 0xa4aab1, folga: 6, frente: 9, desce: 0.8 } });
+    const r = T.res['z-'], o = r.oT1 + 1.4;                                // as colunas de pedra em volta, com a viga em cima
+    for (let i = 0; i < T.C.N.length - 1; i += 2) radial(E, T.C, i, o, r.yT - 1.2, o + 1.6, r.yT - 1.2, 1.1, r.yT - 1.2, i % 4 ? 0xcfc7b4 : 0xc6bda8);
+    laje(E, T.C, o - 0.6, o + 2, r.yT - 0.4, r.yT - 0.4, 1.1, 0xd6cebb);
+    E.txtTelao = 'LIGA'; E.chaoAte = [E.HL + 3, E.HW + 3]; E.chaoCor = 0x2a5a2e; E.esplanada = 16;
+  };
+  NOMES.verde = 'Estádio da Pista Velha';
+  MODELOS.verde = (E) => {
+    const v = (typeof sementeDe === 'function' ? sementeDe('verde|' + (E.M.nome || '')) : 0) % 2, cc = corCadeira(E), c2 = ehBranco(E.c2) ? 0xe8e8e4 : E.c2, pop = pintada(E, tom(cc, 0.95), 0x9a9a92);
+    pistaAtletismo(E, 3, 3, 24, 6, 0xa85a3a);
+    const T = tribunas(E, { recuo: 10, rb: 30, nArc: 12, lados: { 'z-': [16, 8], 'z+': [16], 'x-': [12], 'x+': [12] }, cantos: [12],
+      dy: [0.52, 0.7], vao: [0, 4], organizada: 'x-',
+      concreto: (r, j, lado) => (lado === 'z-' ? (r % 2 ? 0x6a6d73 : 0x63666c) : pop(r)),
+      assento: (r, i, info, a) => (info.lado === 'z-' || (v && info.lado === 'z+') ? (a === 1 ? c2 : r % 2 ? cc : tom(cc, 0.9)) : null),
+      teto: { lados: ['z-'], folga: 5, cor: 0xcfd3d8, baixo: 0x8f949b, desce: 1.6 } });
+    torresDeLuz(E, E.HL + 32, E.HW + 28, 36);
+    E.pegada = medir(E);
+    for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2 + hash(k, 3, 9) * 0.1; if (Math.abs(Math.sin(a) + 1) < 0.12) continue; arvore(E.L, Math.cos(a) * (E.pegada[0] + 7 + hash(k, 1, 9) * 4), Math.sin(a) * (E.pegada[1] + 7 + hash(k, 2, 9) * 4), 3, 1.1 + hash(k, 4, 9) * 0.6, k % 3 ? 0x3f7a35 : 0x356b2e); }
+    E.txtTelao = 'LIGA'; E.bairro = 'bairro'; E.chaoAte = [E.HL + 3, E.HW + 3]; E.chaoCor = 0x2a5a2e; E.esplanada = 10;
+  };
+  NOMES.apertado = 'Estádio Colado no Campo';
+  MODELOS.apertado = (E) => {
+    const v = (typeof sementeDe === 'function' ? sementeDe('apertado|' + (E.M.nome || '')) : 0) % 3, cc = corCadeira(E), c2 = ehBranco(E.c2) ? 0xe8e8e4 : E.c2, sig = siglaNasCadeiras(E, 'x-', 26);
+    const L = [{ 'z-': [11, 9], 'z+': [11, 9], 'x-': [12, 9], 'x+': [12] }, { 'z-': [12, 9], 'z+': [14], 'x-': [18], 'x+': [18] }, { 'z-': [11, 9], 'z+': [11, 9], 'x-': [11, 9], 'x+': [11, 9] }][v];
+    const T = tribunas(E, { recuo: 4.6, rb: v === 2 ? 5 : 1, nArc: v === 2 ? 4 : 2, lados: L, cantos: v === 2 ? [11, 9] : null, dy: [0.6, 0.78], vao: [0, 3.6], organizada: 'x-',
+      assento: (r, i, info, a, n) => (a === 0 && sig(r, info, n) ? c2 : a === 1 ? tom(cc, 0.88) : cc),
+      teto: { lados: 'todos', cor: v === 0 ? 0x5a6068 : 0xc9ced4, baixo: 0x7d848c, folga: 4.2, desce: 1.6 } });
+    const r = T.res['z-'];                                                 // a fachada da rua: a faixa na cor do time e as janelas da sede
+    const zF = -(E.HW + 4.6 + r.oT1 + 0.7), lw = 2 * E.HL - 10; caixa(E.L, 0, r.yT * 0.42, zF, lw, r.yT * 0.84, 1.1, 0xd8d2c4, 0, ['y0']); caixa(E.L, 0, r.yT * 0.88, zF, lw, 1.5, 1.3, cc);
+    for (let x = -lw / 2 + 4; x < lw / 2 - 2; x += 6) caixa(E.L, x, r.yT * 0.45, zF - 0.58, 2.6, 2.2, 0.1, 0x33475a);
+    telao(E, E.HL + 4.6 + T.res['x+'].R.oFim - 2, T.res['x+'].yT - 3, 0, 9, 4, Math.PI / 2, { cabos: 1.6 });
+    E.txtTelao = 'LIGA'; E.bairro = 'bairro'; E.esplanada = 4; E.semEstac = true; E.chaoCor = 0x2a5a2e;
+  };
+  NOMES.caixa = 'Arena Caixa';
+  MODELOS.caixa = (E) => {
+    const cc = corCadeira(E), c2 = ehBranco(E.c2) ? 0xe8e8e4 : E.c2, v = (typeof sementeDe === 'function' ? sementeDe('caixa|' + (E.M.nome || '')) : 0) % 2;
+    const T = tribunas(E, { recuo: 7, rb: v ? 14 : 7, nArc: 6, lados: { 'z-': [22], 'z+': [22], 'x-': [22], 'x+': [22] }, cantos: [22], dy: [0.58], organizada: 'x-',
+      assento: (r, i, info) => ((Math.floor(info.s / 14) + Math.floor(r / 8)) % 5 === 0 ? c2 : r % 2 ? cc : tom(cc, 0.93)),
+      teto: { lados: 'todos', cor: 0xe2e5e8, baixo: 0xaab0b7, folga: 5.6, frente: 4, desce: 0.6, borda: E.c1 } });
+    const r = T.res['z-'], y1 = r.yT - 0.6;                                // as placas de fora, alternando a cor do time e o cinza claro
+    pele(E, T.C, r.R.oFim + 1.1, 2.6, y1, (i) => (i % 5 === 0 ? E.c1 : i % 2 ? 0xd4d8dc : 0xc6cbd0));
+    for (const s of [-1, 1]) telao(E, s * (E.HL + 7 + 4), r.yT - 3.4, 0, 11, 4.6, s > 0 ? Math.PI / 2 : -Math.PI / 2, { cabos: 1.2 });
+    E.txtTelao = 'LIGA'; E.chaoCor = 0x2a5a2e; E.esplanada = 14;
+  };
+  NOMES.ladeira = 'Estádio da Ladeira';
+  MODELOS.ladeira = (E) => {
+    const v = (typeof sementeDe === 'function' ? sementeDe('ladeira|' + (E.M.nome || '')) : 0) % 2, cc = corCadeira(E), c2 = ehBranco(E.c2) ? 0xe8e8e4 : E.c2, pop = (r) => (Math.floor(r / 2) % 2 ? 0x8f8f88 : 0x868680);
+    const T = tribunas(E, { recuo: 5, rb: 1, nArc: 2, lados: v ? { 'z-': [14], 'z+': [9], 'x-': [8] } : { 'z-': [16], 'z+': [8], 'x-': [10] }, cantos: null, dy: [0.58], organizada: 'x-',
+      concreto: (r, j, lado) => (lado === 'z-' ? (r % 2 ? 0x6a6d73 : 0x63666c) : pop(r)),
+      assento: (r, i, info) => (info.lado === 'z-' ? (r % 5 === 4 ? c2 : r % 2 ? cc : tom(cc, 0.9)) : v && info.lado === 'z+' ? tom(cc, 0.95) : null),
+      teto: { lados: v ? ['z-', 'z+'] : ['z-'], folga: 4.2, cor: v ? 0xb9c0c6 : tom(cc, 0.8), baixo: 0x8f949b, desce: 1.2 } });
+    void T;
+    const x0 = E.HL + 6, x1 = E.HL + 20, w = E.HW + 12;                    // a ladeira de grama atrás do gol do lado x+
+    face(E.L, [x0, 0, -w], [x0, 0, w], [x1, 7, w], [x1, 7, -w], [x0 + 30, -10, 0], 0x558f42);
+    face(E.L, [x1, 7, -w], [x1, 7, w], [x1 + 24, 7, w], [x1 + 24, 7, -w], [x1 + 10, 0, 0], 0x4a8238);
+    for (const s of [-1, 1]) face(E.L, [x0, 0, s * w], [x1, 7, s * w], [x1 + 24, 7, s * w], [x1 + 24, 0, s * w], [x1, 3, 0], 0x6a5a40);
+    for (let k = 0; k < 18; k++) arvore(E.L, x1 + 4 + (k % 3) * 6 + hash(k, 1, 5) * 2, -w + 3 + k * (2 * w - 6) / 17, 9, 1 + hash(k, 2, 5) * 0.6, k % 3 ? 0x3f7a35 : 0x356b2e);
+    caixa(E.L, x0 - 0.3, 0.6, 0, 0.5, 1.2, 2 * w, 0xd6d0c0);
+    telao(E, x1 - 1, 7 + 3.6, 0, 8, 3.6, Math.PI / 2, { pernas: true });
+    torresDeLuz(E, E.HL + 9, E.HW + 9, 24);
+    E.txtTelao = 'LIGA'; E.bairro = 'mata'; E.esplanada = 4; E.semEstac = true; E.chaoCor = 0x2a5a2e; E.livre = [[x0 - 2, -w - 4, x1 + 28, w + 4]];
+  };
+
   // ============================================================================================ (7.4.0) O ENTORNO: A CIDADE EM VOLTA
   //   Depois do modelo, em volta do estádio: a ESPLANADA de concreto (com as árvores e o estacionamento atrás da tribuna), a
   //   AVENIDA que dá a volta (asfalto, faixa amarela, calçadas com meio-fio, postes acesos e carros estacionados) e a CIDADE em
@@ -2361,6 +2440,7 @@
 
   // ============================================================================================ MONTAGEM
   function construir(P) {
+    prepararCasasB();   // (8.1.14) os estádios das segundas divisões (o modelo pode vir de um jogo salvo)
     const E = contexto(P);
     E.L = new Lote(); E.Lf = new Lote(); E.Lt = new Lote(); E.Lp = new Lote(); E.Lb = new Lote(); E.Lr = new Lote(); E.Lj = new Lote();
     const k = MODELOS[P.campo.modelo] ? P.campo.modelo : modeloDoTime(E.M);
@@ -2581,6 +2661,12 @@
   DE_OUTRO('carvao', 'ilha', 'Estádio do Carvão', 'SÉRIE B'); DE_OUTRO('trilhos', 'jaconi', 'Estádio dos Trilhos', 'SÉRIE B');
   DE_OUTRO('gerais', 'pantanal', 'Arena das Gerais', 'SÉRIE B'); DE_OUTRO('pajucara', 'ressacada', 'Estádio da Pajuçara', 'SÉRIE B');
   DE_OUTRO('cafe', 'ressacada', 'Estádio do Café', 'SÉRIE B');
+  // (8.1.14) os clubes do Brasil que ainda caíam nos três do interior (dois deles agora na Série A) e os que estão fora das ligas
+  DE_OUTRO('alvorada', 'taboao', 'Estádio da Alvorada', 'BRASILEIRÃO'); DE_OUTRO('tijolinho', 'ilha', 'Estádio do Tijolinho', 'BRASILEIRÃO');
+  DE_OUTRO('tocaDragao', 'verde', 'Estádio Toca do Dragão', 'SÉRIE B'); DE_OUTRO('sinos', 'ladeira', 'Estádio dos Sinos', 'SÉRIE B');
+  DE_OUTRO('montadoras', 'verde', 'Estádio das Montadoras', 'SÉRIE B'); DE_OUTRO('santaBrasa', 'ressacada', 'Estádio Santa Brasa', 'SÉRIE B');
+  DE_OUTRO('fonteGrena', 'caixa', 'Arena da Fonte Grená', 'SÉRIE B'); DE_OUTRO('majestoso', 'apertado', 'Estádio Majestoso da Ponte', 'SÉRIE C');
+  DE_OUTRO('curuzinha', 'apertado', 'Estádio da Curuzinha', 'SÉRIE C'); DE_OUTRO('rioNegro', 'caixa', 'Arena do Rio Negro', 'SÉRIE C'); DE_OUTRO('valeTear', 'ladeira', 'Estádio do Vale do Tear', 'SÉRIE C');
 
   // a casa de cada clube do Brasileirão A (serieb.js, TIMES_A): o modelo mais parecido com o estádio de verdade de cada um
   //   (7.4.0) cada clube na sua casa; quem não tem estádio próprio joga onde já joga (as Laranjeiras dividem o Anel com o Urubu).
@@ -2623,10 +2709,21 @@
     leopardo: 'canchaCO', llanero: 'canchaCO', felino: 'canchaCO', vallenato: 'canchaCO', ajedrezado: 'canchaCO', motilon: 'canchaCO', matecana: 'canchaCO',
     // Brasileirão B (os outros continuam nos três estádios do interior)
     fortalecer: 'castelao', vovo: 'castelao', rubronegro: 'ilha', timbu: 'aflitos', esmeraldino: 'serrinha', carvoeiro: 'carvao', juventa: 'jaconi',
-    fantasma: 'trilhos', dourado: 'pantanal', coelhao: 'gerais', avante: 'ressacada', regatas: 'pajucara', tubarao: 'cafe' };
+    fantasma: 'trilhos', dourado: 'pantanal', coelhao: 'gerais', avante: 'ressacada', regatas: 'pajucara', tubarao: 'cafe',
+    aurora: 'alvorada', vilarubra: 'tijolinho', dragao: 'tocaDragao', delrei: 'sinos', bernao: 'montadoras', fogareu: 'santaBrasa', locomotiva: 'fonteGrena', pinguela: 'majestoso', papao: 'curuzinha', onca: 'rioNegro', quadricolor: 'valeTear' };   // (8.1.14)
   // quem subiu do Brasileirão B (sem casa na lista) joga num dos estádios do interior, sempre o mesmo
   const DO_INTERIOR = ['caipira', 'taboao', 'oeste'];
-  const modeloDoClube = (k) => (typeof Edicoes !== 'undefined' && MODELOS[Edicoes.estadio(k)] ? Edicoes.estadio(k) : '') || CASA_DO_CLUBE[k] || (k ? DO_INTERIOR[(typeof sementeDe === 'function' ? sementeDe('casa|' + k) : String(k).length) % DO_INTERIOR.length] : '');
-  window.EstadiosA = { construir, modelos: () => Object.keys(MODELOS), nome: (k) => NOMES[k] || '', modeloDoTime, modeloDoClube, fogos, pararFogos, cena, atual: () => ULT && Object.assign({}, ULT) };
+  // (8.1.14, pedido do Herick) OS ESTÁDIOS DAS SEGUNDAS DIVISÕES, DOS RESERVAS E DOS CONVIDADOS (ligasB.js, CASAS): cada clube com o nome do dele, montado em
+  //   cima do modelo mais parecido com o de verdade. O id é 'b_' + a chave do clube. Não entram em modelos() (a lista do Editar e do amistoso seria enorme).
+  let casasProntas = false;
+  function prepararCasasB() {
+    const L = window.LigasB; if (casasProntas || !L) return; casasProntas = true;
+    const TX = { ES: 'LIGA', EN: 'LEAGUE', IT: 'LEGA', DE: 'LIGA', FR: 'LIGUE', BR: 'SÉRIE B' };
+    for (const k in L.CASAS) { const [base, nome] = L.CASAS[k], p = Object.keys(L.LISTAS).find((q) => ['A', 'B', 'C'].some((d) => (L.LISTAS[q][d] || []).some((t) => t.k === k))); if (MODELOS[base] && !MODELOS['b_' + k]) DE_OUTRO('b_' + k, base, nome, TX[p] || 'LIGA'); }
+  }
+  const casaB = (k) => { prepararCasasB(); return MODELOS['b_' + k] ? 'b_' + k : ''; };
+  const temCasa = (k) => !!(CASA_DO_CLUBE[k] || casaB(k));
+  const modeloDoClube = (k) => (typeof Edicoes !== 'undefined' && MODELOS[Edicoes.estadio(k)] ? Edicoes.estadio(k) : '') || CASA_DO_CLUBE[k] || casaB(k) || (k ? DO_INTERIOR[(typeof sementeDe === 'function' ? sementeDe('casa|' + k) : String(k).length) % DO_INTERIOR.length] : '');
+  window.EstadiosA = { construir, modelos: () => Object.keys(MODELOS).filter((m) => m.slice(0, 2) !== 'b_'), temModelo: (m) => { prepararCasasB(); return !!MODELOS[m]; }, nome: (k) => { prepararCasasB(); return NOMES[k] || ''; }, modeloDoTime, modeloDoClube, temCasa, fogos, pararFogos, cena, atual: () => ULT && Object.assign({}, ULT) };
   if (window.FutebolJS && window.FutebolJS.registrarFase) window.FutebolJS.registrarFase({ id: 'estadiosA', nome: 'Estádios do Brasileirão A', nucleoMinimo: '7.2', iniciar: async () => {}, EstadiosA: window.EstadiosA });
 })();

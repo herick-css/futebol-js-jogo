@@ -3,6 +3,7 @@
 //   · TIMES: nome, sigla, técnico, cidade, formação, estilo de jogo, estádio, escudo em pixel art (32 x 32: pintar, usar um modelo ou
 //     importar uma imagem), os 2 uniformes (os desenhos que já existem viram modelos; cores, gola, textura e o lugar do escudo) e o elenco.
 //   · JOGADORES: criar do zero, nome, número, posição, aparência completa e as 15 habilidades; trocar jogadores entre times.
+//   · (8.1.14) As segundas divisões e os reservas da terceira de cada país entram nas listas e nas trocas (ES2, ES3...), e os times de outros países só na edição.
 //   · LIGAS: trocar dois times de lugar. Quem sai vai para a reserva: a "Série C" (os 4 que voltam na temporada seguinte) ou fora das ligas.
 //   · Arquivo: salvar tudo num .json, abrir em outro aparelho e voltar ao original.
 //   Quem abre: MENU_ACOES.editar (jogo.js), com Fases.carregar('editar').then((m) => m.abrir()).
@@ -68,7 +69,11 @@
   const ORDEM_HAB = Object.keys(HAB_N);
   const LIGA_N = { A: 'Brasileirão A', B: 'Brasileirão B', C: L.reservas, R: L.reservas, NOVOS: L.seus, VZ: L.varzea, SEL: L.selecoes, EN: X('Liga Inglesa', 'English League', 'Liga Inglesa', 'Campionato inglese', 'Championnat anglais'), ES: X('Liga Espanhola', 'Spanish League', 'Liga Española', 'Campionato spagnolo', 'Championnat espagnol'), IT: X('Liga Italiana', 'Italian League', 'Liga Italiana', 'Campionato italiano', 'Championnat italien'), DE: X('Liga Alemã', 'German League', 'Liga Alemana', 'Campionato tedesco', 'Championnat allemand'), FR: X('Liga Francesa', 'French League', 'Liga Francesa', 'Campionato francese', 'Championnat français'),
     AR: X('Liga Argentina', 'Argentine League', 'Liga Argentina', 'Campionato argentino', 'Championnat argentin'), CO: X('Liga Colombiana', 'Colombian League', 'Liga Colombiana', 'Campionato colombiano', 'Championnat colombien'), CL: X('Liga Chilena', 'Chilean League', 'Liga Chilena', 'Campionato cileno', 'Championnat chilien'), BO: X('Liga Boliviana', 'Bolivian League', 'Liga Boliviana', 'Campionato boliviano', 'Championnat bolivien') };
-  const LIGAS_JOGO = ['A', 'B', 'EN', 'ES', 'IT', 'DE', 'FR', 'AR', 'CO', 'CL', 'BO'];
+  // (8.1.14, pedido do Herick) cada país com as duas divisões ('ES' e 'ES2') e os 4 reservas da terceira ('ES3'); FORA: os convidados das continentais (só edita)
+  const LIGAS_JOGO = ['A', 'B'].concat(['EN', 'ES', 'IT', 'DE', 'FR', 'AR', 'CO', 'CL', 'BO'].flatMap((p) => [p, p + '2', p + '3']));
+  { const D2 = { EN: X('2ª divisão inglesa', 'English 2nd Division', 'Segunda inglesa', 'Serie B inglese', '2e division anglaise'), ES: X('2ª divisão espanhola', 'Spanish 2nd Division', 'Segunda División', 'Serie B spagnola', '2e division espagnole'), IT: X('2ª divisão italiana', 'Italian 2nd Division', 'Segunda italiana', 'Serie B italiana', '2e division italienne'), DE: X('2ª divisão alemã', 'German 2nd Division', 'Segunda alemana', 'Serie B tedesca', '2e division allemande'), FR: X('2ª divisão francesa', 'French 2nd Division', 'Segunda francesa', 'Serie B francese', '2e division française'), AR: X('2ª divisão argentina', 'Argentine 2nd Division', 'Primera Nacional', 'Serie B argentina', '2e division argentine'), CO: X('2ª divisão colombiana', 'Colombian 2nd Division', 'Primera B colombiana', 'Serie B colombiana', '2e division colombienne'), CL: X('2ª divisão chilena', 'Chilean 2nd Division', 'Primera B chilena', 'Serie B cilena', '2e division chilienne'), BO: X('2ª divisão boliviana', 'Bolivian 2nd Division', 'Segunda boliviana', 'Serie B boliviana', '2e division bolivienne') };
+    const D3 = { EN: X('Reservas da Inglaterra', 'English reserves', 'Reservas de Inglaterra', 'Riserve inglesi', 'Réserves anglaises'), ES: X('Reservas da Espanha', 'Spanish reserves', 'Reservas de España', 'Riserve spagnole', 'Réserves espagnoles'), IT: X('Reservas da Itália', 'Italian reserves', 'Reservas de Italia', 'Riserve italiane', 'Réserves italiennes'), DE: X('Reservas da Alemanha', 'German reserves', 'Reservas de Alemania', 'Riserve tedesche', 'Réserves allemandes'), FR: X('Reservas da França', 'French reserves', 'Reservas de Francia', 'Riserve francesi', 'Réserves françaises'), AR: X('Reservas da Argentina', 'Argentine reserves', 'Reservas de Argentina', 'Riserve argentine', 'Réserves argentines'), CO: X('Reservas da Colômbia', 'Colombian reserves', 'Reservas de Colombia', 'Riserve colombiane', 'Réserves colombiennes'), CL: X('Reservas do Chile', 'Chilean reserves', 'Reservas de Chile', 'Riserve cilene', 'Réserves chiliennes'), BO: X('Reservas da Bolívia', 'Bolivian reserves', 'Reservas de Bolivia', 'Riserve boliviane', 'Réserves boliviennes') };
+    for (const p in D2) { LIGA_N[p + '2'] = D2[p]; LIGA_N[p + '3'] = D3[p]; } LIGA_N.FORA = X('Outros países', 'Other countries', 'Otros países', 'Altri paesi', 'Autres pays'); }
   const FORMA_N = { escudo: X('Escudo', 'Crest', 'Escudo', 'Stemma', 'Écusson'), redondo: X('Redondo', 'Round', 'Redondo', 'Rotondo', 'Rond'), oval: X('Oval', 'Oval', 'Ovalado', 'Ovale', 'Ovale'), losango: X('Losango', 'Diamond', 'Rombo', 'Rombo', 'Losange'), quadrado: X('Quadrado', 'Square', 'Cuadrado', 'Quadrato', 'Carré') };
   const FUNDO_N = { liso: X('Liso', 'Plain', 'Liso', 'Tinta unita', 'Uni'), listras: X('Listras', 'Stripes', 'Rayas', 'Strisce', 'Rayures'), aros: X('Aros', 'Hoops', 'Aros', 'Cerchi', 'Cerceaux'), metade: X('Metade', 'Halves', 'Mitades', 'Metà', 'Moitiés'), faixa: X('Faixa', 'Sash', 'Banda', 'Banda', 'Écharpe'), diagonal: X('Diagonal', 'Diagonal', 'Diagonal', 'Diagonale', 'Diagonale'), vfaixa: X('Faixa no meio', 'Center band', 'Franja central', 'Banda centrale', 'Bande centrale'), cruz: X('Cruz', 'Cross', 'Cruz', 'Croce', 'Croix'), quartos: X('Quartos', 'Quarters', 'Cuartos', 'Quarti', 'Quartiers'), losangos: X('Losangos', 'Diamonds', 'Rombos', 'Rombi', 'Losanges') };
   const GOLA_N = { redonda: X('Redonda', 'Round', 'Redondo', 'Rotondo', 'Rond'), v: X('Em V', 'V-neck', 'En V', 'A V', 'En V'), polo: X('Polo', 'Polo', 'Polo', 'Polo', 'Polo') };
@@ -119,9 +124,9 @@
   const elencoDe = (k) => (ehVz(k) ? VZD.elencoVz(time(k)) : SBD.elencoB(time(k)));
   const forcaDe = (k) => (ehVz(k) ? VZD.forcaTime(time(k)) : SBD.forcaTime(time(k)));
   const estrelasDe = (k) => (ehVz(k) ? VZD.estrelas(time(k)) : time(k).estrelas || 1);
-  const ligaDe = (k) => { if (ehVz(k)) return 'VZ'; for (const l in SBE.LISTAS) if (SBE.LISTAS[l].some((t) => t.k === k)) return l; return time(k) && time(k).selecao ? 'SEL' : 'R'; };
+  const ligaDe = (k) => { if (ehVz(k)) return 'VZ'; if (time(k) && time(k).convidado) return 'FORA'; for (const l in SBE.LISTAS) if (SBE.LISTAS[l].some((t) => t.k === k)) return l; return time(k) && time(k).selecao ? 'SEL' : 'R'; };
   const foraDasLigas = () => Object.keys(SBE.FAB).filter((k) => SBD.TIME_DE[k].div0 === 'R' && !(DD().t[k] && DD().t[k].apagado) && !(SBE.FAB[k].novo && !DD().t[k]));
-  const timesDe = (l) => (l === 'VZ' ? VZD.TIMES_VZ.map((t) => 'vz_' + t.k) : l === 'SEL' ? (SEL ? SEL.LISTA.map((t) => t.k) : []) : l === 'R' ? SBE.LISTAS.C.map((t) => t.k).concat(foraDasLigas()) : l === 'NOVOS' ? Object.keys(DD().t).filter((k) => ehNovo(k) && !DD().t[k].apagado) : SBE.LISTAS[l].map((t) => t.k));
+  const timesDe = (l) => (l === 'VZ' ? VZD.TIMES_VZ.map((t) => 'vz_' + t.k) : l === 'SEL' ? (SEL ? SEL.LISTA.map((t) => t.k) : []) : l === 'R' ? SBE.LISTAS.C.map((t) => t.k).concat(foraDasLigas()) : l === 'FORA' ? (SBD.TIMES_FORA || []).map((t) => t.k) : l === 'NOVOS' ? Object.keys(DD().t).filter((k) => ehNovo(k) && !DD().t[k].apagado) : SBE.LISTAS[l].map((t) => t.k));
   const idx = (k, j, pos) => (ehVz(k) ? pos : j._bi != null ? j._bi : pos);             // o lugar do jogador entre os de fábrica (a chave da edição dele)
   const editado = (k) => !!(DD().t[k] || (DD().j[k] && Object.keys(DD().j[k]).length));
   const PAL_POS = { GK: ['#e0a020', L.gk], DEF: ['#2f7fd0', L.def], MID: ['#2f9a4a', L.mid], FWD: ['#d03a30', L.fwd] };
@@ -283,7 +288,7 @@
   const faixaLigas = (t, ls) => '<div class="edLigas" data-rol="ligas">' + ls.map((l) => btn(() => { t.l = l; if (l === 'SEL' && !SEL) carregarSel(); else render(); }, escH(T(LIGA_N[l])), t.l === l ? 'on' : '')).join('') + '</div>';
   const cartaoT = (k, fn) => btn(() => fn(k), (editado(k) ? '<i class="edMarca">' + ico('lapis', 12) + '</i>' : '') + img(k, 40) + '<b>' + escH(T(time(k).nome)) + '</b>' + estrelasTxt(estrelasDe(k)), 'edTime');
   async function carregarSel() { try { SEL = await Fases.carregar('selecoes'); SEL.registrar(SBD); } catch (e) { console.warn('[Editar] seleções:', e); SEL = null; } render(); }
-  const TODAS = () => ['A', 'B', 'R', 'NOVOS'].concat(LIGAS_JOGO.slice(2), VZD ? ['VZ'] : [], ['SEL']);
+  const TODAS = () => ['A', 'B', 'R', 'NOVOS'].concat(LIGAS_JOGO.slice(2), ['FORA'], VZD ? ['VZ'] : [], ['SEL']);
   const linhaJ = (j, extra) => selo(j.posN || j.pos) + '<b>' + escH(j.nome) + '</b><em class="edMed">' + p100(j.media) + '</em>' + (extra || '');
   const corHex = (c) => (typeof c === 'number' ? '#' + c.toString(16).padStart(6, '0') : c);
 
@@ -306,7 +311,7 @@
     },
     time(t) {
       const k = t.k, tm = time(k), vz = ehVz(k), sel = !!tm.selecao, f = forcaDe(k), lg = ligaDe(k);
-      const ab = [['dados', 'ficha', L.aTime], ['escudo', 'escudo', L.aEscudo], ['uni', 'camisa', L.aUni], ['elenco', 'gente', L.aElenco]]; if (!vz && !sel) ab.push(['liga', 'taca', L.aLiga]);
+      const ab = [['dados', 'ficha', L.aTime], ['escudo', 'escudo', L.aEscudo], ['uni', 'camisa', L.aUni], ['elenco', 'gente', L.aElenco]]; if (!vz && !sel && !tm.convidado) ab.push(['liga', 'taca', L.aLiga]);
       const A = ABAS_T[t.aba](t, k, tm), st = estrelasDe(k);
       const lado = t.aba === 'dados' || t.aba === 'uni' ? '<aside class="edLado"><div class="edPalco"></div><div class="edForca">' + ['gk', 'def', 'mid', 'fwd'].map((s) => '<span><small>' + escH(T(L[s])) + '</small><b>' + p100(f[s]) + '</b></span>').join('') + '</div></aside>' : '';
       return { tit: T(tm.nome), img: img(k, 32), sub: estrelasTxt(st) + ' <span>' + escH(T(L.forca)) + ' ' + p100(f.media) + '</span> <span>' + escH(T(LIGA_N[lg])) + '</span>', html: abas(t, ab) + A.html + lado, cls: 'com',
@@ -341,7 +346,7 @@
   const ABAS_T = {
     dados(t, k, tm) {
       const e = DD().t[k] || {}, vz = ehVz(k), F = Object.keys(FORMACOES), TA = Object.keys(TATICAS), EA = window.EstadiosA, md = EA ? [''].concat(EA.modelos().filter((m) => EA.nome(m))) : [''];
-      const lig = ligaDe(k), br = ['A', 'B', 'C', 'R'].includes(lig), C0 = (window.MundoFJS && window.MundoFJS.CID[k]) || ['', ''];
+      const lig = ligaDe(k), br = ['A', 'B', 'C', 'R'].includes(lig), C0 = (window.MundoFJS && window.MundoFJS.CID[k]) || (tm && tm.cid) || ['', ''];
       const refaz = (campoN, n) => (v) => { const x = limpo(v, n); if (x && x !== tm[campoN]) setT(k, campoN, campoN === 'sigla' ? x.toUpperCase() : x); render(); };
       const cid = e.cidade || (C0[0] ? T(C0[0]) : '');
       return { html: '<div class="edRola edForm" data-rol="c">' + campo(L.nome, T(tm.nome), 24, refaz('nome', 24), 'larga') + campo(L.sigla, tm.sigla, 3, refaz('sigla', 3)) + campo(L.tecnico, tm.tecnico, 24, refaz('tecnico', 24)) +

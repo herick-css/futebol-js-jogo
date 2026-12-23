@@ -442,7 +442,7 @@
     // ================================================================================================= A ESTANTE DE TROFÉUS
     function listaTrofeus() {
       const L = []; let sb = null; try { sb = C.SB && C.SB(); } catch (e) { sb = null; }
-      try { for (const x of (sb && sb.trofeus ? sb.trofeus() : [])) L.push({ k: x.c === 'A' || x.c === 'B' ? 'liga' : x.c === 'lib' || x.c === 'sul' || x.c === 'cha' || x.c === 'eur' || x.c === 'cn' ? 'cont' : 'copa', nome: x.nome, sub: t(TX.trofTemp, x.n, x.clube), cor: x.cor }); } catch (e) { console.warn('[Casa] troféus do clube:', e); }
+      try { for (const x of (sb && sb.trofeus ? sb.trofeus() : [])) L.push({ k: x.c === 'A' || x.c === 'B' ? 'liga' : x.c === 'lib' || x.c === 'sul' || x.c === 'cha' || x.c === 'eur' || x.c === 'con' || x.c === 'cn' ? 'cont' : 'copa', nome: x.nome, sub: t(TX.trofTemp, x.n, x.clube), cor: x.cor }); } catch (e) { console.warn('[Casa] troféus do clube:', e); }
       for (const x of mt().trofeusSel || []) L.push({ k: 'sel', nome: T(x.nome), sub: t(TX.trofSel, x.sel || '', x.ano || ''), cor: '#f2c230' });
       const car = dd().carreira || {};
       for (const [id, nm] of [['sintetico', TX.trofSin], ['futsal', TX.trofFut]]) { const n = car[id] && car[id].titulos | 0; if (n > 0) L.push({ k: 'am', nome: T(nm), sub: T(TX.trofAm) + ' · ' + t(TX.trofVezes, n), cor: '#8a9098', n }); }

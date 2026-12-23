@@ -69,7 +69,8 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.1.13';
+const VERSAO_JOGO = '8.1.14';
+// 8.1.14 (pedido do Herick): AS SEGUNDAS DIVISÕES DE VERDADE (ligasB.js, arquivo novo): os clubes da 2ª de 9 países, com escudo, uniforme, estádio e os 4 reservas da 3ª; todas as ligas no padrão 2027; o acesso, o playoff, a queda, as copas e as vagas continentais pela regra de cada país (mundo.js), na história, na carreira, no livre e no Editar
 // 8.1.13: as duas 8.1.11 juntas (a do iPhone e da pensão; e a das texturas, da água e do drible perfeito sem travada) + a 8.1.12 das viagens
 // 8.1.12 (pedido do Herick): nas viagens (moto, carro, Udder, ônibus) a rua vai até sumir na névoa, sem os blocos que tapavam o fim; na moto, a cabeça vira a de um modelo sem cabelo e sem barba e o capacete vai por cima (metropole.js)
 // 8.1.11 (pedido do Herick): a tela inteira no Safari do iPhone (altura visível de verdade, letra que não cresce sozinha, Configurações > TELA); a gravidez, a pensão e a prisão (pensaoMetro.js, arquivo novo)
@@ -728,7 +729,7 @@ const salvo = {
 const Edicoes = (() => {
   const CH = 'futebolJs.editor.v1', HABS = ['defesa', 'desarme', 'forca', 'resistencia', 'recuperacao', 'velocidade', 'chute', 'efeito', 'passe', 'cruzamento', 'drible', 'dominio', 'cabeceio', 'finalizacao', 'goleiro'];
   const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), lista = (v) => (Array.isArray(v) ? v : []);
-  const normal = (o) => { o = obj(o); return { v: 1, t: obj(o.t), j: obj(o.j), lig: obj(o.lig), ops: lista(o.ops), livres: lista(o.livres), n: o.n | 0 }; };
+  const normal = (o) => { o = obj(o); return { v: 1, t: obj(o.t), j: obj(o.j), lig: obj(o.lig), ops: lista(o.ops), livres: lista(o.livres), n: o.n | 0, v27: o.v27 | 0 }; };
   let D = normal(salvo.ler(CH, null)), ver = 1;
   const E = {
     aoMudar: [],                                       // quem precisa refazer alguma coisa a cada mudança (a várzea)
@@ -22617,7 +22618,7 @@ function avancarRapido() {
 // ---------------------------------------------------------------------
 function precisaPenaltis() {
   const C = PARTIDA.competicao;
-  if (!C || !C.mataMata || C.jogo === 'ida') return false;
+  if (!C || !C.mataMata || C.jogo === 'ida' || C.vantagem != null) return false;   // (8.1.14) vantagem: nos playoffs de alguns países o empate classifica quem fez melhor campanha (0 = o nosso time, 1 = o outro)
   const a = agregado() || G.score;
   return a[0] === a[1];
 }
@@ -23073,6 +23074,7 @@ function resultadoCompeticao() {
   const ag = agregado() || [a, b];
   let quem = ag[0] > ag[1] ? nos : ag[1] > ag[0] ? eles : null;
   if (!quem && G.penaltisPlacar) quem = G.penaltisPlacar[0] > G.penaltisPlacar[1] ? nos : eles;
+  if (!quem && C.vantagem != null) quem = C.vantagem === 0 ? nos : eles;   // (8.1.14)
   const txt = C.jogo === 'volta' ? Tf('Agregado {0}x{1}.', ag[0], ag[1]) + ' ' : '';
   const campeao = C.fase === 'Final';
   return txt + (quem ? Tf(G.penaltisPlacar ? (campeao ? '{0} vence nos pênaltis e passa de fase — é campeão!' : '{0} vence nos pênaltis e passa de fase!') : (campeao ? '{0} passa de fase — é campeão!' : '{0} passa de fase!'), quem) : T('Empate.'));
@@ -25434,11 +25436,13 @@ const Fases = (() => {
     if (!m || typeof m.id !== 'string' || typeof m.iniciar !== 'function') throw new Error('registrarFase: precisa de { id, iniciar }');
     reg[m.id] = m; return m;
   }
+  const PRECISA = { serieb: ['ligasB'] };                                       // (8.1.14) arquivo que só funciona com outro já carregado: os times das segundas divisões
   function carregar(id) {
     if (!/^[a-z0-9_-]+$/i.test(id || '')) return Promise.reject(new Error('nome de fase inválido'));
     if (reg[id]) return Promise.resolve(reg[id]);
     if (baixando[id]) return baixando[id];
     baixando[id] = (async () => {
+      for (const d of PRECISA[id] || []) await carregar(d);                     // (8.1.14) sem ele não segue: um save pode citar um time que só existe lá
       for (const o of origens()) {
         try {
           if (o.texto) {
@@ -25499,7 +25503,7 @@ const Fases = (() => {
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
-    + 'lazerMetro lesaoMetro libertadores livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
+    + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
     + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho').split(' ');
   async function guardarTudo() {

@@ -925,7 +925,7 @@
 
   const kit = (k, n) => {
     const ed = typeof Edicoes !== 'undefined' ? Edicoes.kit(k, n) : null, embEd = typeof Edicoes !== 'undefined' && (Edicoes.dados.t[k] || {}).emb;   // (8.1.9) o uniforme e o escudo feitos no Editar
-    const K = KITS[k], M = ed || (K && K[n ? 1 : 0]);
+    const K = KITS[k], M = ed || (K && K[n ? 1 : 0]) || (window.LigasB ? window.LigasB.kit(k, n) : null);   // (8.1.14) as segundas divisões, os reservas e os convidados: o desenho sai do ligasB.js
     if (!M && !PEITO[k]) return null;
     const r = {};
     if (M) r.modelo = M;

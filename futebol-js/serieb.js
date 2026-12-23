@@ -36,7 +36,7 @@
    - (8.0.29) O MUNDO (mundo.js, pedido do Herick): MUg = o motor das ligas de fora (criado no fim do criar, com as peças daqui).
      · As temporadas têm T.pais e T.ano. Fora do Brasil a temporada vem do mundo (novaTemporadaPais: 1ª e 2ª divisão, a copa nacional
        'cn' e o calendário real; na Europa de agosto a maio, T.j1 = 1º de julho) e a virada é a de lá (virarPais: sobem e caem
-       PAISES[p].sobe). No Brasil, a novaTemporada põe a Libertadores ou a Sul-Americana (adicionarCont) e a virada registra o
+       REGRAS_ACESSO do mundo.js, 8.1.14). No Brasil, a novaTemporada põe a Libertadores ou a Sul-Americana (adicionarCont) e a virada registra o
        resultado no mundo (as vagas do ano seguinte). As continentais ('lib', 'sul', 'cha', 'eur') fecham no fecharVaga pelo
        MUg.fecharCont (grupos, ida e volta no agregado, final); no mata-mata o motor joga a ida e a volta (placarIda, idaDoNosso)
        e os pênaltis quando o agregado empata. Saves de antes ganham T.pais e T.ano no garantirLiga (MUg.anoT).
@@ -1097,11 +1097,71 @@
   }
   nivelarEuropa(LIGAS_EU.ES, 'ES'); nivelarEuropa(LIGAS_EU.EN, 'EN'); nivelarEuropa(LIGAS_EU.FR, 'FR'); nivelarEuropa(LIGAS_EU.DE, 'DE'); nivelarEuropa(LIGAS_EU.IT, 'IT');
   for (const p of ['AR', 'CO', 'CL', 'BO']) nivelarEuropa(LIGAS_SA[p], p);
+  // ============================================================================================ (8.1.14, pedido do Herick) O PADRÃO 2027
+  //   As listas acima dão a força de cada clube em 2026. Aqui elas passam pela virada do ano: quem subiu e quem caiu de verdade muda de lista.
+  //   · BRASIL: Glorioso, Saci, Leão Azul e Verdão do Oeste caíram; Aurora, Juventa, Vila Rubra e Fortalecer subiram. Avante, Tubarão, Coelhão
+  //     e Pinguela caíram para a Série C (são os 4 reservas de agora); subiram da C a Locomotiva e os três novos do ligasB.js. O Papão, a Onça
+  //     e o Quadricolor continuam existindo (os saves de antes e o Editar usam), fora das ligas.
+  //   · FORA: LIGAS_B[p] é a 2ª divisão e LIGAS_C[p] os 4 reservas da 3ª (ligasB.js, com quem caiu da 1ª no fim do ano); TIMES_FORA são os
+  //     convidados das continentais (Portugal, Uruguai...).
+  //   · O NÍVEL: quem sobe e quem cai é nivelado como na virada de uma temporada (virarTemporada); os outros andam um pouco conforme o lugar
+  //     em que terminaram em 2026.
+  const LB = (typeof window !== 'undefined' && window.LigasB) || null, LIGAS_B = {}, LIGAS_C = {}, TIMES_FORA = [], TIMES_R = [], ESC_B = {}, NIVEL_26 = {};   // NIVEL_26: a força do Brasil em 2026 (para os saves que começaram antes)
+  const PAIS_LISTA = { ES: TIMES_ES, EN: TIMES_EN, IT: TIMES_IT, DE: TIMES_DE, FR: TIMES_FR, AR: TIMES_AR, CO: TIMES_CO, CL: TIMES_CL, BO: TIMES_BO };
+  const FINAL_26 = {                                                     // como terminaram o Brasileirão A e o Brasileirão B de 2026
+    A: ['urubu', 'periquito', 'raposa', 'laranjeiras', 'esquadrao', 'furacao', 'peixe', 'touro', 'colina', 'galo', 'morumbi', 'timao', 'coxa', 'leaodabarra', 'imortal', 'leaocaipira', 'glorioso', 'saci', 'leaoazul', 'verdaooeste'],
+    B: ['aurora', 'juventa', 'vilarubra', 'fortalecer', 'carvoeiro', 'regatas', 'rubronegro', 'dragao', 'fantasma', 'esmeraldino', 'bernao', 'fogareu', 'dourado', 'delrei', 'timbu', 'vovo', 'avante', 'tubarao', 'coelhao', 'pinguela'],
+  };
+  const CAIRAM_27 = { AR: ['marplatense', 'imperio'], CO: ['felino', 'ajedrezado'], CL: ['campanil', 'cementero'], BO: ['coronel'] };   // da 1ª para a 2ª
+  const medSet = (s) => (s.gk + s.def + s.mid + s.fwd) / 4, SET4 = ['gk', 'def', 'mid', 'fwd'];
+  // as estrelas de uma lista já em ordem de força, na proporção do Brasileirão B: 1 de 5, 6 de 4, 7 de 3, 4 de 2 e 2 de 1 a cada 20
+  const estrelasB = (pos, n) => { let ac = 0; const C = [1, 6, 7, 4, 2]; for (let i = 0; i < 5; i++) { ac += C[i] * n / 20; if (pos < ac - 1e-9) return 5 - i; } return 1; };
+  if (LB) (function padrao2027() {
+    const de = {}; for (const t of TIMES_A.concat(TIMES_B, TIMES_C)) { de[t.k] = t; NIVEL_26[t.k] = Object.assign({}, t.setores); }
+    const nivelar = (t, alvo, div) => { const m = medSet(t.setores); for (const x of SET4) t.setores[x] = r1(clampN(alvo + t.setores[x] - m, FAIXA[div][0], FAIXA[div][1])); };
+    for (const d of ['A', 'B']) {                                        // o ano que passou: acima do esperado sobe um pouco, abaixo desce
+      const F = FINAL_26[d], pelaForca = F.slice().sort((a, b) => medSet(de[b].setores) - medSet(de[a].setores));
+      F.forEach((k, pos) => { const v = clampN((pelaForca.indexOf(k) - pos) * 0.04, -0.35, 0.35); for (const x of SET4) de[k].setores[x] = r1(clampN(de[k].setores[x] + v, FAIXA[d][0], FAIXA[d][1])); });
+    }
+    const caem = FINAL_26.A.slice(-4), sobem = FINAL_26.B.slice(0, 4), caemC = FINAL_26.B.slice(-4), novos = (LB.LISTAS.BR && LB.LISTAS.BR.B) || [];
+    caem.forEach((k, i) => nivelar(de[k], BASE_B[0] + (0.95 - i * 0.05) * BASE_B[1], 'B'));
+    sobem.forEach((k, i) => { nivelar(de[k], BASE_A[0] + (i < 2 ? 0.5 : 0.3) * BASE_A[1], 'A'); });
+    caemC.forEach((k, i) => nivelar(de[k], BASE_B[0] + (0.36 - i * 0.03) * BASE_B[1], 'B'));
+    for (const t of novos) { const r = rndDe(semDe('b27|' + t.k)), b = BASE_B[0] + t.f / 100 * 0.75 * BASE_B[1]; t.setores = {}; for (const x of SET4) t.setores[x] = r1(clampN(b + (r() - 0.5) * 0.6, FAIXA.B[0], FAIXA.B[1])); de[t.k] = t; t.ov = t.f / 100; t.atk = r1(r() * 10) / 10; t.def = r1(r() * 10) / 10; t.rank = 0.4; }
+    const A = FINAL_26.A.slice(0, 16).concat(sobem), B = FINAL_26.B.slice(4, 16).concat(caem, ['locomotiva'], novos.map((t) => t.k)), usados = new Set(A.concat(B, caemC));
+    for (const k in de) if (!usados.has(k)) { de[k].div0 = 'R'; de[k].faixa = 'medio'; TIMES_R.push(de[k]); }
+    TIMES_A.splice(0, TIMES_A.length, ...A.map((k) => de[k])); TIMES_B.splice(0, TIMES_B.length, ...B.map((k) => de[k])); TIMES_C.splice(0, TIMES_C.length, ...caemC.map((k) => de[k]));
+    TIMES_A.slice().sort((a, b) => medSet(b.setores) - medSet(a.setores)).forEach((t, pos) => { let ac = 0; const C = [2, 7, 6, 3, 2]; t.estrelas = 1; for (let i = 0; i < 5; i++) { ac += C[i]; if (pos < ac) { t.estrelas = 5 - i; break; } } t.div0 = 'A'; t.faixa = 'A'; });
+    TIMES_B.slice().sort((a, b) => medSet(b.setores) - medSet(a.setores)).forEach((t, pos) => { t.estrelas = estrelasB(pos, 20); t.div0 = 'B'; t.forcaPos = pos + 1; t.faixa = pos < 7 ? 'bom' : pos < 14 ? 'medio' : 'ruim'; });
+    TIMES_C.forEach((t, i) => { t.div0 = 'C'; t.faixa = 'ruim'; t.forcaPos = 21 + i; t.estrelas = 2; });
+    // ---- os outros países: a 1ª com quem subiu, a 2ª inteira e os reservas, na régua do time mais fraco da 1ª
+    const jeito = { retranca: [0.12, 0.18, 0, -0.2], pressao: [0, 0, 0.1, 0.05], tikitaka: [0, -0.1, 0.18, 0], contra: [0, 0, -0.05, 0.1], aerea: [0, 0.1, -0.12, 0.05], falso9: [0, -0.15, 0.1, 0.12] };
+    const porNivel = (t, base) => { const r = rndDe(semDe('b27|' + t.k)), J = jeito[t.tatica] || [0, 0, 0, 0]; t.setores = {}; SET4.forEach((x, i) => { t.setores[x] = r1(clampN(base + J[i] + (r() - 0.5) * 0.34, 4.5, 9.5)); }); t.ov = t.f / 100; t.atk = clampN(0.5 + J[3] + (r() - 0.5) * 0.6, 0, 1); t.def = clampN(0.5 + J[1] + (r() - 0.5) * 0.6, 0, 1); t.rank = t.f / 100; };
+    for (const p in PAIS_LISTA) {
+      const T1 = PAIS_LISTA[p], L = LB.LISTAS[p]; if (!L) continue; const minA = Math.min(...T1.map((t) => medSet(t.setores))), sai = CAIRAM_27[p] || [];
+      for (const t of L.A || []) { porNivel(t, minA + t.f / 100 * 0.6); Object.assign(t, { div0: p, pais: p, faixa: p, estrelas: t.f >= 50 ? 2 : 1 }); }
+      const caiu = T1.filter((t) => sai.includes(t.k)); T1.splice(0, T1.length, ...T1.filter((t) => !sai.includes(t.k)), ...(L.A || []));
+      for (const t of L.B) porNivel(t, minA - 0.95 + t.f / 100 * 1.25);
+      for (const t of L.C) porNivel(t, minA - 1.0 + t.f / 100 * 0.9);
+      LIGAS_B[p] = caiu.concat(L.B); LIGAS_C[p] = L.C.slice(); ESC_B[p] = [minA - 0.95, 1.25];
+      LIGAS_B[p].slice().sort((a, b) => medSet(b.setores) - medSet(a.setores)).forEach((t, pos) => Object.assign(t, { estrelas: estrelasB(pos, LIGAS_B[p].length), div0: p + '2', pais: p, faixa: p }));
+      for (const t of LIGAS_C[p]) Object.assign(t, { estrelas: 2, div0: p + '3', pais: p, faixa: p });
+    }
+    for (const t of LB.FORA) { const sul = LB.SUL.includes(t.pais); porNivel(t, (sul ? 4.55 : 4.9) + t.f / 100 * (sul ? 2.9 : 3.8)); Object.assign(t, { estrelas: t.f >= 84 ? 4 : t.f >= 70 ? 3 : 2, div0: 'FORA', faixa: t.pais, convidado: true }); TIMES_FORA.push(t); }
+  })();
+  const TIMES_B_C = Object.values(LIGAS_B).concat(Object.values(LIGAS_C), [TIMES_FORA, TIMES_R]).reduce((a, l) => a.concat(l), []);   // (8.1.14) todos os que não estão numa lista de 1ª divisão nem nas do Brasil
   // o nível de fábrica de cada time (para voltar a ele numa temporada nova)
-  for (const t of TIMES_B.concat(TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO)) { t.setores0 = Object.assign({}, t.setores); t.estrelas0 = t.estrelas; }
+  for (const t of TIMES_B.concat(TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, TIMES_B_C)) { t.setores0 = Object.assign({}, t.setores); t.estrelas0 = t.estrelas; }
 
   // ============================================================================================ OS EMBLEMAS (pixel art 32x32)
   const EMB_B = {
+    // (8.1.14) os três que subiram da Série C para o Brasileirão B de 2027 (o Dogão, a Cobra Coral e o Leão da Laranja)
+    dogao: { pal: ['#1a1208', '#f7f7f4', '#d01c2a', '#1c1c1f', '#3a3a40', '#d2d2ce', '#f2c230'],
+      px: '................................|................................|...aaaaaaaaaaaaaaaaaaaaaaaaaa...|...abbbbbbbbbbbbbbbbbbbbbbbba...|...abccccaacccccdddddaaddddba...|...abcccaeeaccaaaaddaeeadddba...|...abcccaeeeaaffffaaeeeadddba...|...abcccaeeaffbbbbffaeeadddba...|...abccccaafbbbbbbbbfaaddddba...|...abcccccabaabbbbaabadddddba...|...abcccccabbgabbagbbadddddba...|...abcccccabbbbbbbbbbadddddba...|...abccccabbbbaaaabbbbaddddba...|...abccccabbbbbaabbbbbaddddba...|...abccccafbbaccccabbfaddddba...|...abccccafbbabccbabbfaddddba...|...abcccccafbbaaaabbfadddddba...|....abcccccaffffffffadddddba....|....abcccccaccgccgccadddddba....|....abcccccaccccccccadddddba....|..aaaaaaaaaaaaaaaaaaaaaaaaaaaa..|..abbbbbbbaabbbaabbaabbbbbbbba..|..abbbbbbbabababbbabbbbbbbbbba..|aaabbbbbbbabababbbabbbbbbbbbbaaa|afabbbbbbbabababbbabbbbbbbbbbafa|.aabbbbbbbaabbbaabbaabbbbbbbbaa.|afaffffffffffffffffffffffffffafa|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|.........aabbcccdddbbaa.........|...........aabbbbbbaa...........|.............aaaaaa.............|................................' },
+    cobracoral: { pal: ['#1a1208', '#f2c230', '#f7f7f4', '#d01c2a', '#1c1c1f', '#0e0e10'],
+      px: '................................|................................|...aaaaaaaaaaaaaaaaaaaaaaaaaa...|...abbbbbbbbbbbbbbbbbbbbbbbba...|...abccccccccaaaaacccccccccba...|...abcccccccadddddaccccccccba...|...abccccccaddcadddacccccccba...|...abccccccaddaadddacccccccba...|...abccaaccaddddddaccccccccba...|...abccabaaaddddaacccccccccba...|...abcccabbacccacccccccccccba...|...abccccaacaeeeaccccccccccba...|...abccccccccacccaaaaccccccba...|...abcccaaaaaaaddddddaaccccba...|...abeeaddcecddddaacecdaeeeba...|...abeeaddcecddddddcecddaeeba...|...abeeeaacecddaaddcecddaeeba...|....abdaddaaaaaaaaaaaaddadba....|....abdaddcecddddddcecdaddba....|....abddaaaaaaaaaaaaaaadddba....|..aaaaaaaaaaaaaaaaaaaaaaaaaaaa..|..aeeeeeeeebbeebbeebeeeeeeeeea..|..aeeeeeeebeeebeeebebeeeeeeeea..|aaaeeeeeeebeeebeeebbbeeeeeeeeaaa|afaeeeeeeebeeebeeebebeeeeeeeeafa|.aaeeeeeeeebbeebbebebeeeeeeeeaa.|afaffffffffffffffffffffffffffafa|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|.........aabbddddddbbaa.........|...........aabbbbbbaa...........|.............aaaaaa.............|................................' },
+    leaolimeira: { pal: ['#1a1208', '#f07a1a', '#f7f7f4', '#1c1c1f', '#2a9a50', '#b4530c', '#f2c230', '#0e0e10'],
+      px: '................................|................................|...aaaaaaaaaaaaaaaaaaaaaaaaaa...|...abbbbbbbbbbbbbbbbbbbbbbbba...|...abcdddcccdddaeeaddcccdddba...|...abcdddcccdaaaeeeadcccdddba...|...abcdddccaabbbaeaaacccdddba...|...abcdddcabbffbbbffbbacdddba...|...abcdddabbfaaaaaafbbacdddba...|...abcddabbfaggggggafbbadddba...|...abcddabfaggggggggafbadddba...|...abcddabfagaaggaagafbadddba...|...abcddabfaggaggaggafbadddba...|...abcddabfaggggggggafbadddba...|...abcddabbfaggaaggafbbadddba...|...abcdddabfagcaacgafbacdddba...|...abcdddabbfaccccafbbacdddba...|....abdddcabbfaaaafbbaccddba....|....abdddccaabbffbbaacccddba....|....abdddcccdaaaaaaddcccddba....|..aaaaaaaaaaaaaaaaaaaaaaaaaaaa..|..adddddddcdddcddddcddddddddda..|..adddddddcdddcdddcdcdddddddda..|aaadddddddcdddcdddcccddddddddaaa|ahadddddddcdddcdddcdcddddddddaha|.aadddddddcccdcccdcdcddddddddaa.|ahahhhhhhhhhhhhhhhhhhhhhhhhhhaha|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|.........aabbddcccdbbaa.........|...........aabbbbbbaa...........|.............aaaaaa.............|................................' },
     fortalecer: { pal: ['#1a1208', '#f4f4f0', '#d75e69', '#e2d4b4', '#f7f7f4', '#5c80bb', '#1d4fa0', '#c8202e', '#153a76', '#b0a080', '#f2c230', '#5a3a22', '#567bb8', '#123163', '#19448a', '#b5b5b2'],
       px: '................................|................................|...aaaaaaaaaaaaaaaaaaaaaaaaaa...|...abbbbbbbbbbbbbbbbbbbbbbbba...|...abcccccadaeadaeadafffffgba...|...abchhhhadaaadaaadagggggiba...|...abchhhhadddddddddagggggiba...|...abchhhhadjdddddjdagggggiba...|...abchhhhadddaaadddagggggiba...|...abchhhhadddakadddagggggiba...|...abchhhhadjdaaadjdagggggiba...|...abchhhhadddddddddagggggiba...|...abchhhhaddaaaaaddagggggiba...|...abchhhhadallllladagggggiba...|...abchhhhhbbbbbbbbbbgggggiba...|..aaaaaaaaaaaaaaaaaaaaaaaaaaaa..|..ammmmmmmbbbmbbbmmbbmmmmmmmma..|aaagggggggbgggbgggbggggggggggaaa|anagggggggbbggbbggbggggggggggana|anagggggggbgggbgggbggggggggggana|.aaooooooobooobbboobbooooooooaa.|anaaaaaaaaaaaaaaaaaaaaaaaaaaaana|ana.abbhhhhbbbbbbbbbbggggbba.ana|aaa.aabbhhhbbbbbbbbbbgggbbaa.aaa|.....aabhhhbbbbbbbbbbgggbaa.....|......abbbhbbbbkkbbbbgbbba......|......aaabbbbbbkkbbbbbbaaa......|........aabbbppbbppbbbaa........|.........aaabbbbbbbbaaa.........|...........aaaaaaaaaa...........|...............aa...............|................................' },
     aurora: { pal: ['#1a1208', '#1c1c1f', '#f6d36a', '#f2c230', '#b39024', '#ffd860', '#f29a1e', '#ff9a2a', '#fff6e0', '#5c5c5e', '#151517', '#f5d164', '#96781e', '#d0a729'],
@@ -1399,7 +1459,8 @@
     const px = G.map((ln) => ln.map((c) => { if (!c) return '.'; let i = pal.indexOf(c); if (i < 0) { i = pal.length; pal.push(c); } return ABC[i]; }).join('')).join('|');
     return { pal, px };
   }
-  for (const t of TIMES_FR.concat(TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO)) if (t.br && !EMB_B[t.k]) EMB_B[t.k] = gerarBrasao(t.br);
+  if (LB) for (const s in LB.SIMBOLOS) if (!SIMBOLOS[s]) SIMBOLOS[s] = LB.SIMBOLOS[s];   // (8.1.14) os símbolos das segundas divisões (martelos, cisne, trem...)
+  for (const t of TIMES_FR.concat(TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, TIMES_B, TIMES_B_C)) if (t.br && !EMB_B[t.k]) EMB_B[t.k] = gerarBrasao(t.br);
   const ARTES = {};
   function arte(k) {                                                       // o canvas 32x32 do emblema (desenhado uma vez só)
     if (ARTES[k]) return ARTES[k];
@@ -1428,7 +1489,7 @@
       uni: [c1, c2, c2, c1, c1, c2, '#f2c230'], uni2: [c2, c1, c1, c2, c2, c1, '#1c1c1f'], setores: { gk: forca, def: forca, mid: forca, fwd: forca - 0.1 },
       emblemaSimples: { forma: ['escudo', 'circulo', 'losango'][i % 3], cor1: c1, cor2: c2, letras: sigla.slice(0, 2) } };
   });
-  const TIME_DE = {}; for (const t of TIMES_B.concat(TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, PEQUENOS)) TIME_DE[t.k] = t;
+  const TIME_DE = {}; for (const t of TIMES_B.concat(TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, TIMES_B_C, PEQUENOS)) TIME_DE[t.k] = t;
 
   // ============================================================================================ HABILIDADES E ELENCOS
   const HABS = ['defesa', 'desarme', 'forca', 'resistencia', 'recuperacao', 'velocidade', 'chute', 'efeito', 'passe', 'cruzamento', 'drible', 'dominio', 'cabeceio', 'finalizacao', 'goleiro'];
@@ -1545,7 +1606,7 @@
     try { aplicarEdicoes(((o && o.times) || []).map((t) => t.k)); } catch (e) { console.warn('[Editar] seleções:', e); }   // (8.1.9)
   }
   function nomeNovo(r, pais) {
-    const NP = NOMES_PAIS[pais];
+    const NP = NOMES_PAIS[pais] || (LB && LB.PAISES[pais] ? NOMES_PAIS[LB.PAISES[pais][2]] : null);   // (8.1.14) os convidados: os nomes do país ou de um vizinho
     if (NP) {
       for (let t = 0; t < 40; t++) {
         const n = r() < NP.pa ? NP.a[Math.floor(r() * NP.a.length)] : NP.p[Math.floor(r() * NP.p.length)] + ' ' + NP.s[Math.floor(r() * NP.s.length)];
@@ -1615,6 +1676,8 @@
   //   · acertarSave(P): cada save aplica UMA vez as trocas de liga feitas depois que a temporada dele começou (Edicoes.dados.ops): quem entra
   //     fica com o lugar, os jogos e os pontos de quem sai. Se quem sai é o clube em que o jogador está, a troca espera ele mudar de clube.
   const LISTAS_ED = { A: TIMES_A, B: TIMES_B, C: TIMES_C, ES: TIMES_ES, EN: TIMES_EN, IT: TIMES_IT, DE: TIMES_DE, FR: TIMES_FR, AR: TIMES_AR, CO: TIMES_CO, CL: TIMES_CL, BO: TIMES_BO };
+  for (const p in LIGAS_B) { LISTAS_ED[p + '2'] = LIGAS_B[p]; LISTAS_ED[p + '3'] = LIGAS_C[p]; }   // (8.1.14) a 2ª divisão e os reservas de cada país (ES2, ES3...)
+  const paisDaLista = (L) => (/^[A-Z]{2}[23]$/.test(L) ? L.slice(0, 2) : L);
   const FAB = {}, FAB_L = {}, BASE_EL = {};
   const CAMPOS_ED = ['nome', 'sigla', 'tecnico', 'formacao', 'tatica', 'uf', 'uni', 'uni2'];
   const REG_UF = { AC: 'N', AM: 'N', AP: 'N', PA: 'N', RO: 'N', RR: 'N', TO: 'N', AL: 'NE', BA: 'NE', CE: 'NE', MA: 'NE', PB: 'NE', PE: 'NE', PI: 'NE', RN: 'NE', SE: 'NE', DF: 'CO', GO: 'CO', MT: 'CO', MS: 'CO', ES: 'SE', MG: 'SE', RJ: 'SE', SP: 'SE', PR: 'S', RS: 'S', SC: 'S' };
@@ -1644,13 +1707,23 @@
   function estrelasDaForca(L, m) {
     if (L === 'SEL') { const ov = Math.pow(clampN((m - 7.1) / 2.6, 0, 1.2), 1 / 1.15); return ov >= 0.9 ? 5 : ov >= 0.76 ? 4 : ov >= 0.6 ? 3 : ov >= 0.46 ? 2 : 1; }   // (a conta do selecoes.js)
     if (L === 'A') return estrelasA((m - BASE_A[0]) / BASE_A[1]);
+    if (/^[A-Z]{2}[23]$/.test(L) && ESC_B[L.slice(0, 2)]) { const S = ESC_B[L.slice(0, 2)], o = (m - S[0]) / S[1]; return o >= 0.85 ? 5 : o >= 0.65 ? 4 : o >= 0.45 ? 3 : o >= 0.25 ? 2 : 1; }   // (8.1.14)
     const E = LIGAS_EU[L] || LIGAS_SA[L]; if (E && E.base) return estrelasA(Math.pow(clampN((m - E.base[0]) / E.base[1], 0, 1.2), 1 / 1.25));
     const ov = (m - BASE_B0[0]) / BASE_B0[1]; return ov >= 0.75 ? 5 : ov >= 0.55 ? 4 : ov >= 0.42 ? 3 : ov >= 0.2 ? 2 : 1;
+  }
+  // (8.1.14) as trocas de liga feitas no Editar antes do padrão 2027: as listas guardadas eram as de 2026. Refaz cada troca (o diário D.ops) em
+  //   cima das listas de agora; o que já não faz sentido fica de fora. Uma vez só (D.v27).
+  function ligasPara2027(D) {
+    if (D.v27) return; D.v27 = 1; if (!LB || !Object.keys(D.lig || {}).length) return;
+    const LS = {}; for (const L in FAB_L) LS[L] = FAB_L[L].slice(); const onde = (k) => { for (const L in LS) if (LS[L].includes(k)) return L; return null; };
+    for (const [a, b] of D.ops || []) { const La = onde(a), Lb = onde(b); if (La === Lb || !TIME_DE[a] || !TIME_DE[b]) continue; if (La) LS[La] = LS[La].map((k) => (k === a ? b : k)); if (Lb) LS[Lb] = LS[Lb].map((k) => (k === b ? a : k)); }
+    D.lig = {}; for (const L in LS) if (JSON.stringify(LS[L]) !== JSON.stringify(FAB_L[L])) D.lig[L] = LS[L];
   }
   function aplicarEdicoes(so) {                         // so: aplica só nestes times (as seleções, que chegam depois)
     if (typeof Edicoes === 'undefined') return;
     fotografarFabrica(); const D = edD();
     for (const k in D.t) if (D.t[k] && D.t[k].novo) nascerNovo(k);
+    ligasPara2027(D);   // (8.1.14)
     let LG = ligasEditadas(); if (!LG) { console.warn('[Editar] as ligas guardadas não fecham: valem as de fábrica'); LG = {}; for (const L in FAB_L) LG[L] = FAB_L[L].slice(); }
     const ligaDeK = {}; for (const L in LG) { for (const k of LG[L]) ligaDeK[k] = L; LISTAS_ED[L].splice(0, LISTAS_ED[L].length, ...LG[L].map((k) => TIME_DE[k])); }
     let mexeuB = false; if (!so) for (const k in FAB) if (FAB[k].div0 === 'B') { TIME_DE[k].faixa = FAB[k].faixa; TIME_DE[k].forcaPos = FAB[k].forcaPos; }
@@ -1661,8 +1734,8 @@
       t.reg = e && e.uf ? REG_UF[e.uf] || F.reg : F.reg;
       if (e && (e.cidade || e.uf)) t.cidEd = [e.cidade || '', e.uf || t.uf || '', ['SC', 'PR', 'RS'].includes(e.uf) ? 0.03 : 0]; else delete t.cidEd;
       const emb = (e && e.emb) || F.emb; if (emb) EMB_B[k] = emb; else delete EMB_B[k]; delete ARTES[k];
-      t.div0 = L; t.faixa = !mudou ? F.faixa : L === 'B' || L === 'C' || L === 'R' ? 'medio' : L;
-      const pais = L === 'A' || L === 'B' || L === 'C' ? undefined : L === 'R' ? F.pais : LISTAS_ED[L] ? L : F.pais; if (pais) t.pais = pais; else delete t.pais;
+      t.div0 = L; t.faixa = !mudou ? F.faixa : L === 'B' || L === 'C' || L === 'R' ? 'medio' : paisDaLista(L);
+      const pais = L === 'A' || L === 'B' || L === 'C' ? undefined : L === 'R' ? F.pais : LISTAS_ED[L] ? paisDaLista(L) : F.pais; if (pais) t.pais = pais; else delete t.pais;
       t._ed = e || J ? 1 : 0; delete ELENCOS[k];
       t.edForca = !!((J && Object.values(J).some((r) => r && r.hab)) || (e && (e.novo || e.ordem || (e.formacao && e.formacao !== F.formacao))));
       t.setores = Object.assign({}, F.setores0); t.setores0 = Object.assign({}, F.setores0); t.setoresF = F.setores0; t.estrelas = t.estrelas0 = F.estrelas0;
@@ -1834,12 +1907,17 @@
     return ida.concat(ida.map((rod) => rod.map(([c, f]) => [f, c, -1, -1])));
   }
   const ligaDe = (T, div) => (div === 'A' ? T.ligaA : T.liga);
+  // (8.1.14) as duas divisões de um país podem ter números diferentes de rodadas (na Inglaterra, 38 e 46). T.nRod é o número de datas da liga; a divisão
+  //   com menos rodadas joga espalhada nelas: rodDe diz que rodada ela joga na data r (ou -1: folga). Os saves de antes não têm nRod (r = r).
+  function rodDe(T, div, r) { const R = ligaDe(T, div).length, N = T.nRod || R; if (R >= N) return r; const a = Math.floor((r + 1) * R / N); return a > Math.floor(r * R / N) ? a - 1 : -1; }
+  const jogosDaRod = (T, div, r) => { const i = rodDe(T, div, r); return (i >= 0 && ligaDe(T, div)[i]) || []; };
+  const COPAS_TIT = ['est', 'reg', 'cdb', 'cn', 'cl', 'lib', 'sul', 'cha', 'eur', 'con'];   // (8.1.14) as copas que dão taça (cl: a copa da liga; con: a Liga Conferência)
   const estDe = (T, div) => (div === 'A' ? (T.estA = T.estA || {}) : (T.est = T.est || {}));
   const divPadrao = () => ({ A: TIMES_A.map((t) => t.k), B: TIMES_B.map((t) => t.k), C: TIMES_C.map((t) => t.k) });   // (7.6.21) C: os 4 que estão "na Série C" (voltam no ano seguinte)
   function garantirLiga(T) {
     if (!T) return T;
     if (!T.times) T.times = divPadrao();
-    if (!T.times.C) T.times.C = TIMES_C.map((t) => t.k).filter((k) => !T.times.A.includes(k) && !T.times.B.includes(k));   // (7.6.21) saves de antes: os reservas
+    if (!T.times.C) T.times.C = ['papao', 'onca', 'locomotiva', 'quadricolor'].concat(TIMES_C.map((t) => t.k)).filter((k) => TIME_DE[k] && !T.times.A.includes(k) && !T.times.B.includes(k)).slice(0, 4);   // (7.6.21) saves de antes: os reservas (os de 2026)
     if (!T.divNosso) T.divNosso = T.times.A.includes(T.nosso) ? 'A' : 'B';
     if (!T.estA) T.estA = {};
     if (MUg) MUg.anoT(T);   // (8.0.29) saves de antes: a temporada ganha pais e ano
@@ -1858,8 +1936,14 @@
       const A = L[c], B = L[f]; A.j++; B.j++; A.gp += a; A.gc += b; B.gp += b; B.gc += a;
       if (a > b) { A.v++; A.p += 3; B.d++; } else if (a < b) { B.v++; B.p += 3; A.d++; } else { A.e++; B.e++; A.p++; B.p++; }
     }
-    return L.sort((x, y) => y.p - x.p || y.v - x.v || (y.gp - y.gc) - (x.gp - x.gc) || y.gp - x.gp || x.i - y.i);
+    const ord = (x, y) => y.p - x.p || y.v - x.v || (y.gp - y.gc) - (x.gp - x.gc) || y.gp - x.gp || x.i - y.i;
+    if (T.zB && div === 'B') {                                           // (8.1.14) a 2ª argentina tem duas zonas: a lista vem como 1º da zona A, 1º da zona B, 2º da A... (ps = a posição na zona, zn = a zona)
+      const m = K.length / 2, za = L.slice(0, m).sort(ord), zb = L.slice(m).sort(ord), out = []; for (let i = 0; i < m; i++) { za[i].ps = zb[i].ps = i + 1; za[i].zn = 0; zb[i].zn = 1; out.push(za[i], zb[i]); } return out;
+    }
+    L.sort(ord); L.forEach((x, i) => { x.ps = i + 1; }); return L;
   }
+  // (8.1.14) quem é o campeão de uma divisão: o 1º (na 2ª argentina, quem ganhou a final entre os líderes das zonas; antes dela, ninguém)
+  function campeaoDiv(T, div) { if (T.zB && div === 'B') return (T.copas.acs && T.copas.acs.v && T.copas.acs.v.g) || null; const c = classificacao(T, div)[0]; return c ? c.k : null; }
   // a força de um time num número (a média dos titulares): compara times de divisões diferentes
   const forcaNum = (k) => { const t = TIME_DE[k]; return t ? forcaTime(t).media : 5; };
   // força de ataque e de defesa para a simulação (o nosso time sem o jogador: um pouco mais fraco)
@@ -1880,7 +1964,7 @@
   // fecha uma rodada inteira de uma divisão (sem o jogo do jogador: esse vem de fecharVaga)
   function simularRodada(T, div, r, pula) {
     const K = T.times[div], E = estDe(T, div);
-    for (const g of ligaDe(T, div)[r]) {
+    for (const g of jogosDaRod(T, div, r)) {
       if (g[2] >= 0 || (pula && pula(g))) continue;
       const kc = K[g[0]], kf = K[g[1]], p = simularPlacar(kc, kf, 1, 1); g[2] = p[0]; g[3] = p[1];
       marcarJogo(E, kc, g[2], g[3]); marcarJogo(E, kf, g[3], g[2]);
@@ -1913,9 +1997,9 @@
     else { const fortes = [], fracos = []; for (let i = 0; i < N / 2; i++) { fortes.push(i); fracos.push(N - 1 - i); } fortes.sort(() => r() - 0.5); fracos.sort(() => r() - 0.5); pares = fortes.map((a, i) => [a, fracos[i]]); }
     return { tipo, times: ks, fases: [pares.map(([a, b]) => ({ c: ks[a], f: ks[b], gc: -1, gf: -1, pen: null }))], campeao: null };
   }
-  const NOME_FASE = { 2: ['Semifinal', 'Final'], 3: ['Quartas de final', 'Semifinal', 'Final'], 5: ['Primeira fase', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'] };
-  const nFases = (C) => (C.cont ? 11 : C.tipo === 'est' ? 2 : C.tipo === 'cdb' || C.tipo === 'cn' ? 5 : 3);   // (8.0.29) cn: a copa nacional de fora; cont: as continentais (6 de grupos, 4 de ida e volta e a final)
-  const nomeFase = (C, fi) => (C && C.cont && MUg ? MUg.nomeFaseCont(fi) : T((NOME_FASE[nFases(C)] || [])[fi] || ''));
+  const NOME_FASE = { 2: ['Semifinal', 'Final'], 3: ['Quartas de final', 'Semifinal', 'Final'], 4: ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'], 5: ['Primeira fase', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'] };
+  const nFases = (C) => (C.cont ? (MUg ? MUg.planoDe(C).length : 11) : C.po ? C.nd : C.tipo === 'est' ? 2 : C.tipo === 'cl' ? Math.round(Math.log2(C.times.length)) : C.tipo === 'cdb' || C.tipo === 'cn' ? 5 : 3);   // (8.0.29) cn: a copa nacional de fora; cont: as continentais (6 de grupos, 4 de ida e volta e a final)
+  const nomeFase = (C, fi, k) => (C && C.po && MUg ? MUg.nomeFaseAcesso(C, fi, k) : C && C.cont && MUg ? MUg.nomeFaseCont(fi, C) : T((NOME_FASE[nFases(C)] || [])[fi] || ''));
   const vencedorJogo = (g) => (g.pen ? (g.pen[0] > g.pen[1] ? g.c : g.f) : g.gc > g.gf ? g.c : g.gc < g.gf ? g.f : g.c);
   function proximaFase(C) {
     const F = C.fases[C.fases.length - 1]; if (F.some((g) => g.gc < 0)) return;
@@ -1949,22 +2033,23 @@
   const VAGAS_COPA3 = { 0: ['est', 0], 3: ['est', 1], 8: ['cdb', 0], 13: ['reg', 0], 19: ['cdb', 1], 27: ['reg', 1], 32: ['cdb', 2], 37: ['reg', 2], 42: ['cdb', 3], 46: ['cdb', 4] };
   const METADES = [[27, 149], [180, 329]];                                   // dias do ano (0 = 1º de janeiro): 28/01–30/05 e 01/07–30/11
   const DIAS_JOGO3 = [3, 5];                                                 // quinta e sábado (os hábitos são seg, qua, sex e dom)
-  function montarCalendario3(j1) {
-    const dias = [];
+  function montarCalendario3(j1, nPO) {                                      // (8.1.14) nPO: as últimas datas da temporada ficam para os playoffs de acesso (3º ao 6º da B)
+    const dias = []; let fim = [];
     for (const [a, b] of METADES) {
-      const cand = []; for (let d = j1 + a; d <= j1 + b; d++) if (DIAS_JOGO3.includes(semanaDe(d))) cand.push(d);
+      let cand = []; for (let d = j1 + a; d <= j1 + b; d++) if (DIAS_JOGO3.includes(semanaDe(d))) cand.push(d);
+      if (nPO && a > 100) { fim = cand.slice(-nPO); cand = cand.slice(0, -nPO); }
       for (let i = 0; i < 24; i++) dias.push(cand[Math.round(i * (cand.length - 1) / 23)]);
     }
     let rod = 0;
     return dias.map((dia, i) => {
       const h = HORAS_JOGO[(i * 3 + Math.floor(i / 5)) % HORAS_JOGO.length], cp = VAGAS_COPA3[i];
       return cp ? { dia, h, comp: cp[0], fase: cp[1], feito: false } : { dia, h, comp: 'liga', r: rod++, feito: false };
-    });
+    }).concat(fim.map((dia, i) => ({ dia, h: i % 2 ? 19 : 16, comp: 'acs', fase: i, feito: false })));
   }
   function novaTemporada(nosso, j1, n, times) {
     times = times || divPadrao();
     const sem = semDe('temporada|' + nosso + '|' + n + '|' + j1);
-    const T1 = { n, v: 3, j1, nosso, times, divNosso: times.A.includes(nosso) ? 'A' : 'B', vagas: montarCalendario3(j1),
+    const T1 = { n, v: 3, j1, nosso, times, divNosso: times.A.includes(nosso) ? 'A' : 'B', vagas: montarCalendario3(j1, 2), v27: 1,   /* (8.1.14) v27: a temporada já nasce com as regras de 2027 (2 sobem direto e 2 nos playoffs) */
       liga: tabelaLiga(sem, times.B.length), ligaA: tabelaLiga(sem + 3, times.A.length),
       copas: { est: montarCopa('est', nosso, sem + 1, times), reg: montarCopa('reg', nosso, sem + 2, times), cdb: montarCopa('cdb', nosso, sem + 4, times) },
       fechadas: 0, est: {}, estA: {}, ops: edD().ops.length };   // (8.1.9) ops: as trocas de liga do Editar que esta temporada já conhece
@@ -1975,7 +2060,7 @@
   function jogoNosso(T, v) {
     if (v.comp === 'liga') {
       garantirLiga(T); const div = T.divNosso, K = T.times[div], i = K.indexOf(T.nosso);
-      const g = ligaDe(T, div)[v.r].find((x) => x[0] === i || x[1] === i); return g ? { liga: true, div, g, c: K[g[0]], f: K[g[1]] } : null;
+      const g = jogosDaRod(T, div, v.r).find((x) => x[0] === i || x[1] === i); return g ? { liga: true, div, g, c: K[g[0]], f: K[g[1]] } : null;
     }
     const C = T.copas[v.comp]; if (!C) return null; const F = C.fases[v.fase]; if (!F) return null;
     const g = F.find((x) => x.c === T.nosso || x.f === T.nosso); return g ? { copa: v.comp, g, c: g.c, f: g.f } : null;
@@ -2035,7 +2120,7 @@
   const COTA_ESTRELAS = { A: [2, 7, 6, 3, 2], B: [1, 6, 7, 4, 2] };
   function estrelasPorCota(div, n, pos) { const C = COTA_ESTRELAS[div], tot = C.reduce((a, b) => a + b, 0); let acc = 0; for (let i = 0; i < 5; i++) { acc += C[i] * n / tot; if (pos < acc - 1e-9) return 5 - i; } return 1; }
   // (8.1.9) o save alcança o que foi editado: as trocas de liga que ele ainda não viu, o nível dos times editados e os nomes trocados na artilharia
-  const TROCA_LIGA = { A: 'BR:A', B: 'BR:B', C: 'BR:C' };
+  const TROCA_LIGA = { A: 'BR:A', B: 'BR:B', C: 'BR:C' }; for (const p in LIGAS_B) { TROCA_LIGA[p + '2'] = p + ':B'; TROCA_LIGA[p + '3'] = p + ':C'; }   // (8.1.14)
   function lugarNoSave(P, k) {
     const T = P.temporada, pT = T.pais || 'BR'; for (const d of ['A', 'B', 'C']) if (T.times && T.times[d] && T.times[d].includes(k)) return pT + ':' + d;
     const W = (P.mundo && P.mundo.paises) || {}; for (const p in W) { if (p === pT || !W[p] || !W[p].times) continue; for (const d of ['A', 'B', 'C']) if ((W[p].times[d] || []).includes(k)) return p + ':' + d; }
@@ -2090,11 +2175,24 @@
     for (const k in P.niveis) { const n = P.niveis[k]; if (n && n.setores) for (const x of ['gk', 'def', 'mid', 'fwd']) if (n.setores[x] != null) n.setores[x] = clampN(conv(n.setores[x]), FAIXA.B[0] - 0.5, FAIXA.A[1]); }
     P.niveisV2 = true;
   }
+  // (8.1.14) save que começou antes do padrão 2027: os clubes do Brasil continuam na força que tinham (o Glorioso segue forte na A dele)
+  function niveisDe26(P) {
+    if (!P || !P.temporada || P.v27) return; P.v27 = 1; if (P.temporada.v27 || !LB) return;
+    const N = (P.niveis = P.niveis || {}); for (const k in NIVEL_26) if (!N[k] || !N[k].setores) N[k] = Object.assign({}, N[k], { setores: Object.assign({}, NIVEL_26[k]) }); P.niveisV2 = true;
+  }
+  // (8.1.14) save com os times gerados das 2ªs divisões de antes ('ges3', 'gen10'...): o mundo.js refaz esses times na hora. Vale para qualquer
+  //   save aberto (trocar de vaga no menu também); olha cada save uma vez só
+  const VISTOS_G = typeof WeakSet !== 'undefined' ? new WeakSet() : null, RE_GER = /"g(es|en|fr|de|it|ar|co|cl|bo)\d+["|]/;
+  function geradosDoSave(P) {
+    if (!P || !MUg || !MUg.gerarAntigos || !VISTOS_G || VISTOS_G.has(P)) return; VISTOS_G.add(P);
+    try { if (RE_GER.test(JSON.stringify([P.temporada, P.mundo, P.clube, P.temporadas, P.clubes]))) MUg.gerarAntigos(); } catch (e) { console.warn('[Brasileirão B] times antigos:', e); }
+  }
   function aplicarNiveis(P) {
-    migrarNiveis(P); try { acertarSave(P); } catch (e) { console.warn('[Editar] save:', e); }   // (8.1.9)
+    geradosDoSave(P);   // (8.1.14)
+    migrarNiveis(P); niveisDe26(P); try { acertarSave(P); } catch (e) { console.warn('[Editar] save:', e); }   // (8.1.9)
     const N = (P && P.niveis) || {}, T = P && P.temporada ? garantirLiga(P.temporada) : null, chave = JSON.stringify(N) + '|' + (T ? T.n + JSON.stringify(T.times) : '') + '|' + (typeof Edicoes !== 'undefined' ? Edicoes.ver : 0);
     if (chave === nivelAplicado) return; nivelAplicado = chave;
-    for (const t of TIMES_A.concat(TIMES_B, TIMES_C)) {
+    for (const t of TIMES_A.concat(TIMES_B, TIMES_C, TIMES_R)) {   // (8.1.14) TIMES_R: os clubes do Brasil fora das ligas (um save de antes pode estar com eles)
       const set = N[t.k] && N[t.k].setores ? N[t.k].setores : t.setores0;
       if (JSON.stringify(set) !== JSON.stringify(t.setores)) t.setores = Object.assign({}, set);   // (o elenco se ajusta sozinho: elencoB)
       t.estrelas = t.estrelas0;
@@ -2114,8 +2212,9 @@
       return R.resumo;
     }
     const T = garantirLiga(P.temporada), clA = classificacao(T, 'A'), clB = classificacao(T, 'B');
-    const caem = clA.slice(-4).map((x) => x.k), sobem = clB.slice(0, 4).map((x) => x.k);
-    const caemC = clB.slice(-4).map((x) => x.k), voltamC = (T.times.C || []).slice();          // (7.6.21) os 4 últimos da B caem para a C; os 4 da C voltam
+    let D27 = null; if (T.v27 && MUg) try { D27 = MUg.decidir(T); } catch (e) { console.warn('[Brasileirão] playoffs:', e); }   // (8.1.14) 1º e 2º sobem direto, o 3º ao 6º decidem as outras duas vagas nos playoffs
+    const caem = D27 ? D27.caem : clA.slice(-4).map((x) => x.k), sobem = D27 ? D27.sobem : clB.slice(0, 4).map((x) => x.k);
+    const caemC = D27 ? D27.caemC : clB.slice(-4).map((x) => x.k), voltamC = D27 ? D27.voltamC : (T.times.C || []).slice();          // (7.6.21) os 4 últimos da B caem para a C; os 4 da C voltam
     migrarNiveis(P); P.niveisV2 = true;
     const N = (P.niveis = P.niveis || {}), setDe = (k) => Object.assign({}, (N[k] && N[k].setores) || TIME_DE[k].setores0);
     const mexe = (k, d) => { const s = setDe(k); for (const x of ['gk', 'def', 'mid', 'fwd']) s[x] = r1(clampN(s[x] + d, FAIXA.B[0] - 0.5, FAIXA.A[1])); N[k] = Object.assign({}, N[k], { setores: s }); };
@@ -2144,7 +2243,7 @@
     const resumo = { n: T.n, nosso: T.nosso, campA: clA[0].k, campB: clB[0].k,   /* (8.0.6) nosso: o clube do jogador naquela temporada (a estante de troféus do CT) */ sobem, caem, caemC, voltamC, div: T.divNosso, pos, nossoCaiuC: caemC.includes(T.nosso), copas: { est: T.copas.est && T.copas.est.campeao, reg: T.copas.reg && T.copas.reg.campeao, cdb: T.copas.cdb ? T.copas.cdb.campeao : null } };
     (P.temporadas = P.temporadas || []).push(resumo); if (P.temporadas.length > 30) P.temporadas.shift();
     nivelAplicado = null; aplicarNiveis(P);                              // os setores novos já valem para montar as copas
-    for (const c of ['lib', 'sul', 'cha', 'eur']) if (T.copas[c]) resumo.copas[c] = T.copas[c].campeao || null;   // (8.0.29) a continental que o nosso jogou
+    for (const c of ['lib', 'sul', 'cha', 'eur', 'con']) if (T.copas[c]) resumo.copas[c] = T.copas[c].campeao || null;   // (8.0.29) a continental que o nosso jogou
     if (MUg) try { MUg.registrarResultado({ pais: 'BR', ano: T.ano || MUg.anoDoDia(T.j1) }, clA.map((x) => x.k), clB.map((x) => x.k), T.copas.cdb ? T.copas.cdb.campeao : null, times); MUg.guardarCont(T); } catch (e) { console.warn('[Brasileirão B] mundo:', e); }   // (8.0.29) o Brasil no mundo: as vagas da Libertadores e da Sul-Americana
     P.temporada = novaTemporada(P.clube || T.nosso, j1, T.n + 1, times);       // (7.4.6) o clube pode ter mudado na janela de dezembro
     nivelAplicado = null; aplicarNiveis(P);
@@ -2178,10 +2277,24 @@
     if (dA === dB || (dA !== 'A' && dB !== 'A')) return estrelasTxt(t.estrelas || 1);   // (pequeno do interior x Brasileirão B: a régua normal)
     return estrelasTxt((t.estrelas || 1) * (dA === 'A' ? 2 : 1), 10);
   }
+  const sobeAntes = (p) => (['AR', 'CO', 'CL', 'BO'].includes(p) ? 2 : 3);   // quantos subiam (e caíam) nas temporadas que começaram antes da 8.1.14
+  // (8.1.14, pedido do Herick) A TABELA COM O EFEITO DE CADA POSIÇÃO: a cor na frente de cada time (vaga continental, acesso, playoff, queda) e a legenda
+  //   com a regra de verdade do país (MUg.zonas). Na 2ª argentina, uma tabela por zona; onde a queda é pela média de 3 anos, a tabela das médias embaixo.
+  function htmlTabela27(TT, div, nosso, esc) {
+    const p = TT.pais || 'BR', cl = classificacao(TT, div), tot = ligaDe(TT, div).length, rod = cl.reduce((m, x) => Math.max(m, x.j), 0), cn = TT.copas.cn || TT.copas.cdb;
+    const Z = MUg.zonas(cl, { pais: p, div, ano: TT.ano, A: TT.times.A, copa: cn && cn.campeao, clg: TT.copas.cl && TT.copas.cl.campeao }), seta = { sobe: '<i class="tbSobe">▲</i>', cai: '<i class="tbCai">▼</i>' };
+    const linha = (x, i) => '<tr class="' + (x.k === nosso ? 'nos ' : '') + (Z[i] ? 'z_' + Z[i].z : '') + '"><td>' + x.ps + (Z[i] && seta[Z[i].z] ? seta[Z[i].z] : '') + '</td><td><img src="' + urlArte(x.k) + '" alt="">' + esc(TIME_DE[x.k].nome)
+      + ' <span class="tbEst">' + estrelasTxt(TIME_DE[x.k].estrelas || 1) + '</span></td><td><b>' + x.p + '</b></td><td>' + x.j + '</td><td>' + x.v + '</td><td>' + x.e + '</td><td>' + x.d + '</td><td>' + x.gp + '</td><td>' + x.gc + '</td><td>' + (x.gp - x.gc) + '</td></tr>';
+    const cab = '<tr><th>#</th><th>' + esc(T('Time')) + '</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th></tr>', tab = (L) => '<table class="crTab tbTab">' + cab + L.join('') + '</table>';
+    const notas = MUg.notas(p, div); let corpo = TT.zB && div === 'B' ? [0, 1].map((z) => '<h5 class="tbZona">' + esc(Tf('Zona {0}', 'AB'[z])) + '</h5>' + tab(cl.map((x, i) => (x.zn === z ? linha(x, i) : '')))).join('') : tab(cl.map(linha));
+    if (div === 'A' && MUg.REGRA(p).media) { const M = MUg.medias(p, TT.ano, cl), cai = new Set(cl.filter((x, i) => Z[i] && Z[i].z === 'cai').map((x) => x.k)); corpo += '<h5 class="tbZona">' + esc(T('Média de pontos (3 temporadas)')) + '</h5><table class="crTab tbTab"><tr><th>#</th><th>' + esc(T('Time')) + '</th><th>' + esc(T('Média')) + '</th><th>P</th><th>J</th></tr>' + M.map((x, i) => '<tr class="' + (x.k === nosso ? 'nos ' : '') + (cai.has(x.k) ? 'z_cai' : '') + '"><td>' + (i + 1) + '</td><td><img src="' + urlArte(x.k) + '" alt="">' + esc(TIME_DE[x.k].nome) + '</td><td><b>' + x.m.toFixed(2) + '</b></td><td>' + x.p + '</td><td>' + x.j + '</td></tr>').join('') + '</table>'; }
+    return '<p class="tbSub">' + esc(Tf('{0} de {1} rodadas', rod, tot)) + '</p><p class="tbLeg">' + MUg.legenda(Z).map(([z, t]) => '<span class="z_' + z + '"><i></i>' + esc(t) + '</span>').join('') + '</p>' + notas.map((n) => '<p class="tbSub">' + esc(n) + '</p>').join('') + corpo;
+  }
   function htmlTabela(TT, div, nosso, esc) {
     garantirLiga(TT);
+    if (TT.v27 && MUg) try { return htmlTabela27(TT, div, nosso, esc); } catch (e) { console.warn('[Brasileirão] tabela:', e); }   // (8.1.14)
     const cl = classificacao(TT, div), rod = TT.vagas.filter((v) => v.comp === 'liga' && v.feito).length;
-    const fora = !!(MUg && TT.pais && TT.pais !== 'BR'), nS = fora ? MUg.PAISES[TT.pais].sobe : 4, n = cl.length, cai = (i) => (fora && div === 'B' ? false : i >= n - nS);   // (8.0.29) fora: sobem e caem pela regra de lá (a 2ª de fora não cai)                       // (7.6.21) na B os 4 últimos caem para a Série C
+    const fora = !!(MUg && TT.pais && TT.pais !== 'BR'), nS = fora ? sobeAntes(TT.pais) : 4, n = cl.length, cai = (i) => (fora && div === 'B' ? false : i >= n - nS);   // (8.0.29) fora: sobem e caem pela regra de lá (a 2ª de fora não cai)                       // (7.6.21) na B os 4 últimos caem para a Série C
     const marca = (i) => (div === 'B' && i < nS ? '<i class="tbSobe">▲</i>' : cai(i) ? '<i class="tbCai">▼</i>' : '');
     return '<p class="tbSub">' + esc(fora ? Tf('{0} de {1} rodadas', rod, ligaDe(TT, div).length) : Tf('{0} de 38 rodadas', rod)) + ' · ' + esc(fora ? (div === 'B' ? Tf('Os {0} primeiros sobem para a {1}.', nS, MUg.nomeLiga(TT.pais, 'A')) : Tf('Os {0} últimos caem para a {1}.', nS, MUg.nomeLiga(TT.pais, 'B'))) : div === 'B' ? T('Os 4 primeiros sobem para o Brasileirão A e os 4 últimos caem para a Série C.') : T('Os 4 últimos caem para o Brasileirão B.')) + '</p>'
       + '<table class="crTab tbTab"><tr><th>#</th><th>' + esc(T('Time')) + '</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th></tr>'
@@ -2191,11 +2304,12 @@
   }
   function htmlCopas(TT, nosso, esc) {
     const t0 = TIME_DE[nosso] || {}, out = [];
-    for (const tipo of ['lib', 'sul', 'cha', 'eur', 'cdb', 'cn', 'est', 'reg']) {   // (8.0.29) as continentais e a copa nacional de fora
+    for (const tipo of ['acs', 'lib', 'sul', 'cha', 'eur', 'con', 'cdb', 'cn', 'cl', 'est', 'reg']) {   // (8.0.29) as continentais e a copa nacional de fora
       const C = TT.copas[tipo]; if (!C) continue;
       const nm = tipo === 'est' ? Tf('Copa Estadual ({0})', t0.uf) : tipo === 'reg' ? Tf('Copa Regional {0}', T(NOME_REG[t0.reg] || '')) : MUg ? MUg.nomeComp(TT, tipo) || T('Copa do Brasil') : T('Copa do Brasil');
-      const grupos = C.cont && MUg ? C.grupos.map((G, gi) => '<p><b>' + esc(Tf('Grupo {0}', 'ABCD'[gi])) + ':</b> ' + MUg.tabelaGrupo(C, gi).map((x, i) => '<span class="' + (x.k === nosso ? 'tbNos' : '') + '">' + (i + 1) + '. ' + esc(TIME_DE[x.k].sigla) + ' ' + x.p + '</span>').join(' · ') + '</p>').join('') : '';
-      const linhas = grupos + C.fases.map((F, fi) => C.cont && fi < 6 ? '' : '<p><b>' + esc(nomeFase(C, fi)) + ':</b> ' + F.map((g) => '<span class="' + (g.c === nosso || g.f === nosso ? 'tbNos' : '') + '">' + esc(TIME_DE[g.c].sigla + ' ' + (g.gc < 0 ? '–' : g.gc) + ' x ' + (g.gf < 0 ? '–' : g.gf) + ' ' + TIME_DE[g.f].sigla) + (g.pen ? ' (' + g.pen[0] + '-' + g.pen[1] + ')' : '') + '</span>').join(' · ') + '</p>').join('');
+      if (C.po && !C.J.length) continue;   // (8.1.14)
+      const grupos = C.cont && C.grupos && MUg ? C.grupos.map((G, gi) => '<p><b>' + esc(Tf('Grupo {0}', 'ABCDEFGH'[gi])) + ':</b> ' + MUg.tabelaGrupo(C, gi).map((x, i) => '<span class="' + (x.k === nosso ? 'tbNos' : '') + '">' + (i + 1) + '. ' + esc(TIME_DE[x.k].sigla) + ' ' + x.p + '</span>').join(' · ') + '</p>').join('') : '';
+      const linhas = grupos + C.fases.map((F, fi) => (C.cont && MUg && MUg.ehGrupoF(C, fi)) || !F.length ? '' : '<p><b>' + esc(nomeFase(C, fi, nosso)) + ':</b> ' + F.map((g) => '<span class="' + (g.c === nosso || g.f === nosso ? 'tbNos' : '') + '">' + esc(TIME_DE[g.c].sigla + ' ' + (g.gc < 0 ? '–' : g.gc) + ' x ' + (g.gf < 0 ? '–' : g.gf) + ' ' + TIME_DE[g.f].sigla) + (g.pen ? ' (' + g.pen[0] + '-' + g.pen[1] + ')' : '') + '</span>').join(' · ') + '</p>').join('');
       out.push('<div class="crCard"><h4>' + ICO.trofeu + ' ' + esc(nm) + (C.campeao ? ' · ' + esc(Tf('Campeão: {0}', TIME_DE[C.campeao].nome)) : '') + '</h4>' + linhas + '</div>');
     }
     return out.join('') || '<p>—</p>';
@@ -2213,10 +2327,11 @@
     const L = (P.temporadas || []).slice().reverse(); if (!L.length) return '';
     return '<div class="crCard"><h4>' + ICO.lista + ' ' + esc(T('Temporadas anteriores')) + '</h4>' + L.map((x) => '<p><b>' + esc(Tf('Temporada {0}', x.n)) + ':</b> ' + esc(x.pais && x.pais !== 'BR' && MUg ? Tf('{0}º na {1}', x.pos, MUg.nomeLiga(x.pais, x.div)) : Tf('{0}º no Brasileirão {1}', x.pos, x.div)) + ' · '
       + esc(Tf('Campeão da A: {0} · da B: {1}', TIME_DE[x.campA].sigla, TIME_DE[x.campB].sigla)) + ' · ' + esc(Tf('Subiram: {0} · Caíram: {1}', x.sobem.map((k) => TIME_DE[k].sigla).join(', '), x.caem.map((k) => TIME_DE[k].sigla).join(', ')))
-      + (x.caemC && x.caemC.length ? ' · ' + esc(Tf('Série C: {0}', x.caemC.map((k) => TIME_DE[k].sigla).join(', '))) : '') + '</p>').join('') + '</div>';
+      + (x.caemC && x.caemC.length ? ' · ' + esc(Tf(x.pais && x.pais !== 'BR' ? '3ª divisão: {0}' : 'Série C: {0}', x.caemC.map((k) => TIME_DE[k].sigla).join(', '))) : '') + '</p>').join('') + '</div>';
   }
   const CSS_TABELAS = `.tbTab td,.tbTab th{white-space:nowrap}.tbTab td img{width:16px;height:16px;image-rendering:pixelated;vertical-align:middle;margin-right:4px}
 .tbTab tr.sobe td:first-child{box-shadow:inset 3px 0 0 #3fbf5a}.tbTab tr.cai td:first-child{box-shadow:inset 3px 0 0 #d8443a}.tbSobe{color:#3fbf5a;font-style:normal;margin-left:2px}.tbCai{color:#d8443a;font-style:normal;margin-left:2px}
+.tbLeg{display:flex;flex-wrap:wrap;gap:3px 10px;margin:0 0 5px;font-size:10px}.tbLeg span{display:inline-flex;align-items:center;gap:4px}.tbLeg i{width:8px;height:8px;background:var(--z)}.tbZona{margin:8px 0 3px;font-size:11px}.z_c1{--z:#3f8fe8}.z_pre{--z:#8fd0f0}.z_c2{--z:#f08a2a}.z_c3{--z:#b070e0}.z_sobe{--z:#3fbf5a}.z_po{--z:#f2c230}.z_out{--z:#e8762a}.z_cai{--z:#d8443a}.tbTab tr[class*="z_"] td:first-child{box-shadow:inset 3px 0 0 var(--z)}
 .tbEst{color:#f2c230;font-size:9px;letter-spacing:0}.tbSub{margin:0 0 4px;font-size:10px;opacity:.8}.tbNos{color:#f2c230;font-weight:700}`;
 
   // ============================================================================================ POPULARIDADE (15 a 100, 5 faixas)
@@ -2239,6 +2354,9 @@
       ['fortalecer', 'vovo', 'maior'], ['esmeraldino', 'vilarubra', 'maior'], ['dragao', 'esmeraldino', 'classico'], ['dragao', 'vilarubra', 'classico'],
       ['carvoeiro', 'avante', 'maior'], ['verdaooeste', 'carvoeiro', 'classico'], ['verdaooeste', 'avante', 'classico'],
       ['dourado', 'dragao', 'regional'], ['regatas', 'rubronegro', 'regional'], ['leaoazul', 'fortalecer', 'regional']);
+    // (8.1.14) os clássicos de fora do Brasil, das duas divisões, e os dos clubes novos (as rivalidades de verdade de cada país)
+    for (const [t, s] of [['maior', 'merengue-blaugrana verdiblanco-nervion carbayon-astur piopio-tinerfe gunners-lilywhites reddevils-merseyreds toffees-merseyreds blackcats-magpies villans-smallheath baggies-wolfpack swans-taffbirds southsaints-pompey canaries-tractors blades-owls clarets-redrose irons-denlions biscione-diavolo signora-granata lupa-aquile grifone-marinai tricolore-canarini isar-ruhrgelb ruhrgelb-knappen geissbock-fohlen rothosen-weser rothosen-freibeuter eiserne-altedame leine-okerloewen derclub-kleeblatt capitale-vieuxport gones-verts dogues-sangetor grenats-chardon xeneize-bandaroja academia-rojo cuervo-globo canalla-leproso pincha-lobotripero taladro-granate tatengue-sabalero albiazul-pirata bohemio-funebrero ciruja-decano albosalta-cuervosalta calamar-matador milrayitas-gasolero tomba-lepra embajador-cardenal verdolaga-poderoso escarlata-azucarero albomacul-bulla caturro-ruletero papayero-bucanero celestepaz-atigrado refinero-florecido cerrorico-banense aviador-amanecer cobracoral-rubronegro papao-leaoazul'],
+      ['classico', 'merengue-colchonero leones-txuriurdin celeste-branquiazul murcielago-granota blaugrana-perico boquerones-nazari leonebro-oscense reddevils-citizens eagles-seagulls kingsroad-cottagers hoops-cottagers baggies-smallheath baggies-villans sherwood-rams sherwood-foxes reddevils-peacocks gunners-kingsroad signora-biscione vesuvio-lupa patavini-lanieri mastini-lanieri patavini-laguna felsina-canarini crociati-tricolore lupirpini-stregoni werkself-geissbock flingern-geissbock adlermain-karneval lilien-adlermain wildpark-brustring almwald-adlerland castroper-knappen lausitz-sachsen merlus-breton breton-canaris armor-finistere aiglons-rocher alsacien-grenats capitale-lumiere lumiere-etoilerouge cielmarine-vikings gloria-academiacba blanquinegro-lepra cuyabro-matecana blancoblanco-matecana leopardo-motilon albomacul-cruzado bulla-cruzado campanil-lila italico-hispano cobracoral-timbu dogao-tubarao']]) for (const p of s.split(' ')) L.push(p.split('-').concat(t));
     for (const x of L) if ((x[0] === 'urubu' && (x[1] === 'colina' || x[1] === 'laranjeiras')) || (x[0] === 'periquito' && x[1] === 'timao')) x[2] = 'maior';
     return L;
   })();
@@ -2597,14 +2715,15 @@
     }
 
     // ================================================================ A CARREIRA: o calendário, a confiança, os hábitos
-    const temp = () => pro().temporada || null;
+    const temp = () => { const P = pro(); geradosDoSave(P); return P.temporada || null; };   // (8.1.14) geradosDoSave: olha cada save uma vez só
     const clube = () => TIME_DE[pro().clube];
     const contratado = () => pro().etapa === 'contratado' && !!temp();
     const nomeT = (k) => (TIME_DE[k] ? TIME_DE[k].nome : k);
     function nomeComp(T0, v) {
-      if (v.comp === 'liga' && MUg && T0.pais && T0.pais !== 'BR') return Tf('{0} · Rodada {1} de {2}', MUg.nomeLiga(T0.pais, garantirLiga(T0).divNosso), v.r + 1, ligaDe(T0, T0.divNosso).length);   // (8.0.29) a liga de fora
+      if (v.comp === 'liga' && MUg && T0.pais && T0.pais !== 'BR') return Tf('{0} · Rodada {1} de {2}', MUg.nomeLiga(T0.pais, garantirLiga(T0).divNosso), rodDe(T0, T0.divNosso, v.r) + 1, ligaDe(T0, T0.divNosso).length);   // (8.0.29) a liga de fora
       if (v.comp === 'liga') return garantirLiga(T0).divNosso === 'A' ? Tf('Brasileirão A · Rodada {0} de 38', v.r + 1) : Tf('Brasileirão B · Rodada {0} de 38', v.r + 1);
-      const C = T0.copas[v.comp], fase = nomeFase(C, v.fase);
+      const C = T0.copas[v.comp], fase = nomeFase(C, v.fase, T0.nosso);
+      if (C && C.po) return fase;   // (8.1.14) os playoffs: o nome do confronto já diz tudo
       return nomeCopa(v.comp) + ' · ' + fase;
     }
     const nomeCopa = (comp) => (comp === 'est' ? Tf('Copa Estadual ({0})', clube().uf) : comp === 'reg' ? Tf('Copa Regional {0}', T(NOME_REG[clube().reg])) : MUg ? MUg.nomeComp(temp(), comp) || T('Copa do Brasil') : T('Copa do Brasil'));   // (8.0.29) a copa nacional de fora e as continentais
@@ -2742,7 +2861,7 @@
         garantirLiga(T0);
         for (const div of DIVS) {                                       // (7.3.0) a mesma rodada nas duas divisões
           const K = T0.times[div], E = estDe(T0, div);
-          for (const g of ligaDe(T0, div)[v.r]) {
+          for (const g of jogosDaRod(T0, div, v.r)) {
             if (g[2] >= 0) continue;
             const kc = K[g[0]], kf = K[g[1]], eNosso = kc === nosso || kf === nosso;
             if (eNosso && R) { g[2] = R.gc; g[3] = R.gf; }
@@ -2754,8 +2873,10 @@
         const Cc = T0.copas[v.comp], pend = ((Cc.fases || [])[v.fase] || []).filter((g) => g.gc < 0);   // (8.0.48) os jogos que fecham agora: entram na estatística da copa
         const camp = MUg.fecharCont(T0, v, nosso, R, sem); if (camp) M.filaMsg.push(['copa', { comp: v.comp, campeao: camp }]);
         for (const g of pend) if (g.gc >= 0) marcarCopa(Cc, g, nosso, R);
+      } else if (v.comp === 'acs') {                                     // (8.1.14) os playoffs do fim da temporada
+        if (MUg) try { const Ca = MUg.abrirAcesso(T0), pend = (Ca.fases[v.fase] || []).filter((g) => g.gc < 0); MUg.fecharAcesso(Ca, v.fase, nosso, R, sem); for (const g of pend) if (g.gc >= 0) marcarCopa(Ca, g, nosso, R); } catch (e) { console.warn('[Brasileirão] playoffs:', e); }
       } else {
-        const C = T0.copas[v.comp], F = C.fases[v.fase];
+        const C = T0.copas[v.comp], F = C && C.fases[v.fase];
         if (F) for (const g of F) {
           if (g.gc >= 0) continue;
           const eNosso = g.c === nosso || g.f === nosso;
@@ -2763,10 +2884,11 @@
           else { const p = simularPlacar(g.c, g.f, g.c === nosso ? sem : 1, g.f === nosso ? sem : 1); g.gc = p[0]; g.gf = p[1]; if (g.gc === g.gf) g.pen = penaltis(g.c, g.f); }
           marcarCopa(C, g, nosso, R);                                     // (8.0.48) os artilheiros, os garçons e as notas de cada copa (menu do clube)
         }
-        proximaFase(C);
-        if (C.campeao) M.filaMsg.push(['copa', { comp: v.comp, campeao: C.campeao }]);
+        if (F) proximaFase(C);
+        if (C && C.campeao) M.filaMsg.push(['copa', { comp: v.comp, campeao: C.campeao }]);
       }
       v.feito = true; T0.fechadas = Math.max(T0.fechadas, i + 1);
+      if (v.comp === 'liga' && T0.v27 && MUg && MUg.ligaAcabou(T0)) try { avisarPlayoffs(T0, MUg.abrirAcesso(T0)); } catch (e) { console.warn('[Brasileirão] playoffs:', e); }   // (8.1.14) a última rodada fechou: os confrontos de acesso e de queda
       if (jn && !R) {
         const ci = jn.liga ? T0.times[jn.div].indexOf(nosso) : -1;
         const g = jn.g, nos = jn.liga ? (g[0] === ci ? g[2] : g[3]) : (g.c === nosso ? g.gc : g.gf), eles = jn.liga ? (g[0] === ci ? g[3] : g[2]) : (g.c === nosso ? g.gf : g.gc);
@@ -2784,6 +2906,30 @@
       }
       if (T0.fechadas >= T0.vagas.length && P.etapa === 'contratado') { P.etapa = 'fimTemporada'; M.filaMsg.push(['fim', null]); }
     }
+    // (8.1.14) o clube avisa quando a liga acaba e ainda falta um playoff (de acesso ou para não cair)
+    function avisarPlayoffs(T0, O) {
+      if (!O || O.avisou) return; O.avisou = 1; const j = O.J.find((x) => [x.a, x.b].includes(T0.nosso)); if (!j) return;
+      M.filaMsg.push(['playoff', { ef: j.ef === 'cai' || j.ef === 'bc' || (j.ef === 'ab' && T0.divNosso === 'A') ? 'fica' : 'sobe', adv: j.a === T0.nosso ? j.b : j.a, zona: j.n === 'fz' }]);
+    }
+    // (8.1.14) a mensagem do fim da temporada, com o que aconteceu de verdade (acesso direto ou no playoff, a vaga continental, a queda)
+    function txtFim27(T0, D) {
+      const p = T0.pais || 'BR', div = T0.divNosso, nosso = T0.nosso, cl = classificacao(T0, div), x = cl.find((y) => y.k === nosso), pos = x.ps, L = MUg.nomeLiga(p, div), LA = MUg.nomeLiga(p, 'A'), LB1 = MUg.nomeLiga(p, 'B');
+      if (campeaoDiv(T0, div) === nosso) return div === 'A' ? Tf('CAMPEÕES DA {0}! O título é nosso!', L.toUpperCase()) : Tf('CAMPEÕES DA {0}! E com o acesso para a {1}!', L.toUpperCase(), LA);
+      if (D.caem.includes(nosso)) return Tf('Terminamos a {0} em {1}º lugar e fomos rebaixados. Ano que vem é a {2}.', L, pos, LB1);
+      if (D.caemC.includes(nosso)) return p === 'BR' ? Tf('Terminamos o Brasileirão B em {0}º lugar e caímos para a Série C.', pos) : Tf('Terminamos a {0} em {1}º lugar e caímos para a terceira divisão.', L, pos);
+      if (D.sobem.includes(nosso)) return MUg.abrirAcesso(T0).direto.includes(nosso) ? Tf('ACESSO! Terminamos a {0} em {1}º lugar e subimos para a {2}!', L, pos, LA) : Tf('ACESSO NO PLAYOFF! Subimos para a {0}!', LA);
+      if (div === 'A') { const cn = T0.copas.cn || T0.copas.cdb, i = cl.indexOf(x), z = MUg.zonas(cl, { pais: p, div, ano: T0.ano, copa: cn && cn.campeao, clg: T0.copas.cl && T0.copas.cl.campeao })[i]; if (z && /^(c\d|pre)$/.test(z.z)) return Tf('Fim da {0}: terminamos em {1}º lugar. Vaga garantida: {2}!', L, pos, T(z.t)); }
+      return Tf('Fim da {0}: terminamos em {1}º lugar.', L, pos);
+    }
+    // o que dizer depois de um jogo de playoff ou de continental (a ida, a volta e a decisão)
+    function txtMataMata(T0, v, nosso) {
+      const C = T0.copas[v.comp], F = C && C.fases[v.fase], g = F && F.find((x) => x.c === nosso || x.f === nosso); if (!g || !MUg) return null;
+      if (C.po) { const j = MUg.jogoAcesso(C, g); if (g.t === 1) return T('Foi só a ida. A volta decide.'); const passou = C.v[g.j] === nosso;
+        if (j.ef === 'sobe' || (j.ef === 'ab' && nosso === j.kb)) return passou ? T('ACESSO! Estamos na primeira divisão!') : g.j === 'g' ? T('Não deu na final. Ainda temos o outro playoff.') : T('O acesso ficou para o ano que vem.');
+        if (j.ef) return passou ? (j.ef === 'ab' ? T('Seguimos na primeira divisão!') : T('Nos salvamos da queda!')) : T('Fomos rebaixados.'); return passou ? T('Classificados para a próxima fase!') : T('O acesso ficou para o ano que vem.'); }
+      if (C.cont) { if (MUg.ehIdaF(C, v.fase)) return T('Foi só a ida. A volta decide.'); if (C.perdPre && C.perdPre.includes(nosso)) { const b = ['sul', 'eur'].find((c) => T0.copas[c]); if (b && MUg.codF(C, v.fase) === 'p2') return Tf('Fora na fase prévia: vamos jogar a {0}.', MUg.nomeComp(T0, b)); } if (MUg.ehGrupoF(C, v.fase) && MUg.ehGrupoF(C, v.fase + 1)) { const gi = C.grupos.findIndex((G) => G.includes(nosso)), L = MUg.tabelaGrupo(C, gi), i = L.findIndex((x) => x.k === nosso); return Tf('{0}º no grupo, com {1} pontos.', i + 1, L[i].p); } }
+      return null;
+    }
     // ---- as mensagens no celular (uma de cada vez, com o jogador livre)
     async function tickMensagens(dt) {
       const s = S(); if (!M.filaMsg.length || s.modo !== 'livre' || M.lendo || M.cena) return;
@@ -2799,19 +2945,23 @@
         else if (tipo === 'copa') await api.mensagemCelular(clube().nome, x.campeao === pro().clube ? Tf('SOMOS CAMPEÕES DA {0}!', (x.comp === 'est' ? T('Copa Estadual') : x.comp === 'reg' ? T('Copa Regional') : MUg ? MUg.nomeComp(temp(), x.comp) : T('Copa do Brasil')).toUpperCase()) : Tf('O campeão da {0} foi o {1}.', x.comp === 'est' ? T('Copa Estadual') : x.comp === 'reg' ? T('Copa Regional') : MUg ? MUg.nomeComp(temp(), x.comp) : T('Copa do Brasil'), nomeT(x.campeao)), '');
         else if (tipo === 'fim') {
           const T0 = garantirLiga(temp()), div = T0.divNosso, cl = classificacao(T0, div), pos = cl.findIndex((y) => y.k === T0.nosso) + 1;
-          const foraF = !!(MUg && T0.pais && T0.pais !== 'BR'), nS = foraF ? MUg.PAISES[T0.pais].sobe : 4, LA = foraF ? MUg.nomeLiga(T0.pais, 'A') : '', LB = foraF ? MUg.nomeLiga(T0.pais, 'B') : '';   // (8.0.29) a liga de fora
+          const D27 = T0.v27 && MUg ? MUg.decidir(T0) : null;
+          if (D27) { const x27 = txtFim27(T0, D27); await api.mensagemCelular(clube().nome, x27, D27.caemC.includes(T0.nosso) ? T('Depois da festa de premiação o clube vai falar com você sobre o seu contrato.') : T('Depois da festa de premiação começa a próxima temporada. Descansa, que você merece!')); M.lendo = false; M.tMsg = 2.5; gravar(); return; }   // (8.1.14)
+          const foraF = !!(MUg && T0.pais && T0.pais !== 'BR'), nS = foraF ? sobeAntes(T0.pais) : 4, LA = foraF ? MUg.nomeLiga(T0.pais, 'A') : '', LB = foraF ? MUg.nomeLiga(T0.pais, 'B') : '';   // (8.0.29) a liga de fora
           const txt = foraF ? (div === 'A' ? (pos === 1 ? Tf('CAMPEÕES DA {0}! O título é nosso!', LA.toUpperCase()) : pos > cl.length - nS ? Tf('Terminamos a {0} em {1}º lugar e fomos rebaixados. Ano que vem é a {2}.', LA, pos, LB) : Tf('Fim da {0}: terminamos em {1}º lugar.', LA, pos))
             : (pos === 1 ? Tf('CAMPEÕES DA {0}! E com o acesso para a {1}!', LB.toUpperCase(), LA) : pos <= nS ? Tf('ACESSO! Terminamos a {0} em {1}º lugar e subimos para a {2}!', LB, pos, LA) : Tf('Fim da {0}: terminamos em {1}º lugar.', LB, pos))) : div === 'A' ? (pos === 1 ? T('CAMPEÕES DO BRASILEIRÃO A! O título mais importante do país é nosso!') : pos >= 17 ? Tf('Terminamos o Brasileirão A em {0}º lugar e fomos rebaixados. Ano que vem é Brasileirão B.', pos) : Tf('Fim do Brasileirão A: terminamos em {0}º lugar.', pos))
             : (pos === 1 ? T('CAMPEÕES DO BRASILEIRÃO B! E com o acesso para o Brasileirão A!') : pos <= 4 ? Tf('ACESSO! Terminamos o Brasileirão B em {0}º lugar e subimos para o Brasileirão A!', pos)
               : pos > cl.length - 4 ? Tf('Terminamos o Brasileirão B em {0}º lugar e caímos para a Série C.', pos) : Tf('Fim do Brasileirão B: terminamos em {0}º lugar.', pos));
           await api.mensagemCelular(clube().nome, txt, !foraF && div === 'B' && pos > cl.length - 4 ? T('Depois da festa de premiação o clube vai falar com você sobre o seu contrato.') : T('Depois da festa de premiação começa a próxima temporada. Descansa, que você merece!'));
+        } else if (tipo === 'playoff') {                                     // (8.1.14)
+          await api.mensagemCelular(clube().nome, x.ef === 'fica' ? T('A liga acabou e ainda falta um passo: temos um playoff para não cair.') : x.zona ? T('Ganhamos a nossa zona! Agora é a final: quem vencer sobe para a primeira divisão.') : T('A liga acabou, mas a temporada não: estamos nos playoffs de acesso!'), TIME_DE[x.adv] ? Tf('O adversário é o {0}. Veja a data na agenda do clube.', nomeT(x.adv)) : T('O adversário sai do outro confronto. Fique de olho na agenda do clube.'));
         } else if (tipo === 'nivel') {                                       // (8.0.0)
           await api.mensagemCelular(clube() ? clube().nome : T('Técnico'), T('Liga nova, nível mais alto: aqui todo mundo é bom. As suas habilidades foram reequilibradas para o nível 5.'), T('Treine para subir de novo. O que você já aprendeu volta mais rápido.'));
         } else if (tipo === 'nova') {
           const nomes = (l) => l.map((k) => TIME_DE[k].sigla).join(', '), Tn = temp();
           if (MUg && Tn && Tn.pais && Tn.pais !== 'BR') {                   // (8.0.29) a temporada nova de fora
             const LA = MUg.nomeLiga(Tn.pais, 'A'), LB = MUg.nomeLiga(Tn.pais, 'B'), L = x.div === 'A' ? LA : LB;
-            await api.mensagemCelular(clube().nome, Tf('Temporada {0} começando! Subiram para a {1}: {2}. Caíram para a {3}: {4}.', x.n, LA, nomes(x.sobem), LB, nomes(x.caem)),
+            await api.mensagemCelular(clube().nome, Tf('Temporada {0} começando! Subiram para a {1}: {2}. Caíram para a {3}: {4}.', x.n, LA, nomes(x.sobem), LB, nomes(x.caem)) + (x.caemC && x.caemC.length ? ' ' + Tf('Caíram para a 3ª divisão: {0}. Subiram de lá: {1}.', nomes(x.caemC), nomes(x.voltamC || [])) : ''),
               x.novoClube ? Tf('Clube novo, vida nova na {0}. Bora!', L) : x.subimos ? Tf('Subimos para a {0}! O seu contrato subiu para {1} fakes por jogo.', LA, x.base) : x.caimos ? Tf('Caímos para a {0}. Vamos voltar mais fortes!', LB) : Tf('Mais um ano na {0}. Bora!', L));
           } else await api.mensagemCelular(clube().nome, Tf('Temporada {0} começando! Subiram para o Brasileirão A: {1}. Caíram para o Brasileirão B: {2}.', x.n, nomes(x.sobem), nomes(x.caem))
               + (x.caemC && x.caemC.length ? ' ' + Tf('Caíram para a Série C: {0}. Voltaram da Série C: {1}.', nomes(x.caemC), nomes(x.voltamC || [])) : ''),
@@ -3068,30 +3218,45 @@
     }
     // (8.0.29) a continental no mata-mata: a ida e a volta (agregado, os pênaltis no motor quando empata); o placar da ida para o jogo de volta [nós, eles]
     function idaDoNosso(T0, v, nosso) {
-      if (v.fase !== 7 && v.fase !== 9) return null;
+      const C0 = T0.copas[v.comp]; if (!C0 || !MUg) return null;
+      if (C0.po) { const g = (C0.fases[v.fase] || []).find((x) => x.c === nosso || x.f === nosso); if (!g || g.t !== 2) return null; const a = C0.fases[v.fase - 1][g.ida]; return a && a.gc >= 0 ? (a.c === nosso ? [a.gc, a.gf] : [a.gf, a.gc]) : null; }   // (8.1.14) os playoffs
+      if (!C0.cont || !MUg.ehVoltaF(C0, v.fase)) return null;
       const C = T0.copas[v.comp], g2 = C && (C.fases[v.fase] || []).find((g) => g.c === nosso || g.f === nosso), g1 = g2 && (C.fases[v.fase - 1] || [])[g2.ida];
       return g1 && g1.gc >= 0 ? (g1.c === nosso ? [g1.gc, g1.gf] : [g1.gf, g1.gc]) : null;
     }
+    // (8.1.14) este jogo é uma final? (nos playoffs: o jogo que decide a vaga na final, a volta ou o jogo único)
+    function ehFinalDe(C, v, g) { if (!C) return false; if (C.po) { const j = MUg && g && MUg.jogoAcesso(C, g); return !!(j && (j.n === 'f' || j.n === 'fz') && g.t !== 1); } return v.fase === nFases(C) - 1; }
+    // este jogo, com este placar, precisa de pênaltis? (copa: empate; continental: a final ou o agregado empatado na volta; playoffs: o mesmo, menos onde o empate já classifica o melhor colocado)
+    function pedePenaltis(T0, v, nosso, nos, eles) {
+      if (v.comp === 'liga') return false; const C = T0.copas && T0.copas[v.comp], ida = C && (C.cont || C.po) ? idaDoNosso(T0, v, nosso) : null;
+      if (C && C.po) { const g = (C.fases[v.fase] || []).find((x) => x.c === nosso || x.f === nosso), j = g && MUg.jogoAcesso(C, g); if (!g || g.t === 1 || (j && j.vant)) return false; return ida ? ida[0] + nos === ida[1] + eles : nos === eles; }
+      if (C && C.cont) return MUg && MUg.ehFinalF(C, v.fase) ? nos === eles : ida ? ida[0] + nos === ida[1] + eles : false;
+      return nos === eles;
+    }
+    // o estádio neutro das finais (nunca o de um dos dois)
+    const NEUTROS = { eu: ['bowl', 'castellana', 'olas', 'arenaIsar', 'scala', 'masts'], sa: ['anel', 'pista', 'concha', 'cordillera', 'caribe'], EN: ['bowl'], AR: ['kempes', 'pista'] };
+    function estadioNeutro(p, a, b, sem) { const E = window.EstadiosA; if (!E) return ''; const meus = [E.modeloDoClube(a), E.modeloDoClube(b)], L = (NEUTROS[p] || NEUTROS[MUg ? MUg.confDe(p) : 'sa']).filter((m) => E.modelos().includes(m) && !meus.includes(m)); return L.length ? L[(sem | 0) % L.length] : 'bowl'; }
     function cfgJogo(v, jn, o) {
       const P = pro(), nosso = P.clube, adv = jn.c === nosso ? jn.f : jn.c, casa = jn.c === nosso;
       const eu = { nome: nomeJ(), posicao: posJ(), numero: numJ(), aparencia: api.aparenciaNaPartida(), confianca: P.conf == null ? CONF0 : P.conf, capitao: !!P.capitao, lugar: P.lugar || null };   // (8.1.4) lugar: a vaga dele na formação (posicaoTime.js)   // (8.0.17) a confiança decide quantas vezes o time te atende; o capitão usa a braçadeira e mexe na tática
       { const d0 = dados(), Pt = d0.metro && d0.metro.patro; if (Pt && Pt.id && (d0.dia | 0) <= (Pt.ate | 0)) eu.patro = Pt.id; }   // (8.0.8) o patrocinador da cidade grande vai no peito da camisa
       const tA = timeMotor(TIME_DE[nosso], { voce: posJ() }), tB = timeMotor(TIME_DE[adv]);
-      const mand = casa ? nosso : adv, T0 = garantirLiga(temp()), contJ = !!(T0.copas[v.comp] && T0.copas[v.comp].cont), estadioA = divDe(T0, mand) === 'A' || (contJ && !divDe(T0, mand)) || (typeof Edicoes !== 'undefined' && !!Edicoes.estadio(mand));   // (8.1.9) o estádio escolhido no Editar vale em qualquer divisão
+      const mand = casa ? nosso : adv, T0 = garantirLiga(temp()), Cj = T0.copas[v.comp] || null, contJ = !!(Cj && Cj.cont), poJ = !!(Cj && Cj.po), casaB = !!(window.EstadiosA && window.EstadiosA.temCasa && window.EstadiosA.temCasa(mand)), estadioA = divDe(T0, mand) === 'A' || casaB || (contJ && !divDe(T0, mand)) || (typeof Edicoes !== 'undefined' && !!Edicoes.estadio(mand));   // (8.1.9) o estádio escolhido no Editar vale em qualquer divisão
         // (8.0.29) o adversário da continental joga no estádio grande dele   // (7.3.0) mandante do Brasileirão A: o estádio grande
       if (!estadioA) (casa ? tA : tB).torcidaB = popularidade.ocupacao(mand);
-      else (casa ? tA : tB).torcidaA = 0.86;                               // (7.6.20) a lotação só muda com a popularidade na Série B
+      else (casa ? tA : tB).torcidaA = divDe(T0, mand) === 'A' || contJ || poJ ? 0.86 : clampN(popularidade.ocupacao(mand), 0.2, 0.86);   // (8.1.14) na 2ª divisão o estádio do clube também enche conforme a popularidade
+      void 0;                               // (7.6.20) a lotação só muda com a popularidade na Série B
       tA.popularidade = popularidade.valor(nosso) / 100; tB.popularidade = popularidade.valor(adv) / 100;
       const h = v.h, horario = h < 15.5 ? 'dia' : h < 18.4 ? 'tarde' : 'noite';
       const copa = v.comp !== 'liga';
       // (7.4.0) jogo GRANDE (a final de uma copa ou a última rodada da liga): a cena do estádio por fora com os fogos antes de começar,
       //   fogos nos gols do mandante e na festa do título. A final da Copa do Brasil é no campo neutro: a Arena da Floresta.
-      const final = copa && v.fase === nFases(temp().copas[v.comp]) - 1, grande = final || (!copa && v.r >= T0.vagas.filter((x) => x.comp === 'liga').length - 1);   // (8.0.29) a última rodada em qualquer liga (29, 30, 34 ou 38 rodadas)
-      const neutro = final && v.comp === 'cdb' && window.EstadiosA && window.EstadiosA.modelos().includes('floresta');
-      const campoA = () => Object.assign({}, CAMPOS.serieA, { modelo: neutro ? 'floresta' : window.EstadiosA ? window.EstadiosA.modeloDoClube(mand) : '' });   // os estádios do estadiosA.js
+      const final = copa && ehFinalDe(Cj, v, jn.g), grande = final || (!copa && v.r >= T0.vagas.filter((x) => x.comp === 'liga').length - 1);   // (8.0.29) a última rodada em qualquer liga (29, 30, 34 ou 38 rodadas)
+      const neutroBR = final && v.comp === 'cdb' && window.EstadiosA && window.EstadiosA.modelos().includes('floresta'), neutroF = !neutroBR && window.EstadiosA && ((final && contJ) || (poJ && jn.g.final)) ? estadioNeutro(T0.pais || 'BR', nosso, adv, (T0.ano | 0) + (T0.n | 0)) : '', neutro = neutroBR || !!neutroF;   // (8.1.14) as finais continentais e a dos playoffs de jogo único: campo neutro
+      const campoA = () => Object.assign({}, CAMPOS.serieA, { modelo: neutroF || (neutroBR ? 'floresta' : window.EstadiosA ? window.EstadiosA.modeloDoClube(mand) : '') });   // os estádios do estadiosA.js
       const temA = typeof CAMPOS !== 'undefined' && CAMPOS.serieA;
       return { eventosRaros: { final, rival: !!classicoEntre(nosso, adv) }, campo: (estadioA || neutro) ? (temA ? campoA() : 'oficial') : 'serieB', fogos: grande && !!temA && (estadioA || neutro), times: [tA, tB], mandante: casa ? 0 : 1,
-        competicao: { tipo: copa ? 'copa' : 'liga', nome: copa ? nomeComp(temp(), v).split(' · ')[0] : MUg && T0.pais && T0.pais !== 'BR' ? MUg.nomeLiga(T0.pais, T0.divNosso) : T(T0.divNosso === 'A' ? 'Brasileirão A' : 'Brasileirão B'), rodada: copa ? 0 : v.r + 1, fase: copa ? nomeFase(temp().copas[v.comp], v.fase) : '', mataMata: copa && !(contJ && v.fase < 6), jogo: contJ && v.fase >= 6 && v.fase < 10 ? (v.fase % 2 === 0 ? 'ida' : 'volta') : 'unico', placarIda: contJ ? idaDoNosso(T0, v, nosso) : null },
+        competicao: { tipo: copa ? 'copa' : 'liga', nome: copa ? nomeComp(temp(), v).split(' · ')[0] : MUg && T0.pais && T0.pais !== 'BR' ? MUg.nomeLiga(T0.pais, T0.divNosso) : T(T0.divNosso === 'A' ? 'Brasileirão A' : 'Brasileirão B'), rodada: copa ? 0 : rodDe(T0, T0.divNosso, v.r) + 1, fase: copa ? nomeFase(temp().copas[v.comp], v.fase, nosso) : '', mataMata: copa && !(contJ && MUg && MUg.ehGrupoF(Cj, v.fase)), jogo: contJ && MUg ? (MUg.ehIdaF(Cj, v.fase) ? 'ida' : MUg.ehVoltaF(Cj, v.fase) ? 'volta' : 'unico') : poJ && jn.g.t ? (jn.g.t === 1 ? 'ida' : 'volta') : 'unico', placarIda: contJ || poJ ? idaDoNosso(T0, v, nosso) : null, vantagem: poJ && MUg.jogoAcesso(Cj, jn.g).vant && jn.g.t !== 1 ? (jn.c === nosso ? 0 : 1) : null },
         dificuldade: difPorEstrelas(T0, nosso, adv), difEstrelas: true, clima: climaDoJogo(mand, v.dia), gramado: 'baixo', horario, duracao: o.duracao, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };   // (8.0.32) a dificuldade pelas estrelas dos dois
     }
     // ---- A FESTA: o título no gramado (copas e Brasileirão B) e a noite dos prêmios do Brasileirão B
@@ -3149,7 +3314,7 @@
       try {
         await api.preto(true, 700);
         api.sairParaPartida();
-        if (classificacao(T0, div)[0].k === T0.nosso && !P.comemorou) {
+        if (campeaoDiv(T0, div) === T0.nosso && !P.comemorou) {
           P.comemorou = true;
           const v = T0.vagas.filter((x) => x.comp === 'liga').pop(), jn = v && jogoNosso(T0, v);
           M.jogoFesta = jn ? { v, jn: { c: jn.c, f: jn.f } } : null; if (jn) await festaTitulo(div === 'A' ? 'seriea' : 'serieb', cfgJogo(v, jn, {}));
@@ -3164,7 +3329,7 @@
         }
         try {                                                              // (7.6.20) a coletiva do fim da temporada (título, acesso, rebaixamento, os números)
           api.voltarDaPartida();
-          const campeao = classificacao(T0, div)[0].k === T0.nosso;
+          const campeao = campeaoDiv(T0, div) === T0.nosso;
           await coletivaImprensa({ titulos: campeao ? [MUg && temp() && temp().pais && temp().pais !== 'BR' ? MUg.nomeLiga(temp().pais, div) : div === 'A' ? T('Série A') : T('Série B')] : [] });   // (8.0.29) a liga de fora pelo nome
         } catch (e) { console.warn('[Brasileirão B] coletiva:', e); }
       } catch (e) { console.error('[Brasileirão B] fim da temporada:', e); }
@@ -3227,11 +3392,11 @@
       try {
         const velho = TIME_DE[X.k] || clube();
         if (!X.avisou) {
-          await api.mensagemCelular(velho.nome, T('Caímos para a Série C. O clube não tem como manter o elenco, e o seu contrato foi cancelado.'), T('Obrigado por tudo. Outros clubes já estão ligando: as propostas chegaram.'));
+          await api.mensagemCelular(velho.nome, T(velho.pais && velho.pais !== 'BR' ? 'Caímos para a terceira divisão. O clube não tem como manter o elenco, e o seu contrato foi cancelado.' : 'Caímos para a Série C. O clube não tem como manter o elenco, e o seu contrato foi cancelado.'), T('Obrigado por tudo. Outros clubes já estão ligando: as propostas chegaram.'));
           X.avisou = true; gravar();
         }
         if (!X.ofertas) { X.ofertas = gerarPropostasRebaixado(); gravar(); }
-        const J = { tipo: 'rebaixado', res: { ofertas: X.ofertas, vence: true, emp: X.ofertas.some((o) => o.emp) ? X.ofertas.find((o) => o.emp).emp : 0 } };
+        const J = { tipo: 'rebaixado', k: X.k, res: { ofertas: X.ofertas, vence: true, emp: X.ofertas.some((o) => o.emp) ? X.ofertas.find((o) => o.emp).emp : 0 } };
         const i = await comTrava(() => telaPropostas(J));
         if (i < 0 || !X.ofertas[i]) return;                               // (não tem "ficar": a tela só fecha escolhendo)
         const o = X.ofertas[i]; aceitarProposta(o, 'fim'); if (P.apresentar) P.apresentar.motivo = 'rebaixado';
@@ -3298,11 +3463,11 @@
     const imp = () => { const P = pro(); return (P.imp = P.imp || { vistos: [], polemica: null, n: 0, log: [], aposta: null }); };
     const EFEITO_ESTILO = { humilde: ['humilde', 3, 1], tranquilo: ['tranquilo', 3, 1], problematico: ['tranquilo', -4, -2], bocal: ['tranquilo', -8, -4] };
     function infoVaga(T0, v, jn) {
-      const C = v.comp !== 'liga' ? T0.copas[v.comp] : null, final = !!(C && v.fase === nFases(C) - 1);
+      const C = v.comp !== 'liga' ? T0.copas[v.comp] : null, final = !!(C && ehFinalDe(C, v, jn.g));
       const div = garantirLiga(T0).divNosso, cl = classificacao(T0, div), idx = cl.findIndex((x) => x.k === T0.nosso), n = cl.length, eu = cl[idx] || { p: 0, j: 0 };
-      const ult = v.comp === 'liga' && v.r === 37;
+      const nR = ligaDe(T0, div).length, rN = v.comp === 'liga' ? rodDe(T0, div, v.r) : 0, ult = v.comp === 'liga' && rN === nR - 1;   // (8.1.14) a última rodada em qualquer liga
       const adv = jn.c === T0.nosso ? jn.f : jn.c, ia = cl.findIndex((x) => x.k === adv);
-      const briga = v.comp === 'liga' && v.r >= 28 && idx >= 0 && ia >= 0 && ((div === 'B' && idx < 6 && ia < 6) || (idx >= n - 6 && ia >= n - 6));   // (7.6.21) e a briga contra a queda
+      const briga = v.comp === 'liga' && rN >= nR - 10 && idx >= 0 && ia >= 0 && ((div === 'B' && idx < 6 && ia < 6) || (idx >= n - 6 && ia >= n - 6));   // (7.6.21) e a briga contra a queda
       return { C, final, decisao: !final && (!!C || ult || briga), ult, div, pos: idx + 1, n, eu, cl, adv };
     }
     // (7.6.21) a viagem: jogo fora, num estado diferente (o aeroporto da capital de lá); o painel de chegadas com o voo do clube
@@ -3684,9 +3849,9 @@
       let copaGanha = null;
       if (r) {                                                           // título decidido neste jogo: a festa no gramado antes da tela do pós-jogo
         const T1 = temp(), C = v.comp !== 'liga' ? T1.copas[v.comp] : null; M.jogoFesta = { v, jn: { c: jn.c, f: jn.f } };   // (8.1.4) o que a festa guardada precisa para rodar depois
-        if (C && C.campeao === nosso && v.fase === nFases(C) - 1) { await festaTitulo(v.comp === 'est' ? 'estadual' : v.comp === 'reg' || v.comp === 'cn' ? 'regional' : v.comp === 'cdb' ? 'cdb' : 'seriea', cfgJogo(v, jn, {}));   // (8.1.4) as continentais entravam com a taça da Copa Regional: agora é a taça grande
+        if (C && C.campeao === nosso && v.fase === nFases(C) - 1) { await festaTitulo(v.comp === 'est' ? 'estadual' : v.comp === 'reg' || v.comp === 'cn' || v.comp === 'cl' ? 'regional' : v.comp === 'cdb' ? 'cdb' : 'seriea', cfgJogo(v, jn, {}));   // (8.1.4) as continentais entravam com a taça da Copa Regional: agora é a taça grande
           copaGanha = nomeCopa(v.comp); }
-        else if (!C && T1.fechadas >= T1.vagas.length && classificacao(T1, T1.divNosso)[0].k === nosso && !P.comemorou) { P.comemorou = true; await festaTitulo(T1.divNosso === 'A' ? 'seriea' : 'serieb', cfgJogo(v, jn, {})); }
+        else if ((T1.v27 ? (v.comp === 'liga' && !T1.zB && MUg && MUg.ligaAcabou(T1)) || (T1.zB && C && C.po) : !C && T1.fechadas >= T1.vagas.length) && campeaoDiv(T1, T1.divNosso) === nosso && !P.comemorou) { P.comemorou = true; await festaTitulo(T1.divNosso === 'A' ? 'seriea' : 'serieb', cfgJogo(v, jn, {})); }
         limparHudPartida();
       }
       // (7.6.20) a imprensa depois do jogo: a zona mista (ou a coletiva, se ganhou uma copa agora)
@@ -3722,8 +3887,7 @@
       const nj = !r && !!esc.naoEntra;                                   // (8.1.1) ficou no banco o jogo inteiro
       const st = (r && r.estatisticas) || {}, gols = r ? r.gols | 0 : 0, ass = st.assist | 0, nota = r ? +r.nota || 6 : nj ? 0 : 5;
       let pen = r && r.penaltis ? r.penaltis.slice() : null;
-      const cj = !!(T0.copas[v.comp] && T0.copas[v.comp].cont), ida = cj ? idaDoNosso(T0, v, nosso) : null;   // (8.0.29) continental: pênaltis só na final empatada ou no agregado empatado da volta
-      const empatou = cj ? (v.fase === 10 ? nos === eles : ida ? ida[0] + nos === ida[1] + eles : false) : nos === eles;
+      const cj = !!(T0.copas[v.comp] && (T0.copas[v.comp].cont || T0.copas[v.comp].po)), empatou = pedePenaltis(T0, v, nosso, nos, eles);   // (8.0.29) continental: pênaltis só na final empatada ou no agregado empatado da volta · (8.1.14) e os playoffs
       if (cj && !empatou) pen = null;
       if (!pen && v.comp !== 'liga' && empatou) { const p = penaltis(nosso, adv); pen = p; }   // mata-mata empatado que acabou sem os pênaltis no motor: decide aqui
       const R = { gc: casa ? nos : eles, gf: casa ? eles : nos, pen: pen ? (casa ? pen : [pen[1], pen[0]]) : null, golsNPC: Math.max(0, nos - gols) };
@@ -3920,7 +4084,7 @@
       const nota = r1(clampN(clampN(notaM, 5.5, 8) * minFrac + 6.2 * (1 - minFrac) + dn * Math.max(0.5, minFrac), 4, 10));
       const chutes = g + Math.floor(Math.random() * (pos === 'FWD' ? 4 : pos === 'MID' ? 3 : 2) * minFrac);
       let pen = null;                                                      // mata-mata empatado: os pênaltis já saem aqui (a regra do registrarJogo: na continental, só na final ou no agregado da volta)
-      if (v.comp !== 'liga') { const C = T0.copas && T0.copas[v.comp], cj = !!(C && C.cont), ida = cj ? idaDoNosso(T0, v, nosso) : null; const emp = cj ? (v.fase === 10 ? nos === eles : ida ? ida[0] + nos === ida[1] + eles : false) : nos === eles; if (emp) pen = penaltis(nosso, adv); }
+      if (pedePenaltis(T0, v, nosso, nos, eles)) pen = penaltis(nosso, adv);   // (8.1.14)
       return { placar: [nos, eles], gols: g, nota, estatisticas: { assist: a, chutes, golTipos: [] }, penaltis: pen, expulso: false, lesao: null, simulado: true, eventos: ev };
     }
     // a tela da simulação: o relógio corre de 0 a 90 em uns 7 s, o placar sobe a cada gol e os lances aparecem na lista (Pular vai direto
@@ -4172,12 +4336,12 @@
         let outros = '';
         if (v.comp === 'liga') {
           const div = garantirLiga(T0).divNosso, K = T0.times[div];
-          outros = ligaDe(T0, div)[v.r].filter((g) => !(K[g[0]] === nosso || K[g[1]] === nosso)).map((g) => '<li><span>' + escH(TIME_DE[K[g[0]]].sigla + ' ' + g[2] + ' x ' + g[3] + ' ' + TIME_DE[K[g[1]]].sigla) + '</span></li>').join('');
-          const cl = classificacao(T0, div), pos = cl.findIndex((x) => x.k === nosso) + 1, me = cl[pos - 1];
+          outros = jogosDaRod(T0, div, v.r).filter((g) => !(K[g[0]] === nosso || K[g[1]] === nosso)).map((g) => '<li><span>' + escH(TIME_DE[K[g[0]]].sigla + ' ' + g[2] + ' x ' + g[3] + ' ' + TIME_DE[K[g[1]]].sigla) + '</span></li>').join('');
+          const cl = classificacao(T0, div), me = cl.find((x) => x.k === nosso), pos = me.ps;
           outros = '<div class="sbCard"><h4>' + escH(Tf('A rodada · {0}º lugar ({1} pts)', pos, me.p)) + '</h4><ul class="sbLista duas">' + outros + '</ul></div>';
         } else {
           const C = T0.copas[v.comp];
-          outros = '<div class="sbCard"><h4>' + escH(nomeComp(T0, v)) + '</h4><p>' + escH(C.campeao ? (C.campeao === nosso ? T('CAMPEÕES!') : Tf('Campeão: {0}', nomeT(C.campeao))) : C.fases[v.fase + 1] && C.fases[v.fase + 1].some((g) => g.c === nosso || g.f === nosso) ? T('Classificados para a próxima fase!') : T('Eliminados da copa.')) + '</p></div>';
+          outros = '<div class="sbCard"><h4>' + escH(nomeComp(T0, v)) + '</h4><p>' + escH(txtMataMata(T0, v, nosso) ? txtMataMata(T0, v, nosso) : C.campeao ? (C.campeao === nosso ? T('CAMPEÕES!') : Tf('Campeão: {0}', nomeT(C.campeao))) : C.fases[v.fase + 1] && C.fases[v.fase + 1].some((g) => g.c === nosso || g.f === nosso) ? T('Classificados para a próxima fase!') : T('Eliminados da copa.')) + '</p></div>';
         }
         const res = R.venceu ? T('VITÓRIA') : R.empate ? T('EMPATE') : T('DERROTA');
         const tec = clube().tecnico;
@@ -4577,24 +4741,24 @@
         const top = (arr, v) => arr.slice(0, 3).filter((x) => v(x) > 0).map((x) => ({ nome: x.n === '__voce' ? nomeJ() : x.n, sig: sig(x.k), k: x.k, v: v(x), eu: x.n === '__voce' }));
         return { gols: top(L.slice().sort((a, b) => b.g - a.g || b.a - a.a || a.j - b.j), (x) => x.g), ass: top(L.slice().sort((a, b) => b.a - a.a || b.g - a.g || a.j - b.j), (x) => x.a), nota: top(L.filter((x) => x.j >= minJ).sort((a, b) => b.s / b.j - a.s / a.j || b.j - a.j), (x) => r1(x.s / x.j)) };
       };
-      const linha = (x, i) => ({ pos: i + 1, k: x.k, sig: sig(x.k), p: x.p, j: x.j, sg: x.gp - x.gc, nos: x.k === nosso });
+      const linha = (x, i) => ({ pos: x.ps || i + 1, k: x.k, sig: sig(x.k), p: x.p, j: x.j, sg: x.gp - x.gc, nos: x.k === nosso });
       const comps = [];
       { const L = classificacao(T0, div), rod = L.reduce((m, x) => Math.max(m, x.j), 0);
-        comps.push({ id: 'liga', nome: fora ? MUg.nomeLiga(T0.pais, div) : Tf('Brasileirão {0}', div), tipo: 'liga', tabela: L.map(linha), rod, de: ligaDe(T0, div).length, lid: lideres(estDe(T0, div)) }); }
+        comps.push({ id: 'liga', nome: fora ? MUg.nomeLiga(T0.pais, div) : Tf('Brasileirão {0}', div), tipo: 'liga', tabela: (T0.zB && div === 'B' ? L.filter((x) => x.zn === (L.find((y) => y.k === nosso) || {}).zn) : L).map(linha), rod, de: ligaDe(T0, div).length, lid: lideres(estDe(T0, div)) }); }
       for (const id of Object.keys(T0.copas || {})) {
         const C = T0.copas[id]; if (!C || !C.fases) continue;
         let fiN = -1; for (let fi = C.fases.length - 1; fi >= 0 && fiN < 0; fi--) if ((C.fases[fi] || []).some((g) => g.c === nosso || g.f === nosso)) fiN = fi;
         const giN = C.cont && C.grupos ? C.grupos.findIndex((G) => G.includes(nosso)) : -1;
         if (fiN < 0 && giN < 0) continue;                                // o clube não está nesta copa
-        const ult = C.fases.length - 1, fiV = Math.max(0, ult), nosGrupos = !!(C.cont && fiV < 6);
-        const o = { id, nome: nomeCopa(id), tipo: 'copa', fase: nomeFase(C, fiV), lid: lideres(C.est), campeao: C.campeao ? nm(C.campeao) : '', nosCampeao: C.campeao === nosso, fora: !C.campeao && fiN >= 0 && fiN < ult && !nosGrupos };
-        if (nosGrupos && giN >= 0 && MUg) { o.grupo = 'ABCD'[giN]; o.tabela = MUg.tabelaGrupo(C, giN).map(linha); }
+        const ult = C.fases.length - 1, fiV = Math.max(0, ult), nosGrupos = !!(C.cont && C.grupos && MUg && MUg.ehGrupoF(C, fiV));
+        const o = { id, nome: nomeCopa(id), tipo: 'copa', fase: nomeFase(C, fiV, nosso), lid: lideres(C.est), campeao: C.campeao ? nm(C.campeao) : '', nosCampeao: C.campeao === nosso, fora: !C.campeao && fiN >= 0 && fiN < ult && !nosGrupos };
+        if (nosGrupos && giN >= 0 && MUg) { o.grupo = 'ABCDEFGH'[giN]; o.tabela = MUg.tabelaGrupo(C, giN).map(linha); }
         else o.jogos = (C.fases[fiV] || []).slice(0, 8).map((g) => ({ c: sig(g.c), f: sig(g.f), kc: g.c, kf: g.f, gc: g.gc, gf: g.gf, pen: g.pen || null, nos: g.c === nosso || g.f === nosso }));
         comps.push(o);
       }
       const agenda = [];
       for (let i = T0.fechadas; i < T0.vagas.length && agenda.length < 6; i++) { const v = T0.vagas[i]; if (v.feito) continue; const jn = jogoNosso(T0, v); if (!jn) continue; const adv = jn.c === nosso ? jn.f : jn.c;
-        agenda.push({ dia: v.dia, h: v.h, data: typeof Calendario !== 'undefined' && Calendario.curto ? Calendario.curto(dados(), v.dia) : String(v.dia), adv: nm(adv), sig: sig(adv), k: adv, casa: jn.c === nosso, comp: v.comp === 'liga' ? comps[0].nome : nomeCopa(v.comp), fase: v.comp === 'liga' ? Tf('Rodada {0}', v.r + 1) : nomeFase(T0.copas[v.comp], v.fase), hoje: v.dia === hoje() }); }
+        agenda.push({ dia: v.dia, h: v.h, data: typeof Calendario !== 'undefined' && Calendario.curto ? Calendario.curto(dados(), v.dia) : String(v.dia), adv: nm(adv), sig: sig(adv), k: adv, casa: jn.c === nosso, comp: v.comp === 'liga' ? comps[0].nome : nomeCopa(v.comp), fase: v.comp === 'liga' ? Tf('Rodada {0}', rodDe(T0, div, v.r) + 1) : nomeFase(T0.copas[v.comp], v.fase, nosso), hoje: v.dia === hoje() }); }
       const EU = P.est || {};
       return { k: nosso, nome: nm(nosso), sigla: sig(nosso), cores: [TIME_DE[nosso].uni[0], TIME_DE[nosso].uni[1]], agenda, comps, eu: { j: EU.j | 0, g: EU.g | 0, a: EU.a | 0, nota: (EU.j | 0) > 0 ? r1((EU.nota || 0) / EU.j) : 0, conf: Math.round(P.conf == null ? CONF0 : P.conf), capitao: !!P.capitao },
         saida: P.saida ? { janela: dataTxt(inicioJanela(hoje(), true)) } : null, emprestado: !!P.emprestado, contrato: P.contrato ? dataTxt(P.contrato.fim) : '' };
@@ -4718,7 +4882,7 @@
           + '<button type="button" data-i="-1">' + escH(T('Ficar no clube')) + '</button></div>');
         const aviso = J.tipo === 'meio' ? '<p class="sub" style="color:#a8321e;opacity:1">' + escH(T('Trocar de clube no meio da temporada deixa você mais Problemático, e aí fica mais difícil receber propostas de times bons.')) + '</p>' : '';
         const lista = () => {
-          el.innerHTML = '<div class="sbFolha"><h2>' + escH(J.emprestimo ? T('EMPRÉSTIMO ATÉ A PRÓXIMA JANELA') : J.tipo === 'rebaixado' ? T('O CLUBE CAIU PARA A SÉRIE C') : J.tipo === 'meio' ? T('JANELA DO MEIO DA TEMPORADA') : T('JANELA DE FIM DE TEMPORADA')) + '</h2>'
+          el.innerHTML = '<div class="sbFolha"><h2>' + escH(J.emprestimo ? T('EMPRÉSTIMO ATÉ A PRÓXIMA JANELA') : J.tipo === 'rebaixado' ? T((TIME_DE[J.k] || clube() || {}).pais && (TIME_DE[J.k] || clube()).pais !== 'BR' ? 'O CLUBE CAIU PARA A 3ª DIVISÃO' : 'O CLUBE CAIU PARA A SÉRIE C') : J.tipo === 'meio' ? T('JANELA DO MEIO DA TEMPORADA') : T('JANELA DE FIM DE TEMPORADA')) + '</h2>'
             + (J.emprestimo ? '<p class="sub" style="color:#a8321e;opacity:1">' + escH(T('O clube vai emprestar você. Escolha para onde vai; depois do empréstimo, você fica livre.')) + '</p>' : J.tipo === 'rebaixado' ? '<p class="sub" style="color:#a8321e;opacity:1">' + escH(T('O seu contrato foi cancelado. Para continuar jogando, escolha um destes clubes:')) + '</p>'
               : '<p class="sub">' + escH(R.ofertas.filter((o) => !o.renova).length ? T('Chegaram propostas de outros clubes. Escolha o seu futuro:') : T('Nenhum outro clube mandou proposta desta vez.')) + '</p>') + aviso
             + '<div class="sbOfs">' + R.ofertas.map(card).join('') + ficar() + '</div></div>';
@@ -4981,22 +5145,22 @@
         for (const r of P.temporadas || []) {
           const cl = r.nosso || (trocou ? null : P.clube); if (!cl) continue;
           if ((r.div === 'A' ? r.campA : r.campB) === cl) out.push({ c: r.div, nome: nomeTit(r.div, r), n: r.n, clube: nomeT(cl), sigla: sig(cl), cor: cor(cl) });
-          for (const c of ['est', 'reg', 'cdb', 'cn', 'lib', 'sul', 'cha', 'eur']) if (r.copas && r.copas[c] === cl) out.push({ c, nome: nomeTit(c, r), n: r.n, clube: nomeT(cl), sigla: sig(cl), cor: cor(cl) });
+          for (const c of COPAS_TIT) if (r.copas && r.copas[c] === cl) out.push({ c, nome: nomeTit(c, r), n: r.n, clube: nomeT(cl), sigla: sig(cl), cor: cor(cl) });
         }
-        if (T0 && T0.copas && contratado()) { const nosso = P.clube; for (const c of ['est', 'reg', 'cdb', 'cn', 'lib', 'sul', 'cha', 'eur']) { const C = T0.copas[c]; if (C && C.campeao === nosso && (P.hist || []).some((h) => h.comp === c && h.cl === nosso) && !out.some((x) => x.c === c && x.n === T0.n)) out.push({ c, nome: nomeTit(c), n: T0.n, clube: nomeT(nosso), sigla: sig(nosso), cor: cor(nosso) }); } }
+        if (T0 && T0.copas && contratado()) { const nosso = P.clube; for (const c of COPAS_TIT) { const C = T0.copas[c]; if (C && C.campeao === nosso && (P.hist || []).some((h) => h.comp === c && h.cl === nosso) && !out.some((x) => x.c === c && x.n === T0.n)) out.push({ c, nome: nomeTit(c), n: T0.n, clube: nomeT(nosso), sigla: sig(nosso), cor: cor(nosso) }); } }
         return out;
       },
       // (8.0.6) a RESENHA do CT: o que os colegas comentam (os últimos jogos, o próximo, a tabela, os rivais) e os TÍTULOS com este clube
       resenha: () => {
         if (!contratado()) return null; const P = pro(), T0 = temp(), nosso = P.clube, t = clube(); if (!T0 || !t) return null;
-        const nomeT = (k) => (TIME_DE[k] ? TIME_DE[k].nome : k), div = garantirLiga(T0).divNosso, cl = classificacao(T0, div), pos = cl.findIndex((x) => x.k === nosso) + 1, eu = cl[pos - 1] || null, lider = cl[0];
+        const nomeT = (k) => (TIME_DE[k] ? TIME_DE[k].nome : k), div = garantirLiga(T0).divNosso, cl = classificacao(T0, div), eu = cl.find((x) => x.k === nosso) || null, pos = eu ? eu.ps : 0, lider = cl[0];
         const hist = (P.hist || []).filter((h) => !h.cl || h.cl === nosso).slice(-8).map((h) => ({ adv: nomeT(h.adv), advK: h.adv, nos: h.nos, eles: h.eles, pen: h.pen || null, casa: !!h.casa, comp: h.comp, g: h.g | 0, a: h.a | 0, nota: h.nota || 0, jogou: !h.faltou && h.min !== 0, classico: classicoEntre(nosso, h.adv) }));
         let prox = null; const pv = proximaVaga(); if (pv) { const jn = jogoNosso(T0, pv.v); if (jn) { const adv = jn.c === nosso ? jn.f : jn.c; prox = { adv: nomeT(adv), advK: adv, casa: jn.c === nosso, comp: nomeComp(T0, pv.v), dia: pv.v.dia, classico: classicoEntre(nosso, adv) }; } }
         const nomeTit = (c, r) => (r && r.pais && r.pais !== 'BR' && MUg && (c === 'A' || c === 'B') ? MUg.nomeLiga(r.pais, c) : c === 'A' ? T('Brasileirão A') : c === 'B' ? T('Brasileirão B') : nomeCopa(c)), titulos = [];   // (8.0.29) a liga de fora pelo nome
         const trocou = (P.clubes || []).length > 0;   // já passou por outro clube: temporada de save antigo (sem 'nosso') não dá para saber de quem era
-        for (const r of P.temporadas || []) { if (r.nosso ? r.nosso !== nosso : trocou) continue; if ((r.div === 'A' ? r.campA : r.campB) === nosso) titulos.push({ c: r.div, nome: nomeTit(r.div, r), n: r.n }); for (const c of ['est', 'reg', 'cdb', 'cn', 'lib', 'sul', 'cha', 'eur']) if (r.copas && r.copas[c] === nosso) titulos.push({ c, nome: nomeTit(c), n: r.n }); }
+        for (const r of P.temporadas || []) { if (r.nosso ? r.nosso !== nosso : trocou) continue; if ((r.div === 'A' ? r.campA : r.campB) === nosso) titulos.push({ c: r.div, nome: nomeTit(r.div, r), n: r.n }); for (const c of COPAS_TIT) if (r.copas && r.copas[c] === nosso) titulos.push({ c, nome: nomeTit(c), n: r.n }); }
         const jogouCopa = (c) => (P.hist || []).some((h) => h.comp === c && h.cl === nosso);   // a copa da temporada em curso só conta se ele jogou por este clube nela (chegou depois do título: não é dele)
-        for (const c of ['est', 'reg', 'cdb', 'cn', 'lib', 'sul', 'cha', 'eur']) { const C = T0.copas && T0.copas[c]; if (C && C.campeao === nosso && jogouCopa(c) && !titulos.some((x) => x.c === c && x.n === T0.n)) titulos.push({ c, nome: nomeTit(c), n: T0.n, agora: true }); }
+        for (const c of COPAS_TIT) { const C = T0.copas && T0.copas[c]; if (C && C.campeao === nosso && jogouCopa(c) && !titulos.some((x) => x.c === c && x.n === T0.n)) titulos.push({ c, nome: nomeTit(c), n: T0.n, agora: true }); }
         const rivais = RIVAIS.filter((r) => r[0] === nosso || r[1] === nosso).map((r) => nomeT(r[0] === nosso ? r[1] : r[0]));
         return { clube: t.nome, sigla: t.sigla, k: nosso, div, pos, pts: eu ? eu.p : 0, jogos: eu ? eu.j : 0, n20: cl.length, lider: lider ? nomeT(lider.k) : '', liderNos: !!lider && lider.k === nosso, ptsLider: lider ? lider.p : 0, temporada: T0.n, hist, prox, titulos, rivais, est: (() => { const E = { j: 0, g: 0, a: 0 }; for (const h of P.hist || []) { if (h.cl !== nosso || h.faltou) continue; if (h.min !== 0) E.j++; E.g += h.g | 0; E.a += h.a | 0; } return E; })() };   // os números SÓ deste clube (o P.est não zera na troca de clube)
       },
@@ -5015,10 +5179,11 @@
       info: infoMetro, mundo: () => MUg, chaveCidade: (k) => (MUg ? MUg.chaveCidade(k) : 'clube|' + k), tv: tvApi,   /* (8.0.29) o registro das cidades para a mudança */ jogarHoje, chegadaHoje, clubeDados, posicao: posicaoApi, _fecharVaga: fecharVaga, /* (8.0.48) o menu do clube (e, para os testes, fechar uma vaga do calendário) */ escudo: (k) => { try { return arte(k || pro().clube); } catch (e) { return null; } }, /* (8.0.47) o canvas 32 x 32 do escudo, para a barra do mapa */ viagemJogo: () => { M.viagemFora = { dia: dados().dia | 0 }; M.chegPre = null; }, onibus: () => { try { return modeloOnibus(clube()); } catch (e) { return null; } }, /* (8.0.46) a viagem da delegação */ definirVestiario: (fn) => { ganchoVestiario = typeof fn === 'function' ? fn : null; }, devCarreira, devFestaMundo: (o) => partidaSelecao(Object.assign({ nosso: 'sel_bra', adv: 'sel_arg', casa: true, modelo: '', h: 20, comp: T('Copa do Mundo'), fase: T('Final'), mata: true, final: true, fogos: true, mundial: true, devFesta: true }, o || {})), subirNivel: () => reequilibrar(dados()), lugarDe, virouAno: () => { const P = pro(); P.idade = (P.idade || 18) + 1; return P.idade; } };
     // (8.0.29) O MUNDO (mundo.js, baixado antes pelo cidade.js): as ligas de fora, as continentais e o registro das cidades
     try {
-      if (window.MundoFJS) MUg = window.MundoFJS.criar({ TIME_DE, LISTA: { ES: TIMES_ES, EN: TIMES_EN, FR: TIMES_FR, DE: TIMES_DE, IT: TIMES_IT, AR: TIMES_AR, CL: TIMES_CL, BO: TIMES_BO, CO: TIMES_CO }, divPadrao,
+      if (window.MundoFJS) MUg = window.MundoFJS.criar({ TIME_DE, LISTA: { ES: TIMES_ES, EN: TIMES_EN, FR: TIMES_FR, DE: TIMES_DE, IT: TIMES_IT, AR: TIMES_AR, CL: TIMES_CL, BO: TIMES_BO, CO: TIMES_CO }, LISTA2: LIGAS_B, LISTA3: LIGAS_C, FORA: TIMES_FORA, FINAL_26, divPadrao,   /* (8.1.14) a 2ª divisão, os reservas e os convidados */
         simularPlacar, penaltis, tabelaLiga, simularRodada, proximaFase, classificacao, forcaNum, mediaSet, semDe, rndDe, semanaDe, hAbs, HORAS_JOGO, EMB_B, gerarBrasao, novaTemporada,
         W: () => { const P = pro(); return (P.mundo = P.mundo || {}); }, hoje: () => hoje(),
         anoDo: (dia) => Calendario.data(dados(), dia).ano, jan1Do: (dia) => Calendario.data(dados(), dia).jan1, mesDo: (dia) => Calendario.data(dados(), dia).mes,
+        salvo: () => { const P = pro(); return [P.temporada, P.mundo, P.clube, P.temporadas, P.clubes]; },   /* (8.1.14) para saber se o save tem os times gerados de antes */
         jogador: () => { const T0 = pro().temporada; if (!T0) return null; let ano = T0.ano; if (ano == null) try { ano = Calendario.data(dados(), T0.j1).ano; } catch (e) { ano = 0; } return { pais: T0.pais || 'BR', ano }; } });
     } catch (e) { console.warn('[Brasileirão B] mundo.js:', e); MUg = null; }
     // (8.0.33) A SELEÇÃO (selecoes.js: as 48 e o motor; selecao.js: a convocação, os jogos e os torneios do modo história)
@@ -5333,6 +5498,8 @@
     "Cruzamento e bola parada: o zagueirão é o artilheiro do time.": ["Crosses and set pieces: the big center-back is the team’s top scorer.", "Centros y balón parado: el central grandote es el goleador del equipo.", "Cross e palle inattive: il difensore centrale è il capocannoniere della squadra.", "Centres et coups de pied arrêtés : le grand défenseur central est le meilleur buteur."],
     "Caímos para a Série C. O clube não tem como manter o elenco, e o seu contrato foi cancelado.": ["We’ve been relegated to Série C. The club can’t keep the squad, and your contract has been cancelled.", "Descendimos a la Serie C. El club no puede mantener el plantel y tu contrato fue cancelado.", "Siamo retrocessi in Série C. Il club non può mantenere la rosa e il tuo contratto è stato annullato.", "On est descendus en Série C. Le club ne peut pas garder l’effectif, et ton contrat a été résilié."],
     "Obrigado por tudo. Outros clubes já estão ligando: as propostas chegaram.": ["Thank you for everything. Other clubs are already calling: the offers are in.", "Gracias por todo. Otros clubes ya están llamando: llegaron las propuestas.", "Grazie di tutto. Altri club stanno già chiamando: le offerte sono arrivate.", "Merci pour tout. D’autres clubs appellent déjà : les offres sont arrivées."],
+    "O CLUBE CAIU PARA A 3ª DIVISÃO": ["THE CLUB WAS RELEGATED TO THE 3RD DIVISION", "EL CLUB DESCENDIÓ A LA 3ª DIVISIÓN", "IL CLUB È RETROCESSO IN 3ª DIVISIONE", "LE CLUB EST DESCENDU EN 3e DIVISION"],
+    "3ª divisão: {0}": ["3rd division: {0}", "3ª división: {0}", "3ª divisione: {0}", "3e division : {0}"],
     "O CLUBE CAIU PARA A SÉRIE C": ["THE CLUB WAS RELEGATED TO SÉRIE C", "EL CLUB DESCENDIÓ A LA SERIE C", "IL CLUB È RETROCESSO IN SÉRIE C", "LE CLUB EST DESCENDU EN SÉRIE C"],
     "O seu contrato foi cancelado. Para continuar jogando, escolha um destes clubes:": ["Your contract was cancelled. To keep playing, choose one of these clubs:", "Tu contrato fue cancelado. Para seguir jugando, elige uno de estos clubes:", "Il tuo contratto è stato annullato. Per continuare a giocare, scegli uno di questi club:", "Ton contrat a été résilié. Pour continuer à jouer, choisis l’un de ces clubs :"],
     "Terminamos o Brasileirão B em {0}º lugar e caímos para a Série C.": ["We finished Brasileirão B in {0}th place and were relegated to Série C.", "Terminamos el Brasileirão B en el {0}º lugar y descendimos a la Serie C.", "Abbiamo chiuso il Brasileirão B al {0}º posto e siamo retrocessi in Série C.", "On a terminé le Brasileirão B à la {0}e place et on descend en Série C."],
@@ -5477,6 +5644,18 @@
     "CAMPEÕES!": ["CHAMPIONS!", "¡CAMPEONES!", "CAMPIONI!", "CHAMPIONS !"],
     "Campeão: {0}": ["Champion: {0}", "Campeón: {0}", "Campione: {0}", "Champion : {0}"],
     "Classificados para a próxima fase!": ["Through to the next round!", "¡Clasificados para la siguiente fase!", "Qualificati per il turno successivo!", "Qualifiés pour le tour suivant !"],
+    "Zona {0}": ["Zone {0}", "Zona {0}", "Girone {0}", "Groupe {0}"], "Média": ["Average", "Promedio", "Media", "Moyenne"], "Média de pontos (3 temporadas)": ["Points average (3 seasons)", "Promedio de puntos (3 temporadas)", "Media punti (3 stagioni)", "Moyenne de points (3 saisons)"],   /* (8.1.14) os playoffs, a queda e as tabelas de 2027 */
+    "Foi só a ida. A volta decide.": ["That was just the first leg. The second one decides.", "Fue solo la ida. La vuelta decide.", "Era solo l’andata. Decide il ritorno.", "Ce n’était que l’aller. Le retour décidera."], "ACESSO! Estamos na primeira divisão!": ["PROMOTED! We’re in the top flight!", "¡ASCENSO! ¡Estamos en primera!", "PROMOZIONE! Siamo in prima divisione!", "MONTÉE ! On est en première division !"],
+    "Não deu na final. Ainda temos o outro playoff.": ["We lost the final. There’s still the other play-off.", "No se dio en la final. Todavía queda el otro playoff.", "Finale persa. Abbiamo ancora l’altro playoff.", "Finale perdue. Il reste l’autre barrage."], "O acesso ficou para o ano que vem.": ["Promotion will have to wait until next year.", "El ascenso queda para el año que viene.", "La promozione è rimandata all’anno prossimo.", "La montée, ce sera pour l’an prochain."],
+    "Seguimos na primeira divisão!": ["We’re staying in the top flight!", "¡Seguimos en primera!", "Restiamo in prima divisione!", "On reste en première division !"], "Nos salvamos da queda!": ["We’ve avoided the drop!", "¡Nos salvamos del descenso!", "Siamo salvi!", "On est sauvés !"], "Fomos rebaixados.": ["We’ve been relegated.", "Descendimos.", "Siamo retrocessi.", "On est relégués."],
+    "Fora na fase prévia: vamos jogar a {0}.": ["Out in the qualifying round: we’ll play in the {0}.", "Afuera en la fase previa: jugaremos la {0}.", "Fuori al preliminare: giocheremo la {0}.", "Éliminés au tour préliminaire : on jouera la {0}."], "{0}º no grupo, com {1} pontos.": ["{0} in the group, with {1} points.", "{0}º en el grupo, con {1} puntos.", "{0}º nel girone, con {1} punti.", "{0}e du groupe, avec {1} points."],
+    "A liga acabou e ainda falta um passo: temos um playoff para não cair.": ["The league is over but there’s one more step: a play-off to stay up.", "La liga terminó y falta un paso: tenemos un playoff para no descender.", "Il campionato è finito ma manca un passo: abbiamo un playout per salvarci.", "Le championnat est fini, mais il reste une marche : un barrage pour se maintenir."],
+    "Ganhamos a nossa zona! Agora é a final: quem vencer sobe para a primeira divisão.": ["We won our zone! Now it’s the final: the winner goes up to the top flight.", "¡Ganamos nuestra zona! Ahora la final: el que gane asciende a primera.", "Abbiamo vinto il girone! Ora la finale: chi vince sale in prima divisione.", "On a gagné notre groupe ! Place à la finale : le vainqueur monte en première division."],
+    "A liga acabou, mas a temporada não: estamos nos playoffs de acesso!": ["The league is over but the season isn’t: we’re in the promotion play-offs!", "La liga terminó, pero la temporada no: ¡estamos en los playoffs de ascenso!", "Il campionato è finito, la stagione no: siamo ai playoff promozione!", "Le championnat est fini, mais pas la saison : on est en barrages d’accession !"],
+    "O adversário é o {0}. Veja a data na agenda do clube.": ["The opponent is {0}. Check the date in the club’s schedule.", "El rival es {0}. Mira la fecha en la agenda del club.", "L’avversario è {0}. Guarda la data nell’agenda del club.", "L’adversaire est {0}. Regarde la date dans l’agenda du club."], "O adversário sai do outro confronto. Fique de olho na agenda do clube.": ["The opponent comes from the other tie. Keep an eye on the club’s schedule.", "El rival sale del otro cruce. Atento a la agenda del club.", "L’avversario esce dall’altra sfida. Tieni d’occhio l’agenda del club.", "L’adversaire sortira de l’autre confrontation. Garde un œil sur l’agenda du club."],
+    "Caíram para a 3ª divisão: {0}. Subiram de lá: {1}.": ["Down to the 3rd division: {0}. Up from it: {1}.", "Descendieron a tercera: {0}. Subieron de allí: {1}.", "Retrocesse in terza: {0}. Salite da lì: {1}.", "Descendus en 3e division : {0}. Montés de là : {1}."], "Terminamos a {0} em {1}º lugar e caímos para a terceira divisão.": ["We finished {0} in position {1} and dropped to the third division.", "Terminamos la {0} en el puesto {1} y descendimos a tercera.", "Abbiamo chiuso la {0} al {1}º posto e siamo retrocessi in terza divisione.", "On a terminé {0} à la {1}e place et on descend en troisième division."],
+    "ACESSO NO PLAYOFF! Subimos para a {0}!": ["PROMOTED THROUGH THE PLAY-OFFS! We’re up to the {0}!", "¡ASCENSO EN EL PLAYOFF! ¡Subimos a la {0}!", "PROMOSSI AI PLAYOFF! Saliamo in {0}!", "MONTÉE EN BARRAGES ! On accède à la {0} !"], "Fim da {0}: terminamos em {1}º lugar. Vaga garantida: {2}!": ["{0} is over: we finished in position {1}. Place secured: {2}!", "Fin de la {0}: terminamos en el puesto {1}. Lugar asegurado: ¡{2}!", "Fine della {0}: abbiamo chiuso al {1}º posto. Posto conquistato: {2}!", "Fin de {0} : on termine à la {1}e place. Place assurée : {2} !"],
+    "Caímos para a terceira divisão. O clube não tem como manter o elenco, e o seu contrato foi cancelado.": ["We’ve dropped to the third division. The club can’t keep the squad, and your contract has been cancelled.", "Descendimos a tercera. El club no puede mantener el plantel y tu contrato fue cancelado.", "Siamo scesi in terza divisione. Il club non può mantenere la rosa e il tuo contratto è stato annullato.", "On descend en troisième division. Le club ne peut pas garder l’effectif et ton contrat est annulé."],
     "Eliminados da copa.": ["Knocked out of the cup.", "Eliminados de la copa.", "Eliminati dalla coppa.", "Éliminés de la coupe."],
     "VITÓRIA": ["WIN", "VICTORIA", "VITTORIA", "VICTOIRE"],
     "EMPATE": ["DRAW", "EMPATE", "PAREGGIO", "MATCH NUL"],
@@ -5770,7 +5949,7 @@
 
   window.FutebolJS.registrarFase({ id: 'serieb', nome: 'Brasileirão B', nucleoMinimo: '7.1', iniciar: async () => {}, criar, carta, aceitarOferta, fraseOferta,
     dados: { posicao: { estado: (c, PT) => { const P = c && c.pro, tm = P && TIME_DE[P.clube]; if (!tm) return null; const ps = (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.posicaoHist) || 'FWD'; return PT.estado(P, { formacao: tm.formacao, posicao: ps, elenco: timeMotor(tm, { voce: ps }).elenco, hoje: c.dia | 0, conf: P.conf == null ? CONF0 : P.conf }); }, cores: (c) => { const u = TIME_DE[c.pro.clube].uni; return [u[0], u[1]]; } },   /* (8.1.4) o computador da cidadezinha (fase2.js) */
-      puloB: { info: puloInfo, fazer: puloFazer }, nomeClube: (k) => (TIME_DE[k] ? TIME_DE[k].nome : ''), _t: { gerarOfertas, simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, registrarExtras, nomeNovo, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS,
+      puloB: { info: puloInfo, fazer: puloFazer }, nomeClube: (k) => (TIME_DE[k] ? TIME_DE[k].nome : ''), _t: { gerarOfertas, simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_B, LIGAS_C, TIMES_FORA, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, registrarExtras, nomeNovo, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS,
       editar: { aplicar: aplicarEdicoes, sessao: sessaoEditar, LISTAS: LISTAS_ED, FAB, FAB_L, baseElenco, gerarHab, mediaPos, papeis11, gerarBrasao, SIMBOLOS, HABS, NOMES_PAIS, nomeNovo, semDe, rndDe, acertarSave, estrelasDaForca, REG_UF, emblema: (k) => EMB_B[k] || null } } });   // (8.1.9) para o editar.js
   try { aplicarEdicoes(); } catch (e) { console.warn('[Editar] edições guardadas:', e); }   // (8.1.9)
 })();
