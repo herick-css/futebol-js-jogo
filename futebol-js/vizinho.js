@@ -35,7 +35,7 @@
      o bar.js pergunta noBar() / faseBar() e chama conversar('bar', A); o fase2.js usa naEscada(dia, hora) e conversaEscada(io)
      (funções soltas: o prédio não tem a cidade carregada); o serieb.js pergunta agenteOk().
    Salva em historia.cidade (dados): alcimar = { oi, dia1, cena30, dica, convite60, cena60, agente, pediuAgente, avisouAgente, papo, oiDia, ... }.
-   - (8.4.22) o vizinho também comenta o namoro com a Violeta, o Índigo e o Breno.
+   - (8.4.22) o vizinho também comenta o namoro com a Violeta, o Índigo e o Breno (8.6.0: e com os cinco jovens do bairro).
    ===================================================================== */
 (function () {
   'use strict';
@@ -527,7 +527,7 @@
         comeuValdemar: () => !!(dd().seuVal && dd().seuVal.oi),
         jogador: () => {
           const d = dd(); let prob = false; try { prob = Espectros.valor('tranquilo') <= -25; } catch (e) { /* nada */ }
-          const nam = (() => { const q = (f) => { try { return !!(api[f] && api[f]()); } catch (e) { return false; } }; return q('namorandoLucia') ? 'lucia' : q('namorandoJulia') ? 'julia' : q('namorandoJoao') ? 'joao' : q('namorandoCarla') ? 'carla' : q('namorandoRosa') ? 'rosa' : d.cadu && d.cadu.namorando ? 'cadu' : ['violeta', 'indigo', 'breno'].find((k) => d[k] && d[k].namorando) || null; })();
+          const nam = (() => { const q = (f) => { try { return !!(api[f] && api[f]()); } catch (e) { return false; } }; return q('namorandoLucia') ? 'lucia' : q('namorandoJulia') ? 'julia' : q('namorandoJoao') ? 'joao' : q('namorandoCarla') ? 'carla' : q('namorandoRosa') ? 'rosa' : d.cadu && d.cadu.namorando ? 'cadu' : ['violeta', 'indigo', 'breno', 'ravi', 'estela', 'helinho', 'naia', 'maite'].find((k) => d[k] && d[k].namorando) || null; })();
           return { ressaca: d.ressacaDia === d.dia, problema: prob, pro: contratado(), namoro: nam };
         },
         contratado, empresarioAtual: () => { const P = pro(); const E = P && P.emp; if (!E || E.id === 6 || !S().serieb || !S().serieb.empresario) return null; const e = S().serieb.empresario(E.id); return e ? e.nome : null; },

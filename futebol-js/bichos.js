@@ -1,5 +1,5 @@
 /* =====================================================================
-   FUTEBOL JS · bichos.js · (8.0.57, pedido do Herick) OS BICHOS DE ESTIMAÇÃO: 5 CACHORROS E 5 GATOS
+   FUTEBOL JS · bichos.js · (8.0.57, pedido do Herick) OS BICHOS DE ESTIMAÇÃO: 6 CACHORROS E 6 GATOS (8.6.0)
    ---------------------------------------------------------------------
    - Registrado com FutebolJS.registrarFase({ id: 'bichos' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      Quem usa: o eventosRua.js (a cena da adoção, na rua) e o metropole.js (o bicho em casa, M.bicho).
@@ -15,7 +15,10 @@
      caminha dele (R.mtBicho: a caminha e o pote, montados pelo metropole.js), come, vem até o jogador (o gato se esfrega; o cão abana
      o rabo), o gato sobe no sofá vazio (e reserva o lugar); o cão pequeno também, o grande deita no tapete. De noite, quase só dorme.
      O carinho (uma vez por dia, quem conta é o metropole.js): ele agacha do lado; o bicho vem até ele.
-   - O SAVE é do metropole.js: dados.metro.bicho = { raca, nome, desde, carinho }.
+   - O SAVE (8.6.0, pedido do Herick): dados.bichos = [{ raca, nome, desde, carinho, onde }], uma lista só para a cidadezinha e para a cidade grande.
+     Morando na cidadezinha cabe 1; na cidade grande, 3 (o da cidadezinha vai junto e já ocupa uma vaga). O Grão é da Lúcia: não entra na conta.
+     lista(d) lê (e converte o save antigo, dados.metro.bicho), limite(d), cabe(d) e adotar(d, o). Quem adota: adocao.js (a veterinária) e
+     eventosRua.js (a rua). As raças novas são o Golden e a Tricolor.
    DESEMPENHO: um bicho é ~40 caixas pequenas (o mesmo tamanho do Grão), materiais em cache por cor; nada roda sem a casa na tela.
    ===================================================================== */
 (function () {
@@ -39,6 +42,8 @@
       cor: { pelo: '#6a7480', pelo2: '#5a6470', claro: '#f2f2ee', rosa: '#1c1c20', olho: '#6ab8f0', pupila: '#0a1420', bigode: '#f2f2ee', lingua: '#e86a7a' } },
     { id: 'poodle', esp: 'cao', nome: X('Poodle', 'Poodle', 'Caniche', 'Barboncino', 'Caniche'), esc: 1.5, corpo: 0.95, perna: 1.2, focinho: 0.95, orelha: 'caida', cauda: 'pompom', grande: false, extra: 'cachos',
       cor: { pelo: '#f4f2ec', pelo2: '#e4e0d6', claro: '#fbfaf6', rosa: '#1c1c20', olho: '#1c1c20', pupila: '#000000', bigode: '#e4e0d6', lingua: '#e86a7a' } },
+    { id: 'golden', esp: 'cao', nome: X('Golden', 'Golden retriever', 'Golden', 'Golden', 'Golden'), esc: 1.95, corpo: 1.15, perna: 1.05, focinho: 1.1, orelha: 'caida', cauda: 'felpuda', grande: true, extra: 'franja',
+      cor: { pelo: '#d9a24c', pelo2: '#c98e3a', claro: '#f0cf92', rosa: '#1c1410', olho: '#3a2010', pupila: '#0a0604', bigode: '#f0cf92', lingua: '#e86a7a', orelha: '#c08432' } },   // (8.6.0)
     { id: 'frajola', esp: 'gato', nome: X('Frajola', 'Tuxedo cat', 'Gato esmoquin', 'Gatto bianco e nero', 'Chat smoking'), esc: 1.0, corpo: 1, perna: 1, focinho: 0, orelha: 'gato', cauda: 'longa', extra: 'peito',
       cor: { pelo: '#1c1c20', pelo2: '#26262c', claro: '#f4f4ee', rosa: '#e89aa8', olho: '#e8d040', pupila: '#101010', bigode: '#f4efe2' } },
     { id: 'siames', esp: 'gato', nome: X('Siamês', 'Siamese', 'Siamés', 'Siamese', 'Siamois'), esc: 1.0, corpo: 1.05, perna: 1.05, focinho: 0, orelha: 'gato', cauda: 'longa', extra: 'pontas',
@@ -49,6 +54,8 @@
       cor: { pelo: '#1a1a1e', pelo2: '#24242a', claro: '#2a2a30', rosa: '#5a3a40', olho: '#f2c230', pupila: '#101010', bigode: '#8a8a90' } },
     { id: 'persa', esp: 'gato', nome: X('Persa', 'Persian', 'Persa', 'Persiano', 'Persan'), esc: 1.1, corpo: 1, perna: 0.85, focinho: 0, orelha: 'gato', cauda: 'felpuda', extra: 'pelo',
       cor: { pelo: '#9aa0aa', pelo2: '#8a909a', claro: '#c4c8d0', rosa: '#c88a9a', olho: '#e89a2a', pupila: '#101010', bigode: '#e4e6ea' } },
+    { id: 'tricolor', esp: 'gato', nome: X('Tricolor', 'Calico', 'Calicó', 'Calicò', 'Calico'), esc: 0.98, corpo: 1, perna: 1, focinho: 0, orelha: 'gato', cauda: 'longa', extra: 'manchas',
+      cor: { pelo: '#f6f1e6', pelo2: '#f6f1e6', claro: '#ffffff', rosa: '#e89aa8', olho: '#7ac86a', pupila: '#101010', bigode: '#d8d2c4', m1: '#d9782a', m2: '#2a2626' } },   // (8.6.0)
   ];
   const RACA = Object.fromEntries(RACAS.map((r) => [r.id, r]));
   // (8.2.4) a lista de nomes prontos saiu: o nome é o jogador quem escreve (eventosRua.js: pedirNome)
@@ -68,6 +75,8 @@
     box(corpo, 0.24 * L, 0.03, 0.12, C.claro, 0.02, -0.07 * fofo, 0);                  // barriga clara
     if (R0.extra === 'peito' || R0.extra === 'mascara') box(corpo, 0.07, 0.11, 0.158 * fofo, C.claro, 0.19 * L, -0.02, 0);   // o peito branco (frajola, husky)
     if (R0.id === 'laranja') for (const x of [-0.1, -0.03, 0.04]) box(corpo, 0.03, 0.006, 0.152, C.pelo2, x, 0.074, 0);   // as listras do tigrado
+    if (R0.extra === 'manchas') for (const [w, h, d, c, x, y, z] of [[0.11, 0.1, 0.156, C.m1, -0.09, 0.03, 0], [0.09, 0.09, 0.08, C.m2, 0.03, 0.035, 0.038], [0.07, 0.07, 0.08, C.m1, 0.1, 0.05, -0.04]]) box(corpo, w, h, d, c, x, y, z);   // (8.6.0) as manchas da tricolor
+    if (R0.extra === 'franja') { box(corpo, 0.26 * L, 0.05, 0.13, C.claro, 0.0, -0.09, 0); box(corpo, 0.06, 0.14, 0.13, C.claro, 0.2 * L, -0.03, 0); }   // (8.6.0) a franja do golden
     if (R0.extra === 'cachos') for (const [x, y, z] of [[0.14 * L, 0.07, 0], [0.05, 0.08, 0.05], [-0.05, 0.08, -0.05], [0.16 * L, 0.03, 0.07], [0.16 * L, 0.03, -0.07]]) box(corpo, 0.09, 0.07, 0.09, C.claro, x, y, z);   // os cachos do poodle
     const cab = new THREE.Group(); cab.position.set(0.215 * L, 0.075, 0); corpo.add(cab);
     const hw = cao ? 0.13 : 0.13, hh = cao ? 0.12 : 0.12;
@@ -84,6 +93,7 @@
       nariz = box(cab, 0.014, 0.016, 0.024, C.rosa, 0.122, 0.01, 0);
       if (R0.extra === 'pelo') box(cab, 0.06, 0.1, 0.17, C.claro, 0.01, -0.03, 0);   // a juba do persa
     }
+    if (R0.extra === 'manchas') { box(cab, 0.09, 0.05, 0.072, C.m1, 0.02, 0.062, 0.037); box(cab, 0.09, 0.05, 0.07, C.m2, 0.015, 0.062, -0.037); }   // (8.6.0)
     const lingua = box(cab, 0.02, 0.006, 0.026, C.lingua || C.rosa, cao ? 0.13 + fz * 0.03 : 0.12, -0.05, 0); lingua.visible = false;
     const boca = box(cab, 0.008, 0.022, 0.034, '#5a1a1a', cao ? 0.13 + fz * 0.04 : 0.121, -0.03, 0); boca.visible = false;
     const olhos = [];
@@ -117,7 +127,7 @@
     const ct = R0.cauda, nG = ct === 'enrolada' ? 4 : ct === 'pompom' ? 4 : 6, gL = ct === 'fina' ? 0.05 : 0.052, gW = ct === 'felpuda' ? 0.06 : ct === 'fina' ? 0.024 : 0.034;
     for (let i = 0; i < nG; i++) {
       const s = new THREE.Group(); s.position.set(i === 0 ? -0.17 * L : -gL, i === 0 ? 0.035 : 0, 0); pai.add(s);
-      const ult = i === nG - 1, cor = R0.extra === 'pontas' && i > 1 ? C.ponta : ult && !cao ? C.claro : i % 2 && R0.id === 'laranja' ? C.pelo2 : C.pelo;
+      const ult = i === nG - 1, cor = R0.extra === 'manchas' ? (i % 3 === 1 ? C.m1 : C.m2) : R0.extra === 'pontas' && i > 1 ? C.ponta : ult && !cao ? C.claro : i % 2 && R0.id === 'laranja' ? C.pelo2 : C.pelo;
       box(s, gL + 0.004, gW, gW, cor, -gL / 2, 0, 0);
       if (ult && ct === 'pompom') box(s, 0.08, 0.08, 0.08, C.claro, -gL, 0, 0);
       cauda.push(s); pai = s;
@@ -125,6 +135,14 @@
     const sombra = new THREE.Mesh(guardar(new THREE.CircleGeometry(0.2, 12)), guardar(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })));
     sombra.rotation.x = -Math.PI / 2; sombra.scale.set(1.25 * R0.esc * L, 0.7 * R0.esc, 1);
     raiz.scale.setScalar(R0.esc);
+    // (8.6.0) cada parte que se mexe junta vira UMA malha com a cor nos vértices: o bicho cai de ~38 para ~18 chamadas de desenho (agora cabem 3 em casa)
+    const mv = guardar(new THREE.MeshLambertMaterial({ vertexColors: true })), v3 = new THREE.Vector3(), nm = new THREE.Matrix3();
+    const fundir = (g) => {
+      const L0 = g.children.filter((o) => o.isMesh && o !== boca && o !== lingua); if (L0.length < 2) return; const P = [], N = [], K = [];
+      for (const m of L0) { m.updateMatrix(); nm.getNormalMatrix(m.matrix); const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, a = q.attributes.position, b = q.attributes.normal, k = m.material.color; for (let i = 0; i < a.count; i++) { v3.fromBufferAttribute(a, i).applyMatrix4(m.matrix); P.push(v3.x, v3.y, v3.z); v3.fromBufferAttribute(b, i).applyMatrix3(nm).normalize(); N.push(v3.x, v3.y, v3.z); K.push(k.r, k.g, k.b); } g.remove(m); }
+      const geo = guardar(new THREE.BufferGeometry()); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.add(new THREE.Mesh(geo, mv));
+    };
+    for (const g of [corpo, cab, ...olhos, ...orelhas, ...pernas, ...cauda]) fundir(g);
     return { raiz, corpo, cab, olhos, orelhas, pernas, cauda, boca, lingua, nariz, sombra, x: 0, y: 0, z: 0, yaw: 0, estado: 'senta', t: 0, fase: 0, rota: null, vel: 0.7, pulo: null, piscar: 2, raca: R0.id, cao, esc: R0.esc, L, Pn, ct };
   }
 
@@ -240,8 +258,12 @@
       }
       L.push({ t: 'fica', estado: 'senta', dur: rnd(4, 8) }); return L;
     }
+    // (8.6.0) mais de um bicho em casa: ninguém passa por dentro de ninguém (quem vem depois na lista espera o outro sair da frente) e dois não param no mesmo lugar
+    const perto = () => { for (const o of C.outros ? C.outros() : []) { if (o === G || o.oculto || Math.abs((o.y || 0) - G.y) > 0.25) continue; const r = 0.16 * (o.esc + G.esc) + 0.06; if (Math.hypot(o.x - G.x, o.z - G.z) < r) return o; } return null; };
     function tick(dt) {
-      mover(G, dt); pose(G, dt); if (B.ocup) return;
+      let segura = false; if (G.rota && G.rota.length && !G.pulo) { const o = perto(), q = G.rota[0]; if (o && Math.hypot(o.x - q.x, o.z - q.z) < Math.hypot(o.x - G.x, o.z - G.z) && (B.esp = (B.esp || 0) + dt) < 2.5) segura = true; else if (!o) B.esp = 0; }
+      if (segura) { const e0 = G.estado; G.estado = 'senta'; pose(G, dt); G.estado = e0; } else { mover(G, dt); pose(G, dt); } if (B.ocup) return;
+      if (C.outros && !(G.rota && G.rota.length) && !G.pulo && G.y < 0.2 && B.pl[0] && B.pl[0].t === 'fica' && (B.tO = (B.tO || 0) - dt) <= 0) { B.tO = 0.7; const o = perto(); if (o && (o.idx || 0) < (G.idx || 0)) B.pl = []; }
       if (!B.pl.length) B.pl = plano();
       const p = B.pl[0]; if (!p) return;
       if (p.t === 'ir') { if (!p.ini) { p.ini = true; G.y = 0; G.sombraY = 0; G.rota = p.pts.slice(); G.vel = p.vel; G.depois = p.depois; G.estado = p.vel > 1.3 ? 'corre' : 'anda'; } if (!G.rota || !G.rota.length) B.pl.shift(); return; }
@@ -298,5 +320,14 @@
     return { G, tick, carinho, pausar, sair, ocupado: () => B.ocup, _B: B };
   }
 
-  window.FutebolJS.registrarFase({ id: 'bichos', nome: 'Os bichos de estimação', nucleoMinimo: '8.0.57', iniciar: async () => {}, RACAS, RACA, criarModelo, pose, mover, casa, Sons, _tx: TX });
+  // ================================================================ (8.6.0) QUEM É DELE: a lista do save, o limite de cada cidade
+  function lista(d) {
+    if (!d) return []; if (!Array.isArray(d.bichos)) d.bichos = [];
+    const m = d.metro && d.metro.bicho; if (m && m.raca) { d.bichos.push({ raca: m.raca, nome: m.nome, desde: m.desde | 0, carinho: m.carinho == null ? -1 : m.carinho, onde: 'rua' }); delete d.metro.bicho; }   // o save de antes: um bicho só, guardado na cidade grande
+    return d.bichos;
+  }
+  const naGrande = (d) => !!(d && d.metro && d.metro.ativa), limite = (d) => (naGrande(d) ? 3 : 1), cabe = (d) => lista(d).length < limite(d);
+  function adotar(d, o) { const b = { raca: o.raca, nome: o.nome, desde: d.dia | 0, carinho: -1, onde: o.onde || 'rua' }; if (o.id) b.id = o.id; lista(d).push(b); return b; }
+
+  window.FutebolJS.registrarFase({ id: 'bichos', nome: 'Os bichos de estimação', nucleoMinimo: '8.0.57', iniciar: async () => {}, RACAS, RACA, criarModelo, pose, mover, casa, Sons, lista, limite, cabe, adotar, naGrande, _tx: TX });
 })();

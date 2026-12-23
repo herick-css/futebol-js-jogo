@@ -1278,5 +1278,6 @@
     id: 'falas', nome: 'Falas', nucleoMinimo: '7.1',
     iniciar: async () => {},
     fala, tem: (id) => !!F[id], ids: Object.keys(F),
+    adicionar: (id, o) => { const L = {}; for (const k in o) L[k] = o[k].map((x) => (typeof x === 'string' ? [x] : x)); F[id] = L; },   // (8.6.0) quem traz as próprias falas de amizade no arquivo dele (os moradores do bairro); cada frase já está no I18N
   });
 })();

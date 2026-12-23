@@ -53,6 +53,7 @@
      e um save no espaço da tela CARREGAR: { fase:'fase2', ponto, autosave:true, historia, personagem, versao }. Espaço usado: o que já
      tem autosave da fase 2; senão o primeiro vazio; senão o mais antigo. Salva no começo ('inicio'), ao escolher o emprego
      ('emprego') e ao chegar na escada ('escada'). Textos novos: tabela TRAD_F2 (en/es/it/fr), registrada no I18N ao carregar.
+   - (8.6.0) o bicho adotado na veterinária mora no quarto (bichoNoQuarto, adocao.js).
    - (8.4.22) as roupas da Botão e Linha (vit 'ind', vendidas pelo Índigo no irmaos.js).
    ===================================================================== */
 (function () {
@@ -1918,6 +1919,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
       v.push({ id: 'pc', x: 2.4, z: -1.15, r: 0.95, alt: 1.9, txt: T('Computador'), fn: usarPc });
       if (S.volta) v.push({ id: 'cama', x: -1.95, z: -1.5, r: 0.95, alt: 1.3, txt: T('Dormir'), fn: dormir });       // depois que saiu para a cidade: dá para dormir (acorda às 6h)
       v.push({ id: 'banh', x: Q.pBanheiro.spot[0], z: Q.pBanheiro.spot[1], r: 0.9, alt: 2.5, txt: T('Banheiro'), fn: irBanheiro });
+      if (S.bicho) { const b = S.bicho.alvo(); if (b) v.push(b); }     // (8.6.0) o bicho adotado na veterinária (adocao.js)
       v.push({ id: 'saida', x: Q.pSaida.spot[0], z: Q.pSaida.spot[1], r: 0.9, alt: 2.5, txt: T('Sair do quarto'), fn: sairQuarto });
     } else if (L === 'banheiro') {
       v.push({ id: 'vaso', x: B.vaso.spot[0], z: B.vaso.spot[1], r: 0.95, alt: 1.5, txt: T('Vaso sanitário'), fn: usarVaso });
@@ -2960,7 +2962,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
       for (const A of S.elenco) tickAtor(A, S.t, dt);
       tickViz(dt);
       if (S.viz && !S.viz.oculto) { const p = !!S.viz.puxando; if (S.viz._p && !p) soltarFumaca(); S.viz._p = p; }
-      fumacaTick(dt); if (S.agua) aguaTick(dt); bolaTick(dt);
+      fumacaTick(dt); if (S.agua) aguaTick(dt); bolaTick(dt); if (S.bicho && S.lugar === 'quarto') S.bicho.tick(dt);
       if (S.relogio && S.modo === 'livre' && !S.camEspecial && nPassos === 1) relogioTick(dt);   // o tempo anda no prédio (menos no banho, banheiro, guarda-roupa, computador...)
     }
     if (nPassos > 1) S.camSnap = true;
@@ -2998,7 +3000,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
     S.ativo = false; GANCHO_RENDER = null; camera.clearViewOffset(); if (camera.fov !== 52) { camera.fov = 52; camera.updateProjectionMatrix(); }
     for (const A of S.elenco) descartarAtor(A);
     for (const p of (S.fumaca || [])) p.material.dispose();
-    descartarGrupo(S.palco); if (S.quarto) descartarGrupo(S.quarto.g); if (S.banh) descartarGrupo(S.banh.g); if (S.esc) descartarGrupo(S.esc.g);
+    if (S.bicho) { S.bicho.sair(); S.bicho = null; } descartarGrupo(S.palco); if (S.quarto) descartarGrupo(S.quarto.g); if (S.banh) descartarGrupo(S.banh.g); if (S.esc) descartarGrupo(S.esc.g);
     restaurarMundo();
     document.body.classList.remove('f2Ativo');
     if (UI.relogio) { UI.relogio.remove(); UI.relogio = null; }
@@ -3007,6 +3009,13 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
     if (f1p) { f1p.hidden = false; f1p.classList.remove('claro'); }
     UI.preto.hidden = true; UI.preto.classList.add('claro');
     S = null;
+  }
+
+  // (8.6.0, pedido do Herick) o bicho adotado na cidadezinha mora aqui: caminha e pote no canto da frente, vida própria e carinho (adocao.js: noQuarto)
+  function bichoNoQuarto() {
+    const c = lerCid(); if (!c || !(c.bichos || []).length) return; const s = S;
+    Fases.carregar('adocao').then((m) => (m && m.noQuarto && S === s ? m.noQuarto({ grupo: s.quarto.g, livre: (x, z) => { const l = s.lugar; s.lugar = 'quarto'; try { return livre(x, z, s.jog); } finally { s.lugar = l; } }, lim: { x0: -Q.W / 2, x1: Q.W / 2, z0: -Q.D / 2, z1: 2.5 }, jog: s.jog, modo: () => (S === s ? s.modo : ''), hora: () => { const r = s.relogio; return r && r.hora != null ? r.hora : c.hora || 12; }, dados: c, cama: { x: -1.3, z: 1.95, lado: 1 }, esperar,
+      gravar: (d) => { const v = lerCid() || {}; API.historia.gravar('cidade', Object.assign({}, v, { bichos: d.bichos })); }, toast: (tx) => { const q = document.createElement('div'); q.textContent = tx; toast(q.innerHTML, 2600); } }) : null)).then((b) => { if (!b) return; if (S !== s || !s.ativo) b.sair(); else s.bicho = b; }).catch((e) => console.warn('[Fase 2] bicho no quarto:', e));
   }
 
   // ------------------------------------------------------------------ roteiro
@@ -3039,7 +3048,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
       await esperar(40); if (f1p) f1p.hidden = true;
       prepararMundo();
       S.palco = new THREE.Group(); scene.add(S.palco);
-      S.quarto = montarQuarto(S.fem); S.banh = montarBanheiro(); S.esc = montarEscada();
+      S.quarto = montarQuarto(S.fem); S.banh = montarBanheiro(); S.esc = montarEscada(); bichoNoQuarto();
       S.quarto.g.visible = S.banh.g.visible = S.esc.g.visible = false;
       if (S.quarto.bola) S.bolaQ = { mesh: S.quarto.bola, sombra: S.quarto.bolaSombra, x: 0.9, z: 1.6, vx: 0, vz: 0, jx: null, jz: null, eixo: new THREE.Vector3(), q: new THREE.Quaternion() };
       GANCHO_RENDER = gancho;

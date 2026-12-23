@@ -209,7 +209,7 @@
   // ================================================================ O QUE CADA EVENTO PEDE
   //   onde: 'rua' (na viagem entre pontos), 'estadio' (a caminho do jogo), 'mapa' (a mensagem com ele parado no mapa)
   const EV = [
-    { id: 'adocao', onde: ['rua'], unico: true },
+    { id: 'adocao', onde: ['rua'], intervalo: 25 },   // (8.6.0) pode acontecer de novo enquanto houver vaga (3 na cidade grande)
     { id: 'esmola', onde: ['rua'] },
     { id: 'carona', onde: ['rua', 'estadio'], carro: true },
     { id: 'hospital', onde: ['mapa'], intervalo: 45 },
@@ -263,7 +263,7 @@
       const e = st(), d = dd(), V = C.meuVeic ? C.meuVeic() : null;
       return EV.filter((x) => x.onde.includes(onde) && (!x.unico || !e.vistos[x.id]) && (e.vistos[x.id] == null || (d.dia | 0) - e.vistos[x.id] >= (x.intervalo || 12))
         && (!x.carro || (V && V.tipo === 'carro' && !(C.parJunto && C.parJunto())))
-        && !(x.id === 'adocao' && mt().bicho) && (!x.mdo || !!(SB() && SB().mdoAtivo && SB().mdoAtivo())));   // (8.5.2) mdo: só enquanto ele é o melhor do mundo
+        && !(x.id === 'adocao' && ((dd().bichos || []).length + (mt().bicho ? 1 : 0)) >= 3) && (!x.mdo || !!(SB() && SB().mdoAtivo && SB().mdoAtivo())));   // (8.6.0) até 3 na cidade grande (o da cidadezinha conta) · (8.5.2) mdo: só enquanto ele é o melhor do mundo
     }
     // na viagem (tocarPonto): k = o ponto de destino. Devolve true quando um evento rodou (a cena já foi desmontada)
     async function noCaminho(k) {
@@ -490,7 +490,7 @@
           await esperar(1800); J.gesto = null; await fala('jog', t(TX.adF2, nm)); esconderFala(); agachar(J, false); await esperar(300);
           segue = true; cam(() => ({ px: J.x - 1.2, py: 1.7, pz: 3.2, tx: J.x, ty: 0.8, tz: -1.0 }), false);
           await andar(J, [[5.5, -1.0]], 1.1); await parFala('fim', 1); await preto(true, 450);
-          mt().bicho = { raca: raca.id, nome: nm, desde: dd().dia | 0, carinho: -1 }; gravar();
+          B.adotar(dd(), { raca: raca.id, nome: nm, onde: 'rua' }); gravar();   // (8.6.0) a lista é uma só (bichos.js)
           await sair();
           await efeito('adocao', { tit: T(TX.adTit), txt: t(TX.adR1, nm), pop: 1.5, esp: [['humilde', 3], ['tranquilo', 2]], horas: 0.3, redes: { s: 'adocao', tom: 1, p: 0.65, x: nm }, sit: { id: 'ev_adocao' }, sitSempre: true });
           return;
@@ -976,26 +976,29 @@
     // ================================================================ O BICHO EM CASA (o metropole.js chama em entrou('mtCasa'), tick e saiu)
     //   A caminha e o pote vão para um canto livre perto do lugar do Grão (o canto que a planta da casa reservou para gato), longe da cama,
     //   da cozinha de quem mora junto e da porta. O carinho, uma vez por dia: +1 em Tranquilo.
-    let CASA = null;
+    //   (8.6.0) até 3 bichos: cada um tem a caminha, o pote e a vida dele (a caminha seguinte fica longe da anterior).
+    let CASAS = [];
     async function casaEntrar(R, nav) {
-      casaSair(); const b = mt().bicho; if (!b || !R) return;
+      casaSair(); if (!R) return;
       const B = await bichos(); if (!B || !S() || !S().dentro || S().dentro.grupo !== R.grupo) return;
-      const lugar = cantoBicho(R, nav); if (!lugar) return;
-      const G0 = new api.Geo(), cor = B.RACA[b.raca] && B.RACA[b.raca].esp === 'cao' ? '#4a6aa8' : '#c87a3a', esc = (B.RACA[b.raca] || { esc: 1 }).esc, w = 0.55 + 0.25 * Math.min(1.4, esc);
-      G0.box(w, 0.08, w * 0.8, cor, lugar.x, 0, lugar.z); G0.box(w - 0.12, 0.05, w * 0.8 - 0.12, '#f4ead8', lugar.x, 0.04, lugar.z);
-      const pz = lugar.z, px = lugar.x + lugar.lado * (w / 2 + 0.22); G0.box(0.2, 0.05, 0.2, '#e8742a', px, 0, pz + 0.1); G0.box(0.14, 0.02, 0.14, '#8a5a2b', px, 0.05, pz + 0.1);
-      const malha = G0.malha(api.MAT); R.grupo.add(malha);
-      R.mtBicho = { x: lugar.x, z: lugar.z, pote: { x: px, z: pz + 0.1 }, lado: lugar.lado };
-      const G = B.criarModelo(api.guardar, b.raca); G.x = lugar.x; G.z = lugar.z; G.y = 0.06; G.sombraY = 0.05; G.yaw = SUL; G.estado = dd().hora >= 21 || dd().hora < 7 ? 'dorme' : 'deita';
-      R.grupo.add(G.raiz, G.sombra); B.pose(G, 0.016);
-      const V = B.casa({ api, S, dd }, R, G, nav);
-      CASA = { R, G, V, malha, b };
-      const prev = R.alvosVivos;
-      R.alvosVivos = (v) => { const s = S(); if (CASA && CASA.G === G && s.modo === 'livre' && !G.pulo && !V.ocupado()) v.push({ x: G.x, z: G.z, r: 1.15, txt: t(TX.carinho, b.nome), fn: CASA.fn || (CASA.fn = C.acao ? C.acao(carinho) : carinho), y: (G.y || 0) + 0.55 + 0.25 * esc }); if (prev) prev(v); };
+      const L = B.lista(dd()).slice(0, 3), usados = [], todos = [];
+      for (const b of L) {
+        const lugar = cantoBicho(R, nav, usados); if (!lugar) break; usados.push([lugar.x, lugar.z, 1.5]);
+        const G0 = new api.Geo(), cor = B.RACA[b.raca] && B.RACA[b.raca].esp === 'cao' ? ['#4a6aa8', '#7a4fb0', '#2f7a5a'][usados.length - 1] : ['#c87a3a', '#b8405a', '#3f8a9a'][usados.length - 1], esc = (B.RACA[b.raca] || { esc: 1 }).esc, w = 0.55 + 0.25 * Math.min(1.4, esc);
+        G0.box(w, 0.08, w * 0.8, cor, lugar.x, 0, lugar.z); G0.box(w - 0.12, 0.05, w * 0.8 - 0.12, '#f4ead8', lugar.x, 0.04, lugar.z);
+        const pz = lugar.z, px = lugar.x + lugar.lado * (w / 2 + 0.22); G0.box(0.2, 0.05, 0.2, '#e8742a', px, 0, pz + 0.1); G0.box(0.14, 0.02, 0.14, '#8a5a2b', px, 0.05, pz + 0.1);
+        const malha = G0.malha(api.MAT); R.grupo.add(malha);
+        const Rb = Object.create(R); Rb.mtBicho = { x: lugar.x, z: lugar.z, pote: { x: px, z: pz + 0.1 }, lado: lugar.lado }; if (!R.mtBicho) R.mtBicho = Rb.mtBicho;
+        const G = B.criarModelo(api.guardar, b.raca); G.idx = todos.length; todos.push(G); G.x = lugar.x; G.z = lugar.z; G.y = 0.06; G.sombraY = 0.05; G.yaw = SUL; G.estado = dd().hora >= 21 || dd().hora < 7 ? 'dorme' : 'deita';
+        R.grupo.add(G.raiz, G.sombra); B.pose(G, 0.016);
+        const V = B.casa({ api, S, dd, outros: () => todos }, Rb, G, nav), c = { R, G, V, malha, b }; CASAS.push(c);
+        const prev = R.alvosVivos;
+        R.alvosVivos = (v) => { const s = S(); if (CASAS.includes(c) && s.modo === 'livre' && !G.pulo && !V.ocupado()) v.push({ x: G.x, z: G.z, r: 1.15, txt: t(TX.carinho, b.nome), fn: c.fn || (c.fn = C.acao ? C.acao(() => carinho(c)) : () => carinho(c)), y: (G.y || 0) + 0.55 + 0.25 * esc }); if (prev) prev(v); };
+      }
     }
-    function cantoBicho(R, nav) {
+    function cantoBicho(R, nav, usados) {
       const lim = R.lim || { x0: -4, x1: 4, z0: -3, z1: 3 }, gx = R.mtGatoXZ ? R.mtGatoXZ[0] : (lim.x0 + lim.x1) / 2, gz = R.mtGatoXZ ? R.mtGatoXZ[1] : (lim.z0 + lim.z1) / 2;
-      const K = R.mtCasaPar || {}, e = R.entrada || { x: 0, z: lim.z1 }, longe = [[gx, gz, 1.3], [e.x, e.z, 2.2]].concat(K.cama ? [[K.cama[0], K.cama[1], 1.6]] : []).concat(K.coz ? [[K.coz[0], K.coz[1], 1.3]] : []);
+      const K = R.mtCasaPar || {}, e = R.entrada || { x: 0, z: lim.z1 }, longe = [[gx, gz, 1.3], [e.x, e.z, 2.2]].concat(K.cama ? [[K.cama[0], K.cama[1], 1.6]] : []).concat(K.coz ? [[K.coz[0], K.coz[1], 1.3]] : []).concat(usados || []);
       const livre = (x, z) => (nav ? nav.livre(x, z) : true);
       let melhor = null, md = 1e9;
       for (let z = lim.z0 + 0.5; z <= lim.z1 - 0.5; z += 0.2) for (let x = lim.x0 + 0.5; x <= lim.x1 - 0.5; x += 0.2) {
@@ -1006,18 +1009,18 @@
       }
       return melhor;
     }
-    async function carinho() {
-      const c = CASA, m = mt(), d = dd(); if (!c) return;
+    async function carinho(c) {
+      const d = dd(); if (!c) return;
       if (c.b.carinho === (d.dia | 0)) { if (!c.G.pulo && c.G.y < 0.25 && c.G.estado !== 'dorme') c.G.yaw = Math.atan2(-(S().jog.z - c.G.z), S().jog.x - c.G.x); 
         const q = await card({ txt: t(TX.jaCarinho, c.b.nome), ops: [{ t: 'OK', pri: true }, { t: T(TX.adTrocar) }] }); if (q !== 1) return;   // (8.2.4) quem já adotou também pode escrever o nome
         const nv = await pedirNome(c.b.nome); if (!nv || nv === c.b.nome) return;
-        c.b.nome = nv; m.bicho = c.b; gravar(); return avisoCard(t(TX.adFicou, nv)); }
+        c.b.nome = nv; gravar(); return avisoCard(t(TX.adFicou, nv)); }
       const ok = await c.V.carinho(); if (!ok) return;
-      c.b.carinho = d.dia | 0; m.bicho = c.b; try { Espectros.mover('tranquilo', 1, 'carinho no bicho'); } catch (e) { /* nada */ } gravar();
+      c.b.carinho = d.dia | 0; try { Espectros.mover('tranquilo', 1, 'carinho no bicho'); } catch (e) { /* nada */ } gravar();
     }
-    function casaTick(dt) { const c = CASA; if (!c) return; try { c.V.tick(dt); } catch (e) { console.warn('[Eventos] bicho:', e); casaSair(); } }
-    function casaSair() { const c = CASA; CASA = null; if (!c) return; try { c.V.sair(); } catch (e) { /* nada */ } for (const o of [c.G.raiz, c.G.sombra, c.malha]) { try { if (o.parent) o.parent.remove(o); } catch (e) { /* nada */ } } try { c.malha.geometry.dispose(); } catch (e) { /* nada */ } }
-    function casaPausar(on, x, z, r) { if (CASA) try { CASA.V.pausar(on, x, z, r); } catch (e) { /* nada */ } }
+    function casaTick(dt) { for (const c of CASAS) try { c.V.tick(dt); } catch (e) { console.warn('[Eventos] bicho:', e); casaSair(); return; } }
+    function casaSair() { const L = CASAS; CASAS = []; for (const c of L) { try { c.V.sair(); } catch (e) { /* nada */ } for (const o of [c.G.raiz, c.G.sombra, c.malha]) { try { if (o.parent) o.parent.remove(o); } catch (e) { /* nada */ } } try { c.malha.geometry.dispose(); } catch (e) { /* nada */ } } }
+    function casaPausar(on, x, z, r) { for (const c of CASAS) try { c.V.pausar(on, x, z, r); } catch (e) { /* nada */ } }
 
     // (8.4.2) os eventos novos (eventosRua2.js) usam as mesmas ferramentas da cena
     Fases.carregar('eventosRua2').then((m) => {
@@ -1030,7 +1033,7 @@
     }, (e) => console.warn('[Eventos] eventosRua2.js não veio:', e));
     Fases.carregar('cenariosRua').catch(() => null);
 
-    return { noCaminho, mapa, rodar: (id, o) => rodar(EV.find((x) => x.id === id), o || { onde: 'rua' }), casaEntrar, casaTick, casaSair, casaPausar, bicho: () => CASA, EV, _tx: TX, _t: { entrar, sair, cam, preto } };
+    return { noCaminho, mapa, rodar: (id, o) => rodar(EV.find((x) => x.id === id), o || { onde: 'rua' }), casaEntrar, casaTick, casaSair, casaPausar, bicho: () => CASAS[0] || null, bichosCasa: () => CASAS, EV, _tx: TX, _t: { entrar, sair, cam, preto } };
   }
   window.FutebolJS.registrarFase({ id: 'eventosRua', nome: 'Os eventos de rua', nucleoMinimo: '8.0.57', iniciar: async () => {}, criar, EV, _tx: TX });
 })();

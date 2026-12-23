@@ -3591,7 +3591,7 @@
     // (8.0.57) o que a semana dele deu para perguntar: faltou ao último jogo, o tom das redes, o bicho novo de casa, o evento de rua (10 dias)
     function ctx57(P, d, H) {
       const ult = H.length ? H[H.length - 1] : null, R0 = P.redes, dia = d.dia | 0, Rv = R0 && dia - (R0.dia | 0) <= 7 ? R0.v : 0;
-      const b = d.metro && d.metro.bicho, ev = P.evSit && dia - (P.evSit.dia | 0) <= 10 ? P.evSit : null;
+      const b = (d.bichos || []).slice(-1)[0] || (d.metro && d.metro.bicho), ev = P.evSit && dia - (P.evSit.dia | 0) <= 10 ? P.evSit : null;
       return { faltouUlt: !!(ult && ult.faltou), redesTom: Rv <= -2 ? -1 : Rv >= 2 ? 1 : 0, pet: b && b.nome ? { nome: b.nome, novo: dia - (b.desde | 0) <= 14 } : null, evSit: ev ? { id: ev.id, x: ev.x || '' } : null };
     }
     function ctxImprensa(pv, jn, quando, res) {

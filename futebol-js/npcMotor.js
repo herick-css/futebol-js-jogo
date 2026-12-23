@@ -19,6 +19,8 @@
    - SALVA em historia.cidade[id] = { oi, convite30, cena30, ..., encontros, encontro, bolos, fechou, namorando, reage, papo, oiV, piada }.
    - O cidade.js chama: tick(dt) · alvos(v) · entrou(nome, R) · saiu(nome) · alvosDentro(v) · limpar(). estado(h), ap() e conversar(ctx, A)
      servem ao casas.js (em casa) e ao irmaos.js (no estúdio e na loja).
+   - (8.6.0) OS DEZ MORADORES DO BAIRRO (bairroGente.js) também usam este motor: PER.soAmigo (nunca namora), PER.longe (sem boneco de longe),
+     PER.casaFixa (a cabana, que não é uma das casas), PER.piadas.rotulo (o desafio do dia de cada um); a grade dos caminhos vai até a cerca.
    DESEMPENHO: um boneco por personagem, só quando está na rua; as rotas e a agenda do dia ficam guardadas; os compromissos são conferidos
      uma vez por segundo. Nada é criado por quadro.
    ===================================================================== */
@@ -60,7 +62,7 @@
     const gravar = () => api.gravar(dd().ponto || 'chegada');
     const colCidade = () => { const s = S(); return s.fora ? s.fora.col : s.col; };
     const grupoCidade = () => S().grupoCidade || S().grupo;
-    const adulto = () => !!api.relPode(ID) && (!PER.soMulher || fem());   // (os três são adultos: antes dos 18 do jogador, só amizade)
+    const adulto = () => !PER.soAmigo && !!api.relPode(ID) && (!PER.soMulher || fem());   // (os três são adultos: antes dos 18 do jogador, só amizade)
     function registrarFala(A) { const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra[ID] = { A, nome: nome(), voz: PER.voz }; }
     function registrarExtra(ch, A, n, voz) { const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra[ch] = { A, nome: n, voz: voz | 0 }; }
     const cam = (c) => api.camCena(c), chao = (A) => { A.y = S().dentro ? 0 : api.altura(A.x, A.z); };
@@ -127,7 +129,7 @@
     function soltarJog() { const J = S().jog; for (const k of J.coisas || []) { soltar(J[k]); J[k] = null; } J.coisas = []; J.gesto = null; J.poseFn = null; J.sentado = false; J.chao = false; J.comendo = 0; const m = J.m; if (m && m.cabeca) m.cabeca.rotation.set(0, 0, 0); }
 
     // ================================================================ OS LUGARES E OS CAMINHOS
-    const casaDele = () => (S().casas || []).find((c) => c.especial === PER.casa) || null;
+    const casaDele = () => PER.casaFixa || (S().casas || []).find((c) => c.especial === PER.casa) || null;
     function portaC() { const C = casaDele(); if (!C) return null; const s = C.porta ? C.porta.s : 1; return { C, s, dentro: { x: C.x, z: C.z - s * 0.9 }, porta: { x: C.x, z: C.z + s * 0.3 }, rua: { x: C.sx, z: C.sz + s * 0.9 } }; }
     const PORTA = (n) => (api.PORTAS || []).find((p) => p.nome === n) || null;
     const frente = (a, d) => ({ x: a.x + Math.cos(a.yaw) * d, z: a.z - Math.sin(a.yaw) * d });
@@ -168,7 +170,7 @@
     // a grade da cidade é a MESMA para os três (e refeita só quando os objetos mudam)
     function grade() {
       const s = S(), L = colCidade() || [], C0 = s._gradeNpc; if (C0 && C0.n === L.length) return C0;
-      const X0 = -120, Z0 = -76, W = 240, Hh = 160, b = new Uint8Array(W * Hh), Ci = (s.fora ? s.fora.circ : s.circ) || [];
+      const X0 = -120, Z0 = S().bairro ? -93 : -76, W = 240, Hh = S().bairro ? 186 : 160, b = new Uint8Array(W * Hh), Ci = (s.fora ? s.fora.circ : s.circ) || [];
       const pinta = (x0, x1, z0, z1) => { for (let i = Math.max(0, Math.floor(x0 - 0.6 - X0)); i <= Math.min(W - 1, Math.floor(x1 + 0.6 - X0)); i++) for (let k = Math.max(0, Math.floor(z0 - 0.6 - Z0)); k <= Math.min(Hh - 1, Math.floor(z1 + 0.6 - Z0)); k++) b[k * W + i] = 1; };
       for (const c of L) pinta(c.x0, c.x1, c.z0, c.z1); for (const c of Ci) pinta(c.x - c.r, c.x + c.r, c.z - c.r, c.z + c.r);
       for (let i = 0; i < W; i++) for (let k = 0; k < Hh; k++) { const x = X0 + i + 0.5, z = Z0 + k + 0.5; if ((asfalto(z) && !(x > 7.9 && x < 11.7)) || (api.dentroLago && api.dentroLago(x, z, 1.4))) b[k * W + i] = 1; }
@@ -238,6 +240,7 @@
       if (s.dentro) { if (M.A && !M.A.oculto) some(); return; }
       const e = estadoAgora(), dentro = (o) => o === 'casa' || o === 'fora' || String(o).startsWith('loja:');
       if (dentro(e.onde)) { some(); return; }
+      if (PER.longe && !(s.carreira && document.getElementById('cvMapa'))) { const p = e.onde === 'anda' ? e.R && api.pontoNaRota(e.R, e.k) : lugar(e.onde); if (!p || Math.hypot(p.x - s.jog.x, p.z - s.jog.z) > PER.longe) { some(); return; } }   // (8.6.0) longe da vista não há boneco (os dez moradores do bairro)
       const A = ator(roupaDe(e)); A.ctx = e.onde === 'anda' ? 'anda' : e.onde; if (A.fala) { A.andando = false; return; }
       if (A.ondeAtual !== e.onde) { A.ondeAtual = e.onde; largar(A); chao(A); A.volta = null; }
       const J = s.jog, perto = Math.hypot(J.x - A.x, J.z - A.z) < 3.2;
@@ -246,7 +249,7 @@
         const p = A.oculto ? api.pontoNaRota(e.R, e.k) : api.pontoComDesvio(A, e.R, e.k, true, PER.vel, dt);
         if (A.oculto) { api.surgirV(A, p.x, p.z, p.yaw); A.atrasoM = 0; A.offDJ = 0; A.volta = null; registrarFala(A); }
         A.x = p.x; A.z = p.z; A.yawAlvo = p.yaw; A.andando = true; A.correndo = !!p.pressa || (PER.corre && PER.corre(e)); A.vel = PER.vel; if (PER.andando) PER.andando(A, e, H);
-        const Pc = portaC(); if (Pc && Math.hypot(A.x - Pc.porta.x, A.z - Pc.porta.z) < 2.0) { try { api.portaCasa(Pc.C, 1.2); } catch (er) { /* sem porta */ } }
+        const Pc = portaC(); if (Pc && Math.hypot(A.x - Pc.porta.x, A.z - Pc.porta.z) < 2.0) { try { if (PER.casaFixa) api.abrirPorta(PER.casa, 1.2); else api.portaCasa(Pc.C, 1.2); } catch (er) { /* sem porta */ } }
         for (const L0 of [lugar(e.de), lugar(e.para)]) if (L0 && L0.porta && Math.hypot(A.x - L0.x, A.z - L0.z) < 2.2) { try { api.abrirPorta(L0.porta, 1.0); } catch (er) { /* nada */ } }
         if ((Pc && Math.hypot(A.x - Pc.dentro.x, A.z - Pc.dentro.z) < 0.45) || (e.k > 0.985 && lugar(e.para) && lugar(e.para).porta) || (e.k < 0.012 && lugar(e.de) && lugar(e.de).porta)) some();
         return;
@@ -295,7 +298,7 @@
           else if (!c.namorando) { const kv = o.canto || ctx; if (!v.l[kv] || !ab || !ab.l) { v.l[kv] = 1; const l = oiDe(ctx, o.canto); if (l) await fala(ID, l); } else await fala(ID, ab.l); }
         }
         const ops = (o.ops || []).slice(); ops.push(['papo', T(TX.papo)]);
-        if (PER.piadas && c.piadaDia !== dia()) ops.push(['piada', T(TX.piada)]);
+        if (PER.piadas && c.piadaDia !== dia()) ops.push(['piada', T(PER.piadas.rotulo || TX.piada)]);
         const v0 = val(), naRua = ctx !== 'trabalho' && ctx !== 'casa';
         if (adulto() && v0 >= 50 && !c.fechou && !c.namorando && !(c.encontro && !c.encontro.feito)) ops.push(['sair', T(TX.sair)]);
         if (adulto() && naRua && v0 >= 100 && c.cena100 && c.cena100 !== 'grossa' && !c.namorando) ops.push(['namoro', T(TX.namoro)]);
@@ -319,6 +322,7 @@
       const i = pk(L), q = P.lista[i]; c.papo.pj.push(i); c.piadaDia = dia();
       await fala(ID, tt(pk(P.abre))); await fala(ID, tt(q[0])); const ord = [1, 2, 3].sort(() => Math.random() - 0.5), r = await Escolha.mostrar(tt(q[0]), ord.map((k) => tt(q[k]))), certo = ord[r] === 1;
       await fala('jog', tt(q[ord[r] || 1])); if (certo) { await fala(ID, tt(pk(P.acertou))); somar(1); } else { await fala(ID, tt(pk(P.errou))); await fala(ID, tt(q[1])); }
+      if (!P.reage) return;                                              // (8.6.0) o desafio do dia: acertou ou errou, e pronto
       const R = await Escolha.mostrar(tt(TX.reagir), P.reage.map((o) => tt(o[0]))), O = P.reage[R] || P.reage[0]; await fala('jog', tt(O[0])); await fala(ID, tt(pk(O[1]))); if (O[2]) somar(O[2]); if (M.A && O[2] > 0 && !S().dentro) { M.A.gesto = 'ri'; await esperar(900); M.A.gesto = null; }
     }
 
@@ -375,7 +379,7 @@
     async function encontro(E) {
       if (M.cena) return; const c = CA(), D = PER.encontros[E.k] || PER.encontros.role; E.feito = true; c.encontros = (c.encontros | 0) + 1; gravar(); limparMissao(); comecar();
       try { const A = atorCena('encontro'); await preto(true, 500); await D.fn(H, A, S().jog, c); } catch (e) { console.error('[' + ID + '] encontro:', e); try { Dialogo.esconder(); } catch (e2) { /* nada */ } }
-      finally { await preto(true, 400); tirarExtras(); soltarCena(M.A); some(); soltarJog(); for (const a of S().assentos || []) if (a.ocupado === S().jog || a.ocupado === M.A) a.ocupado = null; volta(D, S().jog); chao(S().jog); mudouAgenda(); dd().hora = Math.max(hora(), (E.hora || 18) + 1.3); gravar(); terminar(); await preto(false, 500); }
+      finally { try { Dialogo.esconder(); } catch (e2) { /* nada */ } await preto(true, 400); tirarExtras(); soltarCena(M.A); some(); soltarJog(); for (const a of S().assentos || []) if (a.ocupado === S().jog || a.ocupado === M.A) a.ocupado = null; volta(D, S().jog); chao(S().jog); mudouAgenda(); dd().hora = Math.max(hora(), (E.hora || 18) + 1.3); gravar(); terminar(); await preto(false, 500); }
     }
     // os dois sentados num banco (ou no píer) com a câmera de frente
     async function noBanco(A, J, l0, l1, o) {
@@ -430,7 +434,7 @@
     function limpar() { limparProps(); if (M.A) { try { largar(M.A); } catch (e) { /* nada */ } M.A = null; } M.D = null; }
     for (const Q of [PER].filter(Boolean)) if (Q.preparar) Q.preparar(api);
 
-    const H = { api, M, S, PER, ID, T, tt, X, TX, CA, dd, dia, ds, dsDe, hora, val, somar, fem, nome, adulto, cam, camLado, zona, prop, luz, limparProps, sentarEm, sentarA, naPonta, noCorpo, dar, soltar, extra, registrarExtra, tirarExtras, olhar, placa, escolha, dizer, eu, fala, esperar, preto, andar, chao, G, malha, grupoDe, yawPara, frente, lugar, portaC, PORTA, bancoPerto, assentosRua, noBanco, emPe, despedida, Dr, abraco, aperto, confete, criarNPC, largar, some, estado, moraComigo, presenteado, noTrabalho, grupoCidade, colCidade, gravar, mudouAgenda, zerarRotas, pk, conviteDe, rodarCena, segLivre };
+    const H = { limparLuz: () => { for (const l of M.luzes) if (l.parent) l.parent.remove(l); M.luzes = []; }, api, M, S, PER, ID, T, tt, X, TX, CA, dd, dia, ds, dsDe, hora, val, somar, fem, nome, adulto, cam, camLado, zona, prop, luz, limparProps, sentarEm, sentarA, naPonta, noCorpo, dar, soltar, extra, registrarExtra, tirarExtras, olhar, placa, escolha, dizer, eu, fala, esperar, preto, andar, chao, G, malha, grupoDe, yawPara, frente, lugar, portaC, PORTA, bancoPerto, assentosRua, noBanco, emPe, despedida, Dr, abraco, aperto, confete, criarNPC, largar, some, estado, moraComigo, presenteado, noTrabalho, grupoCidade, colCidade, gravar, mudouAgenda, zerarRotas, pk, conviteDe, rodarCena, segLivre };
     return { tick, alvos, alvosDentro, entrou, saiu, limpar, estado, estadoAgora, noTrabalho, conversar, papo, piada, reacao, CA, ap: () => PER.ap(H), criarNPC, H, PER, nome, val, rodarCena, encontro, pedirNamoro, agendaDoDia, rotaEntre, _M: M, _api: api, tt };
   }
   void DOS_DIAS;

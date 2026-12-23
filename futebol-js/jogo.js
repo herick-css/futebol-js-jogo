@@ -69,10 +69,18 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.5.2';
+const VERSAO_JOGO = '8.6.1';
+// 8.6.1: a 8.6.0 (a adoção e os dez moradores do bairro) e a 8.5.2 do repositório (o Melhor do Mundo e o presidente) juntas, sem tirar nada de nenhuma das duas
+// 8.6.0 (pedidos do Herick): A ADOÇÃO NA VETERINÁRIA (6 cachorros e 6 gatos; 1 na cidadezinha e até 3 contando ele na cidade grande; o Grão da Lúcia é extra): adocao.js (novo),
+//   bichos.js e a clínica Pata Amiga (metropole.js). OS DEZ MORADORES DO BAIRRO, com rotina, casa, conversas, brincadeiras e quatro cenas de coração cada um: bairroGente.js (a base, novo),
+//   odete.js, ravi.js, quiteria.js, estela.js, firmino.js, helinho.js, amaro.js, naia.js, ziza.js e maite.js (novos). Os cinco jovens namoram só depois do salto para os 18 (relacoes.js
+//   tem o ciúme e o fim com eles). E a câmera das cenas (direcao.js) não deixa mais a cabeça de um tapar o quadro.
 // 8.5.2 (pedidos do Herick): O MELHOR DO MUNDO (melhorMundo.js: a avaliação do ano com as 10 ligas, as 5 continentais e a Copa do Mundo, a lista dos 30, o calendário e a repercussão;
 //   premiacao.js: as cerimônias de prêmio refeitas e a noite do Melhor do Mundo; mdoReacoes.js: a rua, os fãs, as redes e o estádio) e O PRESIDENTE que dá a casa na cidade grande quando
 //   o clube sobe para a 1ª divisão (presidente.js)
+// 8.5.2 (pedido do Herick): O BAIRRO DA CIDADEZINHA: oito modelos de casa no lugar de um só, quintais, duas ruas de terra e cinco lugares novos com interior
+//        (a escola com a escolinha de futebol, a chácara dos bichos com a veterinária, o terreiro que muda com o mês, a oficina com a pista e a mata do lago
+//        com o mirante e a cabana): bairro.js, bairroLugares.js, bairroFestas.js e bairroInt.js. Feita em cima da 8.5.1 (a Violeta, o Índigo, o Breno e o modo mestre).
 // 8.5.1: a 8.5.0 (o Mestre de Clube) e a 8.4.22 (a Violeta, o Índigo e o Breno) juntas
 // 8.5.0 (pedido do Herick): o MESTRE DE CLUBE mais cheio: apresentação de quem chega, coletivas antes e depois do jogo que cobram o que aconteceu, papel e paciência de cada
 //   jogador, volta de lesão com limite de minutos, auxiliar com função própria, metas de marca, clássico e 30 acontecimentos novos (mestreVida.js, mestreImprensa.js, mestrePerguntas.js, mestreHistorias.js)
@@ -4110,7 +4118,7 @@ const ORDEM_PELE = PELES_FITZ.map((p, i) => { const n = parseInt(p.cor.slice(1),
 // letras pintadas por cima das laterais ('#' = raspado na pele, '+' = cabelo, '.' = nada; a frente fica à direita e o outro lado sai
 // espelhado) · desenhoNuca = o mesmo na nuca.
 const HC = (nome, caixas, o) => Object.assign({ nome, caixas, a: 0, s: 4, f: 4, n: 8, nf: 10, t: 1, p: 3, tipo: 'liso' }, o);
-const NPC_HOMEM = { joao: 1, cadu: 1, indigo: 1, breno: 1 };   // (8.4.22) os homens com quem dá para namorar (as falas e o corpo certo em todos os arquivos)
+const NPC_HOMEM = { joao: 1, cadu: 1, indigo: 1, breno: 1, ravi: 1, helinho: 1 };   // (8.4.22) os homens com quem dá para namorar (as falas e o corpo certo em todos os arquivos)
 const ESTILOS_CABELO = [
   HC('Curto', [[0.52, 0.13, 0.56, -0.01, 1.94, 0]], { s: 5, f: 6, n: 9, nf: 11, t: 1, p: 3 }),
   HC('Volumoso', [[0.54, 0.24, 0.58, -0.01, 1.995, 0]], { s: 7, f: 8, n: 11, nf: 12, t: 2, p: 5 }),
@@ -25820,7 +25828,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '

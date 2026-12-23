@@ -1,6 +1,10 @@
 /* =====================================================================
    FUTEBOL JS · cidade.js · A CIDADEZINHA (arquivo SEPARADO do jogo.js, como fase1.js e fase2.js)
    ---------------------------------------------------------------------
+   (8.5.2) O BAIRRO (bairro.js, bairroLugares.js, bairroFestas.js, bairroInt.js): oito modelos de casa, duas ruas de terra novas, os quintais e cinco
+     lugares (a escola, a chácara, o terreiro, a oficina e a mata), com porta e interior. Aqui fica só a ligação: ligarBairro() soma as ruas, as
+     portas e os nomes às listas daqui, casa() entrega o desenho, e o quadro chama tick (rotina) e depois (depois da câmera). Sem os arquivos,
+     a cidadezinha fica como era.
    (8.2.3) A BORDA E AS CENAS: o mapa andável cresceu (BORDA) e termina numa cerca de arame com porteiras; o que se vê depois dela (sítios, vila,
      girassóis, túnel, mata, morros, a cidade grande ao longe) é o entorno.js. Os pedestres saem pelas porteiras e entram numa casa de lá; ninguém
      some no meio da rua. As cenas de coração passam pelo direcao.js (S.dir): plano, gesto e olhar a cada fala, inclusive a Confeitaria da Lúcia e
@@ -1955,6 +1959,10 @@
     const sg = frente < 0 ? -1 : 1, uP = lado * w * 0.27, cxc = (r.x0 + r.x1) / 2, czc = (r.z0 + r.z1) / 2;   // onde fica a porta no mundo e onde a pessoa para na frente dela
     const pt = { x: cxc + sg * uP, z: czc + sg * d / 2, sx: cxc + sg * uP, sz: czc + sg * (d / 2 + 0.9), marca: marca || null, especial: typeof especial === 'string' ? especial : (dono || null) };   // especial: 'joao' | 'alves' (a Lúcia mora na dos Alves)
     (S.casas || (S.casas = [])).push(pt); if (marca === 'valdemar') S.casaValdemar = pt;
+    if (S.bairro) {                                                     // (8.5.2, pedido do Herick) oito modelos de casa (bairro.js), sem mudar o sorteio: cada uma fica com a mesma cor, o mesmo lado da porta e o mesmo dono de antes
+      const telha = laje ? null : rnd() < 0.7 ? '#b5552e' : '#9c4a2a', corP = ['#7a4a2a', '#5b3a22', '#3a5f8a', '#8a2f2a'][Math.floor(rnd() * 4)]; pt.porta = { w: 0.9, h: 2.1, cor: corP, s: sg };
+      S.bairro.casa({ r, frente, cor, lado, laje, telha, corP, esp: marca || pt.especial, n: S.casas.length - 1 }); return;
+    }
     edificio({ r, frente, h: 2.9, cor, andares: 1, fundos: false, equipamentos: false,
       letreiro: marca === 'valdemar' ? { txt: 'VALDEMAR', fundo: '#5b3a22', cor: '#f6e2b8', w: 1.9, h: 0.42, y: 2.5, u: uP, fora: 0.12 } : null,
       telhado: laje ? null : { rh: 1.35, e: 0.4, cor: rnd() < 0.7 ? '#b5552e' : '#9c4a2a', eixo: 'x' },
@@ -1970,6 +1978,17 @@
   }
 
   // ------------------------------------------------------------------ montagem da cidade
+  // (8.5.2) O BAIRRO (bairro.js e os três módulos dele): entrega as ferramentas daqui e soma as ruas, as portas e os nomes novos às listas da cidade
+  function ligarBairro() {
+    const { B, BL, BF, BI } = S.bairroM;
+    try {
+      S.bairro = B.criar({ S, Geo, MAT, guardar, texCanvas, granular, semente, texLetreiro, janela, porta, naFace, telhado, toldo, caixaDagua, escurece, addMalha, bloquear, oclusor, assento, TONS_GRAMA, TONS_TERRA, OX, quadradinhosGrama, dentroLago, diaSemana, aviso, liberar, Calendario: typeof Calendario !== 'undefined' ? Calendario : null, camera: () => (typeof camera !== 'undefined' ? camera : null), ctl: (v) => { UI.ctl.hidden = !v; } }, BL, BF);
+      S.bairroInt = BI.criar({ S, aviso, preto, falar: typeof falar === 'function' ? falar : null });
+    } catch (e) { console.error(e); S.bairro = null; S.bairroInt = null; return; }
+    for (const r of B.RUAS) if (!RUAS_TERRA.includes(r)) RUAS_TERRA.push(r);
+    for (const P of B.PORTAS) if (!PORTAS.some((q) => q.nome === P.nome)) PORTAS.push(P);
+    Object.assign(PORTAS_ANIM, B.PORTAS_ANIM); Object.assign(NOME_LUGAR, B.NOMES);
+  }
   function montarCidade() {
     const g = S.grupo, rnd = semente(2026);
     // --- chão da cidade (uma textura) e chão de fora (faixas que só se encostam pela borda)
@@ -1985,8 +2004,9 @@
       m.material.userData.gfxChao = estrada ? 1 : [1 / 10.7, 1 / 10.7];   // (8.1.11)
       m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); g.add(m);
     };
-    faixaChao(-420, 420, -420, LIM.z0); faixaChao(-420, 420, LIM.z1, 420);
-    for (const [a, b] of [[-420, LIM.x0], [LIM.x1, 420]]) { faixaChao(a, b, LIM.z0, AV.z0); faixaChao(a, b, AV.z0, AV.z1, true); faixaChao(a, b, AV.z1, LIM.z1); }
+    const zF = S.bairro ? S.bairroM.B.BORDA_Z : LIM.z1;                 // (8.5.2) com o bairro, de 76 a 93 m o chão é dele (duas faixas pintadas)
+    faixaChao(-420, 420, -420, -zF); faixaChao(-420, 420, zF, 420);
+    for (const [a, b] of [[-420, LIM.x0], [LIM.x1, 420]]) { faixaChao(a, b, -zF, AV.z0); faixaChao(a, b, AV.z0, AV.z1, true); faixaChao(a, b, AV.z1, zF); }
     montarArredores(g, te);
     if (S.entorno) S.entorno.montar(g, te);                              // (8.2.3) os morros, as roças, as estradas de fora, a cerca e o horizonte (entorno.js)
 
@@ -2192,13 +2212,13 @@
     // --- casas (as do João e dos Alves com a borda dourada da planta: aqui, só um degrau e cores próprias por enquanto)
     { const cores = ['#f4efe2', '#f2d27a', '#a9d3e8', '#f2b8b0', '#b9dca0', '#e8c9a0', '#f6f1e8', '#d8e4ef', '#e9d1f0', '#f0e0a8'];
       const lista = [
-        [30, 150, 1], [134, 150, 1], [186, 150, 1], [238, 150, 1], [30, 108, 1], [82, 108, 1], [134, 108, 1], [186, 108, 1], [238, 108, 1], [30, 232, -1], [82, 232, -1],
-        [335, 150, 1], [387, 150, 1], [439, 150, 1], [491, 150, 1], [335, 108, 1], [387, 108, 1], [439, 108, 1], [491, 108, 1], [335, 232, -1], [387, 232, -1], [439, 232, -1],
-        [720, 150, 1], [772, 150, 1], [824, 150, 1], [720, 108, 1], [772, 108, 1],
+        [30, 150, 1], [134, 150, 1], [186, 150, 1], [238, 150, 1], [30, 108, S.bairro ? -1 : 1], [82, 108, S.bairro ? -1 : 1], [134, 108, S.bairro ? -1 : 1], [186, 108, S.bairro ? -1 : 1], [238, 108, S.bairro ? -1 : 1], [30, 232, -1], [82, 232, -1],
+        [335, 150, 1], [387, 150, 1], [439, 150, 1], [491, 150, 1], [335, 108, S.bairro ? -1 : 1], [387, 108, S.bairro ? -1 : 1], [439, 108, S.bairro ? -1 : 1], [491, 108, S.bairro ? -1 : 1], [335, 232, -1], [387, 232, -1], [439, 232, -1],
+        [720, 150, 1], [772, 150, 1], [824, 150, 1], [720, 108, S.bairro ? -1 : 1], [772, 108, S.bairro ? -1 : 1],
         [440, 600, -1], [492, 600, -1], [544, 600, -1], [648, 600, -1], [700, 600, -1], [752, 600, -1], [804, 600, -1],
         [440, 656, 1], [492, 656, 1], [544, 656, 1], [648, 656, 1], [700, 656, 1], [752, 656, 1],
         [170, 510, 1], [222, 510, 1], [30, 510, 1]];
-      const DONOS = { '440,600': 'toninho', '824,150': 'cadu', '544,656': 'rosa', '752,600': 'diego', '700,600': 'fernanda', '492,600': 'avoJulia', '440,656': 'carla', '752,656': 'breno' };   // (8.4.22) o Breno (breno.js), na esquina do caminho da academia
+      const DONOS = { '440,600': 'toninho', '824,150': 'cadu', '544,656': 'rosa', '752,600': 'diego', '700,600': 'fernanda', '492,600': 'avoJulia', '440,656': 'carla', '752,656': 'breno', '186,108': 'quiteria', '439,108': 'odete', '492,656': 'ziza', '700,656': 'firmino' };   // (8.6.0) as quatro casas dos moradores do bairro   // (8.4.22) o Breno (breno.js), na esquina do caminho da academia
         // (7.6.16) a Carla (carla.js), do lado do píer   // (7.6.12) a avó da Júlia (julia.js)          // o Cadu mora pertinho do mercado; a Rosa, do outro lado da avenida; (6.3.0) o Diego e a Fernanda (da academia), cada um na sua casa
       for (const [l, t, f] of lista) casa(R(l, t, 34, 26), f, cores[Math.floor(rnd() * cores.length)], rnd, false, l === 804 && t === 600 ? 'valdemar' : null, DONOS[l + ',' + t]);   // a casa do seu Valdemar é a [804, 600]
       casa(R(82, 148, 36, 28), 1, '#f6e7c8', rnd, 'joao');              // casa do João
@@ -2318,9 +2338,11 @@
         }
       };
       const mapa = [[20, 30], [120, 60], [280, 70], [560, 70], [905, 80], [1150, 90], [526, 236], [526, 330], [746, 236], [746, 330], [566, 250], [720, 306], [275, 300], [858, 230], [430, 540], [90, 590], [420, 620], [100, 720], [430, 720], [830, 700], [600, 720], [1100, 725], [10, 700]];
+      if (S.bairro) for (const [a, b, c, d] of [[280, 70, 273.5, 51], [120, 60, 131, 41], [560, 70, 586, 53.5], [600, 720, 713.5, 726], [830, 700, 850, 723.5], [1100, 725, 1183.5, 716]]) { const q = mapa.find((m) => m[0] === a && m[1] === b); if (q) { q[0] = c; q[1] = d; } }   // (8.5.2) saíram do meio das ruas novas e dos lugares
       for (const [px, py] of mapa) arvore(PX(px + 9), PZ(py + 9), 1 + rnd() * 0.4, true);
       // (8.2.3) as árvores de fora da cidade foram para o entorno.js
       addMalha(G, 0, 0); }
+    if (S.bairro) try { S.bairro.montar(g); } catch (e) { console.error(e); }   // (8.5.2) as ruas de terra, os quintais, a escola, a chácara, o terreiro, a oficina e a mata
   }
   // alambrado em volta de um retângulo; vaos (portões): [{ lado: 'n'|'s'|'e'|'w', a, b }] em metros (x para n/s, z para e/w)
   // A VÁRZEA DO CAMPEONATO (varzea.js): a casinha da escada dos vestiários subterrâneos e os dois bancos de reserva (lado norte),
@@ -2639,6 +2661,7 @@
     for (const r of [PRACA, VARZEA, SOCIETY, FUTSAL, CEMITERIO, CEMITERIO_CAM]) if (x > r.x0 - 1 && x < r.x1 + 1 && z > r.z0 - 1 && z < r.z1 + 1) return false;   // (7.6.14) o cemitério
     for (const b of S.col) if (x > b.x0 - 0.8 && x < b.x1 + 0.8 && z > b.z0 - 0.8 && z < b.z1 + 0.8) return false;
     if (dentroLago(x, z, 3)) return false;
+    if (S.bairro && S.bairro.semGrama(x, z)) return false;               // (8.5.2)
     if (distTrilha(x, z) < 1.1) return false;                             // (6.6.0) a trilha do lago
     return true;
   }
@@ -4602,16 +4625,17 @@
     linha([[-XD, ZR], [-XR, ZR], ...(EM ? [[-XR, 38.2]] : []), [-XR, ZS], [-116, ZS], [XW, ZS], [XF, ZS], [XE, ZS], [116, ZS], [XR, ZS], [XR, ZR], [XD, ZR]]);
     if (EM) { for (const P of EM.SAIDAS) linha(P); linha([[-116, -35.8], [-XR, -35.8]]); linha([[-116, 38.2], [-XR, 38.2]]); }   // (8.2.3) as estradas de terra até a porta dos sítios e da vila, e as do oeste até a rua que dobra     // calçada sul (nas pontas dobra para o sul)
     linha([[XF, ZN], [XF, ZS]]);                                                     // faixa de pedestre
-    linha([[XW, ZN], [XW, -35.8], [XW, -72]]); linha([[XW, ZS], [XW, 38.2]]);              // rua de terra oeste (antes ela atravessava o lago até z 72)
+    linha([[XW, ZN], [XW, -35.8], [XW, -58.4], [XW, -72]]); linha([[XW, ZS], [XW, 38.2]]);              // rua de terra oeste (antes ela atravessava o lago até z 72)
     { const T = trilhaLago(), perto = (x, z) => T.reduce((b, p) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(b[0] - x, b[1] - z) ? p : b), T[0]);   // (6.6.0) a trilha do lago
       linha(T.concat([T[0]])); linha([[XW, 38.2], perto(XW, 43)]); linha([[-41, 46], perto(-41, 46)]); }
-    linha([[XE, ZN], [XE, -72]]); linha([[XE, ZS], [XE, 38.2], [XE, 72]]);                // rua de terra leste
+    linha([[XE, ZN], [XE, -58.4], [XE, -72]]); linha([[XE, ZS], [XE, 38.2], [XE, 65.2], [XE, 72]]);                // rua de terra leste
     linha([[-116, -35.8], [XW, -35.8], [0, -35.8], [0, -31], [cx, -29.5]]);           // rua de terra norte até o adro da igreja
     linha([[-116, 38.2], [XW, 38.2], [-41, 38.2], [XE, 38.2]]); linha([[-41, 38.2], [-41, 46]]);   // rua de terra sul e o caminho do lago
     { const gx = SOCIETY.x1 - 3.75, gz = SOCIETY.z0 - 1.4; linha([[116, ZS], [116, gz - 3], [gx, gz]]); }   // da calçada sul até o portão do sintético (sem ele o nó mais perto do portão era o da rua que dobra, e o caminho passava pelo prédio da esquina)
     linha([[cx, ZN], [cx, cz + 4]]); linha([[cx, cz - 4], [cx, -29.5]]);              // praça: caminho do meio (dá a volta no canteiro)
     linha([[cx, cz + 4], [cx + 4, cz], [cx, cz - 4], [cx - 4, cz], [cx, cz + 4]]);
     linha([[-10.5, cz], [cx - 4, cz]]); linha([[cx + 4, cz], [30, cz]]);
+    if (S.bairro) { const T = trilhaLago(), perto = (x, z) => T.reduce((b, p) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(b[0] - x, b[1] - z) ? p : b), T[0]); S.bairroM.B.rede(linha, perto); }   // (8.5.2) as ruas novas, as portas dos lugares e a trilha da mata
     for (const n of nos) n.faixa = Math.abs(n.x - XF) < 0.1 && (Math.abs(n.z - ZN) < 0.1 || Math.abs(n.z - ZS) < 0.1);
     S.rede = nos;
   }
@@ -5138,6 +5162,7 @@
   function altura(x, z) {
     if (S.alturaExtra) { const h = S.alturaExtra(x, z); if (h != null) return h; }   // a escada e o vestiário subterrâneo da várzea (varzea.js), só na cena
     for (const p of S.pisos) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return p.y;
+    if (!S.dentro && S.bairro) { const h = S.bairro.altura(x, z); if (h != null) return h; }   // (8.5.2) os morrinhos da pista e o mirante
     if (!S.dentro) for (const c of CALCADAS) if (x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1) return c.y;
     return 0;
   }
@@ -5297,7 +5322,7 @@
         if (S.modo === 'livre' && S.dentro) for (const B of luciasNaCena()) if (!B.sentado && !B.deitado && S.meus.has(B.m)) contornarCorpo(J, B, x0, z0, J.rota[J.rota.length - 1]); }   // (8.0.12) indo até o Grão: contorna a Lúcia
     }
     const dy = ((J.yawAlvo - J.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; J.yaw += dy * Math.min(1, dt * 10);
-    if (J.sentado) J.y = 0; else { const ty = altura(J.x, J.z); J.y += (ty - J.y) * Math.min(1, dt * 18); }
+    if (J.sentado) J.y = J.ySenta || 0; else { const ty = altura(J.x, J.z); J.y += (ty - J.y) * Math.min(1, dt * 18); }   // (8.6.0) ySenta: a altura do chão embaixo do assento (deque, morro), que só as cenas do bairro usam
     if (J.comendo > 0) J.comendo -= dt;
     poseAtor(J, dt); poseCopo(J); poseFone(J, dt);
     J.anel.position.set(J.x, J.y + 0.03, J.z);
@@ -5418,6 +5443,7 @@
       { id: 'varzea', nome: T('Campo de Várzea Henrique Antônio'), x: (VARZEA.x0 + VARZEA.x1) / 2, z: (VARZEA.z0 + VARZEA.z1) / 2, raio: 22 },
       { id: 'society1', nome: T('Society do Seu Nonato'), x: S.societys[0].cx, z: S.societys[0].cz, raio: 16 },
       { id: 'society2', nome: T('Society Doutor Bryan'), x: S.societys[1].cx, z: S.societys[1].cz, raio: 16 },
+      ...(S.bairro ? S.bairro.marcos() : []),                             // (8.5.2)
       { id: 'cemiterio', nome: T('Cemitério da Saudade'), x: (CEMITERIO.x0 + CEMITERIO.x1) / 2, z: (CEMITERIO.z0 + CEMITERIO.z1) / 2, raio: 18, sempre: true, lmax: 124 },   // (7.6.14) no mapa desde o começo, numa linha só (a segunda linha da fonte de 7 px ficava borrada)
     ];
     return MARCOS_CACHE;
@@ -5440,7 +5466,12 @@
     d.casasConhecidas[marca] = true; gravar(d.ponto);
   }
   // (7.5.11) os lugares que dá para ENTRAR (as portas das lojas e a casa da Lúcia) ganham o nome no mapa na primeira vez que o jogador entra
-  const CASA_DE = { casaCarla: 'carla', casaJoao: 'joao', casaRosa: 'rosa', casaAvo: 'avoJulia', casaIrmaos: 'irmaos', casaBreno: 'breno' };   // (7.6.22)
+  const CASA_DE = { casaCarla: 'carla', casaJoao: 'joao', casaRosa: 'rosa', casaAvo: 'avoJulia', casaIrmaos: 'irmaos', casaBreno: 'breno', casaQuiteria: 'quiteria', casaOdete: 'odete', casaZiza: 'ziza', casaFirmino: 'firmino' };   // (7.6.22)
+  const Xc = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
+  const CASA_BAIRRO = { quiteria: Xc('Casa da Quitéria', 'Quitéria’s house', 'Casa de Quitéria', 'Casa di Quitéria', 'Maison de Quitéria'), odete: Xc('Casa da Dona Odete', 'Dona Odete’s house', 'Casa de Doña Odete', 'Casa di Dona Odete', 'Maison de Dona Odete'), ziza: Xc('Casa da Ziza', 'Ziza’s house', 'Casa de Ziza', 'Casa di Ziza', 'Maison de Ziza'), firmino: Xc('Casa do Seu Firmino', 'Seu Firmino’s house', 'Casa de Don Firmino', 'Casa di Seu Firmino', 'Maison de Seu Firmino') };   // (8.6.0)
+  // (8.6.0) os cinco mais novos do bairro: a idade no começo da história. Namoro só depois do salto para os 18, quando também são maiores
+  const JOVEM = { ravi: 18, maite: 18, estela: 17, helinho: 16, naia: 16 }, BAIRRO10 = ['odete', 'ravi', 'quiteria', 'estela', 'firmino', 'helinho', 'amaro', 'naia', 'ziza', 'maite'];
+  const jovemPode = (id) => { const d = S && S.dados; if (!d) return false; return d.modoCarreira ? JOVEM[id] + Math.floor(((d.dia || 1) - 1) / 365) >= 18 : !!(d.pro && d.pro.presente); };
   function marcarEntrou(nome) {
     const d = S.dados; if (!d) return; d.entrou = d.entrou || {};
     if (nome === 'casaLucia') { revelarCasaNPC('alves'); return; }
@@ -5467,32 +5498,36 @@
     return ROT_PORTA;
   }
   // o mapa (2D): o próprio chão pintado + os prédios + você + a marca
+  const mapaZ = () => (S.bairro ? 94 : 76);                              // (8.5.2) até onde o mapa 2D mostra, para o norte e para o sul
   function desenharMapa() {
-    const c = UI.mapaCv, g = c.getContext('2d'), W = c.width, H = c.height, kx = W / 240, kz = H / 152;
-    const X = (x) => (x + 120) * kx, Z = (z) => (z + 76) * kz;
-    g.imageSmoothingEnabled = false; g.drawImage(S.chaoImg, 0, 0, W, H);
+    const c = UI.mapaCv, MZ = mapaZ(), HM = Math.round(MZ * 6); if (c.height !== HM) c.height = HM;   // (8.5.2) com o bairro, o mapa vai até a cerca (94 m), na mesma escala
+    const g = c.getContext('2d'), W = c.width, H = c.height, kx = W / 240, kz = H / (2 * MZ);
+    const X = (x) => (x + 120) * kx, Z = (z) => (z + MZ) * kz;
+    g.imageSmoothingEnabled = false; g.fillStyle = VERDE; g.fillRect(0, 0, W, H); g.drawImage(S.chaoImg, 0, Z(-76), W, 152 * kz); if (S.bairro) S.bairro.desenharFaixas(g, X, Z);
     g.save(); g.beginPath(); for (let i = 0; i <= 120; i++) { const [x, z] = bordaLago(i / 120 * Math.PI * 2, 0); if (i) g.lineTo(X(x), Z(z)); else g.moveTo(X(x), Z(z)); } g.closePath(); g.clip();
     if (S.aguaImg) g.drawImage(S.aguaImg, X(LAGO.cx - LAGO.rx * FORMA_MAX), Z(LAGO.cz - LAGO.rz * FORMA_MAX), LAGO.rx * 2 * FORMA_MAX * kx, LAGO.rz * 2 * FORMA_MAX * kz); else { g.fillStyle = '#4f9fd0'; g.fill(); }
     g.restore();
     for (const p of S.planta) { g.fillStyle = p.cor; g.fillRect(X(p.r.x0), Z(p.r.z0), (p.r.x1 - p.r.x0) * kx, (p.r.z1 - p.r.z0) * kz); if (!p.chao) { g.strokeStyle = 'rgba(42,18,6,0.85)'; g.lineWidth = 1; g.strokeRect(X(p.r.x0) + 0.5, Z(p.r.z0) + 0.5, (p.r.x1 - p.r.x0) * kx - 1, (p.r.z1 - p.r.z0) * kz - 1); } }
     // nomes descobertos (lago, societys, várzea) e casas de NPCs já reveladas
     // o nome fica numa CAIXINHA centralizada no lugar (fonte menor; quebra em até 2 linhas e nunca sai do mapa)
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "bold 7px Silkscreen, 'Courier New', monospace";
+    g.textAlign = 'center'; g.textBaseline = 'middle'; const KL = c.clientWidth && c.clientWidth < 480 ? 1.6 : 1, ALT = Math.round(9 * KL), CXS = [];   // (8.5.2) no celular o mapa aparece pela metade: a letra dos nomes cresce para continuar legível
+    g.font = 'bold ' + Math.round(7 * KL) + "px Silkscreen, 'Courier New', monospace";
     const rotulo = (x, z, txt, lmax) => {                             // lmax: a largura antes de quebrar a linha (84 px; o cemitério, largo, cabe numa linha só)
       const pal = String(txt).split(' '), linhas = []; let at = '';
-      for (const p of pal) { const t = at ? at + ' ' + p : p; if (at && g.measureText(t).width > (lmax || 84)) { linhas.push(at); at = p; } else at = t; }
+      for (const p of pal) { const t = at ? at + ' ' + p : p; if (at && g.measureText(t).width > (lmax || 84) * KL) { linhas.push(at); at = p; } else at = t; }
       if (at) linhas.push(at);
-      const L = linhas.slice(0, 2), lw = Math.max(...L.map((l) => g.measureText(l).width)), bw = Math.round(lw + 8), bh = L.length * 9 + 4;
-      const bx = Math.round(Math.max(1, Math.min(W - bw - 1, X(x) - bw / 2))), by = Math.round(Math.max(1, Math.min(H - bh - 1, Z(z) - bh / 2)));
+      const L = linhas.slice(0, 2), lw = Math.max(...L.map((l) => g.measureText(l).width)), bw = Math.round(lw + 8), bh = L.length * ALT + 4;
+      const bx = Math.round(Math.max(1, Math.min(W - bw - 1, X(x) - bw / 2))), by0 = Math.round(Math.max(1, Math.min(H - bh - 1, Z(z) - bh / 2))); let by = by0;
+      const bate = (y) => y < 1 || y + bh > H - 1 || CXS.some((q) => bx < q[0] + q[2] && bx + bw > q[0] && y < q[1] + q[3] && y + bh > q[1]); for (const k of [0, -1, 1, -2, 2]) if (!bate(by0 + k * (bh + 1))) { by = by0 + k * (bh + 1); break; } CXS.push([bx, by, bw, bh]);   // (8.5.2) um nome não cobre o outro: sobe ou desce uma linha
       g.fillStyle = 'rgba(42,18,6,0.86)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = '#f0a020'; g.lineWidth = 1; g.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-      g.fillStyle = '#fff0c8'; L.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 6.5 + i * 9));
+      g.fillStyle = '#fff0c8'; L.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 2 + ALT / 2 + i * ALT));
     };
     for (const m of marcos()) if (S.dados.descobertos[m.id] || m.sempre) rotulo(m.x, m.z, m.nome, m.lmax);
     const ent = S.dados.entrou || {}, RP = rotuloPortas();
     for (const nome in ent) if (ent[nome] && RP[nome] && NOME_LUGAR[nome]) rotulo(RP[nome].x, RP[nome].z, T(NOME_LUGAR[nome]));
     for (const cs of S.casas || []) {
       const k = cs.marca || cs.especial; if (!k) continue;                // (7.5.11) a casa dos Alves é "especial", não "marca"
-      const nome = k === 'valdemar' ? T('Seu Valdemar') : (S.dados.casasConhecidas[k] ? (k === 'avoJulia' ? T('Casa da avó da Júlia') : k === 'alves' ? T('Casa da Lúcia') : k === 'carla' ? (S.dados.carla && S.dados.carla.loja ? 'Carla’s Pizza' : T('Casa da Carla')) : k === 'rosa' ? T('Casa da Rosa') : k === 'cadu' ? T('Casa do Cadu') : k === 'toninho' ? T('Casa do Toninho') : k === 'irmaos' ? T('Casa da Violeta e do Índigo') : k === 'breno' ? T('Casa do Breno') : NOME_CASA[k]) : null);   // (7.6.21) a do Toninho   // (7.6.16) a casa da Carla vira a Carla's Pizza
+      const nome = k === 'valdemar' ? T('Seu Valdemar') : (S.dados.casasConhecidas[k] ? (k === 'avoJulia' ? T('Casa da avó da Júlia') : k === 'alves' ? T('Casa da Lúcia') : k === 'carla' ? (S.dados.carla && S.dados.carla.loja ? 'Carla’s Pizza' : T('Casa da Carla')) : k === 'rosa' ? T('Casa da Rosa') : k === 'cadu' ? T('Casa do Cadu') : k === 'toninho' ? T('Casa do Toninho') : k === 'irmaos' ? T('Casa da Violeta e do Índigo') : k === 'breno' ? T('Casa do Breno') : CASA_BAIRRO[k] ? T(CASA_BAIRRO[k]) : NOME_CASA[k]) : null);   // (7.6.21) a do Toninho   // (7.6.16) a casa da Carla vira a Carla's Pizza
       if (nome) rotulo(cs.x, cs.z, nome);
     }
     if (S.marca) { const mx = X(S.marca.x), mz = Z(S.marca.z); g.fillStyle = S.dados.corMarca || CORES_MARCA[0]; g.strokeStyle = '#2a1206'; g.lineWidth = 2; g.beginPath(); g.arc(mx, mz, 7, 0, Math.PI * 2); g.fill(); g.stroke(); g.beginPath(); g.moveTo(mx - 4, mz + 9); g.lineTo(mx + 4, mz + 9); g.lineTo(mx, mz + 16); g.closePath(); g.fill(); }
@@ -5594,6 +5629,7 @@
       if (nome === 'supermercado') return !!(S.mercado && !S.mercado.aberto());
       if (nome === 'bar' || nome === 'restaurante') return !lojaAbertaMov(nome) && !(S.dados.encontroLucia && S.dados.encontroLucia.lugar === nome && !S.dados.encontroLucia.feito);
       if (nome === 'cafeteria') return !cafeAberto();
+      if (S.bairro && S.bairroM.B.HORAS[nome]) return !S.bairro.aberto(nome);   // (8.5.2)
       if (S.irmaos && S.irmaos.tem(nome)) return !S.irmaos.aberto(nome);   // (8.4.22)
     } catch (e) { /* módulo ainda não chegou: aberto */ }
     return false;
@@ -5652,7 +5688,7 @@
     const I = S.interiores, J = S.jog; if (!I) return;
     await preto(true, 380);
     const apiInt = { Geo, MAT, guardar, texCanvas, granular, semente, texLetreiro, remedios: { lista: REMEDIOS, desenhar: desenharRemedio } };
-    const R = P.nome === 'lanche' && S.valMod && S.valMod.construirSalao ? S.valMod.construirSalao(apiInt) : S.metro && S.metro.tem(P.nome) ? S.metro.construir(P.nome, apiInt) : S.casasMod && S.casasMod.tem(P.nome) ? S.casasMod.construir(P.nome, apiInt) : S.irmaos && S.irmaos.tem(P.nome) ? null : P.nome === 'casaCadu' && S.caduMod && S.caduMod.construirCasa ? S.caduMod.construirCasa(apiInt) : P.nome === 'casaToninho' && S.toninhoMod && S.toninhoMod.construirCasa ? S.toninhoMod.construirCasa(apiInt) : I.construir(P.nome, apiInt);   // (7.6.21) a casa do Toninho é do toninho.js   // (7.6.19) a casa do Cadu é do cadu.js   // (7.6.15) o salão novo do lanche (depois da reforma) é do valdemar.js
+    const R = S.bairroInt && S.bairroInt.tem(P.nome) ? S.bairroInt.construir(P.nome, apiInt) : P.nome === 'lanche' && S.valMod && S.valMod.construirSalao ? S.valMod.construirSalao(apiInt) : S.metro && S.metro.tem(P.nome) ? S.metro.construir(P.nome, apiInt) : S.casasMod && S.casasMod.tem(P.nome) ? S.casasMod.construir(P.nome, apiInt) : S.irmaos && S.irmaos.tem(P.nome) ? null : P.nome === 'casaCadu' && S.caduMod && S.caduMod.construirCasa ? S.caduMod.construirCasa(apiInt) : P.nome === 'casaToninho' && S.toninhoMod && S.toninhoMod.construirCasa ? S.toninhoMod.construirCasa(apiInt) : I.construir(P.nome, apiInt);   // (7.6.21) a casa do Toninho é do toninho.js   // (7.6.19) a casa do Cadu é do cadu.js   // (7.6.15) o salão novo do lanche (depois da reforma) é do valdemar.js
     if (!R) { await preto(false, 300); return; }
     for (const V of (S.viagens || []).slice()) if (V.A.length) perderBoneco(V);   // (6.6.6) quem vinha andando pela rua continua só na conta enquanto ele está lá dentro
     S.fora = { seta: S.setaAlvo, col: S.col, circ: S.circ, pisos: S.pisos, assentos: S.assentos, npcs: S.npcs, conversas: S.conversas, camBox: S.camBox, oclusores: S.oclusores, grupo: S.grupo, x: J.x, z: J.z, cam: { yaw: S.cam.yaw, dist: S.cam.dist, pitch: S.cam.pitch }, porta: P, t0: tAbs() };
@@ -5707,6 +5743,7 @@
     if (S.caduMod && S.caduMod.entrou) try { S.caduMod.entrou(P.nome, R); } catch (e) { console.warn('[Cidade] cadu:', e); }
     if (S.metro && S.metro.entrou) try { S.metro.entrou(P.nome, R); } catch (e) { console.warn('[Cidade] metropole:', e); }   // (8.0.0)
     if (S.casasMod && S.casasMod.entrou) try { S.casasMod.entrou(P.nome, R); } catch (e) { console.warn('[Cidade] casas:', e); }   // (7.6.22) as casas do Valdemar, da Carla, do João, da Rosa e da Dona Nazaré
+    if (S.bairroGente) try { S.bairroGente.entrou(P.nome, R); } catch (e) { console.warn('[Cidade] moradores do bairro:', e); }   // (8.6.0) no lanche, no mercado
     if (S.irmaos) try { S.irmaos.entrou(P.nome, R); } catch (e) { console.warn('[Cidade] irmãos:', e); }   // (8.4.22) o estúdio, a loja e os três moradores novos fora de casa
     if (S.toninhoMod && S.toninhoMod.entrou) try { S.toninhoMod.entrou(P.nome, R); } catch (e) { console.warn('[Cidade] toninho:', e); }   // (7.6.21) o Toninho em casa (e as cenas na barbearia)   // (7.6.19) o Cadu na casa dele   // (7.6.18) a Rosa na enfermaria (estágio e plantão)   // (7.6.15) o seu Valdemar no salão novo / fazendo compra no mercado
     S.npcs.filter((A) => A.sentado).reduce((ant, A) => { if (ant && Math.hypot(ant.x - A.x, ant.z - A.z) < 1.8) { S.conversas.push({ a: ant, b: A, t: 0, quem: 0, prox: 2 }); return null; } return A; }, null);
@@ -5741,7 +5778,7 @@
   const H_CINEMA_ABRE = 0, H_CINEMA_FECHA = 24.01;   // (8.1.1, pedido do Herick) o cinema fica aberto 24 horas (eram das 6h às 22h)
   const cinemaAberto = () => S.dados.hora >= H_CINEMA_ABRE && S.dados.hora < H_CINEMA_FECHA;
   const noCinema = () => !!(S.dentro && S.dentro.nome === 'cinema');
-  const SEM_FLUXO = { hospital: 1, academia: 1, esportiva: 1, cinema: 1, barbearia: 1, casaLucia: 1, casaCadu: 1, casaToninho: 1, casaValdemar: 1, casaCarla: 1, casaJoao: 1, casaRosa: 1, casaAvo: 1, casaIrmaos: 1, casaBreno: 1, estudioVioleta: 1, lojaIndigo: 1 };   // o cinema tem a plateia fixa (cinema.js)           // a loja esportiva fica vazia por enquanto
+  const SEM_FLUXO = { escola: 1, veterinaria: 1, barracao: 1, oficina: 1, cabana: 1, hospital: 1, academia: 1, esportiva: 1, cinema: 1, barbearia: 1, casaLucia: 1, casaCadu: 1, casaToninho: 1, casaValdemar: 1, casaCarla: 1, casaQuiteria: 1, casaOdete: 1, casaZiza: 1, casaFirmino: 1, casaJoao: 1, casaRosa: 1, casaAvo: 1, casaIrmaos: 1, casaBreno: 1, estudioVioleta: 1, lojaIndigo: 1 };   // o cinema tem a plateia fixa (cinema.js)           // a loja esportiva fica vazia por enquanto
   function alvoClientes(n) {
     if (n <= 2) return 0;
     const f = FLUXO_SEM[diaSemana()], v = f === 'vazio' ? Math.round(n * 0.15) + 1 : f === 'medio' ? Math.round(n * 0.45) : n - (2 + Math.floor(Math.random() * 3));
@@ -5887,6 +5924,7 @@
     if (S.valMod && S.valMod.saiu && S.dentro) try { S.valMod.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] valdemar:', e); }
     if (S.rosaMod && S.rosaMod.saiu && S.dentro) try { S.rosaMod.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] rosa:', e); }   // (7.6.18)   // (7.6.15)
     if (S.julia && S.julia.saiu && S.dentro) try { S.julia.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] júlia:', e); }   // (8.0.59)
+    if (S.bairroGente && S.dentro) try { S.bairroGente.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] moradores do bairro:', e); }   // (8.6.0)
     if (S.irmaos && S.dentro) try { S.irmaos.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] irmãos:', e); }   // (8.4.22)
     if (S.caduMod && S.caduMod.saiu && S.dentro) try { S.caduMod.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] cadu:', e); }   // (7.6.19)
     if (S.toninhoMod && S.toninhoMod.saiu && S.dentro) try { S.toninhoMod.saiu(S.dentro.nome); } catch (e) { console.warn('[Cidade] toninho:', e); }   // (7.6.21)
@@ -5949,7 +5987,9 @@
       if (S.valMod && S.valMod.alvosDentro) try { S.valMod.alvosDentro(v); } catch (e) { console.warn('[Cidade] valdemar:', e); }
       if (S.rosaMod && S.rosaMod.alvosDentro) try { S.rosaMod.alvosDentro(v); } catch (e) { console.warn('[Cidade] rosa:', e); }
       if (S.caduMod && S.caduMod.alvosDentro) try { S.caduMod.alvosDentro(v); } catch (e) { console.warn('[Cidade] cadu:', e); }
+      if (S.bairroInt) try { S.bairroInt.alvosDentro(v); } catch (e) { console.warn('[Cidade] bairro (dentro):', e); }   // (8.5.2)
       if (S.casasMod) try { S.casasMod.alvosDentro(v); } catch (e) { console.warn('[Cidade] casas:', e); }   // (7.6.22)
+      if (S.bairroGente) try { S.bairroGente.alvosDentro(v); } catch (e) { console.warn('[Cidade] moradores do bairro:', e); }   // (8.6.0)
       if (S.irmaos) try { S.irmaos.alvosDentro(v); } catch (e) { console.warn('[Cidade] irmãos:', e); }   // (8.4.22)
       if (S.toninhoMod && S.toninhoMod.alvosDentro) try { S.toninhoMod.alvosDentro(v); } catch (e) { console.warn('[Cidade] toninho:', e); }   // (7.6.21) o Toninho em casa   // (7.6.19) o Cadu na casa dele   // (7.6.18) a Rosa na enfermaria   // (7.6.15) o salão novo e o mercado
       for (const e of D.extras) {
@@ -5960,7 +6000,7 @@
         v.push({ x: e.x, z: e.z, r: e.r, txt: T(e.txt), fn: e.acao === 'ficha' ? abrirFicha : e.acao === 'farmacia' ? abrirFarmacia : e.acao === 'caixa' ? falarComLucia : async () => {}, y: 2.4 });   // acao:'caixa' = caixa da cafeteria (Lúcia Alves)
       }
       alvosTurno(v);
-    } else if (S.interiores) { if (S.metro) try { S.metro.alvos(v); } catch (e) { console.warn('[Cidade] metropole:', e); } alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.joaoMod) try { S.joaoMod.alvos(v); } catch (e) { console.warn('[Cidade] joão:', e); } if (S.valMod) try { S.valMod.alvos(v); } catch (e) { console.warn('[Cidade] valdemar:', e); } if (S.carlaMod) try { S.carlaMod.alvos(v); } catch (e) { console.warn('[Cidade] carla:', e); } if (S.rosaMod) try { S.rosaMod.alvos(v); } catch (e) { console.warn('[Cidade] rosa:', e); } if (S.caduMod) try { S.caduMod.alvos(v); } catch (e) { console.warn('[Cidade] cadu:', e); } if (S.toninhoMod) try { S.toninhoMod.alvos(v); } catch (e) { console.warn('[Cidade] toninho:', e); } if (S.vizMod) try { S.vizMod.alvos(v); } catch (e) { console.warn('[Cidade] vizinho:', e); } if (S.irmaos) try { S.irmaos.alvos(v); } catch (e) { console.warn('[Cidade] irmãos:', e); } if (S.casasMod) try { S.casasMod.alvos(v); } catch (e) { console.warn('[Cidade] casas:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
+    } else if (S.interiores) { if (S.bairro) try { S.bairro.alvos(v); } catch (e) { console.warn('[Cidade] bairro:', e); } if (S.metro) try { S.metro.alvos(v); } catch (e) { console.warn('[Cidade] metropole:', e); } alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.joaoMod) try { S.joaoMod.alvos(v); } catch (e) { console.warn('[Cidade] joão:', e); } if (S.valMod) try { S.valMod.alvos(v); } catch (e) { console.warn('[Cidade] valdemar:', e); } if (S.carlaMod) try { S.carlaMod.alvos(v); } catch (e) { console.warn('[Cidade] carla:', e); } if (S.rosaMod) try { S.rosaMod.alvos(v); } catch (e) { console.warn('[Cidade] rosa:', e); } if (S.caduMod) try { S.caduMod.alvos(v); } catch (e) { console.warn('[Cidade] cadu:', e); } if (S.toninhoMod) try { S.toninhoMod.alvos(v); } catch (e) { console.warn('[Cidade] toninho:', e); } if (S.vizMod) try { S.vizMod.alvos(v); } catch (e) { console.warn('[Cidade] vizinho:', e); } if (S.bairroGente) try { S.bairroGente.alvos(v); } catch (e) { console.warn('[Cidade] moradores do bairro:', e); } if (S.irmaos) try { S.irmaos.alvos(v); } catch (e) { console.warn('[Cidade] irmãos:', e); } if (S.casasMod) try { S.casasMod.alvos(v); } catch (e) { console.warn('[Cidade] casas:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
       if (P.nome === 'cinema' && !cinemaAberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Cinema fechado. Abre às 6h.'), fn: async () => {}, y: 3 }); continue; }   // o cinema abre das 6h às 22h
       if (P.nome === 'barbearia' && !(S.barbearia && S.barbearia.aberto())) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.barbearia ? (S.barbearia.rotuloFechada ? S.barbearia.rotuloFechada() : T('Barbearia fechada. Abre às 8h.')) : T('Barbearia'), fn: async () => {}, y: 3 }); continue; }   // a barbearia abre das 8h às 20h (sem o barbearia.js, só o nome)
       if ((P.nome === 'estudioVioleta' || P.nome === 'lojaIndigo') && !(S.irmaos && S.irmaos.aberto(P.nome))) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.irmaos ? S.irmaos.rotuloFechado(P.nome) : T(NOME_LUGAR[P.nome]), fn: async () => {}, y: 3 }); continue; }   // (8.4.22) abrem de manhã e fecham no fim da tarde (irmaos.js)
@@ -5970,6 +6010,7 @@
       if ((P.nome === 'bar' || P.nome === 'restaurante') && !lojaAbertaMov(P.nome) && !(S.dados.encontroLucia && S.dados.encontroLucia.lugar === P.nome && !S.dados.encontroLucia.feito)) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T(P.nome === 'bar' ? 'Bar fechado. Abre às 16h.' : 'Restaurante fechado. Abre às 11h.'), fn: async () => {}, y: 3 }); continue; }   // (6.6.5) bar 16h–2h, restaurante 11h–23h
       if (P.nome === 'lanche' && !lojaAberta()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: textoLancheFechado(), fn: async () => {}, y: 3 }); continue; }   // (7.6.15) o salão novo abre junto com o balcão
       if (P.nome === 'cafeteria' && !cafeAberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: fimDeSemana() ? T('Cafeteria fechada no fim de semana. Abre segunda às 8h.') : T('Cafeteria fechada. Abre às 8h.'), fn: async () => {}, y: 3 }); continue; }   // (5.2.0) a cafeteria abre às 8h
+      if (S.bairro && S.bairroM.B.HORAS[P.nome] && !S.bairro.aberto(P.nome)) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T(S.bairroM.B.HORAS[P.nome].txt), fn: async () => {}, y: 3 }); continue; }   // (8.5.2) a escola, a veterinária, o barracão, a oficina e a cabana
       v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Entrar') + ': ' + T(NOME_LUGAR[P.nome]), fn: () => entrarEm(P), y: 3 });
     } }
     return v;
@@ -6710,14 +6751,15 @@
   //   roupa do dia a dia) na peneira, na carta com as propostas e na saída do emprego.
   const ROUPA_PAR = { lucia: [21, ['#3a6a9a', '#e8c27a', '#f2f2ee', '#f2f2ee']], julia: [16, ['#1c1c1f', '#4a6fa5', '#f2c230', '#f2c230']], joao: [0, ['#c8352b', '#8c9199', '#f2f2ee', '#f2f2ee']],
     carla: [1, ['#f2c230', '#4a6fa5', '#2f6fd8', '#2f6fd8']], rosa: [1, ['#e86a9a', '#3a5a8c', '#f2c230', '#f2c230']], cadu: [0, ['#3a7ab8', '#2a2a30', '#f2f2ee', '#f2f2ee']],
-    violeta: [17, ['#1c1c1f', '#2a2430', '#7a4fb0', '#7a4fb0']], indigo: [6, ['#f2efe6', '#2c3a5c', '#2c3a5c', '#2c3a5c']], breno: [0, ['#1c1c1f', '#4a4d52', '#c8352b', '#f2f2ee']] };   // (8.4.22)
+    violeta: [17, ['#1c1c1f', '#2a2430', '#7a4fb0', '#7a4fb0']], indigo: [6, ['#f2efe6', '#2c3a5c', '#2c3a5c', '#2c3a5c']], breno: [0, ['#1c1c1f', '#4a4d52', '#c8352b', '#f2f2ee']],   // (8.4.22)
+    ravi: [4, ['#2f7a4d', '#1c1c1f', '#f2c230', '#f2f2ee']], estela: [16, ['#2a8ab0', '#f4efe2', '#f2994a', '#f2f2ee']], helinho: [15, ['#e8742a', '#3a3f46', '#f2f2ee', '#c8352b']], naia: [21, ['#3f7a6a', '#8a5a34', '#f4ecd4', '#f2f2ee']], maite: [1, ['#4a6a8a', '#2a2d33', '#f2994a', '#f2f2ee']] };   // (8.6.0)
   function apPessoa(id) {
     if (id === 'lucia') return apLucia(); if (id === 'julia') return apJulia(); if (id === 'joao') return apJoao();
     const md = S && S[id + 'Mod']; try { return md && md.ap ? md.ap() : null; } catch (e) { return null; }
   }
   // (8.1.8, pedido do Herick) MAIS DE UM RELACIONAMENTO (relacoes.js, S.rel): ofi(x) = x está num namoro OFICIAL (o amante tem { amante: true })
   const ofi = (x) => !!(x && x.namorando && !x.namorando.amante), REL = () => (S && S.rel) || null;
-  const relPode = (id) => { const R = REL(); const maior = R ? R.maior() : !!(S && S.dados && S.dados.pro && S.dados.pro.presente); return (!R || !R.bloq(id)) && (maior || !['julia', 'carla', 'rosa', 'violeta', 'indigo', 'breno'].includes(id)) && (id !== 'breno' || typeof PERSONAGEM === 'undefined' || PERSONAGEM.genero === 'F'); };   // (8.4.22) os três novos também já são adultos (só amizade antes dos 18) e o Breno só namora mulheres · quem terminou por traição não volta; com quem já é adulto (Júlia, Carla e Rosa), só depois dos 18
+  const relPode = (id) => { const R = REL(); const maior = R ? R.maior() : !!(S && S.dados && S.dados.pro && S.dados.pro.presente); if (JOVEM[id]) return maior && (!R || !R.bloq(id)) && jovemPode(id); return (!R || !R.bloq(id)) && (maior || !['julia', 'carla', 'rosa', 'violeta', 'indigo', 'breno'].includes(id)) && (id !== 'breno' || typeof PERSONAGEM === 'undefined' || PERSONAGEM.genero === 'F'); };   // (8.4.22) os três novos também já são adultos (só amizade antes dos 18) e o Breno só namora mulheres · quem terminou por traição não volta; com quem já é adulto (Júlia, Carla e Rosa), só depois dos 18
   const relPorta = (id, tipo) => { const R = REL(); return R ? R.porta(id, tipo) : Promise.resolve('velha'); };                          // chamar para sair ou pedir em namoro já namorando: 'velha' (a recusa de antes), true (segue) ou false (recusou)
   const relNamoro = (id) => { const am = REL() && REL().marcar(id), n = { dia: (S.dados.dia || 1) }; if (am) n.amante = true; return n; };   // o pedido deu certo: o oficial ou o amante
   const relBeijo = (id) => { try { if (REL()) REL().beijo(id); } catch (e) { /* nada */ } }, relTermina = () => !!REL(), relTerminar = (id) => (REL() ? REL().terminarConversa(id) : Promise.resolve(false)), relTxt = () => (REL() ? T(REL().tx.terminar) : '');
@@ -6727,9 +6769,9 @@
   }
   function parAtual() {
     const d = S && S.dados; if (!d) return null;
-    const id = ['lucia', 'julia', 'joao', 'carla', 'rosa', 'cadu', 'violeta', 'indigo', 'breno'].find((k) => ofi(k === 'lucia' ? d : d[k])); if (!id) return null;   // (8.1.8) o par OFICIAL (o amante não conta)
+    const id = ['lucia', 'julia', 'joao', 'carla', 'rosa', 'cadu', 'violeta', 'indigo', 'breno', 'ravi', 'estela', 'helinho', 'naia', 'maite'].find((k) => ofi(k === 'lucia' ? d : d[k])); if (!id) return null;   // (8.1.8) o par OFICIAL (o amante não conta)
     const ap = apPessoa(id); if (!ap) return null;
-    return { id, nome: id === 'lucia' ? T('Lúcia Alves') : T({ julia: 'Júlia', joao: 'João', carla: 'Carla', rosa: 'Rosa', cadu: 'Cadu', violeta: 'Violeta', indigo: 'Índigo', breno: 'Breno' }[id]), fem: !NPC_HOMEM[id], ap, roupa: ROUPA_PAR[id] };
+    return { id, nome: id === 'lucia' ? T('Lúcia Alves') : T({ julia: 'Júlia', joao: 'João', carla: 'Carla', rosa: 'Rosa', cadu: 'Cadu', violeta: 'Violeta', indigo: 'Índigo', breno: 'Breno', ravi: 'Ravi', estela: 'Estela', helinho: 'Helinho', naia: 'Naiá', maite: 'Maitê' }[id]), fem: !NPC_HOMEM[id], ap, roupa: ROUPA_PAR[id] };
   }
   // o que o vidaB.js (a despedida do emprego e a vida de jogador da Série B na cidadezinha) usa daqui
   function apiVidaB() {
@@ -6780,6 +6822,7 @@
     cv('joao30', jo, 'convite30', 'cena30', 16.3, 18.4); cv('joao60', jo, 'convite60', 'cena60', 9.3, 12.2); cv('joao100', jo, 'convite100', 'cena100', 20.3, 22.6);
     cv('julia50', ju, 'convite50', 'cena50', 9.3, 11.6); cv('julia100', ju, 'convite100', 'cena100', 11.3, 14.2);
     for (const [k, hs] of [['violeta', { 30: [16.3, 18.6], 60: [18.3, 20.4], 80: [15.3, 17.4], 100: [17.3, 19.6] }], ['indigo', { 30: [14.8, 16.8], 60: [19.3, 21.4], 80: [18.8, 20.8], 100: [16.3, 18.6] }], ['breno', { 30: [9.3, 11.4], 60: [18.8, 21], 80: [6.1, 8.2], 100: [9.8, 12] }]]) { const c = d[k]; if (!c) continue; enc(k, c.encontro); for (const v in hs) cv(k + v, c, 'convite' + v, 'cena' + v, hs[v][0], hs[v][1]); }   // (8.4.22)
+    if (S.bairroGente) S.bairroGente.compromissos(enc, cv);              // (8.6.0) os dez moradores do bairro
     cv('val50', va, 'convite50', 'cena50', 13.3, 15.3);
     if (va && va.camp && !va.camp.venceu && va.camp.dia != null) L.push(['valCamp', { dia: va.camp.dia, hora: 14.3, fim: 16.5 }]);
     if (va && va.reforma && !va.reforma.feita && va.reforma.inaug != null) L.push(['valInaug', { dia: va.reforma.inaug, hora: 9.3, fim: 10.8 }]);
@@ -6829,7 +6872,7 @@
   }
   // (7.6.14) o que o joao.js (o João fora do racha: o degrau, o fim de semana, os encontros, as cenas e o namoro) usa daqui
   function apiJoao() {
-    return Object.assign(apiJulia(), { apJoao, casaJoao, VZ, VARZEA_L, PORTAS, dentroLago, namorandoJulia: () => !!(S.dados && ofi(S.dados.julia)) });
+    return Object.assign(apiJulia(), { parAtual, apJoao, casaJoao, VZ, VARZEA_L, PORTAS, dentroLago, namorandoJulia: () => !!(S.dados && ofi(S.dados.julia)) });
   }
   // (7.6.15) o que o valdemar.js (o seu Valdemar fora do balcão: o fim de semana, o cemitério, a reforma e o campeonato) usa daqui
   function apiValdemar() {
@@ -7198,8 +7241,8 @@
   const AMIZADE_CARO = -25, AMIZADE_RECUSA = -50, AMIZADE_CORTE = -80, AMIZADE_AMIGO = 50;
   const BASE_AMIZADE = { lucia: () => { const f = fase1Lucia(); return (f.mariposa ? 5 : 0) + (f.falou ? 5 : 0); },
     cadu: () => { const c = ((API && API.historia.ler('fase1')) || {}).cadu; return (c && c.salvou ? 15 : 0) + (c && c.conversou ? 5 : 0); } };
-  const NOME_AMIGO = { rafa: 'Rafa', damiao: 'Seu Damião', lucia: 'Lúcia', cadu: 'Cadu', herick: 'Herick', toninho: 'Toninho', val: 'Seu Valdemar', joao: 'João', biel: 'Biel', bene: 'Seu Bené', pai: 'Seu Raimundo', rosa: 'Rosa', fernanda: 'Fernanda', diego: 'Diego', mario: 'Mário', carla: 'Carla', joana: 'Joana', vizinho: 'Vizinho', caio: 'Caio', julia: 'Júlia', jairo: 'Jairo', cida: 'Dona Cida', renan: 'Renan', violeta: 'Violeta', indigo: 'Índigo', breno: 'Breno' };
-  const COM_CORACAO = { lucia: 1, cadu: 1, joao: 1, val: 1, toninho: 1, carla: 1, rosa: 1, julia: 1, vizinho: 1, violeta: 1, indigo: 1, breno: 1 };   // (7.6.23) o vizinho tem corações (não namora)
+  const NOME_AMIGO = { odete: 'Dona Odete', ravi: 'Ravi', quiteria: 'Quitéria', estela: 'Estela', firmino: 'Seu Firmino', helinho: 'Helinho', amaro: 'Seu Amaro', naia: 'Naiá', ziza: 'Ziza', maite: 'Maitê', rafa: 'Rafa', damiao: 'Seu Damião', lucia: 'Lúcia', cadu: 'Cadu', herick: 'Herick', toninho: 'Toninho', val: 'Seu Valdemar', joao: 'João', biel: 'Biel', bene: 'Seu Bené', pai: 'Seu Raimundo', rosa: 'Rosa', fernanda: 'Fernanda', diego: 'Diego', mario: 'Mário', carla: 'Carla', joana: 'Joana', vizinho: 'Vizinho', caio: 'Caio', julia: 'Júlia', jairo: 'Jairo', cida: 'Dona Cida', renan: 'Renan', violeta: 'Violeta', indigo: 'Índigo', breno: 'Breno' };
+  const COM_CORACAO = { lucia: 1, cadu: 1, joao: 1, val: 1, toninho: 1, carla: 1, rosa: 1, julia: 1, vizinho: 1, violeta: 1, indigo: 1, breno: 1, odete: 1, ravi: 1, quiteria: 1, estela: 1, firmino: 1, helinho: 1, amaro: 1, naia: 1, ziza: 1, maite: 1 };   // (8.6.0) os do bairro (os cinco mais velhos não namoram)   // (7.6.23) o vizinho tem corações (não namora)
   const nomeAmigo = (id) => (id === 'vizinho' && S && S.dados && S.dados.alcimar && S.dados.alcimar.oi ? 'Seu Alcimar' : NOME_AMIGO[id] || id);   // (7.6.23)
   // saves da escala antiga (0 a 100, quem não tinha coração começava em 50; o Cadu, em 10): passa para a nova sem perder o que mudou
   function migrarAmizade(d) {
@@ -9153,6 +9196,11 @@
 #cdMapa .cdCard { width: min(760px, 100%); }
 #cdMapa h3, #cdPausa h3 { margin: 0; font: 700 15px/1.2 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: #f0a020; }
 #cdMapa canvas { width: auto; height: auto; max-width: 100%; max-height: calc(calc(100 * var(--avh, 1vh)) - 215px); align-self: center; image-rendering: pixelated; border: 2px solid #f2e6c8; cursor: crosshair; touch-action: pan-x pan-y; display: block; }
+@media (max-height: 430px) {   /* (8.5.2) celular deitado: o mapa ocupa a altura toda, com os botões do lado (embaixo, ele ficava do tamanho de um selo) */
+  #cdMapa .cdCard { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 8px 12px; }
+  #cdMapa canvas { grid-area: 1 / 1 / 4 / 2; max-height: calc(calc(100 * var(--avh, 1vh)) - 58px); max-width: 100%; align-self: center; }
+  #cdMapa .cdLinha { flex-direction: column; align-items: stretch; justify-content: flex-end; } #cdMapa .cdCores { flex-wrap: wrap; } #cdMapa .cdBtns { flex-direction: column; } #cdMapa .pxBtn { height: 44px; width: 100%; }
+}
 #cdMapa p { margin: 0; font: 400 12px/1.3 var(--font-body); color: #e8d8b0; }
 #cdMapa .cdLinha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 #cdMapa .cdCores { display: flex; gap: 6px; }
@@ -9236,8 +9284,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     UI.remover.addEventListener('click', () => { som(); definirMarca(null); atualizarCoresMapa(); desenharMapa(); });
     UI.cores.addEventListener('click', (e) => { const b = e.target.closest('.cdCor'); if (!b || !S) return; som(); S.dados.corMarca = b.dataset.cor; if (S.marca) definirMarca(S.marca.x, S.marca.z); atualizarCoresMapa(); desenharMapa(); });
     UI.mapaCv.addEventListener('click', (e) => {                       // clique/toque solto marca; arrastar o dedo rola o mapa
-      if (!S) return; const r = UI.mapaCv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 240 - 120, z = (e.clientY - r.top) / r.height * 152 - 76;
-      som(); definirMarca(clamp(x, LIM.x0 + 2, LIM.x1 - 2), clamp(z, LIM.z0 + 2, LIM.z1 - 2)); atualizarCoresMapa(); desenharMapa();
+      if (!S) return; const r = UI.mapaCv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 240 - 120, z = (e.clientY - r.top) / r.height * 2 * mapaZ() - mapaZ();
+      som(); definirMarca(clamp(x, LIM.x0 + 2, LIM.x1 - 2), clamp(z, 2 - mapaZ(), mapaZ() - 2)); atualizarCoresMapa(); desenharMapa();
     });
     UI.btnPausa.addEventListener('click', () => { if (S && S.modo === 'livre') alternarPausa(); });
     UI.fome.setAttribute('aria-label', T('Fome'));
@@ -9871,7 +9919,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     const d = S.dados, hoje = d.dia || 1;
     if (d.encontroLucia && !d.encontroLucia.feito && d.encontroLucia.dia < hoje) d.encontroLucia = null;
     if (d.encontroFaltou) d.encontroFaltou = false;
-    for (const k of ['julia', 'joao', 'rosa', 'carla', 'cadu', 'toninho', 'seuVal', 'violeta', 'indigo', 'breno']) {
+    for (const k of ['julia', 'joao', 'rosa', 'carla', 'cadu', 'toninho', 'seuVal', 'violeta', 'indigo', 'breno'].concat(BAIRRO10)) {
       const o = d[k]; if (!o) continue;
       if (o.encontro && !o.encontro.feito && o.encontro.dia < hoje) o.encontro = null;
       for (const c of Object.keys(o)) { const q = /^convite(\d+)$/.exec(c); if (q && o[c] && typeof o[c] === 'object' && o[c].dia < hoje && !o['cena' + q[1]]) o[c] = null; }   // os convites de cena vencidos: o módulo convida de novo, sem a bronca
@@ -11176,6 +11224,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (!longe && S.rosaMod) try { S.rosaMod.tick(dt); } catch (e) { if (!S.erroRosa) { S.erroRosa = true; console.warn('[Cidade] rosa:', e); } }
         if (!longe && S.caduMod) try { S.caduMod.tick(dt); } catch (e) { if (!S.erroCadu) { S.erroCadu = true; console.warn('[Cidade] cadu:', e); } }
         if (!longe && S.toninhoMod) try { S.toninhoMod.tick(dt); } catch (e) { if (!S.erroToninho) { S.erroToninho = true; console.warn('[Cidade] toninho:', e); } }   // (7.6.21) o Toninho fora da barbearia (e a Isa no domingo)   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa (e no hospital)   // (7.6.16) a Carla fora da pizzaria   // (7.6.15) o seu Valdemar fora do balcão   // (7.6.14) o João fora do racha   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
+        if (!longe && S.bairroGente) try { S.bairroGente.tick(dt); } catch (e) { if (!S.erroGente) { S.erroGente = true; console.warn('[Cidade] moradores do bairro:', e); } }   // (8.6.0)
         if (!longe && S.irmaos) try { S.irmaos.tick(dt); } catch (e) { if (!S.erroIrm) { S.erroIrm = true; console.warn('[Cidade] irmãos:', e); } }   // (8.4.22) a Violeta, o Índigo e o Breno
         if (S.metro) try { S.metro.tick(dt); } catch (e) { if (!S.erroMetro) { S.erroMetro = true; console.warn('[Cidade] metropole:', e); } }   // (8.0.0) a cidade grande
         if (S.vidaB) try { S.vidaB.tick(dt); } catch (e) { if (!S.erroVidaB) { S.erroVidaB = true; console.warn('[Cidade] vida na Série B:', e); } }   // (8.1.2)
@@ -11184,12 +11233,13 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (S.rel) try { S.rel.tickRua(dt); } catch (e) { if (!S.erroRel) { S.erroRel = true; console.warn('[Cidade] relações:', e); } }   // (8.1.8)
         if (S.carreira) try { S.carreira.tick(dt); } catch (e) { if (!S.erroCarreira) { S.erroCarreira = true; console.warn('[Cidade] carreira:', e); } }   // (8.0.59) o mapa da cidadezinha do modo carreira
         if (!longe && S.vizMod) try { S.vizMod.tick(dt); } catch (e) { if (!S.erroViz) { S.erroViz = true; console.warn('[Cidade] vizinho:', e); } }   // (7.6.23) o Seu Alcimar (rua, praça, a revelação)
+        if (S.dentro && S.bairroInt) try { S.bairroInt.tick(dt); } catch (e) { if (!S.erroBairroI) { S.erroBairroI = true; console.warn('[Cidade] bairro (dentro):', e); } }   // (8.5.2)
         if (S.casasMod) try { S.casasMod.tick(dt); } catch (e) { if (!S.erroCasas) { S.erroCasas = true; console.warn('[Cidade] casas:', e); } }   // (7.6.22) quem está em casa (com o jogador lá dentro)
         if (!longe && S.varzea) try { S.varzea.tick(dt); } catch (e) { if (!S.erroVz) { S.erroVz = true; console.warn('[Cidade] várzea:', e); } }
         if (!longe && S.torneios) try { S.torneios.tick(dt); } catch (e) { if (!S.erroTn) { S.erroTn = true; console.warn('[Cidade] torneios:', e); } }   // os torneios do sintético e do futsal   // o campeonato de várzea (olheiro, torcida, rodadas)
         if (S.serieb) try { S.serieb.tick(dt); } catch (e) { if (!S.erroSb) { S.erroSb = true; console.warn('[Cidade] série B:', e); } }   // a peneira e a carreira profissional (ônibus, hábitos, rodadas)
         try { tickLinha(dt); } catch (e) { if (!S.erroLinha) { S.erroLinha = true; console.warn('[Cidade] ônibus da linha:', e); } }   // (7.6.18) o ônibus que leva e traz a Júlia e a Rosa
-        if (!S.dentro) { tickCarros(dt); if (S.entorno) S.entorno.tick(dt, S.dados.hora); tickPortao(dt); tickBola(dt); if (S.treinoMod) { try { S.treinoMod.tick(dt); } catch (e) { if (!S.erroTreino) { S.erroTreino = true; console.warn('[Cidade] treino:', e); } } } else tickTreino(dt); tickPlantas(dt); }   // (6.6.16) o treino.js cuida da turma do Nonato
+        if (!S.dentro) { tickCarros(dt); if (S.entorno) S.entorno.tick(dt, S.dados.hora); if (S.bairro) try { S.bairro.tick(dt, S.dados.hora); } catch (e) { if (!S.erroBairro) { S.erroBairro = true; console.warn('[Cidade] bairro:', e); } } tickPortao(dt); tickBola(dt); if (S.treinoMod) { try { S.treinoMod.tick(dt); } catch (e) { if (!S.erroTreino) { S.erroTreino = true; console.warn('[Cidade] treino:', e); } } } else tickTreino(dt); tickPlantas(dt); }   // (6.6.16) o treino.js cuida da turma do Nonato
       }
       if (n > 1) S.cam.snap = true;
       if (S.bandeira && !S.dentro) { S.bandeira.rotation.y = Math.sin(S.t * 1.3) * 0.25; S.bandeira.position.x = PRACA_C.x + 1.3 * Math.cos(S.bandeira.rotation.y); S.bandeira.position.z = PRACA_C.z - 1.3 * Math.sin(S.bandeira.rotation.y); }
@@ -11204,6 +11254,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     socorrerJogador();
     for (const a of ATLETAS) { if (a.novo && ((a.raiz.position.x !== 0 || a.raiz.position.z !== 0) || ++a.novo > 4)) a.novo = 0; a.raiz.visible = S.meus.has(a) && !a.longe && !a.novo; }
     atualizarCamera(dt);
+    if (S.bairro && !S.dentro) try { S.bairro.depois(dt); } catch (e) { if (!S.erroBairroD) { S.erroBairroD = true; console.warn('[Cidade] bairro (câmera):', e); } }   // (8.5.2) a copa que tapa o jogador e os detalhes ao alcance da vista
     if (S.soltas) try { S.soltas.tick(dt); } catch (e) { if (!S.erroSoltas) { S.erroSoltas = true; console.warn('[Cidade] frases soltas:', e); } }   // (8.1.10) os figurantes: depois da câmera (antes dela, a posição ainda é a do quadro do jogo)
     particulas.atualizar(0);                                            // a chuva acompanha a câmera da cidade (o quadro do jogo já usou a câmera antiga)
   }
@@ -11229,11 +11280,13 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (S.carlaMod) try { S.carlaMod.limpar(); } catch (e) { console.warn('[Cidade] carla:', e); }
     if (S.rosaMod) try { S.rosaMod.limpar(); } catch (e) { console.warn('[Cidade] rosa:', e); }
     if (S.caduMod) try { S.caduMod.limpar(); } catch (e) { console.warn('[Cidade] cadu:', e); }
+    if (S.bairroGente) try { S.bairroGente.limpar(); } catch (e) { console.warn('[Cidade] moradores do bairro:', e); }   // (8.6.0)
     if (S.irmaos) try { S.irmaos.limpar(); } catch (e) { console.warn('[Cidade] irmãos:', e); }   // (8.4.22)
     if (S.toninhoMod) try { S.toninhoMod.limpar(); } catch (e) { console.warn('[Cidade] toninho:', e); }
     if (S.metro) try { S.metro.limpar(); } catch (e) { console.warn('[Cidade] metropole:', e); }
     if (S.carreira) try { S.carreira.limpar(); } catch (e) { console.warn('[Cidade] carreira:', e); }   // (8.0.59)
     if (S.vizMod) try { S.vizMod.limpar(); } catch (e) { console.warn('[Cidade] vizinho:', e); }
+    if (S.bairro) try { S.bairro.limpar(); } catch (e) { console.warn('[Cidade] bairro:', e); }   // (8.5.2)
     if (S.casasMod) try { S.casasMod.limpar(); } catch (e) { console.warn('[Cidade] casas:', e); }
     try { tirarLinha(); } catch (e) { /* nada */ } S.linha = null;
     if (S.treinoMod) try { S.treinoMod.limpar(); } catch (e) { console.warn('[Cidade] treino:', e); }
@@ -11283,6 +11336,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     try {
       let f2 = null; try { f2 = await Fases.carregar('fase2'); } catch (e) { console.warn('[Cidade] fase2.js não veio (roupa padrão):', e); }
       try { S.entM = await Fases.carregar('entorno'); BORDA = Object.assign({}, S.entM.AND); noVaoDaCerca = S.entM.noVao; for (const z of S.entM.ZONAS) if (!ZONAS_FORA.includes(z)) ZONAS_FORA.push(z); } catch (e) { console.warn('[Cidade] entorno.js não veio (sem a roça em volta):', e); }   // (8.2.3)
+      try { const B = await Fases.carregar('bairro'), BL = await Fases.carregar('bairroLugares'), BF = await Fases.carregar('bairroFestas'), BI = await Fases.carregar('bairroInt'); S.bairroM = { B, BL, BF, BI }; } catch (e) { console.warn('[Cidade] bairro.js não veio (a cidadezinha de antes):', e); }   // (8.5.2)
       prepararMundo(); textos();
       S.grupo = S.grupoCidade = new THREE.Group(); S.grupo.position.x = OX; scene.add(S.grupo); S.grupo.updateMatrixWorld = atualizaGrupoCidade; S.f2 = f2;   // (8.0.39) filho escondido não entra na conta de posição   // (8.0.45) o "S.f2 = f2" tinha ficado DENTRO deste comentário: sem ele a cidade não achava o guarda-roupa (as lojas de roupa abriam vazias) nem os modelos das pessoas (o João do sintético saía com outro boneco)
       try { const Mdir = await Fases.carregar('direcao'); S.dir = Mdir.criar({ S: () => S, esperar, andar, coracoes, ABRACO_D, criarNPCFixo, apFixa, descartarPessoa, altura, sentarAtor, ligar: () => { S.camCena = S.dir.quadro; if (S.cam) S.cam.snap = true; }, camCena: (c) => { S.camCena = S.dir.on && S.dir.cam(c) ? S.dir.quadro : c; if (S.cam) S.cam.snap = true; } }); } catch (e) { console.warn('[Cidade] direcao.js não veio (cenas com a câmera parada):', e); }   // (8.2.3)
@@ -11313,6 +11367,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       if (dados.modoCarreira) mods.push(Fases.carregar('carreira').then((m) => { if (S && m && m.criar) S.carreira = m.criar(apiCarreira()); }, (e) => console.warn('[Cidade] carreira.js não veio:', e)));   // (8.0.59) o MODO CARREIRA: o mapa da cidadezinha (o jogador não anda na rua)
       mods.push(Fases.carregar('cadu').then((m) => { if (S && m && m.criar) S.caduMod = m.criar(apiCadu()); }, (e) => console.warn('[Cidade] cadu.js não veio:', e)));   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa   // (7.6.16) a Carla
       mods.push(Fases.carregar('npcMotor').then((mt) => Promise.all(['irmaos', 'violeta', 'indigo', 'breno'].map((k) => Fases.carregar(k).catch((e) => { console.warn('[Cidade] ' + k + '.js não veio:', e); return null; }))).then(([ir, vi, ind, br]) => { if (S && ir && ir.criar) S.irmaos = ir.criar(apiCasas(), mt, { violeta: vi, indigo: ind, breno: br }); })).catch((e) => console.warn('[Cidade] irmaos.js não veio:', e)));   // (8.4.22, pedido do Herick) a Violeta e o Índigo (irmãos) e o Breno: um motor só (npcMotor.js) e o conteúdo de cada um
+      mods.push(Promise.all([Fases.carregar('npcMotor'), Fases.carregar('bairroGente')]).then(([mt, bg]) => Promise.all(bg.IDS.map((k) => Fases.carregar(k).catch((e) => { console.warn('[Cidade] ' + k + '.js não veio:', e); return null; }))).then((L) => { if (!S || !S.bairro) return; const MD = {}; bg.IDS.forEach((k, i) => { MD[k] = L[i]; }); S.bairroGente = bg.criar(apiCasas(), mt, MD); })).catch((e) => console.warn('[Cidade] bairroGente.js não veio:', e)));   // (8.6.0, pedido do Herick) os dez moradores do bairro, um arquivo por pessoa
+      mods.push(Fases.carregar('adocao').then((m) => { if (S && m && m.criar) S.adocao = m.criar(apiCasas()); }, (e) => console.warn('[Cidade] adocao.js não veio:', e)));   // (8.6.0, pedido do Herick) a adoção na veterinária (6 cães e 6 gatos)
       mods.push(Fases.carregar('falasSoltas').then((m) => { if (S && m && m.criar) S.soltas = m.criar(apiSoltas()); }, (e) => console.warn('[Cidade] falasSoltas.js não veio:', e)));   // (8.1.10) as 300 frases dos figurantes
       mods.push(Fases.carregar('varzea').then((m) => { if (S && m && m.criar) S.varzea = m.criar(apiVarzea()); }, (e) => console.warn('[Cidade] varzea.js não veio:', e)));
       mods.push(Fases.carregar('torneios').then((m) => { if (S && m && m.criar) S.torneios = m.criar(apiTorneios()); }, (e) => console.warn('[Cidade] torneios.js não veio:', e)));   // os torneios do sintético e do futsal
@@ -11324,6 +11380,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('cemiterio').then((m) => { if (S && m && m.criar) S.cemiterio = m.criar(apiCemiterio()); }, (e) => console.warn('[Cidade] cemiterio.js não veio:', e)));   // (7.6.14) o Cemitério da Saudade   // (7.6.12) a feira de domingo na praça   // a roda de pagode da praça (sábado à noite)   // (6.6.16) o treino com a turma do Nonato
       prepararDia(dados);
       if (S.entM) try { S.entorno = S.entM.criar({ S, Geo, MAT, guardar, texCanvas, granular, semente, janela, porta, telhado, escurece, AV, RUA_FORA, TONS_GRAMA, TONS_TERRA, ESTRADA_L }); } catch (e) { console.error(e); }   // (8.2.3) o que existe em volta da cidade
+      if (S.bairroM) ligarBairro();                                      // (8.5.2) antes de montarCidade: as casas, as ruas e as portas novas
       montarCidade(); if (S.vidros) { const v = S.vidros.malha(S.matJanela = guardar(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 }))); S.grupo.add(v); S.vidros = null; } montarLuzes(); criarCarros(); montarMarca(); criarBolaQuadra();
       S.planta.push({ r: FUTSAL, cor: '#d07a33', chao: true }, { r: SOCIETY, cor: '#4f9a3f', chao: true });
       S.jog = criarJogador(f2, H);

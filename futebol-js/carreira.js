@@ -36,7 +36,9 @@
    Salva em historia.cidade.modoCarreira = { etapa, v, onde (a chave do último lugar), dica (o aviso do mapa já foi visto) }.
    DESEMPENHO: com o mapa na tela, a cidade não é desenhada (grupoCidade invisível); a foto é uma renderização só (1280 x ~760) lida
    uma vez para um canvas; os pinos são botões; nada roda por quadro além de uma checagem leve (a HUD repinta 2 vezes por segundo).
+   - (8.5.2) os cinco lugares do bairro têm porta, e a chácara, o terreiro, o mirante e o campinho são pontos fixos; a foto vai até a cerca, sem o horizonte.
    - (8.4.22) no mapa do modo carreira: o Estúdio da Violeta, a Botão e Linha e as casas dos irmãos e do Breno.
+   - (8.6.0) as quatro casas dos moradores do bairro, e os dez moradores entre quem está na rua (o npcMotor.js cria o boneco deles com o mapa aberto).
    ===================================================================== */
 (function () {
   'use strict';
@@ -79,10 +81,17 @@
     varzea: X('Campo de várzea', 'Amateur pitch', 'Cancha de barrio', 'Campo di quartiere', 'Terrain de quartier'),
     treino: X('Treino do seu Nonato', 'Mr. Nonato’s training', 'Entrenamiento de don Nonato', 'Allenamento del signor Nonato', 'Entraînement de M. Nonato'),
     praca: X('Praça', 'Square', 'Plaza', 'Piazza', 'Place'),
+    // (8.5.2) os lugares do bairro
+    escola: X('Escola', 'School', 'Escuela', 'Scuola', 'École'), veterinaria: X('Veterinária', 'Vet clinic', 'Veterinaria', 'Veterinario', 'Vétérinaire'), barracao: X('Barracão da festa', 'Party hall', 'Galpón de fiestas', 'Capannone delle feste', 'Salle des fêtes'),
+    oficina: X('Oficina do Firmino', 'Firmino’s garage', 'Taller de Firmino', 'Officina di Firmino', 'Garage de Firmino'), cabana: X('Cabana do barqueiro', 'Boatman’s cabin', 'Cabaña del barquero', 'Capanna del barcaiolo', 'Cabane du batelier'),
+    chacara: X('Chácara dos bichos', 'Animal farm', 'Granja de los animales', 'Fattoria degli animali', 'Ferme des animaux'), terreiro: X('Terreiro de festa', 'Party ground', 'Terreno de fiestas', 'Spiazzo delle feste', 'Terrain de fête'),
+    mirante: X('Mirante', 'Lookout', 'Mirador', 'Belvedere', 'Belvédère'), campinho: X('Campinho esquecido', 'Forgotten pitch', 'Canchita olvidada', 'Campetto dimenticato', 'Petit terrain oublié'),
     // (8.1.2) quem está na rua, as casas de quem ele conhece, o emprego e o treino
     casas: { casaValdemar: X('Casa do seu Valdemar', 'Mr. Valdemar’s house', 'Casa de don Valdemar', 'Casa del signor Valdemar', 'Maison de M. Valdemar'), casaCarla: X('Casa da Carla', 'Carla’s house', 'Casa de Carla', 'Casa di Carla', 'Maison de Carla'), casaJoao: X('Casa do João', 'João’s house', 'Casa de João', 'Casa di João', 'Maison de João'),
       casaRosa: X('Casa da Rosa', 'Rosa’s house', 'Casa de Rosa', 'Casa di Rosa', 'Maison de Rosa'), casaVizinho: X('Apartamento do seu Alcimar', 'Mr. Alcimar’s apartment', 'Apartamento de don Alcimar', 'Appartamento del signor Alcimar', 'Appartement de M. Alcimar'), casaAvo: X('Casa da dona Nazaré', 'Dona Nazaré’s house', 'Casa de doña Nazaré', 'Casa di dona Nazaré', 'Maison de dona Nazaré'),
-      casaIrmaos: X('Casa da Violeta e do Índigo', 'Violet and Indigo’s house', 'Casa de Violeta e Índigo', 'Casa di Viola e Indaco', 'Maison de Violette et Indigo'), casaBreno: X('Casa do Breno', 'Breno’s house', 'Casa de Breno', 'Casa di Breno', 'Maison de Breno') },   // (8.4.22)
+      casaIrmaos: X('Casa da Violeta e do Índigo', 'Violet and Indigo’s house', 'Casa de Violeta e Índigo', 'Casa di Viola e Indaco', 'Maison de Violette et Indigo'), casaBreno: X('Casa do Breno', 'Breno’s house', 'Casa de Breno', 'Casa di Breno', 'Maison de Breno'),
+      casaOdete: X('Casa da Dona Odete e do Ravi', 'Dona Odete and Ravi’s house', 'Casa de Doña Odete y Ravi', 'Casa di Dona Odete e Ravi', 'Maison de Dona Odete et Ravi'), casaQuiteria: X('Casa da Quitéria e da Estela', 'Quitéria and Estela’s house', 'Casa de Quitéria y Estela', 'Casa di Quitéria ed Estela', 'Maison de Quitéria et Estela'),
+      casaFirmino: X('Casa do Seu Firmino e do Helinho', 'Seu Firmino and Helinho’s house', 'Casa de Don Firmino y Helinho', 'Casa di Seu Firmino e Helinho', 'Maison de Seu Firmino et Helinho'), casaZiza: X('Casa da Ziza e da Maitê', 'Ziza and Maitê’s house', 'Casa de Ziza y Maitê', 'Casa di Ziza e Maitê', 'Maison de Ziza et Maitê') },   // (8.6.0) o bairro   // (8.4.22)
     visitar: X('Visitar', 'Visit', 'Visitar', 'Fare visita', 'Rendre visite'),
     oQue: X('O que você quer fazer aqui?', 'What do you want to do here?', '¿Qué quieres hacer aquí?', 'Cosa vuoi fare qui?', 'Que veux-tu faire ici ?'), soFicar: X('Só ficar por aqui', 'Just hang around', 'Solo quedarme por aquí', 'Solo restare qui', 'Juste rester ici'),
     foiEmbora: X('Quando você chegou, não tinha mais ninguém ali.', 'By the time you got there, nobody was around.', 'Cuando llegaste, ya no había nadie.', 'Quando sei arrivato non c’era più nessuno.|Quando sei arrivata non c’era più nessuno.', 'À ton arrivée, il n’y avait plus personne.'),
@@ -237,6 +246,15 @@
     praca: ['...###...', '..#####..', '.#######.', '..#####..', '....#....', '....#....', '..#####..'],
     gente: ['..#####..', '..#.#.#..', '..#####..', '...###...', '.#######.', '.#.###.#.', '...#.#...'],
     moradia: ['....#....', '...###...', '..#####..', '.#######.', '..#####..', '..#.#.#..', '..#.###..'],
+    escola: ['...####..', '...###...', '...#.....', '..###....', '.#######.', '#########', '#.#.#.#.#', '#########', '####.####'],   // (8.5.2) o bairro
+    veterinaria: ['..#...#..', '..#...#..', '#.......#', '#..###..#', '..#####..', '.#######.', '.###.###.'],
+    barracao: ['....#....', '..#####..', '#########', '#.#.#.#.#', '#########', '##.....##', '##.....##'],
+    oficina: ['.##...##.', '##.....##', '##.....##', '.#######.', '##.....##', '##.....##', '.##...##.'],
+    cabana: ['....#....', '..#####..', '#########', '.#.....#.', '.#.###.#.', '.#.###.#.', '.#######.'],
+    chacara: ['.##...##.', '.##...##.', '..#####..', '..#.#.#..', '..#####..', '...###...', '...#.#...'],
+    terreiro: ['#.......#', '##.....##', '#.#####.#', '.#..#..#.', '....#....', '...###...', '..#####..'],
+    mirante: ['#######..', '..#...#..', '..#####..', '...#.#...', '...#.#...', '..#...#..', '.#.....#.'],
+    campinho: ['#########', '#.......#', '#.......#', '#...##..#', '#...##..#', '.........', '.........'],
     missao: ['...###...', '...###...', '...###...', '...###...', '...###...', '.........', '...###...'],
   };
   const ICO_URL = {};
@@ -246,7 +264,7 @@
     L.forEach((l, y) => { for (let x = 0; x < 9; x++) if (l[x] === '#') g.fillRect(x, y + (9 - L.length) / 2 | 0, 1, 1); });
     return (ICO_URL[k] = c.toDataURL());
   }
-  const LOJAS = ['cafeteria', 'supermercado', 'pizzaria', 'restaurante', 'bar', 'academia', 'hospital', 'barbearia', 'esportiva', 'cinema', 'estudioVioleta', 'lojaIndigo'];
+  const LOJAS = ['cafeteria', 'supermercado', 'pizzaria', 'restaurante', 'bar', 'academia', 'hospital', 'barbearia', 'esportiva', 'cinema', 'estudioVioleta', 'lojaIndigo', 'escola', 'veterinaria', 'barracao', 'oficina', 'cabana'];   // (8.5.2) os cinco do bairro
 
   // ------------------------------------------------------------------ a tela (o mapa, a HUD de madeira, o cartão)
   function css() {
@@ -356,6 +374,12 @@
       { const r = api.FUTSAL; if (r) L.push({ k: 'quadra', tipo: 'fixo', nome: TX.quadra, ic: 'quadra', raio: 7, pos: { x: -39, z: r.z0 - 1.4, yaw: -Math.PI / 2 }, pin: { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, y: 1 } }); }
       { const V = api.VZ; if (V && V.portao) L.push({ k: 'varzea', tipo: 'fixo', nome: TX.varzea, ic: 'varzea', raio: 8, pos: { x: V.portao.x, z: V.portao.z - 0.3, yaw: Math.PI / 2 }, pin: { x: V.cx, z: V.cz, y: 1 } }); }
       if (api.PRACA_C) L.push({ k: 'praca', tipo: 'fixo', nome: TX.praca, ic: 'praca', raio: 24, lista: true, so: true, pos: { x: api.PRACA_C.x, z: api.PRACA_C.z + 6, yaw: Math.PI / 2 }, pin: { x: api.PRACA_C.x, z: api.PRACA_C.z, y: 1 } });
+      if (S().bairro) {                                                  // (8.5.2) o lado de fora do bairro: os bichos, a festa do mês, o mirante e o campinho
+        L.push({ k: 'chacara', tipo: 'fixo', nome: TX.chacara, ic: 'chacara', raio: 9, lista: true, pos: { x: -78.2, z: -82.4, yaw: Math.PI / 2 }, pin: { x: -101, z: -76, y: 2 } });
+        L.push({ k: 'terreiro', tipo: 'fixo', nome: TX.terreiro, ic: 'terreiro', raio: 3, pos: { x: 3.2, z: 66.6, yaw: -Math.PI / 2 }, pin: { x: -1, z: 80, y: 3 } });
+        L.push({ k: 'mirante', tipo: 'fixo', nome: TX.mirante, ic: 'mirante', raio: 3, pos: { x: -116.6, z: 85.6, yaw: Math.PI / 2 }, pin: { x: -117, z: 86, y: 4 } });
+        L.push({ k: 'campinho', tipo: 'fixo', nome: TX.campinho, ic: 'campinho', raio: 3, pos: { x: -97.4, z: 81.0, yaw: 0 }, pin: { x: -97, z: 80.4, y: 1 } });
+      }
       const mk = marcaAtual();
       // (8.1.2, pedido do Herick) AS CASAS de quem ele já conhece (casas.js) e TODA GENTE que dá para encontrar na rua agora: quem não está
       //   perto de um pino fixo ganha o próprio pino (a Carla no píer, a Júlia correndo, a Rosa indo para casa, o Alcimar, a casa da Lúcia...)
@@ -417,22 +441,23 @@
     // ------------------------------------------------------------------ a FOTO da cidadezinha (uma renderização só, numa câmera ortográfica)
     function fotografar() {
       const R = api.renderer(), sc = api.cena3d(), G = api.grupoCidade(), s = S(), J = s.jog, OX = api.OX || 6000;
-      const W = 1280, H = 760;
+      const zB = s.bairro ? 94 : 80, W = 1280, H = s.bairro ? 850 : 760;   // (8.5.2) com o bairro, a cidade vai até a cerca
+      const Eq = s.entorno && s.entorno._M, pano = Eq ? [Eq.pan, Eq.luz, Eq.nuv].filter((o) => o && o.visible) : [];   // (8.5.2) a serra e as nuvens do horizonte passavam por cima do mapa
       const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000), alvo = new THREE.Vector3(OX, 0, 4), pitch = 0.98, dist = 600;
       cam.position.set(alvo.x, Math.sin(pitch) * dist, alvo.z + Math.cos(pitch) * dist); cam.lookAt(alvo); cam.updateMatrixWorld();
       // enquadra a cidade (x de -128 a 128, z de -80 a 80, até 14 m de altura) na proporção da foto
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const v = new THREE.Vector3(), inv = cam.matrixWorldInverse;
-      for (const x of [-128, 128]) for (const y of [0, 14]) for (const z of [-80, 80]) { v.set(OX + x, y, z).applyMatrix4(inv); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+      for (const x of [-128, 128]) for (const y of [0, 14]) for (const z of [-zB, zB]) { v.set(OX + x, y, z).applyMatrix4(inv); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
       let w = x1 - x0, h = y1 - y0; const cxm = (x0 + x1) / 2, cym = (y0 + y1) / 2; if (w / h > W / H) h = w * H / W; else w = h * W / H;
       cam.left = cxm - w / 2; cam.right = cxm + w / 2; cam.top = cym + h / 2; cam.bottom = cym - h / 2; cam.updateProjectionMatrix();
       const antes = { g: G.visible, fog: sc.fog, j: J.m.raiz.visible, a: J.anel ? J.anel.visible : false, sa: s.setaAlvo ? s.setaAlvo.visible : false, mk: s.marca3d && s.marca3d.g ? s.marca3d.g.visible : false };
       const rt = new THREE.WebGLRenderTarget(W, H); try { rt.texture.encoding = R.outputEncoding; } catch (e) { /* r128 */ }
       const px = new Uint8Array(W * H * 4);
       try {
-        G.visible = true; sc.fog = null; J.m.raiz.visible = false; if (J.anel) J.anel.visible = false; if (s.setaAlvo) s.setaAlvo.visible = false; if (s.marca3d && s.marca3d.g) s.marca3d.g.visible = false;
+        if (s.bairro) s.bairro.tudo(true); for (const o of pano) o.visible = false; G.visible = true; sc.fog = null; J.m.raiz.visible = false; if (J.anel) J.anel.visible = false; if (s.setaAlvo) s.setaAlvo.visible = false; if (s.marca3d && s.marca3d.g) s.marca3d.g.visible = false;
         R.setRenderTarget(rt); R.clear(); R.render(sc, cam); R.readRenderTargetPixels(rt, 0, 0, W, H, px);
       } finally {
-        R.setRenderTarget(null); rt.dispose();
+        R.setRenderTarget(null); rt.dispose(); if (s.bairro) s.bairro.tudo(false); for (const o of pano) o.visible = true;
         G.visible = antes.g; sc.fog = antes.fog; J.m.raiz.visible = antes.j; if (J.anel) J.anel.visible = antes.a; if (s.setaAlvo) s.setaAlvo.visible = antes.sa; if (s.marca3d && s.marca3d.g) s.marca3d.g.visible = antes.mk;
       }
       const cv = M.dom && M.dom.cv ? M.dom.cv : document.createElement('canvas'); cv.width = W; cv.height = H; cv.className = 'foto';

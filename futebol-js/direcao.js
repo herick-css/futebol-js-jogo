@@ -18,6 +18,8 @@
    O cidade.js chama: criar(api) · abrir(id) / fechar() (no comecar() e terminar() de cada módulo) · cam(c) (dentro do camCena) ·
      antesDaFala(quem, texto) (dentro do fala()) · corpo(A, m, dt) (dentro do poseAtor).
    Os módulos usam: S().dir.abraco(A, B, o) · aperto(A, B) · plano(tipo, A, B, o) · seguir(A, o) · atuar(A, gesto, ms) · olhar(A, alvo).
+   (8.6.0) No plano de perto, achar() tira pontos do lugar em que uma cabeça tapa mais de 11% do quadro e do rosto de costas, e testa uma
+     distância a mais: vale para as cenas de todos os personagens.
    DESEMPENHO: os raios que procuram parede só rodam no corte (uns poucos por troca de plano), nada disso roda fora das cenas.
    ===================================================================== */
 (function () {
@@ -71,13 +73,13 @@
       let fx = 0, fz = 0; foco.forEach((A, i) => { const f = rosto(A), w = i ? 0.75 : 1; fx += f.x * w; fz += f.z * w; });
       if (Math.hypot(fx, fz) < 0.35 && n > 1) { fx = -(H[1].z - H[0].z); fz = H[1].x - H[0].x; if (D.lado < 0) { fx = -fx; fz = -fz; } }   // um de frente para o outro: de lado
       const a0 = Math.atan2(fz, fx), cand = [], C2 = { x: quadroC.px, z: quadroC.pz }; const alto = o.alto == null ? (n > 2 ? 0.32 : 0.06) : o.alto;
-      for (let i = 0; i < 24; i++) for (const kd of [1, 0.88, 1.2]) {
+      for (let i = 0; i < 24; i++) for (const kd of n === 1 ? [1, 0.88, 0.78, 1.2] : [1, 0.88, 1.2]) {
         const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 12), d = d0 * kd, c = { x: C.x + Math.cos(a) * d, y: C.y + alto, z: C.z + Math.sin(a) * d }; let pts = 0;
-        foco.forEach((A, k) => { const f = rosto(A), h = H[k], vx = c.x - h.x, vz = c.z - h.z, l = Math.hypot(vx, vz) || 1, q = (f.x * vx + f.z * vz) / l; pts += (k ? 0.8 : 1.2) * (q > 0.94 && n === 1 ? 0.8 : Math.min(q, 0.86)); });   // três quartos rende mais que a foto de documento
+        foco.forEach((A, k) => { const f = rosto(A), h = H[k], vx = c.x - h.x, vz = c.z - h.z, l = Math.hypot(vx, vz) || 1, q = (f.x * vx + f.z * vz) / l; pts += (k ? 0.8 : 1.2) * (q > 0.94 && n === 1 ? 0.8 : Math.min(q, 0.86)); if (!k && q < 0.3) pts -= (0.3 - q) * 2; });   // três quartos rende mais que a foto de documento
         if (n > 1) { const sg = Math.sign((H[1].x - H[0].x) * (c.z - H[0].z) - (H[1].z - H[0].z) * (c.x - H[0].x)); const lc = Math.sign((H[1].x - H[0].x) * (C2.z - H[0].z) - (H[1].z - H[0].z) * (C2.x - H[0].x)); if (D.cortes && lc && sg !== lc) pts -= 0.45; const vx = (H[1].x - H[0].x), vz = (H[1].z - H[0].z), l = Math.hypot(vx, vz) || 1, al = Math.abs(vx * Math.cos(a) + vz * Math.sin(a)) / l; pts -= al * al * 0.9; }   // não de ponta: um taparia o outro
         else if (D.eixoP && D.outro) { const B = D.outro, sg = Math.sign((B.x - H[0].x) * (c.z - H[0].z) - (B.z - H[0].z) * (c.x - H[0].x)) * (D.dono === foco[0] ? 1 : 1); if (sg && sg !== D.eixoP) pts -= 0.35; }
         if (D.pAnt) { const e = Math.hypot(c.x - D.pAnt.x, c.z - D.pAnt.z); if (e < 0.7) pts -= 0.3; }
-        for (const B of D.atores) if (!foco.includes(B)) { const vx = B.x - c.x, vz = B.z - c.z, l = Math.hypot(vx, vz) || 1; const cs = -(vx * Math.cos(a) + vz * Math.sin(a)) / l; if (l < d - 0.15 && cs > 0.7) pts -= 0.12 + 2.0 * (cs - 0.7) / 0.3 * (1 - l / d); }   // alguém de costas mais perto da lente que o assunto
+        for (const B of D.atores) if (!foco.includes(B)) { const vx = B.x - c.x, vz = B.z - c.z, l = Math.hypot(vx, vz) || 1; const cs = -(vx * Math.cos(a) + vz * Math.sin(a)) / l; if (l < d - 0.15 && cs > 0.7) pts -= 0.12 + 2.0 * (cs - 0.7) / 0.3 * (1 - l / d); if (l < d) { const r = Math.atan(0.42 / l), v = Math.min(1, Math.max(0, (0.74 + r - Math.acos(Math.max(-1, Math.min(1, cs)))) / (2 * r))) * r / 0.74; if (v > 0.11) pts -= (v - 0.11) * 2.6; } }   // alguém de costas mais perto da lente que o assunto; (8.6.0) v = quanto do quadro a cabeça dele tapa
         pts -= Math.abs(kd - 1) * 0.5; cand.push({ c, pts });
       }
       cand.sort((a, b) => b.pts - a.pts); let raios = 0;

@@ -671,7 +671,7 @@
       const J = S().jog; D.fala = true; D.yawAlvo = yawPara(J.x - D.x, J.z - D.z);
       try { await fala('dentinho', tt(DENTINHO.ronda[(M.rondaI = ((M.rondaI | 0) + 1)) % 2])); } finally { Dialogo.esconder(); D.fala = false; }
     }
-    const namorando = () => { const q = (f) => { try { return !!(api[f] && api[f]()); } catch (e) { return false; } }; return q('namorandoLucia') || q('namorandoJulia') || q('namorandoJoao') || q('namorandoCarla') || q('namorandoRosa') || ['cadu', 'violeta', 'indigo', 'breno'].some((k) => dd()[k] && dd()[k].namorando); };
+    const namorando = () => { const q = (f) => { try { return !!(api[f] && api[f]()); } catch (e) { return false; } }; return q('namorandoLucia') || q('namorandoJulia') || q('namorandoJoao') || q('namorandoCarla') || q('namorandoRosa') || ['cadu', 'violeta', 'indigo', 'breno', 'ravi', 'estela', 'helinho', 'naia', 'maite'].some((k) => dd()[k] && dd()[k].namorando); };
     // a fala REATIVA: o que está acontecendo na cidade (cada uma uma vez só)
     function reacao() {
       const t = TO(), d = dd(), R = t.reage || (t.reage = {}), n = dia();
