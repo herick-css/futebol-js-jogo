@@ -69,7 +69,8 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.3.0';
+const VERSAO_JOGO = '8.4.0';
+// 8.4.0: a apresentação da partida refeita: chegada.js (ônibus em casa e fora), arquibancada.js, aquecimento.js, titulo.js (a festa do título com o peso de cada competição), povo.js (o país e o mundo celebrando) e multidao.js; mais vestiário, técnicos, estádios por fora e a comemoração dos pênaltis pelo que aconteceu
 // 8.3.0 (pedido do Herick): o modo MESTRE DE CLUBE (mestre.js e mestreNucleo, mestreEventos, mestreMapa, mestreCenas, mestrePaineis e mestreJogo, novos): fundar um clube na várzea e administrar até a Série A. No menu, o Carregar foi para dentro do Jogar e cada modo tem 5 espaços de save; os saves antigos continuam valendo (arrumarSaves)
 // 8.2.4 (pedido do Herick): o nome do animal adotado é o jogador quem escreve, na adoção e depois, em casa (eventosRua.js: pedirNome)
 // 8.2.3 (pedido do Herick): A CIDADEZINHA SEM FIM DO MUNDO E AS CENAS DE CORAÇÃO. entorno.js (novo): cerca com porteiras, sítios, vila, girassóis, moinho, túnel, mata, morros e a cidade grande no horizonte, leve; mais espaço para andar em volta do lago; os pedestres saem por porteiras e entram em casas. direcao.js (novo): o diretor das cenas (planos, gestos, olhares, abraços, luz), com todas as cenas de coração revistas (Cadu, Júlia, João, Carla, Rosa, Seu Valdemar, Toninho, Seu Alcimar e Lúcia).
@@ -5416,7 +5417,7 @@ function pintarLadosCabeca(g, ox, oy, o) {
       else if (y >= Math.max(sol, e.a) && y < fim) {
         const k = (y - sol) / Math.max(1, fim - sol);
         if (e.tipo === 'degrade') {
-          const nivel = 1 - k, th = BAYER4[(y & 3) * 4 + (x & 3)] / 16;
+          const nivel = 1 - k, h = Math.sin((x + 1) * 12.9898 + (y + 1) * 78.233 + r * 3.7) * 43758.5453, th = h - Math.floor(h);   // (8.4.0) o pontilhado do degradê sem repetição (o padrão repetido desenhava letras na nuca)
           if (nivel > th + 0.5) cor = css(toque); else if (nivel > th) cor = css(escura);
         } else cor = css(misturarCor(pele, cab, k < 0.34 ? 0.7 : k < 0.67 ? 0.5 : 0.3));
       }
@@ -22956,7 +22957,7 @@ function encerrarPenaltis() {
   const ga = P.cob[0].filter(Boolean).length, gb = P.cob[1].filter(Boolean).length;
   G.penaltisPlacar = [ga, gb];
   for (const p of players) p.scripted = false;
-  const ultimo = { cobrador: P.cobrador, time: P.vez, gol: P.cob[P.vez][P.cob[P.vez].length - 1], defesas: P.defesas || [0, 0] };   // (8.1.6) defesas: quantas cada goleiro pegou
+  const ultimo = { cobrador: P.cobrador, time: P.vez, gol: P.cob[P.vez][P.cob[P.vez].length - 1], defesas: P.defesas || [0, 0], tipo: P.tipo, feitos: P.feitos };   // (8.1.6) defesas: quantas cada goleiro pegou · (8.4.0) tipo: gol, defesa, trave ou fora; feitos: quem bateu e o que deu (a comemoração sai daí)
   G.pen = null; G.sp = null; if (G.penCine) G.penCine = null; aplicarLado(1);
   if (G.pulando) { painelPenaltis(); endMatch(); return; }
   if (P.dirigida && DISPUTA && DISPUTA.festa && !G.pulando) { try { DISPUTA.festa(ga > gb ? 0 : 1, ultimo); return; } catch (e) { console.warn('[Pênaltis] festa:', e); G.penCine = null; DISPUTA.limpar(); } }   // (8.1.6) o final completo: o herói, quem errou, você feliz ou triste; goleiro com 3 defesas tem a festa dele
@@ -25765,7 +25766,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('intervalo posicaoTime entorno direcao vestiario academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('intervalo posicaoTime entorno direcao vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '

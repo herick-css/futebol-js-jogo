@@ -1,6 +1,9 @@
 /* =====================================================================================================================
    festa.js — AS CENAS DE CAMPEÃO E A NOITE DE PREMIAÇÃO (usadas pela varzea.js e pela serieb.js).
    - Registrado com FutebolJS.registrarFase({ id: 'festa' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
+   - (8.4.0, pedido do Herick) A FESTA DO TÍTULO agora mora no titulo.js, com o peso de cada competição (e o povo comemorando pelo país e pelo mundo no povo.js);
+     campeao(o) só chama. O que está descrito abaixo é a festa de antes: vale quando o titulo.js não vem (sem internet). Os troféus continuam aqui.
+     o (além do que já tinha): nomeTime, selecao (a chave da bandeira), lugar { pais, uf, cidade }, peso (0 a 5), povo (quantos lugares), conquista (o texto da tarja).
    - campeao(o): no campo da final (o.cfg vai para montarPartida), o time comemora em vários ângulos (pulando em roda, o jogador de
      joelhos, os outros de aviãozinho em volta), corte para eles se arrumando atrás do troféu, o jogador levantando o troféu (confete,
      a torcida pulando), a volta olímpica com o troféu e, por último, todo mundo sentado no gramado.
@@ -331,7 +334,14 @@
   // ============================================================================================ CAMPEÃO
   //   o: { cfg (a partida da final, para montar o campo), lado (+1: a torcida/arquibancada está em z > 0; −1: em z < 0),
   //        uni (uniforme do motor), jogadores: [{ ...aparência, numero, nomeCamisa, voce }], trofeu, cores, io: { preto, esperar } }
+  // (8.4.0, pedido do Herick) A FESTA COM O PESO DE CADA COMPETIÇÃO mora no titulo.js (o apito, o povo pelo país e pelo mundo, a taça, a festa e a foto).
+  //   Os bonecos e os troféus continuam daqui (kit). Se o titulo.js não vier (sem internet), vale a festa de antes, logo abaixo.
   async function campeao(o) {
+    let TI = null; try { TI = await Fases.carregar('titulo'); } catch (e) { console.warn('[festa] titulo.js:', e); }
+    if (TI && TI.festa) return TI.festa(o, { trofeu, jogador, deTerno, descartar, esconderJogo, esconderHudPartida });
+    return campeaoAntes(o);
+  }
+  async function campeaoAntes(o) {
     const io = o.io, s = o.lado || 1, L = [], extras = [], mundo = o.trofeu === 'mundo' || !!o.mundial;   // (8.0.39) a festa própria da Copa do Mundo
     // (7.6.11) SEM APITO NA FESTA: o kickoff() apitava a saída de bola (e a cena 1 apitava de novo) — as cenas vêm uma depois da outra,
     //   sem juiz. __semApito guarda o apito da saída como "pendente" e ele é descartado aqui.

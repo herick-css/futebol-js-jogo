@@ -588,7 +588,7 @@
       const jog = titulares(t).map((x) => (x.voce ? Object.assign({}, api.aparenciaNaPartida(), { numero: meu, nomeCamisa: PERSONAGEM.nomeCamisa || '', voce: true, gk: x.pos === 'GK' })
         : Object.assign({}, x.ap, { numero: x.pos === 'GK' ? 1 : livres.shift(), gk: x.pos === 'GK' })));
       api.sairParaPartida();
-      try { await F.campeao({ cfg: cfgPartida(g), lado: 1, uni, jogadores: jog, trofeu: 'varzea', cores: [t.uni[0], t.uni[1]], io: { preto: api.preto, esperar: api.esperar } }); }
+      try { await F.campeao({ cfg: cfgPartida(g), lado: 1, uni, jogadores: jog, trofeu: 'varzea', cores: [t.uni[0], t.uni[1]], nomeTime: t.nome, io: { preto: api.preto, esperar: api.esperar } }); }
       catch (e) { console.error('[Várzea] festa do título:', e); }
       finally { api.voltarDaPartida(); }
     }

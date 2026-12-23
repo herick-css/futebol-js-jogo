@@ -3262,7 +3262,7 @@
       const neutroBR = final && v.comp === 'cdb' && window.EstadiosA && window.EstadiosA.modelos().includes('floresta'), neutroF = !neutroBR && window.EstadiosA && ((final && contJ) || (poJ && jn.g.final)) ? estadioNeutro(T0.pais || 'BR', nosso, adv, (T0.ano | 0) + (T0.n | 0)) : '', neutro = neutroBR || !!neutroF;   // (8.1.14) as finais continentais e a dos playoffs de jogo único: campo neutro
       const campoA = () => Object.assign({}, CAMPOS.serieA, { modelo: neutroF || (neutroBR ? 'floresta' : window.EstadiosA ? window.EstadiosA.modeloDoClube(mand) : '') });   // os estádios do estadiosA.js
       const temA = typeof CAMPOS !== 'undefined' && CAMPOS.serieA;
-      return { eventosRaros: { final, rival: !!classicoEntre(nosso, adv) }, campo: (estadioA || neutro) ? (temA ? campoA() : 'oficial') : 'serieB', fogos: grande && !!temA && (estadioA || neutro), times: [tA, tB], mandante: casa ? 0 : 1,
+      return { neutro, eventosRaros: { final, rival: !!classicoEntre(nosso, adv) }, campo: (estadioA || neutro) ? (temA ? campoA() : 'oficial') : 'serieB', fogos: grande && !!temA && (estadioA || neutro), times: [tA, tB], mandante: casa ? 0 : 1,
         competicao: { tipo: copa ? 'copa' : 'liga', nome: copa ? nomeComp(temp(), v).split(' · ')[0] : MUg && T0.pais && T0.pais !== 'BR' ? MUg.nomeLiga(T0.pais, T0.divNosso) : T(T0.divNosso === 'A' ? 'Brasileirão A' : 'Brasileirão B'), rodada: copa ? 0 : rodDe(T0, T0.divNosso, v.r) + 1, fase: copa ? nomeFase(temp().copas[v.comp], v.fase, nosso) : '', mataMata: copa && !(contJ && MUg && MUg.ehGrupoF(Cj, v.fase)), jogo: contJ && MUg ? (MUg.ehIdaF(Cj, v.fase) ? 'ida' : MUg.ehVoltaF(Cj, v.fase) ? 'volta' : 'unico') : poJ && jn.g.t ? (jn.g.t === 1 ? 'ida' : 'volta') : 'unico', placarIda: contJ || poJ ? idaDoNosso(T0, v, nosso) : null, vantagem: poJ && MUg.jogoAcesso(Cj, jn.g).vant && jn.g.t !== 1 ? (jn.c === nosso ? 0 : 1) : null },
         dificuldade: difPorEstrelas(T0, nosso, adv), difEstrelas: true, clima: climaDoJogo(mand, v.dia), gramado: 'baixo', horario, duracao: o.duracao, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };   // (8.0.32) a dificuldade pelas estrelas dos dois
     }
@@ -3275,12 +3275,14 @@
       return E.map((j, i) => (i === iu ? Object.assign({}, api.aparenciaNaPartida(), { numero: meu, nomeCamisa: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || '', voce: true, gk: j.pos === 'GK' })
         : Object.assign({}, j, { numero: j.pos === 'GK' ? 1 : livres.shift(), gk: j.pos === 'GK' })));
     }
-    async function festaTitulo(trofeu, cfg) {                           // a tela já está preta e a cidade escondida
+    // (8.4.0, pedido do Herick) o PESO e o nome da conquista (titulo.js): a Libertadores e a Liga dos Campeões com a taça e o palco delas; as outras copas com o nome certo
+    const PESO_COPA = { lib: 4, cha: 4, sul: 3, eur: 3, con: 3, cn: 2, cl: 2 };
+    async function festaTitulo(trofeu, cfg, comp) {                           // a tela já está preta e a cidade escondida
       let F = null; try { F = await Fases.carregar('festa'); M.festaMod = true; } catch (e) { console.warn('[Brasileirão] festa.js não veio (sem internet?): a cena do título fica guardada:', e); }
       if (!F) { const P = pro(), g = M.jogoFesta; if (g) { (P.festas = P.festas || []).push({ trofeu, k: P.clube, v: g.v, jn: g.jn, dia: dados().dia | 0 }); gravar(); } return; }   // (8.1.4) antes a cena do título sumia calada; agora ela roda depois (festaGuardada)
       try {
         const t = TIME_DE[pro().clube], tm = timeMotor(t);
-        await F.campeao({ cfg, lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(), trofeu, cores: [t.uni[0], t.uni[1]], io: { preto: api.preto, esperar: api.esperar } });
+        await F.campeao({ cfg, lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(), trofeu, cores: [t.uni[0], t.uni[1]], nomeTime: T(t.nome), peso: PESO_COPA[comp], povo: comp === 'sul' || comp === 'eur' || comp === 'con' ? 2 : undefined, conquista: PESO_COPA[comp] && comp !== 'lib' && comp !== 'cha' ? Tf('{0}: CAMPEÕES', nomeCopa(comp)) : '', lugar: Object.assign({}, lugarDe(pro().clube), { cidade: ((c) => (c === t.nome ? '' : c))(cidadeDoClube(pro().clube)) }), io: { preto: api.preto, esperar: api.esperar } });
       } catch (e) { console.error('[Brasileirão B] festa do título:', e); }
     }
     // (8.0.39, pedido do Herick) A COPA DO MUNDO NO MODO HISTÓRIA: a abertura do livre.js com o tema da Copa (copaMundo.js: a vinheta, o
@@ -3292,7 +3294,7 @@
       if (LV._t.prepararMundial) await LV._t.prepararMundial();
       const u = cfg.usuario || {};
       const J = { a: o.nosso, b: o.adv, casa: !!o.casa, comp: cfg.competicao, campo: typeof cfg.campo === 'string' ? cfg.campo : 'oficial', cfg: { abertura: 'completa' }, tema: 'mundial', mundial: true, info: o.fase || '',
-        fogos: !!cfg.fogos, semOnibus: true, S: null, voce: Object.assign({}, u.aparencia || {}, { nome: u.nome, pos: u.posicao, numero: u.numero }) };
+        fogos: !!cfg.fogos, neutro: true, S: null, voce: Object.assign({}, u.aparencia || {}, { nome: u.nome, pos: u.posicao, numero: u.numero }) };
       await LV._t.preto(true, 0); await api.preto(false, 0);           // a tela preta passa para a do livre.js (é ela que a abertura abre e fecha)
       try { await LV._t.abertura(J, cfg); } catch (e) { try { await LV._t.preto(false, 300); } catch (e2) { /* nada */ } throw e; }
       return true;
@@ -3301,7 +3303,7 @@
       try {
         const F = await Fases.carregar('festa'), t = TIME_DE[k], tm = timeMotor(t);
         try { const LV = await Fases.carregar('livre'); if (LV && LV._t && LV._t.prepararMundial) await LV._t.prepararMundial(); } catch (e) { /* o painel fica sem o escudo */ }
-        await F.campeao({ cfg: Object.assign({}, cfg, { fogos: true, horario: 'noite', clima: 'seco' }), lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(k, num), trofeu: 'mundo', mundial: true, cores: [t.uni[0], t.uni[1]], io: { preto: api.preto, esperar: api.esperar } });
+        await F.campeao({ cfg: Object.assign({}, cfg, { fogos: true, horario: 'noite', clima: 'seco' }), lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(k, num), trofeu: 'mundo', mundial: true, cores: [t.uni[0], t.uni[1]], nomeTime: T(t.nome), selecao: t.bandeira || null, io: { preto: api.preto, esperar: api.esperar } });
       } catch (e) { console.error('[Seleção] festa da Copa do Mundo:', e); }
     }
     function premiosDaFesta(T0) {
@@ -3740,7 +3742,7 @@
     async function festaAtrasada() {                                    // (8.1.4) a cena do título que ficou para trás
       const P = pro(), q = P.festas.shift(); gravar(); if (!q || !TIME_DE[q.k] || q.k !== P.clube) return false;
       M.cena = true; const trava = travar();
-      try { await api.preto(true, 600); api.sairParaPartida(); M.jogoFesta = null; await festaTitulo(q.trofeu, cfgJogo(q.v, q.jn, {})); }
+      try { await api.preto(true, 600); api.sairParaPartida(); M.jogoFesta = null; await festaTitulo(q.trofeu, cfgJogo(q.v, q.jn, {}), q.v && q.v.comp); }
       catch (e) { console.error('[Brasileirão] festa guardada:', e); }
       finally {
         try { api.voltarDaPartida(); } catch (e) { /* nada */ } clearInterval(trava); M.cena = false; gravar();
@@ -3775,7 +3777,8 @@
       if (LV._t.prepararLeve || LV._t.preparar) await (LV._t.prepararLeve || LV._t.preparar)();
       const nosso = pro().clube, casa = jn.c === nosso, u = cfg.usuario || {};
       const J = { a: nosso, b: casa ? jn.f : jn.c, casa, comp: cfg.competicao, campo: typeof cfg.campo === 'string' ? cfg.campo : 'oficial', cfg: { abertura: 'completa' },
-        fogos: !!cfg.fogos, semOnibus: true, S: null, voce: Object.assign({}, u.aparencia || {}, { nome: u.nome, pos: u.posicao, numero: u.numero }) };
+        fogos: !!cfg.fogos, semOnibus: casa ? Math.random() < 0.5 : !!M.desceuDoOnibus, chegada: casa && !cfg.neutro ? 'vaiado' : null, neutro: !!cfg.neutro, S: null, voce: Object.assign({}, u.aparencia || {}, { nome: u.nome, pos: u.posicao, numero: u.numero }) };
+      M.desceuDoOnibus = false;                                        // (8.4.0) fora de casa, a chegada com a delegação (você está no ônibus), a não ser que a descida dele já tenha passado com a imprensa; em casa, de vez em quando, quem chega é o adversário
       await LV._t.preto(true, 0); await api.preto(false, 0);           // a tela preta passa para a do livre.js (é ela que a abertura abre e fecha)
       try { await LV._t.abertura(J, cfg); } catch (e) { try { await LV._t.preto(false, 300); } catch (e2) { /* nada */ } throw e; }   // (deu erro: a tela do livre.js não fica preta por cima)
       return true;
@@ -3815,7 +3818,7 @@
       if (momento === 'antes' && autog) momento = 'depois';                // nunca junto com o autógrafo
       const vf = !!(M.viagemFora && M.viagemFora.dia === d.dia && jn.c !== nosso); M.viagemFora = null;   // (8.0.46) veio de avião com a delegação (metropole.js: viagemJogo)
       if (vf) momento = 'antes';                                           // a chegada no aeroporto de lá é sempre com a imprensa
-      if (momento === 'antes') try { const cx = ctxImprensa(pv, jn, 'antes', null); if (vf) { const voo = vooEntre(nosso, jn.c), ca = cidadeDoClube(nosso), cb = cidadeDoClube(jn.c); cx.viagem = cx.viagem || viagemDe(nosso, jn.c, v.h || 18, true); if (cx.viagem) { cx.forcarCenario = voo ? 'aeroporto' : 'chegada'; cx.forcarSit = aeroSits(cx, !voo, ca === cb); } }   /* (8.0.46) outro estado ou país: o aeroporto; mesmo estado ou cidade: a descida do ônibus no estádio */ aplicarImprensa(await cenaImprensa(cx), cx, null, false); } catch (e) { console.warn('[Brasileirão B] imprensa (antes):', e); }
+      if (momento === 'antes') try { const cx = ctxImprensa(pv, jn, 'antes', null); if (vf) { const voo = vooEntre(nosso, jn.c), ca = cidadeDoClube(nosso), cb = cidadeDoClube(jn.c); cx.viagem = cx.viagem || viagemDe(nosso, jn.c, v.h || 18, true); if (cx.viagem) { cx.forcarCenario = voo ? 'aeroporto' : 'chegada'; M.desceuDoOnibus = !voo; cx.forcarSit = aeroSits(cx, !voo, ca === cb); } }   /* (8.0.46) outro estado ou país: o aeroporto; mesmo estado ou cidade: a descida do ônibus no estádio */ aplicarImprensa(await cenaImprensa(cx), cx, null, false); } catch (e) { console.warn('[Brasileirão B] imprensa (antes):', e); }
       api.sairParaPartida();
       const esc = escalacao();
       await telaPreJogo(v, jn, esc);
@@ -3890,7 +3893,7 @@
       let copaGanha = null;
       if (r) {                                                           // título decidido neste jogo: a festa no gramado antes da tela do pós-jogo
         const T1 = temp(), C = v.comp !== 'liga' ? T1.copas[v.comp] : null; M.jogoFesta = { v, jn: { c: jn.c, f: jn.f } };   // (8.1.4) o que a festa guardada precisa para rodar depois
-        if (C && C.campeao === nosso && v.fase === nFases(C) - 1) { await festaTitulo(v.comp === 'est' ? 'estadual' : v.comp === 'reg' || v.comp === 'cn' || v.comp === 'cl' ? 'regional' : v.comp === 'cdb' ? 'cdb' : 'seriea', cfgJogo(v, jn, {}));   // (8.1.4) as continentais entravam com a taça da Copa Regional: agora é a taça grande
+        if (C && C.campeao === nosso && v.fase === nFases(C) - 1) { await festaTitulo(v.comp === 'est' ? 'estadual' : v.comp === 'reg' || v.comp === 'cn' || v.comp === 'cl' ? 'regional' : v.comp === 'cdb' ? 'cdb' : v.comp === 'lib' ? 'liberta' : v.comp === 'cha' ? 'europa' : 'seriea', cfgJogo(v, jn, {}), v.comp);   // (8.4.0) a Libertadores e a Liga dos Campeões com a taça delas (8.1.4: as continentais entravam com a taça da Copa Regional: agora é a taça grande
           copaGanha = nomeCopa(v.comp); }
         else if ((T1.v27 ? (v.comp === 'liga' && !T1.zB && MUg && MUg.ligaAcabou(T1)) || (T1.zB && C && C.po) : !C && T1.fechadas >= T1.vagas.length) && campeaoDiv(T1, T1.divNosso) === nosso && !P.comemorou) { P.comemorou = true; await festaTitulo(T1.divNosso === 'A' ? 'seriea' : 'serieb', cfgJogo(v, jn, {})); }
         limparHudPartida();
@@ -5274,7 +5277,7 @@
       gravar(); return Object.assign(r, { k, clube: TIME_DE[k].nome, base, dias });
     };
     return { metro: metroApi, tick, alvos, popularidade, fama, presente, horasNoDia, ANTES_ONIBUS, VOLTA_DEPOIS, contratarAlcimar, demitirAlcimar, empresario: (id) => EMP_DE(id), _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
-      _fns: { _festa: (tr, v, jn) => { M.jogoFesta = { v, jn }; return festaTitulo(tr, cfgJogo(v, jn, {})); }, ctxImprensa, cenaImprensa, _salTopo: (k) => Math.round(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(rankingTimes(temp()).indexOf(k))) * fatorTopo(k) * 1.25)), _times: () => Object.keys(TIME_DE), _forca: forcaNum,   /* (8.1.1) testes do teto dos salários */ aceitarProposta, gerarPropostasJanela, prepararMercado, mensagemMercado, mercadoDaJanela, decidirSaidaJogador, simularPartida, trocarTimeNaTemporada, telaPropostas, telaClassificacao, fecharVagas, fecharVaga, cfgJogo, nomeComp, janelaDe, ligaDoClube, virarTemporada: (j1) => virarTemporada(pro(), j1), apresentacaoClube, ctxApresentacao, cenaApresentacao, coletivaApresentacao, gruposApresentacao, cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
+      _fns: { _festa: (tr, v, jn) => { M.jogoFesta = { v, jn }; return festaTitulo(tr, cfgJogo(v, jn, {}), v.comp); }, ctxImprensa, cenaImprensa, _salTopo: (k) => Math.round(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(rankingTimes(temp()).indexOf(k))) * fatorTopo(k) * 1.25)), _times: () => Object.keys(TIME_DE), _forca: forcaNum,   /* (8.1.1) testes do teto dos salários */ aceitarProposta, gerarPropostasJanela, prepararMercado, mensagemMercado, mercadoDaJanela, decidirSaidaJogador, simularPartida, trocarTimeNaTemporada, telaPropostas, telaClassificacao, fecharVagas, fecharVaga, cfgJogo, nomeComp, janelaDe, ligaDoClube, virarTemporada: (j1) => virarTemporada(pro(), j1), apresentacaoClube, ctxApresentacao, cenaApresentacao, coletivaApresentacao, gruposApresentacao, cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }
 
   // ============================================================================================ A CARTA (o quarto, fase2.js)

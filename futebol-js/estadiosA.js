@@ -1508,6 +1508,19 @@
       caixa(E.Lp, x - sx * 0.3, H + 1, z - sz * 0.3, 4.4, 2, 0.5, 0xffffff, Math.atan2(-z, -x) + Math.PI / 2);
     }
   }
+  // (8.4.0, pedido do Herick: "alguns estádios têm uns bugs bem leves") a parede entre duas alturas num anel, dos dois lados: fecha os vãos por onde,
+  //   na cena de fora, dava para ver a grama e as cadeiras do outro lado (entre um anel e outro e entre o último degrau e a cobertura).
+  //   porta: 1 vidro escuro em faixa (o fundo do último anel) · 0 a parede do corredor de circulação, com as saídas
+  function vedar(E, C, o, y0, y1, vidro, filtro) {
+    const alto = typeof y1 === 'function' ? y1 : () => y1;
+    for (let i = 0; i < C.N.length - 1; i++) {
+      if (filtro && !filtro(i, ladoDo(C, i))) continue;
+      const a = C.N[i], b = C.N[i + 1], ya = alto(a.s), yb = alto(b.s); if (Math.min(ya, yb) - y0 < 0.3) continue;
+      const p = ponto(a, C.rb, o), q = ponto(b, C.rb, o), r0 = ponto(a, C.rb, o + 0.16), r1 = ponto(b, C.rb, o + 0.16);
+      hexa(E.L, [[p[0], y0, p[1]], [q[0], y0, q[1]], [p[0], ya, p[1]], [q[0], yb, q[1]], [r0[0], y0, r0[1]], [r1[0], y0, r1[1]], [r0[0], ya, r0[1]], [r1[0], yb, r1[1]]], vidro ? (i % 2 ? 0x2c3a47 : 0x33434f) : (i % 4 === 1 ? 0x24282e : 0x585d65), ['y0', 'y1', 'x0', 'x1']);
+      if (vidro && i % 2 === 0) radial(E, C, i, o - 0.05, ya, o + 0.25, ya, 0.22, ya - y0, 0x9aa0a8);
+    }
+  }
   // O CONSTRUTOR COMUM: cada lado com os seus anéis (op.lados['z-'] = [fileiras do 1º, do 2º, do 3º]; 0 ou nada = não tem),
   //   os cantos (op.cantos, ou null = abertos), as coberturas e as luzes. Devolve, por lado, o anel de cima (R) e a cobertura.
   //   op = { recuo, rb, nArc, lados, cantos, dy: [por anel], dz, vao: [por anel], assento(r, i, info, anel), concreto, camarotes,
@@ -1520,6 +1533,7 @@
       const d = Math.min(E.HL + op.recuo - P.ox, E.HW + op.recuo - P.oz), m = Math.min(0.9, d), lim = P.ro + (Math.SQRT2 * d - m) / (Math.SQRT2 - 1);
       if (op.rb > lim) op = Object.assign({}, op, { rb: Math.max(1, lim) });
     }
+    if (!E.chaoAte) E.chaoLim = [E.HL + op.recuo + 1.2, E.HW + op.recuo + 1.2];      // (8.4.0) a grama em volta do campo para embaixo do 1º degrau (antes saía por fora do estádio, no meio da calçada)
     const HL = E.HL, HW = E.HW, C = caminho(HL + op.recuo, HW + op.recuo, op.rb, { nArc: op.nArc || 6, passo: op.passo || 4 });
     const fora = op.fora || ((r, i, x, z, lado) => lado === 'x+' && z > 6);
     const org = op.organizada || 'x-';
@@ -1546,6 +1560,7 @@
             face(E.L, [p[0], yC, p[1]], [q[0], yC, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]], [p[0] * 1.3, yC + 1, p[1] * 1.3], 0x1f3a56);
             if (i % 2 === 0) caixa(E.L, p[0], (yC + y1) / 2, p[1], 0.2, y1 - yC, 0.2, 0xd8dbdf);
           }
+          vedar(E, C, oC + 1.82, yC, yC + vao[a] - 1.3, 0, filtro);                 // (8.4.0) o corredor entre os anéis fechado por trás
           const A = Object.assign(base, { o0: oC + 1.8, y0: yC + vao[a], dy: dy[a], espessura: 0.5 });
           R = arquibancada(E, A);
           anelSuspenso(E, A, R, { tex: true, periodo: 24, fascia: 1.4, parapeito: 0.7, forro: op.forro || 0x50545b, corFundo: op.corFundo || 0x3b3f46, muro: 2.4 });
@@ -1571,11 +1586,14 @@
           if (i % 4 === 0) radial(E, C, i, R.oFim + 0.3, R.yTopo + 2, R.oFim + 0.7, yT - des - 0.8, 0.6, R.yTopo + 2 - (yT - des - 0.8) + 0.4, 0x8d9197);
         }
         luzesNoAnel(E, C, oT0 + 0.5, yT - 0.75, 3.6, fT);
+        vedar(E, C, R.oFim + 0.34, R.yTopo + 1.5, yT - des - 0.35, 1, fT);           // (8.4.0) do último degrau até a cobertura
       }
       for (const l of ls) res[l] = { R, Rs, ns, yT, oT1 };
     }
     return { C, res };
   }
+  // (8.4.0) para quem monta a própria cobertura: o fundo de cada lado fechado até ela (y: a altura, ou uma função do comprimento)
+  function fecharAteOTeto(E, T, y) { const feitos = new Set(); for (const l in T.res) { const q = T.res[l]; if (feitos.has(q.R)) continue; feitos.add(q.R); vedar(E, T.C, q.R.oFim + 0.34, q.R.yTopo + 1.5, y, 1, (i, lado) => T.res[lado] && T.res[lado].R === q.R); } }
   // a sigla do mandante montada nas cadeiras de um lado (z+ / z- / x+ / x-): devolve f(r, info, n) -> true onde vai a letra
   function siglaNasCadeiras(E, lado, larg) {
     const txt = String(E.M.sigla || E.M.nome || '').toUpperCase().slice(0, 4), m = mapaTexto(txt, txt.length * 9, 11);
@@ -1607,6 +1625,7 @@
     laje(E, C, oT0 - 0.4, oT0 + 0.6, yT + 0.3, yT + 0.3, 1.2, 0x8a8f96);
     for (let i = 0; i < C.N.length - 1; i += 2) radial(E, C, i, oT0, yT - 0.5, oT1, yT - 1.4, 0.3, 1.1, 0x7d828a);
     luzesNoAnel(E, C, oT0 + 0.7, yT - 0.9, 3.2);
+    fecharAteOTeto(E, T, yT - 1.5);
     for (let i = 0; i < C.N.length - 1; i++) {                          // o telão em anel (a textura do telão repetida em volta)
       const a = C.N[i], b = C.N[i + 1], p = ponto(a, C.rb, oT0 + 0.2), q = ponto(b, C.rb, oT0 + 0.2), u0 = -a.s / 22, u1 = -b.s / 22;
       face(E.Lt, [p[0], yT - 4.6, p[1]], [q[0], yT - 4.6, q[1]], [q[0], yT - 1.2, q[1]], [p[0], yT - 1.2, p[1]], [p[0] + a.nx * 6, yT - 3, p[1] + a.nz * 6], null, [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]);
@@ -1648,6 +1667,7 @@
     const C = T.C; let yMax = 0, oMax = 0;
     for (const l in T.res) { yMax = Math.max(yMax, T.res[l].R.yTopo); oMax = Math.max(oMax, T.res[l].R.oFim); }
     const onda = (s) => yMax + 7 + 3.2 * Math.sin(s / C.total * Math.PI * 6), oT0 = 2.5, oT1 = oMax + 3;
+    fecharAteOTeto(E, T, (sq) => onda(sq) - 2.2);
     for (let i = 0; i < C.N.length - 1; i++) {
       const a = C.N[i], b = C.N[i + 1], ya = onda(a.s), yb = onda(b.s);
       const p0 = ponto(a, C.rb, oT0), p1 = ponto(b, C.rb, oT0), q0 = ponto(a, C.rb, oT1), q1 = ponto(b, C.rb, oT1);
@@ -1731,6 +1751,10 @@
       viga(E.L, ponto3(n, C.rb, (o0 + o1) / 2, (y0 + y1) / 2), ponto3(n, C.rb, (o0 + o1) / 2, (y0 + y1 + 4.5) / 2 + 2.3), 0.25, 0x2f3238);
     }
     for (const l in T.res) { const r = T.res[l]; if (!r.yT) continue; pele(E, C, r.oT1 + 0.3, 0, r.yT - 1.5, (i) => (i % 2 ? 0x8a3a2e : 0x7e342a), (i, lado) => lado === l); }   // a fachada de tijolo
+    for (let i = 1; i < C.N.length - 1; i++) {                                                 // (8.4.0) a coluna de tijolo onde duas fachadas de alturas diferentes se encontram (sobrava uma fresta)
+      const a = T.res[ladoDo(C, i - 1)], b = T.res[ladoDo(C, i)]; if (!a || !b || a === b || a.R === b.R) continue;
+      const o0 = Math.min(a.oT1, b.oT1) - 0.4, o1 = Math.max(a.oT1, b.oT1) + 0.9, y = Math.max(a.yT, b.yT) - 1.2; radial(E, C, i, o0, y, o1, y, 1.3, y, 0x6e2c23);
+    }
     for (const s of [-1, 1]) telao(E, s * (E.HL + 6 + 3), T.res['x+'].yT - 6, 0, 12, 5.5, s > 0 ? Math.PI / 2 : -Math.PI / 2, { cabos: 4 });
     E.txtTelao = 'LEAGUE'; E.bairro = 'cidade'; E.chaoCor = 0x2a5a2e;
   };
@@ -1960,6 +1984,11 @@
       for (let x = -larg / 2 + 2; x < larg / 2 - 1; x += 3.4) caixa(E.Lp, x + 1.4, y + hA * 0.45, zP - 0.15, 2.8, hA * 0.6, 0.06, 0xbcd7ee);   // o vidro
     }
     bandeirao(E, 0, yTop - 3, zP + 0.5, 12, 4.5, 0);
+    // (8.4.0) o prédio visto de fora: as faixas verticais nas duas cores, as janelas de cada andar e a portaria (antes era uma parede lisa)
+    { const zF = zP - 6.22, nC = 9, lc = larg / nC;
+      for (let i = 0; i < nC; i += 2) caixa(E.L, -larg / 2 + (i + 0.5) * lc, yTop / 2, zF, lc * 0.34, yTop, 0.12, i % 4 ? am : az);
+      for (let k = 0; k < 7; k++) { const y = 4.6 + k * (yTop - 6.4) / 6.4; for (let x = -larg / 2 + 2.6; x < larg / 2 - 2; x += 4.4) caixa(E.L, x, y, zF - 0.1, 2.3, 1.5, 0.1, (x * 3 + k * 7 | 0) % 5 ? 0x33485a : 0xf2dc9a); }
+      caixa(E.L, 0, 2.2, zF - 0.4, 16, 4.4, 0.8, 0x2b2f36); caixa(E.L, 0, 4.7, zF - 1.4, 18, 0.5, 3, am); for (const x of [-5.4, -1.8, 1.8, 5.4]) caixa(E.L, x, 1.8, zF - 0.85, 2.6, 3.4, 0.1, 0x7fa6c0); }
     // o paredão de fora dos três lados: concreto pintado em faixas
     for (const l of ['z+', 'x-', 'x+']) { const r = T.res[l].R; pele(E, T.C, r.oFim + 0.4, 0, r.yTopo + 1.8, (i) => (i % 3 ? 0xd9d3c3 : tom(am, 0.9)), (i, lado) => lado === l || lado[0] === 'c'); }
     for (const s of [-1, 1]) caixa(E.L, s * (E.HL + 12), T.res['x+'].R.yTopo + 4, s > 0 ? 12 : -12, 0.8, 8, 0.8, 0x595e66);
@@ -2452,11 +2481,11 @@
     let yMax = 20; for (let i = 1; i < E.L.pos.length; i += 3) if (E.L.pos[i] > yMax && Math.abs(E.L.pos[i - 1]) < E.pegada[0] && Math.abs(E.L.pos[i + 1]) < E.pegada[1]) yMax = E.L.pos[i];
     // a frente da arquibancada no meio do lado dos bancos (z-): até onde o túnel da entrada pode ir sem entrar nela
     let frenteZ = null; for (let i = 0; i < E.L.pos.length; i += 3) { const x = E.L.pos[i], y = E.L.pos[i + 1], z = E.L.pos[i + 2]; if (Math.abs(x) < 2.4 && z < -E.HW && y > 0.2 && y < 3.2 && (frenteZ == null || -z < frenteZ)) frenteZ = -z; }
-    ULT = { modelo: k, nome: NOMES[k], pegada: E.pegada.slice(), yMax, c1: E.c1, c2: E.c2, frenteZ };
+    ULT = { modelo: k, nome: NOMES[k], pegada: E.pegada.slice(), yMax, c1: E.c1, c2: E.c2, frenteZ, esp: E.esplanada != null ? E.esplanada : 16, livre: (E.livre || []).slice(), HL: E.HL, HW: E.HW };
     entorno(E);                                                          // (7.4.0) a cidade em volta
     const add = (m) => { ESTADIO.add(m); freeze(m); };
     // o chão em volta do campo (fosso / pista / grama sintética) e, por fora, o gramado até o horizonte
-    const ch = E.chaoAte || [E.HL + 24, E.HW + 24], chao = new THREE.Mesh(new THREE.PlaneGeometry(2 * Math.min(E.pegada[0], ch[0]), 2 * Math.min(E.pegada[1], ch[1])), new THREE.MeshLambertMaterial({ color: E.chaoCor || 0x2c5a30 }));
+    const ch = E.chaoAte || E.chaoLim || [E.HL + 24, E.HW + 24], chao = new THREE.Mesh(new THREE.PlaneGeometry(2 * Math.min(E.pegada[0], ch[0]), 2 * Math.min(E.pegada[1], ch[1])), new THREE.MeshLambertMaterial({ color: E.chaoCor || 0x2c5a30 }));
     chao.rotation.x = -Math.PI / 2; chao.position.y = -0.012; add(chao);
     const patio = new THREE.Mesh(new THREE.PlaneGeometry(2 * E.pegada[0], 2 * E.pegada[1]), new THREE.MeshLambertMaterial({ color: E.corPatio || 0x8a857b }));   // em volta, por baixo das arquibancadas
     patio.rotation.x = -Math.PI / 2; patio.position.y = -0.05; add(patio);
@@ -2484,7 +2513,8 @@
   //     com op.fogos, a queima de fogos junto. Um toque na tela pula. op: { dur (s), fogos, texto, angulo, variante }. Devolve uma Promise.
   //     (7.5.4) variante (o jeito da câmera, sorteado na tela do confronto): 0 a volta em torno, do alto (o de sempre) · 1 o mergulho
   //     (de longe, voando reto até passar por cima da cobertura e ver o campo) · 2 o helicóptero (de cima do campo, descendo e girando)
-  //     · 3 a grua (passando de lado, na altura da cobertura)
+  //     · 3 a grua (passando de lado, na altura da cobertura) · (8.4.0) 4 a pé, no meio de quem vai para o jogo · 5 os refletores
+  //     acendendo · 6 do círculo central para fora · 7 a avenida (o voo baixo que sobe até ver o campo)
   //   Os dois só funcionam com um estádio do Brasileirão A montado (o último construir).
   let ULT = null, FX = null;
   const NFX = 4200;
@@ -2584,7 +2614,19 @@
     const dur = (op.dur || 7) * 1000, [ax, az] = ULT.pegada, R = Math.max(ax, az) * 1.75 + 70;
     const est0 = G.state, cam0 = G.camOvo, near0 = camera.near, far0 = camera.far;
     const a0 = op.angulo != null ? op.angulo : -2.3 + Math.random() * 0.6, h = R * (op.fogos ? 0.3 : 0.38), ty = ULT.yMax * (op.fogos ? 1.1 : 0.45);
-    const vr = (op.variante | 0) % 4, rP = Math.max(ax, az);           // (7.5.4) o jeito da câmera; rP: a metade da pegada do estádio
+    const vr = (op.variante | 0) % 8, rP = Math.max(ax, az);           // (7.5.4) o jeito da câmera; rP: a metade da pegada do estádio
+    // (8.4.0) o lado livre (sem lago, mata ou morro) para os planos da rua, e as peças de cada jeito novo
+    const ocupa = (s) => ULT.livre.some(([x0, z0, x1, z1]) => x0 < 60 && x1 > -60 && (s > 0 ? z1 > az && z0 < az + ULT.esp + 12 : z0 < -az && z1 > -(az + ULT.esp + 12))), lz = ocupa(1) && !ocupa(-1) ? -1 : 1, pecas = [];
+    let veu = null, acesos = 0;
+    if (vr === 4 && window.Multidao) {                                  // 4: a pé, no meio de quem vai para o jogo
+      const MU = window.Multidao, L = [], rn = (k) => ((Math.sin(k * 91.17) * 43758.5453) % 1 + 1) % 1, cor = [ULT.c1, ULT.c2];
+      for (let i = 0; i < 150; i++) L.push({ x: -34 + rn(i) * 96, y: 0.1, z: lz * (az + 1.2 + rn(i + 500) * Math.max(3, ULT.esp + 7)), ang: (rn(i + 77) - 0.5) * 0.3, modo: 'anda', vel: 0.95 + rn(i + 31) * 0.5, cam: MU.camisaDe(cor, rn(i + 9)), acc: rn(i + 3) < 0.25 ? 1 : rn(i + 3) < 0.45 ? 2 : 0 });
+      for (let i = 0; i < 14; i++) L.push({ x: -16 + i * 6.2, y: 0.1, z: lz * (az + 0.9), ang: lz > 0 ? Math.PI / 2 : -Math.PI / 2, modo: ['canta', 'acena', 'cachecol', 'filma'][i % 4], cam: MU.camisaDe(cor, rn(i + 90)) });
+      pecas.push(MU.criar({ lista: L, semente: 5 })); pecas.push(MU.bandeiras([0, 1, 2, 3, 4, 5].map((i) => ({ x: -10 + i * 13, y: 0.1, z: lz * (az + 3 + (i % 3) * 3.4), ang: 0, w: 2.2, h: 1.5, alto: 4.2, cel: i % 3 })), MU.texBandeira(cor, op.emblema), 3));
+      for (const q of pecas) { scene.add(q.malha); q.quadro(0); }
+    } else if (vr === 5) {                                              // 5: os refletores acendendo (o escuro é um véu por cima da tela: vale em qualquer modo de gráficos)
+      veu = document.createElement('div'); veu.style.cssText = 'position:absolute;inset:0;z-index:6;pointer-events:none;background:#030812;opacity:.86;transition:opacity .16s'; (document.getElementById('raizJogo') || document.body).appendChild(veu);
+    }
     G.state = 'menu';                                                   // o jogo parado (sem relógio nem bonecos andando) durante a cena
     try { setLetterbox(true); $('cineLabel').textContent = op.texto != null ? op.texto : ULT.nome; } catch (e) { /* sem faixas */ }
     camera.near = 1.5; camera.far = 1400; camera.updateProjectionMatrix();
@@ -2600,18 +2642,32 @@
         const t = Math.min(1, (performance.now() - t0) / dur), e = t * t * (3 - 2 * t);
         let pose;
         if (vr === 1) {                                                 // o mergulho: de longe, voando reto até passar por cima da cobertura
-          const a = a0 + 0.1 * e, r = R * 1.1 - (R * 1.1 - rP * 0.8) * e;
-          pose = { px: Math.cos(a) * r, py: R * 0.42 * (1 - e) + (ULT.yMax + 14) * e, pz: Math.sin(a) * r, tx: 0, ty: ULT.yMax * 0.5 * (1 - e), tz: 0 };
+          const a = a0 + 0.1 * e, r = R * 1.1 - (R * 1.1 - rP * 0.46) * e;       // (8.4.0) termina por cima da abertura, com o campo inteiro no quadro (antes parava em cima da cobertura e metade da tela era telhado)
+          pose = { px: Math.cos(a) * r, py: R * 0.42 * (1 - e) + (ULT.yMax + 24) * e, pz: Math.sin(a) * r, tx: 0, ty: ULT.yMax * 0.5 * (1 - e), tz: 0 };
         } else if (vr === 2) {                                          // o helicóptero: de cima do campo, descendo e girando
           const a = a0 + 0.9 * e, r = rP * (0.25 + 0.7 * e), y = R * (0.95 - 0.45 * e);
           pose = { px: Math.cos(a) * r, py: y, pz: Math.sin(a) * r, tx: 0, ty: 0, tz: 0 };
         } else if (vr === 3) {                                          // a grua: passando de lado, na altura da cobertura
           const ca = Math.cos(a0), sa = Math.sin(a0), d = rP + 26, lat = (e - 0.5) * 2 * (rP + 30);
           pose = { px: ca * d - sa * lat, py: ULT.yMax + 6 + 10 * e, pz: sa * d + ca * lat, tx: -sa * lat * 0.3, ty: ULT.yMax * 0.5, tz: ca * lat * 0.3 };
+        } else if (vr === 4) {                                          // a pé: na calçada, olhando para cima, com a torcida em volta
+          const x = -30 + 13 * t, z = az + ULT.esp * 0.5 + 4.2;
+          pose = { px: x, py: 1.95 + Math.abs(Math.sin(t * dur / 1000 * 5)) * 0.035, pz: lz * z, tx: x + 24, ty: 3.2 + Math.min(ULT.yMax * 0.26, 8) * e, tz: lz * (az - 2 - 6 * e) };
+        } else if (vr === 5) {                                          // os refletores: do gramado, a arquibancada no escuro e as luzes acendendo, um setor de cada vez
+          const q = t < 0.24 ? 0 : t < 0.4 ? 1 : t < 0.56 ? 2 : 3; if (q !== acesos) { acesos = q; veu.style.opacity = [0.86, 0.6, 0.3, 0][q]; try { Som.fogo('estouro', 0.9); } catch (err) { /* sem som */ } if (q === 3) try { crowd.comemorar(0); } catch (err) { /* nada */ } }
+          pose = { px: -ULT.HL * 0.62 + 9 * e, py: 1.3 + 1.6 * e, pz: -ULT.HW * 0.5 + 5 * e, tx: ULT.HL * 0.7, ty: ULT.yMax * (0.62 - 0.2 * e), tz: ULT.HW * (0.7 + 0.5 * e) };
+        } else if (vr === 6) {                                          // do círculo central para fora: gira no gramado, sobe pela abertura e mostra o estádio e a cidade
+          const s = Math.pow(e, 1.7), a = a0 + 1.5 * t, r = 3 + (rP * 1.05 - 3) * s, y = 1.5 + (ULT.yMax + R * 0.5) * s;
+          pose = { px: Math.cos(a) * r, py: y, pz: Math.sin(a) * r, tx: -Math.cos(a) * 40 * (1 - s), ty: ULT.yMax * 0.55 * (1 - s) * (1 - s * 0.6), tz: -Math.sin(a) * 40 * (1 - s) };
+        } else if (vr === 7) {                                          // a avenida: o voo baixo por cima da rua, a subida e o campo aparecendo por cima da cobertura
+          const zr = lz * (az + ULT.esp + 6), P = [[-(ax + 78), 7, zr], [-(ax * 0.45), 8, zr], [ax * 0.15, ULT.yMax * 0.75 + 6, lz * (az + ULT.esp * 0.4 + 4)], [ax * 0.3, ULT.yMax + 20, lz * az * 0.62]], A = [[-ax * 0.2, 12, lz * az * 0.8], [ax * 0.4, ULT.yMax * 0.55, lz * az * 0.5], [0, ULT.yMax * 0.45, 0], [0, 0, -lz * 6]];
+          const bz = (K, u) => { const v = 1 - u; return [0, 1, 2].map((i) => v * v * v * K[0][i] + 3 * v * v * u * K[1][i] + 3 * v * u * u * K[2][i] + u * u * u * K[3][i]); }, c = bz(P, e), d = bz(A, e);
+          pose = { px: c[0], py: c[1], pz: c[2], tx: d[0], ty: d[1], tz: d[2] };
         } else {
           const a = a0 + 0.75 * e, r = R * (1 - 0.12 * e), y = h * (1 - 0.25 * e);
           pose = { px: Math.cos(a) * r, py: y, pz: Math.sin(a) * r, tx: 0, ty, tz: 0 };
         }
+        for (const q of pecas) q.quadro(t * dur / 1000);
         G.camOvo = pose; Object.assign(cam, pose);
         if (op.parar && op.parar()) pulou = true;                       // (7.4.1) quem chamou pode cortar a cena (o "Pular" da abertura)
         if (pulou || t >= 1) return res();
@@ -2620,7 +2676,7 @@
       requestAnimationFrame(passo);
     });
     if (op.fechar) try { await op.fechar(); } catch (e) { /* nada */ }     // (8.2.0) quem chamou escurece a tela com a câmera ainda lá fora (antes o gramado da saída de bola aparecia no corte)
-    tapa.remove();
+    tapa.remove(); if (veu) veu.remove(); for (const q of pecas) q.fechar();
     if (pulou) pararFogos();
     G.camOvo = cam0; camera.near = near0; camera.far = far0; camera.updateProjectionMatrix();
     scene.fog.near = nevoa[0]; scene.fog.far = nevoa[1];

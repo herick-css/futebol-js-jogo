@@ -18,6 +18,9 @@
    - O GOLEIRO: P.defesas conta o que cada um pegou de verdade (bola para fora não conta). Na 3ª: a cena do paredão. O time dele ganhou:
      ele é jogado para o alto pelos companheiros. Pegou 3 e perdeu mesmo assim: um companheiro vai até ele.
    - festa(): o final (o herói, o time correndo, o abraço, quem errou, VOCÊ feliz ou triste, o último plano). No lugar do iniciarFestaPenaltis.
+     (8.4.0) Quem ganhou comemora O QUE ACONTECEU (comemoraNova): o gol da vitória, a defesa, a trave, a bola para fora ou o goleiro com 3 defesas têm cada um a
+     sua cena; quem errou a sua no time campeão é buscado pelo herói; a última cena é com a torcida (finalNovo). Usa o palco e as poses do titulo.js
+     (baixado durante a disputa); sem ele, vale o jeito de antes.
    - PULAR: um toque leva para a próxima batida; no meio de uma batida, ela termina no tempo normal e as reações não passam. A sua escolha
      de onde bater nunca é pulada.
    - O QUE FICA: G.penInfo (a sua parte: ordem, bateu, fez, decidiu, recusou) sai no resultado da partida (r.disputa); fechar() transforma em confiança do
@@ -33,6 +36,10 @@
   const t = (k, ...a) => { let s = T(k); if (s.indexOf('|') >= 0) { const q = s.split('|'); s = fem() ? (q[1] || q[0]) : q[0]; } a.forEach((v, i) => { s = s.split('{' + i + '}').join(String(v)); }); return s.replace(/([^.])\.\.(?!\.)/g, '$1.'); };
   const pick = (l) => l[Math.floor(Math.random() * l.length)], PI = Math.PI, sin = Math.sin, cos = Math.cos;
   const TX = {
+    // ---- (8.4.0) a comemoração do que aconteceu
+    cSalva: X('{0} pegou a última', '{0} saved the last one', '{0} atajó el último', '{0} ha parato l’ultimo', '{0} a arrêté le dernier'), cTrave: X('Hoje a trave jogou com {0}', 'The post was on {0}’s side today', 'Hoy el palo jugó con {0}', 'Oggi il palo ha giocato con {0}', 'Aujourd’hui, le poteau a joué avec {0}'), cFora: X('{0} nem precisou pular', '{0} didn’t even have to dive', '{0} ni tuvo que volar', '{0} non ha dovuto nemmeno tuffarsi', '{0} n’a même pas eu à plonger'),
+    cGol: X('{0} bateu e saiu correndo', '{0} scored and just kept running', '{0} pateó y salió corriendo', '{0} ha segnato ed è corso via', '{0} a marqué et il est parti en courant|{0} a marqué et elle est partie en courant'), cReis: X('{1} defesas: o time inteiro se curva para {0}', '{1} saves: the whole team bows to {0}', '{1} atajadas: todo el equipo se inclina ante {0}', '{1} parate: tutta la squadra si inchina a {0}', '{1} arrêts : toute l’équipe s’incline devant {0}'),
+    cErro: X('{0} errou a sua. O time não esqueceu de {0}', '{0} missed. The team didn’t forget {0}', '{0} falló el suyo. El equipo no se olvidó de {0}', '{0} ha sbagliato il suo. La squadra non ha dimenticato {0}', '{0} a raté le sien. L’équipe n’a pas oublié {0}'), cVoce: X('Você errou a sua. O time não esqueceu de você', 'You missed yours. The team didn’t forget you', 'Fallaste el tuyo. El equipo no se olvidó de ti', 'Hai sbagliato il tuo. La squadra non ti ha dimenticato', 'Tu as raté le tien. L’équipe ne t’a pas oublié|Tu as raté le tien. L’équipe ne t’a pas oubliée'),
     // ---- a conversa
     zero: X('Ninguém conseguiu fazer gol. Agora é um de cada vez, com calma.', 'Nobody managed to score. Now it’s one at a time, calmly.', 'Nadie pudo hacer un gol. Ahora es uno a la vez, con calma.', 'Nessuno è riuscito a segnare. Adesso uno alla volta, con calma.', 'Personne n’a réussi à marquer. Maintenant, un par un, calmement.'),
     buscou: X('Vocês foram buscar esse empate. Quem busca um empate desses bate pênalti de cabeça erguida.', 'You fought back for that draw. Whoever does that takes penalties with their head up.', 'Ustedes fueron a buscar ese empate. Quien hace eso patea el penal con la frente en alto.', 'Siete andati a prendervi questo pareggio. Chi lo fa tira i rigori a testa alta.', 'Vous êtes allés chercher ce nul. Quand on fait ça, on tire son penalty la tête haute.'),
@@ -97,6 +104,7 @@
 
   // ================================================================== O RELÓGIO E AS CÂMERAS
   let C = null, P = null, esperas = [], ficha = 0, camFn = null, camT = 0, movs = [], pulou = false, vigia = 0;
+  let TI = null;                                                         // (8.4.0) titulo.js: o palco e as poses novas da comemoração
   const GX = () => HALF_L, SX = () => HALF_L - PEN_SPOT;                  // a linha do gol e a marca (sempre no lado +x)
   function ligar() {
     esperas = []; movs = []; camFn = null; pulou = false; ficha++;
@@ -268,7 +276,7 @@
   }
 
   async function disputa() {
-    P = G.pen; Object.assign(P, { linha: [[], []], defesas: [0, 0], ultimo: null, quadro: null, res: null, tarja: true, acabou: false, feitos: [] });
+    if (!TI) Fases.carregar('titulo').then(async (m) => { await m.preparar(); TI = m; }, (e) => console.warn('[Pênaltis] titulo.js:', e)); P = G.pen; Object.assign(P, { linha: [[], []], defesas: [0, 0], ultimo: null, quadro: null, res: null, tarja: true, acabou: false, feitos: [] });
     montarTela(); document.body.classList.add('pnDisputa'); ligar(); const eu = ficha, vivo = () => ficha === eu && G.pen === P && P.dirigida;
     if (!G.penInfo && !G.espectador && user && !user.out) G.penInfo = { ordem: clamp((PARTIDA.usuario.ordemPenalti || 1), 1, 11), recusou: false, bateu: false, fez: false, decidiu: false, auto: true };
     P.juiz = { x: GX() - BOX.depth * ESC - 0.5, z: Math.min(8, HALF_W - 2), angle: -0.9 }; aplicarLado(P.vez === 0 ? 1 : -1); modoCena(); arrumarLinha([]); arrumarGoleiros(P.vez); porBola(); painel();
@@ -357,7 +365,7 @@
       if ((G.possession && G.possession.role === 'GK') || (volta && ball.x < GX() - 0.6) || morreu || G.time - t0 > 3) registrarCobranca(false);
     };
     await espera(14, () => !!P.res, true); if (!vivo()) return; if (!P.res) registrarCobranca(false);
-    P.quadro = null; P.res.T = C.T; const gol = P.res.gol, tipo = gol ? 'gol' : tocou ? 'defesa' : P.poste ? 'trave' : 'fora'; P.poste = false; P.tipo = tipo; P.ultimo = { gol, nome: nome(c), time: k, tipo }; if (tipo === 'defesa') P.defesas[1 - k]++;
+    P.quadro = null; P.res.T = C.T; const gol = P.res.gol, tipo = gol ? 'gol' : tocou ? 'defesa' : P.poste ? 'trave' : 'fora'; P.poste = false; P.tipo = tipo; P.ultimo = { gol, nome: nome(c), time: k, tipo }; P.feitos.push({ p: c, time: k, gol, tipo }); if (tipo === 'defesa') P.defesas[1 - k]++;
     if (minha && G.penInfo) { G.penInfo.fez = gol; G.penInfo.tipo = tipo; G.penInfo.n = s.n; G.penInfo.decidiu = gol ? s.vence : s.perde; }
     painel(); const bom = gol === (k === 0); showBanner(t({ gol: TX.rGol, defesa: TX.rDef, trave: TX.rTrave, fora: TX.rFora }[tipo]), bom ? 0 : 1, 1.15, true); if (tipo === 'trave') Torcida.fora(k); if (gk) gk.olhaT = 0.6;
     reagirLinha(k, gol ? 1 : -1); reagirLinha(1 - k, gol ? -1 : 1);
@@ -424,6 +432,9 @@
     if (gkP && gkP !== uc) { if (np >= 3 && !eGol) { /* o goleiro que pegou 3 e perdeu: a cena dele vem adiante */ } if (!(gkP.fall > 0) && !(gkP.diveT > 0) && !gkP.levanta) pose(gkP, pick(['ajoelhado', 'pnBaixa'])); }
     const cenas = async () => {
       const vivo = () => ficha === eu && G.state === 'fim' && !!C && G.penCine === C;
+      const nova = TI ? await comemoraNova(venc, ultimo, H, W, vivo).catch((e) => { console.error('[Pênaltis] comemoração:', e); soltaVS(); return null; }) : null; if (!vivo()) { soltaVS(); return; }   // (8.4.0) o que aconteceu decide a comemoração
+      const c = { x: SX() - 4, z: 0 };
+      if (!nova) {
       // 1) o herói
       const h1 = Math.random() < 0.5 ? 1 : -1; camera_((T) => ({ px: (eGol ? clamp(H.x, GX() - 9, GX() - 2.4) : H.x) - 3.7 + T * 0.3, py: 1.15 + T * 0.08, pz: H.z + h1 * 1.5, tx: H.x, ty: 1.1, tz: H.z })); await espera(1.6, () => !(H.fall > 0) && !(H.diveT > 0) && !H.levanta && !H.falling, true); if (!vivo()) return; limparParaCena(H); if (eGol) H.x = clamp(H.x, GX() - 9, GX() - 2.4); H.z = clamp(H.z, -3, 3); H.angle = PI; if (eGol) { ball.x = GX() - 1.2; ball.z = H.z > 0 ? -2.4 : 2.4; ball.y = CONFIG.BALL_R; ball.vx = ball.vz = ball.vy = 0; }
       if (errou && Math.hypot(H.x - errou.x, H.z - errou.z) < 3) errou.x -= 2; if (especial || Math.random() < 0.5) pose(H, 'pnGrita'); else celebra(H, pick(eGol ? CELEB_GK : CELEB_PEN), PI);
@@ -432,8 +443,9 @@
       const alvo = { x: H.x, z: H.z }; W.forEach((p, i) => { parar(p); p.fim = null; p.x = 3 - (i % 3) * 1.4 + (p.id % 3) * 0.5; p.z = (i - (W.length - 1) / 2) * 1.35; p.angle = 0; p._v = 5.4 + (p.id % 4) * 0.45; ir(p, SX() - 6, p.z * 0.45, { v: p._v }); });
       const frente = () => { let m = -99; for (const p of W) if (p.x > m) m = p.x; return m; }; if (W.length) { const z0 = meu && W.includes(meu) ? meu.z * 0.7 : 0; camera_(() => ({ px: frente() + 4.6, py: 1.15, pz: z0 + 1.1, tx: frente() - 2, ty: 1.05, tz: z0 * 0.8 })); await espera(2.3); if (!vivo()) return; }
       movs = []; for (const p of W) { p._mv = null; p.vx = p.vz = 0; }
-      const c = { x: Math.min(alvo.x - 2.5, SX() - 4), z: 0 };
+      c.x = Math.min(alvo.x - 2.5, SX() - 4);
       if (especial) await jogarParaOAlto(H, W, c, n, vivo); else await abraco(H, W, c, vivo); if (!vivo()) return;
+      }
       // 4) quem errou (ou o goleiro que pegou 3 e perdeu mesmo assim), e o companheiro que chega
       const triste = np >= 3 && gkP ? gkP : errou || (meu && !ganhei ? null : gkP || Lz[0]);
       if (triste) {
@@ -444,7 +456,7 @@
       // 5) você
       if (meu && meu !== H) {
         const x = c.x - 9, z = -3.5; parar(meu); limparParaCena(meu); meu.x = x; meu.z = z; meu.angle = PI;
-        if (ganhei) {                                                       // pulando abraçado com um companheiro, a festa atrás
+        if (ganhei && TI) await voceNova(meu, W, vivo); else if (ganhei) {                                                       // pulando abraçado com um companheiro, a festa atrás
           const am = W.find((p) => p !== meu && p.role !== 'GK'); if (am) { parar(am); limparParaCena(am); am.x = x; am.z = z + 0.95; am.angle = PI; pose(am, 'pnPula', { t0: C.T }); } pose(meu, pick(['pnPula', 'pnGrita', 'pnPunho']), { t0: C.T });
           camera_((T) => ({ px: x - 3.5 + T * 0.25, py: 1.3 + T * 0.05, pz: z - 0.5, tx: x, ty: 1.12, tz: z + 0.35 })); await espera(2.8);
         } else {                                                            // sozinho, a festa dos outros desfocada lá atrás
@@ -454,7 +466,7 @@
       }
       // 6) o fim: o time campeão de frente, na linha, de braços para cima (ou, se você perdeu, os seus caídos na frente e a festa deles lá no fundo)
       showBanner(PARTIDA.timesObj[0].sigla + '  ' + G.penaltisPlacar[0] + ' x ' + G.penaltisPlacar[1] + '  ' + PARTIDA.timesObj[1].sigla, venc, 2.8, true);
-      if (!meu || ganhei) {
+      if (TI && (!meu || ganhei) && await finalNovo(venc, H, W, vivo).catch((e) => { console.error('[Pênaltis] final novo:', e); soltaVS(); return null; })) { /* a última cena é com a torcida */ } else if (!meu || ganhei) {
         const T_ = [H].concat(W), m = T_.length; movs = []; T_.sort((a, b) => a.id - b.id); T_.splice(T_.indexOf(H), 1); T_.splice(Math.floor(m / 2), 0, H); T_.forEach((p, i) => { parar(p); limparParaCena(p); p.x = c.x + (i - (m - 1) / 2) * 0.98; p.z = p === H ? 0.5 : (i % 2) * 0.35; p.angle = PI / 2; pose(p, p === H ? 'pnGrita' : i % 3 === 1 ? 'pnPunho' : 'pnPula', { t0: C.T - i * 0.13 }); });
         camera_((T) => ({ px: c.x - 1.4 + T * 0.45, py: 1.45 + T * 0.25, pz: 6.8 + T * 0.45, tx: c.x, ty: 1.1, tz: 0 })); await espera(3.0);
       } else {
@@ -465,6 +477,46 @@
     cenas().catch((e) => console.error('[Pênaltis] final:', e)).then(() => { if (ficha !== eu) return; sairDaFesta(); });
   }
   function sairDaFesta() { for (const p of players) { parar(p); p.fim = null; p.lamento = null; p.lamentoK = 0; p.celeb = null; p.scripted = false; } for (const k of tecnicos) k.cena = null; G.penCine = null; C = null; esperas = []; movs = []; ficha++; painel(true); document.body.classList.remove('pnDisputa'); G.fimModo = 'posPen'; G.state = 'fim'; terminarCenaFinal(); }
+  // ================================================================== (8.4.0, pedido do Herick) A COMEMORAÇÃO DO QUE ACONTECEU
+  //   "As celebrações, quando a gente celebra com o goleiro nos pênaltis ou com o time nos pênaltis, ela ser mais adequada para as coisas que estão
+  //   acontecendo." Quem decide a cena é a última cobrança: 'gol' o batedor corre para a torcida, escorrega de joelhos e o time cai por cima · 'defesa' o goleiro
+  //   levanta, corre e termina nos ombros · 'trave' ele abraça e beija a trave · 'fora' ele cai de joelhos e aponta para o céu · 3 defesas ou mais: o time se
+  //   curva e joga ele para o alto. Se alguém do time campeão errou a sua, o herói vai buscar essa pessoa. São os jogadores da partida, com as poses do
+  //   vestiario.js e do titulo.js; no fim, cada um volta para o motor.
+  let vsC = null;
+  function soltaVS() { if (!vsC) return; const C0 = vsC; vsC = null; GANCHO_RENDER = null; G.torcidaCena = null; for (const a of C0.S.atores) if (a.p) { a.p.x = a.x; a.p.z = a.z; a.p.angle = a.ang; } C0.S.fechar(); for (const p of players) if (!p.out && p.mesh) p.mesh.raiz.visible = true; for (const k of tecnicos) k.mesh.raiz.visible = true; }
+  function kDe(venc, H, W) { const u = (PARTIDA.uniformes || [])[venc] || PARTIDA.timesObj[venc].uniforme, h = window.Multidao.hexDe, cores = [u.camisa, u.listra], cs = cores.map(h), b = (p) => ({ m: p.mesh, p, j: p.dados || {}, gk: p.role === 'GK' }), k = tecnicos.find((q) => q.team === venc); return { jogo: 1, s: venc === 0 ? -1 : 1, zc: 0, zb: HALF_W, peso: 2, cores, cs, papel: cs.concat([0xf4f4f0]), taca: { visible: false, parent: null }, emblema: u.emblema, voce: b(H), outros: W.map(b), gk: null, adv: [], tec: k && k.mesh, medalhas: [], o: {} }; }
+  // roda uma cena no lugar da câmera e das poses do motor; o corte é seco (a anterior só é solta quando a próxima já está pronta)
+  function rodaVS(C1, vivo) {
+    const ant = vsC; if (ant) soltaVS(); C1.time = -1; for (const a of C1.S.atores) { const p = players.find((q) => q.mesh === a.m); if (p) { a.p = p; C1.time = p.team; parar(p); p.fim = null; p.lamento = null; } } vsC = C1; scene.add(C1.S.g); G.torcidaCena = 1; let T = 0, fim = false;
+    return new Promise((ok) => { GANCHO_RENDER = (rdt) => { if (G.state !== 'paused') T += Math.min(0.05, rdt || 0); const tt = Math.min(T, C1.dur), ts = C1.tempo ? C1.tempo(tt) : tt; try { C1.S.quadro(ts); if (C1.quadro) C1.quadro(ts); C1.cam(tt); for (const p of players) if (!p.out && p.mesh && !C1.S.usados.has(p.mesh)) p.mesh.raiz.visible = p.team !== C1.time && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > 6.5; ball.mesh.visible = !C1.semBola; } catch (e) { if (!fim) { fim = true; console.error('[Pênaltis] cena:', e); ok(); } return; } if (!fim && (T >= C1.dur || pulou || !vivo())) { fim = true; ok(); } }; });
+  }
+  async function comemoraNova(venc, ultimo, H, W, vivo) {
+    const campo = TI._t.campo, abre = TI._t.abre, tipo = ultimo.tipo || (P && P.ultimo && P.ultimo.tipo) || (ultimo.gol ? 'gol' : 'defesa'), n = ultimo.defesas[venc], gx = GX(), sx = SX(), K = kDe(venc, H, W); K.s = 1; const A0 = PI, A = (p) => ({ m: p.mesh }); const u = (p) => (p === user && !G.espectador && !!user);
+    const rot = (S, L, x, z, r0, vel, t0, poses) => L.map((p, i) => { const a = ((i + 0.5) / L.length - 0.5) * PI * 1.42, R = 7 + (i * 5 % 4) * 1.2, r = r0 + (i % 2) * 0.55, q = S.at(A(p), Math.min(x + cos(a) * R * 0.5 - 5, x - 1.4), z + sin(a) * R, 0), c = q.anda(t0 + (i % 4) * 0.1, [[x + cos(a) * r, z + sin(a) * r]], vel + (i % 3) * 0.3, a + PI, poses[i % poses.length]); abre(q, t0 + 0.2, c - 0.35); q.chega = c; q.a0 = a; return q; });
+    ball.x = gx - 0.9; ball.z = 2.6; ball.y = CONFIG.BALL_R; ball.vx = ball.vy = ball.vz = 0; let C1 = null, tx = '';
+    if (n >= 3 && H.role === 'GK') {                                        // o goleiro da noite: a reverência e depois para o alto
+      const S = campo(K), g = S.at(A(H), gx - 4.2, 0, A0), L = W.slice(0, 9); g.faz(-1, 'ajoelhaCeu'); g.faz(1.7, 'cintura', A0); g.faz(4.2, 'ceu', A0); L.forEach((p, i) => { const f = i % 5 - 2 + (i > 4 ? 0.5 : 0), l = i > 4 ? 1 : 0, a = S.at(A(p), gx - 13 - l * 1.4, f * 1.5, 0), c = a.anda(1.35 + (i % 3) * 0.08, [[gx - 7.0 - l * 1.25, f * 1.2]], 4.4, 0, 'reverencia'); a.faz(Math.max(c + 0.1, 2.0), 'reverencia', 0); a.faz(5.0 + (i % 3) * 0.1, 'vibra', 0); }); S.pronto(); tx = t(TX.cReis, nome(H), n);
+      C1 = { S, dur: 6.0, cam: S.planos([[1.75, (k) => [gx - 7.4 + k * 0.4, 0.8, 1.7, gx - 4.2, 1.05, 0]], [6.0, (k) => [gx - 1.6 + k * 0.3, 2.1 + k * 0.5, 2.0 - k * 0.8, gx - 7, 0.75, -0.2]]]) }; leg(tx); await rodaVS(C1, vivo); if (!vivo()) return 1; pulou = false; const K2 = kDe(venc, H, W); K2.tec = null; K2.peso = 1; K2.zc = 0; leg(''); await rodaVS(TI._t.FESTA.alto(K2), vivo);
+    } else if (tipo === 'gol' && H.role !== 'GK') {                          // quem bateu corre para o lado da torcida e o time cai por cima
+      const S = campo(K), l = H.z >= 0 ? 1 : -1, zf = l * Math.min(HALF_W - 6.2, 13.5), x1 = sx - 7, d = Math.hypot(x1 - sx, zf), v = 5.8, h = S.at(A(H), sx - 0.4, 0, A0), an = Math.atan2(zf, x1 - sx), c = h.anda(0.35, [[x1, zf]], v, an, 'deslizaJoelho'), fx = cos(an), fz = sin(an); h.faz(-1, 'ajoelhaCeu'); h.atos.sort((a, b) => a.t0 - b.t0); abre(h, 0.6, c); h.move = (tt) => { const q = 3.2 * (1 - Math.pow(1 - clamp((tt - c) / 1.1, 0, 1), 2)); return [fx * q, 0, fz * q]; }; const px = x1 + fx * 3.2, pz = zf + fz * 3.2, TB = c + 1.25;
+      h.faz(TB + 0.25, 'peixinho', an); W.slice(0, 10).forEach((p, i) => { const a = S.at(A(p), sx - 17 - (i % 3) * 1.3, l * (1 + i * 0.7), 0), al = an + PI + (i - 4.5) * 0.33, r = i < 4 ? 0.75 : 1.75 + (i % 2) * 0.45, c2 = a.anda(0.5 + (i % 4) * 0.1, [[px + cos(al) * r, pz + sin(al) * r]], 6.0 + (i % 3) * 0.35, al + PI, i < 4 ? 'pulaJunto' : ['vibra', 'grito', 'vibra', 'danca2'][i % 4]); abre(a, 0.8, c2 - 0.3); if (i < 4) { const tq = Math.max(TB + 0.5, c2 + 0.1) + i * 0.24; a.faz(tq, 'peixinho', an + [0.5, -0.6, 1.4, -1.5][i]); const X0 = cos(al) * r, Z0 = sin(al) * r; a.move = (tt) => { const q = clamp((tt - tq) / 0.42, 0, 1), y = 0.27 * (i + 1); return [-X0 * 0.8 * q, tt < tq ? 0 : y * q + sin(q * PI) * 0.7, -Z0 * 0.8 * q]; }; a.semSombra = (tt) => tt > tq; } }); S.pronto(); tx = t(TX.cGol, nome(H)); const F = TB + 3.6;
+      C1 = { S, dur: F, cam: S.planos([[c - 0.3, (k, tt) => { const q = clamp((tt - 0.35) * v, 0, d); return [sx - 0.4 + (x1 - sx) / d * q - 3.4, 1.05, zf / d * q + l * 3.4, sx - 0.4 + (x1 - sx) / d * q, 1.1, zf / d * q]; }], [TB + 0.2, (k) => [px - 1.2 + k * 0.5, 0.62 + k * 0.1, pz + l * (4.0 - k * 0.5), px + 0.2, 0.95, pz - l * 1.2]], [F, (k) => [px - 4.6 + k * 1.6, 1.7 + k * 0.7, pz + l * (2.4 - k * 0.4), px, 0.8, pz]]]) }; leg(tx); await rodaVS(C1, vivo);
+    } else {                                                                 // o goleiro: a defesa, a trave ou a bola para fora; depois o time chega e ele termina nos ombros
+      const S = campo(K), g = S.at(A(H), gx - 1.9, 0, A0), T1 = 2.7, mx = sx - 4.5; if (tipo === 'trave') { const zt = -GOAL_HALF + 0.42; g.atos[0].x = gx - 0.12; g.atos[0].z = zt; g.atos[0].ang = g.atos[0].ang0 = -PI / 2; g.faz(-1, 'abracaTrave'); } else if (tipo === 'fora') { g.faz(-1, 'maosCabeca2'); g.faz(0.7, 'ajoelhaRosto'); g.faz(1.8, 'ajoelhaCeu'); } else { g.faz(-1, 'deslizaJoelho'); g.faz(1.0, 'grito', A0); }
+      const c = g.anda(T1, [[gx - 3.2, tipo === 'trave' ? -1.4 : 0], [mx, 0]], 5.0, A0, 'ceu'); abre(g, T1 + 0.3, c); const TO = c + 1.7, R = rot(S, W.slice(0, 10), mx, 0, 1.1, 5.2, T1 + 0.1, ['pulaJunto', 'vibra', 'tapa', 'pulaJunto']), F0 = R[Math.floor(R.length / 2)]; if (F0) { F0.atos.push({ t0: TO, x: mx, z: 0.14, ang0: A0, ang: A0, pose: 'ombros' }); g.atos.push({ t0: TO, x: mx, z: 0, ang0: A0, ang: A0, pose: 'nosOmbros' }); const s0 = g.sobre; g.sobre = (Q, tt, L) => { if (s0) s0(Q, tt, L); g.y0 = tt >= TO ? 1.02 : 0; }; } S.pronto(); tx = t(tipo === 'trave' ? TX.cTrave : tipo === 'fora' ? TX.cFora : TX.cSalva, nome(H)); const F = TO + 3.0;
+      C1 = { S, dur: F, cam: S.planos([[T1 + 0.05, tipo === 'trave' ? (k) => [gx - 2.5 + k * 0.3, 1.3, -GOAL_HALF - 1.5, gx - 0.1, 1.32, -GOAL_HALF + 0.3] : (k) => [gx - 5.6 + k * 0.8, 0.85, 1.7 - k * 0.4, gx - 1.9, 1.02, 0]], [TO, (k, tt) => { const x = clamp(gx - 1.9 - (tt - T1) * 5.0, mx, gx); return [x - 1.4 - k * 1.2, 1.5 + k * 1.5, 5.0 + k * 0.8, x - 1.2 * (1 - k), 1.0, 0]; }], [F, (k) => [mx - 4.8 + k * 0.4, 0.9 + k * 0.4, 2.2 - k * 2.4, mx, 1.7, 0]]]) }; leg(tx); await rodaVS(C1, vivo);
+    }
+    if (!vivo()) return 1; pulou = false; leg('');
+    // quem errou a sua no time campeão: ninguém comemora sem essa pessoa
+    const er = (ultimo.feitos || (P && P.feitos) || []).filter((f) => f.time === venc && !f.gol && f.p && f.p !== H && !f.p.out).map((f) => f.p)[0];
+    if (er) { const S = campo(K), x = 2.5, e = S.at(A(er), x, 0.2, 0), h = S.at(A(H), x + 8.2, 1.2, PI), L = W.filter((p) => p !== er).slice(0, 5); e.faz(-1, 'tapaRosto'); e.faz(1.6, 'ajoelhaRosto'); const c = h.anda(0.2, [[x + 0.62, 0.2]], 3.3, PI, 'agacha'); h.faz(c + 1.2, 'agacha'); e.faz(c + 1.3, 'abraca', 0); h.faz(c + 1.3, 'abraca', PI); L.forEach((p, i) => { const a = [0.45, 1.05, 1.7, 2.3, 2.95][i], q = S.at(A(p), x + 7.5 + i, (i - 2) * 2.2, PI); q.anda(c - 0.2 + i * 0.16, [[x + 0.3 + cos(a) * 1.35, 0.45 + sin(a) * 1.0]], 4.2, Math.atan2(-sin(a), -cos(a)), ['tapa', 'palmas', 'tapa', 'vibra', 'palmas'][i]); }); S.pronto(); const F = c + 3.6; leg(u(er) ? t(TX.cVoce) : t(TX.cErro, nome(er))); await rodaVS({ S, dur: F, semBola: 1, cam: S.planos([[c + 0.9, (k) => [x + 2.9 - k * 0.5, 1.15, -3.1 + k * 0.5, x + 0.5, 0.95, 0.2]], [F, (k) => [x - 1.6 + k * 0.5, 1.55, -3.3 + k * 0.3, x + 0.3, 1.2, 0.2]]]) }, vivo); if (!vivo()) return 1; pulou = false; leg(''); }
+    soltaVS(); return 1;
+  }
+  // você, no meio dos seus: agarrado com um companheiro, os outros chegando
+  async function voceNova(meu, W, vivo) { const K = kDe(meu.team, meu, W.filter((p) => p !== meu)), S = TI._t.campo(K), L = W.filter((p) => p !== meu && p.role !== 'GK').slice(0, 5), x = 0, a = S.at({ m: meu.mesh }, x, 0, 0), b = L[0] && S.at({ m: L[0].mesh }, x + 0.66, 0, PI); a.faz(-1, 'pulaJunto'); if (b) b.faz(-1, 'pulaJunto'); a.faz(2.0, 'ceu', -PI / 2); if (b) b.faz(2.0, 'vibra', -PI / 2); L.slice(1).forEach((p, i) => { const q = S.at({ m: p.mesh }, x + [-5, 5.6, -3.4, 4.2][i], [2.2, 2.6, 4.6, 4.8][i], i % 2 ? PI : 0); q.anda(0.1 + i * 0.22, [[x + [-0.95, 1.55, -0.2, 0.9][i], [0.55, 0.6, 1.15, 1.2][i]]], 3.6, -PI / 2, ['vibra', 'grito', 'danca2', 'vibra'][i]); }); S.pronto(); K.s = 1; pulou = false; await rodaVS({ S, dur: 3.8, cam: S.planos([[2.0, (k) => [x + 1.7 - k * 0.5, 1.45, -K.s * 2.9, x + 0.33, 1.3, 0]], [3.8, (k) => [x + 0.2, 0.95 + k * 0.1, -K.s * (3.1 + k * 0.4), x + 0.25, 1.35, 0.2]]]) }, vivo); soltaVS(); }
+  // a última cena é de quem ganhou com a torcida: a corrida, o mergulho ou a palma junto com a arquibancada
+  async function finalNovo(venc, H, W, vivo) { const K = kDe(venc, H, W), id = TI._t.sorteia('penFim', ['corrida', 'peixinho', 'palmas'], 1); pulou = false; await rodaVS(id === 'corrida' ? TI._t.APITO.corrida(K) : TI._t.FESTA[id](K), vivo); if (vivo()) { const f = vsC; GANCHO_RENDER = null; vsC = f; soltaVS(); } return 1; }
   // o abraço: todos em volta do herói, pulando
   async function abraco(H, W, c, vivo) {
     parar(H); limparParaCena(H); H.x = c.x; H.z = c.z; H.angle = PI; pose(H, 'pnGrita'); const n1 = Math.min(6, W.length), resto = W.length - n1;
@@ -488,5 +540,5 @@
     if (!D || D.auto) return null; if (D.recusou && !D.bateu) return { conf: -2, txt: t(TX.mNao) }; if (!D.bateu) return null; if (D.recusou) return D.fez ? { conf: 1, txt: t(TX.mLista) } : { conf: 0, txt: t(TX.mErrou) };
     if (D.fez) return { conf: 2 + (D.decidiu || D.ordem === 5 ? 2 : 0), txt: D.decidiu ? t(TX.mDecidiu) : t(TX.mFez, D.n || D.ordem) }; return { conf: -1, txt: t(TX.mErrou) };
   }
-  window.FutebolJS.registrarFase({ id: 'penaltis', nome: 'A disputa de pênaltis', nucleoMinimo: '8.1.6', iniciar: async () => {}, conversa, disputa, festa, fechar, limpar, _t: { TX, situacao, estado: () => ({ P, C, ficha, esperas: esperas.length, pulou }) } });
+  window.FutebolJS.registrarFase({ id: 'penaltis', nome: 'A disputa de pênaltis', nucleoMinimo: '8.1.6', iniciar: async () => {}, conversa, disputa, festa, fechar, limpar, _t: { TX, situacao, teste: (m) => { TI = m; }, estado: () => ({ P, C, ficha, esperas: esperas.length, pulou }) } });
 })();

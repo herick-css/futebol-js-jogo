@@ -1468,49 +1468,13 @@
   function texImg(url) { const t = new THREE.TextureLoader().load(url); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; return t; }
   const plano = (w, h, tex, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, transparent: true })); m.position.set(x, y, z); m.rotation.y = ry || 0; return m; };
   function descartar(g) { if (!g) return; g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { const L = Array.isArray(o.material) ? o.material : [o.material]; for (const M of L) { if (M.map) M.map.dispose(); M.dispose(); } } }); if (g.parent) g.parent.remove(g); }
-  // o ônibus do clube (nas cores do time, com a faixa, o nome e o escudo dos dois lados)
+  // as cores do ônibus e das bandeiras de cada clube (o ônibus, a rua e a garagem são do chegada.js, 8.4.0)
   const lumH = (c) => { const k = new THREE.Color(c); return k.r * 0.3 + k.g * 0.59 + k.b * 0.11; };
   function coresOnibus(t) {
     let c1 = t.uni[0], c2 = t.uni[1] || '#f2f2ee';
     if (lumH(c1) < 0.13 && lumH(c2) > 0.13) [c1, c2] = [c2, c1];               // ônibus preto vira um caixote: a cor viva na lataria
     if (Math.abs(lumH(c1) - lumH(c2)) < 0.12) c2 = lumH(c1) > 0.5 ? '#1b1d22' : '#f2f2ee';
     return [c1, c2];
-  }
-  function onibus(k) {
-    const t = TD(k) || TV(k), [k1, k2] = coresOnibus(t), c1 = new THREE.Color(k1).getHex(), c2 = new THREE.Color(k2).getHex(), g = new THREE.Group();
-    g.add(caixaM(12, 2.9, 2.55, c1, 0, 1.8, 0)); g.add(caixaM(12.04, 0.55, 2.59, new THREE.Color(k1).multiplyScalar(0.5).getHex(), 0, 0.6, 0));
-    g.add(caixaM(11.0, 1.05, 2.6, 0x16202c, -0.4, 2.3, 0, true)); g.add(caixaM(11.9, 0.16, 2.4, 0xd5d8dc, 0, 3.33, 0));
-    for (const s of [-1, 1]) { g.add(caixaM(12.02, 0.32, 0.04, c2, 0, 1.0, s * 1.28)); g.add(caixaM(4.0, 0.22, 0.04, c2, 3.4, 1.38, s * 1.28)); }   // a faixa
-    g.add(caixaM(0.06, 1.6, 2.32, 0x16202c, 6.02, 2.05, 0, true)); g.add(caixaM(0.06, 0.18, 2.0, 0x1b1d22, 6.03, 1.1, 0));
-    { const led = texTexto((t.sigla || t.nome || '').toUpperCase(), 256, 32, '#0d0f12', '#ffb347'); g.add(plano(1.7, 0.28, led, 6.05, 3.0, 0, Math.PI / 2)); }
-    for (const z of [-0.85, 0.85]) g.add(caixaM(0.08, 0.22, 0.4, 0xfff3c4, 6.04, 0.95, z, true));
-    for (const z of [-0.85, 0.85]) g.add(caixaM(0.08, 0.22, 0.3, 0xc81e1e, -6.04, 0.95, z, true));
-    // as rodas de verdade (pneu redondo, aro e cubo) dentro da caixa de roda escura
-    const geoPneu = new THREE.CylinderGeometry(0.5, 0.5, 0.34, 18), geoAro = new THREE.CylinderGeometry(0.3, 0.3, 0.36, 14), geoCubo = new THREE.CylinderGeometry(0.11, 0.11, 0.38, 8);
-    const mPneu = new THREE.MeshLambertMaterial({ color: 0x18191c }), mAro = new THREE.MeshLambertMaterial({ color: 0x9aa0a8 }), mCubo = new THREE.MeshLambertMaterial({ color: 0x55595f });
-    for (const x of [-4, 3.6]) {
-      g.add(caixaM(1.36, 0.62, 2.63, 0x0b0c0e, x, 0.62, 0));                                           // a caixa de roda (o vão escuro na lataria)
-      for (const z of [-1.18, 1.18]) for (const [geo, mat] of [[geoPneu, mPneu], [geoAro, mAro], [geoCubo, mCubo]]) { const r = new THREE.Mesh(geo, mat); r.rotation.x = Math.PI / 2; r.position.set(x, 0.5, z); g.add(r); }
-    }
-    // as colunas entre as janelas, o ar-condicionado no teto e os retrovisores
-    for (let x = -5.3; x <= 4.4; x += 1.62) g.add(caixaM(0.12, 1.07, 2.62, c1, x, 2.3, 0));
-    g.add(caixaM(3.2, 0.32, 1.7, 0xc9ccd1, -2.2, 3.56, 0)); g.add(caixaM(2.8, 0.06, 1.4, 0x9aa0a8, -2.2, 3.74, 0));
-    for (const z of [-1, 1]) { g.add(caixaM(0.5, 0.06, 0.06, 0x1b1d22, 6.25, 2.75, z * 1.3)); g.add(caixaM(0.1, 0.42, 0.22, 0x1b1d22, 6.48, 2.5, z * 1.42)); }
-    // a frente: o para-choque, a grade e o letreiro de LED com o nome (no lugar da faixa lisa); a traseira: o vidro de trás, a grade do motor e o para-choque
-    g.add(caixaM(0.22, 0.36, 2.58, 0x1b1d22, 6.1, 0.55, 0)); g.add(caixaM(0.06, 0.3, 1.2, 0x2b2f36, 6.05, 1.35, 0));
-    for (let i = 0; i < 4; i++) g.add(caixaM(0.07, 0.03, 1.1, 0x55595f, 6.06, 1.24 + i * 0.07, 0));
-    g.add(caixaM(0.22, 0.36, 2.58, 0x1b1d22, -6.1, 0.55, 0)); g.add(caixaM(0.06, 0.95, 2.1, 0x16202c, -6.02, 2.45, 0, true));
-    for (let i = 0; i < 5; i++) g.add(caixaM(0.07, 0.05, 1.6, 0x2b2f36, -6.05, 1.15 + i * 0.12, 0));
-    g.add(caixaM(1.1, 2.2, 0.03, 0x0d0f12, 4.45, 1.45, 1.29, true));      // a porta (aberta) do lado do estádio
-    g.add(caixaM(1.1, 0.18, 0.5, 0x6d7178, 4.45, 0.2, 1.5));              // o degrau
-    const nome = texTexto(t.nome, 512, 48, k2, lumH(k2) > 0.6 ? '#1a1a1a' : '#ffffff');
-    for (const s of [-1, 1]) {
-      // (7.4.10) o nome e o escudo um pouco para fora da lataria e da faixa (antes ficavam no mesmo plano e piscavam)
-      g.add(plano(8.4, 0.62, nome, -1.2, 1.5, s * 1.345, s > 0 ? 0 : Math.PI));
-      g.add(plano(1.1, 1.1, texImg(urlT(k)), -5.0, 1.6, s * 1.35, s > 0 ? 0 : Math.PI));
-    }
-    g.traverse((o) => { const q = o.material; if (!q || !q.isMeshLambertMaterial || q.map) return; const h = q.color.getHex(); q.userData.gfxMat = h === c1 || h === c2 ? 11 : h === 0x9aa0a8 || h === 0x55595f || h === 0xc9ccd1 || h === 0xd5d8dc || h === 0x6d7178 ? 10 : 22; });   // (8.1.15) lataria, metal e borracha (graficos.js)
-    return g;
   }
   // os jogadores chegando: o agasalho de viagem do clube, o fone de ouvido e a mochila
   function viajante(k, j, i) {
@@ -1536,37 +1500,6 @@
     if (m.etiqueta) m.etiqueta.visible = false;
     ATLETAS.delete(m);
     return m;
-  }
-  // a garagem do estádio (o ônibus entra, a torcida e a imprensa no gradil, a porta do vestiário no fundo)
-  function garagem(k, nomeEst) {
-    const t = TD(k) || TV(k), [k1] = coresOnibus(t), c1 = new THREE.Color(k1).getHex(), g = new THREE.Group();
-    g.add(caixaM(70, 0.2, 22, 0x4a4d52, -10, -0.1, 0));
-    for (const z of [-2.1, 2.1]) for (let x = -44; x < 9; x += 3) g.add(caixaM(1.8, 0.02, 0.12, 0xe8c547, x, 0.005, z, true));
-    g.add(caixaM(14, 0.02, 0.12, 0xf2f2ee, 6, 0.005, 2.9, true));
-    g.add(caixaM(70, 6, 0.4, 0x9a9890, -10, 3, -4.6));                                            // a parede do fundo
-    g.add(caixaM(70, 0.9, 0.05, c1, -10, 1.3, -4.38)); g.add(caixaM(70, 0.12, 0.05, 0xf2f2ee, -10, 1.85, -4.38));
-    g.add(caixaM(3.2, 3.0, 0.05, 0x0d0f12, 9.5, 1.5, -4.37, true));                                // a porta do vestiário
-    g.add(caixaM(3.6, 0.25, 0.3, 0x6d7178, 9.5, 3.1, -4.3));
-    const placa = texTexto(T('Vestiário') + ' · ' + nomeT(k), 512, 64, '#1b1d22', '#ffffff'); g.add(plano(3.4, 0.42, placa, 9.5, 3.55, -4.36, 0));
-    g.add(plano(2.2, 2.2, texImg(urlT(k)), 0, 3.6, -4.36, 0));   // (7.4.11) o escudo no meio das duas colunas (x = -4 e 4)
-    const nE = texTexto(nomeEst || '', 1024, 64, 'rgba(0,0,0,0)', '#f2f2ee'); g.add(plano(13, 0.8, nE, -12, 3.6, -4.36, 0));
-    g.add(caixaM(70, 0.4, 22, 0x7d7b75, -10, 6.2, 0));                                             // a laje e as luzes
-    for (let x = -40; x < 22; x += 6) g.add(caixaM(2.4, 0.06, 0.3, 0xffffff, x, 5.97, 0, true));
-    for (let x = -36; x < 22; x += 8) if (x < -19.5 || x > -4.5) g.add(caixaM(0.7, 6, 0.7, 0x8f8d86, x, 3, -3.9));   // os pilares (encostados na parede; 7.4.10: nenhum na frente do nome do estádio)
-    for (let z = -3.6; z <= 4.0; z += 0.6) g.add(caixaM(0.06, 1.05, 0.06, 0xb9bec6, 12.6, 0.52, z));
-    g.add(caixaM(0.08, 0.08, 8.2, 0xb9bec6, 12.6, 1.05, 0.15)); g.add(caixaM(0.08, 0.08, 8.2, 0xb9bec6, 12.6, 0.3, 0.15));   // o gradil
-    g.add(caixaM(0.4, 6, 22, 0x9a9890, 23, 3, 0));
-    // a garagem é fechada: a parede da frente (com os pilares e a faixa do clube) e, no fundo, o portão por onde o ônibus entra, com o
-    //   túnel escuro atrás. Nenhuma câmera da cena vê o céu nem o fim do chão.
-    g.add(caixaM(70, 6.4, 0.4, 0x8e8c85, -10, 3.1, 10.9));
-    g.add(caixaM(70, 0.9, 0.05, c1, -10, 1.3, 10.68)); g.add(caixaM(70, 0.12, 0.05, 0xf2f2ee, -10, 1.85, 10.68));
-    for (let x = -40; x < 22; x += 8) g.add(caixaM(0.7, 6, 0.7, 0x8f8d86, x, 3, 10.4));
-    for (const [z0, z1] of [[-11, -3.4], [3.4, 11]]) g.add(caixaM(0.4, 6.4, z1 - z0, 0x8e8c85, -45, 3.1, (z0 + z1) / 2));
-    g.add(caixaM(0.4, 1.8, 6.8, 0x8e8c85, -45, 5.3, 0)); g.add(caixaM(0.5, 0.35, 7.0, 0xe8c547, -44.95, 4.35, 0));   // a viga do portão (com a faixa amarela)
-    g.add(caixaM(7, 4.4, 6.8, 0x060708, -48.7, 2.2, 0, true));                                      // o túnel de entrada (escuro)
-    for (const z of [-3.6, 3.6]) for (let i = 0; i < 6; i++) g.add(caixaM(0.42, 0.42, 0.42, i % 2 ? 0x1b1d22 : 0xe8c547, -44.6, 0.21 + i * 0.42, z));   // as faixas de alerta nos cantos do portão
-    g.add(caixaM(0.06, 0.5, 2.4, 0x1b8f3a, -44.75, 3.6, -5.6, true)); g.add(caixaM(0.07, 0.36, 2.2, 0xf2f2ee, -44.74, 3.6, -5.6, true));   // a placa verde da saída
-    return g;
   }
   // a pose andando (pernas e braços balançando) e a sentada
   // (7.4.2) os passos de um jogador do jogo (a malha dele) andando na cena: o syncMeshes não anima com o jogo parado (deslizavam)
@@ -1601,31 +1534,23 @@
   const ESP_HINO = 1.3;                                                // (7.4.10) a distância entre os jogadores perfilados no hino (era 0,95)
 
   // ---------------------------------------------------------------------------------------- (7.5.4) AS VARIAÇÕES DA ABERTURA
-  //   Cada cena tem 4 jeitos (o vestiário, 10). O sorteio é feito na TELA DO CONFRONTO (sortearAbertura, nada é montado ali) e vai no J (J.cenas);
-  //   a abertura só monta o que saiu. São 40.960 aberturas diferentes. O mesmo jeito não sai duas
-  //   vezes seguidas na mesma cena (de um jogo para o outro).
-  //     estadio .... 0 a volta em torno, do alto · 1 o mergulho (de longe até por cima da cobertura) · 2 o helicóptero (de cima, descendo)
-  //                  · 3 a grua (passando de lado)                                                       (estadiosA.js: cena({ variante }))
-  //     onibus ..... 0 de lado, acompanhando · 1 de frente (da porta do vestiário) · 2 o técnico descendo (de baixo, na porta do
-  //                  ônibus) · 3 o ônibus do ADVERSÁRIO chegando (do alto)
-  //     vestiario .. (8.1.4) as 10 cenas do vestiario.js: 0 a palestra no quadro · 1 a roda · 2 cada um no seu ritual · 3 o capitão puxa
-  //                  o grito · 4 o batuque · 5 a saída pelo corredor · 6 o técnico de um em um · 7 a entrega da camisa · 8 a rodinha de
-  //                  bola · 9 a corrente de mãos dadas
-  //     torcida .... 0 a câmera correndo na frente da lateral · 1 a organizada atrás do gol · 2 o geral do alto · 3 do canto, girando
+  //   O sorteio das cenas do estádio é feito na TELA DO CONFRONTO (sortearAbertura, nada é montado ali) e vai no J (J.cenas); a chegada, a torcida de perto e
+  //   o que acontece depois do hino saem na hora, porque dependem do jogo (casa, fora, neutro, quem é o destaque). Nada repete os últimos (semRepetir).
+  //   (8.4.0, pedido do Herick: "esse fluxo de entrada do jogo ele fosse mais refinado") são mais de 14 milhões de aberturas diferentes:
+  //     estadio .... 8: 0 a volta em torno · 1 o mergulho até o gramado · 2 o helicóptero · 3 a grua · 4 a pé, no meio de quem chega · 5 os refletores
+  //                  acendendo · 6 do círculo central para fora · 7 pela avenida                          (estadiosA.js: cena({ variante }))
+  //     onibus ..... 5 em casa, 5 fora e 5 em campo neutro: a chegada dos times                           (chegada.js: CASA, FORA, NEUTRO)
+  //     vestiario .. 15 do vestiário e o túnel com os dois times lado a lado                              (vestiario.js: CENAS; chegada.js: tunel)
+  //     torcida .... 4 planos gerais e 9 cenas de perto: os cartazes, a faixa para um jogador, o avô...   (arquibancada.js: CENAS)
   //     entrada .... 0 de lado, na frente da fila · 1 de baixo, na boca do túnel · 2 a grua (do alto, descendo) · 3 de frente,
   //                  recuando na frente do trio de arbitragem
-  //     hino ....... 0 passando na frente · 1 por trás deles · 2 de perto, devagar · 3 o geral do alto. Com o tema de copa (a Copa dos
-  //                  Campeões; depois a Libertadores) os 4 ângulos são outros, sempre com o pano do círculo central à vista
-  //     extra ...... (depois do hino) 0 a foto oficial do time titular · 1 o destaque (o artilheiro do time, você ou a estrela;
-  //                  se você começa no banco, o banco) · 2 o sorteio do campo (cara ou coroa) · 3 os técnicos à beira do campo (4 jeitos: vestiario.js)
-  //   A ORDEM DOS FATOS NÃO MUDA, só o jeito de cada cena: o estádio (vazio de time) → o ônibus chegando → o vestiário → a torcida →
-  //   a entrada → o hino → o extra. (7.5.5) Até a entrada, NINGUÉM do jogo aparece no campo (jogadores, trio, técnicos e reservas
-  //   ficam escondidos: antes o helicóptero e o mergulho do estádio já mostravam o time lá dentro); os técnicos e o banco aparecem
-  //   na entrada, junto com os times. Nada de time no gramado antes do vestiário (o aquecimento saiu: era o time em campo antes de
-  //   chegar ao vestiário).
-  //   Abertura curta: o estádio, a entrada e o hino. Sem estádio do Brasileirão A (society, futsal, várzea): sem estádio, ônibus e
-  //   torcida.
-  const VARIACOES = { estadio: 4, onibus: 4, vestiario: 10, torcida: 4, entrada: 4, hino: 4, extra: 4 };
+  //     hino ....... 4 câmeras nos times perfilados
+  //     campo ...... 10 depois do hino: o aquecimento, o alongamento, a roda, a oração, o incentivo...    (aquecimento.js: CENAS)
+  //     extra ...... 0 a foto oficial · 1 o destaque · 2 o sorteio · 3 os técnicos (8 cenas)              (vestiario.js: tecnicos)
+  //   Até a entrada ninguém do jogo aparece no campo (jogadores, trio, técnicos e reservas ficam escondidos).
+  //   Um toque na tela passa para a próxima cena; o botão PULAR corta a abertura inteira.
+  //   Abertura curta: o estádio, a entrada e o hino. Sem estádio do Brasileirão A (várzea): sem estádio, ônibus e torcida; society e futsal: sem abertura.
+  const VARIACOES = { estadio: 8, onibus: 1, vestiario: 16, torcida: 4, entrada: 4, hino: 4, extra: 4 };
   const CHAVE_AB = 'futebolJs.aberturas.v1';
   function sortearAbertura() {                                          // (8.1.4) lembra as últimas metades de cada cena, mesmo fechando o jogo: o vestiário só repete depois de 5 jogos
     const v = {}, R = ler(CHAVE_AB, null) || {};
@@ -1635,6 +1560,11 @@
     }
     gravar(CHAVE_AB, R);
     return v;
+  }
+  // (8.4.0) o mesmo cuidado para as listas de fora (as chegadas, a torcida, o que vem depois do hino): as n últimas não voltam
+  function semRepetir(chave, L, n) {
+    const R = ler(CHAVE_AB, null) || {}, rec = (Array.isArray(R[chave]) ? R[chave] : []).slice(0, Math.min(n, L.length - 1)), O = L.filter((x) => !rec.includes(x)), id = O[Math.floor(Math.random() * O.length)] || L[0];
+    R[chave] = [id].concat(rec).slice(0, n); gravar(CHAVE_AB, R); return id;
   }
   // (7.5.4) O TEMA DA COPA: a copa com cerimônia própria entrega um objeto com intro(op) (a vinheta: Promise de { fechar }),
   //   tocar('intro' | 'hino'), parar(seg), pano() (o canvas do pano redondo do círculo central) e, se quiser, preparar() (grava a
@@ -1669,17 +1599,21 @@
     // (7.5.4) o sorteio veio da tela do confronto (J.cenas); sem ele (partida retomada, chamada de fora), sorteia aqui
     const V = Object.assign({}, J.cenas || sortearAbertura()), TM = temaDe(J);
     // a ordem é sempre a mesma (só muda o jeito de cada cena); o extra vem sempre por último, com os times já em campo
-    const cenas = (A ? (modo === 'curta' ? ['estadio', 'entrada', 'hino'] : ['estadio', 'onibus', 'vestiario', 'torcida', 'entrada', 'hino', 'extra'])
-      : (modo === 'curta' ? ['entrada', 'hino'] : ['vestiario', 'entrada', 'hino', 'extra'])).filter((c) => !(J.semOnibus && c === 'onibus'));   // (8.0.32) modo história: sem o ônibus (ele já chegou sozinho ao estádio)
+    const cenas = Array.isArray(J.soCenas) ? J.soCenas.slice() : (A ? (modo === 'curta' ? ['estadio', 'entrada', 'hino'] : ['estadio', 'onibus', 'vestiario', 'torcida', 'entrada', 'hino', 'campo', 'extra'])
+      : (modo === 'curta' ? ['entrada', 'hino'] : ['vestiario', 'entrada', 'hino', 'campo', 'extra'])).filter((c) => !(J.semOnibus && c === 'onibus'));   // (8.0.32) modo história: sem o ônibus (ele já chegou sozinho ao estádio)
     if (TM) cenas.unshift('vinheta');                                  // a copa com tema: a vinheta com a música antes de tudo
+    let toque = false;                                                  // (8.4.0) um toque na tela passa para a próxima cena; o botão PULAR corta a abertura inteira
+    const aoToque = (e) => { if (e.target && e.target.closest && e.target.closest('#lvPular')) return; toque = true; };
+    window.addEventListener('pointerdown', aoToque, true);
     const rodar = (dur, fn) => new Promise((ok) => {           // um plano: fn(t, rdt) a cada quadro até dur segundos (ou o pular)
-      const t0 = performance.now(); let tl = t0;
+      const t0 = performance.now(); let tl = t0; toque = false;
       let feito = false;
       GANCHO_RENDER = () => {
         const agora = performance.now(), t = (agora - t0) / 1000, rdt = Math.min(0.05, (agora - tl) / 1000); tl = agora;
         ball.mesh.visible = ball.shadow.visible = false;                  // (7.5.4) a bola nunca aparece nas cenas (no sorteio ela ficava no meio)
         fn(Math.min(t, dur), feito ? 0 : rdt);
-        if (!feito && (t >= dur || pular)) { feito = true; ok(); }   // (7.4.2) o plano fica congelado no último quadro até o preto cobrir (antes o jogo aparecia no corte)
+        try { particulas.atualizar(0); } catch (e) { /* sem chuva */ }     // (8.4.0) a chuva e a neve acompanham a câmera da cena (antes ficavam em volta da câmera do jogo e sumiam nos planos daqui)
+        if (!feito && (t >= dur || pular || (toque && t > 0.6))) { feito = true; ok(); }   // (7.4.2) o plano fica congelado no último quadro até o preto cobrir (antes o jogo aparecia no corte)
       };
     });
     const corte = async (setup) => { await preto(true, pretoEl && pretoEl.classList.contains('on') ? 0 : 220); await esperar(70); setLetterbox(true); try { $('cineLabel').textContent = ''; } catch (e) { /* nada */ } setup(); };
@@ -1702,6 +1636,7 @@
     for (const p of players.concat(officials, banco)) ocultar(p);
     const mostrarBanco = () => { for (const x of banco) if (x.mesh) x.mesh.raiz.visible = true; };
     let pano = null;
+    const tenta = async (f) => { try { await f(); } catch (e) { console.error('[Livre] uma cena da abertura falhou (as outras continuam):', e); await preto(true, 120); GANCHO_RENDER = () => {}; legenda(''); aoLugar(); } };   // (8.4.0)
     try {
       for (const c of cenas) {
         if (pular) break;
@@ -1723,15 +1658,17 @@
           const cortaTapa = () => preto(true, 140);
           window.addEventListener('pointerdown', cortaTapa, true);
           const fimE = setTimeout(() => preto(true, 320), durE * 1000 - 380);
-          const pc = E.cena({ fogos: !!J.fogos, dur: durE, variante: v, texto: A.nome + ' · ' + (J.comp && J.comp.nome ? J.comp.nome : T('Amistoso')), parar: () => pular });
+          let vE = v; if (vE === 5 && PARTIDA.horario === 'dia') vE = 6; if (J.fogos && (vE === 4 || vE === 5)) vE = [0, 3][vE - 4];   // (8.4.0) refletor acendendo só de tarde ou de noite; com a queima de fogos, os planos que mostram o céu
+          if (vE === 4) try { await Fases.carregar('multidao'); } catch (e) { vE = 0; }
+          const pc = E.cena({ emblema: PARTIDA.timesObj[PARTIDA.mandante === 1 ? 1 : 0].emblema, fogos: !!J.fogos, dur: durE, variante: vE, texto: A.nome + ' · ' + (J.comp && J.comp.nome ? J.comp.nome : T('Amistoso')), parar: () => pular });
           await esperar(90); await preto(false, 450);
           try { await pc; } finally { clearTimeout(fimE); window.removeEventListener('pointerdown', cortaTapa, true); }
           await preto(true, 0);
           setLetterbox(true); try { $('cineLabel').textContent = ''; } catch (e) { /* nada */ }
         } else if (c === 'onibus') {
-          await cenaOnibus(v);
+          await tenta(cenaOnibus);
         } else if (c === 'vestiario') {
-          await cenaVestiario(v);
+          await tenta(() => cenaVestiario(v));
         } else if (c === 'torcida') {
           await corte(() => { aoLugar(); G.torcidaCena = 0.95; try { crowd.comemorar(PARTIDA.mandante); } catch (e) { /* nada */ } legenda(Tf('A torcida do {0} faz a festa', nM)); });
           if (J.fogos) try { E.fogos({ dur: 4, ritmo: 2.4 }); } catch (e) { /* nada */ }
@@ -1747,26 +1684,29 @@
             ][v] || null;
             if (Z && typeof bandeirasDaTorcida === 'function') { band = bandeirasDaTorcida(PARTIDA.mandante, Z.f, Z.foco, 14, v === 2 ? 2.6 : 1); /* do alto (longe): os bandeirões grandes */ if (band) { scene.add(band.grupo); lixo.push(band.grupo); } }   // o fim da abertura descarta (some junto com o resto)
           } catch (e) { console.warn('[bandeiras]', e); band = null; }
-          await plano1(4.4, (tt) => {
+          const dG = 3.0;                                                // (8.4.0) o plano geral ficou curto: depois dele vem a torcida de perto
+          await plano1(dG, (tt) => {
             if (band) band.atualizar(tt);
-            if (tt > 2.2 && tt < 2.25) try { crowd.comemorar(PARTIDA.mandante); } catch (e) { /* nada */ }
-            const k = suave(tt / 4.4);
+            const k = suave(tt / dG);
             if (v === 1) camOlha(-(HL - 5) - k * 1.5, 1.3 + k * 1.2, -17 + k * 5, -(HL + 34), 9 + k * 2, -7 + k * 9);                   // a organizada atrás do gol
             else if (v === 2) camOlha(-16 + k * 22, 15 - k * 2, -HW + 3, -8 + k * 18, 7, HW + 26);                                          // do alto, do lado da tribuna
             else if (v === 3) { const a = 0.05 + k * 1.45; camOlha(HL - 6, 1.25, HW - 5, HL - 6 + Math.cos(a) * 36, 10.5, HW - 5 + Math.sin(a) * 36); }   // do canto, girando
-            else { const x = -26 + tt * 11; camOlha(x, 1.6, HW - 2.5, x * 0.8 + 4, 9.5, HW + 30); }                                       // correndo na frente da lateral
+            else { const x = -20 + tt * 11; camOlha(x, 1.6, HW - 2.5, x * 0.8 + 4, 9.5, HW + 30); }                                       // correndo na frente da lateral
           });
-          legenda('');
+          legenda(''); if (!pular) await tenta(cenaTorcida);
         } else if (c === 'entrada') {
-          await cenaEntrada(v);
+          await tenta(() => cenaEntrada(v));
         } else if (c === 'hino') {
-          await cenaHino(v);
+          await tenta(() => cenaHino(v));
+        } else if (c === 'campo') {
+          await tenta(cenaCampo);
         } else if (c === 'extra') {
-          await cenaExtra(v);
+          await tenta(() => cenaExtra(v));
         }
       }
     } finally {
       await preto(true, pretoEl && pretoEl.classList.contains('on') ? 0 : 220);   // (7.4.2) arruma tudo no escuro
+      window.removeEventListener('pointerdown', aoToque, true);
       GANCHO_RENDER = null; G.camOvo = null; G.torcidaCena = null; G.semNomes = false; legenda(''); if (pularEl) pularEl.hidden = true;
       if (TM) { try { TM.parar(pular ? 0.5 : 1.8); } catch (e) { /* nada */ } const vv = document.getElementById('cpVinheta'); if (vv) vv.remove(); }
       try { if (typeof mostrarTunel === 'function') mostrarTunel(false); } catch (e) { /* nada */ }
@@ -1780,53 +1720,41 @@
       await esperar(120); await preto(false, 450);
     }
 
-    // ------------------------------------------------------------------------ A CHEGADA (o ônibus na garagem do estádio)
-    //   o ônibus entra, o técnico desce na frente e os jogadores (de agasalho, fone e mochila) vão para o vestiário
-    async function cenaOnibus(v) {
-      const k = v === 3 ? J.b : J.a;                                   // 3: quem chega é o adversário
-      const Y = -80, gar = garagem(k, A.nome), bus = onibus(k); gar.position.set(0, Y, 0); gar.add(bus); lixo.push(gar);
-      const anda = [], tec = tecnicoDe(k, true); lixo.push({ boneco: tec });
-      titularesDe(J.S, k).slice(0, 8).forEach((j, i) => { const m = viajante(k, j, i); m.raiz.visible = false; gar.add(m.raiz); lixo.push({ boneco: m }); anda.push({ m, t0: 3.35 + (i + 1) * 0.62, v: 1.35 }); });
-      tec.raiz.visible = false; gar.add(tec.raiz); anda.unshift({ m: tec, t0: 3.0, v: 1.25 });
-      const fas = [], fotos = [];
-      for (let i = 0; i < 12; i++) { const m = figurante(k, i + 1, false); gar.add(m.raiz); lixo.push({ boneco: m }); m.raiz.position.set(13.1 + (i % 2) * 0.7 + (i % 3) * 0.08, 0, -3.3 + i * 0.62); virar(m, -1, (i % 4 - 1.5) * 0.2); fas.push(m); }
-      for (let i = 0; i < 2; i++) {
-        const m = figurante(k, 40 + i, true); gar.add(m.raiz); lixo.push({ boneco: m }); m.raiz.position.set(11.6 + i * 0.4, 0, 0.2 + i * 1.3); virar(m, -1, 0.35 - i * 0.2);   // perto do gradil, de frente para quem chega
-        m.bracoE.rotation.set(0.35, 0, 1.75); m.bracoD.rotation.set(-0.35, 0, 1.75); usarCotovelo(m.bracoE, -1.0, 1.4); usarCotovelo(m.bracoD, 1.0, 1.4);
-        const fl = caixaM(0.3, 0.3, 0.3, 0xffffff, 0.45, 1.66, 0, true); fl.visible = false; m.troncoInteiro.add(fl); fotos.push({ m, fl, prox: 3.4 + i * 0.7 });
-      }
-      // o caminho de cada um: desce do ônibus (z+), anda até a porta do vestiário (x+) e entra (z-)
-      const P0 = [4.45, 1.5], P1 = [4.45, 2.5], P2 = [9.5, 2.5];
-      const L1 = 1, L2 = 5.05, L3 = 7.1;
-      const noCaminho = (d) => {
-        if (d < L1) return [P0[0], P0[1] + d, 0, 1];
-        if (d < L1 + L2) return [P1[0] + (d - L1), P1[1], 1, 0];
-        if (d < L1 + L2 + L3) return [P2[0], P2[1] - (d - L1 - L2), 0, -1];
-        return null;
-      };
-      const parado = v === 2;                                          // 2: o ônibus já está quase parando (a câmera espera na porta)
-      const xIni = parado ? -14 : -40, tB = parado ? 2.2 : 2.8;
-      await corte(() => { scene.add(gar); bus.position.set(xIni, 0, 0); G.torcidaCena = 0.35; legenda(Tf('O ônibus do {0} chega ao estádio', nomeT(k))); });
-      const DUR = v === 2 ? 8 : 9;
-      if (parado) { for (const w of anda) w.t0 -= 0.6; }
-      await plano1(DUR, (t) => {
-        const kb = Math.min(1, t / tB); bus.position.x = xIni - xIni * (1 - Math.pow(1 - kb, 3));
-        for (const w of anda) {
-          const tt = t - w.t0; if (tt < 0) { w.m.raiz.visible = false; continue; }
-          const q = noCaminho(tt * w.v); if (!q) { w.m.raiz.visible = false; continue; }
-          w.m.raiz.visible = true; w.m.raiz.position.set(q[0], tt < 0.25 ? 0.18 * (1 - tt / 0.25) : 0, q[1]); virar(w.m, q[2] || 0.0001, q[3]); andar(w.m, tt * 6.2, w.v);
-        }
-        fas.forEach((m, i) => { const f = t * 7 + i * 1.7; m.bracoD.rotation.z = 2.6 + Math.sin(f) * 0.35; m.bracoE.rotation.z = i % 2 ? 2.6 + Math.cos(f) * 0.35 : 0.25; m.raiz.position.y = Math.max(0, Math.sin(f * 0.5 + i)) * 0.12; });
-        for (const f of fotos) { f.fl.visible = t > f.prox && t < f.prox + 0.07; if (t > f.prox + 0.07) f.prox = t + 0.5 + Math.random() * 1.4; }
-        const e = suave(t / DUR);
-        if (v === 1) camOlha(12.1 - 0.5 * e, Y + 1.8, 5.6 - 0.5 * e, 2.5 - 2 * e, Y + 1.3, 1.4);                                   // de frente, da porta do vestiário
-        else if (v === 2) {                                                                                                           // de baixo, na porta do ônibus; depois segue a fila
-          const k2 = suave((t - 3.6) / 3.2);
-          camOlha(6.0 + 2.6 * k2, Y + 0.55 + 0.9 * k2, 4.9 + 0.8 * k2, 4.45 + 5 * k2, Y + 1.85 - 0.6 * k2, 1.3 + 0.2 * k2);
-        } else if (v === 3) camOlha(-15 + 13 * e, Y + 5.1, 9.6 - 1.2 * e, Math.max(bus.position.x + 2, -4 + 12 * e), Y + 0.6, 0.6);   // do alto (o adversário)
-        else camOlha(-5 + 16.5 * e, Y + 1.9 - 0.25 * e, 10.5 - 2 * e, Math.max(bus.position.x + 1, -6 + 14 * e), Y + 1.4, 0.4);      // de lado, acompanhando
-      });
-      legenda('');
+    // ------------------------------------------------------------------------ A CHEGADA DOS TIMES (8.4.0: chegada.js)
+    //   em casa, fora e em campo neutro as chegadas são outras (o corredor da torcida, a avenida do alto, dentro do ônibus, a garagem com o
+    //   pessoal do clube, o portão do rival, a doca dos visitantes, o cantinho de quem viajou). A mesma não volta antes de 3 jogos do mesmo tipo.
+    // (8.4.0) a cena acabou: desmonta ainda no preto. A rua, o ônibus e a arquibancada de perto ficam no MESMO lugar do mundo: uma não pode sobrar dentro da outra
+    async function desmonta(C) { legenda(''); await preto(true, 220); const i = cenasVs.indexOf(C); GANCHO_RENDER = () => {}; if (i >= 0) { cenasVs.splice(i, 1); C.fechar(); } }
+    async function cenaOnibus() {
+      const CH = await Fases.carregar('chegada'); await CH.preparar(); const op = opTime(), L = CH.lista(op), id = J.chegada || semRepetir('chegada' + (op.neutro ? 'N' : op.casa ? 'C' : 'F'), L, 3);
+      const C = await CH.cena(id, op); cenasVs.push(C);
+      await corte(() => { scene.add(C.g); C.quadro(0); G.torcidaCena = C.som; legenda(C.leg); });
+      await plano1(C.dur, (tt) => C.quadro(tt));
+      await desmonta(C);
+    }
+    // ------------------------------------------------------------------------ A TORCIDA DE PERTO (8.4.0: arquibancada.js)
+    //   os cartazes, a faixa para um jogador, a bateria, o avô e o neto... Quase sempre a torcida da casa; fora, de vez em quando, a que viajou
+    async function cenaTorcida() {
+      const AR = await Fases.carregar('arquibancada'); await AR.preparar(); const op = opTime(), nossa = op.casa || op.neutro || Math.random() < 0.4;
+      op.quem = nossa ? op.a : op.b; op.outro = nossa ? op.b : op.a; op.jogador = destaqueDe(nossa ? 0 : 1); const C = await AR.cena(J.arqui || semRepetir('arqui', AR.lista(op), 5), op); cenasVs.push(C);
+      await corte(() => { scene.add(C.g); C.quadro(0); G.torcidaCena = C.som; legenda(C.leg); });
+      await plano1(C.dur, (tt) => C.quadro(tt));
+      await desmonta(C);
+    }
+    // em quem a torcida põe a faixa: você (com o nome de verdade) ou o camisa 10, um atacante, outro titular
+    function destaqueDe(time) {
+      const u = PARTIDA.usuario || {}, nm = String(u.nome || '').trim();
+      if (time === 0 && nm && !/^voc[eê]$/i.test(nm) && nm !== T('Você') && !PARTIDA.controleTime) return Object.assign({ nome: nm }, u.aparencia || {});
+      const L = (TEAMS[time] || []).filter((p) => !p.out && p.role !== 'GK' && p.dados && !p.voce), j = L.find((p) => p.numero === 10) || L.find((p) => p.role === 'FWD') || L[0];
+      return j ? Object.assign({}, j.dados, { nome: j.name }) : null;
+    }
+    // o que os módulos de cena precisam saber dos dois times (o a é o seu)
+    function opTime() {
+      const time = (k) => { const t = TD(k) || TV(k), tm = TD(k) ? SBD.timeMotor(TD(k)) : VZD.timeMotor(TV(k)); return { k, nome: nomeT(k), sigla: t.sigla || t.nome, cores: coresOnibus(t), emblema: tm.emblema, uni: tm.uniforme }; };
+      const vc = J.voce || (PARTIDA.usuario && !PARTIDA.controleTime && PARTIDA.usuario.aparencia ? Object.assign({ nome: PARTIDA.usuario.nome, numero: PARTIDA.usuario.numero }, PARTIDA.usuario.aparencia) : null);
+      return { a: time(J.a), b: time(J.b), casa: !!J.casa, neutro: !!J.neutro, nomeEst: A ? A.nome : '', horario: PARTIDA.horario, clima: PARTIDA.clima, voce: vc,
+        jogadores: (k) => { const L = titularesDe(J.S, k).slice(); return k === J.a && vc ? [Object.assign({ voce: true }, vc)].concat(L.filter((j) => j.pos !== (vc.pos || ''))).slice(0, 11) : L; },
+        viajante, figurante, tecnico: (k) => tecnicoDe(k, true) };
     }
 
     // ------------------------------------------------------------------------ O VESTIÁRIO
@@ -1834,9 +1762,14 @@
     //   são do vestiario.js: quem entra em campo faz coisas de verdade (amarra a chuteira, bebe água, alonga, batuca, sai pelo corredor)
     async function cenaVestiario(v) {
       const VS = await Fases.carregar('vestiario'); let C = null;
+      if (v >= VS.N_ENTRADA) {                                          // (8.4.0) o túnel, com os dois times lado a lado (chegada.js)
+        const CH = await Fases.carregar('chegada'), L = [0, 1].map((k) => { const X11 = TEAMS[k].filter((p) => !p.out), eu = X11.find((p) => p.voce || p.isUser); return (eu ? [eu] : []).concat(X11.filter((p) => p !== eu)); }), op = opTime();
+        op.quantos = L.map((q) => q.length); op.bonecos = (k, i) => { const p = L[k][i], ap = p.voce && PARTIDA.usuario ? Object.assign({ pele: '#946042', cabelo: '#1C140F' }, PARTIDA.usuario.aparencia || {}, { capitao: !!PARTIDA.usuario.capitao }) : p.dados; return bonecoDoBanco(PARTIDA, k, ap, p.role, p.numero, !!p.voce, false); };
+        C = await CH.tunel(op); cenasVs.push(C); await corte(() => { C.quadro(0); scene.add(C.g); G.torcidaCena = C.som; legenda(C.leg); }); await plano1(C.dur, (tt) => C.quadro(tt)); await desmonta(C); return;
+      }
       await corte(() => { C = VS.entrada(v, { Y: -40, escudo: urlT(J.a) }); cenasVs.push(C); C.quadro(0); scene.add(C.g); G.torcidaCena = C.som; legenda(C.leg); });
       await plano1(C.dur, (tt) => C.quadro(tt));
-      legenda('');
+      await desmonta(C);
     }
 
     // ------------------------------------------------------------------------ A ENTRADA (os dois times em fila, saindo do túnel)
@@ -1910,6 +1843,24 @@
       });
       legenda('');
       if (pano) { await preto(true, 220); scene.remove(pano); pano.visible = false; }   // o pano sai junto com o hino (as cenas seguintes e o jogo, sem ele)
+    }
+
+    // ------------------------------------------------------------------------ DEPOIS DO HINO (8.4.0: aquecimento.js)
+    //   os jogadores da partida aquecendo, alongando, conversando na roda, rezando, um puxando o outro... O resto do time e o adversário ficam
+    //   ao fundo, cada um fazendo alguma coisa (nunca parados no lugar do início do jogo)
+    async function cenaCampo() {
+      const AQ = await Fases.carregar('aquecimento'); await AQ.preparar(); const T0 = TEAMS[0].filter((p) => !p.out), T1 = TEAMS[1].filter((p) => !p.out), gk = salvos.find((s) => s.p === T0.find((p) => p.role === 'GK')), dq = destaqueDe(0), U = PARTIDA.uniformes[0];
+      const crianca = (i) => { const n = Math.floor(Math.random() * 90) + i; return makeAthlete({ camisa: U.camisa, listra: U.listra, gola: U.gola, numero: '', calcao: U.calcao, meia: U.meia, sola: '#f2f2ee', emblema: PARTIDA.timesObj[0].emblema, pele: PELES[n % 6], cabelo: CABELOS[(n >> 2) % 4], estilo: n % 20 === 3 ? 0 : n % 20, manga: 0, nome: ' ', fundoNome: 'rgba(0,0,0,0)' }); };
+      const op = { time: T0, outro: T1, uni: U, foco: TEAMS[0].find((p) => p.isUser && !p.out) || T0.find((p) => dq && p.name === dq.nome), nomeVoce: (J.voce && J.voce.nome) || (PARTIDA.usuario && PARTIDA.usuario.nome) || '', gol: gk && gk.x < 0 ? -1 : 1, crianca: PARTIDA.criancas ? null : crianca };
+      const id = J.campoCena || semRepetir('campo', AQ.lista(op), 5); let C = null, fundo = null;
+      const VS = await Fases.carregar('vestiario'); C = await AQ.cena(id, op); cenasVs.push(C);
+      await corte(() => {
+        aoLugar(); for (const o of officials) ocultar(o); const poses = ['skipping', 'alonga', 'solta', 'coxa', 'cintura', 'afundo', 'calcanhar', 'quadril'], resto = T0.concat(T1).filter((p) => !C.usados.has(p) && p.mesh);
+        fundo = resto.map((p, i) => { const meu = p.team === 0, a = VS.ator(p.mesh, meu ? -20 + (i % 6) * 5.2 : 9 + (i % 5) * 4.4, (meu ? 9 : 6) + (i % 4) * 3.1, -Math.PI / 2 + ((i * 7) % 5 - 2) * 0.4); a.faz(-1, poses[(i * 3 + 1) % poses.length]); a.p = p; p.mesh.raiz.visible = true; return a; });
+        cenasVs.push({ fechar: () => { for (const a of fundo) VS.soltar(a.p.mesh); } }); G.torcidaCena = C.som; legenda(C.leg);
+      });
+      await plano1(C.dur, (tt) => { for (const a of fundo) a.quadro(tt); C.quadro(tt); });
+      await preto(true, 220); GANCHO_RENDER = () => {}; C.fechar(); for (const a of fundo) VS.soltar(a.p.mesh); cenasVs.splice(cenasVs.indexOf(C), 1); for (const o of officials) if (o.mesh) o.mesh.raiz.visible = true; aoLugar(); legenda('');
     }
 
     // ------------------------------------------------------------------------ OS EXTRAS
@@ -2051,7 +2002,7 @@
     async function osTecnicos() {
       const VS = await Fases.carregar('vestiario'), t0 = tecnicos[0], t1 = tecnicos[1]; let C = null;
       const auxiliar = (i) => { const j = Object.assign({ pele: '#946042' }, gerarAparencia(sementeDe('auxiliar|' + (PARTIDA.timesObj[i].id || i)), 'M')); return bonecoTecnico({ nome: 'aux' + (PARTIDA.timesObj[i].id || i), aparencia: j }, Object.assign({}, PARTIDA.timesObj[i], { uniforme: PARTIDA.uniformes[i] })); };
-      await corte(() => { aoLugar(); G.torcidaCena = 0.6; if (typeof quartoArbitro !== 'undefined' && quartoArbitro) ocultar(quartoArbitro); C = VS.tecnicos(J.cenaTec == null ? Math.floor(Math.random() * VS.N_TECNICOS) : J.cenaTec, { auxiliar }); cenasVs.push(C); C.quadro(0); legenda(C.leg); });
+      await corte(() => { aoLugar(); G.torcidaCena = 0.6; if (typeof quartoArbitro !== 'undefined' && quartoArbitro) ocultar(quartoArbitro); const pj = TEAMS[0].find((p) => p.isUser && !p.out) || TEAMS[0].find((p) => !p.out && p.role === 'FWD') || TEAMS[0].find((p) => !p.out && p.role !== 'GK'), rv = (typeof reservasBanco !== 'undefined' ? reservasBanco : []).filter((d) => d.team === 0 && d.mesh).map((d) => d.mesh); C = VS.tecnicos(J.cenaTec == null ? semRepetir('tecnicos', [0, 1, 2, 3, 4, 5, 6, 7], 4) : J.cenaTec, { auxiliar, jogador: pj && pj.mesh, nomeJogador: pj ? (pj.isUser ? (J.voce && J.voce.nome) || (PARTIDA.usuario && PARTIDA.usuario.nome) || pj.name : pj.name) : '', reservas: rv }); cenasVs.push(C); C.quadro(0); legenda(C.leg); });
       await plano1(C.dur, (tt) => C.quadro(tt));
       legenda('');
     }
@@ -2395,6 +2346,7 @@
   }
   // a tela de título do jogo (startScreen) volta depois de cada partida e cobriria a festa e a gala (que acontecem no 3D)
   function semTitulo() { const st = document.getElementById('startScreen'); if (st) st.hidden = true; }
+  function lugarDoClube(k) { const t = TD(k) || {}; try { const M = mundoLivre(), L = M && M.lugar ? M.lugar(k) : null; if (L) return L; } catch (e) { /* sem o mundo.js */ } return { pais: 'BR', uf: t.uf || '', cidade: '' }; }   // (8.4.0) { pais, uf, cidade }
   async function festaTitulo(S, tipo) {
     try {
       const F = await Fases.carregar('festa'), k = S.nosso, t = TD(k), tm = SBD.timeMotor(t), cfgU = cfgSalva();
@@ -2403,7 +2355,7 @@
         telao: tipo === 'champ' ? T('CAMPEÕES') : tipo === 'liberta' ? T('LIBERTADORES') : tipo === 'mundial' ? T('COPA DO MUNDO') : '', comp: { tipo: tipo === 'camp' ? 'liga' : 'copa', nome: T(tipo === 'mundial' ? NOME_MUNDIAL : tipo === 'copa' ? 'Copa do Brasil' : tipo === 'champ' ? NOME_CHAMP : tipo === 'liberta' ? NOME_LIB : nomeDiv(S.div)) }, cfg: Object.assign({}, cfgU, { horario: 'noite', clima: 'seco' }) };
       const cfg = montarCfg(J);
       esconder(); await preto(true, 300); semTitulo();
-      await F.campeao({ cfg, lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(S, k, cfgU), trofeu: tipo === 'mundial' ? 'mundo' : tipo === 'champ' ? 'europa' : tipo === 'liberta' ? 'liberta' : tipo === 'copa' ? 'cdb' : S.div === 'B' || div2(S.div) ? 'serieb' : 'seriea', cores: [t.uni[0], t.uni[1]], io: { preto, esperar } });
+      await F.campeao({ cfg, lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(S, k, cfgU), trofeu: tipo === 'mundial' ? 'mundo' : tipo === 'champ' ? 'europa' : tipo === 'liberta' ? 'liberta' : tipo === 'copa' ? 'cdb' : S.div === 'B' || div2(S.div) ? 'serieb' : 'seriea', cores: [t.uni[0], t.uni[1]], nomeTime: nomeT(k), selecao: t.selecao ? t.bandeira : null, lugar: lugarDoClube(k), io: { preto, esperar } });   // (8.4.0) o nome, a seleção e a cidade: o povo comemorando (titulo.js)
     } catch (e) { console.error('[Livre] festa do título:', e); }
   }
   function listaPremios(S) {
