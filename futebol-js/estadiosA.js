@@ -2621,7 +2621,7 @@
     fantasma: 'trilhos', dourado: 'pantanal', coelhao: 'gerais', avante: 'ressacada', regatas: 'pajucara', tubarao: 'cafe' };
   // quem subiu do Brasileirão B (sem casa na lista) joga num dos estádios do interior, sempre o mesmo
   const DO_INTERIOR = ['caipira', 'taboao', 'oeste'];
-  const modeloDoClube = (k) => CASA_DO_CLUBE[k] || (k ? DO_INTERIOR[(typeof sementeDe === 'function' ? sementeDe('casa|' + k) : String(k).length) % DO_INTERIOR.length] : '');
+  const modeloDoClube = (k) => (typeof Edicoes !== 'undefined' && MODELOS[Edicoes.estadio(k)] ? Edicoes.estadio(k) : '') || CASA_DO_CLUBE[k] || (k ? DO_INTERIOR[(typeof sementeDe === 'function' ? sementeDe('casa|' + k) : String(k).length) % DO_INTERIOR.length] : '');
   window.EstadiosA = { construir, modelos: () => Object.keys(MODELOS), nome: (k) => NOMES[k] || '', modeloDoTime, modeloDoClube, fogos, pararFogos, cena, atual: () => ULT && Object.assign({}, ULT) };
   if (window.FutebolJS && window.FutebolJS.registrarFase) window.FutebolJS.registrarFase({ id: 'estadiosA', nome: 'Estádios do Brasileirão A', nucleoMinimo: '7.2', iniciar: async () => {}, EstadiosA: window.EstadiosA });
 })();

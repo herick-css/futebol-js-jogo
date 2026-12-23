@@ -155,7 +155,7 @@
       const rafa = out.find((j) => j.nome === 'Rafa');
       if (rafa && typeof gerarAparencia === 'function') Object.assign(rafa, gerarAparencia(6161, 'M'), { nome: 'Rafa', genero: 'M', rostoFixo: true });
     }
-    return (ELENCOS[t.k] = out);
+    return (ELENCOS[t.k] = editadosVz(t, out));   // (8.1.9)
   }
   // os papéis do nosso time sem o lugar do jogador (o motor põe o jogador no 1º lugar da posição dele e os outros, na ordem)
   function posicaoJog() { const p = (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.posicaoHist) || 'FWD'; return ['GK', 'DEF', 'MID', 'FWD'].includes(p) ? p : 'FWD'; }
@@ -177,6 +177,21 @@
     const tt = titulares(t), m = tt.reduce((s, j) => s + j.media, 0) / tt.length;
     const set = (p) => { const l = tt.filter((j) => j.pos === p); return l.length ? l.reduce((s, j) => s + j.media, 0) / l.length : m; };
     return { media: r1(m), gk: r1(set('GK')), def: r1(set('DEF')), mid: r1(set('MID')), fwd: r1(set('FWD')) };
+  }
+  // (8.1.9) o que foi mudado na tela Editar (chave 'vz_' + time): nome, sigla, técnico, cores, formação, estilo, escudo e jogadores
+  const FAB_VZ = {}, CAMPOS_VZ = ['nome', 'sigla', 'tecnico', 'uni', 'uni2', 'formacao', 'tatica'];
+  function aplicarEdVz() {
+    if (typeof Edicoes === 'undefined') return;
+    for (const t of TIMES_VZ) {
+      if (!FAB_VZ[t.k]) { FAB_VZ[t.k] = { emb: EMB_PX[t.k] }; for (const c of CAMPOS_VZ) FAB_VZ[t.k][c] = t[c]; }
+      const F = FAB_VZ[t.k], e = Edicoes.dados.t['vz_' + t.k] || {}; for (const c of CAMPOS_VZ) t[c] = e[c] != null ? e[c] : F[c];
+      EMB_PX[t.k] = e.emb || F.emb; delete ARTES[t.k]; delete ELENCOS[t.k];
+    }
+  }
+  function editadosVz(t, E) {
+    const J = (typeof Edicoes !== 'undefined' && Edicoes.dados.j['vz_' + t.k]) || {};
+    for (const i in J) { const R = J[i], j = E[i]; if (!R || !j) continue; const h = R.hab ? Edicoes.habObj(R.hab) : j.hab; E[i] = Object.assign({}, j, Edicoes.jogador(R), { pos: j.pos, titular: j.titular, hab: h, media: r1(mediaPos(h, j.pos)) }); }
+    return E;
   }
   const estrelasDe = (m) => (m >= 5.06 ? 5 : m >= 4.56 ? 4 : m >= 3.94 ? 3 : m >= 3.31 ? 2 : 1);   // (7.4.4) as mesmas estrelas de antes, na régua nova (relativas à várzea)
   const estrelas = (t) => estrelasDe(forcaTime(t).media);
@@ -225,11 +240,12 @@
     return Object.assign(ap, { cabelo: '#b9b4ac', corBarba: '#b9b4ac', estilo: ach(typeof ESTILOS_CABELO !== 'undefined' ? ESTILOS_CABELO : null, 'Entradas', ap.estilo),
       barba: ach(typeof ESTILOS_BARBA !== 'undefined' ? ESTILOS_BARBA : null, 'Bigode grosso', ap.barba), rosto: ach(typeof ROSTOS !== 'undefined' ? ROSTOS : null, 'Sério', ap.rosto) });
   }
+  const comKit = (U, k, n) => { const M = typeof Edicoes !== 'undefined' ? Edicoes.kit('vz_' + k, n) : null; if (M) U.modelo = M; return U; };   // (8.1.9) o desenho da camisa feito no Editar
   function timeMotor(t, voce) {
     const fz = forcaTime(t), ap = apTecnico(t);
     return {
       id: 'vz_' + t.k, nome: t.nome, sigla: t.sigla, forca: Math.round(fz.media * 10), popularidade: 0.45, formacao: t.formacao, tatica: t.tatica,
-      uniforme: uniDe(t.uni), uniforme2: uniDe(t.uni2), tecnicoFixo: true,
+      uniforme: comKit(uniDe(t.uni), t.k, 0), uniforme2: comKit(uniDe(t.uni2), t.k, 1), tecnicoFixo: true,
       emblema: { forma: 'escudo', cor1: t.uni[0], cor2: t.uni[1], letras: t.sigla.slice(0, 2), arte: arte(t.k) },
       tecnico: { nome: t.tecnico, aparencia: { pele: ap.pele, cabelo: ap.cabelo, estilo: ap.estilo, roupa: t.uni[3] } },
       elenco: elencoVz(t).map((j) => Object.assign({}, j)),
@@ -1602,6 +1618,7 @@
     "E ainda foi eleito o melhor jogador do campeonato, com nota média {0}!": "E ainda foi eleita a melhor jogadora do campeonato, com nota média {0}!", "Artilheiro E líder de assistências: {0} gols e {1} passes pra gol. Não é pra qualquer um!": "Artilheira E líder de assistências: {0} gols e {1} passes pra gol. Não é pra qualquer uma!", "Artilheiro do campeonato, com {0} gols!": "Artilheira do campeonato, com {0} gols!", "E o líder de assistências, com {0} passes pra gol. Joga pro time!": "E a líder de assistências, com {0} passes pra gol. Joga pro time!",
     'Então você é o tal de {0} que o Rafa tanto falou! Eu sou o Damião, técnico do Peladão faz quinze anos.': 'Então você é a tal de {0} que o Rafa tanto falou! Eu sou o Damião, técnico do Peladão faz quinze anos.' });
 
+  try { aplicarEdVz(); if (typeof Edicoes !== 'undefined') Edicoes.aoMudar.push(aplicarEdVz); } catch (e) { console.warn('[Editar] várzea:', e); }   // (8.1.9)
   window.FutebolJS.registrarFase({ id: 'varzea', nome: 'Campeonato de Várzea', nucleoMinimo: '7.0', iniciar: async () => {}, criar,
-    dados: { TIMES_VZ, NOSSO_I, classificacao, premios, urlArte, estrelas, timeMotor, elencoVz, forcaTime } });   // (7.4.1) timeMotor/elencoVz/forcaTime: a várzea da partida livre (livre.js)   // o app Carreira do computador (fase2.js) usa a tabela e os emblemas
+    dados: { TIMES_VZ, NOSSO_I, classificacao, premios, urlArte, estrelas, timeMotor, elencoVz, forcaTime, FAB_VZ, EMB_PX } });   // (7.4.1) timeMotor/elencoVz/forcaTime: a várzea da partida livre (livre.js)   // o app Carreira do computador (fase2.js) usa a tabela e os emblemas
 })();

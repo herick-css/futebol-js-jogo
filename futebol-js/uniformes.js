@@ -924,11 +924,12 @@
   const PEITO = {};
 
   const kit = (k, n) => {
-    const K = KITS[k], M = K && K[n ? 1 : 0];
+    const ed = typeof Edicoes !== 'undefined' ? Edicoes.kit(k, n) : null, embEd = typeof Edicoes !== 'undefined' && (Edicoes.dados.t[k] || {}).emb;   // (8.1.9) o uniforme e o escudo feitos no Editar
+    const K = KITS[k], M = ed || (K && K[n ? 1 : 0]);
     if (!M && !PEITO[k]) return null;
     const r = {};
     if (M) r.modelo = M;
-    if (PEITO[k]) r.peito = PEITO[k];
+    if (PEITO[k] && !embEd) r.peito = PEITO[k];
     return r;
   };
   window.Uniformes = { kit, KITS, PEITO, times: () => Object.keys(KITS) };

@@ -69,7 +69,8 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.1.8';
+const VERSAO_JOGO = '8.1.9';
+// 8.1.9 (pedido do Herick): EDITAR no menu inicial (editar.js, arquivo novo): times, jogadores, uniformes, escudo em pixel art, ligas e reservas; o que foi editado fica no Edicoes e vale na partida livre, na história e na carreira
 // 8.1.7: a 8.1.6 (pênaltis, vestiário, intervalo, pernas) e a 8.1.5 dos modos de gráficos juntas
 // 8.1.6 (pedido do Herick): A DISPUTA DE PÊNALTIS nova (penaltis.js): a conversa com o técnico (qual cobrança é a sua), as cenas de espera, de chegada, da batida e das reações, e a festa do goleiro que defende 3; o goleiro não treme mais na linha e quem cobra não corre atrás da bola
 // 8.1.5: as duas 8.1.4 juntas (a das tatuagens, das bolas e dos comandos que estavam em comentários; e a do vestiário, do intervalo e da posição) + quem senta não atravessa o assento com a perna (BordaAssento)
@@ -707,6 +708,39 @@ const salvo = {
   ler(chave, padrao) { try { const v = localStorage.getItem(chave); return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; } },
   gravar(chave, valor) { try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) { /* sem espaço/privado */ } },
 };
+
+// ---------------------------------------------------------------------
+// (8.1.9, pedido do Herick) O QUE O JOGADOR EDITOU (a tela Editar do menu: editar.js). Fica aqui, no núcleo, porque os times, os uniformes, os
+//   estádios e a várzea perguntam antes de a tela existir. Vale para o jogo inteiro (partida livre, história e carreira), em todos os saves.
+//   Guarda em 'futebolJs.editor.v1' = {
+//     t: { chave: { nome, sigla, tecnico, formacao, tatica, uf, cidade, uni, uni2, kit: [modelo 1, modelo 2], emb: { pal, px }, est (estádio),
+//          ordem (quem joga em cada lugar: 18 números), nomes ([nome, sorte] de cada um dos 18 de fábrica), novo, apagado } } (só o que mudou),
+//     j: { chave: { lugar: { nome, g, pos, num, ap (a aparência), hab (15 números, só se mudou), sem, cel, ant (nomes de antes) } } },
+//     lig: { A, B, C, ES... : as chaves de cada liga (só as que mudaram) }, ops: [[sai, entra, liga de um, liga do outro], ...] (as trocas de
+//     liga em ordem: cada save aplica as que ainda não viu), livres: [jogadores sem time], n: contador dos times novos }
+//   A várzea usa a chave com 'vz_' na frente (existe um "galo" lá e outro no Brasileirão A). ver: sobe a cada mudança (quem guarda conta em cache confere).
+// ---------------------------------------------------------------------
+const Edicoes = (() => {
+  const CH = 'futebolJs.editor.v1', HABS = ['defesa', 'desarme', 'forca', 'resistencia', 'recuperacao', 'velocidade', 'chute', 'efeito', 'passe', 'cruzamento', 'drible', 'dominio', 'cabeceio', 'finalizacao', 'goleiro'];
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), lista = (v) => (Array.isArray(v) ? v : []);
+  const normal = (o) => { o = obj(o); return { v: 1, t: obj(o.t), j: obj(o.j), lig: obj(o.lig), ops: lista(o.ops), livres: lista(o.livres), n: o.n | 0 }; };
+  let D = normal(salvo.ler(CH, null)), ver = 1;
+  const E = {
+    aoMudar: [],                                       // quem precisa refazer alguma coisa a cada mudança (a várzea)
+    HABS, get dados() { return D; }, get ver() { return ver; },
+    gravar() {                                       // devolve se ficou mesmo guardado (memória cheia ou modo privado: false)
+      ver++; for (const f of E.aoMudar) try { f(); } catch (e) { console.warn('[Editar]', e); }
+      try { const tx = JSON.stringify(D); localStorage.setItem(CH, tx); return localStorage.getItem(CH) === tx; } catch (e) { console.warn('[Editar] não gravou:', e); return false; }
+    },
+    trocarTudo(o) { D = normal(o); return E.gravar(); },
+    kit: (k, n) => { const e = D.t[k]; return (e && e.kit && e.kit[n ? 1 : 0]) || null; },
+    estadio: (k) => { const e = D.t[k]; return (e && e.est) || ''; },
+    habObj: (a) => { const h = {}; HABS.forEach((n, i) => { h[n] = a[i] != null ? a[i] : 5; }); return h; },
+    // o jogador editado no formato dos elencos (sem as habilidades, que cada elenco calcula)
+    jogador: (r) => Object.assign({ enfeites: null }, r.ap, { rostoFixo: true, nome: r.nome, genero: r.g === 'F' ? 'F' : 'M', semente: r.sem >>> 0, ed: 1 }, r.num ? { numFixo: r.num } : null, r.cel ? { celebsIA: Array.isArray(r.cel) ? r.cel : [r.cel, r.cel] } : null),
+  };
+  return E;
+})();
 
 // Elenco do time (16 jogadores). Sorteado na primeira vez e salvo. Os nomes não se repetem entre times enquanto o banco
 // tiver nomes livres.
@@ -5236,10 +5270,10 @@ function pintarRosto(g, ox, oy, pele, o) {
 //   horrivelmente feio, é só uma logo em um retângulo") Agora é um ADESIVO: só o desenho da marca, com borda branca e fio preto
 //   (Marcas.adesivo, 40 × 40), do lado contrário ao do escudo e na mesma altura dele (10 × 10 do atlas; o escudo fica em x 19 a 27).
 //   Para o adesivo sair nítido, o atlas de quem tem patrocínio é feito 4 vezes maior (atlasJogador): cada pixel dele cai num pixel.
-function pintarPatrocinio(g, ox, id) {
+function pintarPatrocinio(g, ox, id, esc) {           // (8.1.9) esc: com o escudo do outro lado, o adesivo troca de lado também
   if (!Marcas.porId[id]) return;
   const s0 = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
-  try { g.drawImage(Marcas.adesivo(id), 0, 0, 40, 40, ox + 3.5, 3, 10, 10); } catch (e) { /* sem a marca */ }
+  try { g.drawImage(Marcas.adesivo(id), 0, 0, 40, 40, ox + (esc === 'd' ? 18.5 : 3.5), 3, 10, 10); } catch (e) { /* sem a marca */ }
   g.imageSmoothingEnabled = s0;
 }
 function pintarCamisa(g, ox, cor, listra, gola, numero, costas, emblema, nomeCamisa, corTexto) {
@@ -5276,9 +5310,12 @@ function pintarCamisa(g, ox, cor, listra, gola, numero, costas, emblema, nomeCam
 const UV_LADO_CAMISA = regiaoF(96, 16, 112, 32), UV_TOPO_CAMISA = regiao(97, 16.25, 111, 17.25);
 const UV_MANGA = regiaoF(112, 16, 128, 32), UV_MANGA_TOPO = regiao(113, 16.25, 127, 17.25), UV_PUNHO = regiao(113, 30.75, 127, 31.75);
 const PEITO = { x: 19, y: 4, w: 8, h: 8 };
+// (8.1.9) o modelo pode dizer onde vai o escudo (esc): 'e' ou nada = do lado do coração, 'd' = do outro lado, 'c' = no meio, 'g' = no meio e grande, 'n' = sem escudo
+const PEITO_ESC = { e: PEITO, d: { x: 5, y: 4, w: 8, h: 8 }, c: { x: 12, y: 8, w: 8, h: 8 }, g: { x: 10, y: 8, w: 12, h: 12 } };
+const _goleiroEsc = {};
 const MODELO_GOLEIRO = { camadas: [{ t: 'degrade', c: '#000000', de: 0.5, ate: 1.15, k: 0.4 }], tex: { t: 'diagonais', k: 0.1 }, gola: 'v', golaCor: '#1c1c1f', punho: '#1c1c1f' };
 // o modelo que o boneco veste (o goleiro do time com modelo usa o desenho de goleiro, na cor dele)
-const modeloDaCamisa = (U, gk) => (U && U.modelo ? (gk ? MODELO_GOLEIRO : U.modelo) : null);
+const modeloDaCamisa = (U, gk) => (U && U.modelo ? (gk ? (U.modelo.esc ? _goleiroEsc[U.modelo.esc] || (_goleiroEsc[U.modelo.esc] = Object.assign({}, MODELO_GOLEIRO, { esc: U.modelo.esc })) : MODELO_GOLEIRO) : U.modelo) : null);
 const _rgbCache = new Map();
 function rgbCor(c) {
   if (typeof c === 'number') return [(c >> 16) & 255, (c >> 8) & 255, c & 255];
@@ -5549,7 +5586,7 @@ function numeroEPeitoModelo(g, o, M, f, C) {
   const texto = (t, x, y, fonte) => { g.font = fonte; g.strokeText(t, x, y); g.fillStyle = corT; g.fillText(t, x, y); };
   if (o.nomeCamisa) { texto(String(o.nomeCamisa).toUpperCase().slice(0, 10), 64, 6.5, 'bold 6px Arial'); texto(String(o.numero), 64, 16.5, 'bold 13px Arial'); }
   else if (o.numero !== '' && o.numero != null) texto(String(o.numero), 64, 13, 'bold 15px Arial');
-  desenharPeito(g, ox + PEITO.x, PEITO.y, PEITO.w, PEITO.h, o);
+  const PE = M.esc === 'n' ? null : PEITO_ESC[M.esc] || PEITO; if (PE) desenharPeito(g, ox + PE.x, PE.y, PE.w, PE.h, o);   // (8.1.9)
 }
 // (7.4.1) O TRAJE DOS TÉCNICOS (a frente e as costas do tronco, 32 x 32): o terno com a camisa branca em V, a gravata e os botões;
 //   a camisa social com a carcela e o bolso; o agasalho com o zíper e as faixas; a polo com a gola e os botões; a jaqueta acolchoada.
@@ -5621,7 +5658,7 @@ function atlasJogador(o) {
       pintarCamisa(g, 48, o.camisa, o.listra, o.gola, o.numero, true, null, o.nomeCamisa, o.corTexto);
     }
     if (o.traje) { pintarTraje(g, 16, o, false); pintarTraje(g, 48, o, true); }   // (7.4.1) técnico: terno, agasalho, polo...
-    else if (o.patro && !o.semCamisa) pintarPatrocinio(g, 16, o.patro);
+    else if (o.patro && !o.semCamisa) pintarPatrocinio(g, 16, o.patro, o.modelo && o.modelo.esc);
     if (o.semCamisa) pintarSemCamisa(g, o);                // (7.6.6) comemoração tirando a camisa: o peito e as costas na cor da pele (ela: com o top)
     else if (hd === 1 && !o.traje && !o.emblema && String(o.camisa).toLowerCase() === String(o.pele).toLowerCase()) {   // (8.0.48) tronco de pele (de cueca, no banho)
       g.fillStyle = o.pele; g.fillRect(16 + 19, 6, 7, 8);              // some o quadradinho branco do "escudo" que a camisa lisa pinta no peito (aparecia na pele)
@@ -21618,7 +21655,8 @@ function montarTimes(P) {
     const T = P.timesObj[team];
     const slots = montarFormacao(P.formacoes[team], P.campo.jogadores - 1);
     const usados = P.numerosUsados[team];
-    const numero = (role) => { const n = NUMEROS[role].find((v) => !usados.has(v)) || (20 + usados.size); usados.add(n); return n; };
+    const fixos = new Set(P.elencos[team].map((j) => j.numFixo).filter(Boolean));   // (8.1.9) os números escolhidos no Editar ficam guardados para os donos
+    const numero = (role) => { const n = NUMEROS[role].find((v) => !usados.has(v) && !fixos.has(v)) || (() => { let v = 20; while (usados.has(v) || fixos.has(v)) v++; return v; })(); usados.add(n); return n; };
     let userSlot = -1;
     if (team === 0) userSlot = vagaDoUsuario(slots, P.usuario.posicao, P.usuario.lugar);   // (8.1.4) lugar: a posição que o técnico deu para ele (posicaoTime.js)
     const numPref = team === 0 && P.usuario.numero > 0 ? P.usuario.numero : 0;      // número preferido do personagem
@@ -21652,7 +21690,7 @@ function montarTimes(P) {
       // sem personagem: na partida feminina você também é uma jogadora (aparência do gerador)
       const apVoce = P.usuario.aparencia || (P.genero === 'F' ? gerarAparencia(sementeDe('voce-F'), 'F') : null);
       const j = isUser ? Object.assign({ pele: '#946042', cabelo: '#1C140F', estilo: 0 }, apVoce || {}) : (trocaPos ? doElenco.get(i) : (disponiveis[k++] || P.elencos[team][i % P.elencos[team].length]));
-      const p = criarJogador(P, team, f, j, isUser && numPref ? numPref : numero(f.role), isUser);
+      const p = criarJogador(P, team, f, j, isUser && numPref ? numPref : !isUser && j.numFixo && !usados.has(j.numFixo) ? (usados.add(j.numFixo), j.numFixo) : numero(f.role), isUser);   // (8.1.9) numFixo: o número escolhido no Editar
       players.push(p); TEAMS[team].push(p); P.participantes.push(p);
       if (isUser) user = p;
       else if (semVoce && i === userSlot) { p.isUser = true; user = p; }
@@ -21985,7 +22023,7 @@ function trocaVoadora(team, sai) {
   let bi = 0; R.forEach((j, k) => { if (folegoDe(j) > folegoDe(R[bi])) bi = k; });
   const j = R.splice(bi, 1)[0], fol = folegoDe(j);
   const f = sai.slotF || { role: sai.role, fx: sai.base.x / HALF_L, fz: sai.base.z / HALF_W };
-  let num = j._num; if (!num) { const usados = P.numerosUsados[team]; num = NUMEROS[f.role].find((v) => !usados.has(v)) || (20 + usados.size); usados.add(num); }
+  let num = j._num; if (!num && j.numFixo && !P.numerosUsados[team].has(j.numFixo)) { num = j.numFixo; P.numerosUsados[team].add(num); } if (!num) { const usados = P.numerosUsados[team]; num = NUMEROS[f.role].find((v) => !usados.has(v)) || (20 + usados.size); usados.add(num); }
   const entra = criarJogador(P, team, f, j, num, false);
   entra.folego = fol; entra.stamina = 1; entra.exhausted = false; entra.cansadoT = 0;
   const i = players.indexOf(sai), t = TEAMS[team].indexOf(sai);
@@ -23083,6 +23121,9 @@ const IDIOMA_PERGUNTAR_SEMPRE = true;      // true: a tela de idioma aparece tod
 const I18N = {
   // ----- menu e painéis -----
   'Jogar': ['Play', 'Jugar', 'Gioca', 'Jouer'], 'Carregar': ['Load', 'Cargar', 'Carica', 'Charger'],
+  // (8.1.9) o Editar
+  'Editar': ['Edit', 'Editar', 'Modifica', 'Éditer'],
+  'Não deu para abrir o editor agora. Confira a internet e tente de novo.': ['Could not open the editor right now. Check your internet and try again.', 'No se pudo abrir el editor ahora. Revisa tu internet e inténtalo de nuevo.', 'Impossibile aprire l’editor ora. Controlla la connessione e riprova.', 'Impossible d’ouvrir l’éditeur pour l’instant. Vérifiez votre connexion et réessayez.'],
   // (8.1.5) os modos de gráficos
   'GRÁFICOS': ['GRAPHICS', 'GRÁFICOS', 'GRAFICA', 'GRAPHISMES'],
   'Padrão': ['Standard', 'Estándar', 'Standard', 'Standard'], 'Bonito': ['Pretty', 'Bonito', 'Bello', 'Joli'], 'O melhor': ['The best', 'El mejor', 'Il migliore', 'Le meilleur'],
@@ -23913,7 +23954,7 @@ function telaIdioma(aoEscolher) {
 
 { const sv = salvo.ler('futebolJs.idioma.v1', {}).id; if (IDIOMAS.some((i) => i.id === sv)) Idioma.atual = sv; }
 
-const MENU_ROTULOS = [['jogar', 'Jogar'], ['carregar', 'Carregar'], ['config', 'Configurações'], ['creditos', 'Créditos'], ['sair', 'Sair']];
+const MENU_ROTULOS = [['jogar', 'Jogar'], ['carregar', 'Carregar'], ['editar', 'Editar'], ['config', 'Configurações'], ['creditos', 'Créditos'], ['sair', 'Sair']];
 // ---------------------------------------------------------------------
 // 14a. FALA "MUMBLE" — componente reutilizável.
 // Em vez de gravar vozes, cada letra do texto vira um "blip" curto (estilo Animal Crossing / Undertale):
@@ -25355,7 +25396,7 @@ const Fases = (() => {
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
   const TODOS = ('intervalo posicaoTime vestiario academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
-    + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke '
+    + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
     + 'lazerMetro lesaoMetro libertadores livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pesca pescamar pizzaria redesSociais relacoes '
@@ -26949,6 +26990,7 @@ function montarMenuInicial() {
       (MESTRE_DO_CLUBE.pronto ? '' : ' <span class="mxTagBreve">' + T('EM BREVE') + '</span>') + '</button></div>' +
       (MESTRE_DO_CLUBE.pronto ? '' : '<p class="mxMsg" style="opacity:.8">' + T('Mestre do clube: funde o seu clube, dê nome, busque patrocínio e organize a parte técnica. As partidas são robô contra robô.') + '</p>')),
     carregar: () => abrirCarregar(),
+    editar: () => { Som.ligar(); Fases.carregar('editar').then((m) => m.abrir()).catch((e) => { console.error('[Editar]', e); abrirPainel(T('Editar'), '<p class="mxMsg">' + T('Não deu para abrir o editor agora. Confira a internet e tente de novo.') + '</p>'); }); },   // (8.1.9)
     config: () => abrirConfigGerais(),                      // (7.4.1) som, idioma, como jogar e versão (as opções da partida agora ficam no confronto da partida livre)
     creditos: () => abrirPainel(T('Créditos'), '<p class="mxCredPeq">' + T('Feito por') + '</p><p class="mxCredNome">Herick</p>'),
     sair: () => { /* por enquanto não faz nada */ },

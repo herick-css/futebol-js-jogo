@@ -1541,6 +1541,7 @@
     for (const t of (o && o.times) || []) { if (TIME_DE[t.k]) continue; TIME_DE[t.k] = t; if (!t.setores0) { t.setores0 = Object.assign({}, t.setores); t.estrelas0 = t.estrelas; } }
     for (const k of Object.keys((o && o.emb) || {})) { EMB_B[k] = o.emb[k]; delete ARTES[k]; }
     for (const p of Object.keys((o && o.nomes) || {})) if (!NOMES_PAIS[p]) NOMES_PAIS[p] = o.nomes[p];
+    try { aplicarEdicoes(((o && o.times) || []).map((t) => t.k)); } catch (e) { console.warn('[Editar] seleções:', e); }   // (8.1.9)
   }
   function nomeNovo(r, pais) {
     const NP = NOMES_PAIS[pais];
@@ -1583,6 +1584,7 @@
   function elencoB(t) {
     const chave = JSON.stringify(t.setores), E0 = ELENCOS[t.k], MV = movElenco(t.k), cm = MV ? MV.v | 0 : 0;   // (8.0.54) cm: muda a cada janela com troca no elenco deste clube
     if (E0 && E0._chave === chave && (E0._cm | 0) === cm) { for (const j of E0) visual(j); return E0; }   // (8.1.5) a loja carregou depois: o visual é refeito
+    if (t._ed || BASE_EL[t.k]) { const EE = elencoEditado(t); EE._chave = chave; EE._ed = 1; if (cm) aplicarMov(t, EE); return (ELENCOS[t.k] = EE); }   // (8.1.9) o time mexido no Editar
     if (E0) {                                       // (7.3.0) o nível do time mudou (subiu, caiu...): os MESMOS jogadores, com as habilidades novas
       if ((E0._cm | 0) !== cm) aplicarMov(t, E0);   // (8.0.54) teve janela: os donos novos dos lugares
       if (E0._chave !== chave) { for (const j of E0.concat(Object.values(E0._base || {}))) { j.hab = gerarHab(clampN(setorDe(t, j.pos) + j._off, 3, 10), j.pos, j.semente); j.media = r1(mediaPos(j.hab, j.pos)); } }
@@ -1599,6 +1601,116 @@
     });
     out._chave = chave; if (cm) aplicarMov(t, out);   // (8.0.54) as transferências que já aconteceram (save carregado)
     return (ELENCOS[t.k] = out);
+  }
+  // ============================================================================================ (8.1.9, pedido do Herick) O QUE FOI EDITADO
+  //   A tela Editar (editar.js) guarda no Edicoes (jogo.js); aqui os times ganham o que mudou. aplicarEdicoes() volta tudo para o de fábrica
+  //   (FAB) e aplica de novo: roda ao carregar este arquivo, quando as seleções entram e a cada mudança na tela Editar.
+  //   · Nome, sigla, técnico, cores, escudo, cidade, formação e estilo: entram direto no time (TIME_DE), então todo o jogo já lê o novo.
+  //   · AS LIGAS: as listas TIMES_A, TIMES_B, TIMES_C... trocam de dono no mesmo lugar (o tamanho nunca muda). Quem não está em nenhuma
+  //     fica na reserva (div0 'R') e continua existindo (um save pode citar o time).
+  //   · A FORÇA de um time com jogador editado, time novo ou escalação mudada (edForca) sai dos JOGADORES: a média dos titulares de cada
+  //     setor vira o nível de fábrica (setores0) e as estrelas saem dela, na régua da liga em que ele está. O que os outros times ganham e perdem
+  //     entre as temporadas vale também, mas o nível dele nunca fica abaixo do que os jogadores dizem.
+  //   · acertarSave(P): cada save aplica UMA vez as trocas de liga feitas depois que a temporada dele começou (Edicoes.dados.ops): quem entra
+  //     fica com o lugar, os jogos e os pontos de quem sai. Se quem sai é o clube em que o jogador está, a troca espera ele mudar de clube.
+  const LISTAS_ED = { A: TIMES_A, B: TIMES_B, C: TIMES_C, ES: TIMES_ES, EN: TIMES_EN, IT: TIMES_IT, DE: TIMES_DE, FR: TIMES_FR, AR: TIMES_AR, CO: TIMES_CO, CL: TIMES_CL, BO: TIMES_BO };
+  const FAB = {}, FAB_L = {}, BASE_EL = {};
+  const CAMPOS_ED = ['nome', 'sigla', 'tecnico', 'formacao', 'tatica', 'uf', 'uni', 'uni2'];
+  const REG_UF = { AC: 'N', AM: 'N', AP: 'N', PA: 'N', RO: 'N', RR: 'N', TO: 'N', AL: 'NE', BA: 'NE', CE: 'NE', MA: 'NE', PB: 'NE', PE: 'NE', PI: 'NE', RN: 'NE', SE: 'NE', DF: 'CO', GO: 'CO', MT: 'CO', MS: 'CO', ES: 'SE', MG: 'SE', RJ: 'SE', SP: 'SE', PR: 'S', RS: 'S', SC: 'S' };
+  const edD = () => (typeof Edicoes !== 'undefined' ? Edicoes.dados : { t: {}, j: {}, lig: {}, ops: [], livres: [] });
+  const copiaEd = (v) => (Array.isArray(v) ? v.slice() : v && typeof v === 'object' ? Object.assign({}, v) : v);
+  const setoresIguais = (a, b) => ['gk', 'def', 'mid', 'fwd'].every((x) => Math.abs((a[x] || 0) - (b[x] || 0)) < 0.001);
+  function fotografarFabrica() {
+    for (const L in LISTAS_ED) if (!FAB_L[L]) FAB_L[L] = LISTAS_ED[L].map((t) => t.k);
+    for (const k in TIME_DE) { const t = TIME_DE[k]; if (FAB[k] || t.pequeno || t.gerado || t.novo || !t.setores0) continue;
+      FAB[k] = { nome: t.nome, sigla: t.sigla, tecnico: t.tecnico, formacao: t.formacao, tatica: t.tatica, uf: t.uf, reg: t.reg, uni: t.uni, uni2: t.uni2, div0: t.div0, pais: t.pais, faixa: t.faixa, forcaPos: t.forcaPos, estrelas0: t.estrelas0, ov: t.ov, setores0: Object.assign({}, t.setores0), emb: EMB_B[k] || null }; }
+  }
+  const NIVEL_NOVO = { gk: 6, def: 6, mid: 6, fwd: 6 };                      // um time criado do zero nasce no meio do Brasileirão B
+  function nascerNovo(k) {
+    if (TIME_DE[k]) return;
+    TIME_DE[k] = { k, novo: true, hist: [], estilo: T_ESTILO_NOVO, ov: 0.5, atk: 0.5, def: 0.5, rank: 0.5, setores: Object.assign({}, NIVEL_NOVO), setores0: Object.assign({}, NIVEL_NOVO), estrelas: 3, estrelas0: 3 };
+    FAB[k] = { nome: '?', sigla: '?', tecnico: '?', formacao: '4-4-2', tatica: 'tikitaka', uf: 'SP', reg: 'SE', uni: ['#1d4fa0', '#f4f4f0', '#f4f4f0', '#f4f4f0', '#1d4fa0', '#f4f4f0', '#f2c230'], uni2: ['#f4f4f0', '#1d4fa0', '#1d4fa0', '#1d4fa0', '#f4f4f0', '#1d4fa0', '#1c1c1f'], div0: 'R', pais: undefined, faixa: 'medio', forcaPos: 10, estrelas0: 3, setores0: Object.assign({}, NIVEL_NOVO), emb: null, novo: true };
+  }
+  const T_ESTILO_NOVO = 'Um time criado do zero: joga do jeito que o dono montou.';
+  if (typeof I18N !== 'undefined' && !I18N[T_ESTILO_NOVO]) I18N[T_ESTILO_NOVO] = ['A team built from scratch: it plays the way its owner set it up.', 'Un equipo creado desde cero: juega como lo armó su dueño.', 'Una squadra creata da zero: gioca come l’ha costruita il suo proprietario.', 'Une équipe créée de zéro : elle joue comme son propriétaire l’a construite.'];
+  // as listas das ligas que valem agora (as editadas, se estiverem inteiras; senão as de fábrica): ninguém falta e ninguém repete
+  function ligasEditadas() {
+    const D = edD(), out = {}, vistos = new Set(); let ok = true;
+    for (const L in FAB_L) { const ks = Array.isArray(D.lig[L]) && D.lig[L].length === FAB_L[L].length ? D.lig[L] : FAB_L[L]; out[L] = ks.slice(); for (const k of ks) { if (!TIME_DE[k] || vistos.has(k)) ok = false; vistos.add(k); } }
+    return ok ? out : null;
+  }
+  // as estrelas pela força, na régua da liga (as mesmas contas que deram as estrelas de fábrica)
+  function estrelasDaForca(L, m) {
+    if (L === 'SEL') { const ov = Math.pow(clampN((m - 7.1) / 2.6, 0, 1.2), 1 / 1.15); return ov >= 0.9 ? 5 : ov >= 0.76 ? 4 : ov >= 0.6 ? 3 : ov >= 0.46 ? 2 : 1; }   // (a conta do selecoes.js)
+    if (L === 'A') return estrelasA((m - BASE_A[0]) / BASE_A[1]);
+    const E = LIGAS_EU[L] || LIGAS_SA[L]; if (E && E.base) return estrelasA(Math.pow(clampN((m - E.base[0]) / E.base[1], 0, 1.2), 1 / 1.25));
+    const ov = (m - BASE_B0[0]) / BASE_B0[1]; return ov >= 0.75 ? 5 : ov >= 0.55 ? 4 : ov >= 0.42 ? 3 : ov >= 0.2 ? 2 : 1;
+  }
+  function aplicarEdicoes(so) {                         // so: aplica só nestes times (as seleções, que chegam depois)
+    if (typeof Edicoes === 'undefined') return;
+    fotografarFabrica(); const D = edD();
+    for (const k in D.t) if (D.t[k] && D.t[k].novo) nascerNovo(k);
+    let LG = ligasEditadas(); if (!LG) { console.warn('[Editar] as ligas guardadas não fecham: valem as de fábrica'); LG = {}; for (const L in FAB_L) LG[L] = FAB_L[L].slice(); }
+    const ligaDeK = {}; for (const L in LG) { for (const k of LG[L]) ligaDeK[k] = L; LISTAS_ED[L].splice(0, LISTAS_ED[L].length, ...LG[L].map((k) => TIME_DE[k])); }
+    let mexeuB = false; if (!so) for (const k in FAB) if (FAB[k].div0 === 'B') { TIME_DE[k].faixa = FAB[k].faixa; TIME_DE[k].forcaPos = FAB[k].forcaPos; }
+    for (const k of so ? so.filter((x) => FAB[x]) : Object.keys(FAB)) {
+      const t = TIME_DE[k], F = FAB[k], e = D.t[k] || null, J = D.j[k] || null, L = ligaDeK[k] || (LISTAS_ED[F.div0] ? 'R' : F.div0), mudou = L !== F.div0;
+      if (!e && !J && !mudou && !t._ed) continue;
+      for (const c of CAMPOS_ED) { const v = e && e[c] != null ? e[c] : F[c]; if (v === undefined) delete t[c]; else t[c] = copiaEd(v); }
+      t.reg = e && e.uf ? REG_UF[e.uf] || F.reg : F.reg;
+      if (e && (e.cidade || e.uf)) t.cidEd = [e.cidade || '', e.uf || t.uf || '', ['SC', 'PR', 'RS'].includes(e.uf) ? 0.03 : 0]; else delete t.cidEd;
+      const emb = (e && e.emb) || F.emb; if (emb) EMB_B[k] = emb; else delete EMB_B[k]; delete ARTES[k];
+      t.div0 = L; t.faixa = !mudou ? F.faixa : L === 'B' || L === 'C' || L === 'R' ? 'medio' : L;
+      const pais = L === 'A' || L === 'B' || L === 'C' ? undefined : L === 'R' ? F.pais : LISTAS_ED[L] ? L : F.pais; if (pais) t.pais = pais; else delete t.pais;
+      t._ed = e || J ? 1 : 0; delete ELENCOS[k];
+      t.edForca = !!((J && Object.values(J).some((r) => r && r.hab)) || (e && (e.novo || e.ordem || (e.formacao && e.formacao !== F.formacao))));
+      t.setores = Object.assign({}, F.setores0); t.setores0 = Object.assign({}, F.setores0); t.setoresF = F.setores0; t.estrelas = t.estrelas0 = F.estrelas0;
+      if (t.edForca) {
+        const E11 = elencoEditado(t).slice(0, 11), md = (p) => { const l = E11.filter((j) => j.pos === p); return l.length ? r1(l.reduce((s, j) => s + j.media, 0) / l.length) : F.setores0.mid; };
+        t.setores0 = { gk: md('GK'), def: md('DEF'), mid: md('MID'), fwd: md('FWD') }; t.setores = Object.assign({}, t.setores0); delete ELENCOS[k];
+      }
+      if (L === 'SEL') t.ov = t.edForca ? r1(Math.pow(clampN((mediaSet(t.setores0) - 7.1) / 2.6, 0, 1), 1 / 1.15) * 10) / 10 : F.ov;
+      if (t.edForca || mudou) t.estrelas = t.estrelas0 = estrelasDaForca(L, mediaSet(t.setores0));
+      if ((t.edForca || mudou) && (L === 'B' || F.div0 === 'B')) mexeuB = true;
+    }
+    if (mexeuB) TIMES_B.slice().sort((a, b) => mediaSet(b.setores0) - mediaSet(a.setores0)).forEach((t, pos) => { t.forcaPos = pos + 1; t.faixa = pos < 7 ? 'bom' : pos < 14 ? 'medio' : 'ruim'; });   // quem chama na peneira: os bons, os médios e os ruins
+    nivelAplicado = null;
+  }
+  // a tela Editar abriu ou fechou: enquanto ela está aberta, os times aparecem como são de fábrica + edições (sem as transferências nem os
+  //   níveis do último save jogado); ao fechar, os elencos montados só para olhar são esquecidos (o sorteio dos nomes não pode mudar)
+  let edSessao = null;
+  function sessaoEditar(abre) {
+    if (abre && !edSessao) {
+      edSessao = { mov: movElenco, usados: Array.from(USADOS), tinha: new Set(Object.keys(ELENCOS)) }; movElenco = () => null;
+      for (const k in FAB) { const t = TIME_DE[k]; if (ELENCOS[k] && !t.pequeno) { baseElenco(t); delete ELENCOS[k]; } t.setores = Object.assign({}, t.setores0); t.estrelas = t.estrelas0; }
+    } else if (!abre && edSessao) {
+      const S = edSessao; edSessao = null; movElenco = S.mov; USADOS.clear(); for (const n of S.usados) USADOS.add(n);
+      for (const k in FAB) { const e = edD().t[k]; if (e && e.nomes) for (const x of e.nomes) USADOS.add(x[0]); else if (!S.tinha.has(k)) { delete BASE_EL[k]; delete ELENCOS[k]; } }
+      nivelAplicado = null; edVisto = null;
+    }
+  }
+  // os 18 de fábrica de um time (nome, sorte do nível, posição e rosto): guardados fora do ELENCOS, para o nome não mudar no meio da edição.
+  //   Com o time editado, os nomes ficam no save (e.nomes): o sorteio depende da ordem em que os times são montados.
+  function baseElenco(t) {
+    if (BASE_EL[t.k]) return BASE_EL[t.k];
+    const F = FAB[t.k] || t, e = edD().t[t.k], N = e && Array.isArray(e.nomes) && e.nomes.length === 18 ? e.nomes : null, r = rndDe(semDe('sb-time|' + t.k)), E0 = ELENCOS[t.k], usa0 = E0 && E0.length === 18 && !E0._ed;
+    const lista = papeis11(F.formacao).concat(['GK', 'DEF', 'DEF', 'MID', 'MID', 'FWD', 'FWD']);
+    return (BASE_EL[t.k] = lista.map((pos, i) => {
+      const j0 = usa0 ? (E0._base && E0._base[i]) || E0[i] : null, off = N ? N[i][1] : j0 ? j0._off : (r() - 0.5) * 0.9 - (i < 11 ? 0 : 0.55);
+      const nome = N ? N[i][0] : j0 ? j0.nome : nomeNovo(r, F.pais), sem = semDe('sb|' + t.k + '|' + nome);
+      return { nome, off, pos, sem, ap: typeof gerarAparencia === 'function' ? gerarAparencia(sem, 'M') : {} };
+    }));
+  }
+  function elencoEditado(t) {
+    const B = baseElenco(t), D = edD(), e = D.t[t.k] || {}, J = D.j[t.k] || {}, F = (t.edForca && t.setoresF) || t.setores, pap = papeis11(t.formacao);
+    const ord = Array.isArray(e.ordem) && e.ordem.length === B.length && new Set(e.ordem).size === B.length ? e.ordem : B.map((x, i) => i), set = (S, p) => (p === 'GK' ? S.gk : p === 'DEF' ? S.def : p === 'MID' ? S.mid : S.fwd);
+    return ord.map((bi, s) => {
+      const b = B[bi], R = J[bi], posN = (R && R.pos) || b.pos, titular = s < 11, pos = titular ? pap[s] : posN;
+      const h = R && R.hab ? Edicoes.habObj(R.hab) : gerarHab(clampN(set(F, posN) + b.off, 3, 10), posN, b.sem), dlt = t.edForca ? set(t.setores, pos) - set(t.setores0, pos) : 0;
+      if (Math.abs(dlt) > 0.001) for (const n of HABS) h[n] = r1(clampN(h[n] + dlt, 1, 10));
+      const j = Object.assign({ nome: b.nome, genero: 'M', semente: b.sem }, b.ap, R ? Edicoes.jogador(R) : null, { pos, posN, titular, _off: b.off, _bi: bi, hab: h });
+      j.media = r1(mediaPos(h, pos)); return visual(j);   // (quem foi editado tem rostoFixo: o sorteio do visual não mexe nele)
+    });
   }
   function forcaTime(t) {
     if (t.pequeno) return { media: t.setores.mid, gk: t.setores.gk, def: t.setores.def, mid: t.setores.mid, fwd: t.setores.fwd };
@@ -1854,7 +1966,7 @@
     const T1 = { n, v: 3, j1, nosso, times, divNosso: times.A.includes(nosso) ? 'A' : 'B', vagas: montarCalendario3(j1),
       liga: tabelaLiga(sem, times.B.length), ligaA: tabelaLiga(sem + 3, times.A.length),
       copas: { est: montarCopa('est', nosso, sem + 1, times), reg: montarCopa('reg', nosso, sem + 2, times), cdb: montarCopa('cdb', nosso, sem + 4, times) },
-      fechadas: 0, est: {}, estA: {} };
+      fechadas: 0, est: {}, estA: {}, ops: edD().ops.length };   // (8.1.9) ops: as trocas de liga do Editar que esta temporada já conhece
     if (MUg) try { T1.pais = 'BR'; T1.ano = MUg.anoDoDia(j1); MUg.adicionarCont(T1); } catch (e) { console.warn('[Brasileirão B] continental:', e); }   // (8.0.29) Libertadores ou Sul-Americana, se classificou
     return T1;
   }
@@ -1921,6 +2033,54 @@
   const mediaSet = (s) => (s.gk + s.def + s.mid + s.fwd) / 4;
   const COTA_ESTRELAS = { A: [2, 7, 6, 3, 2], B: [1, 6, 7, 4, 2] };
   function estrelasPorCota(div, n, pos) { const C = COTA_ESTRELAS[div], tot = C.reduce((a, b) => a + b, 0); let acc = 0; for (let i = 0; i < 5; i++) { acc += C[i] * n / tot; if (pos < acc - 1e-9) return 5 - i; } return 1; }
+  // (8.1.9) o save alcança o que foi editado: as trocas de liga que ele ainda não viu, o nível dos times editados e os nomes trocados na artilharia
+  const TROCA_LIGA = { A: 'BR:A', B: 'BR:B', C: 'BR:C' };
+  function lugarNoSave(P, k) {
+    const T = P.temporada, pT = T.pais || 'BR'; for (const d of ['A', 'B', 'C']) if (T.times && T.times[d] && T.times[d].includes(k)) return pT + ':' + d;
+    const W = (P.mundo && P.mundo.paises) || {}; for (const p in W) { if (p === pT || !W[p] || !W[p].times) continue; for (const d of ['A', 'B', 'C']) if ((W[p].times[d] || []).includes(k)) return p + ':' + d; }
+    return null;
+  }
+  function trocarNoSave(P, a, b) {                      // a e b trocam de lugar (ou b entra no de a, se só um deles está no save)
+    const est = (O) => { if (!O) return; for (const key of Object.keys(O)) { const i = key.indexOf('|'), k = key.slice(0, i), n = key.slice(i + 1); if (k !== a && k !== b) continue;   // (já com o dono novo) os gols passam para quem joga no mesmo lugar do elenco
+      const de = k === a ? b : a, E1 = TIME_DE[de] ? elencoB(TIME_DE[de]) : [], E2 = TIME_DE[k] ? elencoB(TIME_DE[k]) : [], q = E1.findIndex((j) => j.nome === n), v = O[key]; if (q < 0 || !E2[q]) continue; delete O[key]; O[key + '\u0001'] = v; O['\u0002' + k + '|' + E2[q].nome] = v; delete O[key + '\u0001']; }
+      for (const key of Object.keys(O)) if (key[0] === '\u0002') { O[key.slice(1)] = O[key]; delete O[key]; } };
+    const troca = (o) => { const n = JSON.parse(JSON.stringify(o).replace(new RegExp('"(' + a + '|' + b + ')(["|])', 'g'), (m, k, f) => '"' + (k === a ? b : a) + f)); for (const x of Object.keys(o)) delete o[x]; return Object.assign(o, n); };
+    const T = P.temporada, clube = P.clube; troca(T); if (P.mundo) troca(P.mundo);
+    est(T.est); est(T.estA); for (const c of Object.values(T.copas || {})) if (c && c.est) est(c.est);
+    if (clube === a || clube === b) { T.nosso = clube; const outro = clube === a ? b : a; for (const O of [T.est, T.estA].concat(Object.values(T.copas || {}).map((c) => c && c.est))) if (O && O[outro + '|__voce']) { O[clube + '|__voce'] = O[outro + '|__voce']; delete O[outro + '|__voce']; } }
+    if (T.times) T.divNosso = T.times.A.includes(T.nosso) ? 'A' : 'B';
+  }
+  let edVisto = null;
+  function acertarSave(P) {
+    if (!P || !P.temporada || typeof Edicoes === 'undefined') return;
+    const D = edD(), ops = D.ops, T = P.temporada, n0 = P.opsV != null ? P.opsV : T.ops | 0;
+    if (edVisto && edVisto.P === P && edVisto.v === Edicoes.ver && edVisto.T === T && edVisto.c === P.clube) return;
+    for (const d of ['A', 'B', 'C']) for (const k of (T.times && T.times[d]) || []) if (!TIME_DE[k]) { nascerNovo(k); Object.assign(TIME_DE[k], copiaEd(FAB[k]), { nome: 'Time ' + k.slice(-3).toUpperCase(), sigla: k.slice(-3).toUpperCase() }); }   // um time criado que não está mais guardado neste aparelho: o save não quebra
+    garantirLiga(T);
+    const fila = (P.opsP || []).concat(ops.slice(n0)); P.opsP = []; P.opsV = ops.length;
+    for (const op of fila) {
+      const [a, b, La, Lb] = op; if (!TIME_DE[a] || !TIME_DE[b]) continue;
+      const volta = P.opsP.findIndex((q) => (q[0] === a && q[1] === b && q[2] === Lb && q[3] === La) || (q[0] === b && q[1] === a && q[2] === La && q[3] === Lb)); if (volta >= 0) { P.opsP.splice(volta, 1); continue; }   // desfeita antes de valer aqui: uma anula a outra
+      const pa = lugarNoSave(P, a), pb = lugarNoSave(P, b); if ((!pa && !pb) || pa === pb) continue;
+      if (pa && pb) { if (pa !== (TROCA_LIGA[La] || La + ':A') || pb !== (TROCA_LIGA[Lb] || Lb + ':A')) continue; }   // neste save eles já mudaram de divisão jogando: fica como está
+      if (P.clube === a || P.clube === b) {              // o clube do jogador: só troca na hora entre as duas divisões do mesmo país; para a reserva ou outro país, a troca espera ele sair de lá
+        const de = P.clube === a ? pa : pb, para = P.clube === a ? pb : pa, fica = de && para && de.slice(0, 3) === para.slice(0, 3) && !/C$/.test(para);
+        if (de && !fica) { P.opsP.push(op); continue; }
+      }
+      try { trocarNoSave(P, a, b); } catch (e) { console.warn('[Editar] troca de liga no save:', e); }
+    }
+    if (!P.opsP.length) delete P.opsP;
+    // o nível guardado de cada time (P.niveis) foi contado em cima do de fábrica: se os jogadores mudaram, ele anda junto
+    const R = (P.refNiv = P.refNiv || {});
+    for (const k in P.niveis || {}) {
+      const t = TIME_DE[k], n = P.niveis[k], F = FAB[k]; if (!t || !n || !n.setores || !F) continue; const ref = R[k] || F.setores0; if (setoresIguais(ref, t.setores0)) continue;
+      const s = {}; for (const x of ['gk', 'def', 'mid', 'fwd']) s[x] = r1(clampN((n.setores[x] || 5) + t.setores0[x] - ref[x], 1, 10)); P.niveis[k] = Object.assign({}, n, { setores: s });
+      if (setoresIguais(t.setores0, F.setores0)) delete R[k]; else R[k] = Object.assign({}, t.setores0);
+    }
+    if (!Object.keys(R).length) delete P.refNiv;
+    for (const k in D.j) for (const i in D.j[k]) { const r = D.j[k][i]; if (!r || !Array.isArray(r.ant)) continue; for (const O of [T.est, T.estA].concat(Object.values(T.copas || {}).map((c) => c && c.est))) if (O) for (const v of r.ant) { const x = k + '|' + v, y = k + '|' + r.nome; if (x !== y && O[x] && !O[y]) { O[y] = O[x]; delete O[x]; } } }
+    edVisto = { P, v: Edicoes.ver, T, c: P.clube };
+  }
   let nivelAplicado = null;
   // (7.4.4) saves de antes do nivelamento: os setores guardados em P.niveis estavam na régua antiga (B 6,05–7,8 · A 8,0–9,4)
   function migrarNiveis(P) {
@@ -1930,8 +2090,8 @@
     P.niveisV2 = true;
   }
   function aplicarNiveis(P) {
-    migrarNiveis(P);
-    const N = (P && P.niveis) || {}, T = P && P.temporada ? garantirLiga(P.temporada) : null, chave = JSON.stringify(N) + '|' + (T ? T.n + JSON.stringify(T.times) : '');
+    migrarNiveis(P); try { acertarSave(P); } catch (e) { console.warn('[Editar] save:', e); }   // (8.1.9)
+    const N = (P && P.niveis) || {}, T = P && P.temporada ? garantirLiga(P.temporada) : null, chave = JSON.stringify(N) + '|' + (T ? T.n + JSON.stringify(T.times) : '') + '|' + (typeof Edicoes !== 'undefined' ? Edicoes.ver : 0);
     if (chave === nivelAplicado) return; nivelAplicado = chave;
     for (const t of TIMES_A.concat(TIMES_B, TIMES_C)) {
       const set = N[t.k] && N[t.k].setores ? N[t.k].setores : t.setores0;
@@ -1977,6 +2137,7 @@
       for (const x of ['gk', 'def', 'mid', 'fwd']) s[x] = r1(clampN(alvo + (s[x] - m), FAIXA.A[0], FAIXA.A[1]));
       N[k] = { setores: s, estrelas: est, temp: T.n + 1 };
     });
+    for (const k of Object.keys(N)) { const t = TIME_DE[k], n = N[k]; if (t && t.edForca && n && n.setores) for (const x of ['gk', 'def', 'mid', 'fwd']) n.setores[x] = Math.max(n.setores[x], t.setores0[x]); }   // (8.1.9) time editado: nunca abaixo do que os jogadores valem
     const times = { A: T.times.A.filter((k) => !caem.includes(k)).concat(sobem), B: T.times.B.filter((k) => !sobem.includes(k) && !caemC.includes(k)).concat(caem, voltamC), C: caemC };
     const pos = classificacao(T, T.divNosso).findIndex((x) => x.k === T.nosso) + 1;
     const resumo = { n: T.n, nosso: T.nosso, campA: clA[0].k, campB: clB[0].k,   /* (8.0.6) nosso: o clube do jogador naquela temporada (a estante de troféus do CT) */ sobem, caem, caemC, voltamC, div: T.divNosso, pos, nossoCaiuC: caemC.includes(T.nosso), copas: { est: T.copas.est && T.copas.est.campeao, reg: T.copas.reg && T.copas.reg.campeao, cdb: T.copas.cdb ? T.copas.cdb.campeao : null } };
@@ -2915,7 +3076,8 @@
       const eu = { nome: nomeJ(), posicao: posJ(), numero: numJ(), aparencia: api.aparenciaNaPartida(), confianca: P.conf == null ? CONF0 : P.conf, capitao: !!P.capitao, lugar: P.lugar || null };   // (8.1.4) lugar: a vaga dele na formação (posicaoTime.js)   // (8.0.17) a confiança decide quantas vezes o time te atende; o capitão usa a braçadeira e mexe na tática
       { const d0 = dados(), Pt = d0.metro && d0.metro.patro; if (Pt && Pt.id && (d0.dia | 0) <= (Pt.ate | 0)) eu.patro = Pt.id; }   // (8.0.8) o patrocinador da cidade grande vai no peito da camisa
       const tA = timeMotor(TIME_DE[nosso], { voce: posJ() }), tB = timeMotor(TIME_DE[adv]);
-      const mand = casa ? nosso : adv, T0 = garantirLiga(temp()), contJ = !!(T0.copas[v.comp] && T0.copas[v.comp].cont), estadioA = divDe(T0, mand) === 'A' || (contJ && !divDe(T0, mand));   // (8.0.29) o adversário da continental joga no estádio grande dele   // (7.3.0) mandante do Brasileirão A: o estádio grande
+      const mand = casa ? nosso : adv, T0 = garantirLiga(temp()), contJ = !!(T0.copas[v.comp] && T0.copas[v.comp].cont), estadioA = divDe(T0, mand) === 'A' || (contJ && !divDe(T0, mand)) || (typeof Edicoes !== 'undefined' && !!Edicoes.estadio(mand));   // (8.1.9) o estádio escolhido no Editar vale em qualquer divisão
+        // (8.0.29) o adversário da continental joga no estádio grande dele   // (7.3.0) mandante do Brasileirão A: o estádio grande
       if (!estadioA) (casa ? tA : tB).torcidaB = popularidade.ocupacao(mand);
       else (casa ? tA : tB).torcidaA = 0.86;                               // (7.6.20) a lotação só muda com a popularidade na Série B
       tA.popularidade = popularidade.valor(nosso) / 100; tB.popularidade = popularidade.valor(adv) / 100;
@@ -5584,5 +5746,7 @@
 
   window.FutebolJS.registrarFase({ id: 'serieb', nome: 'Brasileirão B', nucleoMinimo: '7.1', iniciar: async () => {}, criar, carta, aceitarOferta, fraseOferta,
     dados: { posicao: { estado: (c, PT) => { const P = c && c.pro, tm = P && TIME_DE[P.clube]; if (!tm) return null; const ps = (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.posicaoHist) || 'FWD'; return PT.estado(P, { formacao: tm.formacao, posicao: ps, elenco: timeMotor(tm, { voce: ps }).elenco, hoje: c.dia | 0, conf: P.conf == null ? CONF0 : P.conf }); }, cores: (c) => { const u = TIME_DE[c.pro.clube].uni; return [u[0], u[1]]; } },   /* (8.1.4) o computador da cidadezinha (fase2.js) */
-      puloB: { info: puloInfo, fazer: puloFazer }, nomeClube: (k) => (TIME_DE[k] ? TIME_DE[k].nome : ''), _t: { gerarOfertas, simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, registrarExtras, nomeNovo, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS } });
+      puloB: { info: puloInfo, fazer: puloFazer }, nomeClube: (k) => (TIME_DE[k] ? TIME_DE[k].nome : ''), _t: { gerarOfertas, simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, registrarExtras, nomeNovo, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS,
+      editar: { aplicar: aplicarEdicoes, sessao: sessaoEditar, LISTAS: LISTAS_ED, FAB, FAB_L, baseElenco, gerarHab, mediaPos, papeis11, gerarBrasao, SIMBOLOS, HABS, NOMES_PAIS, nomeNovo, semDe, rndDe, acertarSave, estrelasDaForca, REG_UF, emblema: (k) => EMB_B[k] || null } } });   // (8.1.9) para o editar.js
+  try { aplicarEdicoes(); } catch (e) { console.warn('[Editar] edições guardadas:', e); }   // (8.1.9)
 })();

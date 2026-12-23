@@ -225,7 +225,7 @@
 
     // ---- o registro: país, cidade e neve de cada clube
     function lugar(k) {
-      const t = TIME_DE[k], c = CID[k] || (t && t.cid) || null, p = paisDe(k);
+      const t = TIME_DE[k], b = CID[k] || (t && t.cid) || null, e = t && t.cidEd, p = paisDe(k), c = e ? [e[0] || (b && b[0]) || '', e[1] || (b && b[1]) || '', b && !e[1] ? b[2] : e[2]] : b;   // (8.1.9) cidEd: a cidade e o estado escolhidos no Editar
       return { pais: p, uf: (c && c[1]) || (t && t.uf) || '', cidade: c ? c[0] : '', neve: c ? c[2] : 0 };
     }
     const cidadeTxt = (k) => { const L = lugar(k); return L.cidade ? T(L.cidade) : ''; };
