@@ -55,7 +55,8 @@
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       const geo = guardar(new THREE.PlaneGeometry(W, D)), uv = geo.attributes.uv; const L = lajota || 1.2;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / (L * 2), uv.getY(i) * D / (L * 2));
-      const chao = new THREE.Mesh(geo, guardar(new THREE.MeshLambertMaterial({ map: tex }))); chao.rotation.x = -Math.PI / 2; grupo.add(chao);
+      const nP = parseInt(String(piso).slice(1), 16), rP = nP >> 16, gP = (nP >> 8) & 255, bP = nP & 255, mxP = Math.max(rP, gP, bP), tabua = rP > gP * 1.12 && gP > bP * 1.08 && (rP - bP) / rP > 0.27, macio = !tabua && (mxP < 82 || (mxP - Math.min(rP, gP, bP)) / mxP > 0.45);   // (8.1.15) o piso marrom é de tábua (16), o escuro ou bem colorido é carpete ou borracha (14), o resto é de lajota (20): é o que os modos Bonito e O melhor desenham
+      const chao = new THREE.Mesh(geo, guardar(new THREE.MeshLambertMaterial({ map: tex, userData: { gfxMat: tabua ? 16 : macio ? 14 : 20 } }))); chao.rotation.x = -Math.PI / 2; grupo.add(chao);
       G.quad([x0, 0, z0], [x1, 0, z0], [x1, H, z0], [x0, H, z0], parede, [0, 0, 1]);
       G.quad([x1, 0, z1], [x0, 0, z1], [x0, H, z1], [x1, H, z1], parede, [0, 0, -1]);
       G.quad([x0, 0, z1], [x0, 0, z0], [x0, H, z0], [x0, H, z1], parede, [1, 0, 0]);
@@ -577,7 +578,7 @@
           for (const [a, b] of [[8, 2], [7, 3], [9, 3], [6, 4], [10, 4], [7, 5], [9, 5], [8, 6]]) { g.fillRect(a, b, 1, 1); g.fillRect((a + 8) % 16, b + 8, 1, 1); }
           g.fillStyle = det2; g.fillRect(8, 4, 1, 1); g.fillRect(0, 12, 1, 1); }, false));
         t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(W / rep, D / rep);
-        const m = new THREE.Mesh(guardar(new THREE.PlaneGeometry(W, D)), guardar(new THREE.MeshLambertMaterial({ map: t }))); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); grupo.add(m);
+        const m = new THREE.Mesh(guardar(new THREE.PlaneGeometry(W, D)), guardar(new THREE.MeshLambertMaterial({ map: t, userData: { gfxMat: 14 } }))); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); grupo.add(m);   // (8.1.15) gfxMat 14: carpete (graficos.js)
       };
       carpete(23.3, 10.6, 0, 9.65, '#8a1c26', '#d8a840', '#f2d070', 1.6);          // saguão: vermelho com losangos dourados
       carpete(23.3, 18.6, 0, -5.6, '#2a1016', '#4a1c24', '#6a2a30', 1.2);           // sala: escuro

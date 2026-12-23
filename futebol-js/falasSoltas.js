@@ -403,6 +403,16 @@
       X('Será que ele conhece o próprio filho?', 'I wonder if he’s even met his own child.', '¿Conocerá a su propio hijo?', 'Chissà se conosce suo figlio.', 'Je me demande s’il connaît son propre enfant.'),
       X('Tomara que ele se acerte. Pela criança.', 'I hope he sorts himself out. For the child.', 'Ojalá se arregle. Por la criatura.', 'Spero che si metta a posto. Per il bambino.', 'J’espère qu’il va se reprendre. Pour l’enfant.'),
     ],
+    crime: [   // (8.1.15) a investigação, a blitz e a prisão por outros crimes, crimesMetro.js (8)
+      X('Não olha agora. Tem um processo passando.', 'Don’t look now. There goes a lawsuit.', 'No mires ahora. Ahí va un expediente.', 'Non guardare adesso. Sta passando un processo.', 'Ne regarde pas maintenant. Il y a un procès qui passe.'),
+      X('Eu li no jornal. Li duas vezes.', 'I read it in the paper. Twice.', 'Lo leí en el diario. Dos veces.', 'L’ho letto sul giornale. Due volte.', 'Je l’ai lu dans le journal. Deux fois.'),
+      X('Com o salário que ganha, ainda foi inventar.', 'With that salary, and still had to get clever.', 'Con el sueldo que gana, y todavía se puso a inventar.', 'Con quello stipendio, e doveva pure inventarsene una.', 'Avec ce salaire, et il a fallu inventer autre chose.'),
+      X('Pede autógrafo rápido. Antes da audiência.', 'Get the autograph quick. Before the hearing.', 'Pide el autógrafo rápido. Antes de la audiencia.', 'Chiedi l’autografo in fretta. Prima dell’udienza.', 'Demande vite l’autographe. Avant l’audience.'),
+      X('Todo mundo merece defesa. A nossa zaga também merecia.', 'Everyone deserves a defense. So did our team.', 'Todos merecen defensa. Nuestro equipo también.', 'Tutti meritano una difesa. Anche la nostra squadra.', 'Tout le monde mérite une défense. Notre équipe aussi.'),
+      X('Meu cunhado fez igual. Hoje vende seguro.', 'My brother-in-law did the same. He sells insurance now.', 'Mi cuñado hizo lo mismo. Hoy vende seguros.', 'Mio cognato ha fatto uguale. Ora vende assicurazioni.', 'Mon beau-frère a fait pareil. Il vend des assurances, maintenant.'),
+      X('Se aparecer uma viatura, eu não vi nada.', 'If a police car shows up, I saw nothing.', 'Si aparece una patrulla, yo no vi nada.', 'Se arriva una volante, io non ho visto niente.', 'Si une voiture de police arrive, je n’ai rien vu.'),
+      X('Dizem que confessou. Dizem que não. Eu digo que vai chover.', 'Some say there was a confession. Some say no. I say it’ll rain.', 'Dicen que confesó. Dicen que no. Yo digo que va a llover.', 'Dicono che ha confessato. Dicono di no. Io dico che piove.', 'On dit qu’il y a eu des aveux. On dit que non. Moi je dis qu’il va pleuvoir.'),
+    ],
     cadeia: [   // (8.1.11) depois da prisão (9)
       X('Olha quem saiu.', 'Look who’s out.', 'Mira quién salió.', 'Guarda chi è uscito.', 'Regarde qui est sorti.'),
       X('Esse não estava preso?', 'Wasn’t he in jail?', '¿Ese no estaba preso?', 'Quello non era in carcere?', 'Il n’était pas en prison, lui ?'),
@@ -467,6 +477,7 @@
         if (lago) por('lago', 4); if (casa && !ac) por('casa', 4); por('rua', ac ? 1 : 3); if (h >= 20 || h < 5) por('noite', 2); if (h >= 5 && h < 9.5) por('manha', 2);
       }
       try { const P = metro() && metro().pen, e = P ? P.escandalo() : ''; por(e === 'cad' ? 'cadeia' : e ? 'pensao' : '', e === 'cad' ? 4 : 3); } catch (er) { /* sem a pensão */ }   // (8.1.11) o escândalo recente na boca do povo
+      try { const Q = metro() && metro().cri; if (Q && Q.naBoca()) por('crime', 3.5); } catch (er) { /* sem os crimes */ }   // (8.1.15)
       por(ultimo(), 1.5); if (s.dados.pro && s.dados.pro.clube && s.dados.pro.presente) por('fama', 1);
       return r;
     }

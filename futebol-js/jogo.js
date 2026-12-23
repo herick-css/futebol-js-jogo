@@ -69,7 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.1.14';
+const VERSAO_JOGO = '8.1.16';
+// 8.1.16: as duas 8.1.15 juntas (a dos materiais, do gramado molhado e da cor do mar; e a dos crimes, da blitz, do vestiário e do avião). Na marina valem as duas: a cor contínua e o mar que vai até a névoa (pescamar.js)
+// 8.1.15 (pedido do Herick): nos gráficos Bonito e O melhor, cada coisa tem o seu material (graficos.js, "OS MATERIAIS": vidro, metal, lataria, tinta lisa, madeira, carpete, tecido, piso polido, asfalto), no lugar do mesmo granulado em tudo; o gramado molhado não reflete mais, só as poças; na marina a cor do mar é contínua até o horizonte (pescamar.js)
+// 8.1.15 (pedido do Herick): as escolhas ruins e as prisões com penas diferentes, a blitz do bafômetro (crimesMetro.js e crimesFalas.js, novos), o vestiário cheio com 25 conversas (resenhaVest.js, novo), o filme do avião (vooMetro.js, novo) e o mar da marina sem o fim à mostra. Por cima da 8.1.14 das segundas divisões
 // 8.1.14 (pedido do Herick): AS SEGUNDAS DIVISÕES DE VERDADE (ligasB.js, arquivo novo): os clubes da 2ª de 9 países, com escudo, uniforme, estádio e os 4 reservas da 3ª; todas as ligas no padrão 2027; o acesso, o playoff, a queda, as copas e as vagas continentais pela regra de cada país (mundo.js), na história, na carreira, no livre e no Editar
 // 8.1.13: as duas 8.1.11 juntas (a do iPhone e da pensão; e a das texturas, da água e do drible perfeito sem travada) + a 8.1.12 das viagens
 // 8.1.12 (pedido do Herick): nas viagens (moto, carro, Udder, ônibus) a rua vai até sumir na névoa, sem os blocos que tapavam o fim; na moto, a cabeça vira a de um modelo sem cabelo e sem barba e o capacete vai por cima (metropole.js)
@@ -25505,7 +25508,7 @@ const Fases = (() => {
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
-    + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho').split(' ');
+    + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest').split(' ');
   async function guardarTudo() {
     if (!CacheArq.ativo || guardarTudo.on || (navigator.connection && navigator.connection.saveData)) return 0; guardarTudo.on = true; let n = 0;
     for (const id of TODOS) {

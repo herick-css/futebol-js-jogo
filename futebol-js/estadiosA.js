@@ -2362,7 +2362,7 @@
     // os carros estacionados na beira da avenida (do lado da cidade)
     const carro = (x, z, ang) => {
       const c = CARROS[Math.floor(rnd() * CARROS.length)];
-      caixa(L, x, 0.65, z, 4.2, 0.9, 1.85, c, ang); caixa(L, x - Math.cos(ang) * 0.2, 1.4, z - Math.sin(ang) * 0.2, 2.2, 0.65, 1.7, tom(c, 0.7), ang);
+      L.gt = 11; caixa(L, x, 0.65, z, 4.2, 0.9, 1.85, c, ang); L.gt = 8; caixa(L, x - Math.cos(ang) * 0.2, 1.4, z - Math.sin(ang) * 0.2, 2.2, 0.65, 1.7, tom(c, 0.7), ang); L.gt = 0;   // (8.1.15) lataria e vidro
     };
     const pk = P + AV - 1.4;
     for (let x = -(ax + P); x < ax + P; x += 6) for (const s of [-1, 1]) if (rnd() < 0.42 && !bate(x - 3, s * (az + pk) - 2, x + 3, s * (az + pk) + 2)) carro(x, s * (az + pk), 0);

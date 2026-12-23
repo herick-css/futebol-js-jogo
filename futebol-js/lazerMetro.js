@@ -38,18 +38,15 @@
          Conta na carreira (app Carreira: sintético, futsal e várzea) e mexe nas habilidades como as outras peladas.
        · DEPOIS: +3 corações com cada amigo que jogou (uma vez por dia por amigo), Ativo +2, Tranquilo +1, e o grupo comenta o
          resultado no Zap Zap (vitória, empate, derrota, os gols do jogador).
-   - O VESTIÁRIO (depois de um jogo OFICIAL em que o jogador fez gol, deu assistência, ganhou jogando bem ou teve nota boa): 60% de
-     chance, uma vez por dia. Um colega do elenco (de verdade: o mesmo nome e rosto do serieb.js), de uniforme ou sem camisa, vem
-     elogiar. Responder TRANQUILO ("foi o time todo") faz ele passar o contato: "X foi adicionado aos seus contatos." Confiante:
-     ele ri e fica por isso. Grosso: ele se afasta (e não volta a elogiar), Tranquilo e Humilde caem.
-   - Desempenho: o saguão é uma sala só (1 Geo, atlas, 1 luz, ~45 malhas com a recepcionista); o vestiário, uma sala (1 Geo, atlas, 1
-     luz, 2 bonecos). O Zap Zap é HTML (dentro do #raizJogo, que já é a área visível: nada passa da tela) e não roda nada por quadro.
+   - O VESTIÁRIO (depois de um jogo OFICIAL): aqui se decide QUANDO a conversa acontece (sempre com 4 gols ou mais; 60% com gol, assistência, jogo bom ou derrota;
+     40% num jogo comum; uma vez por dia) e QUEM vem (um colega do elenco de verdade). O cenário, as cenas e as conversas são do resenhaVest.js (8.1.15).
+   - Desempenho: o saguão é uma sala só (1 Geo, atlas, 1 luz, ~45 malhas com a recepcionista). O vestiário: resenhaVest.js. O Zap Zap é HTML (dentro do #raizJogo, que já é a área visível: nada passa da tela) e não roda nada por quadro.
    - Salva em historia.cidade (dados.metro): contatos: [{ k, nome, sem, pos, hab, cl, dia, est }] · lazer: { jogos, v, e, d, ult,
      amigos: { id: dia } } · vest: { dia, grossos: [k] }.
    - (8.0.50) selecionar(..., { sem, resto }): a festa em casa (casaVida.js) tira quem mora junto da lista e troca o aviso do sorteio.
    (8.1.1, pedidos do Herick) Fora do país só quem mora junto pode ser chamado (os amigos da cidadezinha não vêm). Quem mora junto e
      deixou o negócio com gerente (ou está fora do país) não aparece como "trabalhando". O cinema do complexo abre 24 h. O vestiário
-     depois de 4 ou 5 gols: a conversa sempre acontece, com as falas próprias (VEST.muitos).
+     depois de 4 ou 5 gols: a conversa sempre acontece, com conversas próprias.
    ===================================================================== */
 (function () {
   'use strict';
@@ -342,32 +339,7 @@
   };
 
   // ------------------------------------------------------------------ O VESTIÁRIO: o colega elogia ({0} = o jogador, {1} = o adversário)
-  const VEST = {
-    muitos: [X('{0}, você fez {2} gols hoje! Eu nunca vi isso de perto. Assina a minha camisa?', '{0}, you scored {2} goals today! I’ve never seen that up close. Will you sign my shirt?', '{0}, ¡hiciste {2} goles hoy! Nunca vi eso de cerca. ¿Me firmas la camiseta?', '{0}, oggi hai fatto {2} gol! Non l’avevo mai visto da vicino. Mi firmi la maglia?', '{0}, tu as marqué {2} buts aujourd’hui ! Je n’avais jamais vu ça de près. Tu me signes le maillot ?'),   // (8.1.1, pedido do Herick) 4 e 5 gols
-      X('{2} gols, {0}! O vestiário vai falar disso a semana inteira. E o {1} vai ter pesadelo.', '{2} goals, {0}! The dressing room will talk about this all week. And {1} will have nightmares.', '¡{2} goles, {0}! El vestuario va a hablar de esto toda la semana. Y {1} va a tener pesadillas.', '{2} gol, {0}! Lo spogliatoio ne parlerà per tutta la settimana. E il {1} avrà gli incubi.', '{2} buts, {0} ! Le vestiaire va en parler toute la semaine. Et {1} va faire des cauchemars.'),
-      X('Eu parei de comemorar no {2}º gol. Fiquei só rindo. Que noite, {0}.', 'I stopped celebrating at goal number {2}. I was just laughing. What a night, {0}.', 'Dejé de festejar en el gol {2}. Me quedé riéndome. Qué noche, {0}.', 'Ho smesso di esultare al gol numero {2}. Ridevo e basta. Che serata, {0}.', 'J’ai arrêté de fêter au but numéro {2}. Je riais, c’est tout. Quelle soirée, {0}.')],
-    gol: [X('Que gol, {0}! Contra o {1}, ainda por cima. Tava guardado esse, hein?', 'What a goal, {0}! Against {1}, no less. You were saving that one, huh?', '¡Qué gol, {0}! Contra el {1}, encima. Lo tenías guardado, ¿eh?', 'Che gol, {0}! Contro il {1}, per giunta. Te lo tenevi in serbo, eh?', 'Quel but, {0} ! Contre {1}, en plus. Tu le gardais en réserve, hein ?'),
-      X('Ô, {0}! Aquele gol mudou o jogo. A torcida foi à loucura.', 'Hey, {0}! That goal changed the game. The fans went crazy.', '¡Eh, {0}! Ese gol cambió el partido. La hinchada se volvió loca.', 'Ehi, {0}! Quel gol ha cambiato la partita. I tifosi sono impazziti.', 'Hé, {0} ! Ce but a changé le match. Les supporters sont devenus fous.'),
-      X('Eu tava do lado quando você chutou. Sabia que ia entrar.', 'I was right next to you when you shot. I knew it was going in.', 'Estaba al lado cuando pateaste. Sabía que iba a entrar.', 'Ero lì accanto quando hai tirato. Sapevo che sarebbe entrato.', 'J’étais juste à côté quand tu as frappé. Je savais que ça allait rentrer.'),
-      X('Gol de quem joga com fome, {0}. Gostei de ver.', 'That’s the goal of someone hungry, {0}. Loved to see it.', 'Gol de quien juega con hambre, {0}. Me gustó verlo.', 'Gol di chi gioca con fame, {0}. Mi è piaciuto.', 'Un but de quelqu’un qui a faim, {0}. J’ai adoré.')],
-    ass: [X('Que passe, {0}! Era só empurrar pra dentro.', 'What a pass, {0}! All I had to do was tap it in.', '¡Qué pase, {0}! Solo había que empujarla.', 'Che passaggio, {0}! Bastava spingerla dentro.', 'Quelle passe, {0} ! Il n’y avait plus qu’à pousser.'),
-      X('Você viu o espaço antes de todo mundo. Assistência de craque.', 'You saw the space before anyone else. A star’s assist.', 'Viste el espacio antes que todos. Asistencia de crack.', 'Hai visto lo spazio prima di tutti. Assist da campione.', 'Tu as vu l’espace avant tout le monde. Une passe de crack.'),
-      X('Aquela bola que você deu contra o {1}... coisa linda, {0}.', 'That ball you played against {1}... beautiful, {0}.', 'Esa pelota que diste contra el {1}... hermosa, {0}.', 'Quel pallone che hai dato contro il {1}... bellissimo, {0}.', 'Ce ballon que tu as donné contre {1}... magnifique, {0}.')],
-    bem: [X('Jogou demais hoje, {0}. Segurou o time quando apertou.', 'You played great today, {0}. You held the team together when it got tough.', 'Jugaste muchísimo hoy, {0}. Sostuviste al equipo cuando apretó.', 'Hai giocato benissimo oggi, {0}. Hai tenuto su la squadra quando serviva.', 'Tu as super bien joué aujourd’hui, {0}. Tu as tenu l’équipe quand ça chauffait.'),
-      X('Que partida, {0}! Ganhar do {1} assim não é pra qualquer um.', 'What a match, {0}! Beating {1} like that isn’t for everyone.', '¡Qué partido, {0}! Ganarle al {1} así no es para cualquiera.', 'Che partita, {0}! Battere il {1} così non è da tutti.', 'Quel match, {0} ! Battre {1} comme ça, ce n’est pas donné à tout le monde.'),
-      X('Corri do seu lado o jogo inteiro. Você não parou um minuto.|Corri do seu lado o jogo inteiro. Você não parou um minuto.', 'I ran next to you the whole game. You didn’t stop for a minute.|I ran next to you the whole game. You didn’t stop for a minute.', 'Corrí a tu lado todo el partido. No paraste ni un minuto.|Corrí a tu lado todo el partido. No paraste ni un minuto.', 'Ho corso al tuo fianco tutta la partita. Non ti sei fermato un minuto.|Ho corso al tuo fianco tutta la partita. Non ti sei fermata un minuto.', 'J’ai couru à côté de toi tout le match. Tu ne t’es pas arrêté une minute.|J’ai couru à côté de toi tout le match. Tu ne t’es pas arrêtée une minute.')],
-    resp: [X('Valeu, mano! Foi o time todo hoje.', 'Thanks, man! It was the whole team today.', '¡Gracias, hermano! Hoy fue todo el equipo.', 'Grazie, fratello! Oggi è stata tutta la squadra.', 'Merci, mon pote ! Aujourd’hui c’était toute l’équipe.'),
-      X('Eu sei. Hoje eu tava inspirado.|Eu sei. Hoje eu tava inspirada.', 'I know. I was inspired today.|I know. I was inspired today.', 'Lo sé. Hoy estaba inspirado.|Lo sé. Hoy estaba inspirada.', 'Lo so. Oggi ero ispirato.|Lo so. Oggi ero ispirata.', 'Je sais. J’étais inspiré aujourd’hui.|Je sais. J’étais inspirée aujourd’hui.'),
-      X('Tô cansado. Me deixa quieto.|Tô cansada. Me deixa quieta.', 'I’m tired. Leave me alone.|I’m tired. Leave me alone.', 'Estoy cansado. Déjame tranquilo.|Estoy cansada. Déjame tranquila.', 'Sono stanco. Lasciami in pace.|Sono stanca. Lasciami in pace.', 'Je suis fatigué. Laisse-moi tranquille.|Je suis fatiguée. Laisse-moi tranquille.')],
-    calmo: [X('Gostei de você, {0}. Humilde e joga muito.', 'I like you, {0}. Humble and plays great.', 'Me caes bien, {0}. Humilde y juega mucho.', 'Mi piaci, {0}. Umile e gioca benissimo.', 'Je t’aime bien, {0}. Humble et très fort.'),
-      X('É assim que se fala. Time grande é time unido.', 'That’s the spirit. A big team is a united team.', 'Así se habla. Equipo grande es equipo unido.', 'Così si parla. Una grande squadra è una squadra unita.', 'C’est comme ça qu’on parle. Une grande équipe, c’est une équipe soudée.')],
-    contato: X('Se quiser me chamar para algum rolê, só dar um toque.', 'If you ever want to hang out, just give me a shout.', 'Si quieres invitarme a algún plan, solo avísame.', 'Se vuoi chiamarmi per uscire, fammi un fischio.', 'Si tu veux qu’on se fasse un truc, fais-moi signe.'),
-    jaTem: X('E bora marcar um futebol qualquer dia, hein? Tô no seu Zap.', 'And let’s set up a game some day, huh? I’m on your Zap.', 'Y a ver si organizamos un partido un día de estos, ¿eh? Estoy en tu Zap.', 'E organizziamo una partita uno di questi giorni, eh? Sono nel tuo Zap.', 'Et on se fait un match un de ces jours, hein ? Je suis dans ton Zap.'),
-    conf: [X('Humildade zero, hein? Mas jogou, não vou mentir.', 'Zero humility, huh? But you did play well, I won’t lie.', 'Cero humildad, ¿eh? Pero jugaste, no voy a mentir.', 'Umiltà zero, eh? Ma hai giocato, non mento.', 'Zéro humilité, hein ? Mais tu as bien joué, je ne vais pas mentir.'),
-      X('Haha, convencido! Mas tá certo, hoje foi seu dia.|Haha, convencida! Mas tá certo, hoje foi seu dia.', 'Haha, cocky! But fair enough, today was your day.|Haha, cocky! But fair enough, today was your day.', '¡Jaja, creído! Pero bueno, hoy fue tu día.|¡Jaja, creída! Pero bueno, hoy fue tu día.', 'Ahah, presuntuoso! Ma è vero, oggi era la tua giornata.|Ahah, presuntuosa! Ma è vero, oggi era la tua giornata.', 'Haha, prétentieux ! Mais c’est vrai, c’était ton jour.|Haha, prétentieuse ! Mais c’est vrai, c’était ton jour.')],
-    grosso: [X('Beleza... só quis elogiar.', 'Alright... I just wanted to say well done.', 'Bueno... solo quería felicitarte.', 'Va bene... volevo solo farti i complimenti.', 'D’accord... je voulais juste te féliciter.'),
-      X('Nossa. Tá bom, não incomodo mais.', 'Wow. Fine, I won’t bother you again.', 'Vaya. Está bien, no molesto más.', 'Accidenti. Va bene, non disturbo più.', 'Ouah. D’accord, je ne te dérange plus.')],
-  };
+  //   (8.1.15: as conversas, as cenas e o cenário mudaram para o resenhaVest.js)
 
   // ------------------------------------------------------------------ os nomes de quem vem sorteado (a pelada: apelidos de quadra)
   const NOMES_M = ['Juninho', 'Carlão', 'Dudu', 'Fabinho', 'Tiago', 'Rafinha', 'Gui', 'Bruninho', 'Leléu', 'Marcão', 'Pedrinho', 'Vini', 'Biel', 'Netinho', 'Caio', 'Diego', 'Renan', 'Igor', 'Kaká', 'Zé',
@@ -882,7 +854,7 @@
     function construir(nome, A) {
       const k = C.K(); if (!k) return null;
       if (nome === 'mtBoliche') return M.bol ? M.bol.construir(A, k) : null;
-      return nome === 'mtVest' ? construirVest(A, k) : construirSaguao(A, k);
+      return nome === 'mtVest' ? (M.rsv ? M.rsv.construir(A, k) : null) : construirSaguao(A, k);   // (8.1.15) o vestiário: resenhaVest.js
     }
     // o nome em duas linhas (a palavra mais perto do meio quebra a linha)
     function duasLinhas(txt) { const P = String(txt).split(' '); if (P.length < 2) return [txt, '']; let best = 1, dm = 1e9; for (let i = 1; i < P.length; i++) { const a = P.slice(0, i).join(' ').length, b2 = P.slice(i).join(' ').length, d2 = Math.abs(a - b2); if (d2 < dm) { dm = d2; best = i; } } return [P.slice(0, best).join(' '), P.slice(best).join(' ')]; }
@@ -919,43 +891,7 @@
     }
     function numClube() { try { const sb = api.serieb && api.serieb(); if (sb && sb._fns && sb._fns.numJ) return sb._fns.numJ(); } catch (e) { /* nada */ } return (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.numero) || 10; }   // (8.0.18) o número do clube (serieb.js numJ, desde a 8.0.17), não o favorito
     function corClube() { let U = null; try { const tm = C.SB() && C.SB().timeTreino ? C.SB().timeTreino() : null; U = tm && tm.uniforme; } catch (e) { U = null; } return U || { camisa: '#c8202e', listra: '#f4f4f0', gola: '#f4f4f0', calcao: '#f4f4f0', meia: '#c8202e', sola: '#f4f4f0' }; }
-    function construirVest(A, k) {
-      const pxl = C.pxl, U = corClube(), c1 = U.camisa, c2 = U.listra || '#f4f4f0';
-      const B = C.sala(A, { W: 8, D: 6, H: 3.6, fundo: 0x0c1014, dist: 6.0, baixo: k.escuro(c1), alto: '#e8eef2', friso: c2, porta: '#3a3a40', capacho: c1, piso: C.PISO.lajota('#c9ced4', '#aeb5bc') }), { x0, x1, z0, z1 } = B;
-      const bx = (w, h, dp, c, x, y, z) => B.box(w, h, dp, c, x, y, z);
-      // os armários (parede norte) nas cores do clube, com a plaquinha do número; o do jogador com a camisa pendurada
-      for (let i = 0; i < 12; i++) {
-        const lx = x0 + 0.5 + i * 0.6, cor = i % 2 ? k.escuro(c1) : c1;
-        bx(0.56, 1.95, 0.42, cor, lx, 0, z0 + 0.22); bx(0.44, 0.02, 0.02, '#1c1c1f', lx, 1.72, z0 + 0.44); bx(0.44, 0.02, 0.02, '#1c1c1f', lx, 1.64, z0 + 0.44); bx(0.04, 0.12, 0.02, '#c9ced4', lx + 0.2, 0.95, z0 + 0.44);
-        B.decal({ x: lx, y: 1.45, z: z0 + 0.445, w: 0.2, h: 0.1, ry: 0, ppm: 64, d: (g, w, h) => { pxl(g, '#f4f4f0', 0, 0, w, h); k.texto(g, String(i + 2), w / 2, h / 2 + 1, Math.floor(h * 0.8), '#1c1c1f'); } });
-      }
-      B.bloq(0, z0 + 0.22, B.W - 0.6, 0.46);
-      // a camisa do clube pendurada no armário do meio (o número do jogador)
-      const num = numClube();
-      const cn = typeof corTextoSobre === 'function' ? corTextoSobre(c1) : c2, cb = cn;   // (8.0.18) contorno e número na cor que aparece sobre a camisa (clube branco ou preto)
-      B.decal({ x: -1.7, y: 1.08, z: z0 + 0.46, w: 0.5, h: 0.54, ry: 0, ppm: 64, d: (g, w, h) => { pxl(g, cb, 5, 0, w - 10, h); pxl(g, cb, 0, 2, w, 10); pxl(g, c1, 7, 2, w - 14, h - 4); pxl(g, c1, 2, 4, w - 4, 6); pxl(g, c2, 7, 2, w - 14, 2); k.texto(g, String(num), w / 2, h / 2 + 3, Math.floor(h * 0.4), cn); } });
-      // os bancos de madeira (o do meio é onde o jogador senta) e as toalhas
-      for (const [bxx, bz, L] of [[0, -1.45, 4.6], [x1 - 0.55, 1.0, 2.2]]) {
-        const lado = bz > 0; if (lado) { bx(0.4, 0.06, L, '#9a6a3a', bxx, 0.42, bz); for (const dz of [-L / 2 + 0.2, L / 2 - 0.2]) bx(0.34, 0.42, 0.08, '#6a4428', bxx, 0, bz + dz); B.bloq(bxx, bz, 0.42, L); }
-        else { bx(L, 0.06, 0.4, '#9a6a3a', bxx, 0.42, bz); for (const dx of [-L / 2 + 0.2, L / 2 - 0.2]) bx(0.08, 0.42, 0.34, '#6a4428', bxx + dx, 0, bz); B.bloq(bxx, bz, L, 0.42); }
-      }
-      for (const [tx2, c] of [[-1.9, '#f4f4f0'], [1.3, c1], [1.9, '#f4f4f0']]) bx(0.32, 0.05, 0.26, c, tx2, 0.48, -1.45);
-      bx(0.5, 0.36, 0.34, '#1c1c1f', 0.9, 0.48, -1.5); bx(0.5, 0.06, 0.34, c1, 0.9, 0.84, -1.5);   // a bolsa do clube em cima do banco
-      // o quadro de tática (oeste) e o escudo no piso
-      k.quadro(B, 'O', -0.2, 1.6, 1.8, 1.0, (g, w, h) => {
-        pxl(g, '#f4f6f8', 0, 0, w, h); pxl(g, '#2a8a4a', 6, 6, w - 12, h - 12); pxl(g, '#f4f4f0', w / 2, 6, 1, h - 12); pxl(g, '#f4f4f0', 6, h / 2, w - 12, 1);
-        for (const [x, y] of [[0.3, 0.3], [0.3, 0.7], [0.55, 0.5], [0.72, 0.25], [0.72, 0.75]]) pxl(g, '#c8202e', Math.floor(w * x) - 2, Math.floor(h * y) - 2, 4, 4);
-        for (const [x, y] of [[0.2, 0.5], [0.45, 0.3], [0.45, 0.7]]) pxl(g, '#1c1c1f', Math.floor(w * x) - 2, Math.floor(h * y) - 2, 4, 4);
-      }, { moldura: '#c9ced4', ppm: 40 });
-      k.tapete(B, 0, 0.6, 1.4, 1.4, (g, w, h) => { const r = Math.min(w, h) / 2 - 2; g.fillStyle = c1; g.beginPath(); g.arc(w / 2, h / 2, r, 0, Math.PI * 2); g.fill(); g.fillStyle = c2; g.beginPath(); g.arc(w / 2, h / 2, r * 0.62, 0, Math.PI * 2); g.fill(); g.fillStyle = c1; g.fillRect(w / 2 - r * 0.3, h / 2 - r * 0.3, r * 0.6, r * 0.6); }, 28);
-      // os chuveiros (leste, ao fundo) e o cesto
-      for (let i = 0; i < 2; i++) { const cx = x1 - 0.55, cz = -2.3 + i * 1.0; bx(0.9, 0.04, 0.9, '#bcdcea', cx, 0, cz); bx(0.05, 2.0, 0.9, '#9cc8dc', cx - 0.47, 0, cz); bx(0.1, 0.1, 0.1, '#c9ced4', cx + 0.3, 2.0, cz); }
-      B.bloq(x1 - 0.55, -1.8, 0.95, 2.0);
-      bx(0.42, 0.5, 0.42, '#5a6a7a', x0 + 0.5, 0, 1.9); bx(0.36, 0.1, 0.36, '#f4f4f0', x0 + 0.5, 0.5, 1.9); B.bloq(x0 + 0.5, 1.9, 0.44, 0.44);
-      k.luz(B, 0xf4f8ff, 0.5, 9, 0, 2.8, -0.4); k.luz(B, 0xfff0dc, 0.22, 5, 0, 2.2, 1.6);   // (2 luzes: a do teto e a da frente do banco, para os rostos)
-      return C.pronto(B);
-    }
-
+    // (8.1.15, pedido do Herick) o vestiário grande, os colegas em volta, as cenas e as conversas: resenhaVest.js
     // ---------------------------------------------------------------- o uniforme: troca o boneco de um NPC pelo jogador de uniforme (ou sem camisa)
     function vestir(A, ap, U, num, nomeCam, semCamisa, f) {
       const velho = A.m, pai = velho.raiz.parent, s = S();
@@ -977,7 +913,7 @@
       if (!res || res.semJogo || res.expulso || !(res.min > 0)) return null;
       if ((res.gols | 0) >= 4) return 'muitos'; if ((res.gols | 0) > 0) return 'gol'; if ((res.ass | 0) > 0) return 'ass';   // (8.1.1) 4 ou 5 gols: o colega fala disso
       if ((res.venceu && res.nota >= 7) || res.nota >= 7.5) return 'bem';
-      return null;
+      return !res.venceu && !res.empate && (res.eles | 0) > (res.nos | 0) ? 'perdeu' : 'normal';   // (8.1.15) derrota e jogo comum também têm conversa (menos vezes)
     }
     function colegaParaCena() {
       let tm = null; try { tm = C.SB() && C.SB().timeTreino ? C.SB().timeTreino() : null; } catch (e) { tm = null; }
@@ -989,19 +925,19 @@
     }
     async function depoisDoJogo(res, forcar) {
       const mot = motivo(res), V = vestD(), d = dd();
-      if (!mot && !forcar) return false;
-      if (!forcar && (V.dia === d.dia || (mot !== 'muitos' && Math.random() >= 0.6))) return false;   // (8.1.1) depois de 4 ou 5 gols a conversa sempre acontece
+      if ((!mot && !forcar) || !M.rsv) return false;
+      if (!forcar && (V.dia === d.dia || (mot !== 'muitos' && Math.random() >= (mot === 'normal' ? 0.4 : 0.6)))) return false;   // (8.1.1) depois de 4 ou 5 gols a conversa sempre acontece
       const cg = colegaParaCena(); if (!cg) return false;
       V.dia = d.dia;
       let adv = ''; try { const h = C.SB().resenha().hist; adv = (h[h.length - 1] || {}).adv || ''; } catch (e) { adv = ''; }
-      M.vest = { cg, mot: mot || 'bem', adv, gols: (res && res.gols) | 0, venceu: !!(res && res.venceu), semCamisa: forcar && forcar.semCamisa != null ? !!forcar.semCamisa : Math.random() < 0.5, U: corClube() };   // (forcar: os testes)
+      M.vest = { cg, mot: mot || 'bem', adv, gols: (res && res.gols) | 0, venceu: !!(res && res.venceu), forcaConv: forcar && forcar.conv, semCamisa: forcar && forcar.semCamisa != null ? !!forcar.semCamisa : Math.random() < 0.5, U: corClube() };   // (forcar: os testes)
       const s = S();
       try {
         s.manterPreto = true;
         await api.entrarEm({ nome: 'mtVest', x: s.jog.x - 0.4, z: s.jog.z, sai: 0 });
         s.manterPreto = false;
         if (!s.dentro || s.dentro.nome !== 'mtVest' || !M.vest || !M.vest.eu) return false;
-        await cenaVest();
+        await M.rsv.cena();
       } catch (e) { console.warn('[Complexo] vestiário:', e); }
       finally {
         s.manterPreto = false; C.legenda('');
@@ -1018,74 +954,7 @@
     function entrou(nome, R) {
       if (nome === 'mtBoliche') { if (M.bol) M.bol.entrou(R); return; }
       M.R = R;
-      if (nome !== 'mtVest' || !M.vest) return;
-      const s = S(), Vs = M.vest, U = Vs.U, j = Vs.cg.j, pnum = numClube();
-      let apJ = {}; try { apJ = api.aparenciaNaPartida() || {}; } catch (e) { apJ = {}; }
-      if (!apJ.pele || !apJ.cabelo) apJ = Object.assign(api.apFixa(77, fem() ? 'F' : 'M'), apJ);   // (um save sem personagem montado: um rosto padrão)
-      M.atores = [];   // (8.0.18) cada boneco entra na lista assim que nasce: o saiu descarta mesmo se algo falhar no meio
-      const eu = api.criarNPCFixo(apJ, fem(), 1, [U.camisa, U.calcao || '#f4f4f0', U.listra || '#f4f4f0', '#1c1c1f']); eu.tipo = 'lzVest'; M.atores.push(eu);
-      vestir(eu, apJ, U, pnum, '', false, fem());
-      C.sentarEm(eu, -0.45, -1.45, 0.48, SUL);
-      const apC = {}; for (const kk of ['pele', 'cabelo', 'estilo', 'rosto', 'labio', 'barba', 'corBarba', 'enfeites']) if (j[kk] != null) apC[kk] = j[kk];
-      const col = api.criarNPCFixo(apC, false, 1, [U.camisa, U.calcao || '#f4f4f0', U.listra || '#f4f4f0', '#1c1c1f']); col.tipo = 'cena'; M.atores.push(col);   // ('cena': o passoCena do cidade.js leva ele pela rota do api.andar, com as pernas andando)
-      const nC = j.numero || [2, 3, 4, 5, 6, 7, 8, 11, 13, 14, 15, 16, 17, 18, 19][(j._i | 0) % 15];
-      vestir(col, apC, U, nC === pnum ? nC + 10 : nC, '', Vs.semCamisa, false);
-      C.emPe(col, 2.6, -0.6, OESTE);
-      s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.lzEu = { A: eu, nome: nomeJog(), voz: typeof PERSONAGEM !== 'undefined' && typeof PERSONAGEM.voz === 'number' ? PERSONAGEM.voz : 2 };
-      s.falantesExtra.lzCol = { A: col, nome: j.nome, voz: 1 + (C.semDe(j.nome) % 3) };
-      Vs.eu = eu; Vs.col = col; C.esconderJog(true);
-    }
-    async function cenaVest() {
-      const Vs = M.vest, eu = Vs.eu, col = Vs.col, j = Vs.cg.j, tm = Vs.cg.tm, nome = nomeJog(), s = S();
-      s.modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ }
-      const olhar = (A, B2) => { A.yawAlvo = Math.atan2(-(B2.z - A.z), B2.x - A.x); };
-      C.esconderJog(true);                                               // (o entrarEm põe o jogador de volta na porta: some de novo)
-      try { api.esconderHud(true); } catch (e) { /* nada */ }            // (8.0.18) sem a barra de data e dinheiro na cena (o abrirMapa devolve)
-      api.camCena({ px: -1.3, py: 2.1, pz: 2.4, tx: 0.3, ty: 0.9, tz: -1.0 });   // (8.0.18) do lado oeste: o colega chega sem tampar o jogador
-      C.legenda(T(TX.vestLeg)); await api.preto(false, 500);
-      await api.andar(col, [[0.45, -0.5]], 1.1);
-      C.legenda(''); olhar(col, eu); olhar(eu, col); await esperar(300);
-      // ele fala (por cima do ombro do jogador)
-      api.camCena({ px: -1.55, py: 1.6, pz: 1.1, tx: 0.35, ty: 1.02, tz: -0.75 });   // (8.0.45, defeito visto pelo Herick) a câmera ficava a 85 cm, atrás da cabeça do jogador (o cabelo tapava a tela): agora vem da frente, de lado, com os dois no quadro acima da caixa de fala
-      const LV = VEST[Vs.mot].filter((k) => (Vs.adv || k.indexOf('{1}') < 0) && (Vs.venceu || k.indexOf('Ganhar') < 0));   // (sem o adversário: as que não usam o nome; sem vitória: nada de "ganhar do...")
-      await api.fala('lzCol', fmt(T(pk(LV.length ? LV : VEST[Vs.mot])), nome, Vs.adv, Vs.gols | 0));   // (8.1.1) {2}: os gols
-      // o jogador responde (de frente para ele)
-      // ele senta do lado do jogador; os dois, de frente para a câmera, meio virados um para o outro
-      C.sentarEm(col, 0.35, -1.45, 0.48, SUL - 0.5); eu.yaw = eu.yawAlvo = SUL + 0.5;
-      const DUPLA = { px: -0.05, py: 1.25, pz: 1.05, tx: -0.05, ty: 1.0, tz: -1.45 };
-      api.camCena(DUPLA);
-      let r = -1; try { r = await Escolha.mostrar(T(TX.respQ), VEST.resp.map((k) => fmt(T(k)))); } catch (e) { r = 0; }
-      try { Dialogo.esconder(); } catch (e) { /* nada */ }
-      if (r < 0) r = 0;
-      await api.fala('lzEu', fmt(T(VEST.resp[r])));
-      api.camCena(DUPLA);
-      const chave = tm.id + '|' + j.nome, V = vestD();
-      if (r === 0) {
-        try { Espectros.mover('tranquilo', 1, 'elogio no vestiário'); Espectros.mover('humilde', 1, 'elogio no vestiário'); } catch (e) { /* nada */ }
-        await api.fala('lzCol', fmt(T(pk(VEST.calmo)), nome));
-        const ja = contatos().some((c) => c.k === chave);
-        if (ja) await api.fala('lzCol', fmt(T(VEST.jaTem), nome));
-        else {
-          await api.fala('lzCol', fmt(T(VEST.contato), nome));
-          contatos().push({ k: chave, nome: j.nome, sem: j.semente | 0, pos: j.pos || 'MID', hab: Object.assign({}, j.hab || {}), cl: tm.nome || '', dia: dd().dia, est: C.semDe(j.nome) % 3 });
-          try { Dialogo.esconder(); } catch (e) { /* nada */ }
-          try { api.som(); } catch (e) { /* nada */ }
-          C.legenda(tt(TX.contato, j.nome)); await esperar(2400); C.legenda('');
-        }
-      } else if (r === 1) {
-        try { Espectros.mover('confiante', 1, 'elogio no vestiário'); Espectros.mover('humilde', -1, 'elogio no vestiário'); } catch (e) { /* nada */ }
-        await api.fala('lzCol', fmt(T(pk(VEST.conf)), nome));
-      } else {
-        try { Espectros.mover('tranquilo', -1, 'grosso no vestiário'); Espectros.mover('humilde', -1, 'grosso no vestiário'); } catch (e) { /* nada */ }
-        await api.fala('lzCol', fmt(T(pk(VEST.grosso)), nome));
-        if (!V.grossos.includes(chave)) V.grossos.push(chave);
-        try { Dialogo.esconder(); } catch (e) { /* nada */ }
-        api.camCena({ px: 1.5, py: 2.1, pz: 2.5, tx: 0.6, ty: 0.9, tz: -0.6 });
-        C.emPe(col, 0.35, -1.05, LESTE); col.tipo = 'cena'; col.poseFn = null;   // levanta e vai embora
-        api.andar(col, [[1.6, -0.6], [3.0, -0.35]], 1.2).catch(() => {}); await esperar(1300);   // (8.0.18) ele vai saindo e a tela escurece (o finally) antes de ele parar
-      }
-      try { Dialogo.esconder(); } catch (e) { /* nada */ }
-      C.gravar(); await esperar(400);
+      if (nome === 'mtVest' && M.vest && M.rsv) M.rsv.entrou(R);
     }
     function saiu(nome) {
       const s = S();
@@ -1095,10 +964,12 @@
     }
     function limpar() { fecharSel(); zapFechar(); M.vest = null; M.R = null; if (M.bol && M.bol.limpar) { try { M.bol.limpar(); } catch (e) { /* nada */ } } try { if (BQ) BQ.limpar(); } catch (e) { /* nada */ } if (M.ten && M.ten.limpar) { try { M.ten.limpar(); } catch (e) { /* nada */ } } }   // (8.0.21) e o basquete; (8.0.42) e o tênis
 
+    // (8.1.15) a resenha do vestiário
+    try { Fases.carregar('resenhaVest').then((rv) => { if (rv && rv.criar) M.rsv = rv.criar({ api, M, C: Object.assign({ esperar }, C), t: (k, ...a) => fmt(T(k), ...a), dia: () => dd().dia, novoContato: (n) => tt(TX.contato, n), metro: () => C.M || {}, LZ: { vestir, corClube, numClube, nomeJog, vestD, contatos, fem } }); }, (e) => console.warn('[Complexo] resenhaVest.js não veio:', e)); } catch (e) { console.warn('[Complexo] sem o vestiário:', e); }
     // (8.0.19) o boliche (bolicheMetro.js): a sala, a física, a partida contra 2 a 5 e as outras pistas
     try { Fases.carregar('tenisMetro').then((tm) => { if (tm && tm.criar) M.ten = tm.criar({ C, api, LZ: { textoNoPreto, selecionar, zapConvite, zapAbrir, zapRodar, zSys, zapFechar, membrosTxt, trabalhando, apAmigo, voltarMapa, lz, hJogoFormado, NIVEL_AMIGO, jogadorAmigo } }); }, (e) => console.warn('[Complexo] tenisMetro.js não veio:', e)); } catch (e) { console.warn('[Complexo] sem o tênis:', e); }   // (8.0.42) o tênis
     try { Fases.carregar('bolicheMetro').then((bm) => { if (bm && bm.criar) M.bol = bm.criar({ C, api, LZ: { textoNoPreto, carregando: () => T(TX.carregando), selecionar, zapConvite, zapAbrir, zapRodar, zSys, zapFechar, membrosTxt, trabalhando, apAmigo, voltarMapa, lz, hJogoFormado, NIVEL_AMIGO } }); }, (e) => console.warn('[Complexo] bolicheMetro.js não veio:', e)); } catch (e) { console.warn('[Complexo] sem o boliche:', e); }
-    return { tem, construir, entrou, saiu, limpar, hub, escolher, rodar, tick: (dt) => { if (M.bol && M.bol.tick) M.bol.tick(dt); }, tickBq, depoisDoJogo, TX, _M: M, _fns: { vestir, corClube, numClube, nomeJog, basquete, jogarBasquete, bq, modoBq, amigos, contatos, trabalhando, cfgPartida, selecionar, zapConvite, zapDepois, apAmigo, nomeAmigo, voltarMapa, zapAbrir, zapFechar, zapRodar, zSys, membrosTxt, pelada, cinema, jogar, motivo, NIVEL_AMIGO, ZAP, VEST } };
+    return { tem, construir, entrou, saiu, limpar, hub, escolher, rodar, tick: (dt) => { if (M.bol && M.bol.tick) M.bol.tick(dt); }, tickBq, depoisDoJogo, TX, _M: M, _fns: { colegaParaCena, vestir, corClube, numClube, nomeJog, basquete, jogarBasquete, bq, modoBq, amigos, contatos, trabalhando, cfgPartida, selecionar, zapConvite, zapDepois, apAmigo, nomeAmigo, voltarMapa, zapAbrir, zapFechar, zapRodar, zSys, membrosTxt, pelada, cinema, jogar, motivo, NIVEL_AMIGO, ZAP } };
   }
 
   window.FutebolJS.registrarFase({ id: 'lazerMetro', nome: 'Atividades e entretenimento', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar });

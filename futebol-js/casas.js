@@ -225,6 +225,10 @@
     }
 
     // ================================================================ A OBRA (a sala vazia: piso, paredes, porta, divisória)
+    // (8.1.15) do que é feito um piso que não disse: a cor média da textura. Marrom é tábua (16: o veio corre no comprido da tábua), o resto é lajota (20)
+    function pisoDe(tex) {
+      try { const c = tex.image, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } return r > g * 1.12 && g > b * 1.1 && (r - b) / r > 0.27 ? 16 : 20; } catch (e) { return 20; }
+    }
     function obra(A, cfg) {
       const W = cfg.W, D = cfg.D, H = cfg.H || 2.7, x0 = -W / 2, x1 = W / 2, z0 = -D / 2, z1 = D / 2;
       const grupo = new THREE.Group(), Gc = new A.Geo();
@@ -235,18 +239,19 @@
         box: (w, h, d, cor, x, y, z, topo) => Gc.box(w, h, d, cor, x, y, z, topo),
         bloq: (x, z, w, d) => R.col.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }),
         sentar: (x, z, fx, fz, h, tipo) => R.assentos.push({ x, z, fx, fz, h, tipo: tipo || 'cadeira' }) - 1,
-        decal: (o) => { B.atlas.push(o); return o; } };
+        decal: (o) => { B.atlas.push(o); return o; }, com: (gt, fn) => { Gc.feito(gt, fn); } };   // (8.1.15) com(gt, fn): tudo o que fn desenhar é daquele material (os números estão no graficos.js)
       // o piso (textura própria, repetida) e as paredes (barrado embaixo, a cor de cima, o friso e o rodapé)
       const pt = cfg.piso || {}, tile = pt.m || 1.2, tex = A.guardar(A.texCanvas(32, 32, PS && pt.d ? (g, w, h) => PS.pintar(g, () => pt.d(g, w, h), true) : pt.d));
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       const geo = A.guardar(new THREE.PlaneGeometry(W, D)), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / tile, uv.getY(i) * D / tile);
-      const piso = new THREE.Mesh(geo, A.guardar(new THREE.MeshLambertMaterial({ map: tex }))); piso.rotation.x = -Math.PI / 2; grupo.add(piso);
+      const piso = new THREE.Mesh(geo, A.guardar(new THREE.MeshLambertMaterial({ map: tex, userData: { gfxMat: pt.gt || pisoDe(tex) } }))); piso.rotation.x = -Math.PI / 2; grupo.add(piso);   // (8.1.15) gfxMat: do que é o piso
       const HB = cfg.hb || 1.0, PB = cfg.baixo, PA = cfg.alto;
       for (const [y0, y1, c] of [[0, HB, PB], [HB, H, PA]]) {
+        { const n = parseInt(String(c).slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; Gc.gt = r > g * 1.12 && g > b * 1.1 && (r - b) / r > 0.3 && r < 200 ? 0 : 13; }   // (8.1.15) parede pintada; a de baixo marrom é lambri de madeira (o graficos.js reconhece)
         Gc.quad([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], c, [0, 0, 1]); Gc.quad([x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x1, y1, z1], c, [0, 0, -1]);
         Gc.quad([x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], c, [1, 0, 0]); Gc.quad([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], c, [-1, 0, 0]);
       }
-      const fr = cfg.friso || '#5a4030';
+      Gc.gt = 0; const fr = cfg.friso || '#5a4030';
       Gc.box(W - 0.06, 0.04, 0.03, fr, 0, HB - 0.02, z0 + 0.015); Gc.box(0.03, 0.04, D - 0.06, fr, x0 + 0.015, HB - 0.02, 0); Gc.box(0.03, 0.04, D - 0.06, fr, x1 - 0.015, HB - 0.02, 0);
       Gc.box(W - 0.06, 0.1, 0.03, fr, 0, 0, z0 + 0.015); Gc.box(0.03, 0.1, D - 0.06, fr, x0 + 0.015, 0, 0); Gc.box(0.03, 0.1, D - 0.06, fr, x1 - 0.015, 0, 0);
       // a porta de saída (sul) e o capacho
@@ -284,19 +289,21 @@
     function cama(B, o) {
       const { x, z, w, l } = o, zc = z - l / 2, mad = o.madeira || '#6a4428';
       B.box(w + 0.04, 0.22, l, mad, x, 0.08, z); for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B.box(0.06, 0.08, 0.06, mad, x + dx * (w / 2 - 0.02), 0, z + dz * (l / 2 - 0.04));
+      const pano = B.Gc.gt; B.Gc.gt = 18;                                // (8.1.15) o colchão, a colcha e os travesseiros são de tecido
       B.box(w - 0.04, 0.18, l - 0.06, o.lencol || '#f2f2ee', x, 0.3, z + 0.01);                                         // o colchão com o lençol
       const lc = l * 0.66, zcol = z + l / 2 - lc / 2 + 0.006;
       B.box(w + 0.09, 0.205, lc, o.colcha, x, 0.3, zcol); B.box(w + 0.1, 0.03, 0.12, o.dobra || o.lencol || '#f2f2ee', x, 0.48, zcol - lc / 2 + 0.06);   // (a colcha sobra 4 cm de cada lado: nada de face no mesmo plano)   // a colcha e a dobra do lençol
+      B.Gc.gt = pano;
       if (o.ferro) { B.box(w + 0.06, 0.05, 0.05, o.ferro, x, 1.12, zc + 0.03); B.box(w + 0.06, 0.05, 0.05, o.ferro, x, 0.7, zc + 0.03); for (let i = 0; i <= 6; i++) B.box(0.035, 1.12, 0.035, o.ferro, x - w / 2 - 0.02 + i * (w + 0.04) / 6, 0, zc + 0.03); B.box(w + 0.06, 0.05, 0.05, o.ferro, x, 0.62, z + l / 2 - 0.02); for (let i = 0; i <= 6; i++) B.box(0.035, 0.62, 0.035, o.ferro, x - w / 2 - 0.02 + i * (w + 0.04) / 6, 0, z + l / 2 - 0.02); }
       else { B.box(w + 0.08, o.cab || 1.05, 0.08, mad, x, 0, zc + 0.04); B.box(w + 0.1, 0.05, 0.1, o.madeira2 || mad, x, (o.cab || 1.05), zc + 0.04); }
-      for (const p of o.trav || [{ dx: 0, cor: '#f2f2ee' }]) { B.box(p.w || Math.min(0.56, w - 0.12), 0.11, 0.32, p.cor, x + p.dx, 0.48, zc + 0.27); if (p.renda) B.box((p.w || 0.56) + 0.04, 0.02, 0.36, p.renda, x + p.dx, 0.5, zc + 0.27); }
+      B.Gc.gt = 18; for (const p of o.trav || [{ dx: 0, cor: '#f2f2ee' }]) { B.box(p.w || Math.min(0.56, w - 0.12), 0.11, 0.32, p.cor, x + p.dx, 0.48, zc + 0.27); if (p.renda) B.box((p.w || 0.56) + 0.04, 0.02, 0.36, p.renda, x + p.dx, 0.5, zc + 0.27); } B.Gc.gt = pano;
       B.bloq(x, z, w + 0.1, l + 0.04);
       return { x, z, zc, l, w, topo: 0.48 };
     }
     // o cobertor de quem dorme (malha própria: aparece só com alguém deitado; a respiração mexe a altura)
     //   (o corpo deitado vai de 0,39 a 0,89 de altura e tem ~0,96 de largura com os braços: o cobertor cobre do queixo ao pé)
     function cobertor(B, x, cm, larg, cor) {
-      const z0c = cm.zc + 0.66, comp = cm.l - 0.6, g = new B.A.Geo();
+      const z0c = cm.zc + 0.66, comp = cm.l - 0.6, g = new B.A.Geo(); g.gt = 18;
       g.box(larg, 0.36, comp * 0.55, cor, 0, 0, comp * 0.275); g.box(larg - 0.04, 0.38, comp * 0.45, cor, 0, 0, comp * 0.775); g.box(larg - 0.1, 0.5, 0.4, cor, 0, 0, comp - 0.2); g.box(larg, 0.3, 0.04, cor, 0, -0.24, comp + 0.02);   // a coberta levanta sobre os pés
       g.box(larg + 0.02, 0.38, 0.12, '#f2f2ee', 0, 0.0, 0.0); g.box(larg + 0.06, 0.06, 0.16, mistura(cor, '#ffffff', 0.25), 0, 0.36, 0.06);
       const m = g.malha(B.A.MAT); m.position.set(x, 0.47, z0c); m.visible = false; B.grupo.add(m); return m;
@@ -314,6 +321,7 @@
     }
     // sofá: len de comprimento, frente para f; devolve os lugares (do lado esquerdo para o direito de quem senta)
     function sofa(B, o) {
+      const gt0 = B.Gc.gt; B.Gc.gt = 18;                                // (8.1.15) estofado
       const { x, z, f } = o, Lg = o.len || 2.1, P = 0.82, c1 = o.cor, c2 = o.cor2 || clareia(o.cor);
       bxL(B, x, z, f, 0, 0, 0.06, P - 0.18, Lg - 0.1, 0.28, c1);
       const n = o.lugares || 2, wl = (Lg - 0.36) / n;
@@ -321,14 +329,17 @@
       bxL(B, x, z, f, -P / 2 + 0.12, 0, 0.3, 0.22, Lg - 0.08, 0.6, c1);
       for (const s of [-1, 1]) bxL(B, x, z, f, 0, s * (Lg / 2 - 0.09), 0.06, P, 0.18, 0.56, c1);
       for (const al of o.almofadas || []) bxL(B, x, z, f, -P / 2 + 0.3, al.b, 0.46, 0.12, 0.34, 0.3, al.cor);
+      B.Gc.gt = gt0;
       bloqL(B, x, z, f, P + 0.02, Lg + 0.02);
       const L = []; for (let i = 0; i < n; i++) { const [sx, sz] = L2W(x, z, f, 0.08, -Lg / 2 + 0.18 + wl * (i + 0.5)); L.push({ x: sx, z: sz, yaw: f, h: 0.46 }); }
       return L;
     }
     function poltrona(B, o) {
+      const gt0 = B.Gc.gt; B.Gc.gt = 18;                                // (8.1.15) estofado
       const { x, z, f } = o, c1 = o.cor, c2 = o.cor2 || clareia(o.cor);
       bxL(B, x, z, f, 0, 0, 0.06, 0.66, 0.66, 0.3, c1); bxL(B, x, z, f, 0.05, 0, 0.36, 0.5, 0.52, 0.1, c2);
       bxL(B, x, z, f, -0.33, 0, 0.3, 0.2, 0.8, 0.72, c1); for (const s of [-1, 1]) bxL(B, x, z, f, 0, s * 0.33, 0.06, 0.82, 0.16, 0.56, c1);
+      B.Gc.gt = gt0;
       bloqL(B, x, z, f, 0.84, 0.84); const [sx, sz] = L2W(x, z, f, 0.06, 0); return { x: sx, z: sz, yaw: f, h: 0.46 };
     }
     function cadeira(B, x, z, f, cor, cor2) {
@@ -349,7 +360,7 @@
       return zc;
     }
     function geladeira(B, x, cor, alt) { const z0 = B.z0, h = alt || 1.72; B.box(0.68, h, 0.62, cor, x, 0, z0 + 0.32); B.box(0.69, 0.015, 0.625, escuro(cor), x, h * 0.66, z0 + 0.32); B.box(0.03, 0.32, 0.03, '#9aa0a6', x + 0.27, h * 0.66 + 0.12, z0 + 0.64); B.box(0.03, 0.4, 0.03, '#9aa0a6', x + 0.27, h * 0.66 - 0.5, z0 + 0.64); B.bloq(x, z0 + 0.32, 0.7, 0.64); return z0 + 0.635; }
-    function planta(B, x, z, t, vaso, folha) { t = t || 1; prisma(B, x, z, 0.16 * t, 0, 0.3 * t, vaso || '#b5552e', 6); B.box(0.34 * t, 0.36 * t, 0.34 * t, folha || '#4f8a3a', x, 0.3 * t, z); B.box(0.22 * t, 0.2 * t, 0.22 * t, clareia(folha || '#4f8a3a'), x + 0.06 * t, 0.62 * t, z - 0.04 * t); B.bloq(x, z, 0.36 * t, 0.36 * t); }
+    function planta(B, x, z, t, vaso, folha) { t = t || 1; prisma(B, x, z, 0.16 * t, 0, 0.3 * t, vaso || '#b5552e', 6); B.com(24, () => { B.box(0.34 * t, 0.36 * t, 0.34 * t, folha || '#4f8a3a', x, 0.3 * t, z); B.box(0.22 * t, 0.2 * t, 0.22 * t, clareia(folha || '#4f8a3a'), x + 0.06 * t, 0.62 * t, z - 0.04 * t); }); B.bloq(x, z, 0.36 * t, 0.36 * t); }
     // quadro na parede: lado 'N' (parede norte, olha para o sul), 'O' (oeste, olha para o leste), 'L' (leste), 'Dl'/'Do' (a divisória, face leste/oeste em x = xp)
     function naParede(B, lado, c, y, xp) {
       const e = 0.035;
@@ -391,7 +402,7 @@
         if (cfg.vista) cfg.vista(g, W, H, dia_, tarde);
         g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(2, 2, 3, H - 4); g.fillRect(W / 2 + 3, 2, 2, H - 4);
       } });
-      if (cfg.cortina) for (const s of [-1, 1]) q(0.2, s * (w / 2 + 0.05), 0.04, h + 0.25, y0 - 0.1, cfg.cortina, 0.07);
+      if (cfg.cortina) B.com(18, () => { for (const s of [-1, 1]) q(0.2, s * (w / 2 + 0.05), 0.04, h + 0.25, y0 - 0.1, cfg.cortina, 0.07); });
       return { x: p.x, z: p.z, ry: p.ry };
     }
     function escuro(c) { return mistura(c, '#000000', 0.25); }

@@ -1460,10 +1460,11 @@
   const hexN = (h) => (typeof h === 'number' ? h : parseInt(String(h).slice(1), 16));
   const escurece = (h, k) => { const n = hexN(h); return (Math.round(((n >> 16) & 255) * k) << 16) | (Math.round(((n >> 8) & 255) * k) << 8) | Math.round((n & 255) * k); };
   class Geo {
-    // (8.1.11) gt = de que é feita a face, para os modos Bonito e O melhor (graficos.js): 0 nada, 1 árvore, 2 água, 3 telha, 4 parede de prédio, 5 onda antiga (some nesses modos), 6 água caindo, 7 chão grande (o quad marca sozinho), 8 vidro, 9 mato.
+    // (8.1.11) gt = de que é feita a face, para os modos Bonito e O melhor (graficos.js): 0 ninguém disse (o graficos.js descobre pela cor, pelo tamanho e pela posição), 1 árvore, 2 água, 3 telha, 4 parede de prédio, 5 onda antiga (some nesses modos), 6 água caindo, 7 chão grande (o quad marca sozinho), 8 vidro, 9 mato e, da 8.1.15, 10 metal, 11 lataria, 12 tinta lisa, 13 parede pintada, 14 carpete, 15 e 16 madeira, 18 tecido, 20 piso polido, 21 cimento, 22 borracha, 23 luz (não muda), 24 planta de vaso.
     //   Vai no TAMANHO da normal (1 + gt): a luz usa só a direção dela, então o modo Padrão desenha igual, sem nenhum dado a mais na memória, e o tipo sobrevive a toda cópia e junção de malhas.
     constructor() { this.p = []; this.n = []; this.c = []; this.gt = 0; }
     feito(gt, fn) { const a = this.gt; this.gt = gt; try { fn(); } finally { this.gt = a; } return this; }   // (8.1.11) tudo o que fn desenhar é deste tipo
+    porCor(f) { const b = this.box; this.box = function (w, h, d, c, ...r) { const a = this.gt; this.gt = f(c); b.call(this, w, h, d, c, ...r); this.gt = a; return this; }; return this; }   // (8.1.15) o material sai da cor: para os veículos (a cor da pintura é lataria, a do vidro é vidro...)
     _cor(c) { const n = hexN(c); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
     // quatro cantos em volta da face; "fora" diz para que lado ela olha (a ordem é corrigida sozinha)
     quad(a, b, c, d, cor, fora) {
@@ -1790,13 +1791,14 @@
   }
   // toldo listrado na frente (de y = ya, saindo p metros e caindo 0,55)
   function toldo(G, w, d, u, larg, ya, p, cores) {
-    const n = Math.max(2, Math.round(larg / 0.9)), lw = larg / n, z0 = d / 2 + 0.02, z1 = d / 2 + p, y1 = ya - 0.55;
+    const n = Math.max(2, Math.round(larg / 0.9)), lw = larg / n, z0 = d / 2 + 0.02, z1 = d / 2 + p, y1 = ya - 0.55, gt0 = G.gt; G.gt = 18;                          // (8.1.15) a lona do toldo
     for (let i = 0; i < n; i++) {
       const xa = u - larg / 2 + i * lw, xb = xa + lw, cor = cores[i % cores.length];
       G.quad([xa, y1, z1], [xb, y1, z1], [xb, ya, z0], [xa, ya, z0], cor, [0, 1, 1]);
       G.quad([xa, y1, z1], [xb, y1, z1], [xb, ya, z0], [xa, ya, z0], escurece(cor, 0.6), [0, -1, -1]);
       G.box(lw - 0.005, 0.3, 0.05, cor, (xa + xb) / 2, y1 - 0.29, z1 + 0.025);                               // babado
     }
+    G.gt = gt0;
   }
   function caixaDagua(G, x, y, z, cor) { G.box(1.8, 1.25, 1.8, cor || '#3a6fb0', x, y, z); G.box(1.95, 0.14, 1.95, escurece(cor || '#3a6fb0', 0.85), x, y + 1.24, z); }
 
@@ -4141,6 +4143,7 @@
   const CORES_CARRO = ['#c8352b', '#f4f4ec', '#1c1c1f', '#3a64b8', '#8c9199', '#f2c230', '#1f7a4d', '#7a4a2a', '#d8d8d0', '#a3162a', '#2a3f66'];
   function modeloCarro(cor, tipo) {
     const G = new Geo(), vid = '#2b3a48', esc = escurece(cor, 0.75);
+    G.porCor((c) => (c === vid ? 8 : c === cor || c === esc ? 11 : c === '#9a9a9a' ? 10 : 22));   // (8.1.15) lataria, vidro, calota e borracha
     G.box(4.2, 0.72, 1.8, cor, 0, 0.32, 0);                                    // carroceria (de frente para +x)
     if (tipo === 'picape') {
       G.box(1.7, 0.66, 1.62, vid, 0.55, 1.04, 0); G.box(1.76, 0.1, 1.66, cor, 0.55, 1.66, 0);
@@ -6792,6 +6795,7 @@
   }
   function modeloLinha() {
     const G = new Geo(), c0 = '#efefe8', c1 = '#1f5fa8', vid = '#22303c', L = LINHA.L, W = LINHA.W, PX = LINHA.PORTA_X;
+    G.porCor((c) => (c === vid ? 8 : c === c0 || c === c1 ? 11 : c === '#9a9a9a' || c === '#d8d8d0' || c === '#5a5a60' ? 10 : 22));   // (8.1.15) lataria, vidro, metal e borracha
     G.box(L - 0.3, 0.4, W - 0.1, '#2a2a30', 0, 0.3, 0);                          // chassi
     G.box(L, 1.15, W, c0, 0, 0.55, 0);                                           // lataria de baixo (0,55 a 1,7)
     for (let x = -L / 2 + 0.4; x < L / 2 - 1.2; x += 1.55) if (Math.abs(x - PX) > 0.7) G.box(0.12, 0.92, W + 0.04, c0, x, 1.7, 0);   // colunas (menos na porta)
@@ -6807,7 +6811,7 @@
     const raiz = new THREE.Group(); raiz.add(G.malha(MAT));
     // as luzes (de noite acendem: as janelas, os faróis, as lanternas e o letreiro) · cada grupo com o seu material
     const luzes = [], luz = (fn, noite) => { const Gx = new Geo(); fn(Gx); const mt = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 }); const m = Gx.malha(mt); raiz.add(m); luzes.push({ mt, noite: new THREE.Color(noite) }); };
-    luz((g) => g.box(L - 0.4, 0.92, W + 0.02, vid, -0.2, 1.7, 0), 0x4a4430);  // faixa das janelas (luz de dentro)
+    luz((g) => { g.gt = 8; g.box(L - 0.4, 0.92, W + 0.02, vid, -0.2, 1.7, 0); }, 0x4a4430);  // faixa das janelas (luz de dentro)
     luz((g) => { for (const z of [-0.85, 0.85]) g.box(0.06, 0.18, 0.42, '#fff6c8', L / 2 + 0.03, 0.78, z); }, 0xe8dca0);   // faróis
     luz((g) => { for (const z of [-0.85, 0.85]) g.box(0.06, 0.2, 0.3, '#c8302a', -L / 2 - 0.03, 0.85, z); }, 0x901010);     // lanternas
     luz((g) => g.box(0.06, 0.12, 1.5, '#f2a020', L / 2 + 0.05, 2.72, 0), 0xb06010);                                        // letreiro
@@ -9626,7 +9630,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   window.TempoCidade = {
     // (8.1.5) onde ele está e a luz de agora, para os modos de gráficos (graficos.js); null = a cidade não está na tela (partida, menu)
     lugar: () => { if (!S || !S.ativo || S.naPartida || !S.grupo || !S.grupo.visible) return null; const v = S.dentro && typeof S.dentro.ceuVivo === 'function' ? S.dentro.ceuVivo() : null, C = S.clima || {};
-      const o = lugar_; o.lugar = v != null ? 'mapa' : S.dentro ? 'dentro' : 'rua'; o.lamp = S.dentro && v == null ? 0 : LUZ.lamp; o.nuv = C.nuv || 0; o.chuva = C.chuva || 0; o.lampadas = S.lampadas; o.ox = S.grupo.position.x; o.oz = S.grupo.position.z; return o; },
+      const o = lugar_; o.lugar = v != null ? 'mapa' : S.dentro ? 'dentro' : 'rua'; o.lamp = S.dentro && v == null ? 0 : LUZ.lamp; o.nuv = C.nuv || 0; o.chuva = C.chuva || 0; o.lampadas = S.lampadas; o.ox = S.grupo.position.x; o.oz = S.grupo.position.z; o.grande = !!(S.dentro && /^mt/.test(S.dentro.nome || '')) || !!(S.dados && S.dados.metro && S.dados.metro.ativa && S.dentro); return o; },   // (8.1.15) grande: um lugar da cidade grande
     chuva: () => (S && S.clima ? S.clima.chuva : 0),                      // 0 a 1: o quanto chove AGORA na cidade onde ele está
     chovendo: () => !!(S && S.clima && (S.clima.estado === 'chuva' || S.clima.chuva > 0.35)),
     cena(o) { if (S) S.climaCena = o ? { k: Math.max(0, Math.min(1, o.k || 0)), som: Math.max(0, Math.min(1, o.som == null ? (o.k || 0) : o.som)) } : null; },   // o tempo de um cenário (null = o comportamento normal do lugar)
@@ -11024,6 +11028,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (S.metro) try { S.metro.tick(dt); } catch (e) { if (!S.erroMetro) { S.erroMetro = true; console.warn('[Cidade] metropole:', e); } }   // (8.0.0) a cidade grande
         if (S.vidaB) try { S.vidaB.tick(dt); } catch (e) { if (!S.erroVidaB) { S.erroVidaB = true; console.warn('[Cidade] vida na Série B:', e); } }   // (8.1.2)
         if (S.metro && S.metro._M && S.metro._M.pen) try { S.metro._M.pen.tickRua(dt); } catch (e) { if (!S.erroPen) { S.erroPen = true; console.warn('[Cidade] pensão:', e); } }   // (8.1.11) a pensão também vence na cidadezinha
+        if (S.metro && S.metro._M && S.metro._M.cri) try { S.metro._M.cri.tickRua(dt); } catch (e) { if (!S.erroCri) { S.erroCri = true; console.warn('[Cidade] crimes:', e); } }   // (8.1.15) a investigação e a saída da prisão também
         if (S.rel) try { S.rel.tickRua(dt); } catch (e) { if (!S.erroRel) { S.erroRel = true; console.warn('[Cidade] relações:', e); } }   // (8.1.8)
         if (S.carreira) try { S.carreira.tick(dt); } catch (e) { if (!S.erroCarreira) { S.erroCarreira = true; console.warn('[Cidade] carreira:', e); } }   // (8.0.59) o mapa da cidadezinha do modo carreira
         if (!longe && S.vizMod) try { S.vizMod.tick(dt); } catch (e) { if (!S.erroViz) { S.erroViz = true; console.warn('[Cidade] vizinho:', e); } }   // (7.6.23) o Seu Alcimar (rua, praça, a revelação)

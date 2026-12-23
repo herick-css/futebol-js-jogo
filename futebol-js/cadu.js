@@ -1468,7 +1468,7 @@
       const tex = guardar(texCanvas(32, 32, (g, w, h) => { g.fillStyle = '#a07850'; g.fillRect(0, 0, w, h); g.fillStyle = '#946c46'; for (let i = 0; i < 4; i++) g.fillRect(0, i * 8, w, 1); g.fillStyle = '#ab845a'; g.fillRect(0, 2, 12, 4); g.fillRect(16, 10, 14, 4); g.fillRect(6, 18, 10, 4); g.fillRect(20, 26, 10, 4); }));
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       const geo = guardar(new THREE.PlaneGeometry(W, D)), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / 2.4, uv.getY(i) * D / 2.4);
-      const chao = new THREE.Mesh(geo, guardar(new THREE.MeshLambertMaterial({ map: tex }))); chao.rotation.x = -Math.PI / 2; grupo.add(chao);
+      const chao = new THREE.Mesh(geo, guardar(new THREE.MeshLambertMaterial({ map: tex, userData: { gfxMat: 16 } }))); chao.rotation.x = -Math.PI / 2; grupo.add(chao);   // (8.1.15) gfxMat 16: tábua (graficos.js)
       const PAR = '#dce6d8';
       Gc.quad([x0, 0, z0], [x1, 0, z0], [x1, H, z0], [x0, H, z0], PAR, [0, 0, 1]); Gc.quad([x1, 0, z1], [x0, 0, z1], [x0, H, z1], [x1, H, z1], PAR, [0, 0, -1]);
       Gc.quad([x1, 0, z0], [x1, 0, z1], [x1, H, z1], [x1, H, z0], PAR, [-1, 0, 0]);

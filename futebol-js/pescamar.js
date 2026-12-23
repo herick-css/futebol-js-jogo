@@ -27,6 +27,8 @@
 //
 //  O SAVE fica em dados.metro.mar = { varas, vara, iscas, isca, caixa: [{ p: id, kg, c }], cat: { id: { n, rec, cl } } }
 // =====================================================================================================================
+// (8.1.15, pedido do Herick: "dá para ver um bloco gigante onde a água acaba") o mar vai até 760 m e some na névoa da cor do céu; o raso acompanha a praia inteira;
+//   ilhas, serra ao fundo e nuvens que só têm a frente.
 (function () {
   'use strict';
   const X = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
@@ -741,11 +743,18 @@
       const CA = ['#6ad8d0', '#3aa0d4', '#2468b0', '#123a74'], cache = new Map();
       const corN = (n) => { if (cache.has(n)) return cache.get(n); const p = n / NIV, c = nt(p < 0.25 ? mis(CA[0], CA[1], p / 0.25) : p < 0.55 ? mis(CA[1], CA[2], (p - 0.25) / 0.3) : mis(CA[2], CA[3], (p - 0.55) / 0.45)); cache.set(n, c); return c; };
       const nivel = (x, z) => clamp(Math.round(prof(x, z) * NIV + ruidoAgua(x, z) * 0.9), 0, NIV);
-      const faixa = (x0, x1, z0, z1, Q) => { for (let z = z0; z < z1; z += Q) { let x = x0; while (x < x1) { const n = nivel(x + Q / 2, z + Q / 2); let x2 = x + Q; while (x2 < x1 && nivel(x2 + Q / 2, z + Q / 2) === n) x2 += Q; g.quad([x, Y_AGUA, z], [x2, Y_AGUA, z], [x2, Y_AGUA, z + Q], [x, Y_AGUA, z + Q], corN(n), [0, 1, 0]); x = x2; } } };
+      // (8.1.15, pedido do Herick: "eu consigo saber onde tu adicionou água a mais") o mar inteiro usa a mesma conta de cor. Antes, a partir de 104 m o mar
+      //   em volta era um azul-escuro só, e a emenda aparecia do lado da praia, onde a água ainda é clara. Agora a fundura continua mandando na cor até a
+      //   borda (o raso acompanha a praia até o fim) e, por cima dela, a água vai escurecendo aos poucos com a distância (longe: 0 a 10 degraus).
+      const FUNDO_LONGE = nt('#0b2a5a'), cacheL = new Map(), longe = (x, z) => clamp(Math.round((Math.hypot(x, z) - 62) / 24), 0, 10);
+      const corL = (n, d) => { if (!d) return corN(n); const k = n * 16 + d; if (!cacheL.has(k)) cacheL.set(k, mis(corN(n), FUNDO_LONGE, d * 0.062)); return cacheL.get(k); };
+      const faixa = (x0, x1, z0, z1, Q, QZ) => { const H = QZ || Q; for (let z = z0; z < z1; z += H) { let x = x0; const zb = Math.min(z + H, z1); while (x < x1) { const mx = x + Q / 2, mz = (z + zb) / 2, n = nivel(mx, mz), d = longe(mx, mz); let x2 = x + Q; while (x2 < x1 && nivel(x2 + Q / 2, mz) === n && longe(x2 + Q / 2, mz) === d) x2 += Q; x2 = Math.min(x2, x1); g.quad([x, Y_AGUA, z], [x2, Y_AGUA, z], [x2, Y_AGUA, zb], [x, Y_AGUA, zb], corL(n, d), [0, 1, 0]); x = x2; } } };
       g.gt = 2;                                                        // (8.1.11) água (os modos Bonito e O melhor desenham as ondas por cima destas cores de fundura)
       faixa(-56, 56, -40, 56, 2);
-      faixa(-104, -56, -40, 104, 8); faixa(56, 104, -40, 104, 8); faixa(-56, 56, 56, 104, 8);
-      for (const [xa, xb, za, zb] of [[-320, -104, -40, 330], [104, 320, -40, 330], [-104, 104, 104, 330]]) g.quad([xa, Y_AGUA, za], [xb, Y_AGUA, za], [xb, Y_AGUA, zb], [xa, Y_AGUA, zb], corN(NIV), [0, 1, 0]);   /* o mar aberto só em volta: nada pintado duas vezes */
+      for (const [xa, xb, Q] of [[-104, -56, 8], [56, 104, 8], [-320, -104, 12], [104, 320, 12], [-760, -320, 20], [320, 760, 20]]) { faixa(xa, xb, -40, 8, Q, 2); faixa(xa, xb, 8, 56, Q, 4); faixa(xa, xb, 56, 104, Q, 8); if (Q > 8) faixa(xa, xb, 104, 330, Q, 12); }   // os lados: tiras finas perto da praia, onde a fundura muda depressa (com 8 m cada degrau de cor aparecia como uma linha). (8.1.15) o raso acompanha a praia inteira
+      faixa(-56, 56, 56, 104, 8);
+      faixa(-104, 104, 104, 330, 13, 12);
+      faixa(-760, 760, 330, 498, 40, 24); g.quad([-760, Y_AGUA, 498], [760, Y_AGUA, 498], [760, Y_AGUA, 760], [-760, Y_AGUA, 760], corL(NIV, 10), [0, 1, 0]);   // (8.1.16) as duas 8.1.15 juntas: o mar vai até 760 m, onde a névoa da cor do céu come o fim dele (antes era um corte reto a 330 m), com a mesma conta de cor até lá
       g.gt = 0;
       const sob = (x, z, w, d, c, k) => { const y = Y_AGUA + 0.004; g.quad([x - w / 2, y, z - d / 2], [x + w / 2, y, z - d / 2], [x + w / 2, y, z + d / 2], [x - w / 2, y, z + d / 2], mis(c, corN(nivel(x, z)), k), [0, 1, 0]); };
       // corais e algas em volta das pedras
@@ -755,7 +764,7 @@
       for (const [cx, cz, n] of [[-30, 6, 9], [24, 4, 8], [-12, 30, 7], [34, 26, 8], [-40, -10, 6]]) for (let k = 0; k < n; k++) sob(cx + Math.cos(k * 2.1) * (1 + k * 0.6), cz + Math.sin(k * 2.1) * (1 + k * 0.5), 1.2, 0.7, nt('#1f5a4a'), 0.72);
       for (let z = -38.2; z < -33; z += 1.6) for (let x = -56; x < 56; x += 3) { if (Math.abs(x) < 3) continue; const dz = Math.sin(x * 0.4 + z) * 0.25; sob(x + 1.5, z + dz, 2.4, 0.16, nt('#f4ecc8'), 0.55); }
       // a beira da praia: a areia molhada descendo até a água e a espuma parada
-      g.quad([-320, 0.05, -40], [320, 0.05, -40], [320, Y_AGUA + 0.01, -38.6], [-320, Y_AGUA + 0.01, -38.6], nt('#c8b480'), [0, 1, 0.3]);
+      g.quad([-700, 0.05, -40], [700, 0.05, -40], [700, Y_AGUA + 0.01, -38.6], [-700, Y_AGUA + 0.01, -38.6], nt('#c8b480'), [0, 1, 0.3]);
       for (let x = -120; x < 120; x += 2.5) { const z = -38.55 + Math.sin(x * 0.7) * 0.12; g.quad([x, Y_AGUA + 0.015, z], [x + 2.3, Y_AGUA + 0.015, z], [x + 2.3, Y_AGUA + 0.015, z + 0.22], [x, Y_AGUA + 0.015, z + 0.22], nt('#eef6f8'), [0, 1, 0]); }
     }
 
@@ -1022,7 +1031,7 @@
       C.fundoCena(noite ? '#0c1a2c' : '#8fd0f0');
       agua(g, nt);
       // a costa (ao norte): a areia, o calçadão, as palmeiras e os prédios da cidade lá atrás
-      g.box(640, 0.5, 14, nt('#ecdca8'), 0, -0.45, -47); cidade(g, rs, nt, noite, luz, set);
+      g.box(1400, 0.5, 14, nt('#ecdca8'), 0, -0.45, -47); cidade(g, rs, nt, noite, luz, set);
       const palma = (x, z, h) => { g.box(0.22, h, 0.22, nt('#8a6a44'), x, 0, z); for (const [dx, dz] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) g.box(dx ? 1.3 : 0.4, 0.1, dz ? 1.3 : 0.4, nt('#3f8a3a'), x + dx, h - 0.05 - 0.12, z + dz); g.box(0.5, 0.2, 0.5, nt('#4f9a3f'), x, h, z); };
       for (const [x, z, h] of [[-16, -45, 3.4], [-11, -49, 3.0], [9, -47, 3.6], [15, -44.5, 3.0], [24, -48, 3.3], [-27, -47, 3.2], [36, -46, 3.0], [-40, -48, 3.5]]) palma(x, z, h);
       for (const [x, c] of [[-20, '#c8352b'], [19, '#2a64b8'], [30, '#f2c230']]) { g.box(0.08, 1.9, 0.08, nt('#f4f4f0'), x, 0.05, -45.5); g.box(2.2, 0.12, 2.2, nt(c), x, 1.9, -45.5); g.box(1.6, 0.06, 0.7, nt('#f4f4f0'), x + 0.2, 0.06, -44.6); }   // guarda-sóis e toalhas
@@ -1045,9 +1054,29 @@
       { const { x, z, r } = BANCO; g.box(r * 1.5, 0.3, r * 1.1, nt('#ecdca8'), x, Y_AGUA - 0.14, z); g.box(r * 1.0, 0.32, r * 1.6, nt('#e4d49c'), x, Y_AGUA - 0.14, z); g.box(r * 0.9, 0.12, r * 0.8, nt('#f2e4b4'), x, Y_AGUA + 0.16, z); palma(x - 0.6, z + 0.3, 3.2); g.box(0.9, 0.3, 0.5, nt('#8a5a2b'), x + 1.6, Y_AGUA + 0.26, z - 0.8); g.box(0.3, 0.06, 0.3, nt('#e86a4a'), x - 1.8, Y_AGUA + 0.28, z - 1.2); }
       { const [x, z] = ROCHAS[ROCHAS.length - 1]; g.box(3.2, 0.9, 1.1, nt('#5a3e28'), x, Y_AGUA - 0.5, z); g.box(1.2, 0.7, 0.9, nt('#6a4a30'), x + 1.3, Y_AGUA + 0.1, z); g.box(0.14, 3.0, 0.14, nt('#4a3220'), x - 0.4, Y_AGUA + 0.2, z); g.box(1.4, 0.1, 0.1, nt('#4a3220'), x - 0.4, Y_AGUA + 2.4, z); g.box(0.9, 0.7, 0.03, nt('#d8d0c0'), x - 0.4, Y_AGUA + 1.6, z + 0.05); }
       coisasDoMar(g, nt, luz); P.boias = montarBoias(A, nt, luz, set);   // (8.0.12) as boias de sinalização e de armadilha: malha própria (balançam quando o barco passa)
-      // longe: ilhas e nuvens (para a câmera de perto ter horizonte)
-      for (const [x, z, w, h] of [[-120, 170, 60, 9], [90, 190, 44, 6], [170, 60, 36, 7], [-190, 40, 40, 8]]) { g.box(w, h, 14, nt('#5a8a5a'), x, Y_AGUA, z); g.box(w * 0.5, h * 0.6, 12, nt('#4a7a4a'), x + w * 0.1, Y_AGUA + h, z); g.box(w * 1.1, 0.5, 16, nt('#ecdca8'), x, Y_AGUA, z); }
-      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + 0.3, R = 270; const cw = 30 + (i * 7 % 5) * 8, cx = Math.cos(a) * R, cz = Math.sin(a) * R, cy = 16 + (i % 3) * 9, cc = noite ? '#26324a' : '#f4f8fc', ao = Math.abs(Math.cos(a)) > 0.7; g.box(ao ? 8 : cw, 6, ao ? cw : 8, cc, cx, cy, cz); g.box(ao ? 8 : cw * 0.5, 5, ao ? cw * 0.5 : 8, cc, cx + (ao ? 0 : cw * 0.1), cy + 6, cz + (ao ? cw * 0.1 : 0)); }
+      // longe: as ilhas, o resto da costa e as nuvens.
+      // (8.1.15, pedido do Herick: "na pesca na marina dá para ver um bloco gigante onde a água acaba") as ilhas eram três caixas verdes de até 60 m
+      //   paradas no fim da água, e a praia acabava num risco reto. Agora são ilhas de verdade (a praia, a mata em degraus tortos, o pico de pedra, os
+      //   coqueiros e, em duas, casinhas), mais longe; a costa segue com morros até sumir; e o mar vira céu na névoa, sem corte
+      const nv = (c, k) => mis(nt(c), noite ? '#0c1a2c' : '#8fd0f0', k);   // a cor já meio lavada pela distância
+      const ilha = (cx, cz, R, H, sem, casas) => { let q = sem; const r = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; }, VD = ['#4f8a4a', '#5a9a52', '#457d44', '#68a45a'];
+        const mancha = (rx, rz, y, h, c, n) => { for (let k = 0; k < n; k++) { const f = (k + 0.5) / n * 2 - 1, larg = Math.sqrt(1 - f * f) * (0.86 + r() * 0.22); g.box(rx * 2 / n + 0.4, h * (0.8 + r() * 0.35), rz * 2 * larg, nv(c, 0.12), cx + f * rx, y, cz + (r() - 0.5) * rz * 0.14); } };   // (um degrau em fatias: a borda fica torta, nunca uma caixa)
+        mancha(R * 1.12, R * 0.6, Y_AGUA - 0.3, 0.9, '#ecdca8', 11);
+        const N = 5; for (let i = 0; i < N; i++) { const f = 1 - i / N; mancha(R * f * 0.98, R * 0.5 * f, Y_AGUA + 0.3 + H * 0.78 * i / N, H * 0.78 / N + 0.3, VD[i % 4], Math.max(3, 9 - i)); }
+        for (let i = 0; i < 4; i++) g.box(R * (0.24 - i * 0.05), H * 0.12, R * (0.2 - i * 0.04), nv(i % 2 ? '#8a8e86' : '#7a7e78', 0.14), cx + (r() - 0.5) * R * 0.06, Y_AGUA + 0.3 + H * (0.74 + i * 0.09), cz + (r() - 0.5) * R * 0.05);   // o pico de pedra
+        for (let i = 0; i < 16; i++) { const a = r() * 6.283, k = 0.3 + r() * 0.6, x = cx + Math.cos(a) * R * k, z = cz + Math.sin(a) * R * 0.48 * k, y = Y_AGUA + 0.3 + H * 0.78 * (1 - k) * 0.95, t = 1.6 + r() * 2.2; g.box(t, t * 0.8, t, nv(VD[(i + 1) % 4], 0.1), x, y, z); g.box(t * 0.6, t * 0.5, t * 0.6, nv('#74b062', 0.1), x, y + t * 0.8, z); }   // as copas
+        for (let i = 0; i < 6; i++) { const a = i * 1.05 + r(), x = cx + Math.cos(a) * R * 1.0, z = cz + Math.sin(a) * R * 0.54, h = 4 + r() * 2.4; g.box(0.4, h, 0.4, nv('#8a6a44', 0.1), x, 0, z); g.box(3.2, 0.3, 0.8, nv('#3f8a3a', 0.1), x, h, z); g.box(0.8, 0.3, 3.2, nv('#3f8a3a', 0.1), x, h, z); }   // os coqueiros
+        if (casas) for (let i = 0; i < 9; i++) { const x = cx + (i - 4) * R * 0.17, z = cz + (cz > 0 ? -1 : 1) * R * (0.42 + r() * 0.08), y = Y_AGUA + 0.4 + r() * H * 0.12; g.box(2.6, 2.2, 2.4, nv(['#f4f4f0', '#f2d890', '#e8a07a', '#c8e0e8'][i % 4], 0.12), x, y, z); g.box(3.0, 0.5, 2.8, nv('#b0583a', 0.12), x, y + 2.2, z); if (noite && i % 2) g.box(0.7, 0.8, 0.1, '#f2d860', x, y + 0.7, z + (cz > 0 ? -1.25 : 1.25)); }
+      };
+      ilha(-150, 232, 34, 17, 11, true); ilha(118, 262, 25, 12, 29, false); ilha(255, 96, 28, 15, 47, true); ilha(-262, 74, 24, 11, 83, false); ilha(20, 330, 19, 8, 61, false); ilha(196, 236, 9, 5, 97, false);
+      for (const sx of [-1, 1]) { let q = sx > 0 ? 515 : 303; const r = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; };   // a costa depois da cidade: mata baixa e morros encostados uns nos outros, cada vez mais lavados
+        for (let x = 196; x < 640; x += 9 + r() * 7) { const k = Math.min(0.7, (x - 196) / 500 + 0.12), h = 5 + r() * 9 + (Math.sin(x * 0.021 + sx) + 1) * 11, w = 20 + r() * 12; for (let i = 0; i < 4; i++) g.box(w * (1 - i * 0.2), h * 0.3, 16 - i * 2, nv(['#457d44', '#4f8a4a', '#5a9a52', '#68a45a'][i], k), sx * x + (r() - 0.5) * 4, 0.05 + i * h * 0.27, -64 - r() * 5 - i * 3); }
+        for (let x = 175; x < 420; x += 7 + r() * 6) { const h = 4 + r() * 2, k = Math.min(0.6, (x - 150) / 480); g.box(0.4, h, 0.4, nv('#8a6a44', k), sx * x, 0, -47 - r() * 5); g.box(3, 0.3, 0.8, nv('#3f8a3a', k), sx * x, h, -49); g.box(0.8, 0.3, 3, nv('#3f8a3a', k), sx * x, h, -49); } }
+      const gNv = new A.Geo();
+      for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + 0.3, R = 380, cw = 34 + (i * 7 % 5) * 9, cx = Math.sin(a) * R, cz = Math.cos(a) * R, cy = 44 + (i % 4) * 17, ux = Math.cos(a), uz = -Math.sin(a), cc = noite ? '#1c2a40' : '#f6fafd', cs = noite ? '#17243a' : '#dfeaf2';   // (8.1.15) as nuvens: camadas redondas de frente para o mar (só a face da frente: vista de baixo a caixa virava uma tábua cinza)
+        const pl = (o, y, w, h, c, e) => { const f = 1 - e * 0.004, x = cx * f, z = cz * f, q = [[x + ux * (o - w / 2), y, z + uz * (o - w / 2)], [x + ux * (o + w / 2), y, z + uz * (o + w / 2)], [x + ux * (o + w / 2), y + h, z + uz * (o + w / 2)], [x + ux * (o - w / 2), y + h, z + uz * (o - w / 2)]]; gNv.quad(q[0], q[1], q[2], q[3], c, [-cx / R, 0.0, -cz / R]); };
+        pl(0, cy, cw, 4, cs, 0); pl(cw * 0.04, cy + 3, cw * 0.78, 5, cc, 1); pl(-cw * 0.16, cy + 7, cw * 0.36, 5, cc, 2); pl(cw * 0.17, cy + 7, cw * 0.26, 3.4, cc, 2); }
+      set.add(new THREE.Mesh(gNv.malha(null).geometry, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));   // (sem luz: a nuvem é branca de qualquer lado)
       set.add(g.malha(A.MAT));
       // o veleiro lá longe (anda devagar)
       { const v = new A.Geo(); v.box(3.2, 0.5, 1.0, nt('#f4f4f0'), 0, Y_AGUA - 0.1, 0); v.box(0.1, 3.6, 0.1, nt('#6a4428'), 0.2, Y_AGUA + 0.4, 0); v.box(1.5, 2.6, 0.04, nt('#f4ecd8'), -0.6, Y_AGUA + 1.0, 0); v.box(0.9, 1.8, 0.04, nt('#e86a4a'), 0.8, Y_AGUA + 1.0, 0); const m = v.malha(A.MAT); m.position.set(-60, 0, 78); set.add(m); P.veleiro = m; }
@@ -1081,7 +1110,7 @@
       P.cam = { px: X0, py: 3, pz: -20, tx: X0, ty: 0.5, tz: 0 }; api.camCena(P.cam);
       // (8.0.5) a câmera e a névoa de longe: dentro dos lugares a cidade não mexe no "fim" da câmera, que ficava com o valor da rua
       //   (às vezes 90 m) e cortava os morros e as serras do fundo conforme o ângulo. Aqui vale 760 m e a névoa só bem longe, na cor do céu.
-      try { if (typeof camera !== 'undefined' && camera) { P.far0 = camera.far; camera.far = 760; camera.updateProjectionMatrix(); } if (typeof scene !== 'undefined' && scene.fog) { P.fog0 = { c: scene.fog.color.getHex(), n: scene.fog.near, f: scene.fog.far }; scene.fog.color.set(noite ? '#0c1a2c' : '#a8d4ec'); scene.fog.near = 320; scene.fog.far = 900; } } catch (e) { /* sem câmera */ }
+      try { if (typeof camera !== 'undefined' && camera) { P.far0 = camera.far; camera.far = 760; camera.updateProjectionMatrix(); } if (typeof scene !== 'undefined' && scene.fog) { P.fog0 = { c: scene.fog.color.getHex(), n: scene.fog.near, f: scene.fog.far }; scene.fog.color.set(noite ? '#0c1a2c' : '#8fd0f0'); scene.fog.near = 170;   /* (8.1.15) a mesma cor do céu, e mais perto: o mar vira céu sem um risco no fim */ scene.fog.far = 900; } } catch (e) { /* sem câmera */ }
       // (8.0.5) a música: a da cidade pausa e entra a bossa da marina
       try { if (typeof Musica !== 'undefined' && Musica.tocando) { P.musAntes = Musica.estilo || P.musAntes; Musica.parar(); } } catch (e) { /* sem música */ }
       MusicaMar.ambiente(true);

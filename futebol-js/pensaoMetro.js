@@ -19,6 +19,7 @@
      namoro não acabar antes da hora por outro caminho.
    - SALVA em dados.pensao = { f: [{ i, nome, dia, tr, st, at, prox, atr, bb: { nome, fem }, nasc, pagas }], pend: [...], esc: { k, dia }, entr, preso, vistos }. Save antigo abre: nasce vazio.
    - DESEMPENHO: nada roda por quadro. Os três cenários (calçada, cela, portão) são uma malha só, montados na hora e desmontados no fim.
+   - (8.1.15) noSet aceita o estado de outro módulo, e depoisDoSalto e _pose saem para fora: o crimesMetro.js usa a mesma cela, a mesma calçada e o mesmo portão.
    ===================================================================== */
 (function () {
   'use strict';
@@ -207,7 +208,7 @@
     const tem = (n) => n === 'mtCela';
     function construir(A) {
       const V = L.V || 'cela', k = C.K(), pxl = C.pxl, P = '#2a2e36', CZ = '#9aa0a8'; let B = null, N = null;
-      const pol = (id, seed, x, z, yaw, f, nome) => B.R.mtNpcs.push({ id, seed, fem: !!f, x, z, yaw, roupa: 1, cores: ['#2a3f66', '#1c2436', '#c9a043', '#1c1c1f'], nome: T_(nome || TX.polC), voz: 3 });
+      const pol = (id, seed, x, z, yaw, f, nome) => B.R.mtNpcs.push({ id, seed, fem: !!f, x, z, yaw, roupa: f ? 68 : 6, cores: ['#2a3f66', '#1c2436', '#c9a043', '#1c1c1f'], nome: T_(nome || TX.polC), voz: 3 });
       const gente = (id, seed, f, x, z, yaw, roupa, cores, nome, o) => B.R.mtNpcs.push(Object.assign({ id, seed, fem: f, x, z, yaw, roupa, cores, nome: nome || '', voz: f ? 0 : 3 }, o || {}));
       if (V === 'cela') {
         B = C.sala(A, { W: 8.6, D: 5.4, H: 2.9, fundo: 0x0a0c10, dist: 5.2, baixo: '#6a7078', alto: '#8a9098', friso: '#4a4e56', porta: '#4a4e56', capacho: '#5b5f66', piso: C.PISO.lajota('#7a7e84', '#6a6e74') }); const bx = (w, h, d, c, x, y, z) => B.box(w, h, d, c, x, y, z), { z0, z1 } = B;
@@ -241,14 +242,14 @@
       B.semDecor = true; B.R.pcN = N; L.N = N; return C.pronto(B);
     }
     // entra no cenário, roda a cena (pulável) e sai. Na cidade grande e na cidadezinha; um erro no meio devolve o controle
-    async function noSet(nome, v, fn) {
-      const s = S(), J = s.jog, ant = { x: J.x, z: J.z, y: J.y, yaw: J.yaw }, oc = M.ocupado; let ok = false; L.cena = true; L.V = v; M.ocupado = true;
+    async function noSet(nome, v, fn, LX) {                                 // (8.1.15) LX: o estado { V, N } de outro módulo (crimesMetro.js), que monta os próprios cenários com esta mesma entrada e saída
+      const Lz = LX || L, s = S(), J = s.jog, ant = { x: J.x, z: J.z, y: J.y, yaw: J.yaw }, oc = M.ocupado; let ok = false; L.cena = true; Lz.V = v; M.ocupado = true;
       try {
         s.modo = 'cena'; try { api.UI().ctl.hidden = true; api.aviso(''); } catch (e) { /* nada */ } await api.preto(true, 400); if (J.sentado && api.levantar) try { api.levantar(); } catch (e) { /* nada */ }
         await C.fechar(); s.manterPreto = true; try { await api.entrarEm({ nome, x: J.x - 0.4, z: J.z, sai: 0 }); } finally { s.manterPreto = false; }
         if (!s.dentro || s.dentro.nome !== nome) throw new Error('sem o cenário ' + v); s.modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ }
         const cam = (c) => { if (!c) return; api.camCena({ px: c[0], py: c[1], pz: c[2], tx: c[3], ty: c[4], tz: c[5] }); if (s.cam) s.cam.snap = true; }, por = (A, q, pose) => { if (!A) return; zerar(A); A.sentado = false; C.emPe(A, q[0], q[1], q[2]); A.poseFn = pose || POSE.nada; };
-        const st = { J, cam, por, N: L.N, diz: async (id, x, pose) => { const A = ator(id); if (A && pose) A.poseFn = pose; await api.fala(id, x); }, eu: async (x) => { await api.fala('jog', x); } };
+        const st = { J, cam, por, N: Lz.N, diz: async (id, x, pose) => { const A = ator(id); if (A && pose) A.poseFn = pose; await api.fala(id, x); }, eu: async (x) => { await api.fala('jog', x); } };
         const roda = async () => { await fn(st); calar(); await api.preto(true, 450); }; if (typeof Cena !== 'undefined' && Cena.rodar) await Cena.rodar(roda); else await roda(); ok = true;
       } catch (e) { console.warn('[Pensão] cena ' + v + ':', e); }
       finally {
@@ -428,7 +429,7 @@
     // os amigos (relacoes.js: comentario): uma vez cada um, nos 14 dias depois · o escândalo recente, para as frases soltas dos figurantes (falasSoltas.js)
     function comentario(id) { const p = dd().pensao, q = p && p.esc; if (!q || hoje() - q.dia > 14 || !AMIGOS[id] || (p.vistos = p.vistos || {})[id]) return null; const o = RL() && RL().oficial(); if ((o && o.id === id) || (dd().rel && dd().rel.ex && dd().rel.ex[id])) return null; p.vistos[id] = 1; return t(AMIGOS[id][q.k], eu()); }
     const escandalo = () => { const p = dd().pensao, q = p && p.esc; return q && hoje() - q.dia <= (q.k === 'cad' ? 40 : 14) ? q.k : ''; };
-    return { tem, construir, sorte, evento, tickRua, comentario, escandalo, _L: L, _fns: { D, contas, conversa, exame, emCasa, nasceu, atraso, quitar, prender, sair, noSet, manchete, coletiva, vazia }, _k: { VALOR, MES } };
+    return { tem, construir, sorte, evento, tickRua, comentario, escandalo, _L: L, _fns: { D, contas, conversa, exame, emCasa, nasceu, atraso, quitar, prender, sair, noSet, manchete, coletiva, vazia, depoisDoSalto }, _pose: POSE, _k: { VALOR, MES } };   // (8.1.15) depoisDoSalto e _pose: o crimesMetro.js usa
   }
 
   window.FutebolJS.registrarFase({ id: 'pensaoMetro', nome: 'A pensão e a prisão', nucleoMinimo: '8.1.8', iniciar: async () => {}, criar, SITS, _tx: TX, _bil: BIL });

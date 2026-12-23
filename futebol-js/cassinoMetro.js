@@ -33,6 +33,7 @@
      são próprios de cada jogo e passam por um filtro passa-baixa (abafados, de salão).
    - Desempenho: uma malha fundida e um atlas (a sala do kit), 2 luzes, 5 funcionários em pé, 2 clientes sentados congelados e até 4
      clientes do motor (um andando por vez). Medido às 20h: 53 chamadas de desenho, 7,7 mil triângulos.
+   - (8.1.15, pedido do Herick) na saída, quem dirige bêbado e NÃO bate pode cair na blitz (crimesMetro.js: blitz). Nunca os dois.
    ===================================================================== */
 (function () {
   'use strict';
@@ -843,6 +844,7 @@
       gravar();
       await C.voltaBebado({ V, udder: modo === 'udder', parDirige: modo === 'par', parId: pj ? pj.id : null, bate, legenda: t(modo === 'par' ? TX.lPar : modo === 'udder' ? TX.lUdder : TX.lBebado, pj ? pj.nome : '') });
       if (bate) { await acidente(pj); return 'fim'; }
+      if (modo === 'bebado' && M.cri) { let bz = false; try { bz = await M.cri.blitz({ V, n: alc().n, ac: pj ? { id: pj.id, nome: pj.nome, fem: pj.id !== 'cadu' && pj.id !== 'joao', criar: () => C.criarPar({ id: pj.id, nome: pj.nome }) } : null }); } catch (e) { console.warn('[Cassino] blitz:', e); } if (bz) { M.junto = null; return 'fim'; } }   // (8.1.15, pedido do Herick) quem não bateu pode cair na blitz: um ou outro (crimesMetro.js)
       // chegou em casa: o mapa volta (com a hora da viagem já passada) e o cartão conta como foi
       M.junto = null; if (tarde) { try { C.dormirAgora(); } catch (e) { /* nada */ } }
       await C.fechar(); M.ocupado = false; await C.abrirMapa(); M.ocupado = true;

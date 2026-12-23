@@ -2834,7 +2834,7 @@
     //   ônibus não passa e o jogo que ele perde conta como cumprido (sem perder confiança nem receber)
     function fichaVoce() { try { const H = lerHistorico(), t = H.times['sb_' + pro().clube]; return t ? t[CHAVE_VOCE] || null : null; } catch (e) { return null; } }
     function foraDoJogo(dia) {
-      { const L = lesaoNoDia(dia == null ? dados().dia | 0 : dia); if (L) return L.licenca ? T('de licença-maternidade') : Tf('em recuperação de lesão ({0})', L.nomeTxt || T('lesão')); }   // (8.0.58) a licença-maternidade   // (8.0.28)
+      { const L = lesaoNoDia(dia == null ? dados().dia | 0 : dia); if (L) return L.prisao ? T('cumprindo pena') : L.licenca ? T('de licença-maternidade') : Tf('em recuperação de lesão ({0})', L.nomeTxt || T('lesão')); }   // (8.0.58) a licença-maternidade   // (8.0.28)
       const f = fichaVoce(); if (!f) return '';
       if (f.suspenso > 0) return Tgf('suspenso por {0} jogo(s)', f.suspenso);
       if (f.lesao && f.lesao.jogos > 0) return Tgf('machucado por {0} jogo(s)', f.lesao.jogos);
@@ -2894,7 +2894,8 @@
         const g = jn.g, nos = jn.liga ? (g[0] === ci ? g[2] : g[3]) : (g.c === nosso ? g.gc : g.gf), eles = jn.liga ? (g[0] === ci ? g[3] : g[2]) : (g.c === nosso ? g.gf : g.gc);
         const fora = foraDoJogo(v.dia), adv = jn.c === nosso ? jn.f : jn.c, Lv = lesaoNoDia(v.dia);
         if (Lv) {                                                        // (8.0.28) lesionado: o clube paga o salário do jogo e o jogo entra no relatório da semana (sem mensagem no celular)
-          const C2 = P.contrato || {}, pago = (C2.base | 0) + (C2.extra | 0), d2 = dados(); d2.fakes = (d2.fakes | 0) + pago; P.ganhos = (P.ganhos | 0) + pago;
+          const C2 = P.contrato || {}, pago = Lv.prisao ? 0 : (C2.base | 0) + (C2.extra | 0), d2 = dados();   // (8.1.15) preso: o contrato está suspenso, sem salário
+          d2.fakes = (d2.fakes | 0) + pago; P.ganhos = (P.ganhos | 0) + pago;
           (Lv.jogosLog = Lv.jogosLog || []).push({ adv: nomeT(adv), nos, eles, comp: v.comp === 'liga' ? (MUg && T0.pais && T0.pais !== 'BR' ? MUg.nomeLiga(T0.pais, T0.divNosso) : T(T0.divNosso === 'A' ? 'Brasileirão A' : 'Brasileirão B')) : nomeCopa(v.comp), pago });   // (8.0.29) a liga de fora
         } else if (fora) { cumprirFora(); M.filaMsg.push(['fora', { adv, nos, eles, fora }]); }   // suspenso/machucado: cumpriu o jogo
         else {                                                           // faltou: o técnico não gostou
@@ -3056,6 +3057,7 @@
     function corDist2(a, b) { const h = (c) => [1, 3, 5].map((i) => parseInt(String(c).slice(i, i + 2), 16)); const A = h(a), B = h(b); return Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]); }
     function modeloOnibus(t) {
       const G = new api.Geo(), c0 = t.uni[0], c1 = t.uni[1], vid = '#22303c', L = 11, W = 2.5;
+      if (G.porCor) G.porCor((c) => (c === vid ? 8 : c === '#1c1c1f' || c === '#2a2a30' || c === '#3a3a3e' ? 22 : c === '#9a9a9a' || c === '#9aa1ab' || c === '#d8d8d0' ? 10 : c === '#fff6c8' || c === '#c8302a' || c === '#f2a020' ? 23 : 11));   // (8.1.15) lataria, vidro, metal e borracha
       G.box(L - 0.3, 0.4, W - 0.1, '#2a2a30', 0, 0.3, 0);                          // chassi
       G.box(L, 1.15, W, c0, 0, 0.55, 0);                                           // lataria de baixo (0,55 a 1,7)
       G.box(L - 0.4, 0.92, W + 0.02, vid, -0.2, 1.7, 0);                           // faixa das janelas
@@ -5202,14 +5204,15 @@
       const P = pro(), d = dados(), T0 = temp(); if (!contratado() || !T0 || !MUg) return null; const antigo = P.clube, r = { de: TIME_DE[antigo] ? TIME_DE[antigo].nome : '', pop0: Math.round(popularidade.valor(antigo)), seg0: (P.fama && P.fama.seg) | 0 };
       let divAnt = null; try { divAnt = divDe(garantirLiga(T0), antigo); } catch (e) { divAnt = null; }
       try { MUg.sairDoPais(T0, agora()); } catch (e) { console.warn('[Brasileirão] prisão:', e); }
-      const dias = 360 * (anos || 2); d.dia = (d.dia | 0) + dias; d.hora = 9; M.filaMsg.length = 0;
+      const dias = Math.round(360 * (anos || 2));   // (8.1.15) a pena pode ter meses (crimesMetro.js): 1,5 ano são 540 dias
+      d.dia = (d.dia | 0) + dias; d.hora = 9; M.filaMsg.length = 0;
       const { ano } = MUg.temporadaNoDia('BR', hoje()), Bs = MUg.garantirPais('BR', ano).times.B.slice().filter((k) => k !== antigo && TIME_DE[k]).sort((a, b) => forcaTime(TIME_DE[a]).media - forcaTime(TIME_DE[b]).media), k = pk(Bs.slice(0, 5)) || Bs[0];
       const base = Math.max(60, Math.round(salarioDoClube(36) * 0.6 / 5) * 5);
       (P.clubes = P.clubes || []).push({ k: antigo, ate: hoje() - dias, quebrou: true });
       if (P.emp && P.emp.id !== 6) { (P.empHist = P.empHist || []).push({ id: P.emp.id, desde: P.emp.desde, pagas: P.emp.pagas }); P.emp = null; } else if (P.emp) P.emp.prox = hoje();   // (o Seu Alcimar é vizinho: fica)
       popP(); for (const q of Object.keys(P.pop)) P.pop[q] = Math.round(P.pop[q] * 10) / 100; if (P.fama) P.fama.seg = Math.round((P.fama.seg || 0) * 0.1);
-      P.temporada = MUg.temporadaAoChegar(k, (T0.n | 0) + 2, hoje(), agora()); nivelAplicado = null; aplicarNiveis(P);
-      Object.assign(P, { clube: k, etapa: 'contratado', conf: 25, chance: false, manter: false, habAval: hoje(), hab: {}, contratoDia: hoje(), saida: null, saidaConv: null, emprestado: null, janela: null, caiuC: null, evSit: null, galaVista: false, comemorou: false, pagoPremios: false, festas: [], idade: (P.idade || 18) + (anos || 2),
+      P.temporada = MUg.temporadaAoChegar(k, (T0.n | 0) + Math.max(1, Math.round(anos || 2)), hoje(), agora()); nivelAplicado = null; aplicarNiveis(P);
+      Object.assign(P, { clube: k, etapa: 'contratado', conf: 25, chance: false, manter: false, habAval: hoje(), hab: {}, contratoDia: hoje(), saida: null, saidaConv: null, emprestado: null, janela: null, caiuC: null, evSit: null, galaVista: false, comemorou: false, pagoPremios: false, festas: [], idade: (P.idade || 18) + Math.max(1, Math.round(anos || 2)),
         contrato: { faixa: 'medio', base, gol: 5, ass: 3, vit: 10, extra: 0, luvas: 0, meses: 12, desde: hoje(), fim: fimDoContrato(d, hoje(), 12), emp: 0 } }, novoNoClube());
       P.pop[k] = Math.max(1, Math.round(popularidade.inicio(k) * 10) / 100);
       P.apresentar = { tom: null, k, de: null, motivo: 'cadeia', quebrou: true, divAnt, est: { j: 0, g: 0, tit: 0 }, emp: 0, luvas: 0, base, baseAnt: 0, volta: false, dia: hoje() };
@@ -5570,6 +5573,7 @@
     "Missão do clube: hoje tem jogo contra o {0}, mas você está {1}. Descanse e se recupere.": ["Club mission: there's a game against {0} today, but you're {1}. Rest and recover.", "Misión del club: hoy hay partido contra {0}, pero estás {1}. Descansa y recupérate.", "Missione del club: oggi c'è la partita contro {0}, ma sei {1}. Riposati e recupera.", "Mission du club : il y a match contre {0} aujourd'hui, mais tu es {1}. Repose-toi et récupère."],
     "suspenso por {0} jogo(s)": ["suspended for {0} game(s)", "suspendido por {0} partido(s)", "squalificato per {0} partita/e", "suspendu pour {0} match(s)"],
     "de licença-maternidade": ["on maternity leave", "de licencia por maternidad", "in congedo di maternità", "en congé maternité"],   // (8.0.58)
+    "cumprindo pena": ["serving a sentence", "cumpliendo condena", "sta scontando una pena", "purge une peine"],
     "em recuperação de lesão ({0})": ["recovering from an injury ({0})", "recuperándote de una lesión ({0})", "in recupero da un infortunio ({0})", "en convalescence ({0})"], "lesão": ["injury", "lesión", "infortunio", "blessure"],   // (8.0.28)
     "machucado por {0} jogo(s)": ["injured for {0} game(s)", "lesionado por {0} partido(s)", "infortunato per {0} partita/e", "blessé pour {0} match(s)"],
     "machucada por {0} jogo(s)": ["injured for {0} game(s)", "lesionada por {0} partido(s)", "infortunata per {0} partita/e", "blessée pour {0} match(s)"],

@@ -693,7 +693,7 @@
       const tex = guardar(texCanvas(32, 32, (g, w, h) => { g.fillStyle = '#f2ece0'; g.fillRect(0, 0, w, h); g.fillStyle = art ? '#b8302a' : '#3f8a3a'; g.fillRect(0, 0, w / 2, h / 2); g.fillRect(w / 2, h / 2, w / 2, h / 2); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, 0, w, 1); g.fillRect(0, 0, 1, h); }));
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.NearestFilter;
       const geo = guardar(new THREE.PlaneGeometry(W, D)), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / 1.2, uv.getY(i) * D / 1.2);
-      const chao = new THREE.Mesh(geo, guardar(new THREE.MeshLambertMaterial({ map: tex }))); chao.rotation.x = -Math.PI / 2; grupo.add(chao);
+      const chao = new THREE.Mesh(geo, guardar(new THREE.MeshLambertMaterial({ map: tex, userData: { gfxMat: 20 } }))); chao.rotation.x = -Math.PI / 2; grupo.add(chao);   // (8.1.15) gfxMat 20: lajota (graficos.js)
       // as paredes (só o lado de dentro), o rodapé e a faixa
       Gs.quad([x0, 0, z0], [x1, 0, z0], [x1, H, z0], [x0, H, z0], PAR, [0, 0, 1]);
       Gs.quad([x1, 0, z1], [x0, 0, z1], [x0, H, z1], [x1, H, z1], PAR, [0, 0, -1]);

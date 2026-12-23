@@ -687,6 +687,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
     // os amigos comentam uma vez cada um, nos 12 dias depois
     function comentario(id) {
       try { const P = C && C.M && C.M.pen, x = P && P.comentario(id); if (x) return x; } catch (e) { /* sem a pensão */ }   // (8.1.11) o filho, o atraso e a volta da prisão vêm antes
+      try { const Q = C && C.M && C.M.cri, x = Q && Q.comentario(id); if (x) return x; } catch (e) { /* sem os crimes */ }   // (8.1.15) a blitz, a investigação e a prisão
       const r = R(), q = r.com; if (!q || hoje() - q.dia > 12 || q.vistos[id] || !AMIGOS[id] || id === q.ex || r.ex[id] || r.am[id]) return null; const o = oficial(); if (o && o.id === id) return null;
       q.vistos[id] = 1; return t(AMIGOS[id][q.tipo], eu(), nomeDe(q.ex || ''));
     }

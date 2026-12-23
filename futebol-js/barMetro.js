@@ -24,6 +24,7 @@
      SALVA a mais em dados.bar: ag: [i...], vem: i, vemDia, e em m[i]: amigo, num, bj, am (pontos), pa (conversas de amigo já usadas).
    - DESEMPENHO: a sala é uma malha só mais o atlas dos desenhos (como os outros lugares); os clientes parados viram 1 malha cada; a pista
      acesa é 1 malha pequena que troca de cor 2 vezes por segundo; 2 pontos de luz. A música é o sintetizador do jogo (Som.audio), 4 vozes.
+   - (8.1.15, pedido do Herick) quem dirige bêbado e NÃO bate pode cair na blitz (crimesMetro.js: blitz): viagem() devolve 'preso' e a noite termina ali.
    ===================================================================== */
 (function () {
   'use strict';
@@ -430,17 +431,19 @@
       }
       const bate = modo === 'bebado' && Math.random() < (M.casBate != null ? M.casBate : CH_BATE); if (modo === 'bebado') { esp('tranquilo', -15, 'dirigiu depois de beber'); esp('disciplinado', -5, 'dirigiu depois de beber'); if (f) f.dc().esc = { dia: hoje(), tipo: 'beb', par: false }; }
       gravar(); M.moca = moca(i); try { await C.voltaBebado({ V, udder: modo === 'udder', bate, legenda: modo === 'bebado' ? t(TX.lBeb, nomeDe(i)) : leg }); } finally { M.moca = null; }
+      if (modo === 'bebado' && !bate && M.cri) { let bz = false; try { const q = cas(); bz = await M.cri.blitz({ V, ac: moca(i), n: q ? q.alc().n : 0 }); } catch (e) { console.warn('[Bar] blitz:', e); } if (bz) return 'preso'; }   // (8.1.15, pedido do Herick) quem não bateu pode cair na blitz: um ou outro, nunca os dois (crimesMetro.js)
       L.udd = modo === 'udder' ? custo : 0; return bate ? 'bateu' : modo === 'bebado' ? 'risco' : modo === 'udder' && V ? 'udder' : 'ok';
     }
     async function sairCom(i, dest, o, arruma) {
       const nm = nomeDe(i), RL = REL(), g = reg(i), nomeK = GN(i).nome, N = { festa: TX.dFesta, jantar: TX.dJantar, mirante: TX.dMir, casa: TX.dCasa }[dest]; let v1 = null, v2 = null, beijo = false, custo = 0;
       const caso = (ac) => { if (RL) { const c = RL.casoBar({ i, nome: nomeK, fem: !ele(i), beijo, b: beb(), ac }); if (ac && c) { const vaza = Math.random() < 0.75, f = cas(); c.vd = vaza ? hoje() + 1 : 0; if (vaza && f && f.dc().esc) f.dc().esc.feito = true; } } };   // (o acidente: ou a manchete é com a pessoa, ou é a do cassino, só com ele)
       v1 = await viagem(i, t(TX.lIda, nm, t(N).charAt(0).toLowerCase() + t(N).slice(1)), true, false, PRECO[dest] | 0); if (!v1) { await arruma(); api.liberar(); return; } custo += L.udd | 0;
+      if (v1 === 'preso') { g.sai = hoje(); gravar(); return; }   // (8.1.15) a blitz já terminou a noite (com o mapa aberto)
       if (v1 === 'bateu') { await bateu(i, caso); return; } L.amigo = !!g.amigo;
       if (dest === 'festa') pagar(PRECO.festa); else if (dest === 'jantar') pagar(PRECO.jantar);
       try { beijo = dest === 'casa' ? await comecarVisita(i, custo, v1 === 'risco') : await noLugar(i, dest); } catch (e) { console.warn('[Bar] encontro:', e); }
       if (dest === 'casa') { g.sai = hoje(); gravar(); return; }   // (8.1.10) a visita segue com ele livre pela casa: o resto é com o comecarVisita / fimVisita
-      if (!g.amigo || beijo) caso(false); if (beijo) g.bj = 1; g.sai = hoje(); if (dest !== 'casa') { passar(dest === 'mirante' ? 1 : 1.75); v2 = await viagem(i, t(dd().hora >= 21.5 || dd().hora < 5 ? TX.lVolta : TX.lVoltaC), false, v1 === 'udder'); custo += L.udd | 0; if (v2 === 'bateu') { await bateu(i, caso); return; } }
+      if (!g.amigo || beijo) caso(false); if (beijo) g.bj = 1; g.sai = hoje(); if (dest !== 'casa') { passar(dest === 'mirante' ? 1 : 1.75); v2 = await viagem(i, t(dd().hora >= 21.5 || dd().hora < 5 ? TX.lVolta : TX.lVoltaC), false, v1 === 'udder'); custo += L.udd | 0; if (v2 === 'preso') { gravar(); return; } if (v2 === 'bateu') { await bateu(i, caso); return; } }
       else passar(2);
       if (Math.random() < 0.6) { B0().msg = { nome: nm, k: pick(TX.dMsg), dia: hoje() + 1 }; }
       M.junto = null; mt().onde = 'casa'; const h = dd().hora; if (h >= 23.3 || h < 5) { try { await api.preto(true, 300); C.dormirAgora(); } catch (e) { /* nada */ } }

@@ -1509,6 +1509,7 @@
       g.add(plano(8.4, 0.62, nome, -1.2, 1.5, s * 1.345, s > 0 ? 0 : Math.PI));
       g.add(plano(1.1, 1.1, texImg(urlT(k)), -5.0, 1.6, s * 1.35, s > 0 ? 0 : Math.PI));
     }
+    g.traverse((o) => { const q = o.material; if (!q || !q.isMeshLambertMaterial || q.map) return; const h = q.color.getHex(); q.userData.gfxMat = h === c1 || h === c2 ? 11 : h === 0x9aa0a8 || h === 0x55595f || h === 0xc9ccd1 || h === 0xd5d8dc || h === 0x6d7178 ? 10 : 22; });   // (8.1.15) lataria, metal e borracha (graficos.js)
     return g;
   }
   // os jogadores chegando: o agasalho de viagem do clube, o fone de ouvido e a mochila
