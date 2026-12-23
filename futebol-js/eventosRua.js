@@ -1,6 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · eventosRua.js · (8.0.57, pedido do Herick) OS EVENTOS ALEATÓRIOS DA CIDADE GRANDE, COM CUTSCENE
    ---------------------------------------------------------------------
+   (8.2.4) O NOME DO BICHO é o jogador quem escreve (pedirNome), na adoção e depois, em casa (carinho pela 2ª vez no dia: "Trocar o nome").
+     Salvo em mt().bicho.nome, como antes.
    - Registrado com FutebolJS.registrarFase({ id: 'eventosRua' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      Quem usa é o metropole.js (M.ev): noCaminho(k) logo depois da viagem (cenaViagem) de um ponto do mapa para outro, e mapa() no
      mapa parado (eventosDoMapa: a mensagem do hospital). Os dois devolvem true quando um evento rodou.
@@ -53,7 +55,8 @@
     adLevar: X('Levar para casa', 'Take it home', 'Llevarlo a casa', 'Portarlo a casa', 'L’emmener à la maison'), adLevarS: X('fica com você', 'it stays with you', 'se queda contigo', 'resta con te', 'il reste avec toi'),
     adComida: X('Comprar comida e seguir', 'Buy it some food and move on', 'Comprarle comida y seguir', 'Comprargli da mangiare e andare', 'Lui acheter à manger et repartir'),
     adIgnora: X('Seguir sozinho|Seguir sozinha', 'Keep walking alone', 'Seguir solo|Seguir sola', 'Proseguire da solo|Proseguire da sola', 'Continuer seul|Continuer seule'),
-    adNomeQ: X('Qual vai ser o nome?', 'What will its name be?', '¿Cómo se va a llamar?', 'Come si chiamerà?', 'Comment il va s’appeler ?'), adOutros: X('Outros nomes', 'Other names', 'Otros nombres', 'Altri nomi', 'D’autres noms'),
+    adNomeQ: X('Qual vai ser o nome?', 'What will its name be?', '¿Cómo se va a llamar?', 'Come si chiamerà?', 'Comment il va s’appeler ?'), adNomeOk: X('Pronto', 'Done', 'Listo', 'Fatto', 'C’est bon'), adVoltar: X('Voltar', 'Back', 'Volver', 'Indietro', 'Retour'),
+    adEscreva: X('Escreva o nome', 'Type the name', 'Escribe el nombre', 'Scrivi il nome', 'Écris le nom'), adTrocar: X('Trocar o nome', 'Change the name', 'Cambiar el nombre', 'Cambia il nome', 'Changer le nom'), adFicou: X('Agora o nome é {0}.', 'The name is now {0}.', 'Ahora se llama {0}.', 'Adesso si chiama {0}.', 'Il s’appelle maintenant {0}.'),
     adF1: X('Ei... você tá sozinho, né? Vem cá.', 'Hey... you’re all alone, aren’t you? Come here.', 'Ey... estás solo, ¿no? Vení.', 'Ehi... sei da solo, vero? Vieni qui.', 'Hé... t’es tout seul, hein ? Viens là.'),
     adF2: X('Vem comigo, {0}. A partir de hoje você tem casa.', 'Come with me, {0}. From today on, you have a home.', 'Vení conmigo, {0}. Desde hoy tenés casa.', 'Vieni con me, {0}. Da oggi hai una casa.', 'Viens avec moi, {0}. À partir d’aujourd’hui, tu as une maison.'),
     adF3: X('Toma. Come devagar, ninguém vai tirar de você.', 'Here. Eat slowly, nobody’s taking it from you.', 'Tomá. Comé despacio, nadie te lo va a sacar.', 'Tieni. Mangia piano, nessuno te lo porta via.', 'Tiens. Mange doucement, personne ne va te le prendre.'),
@@ -217,6 +220,24 @@
     const st = () => { const m = mt(); const e = (m.evRua = m.evRua || { ult: -99, vistos: {}, mapaDia: -1, n: 0 }); e.vistos = e.vistos || {}; return e; };
     const info = () => { try { return SB() ? SB().info() : null; } catch (e) { return null; } };
     const nomeJ = () => { try { return PERSONAGEM.nome || ''; } catch (e) { return ''; } };
+    // (8.2.4, pedido do Herick: "quando a gente adote um animal, a gente possa escrever o nome dele") O cartão do nome: uma caixa de texto e o
+    //   Pronto do lado, tudo no alto da tela (o teclado do celular cobre a parte de baixo). Devolve o nome escrito, ou '' em "Voltar" (ou Esc).
+    //   Ficam letras (com acento), números, espaço, apóstrofo, ponto e hífen; a letra de 16 px não deixa o iPhone dar zoom.
+    function pedirNome(atual) {
+      return new Promise((ok) => {
+        const el = document.createElement('div'); el.id = 'mtCard';
+        el.innerHTML = '<div class="cx" style="margin:0 auto"><h3></h3><div style="display:flex;gap:8px"><input type="text" maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" style="flex:1 1 auto;min-width:0;min-height:44px;font:700 16px/1.2 var(--font-body,sans-serif);padding:6px 10px;background:#0c1420;color:#f4f4ec;border:2px solid #3c5a7c;box-sizing:border-box;touch-action:manipulation;-webkit-user-select:text;user-select:text"><button type="button" class="pri" style="flex:none"><span></span></button></div><div class="ops"><button type="button"><span></span></button></div></div>';
+        const inp = el.querySelector('input'), bs = el.querySelectorAll('button');
+        el.querySelector('h3').textContent = T(TX.adNomeQ); inp.placeholder = T(TX.adEscreva); inp.setAttribute('aria-label', T(TX.adEscreva)); inp.value = atual || '';
+        bs[0].firstChild.textContent = T(TX.adNomeOk); bs[1].firstChild.textContent = T(TX.adVoltar);
+        const limpo = () => { const v = (inp.value || '').replace(/[^\p{L}\p{M}\p{Nd} .'’\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16); bs[0].disabled = !/[\p{L}\p{Nd}]/u.test(v); return bs[0].disabled ? '' : v.charAt(0).toUpperCase() + v.slice(1); };
+        const fim = (v) => { document.removeEventListener('keydown', tec, true); try { inp.blur(); } catch (e) { /* nada */ } el.remove(); ok(v); };
+        const tec = (e) => { e.stopPropagation(); if (e.isComposing) return; if (e.key === 'Escape') { e.preventDefault(); fim(''); } else if (e.key === 'Enter') { e.preventDefault(); if (document.activeElement === bs[1]) { fim(''); return; } const v = limpo(); if (v) fim(v); } };   // as teclas ficam na caixa: não andam nem abrem menu
+        inp.oninput = limpo; bs[0].onclick = () => { const v = limpo(); if (v) fim(v); }; bs[1].onclick = () => fim('');
+        document.addEventListener('keydown', tec, true); limpo();
+        (document.getElementById('raizJogo') || document.body).appendChild(el); setTimeout(() => { try { inp.focus(); } catch (e) { /* nada */ } }, 60);
+      });
+    }
     const sinal = (x) => (x > 0 ? '+' : x < 0 ? '\u2212' : '') + String(Math.abs(Math.round(x * 10) / 10)).replace('.', ',');
     let BI = null; const bichos = async () => BI || (BI = await Fases.carregar('bichos').catch(() => null));
     let TR = null; const treino = async () => TR || (TR = await Fases.carregar('treino').then((m) => (m && m._ct) || null, () => null));
@@ -400,10 +421,9 @@
         cam({ px: (J.x + G.x) / 2 + 0.3, py: 1.6, pz: 2.2, tx: (J.x + G.x) / 2, ty: 0.35, tz: -1.1 });
         B.Sons.voz(G); await esperar(900);
         const nome = T(raca.nome), qual = T(esp === 'cao' ? B._tx.cao : B._tx.gato);
-        const r = await card({ tit: T(TX.adTit), txt: t(TX.adTxt, qual, nome), ops: [{ t: T(TX.adLevar), sub: T(TX.adLevarS), pri: true }, { t: T(TX.adComida), sub: t(TX.custa, 15), off: (dd().fakes | 0) < 15 && !dd().devInfinito }, { t: t(TX.adIgnora) }] });
+        let r = -1, nm = '';                                             // (8.2.4, pedido do Herick) o nome é ele quem escreve (sem lista pronta); "Voltar" reabre a escolha
+        do { r = await card({ tit: T(TX.adTit), txt: t(TX.adTxt, qual, nome), ops: [{ t: T(TX.adLevar), sub: T(TX.adLevarS), pri: true }, { t: T(TX.adComida), sub: t(TX.custa, 15), off: (dd().fakes | 0) < 15 && !dd().devInfinito }, { t: t(TX.adIgnora) }] }); if (r === 0) nm = await pedirNome(''); } while (r === 0 && !nm);
         if (r === 0) {
-          // o nome: 3 sorteados (e outros 3, se ele quiser)
-          let nm = null; while (!nm) { const L = B.NOMES[esp].slice().sort(() => Math.random() - 0.5).slice(0, 3); const q = await card({ tit: T(TX.adNomeQ), ops: L.map((n) => ({ t: n })).concat([{ t: T(TX.adOutros) }]) }); if (q >= 0 && q < 3) nm = L[q]; }
           segue = false; G.rota = null;
           const ax = G.x + 0.55 + 0.1 * G.esc, az = G.z + 0.05; await irAte(J, ax, az, 0.8); J.yawAlvo = yawPara(G.x - J.x, G.z - J.z); await esperar(300);
           G.yaw = yawPara(J.x - G.x, J.z - G.z) + Math.PI / 2;           // de lado para ele: os joelhos dele não entram no bicho
@@ -931,7 +951,10 @@
     }
     async function carinho() {
       const c = CASA, m = mt(), d = dd(); if (!c) return;
-      if (c.b.carinho === (d.dia | 0)) { if (!c.G.pulo && c.G.y < 0.25 && c.G.estado !== 'dorme') c.G.yaw = Math.atan2(-(S().jog.z - c.G.z), S().jog.x - c.G.x); return avisoCard(t(TX.jaCarinho, c.b.nome)); }
+      if (c.b.carinho === (d.dia | 0)) { if (!c.G.pulo && c.G.y < 0.25 && c.G.estado !== 'dorme') c.G.yaw = Math.atan2(-(S().jog.z - c.G.z), S().jog.x - c.G.x); 
+        const q = await card({ txt: t(TX.jaCarinho, c.b.nome), ops: [{ t: 'OK', pri: true }, { t: T(TX.adTrocar) }] }); if (q !== 1) return;   // (8.2.4) quem já adotou também pode escrever o nome
+        const nv = await pedirNome(c.b.nome); if (!nv || nv === c.b.nome) return;
+        c.b.nome = nv; m.bicho = c.b; gravar(); return avisoCard(t(TX.adFicou, nv)); }
       const ok = await c.V.carinho(); if (!ok) return;
       c.b.carinho = d.dia | 0; m.bicho = c.b; try { Espectros.mover('tranquilo', 1, 'carinho no bicho'); } catch (e) { /* nada */ } gravar();
     }

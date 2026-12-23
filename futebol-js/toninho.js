@@ -1,6 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · toninho.js · (7.6.21) O TONINHO, O BARBEIRO (arquivo SEPARADO, como cadu.js / rosa.js)
    ---------------------------------------------------------------------
+   (8.2.3) as cenas de 30, 60 e 100 refeitas com o diretor (direcao.js): o vidro quebrado, a página da dívida rasgada, o corte no banco da praça.
+     Quem entra na barbearia é visto do fundo, com a porta no meio do quadro (CAM_PORTA).
    (8.0.18) exporta ap (apToninho): na pelada do complexo da cidade grande (lazerMetro.js) ele joga com o rosto dele.
    O Toninho é o dono da Barbearia do Toninho: punk, brincalhão, chama todo mundo de "chefe". Tem um PASSADO: anos atrás fazia
    "corres" para o Bigode (agiota e receptador da região) e, quando largou, ficou uma dívida. Hoje ele só quer cortar cabelo — mas o
@@ -239,7 +241,7 @@
     function registrarExtra(chave, A, nome, voz) { const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra[chave] = { A, nome, voz }; }
     const registrarFala = (A) => registrarExtra('toninho', A, nomeT(), 3);
     const registrarIsa = (A) => registrarExtra('isa', A, T(TX.isa), 1);
-    const cam = (c) => api.camCena(c);
+    const cam = (c) => api.camCena(c), Dr = () => S().dir;             // (8.2.3) Dr(): o diretor das cenas (direcao.js)
     const somarT = (n) => api.Amizade.somar('toninho', n);
     const valT = () => api.Amizade.valor('toninho');
     const gravar = () => api.gravar(dd().ponto || 'chegada');
@@ -250,8 +252,8 @@
     function faseD() { const t = TO(); return t.cena100 ? 'livre' : t.cena60 ? 'quase' : t.cena30 ? 'devendo' : 'antes'; }
 
     // ================================================================ AS FUNÇÕES DE CENA (as mesmas do Cadu)
-    function comecar() { const s = S(), J = s.jog; s.modo = 'cena'; M.cena = true; const U = api.UI(); if (U) U.ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false; J.rota = null; if (J.sentado) api.levantar(); if (api.cenaNoLimpo) api.cenaNoLimpo(); }
-    function terminar() { M.ultMsg = Math.max(M.ultMsg, performance.now() + 25000); M.cena = false; M.zona = null; M.fica = null; devolverOcultos(); cam(null); limparProps(); const s = S(); if (s && s.modo === 'cena') api.liberar(); }
+    function comecar() { const s = S(), J = s.jog; s.modo = 'cena'; M.cena = true; if (s.dir) s.dir.abrir('toninho'); const U = api.UI(); if (U) U.ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false; J.rota = null; if (J.sentado) api.levantar(); if (api.cenaNoLimpo) api.cenaNoLimpo(); }
+    function terminar() { M.ultMsg = Math.max(M.ultMsg, performance.now() + 25000); M.cena = false; M.zona = null; M.fica = null; devolverOcultos(); { const Dr = S() && S().dir; if (Dr) Dr.fechar(); } cam(null); limparProps(); const s = S(); if (s && s.modo === 'cena') api.liberar(); }
     function zona(x, z, r) { M.zona = { x, z, r }; }
     function esconderZona() {
       const s = S(), Z = M.zona; if (!Z || !s) return;
@@ -849,7 +851,8 @@
     const olhar = (A, B) => { A.yawAlvo = yawPara(B.x - A.x, B.z - A.z); };
     const virar = (P, x, z) => { P.yaw = P.yawAlvo = yawPara(x - P.x, z - P.z); };
     const trapaca = (P, B, c, k) => virar(P, B.x * (1 - k) + c.px * k, B.z * (1 - k) + c.pz * k);   // olha para B, mas meio virado para a câmera (marcação de teatro)
-    const CAM_PORTA = { px: -0.15, py: 1.65, pz: 1.55, tx: -0.15, ty: 1.2, tz: -0.8 };                   // entradas e saídas fora de quadro: o plano a dois, eles olhando a porta (ninguém passa colado na lente)
+    const CAM_PORTA = { px: -0.2, py: 1.95, pz: -3.15, tx: 0.1, ty: 1.05, tz: 2.4 };   // (8.2.3) do fundo da barbearia: os dois de costas na frente e a PORTA no meio do quadro (antes quem entrava aparecia pela borda, colado na câmera)
+    const CAM_PORTA_ANT = { px: -0.15, py: 1.65, pz: 1.55, tx: -0.15, ty: 1.2, tz: -0.8 }; void CAM_PORTA_ANT;                   // entradas e saídas fora de quadro: o plano a dois, eles olhando a porta (ninguém passa colado na lente)
     const posJ = (x, z) => { const J = S().jog; J.x = x; J.z = z; chao(J); J.sentado = false; J.andando = false; J.rota = null; return J; };
 
     // ---- 30: A COBRANÇA (ao entrar na barbearia aberta com 30 corações): o Dentinho e o Careca entram; "vai embora, chefe, são perigosos"
@@ -860,12 +863,13 @@
         if (!s.dentro || s.dentro.nome !== 'barbearia') throw new Error('fora da barbearia');
         await preto(true, 250);
         A = criarToninho('trabalho'); A.tipo = 'cena'; registrarFala(A); extras.push(A);
-        A.x = 0.6; A.z = -0.9; A.y = 0; posJ(-0.9, -0.7); J.y = 0;
+        A.x = 0.6; A.z = -0.9; A.y = 0; posJ(0.0, 2.9); J.y = 0; J.yaw = J.yawAlvo = Math.PI / 2;   // (8.2.3) o jogador entra pela porta; o Toninho está varrendo
+        const vas = new THREE.Group(), Gv = G(); Gv.box(0.035, 1.35, 0.035, '#a87844', 0, -0.95, 0); Gv.box(0.12, 0.16, 0.34, '#e8c050', 0, -1.1, 0); vas.add(malha(Gv)); Dr().naMao(A, 'D', vas, { rz: -0.35 }); const varre = (Q, m) => { const w = Math.sin((Q.t || 0) * 3.2); m.bracoD.rotation.z = 0.75; m.bracoD.rotation.x = 0.28 + w * 0.16; usarCotovelo(m.bracoD, 0, 0.35); m.bracoE.rotation.z = 0.85; m.bracoE.rotation.x = -0.45 + w * 0.12; usarCotovelo(m.bracoE, 0, 0.75); m.corpo.rotation.z = -0.1; usarCabeca(m, -0.2); }; A.poseFn = varre;
         const tres4 = () => { A.yaw = A.yawAlvo = yawPara(-0.75, 0.9); J.yaw = J.yawAlvo = yawPara(0.75, 0.9); };   // de 3/4: um para o outro e para a câmera
-        tres4();
+        A.yaw = A.yawAlvo = -Math.PI / 2 + 0.4;
         const CAM_2 = { px: -0.15, py: 1.65, pz: 1.55, tx: -0.15, ty: 1.2, tz: -0.8 }, CAM_W = { px: -1.6, py: 2.1, pz: 2.8, tx: 0.9, ty: 1.1, tz: -0.2 };
-        cam(CAM_2);
-        await preto(false, 600); await esperar(250);
+        cam({ px: -2.2, py: 2.2, pz: 2.5, tx: 0.3, ty: 0.95, tz: -0.4, para: { px: -1.7, py: 1.9, pz: 2.0, tx: 0.0, ty: 1.05, tz: -0.7 }, ms: 3600 }); const entraJ = andar(J, [[-0.9, -0.7]], 1.5);
+        await preto(false, 600); await entraJ; A.poseFn = null; soltar(vas); tres4(); await esperar(350);
         await fala('toninho', tt(X('Opa, chefe! Que bom que é você. Hoje tá calmo, dá até pra conversar.', 'Hey, boss! Good thing it’s you. It’s quiet today, we can even talk.', '¡Epa, jefe! Qué bueno que eres tú. Hoy está tranquilo, hasta se puede charlar.', 'Ehi, capo! Meno male che sei tu. Oggi è tranquillo, si può pure parlare.', 'Salut, chef ! Heureusement que c’est toi. C’est calme aujourd’hui, on peut même discuter.')));
         A.poseFn = poseNuca;
         await fala('toninho', tt(X('Eu queria te contar uma parada antes que você ouvisse dos outros. Coisa do meu passado, que...', 'I wanted to tell you something before you heard it from someone else. Something from my past, that...', 'Quería contarte algo antes de que lo oyeras de otros. Algo de mi pasado, que...', 'Volevo raccontarti una cosa prima che la sentissi da altri. Una cosa del mio passato, che...', 'Je voulais te raconter un truc avant que tu l’apprennes par d’autres. Un truc de mon passé, qui...')));
@@ -874,11 +878,11 @@
         D = extra(criarDentinho(true), 0.0, 3.2, Math.PI / 2, 'dentinho', T(TX.dentinho), 2);
         Cc = extra(criarCareca(), 0.35, 3.5, Math.PI / 2, 'careca', T(TX.careca), 3);
         try { if (api.somPorta) api.somPorta(); } catch (e) { /* sem som */ }
-        const chegam = Promise.all([andar(D, [[1.4, 2.2], [2.1, 0.1]], 1.2), andar(Cc, [[0.7, 2.2], [2.0, 1.15]], 1.2)]);
+        const chegam = Promise.all([andar(D, [[1.1, 2.0], [2.1, 0.1]], 1.0), esperar(500).then(() => andar(Cc, [[0.7, 2.2], [2.0, 1.15]], 0.95))]);
         cam(CAM_PORTA); await esperar(500); A.poseFn = null; olhar(A, D); olhar(J, D);
         await chegam; trapaca(D, A, CAM_W, 0.35); trapaca(Cc, A, CAM_W, 0.6); D.poseFn = poseBolso; Cc.poseFn = poseAmeaca; cam(CAM_W);
         await fala('toninho', tt(X('...Tarde demais.', '...Too late.', '...Demasiado tarde.', '...Troppo tardi.', '...Trop tard.')));
-        cam(CAM_2); tres4();
+        Dr().plano('dois', A, J, { linhas: 1 }); tres4();
         const q = tt(X('Chefe, vai embora. Agora. Esses dois são perigosos, sério.', 'Boss, leave. Now. These two are dangerous, seriously.', 'Jefe, vete. Ahora. Estos dos son peligrosos, en serio.', 'Capo, vattene. Subito. Questi due sono pericolosi, sul serio.', 'Chef, va-t’en. Maintenant. Ces deux-là sont dangereux, sérieux.'));
         await fala('toninho', q);
         const ops = [tt(X('Eu fico. Não vou te deixar sozinho aqui.', 'I’m staying. I won’t leave you alone here.', 'Me quedo. No te voy a dejar solo aquí.', 'Resto. Non ti lascio da solo qui.', 'Je reste. Je ne vais pas te laisser seul ici.')),
@@ -896,7 +900,6 @@
           t.cena30 = 'grossa';
         } else {
           await fala('jog', ops[r]);
-          cam(CAM_W);
           if (r === 1) {
             Dialogo.esconder(); const ida = andar(J, [[-1.0, -1.5], [-0.35, -2.05]], 1.2);
             await fala('dentinho', tt(X('Olha só, o barbeiro tem amigo. Pode ir, pode ir. Não é com você.|Olha só, o barbeiro tem amiga. Pode ir, pode ir. Não é com você.', 'Well look, the barber has a friend. Go on, go on. This isn’t about you.', 'Mira, el barbero tiene amigos. Anda, anda. No es contigo.|Mira, el barbero tiene amiga. Anda, anda. No es contigo.', 'Guarda, il barbiere ha un amico. Vai pure, vai. Non è roba tua.|Guarda, il barbiere ha un’amica. Vai pure, vai. Non è roba tua.', 'Tiens, le barbier a un ami. Vas-y, vas-y. Ça ne te concerne pas.|Tiens, le barbier a une amie. Vas-y, vas-y. Ça ne te concerne pas.')));
@@ -908,7 +911,12 @@
             olhar(D, A); somarT(5); api.mariposa();
           }
           trapaca(Cc, A, CAM_W, 0.6); await fala('careca', tt(X('O Bigode mandou lembrar: fim do mês. Quatrocentos. Sem desculpa.', 'The Mustache says don’t forget: end of the month. Four hundred. No excuses.', 'El Bigote manda a recordar: a fin de mes. Cuatrocientos. Sin excusas.', 'Il Baffo ti ricorda: a fine mese. Quattrocento. Niente scuse.', 'La Moustache te rappelle : à la fin du mois. Quatre cents. Pas d’excuse.')));
+          // (8.2.3) a ameaça: ele pega um vidro de loção da prateleira, olha, e deixa cair no chão
+          Dialogo.esconder(); { const vd = new THREE.Group(), Gg = G(); Gg.box(0.09, 0.2, 0.09, '#3a9ad8', 0, 0, 0); Gg.box(0.05, 0.05, 0.05, '#f4f4ec', 0, 0.2, 0); vd.add(malha(Gg)); D.poseFn = null; D.yawAlvo = 0; await andar(D, [[2.35, -0.2]], 1.0); D.yawAlvo = 0; const mostra = (Q, m) => { m.bracoD.rotation.z = 1.35; m.bracoD.rotation.x = 0.1; usarCotovelo(m.bracoD, 0, 0.7); }; D.poseFn = mostra; await esperar(420); prop(vd); const mD = () => [D.x + Math.cos(D.yaw) * 0.52, 1.18, D.z - Math.sin(D.yaw) * 0.52]; D.yawAlvo = yawPara(A.x - D.x, A.z - D.z); cam({ px: -0.35, py: 1.65, pz: 1.55, tx: 2.0, ty: 1.05, tz: -0.35, linhas: 2 }); await Dr().tween(500, () => { const q3 = mD(); vd.position.set(q3[0], q3[1], q3[2]); }); D.vd = vd; D.vdP = mD; }
+          const segV = () => { if (!D.vd) return; const q3 = D.vdP(); D.vd.position.set(q3[0], q3[1], q3[2]); }; segV();
           await fala('dentinho', tt(X('Bonita a barbearia, hein. Seria uma pena um vidro quebrado.', 'Nice barbershop, huh. Would be a shame about a broken window.', 'Linda la barbería, eh. Sería una pena un vidrio roto.', 'Bello il negozio, eh. Sarebbe un peccato un vetro rotto.', 'Joli salon, hein. Ce serait dommage, une vitre cassée.')));
+          Dialogo.esconder(); if (D.vd) { const vd = D.vd, q3 = [vd.position.x, vd.position.y, vd.position.z]; D.poseFn = (Q, m) => { m.bracoD.rotation.z = 1.35; m.bracoD.rotation.x = -0.15; usarCotovelo(m.bracoD, 0, 0.35); }; await Dr().tween(330, (k) => { vd.position.set(q3[0], q3[1] + (0.02 - q3[1]) * k * k, q3[2]); vd.rotation.z = k * 1.4; }, true); vd.visible = false; try { if (api.somPorta) api.somPorta(); } catch (e) { /* sem som */ }
+            const cac = []; for (let i = 0; i < 16; i++) { const g = G(); g.box(0.03 + Math.random() * 0.05, 0.012, 0.03 + Math.random() * 0.05, i % 4 ? '#7ac0ec' : '#f4f4ec', 0, 0, 0); const m = prop(malha(g)); const a = Math.random() * 6.28, v = 0.25 + Math.random() * 0.75; cac.push([m, Math.cos(a) * v, Math.sin(a) * v, Math.random() * 6]); } await Dr().tween(520, (k) => { for (const [m, vx, vz, w] of cac) { m.position.set(q3[0] + vx * k, 0.012 + Math.sin(k * 3.14) * 0.22, q3[2] + vz * k); m.rotation.y = w + k * 5; } }); A.esbarrao = 0.35; J.esbarrao = 0.35; await esperar(500); D.poseFn = poseBolso; D.vd = null; }
           await fala('toninho', tt(X('Eu tô pagando, Dentinho. Todo mês. Fala pro Bigode que eu não sumi.', 'I’m paying, Dentinho. Every month. Tell the Mustache I haven’t disappeared.', 'Estoy pagando, Dentinho. Todos los meses. Dile al Bigote que no desaparecí.', 'Sto pagando, Dentinho. Ogni mese. Di’ al Baffo che non sono sparito.', 'Je paie, Dentinho. Chaque mois. Dis à la Moustache que je n’ai pas disparu.')));
         }
         // eles vão embora pela porta
@@ -917,10 +925,7 @@
         await Promise.all([andar(D, [[1.6, 2.2], [0.0, 3.2]], 1.3), andar(Cc, [[0.9, 2.3], [0.35, 3.5]], 1.3)]);
         for (const V of [D, Cc]) api.sumirV(V);
         if (t.cena30 !== 'grossa') {
-          await preto(true, 350);
-          posJ(-0.9, -0.7); J.y = 0; A.x = 0.6; A.z = -0.9; A.yaw = A.yawAlvo = yawPara(-0.75, 0.9); J.yaw = J.yawAlvo = yawPara(0.75, 0.9);   // de 3/4: um olhando para o outro e para a câmera
-          cam(CAM_2);
-          await preto(false, 450);
+          await Promise.all([andar(J, [[-0.9, -0.7]], 1.2), andar(A, [[0.6, -0.9]], 1.2)]); tres4(); cam({ px: -0.15, py: 1.65, pz: 1.95, tx: -0.15, ty: 1.15, tz: -0.8 }); Dr().atuar(A, 'maosrosto', 1700); await esperar(1500);   // (8.2.3) sem apagar a tela: ele esconde o rosto antes de falar
           A.poseFn = poseNuca;
           await fala('toninho', tt(X('...Desculpa por isso, chefe.', '...Sorry about that, boss.', '...Perdón por esto, jefe.', '...Scusa per questo, capo.', '...Désolé pour ça, chef.')));
           await fala('toninho', tt(X('Anos atrás eu fazia uns corres pro Bigode. Levava encomenda daqui pra lá, não perguntava o que era. Era dinheiro fácil.', 'Years ago I ran errands for the Mustache. Carried packages from here to there, never asked what was inside. Easy money.', 'Hace años hacía mandados para el Bigote. Llevaba encargos de acá para allá, no preguntaba qué eran. Plata fácil.', 'Anni fa facevo commissioni per il Baffo. Portavo pacchi di qua e di là, senza chiedere cosa fossero. Soldi facili.', 'Il y a des années, je faisais des courses pour la Moustache. Je portais des colis d’un endroit à l’autre, sans demander ce que c’était. De l’argent facile.')));
@@ -965,14 +970,15 @@
         await preto(true, 250);
         const B = s.dentro.barbearia || { cadeira: { x: -2, z: -2.4 }, toninho: { x: 1.05, z: -1.55 } };
         A = criarToninho('trabalho'); A.tipo = 'cena'; registrarFala(A); extras.push(A);
-        A.x = 0.6; A.z = -0.9; A.y = 0; posJ(-0.9, -0.7); J.y = 0;
+        A.x = 0.9; A.z = 1.7; A.y = 0; posJ(0.0, 2.9); J.y = 0; J.yaw = J.yawAlvo = Math.PI / 2;   // (8.2.3) ele espera perto da porta, olhando a rua
         const tres4 = () => { A.yaw = A.yawAlvo = yawPara(-0.75, 0.9); J.yaw = J.yawAlvo = yawPara(0.75, 0.9); };   // de 3/4, como na 30
-        tres4();
+        A.yaw = A.yawAlvo = -Math.PI / 2 - 0.4;
         luz(0xffc070, 0.5, 7, 0.3, 2.3, 0.2);   // o abajur do balcão
         const CAM_2 = { px: -0.15, py: 1.65, pz: 1.55, tx: -0.15, ty: 1.2, tz: -0.8 }, CAM_W = { px: -1.6, py: 2.1, pz: 2.8, tx: 0.9, ty: 1.1, tz: -0.2 }, CAM_D = { px: 1.15, py: 1.75, pz: 1.95, tx: 1.15, ty: 1.15, tz: -0.7 };
-        cam(CAM_2);
-        await preto(false, 800); await esperar(300);
+        cam(CAM_PORTA); const entraJ = andar(J, [[-0.4, 1.3]], 1.6);
+        await preto(false, 800); await entraJ; olhar(J, A); olhar(A, J); await esperar(300);
         await fala('toninho', tt(X('Entra, chefe. Rápido. Fecha a porta atrás de você.', 'Come in, boss. Quick. Close the door behind you.', 'Entra, jefe. Rápido. Cierra la puerta detrás de ti.', 'Entra, capo. Svelto. Chiudi la porta dietro di te.', 'Entre, chef. Vite. Ferme la porte derrière toi.')));
+        Dialogo.esconder(); await andar(A, [[0.25, 2.45]], 1.3); A.yawAlvo = -Math.PI / 2; Dr().atuar(A, 'aponta', 700); await esperar(700); const vJ = andar(J, [[-0.9, -0.7]], 1.3); await andar(A, [[0.6, -0.9]], 1.5); await vJ; tres4();   // tranca a porta e leva o jogador para o fundo
         A.poseFn = poseNuca;
         if (t.cena30 === 'grossa') await fala('toninho', tt(X('Você de novo... Olha, eu sei que você não quer rolo. Mas o Dentinho mandou mensagem: tá vindo aqui agora, "conversar". Fica só um pouco? Não é pra brigar. É pra eu não fazer besteira.', 'You again... Look, I know you don’t want trouble. But Dentinho texted: he’s coming here right now, to “talk.” Can you stay a bit? Not to fight. Just so I don’t do something stupid.', 'Tú otra vez... Mira, sé que no quieres líos. Pero Dentinho me escribió: viene para acá ahora, a "charlar". ¿Te quedas un rato? No es para pelear. Es para no hacer ninguna tontería.', 'Di nuovo tu... Senti, lo so che non vuoi casini. Ma Dentinho mi ha scritto: sta venendo qui adesso, a "parlare". Resti solo un po’? Non per litigare. Solo per non fare cavolate.', 'Encore toi... Écoute, je sais que tu ne veux pas d’histoires. Mais Dentinho m’a écrit : il vient ici maintenant, pour « discuter ». Tu restes juste un peu ? Pas pour se battre. Juste pour que je ne fasse pas de bêtise.')));
         else await fala('toninho', tt(X('Ainda bem que você apareceu. O Dentinho mandou mensagem: tá vindo aqui agora, "conversar". Fica comigo? Não é pra brigar, tá? É pra eu não fazer besteira.', 'Good thing you showed up. Dentinho texted: he’s coming here right now, to “talk.” Will you stay with me? Not to fight, okay? Just so I don’t do something stupid.', 'Menos mal que apareciste. Dentinho escribió: viene para acá ahora, a "charlar". ¿Te quedas conmigo? No es para pelear, ¿sí? Es para no hacer ninguna tontería.', 'Meno male che sei arrivato. Dentinho mi ha scritto: sta venendo qui adesso, a "parlare". Resti con me? Non per litigare, eh? Solo per non fare cavolate.|Meno male che sei arrivata. Dentinho mi ha scritto: sta venendo qui adesso, a "parlare". Resti con me? Non per litigare, eh? Solo per non fare cavolate.', 'Heureusement que tu es là. Dentinho m’a écrit : il vient ici maintenant, pour « discuter ». Tu restes avec moi ? Pas pour se battre, hein ? Juste pour que je ne fasse pas de bêtise.')));
@@ -986,12 +992,11 @@
         await andar(D, [[1.4, 2.2], [1.9, -0.25]], 1.1);
         trapaca(D, A, CAM_W, 0.35); cam(CAM_W);
         await fala('dentinho', tt(X('O Careca ficou no carro. Hoje é papo de negócio, Toninho.', 'Baldie stayed in the car. Tonight it’s business talk, Toninho.', 'El Pelado se quedó en el auto. Hoy es charla de negocios, Toninho.', 'Il Pelato è rimasto in macchina. Stasera si parla d’affari, Toninho.', 'Le Chauve est resté dans la voiture. Ce soir, on parle affaires, Toninho.')));
-        trapaca(A, D, CAM_D, 0.45); trapaca(D, A, CAM_D, 0.45); cam(CAM_D);   // (ele fica com a caixa nas mãos a cena toda)
+        trapaca(A, D, CAM_D, 0.45); trapaca(D, A, CAM_D, 0.45);   // (ele fica com a caixa nas mãos a cena toda)
         await fala('dentinho', tt(X('Proposta do Bigode: você leva essa caixa pra capital no domingo, no ônibus da tua namoradinha. Entrega, volta, e a dívida acaba. Zerou.', 'The Mustache’s offer: you take this box to the capital on Sunday, on your girlfriend’s bus. Deliver it, come back, and the debt is gone. Wiped clean.', 'Propuesta del Bigote: llevas esta caja a la capital el domingo, en el colectivo de tu noviecita. La entregas, vuelves, y la deuda se termina. Cero.', 'Proposta del Baffo: domenica porti questa scatola nella capitale, sull’autobus della tua fidanzatina. La consegni, torni, e il debito è chiuso. Azzerato.', 'Proposition de la Moustache : tu emmènes cette boîte dans la capitale dimanche, dans le bus de ta petite copine. Tu livres, tu reviens, et la dette est effacée. À zéro.')));
         await fala('toninho', tt(X('No ônibus da Isa? Tá maluco, Dentinho?', 'On Isa’s bus? Are you crazy, Dentinho?', '¿En el colectivo de Isa? ¿Estás loco, Dentinho?', 'Sull’autobus di Isa? Sei matto, Dentinho?', 'Dans le bus d’Isa ? T’es malade, Dentinho ?')));
         await fala('dentinho', tt(X('É uma caixa, Toninho. Você já levou mil dessas. Uma viagem e você tá livre.', 'It’s a box, Toninho. You’ve carried a thousand of these. One trip and you’re free.', 'Es una caja, Toninho. Ya llevaste mil de estas. Un viaje y quedas libre.', 'È una scatola, Toninho. Ne hai portate mille. Un viaggio e sei libero.', 'C’est une boîte, Toninho. T’en as porté mille. Un voyage et t’es libre.')));
-        tres4(); A.poseFn = poseNuca;
-        cam(CAM_2);
+        tres4(); A.poseFn = poseNuca; Dr().plano('dois', A, J, { linhas: 1 });
         const q = tt(X('Chefe... é a dívida inteira. Acabava no domingo.', 'Boss... it’s the whole debt. It would be over on Sunday.', 'Jefe... es toda la deuda. Se terminaba el domingo.', 'Capo... è tutto il debito. Finirebbe domenica.', 'Chef... c’est toute la dette. Ce serait fini dimanche.'));
         await fala('toninho', q);
         const temGrana = (dd().fakes | 0) >= 300 || !!dd().devInfinito;
@@ -1013,7 +1018,7 @@
             t.pagou = true; somarT(4); t.cena60 = 'pagou';
           } else { await fala('toninho', tt(X('...Não sou. Valeu, chefe.', '...I’m not. Thanks, boss.', '...No lo soy. Gracias, jefe.', '...Non lo sono. Grazie, capo.', '...Je ne le suis plus. Merci, chef.'))); somarT(6); api.mariposa(); t.cena60 = 'apoio'; }
         }
-        cam(CAM_D); trapaca(A, D, CAM_D, 0.45); trapaca(D, A, CAM_D, 0.45);
+        trapaca(A, D, CAM_D, 0.45); trapaca(D, A, CAM_D, 0.45);
         await fala('toninho', tt(X('Leva a caixa, Dentinho. A resposta é não. Fala pro Bigode que o Toninho agora só corta cabelo.', 'Take the box, Dentinho. The answer is no. Tell the Mustache that Toninho only cuts hair now.', 'Llévate la caja, Dentinho. La respuesta es no. Dile al Bigote que Toninho ahora solo corta pelo.', 'Riprenditi la scatola, Dentinho. La risposta è no. Di’ al Baffo che Toninho adesso taglia solo capelli.', 'Reprends la boîte, Dentinho. C’est non. Dis à la Moustache que Toninho ne fait plus que couper des cheveux.')));
         await fala('dentinho', tt(X('O Bigode não vai gostar.', 'The Mustache isn’t going to like it.', 'Al Bigote no le va a gustar.', 'Al Baffo non piacerà.', 'La Moustache ne va pas aimer.')));
         D.yawAlvo = yawPara(B.cadeira.x - D.x, B.cadeira.z - D.z); await esperar(900); trapaca(D, A, CAM_D, 0.45);
@@ -1021,11 +1026,10 @@
         await fala('toninho', tt(X('Quando você sair dessa, a cadeira tá aqui.', 'When you get out of that life, the chair is right here.', 'Cuando salgas de eso, la silla está aquí.', 'Quando ne uscirai, la poltrona è qui.', 'Quand tu sortiras de tout ça, le fauteuil est là.')));
         Dialogo.esconder(); cam(CAM_PORTA);
         await andar(D, [[1.6, 2.2], [0.0, 3.2]], 1.2); api.sumirV(D);
-        tres4(); cam(CAM_2);
-        await esperar(400);
+        tres4(); void CAM_2; Dr().plano('dois', A, J, { linhas: 0 }); await esperar(700); Dr().atuar(A, 'viva', 1600); await esperar(1300);
         if (t.cena60 === 'grossa') await fala('toninho', tt(X('Você mandou eu pegar... e eu falei não. Sozinho. Eu RECUSEI.', 'You told me to take it... and I said no. On my own. I REFUSED.', 'Me dijiste que la agarrara... y dije que no. Solo. Me NEGUÉ.', 'Mi hai detto di prenderla... e ho detto di no. Da solo. Ho RIFIUTATO.', 'Tu m’as dit de la prendre... et j’ai dit non. Tout seul. J’ai REFUSÉ.')));
         else await fala('toninho', tt(X('Eu recusei. Eu RECUSEI, chefe! Há quanto tempo eu queria ter coragem de falar não pra eles...', 'I said no. I said NO, boss! I’ve wanted the guts to say no to them for so long...', '¡Dije que no. Dije que NO, jefe! Hace tanto que quería tener el valor de decirles que no...', 'Ho detto di no. Ho detto NO, capo! Da quanto volevo avere il coraggio di dirgli di no...', 'J’ai refusé. J’ai REFUSÉ, chef ! Ça fait si longtemps que je voulais avoir le courage de leur dire non...')));
-        A.gesto = 'ri'; await esperar(800); A.gesto = null;
+        Dialogo.esconder(); await Dr().chegarPerto(A, J, 0.95, 1.1); Dr().plano('dois', A, J, { linhas: 1 }); A.gesto = J.gesto = 'tocaAqui'; A.t = J.t = 0; await esperar(1200); A.gesto = J.gesto = 'ri'; await esperar(700); A.gesto = J.gesto = null;
         await fala('toninho', tt(X('Agora é esperar a resposta deles. Mas hoje, pelo menos, eu durmo.', 'Now I wait for their answer. But tonight, at least, I’ll sleep.', 'Ahora toca esperar su respuesta. Pero hoy, por lo menos, duermo.', 'Ora aspetto la loro risposta. Ma stanotte, almeno, dormo.', 'Maintenant, j’attends leur réponse. Mais ce soir, au moins, je dors.')));
         Dialogo.esconder(); await preto(true, 700);
       } catch (e) { console.error(e); try { Dialogo.esconder(); } catch (e2) { /* nada */ } }
@@ -1078,14 +1082,13 @@
         await fala('isa', tt(X('Toni... é ele?', 'Toni... is that him?', 'Toni... ¿es él?', 'Toni... è lui?', 'Toni... c’est lui ?')));
         await fala('toninho', tt(X('É ele. Sem o boné, quase não reconheci. Fica do meu lado, amor.', 'It’s him. Without the cap I barely recognized him. Stay next to me, love.', 'Es él. Sin la gorra casi no lo reconozco. Quédate a mi lado, amor.', 'È lui. Senza il cappellino quasi non lo riconoscevo. Stammi accanto, amore.', 'C’est lui. Sans la casquette, je l’ai presque pas reconnu. Reste à côté de moi, mon amour.')));
         await vem; await sobe; olhar(D, A); olhar(A, D); olhar(I, D); olhar(J, D); D.poseFn = poseBolso;
-        cam(CAM_R);
         await fala('dentinho', tt(X('Relaxa, Toninho. Eu vim em paz. Sozinho, sem nada.', 'Relax, Toninho. I come in peace. Alone, nothing on me.', 'Tranquilo, Toninho. Vengo en paz. Solo, sin nada.', 'Tranquillo, Toninho. Vengo in pace. Da solo, niente di niente.', 'Du calme, Toninho. Je viens en paix. Seul, sans rien.')));
         await fala('dentinho', tt(X('O Bigode sumiu. Foi embora da cidade semana passada. Dizem que deve mais do que cobra. O Careca foi atrás dele.', 'The Mustache is gone. Left town last week. They say he owes more than he collects. Baldie went after him.', 'El Bigote desapareció. Se fue del pueblo la semana pasada. Dicen que debe más de lo que cobra. El Pelado se fue con él.', 'Il Baffo è sparito. Se n’è andato dalla città la settimana scorsa. Dicono che deve più di quanto incassa. Il Pelato gli è andato dietro.', 'La Moustache a disparu. Il a quitté la ville la semaine dernière. On dit qu’il doit plus qu’il ne réclame. Le Chauve l’a suivi.')));
         D.poseFn = null; D.caderno = naPonta(D, 'D', cadernoDividaMesh()); D.poseFn = poseSegura;
         await fala('dentinho', tt(X('Esse é o caderno dele. A tua página tá aqui. Pega.', 'This is his notebook. Your page is in here. Take it.', 'Este es su cuaderno. Tu página está aquí. Agárralo.', 'Questo è il suo quaderno. La tua pagina è qui. Prendilo.', 'C’est son carnet. Ta page est dedans. Prends.')));
-        Dialogo.esconder(); soltar(D.caderno); D.caderno = null; D.poseFn = null; A.caderno = naPonta(A, 'D', cadernoDividaMesh()); A.poseFn = poseSegura;
+        Dialogo.esconder(); Dr().plano('dois', A, D, { linhas: 0 }); await Dr().chegarPerto(D, A, 1.15, 1.0); await esperar(350); soltar(D.caderno); D.caderno = null; D.poseFn = null; A.caderno = naPonta(A, 'D', cadernoDividaMesh()); A.poseFn = poseSegura;   // (8.2.3) chega perto e entrega na mão
         await esperar(700);
-        cam(pc(2.6, 0.2, 1.6, 0.95, 0.15, 1.2));
+        cam(pc(3.5, -0.2, 1.65, 0.95, 0.1, 1.15));
         soltar(A.caderno); A.caderno = naPonta(A, 'D', paginaMesh()); A.caderno.scale.setScalar(1.6);
         await fala('toninho', tt(X('"Toninho. Quatrocentos por mês. Sem prazo." ...Sem prazo.', '“Toninho. Four hundred a month. No end date.” ...No end date.', '"Toninho. Cuatrocientos por mes. Sin plazo." ...Sin plazo.', '"Toninho. Quattrocento al mese. Senza scadenza." ...Senza scadenza.', '« Toninho. Quatre cents par mois. Sans échéance. » ...Sans échéance.')));
         Dialogo.esconder();
@@ -1095,10 +1098,8 @@
         const y0 = api.altura(A.x, A.z) + 0.01;
         for (let k = 0; k < 150; k++) { for (const p of pedacos) { if (p.m.position.y <= y0) continue; p.vy -= 0.035; p.vx *= 0.985; p.vz *= 0.985; p.m.position.x += p.vx / 60; p.m.position.z += p.vz / 60; p.m.position.y = Math.max(y0, p.m.position.y + p.vy / 60); p.m.rotation.z += 0.15; } await esperar(16); }
         A.gesto = null; A.poseFn = null;
-        await fala('isa', tt(X('Isso, Toni! Em pedacinhos!', 'That’s it, Toni! Into tiny pieces!', '¡Eso, Toni! ¡En pedacitos!', 'Così, Toni! A pezzettini!', 'C’est ça, Toni ! En mille morceaux !')));
-        cam(CAM_W);
+        cam({ ...pc(4.2, -1.0, 1.65, 0.95, 0.4, 1.15), linhas: 3 }); await fala('isa', tt(X('Isso, Toni! Em pedacinhos!', 'That’s it, Toni! Into tiny pieces!', '¡Eso, Toni! ¡En pedacitos!', 'Così, Toni! A pezzettini!', 'C’est ça, Toni ! En mille morceaux !')));
         await fala('toninho', tt(X('...Acabou?', '...It’s over?', '...¿Se terminó?', '...È finita?', '...C’est fini ?')));
-        cam(CAM_R);
         await fala('dentinho', tt(X('Acabou. Pra você e pra mim.', 'It’s over. For you and for me.', 'Se terminó. Para ti y para mí.', 'È finita. Per te e per me.', 'C’est fini. Pour toi et pour moi.')));
         await fala('dentinho', tt(X('Toninho... aquele dia você falou que a cadeira tava lá quando eu saísse dessa. Eu saí. Tô sem nada, mas saí.', 'Toninho... that day you said the chair would be there when I got out. I got out. I’ve got nothing, but I’m out.', 'Toninho... aquel día dijiste que la silla estaría ahí cuando saliera de esto. Salí. No tengo nada, pero salí.', 'Toninho... quel giorno hai detto che la poltrona sarebbe stata lì quando ne fossi uscito. Ne sono uscito. Non ho niente, ma ne sono uscito.', 'Toninho... ce jour-là, tu as dit que le fauteuil serait là quand je m’en sortirais. Je m’en suis sorti. J’ai rien, mais je m’en suis sorti.')));
         { const c = em(4.0, 0); virar(A, J.x * 0.6 + c.x * 0.4, J.z * 0.6 + c.z * 0.4); } cam(CAM_L); await esperar(500);   // ele se vira para o jogador (de 3/4 para a câmera)
@@ -1113,20 +1114,24 @@
           if (r === 0) { await fala('toninho', tt(X('...Segunda-feira, 9h. Vassoura e pá. E se eu te pegar com coisa errada, Dentinho...', '...Monday, 9 AM. Broom and dustpan. And if I catch you doing anything shady, Dentinho...', '...Lunes, 9h. Escoba y pala. Y si te agarro en algo raro, Dentinho...', '...Lunedì, alle 9. Scopa e paletta. E se ti becco a fare qualcosa di storto, Dentinho...', '...Lundi, 9 h. Balai et pelle. Et si je te prends à faire un truc louche, Dentinho...'))); somarT(5); api.mariposa(); t.cena100 = 'apoio'; }
           else { await fala('toninho', tt(X('...Eu já fui ele. Segunda, 9h, Dentinho. Começa varrendo.', '...I used to be him. Monday, 9 AM, Dentinho. You start by sweeping.', '...Yo ya fui él. Lunes, 9h, Dentinho. Empiezas barriendo.', '...Io sono stato lui. Lunedì, alle 9, Dentinho. Cominci spazzando.', '...J’ai été lui. Lundi, 9 h, Dentinho. Tu commences par balayer.'))); somarT(3); t.cena100 = 'neutro'; }
         }
-        olhar(A, D); cam(CAM_R);
+        olhar(A, D);
         await fala('dentinho', tt(X('Não vai se arrepender. ...E, Toninho? Um corte de presente? Pra recomeçar.', 'You won’t regret it. ...And, Toninho? A haircut on the house? To start over.', 'No te vas a arrepentir. ...¿Y, Toninho? ¿Un corte de regalo? Para empezar de nuevo.', 'Non te ne pentirai. ...E, Toninho? Un taglio in regalo? Per ricominciare.', 'Tu ne le regretteras pas. ...Et, Toninho ? Une coupe offerte ? Pour recommencer.')));
-        cam(CAM_W);
-        await fala('toninho', tt(X('Haha! Senta no banco. A maquininha de bolso vai comigo pra todo canto.', 'Haha! Sit on the bench. My pocket clippers go everywhere with me.', '¡Jaja! Siéntate en el banco. La maquinita de bolsillo va conmigo a todas partes.', 'Haha! Siediti sulla panchina. La macchinetta tascabile viene con me ovunque.', 'Haha ! Assieds-toi sur le banc. Ma tondeuse de poche me suit partout.')));
+        void CAM_R; await fala('toninho', tt(X('Haha! Senta no banco. A maquininha de bolso vai comigo pra todo canto.', 'Haha! Sit on the bench. My pocket clippers go everywhere with me.', '¡Jaja! Siéntate en el banco. La maquinita de bolsillo va conmigo a todas partes.', 'Haha! Siediti sulla panchina. La macchinetta tascabile viene con me ovunque.', 'Haha ! Assieds-toi sur le banc. Ma tondeuse de poche me suit partout.')));
+        Dialogo.esconder();
+        // (8.2.3) o corte acontece na frente da câmera: o Dentinho senta, a maquininha passa e o cabelo cai; enquanto a Isa comenta, ele fica pronto
+        await andar(D, [[a0.x + fx * 0.6, a0.z + fz * 0.6]], 1.3); await Dr().sentarNo(D, a0); { const p = { x: a0.x + fx * 0.25 - lx * 0.8, z: a0.z + fz * 0.25 - lz * 0.8 }; await andar(A, [[p.x, p.z]], 1.2); virar(A, D.x, D.z); }
+        const mq = new THREE.Group(), Gm = G(); Gm.box(0.05, 0.18, 0.05, '#1c1c1f', 0, -0.08, 0); Gm.box(0.06, 0.04, 0.05, '#c9ced4', 0, -0.12, 0); mq.add(malha(Gm)); Dr().naMao(A, 'D', mq, { rz: 0.4 }); A.poseFn = (Q, m) => { const t = Q.t || 0; m.bracoD.rotation.z = 1.5 + Math.sin(t * 3) * 0.12; m.bracoD.rotation.x = 0.05 + Math.sin(t * 2.1) * 0.16; usarCotovelo(m.bracoD, 0, 0.35); m.bracoE.rotation.z = 1.25; m.bracoE.rotation.x = -0.1; usarCotovelo(m.bracoE, 0, 0.45); usarCabeca(m, -0.06); };
+        cam({ px: D.x + fx * 3.3 + lx * 0.1, py: 1.6, pz: D.z + fz * 3.3 + lz * 0.1, tx: D.x, ty: 1.1, tz: D.z, linhas: 0 }); Dr().confete(D.x, 1.55, D.z, { n: 46, r: 0.35, cores: [0x3b2416, 0x2a1a10, 0x4a3020], ms: 2600 }); await esperar(2300); Dr().plano('perto', I, A, { linhas: 1 });
         await fala('isa', tt(X('Gente, ele leva máquina até pro piquenique. Isso é amor ou é obsessão?', 'Seriously, he brings clippers even to a picnic. Is that love or obsession?', 'Chicos, lleva la máquina hasta al pícnic. ¿Eso es amor u obsesión?', 'Ragazzi, si porta la macchinetta pure al picnic. È amore o ossessione?', 'Sérieux, il emporte sa tondeuse même au pique-nique. C’est de l’amour ou de l’obsession ?')));
-        Dialogo.esconder(); await preto(true, 600);
-        // o corte (fora de cena): o Dentinho volta com o degradê com risco, igual ao do Toninho
+        Dialogo.esconder(); soltar(mq); if (a0.ocupado === D) a0.ocupado = null;
+        // o corte (enquanto a câmera está na Isa): o Dentinho volta com o degradê com risco, igual ao do Toninho
         try { const ap = apDentinho(); ap.estilo = acha(EC(), 'Degradê com risco'); ap.barba = 0; const R2 = ROUPAS.dentinho, D2 = api.criarNPCFixo(ap, false, R2[0], R2[1]); extra(D2, D.x, D.z, D.yaw, 'dentinho', T(TX.dentinho), 2); largar(D); api.descartarPessoa(D); extras.splice(extras.indexOf(D), 1); D = D2; } catch (e) { console.warn('[Toninho] corte do Dentinho:', e); }
         D.poseFn = null; sentarA(D, a0);                                                  // sentado no banco, com o corte novo
         const fa = (f, l) => ({ x: a0.x + fx * f + lx * l, z: a0.z + fz * f + lz * l });   // em volta do assento dele
         { const p = fa(0.35, -0.85); A.x = p.x; A.z = p.z; chao(A); } { const p = fa(0.4, 1.35); I.x = p.x; I.z = p.z; chao(I); } { const p = fa(1.1, -1.7); posJ(p.x, p.z); }
         { const c = fa(2.4, 0.15); virar(A, (c.x + D.x) / 2, (c.z + D.z) / 2); virar(I, (c.x + D.x) / 2, (c.z + D.z) / 2); virar(J, D.x, D.z); }
-        { const a = fa(2.4, 0.15), b = fa(0, 0); cam({ px: a.x, py: 1.35, pz: a.z, tx: b.x, ty: 0.8, tz: b.z }); }
-        await preto(false, 600);
+        { const a = fa(2.4, 0.15), b = fa(0, 0); cam({ px: a.x, py: 1.35, pz: a.z, tx: b.x, ty: 0.8, tz: b.z }); void a; cam({ px: fa(3.3, 0.35).x, py: 1.6, pz: fa(3.3, 0.35).z, tx: b.x, ty: 1.0, tz: b.z }); }
+        Dr().confete(D.x, 1.9, D.z, { n: 40, r: 0.9 }); await esperar(500);
         await fala('dentinho', tt(X('...Caramba. Eu pareço gente.', '...Wow. I look like a real person.', '...Caramba. Parezco persona.', '...Accidenti. Sembro una persona per bene.', '...Waouh. J’ai l’air d’un vrai mec.')));
         await fala('toninho', tt(X('Você É gente, Dentinho. Segunda, 9h. Não atrasa.', 'You ARE a person, Dentinho. Monday, 9 AM. Don’t be late.', 'ERES persona, Dentinho. Lunes, 9h. No llegues tarde.', 'Tu SEI una persona per bene, Dentinho. Lunedì, alle 9. Non fare tardi.', 'T’ES un vrai mec, Dentinho. Lundi, 9 h. Sois pas en retard.')));
         Dialogo.esconder();
@@ -1146,7 +1151,7 @@
         if (t.cena30 === 'grossa' || t.cena60 === 'grossa') await fala('toninho', tt(X('Chefe. Valeu por ter vindo hoje. A gente nem sempre se entendeu, mas hoje você tava aqui. Sério.', 'Boss. Thanks for coming today. We didn’t always see eye to eye, but today you were here. Seriously.', 'Jefe. Gracias por venir hoy. No siempre nos entendimos, pero hoy estuviste aquí. En serio.', 'Capo. Grazie di essere venuto oggi. Non sempre siamo andati d’accordo, ma oggi c’eri. Sul serio.|Capo. Grazie di essere venuta oggi. Non sempre siamo andati d’accordo, ma oggi c’eri. Sul serio.', 'Chef. Merci d’être venu aujourd’hui. On ne s’est pas toujours entendus, mais aujourd’hui t’étais là. Sérieux.|Chef. Merci d’être venue aujourd’hui. On ne s’est pas toujours entendus, mais aujourd’hui t’étais là. Sérieux.')));
         else await fala('toninho', tt(X('Chefe. Obrigado. Por cada vez que você ficou. Sério.', 'Boss. Thank you. For every time you stayed. Seriously.', 'Jefe. Gracias. Por cada vez que te quedaste. En serio.', 'Capo. Grazie. Per ogni volta che sei rimasto. Sul serio.|Capo. Grazie. Per ogni volta che sei rimasta. Sul serio.', 'Chef. Merci. Pour chaque fois que tu es resté. Sérieux.|Chef. Merci. Pour chaque fois que tu es restée. Sérieux.')));
         await vai; api.sumirV(D);
-        Dialogo.esconder(); await preto(true, 700);
+        Dialogo.esconder(); await Dr().aperto(A, J, 1700); Dr().atuar(A, 'peito', 1500); await esperar(900); await preto(true, 700);   // (8.2.3) o aperto de mão
       } catch (e) { console.error(e); try { Dialogo.esconder(); } catch (e2) { /* nada */ } }
       finally {
         if (!t.cena100) t.cena100 = 'feito';

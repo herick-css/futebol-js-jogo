@@ -1,6 +1,11 @@
 /* =====================================================================
    FUTEBOL JS · cidade.js · A CIDADEZINHA (arquivo SEPARADO do jogo.js, como fase1.js e fase2.js)
    ---------------------------------------------------------------------
+   (8.2.3) A BORDA E AS CENAS: o mapa andável cresceu (BORDA) e termina numa cerca de arame com porteiras; o que se vê depois dela (sítios, vila,
+     girassóis, túnel, mata, morros, a cidade grande ao longe) é o entorno.js. Os pedestres saem pelas porteiras e entram numa casa de lá; ninguém
+     some no meio da rua. As cenas de coração passam pelo direcao.js (S.dir): plano, gesto e olhar a cada fala, inclusive a Confeitaria da Lúcia e
+     a despedida. O Pular cena agora vai até a próxima escolha. desencalharJogador(): a cena que termina com o jogador em cima do banco não
+     prende mais o direcional.
    (8.0.59) MODO CARREIRA (carreira.js, só nos saves com dados.modoCarreira): o iniciar abre o mapa da cidadezinha (ou o começo com o
      Seu Damião) atrás do preto; S.travaPasso trava o direcional na rua (mover); apiCarreira() = o da cidade grande + os alvos da rua,
      as portas, os campos e o lago; adultoAgora e a barba da partida valem desde o começo (17 anos); a Júlia ganhou entrou/saiu (a
@@ -1367,6 +1372,8 @@
   const PX = (px) => px / 5 - 120, PZ = (py) => py / 5 - 76;
   const R = (l, t, w, h) => ({ x0: PX(l), x1: PX(l + w), z0: PZ(t), z1: PZ(t + h) });
   const LIM = { x0: -120, x1: 120, z0: -76, z1: 76 };
+  // (8.2.3) ATÉ ONDE SE ANDA: a cerca de arame em volta (entorno.js), 17 m para fora ao norte e ao sul (o lago tem folga). LIM é só o tamanho da textura do chão.
+  let BORDA = { x0: LIM.x0 + 1.5, x1: LIM.x1 - 1.5, z0: LIM.z0 + 1.5, z1: LIM.z1 - 1.5 }, noVaoDaCerca = () => true;
   const RUAS_TERRA = [R(295, 0, 26, 760), R(872, 0, 26, 760), R(0, 190, 600, 22), R(0, 560, 900, 22), R(388, 582, 14, 34), R(1030, 338, 30, 24)];
   const AV = { z0: -2.2, z1: 6.2, zc: 2 };                         // asfalto (sem as calçadas). (6.6.5) era −3,2…7,2: a avenida ficou 2 m mais estreita e as calçadas, 1 m mais largas cada (dá para andar de 2 em 2)
   // (7.5.11) a LINHA de quem anda pela calçada norte (a do cinema e da cafeteria) passou de −4,2 para −3,7: ela ficava a 0,8 m das fachadas
@@ -1901,7 +1908,7 @@
     for (const sg of [-1, 1]) {
       const X = (a, b) => (sg > 0 ? { x0: a, x1: b } : { x0: -b, x1: -a });
       // a rua que dobra (para o norte e para o sul; no cruzamento vale o asfalto da avenida)
-      const xr = X(R0.a0, R0.a1); asfalto(xr.x0, xr.x1, -R0.zf - 30, AV.z0); asfalto(xr.x0, xr.x1, AV.z1, R0.zf + 30);   // até a beira da avenida (no vão da calçada aparecia grama)
+      const xr = X(R0.a0, R0.a1); asfalto(xr.x0, xr.x1, -R0.zf, AV.z0); asfalto(xr.x0, xr.x1, AV.z1, R0.zf);   // até a beira da avenida (no vão da calçada aparecia grama)
       // os prédios das esquinas (do lado da cidade): de frente para a avenida, colados na calçada da rua que dobra (escondem quem dobra).
       //   Entram na cidade até onde dá (eram só 4,35 m de frente): até 0,8 m da cerca do sintético; do lado da várzea, até atrás dos
       //   bancos da torcida (VZ.leste); a oeste, sem cobrir a ponta das ruas de terra norte (z −38…−33,6) e sul (z 36…40,4).
@@ -1920,7 +1927,7 @@
         }
       }
       // ao longo da estrada: galpões e casas espalhados, o posto de gasolina (só numa ponta) e os postes com a fiação
-      for (let k = 0; k < 7; k++) {
+      for (let k = 0; k < 3; k++) {                                    // (8.2.3) eram 7: agora a avenida acaba no túnel e na mata (entorno.js)
         const x0 = 168 + DX_FORA + 12 + k * 26 + rnd() * 8, lado = k % 2 ? 1 : -1, w = 8 + rnd() * 10, d = 7 + rnd() * 8, h = 3.5 + rnd() * 4;   // (7.5.11) +12: o quarteirão de lá não encosta mais no primeiro galpão
         const z0 = lado > 0 ? 14 + rnd() * 10 : -(14 + rnd() * 10) - d, c = cores[Math.floor(rnd() * cores.length)], xa = X(x0, x0 + w);
         Gd.box(w, h, d, c, (xa.x0 + xa.x1) / 2, 0, z0 + d / 2, '#9a968c'); Gd.box(w + 0.8, 0.5, d + 0.8, escurece(c, 0.7), (xa.x0 + xa.x1) / 2, h, z0 + d / 2);
@@ -1934,7 +1941,7 @@
         Gd.box(6, 3.2, 4.5, '#f4f2ea', px + 6, 0, pz + 9.5); Gd.box(6.2, 0.6, 4.7, '#c8352b', px + 6, 3.2, pz + 9.5);
         Gd.box(0.4, 7, 0.4, '#8c9199', px - 1, 0, pz + 1); Gd.box(2.4, 1.6, 0.3, '#c8352b', px - 1, 6.2, pz + 1); Gd.box(2.0, 1.2, 0.32, '#f2c230', px - 1, 6.4, pz + 1);
       }
-      for (let x = 124 + DX_FORA; x < 400; x += 22) for (const zz of [-6.6, 12.0]) { const xa = sg * x; Gd.box(0.22, 7.5, 0.22, '#8a6a4a', xa, 0, zz); Gd.box(1.6, 0.12, 0.12, '#5a4a3a', xa, 7.0, zz); }
+      for (let x = 124 + DX_FORA; x < 252; x += 22) for (const zz of [-6.6, 12.0]) { const xa = sg * x; Gd.box(0.22, 7.5, 0.22, '#8a6a4a', xa, 0, zz); Gd.box(1.6, 0.12, 0.12, '#5a4a3a', xa, 7.0, zz); }
     }
     g.add(Gd.malha(MAT));
   }
@@ -1977,13 +1984,7 @@
     faixaChao(-420, 420, -420, LIM.z0); faixaChao(-420, 420, LIM.z1, 420);
     for (const [a, b] of [[-420, LIM.x0], [LIM.x1, 420]]) { faixaChao(a, b, LIM.z0, AV.z0); faixaChao(a, b, AV.z0, AV.z1, true); faixaChao(a, b, AV.z1, LIM.z1); }
     montarArredores(g, te);
-    // --- morros em volta (meio enterrados: cruzam o chão, nunca ficam no mesmo plano)
-    const geoMorro = guardar(new THREE.SphereGeometry(1, 12, 7)), matMorro = [guardar(new THREE.MeshLambertMaterial({ color: 0x6f9a4a, flatShading: true })), guardar(new THREE.MeshLambertMaterial({ color: 0x5f8a40, flatShading: true })), guardar(new THREE.MeshLambertMaterial({ color: 0x7ea558, flatShading: true }))];
-    for (const m of matMorro) m.userData.gfxChao = 1;   // (8.1.11) os morros também ganham a grama
-    const morro = (x, z, rx, ry, rz) => { const m = new THREE.Mesh(geoMorro, matMorro[Math.floor(rnd() * 3)]); m.scale.set(rx, ry, rz); m.position.set(x, -ry * 0.35, z); m.rotation.y = rnd() * 3; g.add(m); };
-    for (let i = 0; i < 16; i++) morro(-260 + i * 34 + rnd() * 14, -125 - rnd() * 60, 30 + rnd() * 26, 14 + rnd() * 16, 22 + rnd() * 16);   // ao norte (a "serra" das fotos)
-    for (let i = 0; i < 9; i++) morro(-240 + i * 60 + rnd() * 20, 125 + rnd() * 50, 26 + rnd() * 20, 7 + rnd() * 8, 18 + rnd() * 12);
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = (i < 2 ? -1 : 1) * (40 + rnd() * 60); morro(s * (175 + rnd() * 50), z, 24 + rnd() * 14, 8 + rnd() * 10, 22 + rnd() * 12); }
+    if (S.entorno) S.entorno.montar(g, te);                              // (8.2.3) os morros, as roças, as estradas de fora, a cerca e o horizonte (entorno.js)
 
     // --- calçadas elevadas (12 cm) com meio-fio mais escuro
     { const tc = guardar(texCalcada()), mTop = guardar(new THREE.MeshLambertMaterial({ map: tc, userData: { gfxChao: 1 } })), mLado = guardar(new THREE.MeshLambertMaterial({ color: 0x6f7278 }));   // lajotas quadradas no topo (cinza)
@@ -2300,15 +2301,7 @@
       };
       const mapa = [[20, 30], [120, 60], [280, 70], [560, 70], [905, 80], [1150, 90], [526, 236], [526, 330], [746, 236], [746, 330], [566, 250], [720, 306], [275, 300], [858, 230], [430, 540], [90, 590], [420, 620], [100, 720], [430, 720], [830, 700], [600, 720], [1100, 725], [10, 700]];
       for (const [px, py] of mapa) arvore(PX(px + 9), PZ(py + 9), 1 + rnd() * 0.4, true);
-      for (let i = 0; i < 170; i++) {                                 // fora da cidade (sem colisão: o jogador não chega lá)
-        const x = -230 + rnd() * 460, z = -190 + rnd() * 380;
-        if (x > LIM.x0 - 3 && x < LIM.x1 + 3 && z > LIM.z0 - 3 && z < LIM.z1 + 3) continue;
-        if (Math.abs(z - AV.zc) < 9) continue;
-        if ((Math.abs(x) > 117 && Math.abs(x) < 168 + DX_FORA + 12 && Math.abs(z) < 45) || (Math.abs(x) > RUA_FORA.ci - 2 && Math.abs(x) < RUA_FORA.co + 2)) continue;   // o entorno: as ruas que dobram e os quarteirões das esquinas
-        arvore(x, z, 1 + rnd() * 0.9, false);
-      }
-      // (7.5.11) a faixa de grama nova entre a cidade e os prédios das esquinas: umas árvores, longe da avenida e da calçada
-      for (const sg of [-1, 1]) for (const z of [-30, -21, -12, 17, 26, 35]) arvore(sg * (122.6 + rnd() * 1.6), z + rnd() * 2, 0.9 + rnd() * 0.4, false);
+      // (8.2.3) as árvores de fora da cidade foram para o entorno.js
       addMalha(G, 0, 0); }
   }
   // alambrado em volta de um retângulo; vaos (portões): [{ lado: 'n'|'s'|'e'|'w', a, b }] em metros (x para n/s, z para e/w)
@@ -2622,7 +2615,7 @@
     return guardar(g);
   }
   function lugarDeGrama(x, z) {
-    if (x < LIM.x0 + 2 || x > LIM.x1 - 2 || z < LIM.z0 + 2 || z > LIM.z1 - 2) return false;
+    if (x < BORDA.x0 || x > BORDA.x1 || z < BORDA.z0 || z > BORDA.z1) return false;
     if (z > -6 && z < 11) return false;                                   // avenida e calçadas
     for (const r of RUAS_TERRA) if (x > r.x0 - 1 && x < r.x1 + 1 && z > r.z0 - 1 && z < r.z1 + 1) return false;
     for (const r of [PRACA, VARZEA, SOCIETY, FUTSAL, CEMITERIO, CEMITERIO_CAM]) if (x > r.x0 - 1 && x < r.x1 + 1 && z > r.z0 - 1 && z < r.z1 + 1) return false;   // (7.6.14) o cemitério
@@ -2671,8 +2664,8 @@
   function criarPlantas() {
     const rnd = semente(3131), lista = [];
     // graminhas: touceiras de 3 a 6 tufos
-    let tent = 0; while (lista.length < 620 && tent++ < 6000) {
-      const x = LIM.x0 + rnd() * 240, z = LIM.z0 + rnd() * 152; if (!lugarDeGrama(x, z)) continue;
+    let tent = 0; while (lista.length < 700 && tent++ < 7000) {
+      const x = BORDA.x0 + rnd() * (BORDA.x1 - BORDA.x0), z = BORDA.z0 + rnd() * (BORDA.z1 - BORDA.z0); if (!lugarDeGrama(x, z)) continue;
       const n = 3 + Math.floor(rnd() * 4); for (let i = 0; i < n; i++) { const px = x + (rnd() - 0.5) * 1.4, pz = z + (rnd() - 0.5) * 1.4; if (lugarDeGrama(px, pz)) lista.push({ x: px, z: pz, k: 0.7 + rnd() * 0.6, tipo: 0, yaw: rnd() * 6.28, t: 0.85 + rnd() * 0.3 }); }
     }
     // taboas: poucas moitas na beira do lago
@@ -4487,6 +4480,7 @@
     if (A.copoCli && A.sentado && A.bebe > 0) A.copoCli.rotation.x = -0.45;
     if (A.gesto) gestoAtor(A);
     if (A.poseFn) A.poseFn(A, m, r, dt); else if (m.corpo.rotation.x) m.corpo.rotation.x = 0;   // (6.6.16) pose de outro arquivo (treino.js: chutes, goleiro, cabeceio)
+    if (S.dir && S.dir.on) S.dir.corpo(A, m, dt);                         // (8.2.3) os gestos e a cabeça de quem está na cena
     let av = 0;                                                      // (8.1.4) senta na beirada: a canela desce na frente do assento, não por dentro dele (BordaAssento, jogo.js)
     if (A.sentado && !A.chao && !A.semBorda && BordaAssento.dobrado(m)) { av = BordaAssento.doAtor(A, (S.metro && S.metro._M && S.metro._M.set) || S.dentro || S.grupo, r.parent || S.grupo, S.assentos, S.t || 0, scene); if (A.borda.fundo) BordaAssento.esticar(m); }   // fundo (maca, cama): a perna vai esticada por cima
     m.avx = Math.cos(A.yaw) * av; m.avz = -Math.sin(A.yaw) * av; r.position.x = A.x + m.avx; r.position.z = A.z + m.avz; r.rotation.y = A.yaw;
@@ -4585,9 +4579,10 @@
     const liga = (a, b) => { if (a === b) return; if (!nos[a].viz.includes(b)) nos[a].viz.push(b); if (!nos[b].viz.includes(a)) nos[b].viz.push(a); };
     const linha = (pts) => { let ant = no(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) { const [x0, z0] = pts[i - 1], [x1, z1] = pts[i], n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 10)); for (let k = 1; k <= n; k++) { const c = no(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n); liga(ant, c); ant = c; } } };
     const cx = PRACA_C.x, cz = PRACA_C.z, ZN = CALC_N, ZS = CALC_S, XW = -58.4, XE = 57, XF = cx;
-    const XR = (RUA_FORA.ci + RUA_FORA.a0) / 2, ZR = RUA_FORA.zf - 4;                // a calçada de dentro da rua que dobra (fora da cidade)
-    linha([[-XR, -ZR], [-XR, ZN], [-116, ZN], [XW, ZN], [XF, ZN], [XE, ZN], [116, ZN], [XR, ZN], [XR, -ZR]]);   // calçada norte (nas pontas dobra para o norte)
-    linha([[-XR, ZR], [-XR, ZS], [-116, ZS], [XW, ZS], [XF, ZS], [XE, ZS], [116, ZS], [XR, ZS], [XR, ZR]]);     // calçada sul (nas pontas dobra para o sul)
+    const EM = S.entM, XR = (RUA_FORA.ci + RUA_FORA.a0) / 2, ZR = EM ? EM.Z_CASA : RUA_FORA.zf - 4, XD = EM ? 133.5 : XR;   // (8.2.3) quem vai embora entra na casa da rua que dobra (XD: a porta dela)
+    linha([[-XD, -ZR], [-XR, -ZR], ...(EM ? [[-XR, -35.8]] : []), [-XR, ZN], [-116, ZN], [XW, ZN], [XF, ZN], [XE, ZN], [116, ZN], [XR, ZN], [XR, -ZR], [XD, -ZR]]);   // calçada norte (nas pontas dobra para o norte)
+    linha([[-XD, ZR], [-XR, ZR], ...(EM ? [[-XR, 38.2]] : []), [-XR, ZS], [-116, ZS], [XW, ZS], [XF, ZS], [XE, ZS], [116, ZS], [XR, ZS], [XR, ZR], [XD, ZR]]);
+    if (EM) { for (const P of EM.SAIDAS) linha(P); linha([[-116, -35.8], [-XR, -35.8]]); linha([[-116, 38.2], [-XR, 38.2]]); }   // (8.2.3) as estradas de terra até a porta dos sítios e da vila, e as do oeste até a rua que dobra     // calçada sul (nas pontas dobra para o sul)
     linha([[XF, ZN], [XF, ZS]]);                                                     // faixa de pedestre
     linha([[XW, ZN], [XW, -35.8], [XW, -72]]); linha([[XW, ZS], [XW, 38.2]]);              // rua de terra oeste (antes ela atravessava o lago até z 72)
     { const T = trilhaLago(), perto = (x, z) => T.reduce((b, p) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(b[0] - x, b[1] - z) ? p : b), T[0]);   // (6.6.0) a trilha do lago
@@ -4753,7 +4748,7 @@
   function livreNPC(x, z, A, semJog, ignorarGente) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
     if (S.dentro) { const L = S.dentro.lim; if (x < L.x0 || x > L.x1 || z < L.z0 || z > L.z1) return false; }
-    else if ((x < LIM.x0 + 1 || x > LIM.x1 - 1 || z < LIM.z0 + 1 || z > LIM.z1 - 1) && !naRuaFora(x, z)) return false;
+    else if ((x < BORDA.x0 || x > BORDA.x1 || z < BORDA.z0 || z > BORDA.z1) && !naRuaFora(x, z)) return false;
     if (!S.dentro && z > AV.z0 - 0.05 && z < AV.z1 + 0.05 && !(x > 7.7 && x < 11.9)) return false;      // no asfalto, só pela faixa de pedestre
     const rr = 0.28;
     for (const b of S.col) if (x > b.x0 - rr && x < b.x1 + rr && z > b.z0 - rr && z < b.z1 + rr) return false;
@@ -4855,7 +4850,7 @@
     if (d0 < 0.6) {                                                  // chegou no nó: escolhe o próximo (não volta, a não ser que seja ponta)
       if (A.cool <= 0 && !S.dentro && !A.faixaE) { decidirDestino(A); if (A.dest) return; }               // de cada 10 pedestres que decidem, 5 entram num lugar
       const op = N.viz.filter((i) => i !== A.ant), atrav = N.faixa ? op.find((i) => S.rede[i].faixa) : undefined, prox = A.faixaE && A.faixaE.no === A.alvo && A.faixaE.prox != null ? A.faixaE.prox : atrav != null && Math.random() < 0.7 ? atrav : op.length ? op[Math.floor(Math.random() * op.length)] : A.ant;   // na ponta da faixa: 7 em 10 atravessam
-      if (A.tipo === 'anda' && borda(N) && (Math.hypot(A.x - S.jog.x, A.z - S.jog.z) > 80 || (N.viz.length === 1 && Math.abs(N.x) > RUA_FORA.ci))) { reciclarPedestre(A); return; }   // saiu pela ponta do mapa (a da rua que dobra fica escondida: some sempre)
+      if (A.tipo === 'anda' && borda(N) && (N.viz.length === 1 || Math.hypot(A.x - S.jog.x, A.z - S.jog.z) > 95)) { reciclarPedestre(A); return; }   // saiu pela ponta do mapa   // (8.2.3) a ponta é a porta de uma casa (a rua que dobra, os sítios, a vila): ele entrou, sai do mapa
       if (N.faixa && S.rede[prox].faixa) {                           // vai atravessar: para na beira, estica o braço para o carro e espera ele PASSAR
         if (!A.faixaE) A.faixaE = novaEsperaFaixa(); A.faixaE.no = A.alvo; A.faixaE.prox = prox;
         if (esperaFaixa(A, S.rede[prox].x, S.rede[prox].z, dt)) return;
@@ -5008,7 +5003,8 @@
   }
   function gerenciarPedestres(dt) {
     S.tPed = (S.tPed == null ? 3 : S.tPed) - dt; if (S.tPed > 0) return; S.tPed = 2.5;
-    const J = S.jog, longe = S.npcs.filter((A) => A.tipo === 'anda' && !A.dest && !A.oculto && Math.hypot(A.x - J.x, A.z - J.z) > 100);
+    const J = S.jog, naVista = (A) => { const cx = camera.position.x - OX, cz = camera.position.z, fx = J.x - cx, fz = J.z - cz, dx = A.x - cx, dz = A.z - cz; return (dx * fx + dz * fz) / ((Math.hypot(dx, dz) || 1) * (Math.hypot(fx, fz) || 1)) > 0.45; };   // (8.2.3) quem está no quadro, mesmo longe, não some: só troca quem ficou para trás da câmera
+    const longe = S.npcs.filter((A) => A.tipo === 'anda' && !A.dest && !A.oculto && Math.hypot(A.x - J.x, A.z - J.z) > 100 && !naVista(A));
     if (longe.length) reciclarPedestre(longe[Math.floor(Math.random() * longe.length)]);   // um de cada vez, sem pressa
   }
   function bonecoSimples(A) {                                         // pernas, tronco com braços, cabeça e cabelo: UMA malha (cores do próprio NPC)
@@ -5044,7 +5040,7 @@
   function livre(x, z) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
     if (S.dentro) { const L = S.dentro.lim; if (x < L.x0 || x > L.x1 || z < L.z0 || z > L.z1) return false; }
-    else if (x < LIM.x0 + 1.5 || x > LIM.x1 - 1.5 || z < LIM.z0 + 1.5 || z > LIM.z1 - 1.5) return false;
+    else if (x < BORDA.x0 || x > BORDA.x1 || z < BORDA.z0 || z > BORDA.z1) return false;
     for (const b of S.col) if (x > b.x0 - RJ && x < b.x1 + RJ && z > b.z0 - RJ && z < b.z1 + RJ) return false;
     if (S.dentro && S.dentro.colJog) for (const b of S.dentro.colJog) if (x > b.x0 - RJ && x < b.x1 + RJ && z > b.z0 - RJ && z < b.z1 + RJ) return false;   // as cordas do cinema: só o jogador esbarra
     for (const c of S.circ) if (Math.hypot(x - c.x, z - c.z) < c.r + RJ) return false;
@@ -5086,7 +5082,7 @@
     const vel = (V ? CORRER * V.mult * Math.min(1, e.m / 0.85) : corre ? CORRER : ANDAR * Math.max(0.35, e.m)) * fVel() * cafeMult(), sp = vel * dt;   // (5.6.0) café: mais rápido
     if (!Number.isFinite(sp) || !Number.isFinite(dx) || !Number.isFinite(dz)) { J.andando = false; J.correndo = false; return; }   // entrada ou velocidade inválida: não anda (senão a posição virava NaN)
     const nx = J.x + dx / dl * sp, nz = J.z + dz / dl * sp, x0 = J.x, z0 = J.z;
-    if (!S.dentro && !V && S.modo === 'livre' && (nx < LIM.x0 + 3 || nx > LIM.x1 - 3 || nz < LIM.z0 + 3 || nz > LIM.z1 - 3)) { voltarDaBorda(); return; }   // a borda do mundo: ele mesmo desiste e volta
+    if (!S.dentro && !V && S.modo === 'livre' && (nx < BORDA.x0 || nx > BORDA.x1 || nz < BORDA.z0 || nz > BORDA.z1) && noVaoDaCerca(nx, nz)) { voltarDaBorda(); return; }   // a borda do mundo: ele mesmo desiste e volta   // (8.2.3) só nas porteiras e na avenida; no resto a cerca segura e ele anda rente a ela
     let moveu = false;
     if (livre(nx, J.z)) { J.x = nx; moveu = true; }
     if (livre(J.x, nz)) { J.z = nz; moveu = true; }
@@ -5116,7 +5112,7 @@
     if (S.voltandoBorda) return; S.voltandoBorda = true;
     const J = S.jog; S.modo = 'cena'; UI.ctl.hidden = true; J.andando = false; J.correndo = false;
     try {
-      const cx = clamp(J.x, LIM.x0 + 12, LIM.x1 - 12), cz = clamp(J.z, LIM.z0 + 12, LIM.z1 - 12);
+      const cx = clamp(J.x, BORDA.x0 + 8, BORDA.x1 - 8), cz = clamp(J.z, BORDA.z0 + 8, BORDA.z1 - 8);
       const dx = cx - J.x, dz = cz - J.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
       let alvo = null; for (const k of [4, 3, 2, 1.2]) { const tx = J.x + ux * k, tz = J.z + uz * k; if (livre(tx, tz)) { alvo = [tx, tz]; break; } }
       J.yawAlvo = Math.atan2(-uz, ux); await esperar(260);
@@ -5931,6 +5927,7 @@
     // quem==='lucia': a Lúcia Alves, no caixa da cafeteria (ver falarComLucia); mesma voz dela na Fase 1 (SPOT/NOMES.lucia lá no fase1.js)
     const X = S.falantesExtra && S.falantesExtra[quem];                // falantes de outros arquivos (ex.: o Cadu do mercado.js)
     const A = X ? X.A : quem === 'jog' ? S.jog : quem === 'val' ? S.valdemar : quem === 'lucia' ? S.lucia : quem === 'caio' ? S.caio : null;
+    if (S.dir && S.dir.on) { try { S.dir.antesDaFala(quem, texto); if (S.camCena) S.camCena = S.dir.quadro; } catch (e) { console.error(e); } }   // (8.2.3) o diretor escolhe o plano e o gesto (direcao.js)
     if (A) A.fala = true;
     const nome = X ? X.nome : quem === 'jog' ? nomeJog() : quem === 'val' ? T('Seu Valdemar') : quem === 'lucia' ? T('Lúcia Alves') : quem === 'joao' ? T('João') : quem === 'caio' ? 'Caio' : '';
     const voz = X ? X.voz : quem === 'val' ? 1 : quem === 'lucia' ? 0 : quem === 'joao' ? 3 : quem === 'caio' ? 4 : (typeof PERSONAGEM.voz === 'number' ? PERSONAGEM.voz : 2);
@@ -6543,7 +6540,7 @@
   // o que o cinema.js (o Herick, a Joana, o segurança, as cordas e as sessões pagas) usa daqui
   function erroCinema(e) { if (!S.erroCinema) { S.erroCinema = true; console.warn('[Cidade] cinema:', e); } }   // um erro no cinema.js não trava a cidade (avisa uma vez só)
   function apiCinema() {
-    return Object.assign(apiAcademia(), { BOMBONIERE, lancheCinema, iconePx, spriteExclamacao, sombraAtor, pontoDeLevantar, criarNPCFixo, camCena: (c) => { S.camCena = c; if (S.cam) S.cam.snap = true; }, rotaCasaPorta, pontoNaRota });   // (6.6.5) a rota do Herick (mora com a Fernanda)
+    return Object.assign(apiAcademia(), { BOMBONIERE, lancheCinema, iconePx, spriteExclamacao, sombraAtor, pontoDeLevantar, criarNPCFixo, camCena: (c) => { const Dr = S.dir; S.camCena = Dr && Dr.on && Dr.cam(c) ? Dr.quadro : c; if (S.cam) S.cam.snap = true; }, dir: () => S.dir, rotaCasaPorta, pontoNaRota });   // (6.6.5) a rota do Herick (mora com a Fernanda)
   }
   // o que o barbearia.js usa daqui: o do cinema e mais refazer o modelo do jogador (corte novo), o letreiro e o assento
   function apiBarbearia() {
@@ -6756,7 +6753,7 @@
   //   Um ônibus por vez no ponto: o do clube (serieb.js) não vem com este parado e este não vem com o do clube na rua.
   //   A pessoa pergunta estadoLinha(quem, tipo, h): 'vem' (está chegando ou esperando o do clube sair: ela espera no ponto / fica
   //   dentro), 'parado' (porta aberta: pode entrar / descer), 'feito', 'foi' ou null (não vem ônibus: segue a agenda de sempre).
-  const LINHA = { PISTA_Z: 4.6, PORTA_X: 3.7, X_ENTRA: -180, X_SAI: 290, L: 11, W: 2.5, ANTES_SOBE: 0.3, ANTES_DESCE: 0.2, ESPERA: 0.12, LIMITE: 0.6 };
+  const LINHA = { PISTA_Z: 4.6, PORTA_X: 3.7, X_ENTRA: -258, X_SAI: 274, L: 11, W: 2.5, ANTES_SOBE: 0.3, ANTES_DESCE: 0.2, ESPERA: 0.12, LIMITE: 0.6 };
   const PONTO_LINHA = { x: -114.6, z: 9.0 };
   const xParadaLinha = () => PONTO_LINHA.x - LINHA.PORTA_X;
   const portaLinha = () => ({ x: PONTO_LINHA.x, z: 6.05 });          // o degrau da porta, na beira da calçada
@@ -6832,7 +6829,7 @@
   function criarLinha(p) {
     const Ls = linhaS(); if (!S.grupo || !MAT) return null;
     const m = modeloLinha(); S.grupo.add(m);
-    const Z = LINHA.PISTA_Z, O = { m, p, k: chaveLinha(p), x: LINHA.X_ENTRA, v: 11, estado: 'chegando', t: 0, porta: 0, feito: false, tSai: 0,
+    const Z = LINHA.PISTA_Z, O = { m, p, k: chaveLinha(p), x: LINHA.X_ENTRA, v: 18, estado: 'chegando', t: 0, porta: 0, feito: false, tSai: 0,
       obst: [{ x: 0, z: Z, veiculo: true }, { x: 0, z: Z, veiculo: true }, { x: 0, z: Z, veiculo: true }],
       col: { x0: 0, x1: 0, z0: Z - LINHA.W / 2, z1: Z + LINHA.W / 2 }, colArr: S.col };
     S.atoresExtra = S.atoresExtra || []; for (const o of O.obst) S.atoresExtra.push(o);
@@ -6904,7 +6901,7 @@
     const Cb = onibusDoClube(); if (Cb && Cb.x > O.x) folga = Math.min(folga, Cb.x - O.x - 11 - 2.5);   // o do clube indo embora na frente
     if (O.estado === 'chegando') {
       const resta = xParadaLinha() - O.x;
-      let alvo = Math.min(11, Math.sqrt(Math.max(0, resta) * 2 * 1.6) + 0.4);
+      let alvo = Math.min(O.x < -150 ? 20 : 11, Math.sqrt(Math.max(0, resta) * 2 * 1.6) + 0.4);   // (8.2.3) sai do túnel (longe) mais rápido, para chegar na mesma hora de antes
       if (folga < 8) alvo = Math.min(alvo, Math.max(0, folga - 2));
       O.v += clamp(alvo - O.v, -4 * dt, 2.5 * dt); O.x += Math.min(O.v * dt, Math.max(0, folga));
       if (resta <= 0.05 || (resta < 0.6 && O.v < 0.5)) { O.x = xParadaLinha(); O.v = 0; O.estado = 'parado'; O.t = 0; }
@@ -8210,6 +8207,7 @@
       const A = criarLuciaEncontro(); A.x = SPAWN.x + 1.3; A.z = -2.7; A.y = altura(A.x, A.z); A.yaw = A.yawAlvo = Math.atan2(-(-3.7 - A.z), SPAWN.x - A.x); S.luciaPredio = A;
     } else if (!ok && L && !S.encontroRodando) { soltarLuciaEncontro(L); S.luciaPredio = null; }
   }
+  const camDaCena = (c) => { S.camCena = S.dir && S.dir.on && S.dir.cam(c) ? S.dir.quadro : c; if (S.cam) S.cam.snap = true; };   // (8.2.3) o quadro pedido por uma cena deste arquivo, passando pelo diretor (direcao.js)
   async function cenaEncontroPredio() {
     const d = S.dados, J = S.jog, L = S.luciaPredio; if (!L) return;
     S.encontroRodando = true; J.andando = false; J.correndo = false;
@@ -8242,21 +8240,21 @@
     d.hora = Math.max(d.hora, 21.6); if (d.hora >= 24) d.hora = 23.5;
     S.missao = ''; recolherMissao(); definirMarca(null);
     const L = criarLuciaEncontro(R.roupa);
-    let luz = null;
-    if (C) {
+    let luz = null; const Dc = S.dir; Dc.abrir('lucia');                         // (8.2.3) o diretor cuida dos planos e dos gestos da despedida
+    try { if (C) {
       const sg = Math.sign(C.sz - C.z) || 1, fx = C.x, fz = C.z + sg * 1.15;
       luz = new THREE.PointLight(0xffd9a0, 1.4, 9); luz.position.set(fx, 2.6, C.z + sg * 0.6); S.grupo.add(luz);   // a luz da varanda (é de noite)
       L.x = fx - 6.5; L.z = fz + sg * 0.15; J.x = fx - 6.5; J.z = fz + sg * 1.05; L.y = altura(L.x, L.z); J.y = altura(J.x, J.z); J.yaw = J.yawAlvo = L.yaw = L.yawAlvo = 0; J.rota = null;   // (6.6.17) lado a lado com 0,9 m entre os dois (antes 0,7: os braços se atravessavam)
-      S.camCena = { px: fx + 0.8, py: 2.1, pz: C.z + sg * 6.2, tx: fx - 1.2, ty: 1.0, tz: fz };
+      camDaCena({ px: fx - 2.6, py: 1.9, pz: C.z + sg * 6.6, tx: fx - 4.6, ty: 1.0, tz: fz, para: { px: fx + 0.9, py: 1.85, pz: C.z + sg * 5.6, tx: fx - 0.2, ty: 1.05, tz: fz }, ms: 4600, linhas: 0 });   // a câmera anda com os dois pela calçada até o portão
       S.cam.snap = true;
       await preto(false, 900);
       const meio = amigos ? 0.5 : 0.42;                                        // virados para a câmera (amigos), os ombros pedem mais espaço
       await Promise.all([andar(L, [[fx - meio, fz]], 1.5), andar(J, [[fx + meio, fz + sg * 1.0], [fx + meio, fz + sg * 0.05]], 1.5)]);   // (6.6.17) ele passa por trás dela e só depois vem para a frente (antes cortava por dentro dela)
       L.yawAlvo = 0; J.yawAlvo = Math.PI;                                      // um de frente para o outro
-      S.camCena = { px: fx + 2.3, py: 1.7, pz: C.z + sg * 3.9, tx: fx - 0.1, ty: 1.15, tz: fz };
+      camDaCena({ px: fx + 2.3, py: 1.7, pz: C.z + sg * 3.9, tx: fx - 0.1, ty: 1.15, tz: fz, linhas: 1 });
       if (amigos) {                                                            // os encontros de amigos: os dois abertos para a câmera (três quartos), vistos de frente para a porta
         L.yawAlvo = Math.atan2(-sg * 0.75, 1); J.yawAlvo = Math.atan2(-sg * 0.75, -1);
-        S.camCena = { px: fx, py: 1.75, pz: fz + sg * 4.4, tx: fx, ty: 0.95, tz: fz };
+        camDaCena({ px: fx, py: 1.7, pz: fz + sg * 3.9, tx: fx, ty: 1.05, tz: fz, linhas: 1 });
       }
       await esperar(400);
       if (R.tipo === 'lago') { await fala('lucia', T('Obrigada por hoje... eu nunca tinha falado tanto de mim pra alguém.')); await fala('lucia', T('E aquele píer agora é o nosso ponto de encontro, tá?')); }
@@ -8266,18 +8264,18 @@
       Dialogo.esconder();
       if (amigos) {
         L.yaw = L.yawAlvo = 0; J.yaw = J.yawAlvo = Math.PI;                   // para o abraço e o toca aqui: de frente um para o outro
-        if (r === 0) { L.x = fx - ABRACO_D / 2; J.x = fx + ABRACO_D / 2; L.z = fz + 0.13; J.z = fz + sg * 0.05 - 0.13; L.gesto = J.gesto = 'abraco'; await esperar(2300); }
-        else { L.x = fx - 0.45; J.x = fx + 0.45; L.gesto = J.gesto = 'tocaAqui'; L.t = J.t = 0; await esperar(1300); L.gesto = J.gesto = 'ri'; await esperar(900); }
+        if (r === 0) await Dc.abraco(L, J, { ms: 2300 });
+        else { await Dc.chegarPerto(L, J, 0.9, 1.1); L.gesto = J.gesto = 'tocaAqui'; L.t = J.t = 0; await esperar(1300); L.gesto = J.gesto = 'ri'; await esperar(900); }
         L.gesto = J.gesto = null; L.x = fx - 0.5; J.x = fx + 0.5; L.z = fz; J.z = fz + sg * 0.05;
         L.yawAlvo = Math.atan2(-sg * 0.75, 1); J.yawAlvo = Math.atan2(-sg * 0.75, -1);
         if (mudo) { L.gesto = 'acena'; await esperar(900); L.gesto = null; }
         else { await fala('lucia', Tf('Boa noite, {0}!', nomeJog())); await fala('jog', T('Boa noite, Lúcia!')); }
       } else if (r === 0) {
-        L.x = fx - ABRACO_D / 2; J.x = fx + ABRACO_D / 2; L.z = fz + 0.13; J.z = fz + sg * 0.05 - 0.13; L.gesto = J.gesto = 'abraco'; await esperar(2300); L.gesto = J.gesto = null; L.x = fx - 0.42; J.x = fx + 0.42; L.z = fz; J.z = fz + sg * 0.05;   // abraço: as cabeças passam uma ao lado da outra (rosto com rosto, sem atravessar)
+        await Dc.abraco(L, J, { ms: 2300, coracao: true });                       // abraço: eles andam até lá e as cabeças passam uma ao lado da outra (rosto com rosto, sem atravessar)
         await fala('lucia', Tf('Boa noite, {0}!', nomeJog()));
         await fala('jog', T('Boa noite, Lúcia!'));
       } else if (Amizade.valor('lucia') >= BEIJO_MIN) {
-        L.x = fx - BEIJO_D / 2; J.x = fx + BEIJO_D / 2; L.z = fz; J.z = fz; L.gesto = J.gesto = 'beijo'; coracoes(fx, 1.75, fz); mariposa(); relBeijo('lucia'); await esperar(2600); L.gesto = J.gesto = null; L.x = fx - 0.42; J.x = fx + 0.42; J.z = fz + sg * 0.05;
+        Dc.plano('dois', L, J, { fixo: true }); L.x = fx - BEIJO_D / 2; J.x = fx + BEIJO_D / 2; L.z = fz; J.z = fz; L.gesto = J.gesto = 'beijo'; coracoes(fx, 1.75, fz); mariposa(); relBeijo('lucia'); await esperar(2600); L.gesto = J.gesto = null; L.x = fx - 0.42; J.x = fx + 0.42; J.z = fz + sg * 0.05;
         await fala('lucia', Tf('Boa noite, {0}.', nomeJog()));
       } else {
         await fala('lucia', T('Eu quero... mas ainda não.'));
@@ -8290,7 +8288,7 @@
       if (!amigos && r === 1 && Amizade.valor('lucia') >= BEIJO_MIN) { await fala('jog', T('É melhor eu ir também.')); Dialogo.esconder(); }
       await esperar(500);
     } else soltarLuciaEncontro(L);
-    await preto(true, 900);
+    await preto(true, 900); } finally { if (S && S.dir) S.dir.fechar(); }
     S.camCena = null; if (luz && luz.parent) luz.parent.remove(luz);
     // demissão: o emprego vira a cafeteria a partir de amanhã (a mensagem do trabalho antigo chega quando ele acorda)
     const antigo = empregoEscolhido();
@@ -8512,32 +8510,35 @@
     const d = S.dados, J = S.jog, L = S.lucia; if (!L) return;
     S.modo = 'cena'; UI.ctl.hidden = true; aviso(''); J.andando = false; J.correndo = false; J.rota = null;
     if (J.sentado) levantar();
+    const Dc = S.dir; Dc.abrir('lucia'); try {                                              // (8.2.3) o diretor cuida dos planos, dos gestos e dos olhares
     S.cenaConf = true; pararGarcom(true);                                             // (6.6.18) larga a mesa que estava atendendo e vem do caixa
     const casa = LUCIA_CAIXA;
-    S.camCena = { px: L.x + 0.5, py: 1.85, pz: L.z + 3.6, tx: L.x, ty: 1.35, tz: L.z }; S.cam.snap = true;
+    camDaCena({ px: L.x + 0.9, py: 1.95, pz: L.z + 4.2, tx: L.x + 0.1, ty: 1.3, tz: L.z, para: { px: L.x + 0.45, py: 1.8, pz: L.z + 3.2, tx: L.x, ty: 1.35, tz: L.z }, ms: 2600 }); S.cam.snap = true;
     L.yawAlvo = -Math.PI / 2; L.gesto = 'acena';
     await esperar(600);
     await fala('lucia', Tf('{0}! Vem cá, vem cá... fecha os olhos!', nomeJog())); Dialogo.esconder();
     L.gesto = null;
     await preto(true, 800);
-    montarConfeitaria();
+    montarConfeitaria(); Dc.abrir('lucia');                                            // (8.2.3) de novo: a vitrine nova entra na conta do que tapa a câmera
     const zf = CONF.z + CONF.d / 2, zp = zf + 0.8, xL = CONF.x - 0.6, xJ = CONF.x + 0.6;    // os dois na frente da vitrine, olhando para ela: um em cada ponta, o meio fica à mostra
     L.x = CONF.x - 0.8; L.z = zp; J.x = CONF.x + 0.8; J.z = zp; L.yaw = L.yawAlvo = J.yaw = J.yawAlvo = Math.PI / 2;
     L.y = 0; J.y = 0; L.andando = false;
-    S.camCena = { px: CONF.x, py: 2.45, pz: zp + 3.0, tx: CONF.x, ty: 0.95, tz: CONF.z - 0.3 }; S.cam.snap = true;
+    camDaCena({ px: CONF.x - 0.5, py: 2.6, pz: zp + 3.5, tx: CONF.x, ty: 0.95, tz: CONF.z - 0.3, para: { px: CONF.x + 0.25, py: 2.1, pz: zp + 2.6, tx: CONF.x, ty: 1.1, tz: CONF.z - 0.3 }, ms: 3400, linhas: 2 }); S.cam.snap = true;
     await esperar(300);
     await preto(false, 900);
-    await fala('lucia', T('Pode abrir!'));
-    await fala('jog', T('Uau... Lúcia, que lindo!'));
+    await fala('lucia', T('Pode abrir!')); Dialogo.esconder(); L.gesto = null; Dc.atuar(L, 'viva', 1500); Dc.confete(CONF.x, 2.3, CONF.z + 0.2, { n: 40, r: 1.2 }); await esperar(1300);   // (8.2.3) os dois veem a vitrine cheia pela primeira vez
+    await fala('jog', T('Uau... Lúcia, que lindo!')); L.yawAlvo = 0; J.yawAlvo = Math.PI;
+    camDaCena({ px: CONF.x + 1.95, py: 1.6, pz: zp + 1.9, tx: CONF.x - 0.35, ty: 1.2, tz: zp - 0.15, linhas: 2 });   // (8.2.3) ela se vira para ele e conta
     await fala('lucia', T('Lembra do curso de confeitaria que eu queria fazer? Eu fiz!'));
     await fala('lucia', T('E agora o café tem uma confeitaria! Cinco bolos, todos feitos por mim.'));
-    Dialogo.esconder();
-    S.camCena = { px: CONF.x, py: 1.6, pz: zp + 2.5, tx: CONF.x, ty: 1.2, tz: zp - 0.2 };
+    Dialogo.esconder(); L.z = J.z = zp + 2.2; camDaCena({ px: CONF.x - 1.15, py: 1.5, pz: zf + 0.75, tx: CONF.x - 0.35, ty: 0.95, tz: CONF.z, para: { px: CONF.x + 0.95, py: 1.45, pz: zf + 0.75, tx: CONF.x + 0.35, ty: 0.95, tz: CONF.z }, ms: 2800, linhas: 0, fixo: true }); await esperar(2700); L.z = J.z = zp;   // (8.2.3) a câmera passa pelos bolos, bem de perto
+    camDaCena({ px: CONF.x, py: 1.6, pz: zp + 2.6, tx: CONF.x, ty: 1.2, tz: zp - 0.2, linhas: 0 });
     L.tipo = 'cena'; L.vel = 1.0;                                                            // ela anda (passoCena) e depois volta a ser a moça do caixa
     await Promise.all([andar(L, [[xL, zp]], 1.0), andar(J, [[xJ, zp]], 1.0)]);              // um passo na direção do outro: 1,2 m (os braços gesticulando não alcançam o outro)
     L.yawAlvo = 0; J.yawAlvo = Math.PI;                                                     // um de frente para o outro
     await esperar(500);
     await fala('lucia', T('Mas eu preciso te falar uma coisa...'));
+    const planoDele = () => camDaCena({ px: CONF.x - 1.75, py: 1.6, pz: zp + 1.9, tx: CONF.x + 0.35, ty: 1.2, tz: zp - 0.15, linhas: 1 });   // (8.2.3) o jogador falando, por cima do ombro dela (atrás do balcão a vitrine tapa)
     // ainda não saíram juntos (nenhum encontro, sem namoro): a conversa é de amigos, sem clima de romance
     const amigos = !(d.encontros | 0) && !d.namorando && !(d.encontroLucia && d.encontroLucia.feito);
     if (amigos) {
@@ -8554,7 +8555,7 @@
         L.gesto = J.gesto = null; L.x = xL; J.x = xJ;
         await fala('lucia', Tg('Isso aí! Valeu mesmo, viu? Você é demais.'));
       } else {
-        await fala('jog', ra === 0 ? T('Pra que servem os amigos?') : primeiro);
+        planoDele(); await fala('jog', ra === 0 ? T('Pra que servem os amigos?') : primeiro);
         await fala('lucia', ra === 0 ? (fem() ? T('Haha, nem vem! Você é a melhor amiga que alguém podia ter.') : T('Haha, nem vem! Você é o melhor amigo que alguém podia ter.')) : T('Fechado! Vou guardar o pedaço mais bonito pra você.'));
       }
     }
@@ -8563,13 +8564,10 @@
     const r = await Escolha.mostrar(T('Eu só consegui por sua causa. Toda vez que eu duvidei de mim, você estava do meu lado.'), [T('Você conseguiu sozinha. Eu só torci.'), T('Eu sempre soube que você ia conseguir!'), T('(Abraçar a Lúcia)')]);
     Dialogo.esconder();
     if (r === 2) {                                                                          // o abraço: as mesmas medidas da despedida (rosto com rosto, sem atravessar)
-      const mx = CONF.x - 0.025;
-      L.x = mx - ABRACO_D / 2; J.x = mx + ABRACO_D / 2; L.z = zp + 0.13; J.z = zp - 0.08; L.gesto = J.gesto = 'abraco';
-      coracoes(mx, 1.75, zp); await esperar(2300);
-      L.gesto = J.gesto = null; L.x = xL; J.x = xJ; L.z = J.z = zp;
+      await Dc.abraco(L, J, { ms: 2300, coracao: true });                                    // (8.2.3) os dois andam até o abraço (antes eles pulavam de lugar)
       await fala('lucia', T('Ai... obrigada. De verdade.'));
     } else {
-      await fala('jog', r === 0 ? T('Você conseguiu sozinha. Eu só torci.') : T('Eu sempre soube que você ia conseguir!'));
+      planoDele(); await fala('jog', r === 0 ? T('Você conseguiu sozinha. Eu só torci.') : T('Eu sempre soube que você ia conseguir!'));
       await fala('lucia', r === 0 ? T('Torceu mais do que todo mundo. Isso conta muito pra mim.') : T('Para... assim eu choro aqui na frente dos clientes, haha.'));
       coracoes(L.x, 1.85, L.z);
     }
@@ -8582,9 +8580,10 @@
     await preto(true, 700);
     L.tipo = 'parado'; L.rota = null; L.andando = false; L.x = casa.x; L.z = casa.z; L.yaw = L.yawAlvo = casa.yaw;   // ela volta para o caixa
     J.x = CONF.x; J.z = zf + 1.1; J.yaw = J.yawAlvo = Math.PI / 2;
-    S.camCena = null; S.cam.snap = true; S.cenaConf = false; if (L.gc) L.gc.onde = 'caixa';
+    Dc.fechar(); S.camCena = null; S.cam.snap = true; S.cenaConf = false; if (L.gc) L.gc.onde = 'caixa';
     await preto(false, 700);
     aviso(T('A Confeitaria da Lúcia abriu! 5 bolos no café.')); setTimeout(() => { if (S && UI) aviso(''); }, 3600);
+    } finally { if (S && S.dir && S.dir.on) S.dir.fechar(); }
   }
   // a mesa livre mais perto da vitrine (para sentar e comer a fatia)
   function lugarParaBolo() {
@@ -9479,7 +9478,16 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (hudEscondido()) return;                                         // (8.0.26) o mapa da cidade grande (ou uma cena) escondeu o HUD: só atualiza o valor, não aparece
     UI.hud.hidden = false; const alvo = UI.info.hidden ? UI.resumo : UI.grana; if (pop) { alvo.classList.remove('pop'); void alvo.offsetWidth; alvo.classList.add('pop'); }
   }
-  function liberar() { S.modo = 'livre'; UI.ctl.hidden = false; UI.arrasto.hidden = false; UI.esq.hidden = false; }
+  // (8.2.3) o fim de uma cena pode deixar o jogador em cima do banco ou encostado num móvel: dentro do bloqueio o direcional não anda para lado
+  //   nenhum. Procura em volta, do mais perto para o mais longe, o primeiro ponto livre
+  function desencalharJogador() {
+    const J = S.jog; if (!J || J.sentado || J.rota || longeAgora() || livre(J.x, J.z)) return;
+    for (let r = 0.15; r <= 3.6; r += 0.15) for (let k = 0; k < 16; k++) {
+      const a = J.yaw + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI / 8, x = J.x + Math.cos(a) * r, z = J.z - Math.sin(a) * r;
+      if (livre(x, z)) { J.x = x; J.z = z; J.y = S.dentro ? J.y : altura(x, z); return; }
+    }
+  }
+  function liberar() { if (S.dir && S.dir.on) return; try { desencalharJogador(); } catch (e) { console.warn('[Cidade] desencalhar:', e); } S.modo = 'livre'; UI.ctl.hidden = false; UI.arrasto.hidden = false; UI.esq.hidden = false; }
   async function sair() { BalaoMundo.calar(); BalaoSolto.calar(); UI.ctl.hidden = true; UI.arrasto.hidden = true; UI.mapa.hidden = true; UI.seta.hidden = true; aviso(''); gravar(S.dados.ponto || 'chegada'); await preto(true, 700); if (S && S.fimRes) S.fimRes(); }
 
   // ------------------------------------------------------------------ save
@@ -9567,6 +9575,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     const lg = grafCidade('longe');                                      // (7.6.1) a distância de renderização escolhida
     scene.background.copy(_tmp); if (scene.fog) { scene.fog.color.copy(_tmp); scene.fog.near = R.ng[0] * (1 - 0.25 * nuv) * lg; scene.fog.far = R.ng[1] * (1 - 0.25 * nuv) * lg; }
     { const fim = Math.max(90, Math.min(700, (scene.fog ? scene.fog.far : 300) * 1.12)); if (Math.abs(camera.far - fim) > 2) { camera.far = fim; camera.updateProjectionMatrix(); } }   // o que passa da névoa nem é desenhado
+    if (S.entorno) S.entorno.ceu(_tmp, scene.fog ? scene.fog.far : 215, R.lamp, nuv);   // (8.2.3) o horizonte na cor da hora
     luzCeu.color.copy(R.hc); luzCeu.groundColor.copy(R.hg); luzCeu.intensity = R.hi * (1 - 0.38 * nuv) + C.flash * 1.4;
     sun.color.copy(R.sc); sun.intensity = R.si * (1 - 0.7 * nuv) + C.flash * 0.6; sun.position.set(R.sp[0], R.sp[1], R.sp[2]);
     const on = Math.max(R.lamp, nuv * 0.4);                            // os postes acendem de noite (e um pouco quando o dia escurece com a chuva)
@@ -11053,7 +11062,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (!longe && S.torneios) try { S.torneios.tick(dt); } catch (e) { if (!S.erroTn) { S.erroTn = true; console.warn('[Cidade] torneios:', e); } }   // os torneios do sintético e do futsal   // o campeonato de várzea (olheiro, torcida, rodadas)
         if (S.serieb) try { S.serieb.tick(dt); } catch (e) { if (!S.erroSb) { S.erroSb = true; console.warn('[Cidade] série B:', e); } }   // a peneira e a carreira profissional (ônibus, hábitos, rodadas)
         try { tickLinha(dt); } catch (e) { if (!S.erroLinha) { S.erroLinha = true; console.warn('[Cidade] ônibus da linha:', e); } }   // (7.6.18) o ônibus que leva e traz a Júlia e a Rosa
-        if (!S.dentro) { tickCarros(dt); tickPortao(dt); tickBola(dt); if (S.treinoMod) { try { S.treinoMod.tick(dt); } catch (e) { if (!S.erroTreino) { S.erroTreino = true; console.warn('[Cidade] treino:', e); } } } else tickTreino(dt); tickPlantas(dt); }   // (6.6.16) o treino.js cuida da turma do Nonato
+        if (!S.dentro) { tickCarros(dt); if (S.entorno) S.entorno.tick(dt, S.dados.hora); tickPortao(dt); tickBola(dt); if (S.treinoMod) { try { S.treinoMod.tick(dt); } catch (e) { if (!S.erroTreino) { S.erroTreino = true; console.warn('[Cidade] treino:', e); } } } else tickTreino(dt); tickPlantas(dt); }   // (6.6.16) o treino.js cuida da turma do Nonato
       }
       if (n > 1) S.cam.snap = true;
       if (S.bandeira && !S.dentro) { S.bandeira.rotation.y = Math.sin(S.t * 1.3) * 0.25; S.bandeira.position.x = PRACA_C.x + 1.3 * Math.cos(S.bandeira.rotation.y); S.bandeira.position.z = PRACA_C.z - 1.3 * Math.sin(S.bandeira.rotation.y); }
@@ -11063,7 +11072,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       atualizarAlvo();
     }
     atualizarCeu(); atualizarRelogioUI();
-    if (typeof Cena !== 'undefined') Cena.marcar(S.modo === 'cena' && S.intro);   // só a chegada é cutscene (conversa no balcão e comemoração não)
+    if (typeof Cena !== 'undefined') Cena.marcar(S.modo === 'cena' && (S.intro || (Cena.pulando && !!S.dir && S.dir.on)));   // (8.2.3) cena de coração: o Pular cena vai até a próxima escolha ou o fim (antes parava em cada trecho sem fala) ·   // só a chegada é cutscene (conversa no balcão e comemoração não)
     // quem acabou de nascer fica na origem (no meio da avenida) até a primeira pose: só aparece depois de ir para o lugar dele
     socorrerJogador();
     for (const a of ATLETAS) { if (a.novo && ((a.raiz.position.x !== 0 || a.raiz.position.z !== 0) || ++a.novo > 4)) a.novo = 0; a.raiz.visible = S.meus.has(a) && !a.longe && !a.novo; }
@@ -11145,8 +11154,10 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     let paraFase2 = false;
     try {
       let f2 = null; try { f2 = await Fases.carregar('fase2'); } catch (e) { console.warn('[Cidade] fase2.js não veio (roupa padrão):', e); }
+      try { S.entM = await Fases.carregar('entorno'); BORDA = Object.assign({}, S.entM.AND); noVaoDaCerca = S.entM.noVao; for (const z of S.entM.ZONAS) if (!ZONAS_FORA.includes(z)) ZONAS_FORA.push(z); } catch (e) { console.warn('[Cidade] entorno.js não veio (sem a roça em volta):', e); }   // (8.2.3)
       prepararMundo(); textos();
       S.grupo = S.grupoCidade = new THREE.Group(); S.grupo.position.x = OX; scene.add(S.grupo); S.grupo.updateMatrixWorld = atualizaGrupoCidade; S.f2 = f2;   // (8.0.39) filho escondido não entra na conta de posição   // (8.0.45) o "S.f2 = f2" tinha ficado DENTRO deste comentário: sem ele a cidade não achava o guarda-roupa (as lojas de roupa abriam vazias) nem os modelos das pessoas (o João do sintético saía com outro boneco)
+      try { const Mdir = await Fases.carregar('direcao'); S.dir = Mdir.criar({ S: () => S, esperar, andar, coracoes, ABRACO_D, criarNPCFixo, apFixa, descartarPessoa, altura, sentarAtor, ligar: () => { S.camCena = S.dir.quadro; if (S.cam) S.cam.snap = true; }, camCena: (c) => { S.camCena = S.dir.on && S.dir.cam(c) ? S.dir.quadro : c; if (S.cam) S.cam.snap = true; } }); } catch (e) { console.warn('[Cidade] direcao.js não veio (cenas com a câmera parada):', e); }   // (8.2.3)
       const mods = [];                                                  // os módulos da cidade (a espera antes de abrir a tela)
       mods.push(Fases.carregar('falas').then((m) => { if (S) S.falas = m; }, (e) => console.warn('[Cidade] falas.js não veio:', e)));   // as falas de amizade
       mods.push(Fases.carregar('interiores').then((m) => { if (S) S.interiores = m; }, (e) => console.warn('[Cidade] interiores.js não veio:', e)));
@@ -11183,6 +11194,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('feira').then((m) => { if (S && m && m.criar) S.feira = m.criar(apiFeira()); }, (e) => console.warn('[Cidade] feira.js não veio:', e)));
       mods.push(Fases.carregar('cemiterio').then((m) => { if (S && m && m.criar) S.cemiterio = m.criar(apiCemiterio()); }, (e) => console.warn('[Cidade] cemiterio.js não veio:', e)));   // (7.6.14) o Cemitério da Saudade   // (7.6.12) a feira de domingo na praça   // a roda de pagode da praça (sábado à noite)   // (6.6.16) o treino com a turma do Nonato
       prepararDia(dados);
+      if (S.entM) try { S.entorno = S.entM.criar({ S, Geo, MAT, guardar, texCanvas, granular, semente, janela, porta, telhado, escurece, AV, RUA_FORA, TONS_GRAMA, TONS_TERRA, ESTRADA_L }); } catch (e) { console.error(e); }   // (8.2.3) o que existe em volta da cidade
       montarCidade(); if (S.vidros) { const v = S.vidros.malha(S.matJanela = guardar(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 }))); S.grupo.add(v); S.vidros = null; } montarLuzes(); criarCarros(); montarMarca(); criarBolaQuadra();
       S.planta.push({ r: FUTSAL, cor: '#d07a33', chao: true }, { r: SOCIETY, cor: '#4f9a3f', chao: true });
       S.jog = criarJogador(f2, H);

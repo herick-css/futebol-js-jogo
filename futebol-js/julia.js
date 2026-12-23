@@ -1,6 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · julia.js · (7.6.12) A JÚLIA (arquivo SEPARADO, como namoro.js / fimdesemana.js)
    ---------------------------------------------------------------------
+   (8.2.3) as cenas de 50 e 100 refeitas com o diretor (direcao.js). Ela é adulta: o romance da cena dos 100 e o ombro no lago só existem depois
+     dos 18 do jogador (api.relPode); antes, a cena é de amizade, com perguntas e respostas próprias.
    (8.0.59) MODO CARREIRA: no lugar das embaixadinhas na praça (fora do alcance de quem não anda na rua), ela treina na ACADEMIA no
      fim de semana (entrou/saiu/alvosDentro: o "Falar" de sempre, com o oi e os papos de academia).
    A Júlia joga no time do Caio no racha do sintético (cidade.js). Na semana ela fica na cidade vizinha (a faculdade de Educação
@@ -153,9 +155,9 @@
     const JU = () => { const d = dd(); return d.julia || (d.julia = { fdsOi: false, encontros: 0, encontro: null, bolos: 0, fechou: false, cena50: null, convite50: null, cena100: null, convite100: null, namorando: null, futsal: false }); };
     const nomeJ = () => T(TX.nome);
     function registrarFala(A) { const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.julia = { A, nome: nomeJ(), voz: 0 }; }
-    const cam = (c) => api.camCena(c);
-    function comecar() { const s = S(), J = s.jog; s.modo = 'cena'; M.cena = true; const U = api.UI(); if (U) U.ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false; J.rota = null; if (J.sentado) api.levantar(); api.cenaNoLimpo(); }
-    function terminar() { M.cena = false; M.zona = null; if (M.restauraV) M.restauraV(); devolverOcultos(); cam(null); limparProps(); const s = S(); if (s && s.modo === 'cena') api.liberar(); }
+    const cam = (c) => api.camCena(c), Dr = () => S().dir;             // (8.2.3) Dr(): o diretor das cenas (direcao.js)
+    function comecar() { const s = S(), J = s.jog; s.modo = 'cena'; M.cena = true; if (s.dir) s.dir.abrir('julia'); const U = api.UI(); if (U) U.ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false; J.rota = null; if (J.sentado) api.levantar(); api.cenaNoLimpo(); }
+    function terminar() { M.cena = false; M.zona = null; if (M.restauraV) M.restauraV(); devolverOcultos(); { const Dr = S() && S().dir; if (Dr) Dr.fechar(); } cam(null); limparProps(); const s = S(); if (s && s.modo === 'cena') api.liberar(); }
     // (validação das cenas) ninguém de fora atravessa a cena: quem está perto some enquanto ela dura e volta depois
     M.ocultos = [];
     function zona(x, z, r) { M.zona = { x, z, r }; }
@@ -912,7 +914,7 @@
       const r = await escolher(q, [T(X('Elas devem ter muito orgulho de você.', 'They must be very proud of you.', 'Deben de estar muy orgullosas de ti.', 'Devono essere molto orgogliose di te.', 'Elles doivent être très fières de toi.')), T(X2('Obrigado por me contar isso.', 'Obrigada por me contar isso.', 'Thank you for telling me this.', 'Gracias por contarme esto.', 'Grazie per avermelo detto.', 'Merci de me raconter ça.')), T(X('Todo mundo tem problema. Supera.', 'Everyone has problems. Get over it.', 'Todo el mundo tiene problemas. Supéralo.', 'Tutti hanno problemi. Fattene una ragione.', 'Tout le monde a des problèmes. Passe à autre chose.'))]);
       if (r === 2) await api.falaGrossa('julia', 'julia', T('Todo mundo tem problema. Supera.'), T(X('...Eu sei. Esquece que eu falei.', '...I know. Forget I said anything.', '...Lo sé. Olvida que lo dije.', '...Lo so. Dimentica quello che ho detto.', '...Je sais. Oublie ce que j’ai dit.')));
       else { await fala('jog', r ? T(fem() ? 'Obrigada por me contar isso.' : 'Obrigado por me contar isso.') : T('Elas devem ter muito orgulho de você.')); await fala('julia', T(X('...Você é a primeira pessoa daqui pra quem eu conto isso. Não faz eu me arrepender, tá?', '...You’re the first person here I’ve told this to. Don’t make me regret it, okay?', '...Eres la primera persona de aquí a la que le cuento esto. No hagas que me arrepienta, ¿sí?', '...Sei la prima persona di qui a cui lo racconto. Non farmene pentire, ok?', '...Tu es la première personne d’ici à qui je raconte ça. Ne me le fais pas regretter, d’accord ?'))); somarJ(5);
-        if (api.Amizade.valor('julia') >= (api.BEIJO_MIN || 60) || JU().namorando) {
+        if ((api.relPode('julia') && api.Amizade.valor('julia') >= (api.BEIJO_MIN || 60)) || JU().namorando) {   // (8.2.3) só depois dos 18 do jogador
           const x0 = A.x, z0 = A.z, dx = J.x - x0, dz = J.z - z0, lado = Math.sign(dx * Math.sin(A.yaw) + dz * Math.cos(A.yaw)) || 1;
           A.ombro = { k: 0, lado }; A.poseFn = poseOmbro;
           const vai = (k) => { A.ombro.k = k; };   // inclina no lugar (o tronco e a cabeça)
@@ -952,6 +954,7 @@
       somarJ(3);
     }
     // ---- A CENA DOS 50: o treino de passes no sintético e a PENEIRA
+    const soltar2 = (o) => { if (o && o.parent) o.parent.remove(o); };
     async function cena50() {
       if (M.cena) return; const j = JU(); j.cena50 = 'feita'; api.gravar('chegada');
       const s = S(); if (s.missao && /Júlia/.test(s.missao)) { s.missao = ''; api.recolherMissao(); api.definirMarca(null); }
@@ -960,24 +963,29 @@
         soltarCena(A); A.tipo = 'cena';
         await preto(true, 600);
         const F = P.F, cx = F.cx, cz = F.r.z0 + 8.5;
-        A.x = cx + 2.2; A.z = cz; chao(A); J.x = cx - 2.2; J.z = cz; chao(J); A.yaw = A.yawAlvo = Math.PI; J.yaw = J.yawAlvo = 0;
-        const bola = prop(bolaMesh()); bola.position.set(A.x - 0.35, 0.11, A.z);
-        cam({ px: cx, py: 1.9, pz: cz + 4.6, tx: cx, ty: 0.55, tz: cz }); zona(cx, cz, 24);
-        await preto(false, 700); await esperar(300);
+        // (8.2.3) ela está sozinha na quadra fazendo embaixadinha; o jogador entra pelo portão e vem andando
+        A.x = cx + 2.2; A.z = cz; chao(A); A.yaw = A.yawAlvo = Math.PI * 0.86; Dr().por(J, P.dentro.x, P.dentro.z, Math.PI); zona(cx, cz, 24);
+        const bola = comecarEmbaixa(A, null, 1.9).bola;
+        cam({ px: A.x - 1.5, py: 0.55, pz: cz + 2.5, tx: A.x, ty: 0.75, tz: cz, para: { px: cx + 0.6, py: 1.8, pz: cz + 5.2, tx: cx + 0.2, ty: 0.7, tz: cz }, ms: 4200 });   // começa na bola, abre para a quadra
+        const vemJ = Dr().andarAte(J, [[cx - 2.2, cz]], 2.4); await preto(false, 700); await vemJ; J.yawAlvo = 0; A.yawAlvo = Math.PI; pararEmbaixa(A, false); A.emb = null; prop(bola); { const y0 = bola.position.y, x0 = bola.position.x, z0 = bola.position.z; await Dr().tween(300, (k) => { bola.position.set(x0 + (A.x - 0.35 - x0) * k, y0 + (0.11 - y0) * k * k, z0 + (A.z - z0) * k); }); }
+        await esperar(200);
         await fala('julia', T(X('Você veio! Bora: dez passes de primeira, sem deixar a bola parar. Quem errar paga o açaí.', 'You came! Let’s go: ten first-touch passes, without letting the ball stop. Whoever misses buys the açaí.', '¡Viniste! Vamos: diez pases de primera, sin dejar que la pelota pare. Quien falle paga el açaí.', 'Sei venuto! Forza: dieci passaggi di prima, senza far fermare la palla. Chi sbaglia paga l’açaí.', 'Tu es venu ! Allez : dix passes en une touche, sans laisser le ballon s’arrêter. Celui qui rate paie l’açaí.'))); Dialogo.esconder();
-        // os passes (a bola rola de um para o outro; quem chuta faz o movimento)
+        // os passes: rasteiro, rasteiro, pelo alto, de volta... a câmera corre do lado da bola
+        const alt = [0, 0, 0.9, 0, 1.3, 0.5]; Dr().camera((dt, t) => { const bx = cx + (bola.position.x - cx) * 0.55; return { px: bx + 0.5, py: 1.35, pz: cz + 4.3 - Math.min(1, t / 8) * 0.8, tx: bx, ty: 0.72, tz: cz }; }, 0);
         for (let i = 0; i < 6; i++) {
-          const de = i % 2 ? J : A, para = i % 2 ? A : J, x0 = de.x + (i % 2 ? 0.35 : -0.35), x1 = para.x + (i % 2 ? -0.35 : 0.35);
-          de.chuteT = 0; for (let k = 0; k < 4; k++) { await esperar(70); de.chuteT += 0.07; }
-          de.chuteT = -1;
-          const dur = 900, t0 = performance.now();
-          await new Promise((ok) => { const passo = () => { const k = Math.min(1, (performance.now() - t0) / dur); bola.position.set(x0 + (x1 - x0) * k, 0.11, cz); bola.rotation.z -= 0.25 * (x1 > x0 ? 1 : -1); if (k < 1 && M.cena) requestAnimationFrame(passo); else ok(); }; requestAnimationFrame(passo); });
+          const de = i % 2 ? J : A, para = i % 2 ? A : J, x0 = de.x + (i % 2 ? 0.35 : -0.35), x1 = para.x + (i % 2 ? -0.35 : 0.35), h = alt[i];
+          de.chuteT = 0; for (let k = 0; k < 4; k++) { await esperar(60); de.chuteT += 0.07; }
+          de.chuteT = -1; if (h > 0.8) Dr().atuar(para, 'viva', 700);
+          await Dr().tween(h ? 900 : 620, (k) => { bola.position.set(x0 + (x1 - x0) * k, 0.11 + Math.sin(k * Math.PI) * h, cz); bola.rotation.z -= 0.3 * (x1 > x0 ? 1 : -1); }, true); await esperar(90);
         }
+        Dr().atuar(A, 'punho', 900); await esperar(500);
         await fala('julia', T(X('Nada mal. Senta aí um pouco.', 'Not bad. Sit down for a bit.', 'Nada mal. Siéntate un rato.', 'Niente male. Siediti un attimo.', 'Pas mal. Assieds-toi un peu.'))); Dialogo.esconder();
-        await preto(true, 600);
-        sentarEm(A, cx + 0.42, cz + 0.3, Math.PI / 2, 0.17); A.chao = true; sentarEm(J, cx - 0.42, cz + 0.3, Math.PI / 2, 0.17); J.chao = true; bola.position.set(cx + 0.2, 0.11, cz + 1.25);
-        cam({ px: cx + 0.15, py: 1.15, pz: cz - 2.3, tx: cx, ty: 0.55, tz: cz + 0.3 });
-        await preto(false, 600); await esperar(400);
+        // os dois sentam na grama, um do lado do outro (andando, sem apagar a tela); a bola fica rolando no pé dela
+        cam({ px: cx + 1.6, py: 1.7, pz: cz - 3.6, tx: cx, ty: 0.65, tz: cz + 0.2, para: { px: cx + 0.5, py: 1.15, pz: cz - 2.7, tx: cx, ty: 0.6, tz: cz + 0.3 }, ms: 3600 });
+        { const bx = bola.position.x, bz = bola.position.z; Dr().tween(1500, (k) => { bola.position.set(bx + (cx + 0.85 - bx) * k, 0.11, bz + (cz - 0.5 - bz) * k); }); }
+        await Promise.all([Dr().sentarChao(A, cx + 0.44, cz + 0.3, Math.PI / 2, 0.17), Dr().sentarChao(J, cx - 0.44, cz + 0.3, Math.PI / 2, 0.17)]);
+        const solta = { x: 0 }; void solta; A.poseFn = (Q, m) => { m.pernaD.rotation.z += Math.sin((Q.t || 0) * 2.4) * 0.05; bola.position.x = cx + 0.85 + Math.sin((Q.t || 0) * 2.4) * 0.07; };   // o pé dela mexendo na bola, sem parar: nervosa
+        await esperar(700);
         await fala('julia', T(X('Eu te chamei porque precisava contar pra alguém que não fosse a vó.', 'I called you because I needed to tell someone who wasn’t Grandma.', 'Te llamé porque necesitaba contárselo a alguien que no fuera la abuela.', 'Ti ho chiamato perché dovevo dirlo a qualcuno che non fosse la nonna.', 'Je t’ai appelé parce que j’avais besoin de le dire à quelqu’un d’autre que mamie.')));
         await fala('julia', T(X('Me chamaram pra uma peneira. Time grande, feminino, na capital. Daqui a um mês.', 'They invited me to a tryout. A big women’s team, in the capital. In a month.', 'Me llamaron para una prueba. Equipo grande, femenino, en la capital. Dentro de un mes.', 'Mi hanno chiamata per un provino. Una grande squadra femminile, nella capitale. Tra un mese.', 'On m’a invitée à une détection. Un grand club féminin, dans la capitale. Dans un mois.')));
         const q = T(X('Eu tô feliz. E morrendo de medo. Fala alguma coisa.', 'I’m happy. And scared to death. Say something.', 'Estoy feliz. Y muerta de miedo. Di algo.', 'Sono felice. E ho una paura matta. Di’ qualcosa.', 'Je suis heureuse. Et morte de peur. Dis quelque chose.'));
@@ -986,23 +994,24 @@
         if (r === 2) {                                                   // grosseria: ela levanta e vai embora
           await api.falaGrossa('julia', 'julia', T('Peneira? Você não tem nível pra isso.'), T(X('...Valeu pela força. Sério. Eu treino sozinha mesmo.', '...Thanks for the support. Really. I’ll train alone, then.', '...Gracias por el apoyo. En serio. Entreno sola, entonces.', '...Grazie per il sostegno. Davvero. Mi allenerò da sola.', '...Merci pour le soutien. Vraiment. Je m’entraînerai seule, alors.')));
           j.cena50 = 'grossa';
-          levantarAtor(A, A.x, A.z - 0.4); A.tipo = 'cena'; await andar(A, [[P.dentro.x, P.dentro.z], [P.x, P.z]], 1.6);
+          A.poseFn = null; await Dr().levantarChao(A); cam({ px: cx - 1.2, py: 1.3, pz: cz + 3.2, tx: cx + 1.2, ty: 0.8, tz: cz - 0.6 }); await andar(A, [[P.dentro.x, P.dentro.z], [P.x, P.z]], 1.6);
         } else if (r === 0) {                                            // amizade
           await fala('jog', T('Você é a melhor que eu conheço. Vai lá e arrebenta.'));
           await fala('julia', T(X2('É por isso que eu te chamei. Você é a minha dupla. A melhor dupla da cidade.', 'É por isso que eu te chamei. Você é a minha dupla. A melhor dupla da cidade!', 'That’s why I called you. You’re my partner. The best duo in town.', 'Por eso te llamé. Eres mi dupla. La mejor dupla de la ciudad.', 'Ecco perché ti ho chiamato. Sei il mio compagno di squadra. La coppia migliore della città.|Ecco perché ti ho chiamata. Sei la mia compagna di squadra. La coppia migliore della città.', 'C’est pour ça que je t’ai appelé. Tu es mon binôme. Le meilleur duo de la ville.|C’est pour ça que je t’ai appelée. Tu es mon binôme. Le meilleur duo de la ville.')));
-          Dialogo.esconder(); await preto(true, 600); levantarAtor(A, cx + 0.45, cz + 0.3); levantarAtor(J, cx - 0.45, cz + 0.3); A.yaw = A.yawAlvo = Math.PI; J.yaw = J.yawAlvo = 0;
-          cam({ px: cx + 0.3, py: 1.55, pz: cz - 2.9, tx: cx, ty: 1.05, tz: cz + 0.3 }); await esperar(200); await preto(false, 600);
-          A.gesto = J.gesto = 'tocaAqui'; A.t = J.t = 0; await esperar(1300); A.gesto = J.gesto = 'ri'; await esperar(800); A.gesto = J.gesto = null;
+          Dialogo.esconder(); A.poseFn = null; await Dr().levantarChao(A); A.yawAlvo = Math.PI; Dr().atuar(A, 'consola', 900); await esperar(500); await Dr().levantarChao(J);   // ela levanta primeiro e estende a mão
+          await Dr().chegarPerto(A, J, 0.95, 1.0); Dr().plano('dois', A, J, { linhas: 1 }); A.gesto = J.gesto = 'tocaAqui'; A.t = J.t = 0; await esperar(1300); A.gesto = J.gesto = 'ri'; await esperar(900); A.gesto = J.gesto = null;
           j.cena50 = 'amizade'; somarJ(5);
         } else {                                                         // romance (ela desconversa, mas gosta)
           await fala('jog', T('Se você passar... eu vou sentir sua falta.'));
           A.gesto = 'timida'; await fala('julia', T(X('...Ah, para. Quem disse que eu vou sumir? Eu volto todo fim de semana. Pela minha avó. E... por você também, tá?', '...Oh, stop. Who said I’m disappearing? I’ll be back every weekend. For my grandma. And... for you too, okay?', '...Ay, para. ¿Quién dijo que voy a desaparecer? Vuelvo todos los fines de semana. Por mi abuela. Y... por ti también, ¿sí?', '...Dai, smettila. Chi ha detto che sparisco? Torno ogni weekend. Per mia nonna. E... anche per te, ok?', '...Arrête. Qui a dit que j’allais disparaître ? Je reviens chaque week-end. Pour ma grand-mère. Et... pour toi aussi, d’accord ?')));
-          Dialogo.esconder(); await preto(true, 600); levantarAtor(A, cx + api.ABRACO_D / 2, cz + 0.3); levantarAtor(J, cx - api.ABRACO_D / 2, cz + 0.3); A.yaw = A.yawAlvo = Math.PI; J.yaw = J.yawAlvo = 0;
-          cam({ px: cx + 0.4, py: 1.7, pz: cz - 2.9, tx: cx, ty: 1.25, tz: cz + 0.3 }); await esperar(200); await preto(false, 600);
-          A.gesto = J.gesto = 'abraco'; api.coracoes(cx, 1.75, cz + 0.3); await esperar(2300); A.gesto = J.gesto = null;
+          Dialogo.esconder(); A.gesto = null; A.poseFn = null; await Dr().levantarChao(A); A.yawAlvo = Math.PI; await Dr().levantarChao(J); await Dr().abraco(A, J, { ms: 2600, coracao: api.relPode('julia') });
           j.cena50 = 'romance'; somarJ(5); api.mariposa();
         }
         Dialogo.esconder();
+        if (r !== 2) {                                                   // (8.2.3) o fim: ela volta a treinar sozinha, com o sol da manhã e a cidade atrás
+          A.gesto = 'acena'; await esperar(800); A.gesto = null; const bx = bola.position.x, bz = bola.position.z; await Dr().andarAte(A, [[bx, bz + 0.3]], 1.6); A.yawAlvo = Math.PI * 0.6; soltar2(bola); comecarEmbaixa(A, null, 2.2);
+          cam({ px: cx + 3.6, py: 1.1, pz: cz + 4.4, tx: A.x, ty: 0.9, tz: A.z, para: { px: cx + 5.6, py: 3.0, pz: cz + 8.0, tx: A.x, ty: 1.0, tz: A.z }, ms: 5200 }); await esperar(2400);
+        }
         await preto(true, 700);
       } finally { soltarCena(A); some(); J.sentado = false; J.chao = false; J.gesto = null; J.chuteT = -1; api.gravar(dd().ponto || 'chegada'); dd().hora = Math.max(dd().hora, 11.6); terminar(); await preto(false, 500); }
     }
@@ -1041,7 +1050,13 @@
         sentarEm(J, lugares[1][0], lugares[1][1], yawPara2(lugares[1]), 0.43, api.altura(lugares[1][0], lugares[1][1]));
         void yA;
         cam({ px: fx + 0.3, py: 2.1, pz: mesa.z + sg * 3.4, tx: mesa.x, ty: 0.65, tz: mesa.z - sg * 0.2 }); zona(fx, mesa.z, 16);
-        await preto(false, 700); await esperar(300);
+        // (8.2.3) a avó vem da cozinha com a travessa e senta; os dois já estão na mesa
+        const trav = new api.Geo(); trav.box(0.34, 0.09, 0.24, '#8a3a24', 0, 0, 0); trav.box(0.28, 0.05, 0.18, '#d8a850', 0, 0.07, 0); trav.box(0.06, 0.04, 0.06, '#5a9a3a', 0.05, 0.11, 0.02); trav.box(0.06, 0.04, 0.06, '#c8352b', -0.06, 0.11, -0.03); const tv = new THREE.Group(); tv.add(trav.malha(api.MAT));
+        V.sentado = false; V.x = Pc.dentro.x; V.z = Pc.dentro.z; V.yaw = V.yawAlvo = yawPara(0, sg); V.m.corpo.add(tv); tv.position.set(0.46, 0.95, 0); V.poseFn = (Q, m) => { for (const [b, q] of [[m.bracoE, -1], [m.bracoD, 1]]) { b.rotation.z = 0.8; b.rotation.x = q * -0.04; usarCotovelo(b, 0, 0.7); } };
+        if (api.abrirPorta && Pc.id) try { api.abrirPorta(Pc.id, 2); } catch (e) { /* sem porta */ } const vemV = andar(V, [[Pc.C.x, Pc.C.z + sg * 0.25], [lugares[2][0] - 0.75, lugares[2][1] - sg * 0.1]], 1.0);
+        cam({ px: fx - 2.6, py: 1.8, pz: mesa.z + sg * 3.0, tx: fx + 0.1, ty: 0.85, tz: mesa.z - sg * 0.6, para: { px: fx + 0.3, py: 1.9, pz: mesa.z + sg * 3.3, tx: mesa.x, ty: 0.7, tz: mesa.z - sg * 0.2 }, ms: 4200 });
+        await preto(false, 700); await vemV; V.yawAlvo = yawPara(mesa.x - V.x, mesa.z - V.z); await esperar(250); V.m.corpo.remove(tv); prop(tv); tv.position.set(mesa.x, api.altura(mesa.x, mesa.z) + 0.62, mesa.z - sg * 0.06); V.poseFn = null; await esperar(250);
+        await andar(V, [[lugares[2][0], lugares[2][1]]], 0.8); sentarEm(V, lugares[2][0], lugares[2][1], yawPara2(lugares[2]), 0.43, api.altura(lugares[2][0], lugares[2][1])); await esperar(200);
         await fala('avo', Tf(X('Então você é {0}! A Júlia fala de você toda vez que volta do racha.', 'So you’re {0}! Júlia talks about you every time she comes back from the game.', '¡Así que tú eres {0}! Júlia habla de ti cada vez que vuelve del picadito.', 'Allora sei tu {0}! Júlia parla di te ogni volta che torna dalla partitella.', 'Alors c’est toi, {0} ! Júlia parle de toi chaque fois qu’elle revient du match.'), api.nomeJog()));
         A.gesto = 'susto'; await fala('julia', T(X('VÓ!', 'GRANDMA!', '¡ABUELA!', 'NONNA!', 'MAMIE !'))); A.gesto = null;
         await fala('avo', T(X('Que foi? É verdade. Come, come! Feijão tropeiro, receita de quarenta anos.', 'What? It’s true. Eat, eat! Feijão tropeiro, a forty-year-old recipe.', '¿Qué? Es verdad. ¡Come, come! Feijão tropeiro, receta de cuarenta años.', 'Cosa c’è? È vero. Mangia, mangia! Feijão tropeiro, ricetta di quarant’anni.', 'Quoi ? C’est vrai. Mange, mange ! Du feijão tropeiro, une recette de quarante ans.')));
@@ -1056,36 +1071,46 @@
         // a notícia
         await fala('julia', T(X('Vó... conta você. Eu não consigo.', 'Grandma... you tell them. I can’t.', 'Abuela... cuéntalo tú. Yo no puedo.', 'Nonna... dillo tu. Io non ci riesco.', 'Mamie... dis-le, toi. Je n’y arrive pas.')));
         await fala('avo', T(X('Ela PASSOU na peneira! A minha neta vai jogar no time grande!', 'She MADE the tryout! My granddaughter is going to play for the big team!', '¡PASÓ la prueba! ¡Mi nieta va a jugar en el equipo grande!', 'Ha PASSATO il provino! Mia nipote giocherà nella grande squadra!', 'Elle a RÉUSSI la détection ! Ma petite-fille va jouer dans le grand club !')));
-        A.gesto = 'ri'; api.coracoes(A.x, 1.4, A.z); await esperar(1300); A.gesto = null;
+        Dialogo.esconder(); Dr().plano('grupo', A, J); Dr().confete(mesa.x, 1.2, mesa.z, { n: 70, r: 1.2 }); Dr().atuar(V, 'viva', 1800); Dr().atuar(J, 'viva', 1800); A.gesto = 'ri'; api.coracoes(A.x, 1.4, A.z); await esperar(1900); A.gesto = null;
         await fala('julia', T(X('Treino na capital durante a semana, jogo no domingo. Mas o sábado continua sendo daqui. Prometi pra vó.', 'Training in the capital during the week, games on Sunday. But Saturdays still belong here. I promised Grandma.', 'Entreno en la capital entre semana, partido el domingo. Pero el sábado sigue siendo de aquí. Se lo prometí a la abuela.', 'Allenamento nella capitale in settimana, partita la domenica. Ma il sabato resta qui. L’ho promesso alla nonna.', 'Entraînement dans la capitale en semaine, match le dimanche. Mais le samedi reste ici. Je l’ai promis à mamie.')));
         await fala('avo', T(X('Bom, eu vou lavar a louça. Os jovens que conversem. E sem bagunça na frente da minha casa!', 'Well, I’m going to do the dishes. You young ones talk. And no mess in front of my house!', 'Bueno, voy a lavar los platos. Que conversen los jóvenes. ¡Y sin desorden frente a mi casa!', 'Bene, vado a lavare i piatti. Parlate voi giovani. E niente disordine davanti a casa mia!', 'Bon, je vais faire la vaisselle. Les jeunes, discutez. Et pas de bazar devant ma maison !'))); Dialogo.esconder();
         A.comendo = J.comendo = 0;
         V.sentado = false; V.y = api.altura(V.x, V.z); await andar(V, [[Pc.C.x, Pc.C.z + sg * 0.25], [Pc.dentro.x, Pc.dentro.z]], 0.8); api.descartarPessoa(V); delete s.falantesExtra.avo; V = null;
         cam({ px: (A.x + J.x) / 2, py: 1.35, pz: A.z + sg * 2.6, tx: (A.x + J.x) / 2, ty: 0.8, tz: A.z });
         await esperar(500);
-        const q = T(X('E aí... eu vou estar longe na semana. E a gente? O que a gente é?', 'So... I’ll be away during the week. And us? What are we?', 'Y bueno... voy a estar lejos entre semana. ¿Y nosotros? ¿Qué somos?', 'Allora... starò lontana in settimana. E noi? Cosa siamo?', 'Alors... je serai loin pendant la semaine. Et nous ? On est quoi ?'));
+        const GOLS = T(X('Depende. Quantos gols você vai fazer?', 'Depends. How many goals are you going to score?', 'Depende. ¿Cuántos goles vas a hacer?', 'Dipende. Quanti gol farai?', 'Ça dépend. Tu vas marquer combien de buts ?'));
+        const TORCE = T(X('Eu vou te ver jogar. Da primeira fila, gritando.', 'I’m going to watch you play. Front row, screaming.', 'Voy a ir a verte jugar. En primera fila, gritando.', 'Verrò a vederti giocare. In prima fila, urlando.', 'Je viendrai te voir jouer. Au premier rang, en criant.'));
+        const rom = api.relPode('julia');                                   // (8.2.3) ela já é adulta: o romance só depois dos 18 do jogador. Antes, a pergunta é de amizade
+        const q = !rom ? T(X('E aí... eu vou estar longe na semana. Você não vai esquecer de mim, né?', 'So... I’ll be away during the week. You’re not going to forget me, right?', 'Y bueno... voy a estar lejos entre semana. No te vas a olvidar de mí, ¿no?', 'Allora... starò lontana in settimana. Non ti dimenticherai di me, vero?', 'Alors... je serai loin pendant la semaine. Tu ne vas pas m’oublier, hein ?')) : T(X('E aí... eu vou estar longe na semana. E a gente? O que a gente é?', 'So... I’ll be away during the week. And us? What are we?', 'Y bueno... voy a estar lejos entre semana. ¿Y nosotros? ¿Qué somos?', 'Allora... starò lontana in settimana. E noi? Cosa siamo?', 'Alors... je serai loin pendant la semaine. Et nous ? On est quoi ?'));
         await fala('julia', q);
-        const r = await escolher(q, [T(X('Você é a minha melhor amiga. Isso não muda com distância.', 'You’re my best friend. Distance doesn’t change that.', 'Eres mi mejor amiga. Eso no cambia con la distancia.', 'Sei la mia migliore amica. La distanza non lo cambia.', 'Tu es ma meilleure amie. La distance n’y change rien.')), T(X2('Eu queria ser mais que seu amigo.', 'Eu queria ser mais que sua amiga.', 'I want to be more than your friend.', 'Quiero ser más que tu amigo.|Quiero ser más que tu amiga.', 'Vorrei essere più che un amico.|Vorrei essere più che un’amica.', 'J’aimerais être plus que ton ami.|J’aimerais être plus que ton amie.')), T(X('Sei lá. Vamos ver no que dá.', 'I don’t know. Let’s see how it goes.', 'No sé. Veamos qué pasa.', 'Non lo so. Vediamo come va.', 'Je ne sais pas. On verra bien.'))]);
+        const r = await escolher(q, [T(X('Você é a minha melhor amiga. Isso não muda com distância.', 'You’re my best friend. Distance doesn’t change that.', 'Eres mi mejor amiga. Eso no cambia con la distancia.', 'Sei la mia migliore amica. La distanza non lo cambia.', 'Tu es ma meilleure amie. La distance n’y change rien.')), rom ? T(X2('Eu queria ser mais que seu amigo.', 'Eu queria ser mais que sua amiga.', 'I want to be more than your friend.', 'Quiero ser más que tu amigo.|Quiero ser más que tu amiga.', 'Vorrei essere più che un amico.|Vorrei essere più che un’amica.', 'J’aimerais être plus que ton ami.|J’aimerais être plus que ton amie.')) : TORCE, !rom ? GOLS : T(X('Sei lá. Vamos ver no que dá.', 'I don’t know. Let’s see how it goes.', 'No sé. Veamos qué pasa.', 'Non lo so. Vediamo come va.', 'Je ne sais pas. On verra bien.'))]);
         if (r === 0) {
           await fala('jog', T('Você é a minha melhor amiga. Isso não muda com distância.'));
           await fala('julia', T(X('Melhor amiga. Gostei. Pra sempre, hein? Nem que eu vire a melhor do mundo.', 'Best friend. I like that. Forever, okay? Even if I become the best in the world.', 'Mejor amiga. Me gusta. Para siempre, ¿eh? Aunque me convierta en la mejor del mundo.', 'Migliore amica. Mi piace. Per sempre, eh? Anche se diventassi la più forte del mondo.', 'Meilleure amie. J’aime bien. Pour toujours, hein ? Même si je deviens la meilleure du monde.')));
           j.cena100 = 'amizade'; somarJ(5);
-          Dialogo.esconder(); await preto(true, 600); const hz = mesa.z + sg * 1.35;   // levantam e vão para o lado da rua (longe da mesinha)
-          levantarAtor(A, fx - 0.5, hz); levantarAtor(J, fx + 0.5, hz); A.yaw = A.yawAlvo = yawPara(J.x - A.x, J.z - A.z); J.yaw = J.yawAlvo = yawPara(A.x - J.x, A.z - J.z);
-          const mx = (A.x + J.x) / 2, mz = (A.z + J.z) / 2, ux = (J.x - A.x), uz = (J.z - A.z), un = Math.hypot(ux, uz) || 1;
-          A.x = mx - ux / un * api.ABRACO_D / 2; A.z = mz - uz / un * api.ABRACO_D / 2; J.x = mx + ux / un * api.ABRACO_D / 2; J.z = mz + uz / un * api.ABRACO_D / 2;
-          cam({ px: mx + 0.4, py: 1.65, pz: mz + sg * 3.0, tx: mx, ty: 1.2, tz: mz }); await esperar(200); await preto(false, 600);
-          A.gesto = J.gesto = 'abraco'; await esperar(2200); A.gesto = J.gesto = null;
+          Dialogo.esconder(); const hz = mesa.z + sg * 1.5;                 // levantam da mesa e se abraçam do lado da rua
+          levantarAtor(A, A.x, A.z); levantarAtor(J, J.x, J.z); await Promise.all([andar(A, [[fx - 0.95, hz], [fx - 0.55, hz]], 1.3), andar(J, [[fx + 0.95, hz], [fx + 0.55, hz]], 1.3)]); await Dr().abraco(A, J, { ms: 2600 });
+        } else if (r === 1 && !rom) {
+          await fala('jog', TORCE);
+          await fala('julia', T(X('Vou te procurar na arquibancada antes de todo jogo. E ai de você se não estiver lá.', 'I’ll look for you in the stands before every game. And you’d better be there.', 'Te voy a buscar en la tribuna antes de cada partido. Y más te vale estar ahí.', 'Ti cercherò sugli spalti prima di ogni partita. E guai a te se non ci sei.', 'Je te chercherai dans les tribunes avant chaque match. Et gare à toi si tu n’y es pas.')));
+          j.cena100 = 'amizade'; somarJ(5);
+          Dialogo.esconder(); A.gesto = J.gesto = null; Dr().atuar(A, 'viva', 1300); await esperar(1200);
         } else if (r === 1) {
           await fala('jog', T(fem() ? 'Eu queria ser mais que sua amiga.' : 'Eu queria ser mais que seu amigo.'));
           A.gesto = 'timida'; await fala('julia', T(X('...Finalmente alguém tomou coragem. Mas eu sou das antigas: se quiser namorar, vai ter que pedir direito.', '...Finally someone found the courage. But I’m old-school: if you want to date, you’ll have to ask properly.', '...Por fin alguien se animó. Pero soy de las antiguas: si quieres que seamos novios, vas a tener que pedirlo bien.', '...Finalmente qualcuno ha trovato il coraggio. Ma sono all’antica: se vuoi stare con me, dovrai chiedermelo come si deve.', '...Enfin quelqu’un qui ose. Mais je suis vieux jeu : si tu veux sortir avec moi, il faudra le demander comme il faut.'))); A.gesto = null;
           j.cena100 = 'romance'; somarJ(5); api.mariposa();
+        } else if (!rom) {
+          await fala('jog', GOLS);
+          await fala('julia', T(X('Muitos. Então prepara a memória, porque eu vou perguntar de cada um.', 'Lots. So get your memory ready, because I’ll ask you about every single one.', 'Muchos. Así que prepara la memoria, porque te voy a preguntar por cada uno.', 'Tanti. Allora prepara la memoria, perché ti chiederò di ognuno.', 'Beaucoup. Alors prépare ta mémoire, parce que je te demanderai pour chacun.')));
+          j.cena100 = 'amizade'; somarJ(3);
         } else {
           await fala('jog', T('Sei lá. Vamos ver no que dá.'));
           await fala('julia', T(X('Justo. Sem pressa. Mas não some, tá?', 'Fair. No rush. But don’t disappear, okay?', 'Justo. Sin prisa. Pero no desaparezcas, ¿sí?', 'Giusto. Senza fretta. Ma non sparire, ok?', 'D’accord. Pas de précipitation. Mais ne disparais pas, d’accord ?')));
           j.cena100 = 'talvez'; somarJ(2);
         }
-        Dialogo.esconder(); await esperar(400);
+        // (8.2.3) o fim: a avó na porta, olhando os dois, com o pano de prato no ombro
+        Dialogo.esconder(); { const V2 = api.criarNPCFixo(apAvo(), true, 7, ['#b89ad8', '#3a3a3e', '#f2f2ee', '#f2f2ee']); V2.tipo = 'cena'; Dr().por(V2, Pc.C.x, Pc.C.z + sg * 0.3, yawPara(0, sg)); V = V2; Dr().atuar(V2, 'peito'); }
+        cam({ px: Pc.C.x + 1.5, py: 1.6, pz: Pc.C.z + sg * 3.2, tx: Pc.C.x - 0.1, ty: 1.15, tz: Pc.C.z + sg * 0.3, para: { px: Pc.C.x + 1.0, py: 1.55, pz: Pc.C.z + sg * 2.4, tx: Pc.C.x - 0.1, ty: 1.25, tz: Pc.C.z + sg * 0.3 }, ms: 3000 }); await esperar(2300);
         await preto(true, 700);
       } finally { if (V) { api.descartarPessoa(V); if (s.falantesExtra) delete s.falantesExtra.avo; } soltarCena(A); some(); J.sentado = false; J.gesto = null; J.comendo = 0; dd().hora = Math.max(dd().hora, 13.6); api.gravar(dd().ponto || 'chegada'); terminar(); await preto(false, 500); }
     }

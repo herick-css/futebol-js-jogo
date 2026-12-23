@@ -1,6 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · carla.js · (7.6.16) A CARLA, A PIZZAIOLA (arquivo SEPARADO, como joao.js / valdemar.js)
    ---------------------------------------------------------------------
+   (8.2.3) as cenas de 20, 40, 80 e 100 refeitas com o diretor (direcao.js). Ela é adulta: a resposta de romance dos 100 só existe depois dos 18
+     do jogador (api.relPode); antes, a cena é de amizade.
    A Carla faz as pizzas da Forno a Lenha (pizzaria.js). Aprendeu a abrir massa com o pai, o Seu Ângelo, que morreu quando ela tinha
    16 anos (doze anos atrás). A mãe trabalha numa fábrica fora da cidade, então ela mora praticamente sozinha na casa do lado do píer.
    Ela está esgotada e para baixo: dorme mal, fuma no píer, visita o túmulo do pai nas folgas e sempre fala que está cansada.
@@ -212,7 +214,7 @@
     // o texto: a tradução, o lado do gênero ("masculino|feminino") e o nome do jogador no {0}
     const tt = (k) => { let s = T(k); if (s.indexOf('|') >= 0) { const q = s.split('|'); s = fem() ? (q[1] || q[0]) : q[0]; } return s.split('{0}').join(api.nomeJog()); };
     function registrarFala(A) { const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.carla = { A, nome: nomeC(), voz: 0 }; }
-    const cam = (c) => api.camCena(c);
+    const cam = (c) => api.camCena(c), Dr = () => S().dir;             // (8.2.3) Dr(): o diretor das cenas (direcao.js)
     const somarC = (n) => api.Amizade.somar('carla', n);
     const gravar = () => api.gravar(dd().ponto || 'chegada');
     const colCidade = () => { const s = S(); return s.fora ? s.fora.col : s.col; };
@@ -229,8 +231,8 @@
     const lojaAberta = () => { const h = dd().hora; return lojaNoDia(dia()) && h >= 17 && h < 22; };
 
     // ================================================================ AS FUNÇÕES DE CENA (as mesmas do João)
-    function comecar() { const s = S(), J = s.jog; s.modo = 'cena'; M.cena = true; const U = api.UI(); if (U) U.ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false; J.rota = null; if (J.sentado) api.levantar(); if (api.cenaNoLimpo) api.cenaNoLimpo(); }
-    function terminar() { M.cena = false; M.zona = null; M.fica = null; devolverOcultos(); cam(null); limparProps(); const s = S(); if (s && s.modo === 'cena') api.liberar(); }
+    function comecar() { const s = S(), J = s.jog; s.modo = 'cena'; M.cena = true; if (s.dir) s.dir.abrir('carla'); const U = api.UI(); if (U) U.ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false; J.rota = null; if (J.sentado) api.levantar(); if (api.cenaNoLimpo) api.cenaNoLimpo(); }
+    function terminar() { M.cena = false; M.zona = null; M.fica = null; devolverOcultos(); { const Dr = S() && S().dir; if (Dr) Dr.fechar(); } cam(null); limparProps(); const s = S(); if (s && s.modo === 'cena') api.liberar(); }
     function zona(x, z, r) { M.zona = { x, z, r }; }
     function esconderZona() {
       const s = S(), Z = M.zona; if (!Z || !s) return;
@@ -968,13 +970,14 @@
         await preto(true, 600);
         const L0 = lugar('pier'), x = L0.x, z = L0.z, PI = api.PIER, zM = (PI.z0 + PI.z1) / 2;
         sentarEm(A, x, z, L0.yaw, L0.h); A.chao = true; darCigarro(A); A.poseFn = poseFumaPier; A.fase = 0.3;
-        sentarEm(J, x + 1.2, z, L0.yaw, L0.h); J.chao = true; J.fase = 1.9; J.poseFn = posePierOlha;
+        Dr().por(J, x + 11.5, zM, Math.PI);                                 // (8.2.3) ela sozinha na ponta; o jogador vem andando pelas tábuas
         zona(x, z, 16); luz(0xffd8a8, 1.0, 7, x + 0.5, 2.4, z + 1.4);
         const camF = { px: x + 2.2, py: 1.3, pz: z + 3.3, tx: x + 0.45, ty: 0.75, tz: z };   // de frente, por cima da água
         cam({ px: x + 3.0, py: 2.3, pz: zM - 1.9, tx: x + 0.2, ty: 0.45, tz: z + 2.2 });      // de costas e por cima: os dois na beira e o lago escuro
-        await preto(false, 900); await esperar(1800);
-        cam(camF);
+        cam({ px: x - 2.6, py: 1.0, pz: z + 3.4, tx: x + 0.5, ty: 0.8, tz: z, para: { px: x + 3.4, py: 2.2, pz: z + 3.6, tx: x + 1.6, ty: 0.8, tz: z }, ms: 5600 });   // da brasa do cigarro até o píer inteiro
+        const vemJ = Dr().andarAte(J, [[x + 2.0, zM]], 1.9); await preto(false, 1200); await vemJ; J.yawAlvo = yawPara(A.x - J.x, A.z - J.z); await esperar(300);
         await fala('carla', tt(X('Você veio mesmo. ...Senta. A tábua é dura, mas a vista compensa.', 'You actually came. ...Sit. The boards are hard, but the view makes up for it.', 'Viniste de verdad. ...Siéntate. La tabla es dura, pero la vista lo compensa.', 'Sei venuto davvero. ...Siediti. Le assi sono dure, ma la vista ripaga.|Sei venuta davvero. ...Siediti. Le assi sono dure, ma la vista ripaga.', 'Tu es vraiment venu. ...Assieds-toi. Les planches sont dures, mais la vue compense.|Tu es vraiment venue. ...Assieds-toi. Les planches sont dures, mais la vue compense.')));
+        Dialogo.esconder(); await Dr().andarAte(J, [[x + 1.2, zM]], 1.2); J.yaw = J.yawAlvo = L0.yaw; sentarEm(J, x + 1.2, z, L0.yaw, L0.h); J.chao = true; J.fase = 1.9; J.poseFn = posePierOlha; await Dr().descer(J, 480); cam(camF); await esperar(500);
         await fala('carla', tt(X('Eu saio da pizzaria com o corpo moído e a cabeça ligada. Aí venho pra cá. Um cigarro, dois, três... até cansar de pensar.', 'I leave the pizzeria with my body wrecked and my head wide awake. So I come here. One cigarette, two, three... until I’m tired of thinking.', 'Salgo de la pizzería con el cuerpo molido y la cabeza prendida. Entonces vengo aquí. Un cigarrillo, dos, tres... hasta cansarme de pensar.', 'Esco dalla pizzeria col corpo a pezzi e la testa accesa. Allora vengo qui. Una sigaretta, due, tre... finché non mi stanco di pensare.', 'Je sors de la pizzeria le corps en miettes et la tête allumée. Alors je viens ici. Une cigarette, deux, trois... jusqu’à être fatiguée de penser.')));
         await fala('jog', tt(X('Desde quando você não dorme direito?', 'Since when haven’t you been sleeping properly?', '¿Desde cuándo no duermes bien?', 'Da quando non dormi bene?', 'Depuis quand tu ne dors plus bien ?')));
         await fala('carla', tt(X('Desde os dezesseis. Meu pai morreu num domingo de manhã. O coração já vinha fraco fazia tempo. Na noite antes ele ainda fez pizza pra gente.', 'Since I was sixteen. My dad died on a Sunday morning. His heart had been weak for a long time. The night before, he still made pizza for us.', 'Desde los dieciséis. Mi papá murió un domingo a la mañana. El corazón ya venía débil hacía tiempo. La noche anterior todavía nos hizo pizza.', 'Da quando avevo sedici anni. Mio padre è morto una domenica mattina. Il cuore era debole da tempo. La sera prima ci aveva ancora fatto la pizza.', 'Depuis mes seize ans. Mon père est mort un dimanche matin. Son cœur était fragile depuis longtemps. La veille, il nous avait encore fait une pizza.')));
@@ -997,7 +1000,10 @@
           c.cena20 = 'conselho'; somarC(2);
         }
         if (c.cena20 !== 'grossa') await fala('carla', tt(X('Vai dormir, vai. Pelo menos um de nós.', 'Go get some sleep. At least one of us should.', 'Ve a dormir, anda. Por lo menos uno de los dos.', 'Vai a dormire, dai. Almeno uno di noi.', 'Va dormir, allez. Au moins l’un de nous deux.')));
-        Dialogo.esconder(); await preto(true, 800);
+        Dialogo.esconder();
+        // (8.2.3) o jogador levanta e vai embora pelo píer; ela fica olhando a água, sozinha de novo
+        { J.poseFn = null; await Dr().levantarChao(J); Dr().por(J, x + 1.4, zM, 0); andar(J, [[x + 12, zM]], 1.5); if (c.cena20 !== 'grossa') { A.gesto = 'acena'; await esperar(900); A.gesto = null; } cam({ px: x + 2.8, py: 1.3, pz: z + 4.2, tx: x + 0.8, ty: 0.9, tz: z, para: { px: x + 0.6, py: 3.6, pz: z + 9.5, tx: x + 1.2, ty: 1.6, tz: z }, ms: 5200 }); await esperar(3400); }
+        await preto(true, 800);
       } finally { soltarCena(A); soltarJog(); const PI = api.PIER; J.x = PIER_X + 1.6; J.z = (PI.z0 + PI.z1) / 2; J.y = 0; fim('cena20'); dd().hora = Math.max(dd().hora, 1.0); terminar(); await preto(false, 500); }
     }
 
@@ -1009,10 +1015,10 @@
         await preto(true, 600);
         const L0 = lugar('cemiterio'), T0 = L0.T, fx = T0.fica.x, fz = T0.fica.z;
         A.x = fx; A.z = fz; chao(A); A.yaw = A.yawAlvo = L0.yaw; A.abaixaK = 1; A.poseFn = poseAgacha;
-        J.x = fx + 0.95; J.z = fz - 0.45; chao(J); J.yaw = J.yawAlvo = yawPara(T0.x - J.x, T0.z - J.z);
+        Dr().por(J, fx + 5.0, fz - 1.3, Math.PI);
         zona(fx, fz, 16);
         const camL = { px: fx - 2.5, py: 1.25, pz: fz - 1.6, tx: fx + 0.5, ty: 0.65, tz: fz + 0.35 };   // de três quartos, do corredor: ela agachada à esquerda, o jogador à direita, a lápide no fundo
-        cam({ px: fx + 0.5, py: 2.6, pz: fz - 4.6, tx: fx + 0.1, ty: 0.6, tz: fz + 0.8 }); await preto(false, 900); await esperar(1400);
+        cam({ px: fx + 0.5, py: 2.6, pz: fz - 4.6, tx: fx + 0.1, ty: 0.6, tz: fz + 0.8 }); const vemJ = Dr().andarAte(J, [[fx + 1.7, fz - 1.2], [fx + 0.95, fz - 0.45]], 1.15); await preto(false, 900); await vemJ; J.yawAlvo = yawPara(T0.x - J.x, T0.z - J.z); Dr().atuar(J, 'chao'); await esperar(600);   // (8.2.3) o jogador chega devagar e para do lado dela, de cabeça baixa
         cam(camL);
         await fala('carla', tt(X('Você veio. ...Pai, esse é o {0}. Aquele que eu te falei.|Você veio. ...Pai, essa é a {0}. Aquela que eu te falei.', 'You came. ...Dad, this is {0}. The one I told you about.', 'Viniste. ...Papá, este es {0}. El que te conté.|Viniste. ...Papá, esta es {0}. La que te conté.', 'Sei venuto. ...Papà, lui è {0}. Quello di cui ti ho parlato.|Sei venuta. ...Papà, lei è {0}. Quella di cui ti ho parlato.', 'Tu es venu. ...Papa, voici {0}. Celui dont je t’ai parlé.|Tu es venue. ...Papa, voici {0}. Celle dont je t’ai parlé.')));
         await fala('carla', tt(X('Eu venho toda segunda. Sem flor. Flor parece despedida, e eu nunca me despedi dele.', 'I come every Monday. No flowers. Flowers feel like goodbye, and I never said goodbye to him.', 'Vengo todos los lunes. Sin flores. Las flores parecen una despedida, y yo nunca me despedí de él.', 'Vengo ogni lunedì. Senza fiori. I fiori sembrano un addio, e io non gli ho mai detto addio.', 'Je viens tous les lundis. Sans fleurs. Les fleurs, ça ressemble à un adieu, et je ne lui ai jamais dit adieu.')));
@@ -1030,6 +1036,7 @@
           cam(ladoDoPar(A, J, 3.0, 1.6, 1.25));
           await fala('carla', tt(X('...Sozinha. Faz doze anos que eu não sei fazer de outro jeito. Mas eu queria aprender.', '...Alone. For twelve years I haven’t known any other way. But I’d like to learn.', '...Sola. Hace doce años que no sé hacerlo de otra manera. Pero me gustaría aprender.', '...Da sola. Sono dodici anni che non so fare in un altro modo. Ma vorrei imparare.', '...Toute seule. Depuis douze ans, je ne sais pas faire autrement. Mais j’aimerais apprendre.')));
           await fala('carla', tt(X('Semana que vem eu trago flor. Uma só. Pra começar.', 'Next week I’ll bring flowers. Just one. To start.', 'La semana que viene traigo flores. Una sola. Para empezar.', 'La settimana prossima porto un fiore. Uno solo. Per cominciare.', 'La semaine prochaine, j’apporte une fleur. Une seule. Pour commencer.')));
+          Dialogo.esconder(); await Dr().abraco(A, J, { ms: 2600, tapinha: false }); A.yawAlvo = J.yawAlvo = yawPara(T0.x - fx, T0.z - fz); Dr().atuar(A, 'peito', 2600); cam({ px: fx + 0.4, py: 1.7, pz: fz - 3.0, tx: fx + 0.3, ty: 0.9, tz: fz + 0.5, para: { px: fx + 0.4, py: 4.2, pz: fz - 6.2, tx: fx + 0.3, ty: 1.2, tz: fz + 1.5 }, ms: 4600 }); await esperar(2600);   // (8.2.3) os dois de frente para a lápide; a câmera sobe e vai embora
           c.cena40 = 'junto'; animoMais(); somarC(5); api.mariposa();
         } else {
           await fala('jog', ops[1]);
@@ -1049,23 +1056,22 @@
         const C = Pc.C, tx = C.x + 1.7, tz = C.z + 2.1, sg = Pc.s;
         prop(mesaMassa(tx, tz)); const lix = prop(lixeiraMesh()); lix.position.set(C.x - 1.0, 0, C.z + 0.45);
         A.x = tx - 0.12; A.z = tz - 0.62 * sg; chao(A); A.yaw = A.yawAlvo = yawPara(0, sg); A.poseFn = poseMassa;
-        J.x = tx + 0.1; J.z = tz + 0.78 * sg; chao(J); J.yaw = J.yawAlvo = yawPara(0, -sg);
+        Dr().por(J, tx + 3.8, tz + 4.4 * sg, Math.PI);
         zona(tx, tz, 14);
         const camL = { px: tx + 3.0, py: 1.7, pz: tz + 0.95, tx: tx - 0.15, ty: 1.0, tz: tz - 0.1 };
-        cam(camL); await preto(false, 800); await esperar(1300);
+        cam({ px: tx - 1.5, py: 1.35, pz: tz + 1.9 * sg, tx: tx, ty: 0.95, tz: tz - 0.3 * sg, para: { px: tx - 2.7, py: 1.75, pz: tz + 1.5 * sg, tx: tx - 0.05, ty: 1.0, tz: tz }, ms: 4200 }); const vemJ = Dr().andarAte(J, [[tx + 0.1, tz + 0.78 * sg]], 1.6); await preto(false, 800); await vemJ; J.yawAlvo = yawPara(0, -sg); await esperar(500);   // (8.2.3) começa nas mãos dela na massa
         await fala('carla', tt(X('Chegou na hora. Tô fazendo a massa de domingo do meu pai. Tá tudo aqui, nesse caderno.', 'Right on time. I’m making my dad’s Sunday dough. It’s all here, in this notebook.', 'Llegaste justo. Estoy haciendo la masa de domingo de mi papá. Está todo aquí, en este cuaderno.', 'Arrivi giusto in tempo. Sto facendo l’impasto della domenica di mio padre. È tutto qui, in questo quaderno.', 'Pile à l’heure. Je fais la pâte du dimanche de mon père. Tout est là, dans ce carnet.')));
-        await fala('carla', tt(X('Olha a letra dele: "Massa de domingo. Descansa a noite toda. Um fio de mel. Paciência." Paciência sublinhado três vezes.', 'Look at his handwriting: “Sunday dough. Rest all night. A drizzle of honey. Patience.” Patience underlined three times.', 'Mira su letra: “Masa de domingo. Descansa toda la noche. Un hilo de miel. Paciencia.” Paciencia subrayado tres veces.', 'Guarda la sua calligrafia: “Impasto della domenica. Riposa tutta la notte. Un filo di miele. Pazienza.” Pazienza sottolineato tre volte.', 'Regarde son écriture : « Pâte du dimanche. Repos toute la nuit. Un filet de miel. Patience. » Patience souligné trois fois.')));
+        Dr().detalhe({ x: tx, y: 0.9, z: tz }, { x: tx - 0.85, y: 1.75, z: tz + 0.3 * sg }, { ny: 0.36 }); await fala('carla', tt(X('Olha a letra dele: "Massa de domingo. Descansa a noite toda. Um fio de mel. Paciência." Paciência sublinhado três vezes.', 'Look at his handwriting: “Sunday dough. Rest all night. A drizzle of honey. Patience.” Patience underlined three times.', 'Mira su letra: “Masa de domingo. Descansa toda la noche. Un hilo de miel. Paciencia.” Paciencia subrayado tres veces.', 'Guarda la sua calligrafia: “Impasto della domenica. Riposa tutta la notte. Un filo di miele. Pazienza.” Pazienza sottolineato tre volte.', 'Regarde son écriture : « Pâte du dimanche. Repos toute la nuit. Un filet de miel. Patience. » Patience souligné trois fois.')));
         await fala('carla', tt(X('Na Forno a Lenha eu faço oitenta pizzas por noite e não sinto nada. Aqui, uma bola de massa e eu tô quase chorando.', 'At the Wood Oven I make eighty pizzas a night and feel nothing. Here, one ball of dough and I’m almost crying.', 'En Horno a Leña hago ochenta pizzas por noche y no siento nada. Aquí, una bola de masa y casi estoy llorando.', 'Al Forno a Legna faccio ottanta pizze a sera e non sento niente. Qui, una palla di impasto e sto quasi piangendo.', 'Au Feu de Bois, je fais quatre-vingts pizzas par soir et je ne ressens rien. Ici, une boule de pâte et je suis presque en larmes.')));
         await fala('carla', tt(X('Eu tô esgotada, {0}. Não é do forno. É de fazer o que eu amo do jeito dos outros.', 'I’m burned out, {0}. It’s not the oven. It’s doing what I love the way other people want.', 'Estoy agotada, {0}. No es el horno. Es hacer lo que amo a la manera de otros.', 'Sono esausta, {0}. Non è il forno. È fare quello che amo come vogliono gli altri.', 'Je suis épuisée, {0}. Ce n’est pas le four. C’est de faire ce que j’aime à la façon des autres.')));
         await fala('carla', tt(X('Sabe qual era o sonho do meu pai? Ter a pizzaria dele. Mas não uma pizzariazinha, não: uma GRANDE. Com o nome dele lá em cima e fila na porta.', 'You know what my dad’s dream was? To have his own pizzeria. And not a little one, no: a BIG one. With his name up top and a line at the door.', '¿Sabes cuál era el sueño de mi papá? Tener su propia pizzería. Y no una pizzería chiquita, no: una GRANDE. Con su nombre arriba y fila en la puerta.', 'Sai qual era il sogno di mio padre? Avere una pizzeria tutta sua. E non una pizzeriucola, no: una GRANDE. Col suo nome in alto e la fila alla porta.', 'Tu sais quel était le rêve de mon père ? Avoir sa propre pizzeria. Et pas une petite, hein : une GRANDE. Avec son nom en haut et la queue devant la porte.')));
         await fala('carla', tt(X('Só que nunca sobrava dinheiro. Ele passou a vida no forno dos outros, igual eu. Aí veio a doença... e o sonho foi ficando pra depois. O depois não chegou.', 'But there was never any money left over. He spent his life at other people’s ovens, just like me. Then the illness came... and the dream kept getting pushed back. Later never came.', 'Pero nunca sobraba plata. Se pasó la vida en el horno de otros, igual que yo. Después vino la enfermedad... y el sueño fue quedando para después. Y el después no llegó.', 'Solo che i soldi non bastavano mai. Ha passato la vita al forno degli altri, come me. Poi è arrivata la malattia... e il sogno è stato rimandato. Il dopo non è mai arrivato.', 'Sauf qu’il ne restait jamais d’argent. Il a passé sa vie au four des autres, comme moi. Puis la maladie est arrivée... et le rêve a été remis à plus tard. Le plus tard n’est jamais venu.')));
         A.poseFn = null; A.yawAlvo = A.yaw; const q = tt(X('O que você faria no meu lugar?', 'What would you do in my place?', '¿Qué harías en mi lugar?', 'Cosa faresti al mio posto?', 'Qu’est-ce que tu ferais à ma place ?'));
-        cam(sobreOmbro(J, A, 1, 2.1, 1.6)); await fala('carla', q);
+        await fala('carla', q);
         const ops = [tt(X('Começa. Do começo. Não precisa nascer grande, precisa ser sua.', 'Start. From the beginning. It doesn’t have to be big from day one, it has to be yours.', 'Empieza. Desde el principio. No tiene que nacer grande, tiene que ser tuya.', 'Comincia. Dall’inizio. Non deve nascere grande, deve essere tua.', 'Commence. Par le début. Pas besoin qu’elle soit grande tout de suite, il faut qu’elle soit à toi.')),
           tt(X('Emprego é emprego. Pelo menos é garantido.', 'A job is a job. At least it’s secure.', 'Un trabajo es un trabajo. Por lo menos es seguro.', 'Un lavoro è un lavoro. Almeno è sicuro.', 'Un boulot, c’est un boulot. Au moins, c’est sûr.')),
           tt(X('Pizzaria grande? Isso é coisa de sonhador.', 'A big pizzeria? That’s a dreamer’s thing.', '¿Una pizzería grande? Eso es cosa de soñadores.', 'Una pizzeria grande? Roba da sognatori.', 'Une grande pizzeria ? C’est un truc de rêveur.'))];
-        const r = await escolher(q, ops);
-        cam(camL);
+        const r = await escolher(q, ops); void sobreOmbro;
         if (r === 2) { await api.falaGrossa('carla', 'carla', ops[2], tt(X('Meu pai era sonhador. Eu tenho orgulho disso. Boa noite, {0}.', 'My dad was a dreamer. I’m proud of that. Good night, {0}.', 'Mi papá era soñador. Estoy orgullosa de eso. Buenas noches, {0}.', 'Mio padre era un sognatore. Ne sono orgogliosa. Buonanotte, {0}.', 'Mon père était un rêveur. J’en suis fière. Bonne nuit, {0}.'))); c.cena80 = 'grossa'; }
         else {
           await fala('jog', ops[r]);
@@ -1074,7 +1080,7 @@
           if ((c.animo | 0) >= 3) {                                        // ela amassa o maço e joga fora: PAROU DE FUMAR
             A.maco = naPonta(A, 'D', macoMesh()); A.maco.scale.setScalar(1.35);
             A.poseFn = (Ab, m) => { m.bracoD.rotation.z = 1.2; m.bracoD.rotation.x = 0.42; usarCotovelo(m.bracoD, 0, 1.05); if (m.cabecaLigada) usarCabeca(m, -0.2); };   // o maço na frente do peito, ela olhando para ele
-            cam({ px: A.x + 2.3, py: 1.55, pz: A.z + 1.9, tx: A.x - 0.25, ty: 1.0, tz: A.z + 0.15 });   // ela inteira com o maço, a mesa e a lixeira
+            cam({ px: A.x + 2.3, py: 1.55, pz: A.z + 1.9, tx: A.x - 0.25, ty: 1.0, tz: A.z + 0.15, linhas: 2 });   // ela inteira com o maço, a mesa e a lixeira
             await fala('carla', tt(X('E isso aqui...', 'And this...', 'Y esto...', 'E questo...', 'Et ça...')));
             await animar(600, (k) => { if (A.maco) A.maco.scale.set(1.35, 1.35 * (1 - k * 0.55), 1.35 * (1 - k * 0.3)); });
             await fala('carla', tt(X('...o dragão não aprova.', '...the dragon doesn’t approve.', '...el dragón no lo aprueba.', '...il drago non lo approva.', '...le dragon n’approuve pas.')));
@@ -1102,39 +1108,43 @@
         M.fachadaCena = true; visuais();
         const C = Pc.C, T0 = LJ.mesas[1], tx = C.x + T0.x, tz = C.z + T0.z;
         A.x = C.x + 1.0; A.z = C.z + 1.85; chao(A); A.yaw = A.yawAlvo = yawPara(0.3, 1);
-        J.x = C.x + 2.7; J.z = C.z + 4.4; chao(J); J.yaw = J.yawAlvo = yawPara(A.x - J.x, A.z - J.z);
+        Dr().por(J, C.x + 5.2, C.z + 8.6, yawPara(-1, -1)); const vis = [Dr().gente(7101, true, C.x + 4.7, C.z + 2.2, Math.PI), Dr().gente(7102, false, C.x + 4.9, C.z + 3.4, Math.PI * 0.8), Dr().gente(7104, true, C.x - 1.5, C.z + 3.3, -0.4)]; M.fica = vis;   // (8.2.3) os vizinhos já estão lá para a surpresa
         zona(C.x + 1.5, C.z + 2, 16); luz(0xffe0b0, 0.9, 9, C.x + 1.8, 2.3, C.z + 2.4);
         cam({ px: C.x + 3.4, py: 2.3, pz: C.z + 9.2, tx: C.x + 1.9, ty: 1.7, tz: C.z + 0.6 });
-        await preto(false, 900); await esperar(1200);
-        A.gesto = 'acena'; await esperar(900); A.gesto = null;
+        const vemJ = Dr().andarAte(J, [[C.x + 2.7, C.z + 4.4]], 1.6); await preto(false, 900); await vemJ; J.yawAlvo = yawPara(A.x - J.x, A.z - J.z); Dr().atuar(A, 'viva', 1500); for (const V of vis) Dr().atuar(V, 'palmas', 2600); Dr().confete(C.x + 1.8, 2.0, C.z + 2.6); await esperar(1300);
         await fala('carla', tt(X('Surpresa! ...Bem-vindo à Carla’s Pizza.|Surpresa! ...Bem-vinda à Carla’s Pizza.', 'Surprise! ...Welcome to Carla’s Pizza.', '¡Sorpresa! ...Bienvenido a Carla’s Pizza.|¡Sorpresa! ...Bienvenida a Carla’s Pizza.', 'Sorpresa! ...Benvenuto da Carla’s Pizza.|Sorpresa! ...Benvenuta da Carla’s Pizza.', 'Surprise ! ...Bienvenue chez Carla’s Pizza.')));
-        J.x = C.x + 2.3; J.z = C.z + 2.75; chao(J); J.yaw = J.yawAlvo = yawPara(A.x - J.x, A.z - J.z); A.yawAlvo = yawPara(J.x - A.x, J.z - A.z);
-        cam({ px: C.x + 1.75, py: 1.65, pz: C.z + 5.6, tx: C.x + 1.65, ty: 1.3, tz: C.z + 2.2 });
+        Dialogo.esconder(); cam({ px: C.x + 0.2, py: 1.8, pz: C.z + 6.4, tx: C.x + 1.7, ty: 1.1, tz: C.z + 2.2, linhas: 0 }); await Dr().andarAte(J, [[C.x + 2.3, C.z + 2.75]], 1.2); J.yaw = J.yawAlvo = yawPara(A.x - J.x, A.z - J.z); A.yawAlvo = yawPara(J.x - A.x, J.z - A.z);
         await fala('carla', tt(X('Não é a pizzaria grande que o meu pai sonhava. Ainda. Mas toda pizzaria grande começou pequena em algum lugar. A minha começa aqui.', 'It’s not the big pizzeria my dad dreamed of. Not yet. But every big pizzeria started small somewhere. Mine starts here.', 'No es la pizzería grande que soñaba mi papá. Todavía. Pero toda pizzería grande empezó chiquita en algún lugar. La mía empieza aquí.', 'Non è la pizzeria grande che sognava mio padre. Non ancora. Ma ogni pizzeria grande è cominciata piccola da qualche parte. La mia comincia qui.', 'Ce n’est pas la grande pizzeria dont rêvait mon père. Pas encore. Mais toutes les grandes pizzerias ont commencé petites quelque part. La mienne commence ici.')));
-        Dialogo.esconder(); await preto(true, 600);
-        // na mesinha: a primeira pizza da casa
-        sentarEm(A, tx - BQ, tz, 0, 0.5); A.chao = true; sentarEm(J, tx + BQ, tz, Math.PI, 0.5); J.chao = true; A.poseFn = J.poseFn = poseColo;
-        const pz = Pz && Pz.meshPizza ? prop(Pz.meshPizza('calabresa')) : null; if (pz) { pz.position.set(tx, 0.775, tz); pz.scale.setScalar(0.85); }
+        Dialogo.esconder();
+        // na mesinha: ela tira a primeira pizza do forninho, traz na pá e senta com ele (sem apagar a tela)
+        for (const V of vis) { Dr().atuar(V, null); } andar(vis[0], [[C.x + 7.5, C.z + 3.0]], 1.1); andar(vis[1], [[C.x + 8.5, C.z + 4.4]], 1.1); andar(vis[2], [[C.x - 4.5, C.z + 5.0]], 1.1);
+        const pz = Pz && Pz.meshPizza ? prop(Pz.meshPizza('calabresa')) : null; if (pz) { pz.visible = false; pz.scale.setScalar(0.85); }
+        cam({ px: tx - 2.4, py: 1.9, pz: tz + 3.4, tx: tx - 0.2, ty: 0.95, tz: tz - 0.6, para: { px: tx - 0.6, py: 1.75, pz: tz + 3.8, tx: tx, ty: 0.9, tz: tz - 0.1 }, ms: 5200 });
+        const sentaJ = Dr().sentarNo(J, { x: tx + BQ, z: tz, yaw: Math.PI, h: 0.5 }).then(() => { J.poseFn = poseColo; });
+        await andar(A, [[C.x + 1.9, C.z + 1.75]], 1.3); A.yawAlvo = yawPara(0, -1); Dr().atuar(A, 'aponta', 800); await esperar(800); if (pz) { pz.visible = true; A.m.corpo.add(pz); pz.position.set(0.52, 1.0, 0); } const leva = (Q, m) => { for (const [b, g] of [[m.bracoE, -1], [m.bracoD, 1]]) { b.rotation.z = 0.85; b.rotation.x = g * -0.02; usarCotovelo(b, 0, 0.7); } }; A.poseFn = leva;
+        await andar(A, [[tx - BQ - 0.35, tz - 0.75], [tx - BQ - 0.45, tz - 0.1]], 1.25); await sentaJ; A.yaw = A.yawAlvo = 0; if (pz) { const w = new THREE.Vector3(); pz.updateWorldMatrix(true, false); pz.getWorldPosition(w); S().grupo.worldToLocal(w); pz.parent.remove(pz); prop(pz); await Dr().tween(420, (k) => { pz.position.set(w.x + (tx - w.x) * k, w.y + (0.775 - w.y) * k, w.z + (tz - w.z) * k); }); } A.poseFn = null;
+        await Dr().sentarNo(A, { x: tx - BQ, z: tz, yaw: 0, h: 0.5 }); A.poseFn = poseColo;
         const camM = { px: tx + 0.1, py: 1.65, pz: tz + 3.7, tx, ty: 1.0, tz };
-        cam(camM); await preto(false, 600); await esperar(500);
+        cam(camM); await esperar(400);
         await fala('carla', tt(X('A primeira pizza da casa é sua. Massa de domingo do Seu Ângelo. Descansou a noite toda.', 'The first pizza of the house is yours. Mr. Ângelo’s Sunday dough. It rested all night.', 'La primera pizza de la casa es tuya. Masa de domingo de Don Ângelo. Descansó toda la noche.', 'La prima pizza della casa è tua. Impasto della domenica del signor Ângelo. Ha riposato tutta la notte.', 'La première pizza de la maison est pour toi. La pâte du dimanche de M. Ângelo. Elle a reposé toute la nuit.')));
         await fala('carla', tt(X('Eu não sei se vai dar certo. Mas pela primeira vez em doze anos eu acordei querendo que o dia chegasse.', 'I don’t know if it’ll work. But for the first time in twelve years I woke up wanting the day to come.', 'No sé si va a funcionar. Pero por primera vez en doce años me desperté queriendo que llegara el día.', 'Non so se funzionerà. Ma per la prima volta in dodici anni mi sono svegliata con la voglia che arrivasse il giorno.', 'Je ne sais pas si ça va marcher. Mais pour la première fois en douze ans, je me suis réveillée en ayant envie que la journée arrive.')));
         await fala('carla', tt(X('Você apareceu no píer quando eu não queria ver ninguém. E ficou. Eu nunca vou esquecer isso.', 'You showed up at the pier when I didn’t want to see anyone. And you stayed. I’ll never forget that.', 'Apareciste en el muelle cuando yo no quería ver a nadie. Y te quedaste. Nunca lo voy a olvidar.', 'Sei arrivato al pontile quando non volevo vedere nessuno. E sei rimasto. Non lo dimenticherò mai.|Sei arrivata al pontile quando non volevo vedere nessuno. E sei rimasta. Non lo dimenticherò mai.', 'Tu es arrivé au ponton quand je ne voulais voir personne. Et tu es resté. Je ne l’oublierai jamais.|Tu es arrivée au ponton quand je ne voulais voir personne. Et tu es restée. Je ne l’oublierai jamais.')));
         const abraco = async () => {
-          Dialogo.esconder(); await preto(true, 500);
-          const hx = tx - 0.1, hz = tz - 1.15; levantarAtor(A, hx, hz - api.ABRACO_D / 2); levantarAtor(J, hx, hz + api.ABRACO_D / 2); A.chao = J.chao = false; A.poseFn = J.poseFn = null;
-          A.yaw = A.yawAlvo = yawPara(0, 1); J.yaw = J.yawAlvo = yawPara(0, -1);   // entre o balcão e a mesinha, de perfil para a câmera
-          cam({ px: hx - 3.0, py: 1.55, pz: hz + 0.35, tx: hx, ty: 1.2, tz: hz }); await esperar(200); await preto(false, 500);   // de lado, do oeste (o poste do varal fica fora)
-          A.gesto = J.gesto = 'abraco'; api.coracoes(hx, 1.8, hz); await esperar(3200); A.gesto = J.gesto = null;
-          A.z = hz - 0.5; J.z = hz + 0.5; await esperar(300);
+          Dialogo.esconder(); A.poseFn = J.poseFn = null; const hz = tz + 1.25;   // levantam e se abraçam na frente da mesinha, com o varal de luzes atrás
+          await Promise.all([Dr().levantarDo(A), Dr().levantarDo(J)]); await Promise.all([Dr().andarAte(A, [[tx - BQ, hz], [tx - 0.55, hz]], 1.3), Dr().andarAte(J, [[tx + BQ, hz], [tx + 0.55, hz]], 1.3)]); await Dr().abraco(A, J, { ms: 3000, coracao: api.relPode('carla') });
         };
-        let q, ops;
-        if (!fem()) {
+        let q, ops; const rom = !fem() && api.relPode('carla');           // (8.2.3) ela já é adulta: a conversa de romance só existe depois dos 18 do jogador. Antes, a cena é de amizade
+        if (rom) {
           q = tt(X('Posso te perguntar uma coisa? ...O que a gente é, {0}?', 'Can I ask you something? ...What are we, {0}?', '¿Puedo preguntarte algo? ...¿Qué somos, {0}?', 'Posso chiederti una cosa? ...Cosa siamo noi, {0}?', 'Je peux te demander quelque chose ? ...On est quoi, nous deux, {0} ?'));
           ops = [tt(X('Eu queria ser mais que seu amigo. Se você quiser.', 'I’d like to be more than your friend. If you want.', 'Me gustaría ser más que tu amigo. Si tú quieres.', 'Vorrei essere più di un amico. Se vuoi.', 'J’aimerais être plus que ton ami. Si tu veux.')),
             tt(X('Seu amigo. Pra tudo, sempre.', 'Your friend. For everything, always.', 'Tu amigo. Para todo, siempre.', 'Il tuo amico. Per tutto, sempre.', 'Ton ami. Pour tout, toujours.')),
             tt(X('Não sei ainda. Mas quero estar por perto.', 'I don’t know yet. But I want to be around.', 'Todavía no sé. Pero quiero estar cerca.', 'Non lo so ancora. Ma voglio starti vicino.', 'Je ne sais pas encore. Mais je veux être là.')),
             tt(X('Sei lá, Carla. Você que inventou esse clima.', 'I don’t know, Carla. You’re the one making this weird.', 'Qué sé yo, Carla. Tú armaste este clima.', 'Boh, Carla. Sei tu che hai creato quest’atmosfera.', 'J’en sais rien, Carla. C’est toi qui crées cette ambiance.'))];
+        } else if (!fem()) {
+          q = tt(X('Sabe o que você é pra mim, {0}? O amigo que eu não sabia que precisava.', 'You know what you are to me, {0}? The friend I didn’t know I needed.', '¿Sabes qué eres para mí, {0}? El amigo que no sabía que necesitaba.', 'Sai cosa sei per me, {0}? L’amico di cui non sapevo di avere bisogno.', 'Tu sais ce que tu es pour moi, {0} ? L’ami dont je ne savais pas que j’avais besoin.'));
+          ops = [tt(X('E você é a minha amiga. Pra tudo, sempre.', 'And you’re my friend. For everything, always.', 'Y tú eres mi amiga. Para todo, siempre.', 'E tu sei la mia amica. Per tutto, sempre.', 'Et toi, tu es mon amie. Pour tout, toujours.')),
+            tt(X('Eu tô muito orgulhoso de você, Carla.', 'I’m so proud of you, Carla. Really.', 'Estoy muy orgulloso de ti, Carla.', 'Sono tanto orgoglioso di te, Carla.', 'Je suis tellement fier de toi, Carla.')),
+            tt(X('Tá, tá, menos drama. Cadê a pizza?', 'Okay, okay, less drama. Where’s the pizza?', 'Ya, ya, menos drama. ¿Dónde está la pizza?', 'Sì, sì, meno drammi. Dov’è la pizza?', 'Oui, oui, moins de drame. Elle est où, la pizza ?'))];
         } else {
           q = tt(X('Sabe o que você é pra mim, {0}? A amiga que eu não sabia que precisava.', 'You know what you are to me, {0}? The friend I didn’t know I needed.', '¿Sabes qué eres para mí, {0}? La amiga que no sabía que necesitaba.', 'Sai cosa sei per me, {0}? L’amica di cui non sapevo di avere bisogno.', 'Tu sais ce que tu es pour moi, {0} ? L’amie dont je ne savais pas avoir besoin.'));
           ops = [tt(X('E você é a minha. Pra tudo, sempre.', 'And you’re mine. For everything, always.', 'Y tú eres la mía. Para todo, siempre.', 'E tu sei la mia. Per tutto, sempre.', 'Et toi, tu es la mienne. Pour tout, toujours.')),
@@ -1146,15 +1156,15 @@
         if (rude) { await api.falaGrossa('carla', 'carla', ops[r], tt(X('...Tá. Esquece. Come a pizza enquanto tá quente.', '...Fine. Forget it. Eat the pizza while it’s hot.', '...Bueno. Olvídalo. Come la pizza mientras está caliente.', '...Va bene. Lascia perdere. Mangia la pizza finché è calda.', '...D’accord. Laisse tomber. Mange la pizza tant qu’elle est chaude.'))); c.cena100 = 'grossa'; }
         else {
           await fala('jog', ops[r]);
-          if (!fem() && r === 0) { await fala('carla', tt(X('...Eu quero. Devagar, do jeito da massa de domingo. Mas eu quero.', '...I want that. Slowly, like Sunday dough. But I want it.', '...Yo quiero. Despacio, como la masa de domingo. Pero quiero.', '...Lo voglio. Piano, come l’impasto della domenica. Ma lo voglio.', '...J’en ai envie. Doucement, comme la pâte du dimanche. Mais j’en ai envie.'))); await abraco(); c.cena100 = 'romance'; somarC(6); api.mariposa(); }
-          else if (!fem() && r === 2) { await fala('carla', tt(X('Por perto já tá ótimo. Sem pressa.', 'Around is already great. No rush.', 'Cerca ya está genial. Sin prisa.', 'Vicino va già benissimo. Senza fretta.', 'Être là, c’est déjà super. Sans se presser.'))); c.cena100 = 'talvez'; somarC(3); }
-          else if (!fem()) { await fala('carla', tt(X('Amigo pra tudo. Isso vale mais que pizza de graça. Que você também vai ter, tá?', 'A friend for everything. That’s worth more than free pizza. Which you’ll also get, okay?', 'Amigo para todo. Eso vale más que pizza gratis. Que también vas a tener, ¿eh?', 'Un amico per tutto. Vale più della pizza gratis. Che avrai anche tu, eh?', 'Un ami pour tout. Ça vaut plus que de la pizza gratuite. Que tu auras aussi, hein ?'))); await abraco(); c.cena100 = 'amizade'; somarC(5); }
+          if (rom && r === 0) { await fala('carla', tt(X('...Eu quero. Devagar, do jeito da massa de domingo. Mas eu quero.', '...I want that. Slowly, like Sunday dough. But I want it.', '...Yo quiero. Despacio, como la masa de domingo. Pero quiero.', '...Lo voglio. Piano, come l’impasto della domenica. Ma lo voglio.', '...J’en ai envie. Doucement, comme la pâte du dimanche. Mais j’en ai envie.'))); await abraco(); c.cena100 = 'romance'; somarC(6); api.mariposa(); }
+          else if (rom && r === 2) { await fala('carla', tt(X('Por perto já tá ótimo. Sem pressa.', 'Around is already great. No rush.', 'Cerca ya está genial. Sin prisa.', 'Vicino va già benissimo. Senza fretta.', 'Être là, c’est déjà super. Sans se presser.'))); c.cena100 = 'talvez'; somarC(3); }
+          else if (rom) { await fala('carla', tt(X('Amigo pra tudo. Isso vale mais que pizza de graça. Que você também vai ter, tá?', 'A friend for everything. That’s worth more than free pizza. Which you’ll also get, okay?', 'Amigo para todo. Eso vale más que pizza gratis. Que también vas a tener, ¿eh?', 'Un amico per tutto. Vale più della pizza gratis. Che avrai anche tu, eh?', 'Un ami pour tout. Ça vaut plus que de la pizza gratuite. Que tu auras aussi, hein ?'))); await abraco(); c.cena100 = 'amizade'; somarC(5); }
           else if (r === 0) { await fala('carla', tt(X('Pra tudo, sempre. Vem cá.', 'For everything, always. Come here.', 'Para todo, siempre. Ven acá.', 'Per tutto, sempre. Vieni qua.', 'Pour tout, toujours. Viens là.'))); await abraco(); c.cena100 = 'amizade'; somarC(5); }
           else { await fala('carla', tt(X('Fala de novo? Eu quero guardar essa.', 'Say it again? I want to keep that one.', '¿Lo dices de nuevo? Quiero guardarme esa.', 'Lo ripeti? Voglio tenermela.', 'Tu peux le redire ? Je veux garder celle-là.'))); await abraco(); c.cena100 = 'orgulho'; somarC(5); api.mariposa(); }
         }
         if (!A.sentado) cam({ px: A.x - 1.8, py: 1.6, pz: A.z + 3.0, tx: A.x + 0.2, ty: 1.2, tz: A.z + 0.5 });
         await fala('carla', tt(X('Quarta a domingo, das 17h às 22h. E pra você é mais barato. Não conta pro Mário.', 'Wednesday to Sunday, 5 to 10 PM. And it’s cheaper for you. Don’t tell Mário.', 'De miércoles a domingo, de 17h a 22h. Y para ti es más barato. No le cuentes a Mário.', 'Da mercoledì a domenica, dalle 17 alle 22. E per te costa meno. Non dirlo a Mário.', 'Du mercredi au dimanche, de 17 h à 22 h. Et pour toi, c’est moins cher. Ne le dis pas à Mário.')));
-        Dialogo.esconder(); await preto(true, 700);
+        Dialogo.esconder(); cam({ px: C.x + 1.4, py: 2.2, pz: C.z + 7.0, tx: C.x + 1.8, ty: 1.5, tz: C.z + 1.2, para: { px: C.x + 5.2, py: 5.0, pz: C.z + 11.5, tx: C.x + 1.8, ty: 1.6, tz: C.z + 1.0 }, ms: 5200 }); await esperar(2900); await preto(true, 700);   // (8.2.3) a lojinha acesa vai ficando pequena na noite
         c.loja = { dia: dia() }; if (!c.saiu) c.saiu = dia(); gravar();
       } finally {
         M.fachadaCena = false; soltarCena(A); soltarJog(); fim('cena100'); dd().hora = Math.max(dd().hora, 19.4); terminar(); await preto(false, 500);

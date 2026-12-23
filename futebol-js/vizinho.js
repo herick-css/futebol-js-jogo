@@ -1,6 +1,7 @@
 /* =====================================================================
    FUTEBOL JS · vizinho.js · (7.6.23) O SEU ALCIMAR, o vizinho do apartamento 21 (arquivo SEPARADO, como valdemar.js / toninho.js)
    ---------------------------------------------------------------------
+   (8.2.3) a cena do pênalti no bar e a revelação refeitas com o diretor (direcao.js): a TV de perto, o bar comemorando, a estante das taças.
    Quem é: o velho fumante da escada do prédio do jogador (fase2.js), ranzinza mas sábio. Mora sozinho no apartamento 21: nunca casou
      e não tem filhos ("o futebol era ciumento"). O jogador só descobre aos 60 corações, na primeira visita à casa dele: foi o GATO
      SECO, goleiro do Glorioso da Estrela (Brasileirão A), com dois Brasileiros e uma Copa do Brasil. Parou aos 33 com o ombro, e o
@@ -546,9 +547,10 @@
     }
 
     // ---------------------------------------------------------------- as cenas
-    function comecar() { const s = S(), J = s.jog; s.modo = 'cena'; M.cena = true; const U = api.UI(); if (U) U.ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false; J.rota = null; }
-    function terminar() { M.cena = false; cam(null); const s = S(); if (s && s.modo === 'cena') api.liberar(); }
+    function comecar() { const s = S(), J = s.jog; s.modo = 'cena'; M.cena = true; if (s.dir) s.dir.abrir('vizinho'); const U = api.UI(); if (U) U.ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false; J.rota = null; }
+    function terminar() { M.cena = false; { const Dr = S() && S().dir; if (Dr) Dr.fechar(); } cam(null); const s = S(); if (s && s.modo === 'cena') api.liberar(); }
     // a CENA DOS 30, no bar: o jogador para do lado da mesa dele; a câmera por trás dos dois, na TV; depois os dois de frente
+    const Dr = () => S().dir;                                            // (8.2.3) o diretor das cenas (direcao.js)
     async function cena30(A) {
       const s = S(), J = s.jog, al = AL(), bar = s.bar;
       comecar();
@@ -558,11 +560,15 @@
         if (Math.hypot(J.x - jx, J.z - jz) > 0.3) await api.andar(J, [[jx, jz]], 1.8);
         J.yawAlvo = yv;
         const tv = (bar && bar.posTV && bar.posTV()) || { x: A.x + fx0 * 8, y: 2.2, z: A.z + fz0 * 8 };
-        cam({ px: A.x - fx0 * 2.7 + rx * 0.45, py: 2.55, pz: A.z - fz0 * 2.7 + rz * 0.45, tx: tv.x, ty: tv.y - 0.75, tz: tv.z });   // por trás e de cima: as duas cabeças embaixo, a TV no meio
+        cam({ px: A.x - fx0 * 2.7 + rx * 0.45, py: 2.55, pz: A.z - fz0 * 2.7 + rz * 0.45, tx: tv.x, ty: tv.y - 0.75, tz: tv.z, linhas: 3 });   // por trás e de cima: as duas cabeças embaixo, a TV no meio
         await fala('alcimar', tt(C30.a1)); await fala('jog', tt(C30.j1));
-        await fala('alcimar', tt(C30.a2)); await fala('alcimar', tt(C30.a3));
+        cam({ px: tv.x - fx0 * 2.3 + rx * 0.5, py: tv.y - 0.15, pz: tv.z - fz0 * 2.3 + rz * 0.5, tx: tv.x, ty: tv.y - 0.55, tz: tv.z, linhas: 1 });   // (8.2.3) a TV de perto: a cobrança do pênalti
+        await fala('alcimar', tt(C30.a2)); Dialogo.esconder();
+        cam({ px: A.x - fx0 * 2.7 + rx * 0.45, py: 2.45, pz: A.z - fz0 * 2.7 + rz * 0.45, tx: tv.x, ty: tv.y - 0.9, tz: tv.z, linhas: 0 });
+        { const V = (s.npcs || []).filter((q) => q !== A && !q.oculto); for (const q of V) if (!(q.comendo > 0) && !(q.bebe > 0)) Dr().atuar(q, 'viva', 2200); Dr().atuar(J, 'viva', 1500); Dr().confete(tv.x - fx0 * 0.6, tv.y - 0.2, tv.z - fz0 * 0.6, { n: 30, r: 0.6, ms: 2200 }); Dr().atuar(A, 'cruzados', 2400); await api.esperar(1500); }   // (8.2.3) gol na TV: o bar inteiro levanta os braços, menos ele, que já sabia
+        await fala('alcimar', tt(C30.a3));
         J.yawAlvo = yawPara(A.x - J.x, A.z - J.z);
-        cam({ px: A.x + fx0 * 2.0 + rx * 0.45, py: 1.65, pz: A.z + fz0 * 2.0 + rz * 0.45, tx: A.x + rx * 0.4, ty: 1.15, tz: A.z + rz * 0.4 });
+        cam({ px: A.x + fx0 * 2.0 + rx * 0.45, py: 1.65, pz: A.z + fz0 * 2.0 + rz * 0.45, tx: A.x + rx * 0.4, ty: 1.15, tz: A.z + rz * 0.4, linhas: 0 });
         const ops = [tt(C30.o1), tt(C30.o2), tt(C30.o3)];
         const r = await Escolha.mostrar(tt(C30.q), ops);
         if (r === 2) await api.falaGrossa('alcimar', 'vizinho', ops[2], tt(C30.r3));
@@ -576,31 +582,32 @@
       const s = S(), J = s.jog, al = AL(), CM = s.casasMod; if (!CM || !CM.cenaMorador) return;
       const m = CM.cenaMorador('vizinho', true); if (!m || !m.A) { if (m) CM.cenaMorador('vizinho', false); return; }
       const A = m.A, K = (CM.K && CM.K()) || {}, E = K.estante || { x: 0.3, z: -2.6 }, Rc = K.recorte || { x: E.x + 1.25, y: 1.45, z: E.z };
-      comecar(); registrarFala(A);
+      comecar(); registrarFala(A); const tipoAntes = A.tipo; A.tipo = 'cena'; A.vel = 1.0;   // (8.2.3) na cena quem anda com ele é o passo de cena (a rotina da casa fica parada)
       try {
         await api.preto(true, 350);
         J.x = E.x - 0.85; J.z = E.z + 1.05; J.yaw = J.yawAlvo = yawPara(E.x - J.x, E.z - 0.2 - J.z); J.sentado = false;   // (7.6.24) mais para a esquerda: na frente da câmera ele tapava as taças   (8.1.4: este comando estava dentro do comentário)
         A.x = E.x + 1.4; A.z = E.z + 1.05; A.yaw = A.yawAlvo = yawPara(J.x - A.x, J.z - A.z); A.sentado = false; A.poseFn = null;
-        cam({ px: E.x + 0.7, py: 1.75, pz: E.z + 3.0, tx: E.x - 0.15, ty: 1.45, tz: E.z });
-        await api.preto(false, 450);
+        // (8.2.3) o jogador entra devagar olhando a estante; o velho vem atrás com a flanela
+        const xJ = J.x, zJ = J.z; J.x = E.x - 0.5; J.z = E.z + 3.2; J.yaw = J.yawAlvo = yawPara(0, -1); const xA = A.x, zA = A.z; A.x = E.x + 2.0; A.z = E.z + 2.4; A.yaw = A.yawAlvo = yawPara(-1, -0.4);
+        cam({ px: E.x + 1.9, py: 1.9, pz: E.z + 3.7, tx: E.x - 0.2, ty: 1.2, tz: E.z + 0.4, para: { px: E.x + 0.25, py: 1.75, pz: E.z + 3.55, tx: E.x + 0.25, ty: 1.4, tz: E.z }, ms: 3000 });
+        const vJ = api.andar(J, [[xJ, zJ]], 1.0); await api.preto(false, 450); await vJ; J.yawAlvo = yawPara(E.x - J.x, E.z - 0.2 - J.z); Dr().atuar(J, 'queixo'); await api.esperar(500); await api.andar(A, [[xA, zA]], 1.0); A.yawAlvo = yawPara(J.x - A.x, J.z - A.z);
         await fala('jog', tt(REV.j1)); await fala('alcimar', tt(REV.a1));
-        cam({ px: Rc.x - 0.2, py: Rc.y + 0.15, pz: Rc.z + 1.5, tx: Rc.x, ty: Rc.y, tz: Rc.z });
+        cam({ px: Rc.x - 0.12, py: Rc.y - 0.1, pz: Rc.z + 1.05, tx: Rc.x, ty: Rc.y - 0.12, tz: Rc.z, linhas: 2 });
         J.yawAlvo = yawPara(Rc.x - J.x, Rc.z - J.z);
         await fala('jog', tt(REV.j2)); await fala('alcimar', tt(REV.a2));
-        cam({ px: (J.x + A.x) / 2, py: 1.85, pz: E.z + 4.3, tx: (J.x + A.x) / 2, ty: 1.2, tz: (J.z + A.z) / 2 - 0.5 });
-        J.yawAlvo = yawPara(A.x - J.x, A.z - J.z);
-        await fala('alcimar', tt(REV.a3));
+        J.yawAlvo = yawPara(A.x - J.x, A.z - J.z); cam({ px: E.x + 0.25, py: 1.95, pz: E.z + 2.3, tx: E.x + 0.1, ty: 1.95, tz: E.z - 0.2, para: { px: E.x + 0.1, py: 2.2, pz: E.z + 1.5, tx: E.x + 0.05, ty: 2.2, tz: E.z - 0.2 }, ms: 3600 });   // a camisa 1 na parede enquanto ele conta
+        await fala('alcimar', tt(REV.a3)); Dr().atuar(A, 'maosrosto', 0); Dr().atuar(A, null);
         A.yawAlvo = yawPara(E.x - A.x, E.z - 0.4 - A.z);
         const ops = [tt(REV.o1), tt(REV.o2), tt(REV.o3)];
         const r = await Escolha.mostrar(tt(REV.q), ops);
         A.yawAlvo = yawPara(J.x - A.x, J.z - A.z);
         if (r === 2) await api.falaGrossa('alcimar', 'vizinho', ops[2], tt(REV.r3));
         else { await fala('jog', ops[r]); await fala('alcimar', tt(r === 0 ? REV.r1 : REV.r2)); api.Amizade.somar('vizinho', 5); if (r === 1) al.luva = dia(); }
-        await fala('alcimar', tt(REV.a4)); await fala('alcimar', tt(REV.a5)); await fala('alcimar', tt(REV.a6));
+        await fala('alcimar', tt(REV.a4)); await fala('alcimar', tt(REV.a5)); Dialogo.esconder(); Dr().atuar(J, 'consola', 1500); Dr().plano('dois', A, J, { linhas: 1 }); await api.esperar(1300); await fala('alcimar', tt(REV.a6));   // (8.2.3) a mão no ombro dele
         al.cena60 = dia(); al.revDito = 0;
         try { const s2 = S(); if (s2.missao && s2.missao === tt(TX.missao60)) { s2.missao = ''; api.mostrarMissao(); } } catch (e) { /* nada */ }
         gravar();
-      } finally { Dialogo.esconder(); CM.cenaMorador('vizinho', false); terminar(); }
+      } finally { Dialogo.esconder(); A.tipo = tipoAntes; A.rota = null; A.rotaRes = null; A.andando = false; CM.cenaMorador('vizinho', false); terminar(); }
     }
 
     // ---------------------------------------------------------------- o agente (com o serieb.js)

@@ -51,11 +51,7 @@
       cor: { pelo: '#9aa0aa', pelo2: '#8a909a', claro: '#c4c8d0', rosa: '#c88a9a', olho: '#e89a2a', pupila: '#101010', bigode: '#e4e6ea' } },
   ];
   const RACA = Object.fromEntries(RACAS.map((r) => [r.id, r]));
-  // os nomes que ele pode escolher (3 sorteados na adoção)
-  const NOMES = {
-    cao: ['Pipoca', 'Paçoca', 'Bolinha', 'Thor', 'Mel', 'Pretinha', 'Fumaça', 'Biscoito', 'Banguela', 'Faísca', 'Chico', 'Nina', 'Toddy', 'Feijão', 'Pandora'],
-    gato: ['Mingau', 'Frajola', 'Nescau', 'Tapioca', 'Luna', 'Salem', 'Pudim', 'Chiquinha', 'Batata', 'Sushi', 'Pantufa', 'Tigrão', 'Amora', 'Fred', 'Cuca'],
-  };
+  // (8.2.4) a lista de nomes prontos saiu: o nome é o jogador quem escreve (eventosRua.js: pedirNome)
   const TX = {
     cao: X('cachorro', 'dog', 'perro', 'cane', 'chien'), gato: X('gato', 'cat', 'gato', 'gatto', 'chat'),
   };
@@ -302,5 +298,5 @@
     return { G, tick, carinho, pausar, sair, ocupado: () => B.ocup, _B: B };
   }
 
-  window.FutebolJS.registrarFase({ id: 'bichos', nome: 'Os bichos de estimação', nucleoMinimo: '8.0.57', iniciar: async () => {}, RACAS, RACA, NOMES, criarModelo, pose, mover, casa, Sons, _tx: TX });
+  window.FutebolJS.registrarFase({ id: 'bichos', nome: 'Os bichos de estimação', nucleoMinimo: '8.0.57', iniciar: async () => {}, RACAS, RACA, criarModelo, pose, mover, casa, Sons, _tx: TX });
 })();

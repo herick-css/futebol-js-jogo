@@ -1,6 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · valdemar.js · (7.6.15) O SEU VALDEMAR fora do balcão (arquivo SEPARADO, como joao.js / julia.js)
    ---------------------------------------------------------------------
+   (8.2.3) o conselho (50), a inauguração (70) e o campeonato (100) refeitos com o diretor (direcao.js): o tapume cai na frente de todo mundo, o
+     jogador corta a fita.
    O seu Valdemar é o dono do lanche: ranzinza, piadista, rei da sinuca do bar do Jairo. De terça a sexta continua como sempre
    (cidade.js: abre às 8h, fecha às 20h e vai a pé para o bar; o bar.js cuida dele lá dentro até 1h20). Aqui fica o resto:
      · SEGUNDA: sai de casa cedo com as margaridas que comprou na feira e vai ao CEMITÉRIO DA SAUDADE (7h30–8h40): troca as flores
@@ -244,13 +246,13 @@
     // o texto: a tradução, o lado do gênero ("masculino|feminino") e o nome do jogador no {0}
     const tt = (k) => { let s = T(k); if (s.indexOf('|') >= 0) { const q = s.split('|'); s = fem() ? (q[1] || q[0]) : q[0]; } return s.split('{0}').join(api.nomeJog()); };
     function registrarFala(A, chave) { const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra[chave || 'valFds'] = { A, nome: nomeV(), voz: 1 }; }
-    const cam = (c) => api.camCena(c);
+    const cam = (c) => api.camCena(c), Dr = () => S().dir;             // (8.2.3) Dr(): o diretor das cenas (direcao.js)
     const somarV = (n) => api.Amizade.somar('val', n);
     const gravar = () => api.gravar(dd().ponto || 'chegada');
     const colCidade = () => { const s = S(); return s.fora ? s.fora.col : s.col; };
     const grupoCidade = () => S().grupoCidade || S().grupo;
-    function comecar() { const s = S(), J = s.jog; s.modo = 'cena'; M.cena = true; const U = api.UI(); if (U) U.ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false; J.rota = null; if (J.sentado) api.levantar(); if (api.cenaNoLimpo) api.cenaNoLimpo(); }
-    function terminar() { M.cena = false; M.zona = null; M.fica = null; devolverOcultos(); cam(null); limparProps(); const s = S(); if (s && s.modo === 'cena') api.liberar(); }
+    function comecar() { const s = S(), J = s.jog; s.modo = 'cena'; M.cena = true; if (s.dir) s.dir.abrir('valdemar'); const U = api.UI(); if (U) U.ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false; J.rota = null; if (J.sentado) api.levantar(); if (api.cenaNoLimpo) api.cenaNoLimpo(); }
+    function terminar() { M.cena = false; M.zona = null; M.fica = null; devolverOcultos(); { const Dr = S() && S().dir; if (Dr) Dr.fechar(); } cam(null); limparProps(); const s = S(); if (s && s.modo === 'cena') api.liberar(); }
     // ninguém de fora atravessa a cena: quem está perto some enquanto ela dura e volta depois
     function zona(x, z, r) { M.zona = { x, z, r }; }
     function esconderZona() {
@@ -978,8 +980,8 @@
       comecar(); limparMissaoV(); await preto(true, 600);
       const bV = bs[2], bJ = bs[1], A = valDaCena('trabalho');
       if (bV.ocupado && bV.ocupado !== A) bV.ocupado = null; if (bJ.ocupado && bJ.ocupado !== J) bJ.ocupado = null;
-      sentarEm(A, bV.x, bV.z, yawPara(-1, -0.45), bV.h); bV.ocupado = A; A.assentoUsado = bV;   // virados um para o outro e um pouco para a rua (a câmera vê os rostos)
-      sentarJog(bJ, yawPara(1, -0.45));
+      const pA = { x: bV.x + 1.3, z: bV.z - 0.75 }; Dr().por(A, pA.x, pA.z, Math.PI / 2 * -1); A.puxa = true; bV.ocupado = A; A.assentoUsado = bV;   // virados um para o outro e um pouco para a rua (a câmera vê os rostos)
+      Dr().por(J, bJ.x - 7.5, bJ.z - 1.3, 0); bJ.ocupado = J;             // (8.2.3) ele está baixando a porta do balcão; o jogador chega pela calçada
       if (M.cad) { soltar(M.cad); M.cad = null; } const cad = prop(caderninhoMesh(true)); cad.position.set(bV.x - 0.15, 1.08, bV.z + 0.5); cad.rotation.y = 0.15;
       A.caneta = naPonta(A, 'D', canetaMesh());
       const mx = (bV.x + bJ.x) / 2, mz = bV.z;
@@ -987,20 +989,20 @@
       const larga = { px: mx + 0.4, py: 1.75, pz: mz - 3.6, tx: mx, ty: 1.05, tz: mz + 0.2 };
       const emV = { px: bJ.x - 0.6, py: 1.6, pz: mz - 1.9, tx: bV.x, ty: 1.3, tz: bV.z };
       const emJ = { px: bV.x + 0.6, py: 1.6, pz: mz - 1.9, tx: bJ.x, ty: 1.3, tz: bJ.z };
-      cam(larga); await preto(false, 700);
+      cam({ px: mx - 1.6, py: 1.9, pz: mz - 5.2, tx: mx + 0.6, ty: 1.15, tz: mz, para: { px: mx + 0.2, py: 1.8, pz: mz - 4.2, tx: mx + 0.1, ty: 1.05, tz: mz + 0.1 }, ms: 4200 }); const vemJ = Dr().andarAte(J, [[bJ.x - 0.2, bJ.z - 0.95]], 1.9); await preto(false, 700); await esperar(1400); A.puxa = false; await vemJ; A.yawAlvo = yawPara(J.x - A.x, J.z - A.z); J.yawAlvo = yawPara(A.x - J.x, A.z - J.z); Dr().atuar(A, 'explica', 700); await esperar(500);
       const fv = (k) => fala('valFds', tt(k));
       await fv(X('Senta aí. Fechei mais cedo pra gente conversar sem freguês enchendo o saco.', 'Have a seat. I closed early so we can talk without customers bugging us.', 'Siéntate. Cerré más temprano para que podamos hablar sin clientes molestando.', 'Siediti. Ho chiuso prima così parliamo senza clienti tra i piedi.', 'Assieds-toi. J’ai fermé plus tôt pour qu’on parle sans clients dans les pattes.'));
-      A.poseFn = poseAnota; cam(emV);
+      Dialogo.esconder(); { const gA = { x: bV.x, z: bV.z, yaw: yawPara(-1, -0.45), h: bV.h }, gJ = { x: bJ.x, z: bJ.z, yaw: yawPara(1, -0.45), h: bJ.h };   // os dois sobem na banqueta
+        const sb = async (P, g, a) => { await andar(P, [[g.x + Math.cos(g.yaw) * 0.1, g.z - 0.7]], 1.2); P.yaw = P.yawAlvo = g.yaw; const x0 = P.x, z0 = P.z; if (P === J) sentarJog(a, g.yaw); else sentarEm(P, g.x, g.z, g.yaw, g.h); await Dr().tween(360, (k) => { P.x = x0 + (g.x - x0) * k; P.z = z0 + (g.z - z0) * k; P.assento = 0.67 + (g.h - 0.67) * k; }); };
+        await Promise.all([sb(A, gA, bV), sb(J, gJ, bJ)]); }
+      A.poseFn = poseAnota; Dr().detalhe({ x: cad.position.x, y: 1.12, z: cad.position.z }, { x: cad.position.x - 0.75, y: 1.95, z: cad.position.z - 1.35 }, { ny: 0.34 }); void emV;
       await fv(X('Olha isso aqui. Vinte anos de chapa e eu consegui juntar um dinheirinho. Quero investir no lanche. Mas tô em dúvida.', 'Look at this. Twenty years on the griddle and I managed to save a little money. I want to invest it in the snack bar. But I’m torn.', 'Mira esto. Veinte años de plancha y logré juntar un dinerito. Quiero invertirlo en la lonchería. Pero estoy en duda.', 'Guarda qui. Vent’anni di piastra e sono riuscito a mettere da parte un gruzzoletto. Voglio investirlo nel chiosco. Ma sono indeciso.', 'Regarde ça. Vingt ans de plaque et j’ai réussi à mettre un peu d’argent de côté. Je veux l’investir dans le snack. Mais j’hésite.'));
       A.poseFn = null; A.yawAlvo = yawPara(J.x - A.x, J.z - A.z);
       await fv(X('E eu quero a sua opinião. Você é cliente e amigo importante. Vem aqui todo dia, sabe do que o povo gosta.|E eu quero a sua opinião. Você é cliente e amiga importante. Vem aqui todo dia, sabe do que o povo gosta.', 'And I want your opinion. You’re an important customer and friend. You come here every day, you know what people like.', 'Y quiero tu opinión. Eres un cliente y amigo importante. Vienes todos los días, sabes lo que le gusta a la gente.|Y quiero tu opinión. Eres una clienta y amiga importante. Vienes todos los días, sabes lo que le gusta a la gente.', 'E voglio il tuo parere. Sei un cliente e un amico importante. Vieni qui ogni giorno, sai cosa piace alla gente.|E voglio il tuo parere. Sei una cliente e un’amica importante. Vieni qui ogni giorno, sai cosa piace alla gente.', 'Et je veux ton avis. Tu es un client et un ami important. Tu viens tous les jours, tu sais ce que les gens aiment.|Et je veux ton avis. Tu es une cliente et une amie importante. Tu viens tous les jours, tu sais ce que les gens aiment.'));
-      cam(larga);
       await fv(X('Opção um: SANDUÍCHE MAIS SAUDÁVEL. Pão integral, frango grelhado, salada, suco. A molecada que joga bola ia gostar.', 'Option one: HEALTHIER SANDWICHES. Whole-wheat bread, grilled chicken, salad, juice. The kids who play ball would like it.', 'Opción uno: SÁNDWICHES MÁS SALUDABLES. Pan integral, pollo a la plancha, ensalada, jugo. A los chicos que juegan al fútbol les gustaría.', 'Opzione uno: PANINI PIÙ SANI. Pane integrale, pollo alla griglia, insalata, succo. Ai ragazzi che giocano a calcio piacerebbe.', 'Option un : des SANDWICHS PLUS SAINS. Pain complet, poulet grillé, salade, jus. Les jeunes qui jouent au foot aimeraient ça.'));
       await fv(X('Opção dois: HAMBÚRGUER ARTESANAL. Carne da casa, pão brioche, cheddar de verdade. Coisa de cidade grande.', 'Option two: CRAFT BURGERS. House-ground beef, brioche bun, real cheddar. Big-city stuff.', 'Opción dos: HAMBURGUESA ARTESANAL. Carne de la casa, pan brioche, cheddar de verdad. Cosa de ciudad grande.', 'Opzione due: HAMBURGER ARTIGIANALE. Carne della casa, pane brioche, cheddar vero. Roba da grande città.', 'Option deux : des BURGERS ARTISANAUX. Viande maison, pain brioché, vrai cheddar. Un truc de grande ville.'));
-      cam(emJ);
-      const r = await Escolha.mostrar(tt(X('No que o seu Valdemar deve investir?', 'What should Mr. Valdemar invest in?', '¿En qué debería invertir don Valdemar?', 'In cosa dovrebbe investire il signor Valdemar?', 'Dans quoi M. Valdemar devrait-il investir ?')),
+      void emJ; const r = await Escolha.mostrar(tt(X('No que o seu Valdemar deve investir?', 'What should Mr. Valdemar invest in?', '¿En qué debería invertir don Valdemar?', 'In cosa dovrebbe investire il signor Valdemar?', 'Dans quoi M. Valdemar devrait-il investir ?')),
         [tt(X('Sanduíches mais saudáveis', 'Healthier sandwiches', 'Sándwiches más saludables', 'Panini più sani', 'Des sandwichs plus sains')), tt(X('Hambúrguer artesanal', 'Craft burgers', 'Hamburguesa artesanal', 'Hamburger artigianale', 'Des burgers artisanaux'))]);
-      cam(emV);
       if (r === 0) {
         await fala('jog', tt(X('Sanduíche saudável, seu Valdemar. O pessoal que joga bola ia vir todo dia.', 'Healthy sandwiches, Mr. Valdemar. The people who play ball would come every day.', 'Sándwich saludable, don Valdemar. La gente que juega al fútbol vendría todos los días.', 'Panini sani, signor Valdemar. Quelli che giocano a calcio verrebbero ogni giorno.', 'Des sandwichs sains, monsieur Valdemar. Ceux qui jouent au foot viendraient tous les jours.')));
         await fv(X('Folha... no meu lanche... (suspiro) Tá certo. Alguém muito especial vivia me dizendo pra comer melhor. Acho que ela ia concordar com você.', 'Leaves... in my snack bar... (sigh) Fine. Someone very special used to tell me to eat better. I think she’d agree with you.', 'Hojas... en mi lonchería... (suspiro) Está bien. Alguien muy especial siempre me decía que comiera mejor. Creo que estaría de acuerdo contigo.', 'Foglie... nel mio chiosco... (sospiro) Va bene. Una persona molto speciale mi diceva sempre di mangiare meglio. Credo che sarebbe d’accordo con te.', 'De la salade... dans mon snack... (soupir) D’accord. Quelqu’un de très spécial me disait toujours de mieux manger. Je crois qu’elle serait d’accord avec toi.'));
@@ -1010,12 +1012,12 @@
         await fv(X('AGORA SIM! Eu sabia que você tinha bom gosto! Blend da casa, cebola caramelizada... Já tô com fome só de falar.', 'NOW WE’RE TALKING! I knew you had good taste! House blend, caramelized onion... I’m hungry just talking about it.', '¡AHORA SÍ! ¡Sabía que tenías buen gusto! Blend de la casa, cebolla caramelizada... Ya tengo hambre solo de hablar.', 'ADESSO SÌ! Lo sapevo che avevi buon gusto! Blend della casa, cipolla caramellata... Mi viene fame solo a parlarne.', 'LÀ, ON PARLE ! Je savais que tu avais bon goût ! Mélange maison, oignon caramélisé... J’ai faim rien que d’en parler.'));
       }
       v.cena50 = r === 0 ? 'saudavel' : 'artesanal'; somarV(5); api.mariposa(); gravar();
-      A.poseFn = poseAnota; cam(larga);
+      A.poseFn = poseAnota; Dr().plano('dois', A, J, { linhas: 1 }); void larga;
       await fv(X('Pronto, anotei: "a opinião de {0}". Vou fazer as contas. Quando eu decidir, você vai ser a primeira pessoa a saber.', 'There, I wrote it down: "{0}’s opinion". I’ll run the numbers. When I decide, you’ll be the first to know.', 'Listo, lo anoté: "la opinión de {0}". Voy a hacer las cuentas. Cuando decida, vas a ser la primera persona en saberlo.', 'Ecco, l’ho scritto: "il parere di {0}". Faccio i conti. Quando decido, sarai la prima persona a saperlo.', 'Voilà, je l’ai noté : « l’avis de {0} ». Je vais faire les comptes. Quand je déciderai, tu seras la première personne à le savoir.'));
       A.poseFn = null; soltar(A.caneta); A.caneta = null;
       await fv(X('Agora deixa eu ir, que o jogo da várzea não se assiste sozinho. Quer dizer, se assiste. Mas reclamar sozinho não tem graça.', 'Now let me go, the amateur game doesn’t watch itself. I mean, it does. But complaining alone is no fun.', 'Ahora déjame ir, que el partido de barrio no se mira solo. Bueno, sí se mira. Pero quejarse solo no tiene gracia.', 'Adesso lasciami andare, che la partita del campetto non si guarda da sola. Cioè, sì. Ma lamentarsi da soli non è divertente.', 'Maintenant laisse-moi y aller, le match du quartier ne se regarde pas tout seul. Enfin si. Mais râler tout seul, ce n’est pas drôle.'));
       Dialogo.esconder();
-      bV.ocupado = null; A.sentado = false; A.assentoUsado = null; A.x = bV.x + 0.2; A.z = bV.z - 0.75; chao(A); A.yawAlvo = 0; await esperar(500);
+      bV.ocupado = null; A.assentoUsado = null; { const x0 = A.x, z0 = A.z, h0 = A.assento; await Dr().tween(360, (k) => { A.assento = h0 + (0.67 - h0) * k; A.x = x0 + (bV.x - 0.15 - x0) * k; A.z = z0 + (bV.z - 0.75 - z0) * k; }); } A.sentado = false; chao(A); A.yawAlvo = yawPara(J.x - A.x, J.z - A.z); Dr().atuar(A, 'consola', 900); await esperar(1000); cam({ px: mx - 0.6, py: 1.7, pz: mz - 4.0, tx: mx + 1.1, ty: 1.0, tz: mz - 0.5 });   // um tapinha no ombro e lá vai ele
       const vai = andar(A, [[A.x + 2.4, A.z - 0.5], [A.x + 6, A.z - 0.9]], 1.6); await esperar(1300); await preto(true, 600); await vai.catch(() => {});
       soltar(cad); soltarCena(A); some(); api.levantar(); J.yaw = J.yawAlvo = Math.PI / 2;
       terminar(); M.eCache = null; await preto(false, 500);
@@ -1027,14 +1029,15 @@
       comecar(); limparMissaoV(); M.fitaCena = true; await preto(true, 600);
       const px = L.portaX, z0 = LZ0(), A = valDaCena('festa'); A.gravata = noPescoco(A, gravataMesh());
       A.x = px + 1.6; A.z = z0 - 2.0; chao(A); A.yaw = A.yawAlvo = Math.PI / 2;
-      J.x = px + 0.3; J.z = z0 - 3.4; chao(J); J.yaw = J.yawAlvo = -Math.PI / 2 + 0.3; J.rota = null;
+      Dr().por(J, px - 5.5, z0 - 3.0, 0);
       // os convidados num arco na calçada, atrás do jogador (longe das câmeras da fala e da fita)
       const G1 = gente(9101, true, px + 3.3, z0 - 4.9, -Math.PI / 2 - 0.35), G2 = gente(9102, false, px + 2.0, z0 - 5.3, -Math.PI / 2 - 0.15), G3 = gente(9103, false, px + 4.5, z0 - 4.3, -Math.PI / 2 - 0.6), G4 = gente(9104, true, px + 0.7, z0 - 5.2, -Math.PI / 2 + 0.05);
       const conv = [G1, G2, G3, G4]; M.fica = conv.slice();
       zona(px + 3, z0 - 2, 18);
       const larga = { px: px + 1.6, py: 3.4, pz: z0 - 10.0, tx: px + 1.6, ty: 1.3, tz: z0 - 1.6 };   // de cima, por cima dos convidados
       const emV = { px: px + 4.3, py: 1.8, pz: z0 - 3.7, tx: px + 1.55, ty: 1.5, tz: z0 - 2.0 };     // três quartos, pela esquerda dele
-      cam(larga); await preto(false, 700);
+      const G5 = gente(9106, true, px + 5.6, z0 - 3.4, -Math.PI / 2 - 0.9), G6 = gente(9107, false, px - 0.8, z0 - 4.7, -Math.PI / 2 + 0.3); conv.push(G5, G6); M.fica = conv.slice();
+      cam({ px: px - 6.5, py: 4.6, pz: z0 - 12.5, tx: px + 1.4, ty: 1.6, tz: z0 - 1.0, para: larga, ms: 4200 }); const vemJ = Dr().andarAte(J, [[px + 0.3, z0 - 3.4]], 1.7); await preto(false, 700); await vemJ; J.yawAlvo = -Math.PI / 2 + 0.3;
       const fv = (k) => fala('valFds', tt(k));
       await fv(X('Gente! Bom dia! Obrigado por virem. Vinte anos atrás, eu e a minha esposa abrimos um balcãozinho aqui...', 'Everyone! Good morning! Thanks for coming. Twenty years ago, my wife and I opened a little counter here...', '¡Gente! ¡Buen día! Gracias por venir. Hace veinte años, mi esposa y yo abrimos un mostradorcito aquí...', 'Gente! Buongiorno! Grazie di essere venuti. Vent’anni fa, io e mia moglie abbiamo aperto un banconcino qui...', 'Tout le monde ! Bonjour ! Merci d’être venus. Il y a vingt ans, ma femme et moi avons ouvert un petit comptoir ici...'));
       cam(emV);
@@ -1046,13 +1049,13 @@
       const fachada = { px: px + 3.6, py: 3.0, pz: z0 - 10.5, tx: px + 4.2, ty: 2.8, tz: z0 + 1.5 };
       M.fachadaCena = true; visuais();
       cam(fachada); await esperar(500);
-      const Tp = M.vis.tapume; if (Tp) await animar(1600, (k) => { Tp.g.position.y = -2.7 * k * k; });
+      const Tp = M.vis.tapume; if (Tp) { await Dr().tween(450, (k) => { Tp.g.position.x = Math.sin(k * 42) * 0.05; }); await animar(1500, (k) => { Tp.g.position.y = -2.7 * k * k; }); } Dr().confete(px + 1.5, 2.2, z0 - 2.0, { n: 120, r: 2.2 }); Dr().confete(px + 5.0, 2.2, z0 - 2.0, { n: 90, r: 2.0 }); Dr().atuar(J, 'viva', 2200);
       M.fachadaCena = false; R0.feita = true; R0.feitaDia = dia(); R0.convidado = true; R0.horaFeita = dd().hora; gravar(); visuais(); zerarRotas();
       for (const g of conv) g.poseFn = posePalmas; A.gesto = 'acena';
-      await esperar(2600); A.gesto = null; for (const g of conv) g.poseFn = null;
+      await esperar(1500); cam({ px: px + 0.4, py: 1.6, pz: z0 + 0.1, tx: px + 2.4, ty: 1.35, tz: z0 - 4.4 }); await esperar(1500); A.gesto = null; for (const g of conv) g.poseFn = null;   // (8.2.3) o rosto do povo vendo a fachada nova
       // a fita: os dois na frente da porta, o jogador com a tesoura
       const fz = z0 - 0.95;
-      A.x = px + 1.45; A.z = fz - 0.75; A.yaw = A.yawAlvo = yawPara(-1, 0.6); J.x = px; J.z = fz - 0.62; J.yaw = J.yawAlvo = -Math.PI / 2; chao(A); chao(J);
+      cam({ px: px - 2.6, py: 1.9, pz: fz - 3.6, tx: px + 0.5, ty: 1.05, tz: fz - 0.4 }); await Promise.all([andar(A, [[px + 1.45, fz - 0.75]], 1.4), andar(J, [[px, fz - 0.62]], 1.4)]); A.yaw = A.yawAlvo = yawPara(-1, 0.6); J.yaw = J.yawAlvo = -Math.PI / 2; chao(A); chao(J);
       const tes = naPonta(J, 'D', tesouraMesh()); M.tesouraJ = tes;
       cam({ px: px - 1.5, py: 1.55, pz: fz - 2.7, tx: px + 0.35, ty: 1.05, tz: fz - 0.1 });
       await fv(X('A honra é sua. Corta essa fita!', 'The honor is yours. Cut that ribbon!', 'El honor es tuyo. ¡Corta esa cinta!', 'L’onore è tuo. Taglia quel nastro!', 'L’honneur est pour toi. Coupe ce ruban !'));
@@ -1060,9 +1063,10 @@
       Dialogo.esconder();
       J.gesto = 'aperto'; await esperar(350); J.gesto = null;
       const F = M.vis.fita; if (F) { if (F.laco) F.laco.visible = false; await animar(700, (k) => { F.pe.rotation.z = -1.35 * k; F.pd.rotation.z = 1.35 * k; }); }
-      for (const g of conv) g.poseFn = posePalmas; try { api.coracoes(px, 2.0, fz); } catch (e) { /* nada */ }
+      Dr().confete(px, 1.6, fz - 0.3); for (const g of conv) g.poseFn = posePalmas; try { api.coracoes(px, 2.0, fz); } catch (e) { /* nada */ }
       await fv(X('ACABOU A ESPERA! Tá inaugurado! Entra, entra, que o primeiro é por conta da casa!', 'THE WAIT IS OVER! It’s open! Come in, come in, the first one’s on the house!', '¡SE ACABÓ LA ESPERA! ¡Está inaugurada! ¡Entra, entra, que el primero corre por cuenta de la casa!', 'L’ATTESA È FINITA! È inaugurato! Entra, entra, che il primo lo offre la casa!', 'FINIE L’ATTENTE ! C’est inauguré ! Entre, entre, le premier est offert par la maison !'));
-      Dialogo.esconder(); for (const g of conv) g.poseFn = null;
+      Dialogo.esconder(); soltar(tes); M.fitaCena = false; visuais(); cam({ px: px + 2.2, py: 1.9, pz: fz - 4.2, tx: px, ty: 1.1, tz: z0 }); if (api.abrirPorta) try { api.abrirPorta('lanche', 3); } catch (e) { /* sem porta */ } andar(J, [[px, z0 + 0.2]], 1.2); await esperar(1300);   // (8.2.3) o primeiro a entrar pela porta nova
+      for (const g of conv) g.poseFn = null;
       soltar(tes); M.tesouraJ = null; M.fitaCena = false;
       // lá dentro: o balcão, o quadro do cardápio e o primeiro lanche da linha nova
       await preto(true, 600); tirarGente(); M.fica = null; soltarCena(A); some(); devolverOcultos(); M.zona = null;
@@ -1081,7 +1085,7 @@
       await fala('val', tt(X('E o primeiro {1} é seu. Por conta da casa, como prometido.', 'And the first {1} is yours. On the house, as promised.', 'Y el primer {1} es tuyo. Invita la casa, como prometí.', 'E il primo {1} è tuo. Offre la casa, come promesso.', 'Et le premier {1} est pour toi. Offert par la maison, comme promis.')).split('{1}').join(T(prato.nome)));
       Dialogo.esconder(); cam(ladoCam);
       Ad.gesto = 'aperto'; await esperar(700); Ad.gesto = null;
-      api.darLanche(J, iconeV(prato.id)); J.comendo = 3.4; await esperar(3500); api.tirarLanche(J); J.comendo = 0;
+      api.darLanche(J, iconeV(prato.id)); J.comendo = 3.4; await esperar(900); Dr().plano('perto', J, Ad, { linhas: 0 }); await esperar(2600); api.tirarLanche(J); J.comendo = 0;
       const d = dd(); d.fome = Math.max(0, (d.fome || 0) - prato.enche);
       try { if (typeof Espectros !== 'undefined') Espectros.mover('saudavel', prato.saudavel ? 2 : -2, 'comeu ' + prato.id); } catch (e) { /* ok */ }
       const r = await Escolha.mostrar(tt(X('E aí, o que achou?', 'So, what did you think?', '¿Y? ¿Qué te pareció?', 'Allora, com’era?', 'Alors, tu en as pensé quoi ?')),
@@ -1172,7 +1176,7 @@
       const atores = [J].concat(rivais); for (const A of atores) api.darLanche(A, 'podrao');
       const frente = { px: 0, py: 2.15, pz: 5.2, tx: 0, ty: 0.95, tz: 0.2 };
       const emV = { px: -1.3, py: 1.75, pz: 3.1, tx: -3.55, ty: 1.45, tz: 1.05 };
-      cam(frente); await preto(false, 700);
+      cam({ px: 3.6, py: 2.6, pz: 5.6, tx: -0.6, ty: 0.95, tz: 0.0, para: frente, ms: 3400 }); await preto(false, 700); for (const T1 of rivais) Dr().atuar(T1, 'punho', 1600); await esperar(900);
       await fala('val', tt(X('Senhoras e senhores! Bem-vindos ao 1º CAMPEONATO DE PODRÃO DO SEU VALDEMAR!', 'Ladies and gentlemen! Welcome to the 1st MR. VALDEMAR LOADED SANDWICH CONTEST!', '¡Damas y caballeros! ¡Bienvenidos al 1er CAMPEONATO DE PODRÃO DE DON VALDEMAR!', 'Signore e signori! Benvenuti al 1° CAMPIONATO DI PODRÃO DEL SIGNOR VALDEMAR!', 'Mesdames et messieurs ! Bienvenue au 1er CONCOURS DE PODRÃO DE M. VALDEMAR !')));
       cam(emV);
       await fala('val', tt(X('Regra simples: 25 segundos. Quem comer mais podrão, ganha. Engasgou, bebe água e perde tempo. Sem vomitar no meu piso novo!', 'Simple rule: 25 seconds. Whoever eats the most loaded sandwiches wins. Choke, and you drink water and lose time. No throwing up on my new floor!', 'Regla simple: 25 segundos. Quien coma más podrão, gana. Si te atragantas, tomas agua y pierdes tiempo. ¡Nada de vomitar en mi piso nuevo!', 'Regola semplice: 25 secondi. Chi mangia più podrão vince. Se ti strozzi, bevi acqua e perdi tempo. Niente vomito sul mio pavimento nuovo!', 'Règle simple : 25 secondes. Celui qui mange le plus de podrões gagne. Si tu t’étouffes, tu bois de l’eau et tu perds du temps. On ne vomit pas sur mon carrelage neuf !')));
@@ -1185,10 +1189,15 @@
       const jog = res[0], melhorRival = Math.max(res[1], res[2], res[3]), venceu = jog > melhorRival, nJ = Math.floor(jog);
       C.tentativas = (C.tentativas | 0) + 1; C.feito = true;
       const d = dd(); d.fome = 0; try { if (typeof Espectros !== 'undefined') { Espectros.mover('saudavel', -Math.min(8, 2 + nJ), 'campeonato de podrão'); Espectros.condicao('refeicaoPesada', true); } } catch (e) { /* ok */ }
-      cam(emV);
+      cam(emV); if (venceu) { Dr().atuar(Ad, 'animado', 2600); } for (const T1 of rivais) Dr().atuar(T1, venceu ? 'maosrosto' : 'cruzados', 6000);
       if (venceu) {
         await fala('val', tt(X('E O CAMPEÃO É... {0}!!! Comeu mais que o Tonhão! Eu vi, ninguém me contou!|E A CAMPEÃ É... {0}!!! Comeu mais que o Tonhão! Eu vi, ninguém me contou!', 'AND THE CHAMPION IS... {0}!!! Ate more than Tonhão! I saw it with my own eyes!', '¡Y EL CAMPEÓN ES... {0}!!! ¡Comió más que Tonhão! ¡Lo vi, nadie me lo contó!|¡Y LA CAMPEONA ES... {0}!!! ¡Comió más que Tonhão! ¡Lo vi, nadie me lo contó!', 'E IL CAMPIONE È... {0}!!! Ha mangiato più del Tonhão! L’ho visto coi miei occhi!|E LA CAMPIONESSA È... {0}!!! Ha mangiato più del Tonhão! L’ho visto coi miei occhi!', 'ET LE CHAMPION EST... {0} !!! Plus que Tonhão ! Je l’ai vu de mes yeux !|ET LA CHAMPIONNE EST... {0} !!! Plus que Tonhão ! Je l’ai vu de mes yeux !')));
         for (const A of torcida) A.poseFn = posePalmas; try { api.coracoes(J.x, 2.0, J.z); } catch (e) { /* nada */ }
+        { // (8.2.3) o seu Valdemar traz o troféu e o jogador levanta na frente da torcida
+          Dialogo.esconder(); const tr = new THREE.Group(), Gt = G(); Gt.box(0.2, 0.05, 0.16, '#7a4a2a', 0, 0, 0); Gt.box(0.06, 0.14, 0.06, '#e8b020', 0, 0.05, 0); Gt.box(0.24, 0.2, 0.2, '#f2c230', 0, 0.19, 0); Gt.box(0.34, 0.04, 0.04, '#e8b020', 0, 0.28, 0); tr.add(Gt.malha(api.MAT)); prop(tr);
+          const hx = J.x + Math.cos(J.yaw) * 0.42, hz = J.z - Math.sin(J.yaw) * 0.42; tr.position.set(hx, 1.02, hz); J.poseFn = (Q, m) => { const k = Q._tr || 0; for (const [b, sg] of [[m.bracoE, -1], [m.bracoD, 1]]) { b.rotation.z = 0.95 + 1.6 * k; b.rotation.x = sg * -0.02; usarCotovelo(b, 0, 0.8 * (1 - k)); } usarCabeca(m, 0.12 * k || 0.0001); }; J._tr = 0;
+          Dr().camera((dt, t) => ({ px: J.x + Math.sin(t * 0.16 - 0.35) * 3.1, py: 1.55, pz: J.z + Math.cos(t * 0.16 - 0.35) * 3.1, tx: J.x, ty: 1.35, tz: J.z }), 0); await esperar(450);
+          await Dr().tween(900, (k) => { J._tr = k; tr.position.set(hx + (J.x + Math.cos(J.yaw) * 0.12 - hx) * k, 1.02 + 1.12 * k, hz + (J.z - Math.sin(J.yaw) * 0.12 - hz) * k); }); Dr().confete(J.x, 2.1, J.z, { n: 110, r: 2.0 }); for (const A of torcida) { A.poseFn = null; Dr().atuar(A, 'viva', 3000); } await esperar(2400); await Dr().tween(500, (k) => { J._tr = 1 - k; tr.position.y = 2.14 - 1.12 * k; }); soltar(tr); J.poseFn = null; for (const A of torcida) A.poseFn = posePalmas; }
         await fala('vg9201', tt(X('Três anos... três anos! Tá bom, tá bom. Mereceu. Revanche ano que vem.', 'Three years... three years! Fine, fine. You earned it. Rematch next year.', 'Tres años... ¡tres años! Bueno, bueno. Te lo ganaste. Revancha el año que viene.', 'Tre anni... tre anni! Va bene, va bene. Te lo sei meritato. Rivincita l’anno prossimo.|Tre anni... tre anni! Va bene, va bene. Te lo sei meritata. Rivincita l’anno prossimo.', 'Trois ans... trois ans ! Bon, bon. Tu l’as mérité. Revanche l’an prochain.')));
         await fala('val', tt(X('E o prêmio, como prometido: a partir de hoje, uma comida minha por dia é por conta da casa. Qualquer uma do cardápio. Palavra de Valdemar!', 'And the prize, as promised: from today on, one meal a day from me is on the house. Anything on the menu. Valdemar’s word!', 'Y el premio, como prometí: desde hoy, una comida mía por día corre por cuenta de la casa. Cualquiera del menú. ¡Palabra de Valdemar!', 'E il premio, come promesso: da oggi, un pasto al giorno da me lo offre la casa. Qualsiasi cosa del menù. Parola di Valdemar!', 'Et le prix, comme promis : à partir d’aujourd’hui, un repas par jour chez moi est offert par la maison. N’importe quoi au menu. Parole de Valdemar !')));
         C.venceu = true; somarV(10); api.mariposa();

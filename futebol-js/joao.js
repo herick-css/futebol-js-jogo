@@ -1,6 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · joao.js · (7.6.14) O JOÃO PINHA (arquivo SEPARADO, como julia.js / fimdesemana.js)
    ---------------------------------------------------------------------
+   (8.2.3) as cenas de 30, 60 e 100 refeitas com o diretor (direcao.js): na de 60 a jogada acontece de verdade no campo da várzea (dribles,
+     goleiro, gol) enquanto ele narra.
    (8.0.59) MODO CARREIRA: conviteCarreira(o), o reencontro na porta da várzea ("lembra de mim? da escola!") e o convite para o torneio.
    O João é o melhor amigo de infância (Fase 1: a bola de futsal nova, "MINHA BOLA!"). Fala sem parar, narra os próprios lances como
    locutor de rádio, sonha em narrar futebol de verdade, é leal e animado. Mora na Casa do João (a casa com degrau, na rua de terra).
@@ -154,9 +156,9 @@
     // o texto: a tradução, o lado do gênero ("masculino|feminino") e o nome do jogador no {0}
     const tt = (k) => { let s = T(k); if (s.indexOf('|') >= 0) { const q = s.split('|'); s = fem() ? (q[1] || q[0]) : q[0]; } return s.split('{0}').join(api.nomeJog()); };
     function registrarFala(A) { const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.joao = { A, nome: nomeJo(), voz: 3 }; }
-    const cam = (c) => api.camCena(c);
-    function comecar() { const s = S(), J = s.jog; s.modo = 'cena'; M.cena = true; const U = api.UI(); if (U) U.ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false; J.rota = null; if (J.sentado) api.levantar(); api.cenaNoLimpo(); }
-    function terminar() { M.cena = false; M.zona = null; M.fica = null; devolverOcultos(); cam(null); limparProps(); const s = S(); if (s && s.modo === 'cena') api.liberar(); }
+    const cam = (c) => api.camCena(c), Dr = () => S().dir;             // (8.2.3) Dr(): o diretor das cenas (direcao.js)
+    function comecar() { const s = S(), J = s.jog; s.modo = 'cena'; M.cena = true; if (s.dir) s.dir.abrir('joao'); const U = api.UI(); if (U) U.ctl.hidden = true; api.aviso(''); J.andando = false; J.correndo = false; J.rota = null; if (J.sentado) api.levantar(); api.cenaNoLimpo(); }
+    function terminar() { M.cena = false; M.zona = null; M.fica = null; devolverOcultos(); { const Dr = S() && S().dir; if (Dr) Dr.fechar(); } cam(null); limparProps(); const s = S(); if (s && s.modo === 'cena') api.liberar(); }
     // ninguém de fora atravessa a cena: quem está perto some enquanto ela dura e volta depois (e as bolas das rodas saem do grupo)
     function zona(x, z, r) { M.zona = { x, z, r }; }
     function esconderZona() {
@@ -880,23 +882,23 @@
         const sg = Pc.s, fx = Pc.C.x, fz = Pc.C.z + sg * 1.7;               // a rua de terra na frente da casa
         sentarEm(A, Pc.degrau.x, Pc.degrau.z, yawPara(0, sg), 0.17, 0.12); A.chao = true;
         A.radio = prop(radioMesh()); A.radio.position.set(Pc.C.x + 0.38, 0.12, Pc.C.z + sg * 0.42); A.radio.rotation.y = -0.3;
-        J.x = fx + 1.5; J.z = Pc.C.z + sg * 1.9; chao(J); J.yaw = J.yawAlvo = yawPara(Pc.degrau.x - J.x, Pc.degrau.z - J.z);
+        Dr().por(J, fx + 6.5, Pc.C.z + sg * 2.6, Math.PI);                 // (8.2.3) o jogador chega andando pela rua
         zona(fx, fz, 14);
         const camRua = { px: fx - 2.6, py: 1.65, pz: Pc.C.z + sg * 4.6, tx: fx + 0.35, ty: 0.8, tz: Pc.C.z + sg * 1.0 };   // da rua, do lado oposto ao do jogador: ninguém tapa o João no degrau
-        cam(camRua);
-        await preto(false, 700); await esperar(300);
+        cam({ px: fx - 3.6, py: 2.4, pz: Pc.C.z + sg * 6.4, tx: fx + 1.2, ty: 0.8, tz: Pc.C.z + sg * 1.2, para: camRua, ms: 3600 });
+        const vemJ = Dr().andarAte(J, [[fx + 1.5, Pc.C.z + sg * 1.9]], 1.7); await preto(false, 700); await vemJ; J.yawAlvo = yawPara(Pc.degrau.x - J.x, Pc.degrau.z - J.z); Dr().atuar(A, 'viva', 900); await esperar(300);
         await fala('joao', tt(X('Chegou! Pontualíssimo! Espera aí que eu vou buscar. Não sai daí!|Chegou! Pontualíssima! Espera aí que eu vou buscar. Não sai daí!', 'You’re here! Right on time! Wait, I’ll go get it. Don’t move!', '¡Llegaste! ¡Puntualísimo! Espera que voy a buscarla. ¡No te muevas!|¡Llegaste! ¡Puntualísima! Espera que voy a buscarla. ¡No te muevas!', 'Sei arrivato! Puntualissimo! Aspetta che vado a prenderla. Non muoverti!|Sei arrivata! Puntualissima! Aspetta che vado a prenderla. Non muoverti!', 'Te voilà ! Pile à l’heure ! Attends, je vais la chercher. Ne bouge pas !')));
         Dialogo.esconder();
         soltar(A.radio); A.radio = null;
-        levantarAtor(A, Pc.degrau.x, Pc.degrau.z); A.tipo = 'cena';
+        await Dr().levantarChao(A); levantarAtor(A, Pc.degrau.x, Pc.degrau.z); A.tipo = 'cena';
         await andar(A, [[Pc.porta.x, Pc.porta.z], [Pc.dentro.x, Pc.dentro.z]], 1.6);
         api.sumirV(A); await esperar(1300);
         api.surgirV(A, Pc.dentro.x, Pc.dentro.z, yawPara(0, sg)); A.tipo = 'cena';
         A.bola = prop(bolaMesh(true)); A.poseFn = poseSegura;
         await andar(A, [[Pc.porta.x, Pc.porta.z], [fx - 0.55, fz]], 1.5);
         A.yaw = A.yawAlvo = yawPara(J.x - A.x, J.z - A.z); J.yaw = J.yawAlvo = yawPara(A.x - J.x, A.z - J.z);
-        cam(ladoDoPar(A, J, 3.2, 1.55, 1.05));
-        await esperar(400);
+        Dr().detalhe({ x: A.x + Math.cos(A.yaw) * 0.36, y: 1.25, z: A.z - Math.sin(A.yaw) * 0.36 }, { x: (A.x + J.x) / 2 + 0.2, y: 1.5, z: A.z + sg * 2.0 }, { ny: 0.42 });   // a bola de perto
+        await esperar(700);
         const q = tt(X('Reconhece? A bola da escola! Quadradinho azul, faixa laranja. Murcha, descascada... e linda.', 'Recognize it? The school ball! Little blue squares, orange stripe. Flat, peeling... and beautiful.', '¿La reconoces? ¡La pelota de la escuela! Cuadraditos azules, franja naranja. Desinflada, pelada... y hermosa.', 'La riconosci? Il pallone della scuola! Quadratini blu, striscia arancione. Sgonfio, scrostato... e bellissimo.', 'Tu le reconnais ? Le ballon de l’école ! Petits carrés bleus, bande orange. Dégonflé, écaillé... et magnifique.'));
         await fala('joao', q);
         const r = await escolher(q, [tt(X('A bola em que você me ensinou a jogar.', 'The ball you taught me to play with.', 'La pelota con la que me enseñaste a jugar.', 'Il pallone con cui mi hai insegnato a giocare.', 'Le ballon avec lequel tu m’as appris à jouer.')), tt(X('"MINHA BOLA!"', '“MY BALL!”', '“¡MI PELOTA!”', '“IL MIO PALLONE!”', '« MON BALLON ! »')), tt(X('Tá guardando lixo agora, João?', 'You’re keeping trash now, João?', '¿Ahora guardas basura, João?', 'Adesso tieni la spazzatura, João?', 'Tu gardes des déchets, maintenant, João ?'))]);
@@ -910,18 +912,19 @@
           else { await fala('jog', tt('"MINHA BOLA!"')); A.gesto = 'ri'; J.gesto = 'ri'; await fala('joao', tt(X('HAHAHAHA! Você chutou ela pra torcida e eu gritei tão alto que a diretora veio ver! Melhor dia da minha vida.', 'HAHAHAHA! You kicked it into the crowd and I screamed so loud the principal came to check! Best day of my life.', '¡JAJAJAJA! ¡La pateaste a la tribuna y grité tan fuerte que vino la directora! El mejor día de mi vida.', 'AHAHAHAH! L’hai calciato tra il pubblico e ho urlato così forte che è arrivata la preside! Il giorno più bello della mia vita.', 'HAHAHAHA ! Tu l’as envoyé dans le public et j’ai crié si fort que la directrice est venue voir ! Le plus beau jour de ma vie.'))); A.gesto = J.gesto = null; somarJo(4); }
           await fala('joao', tt(X('Eu quero que você assine ela. Um dia, quando você for famoso, eu vendo e compro aquela chuteira da vitrine. Brincadeira. Eu nunca vendo.|Eu quero que você assine ela. Um dia, quando você for famosa, eu vendo e compro aquela chuteira da vitrine. Brincadeira. Eu nunca vendo.', 'I want you to sign it. Someday, when you’re famous, I’ll sell it and buy that boot in the window. Kidding. I’d never sell it.', 'Quiero que la firmes. Algún día, cuando seas famoso, la vendo y me compro esos botines de la vidriera. Es broma. Nunca la vendo.|Quiero que la firmes. Algún día, cuando seas famosa, la vendo y me compro esos botines de la vidriera. Es broma. Nunca la vendo.', 'Voglio che tu lo firmi. Un giorno, quando sarai famoso, lo vendo e mi compro quella scarpa della vetrina. Scherzo. Non lo venderei mai.|Voglio che tu lo firmi. Un giorno, quando sarai famosa, lo vendo e mi compro quella scarpa della vetrina. Scherzo. Non lo venderei mai.', 'Je veux que tu le signes. Un jour, quand tu seras célèbre, je le vendrai et je m’achèterai ce crampon de la vitrine. Je rigole. Je ne le vendrai jamais.')));
           Dialogo.esconder();
+          // (8.2.3) a assinatura: o João segura a bola e o jogador escreve nela com a caneta
+          Dr().plano('dois', A, J, { linhas: 1 }); await Dr().chegarPerto(A, J, 1.02, 1.0); { const cn = new THREE.Group(), Gn = new api.Geo(); Gn.box(0.024, 0.17, 0.024, '#1c1c1f', 0, -0.1, 0); Gn.box(0.016, 0.03, 0.016, '#c8352b', 0, -0.13, 0); cn.add(Gn.malha(api.MAT)); Dr().naMao(J, 'D', cn, { rz: 0.7 }); let kA = 0; J.poseFn = (Q, m) => { m.bracoD.rotation.z = 1.02 + Math.sin(kA * 40) * 0.05; m.bracoD.rotation.x = 0.2 + Math.sin(kA * 31) * 0.07; usarCotovelo(m.bracoD, 0, 0.42); usarCabeca(m, -0.24); };
+            const bx = (A.x * 0.62 + J.x * 0.38), px = bx; Dr().detalhe({ x: px, y: 1.2, z: A.z }, { x: px + 0.2, y: 1.7, z: A.z + sg * 1.85 }); await Dr().tween(1900, (k) => { kA = k; }, true); soltar(cn); J.poseFn = null; const as = new api.Geo(); as.box(0.1, 0.012, 0.012, '#1c1c1f', 0, 0.06, 0.095); as.box(0.05, 0.012, 0.012, '#1c1c1f', 0.02, 0.03, 0.104); A.bola.add(as.malha(api.MAT)); }
           // um bate-bola na rua de terra, como na quadra da escola
           A.poseFn = null; const B = A.bola; A.bola = null; for (const b of [A.m.bracoE, A.m.bracoD]) { b.rotation.x = 0; b.rotation.z = 0; usarCotovelo(b, 0, 0); }
-          A.x = fx - 1.5; A.z = fz; J.x = fx + 1.5; J.z = fz; chao(A); chao(J); A.yaw = A.yawAlvo = 0; J.yaw = J.yawAlvo = Math.PI;
-          cam({ px: fx, py: 1.6, pz: fz + sg * 4.4, tx: fx, ty: 0.55, tz: fz });
-          B.position.set(A.x + 0.35, api.altura(A.x, A.z) + 0.11, fz);
+          { const y0 = B.position.y, bx = B.position.x, bz = B.position.z; await Dr().tween(320, (k) => { B.position.set(bx + (fx - bx) * k, y0 + (0.12 - y0) * k * k, bz + (fz - bz) * k); }); }   // solta a bola no chão e os dois abrem
+          cam({ px: fx, py: 1.6, pz: fz + sg * 4.4, tx: fx, ty: 0.7, tz: fz, linhas: 1 }); await Promise.all([Dr().andarAte(A, [[fx - 1.6, fz]], 1.9), Dr().andarAte(J, [[fx + 1.6, fz]], 1.9)]); A.yaw = A.yawAlvo = 0; J.yaw = J.yawAlvo = Math.PI; await rolar(B, fx, fz, A.x + 0.35, fz, 500);
           for (let i = 0; i < 4; i++) { const de = i % 2 ? J : A, para = i % 2 ? A : J; await chutar(de); await rolar(B, de.x + (i % 2 ? -0.35 : 0.35), fz, para.x + (i % 2 ? 0.35 : -0.35), fz, 950); }
           await fala('joao', tt(X('Ainda rola! Murcha, mas rola. Que nem a gente: a gente cresce, mas continua rolando.', 'It still rolls! Flat, but it rolls. Like us: we grow up, but we keep rolling.', '¡Todavía rueda! Desinflada, pero rueda. Como nosotros: crecemos, pero seguimos rodando.', 'Rotola ancora! Sgonfio, ma rotola. Come noi: cresciamo, ma continuiamo a rotolare.', 'Il roule encore ! Dégonflé, mais il roule. Comme nous : on grandit, mais on continue de rouler.')));
           Dialogo.esconder();
-          A.x = fx - 0.45; J.x = fx + 0.45; A.yaw = A.yawAlvo = 0; J.yaw = J.yawAlvo = Math.PI; B.position.set(fx, api.altura(fx, fz + sg * 0.7) + 0.11, fz + sg * 0.7);
-          cam({ px: fx + 0.3, py: 1.6, pz: fz + sg * 3.2, tx: fx, ty: 1.05, tz: fz });
+          await Dr().chegarPerto(A, J, 0.92, 1.6); Dr().plano('dois', A, J, { linhas: 1 });
           A.gesto = J.gesto = 'tocaAqui'; A.t = J.t = 0; await esperar(1300); A.gesto = J.gesto = 'ri'; await esperar(900); A.gesto = J.gesto = null;
-          A.bola = B; A.poseFn = poseSegura; cam(camRua); J.x = fx + 1.5; J.z = Pc.C.z + sg * 2.2; chao(J); A.yawAlvo = yawPara(J.x - A.x, J.z - A.z); A.gesto = 'acena'; await esperar(1200); A.gesto = null;   // pega a bola, acena e entra em casa (a câmera da rua: ninguém na frente da porta)
+          { const bx = B.position.x, by = B.position.y, bz = B.position.z; const pega = () => [A.x + Math.cos(A.yaw) * 0.36, 1.0, A.z - Math.sin(A.yaw) * 0.36]; await Dr().tween(380, (k) => { const q = pega(); B.position.set(bx + (q[0] - bx) * k, by + (q[1] - by) * k + Math.sin(k * Math.PI) * 0.25, bz + (q[2] - bz) * k); }); } A.bola = B; A.poseFn = poseSegura; cam(camRua); J.yawAlvo = yawPara(A.x - J.x, A.z - J.z); A.yawAlvo = yawPara(J.x - A.x, J.z - A.z); A.gesto = 'acena'; await esperar(1200); A.gesto = null;   // pega a bola, acena e entra em casa (a câmera da rua: ninguém na frente da porta)
           const vai = andar(A, [[Pc.porta.x, Pc.porta.z], [Pc.dentro.x, Pc.dentro.z]], 1.4); await esperar(1300); await preto(true, 700); await vai; api.sumirV(A);
           j.cena30 = 'amizade'; somarJo(4); api.mariposa();
         }
@@ -988,18 +991,28 @@
         await esperar(300);
         await fala('joao', tt(X('Tá gravando. Três minutos de narração, eles disseram. Você faz uma jogada daquelas e eu narro. Só uma. Sem pressão. MUITA pressão.', 'It’s recording. Three minutes of commentary, they said. You make one of your plays and I commentate. Just one. No pressure. A LOT of pressure.', 'Está grabando. Tres minutos de narración, dijeron. Tú haces una de esas jugadas y yo narro. Solo una. Sin presión. MUCHA presión.', 'Sta registrando. Tre minuti di telecronaca, hanno detto. Tu fai una delle tue giocate e io racconto. Solo una. Nessuna pressione. TANTISSIMA pressione.', 'Ça enregistre. Trois minutes de commentaire, ils ont dit. Tu fais une de tes actions et je commente. Juste une. Pas de pression. ÉNORMÉMENT de pression.')));
         Dialogo.esconder();
-        // a jogada: conduz da linha de fundo até a área e chuta no canto
+        // a jogada: conduz da linha de fundo até a área, passa por dois marcadores e chuta no ângulo; o goleiro voa e não alcança
         const P = spotChute(), x0 = J.x - 0.45, z0 = J.z;
         const conduz = (k0) => { const fx = Math.cos(J.yaw), fz = -Math.sin(J.yaw); B.position.set(J.x + fx * 0.42, api.altura(J.x, J.z) + 0.11, J.z + fz * 0.42); B.rotation.z -= 0.2; void k0; };
         cam({ px: P.x + 13.5, py: 3.2, pz: (z0 + P.z) / 2 + 3.5, tx: (x0 + P.x) / 2, ty: 0.5, tz: (z0 + P.z) / 2 });   // de dentro do campo (sem a cerca no meio), aberta: a corrida inteira cabe
         J.yaw = J.yawAlvo = yawPara(P.x - x0, P.z - z0);
+        const ln = Math.hypot(P.x - x0, P.z - z0) || 1, ux = (P.x - x0) / ln, uz = (P.z - z0) / ln, meio = (k, l) => [x0 + (P.x - x0) * k - uz * l, z0 + (P.z - z0) * k + ux * l], marca = [[0.36, 0.1, 6101, ['#f2c230', '#1c1c1f', '#f2c230', '#f2c230']], [0.68, -0.1, 6102, ['#f2c230', '#1c1c1f', '#f2c230', '#f2c230']]].map(([k, l, sd, cor]) => { const q = meio(k, l); return Dr().gente(sd, false, q[0], q[1], yawPara(-ux, -uz), 0, cor); });
+        const Go = Dr().gente(6103, false, P.gx + 0.55, P.gz - 0.2, 0, 0, ['#3fb7b0', '#2a3f66', '#f2f2ee', '#f2f2ee']); const base = (Q, m) => { usarJoelhos(m, -0.45, -0.45); m.bracoE.rotation.x = 0.7; m.bracoD.rotation.x = -0.7; m.bracoE.rotation.z = m.bracoD.rotation.z = 0.4; }; Go.poseFn = base; for (const V of marca) V.poseFn = base; M.fica = marca.concat([Go]);
         let corrida = true; const loop = () => { if (!corrida || !M.cena) return; conduz(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
         await fala('joao', tt(X('"Começa a jogada pela direita... domina, levanta a cabeça... passa por um, passa por dois..."', '“The play starts down the right... controls it, looks up... beats one, beats two...”', '“Arranca la jugada por la derecha... controla, levanta la cabeza... pasa a uno, pasa a dos...”', '“L’azione parte dalla destra... controlla, alza la testa... ne salta uno, ne salta due...”', '« L’action démarre sur la droite... contrôle, lève la tête... en passe un, en passe deux... »')));
         Dialogo.esconder();
+        Dr().camera((dt, t) => { const ax = J.x - ux * 0.5, az = J.z - uz * 0.5; void t; return { px: ax + 4.6, py: 1.9, pz: az + 2.8, tx: J.x + ux * 0.9, ty: 0.85, tz: J.z + uz * 0.9 }; }, 0);
+        // cada drible: ele corta para um lado, o marcador dá o bote no vazio
+        for (let i = 0; i < 2; i++) { const [k, l] = marca[i] && [[0.36, 0.1], [0.68, -0.1]][i], lado = i ? 1 : -1, a = meio(k - 0.09, 0), b = meio(k, lado * 0.95), c = meio(k + 0.09, 0); void l; await andar(J, [a], 3.4); const V = marca[i]; V.poseFn = (Q, m) => { m.pernaD.rotation.z = 0.9; m.pernaE.rotation.z = -0.5; m.corpo.rotation.z = -0.25; m.bracoE.rotation.x = 0.9; m.bracoD.rotation.x = -0.9; }; const q = meio(k, -lado * 0.55); andar(V, [q], 2.6).then(() => { V.poseFn = null; V.yawAlvo = yawPara(P.x - V.x, P.z - V.z); Dr().atuar(V, 'cintura'); }); await andar(J, [b, c], 3.4); }
         await andar(J, [[P.x + 0.5, P.z + 0.4]], 3.2);
         corrida = false; J.yaw = J.yawAlvo = Math.PI; await chutar(J);
         cam({ px: P.gx + 6, py: 1.6, pz: P.gz + 4.2, tx: P.gx, ty: 0.9, tz: P.gz });
-        await rolar(B, J.x - 0.4, J.z, P.gx - 0.1, P.gz - 1.4, 700, 0.9);
+        { const bx = J.x - 0.4, bz = J.z, gx = P.gx - 0.1, gz = P.gz - 1.4, gz0 = Go.z, y0 = Go.y; Go.poseFn = (Q, m) => { m.raiz.rotation.x = Q._voo * 1.25; m.bracoE.rotation.z = m.bracoD.rotation.z = 0.4 + 2.3 * Q._voo; usarJoelhos(m, -0.3, -0.7); }; Go._voo = 0;
+          await Dr().tween(640, (k) => { B.position.set(bx + (gx - bx) * k, 0.11 + 1.75 * Math.sin(k * Math.PI * 0.5), bz + (gz - bz) * k); B.rotation.z -= 0.4; const v = Math.max(0, (k - 0.3) / 0.7); Go._voo = v; Go.z = gz0 - 1.0 * v; Go.y = y0 + Math.sin(v * Math.PI * 0.8) * 0.55; }, true); Go.y = y0; B.position.set(gx - 0.5, 0.11, gz + 0.1); await Dr().tween(300, (k) => { Go._voo = 1; Go.y = y0 + 0.12 * (1 - k); }); }
+        J.yawAlvo = yawPara(A.x - J.x, A.z - J.z); Dr().atuar(J, 'viva', 6000);
+        // o João de pé na arquibancada, gritando no celular com o braço para cima
+        A.sentado = false; A.y = 0; A.x = arq.x; A.z = arq.z + 0.1; A.y = arq.h; A.poseFn = (Q, m) => { poseGrava(Q, m); m.bracoE.rotation.z = 2.7 + Math.sin((Q.t || 0) * 12) * 0.15; m.bracoE.rotation.x = -0.2; usarCabeca(m, 0.14); m.raiz.position.y += Math.abs(Math.sin((Q.t || 0) * 9)) * 0.1; };
+        cam({ px: arq.x + 2.9, py: 1.7, pz: arq.z - 0.72, tx: arq.x, ty: 1.45, tz: arq.z, para: { px: arq.x + 2.2, py: 1.75, pz: arq.z - 0.72, tx: arq.x, ty: 1.5, tz: arq.z }, ms: 4000 });   // do corredor entre a cerca e a arquibancada
         await fala('joao', tt(X('"...BATEU! NO ÂNGULO! GOOOOOOOOOOOL! É DA CIDADEZINHA! É DO SAPO CURURU! SOLTA O GRITO, MINHA GENTE!"', '“...SHOOTS! TOP CORNER! GOOOOOOOOOOOAL! IT’S OUR LITTLE TOWN’S! IT’S SAPO CURURU’S! LET IT OUT, FOLKS!”', '“...¡LE PEGÓ! ¡AL ÁNGULO! ¡GOOOOOOOOOOOL! ¡ES DE NUESTRO PUEBLITO! ¡ES DEL SAPO CURURU! ¡GRITEN, SEÑORAS Y SEÑORES!”', '“...TIRA! ALL’INCROCIO! GOOOOOOOOOOOL! È DELLA NOSTRA CITTADINA! È DEL SAPO CURURU! URLATE, GENTE!”', '« ...IL FRAPPE ! LUCARNE ! BUUUUUUUUUUUT ! C’EST NOTRE PETITE VILLE ! C’EST LE SAPO CURURU ! LÂCHEZ-VOUS, MESDAMES ET MESSIEURS ! »')));
         Dialogo.esconder(); await preto(true, 600);
         // no banco de reservas (dentro do campo, de frente para ele): os dois sentados, ouvindo a gravação
@@ -1066,9 +1079,7 @@
           if (r === 3) { await api.falaGrossa('joao', 'joao', ops[3], tt(X('...Tá. Foi mal ter falado. Esquece.', '...Okay. Sorry I said anything. Forget it.', '...Bueno. Perdón por haberlo dicho. Olvídalo.', '...Va bene. Scusa se l’ho detto. Lascia perdere.', '...D’accord. Désolé d’en avoir parlé. Oublie.'))); j.cena100 = 'grossa'; }
           else if (r === 0) {
             await fala('jog', ops[0]); Dialogo.esconder();
-            await preto(true, 500); levantarAtor(A, cx + api.ABRACO_D / 2, cz); levantarAtor(J, cx - api.ABRACO_D / 2, cz); A.poseFn = J.poseFn = null; zerarCabeca(A); zerarCabeca(J); A.yaw = A.yawAlvo = Math.PI; J.yaw = J.yawAlvo = 0;
-            cam({ px: cx + 0.3, py: 1.7, pz: cz + 3.0, tx: cx, ty: 1.2, tz: cz }); await esperar(200); await preto(false, 500);
-            A.gesto = J.gesto = 'abraco'; api.coracoes(cx, 1.8, cz); await esperar(3200); separar(); await esperar(300);
+            A.poseFn = J.poseFn = null; await Dr().levantarChao(A); A.yawAlvo = Math.PI; await Dr().levantarChao(J); await Dr().abraco(A, J, { ms: 3200, coracao: true });
             await fala('joao', tt(X('...Eu tô sem narração. Pela segunda vez na vida. As duas foram com você.', '...I’m out of commentary. For the second time in my life. Both times with you.', '...Me quedé sin narración. Por segunda vez en la vida. Las dos fueron contigo.', '...Sono senza parole. Per la seconda volta nella vita. Tutte e due con te.', '...Je n’ai plus de commentaire. Pour la deuxième fois de ma vie. Les deux fois avec toi.')));
             j.cena100 = 'romance'; somarJo(6); api.mariposa();
           } else if (r === 1) {
@@ -1076,9 +1087,7 @@
             j.cena100 = 'talvez'; somarJo(3);
           } else {
             await fala('jog', ops[2]); await fala('joao', tt(X('...Justo. Melhor amigo é cargo vitalício, viu? E eu não abro mão dele. Vem cá.', '...Fair. Best friend is a lifetime position, okay? And I’m not giving it up. Come here.', '...Justo. Mejor amigo es un cargo vitalicio, ¿eh? Y no lo dejo. Ven acá.', '...Giusto. Migliore amico è una carica a vita, eh? E non ci rinuncio. Vieni qua.', '...D’accord. Meilleur ami, c’est un poste à vie, hein ? Et je ne le lâche pas. Viens là.')));
-            Dialogo.esconder(); await preto(true, 500); levantarAtor(A, cx + api.ABRACO_D / 2, cz); levantarAtor(J, cx - api.ABRACO_D / 2, cz); A.poseFn = J.poseFn = null; zerarCabeca(A); zerarCabeca(J); A.yaw = A.yawAlvo = Math.PI; J.yaw = J.yawAlvo = 0;
-            cam({ px: cx + 0.3, py: 1.7, pz: cz + 3.0, tx: cx, ty: 1.2, tz: cz }); await esperar(200); await preto(false, 500);
-            A.gesto = J.gesto = 'abraco'; await esperar(3200); separar(); A.gesto = J.gesto = 'ri'; await esperar(800); A.gesto = J.gesto = null;
+            Dialogo.esconder(); A.poseFn = J.poseFn = null; await Dr().levantarChao(A); A.yawAlvo = Math.PI; await Dr().levantarChao(J); await Dr().abraco(A, J, { ms: 3000 }); A.gesto = J.gesto = 'ri'; await esperar(800); A.gesto = J.gesto = null;
             j.cena100 = 'amizade'; somarJo(5);
           }
         } else {
@@ -1091,16 +1100,14 @@
             await fala('jog', ops[r]);
             await fala('joao', r === 0 ? tt(X('Pra sempre. E quando eu narrar a sua estreia num time grande, eu vou chorar no ar. Já aviso.', 'Forever. And when I commentate your debut for a big club, I’m going to cry on air. Fair warning.', 'Para siempre. Y cuando narre tu debut en un equipo grande, voy a llorar en el aire. Te aviso.', 'Per sempre. E quando racconterò il tuo debutto in una grande squadra, piangerò in diretta. Ti avviso.', 'Pour toujours. Et quand je commenterai tes débuts dans un grand club, je vais pleurer à l’antenne. Je te préviens.'))
               : tt(X('Do país não sei. Mas da cidadezinha, com você em campo, com certeza.', 'Of the country, I don’t know. But of our little town, with you on the pitch, for sure.', 'Del país no sé. Pero del pueblito, contigo en la cancha, seguro.', 'Del paese non so. Ma della cittadina, con te in campo, di sicuro.', 'Du pays, je ne sais pas. Mais de notre petite ville, avec toi sur le terrain, c’est sûr.')));
-            Dialogo.esconder(); await preto(true, 500); levantarAtor(A, cx + api.ABRACO_D / 2, cz); levantarAtor(J, cx - api.ABRACO_D / 2, cz); A.poseFn = J.poseFn = null; zerarCabeca(A); zerarCabeca(J); A.yaw = A.yawAlvo = Math.PI; J.yaw = J.yawAlvo = 0;
-            cam({ px: cx + 0.3, py: 1.7, pz: cz + 3.0, tx: cx, ty: 1.2, tz: cz }); await esperar(200); await preto(false, 500);
-            A.gesto = J.gesto = 'abraco'; await esperar(3200); separar(); A.gesto = J.gesto = 'ri'; await esperar(800); A.gesto = J.gesto = null;
+            Dialogo.esconder(); A.poseFn = J.poseFn = null; await Dr().levantarChao(A); A.yawAlvo = Math.PI; Dr().atuar(A, 'consola', 900); await esperar(450); await Dr().levantarChao(J); await Dr().abraco(A, J, { ms: 3000 }); A.gesto = J.gesto = 'ri'; await esperar(800); A.gesto = J.gesto = null;
             j.cena100 = 'irmao'; somarJo(6); api.mariposa();
           }
         }
         Dialogo.esconder();
         // ele pega a bola da escola, acena e vai embora pelo portão (some no escuro do fade, não na frente da câmera)
-        if (A.sentado) { levantarAtor(A, cx + 0.5, cz); A.poseFn = null; zerarCabeca(A); }
-        soltar(bola); A.bola = prop(bolaMesh(true)); A.poseFn = poseSegura; if (J.sentado) { levantarAtor(J, cx - 0.5, cz); J.poseFn = null; zerarCabeca(J); }
+        if (A.sentado) { A.poseFn = null; await Dr().levantarChao(A); zerarCabeca(A); } if (J.sentado) { J.poseFn = null; await Dr().levantarChao(J); zerarCabeca(J); }
+        await Dr().andarAte(A, [[bola.position.x + 0.3, bola.position.z]], 1.2); A.yawAlvo = Math.PI; { const y0 = bola.position.y; const q = [bola.position.x, bola.position.z]; await Dr().tween(420, (k) => { bola.position.set(q[0] + (A.x + Math.cos(A.yaw) * 0.36 - q[0]) * k, y0 + (1.0 - y0) * k, q[1] + (A.z - Math.sin(A.yaw) * 0.36 - q[1]) * k); }); } soltar(bola); A.bola = prop(bolaMesh(true)); A.poseFn = poseSegura;   // (8.2.3) levanta, busca a bola e pega (antes ela aparecia na mão)
         if (j.cena100 !== 'grossa') { A.yawAlvo = yawPara(J.x - A.x, J.z - A.z); A.gesto = 'acena'; await esperar(900); A.gesto = null; }
         cam({ px: cx - 1.5, py: 1.7, pz: cz + 4.2, tx: cx + 1.5, ty: 0.9, tz: cz - 3 });
         const vai = andar(A, [[cx + 2.5, cz - 3.5], [P.dentro.x, P.dentro.z]], 1.5); await esperar(1600); await preto(true, 800); await vai;

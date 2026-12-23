@@ -69,7 +69,9 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.2.2';
+const VERSAO_JOGO = '8.2.4';
+// 8.2.4 (pedido do Herick): o nome do animal adotado é o jogador quem escreve, na adoção e depois, em casa (eventosRua.js: pedirNome)
+// 8.2.3 (pedido do Herick): A CIDADEZINHA SEM FIM DO MUNDO E AS CENAS DE CORAÇÃO. entorno.js (novo): cerca com porteiras, sítios, vila, girassóis, moinho, túnel, mata, morros e a cidade grande no horizonte, leve; mais espaço para andar em volta do lago; os pedestres saem por porteiras e entram em casas. direcao.js (novo): o diretor das cenas (planos, gestos, olhares, abraços, luz), com todas as cenas de coração revistas (Cadu, Júlia, João, Carla, Rosa, Seu Valdemar, Toninho, Seu Alcimar e Lúcia).
 // 8.2.2: a 8.2.1 junto com a 8.1.16 do repositório (crimes, blitz, vestiário, avião, materiais e mar), sem tirar nada de nenhuma das duas
 // 8.2.1 (pedido do Herick): o áudio sem chiado nem picote: as músicas e os gritos da torcida são gravados antes e tocam prontos, com folga (AudioJogo), um contexto de áudio só e proteção de pico; o Editar abre com a tela da logo e a barra (carregarComLogo) e a tela inicial dele vem dentro de uma moldura (editar.js)
 // 8.2.0 (pedido do Herick): no iPhone o jogo inteiro encolhe para caber no que o Safari deixa ver, com o recorte da câmera de fora (ajustarArea); a mão no peito sem atravessar o corpo (POSE_TRONCO); as cenas em sequência sem a cidadezinha, o mapa ou a saída de bola no meio (cidade.js: preto; metropole.js: seguir); a despedida ao assinar e a chegada no 1º dia depois das férias (serieb.js: aceitarProposta)
@@ -25679,7 +25681,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('intervalo posicaoTime vestiario academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('intervalo posicaoTime entorno direcao vestiario academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
