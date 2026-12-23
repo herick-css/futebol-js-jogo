@@ -246,7 +246,7 @@
       }
       // árvores: 'palma' (coqueiro), 'pinho' (pinheiro de neve), 'redonda' e 'cipreste'
       function arvore(g, x, z, k, tipo, y0) {
-        k = k || 1; y0 = y0 || 0;
+        k = k || 1; y0 = y0 || 0; g.gt = 1;                              // (8.1.11) árvore
         if (tipo === 'palma') {
           for (let i = 0; i < 6; i++) g.box(0.2 * k, 0.6 * k, 0.2 * k, i % 2 ? '#8a6a44' : '#7a5a38', x + i * 0.06 * k, y0 + i * 0.6 * k, z);
           const tx = x + 0.36 * k, ty = y0 + 3.6 * k;
@@ -262,14 +262,15 @@
         } else {
           g.box(0.2 * k, 1.1 * k, 0.2 * k, '#6a4a30', x, y0, z); g.box(1.3 * k, 0.9 * k, 1.3 * k, '#4f9a3f', x, y0 + 1.0 * k, z); g.box(0.9 * k, 0.5 * k, 0.9 * k, '#5fb04a', x, y0 + 1.8 * k, z);
         }
-        return g;
+        g.gt = 0; return g;
       }
       function nuvem(g, x, y, z, k, cor) { cor = cor || '#f4f8fc'; k = k || 1; g.box(3 * k, 0.8 * k, 1.6 * k, cor, x, y, z); g.box(1.8 * k, 0.7 * k, 1.3 * k, cor, x - 0.4 * k, y + 0.6 * k, z); g.box(1.2 * k, 0.5 * k, 1.1 * k, cor, x + 0.9 * k, y + 0.5 * k, z); return g; }
       // um morro de blocos: anéis empilhados com as bordas tremidas (rnd fixo)
       function morro(g, x, z, r, h, cores, passos, sem) {
         let s = sem || 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; passos = passos || 6;
+        const gt0 = g.gt; g.gt = 9;                                        // (8.1.11) mato
         for (let i = 0; i < passos; i++) { const rr = r * (1 - i / passos), yy = h * i / passos; for (let j = 0; j < 10; j++) { const a = j / 10 * Math.PI * 2 + rnd() * 0.3, d = rr * (0.55 + rnd() * 0.4); g.box(rr * 0.9, h / passos + 0.02, rr * 0.9, cores[(i + j) % cores.length], x + Math.cos(a) * d * 0.5, yy, z + Math.sin(a) * d * 0.5); } }
-        return g;
+        g.gt = gt0; return g;
       }
       // (8.0.31) A MULTIDÃO DE FUNDO: gente de blocos (as proporções do boneco do jogo) fundida na malha do cenário: 1 chamada de
       //   desenho para todos, uns 90 triângulos por pessoa. Perto da câmera vão os figurantes de verdade (extra); estes ficam do meio

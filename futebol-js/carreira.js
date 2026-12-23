@@ -468,16 +468,16 @@
       el.onwheel = (e) => { e.preventDefault(); zoomar(M.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); };
       return M.dom;
     }
-    const zMin = () => { const F = M.foto; if (!F) return 0.3; return Math.min(innerWidth / F.W, innerHeight / F.H) * 0.92; };
+    const zMin = () => { const F = M.foto; if (!F) return 0.3; return Math.min(AREA.w / F.W, AREA.h / F.H) * 0.92; };
     function zoomar(z, cx, cy) {
-      const F = M.foto; if (!F) return; const z1 = clamp(z, zMin(), 3.2), ax = cx == null ? innerWidth / 2 : cx, ay = cy == null ? innerHeight / 2 : cy;
+      const F = M.foto; if (!F) return; const z1 = clamp(z, zMin(), 3.2), ax = cx == null ? AREA.w / 2 : cx, ay = cy == null ? AREA.h / 2 : cy;
       const wx = (ax - M.pan.x) / M.zoom, wy = (ay - M.pan.y) / M.zoom; M.zoom = z1; M.pan.x = ax - wx * z1; M.pan.y = ay - wy * z1; aplicarPalco();
     }
     function aplicarPalco() {
       const F = M.foto, D = M.dom; if (!F || !D) return;
-      const w = F.W * M.zoom, h = F.H * M.zoom, mx = innerWidth * 0.35, my = innerHeight * 0.35;   // a foto nunca sai inteira da tela
-      M.pan.x = w <= innerWidth ? (innerWidth - w) / 2 : clamp(M.pan.x, innerWidth - w - mx, mx);
-      M.pan.y = h <= innerHeight ? (innerHeight - h) / 2 : clamp(M.pan.y, innerHeight - h - my, my);
+      const w = F.W * M.zoom, h = F.H * M.zoom, mx = AREA.w * 0.35, my = AREA.h * 0.35;   // a foto nunca sai inteira da tela
+      M.pan.x = w <= AREA.w ? (AREA.w - w) / 2 : clamp(M.pan.x, AREA.w - w - mx, mx);
+      M.pan.y = h <= AREA.h ? (AREA.h - h) / 2 : clamp(M.pan.y, AREA.h - h - my, my);
       D.palco.style.transform = 'translate(' + M.pan.x.toFixed(1) + 'px,' + M.pan.y.toFixed(1) + 'px) scale(' + M.zoom.toFixed(4) + ')';
       const k = (1 / M.zoom).toFixed(4); for (const P of M.pins) P.b.style.transform = 'translate(-50%,-50%) scale(' + k + ')'; D.eu.style.transform = 'scale(' + k + ')';
       espalharPins();
@@ -542,7 +542,7 @@
         const s = S(); s.travaPasso = true; if (s.jog.sentado) try { api.levantar(); } catch (e) { /* nada */ }
         if (!M.foto || M.suja || Math.abs(horaAbs() - M.fotoH) > 1) fotografar();
         const D = montarDom(); M.st = {}; M.tSt = 2; montarPins();
-        if (!M.zoomOk) { M.zoomOk = true; M.zoom = Math.max(zMin(), innerWidth / M.foto.W); const q = M.foto.proj(s.jog.x, 0, s.jog.z); M.pan.x = innerWidth / 2 - q.u * M.zoom; M.pan.y = innerHeight / 2 - q.v * M.zoom; }
+        if (!M.zoomOk) { M.zoomOk = true; M.zoom = Math.max(zMin(), AREA.w / M.foto.W); const q = M.foto.proj(s.jog.x, 0, s.jog.z); M.pan.x = AREA.w / 2 - q.u * M.zoom; M.pan.y = AREA.h / 2 - q.v * M.zoom; }
         aplicarPalco(); mostrarMapa(true); pintarHud();
         if (!car().dica) { car().dica = true; gravar(); await card({ tit: T(TX.mapa), txt: T(TX.dica) }); }
       } catch (e) { console.warn('[Carreira] mapa:', e); }

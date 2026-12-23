@@ -186,8 +186,8 @@
 #livre .lvMed { display: block; font: 600 10px/1.2 var(--font-body); opacity: .8; text-shadow: none; letter-spacing: .02em; }
 #lvPreto { position: fixed; inset: 0; z-index: 45; background: #000; opacity: 0; pointer-events: none; transition: opacity .4s linear; }
 #lvPreto.on { opacity: 1; pointer-events: auto; }
-#lvPular { position: fixed; z-index: 46; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: auto !important; min-width: 110px; --p: var(--p2, 2px) !important; min-height: 40px !important; font-size: 12px !important; }
-#lvLegenda { position: fixed; z-index: 44; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 160px); text-align: center;
+#lvPular { position: fixed; z-index: 46; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px) + var(--sobra, 0px)); width: auto !important; min-width: 110px; --p: var(--p2, 2px) !important; min-height: 40px !important; font-size: 12px !important; }
+#lvLegenda { position: fixed; z-index: 44; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px) + var(--sobra, 0px)); transform: translateX(-50%); max-width: calc(100% - 160px); text-align: center;
   font: 700 clamp(12px, calc(2.6 * var(--avh, 1vh)), 17px)/1.25 var(--font-display); letter-spacing: .08em; color: #fff; text-shadow: 0 2px 0 #000, 0 0 6px #000; pointer-events: none; }
 /* a Copa dos Campeões: azul-noite, estrelas e prata */
 #livre.lvChamp { background-color: #020718; background-image: radial-gradient(ellipse 75% 55% at 50% 22%, rgba(52,92,214,.42), rgba(2,7,24,0) 70%),

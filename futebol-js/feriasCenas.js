@@ -56,8 +56,8 @@
         let s = 99; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
         for (let i = 0; i < 260; i++) { const w = 0.25 + rnd() * 0.5, d = 0.25 + rnd() * 0.5, x = (rnd() - 0.5) * 60, z = -3 + rnd() * 24; g.quad([x, 0.012, z], [x + w, 0.012, z], [x + w, 0.012, z + d], [x, 0.012, z + d], rnd() < 0.5 ? '#b89c66' : '#ceb482', [0, 1, 0]); }   // as manchas da areia (8.0.31: só o topo)
         g.box(320, 0.3, 4, '#b89c68', 0, -0.32, -4);   // a areia molhada
-        g.box(300, 0.2, 260, '#2478ae', 0, -0.36, -136);   // o mar
-        for (let z = -9; z > -120; z -= 6) g.box(300, 0.02, 1.4, '#2c88bc', 0, -0.17, z);   // as faixas mais claras da água
+        g.gt = 2; g.box(300, 0.2, 260, '#2478ae', 0, -0.36, -136);   // o mar (8.1.11: gt 2, água)
+        g.gt = 5; for (let z = -9; z > -120; z -= 6) g.box(300, 0.02, 1.4, '#2c88bc', 0, -0.17, z); g.gt = 0;   // as faixas mais claras da água
         // o morro do outro lado da enseada e as ilhas no horizonte
         E.morro(g, -46, -95, 26, 14, ['#3f8a4a', '#4f9a52', '#2f7a42'], 5, 11); E.morro(g, 52, -110, 30, 18, ['#3f8a4a', '#4f9a52', '#2f7a42'], 5, 23);   /* (8.0.31: 5 degraus em vez de 7: a gente da praia ocupou o orçamento) */ E.morro(g, 12, -150, 14, 6, ['#4a8a6a', '#5a9a7a'], 5, 31);
         // a orla ao sul: o calçadão, a avenida e os prédios
@@ -258,7 +258,7 @@
     function plantacao(g, rnd) {
       const C = ['#6aa84f', '#8ab84a', '#c9b858', '#5a9a42', '#a8c060', '#d8c070', '#7ab04c'];
       for (let x = -160; x < 160; x += 20) for (let z = -160; z < 160; z += 20) { if (Math.abs(x + 10) < 14 && Math.abs(z + 10) < 14) continue; g.box(19.6, 0.1, 19.6, C[Math.floor(rnd() * C.length)], x + 10, -0.12, z + 10); }
-      g.box(320, 0.08, 6, '#3a8ac8', 0, -0.1, -48); g.box(320, 0.12, 3, '#9a9488', 0, -0.1, 30);   // o rio e a estrada
+      g.gt = 2; g.box(320, 0.08, 6, '#3a8ac8', 0, -0.1, -48); g.gt = 0; g.box(320, 0.12, 3, '#9a9488', 0, -0.1, 30);   // o rio e a estrada
       for (let i = 0; i < 40; i++) { const x = (rnd() - 0.5) * 300, z = (rnd() - 0.5) * 300; if (Math.hypot(x, z) > 20) g.box(3 + rnd() * 3, 2 + rnd() * 2, 3 + rnd() * 3, '#3f7a3a', x, 0, z); }
     }
     return {
@@ -359,8 +359,8 @@
       montar(E) {
         let s = 55; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
         const g = E.G();
-        g.box(320, 0.2, 320, '#1f6fa4', 0, -0.36, 0); g.quad([-160, -0.4, -160], [160, -0.4, -160], [160, -0.4, 160], [-160, -0.4, 160], '#4aa8d0', [0, -1, 0]);   // o mar (por cima) e a superfície vista de baixo
-        for (let z = -150; z < 150; z += 7) g.box(320, 0.02, 1.6, '#2a80b4', 0, -0.17, z);
+        g.gt = 2; g.box(320, 0.2, 320, '#1f6fa4', 0, -0.36, 0); g.gt = 0; g.quad([-160, -0.4, -160], [160, -0.4, -160], [160, -0.4, 160], [-160, -0.4, 160], '#4aa8d0', [0, -1, 0]);   // o mar (por cima) e a superfície vista de baixo
+        g.gt = 5; for (let z = -150; z < 150; z += 7) g.box(320, 0.02, 1.6, '#2a80b4', 0, -0.17, z); g.gt = 0;
         E.morro(g, -70, -120, 30, 14, ['#3f8a4a', '#4f9a52', '#d8c48a'], 7, 5); E.morro(g, 90, -140, 24, 10, ['#3f8a4a', '#4f9a52'], 6, 9);
         // o fundo: a areia com as ondulações, as pedras e o recife (corais de cores fortes, os leques, as estrelas)
         for (let x = -40; x < 40; x += 4) for (let z = -40; z < 40; z += 4) g.quad([x, fundoY(x, z), z], [x + 4, fundoY(x + 4, z), z], [x + 4, fundoY(x + 4, z + 4), z + 4], [x, fundoY(x, z + 4), z + 4], ((x + z) / 4) % 2 ? '#d8c890' : '#cdbd84', [0, 1, 0]);

@@ -691,7 +691,7 @@
                 await esperar(3600); leg('');
               });
               camCama(); if (umaVez('namorar|' + p.id)) somar(p.id, 3); mt().noiteBoa = hoje() + 1; noiteBoa = true;
-              if (p.vis) p.romance(); else try { if (M.fam && M.fam.namorou) M.fam.namorou(p); } catch (e) { console.warn('[Casa] família:', e); }   // (8.0.58) noivos ou casados: o 1% (a gravidez ou, com o mesmo gênero, o pedido de adoção: familia.js)
+              if (p.vis) { p.romance(); if (p.namorou) p.namorou(); } else try { if (M.fam && M.fam.namorou) M.fam.namorou(p); } catch (e) { console.warn('[Casa] família:', e); }   // (8.0.58) noivos ou casados: o 1% (a gravidez ou, com o mesmo gênero, o pedido de adoção: familia.js)
             }
             await dormirNoite(antes); if (p.vis) p.acordou(); dormiu = true; break;
           }

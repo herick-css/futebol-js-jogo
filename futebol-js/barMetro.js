@@ -457,6 +457,7 @@
       const s = S(), g = reg(i), G = GN(i); let ult = -1;
       const V = M.visita = { id: 'visita', vis: true, i, nome: nomeDe(i), fem: !G.h, amigo: !!g.amigo, criar: (prova) => criarPessoa(i, prova), dormiu: false, indo: false, custo, risco, pes: PES_VIS[g.amigo ? 'amigo' : 'par'],
         fala: (k) => { const h = dd().hora, L0 = V_FALA[k] || (Math.random() < 0.45 && s.dentro && M.casaPar && V_FALA[M.casaPar._P.canto]) || (h < 11 && V.dormiu ? V_FALA.manha : h >= 22 || h < 5 ? V_FALA.noite : null) || V_FALA.papo; let n = Math.floor(Math.random() * L0.length); if (L0[n] === ult) n = (n + 1) % L0.length; ult = L0[n]; return t(L0[n], eu(), clube()); },
+        namorou: () => { if (M.pen) M.pen.sorte(i); },   // (8.1.11, pedido do Herick) depois do "Namorar" na cama: 5% (pensaoMetro.js)
         romance: () => { g.bj = 1; g.amigo = 0; if (!V.caso) { V.caso = true; const RL = REL(); if (RL) RL.casoBar({ i, nome: G.nome, fem: !G.h, beijo: true, b: beb() }); } }, somar: (n) => { g.am = (g.am | 0) + n; }, acordou: () => { V.dormiu = true; L.tVai = 40; } };
       M.junto = null; mt().onde = 'casa'; L.tVai = 0; try { await api.preto(true, 300); await C.fechar(); await api.entrarEm({ nome: 'mtCasa', x: s.jog.x - 0.4, z: s.jog.z, sai: 0 }); } catch (e) { console.warn('[Bar] visita:', e); M.visita = null; return false; }
       try { api.liberar(); } catch (e) { /* nada */ } gravar(); return false;

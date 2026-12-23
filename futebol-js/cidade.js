@@ -1460,7 +1460,10 @@
   const hexN = (h) => (typeof h === 'number' ? h : parseInt(String(h).slice(1), 16));
   const escurece = (h, k) => { const n = hexN(h); return (Math.round(((n >> 16) & 255) * k) << 16) | (Math.round(((n >> 8) & 255) * k) << 8) | Math.round((n & 255) * k); };
   class Geo {
-    constructor() { this.p = []; this.n = []; this.c = []; }
+    // (8.1.11) gt = de que é feita a face, para os modos Bonito e O melhor (graficos.js): 0 nada, 1 árvore, 2 água, 3 telha, 4 parede de prédio, 5 onda antiga (some nesses modos), 6 água caindo, 7 chão grande (o quad marca sozinho), 8 vidro, 9 mato.
+    //   Vai no TAMANHO da normal (1 + gt): a luz usa só a direção dela, então o modo Padrão desenha igual, sem nenhum dado a mais na memória, e o tipo sobrevive a toda cópia e junção de malhas.
+    constructor() { this.p = []; this.n = []; this.c = []; this.gt = 0; }
+    feito(gt, fn) { const a = this.gt; this.gt = gt; try { fn(); } finally { this.gt = a; } return this; }   // (8.1.11) tudo o que fn desenhar é deste tipo
     _cor(c) { const n = hexN(c); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
     // quatro cantos em volta da face; "fora" diz para que lado ela olha (a ordem é corrigida sozinha)
     quad(a, b, c, d, cor, fora) {
@@ -1469,6 +1472,8 @@
       if (fora && nx * fora[0] + ny * fora[1] + nz * fora[2] < 0) { const t = b; b = d; d = t; nx = -nx; ny = -ny; nz = -nz; }
       const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       const k = this._cor(cor);
+      const gt = this.gt || (l > 9 && ny > 0.9 ? 7 : 0);                 // (8.1.11) face deitada com mais de 9 m²: é chão (7: a cor dele diz se é grama, terra ou piso)
+      if (gt) { if (gt === 2 && ny > 0.9) this.aguaY = a[1]; nx *= 1 + gt; ny *= 1 + gt; nz *= 1 + gt; }
       for (const v of [a, b, c, a, c, d]) { this.p.push(v[0], v[1], v[2]); this.n.push(nx, ny, nz); this.c.push(k[0], k[1], k[2]); }
       return this;
     }
@@ -1478,6 +1483,7 @@
       if (fora && nx * fora[0] + ny * fora[1] + nz * fora[2] < 0) { const t = b; b = c; c = t; nx = -nx; ny = -ny; nz = -nz; }
       const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       const k = this._cor(cor);
+      if (this.gt) { nx *= 1 + this.gt; ny *= 1 + this.gt; nz *= 1 + this.gt; }   // (8.1.11)
       for (const v of [a, b, c]) { this.p.push(v[0], v[1], v[2]); this.n.push(nx, ny, nz); this.c.push(k[0], k[1], k[2]); }
       return this;
     }
@@ -1498,7 +1504,7 @@
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-      return new THREE.Mesh(g, mat);
+      const ms = new THREE.Mesh(g, mat); if (this.aguaY != null) ms.userData.aguaY = this.aguaY; return ms;   // (8.1.11) a altura da água, para o reflexo do modo O melhor
     }
   }
 
@@ -1749,7 +1755,7 @@
   function janela(G, w, d, face, u, y, jw, jh, moldura, vidro) {
     naFace(G, w, d, face, u, y - 0.1, 0, jw + 0.2, jh + 0.2, 0.1, moldura || '#f4f2ea');
     const h = Math.sin(u * 12.9898 + y * 78.233 + w * 3.71 + d * 1.37 + face.charCodeAt(0) * 0.7) * 43758.5453, acesa = G.vid && h - Math.floor(h) < 0.55;   // ~55% das janelas acendem à noite
-    naFace(acesa ? G.vid : G, w, d, face, u, y, 0, jw, jh, 0.14, vidro || '#4f6f86');
+    { const V = acesa ? G.vid : G, a = V.gt; V.gt = 8; naFace(V, w, d, face, u, y, 0, jw, jh, 0.14, vidro || '#4f6f86'); V.gt = a; }   // (8.1.11) o vidro
     if (jw > 0.7) naFace(G, w, d, face, u, y + jh * 0.48, 0, 0.07, jh * 0.04 + 0.03, 0.16, moldura || '#f4f2ea');
     naFace(G, w, d, face, u, y - 0.16, 0.04, jw + 0.34, 0.08, 0.22, moldura || '#f4f2ea');
   }
@@ -1766,7 +1772,7 @@
       const yE = h - e * rh / (d / 2), xa = -w / 2 - e, xb = w / 2 + e, top = h + rh;
       for (const s of [1, -1]) {
         const a = [xa, yE, s * (d / 2 + e)], b = [xb, yE, s * (d / 2 + e)], c = [xb, top, 0], dd = [xa, top, 0];
-        G.quad(a, b, c, dd, cor, [0, 1, s]); G.quad(a, b, c, dd, inf, [0, -1, -s]);
+        G.gt = 3; G.quad(a, b, c, dd, cor, [0, 1, s]); G.gt = 0; G.quad(a, b, c, dd, inf, [0, -1, -s]);   // (8.1.11) gt 3: telha
         G.box(xb - xa + 0.04, 0.16, 0.08, escurece(cor, 0.8), 0, yE - 0.12, s * (d / 2 + e + 0.02));           // testeira
       }
       for (const s of [1, -1]) G.tri([s * w / 2, h, d / 2], [s * w / 2, h, -d / 2], [s * w / 2, top, 0], corOitao, [s, 0, 0]);
@@ -1775,7 +1781,7 @@
       const yE = h - e * rh / (w / 2), za = -d / 2 - e, zb = d / 2 + e, top = h + rh;
       for (const s of [1, -1]) {
         const a = [s * (w / 2 + e), yE, za], b = [s * (w / 2 + e), yE, zb], c = [0, top, zb], dd = [0, top, za];
-        G.quad(a, b, c, dd, cor, [s, 1, 0]); G.quad(a, b, c, dd, inf, [-s, -1, 0]);
+        G.gt = 3; G.quad(a, b, c, dd, cor, [s, 1, 0]); G.gt = 0; G.quad(a, b, c, dd, inf, [-s, -1, 0]);
         G.box(0.08, 0.16, zb - za + 0.04, escurece(cor, 0.8), s * (w / 2 + e + 0.02), yE - 0.12, 0);
       }
       for (const s of [1, -1]) G.tri([w / 2, h, s * d / 2], [-w / 2, h, s * d / 2], [0, top, s * d / 2], corOitao, [0, 0, s]);
@@ -1807,6 +1813,7 @@
   function edificio(o) {
     const r = o.r, w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, G = new Geo();
     const h = o.h, cor = o.cor;
+    G.gt = 4;                                                         // (8.1.11) o corpo do prédio é parede (reboco ou tijolo)
     if (o.nicho) {                                                    // vão de verdade na frente (o balcão do lanche): o corpo é montado em pedaços em volta dele
       const N = o.nicho, zf = d / 2 - N.prof / 2, xl = N.u - N.larg / 2, xr = N.u + N.larg / 2;
       G.box(w, h, d - N.prof, cor, 0, 0, -N.prof / 2, '#9a968c');
@@ -1814,6 +1821,7 @@
       if (xr < w / 2 - 0.01) G.box(w / 2 - xr, h, N.prof, cor, (xr + w / 2) / 2, 0, zf, '#9a968c');
       G.box(N.larg, h - N.alt, N.prof, cor, N.u, N.alt, zf, '#9a968c');
     } else G.box(w, h, d, cor, 0, 0, 0, '#9a968c');
+    G.gt = 0;
     { const bc = o.barrado || escurece(cor, 0.72);                      // com vão (o balcão) o barrado também é em pedaços: antes uma caixa inteira cobria o vão e escondia as pernas do seu Valdemar
       if (o.nicho) { const N = o.nicho, zf = d / 2 - N.prof / 2, xl = N.u - N.larg / 2, xr = N.u + N.larg / 2;
         G.box(w + 0.08, 0.9, d - N.prof + 0.08, bc, 0, 0, -N.prof / 2);
@@ -1866,7 +1874,7 @@
       for (const v of G.c) D.c.push(v); };
     const predio = (r, frente, h, andares, cor, o) => {
       o = o || {}; const w = r.x1 - r.x0, d = r.z1 - r.z0, G = new Geo(); G.vid = new Geo();
-      G.box(w, h, d, cor, 0, 0, 0, '#9a968c'); G.box(w + 0.08, 0.9, d + 0.08, escurece(cor, 0.72), 0, 0, 0);
+      G.gt = 4; G.box(w, h, d, cor, 0, 0, 0, '#9a968c'); G.gt = 0; G.box(w + 0.08, 0.9, d + 0.08, escurece(cor, 0.72), 0, 0, 0);
       for (let a = 1; a < andares; a++) G.box(w + 0.06, 0.2, d + 0.06, escurece(cor, 0.85), 0, a * (h / andares) - 0.1, 0);
       porta(G, w, d, 'f', -w * 0.18, 1.1, 2.2, '#5b3a22');
       for (let a = 0; a < andares; a++) for (let u = -w / 2 + 1.2; u < w / 2 - 0.8; u += 2.2) if (a > 0 || Math.abs(u + w * 0.18) > 1.2) janela(G, w, d, 'f', u, 1.0 + a * (h / andares), 1.0, 1.1);
@@ -1954,12 +1962,14 @@
     // --- chão da cidade (uma textura) e chão de fora (faixas que só se encostam pela borda)
     const texC = guardar(texChao()); S.chaoImg = texC.image;
     const chao = new THREE.Mesh(guardar(new THREE.PlaneGeometry(240, 152)), guardar(new THREE.MeshLambertMaterial({ map: texC })));
+    chao.material.userData.gfxChao = [1 / 240, 1 / 152];   // (8.1.11) o chão que os modos Bonito e O melhor detalham (quanto da textura vale 1 m)
     chao.rotation.x = -Math.PI / 2; g.add(chao);
     const tg = guardar(texGrama()), te = guardar(texEstrada());
     const faixaChao = (x0, x1, z0, z1, estrada) => {
       const geo = guardar(new THREE.PlaneGeometry(x1 - x0, z1 - z0)), uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, estrada ? (x0 + 120 + uv.getX(i) * (x1 - x0)) / ESTRADA_L : uv.getX(i) * (x1 - x0) / 10.7, estrada ? uv.getY(i) : uv.getY(i) * (z1 - z0) / 10.7);   // a estrada conta o x do mundo: o tracejado continua o da avenida (de −120 em 8 m)
       const m = new THREE.Mesh(geo, guardar(new THREE.MeshLambertMaterial({ map: estrada ? te : tg })));
+      m.material.userData.gfxChao = estrada ? 1 : [1 / 10.7, 1 / 10.7];   // (8.1.11)
       m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); g.add(m);
     };
     faixaChao(-420, 420, -420, LIM.z0); faixaChao(-420, 420, LIM.z1, 420);
@@ -1967,13 +1977,14 @@
     montarArredores(g, te);
     // --- morros em volta (meio enterrados: cruzam o chão, nunca ficam no mesmo plano)
     const geoMorro = guardar(new THREE.SphereGeometry(1, 12, 7)), matMorro = [guardar(new THREE.MeshLambertMaterial({ color: 0x6f9a4a, flatShading: true })), guardar(new THREE.MeshLambertMaterial({ color: 0x5f8a40, flatShading: true })), guardar(new THREE.MeshLambertMaterial({ color: 0x7ea558, flatShading: true }))];
+    for (const m of matMorro) m.userData.gfxChao = 1;   // (8.1.11) os morros também ganham a grama
     const morro = (x, z, rx, ry, rz) => { const m = new THREE.Mesh(geoMorro, matMorro[Math.floor(rnd() * 3)]); m.scale.set(rx, ry, rz); m.position.set(x, -ry * 0.35, z); m.rotation.y = rnd() * 3; g.add(m); };
     for (let i = 0; i < 16; i++) morro(-260 + i * 34 + rnd() * 14, -125 - rnd() * 60, 30 + rnd() * 26, 14 + rnd() * 16, 22 + rnd() * 16);   // ao norte (a "serra" das fotos)
     for (let i = 0; i < 9; i++) morro(-240 + i * 60 + rnd() * 20, 125 + rnd() * 50, 26 + rnd() * 20, 7 + rnd() * 8, 18 + rnd() * 12);
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = (i < 2 ? -1 : 1) * (40 + rnd() * 60); morro(s * (175 + rnd() * 50), z, 24 + rnd() * 14, 8 + rnd() * 10, 22 + rnd() * 12); }
 
     // --- calçadas elevadas (12 cm) com meio-fio mais escuro
-    { const tc = guardar(texCalcada()), mTop = guardar(new THREE.MeshLambertMaterial({ map: tc })), mLado = guardar(new THREE.MeshLambertMaterial({ color: 0x6f7278 }));   // lajotas quadradas no topo (cinza)
+    { const tc = guardar(texCalcada()), mTop = guardar(new THREE.MeshLambertMaterial({ map: tc, userData: { gfxChao: 1 } })), mLado = guardar(new THREE.MeshLambertMaterial({ color: 0x6f7278 }));   // lajotas quadradas no topo (cinza)
       // todas as calçadas em DUAS malhas (o piso de lajota e as beiradas): uma caixa por calçada com 6 materiais eram até 6 desenhos cada
       { const A = { p: [], n: [], u: [] }, B = { p: [], n: [], u: [] };
         for (const c of CALCADAS) {
@@ -2251,11 +2262,13 @@
         P.needsUpdate = true; U.needsUpdate = true; geoA.computeBoundingSphere(); }
       const agua = new THREE.Mesh(geoA, guardar(new THREE.MeshLambertMaterial({ map: ta, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -1 })));
       agua.rotation.x = -Math.PI / 2; agua.scale.set(LAGO.rx, LAGO.rz, 1); agua.position.set(LAGO.cx, 0.05, LAGO.cz); g.add(agua); S.agua = agua;
+      // (8.1.11) o que os modos Bonito e O melhor precisam para a água de verdade: a fundura e a distância da margem em cada ponto da textura (u, v), e as camadas de ondinha que ela substitui
+      const camadas = []; agua.userData.agua = { tipo: 'lago', some: camadas, larg: LAGO.rx * 2 * FORMA_MAX, comp: LAGO.rz * 2 * FORMA_MAX, em(u, v) { const nx = (u * 2 - 1) * FORMA_MAX, ny = (v * 2 - 1) * FORMA_MAX, r = Math.hypot(nx, ny), f = formaLago(-Math.atan2(ny, nx)); return [profLago(LAGO.cx + nx * LAGO.rx, LAGO.cz - ny * LAGO.rz), r > 1e-6 ? (f - r) * Math.hypot(nx / r * LAGO.rx, ny / r * LAGO.rz) : 99]; } };
       S.ondas = [];                                                            // duas camadas de ondinhas por cima, andando devagar em sentidos diferentes (pixels quadrados: 64 px = 15 m)
       for (const [seed, cor, rep, vx, vz, o] of [[71, 'rgba(206,238,250,0.55)', [4, 3.75], 0.011, 0.004, 2], [72, 'rgba(150,205,236,0.5)', [3, 2.8], -0.007, 0.009, 3]]) {
         const tx = guardar(texOndas(seed, cor)); tx.repeat.set(rep[0], rep[1]);
         const m = new THREE.Mesh(geoA, guardar(new THREE.MeshLambertMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -1 - o })));   // (6.6.1) sem 'factor': a água não passa mais por cima das vitórias-régias, da canoa e da mira
-        m.rotation.x = -Math.PI / 2; m.scale.set(LAGO.rx, LAGO.rz, 1); m.position.set(LAGO.cx, 0.05 + o * 0.002, LAGO.cz); m.renderOrder = o; g.add(m); S.ondas.push({ tx, vx, vz });
+        m.rotation.x = -Math.PI / 2; m.scale.set(LAGO.rx, LAGO.rz, 1); m.position.set(LAGO.cx, 0.05 + o * 0.002, LAGO.cz); m.renderOrder = o; g.add(m); S.ondas.push({ tx, vx, vz }); camadas.push(m);
       }
       const G = new Geo(), p = PIER, pw = p.x1 - p.x0, pd = p.z1 - p.z0;
       // o tabuado é uma peça com a textura de tábuas juntas; os pilares sobem MAIS ALTO e mais largos que a tábua e saem para fora da borda (pedaço de madeira passando)
@@ -2272,10 +2285,11 @@
     { const G = new Geo();
       const arvore = (x, z, k, colide) => {
         const Gt = colide ? new Geo() : G;                                   // as árvores onde o jogador chega são peças separadas: a copa fica translúcida na frente da câmera
-        const tr = 0.32 * k, ht = 2.0 * k; Gt.box(tr, ht, tr, '#6c4a2a', x, 0, z);
+        const tr = 0.32 * k, ht = 2.0 * k; Gt.gt = 1; Gt.box(tr, ht, tr, '#6c4a2a', x, 0, z);   // (8.1.11) gt 1: árvore
         const verdes = ['#3f7a33', '#4f8a3a', '#5a9a44', '#356b2c'];
         const n = 2 + Math.floor(rnd() * 2);
         for (let i = 0; i < n; i++) { const s = (2.6 - i * 0.55 + rnd() * 0.4) * k; Gt.box(s, (1.1 + rnd() * 0.4) * k, s * (0.85 + rnd() * 0.3), verdes[Math.floor(rnd() * 4)], x + (rnd() - 0.5) * 0.5 * k, ht * 0.85 + i * 0.95 * k + rnd() * 0.05, z + (rnd() - 0.5) * 0.5 * k); }
+        Gt.gt = 0;
         if (colide) {
           S.col.push({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.4, z1: z + 0.4 }); (S.abrigos || (S.abrigos = [])).push({ x, z, k, slots: [] });
           const mesh = addMalha(Gt, 0, 0), topo = ht * 0.85 + (n - 1) * 0.95 * k + 1.7 * k;
@@ -3069,7 +3083,7 @@
     // embaixo do dinheiro (e do ACELERAR do restaurante) e acima do zoom do mapa: quantas cabem nesse espaço (pelo menos 1)
     let topo = 0; for (const q of ['#cdHud', '#mtHud .cx', '#mtHud', '#rtAcel']) { const h = document.querySelector(q); if (h && h.getClientRects().length) { const r = h.getBoundingClientRect(); if (r.bottom > topo && r.bottom < window.innerHeight * 0.4) topo = r.bottom; } }
     topo = Math.round(topo ? topo + 8 : 52); box.style.top = topo + 'px';
-    let fundo = window.innerHeight - 70; { const zm = document.querySelector('#mtHud .zm'); if (zm && zm.getClientRects().length) fundo = Math.min(fundo, zm.getBoundingClientRect().top - 8); }
+    let fundo = (typeof AREA !== 'undefined' ? AREA.topo + AREA.h : window.innerHeight) - 70; { const zm = document.querySelector('#mtHud .zm'); if (zm && zm.getClientRects().length) fundo = Math.min(fundo, zm.getBoundingClientRect().top - 8); }
     const cabem = Math.max(1, Math.min(3, Math.floor((fundo - topo + 6) / 52)));
     while (filaNotif.length && box.querySelectorAll('.nt:not(.sai)').length < cabem) {
       const { de, linhas } = filaNotif.shift();
@@ -9347,9 +9361,10 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       '<label class="cdCfgLin" data-k="' + k + '" data-esc="' + esc + '"><span>' + T(nome) + '</span><output></output><input type="range" min="' + mn + '" max="' + mx + '" step="' + pa + '">' + (dica ? '<small>' + T(dica) + '</small>' : '') + '</label>').join('');
     let somH = ''; try { somH = typeof cfgSomHTML === 'function' ? cfgSomHTML() : ''; } catch (e) { somH = ''; }
     let grafH = ''; try { grafH = typeof cfgGraficosHTML === 'function' ? cfgGraficosHTML() : ''; } catch (e) { grafH = ''; }   // (8.1.5) os três modos, na primeira opção
-    corpo.innerHTML = (grafH ? '<details data-sec="graficos"><summary>' + cfgGraficosTitulo() + '</summary>' + grafH + '</details>' : '') + (somH ? '<details open><summary>' + T('SOM') + '</summary>' + somH + '</details>' : '') +
+    corpo.innerHTML = (grafH ? '<details data-sec="graficos"><summary>' + cfgGraficosTitulo() + '</summary>' + grafH + '</details>' : '') + (typeof cfgTelaHTML === 'function' ? '<details data-sec="tela"><summary>' + T('TELA') + '</summary>' + cfgTelaHTML() + '</details>' : '') + (somH ? '<details open><summary>' + T('SOM') + '</summary>' + somH + '</details>' : '') +
       '<details open><summary>' + T('QUALIDADE E DISTÂNCIA') + '</summary>' + lin('graf') + '<div class="cdBtns"><button type="button" class="pxBtn" data-pad="graf">' + T('Gráficos padrão') + '</button></div></details>' +
       '<details open><summary>' + T('CÂMERA') + '</summary>' + lin('cam') + '<div class="cdBtns"><button type="button" class="pxBtn" data-pad="cam">' + T('Câmera padrão') + '</button></div></details>';
+    if (typeof cfgTelaLigar === 'function') cfgTelaLigar(corpo.querySelector('[data-sec="tela"]'));   // (8.1.11)
     if (grafH) cfgGraficosLigar(corpo.querySelector('[data-sec="graficos"]'));
     try { if (somH && typeof cfgSomLigar === 'function') cfgSomLigar(corpo); } catch (e) { console.warn('[Cidade] som nas configurações:', e); }
     const pinta = () => corpo.querySelectorAll('.cdCfgLin[data-k]').forEach((l) => {
@@ -11008,6 +11023,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (!longe && S.toninhoMod) try { S.toninhoMod.tick(dt); } catch (e) { if (!S.erroToninho) { S.erroToninho = true; console.warn('[Cidade] toninho:', e); } }   // (7.6.21) o Toninho fora da barbearia (e a Isa no domingo)   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa (e no hospital)   // (7.6.16) a Carla fora da pizzaria   // (7.6.15) o seu Valdemar fora do balcão   // (7.6.14) o João fora do racha   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
         if (S.metro) try { S.metro.tick(dt); } catch (e) { if (!S.erroMetro) { S.erroMetro = true; console.warn('[Cidade] metropole:', e); } }   // (8.0.0) a cidade grande
         if (S.vidaB) try { S.vidaB.tick(dt); } catch (e) { if (!S.erroVidaB) { S.erroVidaB = true; console.warn('[Cidade] vida na Série B:', e); } }   // (8.1.2)
+        if (S.metro && S.metro._M && S.metro._M.pen) try { S.metro._M.pen.tickRua(dt); } catch (e) { if (!S.erroPen) { S.erroPen = true; console.warn('[Cidade] pensão:', e); } }   // (8.1.11) a pensão também vence na cidadezinha
         if (S.rel) try { S.rel.tickRua(dt); } catch (e) { if (!S.erroRel) { S.erroRel = true; console.warn('[Cidade] relações:', e); } }   // (8.1.8)
         if (S.carreira) try { S.carreira.tick(dt); } catch (e) { if (!S.erroCarreira) { S.erroCarreira = true; console.warn('[Cidade] carreira:', e); } }   // (8.0.59) o mapa da cidadezinha do modo carreira
         if (!longe && S.vizMod) try { S.vizMod.tick(dt); } catch (e) { if (!S.erroViz) { S.erroViz = true; console.warn('[Cidade] vizinho:', e); } }   // (7.6.23) o Seu Alcimar (rua, praça, a revelação)

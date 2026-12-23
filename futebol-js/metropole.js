@@ -1,5 +1,7 @@
 /* =====================================================================
    FUTEBOL JS · metropole.js · (8.0.0) A CIDADE GRANDE (arquivo SEPARADO, como casas.js / serieb.js)
+   (8.1.12, pedido do Herick) AS VIAGENS: a rua tem quatro pedaços empurrados para o lado que a câmera vê e some na névoa (nevoaCena; o
+     desmontarSet devolve a de antes); de moto, a cabeça do boneco é trocada pela de um gêmeo careca e sem barba (cabecaLisa) e o capacete é filho dela.
    (8.1.2, pedido do Herick) OS LUGARES E O MAPA MUDAM COM O PAÍS DO CLUBE (paisMetro.js: M.pais; comidasMetro.js: M.comidas): o construir embrulha cada lugar
    (cores, letreiros, objetos e arrumação), o T() troca os nomes das marcas e o mapa troca prédios, telhados, árvores e o monumento da praça. Nada é salvo.
    (8.0.58, pedido do Herick) A FAMÍLIA (familia.js: M.fam): os anéis de noivado na joalheria (FN_LOJA.mtJoia), a barriga no boneco de
@@ -96,6 +98,7 @@
      ele acorda às 9h (dormirAgora, jogoTarde, M.avisoSonoTarde).
    - (8.1.10) M.visita (barMetro.js) entra no lugar de quem mora junto dentro de casa (parEmCasa). O cartão do dia do jogo voltou a ter os dois anúncios: 30 s (comeu e
      dormiu) e 1 min (também treinou). No refeitório do CT, só os cantos do norte são chanfrados (sobrava um pedaço alto de parede escura na frente).
+   - (8.1.11) M.pen (pensaoMetro.js): a gravidez, a pensão mensal e a prisão. Roda antes do relacoes.js nos eventos do mapa; os cenários dele são o lugar 'mtCela'.
    ===================================================================== */
 (function () {
   'use strict';
@@ -816,7 +819,8 @@
           for (let i = 0; i < nz; i++) { const pz = z - d / 2 + (i + 0.5) * d / nz; par(false, 0.26, 0.26, JAN(), x + w / 2 + 0.006, y, pz, 1, true); }
         }
       };
-      const arvore = (x, z, s, cor) => { s = s || 1;
+      const arvore = (...a) => { G.gt = 1; try { umaArvore(...a); } finally { G.gt = 0; } };   // (8.1.11) gt 1: árvore (as texturas dos modos Bonito e O melhor)
+      const umaArvore = (x, z, s, cor) => { s = s || 1;
         if (MP) {                                                          // (8.1.2) a árvore típica do país
           const tp = MP.arv[rnd() < 0.62 ? 0 : 1], vd = cor || MP.verdes[Math.floor(rnd() * 2)], tr = '#6a4428';
           if (tp === 'palmeira') { palmeira(x, z); return; }
@@ -827,13 +831,13 @@
           if (tp === 'flor') { b(0.09 * s, 0.4 * s, 0.09 * s, tr, x, 0.06, z); b(0.6 * s, 0.34 * s, 0.6 * s, MP.verdes[2], x, 0.42 * s, z); b(0.36 * s, 0.18 * s, 0.36 * s, MP.verdes[1], x, 0.74 * s, z); return; }
           b(0.1 * s, 0.34 * s, 0.1 * s, tr, x, 0.06, z); b(0.56 * s, 0.5 * s, 0.56 * s, vd, x, 0.36 * s, z); return;
         } b(0.1 * s, 0.34 * s, 0.1 * s, '#6a4428', x, 0.06, z); b(0.56 * s, 0.5 * s, 0.56 * s, cor || (rnd() < 0.5 ? '#3f8a3a' : '#4f9a3f'), x, 0.36 * s, z); };
-      const palmeira = (x, z) => { b(0.08, 0.9, 0.08, '#8a6a3a', x, 0.06, z); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) b(dx ? 0.44 : 0.14, 0.05, dz ? 0.44 : 0.14, '#3f8a3a', x + dx * 0.24, 0.94 - 0.03, z + dz * 0.24); b(0.16, 0.1, 0.16, '#4f9a3f', x, 0.94, z); };
+      const palmeira = (x, z) => { G.gt = 1; b(0.08, 0.9, 0.08, '#8a6a3a', x, 0.06, z); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) b(dx ? 0.44 : 0.14, 0.05, dz ? 0.44 : 0.14, '#3f8a3a', x + dx * 0.24, 0.94 - 0.03, z + dz * 0.24); b(0.16, 0.1, 0.16, '#4f9a3f', x, 0.94, z); G.gt = 0; };
       const poste = (x, z) => { b(0.05, 0.9, 0.05, '#3a3a40', x, 0.06, z); cru(0.16, 0.05, 0.16, noite ? '#fff2b0' : '#d8dce0', x, 0.94, z); if (noite) chao(1.1, 1.1, '#4c5058', x, 0.007, z, true); };
       const banco = (x, z, ex) => { b(ex ? 0.5 : 0.16, 0.05, ex ? 0.16 : 0.5, '#8a5a2b', x, 0.16, z); b(ex ? 0.5 : 0.04, 0.16, ex ? 0.04 : 0.5, '#8a5a2b', x - (ex ? 0 : 0.08), 0.2, z - (ex ? 0.08 : 0)); };
       const carrinho = (x, z, ex, c) => { b(ex ? 0.72 : 0.36, 0.16, ex ? 0.36 : 0.72, c, x, 0.1, z); b(ex ? 0.36 : 0.32, 0.13, ex ? 0.32 : 0.36, '#2a3442', x, 0.26, z); };   // um carro parado
       const CORC = ['#c8202e', '#f2c230', '#f4f4f0', '#2a64b8', '#1c1c1f', '#4f9a3f', '#e8742a', '#8a9098', '#7a4fb0', '#3fb7b0'];
       const predio = (x, z, w, d, h, pal, ox, oz, loja) => {            // um prédio: corpo, cornija, janelas, o térreo com loja e toldo (do lado da rua) e o que vai no telhado
-        b(w, h, d, pal[0], x, 0.06, z); b(w + 0.1, 0.08, d + 0.1, pal[1], x, h + 0.06, z); janelas(x, z, w, d, loja ? 0.78 : 0.34, h, 0.5);
+        G.gt = 4; b(w, h, d, pal[0], x, 0.06, z); G.gt = 0; b(w + 0.1, 0.08, d + 0.1, pal[1], x, h + 0.06, z); janelas(x, z, w, d, loja ? 0.78 : 0.34, h, 0.5);
         if (loja) { const cl = LOJA[Math.floor(rnd() * LOJA.length)], ex = Math.abs(oz) >= Math.abs(ox), sg = (ex ? oz : ox) >= 0 ? 1 : -1;
           if (ex) { par(true, w * 0.7, 0.3, noite ? '#f2e8b0' : '#a8c8d8', x, 0.14, z + sg * (d / 2 + 0.008), sg, true); b(w * 0.9, 0.05, 0.3, cl, x, 0.56, z + sg * (d / 2 + 0.15)); b(w * 0.3, 0.052, 0.3, '#f4f4ec', x, 0.56, z + sg * (d / 2 + 0.15)); }
           else { par(false, d * 0.7, 0.3, noite ? '#f2e8b0' : '#a8c8d8', x + sg * (w / 2 + 0.008), 0.14, z, sg, true); b(0.3, 0.05, d * 0.9, cl, x + sg * (w / 2 + 0.15), 0.56, z); b(0.3, 0.052, d * 0.3, '#f4f4ec', x + sg * (w / 2 + 0.15), 0.56, z); } }
@@ -841,10 +845,10 @@
         else if (tp < 0.7) { b(0.5, 0.16, 0.3, '#9aa0a8', x, h + 0.14, z + d * 0.15); b(0.24, 0.12, 0.24, '#8a9098', x - w * 0.25, h + 0.14, z - d * 0.2); } else if (tp < 0.85 && w > 1.3) { chao(w * 0.6, d * 0.6, '#5aa848', x, h + 0.145, z); b(0.2, 0.2, 0.2, '#3f8a3a', x + w * 0.15, h + 0.14, z); }
       };
       const casinha = (x, z, w, d, cor, tl, ex) => {                    // uma casa de telhado de duas águas, com porta, janela e chaminé
-        const h = 0.62, tc = tom(tl); b(w, h, d, cor, x, 0.06, z); const y = h + 0.06, yc = y + 0.34;
+        const h = 0.62, tc = tom(tl); G.gt = 4; b(w, h, d, cor, x, 0.06, z); G.gt = 3; const y = h + 0.06, yc = y + 0.34;
         if (ex) { G.quad([x - w / 2 - 0.06, y, z - d / 2 - 0.06], [x + w / 2 + 0.06, y, z - d / 2 - 0.06], [x + w / 2 + 0.06, yc, z], [x - w / 2 - 0.06, yc, z], tc, [0, 1, -1]); G.quad([x - w / 2 - 0.06, y, z + d / 2 + 0.06], [x + w / 2 + 0.06, y, z + d / 2 + 0.06], [x + w / 2 + 0.06, yc, z], [x - w / 2 - 0.06, yc, z], tc, [0, 1, 1]); for (const s of [-1, 1]) G.tri([x + s * w / 2, y, z - d / 2], [x + s * w / 2, y, z + d / 2], [x + s * w / 2, yc, z], tom(cor), [s, 0, 0]); }
         else { G.quad([x - w / 2 - 0.06, y, z - d / 2 - 0.06], [x - w / 2 - 0.06, y, z + d / 2 + 0.06], [x, yc, z + d / 2 + 0.06], [x, yc, z - d / 2 - 0.06], tc, [-1, 1, 0]); G.quad([x + w / 2 + 0.06, y, z - d / 2 - 0.06], [x + w / 2 + 0.06, y, z + d / 2 + 0.06], [x, yc, z + d / 2 + 0.06], [x, yc, z - d / 2 - 0.06], tc, [1, 1, 0]); for (const s of [-1, 1]) G.tri([x - w / 2, y, z + s * d / 2], [x + w / 2, y, z + s * d / 2], [x, yc, z + s * d / 2], tom(cor), [0, 0, s]); }
-        par(true, 0.16, 0.34, '#5a3a22', x - w * 0.2, 0.06, z + d / 2 + 0.006, 1); par(true, 0.2, 0.2, JAN(), x + w * 0.2, 0.3, z + d / 2 + 0.006, 1, true); par(true, 0.2, 0.2, JAN(), x, 0.3, z - d / 2 - 0.006, -1, true); par(false, 0.2, 0.2, JAN(), x + w / 2 + 0.006, 0.3, z, 1, true); par(false, 0.2, 0.2, JAN(), x - w / 2 - 0.006, 0.3, z, -1, true);
+        G.gt = 0; par(true, 0.16, 0.34, '#5a3a22', x - w * 0.2, 0.06, z + d / 2 + 0.006, 1); par(true, 0.2, 0.2, JAN(), x + w * 0.2, 0.3, z + d / 2 + 0.006, 1, true); par(true, 0.2, 0.2, JAN(), x, 0.3, z - d / 2 - 0.006, -1, true); par(false, 0.2, 0.2, JAN(), x + w / 2 + 0.006, 0.3, z, 1, true); par(false, 0.2, 0.2, JAN(), x - w / 2 - 0.006, 0.3, z, -1, true);
         b(0.12, 0.3, 0.12, '#8a5a4a', x + w * 0.25, yc - 0.2, z - d * 0.2);
       };
       const gentes = [];                                                 // onde a gente da maquete anda: { tipo: 'volta' (em volta da quadra) | 'vai' (vai e vem), ... }
@@ -986,7 +990,7 @@
       // ---------------- a orla (num dos dois lados de frente para a câmera): a areia, os guarda-sóis, o mar até a borda (a água cai da ilha), o píer da PESCA e os barcos
       const eixoX = rnd() < 0.5, sgO = 1, borda = H + 0.3;
       const orla = (u, v, w, d, h, c, y, puro) => { if (eixoX) (puro ? cru : b)(w, h, d, c, u, y, borda + v); else (puro ? cru : b)(d, h, w, c, borda + v, y, u); };
-      orla(0, 0.55, 2 * Hs, 1.1, 0.06, '#e8d8a0', -0.06); orla(0, 1.7, 2 * Hs, 1.2, 0.05, AGUA, -0.07, true); orla(0, 1.16, 2 * Hs, 0.14, 0.055, noite ? '#5a7a9a' : '#a8d8f0', -0.07, true); orla(0, MG - 0.32, 2 * Hs, 0.06, 1.2, noite ? '#3a5a80' : '#6ab0e0', -1.2, true);
+      orla(0, 0.55, 2 * Hs, 1.1, 0.06, '#e8d8a0', -0.06); G.gt = 2; orla(0, 1.7, 2 * Hs, 1.2, 0.05, AGUA, -0.07, true); G.gt = 0; orla(0, 1.16, 2 * Hs, 0.14, 0.055, noite ? '#5a7a9a' : '#a8d8f0', -0.07, true); G.gt = 6; orla(0, MG - 0.32, 2 * Hs, 0.06, 1.2, noite ? '#3a5a80' : '#6ab0e0', -1.2, true); G.gt = 0;
       for (let u = -H + 2; u < H - 1; u += 2.6 + rnd() * 1.8) { const cl = LOJA[Math.floor(rnd() * LOJA.length)]; orla(u, 0.5, 0.04, 0.04, 0.4, '#f4f4f0', 0); orla(u, 0.5, 0.5, 0.5, 0.05, cl, 0.4); if (rnd() < 0.5) { if (eixoX) palmeira(u + 1.1, borda + 0.3); else palmeira(borda + 0.3, u + 1.1); } }
       const up = bc(2 + Math.floor(rnd() * 2)); orla(up, 1.5, 0.6, 1.5, 0.08, '#8a5a2b', 0.0); orla(up - 0.9, 0.5, 0.9, 0.7, 0.5, '#3f7ab0', 0); orla(up - 0.9, 0.5, 1.0, 0.8, 0.06, '#f4f4f0', 0.5); orla(up + 0.55, 1.6, 0.5, 0.24, 0.12, '#c8352b', -0.02); orla(up - 0.55, 1.9, 0.5, 0.24, 0.12, '#f2c230', -0.02);   // o píer, a casinha da marina e os barquinhos amarrados
       pontos.push({ k: 'pesca', x: eixoX ? up : borda + 1.3, z: eixoX ? borda + 1.3 : up, solto: true });
@@ -1622,14 +1626,38 @@
       if (taxi) { b(0.5, 0.2, 0.3, '#f2c230', (ca + cb) / 2, yt + 0.08, 0); b(0.52, 0.05, 0.32, PNEU, (ca + cb) / 2, yt + 0.28, 0); b(0.14, 0.2, 0.02, '#9ad0ec', cb - 0.2, yj + 0.02, -0.1); b(0.04, 0.06, 0.06, PNEU, cb - 0.2, yj - 0.04, -0.1); }   // o luminoso e o celular com o trajeto no painel
       return { malha: g.malha(A.MAT), mot: { x: sx, z: -0.4, h }, pas: { x: sx, z: 0.4, h }, tras: est === 'picape' || est === 'esportivo' ? null : { x: ca + 0.54, z: 0.4, h }, W, porta: { x: sx - 0.1, y: yc + 0.02 }, alt: yt || yj + 0.6 };
     }
-    // o capacete (preso à cabeça de quem anda de moto): casco, viseira e queixeira; o cabelo some por baixo
-    function capacete(A, P, cor, aberto) {
-      const g = new A.Geo(), b = (w, h, d, c, x, y, z) => g.box(w, h, d, c, x, y, z || 0), fx = claro(cor) ? '#1c1c1f' : '#f4f4ec';
-      b(0.56, 0.09, 0.58, cor, -0.01, 0.5, 0); b(0.07, 0.5, 0.58, cor, -0.265, 0.02, 0); for (const z of [-1, 1]) b(0.44, 0.5, 0.04, cor, -0.03, 0.02, z * 0.275); b(0.56, 0.012, 0.1, fx, -0.01, 0.59, 0);   // o casco e a faixa
-      if (aberto) b(0.12, 0.03, 0.5, '#2a2a2e', 0.3, 0.47, 0); else { b(0.07, 0.14, 0.58, cor, 0.235, 0.0, 0); b(0.03, 0.1, 0.52, '#2a3a4a', 0.265, 0.4, 0); }   // a pala (aberto) ou a queixeira e a viseira levantada (fechado)
-      const o = g.malha(A.MAT); o.visible = false; M.set.add(o); M.anim.push({ cap: o, P, n: 0 }); return o;
+    // o capacete (preso à cabeça de quem anda de moto): casco, viseira e queixeira.
+    // (8.1.12, pedido do Herick: "de moto o cabelo atravessa o capacete; o modelo deveria ser trocado por um sem cabelo e sem barba, daí o
+    //   capacete por cima") A cabeça do boneco (que vem com o cabelo e a barba na mesma malha) é trocada, só durante a cena, pela de um gêmeo
+    //   careca e sem barba, com o mesmo rosto; o corpo, a roupa e a estampa continuam os dele. O capacete é filho da cabeça: acompanha a pose
+    //   e o balanço. O soltarCapacetes (desmontarSet) devolve a cabeça de antes.
+    function cabecaLisa(m) {
+      const o = m.opts, i = ESTILOS_CABELO.findIndex((c) => c.careca), T = makeAthlete(Object.assign({}, o, { estilo: Math.max(0, i), barba: 0, enfeites: o.enfeites ? Object.assign({}, o.enfeites, { b: null, t: null }) : null }));   // (sem o brinco, que sairia pelo lado do casco)
+      try { ATLETAS.delete(T); } catch (e) { /* nada */ }
+      const nova = T.cabeca.children[0]; T.cabeca.remove(nova);
+      { const d = m.troncoInteiro.material.defines; if (d && d.GFX_BONECO) nova.material.defines = Object.assign({}, nova.material.defines, { GFX_BONECO: 1 }); }   // (8.1.13) no modo O melhor (graficos.js), a cabeça ganha o mesmo contorno de luz do corpo
+      T.raiz.traverse((q) => { if (q.geometry && q.geometry !== SHADOW_GEO) q.geometry.dispose(); if (q.isSprite && q.material) { if (q.material.map) q.material.map.dispose(); q.material.dispose(); } });   // o resto do gêmeo não é usado (o material fica: é o do rosto)
+      return nova;
     }
-    function soltarCapacetes() { for (const c of M.caps || []) { try { if (c.o.parent) c.o.parent.remove(c.o); c.o.geometry.dispose(); if (c.cab) c.cab.visible = true; } catch (e) { /* nada */ } } M.caps = []; }
+    function mostrarLisa(c) { const m = c.m; m.troncoInteiro.visible = false; m.troncoSemCabeca.visible = true; m.cabeca.visible = true; }
+    function capacete(A, P, cor, aberto) {
+      const g = new A.Geo(), b = (w, h, d, c, x, y, z) => g.box(w, h, d, c, x, y, z || 0), fx = claro(cor) ? '#1c1c1f' : '#f4f4ec', m = P.m, k = (m.opts && m.opts.cabecao) || 1;
+      b(0.56, 0.07, 0.58, cor, -0.01, 0.5, 0); b(0.46, 0.05, 0.48, cor, -0.02, 0.57, 0); b(0.07, 0.48, 0.58, cor, -0.265, 0.04, 0); b(0.04, 0.38, 0.48, cor, -0.315, 0.1, 0); for (const z of [-1, 1]) { b(0.46, 0.48, 0.04, cor, -0.04, 0.04, z * 0.275); b(0.36, 0.36, 0.02, cor, -0.05, 0.12, z * 0.303); }   // o casco (com os cantos quebrados: redondo)
+      b(0.47, 0.012, 0.1, fx, -0.02, 0.617, 0); b(0.012, 0.36, 0.1, fx, -0.34, 0.12, 0); for (const z of [-1, 1]) { b(0.3, 0.06, 0.012, fx, -0.06, 0.32, z * 0.316); b(0.3, 0.02, 0.012, fx, -0.06, 0.27, z * 0.316); b(0.52, 0.03, 0.045, '#1c1c1f', -0.04, 0.02, z * 0.276); b(0.02, 0.46, 0.05, '#1c1c1f', 0.195, 0.04, z * 0.275); }   // a faixa por cima e por trás, os frisos do lado e a borracha
+      b(0.075, 0.03, 0.585, '#1c1c1f', -0.265, 0.02, 0);
+      if (aberto) { b(0.14, 0.03, 0.5, '#2a2a2e', 0.31, 0.5, 0); for (const z of [-1, 1]) b(0.03, 0.1, 0.02, '#2a2a2e', 0.1, -0.05, z * 0.262); b(0.05, 0.02, 0.5, '#2a2a2e', 0.1, -0.03, 0); }   // a pala e a jugular (aberto)
+      else { b(0.08, 0.15, 0.58, cor, 0.24, 0.0, 0); b(0.02, 0.05, 0.3, '#1c1c1f', 0.285, 0.05, 0); b(0.03, 0.1, 0.54, '#2a3a4a', 0.27, 0.42, 0); b(0.04, 0.03, 0.02, '#c9ced4', 0.2, 0.44, 0.3); b(0.04, 0.03, 0.02, '#c9ced4', 0.2, 0.44, -0.3); }   // a queixeira com a entrada de ar e a viseira levantada (fechado)
+      const o = g.malha(A.MAT), c = { o, m, velhas: m.cabeca.children.filter((q) => q.visible), lisa: null }; o.scale.setScalar(k); m.cabeca.add(o); M.caps.push(c);
+      try { c.lisa = cabecaLisa(m); m.cabeca.add(c.lisa); for (const q of c.velhas) q.visible = false; } catch (e) { console.warn('[Metrópole] capacete:', e); }
+      mostrarLisa(c); M.anim.push({ fn: () => mostrarLisa(c) }); return o;   // (a cada quadro: a pose pode religar o tronco com a cabeça junto)
+    }
+    function soltarCapacetes() {
+      for (const c of M.caps || []) { try {
+        const m = c.m, L = !!m.cabecaLigada; m.cabeca.remove(c.o); c.o.geometry.dispose(); for (const q of c.velhas) q.visible = true;
+        if (c.lisa) { m.cabeca.remove(c.lisa); c.lisa.geometry.dispose(); if (c.lisa.material.map) c.lisa.material.map.dispose(); c.lisa.material.dispose(); }
+        m.troncoInteiro.visible = !L; m.troncoSemCabeca.visible = L; m.cabeca.visible = L;
+      } catch (e) { /* nada */ } } M.caps = [];
+    }
     // ---- A CIDADE QUE PASSA (8.0.0): uma faixa de quarteirão numa malha só (prédios com janelas, lojas com toldo, postes, árvores, o
     // mobiliário da calçada, a faixa de pedestres e as marcas do asfalto); duas cópias rolam em laço. lado: para onde ficam os prédios;
     // zc: o z do meio-fio; rw: a largura da rua (0 = sem as marcas do asfalto)
@@ -1719,13 +1747,15 @@
       const A = M.apiInt, g = new A.Geo(), set = new THREE.Group(), J = S().jog, m = mt(), dia = !(dd().hora >= 18.6 || dd().hora < 5.6), noite = !dia, b = (w, h, d, c, x, y, z) => g.box(w, h, d, c, OFF + x, y, z);
       const par = M.forcaPar != null ? (M.forcaPar ? (parCasa() || { id: 'lucia', nome: 'Lúcia' }) : null) : parJunto(), seed = semDe('via|' + (m.clube || 'x') + '|' + (op.dest || '')) + dd().dia, destino = op.dest ? T(PT[op.dest]).toUpperCase() : '';
       M.mapa.grupoPai.add(set); M.set = set; M.anim = []; M.caps = M.caps || [];
-      const rolo = (o, v, C, i, n) => { const tres = n === 3; o.position.set(OFF + (tres ? (i - 1) * C : (i ? -C : 0)), 0, 0); set.add(o); M.anim.push({ o, v, lim: tres ? 1.5 * C : C, x0: OFF }); };   // (8.0.13) n = 3: um pedaço de cada lado do que está na tela (o pulo de volta acontece longe, fora do quadro)
+      const rolo = (o, v, C, i, n, d) => { const nn = n || 2, x0 = OFF + (d || 0), lim = nn * C / 2; o.position.set(x0 + (nn > 2 ? (i - (nn - 1) / 2) * C : (i ? -C : 0)), 0, 0); set.add(o); M.anim.push({ o, v, lim, x0 }); };   // (8.0.13) n pedaços em fila; (8.1.12) d empurra a fila para o lado que a câmera vê (o pulo de volta acontece fora do quadro)
       const cidade = (o, v) => {   // (8.0.13) três pedaços de rua e três de prédios ao longe (antes dois: o pedaço que ia para o fim da fila sumia e aparecia dentro da tela)
         const f1 = faixaCidade(A, Object.assign({ C: 44, noite, seed: seed + 77, destino: '' }, o));
-        rolo(faixaCidade(A, Object.assign({ C: 44, noite, seed, destino }, o)), v, 44, 1, 3); rolo(f1, v, 44, 0, 3); rolo(f1.clone(), v, 44, 2, 3);
-        if (!o.semLonge) { const l0 = faixaLonge(A, o.lado, o.zc + o.lado * 17, 60, seed + 9, noite); rolo(l0, v * 0.22, 60, 0, 3); rolo(faixaLonge(A, o.lado, o.zc + o.lado * 17, 60, seed + 10, noite), v * 0.22, 60, 1, 3); rolo(l0.clone(), v * 0.22, 60, 2, 3); }
+        // (8.1.12, pedido do Herick: "ainda é visível o lugar que está tampando a renderização") quatro pedaços de rua, empurrados para o lado
+        //   que a câmera enxerga (o fundo da rua, x negativo): a cidade vai até uns 110 m e some na névoa. Os blocos lisos que tapavam o fim saíram
+        const f0 = faixaCidade(A, Object.assign({ C: 44, noite, seed, destino }, o)), dc = -44; rolo(f0, v, 44, 2, 4, dc); rolo(f1, v, 44, 1, 4, dc); rolo(faixaCidade(A, Object.assign({ C: 44, noite, seed: seed + 154, destino: '' }, o)), v, 44, 0, 4, dc); rolo(f1.clone(), v, 44, 3, 4, dc);
+        if (!o.semLonge) { const l0 = faixaLonge(A, o.lado, o.zc + o.lado * 17, 60, seed + 9, noite), l1 = faixaLonge(A, o.lado, o.zc + o.lado * 17, 60, seed + 10, noite); rolo(l0, v * 0.22, 60, 0, 4, -60); rolo(l1, v * 0.22, 60, 1, 4, -60); rolo(l0.clone(), v * 0.22, 60, 2, 4, -60); rolo(l1.clone(), v * 0.22, 60, 3, 4, -60); }
       };
-      const ceu = (zs) => { for (let i = 0; i < 5; i++) b(3 + (i * 7 % 4), 0.5, 1.4, noite ? '#2a3444' : '#f4f8fc', -18 + i * 9, 13 + (i % 3) * 1.4, zs * 24); b(1.6, 1.6, 0.2, noite ? '#e8e8d8' : '#fff2b0', 9, 15.5, zs * 25); };   // as nuvens e o sol (ou a lua)
+      const ceu = (zs) => { const pl = (w, h, c, x, y, z) => { const q = [[OFF + x - w / 2, y, z], [OFF + x + w / 2, y, z], [OFF + x + w / 2, y + h, z], [OFF + x - w / 2, y + h, z]]; if (zs > 0) q.reverse(); g.quad(q[0], q[1], q[2], q[3], c, [0, 0, -zs]); }, cn = noite ? '#2a3444' : '#f4f8fc'; for (let i = 0; i < 5; i++) { const w = 3 + (i * 7 % 4), x = -18 + i * 9, y = 13 + (i % 3) * 1.4; pl(w, 0.5, cn, x, y, zs * 24); pl(w * 0.55, 0.35, cn, x + 0.3, y + 0.5, zs * 24); } pl(1.6, 1.6, noite ? '#e8e8d8' : '#fff2b0', 9, 15.5, zs * 25); };   // as nuvens e o sol (ou a lua); (8.1.12) só a face da frente: vista de baixo, a caixa virava uma tábua escura no céu
       esconderJog(false);
       if (modo === 'metro') {
         const cw = '#d4d8de', cb = '#e8742a', esc2 = '#8a9098';
@@ -1753,9 +1783,8 @@
       } else if (modo === 'delFora') {
         // (8.0.46, pedido do Herick) A VIAGEM DA DELEGAÇÃO, plano 1: o ônibus do clube (o mesmo modelo da chegada ao estádio, serieb.js)
         //   na avenida, visto da calçada, com a cidade passando atrás
-        b(96, 0.1, 22, noite ? '#20262e' : '#3a4048', 0, -0.1, 0); ceu(-1); if (noite) fundoCena(0x0c1220);
-        for (const sx2 of [-1, 1]) { b(5, 13, 26, noite ? '#161e2a' : '#9fb4c8', sx2 * 47, 0, -6); b(4, 9, 8, noite ? '#1a2230' : '#b4c4d4', sx2 * 45, 0, -16); }
-        b(96, 0.16, 2.6, noite ? '#5a5e66' : '#9a9ea6', 0, 0, -4.3 - 1.3); b(96, 0.16, 4, noite ? '#5a5e66' : '#9a9ea6', 0, 0, 2.3 + 2); cidade({ lado: -1, zc: -4.3, rw: 6.6, eixo: 3.3, vasos: 6.82, semTachao: true }, -11);
+        b(188, 0.1, 22, noite ? '#20262e' : '#3a4048', -46, -0.1, 0); ceu(-1); if (noite) fundoCena(0x0c1220);
+        b(188, 0.16, 2.6, noite ? '#5a5e66' : '#9a9ea6', -46, 0, -4.3 - 1.3); b(188, 0.16, 4, noite ? '#5a5e66' : '#9a9ea6', -46, 0, 2.3 + 2); cidade({ lado: -1, zc: -4.3, rw: 6.6, eixo: 3.3, vasos: 6.82, semTachao: true }, -11);
         if (op.onibus) { op.onibus.position.set(OFF, 0, -0.6); set.add(op.onibus); M.anim.push({ o: op.onibus, bob: 1 }); }
         if (noite) b(4.2, 0.012, 2.2, '#4a4c44', 8.2, 0, -0.6);
         sentarEm(J, OFF + 1.2, -0.6, 0.9, LESTE);                          // (ele vai dentro: fica tapado pela lataria)
@@ -1765,7 +1794,7 @@
         //   um mexe no celular), o técnico em pé no corredor, virado para o grupo, e o jogador na poltrona do corredor. A cidade passa
         //   nas janelas. Bancos com 1,15 m de passo e corredor de 0,9 m (margem de respiro).
         const c0 = op.c0 || '#c8202e', c1 = op.c1 || '#f4f4f0', cw = '#e4e4e0', ZB = -1.36, est = k0 => (K() ? K().mistura(k0, '#1c1c22', 0.35) : k0);
-        b(96, 0.1, 12, noite ? '#20262e' : '#3a4048', 0, -0.32, -1); b(96, 0.16, 2.4, noite ? '#5a5e66' : '#9a9ea6', 0, -0.22, ZB - 2.5); ceu(-1); if (noite) fundoCena(0x0c1220);
+        b(188, 0.1, 12, noite ? '#20262e' : '#3a4048', -46, -0.32, -1); b(188, 0.16, 2.4, noite ? '#5a5e66' : '#9a9ea6', -46, -0.22, ZB - 2.5); ceu(-1); if (noite) fundoCena(0x0c1220);
         cidade({ lado: -1, zc: ZB - 1.3, rw: 0, semLonge: true }, -9);
         b(10, 0.12, 2.8, '#3a3a42', 0, -0.12, 0); b(10, 0.012, 0.8, est(c0), 0, 0, 0.35);                                        // o piso e o tapete do corredor
         b(10, 0.9, 0.1, cw, 0, 0, ZB); b(10, 0.08, 0.12, c0, 0, 0.62, ZB + 0.01); b(10, 0.42, 0.1, cw, 0, 1.86, ZB); for (let x = -5; x <= 5; x += 1.25) b(0.12, 0.96, 0.1, cw, x, 0.9, ZB);   // a lateral e os montantes
@@ -1787,7 +1816,7 @@
         api.camCena({ px: OFF + 0.9, py: 1.8, pz: 4.3, tx: OFF + 0.6, ty: 1.15, tz: -0.5 }); M.anim.push({ cam: 1, vx: -0.12 });
       } else if (modo === 'onibus') {
         const cw = '#e8e2d2', cb = '#2a64b8', ZB = -1.36;
-        b(96, 0.1, 12, noite ? '#20262e' : '#3a4048', 0, -0.32, -1); b(96, 0.16, 2.4, noite ? '#5a5e66' : '#9a9ea6', 0, -0.22, ZB - 2.5); ceu(-1); if (noite) fundoCena(0x0c1220);
+        b(188, 0.1, 12, noite ? '#20262e' : '#3a4048', -46, -0.32, -1); b(188, 0.16, 2.4, noite ? '#5a5e66' : '#9a9ea6', -46, -0.22, ZB - 2.5); ceu(-1); if (noite) fundoCena(0x0c1220);
         cidade({ lado: -1, zc: ZB - 1.3, rw: 0, semLonge: true }, -6.5);
         b(10, 0.12, 2.8, '#5a5048', 0, -0.12, 0); b(10, 0.012, 0.9, '#6a6058', 0, 0, 0.2); b(10, 0.9, 0.1, cw, 0, 0, ZB); b(10, 0.08, 0.12, cb, 0, 0.6, ZB + 0.01); b(10, 0.42, 0.1, cw, 0, 1.86, ZB); for (let x = -5; x <= 5; x += 1.25) b(0.12, 0.96, 0.1, cw, x, 0.9, ZB);   // o piso, a lateral e os montantes
         b(10.2, 0.1, 2.0, '#d8d2c2', 0, 2.28, -0.5); for (const x of [-3, 0, 3]) b(1.4, 0.04, 0.3, '#f4f8fc', x, 2.25, -0.3); b(0.1, 2.3, 2.8, cw, -5, 0, 0);                                                    // o teto, as luzes e o fundo
@@ -1810,17 +1839,16 @@
         // a rua: no carro próprio a câmera fica do lado de quem dirige (a calçada de perto fica atrás do carro); na moto e no Udder, do lado
         // da calçada (a outra pista, com quem vem no sentido contrário, e os prédios do outro lado)
         const sg = modo === 'carro' ? -1 : 1, taxi = modo === 'udder', Vv = taxi ? { tipo: 'carro', min: 80, forma: { L: 3.4, est: 'hatch' } } : V, cor = taxi ? '#2a2a2e' : (op.cor || m.veic[V.id] || V.cor), vel = 8 + (120 - Vv.min) * 0.1;
-        b(96, 0.1, 22, noite ? '#20262e' : '#3a4048', 0, -0.1, 0); ceu(-sg); if (noite) fundoCena(0x0c1220);
-        for (const sx2 of [-1, 1]) { b(5, 13, 26, noite ? '#161e2a' : '#9fb4c8', sx2 * 47, 0, -sg * 6); b(4, 9, 8, noite ? '#1a2230' : '#b4c4d4', sx2 * 45, 0, -sg * 16); }   // o fim da rua (os prédios que fecham o horizonte)
-        if (sg < 0) { b(96, 0.16, 2.6, noite ? '#5a5e66' : '#9a9ea6', 0, 0, 1.9 + 1.3); b(96, 0.16, 1.0, noite ? '#5a5e66' : '#9a9ea6', 0, 0, -2.6); b(96, 0.1, 9, noite ? '#20262e' : '#3a4048', 0, -0.1, -8); cidade({ lado: 1, zc: 1.9, rw: 3.9, eixo: 3.0, vasos: 4.5, semTachao: true }, -vel); }   // (a avenida tem canteiro central: os vasos passam na frente, em cima dele)
-        else { b(96, 0.16, 2.6, noite ? '#5a5e66' : '#9a9ea6', 0, 0, -4.3 - 1.3); b(96, 0.16, 4, noite ? '#5a5e66' : '#9a9ea6', 0, 0, 2.3 + 2); cidade({ lado: -1, zc: -4.3, rw: 6.6, eixo: 3.3, vasos: 6.82, semTachao: true }, -vel); }
+        b(188, 0.1, 22, noite ? '#20262e' : '#3a4048', -46, -0.1, 0); ceu(-sg); if (noite) fundoCena(0x0c1220);
+        if (sg < 0) { b(188, 0.16, 2.6, noite ? '#5a5e66' : '#9a9ea6', -46, 0, 1.9 + 1.3); b(188, 0.16, 1.0, noite ? '#5a5e66' : '#9a9ea6', -46, 0, -2.6); b(188, 0.1, 9, noite ? '#20262e' : '#3a4048', -46, -0.1, -8); cidade({ lado: 1, zc: 1.9, rw: 3.9, eixo: 3.0, vasos: 4.5, semTachao: true }, -vel); }   // (a avenida tem canteiro central: os vasos passam na frente, em cima dele)
+        else { b(188, 0.16, 2.6, noite ? '#5a5e66' : '#9a9ea6', -46, 0, -4.3 - 1.3); b(188, 0.16, 4, noite ? '#5a5e66' : '#9a9ea6', -46, 0, 2.3 + 2); cidade({ lado: -1, zc: -4.3, rw: 6.6, eixo: 3.3, vasos: 6.82, semTachao: true }, -vel); }
         const mod = modeloVeiculo(A, Vv, cor, taxi, noite); mod.malha.position.set(OFF, 0, 0); set.add(mod.malha); M.anim.push({ o: mod.malha, bob: 1 });
         if (noite) b(3.4, 0.012, mod.moto ? 0.9 : 1.5, '#4a4c44', Vv.forma.L / 2 + 2.0, 0, 0);                                   // o clarão do farol no asfalto
         if (taxi) { try { const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.36), new THREE.MeshBasicMaterial({ map: api.texLetreiro('UDDER', '#f2c230', '#1c1c1f', 1.3, 0.36) })); pl.position.set(mod.porta.x + 0.2, mod.porta.y - 0.22, mod.W / 2 + 0.012); mod.malha.add(pl); } catch (e) { /* sem o adesivo */ } }
         if (sg > 0) {                                                     // quem vem na outra pista (os outros carros, com quem dirige)
           const rn = rndDe(seed + 5), outros = VEICULOS.filter((v) => v.tipo === 'carro' && (!V || v.id !== V.id));
           for (let i = 0; i < 2; i++) { const Vo = outros[Math.floor(rn() * outros.length)], mo = modeloVeiculo(A, Vo, CORES_V[Math.floor(rn() * CORES_V.length)], false, noite); mo.malha.rotation.y = Math.PI; mo.malha.position.set(OFF + (i ? 16 : -12), 0, -2.75); set.add(mo.malha);
-            const Dv = figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2a2e', '#f2f2ee', '#3a3a40']); sentarEm(Dv, mo.malha.position.x - mo.mot.x, -2.75 - mo.mot.z, mo.mot.h, OESTE); Dv.poseFn = poseVolante; M.anim.push({ o: mo.malha, v: -(vel + 9), lim: 34, x0: OFF, npc: Dv, dx: -mo.mot.x }); }
+            const Dv = figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2a2e', '#f2f2ee', '#3a3a40']); sentarEm(Dv, mo.malha.position.x - mo.mot.x, -2.75 - mo.mot.z, mo.mot.h, OESTE); Dv.poseFn = poseVolante; M.anim.push({ o: mo.malha, v: -(vel + 9), lim: 60, x0: OFF - 40, npc: Dv, dx: -mo.mot.x }); }
         }
         if (taxi) { const Dm = figurante(703, false, ['#3a3a40', '#2a2a2e', '#f2f2ee', '#3a3a40']); sentarEm(Dm, OFF + mod.mot.x, mod.mot.z, mod.mot.h, LESTE); Dm.poseFn = poseVolante; sentarEm(J, OFF + mod.tras.x, mod.tras.z - 0.08, mod.tras.h, LESTE); J.poseFn = poseColo; if (par) { const P = criarPar(par); M.temp.push(P); sentarEm(P, OFF + mod.pas.x - 0.06, mod.pas.z - 0.13, mod.pas.h, LESTE - 0.4); P.poseFn = poseColo; } }   // (com par, ela vai na frente e ele atrás, os dois do lado da câmera, de mãos no colo)
         else {
@@ -1844,12 +1872,21 @@
         if (TC && modo === 'metro') TC.cena({ k: 0, som: 0 });
         else if (TC && kc > 0.05) { const dentro = modo === 'onibus' || modo === 'delDentro'; set.add(TC.criarChuva({ x0: OFF - 17, x1: OFF + 17, y0: 0, y1: 9.5, z0: -11, z1: dentro ? -1.75 : 7.5, k: kc, n: dentro ? 640 : 900 })); }
       } catch (e) { /* sem o tempo: o cenário de antes */ }
+      if (modo !== 'metro') nevoaCena(noite ? 0x0c1220 : null);   // (8.1.12) a rua some na névoa, na cor do céu
       set.add(g.malha(A.MAT));
       return set;
     }
     function fundoCena(c) { const sc = M.mapa && M.mapa.grupoPai.parent; if (!sc) return; if (c == null) { if (M.fundo0) { sc.background = M.fundo0; M.fundo0 = null; } return; } if (!M.fundo0) M.fundo0 = sc.background; sc.background = new THREE.Color(c); }
+    // (8.1.12) a névoa das cenas de rua: a cidade desaparece aos poucos na cor do céu, em vez de acabar num bloco. Não troca material: só a
+    //   cor e as distâncias da névoa que a cena já tem (o desmontarSet devolve)
+    function nevoaCena(cor) {
+      const sc = M.mapa && M.mapa.grupoPai.parent, f = sc && sc.fog; if (!f) return;
+      if (cor === false) { if (M.nevoa0) { f.color.setHex(M.nevoa0.c); f.near = M.nevoa0.n; f.far = M.nevoa0.f; M.nevoa0 = null; } return; }
+      if (!M.nevoa0) M.nevoa0 = { c: f.color.getHex(), n: f.near, f: f.far };
+      if (cor != null) f.color.setHex(cor); else if (sc.background && sc.background.isColor) f.color.copy(sc.background); f.near = 46; f.far = 106;
+    }
     function desmontarSet() {
-      fundoCena(null); soltarCapacetes(); try { if (window.TempoCidade) window.TempoCidade.cena(null); } catch (e) { /* nada */ } const set = M.set; if (!set) return; soltarTemp(); M.anim = []; M.set = null;
+      nevoaCena(false); fundoCena(null); soltarCapacetes(); try { if (window.TempoCidade) window.TempoCidade.cena(null); } catch (e) { /* nada */ } const set = M.set; if (!set) return; soltarTemp(); M.anim = []; M.set = null;
       set.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== M.apiInt.MAT && o.material.dispose) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
       if (set.parent) set.parent.remove(set); esconderJog(true);
     }
@@ -2305,6 +2342,7 @@
         // a área da piscina: o deque, a piscina, as espreguiçadeiras, o guarda-sol, as palmeiras
         const qx = (xp + x1) / 2, alm = !claro(u1) ? u1 : !claro(u2) ? u2 : '#2a64b8'; lajota(qx + 0.03, 0, x1 - xp - 0.12, B.D - 0.1, fora('#e8dcc0'), fora('#c8b890')); muro(xp + 0.06, x1);
         { const px = x1 - 1.55, pz = -0.9, pw = 2.3, pd = 4.6; bx(pw + 0.3, 0.1, pd + 0.3, '#f4f0e6', px, 0, pz); k.tapete(B, px, pz, pw, pd, (g, W, H) => { pxl(g, fora('#3fb0e8'), 0, 0, W, H); for (let i = 0; i < 60; i++) pxl(g, fora(i % 2 ? '#7ad0f4' : '#2a98d4'), (i * 29) % W, (i * 41) % H, 3, 1); }, 12).y = 0.104; B.bloq(px, pz, pw + 0.3, pd + 0.3);
+          { const mA = new THREE.Mesh(B.guardar(new THREE.PlaneGeometry(pw, pd)), B.guardar(new THREE.MeshLambertMaterial({ color: 0x3fb0e8 }))); mA.rotation.x = -Math.PI / 2; mA.position.set(px, 0.112, pz); mA.visible = false; mA.userData.agua = { tipo: 'piscina', soGfx: true }; B.grupo.add(mA); }   // (8.1.11) a água de verdade: só aparece nos modos Bonito e O melhor (graficos.js)
           for (const s of [-1, 1]) { bx(0.05, 0.8, 0.05, CR, px - pw / 2 + 0.06, 0.1, pz + s * 0.24); bx(0.34, 0.05, 0.05, CR, px - pw / 2 - 0.08, 0.88, pz + s * 0.24); bx(0.05, 0.8, 0.05, CR, px - pw / 2 - 0.24, 0.1, pz + s * 0.24); } for (let j = 0; j < 2; j++) bx(0.05, 0.04, 0.48, CR, px - pw / 2 + 0.06, 0.2 + j * 0.24, pz); /* a escada, no meio da borda de dentro, à vista; (8.0.53, pedido do Herick) a bola parada no meio da água saiu */ bx(0.5, 0.08, 0.5, '#f2c230', px - 0.4, 0.1, pz + 1.2); bx(0.3, 0.082, 0.3, '#3fb0e8', px - 0.4, 0.1, pz + 1.2); }
         { const lx = xp + 1.15; for (const zz of [2.7, 3.7]) { bx(1.5, 0.16, 0.56, '#8a6a4a', lx, 0.12, zz); bx(0.4, 0.32, 0.56, '#8a6a4a', lx - 0.62, 0.2, zz); bx(1.0, 0.04, 0.5, alm, lx + 0.2, 0.28, zz); bx(0.36, 0.04, 0.5, alm, lx - 0.6, 0.52, zz); for (const s of [-1, 1]) bx(0.06, 0.12, 0.5, '#5a4030', lx + s * 0.6, 0, zz); B.bloq(lx, zz, 1.5, 0.58); } bx(0.06, 2.2, 0.06, '#8a5a2b', lx + 1.15, 0, 3.2); bx(1.5, 0.06, 1.5, alm, lx + 0.9, 2.2, 3.2); bx(0.5, 0.062, 1.5, '#f4f4ec', lx + 0.9, 2.2, 3.2); bx(0.06, 0.06, 0.3, '#8a5a2b', lx + 1.02, 2.14, 3.2); bx(0.4, 0.3, 0.4, '#e8e2d0', lx + 1.15, 0, 3.2); bx(0.14, 0.16, 0.14, '#f2a040', lx + 1.24, 0.3, 3.3); B.bloq(lx + 1.15, 3.2, 0.4, 0.4); }
         for (const [px2, pz2] of [[xp + 1.05, z0 + 1.0], [x1 - 1.0, z1 - 0.7]]) { k.prisma(B, px2, pz2, 0.24, 0, 0.4, '#e8e2d0', 8); bx(0.1, 1.5, 0.1, '#8a6a3a', px2, 0.4, pz2); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) bx(dx ? 0.7 : 0.2, 0.06, dz ? 0.7 : 0.2, '#3f8a3a', px2 + dx * 0.38, 1.86, pz2 + dz * 0.38); bx(0.24, 0.14, 0.24, '#4f9a3f', px2, 1.9, pz2); B.bloq(px2, pz2, 0.5, 0.5); }
@@ -2777,6 +2815,7 @@
       }
       if (SB() && SB().saida && SB().saida.pendente() && !(M.les && M.les.ativa()) && !jogoFora(I) && !(I.jogo && I.jogo.dia === d.dia && d.hora > I.jogo.h - 3)) { await cenaSaida(() => SB().saida.chamada()); return; }   // (8.0.46) o técnico chama: o empréstimo de quem forçou a saída, ou a conversa de quem recusou a renovação (não perto da hora do jogo)
       if (M.fam && await M.fam.eventoMapa(I)) return;   // (8.0.58) o parto, o casamento nas férias, os enjoos, a imprensa e a volta da licença (familia.js)
+      if (M.pen) { let pv = false; try { if (S().rel) S().rel.ligarMetro(CTX_REL); pv = await M.pen.evento(I); } catch (e) { console.warn('[Metrópole] pensão:', e); } if (pv) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } }   // (8.1.11, pedido do Herick) a gravidez, a pensão e a prisão (pensaoMetro.js)
       { const RL = S().rel; if (RL) { RL.ligarMetro(CTX_REL); let rl = false; try { rl = await RL.evento(I); } catch (e) { console.warn('[Metrópole] relações:', e); } if (rl) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } } }   // (8.1.8, pedido do Herick) mais de um relacionamento (relacoes.js): a manchete, a conversa em casa, o término, o amante que cobra
       if (M.bar && await M.bar.evento()) return;   // (8.1.8) a conta do hospital de quem estava no carro e a mensagem do dia seguinte (barMetro.js)
       if (M.cas && await M.cas.evento()) return;   // (8.0.42) a imprensa depois de dirigir bêbado ou da batida
@@ -2863,6 +2902,7 @@
       if (nome === 'mtCT') return construirCT(A);
       if (nome === 'mtHosp') return M.hosp ? M.hosp.construir(A) : null;
       if (nome === 'mtCassino') return M.cas ? M.cas.construir(A) : null;   // (8.0.42)
+      if (M.pen && M.pen.tem(nome)) return M.pen.construir(A);           // (8.1.11) a calçada, a cela e o portão (pensaoMetro.js)
       if (M.bar && M.bar.tem(nome)) return M.bar.construir(nome, A);     // (8.1.8) o bar e os encontros (barMetro.js)
       if (M.les && M.les.tem(nome)) return M.les.construir(nome, A);     // (8.0.28) o departamento médico
       if (M.lazer && M.lazer.tem(nome)) return M.lazer.construir(nome, A);   // (8.0.18) o saguão do complexo e o vestiário do estádio
@@ -2949,10 +2989,6 @@
       }
       for (const a of M.anim) {
         if (a.fn) { a.fn(dt); continue; }                              // (8.0.7) quem se mexe sozinho (bandeiras, flashes, papel picado)
-        if (a.cap) {                                                    // o capacete entra na cabeça depois que o boneco assentou (dois quadros)
-          if (a.n >= 0 && ++a.n > 2) { a.n = -1; const mm = a.P.m, cab = mm && mm.cabeca; if (cab && M.set) { cab.updateWorldMatrix(true, false); const v = new THREE.Vector3(); cab.getWorldPosition(v); M.set.updateWorldMatrix(true, false); M.set.worldToLocal(v); a.cap.position.copy(v); a.cap.visible = true; const cb = mm.cabelo && mm.cabelo.visible ? mm.cabelo : null; if (cb) cb.visible = false; M.caps.push({ o: a.cap, cab: cb }); } }
-          continue;
-        }
         if (a.cam) { const c = s.camCena; if (c && typeof c === 'object') c.px += a.vx * dt; continue; }
         if (a.bob) a.o.position.y = Math.abs(Math.sin(M.t * 11)) * 0.02; else if (a.pula) a.o.position.y = a.y0 + Math.abs(Math.sin(M.t * 6 + a.o.position.x)) * 0.12; else { a.o.position.x += a.v * dt; if (a.o.position.x - a.x0 < -a.lim) a.o.position.x += a.lim * 2; if (a.npc) a.npc.x = a.o.position.x + a.dx; }
       }
@@ -3047,10 +3083,11 @@
     try { Fases.carregar('barMetro').then((bm) => { if (bm && bm.criar) M.bar = bm.criar({ api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, pagar, receber, semGrana, sala, pronto, pxl, PISO, K, fechar, abrirMapa, sentarEm, emPe, acao, meuVeic, parJunto, voltaBebado, dormirAgora, legenda }); }, (e) => console.warn('[Metrópole] barMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o bar:', e); }
     try { Fases.carregar('hospitalMetro').then((hm) => { if (hm && hm.criar) M.hosp = hm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, semGrana, passar, gravar, sala, pronto, pxl, PISO, K, fechar, info }); }, (e) => console.warn('[Metrópole] hospitalMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o hospital:', e); }
     // (8.1.8) o que o relacoes.js usa daqui
+    try { Fases.carregar('pensaoMetro').then((pm) => { if (pm && pm.criar) M.pen = pm.criar({ api, M, T, t, dd, mt, info, SB, card, gravar, passar, sala, pronto, pxl, PISO, K, fechar, abrirMapa, sentarEm, emPe, legenda, ligar: () => { if (S().rel) S().rel.ligarMetro(CTX_REL); } }); }, (e) => console.warn('[Metrópole] pensaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a pensão:', e); }   // (8.1.11)
     const CTX_REL = { M, T, t, card, legenda, cenaViagem, minViagem, meuVeic, passar, fechar, abrirMapa, criarPar, dormirAgora };
     function limpar() { try { if (M.cas) M.cas.saiu(); } catch (e) { /* nada */ } try { if (M.bar) M.bar.saiu('mtBar'); } catch (e) { /* nada */ } try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.lazer) M.lazer.limpar(); } catch (e) { /* nada */ } try { if (M.acad) M.acad.saiu(); } catch (e) { /* nada */ } try { if (M.rests) M.rests.saiu(); } catch (e) { /* nada */ } try { if (M.roupas) M.roupas.saiu(); } catch (e) { /* nada */ } try { if (M.salao) M.salao.saiu(); } catch (e) { /* nada */ } try { if (M.comp) M.comp.sairLugar(); } catch (e) { /* nada */ } M.junto = null; try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }   // (8.0.18) M.lazer: o complexo de atividades
     function devMudou() { M.erro = false; M.tLento = 0; }
-    return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { api, eventosDoMapa, cenaDelegacao, /* (8.0.46) para os testes */ posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
+    return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { api, eventosDoMapa, cenaDelegacao, /* (8.0.46) para os testes */ posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, voltaBebado, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
   }
 
   window.FutebolJS.registrarFase({ id: 'metropole', nome: 'Cidade grande', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar });

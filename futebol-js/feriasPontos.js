@@ -122,9 +122,9 @@
         for (const sx of [-1, 1]) g.box(0.12, 0.85, 0.95, SOMBRA, sx * 0.5, 14.15, -7.05); g.box(0.95, 0.9, 0.12, SOMBRA, 0, 14.15, -7.48); g.box(0.06, 0.55, 0.06, '#6a6a70', 0, 15.08, -7);
         // o morro em volta (a mata) e, lá embaixo, a cidade, a lagoa, o mar e o Pão de Açúcar
         E.tronco(g, 0, -60, -2, 21, 10.5, 59.7, '#3f7a42', 9); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; E.arvore(g, Math.cos(a) * 10, -2 + Math.sin(a) * 10, 0.9, 'redonda', -1.4); }   // o morro (a mata em volta do mirante)
-        g.box(600, 0.4, 600, '#2f7ab0', 0, -61, 0);   // o mar
+        g.gt = 2; g.box(600, 0.4, 600, '#2f7ab0', 0, -61, 0); g.gt = 0;   // o mar (8.1.11: gt 2, água)
         predios(E, g, -120, 60, 60, -60.6, 4, 16, 5); predios(E, g, -140, 40, 90, -60.6, 3, 10, 9);
-        g.box(60, 0.3, 30, '#e8d8a8', -40, -60.7, 45); g.box(34, 0.32, 22, '#3a9ac8', -10, -60.65, 30);   // a praia e a lagoa
+        g.box(60, 0.3, 30, '#e8d8a8', -40, -60.7, 45); g.gt = 2; g.box(34, 0.32, 22, '#3a9ac8', -10, -60.65, 30); g.gt = 0;   // a praia e a lagoa
         E.tronco(g, 70, -61, 150, 20, 9, 30, '#b8b0a2', 10); E.domo(g, 70, -31, 150, 9, '#6a9a5a', 10, 3); E.tronco(g, 40, -61, 172, 12, 5, 16, '#a8a092', 8); E.domo(g, 40, -45, 172, 5, '#5a8a5a', 8, 3);   // o Pão de Açúcar e a Urca
         E.barra(g, [40, -41, 172], [70, -24, 150], 0.25, '#2a2a2e');   // o bondinho
         for (let i = 0; i < 6; i++) E.nuvem(g, -120 + i * 50, -20 + (i % 2) * 6, -60 + (i % 3) * 70, 3);
@@ -134,7 +134,7 @@
         //   aeroporto na beira da baía e os morros do outro lado; no mirante, a lojinha de lembranças, o binóculo e os bancos
         const gr = E.G(); let sr = 51; const rr = () => (sr = (sr * 16807) % 2147483647) / 2147483647;
         for (let i = 0; i < 40; i++) { const a = rr() * 6.28, y = -6 - rr() * 40, R = 10.5 + (-y) * 0.175 - 0.6; E.arvore(gr, Math.cos(a) * R, -2 + Math.sin(a) * R, 1.4 + rr(), 'redonda', y); }   // a mata na encosta
-        E.prisma(gr, -10, -60.62, 42, 18, 0.1, '#3a9ac8', 14); E.prisma(gr, -10, -60.64, 42, 19.5, 0.1, '#5a8a5a', 14);   // a Lagoa
+        gr.gt = 2; E.prisma(gr, -10, -60.62, 42, 18, 0.1, '#3a9ac8', 14); gr.gt = 0; E.prisma(gr, -10, -60.64, 42, 19.5, 0.1, '#5a8a5a', 14);   // a Lagoa
         gr.box(250, 0.3, 96, '#b8b4a6', -45, -60.72, 56); for (let x = -160; x < 80; x += 14) gr.box(0.8, 0.02, 90, '#6a6a70', x, -60.41, 56); for (let z = 14; z < 100; z += 12) gr.box(240, 0.02, 0.8, '#6a6a70', -45, -60.41, z);   // o chão da cidade com as ruas (os prédios ficavam boiando no mar)
         gr.box(190, 0.3, 10, '#ecdcae', -50, -60.75, 111); gr.box(190, 0.3, 2.4, '#f2eee6', -50, -60.7, 105); for (let x = -144; x < 44; x += 1.4) gr.box(0.7, 0.02, 2.4, '#2a2a2e', x, -60.39, 105);   // a praia e o calçadão de ondas
         for (const [mx, mz, mr, mh] of [[28, 52, 16, 22], [-62, 70, 14, 18], [-40, -40, 18, 24]]) { E.tronco(gr, mx, -61, mz, mr, mr * 0.3, mh, '#4a8a4a', 8); for (let i = 0; i < 46; i++) { const a = rr() * 6.28, u = 0.15 + rr() * 0.75, R = mr * (1 - u * 0.7), y = -61 + u * mh; gr.box(1.4, 1.1, 1.4, ['#e8d8b8', '#d8a080', '#f0e0a0', '#c8c0d8', '#e8a8a0', '#a8c8e0', '#f4f4f0'][i % 7], mx + Math.cos(a) * R, y, mz + Math.sin(a) * R); } }   // os morros com as casinhas
@@ -365,7 +365,8 @@
       roupa: ROUPA, luz: Object.assign({}, DIA), fundo: '#9cc8ec', nevoa: { cor: '#c8dcec', near: 100, far: 310 },
       montar(E) {
         const g = E.G();
-        g.box(400, 0.2, 400, '#2f6f9a', 0, -0.5, 0); for (let z = -190; z < 190; z += 8) g.box(400, 0.02, 1.4, '#3a7aa6', 0, -0.29, z);
+        g.gt = 2; g.box(400, 0.2, 400, '#2f6f9a', 0, -0.5, 0); g.gt = 5; for (let z = -190; z < 190; z += 8) g.box(400, 0.02, 1.4, '#3a7aa6', 0, -0.29, z); g.gt = 0;   // (8.1.11) o mar e as faixas antigas
+       
         E.prisma(g, 0, -0.4, IZ, 26, 0.6, '#5a9a4a', 18); chaoXadrez(g, -14, 14, IZ - 8, IZ + 22, 2, '#d0c8b8', '#c0b8a8', 0.2);
         // o forte em estrela (11 pontas) e o pedestal
         for (let i = 0; i < 22; i++) { const a0 = i / 22 * 6.28, a1 = (i + 1) / 22 * 6.28, r0 = i % 2 ? 7 : 10, r1 = i % 2 ? 10 : 7; const P = (a, r, y) => [Math.cos(a) * r, y, IZ + Math.sin(a) * r]; g.quad(P(a0, r0, 0.2), P(a1, r1, 0.2), P(a1, r1, 3), P(a0, r0, 3), GRAN, [Math.cos((a0 + a1) / 2), 0, Math.sin((a0 + a1) / 2)]); g.tri(P(a0, r0, 3), P(a1, r1, 3), [0, 3, IZ], GRAN, [0, 1, 0]); }
@@ -386,7 +387,7 @@
         const gb = E.G(); gb.box(8, 1.2, 20, '#f4f4f0', 0, -0.9, 0); gb.box(8.2, 0.25, 20.2, '#2a64b8', 0, -0.2, 0); gb.box(7.6, 0.1, 19.6, '#8a8e94', 0, 0.25, 0); gb.box(6, 2.6, 8, '#e8e8ec', 0, 0.3, 3); gb.box(6.4, 0.3, 8.4, '#2a64b8', 0, 2.9, 3);
         for (const sx of [-1, 1]) { gb.box(0.08, 1.0, 19, '#2a2a2e', sx * 3.9, 0.3, 0); gb.box(0.1, 0.08, 19, '#2a2a2e', sx * 3.9, 1.3, 0); } gb.box(7.8, 1.0, 0.08, '#2a2a2e', 0, 0.3, -9.9); gb.box(7.8, 0.08, 0.1, '#2a2a2e', 0, 1.3, -9.9);
         const balsa = E.malha(gb); balsa.position.set(8, 0, 30);
-        const gw = E.G(); for (let z = -60; z < 60; z += 5) gw.box(40, 0.02, 0.6, '#5a9ac0', 0, -0.26, z); const ondas = E.malha(gw); ondas.position.set(8, 0, 30);
+        const gw = E.G(); gw.gt = 5; for (let z = -60; z < 60; z += 5) gw.box(40, 0.02, 0.6, '#5a9ac0', 0, -0.26, z); const ondas = E.malha(gw); ondas.position.set(8, 0, 30);
         E.anim((dt, t) => { if (!balsa.visible) return; ondas.position.z = 30 + ((t * 4) % 5); balsa.position.y = Math.sin(t * 1.4) * 0.08; });
         const t1 = E.extra(551, false, ['#e8402f', '#2a3a5a', '#f4f4f0', '#2a2a2e'], -7, -26, NORTE); if (t1) t1.poseFn = E.P.aponta({ x: -7, y: 0.2, z: -26.5, yaw: NORTE, alto: 2.7 });
         turistas(E, 26, -14, 16, -33, -12.5, { sem: 15, olha: [0, IZ], segs: [[[1.3, -14.5], [0, -24]], [[3.2, -7.5], [3, -21.5]], [[5.6, -17], [3, -21.5]]], fora: [[-8, -6, -27.5, -25.5]] });   // (8.0.31) a ilha cheia
@@ -432,7 +433,7 @@
       altura: (x, z) => (z < -24 || z > 36 || Math.abs(x) < 6 ? PY : null),
       montar(E) {
         const g = E.G();
-        g.box(400, 0.2, 400, '#4a6a76', 0, -0.4, 0); g.box(400, PY + 0.4, 60, '#8a8e86', 0, -0.4, -54); g.box(400, PY + 0.4, 60, '#8a8e86', 0, -0.4, 66);   // o rio e as duas margens
+        g.gt = 2; g.box(400, 0.2, 400, '#4a6a76', 0, -0.4, 0); g.gt = 0; g.box(400, PY + 0.4, 60, '#8a8e86', 0, -0.4, -54); g.box(400, PY + 0.4, 60, '#8a8e86', 0, -0.4, 66);   // o rio e as duas margens
         g.box(300, 0.03, 60, '#9a9e98', 0, PY, -54); g.box(300, 0.04, 4, '#c8c4bc', 0, PY, -26);   // o calçadão
         // a ponte: o tabuleiro, as calçadas, o guarda-corpo verde, os postes e os arcos por baixo
         g.box(12, 0.6, 62, '#5a7a5a', 0, PY - 0.6, 6); g.box(8, 0.1, 62, '#3a3c40', 0, PY, 6); for (const sx of [-1, 1]) { g.box(2, 0.2, 62, '#b8b4ac', sx * 5, PY, 6); g.box(0.15, 1.1, 62, '#3a6a4a', sx * 5.95, PY, 6); }
@@ -588,7 +589,7 @@
         mausoleu(E, g);
         E.malha(g);
         // a água (meio transparente) e o reflexo (a mesma geometria, virada)
-        const ga = E.G(); ga.box(4.2, 0.02, 60, '#3a7aa8', 0, -0.06, -8);
+        const ga = E.G(); ga.gt = 2; ga.box(4.2, 0.02, 60, '#3a7aa8', 0, -0.06, -8);
         const agua = new THREE.Mesh(ga.malha(null).geometry, E.api.guardar(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.62 }))); E.grupo.add(agua);
         const gr = E.G(); mausoleu(E, gr); const refl = new THREE.Mesh(gr.malha(null).geometry, E.api.guardar(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: 0x9aaabc }))); refl.scale.y = -1; refl.position.y = -0.12; E.grupo.add(refl);
         const t1 = E.extra(581, true, ['#e8742a', '#f4f4f0', '#f4f4f0', '#f4f4f0'], 3, 6, NORTE); if (t1) { maquina(E, t1); t1.poseFn = E.P.foto({ x: 3, z: 8, yaw: NORTE }); }

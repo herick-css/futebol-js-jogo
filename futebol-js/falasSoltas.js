@@ -1,7 +1,7 @@
 /* =====================================================================================================================
    falasSoltas.js — AS FRASES SOLTAS DOS FIGURANTES (8.1.10, pedido do Herick)
    - "Crie uma lista com 300 frases soltas (...) que só considera onde ele está, se uma coisa aconteceu ou o que ele está fazendo."
-     São 300 frases nos 5 idiomas, separadas por LUGAR (lago, cafeteria, bar, cassino...), pelo que ele FAZ (jogando pedrinha, fumando,
+     São 300 frases (e mais 17 da pensão e da prisão, 8.1.11) nos 5 idiomas, separadas por LUGAR (lago, cafeteria, bar, cassino...), pelo que ele FAZ (jogando pedrinha, fumando,
      dançando, comendo, correndo, na foto) e pelo que ACONTECEU (o jogador passou por dentro dele, o último jogo, a chuva, a hora).
    - AS REGRAS DELE: cada figurante tem 20% de chance de falar (CHANCE), uma vez por encontro (o sorteio só se repete ESPERA segundos
      depois); só UM balão solto por vez na tela, e o próximo só nasce depois que o atual saiu. Quem o jogador levou (a companhia, a
@@ -393,6 +393,27 @@
       X('Boa sorte no próximo jogo!', 'Good luck in the next match!', '¡Suerte en el próximo partido!', 'In bocca al lupo per la prossima partita!', 'Bonne chance pour le prochain match !'),
       X('Não vou pedir foto. Só queria dizer que vi você.', 'I won’t ask for a photo. I just wanted to say hi.', 'No voy a pedir foto. Solo quería saludar.', 'Non chiedo la foto. Volevo solo salutare.', 'Je ne demande pas de photo. Je voulais juste dire bonjour.'),
     ],
+    pensao: [   // (8.1.11) o filho e a pensão no jornal (8)
+      X('Vi no jornal. Coitada da criança.', 'I saw it in the paper. Poor kid.', 'Lo vi en el diario. Pobre criatura.', 'L’ho letto sul giornale. Povero bambino.', 'Je l’ai lu dans le journal. Pauvre gosse.'),
+      X('Fazer gol é fácil. Trocar fralda é que é.', 'Scoring is easy. Changing diapers, now that’s hard.', 'Hacer goles es fácil. Cambiar pañales, eso sí.', 'Segnare è facile. Cambiare i pannolini, quello sì.', 'Marquer, c’est facile. Changer des couches, c’est autre chose.'),
+      X('Paga a pensão, craque!', 'Pay your child support, superstar!', '¡Paga la pensión, crack!', 'Paga gli assegni, campione!', 'Paie ta pension, champion !'),
+      X('Meu pai também sumia no dia 10.', 'My dad disappeared on the 10th too.', 'Mi papá también desaparecía el día 10.', 'Anche mio padre spariva il giorno 10.', 'Mon père aussi disparaissait le 10 du mois.'),
+      X('Ele joga bem. Só isso que eu vou dizer.', 'He plays well. That’s all I’ll say.', 'Juega bien. Es lo único que voy a decir.', 'Gioca bene. Dico solo questo.', 'Il joue bien. Je n’en dirai pas plus.'),
+      X('Não olha agora. É ele. O da pensão.', 'Don’t look now. It’s him. The child support guy.', 'No mires ahora. Es él. El de la pensión.', 'Non guardare adesso. È lui. Quello degli assegni.', 'Ne regarde pas. C’est lui. Celui de la pension.'),
+      X('Será que ele conhece o próprio filho?', 'I wonder if he’s even met his own child.', '¿Conocerá a su propio hijo?', 'Chissà se conosce suo figlio.', 'Je me demande s’il connaît son propre enfant.'),
+      X('Tomara que ele se acerte. Pela criança.', 'I hope he sorts himself out. For the child.', 'Ojalá se arregle. Por la criatura.', 'Spero che si metta a posto. Per il bambino.', 'J’espère qu’il va se reprendre. Pour l’enfant.'),
+    ],
+    cadeia: [   // (8.1.11) depois da prisão (9)
+      X('Olha quem saiu.', 'Look who’s out.', 'Mira quién salió.', 'Guarda chi è uscito.', 'Regarde qui est sorti.'),
+      X('Esse não estava preso?', 'Wasn’t he in jail?', '¿Ese no estaba preso?', 'Quello non era in carcere?', 'Il n’était pas en prison, lui ?'),
+      X('Segura a bolsa. Brincadeira. Segura mesmo assim.', 'Hold your bag. Kidding. Hold it anyway.', 'Agarra la cartera. Broma. Agárrala igual.', 'Tieni la borsa. Scherzo. Tienila lo stesso.', 'Tiens ton sac. Je plaisante. Tiens-le quand même.'),
+      X('Dois anos. A criança já deve estar falando.', 'Two years. The kid must be talking by now.', 'Dos años. La criatura ya debe hablar.', 'Due anni. Il bambino ormai parlerà.', 'Deux ans. Le petit doit déjà parler.'),
+      X('Eu tinha a camisa dele. Virou pano de chão.', 'I had his shirt. It’s a mop now.', 'Tenía su camiseta. Ahora es un trapo.', 'Avevo la sua maglia. Adesso è uno straccio.', 'J’avais son maillot. Il sert de serpillière.'),
+      X('Série B agora, né? A vida dá voltas.', 'Série B now, huh? Life turns.', 'Ahora en la Serie B, ¿no? La vida da vueltas.', 'Serie B adesso, eh? La vita gira.', 'En Série B maintenant, hein ? La vie tourne.'),
+      X('Todo mundo erra. Uns erram mais caro.', 'Everyone makes mistakes. Some cost more.', 'Todos se equivocan. A algunos les sale más caro.', 'Tutti sbagliano. A qualcuno costa di più.', 'Tout le monde se trompe. Pour certains, ça coûte plus cher.'),
+      X('Ainda sabe chutar ou enferrujou?', 'Can he still shoot or is he rusty?', '¿Todavía sabe patear o se oxidó?', 'Sa ancora calciare o si è arrugginito?', 'Il sait encore tirer ou il est rouillé ?'),
+      X('Pelo menos ele cumpriu. Tem gente que nem isso.', 'At least he served his time. Some don’t even do that.', 'Al menos cumplió. Hay quien ni eso.', 'Almeno ha scontato la pena. C’è chi neanche quello.', 'Au moins, il a purgé sa peine. Certains, même pas.'),
+    ],
   };
   const CHANCE = 0.2, ESPERA = 45, PERTO = 7.5, PERTO_IN = 11, FOLGA = 3.5, DO_PAIS = 0.35;             // a chance de cada um · segundos até ele poder ser sorteado de novo · metros (na rua e lá dentro) · pausa entre um balão e outro · quanto das frases é a própria do país
   // o lugar (o nome do interior) e as listas dele
@@ -445,6 +466,7 @@
         const lago = C.lago(A.x, A.z), casa = (C.casas() || []).some((q) => Math.hypot(q.x - A.x, q.z - A.z) < 8);
         if (lago) por('lago', 4); if (casa && !ac) por('casa', 4); por('rua', ac ? 1 : 3); if (h >= 20 || h < 5) por('noite', 2); if (h >= 5 && h < 9.5) por('manha', 2);
       }
+      try { const P = metro() && metro().pen, e = P ? P.escandalo() : ''; por(e === 'cad' ? 'cadeia' : e ? 'pensao' : '', e === 'cad' ? 4 : 3); } catch (er) { /* sem a pensão */ }   // (8.1.11) o escândalo recente na boca do povo
       por(ultimo(), 1.5); if (s.dados.pro && s.dados.pro.clube && s.dados.pro.presente) por('fama', 1);
       return r;
     }

@@ -89,6 +89,7 @@
      horizontal (estrelasTxt). O TETO DOS SALÁRIOS: proposta até 2 mil por jogo (só os mais fortes do mundo chegam: fatorTopo), com
      empresário, renovação ou aumento até 3 mil (tetoSal). {cont} nas falas: a continental do país (contNome). Os troféus guardam o nome
      da copa do país daquela temporada. 4 e 5 gols: posts, manchetes, TV e a fala do técnico próprios. metroApi.jogoTardeHoje.
+   - (8.1.11) metroApi.prisao(anos): o salto de 2 anos da prisão por pensão (pensaoMetro.js): fecha a temporada, troca para um clube fraco da Série B, popularidade a 10%.
    ===================================================================================================================== */
 (() => {
   'use strict';
@@ -3512,7 +3513,9 @@
     }
     async function coletivaApresentacao(A0) {
       const ctx = ctxApresentacao(A0); let r = null;
-      try { const Ap = await Fases.carregar('apresentacao'), mod = await Fases.carregar('imprensa'); if (mod && mod.addSits && Ap && Ap.SITS) mod.addSits(Ap.SITS); r = await cenaImprensa(ctx); }
+      try { const Ap = await Fases.carregar('apresentacao'), mod = await Fases.carregar('imprensa'); if (mod && mod.addSits && Ap && Ap.SITS) mod.addSits(Ap.SITS);
+        if (A0.motivo === 'cadeia') { const PM = await Fases.carregar('pensaoMetro'); if (mod && PM && PM.SITS) { mod.addSits(PM.SITS); if (ctx.apres) { ctx.apres.cadeia = true; ctx.apres.grupos = ['desceu'].concat((ctx.apres.grupos || []).filter((g) => g !== 'primeiro' && g !== 'desceu')); } pro().evSit = null; } }   // (8.1.11) a primeira pergunta é a prisão
+        r = await cenaImprensa(ctx); }
       catch (e) { console.warn('[Brasileirão] coletiva de apresentação:', e); }
       if (r) { aplicarImprensa(r, ctx, 'e', true); const I = imp(); I.apVistos = (I.apVistos || []).concat((r.respostas || []).map((x) => x.sit).filter((id) => /^ap_/.test(id || ''))).slice(-40); gravar(); }
       return r;
@@ -3864,7 +3867,7 @@
       const st = document.createElement('style'); st.id = 'sbEnfCss';
       st.textContent = `
 .sbEnf{z-index:60}.sbEnf .sbCaixa{width:min(760px,100%)}
-.sbPalco{position:relative;height:clamp(150px,44vh,300px);background:linear-gradient(180deg,#0f1a2a 0%,#13243a 55%,#1e4a1e 56%,#173a17 100%);border:2px solid #000;overflow:hidden}
+.sbPalco{position:relative;height:clamp(150px,calc(44 * var(--avh,1vh)),300px);background:linear-gradient(180deg,#0f1a2a 0%,#13243a 55%,#1e4a1e 56%,#173a17 100%);border:2px solid #000;overflow:hidden}
 .sbPalco canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .sbPalco .ld{position:absolute;top:8px;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:34%;text-align:center;text-shadow:0 2px 0 #000}
 .sbPalco .ld.a{left:8px}.sbPalco .ld.b{right:8px}.sbPalco .ld img{width:44px;height:44px;image-rendering:pixelated}
@@ -3876,7 +3879,7 @@
 .sbKit{min-width:48px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#241b12;border:2px solid #4a3622;color:#f4efe2;cursor:pointer;padding:3px}
 .sbKit.on{border-color:#f2c230;background:#3a2c14}.sbKit small{font-size:9px}.sbKit:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .sbBtn[aria-busy="true"]{opacity:1}.sbBtn[data-ir]{position:relative;overflow:hidden}.sbBtn[data-ir] .bz{display:none}.sbBtn[data-ir][aria-busy="true"] .lb{display:none}.sbBtn[data-ir][aria-busy="true"] .bz{display:inline}.sbBtn[data-ir][aria-busy="true"]{background:#5a4a1c;color:#f4f4ec;cursor:progress}.sbBtn[data-ir][aria-busy="true"]::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:40%;background:#f2c230;animation:sbCarrega 1.1s linear infinite;will-change:transform}@keyframes sbCarrega{from{transform:translateX(-100%)}to{transform:translateX(250%)}}.sbEnf .sbAvisoCar{flex:none;text-align:center;font-size:11px;color:#d8dee6;min-height:14px;margin-top:4px}@media (prefers-reduced-motion:reduce){.sbBtn[data-ir][aria-busy="true"]::after{animation:none;width:100%}}
-@media (max-height:420px){.sbPalco{height:clamp(120px,40vh,190px)}.sbPalco .ld img{width:30px;height:30px}.sbKit{min-width:44px;min-height:44px}}
+@media (max-height:420px){.sbPalco{height:clamp(120px,calc(40 * var(--avh,1vh)),190px)}.sbPalco .ld img{width:30px;height:30px}.sbKit{min-width:44px;min-height:44px}}
 `;
       document.head.appendChild(st);
     }
@@ -5027,6 +5030,27 @@
         .catch((e) => console.warn('[Brasileirão] seleção:', e));
     } catch (e) { console.warn('[Brasileirão] seleção:', e); }
     metroApi.selecao = () => SELg;
+    // (8.1.11, pedido do Herick) A PRISÃO POR PENSÃO (pensaoMetro.js chama no meio da cena, com a tela preta): 2 anos passam de uma vez. O mundo.js já sabia
+    //   fazer isso (sair de um país e chegar noutro clube numa data qualquer): a temporada de agora é fechada e a nova nasce na data da saída, com as
+    //   divisões de lá. O contrato acaba, só um clube fraco da Série B do Brasil aceita, a popularidade fica com 10% do que era, a faixa e o empresário vão embora.
+    metroApi.prisao = (anos) => {
+      const P = pro(), d = dados(), T0 = temp(); if (!contratado() || !T0 || !MUg) return null; const antigo = P.clube, r = { de: TIME_DE[antigo] ? TIME_DE[antigo].nome : '', pop0: Math.round(popularidade.valor(antigo)), seg0: (P.fama && P.fama.seg) | 0 };
+      let divAnt = null; try { divAnt = divDe(garantirLiga(T0), antigo); } catch (e) { divAnt = null; }
+      try { MUg.sairDoPais(T0, agora()); } catch (e) { console.warn('[Brasileirão] prisão:', e); }
+      const dias = 360 * (anos || 2); d.dia = (d.dia | 0) + dias; d.hora = 9; M.filaMsg.length = 0;
+      const { ano } = MUg.temporadaNoDia('BR', hoje()), Bs = MUg.garantirPais('BR', ano).times.B.slice().filter((k) => k !== antigo && TIME_DE[k]).sort((a, b) => forcaTime(TIME_DE[a]).media - forcaTime(TIME_DE[b]).media), k = pk(Bs.slice(0, 5)) || Bs[0];
+      const base = Math.max(60, Math.round(salarioDoClube(36) * 0.6 / 5) * 5);
+      (P.clubes = P.clubes || []).push({ k: antigo, ate: hoje() - dias, quebrou: true });
+      if (P.emp && P.emp.id !== 6) { (P.empHist = P.empHist || []).push({ id: P.emp.id, desde: P.emp.desde, pagas: P.emp.pagas }); P.emp = null; } else if (P.emp) P.emp.prox = hoje();   // (o Seu Alcimar é vizinho: fica)
+      popP(); for (const q of Object.keys(P.pop)) P.pop[q] = Math.round(P.pop[q] * 10) / 100; if (P.fama) P.fama.seg = Math.round((P.fama.seg || 0) * 0.1);
+      P.temporada = MUg.temporadaAoChegar(k, (T0.n | 0) + 2, hoje(), agora()); nivelAplicado = null; aplicarNiveis(P);
+      Object.assign(P, { clube: k, etapa: 'contratado', conf: 25, chance: false, manter: false, habAval: hoje(), hab: {}, contratoDia: hoje(), saida: null, saidaConv: null, emprestado: null, janela: null, caiuC: null, evSit: null, galaVista: false, comemorou: false, pagoPremios: false, festas: [], idade: (P.idade || 18) + (anos || 2),
+        contrato: { faixa: 'medio', base, gol: 5, ass: 3, vit: 10, extra: 0, luvas: 0, meses: 12, desde: hoje(), fim: fimDoContrato(d, hoje(), 12), emp: 0 } }, novoNoClube());
+      P.pop[k] = Math.max(1, Math.round(popularidade.inicio(k) * 10) / 100);
+      P.apresentar = { tom: null, k, de: null, motivo: 'cadeia', quebrou: true, divAnt, est: { j: 0, g: 0, tit: 0 }, emp: 0, luvas: 0, base, baseAnt: 0, volta: false, dia: hoje() };
+      try { metroApi.lesaoApi.limparMotor(); } catch (e) { /* nada */ }
+      gravar(); return Object.assign(r, { k, clube: TIME_DE[k].nome, base, dias });
+    };
     return { metro: metroApi, tick, alvos, popularidade, fama, presente, horasNoDia, ANTES_ONIBUS, VOLTA_DEPOIS, contratarAlcimar, demitirAlcimar, empresario: (id) => EMP_DE(id), _M: M, _pop: { POP_REGRAS, deltaPopJogo, bonusEntrevista, RIVAIS, classicoEntre },
       _fns: { _festa: (tr, v, jn) => { M.jogoFesta = { v, jn }; return festaTitulo(tr, cfgJogo(v, jn, {})); }, ctxImprensa, cenaImprensa, _salTopo: (k) => Math.round(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(rankingTimes(temp()).indexOf(k))) * fatorTopo(k) * 1.25)), _times: () => Object.keys(TIME_DE), _forca: forcaNum,   /* (8.1.1) testes do teto dos salários */ aceitarProposta, gerarPropostasJanela, prepararMercado, mensagemMercado, mercadoDaJanela, decidirSaidaJogador, simularPartida, trocarTimeNaTemporada, telaPropostas, telaClassificacao, fecharVagas, fecharVaga, cfgJogo, nomeComp, janelaDe, ligaDoClube, virarTemporada: (j1) => virarTemporada(pro(), j1), apresentacaoClube, ctxApresentacao, cenaApresentacao, coletivaApresentacao, gruposApresentacao, cenaTecnico, numJ, fluxoRebaixado, gerarPropostasRebaixado, novaTemporadaDoClube2: () => novaTemporadaDoClube(), chegadaEstadio, ctxAutografo, ctxImprensa, cenaImprensa, aplicarImprensa, decidirImprensa, coletivaImprensa, infoVaga, tickJanela, tickEmpresario, gerarPropostasJanela, telaEmpresarios, telaPropostas, contratarEmpresario, aceitarProposta, desempenhoJanela, cobrarEmpresario, janelaDe, mensagemCarreira, cfgJogo, telaClassificacao, cenaFimTemporada, novaTemporadaDoClube, escalacao, mudarConf, fecharVagas, fecharVaga, proximaVaga, jogoNosso: (v) => jogoNosso(temp(), v), criarOnibus, tirarOnibus, embarcar, partidaDoDia, assistirDoBanco, telaPreJogo, telaPosJogo, registrarJogo, avaliarHabitos, registrarHabitos, missaoDoDia, montarAquecimento, desmontarAquecimento, ganchoAquecimento, anosAvancando, cfgJogo, festaTitulo, cenaFimTemporada, premiosDaFesta, jogadoresDaFesta } };
   }

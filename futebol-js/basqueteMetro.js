@@ -1441,7 +1441,7 @@
         + '@media (max-height:420px){#bqHud .bts button{width:56px;height:56px}#bqHud .bts .b1{width:70px;height:70px}#bqHud .joy{width:108px;height:108px}#bqHud .fol{bottom:calc(130px + env(safe-area-inset-bottom,0px));width:108px}#bqHud .fx{font-size:24px}#bqHud .dica{max-width:40vw;font-size:10px}}'
         + '@media (max-width:700px){#bqHud .pl b{padding:3px 6px;font-size:11px}#bqHud .pl b i{font-size:17px}#bqHud .dica{display:none}}';
       // (8.0.22) as tarjas da cena, o clarão, a faixa que pula, a faixa pequena, o balão com a ponta, a tela de toque da mira e a barra de força
-      st.textContent += '#bqHud .lb{left:0;right:0;height:7vh;background:#000;display:none}#bqHud .lb.t{top:0}#bqHud .lb.b{bottom:0}#bqHud.cine .lb{display:block}'
+      st.textContent += '#bqHud .lb{left:0;right:0;height:calc(7 * var(--avh,1vh));background:#000;display:none}#bqHud .lb.t{top:0}#bqHud .lb.b{bottom:0}#bqHud.cine .lb{display:block}'
         + '#bqHud .flash{left:0;top:0;right:0;bottom:0;opacity:0;pointer-events:none}@keyframes bqFlash{0%{opacity:var(--op,.5)}100%{opacity:0}}'
         + '#bqHud .fx.big{font-size:44px;letter-spacing:.02em;text-shadow:0 4px 0 #000,0 -3px 0 #000,3px 0 0 #000,-3px 0 0 #000,0 0 18px rgba(255,200,40,.55)}'
         + '@keyframes bqPop{0%{transform:translateX(-50%) scale(2.1) rotate(-8deg);opacity:0}22%{transform:translateX(-50%) scale(.9) rotate(3deg);opacity:1}40%{transform:translateX(-50%) scale(1.08) rotate(-2deg);opacity:1}60%,100%{transform:translateX(-50%) scale(1) rotate(-2deg);opacity:1}}'
@@ -1455,7 +1455,7 @@
         + '#bqHud .tag{left:0;top:0;display:none;padding:2px 6px;background:#f2c230;color:#111;font:700 11px/1.2 var(--font-display,monospace);box-shadow:0 0 0 2px #111;white-space:nowrap;will-change:transform}#bqHud.mira .tag{display:block}#bqHud .tag:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#f2c230;border-bottom:0}'
         + '#bqHud .med u{background:linear-gradient(0deg,#4fd08a,#f2c230 55%,#e84f3a);background-size:100% 96px;background-position:bottom}#bqHud .med i{display:none;height:3px;left:-5px;right:-5px;background:#f4f4ec;box-shadow:0 0 0 1px #000}'
         + '#bqHud .med s{position:absolute;left:22px;top:-2px;white-space:nowrap;text-decoration:none;font-size:11px;color:#f4f4ec;text-shadow:0 2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000}'
-        + '#bqHud.cine .fx{top:auto;bottom:calc(7vh + 14px)}#bqHud.cine .fx2{top:auto;bottom:calc(7vh + 66px)}#bqHud.cine .joy,#bqHud.cine .bts,#bqHud.cine .dica,#bqHud.cine .fol{opacity:.25}'   // (revisor 3D) a faixa no meio tapava o rosto, a bola e o aro da cena
+        + '#bqHud.cine .fx{top:auto;bottom:calc(calc(7 * var(--avh,1vh)) + 14px)}#bqHud.cine .fx2{top:auto;bottom:calc(calc(7 * var(--avh,1vh)) + 66px)}#bqHud.cine .joy,#bqHud.cine .bts,#bqHud.cine .dica,#bqHud.cine .fol{opacity:.25}'   // (revisor 3D) a faixa no meio tapava o rosto, a bola e o aro da cena
         + '@media (max-height:420px){#bqHud .fx.big{font-size:32px}#bqHud .fx2{font-size:13px;top:calc(25% + 50px)}}';
       st.textContent += '.bqJogo #cdCtl,.bqJogo #cdArrasto,.bqJogo #cdCelular,.bqJogo #cdMapa,.bqJogo #cdHud,.bqJogo #cdEsq,.bqJogo #cdSeta,.bqJogo #cdPausa,.bqJogo #cdAviso,.bqJogo #hud,.bqJogo #mtHud{display:none!important}';
       document.head.appendChild(st);

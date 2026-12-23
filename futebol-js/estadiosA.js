@@ -60,6 +60,7 @@
     nx /= l; ny /= l; nz /= l;
     const base = L.pos.length / 3, [r, g, bb] = cor == null ? [255, 255, 255] : rgb(cor);
     const P = [a, b, c, d], U = uv || [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const gt = L.gt || (l > 9 && ny > 0.8 ? 7 : 0); if (gt) { nx *= 1 + gt; ny *= 1 + gt; nz *= 1 + gt; }   // (8.1.11) de que é feita a face (ver a classe Geo do cidade.js)
     for (let i = 0; i < 4; i++) { L.pos.push(P[i][0], P[i][1], P[i][2]); L.nor.push(nx, ny, nz); L.uv.push(U[i][0], U[i][1]); L.cor.push(r / 255, g / 255, bb / 255); }
     L.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
@@ -394,13 +395,17 @@
   }
   // árvore de bloco e palmeira (os arredores)
   function arvore(L, x, z, h, s, cor) {
+    L.gt = 1;                                                          // (8.1.11) árvore
     caixa(L, x, h / 2, z, 0.5 * s, h, 0.5 * s, 0x6b4a2a);
     caixa(L, x, h + 1.1 * s, z, 3 * s, 2.4 * s, 3 * s, cor || 0x3f7a35);
     caixa(L, x + 0.4 * s, h + 2.4 * s, z - 0.3 * s, 2 * s, 1.4 * s, 2 * s, tom(cor || 0x3f7a35, 1.12));
+    L.gt = 0;
   }
   function palmeira(L, x, z, h) {
+    L.gt = 1;
     for (let i = 0; i < 6; i++) { const w = i % 2 ? 0.42 : 0.47; caixa(L, x + Math.sin(i * 0.7) * 0.15, (i + 0.5) * h / 6, z, w, h / 6 + 0.05, w, i % 2 ? 0x7a5a36 : 0x6b4e2e); }   // gomos alternando a grossura (as faces não se encontram no mesmo plano)
     for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; caixa(L, x + Math.cos(a) * 1.4, h + 0.1 - 0.35 + k * 0.03, z + Math.sin(a) * 1.4, 3.2, 0.25, 0.9, k % 2 ? 0x2f7a35 : 0x3a8a3c, -a); }
+    L.gt = 0;
   }
 
   // ============================================================================================ CONTEXTO DA PARTIDA
@@ -803,7 +808,7 @@
     E.pegada = medir(E);
     const zR = E.pegada[1] + 34;                                          // depois da esplanada e da avenida
     const ag = new THREE.Mesh(new THREE.PlaneGeometry(1800, 150), new THREE.MeshLambertMaterial({ color: 0x3f6f8f }));
-    ag.rotation.x = -Math.PI / 2; ag.position.set(0, -0.005, zR + 81); (E.extras = E.extras || []).push(ag);
+    ag.rotation.x = -Math.PI / 2; ag.position.set(0, -0.005, zR + 81); ag.userData.agua = { tipo: 'rio' }; (E.extras = E.extras || []).push(ag);
     caixa(E.L, 0, 0.1, zR + 3, 900, 0.2, 6, 0xa7a191, 0, ['y0']);         // o calçadão da beira-rio
     caixa(E.L, 0, 0.45, zR + 6.1, 900, 0.5, 0.25, 0x8d8a82, 0, ['y0']);   // a mureta
     for (let x = -440; x <= 440; x += 14) arvore(E.L, x, zR + 1, 3.4, 1.1, 0x3d7a36);
@@ -883,7 +888,7 @@
     E.pegada = medir(E);
     const xL0 = xV + 18, xL1 = xV + 66, xM = xV + 92;
     const lago = new THREE.Mesh(new THREE.PlaneGeometry(xL1 - xL0, 900), new THREE.MeshLambertMaterial({ color: 0x3c7393 }));
-    lago.rotation.x = -Math.PI / 2; lago.position.set((xL0 + xL1) / 2, -0.005, 0); (E.extras = E.extras || []).push(lago);
+    lago.rotation.x = -Math.PI / 2; lago.position.set((xL0 + xL1) / 2, -0.005, 0); lago.userData.agua = { tipo: 'rio' }; (E.extras = E.extras || []).push(lago);
     caixa(E.L, xL0 - 2, 0.15, 0, 4, 0.3, 900, 0xa9a394, 0, ['y0']);       // a orla do lado do estádio
     for (let z = -440; z <= 440; z += 12) if (Math.abs(z) > E.pegada[1] + 30) arvore(E.L, xL0 - 2, z, 3, 1, 0x3d7a36);
     for (let k = 0; k < 17; k++) {   // (7.6.11) os morros arredondados (eram caixas de 30 m) com a mata no alto
@@ -2378,7 +2383,7 @@
     const longe = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ color: E.corLonge || 0x5a8a45 }));
     longe.rotation.x = -Math.PI / 2; longe.position.y = -0.1; add(longe);
     // os três chãos se sobrepõem (de longe e de raspão, a diferença de poucos cm não basta): cada um mais "para trás" na profundidade
-    for (const [m, k] of [[chao, 1], [patio, 3], [longe, 6]]) { m.material.polygonOffset = true; m.material.polygonOffsetFactor = k; m.material.polygonOffsetUnits = k * 2; }
+    for (const [m, k] of [[chao, 1], [patio, 3], [longe, 6]]) { m.material.userData.gfxChao = 1; m.material.polygonOffset = true; m.material.polygonOffsetFactor = k; m.material.polygonOffsetUnits = k * 2; }
     if (E.L.pos.length) add(E.L.malha(MAT_CORES));
     if (E.Lf.pos.length) add(E.Lf.malha(new THREE.MeshLambertMaterial({ map: texFaixa(E), vertexColors: true })));
     if (E.Lt.pos.length) add(E.Lt.malha(new THREE.MeshBasicMaterial({ map: texTelao(E, E.txtTelao), vertexColors: true })));

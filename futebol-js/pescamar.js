@@ -742,9 +742,11 @@
       const corN = (n) => { if (cache.has(n)) return cache.get(n); const p = n / NIV, c = nt(p < 0.25 ? mis(CA[0], CA[1], p / 0.25) : p < 0.55 ? mis(CA[1], CA[2], (p - 0.25) / 0.3) : mis(CA[2], CA[3], (p - 0.55) / 0.45)); cache.set(n, c); return c; };
       const nivel = (x, z) => clamp(Math.round(prof(x, z) * NIV + ruidoAgua(x, z) * 0.9), 0, NIV);
       const faixa = (x0, x1, z0, z1, Q) => { for (let z = z0; z < z1; z += Q) { let x = x0; while (x < x1) { const n = nivel(x + Q / 2, z + Q / 2); let x2 = x + Q; while (x2 < x1 && nivel(x2 + Q / 2, z + Q / 2) === n) x2 += Q; g.quad([x, Y_AGUA, z], [x2, Y_AGUA, z], [x2, Y_AGUA, z + Q], [x, Y_AGUA, z + Q], corN(n), [0, 1, 0]); x = x2; } } };
+      g.gt = 2;                                                        // (8.1.11) água (os modos Bonito e O melhor desenham as ondas por cima destas cores de fundura)
       faixa(-56, 56, -40, 56, 2);
       faixa(-104, -56, -40, 104, 8); faixa(56, 104, -40, 104, 8); faixa(-56, 56, 56, 104, 8);
       for (const [xa, xb, za, zb] of [[-320, -104, -40, 330], [104, 320, -40, 330], [-104, 104, 104, 330]]) g.quad([xa, Y_AGUA, za], [xb, Y_AGUA, za], [xb, Y_AGUA, zb], [xa, Y_AGUA, zb], corN(NIV), [0, 1, 0]);   /* o mar aberto só em volta: nada pintado duas vezes */
+      g.gt = 0;
       const sob = (x, z, w, d, c, k) => { const y = Y_AGUA + 0.004; g.quad([x - w / 2, y, z - d / 2], [x + w / 2, y, z - d / 2], [x + w / 2, y, z + d / 2], [x - w / 2, y, z + d / 2], mis(c, corN(nivel(x, z)), k), [0, 1, 0]); };
       // corais e algas em volta das pedras
       const CORAL = [nt('#e86a8a'), nt('#f2a040'), nt('#5a9a3a'), nt('#9a6ac8'), nt('#e8d860')];

@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.1.10';
+const VERSAO_JOGO = '8.1.13';
+// 8.1.13: as duas 8.1.11 juntas (a do iPhone e da pensão; e a das texturas, da água e do drible perfeito sem travada) + a 8.1.12 das viagens
+// 8.1.12 (pedido do Herick): nas viagens (moto, carro, Udder, ônibus) a rua vai até sumir na névoa, sem os blocos que tapavam o fim; na moto, a cabeça vira a de um modelo sem cabelo e sem barba e o capacete vai por cima (metropole.js)
+// 8.1.11 (pedido do Herick): a tela inteira no Safari do iPhone (altura visível de verdade, letra que não cresce sozinha, Configurações > TELA); a gravidez, a pensão e a prisão (pensaoMetro.js, arquivo novo)
+// 8.1.11 (a outra, pedido do Herick): nos gráficos Bonito e O melhor, texturas novas (grama, terra, folhas, telha, tijolo, reboco, vidro) e a água de verdade no lago, no mar, nos rios e na piscina (graficos.js; o tipo de cada face vem da classe Geo do cidade.js); a tela de drible perfeito, hat-trick e afins pintada antes de aparecer (Epico.preparar), sem a travada
 // 8.1.10 (pedido do Herick): gente nova todo dia no bar (amizade, número, levar para casa), 300 frases soltas dos figurantes (falasSoltas.js, arquivo novo) e 40 próprias de cada país, tatuagem nos quatro lados do braço e da perna, o anúncio de 1 min de volta
 // 8.1.9 (pedido do Herick): EDITAR no menu inicial (editar.js, arquivo novo): times, jogadores, uniformes, escudo em pixel art, ligas e reservas; o que foi editado fica no Edicoes e vale na partida livre, na história e na carreira
 // 8.1.7: a 8.1.6 (pênaltis, vestiário, intervalo, pernas) e a 8.1.5 dos modos de gráficos juntas
@@ -1092,15 +1096,33 @@ scene.add(sun);
 // ---------------------------------------------------------------------
 const raizJogo = $('raizJogo');
 const AREA = { topo: 0, w: window.innerWidth, h: window.innerHeight, visivel: null };
+// (8.1.11, pedido do Herick: "a tela passa um pouco para baixo em iOS no Safari") A ALTURA QUE A PESSOA VÊ. No Safari do iPhone o "100vh" é a altura
+//   SEM as barras do navegador (maior que a visível). Três coisas deixavam a borda de baixo de fora:
+//   1. o --avh e a altura do #raizJogo só eram escritos quando a medida MUDAVA; na primeira vez valia o 1vh do CSS (a altura grande);
+//   2. a conta não olhava o 100dvh (a altura visível de verdade, do Safari 15.4 em diante) nem o quanto a página ficou deslocada;
+//   3. com o celular deitado o iPhone aumenta as letras sozinho (text-size-adjust) e os painéis cresciam para fora.
+//   Agora vale a MENOR das medidas, escrita desde o começo e conferida a cada segundo (a barra entra e sai sem avisar). Se um aparelho ainda
+//   medir errado, a pessoa sobe a borda em Configurações > TELA (AREA.margem, guardada no aparelho).
+AREA.margem = (() => { try { return Math.max(0, Math.min(90, Number(localStorage.getItem('futebolJs.telaMargem')) || 0)); } catch (e) { return 0; } })();
+let sondaDvh = null, areaPronta = false;
+function alturaVisivel() {
+  const vvp = window.visualViewport, topoSo = window.top === window.self, H = [window.innerHeight];
+  if (topoSo && vvp && Math.abs(vvp.scale - 1) < 0.01 && vvp.height > 100) H.push(Math.floor(vvp.height));
+  if (topoSo && window.CSS && CSS.supports && CSS.supports('height', '100dvh')) {
+    if (!sondaDvh && document.body) { sondaDvh = document.createElement('div'); sondaDvh.style.cssText = 'position:absolute;left:0;top:0;width:0;height:100dvh;visibility:hidden;pointer-events:none'; document.body.appendChild(sondaDvh); }
+    const h = sondaDvh ? sondaDvh.offsetHeight : 0; if (h > 100) H.push(h);
+  }
+  return Math.min(...H);
+}
 function ajustarArea() {
   const vvp = window.visualViewport, topoSo = window.top === window.self;
-  // (7.4.5) aberto direto no Safari: a altura de verdade é a do visualViewport (a da janela pode contar a parte sob as barras)
-  const hPagina = topoSo && vvp && Math.abs(vvp.scale - 1) < 0.01 && vvp.height > 100 ? Math.min(window.innerHeight, Math.round(vvp.height)) : window.innerHeight, v = AREA.visivel;
+  const hPagina = alturaVisivel(), v = AREA.visivel;
   const cheio = document.fullscreenElement || document.webkitFullscreenElement;
-  let topo = 0, altura = hPagina;
+  let topo = topoSo && vvp && Math.abs(vvp.scale - 1) < 0.01 && vvp.offsetTop > 0 && vvp.offsetTop < 200 ? Math.round(vvp.offsetTop) : 0, altura = hPagina;
   if (v && !cheio && v.altura >= 120 && v.altura < hPagina - 2) { topo = Math.max(0, Math.round(v.topo)); altura = Math.round(v.altura); }
-  if (topo !== AREA.topo || altura !== AREA.h || window.innerWidth !== AREA.w) {
-    AREA.topo = topo; AREA.h = altura; AREA.w = window.innerWidth;
+  if (altura - AREA.margem >= 160) altura -= AREA.margem;
+  if (!areaPronta || topo !== AREA.topo || altura !== AREA.h || window.innerWidth !== AREA.w) {
+    areaPronta = true; AREA.topo = topo; AREA.h = altura; AREA.w = window.innerWidth;
     raizJogo.style.top = topo + 'px'; raizJogo.style.height = altura + 'px';
     // "1% da altura VISÍVEL": substitui o "vh" do CSS (que mede o iframe inteiro, mesmo a parte
     // fora da tela — era isso que deixava as faixas pretas das cenas compridas demais).
@@ -1108,9 +1130,12 @@ function ajustarArea() {
     //   passava da borda de baixo no Canva e escondia os botões (o celular da demissão e o convite da Lúcia apareciam vazios e o
     //   jogo ficava esperando um toque que não dava para dar).
     document.documentElement.style.setProperty('--avh', (altura / 100).toFixed(2) + 'px');
-    if (typeof resize === 'function') resize();
+    document.documentElement.style.setProperty('--sobra', Math.max(0, window.innerHeight - topo - altura) + 'px');   // (8.1.11) o que sobra embaixo, para o pouco que fica preso no <body>
+    if (typeof resize === 'function') try { resize(); } catch (e) { /* ainda abrindo: o próprio jogo chama de novo */ }
   }
 }
+// a borda de baixo escolhida pela pessoa (Configurações > TELA)
+function margemDaTela(v) { AREA.margem = Math.max(0, Math.min(90, Math.round(v) || 0)); try { localStorage.setItem('futebolJs.telaMargem', String(AREA.margem)); } catch (e) { /* sem guardar */ } ajustarArea(); }
 (function () {
   const sentinela = document.createElement('div');
   sentinela.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;visibility:hidden';
@@ -1135,6 +1160,9 @@ function ajustarArea() {
   if (window.visualViewport) window.visualViewport.addEventListener('resize', ajustarArea);
   window.addEventListener('orientationchange', () => { setTimeout(ajustarArea, 120); setTimeout(ajustarArea, 500); });
   document.addEventListener('focusout', () => { setTimeout(ajustarArea, 80); setTimeout(ajustarArea, 400); });
+  if (window.visualViewport) window.visualViewport.addEventListener('scroll', ajustarArea);   // (8.1.11)
+  window.addEventListener('pageshow', () => setTimeout(ajustarArea, 60)); setInterval(ajustarArea, 1000);   // (8.1.11) a barra do Safari entra e sai sem avisar
+  ajustarArea(); setTimeout(ajustarArea, 300);
 })();
 // (7.4.5) ZOOM DO SAFARI: o iPhone dá zoom sozinho ao tocar num campo de texto com letra menor que 16 px (o nome no criador
 //   de personagem tinha 15) e o zoom NÃO volta: daí em diante o jogo inteiro ficava maior que a tela, em todos os modos. Agora os
@@ -1168,6 +1196,7 @@ function ajustarArea() {
   document.addEventListener('scroll', (ev) => { const t = ev.target; if (t === document || alvos().includes(t)) zerar(); }, true);
   window.addEventListener('scroll', zerar, { passive: true });
   window.addEventListener('resize', zerar); window.addEventListener('orientationchange', () => setTimeout(zerar, 60));
+  document.addEventListener('dblclick', (ev) => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });   // (8.1.11) dois toques seguidos nunca dão zoom
   document.addEventListener('focusin', () => { zerar(); setTimeout(zerar, 0); setTimeout(zerar, 120); });
   if (window.visualViewport) window.visualViewport.addEventListener('scroll', zerar);
   const st = document.createElement('style');
@@ -1175,7 +1204,7 @@ function ajustarArea() {
   //   touch-action: o touch-action do html/body não vale para o que está dentro dele, então no Safari (iPhone/iPad) arrastar o
   //   dedo pela tela rolava a página — e, no iframe do Canva, a página de FORA —, a tela do jogo deslizava, "desgrudava" e
   //   mudava de tamanho. Os menus que rolam por dentro (overflow auto) continuam rolando: eles têm o touch-action deles.
-  st.textContent = 'html, body { overscroll-behavior: none; touch-action: pan-x pan-y; } :where(body *) { touch-action: pan-x pan-y; } #raizJogo { position: fixed; touch-action: none; overscroll-behavior: none; overflow: clip; } @supports not (overflow: clip) { #raizJogo { overflow: hidden; } }';
+  st.textContent = 'html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } @supports (height: 100dvh) { html, body { height: 100dvh !important; } } body { position: fixed; left: 0; top: 0; width: 100%; } html, body { overscroll-behavior: none; touch-action: pan-x pan-y; } :where(body *) { touch-action: pan-x pan-y; } #raizJogo { position: fixed; touch-action: none; overscroll-behavior: none; overflow: clip; } @supports not (overflow: clip) { #raizJogo { overflow: hidden; } }';
   document.head.appendChild(st);
   zerar();
 })();
@@ -1591,7 +1620,7 @@ class Lote {
       for (const [vec, n, ix, iy] of vs) {
         if (M) { gira(vec); gira(n); }
         this.pos.push(x + vec.x, y + vec.y, z + vec.z);
-        this.nor.push(n.x, n.y, n.z);
+        const q = 1 + (this.gt || 0); this.nor.push(n.x * q, n.y * q, n.z * q);   // (8.1.11) gt: de que é feita a peça (ver a classe Geo do cidade.js)
         this.uv.push(area[0] + ix * (area[2] - area[0]), area[1] + (1 - iy) * (area[3] - area[1]));
         if (reg) this.cor.push(1, 1, 1); else this.cor.push(r, g, b);
       }
@@ -1826,7 +1855,7 @@ function buildPitch(op) {
   const modeloCidade = !!PARTIDA && PARTIDA.campo.modelo === 'cidade' && !neve;
   const gramaFora = modeloCidade ? new THREE.MeshLambertMaterial({ map: drawTexture(64, 64, (q) => { const T2 = ['#527333', '#597a38', '#60813d', '#4e6e2f', '#688743', '#557635', '#5e7d3a', '#4b6a2c']; for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) { q.fillStyle = T2[Math.random() * T2.length | 0]; q.fillRect(a * 4, b * 4, 4, 4); } }, 320 / 9.6, 240 / 9.6) }) : null;
   const outer = new THREE.Mesh(new THREE.PlaneGeometry(320, 240), gramaFora || mat(neve ? 0xdde4ec : tipoEst === 'arenaB' ? 0x6e6a60 : tipoEst === 'varzea' ? 0x6b5a3e : tipoEst === 'society' ? (PARTIDA.campo.visual === 'futsal' ? 0x2a2e36 : 0x55595f) : 0x1c3a22));
-  outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02;
+  outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; outer.material.userData.gfxChao = 1;   // (8.1.11) o chão que os modos Bonito e O melhor detalham
   if (!(op && op.semFundo)) { ESTADIO.add(outer); freeze(outer); } else { outer.geometry.dispose(); }
   // Bandeirinhas de escanteio: cada uma é uma malha própria (4 chamadas de desenho em vez de 1)
   // porque a comemoração "chutar a bandeirinha" faz uma delas balançar. O pé fica na origem do
@@ -11933,6 +11962,7 @@ function separarNaSaida() {
 }
 function kickoff(team) {
   Som.fimGol();                                    // a torcida do gol baixa quando volta para o meio
+  setTimeout(Epico.montar, 600);                    // (8.1.11) o estilo e as camadas do aviso entram na página agora, não na hora do primeiro feito
   if (G.fimPendente) { fimDoTempo(); return; }     // gol no último lance: em vez da saída, o apito (do intervalo ou o final)
   G.golAutor = null; G.golGrupo = null; for (const p of players) p.celebFeita = false;
   if (G.celebAuto) { user.scripted = false; G.celebAuto = null; }
@@ -15539,6 +15569,7 @@ function finishDribbleMinigame(T) {
       else if (C.tipo === 'pedalada' && r < 0.6) C.tipo = 'tesoura';
     }
     if (C.tipo === 'carretelP') { C.tipo = 'frente'; C.forcaCarretel = true; }
+    if (C.perfect) setTimeout(() => { if (G.cine === C) Epico.preparar(...avisoDrible(C)); }, 120);   // (8.1.11) a tela do drible perfeito é pintada durante o drible
     if (C.tipo !== 'frente') {                     // dribles novos: sem carretel, cada um com o seu caminho
       prepararDribleNovo(C, u, o);
       rampaTempo(0.6, 0.28);                        // (7.5.11) sai da câmera lenta em rampa (antes pulava de 0,06 para 0,55)
@@ -16297,6 +16328,8 @@ function aplicarDriblePose(p, m) {
   }
 }
 
+// (8.1.11) o título, o subtítulo e o tamanho do aviso do drible perfeito (o preparar e o mostrar precisam ser iguais)
+const avisoDrible = (C) => [T('DRIBLE PERFEITO!'), T(C.carretel ? 'Carretel' : NOME_DRIBLE_EPICO[C.tipo] || (C.noGoleiro ? 'No goleiro' : 'Drible de efeito')), C.noGoleiro ? 2 : 1];
 function endCine(success) {
   const C = G.cine;
   G.cine = null;
@@ -16329,7 +16362,7 @@ function endCine(success) {
     Torcida.ole(user.team, C.carretel || C.tipo === 'caneta' || C.tipo === 'chapeu' || C.tipo === 'elastico' || C.tipo === 'chapeuCostas' || C.perfect || !!(DRIBLES_SIT[C.tipo] && DRIBLES_SIT[C.tipo].ole));   // (7.4.9) OLÉ!
     const nomes = { arrancada: 'Arrancada!', protecao: 'Protegeu a bola!', corpo: 'Drible de corpo!', pedalada: 'Pedalada!', chapeuCostas: 'Chapéu de costas!', elastico: 'Elástico!', caneta: 'Caneta!', chapeu: 'Chapéu!', roleta: 'Roleta!' };
     const nomeD = C.carretel ? 'CARRETEL!' : nomes[C.tipo] || (C.noGoleiro ? 'Driblou o goleiro!' : C.perfect ? 'Drible perfeito!' : 'Driblou!');
-    if (C.perfect) Epico.mostrar(T('DRIBLE PERFEITO!'), T(C.carretel ? 'Carretel' : NOME_DRIBLE_EPICO[C.tipo] || (C.noGoleiro ? 'No goleiro' : 'Drible de efeito')), C.noGoleiro ? 2 : 1);   // (8.0.40) a reação épica
+    if (C.perfect) Epico.mostrar(...avisoDrible(C));   // (8.0.40) a reação épica
     else showToast(C.noGoleiro && !nomes[C.tipo] ? 'Driblou o goleiro!' : nomeD, 'good');
   } else {
     if (!user.perda) perderBola(user);
@@ -17144,7 +17177,7 @@ function setText(id, txt) { if (hudCache[id] !== txt) { hudCache[id] = txt; $(id
 function setClass(el, cls, on) { if (el.classList.contains(cls) !== on) el.classList.toggle(cls, on); }
 
 // Letreiro pequeno (domínio perfeito e outros avisos que não podem tampar a jogada).
-(function () { const st = document.createElement('style'); st.textContent = '#banner.pequeno{font-size:clamp(16px,3.6vw,28px)!important;top:22%!important;text-shadow:2px 2px 0 #000!important}'; document.head.appendChild(st); })();
+(function () { const st = document.createElement('style'); st.textContent = '#banner{will-change:transform,opacity}#banner.pequeno{font-size:clamp(16px,3.6vw,28px)!important;top:22%!important;text-shadow:2px 2px 0 #000!important}'; document.head.appendChild(st); })();
 // Barra de força em degradê (de baixo para cima): vermelho (fraco demais) · azul (fraco especial) · amarelo · VERDE (bom) ·
 // amarelo (forte demais) · vermelho (descalibrado). O degradê inteiro aparece apagado no fundo; a parte cheia acende, com um traço branco
 // marcando onde a força está. Sem o "MÁX" e sem a zona de excesso.
@@ -17179,7 +17212,12 @@ function showToast(text, tone = '') {
 //   Tudo em CSS (sem desenhar nada no 3D): custa só o tempo de montar a camada uma vez. Fila: dois feitos no mesmo lance (hat-trick
 //   de bicicleta) aparecem um depois do outro. nivel 1 a 3 = o tamanho da festa (tremor, som e cor).
 const Epico = (() => {
-  let el = null, tit = null, sub = null, fila = [], ocupado = false, timer = 0, lento = false;
+  // (8.1.11, pedido do Herick: "a tela de drible perfeito vem meio travada") O QUE PESAVA: não era a animação (ela já andava sozinha na placa de
+  //   vídeo), era PINTAR as quatro camadas (o clarão, a faixa com sombra, as letras com contorno e brilho, o subtítulo) no mesmo quadro em que
+  //   ela começava: uns 40 pedaços de imagem, 55 a 95 ms parado num celular, toda vez. Agora as camadas são montadas e pintadas ANTES
+  //   (preparar: invisíveis, com 0,4% de opacidade, no lugar e no tamanho certos) e a hora do feito só liga a animação. No drible, prepara
+  //   no meio do drible (quase 1 s de sobra); nos outros feitos, prepara e espera um décimo de segundo. A aparência é a mesma.
+  let el = null, tit = null, sub = null, fila = [], ocupado = false, timer = 0, lento = false, pronto = '', tSolta = 0, vez = 0, tEntra = 0;
   const LENTO = 0.05;   // (8.0.45) o tempo do jogo enquanto o aviso de um feito no meio da jogada está na tela
   // (8.0.45, pedido do Herick) o jogo quase para enquanto o aviso está na tela (ele tapava a jogada com a bola rolando) e volta em rampa
   function soltarTempo() { if (!lento) return; lento = false; if (G.targetScale === LENTO) rampaTempo(1, 0.4); }
@@ -17188,7 +17226,9 @@ const Epico = (() => {
     const st = document.createElement('style');
     st.textContent = '#epico{position:absolute;inset:0;z-index:7;pointer-events:none;display:none;overflow:hidden}' +   // (8.0.45, defeito visto pelo Herick) dentro do #raizJogo e por cima da HUD: no <body> ele media a página inteira (no Canva o aviso descia para fora do centro) e ficava por baixo dos botões
       '#epico.curto .fx,#epico.curto .tt,#epico.curto .sb{animation-duration:1.9s}' +
-      '#epico.on,#epico.vivo{display:block}' +
+      '#epico.on,#epico.vivo,#epico.pronto{display:block}' +
+      '#epico.pronto .fl,#epico.pronto .fx,#epico.pronto .tt,#epico.pronto .sb{opacity:.004!important}#epico.pronto .fx{transform:skewY(-5deg) translateX(0)!important}#epico.pronto .sb{transform:translate(-50%,-50%)!important}' +   // (8.1.11) pintadas, mas ninguém vê
+      '#epico.pronto .tt{animation:epTtP 900s linear -450s}@keyframes epTtP{0%{transform:translate(-50%,-50%) scale(2.6)}50%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-50%) scale(1.5)}}' +   // as letras entram 2,6 vezes maiores: o navegador pinta no maior tamanho da animação, então aqui elas esperam com uma animação lentíssima do mesmo tamanho (sem ela, eram pintadas de novo na entrada)
       // (8.0.48, pedido do Herick: "senti um gargalo quando apareceu uma e depois a outra") a mesma aparência, mais leve: as riscas da faixa
       //   andam por transform (num ::before; antes era background-position, que repintava a faixa a cada quadro), as quatro peças já
       //   nascem em camada própria (will-change) e, entre dois avisos seguidos, a camada fica viva (.vivo) em vez de ser desmontada e remontada
@@ -17221,19 +17261,32 @@ const Epico = (() => {
   }
   function proximo() {
     const r = fila.shift();
-    if (!r) { ocupado = false; soltarTempo(); if (el) el.className = ''; return; }
-    ocupado = true; montar();
-    tit.textContent = r.titulo; sub.textContent = r.sub || '';
-    el.className = 'vivo n' + r.nivel; el.style.visibility = 'hidden';   // mede com o texto da vez (o francês e o italiano são os mais longos)
-    for (const e of [tit, sub]) { e.style.fontSize = ''; const lim = innerWidth * 0.92, w = e.scrollWidth; if (w > lim) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * lim / w).toFixed(1) + 'px'; }
-    el.style.visibility = '';
+    if (!r) { ocupado = false; pronto = ''; soltarTempo(); if (el) el.className = ''; return; }
+    ocupado = true; clearTimeout(tSolta); const jaPintado = pronto === chaveDe(r), n = ++vez;
     const jogada = G.state === 'play' && !G.cine;   // (8.0.45) feito no meio da jogada (o drible perfeito): aviso mais curto e o jogo em câmera super lenta até ele sumir
-    void el.offsetWidth; el.className = 'vivo on n' + r.nivel + (jogada ? ' curto' : '');
     if (jogada) { G.rampa = null; G.timeScale = G.targetScale = LENTO; lento = true; } else soltarTempo();
+    if (jaPintado) { ligar(r, jogada); return; }
+    compor(r); requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(() => { if (n === vez && ocupado) ligar(r, jogada); }), 100));   // (8.1.11) um décimo de segundo para o navegador pintar as camadas antes de elas andarem
+  }
+  const chaveDe = (r) => r.titulo + '|' + (r.sub || '') + '|' + r.nivel;
+  function compor(r) {                              // (8.1.11) escreve, mede e deixa as camadas pintadas e invisíveis
+    montar(); tit.textContent = r.titulo; sub.textContent = r.sub || '';
+    el.className = 'pronto n' + r.nivel;            // mede com o texto da vez (o francês e o italiano são os mais longos)
+    tit.style.fontSize = sub.style.fontSize = ''; const lim = innerWidth * 0.92, w = [tit.scrollWidth, sub.scrollWidth];
+    [tit, sub].forEach((e, i) => { if (w[i] > lim) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * lim / w[i]).toFixed(1) + 'px'; });
+    pronto = chaveDe(r);
+  }
+  function ligar(r, jogada) {                       // (8.1.11) só troca a classe: as camadas já existem
+    pronto = ''; el.className = 'vivo on n' + r.nivel + (jogada ? ' curto' : ''); tEntra = performance.now();
     G.tremor = Math.max(G.tremor || 0, 0.16 + 0.1 * r.nivel);
-    Som.epico(r.nivel);
+    setTimeout(() => Som.epico(r.nivel), 0);        // (os osciladores são criados depois do quadro em que a animação começa)
     clearTimeout(timer);
-    timer = setTimeout(() => { el.className = fila.length ? 'vivo' : ''; setTimeout(proximo, 120); }, jogada ? 1900 : 2700);   // (8.0.48) com outro aviso na fila a camada continua montada
+    timer = setTimeout(() => { if (fila.length) compor(fila[0]); else el.className = ''; setTimeout(proximo, 120); }, jogada ? 1900 : 2700);   // (8.0.48) com outro aviso na fila a camada continua montada (8.1.11: já com o texto dele, pintada no intervalo entre os dois)
+  }
+  // (8.1.11) quem sabe antes que o aviso vem (o clique perfeito do drible) manda pintar agora. Se ele não vier em 6 s, as camadas são soltas
+  function preparar(titulo, subtitulo, nivel = 1) {
+    if (ocupado || G.espectador) return; compor({ titulo, sub: subtitulo, nivel: clamp(nivel | 0, 1, 3) });
+    clearTimeout(tSolta); tSolta = setTimeout(() => { if (!ocupado) { pronto = ''; el.className = ''; } }, 6000);
   }
   // titulo e sub já traduzidos (T/Tf)
   function mostrar(titulo, subtitulo, nivel = 1) {
@@ -17241,8 +17294,9 @@ const Epico = (() => {
     fila.push({ titulo, sub: subtitulo, nivel: clamp(nivel | 0, 1, 3) });
     if (!ocupado) proximo();
   }
-  function limpar() { fila = []; clearTimeout(timer); ocupado = false; soltarTempo(); if (el) el.className = ''; }
-  return { mostrar, limpar, get ativo() { return ocupado; } };
+  function limpar() { fila = []; vez++; pronto = ''; clearTimeout(timer); clearTimeout(tSolta); ocupado = false; soltarTempo(); if (el) el.className = ''; }
+  // entrando: os primeiros 0,35 s do aviso no meio da jogada (o jogo quase parado, atrás do clarão). Ver o desenho do frame()
+  return { mostrar, preparar, limpar, montar, get ativo() { return ocupado; }, get entrando() { return lento && performance.now() - tEntra < 350; } };
 })();
 // (8.0.40) o nome do feito pelo número de gols na partida (3, 4, 5, 6+)
 function nomeDosGols(n) {
@@ -18657,7 +18711,7 @@ const GRUPOS_TECLADO = [['mov', 'Andar'], ['jogo', 'Com a bola e na marcação']
 })();
 // (8.1.5, pedido do Herick) GRÁFICOS: a primeira opção das Configurações (menu, pausa da partida e pausa da cidade). Fechada, mostra o modo de
 //   agora; ao tocar, abre os três para escolher. A troca vale na hora, com o jogo atrás.
-const GRAF_MODOS = [['Padrão', 'O visual de sempre e o mais leve.'], ['Bonito', 'Luz, céu, gramado e sombras melhores. Quase não pesa.'], ['O melhor', 'Sombras de verdade, brilho e chão molhado que reflete. Para aparelhos fortes.']];
+const GRAF_MODOS = [['Padrão', 'O visual de sempre e o mais leve.'], ['Bonito', 'Água, árvores, grama, luz e sombras melhores. Pesa pouco.'], ['O melhor', 'Sombras de verdade, brilho, e a água e o chão molhado refletem o cenário. Para aparelhos fortes.']];
 const cfgGraficosTitulo = () => T('GRÁFICOS') + ': <span class="cfgGrafAgora">' + T(GRAF_MODOS[GRAFICOS.modo][0]) + '</span>';
 function cfgGraficosHTML() {
   return '<div class="cfgGraf cfgSec" role="radiogroup" aria-label="' + T('GRÁFICOS') + '">' + GRAF_MODOS.map(([nome, txt], i) =>
@@ -18673,6 +18727,12 @@ function cfgGraficosLigar(sec) {                     // sec = o <details> inteir
     pinta();
   }));
   sec.addEventListener('toggle', pinta);
+}
+// (8.1.11) TELA: subir a borda de baixo, para o aparelho em que a barra do navegador ainda cobre um pedaço do jogo
+function cfgTelaHTML() { return '<div class="cfgSom cfgSec"><div class="cfgLin"><span>' + T('Subir a borda de baixo') + '</span><input type="range" min="0" max="90" step="2" value="' + AREA.margem + '" aria-label="' + T('Subir a borda de baixo') + '"><output>' + AREA.margem + ' px</output><button type="button" class="cfgMudo">' + T('Zerar') + '</button></div><p class="mxMsg" style="font-size:11px;margin:4px 0">' + T('Use se a barra do navegador cobrir a parte de baixo do jogo.') + '</p></div>'; }
+function cfgTelaLigar(box) {
+  if (!box) return; const i = box.querySelector('input'), o = box.querySelector('output'), b = box.querySelector('button'), p = (v) => { o.textContent = v + ' px'; };
+  i.addEventListener('input', () => p(i.value)); i.addEventListener('change', () => { margemDaTela(Number(i.value)); p(AREA.margem); }); b.addEventListener('click', () => { i.value = 0; margemDaTela(0); p(0); });
 }
 function cfgSomHTML() {
   return '<div class="cfgSom cfgSec">' + Som.CATEGORIAS.map((c) => {
@@ -18950,6 +19010,7 @@ $('againBtn').addEventListener('click', resetMatch);
       '<br>área visível usada: ' + AREA.w + ' × ' + AREA.h + ' (topo ' + AREA.topo + ')' +
       '<br>sentinela (parte visível): ' + (AREA.visivel ? Math.round(AREA.visivel.topo) + ' / ' + Math.round(AREA.visivel.altura) : '-') +
       '<br>tela do aparelho: ' + screen.width + ' × ' + screen.height + ' · dpr ' + devicePixelRatio +
+      '<br>altura visível (menor medida): ' + alturaVisivel() + ' · margem ' + AREA.margem +
       '<br>visualViewport: ' + (vv ? Math.round(vv.width) + ' × ' + Math.round(vv.height) + ' · zoom ' + vv.scale.toFixed(2) : '-') +
       '<br>dentro de iframe: ' + (window.top !== window.self ? 'sim' : 'não') +
       '<div style="margin-top:8px;width:100px;height:100px;border:2px solid #6bf08e;position:relative">' +
@@ -20558,7 +20619,9 @@ function frame(now) {
   Musica.menu(G.state === 'menu' && !GANCHO_RENDER && !Abertura.ativa && !!document.getElementById('startScreen') && !document.getElementById('startScreen').hidden);   // (7.4.16) não por cima da vinheta do Harbor         // criador/fase: sem barulho de torcida
   // torcida: só o relógio do shader (o resto é na placa de vídeo)
   if (CLIP_COB[0].constant < 1e5 && (G.replay || GANCHO_RENDER || !camCobrancaAtiva())) { for (const P of CLIP_COB) { P.normal.set(0, 1, 0); P.constant = 1e6; } }   // (7.6.9) os planos da cobrança nunca vazam para fora dela (replay, menu, cidade)
-  if (!RENDER_PAUSADO) { if (GRAFICOS.motor) GRAFICOS.motor.desenhar(rdt); else renderer.render(scene, camera); if (ReplayVideo.gravando) ReplayVideo.quadro(); }   // (7.6.6) o vídeo do replay copia o quadro logo depois de desenhar                // (uma tela inteira por cima, como a vinheta das copas: não desenha o 3D escondido)
+  // (8.1.11) na entrada do aviso (0,35 s, com o jogo quase parado atrás do clarão), o aparelho que não segura 60 quadros desenha o 3D um quadro sim, outro não: a placa de vídeo fica livre para a animação
+  const folga3D = Epico.entrando && rdt > 0.0195 && !ReplayVideo.gravando && (frame.folga = !frame.folga);
+  if (!RENDER_PAUSADO && !folga3D) { if (GRAFICOS.motor) GRAFICOS.motor.desenhar(rdt); else renderer.render(scene, camera); if (ReplayVideo.gravando) ReplayVideo.quadro(); }   // (7.6.6) o vídeo do replay copia o quadro logo depois de desenhar                // (uma tela inteira por cima, como a vinheta das copas: não desenha o 3D escondido)
   radarT += rdt;
   if (radarT > 0.066) { radarT = 0; drawRadar(); }
   updateHUD();
@@ -20915,9 +20978,9 @@ function buildArredores(tipo, op) {
     const CASAS = [0xb6ac96, 0xa9975f, 0x9da7af, 0xaf907d, 0x95a889];
     for (let i = 0; i < 9; i++) {
       const w = rand(6, 9), h = rand(3, 4.2), d = rand(6, 8), x = -X - 18 + i * ((X * 2 + 36) / 8) + rand(-2, 2), z = -(Zn + rand(16, 26));
-      E.caixa(w, h, d, CASAS[i % CASAS.length], x, h / 2, z); E.caixa(w + 0.7, 0.45, d + 0.7, i % 2 ? 0x833f25 : 0x6c3a29, x, h + 0.22, z); E.caixa(w * 0.6, 0.4, d * 0.6, i % 2 ? 0x833f25 : 0x6c3a29, x, h + 0.62, z);
+      E.gt = 4; E.caixa(w, h, d, CASAS[i % CASAS.length], x, h / 2, z); E.gt = 0; E.caixa(w + 0.7, 0.45, d + 0.7, i % 2 ? 0x833f25 : 0x6c3a29, x, h + 0.22, z); E.caixa(w * 0.6, 0.4, d * 0.6, i % 2 ? 0x833f25 : 0x6c3a29, x, h + 0.62, z);
     }
-    const arvore = (x, z, k) => { E.caixa(0.45 * k, 2.6 * k, 0.45 * k, 0x462d1b, x, 1.3 * k, z); E.caixa(3.4 * k, 1.5 * k, 3.4 * k, 0x255321, x, 3.1 * k, z); E.caixa(2.5 * k, 1.3 * k, 2.5 * k, 0x305f26, x, 4.3 * k, z); E.caixa(1.4 * k, 0.9 * k, 1.4 * k, 0x3a6c2d, x, 5.3 * k, z); };
+    const arvore = (x, z, k) => { E.gt = 1; E.caixa(0.45 * k, 2.6 * k, 0.45 * k, 0x462d1b, x, 1.3 * k, z); E.caixa(3.4 * k, 1.5 * k, 3.4 * k, 0x255321, x, 3.1 * k, z); E.caixa(2.5 * k, 1.3 * k, 2.5 * k, 0x305f26, x, 4.3 * k, z); E.caixa(1.4 * k, 0.9 * k, 1.4 * k, 0x3a6c2d, x, 5.3 * k, z); E.gt = 0; };   // (8.1.11) gt 1: árvore
     for (let i = 0; i < 16; i++) { const lado = i % 3; if (lado === 0) arvore(rand(-X - 20, X + 20), -(Zn + rand(5, 13)), rand(0.85, 1.2)); else arvore((lado === 1 ? -1 : 1) * (X + rand(5, 18)), rand(-Zn - 6, Z + 2), rand(0.85, 1.2)); }
     for (let i = 0; i < 7; i++) {                                                     // morros: degraus largos de grama, lá longe
       const x = -110 + i * 36 + rand(-8, 8), z = -(Zn + rand(48, 70)), w = rand(40, 60), h = rand(5, 9);
@@ -20932,14 +20995,14 @@ function buildArredores(tipo, op) {
       const lado = i % 4, t = rand(-1, 1), w = rand(5, 9), h = rand(3.5, 7), d = rand(5, 8);
       let x, z;
       if (lado < 2) { x = t * (X + 20); z = (lado ? 1 : -1) * (Z + rand(14, 30)); } else { x = (lado === 2 ? 1 : -1) * (X + rand(14, 26)); z = t * (Z + 15); }
-      E.caixa(w, h, d, cores[i % cores.length], x, h / 2, z);
+      E.gt = 4; E.caixa(w, h, d, cores[i % cores.length], x, h / 2, z); E.gt = 0;   // (8.1.11) gt 4: parede
       E.caixa(w + 0.6, 0.4, d + 0.6, 0x7a3b2b, x, h + 0.2, z);                     // telhado
     }
     for (let i = 0; i < 18; i++) {
       const a = rand(0, Math.PI * 2), r = rand(Math.max(X, Z) + 8, Math.max(X, Z) + 22);
       const x = Math.cos(a) * r * 1.1, z = Math.sin(a) * r * 0.8;
-      E.caixa(0.5, 3, 0.5, 0x5a3a22, x, 1.5, z);
-      E.caixa(rand(3, 4.5), rand(3, 4), rand(3, 4.5), i % 2 ? 0x2f6b2a : 0x3d7a31, x, 4.2, z);
+      E.gt = 1; E.caixa(0.5, 3, 0.5, 0x5a3a22, x, 1.5, z);              // (8.1.11) gt 1: árvore
+      E.caixa(rand(3, 4.5), rand(3, 4), rand(3, 4.5), i % 2 ? 0x2f6b2a : 0x3d7a31, x, 4.2, z); E.gt = 0;
     }
   }
   const est = E.malha(MAT_CORES); ESTADIO.add(est); freeze(est);
@@ -23154,6 +23217,10 @@ const IDIOMA_PERGUNTAR_SEMPRE = true;      // true: a tela de idioma aparece tod
 const I18N = {
   // ----- menu e painéis -----
   'Jogar': ['Play', 'Jugar', 'Gioca', 'Jouer'], 'Carregar': ['Load', 'Cargar', 'Carica', 'Charger'],
+  // (8.1.11) Configurações > TELA
+  'TELA': ['SCREEN', 'PANTALLA', 'SCHERMO', 'ÉCRAN'], 'Zerar': ['Reset', 'Reiniciar', 'Azzera', 'Remettre à zéro'],
+  'Subir a borda de baixo': ['Raise the bottom edge', 'Subir el borde inferior', 'Alza il bordo inferiore', 'Remonter le bord du bas'],
+  'Use se a barra do navegador cobrir a parte de baixo do jogo.': ['Use this if the browser bar covers the bottom of the game.', 'Úsalo si la barra del navegador tapa la parte de abajo del juego.', 'Usalo se la barra del browser copre la parte bassa del gioco.', 'À utiliser si la barre du navigateur cache le bas du jeu.'],
   // (8.1.9) o Editar
   'Editar': ['Edit', 'Editar', 'Modifica', 'Éditer'],
   'Não deu para abrir o editor agora. Confira a internet e tente de novo.': ['Could not open the editor right now. Check your internet and try again.', 'No se pudo abrir el editor ahora. Revisa tu internet e inténtalo de nuevo.', 'Impossibile aprire l’editor ora. Controlla la connessione e riprova.', 'Impossible d’ouvrir l’éditeur pour l’instant. Vérifiez votre connexion et réessayez.'],
@@ -23161,8 +23228,8 @@ const I18N = {
   'GRÁFICOS': ['GRAPHICS', 'GRÁFICOS', 'GRAFICA', 'GRAPHISMES'],
   'Padrão': ['Standard', 'Estándar', 'Standard', 'Standard'], 'Bonito': ['Pretty', 'Bonito', 'Bello', 'Joli'], 'O melhor': ['The best', 'El mejor', 'Il migliore', 'Le meilleur'],
   'O visual de sempre e o mais leve.': ['The usual look and the lightest one.', 'El aspecto de siempre y el más ligero.', 'L’aspetto di sempre e il più leggero.', 'Le rendu habituel et le plus léger.'],
-  'Luz, céu, gramado e sombras melhores. Quase não pesa.': ['Better light, sky, pitch and shadows. Barely heavier.', 'Mejor luz, cielo, césped y sombras. Casi no pesa.', 'Luce, cielo, prato e ombre migliori. Quasi non pesa.', 'Lumière, ciel, pelouse et ombres améliorés. Presque pas plus lourd.'],
-  'Sombras de verdade, brilho e chão molhado que reflete. Para aparelhos fortes.': ['Real shadows, glow and wet ground that reflects. For powerful devices.', 'Sombras reales, brillo y suelo mojado que refleja. Para dispositivos potentes.', 'Ombre reali, bagliore e terreno bagnato che riflette. Per dispositivi potenti.', 'Vraies ombres, lueurs et sol mouillé qui reflète. Pour les appareils puissants.'],
+  'Água, árvores, grama, luz e sombras melhores. Pesa pouco.': ['Better water, trees, grass, light and shadows. Slightly heavier.', 'Mejor agua, árboles, hierba, luz y sombras. Pesa poco.', 'Acqua, alberi, erba, luce e ombre migliori. Pesa poco.', 'Eau, arbres, herbe, lumière et ombres améliorés. Un peu plus lourd.'],
+  'Sombras de verdade, brilho, e a água e o chão molhado refletem o cenário. Para aparelhos fortes.': ['Real shadows, glow, and water and wet ground that reflect the scenery. For powerful devices.', 'Sombras reales, brillo, y el agua y el suelo mojado reflejan el escenario. Para dispositivos potentes.', 'Ombre reali, bagliore, e l’acqua e il terreno bagnato riflettono lo scenario. Per dispositivi potenti.', 'Vraies ombres, lueurs, et l’eau et le sol mouillé reflètent le décor. Pour les appareils puissants.'],
   'O melhor pesou neste aparelho: os gráficos voltaram para o Bonito. Dá para trocar nas configurações.': ['The best was too heavy for this device: graphics went back to Pretty. You can change it in the settings.', 'El mejor fue demasiado para este dispositivo: los gráficos volvieron a Bonito. Puedes cambiarlo en los ajustes.', 'Il migliore è troppo pesante per questo dispositivo: la grafica è tornata a Bello. Puoi cambiarla nelle impostazioni.', 'Le meilleur est trop lourd pour cet appareil : les graphismes sont revenus à Joli. Vous pouvez changer dans les paramètres.'],
   'Não deu para ligar esse modo agora. Confira a internet e tente de novo.': ['Could not turn this mode on right now. Check your internet and try again.', 'No se pudo activar este modo ahora. Revisa tu internet e inténtalo de nuevo.', 'Impossibile attivare questa modalità ora. Controlla la connessione e riprova.', 'Impossible d’activer ce mode pour l’instant. Vérifiez votre connexion et réessayez.'],
   'Configurações': ['Settings', 'Ajustes', 'Impostazioni', 'Paramètres'], 'Créditos': ['Credits', 'Créditos', 'Crediti', 'Crédits'],
@@ -25432,7 +25499,7 @@ const Fases = (() => {
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
-    + 'lazerMetro lesaoMetro libertadores livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pesca pescamar pizzaria redesSociais relacoes '
+    + 'lazerMetro lesaoMetro libertadores livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
     + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho').split(' ');
   async function guardarTudo() {
@@ -26998,6 +27065,7 @@ function montarMenuInicial() {
     const sec = (id, titulo, corpo, aberto) => '<details class="mxComo cfgMenu" data-sec="' + id + '"' + (aberto ? ' open' : '') + ' style="text-align:left;font-size:12px"><summary style="cursor:pointer;font:700 13px var(--font-display);letter-spacing:.08em">' + titulo + '</summary>' + corpo + '</details>';
     abrirPainel(T('Configurações'), sec('graficos', cfgGraficosTitulo(), cfgGraficosHTML()) + '<div class="mxBotoes mxEscolha" style="margin:0 auto">' +   // (8.1.5) os gráficos primeiro
       '<button type="button" class="pxBtn" data-acao="idiomaCfg">' + T('Mudar idioma') + '</button></div>' +
+      sec('tela', T('TELA'), cfgTelaHTML()) +
       sec('som', T('SOM'), cfgSomHTML(), true) +
       sec('controles', T('CONTROLES'), cfgControlesHTML()) +
       sec('teclado', T('TECLADO'), cfgTecladoHTML()) +
@@ -27006,7 +27074,7 @@ function montarMenuInicial() {
       '<p class="mxMsg" style="opacity:.7;font-size:11px;margin-top:10px">' + esc(v ? v.textContent : '') + '</p>');
     const box = veu.querySelector('.mxCaixa');
     cfgGraficosLigar(box.querySelector('[data-sec="graficos"]'));
-    cfgSomLigar(box.querySelector('[data-sec="som"]'));
+    cfgTelaLigar(box.querySelector('[data-sec="tela"]')); cfgSomLigar(box.querySelector('[data-sec="som"]'));
     cfgControlesLigar(box.querySelector('[data-sec="controles"]'), () => {});
     cfgTecladoLigar(box.querySelector('[data-sec="teclado"]'));
     cfgControleLigar(box.querySelector('[data-sec="controle"]'));

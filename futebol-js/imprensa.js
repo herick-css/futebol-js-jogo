@@ -1718,6 +1718,7 @@
       const A = ctx.apres || {}, vistos = new Set(A.vistos || []), gr = (A.grupos || []).slice();
       const doGrupo = (g) => { const L0 = SIT.filter((x) => x.quando === 'ap_' + g), nv = L0.filter((x) => !vistos.has(x.id)), P = nv.length ? nv : L0; return P.length ? P[Math.floor(Math.random() * P.length)] : null; };
       const pegos = gr.length ? [gr[0]].concat(gr.slice(1).sort(() => Math.random() - 0.5).slice(0, 1)) : [];
+      if (A.cadeia && SIT_DE('ev_penVolta')) add('ev_penVolta', A.v);   // (8.1.11) saiu da prisão (pensaoMetro.js): é a primeira pergunta
       for (const g of pegos) { const x = doGrupo(g); if (x) add(x.id, A.v); }
       const ger = SIT.filter((x) => x.quando === 'ap_geral' && !vistos.has(x.id)), base = (ger.length >= 4 ? ger : SIT.filter((x) => x.quando === 'ap_geral')).slice().sort(() => Math.random() - 0.5);
       for (const x of base) { if (L.length >= 4) break; add(x.id, A.v); }

@@ -221,8 +221,9 @@
     }
     function mistura(a, b, f) { const x = parseInt(String(a).slice(1), 16), y = parseInt(String(b).slice(1), 16), c = (s) => Math.round(((x >> s) & 255) * (1 - f) + ((y >> s) & 255) * f); return '#' + ((1 << 24) + (c(16) << 16) + (c(8) << 8) + c(0)).toString(16).slice(1); }
     function arvore(G, x, z, nt, k) {
+      G.gt = 1;                                                        // (8.1.11) árvore
       G.box(0.18 * k, 1.6 * k, 0.18 * k, nt('#6a4428'), x, 0, z);
-      G.box(1.5 * k, 1.0 * k, 1.5 * k, nt('#3f8a3a'), x, 1.5 * k, z); G.box(1.1 * k, 0.7 * k, 1.1 * k, nt('#4f9a46'), x + 0.1, 2.4 * k, z - 0.1); G.box(0.9 * k, 0.5 * k, 0.9 * k, nt('#357a32'), x - 0.35 * k, 1.3 * k, z + 0.35 * k);
+      G.box(1.5 * k, 1.0 * k, 1.5 * k, nt('#3f8a3a'), x, 1.5 * k, z); G.box(1.1 * k, 0.7 * k, 1.1 * k, nt('#4f9a46'), x + 0.1, 2.4 * k, z - 0.1); G.box(0.9 * k, 0.5 * k, 0.9 * k, nt('#357a32'), x - 0.35 * k, 1.3 * k, z + 0.35 * k); G.gt = 0;
     }
     function janela(G, x, y, z, w, h, nt, acesa) { G.box(w + 0.12, h + 0.12, 0.06, nt('#e8e4dc'), x, y - 0.06, z); G.box(w, h, 0.04, acesa ? '#ffe2a0' : nt('#5a7a96', 0.3), x, y, z + 0.03); G.box(0.04, h, 0.05, nt('#e8e4dc'), x, y, z + 0.04); G.box(w + 0.2, 0.06, 0.16, nt('#d8d4cc'), x, y - 0.1, z + 0.06); }
     // o prédio dele: a portaria de vidro com a marquise, o número, as caixas de correio e as janelas dos andares

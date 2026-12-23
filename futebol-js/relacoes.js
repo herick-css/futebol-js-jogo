@@ -24,6 +24,7 @@
      pend, pendAm, prom, entr, com, origem: { id: { n, dia } }, como: [], n }. Save antigo, sem o campo, abre: tudo nasce vazio.
    - PULAR: as cenas rodam no Cena.rodar (a escolha interrompe o pulo) e em try/finally (erro no meio devolve o controle).
    - DESEMPENHO: nada roda por quadro fora das cenas; uma conta por dia. A mala é uma caixinha presa na mão.
+   - (8.1.11) emCasa e naRua aceitam o.vazio (a casa sem ninguém, para o bilhete do pensaoMetro.js). A Lúcia que vai embora leva o Grão na caixinha (caixinha).
    ===================================================================== */
 (function () {
   'use strict';
@@ -431,6 +432,13 @@
       const G = new api.Geo(), b = (w, h, d, c, x, y, z) => G.box(w, h, d, c, x, y, z); b(0.04, 0.05, 0.2, '#2a1e16', 0, -0.05, 0); b(0.15, 0.36, 0.5, '#7a4a2a', 0, -0.41, 0); b(0.155, 0.36, 0.04, '#5a3420', 0, -0.41, -0.15); b(0.155, 0.36, 0.04, '#5a3420', 0, -0.41, 0.15); b(0.16, 0.05, 0.06, '#c9a043', 0, -0.13, 0);
       const pai = A.m.bracoD; if (typeof usarCotovelo === 'function') usarCotovelo(pai, 0, 0.001); const m = G.malha(api.MAT), q = pai.cotovelo || pai; m.position.set(0, pai.cotovelo ? -0.29 : -0.57, 0.1); q.add(m); presos.push(m); A.poseFn = POSE.mala; return m;
     }
+    // (8.1.11, pedido do Herick: "se for da Lúcia que a gente se separa, o Grão tem que ser levado embora também") a caixinha de transporte na mão esquerda, com o focinho na grade
+    function caixinha(A) {
+      const G = new api.Geo(), b = (w, h, d, c, x, y, z) => G.box(w, h, d, c, x, y, z), M = C.M; b(0.04, 0.05, 0.16, '#2a1e16', 0, -0.05, 0); b(0.44, 0.3, 0.3, '#3fb7b0', 0, -0.36, 0); b(0.46, 0.05, 0.32, '#2a8a86', 0, -0.1, 0); b(0.02, 0.2, 0.22, '#1c2a2a', 0.22, -0.31, 0); b(0.02, 0.12, 0.14, '#e8a04a', 0.225, -0.29, 0); b(0.015, 0.03, 0.03, '#1c1c1f', 0.238, -0.22, -0.04); b(0.015, 0.03, 0.03, '#1c1c1f', 0.238, -0.22, 0.04); b(0.015, 0.02, 0.03, '#e86a9a', 0.238, -0.25, 0);
+      for (const z of [-0.075, 0, 0.075]) b(0.015, 0.2, 0.012, '#d8dce0', 0.245, -0.31, z);
+      const pai = A.m.bracoE; if (typeof usarCotovelo === 'function') usarCotovelo(pai, 0, 0.001); const m = G.malha(api.MAT), q = pai.cotovelo || pai; m.position.set(0, pai.cotovelo ? -0.29 : -0.57, -0.14); q.add(m); presos.push(m);
+      try { if (M.gato) M.gato.oculto = true; const g = M.casaPar && M.casaPar.grao; if (g && g.sair) g.sair(); } catch (e) { /* sem o Grão na sala */ }
+    }
     const soltarPresos = () => { for (const m of presos) { if (m.parent) m.parent.remove(m); try { m.geometry.dispose(); } catch (e) { /* nada */ } } presos.length = 0; };
     async function falaDe(st, q, txt, pose) { if (q !== 'jog' && st.J.poseFn === POSE.gesto) st.J.poseFn = POSE.nada; if (pose) (q === 'jog' ? st.J : st.A).poseFn = pose; if (st.olho) st.olho(q); await api.fala(q === 'jog' ? 'jog' : st.voz, txt); }
 
@@ -507,13 +515,15 @@
             // o rosto dele(a): a mesma lateral da câmera dos dois, mais perto e deslocada para o lado do jogador: é de lá que se vê o rosto
             rosto: () => { const c = cC; if (!c) return; const mx = (p0.x + p1.x) / 2, mz = (p0.z + p1.z) / 2, n = Math.hypot(c.x - mx, c.z - mz) || 1, d = Math.min(2.2, n), pt = (q) => [p1.x + (c.x - mx) / n * d + (p1.x - p0.x) * q, p1.z + (c.z - mz) / n * d + (p1.z - p0.z) * q], q = [-0.8, -0.6, -0.4].find((v) => { const w = pt(v); return !pal || !pal.ve || pal.ve(w[0], w[1], p1); }), w = pt(q == null ? -0.6 : q); k.cam(w[0], 1.5, w[1], p1.x - (p1.x - p0.x) * 0.1, 1.02, p1.z - (p1.z - p0.z) * 0.1); },
             sairPorta: async () => {                                         // com a mala, pelo caminho livre da casa, até a porta; a câmera olha do lado dele
-              const nav = k.nav(), r0 = nav && nav.caminho ? nav.caminho(A.x, A.z, e.x, e.z) : null, rota = r0 && r0.length ? r0.map((q) => [q.x, q.z]) : [[e.x, e.z]], fio = []; { let x = A.x, z = A.z; for (const [a, b] of rota) { const n = Math.hypot(a - x, b - z); for (let i = 0; i < n; i += 0.4) fio.push([x + (a - x) * i / n, z + (b - z) * i / n]); x = a; z = b; } fio.push([x, z]); } mala(A); A.sentado = false; A.tipo = 'cena';
+              const nav = k.nav(), r0 = nav && nav.caminho ? nav.caminho(A.x, A.z, e.x, e.z) : null, rota = r0 && r0.length ? r0.map((q) => [q.x, q.z]) : [[e.x, e.z]], fio = []; { let x = A.x, z = A.z; for (const [a, b] of rota) { const n = Math.hypot(a - x, b - z); for (let i = 0; i < n; i += 0.4) fio.push([x + (a - x) * i / n, z + (b - z) * i / n]); x = a; z = b; } fio.push([x, z]); } mala(A); if (o.id === 'lucia' && o.mora) caixinha(A); A.sentado = false; A.tipo = 'cena';
 const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6) { const q = pertoDaPorta(k, e, fio); if (q && q.sc > nota + 1) k.dePe(J, q.x, q.z, yawPara(A.x - q.x, A.z - q.z), POSE.triste); }
               camPorta(k, e, J, fio); L.msPorta = performance.now() - t0; L.notaPorta = nota; st.rotaPorta = api.andar(A, rota, 1.15).catch(() => {}); J.yawAlvo = yawPara(e.x - J.x, e.z - J.z); await Promise.race([st.rotaPorta, esperar(6000)]);
               A.x = e.x; A.z = e.z; A.andando = false; A.poseFn = POSE.mala; A.yaw = A.yawAlvo = yawPara(J.x - e.x, J.z - e.z); await esperar(350);
             },
             sumir: () => { A.x += 240; A.poseFn = null; try { if (o.id === 'lucia' && M.gato) M.gato.oculto = true; } catch (er) { /* sem o Grão */ } },   // (o Grão vai com ela)
             sozinho: async () => { k.dePe(J, p0.x, p0.z, y0, POSE.triste); if (cC) k.cam(cC.x + (p0.x - cC.x) * 0.18, 1.7, cC.z + (p0.z - cC.z) * 0.18, p0.x, 0.8, p0.z); await esperar(2600); } };
+          st.camSo = () => { if (cC) k.cam(cC.x + (p0.x - cC.x) * 0.18, 1.7, cC.z + (p0.z - cC.z) * 0.18, p0.x, 0.8, p0.z); };
+          if (o.vazio) { A.x += 240; k.dePe(J, p0.x, p0.z, y0, POSE.triste); st.camSo(); }   // (8.1.11) a casa sem ninguém (pensaoMetro.js)
           await esperar(150); await api.preto(false, 450); await fn(st); await api.preto(true, 500);
         });
         const cp2 = k.CP(); if (cp2 && cp2.prender) cp2.prender(false); zeraCorpo(J); J.poseFn = null;
@@ -529,7 +539,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
       try {
         s.modo = 'cena'; api.aviso(''); try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ } await api.preto(true, 450); if (J.sentado) try { api.levantar(); } catch (e) { /* nada */ }
         const x = P.x + 3.2, z = -2.55, RP = (api.ROUPA_PAR || {})[o.id] || [0, null]; J.rota = null; J.andando = J.correndo = false; J.poseFn = null; J.x = x - 0.7; J.z = z; J.y = api.altura(J.x, z); J.yaw = J.yawAlvo = 0;
-        A = api.criarNPCFixo(api.apPessoa(o.id), o.fem, RP[0], RP[1]); A.tipo = 'cena'; A.x = x + 0.7; A.z = z; A.y = api.altura(A.x, z); A.yaw = A.yawAlvo = Math.PI; A.andando = false;
+        A = api.criarNPCFixo(o.vazio && api.apFixa ? api.apFixa(5, 'F') : api.apPessoa(o.id), o.fem, RP[0], RP[1]); A.tipo = 'cena'; A.x = x + 0.7; A.z = z; A.y = api.altura(A.x, z); A.yaw = A.yawAlvo = Math.PI; A.andando = false;
         s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.rlPar = { A, nome: o.nome, voz: o.fem ? 0 : 3 }; try { api.esconderHud(true); } catch (e) { /* nada */ }
         let cam = null; const G = api.grupoCidade && api.grupoCidade(); if (G) G.visible = true;
         s.camCena = () => { for (const q of s.npcs) if (q && q !== A && Math.hypot(q.x - x, q.z - (z + 1.4)) < 4.4) { if (!ocultos.includes(q)) ocultos.push(q); for (const w of [q.m && q.m.raiz, q.blob, q.boneco]) if (w) w.visible = false; } for (const k of s.carros || []) if (k.m && k.m.visible && Math.abs(k.x - cam.px) < 9 && Math.abs(k.z - cam.pz) < 3) { if (!carros.includes(k)) carros.push(k); k.m.visible = false; } return cam; };
@@ -537,6 +547,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
           dupla: () => { cam = { px: x + 0.1, py: 1.66, pz: z + 3.6, tx: x + 0.05, ty: 1.12, tz: z }; if (s.cam) s.cam.snap = true; }, rosto: () => { cam = { px: x - 0.35, py: 1.56, pz: z + 2.05, tx: x + 0.6, ty: 1.2, tz: z }; if (s.cam) s.cam.snap = true; },
           sairPorta: async () => { cam = { px: x - 2.4, py: 1.7, pz: z + 2.5, tx: x + 1.4, ty: 0.95, tz: z }; if (s.cam) s.cam.snap = true; A.poseFn = null; zeraCorpo(A); J.yawAlvo = 0; await Promise.race([api.andar(A, [[x + 3.6, z]], 1.2).catch(() => {}), esperar(5000)]); A.yawAlvo = Math.PI; await esperar(350); },
           sumir: () => {}, sozinho: async () => { api.andar(A, [[x + 11, z]], 1.35).catch(() => {}); J.poseFn = POSE.triste; cam = { px: x - 3.0, py: 1.72, pz: z + 2.7, tx: x + 2.3, ty: 0.95, tz: z - 0.2 }; if (s.cam) s.cam.snap = true; await esperar(3200); } };
+        if (o.vazio) { A.x += 240; J.poseFn = POSE.triste; J.yaw = J.yawAlvo = Math.PI / 2; }   // (8.1.11)
         st.dupla(); await esperar(200); await api.preto(false, 550); await fn(st); await api.preto(true, 500);
       } catch (e) { console.warn('[Relações] na rua:', e); }
       finally {
@@ -675,6 +686,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
     const fria = (id, k) => { const e = R().ex[id]; return e && e.frio ? t(k === 'falta' ? TX.vFalta : TX.vPronto) : null; };
     // os amigos comentam uma vez cada um, nos 12 dias depois
     function comentario(id) {
+      try { const P = C && C.M && C.M.pen, x = P && P.comentario(id); if (x) return x; } catch (e) { /* sem a pensão */ }   // (8.1.11) o filho, o atraso e a volta da prisão vêm antes
       const r = R(), q = r.com; if (!q || hoje() - q.dia > 12 || q.vistos[id] || !AMIGOS[id] || id === q.ex || r.ex[id] || r.am[id]) return null; const o = oficial(); if (o && o.id === id) return null;
       q.vistos[id] = 1; return t(AMIGOS[id][q.tipo], eu(), nomeDe(q.ex || ''));
     }
@@ -719,7 +731,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
       rodarPend().catch((e) => console.warn('[Relações]', e)).then(() => { L.cena = false; const q = S(); if (q && q.modo === 'cena' && !q.dentro) { q.modo = 'livre'; try { api.liberar(); } catch (e) { /* nada */ } } });
     }
     return { porta, recusa: (id) => t(PES[id].nao), beijo, marcar, casoBar, bloq, oficial, amantes, maior, nomeDe, origem, linhaFria, fria, comentario, terminarConversa, terminarEmCasa, emCasa, pergunta, evento, tickRua, novoDia, eOficial: (n) => !!(n && !n.amante), ligarMetro: (c) => { C = c; }, tx: TX,
-      _t: { R, L, rodarPend, conversar, confronto, cenaFim, aplicarFim, amanteCobra, coletiva, manchete, registrar, POSE, PES, COMO, ORIGEM, SITS, TX, AMIGOS, emCasa, naRua } };
+      _t: { R, L, rodarPend, conversar, confronto, cenaFim, aplicarFim, avisosFim, leg, amanteCobra, coletiva, manchete, registrar, POSE, PES, COMO, ORIGEM, SITS, TX, AMIGOS, emCasa, naRua } };
   }
   window.FutebolJS.registrarFase({ id: 'relacoes', nome: 'Mais de um relacionamento', nucleoMinimo: '8.0.50', iniciar: async () => {}, criar, SITS, _tx: TX });
 })();
