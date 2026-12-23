@@ -545,7 +545,7 @@
     // o plano vira os jogadores da partida: j = { nome, f, ap, b (habilidades do tênis), eu, amigo, est, tipo }
     function jogadorDe(c, r) {
       if (c.tipo === 'amigo') { const N = LZ.NIVEL_AMIGO[c.id] || {}; let ap = null; try { ap = LZ.apAmigo(c.id); } catch (e) { ap = null; } return { nome: c.nome, f: !!N.f, ap, b: habAmigo(c.id), amigo: c.id, est: semDe(c.id) % 3, tipo: 'amigo' }; }
-      if (c.tipo === 'jog') { let ap = null; const sem = (c.c && c.c.sem) || semDe(c.nome); try { ap = api.gerarAparencia ? api.gerarAparencia(sem, 'M') : null; } catch (e) { ap = null; } return { nome: c.nome, f: false, ap, b: habTenis(c.c && c.c.hab), est: (c.c && c.c.est != null ? c.c.est : semDe(c.nome)) % 3, tipo: 'jog' }; }
+      if (c.tipo === 'jog') { let ap = null; const sem = (c.c && c.c.sem) || semDe(c.nome); try { ap = c.c && c.c.sem ? aparenciaDoJogador(sem, 'M') : api.gerarAparencia(sem, 'M'); } catch (e) { ap = null; } return { nome: c.nome, f: false, ap, b: habTenis(c.c && c.c.hab), est: (c.c && c.c.est != null ? c.c.est : semDe(c.nome)) % 3, tipo: 'jog' }; }
       return { nome: c.nome, f: c.f, ap: null, sem: c.sem, b: c.b, est: c.est, tipo: 'casa' };
     }
     function jogadorEu() {

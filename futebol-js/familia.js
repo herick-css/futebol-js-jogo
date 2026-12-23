@@ -188,6 +188,7 @@
     pTit: X('A bolsa estourou!', 'Her water broke!', '¡Rompió la bolsa!', 'Si sono rotte le acque!', 'La poche des eaux s’est rompue !'),
     pTitEu: X('Chegou a hora!', 'It’s time!', '¡Llegó la hora!', 'È arrivato il momento!', 'C’est l’heure !'),
     pTxt: X('{0} ligou: "É agora!" A maternidade do hospital já está avisada.', '{0} called: "It’s happening!" The hospital maternity ward is ready.', '{0} llamó: "¡Es ahora!" La maternidad del hospital ya está avisada.', '{0} ha chiamato: "Ci siamo!" Il reparto maternità dell’ospedale è avvisato.', '{0} a appelé : « C’est maintenant ! » La maternité de l’hôpital est prévenue.'),
+    pTxtSo: X('As contrações começaram. A mala da maternidade já está na porta.', 'The contractions have started. The hospital bag is by the door.', 'Empezaron las contracciones. El bolso de maternidad ya está en la puerta.', 'Sono iniziate le contrazioni. La borsa per l’ospedale è già alla porta.', 'Les contractions ont commencé. Le sac de la maternité est déjà devant la porte.'),
     pTxtEu: X('As contrações começaram. {0} já pegou a mala da maternidade.', 'The contractions have started. {0} already grabbed the hospital bag.', 'Empezaron las contracciones. {0} ya agarró el bolso de maternidad.', 'Sono iniziate le contrazioni. {0} ha già preso la borsa per l’ospedale.', 'Les contractions ont commencé. {0} a déjà pris le sac de la maternité.'),
     pIr: X('Correr para o hospital', 'Rush to the hospital', 'Correr al hospital', 'Correre in ospedale', 'Foncer à l’hôpital'),
     pl1: X('Maternidade. Algumas horas que pareceram dias.', 'Maternity ward. A few hours that felt like days.', 'Maternidad. Unas horas que parecieron días.', 'Reparto maternità. Qualche ora che è sembrata giorni.', 'Maternité. Quelques heures qui ont semblé des jours.'),
@@ -218,6 +219,7 @@
     bBalanca: X('Balançar o berço', 'Rock the crib', 'Mecer la cuna', 'Dondolare la culla', 'Bercer le berceau'),
     bDeixa: X('Deixar dormir', 'Let them sleep', 'Dejar dormir', 'Lasciare dormire', 'Laisser dormir'),
     bTxt: X('{0} está no berço, de olhos abertos.', '{0} is in the crib, eyes open.', '{0} está en la cuna, con los ojos abiertos.', '{0} è nella culla, con gli occhi aperti.', '{0} est dans le berceau, les yeux ouverts.'),
+    bGuarda: X('Esta semana {0} está com {1}. A sua semana começa em {2} dia(s).', 'This week {0} is with {1}. Your week starts in {2} day(s).', 'Esta semana {0} está con {1}. Tu semana empieza en {2} día(s).', 'Questa settimana {0} è con {1}. La tua settimana comincia tra {2} giorno/i.', 'Cette semaine, {0} est avec {1}. Ta semaine commence dans {2} jour(s).'),
     bTxtV: X('O berço espera a pessoinha que vai chegar.', 'The crib is waiting for the little one on the way.', 'La cuna espera a la personita que va a llegar.', 'La culla aspetta la piccola persona in arrivo.', 'Le berceau attend le petit bout qui va arriver.'),
     bColoL: [X('{0} dorme no colo em menos de um minuto.', '{0} falls asleep in your arms in under a minute.', '{0} se duerme en brazos en menos de un minuto.', '{0} si addormenta in braccio in meno di un minuto.', '{0} s’endort dans tes bras en moins d’une minute.'),
       X('{0} agarra o seu dedo e não solta mais.', '{0} grabs your finger and won’t let go.', '{0} te agarra el dedo y no lo suelta más.', '{0} ti afferra il dito e non lo lascia più.', '{0} attrape ton doigt et ne le lâche plus.'),
@@ -470,6 +472,9 @@
     const gravidaPar = () => { const g = F().gravidez; return g && g.quem === 'par' && g.conhecida != null ? g : null; };   // quem mora junto está grávida (e já contou)
     const gravidaEu = () => { const g = F().gravidez; return g && g.quem === 'eu' ? g : null; };
     const temBebe = () => !!F().bebe;
+    // (8.1.8) a GUARDA depois do término: uma semana com cada um (a primeira, com quem foi embora). Em casa só quando é a semana dele
+    const bebeAqui = () => { const b = F().bebe; if (!b) return null; if (b.guarda == null) return b; return Math.floor((hoje() - (b.guarda | 0)) / 7) % 2 === 1 ? b : null; };
+    const comQuem = (b) => { const n = { lucia: 'Lúcia', julia: 'Júlia', carla: 'Carla', rosa: 'Rosa', joao: 'João', cadu: 'Cadu' }[b.par] || ''; return n ? T(n) : ''; };
     const diasDe = (g) => hoje() - (g.conc | 0);
     const mesGest = (g) => clamp(Math.floor(diasDe(g) / 30) + 1, 1, 9);
     const L0 = () => mt().licenca || null;
@@ -1047,9 +1052,10 @@
       try { const b = SB(); if (b && b.lesaoApi) b.lesaoApi.limparMotor(); } catch (e) { /* nada */ }
     }
     async function cenaParto() {
-      const f = F(), g = f.gravidez; if (!g) return false; const p = g.par ? parDe(g.par) : par();   // (o pai ou a mãe é quem estava junto na gravidez)
+      const f = F(), g = f.gravidez; if (!g) return false; const ex = !!(g.par && dd().rel && dd().rel.ex && dd().rel.ex[g.par]), p = ex ? null : g.par ? parDe(g.par) : par();   // (8.1.8) quem terminou não aparece no parto: ela vai sozinha e o bebê fica uma semana com cada um
+      // (o pai ou a mãe é quem estava junto na gravidez)
       const eu = g.quem === 'eu', sexo = g.sexo || 'F', pele = peleBebe(); let nome = '';
-      await C.card({ tit: T(eu ? TX.pTitEu : TX.pTit), txt: t(eu ? TX.pTxtEu : TX.pTxt, p ? p.nome : ''), ops: [{ t: T(TX.pIr), pri: true }] });
+      await C.card({ tit: T(eu ? TX.pTitEu : TX.pTit), txt: ex && eu ? T(TX.pTxtSo) : t(eu ? TX.pTxtEu : TX.pTxt, p ? p.nome : ''), ops: [{ t: T(TX.pIr), pri: true }] });
       const ok = await noHospital(async () => {
         const s = S(), J = s.jog; let mae = J, acomp = null;
         const P = p ? C.criarPar(p) : null; if (P) { P.tipo = 'cena'; FX.temp.push(P); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.famPar = { A: P, nome: p.nome, voz: femPar(p.id) ? 0 : 3 }; }
@@ -1072,7 +1078,7 @@
         leg(t(sexo === 'F' ? TX.pl3F : TX.pl3, nome, data(hoje()), (C.hh ? C.hh(dd().hora) : hr + ':' + String(mi).padStart(2, '0')))); await esperar(3600); leg('');
       });
       if (!nome) nome = pk(NOMES[sexo]);
-      f.gravidez = null; f.bebe = { nome, sexo, nasc: hoje(), adotado: false, mae: eu ? 'eu' : 'par', par: p ? p.id : null, pele };
+      f.gravidez = null; f.bebe = { nome, sexo, nasc: hoje(), adotado: false, mae: eu ? 'eu' : 'par', par: p ? p.id : ex ? g.par : null, pele }; if (ex) f.bebe.guarda = hoje();
       if (p) somar(p.id, 10); esp('tranquilo', 4, 'o bebê nasceu'); try { const b = SB(); if (b && b.famaEvento) b.famaEvento(2, 'o bebê nasceu'); } catch (e) { /* nada */ }
       try { C.passar(8); } catch (e) { /* nada */ }
       f.imp = { k: 'bebe', dia: hoje() + 2 };
@@ -1206,19 +1212,20 @@
       B.ac(pa.x, pa.z, 0.95, () => (F().bebe ? T(TX.bBerco) + ': ' + F().bebe.nome : T(TX.bBerco)), acaoBerco);
     }
     function mostrarBercoBebe(Bc) {
-      const b = F().bebe; if (!Bc || !Bc.cesto) return;
+      const b = bebeAqui(); if (!Bc || !Bc.cesto) return;
       if (Bc.bebe) { Bc.cesto.remove(Bc.bebe); try { Bc.bebe.geometry.dispose(); } catch (e) { /* nada */ } Bc.bebe = null; }
       if (!b) return; const mm = meshBebe(b.sexo, b.pele || peleBebe()); mm.rotation.y = -Math.PI / 2; mm.position.set(0, 0.13, -0.08); Bc.cesto.add(mm); Bc.bebe = mm;
     }
     const bercoAqui = () => { const R = S().dentro; return R && R.famBerco ? R.famBerco : null; };
     async function acaoBerco() {
-      const f = F(), b = f.bebe; if (!b) { await C.avisoCard(T(TX.bTxtV), T(TX.bBerco)); return; }
+      const f = F(), b = bebeAqui(); if (!b && f.bebe) { await C.avisoCard(t(TX.bGuarda, f.bebe.nome, comQuem(f.bebe), 7 - ((hoje() - (f.bebe.guarda | 0)) % 7)), f.bebe.nome); return; }   // (8.1.8)
+      if (!b) { await C.avisoCard(T(TX.bTxtV), T(TX.bBerco)); return; }
       const r = await C.card({ tit: b.nome, tela: DES.bebe(b.sexo), txt: t(TX.bTxt, b.nome), ops: [{ t: T(TX.bColo), pri: true }, { t: T(TX.bBalanca) }, { t: T(TX.bDeixa) }] });
       if (r === 0) await cenaColo(); else if (r === 1) await cenaBalanca();
     }
     const umaVez = (k2) => { const f = F(); f.vez = f.vez || {}; if (f.vez[k2] === hoje()) return false; f.vez[k2] = hoje(); return true; };
     async function cenaColo() {
-      const k = K(), Bc = bercoAqui(), b = F().bebe, j = S().jog; if (!k || !Bc || !b || !j) return;
+      const k = K(), Bc = bercoAqui(), b = bebeAqui(), j = S().jog; if (!k || !Bc || !b || !j) return;
       const antes = { x: j.x, z: j.z, yaw: j.yaw }, p = par();
       await k.cena(async () => {
         await api.preto(true, 260); k.dePe(j, Bc.ax, Bc.az, yawPara(Bc.x - Bc.ax, Bc.z - Bc.az), POSE.colo);
@@ -1233,7 +1240,7 @@
       if (p && umaVez('colo')) somar(p.id, 2); gravar();
     }
     async function cenaBalanca() {
-      const k = K(), Bc = bercoAqui(), b = F().bebe, j = S().jog; if (!k || !Bc || !b || !j) return;
+      const k = K(), Bc = bercoAqui(), b = bebeAqui(), j = S().jog; if (!k || !Bc || !b || !j) return;
       const antes = { x: j.x, z: j.z, yaw: j.yaw }, p = par();
       await k.cena(async () => {
         await api.preto(true, 260); k.dePe(j, Bc.ax, Bc.az, yawPara(Bc.x - Bc.ax, Bc.z - Bc.az), POSE.balanca);
@@ -1317,7 +1324,7 @@
     function falaPar(id) {
       const f = F(), g = f.gravidez;
       if (g && g.quem === 'par' && g.par === id && g.conhecida != null && Math.random() < 0.45) return fmt(T(pk(FALA_GRAVIDA)));
-      if (f.bebe && Math.random() < 0.4) return t(pk(FALA_BEBE), f.bebe.nome);
+      if (bebeAqui() && Math.random() < 0.4) return t(pk(FALA_BEBE), f.bebe.nome);
       return '';
     }
     // o painel do desenvolvedor e os testes
@@ -1328,6 +1335,7 @@
       adocao: () => { const p = par(); if (!p) return false; F().adocao = { pedir: hoje(), par: p.id }; gravar(); return true; },
     };
     return { joalheria, aoConversar, namorou, semTrab, naoVai, naoVaiTxt, barriga, montarCasa, tick, entrou, saiu, eventoMapa, consultaHosp, falaPar, licFora, lic, licAtiva, casamentoAgora, gravidaPar, gravidaEu,
+      _cena: { doisPontos, achaCam, camDupla },   // (8.1.8) a câmera e os lugares da conversa em casa (relacoes.js)
       _fns: { cenaPedido, planejar, rodarCasamento, defCasamento, cenaAnuncio, cenaContar, cenaPedeAdocao, cenaChegaAdocao, cenaDescoberta, cenaParto, escolherNome, cenaColo, cenaBalanca, novoDesejo, ofertaDesejo, proximasFerias, F, dev, POSE, noColo }, TX };
   }
 

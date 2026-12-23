@@ -1212,7 +1212,7 @@
       if (r === 0) {                                                      // abraço: as cabeças passam uma ao lado da outra (sem atravessar)
         L.x = fx - api.ABRACO_D / 2; J.x = fx + api.ABRACO_D / 2; L.z = fz + 0.13; J.z = fz + sg * 0.05 - 0.13; L.gesto = J.gesto = 'abraco'; await esperar(2300);
       } else if (r === 1 && podeBeijo) {                                  // o beijo (corações e a mariposa, como no encontro do restaurante)
-        const bd = api.BEIJO_D || 0.66; L.x = fx - bd / 2; J.x = fx + bd / 2; L.z = J.z = fz; L.gesto = J.gesto = 'beijo'; api.coracoes(fx, 1.75, fz); if (api.mariposa) api.mariposa(); await esperar(2600); beijou = true;
+        const bd = api.BEIJO_D || 0.66; L.x = fx - bd / 2; J.x = fx + bd / 2; L.z = J.z = fz; L.gesto = J.gesto = 'beijo'; api.coracoes(fx, 1.75, fz); if (api.mariposa) api.mariposa(); await esperar(2600); beijou = true; if (api.relBeijo) api.relBeijo('lucia');
       } else if (r === 1) {                                               // ainda não: ela sorri sem graça e dá um abraço
         L.yaw = L.yawAlvo = yawPara(1, sg * 0.75); J.yaw = J.yawAlvo = yawPara(-1, sg * 0.75); L.gesto = 'timida'; await fala('lucia', T('Eu quero... mas ainda não.')); Dialogo.esconder(); L.gesto = null;
         L.yaw = L.yawAlvo = 0; J.yaw = J.yawAlvo = Math.PI; L.x = fx - api.ABRACO_D / 2; J.x = fx + api.ABRACO_D / 2; L.z = fz + 0.13; J.z = fz + sg * 0.05 - 0.13; L.gesto = J.gesto = 'abraco'; await esperar(2000);

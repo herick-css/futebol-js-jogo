@@ -1747,7 +1747,7 @@
       if (ctx.motivoTV && SIT_DE('tvM_' + ctx.motivoTV)) return [{ id: 'tvM_' + ctx.motivoTV, v: { 2: ctx.tvAdv || '', 3: ctx.tvGols || 0 } }, { id: tv[0], v: {} }];
       const out = [{ id: tv[0], v: {} }]; const seg = tv.find((x) => x !== tv[0]); out.push(Math.random() < 0.35 ? (situacoes(ctx)[0] || { id: seg, v: {} }) : { id: seg, v: {} }); return out;
     }
-    const L = situacoes(ctx); if (ctx.forcarSit) { const f = ctx.forcarSit.map((id) => L.find((x) => x.id === id) || { id, v: id === 'namoro' && ctx.parceiro ? { 5: ctx.parceiro.nome } : {} }); return f.slice(0, 2); }
+    const L = situacoes(ctx); if (ctx.forcarSit) { const f = ctx.forcarSit.map((id) => L.find((x) => x.id === id) || { id, v: id === 'namoro' && ctx.parceiro ? { 5: ctx.parceiro.nome } : (ctx.forcarVars && ctx.forcarVars[id]) || ctx.forcarVars || {} }); return f.slice(0, 2); }
     const out = L.slice(0, 1);
     const resto = L.slice(1).filter((x) => x.id !== 'normalAntes' || out[0].id === 'polemica');
     if (resto.length && Math.random() < 0.5) out.push(resto[0]);

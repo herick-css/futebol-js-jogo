@@ -161,6 +161,7 @@
     pCasaBrava: X('Chegamos. Por sorte. Nunca mais faz isso comigo no carro.', 'We made it. By luck. Never do that again with me in the car.', 'Llegamos. De suerte. Nunca más hagas eso conmigo en el auto.', 'Siamo arrivati. Per fortuna. Non farlo mai più con me in macchina.', 'On est arrivés. Par chance. Ne refais jamais ça avec moi dans la voiture.'),
     // o hospital
     h0: X('Ai... a minha cabeça. Onde eu tô?', 'Ow... my head. Where am I?', 'Ay... mi cabeza. ¿Dónde estoy?', 'Ahi... la testa. Dove sono?', 'Aïe... ma tête. Où suis-je ?'),
+    h1b: X('No hospital. Você bateu num poste. O bafômetro acusou álcool.', 'In the hospital. You hit a lamp post. The breathalyzer showed alcohol.', 'En el hospital. Chocaste contra un poste. El alcoholímetro dio positivo.', 'In ospedale. Hai preso un palo. L’etilometro ha rilevato alcol.', 'À l’hôpital. Tu as percuté un poteau. L’éthylotest était positif.'),
     h1: X('No hospital. Você bateu num poste na volta do cassino. O bafômetro acusou álcool.', 'In the hospital. You hit a lamp post on the way back from the casino. The breathalyzer showed alcohol.', 'En el hospital. Chocaste contra un poste al volver del casino. El alcoholímetro dio positivo.', 'In ospedale. Hai preso un palo tornando dal casinò. L’etilometro ha rilevato alcol.', 'À l’hôpital. Vous avez percuté un poteau en rentrant du casino. L’éthylotest était positif.'),
     h2: X('Teve sorte: podia ter sido muito pior, para você e para quem estava na rua.', 'You were lucky: it could have been much worse, for you and for anyone on the street.', 'Tuviste suerte: pudo ser mucho peor, para ti y para quien estaba en la calle.', 'Ti è andata bene: poteva andare molto peggio, per te e per chi era in strada.', 'Vous avez eu de la chance : cela aurait pu être bien pire, pour vous et pour ceux qui étaient dans la rue.'),
     h3: X('Os exames mostraram uma lesão. O seu clube já foi avisado: você vai ser transferido para o hospital do clube agora.|Os exames mostraram uma lesão. O seu clube já foi avisado: você vai ser transferida para o hospital do clube agora.', 'The scans show an injury. Your club has been told: you’re being transferred to the club hospital now.|The scans show an injury. Your club has been told: you’re being transferred to the club hospital now.', 'Los estudios mostraron una lesión. Tu club ya fue avisado: te trasladan al hospital del club ahora.|Los estudios mostraron una lesión. Tu club ya fue avisado: te trasladan al hospital del club ahora.', 'Gli esami mostrano un infortunio. Il tuo club è stato avvisato: ti trasferiamo subito all’ospedale del club.|Gli esami mostrano un infortunio. Il tuo club è stato avvisato: ti trasferiamo subito all’ospedale del club.', 'Les examens montrent une blessure. Votre club est prévenu : on vous transfère tout de suite à l’hôpital du club.|Les examens montrent une blessure. Votre club est prévenu : on vous transfère tout de suite à l’hôpital du club.'),
@@ -852,8 +853,8 @@
     }
     // a batida: o hospital da cidade (a enfermeira), quem veio junto reclama (20 corações a menos) e a transferência para o
     // hospital do clube, com a lesão sorteada (lesaoMetro.js)
-    async function acidente(pj) {
-      const s = S(), c = dc(), d = dd(); c.esc = { dia: d.dia | 0, tipo: 'bat', par: !!pj }; c.batidas = (c.batidas | 0) + 1;
+    async function acidente(pj, o) {                                      // (8.1.8) o (barMetro.js): { fala: a enfermeira conta de quem estava com ele, semEsc: a manchete já é a da pessoa }
+      const s = S(), c = dc(), d = dd(); c.esc = { dia: d.dia | 0, tipo: 'bat', par: !!pj, feito: !!(o && o.semEsc) }; c.batidas = (c.batidas | 0) + 1;
       try { Espectros.mover('tranquilo', -15, 'bateu o carro bêbado'); Espectros.mover('saudavel', -10, 'acidente de carro'); Espectros.mover('confiante', -5, 'acidente de carro'); } catch (e) { /* ok */ }
       if (pj) { try { api.Amizade.somar(pj.id, -20); } catch (e) { /* nada */ } }
       await C.fechar(); M.junto = pj ? pj.id : null;                      // (o mapa sai; quem estava junto entra no hospital com ele)
@@ -872,9 +873,9 @@
       await api.preto(false, 900);
       const jaLes = !!(M.les && M.les.ativa && M.les.ativa());
       try {
-        await fala('jog', t(TX.h0)); await fala('mtEnf', t(TX.h1)); await fala('mtEnf', t(TX.h2));
+        await fala('jog', t(TX.h0)); await fala('mtEnf', t(o && o.fala ? TX.h1b : TX.h1)); await fala('mtEnf', t(TX.h2));
         if (P) { await fala('mtComp', t(TX.hp1)); await fala('jog', t(TX.h4)); await fala('mtComp', t(TX.hp2)); try { Dialogo.esconder(); } catch (e) { /* nada */ } await avisoCard(t(TX.hCor, pj.nome)); }
-        else await fala('jog', t(TX.h4));
+        else { if (o && o.fala) await fala('mtEnf', o.fala); await fala('jog', t(TX.h4)); }
         await fala('mtEnf', t(jaLes || !M.les ? TX.h3ja : TX.h3));
       } catch (e) { console.warn('[Cassino] hospital:', e); }
       try { Dialogo.esconder(); } catch (e) { /* nada */ } try { if (M.comp && M.comp.prender) M.comp.prender(false); } catch (e) { /* nada */ }
@@ -906,7 +907,7 @@
     function saiu() { fecharPainel(); tirarPorre(); if (L.emo) { for (const k in L.emo) { try { L.emo[k].map.dispose(); L.emo[k].dispose(); } catch (e) { /* nada */ } } L.emo = null; } L.R = null; }
     function tick(dt) { if (!L.R) return; tickPorre(); tickJogadores(dt); }
     const aberto = () => { const h = dd().hora; return h >= H_ABRE && h < H_FECHA; };
-    return { tem, construir, entrou, saiu, tick, saida, evento, aberto, bebado, TX, SITS, FP,
+    return { tem, construir, entrou, saiu, tick, saida, evento, aberto, bebado, tickPorre, tirarPorre,   /* (8.1.8) o porre na tela também no bar */ TX, SITS, FP,
       _fns: { novaCarta, roleta, vinteEUm, slots, cavalos, bar, acidente, tickJogadores, SOM, saida, evento, alc, hoje, dc, falaPar, soma, sorteiaFig, FIG, PAR_PAGA, PAGA_CAVALO }, _L: L };
   }
   window.FutebolJS.registrarFase({ id: 'cassinoMetro', nome: 'Cassino da cidade grande', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar, _tx: TX });

@@ -534,15 +534,18 @@
         const k = dia() + ':' + ctx, vistos = d.juliaOi || (d.juliaOi = {});
         if (ab && ab.l) await fala('julia', ab.l);
         else if (!vistos[k] && OI[ctx]) { vistos[k] = 1; for (const q of Object.keys(vistos)) if (!q.startsWith(dia() + ':')) delete vistos[q]; const L = OI[ctx]; await fala('julia', T(L[dia() % L.length])); }
+        else if (j.namorando && await api.relOrigem('julia')) { /* (8.1.8) a conversa de quem começou como amante */ }
         else if (j.namorando) await fala('julia', T(pk([X('Oi, meu bem. Veio me ver ou veio ver a bola?', 'Hi, babe. Did you come to see me or the ball?', 'Hola, mi amor. ¿Viniste a verme a mí o a la pelota?', 'Ciao, tesoro. Sei venuto a vedere me o la palla?', 'Salut, mon cœur. Tu viens me voir moi ou le ballon ?'), X('Olha quem apareceu! Senti sua falta, tá? Não espalha.', 'Look who showed up! I missed you, okay? Don’t spread it around.', '¡Mira quién apareció! Te extrañé, ¿sí? No lo cuentes.', 'Guarda chi si vede! Mi sei mancato, ok? Non dirlo in giro.', 'Regarde qui voilà ! Tu m’as manqué, d’accord ? Ne le répète pas.')])));
         const ops = [['papo', T(TX.conversar)]];
         const val = api.Amizade.valor('julia');
         if (api.fsal().convidado && !j.futsal) ops.push(['futsal', T(TX.futsal)]);
-        if (val >= 50 && !j.fechou && !(j.encontro && !j.encontro.feito)) ops.push(['sair', T(TX.sair)]);
-        if (val >= 100 && j.cena100 && !j.namorando) ops.push(['namoro', T(TX.namoro)]);
+        if (api.relPode('julia') && val >= 50 && !j.fechou && !(j.encontro && !j.encontro.feito)) ops.push(['sair', T(TX.sair)]);
+        if (api.relPode('julia') && val >= 100 && j.cena100 && !j.namorando) ops.push(['namoro', T(TX.namoro)]);
+        if (j.namorando && api.relTermina()) ops.push(['terminar', api.relTxt()]);   // (8.1.8) terminar por conta própria (relacoes.js)
         ops.push(['tchau', T(TX.tchau)]);
         const r = await Escolha.mostrar(T(TX.oQue), ops.map((o) => o[1])); Dialogo.esconder();
         const op = (ops[r] || [])[0];
+        if (op === 'terminar') { await api.relTerminar('julia'); return; }
         if (op === 'papo') await papo(ctx);
         else if (op === 'futsal') await convidarFutsal();
         else if (op === 'sair') await chamarSair();
@@ -600,6 +603,7 @@
       M.pulou = pulouJogo; M.pulouDia = diaJogo;
       const hoje = diaE === dia();   // (7.6.21) nem dia de jogo
       await fala('jog', T(X('Ei... bora sair um dia desses? Só nós dois.', 'Hey... want to go out one of these days? Just the two of us.', 'Oye... ¿salimos un día de estos? Solo nosotros dos.', 'Ehi... usciamo uno di questi giorni? Solo noi due.', 'Dis... on sort un de ces jours ? Juste nous deux.')));
+      { const pr = await api.relPorta('julia'); if (pr === false || (pr === 'velha' && ((api.namorandoLucia && api.namorandoLucia()) || (api.namorandoJoao && api.namorandoJoao()) || (api.namorandoCadu && api.namorandoCadu())))) { M.pulou = false; return; } }   // (8.1.8) já namora outra pessoa: ela pergunta antes
       if (j.namorando) await fala('julia', T(X('Namorada sua não precisa de convite, mas eu gosto quando você chama.', 'Your girlfriend doesn’t need an invitation, but I like it when you ask.', 'Tu novia no necesita invitación, pero me gusta cuando me invitas.', 'La tua ragazza non ha bisogno di inviti, ma mi piace quando me lo chiedi.', 'Ta copine n’a pas besoin d’invitation, mais j’aime bien quand tu demandes.')));
       else if (n === 0) await fala('julia', T(X('Tá me chamando pra um encontro? ...Tá bom. Mas eu escolho o lugar e você paga.', 'Are you asking me on a date? ...Fine. But I pick the place and you pay.', '¿Me estás invitando a una cita? ...Está bien. Pero yo elijo el lugar y tú pagas.', 'Mi stai chiedendo un appuntamento? ...Va bene. Ma il posto lo scelgo io e paghi tu.', 'Tu m’invites à un rendez-vous ? ...D’accord. Mais je choisis l’endroit et c’est toi qui paies.')));
       else await fala('julia', T(X('De novo? Tá gostando, hein. ...Eu também.', 'Again? You’re enjoying this, huh. ...So am I.', '¿Otra vez? Te está gustando, ¿eh? ...A mí también.', 'Di nuovo? Ti piace, eh. ...Anche a me.', 'Encore ? Ça te plaît, hein. ...Moi aussi.')));
@@ -716,12 +720,12 @@
       const lz = luz(0xffd9a0, 0.7, 8, Pc.C.x, 2.7, Pc.C.z + sg * 0.6), lf = luz(0xffe6c4, 0.85, 10, fx + 0.6, 2.9, fz + sg * 3.4);   // a varanda e a luz da rua na frente deles
       cam({ px: fx, py: 1.75, pz: fz + sg * 4.4, tx: fx, ty: 0.95, tz: fz });
       zona(fx, fz, 14); await preto(false, 800); await esperar(300);
-      const podeBeijo = !!j.namorando || api.Amizade.valor('julia') >= (api.BEIJO_MIN || 60);
+      const podeBeijo = !!j.namorando || api.relPode('julia') && api.Amizade.valor('julia') >= (api.BEIJO_MIN || 60);
       const r = await escolher(T(TX.comoDespede), [T(TX.abracar), T(TX.beijar), T(TX.toca)]);
       A.yaw = A.yawAlvo = 0; J.yaw = J.yawAlvo = Math.PI;
       let beijou = false;
       if (r === 0) { A.x = fx - api.ABRACO_D / 2; J.x = fx + api.ABRACO_D / 2; A.z = fz + 0.13; J.z = fz - 0.13; A.gesto = J.gesto = 'abraco'; await esperar(2200); }
-      else if (r === 1 && podeBeijo) { const bd = api.BEIJO_D || 0.66; A.x = fx - bd / 2; J.x = fx + bd / 2; A.gesto = J.gesto = 'beijo'; api.coracoes(fx, 1.75, fz); api.mariposa(); await esperar(2500); beijou = true; }
+      else if (r === 1 && podeBeijo) { const bd = api.BEIJO_D || 0.66; A.x = fx - bd / 2; J.x = fx + bd / 2; A.gesto = J.gesto = 'beijo'; api.coracoes(fx, 1.75, fz); api.mariposa(); await esperar(2500); beijou = true; api.relBeijo('julia'); }
       else if (r === 1) {
         A.yaw = A.yawAlvo = yawPara(1, sg * 0.75); J.yaw = J.yawAlvo = yawPara(-1, sg * 0.75);
         await fala('julia', T(X2('Opa, calma lá, artilheiro. Uma coisa de cada vez.', 'Opa, calma lá, artilheira. Uma coisa de cada vez.', 'Whoa, easy there, striker. One thing at a time.', 'Epa, tranquilo, goleador. Una cosa a la vez.|Epa, tranquila, goleadora. Una cosa a la vez.', 'Ehi, calma, bomber. Una cosa alla volta.', 'Hé, doucement, buteur. Une chose à la fois.|Hé, doucement, buteuse. Une chose à la fois.'))); Dialogo.esconder();
@@ -1088,27 +1092,29 @@
     // ---- PEDIR EM NAMORO (100 corações e a cena dos 100): no lugar onde ela está
     async function pedirNamoro(A) {
       if (M.cena) return; const j = JU(), s = S(), J = s.jog;
-      if (api.namorandoJoao && api.namorandoJoao()) {                     // (7.6.14) namorando o João: ela recusa do mesmo jeito
+      const pr = await api.relPorta('julia', 'namoro'); if (pr === false) { Dialogo.esconder(); return; }   // (8.1.8) já namora outra pessoa: ela pergunta (mentir, contar a verdade ou desistir)
+      const velha = pr === 'velha';
+      if (velha && api.namorandoJoao && api.namorandoJoao()) {                     // (7.6.14) namorando o João: ela recusa do mesmo jeito
         await fala('jog', T(X('Júlia... você quer namorar comigo?', 'Júlia... will you be my girlfriend?', 'Júlia... ¿quieres ser mi novia?', 'Júlia... vuoi stare con me?', 'Júlia... tu veux sortir avec moi ?')));
         await fala('julia', T(X('Ei... você namora o João, né? Eu não vou ser a vilã da novela. Amigas, e das boas. Combinado?', 'Hey... you’re dating João, right? I’m not going to be the villain in this soap opera. Friends, good ones. Deal?', 'Oye... estás de novia con João, ¿no? No voy a ser la villana de la novela. Amigas, y de las buenas. ¿Trato?', 'Ehi... stai con João, vero? Non farò la cattiva della telenovela. Amiche, e di quelle vere. Affare fatto?', 'Hé... tu sors avec João, non ? Je ne vais pas jouer la méchante du feuilleton. Amies, et des bonnes. Marché conclu ?')));
         Dialogo.esconder(); return;
       }
-      if (api.namorandoCadu && api.namorandoCadu()) {                     // (7.6.19) namorando o Cadu: ela recusa do mesmo jeito
+      if (velha && api.namorandoCadu && api.namorandoCadu()) {                     // (7.6.19) namorando o Cadu: ela recusa do mesmo jeito
         await fala('jog', T(X('Júlia... você quer namorar comigo?', 'Júlia... will you be my girlfriend?', 'Júlia... ¿quieres ser mi novia?', 'Júlia... vuoi stare con me?', 'Júlia... tu veux sortir avec moi ?')));
         await fala('julia', T(X('Ei... você namora o Cadu, né? Eu não vou ser a vilã da novela. Vamos ficar na amizade, e das boas. Combinado?', 'Hey... you’re dating Cadu, right? I’m not going to be the villain in this soap opera. Let’s stay friends, good ones. Deal?', 'Oye... estás con Cadu, ¿no? No voy a ser la villana de la novela. Quedemos como amigos, y de los buenos. ¿Trato?', 'Ehi... stai con Cadu, vero? Non farò la cattiva della telenovela. Restiamo amici, e di quelli veri. Affare fatto?', 'Hé... tu sors avec Cadu, non ? Je ne vais pas être la méchante du feuilleton. Restons amis, et des vrais. Marché conclu ?')));
         Dialogo.esconder(); return;
       }
-      if (api.namorandoRosa && api.namorandoRosa()) {                     // (7.6.18) namorando a Rosa: ela recusa do mesmo jeito
+      if (velha && api.namorandoRosa && api.namorandoRosa()) {                     // (7.6.18) namorando a Rosa: ela recusa do mesmo jeito
         await fala('jog', T(X('Júlia... você quer namorar comigo?', 'Júlia... will you be my girlfriend?', 'Júlia... ¿quieres ser mi novia?', 'Júlia... vuoi stare con me?', 'Júlia... tu veux sortir avec moi ?')));
         await fala('julia', T(X('Ei... você namora a Rosa, né? A cidade inteira sabe, ela fez questão. Eu não vou ser a vilã da novela. Amigas, e das boas. Combinado?', 'Hey... you’re dating Rosa, right? The whole town knows, she made sure of it. I’m not going to be the villain in this soap opera. Friends, good ones. Deal?', 'Oye... estás de novia con Rosa, ¿no? Toda la ciudad lo sabe, ella se encargó. No voy a ser la villana de la novela. Amigas, y de las buenas. ¿Trato?', 'Ehi... stai con Rosa, vero? Lo sa tutta la città, ci ha pensato lei. Non farò la cattiva della telenovela. Amiche, e di quelle vere. D’accordo?', 'Hé... tu sors avec Rosa, non ? Toute la ville le sait, elle y a veillé. Je ne vais pas être la méchante du feuilleton. Amies, et des vraies. Ça marche ?')));
         Dialogo.esconder(); return;
       }
-      if (api.namorandoCarla && api.namorandoCarla()) {                   // (7.6.16) namorando a Carla: ela recusa do mesmo jeito
+      if (velha && api.namorandoCarla && api.namorandoCarla()) {                   // (7.6.16) namorando a Carla: ela recusa do mesmo jeito
         await fala('jog', T(X('Júlia... você quer namorar comigo?', 'Júlia... will you be my girlfriend?', 'Júlia... ¿quieres ser mi novia?', 'Júlia... vuoi stare con me?', 'Júlia... tu veux sortir avec moi ?')));
         await fala('julia', T(X('Ei... você namora a Carla, né? Eu não vou ser a vilã da novela. Amigos, e dos bons. Combinado?', 'Hey... you’re dating Carla, right? I’m not going to be the villain in this soap opera. Friends, good ones. Deal?', 'Oye... estás de novio con Carla, ¿no? No voy a ser la villana de la novela. Amigos, y de los buenos. ¿Trato?', 'Ehi... stai con Carla, vero? Non farò la cattiva della telenovela. Amici, e di quelli veri. D’accordo?', 'Hé... tu sors avec Carla, non ? Je ne vais pas être la méchante du feuilleton. Amis, et des vrais. Ça marche ?')));
         Dialogo.esconder(); return;
       }
-      if (api.namorandoLucia()) {                                        // namorando a Lúcia: ela recusa e fica a amizade
+      if (velha && api.namorandoLucia()) {                                        // namorando a Lúcia: ela recusa e fica a amizade
         await fala('jog', T(X('Júlia... você quer namorar comigo?', 'Júlia... will you be my girlfriend?', 'Júlia... ¿quieres ser mi novia?', 'Júlia... vuoi stare con me?', 'Júlia... tu veux sortir avec moi ?')));
         await fala('julia', T(X('Ei... você namora a Lúcia, né? Eu não vou ser a vilã da novela. Amigos, e dos bons. Combinado?', 'Hey... you’re dating Lúcia, right? I’m not going to be the villain in this soap opera. Friends, good ones. Deal?', 'Oye... estás de novio con Lúcia, ¿no? No voy a ser la villana de la novela. Amigos, y de los buenos. ¿Trato?', 'Ehi... stai con Lúcia, vero? Non farò la cattiva della telenovela. Amici, e di quelli veri. Affare fatto?', 'Hé... tu sors avec Lúcia, non ? Je ne vais pas jouer la méchante du feuilleton. Amis, et des bons. Marché conclu ?')));
         Dialogo.esconder(); return;
@@ -1146,7 +1152,7 @@
         cam(camOmbro);
         await fala('julia', T(X('A vó vai fazer bolo de puba pra comemorar. E o Caio vai zoar a gente pra sempre.', 'Grandma is going to bake puba cake to celebrate. And Caio is going to tease us forever.', 'La abuela va a hacer torta de puba para festejar. Y Caio se va a burlar de nosotros para siempre.', 'La nonna farà la torta di puba per festeggiare. E Caio ci prenderà in giro per sempre.', 'Mamie va faire un gâteau de puba pour fêter ça. Et Caio va se moquer de nous pour toujours.')));
         Dialogo.esconder();
-        j.namorando = { dia: dia() }; api.mariposa(); api.gravar(dd().ponto || 'chegada');
+        j.namorando = api.relNamoro('julia'); api.mariposa(); api.gravar(dd().ponto || 'chegada');
         api.aviso(T(X('Agora você e a Júlia estão namorando! ❤', 'You and Júlia are now dating! ❤', '¡Ahora tú y Júlia son novios! ❤', 'Ora tu e Júlia state insieme! ❤', 'Maintenant, toi et Júlia sortez ensemble ! ❤')));
         setTimeout(() => { if (S()) api.aviso(''); }, 3600);
       } finally { A.tipo = 'julia'; A.gesto = null; if (embA) { /* volta à embaixadinha no próximo quadro */ } terminar(); }

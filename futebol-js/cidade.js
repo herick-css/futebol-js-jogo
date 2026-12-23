@@ -6563,9 +6563,19 @@
     if (id === 'lucia') return apLucia(); if (id === 'julia') return apJulia(); if (id === 'joao') return apJoao();
     const md = S && S[id + 'Mod']; try { return md && md.ap ? md.ap() : null; } catch (e) { return null; }
   }
+  // (8.1.8, pedido do Herick) MAIS DE UM RELACIONAMENTO (relacoes.js, S.rel): ofi(x) = x está num namoro OFICIAL (o amante tem { amante: true })
+  const ofi = (x) => !!(x && x.namorando && !x.namorando.amante), REL = () => (S && S.rel) || null;
+  const relPode = (id) => { const R = REL(); const maior = R ? R.maior() : !!(S && S.dados && S.dados.pro && S.dados.pro.presente); return (!R || !R.bloq(id)) && (maior || !['julia', 'carla', 'rosa'].includes(id)); };   // quem terminou por traição não volta; com quem já é adulto (Júlia, Carla e Rosa), só depois dos 18
+  const relPorta = (id, tipo) => { const R = REL(); return R ? R.porta(id, tipo) : Promise.resolve('velha'); };                          // chamar para sair ou pedir em namoro já namorando: 'velha' (a recusa de antes), true (segue) ou false (recusou)
+  const relNamoro = (id) => { const am = REL() && REL().marcar(id), n = { dia: (S.dados.dia || 1) }; if (am) n.amante = true; return n; };   // o pedido deu certo: o oficial ou o amante
+  const relBeijo = (id) => { try { if (REL()) REL().beijo(id); } catch (e) { /* nada */ } }, relTermina = () => !!REL(), relTerminar = (id) => (REL() ? REL().terminarConversa(id) : Promise.resolve(false)), relTxt = () => (REL() ? T(REL().tx.terminar) : '');
+  const relOrigem = (id) => (REL() ? REL().origem(id) : Promise.resolve(false)), relSabe = (id) => { const R = S && S.dados && S.dados.rel; return !!(R && R.am && R.am[id] && R.am[id].sabe); };   // sabe (ou acha que sabe) do outro namoro: não pergunta mais por ele
+  function apiRelacoes() {
+    return Object.assign(apiVidaB(), { SPAWN, encontroMarcadoAgora: () => { const d = S && S.dados; return !!d && compromissosMarcados().some(([, E]) => E.dia === (d.dia || 1) && d.hora >= E.hora - 1.5 && d.hora <= E.fim); }, somCelular: () => { const A = audioCafe(); if (!A) return; const t0 = A.ctx.currentTime + 0.01; for (const [k, f] of [[0, 1760], [0.12, 2349]]) { const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.06, t0 + k); g.gain.exponentialRampToValueAtTime(0.0008, t0 + k + 0.12); o.connect(g); g.connect(A.ctx.destination); o.start(t0 + k); o.stop(t0 + k + 0.14); } } });
+  }
   function parAtual() {
     const d = S && S.dados; if (!d) return null;
-    const id = d.namorando ? 'lucia' : ['julia', 'joao', 'carla', 'rosa', 'cadu'].find((k) => d[k] && d[k].namorando); if (!id) return null;
+    const id = ['lucia', 'julia', 'joao', 'carla', 'rosa', 'cadu'].find((k) => ofi(k === 'lucia' ? d : d[k])); if (!id) return null;   // (8.1.8) o par OFICIAL (o amante não conta)
     const ap = apPessoa(id); if (!ap) return null;
     return { id, nome: id === 'lucia' ? T('Lúcia Alves') : T({ julia: 'Júlia', joao: 'João', carla: 'Carla', rosa: 'Rosa', cadu: 'Cadu' }[id]), fem: id !== 'joao' && id !== 'cadu', ap, roupa: ROUPA_PAR[id] };
   }
@@ -6647,7 +6657,7 @@
   const diaMissao = (E) => { const h = (S && S.dados && S.dados.dia) || 1; return E && E.dia - h >= 7 ? Tf(' (dia {0})', E.dia) : ''; };   // (8.0.12) a missão diz o dia quando não é a próxima semana
   function apiNamoro() {
     return Object.assign(apiBarbearia(), { partidaConflita, semPartida, outroEncontro, compromissosMarcados, avisoOutroEncontro, diaMissao, remarcarPorPartida, avisoSemanaComJogo, janelasDePartida, apLucia, criarLuciaEncontro, soltarLuciaEncontro, despedidaLucia, coracoes, sentarAtor, PIER, LAGO, PRACA_C, casaAlves, portaCasaLucia,
-      entrarEm, sairDoLugar, reservarMesaEncontro, pratosNaMesa, MESA_ENC, grosseria, falaGrossa, marcarArrogancia, mensagemCelular, encontroMarcado, ROUPA_ENC, ABRACO_D, BEIJO_D, BEIJO_MIN, mariposa, namorando: () => !!(S && S.dados && S.dados.namorando), diaSemanaDe, fds: () => S.fds, luciaFalaCasa: (ctx, A) => (S.fds ? S.fds.conversarLucia(ctx, A) : null),   // (7.5.11) o romance na casa dela
+      entrarEm, sairDoLugar, reservarMesaEncontro, pratosNaMesa, MESA_ENC, grosseria, falaGrossa, marcarArrogancia, mensagemCelular, encontroMarcado, ROUPA_ENC, ABRACO_D, BEIJO_D, BEIJO_MIN, mariposa, namorando: () => !!(S && S.dados && S.dados.namorando), relPode, relPorta, relNamoro, relBeijo, relTermina, relTerminar, relTxt, relOrigem, relSabe, diaSemanaDe, fds: () => S.fds, luciaFalaCasa: (ctx, A) => (S.fds ? S.fds.conversarLucia(ctx, A) : null),   // (7.5.11) o romance na casa dela
      
       conheceLucia: conheceLuciaH, prepararDia, agendarHoje, mostrarAgendaEncontro, H_ACORDAR, GROSSO_CORACOES, Musica, somPortao, descartarPessoa, NOME_AMIGO,
       encontroFeito: () => { const d = S.dados; if (d.encontroLucia) d.encontroLucia.feito = true; } });
@@ -6661,12 +6671,12 @@
   function apiJulia() {
     return Object.assign(apiFds(), { apJulia, fut, fsal, BIEL, bielNaHora, horaFutsalHoje, chegarDeFora, irEmbora, rotaGente, caminhoRede, sintetico, PRACA_C, LAGO, trilhaLago, DEQUE_OESTE, PIER, LANCHE,
       PONTO: { x: -114.6, z: 9.0 }, apFixa, lojaAberta, definirMarca, mostrarMissao, recolherMissao, liberar, preto, esperar, aviso, andar, sairDoLugar, entrarEm, marcarArrogancia,
-      namorandoLucia: () => !!(S.dados && S.dados.namorando), namorandoJoao: () => !!(S.dados && S.dados.joao && S.dados.joao.namorando), namorandoCarla: () => !!(S.dados && S.dados.carla && S.dados.carla.namorando), namorandoRosa: () => !!(S.dados && S.dados.rosa && S.dados.rosa.namorando), namorandoCadu: () => !!(S.dados && S.dados.cadu && S.dados.cadu.namorando), DIAS_SEM, fmtHora, H_ACORDAR, Musica: typeof Musica !== 'undefined' ? Musica : null, recado,
+      namorandoLucia: () => !!(S.dados && ofi(S.dados)), namorandoJoao: () => !!(S.dados && ofi(S.dados.joao)), namorandoCarla: () => !!(S.dados && ofi(S.dados.carla)), namorandoRosa: () => !!(S.dados && ofi(S.dados.rosa)), namorandoCadu: () => !!(S.dados && ofi(S.dados.cadu)), DIAS_SEM, fmtHora, H_ACORDAR, Musica: typeof Musica !== 'undefined' ? Musica : null, recado,
       linha: apiLinha(), rodas: () => rodas(), cenaNoLimpo: () => { for (const A of S.npcs) if (A && !A.oculto && A.tipo === 'anda') A.fantasma = 2; } });
   }
   // (7.6.14) o que o joao.js (o João fora do racha: o degrau, o fim de semana, os encontros, as cenas e o namoro) usa daqui
   function apiJoao() {
-    return Object.assign(apiJulia(), { apJoao, casaJoao, VZ, VARZEA_L, PORTAS, dentroLago, namorandoJulia: () => !!(S.dados && S.dados.julia && S.dados.julia.namorando) });
+    return Object.assign(apiJulia(), { apJoao, casaJoao, VZ, VARZEA_L, PORTAS, dentroLago, namorandoJulia: () => !!(S.dados && ofi(S.dados.julia)) });
   }
   // (7.6.15) o que o valdemar.js (o seu Valdemar fora do balcão: o fim de semana, o cemitério, a reforma e o campeonato) usa daqui
   function apiValdemar() {
@@ -6694,7 +6704,7 @@
   function apiMetro() {
     return Object.assign({}, apiSerieB(), apiCasas(), { virarDia, prepararDia, agendarHoje, tickHorario, H_POR_S, esconderHud, atributosJogador, diaSemana, levantar, gastoNaTela, ganhoNaTela, somDinheiro, mostrarDinheiro,
       serieb: () => S.serieb || null, casasMod: () => S.casasMod || null, camera: () => camera, devLiberado: () => devLiberado, fecharDev, criarPessoa, sairDoLugar, entrarEm,
-      abrirFicha, painelFarmacia, PRECO_REMEDIO, chegarDeOnibus, mariposa, perdoarEncontros, horarioClimaPartida });   // (8.0.18) horarioClimaPartida: a pelada do complexo (lazerMetro.js) com a hora e o tempo da cidade   // (8.0.3) o hospital da cidade grande (a ficha e os remédios daqui) e a chegada de ônibus na visita
+      abrirFicha, painelFarmacia, PRECO_REMEDIO, chegarDeOnibus, mariposa, perdoarEncontros, horarioClimaPartida, congelarAtor: congelar, descongelarAtor: descongelar });   // (8.1.8) congelarAtor: quem fica parado numa pose no bar (barMetro.js) vira 1 malha   // (8.0.18) horarioClimaPartida: a pelada do complexo (lazerMetro.js) com a hora e o tempo da cidade   // (8.0.3) o hospital da cidade grande (a ficha e os remédios daqui) e a chegada de ônibus na visita
   }
   // (8.0.59) o que o carreira.js (o MODO CARREIRA: o mapa da cidadezinha, os pontos fixos e o começo com o Seu Damião) usa daqui: tudo o
   //   que a cidade grande usa, mais os alvos da rua (o mapa toca neles), as portas, os campos e o lago
@@ -7065,6 +7075,7 @@
   };
   // as falas de amizade (falas.js): a chave sorteada passa por Tgf (gênero de quem joga e o nome)
   function linhaAmizade(id, tipo) {
+    const fr = (tipo === 'corte' || tipo === 'neg') && S && S.rel ? S.rel.linhaFria(id) : null; if (fr) return fr;   // (8.1.8) quem terminou por traição (ou se divorciou) responde frio, sem raiva e sem lembrar do passado
     const F = S && S.falas; if (!F || !F.fala) return null;
     const k = F.fala(id, tipo, fem()); return k ? Tgf(k, nomeJog()) : null;
   }
@@ -7117,16 +7128,19 @@
     const x = Math.random(); return T(pk(x < 0.6 ? L.elogio : x < 0.85 ? L.zoeira : L.percebe));
   }
   function falaAmizade(id) {
+    const cm = !Amizade.cortado(id) && S && S.rel ? S.rel.comentario(id) : null; if (cm) { const e0 = Amizade.estado(id); return { est: e0 === 'neg' ? 'neg' : id === 'val' ? 'amigo' : 'coment', l: cm }; }   // (8.1.8) o escândalo ou o término que ele ficou sabendo (uma vez cada um)
     const rv = Amizade.cortado(id) ? null : reacaoVisual(id), est = Amizade.estado(id);
     if (rv && est !== 'corte') return { est: est || 'amigo', l: rv };   // (7.6.0) o visual novo entra no lugar da fala de abertura
     if (!est) return null;
     return { est, l: est === 'amigo' && Math.random() < 0.5 ? null : linhaAmizade(id, est) };
   }
-  const precoAmizade = (id, v) => (Amizade.valor(id) <= AMIZADE_CARO ? Math.ceil(v * 1.25) : v);
-  const recusaAmizade = (id) => Amizade.valor(id) <= AMIZADE_RECUSA;
+  const exFrio = (id) => !!(S && S.rel && S.rel.fria(id, 'pronto'));     // (8.1.8) quem terminou com ele: atende, pelo preço normal e sem conversa
+  const precoAmizade = (id, v) => (Amizade.valor(id) <= AMIZADE_CARO && !exFrio(id) ? Math.ceil(v * 1.25) : v);
+  const recusaAmizade = (id) => Amizade.valor(id) <= AMIZADE_RECUSA && !exFrio(id);
   // atendimento: se recusa, fala e devolve true; se cobra mais caro, avisa (uma vez por dia com cada um) e devolve false
   async function checarAtendimento(id, quem, falar) {
     const dz = (l) => (l ? (falar ? falar(l) : fala(quem, l)) : Promise.resolve());
+    if (exFrio(id)) return false;
     if (recusaAmizade(id)) { await dz(linhaAmizade('*', 'recusa')); return true; }
     if (Amizade.valor(id) <= AMIZADE_CARO) {
       const d = S.dados, cd = d.caroDia || (d.caroDia = {});
@@ -7676,10 +7690,11 @@
     const ops = [['cafe', T('Comprar um café')]]; if (d.confeitaria) ops.push(['bolo', T('Comprar um bolo')]); if (funcionario) ops.push(['trab', T('Sobre o trabalho')]);   // (6.6.17) os bolos da confeitaria
     ops.push(['papo', T('Conversar')]);
     if (jogosMistos().length) ops.push(['jogar', T('Convidar para jogar')]);
-    if (Amizade.valor('lucia') >= 50 && !encontroMarcado()) ops.push(['sair', T('Chamar para sair')]);
-    if (Amizade.valor('lucia') >= 100 && !d.namorando && !(d.julia && d.julia.namorando) && !(d.joao && d.joao.namorando) && !(d.carla && d.carla.namorando) && !(d.rosa && d.rosa.namorando) && !(d.cadu && d.cadu.namorando)) ops.push(['namoro', T('Pedir em namoro')]);   // (6.6.18) 100 corações · (7.6.12) não namorando a Júlia · (7.6.14) nem o João
+    if (Amizade.valor('lucia') >= 50 && !encontroMarcado() && relPode('lucia')) ops.push(['sair', T('Chamar para sair')]);
+    if (Amizade.valor('lucia') >= 100 && !d.namorando && relPode('lucia') && ((REL() && REL().maior()) || !parAtual())) ops.push(['namoro', T('Pedir em namoro')]);   // (6.6.18) 100 corações · (7.6.12) não namorando a Júlia · (7.6.14) nem o João
+    if (d.namorando && relTermina()) ops.push(['terminar', relTxt()]);   // (8.1.8)
     ops.push(['tchau', T('Tchau')]);
-    if (ab && ab.l) await fala('lucia', ab.l);
+    if (d.namorando && await relOrigem('lucia')) { /* (8.1.8) a conversa de quem começou como amante entra no lugar da abertura */ } else if (ab && ab.l) await fala('lucia', ab.l);
     const r = await Escolha.mostrar(ab && ab.l ? ab.l : ab && ab.est === 'neg' ? T('O que você quer?') : T('Oi! O que vai ser hoje?'), ops.map((o) => o[1]));
     Dialogo.esconder();
     const op = (ops[r] || [])[0];
@@ -7689,6 +7704,7 @@
     else if (op === 'papo') await conversaLucia();
     else if (op === 'jogar') await convidarLuciaJogar();
     else if (op === 'sair') await chamarLuciaSair();
+    else if (op === 'terminar') await relTerminar('lucia');
     else if (op === 'namoro') await pedirNamoro();
   }
   // BRAVA (deu bolo e disse que esqueceu, ou foi grosso na mensagem): ela atende, mas seca. Dá para pedir desculpas:
@@ -7903,6 +7919,7 @@
       await fala('lucia', T('Você teve a sua chance e não aproveitou. Agora não tem mais volta.'));
       Dialogo.esconder(); return;
     }
+    { const pr = await relPorta('lucia'); if (pr === 'velha' && parAtual() && parAtual().id !== 'lucia') await fala('lucia', REL() ? REL().recusa('lucia') : T('Olha... eu não quero mais sair com você.')); if (pr === false || (pr === 'velha' && parAtual() && parAtual().id !== 'lucia')) { Dialogo.esconder(); return; } }   // (8.1.8) já namora outra pessoa: ela pergunta antes
     if ((d.encontros | 0) >= 1) { await chamarLuciaDeNovo(); return; }
     const LUG = [['restaurante', T('Restaurante'), T('o restaurante')], ['pizzaria', T('Pizzaria'), T('a pizzaria')], ['casa', T('Minha casa'), T('a minha casa')]];
     const r = await Escolha.mostrar(T('Para onde você quer chamar a Lúcia?'), LUG.map((l) => l[1]));
@@ -7960,6 +7977,7 @@
   // ---- (6.6.18) PEDIR EM NAMORO (100 corações): ela sai de trás do balcão, ele se declara, ela aceita, abraço e beijo com corações
   async function pedirNamoro() {
     const d = S.dados, J = S.jog, L = S.lucia; if (!L || d.namorando) return;
+    { const pr = await relPorta('lucia', 'namoro'); if (pr === false) { Dialogo.esconder(); return; } }   // (8.1.8)
     if (J.sentado) levantar();
     S.cenaConf = true; pararGarcom(true);
     await fala('jog', T('Lúcia... posso te falar uma coisa?'));
@@ -7994,7 +8012,7 @@
     await fala('jog', r === 0 ? T('Eu não quero volta nenhuma.') : T('Prometo cuidar muito bem de você.'));
     await fala('lucia', r === 0 ? (fem() ? T('Haha, boba... Agora deixa eu voltar pro caixa antes que os clientes reclamem!') : T('Haha, bobo... Agora deixa eu voltar pro caixa antes que os clientes reclamem!')) : T('Eu sei que vai. Agora deixa eu voltar pro caixa antes que os clientes reclamem!'));
     Dialogo.esconder();
-    d.namorando = { dia: d.dia || 1 }; d.chamouSair = true; gravar(d.ponto || 'chegada'); mariposa();   // começar a namorar
+    d.namorando = relNamoro('lucia'); d.chamouSair = true; gravar(d.ponto || 'chegada'); mariposa();   // começar a namorar
     await preto(true, 700);
     L.x = LUCIA_CAIXA.x; L.z = LUCIA_CAIXA.z; L.yaw = L.yawAlvo = LUCIA_CAIXA.yaw; if (L.gc) L.gc.onde = 'caixa';
     J.x = 0.4; J.z = -4.15; J.yaw = J.yawAlvo = Math.PI / 2;
@@ -8227,7 +8245,7 @@
         await fala('lucia', Tf('Boa noite, {0}!', nomeJog()));
         await fala('jog', T('Boa noite, Lúcia!'));
       } else if (Amizade.valor('lucia') >= BEIJO_MIN) {
-        L.x = fx - BEIJO_D / 2; J.x = fx + BEIJO_D / 2; L.z = fz; J.z = fz; L.gesto = J.gesto = 'beijo'; coracoes(fx, 1.75, fz); mariposa(); await esperar(2600); L.gesto = J.gesto = null; L.x = fx - 0.42; J.x = fx + 0.42; J.z = fz + sg * 0.05;
+        L.x = fx - BEIJO_D / 2; J.x = fx + BEIJO_D / 2; L.z = fz; J.z = fz; L.gesto = J.gesto = 'beijo'; coracoes(fx, 1.75, fz); mariposa(); relBeijo('lucia'); await esperar(2600); L.gesto = J.gesto = null; L.x = fx - 0.42; J.x = fx + 0.42; J.z = fz + sg * 0.05;
         await fala('lucia', Tf('Boa noite, {0}.', nomeJog()));
       } else {
         await fala('lucia', T('Eu quero... mas ainda não.'));
@@ -8367,10 +8385,10 @@
     }).then(async (c) => {
       if (!c) return;
       await checarAtendimento('lucia', 'lucia');
-      if (d.fakes < pc(c)) { await fala('lucia', T('Ih... tá faltando dinheiro aí, hein?')); Dialogo.esconder(); return; }
+      if (d.fakes < pc(c)) { await fala('lucia', (REL() && REL().fria('lucia', 'falta')) || T('Ih... tá faltando dinheiro aí, hein?')); Dialogo.esconder(); return; }
       if (cafeEfeito()) { const r = await Escolha.mostrar(T('Você já está no efeito de um café. Tomar este no lugar?'), [T('Tomar este'), T('Deixa como está')], { centro: true }); Dialogo.esconder(); if (r !== 0) return; }
       const preco = pc(c); d.fakes -= preco; somDinheiro(); mostrarDinheiro(false); gastoNaTela(preco); papoAmizade('lucia', 1);
-      await fala('lucia', Tf('Saindo um {0}!', T(TIERS[c.tier].nome))); Dialogo.esconder();
+      await fala('lucia', (REL() && REL().fria('lucia', 'pronto')) || Tf('Saindo um {0}!', T(TIERS[c.tier].nome))); Dialogo.esconder();
       copoNaMao(c.tier); await esperar(2600); copoNaMao(-1);
       d.cafe = { tier: c.tier, mult: c.mult, horas: c.horas, ate: tempoAbs() + c.horas, dia: d.dia || 1 };
       gravar(d.ponto || 'chegada');
@@ -8574,13 +8592,13 @@
     }).then(async (B) => {
       if (!B) return;
       await checarAtendimento('lucia', 'lucia');
-      if (d.fakes < PRECO) { await fala('lucia', T('Ih... tá faltando dinheiro aí, hein?')); Dialogo.esconder(); return; }
+      if (d.fakes < PRECO) { await fala('lucia', (REL() && REL().fria('lucia', 'falta')) || T('Ih... tá faltando dinheiro aí, hein?')); Dialogo.esconder(); return; }
       d.fakes -= PRECO; somDinheiro(); mostrarDinheiro(false); gastoNaTela(PRECO); papoAmizade('lucia', 1);
-      await fala('lucia', T(B.fala));
+      await fala('lucia', (REL() && REL().fria('lucia', 'pronto')) || T(B.fala));
       const J = S.jog, cheio = (d.fome || 0) <= 0;
       const a = J.sentado && S.sentadoEm && !S.sentadoEm.lanche ? S.sentadoEm : J.sentado ? null : lugarParaBolo();
       if (a && S.lucia) {                                                                   // (6.6.18) ele senta e ELA leva a fatia até a mesa (tickGarcom)
-        await fala('lucia', T('Senta aí que eu levo pra você!')); Dialogo.esconder();
+        if (!exFrio('lucia')) await fala('lucia', T('Senta aí que eu levo pra você!')); Dialogo.esconder();
         if (!J.sentado) await sentar(a);
         if (J.sentado) { J.esperaPedido = true; pedirGarcom({ tipo: 'jogador', bolo: B.id, a: S.sentadoEm, cheio }); return; }
       }
@@ -10979,6 +10997,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (!longe && S.toninhoMod) try { S.toninhoMod.tick(dt); } catch (e) { if (!S.erroToninho) { S.erroToninho = true; console.warn('[Cidade] toninho:', e); } }   // (7.6.21) o Toninho fora da barbearia (e a Isa no domingo)   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa (e no hospital)   // (7.6.16) a Carla fora da pizzaria   // (7.6.15) o seu Valdemar fora do balcão   // (7.6.14) o João fora do racha   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
         if (S.metro) try { S.metro.tick(dt); } catch (e) { if (!S.erroMetro) { S.erroMetro = true; console.warn('[Cidade] metropole:', e); } }   // (8.0.0) a cidade grande
         if (S.vidaB) try { S.vidaB.tick(dt); } catch (e) { if (!S.erroVidaB) { S.erroVidaB = true; console.warn('[Cidade] vida na Série B:', e); } }   // (8.1.2)
+        if (S.rel) try { S.rel.tickRua(dt); } catch (e) { if (!S.erroRel) { S.erroRel = true; console.warn('[Cidade] relações:', e); } }   // (8.1.8)
         if (S.carreira) try { S.carreira.tick(dt); } catch (e) { if (!S.erroCarreira) { S.erroCarreira = true; console.warn('[Cidade] carreira:', e); } }   // (8.0.59) o mapa da cidadezinha do modo carreira
         if (!longe && S.vizMod) try { S.vizMod.tick(dt); } catch (e) { if (!S.erroViz) { S.erroViz = true; console.warn('[Cidade] vizinho:', e); } }   // (7.6.23) o Seu Alcimar (rua, praça, a revelação)
         if (S.casasMod) try { S.casasMod.tick(dt); } catch (e) { if (!S.erroCasas) { S.erroCasas = true; console.warn('[Cidade] casas:', e); } }   // (7.6.22) quem está em casa (com o jogador lá dentro)
@@ -11102,6 +11121,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('casas').then((m) => { if (S && m && m.criar) S.casasMod = m.criar(apiCasas()); }, (e) => console.warn('[Cidade] casas.js não veio:', e)));   // (7.6.22) as casas por dentro (Valdemar, Carla, João, Rosa e a Dona Nazaré)
       mods.push(Fases.carregar('metropole').then((m) => { if (S && m && m.criar) S.metro = m.criar(apiMetro()); }, (e) => console.warn('[Cidade] metropole.js não veio:', e)));   // (8.0.0) a cidade grande (Brasileirão A)
       mods.push(Fases.carregar('vidaB').then((m) => { if (S && m && m.criar) S.vidaB = m.criar(apiVidaB()); }, (e) => console.warn('[Cidade] vidaB.js não veio:', e)));   // (8.1.2) a despedida do emprego e os acontecimentos da Série B
+      mods.push(Fases.carregar('relacoes').then((m) => { if (S && m && m.criar) S.rel = m.criar(apiRelacoes()); }, (e) => console.warn('[Cidade] relacoes.js não veio:', e)));   // (8.1.8) mais de um relacionamento
       if (dados.modoCarreira) mods.push(Fases.carregar('carreira').then((m) => { if (S && m && m.criar) S.carreira = m.criar(apiCarreira()); }, (e) => console.warn('[Cidade] carreira.js não veio:', e)));   // (8.0.59) o MODO CARREIRA: o mapa da cidadezinha (o jogador não anda na rua)
       mods.push(Fases.carregar('cadu').then((m) => { if (S && m && m.criar) S.caduMod = m.criar(apiCadu()); }, (e) => console.warn('[Cidade] cadu.js não veio:', e)));   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa   // (7.6.16) a Carla
       mods.push(Fases.carregar('varzea').then((m) => { if (S && m && m.criar) S.varzea = m.criar(apiVarzea()); }, (e) => console.warn('[Cidade] varzea.js não veio:', e)));

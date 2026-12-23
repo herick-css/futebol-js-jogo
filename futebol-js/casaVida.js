@@ -891,6 +891,7 @@
     async function conversar() {
       const p = par(); if (!p) return;
       try { if (M.fam && M.fam.aoConversar && await M.fam.aoConversar(p)) return; } catch (e) { console.warn('[Casa] família:', e); }   // (8.0.58) com 200 corações e o anel: o pedido; noivos: o planejamento do casamento (familia.js)
+      try { if (api.relOrigem && await api.relOrigem(p.id, 'mtPar')) return; } catch (e) { console.warn('[Casa] origem:', e); }   // (8.1.8) quem começou como amante lembra disso de vez em quando (relacoes.js)
       const m = mt(); if (!m.papoPar || m.papoPar.dia !== hoje()) m.papoPar = { dia: hoje(), n: 0 };
       const A = PA(), j = J(); if (A && !A.deitado && !A.sentado) olhar(A, j.x, j.z); if (A) olhar(j, A.x, A.z);
       const L = CC && CC.CONV ? CC.CONV[p.id] || CC.CONV.lucia : null;
@@ -901,7 +902,8 @@
       const us = (m.convCasa = m.convCasa || {})[p.id] = (m.convCasa[p.id] || []).filter((q) => q < L.length), livres = L.map((_, i) => i).filter((i) => !us.includes(i));
       const i = pick(livres.length ? livres : L.map((_, q) => q)), cv = L[i];
       await falar('mtPar', t(cv.q)); calar();
-      const r = await C.card({ tit: T(TX.responder), txt: p.nome + ': ' + t(cv.q), ops: cv.r.map((x, q) => ({ t: t(x), pri: q === 0 })) });
+      const r = await C.card({ tit: T(TX.responder), txt: p.nome + ': ' + t(cv.q), ops: cv.r.map((x, q) => ({ t: t(x), pri: q === 0 })).concat(api.relTermina && api.relTermina() ? [{ t: api.relTxt() }] : []) });
+      if (r === 3) { const RL = api.S().rel; if (RL) await RL.terminarEmCasa(); return; }   // (8.1.8) terminar por conta própria: a conversa, a mala e a porta
       if (!(r >= 0 && r <= 2)) return;                                     // fechou sem responder: nada muda
       await falar('mtPar', t(cv.rea[r])); calar();
       us.push(i); while (us.length > 10) us.shift(); m.papoPar.n++;

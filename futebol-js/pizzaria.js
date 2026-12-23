@@ -857,7 +857,7 @@
       const i = await cardapioUI(d.fakes);
       const sb = SABORES[i]; if (!sb) return;
       const preco = precoPizza(sb);
-      if (d.fakes < preco) { await api.fala('carla', T('Ih... tá faltando dinheiro aí, hein?')); Dialogo.esconder(); return; }
+      if (d.fakes < preco) { await api.fala('carla', (S().rel && !gen && S().rel.fria('carla', 'falta')) || T('Ih... tá faltando dinheiro aí, hein?')); Dialogo.esconder(); return; }
       d.fakes -= preco; api.somDinheiro(); api.mostrarDinheiro(false); api.gastoNaTela(preco); if (api.papoAmizade && !gen) api.papoAmizade('carla', 1);
       M.pagouPizza = preco;
       M.pedJog = { sabor: sb.id, mesa, fase: 'espera', t: 0, estado: 0 }; J.esperaPedido = true;

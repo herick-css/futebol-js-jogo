@@ -1565,10 +1565,11 @@
   //   desde, ateN, volta } } } (o mercado da janela, mais abaixo: mercadoDaJanela). O movElenco é ligado pelo criar (que conhece o save).
   //   Quem chega ocupa o lugar de quem saiu (mesma posição, titular ou reserva), com o nível do setor do clube mais o off dele.
   let movElenco = () => null;
+  const visual = (j) => (typeof vestirVisual === 'function' ? vestirVisual(j) : j);   // (8.1.5) o cabelo, as tatuagens, os acessórios e as comemorações de cada um já no elenco (jogo.js: visualDoJogador)
   function jogadorMov(t, b, o) {
     const alvo = clampN(setorDe(t, b.pos) + o.off, 3, 10), ap = typeof gerarAparencia === 'function' ? gerarAparencia(o.sem, 'M') : {};
     const j = Object.assign({ nome: o.nome, genero: 'M', semente: o.sem, pos: b.pos, titular: b.titular, _off: o.off, hab: gerarHab(alvo, b.pos, o.sem), novo: o.tipo || 'compra' }, ap);
-    j.media = r1(mediaPos(j.hab, b.pos)); return j;
+    j.media = r1(mediaPos(j.hab, b.pos)); return visual(j);
   }
   function aplicarMov(t, E) {                       // troca os donos dos lugares pelo que está no save (e devolve o da base quando o empréstimo acaba)
     const MV = movElenco(t.k), S = (MV && MV.s) || {}; E._base = E._base || {};
@@ -1581,7 +1582,7 @@
   }
   function elencoB(t) {
     const chave = JSON.stringify(t.setores), E0 = ELENCOS[t.k], MV = movElenco(t.k), cm = MV ? MV.v | 0 : 0;   // (8.0.54) cm: muda a cada janela com troca no elenco deste clube
-    if (E0 && E0._chave === chave && (E0._cm | 0) === cm) return E0;
+    if (E0 && E0._chave === chave && (E0._cm | 0) === cm) { for (const j of E0) visual(j); return E0; }   // (8.1.5) a loja carregou depois: o visual é refeito
     if (E0) {                                       // (7.3.0) o nível do time mudou (subiu, caiu...): os MESMOS jogadores, com as habilidades novas
       if ((E0._cm | 0) !== cm) aplicarMov(t, E0);   // (8.0.54) teve janela: os donos novos dos lugares
       if (E0._chave !== chave) { for (const j of E0.concat(Object.values(E0._base || {}))) { j.hab = gerarHab(clampN(setorDe(t, j.pos) + j._off, 3, 10), j.pos, j.semente); j.media = r1(mediaPos(j.hab, j.pos)); } }
@@ -1594,7 +1595,7 @@
       const nome = nomeNovo(r, t.pais), sem = semDe('sb|' + t.k + '|' + nome);
       const ap = typeof gerarAparencia === 'function' ? gerarAparencia(sem, 'M') : {};
       const j = Object.assign({ nome, genero: 'M', semente: sem, pos, titular, _off: off, hab: gerarHab(alvo, pos, sem) }, ap);
-      j.media = r1(mediaPos(j.hab, pos)); out.push(j);
+      j.media = r1(mediaPos(j.hab, pos)); out.push(visual(j));
     });
     out._chave = chave; if (cm) aplicarMov(t, out);   // (8.0.54) as transferências que já aconteceram (save carregado)
     return (ELENCOS[t.k] = out);
@@ -1634,7 +1635,7 @@
       const r = rndDe(semDe('sb-pq|' + t.k));
       elenco = (ELENCOS[t.k] = ELENCOS[t.k] || papeis11(t.formacao).concat(['GK', 'DEF', 'MID', 'FWD', 'MID']).map((pos, i) => {
         const nome = nomeNovo(r), sem = semDe('sbpq|' + t.k + '|' + nome), alvo = clampN(fz.media + (r() - 0.5) * 0.8 - (i < 11 ? 0 : 0.5), 3, 9);
-        return Object.assign({ nome, genero: 'M', semente: sem, pos, titular: i < 11, hab: gerarHab(alvo, pos, sem) }, typeof gerarAparencia === 'function' ? gerarAparencia(sem, 'M') : {});
+        return visual(Object.assign({ nome, genero: 'M', semente: sem, pos, titular: i < 11, hab: gerarHab(alvo, pos, sem) }, typeof gerarAparencia === 'function' ? gerarAparencia(sem, 'M') : {}));
       }));
     } else elenco = elencoB(t);
     elenco = elenco.map((j) => Object.assign({}, j));
@@ -1661,7 +1662,7 @@
     if (voce) { const i = lista.indexOf(voce); if (i > 0 && i < 7) lista.splice(i, 1); }
     const elenco = lista.map((pos, i) => {
       const nome = nomeNovo(r), sem = semDe('pen|' + lado + '|' + nome), alvo = 5.2 + r() * 1.4;
-      return Object.assign({ nome, genero: 'M', semente: sem, pos, titular: i < 7, hab: gerarHab(alvo, pos, sem) }, typeof gerarAparencia === 'function' ? gerarAparencia(sem, 'M') : {});
+      return visual(Object.assign({ nome, genero: 'M', semente: sem, pos, titular: i < 7, hab: gerarHab(alvo, pos, sem) }, typeof gerarAparencia === 'function' ? gerarAparencia(sem, 'M') : {}));
     });
     return { id: 'peneira' + (lado + 1), nome: lado ? T('Time 2') : T('Time 1'), sigla: lado ? 'T2' : 'T1', forca: 58, popularidade: 0.1, formacao: lado ? '4-3-3' : '4-4-2', tatica: 'tikitaka',
       uniforme: lado ? CINZA : BRANCO, uniforme2: lado ? CINZA : BRANCO, emblema: { vazio: true }, tecnicoFixo: true,
@@ -2166,7 +2167,8 @@
     const nomeJ = () => { try { return api.nomeJog(); } catch (e) { return 'Você'; } };
     const vozJ = () => (typeof PERSONAGEM !== 'undefined' && typeof PERSONAGEM.voz === 'number' ? PERSONAGEM.voz : 2);
     const posJ = () => { const p = (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.posicaoHist) || 'FWD'; return ['GK', 'DEF', 'MID', 'FWD'].includes(p) ? p : 'FWD'; };
-    const namorando = () => !!dados().namorando;
+    const namorando = () => { const n = dados().namorando; return !!(n && !n.amante); };   // (8.1.8) o amante não conta
+    const parDe = (d) => { for (const [k, nome, fem] of [['lucia', 'Lúcia', true], ['joao', 'João', false], ['julia', 'Júlia', true], ['carla', 'Carla', true], ['rosa', 'Rosa', true], ['cadu', 'Cadu', false]]) { const x = k === 'lucia' ? d : d[k]; if (x && x.namorando && !x.namorando.amante) return { nome, fem }; } return null; };
     const gravar = () => { try { api.gravar(dados().ponto || 'chegada'); } catch (e) { /* sem save */ } };
     const fmt = (h) => api.fmtHora(h);
     const DIAS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
@@ -3092,8 +3094,7 @@
       for (const x of H.slice(-3)) for (const g of String(x.gt || '').split(',')) if (g && g !== 'normal') tipoAdv[g] = nomeT(x.adv);
       const ult = h ? { g: h.g | 0, a: h.a | 0, nota: Math.round((+h.nota || 6) * 10) / 10, perdeu: h.pen ? h.pen[0] < h.pen[1] : h.nos < h.eles, adv: nomeT(h.adv) } : null;
       const E = P.est || { j: 0, g: 0, a: 0 }, ult3 = H.slice(-3);
-      const par = d.namorando ? { nome: 'Lúcia', fem: true } : d.joao && d.joao.namorando ? { nome: 'João', fem: false } : d.julia && d.julia.namorando ? { nome: 'Júlia', fem: true }
-        : d.carla && d.carla.namorando ? { nome: 'Carla', fem: true } : d.rosa && d.rosa.namorando ? { nome: 'Rosa', fem: true } : null;
+      const par = parDe(d);   // (8.1.8) o par oficial (antes faltava o Cadu)
       const tAdv = TIME_DE[adv], uniAdv = tAdv ? timeMotor(tAdv).uniforme : null;
       return { nome: nomeJ(), fem: typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F', h: pv.v.h,
         clube: { nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { nome: nomeT(adv), uni: uniAdv },
@@ -3211,8 +3212,7 @@
       const efEst = (k, o) => { const tt = TIME_DE[k]; if (!tt) return 1; const e = tt.estrelas || tt.estrelas0 || 1; return e * (divDe(T0, k) === 'A' && divDe(T0, o) !== 'A' ? 2 : 1); };
       const dif = efEst(adv, P.clube) - efEst(P.clube, adv);
       const p17 = iv.cl[iv.n - 4] ? iv.cl[iv.n - 4].p : 0;
-      const par = d.namorando ? { nome: 'Lúcia' } : d.joao && d.joao.namorando ? { nome: 'João' } : d.julia && d.julia.namorando ? { nome: 'Júlia' }
-        : d.carla && d.carla.namorando ? { nome: 'Carla' } : d.rosa && d.rosa.namorando ? { nome: 'Rosa' } : d.cadu && d.cadu.namorando ? { nome: 'Cadu' } : null;
+      const par = parDe(d);
       return { quando, pais: (T0 && T0.pais) || 'BR', metro: !!(d.metro && d.metro.ativa),   /* (8.1.2) as emissoras do país onde ele joga (imprensa.js) */ nome: nomeJ(), fem: fem(), h: v.h, serie: iv.div, cont: contNome(),   // (8.1.1) cont: a continental do país (as perguntas do G6)
         clube: { k: P.clube, nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { k: adv, nome: tA ? tA.nome : '', sigla: tA ? tA.sigla : '' },
         viagem: quando === 'antes' ? viagemDe(P.clube, jn.c, v.h || 18) : null,

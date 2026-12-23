@@ -322,7 +322,7 @@
     mtAcademia: [[[-8.3, -3.9, -3.2, -0.9, 9.6, 0.5], [1.0, 6.35, -2.42, -0.3, -9.4, -0.6]],   // os supinos com as gaiolas de agachamento
       [[-8.05, -2.2, -6.7, -4.4, 5.3, 0], [-1.25, 2.8, -5.6, -3.6, -6.4, 0], [-1.4, -0.6, -6.95, -6.1, -2.0, 0]]],   // as esteiras com as bicicletas
   };
-  const SO_COR = { mtHosp: 1, mtCassino: 1, mtLazer: 1, mtBoliche: 1, mtPesca: 1, mtFisio: 1, mtMed: 1, mtVest: 1 };
+  const SO_COR = { mtHosp: 1, mtCassino: 1, mtBar: 1, mtNoite: 1, mtLazer: 1, mtBoliche: 1, mtPesca: 1, mtFisio: 1, mtMed: 1, mtVest: 1 };
   const SEM_ESPELHO = { mtAcademia: 1 };                                 // (a academia tem muitas cenas com posição fixa: 3 arrumações por troca de grupos)
 
   // ================================================================== 5. O MAPA: os prédios [parede, cornija], os telhados, o gramado e as árvores
@@ -565,7 +565,7 @@
       try {
         const n = so ? 0 : arrumacao(P), lista = MEXER[L.lugar];
         if (lista && SEM_ESPELHO[L.lugar]) { const q = lista[(P.arr != null ? P.arr : sem('arr|' + P.k + '|' + L.lugar)) % (lista.length + 1) - 1]; if (q) mexer(B, q); } else if (lista && (n & 1)) mexer(B, lista[0]);
-        decorar(B, P); if (!so && !SEM_ESPELHO[L.lugar] && (n & 2)) espelhar(B);
+        if (!B.semDecor) decorar(B, P); if (!so && !SEM_ESPELHO[L.lugar] && (n & 2)) espelhar(B);
       } catch (e) { console.warn('[País] arrumação:', L.lugar, e); }
     }
 

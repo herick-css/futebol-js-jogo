@@ -232,14 +232,20 @@
       L.push('sai'); return L;
     }
     const CORES = () => { const p = V.pl; return [p.c1, C.K().escuro(p.c1), p.c2, p.c2]; };
+    // (8.1.5) o colega com a cara dele: a mesma do elenco (o cabelo, as tatuagens e os acessórios com que ele aparece no vestiário e em campo)
+    let elencoCT = null;
+    function apColega(nome, seed) {
+      try { const k = C.SB().resenha().k; if (!elencoCT || elencoCT.k !== k) elencoCT = { k, L: C.SB().timeTreino().elenco || [] }; const j = elencoCT.L.find((x) => x.nome === nome); if (j && j.pele) { const ap = {}; for (const q of ['pele', 'cabelo', 'estilo', 'rosto', 'labio', 'barba', 'corBarba', 'enfeites', 'genero']) if (j[q] != null) ap[q] = j[q]; return ap; } } catch (e) { /* sem o elenco: o rosto pela semente */ }
+      return api.apFixa(seed, 'M');
+    }
     function novoColega(dentro) {
       const usados = new Set(V.cols.map((c) => c.nome)), noPool = new Set((V.pool || []).map((g) => g.nome)), livres = rosterNomes().filter((n) => !usados.has(n) && !noPool.has(n)); if (!livres.length) return null;   // quem acabou de ir embora não volta logo
       const id = 'ctC' + (V.seq = (V.seq | 0) + 1), gi = V.pool.findIndex((g) => !usados.has(g.nome) && (dentro === 'pool' || !(V.foram[g.nome] > V.t - 60)));
       if (gi >= 0 && dentro !== 'pool') { const g = V.pool.splice(gi, 1)[0]; esconder(g.A, false); return vestir(g.A, g.nome, id, dentro); }
       if (dentro !== 'pool' && dentro !== true && V.pool.length) return null;   // (os guardados acabaram de sair: espera a vez deles em vez de montar um boneco no meio da visita)
       const nome = pick(livres), seed = 820 + (nome.length * 37 + nome.charCodeAt(0) * 13) % 400;
-      if (dentro === 'pool') { let B = null; try { B = api.criarNPCFixo(api.apFixa(seed, 'M'), false, 1, CORES()); } catch (e) { return null; } B.tipo = 'ctv'; B.ctId = 'ctPool'; esconder(B, true); V.pool.push({ A: B, nome }); V.seq--; return null; }
-      let A = null; try { A = api.criarNPCFixo(api.apFixa(seed, 'M'), false, 1, CORES()); } catch (e) { console.warn('[CT] colega:', e); return null; }
+      if (dentro === 'pool') { let B = null; try { B = api.criarNPCFixo(apColega(nome, seed), false, 1, CORES()); } catch (e) { return null; } B.tipo = 'ctv'; B.ctId = 'ctPool'; esconder(B, true); V.pool.push({ A: B, nome }); V.seq--; return null; }
+      let A = null; try { A = api.criarNPCFixo(apColega(nome, seed), false, 1, CORES()); } catch (e) { console.warn('[CT] colega:', e); return null; }
       return vestir(A, nome, id, dentro);
     }
     // (desempenho) montar um boneco custa de 4 a 13 ms: os corpos de quem vai chegar são montados no entrou (com a tela preta) e quem vai

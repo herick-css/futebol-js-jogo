@@ -714,7 +714,7 @@
         ['rosaEnf', fds(() => d.rosa && d.rosa.saiu && n >= d.rosa.saiu)],
         ['valdemar', fds(() => d.seuVal && d.seuVal.reforma && d.seuVal.reforma.feita)],
         ['carla', fds(() => d.carla && d.carla.loja)],
-        ['namoraOutro', namoraOutra()],
+        ['namoraOutro', namoraOutra() && !c.namorando && !api.relSabe('cadu')],
         ['presente', fds(() => d.pro && d.pro.presente)],
         ['racha', fds(() => { const p = (d.partidas || [])[d.partidas.length - 1]; return p && p.venceu && n - p.dia <= 1 && !(c.jogo && c.jogo.dia === p.dia); })],
       ];
@@ -748,18 +748,20 @@
           const re = ab && ab.est === 'neg' ? null : reacao();
           if (ab && ab.l && ab.est !== 'amigo') await fala('cadu', ab.l);
           else if (re) await fala('cadu', re);
-          else if (c.namorando) await fala('cadu', tt(pk(OI_NAMORO)));
+          else if (c.namorando) { if (!(await api.relOrigem('cadu'))) await fala('cadu', tt(pk(OI_NAMORO))); }
           else if (!vistos[k]) { vistos[k] = 1; const l = oiAgora(ctx); if (l) await fala('cadu', l); }
           else if (ab && ab.l) await fala('cadu', ab.l);
           else { const l = oiAgora(ctx); if (l) await fala('cadu', l); }
         }
         const ops = [['papo', T(TX.conversar)]], val = api.Amizade.valor('cadu'), Jp = c.jogo && !c.jogo.feito && c.jogo.dia >= dia();
         if (api.jogosMistos && api.jogosMistos().length && !Jp && ctx !== 'jogoS' && ctx !== 'jogoF') ops.push(['jogar', T(TX.jogar)]);
-        if (val >= 50 && !c.fechou && !c.recusouSair && !c.namorando && !(c.encontro && !c.encontro.feito)) ops.push(['sair', T(TX.sair)]);
-        if (ctx !== 'mercado' && ctx !== 'pier' && ctx !== 'quiosque' && ctx !== 'casa' && val >= 100 && c.cena100 && c.cena100 !== 'grossa' && !c.namorando) ops.push(['namoro', T(TX.namoro)]);
+        if (api.relPode('cadu') && val >= 50 && !c.fechou && !c.recusouSair && !c.namorando && !(c.encontro && !c.encontro.feito)) ops.push(['sair', T(TX.sair)]);
+        if (api.relPode('cadu') && ctx !== 'mercado' && ctx !== 'pier' && ctx !== 'quiosque' && ctx !== 'casa' && val >= 100 && c.cena100 && c.cena100 !== 'grossa' && !c.namorando) ops.push(['namoro', T(TX.namoro)]);
+        if (c.namorando && api.relTermina()) ops.push(['terminar', api.relTxt()]);   // (8.1.8) terminar por conta própria (relacoes.js)
         ops.push(['tchau', T(TX.tchau)]);
         const r = await Escolha.mostrar(tt(TX.oQue), ops.map((q) => q[1])); Dialogo.esconder();
         const op = (ops[r] || [])[0];
+        if (op === 'terminar') { await api.relTerminar('cadu'); return; }
         if (op === 'papo') { if (o && o.papo) await o.papo(); else await papo(); }
         else if (op === 'jogar') await convidarJogar();
         else if (op === 'sair') await chamarSair();
@@ -829,7 +831,8 @@
     async function chamarSair() {
       const c = CA();
       await fala('jog', tt(X('Cadu... bora sair um dia desses? Só nós dois. Tipo um encontro.|Cadu... bora sair um dia desses? Só nós dois. Tipo um encontro.', 'Cadu... want to go out one of these days? Just the two of us. Like a date.', 'Cadu... ¿salimos un día de estos? Solo nosotros dos. Como una cita.', 'Cadu... usciamo uno di questi giorni? Solo noi due. Tipo un appuntamento.', 'Cadu... on sort un de ces jours ? Juste nous deux. Comme un rendez-vous.')));
-      if (namoraOutra()) {
+      const pr = await api.relPorta('cadu'); if (pr === false) { Dialogo.esconder(); return; }   // (8.1.8) já namora outra pessoa: ele pergunta
+      if (pr === 'velha' && namoraOutra()) {
         await fala('cadu', tt(X('Você tá namorando, {0}... Eu não quero atrapalhar ninguém. Mas fico feliz que você pensou em mim. De verdade.', 'You’re seeing someone, {0}... I don’t want to get in anyone’s way. But I’m glad you thought of me. Really.', 'Estás de novio, {0}... No quiero molestar a nadie. Pero me alegra que pensaras en mí. De verdad.|Estás de novia, {0}... No quiero molestar a nadie. Pero me alegra que pensaras en mí. De verdad.', 'Stai con qualcuno, {0}... Non voglio mettermi in mezzo. Ma sono contento che tu abbia pensato a me. Davvero.', 'Tu sors avec quelqu’un, {0}... Je ne veux gêner personne. Mais je suis content que tu aies pensé à moi. Vraiment.')));
         return;
       }
@@ -1260,12 +1263,12 @@
       A.yaw = A.yawAlvo = yawPara(ux * 0.6 + px, uz * 0.6 + pz); J.yaw = J.yawAlvo = yawPara(-ux * 0.6 + px, -uz * 0.6 + pz);
       cam(dentro ? { px: c0.x + px * 2.6, py: 1.6, pz: c0.z + pz * 2.6, tx: c0.x, ty: 1.0, tz: c0.z } : { px: c0.x + px * 4.2, py: 1.75, pz: c0.z + pz * 4.2, tx: c0.x, ty: 0.95, tz: c0.z }); if (!dentro) zona(c0.x, c0.z, 14);
       await preto(false, 700); await esperar(300);
-      const podeBeijo = !!c.namorando || api.Amizade.valor('cadu') >= (api.BEIJO_MIN || 60);
+      const podeBeijo = !!c.namorando || api.relPode('cadu') && api.Amizade.valor('cadu') >= (api.BEIJO_MIN || 60);
       const r = await escolher(T(TX.comoDespede), [T(TX.abracar), T(TX.beijar), T(TX.toca)]);
       const de = (d) => { A.x = c0.x - ux * d / 2; A.z = c0.z - uz * d / 2; J.x = c0.x + ux * d / 2; J.z = c0.z + uz * d / 2; A.yaw = A.yawAlvo = yawPara(ux, uz); J.yaw = J.yawAlvo = yawPara(-ux, -uz); };
       let beijou = false;
       if (r === 0) { de(api.ABRACO_D); A.gesto = J.gesto = 'abraco'; await esperar(3200); }
-      else if (r === 1 && podeBeijo) { de(api.BEIJO_D || 0.66); A.gesto = J.gesto = 'beijo'; api.coracoes(c0.x, 1.8, c0.z); api.mariposa(); await esperar(2500); beijou = true; }
+      else if (r === 1 && podeBeijo) { de(api.BEIJO_D || 0.66); A.gesto = J.gesto = 'beijo'; api.coracoes(c0.x, 1.8, c0.z); api.mariposa(); await esperar(2500); beijou = true; api.relBeijo('cadu'); }
       else if (r === 1) {
         await fala('cadu', tt(X('Calma... eu sou devagar nisso. Um passo de cada vez, tá? ...Mas eu gostei que você quis.', 'Easy... I’m slow with this. One step at a time, okay? ...But I liked that you wanted to.', 'Tranquilo... soy lento en esto. Un paso a la vez, ¿sí? ...Pero me gustó que quisieras.|Tranquila... soy lento en esto. Un paso a la vez, ¿sí? ...Pero me gustó que quisieras.', 'Calma... sono lento in queste cose. Un passo alla volta, va bene? ...Ma mi è piaciuto che tu volessi.', 'Doucement... je suis lent pour ça. Un pas à la fois, d’accord ? ...Mais j’ai aimé que tu en aies envie.')));
         de(0.9); A.gesto = J.gesto = 'tocaAqui'; A.t = J.t = 0; await esperar(1300);
@@ -1291,7 +1294,8 @@
     // ---- PEDIR EM NAMORO (qualquer pessoa; 100 corações e a cena dos 100 sem grosseria): onde ele está na rua
     async function pedirNamoro(A, ctx) {
       if (M.cena) return; const c = CA(), s = S(), J = s.jog;
-      if (namoraOutra()) {
+      const pr = await api.relPorta('cadu', 'namoro'); if (pr === false) { Dialogo.esconder(); return; }   // (8.1.8) já namora outra pessoa: ele pergunta
+      if (pr === 'velha' && namoraOutra()) {
         await fala('jog', tt(X('Cadu... você quer namorar comigo?', 'Cadu... will you be my boyfriend?', 'Cadu... ¿quieres ser mi novio?', 'Cadu... vuoi stare con me?', 'Cadu... tu veux sortir avec moi ?')));
         await fala('cadu', tt(X('Você namora a {1}, {0}. Eu não vou atrapalhar isso. Amigos, e dos bons, tá?', 'You’re dating {1}, {0}. I’m not going to get in the way of that. Friends, good ones, okay?', 'Estás de novio con {1}, {0}. No voy a meterme en eso. Amigos, y de los buenos, ¿sí?|Estás de novia con {1}, {0}. No voy a meterme en eso. Amigos, y de los buenos, ¿sí?', 'Stai con {1}, {0}. Non mi metterò in mezzo. Amici, e di quelli buoni, va bene?', 'Tu sors avec {1}, {0}. Je ne vais pas m’en mêler. Amis, et des bons, d’accord ?')).split('{1}').join(quemNamora()));
         Dialogo.esconder(); return;
@@ -1320,7 +1324,7 @@
         A.gesto = J.gesto = null; A.x = P0.x; A.z = P0.z; J.x = P0.x + ux * 1.1; J.z = P0.z + uz * 1.1;
         await fala('cadu', tt(X('Meu pai vai fazer churrasco. Ele faz churrasco pra tudo. Prepara, que agora você é da família.', 'My dad is going to throw a barbecue. He throws a barbecue for everything. Get ready, you’re family now.', 'Mi papá va a hacer un asado. Hace asado por todo. Prepárate, que ahora eres de la familia.', 'Mio padre farà una grigliata. Fa una grigliata per qualsiasi cosa. Preparati, adesso sei di famiglia.', 'Mon père va faire un barbecue. Il fait un barbecue pour tout. Prépare-toi, maintenant tu fais partie de la famille.')));
         Dialogo.esconder();
-        c.namorando = { dia: dia() }; api.mariposa(); gravar();
+        c.namorando = api.relNamoro('cadu'); api.mariposa(); gravar();
         api.aviso(T(TX.namorando)); setTimeout(() => { if (S()) api.aviso(''); }, 3600);
       } finally { soltarCena(A); some(); A.gesto = null; mudouAgenda(); terminar(); }
     }
@@ -1340,16 +1344,16 @@
       try {
         if (api.recusaAmizade && api.recusaAmizade('cadu')) { await api.checarAtendimento('cadu', 'cadu'); return; }
         const preco = (it) => (api.precoAmizade ? api.precoAmizade('cadu', it.preco) : it.preco);
-        await fala('cadu', tt(pk(OI.quiosque)));
+        const RL = s.rel, frio = !!(RL && RL.fria('cadu', 'pronto')); if (!frio) await fala('cadu', tt(pk(OI.quiosque)));   // (8.1.8) o ex atende, sem conversa
         const q = tt(X('O que vai ser?', 'What’ll it be?', '¿Qué va a ser?', 'Cosa prendi?', 'Qu’est-ce que ce sera ?'));
         const ops = CARDAPIO.map((it) => T(it.nome) + ' · ' + preco(it) + ' ' + T('fakes')).concat([tt(X('Nada, valeu.', 'Nothing, thanks.', 'Nada, gracias.', 'Niente, grazie.', 'Rien, merci.'))]);
         const r = await Escolha.mostrar(q, ops); Dialogo.esconder();
-        const it = CARDAPIO[r]; if (!it) { await fala('cadu', tt(X('Tranquilo! O quiosque não sai daqui.', 'No problem! The kiosk isn’t going anywhere.', '¡Tranquilo! El quiosco no se va de aquí.|¡Tranquila! El quiosco no se va de aquí.', 'Tranquillo! Il chiosco non si muove.|Tranquilla! Il chiosco non si muove.', 'Pas de souci ! Le kiosque ne bouge pas d’ici.'))); return; }
+        const it = CARDAPIO[r]; if (!it) { if (!frio) await fala('cadu', tt(X('Tranquilo! O quiosque não sai daqui.', 'No problem! The kiosk isn’t going anywhere.', '¡Tranquilo! El quiosco no se va de aquí.|¡Tranquila! El quiosco no se va de aquí.', 'Tranquillo! Il chiosco non si muove.|Tranquilla! Il chiosco non si muove.', 'Pas de souci ! Le kiosque ne bouge pas d’ici.'))); return; }
         const p = preco(it);
-        if (d.fakes < p) { await fala('cadu', tt(X('Ih... tá faltando um pouquinho aí. Fica pra próxima, sem problema.', 'Oh... you’re a little short. Next time, no problem.', 'Uy... te falta un poquito. Queda para la próxima, sin problema.', 'Oh... ti manca un pochino. Sarà per la prossima, nessun problema.', 'Oh... il te manque un petit peu. Ce sera pour la prochaine fois, pas de souci.'))); return; }
+        if (d.fakes < p) { await fala('cadu', frio ? RL.fria('cadu', 'falta') : tt(X('Ih... tá faltando um pouquinho aí. Fica pra próxima, sem problema.', 'Oh... you’re a little short. Next time, no problem.', 'Uy... te falta un poquito. Queda para la próxima, sin problema.', 'Oh... ti manca un pochino. Sarà per la prossima, nessun problema.', 'Oh... il te manque un petit peu. Ce sera pour la prochaine fois, pas de souci.'))); return; }
         const cheio = it.enche > 0 && (d.fome || 0) <= 0;
         d.fakes -= p; api.somDinheiro(); api.mostrarDinheiro(false); if (api.gastoNaTela) api.gastoNaTela(p);
-        await fala('cadu', tt(X('Saindo!', 'Coming right up!', '¡Ya sale!', 'In arrivo!', 'Ça arrive !'))); Dialogo.esconder();
+        await fala('cadu', frio ? RL.fria('cadu', 'pronto') : tt(X('Saindo!', 'Coming right up!', '¡Ya sale!', 'In arrivo!', 'Ça arrive !'))); Dialogo.esconder();
         if (d.quiosqueDia !== dia()) { d.quiosqueDia = dia(); api.papoAmizade('cadu', 1); }
         await esperar(900);
         api.darLanche(J, iconeItem(it.id)); J.comendo = 3.4; await esperar(3500);

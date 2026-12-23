@@ -120,7 +120,8 @@
     lazer: X('Boliche', 'Bowling', 'Bolos', 'Bowling', 'Bowling'),   // (8.0.18) era "Atividades e entretenimento"; (8.0.27) a quadra, o campinho e o cinema ganharam ponto próprio e aqui ficou o boliche
     fisio: X('Fisioterapia', 'Physio', 'Fisioterapia', 'Fisioterapia', 'Kiné'),   // (8.0.28)
     tatu: X('Estúdio de tatuagem', 'Tattoo studio', 'Estudio de tatuajes', 'Studio di tatuaggi', 'Salon de tatouage'), joia: X('Acessórios', 'Accessories', 'Accesorios', 'Accessori', 'Accessoires'),   // (8.0.32) a Tinta Viva e a Brilho Raro (estiloMetro.js)
-    cassino: X('Cassino', 'Casino', 'Casino', 'Casinò', 'Casino'),
+    cassino: X('Cassino e bar', 'Casino and bar', 'Casino y bar', 'Casinò e bar', 'Casino et bar'),   // (8.1.8) a mesma casa: o Sorte Grande e o bar Prorrogação (barMetro.js)
+   
     esporte: X('Loja de esportes', 'Sports store', 'Tienda de deportes', 'Negozio di sport', 'Magasin de sport'),   // (8.0.49) a Sagitário's (esporteMetro.js)
    // (8.0.42) o Sorte Grande (cassinoMetro.js)
     quadra: X('Quadra', 'Court', 'Cancha', 'Campo da gioco', 'Terrain de sport'), campo: X('Campinho', 'Local pitch', 'Canchita', 'Campetto', 'Petit terrain'), cine: X('Cinema', 'Cinema', 'Cine', 'Cinema', 'Cinéma') };   // (8.0.27)
@@ -429,7 +430,7 @@
     const minViagem = () => { const v = meuVeic(); return v ? v.min : MIN_SEM; };
     const parAtual = () => { for (const [id, nome, f] of PARES) { try { if (api[f] && api[f]()) return { id, nome }; } catch (e) { /* módulo que não veio */ } } return null; };
     const parCasa = () => { const m = mt(), p = parAtual(); return p && m.parceiro === p.id ? p : null; };   // quem mora junto (e continua namorando)
-    const parJunto = () => { const p = parCasa(); return p && M.junto === p.id ? p : null; };   // (8.0.7) quem mora junto E foi junto nesta saída (M.junto, escolhido no cartão da viagem)
+    const parJunto = () => { if (M.moca) return M.moca; const p = parCasa(); return p && M.junto === p.id ? p : null; };   // (8.0.7) quem mora junto E foi junto nesta saída (M.junto, escolhido no cartão da viagem)
     const lugarTxt = (I) => { const L = I.lugar || { pais: 'BR', uf: '' }; return (L.cidade ? T(L.cidade) + (L.uf ? ' (' + L.uf + ')' : '') + ', ' : L.uf && UF[L.uf] ? UF[L.uf] + ', ' : '') + T(PAIS[L.pais] || PAIS.BR); };   // (8.0.29) a cidade do clube (e a UF no Brasil)
     const gravar = () => { try { api.gravar(dd().ponto || 'chegada'); } catch (e) { /* nada */ } };
     function passar(h) { const s = S(), d = dd(); let x = d.hora + h; while (x >= 24) { x -= 24; api.virarDia(); } d.hora = x; s.hRel = x; }
@@ -946,7 +947,10 @@
         cassino: (x, z) => { chao(BS - 0.5, BS - 0.5, '#3a2a30', x, 0.065, z); b(3.8, 2.0, 2.6, '#3a1018', x, 0.06, z - 0.6); b(3.9, 0.12, 2.7, '#c9a043', x, 2.06, z - 0.6); b(3.84, 0.1, 2.64, '#c9a043', x, 1.0, z - 0.6);   // (8.0.42) o cassino: o prédio vinho com os frisos dourados, o letreiro aceso, a marquise e o tapete vermelho
           (noite ? cru : b)(2.6, 0.42, 0.06, noite ? '#ffd24a' : '#c9a043', x, 1.4, z + 0.72); for (let i = 0; i < 5; i++) (noite ? cru : b)(0.12, 0.12, 0.06, noite ? '#fff2b0' : '#f4ecd8', x - 1.2 + i * 0.6, 1.9, z + 0.72);
           b(1.5, 0.08, 0.9, '#8a1420', x, 1.06, z + 1.1); for (const sx of [-0.68, 0.68]) b(0.06, 1.0, 0.06, '#c9a043', x + sx, 0.06, z + 1.5); par(true, 0.9, 0.95, noite ? '#f2d890' : '#2a1a1e', x, 0.06, z + 0.708, 1, true); chao(0.9, 1.5, '#a01828', x, 0.07, z + 1.5, true);
-          poste(x + 2.0, z + 2.0); arvore(x - 1.9, z + 1.8, 0.9); gentes.push({ tipo: 'fica', x: x + 0.9, z: z + 1.6 }); },
+          // (8.1.8, pedido do Herick: "um lugar grande no mapa") a torre do cassino atrás e a ala do bar na frente, à esquerda, com o neon rosa e azul
+          b(1.7, 1.5, 1.5, '#4a1420', x + 0.9, 2.18, z - 0.9); b(1.8, 0.1, 1.6, '#c9a043', x + 0.9, 3.68, z - 0.9); (noite ? cru : b)(1.2, 0.5, 0.06, noite ? '#ffd24a' : '#c9a043', x + 0.9, 2.75, z - 0.12);
+          b(1.5, 1.5, 1.7, '#2a1a4a', x - 1.75, 0.06, z + 0.55); b(1.56, 0.08, 1.76, '#16121e', x - 1.75, 1.56, z + 0.55); (noite ? cru : b)(1.3, 0.07, 0.05, '#ff4fa0', x - 1.75, 1.36, z + 1.42); (noite ? cru : b)(1.3, 0.07, 0.05, '#38d8e8', x - 1.75, 0.98, z + 1.42); (noite ? cru : b)(0.9, 0.24, 0.05, noite ? '#ff8ac0' : '#ff4fa0', x - 1.75, 1.08, z + 1.42); b(0.5, 0.72, 0.05, '#16121e', x - 1.75, 0.06, z + 1.41);
+          poste(x + 2.0, z + 2.0); gentes.push({ tipo: 'fica', x: x + 0.9, z: z + 1.6 }); gentes.push({ tipo: 'fica', x: x - 1.2, z: z + 1.9 }); },
         tatu: (x, z) => { chao(BS - 0.6, BS - 0.6, '#5a5a62', x, 0.065, z); b(3.4, 1.6, 2.4, '#1c1c22', x, 0.06, z - 0.7); b(3.5, 0.1, 2.5, '#e83a8a', x, 1.66, z - 0.7);   // (8.0.32) a Tinta Viva: a fachada preta com o neon rosa e azul
           (noite ? cru : b)(2.4, 0.3, 0.06, noite ? '#ff4aa0' : '#e83a8a', x, 1.2, z + 0.52); (noite ? cru : b)(0.3, 0.3, 0.06, noite ? '#4ae8ff' : '#2ab8c8', x + 1.4, 1.2, z + 0.52);
           par(true, 1.0, 0.9, noite ? '#f2b8d8' : '#9ab0c0', x - 0.6, 0.06, z + 0.508, 1, true); b(0.7, 0.95, 0.06, '#2a2a30', x + 0.8, 0.06, z + 0.52); poste(x + 2.0, z + 2.0); arvore(x - 1.9, z + 1.7, 0.9);
@@ -1282,7 +1286,7 @@
     async function irPara(nome) { await fechar(); await api.entrarEm({ nome, x: S().jog.x - 0.4, z: S().jog.z, sai: 0 }); api.liberar(); }
     async function voltarAoMapa() {
       if (M.ocupado) return;
-      if (M.lugar === 'mtCassino' && M.cas) {                             // (8.0.42) saindo do cassino bêbado e com veículo: a volta para casa é do cassinoMetro.js
+      if ((M.lugar === 'mtCassino' || M.lugar === 'mtBar') && M.cas) {    // (8.1.8) o bar também   // (8.0.42) saindo do cassino bêbado e com veículo: a volta para casa é do cassinoMetro.js
         M.ocupado = true; let r = null;
         try { r = await M.cas.saida(false); } catch (e) { console.warn('[Metrópole] saída do cassino:', e); try { await api.preto(false, 200); } catch (e2) { /* nada */ } } finally { M.ocupado = false; }
         if (r === 'fica') return;
@@ -1316,6 +1320,8 @@
           const rq = await card({ tit: T(TX.salaoQual), ops: [{ t: T(TX.salaoBar), sub: T(TX.salaoBarS) }, { t: T(TX.salaoSal), sub: T(TX.salaoSalS) }, { t: T(TX.cancelar) }] });
           if (rq !== 0 && rq !== 1) return; M.salaoVar = rq === 0 ? 'bar' : 'sal';
         }
+        if (k === 'cassino' && M.bar) { if (!(await M.bar.escolher())) return; }   // (8.1.8, pedido do Herick) "quando a gente clica, aparece a opção: ir para o cassino ou ir para o bar" (a porta confere a idade)
+        const noBar = k === 'cassino' && M.bar && M.noiteOnde === 'bar';
         if (k === 'rest' && M.rests && M.lojas) { if (!(await M.rests.escolher())) return; }   // (8.0.16) os três restaurantes: qual deles
         if ((k === 'lazer' || k === 'quadra' || k === 'campo') && M.lazer && M.lazer.escolher) {   // (8.0.19, pedido do Herick) as atividades pela HUD: escolhe a atividade (e o jeito de jogar) aqui no mapa, viaja e volta ao mapa · (8.0.27) cada ponto com as dele
           const plano = await M.lazer.escolher(aqui ? '' : t(TX.viagem, dur(min), como), k); if (!plano || !M.mapa) return;
@@ -1352,7 +1358,7 @@
         const podeLevar = !!(pc && cp && !noTrab && !aqui && !sem && k !== 'casa' && ((m.onde || 'casa') === 'casa' || M.junto === pc.id));   // só quem está com ele (em casa ou junto)
         const txt = (aqui ? '' : t(TX.viagem, dur(min), como)) + (semFam && !aqui ? '\n' + M.fam.naoVaiTxt() : '') + (pc && cp && k === 'ct' && !aqui ? '\n' + t(cp._tx.ficaCasa, pc.nome) : '') + (noTrab && cp && !aqui && !sem && k !== 'casa' ? '\n' + t(TX.parTrab, pc.nome, T(noTrab.onde), hh(noTrab.volta)) : '');
         const leva = m.levaPar !== false, ops = podeLevar ? [{ t: t(cp._tx.levar, pc.nome), sub: T(cp._tx.levarS), pri: leva }, { t: t(cp._tx.sozinho), pri: !leva }, { t: T(TX.cancelar) }] : [{ t: T(aqui ? TX.entrarAqui : TX.ir), pri: true }, { t: T(TX.cancelar) }];
-        const r = jaCT ? 0 : await card({ tit: t(TX.irQ, k === 'rest' && M.rests && M.lojas ? M.rests.nome() : k === 'salao' && M.salao && M.lojas ? T(TX[M.salaoVar === 'bar' ? 'salaoBar' : 'salaoSal']) : k === 'loja' && M.roupas && M.lojas ? T(TX[{ alf: 'lojaAlf', str: 'lojaStr', ger: 'lojaGer' }[M.lojaVar] || 'lojaGer']) : T(PT[k])), txt, ops });
+        const r = jaCT ? 0 : await card({ tit: t(TX.irQ, noBar ? M.bar.nome() : k === 'cassino' && M.bar ? 'Sorte Grande' : k === 'rest' && M.rests && M.lojas ? M.rests.nome() : k === 'salao' && M.salao && M.lojas ? T(TX[M.salaoVar === 'bar' ? 'salaoBar' : 'salaoSal']) : k === 'loja' && M.roupas && M.lojas ? T(TX[{ alf: 'lojaAlf', str: 'lojaStr', ger: 'lojaGer' }[M.lojaVar] || 'lojaGer']) : T(PT[k])), txt, ops });
         if (podeLevar) { if (r !== 0 && r !== 1) return; M.junto = r === 0 ? pc.id : null; m.levaPar = r === 0; }
         else { if (r !== 0) return; if (sem || !pc) M.junto = null; }   /* para casa: quem foi junto volta junto (e fica lá) */
         if (!aqui) { await cenaViagem(v, k, min); passar(min / 60); m.onde = k === 'estadio' || k === 'vila' ? 'casa' : k; } else await api.preto(true, 300);
@@ -1369,7 +1375,7 @@
           if (r === 'loja') { await irPara(LUGAR[k]); return; }
           await fechar(); M.ocupado = false; await abrirMapa(); return;
         }
-        gravar(); await irPara(LUGAR[k]);
+        gravar(); await irPara(noBar ? 'mtBar' : LUGAR[k]);
       } catch (er) { console.warn('[Metrópole] ponto:', er); try { await api.preto(false, 200); } catch (e2) { /* nada */ } }
       finally { M.ocupado = false; }
     }
@@ -1494,6 +1500,7 @@
     }
     // (8.0.9) quem ganhou roupa de presente (roupasMetro.js: metro.presentes[id] = { id, cores }) usa a roupa; prova = a que está provando na loja
     function criarPar(p, prova) {
+      if (p && p.criar) return p.criar();                                // (8.1.8) quem saiu com ele do bar (barMetro.js): M.moca
       const fe = p.id !== 'cadu' && p.id !== 'joao', pr = prova || ((mt().presentes || {})[p.id]) || null, ex = pr && (pr.nu || pr.intima) ? { nu: !!pr.nu, intima: !!pr.intima, cor: pr.cor } : pr && pr.id >= 0 ? { roupaId: pr.id, coresId: pr.cores } : null;   // (8.0.53) prova.nu / prova.intima: o banho e a piscina do casaVida.js
       const A = api.criarNPCFixo(apPar(p.id), fe, 1, fe ? ['#e86a9a', '#3a3a5a', '#f2f2ee', '#f4f4ec'] : ['#3a7a5a', '#2a3a4a', '#f2f2ee', '#3a3a40'], ex);
       if (M.fam && M.fam.barriga) { try { M.fam.barriga(A, p.id); } catch (e) { /* sem a barriga */ } }   // (8.0.58) grávida: a barriga cresce com os meses (familia.js)
@@ -1846,7 +1853,7 @@
       await api.preto(true, 300); desmontarHud(); M.mapa.raiz.visible = false;
       const modo = V ? V.tipo : (M.forcaModo || pk(['metro', 'onibus', 'udder']));
       montarSet(modo, V, { dest });
-      const pj = parJunto(), fj = pj && M.comp ? M.comp.linha('viagem') : '';   // (8.0.7) quem foi junto comenta a viagem
+      const pj = parJunto(), fj = pj && !pj.criar && M.comp ? M.comp.linha('viagem') : '';   // (8.0.7) quem foi junto comenta a viagem
       legenda((dest ? t(TX.rumo, T(PT[dest]), dur(min || 0)) + '\n' : '') + (V ? t(TX.naEstrada, V.nome) : T(modo === 'metro' ? TX.noMetro : modo === 'onibus' ? TX.noOnibus : TX.noUdder)) + (fj ? '\n' + pj.nome + ': ' + fj : ''));
       await api.preto(false, 300); await api.esperar(3300); await api.preto(true, 300);
       desmontarSet(); legenda('');
@@ -2764,6 +2771,8 @@
       }
       if (SB() && SB().saida && SB().saida.pendente() && !(M.les && M.les.ativa()) && !jogoFora(I) && !(I.jogo && I.jogo.dia === d.dia && d.hora > I.jogo.h - 3)) { await cenaSaida(() => SB().saida.chamada()); return; }   // (8.0.46) o técnico chama: o empréstimo de quem forçou a saída, ou a conversa de quem recusou a renovação (não perto da hora do jogo)
       if (M.fam && await M.fam.eventoMapa(I)) return;   // (8.0.58) o parto, o casamento nas férias, os enjoos, a imprensa e a volta da licença (familia.js)
+      { const RL = S().rel; if (RL) { RL.ligarMetro(CTX_REL); let rl = false; try { rl = await RL.evento(I); } catch (e) { console.warn('[Metrópole] relações:', e); } if (rl) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } } }   // (8.1.8, pedido do Herick) mais de um relacionamento (relacoes.js): a manchete, a conversa em casa, o término, o amante que cobra
+      if (M.bar && await M.bar.evento()) return;   // (8.1.8) a conta do hospital de quem estava no carro e a mensagem do dia seguinte (barMetro.js)
       if (M.cas && await M.cas.evento()) return;   // (8.0.42) a imprensa depois de dirigir bêbado ou da batida
       if (M.casaV && await M.casaV.eventoMapa()) return;   // (8.0.50) a festa perdida e a imprensa da "farra"
       if (await eventoTV()) return;                                     // (8.0.11) a TV: o programa de hoje, o que ele perdeu, o convite novo
@@ -2816,10 +2825,10 @@
       }
       { const ko = mt().onde, hq = HORARIO[ko];                           // (8.0.44) o lugar fechou com ele lá dentro (20 min de tolerância): avisa e volta para o mapa. O cassino tem a saída dele (abaixo)
         const antes = hq && d.hora < hq[0] - 0.02 && d.hora >= 5;          // (8.1.1, bug do Herick: "a imobiliária abria antes das 9") dentro de um lugar que ainda não abriu: volta para o mapa com o horário
-        if (M.lugar && M.lugar !== 'mtCasa' && M.lugar !== 'mtCassino' && ko !== 'ct' && hq && LUGAR[ko] && s.modo === 'livre' && ((d.hora >= hq[1] + 0.34 && d.hora < 23.3) || (antes && LUGAR[ko] === M.lugar)) && !document.querySelector('#mtCard')) {
+        if (M.lugar && M.lugar !== 'mtCasa' && M.lugar !== 'mtCassino' && M.lugar !== 'mtBar' && ko !== 'ct' && hq && LUGAR[ko] && s.modo === 'livre' && ((d.hora >= hq[1] + 0.34 && d.hora < 23.3) || (antes && LUGAR[ko] === M.lugar)) && !document.querySelector('#mtCard')) {
           M.ocupado = true; try { s.modo = 'cena'; await avisoCard(antes ? horarioTxt(ko) : t(TX.hFechou, T(PT[ko]), hh(hq[1])), T(PT[ko])); await api.preto(true, 300); await fechar(); } finally { M.ocupado = false; } await abrirMapa(); return; } }
       if (M.lugar && M.lugar !== 'mtHosp' && s.modo === 'livre' && (d.hora >= 23.3 || d.hora < 5)) {                        // ficou até tarde num lugar: vai para casa dormir   // (8.0.44) menos no hospital, que funciona 24 h
-        if (M.lugar === 'mtCassino' && M.cas && !document.getElementById('csP')) {   // (8.0.42) o cassino fechou: bêbado e com veículo, a volta é a do cassinoMetro.js (dirigir, a chave, o Udder)
+        if ((M.lugar === 'mtCassino' || M.lugar === 'mtBar') && M.cas && !document.getElementById('csP')) {   // (8.0.42) o cassino fechou: bêbado e com veículo, a volta é a do cassinoMetro.js (dirigir, a chave, o Udder)
           M.ocupado = true; let r = null; s.modo = 'cena';
           try { await avisoCard(T(TX.tarde)); r = await M.cas.saida(true); } catch (e) { console.warn('[Metrópole] cassino fechou:', e); } finally { M.ocupado = false; }
           if (r) { const q = S(); if (q && !q.dentro && !M.mapa) await abrirMapa(); return; }
@@ -2845,6 +2854,7 @@
       if (nome === 'mtCT') return construirCT(A);
       if (nome === 'mtHosp') return M.hosp ? M.hosp.construir(A) : null;
       if (nome === 'mtCassino') return M.cas ? M.cas.construir(A) : null;   // (8.0.42)
+      if (M.bar && M.bar.tem(nome)) return M.bar.construir(nome, A);     // (8.1.8) o bar e os encontros (barMetro.js)
       if (M.les && M.les.tem(nome)) return M.les.construir(nome, A);     // (8.0.28) o departamento médico
       if (M.lazer && M.lazer.tem(nome)) return M.lazer.construir(nome, A);   // (8.0.18) o saguão do complexo e o vestiário do estádio
       return TEMA[nome] ? construirLoja(A, nome) : null;
@@ -2857,7 +2867,7 @@
       M.gato = null; if (R.mtGato) { try { const nm = s.namoro, G = nm && nm._criarGrao ? nm._criarGrao(R.mtGato.guardar) : null; if (G && nm._poseGrao) { G.x = R.mtGato.x; G.z = R.mtGato.z; G.y = 0.07; G.sombraY = 0.06; G.yaw = SUL; G.estado = dd().hora >= 20 || dd().hora < 7 ? 'dorme' : 'deita'; R.grupo.add(G.raiz, G.sombra); nm._poseGrao(G, 0.016); M.gato = G; } } catch (e) { console.warn('[Metrópole] Grão:', e); } }
       s.falantesExtra = s.falantesExtra || {}; M.falantes = [];
       for (const o of R.mtNpcs || []) {
-        const A = o.par ? criarPar(o.par) : api.criarNPCFixo(o.ap || api.apFixa(o.seed, o.fem ? 'F' : 'M'), !!o.fem, 1, o.cores || ['#5f6f7a', '#2a3a4a', '#f2f2ee', '#3a3a40']);
+        const A = o.par ? criarPar(o.par) : api.criarNPCFixo(o.ap || api.apFixa(o.seed, o.fem ? 'F' : 'M'), !!o.fem, o.roupa != null ? o.roupa : 1, o.cores || ['#5f6f7a', '#2a3a4a', '#f2f2ee', '#3a3a40']);
         if (o.senta) { sentarEm(A, o.x, o.z, o.senta, o.yaw); if (o.congela && A.poseFn === poseNada) A.poseFn = null; }   /* (8.0.4) congela: o figurante sentado vira 1 malha parado (o poseNada impede) */ else emPe(A, o.x, o.z, o.yaw); s.falantesExtra[o.id] = { A, nome: o.nome, voz: o.voz | 0 }; M.falantes.push(o.id);
         if (o.fn) R.mtAcoes.push({ x: o.ax != null ? o.ax : o.x, z: o.az != null ? o.az : o.z + 0.9, r: 1.3, txt: o.txt, fn: acao(o.fn) });
       }
@@ -2870,6 +2880,7 @@
       if (nome === 'mtEsporte' && M.esp && R.mtEsp) { try { M.esp.entrou(R); } catch (e) { console.warn('[Metrópole] loja de esportes:', e); } }   // (8.0.49) a parede de bolas, o pedestal e o atendimento (os clientes entram pelo R.mtFluxo, logo abaixo)
       if (nome === 'mtAcademia' && M.acad && R.mtAcad) { try { M.acad.entrou(R); } catch (e) { console.warn('[Metrópole] academia:', e); } }   // (8.0.14) os frequentadores, as catracas, a Fernanda
       if (nome === 'mtRest' && M.rests && R.mtRestN) { try { M.rests.entrou(R); } catch (e) { console.warn('[Metrópole] restaurante:', e); } }   // (8.0.16) os clientes, os garçons, a fila
+      if (M.bar && M.bar.tem(nome)) { try { M.bar.entrou(nome, R); } catch (e) { console.warn('[Metrópole] bar:', e); } }   // (8.1.8)
       M.fluxoOn = false; if (R.mtFluxo && M.roupas) { try { M.roupas.entrou(R); M.fluxoOn = true; } catch (e) { console.warn('[Metrópole] clientes:', e); } }   // (8.0.44) o vaivém dos clientes nos lugares que não tinham (concessionária, imobiliária, hospital, cassino): o motor do roupasMetro.js
       if (nome === 'mtLoja' && M.roupas && R.mtRoupas) { try { M.roupas.entrou(R); } catch (e) { console.warn('[Metrópole] loja de roupas:', e); } }   // (8.0.9) clientes, vendedor, provador
       if (M.comp && nome !== 'mtCasa' && nome !== 'mtCT' && nome !== 'mtVest') { try { M.comp.entrarLugar(R, nome); } catch (e) { console.warn('[Metrópole] companhia:', e); } }   // (8.0.7) quem foi junto anda junto   // (8.0.18) nem no vestiário
@@ -2887,6 +2898,7 @@
       if (nome === 'mtCasa' && M.ev) { try { M.ev.casaSair(); } catch (e) { /* nada */ } }   // (8.0.57) o bicho adotado
       if (nome === 'mtPesca' && M.mar) M.mar.sairLoja();
       if (nome === 'mtCassino' && M.cas) { try { M.cas.saiu(); } catch (e) { /* nada */ } }   // (8.0.42)
+      if (M.bar && M.bar.tem(nome)) { try { M.bar.saiu(nome); } catch (e) { /* nada */ } }   // (8.1.8)
       if ((nome === 'mtLoja' || nome === 'mtSalao' || nome === 'mtTatu' || nome === 'mtJoia' || M.fluxoOn) && M.roupas) { try { M.roupas.saiu(); } catch (e) { /* nada */ } M.fluxoOn = false; }
       if (nome === 'mtSalao' && M.salao) { try { M.salao.saiu(); } catch (e) { /* nada */ } }
       if ((nome === 'mtTatu' || nome === 'mtJoia') && M.estilo) { try { M.estilo.saiu(); } catch (e) { /* nada */ } }
@@ -2942,7 +2954,7 @@
       if (M.lazer && M.lazer.tickBq) { try { M.lazer.tickBq(dt); } catch (e) { if (!M.erroBq) { M.erroBq = true; console.warn('[Metrópole] basquete:', e); } } }   // (8.0.21) o basquete do complexo (cena sobre o mapa)
       if (M.ctV && M.lugar === 'mtCT') M.ctV.tick(dt);
       if (M.acad && M.acad.tickFora && M.lugar === 'mtCT') { try { M.acad.tickFora(dt); } catch (e) { if (!M.erroAcadCT) { M.erroAcadCT = true; console.warn('[Metrópole] treino no CT:', e); } } }   // (8.0.24) o minijogo da academia nos aparelhos do CT
-      if (M.roupas && (M.lugar === 'mtLoja' || M.lugar === 'mtSalao' || M.lugar === 'mtTatu' || M.lugar === 'mtJoia' || M.fluxoOn)) { try { M.roupas.tick(dt); } catch (e) { if (!M.erroRoupas) { M.erroRoupas = true; console.warn('[Metrópole] loja de roupas:', e); } } }
+      if (M.roupas && (M.lugar === 'mtLoja' || M.lugar === 'mtSalao' || M.lugar === 'mtTatu' || M.lugar === 'mtJoia' || M.fluxoOn) && !(M.bar && M.lugar === 'mtBar' && M.bar.parado())) { try { M.roupas.tick(dt); } catch (e) { if (!M.erroRoupas) { M.erroRoupas = true; console.warn('[Metrópole] loja de roupas:', e); } } }
       if (M.acad && M.lugar === 'mtAcademia') { try { M.acad.tick(dt); } catch (e) { if (!M.erroAcad) { M.erroAcad = true; console.warn('[Metrópole] academia:', e); } } }   // (8.0.14) a academia nova
       if (M.les && M.les.tick && M.lugar === 'mtFisio') { try { M.les.tick(dt); } catch (e) { if (!M.erroFis) { M.erroFis = true; console.warn('[Metrópole] fisioterapia:', e); } } }   // (8.0.28) o boneco fazendo o exercício
       if (M.lazer && M.lazer.tick && M.lugar === 'mtBoliche') { try { M.lazer.tick(dt); } catch (e) { if (!M.erroBol) { M.erroBol = true; console.warn('[Metrópole] boliche:', e); } } }   // (8.0.19) o boliche: as bolas, os pinos e quem joga
@@ -2955,6 +2967,7 @@
       if (M.fam) { try { M.fam.tick(dt); } catch (e) { if (!M.erroFam) { M.erroFam = true; console.warn('[Metrópole] família:', e); } } }   // (8.0.58) a família: a barriga, o berço, os desejos e as cenas que começam sozinhas
       if (M.casaPar && M.lugar === 'mtCasa' && !M.selCena) { try { M.casaPar.tick(dt); } catch (e) { if (!M.erroCasaPar) { M.erroCasaPar = true; console.warn('[Metrópole] rotina de casa:', e); } } }   // (8.0.12)
       if (M.cas && M.lugar === 'mtCassino') { try { M.cas.tick(dt); } catch (e) { if (!M.erroCas) { M.erroCas = true; console.warn('[Metrópole] cassino:', e); } } }   // (8.0.42) o cliente que circula e o porre
+      if (M.bar && (M.lugar === 'mtBar' || M.lugar === 'mtNoite')) { try { M.bar.tick(dt); } catch (e) { if (!M.erroBar) { M.erroBar = true; console.warn('[Metrópole] bar:', e); } } }   // (8.1.8) a pista, os clientes que dançam e o porre
       if (M.fas && M.lugar) { try { M.fas.tick(dt); } catch (e) { if (!M.erroFas) { M.erroFas = true; console.warn('[Metrópole] fã:', e); } } }   // (8.0.15)
       if (M.comp && (M.lugar || (M.comp._V && M.comp._V.adiado))) { try { M.comp.tick(dt); } catch (e) { if (!M.erroComp) { M.erroComp = true; console.warn('[Metrópole] companhia:', e); } } }
       if (M.mapa) tickMapa(dt);
@@ -3023,8 +3036,12 @@
     // (8.0.6) a vida dentro do CT (ctVida.js): os colegas, as falas, a sala de troféus e o refeitório com a cena de comer
     try { Fases.carregar('ctVida').then((cv) => { if (cv && cv.criar) M.ctV = cv.criar({ api, M, T, t, fx, dd, card, avisoCard, comerNome: (nome, sd, en) => comer(nome, sd, en), SB, info, Fases, acao, K, FALAS: FALAS_COLEGA, fallbackCardapio: (p) => cardapioCT(p), treinoGeral: () => treinoFisico(0, { k: 0.6, h: 1.25 }), banho: (e) => banhoCT(e) }); }, (e) => console.warn('[Metrópole] ctVida.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a vida no CT:', e); }
     try { Fases.carregar('cassinoMetro').then((cm) => { if (cm && cm.criar) { M.cas = cm.criar({ api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, pagar, receber, semGrana, sala, pronto, pxl, PISO, K, fechar, abrirMapa, raiz, sentarEm, emPe, braco, acao, meuVeic, parJunto, parCasa, voltaBebado, dormirAgora }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] cassinoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o cassino:', e); }   // (8.0.42) o cassino (pedido do Herick)
+    // (8.1.8, pedido do Herick) O BAR ao lado do cassino (barMetro.js): as 20 pessoas (3 por dia), os encontros e o acidente
+    try { Fases.carregar('barMetro').then((bm) => { if (bm && bm.criar) M.bar = bm.criar({ api, M, T, t, dd, mt, info, SB, card, avisoCard, gravar, passar, pagar, receber, semGrana, sala, pronto, pxl, PISO, K, fechar, abrirMapa, sentarEm, emPe, acao, meuVeic, parJunto, voltaBebado, dormirAgora, legenda }); }, (e) => console.warn('[Metrópole] barMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o bar:', e); }
     try { Fases.carregar('hospitalMetro').then((hm) => { if (hm && hm.criar) M.hosp = hm.criar({ api, M, mt, dd, t, card, avisoCard, pagar, semGrana, passar, gravar, sala, pronto, pxl, PISO, K, fechar, info }); }, (e) => console.warn('[Metrópole] hospitalMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o hospital:', e); }
-    function limpar() { try { if (M.cas) M.cas.saiu(); } catch (e) { /* nada */ } try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.lazer) M.lazer.limpar(); } catch (e) { /* nada */ } try { if (M.acad) M.acad.saiu(); } catch (e) { /* nada */ } try { if (M.rests) M.rests.saiu(); } catch (e) { /* nada */ } try { if (M.roupas) M.roupas.saiu(); } catch (e) { /* nada */ } try { if (M.salao) M.salao.saiu(); } catch (e) { /* nada */ } try { if (M.comp) M.comp.sairLugar(); } catch (e) { /* nada */ } M.junto = null; try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }   // (8.0.18) M.lazer: o complexo de atividades
+    // (8.1.8) o que o relacoes.js usa daqui
+    const CTX_REL = { M, T, t, card, legenda, cenaViagem, minViagem, meuVeic, passar, fechar, abrirMapa, criarPar, dormirAgora };
+    function limpar() { try { if (M.cas) M.cas.saiu(); } catch (e) { /* nada */ } try { if (M.bar) M.bar.saiu('mtBar'); } catch (e) { /* nada */ } try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.lazer) M.lazer.limpar(); } catch (e) { /* nada */ } try { if (M.acad) M.acad.saiu(); } catch (e) { /* nada */ } try { if (M.rests) M.rests.saiu(); } catch (e) { /* nada */ } try { if (M.roupas) M.roupas.saiu(); } catch (e) { /* nada */ } try { if (M.salao) M.salao.saiu(); } catch (e) { /* nada */ } try { if (M.comp) M.comp.sairLugar(); } catch (e) { /* nada */ } M.junto = null; try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }   // (8.0.18) M.lazer: o complexo de atividades
     function devMudou() { M.erro = false; M.tLento = 0; }
     return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { api, eventosDoMapa, cenaDelegacao, /* (8.0.46) para os testes */ posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
   }

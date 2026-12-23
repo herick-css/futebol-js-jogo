@@ -69,11 +69,13 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.1.7';
+const VERSAO_JOGO = '8.1.8';
 // 8.1.7: a 8.1.6 (pênaltis, vestiário, intervalo, pernas) e a 8.1.5 dos modos de gráficos juntas
 // 8.1.6 (pedido do Herick): A DISPUTA DE PÊNALTIS nova (penaltis.js): a conversa com o técnico (qual cobrança é a sua), as cenas de espera, de chegada, da batida e das reações, e a festa do goleiro que defende 3; o goleiro não treme mais na linha e quem cobra não corre atrás da bola
 // 8.1.5: as duas 8.1.4 juntas (a das tatuagens, das bolas e dos comandos que estavam em comentários; e a do vestiário, do intervalo e da posição) + quem senta não atravessa o assento com a perna (BordaAssento)
 // 8.1.5 (a outra, pedido do Herick): os GRÁFICOS Padrão, Bonito e O melhor no jogo todo (graficos.js, arquivo novo: só é baixado por quem sai do Padrão); a primeira opção das Configurações no menu, na pausa da partida e na pausa da cidade (GRAFICOS, cfgGraficosHTML)
+// 8.1.5 (a da arbitragem, juntada de volta na 8.1.8: o arbitragem.js estava no repositório, mas o jogo.js que chama ele tinha sido trocado):
+//   e a da arbitragem e do visual (pedido do Herick): o VAR (arbitragem.js: a cabine, a cena da revisão, o gol anulado) e a lei da vantagem, com o motivo de cada marcação na tela; todos os jogadores sorteiam entre TODOS os cortes, barbas, chuteiras, tatuagens, acessórios e comemorações (visualDoJogador) e são os mesmos no vestiário, no CT e em campo; nos estádios ninguém joga de acessório (várzea, society e futsal pode)
 // 8.1.4 (pedido do Herick): as 60 tatuagens redesenhadas (desenho em alta convertido depois) com até 3 cores escolhidas nos dois estúdios (esportiva.js e estiloMetro.js); as bolas da cidadezinha com textura de esfera (bolasMetro.js); 12 comandos que estavam dentro de comentários; o jogo sem internet (Fases.guardarTudo) e a cena do título guardada para depois (serieb.js)
 // 8.1.3: as duas 8.1.2 juntas (a dos países e a dos empregos, da barbearia e da Série B)
 // 8.1.2 (pedido do Herick): a cidade grande muda com o país do clube (paisMetro.js e comidasMetro.js); 18 emissoras de fora (imprensa.js); a linha "Sua nota" volta na simulação (serieb.js)
@@ -6218,6 +6220,7 @@ const limiteLegal = (team) => Math.max(G.offLine[team], ball.x * atkDe(team), 0)
 
 function updateOfficials(dt, rdt) {
   atualizarLinhas();
+  if (G.state === 'var') return;                    // (8.1.5) a cena leva o árbitro
   for (const o of officials) {
     let tx, tz;
     const CF = o.role === 'REF' ? G.cartaoFesta : null;
@@ -6285,13 +6288,26 @@ function updateOfficials(dt, rdt) {
 function calcOffside(from) {
   const T = from.team, dir = from.dir;
   atualizarLinhas();
-  const linha = G.offLine[T], bolaRel = ball.x * dir, set = new Set();
+  const linha = G.offLine[T], bolaRel = ball.x * dir, set = new Set(), comVar = temVar(), perto = new Map();
+  G.offPerto = null;
   for (const t of TEAMS[T]) {
     if (t === from) continue;
     const r = t.x * dir;
+    if (comVar && t.role !== 'GK' && r > 0) {     // (8.1.5) por pouco (até VAR_REGRA.PERTO): a bandeira fica abaixada, o lance segue e, se der em gol, o VAR olha
+      const m = r - Math.max(linha, bolaRel, 0);
+      if (m > -VAR_REGRA.LEGAL && m < VAR_REGRA.PERTO && r > bolaRel) { perto.set(t, { m, atacX: t.x }); continue; }
+    }
     if (r > 0 && r > bolaRel + 0.15 && r > linha + 0.15) set.add(t);
   }
+  if (perto.size) G.offPerto = { team: T, dir, t: G.time, linhaX: Math.max(linha, bolaRel, 0) * dir, map: perto };
   return set.size ? { team: T, set } : null;
+}
+// (8.1.5) quem estava na linha recebeu (ou bateu de primeira): o lance entra na lista do VAR
+function conferirPerto(p) {
+  const O = G.offPerto; if (!O) return;
+  if (p.team !== O.team || !O.map.has(p)) { G.offPerto = null; return; }
+  const q = O.map.get(p); G.offPerto = null;
+  registrarLance({ tipo: 'imped', team: p.team, off: p, vic: null, real: q.m > 0.03, margem: q.m, tLance: O.t, reg: { linhaX: O.linhaX, atacX: q.atacX, dir: O.dir }, spot: { x: q.atacX, z: p.z } });
 }
 
 // (7.6.7) controlando o time inteiro com um personagem: ele aparece pelo nome (nunca "Você")
@@ -6313,6 +6329,7 @@ function callOffside(p) {
     // A câmera mostra o BANDEIRINHA com a bandeira levantada (corte seco), não o juiz.
     iniciarParalisacao({ team: 1 - p.team, spot: { x: p.x, z: p.z }, off: p, vic: null, card: null, reason: 'impedimento', ar, cut: true, replayImp });
     showToast('Impedimento de ' + nomeDe(p) + '!', p.team === 0 ? 'bad' : 'good');
+    avisoJuiz('imped', p, null, null, 1 - p.team);     // (8.1.5) o motivo na tela
   });
 }
 
@@ -6766,7 +6783,7 @@ function vestirCamisasSeAcabou() {
 //   p.festaCartao guarda em qual gol (a soma do placar) ele já levou o cartão da festa.
 function cartaoDaComemoracao(p, motivo) {
   if (!p || G.desafio || (typeof Historia !== 'undefined' && Historia.emTreino && Historia.emTreino())) return;
-  const gol = (G.score[0] | 0) + (G.score[1] | 0);
+  const gol = G.golSeq | 0;                                           // (8.1.5) o número do gol na partida (a soma do placar repetia depois de um gol anulado pelo VAR)
   if (p.festaCartao === gol) return;                                  // já levou o amarelo desta comemoração
   if (G.cartaoFesta && G.cartaoFesta.p === p) return;
   if (G.cartaoFesta) return;                                          // o juiz está ocupado com outro
@@ -6783,6 +6800,7 @@ function atualizarCartaoFesta(dt) {
     const ref = officials.find((o) => o.role === 'REF');
     if (ref && festa) { ref.refPose = 'cartao'; ref.refPoseT = CF.expulsar ? 2.6 : 1.8; ref.cartao.material.color.setHex(0xffd400); }   // o segundo: mostra o amarelo e depois o vermelho
     if (CF.p.isUser) G.stats.cartoes += CF.expulsar ? 'V' : 'A';
+    avisoJuiz(CF.expulsar ? 'vermelho' : 'amarelo', CF.p, null, CF.motivo === 'torcida' ? 'torcida' : 'camisaFora', 1 - CF.p.team);   // (8.1.5) o motivo na tela
     showToast(T(CF.expulsar ? 'Segundo amarelo: vermelho para' : 'Cartão amarelo para') + ' ' + nomeDe(CF.p) + ' (' + T(CF.motivo === 'torcida' ? 'comemorou na torcida' : 'tirou a camisa') + ')', CF.p.team === 0 ? 'bad' : 'good');
   };
   if (!festa) {                                      // a festa acabou (ou foi pulada): o cartão vale igual; o vermelho tira ele do jogo agora
@@ -8023,7 +8041,7 @@ function aiSemBola(p, dt, holder) {
   //   em vez de seguir a marcação/cobertura e sair da frente (abrindo o caminho), ele vai PARA CIMA DA BOLA — bloqueia e tenta o
   //   desarme (aiPressiona: contenção de frente e bote). Só o mais perto do time que está no caminho (os outros seguem marcando).
   //   Se o do bote já está colado nele, de frente (fazendo o trabalho), quem está atrás continua na cobertura (não vão os dois).
-  const prB = G.pressers[p.team], boteFeito = !!(prB && prB !== p && !prB.out && dist2D(prB, holder) < 2.5 && !porTras(prB, holder));
+  const prB = G.pressers[p.team], boteFeito = !!(holder && prB && prB !== p && !prB.out && dist2D(prB, holder) < 2.5 && !porTras(prB, holder));   // (8.1.5, defeito) sem dono da jogada (a bola acabou de ficar solta) isto dava erro
   if (oppHolds && real && G.state === 'play' && !G.sp && !G.kickoffPending && p.role !== 'GK' && holder.role !== 'GK' && prB !== p && !boteFeito
     && noCaminhoDele(p, holder) && !TEAMS[p.team].some((q) => q !== p && !q.out && q.role !== 'GK' && dist2D(q, holder) < dist2D(p, holder) && noCaminhoDele(q, holder))) {
     marcarRecuo(p); return aiPressiona(p, holder, dt);
@@ -8671,6 +8689,7 @@ function dribleIAVel(p, dt) {
         else if (D.abs) { perderBola(o, 'desnorteado'); if (o.perda) { o.perda.vx = -D.fx * 0.3; o.perda.vz = -D.fz * 0.3; } }   // caneta/chapéu/carretilha: gira no lugar, sem entrar no caminho
         else { perderBola(o, 'passinhos'); if (o.perda) { o.perda.vx = D.px * D.lado * 1.4; o.perda.vz = D.pz * D.lado * 1.4; } }
         Torcida.ole(p.team, D.abs);                  // (7.4.9) driblou: OLÉ! da torcida dele
+        if (!D.abs && o.role !== 'GK') lanceDuvidoso('ataque', p, o, p.team);   // (8.1.5) a falta no ataque, para o VAR
       }
       D.ok = true;
     } else {
@@ -9902,6 +9921,7 @@ function tryTackle(def, holder, dt) {
     givePossession(def, { silent: true });
     perderBola(holder);
     if (holder.isUser) { G.stats.perdas++; showToast('Desarmado!', 'bad'); }
+    if (def.role !== 'GK') lanceDuvidoso('desarme', def, holder, def.team);   // (8.1.5) o VAR
   } else if (def.role !== 'GK' && Math.random() < 0.07 / fh(def, 'desarme')) {
     commitFoul(def, holder, { tipo: 'desarme' });        // errou o bote e acertou o pé: falta leve
   }
@@ -10544,6 +10564,7 @@ function kickBall(from, vx, vy, vz, spinSide = 0, spinVert = 0, isThrow = false)
   // Quem estava impedido no passe e jogou a bola DE PRIMEIRA (cabeçada, voleio, batida de primeira)
   // também está impedido — antes só o domínio (givePossession) conferia.
   if (G.offside && G.offside.set.has(from) && G.state === 'play' && !isThrow) { callOffside(from); return; }
+  conferirPerto(from);                             // (8.1.5) bateu de primeira na linha do impedimento
   // Impedimento: vale para passes e chutes, menos lateral, escanteio e tiro de meta.
   const semImpedimento = isThrow || from.goalKick || (G.sp && G.sp.taker === from && G.sp.kind !== 'falta');
   const ehPenalti = !!(G.sp && G.sp.taker === from && G.sp.kind === 'penalti');
@@ -10784,6 +10805,7 @@ function givePossession(p, opts = {}) {
     if (!opts.semImpedimento && G.offside.set.has(p) && G.state === 'play') { callOffside(p); return; }
     G.offside = null;
   }
+  conferirPerto(p);                                // (8.1.5)
   G.passTarget = null;
   if (!opts.silent && ball.userPass && p.team === 0 && p !== user) G.stats.passesOk++;
   if (ball.userPass && p.team === 0 && p !== user) p.deVoceT = G.time;   // você tocou para ele: ele pode devolver na sua corrida (tabela)
@@ -11203,6 +11225,8 @@ function scoreGoal(team, tGol) {
   if (G.desafio) return;                           // treino: quem conta o gol é o desafio (handleBallOut)
   if (G.pen) { registrarCobranca(true); G.possession = null; ball.vx *= 0.2; ball.vz *= 0.2; return; }   // disputa: não conta no placar
   const byUser = team === 0 && (ball.lastKicker === user || G.possession === user);
+  const antesVar = { placar: G.score.slice(), log: (G.golsLog || []).length, st: { gols: G.stats.gols, assist: G.stats.assist, noAlvo: G.stats.noAlvo, cabecadasNoAlvo: G.stats.cabecadasNoAlvo, golTipos: (G.stats.golTipos || []).slice() } };   // (8.1.5) se o VAR anular, volta a isto
+  G.golSeq = (G.golSeq | 0) + 1;
   G.score[team]++;
   if (byUser) { G.stats.gols++; if (ball.userShot || G.possession === user) G.stats.noAlvo++; if (ball.userShot && ball.userCabeca) G.stats.cabecadasNoAlvo = (G.stats.cabecadasNoAlvo | 0) + 1; }
   if (byUser) {                                   // (7.6.19) como foi o gol: bicicleta, voleio, cabeça, cavadinha, pênalti, falta, de longe ou normal
@@ -11225,6 +11249,7 @@ function scoreGoal(team, tGol) {
     G.golInfoPend = { team, autor: quem, assist: passe };   // (7.6.6) a cena depois do gol mostra os números dele
   }
   G.possession = null;
+  prepararVar(team, antesVar);                             // (8.1.5) o lance duvidoso da jogada: o VAR vai chamar?
   G.lastConceded = team === 0 ? 1 : 0;
   G.scoredBy = team;
   G.tGol = tGol != null ? tGol : G.time; G.ladoGol = Math.sign(ball.x) || 1; G.replayFeito = false; G.cenaGolFeita = false;   // para o replay; (7.6.6) e a cena depois do gol
@@ -11252,7 +11277,8 @@ function scoreGoal(team, tGol) {
     let autor = ball.lastKicker && ball.lastKicker.team === team && !ball.lastKicker.out && ball.lastKicker.role !== 'GK' ? ball.lastKicker : null;
     if (!autor) autor = TEAMS[team].filter((p) => p.role !== 'GK').sort((a, b) => dist2D(a, ball) - dist2D(b, ball))[0];
     G.golAutor = autor || null;
-    if (autor) { clearFlags(autor); autor.celeb = { name: autor.celebsIA ? autor.celebsIA[Math.random() < 0.5 ? 0 : 1] : (Math.random() < 0.5 ? 'aviao' : 'joelhada'), t: 0 }; autor.angle = Math.atan2(-autor.z, -autor.x * 0.3); }
+    if (autor) { clearFlags(autor); autor.celeb = { name: autor.celebsIA ? autor.celebsIA[Math.random() < 0.5 ? 0 : 1] : (Math.random() < 0.5 ? 'aviao' : 'joelhada'), t: 0 }; autor.angle = Math.atan2(-autor.z, -autor.x * 0.3);
+      if (autor.celebsIA && autor.dados && autor.dados.genero !== 'F' && !autor.yellow && Math.random() < VISUAL_IA.CAMISA) { autor.celeb = { name: 'camisa', t: 0 }; cartaoDaComemoracao(autor, 'camisa'); } }   // (8.1.5) de vez em quando ele tira a camisa (e leva o amarelo); quem já tem cartão não arrisca
     user.celeb = null; user.scripted = false;
     G.state = 'goal'; G.goalTimer = 5; G.goalT = 0; G.targetScale = 0.4;
     G.golGrupo = autor ? montarGrupoDoGol(autor, team) : null;
@@ -11800,6 +11826,7 @@ function endCelebration() {
     Historia.ovoBola().catch((e) => console.error(e)).then(() => { G.fading = false; endCelebration(); });
     return;
   }
+  if (chamarVar(endCelebration)) return;                 // (8.1.5) o VAR vem depois da festa e antes de tudo
   if (!G.cenaGolFeita) { G.cenaGolFeita = true; if (CenaPosGol.iniciar(endCelebration)) return; }   // (7.6.6) a cena depois da comemoração (antes do replay)
   if (!G.replayFeito) { G.replayFeito = true; iniciarReplayGol(endCelebration); return; }   // replay antes da saída
   G.fading = true;
@@ -11879,6 +11906,8 @@ function kickoff(team) {
   setLetterbox(false); $('skipBtn').hidden = true; $('cineLabel').textContent = '';
   if (taker.isUser) showToast('Saída de bola: aperte PASSAR para tocar no ' + partner.name);
   G.state = 'play'; G.targetScale = 1; G.timeScale = 1;
+  G.varLances = []; G.offPerto = null; fecharVantagem();
+  cobrarCartoes(() => { setLetterbox(false); $('skipBtn').hidden = true; $('cineLabel').textContent = ''; G.state = 'play'; G.targetScale = 1; snapCamera(); });   // (8.1.5) a vantagem deu em gol: o cartão sai antes da saída de bola
 }
 
 // ---------------------------------------------------------------------
@@ -11902,6 +11931,7 @@ function foraDaArea(t, side) {
 }
 function startRestart(kind, team, spot, motivo) {
   if (G.pen && motivo !== 'disputa') { registrarCobranca(false); return; }   // pênaltis: bola para fora = perdeu
+  if (motivo !== 'disputa' && vantagemNaParada(kind, team, spot, motivo)) return;   // (8.1.5) a vantagem não veio (volta a falta) ou tem cartão guardado
   const aposPenalti = !!ball.penalti;             // o pênalti foi para fora: você está dentro da área
   ball.tocadaPor = null;                          // (7.6.10) quem tocou no lance anterior não vale para a reposição (o batedor marca de novo ao bater)
   if (kind === 'penalti') Torcida.pressao(team);   // (7.4.9) pênalti do visitante: a casa vaia e assobia
@@ -12733,7 +12763,7 @@ function pickSetPieceTarget(p, kind) { const r = escolherReposicao(p, kind); p._
 //   - Carrinho faltoso: ver cartaoDoCarrinho — vermelho só por trás no último homem perto do gol.
 //   - Expulso sai andando para fora do campo e o time joga com um a menos.
 //     Se for você, a partida acaba.
-//   Simplificação por enquanto: falta dentro da área vira falta na entrada da área (sem pênalti).
+//   Falta dentro da área é pênalti (iniciarParalisacao). (8.1.5) A vantagem, o VAR e o motivo na tela: ver A LEI DA VANTAGEM E O VAR.
 // ---------------------------------------------------------------------
 // Último homem: nenhum companheiro de linha dele está mais perto do próprio gol que o atacante.
 function ultimoHomem(def, atacante, contarTodos) {
@@ -12767,6 +12797,10 @@ function commitFoul(off, vic, info = {}) {
     else if (kc < 1 && card === 'amarelo' && !info.card && Math.random() < (1 - kc) * 2) card = null;   // tranquilo: escapa do amarelo
   }
   if (card === 'amarelo') off.yellow = true;
+  const motivo = motivoDaFalta(off, vic, info);     // (8.1.5) o porquê, para o aviso na tela
+  if (off.isUser) G.stats.faltas++;
+  if (vic.isUser) G.stats.faltasSofridas++;
+  if (darVantagem(off, vic, card, motivo, info)) return;   // (8.1.5) o time segue com a bola: vantagem
   // Por trás: empurrão nas costas — braços esticados para a frente e um passo de impacto.
   if (info.porTras) {
     off.empurrao = 0.55;
@@ -12779,15 +12813,169 @@ function commitFoul(off, vic, info = {}) {
   if (KICK_STATES.includes(G.state)) { G.state = 'play'; G.targetScale = 1; }   // o juiz demora a apitar: o jogo segue "solto" por 1,5 s
   G.possession = null;
   ball.vx *= 0.15; ball.vz *= 0.15; ball.vy = Math.min(ball.vy, 0);
-  if (off.isUser) G.stats.faltas++;
-  if (vic.isUser) G.stats.faltasSofridas++;
   talvezLesionar(vic, info.tipo === 'carrinho' ? 2 : 1);   // falta pode machucar (carrinho: o dobro)
   const spotF = { x: vic.x, z: vic.z };
   marcarComAtraso(() => {                           // 1,5 s para o juiz marcar: dá para ver a queda e o lance
     referee.refPose = 'apito'; referee.refPoseT = 1.3; Som.apito(0.4);
     showToast((info.tipo === 'carrinho' ? 'Carrinho faltoso de ' : 'Falta de ') + nomeDe(off) + '!', off.team === 0 ? 'bad' : 'good');
-    iniciarParalisacao({ team: vic.team, spot: { x: vic.x, z: vic.z }, off, vic, card, reason: 'falta' });
+    iniciarParalisacao({ team: vic.team, spot: { x: vic.x, z: vic.z }, off, vic, card, motivo, reason: 'falta' });
+    avisoJuiz('falta', off, vic, motivo, vic.team);
   });
+}
+
+// =====================================================================
+// (8.1.5, pedido do Herick) A LEI DA VANTAGEM E O VAR (a cena, a cabine e os avisos na tela ficam no arbitragem.js)
+//   VANTAGEM: fez a falta, mas o time que sofreu segue com a bola (ele fica em pé, ou um companheiro livre recebe): o juiz não apita, estica
+//     os dois braços e o aviso diz de quem foi a falta e por quê (G.vantagem). Em VANTAGEM.VOLTA segundos o adversário pegou a bola ou ela
+//     saiu a favor dele: volta e marca a falta. Se a falta era de amarelo, o cartão sai na próxima parada (G.cartoesPend).
+//     Não tem vantagem: vermelho, falta dentro da área (é pênalti) nem na saída de bola do próprio time que sofreu.
+//   VAR (só nos estádios; várzea, society e futsal não têm): o lance duvidoso (a bola tomada no limite, o empurrão no ataque, o impedimento
+//     por pouco) NÃO é marcado: o juiz manda seguir e o lance fica guardado com a gravação dele (G.varLances). O outro time pegou a bola ou
+//     o jogo parou: esquece. (O roubo ou o drible em que alguém caiu e o juiz não achou nada também fica guardado, calado: é o que o VAR
+//     acha depois.) Saiu gol daquele time na mesma jogada: a festa acontece inteira (camisa, torcida, cartão) e depois vem a cena.
+//     Foi infração mesmo: o VAR chama sempre e o gol é anulado. Lance legal: só chama em 20% (VAR_REGRA.CHAMA_LEGAL) e o gol fica.
+// =====================================================================
+const VAR_REGRA = { ACHA: 0.18, DUVIDA: 0.25, CHAMA_LEGAL: 0.2, PERTO: 0.9, LEGAL: 0.3, REAL: 0.45, CHANCE: { desarme: 0.09, carrinho: 0.2, ataque: 0.08 } };
+const VANTAGEM = { VOLTA: 2.6, EM_PE: 0.4, PASSE: 11 };
+const temVar = () => !!PARTIDA && !G.desafio && !G.pen && !PARTIDA.criancas && !(typeof Historia !== 'undefined' && Historia.emTreino && Historia.emTreino()) && (PARTIDA.var != null ? !!PARTIDA.var : /^arena/.test(PARTIDA.campo.estadio || '') && !PARTIDA.campo.semTorcida);
+function avisoJuiz(tipo, off, vic, motivo, team, vant) { try { if (window.Arbitragem && !G.pulando) Arbitragem.aviso(tipo, off, vic, motivo, team, vant); } catch (e) { console.warn('[Árbitro] aviso:', e); } }
+function motivoDaFalta(off, vic, info) {
+  if (info.tipo === 'carrinho') { const r = off.slideRel || (porTras(off, vic) ? 'tras' : 'lado'); return r === 'tras' ? 'carrinhoTras' : r === 'frente' ? 'carrinhoFrente' : 'carrinhoLado'; }
+  return info.porTras ? 'empurrao' : 'tornozelo';
+}
+function registrarLance(L) {
+  if (!temVar() || G.state === 'goal' || G.state === 'celebrate') return;
+  L.t = G.time; if (L.tLance == null) L.tLance = G.time;
+  (G.varLances = G.varLances || []).push(L); if (G.varLances.length > 4) G.varLances.shift();   // (cada um guarda ~2,5 s de gravação)
+  if (L.tipo === 'imped') avisoJuiz('segueImped', L.off, null, null, L.team);
+  else { avisoJuiz('segue', L.off, L.vic, null, L.team); referee.refPose = 'segue'; referee.refPoseT = 1.3; }
+}
+// a bola foi tomada (ou o marcador ficou para trás) sem falta marcada: às vezes o contato deixa dúvida
+function lanceDuvidoso(tipo, off, vic, team) {
+  if (!temVar() || G.apito || G.golPend || G.sp || G.kickoffPending || !vic || vic.out) return;
+  const av = vic.x * atkDe(team), k = av > HALF_L * 0.3 ? 4 : av > 0 ? 3 : 1;    // no campo de ataque a dúvida pesa mais (é de lá que sai o gol) e o juiz fica mais em cima do muro
+  if (Math.random() >= VAR_REGRA.CHANCE[tipo] * k) {                      // o juiz não viu nada: o lance só fica guardado, calado (se ele caiu), e o VAR pode achar depois do gol
+    const caiu = vic.falling || vic.fall > 0 || (vic.perda && (vic.perda.tipo === 'queda' || vic.perda.tipo === 'joelho')); if (!caiu) return;
+    G.varLances = (G.varLances || []).filter((x) => !x.calado);          // um por vez: o mais perto do gol
+    G.varLances.push({ tipo, team, off, vic, calado: true, real: false, t: G.time, tLance: G.time, spot: { x: vic.x, z: vic.z }, contato: { x: (off.x + vic.x * 2) / 3, z: (off.z + vic.z * 2) / 3 }, bola: { x: ball.x, z: ball.z } });
+    return;
+  }
+  const real = Math.random() < VAR_REGRA.REAL;
+  if (real) {                                       // na gravação dá para ver: a perna dele no tornozelo (ou os braços empurrando) e a queda
+    if (tipo === 'ataque') { off.empurrao = 0.55; perderBola(vic, 'queda'); } else { off.tackle = Math.max(off.tackle || 0, 1); perderBola(vic, 'queda'); }
+  } else if (!vic.perda || vic.perda.tipo !== 'queda') perderBola(vic, Math.random() < 0.5 ? 'joelho' : 'queda');   // legal: ele cai pedindo a falta
+  registrarLance({ tipo, team, off, vic, real, spot: { x: vic.x, z: vic.z }, contato: { x: (off.x + vic.x * 2) / 3, z: (off.z + vic.z * 2) / 3 }, bola: { x: ball.x, z: ball.z } });
+}
+function guardarGravacao(L) { if (!L.quadros) L.quadros = trechoReplay(L.tLance - 1.7, L.tLance + (L.tipo === 'imped' ? 0.03 : 0.95)).map((q) => ({ t: q.t, d: q.d.slice() })); }   // cópia: o anel do replay é reaproveitado
+function atualizarLances() {
+  const V = G.varLances; if (!V || !V.length) return;
+  for (const L of V) if (!L.quadros && G.time - L.tLance > 1) guardarGravacao(L);
+  if (G.state === 'goal' || G.state === 'celebrate' || G.state === 'var' || G.golPend) return;
+  if (G.sp || G.state === 'foul' || G.state === 'restart') { G.varLances = []; return; }                 // o jogo parou: não vale mais
+  const h = G.possession; if (h) G.varLances = V.filter((L) => L.team === h.team);                       // o outro time ficou com a bola
+}
+// no gol: algum lance desta jogada foi infração de quem marcou? (100%) Só lances legais: 20%
+function prepararVar(team, antes) {
+  G.varGol = null; const L = temVar() ? (G.varLances || []).filter((x) => x.team === team) : []; G.varLances = [];
+  if (!L.length) return;
+  const cal = L.find((x) => x.calado); if (cal) { const q = Math.random(); if (q < VAR_REGRA.ACHA) cal.real = true; else if (q >= VAR_REGRA.ACHA + VAR_REGRA.DUVIDA) L.splice(L.indexOf(cal), 1); if (!L.length) return; }   // o que ninguém viu: às vezes foi falta mesmo, às vezes só parece
+  const ruim = L.find((x) => x.real), lance = ruim || L[L.length - 1];
+  if (!ruim && Math.random() >= VAR_REGRA.CHAMA_LEGAL) return;
+  G.varGol = { lance, team, anula: !!ruim, antes, feito: false };
+}
+function chamarVar(depois) {
+  const V = G.varGol; if (!V || V.feito) return false;
+  V.feito = true; guardarGravacao(V.lance);
+  let ok = false; try { ok = !!window.Arbitragem && Arbitragem.iniciar(V, depois); } catch (e) { console.error('[VAR]', e); ok = false; }
+  if (ok) return true;
+  if (V.anula) { anularGol(V); return true; }       // sem o arquivo da cena: a decisão vale igual
+  return false;
+}
+// O GOL ANULADO: o placar, a súmula e os números voltam ao que eram (o cartão da comemoração fica, como na regra); todo mundo volta para o
+//   lugar e o jogo recomeça com a falta (ou o pênalti, se foi na área) ou o tiro livre do impedimento, no lugar do lance
+function anularGol(V) {
+  const A = V.antes, L = V.lance;
+  G.score = A.placar.slice(); if (G.golsLog) G.golsLog.length = Math.min(G.golsLog.length, A.log);
+  Object.assign(G.stats, A.st); G.golInfoPend = null; G.golEpico = null; G.varGol = null;
+  if (G.celebAuto) { G.celebAuto = null; try { EscadaTorcida.acabarFesta(); } catch (e) { /* nada */ } }
+  G.golAutor = null; G.golGrupo = null; G.abracoFeito = false; G.replayFeito = true; G.cenaGolFeita = true; G.scoredBy = -1; Som.fimGol();
+  for (const t of tecnicos) t.abraco = null;
+  user.scripted = false; user.celeb = null;
+  const sx = clamp(L.spot.x, -HALF_L + 2, HALF_L - 2), sz = clamp(L.spot.z, -HALF_W + 1.5, HALF_W - 1.5);
+  for (const p of players) {
+    if (p.out) continue;
+    clearFlags(p); p.celebFeita = false; p.vx = p.vz = 0;
+    p.x = p.role === 'GK' ? p.base.x * p.dir : clamp(p.base.x * p.dir * 0.72 + sx * 0.4, -HALF_L + 3, HALF_L - 3); p.z = clamp(p.base.z * p.dir, -HALF_W + 1.5, HALF_W - 1.5);
+    p.angle = Math.atan2(sz - p.z, sx - p.x);
+  }
+  separarNaSaida();
+  const ref = referee; ref.x = clamp(sx + (sx > 0 ? -3 : 3), -HALF_L + 4, HALF_L - 4); ref.z = clamp(sz + (sz > 0 ? -3.4 : 3.4), -HALF_W + 3, HALF_W - 3); ref.vx = ref.vz = 0;
+  Object.assign(ball, { x: sx, y: CONFIG.BALL_R, z: sz, vx: 0, vy: 0, vz: 0, spinSide: 0, spinVert: 0, lastKicker: null, hidden: false, isShot: false, userShot: false });
+  G.possession = null; G.shotCine = null; G.faltaCine = null; G.acroCine = null; G.sp = null; G.apito = null; G.golPend = null; G.offside = null; G.offPerto = null; G.varLances = []; G.focus = null; G.paradas = (G.paradas || 0) + 2;
+  G.state = 'play';
+  const imp = L.tipo === 'imped';
+  if (G.fimPendente && (imp || !dentroDaArea(sx, sz, atkDe(1 - L.team), 0))) { ref.x = 0; ref.z = -7; for (const p of players) if (!p.out && dist2D(p, ref) < 6) p.x += Math.sign(p.x || 1) * 7; fimDoTempo(); snapCamera(); return; }   // o tempo já tinha acabado: sem cobrança (a não ser pênalti), apita o fim
+  const ar = imp ? officials.find((o) => o.role === 'AR' && o.cobre === L.team) : null;
+  referee.refPose = 'apito'; referee.refPoseT = 1.2; Som.apito(0.4);
+  iniciarParalisacao({ team: 1 - L.team, spot: { x: sx, z: sz }, off: L.off, vic: L.vic, card: null, reason: imp ? 'impedimento' : 'falta', cut: true });
+  if (ar) { ar.refPose = 'bandeira'; ar.refPoseT = 2; }
+  snapCamera();
+}
+// ---- a vantagem
+function darVantagem(off, vic, card, motivo, info) {
+  if (G.state !== 'play' || card === 'vermelho' || G.desafio || G.pen || G.sp || G.kickoffPending || G.vantagem || (typeof Historia !== 'undefined' && Historia.emTreino && Historia.emTreino())) return false;
+  const h = G.possession; if (!h || h.team !== vic.team || h.role === 'GK') return false;
+  const dir = atkDe(vic.team); if (dentroDaArea(vic.x, vic.z, dir, 0.5) || vic.x * dir < -HALF_L * 0.35) return false;
+  const livre = (p) => nearestOf(opponentsOf(p).filter((o) => o !== off && !o.out), p).d;
+  if (h === vic) {
+    const mate = teamOf(vic).filter((p) => p !== vic && !p.out && p.role !== 'GK' && !(p.stun > 0) && dist2D(p, vic) > 3 && dist2D(p, vic) < VANTAGEM.PASSE && livre(p) > 3 && (p.x - vic.x) * dir > -5)
+      .sort((a, b) => (b.x - a.x) * dir + (livre(b) - livre(a)) * 0.6)[0];
+    if (info.tipo !== 'carrinho' && livre(vic) > 2.2 && Math.random() < VANTAGEM.EM_PE) { vic.stun = 0; vic.boost = Math.max(vic.boost || 0, 0.5); }   // aguentou em pé e segue com ela
+    else if (mate && Math.random() < 0.75) {        // cai, mas a bola sobra para o companheiro
+      passTo(vic, mate, false, 'short'); if (G.apito || G.state !== 'play') return true;
+      vic.stun = Math.max(vic.stun, 1.6); vic.falling = true; vic.fallKind = 'frente'; vic.fallSide = Math.random() < 0.5 ? 1 : -1;
+    } else return false;
+  } else { vic.stun = Math.max(vic.stun, 1.4); vic.falling = true; vic.fallKind = 'frente'; vic.fallSide = 1; }   // a bola já estava com outro do time
+  off.stun = Math.max(off.stun, 0.9); if (info.porTras) off.empurrao = 0.55;
+  G.vantagem = { t: 0, team: vic.team, off, vic, card, motivo, spot: { x: vic.x, z: vic.z } };
+  referee.refPose = 'vantagem'; referee.refPoseT = 1.7;
+  avisoJuiz('vantagem', off, vic, motivo, vic.team);
+  return true;
+}
+function fecharVantagem() {                         // a jogada seguiu: o cartão (se era de cartão) fica para a próxima parada
+  const V = G.vantagem; if (!V) return; G.vantagem = null;
+  if (V.card && !V.off.out) (G.cartoesPend = G.cartoesPend || []).push({ off: V.off, card: V.card, motivo: V.motivo });
+}
+function voltarAFalta(V) {
+  G.vantagem = null; if (G.kick) { G.kick = null; hideKickUI(); }
+  G.possession = null; ball.vx *= 0.15; ball.vz *= 0.15;
+  referee.refPose = 'apito'; referee.refPoseT = 1.3; Som.apito(0.4);
+  iniciarParalisacao({ team: V.team, spot: V.spot, off: V.off, vic: V.vic, card: V.card, motivo: V.motivo, reason: 'falta' });
+  avisoJuiz('volta', V.off, V.vic, V.motivo, V.team);
+}
+function atualizarVantagem(dt) {
+  const V = G.vantagem; if (!V) return;
+  if (G.state === 'goal' || G.state === 'celebrate' || G.golPend) { fecharVantagem(); return; }
+  if (G.state !== 'play') return;
+  V.t += dt;
+  if (V.t >= VANTAGEM.VOLTA) { fecharVantagem(); return; }
+  if (G.possession && G.possession.team !== V.team && !G.apito) voltarAFalta(V);
+}
+function vantagemNaParada(kind, team, spot, motivo) {
+  const V = G.vantagem;
+  if (V) { if (team !== V.team && motivo !== 'impedimento') { voltarAFalta(V); return true; } fecharVantagem(); }
+  return cobrarCartoes(() => startRestart(kind, team, spot, motivo));
+}
+// mostra o cartão guardado (um por vez) e depois segue com o que ia acontecer. Pulando para o resultado: só anota
+function cobrarCartoes(depois) {
+  const L = G.cartoesPend || []; while (L.length && L[0].off.out) L.shift(); if (!L.length) return false;
+  const c = L.shift(), p = c.off;
+  if (G.pulando) { if (p.isUser) G.stats.cartoes += c.card === 'amarelo' ? 'A' : 'V'; if (c.card === 'vermelho') expulsar(p); return cobrarCartoes(depois); }
+  const dx = -Math.sign(p.x || 1), ref = referee; ref.x = clamp(p.x + dx * 2.1, -HALF_L + 1, HALF_L - 1); ref.z = clamp(p.z + (p.z > 0 ? -0.9 : 0.9), -HALF_W + 1, HALF_W - 1); ref.vx = ref.vz = 0; ref.angle = Math.atan2(p.z - ref.z, p.x - ref.x);
+  p.angle = Math.atan2(ref.z - p.z, ref.x - p.x); p.vx = p.vz = 0;
+  iniciarParalisacao({ team: 1 - p.team, spot: { x: p.x, z: p.z }, off: p, vic: null, card: c.card, motivo: c.motivo, vantagem: true, reason: 'cartao', cut: true, depois: () => { if (!cobrarCartoes(depois)) depois(); } });
+  snapCamera();
+  return true;
 }
 
 // ---------------------------------------------------------------------
@@ -12840,7 +13028,7 @@ function iniciarParalisacao(F) {
   G.state = 'foul'; G.targetScale = 0.6;
   hideKickUI();
   setLetterbox(true);
-  $('cineLabel').textContent = T(F.reason === 'impedimento' ? 'IMPEDIMENTO' : F.reason === 'lesao' ? 'ATENDIMENTO' : F.penalti ? 'PÊNALTI' : 'FALTA');
+  $('cineLabel').textContent = T(F.reason === 'impedimento' ? 'IMPEDIMENTO' : F.reason === 'lesao' ? 'ATENDIMENTO' : F.reason === 'cartao' ? 'CARTÃO' : F.penalti ? 'PÊNALTI' : 'FALTA');
   if (F.penalti) showBanner('PÊNALTI!', F.team);
   $('skipBtn').hidden = false;
 }
@@ -12859,6 +13047,7 @@ function mostrarCartao(F) {
   referee.refPose = 'cartao'; referee.refPoseT = 1.8;
   referee.cartao.material.color.setHex(F.card === 'amarelo' ? 0xffd400 : 0xe02020);
   const p = F.off;
+  avisoJuiz(F.card, p, null, F.motivo, 1 - p.team, F.vantagem);   // (8.1.5) o motivo do cartão
   if (p.isUser) G.stats.cartoes += F.card === 'amarelo' ? 'A' : 'V';
   showToast((F.card === 'amarelo' ? 'Cartão amarelo para ' : 'Cartão vermelho! Expulso: ') + nomeDe(p), p.team === 0 ? 'bad' : 'good');
   if (F.card === 'vermelho') expulsar(p);
@@ -12896,6 +13085,7 @@ function iniciarCobrancaFalta(F) {
     iniciarReplayImpedimento(F.replayImp, () => iniciarCobrancaFalta(F));
     return;
   }
+  if (F.depois) { G.foul = null; F.depois(); return; }   // (8.1.5) o cartão da vantagem: mostra e segue a cobrança que já ia sair
   G.foul = null;
   Object.assign(ball, { x: F.spot.x, y: CONFIG.BALL_R, z: F.spot.z, vx: 0, vy: 0, vz: 0, spinSide: 0, spinVert: 0, hidden: false });
   startRestart(F.penalti ? 'penalti' : 'falta', F.team, { x: F.spot.x, z: F.spot.z }, F.reason);
@@ -12991,6 +13181,7 @@ function updateSlides(dt) {
       kickBall(p, Math.cos(a) * sp, 0.4, Math.sin(a) * sp);
       p.kickT = 0; p.controlCd = 0.6;
       if (p.isUser) { G.stats.desarmes++; showToast('Carrinho na bola!', 'good'); }
+      if (dono && dono.team !== p.team && dono.role !== 'GK') lanceDuvidoso('carrinho', p, dono, p.team);   // (8.1.5) o VAR
       continue;
     }
     // 2) Pegou o adversário antes da bola?
@@ -15072,6 +15263,7 @@ function tryUserTackle() {
     givePossession(user, { silent: true });
     perderBola(h); G.stats.desarmes++;
     showToast('Desarme!', 'good');
+    lanceDuvidoso('desarme', user, h, user.team);   // (8.1.5) o VAR
   } else {
     user.stun = 0.6;
     showToast('Errou o bote', 'bad');
@@ -16043,6 +16235,7 @@ function endCine(success) {
   G.state = 'play'; rampaTempo(1, 0.45);           // (7.5.11) volta ao tempo normal em rampa (a câmera também desliza de volta)
   if (success) {
     G.stats.driblesOk++;
+    if (C.tipo === 'protecao' || C.tipo === 'corpo' || C.tipo === 'frente') setTimeout(() => { if (G.state === 'play' && G.possession === user && !C.opp.out) lanceDuvidoso('ataque', user, C.opp, user.team); }, 0);   // (8.1.5) o drible com o corpo: a falta no ataque, para o VAR (depois do tombo dele)
     if (C.carretel) { C.opp.stun = 1.4; user.carretel = 0; user.driblePose = null; }   // no carretel o marcador não cai, só fica parado
     else if (C.tipo === 'protecao' || C.tipo === 'corpo' || C.tipo === 'chapeuCostas' || C.tipo === 'caneta' || C.tipo === 'chapeu') {
       C.opp.driblePose = null;
@@ -16403,7 +16596,7 @@ function alternarLateralAereo() {
   setAimDir(k.dirX, k.dirZ);                         // refaz o "alto" e o rótulo
   COB_UI.atualizar();
 }
-$('skipBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (G.penCine && !G.espectador) G.penCine.pular(); else if (G.state === 'cenaGol') CenaPosGol.terminar(); else if (G.state === 'evento') EventoRaro.terminar(); else if (G.state === 'subst') terminarSubstituicao(); else if (G.state === 'replay') terminarReplay(); else if (G.espectador && !G.pulando) pularParaResultado(); else if (G.state === 'fim') terminarCenaFinal(); else if (G.state === 'intervalo') { if (!G.intTela) chegarAoIntervalo(); } else if (G.state === 'foul') pularParalisacao(); else skipRestart(); });
+$('skipBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (G.state === 'var' || G.state === 'varLance') Arbitragem.terminar(); else if (G.penCine && !G.espectador) G.penCine.pular(); else if (G.state === 'cenaGol') CenaPosGol.terminar(); else if (G.state === 'evento') EventoRaro.terminar(); else if (G.state === 'subst') terminarSubstituicao(); else if (G.state === 'replay') terminarReplay(); else if (G.espectador && !G.pulando) pularParaResultado(); else if (G.state === 'fim') terminarCenaFinal(); else if (G.state === 'intervalo') { if (!G.intTela) chegarAoIntervalo(); } else if (G.state === 'foul') pularParalisacao(); else skipRestart(); });
 
 // (7.4.13) três câmeras: BOLA (atrás de você, virada para a bola) → FRENTE (fixa para o gol) → LIVRE (você arrasta a tela, do
 //   lado direito, para a direção em que quer olhar; para cima e para baixo sobe e desce a câmera)
@@ -16486,6 +16679,7 @@ window.addEventListener('keydown', (e) => {
   const K = (a) => tecla(a, e.code);
   const mode = computeMode();
   if (G.state === 'restart' && (e.code === 'Enter' || e.code === 'Escape')) { skipRestart(); return; }
+  if ((G.state === 'var' || G.state === 'varLance') && (e.code === 'Enter' || e.code === 'Escape')) { Arbitragem.terminar(); return; }   // (8.1.5)
   if (G.state === 'cenaGol' && (e.code === 'Enter' || e.code === 'Escape')) { CenaPosGol.terminar(); return; }   // (7.6.6) pula para o replay
   if (G.state === 'foul' && (e.code === 'Enter' || e.code === 'Escape')) { pularParalisacao(); return; }
   if (entradaTravada() && KICK_STATES.includes(G.state)) return;   // (7.6.10) cartão do treino aberto: nada de cobrar pelo teclado
@@ -16720,6 +16914,7 @@ function padApertou(b) {
   }
   if (eh('pausa')) { pauseGame(); return; }
   if (G.state === 'restart') { if (b === 0) skipRestart(); return; }
+  if (G.state === 'var' || G.state === 'varLance') { if (b === 0 || eh('pularFesta')) Arbitragem.terminar(); return; }   // (8.1.5)
   if (G.state === 'cenaGol') { if (b === 0 || eh('pularFesta')) CenaPosGol.terminar(); return; }   // (7.6.6)
   if (G.state === 'foul') { if (b === 0) pularParalisacao(); return; }
   if (G.state === 'dribble' && G.timing) { tocarDribleComBotao(b); return; }
@@ -17229,6 +17424,7 @@ function resetMatch() {
   G.furaoCine = null;
   G.fimModo = null; G.fimIni = null; G.fimTom = null;
   montarTimes(PARTIDA);                            // escalação nova (tira suspensos/lesionados, banco cheio)
+  G.varGol = null; G.varLances = []; G.offPerto = null; G.vantagem = null; G.cartoesPend = []; G.golSeq = 0;   // (8.1.5)
   limparReplay();
   Object.assign(G, { subsFila: [], trocas: [], lesoes: [], espectador: false, pulando: false, subst: null, substToque: null, pen: null, penaltisPlacar: null, resultado: null, voando: [], tVoa: 0, voaParada: null });
   $('skipBtn').textContent = T('Pular ▶'); painelPenaltis();
@@ -17313,6 +17509,7 @@ function relogioDoGol(x) {
   return f(r.s) + (r.ac > 0 ? '+' + f(r.ac) : '');
 }
 function fimDoTempo() {
+  fecharVantagem(); for (const c of (G.cartoesPend || []).splice(0)) { if (c.off.out) continue; if (c.off.isUser) G.stats.cartoes += c.card === 'amarelo' ? 'A' : 'V'; avisoJuiz(c.card, c.off, null, c.motivo, 1 - c.off.team, true); if (c.card === 'vermelho') expulsar(c.off); }   // (8.1.5) o tempo acabou: o cartão da vantagem só é anotado
   if ((G.tempo || 1) < nTempos()) intervalo(); else apitoFinal();
 }
 // (7.4.10) O INTERVALO: o apito, os jogadores SAINDO DE CAMPO (vão para o túnel do estádio; sem túnel, para a lateral dos
@@ -18825,6 +19022,7 @@ function cameraGoal() {
   if (G.fintaCine) return cameraFinta();
   if (G.camOvo) return G.camOvo;                   // cena do ovo de páscoa
   if (G.state === 'cenaGol') return CenaPosGol.camera();   // (7.6.6)
+  if (G.state === 'var') return Arbitragem.camera();       // (8.1.5)
   if (G.celebAuto) return cameraCelebAuto();
   if (G.state === 'goal' && G.golAutor) {         // gol de outro: câmera na comemoração de quem fez
     const a = G.golAutor, Gp = G.golGrupo;
@@ -19483,6 +19681,10 @@ function syncMeshes(dt) {
     if (p.refPose === 'apito') { aZR = 2.95; aXR = -0.1; aZL = 1.55; aXL = 0.1; }
     else if (p.refPose === 'cartao') { aZR = 3.05; aXR = -0.05; aZL = 0; aXL = 0.2; }
     else if (p.refPose === 'bandeira') { aZR = 3.0; aXR = -0.15; }
+    else if (p.refPose === 'vantagem') { const v = Math.sin(agora / 150) * 0.12; aZL = aZR = 1.62 + v; aXL = 0.16; aXR = -0.16; }   // (8.1.5) vantagem: os dois braços esticados para a frente, levando o jogo
+    else if (p.refPose === 'segue') { aZR = 1.5 + Math.sin(agora / 130) * 0.25; aXR = -0.2; }   // segue o jogo: um braço só
+    const cenaP = p.cenaPose ? p.cenaPose(agora / 1000, p) : null;   // (8.1.5) a pose da cena do VAR (arbitragem.js): { zE, zD, xE, xD, cE: [x, z], cD, cab, y }
+    if (cenaP) { aZL = cenaP.zE || 0; aZR = cenaP.zD || 0; aXL = cenaP.xE || 0; aXR = cenaP.xD || 0; }
     // Barreira: mãos juntas na frente do corpo.
     if (p.wallSlot >= 0 && G.sp && G.sp.kind === 'falta') { aZL = aZR = 0.45; aXL = -0.35; aXR = 0.35; }
     m.bracoE.rotation.z += (aZL - m.bracoE.rotation.z) * k;
@@ -19575,6 +19777,7 @@ function syncMeshes(dt) {
       if (p.dkVis > 0) { const V = DISPUTA_POSES[p.disputaVar || 0]; usarCotovelo(p.disputaLado < 0 ? m.bracoE : m.bracoD, (p.disputaLado < 0 ? 1 : -1) * V.cx * p.dkVis, V.cz * p.dkVis); }
     }
     if (!p.celeb && !(p.lamento === 'sentado' && p.lamentoK > 0) && !(p.isUser && G.celebAuto) && m.joelhosLigados) usarJoelhos(m, 0, 0);
+    if (cenaP) { if (cenaP.cE) usarCotovelo(m.bracoE, cenaP.cE[0], cenaP.cE[1]); if (cenaP.cD) usarCotovelo(m.bracoD, cenaP.cD[0], cenaP.cD[1]); if (cenaP.cab) usarCabeca(m, cenaP.cab); if (cenaP.y) m.raiz.position.y = Math.max(m.raiz.position.y, cenaP.y); }   // (8.1.5)
     if (aG > 0.01 && !(p.slidePose > 0) && !lamentando) usarJoelhos(m, -2 * aG, -2 * aG);
     if (p._slideJ > 0.01) usarJoelhos(m, SLIDE_POSE.joelhoTras * p._slideJ, 0);   // (7.2.0) a perna de trás dobrada por baixo
     if (p._calcE > 0.01) usarJoelhos(m, -0.0001, -1.35 * p._calcE - 0.0001);   // (8.0.32) o calcanhar sobe atrás (o joelho dobra)
@@ -19707,6 +19910,7 @@ function stepGame(dt, rdt) {
   updateExpulsos(dt);
   updateFoul(rdt);
   updateApito(rdt);
+  atualizarLances(dt); atualizarVantagem(dt);       // (8.1.5) os lances para o VAR e a lei da vantagem
   if (G.state === 'fim') updateFimDeJogo(rdt);
   if (G.penCine) { try { G.penCine.tick(dt, rdt); } catch (e) { console.error('[Pênaltis]', e); disputaQuebrou(); } }   // (8.1.6) quem dirige a disputa (penaltis.js)
   if (G.state === 'intervalo') updateIntervalo(rdt);
@@ -19729,11 +19933,13 @@ function stepGame(dt, rdt) {
     if (G.celebT <= 0) endCelebration();
   }
   if (G.state === 'cenaGol') CenaPosGol.atualizar(rdt);   // (7.6.6)
+  if (G.state === 'var') Arbitragem.atualizar(rdt);       // (8.1.5) a cena do VAR
   if (G.state === 'goal') {
     G.goalTimer -= rdt;
     G.goalT = (G.goalT || 0) + rdt;
     atualizarGrupoDoGol(rdt);
     if (G.goalT > 0.8) G.targetScale = 1;          // câmera lenta só no comecinho
+    if (G.goalTimer <= 0 && !G.fading && chamarVar(() => {})) return;   // (8.1.5)
     if (G.goalTimer <= 0 && !G.fading && !G.cenaGolFeita) { G.cenaGolFeita = true; if (CenaPosGol.iniciar(() => {})) return; }   // (7.6.6)
     if (G.goalTimer <= 0 && !G.fading && !G.replayFeito) { G.replayFeito = true; iniciarReplayGol(() => {}); return; }   // replay antes da saída
     if (G.goalTimer <= 0 && !G.fading) {
@@ -20245,6 +20451,7 @@ function frame(now) {
   last = now;
   let dt = 0;
   if (G.state === 'replay') atualizarReplay(rdt);   // replay: só mostra a gravação (o jogo fica parado)
+  else if (G.state === 'varLance') Arbitragem.atualizarLance(rdt);   // (8.1.5) o lance na tela do VAR (a gravação, com a marcação)
   else if (G.pulando) { avancarRapido(); syncMeshes(1 / 60); updateCamera(rdt); }   // pulando para o resultado
   else if (G.state === 'subst') { atualizarSubstituicao(rdt); updateOfficials(0, rdt); syncMeshes(rdt); updateCamera(rdt); }   // cena da troca
   else if (G.state === 'evento') { EventoRaro.atualizar(rdt); syncMeshes(rdt); EventoRaro.depoisDoDesenho(); updateCamera(rdt); }   // (8.0.8) o evento raro (bicho, invasão, sinalizadores)
@@ -21289,40 +21496,52 @@ function motivoFora(f) {
   return '';
 }
 
-// (7.2.0) VISUAL DA IA NA PARTIDA (do seu time e do adversário): cada jogador sorteia, pela semente dele (fica sempre igual),
-//   o que da loja vai usar — corte e barba especiais (barbearia), chuteira premium, tatuagens, luva e as comemorações.
-//   Brinco e colar ficam com 1 a cada 5 jogadores (são as peças que mais pesam no boneco).
-const VISUAL_IA = { CORTE: 0.3, BARBA: 0.18, CHUTEIRA: 0.35, TATUAGEM: 0.4, DUAS_TAT: 0.35, JOIA: 0.2, LUVA: 0.06 };
-function visualDaIA(j, isGK) {
+// (7.2.0) O VISUAL DE CADA JOGADOR (do seu time e do adversário), sorteado pela semente dele (fica sempre igual).
+//   (8.1.5, pedido do Herick) "todos os jogadores devem poder ser gerados com qualquer recurso que exista no jogo": TODOS os cortes, barbas,
+//   chuteiras, tatuagens, brincos, colares, luvas, óculos, relógios e comemorações entram no sorteio, inclusive os da cidade grande (metro).
+//   Agora o elenco já nasce com o visual (serieb.js, varzea.js e torneios.js chamam o visualDoJogador): é a MESMA pessoa no vestiário, no
+//   CT, no ônibus e em campo (antes o visual só existia na partida). _vis = quantas peças a loja tinha no sorteio (carregou mais depois: refaz).
+//   Quem não tem semente (João, Lúcia, Caio... e os rostos conhecidos da cidade) fica com o visual dele.
+// (8.1.5, pedido do Herick) O ÁRBITRO NÃO DEIXA ENTRAR COM ACESSÓRIO: nos estádios, brinco, colar, luva, óculos e relógio ficam no vestiário
+//   (o seu também); a tatuagem, o cabelo e a chuteira vão. Na várzea, no society/sintético e no futsal pode tudo (podeAcessorio).
+const VISUAL_IA = { CORTE: 0.5, BARBA: 0.3, CHUTEIRA: 0.5, TATUAGEM: 0.5, DUAS_TAT: 0.4, BRINCO: 0.3, COLAR: 0.26, LUVA: 0.08, OCULOS: 0.08, RELOGIO: 0.16, CAMISA: 0.05 };
+const assinaturaVisual = () => ESTILOS_CABELO.length + ESTILOS_BARBA.length + CHUTEIRAS.length + TATUAGENS.length + ACESSORIOS.length;
+function visualDoJogador(j, isGK) {
   const r = sorteador((((j.semente || sementeDe(j.nome || 'x')) * 2654435761) ^ 0x5bd1e995) >>> 0), pk = (l) => l[Math.floor(r() * l.length)];
-  const fem = j.genero === 'F', V = {};
-  const cortes = ESTILOS_CABELO.map((h, i) => i).filter((i) => ESTILOS_CABELO[i].cosmetico && !ESTILOS_CABELO[i].metro && ['U', fem ? 'F' : 'M'].includes(generoDoCabelo(i)));
+  const fem = j.genero === 'F', V = { _vis: assinaturaVisual() }, idx = (L, f) => L.map((x, i) => i).filter((i) => f(L[i], i));
+  const cortes = idx(ESTILOS_CABELO, (h, i) => h.cosmetico && (h.metro ? h.metro === (fem ? 'F' : 'M') : ['U', fem ? 'F' : 'M'].includes(generoDoCabelo(i))));
   if (cortes.length && r() < VISUAL_IA.CORTE) V.estilo = pk(cortes);
-  // (8.0.10) os cortes dos salões: lista e semente à parte (quem já usava corte da loja continua com ele); os de mais de 14 caixas ficam só para o jogador
-  { const mt = ESTILOS_CABELO.map((h, i) => i).filter((i) => ESTILOS_CABELO[i].metro === (fem ? 'F' : 'M') && ESTILOS_CABELO[i].caixas.length <= 14);
-    if (mt.length) { const r5 = sorteador((((j.semente || sementeDe(j.nome || 'x')) * 40503) ^ 0x2f6b1c3d) >>> 0); if (r5() < 0.08) V.estilo = mt[Math.floor(r5() * mt.length)]; } }
-  const barbas = fem ? [] : ESTILOS_BARBA.map((b, i) => i).filter((i) => ESTILOS_BARBA[i].cosmetico && !ESTILOS_BARBA[i].metro);   // (8.0.14) idem
+  const barbas = fem ? [] : idx(ESTILOS_BARBA, (b) => b.cosmetico);
   if (barbas.length && r() < VISUAL_IA.BARBA) V.barba = pk(barbas);
-  const premium = CHUTEIRAS.map((c, i) => i).filter((i) => CHUTEIRAS[i].loja);
+  const premium = idx(CHUTEIRAS, (c) => c.loja);
   if (premium.length && r() < VISUAL_IA.CHUTEIRA) V.chuteira = pk(premium);
-  const E = {}, tipo = (t) => ACESSORIOS.filter((a) => a.tipo === t && !a.metro), metal = () => pk(METAIS).k, TATS = TATUAGENS.filter((t) => !t.metro);   // (8.0.32) os jogadores das partidas: só as peças de antes (o visual sorteado de cada um não muda)
-  if (r() < VISUAL_IA.TATUAGEM) { E.t = {}; E.leve = 1; const n = r() < VISUAL_IA.DUAS_TAT ? 2 : 1; for (let i = 0; i < n; i++) E.t[pk(LUGARES_TATUAGEM).k] = pk(TATS).k; }
-  if (r() < VISUAL_IA.JOIA) {                       // 1 em 5: brinco, colar ou os dois
-    const q = r();
-    if (q < 0.7 || fem) E.b = [pk(tipo('brinco')).k, metal()];
-    if (q > 0.4) E.c = [pk(tipo('colar')).k, metal()];
-  }
-  if (!isGK && r() < VISUAL_IA.LUVA) E.l = [pk(tipo('luva').filter((a) => a.k !== 'luva_goleiro')).k, metal()];
-  V.enfeites = E.t || E.b || E.c || E.l ? E : null;
-  // comemorações: duas sorteadas entre as de sempre e as da loja
-  const todas = Object.keys(CELEBRACOES).filter((k) => CELEBRACOES[k].loja || CELEB_BASE.includes(k));
-  const a = pk(todas); let b = pk(todas); if (b === a) b = pk(todas);
+  const E = {}, tipo = (t) => ACESSORIOS.filter((a) => a.tipo === t && a.k !== 'luva_goleiro'), peca = (t) => { const A = pk(tipo(t)); return [A.k, A.metal || pk(METAIS).k]; };   // (as da cidade grande têm o metal fixo)
+  if (r() < VISUAL_IA.TATUAGEM) { E.t = {}; E.leve = 1; const n = r() < VISUAL_IA.DUAS_TAT ? 2 : 1; for (let i = 0; i < n; i++) E.t[pk(LUGARES_TATUAGEM).k] = pk(TATUAGENS).k; }
+  if (r() < VISUAL_IA.BRINCO) E.b = peca('brinco');
+  if (r() < VISUAL_IA.COLAR) E.c = peca('colar');
+  if (!isGK && r() < VISUAL_IA.LUVA) E.l = peca('luva');
+  if (r() < VISUAL_IA.OCULOS) E.o = peca('oculos');
+  if (r() < VISUAL_IA.RELOGIO) E.r = peca('relogio');
+  V.enfeites = Object.keys(E).length ? E : null;
+  // comemorações: duas sorteadas entre todas (tirar a camisa fica à parte: scoreGoal)
+  const todas = CELEB_IA(), a = pk(todas); let b = pk(todas); if (b === a) b = pk(todas);
   V.celebsIA = [a, b];
   return V;
 }
+// põe (ou refaz) o visual num jogador de elenco; devolve o próprio
+function vestirVisual(j) {
+  if (!j || j.semente == null || j.rostoFixo) return j;
+  try { if (j._vis !== assinaturaVisual()) { if (!j._base) j._base = { estilo: j.estilo, barba: j.barba, chuteira: j.chuteira }; Object.assign(j, j._base, visualDoJogador(j, j.pos === 'GK')); } } catch (e) { /* sem a loja carregada: fica como veio */ }
+  return j;
+}
+// a aparência de um jogador a partir só da semente (o contato do Zap Zap, o colega do boliche): igual à do elenco
+function aparenciaDoJogador(semente, genero) { return vestirVisual(Object.assign({ semente, genero: genero || 'M' }, gerarAparencia(semente, genero || 'M'))); }
+const podeAcessorio = (campo) => !campo || campo.estadio === 'varzea' || campo.estadio === 'society';
+function semAcessorios(E) { if (!E || !E.t) return null; const S = { t: E.t }; if (E.cor) S.cor = E.cor; if (E.leve) S.leve = E.leve; return S; }   // só a tatuagem (e as cores dela)
+const enfeitesEmCampo = (P, E) => (P.criancas ? null : podeAcessorio(P.campo) ? E : semAcessorios(E));
 // Cria UM jogador (escalação e substituição usam a mesma função).
 function criarJogador(P, team, f, j, num, isUser) {
-  if (!isUser && !P.criancas) { try { j = Object.assign({}, j, visualDaIA(j, f.role === 'GK')); } catch (e) { /* sem a loja carregada: fica como veio */ } }
+  if (!isUser && !P.criancas) { if (j.semente != null) j = vestirVisual(Object.assign({}, j)); else { try { j = Object.assign({}, j, { celebsIA: visualDoJogador(j).celebsIA }); } catch (e) { /* nada */ } } }   // (8.1.5) o visual já vem do elenco; quem tem rosto conhecido só sorteia as comemorações
   const dir = atkDe(team), T = P.timesObj[team], U = P.uniformes[team], isGK = f.role === 'GK';   // (8.0.32) quem entra no 2º tempo já ataca para o lado certo
   const nome = isUser ? P.usuario.nome : j.nome;
   const mesh = makeAthlete({
@@ -21331,7 +21550,7 @@ function criarJogador(P, team, f, j, num, isUser) {
     calcao: U.calcao, meia: isGK ? U.goleiro : U.meia, sola: U.sola, emblema: T.emblema, modelo: modeloDaCamisa(U, isGK), peito: U.peito,
     patro: isUser && !isGK && P.usuario && P.usuario.patro ? P.usuario.patro : null,   // (8.0.8) o patrocínio pessoal no peito
     capitao: isUser && !!(P.usuario && P.usuario.capitao),   // (8.0.17) a braçadeira de capitão (modo história: confiança 100 e uma temporada no clube)
-    pele: j.pele, cabelo: j.cabelo, estilo: j.estilo, barba: j.barba, rosto: j.rosto, labio: j.labio, corBarba: j.corBarba, nomeCamisa: j.nomeCamisa, manga: j.manga, meiao: j.meiao, chuteira: j.chuteira, luva: isGK ? 0xf2f2ee : null, enfeites: P.criancas ? null : j.enfeites,
+    pele: j.pele, cabelo: j.cabelo, estilo: j.estilo, barba: j.barba, rosto: j.rosto, labio: j.labio, corBarba: j.corBarba, nomeCamisa: j.nomeCamisa, manga: j.manga, meiao: j.meiao, chuteira: j.chuteira, luva: isGK ? 0xf2f2ee : null, enfeites: enfeitesEmCampo(P, j.enfeites),
     nome: isUser ? (P.controleTime ? nome : 'VOCÊ') : nome, fundoNome: isUser && !P.controleTime ? 'rgba(201,106,18,0.92)' : corFundoNome(U.camisa),   // (7.6.7) time inteiro: o nome (o personagem escolhido) em vez de VOCÊ
   });
   marcarFusao(mesh);
@@ -21443,6 +21662,7 @@ function montarTimes(P) {
   P.subsUsadas = [0, 0];
   CORPOS = players.concat(officials);
   montarReservasBanco(P);
+  try { if (window.Arbitragem) Arbitragem.montarCabine(temVar()); } catch (e) { console.warn('[VAR] cabine:', e); }   // (8.1.5)
 }
 
 // ---------------------------------------------------------------------
@@ -21471,10 +21691,10 @@ function esperaDe(d, k) {                          // onde o reserva "d" espera 
 }
 // (7.4.11) quem vai entrar espera no MEIO-CAMPO, fora do campo, do lado do 4º árbitro (cada time do seu lado), lado a lado
 function esperaBanco(team, k) { const s = team === 0 ? -1 : 1; return { x: s * (0.95 + k * 0.85), z: -(HALF_W + LADO_BANCO.espera) }; }
-function bonecoDoBanco(P, team, j, role, numero, isUser) {
+function bonecoDoBanco(P, team, j, role, numero, isUser, noVestiario) {   // (8.1.5) noVestiario: com os acessórios (no banco e em campo, nos estádios, só a tatuagem)
   const T = P.timesObj[team], U = P.uniformes[team], gk = role === 'GK';
   const m = makeAthlete({ camisa: gk ? U.goleiro : U.camisa, listra: U.listra, gola: U.gola, numero: numero || '', calcao: U.calcao, meia: gk ? U.goleiro : U.meia, sola: U.sola,
-    capitao: !!j.capitao, emblema: T.emblema, modelo: modeloDaCamisa(U, gk), peito: U.peito, pele: j.pele, cabelo: j.cabelo, estilo: j.estilo || 0, barba: j.barba, rosto: j.rosto, labio: j.labio, corBarba: j.corBarba, nomeCamisa: j.nomeCamisa, manga: j.manga, meiao: j.meiao, chuteira: j.chuteira, luva: gk ? 0xf2f2ee : null, enfeites: P.criancas ? null : j.enfeites, nome: isUser ? 'VOCÊ' : j.nome, fundoNome: corFundoNome(U.camisa) });
+    capitao: !!j.capitao, emblema: T.emblema, modelo: modeloDaCamisa(U, gk), peito: U.peito, pele: j.pele, cabelo: j.cabelo, estilo: j.estilo || 0, barba: j.barba, rosto: j.rosto, labio: j.labio, corBarba: j.corBarba, nomeCamisa: j.nomeCamisa, manga: j.manga, meiao: j.meiao, chuteira: j.chuteira, luva: gk ? 0xf2f2ee : null, enfeites: noVestiario && !P.criancas ? j.enfeites : enfeitesEmCampo(P, j.enfeites), nome: isUser ? 'VOCÊ' : j.nome, fundoNome: corFundoNome(U.camisa) });
   m.etiqueta.visible = false;
   marcarFusao(m);
   scene.add(m.raiz);
@@ -22245,7 +22465,8 @@ function avancarRapido() {
     if (G.state === 'intervalo') { fimDoIntervalo(); continue; }
       if (G.pen && G.pen.dirigida) { G.pen.dirigida = false; G.penCine = null; simularPenaltisRestantes(); continue; }   // (8.1.6)
     if (G.state === 'penaltis') { simularPenaltisRestantes(); continue; }
-    if (G.state === 'goal' || G.state === 'celebrate') { G.replayFeito = true; G.fading = false; kickoff(G.lastConceded); continue; }
+    if (G.state === 'var' || G.state === 'varLance') { Arbitragem.terminar(); continue; }   // (8.1.5)
+    if (G.state === 'goal' || G.state === 'celebrate') { G.replayFeito = true; G.fading = false; if (G.varGol && !G.varGol.feito) { const V = G.varGol; V.feito = true; if (V.anula) { anularGol(V); continue; } } kickoff(G.lastConceded); continue; }
     if (G.state === 'foul') { pularParalisacao(); continue; }
     if (G.state === 'restart') { skipRestart(); }
     G.time += 1 / 60;
@@ -24569,6 +24790,7 @@ const Escolha = (() => {                              // caixa de ESCOLHAS (reut
 #escolha.centro { top: 0; align-items: center; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
 /* escolha SEM título com uma fala aberta (a pergunta já está na fala): os botões ficam em cima, sem cobrir a caixa da fala */
 #escolha.sobreFala { top: 0; align-items: flex-start; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+@media (max-height: 332px) { #escolha.sobreFala { padding-top: calc(4px + env(safe-area-inset-top, 0px)); } #escolha.sobreFala .escCaixa { gap: 4px; padding: 0 6px 3px; } #escolha.sobreFala .escLista { gap: 4px; } }   /* (8.1.8) tela baixa: as três opções não cobrem o nome de quem fala */
 #escolha .escTit[hidden] { display: none; }
 #escolha .escCaixa { --p: var(--p3, 3px); box-sizing: border-box; width: min(720px, 100%); padding: 4px 6px 8px; display: flex; flex-direction: column; gap: 8px;
   border: solid transparent; border-width: calc(var(--p) * 7); border-image: var(--sp-escuro) 7 fill / calc(var(--p) * 7) stretch; image-rendering: pixelated; }
@@ -25132,11 +25354,11 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('academia academiaMetro apresentacao autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
-    + 'casaVida casas cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke '
+  const TODOS = ('intervalo posicaoTime vestiario academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+    + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
-    + 'lazerMetro lesaoMetro libertadores livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pesca pescamar pizzaria redesSociais '
+    + 'lazerMetro lesaoMetro libertadores livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
     + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho').split(' ');
   async function guardarTudo() {
@@ -26815,6 +27037,7 @@ function ajustarCortePersonagem() {
 }
 Fases.carregar('estadiosA').catch((e) => console.warn('[Estádio A] estadiosA.js não veio:', e));   // os estádios do Brasileirão A (antes da 1ª partida de lá)
 Fases.carregar('uniformes').catch((e) => console.warn('[Uniformes] uniformes.js não veio:', e));   // o desenho das camisas dos times do Brasileirão A e B
+Fases.carregar('arbitragem').then(() => { if (PARTIDA) Arbitragem.montarCabine(temVar()); }).catch((e) => console.warn('[VAR] arbitragem.js não veio (as decisões valem, sem a cena):', e));   // (8.1.5)
 const Cosmeticos = { pronto: Fases.carregar('cosmeticos').then(() => { ajustarCortePersonagem(); return Fases.carregar('bolasMetro').then(() => { FutebolCosmeticos.reaplicarBola(); }, (e) => console.warn('[Cosméticos] bolasMetro.js não veio (as bolas ficam nas de triângulos):', e)); /* (8.1.4) */ }, (e) => console.warn('[Cosméticos] cosmeticos.js não veio:', e)) };
 
 montarTelaDeConfig();
@@ -26944,7 +27167,7 @@ const TelaEspera = (() => {
   // a tela está preta de verdade? (uma capa visível, opaca e sem texto; e a tela "Carregando" fechada)
   function preta() {
     const car = document.getElementById('carregando'); if (car && !car.hidden) return false;
-    for (const id of ['dialogo', 'escolha', 'mtCard', 'csP', 'lzZap']) { const q = document.getElementById(id); if (q && !q.hidden && getComputedStyle(q).display !== 'none') return false; }   // uma fala, uma escolha ou um cartão em cima do preto é cena, não espera
+    for (const id of ['dialogo', 'escolha', 'mtCard', 'csP', 'lzZap', 'rlLeg']) { const q = document.getElementById(id); if (q && !q.hidden && getComputedStyle(q).display !== 'none') return false; }   // uma fala, uma escolha ou um cartão em cima do preto é cena, não espera
     for (const id of CAPAS) { const c = document.getElementById(id); if (c && !c.hidden && !c.classList.contains('claro') && !(c.innerText || '').trim()) return true; }
     return false;
   }

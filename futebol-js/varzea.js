@@ -149,11 +149,11 @@
       const ap = typeof gerarAparencia === 'function' ? gerarAparencia(sem, fem ? 'F' : 'M') : {};
       const j = Object.assign({ nome: nome0, genero: fem ? 'F' : 'M', semente: sem, pos, titular, hab: gerarHab(alvo, pos, sem, extra) }, ap);
       j.media = r1(mediaPos(j.hab, pos));
-      out.push(j);
+      out.push(typeof vestirVisual === 'function' ? vestirVisual(j) : j);   // (8.1.5) o visual sorteado entre tudo o que existe no jogo
     });
     if (t.k === NOSSO) {                                                   // o Rafa é o olheiro: o rosto dele é o do sintético
       const rafa = out.find((j) => j.nome === 'Rafa');
-      if (rafa && typeof gerarAparencia === 'function') Object.assign(rafa, gerarAparencia(6161, 'M'), { nome: 'Rafa', genero: 'M' });
+      if (rafa && typeof gerarAparencia === 'function') Object.assign(rafa, gerarAparencia(6161, 'M'), { nome: 'Rafa', genero: 'M', rostoFixo: true });
     }
     return (ELENCOS[t.k] = out);
   }
