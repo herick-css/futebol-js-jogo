@@ -1822,7 +1822,7 @@
   function edificio(o) {
     const r = o.r, w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, G = new Geo();
     const h = o.h, cor = o.cor;
-    G.gt = 4;                                                         // (8.1.11) o corpo do prédio é parede (reboco ou tijolo)
+    G.gt = o.parede || 4;                                             // (8.1.11) o corpo do prédio é parede. (8.3.1) 4 massa lisa (tijolo no avermelhado, tábua no marrom), 30 massa com frisos, 27 pastilha
     if (o.nicho) {                                                    // vão de verdade na frente (o balcão do lanche): o corpo é montado em pedaços em volta dele
       const N = o.nicho, zf = d / 2 - N.prof / 2, xl = N.u - N.larg / 2, xr = N.u + N.larg / 2;
       G.box(w, h, d - N.prof, cor, 0, 0, -N.prof / 2, '#9a968c');
@@ -1830,13 +1830,14 @@
       if (xr < w / 2 - 0.01) G.box(w / 2 - xr, h, N.prof, cor, (xr + w / 2) / 2, 0, zf, '#9a968c');
       G.box(N.larg, h - N.alt, N.prof, cor, N.u, N.alt, zf, '#9a968c');
     } else G.box(w, h, d, cor, 0, 0, 0, '#9a968c');
-    G.gt = 0;
+    G.gt = o.base || (Math.round(cx * 3 + cz) % 2 ? 26 : 4);           // (8.3.1) o barrado: 26 filetes de pedra, 27 azulejo, 4 pintado
     { const bc = o.barrado || escurece(cor, 0.72);                      // com vão (o balcão) o barrado também é em pedaços: antes uma caixa inteira cobria o vão e escondia as pernas do seu Valdemar
       if (o.nicho) { const N = o.nicho, zf = d / 2 - N.prof / 2, xl = N.u - N.larg / 2, xr = N.u + N.larg / 2;
         G.box(w + 0.08, 0.9, d - N.prof + 0.08, bc, 0, 0, -N.prof / 2);
         if (xl > -w / 2 + 0.01) G.box(xl + w / 2 + 0.08, 0.9, N.prof + 0.04, bc, (xl - w / 2) / 2, 0, zf + 0.02);
         if (xr < w / 2 - 0.01) G.box(w / 2 - xr + 0.08, 0.9, N.prof + 0.04, bc, (xr + w / 2) / 2, 0, zf + 0.02);
       } else G.box(w + 0.08, 0.9, d + 0.08, bc, 0, 0, 0); }
+    G.gt = 0;
     if (o.andares > 1) for (let a = 1; a < o.andares; a++) G.box(w + 0.06, 0.2, d + 0.06, o.faixa || escurece(cor, 0.85), 0, a * (h / o.andares) - 0.1, 0);
     G.vid = new Geo();                                                // os vidros que acendem à noite ficam numa peça à parte (material com brilho)
     if (o.montar) o.montar(G, w, d, h);
@@ -1883,7 +1884,7 @@
       for (const v of G.c) D.c.push(v); };
     const predio = (r, frente, h, andares, cor, o) => {
       o = o || {}; const w = r.x1 - r.x0, d = r.z1 - r.z0, G = new Geo(); G.vid = new Geo();
-      G.gt = 4; G.box(w, h, d, cor, 0, 0, 0, '#9a968c'); G.gt = 0; G.box(w + 0.08, 0.9, d + 0.08, escurece(cor, 0.72), 0, 0, 0);
+      G.gt = andares > 1 ? 30 : 4; G.box(w, h, d, cor, 0, 0, 0, '#9a968c'); G.gt = 26; G.box(w + 0.08, 0.9, d + 0.08, escurece(cor, 0.72), 0, 0, 0); G.gt = 0;
       for (let a = 1; a < andares; a++) G.box(w + 0.06, 0.2, d + 0.06, escurece(cor, 0.85), 0, a * (h / andares) - 0.1, 0);
       porta(G, w, d, 'f', -w * 0.18, 1.1, 2.2, '#5b3a22');
       for (let a = 0; a < andares; a++) for (let u = -w / 2 + 1.2; u < w / 2 - 0.8; u += 2.2) if (a > 0 || Math.abs(u + w * 0.18) > 1.2) janela(G, w, d, 'f', u, 1.0 + a * (h / andares), 1.0, 1.1);
@@ -1987,7 +1988,7 @@
     if (S.entorno) S.entorno.montar(g, te);                              // (8.2.3) os morros, as roças, as estradas de fora, a cerca e o horizonte (entorno.js)
 
     // --- calçadas elevadas (12 cm) com meio-fio mais escuro
-    { const tc = guardar(texCalcada()), mTop = guardar(new THREE.MeshLambertMaterial({ map: tc, userData: { gfxChao: 1 } })), mLado = guardar(new THREE.MeshLambertMaterial({ color: 0x6f7278 }));   // lajotas quadradas no topo (cinza)
+    { const tc = guardar(texCalcada()), mTop = guardar(new THREE.MeshLambertMaterial({ map: tc, userData: { gfxMat: 25 } })), mLado = guardar(new THREE.MeshLambertMaterial({ color: 0x6f7278, userData: { gfxMat: 29 } }));   // lajotas quadradas no topo (cinza)
       // todas as calçadas em DUAS malhas (o piso de lajota e as beiradas): uma caixa por calçada com 6 materiais eram até 6 desenhos cada
       { const A = { p: [], n: [], u: [] }, B = { p: [], n: [], u: [] };
         for (const c of CALCADAS) {
@@ -2005,7 +2006,7 @@
         } } }
 
     // --- prédio do jogador (4 andares, caixa d'água, sacadas, portão de ferro azul aberto)
-    edificio({ r: R(150, 268, 112, 87), frente: 1, h: 12, andares: 4, fundos: false, equipamentos: false, cor: '#e6c88e', barrado: '#b48a5a', faixa: '#cfae74',
+    edificio({ r: R(150, 268, 112, 87), frente: 1, h: 12, andares: 4, fundos: false, equipamentos: false, cor: '#e6c88e', barrado: '#b48a5a', faixa: '#cfae74', parede: 30, base: 26,
       montar: (G, w, d) => {
         for (let a = 0; a < 4; a++) for (let i = 0; i < 5; i++) { const u = -w / 2 + 2.3 + i * ((w - 4.6) / 4); if (a === 0 && i === 2) continue; janela(G, w, d, 'f', u, a * 3 + 1.0, 1.3, 1.25); if (a > 0 && i % 2 === 1) { G.box(2.6, 0.14, 1.1, '#cfc7b4', u, a * 3 + 0.05, d / 2 + 0.55); G.box(2.6, 0.9, 0.06, '#5c6670', u, a * 3 + 0.19, d / 2 + 1.07); } }
         for (const f of ['r', 'l', 'b']) for (let a = 0; a < 4; a++) for (let i = 0; i < 4; i++) janela(G, w, d, f, (f === 'b' ? -w / 2 + 3 + i * ((w - 6) / 3) : -d / 2 + 2.5 + i * ((d - 5) / 3)), a * 3 + 1.0, 1.2, 1.2);
@@ -2027,7 +2028,7 @@
       g.add(G.malha(MAT)); }                                                         // degrau
 
     // --- comércio da avenida (lado norte: frente para o sul; lado sul: frente para o norte)
-    edificio({ r: R(335, 268, 92, 87), frente: 1, h: 8.5, andares: 1, cor: '#a8443d', barrado: '#6e2a26', platibanda: '#8a3530',
+    edificio({ r: R(335, 268, 92, 87), frente: 1, h: 8.5, andares: 1, cor: '#a8443d', barrado: '#6e2a26', base: 27, platibanda: '#8a3530',
       letreiro: { txt: 'CINEMA', fundo: '#1c1c22', cor: '#f2c230', w: 9, h: 1.6, y: 5.6, fora: 0.5 },
       montar: (G, w, d) => {
         naFace(G, w, d, 'f', 0, 0, 0, 4.2, 2.8, 0.14, '#2c2c34');
@@ -2036,17 +2037,17 @@
         for (const s of [-1, 1]) { naFace(G, w, d, 'f', s * 5.2, 0.9, 0.02, 2.1, 2.9, 0.12, '#f2f2ea'); naFace(G, w, d, 'f', s * 5.2, 1.0, 0.03, 1.8, 2.6, 0.14, s < 0 ? '#3a64b8' : '#7a4fb0'); }
         naFace(G, w, d, 'f', -6.8, 0, 0, 1.3, 1.1, 0.5, '#f4efe2');                                             // bilheteria
       } });
-    edificio({ r: R(462, 305, 64, 50), frente: 1, h: 6.2, andares: 2, cor: '#f2d27a', faixa: '#e3b95a',
+    edificio({ r: R(462, 305, 64, 50), frente: 1, h: 6.2, andares: 2, cor: '#f2d27a', faixa: '#e3b95a', parede: 30, base: 26,
       letreiro: { txt: 'CAFETERIA', fundo: '#5b3a22', cor: '#f6e2b8', w: 7.5, h: 1.0, y: 6.75 },
       montar: (G, w, d) => { porta(G, w, d, 'f', -3.5, 1.4, 2.3, '#6a4428', null, true); naFace(G, w, d, 'f', 2, 0.6, 0, 6, 1.9, 0.14, '#5d7f96');
         toldo(G, w, d, 0, w - 0.6, 2.85, 1.4, ['#6a4428', '#f2e6c8']); for (let i = 0; i < 3; i++) janela(G, w, d, 'f', -4 + i * 4, 4.1, 1.3, 1.3);
         G.box(w - 1, 0.12, 1.0, '#cdbf9f', 0, 3.15, d / 2 + 0.5); G.box(w - 1, 0.85, 0.06, '#3f3a34', 0, 3.27, d / 2 + 0.98); } });
-    edificio({ r: R(767, 275, 100, 80), frente: 1, h: 5.2, andares: 1, cor: '#f4efe2', barrado: '#c8352b', platibanda: '#c8352b',
+    edificio({ r: R(767, 275, 100, 80), frente: 1, h: 5.2, andares: 1, cor: '#f4efe2', barrado: '#c8352b', platibanda: '#c8352b', base: 27,
       letreiro: { txt: 'SUPERMERCADO', fundo: '#c8352b', cor: '#fff6e0', w: 11, h: 1.3, y: 4.15 },
       montar: (G, w, d) => { naFace(G, w, d, 'f', -3, 0, 0, 7.5, 2.8, 0.14, '#5d7f96'); naFace(G, w, d, 'f', 5.2, 0, 0, 4.6, 2.8, 0.14, '#5d7f96'); naFace(G, w, d, 'f', 1.6, 0, 0, 2.4, 2.6, 0.18, '#2e3a44');
         for (let i = -2; i <= 2; i++) naFace(G, w, d, 'f', -3 + i * 1.5, 0, 0, 0.08, 2.8, 0.18, '#d8d8d0'); toldo(G, w, d, 0, w - 1, 3.2, 1.3, ['#c8352b', '#f4efe2']); } });
     // HOSPITAL (perto do prédio do jogador): a saúde do personagem só aparece aqui dentro (ficha médica)
-    S.hospital = edificio({ r: { x0: -115, x1: -93, z0: -21, z1: -5 }, frente: 1, h: 7.0, andares: 2, cor: '#f4f6f8', barrado: '#2f6f9a', faixa: '#3a8ac8', mapa: '#e8eef4',
+    S.hospital = edificio({ r: { x0: -115, x1: -93, z0: -21, z1: -5 }, frente: 1, h: 7.0, andares: 2, cor: '#f4f6f8', barrado: '#2f6f9a', parede: 27, base: 27, faixa: '#3a8ac8', mapa: '#e8eef4',
       letreiro: { txt: 'HOSPITAL', fundo: '#f4f6f8', cor: '#c8352b', w: 8, h: 1.2, y: 7.55 },
       montar: (G, w, d) => {
         naFace(G, w, d, 'f', 0, 0, 0, 3.2, 2.6, 0.14, '#7aa2bd'); naFace(G, w, d, 'f', 0, 0, 0.02, 0.08, 2.6, 0.18, '#d8d8d0');
@@ -2091,11 +2092,11 @@
     edificio({ r: R(55, 432, 88, 58), frente: -1, h: 3.6, andares: 1, cor: '#d9c27a', barrado: '#8a6b3a', platibanda: '#c9ae62',
       letreiro: { txt: 'BAR', fundo: '#1f7a4d', cor: '#f2e6c8', w: 4, h: 1.0, y: 3.65 },
       montar: (G, w, d) => { for (const u of [-5, 0, 5]) { naFace(G, w, d, 'f', u, 0, 0, 3.6, 2.7, 0.14, '#24262b'); naFace(G, w, d, 'f', u, 2.35, 0.01, 3.7, 0.4, 0.16, '#8c9199'); } } });
-    edificio({ r: R(560, 432, 92, 60), frente: -1, h: 3.9, andares: 1, cor: '#f4efe2', barrado: '#1f7a4d', platibanda: '#c8352b',
+    edificio({ r: R(560, 432, 92, 60), frente: -1, h: 3.9, andares: 1, cor: '#f4efe2', barrado: '#1f7a4d', base: 27, platibanda: '#c8352b',
       letreiro: { txt: 'PIZZARIA', fundo: '#c8352b', cor: '#f4f4ec', w: 8, h: 1.1, y: 3.95 },
       montar: (G, w, d) => { porta(G, w, d, 'f', 0, 1.6, 2.4, '#7a4a2a', null, true); for (const s of [-1, 1]) naFace(G, w, d, 'f', s * 5, 0.8, 0, 4.5, 1.8, 0.14, '#5d7f96');
         toldo(G, w, d, 0, w - 0.6, 3.2, 1.3, ['#1f7a4d', '#f4f4ec', '#c8352b']); } });
-    edificio({ r: R(668, 432, 100, 66), frente: -1, h: 6.4, andares: 2, cor: '#b9dca0', faixa: '#8fbf74', barrado: '#5f8a4a',
+    edificio({ r: R(668, 432, 100, 66), frente: -1, h: 6.4, andares: 2, cor: '#b9dca0', faixa: '#8fbf74', barrado: '#5f8a4a', parede: 30, base: 26,
       letreiro: { txt: 'RESTAURANTE', fundo: '#f4f4ec', cor: '#1f7a4d', w: 10, h: 1.1, y: 6.95 },
       montar: (G, w, d) => { porta(G, w, d, 'f', 0, 1.8, 2.4, '#5b3a22', null, true); for (const s of [-1, 1]) naFace(G, w, d, 'f', s * 5.5, 0.7, 0, 5, 1.9, 0.14, '#5d7f96');
         toldo(G, w, d, 0, w - 0.6, 2.95, 1.2, ['#1f7a4d', '#e8f2dc']); for (let i = 0; i < 4; i++) janela(G, w, d, 'f', -7.5 + i * 5, 4.3, 1.4, 1.3);
@@ -2132,7 +2133,7 @@
       // O tampo é um pouco mais largo que o corpo e sai mais para fora (ver "montar" do mLanche), por isso a caixa é generosa.
       S.col.push({ x0: cx - 1.7, x1: cx + 5.7, z0: cz - d / 2 - 0.7, z1: cz - d / 2 + 0.1 });
       S.balcao = { x: cx + 2.5, z: cz - (d / 2 - 0.9) }; }
-    edificio({ r: R(908, 432, 98, 72), frente: -1, h: 6.8, andares: 2, cor: '#5f6b7a', faixa: '#f2c230', barrado: '#3a414b',
+    edificio({ r: R(908, 432, 98, 72), frente: -1, h: 6.8, andares: 2, cor: '#5f6b7a', faixa: '#f2c230', barrado: '#3a414b', parede: 30, base: 27,
       letreiro: { txt: 'ACADEMIA', fundo: '#1c1c1f', cor: '#f2c230', w: 9, h: 1.2, y: 3.45 },
       montar: (G, w, d) => { porta(G, w, d, 'f', -5, 1.8, 2.4, '#2e3a44', null, true); naFace(G, w, d, 'f', 2, 0.5, 0, 9, 2.2, 0.14, '#7aa2bd'); naFace(G, w, d, 'f', 0, 4.0, 0, w - 2, 2.1, 0.14, '#7aa2bd');
         for (let i = -4; i <= 4; i++) naFace(G, w, d, 'f', i * 2.0, 4.0, 0.01, 0.1, 2.1, 0.17, '#2e3a44'); } });
@@ -2160,7 +2161,7 @@
 
     // --- igrejinha (nave branca, torre na frente virada para a praça, cruz)
     { const r = R(610, 140, 70, 62), w = r.x1 - r.x0, d = r.z1 - r.z0;
-      edificio({ r, frente: 1, h: 6.5, andares: 1, fundos: false, cor: '#f6f3ea', barrado: '#e2b84a', telhado: { rh: 3.0, e: 0.5, cor: '#a8462a', eixo: 'z' },
+      edificio({ r, frente: 1, h: 6.5, andares: 1, fundos: false, cor: '#f6f3ea', barrado: '#e2b84a', base: 4, telhado: { rh: 3.0, e: 0.5, cor: '#a8462a', eixo: 'z' },
         montar: (G) => { for (const f of ['r', 'l']) for (let i = 0; i < 3; i++) janela(G, w, d, f, -d / 2 + 2.5 + i * ((d - 5) / 2), 2.2, 1.0, 2.4, '#e2b84a', '#5a8fc8'); } });
       const tx = (r.x0 + r.x1) / 2, G = new Geo(), tz0 = r.z1 - 0.6, tw = 4.2;
       G.box(tw, 15, tw, '#f6f3ea', tx, 0, tz0 + tw / 2); G.box(tw + 0.08, 0.9, tw + 0.08, '#e2b84a', tx, 0, tz0 + tw / 2);

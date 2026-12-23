@@ -15,6 +15,7 @@
        nuvens que andam devagar. Os dois acompanham a câmera: nunca se chega neles, e a cor sai do céu da hora.
    DESEMPENHO: tudo parado é uma malha só (a cidade.js reparte em setores, setorizarPecas), os morros viraram uma peça (eram 33 chamadas
      de desenho), as estradas são duas e o panorama, duas (três à noite). Por quadro só mexem o cata-vento, o trator e as nuvens.
+   (8.3.1) O GADO: dois rebanhos (11 bichos, com 2 bezerros) que pastam, andam, olham, bebem, deitam e dormem. Ver "O GADO".
    O cidade.js chama: criar(api) antes de montarCidade · montar(g, te) · tick(dt, hora) · ceu(cor, alcance, noite, nuv).
    Não salva nada.
    ===================================================================== */
@@ -47,7 +48,7 @@
     // uma casa simples (a frente é +z antes de girar): parede, barrado, telhado, porta, duas janelas na frente, uma de cada lado, varanda se pedir
     function casinha(D, x, z, giro, cor, o) {
       o = o || {}; const w = o.w || 8, d = o.d || 6.4, h = 2.9, G = new Geo(); G.vid = new Geo();
-      G.gt = 4; G.box(w, h, d, cor, 0, 0, 0); G.gt = 0; G.box(w + 0.08, 0.6, d + 0.08, escurece(cor, 0.72), 0, 0, 0);
+      G.gt = 4; G.box(w, h, d, cor, 0, 0, 0); G.gt = Math.round(x + z) % 2 ? 26 : 4; G.box(w + 0.08, 0.6, d + 0.08, escurece(cor, 0.72), 0, 0, 0); G.gt = 0;
       const uP = o.uP == null ? -1.7 : o.uP; porta(G, w, d, 'f', uP, 0.95, 2.1, pk(['#7a4a2a', '#3a5f8a', '#8a2f2a', '#2f6a4a']));
       janela(G, w, d, 'f', uP + 2.6, 1.0, 1.2, 1.05); janela(G, w, d, 'r', 0, 1.0, 1.0, 1.0); janela(G, w, d, 'l', 0, 1.0, 1.0, 1.0); janela(G, w, d, 'b', 0.8, 1.0, 1.0, 1.0);
       telhado(G, w, d, h, 1.5, 0.45, o.telha || pk(['#b5552e', '#9c4a2a', '#a8603a']), 'x', cor);
@@ -115,14 +116,119 @@
       chaoR(G, x0 - 1, x1 + 1, z0 - 1, z1 + 1, chao);
       let i = 0; for (let z = z0; z <= z1 + 0.01; z += passo, i++) for (let x = x0; x < x1; x += 8) { const w = Math.min(8, x1 - x), h = alt * (0.88 + rnd() * 0.24); G.feito(9, () => G.box(w, h, larg, cores[Math.floor(rnd() * cores.length)], x + w / 2, 0, z)); if (topo) for (let k = 0.6; k < w; k += topo.passo) if (rnd() < 0.85) G.box(topo.t, topo.t * 0.7, topo.t, pk(topo.cores), x + k, h - 0.05 + rnd() * 0.25, z + (rnd() - 0.5) * 0.3); }
     }
-    function vaca(G0, x, z, giro, tipo) {
-      const G = new Geo(), a = tipo ? '#8a5a34' : '#f2efe6', b = tipo ? '#6e4526' : '#2a2622';
-      G.box(1.7, 0.85, 0.75, a, 0, 0.75, 0); G.box(0.6, 0.5, 0.78, b, -0.35, 0.95, 0); G.box(0.45, 0.4, 0.77, b, 0.5, 0.85, 0);
-      for (const px of [-0.65, 0.65]) for (const pz of [-0.26, 0.26]) G.box(0.18, 0.76, 0.18, a, px, 0, pz);
-      const pasta = rnd() < 0.6, cx = pasta ? 1.15 : 1.1, cy = pasta ? 0.22 : 1.2; if (pasta) G.box(0.34, 0.75, 0.34, a, 0.95, 0.5, 0);   // comendo o capim ou olhando
-      G.box(0.62, 0.42, 0.42, a, cx, cy, 0); G.box(0.2, 0.3, 0.44, '#d8a8a0', cx + 0.3, cy, 0); G.box(0.12, 0.1, 0.72, b, cx - 0.15, cy + 0.36, 0); G.box(0.07, 0.7, 0.07, b, -0.88, 0.75, 0);
-      juntar(G0, G, x, z, giro);
+    // ================================================================ O GADO (8.3.1, pedido do Herick: "adicione animações e melhore os modelos das vacas")
+    //   Cada vaca é feita de 12 pedaços (corpo, pescoço, cabeça, rabo e, por perna, coxa e canela) com o corpo arredondado, manchas próprias e quatro
+    //   raças (holandesa preta, holandesa vermelha, jersey e nelore, a do cupim); há dois bezerros, que andam atrás da mãe.
+    //   Elas PASTAM (a cabeça no capim, arrancando e dando um passo de vez em quando), ANDAM, OLHAM (viram a cabeça para quem chega na cerca), BEBEM no
+    //   cocho, RUMINAM deitadas e DORMEM de noite; o rabo espanta as moscas. Quando o jogador fica na cerca, uma curiosa chega perto.
+    //   DESEMPENHO: cada rebanho é UMA chamada de desenho (SkinnedMesh; os pedaços são os "ossos", sem árvore de objetos). Só faz conta com o
+    //   jogador a menos de 80 m e na frente da câmera; a mais de 135 m o rebanho nem é desenhado.
+    const GADO = [], OSSOS = 12;
+    const RACAS = [{ a: '#f3efe6', b: '#2a2523', foc: '#d9a49a', manchas: 6 }, { a: '#f3ece0', b: '#8f4526', foc: '#dba898', manchas: 6 }, { a: '#bb7f47', b: '#8a5630', foc: '#4a3530', manchas: 0 }, { a: '#e4e1da', b: '#a9a59d', foc: '#3f3a38', manchas: 0, cupim: true }];
+    function pecasDaVaca(R, bezerro) {                                     // devolve [osso, Geo]; cada pedaço é montado com a junta dele na origem. A frente é +x
+      const P = [], B = []; for (let i = 0; i < R.manchas; i++) B.push([-0.92 + i * 0.35 + rnd() * 0.16, 0.95 + rnd() * 0.48, (rnd() < 0.5 ? -1 : 1) * (0.12 + rnd() * 0.26), 0.19 + rnd() * 0.15]);
+      const tom = (cor, k) => (k >= 1 ? cor : escurece(cor, k));
+      // um tubo ao longo de x: S = [x, y do meio, meia altura, meia largura]; lados = quantos lados; cor(x, y, z) por face
+      const tubo = (G, S, lados, cor) => {
+        const an = (i, q) => { const t = (q + 0.5) / lados * 6.28318, c = Math.cos(t), s = Math.sin(t), e = 0.78, m = S[i]; return [m[0], m[1] + Math.sign(s) * Math.pow(Math.abs(s), e) * m[2], Math.sign(c) * Math.pow(Math.abs(c), e) * m[3]]; };
+        for (let i = 0; i + 1 < S.length; i++) for (let q = 0; q < lados; q++) { const a = an(i, q), b = an(i + 1, q), c = an(i + 1, q + 1), d = an(i, q + 1), mx = (a[0] + b[0]) / 2, my = (a[1] + c[1]) / 2, mz = (a[2] + c[2]) / 2; G.quad(a, b, c, d, cor(mx, my, mz), [(S[i][2] - S[i + 1][2]) * 0.6, my - (S[i][1] + S[i + 1][1]) / 2, mz]); }
+        for (const [i, f] of [[0, -1], [S.length - 1, 1]]) for (let q = 1; q + 1 < lados; q++) { const a = an(i, 0), b = an(i, q), c = an(i, q + 1); G.tri(a, b, c, cor(a[0], S[i][1], 0), [f, 0, 0]); }
+      };
+      const manchado = (x, y, z) => { for (const m of B) if (Math.hypot(x - m[0], (y - m[1]) * 0.9, z - m[2]) < m[3]) return R.b; return y < 0.74 ? tom(R.a, 0.86) : R.a; };
+      const novo = (osso) => { const G = new Geo(); G.gt = 28; P.push([osso, G]); return G; };
+      { const G = novo(0), cp = R.cupim ? 0.13 : 0, S = [[-0.94, 1.14, 0.17, 0.13], [-0.88, 1.10, 0.29, 0.23], [-0.72, 1.07, 0.35, 0.30], [-0.48, 1.03, 0.385, 0.33], [-0.20, 1.00, 0.405, 0.355], [0.08, 0.99, 0.41, 0.36], [0.32, 1.01 + cp * 0.3, 0.40 + cp * 0.3, 0.335], [0.50, 1.04 + cp, 0.39 + cp, 0.30], [0.66, 1.06 + cp * 0.7, 0.36 + cp * 0.7, 0.26], [0.82, 1.09, 0.28, 0.20], [0.92, 1.12, 0.17, 0.13]];
+        const S2 = []; for (let i = 0; i < S.length; i++) { S2.push(S[i]); if (R.manchas && i > 0 && i + 2 < S.length) S2.push(S[i].map((v, k) => (v + S[i + 1][k]) / 2)); }   // as malhadas têm mais fatias: a mancha fica com contorno
+        tubo(G, S2, R.manchas ? 12 : 10, manchado);
+        if (!bezerro) { const c = '#e6b3a6'; tubo(G, [[-0.70, 0.66, 0.05, 0.08], [-0.60, 0.62, 0.11, 0.15], [-0.42, 0.62, 0.11, 0.15], [-0.30, 0.67, 0.05, 0.08]], 6, () => c); for (const x of [-0.58, -0.44]) for (const z of [-0.07, 0.07]) G.box(0.035, 0.08, 0.035, '#d89a8c', x, 0.45, z); } }   // o úbere
+      { const G = novo(1); tubo(G, [[-0.14, -0.02, 0.29, 0.20], [0.08, 0.00, 0.24, 0.16], [0.28, 0.03, 0.19, 0.135], [0.50, 0.05, 0.155, 0.12]], 8, (x) => (R.manchas ? (x < 0.2 ? R.b : R.a) : R.a));
+        G.quad([-0.05, -0.28, 0], [0.40, -0.12, 0], [0.34, -0.20, 0], [0.05, -0.40, 0], tom(R.a, 0.9), [0, 0, 1]); G.quad([-0.05, -0.28, 0], [0.40, -0.12, 0], [0.34, -0.20, 0], [0.05, -0.40, 0], tom(R.a, 0.9), [0, 0, -1]); }   // a barbela
+      { const G = novo(2), lado = R.manchas ? R.b : R.a;
+        tubo(G, [[-0.08, 0.02, 0.12, 0.10], [0.02, 0.03, 0.165, 0.145], [0.16, 0.01, 0.15, 0.135], [0.30, -0.02, 0.115, 0.10], [0.40, -0.03, 0.105, 0.105]], 8, (x, y, z) => (Math.abs(z) < 0.07 && y > 0 && R.manchas ? '#f6f3ea' : lado));
+        tubo(G, [[0.395, -0.03, 0.110, 0.112], [0.47, -0.035, 0.105, 0.115], [0.525, -0.04, 0.07, 0.085]], 8, () => R.foc);
+        G.gt = 22; for (const z of [-1, 1]) { G.box(0.02, 0.035, 0.035, '#2a1c1a', 0.52, -0.03, z * 0.045); G.box(0.06, 0.06, 0.03, '#120e0d', 0.165, 0.035, z * 0.138); G.box(0.02, 0.02, 0.034, '#f4f4f0', 0.182, 0.066, z * 0.139); } G.gt = 28;   // as ventas e os olhos
+        G.box(0.10, 0.012, 0.10, '#8a5a52', 0.45, -0.122, 0);              // a boca
+        for (const z of [-1, 1]) { G.quad([-0.02, 0.10, z * 0.12], [0.05, 0.06, z * 0.12], [0.05, 0.00, z * 0.34], [-0.05, 0.05, z * 0.31], lado, [1, 1, 0]); G.quad([-0.02, 0.10, z * 0.12], [0.05, 0.06, z * 0.12], [0.05, 0.00, z * 0.34], [-0.05, 0.05, z * 0.31], '#d8a698', [-1, -1, 0]); }   // as orelhas
+        if (!bezerro) for (const z of [-1, 1]) { G.box(0.05, 0.05, 0.08, '#d8cdb2', -0.01, 0.15, z * 0.115); G.box(0.04, 0.10, 0.04, '#cfc3a4', 0.0, 0.17, z * 0.155); G.box(0.03, 0.06, 0.03, '#5a5044', 0.012, 0.265, z * 0.15); }
+        G.box(0.10, 0.05, 0.09, R.manchas ? '#f6f3ea' : tom(R.a, 0.8), 0.0, 0.18, 0);
+        if (!bezerro) G.box(0.012, 0.07, 0.06, '#f2c230', 0.03, 0.02, 0.27); }   // o topete e o brinco amarelo
+      { const G = novo(3); G.box(0.055, 0.62, 0.055, R.a, 0, -0.62, 0); G.box(0.10, 0.22, 0.10, R.manchas ? '#f0ece2' : '#3a302a', 0, -0.82, 0); }
+      const pe = R.manchas ? '#f0ece2' : tom(R.a, 0.8);
+      for (let i = 0; i < 4; i++) { const tras = i > 1, C = novo(4 + i), h = tras ? 0.42 : 0.40;
+        const secao = (G, y0, y1, a0, a1, b0, b1, dx, cor) => { const p = (y, a, b, sx, sz, d) => [d + sx * a, y, sz * b]; for (const [s1, t1, s2, t2, f] of [[1, -1, 1, 1, [1, 0, 0]], [-1, -1, -1, 1, [-1, 0, 0]], [-1, 1, 1, 1, [0, 0, 1]], [-1, -1, 1, -1, [0, 0, -1]]]) G.quad(p(y0, a0, b0, s1, t1, 0), p(y0, a0, b0, s2, t2, 0), p(y1, a1, b1, s2, t2, dx), p(y1, a1, b1, s1, t1, dx), cor, f); };
+        secao(C, 0.16, -0.14, tras ? 0.20 : 0.15, tras ? 0.13 : 0.10, 0.09, 0.075, 0, R.manchas && rnd() < 0.6 ? R.b : R.a); secao(C, -0.14, -h, tras ? 0.13 : 0.10, 0.062, 0.075, 0.055, 0, R.a);
+        const L = novo(8 + i), fim = tras ? -0.40 : -0.38; secao(L, 0.03, -0.05, 0.068, 0.062, 0.06, 0.056, 0, R.a); secao(L, -0.05, fim + 0.17, 0.062, 0.046, 0.056, 0.044, 0, pe); secao(L, fim + 0.17, fim + 0.08, 0.046, 0.058, 0.044, 0.055, 0.005, pe); L.gt = 22; secao(L, fim + 0.08, fim, 0.060, 0.082, 0.057, 0.068, 0.012, '#2c2622'); }
+      return P;
     }
+    // area: onde o rebanho anda. evita: [x, z, raio]. cocho: [x, z, para onde olha] ou null
+    function rebanho(g, area, lista, evita, cocho) {
+      const D = { p: [], n: [], c: [], i: [], w: [] }, V = [], ossos = [];
+      lista.forEach((t, n) => { const bez = t[1] === 'b', R = RACAS[t[0]];
+        for (const [o, G] of pecasDaVaca(R, bez)) { for (const v of G.p) D.p.push(v); for (const v of G.n) D.n.push(v); for (const v of G.c) D.c.push(v); for (let k = 0; k < G.p.length / 3; k++) { D.i.push(n * OSSOS + o, 0, 0, 0); D.w.push(1, 0, 0, 0); } }
+        for (let k = 0; k < OSSOS; k++) { const b = new THREE.Bone(); b.matrixAutoUpdate = false; ossos.push(b); }
+        V.push({ x: t[2], z: t[3], yaw: rnd() * 6.28, vy: 0, st: 'pasta', t: 2 + rnd() * 6, k: bez ? 0.56 : 0.96 + rnd() * 0.10, bez, mae: bez ? n - 1 : -1, pes: 0.65, cab: -0.2, lado: 0, fase: rnd() * 6, vel: 0, dt: 0, desl: rnd() * 9, ax: 0, az: 0, passo: 0 }); });
+      const q = guardar(new THREE.BufferGeometry()); for (const [k, a] of [['position', D.p], ['normal', D.n], ['color', D.c]]) q.setAttribute(k, new THREE.Float32BufferAttribute(a, 3));
+      q.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(D.i, 4)); q.setAttribute('skinWeight', new THREE.Float32BufferAttribute(D.w, 4));
+      const cx = (area[0] + area[1]) / 2, cz = (area[2] + area[3]) / 2; q.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0.8, cz), Math.hypot(area[1] - area[0], area[3] - area[2]) / 2 + 1.5);
+      const m = new THREE.SkinnedMesh(q, guardar(new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true }))); m.userData.fixo = true; m.userData.semRamo = true;
+      const inv = ossos.map(() => new THREE.Matrix4()), esq = new THREE.Skeleton(ossos, inv); guardar({ dispose() { esq.dispose(); } }); m.bindMode = 'detached'; m.bind(esq, new THREE.Matrix4()); g.add(m);   // (detached: os ossos ficam nas medidas da cidade, que é montada longe do estádio)
+      const H = { m, V, ossos, area, evita, cocho, cx, cz, bebe: null, curiosa: null, pronto: false }; GADO.push(H); return H;
+    }
+    const gE = new THREE.Euler(), gM = new THREE.Matrix4(), gQ = new THREE.Matrix4(), gV = new THREE.Vector3();
+    const osso = (H, i, pai, x, y, z, rx, ry, rz) => { gE.set(rx, ry, rz); gM.makeRotationFromEuler(gE).setPosition(x, y, z); H.ossos[i].matrixWorld.multiplyMatrices(pai, gM); return H.ossos[i].matrixWorld; };
+    const giroPara = (a, b, k) => { let d = (b - a) % 6.28318; if (d > 3.14159) d -= 6.28318; if (d < -3.14159) d += 6.28318; return a + clampG(d, -k, k); }, clampG = (v, a, b) => (v < a ? a : v > b ? b : v);
+    function livreG(H, v, x, z, folga) { const A = H.area; if (x < A[0] || x > A[1] || z < A[2] || z > A[3]) return false; for (const e of H.evita) if (Math.hypot(x - e[0], z - e[1]) < e[2] + 0.9) return false; for (const o of H.V) if (o !== v && Math.hypot(x - o.x, z - o.z) < (folga || 2.3) * (o.bez || v.bez ? 0.75 : 1)) return false; return true; }
+    function mudarG(H, v, noite, J) {                                      // o que ela faz agora
+      const r = rnd(), A = H.area; if (H.bebe === v) H.bebe = null; if (H.curiosa === v) H.curiosa = null;
+      const reto = (x, z) => { const L = Math.hypot(x - v.x, z - v.z), n = Math.ceil(L / 0.7); for (let i = 1; i < n; i++) { const px = v.x + (x - v.x) * i / n, pz = v.z + (z - v.z) * i / n; for (const e of H.evita) if (Math.hypot(px - e[0], pz - e[1]) < e[2] + 0.45) return false; for (const o of H.V) if (o !== v && Math.hypot(px - o.x, pz - o.z) < 1.5) return false; } return true; };   // o caminho até lá está livre?
+      const ir = (x, z, depois) => { if (!reto(x, z)) { v.st = 'pasta'; v.t = 3 + rnd() * 5; return; } v.st = 'anda'; v.ax = x; v.az = z; v.depois = depois || 'pasta'; v.t = 26; };
+      if (noite && r < 0.8) { if (livreG(H, v, v.x, v.z, 1.9)) { v.st = 'deita'; v.t = 60 + rnd() * 80; return; } }
+      if (v.st === 'deita') { v.st = 'olha'; v.t = 4 + rnd() * 4; return; }
+      if (v.bez) { const M = H.V[v.mae]; if (Math.hypot(M.x - v.x, M.z - v.z) > 3.4) for (let k = 0; k < 8; k++) { const a = rnd() * 6.28, x = M.x + Math.cos(a) * 2.3, z = M.z + Math.sin(a) * 2.3; if (livreG(H, v, x, z, 2) && reto(x, z)) return ir(x, z); } }
+      else {
+        const dj = J ? Math.hypot(J.x - v.x, J.z - v.z) : 99, beira = J && Math.abs(J.z - H.cz) < 26 && J.x > A[0] - 3 && J.x < A[1] + 3;
+        if (beira && !H.curiosa && dj < 26 && dj > 5 && r < 0.45) { const z = clampG(J.z, A[2] + 0.4, A[3] - 0.4), x = clampG(J.x + (rnd() - 0.5) * 3, A[0], A[1]); if (livreG(H, v, x, z) && reto(x, z)) { H.curiosa = v; return ir(x, z, 'olha'); } }
+        if (H.cocho && !H.bebe && r < 0.16 && livreG({ area: [-99, 99, -199, 199], evita: [], V: H.V }, v, H.cocho[0], H.cocho[1]) && reto(H.cocho[0], H.cocho[1])) { H.bebe = v; return ir(H.cocho[0], H.cocho[1], 'bebe'); }
+        if (r > 0.93) { v.st = 'deita'; v.t = 20 + rnd() * 30; if (livreG(H, v, v.x, v.z, 1.9)) return; }
+      }
+      if (r < 0.42) for (let k = 0; k < 10; k++) { const a = v.yaw + (rnd() - 0.5) * 3.4, d = 4 + rnd() * 9, x = v.x + Math.cos(a) * d, z = v.z - Math.sin(a) * d; if (livreG(H, v, x, z) && reto(x, z)) return ir(x, z); }
+      if (r < 0.60) { v.st = 'olha'; v.t = 4 + rnd() * 5; return; }
+      v.st = 'pasta'; v.t = 9 + rnd() * 16;
+    }
+    function tickGado(dt, hora) {
+      const J = S.jog, noite = hora >= 20 || hora < 5.6; dt = Math.min(dt, 0.1);
+      for (const H of GADO) {
+        const d = J ? Math.hypot(J.x - clampG(J.x, H.area[0], H.area[1]), J.z - clampG(J.z, H.area[2], H.area[3])) : 0; H.m.visible = d < 135; if (H.pronto && (d > 80 || !H.m.visible)) continue; H.pronto = true;
+        for (let n = 0; n < H.V.length; n++) { const v = H.V[n]; v.desl += dt; if ((v.t -= dt) <= 0) mudarG(H, v, noite, J);
+          let quer = 0, neck = 0.62, cab = -0.75, lado = 0; const t = v.desl;
+          if (v.st === 'anda') {
+            const dx = v.ax - v.x, dz = v.az - v.z, dd = Math.hypot(dx, dz), al = Math.atan2(-dz, dx); neck = 0.10 + Math.sin(v.fase * 2) * 0.03; cab = -0.42;
+            if (dd < 0.35) { v.st = v.depois; v.t = v.depois === 'bebe' ? 9 + rnd() * 6 : v.depois === 'olha' ? 12 + rnd() * 10 : 9 + rnd() * 14; }
+            else { v.yaw = giroPara(v.yaw, al, dt * 0.9); quer = Math.cos(al - v.yaw) > 0.55 ? (v.bez ? 0.72 : 0.62) : 0.16;
+              const fx = v.x + Math.cos(v.yaw) * 1.5, fz = v.z - Math.sin(v.yaw) * 1.5; for (const o of H.V) if (o !== v && Math.hypot(fx - o.x, fz - o.z) < 1.5 * (o.bez || v.bez ? 0.7 : 1)) { quer = 0; v.para = (v.para || 0) + dt; if (v.para > 1.5) { v.para = 0; v.st = 'pasta'; v.t = 5 + rnd() * 6; } } }
+          } else if (v.st === 'pasta') {
+            neck = -1.22 + Math.sin(t * 0.5) * 0.05; cab = -0.26 + Math.max(0, Math.sin(t * 8.5)) * 0.10 * (Math.sin(t * 0.7) > -0.5 ? 1 : 0); lado = Math.sin(t * 0.43) * 0.38;   // arranca o capim, muda de lado
+            v.passo -= dt; if (v.passo < 0) { v.passo = 5 + rnd() * 6; v.anda = 1.5; } if (v.anda > 0) { v.anda -= dt; const fx = v.x + Math.cos(v.yaw) * 1.7, fz = v.z - Math.sin(v.yaw) * 1.7; if (livreG(H, v, fx, fz, 1.6)) quer = 0.30; else v.yaw += dt * 0.5; }
+          } else if (v.st === 'bebe') { const C = H.cocho; v.yaw = giroPara(v.yaw, C[2], dt * 1.2); neck = -0.62; cab = -0.62 + Math.sin(t * 3.2) * 0.03; }
+          else {                                                            // olhando ou deitada: rumina
+            const m = Math.sin(t * 5.2) * 0.022; neck = v.st === 'deita' ? (noite ? 0.05 : 0.40) + Math.sin(t * 0.3) * 0.05 : 0.46; cab = -0.66 + m;
+            const dj = J ? Math.hypot(J.x - v.x, J.z - v.z) : 99; if (dj < 15 && !(noite && v.st === 'deita')) { let a = (Math.atan2(-(J.z - v.z), J.x - v.x) - v.yaw) % 6.28318; if (a > 3.14159) a -= 6.28318; if (a < -3.14159) a += 6.28318; lado = clampG(a, -1.0, 1.0); if (v.st === 'olha' && Math.abs(a) > 1.1) v.yaw = giroPara(v.yaw, v.yaw + a, dt * 0.5); } else lado = Math.sin(t * 0.23) * 0.7;
+          }
+          // anda, abaixa, levanta: tudo aos poucos
+          v.vel += (quer - v.vel) * Math.min(1, dt * 3); v.x += Math.cos(v.yaw) * v.vel * dt; v.z -= Math.sin(v.yaw) * v.vel * dt; v.fase += v.vel * dt * (v.bez ? 7.4 : 4.6);
+          if (v.vel > 0.02) { for (const e of H.evita) { const ex = v.x - e[0], ez = v.z - e[1], l = Math.hypot(ex, ez) || 1, f = e[2] + 0.3 - l; if (f > 0) { v.x += ex / l * f; v.z += ez / l * f; } } for (const o of H.V) if (o !== v) { const ex = v.x - o.x, ez = v.z - o.z, l = Math.hypot(ex, ez) || 1, f = (o.bez || v.bez ? 1.15 : 1.5) - l; if (f > 0) { v.x += ex / l * f * Math.min(1, dt * 4); v.z += ez / l * f * Math.min(1, dt * 4); } } }   // corpo com corpo, árvore e cocho: escorrega para o lado
+          v.pes += (neck - v.pes) * Math.min(1, dt * 1.7); v.cab += (cab - v.cab) * Math.min(1, dt * 5); v.lado += (lado - v.lado) * Math.min(1, dt * 1.6); v.dt += ((v.st === 'deita' ? 1 : 0) - v.dt) * Math.min(1, dt * 1.1);
+          // a pose
+          const k0 = n * OSSOS, L = v.dt, amp = Math.min(1, v.vel / 0.5), f = v.fase, resp = Math.sin(t * 1.6) * 0.004; gE.set(0, v.yaw, 0); gQ.makeRotationFromEuler(gE).scale(gV.set(v.k, v.k, v.k)).setPosition(v.x, 0, v.z);
+          const C = osso(H, k0, gQ, 0, -0.545 * L + Math.abs(Math.sin(f)) * 0.012 * amp + resp, 0, Math.sin(f) * 0.022 * amp + 0.10 * L, 0, 0.03 * L * Math.sin(L * 3.14) * 6);
+          const Pz = osso(H, k0 + 1, C, 0.74, 1.20, 0, 0, v.lado * 0.62, v.pes + Math.sin(f * 2) * 0.035 * amp), kc = v.bez ? 1.22 : 1; osso(H, k0 + 2, Pz, 0.48, 0.05, 0, 0, v.lado * 0.45, v.cab); if (v.bez) H.ossos[k0 + 2].matrixWorld.scale(gV.set(kc, kc, kc));
+          const mosca = Math.max(0, Math.sin(t * 0.9 + n * 2)) ; osso(H, k0 + 3, C, -0.93, 1.27, 0, Math.sin(t * 3.4 + n) * (0.12 + 0.55 * mosca * mosca) * (1 - 0.6 * L), 0, -0.14 - 0.10 * mosca - 0.5 * L);
+          for (let i = 0; i < 4; i++) { const tras = i > 1, s = i % 2 ? 1 : -1, p = f + (tras ? 0 : 1.5708) + (s > 0 ? 0 : 3.14159), av = Math.sin(p), sobe = Math.max(0, Math.cos(p));   // o passo da vaca: um pé de cada vez
+            const co = av * 0.36 * amp, ca = -(sobe * 0.62) * amp * (tras ? 0.85 : 1);
+            const Q = osso(H, k0 + 4 + i, C, tras ? -0.66 : 0.56, 0.80 + (tras ? 0.02 : -0.02), s * (tras ? 0.20 : 0.19), s * -0.22 * L, 0, mixG(co, tras ? 1.25 : 1.35, L)); osso(H, k0 + 8 + i, Q, 0, tras ? -0.42 : -0.40, 0, 0, 0, mixG(ca + Math.max(0, -av) * 0.05 * amp, tras ? -2.75 : -2.85, L)); }
+        }
+      }
+    }
+    const mixG = (a, b, t) => a + (b - a) * t;
     function feno(G, x, z) { G.box(1.5, 1.4, 1.3, '#d8b860', x, 0, z); G.box(1.52, 0.9, 1.32, '#c9a650', x, 0.25, z); }
     function cataVento(G, g, x, z) {
       for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { G.box(0.14, 8.4, 0.14, '#9aa0a6', x + a * 0.55, 0, z + b * 0.55); } for (const y of [2, 4.2, 6.4]) { G.box(1.2, 0.08, 1.2, '#8a9096', x, y, z); }
@@ -202,7 +308,9 @@
       chaoR(G, -46, 46, 119, 134, '#9a6f45'); for (let z = 120; z < 134; z += 1.4) G.box(92, 0.16, 0.6, '#86603a', 0, 0, z);                                               // a terra arada (o trator trabalha aqui)
       for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) arvore(G, 80 + i * 7.5, 98.5 + j * 6, 0.95, true);                                                             // o laranjal
       // ---- o pasto do norte (vacas, cocho, sombra) e o do lago (feno e cata-vento)
-      for (const [x, z, a, t] of [[-6, -101, 0.4, 0], [1, -106, 2.6, 0], [9, -100, 1.2, 1], [15, -108, -0.6, 0], [22, -102, 3.0, 0], [28, -110, 0.9, 1], [36, -103, -1.4, 0], [-20, 100, 0.5, 0], [-28, 104, 2.2, 1], [-12, 106, -2.4, 0]]) vaca(G, x, z, a, t);
+      // (8.3.1) os dois rebanhos: [raça, 'b' = bezerro da vaca de antes, x, z]. A área fica entre a cerca e as árvores
+      rebanho(g, [-10, 42, -111.5, -95.4], [[0, '', -5, -101], [1, '', 3, -107], [2, '', 9, -103], [2, 'b', 11, -105.5], [0, '', 19, -99], [3, '', 26, -105], [0, '', 33, -100], [0, 'b', 35.5, -101.5]], [[10.9, -97, 1.3], [13.1, -97, 1.3], [20, -113, 1.0], [33, -115, 1.0], [-4, -114, 1.0]], [12, -98.75, -Math.PI / 2]);
+      rebanho(g, [-33, -10, 96.2, 109], [[1, '', -18, 100], [3, '', -27, 104], [0, '', -13, 105]], [[-30, 111, 2.2], [-36, 100, 2.0], [-8, 100, 1.0]], null);
       G.box(3.4, 0.5, 0.9, '#7a7a74', 12, 0, -97); G.box(3.1, 0.1, 0.6, '#5a9ab8', 12, 0.46, -97); arvore(G, 20, -113, 1.7); arvore(G, 33, -115, 1.4); arvore(G, -4, -114, 1.5);
       for (const [x, z] of [[-44, 101], [-40, 105], [-47, 107], [-36, 100], [-4, 112]]) feno(G, x, z); cataVento(G, g, -30, 111); arvore(G, -50, 101, 1.3); arvore(G, -8, 100, 1.2);
       trator(g);
@@ -280,13 +388,14 @@
     }
     function tick(dt, hora) {
       if (M.pas) M.pas.rotation.x += dt * 1.6;
+      if (GADO.length) tickGado(dt, hora);                                 // (8.3.1) as vacas
       if (M.nuv) M.nuv.material.map.offset.x = (M.nuv.material.map.offset.x + dt * 0.0011) % 1;
       const T = M.trator; if (T) { const on = hora >= 6.5 && hora < 17.5; T.visible = on;
         if (on) { M.tt += dt * 1.5; const L = 80, volta = L * 2 + 8, u = M.tt % volta, faixa = Math.floor(M.tt / volta) % 4, z0 = 121.5 + faixa * 2.8;   // vai e volta na terra arada, uma leira por vez
           if (u < L) { T.position.set(-40 + u, 0, z0); T.rotation.y = 0; } else if (u < L + 4) { const k = (u - L) / 4; T.position.set(40 + Math.sin(k * 3.14) * 1.6, 0, z0 + k * 1.4); T.rotation.y = -k * 3.1416; } else if (u < L * 2 + 4) { T.position.set(40 - (u - L - 4), 0, z0 + 1.4); T.rotation.y = Math.PI; } else { const k = (u - L * 2 - 4) / 4; T.position.set(-40 - Math.sin(k * 3.14) * 1.6, 0, z0 + 1.4 + k * (faixa === 3 ? -9.8 : 1.4)); T.rotation.y = Math.PI - k * 3.1416; }
           T.position.y = Math.sin(M.tt * 9) * 0.02; } }
     }
-    return { montar, tick, ceu, _M: M };
+    return { montar, tick, ceu, _M: M, _t: { GADO } };
   }
 
   window.FutebolJS.registrarFase({ id: 'entorno', nome: 'Em volta da cidade', nucleoMinimo: '7.5.9', iniciar: async () => {}, criar, AND, CERCA, SAIDAS, ZONAS, Z_CASA, noVao });

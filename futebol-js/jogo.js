@@ -69,8 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.4.0';
+const VERSAO_JOGO = '8.4.1';
+// 8.4.1: a 8.4.0 (a apresentação da partida e a torcida) e a 8.3.1 (a cidadezinha) juntas
 // 8.4.0: a apresentação da partida refeita: chegada.js (ônibus em casa e fora), arquibancada.js, aquecimento.js, titulo.js (a festa do título com o peso de cada competição), povo.js (o país e o mundo celebrando) e multidao.js; mais vestiário, técnicos, estádios por fora e a comemoração dos pênaltis pelo que aconteceu
+// 8.3.1 (pedido do Herick): a cidadezinha sem cara de jogo de terror: parede, calçada, barrado e praça com materiais limpos no Bonito e no O melhor (o granulado ficou só no asfalto), a rua mais clara de noite e sem estourar de dia (graficos.js), e as vacas com modelo novo e animadas (entorno.js)
 // 8.3.0 (pedido do Herick): o modo MESTRE DE CLUBE (mestre.js e mestreNucleo, mestreEventos, mestreMapa, mestreCenas, mestrePaineis e mestreJogo, novos): fundar um clube na várzea e administrar até a Série A. No menu, o Carregar foi para dentro do Jogar e cada modo tem 5 espaços de save; os saves antigos continuam valendo (arrumarSaves)
 // 8.2.4 (pedido do Herick): o nome do animal adotado é o jogador quem escreve, na adoção e depois, em casa (eventosRua.js: pedirNome)
 // 8.2.3 (pedido do Herick): A CIDADEZINHA SEM FIM DO MUNDO E AS CENAS DE CORAÇÃO. entorno.js (novo): cerca com porteiras, sítios, vila, girassóis, moinho, túnel, mata, morros e a cidade grande no horizonte, leve; mais espaço para andar em volta do lago; os pedestres saem por porteiras e entram em casas. direcao.js (novo): o diretor das cenas (planos, gestos, olhares, abraços, luz), com todas as cenas de coração revistas (Cadu, Júlia, João, Carla, Rosa, Seu Valdemar, Toninho, Seu Alcimar e Lúcia).

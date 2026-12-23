@@ -69,8 +69,8 @@
   const UH = new Float32Array([0.7, 0.85, 0.95, 0]);  // a cor do céu no horizonte
   const UZ = new Float32Array([0.35, 0.6, 0.9, 0]);   // a cor do céu no alto
   const emb = (t) => ({ isWebGLRenderTarget: true, texture: t });   // o three CLONA textura que está no uniform de um material; embrulhada assim, todos usam a mesma
-  let tDet = null, tObra = null, tAgua = null, tRamo = null;
-  const TA = emb(null), TB = emb(null), TC = emb(null), TR = emb(null);   // (TR = o reflexo; sai do caminho enquanto o reflexo é desenhado)
+  let tDet = null, tObra = null, tAgua = null, tRamo = null, tFac = null, tRev = null;
+  const TA = emb(null), TB = emb(null), TC = emb(null), TE = emb(null), TF = emb(null), TR = emb(null);   // (TR = o reflexo; sai do caminho enquanto o reflexo é desenhado)
   function criarTexturas() {
     if (tDet) return;
     const N = 256; let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -134,7 +134,7 @@
     const [, c2] = celulas(7, 127), [e1] = celulas(18, 131), caus = new Float32Array(N * N), esp = new Float32Array(N * N);
     for (let i = 0; i < caus.length; i++) { caus[i] = Math.pow(clamp(1 - c2[i] * 1.25, 0, 1), 3); esp[i] = clamp(1.15 - e1[i] * 1.2, 0, 1) * 0.55 + m2[i] * 0.55; }
     tAgua = juntar(nivelar(ix, 0.17), nivelar(iy, 0.17), caus, nivelar(esp, 0.2));
-    TA.texture = tDet; TB.texture = tObra; TC.texture = tAgua;
+    TA.texture = tDet; TB.texture = tObra; TC.texture = tAgua; criarRevestimentos();
     // o ramo: um punhado de folhas soltas num quadrado transparente (o que tira a cara de caixa das copas)
     { s = 149; const M = 128, c = document.createElement('canvas'); c.width = c.height = M; const g = c.getContext('2d', { willReadFrequently: true });
       for (let i = 0; i < 46; i++) { const t = i / 46, R0 = Math.sqrt(r()) * 44, a = r() * 6.283, l = 10 + r() * 7, v = k(96 + t * 105 + r() * 50); g.save(); g.translate(M / 2 + Math.cos(a) * R0, M / 2 + Math.sin(a) * R0); g.rotate(a + (r() - 0.5) * 1.6); g.fillStyle = v; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * 0.8, l, 0); g.quadraticCurveTo(0, l * 0.8, -l, 0); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l, 0); g.stroke(); g.restore(); }
@@ -145,11 +145,13 @@
   // =====================================================================================================================
   // (8.1.15, pedido do Herick) OS MATERIAIS: cada coisa com a cara do que ela é
   //   Antes tudo que não era grama, telha ou parede levava o mesmo granulado do reboco: o carro, a porta e o vidro pareciam a mesma pedra. Agora
-  //   cada face tem um material, e o granulado ficou só para o que é áspero de verdade (parede barata, carpete, cimento, asfalto):
+  //   cada face tem um material, e o granulado ficou só para o que é áspero de verdade (carpete e asfalto; a 8.3.1 tirou da parede e do cimento):
   //     8 vidro e espelho · 10 metal escovado, cromado e dourado · 11 lataria (pintura de carro) · 12 tinta lisa (esmalte, plástico, móvel pintado)
-  //     13 parede pintada (áspera na cidadezinha, lisa na cidade grande) · 14 carpete e tapete · 15 e 16 madeira (o veio em pé ou deitado)
+  //     13 parede pintada (lisa) · 14 carpete e tapete · 15 e 16 madeira (o veio em pé ou deitado)
   //     18 tecido (sofá, cama, cortina) · 20 piso polido (lajota, porcelanato) · 21 cimento e asfalto · 22 borracha e plástico escuro · 23 luz e tela
   //     acesa (não muda) · 24 planta de vaso
+  //   (8.3.1) 4 parede de prédio (massa lisa; tijolo no avermelhado, tábua no marrom) · 30 a mesma com frisos · 25 calçada de placas · 26 barrado de
+  //     filetes de pedra · 27 pastilha e azulejo · 28 pelo de bicho · 29 a guia da calçada. As imagens deles: criarRevestimentos
   //   QUEM DIZ O MATERIAL: (1) quem construiu a peça (gt no Geo ou no Lote; userData.gfxMat num material com imagem, como os pisos); (2) quando
   //   ninguém disse, o classificar() olha uma vez cada peça da malha: a cor, o tamanho e a posição (cinza fino = metal, marrom = madeira, azul-claro
   //   fino = vidro, chapa baixa no chão de dentro = tapete, parede grande = tinta de parede...). A resposta fica no tamanho da normal, como os outros
@@ -205,13 +207,38 @@
     if (mudou) N.needsUpdate = true;
   }
 
+  // (8.3.1, pedido do Herick: "a aparência está de jogo de terror") OS REVESTIMENTOS da rua, LIMPOS: nada de granulado na parede nem na calçada.
+  //   Duas imagens de 512 desenhadas aqui (só formas: cada peça de um tom, a quina clara em cima e a junta), que se repetem sem emenda:
+  //     tFac ... R o tom de cada tijolo · G a massa entre os tijolos · B o tom de cada peça da calçada · A a junta da calçada
+  //     tRev ... R a massa lisa (só a passada larga da desempenadeira) · G o tom de cada filete de pedra · B o vão entre os filetes · A a pastilha
+  function criarRevestimentos() {
+    const N = 512; let s = 23; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const canal = (fundo, fn) => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }), k = (v, a) => { v = Math.round(clamp(v, 0, 1) * 255); return 'rgba(' + v + ',' + v + ',' + v + ',' + (a == null ? 1 : a) + ')'; };
+      g.fillStyle = k(fundo); g.fillRect(0, 0, N, N); fn(g, k, (x, y, w, h, cor) => { g.fillStyle = cor; for (const d of [0, -N]) if (x + d + w > 0) g.fillRect(x + d, y, w, h); }); return g.getImageData(0, 0, N, N).data; };
+    const juntas = (R0, G1, B2, A3) => { const d = new Uint8Array(N * N * 4); for (let i = 0; i < d.length; i += 4) { d[i] = R0[i]; d[i + 1] = G1[i]; d[i + 2] = B2[i]; d[i + 3] = A3[i]; }
+      const t = new T3.DataTexture(d, N, N, T3.RGBAFormat); t.wrapS = t.wrapT = T3.RepeatWrapping; t.magFilter = T3.LinearFilter; t.minFilter = T3.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; };
+    // peças desencontradas: nx por fiada, ny fiadas, j = a junta em pixels. A imagem é guardada de baixo para cima: a "luz" vai na linha de cima (y + h)
+    const pecas = (nx, ny, j, tom, luz) => { const T = [], W = N / nx, H = N / ny; for (let b = 0; b < ny; b++) for (let a = 0; a < nx; a++) T.push([a * W + (b % 2 ? W / 2 : 0) + j / 2, b * H + j / 2, W - j, H - j, tom()]);
+      return [canal(0.5, (g, k, ret) => { for (const [x, y, w, h, v] of T) { ret(x, y, w, h, k(v)); if (luz) { ret(x, y + h - 3, w, 3, k(v + luz)); ret(x, y, w, 3, k(v - luz)); ret(x, y, 2, h, k(v + luz * 0.5)); ret(x + w - 2, y, 2, h, k(v - luz * 0.6)); } } }),
+        canal(1, (g, k, ret) => { for (const [x, y, w, h] of T) ret(x, y, w, h, k(0)); })]; };
+    const [tij, massa] = pecas(8, 16, 5, () => 0.32 + r() * 0.36, 0.10), [cal, junta] = pecas(4, 8, 4, () => [0.40, 0.46, 0.50, 0.54, 0.60][Math.floor(r() * 5)], 0.09);
+    // a massa lisa: passadas largas e curvas, quase sem contraste
+    const lisa = canal(0.5, (g, k) => { g.lineCap = 'round'; for (let i = 0; i < 90; i++) { const x = r() * N, y = r() * N, R0 = 60 + r() * 90, a = r() * 6.283, v = r() < 0.5 ? 0.38 : 0.62; g.lineWidth = 34 + r() * 40; g.strokeStyle = k(v, 0.10); for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) { g.beginPath(); g.arc(x + dx, y + dy, R0, a, a + 0.9 + r() * 0.01); g.stroke(); } } });
+    // filetes de pedra: 16 fiadas, cada uma cortada em comprimentos diferentes
+    const F = []; { const H = N / 16; for (let b = 0; b < 16; b++) { let x = r() * 60; const x0 = x; while (x < x0 + N - 1) { let w = 50 + r() * 90; if (x0 + N - x - w < 45) w = x0 + N - x; F.push([x, b * H, w, H, 0.28 + r() * 0.44]); x += w; } } }
+    const filete = canal(0.5, (g, k, ret) => { for (const [x, y, w, h, v] of F) { ret(x + 1, y + 1, w - 2, h - 2, k(v)); ret(x + 1, y + h - 6, w - 2, 5, k(v + 0.13)); ret(x + 1, y + 1, w - 2, 5, k(v - 0.12)); } });
+    const vao = canal(1, (g, k, ret) => { for (const [x, y, w, h] of F) ret(x + 1.5, y + 2, w - 3, h - 4, k(0)); });
+    const past = canal(0.1, (g, k) => { const H = N / 16; for (let b = 0; b < 16; b++) for (let a = 0; a < 16; a++) { const v = 0.62 + r() * 0.24; g.fillStyle = k(v); g.fillRect(a * H + 2, b * H + 2, H - 4, H - 4); g.fillStyle = k(v + 0.12); g.fillRect(a * H + 2, b * H + H - 6, H - 4, 4); } });
+    tFac = juntas(tij, massa, cal, junta); tRev = juntas(lisa, filete, vao, past); TE.texture = tFac; TF.texture = tRev;
+  }
+
   const GLSL_V = '#if defined(GFX_TEX) || defined(GFX_CHAO) || defined(GFX_AGUA) || defined(GFX_MAT)\n\tvarying vec3 vGp;\n\tvarying vec3 vGn;\n\tvarying vec3 vGw;\n\tvarying float vGt;\n\tvarying vec3 vGm;\n#endif\n';
   // a folhagem: os cantos das caixas saem do lugar (a copa deixa de ser um cubo) e balançam com o vento. O tronco (marrom) fica parado
   const GLSL_FOLHA = 'uniform vec4 gfxT;\nvec3 gfxFolha(vec3 p, vec2 onde) {\n\tvec3 q = floor(p * gfxT.y * 24.0 + 0.5);\n\tvec3 h = fract(sin(vec3(dot(q, vec3(12.99, 78.23, 37.72)), dot(q, vec3(39.35, 11.14, 83.16)), dot(q, vec3(73.16, 52.24, 9.15)))) * 43758.55) - 0.5;\n' +
     '\tfloat v = gfxT.x * 1.5 + (onde.x + onde.y * 0.7) * gfxT.y * 0.35; vec3 b = vec3(sin(v) + 0.5 * sin(v * 2.3 + h.x * 4.0), 0.35 * sin(v * 1.7 + h.y * 5.0), cos(v * 0.8 + 1.0) * 0.7);\n\treturn p + (h * vec3(0.42, 0.34, 0.42) + b * 0.05) / gfxT.y;\n}\n';
   const GLSL_F = '#if defined(GFX_TEX) || defined(GFX_CHAO) || defined(GFX_AGUA) || defined(GFX_MAT)\n' + GLSL_V.split('\n').slice(1, 6).join('\n') + '\n' +
     'uniform vec4 gfxT; uniform vec4 gfxV; uniform vec4 gfxS; uniform vec4 gfxL; uniform vec4 gfxHz; uniform vec4 gfxZ;\n#ifndef USE_SHADOWMAP\n\tuniform vec4 gfxA;\n\tuniform sampler2D gfxRefl;\n#endif\n' +
-    'uniform sampler2D gfxD1; uniform sampler2D gfxD2; uniform sampler2D gfxD3;\n' +
+    'uniform sampler2D gfxD1; uniform sampler2D gfxD2; uniform sampler2D gfxD3; uniform sampler2D gfxE1; uniform sampler2D gfxE2;\n' +
     'float gfxDet(float v, float k) { return 1.0 + (v - 0.5) * 2.0 * k; }\n' +
     // o plano em que a textura é colada: o de cima ou o do lado para onde a face olha
     'vec2 gfxPlano(vec3 p, vec3 n) { vec3 a = abs(n); if (a.y > 0.62) return p.xz; return a.x > a.z ? vec2(p.z, p.y) : p.xy; }\n' +
@@ -219,12 +246,15 @@
     // grama: fios, manchas de tom e o vento passando em ondas claras
     'vec3 gfxGrama(vec3 c, vec2 p) { float m = texture2D(gfxD2, p * 0.028).a, f = texture2D(gfxD1, p * 0.46).r;\n' +
     '\t#ifdef GFX_ALTO\n\t\tfloat v = texture2D(gfxD2, p * 0.021 + gfxT.x * vec2(0.021, 0.009)).a;\n\t#else\n\t\tfloat v = 0.52 + 0.30 * sin(p.x * 0.19 + p.y * 0.08 + m * 7.0 - gfxT.x * 1.1);\n\t#endif\n' +
-    '\tc *= gfxDet(f, 0.62) * gfxDet(m, 0.34); c = mix(c, c * vec3(1.24, 1.08, 0.66), clamp((m - 0.52) * 1.6, 0.0, 0.6)); return c * (1.0 + smoothstep(0.52, 0.86, v) * (0.12 + 0.30 * smoothstep(0.45, 0.9, f))); }\n' +
+    '\tc *= gfxDet(f, 0.62) * gfxDet(m, 0.34); c = mix(c, c * vec3(1.13, 1.04, 0.78), clamp((m - 0.52) * 1.6, 0.0, 0.6)); return c * (1.0 + smoothstep(0.52, 0.86, v) * (0.12 + 0.30 * smoothstep(0.45, 0.9, f))); }\n' +
     'vec3 gfxTerra(vec3 c, vec2 p, float k) { float m = texture2D(gfxD2, p * 0.043 + 0.3).a; return c * gfxDet(texture2D(gfxD1, p * 0.31).g, k) * gfxDet(m, k * 0.5); }\n' +
     'vec3 gfxPiso(vec3 c, vec2 p, float k) { k *= mix(1.25, 0.70, smoothstep(0.30, 0.62, dot(c, vec3(0.34)))); return c * gfxDet(texture2D(gfxD1, p * 0.37).a, k) * gfxDet(texture2D(gfxD2, p * 0.06).a, k * 0.8); }\n' +
+    // ---- (8.3.1) os revestimentos LIMPOS: a massa lisa, a calçada, a pedra da praça, o barrado de pedra, a pastilha
+    'vec3 gfxMassa(vec3 c, vec2 p) { return c * gfxDet(texture2D(gfxE2, p * 0.24).r, 0.22); }\n' +
+    'vec3 gfxCalcada(vec3 luz, vec2 p, vec3 cor, float k) { vec4 t = texture2D(gfxE1, p * 0.3125); vec3 a = mix(cor * vec3(1.02, 0.995, 0.96), cor * vec3(0.98, 1.0, 1.025), smoothstep(0.42, 0.58, t.b)) * gfxDet(t.b, k); return luz * mix(a, cor * 0.66, t.a); }\n' +
     // pelo tom do chão: verde = grama, marrom = terra, o resto = cimento e asfalto (e as linhas pintadas quase não mudam)
     'vec2 gfxQual(vec3 t) { float mx = max(max(t.r, t.g), 0.001), vd = smoothstep(0.05, 0.17, (t.g - max(t.r, t.b)) / mx); return vec2(vd, (1.0 - vd) * smoothstep(0.24, 0.42, (t.r - t.b) / mx)); }\n' +
-    'vec3 gfxSolo(vec3 c, vec3 tom, vec2 p, float k) { vec2 q = gfxQual(tom); vec3 o = c; if (q.x > 0.01) o = mix(o, gfxGrama(c, p), q.x); if (q.y > 0.01) o = mix(o, gfxTerra(c, p, k * 1.75), q.y); float r = 1.0 - q.x - q.y; r *= 1.0 - 0.85 * smoothstep(0.55, 0.75, min(tom.r, min(tom.g, tom.b))); if (r > 0.01) o = mix(o, gfxPiso(c, p, k), r); return o; }\n' +
+    'vec3 gfxSolo(vec3 c, vec3 tom, vec2 p, float k) { vec2 q = gfxQual(tom); vec3 o = c; if (q.x > 0.01) o = mix(o, gfxGrama(c, p), q.x); if (q.y > 0.01) o = mix(o, gfxTerra(c, p, k * 1.05), q.y); float r = 1.0 - q.x - q.y, mn = min(tom.r, min(tom.g, tom.b)), pr = r * smoothstep(0.60, 0.655, mn) * (1.0 - smoothstep(0.765, 0.80, mn)) * step(0.06, tom.r - tom.b); if (pr > 0.01) o = mix(o, gfxCalcada(c / max(tom, vec3(0.05)), p.yx, vec3(0.74, 0.68, 0.56), 0.30), pr); r = (r - pr) * (1.0 - 0.85 * smoothstep(0.55, 0.75, mn)); if (r > 0.01) o = mix(o, gfxPiso(c, p, k), r); return o; }\n' +
     // os pingos da chuva: um anel que abre em cada quadradinho, cada um na sua hora
     'vec2 gfxPingos(vec2 p) { vec2 i = floor(p), f = fract(p) - 0.5; float h = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.55), t = fract(gfxT.x * 0.9 + h); vec2 o = (vec2(h, fract(h * 57.0)) - 0.5) * 0.5; vec2 d = f - o; float l = length(d), e = l - t * 0.42; return d / max(l, 0.001) * sin(e * 60.0) * smoothstep(0.06, 0.0, abs(e)) * (1.0 - t) * step(fract(h * 91.0), 0.7); }\n' +
     // ---- (8.1.15) os materiais. gfxAmb = o ambiente que as coisas lisas refletem; F = o quanto se vê de raspão
@@ -235,7 +265,18 @@
     '\tvec3 cabe = vec3(1.0) - clamp(c, 0.0, 1.0) * 0.86;\n' +   // cabe: o quanto ainda cabe de brilho (o piso branco não pode estourar)
     '\t#ifndef GFX_ALTO\n\t\tif (k == 12 || k == 22) return c;\n\t#endif\n' +   // no Bonito, o liso é só a luz (de graça)
     '\tif (k == 12) { vec3 R = reflect(-V, n); float s = max(dot(R, gfxS.xyz), 0.0); return c + (gfxAmb(R) * (0.025 + 0.20 * rz * rz) + gfxL.rgb * gfxS.w * pow(s, 18.0) * 0.10) * tl * cabe; }\n' +
-    '\tif (k == 13) { float f = 0.012 + 0.19 * barato; c *= gfxDet(texture2D(gfxD1, uv * 0.33).a, f); if (barato > 0.4) { float e = texture2D(gfxD2, vec2(uv.x * 0.30, uv.y * 0.035)).a; c *= 1.0 - smoothstep(0.55, 0.9, e) * 0.14 * barato; } return c; }\n' +
+    '\tif (k == 13) return gfxMassa(c, uv);\n' +   // (8.3.1) parede pintada: lisa em todo lugar (o granulado e os escorridos saíram)
+    '\tif (k == 4 || k == 26 || k == 27 || k == 30) {\n\t\tif (n.y > 0.6) return gfxMassa(c, uv);\n\t\tvec3 luz = c / max(tom, vec3(0.03)); float y = w.y * gfxT.y, pe = mix(1.0, 0.84 + 0.16 * smoothstep(0.0, 1.1, y), gfxT.w); vec3 o;\n' +
+    '\t\tif (k == 26) { vec4 t = texture2D(gfxE2, uv * vec2(0.50, 0.62)); vec3 pd = mix(tom, vec3(dot(tom, vec3(0.34))) * vec3(1.06, 1.0, 0.92), 0.45); o = luz * mix(pd * gfxDet(t.g, 0.52), pd * 0.42, t.b); }\n' +
+    '\t\telse if (k == 27) { float t = texture2D(gfxE2, uv * 0.50).a; o = c * (0.72 + 0.38 * t); }\n' +
+    '\t\telse { float rg = tom.r / max(tom.g, 0.02), rb = tom.r / max(tom.b, 0.02), tj = smoothstep(1.74, 1.95, rg) * smoothstep(1.6, 1.9, rb), md = (1.0 - tj) * smoothstep(1.32, 1.44, rg) * smoothstep(1.9, 2.3, rb) * (1.0 - smoothstep(0.62, 0.76, tom.r));\n' +
+    '\t\t\to = gfxMassa(c, uv); if (k == 30) { float f = abs(fract(y / 0.55) - 0.5) * 2.0, l = smoothstep(46.0, 20.0, ds); o *= 1.0 - 0.26 * l * smoothstep(0.93, 0.97, f) * step(0.9, y); }\n' +
+    '\t\t\tif (tj > 0.02) { vec4 t = texture2D(gfxE1, uv * 0.42); vec3 b = tom * mix(vec3(0.86, 0.94, 1.02), vec3(1.10, 1.03, 0.92), t.r) * gfxDet(t.r, 0.50); o = mix(o, luz * mix(b, mix(tom, vec3(0.74, 0.68, 0.60), 0.62), t.g), tj); }\n' +
+    '\t\t\tif (md > 0.02) { float v = texture2D(gfxD2, uv.yx * vec2(1.1, 0.22)).b, f = fract(y * 4.2); o = mix(o, c * gfxDet(v, 0.26) * (1.0 - 0.38 * smoothstep(0.90, 0.95, f)) * (1.0 + 0.10 * smoothstep(0.12, 0.02, f)), md); } }\n' +
+    '\t\to *= pe;\n\t\t#ifdef GFX_ALTO\n\t\t\tvec3 R = reflect(-V, n); float s = max(dot(R, gfxS.xyz), 0.0), br = k == 27 ? 1.0 : 0.22; o += (gfxAmb(R) * (0.02 + 0.22 * rz * rz) + gfxL.rgb * gfxS.w * pow(s, k == 27 ? 48.0 : 10.0) * (k == 27 ? 0.20 : 0.05)) * tl * cabe * br;\n\t\t#endif\n\t\treturn o; }\n' +
+    '\tif (k == 25) { vec3 o = gfxCalcada(c / max(tom, vec3(0.05)), uv, vec3(0.620, 0.608, 0.585), 0.26);\n\t\t#ifdef GFX_ALTO\n\t\t\tvec3 R = reflect(-V, n); o += (gfxAmb(R) * 0.16 * rz * rz + gfxL.rgb * gfxS.w * pow(max(dot(R, gfxS.xyz), 0.0), 14.0) * 0.07) * tl * cabe;\n\t\t#endif\n\t\treturn o; }\n' +
+    '\tif (k == 29) return c / max(tom, vec3(0.05)) * vec3(0.66, 0.655, 0.63);\n' +                                   // a guia da calçada: concreto claro e liso
+    '\tif (k == 28) { float f = texture2D(gfxD1, uv * vec2(1.1, 2.3)).r; return c * gfxDet(f, 0.13) * (0.97 + 0.30 * rz); }\n' +   // o pelo dos bichos: curto, com a beirada clara
     '\tif (k == 10) { float e = (texture2D(gfxD2, uv * vec2(1.7, 0.10)).b - 0.5) * smoothstep(16.0, 4.0, ds); vec3 R = reflect(-V, normalize(n + vec3(e * 0.22, e * 0.10, -e * 0.22))), a = gfxAmb(R); float s = max(dot(R, gfxS.xyz), 0.0), al = dot(a, vec3(0.34)); vec3 mt = tom / max(max(tom.r, max(tom.g, tom.b)), 0.05); c *= 0.62 + 0.62 * al + e * 0.16; return c + mt * (a * (0.16 + 0.34 * rz) + gfxL.rgb * gfxS.w * (pow(s, 26.0) * 0.45 + pow(s, 160.0) * 0.6)) * tl * cabe; }\n' +
     '\tif (k == 11) { vec3 cv = w * gfxT.y; n = normalize(n + (abs(n.y) > 0.6 ? vec3(sin(cv.x * 2.1) * 0.13, 0.0, sin(cv.z * 2.1 + 1.0) * 0.13) : vec3(0.0, sin(cv.y * 3.4 - 1.9) * 0.34, 0.0)));\n' +   // a chapa é abaulada: o reflexo escorre e o horizonte corta a porta, como num carro de verdade
     '\t\tvec3 R = reflect(-V, n); float F = (0.20 + 0.50 * rz * rz) * mix(1.0, 0.55, smoothstep(0.5, 0.9, abs(n.y))), s = max(dot(R, gfxS.xyz), 0.0), g = max(dot(normalize(gfxS.xyz + V), n), 0.0); vec3 a = min(gfxAmb(R), vec3(1.0)); c *= 0.90 + 0.14 * nv; c += tom * gfxL.rgb * gfxS.w * pow(g, 14.0) * 0.22 * tl; if (ds < 9.0) c *= 1.0 + (texture2D(gfxD1, uv * 3.1).g - 0.5) * 0.10 * smoothstep(9.0, 3.0, ds); return mix(c, a * (0.45 + 0.55 * tl), F * dia) + gfxL.rgb * gfxS.w * (pow(s, 60.0) * 0.30 + pow(s, 420.0) * 1.1) * tl; }\n' +
@@ -245,7 +286,7 @@
     '\tif (k == 15 || k == 16) { vec2 q = k == 15 ? uv : uv.yx; float a = texture2D(gfxD2, q * vec2(1.25, 0.17)).b, b = texture2D(gfxD2, q * vec2(0.37, 0.05) + 0.4).b; c *= gfxDet(a, k == 15 ? 0.24 : 0.22) * gfxDet(b, 0.20);\n\t\t#ifndef GFX_ALTO\n\t\t\treturn c;\n\t\t#endif\n\t\tvec3 R = reflect(-V, n); float s = max(dot(R, gfxS.xyz), 0.0); return c + (gfxAmb(R) * (0.03 + 0.26 * rz * rz) * (1.0 - 0.6 * barato) + gfxL.rgb * gfxS.w * pow(s, 22.0) * 0.12 * (0.6 + a * 0.8)) * tl * cabe; }\n' +
     '\tif (k == 18) { float f = smoothstep(7.0, 2.5, ds), t = sin(uv.x * 150.0) * sin(uv.y * 150.0); c *= 1.0 + t * 0.10 * f; c *= gfxDet(texture2D(gfxD1, uv * 0.8).a, 0.13); return c * (0.97 + 0.22 * rz); }\n' +
     '\tif (k == 20) { c *= gfxDet(texture2D(gfxD2, uv * 0.11).a, 0.07 + 0.08 * barato); vec3 R = reflect(-V, n); float s = max(dot(R, gfxS.xyz), 0.0); c *= 0.955; return c + (gfxAmb(R) * (0.05 + 0.50 * rz * rz) + gfxL.rgb * gfxS.w * pow(s, 40.0) * 0.14) * tl * cabe * (1.0 - 0.55 * barato); }\n' +
-    '\tif (k == 21) return gfxPiso(c, uv, 0.17);\n' +
+    '\tif (k == 21) { if (max(tom.r, max(tom.g, tom.b)) < 0.44) return gfxPiso(c, uv, 0.17); return gfxMassa(c, uv) * gfxDet(texture2D(gfxD2, uv * 0.05).a, 0.05); }\n' +   // (8.3.1) o granulado é só do asfalto; o cimento é queimado, liso
     '\tif (k == 22) { vec3 R = reflect(-V, n); float s = max(dot(R, gfxS.xyz), 0.0); return c + (gfxAmb(R) * (0.022 + 0.13 * rz * rz) + gfxL.rgb * gfxS.w * pow(s, 9.0) * 0.045) * tl; }\n' +
     '\tif (k == 24) { float f = texture2D(gfxD1, uv * 0.95).b; c *= gfxDet(f, 0.80); return c + c * vec3(0.45, 0.42, 0.05) * smoothstep(0.6, 1.0, f); }\n' +
     '\treturn c; }\n' +
@@ -276,9 +317,6 @@
     '\t} else if (k == 2) {\n\t\tif (n.y > 0.5) { float l = dot(vColor, vec3(0.30, 0.59, 0.11)); c = gfxAgua(c * vec3(0.66, 0.74, 0.76), vGw, smoothstep(0.45, 0.80, l) * 0.6, 99.0); }\n' +
     '\t} else if (k == 6) {\n\t\tvec2 q = vec2(uv.x * 0.5, uv.y * 0.12 + gfxT.x * 0.45); float f = texture2D(gfxD3, q).a * 0.6 + texture2D(gfxD3, q * vec2(1.9, 1.3) + 0.4).a * 0.4; c = mix(c * (0.75 + 0.5 * f), vec3(1.0) * (0.35 + 0.65 * (1.0 - gfxL.a)), smoothstep(0.52, 0.80, f) * 0.8);\n' +
     '\t} else if (k == 3) {\n\t\tvec2 q = vec2(abs(n.x) > abs(n.z) ? p.z : p.x, p.y / max(sqrt(1.0 - n.y * n.y), 0.15)); c *= gfxDet(texture2D(gfxD2, q * vec2(0.55, -0.62)).g, 0.62) * gfxDet(texture2D(gfxD2, q * 0.07).a, 0.45);\n' +
-    '\t} else if (k == 4) {\n\t\tif (n.y > 0.6) c = gfxPiso(c, uv, 0.40); else {\n' +          // parede: tijolo no que é avermelhado, tábua no marrom escuro, reboco no resto; escorridos e o pé mais sujo
-    '\t\t\tfloat rg = vColor.r / max(vColor.g, 0.02), rb = vColor.r / max(vColor.b, 0.02), tj = smoothstep(1.74, 1.95, rg) * smoothstep(1.6, 1.9, rb), md = (1.0 - tj) * smoothstep(1.32, 1.44, rg) * smoothstep(1.9, 2.3, rb) * (1.0 - smoothstep(0.62, 0.76, vColor.r));\n\t\t\tif (md > 0.02) c *= mix(1.0, gfxDet(texture2D(gfxD2, uv.yx * vec2(1.1, 0.22)).b, 0.50) * (1.0 - 0.35 * smoothstep(0.92, 0.97, fract(uv.y * 3.6))), md);\n\t\t\tif (tj > 0.02) c *= mix(1.0, gfxDet(texture2D(gfxD2, uv * 0.5).r, 0.60), tj); if (tj < 0.98) c *= mix(gfxDet(texture2D(gfxD1, uv * 0.33).a, 0.07 + 0.19 * gfxHz.a), 1.0, tj);\n' +
-    '\t\t\tfloat e = texture2D(gfxD2, vec2(uv.x * 0.30, uv.y * 0.035)).a; c *= 1.0 - smoothstep(0.50, 0.85, e) * (0.08 + 0.18 * gfxHz.a); float pe = smoothstep(1.5, 0.0, p.y + (texture2D(gfxD2, uv * 0.16).a - 0.5) * 1.6); c = mix(c, c * vec3(0.66, 0.60, 0.50), pe * (0.15 + 0.40 * gfxHz.a) * gfxT.w); }\n' +
     '\t} else if (k == 7 && gfxT.w > 0.5) c = gfxSolo(c, vColor, uv, min(vColor.r, min(vColor.g, vColor.b)) > 0.84 ? 0.04 : 0.15);\n' +
     '\telse if (k == 9) c *= gfxDet(texture2D(gfxD1, uv * 0.30).b, 0.70) * gfxDet(texture2D(gfxD2, uv * 0.05).a, 0.45);\n\telse c = gfxMat(k == 0 || k == 7 ? 12 : k, c, vColor, uv, normalize(vGm), vGw);\n' +
     '\tgl_FragColor.rgb = c;\n}\n#elif defined(GFX_MAT)\n{\n\tvec3 n = normalize(vGn); gl_FragColor.rgb = gfxMat(GFX_MAT, gl_FragColor.rgb, diffuseColor.rgb, gfxPlano(vGp * gfxT.y, n), normalize(vGm), vGw);\n\t#if GFX_MAT == 8\n\t\t{ float q = 1.0 - abs(dot(normalize(vGm), normalize(gfxV.xyz - vGw))); gl_FragColor.a = min(1.0, gl_FragColor.a + 0.10 + 0.40 * q * q); }\n\t#endif\n}\n#endif\n' +
@@ -299,7 +337,7 @@
     rtRefl = new T3.WebGLRenderTarget(4, 4, { stencilBuffer: true }); TR.texture = rtRefl.texture;
     const L = T3.ShaderLib.lambert, D = T3.ShaderLib.depth;
     L.uniforms.gfxA = { value: UA }; L.uniforms.gfxC = { value: UC }; L.uniforms.gfxR = { value: UR }; L.uniforms.gfxRefl = { value: TR };
-    for (const [n, v] of [['gfxT', UT], ['gfxV', UV_], ['gfxS', US], ['gfxL', UL], ['gfxHz', UH], ['gfxZ', UZ], ['gfxD1', TA], ['gfxD2', TB], ['gfxD3', TC]]) L.uniforms[n] = { value: v };   // (8.1.11)
+    for (const [n, v] of [['gfxT', UT], ['gfxV', UV_], ['gfxS', US], ['gfxL', UL], ['gfxHz', UH], ['gfxZ', UZ], ['gfxD1', TA], ['gfxD2', TB], ['gfxD3', TC], ['gfxE1', TE], ['gfxE2', TF]]) L.uniforms[n] = { value: v };   // (8.1.11)
     // (8.1.11) o tipo da face (o tamanho da normal), o ponto na peça e no mundo, e a folhagem balançando
     L.vertexShader = L.vertexShader.replace('void main() {', GLSL_V + '#if defined(GFX_TEX) || defined(GFX_RAMO)\n' + GLSL_FOLHA + '#endif\nvoid main() {')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef GFX_TEX\n\tfloat gL = length(normal); vGt = floor(gL + 0.5) - 1.0; vGp = position; vGn = normal / max(gL, 0.001);\n' +
@@ -384,8 +422,11 @@
       } else if (A.lugar === 'rua' || A.lugar === 'mapa') {
         // de dia o sol pesa mais e o céu menos (as sombras aparecem); no fim da tarde, mais quente; de noite, mais azul e a lua mais forte
         const d = 1 - A.noite;
-        sun.intensity *= mix(1.7, 1.45 + 0.3 * A.tarde - 0.4 * A.nuv, d); luzCeu.intensity *= mix(1.12, 0.84 + 0.1 * A.nuv, d);
+        // (8.3.1, pedido do Herick: "está de jogo de terror") de dia o chão claro não estoura mais; de noite a rua fica bem mais clara e azulada
+        const rua = A.lugar === 'rua';
+        sun.intensity *= mix(1.7, (rua ? 1.0 : 1.45) + 0.3 * A.tarde - (rua ? 0.2 : 0.4) * A.nuv, d); luzCeu.intensity *= mix(rua ? 1.62 : 1.12, (rua ? 0.90 + 0.14 * A.tarde : 0.84) + 0.1 * A.nuv, d);
         sun.color.lerp(cU.setHex(0xffa860), 0.28 * A.tarde * d); luzCeu.color.lerp(cU.setHex(0xb8d0ff), 0.22 * d); luzCeu.groundColor.lerp(cU.setHex(0x7a6a50), 0.25 * d);
+        if (rua && A.noite > 0) { luzCeu.color.lerp(cU.setHex(0x9fb6ee), 0.45 * A.noite); luzCeu.groundColor.lerp(cU.setHex(0x8a86a0), 0.6 * A.noite); }
         min = 0.42;
       } else {
         // interiores: a luz vem mais do alto (como a do teto), com o resto um pouco mais baixo
