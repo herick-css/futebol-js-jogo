@@ -114,7 +114,7 @@
     function saiu() { V.pend = null; if (V.cena) { V.cena = false; V.morta = true; try { api.camCena(null); } catch (e) { /* nada */ } if (C.M.comp && C.M.comp.prender) C.M.comp.prender(false); } limpar(); }
     function sortear() {
       const m = C.mt(), F = m.fas, ult = ultimoJogo(), temGol = !!(ult && ult.adv && ult.nos > ult.eles);
-      let L = FAS.filter((f) => f.id !== 'gol' || temGol);
+      const mdo = !!(C.SB() && C.SB().mdoAtivo && C.SB().mdoAtivo()); let L = FAS.filter((f) => (f.id !== 'gol' || temGol) && (!f.mdo || mdo)); if (mdo && Math.random() < 0.6 && L.some((f) => f.mdo && F.vistos.indexOf(f.id) < 0)) L = L.filter((f) => f.mdo);   // (8.5.2) o melhor do mundo tem fãs próprios
       if (typeof C.M.forcaFa === 'string') { const f = L.find((x) => x.id === C.M.forcaFa); if (f) return { f, adv: ult ? ult.adv : '' }; }
       const novas = L.filter((f) => F.vistos.indexOf(f.id) < 0); if (novas.length) L = novas; else F.vistos = [];
       return { f: L[Math.floor(Math.random() * L.length)], adv: ult ? ult.adv : '' };
@@ -347,6 +347,7 @@
       if ((P.t -= dt) > 0) return;
       V.pend = null; C.acao(() => cena(P.R))();
     }
+    try { Fases.carregar('mdoReacoes').then((R) => { if (R && R.FAS) for (const f of R.FAS) if (!FAS.some((q) => q.id === f.id)) FAS.push(f); }, () => {}); } catch (e) { /* sem eles */ }   // (8.5.2)
     return { entrou, saiu, tick, _V: V, _FAS: FAS, _cena: cena };
   }
 

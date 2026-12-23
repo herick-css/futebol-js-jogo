@@ -69,7 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.5.1';
+const VERSAO_JOGO = '8.5.2';
+// 8.5.2 (pedidos do Herick): O MELHOR DO MUNDO (melhorMundo.js: a avaliação do ano com as 10 ligas, as 5 continentais e a Copa do Mundo, a lista dos 30, o calendário e a repercussão;
+//   premiacao.js: as cerimônias de prêmio refeitas e a noite do Melhor do Mundo; mdoReacoes.js: a rua, os fãs, as redes e o estádio) e O PRESIDENTE que dá a casa na cidade grande quando
+//   o clube sobe para a 1ª divisão (presidente.js)
 // 8.5.1: a 8.5.0 (o Mestre de Clube) e a 8.4.22 (a Violeta, o Índigo e o Breno) juntas
 // 8.5.0 (pedido do Herick): o MESTRE DE CLUBE mais cheio: apresentação de quem chega, coletivas antes e depois do jogo que cobram o que aconteceu, papel e paciência de cada
 //   jogador, volta de lesão com limite de minutos, auxiliar com função própria, metas de marca, clássico e 30 acontecimentos novos (mestreVida.js, mestreImprensa.js, mestrePerguntas.js, mestreHistorias.js)
@@ -25824,7 +25827,7 @@ const Fases = (() => {
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
     + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest npcMotor irmaos violeta indigo breno '
-    + 'mestre mestreNucleo mestreEventos mestreMapa mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias').split(' ');
+    + 'mestre mestreNucleo mestreEventos mestreMapa mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias premiacao melhorMundo mdoReacoes presidente').split(' ');
   async function guardarTudo() {
     if (!CacheArq.ativo || guardarTudo.on || (navigator.connection && navigator.connection.saveData)) return 0; guardarTudo.on = true; let n = 0;
     for (const id of TODOS) {

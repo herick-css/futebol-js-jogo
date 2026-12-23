@@ -3315,6 +3315,7 @@
       const J = { a: o.nosso, b: o.adv, casa: !!o.casa, comp: cfg.competicao, campo: typeof cfg.campo === 'string' ? cfg.campo : 'oficial', cfg: { abertura: 'completa' }, tema: 'mundial', mundial: true, info: o.fase || '',
         fogos: !!cfg.fogos, neutro: true, S: null, voce: Object.assign({}, u.aparencia || {}, { nome: u.nome, pos: u.posicao, numero: u.numero }) };
       await LV._t.preto(true, 0); await api.preto(false, 0);           // a tela preta passa para a do livre.js (é ela que a abertura abre e fecha)
+      if (PARTIDA && PARTIDA.usuario) PARTIDA.usuario.mdo = mdoAgora();   // (8.5.2) os cartazes e a faixa do melhor do mundo (arquibancada.js)
       try { await LV._t.abertura(J, cfg); } catch (e) { try { await LV._t.preto(false, 300); } catch (e2) { /* nada */ } throw e; }
       return true;
     }
@@ -3325,13 +3326,18 @@
         await F.campeao({ cfg: Object.assign({}, cfg, { fogos: true, horario: 'noite', clima: 'seco' }), lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(k, num), trofeu: 'mundo', mundial: true, cores: [t.uni[0], t.uni[1]], nomeTime: T(t.nome), selecao: t.bandeira || null, io: { preto: api.preto, esperar: api.esperar } });
       } catch (e) { console.error('[Seleção] festa da Copa do Mundo:', e); }
     }
+    // (8.5.2) os três indicados de cada prêmio (quem ganha e os dois seguintes), para o telão e a primeira fila da cerimônia (premiacao.js)
+    function indicadosDe(T0, tipo, x) {
+      const L = Object.entries(estDe(T0, garantirLiga(T0).divNosso)).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), g: e[0] | 0, a: e[1] | 0, j: e[2] | 0, s: e[3] || 0 }; }), v = (q) => (tipo === 'art' ? q.g : tipo === 'ass' ? q.a : q.j >= 19 ? r1(q.s / q.j) : 0);
+      return [L.find((q) => q.k === x.k && q.n === x.n)].concat(L.filter((q) => q.k !== x.k || q.n !== x.n).sort((a, b) => v(b) - v(a)).slice(0, 2)).filter((q) => q && v(q) > 0 && TIME_DE[q.k]).map((q) => { const voce = q.n === '__voce', t = TIME_DE[q.k]; return { nome: voce ? nomeJ() : q.n, time: t.nome, v: v(q), voce, ap: voce ? Object.assign({ genero: fem() ? 'F' : 'M' }, PERSONAGEM.aparencia || {}) : Object.assign({ genero: 'M' }, (t.pequeno ? [] : elencoB(t)).find((j) => j.nome === q.n) || {}) }; });
+    }
     function premiosDaFesta(T0) {
       const P = premiosSerieB(T0, garantirLiga(T0).divNosso), out = [];
       for (const tipo of ['art', 'ass', 'melhor']) {
         const x = P[tipo]; if (!x || !TIME_DE[x.k]) continue;
         const voce = x.n === '__voce', t = TIME_DE[x.k];
         const ap = voce ? Object.assign({ genero: PERSONAGEM.genero === 'F' ? 'F' : 'M' }, PERSONAGEM.aparencia || {}) : Object.assign({}, (t.pequeno ? [] : elencoB(t)).find((j) => j.nome === x.n) || (typeof gerarAparencia === 'function' ? gerarAparencia(semDe('sb|' + x.k + '|' + x.n), 'M') : {}));
-        out.push({ tipo, nome: voce ? nomeJ() : x.n, time: t.nome, ap, voce, v: x.v, voz: voce ? vozJog() : 3 });
+        out.push({ tipo, nome: voce ? nomeJ() : x.n, time: t.nome, ap, voce, v: x.v, voz: voce ? vozJog() : 3, indicados: indicadosDe(T0, tipo, x) });
       }
       return out;
     }
@@ -3352,7 +3358,7 @@
         if (meus && !P.pagoPremios) { P.pagoPremios = true; d.fakes = (d.fakes | 0) + meus * valor; }
         if (lista.length) {
           const F = await Fases.carregar('festa');
-          await F.gala({ nivel: div === 'A' ? 'seriea' : 'serieb', titulo: MUg && T0.pais && T0.pais !== 'BR' ? Tf('PRÊMIOS · {0}', MUg.nomeLiga(T0.pais, div).toUpperCase()) : div === 'A' ? T('PRÊMIOS DO BRASILEIRÃO A') : T('PRÊMIOS DO BRASILEIRÃO B'), premios: lista,   // (8.0.29) a liga de fora
+          await F.gala({ nivel: div === 'A' ? 'seriea' : 'serieb', titulo: MUg && T0.pais && T0.pais !== 'BR' ? Tf('PRÊMIOS · {0}', MUg.nomeLiga(T0.pais, div).toUpperCase()) : div === 'A' ? T('PRÊMIOS DO BRASILEIRÃO A') : T('PRÊMIOS DO BRASILEIRÃO B'), premios: lista, par: meus ? parGala() : null,   // (8.0.29) a liga de fora; (8.5.2) par: quem namora ou mora com ele senta ao lado
             io: { preto: api.preto, esperar: api.esperar, ganho: () => { try { api.somDinheiro(); api.ganhoNaTela(valor); } catch (e) { /* nada */ } } } });
         }
         try {                                                              // (7.6.20) a coletiva do fim da temporada (título, acesso, rebaixamento, os números)
@@ -3373,6 +3379,28 @@
     function fimTemporadaAgora() {
       try { const P = pro(); if (!M.cena) fecharVagas(); if (P.etapa !== 'fimTemporada' || P.galaVista) return false; M.filaMsg = M.filaMsg.filter((m) => m[0] !== 'fim'); return true; } catch (e) { return false; }
     }
+    // (8.5.2) o que o presidente sabe da temporada que acabou: a posição, os números do jogador na liga e nas copas do clube
+    function resumoPres(T0) {
+      const div = T0.divNosso, cl = classificacao(T0, div), pos = cl.findIndex((x) => x.k === T0.nosso) + 1, s = { g: 0, a: 0, j: 0, n: 0 }; for (const O of [estDe(T0, div)].concat(Object.values(T0.copas || {}).map((c) => (c && c.est) || {}))) { const e = O[T0.nosso + '|__voce']; if (e) { s.g += e[0] | 0; s.a += e[1] | 0; s.j += e[2] | 0; s.n += e[3] || 0; } }
+      return { n: T0.n, pos, campeao: campeaoDiv(T0, div) === T0.nosso, j: s.j, g: s.g, a: s.a, nota: s.j ? r1(s.n / s.j) : 0, de: div, pais: T0.pais || 'BR' };
+    }
+    // (8.5.2) uma cena de partida chamada pela cidade grande (a cerimônia, a sala do presidente): começa e termina no preto
+    async function palcoDe(fn) {
+      if (M.cena) return null; M.cena = true; const trava = travar(); let r = null;
+      try { await api.preto(true, 500); api.sairParaPartida(); r = await fn({ preto: api.preto, esperar: api.esperar }); } catch (e) { console.error('[Brasileirão] cena:', e); }
+      finally { try { await api.preto(true, 10); api.voltarDaPartida(); } catch (e) { /* nada */ } clearInterval(trava); M.cena = false; try { Dialogo.esconder(); } catch (e) { /* nada */ } gravar(); }
+      return r;
+    }
+    const parGala = () => { const p = api.parAtual && api.parAtual(); return p ? { nome: String(p.nome).split(' ')[0], ap: Object.assign({ genero: p.fem ? 'F' : 'M' }, p.ap), cor: { lucia: '#c2457a', julia: '#1d4fa0', carla: '#5b2a86', rosa: '#126b4a', violeta: '#1c1c1f', indigo: '#2c3a5c', breno: '#3a1f24' }[p.id] || (p.fem ? '#7a1f3d' : '#2a3a5a'), voz: p.fem ? 0 : 3 } : null; };
+    // a cena do presidente. K = { temCasa (já tem a casa com quintal ou a maior), cidade, fora }. Devolve { casa: true } (ganhou a casa) ou { bonus }
+    async function cenaPresidente(K) {
+      const P = pro(), n = P.presCasa; if (!n) return null; P.presCasa = null; gravar(); if (!contratado() || n.k !== P.clube) return null;
+      const t = clube(), tm = timeMotor(t), pr = presidenteDoClube(), ja = !!K.temCasa, bonus = ja ? 15000 : 0, d = dados(); if (bonus) d.fakes = (d.fakes | 0) + bonus;
+      const PM = await Fases.carregar('presidente'), par = parGala(), res = PM && PM.cena ? await palcoDe((io) => PM.cena({ eu: { nome: nomeJ(), ap: Object.assign({ genero: fem() ? 'F' : 'M' }, api.aparenciaNaPartida()), voz: vozJog() }, pres: { nome: pr.nome, fem: pr.fem, ap: Object.assign({ genero: pr.fem ? 'F' : 'M' }, pr.ap), voz: pr.fem ? 0 : 3 }, clube: { nome: t.nome, cores: t.uni.slice(0, 2), emblema: tm.emblema }, escudo: metroApi.escudo(), cidade: K.cidade || '', n, par, ja, bonus, fora: !!K.fora, io })) : null;
+      try { if (res && res.r === 0) Espectros.mover('humilde', 4, 'agradeceu ao presidente'); else if (res && res.r === 1) Espectros.mover('tranquilo', 3, 'brincou com o presidente'); else if (res) Espectros.mover('humilde', -4, 'queria uma mansão'); Espectros.mover('confiante', 3, 'o presidente reconheceu o ano'); } catch (e) { /* nada */ }
+      try { fama.evento(1, 'reconhecido pela presidência'); redes({ g: 'mdo', s: 'casa', tom: 1, grande: true }); } catch (e) { /* nada */ } gravar();
+      return ja ? { bonus } : { casa: true };
+    }
     // (7.3.0) A TEMPORADA SEGUINTE: sobem 4, caem 4, os níveis novos; o contrato continua (subiu para o Brasileirão A: +50% em tudo)
     function novaTemporadaDoClube() {
       const P = pro(), d = dados(), T0 = garantirLiga(temp()); if (!T0 || P.etapa !== 'fimTemporada') return;
@@ -3384,6 +3412,7 @@
         const x = Calendario.data(d); j1 = x.jan1 + 360;
         if (j1 - (d.dia | 0) > 40) { Calendario.acertar(d, d.dia | 0, 12, 1, x.ano); j1 = (d.dia | 0) + 30; }
       }
+      let fotoP = null; try { if (MDOg) MDOg.foto(T0); fotoP = resumoPres(T0); } catch (e) { console.warn('[Brasileirão] foto da temporada:', e); }   // (8.5.2) o ano para a eleição do Melhor do Mundo (melhorMundo.js) e os números para o presidente (presidente.js), antes de virar
       const R = virarTemporada(P, j1), T1 = temp(), C = P.contrato || {};
       if (R.nossoCaiuC) {                                               // (7.6.21) caímos para a C: o contrato é cancelado e chegam propostas de outros clubes
         C.fim = hoje();
@@ -3392,6 +3421,7 @@
       }
       const subimos = R.div === 'B' && T1.divNosso === 'A', caimos = R.div === 'A' && T1.divNosso === 'B';
       if (subimos) { for (const k of ['base', 'gol', 'ass', 'vit']) C[k] = Math.round((C[k] | 0) * 1.5); }
+      P.presCasa = subimos && fotoP && T1.nosso === R.nosso ? Object.assign(fotoP, { k: P.clube }) : null;   // (8.5.2, pedido do Herick) subiu com o clube: o presidente chama (metropole.js: ativar ou o mapa)
       Object.assign(P, { etapa: 'contratado', galaVista: false, comemorou: false, pagoPremios: false });
       P.idade = (P.idade || 18) + 1;                                    // (8.0.0) um ano a mais
       M.filaMsg.push(['nova', { n: T1.n, sobem: R.sobem, caem: R.caem, caemC: R.caemC, voltamC: R.voltamC, subimos, caimos, div: T1.divNosso, base: (C.base | 0) + (C.extra | 0) }]);
@@ -3459,7 +3489,7 @@
       return { nome: nomeJ(), fem: typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F', h: pv.v.h,
         clube: { nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { nome: nomeT(adv), uni: uniAdv },
         ult, tipoAdv, temp: { j: Ec.j | 0, g: Ec.g | 0, a: Ec.a | 0 }, seca: ult3.length >= 3 && ult3.every((x) => !(x.g > 0)), parceiro: par,
-        vistos: ((P.autog && P.autog.vistos) || []).slice(), onibus: () => modeloOnibus(t), ...autSerieA(pv), cont: contNome(),   // (8.0.10) serie e aG6: os torcedores da Série A
+        vistos: ((P.autog && P.autog.vistos) || []).slice(), mdo: mdoAgora(), onibus: () => modeloOnibus(t), ...autSerieA(pv), cont: contNome(),   // (8.0.10) serie e aG6: os torcedores da Série A
         numero: numJ(), nomeCamisa: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || nomeJ() };
     }
     // (8.0.7) QUEM FAZ A CHEGADA DE HOJE, decidido uma vez: o autógrafo ou a imprensa de antes (os dois mostram o ônibus chegando) ou
@@ -3573,7 +3603,7 @@
       const dif = efEst(adv, P.clube) - efEst(P.clube, adv);
       const p17 = iv.cl[iv.n - 4] ? iv.cl[iv.n - 4].p : 0;
       const par = parDe(d);
-      return { quando, pais: (T0 && T0.pais) || 'BR', metro: !!(d.metro && d.metro.ativa),   /* (8.1.2) as emissoras do país onde ele joga (imprensa.js) */ nome: nomeJ(), fem: fem(), h: v.h, serie: iv.div, cont: contNome(),   // (8.1.1) cont: a continental do país (as perguntas do G6)
+      return { quando, mdo: mdoAgora(), pais: (T0 && T0.pais) || 'BR', metro: !!(d.metro && d.metro.ativa),   /* (8.1.2) as emissoras do país onde ele joga (imprensa.js) */ nome: nomeJ(), fem: fem(), h: v.h, serie: iv.div, cont: contNome(),   // (8.1.1) cont: a continental do país (as perguntas do G6)
         clube: { k: P.clube, nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { k: adv, nome: tA ? tA.nome : '', sigla: tA ? tA.sigla : '' },
         viagem: quando === 'antes' ? viagemDe(P.clube, jn.c, v.h || 18) : null,
         chuva: quando === 'antes' && v.dia != null && climaDoJogo(jn.c, v.dia) === 'chuva',   // (8.0.51) o tempo onde a entrevista acontece (o estádio ou o aeroporto de lá): o mesmo da partida
@@ -3606,6 +3636,7 @@
     async function cenaImprensa(ctx) {
       let mod = null; try { mod = await Fases.carregar('imprensa'); } catch (e) { console.warn('[Brasileirão B] imprensa.js não veio:', e); return null; }
       if (!mod || !mod.cena || !api.entrarLugarExtra) return null;
+      if (ctx && ctx.mdo && MDOg && mod.addSits) mod.addSits(MDOg.SITS);   // (8.5.2) as perguntas do melhor do mundo
       IMP_FX = mod.fxSit || null;                                         // (8.0.57) o efeito de cada resposta (aplicarImprensa)
       return mod.cena(Object.assign({}, api, { T: (k) => T(k), Dialogo, Escolha }), ctx);
     }
@@ -3799,6 +3830,7 @@
         fogos: !!cfg.fogos, semOnibus: casa ? Math.random() < 0.5 : !!M.desceuDoOnibus, chegada: casa && !cfg.neutro ? 'vaiado' : null, neutro: !!cfg.neutro, S: null, voce: Object.assign({}, u.aparencia || {}, { nome: u.nome, pos: u.posicao, numero: u.numero }) };
       M.desceuDoOnibus = false;                                        // (8.4.0) fora de casa, a chegada com a delegação (você está no ônibus), a não ser que a descida dele já tenha passado com a imprensa; em casa, de vez em quando, quem chega é o adversário
       await LV._t.preto(true, 0); await api.preto(false, 0);           // a tela preta passa para a do livre.js (é ela que a abertura abre e fecha)
+      if (PARTIDA && PARTIDA.usuario) PARTIDA.usuario.mdo = mdoAgora();   // (8.5.2) os cartazes e a faixa do melhor do mundo (arquibancada.js)
       try { await LV._t.abertura(J, cfg); } catch (e) { try { await LV._t.preto(false, 300); } catch (e2) { /* nada */ } throw e; }   // (deu erro: a tela do livre.js não fica preta por cima)
       return true;
     }
@@ -5233,6 +5265,7 @@
           for (const c of COPAS_TIT) if (r.copas && r.copas[c] === cl) out.push({ c, nome: nomeTit(c, r), n: r.n, clube: nomeT(cl), sigla: sig(cl), cor: cor(cl) });
         }
         if (T0 && T0.copas && contratado()) { const nosso = P.clube; for (const c of COPAS_TIT) { const C = T0.copas[c]; if (C && C.campeao === nosso && (P.hist || []).some((h) => h.comp === c && h.cl === nosso) && !out.some((x) => x.c === c && x.n === T0.n)) out.push({ c, nome: nomeTit(c), n: T0.n, clube: nomeT(nosso), sigla: sig(nosso), cor: cor(nosso) }); } }
+        try { if (MDOg) out.push(...MDOg.trofeus()); } catch (e) { /* sem o melhor do mundo */ }   // (8.5.2) a Bola do Mundo
         return out;
       },
       // (8.0.6) a RESENHA do CT: o que os colegas comentam (os últimos jogos, o próximo, a tabela, os rivais) e os TÍTULOS com este clube
@@ -5265,7 +5298,7 @@
     // (8.0.29) O MUNDO (mundo.js, baixado antes pelo cidade.js): as ligas de fora, as continentais e o registro das cidades
     try {
       if (window.MundoFJS) MUg = window.MundoFJS.criar({ TIME_DE, LISTA: { ES: TIMES_ES, EN: TIMES_EN, FR: TIMES_FR, DE: TIMES_DE, IT: TIMES_IT, AR: TIMES_AR, CL: TIMES_CL, BO: TIMES_BO, CO: TIMES_CO }, LISTA2: LIGAS_B, LISTA3: LIGAS_C, FORA: TIMES_FORA, FINAL_26, divPadrao,   /* (8.1.14) a 2ª divisão, os reservas e os convidados */
-        simularPlacar, penaltis, tabelaLiga, simularRodada, proximaFase, classificacao, forcaNum, mediaSet, semDe, rndDe, semanaDe, hAbs, HORAS_JOGO, EMB_B, gerarBrasao, novaTemporada,
+        simularPlacar, marcarJogo, penaltis, tabelaLiga, simularRodada, proximaFase, classificacao, forcaNum, mediaSet, semDe, rndDe, semanaDe, hAbs, HORAS_JOGO, EMB_B, gerarBrasao, novaTemporada,
         W: () => { const P = pro(); return (P.mundo = P.mundo || {}); }, hoje: () => hoje(),
         anoDo: (dia) => Calendario.data(dados(), dia).ano, jan1Do: (dia) => Calendario.data(dados(), dia).jan1, mesDo: (dia) => Calendario.data(dados(), dia).mes,
         salvo: () => { const P = pro(); return [P.temporada, P.mundo, P.clube, P.temporadas, P.clubes]; },   /* (8.1.14) para saber se o save tem os times gerados de antes */
@@ -5280,6 +5313,15 @@
         .catch((e) => console.warn('[Brasileirão] seleção:', e));
     } catch (e) { console.warn('[Brasileirão] seleção:', e); }
     metroApi.selecao = () => SELg;
+    // (8.5.2, pedido do Herick) O MELHOR DO MUNDO (melhorMundo.js: a avaliação, o calendário e a repercussão; premiacao.js: a cerimônia) e o PRESIDENTE (presidente.js)
+    let MDOg = null;
+    try {
+      Fases.carregar('melhorMundo').then((MM) => { if (MM && MM.criar) MDOg = MM.criar({ api, pro, dados, gravar, TIME_DE, elencoB, marcarJogo, estDe, garantirLiga, campeaoDiv, premiosSerieB, forcaNum, popularidade, fama, nomeJ, posJ, contratado, temp, redes, semDe, timeMotor, vozJog, MUg: () => MUg, selecao: () => SELg,
+        palco: palcoDe, presidente: () => presidenteDoClube(), tecnico: () => metroApi.tecnicoClube(), entrevista: (s, ids, cen, ex) => metroApi.entrevistaExtra(s, ids, cen, ex) }); }, (e) => console.warn('[Brasileirão] melhorMundo.js não veio:', e));
+      if (MUg) { const sai0 = MUg.sairDoPais; MUg.sairDoPais = (T0, h) => { const r = sai0(T0, h); try { if (MDOg) MDOg.foto(T0); } catch (e) { console.warn('[Brasileirão] foto ao sair do país:', e); } return r; }; }   // (saiu no meio: o que ele fez lá também conta)
+    } catch (e) { console.warn('[Brasileirão] melhor do mundo:', e); }
+    const mdoAgora = () => { try { return !!(MDOg && MDOg.ativo()); } catch (e) { return false; } };   // ele é o melhor do mundo agora?
+    metroApi.mdo = () => MDOg; metroApi.mdoAtivo = mdoAgora; metroApi.palcoMdo = palcoDe; metroApi.parGala = parGala; metroApi.presidenteChama = cenaPresidente; metroApi.presidentePendente = () => { const P = pro(); return !!(contratado() && P.presCasa && P.presCasa.k === P.clube); };
     // (8.1.11, pedido do Herick) A PRISÃO POR PENSÃO (pensaoMetro.js chama no meio da cena, com a tela preta): 2 anos passam de uma vez. O mundo.js já sabia
     //   fazer isso (sair de um país e chegar noutro clube numa data qualquer): a temporada de agora é fechada e a nova nasce na data da saída, com as
     //   divisões de lá. O contrato acaba, só um clube fraco da Série B do Brasil aceita, a popularidade fica com 10% do que era, a faixa e o empresário vão embora.

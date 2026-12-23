@@ -420,6 +420,7 @@
     return c;
   }
   // mostra o feed; devolve uma promessa que acaba quando ele fecha (pular, Esc ou o último cartão)
+  let mdoOk = false; try { Fases.carregar('mdoReacoes').then((R) => { if (R && !mdoOk) { mdoOk = true; POSTS.push(...R.POSTS); MANCHETES.push(...R.MANCHETES); } }, () => {}); } catch (e) { /* sem eles */ }   // (8.5.2) o melhor do mundo e a casa do presidente (mdoReacoes.js)
   function feed(ctx, o) {
     o = o || {}; const T = o.T || ((k) => k);
     const itens = gerar(T, ctx); if (!itens.length) return Promise.resolve(false);

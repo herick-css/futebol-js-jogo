@@ -1370,7 +1370,7 @@
       adocao: () => { const p = par(); if (!p) return false; F().adocao = { pedir: hoje(), par: p.id }; gravar(); return true; },
     };
     return { joalheria, aoConversar, namorou, semTrab, naoVai, naoVaiTxt, barriga, montarCasa, tick, entrou, saiu, eventoMapa, consultaHosp, falaPar, licFora, lic, licAtiva, casamentoAgora, gravidaPar, gravidaEu,
-      _cena: { doisPontos, achaCam, camDupla },   // (8.1.8) a câmera e os lugares da conversa em casa (relacoes.js)
+      _POSE: POSE, _cena: { doisPontos, achaCam, camDupla },   // (8.1.8) a câmera e os lugares da conversa em casa (relacoes.js)
       _fns: { cenaPedido, planejar, rodarCasamento, defCasamento, cenaAnuncio, cenaContar, cenaPedeAdocao, cenaChegaAdocao, cenaDescoberta, cenaParto, escolherNome, cenaColo, cenaBalanca, novoDesejo, ofertaDesejo, proximasFerias, F, dev, POSE, noColo }, TX };
   }
 

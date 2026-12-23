@@ -485,7 +485,7 @@
     // ================================================================================================= A ESTANTE DE TROFÉUS
     function listaTrofeus() {
       const L = []; let sb = null; try { sb = C.SB && C.SB(); } catch (e) { sb = null; }
-      try { for (const x of (sb && sb.trofeus ? sb.trofeus() : [])) L.push({ k: x.c === 'A' || x.c === 'B' ? 'liga' : x.c === 'lib' || x.c === 'sul' || x.c === 'cha' || x.c === 'eur' || x.c === 'con' || x.c === 'cn' ? 'cont' : 'copa', nome: x.nome, sub: t(TX.trofTemp, x.n, x.clube), cor: x.cor }); } catch (e) { console.warn('[Casa] troféus do clube:', e); }
+      try { for (const x of (sb && sb.trofeus ? sb.trofeus() : [])) L.push({ k: x.c === 'mdo' ? 'mdo' : x.c === 'A' || x.c === 'B' ? 'liga' : x.c === 'lib' || x.c === 'sul' || x.c === 'cha' || x.c === 'eur' || x.c === 'con' || x.c === 'cn' ? 'cont' : 'copa', nome: x.nome, sub: x.c === 'mdo' ? x.n + ' · ' + x.clube : t(TX.trofTemp, x.n, x.clube), cor: x.cor }); } catch (e) { console.warn('[Casa] troféus do clube:', e); }
       for (const x of mt().trofeusSel || []) L.push({ k: 'sel', nome: T(x.nome), sub: t(TX.trofSel, x.sel || '', x.ano || ''), cor: '#f2c230' });
       const car = dd().carreira || {};
       for (const [id, nm] of [['sintetico', TX.trofSin], ['futsal', TX.trofFut]]) { const n = car[id] && car[id].titulos | 0; if (n > 0) L.push({ k: 'am', nome: T(nm), sub: T(TX.trofAm) + ' · ' + t(TX.trofVezes, n), cor: '#8a9098', n }); }
@@ -496,6 +496,7 @@
       const cv = document.createElement('canvas'); cv.width = cv.height = 16; const g = cv.getContext('2d'), p = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w || 1, h || 1); };
       const OU = '#f2c230', OE = '#b8861a', PR = '#c9ced4';
       if (k === 'am') { p('#2a64b8', 6, 0, 4, 6); p(PR, 4, 6, 8, 8); p('#f4f4f0', 6, 8, 4, 4); p('#8a9098', 4, 13, 8, 1); }
+      else if (k === 'mdo') { p('#ffe07a', 5, 0, 6, 1); p(OU, 4, 1, 8, 6); p('#ffe07a', 5, 2, 3, 2); p('#ffe07a', 9, 4, 2, 2); p(OE, 4, 6, 8, 1); p(OU, 5, 7, 2, 2); p(OU, 9, 7, 2, 2); p(OE, 7, 8, 2, 3); p(OU, 6, 10, 4, 1); p('#1b1d24', 3, 11, 10, 5); p(OU, 3, 13, 10, 1); }   // (8.5.2) a Bola do Mundo
       else if (k === 'sel') { p(OU, 5, 1, 6, 7); p('#4f9a3f', 6, 3, 4, 3); p(OE, 7, 8, 2, 3); p(OU, 4, 11, 8, 2); p('#4f9a3f', 4, 13, 8, 2); }
       else if (k === 'cont') { p(OU, 3, 0, 10, 2); p(OU, 4, 2, 8, 6); p(OE, 4, 7, 8, 1); p(OU, 7, 8, 2, 4); p(OU, 5, 12, 6, 1); p('#2a2a2e', 4, 13, 8, 3); }
       else if (k === 'copa') { p(OU, 4, 1, 8, 6); p(OU, 1, 2, 3, 1); p(OU, 1, 3, 1, 3); p(OU, 12, 2, 3, 1); p(OU, 14, 3, 1, 3); p(OE, 5, 6, 6, 1); p(OU, 7, 7, 2, 4); p('#2a2a2e', 4, 11, 8, 4); p(cor || '#c8202e', 5, 12, 6, 2); }

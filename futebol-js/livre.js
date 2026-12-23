@@ -1744,7 +1744,7 @@
     // em quem a torcida põe a faixa: você (com o nome de verdade) ou o camisa 10, um atacante, outro titular
     function destaqueDe(time) {
       const u = PARTIDA.usuario || {}, nm = String(u.nome || '').trim();
-      if (time === 0 && nm && !/^voc[eê]$/i.test(nm) && nm !== T('Você') && !PARTIDA.controleTime) return Object.assign({ nome: nm }, u.aparencia || {});
+      if (time === 0 && nm && !/^voc[eê]$/i.test(nm) && nm !== T('Você') && !PARTIDA.controleTime) return Object.assign({ nome: nm }, u.aparencia || {}, { mdo: !!u.mdo });
       const L = (TEAMS[time] || []).filter((p) => !p.out && p.role !== 'GK' && p.dados && !p.voce), j = L.find((p) => p.numero === 10) || L.find((p) => p.role === 'FWD') || L[0];
       return j ? Object.assign({}, j.dados, { nome: j.name }) : null;
     }
@@ -2358,13 +2358,18 @@
       await F.campeao({ cfg, lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(S, k, cfgU), trofeu: tipo === 'mundial' ? 'mundo' : tipo === 'champ' ? 'europa' : tipo === 'liberta' ? 'liberta' : tipo === 'copa' ? 'cdb' : S.div === 'B' || div2(S.div) ? 'serieb' : 'seriea', cores: [t.uni[0], t.uni[1]], nomeTime: nomeT(k), selecao: t.selecao ? t.bandeira : null, lugar: lugarDoClube(k), io: { preto, esperar } });   // (8.4.0) o nome, a seleção e a cidade: o povo comemorando (titulo.js)
     } catch (e) { console.error('[Livre] festa do título:', e); }
   }
+  // (8.5.2) os três indicados de cada prêmio (a cerimônia nova: premiacao.js)
+  function indicadosDe(S, tp, x, vc) {
+    const L = Object.entries(S.est || {}).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), g: e[0] | 0, a: e[1] | 0, j: e[2] | 0, s: e[3] || 0 }; }), minJ = Math.max(1, Math.floor((S.jogosNosso || 1) / 2)), v = (q) => (tp === 'art' ? q.g : tp === 'ass' ? q.a : q.j >= minJ ? r1(q.s / q.j) : 0);
+    return [L.find((q) => q.k === x.k && q.n === x.n)].concat(L.filter((q) => q.k !== x.k || q.n !== x.n).sort((a, b) => v(b) - v(a)).slice(0, 2)).filter((q) => q && v(q) > 0).map((q) => { const voce = q.n === VOCE; return { nome: voce ? vc.nome : q.n, time: nomeT(q.k), v: v(q), voce, ap: voce ? Object.assign({ genero: vc.genero === 'F' ? 'F' : 'M', pele: '#946042', cabelo: '#1C140F', estilo: 0 }, vc.aparencia || {}) : Object.assign({ genero: 'M' }, elencoT(q.k).find((e) => e.nome === q.n) || {}) }; });
+  }
   function listaPremios(S) {
     const P = premiosDe(S), vc = voceDe(cfgSalva()), out = [];
     for (const tp of ['art', 'ass', 'melhor']) {
       const x = P[tp]; if (!x) continue;
       const voce = x.n === VOCE, j = elencoT(x.k).find((e) => e.nome === x.n) || {};
       const ap = voce ? Object.assign({ genero: vc.genero === 'F' ? 'F' : 'M', pele: '#946042', cabelo: '#1C140F', estilo: 0 }, vc.aparencia || {}) : Object.assign({ genero: 'M' }, j);
-      out.push({ tipo: tp, nome: voce ? vc.nome : x.n, time: nomeT(x.k), k: x.k, ap, voce, v: x.v, voz: voce ? 2 : 3 });
+      out.push({ tipo: tp, nome: voce ? vc.nome : x.n, time: nomeT(x.k), k: x.k, ap, voce, v: x.v, voz: voce ? 2 : 3, indicados: indicadosDe(S, tp, x, vc) });
     }
     return out;
   }

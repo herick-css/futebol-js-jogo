@@ -624,7 +624,15 @@
     scene.add(g); return g;
   }
   //   o: { nivel: 'varzea' | 'serieb', titulo, premios: [{ tipo, nome, time, ap (aparência + genero), voce, valor }], io: { preto, esperar, ganho(premio) } }
+  // (8.5.2, pedido do Herick) A NOITE DOS PRÊMIOS foi refeita no premiacao.js (os salões, os indicados, o envelope, a plateia, os 4 tipos de quem entrega). As taças e as
+  //   50 falas continuam daqui (kitGala). Se o premiacao.js não vier (sem internet) ou falhar antes de começar, vale a gala de antes, logo abaixo.
+  const kitGala = () => ({ premio, pintarCoxas, apresentadoraDe, NOME_PREMIO, NOME_PREMIO_F, NOME_OBJ, valorPremio, cincoFalas, falaPremio, FALAS_PREMIO, esconderHudPartida, esconderJogo, descartar, trofeu });
   async function gala(o) {
+    let PR = null; try { PR = await Fases.carregar('premiacao'); } catch (e) { console.warn('[festa] premiacao.js:', e); }
+    if (PR && PR.gala) return PR.gala(o, kitGala());
+    return galaAntes(o);
+  }
+  async function galaAntes(o) {
     const io = o.io, L = [], meus = new Set(), voltaHud = esconderHudPartida();
     const antes = { bg: scene.background, fogN: scene.fog ? scene.fog.near : 0, fogF: scene.fog ? scene.fog.far : 0, est: ESTADIO.visible };
     scene.background = new THREE.Color(0x05050a); if (scene.fog) { scene.fog.near = 1e5; scene.fog.far = 2e5; } ESTADIO.visible = false;
@@ -800,6 +808,6 @@
   { const TR = { 'CAMPEÃO DO MUNDO!': ['WORLD CHAMPIONS!', '¡CAMPEÓN DEL MUNDO!', 'CAMPIONI DEL MONDO!', 'CHAMPIONS DU MONDE !'], 'CAMPEÕES DO MUNDO': ['WORLD CHAMPIONS', 'CAMPEONES DEL MUNDO', 'CAMPIONI DEL MONDO', 'CHAMPIONS DU MONDE'] };
     if (typeof I18N !== 'undefined') for (const k of Object.keys(TR)) if (!I18N[k]) I18N[k] = TR[k]; }
 
-  window.FutebolJS.registrarFase({ id: 'festa', nome: 'Festas e prêmios', nucleoMinimo: '7.1.1', iniciar: async () => {}, campeao, gala, trofeu, premio,
+  window.FutebolJS.registrarFase({ id: 'festa', nome: 'Festas e prêmios', nucleoMinimo: '7.1.1', iniciar: async () => {}, campeao, gala, kitGala, trofeu, premio,
     _fns: { poseAtor, pegaDuasMaos, pegaUmaMao, deTerno, jogador, montarPalco, maoNoCorpo, confete, novoAtor, pintarCoxas, cameraPlano, esconderHudPartida, esconderJogo, descartar, soltar } });   // (8.0.25) a apresentação do jogador (apresentacao.js) usa os mesmos bonecos
 })();

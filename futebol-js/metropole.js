@@ -2719,13 +2719,27 @@
           try { await M.mud.mudar({ de: L0 ? Object.assign({}, L0) : null, para: Object.assign({}, I.lugar || {}), deK: cid0, paraK: cid1, par: pc, clube: I.time.nome, cor: (I.time.uni || ['#c8202e'])[0] }); }
           catch (e) { console.warn('[Metrópole] mudança:', e); }
           await fechar();
-        } else await card(I.fora && I.liga ? { tit: I.liga + '!', txt: t(TX.mud2F, I.time.nome, lugarTxt(I)) } : { tit: T(TX.mud1), txt: t(TX.mud2, I.time.nome, lugarTxt(I)) });   // (8.1.4) outro clube da mesma cidade, fora do Brasil: a liga de lá
+        } else if (!(await chamadoDoPresidente(I))) await card(I.fora && I.liga ? { tit: I.liga + '!', txt: t(TX.mud2F, I.time.nome, lugarTxt(I)) } : { tit: T(TX.mud1), txt: t(TX.mud2, I.time.nome, lugarTxt(I)) });   // (8.1.4) outro clube da mesma cidade, fora do Brasil: a liga de lá
         if (!m.nivelA) { m.nivelA = true; let mudou = false; try { mudou = SB().subirNivel(); } catch (e) { /* nada */ } if (mudou || m.avisarNivel) await avisoCard(T(TX.nivel), I.fora && I.liga ? I.liga + '!' : T(TX.mud1)); m.avisarNivel = false; }   // (8.0.29) fora: o nome da liga de lá
         if ((!troca && !mudou) || (mudou && !k0)) { await avisoCard(T(TX.mud3)); if (!I.fora) await avisoCard(T(TX.mud4)); } else if (troca && !usaMud && (m.imoveis.length || (m.antigas[m.antigas.length - 1].casas || []).length)) await avisoCard(T(TX.mudCasa));   // (8.0.29) a 1ª vez na cidade grande (também direto para fora); fora não tem ônibus para a cidadezinha
         await convidarPar(); gravar();
       } finally { M.ocupado = false; }
       await abrirMapa();
     }
+    // (8.5.2, pedido do Herick) O PRESIDENTE (presidente.js): subiu da 2ª para a 1ª divisão com o clube. A sala da presidência e a casa nova na cidade grande; quem já tem casa boa ganha um
+    //   bônus. Devolve true quando a cena rodou (a tela termina preta).
+    async function chamadoDoPresidente(I) {
+      const sb = SB(), m = mt(); if (!sb || !sb.presidentePendente || !sb.presidentePendente()) return false; m.casasTem = m.casasTem || [0]; let r = null;
+      try { r = await sb.presidenteChama({ temCasa: m.casasTem.some((c) => c >= 2), cidade: lugarTxt(I), fora: !!I.fora }); } catch (e) { console.warn('[Metrópole] presidente:', e); }
+      if (r && r.casa) { if (!m.casasTem.includes(2)) m.casasTem.push(2); m.casa = 2; m.casaPres = dd().dia; } else if (r && r.bonus) { try { api.somDinheiro(); api.ganhoNaTela(r.bonus); } catch (e) { /* nada */ } } gravar(); return !!r;
+    }
+    // (8.5.2) o que o melhorMundo.js usa daqui
+    const ctxMdo = (I) => ({ M, I, RL: S().rel, card, avisoCard, abrirMapa: async () => { M.ocupado = false; await abrirMapa(); M.ocupado = true; }, fechar, desmontarHud, passar, mt, par: parAtual, parVisual: () => (SB().parGala ? SB().parGala() : null), moraJunto: () => !!parCasa(),
+      // em casa: a Bola do Mundo na mão dele (devolve quem tira) e o abraço dos dois
+      taca: (st) => { const L = []; try { const J = st.J, b = J.m.bracoD, G = new api.Geo(), bx = (w, h, d, c, x, y, z) => G.box(w, h, d, c, x, y, z); bx(0.13, 0.06, 0.13, '#1b1d24', 0, 0, 0); bx(0.05, 0.12, 0.05, '#b8861a', 0, 0.09, 0); bx(0.16, 0.16, 0.16, '#e8b830', 0, 0.22, 0); bx(0.19, 0.09, 0.09, '#ffe07a', 0, 0.255, 0); bx(0.09, 0.19, 0.09, '#f2c230', 0, 0.205, 0); bx(0.09, 0.09, 0.19, '#ffe07a', 0, 0.255, 0); G.gt = 10; const q = G.malha(api.MAT); q.scale.setScalar(1.1); if (typeof usarCotovelo === 'function') try { usarCotovelo(b, 0.001, 0.001); } catch (e) { /* nada */ } (b.cotovelo || b).add(q); q.position.set(0.05, b.cotovelo ? -0.4 : -0.68, 0); q.rotation.z = -1.25; J.poseFn = (A, m2) => { braco(m2.bracoD, 0.95, 0.06, 0.75); }; L.push(q); } catch (e) { console.warn('[Metrópole] a taça em casa:', e); }
+        return () => { for (const q of L) { if (q.parent) q.parent.remove(q); q.geometry.dispose(); } }; },
+      abraco: (st) => { try { const { k, A, J, p0, p1 } = st, mx = (p0.x + p1.x) / 2, mz = (p0.z + p1.z) / 2, n = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, dx = (p1.x - p0.x) / n * 0.3, dz = (p1.z - p0.z) / n * 0.3, y0 = Math.atan2(-(p1.z - p0.z), p1.x - p0.x), po = M.fam && M.fam._POSE ? M.fam._POSE.abraco : k.POSE && k.POSE.abraco; k.dePe(J, mx - dx, mz - dz, y0, po); k.dePe(A, mx + dx, mz + dz, y0 + Math.PI, po); for (let i = 0; i < 9; i++) k.emitir('coracao', mx + (Math.random() - 0.5) * 0.8, 1.6, mz + (Math.random() - 0.5) * 0.8, { s: 0.12 + Math.random() * 0.08, vy: 0.3 + Math.random() * 0.2, v: 2 }); } catch (e) { /* sem o abraço */ } } });
+    M.mdoAtivo = () => { try { return !!(SB() && SB().mdoAtivo && SB().mdoAtivo()); } catch (e) { return false; } };   // (as falas soltas da rua perguntam)
     async function convidarPar() {
       const m = mt(), p = parAtual(); if (p && m.parceiro === p.id) return; if (!p) m.parceiro = null;
       let q = p; if (!q) { let melhor = 59; for (const [id, nome] of PARES) { let v = -999; try { v = api.Amizade.valor(id); } catch (e) { /* não conhece */ } if (v > melhor) { melhor = v; q = { id, nome: T(nome), amigo: true }; } } }   // sem namoro: a pessoa mais próxima (60 corações ou mais)
@@ -2830,8 +2844,12 @@
       if (SB() && SB().saida && SB().saida.pendente() && !(M.les && M.les.ativa()) && !jogoFora(I) && !(I.jogo && I.jogo.dia === d.dia && d.hora > I.jogo.h - 3)) { await cenaSaida(() => SB().saida.chamada()); return; }   // (8.0.46) o técnico chama: o empréstimo de quem forçou a saída, ou a conversa de quem recusou a renovação (não perto da hora do jogo)
       if (M.fam && await M.fam.eventoMapa(I)) return;   // (8.0.58) o parto, o casamento nas férias, os enjoos, a imprensa e a volta da licença (familia.js)
       if (M.pen) { let pv = false; try { if (S().rel) S().rel.ligarMetro(CTX_REL); pv = await M.pen.evento(I); } catch (e) { console.warn('[Metrópole] pensão:', e); } if (pv) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } }   // (8.1.11, pedido do Herick) a gravidez, a pensão e a prisão (pensaoMetro.js)
+      { const MD = SB() && SB().mdo ? SB().mdo() : null; if (MD && !(M.les && M.les.ativa())) { let mv = false; try { if (S().rel) S().rel.ligarMetro(CTX_REL); mv = await MD.evento(ctxMdo(I)); } catch (e) { console.warn('[Metrópole] melhor do mundo:', e); } if (mv) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } } }   // (8.5.2, pedido do Herick) o Melhor do Mundo (melhorMundo.js); antes dos convites: a noite do prêmio e a volta para casa não são cortadas por outro evento
       if (M.cri) { let cv = false; try { if (S().rel) S().rel.ligarMetro(CTX_REL); cv = await M.cri.evento(); } catch (e) { console.warn('[Metrópole] crimes:', e); } if (cv) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } }   // (8.1.15, pedido do Herick) as propostas erradas, a investigação, o julgamento e a prisão (crimesMetro.js)
       { const RL = S().rel; if (RL) { RL.ligarMetro(CTX_REL); let rl = false; try { rl = await RL.evento(I); } catch (e) { console.warn('[Metrópole] relações:', e); } if (rl) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } } }   // (8.1.8, pedido do Herick) mais de um relacionamento (relacoes.js): a manchete, a conversa em casa, o término, o amante que cobra
+      if (SB() && SB().presidentePendente && SB().presidentePendente() && !(I.jogo && I.jogo.dia === d.dia)) {   // (8.5.2) subiu com o clube já morando na cidade grande (fora do Brasil): o presidente chama do mesmo jeito
+        try { await api.preto(true, 400); desmontarHud(); await fechar(); await chamadoDoPresidente(I); } catch (e) { console.warn('[Metrópole] presidente:', e); } M.ocupado = false; await abrirMapa(); return;
+      }
       if (M.bar && await M.bar.evento()) return;   // (8.1.8) a conta do hospital de quem estava no carro e a mensagem do dia seguinte (barMetro.js)
       if (M.cas && await M.cas.evento()) return;   // (8.0.42) a imprensa depois de dirigir bêbado ou da batida
       if (M.casaV && await M.casaV.eventoMapa()) return;   // (8.0.50) a festa perdida e a imprensa da "farra"

@@ -1782,6 +1782,7 @@
       if (ctx.forca === 'forte') add(ctx.aLiga ? 'aGigante' : 'advForte'); else if (ctx.forca === 'fraco') add('advFraco');
       if (ctx.aSelecao) add('aSelecao');
       if (ctx.aExterior) add('aExterior');
+      if (ctx.mdo && Math.random() < 0.28) add('mdo_alvo');               // (8.5.2) o melhor do mundo antes de um jogo comum (melhorMundo.js)
       add('normalAntes');
     } else if (ctx.quando === 'depois') {
       if (ctx.decisao && !r.venceu && !r.empate) add('derrota');            // eliminado (ou perdeu a decisão): é disso que se fala primeiro
@@ -2862,7 +2863,7 @@
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,250,230,0.85)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })());
   async function coletiva(api, c, cfg) {
     const fx = textos(api, c), X0 = await preparar(api, c, cfg.monta), { S, J, L } = X0, P = L.P, cam = camDe(S), out = { cenario: cfg.id, reps: [], respostas: [] };
-    const sits = situacoes(c).slice(0, 4), n = Math.max(3, Math.min(5, sits.length + 1)), reps = escolherReps(c, cfg, n);
+    const sits = c.forcarSit && c.forcarSit.some((id) => SIT_DE(id)) ? c.forcarSit.filter((id) => SIT_DE(id)).slice(0, 4).map((id) => ({ id, v: c.forcarVars || {} })) : situacoes(c).slice(0, 4), n = Math.max(3, Math.min(5, sits.length + 1)), reps = escolherReps(c, cfg, n);   // (8.5.2) forcarSit: a coletiva com perguntas de outro módulo (o melhor do mundo)
     try {
       // a mesa: o jogador e o técnico sentados; a assessora em pé ao lado
       J.x = P.jog[0]; J.z = P.jog[1]; J.y = 0; J.yaw = J.yawAlvo = yawPara(0, 1); J.sentado = true; J.assento = 0.75; J.poseFn = poseMesa;   // (o cidade.js zera J.y sentado: o tablado vai no assento)

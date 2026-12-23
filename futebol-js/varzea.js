@@ -571,13 +571,18 @@
     const premiosDoJogador = (C) => Object.values(C.premios || {}).filter((x) => x && x.n === '__voce').length;
     // ---------------------------------------------------------------- A FESTA: o título comemorado no campo (só se o Peladão ganhou a final jogando) e a noite dos prêmios
     const vozJog = () => (typeof PERSONAGEM !== 'undefined' && typeof PERSONAGEM.voz === 'number' ? PERSONAGEM.voz : 2);
+    // (8.5.2) os três indicados de cada prêmio (a cerimônia nova: premiacao.js)
+    function indicadosDe(C, tipo, x) {
+      const L = Object.values(C.est || {}), v = (q) => (tipo === 'art' ? q.g : tipo === 'ass' ? q.a : q.j >= 3 ? Math.round(q.nota / q.j * 10) / 10 : 0) || 0;
+      return [L.find((q) => q.t === x.t && q.n === x.n)].concat(L.filter((q) => q.t !== x.t || q.n !== x.n).sort((a, b) => v(b) - v(a)).slice(0, 2)).filter((q) => q && v(q) > 0 && TIMES_VZ[q.t]).map((q) => { const voce = q.n === '__voce', tm = TIMES_VZ[q.t]; return { nome: voce ? api.nomeJog() : q.n, time: tm.nome, v: v(q), voce, ap: voce ? Object.assign({ genero: PERSONAGEM.genero === 'F' ? 'F' : 'M' }, PERSONAGEM.aparencia || {}) : Object.assign({ genero: 'M' }, elencoVz(tm).find((j) => j.nome === q.n) || {}) }; });
+    }
     function premiosDaFesta(C) {
       const P = C.premios || {}, out = [];
       for (const tipo of ['art', 'ass', 'melhor']) {
         const x = P[tipo]; if (!x) continue;
         const voce = x.n === '__voce', t = TIMES_VZ[x.t];
         const ap = voce ? Object.assign({ genero: PERSONAGEM.genero === 'F' ? 'F' : 'M' }, PERSONAGEM.aparencia || {}) : Object.assign({}, elencoVz(t).find((j) => j.nome === x.n) || {});
-        out.push({ tipo, nome: voce ? api.nomeJog() : x.n, time: t.nome, ap, voce, v: x.v, voz: voce ? vozJog() : (ap.genero === 'F' ? 0 : 3) });
+        out.push({ tipo, nome: voce ? api.nomeJog() : x.n, time: t.nome, ap, voce, v: x.v, voz: voce ? vozJog() : (ap.genero === 'F' ? 0 : 3), indicados: indicadosDe(C, tipo, x) });
       }
       return out;
     }

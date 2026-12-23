@@ -434,6 +434,7 @@
   const PAINEIS = '#mtCard, #pmP, #imP, #imCena, #rmP, #amMini, #rtP, #cenaPular';
 
   function criar(C) {
+    try { Fases.carregar('mdoReacoes').then((R) => { if (R && R.SOLTAS) FRASES.mdo = R.SOLTAS; }, () => {}); } catch (e) { /* sem elas */ }   // (8.5.2) o que a rua fala do melhor do mundo
     // C = { api, S, balao (o segundo balão: mostrar, calar, falando), principal (quem fala no balão das conversas), naTela(A), lago(x, z), casas() }
     const S = C.S, L = { chance: CHANCE, t: 0, prox: 2, sacos: {}, ult: '', atual: null };
     const T_ = (k) => { const s = String(C.api.T(k)); if (s.indexOf('|') < 0) return s; const q = s.split('|'); return typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F' ? q[1] : q[0]; };   // "ele|ela": o jogador
@@ -478,6 +479,7 @@
       }
       try { const P = metro() && metro().pen, e = P ? P.escandalo() : ''; por(e === 'cad' ? 'cadeia' : e ? 'pensao' : '', e === 'cad' ? 4 : 3); } catch (er) { /* sem a pensão */ }   // (8.1.11) o escândalo recente na boca do povo
       try { const Q = metro() && metro().cri; if (Q && Q.naBoca()) por('crime', 3.5); } catch (er) { /* sem os crimes */ }   // (8.1.15)
+      try { if (mt && metro().mdoAtivo && metro().mdoAtivo()) por('mdo', 4); } catch (er) { /* nada */ }   // (8.5.2) o melhor do mundo passando
       por(ultimo(), 1.5); if (s.dados.pro && s.dados.pro.clube && s.dados.pro.presente) por('fama', 1);
       return r;
     }

@@ -15,7 +15,8 @@
 (function () {
   'use strict';
   const X = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
-  const t = (k, ...a) => { let s = T(k); a.forEach((v, i) => { s = s.split('{' + i + '}').join(String(v)); }); return s; };
+  let RM = null;   // (8.5.2) os cartazes e as faixas do melhor do mundo (mdoReacoes.js), só quando op.jogador.mdo
+  const t = (k, ...a) => { let s = T(k); if (s.indexOf('|') >= 0) { const q = s.split('|'); s = typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F' ? (q[1] || q[0]) : q[0]; } a.forEach((v, i) => { s = s.split('{' + i + '}').join(String(v)); }); return s; };
   const PI = Math.PI, sin = Math.sin, cos = Math.cos, lim = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, suave = (k) => { k = lim(k, 0, 1); return k * k * (3 - 2 * k); };
   const css = (h) => '#' + h.toString(16).padStart(6, '0'), lum = (h) => (((h >> 16) & 255) * 0.3 + ((h >> 8) & 255) * 0.59 + (h & 255) * 0.11) / 255, sobre = (h) => (lum(h) > 0.55 ? '#14181f' : '#ffffff'), escuro = (h, k) => new THREE.Color(h).multiplyScalar(k).getHex();
   const embaralha = (l) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
@@ -87,13 +88,14 @@
     cartazes(op) {
       const nome = nomeCurto(op.jogador && op.jogador.nome), L = embaralha(PARES.filter((p) => nome || p[0].indexOf('{0}') < 0)).slice(0, 3), ZS = [-5.2, 0.4, 5.4], S = setor(op, { vazio: (f, z) => f === 0 && ZS.some((q) => Math.abs(z - q) < 1.75) || f === 1 && ZS.some((q) => Math.abs(z - q) < 1.0) });
       if (nome && !L.some((p) => p[0].indexOf('{0}') >= 0)) { const c = PARES.filter((p) => p[0].indexOf('{0}') >= 0); L[1] = c[Math.floor(Math.random() * c.length)]; }
+      if (RM && op.jogador && op.jogador.mdo) { const m = embaralha(RM.CARTAZES); L[0] = m[0]; L[1] = m[1]; }
       const D = 3.25, G = L.map((p, i) => { const z = ZS[i], a = S.fa(200 + i * 7 + Math.floor(Math.random() * 60), 0, z); a.faz(-1, 'cartaz'); a.faz(i * D + D - 0.55, 'cartaz'); const g = cartaz(a, t(p[0], nome), t(p[1], nome)); g.userData.y = g.position.y; g.userData.em = i * D + 1.55;
         const v1 = S.fa(260 + i * 5, 0, z - 1.15), v2 = S.fa(290 + i * 5, 0, z + 1.15); v1.faz(-1, ['parado', 'canta', 'cruzados'][i]); v1.olho = a; v1.faz(i * D + 1.95, ['palmas', 'vibra', 'cabeca'][i]); v2.faz(-1, ['filma', 'cruzados', 'palmas'][i]); v2.faz(i * D + 2.05, ['vibra', 'palmas', 'canta'][i]); return g; });
       const y = yDe(0); return { S, dur: D * 3, quadro: (tt) => { for (const g of G) vira(g, tt, g.userData.em); }, cam: S.planos([0, 1, 2].map((i) => [(i + 1) * D, (k) => { const z = ZS[i], s = i % 2 ? -1 : 1; return [3.7 - k * 0.55, y + 1.75 + (i === 2 ? -0.35 : 0.1), z + s * (0.9 - k * 0.6), 0.1, y + 1.62, z]; }])) };
     },
     // a faixa esticada por quatro, com o nome do jogador; as cabeças de papelão sobem atrás dela
     faixa(op) {
-      const j = op.jogador || {}, nome = nomeCurto(j.nome), S = setor(op, { vazio: (f, z) => (f === 0 && Math.abs(z) < 4.6) || (f === 1 && Math.abs(z) < 3.2) }), [c1, c2] = op.quem.cores.map(MU.hexDe), txt = t(FAIXAS[Math.floor(Math.random() * FAIXAS.length)], nome);
+      const j = op.jogador || {}, nome = nomeCurto(j.nome), S = setor(op, { vazio: (f, z) => (f === 0 && Math.abs(z) < 4.6) || (f === 1 && Math.abs(z) < 3.2) }), [c1, c2] = op.quem.cores.map(MU.hexDe), FX = RM && j.mdo ? RM.FAIXAS : FAIXAS, txt = t(FX[Math.floor(Math.random() * FX.length)], nome);
       const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 150; const g = cv.getContext('2d'); g.fillStyle = css(c1); g.fillRect(0, 0, 1024, 150); g.fillStyle = css(c2); g.fillRect(0, 0, 1024, 13); g.fillRect(0, 137, 1024, 13); g.imageSmoothingEnabled = false; try { desenharEmblema(g, 18, 25, 100, 100, op.quem.emblema); desenharEmblema(g, 906, 25, 100, 100, op.quem.emblema); } catch (e) { /* nada */ } g.save(); g.translate(130, 12); S.P.texto(txt.length > 19 ? CH.quebra(txt, Math.ceil(txt.length * 0.62)) : txt, null, sobre(c1), { larg: 0.96, enche: 0.96 })(g, 764, 126); g.restore();
       const tx = new THREE.CanvasTexture(cv), f = S.mais(MU.pano({ w: 7.6, h: 1.12, tex: tx, amp: 0.06 })), y0 = yDe(0); const QS = [-3.55, -1.25, 1.25, 3.55].map((z, i) => { const a = S.fa(310 + i * 3, 0, z); a.x += 0.18; a.atos[0].x = a.x; return a.faz(-1, 'pegaFaixa'); });
       const cab = [-2.4, 0, 2.4].map((z, i) => { const a = S.fa(330 + i * 4, 1, z); a.faz(-1, 'palmas'); a.faz(2.7 + i * 0.25, 'cartaz'); const P = MU.placas(256); P.poe(0.78, 0.86, [0.012, 0, 0], PI / 2, (q, W, H) => { const r = document.createElement('canvas'); r.width = r.height = 16; const rg = r.getContext('2d'); try { pintarRosto(rg, 0, 0, j.pele || '#bf8159', j); } catch (e) { rg.fillStyle = j.pele || '#bf8159'; rg.fillRect(0, 0, 16, 16); } q.fillStyle = '#f4f4f0'; q.fillRect(0, 0, W, H); q.imageSmoothingEnabled = false; q.fillStyle = typeof j.cabelo === 'string' ? j.cabelo : '#1c140f'; if (j.estilo !== 3) q.fillRect(W * 0.05, H * 0.03, W * 0.9, H * 0.3); q.drawImage(r, W * 0.07, H * 0.14, W * 0.86, H * 0.83); }, { px: 200 }); const m = P.pronta(), b = new Lote(); b.caixa(0.012, 0.86, 0.78, 0xd8cfae, 0, 0, 0); b.caixa(0.03, 0.5, 0.05, 0x9b6a3c, 0, -0.62, 0); m.add(b.malha(MAT_CORES)); m.position.set(0.26, 2.1, 0); a.m.raiz.add(m); a.c = m; return a; });
@@ -158,6 +160,7 @@
 
   // op: como o do chegada.js, mais { quem, outro (os times), jogador: { nome, pele, cabelo, ... } }. Devolve { g, dur, leg, som, quadro(t), fechar }
   async function cena(id, op) {
+    if (op && op.jogador && op.jogador.mdo && !RM) try { RM = await Fases.carregar('mdoReacoes'); } catch (e) { RM = null; }
     await preparar(); poses(); const C = CENAS[id](op), S = C.S; S.pronto();
     return { g: S.g, S, dur: C.dur, leg: t(TX[id], op.quem.nome, op.jogador ? op.jogador.nome : ''), som: C.som || 0.8, quadro: (tt) => { C.quadro(tt); S.anda(tt); C.cam(tt); }, fechar: S.fechar };
   }

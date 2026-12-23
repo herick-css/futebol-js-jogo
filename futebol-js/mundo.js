@@ -732,7 +732,7 @@
         if (Tm.fechadas >= Tm.vagas.length && (W().paises[p] || {}).ano > Tm.ano) return;   // (a virada já guardou)
         preSimular(Tm, Infinity);
         const d = decidir(Tm), cn = Tm.copas.cn || Tm.copas.cdb;
-        registrarResultado(Tm, d.ordA, d.ordB, cn ? cn.campeao : null, d, extrasRes(Tm));
+        registrarResultado(Tm, d.ordA, d.ordB, cn ? cn.campeao : null, d, extrasRes(Tm)); guardarCont(Tm);   // (8.5.2) as continentais também ficam guardadas quando ele sai do país no meio
         void hojeH;
       } catch (e) { console.warn('[Mundo] sair do país:', e); }
     }
@@ -761,11 +761,38 @@
         const ano = anoT(Tm), conf = confDe(Tm.pais || 'BR'), w = W(); let perd = null;
         for (const c of CONTS_DE[conf]) {
           const C = Tm.copas[c] || montarContDe(c, conf, ano, perd || undefined); if (!C) continue;
-          const camp = C.campeao || simularContInteira(C); perd = C.perdPre || null; if (camp) (w.cont[c] = w.cont[c] || {})[ano] = camp;
+          const camp = C.campeao || simularContInteira(C); perd = C.perdPre || null; if (camp) (w.cont[c] = w.cont[c] || {})[ano] = camp; guardarResumo(c, ano, C);
           for (const y of Object.keys(w.cont[c] || {})) if (+y < ano - 10) delete w.cont[c][y];
         }
         for (const k of Object.keys(CACHE_VAGAS)) delete CACHE_VAGAS[k];
       } catch (e) { console.warn('[Mundo] campeões continentais:', e); }
+    }
+    // ---- (8.5.2, pedido do Herick: "tem que ver da Champions, qual time foi campeão, quem foi o artilheiro, quem foi o melhor jogador") o resumo de cada
+    //   continental: o campeão, o vice e as 10 melhores campanhas individuais ([clube, nome, gols, assistências, jogos, soma das notas]). Quem usa: melhorMundo.js.
+    //   contAno(comp, ano): o que está guardado ou, se ninguém simulou ainda (a confederação em que ele não joga, um save de antes), simula agora e guarda.
+    const LINHA_EST = (E, n) => Object.entries(E || {}).map(([key, e]) => { const i = key.indexOf('|'); return [key.slice(0, i), key.slice(i + 1), e[0] | 0, e[1] | 0, e[2] | 0, Math.round((e[3] || 0) * 10) / 10]; }).map((x) => [x, x[2] + x[3] * 0.5 + (x[4] ? (x[5] / x[4] - 6) * Math.min(x[4], 13) * 0.6 : 0)]).sort((a, b) => b[1] - a[1]).map((x) => x[0]).filter((x, i) => i < n || x[1] === '__voce');
+    // os números de quem jogou uma continental simulada: só os clubes que chegaram às quartas, em cima dos placares que saíram
+    function estDaCont(C) {
+      if (C.est && Object.keys(C.est).some((k) => !k.endsWith('|__voce'))) return C.est; const E = Object.assign({}, C.est || {}), fim = new Set(); for (const F of C.fases) if (F.length <= 4) for (const g of F) { fim.add(g.c); fim.add(g.f); }
+      for (const F of C.fases) for (const g of F) { if (g.gc < 0) continue; try { if (fim.has(g.c)) SB.marcarJogo(E, g.c, g.gc, g.gf); if (fim.has(g.f)) SB.marcarJogo(E, g.f, g.gf, g.gc); } catch (e) { /* clube sem elenco simulado */ } }
+      return E;
+    }
+    function guardarResumo(c, ano, C) {
+      const w = W(), R = (w.contR = w.contR || {}), F = C.fases[C.fases.length - 1], g = F && F.length === 1 ? F[0] : null; if (!C.campeao) return;
+      (R[c] = R[c] || {})[ano] = { c: C.campeao, v: g ? (g.c === C.campeao ? g.f : g.c) : null, e: LINHA_EST(estDaCont(C), 10) }; for (const y of Object.keys(R[c])) if (+y < ano - 2) delete R[c][y];
+    }
+    function contAno(comp, ano) {
+      const w = W(), ja = w.contR && w.contR[comp] && w.contR[comp][ano]; if (ja) return ja;
+      const conf = CONTS_DE.eu.includes(comp) ? 'eu' : 'sa'; let perd = null;
+      try {
+        for (const c of CONTS_DE[conf]) {
+          if (w.contR && w.contR[c] && w.contR[c][ano]) continue; const C = montarContDe(c, conf, ano, perd || undefined); if (!C) continue; simularContInteira(C); perd = C.perdPre || null; if (!C.campeao) continue;
+          const real = (w.cont && w.cont[c] || {})[ano]; if (real && real !== C.campeao) { const f = C.fases[C.fases.length - 1][0]; C.campeao = real; if (f) f.c = real; } else { w.cont = w.cont || {}; (w.cont[c] = w.cont[c] || {})[ano] = C.campeao; }   // (o campeão que o jogo já contou vale)
+          guardarResumo(c, ano, C);
+        }
+        for (const k of Object.keys(CACHE_VAGAS)) delete CACHE_VAGAS[k];
+      } catch (e) { console.warn('[Mundo] continental do ano:', e); }
+      return (w.contR && w.contR[comp] && w.contR[comp][ano]) || null;
     }
     // ---- (8.1.14) AS ZONAS DA TABELA: o que a posição de cada time dá. cl = a classificação ([{ k, p, j }], na ordem); o = { pais, div, ano, copa, clg (os campeões já
     //   decididos, se já tem) }. Devolve [{ z, t }] por linha: z = a cor (as classes do CSS) e t = o texto da legenda.
@@ -816,7 +843,7 @@
     }
 
     return { PAISES, CONT, NOME_PAIS, paisDe, confDe, calDe, lugar, cidadeTxt, chanceNeve, chaveCidade, nomeLiga, nomeComp, nomePais: (p) => T(NOME_PAIS[p] || (LB.PAISES[p] ? LB.PAISES[p][0] : NOME_PAIS.BR)), bandeira, bandeiraURL,
-      GERADOS, guardarCont, anoT, anoDoDia: (dia) => SB.anoDo(dia), garantirPais, resDe, vagasConf, contDe, montarCont, tabelaGrupo, proxCont, fecharCont, nomeFaseCont, simularContInteira, adicionarCont, montarCopaPais, novaTemporadaPais,
+      GERADOS, guardarCont, contAno, linhaEst: LINHA_EST, anoT, anoDoDia: (dia) => SB.anoDo(dia), garantirPais, resDe, vagasConf, contDe, montarCont, tabelaGrupo, proxCont, fecharCont, nomeFaseCont, simularContInteira, adicionarCont, montarCopaPais, novaTemporadaPais,
       temporadaNoDia, preSimular, sairDoPais, gerarAntigos, temporadaAoChegar, virarPais, registrarResultado, proxDivisoes, montarAcesso, acessoInteiro, fecharAcesso, decideAcesso, jogoAcesso, nomeFaseAcesso, abrirAcesso, ligaAcabou, decidir, extrasRes, zonas, legenda, notas, medias, repartir, normalizar, REGRA, planoDe, codF, ehGrupoF, ehVoltaF, ehIdaF, ehFinalF, montarContDe, rankingMundo, divNoMundo, salarioFora, escolherFora, calendario, vagasCont,
       janelaTipo: (p, mes) => (calDe(p) === 'eu' ? (mes === 6 ? 'fim' : mes === 12 ? 'meio' : null) : (mes === 6 ? 'meio' : mes === 12 ? 'fim' : null)) };
   }

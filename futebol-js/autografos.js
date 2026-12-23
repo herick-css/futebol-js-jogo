@@ -574,7 +574,9 @@
   }
   // a camisa nas mãos de alguém (o tamanho real não muda com a escala do boneco)
   // ------------------------------------------------------------------ A CENA
+  let mdoR = false;   // (8.5.2) as situações do melhor do mundo (mdoReacoes.js)
   async function cena(api, c) {
+    if (c.mdo && !mdoR) try { const R = await Fases.carregar('mdoReacoes'); if (R && R.AUT) { mdoR = true; for (const x of R.AUT) if (!SIT.some((q) => q.id === x.id)) SIT.push(x); } } catch (e) { /* sem elas */ }
     const S = api.S(), J = S.jog, sit = escolher(c);
     if (!sit) return null;
     let nomeSit = sit.nome; try { const Pm = S.metro && S.metro._M && S.metro._M.pais; if (Pm && Pm.local) nomeSit = Pm.local(sit.nome, ['mulher', 'menina', 'teenF', 'idosa'].includes(sit.quem)); } catch (e) { /* o nome de sempre */ }   // (8.1.4) o torcedor de fora tem nome do país do clube

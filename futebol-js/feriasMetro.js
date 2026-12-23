@@ -107,6 +107,7 @@
     function pendente() {
       const P = periodo(); if (!P || !P.pronto || !P.livre || lesionado()) return false;
       try { const b = sb(), SL = b && b.selecao && b.selecao(); if (SL && SL.ocupado && SL.ocupado()) return false; } catch (e) { /* sem seleção */ }   // (8.0.33) convocado para a Copa: as férias esperam o torneio
+      try { const b = sb(), md = b && b.mdo && b.mdo(); if (md && md.seguraFerias()) return false; } catch (e) { /* sem ele */ }   // (8.5.2) convidado para a noite do Melhor do Mundo: as férias começam depois dela
       try { const b = sb(); if (b && b.apresentacaoPendente && b.apresentacaoPendente()) return false; } catch (e) { /* sem apresentação */ }   // a troca de clube na janela: primeiro a apresentação
       const F = mt().ferias; if (F && F.id === P.id) return F.feito === false && (dd().dia | 0) < (F.fim | 0);   // feito false: recarregou no meio da viagem (retoma sem cobrar de novo)
       return (P.fim | 0) - (dd().dia | 0) >= 3;
@@ -195,7 +196,7 @@
       let n = 0; while ((dd().dia | 0) < (P.fim | 0) && n++ < 90) { C.diaCerto(k !== 'treino'); if (k === 'treino') { const d = dd(); d.ultTecnico = d.dia; } }
       F.feito = true; C.gravar(); M.infoCache = null; try { C.pintarHud(true); } catch (e) { /* nada */ }
       try { await api.preto(false, 350); } catch (e) { /* nada */ }
-      await C.card({ tit: T(TX.fimTit), txt: (k === 'casa' ? T(TX.casaTxt) + '\n\n' : '') + tt(TX.fimTxt, data(dd().dia)) });
+      await C.card({ tit: T(TX.fimTit), txt: (k === 'casa' ? tt(TX.casaTxt) + '\n\n' : '') + tt(TX.fimTxt, data(dd().dia)) });
     }
 
     // ================================================================ O MOTOR DAS CENAS
