@@ -172,12 +172,12 @@
     const corta = (c) => { plano = c; t0 = performance.now(); };
     GANCHO_RENDER = quadro;
     const leg = document.createElement('div'); leg.id = 'sdLegenda';
-    leg.style.cssText = 'position:fixed;left:50%;bottom:calc(13 * var(--avh,1vh) + 10px + var(--sobra,0px));transform:translateX(-50%);z-index:60;max-width:86vw;padding:6px 14px;background:rgba(10,12,16,.72);color:#f4f4ec;font:700 15px/1.3 var(--font-display,monospace);letter-spacing:.04em;text-align:center;border-radius:4px;pointer-events:none';
-    leg.hidden = true; document.body.appendChild(leg);
+    leg.style.cssText = 'position:fixed;left:50%;bottom:calc(13 * var(--avh, 1vh) + 10px);transform:translateX(-50%);z-index:60;max-width:86vw;padding:6px 14px;background:rgba(10,12,16,.72);color:#f4f4ec;font:700 15px/1.3 var(--font-display,monospace);letter-spacing:.04em;text-align:center;border-radius:4px;pointer-events:none';
+    leg.hidden = true; (document.getElementById('raizJogo') || document.body).appendChild(leg);
     const legenda = (txt) => { leg.textContent = txt || ''; leg.hidden = !txt; };
     const btP = document.createElement('button'); btP.type = 'button'; btP.className = 'pxBtn'; btP.id = 'sdPular'; btP.textContent = T(TX.pular);
-    btP.style.cssText = 'position:fixed;right:14px;left:auto;width:auto;top:calc(calc(13 * var(--avh,1vh)) + 10px);z-index:61;padding:6px 14px';
-    btP.onclick = () => { pular = true; try { io.preto(true, 160); } catch (e) { /* nada */ } }; document.body.appendChild(btP);
+    btP.style.cssText = 'position:fixed;right:14px;left:auto;width:auto;top:calc(13 * var(--avh, 1vh) + 10px);z-index:61;padding:6px 14px';
+    btP.onclick = () => { pular = true; try { io.preto(true, 160); } catch (e) { /* nada */ } }; (document.getElementById('raizJogo') || document.body).appendChild(btP);
     const espera = async (ms) => { const fim = performance.now() + ms; while (!pular && performance.now() < fim) await io.esperar(Math.min(80, fim - performance.now())); };
     const NOME = String(o.jog.nome || '').toUpperCase(), PARA_CAM = Math.atan2(1, 0), PARA_TORC = Math.atan2(-1, 0), LESTE = 0, OESTE = Math.PI;
     G.torcidaCena = tom === 'bem' ? 0.55 : tom === 'raiva' ? 0.35 : 0.12;

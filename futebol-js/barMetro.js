@@ -188,18 +188,25 @@
     { bpm: 130, k: 'x..x..x...x.x...', c: '...x..x....x..x.', h: 'x.x.x.x.x.x.x.x.', b: [49, 0, 0, 49, 0, 0, 49, 0, 0, 0, 58, 0, 55, 0, 0, 0], onda: 'square' },
     { bpm: 100, k: '....x.......x..x', c: 'x..x.x..x..x.x..', h: 'x.xxx.xxx.xxx.xx', b: [65, 0, 0, 65, 0, 0, 73, 0, 49, 0, 0, 49, 0, 55, 58, 0], onda: 'triangle' },
   ];
-  const Som2 = { t: 0, n: 0, tm: 0, bus: null, k: 0 };
+  const Som2 = { fita: null, bus: null, k: 0 }, GUARDADO = {};
   function tocar(k) {
     parar(); try { const A = typeof Som !== 'undefined' ? Som.audio : null; if (!A) return; const ctx = A.ctx; if (ctx.state === 'suspended') ctx.resume(); if (typeof Musica !== 'undefined' && Musica.ceder) Musica.ceder('barMetro');
       const bus = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; bus.gain.value = 0.0001; bus.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 1.2); bus.connect(lp); lp.connect(A.musica || A.mestre);
-      const n = Math.floor(ctx.sampleRate * 0.2), bf = ctx.createBuffer(1, n, ctx.sampleRate), ch = bf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
-      Object.assign(Som2, { bus, k, n: 0, t: ctx.currentTime + 0.15 });
-      const nota = (f, t0, d, v, onda, f1) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = onda; o.frequency.setValueAtTime(f, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + d); g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.0008, t0 + d); o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + d + 0.02); };
-      const chi = (t0, d, v, f) => { const s = ctx.createBufferSource(), g = ctx.createGain(), hp = ctx.createBiquadFilter(); s.buffer = bf; hp.type = 'highpass'; hp.frequency.value = f; g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.0008, t0 + d); s.connect(hp); hp.connect(g); g.connect(bus); s.start(t0, 0, d + 0.02); };
-      Som2.tm = setInterval(() => { try { if (typeof Som !== 'undefined' && Som.mudo) { Som2.t = ctx.currentTime + 0.15; return; } const R = RITMO[Som2.k], p = 60 / R.bpm / 4; if (Som2.t < ctx.currentTime) Som2.t = ctx.currentTime + 0.05; while (Som2.t < ctx.currentTime + 0.35) { const i = Som2.n % 16, t0 = Som2.t; if (R.k[i] === 'x') nota(130, t0, 0.16, 0.5, 'sine', 45); if (R.c[i] === 'x') chi(t0, 0.09, 0.2, 1400); if (R.h[i] === 'x') chi(t0, 0.03, 0.07, 6500); if (R.b[i]) nota(R.b[i] * (Math.floor(Som2.n / 16) % 4 === 3 ? 1.12 : 1), t0, p * 2.2, 0.16, R.onda); Som2.n++; Som2.t += p; } } catch (e) { parar(); } }, 120);
+      Object.assign(Som2, { bus, k });
+      // (8.2.1) os 4 compassos de cada ritmo são gravados uma vez e tocam prontos, em sequência (jogo.js: AudioJogo.fita). Antes eram marcados nota por nota com 0,35 s de folga: a tela travava um pouco e a música falhava
+      const gerar = (c, dst, t00, comp) => {
+        const n = Math.floor(c.sampleRate * 0.2), bf = c.createBuffer(1, n, c.sampleRate), ch = bf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+        const nota = (f, t0, d, v, onda, f1) => { const o = c.createOscillator(), g = c.createGain(); o.type = onda; o.frequency.setValueAtTime(f, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + d); g.gain.setValueAtTime(0.0008, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.003); g.gain.exponentialRampToValueAtTime(0.0008, t0 + d); o.connect(g); g.connect(dst); o.start(t0); o.stop(t0 + d + 0.02); };
+        const chi = (t0, d, v, f) => { const s = c.createBufferSource(), g = c.createGain(), hp = c.createBiquadFilter(); s.buffer = bf; hp.type = 'highpass'; hp.frequency.value = f; g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.0008, t0 + d); s.connect(hp); hp.connect(g); g.connect(dst); s.start(t0, 0, d + 0.02); };
+        const R = RITMO[k], p = 60 / R.bpm / 4;
+        for (let i = 0; i < 16; i++) { const t0 = t00 + i * p; if (R.k[i] === 'x') nota(130, t0, 0.16, 0.5, 'sine', 45); if (R.c[i] === 'x') chi(t0, 0.09, 0.2, 1400); if (R.h[i] === 'x') chi(t0, 0.03, 0.07, 6500); if (R.b[i]) nota(R.b[i] * (comp % 4 === 3 ? 1.12 : 1), t0, p * 2.2, 0.16, R.onda); }
+        return p * 16;
+      };
+      const quieto = () => typeof Som === 'undefined' || Som.mudo || Som.mudoDe('geral') || Som.mudoDe('musica') || !Som.volume('musica') || !Som.volume('geral');
+      Som2.fita = AudioJogo.fita({ ctx, saida: bus, quieto, un: 240 / RITMO[k].bpm, cauda: 0.6, cache: GUARDADO[k] || (GUARDADO[k] = new Map()), plano: (i) => ({ n: 2, chave: i % 4 }), gerar });
     } catch (e) { /* sem som */ }
   }
-  function parar() { if (Som2.tm) { clearInterval(Som2.tm); Som2.tm = 0; } const b = Som2.bus; Som2.bus = null; if (b) { try { b.gain.cancelScheduledValues(b.context.currentTime); b.gain.setValueAtTime(b.gain.value, b.context.currentTime); b.gain.linearRampToValueAtTime(0, b.context.currentTime + 0.5); } catch (e) { /* nada */ } setTimeout(() => { try { b.disconnect(); } catch (e) { /* nada */ } }, 900); } }
+  function parar() { if (Som2.fita) { Som2.fita.parar(0.8); Som2.fita = null; } const b = Som2.bus; Som2.bus = null; if (b) { try { b.gain.cancelScheduledValues(b.context.currentTime); b.gain.setValueAtTime(b.gain.value, b.context.currentTime); b.gain.linearRampToValueAtTime(0, b.context.currentTime + 0.5); } catch (e) { /* nada */ } setTimeout(() => { try { b.disconnect(); } catch (e) { /* nada */ } }, 900); } }
   const calarMusica = () => { parar(); try { if (typeof Musica !== 'undefined' && Musica.retomar) Musica.retomar('barMetro'); } catch (e) { /* nada */ } };
 
   function criar(C) {

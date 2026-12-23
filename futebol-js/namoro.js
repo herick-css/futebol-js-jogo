@@ -302,7 +302,7 @@
     let p = 0, prox = c.currentTime + 0.1;
     const nota = (f, t, dur, vol, tipo) => { const o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(saida); o.start(t); o.stop(t + dur + 0.05); };
     const tm = setInterval(() => {
-      const ate = c.currentTime + 0.2;
+      const ate = c.currentTime + 1.5; if (prox < c.currentTime) prox = c.currentTime + 0.05;   // (8.2.1) mais folga: com 0,2 s a caixinha de música falhava quando a tela travava
       while (prox < ate) {
         const cp = Math.floor(p / 6) % 4, ps = p % 6, A0 = ACORDES[cp];
         if (ps === 0) { nota(hz(A0[0]), prox, PASSO * 5.5, 0.16, 'triangle'); for (const n of A0.slice(1)) nota(hz(n), prox, PASSO * 5.8, 0.025, 'sine'); }

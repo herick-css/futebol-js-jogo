@@ -194,8 +194,8 @@
 #livre .lvMed { display: block; font: 600 10px/1.2 var(--font-body); opacity: .8; text-shadow: none; letter-spacing: .02em; }
 #lvPreto { position: fixed; inset: 0; z-index: 45; background: #000; opacity: 0; pointer-events: none; transition: opacity .4s linear; }
 #lvPreto.on { opacity: 1; pointer-events: auto; }
-#lvPular { position: fixed; z-index: 46; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px) + var(--sobra, 0px)); width: auto !important; min-width: 110px; --p: var(--p2, 2px) !important; min-height: 40px !important; font-size: 12px !important; }
-#lvLegenda { position: fixed; z-index: 44; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px) + var(--sobra, 0px)); transform: translateX(-50%); max-width: calc(100% - 160px); text-align: center;
+#lvPular { position: fixed; z-index: 46; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: auto !important; min-width: 110px; --p: var(--p2, 2px) !important; min-height: 40px !important; font-size: 12px !important; }
+#lvLegenda { position: fixed; z-index: 44; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 160px); text-align: center;
   font: 700 clamp(12px, calc(2.6 * var(--avh, 1vh)), 17px)/1.25 var(--font-display); letter-spacing: .08em; color: #fff; text-shadow: 0 2px 0 #000, 0 0 6px #000; pointer-events: none; }
 /* a Copa dos Campeões: azul-noite, estrelas e prata */
 #livre.lvChamp { background-color: #020718; background-image: radial-gradient(ellipse 75% 55% at 50% 22%, rgba(52,92,214,.42), rgba(2,7,24,0) 70%),
@@ -312,7 +312,7 @@
   // a tela preta (fade) e o botão "Pular"
   let pretoEl = null;
   function preto(on, ms) {
-    if (!pretoEl) { css(); pretoEl = document.createElement('div'); pretoEl.id = 'lvPreto'; document.body.appendChild(pretoEl); }
+    if (!pretoEl) { css(); pretoEl = document.createElement('div'); pretoEl.id = 'lvPreto'; (document.getElementById('raizJogo') || document.body).appendChild(pretoEl); }
     ms = ms == null ? 400 : ms; pretoEl.style.transitionDuration = ms + 'ms';
     void pretoEl.offsetWidth; pretoEl.classList.toggle('on', !!on);
     return esperar(ms + 30);
@@ -1174,9 +1174,9 @@
     (m) => { m.bracoE.rotation.set(0.5, 0, 0.1); m.bracoD.rotation.set(-0.5, 0, 0.1); usarCotovelo(m.bracoE, -1.4, 0); usarCotovelo(m.bracoD, 1.4, 0); usarCabeca(m, 0.18); },           // mãos na cintura
     (m) => { m.bracoD.rotation.set(0.12, 0, 1.45); m.bracoE.rotation.set(0.08, 0, -0.08); usarCabeca(m, 0.08); m.corpo.rotation.z = -0.06; },                                    // apontando
     (m) => { m.corpo.rotation.z = 0.1; m.bracoE.rotation.set(0.22, 0, -0.2); m.bracoD.rotation.set(-0.22, 0, -0.2); usarCabeca(m, 0.36); },                                      // queixo erguido
-    (m) => { m.bracoD.rotation.set(0.25, 0, 0.75); usarCotovelo(m.bracoD, 0.4, 1.9); m.bracoE.rotation.set(0.1, 0, 0); usarCabeca(m, 0.1); },                                      // punho no peito
+    (m) => { m.bracoD.rotation.set(0, 0, 0); maoNoTronco(m, 'peito'); m.bracoE.rotation.set(0.1, 0, 0); usarCabeca(m, 0.1); },                                      // punho no peito
     (m) => { m.bracoE.rotation.set(0.95, 0, 0.15); m.bracoD.rotation.set(-0.95, 0, 0.15); usarCotovelo(m.bracoE, 0, 1.35); usarCotovelo(m.bracoD, 0, 1.35); usarCabeca(m, 0.15); },   // "vem!"
-    (m) => { m.bracoE.rotation.set(-0.42, 0, 0.5); usarCotovelo(m.bracoE, 0, 2.05); m.bracoD.rotation.set(-0.08, 0, -0.05); usarCabeca(m, 0.22); },                               // a mão no escudo
+    (m) => { m.bracoE.rotation.set(0, 0, 0); maoNoTronco(m, 'peito', true); m.bracoD.rotation.set(-0.08, 0, -0.05); usarCabeca(m, 0.22); },                               // a mão no escudo
   ];
   const TEC_POSE = [
     (m) => { m.bracoE.rotation.set(-0.32, 0, 0.62); m.bracoD.rotation.set(0.32, 0, 0.62); usarCotovelo(m.bracoE, -1.05, 1.5); usarCotovelo(m.bracoD, 1.05, 1.5); },              // braços cruzados
@@ -1455,7 +1455,7 @@
   //   futsal, várzea): o vestiário, a entrada, o hino e o extra. O botão PULAR corta tudo. (7.5.4) Cada cena tem 4 jeitos (ver
   //   VARIACOES, logo abaixo), sorteados na tela do confronto.
   let legEl = null, pularEl = null;
-  function legenda(t) { if (!legEl) { legEl = document.createElement('div'); legEl.id = 'lvLegenda'; document.body.appendChild(legEl); } legEl.textContent = t || ''; legEl.hidden = !t; }
+  function legenda(t) { if (!legEl) { legEl = document.createElement('div'); legEl.id = 'lvLegenda'; (document.getElementById('raizJogo') || document.body).appendChild(legEl); } legEl.textContent = t || ''; legEl.hidden = !t; }
   const caixaM = (w, h, d, cor, x, y, z, basic) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), basic ? new THREE.MeshBasicMaterial({ color: cor }) : new THREE.MeshLambertMaterial({ color: cor })); m.position.set(x, y, z); return m; };
   function texTexto(txt, w, h, fundo, cor, fonte) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
@@ -1589,13 +1589,9 @@
       try { usarCotovelos(m, 0, 0); } catch (e) { /* nada */ }
     } else if (i % 3 === 1) {                                           // a mão direita no peito
       m.bracoE.rotation.set(0.1, 0, 0.05); try { usarCotovelo(m.bracoE, 0, 0); } catch (e) { /* nada */ }
-      // (7.4.14) o antebraço vem PARA DENTRO (cotovelo 0,8 para dentro e 1,4 para a frente) e a mão encosta no peito, sem atravessar
-      //   (medido: a mão fica 0,24 m à frente do meio do corpo, encostada na camisa). Antes ele só dobrava para a frente: a mão subia
-      //   do lado do ombro, apontando para fora.
-      m.bracoD.rotation.set(0.5, 0, 0.35); try { usarCotovelo(m.bracoD, 0.8, 1.4); } catch (e) { /* nada */ }
+      m.bracoD.rotation.set(0, 0, 0); try { maoNoTronco(m, 'peito'); } catch (e) { /* nada */ }   // (8.2.0) a palma no coração, sem o antebraço entrar no peito (jogo.js: POSE_TRONCO)
     } else {                                                            // as mãos juntas nas costas
-      m.bracoE.rotation.set(-0.04, 0, -0.36); m.bracoD.rotation.set(0.04, 0, -0.36);
-      try { usarCotovelo(m.bracoE, -1.35, -0.15); usarCotovelo(m.bracoD, 1.35, -0.15); } catch (e) { /* nada */ }
+      m.bracoE.rotation.set(0, 0, 0); m.bracoD.rotation.set(0, 0, 0); try { maoNoTronco(m, 'costas', true); maoNoTronco(m, 'costas', false); } catch (e) { /* nada */ }   // (8.2.0) atrás do corpo, sem entrar nas costas
     }
     try { usarCabeca(m, 0.02 + r * 0.01); } catch (e) { /* nada */ }
   }
@@ -1666,7 +1662,7 @@
     for (const o of [userRing, targetRing, dribbleRing, aimArrow]) try { o.visible = false; } catch (e) { /* nada */ }
     setLetterbox(true); try { $('cineLabel').textContent = ''; } catch (e) { /* nada */ }
     let pular = false;
-    if (!pularEl) { pularEl = document.createElement('button'); pularEl.type = 'button'; pularEl.id = 'lvPular'; pularEl.className = 'pxBtn'; document.body.appendChild(pularEl); }
+    if (!pularEl) { pularEl = document.createElement('button'); pularEl.type = 'button'; pularEl.id = 'lvPular'; pularEl.className = 'pxBtn'; (document.getElementById('raizJogo') || document.body).appendChild(pularEl); }
     pularEl.textContent = T('Pular') + ' ▶'; pularEl.hidden = false; pularEl.onclick = () => { clique(); pular = true; preto(true, 160); };
     const lixo = [], cenasVs = [];                                      // (8.1.4) cenasVs: o que o vestiario.js montou (fecha no fim)
     const ocultos = new Set();                                         // quem alguma cena escondeu (volta a aparecer no fim)

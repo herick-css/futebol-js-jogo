@@ -243,21 +243,31 @@
           g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.045, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(r.ld); o.start(t); o.stop(t + dur + 0.03); }
       }
     }
-    function agenda() { const r = R; if (!r) return; const now = r.c.currentTime; if (r.prox < now - 0.03) { const n = Math.ceil((now - r.prox) / PASSO); r.prox += n * PASSO; r.p += n; } const ate = now + 0.3; while (r.prox < ate) { passo(r, r.p, r.prox); r.prox += PASSO; r.p++; } }
-    function montar(A) {
-      const c = A.ctx, r = { c, p: 0 };
-      r.rb = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = r.rb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      r.saida = c.createGain(); r.saida.gain.setValueAtTime(0.0001, c.currentTime); r.saida.gain.exponentialRampToValueAtTime(0.16, c.currentTime + 1.2); r.saida.connect(A.musica || A.mestre);
+    // (8.2.1) a música é gravada de 2 em 2 compassos (16 passos) e toca pronta (jogo.js: AudioJogo.fita); depois da introdução os 8 compassos se repetem. Antes
+    //   era marcada passo a passo com 0,3 s de folga e um relógio de 25 ms: falhava sempre que a tela travava
+    const guardado = new Map();
+    const quieto = () => typeof Som === 'undefined' || Som.mudo || Som.mudoDe('geral') || Som.mudoDe('musica') || !Som.volume('musica') || !Som.volume('geral');
+    function mesa(c, dst) {                                             // as peças por onde o som passa (uma por gravação)
+      const r = { c, saida: dst };
+      if (!RB || RB.sampleRate !== c.sampleRate) { RB = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = RB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } r.rb = RB;
       r.bat = c.createGain(); r.bat.gain.value = 0.8; r.bat.connect(r.saida);
       r.gt = c.createGain(); const ws = c.createWaveShaper(); ws.curve = curvaDist(9); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2300; r.gt.connect(ws); ws.connect(lp); lp.connect(r.saida);
       r.bx = c.createGain(); const lb = c.createBiquadFilter(); lb.type = 'lowpass'; lb.frequency.value = 700; r.bx.connect(lb); lb.connect(r.saida);
       r.ld = c.createGain(); const ll = c.createBiquadFilter(); ll.type = 'lowpass'; ll.frequency.value = 3000; r.ld.connect(ll); ll.connect(r.saida);
-      r.prox = c.currentTime + 0.1; return r;
+      return r;
+    }
+    let RB = null;
+    function montar(A) {
+      const c = A.ctx, r = { c, saida: c.createGain() };
+      r.saida.gain.setValueAtTime(0.0001, c.currentTime); r.saida.gain.exponentialRampToValueAtTime(0.16, c.currentTime + 1.2); r.saida.connect(A.musica || A.mestre);
+      r.fita = AudioJogo.fita({ ctx: c, saida: r.saida, quieto, un: PASSO * 16, cauda: 2, cache: guardado, plano: (i) => ({ n: 1, chave: i < 4 ? i : 4 + i % 4 }),
+        gerar: (c2, dst, t0, i) => { const m = mesa(c2, dst); for (let p = 0; p < 16; p++) passo(m, i * 16 + p, t0 + p * PASSO); return PASSO * 16; } });
+      return r;
     }
     return {
-      tocar() { const A = audio(); if (!A || R) return; try { R = montar(A); R.tm = setInterval(agenda, 25); agenda(); } catch (e) { R = null; } },
+      tocar() { const A = audio(); if (!A || R) return; try { R = montar(A); } catch (e) { R = null; } },
       parar() {
-        const r = R; if (!r) return; R = null; clearInterval(r.tm);
+        const r = R; if (!r) return; R = null; r.fita.parar(1);
         try { const t = r.c.currentTime; r.saida.gain.cancelScheduledValues(t); r.saida.gain.setValueAtTime(Math.max(0.0001, r.saida.gain.value), t); r.saida.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); } catch (e) { /* sem som */ }
         setTimeout(() => { try { r.saida.disconnect(); } catch (e) { /* já foi */ } }, 900);
       },

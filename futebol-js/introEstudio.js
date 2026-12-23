@@ -97,7 +97,7 @@
       try {
         if (!ctx) {
           var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-          ctx = new AC();
+          try { ctx = new AC({ latencyHint: 0.07 }); } catch (e1) { ctx = new AC(); }   // (8.2.1) folga para não picotar enquanto o jogo carrega
           entrada = ctx.createGain(); entrada.gain.value = 1;
           var degraus = ctx.createWaveShaper(), curva = new Float32Array(1024), N = 14;   // 14 degraus para cada lado: o som fica "quadriculado"
           for (var i = 0; i < 1024; i++) { var x = i / 511.5 - 1; curva[i] = Math.round(x * N) / N; }

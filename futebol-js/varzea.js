@@ -1348,9 +1348,9 @@
       (m) => { m.bracoD.rotation.set(0.12, 0, 1.45); m.bracoE.rotation.set(0.08, 0, -0.08); usarCabeca(m, 0.08); m.corpo.rotation.z = -0.06; },                                            // apontando para ele
       (m) => { m.corpo.rotation.z = -0.1; m.bracoE.rotation.set(0.18, 0, -0.3); m.bracoD.rotation.set(-0.18, 0, -0.3); usarCabeca(m, 0.25); },                                         // testa a testa (inclinado para a frente)
       (m) => { m.corpo.rotation.z = 0.1; m.bracoE.rotation.set(0.22, 0, -0.2); m.bracoD.rotation.set(-0.22, 0, -0.2); usarCabeca(m, 0.36); },                                              // queixo erguido, peito estufado
-      (m) => { m.bracoD.rotation.set(0.25, 0, 0.75); usarCotovelo(m.bracoD, 0.4, 1.9); m.bracoE.rotation.set(0.1, 0, 0); usarCabeca(m, 0.1); },                                              // punho fechado na frente do peito
+      (m) => { m.bracoD.rotation.set(0, 0, 0); maoNoTronco(m, 'peito'); m.bracoE.rotation.set(0.1, 0, 0); usarCabeca(m, 0.1); },                                              // punho fechado na frente do peito
       (m) => { m.bracoE.rotation.set(0.95, 0, 0.15); m.bracoD.rotation.set(-0.95, 0, 0.15); usarCotovelo(m.bracoE, 0, 1.35); usarCotovelo(m.bracoD, 0, 1.35); usarCabeca(m, 0.15); m.corpo.rotation.z = 0.05; },   // "vem!" (braços abertos)
-      (m) => { m.bracoE.rotation.set(-0.42, 0, 0.5); usarCotovelo(m.bracoE, 0, 2.05); m.bracoD.rotation.set(-0.08, 0, -0.05); usarCabeca(m, 0.22); },                                       // a mão no escudo
+      (m) => { m.bracoE.rotation.set(0, 0, 0); maoNoTronco(m, 'peito', true); m.bracoD.rotation.set(-0.08, 0, -0.05); usarCabeca(m, 0.22); },                                       // a mão no escudo
       (m) => { m.bracoE.rotation.set(-0.25, 0, 0.6); m.bracoD.rotation.set(0.25, 0, 0.6); usarCotovelo(m.bracoE, -0.5, 1.1); usarCotovelo(m.bracoD, 0.5, 1.1); usarCabeca(m, 0.05); },   // estalando os dedos
       (m) => { m.bracoE.rotation.set(0.32, 0, 0.12); usarCotovelo(m.bracoE, -1.5, 0.35); m.bracoD.rotation.set(-0.1, 0, 0.05); usarCabeca(m, 0.16); if (m.bolaV) m.bolaV.visible = true; },   // a bola debaixo do braço
     ];

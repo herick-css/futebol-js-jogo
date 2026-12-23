@@ -362,9 +362,8 @@
     try {
       // 0) (7.4.0) jogo grande num estádio do Brasileirão A: o estádio por fora com a queima de fogos
       if (o.cfg && o.cfg.fogos && window.EstadiosA && typeof ESTADIO_A !== 'undefined' && ESTADIO_A) {
-        await io.preto(false, 500);
-        await window.EstadiosA.cena({ fogos: true, dur: mundo ? 8 : 6.5, texto: window.T(mundo ? 'CAMPEÃO DO MUNDO!' : 'É CAMPEÃO!') });   // (aqui dentro o T é o troféu: a tradução é a do jogo, window.T)
-        await io.preto(true, 450);
+        const fora = window.EstadiosA.cena({ fogos: true, dur: mundo ? 8 : 6.5, texto: window.T(mundo ? 'CAMPEÃO DO MUNDO!' : 'É CAMPEÃO!'), fechar: () => io.preto(true, 450) });   // (aqui dentro o T é o troféu: a tradução é a do jogo, window.T)
+        await io.preto(false, 500); await fora; await io.preto(true, 0);   // (8.2.0) a cena começa e termina no preto (antes o gramado da saída de bola aparecia antes e depois dela)
       }
       // 1) comemorando em roda, pulando (câmera baixa girando)
       const N = outros.length + 1, roda = [voce].concat(outros);

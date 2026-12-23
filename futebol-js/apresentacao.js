@@ -128,10 +128,10 @@
       if (A.camisa) { const h = F.maoNoCorpo(1, 0.4, 1.45); A.camisa.position.set(h.x + 0.05, h.y - 0.31, 0); }
     } else if (p === 'peito') {                                                 // bate no escudo com o punho direito
       const b = Math.abs(Math.sin(t * 5.5));
-      m.bracoD.rotation.z = 0.35 + b * 0.15; m.bracoD.rotation.x = 0.9; usarCotovelo(m.bracoD, 0, 2.0 + b * 0.2);
+      maoNoTronco(m, 'solta', false, 1, ['peito', b]);                             // (8.2.0) o punho vai e volta, sem entrar no peito
       m.bracoE.rotation.z = 0.1; usarCabeca(m, 0.2);
     } else if (p === 'beija') {                                                 // a camisa puxada até a boca (o beijo no escudo)
-      m.bracoD.rotation.z = 0.85; m.bracoD.rotation.x = 0.4; usarCotovelo(m.bracoD, 1.0, 1.9);   // só a mão direita na boca (a esquerda solta)
+      maoNoTronco(m, 'boca');                                                    // só a mão direita na boca (a esquerda solta)
       m.bracoE.rotation.z = 0.15; usarCabeca(m, -0.45); m.corpo.rotation.z = -0.12;
     } else if (p === 'ceu') {                                                   // os dois indicadores para o céu
       m.bracoE.rotation.z = 2.75; m.bracoD.rotation.z = 2.75; m.bracoE.rotation.x = 0.15; m.bracoD.rotation.x = -0.15; usarCabeca(m, 0.45);
@@ -289,12 +289,12 @@
     GANCHO_RENDER = quadro;
     // a legenda e o pular
     const leg = document.createElement('div'); leg.id = 'apLegenda';
-    leg.style.cssText = 'position:fixed;left:50%;bottom:calc(13 * var(--avh,1vh) + 10px + var(--sobra,0px));transform:translateX(-50%);z-index:60;max-width:86vw;padding:6px 14px;background:rgba(10,12,16,.72);color:#f4f4ec;font:700 15px/1.3 var(--font-display,monospace);letter-spacing:.04em;text-align:center;border-radius:4px;pointer-events:none';
-    leg.hidden = true; document.body.appendChild(leg);
+    leg.style.cssText = 'position:fixed;left:50%;bottom:calc(13 * var(--avh, 1vh) + 10px);transform:translateX(-50%);z-index:60;max-width:86vw;padding:6px 14px;background:rgba(10,12,16,.72);color:#f4f4ec;font:700 15px/1.3 var(--font-display,monospace);letter-spacing:.04em;text-align:center;border-radius:4px;pointer-events:none';
+    leg.hidden = true; (document.getElementById('raizJogo') || document.body).appendChild(leg);
     const legenda = (txt) => { leg.textContent = txt || ''; leg.hidden = !txt; };
     const btP = document.createElement('button'); btP.type = 'button'; btP.className = 'pxBtn'; btP.id = 'apPular'; btP.textContent = T(TX.pular);
-    btP.style.cssText = 'position:fixed;right:14px;left:auto;width:auto;top:calc(calc(13 * var(--avh,1vh)) + 10px);z-index:61;padding:6px 14px';
-    btP.onclick = () => { pular = true; try { io.preto(true, 160); } catch (e) { /* nada */ } }; document.body.appendChild(btP);
+    btP.style.cssText = 'position:fixed;right:14px;left:auto;width:auto;top:calc(13 * var(--avh, 1vh) + 10px);z-index:61;padding:6px 14px';
+    btP.onclick = () => { pular = true; try { io.preto(true, 160); } catch (e) { /* nada */ } }; (document.getElementById('raizJogo') || document.body).appendChild(btP);
     const espera = async (ms) => { const fim = performance.now() + ms; while (!pular && performance.now() < fim) await io.esperar(Math.min(80, fim - performance.now())); };
     const torcida = () => { try { crowd.comemorar(0); } catch (e) { /* nada */ } };
     G.torcidaCena = 0.55;
@@ -348,9 +348,12 @@
         if (et === 'chegada') {
           legenda(fmt(T(TX.chega), o.clube.nome, o.jog.nome));
           if (v.chegada === 0 && window.EstadiosA && typeof ESTADIO_A !== 'undefined' && ESTADIO_A) {
-            G.torcidaCena = 0.4; await io.preto(false, 450); const fimE = setTimeout(() => { try { io.preto(true, 320); } catch (e) { /* nada */ } }, 5200 - 380);   // (escurece antes de a câmera voltar para o gramado vazio)
-            try { await window.EstadiosA.cena({ dur: 5.2, variante: Math.floor(Math.random() * 4), texto: String(T(TX.oficial)).toUpperCase() + ' · ' + String(o.jog.nome || '').toUpperCase(), parar: () => pular }); } catch (e) { /* nada */ }
-            clearTimeout(fimE); await io.preto(true, 0); legenda(''); continue;
+            G.torcidaCena = 0.4;
+            try {                                                        // (8.2.0) a cena começa e termina no preto: o gramado vazio (a câmera da saída de bola) não aparece mais nem antes nem depois
+              const fora = window.EstadiosA.cena({ dur: 5.2, variante: Math.floor(Math.random() * 4), texto: String(T(TX.oficial)).toUpperCase() + ' · ' + String(o.jog.nome || '').toUpperCase(), parar: () => pular, fechar: () => io.preto(true, 320) });
+              await io.preto(false, 450); await fora;
+            } catch (e) { /* nada */ }
+            await io.preto(true, 0); legenda(''); continue;
           }
           esconde(jogAg, false); esconde(pres, false);
           p0(jogAg, -7, 0.4, 0); p0(pres, -7.8, -1.2, 0); jogAg.rota = [[-0.6, Z(0.4)]]; pres.rota = [[-1.4, Z(-1.2)]]; jogAg.vel = pres.vel = 1.45; jogAg.pose = 'acena'; jogAg.olha = null; pres.olha = null;   // (o presidente um passo atrás e mais para dentro: um não esconde o outro)   (8.1.4: este comando estava dentro do comentário)

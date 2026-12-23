@@ -69,7 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.1.16';
+const VERSAO_JOGO = '8.2.2';
+// 8.2.2: a 8.2.1 junto com a 8.1.16 do repositório (crimes, blitz, vestiário, avião, materiais e mar), sem tirar nada de nenhuma das duas
+// 8.2.1 (pedido do Herick): o áudio sem chiado nem picote: as músicas e os gritos da torcida são gravados antes e tocam prontos, com folga (AudioJogo), um contexto de áudio só e proteção de pico; o Editar abre com a tela da logo e a barra (carregarComLogo) e a tela inicial dele vem dentro de uma moldura (editar.js)
+// 8.2.0 (pedido do Herick): no iPhone o jogo inteiro encolhe para caber no que o Safari deixa ver, com o recorte da câmera de fora (ajustarArea); a mão no peito sem atravessar o corpo (POSE_TRONCO); as cenas em sequência sem a cidadezinha, o mapa ou a saída de bola no meio (cidade.js: preto; metropole.js: seguir); a despedida ao assinar e a chegada no 1º dia depois das férias (serieb.js: aceitarProposta)
 // 8.1.16: as duas 8.1.15 juntas (a dos materiais, do gramado molhado e da cor do mar; e a dos crimes, da blitz, do vestiário e do avião). Na marina valem as duas: a cor contínua e o mar que vai até a névoa (pescamar.js)
 // 8.1.15 (pedido do Herick): nos gráficos Bonito e O melhor, cada coisa tem o seu material (graficos.js, "OS MATERIAIS": vidro, metal, lataria, tinta lisa, madeira, carpete, tecido, piso polido, asfalto), no lugar do mesmo granulado em tudo; o gramado molhado não reflete mais, só as poças; na marina a cor do mar é contínua até o horizonte (pescamar.js)
 // 8.1.15 (pedido do Herick): as escolhas ruins e as prisões com penas diferentes, a blitz do bafômetro (crimesMetro.js e crimesFalas.js, novos), o vestiário cheio com 25 conversas (resenhaVest.js, novo), o filme do avião (vooMetro.js, novo) e o mar da marina sem o fim à mostra. Por cima da 8.1.14 das segundas divisões
@@ -1098,8 +1101,47 @@ scene.add(sun);
 //   página + IntersectionObserver contam quanto dele está visível de verdade, e o #raizJogo
 //   (que contém tudo do jogo) é encaixado só nessa área. Fora do Canva, area = janela inteira.
 // ---------------------------------------------------------------------
+// (8.2.0, pedido do Herick: "não está encaixando nas telas do Safari no iPhone") TUDO CABE EM QUALQUER CELULAR:
+//   · O jogo é desenhado para no mínimo 740 x 340 (AREA_MIN). O Safari deitado deixa menos que isso (iPhone SE: 667 x 311; com a barra de abas,
+//     um iPhone de 844 fica com 300 de altura) e botões caíam para fora. Agora, faltando espaço, o #raizJogo inteiro encolhe junto (scale), como
+//     uma foto: o que cabe em 740 x 340 cabe em todos. Nunca aumenta.
+//   · O recorte da câmera (os lados) e a barrinha de baixo do iPhone ficam FORA do #raizJogo: a sonda lê os env() uma vez só, aqui. Por isso os
+//     env(safe-area-inset-*) dos estilos viram 0 (semRecorteNosEstilos): senão a margem contaria duas vezes.
+//   · Quem mede a tela não precisa saber de nada disso: com a tela encolhida ou deslocada, innerWidth/innerHeight, clientX/clientY,
+//     getBoundingClientRect e elementFromPoint já respondem na medida do jogo, com o canto dele em 0,0 (telaVirtual). AREA.w e AREA.h também.
+//   · O que se mexe na tela entra no #raizJogo, NUNCA no document.body (fora dele fica escondido no Canva e não encolhe).
 const raizJogo = $('raizJogo');
-const AREA = { topo: 0, w: window.innerWidth, h: window.innerHeight, visivel: null };
+const AREA_MIN = { w: 740, h: 340 };
+const AREA = { topo: 0, w: window.innerWidth, h: window.innerHeight, visivel: null, e: 1, x: 0, y: 0, sup: [0, 0, 0, 0] };   // e: a escala; x, y: o canto na página; sup: o recorte (cima, direita, baixo, esquerda)
+const janelaReal = (() => {                            // o tamanho de verdade da janela (o innerWidth pode estar trocado pelo telaVirtual)
+  const ler = (n) => { const d = Object.getOwnPropertyDescriptor(window, n) || Object.getOwnPropertyDescriptor(Window.prototype, n); return d && d.get ? () => d.get.call(window) : () => document.documentElement[n === 'innerWidth' ? 'clientWidth' : 'clientHeight'] || window[n]; };
+  return { w: ler('innerWidth'), h: ler('innerHeight') };
+})();
+const sondaRecorte = document.createElement('div'); sondaRecorte.id = 'sondaRecorte';
+sondaRecorte.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+document.body.appendChild(sondaRecorte);
+function lerRecorte(W) {
+  const c = getComputedStyle(sondaRecorte), v = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map((x) => Math.round(parseFloat(x) || 0)); if (!v.some((x) => x > 0)) return [0, 0, 0, 0];
+  if (window.top !== window.self) { const longo = Math.max(screen.width, screen.height), curto = Math.min(screen.width, screen.height); if (Math.abs(W - longo) > 2 && Math.abs(W - curto) > 2) return [0, 0, 0, 0]; }   // iframe que já não encosta nos lados: a página de fora cuidou do recorte
+  return v.map((x) => Math.min(x, 90));
+}
+let recorteFora = false;
+function semRecorteNosEstilos() { for (const e of document.querySelectorAll('style')) if (e.textContent.includes('safe-area-inset')) e.textContent = e.textContent.replace(/env\(\s*safe-area-inset-(\w+)/g, 'var(--sa-$1'); }
+function ligarSemRecorte() {
+  if (recorteFora) return; recorteFora = true; semRecorteNosEstilos();
+  new MutationObserver((L) => { if (L.some((m) => [...m.addedNodes].some((n) => n.nodeName === 'STYLE'))) semRecorteNosEstilos(); }).observe(document.head, { childList: true });
+}
+let virtualLigada = false;
+function telaVirtual() {                               // liga uma vez, só em quem precisa (no computador nada disso roda)
+  if (virtualLigada) return; virtualLigada = true;
+  const px = (v) => (v - AREA.x) / AREA.e, py = (v) => (v - AREA.y) / AREA.e;
+  const troca = (P, n, f) => { const d = P && Object.getOwnPropertyDescriptor(P, n); if (d && d.get && d.configurable) Object.defineProperty(P, n, { configurable: true, enumerable: d.enumerable, get() { return f(d.get.call(this)); } }); };
+  const PS = [window.MouseEvent, window.Touch].filter(Boolean); if (window.PointerEvent && Object.getOwnPropertyDescriptor(PointerEvent.prototype, 'clientX')) PS.push(PointerEvent);
+  for (const C of PS) { troca(C.prototype, 'clientX', px); troca(C.prototype, 'clientY', py); }
+  const ret = Element.prototype.getBoundingClientRect; Element.prototype.getBoundingClientRect = function () { const r = ret.call(this); return new DOMRect(px(r.left), py(r.top), r.width / AREA.e, r.height / AREA.e); };
+  const ponto = Document.prototype.elementFromPoint; Document.prototype.elementFromPoint = function (x, y) { return ponto.call(this, x * AREA.e + AREA.x, y * AREA.e + AREA.y); };
+  for (const [n, k] of [['innerWidth', 'w'], ['innerHeight', 'h']]) try { Object.defineProperty(window, n, { configurable: true, get: () => AREA[k], set() { /* a janela não muda por aqui */ } }); } catch (e) { /* este navegador não deixa: fica o tamanho da janela */ }
+}
 // (8.1.11, pedido do Herick: "a tela passa um pouco para baixo em iOS no Safari") A ALTURA QUE A PESSOA VÊ. No Safari do iPhone o "100vh" é a altura
 //   SEM as barras do navegador (maior que a visível). Três coisas deixavam a borda de baixo de fora:
 //   1. o --avh e a altura do #raizJogo só eram escritos quando a medida MUDAVA; na primeira vez valia o 1vh do CSS (a altura grande);
@@ -1108,9 +1150,9 @@ const AREA = { topo: 0, w: window.innerWidth, h: window.innerHeight, visivel: nu
 //   Agora vale a MENOR das medidas, escrita desde o começo e conferida a cada segundo (a barra entra e sai sem avisar). Se um aparelho ainda
 //   medir errado, a pessoa sobe a borda em Configurações > TELA (AREA.margem, guardada no aparelho).
 AREA.margem = (() => { try { return Math.max(0, Math.min(90, Number(localStorage.getItem('futebolJs.telaMargem')) || 0)); } catch (e) { return 0; } })();
-let sondaDvh = null, areaPronta = false;
+let sondaDvh = null;
 function alturaVisivel() {
-  const vvp = window.visualViewport, topoSo = window.top === window.self, H = [window.innerHeight];
+  const vvp = window.visualViewport, topoSo = window.top === window.self, H = [janelaReal.h()];
   if (topoSo && vvp && Math.abs(vvp.scale - 1) < 0.01 && vvp.height > 100) H.push(Math.floor(vvp.height));
   if (topoSo && window.CSS && CSS.supports && CSS.supports('height', '100dvh')) {
     if (!sondaDvh && document.body) { sondaDvh = document.createElement('div'); sondaDvh.style.cssText = 'position:absolute;left:0;top:0;width:0;height:100dvh;visibility:hidden;pointer-events:none'; document.body.appendChild(sondaDvh); }
@@ -1118,25 +1160,33 @@ function alturaVisivel() {
   }
   return Math.min(...H);
 }
+let chaveArea = '', digitando = 0;
 function ajustarArea() {
-  const vvp = window.visualViewport, topoSo = window.top === window.self;
-  const hPagina = alturaVisivel(), v = AREA.visivel;
+  const vvp = window.visualViewport, topoSo = window.top === window.self, JW = janelaReal.w(), JH = janelaReal.h();
+  const semZoom = vvp && Math.abs(vvp.scale - 1) < 0.01, hPagina = alturaVisivel(), v = AREA.visivel;   // (8.1.11) a menor das medidas
   const cheio = document.fullscreenElement || document.webkitFullscreenElement;
-  let topo = topoSo && vvp && Math.abs(vvp.scale - 1) < 0.01 && vvp.offsetTop > 0 && vvp.offsetTop < 200 ? Math.round(vvp.offsetTop) : 0, altura = hPagina;
-  if (v && !cheio && v.altura >= 120 && v.altura < hPagina - 2) { topo = Math.max(0, Math.round(v.topo)); altura = Math.round(v.altura); }
-  if (altura - AREA.margem >= 160) altura -= AREA.margem;
-  if (!areaPronta || topo !== AREA.topo || altura !== AREA.h || window.innerWidth !== AREA.w) {
-    areaPronta = true; AREA.topo = topo; AREA.h = altura; AREA.w = window.innerWidth;
-    raizJogo.style.top = topo + 'px'; raizJogo.style.height = altura + 'px';
-    // "1% da altura VISÍVEL": substitui o "vh" do CSS (que mede o iframe inteiro, mesmo a parte
-    // fora da tela — era isso que deixava as faixas pretas das cenas compridas demais).
-    // (7.6.13) REGRA: nenhum arquivo usa "vh" puro; é sempre calc(N * var(--avh, 1vh)) ou % do #raizJogo. Um painel medido em vh
-    //   passava da borda de baixo no Canva e escondia os botões (o celular da demissão e o convite da Lúcia apareciam vazios e o
-    //   jogo ficava esperando um toque que não dava para dar).
-    document.documentElement.style.setProperty('--avh', (altura / 100).toFixed(2) + 'px');
-    document.documentElement.style.setProperty('--sobra', Math.max(0, window.innerHeight - topo - altura) + 'px');   // (8.1.11) o que sobra embaixo, para o pouco que fica preso no <body>
-    if (typeof resize === 'function') try { resize(); } catch (e) { /* ainda abrindo: o próprio jogo chama de novo */ }
-  }
+  let x = 0, y = 0, w = JW, h = hPagina;
+  if (v && !cheio && v.altura >= 120 && v.altura < hPagina - 2) { y = Math.max(0, Math.round(v.topo)); h = Math.round(v.altura); }
+  if (v && !cheio && v.larg >= 240 && v.larg < JW - 2) { x = Math.max(0, Math.round(v.esq)); w = Math.round(v.larg); }   // (8.2.0) o Canva também pode cortar dos lados
+  if (topoSo && semZoom && vvp.offsetTop > 0.5) y += Math.round(vvp.offsetTop);                                            // (8.2.0) o iOS às vezes deixa a página deslocada (depois do teclado, ao girar)
+  const R = lerRecorte(JW); if (R.some((q) => q > 0)) ligarSemRecorte(); AREA.sup = R;
+  const dx = Math.max(0, R[3] - x), dw = Math.max(0, x + w - (JW - R[1])), dy = Math.max(0, R[0] - y), dh = Math.max(0, y + h - (JH - R[2])); x += dx; w -= dx + dw; y += dy; h -= dy + Math.min(dh, 40);
+  if (h - AREA.margem >= 160) h -= AREA.margem;                                        // (8.1.11) Configurações > TELA: a borda de baixo sobe o quanto a pessoa escolheu
+  const a = document.activeElement, teclado = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(range|checkbox|color|button|file)$/.test(a.type || '') && h < digitando * 0.75;   // com o teclado aberto a tela não encolhe até sumir: fica na escala de antes
+  let e = Math.max(0.4, Math.min(1, w / AREA_MIN.w, h / AREA_MIN.h)); if (teclado) e = Math.max(e, AREA.e); else digitando = h; if (e > 0.985) e = 1;
+  const chave = [x, y, w, h, e.toFixed(4)].join(); if (chave === chaveArea) return; chaveArea = chave;
+  if (x || y || e < 1) telaVirtual();
+  if (x || y || w < JW) document.body.style.background = '#000';   // o que sobra em volta (o lado do recorte) fica preto, como a moldura do aparelho
+  AREA.topo = virtualLigada ? 0 : y; AREA.x = x; AREA.y = y; AREA.e = e; AREA.w = Math.round(w / e); AREA.h = Math.round(h / e);
+  const E = raizJogo.style; E.left = x + 'px'; E.top = y + 'px'; E.width = x || e < 1 || w !== JW ? AREA.w + 'px' : ''; E.height = AREA.h + 'px'; E.transformOrigin = '0 0'; E.transform = e < 1 ? 'scale(' + e.toFixed(4) + ')' : '';
+  // "1% da altura VISÍVEL": substitui o "vh" do CSS (que mede o iframe inteiro, mesmo a parte
+  // fora da tela — era isso que deixava as faixas pretas das cenas compridas demais).
+  // (7.6.13) REGRA: nenhum arquivo usa "vh" puro; é sempre calc(N * var(--avh, 1vh)) ou % do #raizJogo. Um painel medido em vh
+  //   passava da borda de baixo no Canva e escondia os botões (o celular da demissão e o convite da Lúcia apareciam vazios e o
+  //   jogo ficava esperando um toque que não dava para dar). (8.2.0) O mesmo vale para a largura: --avw no lugar do "vw".
+  document.documentElement.style.setProperty('--sobra', Math.max(0, JH - y - h) + 'px');   // (8.1.11) o que sobra embaixo, para o pouco que fica preso no <body>
+  document.documentElement.style.setProperty('--avh', (AREA.h / 100).toFixed(2) + 'px'); document.documentElement.style.setProperty('--avw', (AREA.w / 100).toFixed(2) + 'px');
+  if (typeof resize === 'function') resize();
 }
 // a borda de baixo escolhida pela pessoa (Configurações > TELA)
 function margemDaTela(v) { AREA.margem = Math.max(0, Math.min(90, Math.round(v) || 0)); try { localStorage.setItem('futebolJs.telaMargem', String(AREA.margem)); } catch (e) { /* sem guardar */ } ajustarArea(); }
@@ -1144,29 +1194,34 @@ function margemDaTela(v) { AREA.margem = Math.max(0, Math.min(90, Math.round(v) 
   const sentinela = document.createElement('div');
   sentinela.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;visibility:hidden';
   document.body.appendChild(sentinela);
+  let olho = null;
   if (window.IntersectionObserver) {
     const limiares = [];
     for (let i = 0; i <= 50; i++) limiares.push(i / 50);
-    new IntersectionObserver((entradas) => {
+    olho = new IntersectionObserver((entradas) => {
       // (7.4.5) o Safari do iPhone/iPad pode dar os retângulos noutra escala (a do site de fora, quando o Canva encolhe o iframe):
       //   a conta é feita em relação ao retângulo do próprio sentinela, que tem o tamanho da página. Assim a parte visível sai
       //   certa nos dois casos (antes, no Safari, o jogo podia ser encaixado numa faixa menor que a tela).
       const E = entradas[entradas.length - 1], r = E.intersectionRect, b = E.boundingClientRect;
-      const k = b && b.height > 0 ? window.innerHeight / b.height : 1;
-      AREA.visivel = k > 0.2 && k < 5 ? { topo: (r.top - b.top) * k, altura: r.height * k } : { topo: r.top, altura: r.height };
+      const k = b && b.height > 0 ? janelaReal.h() / b.height : 1, q = k > 0.2 && k < 5 ? k : 1;
+      AREA.visivel = q === k ? { topo: (r.top - b.top) * k, altura: r.height * k, esq: (r.left - b.left) * k, larg: r.width * k } : { topo: r.top, altura: r.height, esq: 0, larg: 0 };
       ajustarArea();
-    }, { threshold: limiares }).observe(sentinela);
+    }, { threshold: limiares });
+    olho.observe(sentinela);
   }
-  window.addEventListener('resize', ajustarArea);
-  document.addEventListener('fullscreenchange', ajustarArea);
+  // (8.2.0) o observador só avisa quando a parte visível cruza um limiar (2%): a barra do Safari entrando de leve passava batida. Observar de
+  //   novo força uma medida nova. No iPhone e no iPad (e dentro de um iframe no celular) confere também a cada 1,5 s: custa um retângulo.
+  const medir = () => { if (olho) { olho.unobserve(sentinela); olho.observe(sentinela); } ajustarArea(); };
+  window.addEventListener('resize', medir);
+  document.addEventListener('fullscreenchange', medir);
   // (7.4.5) Safari (iOS): as barras do navegador entram e saem sem disparar o resize da janela; o visualViewport avisa.
   //   Depois do teclado (o nome no criador) o iOS 26 pode deixar a área desencontrada: confere de novo quando o teclado fecha.
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', ajustarArea);
-  window.addEventListener('orientationchange', () => { setTimeout(ajustarArea, 120); setTimeout(ajustarArea, 500); });
-  document.addEventListener('focusout', () => { setTimeout(ajustarArea, 80); setTimeout(ajustarArea, 400); });
-  if (window.visualViewport) window.visualViewport.addEventListener('scroll', ajustarArea);   // (8.1.11)
-  window.addEventListener('pageshow', () => setTimeout(ajustarArea, 60)); setInterval(ajustarArea, 1000);   // (8.1.11) a barra do Safari entra e sai sem avisar
-  ajustarArea(); setTimeout(ajustarArea, 300);
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', medir); window.visualViewport.addEventListener('scroll', ajustarArea); }
+  window.addEventListener('orientationchange', () => { for (const t of [60, 250, 600, 1200]) setTimeout(medir, t); });
+  window.addEventListener('pageshow', medir); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(medir, 100); });
+  document.addEventListener('focusout', () => { setTimeout(medir, 80); setTimeout(medir, 400); });
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) setInterval(() => { if (!document.hidden) medir(); }, 1500);
+  ajustarArea();
 })();
 // (7.4.5) ZOOM DO SAFARI: o iPhone dá zoom sozinho ao tocar num campo de texto com letra menor que 16 px (o nome no criador
 //   de personagem tinha 15) e o zoom NÃO volta: daí em diante o jogo inteiro ficava maior que a tela, em todos os modos. Agora os
@@ -1477,7 +1532,7 @@ const Abertura = (() => {
   //   roda, a trilha toca a partir do ponto em que a animação está.
   function ligarSom() {
     try {
-      if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ctx = new AC(); saida = ctx.createGain(); saida.gain.value = volume(); saida.connect(ctx.destination); ctx.onstatechange = () => { if (aoAcordar) aoAcordar(); }; }
+      if (!ctx) { ctx = AudioJogo.criar(); if (!ctx) return; saida = ctx.createGain(); saida.gain.value = volume(); saida.connect(ctx.destination); ctx.onstatechange = () => { if (aoAcordar) aoAcordar(); }; }
       if (ctx.state !== 'running' && ctx.state !== 'closed') { const p = ctx.resume(); if (p && p.then) p.then(() => { if (aoAcordar) aoAcordar(); }, () => {}); }
     } catch (e) { ctx = null; }
   }
@@ -3132,6 +3187,61 @@ function bandeirasDaTorcida(team, filtro, foco, n = 14, escala = 1) {
 // DESEMPENHO: um único AudioContext, ruído criado UMA vez (2 s) e reaproveitado, no máximo
 // 14 sons curtos tocando juntos. No celular o som só liga depois de um toque (botão JOGAR).
 // ---------------------------------------------------------------------
+// (8.2.1, pedido do Herick: "muito chiado e picotada no áudio") A BASE DE TODO O ÁUDIO. O som picota quando a linha do áudio não termina a conta a
+//   tempo, ou quando a próxima nota só é marcada depois da hora porque a tela travou. O que tinha e como ficou:
+//   1. o contexto nascia com a menor folga possível (uns 10 ms): num celular ocupado com o 3D, qualquer pico de trabalho era um buraco no som.
+//      criar() pede uma folga maior no celular (70 ms) e média no computador;
+//   2. as músicas eram sintetizadas AO VIVO, nota por nota (mais de 100 osciladores e filtros por compasso, o tempo todo). Agora cada pedaço é
+//      GRAVADO antes, fora da linha de tempo do jogo (gravar), e tocar é ligar um som pronto (fita). O que se repete é gravado uma vez só;
+//   3. a música tinha de 0,3 a 1,2 s de folga: a tela travou mais que isso (carregar a cidade, montar o estádio), ela falhava. A fita mantém
+//      uns 7 s prontos na frente;
+//   4. os gritos da torcida (gol, uuuh, olé, vaia) ligavam de 8 a 20 osciladores na hora do lance: também são gravados (Som, "evento").
+//   Sem OfflineAudioContext (aparelho muito antigo), tudo toca ao vivo como antes, com mais folga.
+//   fita({ ctx, saida, gerar(c, destino, t0, i) -> duração, plano(i) -> { n, chave }, un (duração máxima de uma unidade), cauda, cache, quieto })
+//     -> { parar(), get prox }: i = o número da unidade (compasso); chave = pedaço que se repete (fica no cache, um Map de quem chama)
+const AudioJogo = (() => {
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, INI = 0.02;
+  let taxa = 32000, semOAC = !OAC;
+  function criar() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    let cel = false; try { cel = matchMedia('(pointer: coarse)').matches; } catch (e) { /* nada */ }
+    try { return new AC({ latencyHint: cel ? 0.07 : 'balanced' }); } catch (e) { return new AC(); }
+  }
+  async function gravar(seg, montar) {                                  // devolve o AudioBuffer, ou null se o aparelho não grava
+    if (semOAC) return null; let off = null;
+    try { off = new OAC(1, Math.ceil(seg * taxa), taxa); } catch (e) { taxa = 44100; try { off = new OAC(1, Math.ceil(seg * taxa), taxa); } catch (e2) { semOAC = true; return null; } }
+    montar(off, off.destination);
+    return new Promise((ok, erro) => { off.oncomplete = (e) => ok(e.renderedBuffer); const p = off.startRendering(); if (p && p.then) p.then(ok, erro); });
+  }
+  function fita(op) {
+    const c = op.ctx, cache = op.cache || new Map(), fontes = new Set(), FRENTE = 7;
+    let vivo = true, prox = 0, i = 0, ocupada = false, aoVivo = semOAC, comecou = false;
+    const marca = () => { const a = c.currentTime; if (!comecou || prox < a + 0.03) prox = a + 0.06; if (!comecou) { comecou = true; if (op.aoComecar) op.aoComecar(prox); } };
+    const toca = (R) => {
+      marca(); const s = c.createBufferSource(); s.buffer = R.buf; s.connect(op.saida); s.start(Math.max(c.currentTime, prox - INI)); prox += R.dur;
+      fontes.add(s); s.onended = () => { fontes.delete(s); try { s.disconnect(); } catch (e) { /* nada */ } };
+    };
+    async function laco() {
+      if (!vivo || ocupada || c.state !== 'running' || (op.quieto && op.quieto())) return;
+      if (aoVivo) { marca(); while (prox < c.currentTime + 2) prox += op.gerar(c, op.saida, prox, i++); return; }
+      if (comecou && prox - c.currentTime > FRENTE) return;
+      ocupada = true;
+      try {
+        const P = op.plano ? op.plano(i) : { n: i ? 2 : 1 }; let R = P.chave != null ? cache.get(P.chave) : null;
+        if (!R) {
+          let dur = 0; const buf = await gravar(INI + P.n * op.un + (op.cauda || 2.5), (off, dst) => { for (let k = 0; k < P.n; k++) dur += op.gerar(off, dst, INI + dur, i + k); });
+          if (!buf) { aoVivo = true; return; } R = { buf, dur }; if (P.chave != null) cache.set(P.chave, R);
+        }
+        if (vivo) { i += P.n; toca(R); }
+      } catch (e) { console.warn('[Áudio] a gravação falhou, toca ao vivo:', e); aoVivo = true; } finally { ocupada = false; }
+      if (vivo) setTimeout(laco, 60);
+    }
+    const timer = setInterval(laco, 300); laco();
+    return { parar(seg) { vivo = false; clearInterval(timer); setTimeout(() => { for (const s of fontes) { try { s.stop(); s.disconnect(); } catch (e) { /* já parou */ } } fontes.clear(); }, (seg == null ? 1.5 : seg) * 1000); }, get prox() { return prox; }, get aoVivo() { return aoVivo; }, get adiante() { return prox - c.currentTime; } };
+  }
+  return { criar, gravar, fita, INI };
+})();
+window.AudioJogo = AudioJogo;
 const Som = (() => {
   let ctx = null, mestre = null, ruido = null, mudo = false, vozes = 0, golAtivo = null;
   let torcidaGain = null, torcidaFiltro = null, nivelAtual = -1;
@@ -3142,7 +3252,7 @@ const Som = (() => {
   const CATS = ['geral', 'efeitos', 'torcida', 'musica', 'vozes'];
   const VOL = { geral: 1, efeitos: 1, torcida: 1, musica: 1, vozes: 1 }, MUDO = { geral: false, efeitos: false, torcida: false, musica: false, vozes: false };
   try { const v = JSON.parse(localStorage.getItem('futebolJs.volumes.v1') || 'null'); if (v) for (const c of CATS) { if (v.vol && Number.isFinite(v.vol[c])) VOL[c] = clamp(v.vol[c], 0, 1); if (v.mudo) MUDO[c] = !!v.mudo[c]; } } catch (e) { /* sem armazenamento */ }
-  const bus = {};                                          // efeitos, torcida, musica, vozes → mestre
+  let bus = {};                                            // efeitos, torcida, musica, vozes → mestre
   const nivelDe = (c) => (MUDO[c] ? 0 : VOL[c]);
   const nivelMestre = () => (mudo || MUDO.geral ? 0 : 0.85 * VOL.geral);
   function aplicarVolumes() {
@@ -3156,12 +3266,14 @@ const Som = (() => {
   function ligar() {
     try {
       if (!ctx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        ctx = new AC();
+        ctx = AudioJogo.criar(); if (!ctx) return;
         const comp = ctx.createDynamicsCompressor();          // evita estourar quando soma tudo
         mestre = ctx.createGain(); mestre.gain.value = nivelMestre();
-        mestre.connect(comp); comp.connect(ctx.destination);
+        mestre.connect(comp);
+        // (8.2.1) a proteção de pico: até 0,8 passa igual; daí para cima arredonda. O compressor sozinho deixa passar o ataque (3 ms) de um chute
+        //   junto com o grito da torcida, e o que passa de 1 vira chiado no alto-falante
+        const teto = ctx.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, m = Math.abs(x); cv[i] = Math.sign(x) * (m < 0.8 ? m : 0.8 + 0.18 * Math.tanh((m - 0.8) / 0.18)); }
+        const meio = ctx.createGain(); meio.gain.value = 0.5; teto.curve = cv; comp.connect(meio); meio.connect(teto); teto.connect(ctx.destination);   // (a curva vai até 2: entra pela metade)
         for (const c of CATS) { if (c === 'geral') continue; bus[c] = ctx.createGain(); bus[c].gain.value = nivelDe(c); bus[c].connect(mestre); }
         ruido = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
         const d = ruido.getChannelData(0);
@@ -3178,6 +3290,29 @@ const Som = (() => {
   // (7.4.11) só toca com o áudio RODANDO: parado ('suspended'/'interrupted') o relógio do áudio congela e tudo o que fosse
   //   agendado tocaria junto quando ele voltasse — um estouro de sons sobrepostos (o chiado) que às vezes travava o som de vez
   const pronto = () => ctx && ctx.state === 'running' && !mudo && G.state !== 'paused';
+  const agora = () => ctx.currentTime + 0.012;                          // (8.2.1) marcar para "agora" cai no passado: a subida do som era cortada e estalava
+  // (8.2.1) OS GRITOS DA TORCIDA GRAVADOS: cada um é sintetizado uma vez, fora do jogo (AudioJogo.gravar, com o ctx e os barramentos trocados
+  //   por um instante), e no lance toca a gravação. São 2 versões de cada um, sorteadas; preparar() grava todas, uma por vez, quando a
+  //   torcida começa a fazer barulho. Se ainda não ficou pronta, toca ao vivo como antes.
+  const gravados = {}, RECEITA = {}; let preparando = false;
+  async function gravarSom(id) {
+    const [seg, fn, laco] = RECEITA[id], buf = await AudioJogo.gravar(seg + 0.02, (off, dst) => {
+      const c0 = ctx, b0 = bus, g = off.createGain(); g.connect(dst); ctx = off; bus = { efeitos: g, torcida: g, musica: g, vozes: g };
+      try { fn(AudioJogo.INI); } finally { ctx = c0; bus = b0; }
+    });
+    if (!buf) return null;
+    if (laco) { const d = buf.getChannelData(0), sr = buf.sampleRate, i0 = Math.floor(laco[0] * sr), n = Math.floor((laco[1] - laco[0]) * sr), f = Math.floor(0.6 * sr); for (let i = 0; i < f; i++) { const w = i / f; d[i0 + n - f + i] = d[i0 + n - f + i] * Math.sqrt(1 - w) + d[i0 - f + i] * Math.sqrt(w); } }   // o fim do laço vira o começo dele (sem emenda)
+    (gravados[id] = gravados[id] || []).push(buf); return buf;
+  }
+  async function preparar() {
+    if (preparando || !ctx) return; preparando = true;
+    try { for (let v = 0; v < 2; v++) for (const id of Object.keys(RECEITA)) { if ((gravados[id] || []).length > v) continue; await gravarSom(id); await new Promise((r) => setTimeout(r, 250)); } } catch (e) { console.warn('[Som] gravação:', e); }
+  }
+  function tocarGravado(id, t, k, dest) {                               // devolve { s, g } ou null (ainda não gravou)
+    const L = gravados[id]; if (!L || !L.length) { preparar(); return null; }
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = RECEITA[id][2] ? 1 : rand(0.97, 1.03);
+    g.gain.value = k; s.connect(g); g.connect(dest || bus.torcida); s.start(t); return { s, g };
+  }
   // Limite de sons curtos ao mesmo tempo (cada um se "desconta" quando termina).
   function vaga(dur) {
     if (vozes >= 14) return false;
@@ -3191,7 +3326,7 @@ const Som = (() => {
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   }
   function fonteRuido(t0, dur, loop) {
-    const s = ctx.createBufferSource(); s.buffer = ruido; s.loop = !!loop;
+    const s = ctx.createBufferSource(); s.buffer = ruido; s.loop = !!loop || dur > 0.4;   // (8.2.1) o ruído tem 2 s e começa num ponto sorteado: o "uuuh" e o "óóh" acabavam de repente no meio, com um corte seco
     s.start(t0, Math.random() * 1.5);
     if (!loop) s.stop(t0 + dur + 0.05);
     return s;
@@ -3338,14 +3473,59 @@ const Som = (() => {
   // nivel 0..1 (chamado todo quadro; só mexe no som quando muda de verdade)
   function torcida(nivel) {
     if (!ctx || !torcidaGain) return;
+    if (nivel >= 0 && !preparando && ctx.state === 'running') preparar();
     if (nivel < 0) { if (nivelAtual !== -2) { nivelAtual = -2; torcidaGain.gain.setTargetAtTime(0, ctx.currentTime, 0.25); } return; }   // silêncio total (menu, criador, fases)
     const n = Math.round(clamp(nivel, 0, 1) * 20) / 20;
     if (n === nivelAtual) return;
     nivelAtual = n;
     const t = ctx.currentTime;
+    torcidaGain.gain.cancelScheduledValues(t); torcidaFiltro.frequency.cancelScheduledValues(t);   // (8.2.1) a lista de mudanças marcadas não cresce a partida inteira
     torcidaGain.gain.setTargetAtTime(0.05 + 0.2 * n, t, 0.6);
     torcidaFiltro.frequency.setTargetAtTime(600 + 700 * n, t, 0.6);
   }
+
+  // as receitas: [segundos, o som na força 1, laço [começo, fim] em segundos]
+  function vozDeGol(t, MAX) {                                           // a festa contínua do gol: o ar da multidão e as 9 vozes ondulando
+    const s = fonteRuido(t, MAX, true), bp = filtro('bandpass', 900, 0.5), lp = filtro('lowpass', 3000, 0.5), g = ganho(); g.gain.value = 0.1; s.stop(t + MAX);
+    s.connect(bp); bp.connect(lp); lp.connect(g); g.connect(bus.torcida);
+    const vog = filtro('bandpass', 700, 0.9), gv = ganho(); gv.gain.value = 0.07; vog.connect(gv); gv.connect(bus.torcida);
+    for (let i = 0; i < 9; i++) {
+      const o = ctx.createOscillator(), f0 = rand(180, 330), vib = ctx.createOscillator(), vg = ganho();
+      o.type = 'sawtooth'; o.frequency.value = f0; vib.frequency.value = rand(0.3, 1.2); vg.gain.value = f0 * 0.03;   // ondulação lenta
+      vib.connect(vg); vg.connect(o.frequency); o.connect(vog); o.start(t); o.stop(t + MAX); vib.start(t); vib.stop(t + MAX);
+    }
+  }
+  function gritoDeGol(t, k) {
+    arDaTorcida(t, 1.2, 0.32 * k, 1400, 0.08); arDaTorcida(t, 1.6, 0.16 * k, 900, 0.9);   // o estouro
+    coro(t + 0.05, [[0, 0.9, 'a'], [5, 2.6, 'e'], [7, 0.9, 'e']], { base: 205, vozes: 8, ganho: 0.08 * k, desafina: 45, deslize: 0.3, ataque: 0.1, solta: 0.5 });   // (7.4.10) "AAAAA-ÊÊÊÊÊ!" (o "GOOOL" com o ô fechado soava triste)
+  }
+  function vozOhh(t) {
+      const vog = filtro('bandpass', 520, 1.6), g = ganho();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.12, t + 0.25);
+      g.gain.setValueAtTime(0.12, t + 0.7);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+      vog.connect(g); g.connect(bus.torcida);
+      for (let i = 0; i < 8; i++) {
+        const o = ctx.createOscillator(), f0 = rand(190, 300);
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(f0, t); o.frequency.setValueAtTime(f0, t + 0.6);
+        o.frequency.exponentialRampToValueAtTime(f0 * 0.78, t + 1.7);    // a voz "cai" no fim
+        o.connect(vog); o.start(t + rand(0, 0.08)); o.stop(t + 1.85);
+      }
+      const s = fonteRuido(t, 1.8), bp = filtro('bandpass', 480, 1.2), gn = ganho();   // "ar" da multidão
+      gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(0.14, t + 0.25);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+      s.connect(bp); bp.connect(gn); gn.connect(bus.torcida);
+  }
+  RECEITA.golFesta = [9.8, (t) => vozDeGol(t, 9.8), [1.2, 9.4]];
+  RECEITA.golGrito = [5.6, (t) => gritoDeGol(t, 1)];
+  RECEITA.ohh = [2, (t) => vozOhh(t)];
+  RECEITA.uuh = [3.2, (t) => { coro(t, [[0, 0.35, 'u'], [4, 0.75, 'u'], [-3, 0.9, 'o']], { base: 188, vozes: 9, ganho: 0.1, desafina: 45, deslize: 0.22, ataque: 0.1, solta: 0.4 }); arDaTorcida(t, 1.7, 0.12, 420, 0.2); }];
+  RECEITA.ole = [1.9, (t) => { coro(t, [[0, 0.17, 'o'], [5, 0.6, 'e']], { base: 228, vozes: 8, ganho: 0.14, desafina: 35, ataque: 0.015, solta: 0.18 }); arDaTorcida(t + 0.12, 0.5, 0.07, 1100, 0.05); }];
+  RECEITA.vibra = [2.5, (t) => { coro(t, [[0, 0.3, 'e'], [3, 1.1, 'e']], { base: 236, vozes: 8, ganho: 0.085, desafina: 40, deslize: 0.15, ataque: 0.06, solta: 0.35 }); arDaTorcida(t, 1.3, 0.1, 900, 0.1); }];
+  RECEITA.vaia = [3.8, (t) => { coro(t, [[0, 1.6, 'u'], [-2, 1.1, 'u']], { base: 132, vozes: 8, ganho: 0.075, desafina: 90, deslize: 0.5, ataque: 0.35, solta: 0.45 }); arDaTorcida(t, 2.7, 0.06, 380, 0.4); }];
+  RECEITA.uau = [3.2, (t) => { coro(t + 0.05, [[0, 0.3, 'u'], [5, 0.9, 'a'], [3, 0.8, 'u']], { base: 196, vozes: 9, ganho: 0.11, desafina: 45, deslize: 0.18, ataque: 0.08, solta: 0.4 }); arDaTorcida(t, 1.8, 0.14, 900, 0.15); }];
 
   return {
     ligar, torcida,
@@ -3353,11 +3533,12 @@ const Som = (() => {
     // longe = 0..1 (o estádio visto de fora fica mais abafado)
     fogo(tipo, longe) {
       if (!pronto() || !vaga(tipo === 'sobe' ? 1.2 : 1.6)) return;
-      const t = ctx.currentTime, k = 1 - 0.55 * clamp(longe || 0, 0, 1);
+      const t = agora(), k = 1 - 0.55 * clamp(longe || 0, 0, 1);
       if (tipo === 'sobe') { tom('sine', 900 + Math.random() * 300, 2400 + Math.random() * 600, t, 0.9, 0.035 * k); estalo(t, 0.9, 'highpass', 3000, 0.02 * k); return; }
       tom('sine', 95, 38, t, 0.7, 0.5 * k); estalo(t, 0.35, 'lowpass', 900, 0.55 * k);
       for (let i = 0; i < 7; i++) estalo(t + 0.18 + Math.random() * 0.9, 0.05, 'highpass', 2500 + Math.random() * 2500, (0.08 + Math.random() * 0.08) * k);   // o chiado
     },
+    preparar, _gravados: gravados,
     get mudo() { return mudo; },
     // para o Mumble (fala) e as fases usarem o mesmo áudio. (7.4.13) "mestre" agora é o barramento dos EFEITOS (o que as fases
     //   tocam por ele obedece ao volume de efeitos); música e vozes têm o seu (musica, vozes); "geral" é o volume de tudo.
@@ -3383,7 +3564,7 @@ const Som = (() => {
     // forca 0..1
     chute(forca) {
       if (!pronto() || !vaga(0.25)) return;
-      const t = ctx.currentTime, f = clamp(forca, 0, 1);
+      const t = agora(), f = clamp(forca, 0, 1);
       tom('sine', 140 + 60 * f, 45, t, 0.18, 0.55 + 0.4 * f);
       estalo(t, 0.06, 'bandpass', 1800, 0.25 + 0.35 * f);
     },
@@ -3391,7 +3572,7 @@ const Som = (() => {
     // segundo toquinho (a bola quicando no pé). Assim passes seguidos não soam repetidos.
     toque(forca = 0.3) {
       if (!pronto() || !vaga(0.15)) return;
-      const t = ctx.currentTime, f = clamp(forca, 0, 1);
+      const t = agora(), f = clamp(forca, 0, 1);
       const f0 = rand(190, 300), dur = rand(0.055, 0.1);
       tom(Math.random() < 0.7 ? 'sine' : 'triangle', f0, f0 * rand(0.4, 0.55), t, dur, (0.18 + 0.25 * f) * rand(0.8, 1.15));
       estalo(t, rand(0.015, 0.035), Math.random() < 0.5 ? 'highpass' : 'bandpass', rand(1800, 3600), (0.05 + 0.1 * f) * rand(0.7, 1.3));
@@ -3400,13 +3581,13 @@ const Som = (() => {
     // (8.0.42) O TÊNIS: a raquete na bola ("pock": um estalo curto e oco, mais grave e forte na pancada) e o quique da bolinha
     raquete(forca = 0.5) {
       if (!pronto() || !vaga(0.08)) return;
-      const t = ctx.currentTime, f = clamp(forca, 0, 1), f0 = rand(620, 760) - 140 * f;
+      const t = agora(), f = clamp(forca, 0, 1), f0 = rand(620, 760) - 140 * f;
       tom('triangle', f0, f0 * 0.55, t, 0.06, 0.22 + 0.3 * f);
       estalo(t, 0.025, 'bandpass', rand(2400, 3200), 0.18 + 0.25 * f);
     },
     quique(k = 0.4) {
       if (!pronto() || !vaga(0.06)) return;
-      const t = ctx.currentTime, f = clamp(k, 0, 1), f0 = rand(380, 460);
+      const t = agora(), f = clamp(k, 0, 1), f0 = rand(380, 460);
       tom('sine', f0, f0 * 0.6, t, 0.045, 0.08 + 0.14 * f);
       estalo(t, 0.015, 'highpass', 2600, 0.04 + 0.06 * f);
     },
@@ -3414,7 +3595,7 @@ const Som = (() => {
     // cada um sumindo num tempo diferente, mais um estalo na batida.
     trave(vel = 15) {
       if (!pronto() || !vaga(1.6)) return;
-      const t = ctx.currentTime, k = clamp(vel / 25, 0.3, 1);
+      const t = agora(), k = clamp(vel / 25, 0.3, 1);
       const base = rand(480, 560);
       [[1, 1.5, 0.3], [2.76, 1.1, 0.18], [5.4, 0.7, 0.1], [8.93, 0.45, 0.06]].forEach(([m, dur, pico]) => {
         tom('sine', base * m, base * m * 0.995, t, dur, pico * k);
@@ -3424,35 +3605,18 @@ const Som = (() => {
     // Chute para fora: "óóóh..." da torcida, caindo no fim (decepção).
     ohh() {
       if (!pronto() || !vaga(2)) return;
-      const t = ctx.currentTime;
-      const vog = filtro('bandpass', 520, 1.6), g = ganho();
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.12, t + 0.25);
-      g.gain.setValueAtTime(0.12, t + 0.7);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
-      vog.connect(g); g.connect(bus.torcida);
-      for (let i = 0; i < 8; i++) {
-        const o = ctx.createOscillator(), f0 = rand(190, 300);
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(f0, t); o.frequency.setValueAtTime(f0, t + 0.6);
-        o.frequency.exponentialRampToValueAtTime(f0 * 0.78, t + 1.7);    // a voz "cai" no fim
-        o.connect(vog); o.start(t + rand(0, 0.08)); o.stop(t + 1.85);
-      }
-      const s = fonteRuido(t, 1.8), bp = filtro('bandpass', 480, 1.2), gn = ganho();   // "ar" da multidão
-      gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(0.14, t + 0.25);
-      gn.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
-      s.connect(bp); bp.connect(gn); gn.connect(bus.torcida);
+      const t = agora(); if (!tocarGravado('ohh', t, 1)) vozOhh(t);
     },
     // Passo na grama: "chhk" bem baixinho (ruído médio-agudo curtinho) + um toque grave quase mudo.
     passo() {
       if (!pronto() || !vaga(0.1)) return;
-      const t = ctx.currentTime;
+      const t = agora();
       estalo(t, rand(0.04, 0.07), 'bandpass', rand(1500, 2600), rand(0.035, 0.055));
       tom('sine', rand(80, 100), 50, t, 0.05, 0.03);
     },
     apito(dur = 0.3, atraso = 0) {
       if (!pronto() || !vaga(dur + atraso)) return;
-      const t = ctx.currentTime + atraso;
+      const t = agora() + atraso;
       const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ganho(), bp = filtro('bandpass', 2900, 3);
       o.type = 'sine'; o.frequency.value = 2850; o2.type = 'triangle'; o2.frequency.value = 2860;
       const lfo = ctx.createOscillator(), lfoG = ganho(); lfo.type = 'square'; lfo.frequency.value = 32; lfoG.gain.value = 130;
@@ -3472,32 +3636,17 @@ const Som = (() => {
     gol(k = 1) {
       if (!pronto()) return;
       this.fimGol();
-      const t = ctx.currentTime, MAX = 45, kk = clamp(k, 0.15, 1.2);
-      const s = fonteRuido(t, MAX), bp = filtro('bandpass', 900, 0.5), lp = filtro('lowpass', 3000, 0.5), g = ganho();
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3 * kk, t + 1.1);
-      s.connect(bp); bp.connect(lp); lp.connect(g); g.connect(bus.torcida);
-      if (kk > 0.45 && pesado(8)) {
-        arDaTorcida(t, 1.2, 0.32 * kk, 1400, 0.08);                                  // o estouro
-        coro(t + 0.05, [[0, 0.9, 'a'], [5, 2.6, 'e'], [7, 0.9, 'e']], { base: 205, vozes: 8, ganho: 0.08 * kk, desafina: 45, deslize: 0.3, ataque: 0.1, solta: 0.5 });   // (7.4.10) "AAAAA-ÊÊÊÊÊ!" (o "GOOOL" com o ô fechado soava triste)
-        bateria(t + 2.2, 7, 0.9 * kk, 132);
-      }
-      const vog = filtro('bandpass', 700, 0.9), gv = ganho();
-      gv.gain.setValueAtTime(0.0001, t); gv.gain.linearRampToValueAtTime(0.07 * kk, t + 1.0);
-      vog.connect(gv); gv.connect(bus.torcida);
-      const fontes = [s];
-      for (let i = 0; i < 9; i++) {
-        const o = ctx.createOscillator(), f0 = rand(180, 330);
-        o.type = 'sawtooth'; o.frequency.value = f0;
-        const vib = ctx.createOscillator(), vg = ganho(); vib.frequency.value = rand(0.3, 1.2); vg.gain.value = f0 * 0.03;   // ondulação lenta
-        vib.connect(vg); vg.connect(o.frequency);
-        o.connect(vog); o.start(t + rand(0, 0.4)); o.stop(t + MAX); vib.start(t); vib.stop(t + MAX);
-        fontes.push(o, vib);
-      }
-      golAtivo = { ganhos: [[g, 0.3 * kk], [gv, 0.07 * kk]], fontes, t0: t };
+      const t = agora(), MAX = 45, kk = clamp(k, 0.15, 1.2);
+      const g = ganho(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(kk, t + 1.1); g.connect(bus.torcida);
+      if (kk > 0.45 && pesado(8)) { if (!tocarGravado('golGrito', t, kk)) gritoDeGol(t, kk); bateria(t + 2.2, 7, 0.9 * kk, 132); }
+      const F = tocarGravado('golFesta', t, 1, g), fontes = [];
+      if (F) { F.s.loop = true; F.s.loopStart = 1.2; F.s.loopEnd = 9.4; F.s.stop(t + MAX); fontes.push(F.s); }   // (8.2.1) um som só, em laço, no lugar dos 18 osciladores que ficavam ligados até a saída de bola
+      else { const s = fonteRuido(t, MAX, true), bp = filtro('bandpass', 900, 0.5), lp = filtro('lowpass', 3000, 0.5), gr = ganho(); gr.gain.value = 0.2; s.connect(bp); bp.connect(lp); lp.connect(gr); gr.connect(g); s.stop(t + MAX); fontes.push(s); }   // (ainda sem a gravação: só o ar da multidão)
+      golAtivo = { ganhos: [[g, kk]], fontes, t0: t };
     },
     fimGol() {
       if (!ctx || !golAtivo) return;
-      const t = ctx.currentTime, G2 = golAtivo; golAtivo = null;
+      const t = agora(), G2 = golAtivo; golAtivo = null;
       // (7.4.9) o nível de onde baixa é o que foi programado (g.gain.value pode não refletir a rampa e dar um estalo)
       for (const [g, alvo] of G2.ganhos) { const nv = Math.max(0.0001, alvo * clamp((t - G2.t0) / 1.1, 0, 1)); g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(nv, t); g.gain.linearRampToValueAtTime(0.0001, t + 2.5); }
       for (const f of G2.fontes) { try { f.stop(t + 2.6); } catch (e) { /* já parou */ } }
@@ -3507,14 +3656,15 @@ const Som = (() => {
     // (7.4.11) BATUQUE (a festa da torcida: surdo, caixa e tamborim), dur segundos, depois de "atraso" segundos
     batuque(k = 0.6, dur = 5, atraso = 0) {
       if (!pronto() || k < 0.05 || !pesado(dur + atraso)) return;
-      batucada(ctx.currentTime + atraso, dur, clamp(k, 0, 1));
+      batucada(agora() + atraso, dur, clamp(k, 0, 1));
     },
     // VAIA: "uuuuu" grave e desafinado (muita gente), subindo devagar, com ASSOBIOS agudos espalhados.
     vaia(k = 0.6, dur = 2.5) {
       if (!pronto() || k < 0.05 || !pesado(dur + 1) || !vaga(dur + 1)) return;
-      const t = ctx.currentTime, kk = clamp(k, 0, 1);
-      coro(t, [[0, dur * 0.6, 'u'], [-2, dur * 0.4, 'u']], { base: 132, vozes: 8, ganho: 0.075 * kk, desafina: 90, deslize: 0.5, ataque: 0.35, solta: 0.45 });
-      arDaTorcida(t, dur, 0.06 * kk, 380, 0.4);
+      const t = agora(), kk = clamp(k, 0, 1);
+      const F = tocarGravado('vaia', t, kk);
+      if (F) { F.g.gain.setValueAtTime(kk, t + Math.max(0.2, dur - 0.2)); F.g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.6); F.s.stop(t + dur + 0.7); }
+      else { coro(t, [[0, dur * 0.6, 'u'], [-2, dur * 0.4, 'u']], { base: 132, vozes: 8, ganho: 0.075 * kk, desafina: 90, deslize: 0.5, ataque: 0.35, solta: 0.45 }); arDaTorcida(t, dur, 0.06 * kk, 380, 0.4); }
       for (let i = 0, n = Math.round(3 + 6 * kk); i < n; i++) {                        // assobios ("fiiiu")
         const t0 = t + rand(0, dur * 0.85), d = rand(0.35, 1.0), f = rand(2300, 3500), o = ctx.createOscillator(), g = ganho(), lfo = ctx.createOscillator(), lg = ganho();
         o.type = 'sine'; o.frequency.setValueAtTime(f, t0); o.frequency.linearRampToValueAtTime(f * rand(0.92, 1.05), t0 + d);
@@ -3526,14 +3676,16 @@ const Som = (() => {
     // OLÉ! (drible): "o" curto e o "LÉ" lá em cima, todo mundo junto.
     ole(k = 0.6) {
       if (!pronto() || k < 0.05 || !pesado(1.0) || !vaga(1.2)) return;
-      const t = ctx.currentTime, kk = clamp(k, 0, 1);
+      const t = agora(), kk = clamp(k, 0, 1);
+      if (tocarGravado('ole', t, kk)) return;
       coro(t, [[0, 0.17, 'o'], [5, 0.6, 'e']], { base: 228, vozes: 8, ganho: 0.14 * kk, desafina: 35, ataque: 0.015, solta: 0.18 });
       arDaTorcida(t + 0.12, 0.5, 0.07 * kk, 1100, 0.05);
     },
     // UUUUH (bola na trave): sobe e cai devagar, "u" fechado — todo o estádio.
     uuh(k = 0.8) {
       if (!pronto() || !pesado(2.2) || !vaga(2.4)) return;
-      const t = ctx.currentTime, kk = clamp(k, 0.2, 1);
+      const t = agora(), kk = clamp(k, 0.2, 1);
+      if (tocarGravado('uuh', t, kk)) return;
       coro(t, [[0, 0.35, 'u'], [4, 0.75, 'u'], [-3, 0.9, 'o']], { base: 188, vozes: 9, ganho: 0.1 * kk, desafina: 45, deslize: 0.22, ataque: 0.1, solta: 0.4 });
       arDaTorcida(t, 1.7, 0.12 * kk, 420, 0.2);
     },
@@ -3541,7 +3693,7 @@ const Som = (() => {
     //   de metais subindo (acorde maior, mais notas quanto maior o feito) e o "UAAAU" do estádio. nivel 1 a 3.
     epico(nivel = 1) {
       if (!pronto() || !vaga(3)) return;
-      const t = ctx.currentTime, n = clamp(nivel | 0, 1, 3);
+      const t = agora(), n = clamp(nivel | 0, 1, 3);
       tom('sine', 120, 34, t, 0.9, 0.5);                                   // o estrondo
       estalo(t, 0.5, 'lowpass', 300, 0.35);
       const notas = n === 1 ? [0, 4, 7] : n === 2 ? [0, 4, 7, 12] : [0, 4, 7, 12, 16];
@@ -3556,7 +3708,7 @@ const Som = (() => {
           o.connect(ge); ge.connect(lp); o.start(t0); o.stop(fim + 0.05);
         }
       });
-      if (pesado(2.4)) {
+      if (pesado(2.4) && !tocarGravado('uau', t + 0.1, 1 + 0.27 * n)) {
         coro(t + 0.15, [[0, 0.3, 'u'], [5, 0.9, 'a'], [3, 0.8, 'u']], { base: 196, vozes: 9, ganho: 0.11 + 0.03 * n, desafina: 45, deslize: 0.18, ataque: 0.08, solta: 0.4 });   // "UAAAU!"
         arDaTorcida(t + 0.1, 1.8, 0.14 + 0.04 * n, 900, 0.15);
       }
@@ -3564,19 +3716,21 @@ const Som = (() => {
     // PALMAS (depois de um ataque, de uma defesa, no fim do jogo). atraso em segundos.
     palmas(k = 0.5, dur = 2.4, atraso = 0) {
       if (!pronto() || !vaga(dur + atraso) || k < 0.05) return;
-      tocarPalmas(ctx.currentTime + atraso, dur, clamp(k, 0, 1));
+      tocarPalmas(agora() + atraso, dur, clamp(k, 0, 1));
     },
     // VIBRA (defesa do goleiro): "êêêh!" curto da torcida dele + palmas.
     vibra(k = 0.6) {
       if (!pronto() || k < 0.05 || !pesado(2.2) || !vaga(2.5)) return;
-      const t = ctx.currentTime + 0.25, kk = clamp(k, 0, 1);
-      coro(t, [[0, 0.3, 'e'], [3, 1.1, 'e']], { base: 236, vozes: 8, ganho: 0.085 * kk, desafina: 40, deslize: 0.15, ataque: 0.06, solta: 0.35 });
-      arDaTorcida(t, 1.3, 0.1 * kk, 900, 0.1);
+      const t = agora() + 0.25, kk = clamp(k, 0, 1);
+      if (!tocarGravado('vibra', t, kk)) {
+        coro(t, [[0, 0.3, 'e'], [3, 1.1, 'e']], { base: 236, vozes: 8, ganho: 0.085 * kk, desafina: 40, deslize: 0.15, ataque: 0.06, solta: 0.35 });
+        arDaTorcida(t, 1.3, 0.1 * kk, 900, 0.1);
+      }
       tocarPalmas(t + 0.6, 2.2, kk * 0.8);
     },
     defesa() {
       if (!pronto() || !vaga(1.3)) return;
-      const t = ctx.currentTime;
+      const t = agora();
       estalo(t, 0.12, 'lowpass', 600, 0.7);                 // "pof" das luvas
       tom('sine', 110, 60, t, 0.12, 0.45);
       const s = fonteRuido(t, 1.3), bp = filtro('bandpass', 450, 1.4), g = ganho();   // "uuuh"
@@ -3587,7 +3741,7 @@ const Som = (() => {
     //   carregando. longe = 0..1 (fotógrafo mais longe: mais baixo)
     flash(longe = 0) {
       if (!pronto() || !vaga(0.32)) return;
-      const t = ctx.currentTime, k = 1 - 0.5 * clamp(longe, 0, 1);
+      const t = agora(), k = 1 - 0.5 * clamp(longe, 0, 1);
       estalo(t, 0.016, 'highpass', 3800, 0.3 * k);
       estalo(t + 0.042, 0.022, 'bandpass', 2300, 0.2 * k);
       tom('sine', 3000, 7600, t + 0.05, 0.24, 0.016 * k);
@@ -3595,14 +3749,14 @@ const Som = (() => {
     // tipo: 'ok' | 'erro' | 'perfeito'
     clique(tipo = 'ok') {
       if (!pronto() || !vaga(0.35)) return;
-      const t = ctx.currentTime;
+      const t = agora();
       if (tipo === 'perfeito') { [880, 1320, 1760].forEach((f, i) => tom('sine', f, f, t + i * 0.07, 0.12, 0.22)); return; }
       if (tipo === 'erro') { tom('square', 320, 200, t, 0.09, 0.09); return; }
       tom('square', 1400, 1350, t, 0.04, 0.1);
     },
     drible() {
       if (!pronto() || !vaga(0.4)) return;
-      const t = ctx.currentTime, s = fonteRuido(t, 0.4), bp = filtro('bandpass', 500, 1.2), g = ganho();
+      const t = agora(), s = fonteRuido(t, 0.4), bp = filtro('bandpass', 500, 1.2), g = ganho();
       bp.frequency.setValueAtTime(450, t); bp.frequency.exponentialRampToValueAtTime(3000, t + 0.32);
       env(g, t, 0.06, 0.35, 0.38);
       s.connect(bp); bp.connect(g); g.connect(bus.efeitos);
@@ -6085,8 +6239,7 @@ function aplicarCansaco(p, m, agora) {
     m.corpo.position.y += (0.01 + r2 * 0.02) * k;
     usarCabeca(m, (-0.6 + r * 0.06) * k);
   } else if (v === 2) {                                  // MÃO NO PEITO: a direita no peito, a esquerda solta
-    m.bracoD.rotation.z = lerp(m.bracoD.rotation.z, 0.5, k); m.bracoD.rotation.x = lerp(m.bracoD.rotation.x, 0.42, k);
-    usarCotovelo(m.bracoD, 0, 2.0 * k);
+    maoNoTronco(m, 'peito', false, k);   // (8.2.0)
     m.bracoE.rotation.x = lerp(m.bracoE.rotation.x, 0.1, k); m.bracoE.rotation.z = lerp(m.bracoE.rotation.z, 0.08, k);
     m.corpo.rotation.z = lerp(m.corpo.rotation.z, -0.08 + r * 0.05, k);
     m.corpo.position.y += (0.012 + r2 * 0.025) * k;
@@ -6227,6 +6380,16 @@ function usarCotovelo(b, ax, az) {
   const liga = ax !== 0 || az !== 0;
   if (liga !== !!b.cotLigado) { b.inteira.visible = !liga; b.ombro.visible = liga; b.cotovelo.visible = liga; b.cotLigado = liga; }
   b.cotovelo.rotation.x = liga ? ax : 0; b.cotovelo.rotation.z = liga ? az : 0;
+}
+// (8.2.0, bug do Herick: "a mão está atravessando o peito" na apresentação e no hino) AS MÃOS NO TRONCO, num lugar só. Medidas com as caixas do
+//   braço e do tronco: a mão encosta e o antebraço não entra (sobra até 0,7 cm). [ombro X, ombro Z, cotovelo X, cotovelo Z] do braço DIREITO; o
+//   esquerdo é o espelho (X trocado de sinal). Antes cada cena tinha a sua conta e o antebraço só dobrava para a FRENTE (cotovelo 0, 2,0), ou o
+//   cotovelo ficava colado no corpo: a mão entrava de 8 a 16 cm. Para atravessar o peito por fora, o braço sobe à frente (ombro Z perto de 0,94).
+//     peito: a palma no coração · solta: o punho afastado, antes de bater · boca: a camisa puxada até a boca (com a cabeça em -0,45) · costas: as mãos juntas atrás
+const POSE_TRONCO = { peito: [-0.04, 0.94, 1.34, 2.07], solta: [0.04, 0.8, 0.84, 1.15], boca: [0.08, 1.5, 1.27, 0.61], costas: [-0.06, -0.9, 1.11, 0.72] };
+function maoNoTronco(m, qual, esquerdo, k = 1, ate) {     // k: de 0 (o braço como está) a 1 (na pose); ate: outra pose para ir junto ([nome, quanto])
+  const b = esquerdo ? m.bracoE : m.bracoD, s = esquerdo ? -1 : 1; let P = POSE_TRONCO[qual]; if (ate) { const Q = POSE_TRONCO[ate[0]]; P = P.map((v, i) => v + (Q[i] - v) * ate[1]); }
+  b.rotation.x = lerp(b.rotation.x, P[0] * s, k); b.rotation.z = lerp(b.rotation.z, P[1], k); usarCotovelo(b, P[2] * s * k, P[3] * k);
 }
 // Liga/desliga a cabeça separada. ang negativo = abaixa (queixo para o peito).
 function usarCabeca(m, ang) {
@@ -6749,7 +6912,7 @@ Object.assign(CELEBRACOES, {
   calma: { preco: 900, nome: 'Calma, calma', dur: 3.4, giro: 0, swing: 3.4, anda: true, vel: [[0,2.6],[3.4,2]], loja: true, metro: true, keys: [ [0, {}], [0.4, { aLz: 1.25, aLx: 0.31, aRz: 1.25, aRx: -0.31, lean: -0.07, cab: 0.06 }], [0.75, { aLz: 0.88, aLx: 0.25, aRz: 0.88, aRx: -0.25, lean: -0.07, cab: 0.06 }], [1.1, { aLz: 1.25, aLx: 0.31, aRz: 1.25, aRx: -0.31, lean: -0.07, cab: 0.06 }], [1.45, { aLz: 0.88, aLx: 0.25, aRz: 0.88, aRx: -0.25, lean: -0.07, cab: 0.06 }], [1.8, { aLz: 1.25, aLx: 0.31, aRz: 1.25, aRx: -0.31, lean: -0.07, cab: 0.06 }], [2.15, { aLz: 0.88, aLx: 0.25, aRz: 0.88, aRx: -0.25, lean: -0.07, cab: 0.06 }], [2.5, { aLz: 1.25, aLx: 0.31, aRz: 1.25, aRx: -0.31, lean: -0.07, cab: 0.06 }], [2.9, { aLz: 0.88, aLx: 0.25, aRz: 0.88, aRx: -0.25, lean: -0.07, cab: 0.06 }], [3.4, {}]] },
   oculos: { preco: 1100, nome: 'Óculos', dur: 3.2, giro: 0, swing: 3.2, anda: true, vel: [[0,2.8],[3.2,2.2]], loja: true, metro: true, keys: [ [0, {}], [0.45, { aRz: 2.16, aRx: 0.19, cR: 0.19, cRx: 0.34, aLz: 2.16, aLx: -0.19, cL: 0.19, cLx: -0.34, lean: 0.03 }], [1, { aRz: 2.16, aRx: 0.19, cR: 0.19, cRx: 0.34, aLz: 2.16, aLx: -0.19, cL: 0.19, cLx: -0.34, tw: 0.4, lean: 0.03 }], [1.7, { aRz: 2.16, aRx: 0.19, cR: 0.19, cRx: 0.34, aLz: 2.16, aLx: -0.19, cL: 0.19, cLx: -0.34, tw: -0.4, lean: 0.03 }], [2.3, { aRz: 2.16, aRx: 0.19, cR: 0.19, cRx: 0.34, aLz: 2.16, aLx: -0.19, cL: 0.19, cLx: -0.34, tw: 0.25, lean: 0.03 }], [2.8, { aRz: 2.16, aRx: 0.19, cR: 0.19, cRx: 0.34, aLz: 2.16, aLx: -0.19, cL: 0.19, cLx: -0.34, lean: 0.03 }], [3.2, {}]] },
   bracosAbertos: { preco: 1000, nome: 'De braços abertos', dur: 3.4, giro: 0, swing: 3.4, anda: true, vel: [[0,3.4],[3.4,2.6]], loja: true, metro: true, keys: [ [0, {}], [0.45, { aLz: 3.55, aLx: 1.28, aRz: 3.55, aRx: -1.28, lean: 0.12, cab: 0.25 }], [1.1, { aLz: 3.55, aLx: 1.28, aRz: 3.55, aRx: -1.28, lean: 0.12, cab: 0.25, tw: 0.16 }], [1.8, { aLz: 3.55, aLx: 1.28, aRz: 3.55, aRx: -1.28, lean: 0.12, cab: 0.25, tw: -0.16 }], [2.5, { aLz: 3.55, aLx: 1.28, aRz: 3.55, aRx: -1.28, lean: 0.12, cab: 0.25, tw: 0.1 }], [3, { aLz: 3.55, aLx: 1.28, aRz: 3.55, aRx: -1.28, lean: 0.12, cab: 0.25 }], [3.4, {}]] },
-  peito: { preco: 1000, nome: 'Bate no peito', dur: 3.2, giro: 0, swing: 3.2, anda: true, vel: [[0,2.8],[3.2,2.2]], loja: true, metro: true, keys: [ [0, {}], [0.35, { aRz: 0.6, aRx: -0.45, cR: 1.16, cRx: 0.28, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [0.55, { aRz: 0.82, aRx: 0.22, cR: 0.98, cRx: 1.18, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [0.85, { aRz: 0.6, aRx: -0.45, cR: 1.16, cRx: 0.28, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [1.05, { aRz: 0.82, aRx: 0.22, cR: 0.98, cRx: 1.18, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [1.35, { aRz: 0.6, aRx: -0.45, cR: 1.16, cRx: 0.28, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [1.55, { aRz: 0.82, aRx: 0.22, cR: 0.98, cRx: 1.18, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [1.85, { aRz: 0.6, aRx: -0.45, cR: 1.16, cRx: 0.28, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [2.05, { aRz: 0.82, aRx: 0.22, cR: 0.98, cRx: 1.18, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [2.5, { aRz: 0.6, aRx: -0.45, cR: 1.16, cRx: 0.28, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [3.2, {}]] },
+  peito: { preco: 1000, nome: 'Bate no peito', dur: 3.2, giro: 0, swing: 3.2, anda: true, vel: [[0,2.8],[3.2,2.2]], loja: true, metro: true, keys: [ [0, {}], [0.35, { aRz: 0.6, aRx: -0.45, cR: 1.16, cRx: 0.28, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [0.55, { aRz: 0.94, aRx: -0.04, cR: 2.07, cRx: 1.34, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [0.85, { aRz: 0.6, aRx: -0.45, cR: 1.16, cRx: 0.28, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [1.05, { aRz: 0.94, aRx: -0.04, cR: 2.07, cRx: 1.34, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [1.35, { aRz: 0.6, aRx: -0.45, cR: 1.16, cRx: 0.28, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [1.55, { aRz: 0.94, aRx: -0.04, cR: 2.07, cRx: 1.34, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [1.85, { aRz: 0.6, aRx: -0.45, cR: 1.16, cRx: 0.28, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [2.05, { aRz: 0.94, aRx: -0.04, cR: 2.07, cRx: 1.34, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [2.5, { aRz: 0.6, aRx: -0.45, cR: 1.16, cRx: 0.28, aLz: 0.18, aLx: 0.98, cab: 0.16, lean: 0.06 }], [3.2, {}]] },
   numeroUm: { preco: 900, nome: 'Número um', dur: 3.4, giro: 0, swing: 3.4, anda: true, vel: [[0,3],[3.4,2.4]], loja: true, metro: true, keys: [ [0, {}], [0.45, { aRz: 3.06, aRx: -0.2, aLz: -0.45, aLx: 0.65, cL: 1.58, cLx: -0.77, cab: 0.2, lean: 0.05 }], [1, { aRz: 3.06, aRx: -0.4, aLz: -0.45, aLx: 0.65, cL: 1.58, cLx: -0.77, cab: 0.2, lean: 0.05 }], [1.5, { aRz: 3.06, aRx: -0.1, aLz: -0.45, aLx: 0.65, cL: 1.58, cLx: -0.77, cab: 0.2, lean: 0.05 }], [2, { aRz: 3.06, aRx: -0.4, aLz: -0.45, aLx: 0.65, cL: 1.58, cLx: -0.77, cab: 0.2, lean: 0.05 }], [2.5, { aRz: 3.06, aRx: -0.1, aLz: -0.45, aLx: 0.65, cL: 1.58, cLx: -0.77, cab: 0.2, lean: 0.05 }], [3, { aRz: 3.06, aRx: -0.2, aLz: -0.45, aLx: 0.65, cL: 1.58, cLx: -0.77, cab: 0.2, lean: 0.05 }], [3.4, {}]] },
   escudo: { preco: 1300, nome: 'Beija o escudo', dur: 3.4, giro: 0, swing: 3.4, anda: true, vel: [[0,2.6],[3.4,2]], loja: true, metro: true, keys: [ [0, {}], [0.4, { aLz: 0.8, aLx: -0.04, cL: 1.65, cLx: -1.17, aRz: 0.24, aRx: -0.9 }], [0.8, { aLz: 1.66, aLx: -0.35, cL: 0.53, cLx: -0.59, aRz: 0.46, aRx: -1.34, lean: -0.03 }], [1.2, { aLz: 0.8, aLx: -0.04, cL: 1.65, cLx: -1.17, aRz: 0.24, aRx: -0.9 }], [1.6, { aLz: 1.66, aLx: -0.35, cL: 0.53, cLx: -0.59, aRz: 0.46, aRx: -1.34, lean: -0.03 }], [2, { aLz: 0.8, aLx: -0.04, cL: 1.65, cLx: -1.17, aRz: 0.24, aRx: -0.9 }], [2.5, { aLz: 0.8, aLx: -0.04, cL: 1.65, cLx: -1.17, aRz: 2.94, aRx: -0.7, cab: 0.2, lean: 0.06 }], [3, { aLz: 0.8, aLx: -0.04, cL: 1.65, cLx: -1.17, aRz: 2.94, aRx: -0.7, cab: 0.2, lean: 0.06 }], [3.4, {}]] },
   ombros: { preco: 900, nome: 'Fazer o quê?', dur: 3, giro: 0, swing: 3, anda: true, vel: [[0,2.4],[3,1.8]], loja: true, metro: true, keys: [ [0, {}], [0.4, { aLz: 0.2, aLx: 0.17, cL: 1.32, cLx: 0.69, aRz: 0.2, aRx: -0.17, cR: 1.32, cRx: -0.69, cab: 0.05, lean: 0.04 }], [0.7, { aLz: 0.29, aLx: 0.25, cL: 1.73, cLx: 0.68, aRz: 0.29, aRx: -0.25, cR: 1.73, cRx: -0.68, cab: 0.2, tw: 0.2, lean: 0.04 }], [1.1, { aLz: 0.2, aLx: 0.17, cL: 1.32, cLx: 0.69, aRz: 0.2, aRx: -0.17, cR: 1.32, cRx: -0.69, cab: 0.05, tw: 0.2, lean: 0.04 }], [1.5, { aLz: 0.29, aLx: 0.25, cL: 1.73, cLx: 0.68, aRz: 0.29, aRx: -0.25, cR: 1.73, cRx: -0.68, cab: 0.2, tw: -0.2, lean: 0.04 }], [1.9, { aLz: 0.2, aLx: 0.17, cL: 1.32, cLx: 0.69, aRz: 0.2, aRx: -0.17, cR: 1.32, cRx: -0.69, cab: 0.05, tw: -0.2, lean: 0.04 }], [2.3, { aLz: 0.29, aLx: 0.25, cL: 1.73, cLx: 0.68, aRz: 0.29, aRx: -0.25, cR: 1.73, cRx: -0.68, cab: 0.2, lean: 0.04 }], [2.6, { aLz: 0.2, aLx: 0.17, cL: 1.32, cLx: 0.69, aRz: 0.2, aRx: -0.17, cR: 1.32, cRx: -0.69, cab: 0.05, lean: 0.04 }], [3, {}]] },
@@ -19010,9 +19173,9 @@ $('againBtn').addEventListener('click', resetMatch);
   function mostrar() {
     const vv = window.visualViewport;
     painel.innerHTML = 'versão ' + VERSAO_JOGO + ' · ' + (window.__FUTEBOL_ORIGEM || 'direto') +
-      '<br>janela (iframe): ' + innerWidth + ' × ' + innerHeight +
-      '<br>área visível usada: ' + AREA.w + ' × ' + AREA.h + ' (topo ' + AREA.topo + ')' +
-      '<br>sentinela (parte visível): ' + (AREA.visivel ? Math.round(AREA.visivel.topo) + ' / ' + Math.round(AREA.visivel.altura) : '-') +
+      '<br>janela (iframe): ' + janelaReal.w() + ' × ' + janelaReal.h() + ' · recorte ' + AREA.sup.join('/') +
+      '<br>área visível usada: ' + AREA.w + ' × ' + AREA.h + ' (canto ' + AREA.x + ',' + AREA.y + ' · escala ' + AREA.e.toFixed(2) + ')' +
+      '<br>sentinela (parte visível): ' + (AREA.visivel ? Math.round(AREA.visivel.topo) + ' / ' + Math.round(AREA.visivel.altura) + ' · ' + Math.round(AREA.visivel.esq) + ' / ' + Math.round(AREA.visivel.larg) : '-') +
       '<br>tela do aparelho: ' + screen.width + ' × ' + screen.height + ' · dpr ' + devicePixelRatio +
       '<br>altura visível (menor medida): ' + alturaVisivel() + ' · margem ' + AREA.margem +
       '<br>visualViewport: ' + (vv ? Math.round(vv.width) + ' × ' + Math.round(vv.height) + ' · zoom ' + vv.scale.toFixed(2) : '-') +
@@ -24081,12 +24244,19 @@ const Mumble = (() => {
   const FORMANTES = { a: [800, 1250], e: [520, 1900], i: [310, 2300], o: [520, 920], u: [340, 760] };
   const limpa = (c) => c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   // Toca UM blip. Tom = base × variação por letra (±4 semitons) × entonação.
+  // (8.2.1) cada letra de cada voz é gravada uma vez (90 ms) e depois só toca: um diálogo comprido montava 6 peças de áudio por letra, 15 vezes por segundo
+  const letras = new Map();
   function blip(ch, voz, entonacao) {
     const A = typeof Som !== 'undefined' && Som.audio;
-    if (!A || Som.mudo || A.ctx.state === 'closed') return;
+    if (!A || Som.mudo || A.ctx.state !== 'running') return;
     const c = limpa(ch);
     if (!/[a-z0-9]/.test(c)) return;
-    const { ctx } = A, mestre = A.vozes || A.mestre, t0 = ctx.currentTime + 0.005;   // (7.4.13) as falas saem pelo volume de VOZES
+    const { ctx } = A, mestre = A.vozes || A.mestre, k = c + (VOZES[voz] ? voz : 2), L = letras.get(k);   // (7.4.13) as falas saem pelo volume de VOZES
+    if (L && L !== 1) { const s = ctx.createBufferSource(); s.buffer = L; s.playbackRate.value = entonacao; s.connect(mestre); s.start(ctx.currentTime + 0.01); return; }
+    if (!L) { letras.set(k, 1); AudioJogo.gravar(0.14, (off, dst) => sintetizar(off, dst, 0.002, c, voz, 1)).then((b) => { if (b) letras.set(k, b); }, () => {}); }
+    sintetizar(ctx, mestre, ctx.currentTime + 0.012, c, voz, entonacao);
+  }
+  function sintetizar(ctx, mestre, t0, c, voz, entonacao) {
     const vogal = FORMANTES[c] ? c : (/[0-9]/.test(c) ? 'o' : null);
     const dur = vogal ? 0.085 : 0.045;
     const base = (VOZES[voz] || VOZES[2]).base;
@@ -24199,7 +24369,7 @@ const Dialogo = (() => {
 // ============================================================
 const Musica = (() => {
   // Tudo sintetizado com osciladores do WebAudio (triangle, sine, square, sawtooth) e ruído filtrado.
-  let ctx = null, bus = null, ruido = null, timer = 0, prox = 0, compasso = 0, tocando = false, estilo = '', dist = null;
+  let ctx = null, bus = null, ruido = null, timer = 0, tocando = false, estilo = '', dist = null;
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const escolhe = (a) => a[Math.floor(Math.random() * a.length)];
   const nota = (tipo, m, t, dur, vol, o) => {
@@ -24217,7 +24387,7 @@ const Musica = (() => {
   const chiado = (t, dur, vol, freq, tipo, q) => {
     const s = ctx.createBufferSource(); s.buffer = ruido;
     const f = ctx.createBiquadFilter(), g = ctx.createGain();
-    f.type = tipo || 'highpass'; f.frequency.value = freq || 6500; if (q) f.Q.value = q;
+    f.type = tipo || 'highpass'; f.frequency.value = freq || 6500; if (q) f.Q.value = q; if (dur > 0.45) s.loop = true;   // (o ruído tem 1 s)
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5, dur + 0.02);
   };
@@ -24529,17 +24699,24 @@ const Musica = (() => {
     return r;
   }
 
-  // o agendador: se a página travou (ou o navegador segurou o timer) e o relógio do áudio passou da próxima nota, pula o que ficou para
-  //   trás em vez de agendar tudo de uma vez no passado (isso tocava dezenas de notas juntas: o estouro e o chiado)
-  const laco = () => {
+  // (8.2.1) A FITA (AudioJogo): a música não é mais tocada nota por nota. Cada par de compassos é gravado antes, com estas mesmas funções (o ctx, o
+  //   bus, o ruído e a distorção são trocados pelos da gravação por um instante), e toca como um som pronto. O rock do menu repete de 8 em 8
+  //   compassos: depois da primeira volta não calcula mais nada. O _medir (testes) continua como era.
+  let fita = null; const guardado = new Map();
+  const naGravacao = (c, dst, nivel, fn) => {
+    const v = { ctx, bus, ruido }; ctx = c; bus = c.createGain(); bus.gain.value = nivel; bus.connect(dst); try { return fn(); } finally { ctx = v.ctx; bus = v.bus; ruido = v.ruido; }
+  };
+  const quieto = () => { const S0 = typeof Som !== 'undefined' ? Som : null; return !S0 || S0.mudo || S0.mudoDe('geral') || S0.mudoDe('musica') || !S0.volume('musica') || !S0.volume('geral'); };
+  const ligarFita = (cidade) => AudioJogo.fita({ ctx, saida: bus, quieto, un: cidade ? 3.6 : RB * 4, cauda: cidade ? 6.5 : 2.2, cache: cidade ? null : guardado,
+    plano: (i) => (cidade ? { n: i ? 2 : 1 } : { n: 2, chave: 'rock' + (i < 16 ? i : 8 + (i - 8) % 8) }),
+    gerar: (c, dst, t0, i) => {
+      if (!cidade) return naGravacao(c, dst, NIVEL.rock, () => rock(t0, i));
+      if (!musica || musica.n >= musica.barras.length) musica = novaMusica(escolherVariante(estilo));                                // (7.6.1) a próxima música
+      return naGravacao(c, dst, NIVEL[musica.id] || 0.9, () => compassoDaCidade(t0));
+    } });
+  const laco = () => {                                                  // (7.6.0) virou o dia: troca o tema (no começo de uma parte)
     if (!tocando || !ctx) return;
-    if (prox < ctx.currentTime - 0.05) prox = ctx.currentTime + 0.08;
-    const cidade = DA_CIDADE.has(estilo);
-    if (base === 'jazz' && cidade && musica && musica.n < musica.barras.length && musica.barras[musica.n].i === 0) { const q = temaDoDia(); if (q !== estilo) { tocarJa(q); return; } }   // (7.6.0) virou o dia: troca o tema (no começo de uma parte)
-    while (prox < ctx.currentTime + 1.2) {
-      if (cidade && (!musica || musica.n >= musica.barras.length)) { musica = novaMusica(escolherVariante(estilo)); try { bus.gain.setTargetAtTime(NIVEL[musica.id] || 0.9, prox, 0.4); } catch (e) { /* nada */ } }   // (7.6.1) a próxima música
-      prox += cidade ? compassoDaCidade(prox) : rock(prox, compasso++);
-    }
+    if (base === 'jazz' && DA_CIDADE.has(estilo) && musica && musica.n < musica.barras.length && musica.barras[musica.n].i === 0) { const q = temaDoDia(); if (q !== estilo) tocarJa(q); }
   };
   // quem quer o lugar do jazz (a roda de pagode perto, a barbearia com a música dela...) pede com ceder(dono) e devolve com retomar(dono).
   //   Enquanto alguém segura, o jazz não toca; quando o último devolve, ele volta sozinho, se ainda era a música que devia estar tocando
@@ -24562,16 +24739,15 @@ const Musica = (() => {
     ctx = A.ctx; if (ctx.state === 'suspended') ctx.resume();
     bus = ctx.createGain(); bus.gain.value = 0; bus.connect(A.musica || A.mestre);   // (7.4.13) volume de MÚSICA
     musica = DA_CIDADE.has(qual) ? novaMusica(escolherVariante(qual)) : null;   // (7.6.1) cada vez que a música da cidade (re)começa, é uma música nova
-    bus.gain.linearRampToValueAtTime(NIVEL[musica ? musica.id : qual] || 0.9, ctx.currentTime + 1.5);
+    bus.gain.setValueAtTime(0, ctx.currentTime); bus.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.5);   // (o nível de cada música entra na gravação)
     if (!ruido) { ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     if (!dist) { dist = ctx.createWaveShaper(); const cv = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 6); } dist.curve = cv; }
-    estilo = qual; tocando = true; compasso = 0; prox = ctx.currentTime + 0.15;
-    laco(); timer = setInterval(laco, 250);
+    estilo = qual; tocando = true; fita = ligarFita(!!musica); timer = setInterval(laco, 1000);
   };
   const parar = () => { base = ''; pararJa(); };
   const pararJa = () => {
     if (!tocando) return;
-    tocando = false; estilo = ''; clearInterval(timer);
+    tocando = false; estilo = ''; clearInterval(timer); if (fita) { fita.parar(1.4); fita = null; }
     const b = bus, c = ctx;
     try { b.gain.cancelScheduledValues(c.currentTime); b.gain.setValueAtTime(b.gain.value, c.currentTime); b.gain.linearRampToValueAtTime(0, c.currentTime + 1.0); } catch (e) {}
     setTimeout(() => { try { b.disconnect(); } catch (e) {} }, 2500);
@@ -24601,6 +24777,7 @@ const Musica = (() => {
     for (const x of [o, o2, lfo]) { x.start(t); x.stop(t + d + 0.05); }
   };
   return { tocar, parar, ceder, retomar, zerar, menu, porta, get tocando() { return tocando; }, get estilo() { return estilo; }, get cedido() { return donos.size > 0; },
+    get _fita() { return fita; },
     temaDoDia, definirDia: (fn) => { fonteDia = typeof fn === 'function' ? fn : null; }, _medir: medir, _NIVEL: NIVEL,
     _proxima: () => { if (musica) musica.n = musica.barras.length; },   // (testes) pula para a próxima música
     get musica() { return musica ? { id: musica.id, compasso: musica.n, total: musica.barras.length, parte: (musica.barras[Math.max(0, musica.n - 1)] || {}).sec } : null; } };   // (7.6.0) a cidade diz o dia (definirDia)
@@ -27098,7 +27275,7 @@ function montarMenuInicial() {
       (MESTRE_DO_CLUBE.pronto ? '' : ' <span class="mxTagBreve">' + T('EM BREVE') + '</span>') + '</button></div>' +
       (MESTRE_DO_CLUBE.pronto ? '' : '<p class="mxMsg" style="opacity:.8">' + T('Mestre do clube: funde o seu clube, dê nome, busque patrocínio e organize a parte técnica. As partidas são robô contra robô.') + '</p>')),
     carregar: () => abrirCarregar(),
-    editar: () => { Som.ligar(); Fases.carregar('editar').then((m) => m.abrir()).catch((e) => { console.error('[Editar]', e); abrirPainel(T('Editar'), '<p class="mxMsg">' + T('Não deu para abrir o editor agora. Confira a internet e tente de novo.') + '</p>'); }); },   // (8.1.9)
+    editar: () => { Som.ligar(); carregarComLogo((passo) => Fases.carregar('editar').then((m) => { passo(0.15); return m.abrir((p) => passo(0.15 + 0.85 * p)); })).catch((e) => { console.error('[Editar]', e); abrirPainel(T('Editar'), '<p class="mxMsg">' + T('Não deu para abrir o editor agora. Confira a internet e tente de novo.') + '</p>'); }); },   // (8.1.9)
     config: () => abrirConfigGerais(),                      // (7.4.1) som, idioma, como jogar e versão (as opções da partida agora ficam no confronto da partida livre)
     creditos: () => abrirPainel(T('Créditos'), '<p class="mxCredPeq">' + T('Feito por') + '</p><p class="mxCredNome">Herick</p>'),
     sair: () => { /* por enquanto não faz nada */ },
@@ -27287,6 +27464,15 @@ function comCarregamento(fn) {
     try { fn(); } catch (err) { console.error(err); }
     raf(() => raf(fim));
   }, 20)));
+}
+// (8.2.1, pedido do Herick) a mesma tela da logo com a barra para o que é baixado (o Editar): fn recebe passo(0..1) e a barra anda com os
+//   arquivos que chegam. Fica por cima do menu e só sai depois de a tela nova já ter sido desenhada. Erro no meio: a tela sai e o erro segue.
+async function carregarComLogo(fn) {
+  const L = telaCarregando(), i = L.querySelector('.carBarra i'), t0 = performance.now(), quadro = () => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 200); });
+  { const tx = L.querySelector('.carTexto'); if (tx && tx.firstChild) tx.firstChild.nodeValue = T('Carregando'); }
+  i.style.animation = 'none'; i.style.transition = 'width .2s linear'; i.style.width = '6%'; L.style.zIndex = '62'; L.hidden = false; await quadro();
+  try { const r = await fn((p) => { i.style.width = Math.round(6 + 94 * Math.max(0, Math.min(1, p))) + '%'; }); i.style.width = '100%'; await quadro(); await new Promise((ok) => setTimeout(ok, Math.max(120, 600 - (performance.now() - t0)))); return r; }
+  finally { L.hidden = true; L.style.zIndex = ''; i.style.cssText = ''; }
 }
 // ---------------------------------------------------------------------
 // (8.0.44, pedido do Herick) A TELA DE ESPERA: quando a tela fica PRETA por mais de 1,4 s (sair do apartamento, montar a cidade

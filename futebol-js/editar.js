@@ -273,8 +273,8 @@
     while (pilhaT.length > 1 && sumiu(TL())) pilhaT.pop();     // o Desfazer pode ter tirado do jogo o time ou o jogador que estava aberto
     const t = TL(), rol = {}; raiz.querySelectorAll('[data-rol]').forEach((e) => { rol[e.dataset.rol] = [e.scrollTop, e.scrollLeft]; });
     const chave = t.n + '|' + (t.k || '') + '|' + (t.aba || '') + '|' + (t.l || ''); if (raiz.dataset.chave !== chave) { for (const x in rol) if (x !== 'ligas') delete rol[x]; raiz.dataset.chave = chave; }
-    Palco.soltar(); const R = TELAS[t.n](t);
-    raiz.innerHTML = '<header class="edTopo">' + btn(voltar, escH(T(L.voltar)), 'edVolta') + (R.img || '') + '<div class="edTit"><b>' + escH(R.tit) + '</b>' + (R.sub ? '<small>' + R.sub + '</small>' : '') + '</div><span class="edSalvo' + (gravou ? '' : ' ruim') + '" role="status">' + (!gravou ? escH(T(L.naoSalvou)) : pilha.length ? escH(T(L.salvo)) : '') + '</span><button type="button" class="pxBtn" data-a="desfazer"' + (pilha.length ? '' : ' disabled') + '>' + escH(T(L.desfazer)) + '</button></header><div class="edCorpo ' + (R.cls || '') + '">' + R.html + '</div>';
+    Palco.soltar(); const R = TELAS[t.n](t); raiz.classList.toggle('noInicio', t.n === 'inicio');
+    raiz.innerHTML = '<header class="edTopo">' + btn(voltar, escH(T(L.voltar)), 'edVolta') + (R.img || '') + '<div class="edTit"><b>' + escH(R.tit) + '</b>' + (R.sub ? '<small>' + R.sub + '</small>' : '') + '</div><span class="edSalvo' + (gravou ? '' : ' ruim') + '" role="status">' + (!gravou ? escH(T(L.naoSalvou)) : pilha.length ? escH(T(L.salvo)) : '') + '</span><button type="button" class="pxBtn" data-a="desfazer"' + (pilha.length ? '' : ' disabled') + (R.semDesf && !pilha.length ? ' style="visibility:hidden"' : '') + '>' + escH(T(L.desfazer)) + '</button></header><div class="edCorpo ' + (R.cls || '') + '">' + R.html + '</div>';
     raiz.querySelectorAll('[data-rol]').forEach((e) => { const v = rol[e.dataset.rol]; if (v) { e.scrollTop = v[0]; e.scrollLeft = v[1]; } });
     const on = raiz.querySelector('.edLigas .on'); if (on && !rol.ligas) try { const p = on.parentNode; p.scrollLeft = on.offsetLeft - p.clientWidth / 2 + on.offsetWidth / 2; } catch (e) { /* nada */ }
     if (R.depois) R.depois();
@@ -295,8 +295,8 @@
   const TELAS = {
     inicio() {
       const g = (fn, ic, n) => btn(fn, ico(ic, 48) + '<b>' + escH(T(n)) + '</b>', 'edGrande');
-      return { tit: T(L.editar), cls: 'ini', html: '<div class="edInicio">' + g(() => ir({ n: 'times', l: 'A' }), 'escudo', L.times) + g(() => ir({ n: 'jogadores', l: 'NOVOS', q: '' }), 'gente', L.jogadores) + g(() => ir({ n: 'ligas', e: 'A', d: 'R' }), 'taca', L.ligas) + g(criarTime, 'camisa', L.criarTime) + g(criarJogador, 'mais', L.criarJog) + '</div>' +
-        '<div class="edBts edRod">' + btn(exportar, ico('disco', 18) + escH(T(L.exportar))) + btn(() => arquivo('.json,application/json', importar), ico('pasta', 18) + escH(T(L.importar))) + btn(() => pergunta(T(L.cTudo), tudoOriginal), escH(T(L.original))) + '</div>' };
+      return { tit: T(L.editar), cls: 'ini', semDesf: true, html: '<div class="edPainel"><div class="edInicio">' + g(() => ir({ n: 'times', l: 'A' }), 'escudo', L.times) + g(() => ir({ n: 'jogadores', l: 'NOVOS', q: '' }), 'gente', L.jogadores) + g(() => ir({ n: 'ligas', e: 'A', d: 'R' }), 'taca', L.ligas) + g(criarTime, 'camisa', L.criarTime) + g(criarJogador, 'mais', L.criarJog) + '</div>' +
+        '<div class="edBts edRod">' + btn(exportar, ico('disco', 18) + escH(T(L.exportar))) + btn(() => arquivo('.json,application/json', importar), ico('pasta', 18) + escH(T(L.importar))) + btn(() => pergunta(T(L.cTudo), tudoOriginal), escH(T(L.original))) + '</div></div>' };
     },
     times(t) { return listaTimes(t, T(L.times), (k) => ir({ n: 'time', k, aba: 'dados', kit: 0 }), true); },
     pegaTime(t) { return listaTimes(t, t.tit, t.ao); },
@@ -621,6 +621,7 @@
     if (document.getElementById('edCss')) return; const s = document.createElement('style'); s.id = 'edCss'; s.textContent = `
 #editar { position: fixed; inset: 0; z-index: 45; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; overflow: hidden; --mx-ink: #2a1206; --mx-creme: #fff0c8; --mx-laranja: #f0a020; color: var(--mx-creme); font: 600 12px/1.2 var(--font-body); background: #150d06; user-select: none; -webkit-user-select: none;
   padding: calc(6px + env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
+#editar.noInicio { background-color: #150d06; background-image: radial-gradient(ellipse 70% 55% at 50% 40%, rgba(240,160,32,.16), rgba(240,160,32,0) 70%), repeating-linear-gradient(90deg, rgba(63,157,42,.12) 0 80px, rgba(63,157,42,0) 80px 160px), repeating-conic-gradient(rgba(0,0,0,.24) 0 25%, rgba(0,0,0,0) 0 50%); background-size: auto, auto, 8px 8px; }   /* (8.2.1) o fundo do menu na tela inicial */
 #editar * { box-sizing: border-box; }
 #editar .pxBtn { --p: var(--p2, 2px); width: auto; min-width: 44px; height: auto; min-height: 44px; margin: 0; padding: 2px 8px; font-size: 12px; line-height: 1.1; letter-spacing: .03em; white-space: normal; gap: 6px; }
 #editar .pxBtn.on { border-image-source: var(--sp-laranja); color: #fff; }
@@ -630,11 +631,13 @@
 #editar .edTit { flex: 1 1 auto; min-width: 0; } #editar .edTit > b { display: block; font: 700 16px/1.1 var(--font-display); color: var(--mx-laranja); overflow-wrap: anywhere; } #editar .edTit small { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; font: 600 11.5px/1.2 var(--font-body); color: #e8d3a4; margin-top: 2px; }
 #editar .edSalvo { flex: none; max-width: 150px; text-align: right; font: 700 11px/1.1 var(--font-body); color: #8fd26a; } #editar .edSalvo.ruim { color: #ff8a70; } #editar .edSalvo.pisca { animation: edPisca .5s; } @keyframes edPisca { from { color: #fff; } }
 #editar .edEst { color: #ffd23a; letter-spacing: 0; white-space: nowrap; font-size: 12px; } #editar .edEst i { color: #5a4630; font-style: normal; }
-#editar .edCorpo { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; } #editar .edCorpo.com, #editar .edCorpo.ligas { flex-direction: row; gap: 8px; } #editar .edCorpo.ini { justify-content: center; gap: 12px; }
+#editar .edCorpo { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; } #editar .edCorpo.com, #editar .edCorpo.ligas { flex-direction: row; gap: 8px; } #editar .edCorpo.ini { align-items: center; justify-content: center; overflow-y: auto; }
+#editar .edPainel { --p: var(--p2, 2px); flex: none; margin: auto; width: min(680px, 100%); display: flex; flex-direction: column; gap: 10px; border: solid transparent; border-width: calc(var(--p) * 7); border-image: var(--sp-escuro) 7 fill / calc(var(--p) * 7) stretch; image-rendering: pixelated; }   /* (8.2.1) os botões dentro de uma moldura no meio da tela, todos do mesmo tamanho */
 #editar .edRola { flex: 1 1 auto; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 2px; }
-#editar .edInicio { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } #editar .edGrande { flex-direction: column; justify-content: center; gap: 10px; min-height: 130px; padding: 4px; } #editar .edGrande b { font: 700 14px/1.1 var(--font-display); }
+#editar .edInicio { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } #editar .edGrande { flex-direction: column; justify-content: center; gap: 8px; min-height: 124px; padding: 6px 2px 2px; } #editar .edGrande b { font: 700 13px/1.15 var(--font-display); letter-spacing: 0; min-height: 2.3em; display: flex; align-items: center; justify-content: center; text-align: center; overflow-wrap: anywhere; }
+#editar .edPainel .edBts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } #editar .edPainel .edBts .pxBtn { font-size: 11px; letter-spacing: 0; justify-content: center; }
 #editar .edBts { display: flex; flex-wrap: wrap; gap: 6px; } #editar .edBts .pxBtn { flex: 1 1 auto; } #editar .edRod { flex: none; }
-#editar .edAbas { flex: none; width: 82px; display: flex; flex-direction: column; gap: 4px; } #editar .edAbas .pxBtn { flex: 1 1 0; width: 100%; min-height: 44px; max-height: 64px; flex-direction: column; justify-content: center; gap: 2px; padding: 0; font: 700 10.5px/1 var(--font-body); letter-spacing: 0; text-transform: none; }
+#editar .edAbas { flex: none; width: 82px; display: flex; flex-direction: column; gap: 4px; } #editar .edAbas .pxBtn { flex: 1 1 0; width: 100%; min-height: 44px; max-height: 64px; flex-direction: column; justify-content: center; gap: 2px; padding: 0; font: 700 10px/1 var(--font-body); letter-spacing: 0; text-transform: none; }
 #editar .edLado { flex: 0 0 26%; min-width: 0; display: flex; flex-direction: column; gap: 4px; } #editar .edPalco { position: relative; flex: 1 1 auto; min-height: 0; background: radial-gradient(ellipse 60% 45% at 50% 55%, rgba(240,190,90,.28), rgba(0,0,0,0) 75%); overflow: hidden; } #editar .edCv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 #editar .edForca { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; } #editar .edForca small { display: block; font-size: 10px; color: #dcc08c; } #editar .edForca b { font: 700 16px/1.1 var(--font-display); }
 #editar .edForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; align-content: start; } #editar .larga { grid-column: 1 / -1; }
@@ -662,6 +665,7 @@
 #editar .edVeu { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 8px; background: rgba(8,4,0,.72); } #editar .edCaixa { --p: var(--p2, 2px); width: min(420px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 10px; border: solid transparent; border-width: calc(var(--p) * 7); border-image: var(--sp-escuro) 7 fill / calc(var(--p) * 7) stretch; image-rendering: pixelated; overflow-y: auto; } #editar .edCaixa.larga { width: min(640px, 100%); } #editar .edCaixa.pal { width: min(440px, 100%); } #editar .edCaixa p { margin: 2px; font: 600 14px/1.3 var(--font-body); } #editar .edCaixa > .edBts { flex: none; position: sticky; bottom: 0; } #editar .livres { max-height: 180px; }
 #editar .edOutra { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; } #editar .edOutra input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 #editar .edMont { display: flex; gap: 12px; align-items: center; min-height: 0; } #editar .edMont > .edEsc { width: 128px; height: 128px; background: repeating-conic-gradient(#3a3f4a 0 25%, #444a57 0 50%) 0 0 / 16px 16px; } #editar .edMont .edForm { flex: 1 1 auto; min-width: 0; }
+@media (min-height: 600px) and (min-width: 900px) { #editar .edPainel { width: min(920px, 100%); --p: var(--p3, 3px); gap: 14px; } #editar .edGrande { min-height: 190px; } #editar .edGrande b { font-size: 16px; } #editar .edPainel .edBts .pxBtn { font-size: 14px; min-height: 56px; } }
 @media (max-width: 620px) { #editar .edInicio { grid-template-columns: repeat(3, minmax(0, 1fr)); } #editar .edGrande { min-height: 96px; } #editar .edForm { grid-template-columns: minmax(0, 1fr); } }
 @media (orientation: portrait) { #editar .edInicio { grid-template-columns: repeat(2, minmax(0, 1fr)); } #editar .edCorpo.com { flex-wrap: wrap; align-content: flex-start; } #editar .edAbas { width: 100%; flex-direction: row; } #editar .edCorpo.com > .edRola { flex: 1 1 100%; order: 3; max-height: 48%; } #editar .edLado { flex: 1 1 100%; height: 32%; } #editar .edCampo, #editar .edTela, #editar .edFerr { flex: 1 1 100%; max-height: 46%; } }
 `; document.head.appendChild(s);
@@ -679,11 +683,11 @@
   }
   const escFora = (e) => { if (raiz && e.key === 'Escape' && !raiz.contains(e.target)) { e.stopPropagation(); e.preventDefault(); voltar(); } };
   let abrindo = false;
-  async function abrir() {
-    if (raiz || abrindo) return; abrindo = true; css();
-    raiz = document.createElement('div'); raiz.id = 'editar'; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-label', T(L.editar)); raiz.innerHTML = '<p class="edVazio" style="margin:auto">' + escH(T(L.carregando)) + '</p>'; (document.getElementById('raizJogo') || document.body).appendChild(raiz);
+  async function abrir(passo) {   // passo(0..1): a barra da tela da logo (jogo.js: carregarComLogo)
+    if (raiz || abrindo) return; abrindo = true; css(); let nP = 0; const mais = (P) => { const f = () => { nP++; if (passo) passo(nP / 7); }; P.then(f, f); return P; };
+    raiz = document.createElement('div'); raiz.id = 'editar'; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-label', T(L.editar)); (document.getElementById('raizJogo') || document.body).appendChild(raiz);
     try {
-      const S = (await Fases.carregar('serieb')).dados; SBD = S; SBE = S.editar; const outros = await Promise.allSettled([Fases.carregar('varzea'), Fases.carregar('uniformes'), Fases.carregar('estadiosA'), Fases.carregar('cosmeticos'), Fases.carregar('mundo')]); VZD = outros[0].status === 'fulfilled' ? outros[0].value.dados : null;
+      const S = (await mais(Fases.carregar('serieb'))).dados; SBD = S; SBE = S.editar; const outros = await Promise.allSettled(['varzea', 'uniformes', 'estadiosA', 'cosmeticos', 'mundo'].map((id) => mais(Fases.carregar(id)))); VZD = outros[0].status === 'fulfilled' ? outros[0].value.dados : null;
       if (Object.keys(DD().t).concat(Object.keys(DD().j)).some((k) => k.startsWith('sel_'))) try { SEL = await Fases.carregar('selecoes'); SEL.registrar(SBD); } catch (e) { SEL = null; }
       SBE.sessao(true); pilha = []; gravou = true; ultMud = { id: '', t: 0 }; sigP = ''; pilhaT = [{ n: 'inicio' }]; eventos(); window.addEventListener('keydown', escFora, true); render();
     } catch (e) { fechar(); throw e; } finally { abrindo = false; }

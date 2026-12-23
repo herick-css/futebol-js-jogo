@@ -3188,6 +3188,11 @@
         // a volta: o ônibus deixa o jogador no ponto, à noite, e vai embora
         J.sentado = false; J.rota = null; J.x = api.PONTO.x + 0.3; J.z = 6.75; J.y = 0; J.yaw = J.yawAlvo = Math.PI / 2;
         s.meus.add(J.m); J.m.raiz.visible = true;
+        if (res && (M.cena = false, fimTemporadaAgora())) {                // (8.2.0) foi o último jogo do ano: a festa vem direto, sem a volta de ônibus no meio
+          clearInterval(trava); s.camCena = null; gravar(); if (res.pagamento) try { api.mostrarDinheiro(); } catch (e) { /* nada */ }
+          await cenaFimTemporada(); return res;
+        }
+        M.cena = true;
         const O2 = criarOnibus('parado', xParada()); if (O2) O2.levando = true;
         api.camCena({ px: api.PONTO.x + 6.5, py: 2.6, pz: api.PONTO.z + 4.2, tx: api.PONTO.x - 1.5, ty: 1.1, tz: PISTA_Z });
         clearInterval(trava);
@@ -3310,7 +3315,7 @@
       return out;
     }
     async function cenaFimTemporada() {                                 // fim da liga: a festa do título (se não teve no último jogo), a noite dos prêmios e a temporada seguinte
-      const s = S(), P = pro(), T0 = garantirLiga(temp()), d = dados(); if (M.cena || !T0) return;
+      const P = pro(), T0 = garantirLiga(temp()), d = dados(); if (M.cena || !T0) return;
       const div = T0.divNosso;
       M.cena = true; const trava = travar(); P.galaVista = true;
       try {
@@ -3340,8 +3345,12 @@
         try { novaTemporadaDoClube(); } catch (e) { console.error('[Brasileirão B] temporada nova:', e); }
         clearInterval(trava); M.cena = false; try { Dialogo.esconder(); } catch (e) { /* nada */ }
         gravar();
-        await api.preto(false, 700); if (s.ativo && s.modo === 'cena') api.liberar();
+        await abrirDepoisDaCena(700);
       }
+    }
+    // (8.2.0) acabou o último jogo do ano? Então a festa e os prêmios vêm direto depois dele (a mensagem "a temporada acabou" sai da fila: a festa já conta)
+    function fimTemporadaAgora() {
+      try { const P = pro(); if (!M.cena) fecharVagas(); if (P.etapa !== 'fimTemporada' || P.galaVista) return false; M.filaMsg = M.filaMsg.filter((m) => m[0] !== 'fim'); return true; } catch (e) { return false; }
     }
     // (7.3.0) A TEMPORADA SEGUINTE: sobem 4, caem 4, os níveis novos; o contrato continua (subiu para o Brasileirão A: +50% em tudo)
     function novaTemporadaDoClube() {
@@ -3697,7 +3706,37 @@
     };
     const presDeFora = (p, f, k) => { const q = PRES_FORA[p]; return q ? q[f ? 1 : 0][semDe('pn|' + k) % 3] + ' ' + q[2][semDe('ps|' + k) % 3] : ''; };
     const festaGuardada = () => { const P = pro(); return !!(M.festaMod && P.festas && P.festas.length && contratado()); };   // (8.1.4) o título ganho sem internet, com o festa.js já no aparelho: passa na próxima ida ao mapa, pelo mesmo caminho da apresentação
-    const apresentacaoAgora = () => { const P = pro(); if (!(P.apresentar || festaGuardada()) || !contratado()) return false; let pv = null; try { pv = proximaVaga(); } catch (e) { pv = null; } return !(pv && pv.v && pv.v.dia === dados().dia); };   // (dia de jogo: só depois da partida)
+    // (8.2.0) a chegada: no dia marcado (P.apresentar.desde). Em dia de jogo, só de manhã, com folga para ele chegar ao estádio; senão, depois da
+    //   partida (antes ela nunca rodava em dia de jogo e, como o "ir para o dia do jogo" cai num, a cena só vinha depois da estreia)
+    const apresentacaoAgora = () => {
+      const P = pro(), d = dados(); if (!contratado()) return false; const A = P.apresentar, vem = !!A && !A.despedir && !(A.desde != null && d.dia < A.desde), fg = festaGuardada(); if (!vem && !fg) return false;
+      let pv = null; try { pv = proximaVaga(); } catch (e) { pv = null; }
+      if (!(pv && pv.v && pv.v.dia === d.dia)) return true;
+      return vem && !fg && A.desde != null && (d.hora || 0) < pv.v.h - 4;
+    };
+    const despedidaPendente = () => { const A = pro().apresentar; return !!(A && A.despedir && contratado()); };
+    // a tela no fim de uma cena de clube. Na cidade grande fica preta (o metropole.js abre o mapa). Na cidadezinha abre a rua; se a mudança
+    //   para a cidade grande vem em seguida, a rua nem aparece: fica preto até o metropole.js assumir (no máximo uns 3 s, por garantia)
+    async function abrirDepoisDaCena(ms) {
+      if (naMetro()) return; const s = S();
+      if (despedidaPendente() && !M.cena && !M.filaMsg.length) { await despedidaClube(); return; }   // assinou nesta cena: a despedida vem em seguida
+      try {
+        if (vaiProMetro(s) && !despedidaPendente()) {
+          if (s.modo === 'cena') api.liberar();
+          for (let i = 0; i < 30; i++) { await new Promise((r) => setTimeout(r, 100)); if (S() !== s || s.modo === 'cena' || s.dentro) return; }
+        }
+        await api.preto(false, ms || 600); if (S() === s && s.ativo && s.modo === 'cena' && !s.dentro) api.liberar();
+      } catch (e) { /* nada */ }
+    }
+    async function despedidaClube() {                                    // (8.2.0) a despedida no estádio do clube antigo, logo depois de assinar. Começa e termina com a tela preta (na cidadezinha, abre a rua)
+      const P = pro(), A0 = P.apresentar; if (!A0 || !A0.despedir || M.cena) return false; A0.despedir = false; gravar();
+      if (!A0.de || !A0.tom || !TIME_DE[A0.de] || A0.k !== P.clube) return false;
+      M.cena = true; const trava = travar();
+      try { await api.preto(true, 600); api.sairParaPartida(); await cenaDespedida(A0); await api.preto(true, 10); }
+      catch (e) { console.warn('[Brasileirão] despedida:', e); }
+      finally { try { await api.preto(true, 10); api.voltarDaPartida(); } catch (e) { /* nada */ } clearInterval(trava); M.cena = false; gravar(); await abrirDepoisDaCena(600); }
+      return true;
+    }
     async function festaAtrasada() {                                    // (8.1.4) a cena do título que ficou para trás
       const P = pro(), q = P.festas.shift(); gravar(); if (!q || !TIME_DE[q.k] || q.k !== P.clube) return false;
       M.cena = true; const trava = travar();
@@ -3705,7 +3744,7 @@
       catch (e) { console.error('[Brasileirão] festa guardada:', e); }
       finally {
         try { api.voltarDaPartida(); } catch (e) { /* nada */ } clearInterval(trava); M.cena = false; gravar();
-        if (!naMetro()) { try { await api.preto(false, 600); } catch (e) { /* nada */ } try { if (S().modo === 'cena') api.liberar(); } catch (e) { /* nada */ } }
+        await abrirDepoisDaCena(600);
       }
       return true;
     }
@@ -3718,7 +3757,7 @@
       const volta = () => { if (voltou) return; voltou = true; try { api.voltarDaPartida(); } catch (e) { /* nada */ } };
       try {
         await api.preto(true, 600); api.sairParaPartida();
-        if (A0.de && A0.tom && TIME_DE[A0.de]) { try { await cenaDespedida(A0); } catch (e) { console.warn('[Brasileirão] despedida:', e); } try { await api.preto(true, 10); } catch (e) { /* nada */ } }   // (8.0.46, pedido do Herick) antes da apresentação no clube novo, a despedida no estádio do antigo
+        if (A0.desde == null && A0.de && A0.tom && TIME_DE[A0.de]) { try { await cenaDespedida(A0); }   /* (8.2.0) sem o 'desde': save de antes, as duas cenas juntas como era */ catch (e) { console.warn('[Brasileirão] despedida:', e); } try { await api.preto(true, 10); } catch (e) { /* nada */ } }   // (8.0.46, pedido do Herick) antes da apresentação no clube novo, a despedida no estádio do antigo
         try { res = await cenaApresentacao(A0); } catch (e) { console.error('[Brasileirão] apresentação:', e); }
         volta();
         await coletivaApresentacao(A0);
@@ -3726,7 +3765,7 @@
       } catch (e) { console.error('[Brasileirão] apresentação:', e); }
       finally {
         volta(); clearInterval(trava); M.cena = false; gravar();
-        if (!naMetro()) { try { await api.preto(false, 600); } catch (e) { /* nada */ } try { if (S().modo === 'cena') api.liberar(); } catch (e) { /* nada */ } }   // (na cidadezinha: a tela volta e ele anda; na cidade grande, o metropole abre o mapa)
+        await abrirDepoisDaCena(600);   // (na cidadezinha: a tela volta e ele anda; na cidade grande, o metropole abre o mapa)
       }
       return res || true;
     }
@@ -4177,7 +4216,9 @@
     //   cabeça no quase, de pé comemorando o gol, cabeça baixa no gol sofrido, reclamando do cartão. Entre os lances o jogo acelera.
     function prepararBanco(v, jn, kits) {                               // por trás da tela de enfrentamento (a parte pesada)
       const cfg = cfgJogo(v, jn, { duracao: DUR_JOGO }); cfg.kits = kits; if (M.bancoMontado) cfg.mesmoEstadio = true; M.bancoMontado = true;   // (8.0.53) idem no banco
-      montarPartida(cfg); kickoff(0); G.state = 'menu'; snapCamera();
+      const semApito0 = window.__semApito; window.__semApito = true;
+      try { montarPartida(cfg); kickoff(0); } finally { window.__semApito = semApito0; window.__apitoPendente = false; }   // (8.2.0) a saída de bola apitava com a tela preta, entre uma cena e outra
+      G.state = 'menu'; snapCamera();
       let eu = null;
       try {
         const i = reservasBanco.findIndex((x) => x.team === 0 && x.assento === 2);
@@ -4282,7 +4323,9 @@
       const P = pro(), t = TIME_DE[P.clube], adv = jn.c === P.clube ? jn.f : jn.c, fav = favJ(), femT = /^(Dona|Doña|Ms\.|Madame|Frau|Signora) /.test(t.tecnico);
       if (sairDaCidade !== false) api.sairParaPartida();   // chamar de novo com a cidade já guardada trocava S.visCidade pelo estádio (a cidade sumia na volta)
       const cfg = cfgJogo(v, { c: P.clube, f: adv }, {}); cfg.horario = 'dia'; cfg.clima = 'seco';
-      montarPartida(cfg); kickoff(0); G.state = 'menu'; snapCamera();
+      const semApito0 = window.__semApito; window.__semApito = true;
+      try { montarPartida(cfg); kickoff(0); } finally { window.__semApito = semApito0; window.__apitoPendente = false; }   // (8.2.0) a saída de bola apitava com a tela preta, entre uma cena e outra
+      G.state = 'menu'; snapCamera();
       const a = assentoBanco(0, 2), X = a.x, Z = a.z + 2.6, ap = api.aparenciaNaPartida(), base = { nome: nomeJ(), nomeCamisa: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || '' };
       const fazerEu = (num, cap) => { const m = bonecoDoBanco(PARTIDA, 0, Object.assign({}, base, ap, { capitao: cap }), posJ(), num, true); m.raiz.position.set(X + 0.85, 0, Z); m.raiz.rotation.y = Math.PI + 0.45; return m; };   // um pouco virados para a câmera
       let eu = fazerEu(tipo === 'numero' ? P.numClube : numJ(), false);
@@ -4480,6 +4523,11 @@
       T0.nosso = k; T0.divNosso = T0.times.A.includes(k) ? 'A' : 'B';
     }
     const P0 = () => pro();
+    function diaDaChegada() {                                            // (8.2.0) o primeiro dia que já não é férias (a mesma conta do feriasPeriodo, no calendário do clube novo)
+      const T0 = temp(), h = hoje(); let f = h + 1; if (typeof Calendario === 'undefined' || !janelaDe(h)) return f;
+      while (f < h + 75 && janelaDe(f)) f++;
+      return T0 && T0.j1 > h && T0.j1 < f ? T0.j1 : f;
+    }
     function aceitarProposta(o, tipo) {
       const P = pro(), d = dados(), antigo = P.clube;
       const novo = { base: o.base, gol: o.gol, ass: o.ass, vit: o.vit, extra: o.extra | 0, luvas: o.luvas, meses: o.meses, desde: hoje(), fim: fimDoContrato(d, hoje(), o.meses), emp: o.emp | 0 };
@@ -4494,6 +4542,10 @@
         try { fama.F(); fama.herdar(antigo, o.k); } catch (e) { /* sem a herança: começa do normal do clube */ }   // (8.0.46) a popularidade não começa do zero no clube novo
         Object.assign(P, { clube: o.k, contrato: Object.assign({ faixa: 'medio' }, novo), conf: CONF0, chance: false, manter: false, habAval: hoje(), contratoDia: hoje() }, novoNoClube());   // (8.0.17) clube novo: número qualquer, sem faixa
         trocarTimeNaTemporada(o.k);
+        // (8.2.0, pedido do Herick) A DESPEDIDA é na hora em que ele assina com o clube novo; A CHEGADA, no primeiro dia depois das férias
+        //   (ap0.desde). Fora de uma janela (o empréstimo no meio da temporada): a chegada é no dia seguinte. Se ele nem chegou a ser
+        //   apresentado no clube que está deixando, não tem despedida.
+        ap0.desde = diaDaChegada(); ap0.despedir = !(P.apresentar && P.apresentar.k === antigo);
         P.apresentar = ap0; P.saida = null; P.saidaConv = null; P.emprestado = o.emprestimo ? { de: antigo, dia: hoje() } : null;   // (8.0.46)
       }
       d.fakes = (d.fakes | 0) + (o.luvas | 0);
@@ -4654,7 +4706,7 @@
       } catch (e) { console.error('[Brasileirão] conversa da saída:', e); }
       finally {
         volta(); clearInterval(trava); M.cena = false; gravar();
-        if (!naMetro()) { try { await api.preto(false, 600); } catch (e) { /* nada */ } try { if (S().modo === 'cena') api.liberar(); } catch (e) { /* nada */ } }
+        await abrirDepoisDaCena(600);
       }
       return r;
     }
@@ -4709,7 +4761,7 @@
         const o = Jf.res.ofertas[i]; aceitarProposta(o, 'meio'); P.contrato.fim = prox + 20;
         try { await api.preto(true, 300); } catch (e) { /* nada */ }
         await api.mensagemCelular(TIME_DE[o.k].nome, Tgf('Bem-vindo ao {0}! O seu contrato vai até {1}.', TIME_DE[o.k].nome, dataTxt(P.contrato.fim)), Tf('Empréstimo do {0}. Na janela de {1} você pode assinar com qualquer clube.', TIME_DE[antigo].nome, dataTxt(prox)));
-      } finally { clearInterval(trava); M.cena = false; gravar(); if (!naMetro()) { try { await api.preto(false, 600); } catch (e) { /* nada */ } try { if (S().modo === 'cena') api.liberar(); } catch (e) { /* nada */ } } }
+      } finally { clearInterval(trava); M.cena = false; gravar(); await abrirDepoisDaCena(600); }
       return true;
     }
     // (8.0.48, pedido do Herick: "negociar com o time: pedir para sair do time, pedir para ser emprestado") O PEDIDO DE EMPRÉSTIMO: quem é
@@ -4806,7 +4858,7 @@
       if (tipo === 'fim' && T0.j1 > h && T0.j1 < fim) fim = T0.j1;
       const x = Calendario.data(dados()), mesmaJ = !!J && (J.id === id || (J.ini != null && (() => { const y = Calendario.data(dados(), J.ini); return y.ano === x.ano && y.mes === x.mes; })()));   // (a mesma janela, como no abrir da janela: a troca de país muda o tipo)
       const pronto = !P.contrato || (mesmaJ && J.etapa === 'decidido');
-      return { tipo, id, ini: h, fim, pronto, livre: !M.filaMsg.length && !M.cena && !M.lendo };
+      return { tipo, id, ini: h, fim, pronto, livre: !M.filaMsg.length && !M.cena && !M.lendo && !despedidaPendente() };   // (8.2.0) a despedida do clube antigo vem antes da viagem de férias
     }
     // ---- a recomendação do técnico (uma vez, no dia seguinte à contratação)
     function tickEmpresario() {
@@ -4978,7 +5030,8 @@
         if (P.etapa === 'semClube' && P.caiuC && !M.cena && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro) fluxoRebaixado();   // (7.6.21) caiu para a C
         if (saidaPendente() && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro && !naMetro() && !vaiProMetro(s) && !apresentacaoAgora()) saidaChamada();   // (8.0.46) o técnico chama (o empréstimo, a renovação recusada); na cidade grande é o mapa que chama
         if (!M.festaMod && !M.festaTenta && pro().festas && pro().festas.length) { M.festaTenta = true; Fases.carregar('festa').then(() => { M.festaMod = true; }, () => { setTimeout(() => { M.festaTenta = false; }, 30000); }); }   // (8.1.4) a internet voltou? tenta a cada 30 s
-        if (apresentacaoAgora() && !M.cena && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro && !naMetro() && !vaiProMetro(s)) apresentacaoClube();   // (8.0.29) a cidade grande ainda vai ser ativada (a mudança, o avião): ela apresenta depois   // (8.0.25) a apresentação no clube novo (na cidade grande: pelo mapa, metropole.js)
+        if (despedidaPendente() && !M.cena && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro && !naMetro()) despedidaClube();   // (8.2.0) assinou: a despedida (na cidade grande, quem chama é o metropole.js)
+        else if (apresentacaoAgora() && !M.cena && !M.lendo && !M.filaMsg.length && s.modo === 'livre' && !s.ligando && !s.dentro && !naMetro() && !vaiProMetro(s)) apresentacaoClube();   // (8.0.29) a cidade grande ainda vai ser ativada (a mudança, o avião): ela apresenta depois   // (8.0.25) a apresentação no clube novo (na cidade grande: pelo mapa, metropole.js)
       }
       tickMensagens(dt);
     }
@@ -5126,6 +5179,7 @@
       gravar(); return k;
     }
     const metroApi = { fama, saida: saidaApi, redes, evSit: (id, x) => { const P = pro(); P.evSit = { id, x: x || '', dia: dados().dia | 0 }; gravar(); },
+      despedidaPendente, despedida: () => despedidaClube(), fimTemporada: () => cenaFimTemporada(), fimTemporadaAgora,   // (8.2.0) as cenas em sequência, sem o mapa nem a rua no meio
       apresentacaoPendente: () => apresentacaoAgora(), apresentacao: () => apresentacaoClube(),   // (8.0.25); evSit: (8.0.57) as redes e a pergunta do evento de rua (eventosRua.js); (8.1.2, defeito) estes dois tinham ficado depois de um comentário e a apresentação no clube novo não acontecia mais na cidade grande
       // (8.0.28) o que o lesaoMetro.js usa: a confiança (a exigência da fisioterapia), fechar os jogos que já passaram (o relatório da semana),
       //   limpar a lesão do motor (o histórico de partidas: a carreira passa a contar em dias) e o nome do clube

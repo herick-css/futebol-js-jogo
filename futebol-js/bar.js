@@ -450,7 +450,7 @@
 
   // ================================================================== A MÚSICA DO BAR (dois arranjos, troca suave quando lota)
   function criarMusica() {
-    const st = { bus: null, ruido: null, timer: 0, prox: 0, comp: 0, modo: 'tema', modoAlvo: 'tema', t0: 0, bpm: 104, ini: performance.now() };
+    const st = { bus: null, ruido: null, fita: null, modo: 'tema', modoAlvo: 'tema', t0: 0, bpm: 104, ini: performance.now() };
     const audio = () => (typeof Som !== 'undefined' && Som.audio && !Som.mudo ? Som.audio : null);
     const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
     function nota(c, dst, m, t, dur, vol, tipo, corte, ataque, vib) {
@@ -462,7 +462,7 @@
     }
     function chiado(c, dst, t, dur, vol, freq, tipo, q) {
       if (!st.ruido || st.ruido.sampleRate !== c.sampleRate) { st.ruido = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = st.ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = st.ruido; f.type = tipo || 'highpass'; f.frequency.value = freq; if (q) f.Q.value = q;
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = st.ruido; if (dur > 0.45) s.loop = true; f.type = tipo || 'highpass'; f.frequency.value = freq; if (q) f.Q.value = q;
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(dst); s.start(t, Math.random() * 0.5, dur + 0.02);
     }
     function bumbo(c, dst, t, f0, f1, dur, vol) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.6); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(dst); o.start(t); o.stop(t + dur + 0.02); }
@@ -518,32 +518,31 @@
       if (virada) { for (let i = 0; i < 16; i++) chiado(c, resto, t0 + i * S, 0.06, 0.03 + i * 0.008, 2200, 'bandpass', 1.5); chiado(c, resto, t0, B * 4, 0.04, 600, 'highpass'); }   // a virada (caixa e subida)
       return B * 4;
     }
-    function laco() {
-      const A = audio(); if (!A || !st.bus) return; const c = A.ctx;
-      if (st.prox < c.currentTime) st.prox = c.currentTime + 0.05;
-      while (st.prox < c.currentTime + 1.0) {
-        if (st.modo !== st.modoAlvo) {                                 // troca de música no fim do compasso: some uma, entra a outra
-          st.modo = st.modoAlvo; st.comp = 0; st.bpm = st.modo === 'tema' ? 104 : 128; st.t0 = st.prox;
-          const g = st.bus.gain; g.cancelScheduledValues(st.prox - 0.4); g.setValueAtTime(g.value, st.prox - 0.4); g.linearRampToValueAtTime(0.25, st.prox); g.linearRampToValueAtTime(0.8, st.prox + 1.5);
-        }
-        st.prox += (st.modo === 'tema' ? compassoTema : compassoLotado)(c, st.bus, st.prox, st.comp++);
-      }
+    // (8.2.1) cada par de compassos é gravado antes e toca pronto (jogo.js: AudioJogo.fita); os dois arranjos se repetem (24 e 16 compassos) e cada par
+    //   é gravado uma vez só. Encheu ou esvaziou: a fita de um some e a do outro entra, cada uma no seu volume
+    const guardado = { tema: new Map(), lotado: new Map() };
+    const quieto = () => typeof Som === 'undefined' || Som.mudo || Som.mudoDe('geral') || Som.mudoDe('musica') || !Som.volume('musica') || !Som.volume('geral');
+    function ligarFita(c, subida) {
+      const tema = st.modo === 'tema', g = c.createGain(); g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(0.8, c.currentTime + (subida || 1.5)); g.connect(st.bus);
+      st.bpm = tema ? 104 : 128; st.t0 = c.currentTime + 0.1;
+      const meu = st.fita = { g, f: AudioJogo.fita({ ctx: c, saida: g, quieto, un: 240 / st.bpm, cauda: 2.2, cache: guardado[tema ? 'tema' : 'lotado'], plano: (i) => ({ n: 2, chave: i % (tema ? 24 : 16) }),
+        gerar: tema ? compassoTema : compassoLotado, aoComecar: (t) => { if (st.fita === meu || !st.fita) st.t0 = t; } }) };
     }
+    function tirarFita(seg) { const F = st.fita; st.fita = null; if (!F) return; F.f.parar(seg + 0.3); try { const c = F.g.context, t = c.currentTime; F.g.gain.cancelScheduledValues(t); F.g.gain.setValueAtTime(F.g.gain.value, t); F.g.gain.linearRampToValueAtTime(0, t + seg); } catch (e) { /* nada */ } }
     return {
       tocar(modo) {
         const A = audio(); st.modo = st.modoAlvo = modo || 'tema'; st.bpm = st.modo === 'tema' ? 104 : 128; st.ini = performance.now();
         if (!A || st.bus) return;
         try { if (typeof Musica !== 'undefined') Musica.parar(); } catch (e) { /* nada */ }
         const c = A.ctx; if (c.state === 'suspended') c.resume();
-        st.bus = c.createGain(); st.bus.gain.value = 0; st.bus.connect(A.musica || A.mestre); st.bus.gain.linearRampToValueAtTime(0.8, c.currentTime + 1.5);
-        st.comp = 0; st.prox = c.currentTime + 0.15; st.t0 = st.prox; laco(); st.timer = setInterval(laco, 200);
+        st.bus = c.createGain(); st.bus.connect(A.musica || A.mestre); ligarFita(c);
       },
       parar() {
-        clearInterval(st.timer); st.timer = 0; if (!st.bus) return; const b = st.bus; st.bus = null;
+        if (!st.bus) return; tirarFita(1.0); const b = st.bus; st.bus = null;
         try { const c = b.context; b.gain.cancelScheduledValues(c.currentTime); b.gain.setValueAtTime(b.gain.value, c.currentTime); b.gain.linearRampToValueAtTime(0, c.currentTime + 1.0); } catch (e) { /* nada */ }
         setTimeout(() => { try { b.disconnect(); } catch (e) { /* nada */ } }, 1600);
       },
-      modo(m) { st.modoAlvo = m; if (!st.bus) { st.modo = m; st.bpm = m === 'tema' ? 104 : 128; } },
+      modo(m) { if (st.modoAlvo === m && st.modo === m) return; st.modoAlvo = st.modo = m; if (!st.bus) { st.bpm = m === 'tema' ? 104 : 128; return; } tirarFita(1.2); ligarFita(st.bus.context, 1.8); },
       // o tempo em batidas (para o piso e a dança): pelo relógio do áudio; sem som, pelo relógio da página
       batidas() { const A = audio(); if (A && st.bus) return Math.max(0, (A.ctx.currentTime - st.t0) * st.bpm / 60); return (performance.now() - st.ini) / 1000 * st.bpm / 60; },
       get modoAtual() { return st.modo; }, get tocando() { return !!st.bus; }, get bpm() { return st.bpm; },

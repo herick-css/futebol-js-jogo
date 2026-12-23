@@ -301,9 +301,10 @@
     // ---------------------------------------------------------------- O SOM (8.0.44, pedido do Herick): sons próprios de cada jogo, todos
     //   passando por um filtro passa-baixa (o som "abafado" de salão, como o de uma máquina antiga). Sem áudio no aparelho, segue mudo.
     function audio() {
-      if (L.som) { if (L.som.ctx.state === 'suspended') L.som.ctx.resume(); return L.som; }
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-      const ctx = new AC(), lp = ctx.createBiquadFilter(), out = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 1150; lp.Q.value = 0.8; out.gain.value = 0.9; lp.connect(out); out.connect(ctx.destination);
+      // (8.2.1) o som do cassino sai pelo áudio do jogo (volume de efeitos). Antes abria um segundo contexto de áudio: dois ao mesmo tempo disputavam a mesma saída no celular
+      const A = typeof Som !== 'undefined' ? Som.audio : null; if (!A || Som.mudo) return null;
+      if (L.som && L.som.ctx === A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return L.som; }
+      const ctx = A.ctx, lp = ctx.createBiquadFilter(), out = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 1150; lp.Q.value = 0.8; out.gain.value = 0.9; lp.connect(out); out.connect(A.efeitos || A.mestre);
       const n = Math.floor(ctx.sampleRate * 0.6), bf = ctx.createBuffer(1, n, ctx.sampleRate), ch = bf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;   // o chiado (cartas, cascos, copos)
       return (L.som = { ctx, lp, ruido: bf });
     }

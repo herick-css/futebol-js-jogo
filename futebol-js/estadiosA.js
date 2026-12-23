@@ -2619,6 +2619,7 @@
       };
       requestAnimationFrame(passo);
     });
+    if (op.fechar) try { await op.fechar(); } catch (e) { /* nada */ }     // (8.2.0) quem chamou escurece a tela com a câmera ainda lá fora (antes o gramado da saída de bola aparecia no corte)
     tapa.remove();
     if (pulou) pararFogos();
     G.camOvo = cam0; camera.near = near0; camera.far = far0; camera.updateProjectionMatrix();

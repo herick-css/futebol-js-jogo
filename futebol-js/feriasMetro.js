@@ -169,7 +169,8 @@
       if (k !== 'casa' && !volta) {
         let ok = false;
         try { ok = await rodarCena(k, par, ponto ? ponto[0] : null); } catch (e) { console.warn('[Férias] cena:', e); }
-        M.ocupado = false; try { await C.abrirMapa(); } catch (e) { /* nada */ } M.ocupado = true;
+        const s = S(); s.manterPreto = !(k === 'treino' || ponto || par);   // (8.2.0) sem cartão depois da cena: os dias passam ainda no preto (o mapa aparecia por um instante e sumia de novo)
+        M.ocupado = false; try { await C.abrirMapa(); } catch (e) { /* nada */ } finally { s.manterPreto = false; } M.ocupado = true;
         if (!ok) console.warn('[Férias] a cena não rodou até o fim:', k);
       }
       if (k === 'treino') {

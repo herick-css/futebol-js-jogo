@@ -7591,7 +7591,7 @@
   // ---- MÚSICA TEMA DA CAFETERIA: bossa animadinha (120 bpm): baixo de bossa, piano elétrico sincopado, vibrafone com o tema,
   //      chocalho em semicolcheias e o "clique" de aro na clave. Toca durante o turno.
   const MusicaCafe = (() => {
-    let bus = null, timer = 0, prox = 0, comp = 0, ruido = null;
+    let bus = null, ruido = null;
     const BPM = 120, B = 60 / BPM, S16 = B / 4;
     const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
     const ACORDES = [                                                    // raiz do baixo, notas do piano
@@ -7645,17 +7645,20 @@
       for (const s of [0, 8]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(110, t0 + s * S16); o.frequency.exponentialRampToValueAtTime(45, t0 + s * S16 + 0.12); g.gain.setValueAtTime(0.22, t0 + s * S16); g.gain.exponentialRampToValueAtTime(0.0001, t0 + s * S16 + 0.18); o.connect(g); g.connect(bus); o.start(t0 + s * S16); o.stop(t0 + s * S16 + 0.2); }
       return B * 4;
     }
-    function laco() { const A = audioCafe(); if (!A || !bus) return; const c = A.ctx; if (prox < c.currentTime) prox = c.currentTime + 0.05; while (prox < c.currentTime + 1.0) prox += compasso(c, prox, comp++); }
+    // (8.2.1) a música é gravada em pares de compassos e toca pronta (jogo.js: AudioJogo.fita); os 16 compassos se repetem: cada par é gravado uma vez só
+    let fita = null; const guardado = new Map();
+    const quieto = () => typeof Som === 'undefined' || Som.mudo || Som.mudoDe('geral') || Som.mudoDe('musica') || !Som.volume('musica') || !Som.volume('geral');
+    const naGravacao = (c, dst, t0, i) => { const b0 = bus; bus = dst; try { return compasso(c, t0, i); } finally { bus = b0; } };
     return {
       tocar() {
         const A = typeof Som !== 'undefined' ? Som.audio : null; if (!A || bus) return;
         try { if (typeof Musica !== 'undefined') Musica.parar(); } catch (e) { /* nada */ }
         const c = A.ctx; if (c.state === 'suspended') c.resume();
         bus = c.createGain(); bus.gain.value = 0; bus.connect(A.musica || A.mestre); bus.gain.linearRampToValueAtTime(0.75, c.currentTime + 1.2);
-        comp = 0; prox = c.currentTime + 0.15; laco(); timer = setInterval(laco, 200);
+        fita = AudioJogo.fita({ ctx: c, saida: bus, quieto, un: B * 4, cauda: 2.5, cache: guardado, plano: (i) => ({ n: 2, chave: i % 16 }), gerar: naGravacao });
       },
       parar() {
-        if (!bus) return; clearInterval(timer); const b = bus; bus = null;
+        if (!bus) return; if (fita) { fita.parar(1.6); fita = null; } const b = bus; bus = null;
         try { const c = b.context; b.gain.cancelScheduledValues(c.currentTime); b.gain.setValueAtTime(b.gain.value, c.currentTime); b.gain.linearRampToValueAtTime(0, c.currentTime + 1.2); } catch (e) { /* nada */ }
         setTimeout(() => { try { b.disconnect(); } catch (e) { /* nada */ } }, 2000);
       },
@@ -9445,9 +9448,22 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   function recolherPainel(p) { clearTimeout(tPainel); if (!UI || !p || !p.isConnected) return; p.hidden = true; UI.turIco.hidden = false; }
   function fimPainel(p) { clearTimeout(tPainel); if (p) p.hidden = true; if (UI) { UI.turIco.hidden = true; UI.turIco.onclick = null; } }
   function recolherMissao() { clearTimeout(tMissao); if (!UI) return; UI.missao.hidden = true; UI.misIco.hidden = false; }   // (6.1.1) o ícone fica sempre: sem missão, ele mostra "nenhuma missão" (antes sumia de vez no 2º dia)
+  // (8.2.0, defeito do Herick: "antes de trocar de uma tela para outra, volta para a cidadezinha, para o apito, para a cidade grande") Vale o
+  //   ÚLTIMO pedido: antes, um preto(false) que ainda estava terminando escondia a tela preta que outro preto(true) tinha acabado de pôr, e o
+  //   que estava por baixo aparecia. Pulando a cena, a tela só abre quando o pulo acaba (antes cada cena pulada piscava). E o preto(true) só
+  //   termina depois de pintado: quem monta o próximo lugar em seguida (no celular, até 1 ou 2 s) não congela mais o lugar de antes na tela.
+  let nPreto = 0;
+  const pintou = () => new Promise((r) => { let foi = false; const f = () => { if (!foi) { foi = true; r(); } }; requestAnimationFrame(() => requestAnimationFrame(f)); setTimeout(f, 160); });
   const preto = async (ligado, ms) => {
-    UI.preto.hidden = false; UI.preto.style.transitionDuration = pulando() ? '0s' : ((ms == null ? 900 : ms) / 1000) + 's'; await esperar(30);
-    UI.preto.classList.toggle('claro', !ligado); await esperar(ms == null ? 900 : ms); if (!ligado) UI.preto.hidden = true;
+    const n = ++nPreto, dur = ms == null ? 900 : ms, el = UI.preto;
+    if (!ligado && pulando()) {                                          // pulando: fica preto até o pulo acabar (ou até outro pedido)
+      const t0 = performance.now(), ver = () => { if (n !== nPreto || !S) return; if (pulando() && performance.now() - t0 < 2500) { setTimeout(ver, 60); return; } preto(false, Math.min(dur, 400)); };
+      setTimeout(ver, 60); return;
+    }
+    el.hidden = false; el.style.transitionDuration = pulando() ? '0s' : (dur / 1000) + 's'; await esperar(30);
+    if (n === nPreto) el.classList.toggle('claro', !ligado);
+    await esperar(dur); if (n !== nPreto) return;
+    if (ligado) await pintou(); else el.hidden = true;
   };
   const aviso = (txt) => { if (!txt) { UI.aviso.hidden = true; return; } UI.aviso.textContent = txt; UI.aviso.hidden = false; };
   function textos() {
@@ -11236,5 +11252,5 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   window.FutebolJS.registrarFase({ id: 'cidade', nome: 'Cidadezinha', nucleoMinimo: '5.0.0', iniciar, encontro: encontroApi,
     icones: { coxa: iconeCoxa, fedor: iconeFedor, comida: nivelComidaDe },   // o fase2.js (o prédio) mostra a fome e o fedor com os mesmos ícones
     _estado: () => S, _planta: { R, PX, PZ, LAGO, PIER, SPAWN },
-    _fns: { Amizade, sairParaPartida, voltarDaPartida, fimDeSemana, diaSemana, entrarCasaLucia, alvoEntrarCasaLucia, cfgFutsal, cfgSintetico, encontroMarcado, PORTAS, casaAlves, portaCasaLucia, entrarEm, sairDoLugar, luciaJogoAgora, conversarLuciaJogo, luciaJogo, cafeFecha, luciaSai, novoCliente, pedirGarcom, reorganizarRua, janelaTurma, turmaAgora, turmaVai, idaTurma, missaoTrabalho, missaoBanho, textoMissoes, atendimento, conversarRacha, alvosRacha, linhaAmizade, falaAmizade, precoAmizade, checarAtendimento, abrirFarmacia, tomarRemedio, REMEDIOS, desenharRemedio, aplicarDiaHora, evoluirPartida, prepararDia, processarDias, checarFome, desmaio, chamarLuciaSair, livre, livreNPC, caminhoRede, joaoAgora, tickJoao, conversarJoao, pontoJoaoSintetico, rotaJoao, cruzar, passoNPC, faixaLivre, encontroAgora, despedidaLucia, cenaEncontroPredio, encontroMarcado, cafeAberto, luciaNoCafe, cafeFecha, luciaSai, Amizade, luciaJogaHoje, jogarFutsal, jogarSintetico, tocarCelular, atenderLigacao, perdeuLigacao, agendarHoje, cfgSintetico, horaDoFutebol, lugarDoEmprego, fut, MusicaCafe, SomCafe, interagir, falarComLucia, iniciarTurno, encerrarTurno, abrirBancada, anotarPedido, entregarPedido, clientesDoTurno, rotaLucia, menuBalcao, alvoAtual, alvos, tickDescobertas, gravar, virarDia, madrugada, avisoDormir, entrarEm, sairDoLugar, abrirMapa, fecharMapa, marcarEntrou, PORTAS, vomitar, gotaVomito, fase1Lucia, luciaDepoisDoJogo, criarNPCFixo, irEmbora, chegarDeFora, luciaVaiParaCasa, empregoEscolhido, liberar, TIERS, atributosJogador, apiAcademia, abrirDev, climaDev, dukeDev, comecarPapo, comecarPedra, comecarFoto, comecarSelfieDupla, entrarNaRoda, rodas, fimAtiv, darCel, tirarCel, flashCel, bordaLago, dentroLago, LAGO, tickLojas, viagem, lojaGente, maoDireita, grosseria, falaGrossa, conversaLucia, apresentacaoLuciaVisitante, janelaTurma, turmaAgora, proximaTurma, PORTAS, abrirPorta, dentroDaPorta, irParaArvore, acharSlot, costasAtor, trasNoTronco, cenaConfeitaria, comprarBolo, montarConfeitaria, iconeBolo, BOLOS, CONF, garcom, pedirNamoro, chamarLuciaSair, convidarLuciaJogar, iniciarTurno, encerrarTurno, pegarBoloTurno, bolosAnotados, mostrarAgendaEncontro, falarComLucia, checarFaltaEncontro, alvosPortaLucia, portaCasaLucia, pedirDesculpasLucia, chamarLuciaDeNovo, apiNamoro, dobrarPagamento, regraNoite, apiMercado, reacaoVisual, sigVisual, falaAmizade } });   // (_estado/_planta/_fns: para testes)
+    _fns: { MusicaCafe, Amizade, sairParaPartida, voltarDaPartida, fimDeSemana, diaSemana, entrarCasaLucia, alvoEntrarCasaLucia, cfgFutsal, cfgSintetico, encontroMarcado, PORTAS, casaAlves, portaCasaLucia, entrarEm, sairDoLugar, luciaJogoAgora, conversarLuciaJogo, luciaJogo, cafeFecha, luciaSai, novoCliente, pedirGarcom, reorganizarRua, janelaTurma, turmaAgora, turmaVai, idaTurma, missaoTrabalho, missaoBanho, textoMissoes, atendimento, conversarRacha, alvosRacha, linhaAmizade, falaAmizade, precoAmizade, checarAtendimento, abrirFarmacia, tomarRemedio, REMEDIOS, desenharRemedio, aplicarDiaHora, evoluirPartida, prepararDia, processarDias, checarFome, desmaio, chamarLuciaSair, livre, livreNPC, caminhoRede, joaoAgora, tickJoao, conversarJoao, pontoJoaoSintetico, rotaJoao, cruzar, passoNPC, faixaLivre, encontroAgora, despedidaLucia, cenaEncontroPredio, encontroMarcado, cafeAberto, luciaNoCafe, cafeFecha, luciaSai, Amizade, luciaJogaHoje, jogarFutsal, jogarSintetico, tocarCelular, atenderLigacao, perdeuLigacao, agendarHoje, cfgSintetico, horaDoFutebol, lugarDoEmprego, fut, MusicaCafe, SomCafe, interagir, falarComLucia, iniciarTurno, encerrarTurno, abrirBancada, anotarPedido, entregarPedido, clientesDoTurno, rotaLucia, menuBalcao, alvoAtual, alvos, tickDescobertas, gravar, virarDia, madrugada, avisoDormir, entrarEm, sairDoLugar, abrirMapa, fecharMapa, marcarEntrou, PORTAS, vomitar, gotaVomito, fase1Lucia, luciaDepoisDoJogo, criarNPCFixo, irEmbora, chegarDeFora, luciaVaiParaCasa, empregoEscolhido, liberar, TIERS, atributosJogador, apiAcademia, abrirDev, climaDev, dukeDev, comecarPapo, comecarPedra, comecarFoto, comecarSelfieDupla, entrarNaRoda, rodas, fimAtiv, darCel, tirarCel, flashCel, bordaLago, dentroLago, LAGO, tickLojas, viagem, lojaGente, maoDireita, grosseria, falaGrossa, conversaLucia, apresentacaoLuciaVisitante, janelaTurma, turmaAgora, proximaTurma, PORTAS, abrirPorta, dentroDaPorta, irParaArvore, acharSlot, costasAtor, trasNoTronco, cenaConfeitaria, comprarBolo, montarConfeitaria, iconeBolo, BOLOS, CONF, garcom, pedirNamoro, chamarLuciaSair, convidarLuciaJogar, iniciarTurno, encerrarTurno, pegarBoloTurno, bolosAnotados, mostrarAgendaEncontro, falarComLucia, checarFaltaEncontro, alvosPortaLucia, portaCasaLucia, pedirDesculpasLucia, chamarLuciaDeNovo, apiNamoro, dobrarPagamento, regraNoite, apiMercado, reacaoVisual, sigVisual, falaAmizade } });   // (_estado/_planta/_fns: para testes)
 })();

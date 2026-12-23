@@ -1939,7 +1939,8 @@
     // (8.0.46) o pedido para sair e a conversa que o técnico marcou (serieb.js: saidaApi): fecha o mapa, roda a cena do banco e volta
     async function cenaSaida(fn) {
       try { await api.preto(true, 400); desmontarHud(); await fechar(); await fn(); } catch (e) { console.warn('[Metrópole] saída do clube:', e); }
-      M.ocupado = false; M.infoCache = null; await abrirMapa();
+      try { await api.preto(true, 10); } catch (e) { /* nada */ }
+      M.ocupado = false; await seguir();                                 // (8.2.0) escolheu o clube do empréstimo: a despedida e a mudança vêm em seguida
     }
     // (8.0.42) A VOLTA DO CASSINO DEPOIS DE BEBER (pedido do Herick; quem decide é o cassinoMetro.js): sai do cassino, monta a cena da
     //   rua (o veículo dele, com quem veio junto dirigindo; o Udder; ou ele ao volante) e, se "bate", o poste: a rua desliza para o
@@ -1981,7 +1982,7 @@
               // quem está no veículo reage: o tronco vai para a frente no tranco; quem vai de carona levanta os braços
               for (const Q of [s.jog].concat(M.temp.filter((q) => q && q.sentado && Math.abs(q.x - OFF) < 2 && Math.abs(q.z) < 1.2))) { const f0 = Q.poseFn, eu = Q === s.jog; Q.poseFn = (A2, m2) => { if (f0) f0(A2, m2); const kq = Math.min(1, (tt - T_BATE) / 0.18); if (m2.corpo) m2.corpo.rotation.z = -(eu ? 0.5 : 0.3) * kq; if (!eu && !mod.moto) { braco(m2.bracoE, 2.5 * kq, -0.3, 0.2); braco(m2.bracoD, 2.5 * kq, 0.3, 0.2); } }; }
               try { const fl = document.createElement('div'); fl.id = 'mtClarao'; fl.style.cssText = 'position:fixed;inset:0;z-index:6;pointer-events:none;background:#fff;opacity:.9;transition:opacity .5s'; raiz().appendChild(fl); setTimeout(() => { fl.style.opacity = '0'; }, 60); setTimeout(() => fl.remove(), 700); } catch (e) { /* sem o clarão */ }
-              try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const a = M.audioBat || (M.audioBat = new AC()), n = Math.floor(a.sampleRate * 0.5), bf = a.createBuffer(1, n, a.sampleRate), ch = bf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2); const src = a.createBufferSource(), gn = a.createGain(); gn.gain.value = 0.5; src.buffer = bf; src.connect(gn); gn.connect(a.destination); src.start(); } } catch (e) { /* sem som */ }
+              try { const As = typeof Som !== 'undefined' && !Som.mudo ? Som.audio : null; if (As) { const a = As.ctx, n = Math.floor(a.sampleRate * 0.5), bf = a.createBuffer(1, n, a.sampleRate), ch = bf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2); const src = a.createBufferSource(), gn = a.createGain(); gn.gain.value = 0.5; src.buffer = bf; src.connect(gn); gn.connect(As.efeitos || As.mestre); src.start();   /* (8.2.1) no áudio do jogo: antes abria outro contexto */ } } catch (e) { /* sem som */ }
               legenda('');
               for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(gf, mf); m.position.set(OFF + frente - (mod.moto ? 0.1 : 0.5) + (i % 3) * 0.2, (mod.moto ? 0.6 : 0.9) + i * 0.45, 0.2 * ((i % 2) ? 1 : -1) - set.position.z); set.add(m); fum.push(m); }
             }
@@ -2106,8 +2107,9 @@
         return;
       }
       if (res && M.lazer && !res.vestTentou) { try { await M.lazer.depoisDoJogo(res); } catch (e) { console.warn('[Metrópole] vestiário:', e); } }   // (8.0.18) um colega vem elogiar (às vezes passa o contato)
-      M.ocupado = false; await abrirMapa();
-      if (res && res.pagamento) { try { api.somDinheiro(); } catch (e) { /* nada */ } await avisoCard(t(TX.jogoPago, res.pagamento), T(PT.estadio)); }
+      try { if (SB().fimTemporadaAgora && SB().fimTemporadaAgora()) { await SB().fimTemporada(); await api.preto(true, 10); } } catch (e) { console.warn('[Metrópole] fim da temporada:', e); }   // (8.2.0) foi o último jogo do ano: a festa vem direto depois dele
+      M.ocupado = false; M.infoCache = null; await seguir();
+      if (M.mapa && res && res.pagamento) { try { api.somDinheiro(); } catch (e) { /* nada */ } await avisoCard(t(TX.jogoPago, res.pagamento), T(PT.estadio)); }
     }
 
     // ================================================================ OS LUGARES (pedaços 3D andáveis, montados com o kit do casas.js)
@@ -2813,7 +2815,7 @@
     async function eventosDoMapa(I) {
       const m = mt(), d = dd();
       if (SB() && SB().apresentacaoPendente && SB().apresentacaoPendente() && !(M.les && M.les.ativa())) {   // (8.0.28) lesionado: a apresentação espera a volta   // (8.0.25) a apresentação no clube novo: o estádio e a coletiva, e volta ao mapa
-        try { await api.preto(true, 400); desmontarHud(); await fechar(); await SB().apresentacao(); } catch (e) { console.warn('[Metrópole] apresentação:', e); }
+        try { await api.preto(true, 400); desmontarHud(); await fechar(); await SB().apresentacao(); await api.preto(true, 10); } catch (e) { console.warn('[Metrópole] apresentação:', e); }
         M.ocupado = false; await abrirMapa(); return;
       }
       if (SB() && SB().saida && SB().saida.pendente() && !(M.les && M.les.ativa()) && !jogoFora(I) && !(I.jogo && I.jogo.dia === d.dia && d.hora > I.jogo.h - 3)) { await cenaSaida(() => SB().saida.chamada()); return; }   // (8.0.46) o técnico chama: o empréstimo de quem forçou a saída, ou a conversa de quem recusou a renovação (não perto da hora do jogo)
@@ -2846,15 +2848,38 @@
       }
     }
     // ---- o governo: liga e desliga a cidade grande, abre o mapa quando ele está "na rua" e cuida do que não pode ficar parado
+    // (8.2.0) depois de uma cena do serieb.js, com a tela ainda preta: a próxima cena da fila ou o lugar certo (o mapa, a mudança, a cidadezinha), sem mostrar nada no meio
+    async function seguir() {
+      try { if (SB().despedidaPendente && SB().despedidaPendente()) { M.ocupado = true; S().modo = 'cena'; await SB().despedida(); await api.preto(true, 10); } } catch (e) { console.warn('[Metrópole] despedida:', e); } finally { M.ocupado = false; }
+      M.infoCache = null; const I = info(), m = mt(), deve = !!I && I.contratado && (I.div === 'A' || I.fora);
+      const chega = () => { try { return !!(I && I.contratado && SB().apresentacaoPendente() && !(M.les && M.les.ativa())); } catch (e) { return false; } };
+      if (I && deve && m.ativa && m.clube === I.k) {
+        if (chega()) { M.ocupado = true; try { S().modo = 'cena'; await SB().apresentacao(); await api.preto(true, 10); } catch (e) { console.warn('[Metrópole] apresentação:', e); } finally { M.ocupado = false; } }
+        return abrirMapa();
+      }
+      if (I && deve) return ativar(I);
+      if (I && m.ativa && (I.contratado || I.etapa === 'semClube')) return desativar();
+      hudDaCidade(false); api.liberar(); await api.preto(false, 400);
+    }
     async function governar() {
       const s = S(); if (!s || !s.dados || M.ocupado || s.pausado) return; const I = info(); if (!I) return; const m = mt(), d = dd();
       M.noAr = !!(I.contratado && (I.div === 'A' || I.fora) && I.etapa !== 'fimTemporada');   // (8.0.29) fora do Brasil: em qualquer divisão   // (8.0.3) fora disso (a festa do título, o rebaixamento) o mapa fecha e a cidadezinha volta a rodar (cidade.js: longeAgora)
       const livreRua = s.modo === 'livre' && !s.dentro && !s.intro, noMapa = !!M.mapa && s.dentro && s.dentro.nome === 'mtMapa';
       if (I.ocupado) return;
-      if (m.ativa && I.etapa === 'fimTemporada') { if (noMapa || (M.lugar && s.modo === 'livre')) { M.ocupado = true; try { await api.preto(true, 400); await fechar(); hudDaCidade(false); api.liberar(); await api.preto(false, 400); } finally { M.ocupado = false; } } return; }   // a festa do título e a virada do ano são do serieb.js, na rua
+      if (m.ativa && I.etapa === 'fimTemporada') {                       // a festa do título e a virada do ano são do serieb.js. (8.2.0) Do mapa (ou do lugar) direto para a festa e de volta ao mapa: antes a rua da cidadezinha aparecia antes e depois
+        if (!(noMapa || (M.lugar && s.modo === 'livre'))) return;
+        if (I.fila > 0) { if (noMapa && s.modo !== 'livre') s.modo = 'livre'; return; }                // a mensagem do clube primeiro
+        M.ocupado = true; try { s.modo = 'cena'; api.UI().ctl.hidden = true; await api.preto(true, 400); await fechar(); await SB().fimTemporada(); } catch (e) { console.warn('[Metrópole] fim da temporada:', e); } finally { M.ocupado = false; }
+        return seguir();
+      }
+      const desp = !!(I.contratado && SB().despedidaPendente && SB().despedidaPendente());   // (8.2.0) assinou com outro clube: a despedida do antigo antes da mudança de cidade
+      if (desp && m.ativa && !m.vila && !I.fila && (noMapa || livreRua)) {
+        M.ocupado = true; try { s.modo = 'cena'; api.UI().ctl.hidden = true; await api.preto(true, 400); await fechar(); await SB().despedida(); } catch (e) { console.warn('[Metrópole] despedida:', e); } finally { M.ocupado = false; }
+        return seguir();
+      }
       const deve = I.contratado && (I.div === 'A' || I.fora);   // (8.0.29) fora do Brasil não tem cidadezinha: mora aqui em qualquer divisão
-      if (deve && (!m.ativa || m.clube !== I.k) && (livreRua || noMapa)) { if (noMapa) { M.ocupado = true; try { await api.preto(true, 300); await fechar(); } finally { M.ocupado = false; } } return ativar(I); }
-      if (m.ativa && !deve && (I.contratado || I.etapa === 'semClube') && (livreRua || noMapa)) return desativar();
+      if (!desp && deve && (!m.ativa || m.clube !== I.k) && (livreRua || noMapa)) { if (noMapa) { M.ocupado = true; try { await api.preto(true, 300); await fechar(); } finally { M.ocupado = false; } } return ativar(I); }
+      if (!desp && m.ativa && !deve && (I.contratado || I.etapa === 'semClube') && (livreRua || noMapa)) return desativar();
       if (!m.ativa || !I.contratado) return;
       if (m.ultDia !== d.dia) novoDia(I);
       if (m.vila && m.vila !== d.dia && livreRua && !s.turno && !s.turnoPizza && !s.turnoMercado && !s.trabalhando) m.vila = null;   // o dia na cidadezinha acabou. (8.0.3) Só com ele livre na rua: dentro de uma loja, em cena ou no trabalho a noite continua sendo a da cidadezinha (senão ela congelava com ele lá dentro)
@@ -3093,7 +3118,7 @@
     const CTX_REL = { M, T, t, card, legenda, cenaViagem, minViagem, meuVeic, passar, fechar, abrirMapa, criarPar, dormirAgora };
     function limpar() { try { if (M.cas) M.cas.saiu(); } catch (e) { /* nada */ } try { if (M.bar) M.bar.saiu('mtBar'); } catch (e) { /* nada */ } try { if (M.mar) M.mar.limpar(); } catch (e) { /* nada */ } try { if (M.lazer) M.lazer.limpar(); } catch (e) { /* nada */ } try { if (M.acad) M.acad.saiu(); } catch (e) { /* nada */ } try { if (M.rests) M.rests.saiu(); } catch (e) { /* nada */ } try { if (M.roupas) M.roupas.saiu(); } catch (e) { /* nada */ } try { if (M.salao) M.salao.saiu(); } catch (e) { /* nada */ } try { if (M.comp) M.comp.sairLugar(); } catch (e) { /* nada */ } M.junto = null; try { if (M.lugar === 'mtCT' && M.ctV) M.ctV.saiu(); } catch (e) { /* nada */ } try { soltarCapacetes(); } catch (e) { /* nada */ } desmontarHud(); legenda(''); const c = document.getElementById('mtCard'); if (c) c.remove(); M.mapa = null; M.lugar = null; M.anim = []; M.temp = []; M.ocupado = false; }   // (8.0.18) M.lazer: o complexo de atividades
     function devMudou() { M.erro = false; M.tLento = 0; }
-    return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { api, eventosDoMapa, cenaDelegacao, /* (8.0.46) para os testes */ posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, voltaBebado, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
+    return { tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { api, eventosDoMapa, cenaDelegacao, seguir, /* (8.0.46) para os testes */ posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, voltaBebado, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
   }
 
   window.FutebolJS.registrarFase({ id: 'metropole', nome: 'Cidade grande', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar });
