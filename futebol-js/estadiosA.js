@@ -2502,7 +2502,7 @@
     lampadasMat = new THREE.MeshBasicMaterial({ vertexColors: true });
     if (E.Lp.pos.length) add(E.Lp.malha(lampadasMat));
     if (E.Lj.pos.length) { const mj = new THREE.MeshBasicMaterial({ map: texJanelas(), alphaTest: 0.5 }); mj.color = lampadasMat.color; add(E.Lj.malha(mj)); }   // as janelas da cidade (acendem junto com as lâmpadas)
-    add(crowd.malha());
+    // (8.12.0) a malha da torcida é montada no fim do montarEstadio (jogo.js), junto com quem trabalha na beira do campo
     return { modelo: k, nome: NOMES[k], torcedores: E.nTorcida };
   }
   // ============================================================================================ (7.4.0) OS FOGOS E A CENA DO ESTÁDIO

@@ -12,6 +12,10 @@
 //     aparelho estiver cheia, o sinal fica vermelho e diz que não salvou.
 //   Força e estrelas: calculadas dos jogadores pelo serieb.js (edForca). Aqui só se mostra.
 //   Desempenho: um renderizador só (Palco), que desenha apenas quando algo muda ou o boneco é girado; some ao fechar.
+//   (8.12.0, defeito do Herick: "criar uniforme, não consigo ver as alterações em tempo real") O boneco só era refeito quando a contagem do Desfazer mudava.
+//     Dois toques no mesmo controle em menos de 1,5 s contam como uma mudança só, e a contagem para em 30: aí o boneco ficava com a roupa velha até
+//     trocar de aba. Agora ele compara O QUE VAI SER DESENHADO (Palco.vestir): mudou qualquer coisa nele, muda no mesmo toque; não mudou, não refaz.
+//   (8.12.0) COMEMORAÇÃO: a aba escolhe as duas do jogador entre todas as do jogo, com a prévia no próprio boneco (Palco.tocar). Guarda em cel: [k1, k2].
 //   Fora daqui: os torneios do sintético e do futsal e a Fase 1 têm elencos próprios da história (torneios.js, fase1.js) e não são editados.
 // =====================================================================================================================
 (() => {
@@ -53,7 +57,8 @@
     uni1: X('Uniforme 1', 'Kit 1', 'Uniforme 1', 'Divisa 1', 'Tenue 1'), uni2: X('Uniforme 2', 'Kit 2', 'Uniforme 2', 'Divisa 2', 'Tenue 2'),
     trocar: X('Trocar', 'Swap', 'Cambiar', 'Scambia', 'Échanger'), toqueOutro: X('Toque em quem vai trocar com {0}', 'Tap who swaps with {0}', 'Toca a quien cambia con {0}', 'Tocca chi scambia con {0}', 'Touchez qui échange avec {0}'), nivel: X('Nível do time', 'Team level', 'Nivel del equipo', 'Livello squadra', 'Niveau de l’équipe'), banco: X('Banco', 'Bench', 'Banco', 'Panchina', 'Banc'),
     entrarLugar: X('Trocar {0} e {1} de lugar', 'Swap {0} and {1}', 'Cambiar {0} y {1} de lugar', 'Scambia {0} e {1}', 'Échanger {0} et {1}'), escolhaDois: X('Toque num time de cada lado', 'Tap one team on each side', 'Toca un equipo de cada lado', 'Tocca una squadra per lato', 'Touchez une équipe de chaque côté'), escolhaUm: X('Toque no time que vai sair', 'Tap the team that leaves', 'Toca el equipo que sale', 'Tocca la squadra che esce', 'Touchez l’équipe qui sort'),
-    numero: X('Número', 'Number', 'Número', 'Numero', 'Numéro'), auto: X('Automático', 'Automatic', 'Automático', 'Automatico', 'Automatique'), posicao: X('Posição', 'Position', 'Posición', 'Ruolo', 'Poste'), masc: X('Masculino', 'Male', 'Masculino', 'Maschile', 'Masculin'), fem: X('Feminino', 'Female', 'Femenino', 'Femminile', 'Féminin'), corpo: X('Gênero', 'Gender', 'Género', 'Genere', 'Genre'), comemora: X('Comemoração', 'Celebration', 'Celebración', 'Esultanza', 'Célébration'), variada: X('Variada', 'Varied', 'Variada', 'Varia', 'Variée'),
+    numero: X('Número', 'Number', 'Número', 'Numero', 'Numéro'), auto: X('Automático', 'Automatic', 'Automático', 'Automatico', 'Automatique'), posicao: X('Posição', 'Position', 'Posición', 'Ruolo', 'Poste'), masc: X('Masculino', 'Male', 'Masculino', 'Maschile', 'Masculin'), fem: X('Feminino', 'Female', 'Femenino', 'Femminile', 'Féminin'), corpo: X('Gênero', 'Gender', 'Género', 'Genere', 'Genre'), cel1: X('Comemoração 1', 'Celebration 1', 'Celebración 1', 'Esultanza 1', 'Célébration 1'), cel2: X('Comemoração 2', 'Celebration 2', 'Celebración 2', 'Esultanza 2', 'Célébration 2'), verDeNovo: X('Ver de novo', 'Play again', 'Ver otra vez', 'Rivedi', 'Revoir'), virar: X('Virar', 'Turn around', 'Girar', 'Gira', 'Tourner'), amarelo: X('Dá cartão amarelo', 'Gets a yellow card', 'Da tarjeta amarilla', 'Costa un giallo', 'Vaut un carton jaune'), descartar: X('Sair sem guardar as mudanças?', 'Leave without keeping the changes?', '¿Salir sin guardar los cambios?', 'Uscire senza tenere le modifiche?', 'Quitter sans garder les changements ?'),
+    comemora: X('Comemoração', 'Celebration', 'Celebración', 'Esultanza', 'Célébration'),
     outroTime: X('Trocar de time', 'Change team', 'Cambiar de equipo', 'Cambia squadra', 'Changer d’équipe'), porNoTime: X('Colocar num time', 'Put in a team', 'Poner en un equipo', 'Metti in una squadra', 'Mettre dans une équipe'), trazer: X('Trazer jogador', 'Bring player', 'Traer jugador', 'Porta giocatore', 'Faire venir'),
     pele: X('Pele', 'Skin', 'Piel', 'Pelle', 'Peau'), cabelo: X('Cabelo', 'Hair', 'Cabello', 'Capelli', 'Cheveux'), corCab: X('Cor do cabelo', 'Hair color', 'Color del cabello', 'Colore capelli', 'Couleur des cheveux'), barba: X('Barba', 'Beard', 'Barba', 'Barba', 'Barbe'), corBarba: X('Cor da barba', 'Beard color', 'Color de la barba', 'Colore barba', 'Couleur de la barbe'), rosto: X('Rosto', 'Face', 'Rostro', 'Viso', 'Visage'), labios: X('Lábios', 'Lips', 'Labios', 'Labbra', 'Lèvres'), chuteira: X('Chuteira', 'Boots', 'Botines', 'Scarpini', 'Crampons'), manga: X('Manga', 'Sleeves', 'Mangas', 'Maniche', 'Manches'), curta: X('Curta', 'Short', 'Corta', 'Corta', 'Courte'), longa: X('Comprida', 'Long', 'Larga', 'Lunga', 'Longue'), altMeia: X('Altura do meião', 'Sock height', 'Altura de las medias', 'Altezza calzettoni', 'Hauteur des chaussettes'), baixo: X('Baixo', 'Low', 'Bajo', 'Bassi', 'Basses'), medio: X('Médio', 'Mid', 'Medio', 'Medi', 'Mi-hautes'), alto: X('Alto', 'High', 'Alto', 'Alti', 'Hautes'),
     brinco: X('Brinco', 'Earring', 'Aro', 'Orecchino', 'Boucle d’oreille'), colar: X('Colar', 'Necklace', 'Collar', 'Collana', 'Collier'), luva: X('Luva', 'Gloves', 'Guantes', 'Guanti', 'Gants'), oculos: X('Óculos', 'Glasses', 'Gafas', 'Occhiali', 'Lunettes'), relogio: X('Relógio', 'Watch', 'Reloj', 'Orologio', 'Montre'), tatBD: X('Tatuagem: braço direito', 'Tattoo: right arm', 'Tatuaje: brazo derecho', 'Tatuaggio: braccio destro', 'Tatouage : bras droit'), tatBE: X('Tatuagem: braço esquerdo', 'Tattoo: left arm', 'Tatuaje: brazo izquierdo', 'Tatuaggio: braccio sinistro', 'Tatouage : bras gauche'), nenhum: X('Sem', 'None', 'Sin', 'Senza', 'Sans'), sortear: X('Sortear', 'Random', 'Al azar', 'Casuale', 'Au hasard'),
@@ -104,6 +109,9 @@
     barras: '..........##|..........##|..........##|......##..##|......##..##|......##..##|..##..##..##|..##..##..##|..##..##..##|..##..##..##|############|............',
     campo: '############|#....##....#|#....##....#|#....##....#|###.####.###|#.#.#..#.#.#|#.#.#..#.#.#|###.####.###|#....##....#|#....##....#|#....##....#|############',
     foto: '............|...####.....|############|#..........#|#...####...#|#..##..##..#|#..#....#..#|#..##..##..#|#...####...#|#..........#|############|............',
+    festa: '#....##....#|#....##....#|##...##...##|.##.####.##.|..########..|...######...|....####....|....####....|...######...|...##..##...|..##....##..|..##....##..',
+    virar: '....####....|..########..|.##......##.|##........##|............|.#..........|###......###|#####....#..|.#........##|.##......##.|..########..|....####....',
+    toca: '..##........|..####......|..######....|..########..|..#########.|..##########|..##########|..#########.|..########..|..######....|..####......|..##........',
     grade: '####.##.####|####.##.####|####.##.####|............|####.##.####|####.##.####|............|####.##.####|####.##.####|####.##.####|............|............',
   };
   const urlIco = {};
@@ -135,6 +143,7 @@
 
   // ---- mudar: guarda o de antes (Desfazer), muda, grava e aplica. id igual em seguida (o mesmo controle) conta como uma mudança só.
   // (8.3.0) O MODO AVULSO (avulso(), quem usa: mestre.js): a mesma tela para montar um clube ou um jogador que não é do Editar. O registro
+  //   Devolve o time ou o jogador (com cel: as duas comemorações), ou null se a pessoa saiu pelo Cancelar (8.12.0).
   //   provisório (AVK) vive só em Edicoes.dados enquanto a tela está aberta; ao fechar, tudo volta a ser como era e os dados são devolvidos.
   let AV = null; const AVK = 'me_avulso';
   let pilha = [], ultMud = { id: '', t: 0 }, gravou = true;
@@ -158,7 +167,11 @@
   const visual = (j) => { return j.ed || typeof vestirVisual !== 'function' ? j : vestirVisual(Object.assign({}, j)); };
   const ap = (j) => { const v = visual(j), o = {}; for (const c of AP) if (v[c] != null) o[c] = v[c]; return copia(o); };
   const habDe = (j) => Edicoes.HABS.map((n) => r1(j.hab[n] != null ? j.hab[n] : 5));
-  const registro = (j, comHab) => { const v = visual(j), r = { nome: j.nome, g: j.genero === 'F' ? 'F' : 'M', pos: j.posN || j.pos, sem: j.semente >>> 0, ap: ap(j) }; if (comHab) r.hab = habDe(j); if (j.numFixo) r.num = j.numFixo; if (v.celebsIA) r.cel = v.celebsIA; return r; };
+  const registro = (j, comHab) => { const v = visual(j), r = { nome: j.nome, g: j.genero === 'F' ? 'F' : 'M', pos: j.posN || j.pos, sem: j.semente >>> 0, ap: ap(j) }; if (comHab) r.hab = habDe(j); if (j.numFixo) r.num = j.numFixo; r.cel = celDe(v); return r; };
+  // (8.12.0) as duas comemorações de um jogador: as escolhidas ou o sorteio fixo dele (o mesmo da partida)
+  const TODAS_CEL = () => ['aviao', 'joelhada'].concat(Object.keys(CELEBRACOES).filter((k) => k !== 'aviao' && k !== 'joelhada' && k !== 'camisa'), ['camisa']);
+  const celDe = (j) => { let c = j.celebsIA; if (!Array.isArray(c) || c.length !== 2 || !c.every((k) => CELEBRACOES[k])) try { c = visualDoJogador(j, j.pos === 'GK').celebsIA; } catch (e) { c = null; } return (c || ['aviao', 'joelhada']).slice(); };
+  const celSorteada = () => { const l = TODAS_CEL().filter((k) => !CELEBRACOES[k].cartao), a = l[Math.floor(Math.random() * l.length)], q = l.filter((k) => k !== a); return [a, q[Math.floor(Math.random() * q.length)]]; };   // (tirar a camisa dá amarelo: só para quem escolher)
   const daFicha = (r) => { const h = Edicoes.habObj(r.hab || []); return Object.assign(Edicoes.jogador(r), { pos: r.pos, posN: r.pos, hab: h, media: r1(SBE.mediaPos(h, r.pos)) }); };
   // P = { k, i } (jogador i de um time) ou { l } (jogador criado, sem time)
   const jogDe = (P) => { if (P.l != null) return DD().livres[P.l] ? daFicha(DD().livres[P.l]) : null; const E = elencoDe(P.k); return E.find((j, p) => idx(P.k, j, p) === P.i) || E[0]; };
@@ -203,14 +216,15 @@
 
   // ============================================================================================ O BONECO EM 3D (um renderizador só, desenhado quando muda)
   const Palco = {
-    cv: null, R: null, cena: null, cam: null, m: null, giro: -Math.PI / 2, ped: 0, ob: null,
+    cv: null, R: null, cena: null, cam: null, m: null, giro: -Math.PI / 2, ped: 0, ob: null, sig: '', modo: '', cel: null, chao: null, fem: false,
     ligar(el) {
       if (!el) { this.soltar(); return; }
       if (!this.R) {
         this.cv = document.createElement('canvas'); this.cv.className = 'edCv';
         this.R = new THREE.WebGLRenderer({ canvas: this.cv, alpha: true, antialias: false }); this.R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-        this.cena = new THREE.Scene(); this.cena.add(new THREE.HemisphereLight(0xfff4e0, 0x3a2c1e, 1.05)); const s = new THREE.DirectionalLight(0xffffff, 0.95); s.position.set(1.5, 4, 5); this.cena.add(s);
+        this.cena = new THREE.Scene(); this.cena.add(new THREE.HemisphereLight(0xffffff, 0x9a9088, 0.72)); const s = new THREE.DirectionalLight(0xffffff, 0.42);   /* (8.12.0) a luz não estoura mais: a cor no boneco é a cor escolhida */ s.position.set(1.5, 4, 5); this.cena.add(s);
         this.cam = new THREE.PerspectiveCamera(24, 1, 0.1, 40);
+        this.chao = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.05, 20), new THREE.MeshLambertMaterial({ color: 0x3f8f3a })); this.chao.position.y = -0.026; this.cena.add(this.chao);   // (8.12.0) um pedaço de gramado: o pé tem onde pisar
         let x0 = null; this.cv.addEventListener('pointerdown', (e) => { x0 = e.clientX; try { this.cv.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } });
         this.cv.addEventListener('pointermove', (e) => { if (x0 == null) return; this.giro += (e.clientX - x0) * 0.015; x0 = e.clientX; this.pintar(); });
         const solta = () => { x0 = null; }; this.cv.addEventListener('pointerup', solta); this.cv.addEventListener('pointercancel', solta);
@@ -220,28 +234,44 @@
       this.pintar();
     },
     soltar() { if (this.cv && this.cv.parentNode) this.cv.parentNode.removeChild(this.cv); },
-    vestir(j, k, n, rosto) {                              // o jogador j com o uniforme n (0 ou 1) do time k; rosto: a câmera perto da cabeça
-      if (!this.R) return; this.tirar();
-      const gk = j.pos === 'GK'; let tm; try { tm = ehVz(k) ? VZD.timeMotor(time(k)) : SBD.timeMotor(time(k)); } catch (e) { console.warn('[Editar] boneco:', e); return; }
+    vestir(j, k, n, modo) {                              // o jogador j com o uniforme n (0 ou 1) do time k; modo: 'rosto' (a cabeça), 'peito' (a camisa), 'festa' (o corpo com folga) ou '' (o corpo)
+      if (!this.R) return; const gk = j.pos === 'GK'; let tm; try { tm = ehVz(k) ? VZD.timeMotor(time(k)) : SBD.timeMotor(time(k)); } catch (e) { console.warn('[Editar] boneco:', e); return; }
       const U = n ? tm.uniforme2 : tm.uniforme, v = visual(j);
-      this.m = makeAthlete({ camisa: gk ? U.goleiro : U.camisa, listra: U.listra, gola: U.gola, numero: j.numFixo || 10, calcao: U.calcao, meia: gk ? U.goleiro : U.meia, sola: U.sola, emblema: tm.emblema, modelo: modeloDaCamisa(U, gk), peito: U.peito,
-        pele: v.pele || '#946042', cabelo: v.cabelo || '#1C140F', estilo: v.estilo || 0, barba: v.barba, rosto: v.rosto, labio: v.labio, corBarba: v.corBarba, nomeCamisa: v.nomeCamisa || '', manga: v.manga, meiao: v.meiao, chuteira: v.chuteira, luva: gk ? 0xf2f2ee : null, enfeites: v.enfeites, nome: ' ', fundoNome: 'rgba(0,0,0,0)' });
+      const o = { camisa: gk ? U.goleiro : U.camisa, listra: U.listra, gola: U.gola, numero: j.numFixo || 10, calcao: U.calcao, meia: gk ? U.goleiro : U.meia, sola: U.sola, modelo: modeloDaCamisa(U, gk), peito: U.peito,
+        pele: v.pele || '#946042', cabelo: v.cabelo || '#1C140F', estilo: v.estilo || 0, barba: v.barba, rosto: v.rosto, labio: v.labio, corBarba: v.corBarba, nomeCamisa: v.nomeCamisa || '', manga: v.manga, meiao: v.meiao, chuteira: v.chuteira, luva: gk ? 0xf2f2ee : null, enfeites: v.enfeites, nome: ' ', fundoNome: 'rgba(0,0,0,0)' };
+      const sig = JSON.stringify([o, embAtual(k)]); if (this.modo !== modo) { this.modo = modo; this.pintar(); }
+      if (this.m && sig === this.sig) return;                                                   // (8.12.0) nada do que se vê mudou: o mesmo boneco
+      const velho = this.m; this.parar(); this.m = makeAthlete(Object.assign(o, { emblema: tm.emblema })); this.sig = sig; this.fem = j.genero === 'F'; if (velho) this.cena.remove(velho.raiz);
       if (this.m.etiqueta) this.m.etiqueta.visible = false; if (this.m.sombra) this.m.sombra.visible = false; ATLETAS.delete(this.m);
-      this.perto = !!rosto; this.cena.add(this.m.raiz); this.pintar();
+      this.cena.add(this.m.raiz); this.agora(); if (velho) this.largar(velho);                    // desenha já, no mesmo toque; o velho só sai DEPOIS: enquanto ele existe, a placa de vídeo guarda o programa do material (sem isso, compilava de novo a cada toque)
     },
-    tirar() { if (this.m) { try { descartarBoneco(this.m.raiz); } catch (e) { /* nada */ } this.cena.remove(this.m.raiz); this.m = null; } },
+    largar(m) { try { descartarBoneco(m.raiz); } catch (e) { /* nada */ } this.cena.remove(m.raiz); },
+    tirar() { this.parar(); if (this.m) { this.largar(this.m); this.m = null; } this.sig = ''; },
+    // (8.12.0) a prévia de uma comemoração no boneco: as mesmas funções da partida (pose, cotovelos, assentamento no chão), sem sair do lugar
+    tocar(k) {
+      const c = CELEBRACOES[k]; this.parar(); if (!c || !this.m) return; const q = this.cel = { k, c, t: 0, ult: performance.now(), p: { mesh: this.m, dados: { genero: this.fem ? 'F' : 'M' } } };
+      const passo = (ag) => { if (this.cel !== q) return; q.t += Math.min(0.05, Math.max(0, (ag - q.ult) / 1000)); q.ult = ag; if (q.t >= c.dur + 0.15) { this.parar(); this.pintar(); return; } this.posar(q); this.agora(); q.raf = requestAnimationFrame(passo); }; q.raf = requestAnimationFrame(passo);
+    },
+    posar(q) {
+      const m = this.m, c = q.c, t = Math.min(q.t, c.dur), P = celebPose(c, t); aplicarPoseCeleb(m, c, P, t < c.swing ? Math.sin(t * 11) * 0.7 : 0, { x: 0, y: 0, z: 0 }, -this.giro); aplicarPoseCelebExtras(m, P); celebNoChao(m, c, t, P);
+      if (c.aoQuadro) { c.aoQuadro(q.p, m, t); const S = m._camisaMao; if (S && S.visible) { if (S.parent !== this.cena) this.cena.add(S); S.quaternion.copy(this.cam.quaternion); S.rotateZ(t > 1.2 && t < 3.6 ? (t - 1.2) * 9 : Math.sin(t * 5) * 0.12); } }   // a camisa na mão olha para esta câmera, não para a do jogo
+    },
+    parar() {
+      const q = this.cel; if (!q) return; this.cel = null; cancelAnimationFrame(q.raf); const m = this.m; if (!m) return; if (q.p.semCamisa) trocarCamisa(q.p, false);
+      aplicarPoseCeleb(m, {}, Object.assign({}, POSE0, { aLx: 0, aRx: 0 }), 0, { x: 0, y: 0, z: 0 }, -this.giro); aplicarPoseCelebExtras(m, POSE0); m.raiz.position.set(0, 0, 0); m.raiz.rotation.set(0, this.giro, 0);
+    },
     pintar() { if (!this.ped) this.ped = requestAnimationFrame(() => { this.ped = 0; this.agora(); }); },
     agora() {
       const p = this.cv && this.cv.parentNode; if (!p || !this.R) return; const w = p.clientWidth, h = p.clientHeight; if (w < 20 || h < 20) return;
       const q = this.cv.width + 'x' + this.cv.height; this.R.setSize(w, h, false); if (q !== this.cv.width + 'x' + this.cv.height) this.cv.style.width = this.cv.style.height = '100%';
-      const alt = this.perto ? 0.98 : 2.3, y = this.perto ? 1.62 : 1.05, d = Math.max(alt, (this.perto ? 1 : 1.5) * h / w) / (2 * Math.tan(12 * Math.PI / 180));
-      this.cam.aspect = w / h; this.cam.position.set(0, y + (this.perto ? 0.08 : 0.2), d + 0.3); this.cam.lookAt(0, y, 0); this.cam.updateProjectionMatrix();
-      if (this.m) this.m.raiz.rotation.y = this.giro; this.R.render(this.cena, this.cam);
+      const [alt, y, larg, sobe] = { rosto: [0.98, 1.62, 1, 0.08], peito: [0.9, 1.0, 0.86, 0.06], festa: [3.0, 1.2, 1.9, 0.45] }[this.modo] || [2.3, 1.05, 1.5, 0.2], d = Math.max(alt, larg * h / w) / (2 * Math.tan(12 * Math.PI / 180));   // altura e largura que têm de caber, o meio do quadro e o quanto a câmera olha de cima
+      this.cam.aspect = w / h; this.cam.position.set(0, y + sobe, d + 0.3); this.cam.lookAt(0, y, 0); this.cam.updateProjectionMatrix();
+      if (this.m && !this.cel) this.m.raiz.rotation.y = this.giro; this.R.render(this.cena, this.cam);
     },
-    fim() { cancelAnimationFrame(this.ped); this.ped = 0; this.tirar(); this.soltar(); if (this.ob) this.ob.disconnect(); if (this.R) try { this.R.dispose(); this.R.forceContextLoss(); } catch (e) { /* nada */ } this.R = this.cv = this.cena = this.ob = null; },
+    fim() { cancelAnimationFrame(this.ped); this.ped = 0; if (this.cena) this.tirar(); this.soltar(); if (this.ob) this.ob.disconnect(); if (this.chao) { this.chao.geometry.dispose(); this.chao.material.dispose(); } if (this.R) try { this.R.dispose(); this.R.forceContextLoss(); } catch (e) { /* nada */ } this.R = this.cv = this.cena = this.ob = this.chao = null; this.modo = ''; },
   };
   // ============================================================================================ A TELA
-  let raiz = null, pilhaT = [], H = [], sigP = '', arqIn = null;
+  let raiz = null, pilhaT = [], H = [], arqIn = null;
   const TL = () => pilhaT[pilhaT.length - 1];
   const act = (fn) => { H.push(fn); return 'data-a="' + (H.length - 1) + '"'; };          // o toque de cada botão da tela desenhada agora
   const btn = (fn, html, cls, attr) => '<button type="button" class="pxBtn ' + (cls || '') + '" ' + act(fn) + ' ' + (attr || '') + '>' + html + '</button>';
@@ -276,17 +306,16 @@
     while (pilhaT.length > 1 && sumiu(TL())) pilhaT.pop();     // o Desfazer pode ter tirado do jogo o time ou o jogador que estava aberto
     const t = TL(), rol = {}; raiz.querySelectorAll('[data-rol]').forEach((e) => { rol[e.dataset.rol] = [e.scrollTop, e.scrollLeft]; });
     const chave = t.n + '|' + (t.k || '') + '|' + (t.aba || '') + '|' + (t.l || ''); if (raiz.dataset.chave !== chave) { for (const x in rol) if (x !== 'ligas') delete rol[x]; raiz.dataset.chave = chave; }
-    Palco.soltar(); const R = TELAS[t.n](t); raiz.classList.toggle('noInicio', t.n === 'inicio');
-    raiz.innerHTML = '<header class="edTopo">' + btn(voltar, escH(T(AV && pilhaT.length === 1 ? L.pronto : L.voltar)), 'edVolta' + (AV && pilhaT.length === 1 ? ' on' : '')) + (R.img || '') + '<div class="edTit"><b>' + escH(R.tit) + '</b>' + (R.sub ? '<small>' + R.sub + '</small>' : '') + '</div><span class="edSalvo' + (gravou ? '' : ' ruim') + '" role="status">' + (!gravou ? escH(T(L.naoSalvou)) : pilha.length ? escH(T(L.salvo)) : '') + '</span><button type="button" class="pxBtn" data-a="desfazer"' + (pilha.length ? '' : ' disabled') + (R.semDesf && !pilha.length ? ' style="visibility:hidden"' : '') + '>' + escH(T(L.desfazer)) + '</button></header><div class="edCorpo ' + (R.cls || '') + '">' + R.html + '</div>';
+    if (t.aba !== 'cel') Palco.parar(); Palco.soltar(); const R = TELAS[t.n](t); raiz.classList.toggle('noInicio', t.n === 'inicio');
+    raiz.innerHTML = '<header class="edTopo">' + btn(voltar, escH(T(AV && pilhaT.length === 1 ? L.pronto : L.voltar)), 'edVolta' + (AV && pilhaT.length === 1 ? ' on' : '')) + (R.img || '') + '<div class="edTit"><b>' + escH(R.tit) + '</b>' + (R.sub ? '<small>' + R.sub + '</small>' : '') + '</div>' + (AV && pilhaT.length === 1 ? btn(() => { const sai = () => { AV.larga = true; fechar(); }; if (pilha.length) pergunta(T(L.descartar), sai); else sai(); }, escH(T(L.cancelar)), 'edCancela') : '') + '<span class="edSalvo' + (gravou ? '' : ' ruim') + (AV ? ' av' : '') + '" role="status">' + (!gravou ? escH(T(L.naoSalvou)) : pilha.length ? escH(T(L.salvo)) : '') + '</span><button type="button" class="pxBtn" data-a="desfazer"' + (pilha.length ? '' : ' disabled') + (R.semDesf && !pilha.length ? ' style="visibility:hidden"' : '') + '>' + escH(T(L.desfazer)) + '</button></header><div class="edCorpo ' + (R.cls || '') + '">' + R.html + '</div>';
     raiz.querySelectorAll('[data-rol]').forEach((e) => { const v = rol[e.dataset.rol]; if (v) { e.scrollTop = v[0]; e.scrollLeft = v[1]; } });
     const on = raiz.querySelector('.edLigas .on'); if (on && !rol.ligas) try { const p = on.parentNode; p.scrollLeft = on.offsetLeft - p.clientWidth / 2 + on.offsetWidth / 2; } catch (e) { /* nada */ }
     if (R.depois) R.depois();
   }
-  // o boneco da tela (só refaz se mudou)
-  function boneco(j, k, n, perto) {
-    const el = raiz.querySelector('.edPalco'); if (!el || !j) return; Palco.ligar(el);
-    const s = [Edicoes.ver, k, n, perto, j.nome, j.pos, j.numFixo, pilha.length].join('|'); if (s !== sigP || !Palco.m) { sigP = s; try { Palco.vestir(j, k, n, perto); } catch (e) { console.warn('[Editar] boneco:', e); } }
-  }
+  // o boneco da tela. modo: a câmera (ver Palco.vestir)
+  let frente = '';
+  function boneco(j, k, n, modo) { const f = raiz.dataset.chave + (modo || ''); if (f !== frente) { frente = f; Palco.giro = -Math.PI / 2; } const el = raiz.querySelector('.edPalco'); if (!el || !j) return; Palco.ligar(el); try { Palco.vestir(j, k, n, modo || ''); } catch (e) { console.warn('[Editar] boneco:', e); } }
+  const girar = () => btn(() => { Palco.giro += Math.PI; Palco.pintar(); }, ico('virar', 20), 'edGira', 'aria-label="' + escH(T(L.virar)) + '"');   // (8.12.0) as costas num toque (o número, as marcas)
   const abas = (t, lista) => '<nav class="edAbas">' + lista.map(([a, ic, n]) => btn(() => { if (t.aba !== a) { t.aba = a; t.troca = false; t.sel = null; render(); } }, ico(ic, 22) + '<span>' + escH(T(n)) + '</span>', t.aba === a ? 'on' : '')).join('') + '</nav>';
   const faixaLigas = (t, ls) => '<div class="edLigas" data-rol="ligas">' + ls.map((l) => btn(() => { t.l = l; if (l === 'SEL' && !SEL) carregarSel(); else render(); }, escH(T(LIGA_N[l])), t.l === l ? 'on' : '')).join('') + '</div>';
   const cartaoT = (k, fn) => btn(() => fn(k), (editado(k) ? '<i class="edMarca">' + ico('lapis', 12) + '</i>' : '') + img(k, 40) + '<b>' + escH(T(time(k).nome)) + '</b>' + estrelasTxt(estrelasDe(k)), 'edTime');
@@ -316,14 +345,14 @@
       const k = t.k, tm = time(k), vz = ehVz(k), sel = !!tm.selecao, f = forcaDe(k), lg = ligaDe(k);
       const ab = [['dados', 'ficha', L.aTime], ['escudo', 'escudo', L.aEscudo], ['uni', 'camisa', L.aUni], ['elenco', 'gente', L.aElenco]]; if (!vz && !sel && !tm.convidado && !AV) ab.push(['liga', 'taca', L.aLiga]); if (AV) ab.splice(3, 1);
       const A = ABAS_T[t.aba](t, k, tm), st = estrelasDe(k);
-      const lado = t.aba === 'dados' || t.aba === 'uni' ? '<aside class="edLado"><div class="edPalco"></div>' + (AV ? '' : '<div class="edForca">' + ['gk', 'def', 'mid', 'fwd'].map((s) => '<span><small>' + escH(T(L[s])) + '</small><b>' + p100(f[s]) + '</b></span>').join('') + '</div>') + '</aside>' : '';
+      const lado = t.aba === 'dados' || t.aba === 'uni' ? '<aside class="edLado"><div class="edPalco">' + girar() + '</div>' + (AV ? '' : '<div class="edForca">' + ['gk', 'def', 'mid', 'fwd'].map((s) => '<span><small>' + escH(T(L[s])) + '</small><b>' + p100(f[s]) + '</b></span>').join('') + '</div>') + '</aside>' : '';
       return { tit: T(tm.nome), img: img(k, 32), sub: AV ? '' : estrelasTxt(st) + ' <span>' + escH(T(L.forca)) + ' ' + p100(f.media) + '</span> <span>' + escH(T(LIGA_N[lg])) + '</span>', html: abas(t, ab) + A.html + lado, cls: 'com',
-        depois: () => { if (lado) { const E = elencoDe(k), craque = t.gk ? E.find((j) => j.pos === 'GK') : E.slice(0, 11).filter((j) => j.pos !== 'GK').sort((a, b) => b.media - a.media)[0]; boneco(craque, k, t.kit || 0); } if (A.depois) A.depois(); } };
+        depois: () => { if (lado || t.aba === 'escudo') { const E = elencoDe(k), craque = t.gk ? E.find((j) => j.pos === 'GK') : E.slice(0, 11).filter((j) => j.pos !== 'GK').sort((a, b) => b.media - a.media)[0]; boneco(craque, k, t.kit || 0, t.aba === 'escudo' ? 'peito' : ''); } if (A.depois) A.depois(); } };
     },
     jog(t) {
       const j = jogDe(t.P), k = t.P.k || (AV ? AVK : Object.keys(SBE.FAB)[0]), A = ABAS_J[t.aba](t, j, t.P);
       return { tit: j.nome, img: t.P.k ? img(t.P.k, 32) : '', sub: AV ? selo(j.posN || j.pos) : selo(j.posN || j.pos) + ' <span>' + escH(T(L.forca)) + ' <b class="edMedT">' + p100(j.media) + '</b></span> <span>' + escH(t.P.k ? T(time(t.P.k).nome) : T(L.semTime)) + '</span>', cls: 'com',
-        html: abas(t, [['dados', 'ficha', L.aDados], ['visual', 'rosto', L.aVisual]].concat(AV ? [] : [['hab', 'barras', L.aHab]])) + A.html + '<aside class="edLado"><div class="edPalco"></div>' + (A.pe || '') + '</aside>', depois: () => { boneco(j, k, 0, t.aba === 'visual' && t.perto !== false); if (A.depois) A.depois(); } };
+        html: abas(t, [['dados', 'ficha', L.aDados], ['visual', 'rosto', L.aVisual], ['cel', 'festa', L.comemora]].concat(AV ? [] : [['hab', 'barras', L.aHab]])) + A.html + '<aside class="edLado"><div class="edPalco">' + (t.aba === 'cel' ? '' : girar()) + '</div>' + (A.pe || '') + '</aside>', depois: () => { boneco(j, k, 0, t.aba === 'cel' ? 'festa' : t.aba === 'visual' && t.perto !== false ? 'rosto' : ''); if (A.depois) A.depois(); } };
     },
     ligas(t) {
       const op = LIGAS_JOGO.slice(0, 2).concat(['R'], LIGAS_JOGO.slice(2)).map((l) => [l, T(LIGA_N[l])]);
@@ -372,7 +401,7 @@
         passo(L.gola, T(GOLA_N[M.gola || 'redonda']), (d) => poe('g', (Q) => { Q.gola = gira(G, Q.gola || 'redonda', d); })) + passo(L.textura, T(TEX_N[(M.tex && M.tex.t) || '']), (d) => poe('t', (Q) => { const v = gira(TX, (Q.tex && Q.tex.t) || '', d); if (v) Q.tex = { t: v, k: 0.07 }; else delete Q.tex; })) + '</div>',
       depois: () => {
         const o = { camisa: U[0], listra: U[1], gola: U[2], calcao: U[3] };
-        raiz.querySelectorAll('canvas[data-m]').forEach((c) => { const m = MODS()[+c.dataset.m], Q = {}; vestirModelo(Q, m.M, U); miniCamisa(c, Q, o); });
+        pintarMods(raiz.querySelectorAll('canvas[data-m]'), U, o, t.vistoM ? null : assina(M));
         raiz.querySelectorAll('canvas[data-esc]').forEach((c) => miniCamisa(c, { base: 'c', gola: 'redonda' }, o, urlT(k), c.dataset.esc));
         const on = raiz.querySelector('.edMods .on'), p = on && on.parentNode; if (p && !t.vistoM) { t.vistoM = 1; p.scrollLeft = on.offsetLeft - p.clientWidth / 2; }
       } };
@@ -412,7 +441,7 @@
   }
   function criarJogador() {
     const sem = (Math.random() * 4294967296) >>> 0; let l;
-    mudar('', (D) => { l = D.livres.length; const h = SBE.gerarHab(6.5, 'FWD', sem); D.livres.push({ nome: T(L.nomeNovoJ), g: 'M', pos: 'FWD', sem, ap: apSorteada(sem, 'M'), hab: Edicoes.HABS.map((n) => r1(h[n])) }); }); ir({ n: 'jog', P: { l }, aba: 'dados' });
+    mudar('', (D) => { l = D.livres.length; const h = SBE.gerarHab(6.5, 'FWD', sem); D.livres.push({ nome: T(L.nomeNovoJ), g: 'M', pos: 'FWD', sem, ap: apSorteada(sem, 'M'), hab: Edicoes.HABS.map((n) => r1(h[n])), cel: celSorteada() }); }); ir({ n: 'jog', P: { l }, aba: 'dados' });
   }
   const apSorteada = (sem, g) => { const a = typeof aparenciaDoJogador === 'function' ? aparenciaDoJogador(sem, g) : gerarAparencia(sem, g), o = {}; for (const c of AP) if (a[c] != null) o[c] = a[c]; return copia(o); };
 
@@ -438,6 +467,16 @@
     CORES_M(N, (c) => { const x = c.toLowerCase(); if (!mapa[x]) mapa[x] = vez[n++ % 4]; return mapa[x]; });
     for (const x of Object.keys(Q)) delete Q[x]; Object.assign(Q, N); for (const x in guarda) if (guarda[x] != null) Q[x] = guarda[x]; if (!Q.gola) Q.gola = 'redonda'; if (!Q.golaCor) Q.golaCor = 'g'; if (!Q.punho) Q.punho = 'l';
   }
+  // (8.12.0) as miniaturas dos modelos ficam guardadas por cor (41 desenhos, ponto por ponto: refazer todas travava o toque no celular). As que estão
+  //   à vista saem na hora; o resto entra aos poucos, uma parte por quadro.
+  let minis = new Map(), chMinis = '';
+  function pintarMods(L2, U, o, alvo) {
+    const ch = U.slice(0, 4).join(); if (ch !== chMinis) { chMinis = ch; minis = new Map(); } const cvs = Array.from(L2), falta = [];
+    const faz = (c) => { const i = +c.dataset.m; let q = minis.get(i); if (!q) { const Q = {}; vestirModelo(Q, MODS()[i].M, U); q = document.createElement('canvas'); q.width = 44; q.height = 40; miniCamisa(q, Q, o); minis.set(i, q); } c.getContext('2d').drawImage(q, 0, 0); };
+    const p = cvs[0] && cvs[0].closest('.edMods'), x0 = p ? p.scrollLeft - 60 : 0, x1 = p ? x0 + p.clientWidth + 120 : 1e9;
+    cvs.forEach((c) => { const b = c.parentNode, i = +c.dataset.m; if (minis.has(i) || (b.offsetLeft - (p ? p.offsetLeft : 0) > x0 && b.offsetLeft - (p ? p.offsetLeft : 0) < x1) || (alvo && MODS()[i].s === alvo)) faz(c); else falta.push(c); });
+    const resto = () => { const t0 = performance.now(); while (falta.length && performance.now() - t0 < 5) { const c = falta.shift(); if (c.isConnected && ch === chMinis) faz(c); } if (falta.length && falta[0].isConnected) requestAnimationFrame(resto); }; if (falta.length) requestAnimationFrame(resto);
+  }
   function miniCamisa(cv, M, o, escUrl, esc) {            // a camisa em miniatura (44 x 40), com a mesma conta do motor
     const g = cv.getContext('2d'), f = compilarModelo(M, o), D = g.createImageData(44, 40), px = (x, y, c) => { const i = (y * 44 + x) * 4; D.data[i] = c[0]; D.data[i + 1] = c[1]; D.data[i + 2] = c[2]; D.data[i + 3] = 255; };
     for (let y = 2; y < 38; y++) for (let x = 0; x < 44; x++) {
@@ -452,14 +491,22 @@
   const lista = (l, nomes) => (v, d) => gira(l, v, d);
   const ABAS_J = {
     dados(t, j, P) {
-      const r0 = P.l != null ? DD().livres[P.l] : (DD().j[P.k] || {})[P.i], vz = P.k && ehVz(P.k), CE = [''].concat(Object.keys(CELEBRACOES).filter((c) => CELEBRACOES[c].loja || CELEB_BASE.includes(c))), ce = r0 && r0.cel && (typeof r0.cel === 'string' ? r0.cel : r0.cel[0] === r0.cel[1] ? r0.cel[0] : '');
+      const r0 = P.l != null ? DD().livres[P.l] : (DD().j[P.k] || {})[P.i], vz = P.k && ehVz(P.k);
       return { html: '<div class="edRola edForm" data-rol="c">' + campo(L.nome, j.nome, 22, (v) => { const x = limpo(v, 22); if (x && x !== j.nome) mudaJ(P, 'nome', (r) => { r.ant = Array.from(new Set((r.ant || []).concat([r.nome]))).filter((n) => n !== x).slice(-4); r.nome = x; }); render(); }, 'larga') +
         passo(L.numero, j.numFixo ? String(j.numFixo) : T(L.auto), (d) => { mudaJ(P, 'num', (r) => { const v = ((r.num | 0) + d + 100) % 100; if (v) r.num = v; else delete r.num; }); render(); }) +
         (AV ? '' : chips(L.corpo, [['M', T(L.masc)], ['F', T(L.fem)]], j.genero === 'F' ? 'F' : 'M', (g) => { if (g === (j.genero === 'F' ? 'F' : 'M')) return; mudaJ(P, 'g', (r) => { r.g = g; const a = apSorteada((Math.random() * 4294967296) >>> 0, g); for (const c of ['estilo', 'barba', 'rosto']) r.ap[c] = a[c]; }); render(); })) +
         (vz ? '' : chips(L.posicao, Object.keys(PAL_POS).map((p) => [p, T(PAL_POS[p][1])]), j.posN || j.pos, (p) => { mudaJ(P, 'pos', (r) => { r.pos = p; }, true); render(); })) +
-        passo(L.comemora, ce ? T(CELEBRACOES[ce].nome) : T(L.variada), (d) => { const v = gira(CE, ce || '', d); mudaJ(P, 'cel', (r) => { if (v) r.cel = [v, v]; else delete r.cel; }); render(); }) +
         (AV ? '' : '<div class="edBts larga">' + btn(() => (P.l != null ? colocar(P.l) : mandar(P)), ico('escudo', 18) + escH(T(P.l != null ? L.porNoTime : L.outroTime))) + btn(() => { let l; mudar('', (D) => { l = D.livres.length; const r = registro(j, true); delete r.ant; D.livres.push(r); }); ir({ n: 'jog', P: { l }, aba: 'dados' }); }, escH(T(L.copiar))) +
         (P.l != null ? btn(() => pergunta(Tf(L.cExcluir, j.nome), () => { mudar('', (D) => { D.livres.splice(P.l, 1); }); pilhaT.pop(); render(); }), ico('lixo', 18) + escH(T(L.excluir))) : btn(() => { mudar('', (D) => { guardarVindos(D, P.k, P.i); delete D.j[P.k][P.i]; if (!Object.keys(D.j[P.k]).length) delete D.j[P.k]; }); render(); }, escH(T(L.original1)), '', r0 && !(DD().t[P.k] || {}).novo ? '' : 'disabled')) + '</div>') + '</div>' };
+    },
+    // (8.12.0, pedido do Herick) AS DUAS COMEMORAÇÕES: em cima, a que está sendo escolhida; embaixo, todas as do jogo. Tocou, o boneco faz.
+    cel(t, j, P) {
+      const C = celDe(j), i = t.slot ? 1 : 0, poe = (c, toca) => { t.toca = toca; mudaJ(P, 'cel' + i, (r) => { r.cel = c; }); render(); };
+      const nome = (k) => escH(T(CELEBRACOES[k].nome)) + (CELEBRACOES[k].cartao ? '<i class="edAma" title="' + escH(T(L.amarelo)) + '"></i>' : '');
+      return { html: '<div class="edCel"><div class="edDois">' + [0, 1].map((q) => btn(() => { t.slot = q; t.toca = C[q]; render(); }, '<small>' + escH(T(q ? L.cel2 : L.cel1)) + '</small><b>' + nome(C[q]) + '</b>', q === i ? 'on' : '')).join('') + '</div>' +
+        '<div class="edRola edCels" data-rol="c">' + TODAS_CEL().map((k) => btn(() => { if (C[i] === k) { t.toca = k; render(); return; } const N = C.slice(); if (N[1 - i] === k) N[1 - i] = N[i]; N[i] = k; poe(N, k); }, '<b>' + nome(k) + '</b>', C[i] === k ? 'on' : C[1 - i] === k ? 'ja' : '', CELEBRACOES[k].cartao ? 'aria-label="' + escH(T(CELEBRACOES[k].nome) + '. ' + T(L.amarelo)) + '"' : '')).join('') + '</div></div>',
+        pe: '<div class="edBts">' + btn(() => { Palco.tocar(C[i]); }, ico('toca', 18), '', 'aria-label="' + escH(T(L.verDeNovo)) + '"') + btn(() => { const N = celSorteada(); poe(N, N[i]); }, ico('dado', 18) + escH(T(L.sortear))) + '</div>',
+        depois: () => { if (t.toca) { const k = t.toca; t.toca = ''; Palco.tocar(k); } } };
     },
     visual(t, j, P) {
       const g = j.genero === 'F' ? 'F' : 'M', V = ap(j), N = (n) => T(n), poe = (id, fn) => { mudaJ(P, id, (r) => fn(r.ap)); render(); };
@@ -511,7 +558,7 @@
     const f = (id, ic, n) => btn(() => { PX.ferr = id; render(); }, ico(ic, 22) + '<span>' + escH(T(n)) + '</span>', PX.ferr === id ? 'on' : '');
     const us = {}; for (const c of PX.G) if (c) us[c.toLowerCase()] = 1; const pal = Array.from(new Set(Object.keys(us).slice(0, 52).concat(time(k).uni.filter(ehHex).map((c) => c.toLowerCase()), PAL32))), grava = (G) => { mudar('', (D) => { const e = regT(D, k); e.emb = fazEmb(G); }); render(); };
     return { html: '<div class="edTela"><canvas class="edPix"></canvas></div><div class="edFerr"><div class="edGr">' + f('lapis', 'lapis', L.lapis) + f('borracha', 'borracha', L.borracha) + f('balde', 'balde', L.balde) + f('conta', 'conta', L.conta) + btn(() => { PX.esp = !PX.esp; render(); }, ico('espelho', 22) + '<span>' + escH(T(L.espelho)) + '</span>', PX.esp ? 'on' : '') + btn(() => { PX.zoom = !PX.zoom; if (PX.zoom && !PX.vx && !PX.vy) PX.vx = PX.vy = 8; render(); }, ico('lupa', 22) + '<span>' + escH(T(L.zoom)) + '</span>', PX.zoom ? 'on' : '') + '</div>' +
-      '<div class="edPalE"><div class="edAtual"><i style="background:' + PX.cor + '"></i>' + (PX.zoom ? '<canvas class="edMini" width="64" height="64"></canvas>' : '<img class="edEsc" src="' + urlT(k) + '" alt="">') + '</div><div class="edRola edPal" data-rol="p">' + pal.map((c) => '<button type="button" class="edQ' + (c === PX.cor.toLowerCase() ? ' on' : '') + '" style="background:' + c + '" ' + act(() => { PX.cor = c; if (PX.ferr === 'borracha' || PX.ferr === 'conta') PX.ferr = 'lapis'; render(); }) + ' aria-label="' + c + '"></button>').join('') + '<button type="button" class="edQ mais" ' + act(() => corDe(PX.cor, (c) => { PX.cor = c; if (PX.ferr === 'borracha') PX.ferr = 'lapis'; render(); })) + ' aria-label="' + escH(T(L.outraCor)) + '">+</button></div></div>' +
+      '<div class="edPalE"><div class="edAtual"><i style="background:' + PX.cor + '"></i>' + (PX.zoom ? '<canvas class="edMini" width="64" height="64"></canvas>' : '<img class="edEsc" src="' + urlT(k) + '" alt="">') + '</div><div class="edRola edPal" data-rol="p">' + pal.map((c) => '<button type="button" class="edQ' + (c === PX.cor.toLowerCase() ? ' on' : '') + '" style="background:' + c + '" ' + act(() => { PX.cor = c; if (PX.ferr === 'borracha' || PX.ferr === 'conta') PX.ferr = 'lapis'; render(); }) + ' aria-label="' + c + '"></button>').join('') + '<button type="button" class="edQ mais" ' + act(() => corDe(PX.cor, (c) => { PX.cor = c; if (PX.ferr === 'borracha') PX.ferr = 'lapis'; render(); })) + ' aria-label="' + escH(T(L.outraCor)) + '">+</button></div><div class="edPalco"></div></div>' +
       '<div class="edBts">' + btn(() => modelosEscudo(k, grava), ico('grade', 18) + escH(T(L.modelos))) + btn(() => arquivo('image/*', (F) => importarImagem(F, k, grava)), ico('foto', 18) + escH(T(L.imagem))) + btn(() => pergunta(T(L.cLimpar), () => grava(new Array(1024).fill(''))), ico('lixo', 18) + escH(T(L.limpar))) + '</div></div>', depois: () => ligarPix(k) };
   }
   function ligarPix(k) {
@@ -641,15 +688,18 @@
 #editar .edInicio { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } #editar .edGrande { flex-direction: column; justify-content: center; gap: 8px; min-height: 124px; padding: 6px 2px 2px; } #editar .edGrande b { font: 700 13px/1.15 var(--font-display); letter-spacing: 0; min-height: 2.3em; display: flex; align-items: center; justify-content: center; text-align: center; overflow-wrap: anywhere; }
 #editar .edPainel .edBts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } #editar .edPainel .edBts .pxBtn { font-size: 11px; letter-spacing: 0; justify-content: center; }
 #editar .edBts { display: flex; flex-wrap: wrap; gap: 6px; } #editar .edBts .pxBtn { flex: 1 1 auto; } #editar .edRod { flex: none; }
-#editar .edAbas { flex: none; width: 82px; display: flex; flex-direction: column; gap: 4px; } #editar .edAbas .pxBtn { flex: 1 1 0; width: 100%; min-height: 44px; max-height: 64px; flex-direction: column; justify-content: center; gap: 2px; padding: 0; font: 700 10px/1 var(--font-body); letter-spacing: 0; text-transform: none; }
+#editar .edAbas { flex: none; width: 82px; display: flex; flex-direction: column; gap: 4px; } #editar .edAbas .pxBtn { flex: 1 1 0; width: 100%; min-height: 44px; max-height: 64px; flex-direction: column; justify-content: center; gap: 2px; padding: 0; font: 700 10px/1 var(--font-body); letter-spacing: -.03em; text-transform: none; }
 #editar .edLado { flex: 0 0 26%; min-width: 0; display: flex; flex-direction: column; gap: 4px; } #editar .edPalco { position: relative; flex: 1 1 auto; min-height: 0; background: radial-gradient(ellipse 60% 45% at 50% 55%, rgba(240,190,90,.28), rgba(0,0,0,0) 75%); overflow: hidden; } #editar .edCv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#editar .edGira { position: absolute; right: 0; bottom: 0; z-index: 1; padding: 2px; } #editar .edPalE .edPalco { flex: 0 0 96px; } #editar .edSalvo.av { display: none; } #editar .edCancela { flex: none; }
+#editar .edCel { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; } #editar .edDois { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } #editar .edDois .pxBtn { flex-direction: column; justify-content: center; gap: 2px; text-transform: none; letter-spacing: 0; } #editar .edDois small { font: 600 10.5px/1 var(--font-body); } #editar .edDois b { font: 700 13px/1.1 var(--font-body); overflow-wrap: anywhere; text-align: center; }
+#editar .edCels { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px; align-content: start; } #editar .edCels .pxBtn { padding: 2px 3px; justify-content: center; text-align: center; text-transform: none; letter-spacing: 0; } #editar .edCels b { font: 600 12px/1.1 var(--font-body); overflow-wrap: anywhere; } #editar .edCels .ja { border-image-source: var(--sp-escuro); } #editar .edAma { display: inline-block; width: 8px; height: 11px; margin-left: 5px; background: #ffd400; vertical-align: -1px; border: 1px solid #2a1206; }
 #editar .edForca { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; } #editar .edForca small { display: block; font-size: 10px; color: #dcc08c; } #editar .edForca b { font: 700 16px/1.1 var(--font-display); }
 #editar .edForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; align-content: start; } #editar .larga { grid-column: 1 / -1; }
 #editar .edLin { min-width: 0; } #editar .edLin > span { display: block; font: 700 11px/1.1 var(--font-body); color: #dcc08c; margin: 0 0 2px 2px; }
-#editar .edTxt { flex: none; width: 100%; height: 44px; margin: 0; padding: 0 10px; border: 2px solid #6b4a22; border-radius: 0; background: #fff0c8; color: #2a1206; font: 600 15px/1 var(--font-body); user-select: text; -webkit-user-select: text; } #editar .edTxt:focus { outline: 2px solid var(--mx-laranja); outline-offset: 0; }
+#editar .edTxt { flex: none; width: 100%; height: 44px; margin: 0; padding: 0 10px; border: 2px solid #6b4a22; border-radius: 0; background: #fff0c8; color: #2a1206; font: 600 16px/1 var(--font-body); user-select: text; -webkit-user-select: text; } #editar .edTxt:focus { outline: 2px solid var(--mx-laranja); outline-offset: 0; }
 #editar .edPasso { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px; align-items: center; } #editar .edPasso .pxBtn { font-size: 20px; padding: 0; } #editar .edPasso b { display: flex; align-items: center; justify-content: center; min-height: 40px; text-align: center; font: 600 12.5px/1.1 var(--font-body); overflow-wrap: anywhere; background: rgba(255,240,200,.08); padding: 0 3px; }
 #editar .edChips { display: flex; gap: 4px; flex-wrap: wrap; } #editar .edChips .pxBtn { flex: 1 1 0; padding: 2px 2px; font-size: 11px; letter-spacing: 0; }
-#editar .edCores { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 5px; } #editar .edCor { appearance: none; -webkit-appearance: none; margin: 0; padding: 3px; min-height: 48px; border: 2px solid #6b4a22; background: rgba(255,240,200,.06); color: var(--mx-creme); font: 600 11px/1.05 var(--font-body); cursor: pointer; display: flex; flex-direction: column; gap: 3px; } #editar .edCor i { display: block; flex: 1 1 auto; min-height: 24px; border: 1px solid rgba(255,255,255,.35); }
+#editar .edCores { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 5px; } #editar .edCor { appearance: none; -webkit-appearance: none; margin: 0; padding: 3px; min-height: 48px; border: 2px solid #6b4a22; background: rgba(255,240,200,.06); color: var(--mx-creme); font: 600 11px/1.05 var(--font-body); cursor: pointer; display: flex; flex-direction: column; gap: 3px; } #editar .edCor i { display: block; flex: 1 1 auto; min-height: 24px; border: 1px solid rgba(255,255,255,.35); }
 #editar .edPal { display: grid; grid-template-columns: repeat(auto-fill, 40px); gap: 4px; } #editar .edTons { display: flex; flex-wrap: wrap; gap: 4px; } #editar .edQ { appearance: none; -webkit-appearance: none; width: 40px; height: 40px; margin: 0; padding: 0; border: 2px solid #3a2410; color: #fff; font: 700 18px/1 var(--font-body); cursor: pointer; } #editar .edQ.on { border-color: #fff; box-shadow: 0 0 0 2px var(--mx-laranja); } #editar .edQ.mais { background: repeating-linear-gradient(45deg, #a8201a 0 8px, #1a7a3c 8px 16px, #1d4fa0 16px 24px); text-shadow: 0 1px 2px #000; }
 #editar .edMods { min-height: 54px; display: flex; gap: 4px; overflow-x: auto; touch-action: pan-x; padding: 2px; } #editar .edMod { appearance: none; -webkit-appearance: none; flex: none; width: 54px; height: 48px; margin: 0; padding: 2px; border: 2px solid #6b4a22; background: rgba(255,240,200,.1); cursor: pointer; } #editar .edMod.on { border-color: #fff; box-shadow: 0 0 0 2px var(--mx-laranja); } #editar .edMod canvas { width: 44px; height: 40px; image-rendering: pixelated; display: block; margin: 0 auto; }
 #editar .edLigas { flex: none; display: flex; gap: 4px; overflow-x: auto; touch-action: pan-x; padding-bottom: 2px; } #editar .edLigas .pxBtn { flex: none; white-space: nowrap; }
@@ -686,32 +736,36 @@
     raiz.addEventListener('keyup', (e) => e.stopPropagation());
   }
   const escFora = (e) => { if (raiz && e.key === 'Escape' && !raiz.contains(e.target)) { e.stopPropagation(); e.preventDefault(); voltar(); } };
-  let abrindo = false;
-  // avulso({ tipo: 'time' | 'jog', time: { nome, sigla, cidade, uni, uni2, kit, emb }, jog: { nome, pos, sem, ap, num } }) => Promise com o time ou o jogador pronto
-  function avulso(op) { if (raiz || abrindo) return Promise.reject(new Error('o Editar já está aberto')); return new Promise((ok, nao) => { AV = { op, ok, antes: JSON.stringify(DD()) }; abrir().catch((e) => { AV = null; nao(e); }); }); }
+  let abrindo = false, pausaAntes = false;
+  // avulso({ tipo: 'time' | 'jog', time: { nome, sigla, cidade, uni, uni2, kit, emb }, jog: { nome, pos, sem, ap, num, cel: [k1, k2] } }) => Promise com o time ou o jogador pronto
+  function avulso(op) { if (raiz || abrindo) return Promise.resolve(null);   // (8.12.0) dois toques no botão que abre: o segundo não faz nada
+    return new Promise((ok, nao) => { AV = { op, ok, antes: JSON.stringify(DD()) }; abrir().catch((e) => { AV = null; nao(e); }); }); }
   async function abrir(passo) {   // passo(0..1): a barra da tela da logo (jogo.js: carregarComLogo)
-    if (raiz || abrindo) return; abrindo = true; css(); let nP = 0; const mais = (P) => { const f = () => { nP++; if (passo) passo(nP / 7); }; P.then(f, f); return P; };
+    if (raiz || abrindo) return; abrindo = true; css(); pausaAntes = typeof RENDER_PAUSADO !== 'undefined' && RENDER_PAUSADO; try { pausarRender(true); } catch (e) { /* nada */ }   // (8.12.0) o 3D que está atrás (a sala, o campo) não é desenhado enquanto a tela está aberta
+    let nP = 0; const mais = (P) => { const f = () => { nP++; if (passo) passo(nP / 7); }; P.then(f, f); return P; };
     raiz = document.createElement('div'); raiz.id = 'editar'; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-label', T(L.editar)); (document.getElementById('raizJogo') || document.body).appendChild(raiz);
     try {
       const S = (await mais(Fases.carregar('serieb'))).dados; SBD = S; SBE = S.editar; const outros = await Promise.allSettled(['varzea', 'uniformes', 'estadiosA', 'cosmeticos', 'mundo'].map((id) => mais(Fases.carregar(id)))); VZD = outros[0].status === 'fulfilled' ? outros[0].value.dados : null;
       if (Object.keys(DD().t).concat(Object.keys(DD().j)).some((k) => k.startsWith('sel_'))) try { SEL = await Fases.carregar('selecoes'); SEL.registrar(SBD); } catch (e) { SEL = null; }
-      SBE.sessao(true); pilha = []; gravou = true; ultMud = { id: '', t: 0 }; sigP = ''; pilhaT = [{ n: 'inicio' }]; if (AV) prepararAvulso(); eventos(); window.addEventListener('keydown', escFora, true); render();
+      SBE.sessao(true); pilha = []; gravou = true; ultMud = { id: '', t: 0 }; pilhaT = [{ n: 'inicio' }]; if (AV) prepararAvulso(); eventos(); window.addEventListener('keydown', escFora, true); render();
     } catch (e) { fechar(); throw e; } finally { abrindo = false; }
   }
   function prepararAvulso() {
     const D = DD(), t = AV.op.time, g = AV.op.jog; D.t[AVK] = { novo: 1, nome: t.nome, sigla: t.sigla, cidade: t.cidade || '', tecnico: 'Professor', formacao: '4-4-2', tatica: 'tikitaka', uf: 'SP', uni: t.uni.slice(), uni2: t.uni2.slice(), kit: copia(t.kit && t.kit[0] ? t.kit : [{ gola: 'redonda', golaCor: 'g', punho: 'l' }, { gola: 'redonda', golaCor: 'g', punho: 'l' }]), emb: copia(t.emb) };
     SBE.aplicar(); regT(D, AVK); if (AV.op.tipo === 'time') { pilhaT = [{ n: 'time', k: AVK, aba: 'dados', kit: 0 }]; return; }
-    const h = SBE.gerarHab(4, g.pos, g.sem); D.livres.push(Object.assign({ nome: g.nome, g: g.g || 'M', pos: g.pos, sem: g.sem, ap: copia(g.ap), hab: Edicoes.HABS.map((n) => r1(h[n])) }, g.num ? { num: g.num } : null)); pilhaT = [{ n: 'jog', P: { l: D.livres.length - 1 }, aba: 'dados' }];
+    const h = SBE.gerarHab(4, g.pos, g.sem); D.livres.push(Object.assign({ nome: g.nome, g: g.g || 'M', pos: g.pos, sem: g.sem, ap: copia(g.ap), hab: Edicoes.HABS.map((n) => r1(h[n])), cel: Array.isArray(g.cel) && g.cel.length === 2 && g.cel.every((k) => CELEBRACOES[k]) ? g.cel.slice() : celSorteada() }, g.num ? { num: g.num } : null)); pilhaT = [{ n: 'jog', P: { l: D.livres.length - 1 }, aba: 'dados' }];
   }
   function sairDoAvulso() {
-    const A = AV, D = DD(), l = D.livres[D.livres.length - 1], e = D.t[AVK] || {}, q = A.op.tipo === 'time' ? { nome: e.nome, sigla: e.sigla, cidade: e.cidade || '', uni: copia(e.uni), uni2: copia(e.uni2), kit: copia(e.kit || [null, null]), emb: copia(e.emb) } : { nome: l.nome, g: l.g, pos: l.pos, sem: l.sem, ap: copia(l.ap), num: l.num || 0 };
-    Object.assign(D, JSON.parse(A.antes)); AV = null; SBE.aplicar(); return () => A.ok(q);
+    const A = AV, D = DD(), larga = A.larga, l = D.livres[D.livres.length - 1], e = D.t[AVK] || {}, q = A.op.tipo === 'time' ? { nome: e.nome, sigla: e.sigla, cidade: e.cidade || '', uni: copia(e.uni), uni2: copia(e.uni2), kit: copia(e.kit || [null, null]), emb: copia(e.emb) } : { nome: l.nome, g: l.g, pos: l.pos, sem: l.sem, ap: copia(l.ap), num: l.num || 0, cel: (l.cel || celSorteada()).slice() };
+    Object.assign(D, JSON.parse(A.antes)); AV = null; SBE.aplicar(); return () => A.ok(larga ? null : q);
   }
   function fechar() {
     let fim = null; if (AV) try { fim = sairDoAvulso(); } catch (e) { console.error('[Editar] avulso:', e); const A = AV; AV = null; fim = () => A && A.ok(null); }
     window.removeEventListener('keydown', escFora, true); try { if (SBE) SBE.sessao(false); } catch (e) { console.warn('[Editar] fechar:', e); }
-    Palco.fim(); if (arqIn) { arqIn.remove(); arqIn = null; } if (raiz) raiz.remove(); raiz = null; pilha = []; pilhaT = []; H = []; mods = null; PX.k = ''; brA = null; if (fim) fim();
+    try { pausarRender(pausaAntes); } catch (e) { /* nada */ }
+    Palco.fim(); if (arqIn) { arqIn.remove(); arqIn = null; } if (raiz) { const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;z-index:46;touch-action:none'; (raiz.parentNode || document.body).appendChild(v); setTimeout(() => v.remove(), 320); raiz.remove(); } raiz = null; pilha = [];   // (8.12.0) o segundo toque de um toque duplo no Pronto não aperta o que estava embaixo
+    pilhaT = []; H = []; frente = ''; mods = null; minis = new Map(); chMinis = ''; PX.k = ''; brA = null; if (fim) fim();
   }
 
-  window.FutebolJS.registrarFase({ id: 'editar', nome: 'Editar', nucleoMinimo: '8.1.9', iniciar: async () => {}, abrir, avulso, fechar, _teste: { TL: () => TL(), ir, render, mudar, trocarLiga, trocarJogadores, validar, trocarEdicoes, tudoOriginal, reduzir, fazEmb, lerEmb, MODS, timesDe, elencoDe, criarTime, tirarTime, desfazer } });
+  window.FutebolJS.registrarFase({ id: 'editar', nome: 'Editar', nucleoMinimo: '8.1.9', iniciar: async () => {}, abrir, avulso, fechar, _teste: { TL: () => TL(), palco: Palco, celDe, todasCel: TODAS_CEL, ir, render, mudar, trocarLiga, trocarJogadores, validar, trocarEdicoes, tudoOriginal, reduzir, fazEmb, lerEmb, MODS, timesDe, elencoDe, criarTime, tirarTime, desfazer } });
 })();

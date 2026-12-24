@@ -69,7 +69,18 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.11.0';
+const VERSAO_JOGO = '8.12.0';
+// 8.12.0 (pedido do Herick): O MESTRE DE CLUBE CRESCE. Os prédios têm 10 níveis e a divisão libera (várzea 5, Acesso 6, 2ª 8, 1ª 10);
+//   o clube nasce só com o campo e constrói o resto; até 3 obras juntas; a dificuldade é escolhida na fundação (mestreNucleo.js). O mapa cresce
+//   nível a nível (mestreMapa.js, mestrePredios.js, mestreCidade.js). A HUD do mapa recolhe como a da cidade grande, bolinha no que é novo e
+//   recado que leva ao lugar (mestreAvisos.js). Tática, elenco e uniforme mudam na hora (mestrePaineis.js, editar.js). Marcas espelhadas na
+//   manga, no ombro e no calção; cada jogador tem as suas duas comemorações. Na partida (mestreJogo.js): 1x de verdade, barra de ordens pequena,
+//   PULAR no gol e no replay, câmera de TV que não corta quem está na lateral, terceira pessoa mais longe, a chance e o que decide o jogo.
+//   O CAMPO E OS ARREDORES (cenario.js, novo; vale para TODOS os modos): gramado e terra pintados ponto a ponto, bairro, céu, bancos, gols, beira do
+//   campo; a torcida tem frente, lado e costas. AS CENAS (mestreCenarios.js, novo): 25 lugares que mudam com o clube, repórter com o microfone certo.
+//   O TREINO (mestreTreino.js, novo): a semana montada sessão a sessão, nota e motivo de cada atleta, evolução, conversas e cenas. FORA DE CAMPO
+//   (mestreExtras.js, mestreForaCampo.js, mestreMiudezas.js, novos): jogador que quer sair, jogar ou ser emprestado, promessas com prazo e cobrança.
+//   O INTERVALO E O 2º TEMPO (mestreIntervalo.js, novo): 70 situações conforme o placar e o peso do jogo. ANÚNCIOS sempre opcionais (mestreAnuncio.js, novo).
 // 8.11.0 (pedido do Herick): AS DATAS ESPECIAIS, na data do jogo (datas.js). Na cidadezinha (festasVila.js): enfeites, caça aos ovos, presentes de Natal (+10 corações), a virada com fogos. O terreiro de festa virou interativo e muda com a data (terreiro.js, festaJogos.js: 17 brincadeiras).
 //   Dá para levar um morador junto (passeio.js: ele segue o jogador e vai nos brinquedos, +1 coração por brincadeira, até 10 por dia). Com 20 corações ele passa o contato do Zap Zap (contatos.js, mensagens1.js a 4.js: 50 mensagens de cada um dos 22). A cidade grande se enfeita e fala dos feriados do país do clube (festasMetro.js).
 // 8.10.1 (pedido do Herick): os bichos VOLTARAM A SER QUADRADOS, como o jogo todo (a versão arredondada, que não foi para o GitHub, saiu); só o husky mudou, também em caixas: a orelha era um cone pontudo. O material certo no modo Bonito ficou.
@@ -254,7 +265,7 @@ const CONFIG = {
   AI_SPEED_BALL: 4.96,       // (7.6.9) arrancada com a bola = a sua (USER_RUN_BALL; era 4,16)
   GK_SPEED: 4.4,
 
-  CAM: { back: 6.4, height: 4.3, ahead: 3.0, lookY: 0.9, turn: 2.2 }, // turn = rapidez do giro da câmera da bola
+  CAM: { back: 7.7, height: 5.0, ahead: 3.2, lookY: 0.9, turn: 2.2 }, // (8.12.0, pedido do Herick) um pouco mais longe (era 6,4 e 4,3) · turn = rapidez do giro da câmera da bola
   RUN_SHAKE: 0.07,           // força da tremida da câmera na corrida (0 = sem tremer)
   LABEL_RANGE: 15,           // até que distância aparecem as etiquetas de nome
 
@@ -1857,6 +1868,7 @@ function buildPitch(op) {
   // Aparência vem do campo da partida (CAMPOS[...].aparencia) + gramado alto/baixo + neve.
   const A = (PARTIDA && PARTIDA.campo.aparencia) || CAMPOS.estadio.aparencia;
   const alto = PARTIDA && PARTIDA.gramado === 'alto', neve = PARTIDA && PARTIDA.clima === 'neve';
+  const CN = neve ? null : window.Cenario; let feito = null;   // (8.12.0) o chão pintado ponto a ponto (cenario.js); sem o arquivo (e na neve), os quadrados de sempre
   g.fillStyle = A.fundo; g.fillRect(0, 0, c.width, c.height);
   const FW = CONFIG.FIELD_W * PPM;
   if (A.padrao === 'faixas' || A.padrao === 'xadrez') {
@@ -1865,8 +1877,8 @@ function buildPitch(op) {
       g.fillStyle = (i + j) % 2 ? A.gramaA : A.gramaB;
       g.fillRect(X(-HALF_L + i * sw), Y(-HALF_W) + j * FW / linhasZ, sw * PPM + 1, FW / linhasZ + 1);
     }
-    if (A.gasto) gramadoGasto(g, X, Y, A);
-  } else if (A.padrao === 'terra') {
+    if (A.gasto && !CN) gramadoGasto(g, X, Y, A);
+  } else if (A.padrao === 'terra' && !CN) {
     // VÁRZEA DA CIDADEZINHA: terra batida por dentro do alambrado (carecas claras e escuras, tufos de grama nas beiradas) e,
     // do lado de fora da tela, a grama da cidade em quadradinhos de 60 cm. Tudo em quadrados, como o resto do jogo.
     const pick = (arr) => arr[Math.random() * arr.length | 0];
@@ -1896,7 +1908,7 @@ function buildPitch(op) {
     g.restore();
   } else {
     g.fillStyle = A.gramaA; g.fillRect(X(-HALF_L), Y(-HALF_W), CONFIG.FIELD_L * PPM, FW);
-    if (A.padrao === 'manchas') {                 // várzea: grama irregular (QUADRADOS) e pedaços de terra
+    if (A.padrao === 'manchas' && !CN) {          // várzea: grama irregular (QUADRADOS) e pedaços de terra
       // nada de círculos lisos. Cada mancha é um "círculo" montado com quadrados: no miolo
       // quadrados grandes (~1 m) e na borda quadradinhos (~25 cm). Tudo cortado na linha do campo.
       const MARROM = ['#7a6a45', '#6b5a3e', '#85734b', '#8f7c52', '#5f4f36', '#74613f', '#9a8660'];
@@ -1933,8 +1945,9 @@ function buildPitch(op) {
       g.restore();
     }
   }
+  if (CN) try { feito = CN.pintarChao(g, c, { X, Y, PPM, sx, sz, A }); } catch (e) { console.warn('[Cenário] o chão:', e); }
   // Grama alta: mais escura e com mais "fiapos". Baixa: pontinhos leves.
-  for (let i = 0, n = alto ? 16000 : 9000; i < n; i++) {
+  for (let i = 0, n = alto ? 16000 : feito ? 0 : 9000; i < n; i++) {
     g.fillStyle = Math.random() < 0.5 ? (alto ? 'rgba(0,0,0,0.13)' : 'rgba(0,0,0,0.07)') : (alto ? 'rgba(160,220,120,0.07)' : 'rgba(255,255,255,0.05)');
     g.fillRect(Math.random() * c.width | 0, Math.random() * c.height | 0, alto ? 2 : 2, alto ? 3 : 2);
   }
@@ -1994,7 +2007,8 @@ function buildPitch(op) {
       g.beginPath(); g.arc(X(gx), Y(zs * HALF_W), 1 * PPM, a1, a1 + d, d < 0); g.stroke();
     }
   }
-  if (A.padrao === 'terra' && !neve) {             // cal gasta: a linha some em pedacinhos (o chão de terra aparece por baixo)
+  if (feito) CN.gastarLinhas(g, feito, { PPM, sx, sz });   // (8.12.0) a cal some onde pisam
+  if (A.padrao === 'terra' && !neve && !feito) {   // cal gasta: a linha some em pedacinhos (o chão de terra aparece por baixo)
     const im = g.getImageData(0, 0, c.width, c.height), d = im.data, lr = parseInt(A.linhas.slice(1, 3), 16), lg = parseInt(A.linhas.slice(3, 5), 16), lb = parseInt(A.linhas.slice(5, 7), 16);
     const tr = parseInt(A.gramaA.slice(1, 3), 16), tg = parseInt(A.gramaA.slice(3, 5), 16), tb = parseInt(A.gramaA.slice(5, 7), 16);
     for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - lr) < 6 && Math.abs(d[i + 1] - lg) < 6 && Math.abs(d[i + 2] - lb) < 6) {
@@ -2015,7 +2029,7 @@ function buildPitch(op) {
   const gramaFora = modeloCidade ? new THREE.MeshLambertMaterial({ map: drawTexture(64, 64, (q) => { const T2 = ['#527333', '#597a38', '#60813d', '#4e6e2f', '#688743', '#557635', '#5e7d3a', '#4b6a2c']; for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) { q.fillStyle = T2[Math.random() * T2.length | 0]; q.fillRect(a * 4, b * 4, 4, 4); } }, 320 / 9.6, 240 / 9.6) }) : null;
   const outer = new THREE.Mesh(new THREE.PlaneGeometry(320, 240), gramaFora || mat(neve ? 0xdde4ec : tipoEst === 'arenaB' ? 0x6e6a60 : tipoEst === 'varzea' ? 0x6b5a3e : tipoEst === 'society' ? (PARTIDA.campo.visual === 'futsal' ? 0x2a2e36 : 0x55595f) : 0x1c3a22));
   outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; outer.material.userData.gfxChao = 1;   // (8.1.11) o chão que os modos Bonito e O melhor detalham
-  if (!(op && op.semFundo)) { ESTADIO.add(outer); freeze(outer); } else { outer.geometry.dispose(); }
+  if (!(op && op.semFundo) && !(window.Cenario && PARTIDA && !PARTIDA.campo.decorar)) { ESTADIO.add(outer); freeze(outer); } else { outer.geometry.dispose(); }
   // Bandeirinhas de escanteio: cada uma é uma malha própria (4 chamadas de desenho em vez de 1)
   // porque a comemoração "chutar a bandeirinha" faz uma delas balançar. O pé fica na origem do
   // grupo, então girar o grupo inclina a haste a partir do chão.
@@ -2456,7 +2470,9 @@ const Marcas = (() => {
     for (let i = 0; i < W; i++) { tenta(i, 0); tenta(i, W - 1); tenta(0, i); tenta(W - 1, i); }
     while (fila.length) { const y = fila.pop(), x = fila.pop(); tenta(x + 1, y); tenta(x - 1, y); tenta(x, y + 1); tenta(x, y - 1); }
     for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (!fora[y * W + x] && !G.get(x, y)) G.px(x, y, '#ffffff');
-    G.contorno('#ffffff', true); G.contorno('#ffffff', false); G.contorno('#ffffff', true); G.contorno('#16161a', true);
+    // (8.12.0) desenho quase todo branco (a cruz da farmácia, o boi do açougue): a borda sai na cor da marca, senão ele some no meio do branco
+    let nc = 0, nb = 0; for (const c of G0.d) if (c) { const v = parseInt(c.slice(1), 16); nc++; if (0.3 * (v >> 16) + 0.59 * ((v >> 8) & 255) + 0.11 * (v & 255) > 232) nb++; }
+    const bd = nb > nc * 0.55 ? porId[id].fundo : '#ffffff'; G.contorno(bd, true); G.contorno(bd, false); G.contorno(bd, true); G.contorno('#16161a', true);
     const [c, g] = tela(W, W); G.desenhar(g, 0, 0, 1); cacheAdesivo[id] = c; return c;
   }
   // (8.3.0) A FAIXA do patrocínio na camisa: o fundo e o nome da marca, com o ícone do lado quando cabe (com = true). L e A em pixels
@@ -2465,9 +2481,11 @@ const Marcas = (() => {
     const k = id + L + 'x' + A + (com ? 'i' : ''); if (cacheFaixa[k]) return cacheFaixa[k]; const m = porId[id], [c, g] = tela(L, A); if (!m) return c;
     g.fillStyle = m.fundo; g.fillRect(0, 0, L, A); g.fillStyle = m.fundo2; g.fillRect(0, 0, L, 1); g.fillRect(0, A - 1, L, 1);
     const larg = (l) => largura(l.map((r) => r.t).join('')), l1 = m.linhas[0], l2 = m.linhas[1], junto = l2 ? l1.concat([{ t: ' ', c: '#fff' }], l2) : l1, x0 = com ? 34 : 2, W = L - x0 - 2, por = (l, y, e) => texto(g, x0 + Math.max(0, Math.round((W - larg(l) * e) / 2)), y, l, { esc: e, contorno: m.som }), alt = (e) => 7 * e;
+    // (8.12.0) nome comprido (só cabe na letra pequena): a letra fica com o dobro da ALTURA, para dar para ler de longe
+    const alto = (l, y) => { const w = Math.min(W + 2, larg(l) + 2), [c2, g2] = tela(w, 9); texto(g2, 1, 1, l, { esc: 1, contorno: m.som }); g.drawImage(c2, x0 + Math.max(-1, Math.round((W - w) / 2)), y - 2, w, 18); };
     if (com) grade(id).desenhar(g, 1, Math.round((A - 32) / 2), 1);
-    if (larg(junto) * 2 <= W) por(junto, Math.round((A - alt(2)) / 2), 2); else if (l2 && larg(l1) <= W && larg(l2) <= W && A >= 20) { const e = larg(l1) * 2 <= W && larg(l2) * 2 <= W && A >= 32 ? 2 : 1, t = alt(e) * 2 + e; por(l1, Math.round((A - t) / 2), e); por(l2, Math.round((A - t) / 2) + alt(e) + e, e); }
-    else if (larg(junto) <= W) por(junto, Math.round((A - alt(1)) / 2), 1); else { const e = 1; por(l1, Math.round((A - alt(e)) / 2), e); }
+    if (larg(junto) * 2 <= W) por(junto, Math.round((A - alt(2)) / 2), 2); else if (l2 && larg(l1) <= W && larg(l2) <= W && A >= 20) { const e = larg(l1) * 2 <= W && larg(l2) * 2 <= W && A >= 32 ? 2 : 1, t = alt(e) * 2 + e; if (e === 1 && A >= 32) { alto(l1, 1); alto(l2, 17); } else { por(l1, Math.round((A - t) / 2), e); por(l2, Math.round((A - t) / 2) + alt(e) + e, e); } }
+    else { const l = larg(junto) <= W ? junto : l1; if (A >= 16) alto(l, Math.round((A - 14) / 2)); else por(l, Math.round((A - alt(1)) / 2), 1); }
     return (cacheFaixa[k] = c);
   }
   // (8.3.0) uma marca que só existe num modo (o comércio do bairro do Mestre de Clube): entra no porId, mas não na lista das placas dos estádios
@@ -2503,7 +2521,7 @@ function segmentosNaAlturaDasPlacas() {
   const XO = BOARD_X + 1, ZO = Math.max(BOARD_Z, BOARD_ZN) + 1, XI = HALF_L + 0.5, ZI = HALF_W + 0.5;
   ESTADIO.updateMatrixWorld(true);
   ESTADIO.traverse((o) => {
-    if (!o.isMesh || !o.visible || o.name === 'placaPub' || o.material === crowd.material || !o.geometry || !o.geometry.attributes.position) return;
+    if (!o.isMesh || !o.visible || o.name === 'placaPub' || o.material === crowd.material || o.material === crowd.matV || !o.geometry || !o.geometry.attributes.position) return;
     for (let q = o.parent; q; q = q.parent) if (q.name === 'tunel') return;
     const P = o.geometry.attributes.position.array, I = o.geometry.index ? o.geometry.index.array : null, e = o.matrixWorld.elements;
     const nV = P.length / 3, W = new Float32Array(P.length);
@@ -2734,192 +2752,283 @@ function mostrarTunel(on) {
 }
 
 // ---------------------------------------------------------------------
-// TORCIDA: cada torcedor é um retângulo com uma textura transparente (sprite), sentado ou
-// em pé numa arquibancada de degraus. São 4 tipos — sentado/em pé × camisa azul/vermelha — cada
-// um em 3 tons de pele e virado para um lado ou outro (espelhado), então ninguém parece clone.
-// DESEMPENHO: os ~9 mil torcedores ficam numa malha só (1 chamada de desenho, sem transparência
-// "de verdade": o fundo é cortado com alphaTest, que é barato). O sobe-e-desce é calculado na
-// PLACA DE VÍDEO (vertex shader): o processador só atualiza 3 números por quadro.
-//   - normal: quem está em pé balança, quem está sentado mexe pouquinho
+// TORCIDA: sentada ou em pé, numa arquibancada de degraus. (8.12.0) Cada pessoa tem frente, lado e costas: de longe é uma figura que gira
+//   para a câmera e mostra o lado certo; de perto, um corpo de verdade. As explicações estão dentro do crowd.
+// DESEMPENHO: os até ~16 mil torcedores ficam numa malha só (1 chamada de desenho, sem transparência "de verdade": o fundo é cortado, que é
+//   barato) e os de perto em outra (1 chamada). O movimento é todo na PLACA DE VÍDEO: o processador só atualiza alguns números por quadro.
+//   - normal: quem está em pé balança, quem está sentado fica quieto; um ou outro bate palma
 //   - gol: a torcida do time que marcou pula alta por ~7 s (a do outro time quase para)
 //   - "ola": de vez em quando uma onda dá a volta no estádio
 // ---------------------------------------------------------------------
 const ARQ = { FILEIRAS: 18, ALT0: 1.0, DEGRAU_Y: 0.62, DEGRAU_Z: 1.0, DIST0: 13 };   // degraus da arquibancada
 const crowd = (() => {
-  // Atlas 128×128: células de 16×32 px. Célula = (emPe × 6) + (time × 3) + pele (0 a 11). (8.0.8) Quem está em pé tem também a
-  //   versão de MÃOS PARA BAIXO na célula + 16 (duas fileiras abaixo): é a que fica a partida toda; no gol do time dele, o shader soma
-  //   0,5 no v e mostra a de braços para cima (custo zero: um uniform e uma conta no vertex shader, a mesma malha e a mesma textura).
-  // Cores das camisas da torcida = cores dos dois times da partida (pintarAtlas troca).
-  let CAMISAS = [['#0B4F9C', '#083a73'], ['#C8352B', '#8f241d']];
-  const PELES_T = ['#F2C9A5', '#BF8159', '#62402A'];
-  const CABELOS_T = ['#1C140F', '#6B4423', '#0E0E0E'];
-  const desenharAtlas = (g) => {
-    g.clearRect(0, 0, 128, 128);
-    for (let i = 0; i < 24; i++) {
-      // (8.0.32) 0 a 5 = sentado de braços para cima (células 0 a 5) · 6 a 11 = em pé de braços para cima · 12 a 17 = em pé, mãos para
-      //   baixo (células 22 a 27) · 18 a 23 = sentado, mãos para baixo (células 16 a 21). A de baixo fica sempre 16 células depois da de
-      //   cima: no gol o shader soma 0,5 no v e TODOS levantam os braços (antes quem estava sentado ficava igual)
-      const c = i < 12 ? i : i < 18 ? i + 10 : i - 2;
-      const ox = (c % 8) * 16, oy = Math.floor(c / 8) * 32, baixo = i >= 12;
-      const k = i < 12 ? i : i < 18 ? i - 6 : i - 18;  // (mesmo time e pele da célula de cima)
-      const emPe = k >= 6, time = Math.floor(k / 3) % 2, pl = k % 3;
-      const [cam, esc] = CAMISAS[time], pele = PELES_T[pl], cab = CABELOS_T[pl];
-      const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(ox + x, oy + y, w, h); };
-      if (emPe && baixo) {
-        // (8.0.8) Em pé, mãos para baixo (o normal da partida)
-        r(5, 1, 6, 2, cab); r(5, 3, 6, 6, pele); r(6, 5, 1, 1, '#16120F'); r(9, 5, 1, 1, '#16120F');
-        r(7, 9, 2, 1, pele);
-        r(2, 10, 2, 3, cam); r(12, 10, 2, 3, cam);            // mangas
-        r(2, 13, 2, 5, pele); r(12, 13, 2, 5, pele);          // braços caídos ao lado do corpo
-        r(4, 10, 8, 7, cam); r(4, 17, 8, 2, esc);
-        r(4, 19, 8, 3, '#2a3550'); r(4, 22, 3, 7, '#2a3550'); r(9, 22, 3, 7, '#2a3550');
-        r(4, 29, 3, 2, '#141414'); r(9, 29, 3, 2, '#141414');
-      } else if (emPe) {
-        // Em pé, braços para cima (torcendo: o gol do time dele).
-        r(5, 1, 6, 2, cab); r(5, 3, 6, 6, pele); r(6, 5, 1, 1, '#16120F'); r(9, 5, 1, 1, '#16120F');
-        r(7, 9, 2, 1, pele);
-        r(2, 2, 2, 6, pele); r(12, 2, 2, 6, pele);           // braços levantados
-        r(2, 8, 2, 3, cam); r(12, 8, 2, 3, cam);              // mangas
-        r(4, 10, 8, 7, cam); r(4, 17, 8, 2, esc);             // camisa
-        r(4, 19, 8, 3, '#2a3550'); r(4, 22, 3, 7, '#2a3550'); r(9, 22, 3, 7, '#2a3550');   // calça
-        r(4, 29, 3, 2, '#141414'); r(9, 29, 3, 2, '#141414');                              // tênis
-      } else if (!baixo) {
-        // (8.0.32) Sentado, braços para cima (o gol do time dele)
-        r(5, 11, 6, 2, cab); r(5, 13, 6, 6, pele); r(6, 15, 1, 1, '#16120F'); r(9, 15, 1, 1, '#16120F');
-        r(7, 19, 2, 1, pele);
-        r(2, 11, 2, 7, pele); r(12, 11, 2, 7, pele);          // braços levantados
-        r(2, 18, 2, 3, cam); r(12, 18, 2, 3, cam);            // mangas
-        r(4, 20, 8, 6, cam); r(4, 26, 8, 2, esc);
-        r(3, 28, 10, 4, '#2a3550');
-      } else {
-        // Sentado: só aparece da coxa para cima (as pernas ficam atrás do degrau da frente).
-        r(5, 11, 6, 2, cab); r(5, 13, 6, 6, pele); r(6, 15, 1, 1, '#16120F'); r(9, 15, 1, 1, '#16120F');
-        r(7, 19, 2, 1, pele);
-        r(2, 20, 2, 3, cam); r(12, 20, 2, 3, cam); r(2, 23, 2, 4, pele); r(12, 23, 2, 4, pele);
-        r(4, 20, 8, 6, cam); r(4, 26, 8, 2, esc);
-        r(3, 28, 10, 4, '#2a3550');                           // joelhos/coxas
+  // (8.12.0, pedido do Herick: "a torcida deveria ter uma imagem alternativa para vista de lado") A TORCIDA TEM FRENTE, LADO E COSTAS.
+  //   O CORPO é descrito uma vez só, em caixas (CORPO), e serve para as duas coisas:
+  //   1) A FIGURA (de longe): a malha única de sempre, 2 triângulos por pessoa. O desenho de cada pose é tirado do próprio corpo, visto de 5
+  //      ângulos (frente, 3/4, lado, 3/4 de costas, costas; o outro lado é o mesmo desenho espelhado). No shader, cada figura gira em pé para a
+  //      câmera e escolhe o desenho pelo ângulo entre para onde a pessoa OLHA e onde a câmera está. Custo: uma conta por canto, nada no processador.
+  //   2) O VOLUME (de perto): quem está a poucos metros da câmera sai da malha das figuras e vira um corpo de caixas de verdade (instâncias: UMA
+  //      chamada de desenho para todos, ~200 triângulos por pessoa). Como a figura é a foto do mesmo corpo, a troca não se nota.
+  //   A troca NÃO PISCA: a câmera que escolhe (uSel) é puxada pela de verdade com uma folga de 0,9 m (tremida e balanço não mexem nela), e cada
+  //      pessoa troca de desenho num ângulo um pouquinho diferente (a arquibancada não vira toda no mesmo quadro).
+  //   As cores vêm de cada pessoa (camisa, pele, cabelo, calça), não do desenho: a imagem guarda só O QUE é cada ponto (R camisa, G pele,
+  //      B cabelo, o resto calça). Camisa do time = um uniform (trocar o uniforme não refaz nada).
+  const PELES_T = ['#F2C9A5', '#E0AC7E', '#BF8159', '#946042', '#62402A', '#4A2C1B'], CABELOS_T = ['#1C140F', '#0E0E0E', '#3A2A1C', '#6B4423', '#B08A4A', '#8D8F93', '#D6D6D2', '#7A2F1A'];
+  const CALCAS_T = ['#2a3550', '#23262d', '#3d4a63', '#5b4f3f', '#1f2937', '#55657a', '#7a6a50'], NEUTRAS = ['#f0efe9', '#d8d8d4', '#23262d', '#4a5568', '#8c9199', '#c9b48a', '#3f6b4a', '#7a3b4f', '#d9a441', '#5f86b3'];
+  const h3 = (h) => { const n = typeof h === 'number' ? h : parseInt(String(h || '#888888').slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const PELE3 = PELES_T.map(h3), CAB3 = CABELOS_T.map(h3), CAL3 = CALCAS_T.map(h3), NEU3 = NEUTRAS.map(h3);
+
+  // ------------------------------------------------------------------ O CORPO (a frente é x+, a direita é z+): [w, h, d, x, y, z, parte, R, G, B, só]
+  //   parte: 0 tronco e cabeça · 1 e 2 braço esquerdo e direito (giram no ombro) · 3 pernas de quem está em pé · 4 pernas de quem está sentado
+  //   só: -1 todos · 0 cabelo curto · 1 cabelo comprido · 2 boné · 3 cabelo cheio
+  const QUADRIL = 0.7, OMBRO = 1.31;
+  const CORPO = [];
+  for (const s of [-1, 1]) {
+    CORPO.push([0.2, 0.36, 0.2, 0, 0.56, s * 0.12, 3, 0, 0, 0, -1], [0.18, 0.3, 0.18, 0, 0.25, s * 0.12, 3, 0, 0, 0, -1], [0.28, 0.12, 0.19, 0.04, 0.06, s * 0.12, 3, 0.35, 0.3, 0.2, -1]);   // em pé: coxa, canela e tênis
+    CORPO.push([0.46, 0.18, 0.2, 0.19, 0.79, s * 0.13, 4, 0, 0, 0, -1], [0.17, 0.42, 0.18, 0.36, 0.5, s * 0.13, 4, 0, 0, 0, -1], [0.27, 0.11, 0.18, 0.41, 0.25, s * 0.13, 4, 0.35, 0.3, 0.2, -1]);   // sentado (na mesma altura; o corpo todo desce QUADRIL)
+    CORPO.push([0.18, 0.26, 0.17, 0, 1.2, s * 0.34, s < 0 ? 1 : 2, 0.88, 0, 0, -1], [0.14, 0.34, 0.14, 0, 0.9, s * 0.34, s < 0 ? 1 : 2, 0, 1, 0, -1]);   // a manga e o braço
+  }
+  CORPO.push([0.28, 0.6, 0.51, 0, 1.03, 0, 0, 1, 0, 0, -1], [0.4, 0.42, 0.42, 0, 1.56, 0, 0, 0, 1, 0, -1]);
+  CORPO.push([0.45, 0.12, 0.47, -0.01, 1.82, 0, 0, 0, 0, 1, 0], [0.1, 0.22, 0.46, -0.2, 1.7, 0, 0, 0, 0, 0.92, 0]);
+  CORPO.push([0.45, 0.13, 0.47, -0.01, 1.82, 0, 0, 0, 0, 1, 1], [0.12, 0.62, 0.48, -0.21, 1.5, 0, 0, 0, 0, 0.92, 1]);
+  CORPO.push([0.46, 0.13, 0.47, 0, 1.81, 0, 0, 0.8, 0, 0, 2], [0.22, 0.04, 0.38, 0.32, 1.77, 0, 0, 0.66, 0, 0, 2], [0.08, 0.14, 0.44, -0.2, 1.68, 0, 0, 0, 0, 0.9, 2]);
+  CORPO.push([0.5, 0.26, 0.56, -0.03, 1.86, 0, 0, 0, 0, 1, 3], [0.18, 0.28, 0.54, -0.19, 1.66, 0, 0, 0, 0, 0.92, 3]);
+  // as poses dos braços: [para a frente, para fora] (o mesmo número no desenho e no volume)
+  const POSE = { baixo: [0.05, 0.07], joelho: [0.95, 0.0], alto: [0.1, 2.72], palmas: [1.45, -0.38], quadril: [-0.35, 0.5] };
+  const girar = (p, parte, ps) => {                    // o ponto do braço depois da pose (eixo no ombro)
+    const z0 = parte === 1 ? -0.34 : 0.34, lado = parte === 1 ? 1 : -1, a = ps[0], b = ps[1] * lado; let x = p[0], y = p[1] - OMBRO, z = p[2] - z0;
+    let t = x * Math.cos(a) - y * Math.sin(a); y = x * Math.sin(a) + y * Math.cos(a); x = t;
+    t = y * Math.cos(b) - z * Math.sin(b); z = y * Math.sin(b) + z * Math.cos(b); y = t; return [x, y + OMBRO, z + z0];
+  };
+
+  // ------------------------------------------------------------------ O DESENHO: 512 x 256 = 20 colunas (5 vistas x 4 tipos) x 6 poses, células de 24 x 42 (5 cm por ponto)
+  const CW = 24, CH = 42, PX = 0.05, BASE = 0.44;      // BASE: quanto o desenho desce abaixo do assento (as canelas de quem senta)
+  const LINHAS = [[true, 'joelho'], [true, 'alto'], [false, 'baixo'], [false, 'alto'], [false, 'palmas'], [true, 'palmas']];
+  const VISTAS = [0, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.75, Math.PI];
+  let tex = null;
+  function desenhar() {                                // uma vez por jogo: cada ponto da célula é um raio que bate na caixa mais perto (uns 30 ms)
+    const D = new Uint8Array(512 * 256 * 4), INV = LINHAS.map(([, p]) => p), SOMBRA = { 0: 1, 1: 0.8, 2: 1.06, 3: 0.7, 4: 0.88, 5: 0.84 };
+    for (let L = 0; L < LINHAS.length; L++) for (let tp = 0; tp < 4; tp++) {
+      const sentado = LINHAS[L][0], ps = POSE[INV[L]], C = CORPO.filter((c) => (c[10] < 0 || c[10] === tp) && (c[6] !== 3 || !sentado) && (c[6] !== 4 || sentado)).map((c) => {
+        const M = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], o = [c[3], c[4], c[5]]; if (c[6] !== 1 && c[6] !== 2) return { c, o, M };
+        const g0 = girar(o, c[6], ps), e = M.map((m) => { const q = girar([o[0] + m[0], o[1] + m[1], o[2] + m[2]], c[6], ps); return [q[0] - g0[0], q[1] - g0[1], q[2] - g0[2]]; }); return { c, o: g0, M: e };
+      });
+      for (let v = 0; v < 5; v++) {
+        const an = VISTAS[v], cx = Math.cos(an), cz = Math.sin(an), rx = cz, rz = -cx, col = v * 4 + tp, el = 0.16, ce = Math.cos(el), se = Math.sin(el);   // a câmera do desenho: do lado direito da pessoa, um pouco acima
+        for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) {
+          const u = (i + 0.5 - CW / 2) * PX, h = (CH - j - 0.5) * PX - BASE * (sentado ? 1 : 0) + (sentado ? QUADRIL : 0), O = [rx * u + cx * ce * 9, h + se * 9, rz * u + cz * ce * 9], R = [-cx * ce, -se, -cz * ce];
+          let mt = 1e9, mc = null, mf = 0, mp = null;
+          for (const q of C) {
+            const dx = O[0] - q.o[0], dy = O[1] - q.o[1], dz = O[2] - q.o[2]; let t0 = -1e9, t1 = 1e9, f = 0, ok = true; const lo = [0, 0, 0], ld = [0, 0, 0];
+            for (let k = 0; k < 3; k++) { const m = q.M[k], a = dx * m[0] + dy * m[1] + dz * m[2], b = R[0] * m[0] + R[1] * m[1] + R[2] * m[2], s = q.c[k] / 2; lo[k] = a; ld[k] = b; if (Math.abs(b) < 1e-7) { if (Math.abs(a) > s) { ok = false; break; } continue; } let p = (-s - a) / b, z = (s - a) / b, fc = b > 0 ? k * 2 + 1 : k * 2; if (p > z) { const w = p; p = z; z = w; } if (p > t0) { t0 = p; f = fc; } if (z < t1) t1 = z; if (t0 > t1) { ok = false; break; } }
+            if (ok && t0 < mt && t0 > 0) { mt = t0; mc = q; mf = f; mp = [lo[0] + ld[0] * t0, lo[1] + ld[1] * t0, lo[2] + ld[2] * t0]; }
+          }
+          if (!mc) continue;
+          let [r, g, b] = [mc.c[7], mc.c[8], mc.c[9]]; const k = SOMBRA[mf], cab = mc.c[1] === 0.42 && mc.c[0] === 0.4;
+          if (cab && mf === 0) { const az = Math.abs(mp[2]); if (az > 0.055 && az < 0.13 && mp[1] > 0.0 && mp[1] < 0.07) r = g = b = 0; else if (az < 0.07 && mp[1] < -0.09 && mp[1] > -0.14) { g = 0.5; } }   // os olhos e a boca
+          const o = ((L * CH + j) * 512 + col * CW + i) * 4, z = (x) => Math.max(0, Math.min(255, Math.round(x * k * 255))); D[o] = z(r); D[o + 1] = z(g); D[o + 2] = z(b); D[o + 3] = 255;
+        }
       }
     }
-  };
-  const tex = drawTexture(128, 128, desenharAtlas);
-  tex.minFilter = THREE.NearestMipmapLinearFilter; tex.generateMipmaps = true;   // de longe não "pisca"
+    // os pontos vazios guardam a cor do vizinho cheio (na redução da imagem, a beirada não escurece)
+    tex = new THREE.DataTexture(D, 512, 256, THREE.RGBAFormat); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; return tex;
+  }
 
   // uFase: a "fase" do pula-pula de cada torcida, somada AQUI (no processador) quadro a quadro.
   // Antes o shader fazia sin(tempo × velocidade); quando a velocidade mudava (gol), o tempo
   // já estava grande e a fase dava saltos enormes — a torcida "acelerava" e embaralhava.
-  const U = { uFase: { value: new THREE.Vector2(0, 0) }, uFesta: { value: new THREE.Vector2(0, 0) }, uOla: { value: -1 }, uGol: { value: new THREE.Vector2(0, 0) } };   // uGol: 1 = braços para cima (gol do time)
-  const material = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.4, side: THREE.DoubleSide });
+  const U = { uFase: { value: new THREE.Vector2(0, 0) }, uFesta: { value: new THREE.Vector2(0, 0) }, uOla: { value: -1 }, uGol: { value: new THREE.Vector2(0, 0) },   // uGol: 1 = braços para cima (gol do time)
+    uSel: { value: new THREE.Vector4(0, 1e5, 0, 0) }, uOlho: { value: new THREE.Vector3() }, uTime: { value: [new THREE.Color(0x0b4f9c), new THREE.Color(0x083a73), new THREE.Color(0xc8352b), new THREE.Color(0x8f241d)] } };   // uSel: a câmera que escolhe o lado (xyz) e até onde vai o volume (w) · uOlho: a câmera deste desenho (o material simples do three não recebe a cameraPosition)
+  // o movimento, igual para a figura e para o volume. mov(tempo: 0 e 1 os times, 0,5 quem trabalha; em pé; fase; a volta do estádio) = (sobe, festa, gol)
+  const GLSL_MOV = `
+    uniform vec2 uFase; uniform vec2 uFesta; uniform float uOla; uniform vec2 uGol; uniform vec4 uSel; uniform vec3 uTime[4];
+    varying vec3 vCam; varying vec3 vPele; varying vec3 vCab; varying vec3 vCal;
+    vec3 mov(float tm, float pe, float fs, float volta) {
+      if (tm > 0.25 && tm < 0.75) return vec3(0.0);
+      bool a = tm < 0.5; float festa = a ? uFesta.x : uFesta.y, outro = a ? uFesta.y : uFesta.x, fase = a ? uFase.x : uFase.y;
+      float onda = max(0.0, sin(fase + fs * 6.2832)), amp = mix(pe > 0.5 ? 0.07 : 0.0, pe > 0.5 ? 0.5 : 0.36, festa) * (1.0 - 0.8 * outro);
+      float dOla = abs(fract(volta - uOla + 0.5) - 0.5), ola = uOla < 0.0 ? 0.0 : exp(-dOla * dOla * 1600.0) * 0.6;   // a onda que dá a volta no estádio
+      return vec3(onda * amp + ola, festa, max(a ? uGol.x : uGol.y, step(0.3, ola)));
+    }
+    vec3 corDaCamisa(vec4 c, float tm) { return c.a < 0.25 ? (tm < 0.5 ? uTime[0] : uTime[2]) : c.a < 0.6 ? (tm < 0.5 ? uTime[1] : uTime[3]) : c.rgb; }
+  `;
+  const FRAG_COR = 'varying vec3 vCam; varying vec3 vPele; varying vec3 vCab; varying vec3 vCal;\n';
+  const material = new THREE.MeshLambertMaterial({ map: null, side: THREE.DoubleSide });
   material.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = 'attribute float aFase;\nattribute vec3 aJeito;\nuniform vec2 uFase;\nuniform vec2 uFesta;\nuniform float uOla;\nuniform vec2 uGol;\n' +
-      sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
-        if ((aJeito.x < 0.5 ? uGol.x : uGol.y) > 0.5) vUv.y += 0.5;   // (8.0.8) gol do time: a célula dos braços para cima (8.0.32: sentado também)`).replace('#include <begin_vertex>', `#include <begin_vertex>
-        // aJeito: x = time (0 azul, 1 vermelho), y = em pé (1) ou sentado (0), z = posição na volta do estádio (0 a 1)
-        float festa = aJeito.x < 0.5 ? uFesta.x : uFesta.y;
-        float outro = aJeito.x < 0.5 ? uFesta.y : uFesta.x;
-        float fase = aJeito.x < 0.5 ? uFase.x : uFase.y;
-        float onda = max(0.0, sin(fase + aFase * 6.2832));
-        float amp = mix(aJeito.y > 0.5 ? 0.09 : 0.02, aJeito.y > 0.5 ? 0.6 : 0.45, festa) * (1.0 - 0.8 * outro);
-        float dOla = abs(fract(aJeito.z - uOla + 0.5) - 0.5);          // distância até a onda (dá a volta)
-        float ola = uOla < 0.0 ? 0.0 : exp(-dOla * dOla * 1600.0) * 0.7;
-        transformed.y += onda * amp + ola;`);
+    sh.vertexShader = 'uniform vec3 uOlho; attribute vec4 aDir; attribute vec4 aFase; attribute vec4 aCam; attribute vec4 aPele; attribute vec4 aCab; attribute vec4 aCal;\n' + GLSL_MOV + sh.vertexShader.replace('#include <uv_vertex>', `
+        // aDir: para onde olha (x, z) e o canto (lado, altura) · aFase: fase, volta, time, em pé · aCam.a: 0 a cor do time, 0,5 a 2ª cor, 1 a cor dele · aPele.a: o tipo de cabelo · aCab.a: o tamanho · aCal.a: o gesto
+        vec3 tM = mov(aFase.z, aFase.w, aFase.x, aFase.y); vec2 tD = normalize(aDir.xy);
+        vec2 tS = uSel.xz - position.xz; tS /= max(length(tS), 0.01); float tA = acos(clamp(dot(tD, tS), -1.0, 1.0)) + (aFase.x - 0.5) * 0.2;
+        float tV = tA < 0.40 ? 0.0 : tA < 1.13 ? 1.0 : tA < 2.02 ? 2.0 : tA < 2.74 ? 3.0 : 4.0;
+        bool tE = tV < 0.5 || tV > 3.5 ? aFase.x > 0.5 : tD.x * tS.y - tD.y * tS.x < 0.0;                    // o outro lado: o desenho espelhado
+        bool tP = aFase.w > 0.5, tAplaude = tM.y > 0.15 && sin((aFase.z < 0.5 ? uFase.x : uFase.y) * 2.0 + aFase.x * 40.0) > 0.0;
+        float tL = tM.z > 0.5 ? (tP ? 3.0 : 1.0) : tAplaude || aCal.a > 0.8 ? (tP ? 4.0 : 5.0) : tP ? 2.0 : 0.0;
+        float tU = tE ? 1.0 - (aDir.z * 0.5 + 0.5) : aDir.z * 0.5 + 0.5;
+        vUv = vec2(((tV * 4.0 + floor(aPele.a * 3.0 + 0.5)) * 24.0 + 0.3 + tU * 23.4) / 512.0, ((tL + 1.0) * 42.0 - 0.3 - aDir.w * 41.4) / 256.0);
+        vCam = corDaCamisa(aCam, aFase.z); vPele = aPele.rgb; vCab = aCab.rgb; vCal = aCal.rgb;
+      `).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(vec3(tD.x * 0.75, 0.85, tD.y * 0.75));').replace('#include <begin_vertex>', `
+        vec3 transformed = position; float tT = aCab.a * 1.25; vec3 tC = uOlho - position; float tR = length(tC); vec2 tF = tC.xz / max(length(tC.xz), 0.01);
+        float tH = aDir.w * 2.1 * tT, tI = clamp(tC.y / max(tR, 0.01), 0.0, 1.0);                             // gira em pé para a câmera e, vista do alto, deita um pouco para trás (nunca vira uma linha)
+        transformed.xz += vec2(tF.y, -tF.x) * aDir.z * 0.6 * tT - tF * tH * tI * 0.42; transformed.y += tH * (1.0 - tI * 0.1) - (tP ? 0.0 : 0.44 * tT) + tM.x;
+        if (distance(uSel.xyz, position) < uSel.w || tR < 1.5) transformed = vec3(0.0, -300.0, 0.0);          // perto: é o volume que aparece
+      `);
+    sh.fragmentShader = FRAG_COR + sh.fragmentShader.replace('#include <map_fragment>', `
+        vec4 tX = texture2D(map, vUv); if (tX.a < 0.42) discard; vec3 tQ = tX.rgb / tX.a;
+        diffuseColor.rgb = tQ.r * vCam + tQ.g * vPele + tQ.b * vCab + max(0.0, 1.0 - tQ.r - tQ.g - tQ.b) * vCal;`);
   };
 
-  // Pinta (só posições). As fileiras são montadas em buildStands.
-  const pos = [], nor = [], uv = [], fase = [], jeito = [], idx = [];
-  const W = 0.8, H = 1.6, IN = 0.5 / 128, INV = 0.5 / 128;   // meio texel de margem
-  // base: pé do torcedor; dir: direção em que ele OLHA (para o campo); ang: 0..1 na volta do estádio
-  function torcedor(bx, by, bz, dirX, dirZ, time, emPe, ang) {
-    cont[time ? 1 : 0]++;
-    Confete.registrar(bx, by, bz, dirX, dirZ, time);   // (7.6.6) a amostra de onde sai o confete do gol                                // (7.4.9) quantos de cada time (o tamanho e o volume de cada torcida)
-    const cel = (emPe ? 22 : 16) + time * 3 + (Math.random() * 3 | 0);   // (8.0.8) em pé: a célula das mãos para baixo (6 + 16)   // (8.0.32) sentado também (0 + 16)
-    let u0 = (cel % 8) * 16 / 128 + IN, u1 = ((cel % 8) * 16 + 16) / 128 - IN;
-    const vT = 1 - Math.floor(cel / 8) * 32 / 128 - INV, vB = 1 - (Math.floor(cel / 8) * 32 + 32) / 128 + INV;
-    if (Math.random() < 0.5) [u0, u1] = [u1, u0];   // espelhado
-    // "Direita" de quem olha para ele vindo do campo = (−dz, 0, dx) da direção do olhar dele invertida.
-    const rx = dirZ * W / 2, rz = -dirX * W / 2;
-    const y0 = by - (emPe ? 0 : 0.05), y1 = y0 + H;
-    const b = pos.length / 3;
-    pos.push(bx - rx, y1, bz - rz, bx + rx, y1, bz + rz, bx - rx, y0, bz - rz, bx + rx, y0, bz + rz);
-    for (let i = 0; i < 4; i++) { nor.push(dirX, 0, dirZ); jeito.push(time, emPe ? 1 : 0, ang); }
-    uv.push(u0, vT, u1, vT, u0, vB, u1, vB);
-    const f = Math.random(); fase.push(f, f, f, f);
-    idx.push(b, b + 2, b + 1, b + 2, b + 3, b + 1);
+  // ------------------------------------------------------------------ quem está no estádio (uma linha por pessoa) e a malha das figuras
+  let L = [];                                          // enquanto monta: [x, y, z, dx, dz, time, emPe, ang, opções]
+  let N = 0, PO = null, malhas = [], perto = null, grade = null, RAIO = 13;   // depois: PO = as posições na malha (12 números por pessoa); RAIO: até onde vai o volume
+  const DADOS = {};                                    // os outros números, por pessoa (o volume e a festa da escadinha copiam daqui)
+  const cont = [0, 0], canto = [0, 0];                 // (7.4.9) torcedores de cada time; canto = segundos que cada torcida ainda canta (pula no ritmo)
+  // base: pé do torcedor (ou o assento, de quem está sentado); dir: direção em que ele OLHA (para o campo); ang: 0..1 na volta do estádio
+  //   op (8.12.0): { cor, calca, tam, fixo } fixo: quem está trabalhando ou de passagem (gandula, fotógrafo, vendedor): não pula, não conta como torcida
+  function torcedor(bx, by, bz, dirX, dirZ, time, emPe, ang, op) {
+    if (!op || !op.fixo) { cont[time ? 1 : 0]++; Confete.registrar(bx, by, bz, dirX, dirZ, time); }   // (7.6.6) a amostra de onde sai o confete do gol
+    L.push([bx, by, bz, dirX, dirZ, time, emPe, ang, op || null]);
   }
+  const fixo = (x, y, z, dx, dz, op) => { if (!(PARTIDA && PARTIDA.campo.semTorcida)) torcedor(x, y, z, dx, dz, 0, !(op && op.sentado), 0, Object.assign({ fixo: true }, op)); };
   function malha() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setAttribute('aFase', new THREE.Float32BufferAttribute(fase, 1));
-    g.setAttribute('aJeito', new THREE.Float32BufferAttribute(jeito, 3));
-    g.setIndex(idx);
-    pos.length = nor.length = uv.length = fase.length = jeito.length = idx.length = 0;   // (8.8.5) a malha já tem a cópia dela: as listas de montar ocupavam uns 4 MB o jogo inteiro
-    const M = new THREE.Mesh(g, material); malhas.push(M); return M;
-  }
-  const malhas = [];                                   // (7.6.6) as malhas desta partida (para abrir o patamar da escadinha)
-  // (7.6.6) tira (manda para baixo do chão) os torcedores que estão onde a escadinha chega: o patamar fica vazio para você e a festa
-  function esvaziar(pred) {
-    let n = 0;
-    for (const M of malhas) {
-      const a = M.geometry.attributes.position, A = a.array;
-      for (let i = 0; i < A.length; i += 12) {
-        const bx = (A[i + 6] + A[i + 9]) / 2, by = A[i + 7], bz = (A[i + 8] + A[i + 11]) / 2;
-        if (by > -50 && pred(bx, by, bz)) { for (let k = 1; k < 12; k += 3) A[i + k] = -200; n++; }
+    const n = L.length, ini = N; N += n;
+    const pos = new Float32Array(n * 12), dir = new Int8Array(n * 16), fase = new Uint8Array(n * 16), cam = new Uint8Array(n * 16), pele = new Uint8Array(n * 16), cab = new Uint8Array(n * 16), cal = new Uint8Array(n * 16), idx = n * 4 > 65535 ? new Uint32Array(n * 6) : new Uint16Array(n * 6);
+    const pk = (l) => l[Math.random() * l.length | 0], CX = [-1, 1, -1, 1], CY = [1, 1, 0, 0];
+    for (let i = 0; i < n; i++) {
+      const [x, y, z, dx, dz, time, emPe, ang, op] = L[i], dl = Math.hypot(dx, dz) || 1, r = Math.random(), f = Math.random() * 255, tp = op && op.tipo != null ? op.tipo : r < 0.42 ? 0 : r < 0.66 ? 1 : r < 0.86 ? 2 : 3;
+      const kr = Math.random(), k = op && op.cor != null ? 255 : kr < 0.58 ? 0 : kr < 0.76 ? 128 : 255, c = op && op.cor != null ? h3(op.cor) : pk(NEU3), pl = op && op.pele != null ? h3(op.pele) : pk(PELE3), cb = pk(CAB3), cl = op && op.calca != null ? h3(op.calca) : pk(CAL3);
+      const tam = Math.round(((op && op.tam) || (tp === 1 ? 0.84 : 0.9) + (Math.random() - 0.5) * 0.08) / 1.25 * 255), g = op && op.gesto != null ? op.gesto * 255 : Math.random() < 0.1 ? 230 : 0, tm = op && op.fixo ? 128 : time ? 255 : 0;
+      for (let q = 0; q < 4; q++) {
+        const o = (i * 4 + q) * 4, p = (i * 4 + q) * 3; pos[p] = x; pos[p + 1] = y; pos[p + 2] = z;
+        dir[o] = dx / dl * 127; dir[o + 1] = dz / dl * 127; dir[o + 2] = CX[q] * 127; dir[o + 3] = CY[q] * 127; fase[o] = f; fase[o + 1] = ang * 255; fase[o + 2] = tm; fase[o + 3] = emPe ? 255 : 0;
+        cam[o] = c[0]; cam[o + 1] = c[1]; cam[o + 2] = c[2]; cam[o + 3] = k; pele[o] = pl[0]; pele[o + 1] = pl[1]; pele[o + 2] = pl[2]; pele[o + 3] = tp * 85; cab[o] = cb[0]; cab[o + 1] = cb[1]; cab[o + 2] = cb[2]; cab[o + 3] = tam; cal[o] = cl[0]; cal[o + 1] = cl[1]; cal[o + 2] = cl[2]; cal[o + 3] = g;
       }
-      a.needsUpdate = true; M.geometry.computeBoundingSphere();
+      const b = i * 4, e = i * 6; idx[e] = b; idx[e + 1] = b + 2; idx[e + 2] = b + 1; idx[e + 3] = b + 2; idx[e + 4] = b + 3; idx[e + 5] = b + 1;
     }
-    return n;
+    L = [];                                            // (8.8.5) a malha já tem a cópia dela
+    if (!tex) material.map = desenhar();
+    const g = new THREE.BufferGeometry(), at = (nome, a, k, norm) => g.setAttribute(nome, new THREE.BufferAttribute(a, k, !!norm));
+    at('position', pos, 3); at('aDir', dir, 4, true); at('aFase', fase, 4, true); at('aCam', cam, 4, true); at('aPele', pele, 4, true); at('aCab', cab, 4, true); at('aCal', cal, 4, true); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const M = new THREE.Mesh(g, material); M.name = 'torcida'; malhas.push(M);
+    PO = pos; Object.assign(DADOS, { dir, fase, cam, pele, cab, cal, n }); selo[1] = 1e5;
+    // de 8 em 8 metros: quem está em cada quadrado (para achar os de perto sem olhar os 16 mil)
+    grade = new Map(); for (let i = 0; i < n; i++) { const c = Math.floor(pos[i * 12] / 8) * 1000 + Math.floor(pos[i * 12 + 2] / 8); let q = grade.get(c); if (!q) grade.set(c, q = []); q.push(i); }
+    if (n) { perto = novoVolume(110); perto.updateMatrixWorld = function () { paraCamera(); }; perto.matrixAutoUpdate = false; M.add(perto); }   // (a passada das matrizes roda antes de todo desenho: é a hora certa de olhar a câmera)
+    return M;
   }
+
+  // ------------------------------------------------------------------ O VOLUME: o mesmo corpo em caixas de verdade, instanciado
+  let GV = null; const matV = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  matV.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute vec4 aPeca; attribute vec2 aSo; attribute vec4 iPos; attribute vec4 iDir; attribute vec4 iCam; attribute vec4 iPele; attribute vec4 iCab; attribute vec4 iCal;\nvarying vec3 vPeca;\n' + GLSL_MOV + `
+      vec2 gg(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
+    ` + sh.vertexShader.replace('#include <beginnormal_vertex>', `
+        // iPos: o pé e a fase · iDir: para onde olha, o time e se está em pé · as cores como na figura
+        float tm = iDir.z, pe = iDir.w; vec3 tM = mov(tm, pe, iPos.w, iCab.a > 2.0 ? 0.0 : 0.0), v = position, nn = normal; bool tP = pe > 0.5;
+        float pt = aSo.x, so = aSo.y, tipo = floor(iPele.a * 3.0 + 0.5), some = (so > -0.5 && abs(so - tipo) > 0.5) || (pt > 2.5 && pt < 3.5 && !tP) || (pt > 3.5 && tP) ? 1.0 : 0.0;
+        if (pt > 0.5 && pt < 2.5) {
+          float ld = pt < 1.5 ? 1.0 : -1.0, sw = sin((tm < 0.5 ? uFase.x : uFase.y) * 2.0 + iPos.w * 40.0); vec2 ps = tP ? vec2(0.05, 0.07) : vec2(0.95, 0.0);
+          if (iCal.a > 0.8) ps = vec2(1.45, -0.38); ps = mix(ps, vec2(1.45, -0.38 + max(0.0, sw) * 0.3), smoothstep(0.12, 0.3, tM.y)); ps = mix(ps, vec2(0.1 + sw * 0.08, 2.72), tM.z);
+          vec3 q = v - vec3(0.0, 1.31, -0.34 * ld); q.xy = gg(q.xy, ps.x); q.yz = gg(q.yz, ps.y * ld); v = q + vec3(0.0, 1.31, -0.34 * ld); nn.xy = gg(nn.xy, ps.x); nn.yz = gg(nn.yz, ps.y * ld);
+        }
+        float tt = iCab.a * 1.25; v.y -= tP ? 0.0 : 0.7; v *= tt * (1.0 - some); vec2 td = normalize(iDir.xy);
+        vec3 objectNormal = vec3(nn.x * td.x - nn.z * td.y, nn.y, nn.x * td.y + nn.z * td.x);
+        vCam = corDaCamisa(iCam, tm); vPele = iPele.rgb; vCab = iCab.rgb; vCal = iCal.rgb; vPeca = aPeca.rgb;
+      `).replace('#include <begin_vertex>', 'vec3 transformed = vec3(iPos.x + v.x * td.x - v.z * td.y, iPos.y + v.y + tM.x, iPos.z + v.x * td.y + v.z * td.x);');
+    sh.fragmentShader = FRAG_COR + 'varying vec3 vPeca;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb = vPeca.r * vCam + vPeca.g * vPele + vPeca.b * vCab + max(0.0, 1.0 - vPeca.r - vPeca.g - vPeca.b) * vCal;');
+  };
+  function geoVolume() {                               // as caixas do CORPO e o rosto, uma vez (dividida por todos os grupos de volume)
+    if (GV) return GV; const P = [], Nn = [], Q = [], S = [], I = [];
+    const F = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], poe = (w, h, d, x, y, z, parte, cor, so, sem) => F.forEach((n, f) => {
+      if (sem.includes(f)) return; const u = n[0] ? [0, 1, 0] : [1, 0, 0], v = n[2] ? [0, 1, 0] : [0, 0, 1], b = P.length / 3, m = [w / 2, h / 2, d / 2], c = [x, y, z];
+      for (const [a, e] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { for (let k = 0; k < 3; k++) P.push(c[k] + (n[k] + u[k] * a + v[k] * e) * m[k]); Nn.push(n[0], n[1], n[2]); Q.push(cor[0], cor[1], cor[2], 1); S.push(parte, so); }
+      const cr = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], ok = cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2] > 0; if (ok) I.push(b, b + 1, b + 2, b, b + 2, b + 3); else I.push(b, b + 2, b + 1, b, b + 3, b + 2);
+    });
+    for (const c of CORPO) poe(c[0], c[1], c[2], c[3], c[4], c[5], c[6], [c[7], c[8], c[9]], c[10], c[6] === 3 ? (c[1] === 0.12 ? [3] : [2, 3]) : c[6] === 0 && c[1] === 0.6 ? [2, 3] : c[1] === 0.42 && c[0] === 0.4 ? [2] : c[10] >= 0 && c[4] > 1.8 ? [3] : []);
+    for (const s of [-1, 1]) poe(0.012, 0.07, 0.07, 0.205, 1.6, s * 0.09, 0, [0, 0, 0], -1, [1, 2, 3, 4, 5]);
+    poe(0.012, 0.04, 0.13, 0.205, 1.445, 0, 0, [0, 0.5, 0], -1, [1, 2, 3, 4, 5]);
+    GV = { P: new Float32Array(P), N: new Float32Array(Nn), Q: new Float32Array(Q), S: new Float32Array(S), I: new Uint16Array(I) }; return GV;
+  }
+  function novoVolume(max) {
+    const V = geoVolume(), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(V.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(V.N, 3)); g.setAttribute('aPeca', new THREE.BufferAttribute(V.Q, 4)); g.setAttribute('aSo', new THREE.BufferAttribute(V.S, 2)); g.setIndex(new THREE.BufferAttribute(V.I, 1));
+    const at = (n, a, norm) => { const b = new THREE.InstancedBufferAttribute(a, 4, norm); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); };
+    at('iPos', new Float32Array(max * 4)); at('iDir', new Float32Array(max * 4)); for (const k of ['iCam', 'iPele', 'iCab', 'iCal']) at(k, new Uint8Array(max * 4), true);
+    g.instanceCount = 0; const M = new THREE.Mesh(g, matV); M.frustumCulled = false; M.name = 'torcidaPerto'; M.visible = false; M.userData.max = max; return M;
+  }
+  function copiar(M, k, i) {                            // a pessoa i (da malha das figuras) no lugar k do volume
+    const A = M.geometry.attributes, o = i * 16, q = k * 4, D = DADOS; const p = A.iPos.array, d = A.iDir.array; p[q] = PO[i * 12]; p[q + 1] = PO[i * 12 + 1]; p[q + 2] = PO[i * 12 + 2]; p[q + 3] = D.fase[o] / 255;
+    d[q] = D.dir[o] / 127; d[q + 1] = D.dir[o + 1] / 127; d[q + 2] = D.fase[o + 2] / 255; d[q + 3] = D.fase[o + 3] / 255;
+    for (let e = 0; e < 4; e++) { A.iCam.array[q + e] = D.cam[o + e]; A.iPele.array[q + e] = D.pele[o + e]; A.iCab.array[q + e] = D.cab[o + e]; A.iCal.array[q + e] = D.cal[o + e]; }
+  }
+  const subir = (M) => { for (const k of ['iPos', 'iDir', 'iCam', 'iPele', 'iCab', 'iCal']) M.geometry.attributes[k].needsUpdate = true; };
+  // a câmera que escolhe: segue a de verdade com folga (0,9 m); corte de câmera (mais de 9 m) vai direto. Só quando ela anda é que os de perto são refeitos
+  const selo = [0, 1e5, 0], cheio = [0, 1e5, 0], perc = [];
+  function paraCamera() {
+    if (!perto || !PO) return; const c = camera.position; U.uOlho.value.copy(c); const d = Math.hypot(c.x - selo[0], c.y - selo[1], c.z - selo[2]);
+    if (d > 9) { selo[0] = c.x; selo[1] = c.y; selo[2] = c.z; } else if (d > 0.9) { const k = (d - 0.9) / d; selo[0] += (c.x - selo[0]) * k; selo[1] += (c.y - selo[1]) * k; selo[2] += (c.z - selo[2]) * k; } else return;
+    const v = U.uSel.value;
+    if (Math.hypot(selo[0] - cheio[0], selo[1] - cheio[1], selo[2] - cheio[2]) < 0.6) { v.x = selo[0]; v.z = selo[2]; v.y = selo[1]; if (perto.visible) encher(); return; }   // andou pouquinho: o lado acompanha (e o volume, se houver alguém nele)
+    v.x = selo[0]; v.y = selo[1]; v.z = selo[2]; cheio[0] = selo[0]; cheio[1] = selo[1]; cheio[2] = selo[2]; encher();
+  }
+  function encher() {
+    const [x, y, z] = selo, R = RAIO, max = perto.userData.max; perc.length = 0;
+    if (y < 45) for (let a = Math.floor((x - R) / 8); a <= Math.floor((x + R) / 8); a++) for (let b = Math.floor((z - R) / 8); b <= Math.floor((z + R) / 8); b++) { const q = grade.get(a * 1000 + b); if (q) for (const i of q) { const dx = PO[i * 12] - x, dy = PO[i * 12 + 1] - y, dz = PO[i * 12 + 2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < R * R) perc.push(d2, i); } }
+    let raio = R, n = perc.length / 2;
+    if (n > max) { const D = []; for (let k = 0; k < perc.length; k += 2) D.push(perc[k]); D.sort((p, q) => p - q); raio = Math.sqrt(D[max]) - 0.001; }   // gente demais: o volume fica só com os mais perto
+    let k = 0; const r2 = raio * raio; for (let q = 0; q < perc.length && k < max; q += 2) if (perc[q] < r2 && perc[q] > 1.4) copiar(perto, k++, perc[q + 1]);
+    U.uSel.value.w = k ? raio : 0; perto.geometry.instanceCount = k; perto.visible = k > 0; if (k) subir(perto);
+  }
+
+  // ------------------------------------------------------------------ mexer em quem já está montado
+  const baixo = (i, y) => { for (let k = 1; k < 12; k += 3) PO[i * 12 + k] = y; };
+  const mudou = () => { for (const M of malhas) M.geometry.attributes.position.needsUpdate = true; cheio[1] = 1e5; selo[1] += 1e4; };   // (o próximo desenho refaz os de perto)
+  // (7.6.6) tira (manda para baixo do chão) os torcedores que estão onde a escadinha chega: o patamar fica vazio para você e a festa
+  function esvaziar(pred) { let n = 0; if (!PO) return 0; for (let i = 0; i < DADOS.n; i++) { const y = PO[i * 12 + 1]; if (y > -50 && pred(PO[i * 12], y, PO[i * 12 + 2])) { baixo(i, -200); n++; } } if (n) mudou(); return n; }
   // (8.0.8) PEGA emprestado até n torcedores de verdade (os mais perto de ref, com pred(x, y, z)): eles somem do lugar (descem para
-  //   baixo do chão) e a lista guarda o y de cada canto para DEVOLVER no fim. É quem sai da arquibancada para a festa da escadinha.
-  function pegar(pred, n, ref, time) {   // time: só torcedores desse time (os em pé primeiro: a festa usa o desenho de pé)
-    const cand = [];
-    for (const M of malhas) { const A = M.geometry.attributes.position.array, J = M.geometry.attributes.aJeito.array; for (let i = 0; i < A.length; i += 12) { const by = A[i + 7]; if (by < -50 || (time != null && J[i] !== time)) continue; const bx = (A[i + 6] + A[i + 9]) / 2, bz = (A[i + 8] + A[i + 11]) / 2; if (pred(bx, by, bz)) cand.push({ M, i, x: bx, y: by, z: bz, d: Math.hypot(bx - ref.x, bz - ref.z) + (J[i + 1] > 0.5 ? 0 : 3) }); } }
-    cand.sort((a, b) => a.d - b.d); const L = cand.slice(0, n), sujas = new Set();
-    for (const c of L) { const A = c.M.geometry.attributes.position.array, U = c.M.geometry.attributes.uv.array, k = c.i / 3 * 2, uMin = Math.min(U[k], U[k + 2]); c.cel = Math.floor(uMin * 128 / 16 + 0.01) + 8 * Math.floor((1 - Math.max(U[k + 1], U[k + 5])) * 128 / 32 + 0.01); c.vira = U[k] > U[k + 2]; c.ys = [A[c.i + 1], A[c.i + 4], A[c.i + 7], A[c.i + 10]]; for (let k = 1; k < 12; k += 3) A[c.i + k] = -200; sujas.add(c.M); }
-    for (const M of sujas) M.geometry.attributes.position.needsUpdate = true;
-    return L;
+  //   baixo do chão) e a lista guarda a altura para DEVOLVER no fim. É quem sai da arquibancada para a festa da escadinha.
+  function pegar(pred, n, ref, time) {   // time: só torcedores desse time (os em pé primeiro)
+    const cand = []; if (!PO) return cand;
+    for (let i = 0; i < DADOS.n; i++) { const x = PO[i * 12], y = PO[i * 12 + 1], z = PO[i * 12 + 2], tm = DADOS.fase[i * 16 + 2]; if (y < -50 || (tm > 60 && tm < 200) || (time != null && (tm > 128 ? 1 : 0) !== time) || !pred(x, y, z)) continue; cand.push({ i, x, y, z, d: Math.hypot(x - ref.x, z - ref.z) + (DADOS.fase[i * 16 + 3] ? 0 : 3) }); }
+    cand.sort((a, b) => a.d - b.d); const R = cand.slice(0, n); for (const c of R) baixo(c.i, -200); if (R.length) mudou(); return R;
   }
-  function devolver(L) {
-    const sujas = new Set();
-    for (const c of L || []) { const A = c.M.geometry.attributes.position.array; if (A[c.i + 7] > -50 || !c.ys) continue; [A[c.i + 1], A[c.i + 4], A[c.i + 7], A[c.i + 10]] = c.ys; sujas.add(c.M); }
-    for (const M of sujas) M.geometry.attributes.position.needsUpdate = true;
+  function devolver(R) { let n = 0; for (const c of R || []) if (PO && c.i < DADOS.n && PO[c.i * 12 + 1] < -50) { baixo(c.i, c.y); n++; } if (n) mudou(); }
+  // (8.12.0) os que foram pegos, com corpo de verdade e soltos: põe(k, x, y, z, dx, dz) leva o k-ésimo para um lugar (a festa da escadinha)
+  function soltos(R) {
+    const M = novoVolume(R.length); R.forEach((c, k) => { copiar(M, k, c.i); M.geometry.attributes.iDir.array[k * 4 + 3] = 1; }); M.geometry.instanceCount = R.length; M.visible = true; const p = M.geometry.attributes.iPos.array, d = M.geometry.attributes.iDir.array;
+    return { M, poe(k, x, y, z, dx, dz) { p[k * 4] = x; p[k * 4 + 1] = y; p[k * 4 + 2] = z; d[k * 4] = dx; d[k * 4 + 1] = dz; }, pronto() { subir(M); }, fechar() { if (M.parent) M.parent.remove(M); M.geometry.dispose(); } };
   }
-  const lugaresDoTime = (x0, x1, z0, z1) => { const L = []; for (let i = 0; i < pos.length; i += 12) { const x = pos[i + 6], y = pos[i + 7], z = pos[i + 8]; if (x >= x0 && x <= x1 && z >= z0 && z <= z1) L.push([x, y, z]); } return L; };
+  // (8.12.0) DEFEITO ANTIGO: desde a 8.8.5 as listas eram esvaziadas ao montar a malha, e quem perguntava depois (a escadinha da torcida, o anel de cima
+  //   das bandeiras) recebia uma lista vazia: a escadinha tinha sumido de todos os estádios. Agora a resposta sai da própria malha
+  const lugaresDoTime = (x0, x1, z0, z1) => { const R = []; if (PO) for (let i = 0; i < DADOS.n; i++) { const x = PO[i * 12], y = PO[i * 12 + 1], z = PO[i * 12 + 2], tm = DADOS.fase[i * 16 + 2]; if (y > -50 && (tm < 60 || tm > 200) && x >= x0 && x <= x1 && z >= z0 && z <= z1) R.push([x, y, z]); } return R; };
 
   let festa = [0, 0], olaT = -1, proximaOla = rand(35, 70);
   const golT = [0, 0];                                 // (8.0.8) segundos que cada torcida ainda fica de braços para cima (só no gol do time)
-  const cont = [0, 0], canto = [0, 0];               // (7.4.9) torcedores de cada time; canto = segundos que cada torcida ainda canta (pula no ritmo)
-  // Chamado todo quadro pelo loop (só mexe em 3 uniforms).
+  // Chamado todo quadro pelo loop (só mexe em 4 uniforms).
   const DOIS_PI = Math.PI * 2;
   function atualizar(dt) {
-    festa = festa.map((f) => Math.max(0, f - dt / 7));
+    festa[0] = Math.max(0, festa[0] - dt / 7); festa[1] = Math.max(0, festa[1] - dt / 7);
     for (let t = 0; t < 2; t++) if (canto[t] > 0) { canto[t] -= dt; festa[t] = Math.max(festa[t], 0.34); }   // (7.4.9) cantando: pula no ritmo
     // A festa SEGURA enquanto o jogo está no gol/comemoração/replay; só começa a baixar
     // quando todo mundo volta para o meio (saída de bola).
     if ((G.state === 'goal' || G.state === 'celebrate' || G.state === 'replay') && G.scoredBy >= 0) { festa[G.scoredBy] = 1; golT[G.scoredBy] = Math.max(golT[G.scoredBy], 3); }
-    golT[0] = Math.max(0, golT[0] - dt); golT[1] = Math.max(0, golT[1] - dt); U.uGol.value.set(golT[0] > 0 ? 1 : 0, golT[1] > 0 ? 1 : 0);
+    const k = Math.min(1, dt * 6), g = U.uGol.value; golT[0] = Math.max(0, golT[0] - dt); golT[1] = Math.max(0, golT[1] - dt); g.x += ((golT[0] > 0 ? 1 : 0) - g.x) * k; g.y += ((golT[1] > 0 ? 1 : 0) - g.y) * k;   // (8.12.0) os braços sobem e descem, não aparecem lá em cima
     const f0 = Math.min(1, festa[0] * 1.6), f1 = Math.min(1, festa[1] * 1.6);   // segura no máximo e depois cai
     U.uFesta.value.set(f0, f1);
     // Velocidade (rad/s) de cada torcida: 5 normal, até 10 na festa. Soma e dá a volta em 2π.
     U.uFase.value.set((U.uFase.value.x + dt * (5 + 5 * f0)) % DOIS_PI, (U.uFase.value.y + dt * (5 + 5 * f1)) % DOIS_PI);
     if (olaT >= 0) { olaT += dt / 11; if (olaT > 1) { olaT = -1; proximaOla = rand(45, 90); } }
-    else if (G.state === 'play' && (proximaOla -= dt) <= 0) olaT = 0;
+    else if (G.state === 'play' && (proximaOla -= dt) <= 0 && cont[0] + cont[1] > 500) olaT = 0;   // (8.12.0) a onda só em arquibancada (na várzea eram três pessoas pulando sozinhas)
     U.uOla.value = olaT;
   }
   // Gol: a torcida desse time explode (e para a ola, se tiver).
   function comemorar(time) { golT[time] = 8; golT[1 - time] = 0; festa[time] = 1; festa[1 - time] = Math.min(festa[1 - time], 0.2); olaT = -1; proximaOla = rand(45, 90); }
-  // Nova partida: cores dos times (escurece um pouco para a parte de baixo da camisa).
+  // Nova partida (ou uniforme trocado): as cores dos dois times.
   function pintarAtlas(cor0, cor1) {
-    const esc = (h) => { const n = parseInt(h.slice(1), 16), k = 0.7; return '#' + [16, 8, 0].map((sh) => Math.round(((n >> sh) & 255) * k).toString(16).padStart(2, '0')).join(''); };
-    CAMISAS = [[cor0, esc(cor0)], [cor1, esc(cor1)]];
-    const g = tex.image.getContext('2d');
-    desenharAtlas(g);
-    tex.needsUpdate = true;
+    const T = PARTIDA && PARTIDA.uniformes; [cor0, cor1].forEach((c, t) => { const a = U.uTime.value[t * 2].set(c), u = T && T[t]; const b = U.uTime.value[t * 2 + 1].set((u && u.listra && u.listra !== c && u.listra) || (u && u.calcao && u.calcao !== c && u.calcao) || c); if (Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.15) b.multiplyScalar(0.7); });   // a 2ª cor: a listra ou o calção
   }
   // Nova partida: esvazia a lista de torcedores (buildStands monta de novo).
-  function limpar() { pos.length = nor.length = uv.length = fase.length = jeito.length = idx.length = 0; festa = [0, 0]; golT[0] = golT[1] = 0; cont[0] = cont[1] = 0; canto[0] = canto[1] = 0; Confete.limpar(); malhas.length = 0; }
+  function limpar() { L = []; N = 0; PO = null; grade = null; perto = null; DADOS.n = 0; malhas = []; RAIO = 13; U.uSel.value.w = 0; selo[1] = cheio[1] = 1e5; festa = [0, 0]; golT[0] = golT[1] = 0; U.uGol.value.set(0, 0); cont[0] = cont[1] = 0; canto[0] = canto[1] = 0; Confete.limpar(); }
   // (7.4.9) a torcida reage: agitar = um pulinho (olé, defesa, palmas); cantar = pula no ritmo enquanto canta;
   //   parte(t) = fração da torcida que é do time t; lotacao() = 0..1 (estádio vazio → cheio), para o volume do som
   function agitar(time, v) { festa[time] = Math.max(festa[time], v); }
@@ -2929,15 +3038,11 @@ const crowd = (() => {
   // (7.6.6) tem outro ANEL da arquibancada em cima deste lugar (até "alto" metros acima, num raio de "raio" metros)? Torcedores bem
   //   mais altos do que a inclinação da própria arquibancada explicaria = o anel de cima (e a cobertura dele): ali não cabe mastro.
   function anelAcima(x, y, z, alto, raio) {
-    for (let i = 0; i < pos.length; i += 12) {
-      const fy = pos[i + 7], dx = pos[i + 6] - x, dz = pos[i + 8] - z, dh = Math.hypot(dx, dz);   // o canto de baixo (o pé) de cada torcedor
-      if (dh > raio) continue;
-      const dy = fy - y;
-      if (dy > 0.55 * dh + 2.0 && dy < alto + 3) return true;
-    }
+    if (!grade) return false;
+    for (let a = Math.floor((x - raio) / 8); a <= Math.floor((x + raio) / 8); a++) for (let b = Math.floor((z - raio) / 8); b <= Math.floor((z + raio) / 8); b++) { const q = grade.get(a * 1000 + b); if (q) for (const i of q) { const dh = Math.hypot(PO[i * 12] - x, PO[i * 12 + 2] - z), dy = PO[i * 12 + 1] - y; if (dh <= raio && dy > 0.55 * dh + 2.0 && dy < alto + 3) return true; } }
     return false;
   }
-  return { torcedor, malha, atualizar, comemorar, pintarAtlas, limpar, agitar, cantar, parte, lotacao, anelAcima, esvaziar, pegar, devolver, lugares: lugaresDoTime, tex, total: () => cont[0] + cont[1] };
+  return { torcedor, fixo, malha, atualizar, comemorar, pintarAtlas, limpar, agitar, cantar, parte, lotacao, anelAcima, esvaziar, pegar, devolver, soltos, lugares: lugaresDoTime, material, matV, volumeAte: (r) => { RAIO = r; }, get tex() { return tex; }, total: () => cont[0] + cont[1], estado: () => ({ n: DADOS.n || 0, perto: perto ? perto.geometry.instanceCount : 0, raio: U.uSel.value.w, sel: selo.slice() }) };
 })();
 
 // =====================================================================
@@ -3096,53 +3201,43 @@ const EscadaTorcida = (() => {
     }
     if (todas.length) { const g = Lt.malha(MAT); g.name = 'escadaTorcida'; scene.add(g); freeze(g); for (const e of todas) e.grupo = g; }
   }
-  // os 14 que vêm comemorar: quads do atlas da torcida (de pé, do seu time), andando do lado até a sua volta e pulando
+  // os 14 que vêm comemorar: (8.12.0) os torcedores pegos da arquibancada com corpo de verdade (crowd.soltos), andando do lado até a sua volta e pulando
   function iniciarFesta(E, team) {
     if (festa) acabarFesta();
     // (8.0.8) QUEM VEM É SÓ QUEM ESTÁ PERTO DE VERDADE: os torcedores do SEU time nas fileiras dos dois lados do patamar (até 10 m para
     //   cada lado, até 6 m para trás; no máximo 14, os de pé primeiro). Se perto só tem 4 da sua torcida, vêm esses 4. Cada um some do
-    //   lugar dele no mesmo quadro em que o desenho dele (a MESMA célula: time, pele e lado, agora de braços para cima) começa a andar
-    //   dali até você; no fim da festa todos voltam a estar nos lugares (crowd.devolver). Nada nasce do lado do jogador.
+    //   lugar dele no mesmo quadro em que a MESMA pessoa começa a andar dali até você; no fim da festa todos voltam a estar nos lugares
+    //   (crowd.devolver). Nada nasce do lado do jogador.
     const ref = { x: E.s * (E.xFim + 0.8), z: E.zs };
     const emp = crowd.pegar((x, y, z) => { const ax = E.s * x; return ax > E.xFim - 0.3 && ax < E.xFim + 6 && Math.abs(z - E.zs) > 2.9 && Math.abs(z - E.zs) < 10 && y < E.yTopo + 4; }, 14, ref, team ? 1 : 0);
-    const N = emp.length; if (!N) { festa = null; return; }
-    const pos = new Float32Array(N * 12), uv = [], idx = [];
+    if (!emp.length) { festa = null; return; }
     emp.sort((a, b) => Math.abs(a.z - E.zs) - Math.abs(b.z - E.zs));      // os mais perto ficam colados em você
     const F = [], vagas = { '-1': 0, '1': 0 };
-    emp.forEach((o, i) => {
-      const cel = o.cel >= 22 ? o.cel - 16 : o.cel >= 16 ? o.cel - 10 : o.cel < 6 ? o.cel + 6 : o.cel, IN = 0.5 / 128, INV = 0.5 / 128;   // de braços para cima, o mesmo torcedor
-      let u0 = (cel % 8) * 16 / 128 + IN, u1 = ((cel % 8) * 16 + 16) / 128 - IN; if (o.vira) [u0, u1] = [u1, u0];
-      const vT = 1 - Math.floor(cel / 8) * 32 / 128 - INV, vB = 1 - (Math.floor(cel / 8) * 32 + 32) / 128 + INV;
-      uv.push(u0, vT, u1, vT, u0, vB, u1, vB); const b = i * 4; idx.push(b, b + 2, b + 1, b + 2, b + 3, b + 1);
+    emp.forEach((o) => {
       const lado = Math.sign(o.z - E.zs) || 1, n = vagas[lado]++, fila = n < 4 ? 0 : 1, col = (n % 4) + (fila ? 0.5 : 0);   // a vaga dele do lado de onde veio
-      const dz = lado * (0.95 + col * 0.45), dx = 0.25 + fila * 0.85 + (n % 3) * 0.12;   // o mais perto a 0,95 m (o corpo dele tem ~0,8 m: ninguém entra nele)
+      const dz = lado * (1.0 + col * 0.62), dx = 0.25 + fila * 0.85 + (n % 3) * 0.12;   // o mais perto a 1 m (o corpo dele tem ~0,8 m: ninguém entra nele)
       const de = { dz: o.z - E.zs, dx: E.s * o.x - E.xFim, y: o.y };
       F.push({ de, para: { dz, dx }, atraso: 0.15 + Math.abs(de.dz) * 0.1 + rand(0, 0.3), fase: rand(0, 6.28), vel: rand(7, 10), dur: clamp(Math.hypot(de.dz - dz, de.dx - dx) / 2.6, 1.2, 3.2) });
     });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(N * 4).fill(0).flatMap(() => [E.s, 0, 0]), 3));   // o quad é visto pelo lado de trás (DoubleSide inverte a normal): assim fica com a mesma luz da torcida
-    const M = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: crowd.tex, alphaTest: 0.4, side: THREE.DoubleSide })); M.frustumCulled = false; scene.add(M);
-    festa = { E, M, F, t: 0, emp };
+    const V = crowd.soltos(emp); scene.add(V.M);
+    festa = { E, V, F, t: 0, emp };
     atualizarFesta(0);                                                     // já no lugar deles no mesmo quadro em que somem da torcida
   }
   function atualizarFesta(dt) {
     if (!festa) return;
     if (!(G.celebAuto && G.celebAuto.tipo === 'torcida') || G.state === 'replay') { acabarFesta(); return; }
     festa.t += dt;
-    const E = festa.E, A = festa.M.geometry.attributes.position, P = A.array, W = 0.4, H = 1.6, t = festa.t;
+    const E = festa.E, t = festa.t;
     festa.F.forEach((f, i) => {
       const k = smooth(clamp((t - f.atraso) / (f.dur || 1.4), 0, 1));
       const dz = lerp(f.de.dz, f.para.dz, k), dx = lerp(f.de.dx, f.para.dx, k);
       const yAlvo = E.yTopo + Math.max(0, f.para.dx - 0.3) * 0.5, y0 = f.de.y != null ? f.de.y : E.yTopo + Math.max(0, f.de.dx - 0.3) * 0.5;   // sai da altura da fileira dele
-      const x = E.s * (E.xFim + dx), z = E.zs + dz, y = lerp(y0, yAlvo, k) + (k > 0.95 ? Math.abs(Math.sin(t * f.vel + f.fase)) * 0.22 : k > 0.02 ? Math.abs(Math.sin(t * 9 + f.fase)) * 0.1 : 0);
-      const o = i * 12;
-      // virados para o campo (de frente para a câmera do lance): o plano em z
-      P[o] = x; P[o + 1] = y + H; P[o + 2] = z + E.s * W; P[o + 3] = x; P[o + 4] = y + H; P[o + 5] = z - E.s * W;
-      P[o + 6] = x; P[o + 7] = y; P[o + 8] = z + E.s * W; P[o + 9] = x; P[o + 10] = y; P[o + 11] = z - E.s * W;
+      const andando = k > 0.02 && k < 0.95, vx = E.s * (f.para.dx - f.de.dx), vz = f.para.dz - f.de.dz;                // andando olha para onde vai; chegou, para você (o meio do patamar)
+      festa.V.poe(i, E.s * (E.xFim + dx), lerp(y0, yAlvo, k) + (andando ? Math.abs(Math.sin(t * 9 + f.fase)) * 0.06 : 0), E.zs + dz, andando ? vx : -E.s * 0.8, andando ? vz : -dz * 0.5);
     });
-    A.needsUpdate = true;
+    festa.V.pronto();
   }
-  function acabarFesta() { if (!festa) return; crowd.devolver(festa.emp); scene.remove(festa.M); festa.M.geometry.dispose(); festa.M.material.dispose(); festa = null; }
+  function acabarFesta() { if (!festa) return; crowd.devolver(festa.emp); festa.V.fechar(); festa = null; }
   const lado = (s, z) => { const L = lados[s]; if (!L || !L.length) return null; return L.slice().sort((a, b) => Math.abs(a.zs - (z || 0)) - Math.abs(b.zs - (z || 0)))[0]; };
   return { montar, lado, iniciarFesta, atualizarFesta, acabarFesta, get estado() { return { lados: [].concat(...Object.values(lados)).map((e) => ({ s: e.s, n: e.n, yTopo: +e.yTopo.toFixed(2), x0: +e.x0.toFixed(2), xFim: +e.xFim.toFixed(2), zs: e.zs })), festa: !!festa }; } };
 })();
@@ -3997,10 +4092,10 @@ function buildStands() {
     const p = clamp(partCasa + (x * ladoCasa / HALF_L) * 0.25, 0.05, 0.95);
     return Math.random() < p ? casa : 1 - casa;
   };
-  const angulo = (x, z) => (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1;
+  const angulo = (x, z) => (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1, CN = window.Cenario, KC = CN && P ? CN.clube() : null, corC1 = KC ? KC.c1 : 0x26334a, corC2 = KC ? KC.c2 : 0x26334a;
   for (let r = 0; r < FILEIRAS; r++) {
     const y = ALT0 + r * DEGRAU_Y, d = DIST0 + r * DEGRAU_Z;
-    const concreto = r % 2 ? 0x3a414c : 0x343a44, cadeira = 0x26334a;
+    const concreto = r % 2 ? 0x565b63 : 0x4e535b, cadeira = r % 6 === 5 ? corC2 : corC1;   // (8.12.0) as cadeiras nas cores do mandante
     for (const s of [-1, 1]) {
       const lenX = CONFIG.FIELD_L + 2 * (d + DEGRAU_Z), lenZ = CONFIG.FIELD_W + 2 * (d + DEGRAU_Z);
       T.caixa(lenX, y, DEGRAU_Z, concreto, 0, y / 2, s * (HALF_W + d + DEGRAU_Z / 2));
@@ -4022,14 +4117,14 @@ function buildStands() {
     }
   }
   const degraus = T.malha(MAT_CORES); ESTADIO.add(degraus); freeze(degraus);
-  const torcida = crowd.malha(); ESTADIO.add(torcida); freeze(torcida);
   // Telhados e postes de luz num lote; lâmpadas (que brilham) em outro.
   const E = new Lote(), Lp = new Lote();
-  for (const s of [-1, 1]) E.caixa(CONFIG.FIELD_L + 56, 0.6, 12, 0x2c3340, 0, 15, s * (HALF_W + 31));
+  if (!CN) for (const s of [-1, 1]) E.caixa(CONFIG.FIELD_L + 56, 0.6, 12, 0x2c3340, 0, 15, s * (HALF_W + 31));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     E.caixa(0.8, 34, 0.8, 0x59606b, sx * (HALF_L + 33), 17, sz * (HALF_W + 33));
     Lp.caixa(4, 2, 0.8, 0xfff3c4, sx * (HALF_L + 33), 34, sz * (HALF_W + 33));
   }
+  if (CN && P) CN.oficial({ D0: DIST0, DY: DEGRAU_Y, DZ: DEGRAU_Z, n: FILEIRAS, y0: ALT0, Lp });   // (8.12.0) a cobertura inteira, os telões, as faixas (cenario.js)
   const estrutura = E.malha(MAT_CORES); ESTADIO.add(estrutura); freeze(estrutura);
   lampadasMat = new THREE.MeshBasicMaterial({ vertexColors: true });   // cor muda com o horário (aplicarAmbiente)
   const lampadas = Lp.malha(lampadasMat); ESTADIO.add(lampadas); freeze(lampadas);
@@ -4040,7 +4135,7 @@ function buildStands() {
 //   atrás do gol da esquerda: a "geral" de 5 degraus, todo mundo em pé · atrás do gol da direita: muro pintado com o placar e árvores.
 //   Sem cadeiras (o cimento é o assento), 4 refletores baixos. A ocupação vem do mandante (torcidaB de 0 a 1; sem ela, da popularidade).
 function buildStandsB() {
-  const T = new Lote();
+  const T = new Lote(), CN = PARTIDA ? window.Cenario : null;
   const DEG_Y = 0.55, DEG_Z = 0.95, D0 = 11.5;
   const P = PARTIDA, M = P ? P.timesObj[P.mandante] : null, V = P ? P.timesObj[1 - P.mandante] : null;
   const ocupacao = PARTIDA && PARTIDA.campo && PARTIDA.campo.semTorcida ? 0 : clamp(M && typeof M.torcidaB === 'number' ? M.torcidaB : 0.1 + 0.45 * (M ? M.popularidade : 0.5), 0.05, 0.92);   // (8.0.59) o jogo-treino do modo carreira: o cimento vazio
@@ -4083,20 +4178,20 @@ function buildStandsB() {
   // o muro atrás do gol da direita, com o placar velho em cima de duas pernas de ferro
   const xm = HALF_L + D0 + 1.5;
   T.caixa(0.4, 3.2, CONFIG.FIELD_W + 14, 0xd8d2c0, xm, 1.6, 0);
-  T.caixa(0.42, 0.5, CONFIG.FIELD_W + 14, 0x2f7a3a, xm, 0.25, 0);
-  for (const z of [-3.2, 3.2]) T.caixa(0.3, 6, 0.3, 0x55595f, xm + 0.6, 3, z);
+  T.caixa(0.42, 0.5, CONFIG.FIELD_W + 14, CN ? CN.clube().c1 : 0x2f7a3a, xm, 0.25, 0);
+  if (!CN) { for (const z of [-3.2, 3.2]) T.caixa(0.3, 6, 0.3, 0x55595f, xm + 0.6, 3, z);
   T.caixa(0.5, 2.6, 8, 0x1c1c1f, xm + 0.6, 7.2, 0);
-  T.caixa(0.06, 2.2, 7.4, 0x2a2e36, xm + 0.33, 7.2, 0);
+  T.caixa(0.06, 2.2, 7.4, 0x2a2e36, xm + 0.33, 7.2, 0); }
   const degraus = T.malha(MAT_CORES); ESTADIO.add(degraus); freeze(degraus);
-  const torcida = crowd.malha(); ESTADIO.add(torcida); freeze(torcida);
   // cobertura da principal (laje fina inclinada, colunas atrás da última fileira) e os 4 refletores baixos
   const E = new Lote(), Lp = new Lote();
   const nP = 10, yP = 0.45 + (nP - 1) * DEG_Y, dP = D0 + nP * DEG_Z, prof = nP * DEG_Z + 2.4, zc = -(HALF_W + D0 + prof / 2 - 1.2);
   E.caixa(CONFIG.FIELD_L * 0.62, 0.35, prof, 0x9aa0a6, 0, yP + 4.2, zc);
-  E.caixa(CONFIG.FIELD_L * 0.62, 0.6, 0.2, 0x3a64b8, 0, yP + 4.0, zc + prof / 2);
+  if (!CN) E.caixa(CONFIG.FIELD_L * 0.62, 0.6, 0.2, 0x3a64b8, 0, yP + 4.0, zc + prof / 2);
   for (let i = 0; i < 6; i++) E.caixa(0.35, yP + 4.2, 0.35, 0x55595f, lerp(-CONFIG.FIELD_L * 0.29, CONFIG.FIELD_L * 0.29, i / 5), (yP + 4.2) / 2, -(HALF_W + dP + 0.55));
+  if (CN) CN.serieB({ D0, DEG_Y, DEG_Z, nP: 10, nF: 7, nG: 5, Lp });   // (8.12.0) treliça, corrimão, cabine, faixas, placar vivo, cantos, torres e o bairro (cenario.js)
   const H = 22;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+  if (!CN) for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = sx * (HALF_L + 8), z = sz * (HALF_W + D0 + (sz < 0 ? nP : 7) * DEG_Z + 2.2);
     E.caixa(0.6, H, 0.6, 0x59606b, x, H / 2, z);
     E.caixa(3.2, 0.25, 0.9, 0x3a3f46, x, H + 0.2, z);
@@ -4105,6 +4200,7 @@ function buildStandsB() {
   const estrutura = E.malha(MAT_CORES); ESTADIO.add(estrutura); freeze(estrutura);
   lampadasMat = new THREE.MeshBasicMaterial({ vertexColors: true });
   const lampadas = Lp.malha(lampadasMat); ESTADIO.add(lampadas); freeze(lampadas);
+  if (CN) return;
   // árvores atrás do muro (blocos)
   const A = new Lote();
   for (let i = 0; i < 9; i++) {
@@ -4115,6 +4211,7 @@ function buildStandsB() {
 }
 
 function buildGoal(side) {
+  if (window.Cenario) { try { window.Cenario.gol(side); return; } catch (e) { console.warn('[Cenário] o gol:', e); } }   // (8.12.0) base, apoios e a rede com barriga (cenario.js)
   // Armação (traves, travessão e suporte das bolas reservas): 1 chamada de desenho.
   const pr = 0.12, gx = side * HALF_L;
   const A = new Lote();
@@ -5646,19 +5743,36 @@ function pintarPatrocinio(g, ox, id, esc) {           // (8.1.9) esc: com o escu
   g.imageSmoothingEnabled = s0;
 }
 // (8.3.0, pedido do Herick) OS CINCO PATROCÍNIOS DA CAMISA (Mestre de Clube). o.patros = { master, costas, manga, calcao, ombro } com os ids
-//   das marcas; cada um é opcional. O master é a faixa grande no meio do peito; o das costas fica em cima do número; o do ombro é um adesivo
-//   do lado contrário ao do escudo. O da manga e o do calção são plaquinhas finas coladas na roupa (makeAthlete, colaPatros), com o desenho
-//   guardado no pedaço do atlas que o calção esconde (a barra da camisa, y 22 a 32). Atlas 4 vezes maior, como no patrocínio pessoal.
-const UV_PATRO_CALCAO = regiaoF(38, 22, 48, 32), UV_PATRO_MANGA = regiaoF(48, 22, 58, 32);
+//   das marcas; cada um é opcional. O master é a faixa grande no meio do peito e o das costas fica em cima do número.
+//   (8.12.0, pedido do Herick: "a disposição deveria ser uniforme e espelhada") O do OMBRO (na frente do ombro, dos dois lados), o da MANGA (por
+//   fora, nos dois braços) e o do CALÇÃO (nas duas pernas) são plaquinhas finas coladas na roupa (makeAthlete), do mesmo tamanho, na mesma altura e
+//   à mesma distância da costura; a posição é espelhada e o desenho não. A arte delas fica guardada no pedaço do atlas que o calção esconde NAS
+//   COSTAS (a barra da camisa, y 22 a 32; na frente ela aparecia na camisa que ele gira na mão). Atlas 4 vezes maior, como no patrocínio pessoal.
+//   A GRADE do peito, em quadros do atlas (32 na largura; o calção cobre do 21,5 para baixo): escudo 4 a 12, marca 13 a 21, tudo em volta do 16.
+//   Nas costas: marca 2 a 6,5 e o número embaixo dela, com folga (GRADE_COSTAS); com o nome na camisa: marca, nome e número.
+const UV_PATRO_CALCAO = regiaoF(48, 22, 58, 32), UV_PATRO_MANGA = regiaoF(59, 22, 69, 32), UV_PATRO_OMBRO = regiaoF(70, 22, 80, 32);
+const PLACA_PATRO = 0.13, Y_PLACA = -0.09;                                  // (8.12.0) o lado da plaquinha e a altura dela na manga (metros, a partir do ombro)
+const GRADE_COSTAS = { num: [14.1, 15], nome: [9.2, 4.6], numNome: [16, 11] };   // (8.12.0) [altura, letra] do número e do nome quando há marca nas costas
+const temPatro = (o, onde) => !!(o.patros && o.patros[onde] && Marcas.porId[o.patros[onde]]);
 function pintarPatros(g, o) {
   const P = o.patros, s0 = g.imageSmoothingEnabled, poe = (c, x, y, w, h) => g.drawImage(c, 0, 0, c.width, c.height, x, y, w, h), tem = (id) => id && Marcas.porId[id];
   g.imageSmoothingEnabled = false;
-  if (tem(P.master)) poe(Marcas.faixa(P.master, 104, 32, true), 19, 14, 26, 8);
-  if (tem(P.costas)) poe(Marcas.faixa(P.costas, 104, 18, false), 51, 1.6, 26, 4.5);
-  if (tem(P.ombro)) poe(Marcas.adesivo(P.ombro), 16 + (o.modelo && o.modelo.esc === 'd' ? 18.5 : 3.8), 3.4, 9, 9);
-  g.fillStyle = typeof o.calcao === 'number' ? '#' + o.calcao.toString(16).padStart(6, '0') : o.calcao; if (tem(P.calcao)) { g.fillRect(38, 22, 10, 10); poe(Marcas.adesivo(P.calcao), 38, 22, 10, 10); }
-  g.fillStyle = o.camisa; if (tem(P.manga)) { g.fillRect(48, 22, 10, 10); poe(Marcas.adesivo(P.manga), 48, 22, 10, 10); }
+  if (o.semCamisa) { pintarPlacaCalcao(g, o); g.imageSmoothingEnabled = s0; return; }   // (8.12.0) sem a camisa só sobra a marca do calção (antes virava um quadrado cor de pele)
+  if (tem(P.master)) poe(Marcas.faixa(P.master, 104, 32, true), 19, 13, 26, 8);
+  if (tem(P.costas)) poe(Marcas.faixa(P.costas, 104, 18, false), 51, 2, 26, 4.5);
+  // (8.12.0) o fundo da plaquinha é o pedaço da manga que ela tapa: some a emenda em camisa listrada ou de manga de outra cor
+  const E = g.canvas.width / ATLAS_W, y0 = 16 + (0.02 - Y_PLACA - PLACA_PATRO / 2) / 0.24 * 16, h = PLACA_PATRO / 0.24 * 16;
+  for (const [id, x, larg] of [[P.manga, 59, 0.21], [P.ombro, 70, 0.19]]) {
+    if (!tem(id)) continue; const w = PLACA_PATRO / larg * 16;
+    if (o.modelo) g.drawImage(g.canvas, (120 - w / 2) * E, y0 * E, w * E, h * E, x, 22, 10, 10); else { g.fillStyle = o.camisa; g.fillRect(x, 22, 10, 10); }
+    poe(Marcas.adesivo(id), x, 22, 10, 10);
+  }
+  pintarPlacaCalcao(g, o);
   g.imageSmoothingEnabled = s0;
+}
+function pintarPlacaCalcao(g, o) {
+  if (!temPatro(o, 'calcao')) return;
+  g.fillStyle = typeof o.calcao === 'number' ? '#' + o.calcao.toString(16).padStart(6, '0') : o.calcao; g.fillRect(48, 22, 10, 10); g.drawImage(Marcas.adesivo(o.patros.calcao), 0, 0, 40, 40, 48, 22, 10, 10);
 }
 function pintarCamisa(g, ox, cor, listra, gola, numero, costas, emblema, nomeCamisa, corTexto) {
   g.fillStyle = cor; g.fillRect(ox, 0, 32, 32);
@@ -5695,6 +5809,7 @@ const UV_LADO_CAMISA = regiaoF(96, 16, 112, 32), UV_TOPO_CAMISA = regiao(97, 16.
 const UV_MANGA = regiaoF(112, 16, 128, 32), UV_MANGA_TOPO = regiao(113, 16.25, 127, 17.25), UV_PUNHO = regiao(113, 30.75, 127, 31.75);
 const PEITO = { x: 19, y: 4, w: 8, h: 8 };
 // (8.1.9) o modelo pode dizer onde vai o escudo (esc): 'e' ou nada = do lado do coração, 'd' = do outro lado, 'c' = no meio, 'g' = no meio e grande, 'n' = sem escudo
+const PEITO_ESC_MARCA = { c: { x: 12, y: 4.5, w: 8, h: 8 }, g: { x: 11, y: 2.75, w: 10, h: 10 } };   // (8.12.0) com a marca no peito, o escudo do meio sobe para não ficar em cima dela
 const PEITO_ESC = { e: PEITO, d: { x: 5, y: 4, w: 8, h: 8 }, c: { x: 12, y: 8, w: 8, h: 8 }, g: { x: 10, y: 8, w: 12, h: 12 } };
 const _goleiroEsc = {};
 const MODELO_GOLEIRO = { camadas: [{ t: 'degrade', c: '#000000', de: 0.5, ate: 1.15, k: 0.4 }], tex: { t: 'diagonais', k: 0.1 }, gola: 'v', golaCor: '#1c1c1f', punho: '#1c1c1f' };
@@ -5967,10 +6082,11 @@ function numeroEPeitoModelo(g, o, M, f, C) {
   const corC = lumaRGB(corN) > 150 ? 'rgba(20,20,24,0.85)' : 'rgba(250,250,246,0.85)';
   const corT = 'rgb(' + corN.join(',') + ')';
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = corC; g.lineWidth = (M.camadas || []).some((L) => L.t === 'listras' || L.t === 'aros') ? 1.5 : 1.1;
-  const texto = (t, x, y, fonte) => { g.font = fonte; g.strokeText(t, x, y); g.fillStyle = corT; g.fillText(t, x, y); };
-  if (o.nomeCamisa) { texto(String(o.nomeCamisa).toUpperCase().slice(0, 10), 64, 6.5, 'bold 6px Arial'); texto(String(o.numero), 64, 16.5, 'bold 13px Arial'); }
-  else if (o.numero !== '' && o.numero != null) texto(String(o.numero), 64, 13, 'bold 15px Arial');
-  const PE = M.esc === 'n' ? null : PEITO_ESC[M.esc] || PEITO; if (PE) desenharPeito(g, ox + PE.x, PE.y, PE.w, PE.h, o);   // (8.1.9)
+  const texto = (t, x, y, fonte) => { g.font = fonte; g.strokeText(t, x, y, 29); g.fillStyle = corT; g.fillText(t, x, y, 29); };   // (8.12.0) 29: nome comprido aperta em vez de sair pela lateral da camisa
+  const GC = !o.semCamisa && temPatro(o, 'costas') ? GRADE_COSTAS : null;                                  // (8.12.0) com a marca nas costas, o nome e o número descem
+  if (o.nomeCamisa) { const n = GC ? GC.nome : [6.5, 6], q = GC ? GC.numNome : [16.5, 13]; texto(String(o.nomeCamisa).toUpperCase().slice(0, 10), 64, n[0], 'bold ' + n[1] + 'px Arial'); texto(String(o.numero), 64, q[0], 'bold ' + q[1] + 'px Arial'); }
+  else if (o.numero !== '' && o.numero != null) texto(String(o.numero), 64, GC ? GC.num[0] : 13, 'bold 15px Arial');
+  const PE = M.esc === 'n' ? null : (temPatro(o, 'master') && PEITO_ESC_MARCA[M.esc]) || PEITO_ESC[M.esc] || PEITO; if (PE) desenharPeito(g, ox + PE.x, PE.y, PE.w, PE.h, o);   // (8.1.9)
 }
 // (7.4.1) O TRAJE DOS TÉCNICOS (a frente e as costas do tronco, 32 x 32): o terno com a camisa branca em V, a gravata e os botões;
 //   a camisa social com a carcela e o bolso; o agasalho com o zíper e as faixas; a polo com a gola e os botões; a jaqueta acolchoada.
@@ -6030,7 +6146,7 @@ function atlasJogador(o) {
   const hd = o.modelo && !o.traje ? 2 : 1;          // camisa com desenho: o atlas em dobro (ver pintarCamisaModelo)
   const tt = !o.traje && o.enfeites && o.enfeites.t && (o.enfeites.t.tp || o.enfeites.t.tc) ? o.enfeites.t : null;   // (8.0.48) tatuagem no peito ou nas costas
   const peleTronco = !!tt && (!!o.semCamisa || (hd === 1 && String(o.camisa).toLowerCase() === String(o.pele).toLowerCase()));   // o tronco está à mostra? (sem camisa; ou de cueca e no banho, quando a "camisa" é a própria pele)
-  const sc = peleTronco ? 8 : (o.patro || o.patros) && !o.traje && !o.semCamisa ? 4 : hd;   // (8.1.4) o tronco tatuado: 8 vezes (o desenho fino)
+  const sc = peleTronco ? 8 : (o.patro || o.patros) && !o.traje && (!o.semCamisa || temPatro(o, 'calcao')) ? 4 : hd;   // (8.1.4) o tronco tatuado: 8 vezes (o desenho fino)
     // (8.0.46) com o adesivo do patrocínio: 4 vezes (só o jogador dele; 512 × 128). (8.0.48) e com a tatuagem do tronco à mostra
   const t = drawTexture(ATLAS_W * sc, ATLAS_H * sc, (g) => {
     if (sc > 1) { g.imageSmoothingEnabled = false; g.scale(sc, sc); }
@@ -6044,7 +6160,7 @@ function atlasJogador(o) {
     if (o.traje) { pintarTraje(g, 16, o, false); pintarTraje(g, 48, o, true); }   // (7.4.1) técnico: terno, agasalho, polo...
     else if (o.patro && !o.semCamisa) pintarPatrocinio(g, 16, o.patro, o.modelo && o.modelo.esc);
     if (o.patros && !o.traje && !o.semCamisa) pintarPatros(g, o);   // (8.3.0) os cinco patrocínios do clube
-    if (o.semCamisa) pintarSemCamisa(g, o);                // (7.6.6) comemoração tirando a camisa: o peito e as costas na cor da pele (ela: com o top)
+    if (o.semCamisa) { pintarSemCamisa(g, o); if (o.patros) pintarPatros(g, o); }                // (7.6.6) comemoração tirando a camisa: o peito e as costas na cor da pele (ela: com o top)
     else if (hd === 1 && !o.traje && !o.emblema && String(o.camisa).toLowerCase() === String(o.pele).toLowerCase()) {   // (8.0.48) tronco de pele (de cueca, no banho)
       g.fillStyle = o.pele; g.fillRect(16 + 19, 6, 7, 8);              // some o quadradinho branco do "escudo" que a camisa lisa pinta no peito (aparecia na pele)
       if (peleTronco) { pintarTatTronco(g, 16, o); pintarTatTronco(g, 48, o); }   // e a tatuagem do peito e das costas por cima da pele
@@ -6265,15 +6381,18 @@ function makeAthlete(o) {
   // Braço: igual à perna — normalmente UMA malha (braço inteiro). Para poses com o braço dobrado
   // (mão na cintura) existe a versão com COTOVELO, a 0,30 m do ombro: "ombro" (manga + braço) e o
   // antebraço com a mão, que gira no cotovelo. Fica escondida e só aparece quando é usada.
-  const patOk = o.patros && !o.traje && !o.semCamisa, patM = patOk && !!Marcas.porId[o.patros.manga], patC = patOk && !!Marcas.porId[o.patros.calcao], patUV = (f, uv) => (i) => (i === f ? uv : false);   // (8.3.0) as plaquinhas dos patrocínios (só a face de fora existe)
+  const patOk = o.patros && !o.traje && !o.semCamisa, patM = patOk && temPatro(o, 'manga'), patO = patOk && temPatro(o, 'ombro'), patC = patOk && temPatro(o, 'calcao'), patUV = (f, uv) => (i) => (i === f ? uv : false);   // (8.3.0) as plaquinhas dos patrocínios (só a face de fora existe)
+  // (8.12.0) as plaquinhas de um braço (as mesmas nos dois, em espelho): a da manga por fora e a do ombro na frente. yCap: a braçadeira de capitão desce para a barra da manga
+  const placas = (Lt, lado) => { const q = PLACA_PATRO; if (patM) Lt.caixa(q, q, 0.008, 0xffffff, 0, Y_PLACA, lado * 0.0975, patUV(lado > 0 ? 4 : 5, UV_PATRO_MANGA)); if (patO) Lt.caixa(0.008, q, q, 0xffffff, 0.1075, Y_PLACA, 0, patUV(0, UV_PATRO_OMBRO)); }, yCap = patM || patO ? -0.194 : -0.16;
+  const placasCalcao = (Lt) => { if (patC) for (const s of [-1, 1]) Lt.caixa(0.008, PLACA_PATRO, PLACA_PATRO, 0xffffff, 0.171, 0.79, s * 0.15, patUV(0, UV_PATRO_CALCAO)); };
   const longa = o.manga === 1;
   const braco = (z) => {
     const p = pivo(0, 1.27, z), L = new Lote(UV_BRANCO);
     const corMao = o.luva ? hex(o.luva) : acL && acL.A.base ? hex(acL.A.base) : pele, lado = z > 0 ? 1 : -1;
     const luva = (Lt, yMao) => { if (acL) pecasAcessorio(acL.A, acL.metal, (w, h, d, c, x, y, zz) => Lt.caixa(w, h, d, c, x, yMao + y, zz), lado); };
     L.caixa(0.21, 0.24, 0.19, camisa, 0, -0.1, 0, uvManga);
-    if (o.capitao && z < 0) { L.caixa(0.225, 0.075, 0.205, hex('#f2c230'), 0, -0.16, 0); L.caixa(0.228, 0.03, 0.08, hex('#1a1a1a'), 0, -0.16, -0.068); }   // (8.0.17) a braçadeira de capitão no braço esquerdo (com o C escuro de lado)
-    if (patM) L.caixa(0.13, 0.13, 0.008, 0xffffff, 0, -0.1, lado * 0.0975, patUV(lado > 0 ? 4 : 5, UV_PATRO_MANGA));   // (8.3.0) o patrocínio da manga
+    if (o.capitao && z < 0) { L.caixa(0.225, 0.075, 0.205, hex('#f2c230'), 0, yCap, 0); L.caixa(0.228, 0.03, 0.08, hex('#1a1a1a'), 0, yCap, -0.068); }   // (8.0.17) a braçadeira de capitão no braço esquerdo (com o C escuro de lado)
+    placas(L, lado);   // (8.3.0) o patrocínio da manga; (8.12.0) e o do ombro
     if (longa) L.caixa(0.18, 0.3, 0.17, corManga, 0, -0.36, 0); else L.caixa(0.16, 0.3, 0.15, pele, 0, -0.36, 0);
     L.caixa(0.17, 0.16, 0.17, corMao, 0, -0.57, 0); luva(L, -0.57);
     const relogio = (Lt, y) => { if (acR && lado < 0 && !o.luva) pecasRelogio(acR.A, acR.metal, (w, h, d, c, x, yy, zz) => Lt.caixa(w, h, d, c, x, yy, zz), y, lado, longa ? 0.18 : 0.16, longa ? 0.17 : 0.15); };   // (8.0.32) o relógio no pulso esquerdo
@@ -6281,8 +6400,8 @@ function makeAthlete(o) {
     p.inteira = L.malha(material); p.add(p.inteira);
     const LO = new Lote(UV_BRANCO);
     LO.caixa(0.21, 0.24, 0.19, camisa, 0, -0.1, 0, uvManga);
-    if (patM) LO.caixa(0.13, 0.13, 0.008, 0xffffff, 0, -0.1, lado * 0.0975, patUV(lado > 0 ? 4 : 5, UV_PATRO_MANGA));
-    if (o.capitao && z < 0) { LO.caixa(0.225, 0.075, 0.205, hex('#f2c230'), 0, -0.16, 0); LO.caixa(0.228, 0.03, 0.08, hex('#1a1a1a'), 0, -0.16, -0.068); }
+    placas(LO, lado);
+    if (o.capitao && z < 0) { LO.caixa(0.225, 0.075, 0.205, hex('#f2c230'), 0, yCap, 0); LO.caixa(0.228, 0.03, 0.08, hex('#1a1a1a'), 0, yCap, -0.068); }
     if (longa) LO.caixa(0.18, 0.17, 0.17, corManga, 0, -0.295, 0); else LO.caixa(0.16, 0.17, 0.15, pele, 0, -0.295, 0);       // até um pouco depois do cotovelo (tapa a "dobra")
     p.ombro = LO.malha(material); p.ombro.visible = false; p.add(p.ombro);
     const cotovelo = new THREE.Group();
@@ -6302,7 +6421,7 @@ function makeAthlete(o) {
   //   pega toda a luz); sem ela, olhando de cima vê-se a camisa entrando no calção
   const semTampa = (i) => (i === 2 ? false : null);
   C.caixa(0.34, 0.26, 0.6, hex(o.calcao), 0, 0.8, 0, semTampa);   // 0,6: as laterais não ficam no mesmo plano da camisa (piscava)
-  if (patC) C.caixa(0.008, 0.13, 0.13, 0xffffff, 0.171, 0.79, 0.16, patUV(0, UV_PATRO_CALCAO));   // (8.3.0) o patrocínio do calção
+  placasCalcao(C);   // (8.3.0) o patrocínio do calção; (8.12.0) nas duas pernas
   C.caixa(0.32, 0.58, 0.58, camisa, 0, 1.03, 0, uvTronco); // tronco
   C.caixa(0.16, 0.06, 0.18, pele, 0, 1.34, 0);                                                              // pescoço
   const fCab = faceCabeca(o);
@@ -6335,7 +6454,7 @@ function makeAthlete(o) {
   // Cabeça que abaixa (tristeza): corpo SEM cabeça + cabeça num pivô no pescoço (y 1,36).
   // Mesmo truque do joelho: escondidos, não custam nada; só aparecem na pose de cabeça baixa.
   const CT = new Lote(UV_BRANCO);
-  CT.caixa(0.34, 0.26, 0.6, hex(o.calcao), 0, 0.8, 0, semTampa); if (patC) CT.caixa(0.008, 0.13, 0.13, 0xffffff, 0.171, 0.79, 0.16, patUV(0, UV_PATRO_CALCAO));
+  CT.caixa(0.34, 0.26, 0.6, hex(o.calcao), 0, 0.8, 0, semTampa); placasCalcao(CT);
   CT.caixa(0.32, 0.58, 0.58, camisa, 0, 1.03, 0, uvTronco);
   CT.caixa(0.16, 0.06, 0.18, pele, 0, 1.34, 0); colar(CT);
   const troncoSemCabeca = CT.malha(material); troncoSemCabeca.visible = false; corpo.add(troncoSemCabeca);
@@ -6974,8 +7093,8 @@ const CELEBRACOES = {
   arqueiro: { nome: 'Arqueiro', loja: true, dur: 3.4, giro: 0, swing: 0.3, vel: [[0, 3], [0.4, 0], [3.4, 0]], keys: [
     [0, {}],
     [0.5, { tw: 0.9, aLz: 1.5, aLx: 0.9, aRz: 1.5, aRx: 0.5, cRx: 0.3, lLz: 0.3, lRz: -0.3, lean: 0.05 }],
-    [1.3, { tw: 0.9, aLz: 1.75, aLx: 0.9, aRz: 1.5, aRx: -0.3, cRx: 2.3, lLz: 0.3, lRz: -0.3, lean: 0.18, cab: 0.15 }],
-    [1.9, { tw: 0.9, aLz: 1.78, aLx: 0.9, aRz: 1.5, aRx: -0.35, cRx: 2.35, lLz: 0.3, lRz: -0.3, lean: 0.2, cab: 0.15 }],
+    [1.3, { tw: 0.9, aLz: 1.75, aLx: 0.9, aRz: 1.5, aRx: -0.42, cRx: 2.05, lLz: 0.3, lRz: -0.3, lean: 0.18, cab: 0.15 }],
+    [1.9, { tw: 0.9, aLz: 1.78, aLx: 0.9, aRz: 1.5, aRx: -0.5, cRx: 2.05, lLz: 0.3, lRz: -0.3, lean: 0.2, cab: 0.15 }],   // (8.12.0) a mão que puxa a corda para na frente do peito (entrava 6 cm nele)
     [2.0, { tw: 0.9, aLz: 1.78, aLx: 0.9, aRz: 1.4, aRx: -1.5, cRx: 0, lLz: 0.3, lRz: -0.3, lean: 0.1, cab: 0.15 }],
     [2.9, { tw: 0.9, aLz: 1.78, aLx: 0.9, aRz: 1.4, aRx: -1.5, lLz: 0.3, lRz: -0.3, lean: 0.1, cab: 0.15 }],
     [3.4, {}]] },
@@ -7009,7 +7128,7 @@ const CELEBRACOES = {
     [3.3, {}]] },
   giro: { nome: 'Giro no ar', loja: true, dur: 3.2, giro: 0, swing: 0.5, vel: [[0, 6], [0.5, 5], [1.0, 2.5], [1.2, 0], [3.2, 0]], keys: [
     [0, { lean: -0.15 }],
-    [0.5, { y: -0.15, lLz: 0.5, lRz: 0.5, jL: -1.0, jR: -1.0, aLz: -0.5, aRz: -0.5, lean: -0.2 }],
+    [0.5, { y: -0.15, lLz: 0.5, lRz: 0.5, jL: -1.0, jR: -1.0, aLz: -0.5, aRz: -0.5, aLx: 0.5, aRx: -0.5, lean: -0.2 }],   // (8.12.0) braços abertos no impulso: a caminho do peito, a mão passava por dentro do calção
     [0.8, { y: 0.85, yaw: 2.2, aLz: 0.9, aRz: 0.9, cLx: -1.3, cRx: 1.3, lLz: 0.2, lRz: 0.2, jL: -0.6, jR: -0.6 }],
     [1.1, { y: 0.1, yaw: 3.1416, aLz: 0.9, aRz: 0.9, cLx: -1.3, cRx: 1.3 }],
     [1.25, { y: -0.14, yaw: 3.1416, aLx: 0.75, aRx: -0.75, aLz: -0.15, aRz: -0.15, lLx: -0.3, lRx: 0.3, jL: -0.35, jR: -0.35, lLz: 0.18, lRz: 0.18, lean: 0.06 }],
@@ -7072,7 +7191,7 @@ const CELEBRACOES = {
 //     entrando nele). Só nos pulos de verdade (voo: [início, fim] em segundos) ele fica no ar; pulinho = os saltinhos curtos da dança.
 for (const k of Object.keys(CELEBRACOES)) for (const [, q] of CELEBRACOES[k].keys) { if (q.lLx) q.lLx = -q.lLx; if (q.lRx) q.lRx = -q.lRx; }
 // (8.0.49) AS 30 COMEMORAÇÕES DA SAGITÁRIO'S (a loja de esportes da cidade grande; metro: true = só vende lá, não na Golaço da cidadezinha).
-//   Entram DEPOIS da correção de sinal acima: já foram escritas com o sinal certo das pernas (lLx negativo = perna esquerda para fora).
+//   (8.12.0) O sinal das pernas para o lado é virado logo depois delas, como nas outras.
 //   Os braços saíram de um gerador que parte de ONDE A MÃO FICA (dois ossos, 0,30 + 0,27) e cada uma passou pelo conferidor em 3D:
 //   nada abaixo do gramado depois do assentamento, nenhuma amostra de mão ou antebraço dentro da cabeça, do tronco ou do outro braço.
 //   anda: true = você continua guiando o boneco com o direcional (só tronco e braços se mexem; y fica em 0 porque o assentamento não
@@ -7109,6 +7228,9 @@ Object.assign(CELEBRACOES, {
   coroa: { preco: 2400, nome: 'A coroa', dur: 3.8, giro: 0, swing: 0.25, vel: [[0,2.5],[0.3,0],[2.4,0],[2.6,0.9],[3.8,0.9]], loja: true, metro: true, keys: [ [0, {}], [0.5, { aLz: 0.97, aLx: -0.16, cL: 1.21, cLx: -0.5, aRz: 0.97, aRx: 0.16, cR: 1.21, cRx: 0.5, cab: -0.15, lean: -0.08 }], [0.9, { aLz: 0.97, aLx: -0.16, cL: 1.21, cLx: -0.5, aRz: 0.97, aRx: 0.16, cR: 1.21, cRx: 0.5, cab: -0.15, lean: -0.08 }], [1.5, { aLz: 3.1, aLx: 0.02, aRz: 3.1, aRx: -0.02, cab: 0.1 }], [2, { aLz: 3.1, aLx: 0.02, aRz: 3.1, aRx: -0.02, cab: 0.1 }], [2.5, { aLz: 0.4, aLx: 1.18, aRz: 0.4, aRx: -1.18, cab: 0.3, lean: 0.1 }], [3.4, { aLz: 0.4, aLx: 1.18, aRz: 0.4, aRx: -1.18, cab: 0.3, lean: 0.1, tw: 0.2 }], [3.8, {}]] },
   rugido: { preco: 1500, nome: 'Rugido', dur: 3.4, giro: 0, swing: 0.3, vel: [[0,5],[0.4,2],[0.7,0],[3.4,0]], loja: true, metro: true, keys: [ [0, { lean: 0.1 }], [0.5, { aLz: 0.96, aLx: 1.25, cL: -1.32, cLx: -1.08, aRz: 0.96, aRx: -1.25, cR: -1.32, cRx: 1.08, lean: 0.24, cab: 0.38, y: -0.08, lLx: -0.38, lRx: 0.38, jL: -0.2, jR: -0.2 }], [0.75, { aLz: 0.96, aLx: 1.25, cL: -1.32, cLx: -1.08, aRz: 0.96, aRx: -1.25, cR: -1.32, cRx: 1.08, lean: 0.24, cab: 0.38, y: -0.03, lLx: -0.38, lRx: 0.38, jL: -0.2, jR: -0.2 }], [1, { aLz: 0.96, aLx: 1.25, cL: -1.32, cLx: -1.08, aRz: 0.96, aRx: -1.25, cR: -1.32, cRx: 1.08, lean: 0.24, cab: 0.38, y: -0.08, lLx: -0.38, lRx: 0.38, jL: -0.2, jR: -0.2 }], [1.25, { aLz: 0.96, aLx: 1.25, cL: -1.32, cLx: -1.08, aRz: 0.96, aRx: -1.25, cR: -1.32, cRx: 1.08, lean: 0.24, cab: 0.38, y: -0.03, lLx: -0.38, lRx: 0.38, jL: -0.2, jR: -0.2 }], [1.5, { aLz: 0.96, aLx: 1.25, cL: -1.32, cLx: -1.08, aRz: 0.96, aRx: -1.25, cR: -1.32, cRx: 1.08, lean: 0.24, cab: 0.38, y: -0.08, lLx: -0.38, lRx: 0.38, jL: -0.2, jR: -0.2 }], [1.9, { aLz: -0.69, aLx: 0.78, aRz: -0.69, aRx: -0.78, lean: -0.32, cab: 0.3, y: -0.1, lLx: -0.38, lRx: 0.38, jL: -0.35, jR: -0.35 }], [2.6, { aLz: -0.69, aLx: 0.78, aRz: -0.69, aRx: -0.78, lean: -0.32, cab: 0.3, y: -0.1, lLx: -0.38, lRx: 0.38, jL: -0.35, jR: -0.35 }], [3, { aLx: 0.2, aRx: -0.2, lLx: -0.2, lRx: 0.2 }], [3.4, {}]] },
 });
+// (8.12.0, defeito achado na prévia) as da Sagitário's também tinham o sinal trocado nas pernas: no Giro e grito, na Tacada, no Solo de guitarra, na
+//   Ginga, no Polichinelo e no Rugido uma perna atravessava a outra (os pés trocavam de lado). Mesma correção de cima.
+for (const k of Object.keys(CELEBRACOES)) if (CELEBRACOES[k].metro) for (const [, q] of CELEBRACOES[k].keys) { if (q.lLx) q.lLx = -q.lLx; if (q.lRx) q.lRx = -q.lRx; }
 Object.assign(CELEBRACOES.mortal, { voo: [[0.6, 1.45]] });
 // (7.6.6) TIRAR A CAMISA: põe as mãos na barra da camisa, puxa por cima da cabeça (aí o boneco fica sem camisa — ela, com o top) e
 //   gira a camisa (pixel art com as cores e o desenho do time) com o braço direito no alto, aberto para o lado (a camisa não passa
@@ -7292,7 +7414,17 @@ function aplicarPoseCelebExtras(m, P) {                                // cotove
 }
 // (7.1.9) as comemorações do jogador: as duas de sempre + as compradas na loja; os 2 botões da partida usam os "slots" escolhidos lá.
 const CELEB_BASE = ['aviao', 'joelhada'];
+// (8.12.0, pedido do Herick) CADA JOGADOR TEM AS SUAS DUAS: dados.celebs (o Mestre de Clube manda; ver mestreNucleo.celebDe) ou celebsIA (a escolha do Editar ou
+//   o sorteio fixo pela semente, entre todas as do jogo). Você controlando qualquer um do time (Mestre, partida livre com o time inteiro): os dois
+//   botões são as duas DELE. O seu personagem (p.voce) segue com as que comprou ou escolheu.
+const celebsOk = (L) => (Array.isArray(L) && L.length === 2 && L.every((k) => CELEBRACOES[k]) ? L : null);
+const celebsDe = (p) => (p ? celebsOk(p.dados && p.dados.celebs) || celebsOk(p.celebsIA) : null);
+function celebDaVez(p) {                                                // a da IA: uma de cada vez (a primeira é sorteada). Quem já tem amarelo não tira a camisa
+  const L = celebsDe(p) || CELEB_BASE; p.celebN = p.celebN == null ? (Math.random() < 0.5 ? 0 : 1) : 1 - p.celebN;
+  const pode = (k) => !CELEBRACOES[k].cartao || (!p.yellow && !p.semCamisa); return [L[p.celebN], L[1 - p.celebN], 'aviao'].find(pode);
+}
 function celebDoJogador() {
+  { const u = typeof user !== 'undefined' && typeof PARTIDA !== 'undefined' && PARTIDA ? user : null, L = u && !u.voce ? celebsDe(u) : null; if (L) return { tem: Object.keys(CELEBRACOES), slots: L.slice() }; }   // (8.12.0)
   // (7.4.10) a partida livre escolhe as duas comemorações (PARTIDA.comemoracoes = [k1, k2])
   const PC = typeof PARTIDA !== 'undefined' && PARTIDA && Array.isArray(PARTIDA.comemoracoes) ? PARTIDA.comemoracoes : null;
   if (PC && PC.length === 2 && PC.every((k) => CELEBRACOES[k])) return { tem: Object.keys(CELEBRACOES), slots: PC.slice() };
@@ -8401,7 +8533,7 @@ function aiDecide(p, dt) {
     const a = G.golAutor, Gp = G.golGrupo;
     if (Gp && Gp.juntos && !Gp.ok && Gp.membros.includes(p)) { const v = vagaNoGrupo(Gp, p); corrida(p, 2); return seek(p, v.x, v.z, CONFIG.AI_SPEED * (p === a ? 0.8 : 1.1)); }   // indo para o lado de quem fez
     if (Gp && Gp.cada && Gp.membros.includes(p) && !p.celeb && !p.celebFeita && (dist2D(p, a) < 3 || G.goalT > 1.8)) {   // chegou: faz a dele
-      p.celebFeita = true; const L = p.celebsIA || CELEB_IA(); p.celeb = { name: L[Math.floor(Math.random() * L.length)], t: 0 }; p.angle = Math.atan2(p.z - a.z, p.x - a.x) + rand(-0.5, 0.5); return { vx: 0, vz: 0 };
+      p.celebFeita = true; const L = (celebsDe(p) || CELEB_IA()).filter((k) => !CELEBRACOES[k].cartao), LL = L.length ? L : CELEB_BASE; p.celeb = { name: LL[Math.floor(Math.random() * LL.length)], t: 0 }; p.angle = Math.atan2(p.z - a.z, p.x - a.x) + rand(-0.5, 0.5); return { vx: 0, vz: 0 };
     }
     if (Gp && p.team === a.team && p.role !== 'GK' && G.goalT > 0.6 && !Gp.membros.includes(p) && p !== a) {   // os outros chegam, mas ficam atrás da turma (sem tapar a câmera)
       const ang = Gp.juntos ? Gp.ang : a.angle, bx = (Gp.juntos ? Gp.x : a.x) - Math.cos(ang) * 3.6, bz = (Gp.juntos ? Gp.z : a.z) - Math.sin(ang) * 3.6, o = ((p.id % 5) - 2) * 1.3;
@@ -11717,8 +11849,9 @@ function scoreGoal(team, tGol) {
     let autor = ball.lastKicker && ball.lastKicker.team === team && !ball.lastKicker.out && ball.lastKicker.role !== 'GK' ? ball.lastKicker : null;
     if (!autor) autor = TEAMS[team].filter((p) => p.role !== 'GK').sort((a, b) => dist2D(a, ball) - dist2D(b, ball))[0];
     G.golAutor = autor || null;
-    if (autor) { clearFlags(autor); autor.celeb = { name: autor.celebsIA ? autor.celebsIA[Math.random() < 0.5 ? 0 : 1] : (Math.random() < 0.5 ? 'aviao' : 'joelhada'), t: 0 }; autor.angle = Math.atan2(-autor.z, -autor.x * 0.3);
-      if (autor.celebsIA && autor.dados && autor.dados.genero !== 'F' && !autor.yellow && Math.random() < VISUAL_IA.CAMISA) { autor.celeb = { name: 'camisa', t: 0 }; cartaoDaComemoracao(autor, 'camisa'); } }   // (8.1.5) de vez em quando ele tira a camisa (e leva o amarelo); quem já tem cartão não arrisca
+    if (autor) { clearFlags(autor); autor.celeb = { name: celebDaVez(autor), t: 0 }; if (CELEBRACOES[autor.celeb.name].cartao) cartaoDaComemoracao(autor, CELEBRACOES[autor.celeb.name].cartao);   // (8.12.0) a dele, alternando entre as duas
+      autor.angle = Math.atan2(-autor.z, -autor.x * 0.3);
+      if (autor.celebsIA && autor.dados && !autor.dados.celebs && autor.dados.genero !== 'F' && !autor.yellow && !CELEBRACOES[autor.celeb.name].cartao && Math.random() < VISUAL_IA.CAMISA) { autor.celeb = { name: 'camisa', t: 0 }; cartaoDaComemoracao(autor, 'camisa'); } }   // (8.1.5) de vez em quando ele tira a camisa (e leva o amarelo); quem já tem cartão não arrisca
     user.celeb = null; user.scripted = false;
     G.state = 'goal'; G.goalTimer = 5; G.goalT = 0; G.targetScale = 0.4;
     G.golGrupo = autor ? montarGrupoDoGol(autor, team) : null;
@@ -11749,7 +11882,7 @@ function montarGrupoDoGol(autor, team) {
   const comp = TEAMS[team].filter((p) => p !== autor && !p.out && p.role !== 'GK' && !p.isUser && dist2D(p, autor) < 18).sort((a, b) => dist2D(a, autor) - dist2D(b, autor));
   if (!comp.length) return null;
   const r = Math.random(), n = comp.length > 1 && Math.random() < 0.5 ? 2 : 1;
-  if (r < 0.42) {
+  if (r < 0.42 && !(autor.celeb && CELEBRACOES[autor.celeb.name].cartao)) {   // (8.12.0) quem tirou a camisa faz sozinho: em grupo, os três ficavam sem camisa
     const nome = autor.celeb ? autor.celeb.name : 'joelhada', ang = Math.atan2(-autor.z, -autor.x * 0.3);
     autor.celeb = null;
     const x = clamp(autor.x, -(HALF_L - 3.5), HALF_L - 3.5), z = clamp(autor.z, -(HALF_W - 3), HALF_W - 3);
@@ -17074,29 +17207,36 @@ function cameraTVComemoracao() {
   if (Math.abs(px) > limX) { py += (Math.abs(px) - limX) * 0.5; px = Math.sign(px) * limX; }   // no canto (comemorando na bandeirinha) ela não entra na torcida
   return { px, py: py + (AJ.camH || 0), pz, tx: user.x, ty: 1.05, tz: user.z };
 }
+// (8.12.0, pedido do Herick) A CÂMERA DE TV ENQUADRA POR CONTA. Antes, com a bola na lateral do lado de lá (o esquerdo de quem ataca para a
+//   direita), a câmera ficava na altura de sempre e a cabeça de quem estava na linha saía por cima da tela, atrás do placar; do lado de cá
+//   ela subia tanto que os jogadores ficavam pequenos. Agora os dois lados têm a mesma regra:
+//   - perto das laterais ela sobe (dos dois lados, aos poucos) e olha um pouco mais de cima;
+//   - a faixa do campo em volta da bola (e quem você controla) cabe entre o placar, em cima, e os botões, embaixo. Primeiro ela inclina o
+//     olhar; se a faixa não couber, recua. Tudo é conta contínua da posição da bola: não salta nem treme.
+//   Vale também para quem só assiste (G.espectador: o Mestre de Clube comandando e quem saiu machucado).
+const TV_CIMA = 0.7, TV_BAIXO = 0.64;                 // quanto da meia tela sobra para o campo em cima (o placar) e embaixo (os botões)
 function cameraTV() {
-  const D = clamp(HALF_W * 0.5 + 15, 17, 30) * AJ.camDist, H = D * 0.6 * AJ.camAlt + (AJ.camH || 0);
-  // (7.4.19) LATERAL e ESCANTEIO (os do adversário ficam nesta câmera): ela vai até a bola, mesmo FORA do campo, para mostrar quem
-  //   cobra (antes o centro parava a 40% da largura e a 8 m da linha de fundo, e o cobrador ficava fora da tela)
-  const S = G.sp, cobra = !!S && (S.kind === 'lateral' || S.kind === 'escanteio');
-  // (7.6.6) LATERAL e ESCANTEIO: a câmera NÃO vai mais até o cobrador (ela inclinava até ele e o campo sumia: você não via os seus
-  //   jogadores para marcar). Fica no enquadramento de sempre — no escanteio, puxada para a área — e só RECUA (e sobe junto,
-  //   no mesmo ângulo) até o cobrador, fora da linha, caber na beirada da tela.
-  const esc = cobra && S.kind === 'escanteio';
-  const ax = esc ? Math.sign(ball.x) * (HALF_L - Math.max(BOX.depth * 0.75, 6)) : cobra ? ball.x : user && !user.out ? ball.x + (user.x - ball.x) * 0.2 : ball.x;
-  const x = clamp(ax, -HALF_L + Math.min(8, HALF_L * 0.35), HALF_L - Math.min(8, HALF_L * 0.35));
-  const z = esc ? 0 : clamp(ball.z * 0.5, -HALF_W * 0.4, HALF_W * 0.4);   // escanteio: do meio (a área inteira de frente)
-  // a câmera não vai para dentro da arquibancada: fica no lugar de sempre (do lado de lá, a cobrança puxa o olhar só um pouco)
-  const tz = cobra && ball.z < 0 ? lerp(z - 1.5, -HALF_W - 1, esc ? 0.18 : 0.3) : z - 1.5;
-  // a jogada na lateral do lado de cá (perto da câmera): ela recua (e sobe junto, no mesmo ângulo) até a beirada de baixo da tela
-  //   mostrar a bola com folga e a linha lateral (na cobrança, o cobrador lá fora); do lado de lá e no meio fica onde sempre esteve
-  let k = esc ? 1.12 : 1;                            // escanteio: um pouco mais aberta (a área inteira acima dos botões)
-  if (ball.z > 0) {
-    const meia = camera.fov * Math.PI / 360 * 0.8, zVer = cobra ? Math.min(HALF_W + 2.6, ball.z + 2) : Math.min(HALF_W + 1.5, ball.z + 4);
-    const cabe = (s) => { const py = Math.max(4, H * s), pz = z + D * s; return Math.atan2(py, pz - zVer) - Math.atan2(py - 0.3, pz - tz) <= meia; };
-    if (!cabe(k)) { let a = k, b = cobra ? 2.4 : 1.9; for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (cabe(m)) b = m; else a = m; } k = b; }
-  }
-  return { px: x, py: Math.max(4, H * k), pz: z + D * k, tx: x, ty: 0.3, tz };
+  const D = clamp(HALF_W * 0.5 + 15, 17, 30) * AJ.camDist, H0 = D * 0.6 * AJ.camAlt + (AJ.camH || 0), meia = Math.tan(camera.fov * Math.PI / 360), S = G.sp, suave = (v) => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
+  const eu = !G.espectador && user && !user.out && user.x < 900 ? user : null;
+  // (7.4.19, 7.6.6) LATERAL e ESCANTEIO: o campo não some. Fica no enquadramento de sempre (no escanteio, puxado para a área) e só recua até o cobrador, fora da linha, caber
+  const cobra = !!S && (S.kind === 'lateral' || S.kind === 'escanteio'), esc = cobra && S.kind === 'escanteio';
+  const dx = eu ? eu.x - ball.x : 0, limX = HALF_L - Math.min(8, HALF_L * 0.35);
+  const ax = esc ? Math.sign(ball.x) * (HALF_L - Math.max(BOX.depth * 0.75, 6)) : cobra ? ball.x : ball.x + dx * (0.2 + 0.3 * suave((Math.abs(dx) - 10) / 16));   // longe da bola: ela fica entre os dois
+  const x = clamp(ax, -limX, limX), bz = clamp(ball.z, -HALF_W - 2.5, HALF_W + 2.5), z = esc ? 0 : clamp(bz * 0.5, -HALF_W * 0.55, HALF_W * 0.4), lado = Math.abs(bz) / HALF_W;
+  const H = Math.max(4, H0 * (1 + 0.26 * suave((lado - 0.2) / 0.8)));          // sobe perto das duas laterais
+  // a faixa que tem que aparecer: um pouco para cá da bola (os pés) e mais para lá dela (as cabeças), dentro do campo; na cobrança, o cobrador fora da linha
+  const forca = eu ? 1 - suave((Math.abs(eu.z - bz) - 20) / 16) : 0, zc = esc ? 0 : bz;   // com você muito longe, a bola vem primeiro
+  let zA = Math.min(HALF_W + (cobra ? 2.4 : 0.8), zc + (esc ? 13 : 5)), zL = Math.max(-HALF_W - (cobra ? 2 : 0.5), zc - (esc ? 15 : 12));
+  if (esc) { zA = Math.max(zA, Math.min(HALF_W + 2.4, bz + 1.6)); zL = Math.min(zL, Math.max(-HALF_W - 2, bz - 1)); }
+  if (eu) { zA = Math.max(zA, lerp(zA, Math.min(HALF_W + 1, eu.z + 1.1), forca)); zL = Math.min(zL, lerp(zL, Math.max(-HALF_W - 1, eu.z - 1), forca)); }
+  const cima = Math.atan(meia * TV_CIMA), baixo = Math.atan(meia * TV_BAIXO), larg = meia * camera.aspect * 0.9, base = Math.atan2(Math.max(4, H0) - 0.3, D + 1.5);
+  const olha = (k) => { const py = H * k, pz = z + D * k, aA = Math.atan2(py, pz - zA), aL = Math.atan2(py - 2.1, pz - zL); return { py, pz, aA, aL, a: clamp(base, Math.min(aA - baixo, aL + cima), aL + cima) }; };
+  const naLargura = (o, qx, qz, f) => { const c = Math.cos(o.a), s2 = Math.sin(o.a), prof = (o.pz - qz) * c + o.py * s2; return (Math.abs(qx - x) + f) <= prof * larg; };
+  const cabe = (k) => { const o = olha(k); return o.aA - o.aL <= cima + baixo && naLargura(o, ball.x, bz, 1.5) && (!eu || naLargura(o, lerp(ball.x, eu.x, forca), lerp(bz, eu.z, forca), 1.2)); };
+  let k = esc ? 1.12 : 1;
+  if (!cabe(k)) { let a = k, b = 2.1; for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (cabe(m)) b = m; else a = m; } k = b; }
+  const o = olha(k), d = (o.py - 0.3) / Math.tan(clamp(o.a, 0.12, 1.45));
+  return { px: x, py: o.py, pz: o.pz, tx: x, ty: 0.3, tz: o.pz - d };
 }
 function camPadraoDaPartida() {                       // no começo de cada partida: time inteiro → TV; um jogador → a de sempre
   cam.mode = PARTIDA && PARTIDA.controleTime ? 'tv' : (cam.mode === 'tv' ? 'bola' : cam.mode || 'bola');
@@ -18119,10 +18259,11 @@ function cameraIntervalo() {
 //   quando o 2º tempo começa (aplicarEfeitosIntervalo). Deu erro: a tela do intervalo de sempre.
 function chegarAoIntervalo() {
   if (G.intTela || G.intVest) return;
-  if (!G.aoIntervalo || G.espectador || G.pulando || !user) { mostrarTelaIntervalo(); return; }
+  if (!G.aoIntervalo || (G.espectador && !G.aoIntervalo.sempre) || G.pulando || !user) { mostrarTelaIntervalo(); return; }   // (8.12.0) .sempre: o Mestre de Clube comanda da área técnica e também tem o intervalo dele
   G.intVest = true; $('pauseBtn').style.visibility = 'hidden'; G.intEf = []; $('skipBtn').hidden = true; $('cineLabel').textContent = ''; $('banner').className = '';
   Promise.resolve().then(() => G.aoIntervalo()).catch((e) => { console.warn('[Intervalo] vestiário:', e); return null; }).then((notas) => {
     G.intVest = false; $('pauseBtn').style.visibility = ''; if (G.state !== 'intervalo') return;
+    if (notas === true) { fimDoIntervalo(); return; }   // (8.12.0) true: quem abriu a partida já mostrou a tela do intervalo (Mestre de Clube)
     G.intNotas = Array.isArray(notas) ? notas : null; mostrarTelaIntervalo();
   });
 }
@@ -18270,7 +18411,9 @@ function candidatosTroca(team) {
 function trocasRestantes(team) { const P = PARTIDA, fila = G.subsFila.filter((s) => s.team === team).length; return Math.min(P.reservas[team].length - fila, P.regras.substituicoes - P.subsUsadas[team] - fila); }
 function trocasDoIntervalo() {
   const P = PARTIDA; if (!P || !P.reservas || P.regras.substituicoes <= 0 || G.desafio || P.regras.trocasVoadoras) return;
+  if (G.trocasManuais) for (const it of G.subsFila.splice(0)) executarTrocaDireto(it);   // (8.12.0) Mestre de Clube: as trocas pedidas no intervalo já entram no 2º tempo
   for (const team of [0, 1]) {
+    if (team === 0 && G.trocasManuais) continue;                               // (8.12.0) o computador trocava até dois do time do presidente no intervalo, sem ele pedir
     const r = Math.random(), n = Math.min(trocasRestantes(team), r < 0.35 ? 0 : r < 0.8 ? 1 : 2);
     for (const sai of candidatosTroca(team).slice(0, n)) executarTrocaDireto({ team, sai, motivo: 'intervalo' });
   }
@@ -18408,7 +18551,8 @@ function apitoFinal() {
       }
       // as comemorações sozinho
       const sol = W.filter((p) => !usados.has(p)).slice(0, W.length >= 8 ? 2 : 1);
-      sol.forEach((p, i) => { p.fim = { tipo: 'celeb', nome: CELEB_FIM[Math.floor(Math.random() * CELEB_FIM.length)], t0: 1.9 + i * 0.6 + rand(0, 0.4), ct: 0 }; usa(p); G.fimTomadas.push({ tipo: 'solo', quem: [p] }); });
+      sol.forEach((p, i) => { const dele = (celebsDe(p) || []).filter((k) => CELEB_FIM.includes(k)); p.fim = { tipo: 'celeb', nome: dele.length ? dele[Math.floor(Math.random() * dele.length)] : CELEB_FIM[Math.floor(Math.random() * CELEB_FIM.length)],   // (8.12.0) a dele, quando dá para fazer sozinho
+        t0: 1.9 + i * 0.6 + rand(0, 0.4), ct: 0 }; usa(p); G.fimTomadas.push({ tipo: 'solo', quem: [p] }); });
       if (venc !== 0 && user && vivo(user)) G.fimTomadas.splice(1, 0, { tipo: 'perdeu', quem: [user] });   // perdemos: a câmera passa por você
       // o aperto de mão: 1 ou 2 de quem perdeu vão até um adversário
       const L = livresDe(1 - venc).sort(() => Math.random() - 0.5).slice(0, 2);
@@ -19468,6 +19612,7 @@ function camCobrancaAtiva() {
   const k = G.sp && G.sp.taker === user ? G.sp.kind : '';
   return !!G.kick.throwIn || k === 'lateral' || k === 'escanteio';
 }
+const ESP_DE_PERTO = ['goal', 'cenaGol', 'var'];   // (8.12.0) quem só assiste também vê de perto a comemoração, a cena depois do gol e o VAR
 function cameraGoal() {
   const c = CONFIG.CAM;
   if (G.penCine && G.penCine.cam) return G.penCine.cam;   // (8.1.6)
@@ -19476,7 +19621,7 @@ function cameraGoal() {
   if (G.state === 'subst' && G.subst) return cameraSubstituicao();
   if (G.state === 'evento' && EventoRaro.ativo()) return EventoRaro.camera();   // (8.0.8)
   if (G.pen) return cameraPenaltis();
-  if (G.espectador) return { px: ball.x * 0.9, py: 13, pz: -(HALF_W + 9), tx: ball.x, ty: 0, tz: ball.z * 0.8 };   // sem você: câmera de TV
+  if (G.espectador && !ESP_DE_PERTO.includes(G.state) && !(G.state === 'foul' && G.foul && G.foul.card)) return cameraTV();   // (8.12.0) sem você: a mesma câmera de TV de quem joga (era uma baixa, do outro lado, que cortava a lateral de lá); de perto só no gol, no VAR e no cartão
   if (G.cine) {                                   // drible: câmera de lado, entre você e o marcador
     const C = G.cine, s = C.camSide, o = C.opp;
     const mx = (user.x + o.x) / 2, mz = (user.z + o.z) / 2;
@@ -20551,6 +20696,7 @@ const REPLAY_CAMS = ['TV', 'ATRÁS DO GOL', 'PERTO DO LANCE', 'DO ALTO', 'DA ARQ
 function rotuloReplay() {
   const R = G.replay;
   const nomes = REPLAY_CAMS.map((k) => T(k));
+  if (G.espectador && R.tipo === 'gol') { $('cineLabel').textContent = 'REPLAY'; return; }   // (8.12.0) quem só assiste vê uma câmera só: o toque passa a cena, não troca de câmera
   $('cineLabel').textContent = R.tipo === 'gol' ? (ReplayVideo.gravando ? Tf('GRAVANDO · {0} · {1} s', nomes[R.cam], Math.max(0, Math.ceil(ReplayVideo.falta))) : Tf('REPLAY · {0} ({1}/{2}) · toque para trocar de câmera', nomes[R.cam], R.cam + 1, REPLAY_CAMS.length)) : T(R.congelado ? 'IMPEDIMENTO · azul: penúltimo defensor · vermelha: atacante' : 'REPLAY DO IMPEDIMENTO');
 }
 function terminarReplay() {
@@ -20700,7 +20846,7 @@ const CenaPosGol = (() => {
   // o lugar de cada um na saída de bola: no próprio campo, perto do lugar de origem dele na formação
   function lugarDaSaida(p) { return { x: clamp(p.base.x * 0.92, -HALF_L + 2, -1.2) * p.dir, z: clamp(p.base.z, -HALF_W + 1.5, HALF_W - 1.5) }; }
   function iniciar(depois) {
-    if (G.espectador || G.pen || G.desafio || G.state === 'fim' || G.state === 'end') return false;
+    if ((G.espectador && !G.trocasManuais) || G.pen || G.desafio || G.state === 'fim' || G.state === 'end') return false;   // (8.12.0) no Mestre de Clube (trocasManuais) quem comanda também vê a cena depois do gol
     const info = G.golInfoPend; if (!info) return false;
     G.golInfoPend = null;
     const autor = info.autor && !info.autor.out ? info.autor : null;
@@ -20710,7 +20856,8 @@ const CenaPosGol = (() => {
     C = { t: 0, plano: 0, planos, info, autor, depois, antes: G.state, team: info.team };
     // a torcida: o lugar da amostra mais perto do gol onde foi o gol (de quem fez)
     const A = Confete.amostra(info.team), lado = G.ladoGol || 1;
-    if (A.length) C.torc = A.slice().sort((a, b) => Math.hypot(a[0] - lado * HALF_L * 0.6, a[2]) - Math.hypot(b[0] - lado * HALF_L * 0.6, b[2]))[0];
+    const Al = A.filter((a) => Math.abs(a[2]) > HALF_W && Math.abs(a[0]) < HALF_L - 6);   // (8.12.0) de preferência na lateral: atrás do gol a câmera olhava a torcida através da rede
+    if (A.length) C.torc = (Al.length ? Al : A).slice().sort((a, b) => Math.hypot(a[0] - lado * HALF_L * 0.6, a[2]) - Math.hypot(b[0] - lado * HALF_L * 0.6, b[2]))[0];
     // o corte: ninguém fora do campo, ninguém comemorando nem caído; todos andam (o jogo não mexe neles durante a cena)
     if (G.celebAuto) { G.celebAuto = null; try { EscadaTorcida.acabarFesta(); } catch (e) { /* nada */ } }
     for (const p of players) {
@@ -20977,9 +21124,12 @@ function frame(now) {
         const R = G.rampa; R.t += rdt; const u = clamp(R.t / R.dur, 0, 1), e = u * u * (3 - 2 * u);
         G.timeScale = lerp(R.de, R.para, e); G.targetScale = R.para; if (u >= 1) G.rampa = null;
       } else G.timeScale += (G.targetScale - G.timeScale) * Math.min(1, rdt * 10);
-      dt = rdt * G.timeScale * (G.espectador && G.state === 'play' ? G.velEspectador || 2.5 : 1);   // sem você em campo: mais rápido
-      G.time += dt;
-      stepGame(dt, rdt);
+      // sem você em campo a partida pode andar mais rápido: G.velEspectador (o Mestre de Clube: 1, 2 ou 4, exatos) ou 2,5 (saiu machucado).
+      //   (8.12.0) a velocidade vale para tudo o que é jogo (a bola rolando e, no Mestre, a bola parada) e o quadro é repartido em passos de no
+      //   máximo 1/30 s: em 4x um passo só andava até 0,2 s de uma vez e a bola atravessava gente. Em 1x é um passo só, igual a quem joga.
+      const vel = !G.espectador ? 1 : G.state === 'play' ? G.velEspectador || 2.5 : G.velEspectador && (G.state === 'restart' || G.state === 'foul') ? G.velEspectador : 1;
+      const passos = vel > 1 ? clamp(Math.ceil(rdt * vel * 30 - 0.01), 1, 8) : 1, dr = rdt * vel / passos, st0 = G.state;
+      for (let i = 0; i < passos && (i === 0 || G.state === st0); i++) { const d1 = dr * G.timeScale; dt += d1; G.time += d1; stepGame(d1, dr); }
     }
     if (G.state !== 'replay') {
       updateCamera(rdt);
@@ -21153,6 +21303,7 @@ function montarFormacao(chave, nLinha) {
 // Tira do jogo (e da memória da placa de vídeo) um boneco.
 function descartarBoneco(raiz) {
   if (raiz.userData.atleta) ATLETAS.delete(raiz.userData.atleta);
+  { const A = raiz.userData.atleta, C = A && A._camisa, S = A && A._camisaMao; if (C) { C.sem.dispose(); C.com.dispose(); A._camisa = null; } if (S) { if (S.parent) S.parent.remove(S); S.geometry.dispose(); S.material.map.dispose(); S.material.dispose(); A._camisaMao = null; } }   // (8.12.0) quem tirou a camisa deixava o desenho sem camisa e a camisa da mão na memória
   scene.remove(raiz);
   raiz.traverse((o) => {
     if (o.geometry && o.geometry !== SHADOW_GEO) o.geometry.dispose();
@@ -21211,7 +21362,7 @@ function montarEstadio(op) {
   BANDEIRAS.length = 0;
   crowd.limpar();
   crowd.pintarAtlas(PARTIDA.uniformes[0].camisa, PARTIDA.uniformes[1].camisa);
-  const tipo = PARTIDA.campo.estadio || 'arena';
+  const tipo = PARTIDA.campo.estadio || 'arena', CN = window.Cenario; if (CN) CN.limpar();
   ESTADIO_A = null;                                // (7.4.0) só vale para a partida montada agora (os fogos e a cena de fora dependem dele)
   buildPitch(tipo === 'arenaA' && window.EstadiosA ? { semFundo: true } : undefined);   // (7.4.0) no Brasileirão A o chão de fora é o do estadiosA.js (o pátio e a cidade)
   TUNEL.placa = null; TUNEL.grupo = null;
@@ -21224,10 +21375,13 @@ function montarEstadio(op) {
     buildBoards(Object.assign({ ajustar: true }, ANUNCIOS_A));
   } else buildArredores(tipo);
   if (typeof PARTIDA.campo.decorar === 'function') try { PARTIDA.campo.decorar({ ESTADIO, PARTIDA, HALF_L, HALF_W, GOAL_HALF, BOARD_X, BOARD_Z, BOARD_ZN, Lote }); } catch (e) { console.warn('[Estádio] decorar:', e); }   // (8.0.2) o campo do CT (treinoCT.js) põe o prédio do clube, o escudo e o material de treino
-  EscadaTorcida.montar(ehArena(tipo));                // (7.6.6) a escadinha atrás de cada gol (só nos estádios com placas e arquibancada atrás do gol)
   if (ehArena(tipo)) montarTunel();
   buildGoal(-1); buildGoal(1);
   if (PARTIDA.campo.visual === 'futsal') BANCOS.length = 0; else construirBancos();   // quadra de futsal: sem banco
+  if (CN && !PARTIDA.campo.decorar) try { CN.beira(); } catch (e) { console.warn('[Cenário] a beira do campo:', e); }   // (8.12.0) mesa, água, gandulas, fotógrafos, seguranças
+  { const t = crowd.malha(); ESTADIO.add(t); freeze(t); }   // (8.12.0) a torcida é a última: junta a arquibancada (de qualquer estádio) e quem trabalha na beira do campo numa malha só
+  EscadaTorcida.montar(ehArena(tipo));                // (7.6.6) a escadinha atrás de cada gol (só nos estádios com placas e arquibancada atrás do gol)
+  if (CN) try { CN.ceu(PARTIDA); } catch (e) { console.warn('[Cenário] o céu:', e); }   // (8.12.0) céu, nuvens, estrelas e a linha do horizonte
   montarCones();
   for (const sp of spares) sp.mesh.position.set(sp.side * (HALF_L + recuoReserva(1.6)), 0.5 + CONFIG.BALL_R, GOAL_HALF + 2.5);
   ESTADIO_CHAVE = chaveEstadio();                  // (8.0.53)
@@ -21243,14 +21397,13 @@ function montarEstadio(op) {
 // O limite da bola continua o mesmo (BOARD_X/BOARD_Z): ela bate no alambrado/rede e volta.
 // ---------------------------------------------------------------------
 function texturaTela(corFio, passo) {
-  return drawTexture(32, 32, (g) => {
-    g.clearRect(0, 0, 32, 32);
-    g.strokeStyle = corFio; g.lineWidth = 1.4;
-    for (let i = -32; i < 64; i += passo) {
-      g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 32, 32); g.stroke();
-      g.beginPath(); g.moveTo(i + 32, 0); g.lineTo(i, 32); g.stroke();
-    }
+  // (8.12.0) fio fino e com redução suave: antes o arame tinha 5 cm e, de longe, a tela virava um xadrez piscando na frente da torcida
+  const t = drawTexture(64, 64, (g) => {
+    g.clearRect(0, 0, 64, 64); g.fillStyle = corFio;
+    for (let i = 0; i < 64; i += passo) for (let k = 0; k < 64; k++) { g.fillRect((i + k) % 64, k, 1, 1); g.fillRect((i + 64 - k) % 64, k, 1, 1); }
   });
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; try { t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); } catch (e) { /* sem */ }
+  return t;
 }
 let TELA_MESH = null, POSTES_MESH = null;
 const FUNDO_GRADE = { '-1': { tela: null, postes: null }, '1': { tela: null, postes: null } };   // rede e postes do fundo de cada lado (só o do lado da câmera some no replay)                              // a rede/alambrado (some na câmera de trás do gol, no replay)
@@ -21258,7 +21411,7 @@ let ALTURA_GRADE = 5;                              // a comemoração "pular na 
 function buildArredores(tipo, op) {
   // op.portao (só a cena do pátio da escola) = meia largura de uma ABERTURA no meio do lado +z (mureta, tela e cano): por onde se entra na quadra.
   const portao = op && op.portao > 0 ? op.portao : 0;
-  const varzea = tipo === 'varzea';
+  const varzea = tipo === 'varzea', novo = !!window.Cenario && !op && !!PARTIDA && !!PARTIDA.timesObj && !PARTIDA.campo.decorar;   // (8.12.0) novo: os arredores são do cenario.js (a quadra do pátio, com op, continua igual)
   const cidade = varzea && !!PARTIDA && PARTIDA.campo.modelo === 'cidade';   // a várzea da cidadezinha (madeira, grama por fora, boca dos vestiários)
   const futsal = !!PARTIDA && PARTIDA.campo.visual === 'futsal';      // quadra de futsal: sem torcida nem arquibancada
   const ALT = varzea ? 2.6 : futsal ? 4 : 5;                    // altura do alambrado / da rede
@@ -21267,7 +21420,7 @@ function buildArredores(tipo, op) {
   // Tela: 4 paredes com a textura repetida (1 chamada de desenho).
   const tex = texturaTela(cidade ? 'rgba(201,206,212,0.95)' : varzea ? 'rgba(170,175,180,0.9)' : futsal ? 'rgba(20,24,34,0.8)' : 'rgba(30,60,35,0.85)', varzea ? 8 : 6);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 1);
-  const telaMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, depthWrite: false });
+  const telaMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, depthWrite: false });
   const R0 = new Lote([0, 0, 1, 1]), RF = { '-1': new Lote([0, 0, 1, 1]), '1': new Lote([0, 0, 1, 1]) };
   const parede = (x0, z0, x1, z1, fundo) => {
     const R = fundo ? RF[fundo] : R0;
@@ -21326,6 +21479,7 @@ function buildArredores(tipo, op) {
   // Postes de luz (4 nos cantos + 2 no meio). Na várzea de madeira, mais baixos.
   const altLuz = varzea ? 9 : 8, corLuz = varzea ? 0x6b4a2b : 0x59606b;
   for (const sx of [-1, 0, 1]) for (const sz of [-1, 1]) {
+    if (novo && varzea) continue;                     // (8.12.0) os refletores da várzea nova: cenario.js
     if (portao && sx === 0 && sz > 0) continue;       // o poste do meio ficaria bem no caminho do portão
     const x = sx * (X + 1.5), z = sz * (Zs(sz) + (sx === 0 ? 5 : 1.5));
     E.caixa(0.25, altLuz, 0.25, corLuz, x, altLuz / 2, z);
@@ -21348,6 +21502,7 @@ function buildArredores(tipo, op) {
     peca(0.02, 0.66, 1.7, 0x060505, -1.54, 0.34, 0);
     const placa = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.26), new THREE.MeshBasicMaterial({ map: drawTexture(96, 16, (q) => { q.fillStyle = '#f2f0e6'; q.fillRect(0, 0, 96, 16); q.fillStyle = '#2a1206'; q.fillRect(0, 0, 96, 1); q.fillRect(0, 15, 96, 1); q.fillRect(0, 0, 1, 16); q.fillRect(95, 0, 1, 16); q.font = "bold 10px 'Courier New', monospace"; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(T('VESTIÁRIOS'), 48, 9); }) }));
     placa.position.set(0, 2.13, hz + 1.705); placa.rotation.y = 0; ESTADIO.add(placa); freeze(placa);
+    if (!novo) {
     // --- a avenida do lado da arquibancada (calçada, asfalto, calçada) e uns prédios baixos do outro lado dela
     const za = Z + 4.4;
     E.caixa(X * 2 + 60, 0.12, 2.9, 0x6c6e72, 0, 0.06, za + 1.45); E.caixa(X * 2 + 60, 0.03, 8.4, 0x4a4c50, 0, 0.015, za + 7.1); E.caixa(X * 2 + 60, 0.12, 2.9, 0x6c6e72, 0, 0.06, za + 12.75);
@@ -21372,9 +21527,10 @@ function buildArredores(tipo, op) {
       E.caixa(w, h, 26, 0x577a36, x, h / 2, z); E.caixa(w * 0.66, h * 0.5, 22, 0x5e813b, x + rand(-4, 4), h * 1.25, z); E.caixa(w * 0.34, h * 0.36, 18, 0x658841, x + rand(-3, 3), h * 1.68, z);
     }
     for (const sx of [-1, 1]) for (let i = 0; i < 2; i++) { const x = sx * (X + 46 + i * 34), z = rand(-30, 20), w = rand(26, 36), h = rand(5, 8); E.caixa(w, h, 60, 0x577a36, x, h / 2, z); E.caixa(w * 0.6, h * 0.5, 44, 0x5e813b, x, h * 1.25, z); }
+    }
   }
   // Várzea: casinhas e árvores ao fundo, chão de terra em volta.
-  if (varzea && !cidade) {
+  if (varzea && !cidade && !novo) {
     const cores = [0xd9c27a, 0xc96b4a, 0x7fa3c8, 0xe0e0d0, 0x9cc48a, 0xd98f6a, 0xb0b8c0];
     for (let i = 0; i < 26; i++) {
       const lado = i % 4, t = rand(-1, 1), w = rand(5, 9), h = rand(3.5, 7), d = rand(5, 8);
@@ -21395,6 +21551,7 @@ function buildArredores(tipo, op) {
   const postesM = Ep.malha(MAT_CORES); ESTADIO.add(postesM); freeze(postesM); POSTES_MESH = postesM;
   for (const s of [-1, 1]) { const m = EpF[s].malha(MAT_CORES); ESTADIO.add(m); freeze(m); FUNDO_GRADE[s].postes = m; }
   lampadasMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  if (novo) try { const DX = { X, Z, Zn, ALT, Lp, compr, cidade, terra: !!(PARTIDA.campo.aparencia && PARTIDA.campo.aparencia.padrao === 'terra') }; if (varzea) window.Cenario.varzea(DX); else window.Cenario.urbano(DX); } catch (e) { console.warn('[Cenário] arredores:', e); }   // (8.12.0)
   const lamp = Lp.malha(lampadasMat); ESTADIO.add(lamp); freeze(lamp);
   // Torcida em pé do lado de fora da tela (e sentada/em pé na arquibancadinha). Popularidade
   // decide quanta gente: na várzea bem menos que num estádio.
@@ -21411,7 +21568,6 @@ function buildArredores(tipo, op) {
   for (let r = 0; r < degraus; r++) for (let x = -compr / 2 + 0.5; x < compr / 2; x += 0.75) {
     if (Math.random() < Math.min(0.95, ocup * 1.7)) tor(x + rand(-0.12, 0.12), 0.45 * (r + 1), Z + 1.75 + r * 0.9, 0, -1, Math.random() < 0.4);
   }
-  const torcida = crowd.malha(); ESTADIO.add(torcida); freeze(torcida);
 }
 
 // Bancos de reserva e área técnica (lado de baixo do campo, um de cada lado do meio).
@@ -21447,6 +21603,7 @@ function construirBancos() {
     const mc = L.malha(MAT_CORES); ESTADIO.add(mc); freeze(mc);
     return;
   }
+  if (window.Cenario) { window.Cenario.bancos(L, z); const mb = L.malha(MAT_CORES); ESTADIO.add(mb); freeze(mb); return; }   // (8.12.0) um banco para cada nível (cenario.js)
   for (const sx of [-1, 1]) {
     const x = sx * Math.min(9, HALF_L * 0.25);
     BANCOS.push({ x0: x - 2.7, x1: x + 2.7, z0: z - 0.85, z1: z + 0.08, h: 2.3 });
@@ -21820,7 +21977,7 @@ let lampadasMat = null;                           // material das lâmpadas dos 
 function aplicarAmbiente(P) {
   const H = HORARIOS[P.horario] || HORARIOS.noite, C = CLIMAS[P.clima] || CLIMAS.seco;
   const ceu = new THREE.Color(H.ceu).lerp(new THREE.Color(0x4a5058), C.escurece);
-  scene.background = ceu;
+  scene.background = ceu; if (window.Cenario) window.Cenario.fundoDe(ceu);   // (8.12.0) o céu novo só aparece enquanto o fundo da cena é este
   scene.fog.color.copy(ceu);
   const longe = (P.campo && P.campo.nevoaLonge) || 1;   // estádio grande: a névoa começa mais longe
   scene.fog.near = H.nevoa[0] * C.nevoaPerto * longe; scene.fog.far = H.nevoa[1] * C.nevoaPerto * longe;
@@ -22096,7 +22253,7 @@ function criarJogador(P, team, f, j, num, isUser) {
     stun: 0, controlCd: 0, think: 0, hold: 0, tackleT: 0.3, tackleCd: 0,
     dash: 0, dashVX: 0, dashVZ: 0, boost: 0,
     running: false, scripted: false, fall: 0, fallSide: 1, fallKind: 'lado', tackle: 0, guard: 0, kickT: 0, pose: null,
-    celeb: null, celebsIA: isUser ? null : j.celebsIA || null,   // (7.2.0) as duas comemorações dele
+    celeb: null, celebsIA: isUser ? null : celebsOk(j.celebs) || celebsOk(j.celebsIA) || (P.criancas ? null : (() => { try { return visualDoJogador(j, isGK).celebsIA; } catch (e) { return null; } })()),   // (7.2.0) as duas comemorações dele; (8.12.0) quem foi editado sem escolher também tem as suas
     diveT: 0, diveDur: 0.55, diveVX: 0, diveVZ: 0, diveSide: 1, jumpT: 0,
     throwIn: false, goalKick: false, setPiece: null, carry: false, slot: -1,
     hab: habs, difHab, speedMul: isUser ? 1 : P.criancas ? rand(0.98, 1.02) * vel : rand(0.96, 1.03) * vel * Math.pow(clamp(habs.velocidade / 7, 0.15, 1.6), HAB_EXP.velocidade), drift: { x: 0, z: 0, tx: 0, tz: 0, t: rand(0, 3) }, runT: 0,
@@ -25914,7 +26071,7 @@ const Fases = (() => {
     if (!m || typeof m.id !== 'string' || typeof m.iniciar !== 'function') throw new Error('registrarFase: precisa de { id, iniciar }');
     reg[m.id] = m; return m;
   }
-  const PRECISA = { serieb: ['ligasB'] };                                       // (8.1.14) arquivo que só funciona com outro já carregado: os times das segundas divisões
+  const PRECISA = { serieb: ['ligasB'], mestreMapa: ['mestrePredios', 'mestreCidade'] };                                       // (8.1.14) arquivo que só funciona com outro já carregado: os times das segundas divisões
   function carregar(id) {
     if (!/^[a-z0-9_-]+$/i.test(id || '')) return Promise.reject(new Error('nome de fase inválido'));
     if (reg[id]) return Promise.resolve(reg[id]);
@@ -25984,7 +26141,7 @@ const Fases = (() => {
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
     + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest npcMotor irmaos violeta indigo breno '
-    + 'mestre mestreNucleo mestreEventos mestreMapa mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias veiculos concessionaria premiacao melhorMundo mdoReacoes presidente').split(' ');
+    + 'cenario mestreCenarios mestreForaCampo mestreMiudezas mestre mestreNucleo mestreEventos mestreMapa mestrePredios mestreCidade mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias mestreTreino mestreAnuncio mestreExtras mestreIntervalo mestreAvisos veiculos concessionaria premiacao melhorMundo mdoReacoes presidente').split(' ');
   async function guardarTudo() {
     if (!CacheArq.ativo || guardarTudo.on || (navigator.connection && navigator.connection.saveData)) return 0; guardarTudo.on = true; let n = 0;
     for (const id of TODOS) {
@@ -27589,7 +27746,7 @@ function montarMenuInicial() {
   // (8.3.0, pedido do Herick) MESTRE DE CLUBE: mestre.js. abrir({ slot: 1 a 5, novo }) monta o modo e só volta ao menu quando o jogador sai.
   const abrirMestre = (n, novo) => {
     PERSONAGEM.ativo = false; telaFecharVeu(); Som.ligar();
-    Fases.carregar('mestre').then((m) => m.abrir({ slot: n, novo: !!novo })).catch((e) => { console.error('[Mestre de Clube]', e); abrirPainel(T('Mestre de Clube'), '<p class="mxMsg">' + T('Não deu para abrir o modo agora. Confira a internet e tente de novo.') + '</p>'); });
+    carregarComLogo((passo) => Fases.carregar('mestre').then((m) => { passo(0.06); return m.abrir({ slot: n, novo: !!novo, passo: (p) => passo(0.06 + 0.94 * p) }); })).catch((e) => { console.error('[Mestre de Clube]', e); abrirPainel(T('Mestre de Clube'), '<p class="mxMsg">' + T('Não deu para abrir o modo agora. Confira a internet e tente de novo.') + '</p>'); });   // (8.12.0) a tela da logo com a barra (a mesma do Editar): só sai quando o mapa ou a fundação já foi desenhado
   };
   const MENU_ACOES = {
     jogar: () => abrirJogar(),                             // (8.3.0) Novo jogo · Carregar · Partida livre
@@ -27684,6 +27841,7 @@ function ajustarCortePersonagem() {
   if (ap.barbaNome) { const i = ESTILOS_BARBA.findIndex((c) => c.cosmetico && c.nome === ap.barbaNome); if (i >= 0) ap.barba = i; }   // a barba da loja, do mesmo jeito
   if (ap.chuteiraNome) { const i = CHUTEIRAS.findIndex((c) => (c.loja || c.cosmetico) && c.nome === ap.chuteiraNome); if (i >= 0) ap.chuteira = i; }   // (7.1.10) a chuteira premium da Golaço Esportes, pelo nome
 }
+Fases.carregar('cenario').catch((e) => console.warn('[Cenário] cenario.js não veio (fica o cenário simples):', e));   // (8.12.0) o campo, os arredores e o céu
 Fases.carregar('estadiosA').catch((e) => console.warn('[Estádio A] estadiosA.js não veio:', e));   // os estádios do Brasileirão A (antes da 1ª partida de lá)
 Fases.carregar('uniformes').catch((e) => console.warn('[Uniformes] uniformes.js não veio:', e));   // o desenho das camisas dos times do Brasileirão A e B
 Fases.carregar('arbitragem').then(() => { if (PARTIDA) Arbitragem.montarCabine(temVar()); }).catch((e) => console.warn('[VAR] arbitragem.js não veio (as decisões valem, sem a cena):', e));   // (8.1.5)
