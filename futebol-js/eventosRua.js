@@ -561,14 +561,14 @@
     // ---------------------------------------------------------------- 3. A CARONA (com carro próprio e sem ninguém junto)
     CENAS.carona = async () => {
       const V = C.meuVeic ? C.meuVeic() : null; if (!V || V.tipo !== 'carro') return;
-      const X1 = await entrar('rua'), { J } = X1, A0 = M.apiInt || api, m = mt();
+      const X1 = await entrar('rua'), { J } = X1, A0 = M.apiInt || api, m = mt(); let tirarGente = null;
       try {
         // o carro quebrado (capô aberto, pisca-alerta) junto ao meio-fio e o do jogador, que chega por trás
         const CQ = C.modeloVeiculo(A0, { tipo: 'carro', forma: { L: 3.4, est: 'hatch' } }, '#8a8e94', false, X1.noite); CQ.malha.position.set(2.6, 0, 2.15); X1.L.grupo.add(CQ.malha); X1.objs.push(CQ.malha);
-        const capo = objeto((b) => { b(0.9, 0.04, 1.5, '#8a8e94', -0.45, 0, 0); }); capo.position.set(2.6 + 1.7 - 0.05, 0.95, 2.15); capo.rotation.z = 1.05;
-        const pisca = objeto((b) => { b(0.06, 0.07, 0.2, '#ffb020', 0, 0, -0.62); b(0.06, 0.07, 0.2, '#ffb020', 0, 0, 0.62); }); pisca.position.set(2.6 - 1.73, 0.62, 2.15);
+        const capo = objeto((b) => { b(1.0, 0.04, 1.46, '#8a8e94', 0.5, 0, 0); }); capo.position.set(2.6 + 0.7, 1.0, 2.15); capo.rotation.z = 0.95; const motor = objeto((b) => { b(0.94, 0.03, 1.34, '#1c1c1f', 0, 0, 0); b(0.5, 0.05, 0.6, '#6a727c', -0.05, 0.01, 0.1); b(0.2, 0.06, 0.24, '#c8352b', 0.24, 0.01, -0.42); }); motor.position.set(2.6 + 1.2, 0.955, 2.15); motor.rotation.z = -0.12;   // (8.10.0) o capô abre para o para-brisa e mostra o motor
+        const pisca = objeto((b) => { b(0.06, 0.09, 0.2, '#ffb020', 0, 0, -0.78); b(0.06, 0.09, 0.2, '#ffb020', 0, 0, 0.78); }); pisca.position.set(2.6 - 1.93, 0.72, 2.15);
         X1.tk.push(() => { pisca.visible = Math.floor(performance.now() / 450) % 2 === 0; });
-        const CJ = C.modeloVeiculo(A0, V, m.veic[V.id] || V.cor, false, X1.noite); CJ.malha.position.set(-18, 0, 2.15); X1.L.grupo.add(CJ.malha); X1.objs.push(CJ.malha);
+        const CJ = C.modeloVeiculo(A0, V, m.veic[V.id] || V.cor, false, X1.noite); CJ.malha.position.set(-18, 0, 2.15); X1.L.grupo.add(CJ.malha); X1.objs.push(CJ.malha); const sobe = (papel, At) => { try { if (C.embarcar) C.embarcar(A0, CJ, papel, At); } catch (er) { /* o carro vai vazio */ } }, descem = () => { if (C.soltarCopias) C.soltarCopias(CJ.malha); CJ.gente = []; }; tirarGente = descem; sobe('dirige', J);   // (8.10.0) dá para ver quem está no carro
         const M0 = pessoa({ id: 'evMot', nome: T(TX.nMotorista), sem: 5200 + Math.floor(Math.random() * 400), x: 1.4, z: 0.15, yaw: OESTE, cores: ['#f2f2ee', '#2a3a5a', '#c8c8c8', '#2a2a2e'] });
         pose(M0, P_.ombros);
         some(J, true); J.x = -30; J.z = -1;
@@ -576,7 +576,7 @@
         await preto(false, 450);
         await anima(2.6, (k) => { const e = 1 - Math.pow(1 - k, 2.2); CJ.malha.position.x = -18 + (-3.2 + 18) * e; });   // chega e para atrás
         await esperar(300);
-        J.x = -3.2 + CJ.mot.x; J.z = 2.15 + CJ.mot.z - 0.55; J.yaw = J.yawAlvo = NORTE; some(J, false);   // sai pela porta do motorista (do lado da calçada)
+        descem(); J.x = -3.2 + CJ.mot.x; J.z = 2.15 + CJ.mot.z - 0.7; J.yaw = J.yawAlvo = NORTE; some(J, false);   // sai pela porta do motorista (do lado da calçada)
         await andar(J, [[J.x, 0.35], [0.4, 0.2]], 1.2); J.yawAlvo = yawPara(M0.x - J.x, M0.z - J.z); M0.yawAlvo = yawPara(J.x - M0.x, J.z - M0.z); pose(M0, null); await esperar(300);
         cam(camFachada(J, M0)); await fala('evMot', t(TX.caN1)); esconderFala();
         cam({ px: -1.6, py: 2.3, pz: 6.0, tx: 0.9, ty: 1.0, tz: 1.0 });
@@ -586,11 +586,11 @@
           await fala('jog', t(TX.caF1)); await fala('evMot', t(TX.caN2)); esconderFala();
           // os dois vão para o carro: ele pela porta do motorista (calçada), o motorista dá a volta pela frente até a do passageiro
           cam({ px: -1.0, py: 2.1, pz: 6.6, tx: -2.6, ty: 0.9, tz: 1.6 });
-          const pJ = andar(J, [[J.x - 1.2, 0.3], [-3.2 + CJ.mot.x, 2.15 + CJ.mot.z - 0.55]], 1.2);
-          const pM = andar(M0, [[-0.6, 0.6], [-1.2, 3.6], [-3.2 + CJ.pas.x, 2.15 + CJ.pas.z + 0.55]], 1.25);
-          await Promise.all([pJ, pM]); some(J, true); some(M0, true); await esperar(400);
+          const pJ = andar(J, [[J.x - 1.2, 0.3], [-3.2 + CJ.mot.x, 2.15 + CJ.mot.z - 0.7]], 1.2);
+          const pM = andar(M0, [[-0.6, 0.6], [-1.2, 3.6], [-3.2 + CJ.pas.x, 2.15 + CJ.pas.z + 0.7]], 1.25);
+          await Promise.all([pJ, pM]); sobe('dirige', J); sobe('carona', M0); some(J, true); some(M0, true); await esperar(400);
           await anima(3.2, (k) => { CJ.malha.position.x = -3.2 + k * 26; CJ.malha.position.z = 2.15 + Math.min(1, k * 3) * 2.4; });   // sai pela outra faixa, contornando o quebrado
-          await preto(true, 450); await sair();
+          await preto(true, 450); descem(); await sair();
           await efeito('carona', { tit: T(TX.caTit), pop: 1.2, esp: [['humilde', 3], ['tranquilo', 1]], horas: 0.42, redes: { s: 'carona', tom: 1, p: 0.7 }, sit: { id: 'ev_caronaSim' } });
           return;
         }
@@ -599,18 +599,18 @@
           const cel = naMao(J, (b) => { b(0.03, 0.16, 0.085, '#1c1c1f', 0, 0, 0); b(0.004, 0.13, 0.07, '#7ab0e8', 0.017, 0, 0); }, 'D', -0.39); pose(J, P_.estende); await esperar(600);
           pose(J, null); tirar(cel); const c2 = naMao(M0, (b) => { b(0.03, 0.16, 0.085, '#1c1c1f', 0, 0, 0); }, 'D', -0.39); pose(M0, P_.celOrelha); await esperar(1900);
           pose(M0, null); tirar(c2); await fala('evMot', t(TX.caN3)); J.gesto = 'aperto'; M0.gesto = 'aperto'; await esperar(900); J.gesto = null; M0.gesto = null; esconderFala();
-          await preto(true, 450); await sair();
+          await preto(true, 450); descem(); await sair();
           await efeito('carona', { tit: T(TX.caTit), pop: 0.5, esp: [['humilde', 1], ['tranquilo', 1]], horas: 0.25 });
           return;
         }
         // seguir viagem: volta para o carro e passa; o motorista abre os braços
         cam({ px: -1.0, py: 2.1, pz: 6.6, tx: -1.6, ty: 0.9, tz: 1.6 });
-        await andar(J, [[J.x - 1.2, 0.3], [-3.2 + CJ.mot.x, 2.15 + CJ.mot.z - 0.55]], 1.3); some(J, true); await esperar(250);
+        await andar(J, [[J.x - 1.2, 0.3], [-3.2 + CJ.mot.x, 2.15 + CJ.mot.z - 0.7]], 1.3); sobe('dirige', J); some(J, true); await esperar(250);
         pose(M0, P_.ombros); const pF = fala('evMot', t(TX.caN4));
         await anima(3.0, (k) => { CJ.malha.position.x = -3.2 + k * 26; CJ.malha.position.z = 2.15 + Math.min(1, k * 3) * 2.4; }); await pF; esconderFala();
-        await preto(true, 450); await sair();
+        await preto(true, 450); descem(); await sair();
         await efeito('carona', { tit: T(TX.caTit), pop: -0.4, esp: [['humilde', -1]], redes: { s: 'carona', tom: -1, p: 0.45 }, sit: { id: 'ev_caronaNao' } });
-      } finally { if (X0) await sair(); }
+      } finally { if (tirarGente) tirarGente(); if (X0) await sair(); }
     };
 
     // ---------------------------------------------------------------- 4. O HOSPITAL (a mensagem no mapa; o quarto próprio)

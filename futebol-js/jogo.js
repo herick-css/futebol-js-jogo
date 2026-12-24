@@ -69,9 +69,16 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.9.0';
+const VERSAO_JOGO = '8.10.0';
 // 8.9.0 (pedido do Herick, escolhida entre 5 propostas): A HUD DA CIDADEZINHA NO CELULAR (celularCidade.js). A tela fica com o celular (e o número do que está pendente), a fome, o relógio, a pausa e a guia até a marca; as
 //   missões em linhas (lugar, hora, distância e seta), o dinheiro, a data, o mapa, a pausa e as mensagens (que agora ficam guardadas no Zap Zap) moram no celular, com o jogo andando do lado. Nos três empregos, o turno é uma barra só.
+// 8.10.0 (pedido do Herick): OS VEÍCULOS DA CIDADE GRANDE. Modelos novos dos 12 veículos (veiculos.js), com cabine, bancos, rodas que
+//   giram e quem dirige sentado de verdade: a mão no guidão ou no volante, o pé na pedaleira. Vale para qualquer pessoa (ele, ela, quem
+//   namora, o motorista do Udder, quem passa na rua). Quatro veículos a mais: Cabrita 190 (1h15), Nômade 4x4 (55 min), Coiote 1200
+//   (45 min) e Barão V8 (35 min); os oito de antes ficam com o mesmo tempo. A CONCESSIONÁRIA virou um carrossel em 3D (concessionaria.js)
+//   com as cores à vista. NO MAPA, o boneco é o personagem em miniatura, com o veículo dele parado ao lado na cor pintada, e a viagem
+//   passa no mapa com o transporte certo antes da cena (moto, carro, Udder, ônibus, metrô), também na volta de quem bebeu, com quem
+//   dirige de verdade. Conserto: na batida no poste, a rua para (o comando tinha sido engolido por um comentário).
 // 8.8.6 (pedido do Herick): O BONITO MAIS LEVE EM CELULAR FRACO. (1) A cor final (saturação, contraste e cantos escuros) sai da página e entra no desenho, e os detalhes miúdos do chão e das folhas
 //   não são mais calculados de longe, onde já não apareciam (graficos.js). (2) RESOLUÇÃO AUTOMÁTICA (ResAuto): se o jogo engasga, a resolução interna baixa um pouco; quando folga, volta.
 // 8.8.5 (pedido do Herick): A PRIMEIRA TELA DO JOGO (CapaJogo) no estilo da tela de espera: a arte inteira, a bola na ponta da barra e "Pressione para continuar" na letra lisa, ao lado da bola; vale toque, qualquer tecla ou o controle.
@@ -25972,7 +25979,7 @@ const Fases = (() => {
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
     + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest npcMotor irmaos violeta indigo breno '
-    + 'mestre mestreNucleo mestreEventos mestreMapa mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias premiacao melhorMundo mdoReacoes presidente').split(' ');
+    + 'mestre mestreNucleo mestreEventos mestreMapa mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias veiculos concessionaria premiacao melhorMundo mdoReacoes presidente').split(' ');
   async function guardarTudo() {
     if (!CacheArq.ativo || guardarTudo.on || (navigator.connection && navigator.connection.saveData)) return 0; guardarTudo.on = true; let n = 0;
     for (const id of TODOS) {

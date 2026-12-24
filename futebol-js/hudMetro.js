@@ -129,7 +129,7 @@
       if (el.classList.contains('vai') !== ilha.viajando) el.classList.toggle('vai', ilha.viajando);
       for (const p of M.pins) { const v = ilha.projetar(p.l.x, p.l.z, p.l.y || 6); p.x = v.x; p.y = v.y; p.b.style.transform = 'translate(' + (v.x - 22).toFixed(1) + 'px,' + (v.y - 22).toFixed(1) + 'px)'; }
       if (--M.qd <= 0) { M.qd = 8; const a = M.pins[0], b = M.pins[1] || a, k = a ? [a.x, b.x, a.y].map((n) => n.toFixed(0)).join() : ''; if (k !== M.cam) { M.cam = k; nivel(); } }
-      const f = ilha.viajando ? ilha.onde() : [J.pos().x, J.pos().z], v = ilha.projetar(f[0], f[1], 7); voce.style.transform = 'translate(' + v.x.toFixed(1) + 'px,' + v.y.toFixed(1) + 'px)';
+      const f = ilha.viajando ? ilha.onde() : [J.pos().x, J.pos().z], v = ilha.projetar(f[0], f[1], J.altoEu || 7); voce.style.transform = 'translate(' + v.x.toFixed(1) + 'px,' + v.y.toFixed(1) + 'px)';
     }
     const troca = (i) => { ilha = i; M.w = 0; M.faixa = ''; M.nivel = -9; escolher(null); fecharLista(); };
     return { el, tick, pintar, lugares, escolher, cartao, compactar, medir, abrirLista, fecharLista, troca, limpar() { removeEventListener('keydown', tecla, true); clearTimeout(M.tC); for (const x of el.querySelectorAll('.cx,.bt')) clearTimeout(x._t); el.remove(); }, _M: M };

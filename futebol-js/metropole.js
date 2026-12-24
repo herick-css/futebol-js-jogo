@@ -1,5 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · metropole.js · (8.0.0) A CIDADE GRANDE (arquivo SEPARADO, como casas.js / serieb.js)
+   (8.10.0, pedido do Herick) OS VEÍCULOS: os modelos e as poses vêm do veiculos.js (M.vm) e a loja em 3D do concessionaria.js (M.conc). modeloVeiculo e embarcar
+     continuam sendo a porta de entrada (cenas da viagem, volta de quem bebeu, carona, blitz, mapa, vitrine da loja). Quem está no veículo é uma cópia presa nele. A viagem passa
+     antes no mapa (M.ilhaM.partir, mapaMetro.js). O que se salva não mudou: d.metro.veic = { id: cor } e d.metro.usa. Veículo novo: uma linha em VEICULOS e um 'est' no veiculos.js.
    (8.8.0, pedido do Herick) O MAPA É UMA ILHA (M.ilhaM, mapaMetro.js): construir('mtMapa') pede a obra a ela, montarHud e pintarHud usam a HUD do hudMetro.js e o
      cidade.js chama desenhar(dt) no fim do quadro. A maquete (montarMapa), a barra (#mtHud) e a câmera dela continuam aqui como RESERVA, para quando um arquivo da ilha não
      baixa. tocarPonto(k, op): com op, o que foi escolhido no cartão da ilha não é perguntado de novo. As viagens, os horários, o dia de jogo e a lesão não mudaram.
@@ -291,6 +294,9 @@
     salaoOk: X('Você saiu do salão se sentindo outra pessoa.', 'You left the salon feeling like a new person.', 'Saliste del salón sintiéndote otra persona.', 'Esci dal salone come una persona nuova.', 'Tu sors du salon en te sentant une autre personne.'),
     // veículos
     concQ: X('Concessionária (você tem {0} fakes)', 'Dealership (you have {0} fakes)', 'Concesionaria (tienes {0} fakes)', 'Concessionaria (hai {0} fakes)', 'Concessionnaire (tu as {0} fakes)'),
+    cvM1: X('A chave da {0}. O capacete vai junto, e ele não é enfeite.', 'The keys to the {0}. The helmet comes with it, and it’s not for show.', 'La llave de la {0}. El casco va incluido, y no es de adorno.', 'La chiave della {0}. Il casco è compreso, e non è un soprammobile.', 'La clé de la {0}. Le casque est fourni, et ce n’est pas une déco.'), cvM2: X('{0} na mão! Primeira volta devagar, que ela ainda não te conhece.', 'The {0} is yours! Take the first ride slow, it doesn’t know you yet.', '¡{0} en mano! La primera vuelta despacio, que todavía no te conoce.', '{0} consegnata! Il primo giro piano, ancora non ti conosce.', '{0} livrée ! Premier tour en douceur, elle ne te connaît pas encore.'),
+    cvC1: X('{0} com o tanque cheio e o banco no seu lugar. Boa viagem!', '{0}, full tank and the seat set just for you. Have a good trip!', '{0} con el tanque lleno y el asiento a tu medida. ¡Buen viaje!', '{0} col pieno e il sedile su misura. Buon viaggio!', '{0}, plein fait et siège réglé pour toi. Bonne route !'), cvC2: X('Assina aqui, aqui e aqui. Pronto: {0}, com cheirinho de novo e tudo.', 'Sign here, here and here. Done: one {0}, new-car smell included.', 'Firma aquí, aquí y aquí. Listo: {0}, con olor a nuevo y todo.', 'Firma qui, qui e qui. Fatto: {0}, profumo di nuovo compreso.', 'Signe ici, ici et ici. Voilà : {0}, odeur de neuf comprise.'),
+    cvA1: X('Trabalho aqui há onze anos e só tinha visto o {0} sair pela porta uma vez. Era o dono.', 'Eleven years here and I’d only seen a {0} leave through that door once. It was the owner.', 'Once años aquí y solo había visto salir un {0} por esa puerta una vez. Era el dueño.', 'Undici anni qui e una {0} l’avevo vista uscire da quella porta una volta sola. Era il titolare.', 'Onze ans ici et je n’avais vu une {0} passer cette porte qu’une fois. C’était le patron.'), cvA2: X('{0}! Vou sentir falta de passar o pano nele toda manhã. Cuida bem.', 'The {0}! I’ll miss polishing it every morning. Take good care of it.', '¡{0}! Voy a extrañar pasarle el paño cada mañana. Cuídalo bien.', '{0}! Mi mancherà lucidarla ogni mattina. Trattala bene.', '{0} ! Ça va me manquer de la lustrer chaque matin. Prends-en soin.'),
     vMoto: X('moto', 'motorcycle', 'moto', 'moto', 'moto'), vCarro: X('carro', 'car', 'auto', 'auto', 'voiture'),
     vLinha: X('{0} · {1}', '{0} · {1}', '{0} · {1}', '{0} · {1}', '{0} · {1}'),
     vUsando: X('em uso', 'in use', 'en uso', 'in uso', 'en service'), vSeu: X('na garagem', 'in the garage', 'en el garaje', 'in garage', 'au garage'),
@@ -396,15 +402,20 @@
 
   // ------------------------------------------------------------------ os números (o equilíbrio: um jogo no Brasileirão A paga uns 350 a 550 fakes)
   //   min = minutos de cada viagem com ele · forma: os parâmetros do modelo (comprimento, altura, o tipo da carroceria)
+  //   (8.10.0, pedido do Herick) 12: entraram a Cabrita, a Nômade, a Coiote e o Barão nos vãos da escada de tempo (75, 55, 45 e 35 min); quem já tinha veículo não ficou mais lento. Os modelos: veiculos.js
   const VEICULOS = [
-    { id: 'faisca', tipo: 'moto', nome: 'Faísca 50', min: 105, preco: 2000, forma: { L: 1.5, est: 'mob' }, cor: '#c8352b' },
-    { id: 'brisa', tipo: 'moto', nome: 'Scooter Brisa', min: 90, preco: 5000, forma: { L: 1.65, est: 'scooter' }, cor: '#3fb7b0' },
-    { id: 'bolha', tipo: 'carro', nome: 'Bolha 1300', min: 80, preco: 12000, forma: { L: 3.0, est: 'redondo' }, cor: '#f2c230' },
-    { id: 'trovao', tipo: 'moto', nome: 'Trovão 300', min: 70, preco: 22000, forma: { L: 1.9, est: 'street' }, cor: '#1c1c1f' },
-    { id: 'viela', tipo: 'carro', nome: 'Hatch Viela', min: 60, preco: 40000, forma: { L: 3.3, est: 'hatch' }, cor: '#2a64b8' },
-    { id: 'serra', tipo: 'carro', nome: 'Picape Serra', min: 50, preco: 70000, forma: { L: 4.1, est: 'picape' }, cor: '#4f7a3f' },
-    { id: 'raio', tipo: 'moto', nome: 'Raio 1000 RR', min: 40, preco: 120000, forma: { L: 2.05, est: 'esportiva' }, cor: '#e8742a' },
-    { id: 'cometa', tipo: 'carro', nome: 'Cometa GT', min: 30, preco: 250000, forma: { L: 3.9, est: 'esportivo' }, cor: '#c8202e' },
+    { id: 'faisca', tipo: 'moto', nome: 'Faísca 50', min: 105, preco: 2000, forma: { L: 1.7, est: 'mob' }, cor: '#c8352b', desc: X('Pedala na subida e canta na descida. Vem com cestinha.', 'Pedal it uphill, let it sing downhill. Comes with a basket.', 'Se pedalea en la subida y canta en la bajada. Viene con canasta.', 'In salita si pedala, in discesa canta. Con cestino.', 'On pédale en montée, elle chante en descente. Panier inclus.') },
+    { id: 'brisa', tipo: 'moto', nome: 'Scooter Brisa', min: 90, preco: 5000, forma: { L: 1.75, est: 'scooter' }, cor: '#3fb7b0', desc: X('Os pés no assoalho, o capacete no baú e ninguém com pressa.', 'Feet on the floorboard, helmet in the box, nobody in a hurry.', 'Los pies en el piso, el casco en el baúl y nadie con apuro.', 'Piedi sulla pedana, casco nel bauletto e nessuna fretta.', 'Les pieds à plat, le casque dans le coffre, et personne n’est pressé.') },
+    { id: 'bolha', tipo: 'carro', nome: 'Bolha 1300', min: 80, preco: 12000, forma: { L: 3.5, est: 'redondo' }, cor: '#f2c230', desc: X('Redondo por fora, apertado por dentro e amado pela rua inteira.', 'Round outside, snug inside and loved by the whole street.', 'Redondo por fuera, apretado por dentro y querido por toda la calle.', 'Tondo fuori, stretto dentro e amato da tutta la via.', 'Ronde dehors, étroite dedans et aimée de toute la rue.') },
+    { id: 'cabrita', tipo: 'moto', nome: 'Cabrita 190', min: 75, preco: 17000, forma: { L: 2.05, est: 'trail' }, cor: '#4f9a3f', desc: X('Sobe calçada, escada e barranco. Buraco para ela é diversão.', 'Climbs curbs, stairs and dirt banks. Potholes are its idea of fun.', 'Sube veredas, escaleras y barrancos. Un bache para ella es diversión.', 'Sale marciapiedi, scale e scarpate. Le buche la divertono.', 'Elle grimpe trottoirs, escaliers et talus. Un nid-de-poule l’amuse.') },
+    { id: 'trovao', tipo: 'moto', nome: 'Trovão 300', min: 70, preco: 22000, forma: { L: 2.0, est: 'street' }, cor: '#1c1c1f', desc: X('Motor à mostra e ronco de respeito. A vizinhança já conhece.', 'Naked engine, serious rumble. The neighbors know it by ear.', 'Motor a la vista y un ronquido de respeto. El barrio ya la conoce.', 'Motore in vista e un rombo che si fa rispettare. Il vicinato la riconosce.', 'Moteur apparent, grondement respectable. Le quartier la reconnaît.') },
+    { id: 'viela', tipo: 'carro', nome: 'Hatch Viela', min: 60, preco: 40000, forma: { L: 3.75, est: 'hatch' }, cor: '#2a64b8', desc: X('Cabe em qualquer vaga, até naquela que todo mundo desistiu.', 'Fits any parking spot, even the one everybody gave up on.', 'Entra en cualquier lugar, hasta en el que todos abandonaron.', 'Entra in ogni parcheggio, anche in quello che tutti hanno scartato.', 'Elle se gare partout, même là où tout le monde a renoncé.') },
+    { id: 'nomade', tipo: 'carro', nome: 'Nômade 4x4', min: 55, preco: 55000, forma: { L: 4.2, est: 'suv' }, cor: '#e8742a', desc: X('Rack no teto, estepe atrás e barro até no retrovisor.', 'Roof rack, spare wheel on the back and mud up to the mirrors.', 'Portaequipaje, rueda de auxilio atrás y barro hasta en el espejo.', 'Portapacchi, ruota di scorta dietro e fango fino agli specchietti.', 'Galerie sur le toit, roue de secours derrière et de la boue jusqu’aux rétros.') },
+    { id: 'serra', tipo: 'carro', nome: 'Picape Serra', min: 50, preco: 70000, forma: { L: 4.8, est: 'picape' }, cor: '#4f7a3f', desc: X('Leva a mudança, as bolas do treino e ainda sobra caçamba.', 'Hauls the move, the training balls and still has room in the bed.', 'Lleva la mudanza, las pelotas del entrenamiento y todavía sobra caja.', 'Porta il trasloco, i palloni e nel cassone resta ancora posto.', 'Elle transporte le déménagement, les ballons, et il reste de la place.') },
+    { id: 'coiote', tipo: 'moto', nome: 'Coiote 1200', min: 45, preco: 95000, forma: { L: 2.35, est: 'custom' }, cor: '#7a4fb0', desc: X('Banco baixo, guidão alto e cromado para dar e vender.', 'Low seat, high bars and chrome for days.', 'Asiento bajo, manubrio alto y cromo para regalar.', 'Sella bassa, manubrio alto e cromature a volontà.', 'Selle basse, guidon haut et du chrome à revendre.') },
+    { id: 'raio', tipo: 'moto', nome: 'Raio 1000 RR', min: 40, preco: 120000, forma: { L: 2.05, est: 'esportiva' }, cor: '#e8742a', desc: X('Feita para a pista. No trânsito, ela suspira.', 'Built for the track. In traffic, it sighs.', 'Hecha para la pista. En el tránsito, suspira.', 'Nata per la pista. Nel traffico, sospira.', 'Faite pour la piste. Dans les bouchons, elle soupire.') },
+    { id: 'barao', tipo: 'carro', nome: 'Barão V8', min: 35, preco: 180000, forma: { L: 4.75, est: 'seda' }, cor: '#1c1c1f', desc: X('Couro, madeira e silêncio. Só o motor tem opinião.', 'Leather, wood and silence. Only the engine has opinions.', 'Cuero, madera y silencio. Solo el motor opina.', 'Pelle, legno e silenzio. Solo il motore dice la sua.', 'Cuir, bois et silence. Seul le moteur donne son avis.') },
+    { id: 'cometa', tipo: 'carro', nome: 'Cometa GT', min: 30, preco: 250000, forma: { L: 4.35, est: 'esportivo' }, cor: '#c8202e', desc: X('Sem teto e sem modéstia. O mais rápido da cidade.', 'No roof, no modesty. The fastest thing in town.', 'Sin techo y sin modestia. El más rápido de la ciudad.', 'Senza tetto e senza modestia. La più veloce della città.', 'Sans toit et sans modestie. La plus rapide de la ville.') },
   ];
   const CORES_V = ['#c8202e', '#e8742a', '#f2c230', '#4f9a3f', '#3fb7b0', '#2a64b8', '#7a4fb0', '#e86a9a', '#f4f4f0', '#1c1c1f'];
   const MIN_SEM = 120, PINTAR = (v) => Math.max(150, Math.round(v.preco * 0.05 / 10) * 10);
@@ -1507,7 +1518,6 @@
 
     // ================================================================ A VIAGEM (a cena curta que faz as vezes de tela de carregamento)
     const braco = (b, z, x, c) => { b.rotation.z = z; b.rotation.x = x; usarCotovelo(b, 0, c); };
-    const poseGuidao = (A, m) => { braco(m.bracoE, 1.28, 0.04, 0.04); braco(m.bracoD, 1.28, -0.04, 0.04); };
     const poseBarra = (A, m) => { braco(m.bracoD, 1.5, 0, 0.6); braco(m.bracoE, 0.05, -0.04, 0.2); };
     const poseTorce = (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; const k = Math.sin(A.tT * 6 + A.x) * 0.16; braco(m.bracoE, 2.85 + k, 0.3, 0); braco(m.bracoD, 2.85 - k, -0.3, 0); };   // os braços abertos para fora, por cima da cabeça
     const poseAplaude = (A, m, r, dt) => { A.tT = (A.tT || 0) + dt; const k = (Math.sin(A.tT * 8 + A.x) + 1) / 2; m.bracoE.rotation.set(-0.15 - 0.3 * k, 0, 1.2); m.bracoD.rotation.set(0.15 + 0.3 * k, 0, 1.2); usarCotovelo(m.bracoE, -0.6, 0.6); usarCotovelo(m.bracoD, 0.6, 0.6); };   // (8.0.7) palmas (as do autografos.js)
@@ -1559,103 +1569,17 @@
       };
       return { b, roda, pilar, quad: g.quad };
     }
-    // o modelo de um veículo (virado para +x): devolve a malha e os lugares { mot, pas, tras } (x, z e a altura do assento).
-    // As mãos de quem guia ficam 0,52 à frente e 0,32 acima do assento: o guidão e o volante são postos AÍ (a pegada).
-    function modeloVeiculo(A, V, cor, taxi, noite) {
-      const g = new A.Geo(), F = V.forma, L = F.L, est = F.est, esc = escuroC(cor), fx = claro(cor) ? '#1c1c1f' : '#f4f4ec', { b, roda, pilar, quad } = pecas(g, noite);
-      if (V.tipo === 'moto') {
-        const r = est === 'scooter' ? 0.25 : est === 'mob' ? 0.3 : 0.33, lg = est === 'mob' ? 0.09 : est === 'esportiva' ? 0.2 : 0.15, xf = L * 0.42, xr = -L * 0.42;
-        const h = est === 'mob' ? 0.76 : est === 'scooter' ? 0.7 : est === 'street' ? 0.8 : 0.82, gy = h + 0.32, gx = xf - (est === 'scooter' ? 0.14 : est === 'esportiva' ? 0.34 : 0.3), mx = gx - 0.52, gw = est === 'esportiva' ? 0.62 : 0.68;
-        const aro = est === 'esportiva' ? '#d8a82a' : est === 'mob' ? '#9aa0a8' : CROMO;
-        roda(xf, 0, r, est === 'esportiva' ? 0.14 : lg, aro); roda(xr, 0, r, lg, aro);
-        for (const s of [-1, 1]) pilar(xf, r, gx, gy - 0.02, s * (lg / 2 + 0.05), 0.06, est === 'esportiva' ? '#d8a82a' : CROMO);          // o garfo
-        b(0.06, 0.05, gw - 0.3, '#3a3a40', gx - 0.06, gy, 0); for (const s of [-1, 1]) b(0.06, 0.06, 0.24, PNEU, gx - 0.06, gy - 0.005, s * (gw / 2 - 0.05));     // o guidão e as manoplas
-        if (est !== 'mob') for (const s of [-1, 1]) { b(0.03, 0.2, 0.03, '#3a3a40', gx - 0.03, gy + 0.03, s * (gw / 2 - 0.24)); b(0.03, 0.1, 0.16, '#3a3a40', gx - 0.03, gy + 0.2, s * (gw / 2 - 0.2)); b(0.01, 0.07, 0.13, '#9ab8cc', gx - 0.048, gy + 0.215, s * (gw / 2 - 0.2)); }   // os retrovisores
-        b(0.5, 0.04, lg + 0.07, est === 'esportiva' ? esc : cor, xf, 2 * r + 0.02, 0);                                               // o para-lama da frente
-        if (est === 'mob') {
-          pilar(mx + 0.16, 0.4, gx - 0.04, gy - 0.34, 0, 0.07, '#3a3a40'); b(L * 0.66, 0.07, 0.08, '#3a3a40', -0.04, 0.36, 0); b(0.06, h - 0.46, 0.06, CROMO, mx, 0.4, 0);
-          b(0.46, 0.15, 0.2, cor, (gx + mx) / 2 + 0.06, 0.6, 0); b(0.1, 0.03, 0.1, CROMO, (gx + mx) / 2 + 0.1, 0.75, 0);                 // o tanquinho e a tampa
-          b(0.3, 0.24, 0.2, '#6a727c', mx + 0.22, 0.2, 0); b(0.32, 0.03, 0.22, '#9aa0a8', mx + 0.22, 0.3, 0); b(0.1, 0.1, 0.36, CROMO, mx + 0.22, 0.18, 0); for (const s of [-1, 1]) b(0.16, 0.04, 0.1, PNEU, mx + 0.22 + s * 0.1, 0.2 - s * 0.08, s * 0.22);   // o motorzinho e os pedais
-          b(0.56, 0.06, 0.06, CROMO, mx - 0.16, 0.22, 0.13); b(0.42, 0.1, 0.26, '#3a2a1e', mx, h - 0.1, 0); for (const s of [-1, 1]) b(0.05, 0.14, 0.05, CROMO, mx - 0.1, h - 0.24, s * 0.08);   // o escape, o selim e as molas
-          b(0.46, 0.04, 0.26, CROMO, mx - 0.46, h - 0.06, 0); for (const s of [-1, 1]) pilar(xr, r, mx - 0.5, h - 0.06, s * 0.12, 0.04, CROMO);   // o bagageiro (a garupa)
-          b(0.3, 0.22, 0.36, '#b8863a', gx + 0.28, gy - 0.34, 0); b(0.24, 0.02, 0.3, '#6a4a1a', gx + 0.28, gy - 0.13, 0); b(0.1, 0.05, 0.06, CROMO, gx + 0.1, gy - 0.26, 0);   // a cestinha
-          b(0.1, 0.14, 0.14, CROMO, gx + 0.12, gy - 0.58, 0); b(0.03, 0.1, 0.1, FAROL, gx + 0.18, gy - 0.56, 0); b(0.5, 0.04, lg + 0.07, cor, xr, 2 * r + 0.02, 0);
-          b(0.05, 0.08, 0.1, LANT, mx - 0.7, h - 0.12, 0); b(0.03, 0.12, 0.2, '#e8e8e0', mx - 0.72, h - 0.28, 0);
-        } else if (est === 'scooter') {
-          b(0.1, 0.66, 0.46, cor, gx + 0.04, 0.3, 0); b(0.14, gy - 0.94, 0.16, cor, gx, 0.92, 0); b(0.04, 0.14, 0.22, FAROL, gx + 0.1, 0.72, 0); b(0.04, 0.22, 0.38, '#2a3a4a', gx + 0.07, gy + 0.03, 0);   // o escudo, o farol e a bolha
-          for (const s of [-1, 1]) b(0.04, 0.06, 0.08, PISCA, gx + 0.1, 0.6, s * 0.18);
-          b(gx - mx + 0.3, 0.08, 0.4, '#2a2a2e', (gx + mx) / 2 - 0.05, 0.22, 0);                                                      // o assoalho
-          b(0.92, h - 0.4, 0.4, cor, mx - 0.3, 0.3, 0); b(0.8, 0.05, 0.42, fx, mx - 0.3, 0.46, 0); b(0.98, 0.1, 0.34, '#2a2a2e', mx - 0.24, h - 0.1, 0);   // a carenagem de trás, o filete e o banco
-          b(0.36, 0.3, 0.38, '#2a2a2e', mx - 0.88, h + 0.02, 0); b(0.02, 0.06, 0.26, LANT, mx - 1.07, h + 0.12, 0); b(0.38, 0.04, 0.4, '#3a3a40', mx - 0.88, h + 0.32, 0);   // o baú
-          b(0.05, 0.1, 0.2, LANT, mx - 0.78, h - 0.2, 0); b(0.03, 0.12, 0.2, '#e8e8e0', mx - 0.8, h - 0.36, 0); b(0.44, 0.1, 0.1, CROMO, xr + 0.12, 0.2, 0.24); b(0.5, 0.04, lg + 0.07, cor, xr, 2 * r + 0.02, 0);
-        } else if (est === 'street') {
-          b(L * 0.6, 0.1, 0.12, '#2a2a2e', 0, 0.46, 0); b(0.52, 0.26, 0.3, cor, mx + 0.44, h - 0.26, 0); b(0.52, 0.05, 0.31, fx, mx + 0.44, h - 0.16, 0); b(0.1, 0.03, 0.1, CROMO, mx + 0.6, h, 0);   // o quadro, o tanque e o filete
-          b(0.44, 0.34, 0.3, '#6a727c', mx + 0.4, 0.12, 0); for (const y of [0.22, 0.3, 0.38]) b(0.46, 0.025, 0.33, '#9aa0a8', mx + 0.4, y, 0); b(0.3, 0.2, 0.34, cor, mx + 0.02, 0.42, 0);   // o motor (as aletas) e a tampa lateral
-          b(0.9, 0.07, 0.07, CROMO, mx - 0.06, 0.18, 0.2); b(0.52, 0.14, 0.13, CROMO, xr + 0.06, 0.26, 0.22); b(0.06, 0.1, 0.1, '#3a3a40', xr - 0.2, 0.28, 0.22);   // o escape
-          b(0.14, 0.2, 0.2, CROMO, gx + 0.14, gy - 0.32, 0); b(0.03, 0.14, 0.14, FAROL, gx + 0.22, gy - 0.29, 0); b(0.08, 0.08, 0.16, PNEU, gx + 0.08, gy + 0.02, 0); b(0.05, 0.05, 0.48, PISCA, gx + 0.08, gy - 0.4, 0);
-          b(0.96, 0.1, 0.3, PNEU, mx - 0.2, h - 0.1, 0); b(0.34, 0.12, 0.26, cor, mx - 0.66, h - 0.12, 0); b(0.5, 0.05, lg + 0.07, cor, xr, 2 * r + 0.03, 0); b(0.3, 0.03, 0.3, CROMO, mx - 0.74, h + 0.02, 0);   // o banco, a rabeta e a alça
-          b(0.05, 0.08, 0.14, LANT, mx - 0.84, h - 0.1, 0); b(0.05, 0.05, 0.4, PISCA, mx - 0.78, h - 0.16, 0); b(0.03, 0.12, 0.2, '#e8e8e0', mx - 0.86, h - 0.3, 0); b(0.06, 0.04, 0.5, '#3a3a40', mx + 0.14, 0.3, 0);
-        } else {
-          b(L * 0.56, 0.12, 0.14, '#2a2a2e', -0.02, 0.5, 0); b(0.56, 0.4, 0.36, cor, gx + 0.2, gy - 0.5, 0); b(0.62, 0.5, 0.34, cor, mx + 0.28, 0.16, 0); b(0.5, 0.1, 0.28, esc, mx + 0.28, 0.08, 0);   // a carenagem inteira
-          quad([gx + 0.46, gy - 0.1, -0.15], [gx + 0.46, gy - 0.1, 0.15], [gx + 0.14, gy + 0.18, 0.13], [gx + 0.14, gy + 0.18, -0.13], '#2a3a4a', [1, 1, 0]); quad([gx + 0.46, gy - 0.1, -0.15], [gx + 0.46, gy - 0.1, 0.15], [gx + 0.14, gy + 0.18, 0.13], [gx + 0.14, gy + 0.18, -0.13], '#1c2630', [-1, -1, 0]);   // a bolha
-          for (const s of [-1, 1]) { b(0.04, 0.08, 0.12, FAROL, gx + 0.48, gy - 0.34, s * 0.1); b(0.26, 0.2, 0.02, '#f4f4ec', mx + 0.38, 0.34, s * 0.172); b(0.36, 0.36, 0.02, '#d8dce0', xf, r - 0.18, s * 0.1); }   // os faróis, a placa do número e os discos
-          b(0.5, 0.28, 0.3, cor, mx + 0.42, h - 0.28, 0); b(0.5, 0.05, 0.31, fx, mx + 0.42, h - 0.14, 0); b(0.56, 0.4, 0.02, fx, gx + 0.2, gy - 0.5, 0);   // o tanque e as faixas
-          b(0.5, 0.1, 0.28, PNEU, mx - 0.04, h - 0.1, 0); b(0.62, 0.16, 0.26, cor, mx - 0.5, h - 0.06, 0); b(0.34, 0.05, 0.2, PNEU, mx - 0.44, h + 0.1, 0); b(0.2, 0.02, 0.1, fx, mx - 0.68, h + 0.1, 0);   // o banco e a rabeta alta
-          for (const s of [-1, 1]) b(0.32, 0.08, 0.08, CROMO, mx - 0.68, h - 0.16, s * 0.07); b(0.04, 0.06, 0.2, LANT, mx - 0.82, h - 0.02, 0); b(0.03, 0.12, 0.2, '#e8e8e0', xr - 0.1, 2 * r + 0.08, 0);
-          b(0.7, 0.08, 0.1, '#9aa0a8', xr + 0.34, r - 0.06, 0.1); b(0.4, 0.04, 0.24, esc, xr, 2 * r + 0.03, 0); b(0.06, 0.04, 0.46, '#3a3a40', mx - 0.02, 0.34, 0);
-        }
-        const mk = g.malha(A.MAT), k = 1.16; mk.scale.setScalar(k);         // (as motos crescem um pouco: os bonecos são parrudos)
-        return { malha: mk, moto: true, aberto: est === 'mob' || est === 'scooter', mot: { x: mx * k, z: 0, h: h * k }, pas: { x: (mx - 0.54) * k, z: 0, h: (h + (est === 'esportiva' ? 0.16 : 0.1)) * k }, tras: null };
-      }
-      // ---------- os carros
-      const D = { redondo: { W: 1.6, r: 0.3, yb: 0.22, yc: 0.64, yj: 0.94, yt: 1.82, ca: -1.02, cb: 0.48, h: 0.5 }, hatch: { W: 1.7, r: 0.3, yb: 0.2, yc: 0.66, yj: 0.96, yt: 1.84, ca: -1.48, cb: 0.6, h: 0.5 },
-        picape: { W: 1.8, r: 0.38, yb: 0.36, yc: 0.84, yj: 1.14, yt: 2.02, ca: -0.36, cb: 0.9, h: 0.68 }, esportivo: { W: 1.8, r: 0.31, yb: 0.14, yc: 0.52, yj: 0.74, yt: 0, ca: -0.8, cb: 0.36, h: 0.4 } }[est];
-      const { W, r, yb, yc, yj, yt, ca, cb, h } = D, hw = W / 2, xe = L * 0.31, sx = cb - 0.74, wx = sx + 0.52, wy = h + 0.32, cal = est === 'esportivo' ? '#d8a82a' : est === 'picape' ? '#9aa0a8' : CROMO, lgr = est === 'esportivo' ? 0.28 : est === 'picape' ? 0.26 : 0.22;
-      for (const s of [-1, 1]) for (const z of [-1, 1]) roda(s * xe, z * (hw - lgr / 2 + 0.02), r, lgr, cal);
-      b(L, yc - yb, W - 0.04, cor, 0, yb, 0); b(L - 0.1, 0.12, W - 0.16, '#2a2a2e', 0, yb - 0.05, 0);                                  // a carroceria e o assoalho
-      b(cb - ca, yj - yc, 0.07, cor, (ca + cb) / 2, yc, -(hw - 0.035)); b(cb - ca, yj - yc, 0.07, cor, (ca + cb) / 2, yc, hw - 0.035); b(0.08, yj - yc, W - 0.04, cor, ca, yc, 0); b(0.1, yj - yc, W - 0.04, cor, cb, yc, 0);   // as portas até a janela
-      b(0.26, 0.07, W - 0.2, '#2a2a2e', cb - 0.16, yj - 0.03, 0);                                                                    // o painel
-      for (const z of [-0.4, 0.4]) { b(0.1, 0.66, 0.46, '#3a3a40', sx - 0.3, h - 0.02, z); b(0.08, 0.16, 0.26, '#3a3a40', sx - 0.3, h + 0.68, z); }   // os bancos da frente (o encosto e o apoio da cabeça)
-      b(0.04, 0.05, 0.42, PNEU, wx, wy + 0.17, -0.4); b(0.04, 0.05, 0.42, PNEU, wx, wy - 0.22, -0.4); for (const s of [-1, 1]) b(0.04, 0.4, 0.05, PNEU, wx, wy - 0.2, -0.4 + s * 0.19); b(0.03, 0.06, 0.36, '#3a3a40', wx + 0.01, wy - 0.03, -0.4); b(cb - wx, 0.06, 0.06, '#3a3a40', (wx + cb) / 2, wy - 0.03, -0.4);   // o volante (um aro) e a coluna
-      for (const z of [-1, 1]) { b(0.12, 0.1, 0.16, cor, cb - 0.06, yj, z * (hw + 0.09)); b(0.01, 0.07, 0.12, '#9ab8cc', cb - 0.125, yj + 0.015, z * (hw + 0.09)); b(0.14, 0.03, 0.02, CROMO, sx - 0.2, yj - 0.12, z * (hw + 0.005)); b(0.02, yj - yb - 0.12, 0.02, esc, cb - 0.02, yb + 0.06, z * (hw - 0.012)); b(0.02, yj - yb - 0.12, 0.02, esc, sx - 0.4, yb + 0.06, z * (hw - 0.012)); }   // os retrovisores, as maçanetas e os vincos das portas
-      b(0.03, 0.14, 0.46, '#e8e8e0', L / 2 + (est === 'picape' ? 0.02 : 0.09), yb + 0.06, 0); b(0.03, 0.14, 0.46, '#e8e8e0', -L / 2 - 0.09, yb + 0.1, 0);   // as placas
-      const teto = (rk, rc, corT) => {                                                                                               // as colunas (inclinadas) e o teto
-        for (const z of [-1, 1]) { pilar(cb, yj, cb - rk, yt, z * (hw - 0.07), 0.13, cor, 0.12); pilar(ca + (est === 'hatch' ? 0.16 : 0.06), yj, ca + rc + (est === 'hatch' ? 0.16 : 0.06), yt, z * (hw - 0.07), est === 'hatch' ? 0.44 : 0.2, cor, 0.12); if (cb - ca > 1.7) b(taxi ? 0.08 : 0.13, yt - yj, taxi ? 0.08 : 0.12, cor, sx - 0.42, yj, z * (hw - 0.07)); b(cb - rk - ca - rc + 0.1, 0.1, 0.12, cor, (cb - rk + ca + rc) / 2, yt - 0.09, z * (hw - 0.07)); }
-        b(0.1, 0.1, W - 0.14, cor, cb - rk, yt - 0.09, 0);
-        b(cb - rk - ca - rc + 0.16, 0.08, W - 0.06, corT, (cb - rk + ca + rc) / 2, yt, 0);
-      };
-      if (est === 'hatch') {
-        b(L / 2 - cb, 0.08, W - 0.1, cor, (cb + L / 2) / 2, yc, 0); teto(0.34, 0.12, cor); b(0.02, 0.4, 0.02, PNEU, ca + 0.5, yt + 0.08, 0.5);                 // o capô e a antena
-        b(0.05, 0.16, 0.86, PNEU, L / 2 + 0.01, 0.4, 0); b(0.03, 0.03, 0.9, CROMO, L / 2 + 0.03, 0.47, 0); b(0.16, 0.18, W + 0.02, '#2a2a2e', L / 2 + 0.02, yb - 0.02, 0); b(0.16, 0.18, W + 0.02, '#2a2a2e', -L / 2 - 0.02, yb - 0.02, 0);   // a grade e os para-choques
-        for (const z of [-1, 1]) { b(0.06, 0.13, 0.36, FAROL, L / 2, 0.5, z * 0.6); b(0.06, 0.05, 0.12, PISCA, L / 2, 0.44, z * 0.72); b(0.06, 0.24, 0.24, LANT, -L / 2, 0.6, z * 0.66); b(2 * r + 0.16, 0.05, 0.05, esc, xe, 2 * r + 0.03, z * (hw - 0.0)); b(2 * r + 0.16, 0.05, 0.05, esc, -xe, 2 * r + 0.03, z * hw); }
-        b(0.06, 0.3, W - 0.2, esc, ca + 0.08, yj + 0.5, 0); b(0.2, 0.06, 0.06, CROMO, -L / 2 - 0.06, 0.14, -0.5); b(0.1, 0.6, W - 0.3, '#3a3a40', ca + 0.24, h - 0.02, 0);   // a tampa de trás, o escape e o banco de trás
-      } else if (est === 'redondo') {
-        b(0.44, 0.1, W - 0.4, cor, cb + 0.3, yc, 0); b(0.3, 0.07, W - 0.6, cor, cb + 0.22, yc + 0.1, 0); b(0.36, 0.12, W - 0.36, cor, ca - 0.18, yc, 0); b(0.22, 0.1, W - 0.56, cor, ca - 0.12, yc + 0.12, 0);   // o capô e a traseira arredondados (em degraus)
-        teto(0.3, 0.34, cor); b(cb - ca - 0.84, 0.08, W - 0.3, cor, (ca + cb) / 2 + 0.02, yt + 0.08, 0);
-        for (const s of [-1, 1]) for (const z of [-1, 1]) { b(0.92, 0.14, 0.3, cor, s * xe, 2 * r - 0.02, z * (hw - 0.04)); b(0.66, 0.08, 0.3, cor, s * xe, 2 * r + 0.12, z * (hw - 0.04)); }   // os para-lamas
-        for (const z of [-1, 1]) { b(0.1, 0.2, 0.2, CROMO, L / 2 - 0.08, 0.54, z * (hw - 0.08)); b(0.03, 0.14, 0.14, FAROL, L / 2 - 0.02, 0.57, z * (hw - 0.08)); b(0.06, 0.12, 0.12, LANT, -L / 2 + 0.02, 0.56, z * (hw - 0.1)); b(0.08, 0.16, 0.06, CROMO, L / 2 + 0.1, 0.24, z * 0.4); b(L * 0.3, 0.04, 0.16, '#2a2a2e', 0, yb, z * (hw + 0.04)); }
-        b(0.08, 0.08, W + 0.06, CROMO, L / 2 + 0.07, 0.26, 0); b(0.08, 0.08, W + 0.06, CROMO, -L / 2 - 0.07, 0.26, 0); for (const y of [0.5, 0.56, 0.62]) b(0.02, 0.025, 0.5, PNEU, -L / 2 - 0.01, y, 0);   // os para-choques cromados e as grelhas do motor
-        b(1.0, 0.03, 0.9, CROMO, (ca + cb) / 2, yt + 0.2, 0); for (const s of [-1, 1]) for (const z of [-1, 1]) b(0.04, 0.12, 0.04, CROMO, (ca + cb) / 2 + s * 0.44, yt + 0.08, z * 0.4); b(0.6, 0.22, 0.44, '#8a5a2b', (ca + cb) / 2, yt + 0.23, 0); b(0.04, 0.23, 0.46, '#3a2616', (ca + cb) / 2 - 0.14, yt + 0.23, 0); b(0.04, 0.23, 0.46, '#3a2616', (ca + cb) / 2 + 0.14, yt + 0.23, 0);   // o bagageiro com a mala
-        b(0.16, 0.05, 0.05, CROMO, -L / 2 - 0.08, 0.16, -0.3); b(0.16, 0.05, 0.05, CROMO, -L / 2 - 0.08, 0.16, 0.3); b(0.1, 0.56, W - 0.3, '#3a3a40', ca + 0.2, h - 0.02, 0);
-      } else if (est === 'picape') {
-        b(L / 2 - cb, 0.1, W - 0.08, cor, (cb + L / 2) / 2, yc, 0); b(0.6, 0.07, 0.6, esc, cb + 0.5, yc + 0.1, 0); teto(0.26, 0.04, cor);                     // o capô com a entrada de ar
-        for (const z of [-1, 1]) { b(ca + L / 2, 0.32, 0.08, cor, (ca - L / 2) / 2, yc, z * (hw - 0.06)); b(0.08, 0.74, 0.08, CROMO, ca - 0.16, yc, z * (hw - 0.14)); b(1.3, 0.05, 0.2, CROMO, 0.3, yb - 0.08, z * (hw + 0.05)); b(0.03, 0.26, 0.26, PNEU, -xe - 0.46, 0.12, z * (hw - 0.12));
-          b(2 * r + 0.22, 0.08, 0.1, '#2a2a2e', xe, 2 * r + 0.02, z * hw); b(2 * r + 0.22, 0.08, 0.1, '#2a2a2e', -xe, 2 * r + 0.02, z * hw); b(0.06, 0.16, 0.3, FAROL, L / 2, 0.66, z * 0.68); b(0.06, 0.3, 0.14, LANT, -L / 2, 0.82, z * (hw - 0.1)); b(0.08, 0.5, 0.08, CROMO, L / 2 + 0.14, 0.42, z * 0.46); }
-        b(0.08, 0.32, W - 0.04, cor, -L / 2 + 0.04, yc, 0); b(0.03, 0.08, 0.7, esc, -L / 2 - 0.01, yc + 0.12, 0); b(0.08, 0.08, W - 0.2, CROMO, ca - 0.16, yc + 0.74, 0); for (const z of [-0.6, -0.2, 0.2, 0.6]) b(0.1, 0.13, 0.18, FAROL, ca - 0.12, yc + 0.82, z);   // a tampa, o santo-antônio e os faróis de milha
-        b(0.05, 0.3, 1.1, PNEU, L / 2 + 0.01, 0.56, 0); for (const y of [0.62, 0.72, 0.8]) b(0.03, 0.03, 1.1, CROMO, L / 2 + 0.035, y, 0); b(0.08, 0.08, 1.06, CROMO, L / 2 + 0.14, 0.6, 0); b(0.08, 0.08, 1.06, CROMO, L / 2 + 0.14, 0.86, 0);   // a grade e o quebra-mato
-        b(0.18, 0.2, W + 0.04, '#2a2a2e', L / 2 + 0.02, yb - 0.02, 0); b(0.18, 0.2, W + 0.04, CROMO, -L / 2 - 0.03, yb - 0.02, 0); b(0.1, 0.06, 0.1, '#3a3a40', -L / 2 - 0.16, yb, 0);
-        b(0.56, 0.4, 0.56, '#b8863a', ca - 0.62, yc, -0.42); b(0.5, 0.04, 0.04, '#6a4a1a', ca - 0.62, yc + 0.2, -0.13); b(0.44, 0.34, 0.44, '#a87a34', -L / 2 + 0.42, yc, 0.5); b(0.36, 0.36, 0.36, '#f4f4ec', ca - 0.6, yc, 0.44); b(0.37, 0.12, 0.12, PNEU, ca - 0.6, yc + 0.12, 0.44); b(0.12, 0.37, 0.12, PNEU, ca - 0.6, yc, 0.44);   // a carga: os caixotes e a bola
-        b(0.22, 0.6, 0.6, PNEU, -L / 2 + 0.4, yc, -0.44); b(0.23, 0.24, 0.24, '#9aa0a8', -L / 2 + 0.4, yc + 0.18, -0.44);                                    // o estepe
-      } else {
-        b(L / 2 - cb, 0.06, W - 0.16, cor, (cb + L / 2) / 2, yc, 0); b(ca + L / 2, 0.16, W - 0.1, cor, (ca - L / 2) / 2, yc, 0);                              // o capô comprido e a tampa de trás
-        for (const z of [-0.15, 0.15]) { b(L / 2 - cb, 0.012, 0.14, fx, (cb + L / 2) / 2, yc + 0.06, z); b(ca + L / 2, 0.012, 0.14, fx, (ca - L / 2) / 2, yc + 0.16, z); }   // as duas faixas
-        for (const z of [-1, 1]) { pilar(cb, yj, cb - 0.5, yj + 0.72, z * (hw - 0.07), 0.08, esc); b(0.9, 0.08, 0.26, cor, xe, yc, z * (hw - 0.12)); b(0.44, 0.14, 0.03, PNEU, ca - 0.12, 0.3, z * (hw - 0.008)); b(0.08, 0.36, 0.36, '#2a2a2e', ca + 0.06, yj, z * 0.4); b(0.08, 0.26, 0.08, esc, -L / 2 + 0.14, yc + 0.16, z * 0.62);
-          b(0.07, 0.08, 0.42, FAROL, L / 2, 0.36, z * 0.6); b(0.06, 0.08, 0.5, LANT, -L / 2, 0.44, z * 0.56); for (const k of [0.3, 0.44]) b(0.18, 0.07, 0.07, CROMO, -L / 2 - 0.06, 0.16, z * k); }
-        b(0.08, 0.08, W - 0.14, esc, cb - 0.5, yj + 0.72, 0); b(0.26, 0.05, W + 0.08, cor, -L / 2 + 0.14, yc + 0.42, 0); b(0.05, 0.1, 0.9, PNEU, L / 2 + 0.01, 0.2, 0); b(0.24, 0.05, W + 0.04, PNEU, L / 2 + 0.02, yb - 0.03, 0); b(0.2, 0.1, W - 0.3, PNEU, -L / 2 - 0.02, yb - 0.03, 0);   // o quadro do para-brisa, o aerofólio, a entrada de ar e o difusor
-      }
-      if (taxi) { b(0.5, 0.2, 0.3, '#f2c230', (ca + cb) / 2, yt + 0.08, 0); b(0.52, 0.05, 0.32, PNEU, (ca + cb) / 2, yt + 0.28, 0); b(0.14, 0.2, 0.02, '#9ad0ec', cb - 0.2, yj + 0.02, -0.1); b(0.04, 0.06, 0.06, PNEU, cb - 0.2, yj - 0.04, -0.1); }   // o luminoso e o celular com o trajeto no painel
-      return { malha: g.malha(A.MAT), mot: { x: sx, z: -0.4, h }, pas: { x: sx, z: 0.4, h }, tras: est === 'picape' || est === 'esportivo' ? null : { x: ca + 0.54, z: 0.4, h }, W, porta: { x: sx - 0.1, y: yc + 0.02 }, alt: yt || yj + 0.6 };
+    // o modelo de um veículo (virado para +x): devolve a malha e os lugares { mot, pas, tras } (x, z e a altura do assento). (8.10.0) quem desenha é o veiculos.js; sem ele, uma caixa simples
+    function modeloVeiculo(A, V, cor, taxi, noite, op) {
+      if (M.vm) return M.vm.modelo(A, V, cor, taxi, noite, op); const g = new A.Geo(), L = (V.forma && V.forma.L) || 3.4, mt2 = V.tipo === 'moto', W = mt2 ? 0.5 : 1.7; g.box(L, mt2 ? 0.5 : 0.7, W, cor, 0, 0.25, 0); if (!mt2) g.box(L * 0.5, 0.7, W - 0.1, '#2a3a4a', -0.2, 0.95, 0);
+      return { malha: g.malha(A.MAT), moto: mt2, aberto: true, W, alt: 1.6, porta: { x: 0, y: 0.6 }, zPorta: W / 2, rodas: [], gente: [], girar: () => {}, mot: { x: 0, z: mt2 ? 0 : -0.4, h: mt2 ? 0.75 : 0.5 }, pas: { x: mt2 ? -0.5 : 0, z: mt2 ? 0 : 0.4, h: mt2 ? 0.85 : 0.5 }, tras: null };
     }
+    // (8.10.0, pedido do Herick: "nem sempre vai ser um player aparecendo") quem vai no veículo é uma CÓPIA do boneco presa nele (veiculos.js: clonar e tripular): o jogador, quem mora com ele, o
+    //   motorista do Udder ou quem ele deixou dirigir. papel: 'dirige', 'carona' ou 'tras'. At = o ator; na moto, com o capacete da cor dada
+    function embarcar(A, mod, papel, At, corCap) {
+      const P = papel === 'dirige' ? mod.mot : papel === 'tras' ? mod.tras : mod.pas; if (!P || !M.vm || !At || !At.m) return null; const m = M.vm.clonar(At), caps = m.raiz.userData.copia = []; if (mod.moto && corCap) { try { caps.push(capacete(A, { m }, corCap, mod.aberto, true)); } catch (e) { console.warn('[Metrópole] capacete:', e); } } return M.vm.tripular(mod, P, papel, m, M.t);
+    }
+    const guardar = (At) => { if (At === S().jog) return At; At.oculto = true; At.x = 400; At.z = 0; At.m.raiz.visible = false; if (At.blob) At.blob.visible = false; return At; };   // (o ator de verdade espera longe: as malhas são dele)
     // o capacete (preso à cabeça de quem anda de moto): casco, viseira e queixeira.
     // (8.1.12, pedido do Herick: "de moto o cabelo atravessa o capacete; o modelo deveria ser trocado por um sem cabelo e sem barba, daí o
     //   capacete por cima") A cabeça do boneco (que vem com o cabelo e a barba na mesma malha) é trocada, só durante a cena, pela de um gêmeo
@@ -1670,20 +1594,20 @@
       return nova;
     }
     function mostrarLisa(c) { const m = c.m; m.troncoInteiro.visible = false; m.troncoSemCabeca.visible = true; m.cabeca.visible = true; }
-    function capacete(A, P, cor, aberto) {
+    function capacete(A, P, cor, aberto, copia) {
       const g = new A.Geo().porCor((c) => (c === '#2a3a4a' ? 8 : c === '#1c1c1f' || c === '#2a2a2e' ? 22 : c === '#c9ced4' ? 10 : 11)), b = (w, h, d, c, x, y, z) => g.box(w, h, d, c, x, y, z || 0), fx = claro(cor) ? '#1c1c1f' : '#f4f4ec', m = P.m, k = (m.opts && m.opts.cabecao) || 1;
       b(0.56, 0.07, 0.58, cor, -0.01, 0.5, 0); b(0.46, 0.05, 0.48, cor, -0.02, 0.57, 0); b(0.07, 0.48, 0.58, cor, -0.265, 0.04, 0); b(0.04, 0.38, 0.48, cor, -0.315, 0.1, 0); for (const z of [-1, 1]) { b(0.46, 0.48, 0.04, cor, -0.04, 0.04, z * 0.275); b(0.36, 0.36, 0.02, cor, -0.05, 0.12, z * 0.303); }   // o casco (com os cantos quebrados: redondo)
       b(0.47, 0.012, 0.1, fx, -0.02, 0.617, 0); b(0.012, 0.36, 0.1, fx, -0.34, 0.12, 0); for (const z of [-1, 1]) { b(0.3, 0.06, 0.012, fx, -0.06, 0.32, z * 0.316); b(0.3, 0.02, 0.012, fx, -0.06, 0.27, z * 0.316); b(0.52, 0.03, 0.045, '#1c1c1f', -0.04, 0.02, z * 0.276); b(0.02, 0.46, 0.05, '#1c1c1f', 0.195, 0.04, z * 0.275); }   // a faixa por cima e por trás, os frisos do lado e a borracha
       b(0.075, 0.03, 0.585, '#1c1c1f', -0.265, 0.02, 0);
       if (aberto) { b(0.14, 0.03, 0.5, '#2a2a2e', 0.31, 0.5, 0); for (const z of [-1, 1]) b(0.03, 0.1, 0.02, '#2a2a2e', 0.1, -0.05, z * 0.262); b(0.05, 0.02, 0.5, '#2a2a2e', 0.1, -0.03, 0); }   // a pala e a jugular (aberto)
       else { b(0.08, 0.15, 0.58, cor, 0.24, 0.0, 0); b(0.02, 0.05, 0.3, '#1c1c1f', 0.285, 0.05, 0); b(0.03, 0.1, 0.54, '#2a3a4a', 0.27, 0.42, 0); b(0.04, 0.03, 0.02, '#c9ced4', 0.2, 0.44, 0.3); b(0.04, 0.03, 0.02, '#c9ced4', 0.2, 0.44, -0.3); }   // a queixeira com a entrada de ar e a viseira levantada (fechado)
-      const o = g.malha(A.MAT), c = { o, m, velhas: m.cabeca.children.filter((q) => q.visible), lisa: null }; o.scale.setScalar(k); m.cabeca.add(o); M.caps.push(c);
+      const o = g.malha(A.MAT), c = { o, m, velhas: m.cabeca.children.filter((q) => q.visible), lisa: null }; o.scale.setScalar(k); m.cabeca.add(o); m.capV = true; if (!copia) M.caps.push(c);
       try { c.lisa = cabecaLisa(m); m.cabeca.add(c.lisa); for (const q of c.velhas) q.visible = false; } catch (e) { console.warn('[Metrópole] capacete:', e); }
-      mostrarLisa(c); M.anim.push({ fn: () => mostrarLisa(c) }); return o;   // (a cada quadro: a pose pode religar o tronco com a cabeça junto)
+      mostrarLisa(c); if (!copia) M.anim.push({ fn: () => mostrarLisa(c) }); return c;   // (a cada quadro: a pose pode religar o tronco com a cabeça junto)
     }
     function soltarCapacetes() {
       for (const c of M.caps || []) { try {
-        const m = c.m, L = !!m.cabecaLigada; m.cabeca.remove(c.o); c.o.geometry.dispose(); for (const q of c.velhas) q.visible = true;
+        const m = c.m, L = !!m.cabecaLigada; m.capV = false; m.cabeca.remove(c.o); c.o.geometry.dispose(); for (const q of c.velhas) q.visible = true;
         if (c.lisa) { m.cabeca.remove(c.lisa); c.lisa.geometry.dispose(); if (c.lisa.material.map) c.lisa.material.map.dispose(); c.lisa.material.dispose(); }
         m.troncoInteiro.visible = !L; m.troncoSemCabeca.visible = L; m.cabeca.visible = L;
       } catch (e) { /* nada */ } } M.caps = [];
@@ -1870,29 +1794,25 @@
         // da calçada (a outra pista, com quem vem no sentido contrário, e os prédios do outro lado)
         const sg = modo === 'carro' ? -1 : 1, taxi = modo === 'udder', Vv = taxi ? { tipo: 'carro', min: 80, forma: { L: 3.4, est: 'hatch' } } : V, cor = taxi ? '#2a2a2e' : (op.cor || m.veic[V.id] || V.cor), vel = 8 + (120 - Vv.min) * 0.1;
         b(188, 0.1, 22, noite ? '#20262e' : '#3a4048', -46, -0.1, 0); ceu(-sg); if (noite) fundoCena(0x0c1220);
-        if (sg < 0) { b(188, 0.16, 2.6, noite ? '#5a5e66' : '#9a9ea6', -46, 0, 1.9 + 1.3); b(188, 0.16, 1.0, noite ? '#5a5e66' : '#9a9ea6', -46, 0, -2.6); b(188, 0.1, 9, noite ? '#20262e' : '#3a4048', -46, -0.1, -8); cidade({ lado: 1, zc: 1.9, rw: 3.9, eixo: 3.0, vasos: 4.5, semTachao: true }, -vel); }   // (a avenida tem canteiro central: os vasos passam na frente, em cima dele)
-        else { b(188, 0.16, 2.6, noite ? '#5a5e66' : '#9a9ea6', -46, 0, -4.3 - 1.3); b(188, 0.16, 4, noite ? '#5a5e66' : '#9a9ea6', -46, 0, 2.3 + 2); cidade({ lado: -1, zc: -4.3, rw: 6.6, eixo: 3.3, vasos: 6.82, semTachao: true }, -vel); }
-        const mod = modeloVeiculo(A, Vv, cor, taxi, noite); mod.malha.position.set(OFF, 0, 0); set.add(mod.malha); M.anim.push({ o: mod.malha, bob: 1 });
-        if (noite) b(3.4, 0.012, mod.moto ? 0.9 : 1.5, '#4a4c44', Vv.forma.L / 2 + 2.0, 0, 0);                                   // o clarão do farol no asfalto
-        if (taxi) { try { const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.36), new THREE.MeshBasicMaterial({ map: api.texLetreiro('UDDER', '#f2c230', '#1c1c1f', 1.3, 0.36) })); pl.position.set(mod.porta.x + 0.2, mod.porta.y - 0.22, mod.W / 2 + 0.012); mod.malha.add(pl); } catch (e) { /* sem o adesivo */ } }
+        if (sg < 0) { b(188, 0.16, 2.6, noite ? '#5a5e66' : '#9a9ea6', -46, 0, 1.9 + 1.3); b(188, 0.16, 1.0, noite ? '#5a5e66' : '#9a9ea6', -46, 0, -2.6); b(188, 0.1, 9, noite ? '#20262e' : '#3a4048', -46, -0.1, -8); cidade({ lado: 1, zc: 1.9, rw: 3.9, eixo: 3.0, vasos: op.semVasos ? 0 : 4.5, semTachao: true }, -vel); }   // (a avenida tem canteiro central: os vasos passam na frente, em cima dele)
+        else { b(188, 0.16, 2.6, noite ? '#5a5e66' : '#9a9ea6', -46, 0, -4.3 - 1.3); b(188, 0.16, 4, noite ? '#5a5e66' : '#9a9ea6', -46, 0, 2.3 + 2); cidade({ lado: -1, zc: -4.3, rw: 6.6, eixo: 3.3, vasos: op.semVasos ? 0 : 6.82, semTachao: true }, -vel); }
+        const mod = modeloVeiculo(A, Vv, cor, taxi, noite, { gira: true }), comp = mod.L || Vv.forma.L; mod.malha.position.set(OFF, 0, 0); set.add(mod.malha); M.anim.push({ o: mod.malha, bob: 1 }, { fn: (dt) => { mod.girar(M.freio ? 0 : vel * dt); if (M.vm) M.vm.animar(mod, M.t); if (M.tranco) M.tranco(); } });
+        { const gs = new A.Geo(); gs.box(comp * 0.94, 0.012, mod.moto ? 0.42 : mod.W - 0.14, noite ? '#151a21' : '#272c34', 0, 0.002, 0); if (noite) gs.box(3.4, 0.012, mod.moto ? 0.9 : 1.5, '#4a4c44', comp / 2 + 1.9, 0, 0); mod.malha.add(gs.malha(A.MAT)); }   // (8.10.0) a sombra e o clarão andam presos no veículo: soltos na rua, na batida eles ficavam no meio da pista
+        if (taxi) { try { const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.36), new THREE.MeshBasicMaterial({ map: api.texLetreiro('UDDER', '#f2c230', '#1c1c1f', 1.3, 0.36) })); pl.position.set(mod.porta.x + 0.14, mod.porta.y + 0.02, (mod.zPorta || mod.W / 2) + 0.012); mod.malha.add(pl); } catch (e) { /* sem o adesivo */ } }
         if (sg > 0) {                                                     // quem vem na outra pista (os outros carros, com quem dirige)
           const rn = rndDe(seed + 5), outros = VEICULOS.filter((v) => v.tipo === 'carro' && (!V || v.id !== V.id));
-          for (let i = 0; i < 2; i++) { const Vo = outros[Math.floor(rn() * outros.length)], mo = modeloVeiculo(A, Vo, CORES_V[Math.floor(rn() * CORES_V.length)], false, noite); mo.malha.rotation.y = Math.PI; mo.malha.position.set(OFF + (i ? 16 : -12), 0, -2.75); set.add(mo.malha);
-            const Dv = figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2a2e', '#f2f2ee', '#3a3a40']); sentarEm(Dv, mo.malha.position.x - mo.mot.x, -2.75 - mo.mot.z, mo.mot.h, OESTE); Dv.poseFn = poseVolante; M.anim.push({ o: mo.malha, v: -(vel + 9), lim: 60, x0: OFF - 40, npc: Dv, dx: -mo.mot.x }); }
+          for (let i = 0; i < 2; i++) { const Vo = outros[Math.floor(rn() * outros.length)], mo = modeloVeiculo(A, Vo, CORES_V[Math.floor(rn() * CORES_V.length)], false, noite, { gira: true }); mo.malha.rotation.y = Math.PI; mo.malha.position.set(OFF + (i ? 16 : -12), 0, -2.75); set.add(mo.malha);
+const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2a2e', '#f2f2ee', '#3a3a40'])); embarcar(A, mo, 'dirige', Dv); M.anim.push({ o: mo.malha, v: -(vel + 9), lim: 60, x0: OFF - 40 }, { fn: (dt) => mo.girar((vel + 9 - vel) * dt) }); }
         }
-        if (taxi) { const Dm = figurante(703, false, ['#3a3a40', '#2a2a2e', '#f2f2ee', '#3a3a40']); sentarEm(Dm, OFF + mod.mot.x, mod.mot.z, mod.mot.h, LESTE); Dm.poseFn = poseVolante; sentarEm(J, OFF + mod.tras.x, mod.tras.z - 0.08, mod.tras.h, LESTE); J.poseFn = poseColo; if (par) { const P = criarPar(par); M.temp.push(P); sentarEm(P, OFF + mod.pas.x - 0.06, mod.pas.z - 0.13, mod.pas.h, LESTE - 0.4); P.poseFn = poseColo; } }   // (com par, ela vai na frente e ele atrás, os dois do lado da câmera, de mãos no colo)
-        else {
-          if (op.parDirige && par && mod.pas) {                           // (8.0.42) a volta do cassino: quem veio junto dirige e ele vai de carona
-            const P = criarPar(par); M.temp.push(P); sentarEm(P, OFF + mod.mot.x, mod.mot.z, mod.mot.h, LESTE); P.poseFn = mod.moto ? poseGuidao : poseVolante; if (mod.moto) capacete(A, P, cor, mod.aberto);
-            sentarEm(J, OFF + mod.pas.x, mod.pas.z, mod.pas.h, LESTE); J.poseFn = mod.moto ? poseGarupa : poseColo; if (mod.moto) capacete(A, J, '#f4f4ec', mod.aberto);
-          } else {
-          sentarEm(J, OFF + mod.mot.x, mod.mot.z, mod.mot.h, LESTE); J.poseFn = mod.moto ? poseGuidao : poseVolante; if (mod.moto) capacete(A, J, cor, mod.aberto);
-          if (par && mod.pas) { const P = criarPar(par); M.temp.push(P); sentarEm(P, OFF + mod.pas.x, mod.pas.z, mod.pas.h, LESTE); if (mod.moto) { P.poseFn = poseGarupa; capacete(A, P, '#f4f4ec', mod.aberto); } }
-          }
-        }
-        M.setInfo = { mod, sg, vel, L: Vv.forma.L };   // (8.0.42) a batida da volta do cassino precisa do veículo e da pista
+        // quem vai: no Udder, o motorista (com par, ela na frente e ele atrás); na volta de quem bebeu e aceitou, quem dirige é a companhia; senão, ele. (8.10.0) embarcar
+        const eu = (papel, c) => embarcar(A, mod, papel, J, c), Pa = par ? criarPar(par) : null, ela = (papel, c) => embarcar(A, mod, papel, Pa, c); if (Pa) { M.temp.push(Pa); }
+        if (taxi) { const Dm = figurante(703, false, ['#3a3a40', '#2a2a2e', '#f2f2ee', '#3a3a40']); embarcar(A, mod, 'dirige', Dm); guardar(Dm); eu(mod.tras ? 'tras' : 'carona'); if (Pa && mod.tras) ela('carona'); }
+        else if (op.parDirige && Pa && mod.pas) { ela('dirige', cor); eu('carona', '#f4f4ec'); }   // (8.0.42)
+        else { eu('dirige', cor); if (Pa && mod.pas) ela('carona', '#f4f4ec'); }
+        if (Pa) guardar(Pa); esconderJog(true);
+        M.setInfo = { mod, sg, vel, L: comp };   // (8.0.42) a batida da volta do cassino precisa do veículo e da pista
         const lado2 = mod.moto && par;                                    // (moto com garupa: a câmera mais de lado, para os dois aparecerem)
-        api.camCena({ px: OFF + (lado2 ? 2.3 : 3.5), py: mod.moto ? 1.95 : 1.65, pz: sg * (lado2 ? 4.5 : 4.1), tx: OFF - 0.1, ty: mod.moto ? 1.1 : 0.95, tz: 0 }); M.anim.push({ cam: 1, vx: -0.3 });
+        api.camCena({ px: OFF + (lado2 ? 2.3 : mod.moto ? 3.0 : 3.6), py: mod.moto ? 1.85 : 1.7, pz: sg * (lado2 ? 4.2 : mod.moto ? 3.6 : 4.2), tx: OFF - (mod.moto ? 0.1 : 0.05), ty: mod.moto ? 1.02 : 0.95, tz: 0 }); M.anim.push({ cam: 1, vx: -0.3 });
       }
       // (8.0.51, pedido do Herick: "se a gente está andando de moto, de carro no meio da chuva, tem que aparecer a chuva; de ônibus também;
       //   o metrô não, é embaixo da terra") A chuva que está caindo na cidade aparece nos cenários de rua. Na moto, no carro, no Udder e
@@ -1915,15 +1835,18 @@
       if (!M.nevoa0) M.nevoa0 = { c: f.color.getHex(), n: f.near, f: f.far };
       if (cor != null) f.color.setHex(cor); else if (sc.background && sc.background.isColor) f.color.copy(sc.background); f.near = 46; f.far = 106;
     }
+    // (8.10.0) as cópias saem antes de o cenário ser descartado: as malhas e o material são do boneco de verdade (só o capacete e a cabeça sem cabelo são delas)
+    function soltarCopias(g) { const L = []; g.traverse((o) => { if (o.userData && o.userData.copia) L.push(o); }); for (const o of L) { if (o.parent) o.parent.remove(o); for (const c of o.userData.copia) { try { c.o.geometry.dispose(); if (c.lisa) { c.lisa.geometry.dispose(); if (c.lisa.material.map) c.lisa.material.map.dispose(); c.lisa.material.dispose(); } } catch (e) { /* já foi */ } } } }
     function desmontarSet() {
-      nevoaCena(false); fundoCena(null); soltarCapacetes(); try { if (window.TempoCidade) window.TempoCidade.cena(null); } catch (e) { /* nada */ } const set = M.set; if (!set) return; soltarTemp(); M.anim = []; M.set = null;
-      set.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== M.apiInt.MAT && o.material.dispose) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+      nevoaCena(false); fundoCena(null); soltarCapacetes(); try { if (window.TempoCidade) window.TempoCidade.cena(null); } catch (e) { /* nada */ } const set = M.set; M.freio = false; M.tranco = null; if (!set) return; soltarCopias(set); soltarTemp(); M.anim = []; M.set = null;
+      set.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== M.apiInt.MAT && !(o.material.userData && o.material.userData.fixo) && o.material.dispose) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
       if (set.parent) set.parent.remove(set); esconderJog(true);
     }
     async function cenaViagem(V, dest, min) {
-      if (dest && M.ilhaM && M.mapa && M.mapa.ilha && M.hud) { try { await M.ilhaM.partir(dest, V); } catch (e) { console.warn('[Metrópole] saída pela ilha:', e); } }   // (8.8.0) ele sai pela rua da ilha e a cena entra por cima
+      const modo = V ? V.tipo : (M.forcaModo || pk(['metro', 'onibus', 'udder'])), pv = parJunto(); if (M.pVeic) await M.pVeic;   // (8.10.0) o transporte é escolhido antes: é ele que aparece no mapa
+      if (dest && M.ilhaM && M.mapa && M.mapa.ilha && M.hud) { try { await M.ilhaM.partir(dest, { modo, V, cor: V ? mt().veic[V.id] || V.cor : null, par: pv }); } catch (e) { console.warn('[Metrópole] saída pela ilha:', e); } }   // (8.8.0) ele sai pela rua da ilha e a cena entra por cima
       await api.preto(true, 300); desmontarHud(); M.mapa.raiz.visible = false;
-      const modo = V ? V.tipo : (M.forcaModo || pk(['metro', 'onibus', 'udder']));
+      if (M.ilhaM && M.ilhaM.soltarMini) M.ilhaM.soltarMini();
       montarSet(modo, V, { dest });
       const pj = parJunto(), fj = pj && !pj.criar && M.comp ? M.comp.linha('viagem') : '';   // (8.0.7) quem foi junto comenta a viagem
       legenda((dest ? t(TX.rumo, T(PT[dest]), dur(min || 0)) + '\n' : '') + (V ? t(TX.naEstrada, V.nome) : T(modo === 'metro' ? TX.noMetro : modo === 'onibus' ? TX.noOnibus : TX.noUdder)) + (fj ? '\n' + pj.nome + ': ' + fj : ''));
@@ -1979,8 +1902,13 @@
       await api.preto(true, 300); await fechar(); M.junto = o.parId || null;
       s.manterPreto = true; try { await abrirMapa(); } finally { s.manterPreto = false; } M.ocupado = true;
       if (!M.mapa) { passar(min / 60); mt().onde = 'casa'; return; }
+      if (M.pVeic) await M.pVeic;
+      if (M.ilhaM && M.mapa.ilha && (mt().onde || 'casa') !== 'casa') {   // (8.10.0) a volta também aparece no mapa, com quem está mesmo ao volante: o motorista do Udder, a companhia ou ele
+        try { if (M.ilhaM._L.hud) M.ilhaM._L.hud.el.style.opacity = '0'; await api.preto(false, 250); await M.ilhaM.partir('casa', { modo: o.udder ? 'udder' : V.tipo, V, cor: V ? mt().veic[V.id] || V.cor : null, par: parJunto(), dirige: o.parDirige ? 'par' : 'eu' }); } catch (e) { console.warn('[Metrópole] volta pela ilha:', e); }
+        await api.preto(true, 300); if (M.ilhaM.soltarMini) M.ilhaM.soltarMini();
+      }
       desmontarHud(); M.mapa.raiz.visible = false; M.setInfo = null;
-      montarSet(o.udder ? 'udder' : V.tipo, o.udder ? null : V, { dest: 'casa', parDirige: !!o.parDirige });
+      montarSet(o.udder ? 'udder' : V.tipo, o.udder ? null : V, { dest: 'casa', parDirige: !!o.parDirige, semVasos: !!o.bate });
       legenda(o.legenda || '');
       await api.preto(false, 300);
       if (o.bate && M.setInfo && !o.udder) { try { await batidaNoPoste(); } catch (e) { console.warn('[Metrópole] batida:', e); } } else await api.esperar(3600);
@@ -2008,7 +1936,8 @@
             if (tt >= T_BATE) {
               bateu = true; poste.position.x = OFF + frente; if (s.camCena && typeof s.camCena === 'object') c0 = { px: s.camCena.px, py: s.camCena.py };   // (a câmera vinha deslizando: o tremor parte de onde ela está agora)
               // quem está no veículo reage: o tronco vai para a frente no tranco; quem vai de carona levanta os braços
-              for (const Q of [s.jog].concat(M.temp.filter((q) => q && q.sentado && Math.abs(q.x - OFF) < 2 && Math.abs(q.z) < 1.2))) { const f0 = Q.poseFn, eu = Q === s.jog; Q.poseFn = (A2, m2) => { if (f0) f0(A2, m2); const kq = Math.min(1, (tt - T_BATE) / 0.18); if (m2.corpo) m2.corpo.rotation.z = -(eu ? 0.5 : 0.3) * kq; if (!eu && !mod.moto) { braco(m2.bracoE, 2.5 * kq, -0.3, 0.2); braco(m2.bracoD, 2.5 * kq, 0.3, 0.2); } }; }
+              M.freio = true; for (const a of rolos) a.v = Math.abs(a.v) > I.vel + 0.5 ? a.v + I.vel : 0; if (camA) camA.vx = 0; if (bob) { const kB = M.anim.indexOf(bob); if (kB >= 0) M.anim.splice(kB, 1); mod.malha.position.y = 0; }
+              M.tranco = () => { const kq = Math.min(1, (tt - T_BATE) / 0.18); for (const q of mod.gente || []) { const m2 = q.m, eu = q.papel === 'dirige'; m2.corpo.rotation.z -= (mod.moto ? (eu ? 0.34 : 0.24) : eu ? 0.17 : 0.13) * kq; if (!eu && !mod.moto) { braco(m2.bracoE, 2.5 * kq, -0.3, 0.2); braco(m2.bracoD, 2.5 * kq, 0.3, 0.2); } } };   // (8.10.0) o tranco entra depois da pose das cópias; e na batida a rua, a câmera e o balanço param (antes os prédios seguiam passando com o carro parado no poste)
               try { const fl = document.createElement('div'); fl.id = 'mtClarao'; fl.style.cssText = 'position:fixed;inset:0;z-index:6;pointer-events:none;background:#fff;opacity:.9;transition:opacity .5s'; raiz().appendChild(fl); setTimeout(() => { fl.style.opacity = '0'; }, 60); setTimeout(() => fl.remove(), 700); } catch (e) { /* sem o clarão */ }
               try { const As = typeof Som !== 'undefined' && !Som.mudo ? Som.audio : null; if (As) { const a = As.ctx, n = Math.floor(a.sampleRate * 0.5), bf = a.createBuffer(1, n, a.sampleRate), ch = bf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2); const src = a.createBufferSource(), gn = a.createGain(); gn.gain.value = 0.5; src.buffer = bf; src.connect(gn); gn.connect(As.efeitos || As.mestre); src.start();   /* (8.2.1) no áudio do jogo: antes abria outro contexto */ } } catch (e) { /* sem som */ }
               legenda('');
@@ -2656,8 +2585,13 @@
       if (r < 0 || r >= SALAO.length) return; const [, p, n] = SALAO[r]; if (!pagar(p)) return semGrana();
       await api.preto(true, 350); dd().precisaBanho = false; try { Espectros.mover('confiante', n, 'salão'); api.tickHorario(1 / api.H_POR_S); } catch (e) { passar(1); } await api.esperar(500); await api.preto(false, 350); gravar(); await avisoCard(T(TX.salaoOk));
     }
-    async function menuConc() {
+    // (8.10.0) o vendedor entrega a chave, com a frase do veículo que ele levou
+    async function falaCompra(v) {
+      const L = v.tipo === 'moto' ? [TX.cvM1, TX.cvM2] : v.preco >= 95000 ? [TX.cvA1, TX.cvA2] : [TX.cvC1, TX.cvC2]; try { await api.fala('mtAt', t(pk(L), v.nome)); if (typeof Dialogo !== 'undefined') Dialogo.esconder(); } catch (e) { /* sem o vendedor na sala */ }
+    }
+    async function menuConc(op) {
       const m = mt();
+      if (M.conc && M.vm) { let r = null; try { r = await M.conc.abrir(op); } catch (e) { console.warn('[Metrópole] concessionária:', e); } if (r) { pintarHud(); if (r.comprou) await falaCompra(r.comprou); return; } }   // (8.10.0, pedido do Herick) o carrossel em 3D (concessionaria.js); sem ele, o cartão de antes
       const r = await card({ tit: t(TX.concQ, dd().fakes | 0), ops: VEICULOS.map((v) => ({ t: t(TX.vLinha, v.nome, dur(v.min)), sub: m.veic[v.id] ? T(m.usa === v.id ? TX.vUsando : TX.vSeu) : t(TX.fakes, v.preco) })).concat([{ t: T(TX.cancelar) }]) });
       if (r < 0 || r >= VEICULOS.length) return; const v = VEICULOS[r], tem = !!m.veic[v.id];
       const ops = tem ? [{ t: T(TX.vUsar), off: m.usa === v.id, pri: m.usa !== v.id }, { t: t(TX.vPintar, PINTAR(v)) }, { t: T(TX.cancelar) }] : [{ t: t(TX.vComprar, v.preco), pri: true }, { t: T(TX.cancelar) }];
@@ -3097,7 +3031,7 @@
     // (8.8.0, pedido do Herick) O MAPA EM ILHA: a base (ilhaBase.js), a cidade (ilhaMetro.js), a HUD (hudMetro.js) e a ligação (mapaMetro.js). Sem um deles, a maquete e a barra antigas continuam valendo
     try {
       M.pIlha = Fases.carregar('ilhaBase').then(() => Promise.all([Fases.carregar('ilhaMetro'), Fases.carregar('hudMetro'), Fases.carregar('mapaMetro'), Fases.carregar('paisMetro').catch(() => null)])).then(([, , mm]) => {
-        if (mm && mm.criar) M.ilhaM = mm.criar({ api, M, T, t, fx, dd, mt, info, SB, TX, PT, HORARIO, H_FECHA, hh, dur, minViagem, meuVeic, estadoPonto, estadoVila, abertoK, parCasa, AF, naSelecao, lugarTxt, bandeira, raiz, ir: tocarPonto, tocarVila, avancarDia, irParaJogo, lesAcao, cartaoPatro, refazer: async () => { if (M.ocupado) return; try { await fechar(); await abrirMapa(); } catch (e) { console.warn('[Metrópole] maquete:', e); } } });
+        if (mm && mm.criar) M.ilhaM = mm.criar({ api, M, embarcar, soltarCopias, guardar, criarPar, figurante, T, t, fx, dd, mt, info, SB, TX, PT, HORARIO, H_FECHA, hh, dur, minViagem, meuVeic, estadoPonto, estadoVila, abertoK, parCasa, AF, naSelecao, lugarTxt, bandeira, raiz, ir: tocarPonto, tocarVila, avancarDia, irParaJogo, lesAcao, cartaoPatro, refazer: async () => { if (M.ocupado) return; try { await fechar(); await abrirMapa(); } catch (e) { console.warn('[Metrópole] maquete:', e); } } });
       }).catch((e) => console.warn('[Metrópole] a ilha não veio:', e));
     } catch (e) { console.warn('[Metrópole] sem a ilha:', e); }
     // (8.0.1) a pesca no mar (pescamar.js) usa a matemática e o pintor da pesca do lago (pesca.js): os dois chegam juntos
@@ -3113,6 +3047,8 @@
         const fala0 = api.fala; api.fala = (id, txt, ...r) => fala0(id, M.pais.falar(id, txt), ...r);   // o cumprimento na língua do lugar, na 1ª fala da visita
       }, (e) => console.warn('[Metrópole] paisMetro.js não veio:', e));
     } catch (e) { console.warn('[Metrópole] sem os lugares por país:', e); }
+    try { M.pVeic = Fases.carregar('veiculos').then((vm) => { if (vm && vm.modelo) { M.vm = vm; if (M.ilhaM && M.ilhaM.vestir) M.ilhaM.vestir(); } }, (e) => console.warn('[Metrópole] veiculos.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os modelos novos:', e); }   // (8.10.0) os 12 modelos e quem dirige
+    try { Fases.carregar('concessionaria').then((cc) => { if (cc && cc.criar) M.conc = cc.criar({ api, M, T, dd, mt, VEICULOS, CORES: CORES_V, pintar: PINTAR, dur, pagar, gravar, raiz, MIN_SEM }); }, (e) => console.warn('[Metrópole] concessionaria.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem o salão da concessionária:', e); }   // (8.10.0) o carrossel em 3D
     try { Fases.carregar('lojasMetro').then((lm) => { if (lm && lm.criar) M.lojas = lm.criar({ K, sala, pronto, pxl, PISO, T, dd, mt, VEICULOS, modeloVeiculo, FN: FN_LOJA, PT, TXatend: TX.atend, semDe, acad: () => M.acad || null, rest: () => M.rests || null, varLoja: () => M.lojaVar || 'ger', varSalao: () => M.salaoVar || 'sal', FNprov: () => (M.roupas ? M.roupas.provador() : Promise.resolve()), FNesp: (aba) => (M.esp && M.esp._L.re ? M.esp.atender(aba) : Promise.resolve()) }); }, (e) => console.warn('[Metrópole] lojasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as lojas novas:', e); }
     // (8.0.9) as três lojas de roupa (roupasMetro.js): o catálogo, o provador, as cores, o presente para quem foi junto, os clientes e o vendedor
     try { Fases.carregar('roupasMetro').then((rm) => { if (rm && rm.criar) M.roupas = rm.criar({ api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, criarPar, parCasa, raiz, OESTE, LESTE, NORTE, SUL }); }, (e) => console.warn('[Metrópole] roupasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as lojas de roupa:', e); }
@@ -3151,7 +3087,7 @@
     try { Fases.carregar('lesaoMetro').then((lm) => { if (lm && lm.criar) { M.les = lm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, hh, SB, sala, pronto, pxl, PISO, K, fechar, sentarEm, emPe, esconderJog, legenda, abrirMapa, desmontarHud, diaCerto, pintarHud, semDe, Fases }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] lesaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] lesaoMetro.js:', e); }   // (8.0.28) a lesão e a fisioterapia
     // (8.0.29) as férias (feriasMetro.js): o cartão de quando as férias começam, as viagens com as cutscenes (feriasCenas.js e feriasPontos.js)
     try { Fases.carregar('clubeMetro').then((cm) => { if (cm && cm.criar) M.clube = cm.criar({ api, M, T, t, dd, SB, raiz, cenaSaida, hh, cartaoPatro, patro: () => { const p = mt().patro, d = dd(); if (!p || (d.dia | 0) > (p.ate | 0) || !Marcas.porId[p.id]) return null; return { nome: Marcas.porId[p.id].nome, gol: p.gol | 0, ass: p.ass | 0, ate: Calendario.longo(d, p.ate), arte: Marcas.icone(p.id, 1) }; } }); }, (e) => console.warn('[Metrópole] clubeMetro.js não carregou:', e)); } catch (e) { /* sem o menu do clube */ }   // (8.0.48) o menu do clube (o 2º toque no escudo)
-    try { Fases.carregar('eventosRua').then((em) => { if (em && em.criar) M.ev = em.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, passar, SB, hh, meuVeic, parJunto, fechar, modeloVeiculo, acao, criarPar, parCasa, legenda }); }, (e) => console.warn('[Metrópole] eventosRua.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os eventos de rua:', e); }   // (8.0.57, pedido do Herick) os eventos de rua (a adoção, a esmola, a carona, o hospital...) e o bicho adotado em casa
+    try { Fases.carregar('eventosRua').then((em) => { if (em && em.criar) M.ev = em.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, passar, SB, hh, meuVeic, parJunto, fechar, modeloVeiculo, embarcar, soltarCopias, acao, criarPar, parCasa, legenda }); }, (e) => console.warn('[Metrópole] eventosRua.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os eventos de rua:', e); }   // (8.0.57, pedido do Herick) os eventos de rua (a adoção, a esmola, a carona, o hospital...) e o bicho adotado em casa
     try { Fases.carregar('famaMetro').then((fm) => { if (fm && fm.criar) { M.fama = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, passar, hh, iconeHud }); if (M.hud) { M.fama.hud(M.hud); } } }, (e) => console.warn('[Metrópole] famaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] famaMetro.js:', e); }   // (8.0.46) a fama: o marcador do mapa e as campanhas
     try { Fases.carregar('familia').then((fm) => { if (fm && fm.criar) { M.fam = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, legenda, abrirMapa, fechar, desmontarHud, diaCerto, pintarHud, parCasa, criarPar, apPar, hh, semDe, emPe, sentarEm, acao, raiz, passar, info, nomePonto: (k) => T(PT[k]) }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] familia.js não veio:', e)); } catch (e) { console.warn('[Metrópole] familia.js:', e); }   // (8.0.58) a família: o anel, o pedido, o casamento, a gravidez, a adoção, a licença e o bebê
     try { Fases.carregar('feriasMetro').then((fm) => { if (fm && fm.criar) { M.fer = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, legenda, abrirMapa, fechar, desmontarHud, diaCerto, pintarHud, parCasa, criarPar, apPar, hh, semDe }); if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] feriasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] feriasMetro.js:', e); }

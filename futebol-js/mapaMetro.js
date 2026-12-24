@@ -9,7 +9,7 @@
        pode()        os três arquivos chegaram e nada quebrou. Se não, o metropole.js usa a maquete e a barra antigas.
        obra(A)       no lugar do montarMapa: monta a ilha (uma vez por clube e casa) e devolve o lugar 'mtMapa' vazio, onde as cenas (marina, quadras, viagens) montam.
        quadro(dt)    o cidade.js chama no fim do quadro: desenha a ilha no lugar da cidade enquanto o mapa está na tela (pausarRender).
-       partir(k, V)  a saída: o ônibus ou o veículo dele começa o caminho até o lugar, e a cena da viagem entra por cima.
+       partir(k, V)  a saída: o personagem em miniatura, no transporte que vai usar (V.modo), começa o caminho até o lugar, e a cena da viagem entra por cima (8.10.0).
    - O TEMPO É UM SÓ: nuvens, chuva, neve e neblina são os do S.clima; com o mapa aberto os raios saem das nuvens da ilha e o trovão vem do SomChuva.
    - Não salva nada. DESEMPENHO: a ilha fica guardada enquanto ele está nos lugares (perto de 45 mil triângulos e 20 chamadas de desenho, menos que a maquete antiga) e é descartada
      quando muda de clube, de casa ou sai da cidade.
@@ -39,10 +39,10 @@
       L.I = V().criar({ semente: sem, est, mp: P, uni: [uni[0], uni[1] || '#f4f4f0'], casa: clamp(m.casa | 0, 0, 3), hora: dd().hora, jogo: false, evento: 'livre', pele: a.pele, camisa: a.camisa, cantos: (x, z) => [[-x, 16, -z], [x, 4, -z], [x, 4, z], [-x, 4, z], [x, -10, -z], [x, -10, z], [-x, -10, z]],
         aoRaio: (d) => { setTimeout(() => { if (L.on && S() && S().ativo && api.trovao) api.trovao(); }, 160 + Math.min(1500, d * 9)); } }); L.k = k; L.jogo = false; L.I.clima(clima(), true); return L.I;
     }
-    function parar() { if (!L.on) return; L.on = false; pausarRender(false); }
+    function parar() { if (!L.on) return; L.on = false; L.segue = 0; if (L.I && L.I.seguir) L.I.seguir(false, true); if (L.I && L.I.viajando) L.I.pularViagem(); pausarRender(false); }
     // o lugar 'mtMapa': só o grupo em que as cenas montam. raiz.visible é o "mapa na tela" de sempre: quem apaga (marina, quadras, viagem) solta o desenho na hora
     function obra() {
-      const I = ilha(), grupo = new THREE.Group(), raiz = new THREE.Group(); let vis = true; Object.defineProperty(raiz, 'visible', { get: () => vis, set: (v) => { vis = !!v; if (!vis) parar(); } }); grupo.add(raiz); const nada = () => {}, noite = dd().hora >= 18.6 || dd().hora < 5.6; I.centro(); I.jogador(null);
+      const I = ilha(), grupo = new THREE.Group(), raiz = new THREE.Group(); let vis = true; Object.defineProperty(raiz, 'visible', { get: () => vis, set: (v) => { vis = !!v; if (!vis) parar(); } }); grupo.add(raiz); const nada = () => {}, noite = dd().hora >= 18.6 || dd().hora < 5.6; L.segue = 0; if (I.seguir) I.seguir(false, true); soltarMini(); I.centro(); I.jogador(null); vestirAvatar();
       return { grupo, col: [], colJog: [], pisos: [], assentos: [], pessoas: [], extras: [], ocl: [], fundo: noite ? 0x0c1220 : 0x9ad0ec, cam: { dist: 8, pitch: 0.8 }, lim: { x0: -1, x1: 1, z0: -1, z1: 1 }, entrada: { x: 0, z: 0, yaw: 0 }, saida: { x: 0, z: 0 }, extra: true, alvos: nada,
         mtMapa: { ilha: true, raiz, pontos: I.pontos.map((p) => ({ k: p.id, x: p.x, z: p.z })), TT: 40, Hs: 22, anim: [], sinais: [], frota: [], enx: { tick: nada, pintar: nada }, verdeX: () => false, verdeZ: () => false, fase: 0, ceu: null }, ceuVivo: () => (M.mapa && M.mapa.raiz.visible && !M.set ? dd().hora : null) };
     }
@@ -52,14 +52,63 @@
       const s = S(), on = !!(L.I && s && M.mapa && M.mapa.ilha && M.mapa.raiz.visible && !M.set && s.dentro && s.dentro.nome === 'mtMapa' && !L.falhou); if (!on) { parar(); return; }
       try {
         const d = dd(), I = L.I; L.on = true; if (s.clima) s.clima.trov = Math.max(s.clima.trov || 0, 6);   // (os raios com o mapa aberto são os da ilha)
-        I.hora(d.hora); I.clima(clima()); if (!I.viajando) { const f = pos(); I.jogador(f.x, f.z, -Math.PI / 2); }
+        I.hora(d.hora); I.clima(clima()); if (!I.viajando) { const f = pos(); I.jogador(f.x, f.z, -Math.PI / 2); if (Mi.vaga) { Mi.vaga.visible = true; Mi.vaga.position.set(f.x + Mi.vaga.userData.dx, 0, f.z + 3.4); } } else if (Mi.vaga && (Mi.vaga.visible = false)) { /* saiu com ele */ } else if (L.segue && I.onde) { const f = I.onde(); I.irPara(f[0], f[1], Math.min(L.segue, I.zoomMax)); }   // (8.10.0) de saída, a câmera acompanha de perto
+
         if ((L.tL -= dt) <= 0) { L.tL = 1; const J = J_(), j = hojeJ() && J.casa && d.hora > J.h - 4 && d.hora < J.h + 3; if (j !== L.jogo) { L.jogo = j; I.jogo(j); } }
         I.tick(dt); if (L.hud && L.hud.el.isConnected) L.hud.tick(); pausarRender(true); { const q = () => renderer.render(I.cena, I.camera), m = typeof GRAFICOS !== 'undefined' && GRAFICOS.motor; if (m && m.comCor) m.comCor(q); else q(); }   // (8.8.6) no Bonito, com a cor final dele
       } catch (e) { console.warn('[Metrópole] mapa em ilha:', e); L.falhou = true; parar(); tirarHud(); M.camChave = ''; C.refazer(); }
     }
-    async function partir(k, veic) {
-      const I = L.I; if (!I || !L.on || !L.hud) return; const de = alvo(mt().onde || 'casa'), a = I.pontos.find((p) => p.id === k); if (!a || a === de) return; L.hud.escolher(null); L.hud.fecharLista(); const pts = I.caminho(de, a); let n = 0; for (let i = 1; i < pts.length; i++) n += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-      const v = I.veiculo(veic ? veic.tipo : 'onibus', veic ? mt().veic[veic.id] || veic.cor : null); await Promise.race([I.viajar(pts, clamp(n / 60, 1.2, 2.6), v), api.esperar(1200)]);   // a cena da viagem entra com ele a caminho
+    // ================================================================ O PERSONAGEM E O TRANSPORTE EM MINIATURA (8.10.0)
+    //   Pedido do Herick: "o modelo do bonequinho que está lá no mapa seja o mesmo modelo do personagem minimizado (...) dependendo do transporte que a gente usar, eu gostaria que a viagem do
+    //   personagem aparecendo lá seja um meio de transporte (...) e eu quero que ele seja compatível com as cores também". Parado, é ele mesmo (a roupa, o cabelo, a pele). De saída: a moto ou o
+    //   carro dele, na cor pintada, com quem vai junto na garupa ou no banco; o Udder com o motorista; o ônibus e o metrô com ele na janela. Quem dirige pode não ser ele (V.dirige = 'par').
+    const MINI = { pe: 5.2, moto: 3.7, carro: 2.9, udder: 2.9, onibus: 2.4, metro: 2.3 }, Mi = { vei: null, atores: [], totens: null, vaga: null }, VM = () => M.vm || null;
+    function vestirAvatar() {   // (a cada vez que o mapa é montado: a roupa pode ter mudado)
+      const I = L.I, J0 = S().jog; if (!I || !I.avatar || !VM() || !J0 || !J0.m) return; try { const q = VM().clonar(J0), g = new THREE.Group(); g.add(q.raiz); g.scale.setScalar(MINI.pe); I.avatar(g); J.altoEu = 10.4; } catch (e) { console.warn('[Mapa] personagem:', e); I.avatar(null); }
+      tirarVaga(); const V = C.meuVeic(); if (V && I.por) try { const Q = VM().modelo(M.apiInt, V, mt().veic[V.id] || V.cor, false, false, {}), g = new THREE.Group(); g.add(Q.malha); g.scale.setScalar(V.tipo === 'moto' ? 3.5 : 2.7); g.userData.dx = V.tipo === 'moto' ? 7 : 9.8; I.por(g); Mi.vaga = g; } catch (e) { console.warn('[Mapa] veículo parado:', e); }   // o veículo dele, na cor pintada, fica estacionado do lado
+    }
+    function tirarVaga() { if (!Mi.vaga) return; if (L.I && L.I.tirar) L.I.tirar(Mi.vaga); Mi.vaga.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); Mi.vaga = null; }
+    function soltarMini() {
+      if (Mi.vei) { if (L.I && L.I.tirar) L.I.tirar(Mi.vei); if (C.soltarCopias) C.soltarCopias(Mi.vei); Mi.vei.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); Mi.vei = null; }
+      if (Mi.totens) { for (const o of Mi.totens) { if (L.I && L.I.tirar) L.I.tirar(o); o.traverse((k) => { if (k.geometry) k.geometry.dispose(); }); } Mi.totens = null; }
+      for (const A of Mi.atores) { try { api.descartarPessoa(A); } catch (e) { /* já saiu */ } try { if (A.m && A.m.raiz && A.m.raiz.parent) A.m.raiz.parent.remove(A.m.raiz); if (A.blob && A.blob.parent) A.blob.parent.remove(A.blob); } catch (e) { /* nada */ } } Mi.atores = [];
+    }
+    // monta o transporte: modo = 'moto' | 'carro' | 'udder' | 'onibus' | 'metro'; o = { V (o veículo dele), cor, par (quem vai junto), dirige: 'eu' | 'par' }
+    function transporte(modo, o) {
+      const vm = VM(), A = M.apiInt, J0 = S().jog; if (!vm || !A || !J0 || !J0.m) return null; soltarMini(); const prende = (P) => { C.guardar(P); Mi.atores.push(P); const i = M.temp.indexOf(P); if (i >= 0) M.temp.splice(i, 1); return P; }, bota = (Q, papel, P, cap) => C.embarcar(A, Q, papel, P, cap), Pa = o.par ? prende(C.criarPar(o.par)) : null;
+      const uni = (inf() && inf().time && inf().time.uni) || ['#c8202e', '#f4f4f0'], jt = (L.I && L.I.jeito) || {}; let Q;
+      if (modo === 'onibus' || modo === 'metro') {
+        Q = modo === 'onibus' ? vm.coletivo(A, 'onibus', (jt.bus && jt.bus[0]) || '#2a64b8', '#f4f4f0') : vm.coletivo(A, 'metro', uni[0], uni[1] || '#f4f4f0'); const lg = Q.lug, cp = (P) => { const m = vm.clonar(P); m.raiz.userData.copia = []; return m; }, fig = lg.fig.map((p, i) => [p, prende(C.figurante(701 + i, i === 0, i ? null : ['#7a4fb0', '#2a2a3a', '#f2f2ee', '#3a3a40']))]);
+        if (modo === 'metro') { vm.dePe(Q, lg.pe, cp(J0), [0.32, 1.2, 0.1]); if (Pa) vm.dePe(Q, lg.pe2, cp(Pa), [0.34, 1.2, 0.1]); for (const [p, F] of fig) vm.dePe(Q, p, cp(F)); }
+        else { vm.tripular(Q, lg.mot, 'dirige', cp(prende(C.figurante(703, false, ['#b8c4cc', '#2a3a4a', '#f2f2ee', '#3a3a40'])))); vm.tripular(Q, lg.pas, 'carona', cp(J0)); if (Pa) vm.tripular(Q, lg.pas2, 'carona', cp(Pa)); for (const [p, F] of fig) vm.tripular(Q, p, 'carona', cp(F)); }
+      } else if (modo === 'udder') {
+        Q = vm.modelo(A, { tipo: 'carro', forma: { L: 3.4, est: 'hatch' } }, '#2a2a2e', true, false, { gira: true }); bota(Q, 'dirige', prende(C.figurante(703, false, ['#3a3a40', '#2a2a2e', '#f2f2ee', '#3a3a40']))); bota(Q, 'tras', J0); if (Pa) bota(Q, 'carona', Pa);
+      } else {
+        Q = vm.modelo(A, o.V, o.cor, false, false, { gira: true }); if (o.dirige === 'par' && Pa) { bota(Q, 'dirige', Pa, o.cor); bota(Q, 'carona', J0, '#f4f4ec'); } else { bota(Q, 'dirige', J0, o.cor); if (Pa) bota(Q, 'carona', Pa, '#f4f4ec'); }
+      }
+      const g = new THREE.Group(), k = MINI[modo] || 2.3; g.add(Q.malha); g.scale.setScalar(k); let t = 0;
+      g.userData.anda = (ds, dt, al) => { t += dt; Q.girar(ds / k); vm.animar(Q, t); Q.malha.position.y = modo === 'metro' ? 0 : Math.abs(Math.sin(t * 9)) * 0.02; const inc = clamp((al || 0) * (Q.moto ? 0.5 : -0.06), -0.35, 0.35); Q.malha.rotation.x += (-inc - Q.malha.rotation.x) * Math.min(1, dt * 8); };   // as rodas giram o que o chão andou, e a moto deita na curva
+      try { const cx = new THREE.Box3().setFromObject(g); g.userData.meia = (cx.max.x - cx.min.x) / 2; } catch (e) { g.userData.meia = 6; }   // meio comprimento no mapa: o rastro e o trânsito respeitam
+      Mi.vei = g; return g;
+    }
+    // as entradas do metrô na saída e na chegada: a escada e a placa azul com o M
+    function totens(pts) {
+      if (!M.apiInt || !L.I.por) return; const A = M.apiInt;
+      Mi.totens = [pts[0], pts[pts.length - 1]].map((p) => {
+        const g = new A.Geo(), b = (w, h, d, c, x, y, z) => g.box(w, h, d, c, x, y, z); b(0.12, 2.3, 0.12, '#3a3a40', 0, 0, 0); b(1.1, 1.1, 0.16, '#2a64b8', 0, 2.2, 0);
+        for (const z of [-0.09, 0.09]) { for (const s of [-1, 1]) { b(0.14, 0.66, 0.02, '#ffffff', s * 0.26, 2.42, z); g.quad([s * 0.19, 3.08, z * 1.12], [s * 0.33, 3.08, z * 1.12], [s * 0.05, 2.62, z * 1.12], [s * -0.05, 2.68, z * 1.12], '#ffffff', [0, 0, z]); } }
+        b(1.5, 0.5, 0.1, '#8a929c', 0, 0, 0.7); b(1.5, 0.5, 0.1, '#8a929c', 0, 0, -0.7); b(0.1, 0.5, 1.4, '#8a929c', -0.75, 0, 0); b(1.4, 0.02, 1.3, '#14181e', 0, 0.01, 0);
+        const gr = new THREE.Group(); gr.add(g.malha(A.MAT)); gr.scale.setScalar(2.4); gr.position.set(p[0] - 4.8, 0, p[1] - 4.4); L.I.por(gr); return gr;
+      });
+    }
+    // a saída: ele (ou quem dirige) sai pela rua da ilha, a câmera chega perto e acompanha, e a cena da viagem entra por cima. Um toque passa. V = { modo, V, cor, par, dirige }
+    async function partir(k, V) {
+      const I = L.I; if (!I || !L.on) return; V = V || {}; const de = alvo(mt().onde || 'casa'), a = I.pontos.find((p) => p.id === k); if (!a || a === de) return;
+      if (L.hud) { L.hud.escolher(null); L.hud.fecharLista(); Object.assign(L.hud.el.style, { transition: 'opacity .2s', opacity: '0', pointerEvents: 'none' }); }
+      const pts = I.caminho(de, a); let n = 0, v = null, ok2 = null; for (let i = 1; i < pts.length; i++) n += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      try { v = transporte(V.modo, V); if (v && V.modo === 'metro') totens(pts); } catch (e) { console.warn('[Mapa] transporte:', e); v = null; } if (!v) v = I.veiculo(V.V ? V.V.tipo : 'onibus', V.cor || null);
+      const capa = document.createElement('div'), passa = new Promise((r) => { ok2 = r; }), tecla = (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') ok2(); }; capa.style.cssText = 'position:absolute;inset:0;z-index:9;touch-action:none'; capa.addEventListener('pointerdown', () => ok2()); C.raiz().appendChild(capa); window.addEventListener('keydown', tecla);
+      L.segue = 5.2; if (I.seguir) I.seguir(true); try { await Promise.race([I.viajar(pts, clamp(n / 30, 1.8, 6), v), api.esperar(2700), passa]); } finally { capa.remove(); window.removeEventListener('keydown', tecla); }   // a cena da viagem entra com ele a caminho
     }
 
     // ================================================================ O QUE A HUD PERGUNTA
@@ -127,8 +176,8 @@
     function pintar(tudo) { if (!L.hud) return; ler(); L.hud.lugares(!!tudo); L.hud.pintar(); if (L.hud._M.sel) L.hud.cartao(); }
     // o relógio e o resto da barra leem o estado: ele é refeito quando a HUD é pintada; a hora muda a cada quadro
     for (const [k, fn] of [['hora', () => dd().hora], ['dia', () => dd().dia | 0], ['fakes', () => dd().fakes | 0]]) Object.defineProperty(estado, k, { get: fn, set: () => {}, enumerable: true });
-    function limpar() { parar(); tirarHud(); if (L.I) { L.I.limpar(); L.I = null; L.k = ''; } }
-    return { pode, obra, montarHud, tirarHud, pintar, quadro, partir, parar, limpar, _L: L, _J: J };
+    function limpar() { parar(); tirarHud(); soltarMini(); tirarVaga(); if (L.I && L.I.avatar) L.I.avatar(null); if (L.I) { L.I.limpar(); L.I = null; L.k = ''; } }
+    return { pode, obra, montarHud, tirarHud, pintar, quadro, partir, soltarMini, transporte, vestir: () => { if (L.I && L.on) vestirAvatar(); }, parar, limpar, _L: L, _J: J };
   }
 
   window.FutebolJS = window.FutebolJS || {};
