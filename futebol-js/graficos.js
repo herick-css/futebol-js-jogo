@@ -14,7 +14,7 @@
    BONITO (quase de graça: nenhum passe a mais, umas 5 chamadas de desenho):
      - (8.1.11) as texturas (grama, terra, folhas, telha, tijolo, reboco, vidro) e a ÁGUA com ondas: ver "AS TEXTURAS E A ÁGUA"
      - (8.1.15) um MATERIAL para cada coisa (vidro, metal, lataria, tinta, madeira, carpete, tecido, cimento...): ver "OS MATERIAIS"
-     - luzes por horário, céu em degradê com estrelas e o brilho do sol, contraste e vinheta (CSS)
+     - luzes por horário, céu em degradê com estrelas e o brilho do sol, contraste e vinheta (8.8.6: no fim de cada material, GLSL_COR; era CSS)
      - no campo: o gramado repintado uma vez (contraste, fiapos, uso, as poças de luz dos refletores), halo e feixe nos refletores
      - sombra comprida dos bonecos: quatro à noite no estádio, uma pelo sol de dia, a do poste mais perto na rua de noite
    O MELHOR (aparelhos fortes): tudo do Bonito e mais
@@ -246,16 +246,18 @@
   const GLSL_F = '#if defined(GFX_TEX) || defined(GFX_CHAO) || defined(GFX_AGUA) || defined(GFX_MAT)\n' + GLSL_V.split('\n').slice(1, 6).join('\n') + '\n' +
     'uniform vec4 gfxT; uniform vec4 gfxV; uniform vec4 gfxS; uniform vec4 gfxL; uniform vec4 gfxHz; uniform vec4 gfxZ;\n#ifndef USE_SHADOWMAP\n\tuniform vec4 gfxA;\n\tuniform sampler2D gfxRefl;\n#endif\n' +
     'uniform sampler2D gfxD1; uniform sampler2D gfxD2; uniform sampler2D gfxD3; uniform sampler2D gfxE1; uniform sampler2D gfxE2;\n' +
+    // (8.8.6) os fios da grama, os grãos e as folhinhas, de longe, já se misturavam todos num tom só (a média da imagem é 0,5): de 38 m em diante eles somem aos poucos e, de 60 m em diante, nem são lidos
+    'float gfxLg;\nvec4 gfxFio(vec2 p) { if (gfxLg > 0.995) return vec4(0.5); return mix(texture2D(gfxD1, p), vec4(0.5), gfxLg); }\n' +
     'float gfxDet(float v, float k) { return 1.0 + (v - 0.5) * 2.0 * k; }\n' +
     // o plano em que a textura é colada: o de cima ou o do lado para onde a face olha
     'vec2 gfxPlano(vec3 p, vec3 n) { vec3 a = abs(n); if (a.y > 0.62) return p.xz; return a.x > a.z ? vec2(p.z, p.y) : p.xy; }\n' +
     'vec3 gfxCeu(vec3 d) { return mix(gfxHz.rgb, gfxZ.rgb, pow(clamp(d.y, 0.0, 1.0), 0.55)); }\n' +
     // grama: fios, manchas de tom e o vento passando em ondas claras
-    'vec3 gfxGrama(vec3 c, vec2 p) { float m = texture2D(gfxD2, p * 0.028).a, f = texture2D(gfxD1, p * 0.46).r;\n' +
+    'vec3 gfxGrama(vec3 c, vec2 p) { float m = texture2D(gfxD2, p * 0.028).a, f = gfxFio(p * 0.46).r;\n' +
     '\t#ifdef GFX_ALTO\n\t\tfloat v = texture2D(gfxD2, p * 0.021 + gfxT.x * vec2(0.021, 0.009)).a;\n\t#else\n\t\tfloat v = 0.52 + 0.30 * sin(p.x * 0.19 + p.y * 0.08 + m * 7.0 - gfxT.x * 1.1);\n\t#endif\n' +
     '\tc *= gfxDet(f, 0.62) * gfxDet(m, 0.34); c = mix(c, c * vec3(1.13, 1.04, 0.78), clamp((m - 0.52) * 1.6, 0.0, 0.6)); return c * (1.0 + smoothstep(0.52, 0.86, v) * (0.12 + 0.30 * smoothstep(0.45, 0.9, f))); }\n' +
-    'vec3 gfxTerra(vec3 c, vec2 p, float k) { float m = texture2D(gfxD2, p * 0.043 + 0.3).a; return c * gfxDet(texture2D(gfxD1, p * 0.31).g, k) * gfxDet(m, k * 0.5); }\n' +
-    'vec3 gfxPiso(vec3 c, vec2 p, float k) { k *= mix(1.25, 0.70, smoothstep(0.30, 0.62, dot(c, vec3(0.34)))); return c * gfxDet(texture2D(gfxD1, p * 0.37).a, k) * gfxDet(texture2D(gfxD2, p * 0.06).a, k * 0.8); }\n' +
+    'vec3 gfxTerra(vec3 c, vec2 p, float k) { float m = texture2D(gfxD2, p * 0.043 + 0.3).a; return c * gfxDet(gfxFio(p * 0.31).g, k) * gfxDet(m, k * 0.5); }\n' +
+    'vec3 gfxPiso(vec3 c, vec2 p, float k) { k *= mix(1.25, 0.70, smoothstep(0.30, 0.62, dot(c, vec3(0.34)))); return c * gfxDet(gfxFio(p * 0.37).a, k) * gfxDet(texture2D(gfxD2, p * 0.06).a, k * 0.8); }\n' +
     // ---- (8.3.1) os revestimentos LIMPOS: a massa lisa, a calçada, a pedra da praça, o barrado de pedra, a pastilha
     'vec3 gfxMassa(vec3 c, vec2 p) { return c * gfxDet(texture2D(gfxE2, p * 0.24).r, 0.22); }\n' +
     'vec3 gfxCalcada(vec3 luz, vec2 p, vec3 cor, float k) { vec4 t = texture2D(gfxE1, p * 0.3125); vec3 a = mix(cor * vec3(1.02, 0.995, 0.96), cor * vec3(0.98, 1.0, 1.025), smoothstep(0.42, 0.58, t.b)) * gfxDet(t.b, k); return luz * mix(a, cor * 0.66, t.a); }\n' +
@@ -283,19 +285,19 @@
     '\t\to *= pe;\n\t\t#ifdef GFX_ALTO\n\t\t\tvec3 R = reflect(-V, n); float s = max(dot(R, gfxS.xyz), 0.0), br = k == 27 ? 1.0 : 0.22; o += (gfxAmb(R) * (0.02 + 0.22 * rz * rz) + gfxL.rgb * gfxS.w * pow(s, k == 27 ? 48.0 : 10.0) * (k == 27 ? 0.20 : 0.05)) * tl * cabe * br;\n\t\t#endif\n\t\treturn o; }\n' +
     '\tif (k == 25) { vec3 o = gfxCalcada(c / max(tom, vec3(0.05)), uv, vec3(0.620, 0.608, 0.585), 0.26);\n\t\t#ifdef GFX_ALTO\n\t\t\tvec3 R = reflect(-V, n); o += (gfxAmb(R) * 0.16 * rz * rz + gfxL.rgb * gfxS.w * pow(max(dot(R, gfxS.xyz), 0.0), 14.0) * 0.07) * tl * cabe;\n\t\t#endif\n\t\treturn o; }\n' +
     '\tif (k == 29) return c / max(tom, vec3(0.05)) * vec3(0.66, 0.655, 0.63);\n' +                                   // a guia da calçada: concreto claro e liso
-    '\tif (k == 28) { float f = texture2D(gfxD1, uv * vec2(1.1, 2.3)).r; return c * gfxDet(f, 0.13) * (0.97 + 0.30 * rz); }\n' +   // o pelo dos bichos: curto, com a beirada clara
+    '\tif (k == 28) { float f = gfxFio(uv * vec2(1.1, 2.3)).r; return c * gfxDet(f, 0.13) * (0.97 + 0.30 * rz); }\n' +   // o pelo dos bichos: curto, com a beirada clara
     '\tif (k == 10) { float e = (texture2D(gfxD2, uv * vec2(1.7, 0.10)).b - 0.5) * smoothstep(16.0, 4.0, ds); vec3 R = reflect(-V, normalize(n + vec3(e * 0.22, e * 0.10, -e * 0.22))), a = gfxAmb(R); float s = max(dot(R, gfxS.xyz), 0.0), al = dot(a, vec3(0.34)); vec3 mt = tom / max(max(tom.r, max(tom.g, tom.b)), 0.05); c *= 0.62 + 0.62 * al + e * 0.16; return c + mt * (a * (0.16 + 0.34 * rz) + gfxL.rgb * gfxS.w * (pow(s, 26.0) * 0.45 + pow(s, 160.0) * 0.6)) * tl * cabe; }\n' +
     '\tif (k == 11) { vec3 cv = w * gfxT.y; n = normalize(n + (abs(n.y) > 0.6 ? vec3(sin(cv.x * 2.1) * 0.13, 0.0, sin(cv.z * 2.1 + 1.0) * 0.13) : vec3(0.0, sin(cv.y * 3.4 - 1.9) * 0.34, 0.0)));\n' +   // a chapa é abaulada: o reflexo escorre e o horizonte corta a porta, como num carro de verdade
-    '\t\tvec3 R = reflect(-V, n); float F = (0.20 + 0.50 * rz * rz) * mix(1.0, 0.55, smoothstep(0.5, 0.9, abs(n.y))), s = max(dot(R, gfxS.xyz), 0.0), g = max(dot(normalize(gfxS.xyz + V), n), 0.0); vec3 a = min(gfxAmb(R), vec3(1.0)); c *= 0.90 + 0.14 * nv; c += tom * gfxL.rgb * gfxS.w * pow(g, 14.0) * 0.22 * tl; if (ds < 9.0) c *= 1.0 + (texture2D(gfxD1, uv * 3.1).g - 0.5) * 0.10 * smoothstep(9.0, 3.0, ds); return mix(c, a * (0.45 + 0.55 * tl), F * dia) + gfxL.rgb * gfxS.w * (pow(s, 60.0) * 0.30 + pow(s, 420.0) * 1.1) * tl; }\n' +
+    '\t\tvec3 R = reflect(-V, n); float F = (0.20 + 0.50 * rz * rz) * mix(1.0, 0.55, smoothstep(0.5, 0.9, abs(n.y))), s = max(dot(R, gfxS.xyz), 0.0), g = max(dot(normalize(gfxS.xyz + V), n), 0.0); vec3 a = min(gfxAmb(R), vec3(1.0)); c *= 0.90 + 0.14 * nv; c += tom * gfxL.rgb * gfxS.w * pow(g, 14.0) * 0.22 * tl; if (ds < 9.0) c *= 1.0 + (gfxFio(uv * 3.1).g - 0.5) * 0.10 * smoothstep(9.0, 3.0, ds); return mix(c, a * (0.45 + 0.55 * tl), F * dia) + gfxL.rgb * gfxS.w * (pow(s, 60.0) * 0.30 + pow(s, 420.0) * 1.1) * tl; }\n' +
     '\tif (k == 8) { vec3 R = reflect(-V, n), a = gfxAmb(R); float es = smoothstep(0.42, 0.75, max(tom.r, max(tom.g, tom.b))), F = (gfxZ.a > 0.5 ? 0.22 + 0.16 * es : 0.34) + 0.50 * rz; float fx = fract((uv.x + uv.y) * 0.55 + 0.2), l = smoothstep(0.38, 0.40, fx) * smoothstep(0.62, 0.60, fx) + 0.6 * smoothstep(0.68, 0.70, fx) * smoothstep(0.76, 0.74, fx); float s = max(dot(R, gfxS.xyz), 0.0);\n' +
     '\t\tif (gfxZ.a < 0.5) F *= 1.0 - 0.80 * gfxL.a; c = mix(c, a, F * (0.35 + 0.65 * min(tl, 1.0))); return c * (1.0 + 0.16 * l * dia) + gfxL.rgb * gfxS.w * pow(s, 300.0) * 0.9 * tl; }\n' +
-    '\tif (k == 14) { float f = texture2D(gfxD1, uv * 1.55).r, g = texture2D(gfxD1, uv.yx * 0.9 + 0.3).a; c *= gfxDet(f, 0.44) * gfxDet(g, 0.24); return c * (1.0 + 0.16 * rz); }\n' +
+    '\tif (k == 14) { float f = gfxFio(uv * 1.55).r, g = gfxFio(uv.yx * 0.9 + 0.3).a; c *= gfxDet(f, 0.44) * gfxDet(g, 0.24); return c * (1.0 + 0.16 * rz); }\n' +
     '\tif (k == 15 || k == 16) { vec2 q = k == 15 ? uv : uv.yx; float a = texture2D(gfxD2, q * vec2(1.25, 0.17)).b, b = texture2D(gfxD2, q * vec2(0.37, 0.05) + 0.4).b; c *= gfxDet(a, k == 15 ? 0.24 : 0.22) * gfxDet(b, 0.20);\n\t\t#ifndef GFX_ALTO\n\t\t\treturn c;\n\t\t#endif\n\t\tvec3 R = reflect(-V, n); float s = max(dot(R, gfxS.xyz), 0.0); return c + (gfxAmb(R) * (0.03 + 0.26 * rz * rz) * (1.0 - 0.6 * barato) + gfxL.rgb * gfxS.w * pow(s, 22.0) * 0.12 * (0.6 + a * 0.8)) * tl * cabe; }\n' +
-    '\tif (k == 18) { float f = smoothstep(7.0, 2.5, ds), t = sin(uv.x * 150.0) * sin(uv.y * 150.0); c *= 1.0 + t * 0.10 * f; c *= gfxDet(texture2D(gfxD1, uv * 0.8).a, 0.13); return c * (0.97 + 0.22 * rz); }\n' +
+    '\tif (k == 18) { float f = smoothstep(7.0, 2.5, ds), t = sin(uv.x * 150.0) * sin(uv.y * 150.0); c *= 1.0 + t * 0.10 * f; c *= gfxDet(gfxFio(uv * 0.8).a, 0.13); return c * (0.97 + 0.22 * rz); }\n' +
     '\tif (k == 20) { c *= gfxDet(texture2D(gfxD2, uv * 0.11).a, 0.07 + 0.08 * barato); vec3 R = reflect(-V, n); float s = max(dot(R, gfxS.xyz), 0.0); c *= 0.955; return c + (gfxAmb(R) * (0.05 + 0.50 * rz * rz) + gfxL.rgb * gfxS.w * pow(s, 40.0) * 0.14) * tl * cabe * (1.0 - 0.55 * barato); }\n' +
     '\tif (k == 21) { if (max(tom.r, max(tom.g, tom.b)) < 0.44) return gfxPiso(c, uv, 0.17); return gfxMassa(c, uv) * gfxDet(texture2D(gfxD2, uv * 0.05).a, 0.05); }\n' +   // (8.3.1) o granulado é só do asfalto; o cimento é queimado, liso
     '\tif (k == 22) { vec3 R = reflect(-V, n); float s = max(dot(R, gfxS.xyz), 0.0); return c + (gfxAmb(R) * (0.022 + 0.13 * rz * rz) + gfxL.rgb * gfxS.w * pow(s, 9.0) * 0.045) * tl; }\n' +
-    '\tif (k == 24) { float f = texture2D(gfxD1, uv * 0.95).b; c *= gfxDet(f, 0.80); return c + c * vec3(0.45, 0.42, 0.05) * smoothstep(0.6, 1.0, f); }\n' +
+    '\tif (k == 24) { float f = gfxFio(uv * 0.95).b; c *= gfxDet(f, 0.80); return c + c * vec3(0.45, 0.42, 0.05) * smoothstep(0.6, 1.0, f); }\n' +
     '\treturn c; }\n' +
     // A ÁGUA. base = a cor iluminada do fundo; w = o ponto no mundo; raso = 0 fundo, 1 raso; beira = metros até a margem (99 = longe)
     'vec3 gfxAgua(vec3 base, vec3 w, float raso, float beira) {\n' +
@@ -320,14 +322,14 @@
   const GLSL_FIM = '#ifdef GFX_TEX\n{\n\tvec3 n = normalize(vGn), c = gl_FragColor.rgb; vec3 p = vGp * gfxT.y; vec2 uv = gfxPlano(p, n); int k = int(vGt + 0.5);\n' +
     '\tif (k == 1) {\n' +                                              // árvore: folha (verde e outras cores) ou tronco (marrom)
     '\t\tif (vColor.r > vColor.g * 1.12 && vColor.r < 0.60) c *= gfxDet(texture2D(gfxD2, uv * vec2(0.9, 0.35)).b, 0.75);\n' +
-    '\t\telse { vec2 q = uv * 0.47 + vec2(0.012, 0.008) * sin(gfxT.x * 1.9 + p.x * 1.3 + p.z); float f = texture2D(gfxD1, q).b, g = texture2D(gfxD2, uv * 0.13 + p.yy * 0.05).a; c *= gfxDet(f, 0.95) * gfxDet(g, 0.45); c *= 0.86 + 0.24 * n.y; c += c * vec3(0.55, 0.50, 0.05) * smoothstep(0.62, 1.0, f) * (0.35 + 0.65 * max(n.y, 0.0)); }\n' +
+    '\t\telse { vec2 q = uv * 0.47 + vec2(0.012, 0.008) * sin(gfxT.x * 1.9 + p.x * 1.3 + p.z); float f = gfxFio(q).b, g = texture2D(gfxD2, uv * 0.13 + p.yy * 0.05).a; c *= gfxDet(f, 0.95) * gfxDet(g, 0.45); c *= 0.86 + 0.24 * n.y; c += c * vec3(0.55, 0.50, 0.05) * smoothstep(0.62, 1.0, f) * (0.35 + 0.65 * max(n.y, 0.0)); }\n' +
     '\t} else if (k == 2) {\n\t\tif (n.y > 0.5) { float l = dot(vColor, vec3(0.30, 0.59, 0.11)); c = gfxAgua(c * vec3(0.66, 0.74, 0.76), vGw, smoothstep(0.45, 0.80, l) * 0.6, 99.0); }\n' +
     '\t} else if (k == 6) {\n\t\tvec2 q = vec2(uv.x * 0.5, uv.y * 0.12 + gfxT.x * 0.45); float f = texture2D(gfxD3, q).a * 0.6 + texture2D(gfxD3, q * vec2(1.9, 1.3) + 0.4).a * 0.4; c = mix(c * (0.75 + 0.5 * f), vec3(1.0) * (0.35 + 0.65 * (1.0 - gfxL.a)), smoothstep(0.52, 0.80, f) * 0.8);\n' +
     '\t} else if (k == 3) {\n\t\tvec2 q = vec2(abs(n.x) > abs(n.z) ? p.z : p.x, p.y / max(sqrt(1.0 - n.y * n.y), 0.15)); c *= gfxDet(texture2D(gfxD2, q * vec2(0.55, -0.62)).g, 0.62) * gfxDet(texture2D(gfxD2, q * 0.07).a, 0.45);\n' +
     '\t} else if (k == 7 && gfxT.w > 0.5) c = gfxSolo(c, vColor, uv, min(vColor.r, min(vColor.g, vColor.b)) > 0.84 ? 0.04 : 0.15);\n' +
-    '\telse if (k == 9) c *= gfxDet(texture2D(gfxD1, uv * 0.30).b, 0.70) * gfxDet(texture2D(gfxD2, uv * 0.05).a, 0.45);\n\telse c = gfxMat(k == 0 || k == 7 ? 12 : k, c, vColor, uv, normalize(vGm), vGw);\n' +
+    '\telse if (k == 9) c *= gfxDet(gfxFio(uv * 0.30).b, 0.70) * gfxDet(texture2D(gfxD2, uv * 0.05).a, 0.45);\n\telse c = gfxMat(k == 0 || k == 7 ? 12 : k, c, vColor, uv, normalize(vGm), vGw);\n' +
     '\tgl_FragColor.rgb = c;\n}\n#elif defined(GFX_MAT)\n{\n\tvec3 n = normalize(vGn); gl_FragColor.rgb = gfxMat(GFX_MAT, gl_FragColor.rgb, diffuseColor.rgb, gfxPlano(vGp * gfxT.y, n), normalize(vGm), vGw);\n\t#if GFX_MAT == 8\n\t\t{ float q = 1.0 - abs(dot(normalize(vGm), normalize(gfxV.xyz - vGw))); gl_FragColor.a = min(1.0, gl_FragColor.a + 0.10 + 0.40 * q * q); }\n\t#endif\n}\n#endif\n' +
-    '#ifdef GFX_CAMPO\n{\n\tvec2 p = vGw.xz, q = gfxQual(diffuseColor.rgb); float f = texture2D(gfxD1, p * 0.52).r, v = texture2D(gfxD2, p * 0.021 + gfxT.x * vec2(0.021, 0.009)).a; vec3 c = gl_FragColor.rgb; c = mix(c, c * gfxDet(f, 0.42) * 1.06 * (1.0 + smoothstep(0.52, 0.86, v) * 0.16), q.x); gl_FragColor.rgb = mix(c, gfxTerra(c, p, 0.42), q.y);\n}\n#elif defined(GFX_CHAO)\n\tgl_FragColor.rgb = gfxSolo(gl_FragColor.rgb, diffuseColor.rgb, vGw.xz * gfxT.y, 0.30);\n#endif\n' +
+    '#ifdef GFX_CAMPO\n{\n\tvec2 p = vGw.xz, q = gfxQual(diffuseColor.rgb); float f = gfxFio(p * 0.52).r, v = texture2D(gfxD2, p * 0.021 + gfxT.x * vec2(0.021, 0.009)).a; vec3 c = gl_FragColor.rgb; c = mix(c, c * gfxDet(f, 0.42) * 1.06 * (1.0 + smoothstep(0.52, 0.86, v) * 0.16), q.x); gl_FragColor.rgb = mix(c, gfxTerra(c, p, 0.42), q.y);\n}\n#elif defined(GFX_CHAO)\n\tgl_FragColor.rgb = gfxSolo(gl_FragColor.rgb, diffuseColor.rgb, vGw.xz * gfxT.y, 0.30);\n#endif\n' +
     '#ifdef GFX_AGUA\n{\n\tfloat raso = 0.0, beira = 99.0;\n\t#ifdef GFX_LAGO\n\t\tvec4 fd = texture2D(map, vUv); beira = fd.g * 6.0;\n\t\t#ifdef GFX_ALTO\n\t\t\tfd = texture2D(map, vUv + vec2(texture2D(gfxD3, vGw.xz * 0.115 + gfxT.x * 0.018).r - 0.5, 0.0) * 0.012);\n\t\t#endif\n\t\t if (beira > 5.7) beira = 99.0; raso = 1.0 - smoothstep(0.10, 0.62, fd.r);\n' +
     '\t\tvec3 luz = gl_FragColor.rgb / max(diffuseColor.rgb, vec3(0.02)); vec3 agua = mix(mix(vec3(0.20, 0.42, 0.37), vec3(0.05, 0.27, 0.36), smoothstep(0.08, 0.42, fd.r)), vec3(0.012, 0.085, 0.20), smoothstep(0.42, 0.95, fd.r)); agua = mix(vec3(0.46, 0.42, 0.28), agua, smoothstep(0.0, 0.10, fd.r)); gl_FragColor.rgb = agua * luz;\n\t#endif\n' +
     '\t#ifdef GFX_PISCINA\n\t\traso = 0.85; vec2 pz = abs(fract(vGw.xz * 3.2 + (texture2D(gfxD3, vGw.xz * 0.4 + gfxT.x * 0.03).rg - 0.5) * 0.5) - 0.5); gl_FragColor.rgb *= 1.0 - smoothstep(0.44, 0.48, max(pz.x, pz.y)) * 0.18;\n\t#endif\n' +
@@ -338,7 +340,16 @@
   const UC = new Float32Array([0.4, 0.5, 0.65, 0]);   // a cor do céu na poça, a força do contorno dos bonecos
   const UR = new Float32Array([0.7, 0.8, 1, 0]);      // a cor do contorno
   const UD = new Float32Array([1e6, 0, 0, 0]);        // a altura onde a sombra corta o teto e o alto das paredes (interiores)
-  let rtRefl = null, emendado = false;
+  // (8.8.6, pedido do Herick: "otimizar para o modo bonito funcionar em celulares mais fracos") A COR FINAL DO BONITO DENTRO DO DESENHO. A saturação, o contraste e o
+  //   escuro dos cantos eram um filtro da página em cima da imagem: no celular isso refaz a tela inteira, em todos os pontos dela (uns 2,6 milhões), a cada quadro. Aqui a
+  //   mesma conta é feita no fim de cada material, só nos pontos que o jogo desenha (uns 220 mil). UG: 0 desligada, 1 só os cantos,
+  //   2 com a saturação e o contraste; a força dos cantos; 1 / largura; 1 / altura. Na cidadezinha e nos mapas é 1: lá o filtro da página já não valia (o bar.js apagava ele a cada
+  //   quadro), e as cores da rua foram acertadas assim. Na partida e nos lugares da cidade grande é 2, como sempre foi.
+  const UG = new Float32Array([0, 0, 1, 1]);
+  const GLSL_COR = 'uniform vec4 gfxCor;\nvec3 gfxFinal(vec3 c) { c = clamp(c, 0.0, 1.0); if (gfxCor.x > 1.5) c = clamp(mix(vec3(dot(c, vec3(0.213, 0.715, 0.072))), c, 1.12), 0.0, 1.0) * 1.07 - 0.035;\n' +
+    '\tvec2 q = (gl_FragCoord.xy * gfxCor.zw - vec2(0.5, 0.54)) * vec2(1.41421, 1.30946); return mix(clamp(c, 0.0, 1.0), vec3(0.0, 0.0157, 0.0627), gfxCor.y * clamp((length(q) - 0.52) / 0.48, 0.0, 1.0)); }\n';
+  const GLSL_COR_FIM = '\n\tif (gfxCor.x > 0.5) gl_FragColor.rgb = gfxFinal(gl_FragColor.rgb);\n}';
+  let rtRefl = null, emendado = false, tarde = false;                  // tarde: já havia materiais prontos quando a emenda chegou (trocou do Padrão no meio do jogo)
   function emendar() {
     if (emendado) return; emendado = true;
     rtRefl = new T3.WebGLRenderTarget(4, 4, { stencilBuffer: true }); TR.texture = rtRefl.texture;
@@ -368,9 +379,11 @@
         '\t\tgl_FragColor.rgb = mix(gl_FragColor.rgb, gfxC.rgb, poca * 0.16 * gfxA.x);\n' +
         '\t\tgl_FragColor.rgb = mix(gl_FragColor.rgb, rf.rgb / max(rf.a, 0.001), clamp(rf.a, 0.0, 1.0) * gfxA.x * (0.12 * (1.0 - mole) + (0.59 + 0.10 * mole) * poca)); }\n#endif\n\t#include <fog_fragment>');
     // (8.1.11) as texturas entram depois da luz e antes do molhado e da neblina
-    L.fragmentShader = L.fragmentShader.replace('void main() {', GLSL_F + 'void main() {').replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );\n' + GLSL_FIM)
+    L.fragmentShader = L.fragmentShader.replace('void main() {', GLSL_F + 'void main() {\n#if defined(GFX_TEX) || defined(GFX_CHAO) || defined(GFX_AGUA) || defined(GFX_MAT)\n\tgfxLg = smoothstep(38.0, 60.0, distance(gfxV.xyz, vGw) * gfxT.y);\n#endif\n').replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );\n' + GLSL_FIM)
       .replace('#include <map_fragment>', '#ifdef GFX_LAGO\n#elif defined(GFX_JIT)\n\tvec4 texelColor = mapTexelToLinear(texture2D(map, vUv));\n' +       // o chão da cidade é de quadradinhos: na grama e na terra a borda deles fica irregular (as faixas da rua não mudam)
-        '\t{ vec2 o = texture2D(gfxD1, vGw.xz * 0.075).ga - 0.5;\n\t#ifdef GFX_ALTO\n\t\to += (texture2D(gfxD1, vGw.xz * 0.42).ga - 0.5) * 0.5;\n\t#endif\n\t vec4 x = mapTexelToLinear(texture2D(map, vUv + o * GFX_JIT * 2.6)); vec2 a = gfxQual(texelColor.rgb), b = gfxQual(x.rgb); texelColor = mix(texelColor, x, step(0.6, a.x + a.y) * step(0.6, b.x + b.y)); }\n\tdiffuseColor *= texelColor;\n#else\n\t#include <map_fragment>\n#endif');
+        '\tif (gfxLg < 0.995) { vec2 o = (gfxFio(vGw.xz * 0.075).ga - 0.5) * (1.0 - gfxLg);\n\t#ifdef GFX_ALTO\n\t\to += (gfxFio(vGw.xz * 0.42).ga - 0.5) * 0.5;\n\t#endif\n\t vec4 x = mapTexelToLinear(texture2D(map, vUv + o * GFX_JIT * 2.6)); vec2 a = gfxQual(texelColor.rgb), b = gfxQual(x.rgb); texelColor = mix(texelColor, x, step(0.6, a.x + a.y) * step(0.6, b.x + b.y)); }\n\tdiffuseColor *= texelColor;\n#else\n\t#include <map_fragment>\n#endif');
+    for (const k of ['basic', 'lambert', 'phong', 'standard', 'toon', 'matcap', 'points', 'dashed', 'sprite', 'shadow']) { const X = T3.ShaderLib[k]; if (!X) continue; X.uniforms.gfxCor = { value: UG }; const f = X.fragmentShader, z = f.lastIndexOf('}'); X.fragmentShader = f.slice(0, z).replace('void main() {', GLSL_COR + 'void main() {') + GLSL_COR_FIM; }   // (8.8.6)
+    { const R0 = renderer.info.programs; tarde = !!(R0 && R0.length); renderer.gammaFactor = 2.0001; }   // (8.8.6) o gammaFactor só entra na CHAVE dos shaders (o jogo não usa essa correção): mudar o número faz o three montar os novos em vez de reaproveitar os de antes da emenda
     D.uniforms.gfxT = { value: UT };
     D.vertexShader = D.vertexShader.replace('void main() {', '#ifndef USE_COLOR\n\tattribute vec3 color;\n#endif\n' + GLSL_TAM + GLSL_FOLHA + 'void main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n\t{ float gL = gfxTam(normal); if (gL > 1.5 && gL < 2.5 && !(color.r > color.g * 1.12 && color.r < 0.60)) transformed = gfxFolha(transformed, (modelMatrix * vec4(position, 1.0)).xz); if (gL > 5.5 && gL < 6.5) transformed = vec3(0.0); }');
     D.uniforms.gfxD = { value: UD };
@@ -389,7 +402,7 @@
     // ------------------------------------------------------------------ onde o jogo está e que horas são
     const A = { lugar: 'outro', horario: 'noite', clima: 'seco', noite: 0, tarde: 0, nuv: 0, molhado: 0, barato: 1 };
     function ambiente() {
-      const c = cidade();
+      const c = cidade(); A.cores = !c || (!!c.grande && c.lugar !== 'mapa');
       A.clima = 'seco'; A.molhado = 0; A.nuv = 0; A.barato = 1;
       if (c) {
         A.barato = c.lugar === 'mapa' ? 0.35 : c.grande ? 0 : 1;           // (8.1.15) cidadezinha: pintura barata; cidade grande: parede lisa
@@ -446,21 +459,22 @@
     }
 
     // ------------------------------------------------------------------ o céu em degradê (campo aberto e rua), com o brilho do sol e as estrelas
-    const ceuU = { uHor: { value: new T3.Color() }, uAlto: { value: new T3.Color() }, uSol: { value: new T3.Vector3(0, 1, 0) }, uBrilho: { value: new T3.Color(0) }, uEst: { value: 0 }, uFaixa: { value: 0.5 } };
+    const ceuU = { uHor: { value: new T3.Color() }, uAlto: { value: new T3.Color() }, uSol: { value: new T3.Vector3(0, 1, 0) }, uBrilho: { value: new T3.Color(0) }, uEst: { value: 0 }, uFaixa: { value: 0.5 }, gfxCor: { value: UG } };
     const ceu = new T3.Mesh(new T3.BoxGeometry(2, 2, 2), new T3.ShaderMaterial({
       uniforms: ceuU, side: T3.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
-      fragmentShader: 'uniform vec3 uHor; uniform vec3 uAlto; uniform vec3 uSol; uniform vec3 uBrilho; uniform float uEst; uniform float uFaixa; varying vec3 vD;\n' +
+      fragmentShader: GLSL_COR + 'uniform vec3 uHor; uniform vec3 uAlto; uniform vec3 uSol; uniform vec3 uBrilho; uniform float uEst; uniform float uFaixa; varying vec3 vD;\n' +
         'float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5); }\n' +
         'void main() { vec3 d = normalize(vD); float a = smoothstep(0.0, uFaixa, d.y); vec3 c = mix(uHor, uAlto, a);\n' +
-        '  float s = max(dot(d, uSol), 0.0); c += uBrilho * (pow(s, 10.0) * 0.45 + pow(s, 260.0) * 1.2);\n' +
+        '  float s = dot(d, uSol); if (s > 0.5) c += uBrilho * (pow(s, 10.0) * 0.45 + pow(s, 260.0) * 1.2);\n' +
         '  if (uEst > 0.01 && d.y > 0.03) { vec2 g = vec2(atan(d.z, d.x) * 34.0, d.y * 46.0); float r = h2(floor(g)); vec2 f = abs(fract(g) - 0.5); c += step(0.965, r) * step(max(f.x, f.y), 0.13) * uEst * a * (0.35 + 0.65 * h2(floor(g) + 7.0)); }\n' +
-        '  gl_FragColor = vec4(c, 1.0); }',
+        '  gl_FragColor = vec4(c, 1.0); if (gfxCor.x > 0.5) gl_FragColor.rgb = gfxFinal(gl_FragColor.rgb); }',
     }));
     ceu.frustumCulled = false; ceu.renderOrder = 900; ceu.userData.gfx = true; grupo.add(ceu);
     function pintarCeu() {
       const on = (A.lugar === 'campo' || A.lugar === 'rua') && scene.background && scene.background.isColor && scene.fog && scene.fog.far < 5000;
-      ceu.visible = !!on; if (!on) return;
+      ceu.visible = !!on; if (!on && nivel === 1 && scene.background && scene.background.isColor) { ceu.visible = true; ceuU.uHor.value.copy(scene.background); ceuU.uAlto.value.copy(scene.background); ceuU.uBrilho.value.setRGB(0, 0, 0); ceuU.uEst.value = 0; return; }   // (8.8.6) o fundo liso das salas também passa pela cor final
+      if (!on) return;
       const h = ceuU.uHor.value.copy(scene.background), z = ceuU.uAlto.value.copy(h), d = 1 - A.noite;
       z.r *= mix(0.42, 0.50, d); z.g *= mix(0.46, 0.70, d); z.b *= mix(0.62, 0.98, d);
       z.lerp(cU.setHex(0x4a4f96), 0.55 * A.tarde * d); z.lerp(cT.copy(h).multiplyScalar(0.8), 0.85 * A.nuv);
@@ -853,19 +867,23 @@
       return cor;
     }
 
-    // ------------------------------------------------------------------ o Bonito fecha o quadro com CSS (sem passe a mais)
-    const vinheta = document.createElement('div'); vinheta.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:0;display:none'; C.insertAdjacentElement('afterend', vinheta);
-    let vinAtual = -1;
-    function css() {
-      const v = nivel === 1 ? Math.round(corDoLugar()[10] * 25) / 25 : -1; if (v === vinAtual) return; vinAtual = v;
-      C.style.filter = v >= 0 ? 'saturate(1.12) contrast(1.07)' : ''; vinheta.style.display = v >= 0 ? 'block' : 'none';
-      if (v >= 0) vinheta.style.background = 'radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 52%, rgba(0,4,16,' + v + ') 100%)';
+    // ------------------------------------------------------------------ o Bonito fecha o quadro com a cor final (8.8.6: dentro do desenho, ver GLSL_COR)
+    function corFinal() { UG[1] = Math.round(corDoLugar()[10] * 25) / 25; }
+    function naTela(fn, forca) {                                                  // liga a cor final só enquanto fn desenha na tela (retrato, vitrine e reflexo ficam sem)
+      R.getDrawingBufferSize(tam); UG[2] = 1 / tam.x; UG[3] = 1 / tam.y; UG[0] = forca; try { fn(); } finally { UG[0] = 0; }
+    }
+    // materiais que já existiam antes da emenda (o jogador saiu do Padrão no meio do jogo): cada um é refeito uma vez, quando aparece
+    const refeitos = new WeakSet(); let tRef = 0;
+    function refazerAntigos() {
+      if (!tarde || --tRef > 0) return; tRef = 20; const um = (m) => { if (m && !refeitos.has(m)) { refeitos.add(m); if (!m.isShaderMaterial) m.needsUpdate = true; } };
+      scene.traverseVisible((o) => { const m = o.material; if (Array.isArray(m)) m.forEach(um); else um(m); });
     }
 
     // ------------------------------------------------------------------ O melhor engasgando: volta para o Bonito (uma vez por sessão)
     const Q = { t: 0, n: 0, ruim: 0, caiu: false };
     function medir(dt) {
       if (nivel !== 2 || Q.caiu || window.__GFX_SEM_QUEDA || document.hidden || !(dt > 0)) return;
+      if (typeof ResAuto !== 'undefined' && ResAuto.podeBaixar) { Q.t = Q.n = Q.ruim = 0; return; }   // (8.8.6) primeiro a resolução automática tenta resolver
       if (dt > 0.6) { Q.t = Q.n = 0; return; }                             // um tranco de carregamento não conta
       Q.t += dt; Q.n++; if (Q.t < 1) return;
       Q.ruim = Q.n / Q.t < 24 ? Q.ruim + 1 : 0; Q.t = Q.n = 0;
@@ -875,8 +893,8 @@
     function desenharNivel() {
       ambiente(); guardar();
       try {
-        iluminar(); cuidarDoGramado(); cuidarDosRefletores(); pintarCeu(); climaDasTexturas(); { const g = R.info.memory.geometries; if (g !== geoAnt && tTex < 16) tTex = 0; geoAnt = g; } if (--tTex <= 0) { tTex = 20; texturizar(); } cuidarDosRamos(); sombrasCompridas(); css(); grupo.visible = true;   // (8.1.11) climaDasTexturas e texturizar
-        if (nivel === 1) { R.render(scene, camera); return; }
+        iluminar(); cuidarDoGramado(); cuidarDosRefletores(); pintarCeu(); climaDasTexturas(); { const g = R.info.memory.geometries; if (g !== geoAnt && tTex < 16) tTex = 0; geoAnt = g; } if (--tTex <= 0) { tTex = 20; texturizar(); } cuidarDosRamos(); sombrasCompridas(); if (nivel === 1) corFinal(); refazerAntigos(); grupo.visible = true;   // (8.1.11) climaDasTexturas e texturizar
+        if (nivel === 1) { naTela(() => R.render(scene, camera), A.cores ? 2 : 1); return; }
         R.info.autoReset = false; R.info.reset();
         if (--tMarca <= 0) { tMarca = 15; marcar(); }
         mirarSombra();
@@ -899,10 +917,11 @@
       info: () => Object.assign({ nivel, quebrou, ext, sombras: nS, calls: R.info.render.calls, tris: R.info.render.triangles }, A),
       definir(n) {
         n = quebrou ? 0 : clamp(Math.round(n) || 0, 0, 2); if (n === nivel) return; if (n) { emendar(); if (temTex) criarTexturas(); } if (nivel) despir(); nivel = n; tTex = 0; if (n) filtrar(); Q.t = Q.n = Q.ruim = 0;
-        sombraReal(n === 2); css(); chaveG = '';
-        if (!n) { largarGramado(); vinAtual = 0; css(); }
+        sombraReal(n === 2); chaveG = '';
+        if (!n) largarGramado();
         if (n !== 2) { soltarAlvos(); R.info.autoReset = true; UA[0] = 0; if (rtRefl) rtRefl.setSize(4, 4); }
       },
+      comCor(fn) { if (nivel === 1 && emendado) naTela(fn, 1); else fn(); },   // (8.8.6) a ilha do mapa, que tem a cena dela, desenha por aqui
       desenhar(dt) {
         if (!nivel) { R.render(scene, camera); return; }
         try { desenharNivel(); } catch (e) { console.error('[Gráficos]', e); quebrou = true; this.definir(0); R.render(scene, camera); return; }

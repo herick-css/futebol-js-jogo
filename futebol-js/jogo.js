@@ -69,7 +69,9 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.8.5';
+const VERSAO_JOGO = '8.8.6';
+// 8.8.6 (pedido do Herick): O BONITO MAIS LEVE EM CELULAR FRACO. (1) A cor final (saturação, contraste e cantos escuros) sai da página e entra no desenho, e os detalhes miúdos do chão e das folhas
+//   não são mais calculados de longe, onde já não apareciam (graficos.js). (2) RESOLUÇÃO AUTOMÁTICA (ResAuto): se o jogo engasga, a resolução interna baixa um pouco; quando folga, volta.
 // 8.8.5 (pedido do Herick): A PRIMEIRA TELA DO JOGO (CapaJogo) no estilo da tela de espera: a arte inteira, a bola na ponta da barra e "Pressione para continuar" na letra lisa, ao lado da bola; vale toque, qualquer tecla ou o controle.
 // 8.8.5 (a outra, juntada aqui; pedido do Herick): MAIS LEVE, SEM MUDAR O DESENHO, E AS MONTANHAS DA CIDADEZINHA. (1) O código que o jogo baixa ocupa metade da memória (emLatim, em Fases). (2) As peças paradas da
 //   cidadezinha guardam cor e direção da face em números menores e não repetem os cantos (compactarGeo). (3) As listas usadas só para montar a torcida e os bichos são soltas depois da montagem.
@@ -1629,11 +1631,12 @@ const Abertura = (() => {
   return { tocar, pular, el, get ativa() { return !feito || el.isConnected; } };
 })();
 
+var RES_K = 1;                                     // (8.8.6) quanto da resolução escolhida está valendo agora (ResAuto)
 var GRAFICOS_ALTA = false;                         // (8.1.5) quem liga é o GRAFICOS (var: o resize roda antes da linha dele)
 function resize() {
   const w = AREA.w || window.innerWidth, h = AREA.h || window.innerHeight;
   const alta = typeof GRAFICOS_ALTA !== 'undefined' && GRAFICOS_ALTA;   // (8.1.5) O melhor: 540 linhas ou mais, usando os pixels de verdade da tela
-  const ih = Math.max(1, alta ? Math.min(Math.max(CONFIG.RENDER_H, 540), Math.round(h * Math.min(window.devicePixelRatio || 1, 2.5))) : Math.min(CONFIG.RENDER_H, h));
+  const ih = Math.max(1, Math.round((alta ? Math.min(Math.max(CONFIG.RENDER_H, 540), Math.round(h * Math.min(window.devicePixelRatio || 1, 2.5))) : Math.min(CONFIG.RENDER_H, h)) * (RES_K || 1)));
   renderer.setSize(Math.max(1, Math.round(ih * w / h)), ih, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
@@ -6765,10 +6768,11 @@ const AJ = Object.assign({ camAlt: 1, camDist: 1, camH: 0, aro: '#f7941d', layou
 // (7.6.1) GRÁFICOS E CÂMERA DA CIDADE (Configurações na pausa da cidadezinha; guardados no aparelho em 'futebolJs.graficos.v1'):
 //   res ...... a resolução interna (CONFIG.RENDER_H: menos = mais pixelado e mais leve) — vale para o jogo todo
 //   modo ..... (8.1.5) os gráficos: 0 = Padrão, 1 = Bonito, 2 = O melhor (ver GRAFICOS)
+//   auto ..... (8.8.6) a resolução automática: 1 = ligada (ver ResAuto)
 //   longe .... a distância de renderização da cidade (multiplica a névoa e o fim da câmera: menos = mais leve)
 //   camDist / camAlt / camSens ... a câmera da cidade: distância, altura (graus a mais no ângulo) e sensibilidade de girar
 const GRAF = (() => {
-  const CH = 'futebolJs.graficos.v1', PADRAO = { modo: 0, res: 320, longe: 1, camDist: 1, camAlt: 0, camSens: 1 }, LIM = { modo: [0, 2], res: [160, 720], longe: [0.5, 1.6], camDist: [0.6, 1.7], camAlt: [-12, 25], camSens: [0.4, 2] };
+  const CH = 'futebolJs.graficos.v1', PADRAO = { modo: 0, res: 320, auto: 1, longe: 1, camDist: 1, camAlt: 0, camSens: 1 }, LIM = { modo: [0, 2], res: [160, 720], auto: [0, 1], longe: [0.5, 1.6], camDist: [0.6, 1.7], camAlt: [-12, 25], camSens: [0.4, 2] };
   const d = Object.assign({}, PADRAO); try { const v = salvo.ler(CH, {}); if (v && typeof v === 'object') for (const k of Object.keys(PADRAO)) if (typeof v[k] === 'number' && isFinite(v[k])) d[k] = v[k]; } catch (e) { /* sem armazenamento */ }
   const prende = (k, v) => Math.max(LIM[k][0], Math.min(LIM[k][1], v));
   for (const k of Object.keys(PADRAO)) d[k] = prende(k, d[k]);
@@ -19025,6 +19029,7 @@ const GRUPOS_TECLADO = [['mov', 'Andar'], ['jogo', 'Com a bola e na marcação']
     '.cfgPausa summary{cursor:pointer;padding:4px 0}.cfgPausa{margin:4px 0}' +
     '.cfgGraf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 8px}.cfgGraf .cfgAviso{grid-column:1/-1}' +   // (8.1.5) os três modos de gráficos
     '.cfgModo{display:flex;flex-direction:column;gap:4px;justify-content:flex-start;min-height:64px;padding:8px;text-align:left;background:#4a2c14;color:#fff;border:2px solid #c8964a;box-shadow:0 2px 0 rgba(0,0,0,.45);cursor:pointer;font:600 11px/1.3 var(--font-body);text-transform:none;letter-spacing:0;white-space:normal;height:auto;width:auto}' +
+    '.cfgAuto{width:100%;box-sizing:border-box;min-height:44px;margin:0 0 8px}.cfgAuto i{font-style:normal}' +   // (8.8.6)
     '.cfgModo b{font:700 12px/1.2 var(--font-display)}.cfgModo span{opacity:.85}.cfgModo:active{transform:translateY(2px);box-shadow:none}' +
     '.cfgModo[aria-checked=true]{background:#f7941d;color:#2a1206;border-color:#fff0c8}.cfgModo[aria-checked=true] span{opacity:1}.cfgModo:focus-visible{outline:3px solid #fff;outline-offset:1px}' +
     '#raizJogo #pauseScreen .cfgModo[aria-checked=true],#raizJogo #pauseScreen .cfgModo[aria-checked=true] *{color:#2a1206!important;-webkit-text-fill-color:#2a1206!important;text-shadow:none!important}' +
@@ -19038,12 +19043,15 @@ const GRAF_MODOS = [['Padrão', 'O visual de sempre e o mais leve.'], ['Bonito',
 const cfgGraficosTitulo = () => T('GRÁFICOS') + ': <span class="cfgGrafAgora">' + T(GRAF_MODOS[GRAFICOS.modo][0]) + '</span>';
 function cfgGraficosHTML() {
   return '<div class="cfgGraf cfgSec" role="radiogroup" aria-label="' + T('GRÁFICOS') + '">' + GRAF_MODOS.map(([nome, txt], i) =>
-    '<button type="button" class="cfgModo" role="radio" data-modo="' + i + '" aria-checked="' + (GRAFICOS.modo === i) + '"><b>' + T(nome) + '</b><span>' + T(txt) + '</span></button>').join('') + '<p class="cfgAviso" hidden></p></div>';
+    '<button type="button" class="cfgModo" role="radio" data-modo="' + i + '" aria-checked="' + (GRAFICOS.modo === i) + '"><b>' + T(nome) + '</b><span>' + T(txt) + '</span></button>').join('') + '<p class="cfgAviso" hidden></p></div>' +
+    '<button type="button" class="cfgModo cfgAuto" role="switch" aria-checked="' + !!GRAF.get('auto') + '"><b>' + T('Resolução automática') + ': <i>' + T(GRAF.get('auto') ? 'Ligada' : 'Desligada') + '</i></b><span>' + T('Se o jogo engasgar, a imagem perde um pouco de nitidez e depois volta.') + '</span></button>';   // (8.8.6)
 }
 function cfgGraficosLigar(sec) {                     // sec = o <details> inteiro (o título mostra o modo de agora)
   const av = sec.querySelector('.cfgGraf .cfgAviso');
-  const pinta = () => { sec.querySelectorAll('.cfgModo').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.modo) === GRAFICOS.modo))); const a = sec.querySelector('.cfgGrafAgora'); if (a) a.textContent = T(GRAF_MODOS[GRAFICOS.modo][0]); };
-  sec.querySelectorAll('.cfgModo').forEach((b) => b.addEventListener('click', (e) => {
+  const pinta = () => { sec.querySelectorAll('.cfgModo[data-modo]').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.modo) === GRAFICOS.modo))); const a = sec.querySelector('.cfgGrafAgora'); if (a) a.textContent = T(GRAF_MODOS[GRAFICOS.modo][0]); };
+  const au = sec.querySelector('.cfgAuto');
+  if (au) au.addEventListener('click', (e) => { e.stopPropagation(); if (Som.clique) Som.clique(); GRAF.set('auto', GRAF.get('auto') ? 0 : 1); GRAF.guardar(); const on = !!GRAF.get('auto'); au.setAttribute('aria-checked', String(on)); au.querySelector('i').textContent = T(on ? 'Ligada' : 'Desligada'); });   // (8.8.6)
+  sec.querySelectorAll('.cfgModo[data-modo]').forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation(); if (Som.clique) Som.clique();
     const antes = GRAFICOS.modo; av.hidden = true;
     GRAFICOS.escolher(Number(b.dataset.modo)).then((ok) => { if (!ok) { GRAFICOS.escolher(antes); av.hidden = false; av.textContent = T('Não deu para ligar esse modo agora. Confira a internet e tente de novo.'); } pinta(); });
@@ -20901,11 +20909,45 @@ const PausaGlobal = (() => {
 })();
 // quem cobre a tela inteira com um canvas opaco (a vinheta das copas) pede para o quadro 3D não ser desenhado enquanto isso
 let RENDER_PAUSADO = false;
+// (8.8.6, pedido do Herick) A RESOLUÇÃO AUTOMÁTICA. Celular fraco engasga porque a placa de vídeo não dá conta dos pontos da tela. Quando isso acontece por uns 3 segundos, a
+//   resolução interna desce um degrau (DEGRAUS: a parte da resolução escolhida nas configurações); com folga por 12 segundos, sobe um. Vale no jogo todo e nos três modos.
+//   - Baixou e não melhorou? Então o problema não eram os pontos (é o processador, ou o aparelho está travado em 30 quadros para poupar bateria): volta como estava e espera
+//     1 min para tentar de novo, depois 2, 4, até 8.
+//   - Subiu e engasgou? Desce e espera cada vez mais para subir outra vez (40 s, 80 s...): a nitidez não fica indo e voltando.
+//   - Tranco de carregamento (quadro de mais de 0,25 s), tela parada e vídeo do replay sendo gravado não contam. A troca é feita antes de desenhar o quadro: a tela não pisca.
+const ResAuto = (() => {
+  const DEGRAUS = [1, 0.86, 0.74, 0.64], RUIM = 45, BOM = 55;
+  let n = 0, t = 0, q = 0, ruins = 0, bons = 0, soma = 0, livre = 0, subirEm = 0, falhas = 0, voltas = 0, teste = null, fora = 1;   // fora: segundos que ainda não contam (carregou algo ou acabou de trocar)
+  const por = (k) => { n = k; ruins = bons = soma = 0; fora = 1; RES_K = DEGRAUS[n]; resize(); };
+  const zerar = () => { t = q = ruins = bons = soma = 0; fora = 1; teste = null; };
+  function segundo(fps, agora) {
+    if (fora > 0) { fora--; return; }
+    if (teste) {
+      teste.s += fps; if (++teste.n < 3) return; const m = teste.s / 3, T0 = teste; teste = null;
+      if (T0.desce) { if (m < T0.antes * 1.08 && m < BOM) { por(n - 1); livre = agora + 60000 * Math.pow(2, Math.min(3, falhas++)); } else falhas = 0; }
+      else if (m < RUIM + 3) { por(n + 1); subirEm = agora + 40000 * Math.pow(2, Math.min(4, voltas++)); }
+      return;
+    }
+    if (fps < RUIM) { ruins++; soma += fps; bons = 0; } else { ruins = soma = 0; bons = fps >= BOM ? bons + 1 : 0; }
+    if (ruins >= 3 && n < DEGRAUS.length - 1 && agora >= livre) { const antes = soma / ruins; por(n + 1); teste = { desce: true, antes, s: 0, n: 0 }; }
+    else if (bons >= 12 && n > 0 && agora >= subirEm) { por(n - 1); teste = { desce: false, s: 0, n: 0 }; }
+  }
+  return {
+    get k() { return DEGRAUS[n]; }, get podeBaixar() { return !!GRAF.get('auto') && n < DEGRAUS.length - 1 && performance.now() >= livre; },
+    quadro(ms) {                                                       // chamado no começo de cada quadro, com o tempo desde o anterior
+      if (!GRAF.get('auto')) { if (n) { por(0); teste = null; } return; }
+      if (RENDER_PAUSADO || document.hidden || ReplayVideo.gravando) { t = q = 0; return; }
+      if (!(ms > 0) || ms > 250) { t = q = 0; ruins = soma = 0; fora = 1; return; }
+      t += ms; q++; if (t < 1000) return; const fps = q * 1000 / t; t = q = 0; segundo(fps, performance.now());
+    },
+    zerar,
+  };
+})();
 function pausarRender(on) { RENDER_PAUSADO = !!on; }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (PausaGlobal.ativa) { last = now; return; }             // celular em pé ou app em segundo plano: tudo parado
-  const tCpu0 = performance.now(), quadroMs = now - last;
+  if (PausaGlobal.ativa) { last = now; ResAuto.zerar(); return; }             // celular em pé ou app em segundo plano: tudo parado
+  const tCpu0 = performance.now(), quadroMs = now - last; ResAuto.quadro(quadroMs);   // (8.8.6)
   const rdt = Math.min(0.05, (now - last) / 1000);
   try { lerControle(rdt); } catch (e) { /* (7.5.1) controle: um erro de leitura não para o jogo */ }
   last = now;
@@ -20958,7 +21000,7 @@ function frame(now) {
   //   desenhar) e o PIOR quadro do meio segundo (os trancos aparecem aqui, mesmo com a média boa)
   fpsT += rdt; fpsN++; fpsCpu += performance.now() - tCpu0; if (quadroMs > fpsPior && quadroMs < 1000) fpsPior = quadroMs;
   if (fpsT >= 0.5) {
-    if (!$('fps').hidden) $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS · ' + renderer.info.render.calls + ' ' + T('desenhos') + ' · ' + Math.round(renderer.info.render.triangles / 1000) + Tf('k triângulos · CPU {0} ms · pior quadro {1} ms', (fpsCpu / fpsN).toFixed(1), Math.round(fpsPior));
+    if (!$('fps').hidden) $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS · ' + renderer.domElement.height + 'p · ' + renderer.info.render.calls + ' ' + T('desenhos') + ' · ' + Math.round(renderer.info.render.triangles / 1000) + Tf('k triângulos · CPU {0} ms · pior quadro {1} ms', (fpsCpu / fpsN).toFixed(1), Math.round(fpsPior));
     fpsT = 0; fpsN = 0; fpsCpu = 0; fpsPior = 0;
   }
 }
@@ -23935,6 +23977,9 @@ const Idioma = {
   'PAUSADO': ['PAUSED', 'PAUSADO', 'IN PAUSA', 'EN PAUSE'],
   'Seu desempenho': ['Your performance', 'Tu rendimiento', 'La tua prestazione', 'Ta performance'],
   'Continuar': ['Resume', 'Continuar', 'Continua', 'Continuer'],
+  // (8.8.6) a resolução automática
+  'Resolução automática': ['Automatic resolution', 'Resolución automática', 'Risoluzione automatica', 'Résolution automatique'], 'Ligada': ['On', 'Activada', 'Attiva', 'Activée'], 'Desligada': ['Off', 'Desactivada', 'Disattivata', 'Désactivée'],
+  'Se o jogo engasgar, a imagem perde um pouco de nitidez e depois volta.': ['If the game stutters, the image gets slightly less sharp and then recovers.', 'Si el juego se traba, la imagen pierde un poco de nitidez y luego la recupera.', 'Se il gioco scatta, l’immagine perde un po’ di nitidezza e poi la recupera.', 'Si le jeu saccade, l’image perd un peu de netteté puis la retrouve.'],
   // (8.8.4) o convite para continuar
   'Continuar de onde parou?': ['Pick up where you left off?', '¿Seguir donde lo dejaste?', 'Riprendi da dove eri?', 'Reprendre où vous étiez ?'],
   'Ir ao menu': ['Go to menu', 'Ir al menú', 'Vai al menu', 'Aller au menu'], 'Salvo em {0}': ['Saved on {0}', 'Guardado el {0}', 'Salvato il {0}', 'Enregistré le {0}'], 'Dia {0}, {1}': ['Day {0}, {1}', 'Día {0}, {1}', 'Giorno {0}, {1}', 'Jour {0}, {1}'],

@@ -54,7 +54,7 @@
         const d = dd(), I = L.I; L.on = true; if (s.clima) s.clima.trov = Math.max(s.clima.trov || 0, 6);   // (os raios com o mapa aberto são os da ilha)
         I.hora(d.hora); I.clima(clima()); if (!I.viajando) { const f = pos(); I.jogador(f.x, f.z, -Math.PI / 2); }
         if ((L.tL -= dt) <= 0) { L.tL = 1; const J = J_(), j = hojeJ() && J.casa && d.hora > J.h - 4 && d.hora < J.h + 3; if (j !== L.jogo) { L.jogo = j; I.jogo(j); } }
-        I.tick(dt); if (L.hud && L.hud.el.isConnected) L.hud.tick(); pausarRender(true); renderer.render(I.cena, I.camera);
+        I.tick(dt); if (L.hud && L.hud.el.isConnected) L.hud.tick(); pausarRender(true); { const q = () => renderer.render(I.cena, I.camera), m = typeof GRAFICOS !== 'undefined' && GRAFICOS.motor; if (m && m.comCor) m.comCor(q); else q(); }   // (8.8.6) no Bonito, com a cor final dele
       } catch (e) { console.warn('[Metrópole] mapa em ilha:', e); L.falhou = true; parar(); tirarHud(); M.camChave = ''; C.refazer(); }
     }
     async function partir(k, veic) {

@@ -107,7 +107,7 @@
       if (M.modo === 'historia' && !M.indo && (s.modo !== 'livre' || s.dentro)) { fechar(true); return; }   // uma cena, uma ligação ou a madrugada: a tela é dela
       const d = dd(); M.ilha.hora(d.hora); tempo(); if (!M.ilha.viajando) M.ilha.jogador(s.jog.x, s.jog.z, s.jog.yaw); if (s.clima) s.clima.trov = Math.max(s.clima.trov, 6);   // (os raios com o mapa aberto são os da ilha)
       if (M.modo === 'historia' && (M.tL -= dt) <= 0) { M.tL = 1; atualizar(); }
-      M.ilha.tick(dt); M.hud.tick(); pausarRender(true); renderer.render(M.ilha.cena, M.ilha.camera);
+      M.ilha.tick(dt); M.hud.tick(); pausarRender(true); { const q = () => renderer.render(M.ilha.cena, M.ilha.camera), m = typeof GRAFICOS !== 'undefined' && GRAFICOS.motor; if (m && m.comCor) m.comCor(q); else q(); }   // (8.8.6) no Bonito, com a cor final dele
     }
     let kAnt = ''; function atualizar(ja) { const L = lugares(), k = L.map((l) => l.id + (l.fechado ? 0 : 1) + (l.aqui ? 'a' : '') + (l.selo || '') + (l.seloTx || '')).join('|'); if (ja || k !== kAnt) { kAnt = k; M.hud.lugares(L); } }
 
