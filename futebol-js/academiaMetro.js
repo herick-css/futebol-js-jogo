@@ -33,6 +33,7 @@
    - C (o que vem do metropole.js): { api, M, T, t, dd, mt, card, avisoCard, pagar, gravar, acao, parCasa, K, pronto, pxl, PISO, sala }.
    (8.1.1, pedido do Herick) Fora do país a Fernanda não vem: o(a) personal da casa de cada país (PERS_LOCAL, pers()) rende +50% em vez
      do dobro, com as falas próprias. O mesmo contrato semanal (ferAte) e o nome guardado em acad.persLocal.
+   (8.9.1) Os textos da recepção são de quem trabalha no país (txPers); acad.ferBR = a Fernanda já foi contratada no Brasil.
    - (8.4.22) falas e gostos da Violeta, do Índigo e do Breno.
    ===================================================================== */
 (function () {
@@ -125,6 +126,8 @@
     p_pago: X('Deixa que eu pago o meu.', 'Let me pay for mine.', 'Deja que yo pago el mío.', 'Lascia, il mio lo pago io.', 'Laisse, je paie le mien.'),
     p_pronto: X('Prontinho.', 'All set.', 'Listo.', 'Fatto.', 'Et voilà.'),
     // (8.1.1) fora do país: o(a) personal da casa (no lugar da Fernanda, que mora na cidadezinha)
+    o_contratar: X('Contratar um personal', 'Hire a personal trainer', 'Contratar un entrenador', 'Ingaggia un personal', 'Engager un coach'), o_renPers: X('Mais uma semana com {0}', 'Another week with {0}', 'Otra semana con {0}', 'Un’altra settimana con {0}', 'Une semaine de plus avec {0}'),   // (8.9.1)
+    t_personalF: X('Ah, e aqui você pode contratar um personal da casa. A semana é {0} fakes, paga por semana.', 'Oh, and here you can hire one of our in-house trainers. The week is {0} fakes, paid weekly.', 'Ah, y aquí puedes contratar a un entrenador de la casa. La semana cuesta {0} fakes, pago semanal.', 'Ah, e qui puoi ingaggiare un personal della palestra. La settimana costa {0} fakes, pagata a settimana.', 'Ah, et ici tu peux engager un coach de la maison. La semaine coûte {0} fakes, payée chaque semaine.'),
     j_persLocal: X('Não conheço ninguém por aqui. Tem algum personal da casa?', 'I don’t know anyone around here. Do you have an in-house trainer?', 'No conozco a nadie por acá. ¿Tienen algún entrenador de la casa?', 'Non conosco nessuno qui. Avete un personal della palestra?', 'Je ne connais personne ici. Vous avez un coach maison ?'),
     t_persLocalQ: X('Temos {0}, da casa. Rende um pouco menos que um personal de ponta: +50% em cada treino bem feito. Uma semana?', 'We have {0}, in-house. A bit less than a top trainer: +50% on every good workout. One week?', 'Tenemos a {0}, de la casa. Rinde un poco menos que un entrenador top: +50% en cada entrenamiento bien hecho. ¿Una semana?', 'Abbiamo {0}, della palestra. Rende un po’ meno di un personal top: +50% per ogni allenamento fatto bene. Una settimana?', 'On a {0}, de la maison. Un peu moins qu’un coach de haut niveau : +50 % sur chaque bonne séance. Une semaine ?'),
     o_chamarP: X('Chamar {0}', 'Call {0}', 'Llamar a {0}', 'Chiama {0}', 'Appeler {0}'),
@@ -550,13 +553,13 @@
       noBalcao();
       L.camRec = { px: bx.x + 1.4, py: 1.9, pz: bx.z + 3.4, tx: bx.x - 0.5, ty: 1.2, tz: bx.z + 0.4 }; L.cena = true; api.camCena(L.camRec); limparQuadro();
       try {
-      if (!a.conheceu) { a.conheceu = true; await falar('mtAt', t(TX.t_oi)); await falar('mtAt', t(TX.t_plano, mil(PRECO_MES))); await falar('mtAt', T(TX.t_aparelhos)); await falar('mtAt', t(TX.t_personal, mil(PRECO_FER))); calar(); C.gravar(); }
+      if (!a.conheceu) { a.conheceu = true; await falar('mtAt', t(TX.t_oi)); await falar('mtAt', t(TX.t_plano, mil(PRECO_MES))); await falar('mtAt', T(TX.t_aparelhos)); await falar('mtAt', t(pers().local ? TX.t_personalF : TX.t_personal, mil(PRECO_FER))); calar(); C.gravar(); }
       for (;;) {
         const p = parJ(), ops = [], acoes = [];
         const linhas = [temAcesso() ? t(TX.t_vale, dataDe(a.ate - 1)) : T(TX.t_semPlano)]; if (temFer()) { const P = pers(); linhas.push(P.local ? t(TX.t_persAte, P.nome, dataDe(a.ferAte - 1)) : t(TX.t_ferAte, dataDe(a.ferAte - 1))); }   // (8.1.1)
         ops.push({ t: T(temAcesso() ? TX.o_renovar : TX.o_pagar), sub: t(TX.fk, mil(PRECO_MES)), pri: !temAcesso() }); acoes.push('plano');
         if (p && temAcesso() && !parAcesso(p)) { ops.push({ t: t(TX.o_par, p.nome), pri: true }); acoes.push('par'); }
-        ops.push({ t: T(a.ferVeio && !temFer() ? TX.o_renFer : TX.o_personal), sub: t(TX.fkSem, mil(PRECO_FER)), off: temFer() }); acoes.push('fer');
+        ops.push({ t: txPers(), sub: t(TX.fkSem, mil(PRECO_FER)), off: temFer() }); acoes.push('fer');
         ops.push({ t: T(TX.o_ficha) }); acoes.push('ficha'); ops.push({ t: T(TX.o_tchau) }); acoes.push('tchau');
         const r = await C.card({ tit: T(TX.t_menu), txt: linhas.join('\n'), ops }), ac = acoes[r];
         if (!ac || ac === 'tchau') break;
@@ -608,19 +611,23 @@
       const q = PERS_LOCAL[p] || ['Alex Costa', false, 7110];
       return { nome: q[0], fem: q[1], local: true, k: 1.5, ap: () => { const a = api.apFixa ? api.apFixa(q[2], q[1] ? 'F' : 'M') : api.gerarAparencia(q[2], q[1] ? 'F' : 'M'); return Object.assign({}, a, { barba: q[1] ? 0 : a.barba }); } };
     }
+    // (8.9.1, defeito do Herick: em outro país o botão dizia "Mais uma semana com a Fernanda", que nem está lá) o texto é de quem trabalha AQUI: a Fernanda só no
+    //   Brasil, e só se foi ela que ele contratou; fora, "Contratar um personal" ou, se já contratou o(a) da casa deste país, o nome dele(a)
+    const jaFer = () => { const a = dados(); return !!(a.ferBR || (a.ferVeio && !a.persLocal)); };
+    function txPers() { const a = dados(), P = pers(); if (P.local) return a.persLocal === P.nome && !temFer() ? t(TX.o_renPers, P.nome) : T(TX.o_contratar); return T(jaFer() && !temFer() ? TX.o_renFer : TX.o_personal); }
     function criarFer() {
       if (L.fer) return L.fer; let A = null; const P = pers();
       try { A = api.criarNPCFixo(P.ap(), P.fem, 19, ['#151517', '#151517', '#2a2a2e', '#151517']); } catch (e) { console.warn('[Academia] personal:', e); return null; }
       A.vel = 1.4; A.tipo = 'acadM'; A.persNome = P.nome; const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.acFer = { A, nome: P.nome, voz: P.fem ? 0 : 1 }; L.fer = A; return A;
     }
     function tirarFer() { const s = S(); if (s && s.falantesExtra) delete s.falantesExtra.acFer; if (L.fer) { try { api.descartarPessoa(L.fer); } catch (e) { /* nada */ } } L.fer = null; }
-    const conheceFer = () => { try { const c = api.historia ? api.historia().ler('cidade') : null; return !!(c && c.academia && c.academia.conheceuFernanda) || !!dados().ferVeio; } catch (e) { return !!dados().ferVeio; } };
+    const conheceFer = () => { try { const c = api.historia ? api.historia().ler('cidade') : null; return !!(c && c.academia && c.academia.conheceuFernanda) || jaFer(); } catch (e) { return jaFer(); } };
     async function contratarFer() {
       const a = dados();
       if (!temAcesso()) { await falar('mtAt', T(TX.t_planoPrimeiro)); calar(); return; }
       const P = pers();   // (8.1.1) a Fernanda (no Brasil) ou o(a) personal da casa (fora)
       if (L.fer && L.fer.persNome !== P.nome) tirarFer();                  // mudou de país com a semana em curso: quem aparece é o daqui
-      if (a.ferVeio && !temFer() && (!P.local || a.persLocal === P.nome)) { const r = await C.card({ tit: P.nome, txt: P.local ? t(TX.t_persAcabou, P.nome, mil(PRECO_FER)) : t(TX.t_ferAcabou, mil(PRECO_FER)), ops: [{ t: T(TX.o_renFer), sub: t(TX.fkSem, mil(PRECO_FER)), pri: true }, { t: T(TX.agoraNao) }] }); if (r !== 0) return; }
+      if (!temFer() && (P.local ? a.persLocal === P.nome : jaFer())) { const r = await C.card({ tit: P.nome, txt: P.local ? t(TX.t_persAcabou, P.nome, mil(PRECO_FER)) : t(TX.t_ferAcabou, mil(PRECO_FER)), ops: [{ t: txPers(), sub: t(TX.fkSem, mil(PRECO_FER)), pri: true }, { t: T(TX.agoraNao) }] }); if (r !== 0) return; }
       else if (P.local) {
         await falar('mtAt', T(TX.t_quem)); await falar('jog', T(TX.j_persLocal)); await falar('mtAt', t(TX.t_persLocalQ, P.nome)); calar();
         const r = await C.card({ tit: P.nome, txt: t(TX.comPers, P.nome), ops: [{ t: t(TX.o_chamarP, P.nome), sub: t(TX.fkSem, mil(PRECO_FER)), pri: true }, { t: T(TX.agoraNao) }] }); if (r !== 0) return;
@@ -630,7 +637,7 @@
         const r = await C.card({ tit: 'Fernanda', txt: T(TX.t_ferQ), ops: [{ t: T(TX.o_chamarFer), sub: t(TX.fkSem, mil(PRECO_FER)), pri: true }, { t: T(TX.agoraNao) }] }); if (r !== 0) return;
       }
       if (!C.pagar(PRECO_FER)) { await falar('mtAt', t(TX.t_semGrana, mil(PRECO_FER))); calar(); return; }
-      const conhecia = conheceFer(); a.ferAte = Math.max(a.ferAte | 0, dia()) + DIAS_FER; const nova = !a.ferVeio; a.ferVeio = true; if (P.local) a.persLocal = P.nome; C.gravar();
+      const conhecia = conheceFer(); a.ferAte = Math.max(a.ferAte | 0, dia()) + DIAS_FER; const jaBR = jaFer(); a.ferVeio = true; if (P.local) { a.ferBR = jaBR; a.persLocal = P.nome; } else a.ferBR = true; C.gravar();
       await falar('mtAt', T(P.local ? TX.t_persPago : TX.t_ferPago)); calar();
       if (!ferHorario()) { await falar('mtAt', P.local ? t(TX.t_persFolga, P.nome) : T(TX.t_ferFolga)); calar(); return; }
       // ela chega pela porta e vem até o jogador
@@ -643,7 +650,7 @@
         await ir(F, 0.6, 5.1, 1.4); F.tipo = 'acadM'; virar(F, J.x, J.z); virar(J, F.x, F.z);
         api.camCena({ px: 2.5, py: 2.6, pz: 2.5, tx: 0.95, ty: 1.1, tz: 5.2 }); limparQuadro();   // ela se apresenta: a câmera de dentro do vidro pega o rosto dela (três quartos)
         if (P.local) { await falar('acFer', t(TX.p_chega, P.nome)); await falar('acFer', T(TX.p_regra)); }
-        else { await falar('acFer', T(conhecia || !nova ? TX.f_chegaConhece : TX.f_chegaNova)); await falar('acFer', T(TX.f_regra)); }
+        else { await falar('acFer', T(conhecia ? TX.f_chegaConhece : TX.f_chegaNova)); await falar('acFer', T(TX.f_regra)); }
         calar();
         F.cena = false;
       } finally { api.camCena(L.camRec || null); L.cena = !!L.camRec; if (M.comp && M.comp.ator()) M.comp.prender(false); }

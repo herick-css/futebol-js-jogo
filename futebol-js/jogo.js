@@ -69,7 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.10.0';
+const VERSAO_JOGO = '8.10.1';
+// 8.10.1 (pedido do Herick): os bichos VOLTARAM A SER QUADRADOS, como o jogo todo (a versão arredondada, que não foi para o GitHub, saiu); só o husky mudou, também em caixas: a orelha era um cone pontudo. O material certo no modo Bonito ficou.
+//   No mesmo pacote: (1) OS BICHOS DE ESTIMAÇÃO REFEITOS (bichos.js): cada parte com o seu material (no modo Bonito o caramelo virava madeira e o husky, metal).
+//   (2) AS DUAS VETERINÁRIAS por dentro (veterinarias.js, novo): o canil com os bichos da adoção de verdade, consultório, loja, espera, banho e tosa, preços, vacinas e horário. (3) Na academia de outro país, "Contratar um personal" no lugar do nome da Fernanda.
 // 8.9.0 (pedido do Herick, escolhida entre 5 propostas): A HUD DA CIDADEZINHA NO CELULAR (celularCidade.js). A tela fica com o celular (e o número do que está pendente), a fome, o relógio, a pausa e a guia até a marca; as
 //   missões em linhas (lugar, hora, distância e seta), o dinheiro, a data, o mapa, a pausa e as mensagens (que agora ficam guardadas no Zap Zap) moram no celular, com o jogo andando do lado. Nos três empregos, o turno é uma barra só.
 // 8.10.0 (pedido do Herick): OS VEÍCULOS DA CIDADE GRANDE. Modelos novos dos 12 veículos (veiculos.js), com cabine, bancos, rodas que
@@ -25972,7 +25975,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '

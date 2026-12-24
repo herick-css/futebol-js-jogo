@@ -6,9 +6,13 @@
    - O PEDIDO: "adotar um animal de rua que está te seguindo, podendo ele ser um gato ou cachorro aleatório (crie 5 cachorros e 5 gatos,
      o animal e raça é sorteado). Esse evento só acontece uma vez e ele fica em casa. Configure o sistema parecido com o Grão. Faça com
      que uma casa possa ter o Grão e mais um animal."
-   - AS RAÇAS (RACAS): os cães Caramelo (o vira-lata), Salsicha, Pug, Husky e Poodle; os gatos Frajola, Siamês, Laranja (tigrado),
-     Pretinho e Persa. Cada um é um modelo feito por código (caixas, como o Grão do namoro.js), com o mesmo esqueleto do Grão (corpo,
-     cabeça, olhos, orelhas, 4 pernas, cauda em 6 gomos, sombra) e a ESCALA da raça na raiz (o husky é o maior; o pug, o menor cão).
+   - AS RAÇAS (RACAS): os cães Caramelo (o vira-lata), Salsicha, Pug, Husky, Poodle e Golden; os gatos Frajola, Siamês, Laranja (tigrado),
+     Pretinho, Persa e Tricolor. Cada um é um modelo feito por código (caixas, como o Grão do namoro.js), com o mesmo esqueleto do Grão (corpo,
+     cabeça, olhos, orelhas, 4 pernas, cauda em gomos, sombra) e a ESCALA da raça na raiz (o husky é o maior; o pug, o menor cão).
+     (8.10.1, regra do Herick) O BICHO É QUADRADO, porque o jogo todo é quadrado: nada de tubo arredondado. O husky foi redesenhado em caixas: a orelha era
+     um cone pontudo e virou duas caixas em degrau; ganhou a capa escura, a máscara com a risca e o focinho mais curto.
+     O MATERIAL vai em cada caixa (28 pelo, 22 nariz, 23 olho): sem isso o modo Bonito adivinhava pela cor e o caramelo virava madeira, o husky, metal.
+   - parado(guardar, raca, estado, t): o bicho numa malha só, sem animação (os das gaiolas, veterinarias.js).
    - A POSE (pose): a mesma tabela de estados do Grão (dorme, deita, senta, anda, corre, pula, come, esfrega, estica) e, para os cães,
      'abana' (o rabo para cima, balançando rápido, a língua para fora) e as orelhas caídas balançando no passo.
    - EM CASA (casa): a vida própria, como o Grão (casaPar.js), mas uma instância por bicho: passeia pela grade da casa, dorme na
@@ -19,7 +23,7 @@
      Morando na cidadezinha cabe 1; na cidade grande, 3 (o da cidadezinha vai junto e já ocupa uma vaga). O Grão é da Lúcia: não entra na conta.
      lista(d) lê (e converte o save antigo, dados.metro.bicho), limite(d), cabe(d) e adotar(d, o). Quem adota: adocao.js (a veterinária) e
      eventosRua.js (a rua). As raças novas são o Golden e a Tricolor.
-   DESEMPENHO: um bicho é ~40 caixas pequenas (o mesmo tamanho do Grão), materiais em cache por cor; nada roda sem a casa na tela.
+   DESEMPENHO: um bicho é ~40 caixas, juntas em ~17 desenhos (parado: 1 desenho); nada roda sem a casa na tela.
    ===================================================================== */
 (function () {
   'use strict';
@@ -38,8 +42,8 @@
       cor: { pelo: '#6a3418', pelo2: '#5a2a12', claro: '#a8642a', rosa: '#1c1210', olho: '#3a2010', pupila: '#0a0604', bigode: '#a8642a', lingua: '#e86a7a' } },
     { id: 'pug', esp: 'cao', nome: X('Pug', 'Pug', 'Pug', 'Carlino', 'Carlin'), esc: 1.35, corpo: 0.85, perna: 0.85, focinho: 0.35, orelha: 'caida', cauda: 'enrolada', grande: false,
       cor: { pelo: '#d8c09a', pelo2: '#c8b088', claro: '#e8d4b4', rosa: '#1c1612', olho: '#2a1a10', pupila: '#0a0604', bigode: '#2a2018', lingua: '#e86a7a', focinho: '#2a2018', orelha: '#2a2018' } },
-    { id: 'husky', esp: 'cao', nome: X('Husky', 'Husky', 'Husky', 'Husky', 'Husky'), esc: 2.0, corpo: 1.1, perna: 1.1, focinho: 1.05, orelha: 'pe', cauda: 'felpuda', grande: true, extra: 'mascara',
-      cor: { pelo: '#6a7480', pelo2: '#5a6470', claro: '#f2f2ee', rosa: '#1c1c20', olho: '#6ab8f0', pupila: '#0a1420', bigode: '#f2f2ee', lingua: '#e86a7a' } },
+    { id: 'husky', esp: 'cao', nome: X('Husky', 'Husky', 'Husky', 'Husky', 'Husky'), esc: 2.0, corpo: 1.1, perna: 1.1, focinho: 0.75, orelha: 'pe', cauda: 'felpuda', grande: true, extra: 'mascara',
+      cor: { pelo: '#7d8792', pelo2: '#6c7681', capa: '#3f4751', orelha: '#3f4751', claro: '#f2f2ee', rosa: '#1c1c20', olho: '#6ab8f0', pupila: '#0a1420', bigode: '#f2f2ee', lingua: '#e86a7a' } },
     { id: 'poodle', esp: 'cao', nome: X('Poodle', 'Poodle', 'Caniche', 'Barboncino', 'Caniche'), esc: 1.5, corpo: 0.95, perna: 1.2, focinho: 0.95, orelha: 'caida', cauda: 'pompom', grande: false, extra: 'cachos',
       cor: { pelo: '#f4f2ec', pelo2: '#e4e0d6', claro: '#fbfaf6', rosa: '#1c1c20', olho: '#1c1c20', pupila: '#000000', bigode: '#e4e0d6', lingua: '#e86a7a' } },
     { id: 'golden', esp: 'cao', nome: X('Golden', 'Golden retriever', 'Golden', 'Golden', 'Golden'), esc: 1.95, corpo: 1.15, perna: 1.05, focinho: 1.1, orelha: 'caida', cauda: 'felpuda', grande: true, extra: 'franja',
@@ -64,15 +68,22 @@
   };
 
   // ------------------------------------------------------------------ O MODELO (o mesmo esqueleto do Grão; a raça muda as caixas)
+  //   (8.10.1, pedido do Herick) QUADRADO, como o jogo todo: tudo aqui é caixa. A versão arredondada da 8.9.1 saiu. O que ficou dela é o MATERIAL: cada caixa
+  //   diz do que é feita, no tamanho da normal (1 + o número do graficos.js): 28 pelo, 22 nariz, 23 olho. Sem isso o modo Bonito adivinhava pela cor.
+  const PELO = 28, NARIZ = 22, OLHO = 23;
   function criarModelo(guardar, raca) {
     const R0 = RACA[raca] || RACAS[0], C = R0.cor, cao = R0.esp === 'cao', L = R0.corpo || 1, Pn = R0.perna || 1;
-    const mats = {}, mat = (c) => mats[c] || (mats[c] = guardar(new THREE.MeshLambertMaterial({ color: c })));
-    const box = (pai, w, h, d, c, x, y, z) => { const m = new THREE.Mesh(guardar(new THREE.BoxGeometry(w, h, d)), mat(c)); m.position.set(x, y, z); pai.add(m); return m; };
+    const hk = R0.id === 'husky', mats = {}, mat = (c) => mats[c] || (mats[c] = guardar(new THREE.MeshLambertMaterial({ color: c })));
+    const box = (pai, w, h, d, c, x, y, z) => { const m = new THREE.Mesh(guardar(new THREE.BoxGeometry(w, h, d)), mat(c)); m.position.set(x, y, z); pai.add(m); return m; }, feito = (m, gt) => { m.gt = gt; return m; };   // feito: a caixa que não é de pelo
     const raiz = new THREE.Group(), corpo = new THREE.Group(); corpo.position.y = 0.185; raiz.add(corpo);
     const fofo = R0.extra === 'pelo' ? 1.18 : R0.extra === 'cachos' ? 1.12 : 1;
     box(corpo, 0.34 * L, 0.145 * fofo, 0.15 * fofo, C.pelo, 0, 0, 0);                  // tronco
     box(corpo, 0.12, 0.155 * fofo, 0.156 * fofo, C.pelo2, 0.13 * L, 0.008, 0);         // peito
     box(corpo, 0.24 * L, 0.03, 0.12, C.claro, 0.02, -0.07 * fofo, 0);                  // barriga clara
+    if (hk) {                                                             // (8.10.1) o husky: a capa escura nas costas, o colarinho de pelo branco e o pescoço forte
+      box(corpo, 0.345 * L, 0.05, 0.156, C.capa, -0.004, 0.054, 0); box(corpo, 0.13, 0.04, 0.162, C.capa, 0.12 * L, 0.066, 0);
+      box(corpo, 0.10, 0.11, 0.125, C.pelo, 0.175 * L, 0.055, 0); box(corpo, 0.06, 0.10, 0.128, C.claro, 0.205 * L, 0.02, 0); box(corpo, 0.105, 0.03, 0.10, C.capa, 0.165 * L, 0.112, 0);
+    }
     if (R0.extra === 'peito' || R0.extra === 'mascara') box(corpo, 0.07, 0.11, 0.158 * fofo, C.claro, 0.19 * L, -0.02, 0);   // o peito branco (frajola, husky)
     if (R0.id === 'laranja') for (const x of [-0.1, -0.03, 0.04]) box(corpo, 0.03, 0.006, 0.152, C.pelo2, x, 0.074, 0);   // as listras do tigrado
     if (R0.extra === 'manchas') for (const [w, h, d, c, x, y, z] of [[0.11, 0.1, 0.156, C.m1, -0.09, 0.03, 0], [0.09, 0.09, 0.08, C.m2, 0.03, 0.035, 0.038], [0.07, 0.07, 0.08, C.m1, 0.1, 0.05, -0.04]]) box(corpo, w, h, d, c, x, y, z);   // (8.6.0) as manchas da tricolor
@@ -85,12 +96,15 @@
     let nariz;
     if (cao) {                                                            // o focinho do cão: comprido (o salsicha), médio, achatado (o pug)
       const fl = 0.035 + fz * 0.055; box(cab, fl, 0.055, 0.075, C.focinho || C.claro, 0.085 + fl / 2, -0.02, 0);
-      nariz = box(cab, 0.022, 0.022, 0.032, C.rosa, 0.085 + fl + 0.006, -0.002, 0);
-      if (R0.extra === 'mascara') { box(cab, 0.06, 0.03, 0.142, C.claro, 0.06, -0.035, 0); box(cab, 0.02, 0.02, 0.1, C.claro, 0.085, 0.045, 0); }   // a máscara branca do husky
+      nariz = feito(box(cab, 0.022, 0.022, 0.032, C.rosa, 0.085 + fl + 0.006, -0.002, 0), NARIZ);
+      if (hk) {                                                           // (8.10.1) a máscara: o gorro escuro com a risca até o focinho, as bochechas e as sobrancelhas brancas
+        box(cab, 0.134, 0.036, 0.136, C.capa, 0.019, 0.064, 0); box(cab, 0.06, 0.066, 0.146, C.claro, 0.058, -0.012, 0); box(cab, 0.008, 0.09, 0.022, C.capa, 0.085, 0.036, 0);
+        for (const s of [-1, 1]) box(cab, 0.009, 0.016, 0.026, C.claro, 0.086, 0.072, s * 0.036); box(cab, fl * 0.9, 0.012, 0.03, C.capa, 0.085 + fl * 0.45, 0.009, 0); box(cab, fl * 0.8, 0.014, 0.06, '#d8d8d4', 0.085 + fl * 0.4, -0.052, 0);
+      }
       if (R0.extra === 'cachos') box(cab, 0.1, 0.06, 0.12, C.claro, 0.0, 0.1, 0);   // o topete do poodle
     } else {
       box(cab, 0.05, 0.05, 0.08, R0.extra === 'pontas' ? C.ponta : C.claro, 0.095, -0.012, 0);   // focinho (o siamês: a máscara escura)
-      nariz = box(cab, 0.014, 0.016, 0.024, C.rosa, 0.122, 0.01, 0);
+      nariz = feito(box(cab, 0.014, 0.016, 0.024, C.rosa, 0.122, 0.01, 0), NARIZ);
       if (R0.extra === 'pelo') box(cab, 0.06, 0.1, 0.17, C.claro, 0.01, -0.03, 0);   // a juba do persa
     }
     if (R0.extra === 'manchas') { box(cab, 0.09, 0.05, 0.072, C.m1, 0.02, 0.062, 0.037); box(cab, 0.09, 0.05, 0.07, C.m2, 0.015, 0.062, -0.037); }   // (8.6.0)
@@ -99,16 +113,18 @@
     const olhos = [];
     for (const s of [-1, 1]) {
       const o = new THREE.Group(); o.position.set(0.087, 0.045, s * 0.036); cab.add(o);
-      box(o, 0.012, cao ? 0.026 : 0.032, cao ? 0.026 : 0.03, C.olho, 0, 0, 0); box(o, 0.014, 0.018, 0.012, C.pupila, 0.001, 0, 0); olhos.push(o);
+      feito(box(o, 0.012, cao ? 0.026 : 0.032, cao ? 0.026 : 0.03, C.olho, 0, 0, 0), OLHO); feito(box(o, 0.014, 0.018, 0.012, C.pupila, 0.001, 0, 0), OLHO); olhos.push(o);
       if (!cao) { const b1 = box(cab, 0.004, 0.004, 0.085, C.bigode, 0.112, -0.012, s * 0.07); b1.rotation.x = s * 0.18; const b2 = box(cab, 0.004, 0.004, 0.08, C.bigode, 0.112, -0.024, s * 0.07); b2.rotation.x = -s * 0.12; }
     }
     const orelhas = [], oc = C.orelha || (R0.extra === 'pontas' ? C.ponta : C.pelo);
     for (const s of [-1, 1]) {
       const o = new THREE.Group(); o.position.set(0.0, 0.08, s * 0.045); cab.add(o); o.tipo = R0.orelha; o.lado = s;
-      if (R0.orelha === 'gato' || R0.orelha === 'pe') {                   // em pé: o cone (o husky, maior)
-        const k = R0.orelha === 'pe' ? 1.25 : 1;
+      if (R0.orelha === 'pe') {                                             // (8.10.1, pedido do Herick) a do husky: era um cone, pontudo; agora são duas caixas em degrau, com o forro claro na frente
+        box(o, 0.024, 0.052, 0.046, oc, 0, 0.022, 0); box(o, 0.024, 0.022, 0.028, oc, 0, 0.056, 0); box(o, 0.006, 0.036, 0.026, C.claro, 0.0125, 0.02, 0); box(o, 0.006, 0.014, 0.013, C.claro, 0.0125, 0.044, 0);
+      } else if (R0.orelha === 'gato') {                                    // a do gato: o cone de quatro lados
+        const k = 1;
         const e = new THREE.Mesh(guardar(new THREE.ConeGeometry(0.034 * k, 0.065 * k, 4)), mat(oc)); e.position.y = 0.03 * k; e.rotation.y = Math.PI / 4; o.add(e);
-        const i = new THREE.Mesh(guardar(new THREE.ConeGeometry(0.02 * k, 0.045 * k, 4)), mat(R0.orelha === 'pe' ? C.claro : C.rosa)); i.position.set(0.011, 0.025 * k, 0); i.rotation.y = Math.PI / 4; o.add(i);
+        const i = new THREE.Mesh(guardar(new THREE.ConeGeometry(0.02 * k, 0.045 * k, 4)), mat(C.rosa)); i.position.set(0.011, 0.025 * k, 0); i.rotation.y = Math.PI / 4; o.add(i);
       } else if (R0.orelha === 'meia') {                                  // o caramelo: a ponta dobrada
         box(o, 0.035, 0.05, 0.03, oc, 0, 0.02, 0); const p = box(o, 0.034, 0.03, 0.03, C.pelo2, 0.012, 0.045, 0); p.rotation.z = -0.9;
       } else {                                                            // caídas: pendem do lado da cabeça (o salsicha, compridas)
@@ -119,7 +135,8 @@
     const pernas = [], ph = 0.13 * Pn, pc = R0.extra === 'pontas' ? C.ponta : (R0.extra === 'peito' || R0.extra === 'mascara') ? C.claro : C.pelo;
     for (const [x, z] of [[0.115 * L, 0.045], [0.115 * L, -0.045], [-0.12 * L, 0.045], [-0.12 * L, -0.045]]) {
       const p = new THREE.Group(); p.position.set(x, -0.04, z); corpo.add(p);
-      box(p, 0.045, ph, 0.045, C.pelo, 0, -ph / 2, 0); box(p, 0.052, 0.026, 0.056, pc === C.pelo ? C.claro : pc, 0.008, -ph - 0.002, 0);
+      box(p, 0.045, ph, 0.045, hk ? C.claro : C.pelo, 0, -ph / 2, 0); if (hk) box(p, 0.056, ph * 0.5, 0.05, C.pelo, 0, -ph * 0.16, 0);   // a coxa cinza e a canela branca do husky
+      box(p, 0.052, 0.026, 0.056, pc === C.pelo ? C.claro : pc, 0.008, -ph - 0.002, 0);
       if (R0.extra === 'cachos') box(p, 0.07, 0.05, 0.07, C.claro, 0, -ph + 0.03, 0);   // as "botas" do poodle
       pernas.push(p);
     }
@@ -127,7 +144,7 @@
     const ct = R0.cauda, nG = ct === 'enrolada' ? 4 : ct === 'pompom' ? 4 : 6, gL = ct === 'fina' ? 0.05 : 0.052, gW = ct === 'felpuda' ? 0.06 : ct === 'fina' ? 0.024 : 0.034;
     for (let i = 0; i < nG; i++) {
       const s = new THREE.Group(); s.position.set(i === 0 ? -0.17 * L : -gL, i === 0 ? 0.035 : 0, 0); pai.add(s);
-      const ult = i === nG - 1, cor = R0.extra === 'manchas' ? (i % 3 === 1 ? C.m1 : C.m2) : R0.extra === 'pontas' && i > 1 ? C.ponta : ult && !cao ? C.claro : i % 2 && R0.id === 'laranja' ? C.pelo2 : C.pelo;
+      const ult = i === nG - 1, cor = R0.extra === 'manchas' ? (i % 3 === 1 ? C.m1 : C.m2) : R0.extra === 'pontas' && i > 1 ? C.ponta : hk ? (i > 3 ? C.claro : i % 2 ? C.pelo : C.capa) : ult && !cao ? C.claro : i % 2 && R0.id === 'laranja' ? C.pelo2 : C.pelo;
       box(s, gL + 0.004, gW, gW, cor, -gL / 2, 0, 0);
       if (ult && ct === 'pompom') box(s, 0.08, 0.08, 0.08, C.claro, -gL, 0, 0);
       cauda.push(s); pai = s;
@@ -138,12 +155,21 @@
     // (8.6.0) cada parte que se mexe junta vira UMA malha com a cor nos vértices: o bicho cai de ~38 para ~18 chamadas de desenho (agora cabem 3 em casa)
     const mv = guardar(new THREE.MeshLambertMaterial({ vertexColors: true })), v3 = new THREE.Vector3(), nm = new THREE.Matrix3();
     const fundir = (g) => {
-      const L0 = g.children.filter((o) => o.isMesh && o !== boca && o !== lingua); if (L0.length < 2) return; const P = [], N = [], K = [];
-      for (const m of L0) { m.updateMatrix(); nm.getNormalMatrix(m.matrix); const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, a = q.attributes.position, b = q.attributes.normal, k = m.material.color; for (let i = 0; i < a.count; i++) { v3.fromBufferAttribute(a, i).applyMatrix4(m.matrix); P.push(v3.x, v3.y, v3.z); v3.fromBufferAttribute(b, i).applyMatrix3(nm).normalize(); N.push(v3.x, v3.y, v3.z); K.push(k.r, k.g, k.b); } g.remove(m); }
+      const L0 = g.children.filter((o) => o.isMesh && o !== boca && o !== lingua); if (!L0.length) return; const P = [], N = [], K = [];
+      for (const m of L0) { m.updateMatrix(); nm.getNormalMatrix(m.matrix); const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, a = q.attributes.position, b = q.attributes.normal, k = m.material.color, gt = 1 + (m.gt || PELO); for (let i = 0; i < a.count; i++) { v3.fromBufferAttribute(a, i).applyMatrix4(m.matrix); P.push(v3.x, v3.y, v3.z); v3.fromBufferAttribute(b, i).applyMatrix3(nm).normalize().multiplyScalar(gt); N.push(v3.x, v3.y, v3.z); K.push(k.r, k.g, k.b); } g.remove(m); }
       const geo = guardar(new THREE.BufferGeometry()); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.add(new THREE.Mesh(geo, mv));
     };
     for (const g of [corpo, cab, ...olhos, ...orelhas, ...pernas, ...cauda]) fundir(g);
+    for (const [m, y] of [[boca, NARIZ], [lingua, NARIZ]]) m.material.userData.gfxMat = y;
     return { raiz, corpo, cab, olhos, orelhas, pernas, cauda, boca, lingua, nariz, sombra, x: 0, y: 0, z: 0, yaw: 0, estado: 'senta', t: 0, fase: 0, rota: null, vel: 0.7, pulo: null, piscar: 2, raca: R0.id, cao, esc: R0.esc, L, Pn, ct };
+  }
+  // (8.9.1) o bicho parado numa pose, numa malha só (um desenho): os das gaiolas da clínica. A base fica em y = 0, olhando para +x
+  function parado(guardar, raca, estado, t) {
+    const lixo = [], G = criarModelo((o) => { lixo.push(o); return o; }, raca); G.estado = estado || 'senta'; G.t = t || 0.4; G.piscar = 9; pose(G, 0.016); G.raiz.updateMatrixWorld(true);
+    const P = [], N = [], K = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    G.raiz.traverse((m) => { if (!m.isMesh || !m.visible) return; let a = m.geometry; if (a.index) { a = a.toNonIndexed(); lixo.push(a); } nm.getNormalMatrix(m.matrixWorld); const p = a.attributes.position, n = a.attributes.normal, c = a.attributes.color, k = m.material.color; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i); const l = c ? v.length() : 1 + PELO; v.applyMatrix3(nm).normalize().multiplyScalar(l); N.push(v.x, v.y, v.z); if (c) K.push(c.getX(i), c.getY(i), c.getZ(i)); else K.push(k.r, k.g, k.b); } });
+    const g = guardar(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.computeBoundingBox(); for (const o of lixo) try { o.dispose(); } catch (e) { /* nada */ }
+    return new THREE.Mesh(g, guardar(new THREE.MeshLambertMaterial({ vertexColors: true })));
   }
 
   // ------------------------------------------------------------------ A POSE (a do Grão, com o comprimento e a perna da raça; o cão abana)
@@ -155,22 +181,27 @@
     for (const o of G.orelhas) { o.rotation.set(0, 0, 0); }
     G.boca.visible = false; G.lingua.visible = false;
     let abre = 1;
-    const caudaCurva = (base, onda, vel, amp) => { G.cauda.forEach((s, i) => { s.rotation.set(0, i === 0 ? 0 : Math.sin(t * vel + i * 0.7) * amp, i === 0 ? base : onda + Math.sin(t * vel * 0.8 + i) * amp * 0.4); s.scale.set(1, 1, 1); }); };
+    const caudaCurva = (base, onda, vel, amp) => { G.cauda.forEach((s, i) => { s.rotation.set(0, i === 0 ? 0 : Math.sin(t * vel + i * 0.7) * amp, i === 0 ? -base : -onda - Math.sin(t * vel * 0.8 + i) * amp * 0.4); s.scale.set(1, 1, 1); }); };   // (8.9.1) para cima é o ângulo negativo: o rabo que devia ficar em pé entrava no chão
     const caudaCao = (vel, amp) => {                                      // o rabo do cão: para cima e balançando de lado; o enrolado fica enrolado
-      if (G.ct === 'enrolada') { G.cauda.forEach((s, i) => s.rotation.set(Math.sin(t * vel) * amp * 0.5, 0, i === 0 ? 1.6 : 1.2)); return; }
-      G.cauda.forEach((s, i) => s.rotation.set(0, Math.sin(t * vel + i * 0.4) * amp, i === 0 ? (G.ct === 'felpuda' ? 1.9 : 0.9) : (G.ct === 'felpuda' ? 0.35 : 0.08)));
+      if (G.ct === 'enrolada') { G.cauda.forEach((s, i) => s.rotation.set(Math.sin(t * vel) * amp * 0.5, 0, i === 0 ? -1.6 : -1.2)); return; }
+      G.cauda.forEach((s, i) => s.rotation.set(0, Math.sin(t * vel + i * 0.4) * amp, i === 0 ? (G.raca === 'golden' ? -0.35 : G.ct === 'felpuda' ? -1.7 : -0.9) : (G.raca === 'golden' ? -0.05 : G.ct === 'felpuda' ? -0.35 : -0.08)));
+    };
+    // sentado: o rabo desce até o chão nos dois primeiros gomos e deita (o do gato dá a volta; o do cão varre)
+    const caudaChao = (vel, amp, volta) => {
+      const th = c.rotation.z, y = c.position.y - 0.17 * L * Math.sin(th) + 0.035 * Math.cos(th) - 0.024, a = Math.asin(Math.max(0, Math.min(0.98, y / 0.104)));
+      G.cauda.forEach((s, i) => { s.scale.set(1, 1, 1); s.rotation.set(0, i < 2 ? 0 : volta + Math.sin(t * vel + i * 0.4) * amp, i === 0 ? a - th : i === 2 ? -a : 0); });
     };
     if (e === 'dorme' || e === 'deita') {
       c.position.y = 0.082 * (0.5 + 0.5 * Pn); c.scale.y = 1 + Math.sin(t * 1.6) * 0.035;
       for (const [i, p] of P.entries()) { p.rotation.z = i < 2 ? 1.2 : -1.2; p.scale.y = 0.38; p.position.y = -0.045; }
       cab.position.set(0.2 * L, e === 'deita' ? 0.05 : 0.0, e === 'deita' ? 0 : 0.02); cab.rotation.z = e === 'deita' ? 0.05 : -0.18; cab.rotation.x = e === 'deita' ? 0 : 0.22;
-      const lado = G.caudaLado || 1; G.cauda.forEach((s, i) => { s.rotation.set(0, (i === 0 ? 0.9 : 0.42) * lado, i === 0 ? -0.35 : 0); });
+      if (G.ct === 'enrolada') caudaCao(1, 0.02); else caudaChao(1.2, 0.03, (cao ? 0.34 : 0.55) * (G.caudaLado || 1));   // (8.9.1) o rabo deita no chão e dá a volta
       if (e !== 'deita') abre = 0.15;
     } else if (e === 'senta') {
-      c.rotation.z = 0.55; c.position.set(-0.03, 0.17 * (0.5 + 0.5 * Pn), 0);
-      P[0].rotation.z = P[1].rotation.z = -0.55; P[2].rotation.z = P[3].rotation.z = 0.95; P[2].position.y = P[3].position.y = -0.05;
-      cab.rotation.z = -0.5 + Math.sin(t * 0.7) * 0.06; cab.rotation.y = Math.sin(t * 0.45) * 0.25;
-      if (cao) { caudaCao(3, 0.25); G.lingua.visible = Math.sin(t * 0.6) > 0.2; } else G.cauda.forEach((s, i) => { s.rotation.set(0, i === 0 ? 0.6 : 0.35 + Math.sin(t * 1.5 + i) * 0.08, i === 0 ? -1.0 : 0); });
+      const th = L > 1.3 ? 0.34 : 0.55; c.rotation.z = th; c.position.set(-0.03, 0.17 * (0.5 + 0.5 * Pn), 0);   // (8.9.1) o comprido levanta menos a frente: a garupa não entra no chão
+      P[0].rotation.z = P[1].rotation.z = -th; P[2].rotation.z = P[3].rotation.z = 0.95; P[2].position.y = P[3].position.y = -0.05;
+      cab.rotation.z = 0.05 - th + Math.sin(t * 0.7) * 0.06; cab.rotation.y = Math.sin(t * 0.45) * 0.25;
+      if (cao) { if (G.ct === 'enrolada') caudaCao(3, 0.25); else caudaChao(5, 0.22, 0); G.lingua.visible = Math.sin(t * 0.6) > 0.2; } else caudaChao(1.5, 0.08, 0.5 * (G.caudaLado || 1));
     } else if (e === 'anda' || e === 'corre' || e === 'esfrega' || e === 'abana') {
       const vel = e === 'corre' ? 15 : e === 'abana' ? 0 : 7.5, amp = e === 'corre' ? 0.85 : 0.5; G.fase += dt * vel; const s = Math.sin(G.fase);
       if (e !== 'abana') { P[0].rotation.z = s * amp; P[3].rotation.z = s * amp; P[1].rotation.z = -s * amp; P[2].rotation.z = -s * amp; }
@@ -184,7 +215,7 @@
       P[0].rotation.z = P[1].rotation.z = 0.9 - k * 0.4; P[2].rotation.z = P[3].rotation.z = -1.1 + k * 0.3;
       c.rotation.z = 0.35 - k * 0.7; caudaCurva(0.5, 0, 2, 0.05);
     } else if (e === 'come' || e === 'bebe') {
-      c.rotation.z = -0.12; cab.position.set(0.2 * L, -0.02, 0); cab.rotation.z = -0.75 + Math.sin(t * (e === 'bebe' ? 9 : 5)) * 0.06;
+      c.rotation.z = -0.12; cab.position.set(0.2 * L, -0.02, 0); cab.rotation.z = -0.75 * Math.min(1, 0.1 + Pn) + Math.sin(t * (e === 'bebe' ? 9 : 5)) * 0.06;
       P[0].rotation.z = P[1].rotation.z = 0.18; P[2].rotation.z = P[3].rotation.z = -0.1;
       if (cao) caudaCao(4, 0.3); else caudaCurva(1.2, -0.3, 2.2, 0.12);
     } else if (e === 'estica') {
@@ -329,5 +360,6 @@
   const naGrande = (d) => !!(d && d.metro && d.metro.ativa), limite = (d) => (naGrande(d) ? 3 : 1), cabe = (d) => lista(d).length < limite(d);
   function adotar(d, o) { const b = { raca: o.raca, nome: o.nome, desde: d.dia | 0, carinho: -1, onde: o.onde || 'rua' }; if (o.id) b.id = o.id; lista(d).push(b); return b; }
 
-  window.FutebolJS.registrarFase({ id: 'bichos', nome: 'Os bichos de estimação', nucleoMinimo: '8.0.57', iniciar: async () => {}, RACAS, RACA, criarModelo, pose, mover, casa, Sons, lista, limite, cabe, adotar, naGrande, _tx: TX });
+  window.FutebolJS._bichos = { criarModelo, parado, RACA };              // (8.9.1) o namoro.js (o Grão) e as clínicas (veterinarias.js) montam na hora
+  window.FutebolJS.registrarFase({ id: 'bichos', nome: 'Os bichos de estimação', nucleoMinimo: '8.0.57', iniciar: async () => {}, RACAS, RACA, criarModelo, parado, pose, mover, casa, Sons, lista, limite, cabe, adotar, naGrande, _tx: TX });
 })();

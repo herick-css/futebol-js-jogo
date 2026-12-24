@@ -435,7 +435,7 @@
     for (const o of G.orelhas) o.rotation.set(0, 0, 0);
     G.boca.visible = false;
     let abre = 1;                                                         // olhos: 1 aberto, 0.15 fechado
-    const caudaCurva = (base, onda, vel, amp) => { G.cauda.forEach((s, i) => { s.rotation.set(0, i === 0 ? 0 : Math.sin(t * vel + i * 0.7) * amp, i === 0 ? base : onda + Math.sin(t * vel * 0.8 + i) * amp * 0.4); s.scale.set(1, 1, 1); }); };
+    const caudaCurva = (base, onda, vel, amp) => { G.cauda.forEach((s, i) => { s.rotation.set(0, i === 0 ? 0 : Math.sin(t * vel + i * 0.7) * amp, i === 0 ? -base : -onda - Math.sin(t * vel * 0.8 + i) * amp * 0.4); s.scale.set(1, 1, 1); }); };   // (8.9.1) em pé é o ângulo negativo (o rabo entrava no chão)
     if (e === 'dorme' || e === 'colo' || e === 'deita') {               // enrolado: barriga no chão, patas para dentro, cauda abraçando
       c.position.y = 0.082; c.scale.y = 1 + Math.sin(t * (e === 'colo' ? 2.4 : 1.6)) * 0.035;
       if (e === 'colo') c.position.y += Math.sin(t * 150) * 0.0012;        // o tremidinho do ronrono
@@ -447,7 +447,7 @@
       c.rotation.z = 0.55; c.position.set(-0.03, 0.17, 0);
       P[0].rotation.z = P[1].rotation.z = -0.55; P[2].rotation.z = P[3].rotation.z = 0.95; P[2].position.y = P[3].position.y = -0.05;
       cab.rotation.z = -0.5 + Math.sin(t * 0.7) * 0.06; cab.rotation.y = Math.sin(t * 0.45) * 0.25;
-      G.cauda.forEach((s, i) => { s.rotation.set(0, i === 0 ? 0.6 : 0.35 + Math.sin(t * 1.5 + i) * 0.08, i === 0 ? -1.0 : 0); });
+      const vt = 0.5 * (G.caudaLado || 1); G.cauda.forEach((s, i) => { s.scale.set(1, 1, 1); s.rotation.set(0, i < 2 ? 0 : vt + Math.sin(t * 1.5 + i) * 0.08, i === 0 ? 0.35 : i === 2 ? -0.9 : 0); });   // (8.9.1) o rabo desce e dá a volta no chão
     } else if (e === 'anda' || e === 'corre' || e === 'esfrega') {
       const vel = e === 'corre' ? 15 : 7.5, amp = e === 'corre' ? 0.85 : 0.5; G.fase += dt * vel; const s = Math.sin(G.fase);
       P[0].rotation.z = s * amp; P[3].rotation.z = s * amp; P[1].rotation.z = -s * amp; P[2].rotation.z = -s * amp;
@@ -463,7 +463,7 @@
       for (const [i, p] of P.entries()) { p.rotation.z = i < 2 ? -0.18 : 0.18; p.scale.y = 1.25; }
       cab.rotation.z = -0.15; cab.position.set(0.2, 0.05, 0);
       for (const [i, o] of G.orelhas.entries()) o.rotation.x = (i ? 1 : -1) * 0.9;
-      G.cauda.forEach((s, i) => { s.rotation.set(0, Math.sin(t * 9 + i) * 0.05, i === 0 ? 1.45 : 0.04); s.scale.set(1, 1.7, 1.7); });
+      G.cauda.forEach((s, i) => { s.rotation.set(0, Math.sin(t * 9 + i) * 0.05, i === 0 ? -1.45 : -0.04); s.scale.set(1, i ? 1 : 1.7, i ? 1 : 1.7); });   // (8.9.1) só o primeiro gomo engrossa: um está dentro do outro, e a conta multiplicava
       G.boca.visible = Math.sin(t * 3) > -0.3;
       if (e === 'arranha') { const k = G.patada || 0; P[0].rotation.z = -0.18 + Math.sin(Math.min(1, k) * Math.PI) * 1.6; P[0].rotation.x = Math.sin(Math.min(1, k) * Math.PI) * 0.4; }
     } else if (e === 'come' || e === 'bebe') {                           // (7.6.12) a cabeça baixa no pote (a cauda em pé, balançando a ponta)
