@@ -1,6 +1,9 @@
 /* =====================================================================
    FUTEBOL JS · cidade.js · A CIDADEZINHA (arquivo SEPARADO do jogo.js, como fase1.js e fase2.js)
    ---------------------------------------------------------------------
+   (8.8.4) SALVAR SOZINHO E A MEMÓRIA: tickSalvar grava a cada 45 s e quando o jogo vai para o fundo, só com o jogador solto (podeSalvarSozinho). O save ganhou
+     d.parou = { x, z, yaw }, o lugar da rua: quem carrega volta para lá (o convite "Continuar de onde parou?" é do jogo.js, Retomada). esquecer(): o que a
+     loja usou sai da lista de descarte quando o jogador vai embora (antes ficava na memória até fechar a cidade).
    (8.6.2) OS ANIMAIS E O PARQUINHO (animais.js, animaisSons.js, parquinho.js, criados pelo bairroLugares.js): daqui sai o toque curto na tela (no arrasto da câmera), e S.brinquedo
    manda no botão e no direcional enquanto o jogador está na gangorra, no balanço, no escorregador ou no trepa-trepa.
    (8.5.2) O BAIRRO (bairro.js, bairroLugares.js, bairroFestas.js, bairroInt.js): oito modelos de casa, duas ruas de terra novas, os quintais e cinco
@@ -1826,6 +1829,9 @@
   let MAT = null, MAT_DUPLO = null;
   const descartaveis = [];                      // texturas e materiais criados aqui (soltos na saída)
   function guardar(o) { descartaveis.push(o); return o; }
+  // (8.8.4) o que já foi descartado sai da lista. Antes ela só esvaziava ao fechar a cidade: cada visita a uma loja deixava nela as imagens da
+  //   sala (e, com elas, os desenhos em canvas), e a memória do celular ia enchendo ao longo do jogo. L = o que acabou de ser solto (um Set).
+  function esquecer(L) { let n = 0; for (const o of descartaveis) if (!L.has(o)) descartaveis[n++] = o; descartaveis.length = n; }
   function addMalha(G, x, z, rotY) { if (G.vazio) return null; const m = G.malha(MAT); m.position.set(x, 0, z); m.rotation.y = rotY || 0; S.grupo.add(m); return m; }
   const bloquear = (x0, x1, z0, z1, h) => { S.col.push({ x0, x1, z0, z1 }); if (!h) return null; const b = { x0, x1, z0, z1, y0: 0, y1: h }; S.camBox.push(b); return b; };
   // o que pode ficar entre a câmera e o jogador: some (fica translúcido) como UMA peça só (ver atualizarOclusao)
@@ -5954,10 +5960,13 @@
     for (const A of S.npcs) { if (A.congelado) descongelar(A); ATLETAS.delete(A.m); S.meus.delete(A.m); }
     S.grupoCidade.add(J.m.raiz, J.blob, J.anel);
     const g = S.grupo; scene.remove(g);
-    g.traverse((o) => { if (o.geometry && o.geometry !== SHADOW_GEO) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (m && m !== MAT && m !== MAT_CORES && m !== SHADOW_MAT && m !== MAT_PRE && m !== S.matSombra) { if (m.map) m.map.dispose(); m.dispose(); } });
+    const solto = new Set();
+    g.traverse((o) => { if (o.geometry && o.geometry !== SHADOW_GEO) { o.geometry.dispose(); solto.add(o.geometry); } const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (m && m !== MAT && m !== MAT_CORES && m !== SHADOW_MAT && m !== MAT_PRE && m !== S.matSombra) { if (m.map) { m.map.dispose(); solto.add(m.map); } m.dispose(); solto.add(m); } });
+    esquecer(solto);                                                     // (8.8.4)
     Object.assign(S, { col: F.col, circ: F.circ, pisos: F.pisos, assentos: F.assentos, npcs: F.npcs, conversas: F.conversas, camBox: F.camBox, oclusores: F.oclusores, grupo: F.grupo });
     if (S.luciaSubst) { S.luciaSubst = false; if (S.falantesExtra) { delete S.falantesExtra.lucia; delete S.falantesExtra.subst_lucia; } }   // (8.0.15) a Bia fica na cafeteria
     S.climaCena = null;   // (8.0.51) o tempo do cenário acaba com ele
+    S.farma = null; if (S.falantesExtra) delete S.falantesExtra.farma;   // (8.8.4) a farmacêutica ficava guardada e, com ela, o hospital inteiro
     S.dentro = null; S.fora = null; S.fluxo = null; S.lucia = null; S.cenaConf = false; S.comeBoloJog = null; J.esperaPedido = false; S.grupoCidade.visible = true; S.setaAlvo = F.seta; if (S.bola) S.bola.jx = null;   // S.lucia só existe dentro da cafeteria; já foi descartada junto do grupo acima
     const P = F.porta; J.x = P.x + Math.cos(P.sai) * 0.4; J.z = P.z - Math.sin(P.sai) * 0.4; J.yaw = J.yawAlvo = P.sai; J.y = altura(J.x, J.z);
     if (P.nome) abrirPorta(P.nome, 1.2);                                // (7.6.0) saindo: a porta abre para ele passar (mesmo depois de fechar)
@@ -9697,8 +9706,30 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     const per = JSON.parse(JSON.stringify(PERSONAGEM)); delete per.historia;
     F.salvarJogo(slot, { nome: nomeJog(), resumo: d.modoCarreira ? T('Modo carreira · Cidadezinha') : T('Modo história · Cidadezinha'), fase: 'cidade', ponto: d.ponto, autosave: true, historia: API.historia.tudo(), personagem: per, versao: API.versao });
   }
+  // (8.8.4, pedido do Herick) ONDE ELE ESTÁ, para continuar do mesmo lugar: d.parou = { x, z, yaw }, na rua. Dentro de uma loja, vale a porta por onde
+  //   entrou. No prédio e na cidade grande não existe lugar na rua. Numa cena, fica o último lugar em que ele estava andando.
+  function anotarLugar(ponto) {
+    const d = S.dados, J = S.jog; if (ponto === 'predio' || longeAgora() || d.modoCarreira) { delete d.parou; return; }
+    if (!J || S.intro || S.modo !== 'livre') return;
+    const F = S.dentro ? S.fora : null, P = F && F.porta, q = F ? (P && typeof P.sai === 'number' && P.sai ? { x: P.x + Math.cos(P.sai) * 0.4, z: P.z - Math.sin(P.sai) * 0.4, yaw: P.sai } : { x: F.x, z: F.z, yaw: J.yaw }) : J;
+    if (Number.isFinite(q.x) && Number.isFinite(q.z)) d.parou = { x: +q.x.toFixed(2), z: +q.z.toFixed(2), yaw: +(q.yaw || 0).toFixed(2) };
+  }
+  // (8.8.4) O JOGO SALVA SOZINHO a cada AUTO_S segundos e quando vai para o fundo (trocar de aplicativo, apagar a tela): se o celular fechar a página, perde-se
+  //   no máximo isso. Só com o jogador solto (andando na rua ou numa loja, ou no mapa da cidade grande sem cartão aberto): no meio de uma cena, de um
+  //   turno, de um encontro ou de uma partida não salva, para o jogo nunca voltar pela metade de alguma coisa. Custa de 1 a 3 ms.
+  const AUTO_S = 45;
+  function podeSalvarSozinho() {
+    if (!S || !S.ativo || !S.dados || !S.jog || S.naPartida || S.intro || S.desmaiando || S.encontroRodando || S.trabalhando || S.turno || S.turnoMercado || S.turnoPizza || S.paraFase2 || (S.dir && S.dir.on)) return false;
+    if (typeof Dialogo !== 'undefined' && Dialogo.aberto()) return false;
+    const M = S.metro && S.metro._M, C = S.carreira && S.carreira._M; if ((M && M.ocupado) || (C && C.ocupado) || document.getElementById('mtCard')) return false;
+    return S.modo === 'livre' || !!(M && M.mapa && S.dentro && S.dentro.nome === 'mtMapa');
+  }
+  function salvarSozinho() { if (!podeSalvarSozinho()) return false; S.tAuto = 0; gravar(S.dados.ponto || 'chegada'); return true; }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) salvarSozinho(); });
+  window.addEventListener('pagehide', () => { salvarSozinho(); });
+  function tickSalvar(dt) { if ((S.tAuto = (S.tAuto || 0) + dt) >= AUTO_S && !salvarSozinho()) S.tAuto = AUTO_S - 2; }   // não era hora: tenta de novo em 2 s
   function gravar(ponto) {
-    if (!S) return; const d = S.dados; d.ponto = ponto;
+    if (!S) return; const d = S.dados; d.ponto = ponto; S.tAuto = 0; anotarLugar(ponto);
     try { API.historia.gravar('cidade', JSON.parse(JSON.stringify(d))); } catch (e) { console.warn('[Cidade] save da história:', e); }
     try { gravarSlot(d); } catch (e) { console.warn('[Cidade] save do CARREGAR:', e); }
   }
@@ -11296,7 +11327,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       if (!S.dentro) { atualizarMarca(); atualizarTelas(dt); }
       atualizarAlvo();
     }
-    atualizarCeu(); atualizarRelogioUI();
+    atualizarCeu(); atualizarRelogioUI(); tickSalvar(dt);
     if (typeof Cena !== 'undefined') Cena.marcar(S.modo === 'cena' && (S.intro || (Cena.pulando && !!S.dir && S.dir.on)));   // (8.2.3) cena de coração: o Pular cena vai até a próxima escolha ou o fim (antes parava em cada trecho sem fala) ·   // só a chegada é cutscene (conversa no balcão e comemoração não)
     // quem acabou de nascer fica na origem (no meio da avenida) até a primeira pose: só aparece depois de ir para o lugar dele
     socorrerJogador();
@@ -11438,6 +11469,9 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       criarPessoas(f2); criarTreino(f2); criarValdemar(f2); criarLuciaRua(f2); montarMoradores(); criarPlantas(); povoarLojas(); semearRodas(f2);
       try { setorizarPecas(); } catch (e) { console.warn('[Cidade] setores:', e); }   // (8.0.39) as peças grandes paradas em quadrados de 110 m
       const J = S.jog; J.x = SPAWN.x; J.z = -4.9; J.y = 0.22; J.yaw = J.yawAlvo = -Math.PI / 2;
+      // (8.8.4) save carregado: ele volta para o lugar da rua onde estava. Vindo do prédio (ou com um lugar que não existe mais), sai pela porta como sempre
+      const pr = dados.parou, volta = !!(ctx.args && ctx.args.retomar && pr && dados.visitas && !dados.modoCarreira && Number.isFinite(pr.x) && Number.isFinite(pr.z) && pr.x > BORDA.x0 && pr.x < BORDA.x1 && pr.z > BORDA.z0 && pr.z < BORDA.z1);
+      if (volta) { J.x = pr.x; J.z = pr.z; J.yaw = J.yawAlvo = pr.yaw || 0; J.y = altura(J.x, J.z); S.portao.alvo = 0; S.portao.k = 0; S.cam.yaw = J.yaw; S.cam.snap = true; } else delete dados.parou;
       tickJogador(0.016); tickPortao(1); atualizarCamera(0.016);
       GANCHO_RENDER = gancho;
       const fim = new Promise((r) => { S.fimRes = r; });
@@ -11476,9 +11510,9 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (!direto) {
         await aquecerCidade(mods);                                       // atrás do preto: módulos prontos, a rua já andando e a placa de vídeo carregada
         await preto(false, 1100);
-        await andar(J, [[SPAWN.x, -3.7]], 1.9);
+        if (!volta) await andar(J, [[SPAWN.x, -3.7]], 1.9);
         S.intro = false;
-        S.portao.alvo = 0; somPortao();                                  // o portão fecha depois que ele sai
+        if (!volta) { S.portao.alvo = 0; somPortao(); }                  // o portão fecha depois que ele sai
         mostrarDinheiro(primeira);
         // a missão "encontre um lugar para comer" saiu (a coxinha no canto já avisa quando ele não comeu)
         liberar(); if (S.missao) mostrarMissao();

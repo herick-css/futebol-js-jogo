@@ -69,7 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.8.3';
+const VERSAO_JOGO = '8.8.4';
+// 8.8.4 (pedido do Herick, depois de o jogo fechar sozinho na cidadezinha): A MEMÓRIA E O CONTINUAR. (1) Vazamentos: nos modos Bonito e O melhor cada lugar visitado ficava guardado para sempre
+//   (graficos.js, os ramos das árvores) e, em todos os modos, sobravam as imagens das salas (cidade.js, esquecer). (2) A cidade salva sozinha a cada 45 s e quando o jogo vai para o fundo, com o
+//   lugar da rua onde ele está. (3) Se o jogo fechar sem passar pelo menu, ao abrir de novo ele oferece "Continuar de onde parou?" (Retomada).
 // 8.8.3 (pedido do Herick): A TELA DE CARREGAMENTO COM A ARTE INTEIRA (TelaEspera): sem as faixas pretas, com zoom lento, e a bola de futebol rolando centralizada na barra, na ponta do que já carregou. Mais cinco artes, em
 //   1920 px (telasEspera.js, 20 no baralho).
 // 8.8.2 (pedido do Herick): na cidade grande, as mensagens vêm uma de cada vez, na casa de cima da coluna da direita, e o mais e o menos ficam logo abaixo, no mesmo passo dos ícones da esquerda.
@@ -1618,7 +1621,8 @@ const Abertura = (() => {
   espera(0);
   // (7.4.16) enquanto a vinheta está na tela (até a tampa sumir), a música do menu espera: o rock começava no primeiro toque (que
   //   também liga o som do jogo) e cobria o "bu-úp" e o brilho da piscadela.
-  return { tocar, el, get ativa() { return !feito || el.isConnected; } };
+  const pular = () => { if (rodando || feito) return; feito = true; el.remove(); };   // (8.8.4) quem volta de um jogo que fechou sozinho não vê a abertura de novo
+  return { tocar, pular, el, get ativa() { return !feito || el.isConnected; } };
 })();
 
 var GRAFICOS_ALTA = false;                         // (8.1.5) quem liga é o GRAFICOS (var: o resize roda antes da linha dele)
@@ -19145,7 +19149,7 @@ function cfgControleLigar(box) {
 function ajVoltarAoMenu() {
   const hist = typeof Historia !== 'undefined' && Historia.emPartida();
   const txt = hist ? T('Voltar ao menu inicial? A partida atual será perdida (o seu jogo salvo continua como estava).') : T('Voltar ao menu inicial? A partida atual será perdida.');
-  Escolha.mostrar(txt, [T('Sim, voltar ao menu'), T('Continuar jogando')]).then((i) => { if (i === 0) location.reload(); });
+  Escolha.mostrar(txt, [T('Sim, voltar ao menu'), T('Continuar jogando')]).then((i) => { if (i === 0) { Retomada.encerrar(); location.reload(); } });   // (8.8.4)
 }
 
 // Monta (uma vez) os controles novos dentro dos ajustes da tela de pausa.
@@ -23461,6 +23465,25 @@ const MODOS_SAVE = { historia: 0, carreira: 10, mestre: 20 }, ESPACOS = 5;
 const SAVES_SLOTS = 25;
 const slotValido = (n) => n >= 1 && n <= SAVES_SLOTS && n % 10 >= 1 && n % 10 <= ESPACOS;
 const modoDoSave = (sv) => (sv && sv.historia && sv.historia.cidade && sv.historia.cidade.modoCarreira ? 'carreira' : 'historia');
+// (8.8.4, pedido do Herick) CONTINUAR DE ONDE PAROU. Enquanto uma história ou carreira está aberta, este bilhete fica no aparelho ('futebolJs.retomada.v1' =
+//   { slot, t }). Quem sai pelo menu rasga o bilhete (encerrar). Se o celular fechar a página sozinho (falta de memória, bateria, aba descartada), ele
+//   continua lá, e a próxima abertura oferece o jogo de volta: direto depois da capa se faz menos de 30 min, ou por cima do menu se faz mais tempo.
+//   É só o endereço do save: o jogo em si está no espaço dele, como sempre. Mestre de Clube fica de fora (tem o save dele a cada passo).
+const Retomada = (() => {
+  const CHAVE = 'futebolJs.retomada.v1', RECENTE = 30 * 60000;
+  let aberto = false;                                                  // só com um jogo aberto o bilhete é escrito: salvar durante a saída não o traz de volta
+  const marcar = (slot) => { if (aberto && slotValido(slot)) salvo.gravar(CHAVE, { slot, t: Date.now() }); };
+  return {
+    marcar,
+    abrir(slot) { aberto = true; marcar(Number(slot)); },
+    encerrar() { aberto = false; try { localStorage.removeItem(CHAVE); } catch (e) { /* sem armazenamento */ } },
+    pendente() {                                                       // { slot, sv, recente } ou null
+      const b = salvo.ler(CHAVE, null), sv = b && slotValido(b.slot) ? lerSaves()[b.slot] : null;
+      return sv && sv.fase && sv.historia ? { slot: b.slot, sv, recente: Math.abs(Date.now() - (Number(b.t) || 0)) < RECENTE } : null;
+    },
+    oferecer: null,                                                    // quem mostra o convite é o menu (montarMenuInicial)
+  };
+})();
 let SLOT_HISTORIA = 0;   // espaço do CARREGAR escolhido para o personagem da história atual (0 = ainda não escolhido)
 function lerSaves() {
   const v = salvo.ler(SAVES_CHAVE, {});
@@ -23475,6 +23498,7 @@ function salvarJogo(slot, dados) {
   if (!slotValido(slot)) throw new Error('Espaço de save inválido: ' + slot);   // (8.3.0) 1 a 5 (história), 11 a 15 (carreira)
   const todos = lerSaves();
   todos[slot] = Object.assign({}, dados, { data: new Date().toISOString() });
+  Retomada.marcar(slot);                                               // (8.8.4)
   try { localStorage.setItem(SAVES_CHAVE, JSON.stringify(todos)); } catch (e) { console.warn('[Save] a memória do aparelho encheu: o jogo não foi guardado', e && e.name); try { showToast(T('A memória do aparelho encheu: apague um save antigo para continuar guardando.')); } catch (e2) { /* menu */ } }   // (8.3.0) antes falhava calado
   return todos[slot];
 }
@@ -23870,6 +23894,9 @@ const Idioma = {
   'PAUSADO': ['PAUSED', 'PAUSADO', 'IN PAUSA', 'EN PAUSE'],
   'Seu desempenho': ['Your performance', 'Tu rendimiento', 'La tua prestazione', 'Ta performance'],
   'Continuar': ['Resume', 'Continuar', 'Continua', 'Continuer'],
+  // (8.8.4) o convite para continuar
+  'Continuar de onde parou?': ['Pick up where you left off?', '¿Seguir donde lo dejaste?', 'Riprendi da dove eri?', 'Reprendre où vous étiez ?'],
+  'Ir ao menu': ['Go to menu', 'Ir al menú', 'Vai al menu', 'Aller au menu'], 'Salvo em {0}': ['Saved on {0}', 'Guardado el {0}', 'Salvato il {0}', 'Enregistré le {0}'], 'Dia {0}, {1}': ['Day {0}, {1}', 'Día {0}, {1}', 'Giorno {0}, {1}', 'Jour {0}, {1}'],
   'Reiniciar': ['Restart', 'Reiniciar', 'Ricomincia', 'Recommencer'],
   'AJUSTES DE TESTE': ['TEST SETTINGS', 'AJUSTES DE PRUEBA', 'IMPOSTAZIONI DI PROVA', 'RÉGLAGES DE TEST'],
   'Chance do passe vir quebrado quando você pede': ['Chance of a bad pass when you call for the ball', 'Probabilidad de pase malo cuando pides el balón', 'Probabilità di passaggio sbagliato quando chiedi la palla', 'Probabilité d’une mauvaise passe quand tu demandes le ballon'],
@@ -26976,7 +27003,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
   const esperar = (ms) => Cena.esperar(ms);                   // pulável
   const cenaAbertura = async () => {
     if (emCena) return;
-    emCena = true; salvar(); PERSONAGEM.ativo = true;
+    emCena = true; salvar(); PERSONAGEM.ativo = true; Retomada.abrir(SLOT_HISTORIA);
     Cena.entrar();                                            // a abertura é uma cena (dá para pular até a Fase 1)
     if (SLOT_HISTORIA >= 1) {                         // o personagem novo já nasce no espaço escolhido (só aqui o save antigo é substituído)
       try {
@@ -27010,7 +27037,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
       if ((await erroFase1()) !== 'tentar') break;                                                         // volta ao menu
     }
     restaurarCenario();
-    el.classList.remove('cena'); el.hidden = true; tela.hidden = false; emCena = false;
+    el.classList.remove('cena'); el.hidden = true; tela.hidden = false; emCena = false; Retomada.encerrar();
     const t = $('anoTela'); if (t) { t.classList.remove('on'); setTimeout(() => t.remove(), 1000); }
     if (aoFechar) aoFechar();
   };
@@ -27019,7 +27046,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
   //   (o treino do Seu Damião no campo de várzea, a partida-treino, o João, o mapa da cidadezinha).
   const cenaAberturaCarreira = async () => {
     if (emCena) return;
-    emCena = true; salvar(); PERSONAGEM.ativo = true;
+    emCena = true; salvar(); PERSONAGEM.ativo = true; Retomada.abrir(SLOT_HISTORIA);
     Cena.entrar();
     const H0 = { cidade: { modoCarreira: { etapa: 'inicio', v: 1 }, ponto: 'chegada', fakes: 150, hora: 8 } };
     try { HistoriaSave.limpar(); HistoriaSave.gravar('cidade', H0.cidade); } catch (err) { console.warn('[save inicial da carreira]', err); }
@@ -27048,7 +27075,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
       if ((await erroFase1(T('Não deu para abrir o modo carreira. Confira a internet e, se continuar, recarregue a página.'))) !== 'tentar') break;
     }
     restaurarCenario();
-    el.classList.remove('cena'); el.hidden = true; tela.hidden = false; emCena = false;
+    el.classList.remove('cena'); el.hidden = true; tela.hidden = false; emCena = false; Retomada.encerrar();
     if (aoFechar) aoFechar();
   };
   // A Fase 1 não carregou (sem internet, fase1.js ainda não publicado, ou jogo.js velho demais): tela preta com 2 botões.
@@ -27135,7 +27162,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
   //   sv = { fase: 'fase2', ponto, historia: { fase1, fase2... }, personagem: {...} } (veja gravarSlot em fase2.js)
   const retomar = async (sv) => {
     if (emCena || !sv || !/^[a-z0-9_-]+$/i.test(sv.fase || '')) return false;
-    emCena = true;
+    emCena = true; Retomada.abrir(SLOT_HISTORIA);
     try {
       // (8.0.56, pedido do Herick: o clique no save levava mais de 10 s para mostrar o carregamento) A TELA DE CARREGAMENTO VEM PRIMEIRO:
       //   a imagem com a barra (TelaEspera.mostrarJa) ou, sem ela baixada, a tela "Carregando" de antes, e só depois de ela PINTAR (dois
@@ -27159,6 +27186,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
       const rf = await Fases.executar(sv.fase, { retomar: sv.ponto || 'inicio' });
       if (!rf.ok) console.warn('[' + sv.fase + '] não rodou:', rf);
     } finally {
+      Retomada.encerrar();                                             // (8.8.4) saiu pelo menu: nada para oferecer na próxima vez
       TelaEspera.soltar();                                             // (8.0.56) a fase acabou (ou nem abriu): a imagem do clique não fica presa
       comCarregamento(() => { desligar3D(); restaurarCenario(); el.hidden = true; tela.hidden = false; emCena = false; if (aoFechar) aoFechar(); });
     }
@@ -27275,6 +27303,8 @@ function montarMenuInicial() {
 .mxQtd { margin-left: 8px; font: 700 12px/1 var(--font-body); opacity: .75; } .mxDica { opacity: .85; font-size: 12px; }   /* (8.3.0) */
 .mxMsg { margin: 0; text-align: center; font: 600 13px/1.3 var(--font-body); color: #ffb27a; }
 .mxMsg:empty { display: none; }
+.mxVolta { display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; } .mxVolta b { font: 700 20px/1.1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere; }   /* (8.8.4) o convite para continuar */
+.mxVolta span { font: 600 14px/1.25 var(--font-body); } .mxVolta small { font: 600 12px/1.2 var(--font-body); color: #dcc08c; } .mxCaixa.volta .mxAcoes { display: none; } .mxMenu ~ .mxVeu .mxCaixa.volta .mxEscolha .pxBtn { height: 46px; } .mxCaixa.volta .mxTitulo { white-space: normal; max-width: 100%; width: max-content; text-align: center; }
 .mxCredPeq { margin: 6px 0 0; text-align: center; font: 700 14px/1 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; color: #dcc08c; }
 .mxCredNome {
   margin: 4px 0 14px; text-align: center; font: 700 clamp(36px, 10vw, 54px)/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mx-creme);
@@ -27367,6 +27397,17 @@ function montarMenuInicial() {
     veu.hidden = true; veu.innerHTML = '';
     if (abriu) { abriu.focus({ preventScroll: true }); abriu = null; }
   };
+  // (8.8.4) O CONVITE PARA CONTINUAR. Só dois botões; fechar de qualquer jeito (Esc, tocar fora) vale como "Ir ao menu"
+  const convite = () => !!veu.querySelector('.mxCaixa.volta'); let conviteEm = 0;   // conviteEm: o toque que tirou a capa vira um clique logo depois e caía em cima dos botões do convite; nos primeiros 500 ms nada responde
+  const abrirRetomada = (r) => {
+    const c = (r.sv.historia || {}).cidade || {}, h = typeof c.hora === 'number' ? Math.floor(c.hora) : -1, mi = h >= 0 ? Math.floor((c.hora - h) * 6) * 10 : 0;
+    const hoje = r.sv.fase === 'cidade' && c.dia && h >= 0 ? Tf('Dia {0}, {1}', c.dia, String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0')) : '';
+    abrirPainel(T('Continuar de onde parou?'), '<div class="mxVolta"><b>' + esc(r.sv.nome || T('Jogo salvo')) + '</b><span>' + esc([r.sv.resumo, hoje].filter(Boolean).join(' · ')) + '</span><small>' + esc(Tf('Salvo em {0}', quando(r.sv.data))) + '</small></div>'
+      + '<div class="mxBotoes mxEscolha"><button type="button" class="pxBtn pxPrim" data-acao="retomar" data-n="' + r.slot + '">' + T('Continuar') + '</button><button type="button" class="pxBtn" data-acao="retomarNao">' + T('Ir ao menu') + '</button></div>', 'volta');
+    conviteEm = performance.now(); degrau = () => { Retomada.encerrar(); fecharPainel(); };
+    const b = veu.querySelector('[data-acao="retomar"]'); if (b) b.focus({ preventScroll: true });
+  };
+  Retomada.oferecer = abrirRetomada;
   const abrirPainel = (titulo, corpo, cls) => {
     degrau = null;
     veu.innerHTML = '<div class="mxCaixa' + (cls ? ' ' + cls : '') + '" role="dialog" aria-modal="true" aria-label="' + titulo + '"><div class="mxTitulo">' + titulo + '</div>' +
@@ -27457,11 +27498,17 @@ function montarMenuInicial() {
     if (MENU_ACOES[b.dataset.acao]) MENU_ACOES[b.dataset.acao]();
   });
   veu.addEventListener('click', (e) => {
-    if (e.target === veu) { fecharPainel(); return; }
+    if (convite() && performance.now() - conviteEm < 500) return;
+    if (e.target === veu) { if (convite()) { if (degrau) degrau(); } else fecharPainel(); return; }
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     if (Som.clique) Som.clique();
     if (b.dataset.acao === 'fechar') { if (degrau) degrau(); else fecharPainel(); return; }   // (8.3.0) um degrau de cada vez
+    if (b.dataset.acao === 'retomarNao') { if (degrau) degrau(); return; }   // (8.8.4)
+    if (b.dataset.acao === 'retomar') {                     // (8.8.4)
+      if (carregarJogo(Number(b.dataset.n)) === 'tratado') { veu.hidden = true; veu.innerHTML = ''; } else { Retomada.encerrar(); fecharPainel(); }
+      return;
+    }
     if (b.dataset.acao === 'novoJogo') { abrirModosNovo(); return; }
     if (b.dataset.acao === 'carregarModos') { abrirModosCarregar(); return; }
     if (b.dataset.acao === 'novoModo') { modoTela = MODO_NOVO = b.dataset.modo; abrirSlotsNovo(); return; }
@@ -28062,7 +28109,10 @@ const CapaJogo = (() => {
   return { tocar, get ativa() { return ativa; } };
 })();
 window.CapaJogo = CapaJogo;
-{ const harbor = () => Abertura.tocar(() => { if (IDIOMA_PERGUNTAR_SEMPRE || !salvo.ler('futebolJs.idioma.v1', {}).id) telaIdioma(); });
+{ // (8.8.4) há um jogo que fechou sozinho? Faz pouco tempo: depois da capa vem direto o convite (sem as aberturas, no idioma guardado). Faz mais tempo: o convite
+  //   aparece por cima do menu, depois das aberturas e do idioma, como sempre.
+  const convidar = (soRecente) => { try { const r = Retomada.pendente(); if (!r || !Retomada.oferecer || (soRecente && (!r.recente || !salvo.ler('futebolJs.idioma.v1', {}).id))) return false; if (soRecente) Abertura.pular(); Retomada.oferecer(r); return true; } catch (e) { console.warn('[Retomada]', e); return false; } };
+  const harbor = () => Abertura.tocar(() => { if (IDIOMA_PERGUNTAR_SEMPRE || !salvo.ler('futebolJs.idioma.v1', {}).id) telaIdioma(() => convidar(false)); else convidar(false); });
   const estudio = () => {                                               // (8.0.52) o que vinha direto ao abrir agora espera o toque na capa
     if (typeof IntroEstudio !== 'undefined') IntroEstudio.tocar(harbor);   // aberto pelo index.html: o introEstudio.js já veio junto
     else {                                                                 // (8.0.35) aberto pelo carregador do Canva (só o jogo.js): o próprio jogo busca o introEstudio.js
@@ -28079,5 +28129,5 @@ window.CapaJogo = CapaJogo;
       setTimeout(() => segue(false), 4000);                                // rede lenta demais: não prende o jogador numa tela preta
     }
   };
-  CapaJogo.tocar(estudio);
+  CapaJogo.tocar(() => { if (!convidar(true)) estudio(); });
 }   // (8.0.52) primeiro a capa (CapaJogo); depois do toque, a intro do estúdio (8.0.34, introEstudio.js), o Harbor e a escolha do idioma

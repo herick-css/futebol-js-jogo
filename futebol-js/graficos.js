@@ -25,6 +25,8 @@
      compila é igual ao de antes.
    Se O melhor engasgar (menos de 24 quadros por segundo por 8 s seguidos), o jogo volta sozinho para o Bonito e avisa, uma vez por sessão.
    Erro aqui dentro nunca para o jogo: volta ao desenho do Padrão.
+   Memória (8.8.4): os mapas daqui (ramos, vestidos, aguas) só podem guardar o que ainda existe. Peça que não é árvore não entra em ramos: uma peça guardada
+     segura o lugar inteiro (ela conhece o grupo dela), e era assim que cada loja visitada ficava na memória.
    Teste: window.__GFX_SEM_QUEDA = true desliga a volta automática (o navegador de teste não tem placa de vídeo).
    ===================================================================== */
 (function () {
@@ -651,9 +653,9 @@
     //   No Bonito só nas árvores perto de onde se anda (as soltas); no O melhor em todas.
     const ramos = new Map(); let matRamo = null;
     function porRamos(o) {
-      if (ramos.has(o)) return; const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, I = g.index; ramos.set(o, null); if (!P || !N || !C || o.isInstancedMesh) return;
+      if (ramos.has(o)) return; const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, I = g.index; if (!P || !N || !C || o.isInstancedMesh) { o.userData.semRamo = true; return; } ramos.set(o, null);
       const n = I ? I.count : P.count, em = (i) => (I ? I.getX(i) : i); let folhas = 0; for (let t = 0; t + 2 < n; t += 3) { const i = em(t), l = N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2; if (l > 3 && l < 5) folhas++; }
-      if (!folhas || (nivel === 1 && folhas > 400)) { if (folhas) ramos.delete(o); else o.userData.semRamo = true; return; }
+      if (!folhas || (nivel === 1 && folhas > 400)) { if (folhas) ramos.delete(o); else { ramos.delete(o); o.userData.semRamo = true; } return; }   // (8.8.4) quem não é árvore sai do mapa: antes ficava nele para sempre e segurava na memória o lugar inteiro (parede, móveis e gente) de cada visita
       let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, p = [], nn = [], cc = [], uv = [], longe = folhas > 400, A1 = new T3.Vector3(), B1 = new T3.Vector3(), C1 = new T3.Vector3(), no = new T3.Vector3(), e1 = new T3.Vector3(), e2 = new T3.Vector3(), pt = new T3.Vector3();
       for (let t = 0; t + 2 < n; t += 3) {
         const i = em(t), j = em(t + 1), k = em(t + 2); no.fromBufferAttribute(N, i); const l = no.lengthSq(); if (l < 3 || l > 5) continue;
