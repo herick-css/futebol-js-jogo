@@ -760,10 +760,12 @@
         if (api.relPode('cadu') && val >= 50 && !c.fechou && !c.recusouSair && !c.namorando && !(c.encontro && !c.encontro.feito)) ops.push(['sair', T(TX.sair)]);
         if (api.relPode('cadu') && ctx !== 'mercado' && ctx !== 'pier' && ctx !== 'quiosque' && ctx !== 'casa' && val >= 100 && c.cena100 && c.cena100 !== 'grossa' && !c.namorando) ops.push(['namoro', T(TX.namoro)]);
         if (c.namorando && api.relTermina()) ops.push(['terminar', api.relTxt()]);   // (8.1.8) terminar por conta própria (relacoes.js)
+        api.opcoesExtra('cadu', ops);                                        // (8.11.0) chamar para o terreiro e, no Natal, dar o presente (passeio.js, festasVila.js)
         ops.push(['tchau', T(TX.tchau)]);
         const r = await Escolha.mostrar(tt(TX.oQue), ops.map((q) => q[1])); Dialogo.esconder();
         const op = (ops[r] || [])[0];
         if (op === 'terminar') { await api.relTerminar('cadu'); return; }
+        if (await api.opExtra(op, 'cadu', A)) return;
         if (op === 'papo') { if (o && o.papo) await o.papo(); else await papo(); }
         else if (op === 'jogar') await convidarJogar();
         else if (op === 'sair') await chamarSair();

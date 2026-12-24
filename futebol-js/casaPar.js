@@ -203,6 +203,7 @@
     function falaDe(k) { const L = listaDe(k); if (!L.length) return ''; const ult = FL['u' + k]; let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === ult) i = (i + 1) % L.length; FL['u' + k] = i; return fmt(L[i]); }
     function saudar() {
       if (P.par.vis) { dizer(P.par.fala('chegou')); return; }
+      const FM = window.FutebolJS._festasMetro, fst = FM ? FM.par(P.par.id) : null; if (fst) { dizer(fst); return; }   // (8.11.0) no feriado, a primeira saudação do dia é sobre ele (festasMetro.js)
       const ng = doNegocio(); let txt = '';
       const cedo = minDia() - (FL.ultImob || -1e9) < 180;   // (a mesma pendência não é lembrada em toda entrada: no máximo a cada 3 h de jogo)
       if (!cedo && ng.meu) txt = falaDe('dela'); else if (!cedo && ng.algum && Math.random() < 0.6) txt = falaDe('imob');

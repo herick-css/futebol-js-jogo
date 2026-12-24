@@ -54,6 +54,7 @@
     // ================================================================ AS MISSÕES DE HOJE, em linhas
     function missoes() {
       const s = S(), d = s.dados, h = d.hora, L = [], por = (q) => { if (!L.some((r) => r.k === q.k)) L.push(q); };
+      try { const q = s.passeio && s.passeio.linha(); if (q) por(q); const f = s.festasVila && s.festasVila.linha(); if (f) por(f); } catch (e) { /* sem o passeio */ }   // (8.11.0) com quem ele está passeando e a festa do dia
       const onde = (id) => { const l = id && lugar(id); if (!l || !s.mapaIlha) return {}; try { const p = s.mapaIlha.ponto(l); return { x: p.x, z: p.z, ico: l.ico, id }; } catch (e) { return { ico: l.ico, id }; } };
       const frases = String(s.missao || '').split('\n').filter(Boolean); let coberta = false;
       if (!api.longe()) {
@@ -76,7 +77,7 @@
       } else frases.forEach((f) => por({ k: 'f' + f, h: 49, txt: limpa(f), ico: 'missao' }));
       for (const q of L) if (q.sub) q.sub = q.sub.charAt(0).toUpperCase() + q.sub.slice(1); return L.sort((a, b) => a.h - b.h);
     }
-    const novas = () => (S().dados.zap || []).filter((m) => m.n).length;
+    const CT = () => S().contatos || null, novas = () => (S().dados.zap || []).filter((m) => m.n).length + (CT() ? CT().naoLidas() : 0);   // (8.11.0) os avisos e as conversas com os contatos
     const naMarca = (q) => { const m = S().marca; return !!(m && q.x != null && Math.hypot(m.x - q.x, m.z - q.z) < 3); };
 
     // ================================================================ O QUE FICA NA TELA: o número no celular, a guia e a barra do turno
@@ -130,7 +131,7 @@
     function fechar() { if (!M.ab) return; M.ab = false; el.hidden = true; document.body.classList.remove('cdFoneOn'); M.t = 0; }
     function pintar() {
       const s = S(), d = s.dados, P = api.turno(), D = P ? P.dados() : null, z = d.zap || [];
-      if (M.aba === 'zap') { M.lidas = M.lidas || new Set(); for (const m of z) if (m.n) { m.n = 0; M.lidas.add(m); } document.querySelectorAll('#cdNotif .nt').forEach((e) => e.remove()); } else M.lidas = null;
+      if (CT() && M.aba !== 'zap') CT().limparTela(el); if (M.aba === 'zap') { M.lidas = M.lidas || new Set(); for (const m of z) if (m.n) { m.n = 0; M.lidas.add(m); } document.querySelectorAll('#cdNotif .nt').forEach((e) => e.remove()); } else M.lidas = null;
       const nz = novas(), tz = nz ? String(nz) : ''; if (seloZ.textContent !== tz) seloZ.textContent = tz; seloZ.hidden = !tz;
       const comMapa = !s.dentro && !api.longe(); if (BT.mapa.hidden === comMapa) BT.mapa.hidden = !comMapa; for (const a in BT) BT[a].classList.toggle('on', a === M.aba);
       const n = api.nivelComida(), cf = api.cafeEfeito(), kst = [d.fakes, Math.round(n * 100), d.precisaBanho || '', cf ? cf.tier : ''].join('|');
@@ -138,8 +139,11 @@
         M.kst = kst; const e = (i, c, t, cl) => { const x = no('span', cl); x.append(ic(i, 15, c), document.createTextNode(t)); return x; }; st.replaceChildren(e('moeda', '#8a5a00', String(d.fakes), (d.fakes | 0) < 0 ? 'neg' : ''), e('coxa', '#b5521a', Math.round(n * 100) + '%'));
         if (d.precisaBanho) st.appendChild(e('banho', d.precisaBanho === 'cloro' ? '#2f6f9a' : '#2f7a2a', T(TX.suado))); if (cf) st.appendChild(e('cafe', '#7a4a14', T(TX.ativo)));
       }
-      const k = M.aba === 'zap' ? 'z' + z.length + (z.length ? z[z.length - 1].q + z[z.length - 1].l[0] : '') : 'h' + (s.dentro ? 1 : 0) + JSON.stringify(M.L.map((r) => [r.k, r.sub, naMarca(r)])) + (D ? [Math.round(frac(D) * 60), D.itens.map((r) => r.v), D.mao && D.mao.k, (D.cores || []).map((c) => c.cor)].join() : ''); if (k === M.k) return; M.k = k;
-      if (M.aba === 'zap') { rol.replaceChildren(...(z.length ? z.slice().reverse().map((m) => { const e = no('section', 'ms' + (M.lidas.has(m) ? ' nova' : '')), p = no('p'); p.append(no('b', '', m.de), no('span', '', m.q || '')); e.appendChild(p); for (const t of m.l) e.appendChild(no('div', '', t)); return e; }) : [no('p', 'vz', T(TX.semMsg))])); return; }
+      const k = M.aba === 'zap' ? 'z' + z.length + (z.length ? z[z.length - 1].q + z[z.length - 1].l[0] : '') + (CT() ? CT().chave() : '') : 'h' + (s.dentro ? 1 : 0) + JSON.stringify(M.L.map((r) => [r.k, r.sub, naMarca(r)])) + (D ? [Math.round(frac(D) * 60), D.itens.map((r) => r.v), D.mao && D.mao.k, (D.cores || []).map((c) => c.cor)].join() : ''); if (k === M.k) return; M.k = k;
+      if (M.aba === 'zap') {
+        const av = z.slice().reverse().map((m) => { const e = no('section', 'ms' + (M.lidas.has(m) ? ' nova' : '')), p = no('p'); p.append(no('b', '', m.de), no('span', '', m.q || '')); e.appendChild(p); for (const t of m.l) e.appendChild(no('div', '', t)); return e; });
+        if (CT()) CT().tela({ no, ic, el, rol, som: api.som, avisos: av, fechar, refazer: (topo) => { M.k = ''; if (topo) rol.scrollTop = 0; pintar(); } }); else rol.replaceChildren(...(av.length ? av : [no('p', 'vz', T(TX.semMsg))])); return;   // (8.11.0) os contatos, as conversas e, embaixo, os avisos
+      }
       const F = []; if (D) F.push(cartaoTurno(D, P));
       for (const r of M.L) {
         const vai = r.x != null && !s.dentro, e = no(vai ? 'button' : 'div', 'li' + (naMarca(r) ? ' sel' : '')), t = no('div'); if (vai) e.type = 'button'; e.append(ic(r.ico || 'missao', 20, naMarca(r) ? '#a8601a' : '#2f6f9a'), t);
@@ -172,8 +176,8 @@
       if (!M.fi && !M.ab && M.fila.length && recebeFicha()) proxima();
       if (M.ab && (M.tS -= dt) <= 0) { M.tS = 0.12; setas(); }
     }
-    function limpar() { clearTimeout(M.tF); M.fila = []; fechar(); const u = UI(); if (M.fi) { M.fi = null; proxima(); } if (u && u.tur) u.tur.hidden = true; el.remove(); }
-    UI().fichinha.onclick = () => { const o = M.fi; if (!o) return; api.som(); abrir(o.missao ? 'hoje' : 'zap'); };
+    function limpar() { if (CT()) CT().limparTela(el); clearTimeout(M.tF); M.fila = []; fechar(); const u = UI(); if (M.fi) { M.fi = null; proxima(); } if (u && u.tur) u.tur.hidden = true; el.remove(); }
+    UI().fichinha.onclick = () => { const o = M.fi; if (!o) return; api.som(); if (CT() && o.id) CT().abrirEm(o.id); abrir(o.missao ? 'hoje' : 'zap'); };
     return { abrir, fechar, aberto: () => M.ab, tick, atualizar, missao, tirarMissao, receber, ficha, recebeFicha, tremer, missoes, limpar, _M: M };
   }
 

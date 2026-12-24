@@ -544,10 +544,12 @@
         if (api.relPode('julia') && val >= 50 && !j.fechou && !(j.encontro && !j.encontro.feito)) ops.push(['sair', T(TX.sair)]);
         if (api.relPode('julia') && val >= 100 && j.cena100 && !j.namorando) ops.push(['namoro', T(TX.namoro)]);
         if (j.namorando && api.relTermina()) ops.push(['terminar', api.relTxt()]);   // (8.1.8) terminar por conta própria (relacoes.js)
+        api.opcoesExtra('julia', ops);                                        // (8.11.0) chamar para o terreiro e, no Natal, dar o presente (passeio.js, festasVila.js)
         ops.push(['tchau', T(TX.tchau)]);
         const r = await Escolha.mostrar(T(TX.oQue), ops.map((o) => o[1])); Dialogo.esconder();
         const op = (ops[r] || [])[0];
         if (op === 'terminar') { await api.relTerminar('julia'); return; }
+        if (await api.opExtra(op, 'julia', A)) return;
         if (op === 'papo') await papo(ctx);
         else if (op === 'futsal') await convidarFutsal();
         else if (op === 'sair') await chamarSair();

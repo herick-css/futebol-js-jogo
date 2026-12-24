@@ -696,10 +696,10 @@
     const fx = (s) => { if (s.indexOf('|') >= 0) { const q = s.split('|'); s = typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F' ? q[1] || q[0] : q[0]; } return s; };
     function falar(id, txt) {
       const P = atual(); if (!P || !P.fora || !L.falou || L.falou[id] || !ATENDE.test(id) || typeof txt !== 'string') return txt;
-      L.falou[id] = 1; const l = OI[P.pais], oi = fx(l[sem(P.k + id) % l.length]); return txt.indexOf(oi.trim()) === 0 ? txt : oi + txt;
+      L.falou[id] = 1; const l = OI[P.pais], FM = window.FutebolJS._festasMetro, oi = (FM && FM.oi()) || fx(l[sem(P.k + id) % l.length]); return txt.indexOf(oi.trim()) === 0 ? txt : oi + txt;
     }
     const soltas = () => { const P = atual(); return (P && SOLTAS[P.pais]) || null; };   // (8.1.10) as frases do país (o falasSoltas.js escolhe quem fala e quando)
-    return { soltas, atual, nomes, local, marca, placa, anotar, comecar, terminar, sair: () => { L.falou = null; L.lugar = ''; }, cor, corV, corNoite, feita, letra, pintar, pessoa, semente, fechar, falar, mapa, forcar: (o) => { L.forcado = o; cache = null; }, gente: () => { const P = atual(); return GENTE[P && P.fora ? P.pais : 'BR']; }, _L: L, _dados: { EST, MARCAS, GENTE, OBJETOS, CARTAZES, MEXER, OI, SOLTAS, MONUMENTO, MAPA, ANC } };
+    return { soltas, atual, nomes, local, marca, placa, anotar, comecar, terminar, sair: () => { L.falou = null; L.lugar = ''; }, cor, corV, corNoite, feita, letra, pintar, pessoa, semente, fechar, obra: { caixas, pontosDe, chaoLivre }, falar, mapa, forcar: (o) => { L.forcado = o; cache = null; }, gente: () => { const P = atual(); return GENTE[P && P.fora ? P.pais : 'BR']; }, _L: L, _dados: { EST, MARCAS, GENTE, OBJETOS, CARTAZES, MEXER, OI, SOLTAS, MONUMENTO, MAPA, ANC } };
   }
 
   window.FutebolJS.registrarFase({ id: 'paisMetro', nome: 'Os lugares de cada país', nucleoMinimo: '8.0.4', iniciar: async () => {}, criar });

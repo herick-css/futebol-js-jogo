@@ -807,10 +807,12 @@
         if (api.Amizade.valor('lucia') >= 50 && !(api.encontroMarcado && api.encontroMarcado()) && !dd.luciaFechou && api.chamarLuciaSair && api.relPode('lucia')) ops.push(['sair', T('Chamar para sair')]);   // (8.1.8) namorando outra pessoa, ela pergunta (relacoes.js)
         if (dd.namorando && api.relTermina()) ops.push(['terminar', api.relTxt()]);
         if (api.jogosMistos && api.jogosMistos().length) ops.push(['jogar', T('Convidar para jogar')]);
+        if (api.opcoesExtra) api.opcoesExtra('lucia', ops);                // (8.11.0)
         ops.push(['tchau', T('Tchau')]);
         const r = await Escolha.mostrar(T('O que você quer conversar?'), ops.map((o) => o[1])); Dialogo.esconder();
         const op = (ops[r] || [])[0];
         if (op === 'terminar') { await api.relTerminar('lucia'); return; }   // (8.1.8)
+        if (api.opExtra && await api.opExtra(op, 'lucia', A)) return;
         if (op === 'papo') await papo(ctx);
         else if (op === 'sair') await api.chamarLuciaSair();
         else if (op === 'jogar') await api.convidarLuciaJogar();

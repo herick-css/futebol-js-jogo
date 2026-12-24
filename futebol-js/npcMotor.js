@@ -302,9 +302,9 @@
         const v0 = val(), naRua = ctx !== 'trabalho' && ctx !== 'casa';
         if (adulto() && v0 >= 50 && !c.fechou && !c.namorando && !(c.encontro && !c.encontro.feito)) ops.push(['sair', T(TX.sair)]);
         if (adulto() && naRua && v0 >= 100 && c.cena100 && c.cena100 !== 'grossa' && !c.namorando) ops.push(['namoro', T(TX.namoro)]);
-        if (c.namorando && api.relTermina()) ops.push(['terminar', api.relTxt()]); ops.push(['tchau', T(TX.tchau)]);
+        if (c.namorando && api.relTermina()) ops.push(['terminar', api.relTxt()]); if (api.opcoesExtra) api.opcoesExtra(ID, ops); ops.push(['tchau', T(TX.tchau)]);   // (8.11.0) opcoesExtra: chamar para o terreiro e o presente de Natal
         const r = await Escolha.mostrar(tt(TX.oQue), ops.map((q) => q[1])); Dialogo.esconder(); const op = (ops[r] || [])[0], extraOp = (o.ops || [])[r];
-        if (extraOp) return extraOp[0];
+        if (extraOp) return extraOp[0]; if (api.opExtra && await api.opExtra(op, ID, A)) return op;
         if (op === 'terminar') await api.relTerminar(ID); else if (op === 'papo') await papo(ctx); else if (op === 'piada') await piada(A); else if (op === 'sair') await chamarSair();
         else if (op === 'namoro') { A.fala = false; A.poseFn = poseAntes; await pedirNamoro(A); return 'namoro'; } return op;
       } finally { Dialogo.esconder(); A.fala = false; if (!M.cena && A.poseFn == null && poseAntes) A.poseFn = poseAntes; mudouAgenda(); api.gravar(d.ponto || 'chegada'); }

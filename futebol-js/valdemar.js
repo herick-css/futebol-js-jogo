@@ -856,9 +856,9 @@
         if (ctx === 'cemiterio') { if (!vistos[k]) { vistos[k] = 1; await fala(quem, tt(CEM_OI[dia() % CEM_OI.length])); } }
         else if (ab && ab.l) await fala(quem, ab.l);
         else if (!vistos[k] && OI[ctx]) { vistos[k] = 1; const L = OI[ctx]; await fala(quem, tt(L[dia() % L.length])); }
-        const ops = [['papo', T(TX.conversar)], ['tchau', T(TX.tchau)]];
+        const ops = [['papo', T(TX.conversar)]]; if (ctx !== 'cemiterio') api.opcoesExtra('val', ops); ops.push(['tchau', T(TX.tchau)]);   // (8.11.0) chamar para o terreiro e o presente de Natal
         const r = await Escolha.mostrar(T(TX.oQue), ops.map((o) => o[1])); Dialogo.esconder();
-        if ((ops[r] || [])[0] === 'papo') await papo(ctx, quem);
+        if ((ops[r] || [])[0] === 'papo') await papo(ctx, quem); else await api.opExtra((ops[r] || [])[0], 'val', A, quem);
       } finally {
         Dialogo.esconder(); A.fala = false; A.conversa = false; if (!M.cena && A.poseFn == null && poseAntes) A.poseFn = poseAntes;
         gravar();

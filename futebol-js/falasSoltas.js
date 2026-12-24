@@ -490,7 +490,9 @@
     function falar(A, k) {
       let txt = ''; const M = metro(), mt = /^mt/.test((S().dentro || {}).nome || ''), P = M && M.pais;
       const doPais = mt ? P && P.soltas && P.soltas() : P && P._dados && typeof Idioma !== 'undefined' && Idioma.atual === 'pt' ? P._dados.SOLTAS.BR : null;   // na cidadezinha: as do Brasil
-      if (doPais && doPais.length && k !== 'reclama' && k !== 'desculpa' && Math.random() < (mt ? DO_PAIS : DO_PAIS / 2)) txt = daBolsa('pais|' + (mt ? P.atual().pais : 'BR'), doPais);   // a frase própria do país, na língua do lugar
+      const FS = window.FutebolJS._festasMetro, daFesta = mt ? FS && FS.soltas && FS.soltas() : S().festasVila && S().festasVila.soltas();   // (8.11.0) nos dias de festa: as do feriado do país (festasMetro.js) ou as da cidadezinha (festasVila.js)
+      if (daFesta && daFesta.length && k !== 'reclama' && k !== 'desculpa' && Math.random() < 0.34) txt = T_(daBolsa('festa|' + daFesta[0], daFesta));
+      else if (doPais && doPais.length && k !== 'reclama' && k !== 'desculpa' && Math.random() < (mt ? DO_PAIS : DO_PAIS / 2)) txt = daBolsa('pais|' + (mt ? P.atual().pais : 'BR'), doPais);   // a frase própria do país, na língua do lugar
       else txt = T_(tirar(k)).split('{0}').join(typeof PERSONAGEM !== 'undefined' ? PERSONAGEM.apelido || PERSONAGEM.nome || '' : '');
       L.ult = txt; L.atual = { A, k, txt };
       const parado = !A.andando && !A.poseFn && !A.ativ && !A.br && !A.sentado && !conversando(A);

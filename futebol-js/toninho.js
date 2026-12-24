@@ -735,9 +735,9 @@
           else if (ctx === 'casa') { /* em casa o oi é o do canto dele (conversarCasa) */ }
           else { const vistos = d.toninhoOi || (d.toninhoOi = {}), k = dia() + ':' + ctx; for (const q of Object.keys(vistos)) if (!q.startsWith(dia() + ':')) delete vistos[q]; if (!vistos[k]) { vistos[k] = 1; await fala('toninho', oiAgora(ctx)); } else if (ab && ab.l) await fala('toninho', ab.l); else await fala('toninho', oiAgora(ctx)); }
         }
-        const ops = [['papo', T(TX.conversar)], ['tchau', T(TX.tchau)]];
+        const ops = [['papo', T(TX.conversar)]]; api.opcoesExtra('toninho', ops); ops.push(['tchau', T(TX.tchau)]);   // (8.11.0)
         const r = await Escolha.mostrar(tt(TX.oQue), ops.map((q) => q[1])); Dialogo.esconder();
-        if ((ops[r] || [])[0] === 'papo') await papo();
+        if ((ops[r] || [])[0] === 'papo') await papo(); else await api.opExtra((ops[r] || [])[0], 'toninho', A);
       } finally {
         Dialogo.esconder(); A.fala = false; if (Ip) Ip.fala = false; if (!M.cena && A.poseFn == null && poseAntes) A.poseFn = poseAntes;
         api.gravar(d.ponto || 'chegada');

@@ -669,10 +669,12 @@
         if (api.relPode('rosa') && val >= 50 && !c.fechou && !c.recusou && !c.namorando && !(c.encontro && !c.encontro.feito)) ops.push(['sair', T(TX.sair)]);
         if (api.relPode('rosa') && fem() && ctx !== 'mercado' && ctx !== 'hospital' && val >= 100 && c.cena100 && c.cena100 !== 'grossa' && !c.namorando) ops.push(['namoro', T(TX.namoro)]);   // o pedido é uma cena na rua (no caixa e no plantão, não)
         if (c.namorando && api.relTermina()) ops.push(['terminar', api.relTxt()]);   // (8.1.8) terminar por conta própria (relacoes.js)
+        api.opcoesExtra('rosa', ops);                                        // (8.11.0) chamar para o terreiro e, no Natal, dar o presente (passeio.js, festasVila.js)
         ops.push(['tchau', T(TX.tchau)]);
         const r = await Escolha.mostrar(tt(TX.oQue), ops.map((q) => q[1])); Dialogo.esconder();
         const op = (ops[r] || [])[0];
         if (op === 'terminar') { await api.relTerminar('rosa'); return; }
+        if (await api.opExtra(op, 'rosa', A)) return;
         if (op === 'papo') { if (ctx === 'mercado' && o && o.papo) await o.papo(); else await papo(); }
         else if (op === 'sair') await chamarSair();
         else if (op === 'namoro') { A.fala = false; A.poseFn = poseAntes; await pedirNamoro(A, ctx); return; }

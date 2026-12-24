@@ -2082,7 +2082,7 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
       B.ac = (x, z, r, txt, fn) => B.R.mtAcoes.push({ x, z, r, txt, fn: acao(fn) }); B.npc = (o) => B.R.mtNpcs.push(PS ? PS.pessoa(o) : o);   // (8.1.2) quem atende muda com o país e com o clube
       return B;
     }
-    const pronto = (B) => { const PS = window.FutebolJS._pais; if (PS) PS.fechar(B);   /* (8.1.2) a arrumação e os objetos típicos do país (paisMetro.js) */ K().fecharAtlas(B); B.grupo.add(B.Gc.malha(B.A.MAT)); return B.R; };
+    const pronto = (B) => { const PS = window.FutebolJS._pais; if (PS) PS.fechar(B);   /* (8.1.2) a arrumação e os objetos típicos do país (paisMetro.js) */ if (window.FutebolJS._festasMetro) window.FutebolJS._festasMetro.sala(B);   /* (8.11.0) os enfeites do feriado do país */ K().fecharAtlas(B); B.grupo.add(B.Gc.malha(B.A.MAT)); return B.R; };
     const pxl = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
     const PISO = {
       madeira: (a, b2) => ({ gt: 16, m: 1.2, d: (g, w, h) => { pxl(g, a, 0, 0, w, h); for (let i = 0; i < 4; i++) pxl(g, b2, 0, i * 8, w, 1); pxl(g, b2, 12, 0, 1, 8); pxl(g, b2, 24, 8, 1, 8); pxl(g, b2, 6, 16, 1, 8); pxl(g, b2, 20, 24, 1, 8); } }),

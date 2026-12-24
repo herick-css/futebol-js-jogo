@@ -701,6 +701,7 @@
 
     // ================================================================ AS FALAS (o resumo do serieb vira frase)
     function linhaColega(c) {
+      const FM = window.FutebolJS._festasMetro, fst = FM ? FM.colega() : null; if (fst && fst !== V.ultLinha[c.nome]) { V.ultLinha[c.nome] = fst; return fst; }   // (8.11.0) o feriado do país (festasMetro.js)
       const R = V.res, nomeJ = '', L = [];
       const add = (peso, lista, ...a) => { if (lista && lista.length) L.push([peso, lista, a]); };
       if (R) {

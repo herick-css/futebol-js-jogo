@@ -69,7 +69,9 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.10.1';
+const VERSAO_JOGO = '8.11.0';
+// 8.11.0 (pedido do Herick): AS DATAS ESPECIAIS, na data do jogo (datas.js). Na cidadezinha (festasVila.js): enfeites, caça aos ovos, presentes de Natal (+10 corações), a virada com fogos. O terreiro de festa virou interativo e muda com a data (terreiro.js, festaJogos.js: 17 brincadeiras).
+//   Dá para levar um morador junto (passeio.js: ele segue o jogador e vai nos brinquedos, +1 coração por brincadeira, até 10 por dia). Com 20 corações ele passa o contato do Zap Zap (contatos.js, mensagens1.js a 4.js: 50 mensagens de cada um dos 22). A cidade grande se enfeita e fala dos feriados do país do clube (festasMetro.js).
 // 8.10.1 (pedido do Herick): os bichos VOLTARAM A SER QUADRADOS, como o jogo todo (a versão arredondada, que não foi para o GitHub, saiu); só o husky mudou, também em caixas: a orelha era um cone pontudo. O material certo no modo Bonito ficou.
 //   No mesmo pacote: (1) OS BICHOS DE ESTIMAÇÃO REFEITOS (bichos.js): cada parte com o seu material (no modo Bonito o caramelo virava madeira e o husky, metal).
 //   (2) AS DUAS VETERINÁRIAS por dentro (veterinarias.js, novo): o canil com os bichos da adoção de verdade, consultório, loja, espera, banho e tosa, preços, vacinas e horário. (3) Na academia de outro país, "Contratar um personal" no lugar do nome da Fernanda.
@@ -25975,7 +25977,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('datas mensagens1 mensagens2 mensagens3 mensagens4 contatos passeio festaJogos terreiro festasVila festasMetro veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '

@@ -3997,6 +3997,7 @@
     finally { A.fala = false; if (antes) S.falantesExtra.lucia = antes; else delete S.falantesExtra.lucia; }
   }
   function tickLuciaRua(A, dt = 1 / 60) {
+    if (S.passeio && S.passeio.com('lucia') && S.passeio._M.P) { if (!A.oculto) { sumirV(A); A.andando = false; } A.estado = null; return; }   // (8.11.0) passeando com o jogador
     if (fimDeSemana()) { if (!A.oculto) { sumirV(A); A.andando = false; } A.estado = null; return; }   // (7.6.12) sábado e domingo: fimdesemana.js
     const LJ = luciaJogoAgora();
     if (LJ) {
@@ -5192,17 +5193,18 @@
     return 0;
   }
   const RJ = 0.38;                                                    // o corpo do jogador (ombros e braços): com 0,3 metade do braço entrava nos móveis
-  function livre(x, z) {
+  function livre(x, z, semGente) {                                    // (8.11.0) semGente === true: só paredes, água e carros (quem anda olha as pessoas à parte: genteEm)
     if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
     if (S.dentro) { const L = S.dentro.lim; if (x < L.x0 || x > L.x1 || z < L.z0 || z > L.z1) return false; }
     else if (x < BORDA.x0 || x > BORDA.x1 || z < BORDA.z0 || z > BORDA.z1) return false;
     for (const b of S.col) if (x > b.x0 - RJ && x < b.x1 + RJ && z > b.z0 - RJ && z < b.z1 + RJ) return false;
     if (S.dentro && S.dentro.colJog) for (const b of S.dentro.colJog) if (x > b.x0 - RJ && x < b.x1 + RJ && z > b.z0 - RJ && z < b.z1 + RJ) return false;   // as cordas do cinema: só o jogador esbarra
     for (const c of S.circ) if (Math.hypot(x - c.x, z - c.z) < c.r + RJ) return false;
-    if (S.dentro) { for (const A of S.npcs) if (!A.oculto) { const dn = Math.hypot(x - A.x, z - A.z); if (dn < raioNPC(A) && dn < Math.hypot(S.jog.x - A.x, S.jog.z - A.z) - 1e-4) return false; } return true; }
+    if (S.dentro) { if (semGente !== true) for (const A of S.npcs) if (!A.oculto) { const dn = Math.hypot(x - A.x, z - A.z); if (dn < raioNPC(A) && dn < Math.hypot(S.jog.x - A.x, S.jog.z - A.z) - 1e-4) return false; } return true; }
     if (S.portao.k > 0.3) for (const b of S.portao.col) if (x > b.x0 - RJ && x < b.x1 + RJ && z > b.z0 - RJ && z < b.z1 + RJ) return false;
     if (!naDeque(x, z) && dentroLago(x, z, 0.45)) return false;   // fora da água: os pés não entram mais (o píer e o deque oeste são chão)
     for (const c of S.carros) if (c.ativo && Math.abs(x - c.x) < 2.15 + RJ && Math.abs(z - c.z) < 0.95 + RJ) return false;
+    if (semGente === true) return true;
     for (const A of S.npcs) if (!A.oculto && !A.longeDemais) { const dn = Math.hypot(x - A.x, z - A.z); if (dn < raioNPC(A) && dn < Math.hypot(S.jog.x - A.x, S.jog.z - A.z) - 1e-4) return false; }   // dá para se afastar de quem está encostado
     if (S.atoresExtra) for (const A of S.atoresExtra) { const dn = Math.hypot(x - A.x, z - A.z); if (dn < 0.55 && dn < Math.hypot(S.jog.x - A.x, S.jog.z - A.z) - 1e-4) return false; }   // (6.6.5)
     return true;
@@ -6046,6 +6048,7 @@
       if (S.caduMod && S.caduMod.alvosDentro) try { S.caduMod.alvosDentro(v); } catch (e) { console.warn('[Cidade] cadu:', e); }
       if (S.bairroInt) try { S.bairroInt.alvosDentro(v); } catch (e) { console.warn('[Cidade] bairro (dentro):', e); }   // (8.5.2)
       if (S.casasMod) try { S.casasMod.alvosDentro(v); } catch (e) { console.warn('[Cidade] casas:', e); }   // (7.6.22)
+      if (S.passeio) try { S.passeio.alvos(v); } catch (e) { console.warn('[Cidade] passeio:', e); }   // (8.11.0) quem veio junto
       if (S.bairroGente) try { S.bairroGente.alvosDentro(v); } catch (e) { console.warn('[Cidade] moradores do bairro:', e); }   // (8.6.0)
       if (S.irmaos) try { S.irmaos.alvosDentro(v); } catch (e) { console.warn('[Cidade] irmãos:', e); }   // (8.4.22)
       if (S.toninhoMod && S.toninhoMod.alvosDentro) try { S.toninhoMod.alvosDentro(v); } catch (e) { console.warn('[Cidade] toninho:', e); }   // (7.6.21) o Toninho em casa   // (7.6.19) o Cadu na casa dele   // (7.6.18) a Rosa na enfermaria   // (7.6.15) o salão novo e o mercado
@@ -6057,7 +6060,8 @@
         v.push({ x: e.x, z: e.z, r: e.r, txt: T(e.txt), fn: e.acao === 'ficha' ? abrirFicha : e.acao === 'farmacia' ? abrirFarmacia : e.acao === 'caixa' ? falarComLucia : async () => {}, y: 2.4 });   // acao:'caixa' = caixa da cafeteria (Lúcia Alves)
       }
       alvosTurno(v);
-    } else if (S.interiores) { if (S.bairro) try { S.bairro.alvos(v); } catch (e) { console.warn('[Cidade] bairro:', e); } if (S.metro) try { S.metro.alvos(v); } catch (e) { console.warn('[Cidade] metropole:', e); } alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.joaoMod) try { S.joaoMod.alvos(v); } catch (e) { console.warn('[Cidade] joão:', e); } if (S.valMod) try { S.valMod.alvos(v); } catch (e) { console.warn('[Cidade] valdemar:', e); } if (S.carlaMod) try { S.carlaMod.alvos(v); } catch (e) { console.warn('[Cidade] carla:', e); } if (S.rosaMod) try { S.rosaMod.alvos(v); } catch (e) { console.warn('[Cidade] rosa:', e); } if (S.caduMod) try { S.caduMod.alvos(v); } catch (e) { console.warn('[Cidade] cadu:', e); } if (S.toninhoMod) try { S.toninhoMod.alvos(v); } catch (e) { console.warn('[Cidade] toninho:', e); } if (S.vizMod) try { S.vizMod.alvos(v); } catch (e) { console.warn('[Cidade] vizinho:', e); } if (S.bairroGente) try { S.bairroGente.alvos(v); } catch (e) { console.warn('[Cidade] moradores do bairro:', e); } if (S.irmaos) try { S.irmaos.alvos(v); } catch (e) { console.warn('[Cidade] irmãos:', e); } if (S.casasMod) try { S.casasMod.alvos(v); } catch (e) { console.warn('[Cidade] casas:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
+    } else if (S.interiores) { for (const k of ['passeio', 'terreiro', 'festasVila']) if (S[k]) try { S[k].alvos(v); } catch (e) { console.warn('[Cidade] ' + k + ':', e); }   // (8.11.0)
+      if (S.bairro) try { S.bairro.alvos(v); } catch (e) { console.warn('[Cidade] bairro:', e); } if (S.metro) try { S.metro.alvos(v); } catch (e) { console.warn('[Cidade] metropole:', e); } alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.joaoMod) try { S.joaoMod.alvos(v); } catch (e) { console.warn('[Cidade] joão:', e); } if (S.valMod) try { S.valMod.alvos(v); } catch (e) { console.warn('[Cidade] valdemar:', e); } if (S.carlaMod) try { S.carlaMod.alvos(v); } catch (e) { console.warn('[Cidade] carla:', e); } if (S.rosaMod) try { S.rosaMod.alvos(v); } catch (e) { console.warn('[Cidade] rosa:', e); } if (S.caduMod) try { S.caduMod.alvos(v); } catch (e) { console.warn('[Cidade] cadu:', e); } if (S.toninhoMod) try { S.toninhoMod.alvos(v); } catch (e) { console.warn('[Cidade] toninho:', e); } if (S.vizMod) try { S.vizMod.alvos(v); } catch (e) { console.warn('[Cidade] vizinho:', e); } if (S.bairroGente) try { S.bairroGente.alvos(v); } catch (e) { console.warn('[Cidade] moradores do bairro:', e); } if (S.irmaos) try { S.irmaos.alvos(v); } catch (e) { console.warn('[Cidade] irmãos:', e); } if (S.casasMod) try { S.casasMod.alvos(v); } catch (e) { console.warn('[Cidade] casas:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
       if (P.nome === 'cinema' && !cinemaAberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Cinema fechado. Abre às 6h.'), fn: async () => {}, y: 3 }); continue; }   // o cinema abre das 6h às 22h
       if (P.nome === 'barbearia' && !(S.barbearia && S.barbearia.aberto())) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.barbearia ? (S.barbearia.rotuloFechada ? S.barbearia.rotuloFechada() : T('Barbearia fechada. Abre às 8h.')) : T('Barbearia'), fn: async () => {}, y: 3 }); continue; }   // a barbearia abre das 8h às 20h (sem o barbearia.js, só o nome)
       if ((P.nome === 'estudioVioleta' || P.nome === 'lojaIndigo') && !(S.irmaos && S.irmaos.aberto(P.nome))) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.irmaos ? S.irmaos.rotuloFechado(P.nome) : T(NOME_LUGAR[P.nome]), fn: async () => {}, y: 3 }); continue; }   // (8.4.22) abrem de manhã e fecham no fim da tarde (irmaos.js)
@@ -6910,7 +6914,8 @@
   const avisoOutroEncontro = (n) => Tf('Ah, mas nesse dia você já tem outro compromisso nesse horário, né? Então fica pra {0}, dia {1}.', T(DIAS_PT[diaSemanaDe(n)]), n);   // (8.0.12) o encontro pulou de semana por causa de outro encontro
   const diaMissao = (E) => { const h = (S && S.dados && S.dados.dia) || 1; return E && E.dia - h >= 7 ? Tf(' (dia {0})', E.dia) : ''; };   // (8.0.12) a missão diz o dia quando não é a próxima semana
   function apiNamoro() {
-    return Object.assign(apiBarbearia(), { partidaConflita, semPartida, outroEncontro, compromissosMarcados, avisoOutroEncontro, diaMissao, remarcarPorPartida, avisoSemanaComJogo, janelasDePartida, apLucia, criarLuciaEncontro, soltarLuciaEncontro, despedidaLucia, coracoes, sentarAtor, PIER, LAGO, PRACA_C, casaAlves, portaCasaLucia,
+    return Object.assign(apiBarbearia(), { opcoesExtra: (id, ops) => { if (S && S.passeio) try { S.passeio.opcoes(id, ops); } catch (e) { console.warn('[Cidade] opções do passeio:', e); } }, opExtra: async (op, id, A, q) => (S && S.passeio && op ? S.passeio.fazer(op, id, A, q) : false),   // (8.11.0) chamar para o terreiro e o presente de Natal, em qualquer conversa
+      partidaConflita, semPartida, outroEncontro, compromissosMarcados, avisoOutroEncontro, diaMissao, remarcarPorPartida, avisoSemanaComJogo, janelasDePartida, apLucia, criarLuciaEncontro, soltarLuciaEncontro, despedidaLucia, coracoes, sentarAtor, PIER, LAGO, PRACA_C, casaAlves, portaCasaLucia,
       entrarEm, sairDoLugar, reservarMesaEncontro, pratosNaMesa, MESA_ENC, grosseria, falaGrossa, marcarArrogancia, mensagemCelular, encontroMarcado, ROUPA_ENC, ABRACO_D, BEIJO_D, BEIJO_MIN, mariposa, namorando: () => !!(S && S.dados && S.dados.namorando), relPode, relPorta, relNamoro, relBeijo, relTermina, relTerminar, relTxt, relOrigem, relSabe, diaSemanaDe, fds: () => S.fds, luciaFalaCasa: (ctx, A) => (S.fds ? S.fds.conversarLucia(ctx, A) : null),   // (7.5.11) o romance na casa dela
      
       conheceLucia: conheceLuciaH, prepararDia, agendarHoje, mostrarAgendaEncontro, H_ACORDAR, GROSSO_CORACOES, Musica, somPortao, descartarPessoa, NOME_AMIGO,
@@ -6953,6 +6958,13 @@
   // (7.6.22) o que o casas.js (o interior das casas do Valdemar, da Carla, do João, da Rosa e da Dona Nazaré) usa daqui
   function apiCasas() {
     return Object.assign(apiToninho(), { joaoEmCasa: () => !joaoAgora() });
+  }
+  // (8.11.0) o que o contatos.js, o passeio.js, o terreiro.js, o festaJogos.js e o festasVila.js usam daqui
+  function apiFestas() {
+    const genteEm = (A, x, z) => { for (const B of S.npcs) { if (B === A || B.oculto || B.longeDemais) continue; const d = Math.hypot(x - B.x, z - B.z); if (d < 0.56 && d < Math.hypot(A.x - B.x, A.z - B.z)) return B; } return null; };   // quem está no próximo passo de A (afastar-se é sempre permitido)
+    // um passo de A na direção (dx, dz): reto; com alguém na frente, pelo lado; sem espaço, espera 1,2 s e só então passa. Devolve false se ficou parado
+    const passo = (A, dx, dz, p, dt) => { const l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l; let ok = null; if (!genteEm(A, A.x + ux * p, A.z + uz * p)) ok = [ux, uz]; else { const s = A.ladoP || (A.ladoP = Math.random() < 0.5 ? 1 : -1); for (const k of [s, -s]) { const vx = ux * 0.35 - uz * k * 0.94, vz = uz * 0.35 + ux * k * 0.94, x = A.x + vx * p, z = A.z + vz * p; if (!genteEm(A, x, z) && livre(x + vx * 0.25, z + vz * 0.25, true)) { ok = [vx, vz]; A.ladoP = k; break; } } } if (!ok) { if ((A.presoP = (A.presoP || 0) + dt) < 1.2) return false; ok = [ux, uz]; } else if (A.presoP) A.presoP = Math.max(0, A.presoP - dt * 0.5); A.x += ok[0] * p; A.z += ok[1] * p; return true; };
+    return Object.assign(apiCasas(), { chao: (x, z) => livre(x, z, true), genteEm, passo, nomeAmigo, COM_CORACAO, longe: longeAgora, Calendario, quando: () => dataCurta() + ', ' + fmtHora(S.dados.hora), camera: () => camera, cena3d: () => scene, ctlEl: () => UI.ctl, mulher: fem, virarDia, irEmbora, PRACA, SPAWN, AV, aparenciaJog: personagemAparencia, daComida: (n) => { const d = S.dados; if (d.fomeDia !== d.dia) { d.fome = FOME_DO_DIA; d.fomeDia = d.dia; } d.fome = Math.max(0, (d.fome || 0) - n); d.comidas = (d.comidas || 0) + 1; d.comeuDia = d.dia; if (S.celular) S.celular._M.t = 0; } });
   }
   // (8.0.0) o que o metropole.js (a CIDADE GRANDE do Brasileirão A: o mapa, as viagens, os lugares, a casa, os veículos, os imóveis) usa daqui
   function apiMetro() {
@@ -7384,6 +7396,7 @@
   }
   function falaAmizade(id) {
     const cm = !Amizade.cortado(id) && S && S.rel ? S.rel.comentario(id) : null; if (cm) { const e0 = Amizade.estado(id); return { est: e0 === 'neg' ? 'neg' : id === 'val' ? 'amigo' : 'coment', l: cm }; }   // (8.1.8) o escândalo ou o término que ele ficou sabendo (uma vez cada um)
+    if (S && S.contatos && !exFrio(id)) { let l = null; try { l = S.contatos.oferecer(id); if (!l && S.festasVila) l = S.festasVila.falaDoDia(id); } catch (e) { console.warn('[Cidade] contato ou data:', e); } if (l) { const e0 = Amizade.estado(id); if (e0 !== 'corte' && e0 !== 'neg') return { est: id === 'val' ? 'amigo' : 'coment', l }; } }   // (8.11.0) com 20 corações passa o contato; nas datas especiais comenta a festa (uma vez por festa)
     const rv = Amizade.cortado(id) ? null : reacaoVisual(id), est = Amizade.estado(id);
     if (rv && est !== 'corte') return { est: est || 'amigo', l: rv };   // (7.6.0) o visual novo entra no lugar da fala de abertura
     if (!est) return null;
@@ -7943,6 +7956,7 @@
     if (Amizade.valor('lucia') >= 50 && !encontroMarcado() && relPode('lucia')) ops.push(['sair', T('Chamar para sair')]);
     if (Amizade.valor('lucia') >= 100 && !d.namorando && relPode('lucia') && ((REL() && REL().maior()) || !parAtual())) ops.push(['namoro', T('Pedir em namoro')]);   // (6.6.18) 100 corações · (7.6.12) não namorando a Júlia · (7.6.14) nem o João
     if (d.namorando && relTermina()) ops.push(['terminar', relTxt()]);   // (8.1.8)
+    if (S.passeio) S.passeio.opcoes('lucia', ops);                       // (8.11.0)
     ops.push(['tchau', T('Tchau')]);
     if (d.namorando && await relOrigem('lucia')) { /* (8.1.8) a conversa de quem começou como amante entra no lugar da abertura */ } else if (ab && ab.l) await fala('lucia', ab.l);
     const r = await Escolha.mostrar(ab && ab.l ? ab.l : ab && ab.est === 'neg' ? T('O que você quer?') : T('Oi! O que vai ser hoje?'), ops.map((o) => o[1]));
@@ -7956,6 +7970,7 @@
     else if (op === 'sair') await chamarLuciaSair();
     else if (op === 'terminar') await relTerminar('lucia');
     else if (op === 'namoro') await pedirNamoro();
+    else if (S.passeio && op) await S.passeio.fazer(op, 'lucia', S.lucia);
   }
   // BRAVA (deu bolo e disse que esqueceu, ou foi grosso na mensagem): ela atende, mas seca. Dá para pedir desculpas:
   //   inventar uma desculpa (ela ACREDITA; fica guardado que foi mentira) ou ser sincero. Os corações perdidos não voltam.
@@ -9946,7 +9961,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     const nt = d.noiteTrab && d.noiteTrab.dia === diaDaNoite() ? d.noiteTrab : null, hMad = nt ? nt.apagar : 2;
     if (ant < hMad && d.hora >= hMad && !S.madrugada) { S.madrugada = true; madrugada(nt); return; }     // (5.0.0) passou das 2h acordado
     const hAviso = nt ? entreHoras(d.hora, (nt.dormir + 23) % 24, nt.apagar) : d.hora >= 21 && d.hora < 24;
-    if (!d.avisouDormir && hAviso && S.modo === 'livre' && !S.dentro && !S.turnoPizza && !S.turnoMercado && !S.trabalhando) { d.avisouDormir = true; avisoDormir(nt); }
+    if (!d.avisouDormir && hAviso && !(S.festasVila && S.festasVila.noiteDaVirada()) && S.modo === 'livre' && !S.dentro && !S.turnoPizza && !S.turnoMercado && !S.trabalhando) { d.avisouDormir = true; avisoDormir(nt); }
     else if (!S.turnoPizza && !S.trabalhando) checarFome();   // (7.1.14) dois dias sem comer: aviso; no 3º, desmaio
     checarRachaPerdido();
   }
@@ -11291,6 +11306,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (!longe && S.toninhoMod) try { S.toninhoMod.tick(dt); } catch (e) { if (!S.erroToninho) { S.erroToninho = true; console.warn('[Cidade] toninho:', e); } }   // (7.6.21) o Toninho fora da barbearia (e a Isa no domingo)   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa (e no hospital)   // (7.6.16) a Carla fora da pizzaria   // (7.6.15) o seu Valdemar fora do balcão   // (7.6.14) o João fora do racha   // (7.6.12) a Júlia na cidade   // o Grão, o convite, as cenas                                  // (6.4.0) idem (o Cadu no lago, o Bené, o minigame de pesca)
         if (!longe && S.bairroGente) try { S.bairroGente.tick(dt); } catch (e) { if (!S.erroGente) { S.erroGente = true; console.warn('[Cidade] moradores do bairro:', e); } }   // (8.6.0)
         if (!longe && S.irmaos) try { S.irmaos.tick(dt); } catch (e) { if (!S.erroIrm) { S.erroIrm = true; console.warn('[Cidade] irmãos:', e); } }   // (8.4.22) a Violeta, o Índigo e o Breno
+        for (const k of ['passeio', 'terreiro', 'festasVila']) if (!longe && S[k]) try { S[k].tick(dt); } catch (e) { if (!S['erro_' + k]) { S['erro_' + k] = true; console.warn('[Cidade] ' + k + ':', e); } }   // (8.11.0)
+        if (longe && S.passeio && S.passeio._M.P) S.passeio.tick(dt); if (S.contatos) try { S.contatos.tick(dt); } catch (e) { if (!S.erroCont) { S.erroCont = true; console.warn('[Cidade] contatos:', e); } }
         if (S.metro) try { S.metro.tick(dt); } catch (e) { if (!S.erroMetro) { S.erroMetro = true; console.warn('[Cidade] metropole:', e); } }   // (8.0.0) a cidade grande
         if (S.vidaB) try { S.vidaB.tick(dt); } catch (e) { if (!S.erroVidaB) { S.erroVidaB = true; console.warn('[Cidade] vida na Série B:', e); } }   // (8.1.2)
         if (S.metro && S.metro._M && S.metro._M.pen) try { S.metro._M.pen.tickRua(dt); } catch (e) { if (!S.erroPen) { S.erroPen = true; console.warn('[Cidade] pensão:', e); } }   // (8.1.11) a pensão também vence na cidadezinha
@@ -11347,6 +11364,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (S.carlaMod) try { S.carlaMod.limpar(); } catch (e) { console.warn('[Cidade] carla:', e); }
     if (S.rosaMod) try { S.rosaMod.limpar(); } catch (e) { console.warn('[Cidade] rosa:', e); }
     if (S.caduMod) try { S.caduMod.limpar(); } catch (e) { console.warn('[Cidade] cadu:', e); }
+    for (const k of ['passeio', 'terreiro', 'festasVila', 'contatos']) if (S[k]) try { S[k].limpar(); } catch (e) { console.warn('[Cidade] ' + k + ':', e); }   // (8.11.0)
     if (S.bairroGente) try { S.bairroGente.limpar(); } catch (e) { console.warn('[Cidade] moradores do bairro:', e); }   // (8.6.0)
     if (S.irmaos) try { S.irmaos.limpar(); } catch (e) { console.warn('[Cidade] irmãos:', e); }   // (8.4.22)
     if (S.toninhoMod) try { S.toninhoMod.limpar(); } catch (e) { console.warn('[Cidade] toninho:', e); }
@@ -11403,7 +11421,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     try {
       let f2 = null; try { f2 = await Fases.carregar('fase2'); } catch (e) { console.warn('[Cidade] fase2.js não veio (roupa padrão):', e); }
       try { S.entM = await Fases.carregar('entorno'); BORDA = Object.assign({}, S.entM.AND); noVaoDaCerca = S.entM.noVao; for (const z of S.entM.ZONAS) if (!ZONAS_FORA.includes(z)) ZONAS_FORA.push(z); } catch (e) { console.warn('[Cidade] entorno.js não veio (sem a roça em volta):', e); }   // (8.2.3)
-      try { const B = await Fases.carregar('bairro'), BL = await Fases.carregar('bairroLugares'), BF = await Fases.carregar('bairroFestas'), BI = await Fases.carregar('bairroInt'); S.bairroM = { B, BL, BF, BI, mods: {} }; for (const [k, id] of [['VT', 'veterinarias'], ['BC', 'bichos'], ['AS', 'animaisSons'], ['AN', 'animais'], ['PQ', 'parquinho']]) try { S.bairroM.mods[k] = await Fases.carregar(id); } catch (e) { console.warn('[Cidade] ' + id + '.js não veio:', e); } } catch (e) { console.warn('[Cidade] bairro.js não veio (a cidadezinha de antes):', e); }   // (8.5.2)
+      try { try { await Fases.carregar('datas'); } catch (e) { console.warn('[Cidade] datas.js não veio:', e); } const B = await Fases.carregar('bairro'), BL = await Fases.carregar('bairroLugares'), BF = await Fases.carregar('bairroFestas'), BI = await Fases.carregar('bairroInt'); S.bairroM = { B, BL, BF, BI, mods: {} }; for (const [k, id] of [['VT', 'veterinarias'], ['BC', 'bichos'], ['AS', 'animaisSons'], ['AN', 'animais'], ['PQ', 'parquinho']]) try { S.bairroM.mods[k] = await Fases.carregar(id); } catch (e) { console.warn('[Cidade] ' + id + '.js não veio:', e); } } catch (e) { console.warn('[Cidade] bairro.js não veio (a cidadezinha de antes):', e); }   // (8.5.2)
       prepararMundo(); textos();
       S.grupo = S.grupoCidade = new THREE.Group(); S.grupo.position.x = OX; scene.add(S.grupo); S.grupo.updateMatrixWorld = atualizaGrupoCidade; S.f2 = f2;   // (8.0.39) filho escondido não entra na conta de posição   // (8.0.45) o "S.f2 = f2" tinha ficado DENTRO deste comentário: sem ele a cidade não achava o guarda-roupa (as lojas de roupa abriam vazias) nem os modelos das pessoas (o João do sintético saía com outro boneco)
       try { const Mdir = await Fases.carregar('direcao'); S.dir = Mdir.criar({ S: () => S, esperar, andar, coracoes, ABRACO_D, criarNPCFixo, apFixa, descartarPessoa, altura, sentarAtor, ligar: () => { S.camCena = S.dir.quadro; if (S.cam) S.cam.snap = true; }, camCena: (c) => { S.camCena = S.dir.on && S.dir.cam(c) ? S.dir.quadro : c; if (S.cam) S.cam.snap = true; } }); } catch (e) { console.warn('[Cidade] direcao.js não veio (cenas com a câmera parada):', e); }   // (8.2.3)
@@ -11438,6 +11456,9 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('npcMotor').then((mt) => Promise.all(['irmaos', 'violeta', 'indigo', 'breno'].map((k) => Fases.carregar(k).catch((e) => { console.warn('[Cidade] ' + k + '.js não veio:', e); return null; }))).then(([ir, vi, ind, br]) => { if (S && ir && ir.criar) S.irmaos = ir.criar(apiCasas(), mt, { violeta: vi, indigo: ind, breno: br }); })).catch((e) => console.warn('[Cidade] irmaos.js não veio:', e)));   // (8.4.22, pedido do Herick) a Violeta e o Índigo (irmãos) e o Breno: um motor só (npcMotor.js) e o conteúdo de cada um
       mods.push(Promise.all([Fases.carregar('npcMotor'), Fases.carregar('bairroGente')]).then(([mt, bg]) => Promise.all(bg.IDS.map((k) => Fases.carregar(k).catch((e) => { console.warn('[Cidade] ' + k + '.js não veio:', e); return null; }))).then((L) => { if (!S || !S.bairro) return; const MD = {}; bg.IDS.forEach((k, i) => { MD[k] = L[i]; }); S.bairroGente = bg.criar(apiCasas(), mt, MD); })).catch((e) => console.warn('[Cidade] bairroGente.js não veio:', e)));   // (8.6.0, pedido do Herick) os dez moradores do bairro, um arquivo por pessoa
       mods.push(Fases.carregar('adocao').then((m) => { if (S && m && m.criar) S.adocao = m.criar(apiCasas()); }, (e) => console.warn('[Cidade] adocao.js não veio:', e)));   // (8.6.0, pedido do Herick) a adoção na veterinária (6 cães e 6 gatos)
+      mods.push(Promise.all(['mensagens1', 'mensagens2', 'mensagens3', 'mensagens4', 'contatos', 'passeio', 'festaJogos', 'terreiro', 'festasVila', 'festasMetro'].map((k) => Fases.carregar(k).catch((e) => { console.warn('[Cidade] ' + k + '.js não veio:', e); return null; }))).then((L) => {   // (8.11.0, pedido do Herick) as datas especiais, o terreiro de festa, o passeio com um morador e os contatos do Zap Zap
+        if (!S) return; const [, , , , CT, PS, FJ, TR, FV, FM] = L, a = apiFestas(), liga = (k, m, ...o) => { if (m && m.criar) try { S[k] = m.criar(a, ...o); } catch (e) { console.error(e); } }; liga('contatos', CT); liga('passeio', PS); if (S.bairro) liga('terreiro', TR, FJ); liga('festasVila', FV, FJ); if (FM && FM.criar) FM.criar(a);
+      }));
       mods.push(Fases.carregar('falasSoltas').then((m) => { if (S && m && m.criar) S.soltas = m.criar(apiSoltas()); }, (e) => console.warn('[Cidade] falasSoltas.js não veio:', e)));   // (8.1.10) as 300 frases dos figurantes
       mods.push(Fases.carregar('varzea').then((m) => { if (S && m && m.criar) S.varzea = m.criar(apiVarzea()); }, (e) => console.warn('[Cidade] varzea.js não veio:', e)));
       mods.push(Fases.carregar('torneios').then((m) => { if (S && m && m.criar) S.torneios = m.criar(apiTorneios()); }, (e) => console.warn('[Cidade] torneios.js não veio:', e)));   // os torneios do sintético e do futsal

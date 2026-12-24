@@ -33,10 +33,11 @@
     // ---------------------------------------------------------------- A ILHA
     const clima = () => { const c = S().clima || {}; return { nuv: Math.min(1, (c.nuv || 0) * 1.06), chuva: c.chuva || 0, neve: c.neve || 0, nebl: c.nebl || 0 }; };
     const ceu = () => { const c = S().clima || {}, h = dd().hora; return c.neve > 0.3 ? 'neve' : c.chuva > 0.3 ? 'chuva' : c.nebl > 0.35 ? 'neblina' : c.nuv > 0.35 ? 'nuvem' : h < 5.8 || h >= 19 ? 'lua' : 'sol'; };
+    const fst = () => { try { const F = window.FutebolJS._festasMetro; if (F) return F.mapa(); } catch (e) { console.warn('[Metrópole] festa do mapa:', e); } return { evento: 'livre', cores: null }; };   // (8.11.0) a festa do país (festasMetro.js): a praça e as ruas enfeitadas
     function ilha() {
-      const I = inf(), m = mt(), P = M.pais ? M.pais.mapa() : null, est = (P && P.est) || 'SP', sem = m.semMapa || (I && I.k) || 'x', uni = (I && I.time && I.time.uni) || ['#c8202e', '#f4f4f0'], k = [sem, est, uni[0], uni[1], m.casa | 0].join('|'); if (L.I && L.k === k) return L.I;
+      const I = inf(), m = mt(), P = M.pais ? M.pais.mapa() : null, est = (P && P.est) || 'SP', sem = m.semMapa || (I && I.k) || 'x', uni = (I && I.time && I.time.uni) || ['#c8202e', '#f4f4f0'], k = [sem, est, uni[0], uni[1], m.casa | 0].join('|'); if (L.I && L.k === k) { const f = fst(); L.I.evento(f.evento, f.cores); return L.I; }
       if (L.I) { L.I.limpar(); L.I = null; } const a = api.apMapa ? api.apMapa() : {};
-      L.I = V().criar({ semente: sem, est, mp: P, uni: [uni[0], uni[1] || '#f4f4f0'], casa: clamp(m.casa | 0, 0, 3), hora: dd().hora, jogo: false, evento: 'livre', pele: a.pele, camisa: a.camisa, cantos: (x, z) => [[-x, 16, -z], [x, 4, -z], [x, 4, z], [-x, 4, z], [x, -10, -z], [x, -10, z], [-x, -10, z]],
+      L.I = V().criar({ semente: sem, est, mp: P, uni: [uni[0], uni[1] || '#f4f4f0'], casa: clamp(m.casa | 0, 0, 3), hora: dd().hora, jogo: false, evento: fst().evento, evCores: fst().cores, pele: a.pele, camisa: a.camisa, cantos: (x, z) => [[-x, 16, -z], [x, 4, -z], [x, 4, z], [-x, 4, z], [x, -10, -z], [x, -10, z], [-x, -10, z]],
         aoRaio: (d) => { setTimeout(() => { if (L.on && S() && S().ativo && api.trovao) api.trovao(); }, 160 + Math.min(1500, d * 9)); } }); L.k = k; L.jogo = false; L.I.clima(clima(), true); return L.I;
     }
     function parar() { if (!L.on) return; L.on = false; L.segue = 0; if (L.I && L.I.seguir) L.I.seguir(false, true); if (L.I && L.I.viajando) L.I.pularViagem(); pausarRender(false); }
@@ -120,7 +121,8 @@
     J.arte = (el, tipo, k) => { let u = 'none', w = 32, h = 32; try { if (tipo === 'escudo') u = urlDe('e' + k, () => C.SB().escudo(k)); else if (tipo === 'marca') u = urlDe('m' + k, () => Marcas.icone(k, 1)); else { const p = tipo === 'selecao' ? 'BR' : k; if (tipo === 'selecao') h = 21; else { w = 15; h = 10; } u = urlDe('b' + p, () => { const c = document.createElement('canvas'); c.width = 24; c.height = 16; C.bandeira(c.getContext('2d'), p, 24, 16); return c; }); } } catch (e) { /* sem o desenho: fica só o texto */ } el.style.background = u + ' center/' + w + 'px ' + h + 'px no-repeat'; };
     J.clube = () => { const I = inf(), g = I.lugar || { pais: 'BR' }; return { k: I.k, nome: I.time.nome, liga: I.liga || T('Brasileirão A'), pais: g.pais || 'BR', lugar: C.lugarTxt(I), selecao: C.naSelecao() }; };
     J.marca = () => { const m = mt(), p = m.patro && (dd().dia | 0) <= (m.patro.ate | 0) ? m.patro : null; try { return p ? { id: p.id, nome: Marcas.porId[p.id].nome } : null; } catch (e) { return null; } };
-    J.dataTx = (q) => { const d = dd(), s = T(api.DIAS_SEM[api.diaSemana()]); return q === 'curta' ? s + ' ' + Calendario.curto(d) : q === 'dia' ? s + ', ' + Calendario.longo(d) : Calendario.longo(d); };
+    J.dataTx = (q) => { const FM = window.FutebolJS._festasMetro, fe = FM && FM.festa(); if (fe && fe.noDia) return (q === 'curta' ? '' : Calendario.longo(dd()) + ' · ') + T(fe.nome);   // (8.11.0) no feriado do país, o nome dele no lugar do dia da semana
+      const d = dd(), s = T(api.DIAS_SEM[api.diaSemana()]); return q === 'curta' ? s + ' ' + Calendario.curto(d) : q === 'dia' ? s + ', ' + Calendario.longo(d) : Calendario.longo(d); };
     const tvHoje = () => { try { const k = C.SB().tv ? C.SB().tv.estado().marcado : null; return k && k.dia >= dd().dia ? k : null; } catch (e) { return null; } }, falta = (h) => dur(Math.max(0, Math.ceil((h - dd().hora) * 6 - 1e-6) * 10));
     J.jogoTx = () => {
       const d = dd(), g = J_(), tv = tvHoje() ? ' · TV' : ''; if (!g) return { adv: null, hoje: false, curto: T(TM.curSem), sub: tv.slice(3), longo: T(TM.semJogo) }; if (g.dia === d.dia && g.fora) return { adv: g.advK, hoje: false, curto: T(TM.curSem), sub: g.fora, longo: t(TM.foraJogo, g.fora) };

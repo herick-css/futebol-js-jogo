@@ -353,11 +353,12 @@
     }
     const ops = [['papo', T(TX.conversar)]];
     if (AL.cena60 && !AL.agente && v >= 100) ops.push(['agente', T(TX.agente)]);
+    if (io.extra) io.extra(ops);                                         // (8.11.0) chamar para o terreiro e o presente de Natal (só na cidade)
     ops.push(['tchau', T(TX.tchau)]);
     const r = await io.escolha(io.tt(TX.oQue), ops.map((q) => q[1]));
     const o = (ops[r] || [])[0];
     if (o === 'papo') await papo(io);
-    else if (o === 'agente') await pedirAgente(io);
+    else if (o === 'agente') await pedirAgente(io); else if (io.extraFaz && o) await io.extraFaz(o);
     io.salvar();
   }
   // o que o dia 1 deixou (fase2.js: historia.fase2.vizinho; a grosseria só fica salva a partir da 7.6.23: antes, a amizade negativa conta)
@@ -534,7 +535,7 @@
         contratarAgente: () => { if (S().serieb && S().serieb.contratarAlcimar) S().serieb.contratarAlcimar(); else { const P = pro(); if (P) P.emp = { id: 6, desde: dia(), pagas: 0, prox: dia() }; } },
         missao: (txt) => { const s = S(); s.missao = txt; try { api.mostrarMissao(); } catch (e) { /* nada */ } },
         nomeado: () => registrarFala(A),
-        cena: (k) => (k === 'c30' ? cena30(A) : null),
+        cena: (k) => (k === 'c30' ? cena30(A) : null), extra: (ops) => api.opcoesExtra('vizinho', ops), extraFaz: (o) => api.opExtra(o, 'vizinho', A, 'alcimar'),
       };
     }
     async function conversar(ctx, A) {
