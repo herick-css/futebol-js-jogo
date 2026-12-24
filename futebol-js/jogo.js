@@ -69,7 +69,9 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.8.2';
+const VERSAO_JOGO = '8.8.3';
+// 8.8.3 (pedido do Herick): A TELA DE CARREGAMENTO COM A ARTE INTEIRA (TelaEspera): sem as faixas pretas, com zoom lento, e a bola de futebol rolando centralizada na barra, na ponta do que já carregou. Mais cinco artes, em
+//   1920 px (telasEspera.js, 20 no baralho).
 // 8.8.2 (pedido do Herick): na cidade grande, as mensagens vêm uma de cada vez, na casa de cima da coluna da direita, e o mais e o menos ficam logo abaixo, no mesmo passo dos ícones da esquerda.
 // 8.8.1 (pedido do Herick): a HUD da cidade grande: o espaço das mensagens no canto direito (a mensagem encolhe e vira o ícone do celular), girar e "onde estou" na esquerda, a cidadezinha num ícone
 //   compacto fora da ilha, e o patrocínio dentro do clube (o logo na caixa do escudo aberta e o contrato no menu do clube).
@@ -27641,8 +27643,8 @@ async function carregarComLogo(fn) {
 }
 // ---------------------------------------------------------------------
 // (8.0.44, pedido do Herick) A TELA DE ESPERA: quando a tela fica PRETA por mais de 1,4 s (sair do apartamento, montar a cidade
-//   grande pela primeira vez, entrar num lugar pesado...), entra no lugar dela uma imagem "de cinema" do jogo, com a barra de
-//   carregamento embaixo. As imagens (provisórias) ficam no telasEspera.js, que é baixado depois que o jogo abre.
+//   grande pela primeira vez, entrar num lugar pesado...), entra no lugar dela uma imagem "de cinema" do jogo, com a bola
+//   rolando na barra de carregamento embaixo (8.8.3: tela cheia, sem faixas pretas). As imagens ficam no telasEspera.js, que é baixado depois que o jogo abre.
 //   - Não mexe em nenhuma cena: um vigia olha as capas pretas que já existem (#cdPreto da cidade, #f2Preto do apartamento, #f1Preto
 //     da Fase 1). Capa preta com texto (o "3 anos depois", a legenda de uma cena) não é espera: fica como está. Com a tela
 //     "Carregando" do menu aberta, também não entra (ela vem antes).
@@ -27654,16 +27656,39 @@ const TelaEspera = (() => {
   function montar() {
     if (el) return el;
     const st = document.createElement('style');
-    st.textContent = '#espArte{position:fixed;inset:0;z-index:21;pointer-events:none;background:#000 center/cover no-repeat;opacity:0}#espArte[hidden]{display:none}'
-      + '#espArte.on{animation:espEntra .5s ease 1.4s both}#espArte.on.ja{animation:none;opacity:1}#espArte.on.ja .espBarra i{animation-delay:0s}#espArte.sai{opacity:0;transition:opacity .22s linear}@keyframes espEntra{from{opacity:0}to{opacity:1}}'
-      + '#espArte:before{content:"";position:absolute;inset:0;background:linear-gradient(#000 0,#000 9%,rgba(0,0,0,0) 9.2%,rgba(0,0,0,0) 70%,rgba(0,0,0,.7) 84.8%,#000 85%,#000 100%),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}'
-      + '#espArte .espTxt{position:absolute;left:max(7%,env(safe-area-inset-left,0px));bottom:calc(34px + env(safe-area-inset-bottom,0px));margin:0;font:700 13px/1 var(--font-display,monospace);letter-spacing:.14em;text-transform:uppercase;color:#f4f4ec;text-shadow:0 2px 0 #000}'
-      + '#espArte .espBarra{position:absolute;left:max(7%,env(safe-area-inset-left,0px));right:max(7%,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));height:10px;border:2px solid #f4f4ec;background:rgba(0,0,0,.55);box-sizing:border-box;overflow:hidden}'
-      + '#espArte .espBarra i{display:block;width:100%;height:100%;background:#f2c230;transform-origin:left center;transform:scaleX(0)}#espArte.on .espBarra i{animation:espEnche 8s cubic-bezier(.12,.62,.3,1) 1.4s both}#espArte.sai .espBarra i{transform:scaleX(1);animation:none}@keyframes espEnche{from{transform:scaleX(.04)}to{transform:scaleX(.93)}}';
+    // (8.8.3, pedido do Herick) A ARTE EM TELA CHEIA: sem as faixas pretas (tapavam 24% da altura) e sem o texto. A foto (.espFoto) tem um zoom bem
+    //   lento; embaixo, a linha branca do campo é a barra, e a BOLA, maior que ela e centralizada nela, é a ponta do que já carregou.
+    //   Tudo é transform e opacidade em CSS: anda mesmo com o jogo travado montando a cena. O avanço é estimado (não dá para medir quanto
+    //   falta): corre no começo e vai ficando mais lento, sem parar, até perto do fim; quando a cena fica pronta, vai a 100% e a tela sai.
+    let kBarra = '', kBola = '', kGiro = '';
+    for (let k = 0; k <= 40; k++) { const p = 0.03 + 0.72 * (1 - Math.exp(-k / 2.5)) + 0.21 * (1 - Math.exp(-k / 15)), q = (k * 2.5) + '%';   // k = segundos (a animação dura 40 s)
+      kBarra += q + '{transform:scaleX(' + p.toFixed(4) + ')}'; kBola += q + '{transform:translateX(' + (p * 100).toFixed(2) + '%)}'; kGiro += q + '{transform:rotate(' + (p * 2070).toFixed(0) + 'deg)}'; }   // 5,75 voltas: a bola rola sem escorregar numa tela de 740
+    st.textContent = '#espArte{position:fixed;inset:0;z-index:21;pointer-events:none;background:#000;overflow:hidden;opacity:0}#espArte[hidden]{display:none}'
+      + '#espArte.on{animation:espEntra .5s ease 1.4s both}#espArte.on.ja{animation:none;opacity:1}#espArte.sai{opacity:0;transition:opacity .22s linear}@keyframes espEntra{from{opacity:0}to{opacity:1}}'
+      + '#espArte .espFoto{position:absolute;inset:0;background:#000 center/cover no-repeat}#espArte.on .espFoto{animation:espPerto 14s ease-out both}@keyframes espPerto{from{transform:scale(1.07)}to{transform:scale(1)}}'
+      + '#espArte:after{content:"";position:absolute;left:0;right:0;bottom:0;height:38%;background:linear-gradient(rgba(6,10,18,0),rgba(6,10,18,.72))}'
+      + '#espArte .espBarra{position:absolute;z-index:1;left:6%;right:6%;bottom:26px;height:8px;background:rgba(255,255,255,.32)}#espArte .espBarra i{position:absolute;inset:0;background:#fff;transform-origin:left center;transform:scaleX(.03)}'
+      + '#espArte .espRola{position:absolute;inset:0;transform:translateX(3%)}#espArte .espRola svg{position:absolute;left:-18px;top:50%;width:36px;height:36px;margin-top:-18px;display:block}'
+      + '#espArte.on .espBarra i{animation:espEnche 40s linear 1.4s both}#espArte.on .espRola{animation:espRola 40s linear 1.4s both}#espArte.on .espRola svg{animation:espGira 40s linear 1.4s both}'
+      + '#espArte.on.ja .espBarra i,#espArte.on.ja .espRola,#espArte.on.ja .espRola svg{animation-delay:0s}'
+      + '#espArte.sai .espBarra i,#espArte.sai .espRola{transition:transform .16s ease-out}#espArte.sai .espBarra i{transform:scaleX(1)}#espArte.sai .espRola{transform:translateX(100%)}'
+      + '@keyframes espEnche{' + kBarra + '}@keyframes espRola{' + kBola + '}@keyframes espGira{' + kGiro + '}@media (prefers-reduced-motion:reduce){#espArte.on .espFoto{animation:none}}';
     document.head.appendChild(st);
     el = document.createElement('div'); el.id = 'espArte'; el.hidden = true; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<p class="espTxt"></p><div class="espBarra"><i></i></div>';
+    // a bola em pixel art (18 x 18, 2 px por quadradinho): k = preto, w = branco, ponto = vazio. Cada trecho da mesma cor vira um retângulo só
+    const B = ('......kkkkkk...... ....kkkwwwwkkk.... ...kkwwwkkwwwkk... ..kwwwwkkkkwwwwk.. .kkwwwwwkkwwwwwkk. .kwwwwwwwwwwwwwwk. '
+      + 'kkwkkwwwkkwwwkkwkk kwkkkwwkkkkwwkkkwk kwwkkwkkkkkkwkkwwk kwwwwwwkkkkwwwwwwk kwwwwwwkkkkwwwwwwk kkwwwwwwwwwwwwwwkk '
+      + '.kwwkkkwwwwkkkwwk. .kkwkkkwwwwkkkwkk. ..kwwkkwwwwkkwwk.. ...kkwwwwwwwwkk... ....kkkwwwwkkk.... ......kkkkkk......').split(' '); let px = '';
+    B.forEach((l, y) => { for (let x = 0; x < 18;) { const c = l[x]; let n = 1; while (x + n < 18 && l[x + n] === c) n++; if (c !== '.') px += '<path fill="' + (c === 'k' ? '#16181d' : '#fff') + '" d="M' + x + ' ' + y + 'h' + n + 'v1.03h-' + n + 'z"/>'; x += n; } });
+    el.innerHTML = '<div class="espFoto"></div><div class="espBarra"><i></i><div class="espRola"><svg viewBox="0 0 18 18">' + px + '</svg></div></div>';
     ($('raizJogo') || document.body).appendChild(el); return el;
+  }
+  // (8.8.3) põe a arte e recomeça a barra do zero. ja = sem esperar 1,4 s de preto
+  function abrirArte(L, ja) {
+    const e = montar(), q = item(L, proxima(L)), f = e.querySelector('.espFoto'); clearTimeout(tmOff);
+    f.style.backgroundImage = 'url("' + q.imagem + '")'; f.style.backgroundPosition = q.foco || 'center'; preparar(L);
+    for (const x of e.querySelectorAll('.espBarra i, .espRola, .espRola svg')) x.style.transform = ''; e.classList.remove('sai', 'on', 'ja'); e.hidden = false; void e.offsetWidth; e.classList.add('on'); if (ja) e.classList.add('ja');
+    return e;
   }
   // a tela está preta de verdade? (uma capa visível, opaca e sem texto; e a tela "Carregando" fechada)
   function preta() {
@@ -27694,9 +27719,7 @@ const TelaEspera = (() => {
   let forcado = 0;
   function mostrarJa() {
     const L = window.TELAS_ESPERA; if (!L || !L.length) return false;
-    const e = montar(), q = item(L, proxima(L)); clearTimeout(tmOff);
-    e.style.backgroundImage = 'url("' + q.imagem + '")'; e.style.backgroundPosition = q.foco || 'center'; preparar(L);
-    e.querySelector('.espTxt').textContent = T('Carregando'); e.classList.remove('sai', 'on'); e.hidden = false; void e.offsetWidth; e.classList.add('on', 'ja');
+    abrirArte(L, true);
     on = true; forcado = performance.now() + 45000; return true;
   }
   function soltar() { forcado = 0; vigiar(); }
@@ -27704,12 +27727,13 @@ const TelaEspera = (() => {
     const L = window.TELAS_ESPERA, p = L && L.length ? preta() : false;
     if (forcado) { if (p || performance.now() > forcado) forcado = 0; else return; }   // (8.0.56) mostrada no clique: espera a capa preta da fase chegar
     if (p && !on) {
-      on = true; clearTimeout(tmOff); const e = montar(), q = item(L, proxima(L)); e.classList.remove('ja');
-      e.style.backgroundImage = 'url("' + q.imagem + '")'; e.style.backgroundPosition = q.foco || 'center'; preparar(L); e.querySelector('.espTxt').textContent = T('Carregando'); e.classList.remove('sai', 'on'); e.hidden = false; void e.offsetWidth; e.classList.add('on');
+      on = true; abrirArte(L, false);
     } else if (!p && on) {
       on = false; const e = el; if (getComputedStyle(e).opacity === '0') { e.classList.remove('on'); e.hidden = true; return; }   // não chegou a aparecer: some sem piscar
+      const b = e.querySelector('.espBarra i'), g = e.querySelector('.espRola'); for (const x of [b, g, g.firstChild]) x.style.transform = getComputedStyle(x).transform;   // (8.8.3) a barra e a bola param onde estão...
       e.style.opacity = getComputedStyle(e).opacity; e.classList.remove('on');   // (some de onde estava: sem pular para 100%)
-      e.classList.add('sai'); void e.offsetWidth; e.style.opacity = ''; tmOff = setTimeout(() => { e.hidden = true; e.classList.remove('sai'); }, 260);
+      void e.offsetWidth; e.classList.add('sai'); void e.offsetWidth; e.style.opacity = b.style.transform = g.style.transform = '';   // ...e correm até o fim enquanto a tela some
+      tmOff = setTimeout(() => { e.hidden = true; e.classList.remove('sai'); }, 260);
     }
   }
   function iniciar() {
