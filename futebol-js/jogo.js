@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.8.4';
+const VERSAO_JOGO = '8.8.5';
+// 8.8.5 (pedido do Herick): A PRIMEIRA TELA DO JOGO (CapaJogo) no estilo da tela de espera: a arte inteira, a bola na ponta da barra e "Pressione para continuar" na letra lisa, ao lado da bola; vale toque, qualquer tecla ou o controle.
+// 8.8.5 (a outra, juntada aqui; pedido do Herick): MAIS LEVE, SEM MUDAR O DESENHO, E AS MONTANHAS DA CIDADEZINHA. (1) O código que o jogo baixa ocupa metade da memória (emLatim, em Fases). (2) As peças paradas da
+//   cidadezinha guardam cor e direção da face em números menores e não repetem os cantos (compactarGeo). (3) As listas usadas só para montar a torcida e os bichos são soltas depois da montagem.
+//   (4) Os morros em volta da cidade ficam sempre à vista e mudam de cor com a distância, em vez de furar a serra pintada (entorno.js, FOG_SERRA).
 // 8.8.4 (pedido do Herick, depois de o jogo fechar sozinho na cidadezinha): A MEMÓRIA E O CONTINUAR. (1) Vazamentos: nos modos Bonito e O melhor cada lugar visitado ficava guardado para sempre
 //   (graficos.js, os ramos das árvores) e, em todos os modos, sobravam as imagens das salas (cidade.js, esquecer). (2) A cidade salva sozinha a cada 45 s e quando o jogo vai para o fundo, com o
 //   lugar da rua onde ele está. (3) Se o jogo fechar sem passar pelo menu, ao abrir de novo ele oferece "Continuar de onde parou?" (Retomada).
@@ -1749,6 +1753,42 @@ class Lote {
     return new THREE.Mesh(g, material);
   }
 }
+// (8.8.5, pedido do Herick) A PEÇA COMPACTA: o mesmo desenho em bem menos memória (do celular e da placa de vídeo). Serve para peça PARADA, grande e já pronta.
+//   - A cor sai de 3 números de 4 bytes para 3 de 1 byte (as cores do jogo já nascem de 0 a 255: não perde nada).
+//   - A normal sai de 3 números de 4 bytes para 3 de 2 bytes. O TAMANHO dela diz o material (1 + gt, ver a classe Geo do cidade.js), então ela é guardada
+//     vezes 256; na placa chega bem pequena (menos de 0,25) e o graficos.js desfaz a conta (gfxTam).
+//   - Os dois triângulos de um retângulo passam a dividir os cantos: 4 em vez de 6 (também são menos contas por quadro).
+//   Quem lê com getX/getY/getZ recebe os valores de sempre. Quem mexe direto no .array não pode receber uma peça destas.
+class AtributoCurto extends THREE.InterleavedBufferAttribute {
+  constructor(lista, escala) { super(new THREE.InterleavedBuffer(lista, 4), 3, 0, true); this.escala = escala; }
+  getX(i) { return this.data.array[i * 4] / this.escala; } getY(i) { return this.data.array[i * 4 + 1] / this.escala; } getZ(i) { return this.data.array[i * 4 + 2] / this.escala; }
+  setX(i, v) { this.data.array[i * 4] = Math.round(v * this.escala); return this; } setY(i, v) { this.data.array[i * 4 + 1] = Math.round(v * this.escala); return this; } setZ(i, v) { this.data.array[i * 4 + 2] = Math.round(v * this.escala); return this; }
+  setXYZ(i, x, y, z) { return this.setX(i, x).setY(i, y).setZ(i, z); }
+  clone() { const a = new Float32Array(this.count * 3); for (let i = 0; i < this.count; i++) { a[i * 3] = this.getX(i); a[i * 3 + 1] = this.getY(i); a[i * 3 + 2] = this.getZ(i); } return new THREE.BufferAttribute(a, 3); }   // a cópia volta a ser uma peça comum
+}
+const NORMAL_CURTA = 256;
+function compactarGeo(g) {
+  const A = g.attributes, P = A.position, N = A.normal, C = A.color; if (!P || !N || !C || g.index || g.groups.length || Object.keys(g.morphAttributes).length || g.drawRange.start || g.drawRange.count !== Infinity) return false;
+  const nomes = Object.keys(A), extra = nomes.filter((k) => k !== 'position' && k !== 'normal' && k !== 'color'), n = P.count; if (n < 300 || n % 3) return false;
+  for (const q of [P, N, C]) if (!(q.array instanceof Float32Array) || q.itemSize !== 3 || q.isInterleavedBufferAttribute || q.usage !== THREE.StaticDrawUsage || q.count !== n) return false;
+  for (const k of extra) if (!/^skin(Index|Weight)$/.test(k) || A[k].isInterleavedBufferAttribute) return false;
+  const p = P.array, nn = N.array, c = C.array, idx = new Uint32Array(n), de = new Uint32Array(n); let m = 0;
+  const igual = (a, b) => { a *= 3; b *= 3; for (let k = 0; k < 3; k++) if (p[a + k] !== p[b + k] || nn[a + k] !== nn[b + k] || c[a + k] !== c[b + k]) return false; for (const q of extra) { const s = A[q].itemSize, L = A[q].array, i = a / 3 * s, j = b / 3 * s; for (let k = 0; k < s; k++) if (L[i + k] !== L[j + k]) return false; } return true; };
+  let sozinho = false;                                                 // o triângulo de antes ainda não fez par
+  for (let t = 0; t < n; t += 3) {
+    let achou = 0; for (let k = 0; k < 3; k++) { let e = -1; if (sozinho) for (let q = t - 3; q < t; q++) if (igual(q, t + k)) { e = idx[q]; break; } if (e < 0) { e = m; de[m++] = t + k; } else achou++; idx[t + k] = e; }
+    sozinho = !(sozinho && achou);                                     // só de dois em dois: o graficos.js dá o material face por face
+  }
+  const p2 = new Float32Array(m * 3), n2 = new Int16Array(m * 4), c2 = new Uint8Array(m * 4), e2 = extra.map((k) => new A[k].array.constructor(m * A[k].itemSize));
+  for (let i = 0; i < m; i++) {
+    const a = de[i] * 3; for (let k = 0; k < 3; k++) { p2[i * 3 + k] = p[a + k]; const v = nn[a + k]; if (!(v > -127 && v < 127)) return false; n2[i * 4 + k] = Math.round(v * NORMAL_CURTA); if (!(c[a + k] >= 0 && c[a + k] <= 1)) return false; c2[i * 4 + k] = Math.round(c[a + k] * 255); }
+    extra.forEach((k, q) => { const s = A[k].itemSize, L = A[k].array; for (let z = 0; z < s; z++) e2[q][i * s + z] = L[de[i] * s + z]; });
+  }
+  const curtos = extra.map((k, q) => new THREE.BufferAttribute(e2[q], A[k].itemSize, A[k].normalized));
+  g.dispose();                                                         // se a peça já estava na placa de vídeo, a cópia antiga sai de lá
+  g.setAttribute('position', new THREE.BufferAttribute(p2, 3)); g.setAttribute('normal', new AtributoCurto(n2, NORMAL_CURTA)); g.setAttribute('color', new AtributoCurto(c2, 255)); extra.forEach((k, q) => g.setAttribute(k, curtos[q]));
+  g.setIndex(new THREE.BufferAttribute(m <= 65535 ? new Uint16Array(idx) : idx, 1)); return true;
+}
 const MAT_CORES = new THREE.MeshLambertMaterial({ vertexColors: true });   // material de "só cores" 
 
 // ---------------------------------------------------------------------
@@ -2797,6 +2837,7 @@ const crowd = (() => {
     g.setAttribute('aFase', new THREE.Float32BufferAttribute(fase, 1));
     g.setAttribute('aJeito', new THREE.Float32BufferAttribute(jeito, 3));
     g.setIndex(idx);
+    pos.length = nor.length = uv.length = fase.length = jeito.length = idx.length = 0;   // (8.8.5) a malha já tem a cópia dela: as listas de montar ocupavam uns 4 MB o jogo inteiro
     const M = new THREE.Mesh(g, material); malhas.push(M); return M;
   }
   const malhas = [];                                   // (7.6.6) as malhas desta partida (para abrir o patamar da escadinha)
@@ -23640,7 +23681,7 @@ const I18N = {
   // (8.0.53) a tela de enfrentamento
   'Preparando a partida': ['Preparing the match', 'Preparando el partido', 'Preparazione della partita', 'Préparation du match'], 'Entrando em campo, só um instante': ['Taking the field, just a moment', 'Saliendo al campo, un momento', 'Si entra in campo, un attimo', 'Entrée sur le terrain, un instant'],
   // (8.0.52) a capa do jogo
-  'Carregando os arquivos do jogo': ['Loading the game files', 'Cargando los archivos del juego', 'Caricamento dei file del gioco', 'Chargement des fichiers du jeu'], 'Toque na tela para continuar': ['Tap the screen to continue', 'Toca la pantalla para continuar', 'Tocca lo schermo per continuare', 'Touche l’écran pour continuer'],
+  'Carregando os arquivos do jogo': ['Loading the game files', 'Cargando los archivos del juego', 'Caricamento dei file del gioco', 'Chargement des fichiers du jeu'], 'Pressione para continuar': ['Press to continue', 'Presiona para continuar', 'Premi per continuare', 'Appuie pour continuer'],
   // (8.0.49) as 30 comemorações da Sagitário's
   'Mão no ouvido': ['Hand to the ear', 'Mano en la oreja', 'Mano all’orecchio', 'Main à l’oreille'], 'Calma, calma': ['Calm down', 'Calma, calma', 'Calma, calma', 'Du calme'], 'Óculos': ['Goggles', 'Gafas', 'Occhiali', 'Lunettes'], 'De braços abertos': ['Arms wide open', 'Brazos abiertos', 'A braccia aperte', 'Bras ouverts'], 'Bate no peito': ['Chest thump', 'Golpe en el pecho', 'Pugno sul petto', 'Poing sur le cœur'], 'Número um': ['Number one', 'Número uno', 'Numero uno', 'Numéro un'], 'Beija o escudo': ['Kiss the badge', 'Besa el escudo', 'Bacia lo stemma', 'Embrasse l’écusson'], 'Fazer o quê?': ['What can I do?', '¿Qué le voy a hacer?', 'Che ci posso fare?', 'Que voulez-vous ?'], 'Maestro': ['Conductor', 'Director', 'Direttore', 'Chef d’orchestre'], 'Chuva de dinheiro': ['Money rain', 'Lluvia de billetes', 'Pioggia di soldi', 'Pluie de billets'],
   'Giro e grito': ['Spin and shout', 'Giro y grito', 'Giro e urlo', 'Vrille et cri'], 'Chegou a hora': ['It is time', 'Llegó la hora', 'È arrivata l’ora', 'C’est l’heure'], 'Deslize do campeão': ['Champion slide', 'Deslizada del campeón', 'Scivolata del campione', 'Glissade du champion'], 'Flexões': ['Push-ups', 'Flexiones', 'Flessioni', 'Pompes'], 'Estátua': ['Statue', 'Estatua', 'Statua', 'Statue'], 'Samba no pé': ['Samba steps', 'Samba en los pies', 'Samba', 'Pas de samba'], 'Onda': ['Wave', 'Ola', 'Onda', 'Vague'], 'Voadora': ['Flying kick', 'Patada voladora', 'Calcio volante', 'Coup de pied sauté'], 'Tacada de golfe': ['Golf swing', 'Golpe de golf', 'Colpo da golf', 'Swing de golf'], 'Pescaria': ['Fishing', 'Pesca', 'Pesca', 'Partie de pêche'],
@@ -25784,7 +25825,15 @@ const Fases = (() => {
     return new Promise((ok, falha) => { const el = document.createElement('script'); el.src = url; el.onload = ok; el.onerror = () => { el.remove(); falha(new Error('script')); }; document.head.appendChild(el); });
   }
   // Roda um texto de JavaScript como um <script> normal (o raw.githubusercontent.com não serve como <script src>; por isso baixa o texto).
+  // (8.8.5, pedido do Herick) O CÓDIGO EM METADE DA MEMÓRIA. O navegador guarda o texto de cada arquivo enquanto o jogo está aberto, com 1 byte por letra. Mas se o
+  //   arquivo tiver UMA letra fora do básico (o travessão, a aspa curva do francês, a carinha de um comentário), ele guarda o arquivo inteiro com 2. Aqui essas letras
+  //   viram o código delas (\\u2019), que o JavaScript lê como a mesma letra: na tela nada muda, e os arquivos do GitHub continuam com os comentários.
+  function emLatim(cod) {
+    if (!/[^\x00-\xff]/.test(cod) || /\\[^\x00-\xff]/.test(cod) || cod.indexOf('String.raw') >= 0) return cod;   // (os dois últimos casos mudariam o texto: fica como veio)
+    return cod.replace(/[^\x00-\xff]/g, (l) => '\\u' + l.charCodeAt(0).toString(16).padStart(4, '0'));
+  }
   function rodarTexto(codigo) {
+    codigo = emLatim(codigo);
     return new Promise((ok, falha) => {
       try {
         const url = URL.createObjectURL(new Blob([codigo], { type: 'text/javascript' }));
@@ -27688,6 +27737,15 @@ async function carregarComLogo(fn) {
   try { const r = await fn((p) => { i.style.width = Math.round(6 + 94 * Math.max(0, Math.min(1, p))) + '%'; }); i.style.width = '100%'; await quadro(); await new Promise((ok) => setTimeout(ok, Math.max(120, 600 - (performance.now() - t0)))); return r; }
   finally { L.hidden = true; L.style.zIndex = ''; i.style.cssText = ''; }
 }
+// (8.8.5) A BOLA DAS BARRAS DE CARREGAMENTO, em pixel art (18 x 18, 2 px por quadradinho): k = preto, w = branco, ponto = vazio. Cada trecho
+//   da mesma cor vira um retângulo só. Usada na tela de espera (TelaEspera) e na primeira tela do jogo (CapaJogo).
+const BOLA_BARRA = (() => {
+  const B = ('......kkkkkk...... ....kkkwwwwkkk.... ...kkwwwkkwwwkk... ..kwwwwkkkkwwwwk.. .kkwwwwwkkwwwwwkk. .kwwwwwwwwwwwwwwk. '
+    + 'kkwkkwwwkkwwwkkwkk kwkkkwwkkkkwwkkkwk kwwkkwkkkkkkwkkwwk kwwwwwwkkkkwwwwwwk kwwwwwwkkkkwwwwwwk kkwwwwwwwwwwwwwwkk '
+    + '.kwwkkkwwwwkkkwwk. .kkwkkkwwwwkkkwkk. ..kwwkkwwwwkkwwk.. ...kkwwwwwwwwkk... ....kkkwwwwkkk.... ......kkkkkk......').split(' '); let px = '';
+  B.forEach((l, y) => { for (let x = 0; x < 18;) { const c = l[x]; let n = 1; while (x + n < 18 && l[x + n] === c) n++; if (c !== '.') px += '<path fill="' + (c === 'k' ? '#16181d' : '#fff') + '" d="M' + x + ' ' + y + 'h' + n + 'v1.03h-' + n + 'z"/>'; x += n; } });
+  return '<svg viewBox="0 0 18 18" aria-hidden="true">' + px + '</svg>';
+})();
 // ---------------------------------------------------------------------
 // (8.0.44, pedido do Herick) A TELA DE ESPERA: quando a tela fica PRETA por mais de 1,4 s (sair do apartamento, montar a cidade
 //   grande pela primeira vez, entrar num lugar pesado...), entra no lugar dela uma imagem "de cinema" do jogo, com a bola
@@ -27722,12 +27780,7 @@ const TelaEspera = (() => {
       + '@keyframes espEnche{' + kBarra + '}@keyframes espRola{' + kBola + '}@keyframes espGira{' + kGiro + '}@media (prefers-reduced-motion:reduce){#espArte.on .espFoto{animation:none}}';
     document.head.appendChild(st);
     el = document.createElement('div'); el.id = 'espArte'; el.hidden = true; el.setAttribute('aria-hidden', 'true');
-    // a bola em pixel art (18 x 18, 2 px por quadradinho): k = preto, w = branco, ponto = vazio. Cada trecho da mesma cor vira um retângulo só
-    const B = ('......kkkkkk...... ....kkkwwwwkkk.... ...kkwwwkkwwwkk... ..kwwwwkkkkwwwwk.. .kkwwwwwkkwwwwwkk. .kwwwwwwwwwwwwwwk. '
-      + 'kkwkkwwwkkwwwkkwkk kwkkkwwkkkkwwkkkwk kwwkkwkkkkkkwkkwwk kwwwwwwkkkkwwwwwwk kwwwwwwkkkkwwwwwwk kkwwwwwwwwwwwwwwkk '
-      + '.kwwkkkwwwwkkkwwk. .kkwkkkwwwwkkkwkk. ..kwwkkwwwwkkwwk.. ...kkwwwwwwwwkk... ....kkkwwwwkkk.... ......kkkkkk......').split(' '); let px = '';
-    B.forEach((l, y) => { for (let x = 0; x < 18;) { const c = l[x]; let n = 1; while (x + n < 18 && l[x + n] === c) n++; if (c !== '.') px += '<path fill="' + (c === 'k' ? '#16181d' : '#fff') + '" d="M' + x + ' ' + y + 'h' + n + 'v1.03h-' + n + 'z"/>'; x += n; } });
-    el.innerHTML = '<div class="espFoto"></div><div class="espBarra"><i></i><div class="espRola"><svg viewBox="0 0 18 18">' + px + '</svg></div></div>';
+    el.innerHTML = '<div class="espFoto"></div><div class="espBarra"><i></i><div class="espRola">' + BOLA_BARRA + '</div></div>';
     ($('raizJogo') || document.body).appendChild(el); return el;
   }
   // (8.8.3) põe a arte e recomeça a barra do zero. ja = sem esperar 1,4 s de preto
@@ -28058,33 +28111,41 @@ drawRadar();
 if (GRAFICOS.modo) GRAFICOS.aplicar();              // (8.1.5) o modo de gráficos escolhido (o graficos.js chega aos poucos; até lá, o Padrão)
 requestAnimationFrame(frame);
 try { document.documentElement.lang = ({ pt: 'pt-BR', en: 'en', es: 'es', it: 'it', fr: 'fr' })[Idioma.atual]; } catch (e) { /* ok */ }
-// (8.0.52, pedido do Herick) A CAPA DO JOGO: a primeira coisa que aparece. A arte em tela cheia (capa.js) com a faixa de carregamento
-//   embaixo; enquanto ela está na tela, os arquivos que o começo do jogo usa vão chegando (a intro do estúdio, as telas de espera, os
-//   cosméticos, as fases da história e a cidade) e a barra anda um passo por arquivo. Quando termina (ou depois de 25 s, com a rede
-//   lenta), aparece "Toque na tela para continuar"; o toque abre a mariposa (introEstudio.js), depois o Harbor e a abertura do jogo.
-//   O toque também é o primeiro gesto do jogador, que é o que o navegador exige para a intro poder tocar som.
-//   - Tudo dentro da área do jogo (#raizJogo), sem medida de janela: a imagem ocupa o que sobra em cima da faixa e corta as bordas.
+// (8.0.52, pedido do Herick) A CAPA DO JOGO: a primeira coisa que aparece. A arte em tela cheia (capa.js) enquanto os arquivos que o
+//   começo do jogo usa vão chegando (a intro do estúdio, as telas de espera, os cosméticos, as fases da história e a cidade). Quando
+//   termina (ou depois de 25 s, com a rede lenta), aparece "Pressione para continuar"; o toque abre a mariposa (introEstudio.js),
+//   depois o Harbor e a abertura do jogo. O toque também é o primeiro gesto do jogador, que é o que o navegador exige para tocar som.
+//   - (8.8.5, pedido do Herick) No estilo da tela de espera: a arte inteira, sem a faixa preta, e a bola rolando na ponta da barra. Aqui o
+//     avanço é DE VERDADE: um passo por arquivo que chega; entre um e outro a bola segue bem devagar, sem alcançar o passo seguinte. No
+//     fim a bola encosta na direita, a barra some e a frase aparece ao lado da bola. Vale toque, qualquer tecla ou botão do controle.
+//     A frase usa a letra lisa do jogo (--font-body), e não a de pixel. Barra, bola e foto andam por transform e opacidade.
+//   - Tudo dentro da área do jogo (#raizJogo), sem medida de janela: a imagem cobre a tela e corta as bordas (CAPA_JOGO.foco).
 //   - Sem o capa.js (arquivo ainda não publicado, sem internet), o jogo abre como antes. Um save carregado direto (o evento
 //     'futebolJs:carregar', dos testes e do painel do desenvolvedor) tira a capa do caminho.
 const CapaJogo = (() => {
-  let el = null, ativa = false, aoFim = null, pronto = false;
-  const tirar = (seguir) => { if (!ativa) return; ativa = false; window.removeEventListener('keydown', tecla); if (el) { el.remove(); el = null; } const f = aoFim; aoFim = null; if (seguir && f) f(); };
-  const tecla = (e) => { if (pronto && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tirar(true); } };
+  let el = null, ativa = false, aoFim = null, pronto = false, tPad = 0;
+  const tirar = (seguir) => { if (!ativa) return; ativa = false; clearInterval(tPad); window.removeEventListener('keydown', tecla); if (el) { el.remove(); el = null; } const f = aoFim; aoFim = null; if (seguir && f) f(); };
+  const tecla = (e) => { if (!pronto || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(F\d+|Shift|Control|Alt|AltGraph|Meta|Tab|CapsLock|Escape)$/.test(e.key)) return; e.preventDefault(); tirar(true); };   // (8.8.5) qualquer tecla (menos as do navegador)
+  const controle = () => { try { for (const g of (navigator.getGamepads ? navigator.getGamepads() : [])) if (g && g.buttons.some((b) => b && b.pressed)) return tirar(true); } catch (e) { /* sem controle */ } };
   window.addEventListener('futebolJs:carregar', () => tirar(false));
   function tocar(depois) {
     aoFim = depois; ativa = true; pronto = false;
     if (!document.getElementById('cjCss')) { const st = document.createElement('style'); st.id = 'cjCss';
-      st.textContent = '#capaJogo{position:absolute;inset:0;z-index:63;background:#0c0a09;display:flex;flex-direction:column;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}'
-        + '#capaJogo .cjArte{flex:1 1 auto;min-height:0;width:100%;background:#0c0a09 center/cover no-repeat;opacity:0;transition:opacity .5s}#capaJogo .cjArte.on{opacity:1}'
-        + '#capaJogo .cjBase{flex:none;box-sizing:border-box;padding:8px calc(16px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:6px;align-items:center;background:#0c0a09;border-top:3px solid #f2c230}'
-        + '#capaJogo .cjBarra{width:100%;max-width:520px;height:12px;box-sizing:border-box;border:2px solid #f4f4ec;background:#1b1d1a}#capaJogo .cjBarra i{display:block;height:100%;width:0;background:#f2c230;transition:width .25s}'
-        + '#capaJogo .cjTxt{font:700 12px/1.25 var(--font-display,monospace);letter-spacing:.06em;text-transform:uppercase;color:#f4f4ec;text-align:center;min-height:15px;overflow-wrap:anywhere}'
-        + '#capaJogo.pronto .cjBarra{display:none}#capaJogo.pronto .cjTxt{color:#f2c230;font-size:14px;animation:cjPisca 1.1s steps(2,jump-none) infinite}@keyframes cjPisca{0%{opacity:1}100%{opacity:.25}}'
-        + '@media (prefers-reduced-motion:reduce){#capaJogo.pronto .cjTxt{animation:none}}';
+      st.textContent = '#capaJogo{position:absolute;inset:0;z-index:63;background:#060a12;overflow:hidden;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}'
+        + '#capaJogo .cjArte{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .5s}#capaJogo .cjArte.on{opacity:1;animation:cjPerto 14s ease-out both}@keyframes cjPerto{from{transform:scale(1.07)}to{transform:scale(1)}}'
+        + '#capaJogo:after{content:"";position:absolute;left:0;right:0;bottom:0;height:38%;background:linear-gradient(rgba(6,10,18,0),rgba(6,10,18,.76))}'
+        + '#capaJogo .cjBarra{position:absolute;z-index:1;left:6%;right:6%;bottom:26px;height:8px}#capaJogo .cjTrilho{position:absolute;inset:0;background:rgba(255,255,255,.32);transition:opacity .3s}#capaJogo .cjTrilho i{position:absolute;inset:0;background:#fff;transform-origin:left center;transform:scaleX(.03)}'
+        + '#capaJogo .cjRola{position:absolute;inset:0;transform:translateX(3%)}#capaJogo .cjPula{position:absolute;left:-18px;top:50%;width:36px;height:36px;margin-top:-18px}#capaJogo .cjPula svg{display:block;width:100%;height:100%}'
+        + '#capaJogo .cjTxt{position:absolute;z-index:1;left:6%;right:calc(6% + 32px);bottom:30px;transform:translateY(50%);font:600 21px/1.2 var(--font-body,system-ui,sans-serif);letter-spacing:.01em;color:#fff;text-align:right;text-shadow:0 1px 8px rgba(6,10,18,.75);opacity:0;transition:opacity .4s}'
+        + '#capaJogo.pronto .cjTrilho{opacity:0}#capaJogo.pronto .cjTxt{opacity:1;animation:cjRespira 2.6s ease-in-out .9s infinite}@keyframes cjRespira{0%,100%{opacity:1}50%{opacity:.62}}'
+        + '#capaJogo.pronto .cjPula{animation:cjPula 1.3s infinite}@keyframes cjPula{0%,100%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}45%{transform:translateY(-9px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}90%{transform:none}}'
+        + '@media (prefers-reduced-motion:reduce){#capaJogo .cjArte.on,#capaJogo.pronto .cjTxt,#capaJogo.pronto .cjPula{animation:none}}';
       document.head.appendChild(st); }
-    el = document.createElement('div'); el.id = 'capaJogo'; el.innerHTML = '<div class="cjArte"></div><div class="cjBase"><div class="cjBarra"><i></i></div><div class="cjTxt"></div></div>';
+    el = document.createElement('div'); el.id = 'capaJogo'; el.innerHTML = '<div class="cjArte"></div><div class="cjBarra" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="cjTrilho"><i></i></div><div class="cjRola"><div class="cjPula">' + BOLA_BARRA + '</div></div></div><div class="cjTxt" role="status"></div>';
     ($('raizJogo') || document.body).appendChild(el);
-    const arte = el.querySelector('.cjArte'), barra = el.querySelector('.cjBarra i'), txt = el.querySelector('.cjTxt');
+    const arte = el.querySelector('.cjArte'), barra = el.querySelector('.cjBarra'), cheio = barra.querySelector('i'), rola = barra.querySelector('.cjRola'), bola = barra.querySelector('svg'), txt = el.querySelector('.cjTxt');
+    // leva a ponta da barra e a bola (que gira o tanto que anda) até p (0 a 1) em seg segundos, de onde estiverem
+    const vai = (p, seg, jeito) => { for (const x of [cheio, rola, bola]) x.style.transition = 'transform ' + seg + 's ' + jeito; cheio.style.transform = 'scaleX(' + p.toFixed(4) + ')'; rola.style.transform = 'translateX(' + (p * 100).toFixed(2) + '%)'; bola.style.transform = 'rotate(' + (p * 2070).toFixed(0) + 'deg)'; };
     const eu = el, vivo = () => ativa && el === eu;
     // o que chega enquanto a capa está na tela (cada um é um passo da barra; o que falhar não prende ninguém)
     const tem = (n) => { try { return n === 'IntroEstudio' ? typeof IntroEstudio !== 'undefined' : !!window[n]; } catch (e) { return false; } };
@@ -28093,10 +28154,14 @@ const CapaJogo = (() => {
       () => solto('introEstudio.js', 'IntroEstudio'), () => solto('telasEspera.js', 'TELAS_ESPERA'),
       () => Fases.carregar('cosmeticos'), () => Fases.carregar('fase1'), () => Fases.carregar('fase2'), () => Fases.carregar('cidade')];
     let feitos = 0; const total = passos.length;
-    const pinta = () => { if (!vivo() || pronto) return; const p = Math.round(feitos / total * 100); barra.style.width = p + '%'; txt.textContent = T('Carregando os arquivos do jogo') + ' ' + p + '%'; };
-    const acabou = () => { if (!vivo() || pronto) return;
+    let fim = false, tDevagar = 0;
+    const pinta = () => { if (!vivo() || fim) return; const p = Math.round(feitos / total * 100); barra.setAttribute('aria-valuenow', p); barra.setAttribute('aria-label', T('Carregando os arquivos do jogo'));
+      clearTimeout(tDevagar); if (feitos) vai(0.03 + 0.97 * feitos / total, 0.5, 'ease-out');
+      if (feitos < total) tDevagar = setTimeout(() => { if (vivo() && !fim) vai(0.03 + 0.97 * (feitos + 0.8) / total, 12, 'cubic-bezier(.1,.6,.3,1)'); }, feitos ? 500 : 60); };   // (8.8.5) entre um arquivo e outro: devagar, até 80% do passo seguinte
+    const acabou = () => { if (!vivo() || fim) return;
       if (!window.CAPA_JOGO) { tirar(true); return; }                 // a capa não veio: abre como antes, sem pedir toque numa tela preta
-      pronto = true; el.classList.add('pronto'); txt.textContent = T('Toque na tela para continuar'); el.addEventListener('pointerup', () => tirar(true)); window.addEventListener('keydown', tecla); };
+      fim = true; clearTimeout(tDevagar); barra.setAttribute('aria-valuenow', 100); vai(1, 0.45, 'ease-out');
+      setTimeout(() => { if (!vivo()) return; pronto = true; el.classList.add('pronto'); txt.textContent = T('Pressione para continuar'); el.addEventListener('pointerup', () => tirar(true)); window.addEventListener('keydown', tecla); tPad = setInterval(controle, 90); }, 480); };   // a bola chega ao fim e só então vem a frase
     pinta();
     (async () => {                                                    // a capa primeiro (para ter o que mostrar); o resto, dois de cada vez
       try { await Promise.race([passos[0](), new Promise((r) => setTimeout(r, 6000))]); } catch (e) { /* sem a capa */ }

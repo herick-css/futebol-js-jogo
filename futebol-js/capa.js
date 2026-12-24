@@ -2,7 +2,7 @@
    FUTEBOL JS · capa.js · (8.0.52, pedido do Herick) A CAPA DO JOGO: A PRIMEIRA IMAGEM AO ABRIR
    ---------------------------------------------------------------------
    - Só guarda a imagem (1600 x 686, JPEG embutido). Quem mostra é o jogo.js (CapaJogo, no fim do arquivo): a capa em tela cheia com a
-     barra de carregamento embaixo enquanto os arquivos do jogo chegam; quando termina, "toque na tela para continuar"; o toque abre
+     bola rolando na barra enquanto os arquivos do jogo chegam (8.8.5); quando termina, "Pressione para continuar"; o toque abre
      a intro do estúdio (a mariposa, introEstudio.js), depois a vinheta do Harbor e a abertura do jogo.
    - Vem embutida (data:) porque o carregador do Canva baixa os arquivos como texto, do GitHub: assim a capa chega pelo mesmo caminho,
      sem depender de endereço de imagem. Sem este arquivo, o jogo abre como antes (direto na intro do estúdio).

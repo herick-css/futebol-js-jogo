@@ -181,8 +181,9 @@
   const VISTAS = new WeakSet();
   function classificar(o, dentro, roupa) {                                // (8.4.2) roupa: peça de roupa de gente (gola, capuz, saia, avental): fica como é, sem material
     const G = o.geometry; if (VISTAS.has(G)) return; VISTAS.add(G);
-    const P = G.attributes.position, N = G.attributes.normal, C = G.attributes.color, I = G.index; if (!P || !N || !C || !N.array || P.isInterleavedBufferAttribute || N.isInterleavedBufferAttribute || C.isInterleavedBufferAttribute || (P.usage && P.usage !== T3.StaticDrawUsage)) return;
-    const p = P.array, n = N.array, c = C.array, cs = C.itemSize, ck = C.normalized ? 1 / 255 : 1, tot = I ? I.count : P.count, ix = I ? I.array : null, feito = new Uint8Array(P.count); let mudou = false;
+    const P = G.attributes.position, N = G.attributes.normal, C = G.attributes.color, I = G.index; if (!P || !N || !C || !N.array || P.isInterleavedBufferAttribute || (N.isInterleavedBufferAttribute && !N.escala) || (C.isInterleavedBufferAttribute && !C.escala) || (P.usage && P.usage !== T3.StaticDrawUsage)) return;
+    const p = P.array, n = N.array, c = C.array, cs = C.escala ? 4 : C.itemSize, ck = C.normalized ? 1 / 255 : 1, ns = N.escala ? 4 : 3, nk = N.escala ? 1 / N.escala : 1, tot = I ? I.count : P.count, ix = I ? I.array : null, feito = new Uint8Array(P.count); let mudou = false;
+    const curta = !!N.escala, esticar = (i, tam) => { i *= ns; const k = tam / nk / (Math.hypot(n[i], n[i + 1], n[i + 2]) || 1); for (let e = 0; e < 3; e++) n[i + e] = curta ? Math.round(n[i + e] * k) : n[i + e] * k; };   // (8.8.5) serve para a peça comum e para a compacta
     const v0 = [], QX = (i) => Math.round(p[i * 3] * 500) * 73856093 ^ Math.round(p[i * 3 + 1] * 500) * 19349663 ^ Math.round(p[i * 3 + 2] * 500) * 83492791;
     let t = 0;
     while (t + 2 < tot) {
@@ -195,17 +196,17 @@
       }
       const pc = [x1 - x0, y1 - y0, z1 - z0, y0];
       for (let q = ini; q < t; q += 3) {
-        const a = ix ? ix[q] : q, b = ix ? ix[q + 1] : q + 1, d = ix ? ix[q + 2] : q + 2, nx = n[a * 3], ny = n[a * 3 + 1], nz = n[a * 3 + 2], l = Math.sqrt(nx * nx + ny * ny + nz * nz);
+        const a = ix ? ix[q] : q, b = ix ? ix[q + 1] : q + 1, d = ix ? ix[q + 2] : q + 2, nx = n[a * ns] * nk, ny = n[a * ns + 1] * nk, nz = n[a * ns + 2] * nk, l = Math.sqrt(nx * nx + ny * ny + nz * nz);
         // (8.4.2, a causa dos riscos na diagonal das golas) nas peças com cantos repartidos (gola, capuz, saia), o 2º triângulo da face era pulado e o 4º canto
         //   ficava sem material: no meio da face a conta passava por TODOS os materiais (vidro, ouro, tecido...). Agora ele herda o do canto ao lado
-        if (feito[a]) { for (const i of [b, d]) if (!feito[i]) { feito[i] = 1; const k = l / (Math.hypot(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]) || 1); n[i * 3] *= k; n[i * 3 + 1] *= k; n[i * 3 + 2] *= k; } continue; }
+        if (feito[a]) { for (const i of [b, d]) if (!feito[i]) { feito[i] = 1; esticar(i, l); mudou = true; } continue; }
         if (!(l < 1.5 || (dentro && l > 7.5 && l < 8.5))) continue;   // só o que ninguém marcou (e, dentro de casa, o chão grande)
         // a área da face (o quadrado inteiro: dois destes triângulos)
         const ax = p[b * 3] - p[a * 3], ay = p[b * 3 + 1] - p[a * 3 + 1], az = p[b * 3 + 2] - p[a * 3 + 2], bx = p[d * 3] - p[a * 3], by = p[d * 3 + 1] - p[a * 3 + 1], bz = p[d * 3 + 2] - p[a * 3 + 2];
         const area = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx), uy = ny / (l || 1);
         let m = roupa ? 23 : materialDe(c[a * cs] * ck, c[a * cs + 1] * ck, c[a * cs + 2] * ck, pc, uy, area, dentro, (t - ini) / 3);
         if (m === 16 || m === 15) { const deitada = Math.abs(uy) > 0.6, cx = pc[0] >= pc[2]; m = deitada ? (cx ? 16 : 15) : pc[1] >= Math.max(Math.abs(nx) > Math.abs(nz) ? pc[2] : pc[0], 0.01) ? 15 : 16; }   // 15: o veio corre no segundo eixo da textura (para cima, ou em z); 16: no primeiro
-        for (const i of [a, b, d]) if (!feito[i]) { feito[i] = 1; const k = (1 + m) / (Math.hypot(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]) || 1); n[i * 3] *= k; n[i * 3 + 1] *= k; n[i * 3 + 2] *= k; } mudou = true;
+        for (const i of [a, b, d]) if (!feito[i]) { feito[i] = 1; esticar(i, 1 + m); } mudou = true;
       }
     }
     if (mudou) N.needsUpdate = true;
@@ -238,6 +239,8 @@
 
   const GLSL_V = '#if defined(GFX_TEX) || defined(GFX_CHAO) || defined(GFX_AGUA) || defined(GFX_MAT)\n\tvarying vec3 vGp;\n\tvarying vec3 vGn;\n\tvarying vec3 vGw;\n\tvarying float vGt;\n\tvarying vec3 vGm;\n#endif\n';
   // a folhagem: os cantos das caixas saem do lugar (a copa deixa de ser um cubo) e balançam com o vento. O tronco (marrom) fica parado
+  // (8.8.5) o tamanho da normal (o material da face), também nas peças compactas do jogo.js (compactarGeo), que a guardam vezes 256 em 16 bits
+  const GLSL_TAM = 'float gfxTam(vec3 n) { float l = length(n); return l < 0.25 ? l * 127.996 : l; }\n';
   const GLSL_FOLHA = 'uniform vec4 gfxT;\nvec3 gfxFolha(vec3 p, vec2 onde) {\n\tvec3 q = floor(p * gfxT.y * 24.0 + 0.5);\n\tvec3 h = fract(sin(vec3(dot(q, vec3(12.99, 78.23, 37.72)), dot(q, vec3(39.35, 11.14, 83.16)), dot(q, vec3(73.16, 52.24, 9.15)))) * 43758.55) - 0.5;\n' +
     '\tfloat v = gfxT.x * 1.5 + (onde.x + onde.y * 0.7) * gfxT.y * 0.35; vec3 b = vec3(sin(v) + 0.5 * sin(v * 2.3 + h.x * 4.0), 0.35 * sin(v * 1.7 + h.y * 5.0), cos(v * 0.8 + 1.0) * 0.7);\n\treturn p + (h * vec3(0.42, 0.34, 0.42) + b * 0.05) / gfxT.y;\n}\n';
   const GLSL_F = '#if defined(GFX_TEX) || defined(GFX_CHAO) || defined(GFX_AGUA) || defined(GFX_MAT)\n' + GLSL_V.split('\n').slice(1, 6).join('\n') + '\n' +
@@ -343,10 +346,10 @@
     L.uniforms.gfxA = { value: UA }; L.uniforms.gfxC = { value: UC }; L.uniforms.gfxR = { value: UR }; L.uniforms.gfxRefl = { value: TR };
     for (const [n, v] of [['gfxT', UT], ['gfxV', UV_], ['gfxS', US], ['gfxL', UL], ['gfxHz', UH], ['gfxZ', UZ], ['gfxD1', TA], ['gfxD2', TB], ['gfxD3', TC], ['gfxE1', TE], ['gfxE2', TF]]) L.uniforms[n] = { value: v };   // (8.1.11)
     // (8.1.11) o tipo da face (o tamanho da normal), o ponto na peça e no mundo, e a folhagem balançando
-    L.vertexShader = L.vertexShader.replace('void main() {', GLSL_V + '#if defined(GFX_TEX) || defined(GFX_RAMO)\n' + GLSL_FOLHA + '#endif\nvoid main() {')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef GFX_TEX\n\tfloat gL = length(normal); vGt = floor(gL + 0.5) - 1.0; vGp = position; vGn = normal / max(gL, 0.001);\n' +
+    L.vertexShader = L.vertexShader.replace('void main() {', GLSL_V + GLSL_TAM + '#if defined(GFX_TEX) || defined(GFX_RAMO)\n' + GLSL_FOLHA + '#endif\nvoid main() {')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef GFX_TEX\n\tfloat gL = gfxTam(normal); vGt = floor(gL + 0.5) - 1.0; vGp = position; vGn = normal / max(length(normal), 0.0001);\n' +
         '\tif (vGt > 0.5 && vGt < 1.5 && !(color.r > color.g * 1.12 && color.r < 0.60)) transformed = gfxFolha(transformed, (modelMatrix * vec4(position, 1.0)).xz);\n\tif (vGt > 4.5 && vGt < 5.5) transformed = vec3(0.0);\n#endif\n#ifdef GFX_RAMO\n\t{ vec3 w = (modelMatrix * vec4(position, 1.0)).xyz * gfxT.y; float v = gfxT.x * 1.5 + w.x * 0.35 + w.z * 0.25; transformed += vec3(sin(v) + 0.6 * sin(v * 2.7 + w.y * 2.0), 0.5 * sin(v * 2.1 + w.x), cos(v * 0.8 + 1.0) * 0.7) * 0.045 / gfxT.y; }\n#endif')
-      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#if defined(GFX_TEX) || defined(GFX_CHAO) || defined(GFX_AGUA) || defined(GFX_MAT)\n\tvec4 gW = vec4(transformed, 1.0);\n\t#ifdef USE_INSTANCING\n\t\tgW = instanceMatrix * gW;\n\t#endif\n\tvGw = (modelMatrix * gW).xyz;\n\t{ vec3 gM = normal;\n\t#ifdef USE_INSTANCING\n\t\tgM = mat3(instanceMatrix) * gM;\n\t#endif\n\tvGm = mat3(modelMatrix) * gM / max(length(normal), 0.001); }\n\t#ifndef GFX_TEX\n\t\tvGt = 0.0; vGp = position; vGn = normal;\n\t#endif\n#endif');
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#if defined(GFX_TEX) || defined(GFX_CHAO) || defined(GFX_AGUA) || defined(GFX_MAT)\n\tvec4 gW = vec4(transformed, 1.0);\n\t#ifdef USE_INSTANCING\n\t\tgW = instanceMatrix * gW;\n\t#endif\n\tvGw = (modelMatrix * gW).xyz;\n\t{ vec3 gM = normal;\n\t#ifdef USE_INSTANCING\n\t\tgM = mat3(instanceMatrix) * gM;\n\t#endif\n\tvGm = mat3(modelMatrix) * gM / max(length(normal), 0.0001); }\n\t#ifndef GFX_TEX\n\t\tvGt = 0.0; vGp = position; vGn = normal;\n\t#endif\n#endif');
     L.vertexShader = L.vertexShader.replace('void main() {', '#ifdef USE_SHADOWMAP\n\tvarying vec4 vGfx;\n\t#ifdef GFX_BONECO\n\t\tvarying float vRim;\n\t#endif\n#endif\nvoid main() {')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_SHADOWMAP\n\tvGfx = vec4(worldPosition.xyz, dot(normalize(transformedNormal), viewMatrix[1].xyz));\n' +
         '\t#ifdef GFX_BONECO\n\t\t{ vec3 nv = normalize(transformedNormal); vec3 vd = normalize(-mvPosition.xyz); float ras = 1.0 - abs(dot(nv, vd)); vec3 tras = normalize((viewMatrix * vec4(-0.35, 0.75, -0.55, 0.0)).xyz); vRim = pow(ras, 1.6) * 0.55 + max(dot(nv, tras), 0.0) * ras * 0.75; }\n\t#endif\n#endif');
@@ -369,7 +372,7 @@
       .replace('#include <map_fragment>', '#ifdef GFX_LAGO\n#elif defined(GFX_JIT)\n\tvec4 texelColor = mapTexelToLinear(texture2D(map, vUv));\n' +       // o chão da cidade é de quadradinhos: na grama e na terra a borda deles fica irregular (as faixas da rua não mudam)
         '\t{ vec2 o = texture2D(gfxD1, vGw.xz * 0.075).ga - 0.5;\n\t#ifdef GFX_ALTO\n\t\to += (texture2D(gfxD1, vGw.xz * 0.42).ga - 0.5) * 0.5;\n\t#endif\n\t vec4 x = mapTexelToLinear(texture2D(map, vUv + o * GFX_JIT * 2.6)); vec2 a = gfxQual(texelColor.rgb), b = gfxQual(x.rgb); texelColor = mix(texelColor, x, step(0.6, a.x + a.y) * step(0.6, b.x + b.y)); }\n\tdiffuseColor *= texelColor;\n#else\n\t#include <map_fragment>\n#endif');
     D.uniforms.gfxT = { value: UT };
-    D.vertexShader = D.vertexShader.replace('void main() {', '#ifndef USE_COLOR\n\tattribute vec3 color;\n#endif\n' + GLSL_FOLHA + 'void main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n\t{ float gL = length(normal); if (gL > 1.5 && gL < 2.5 && !(color.r > color.g * 1.12 && color.r < 0.60)) transformed = gfxFolha(transformed, (modelMatrix * vec4(position, 1.0)).xz); if (gL > 5.5 && gL < 6.5) transformed = vec3(0.0); }');
+    D.vertexShader = D.vertexShader.replace('void main() {', '#ifndef USE_COLOR\n\tattribute vec3 color;\n#endif\n' + GLSL_TAM + GLSL_FOLHA + 'void main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n\t{ float gL = gfxTam(normal); if (gL > 1.5 && gL < 2.5 && !(color.r > color.g * 1.12 && color.r < 0.60)) transformed = gfxFolha(transformed, (modelMatrix * vec4(position, 1.0)).xz); if (gL > 5.5 && gL < 6.5) transformed = vec3(0.0); }');
     D.uniforms.gfxD = { value: UD };
     D.vertexShader = D.vertexShader.replace('void main() {', 'varying float vAlt;\nvoid main() {').replace('vHighPrecisionZW = gl_Position.zw;',
       'vHighPrecisionZW = gl_Position.zw;\n\tvec4 gfxP = vec4(transformed, 1.0);\n\t#ifdef USE_INSTANCING\n\t\tgfxP = instanceMatrix * gfxP;\n\t#endif\n\tvAlt = (modelMatrix * gfxP).y;');
@@ -651,7 +654,7 @@
     }
     // os ramos de folhas em volta das copas: uma malha filha por malha de árvore, montada uma vez (2 triângulos por ramo, 1 desenho por malha).
     //   No Bonito só nas árvores perto de onde se anda (as soltas); no O melhor em todas.
-    const ramos = new Map(); let matRamo = null;
+    const ramos = new Map(); let matRamo = null, matRamoS = null;        // matRamoS (8.8.5): o das árvores da serra, que muda de cor com a distância junto com elas (FOG_SERRA, entorno.js)
     function porRamos(o) {
       if (ramos.has(o)) return; const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, I = g.index; if (!P || !N || !C || o.isInstancedMesh) { o.userData.semRamo = true; return; } ramos.set(o, null);
       const n = I ? I.count : P.count, em = (i) => (I ? I.getX(i) : i); let folhas = 0; for (let t = 0; t + 2 < n; t += 3) { const i = em(t), l = N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2; if (l > 3 && l < 5) folhas++; }
@@ -673,7 +676,8 @@
       if (!p.length) return;
       if (!matRamo) { matRamo = new T3.MeshLambertMaterial({ map: tRamo, vertexColors: true, alphaTest: 0.45, side: T3.DoubleSide }); matRamo.defines = { GFX_RAMO: 1 }; }
       const G = new T3.BufferGeometry(); G.setAttribute('position', new T3.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new T3.Float32BufferAttribute(nn, 3)); G.setAttribute('color', new T3.Float32BufferAttribute(cc, 3)); G.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2));
-      const m = new T3.Mesh(G, matRamo); m.userData.gfx = true; m.userData.boneco = true; o.add(m); m.updateMatrixWorld(true); ramos.set(o, m);   // (boneco: o BordaAssento não mede estes)
+      const serra = !!(o.material.defines && o.material.defines.FOG_SERRA); if (serra && !matRamoS) { matRamoS = matRamo.clone(); matRamoS.defines = { GFX_RAMO: 1, FOG_SERRA: 1 }; }
+      const m = new T3.Mesh(G, serra ? matRamoS : matRamo); m.userData.gfx = true; m.userData.boneco = true; o.add(m); m.updateMatrixWorld(true); ramos.set(o, m);   // (boneco: o BordaAssento não mede estes)
       const fora = () => { g.removeEventListener('dispose', fora); G.dispose(); ramos.delete(o); }; g.addEventListener('dispose', fora);
     }
     function despir() {                                                    // de volta ao Padrão

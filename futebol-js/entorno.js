@@ -13,6 +13,8 @@
        a caixa d'água e a linha de alta tensão.
      · O PANORAMA: um cilindro com a serra, os morros, a mata e a cidade grande ao longe (as luzes dela acendem à noite) e outro com
        nuvens que andam devagar. Os dois acompanham a câmera: nunca se chega neles, e a cor sai do céu da hora.
+   (8.8.5) A SERRA DE LONGE: os morros, a mata de fora e as torres (FOG_SERRA) aparecem de qualquer lugar da cidade e só mudam de cor com a distância; o panorama e as
+     nuvens são sempre o fundo do quadro. Com neblina, a serra pintada e a de verdade se apagam juntas. Ver ligarSerra.
    DESEMPENHO: tudo parado é uma malha só (a cidade.js reparte em setores, setorizarPecas), os morros viraram uma peça (eram 33 chamadas
      de desenho), as estradas são duas e o panorama, duas (três à noite). Por quadro só mexem o cata-vento, o trator e as nuvens.
    (8.6.2) O GADO também responde: vaca(H, v, acao, confianca) é chamado pelo animais.js quando o jogador mexe com uma vaca na cerca (estado 'gente'); deitada, ela só faz conta 6 vezes por segundo.
@@ -35,7 +37,24 @@
   // está num vão da cerca (estrada ou avenida)? É onde ele desiste e volta; no resto a cerca segura
   const noVao = (x, z) => (Math.abs(x) > 119 ? (z > AVENIDA[0] && z < AVENIDA[1]) || (x < 0 && VAOS_O.some(([a, b]) => z > a && z < b)) : VAOS_X.some(([a, b]) => x > a && x < b));
 
+  // (8.8.5, defeito que o Herick mostrou: "eu consigo ver elas sendo cortadas") A SERRA DE LONGE. O horizonte pintado ficava a uns 220 m, e os morros de verdade, que
+  //   vão de 80 a 480 m, passavam por DENTRO dele: de longe não existiam, e de perto iam furando a pintura, brancos de névoa. Agora:
+  //     - o panorama e as nuvens são sempre o fundo do quadro, na frente de nada (FUNDO_LONGE);
+  //     - os morros, a mata em cima deles e as torres têm FOG_SERRA no material: com a distância a cor vai para o verde azulado da mata pintada (e não para o
+  //       branco do céu), e o que passa do fim da câmera não é cortado, só empurrado para o fundo, na ordem certa.
+  //   Não custa nada: os 36 morros são 2.160 triângulos numa chamada só, e sem os dois nomes no material o desenho é o de sempre.
+  const NEVOA = (f) => '(0.75 * clamp(1.0 - (' + f + ' - 70.0) / 90.0, 0.0, 1.0))';   // com neblina (ou a distância de renderização curta) a serra toda fica apagada, a pintada e a de verdade; o pé dela some na névoa do chão
+  function ligarSerra() {
+    const K = THREE.ShaderChunk; if (K.fog_vertex.indexOf('FOG_SERRA') >= 0) return;
+    K.fog_vertex += '\n#ifdef FOG_SERRA\n\t{ float dS = gl_Position.w, fS = projectionMatrix[3][2] / (projectionMatrix[2][2] + 1.0), iS = fS * 0.9; if (dS > iS) gl_Position.z = mix(projectionMatrix[3][2] / iS - projectionMatrix[2][2], 0.99998, 1.0 - iS / dS) * dS; vSerraY = (modelMatrix * vec4(position, 1.0)).y; }\n#endif';
+    for (const k of ['fog_pars_vertex', 'fog_pars_fragment']) K[k] += '\n#ifdef FOG_SERRA\n\tvarying float vSerraY;\n#endif';
+    K.fog_fragment = '#if defined(FOG_SERRA) && defined(USE_FOG) && !defined(FOG_EXP2)\n\t{ float kS = smoothstep(fogNear * 0.85, fogFar * 1.5, fogDepth), nS = ' + NEVOA('fogFar') + '; vec3 tS = mix(fogColor * vec3(0.52, 0.66, 0.60), fogColor, max(nS, 1.0 - smoothstep(0.0, mix(9.0, 26.0, nS), vSerraY)));\n\t\tgl_FragColor.rgb = mix(gl_FragColor.rgb, tS, 0.92 * kS + 0.08 * kS * nS); }\n#else\n' + K.fog_fragment + '\n#endif';
+  }
+  const ALCANCE = { value: 215 };                                         // até onde se enxerga agora (ceu)
+  const deFundo = (m, z, serra) => { m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tgl_Position.z = float(FUNDO_LONGE) * gl_Position.w;'); sh.uniforms.uAlc = ALCANCE; sh.fragmentShader = 'uniform float uAlc;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef FUNDO_SERRA\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, diffuse, ' + NEVOA('uAlc') + ');\n#endif'); }; m.defines = Object.assign({ FUNDO_LONGE: z }, serra ? { FUNDO_SERRA: 1 } : null); return m; };
+
   function criar(api) {
+    ligarSerra();
     const { Geo, MAT, guardar, texCanvas, granular, semente, janela, porta, telhado, escurece, AV, RUA_FORA, TONS_GRAMA, TONS_TERRA, ESTRADA_L } = api, S = api.S;
     const M = { pas: null, trator: null, tt: 0, pan: null, luz: null, nuv: null, giroN: 0 };
     const rnd = semente(8116), pk = (l) => l[Math.floor(rnd() * l.length)];
@@ -105,8 +124,8 @@
       for (let i = 0; i < 11; i++) morro(-260 + i * 52 + r() * 18, 168 + r() * 44, 28 + r() * 20, 9 + r() * 10, 18 + r() * 12);
       for (const s of [-1, 1]) for (const z of [-118, -84, 78, 112]) morro(s * (196 + r() * 30), z + r() * 12, 24 + r() * 14, 10 + r() * 10, 20 + r() * 10);
       morro(-292, 2, 32, 30, 46);                                        // o morro do túnel
-      const mat = guardar(new THREE.MeshLambertMaterial({ vertexColors: true })); mat.userData.gfxChao = 1;   // (8.1.11) os morros também ganham a grama
-      const q2 = guardar(new THREE.BufferGeometry()); for (const [k, a] of [['position', D.p], ['normal', D.n], ['color', D.c]]) q2.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); base.dispose(); g.add(new THREE.Mesh(q2, mat));
+      const mat = guardar(new THREE.MeshLambertMaterial({ vertexColors: true })); mat.defines = { FOG_SERRA: 1 }; mat.userData.gfxChao = 1;   // (8.1.11) os morros também ganham a grama
+      const q2 = guardar(new THREE.BufferGeometry()); for (const [k, a] of [['position', D.p], ['normal', D.n], ['color', D.c]]) q2.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); base.dispose(); const mo = new THREE.Mesh(q2, mat); mo.frustumCulled = false; g.add(mo);   // (8.8.5) sempre à vista, numa chamada só
     }
     // a altura do morro num ponto (para plantar árvore em cima dele)
     function alturaMorro(x, z) { let h = 0; for (const m of MORROS) { const c = Math.cos(-m.g), s = Math.sin(-m.g), dx = x - m.x, dz = z - m.z, lx = (dx * c + dz * s) / m.rx, lz = (-dx * s + dz * c) / m.rz, r2 = lx * lx + lz * lz; if (r2 < 1) h = Math.max(h, m.ry * (Math.sqrt(1 - r2) * 0.96 - 0.35)); } return h; }
@@ -172,7 +191,7 @@
       const cx = (area[0] + area[1]) / 2, cz = (area[2] + area[3]) / 2; q.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0.8, cz), Math.hypot(area[1] - area[0], area[3] - area[2]) / 2 + 1.5);
       const m = new THREE.SkinnedMesh(q, guardar(new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true }))); m.userData.fixo = true; m.userData.semRamo = true;
       const inv = ossos.map(() => new THREE.Matrix4()), esq = new THREE.Skeleton(ossos, inv); guardar({ dispose() { esq.dispose(); } }); m.bindMode = 'detached'; m.bind(esq, new THREE.Matrix4()); g.add(m); const up = esq.update.bind(esq); esq.update = () => { if (H.sujo) { H.sujo = false; up(); } };   // (8.6.2) as juntas só vão para a placa de vídeo quando alguma vaca se mexeu ·   // (detached: os ossos ficam nas medidas da cidade, que é montada longe do estádio)
-      const H = { m, V, ossos, area, evita, cocho, cx, cz, bebe: null, curiosa: null, pronto: false, sujo: true, lim: cz < 0 ? [area[0] - 1, area[1] + 1, area[2], -94.7] : [area[0] - 1, area[1] + 1, 94.7, area[3]] }; GADO.push(H); return H;
+      const H = { m, V, ossos, area, evita, cocho, cx, cz, bebe: null, curiosa: null, pronto: false, sujo: true, lim: cz < 0 ? [area[0] - 1, area[1] + 1, area[2], -94.7] : [area[0] - 1, area[1] + 1, 94.7, area[3]] }; GADO.push(H); D.p = D.n = D.c = D.i = D.w = null; return H;
     }
     const gE = new THREE.Euler(), gM = new THREE.Matrix4(), gQ = new THREE.Matrix4(), gV = new THREE.Vector3();
     const osso = (H, i, pai, x, y, z, rx, ry, rz) => { gE.set(rx, ry, rz); gM.makeRotationFromEuler(gE).setPosition(x, y, z); H.ossos[i].matrixWorld.multiplyMatrices(pai, gM); return H.ossos[i].matrixWorld; };
@@ -329,25 +348,27 @@
       // ---- a mata: atrás das roças, na beira dos morros (e em cima deles)
       const longeDe = (x, z) => { for (const D of [Dt, Da]) for (let i = 0; i < D.p.length; i += 18) if (Math.abs(D.p[i] - x) < 7 && Math.abs(D.p[i + 2] - z) < 7) return false; return true; };
       const livreR = [[-116, -30, -128, -93], [-50, 50, -128, -93], [50, 116, -122, -93], [-118, 48, 93, 137], [40, 122, 93, 140]];
+      const Gm = new Geo();                                                // (8.8.5) a mata de fora, as torres e as pontas da avenida: a mesma cor de longe dos morros
       let n = 0; for (let t = 0; t < 900 && n < 150; t++) {
         const x = -235 + rnd() * 470, z = -200 + rnd() * 400; if (Math.abs(x) < 123.5 && Math.abs(z) < 94.5) continue;
         if (Math.abs(z - AV.zc) < 12 || (Math.abs(x) < 190 && Math.abs(x) > 122 && Math.abs(z) < 80) || livreR.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3]) || !longeDe(x, z)) continue;
         const h = alturaMorro(x, z), k0 = 1 + rnd() * 0.9; n++;
-        if (h < 0.2) arvore(G, x, z, k0); else G.feito(1, () => { G.box(0.4 * k0, h + 1.6, 0.4 * k0, '#6c4a2a', x, 0, z); G.box(3 * k0, 2 * k0, 3 * k0, pk(['#3f7a33', '#4a8238', '#356b2c']), x, h + 1.2, z); G.box(1.9 * k0, 1.3 * k0, 1.9 * k0, '#4f8a3a', x + 0.3, h + 1.2 + 1.9 * k0, z); });
+        if (h < 0.2) arvore(Gm, x, z, k0); else Gm.feito(1, () => { Gm.box(0.4 * k0, h + 1.6, 0.4 * k0, '#6c4a2a', x, 0, z); Gm.box(3 * k0, 2 * k0, 3 * k0, pk(['#3f7a33', '#4a8238', '#356b2c']), x, h + 1.2, z); Gm.box(1.9 * k0, 1.3 * k0, 1.9 * k0, '#4f8a3a', x + 0.3, h + 1.2 + 1.9 * k0, z); });
       }
-      for (const sg of [-1, 1]) for (const z of [-30, -21, -12, 17, 26, 32]) arvore(G, sg * (123.6 + rnd()), z + rnd() * 2, 0.9 + rnd() * 0.4);   // a faixa de grama entre a cerca e os prédios das esquinas
+      for (const sg of [-1, 1]) for (const z of [-30, -21, -12, 17, 26, 32]) arvore(Gm, sg * (123.6 + rnd()), z + rnd() * 2, 0.9 + rnd() * 0.4);   // a faixa de grama entre a cerca e os prédios das esquinas
       // ---- a linha de alta tensão, no pé da serra
       { let ant = null; for (let i = 0; i < 8; i++) { const x = -210 + i * 60, z = -146 - (i % 2) * 5, h = 17, y0 = Math.max(0, alturaMorro(x, z) - 0.5);
-        for (const a of [-1, 1]) for (const b of [-1, 1]) G.quad([x + a * 1.6, y0, z + b * 1.6], [x + a * 1.6 + 0.22, y0, z + b * 1.6], [x + a * 0.3 + 0.18, y0 + h, z + b * 0.3], [x + a * 0.3, y0 + h, z + b * 0.3], '#7a8088', [0, 0, b]);
-        for (const [y, l] of [[h - 4.5, 7], [h - 2, 5]]) G.box(0.3, 0.25, l, '#7a8088', x, y0 + y, z); for (const y of [4, 8, 12]) G.box(2.6 - y * 0.16, 0.16, 2.6 - y * 0.16, '#8a9096', x, y0 + y, z);
-        if (ant) for (const [y, l] of [[h - 4.5, 3.4], [h - 4.5, -3.4], [h - 2, 2.4], [h - 2, -2.4]]) { let q = null; for (let s = 0; s <= 5; s++) { const t = s / 5, p = [ant.x + (x - ant.x) * t, ant.y + (y0 - ant.y) * t + y - 9 * t * (1 - t) * 0.9, ant.z + (z - ant.z) * t + l]; if (q) G.quad(q, p, [p[0], p[1] + 0.09, p[2]], [q[0], q[1] + 0.09, q[2]], '#4a4e54', [0, 0, 1]); q = p; } }
+        for (const a of [-1, 1]) for (const b of [-1, 1]) Gm.quad([x + a * 1.6, y0, z + b * 1.6], [x + a * 1.6 + 0.22, y0, z + b * 1.6], [x + a * 0.3 + 0.18, y0 + h, z + b * 0.3], [x + a * 0.3, y0 + h, z + b * 0.3], '#7a8088', [0, 0, b]);
+        for (const [y, l] of [[h - 4.5, 7], [h - 2, 5]]) Gm.box(0.3, 0.25, l, '#7a8088', x, y0 + y, z); for (const y of [4, 8, 12]) Gm.box(2.6 - y * 0.16, 0.16, 2.6 - y * 0.16, '#8a9096', x, y0 + y, z);
+        if (ant) for (const [y, l] of [[h - 4.5, 3.4], [h - 4.5, -3.4], [h - 2, 2.4], [h - 2, -2.4]]) { let q = null; for (let s = 0; s <= 5; s++) { const t = s / 5, p = [ant.x + (x - ant.x) * t, ant.y + (y0 - ant.y) * t + y - 9 * t * (1 - t) * 0.9, ant.z + (z - ant.z) * t + l]; if (q) Gm.quad(q, p, [p[0], p[1] + 0.09, p[2]], [q[0], q[1] + 0.09, q[2]], '#4a4e54', [0, 0, 1]); q = p; } }
         ant = { x, z, y: y0 }; } }
       // ---- a avenida: o túnel do oeste e a mata fechada do leste (onde os carros entram)
-      { const x = -262, zc = AV.zc; G.box(0.5, 6.6, 15, '#a9a79f', x - 0.3, 0, zc); G.box(0.7, 0.7, 16, '#8c8a83', x - 0.2, 6.6, zc); G.box(0.2, 4.9, 10.4, '#141519', x + 0.0, 0, zc); G.box(0.3, 0.5, 11, '#c9c4b4', x + 0.02, 4.9, zc); for (const s of [-1, 1]) { G.box(0.34, 5, 0.6, '#c9c4b4', x + 0.02, 0, zc + s * 5.4); for (let i = 0; i < 4; i++) G.box(4, 5.4 - i * 1.2, 0.6, '#a9a79f', x + 2 + i * 4, 0, zc + s * (7.6 + i * 0.8)); }
-        for (const z of [-0.6, 4.6]) G.box(0.24, 0.24, 1.0, '#f2e2a0', x + 0.04, 4.3, z);
-        const xl = 258; G.box(0.3, 7, 13, '#10190f', xl + 14, 0, zc); G.feito(1, () => { for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const px = xl + i * 4.4, pz = zc + s * (7.4 + rnd()); G.box(0.7, 5, 0.7, '#5b3f24', px, 0, pz); G.box(5, 5.5, 6.6, pk(['#2f5f2a', '#356b2c', '#3f7a33']), px, 3.8 + rnd(), pz + s * 1.4); G.box(5, 3.2, 8, pk(['#2f5f2a', '#356b2c', '#2a5626']), px, 5.6 + rnd() * 0.5, zc + s * 3); }
-          for (let i = 0; i < 26; i++) { const px = xl - 4 + rnd() * 34, s = rnd() < 0.5 ? -1 : 1, pz = zc + s * (14 + rnd() * 42), kk = 1.5 + rnd() * 1.1; G.box(0.6, 4, 0.6, '#5b3f24', px, 0, pz); G.box(4.4 * kk, 3.4 * kk, 4.4 * kk, pk(['#2f5f2a', '#356b2c', '#3f7a33', '#4a8238']), px, 2.4, pz); G.box(3 * kk, 1.8 * kk, 3 * kk, '#4a8238', px, 2.4 + 3.3 * kk, pz); } }); }
+      { const x = -262, zc = AV.zc; Gm.box(0.5, 6.6, 15, '#a9a79f', x - 0.3, 0, zc); Gm.box(0.7, 0.7, 16, '#8c8a83', x - 0.2, 6.6, zc); Gm.box(0.2, 4.9, 10.4, '#141519', x + 0.0, 0, zc); Gm.box(0.3, 0.5, 11, '#c9c4b4', x + 0.02, 4.9, zc); for (const s of [-1, 1]) { Gm.box(0.34, 5, 0.6, '#c9c4b4', x + 0.02, 0, zc + s * 5.4); for (let i = 0; i < 4; i++) Gm.box(4, 5.4 - i * 1.2, 0.6, '#a9a79f', x + 2 + i * 4, 0, zc + s * (7.6 + i * 0.8)); }
+        for (const z of [-0.6, 4.6]) Gm.box(0.24, 0.24, 1.0, '#f2e2a0', x + 0.04, 4.3, z);
+        const xl = 258; Gm.box(0.3, 7, 13, '#10190f', xl + 14, 0, zc); Gm.feito(1, () => { for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const px = xl + i * 4.4, pz = zc + s * (7.4 + rnd()); Gm.box(0.7, 5, 0.7, '#5b3f24', px, 0, pz); Gm.box(5, 5.5, 6.6, pk(['#2f5f2a', '#356b2c', '#3f7a33']), px, 3.8 + rnd(), pz + s * 1.4); Gm.box(5, 3.2, 8, pk(['#2f5f2a', '#356b2c', '#2a5626']), px, 5.6 + rnd() * 0.5, zc + s * 3); }
+          for (let i = 0; i < 26; i++) { const px = xl - 4 + rnd() * 34, s = rnd() < 0.5 ? -1 : 1, pz = zc + s * (14 + rnd() * 42), kk = 1.5 + rnd() * 1.1; Gm.box(0.6, 4, 0.6, '#5b3f24', px, 0, pz); Gm.box(4.4 * kk, 3.4 * kk, 4.4 * kk, pk(['#2f5f2a', '#356b2c', '#3f7a33', '#4a8238']), px, 2.4, pz); Gm.box(3 * kk, 1.8 * kk, 3 * kk, '#4a8238', px, 2.4 + 3.3 * kk, pz); } }); }
       const mm = G.malha(MAT); guardar(mm.geometry); g.add(mm);
+      { const mt2 = guardar(new THREE.MeshLambertMaterial({ vertexColors: true })); mt2.defines = { FOG_SERRA: 1 }; const m2 = Gm.malha(mt2); guardar(m2.geometry); g.add(m2); }   // (8.8.5) a setorizarPecas reparte em quadrados, como as outras
       panorama(g);
     }
 
@@ -385,15 +406,15 @@
     function panorama(g) {
       const segue = function (rr, sc, cam) { this.position.set(cam.position.x - g.position.x, 0, cam.position.z); this.updateMatrixWorld(true); };   // sempre no meio: a câmera nunca chega perto (vale também para os cortes de cena)
       const H = 6.28318 * PH / PW, geo = guardar(new THREE.CylinderGeometry(1, 1, H, 48, 1, true)); geo.translate(0, H / 2, 0);
-      const peca = (map, y, o) => { const m = new THREE.Mesh(geo, guardar(new THREE.MeshBasicMaterial(Object.assign({ map: guardar(map), side: THREE.BackSide, fog: false, alphaTest: 0.5 }, o || {})))); m.frustumCulled = false; m.userData.fixo = true; m.userData.y0 = y; m.onBeforeRender = segue; g.add(m); return m; };
+      const peca = (map, y, o, fundo) => { const m = new THREE.Mesh(geo, guardar(deFundo(new THREE.MeshBasicMaterial(Object.assign({ map: guardar(map), side: THREE.BackSide, fog: false, alphaTest: 0.5 }, o || {})), fundo || 0.99999, !fundo && !o))); m.frustumCulled = false; m.userData.fixo = true; m.userData.y0 = y; m.onBeforeRender = segue; g.add(m); return m; };
       M.pan = peca(texPanorama(false), 0); M.luz = peca(texPanorama(true), 0, { transparent: true, alphaTest: 0, blending: THREE.AdditiveBlending, depthWrite: false }); M.luz.visible = false;
-      const gn = guardar(new THREE.CylinderGeometry(1, 1, 0.5, 48, 1, true)); gn.translate(0, 0.36, 0); M.nuv = peca(texNuvens(), 0); M.nuv.geometry = gn; M.nuv.material.map.repeat.set(1, 1);
+      const gn = guardar(new THREE.CylinderGeometry(1, 1, 0.5, 48, 1, true)); gn.translate(0, 0.36, 0); M.nuv = peca(texNuvens(), 0, null, 0.999985); M.nuv.geometry = gn; M.nuv.material.map.repeat.set(1, 1);
       ceu(new THREE.Color(0x9fd0ef), 215, 0, 0);
     }
     // a cidade.js chama junto com o céu: a cor do céu, até onde se enxerga, quanto é noite (0 a 1) e quanto está nublado (0 a 1)
     const BRANCO = new THREE.Color(1, 1, 1);
     function ceu(cor, alcance, noite, nuv) {
-      if (!M.pan) return; const r = alcance * 1.03;
+      if (!M.pan) return; const r = alcance * 1.03; ALCANCE.value = alcance;
       M.pan.material.color.copy(cor); M.pan.scale.setScalar(r); M.luz.scale.setScalar(r * 0.998); M.nuv.scale.setScalar(r * 1.02);
       M.luz.material.opacity = 0.72 * noite * (1 - 0.5 * nuv); M.luz.visible = noite > 0.05;
       M.nuv.material.color.copy(cor).lerp(BRANCO, 0.62 * (1 - 0.86 * noite) * (1 - 0.55 * nuv));

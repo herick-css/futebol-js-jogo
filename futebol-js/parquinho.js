@@ -41,7 +41,7 @@
       const ossos = []; for (let i = 0; i < 4; i++) { const o = new THREE.Bone(); o.matrixAutoUpdate = false; ossos.push(o); }
       const q = guardar(new THREE.BufferGeometry()); for (const [k, a] of [['position', D.p], ['normal', D.n], ['color', D.c]]) q.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); q.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(D.i, 4)); q.setAttribute('skinWeight', new THREE.Float32BufferAttribute(D.w, 4)); q.boundingSphere = new THREE.Sphere(new THREE.Vector3(-43, 1, -73), 10);
       const m = new THREE.SkinnedMesh(q, guardar(new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true }))); m.userData.fixo = true; m.userData.semRamo = true; const esq = new THREE.Skeleton(ossos, ossos.map(() => new THREE.Matrix4())); guardar({ dispose() { esq.dispose(); } }); m.bindMode = 'detached'; m.bind(esq, new THREE.Matrix4()); const up = esq.update.bind(esq); esq.update = () => { if (M.sujo) { M.sujo = false; up(); } };
-      g.add(m); M.m = m; M.ossos = ossos; M.g[0].t = TMAX; M.g[1].t = -TMAX; posar();
+      g.add(m); M.m = m; M.ossos = ossos; D.p = D.n = D.c = D.i = D.w = null; M.g[0].t = TMAX; M.g[1].t = -TMAX; posar();
     }
     const eu = new THREE.Euler();
     function posar() { M.g.forEach((q, i) => { eu.set(0, 0, q.t); M.ossos[i].matrixWorld.makeRotationFromEuler(eu).setPosition(q.x, PIV, q.z); }); M.b.forEach((q, i) => { eu.set(-q.t, 0, 0); M.ossos[2 + i].matrixWorld.makeRotationFromEuler(eu).setPosition(q.x, BA.y, BA.z); }); M.sujo = true; }

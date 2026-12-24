@@ -2714,6 +2714,12 @@
       for (const o of M0.pecas) { S.grupo.remove(o); o.geometry.dispose(); }
     }
   }
+  // (8.8.5) as peças paradas e grandes da cidade ficam compactas (compactarGeo, no jogo.js): o desenho é o mesmo e a memória cai pela metade. Só entra o que foi
+  //   montado de uma vez pela classe Geo (posição, normal e cor); peça com imagem, repetida (instanced) ou que muda de forma fica como está.
+  function compactarCidade() {
+    if (typeof compactarGeo !== 'function') return; const vistas = new Set();
+    S.grupo.traverse((o) => { const g = o.isMesh && !o.isInstancedMesh ? o.geometry : null; if (!g || vistas.has(g) || g === SHADOW_GEO) return; vistas.add(g); const ms = Array.isArray(o.material) ? o.material : [o.material]; if (ms.every((m) => m && m.isMeshLambertMaterial && m.vertexColors && !m.map && !m.morphTargets)) compactarGeo(g); });
+  }
   function criarPlantas() {
     const rnd = semente(3131), lista = [];
     // graminhas: touceiras de 3 a 6 tufos
@@ -11467,7 +11473,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       S.planta.push({ r: FUTSAL, cor: '#d07a33', chao: true }, { r: SOCIETY, cor: '#4f9a3f', chao: true });
       S.jog = criarJogador(f2, H);
       criarPessoas(f2); criarTreino(f2); criarValdemar(f2); criarLuciaRua(f2); montarMoradores(); criarPlantas(); povoarLojas(); semearRodas(f2);
-      try { setorizarPecas(); } catch (e) { console.warn('[Cidade] setores:', e); }   // (8.0.39) as peças grandes paradas em quadrados de 110 m
+      try { setorizarPecas(); compactarCidade(); } catch (e) { console.warn('[Cidade] setores:', e); }   // (8.8.5) compactarCidade · (8.0.39) as peças grandes paradas em quadrados de 110 m
       const J = S.jog; J.x = SPAWN.x; J.z = -4.9; J.y = 0.22; J.yaw = J.yawAlvo = -Math.PI / 2;
       // (8.8.4) save carregado: ele volta para o lugar da rua onde estava. Vindo do prédio (ou com um lugar que não existe mais), sai pela porta como sempre
       const pr = dados.parou, volta = !!(ctx.args && ctx.args.retomar && pr && dados.visitas && !dados.modoCarreira && Number.isFinite(pr.x) && Number.isFinite(pr.z) && pr.x > BORDA.x0 && pr.x < BORDA.x1 && pr.z > BORDA.z0 && pr.z < BORDA.z1);

@@ -141,7 +141,7 @@
       const q = guardar(new THREE.BufferGeometry()); for (const [k, a] of [['position', D.p], ['normal', D.n], ['color', D.c]]) q.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); q.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(D.i, 4)); q.setAttribute('skinWeight', new THREE.Float32BufferAttribute(D.w, 4)); q.boundingSphere = new THREE.Sphere(new THREE.Vector3(-94, 1, -77), 28);
       const m = new THREE.SkinnedMesh(q, guardar(new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true }))); m.userData.fixo = true; m.userData.semRamo = true; const esq = new THREE.Skeleton(ossos, ossos.map(() => new THREE.Matrix4())); guardar({ dispose() { esq.dispose(); } }); m.bindMode = 'detached'; m.bind(esq, new THREE.Matrix4());
       const up = esq.update.bind(esq); esq.update = () => { if (B.sujo) { B.sujo = false; up(); } };   // a placa de vídeo só recebe as juntas de novo quando alguém se mexeu
-      g.add(m); B.m = m; B.ossos = ossos; B.tri = D.p.length / 9;
+      g.add(m); B.m = m; B.ossos = ossos; B.tri = D.p.length / 9; D.p = D.n = D.c = D.i = D.w = null;
       montarSoltos(g); B.port.col = K.col(PEX, PEX + PEL, PEZ - 0.08, PEZ + 0.08); chegar(S.dados ? S.dados.hora : 12); for (const b of A) pose(b, 0.016); posePorteira(); B.pronto = true;
     }
     const osso = (i, pai, x, y, z, rx, ry, rz) => { mE.set(rx, ry, rz); mM.makeRotationFromEuler(mE).setPosition(x, y, z); return B.ossos[i].matrixWorld.multiplyMatrices(pai, mM); };
