@@ -1,6 +1,10 @@
 /* =====================================================================
    FUTEBOL JS · cidade.js · A CIDADEZINHA (arquivo SEPARADO do jogo.js, como fase1.js e fase2.js)
    ---------------------------------------------------------------------
+   (8.9.0) A HUD NO CELULAR (celularCidade.js, a proposta que o Herick escolheu): aqui ficam só o esqueleto (montarUI: o botão do celular, a fome, a barra do
+     turno, o relógio, a pausa e a guia), as contas (atualizarRelogioUI, mostrarDinheiro) e a ligação (apiCelular, S.celular). Saíram a caixa de madeira das
+     missões, os quadradinhos "!" e a barra que deslizava. mostrarMissao, recolherMissao, painelRecolhivel e mensagemCelular continuam com o mesmo nome para
+     quem chama. O save ganhou d.zap (as 20 últimas mensagens).
    (8.8.4) SALVAR SOZINHO E A MEMÓRIA: tickSalvar grava a cada 45 s e quando o jogo vai para o fundo, só com o jogador solto (podeSalvarSozinho). O save ganhou
      d.parou = { x, z, yaw }, o lugar da rua: quem carrega volta para lá (o convite "Continuar de onde parou?" é do jogo.js, Retomada). esquecer(): o que a
      loja usou sai da lista de descarte quando o jogador vai embora (antes ficava na memória até fechar a cidade).
@@ -3059,7 +3063,8 @@
   }
   const hudEscondido = () => !!(UI && UI.hud && (UI.hud.dataset.antes != null || (S && S.metro && S.metro._M && S.metro._M.hudOff)));   // (8.0.26) escondido pelo esconderHud ou com o mapa da metrópole aberto (mesmo depois de uma cena que escondeu e devolveu o HUD por cima dele)
   function esconderHud(sim) {
-    for (const el of [UI.hud, UI.esq, UI.ctl, UI.seta, UI.turno]) if (el) { if (sim) { el.dataset.antes = el.hidden ? '1' : '0'; el.hidden = true; } else if (el.dataset.antes != null) { el.hidden = el.dataset.antes === '1'; delete el.dataset.antes; } }
+    if (sim && S && S.celular) S.celular.fechar();                       // (8.9.0) a cena e a partida nunca começam com o celular na tela
+    for (const el of [UI.hud, UI.esq, UI.ctl, UI.seta]) if (el) { if (sim) { el.dataset.antes = el.hidden ? '1' : '0'; el.hidden = true; } else if (el.dataset.antes != null) { el.hidden = el.dataset.antes === '1'; delete el.dataset.antes; } }
   }
   function tocarCelular() {
     montarCelularUI();
@@ -3120,7 +3125,8 @@
 `;
     document.head.appendChild(st);
   }
-  function abrirMensagem(de, linhas) {
+  function abrirMensagem(de, linhas, m) {
+    if (m) m.n = 0;                                                      // (8.9.0) lida por aqui: não conta mais no celular
     const velho = document.getElementById('cdMsgTela'); if (velho) { if (velho.fechar) velho.fechar(); else velho.remove(); }
     const el = document.createElement('div'); el.id = 'cdMsgTela'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
     const cx = document.createElement('div'); cx.className = 'cx'; const d = document.createElement('div'); d.className = 'de'; d.textContent = de; cx.appendChild(d);
@@ -3133,26 +3139,27 @@
   }
   const filaNotif = [];                                                // (8.0.17, revisão) as que não cabem esperam aqui (antes a 4ª apagava a mais antiga sem ser lida)
   function mostrarNotif() {
+    if (S && S.celular && (!longeAgora() || S.celular.recebeFicha())) { while (filaNotif.length) { const q = filaNotif.shift(); S.celular.ficha({ ico: 'celular', de: q.de, txt: T('Nova mensagem') }); } return; }   // (8.9.0) com a HUD da rua na tela, a mensagem vem do lado do celular (celularCidade.js) e, no meio de uma cena, espera ela acabar; no mapa da cidade grande, no canto direito, como antes
     let box = document.getElementById('cdNotif'); if (!box) { box = document.createElement('div'); box.id = 'cdNotif'; ($('raizJogo') || document.body).appendChild(box); }
     // embaixo do dinheiro (e do ACELERAR do restaurante) e acima do zoom do mapa: quantas cabem nesse espaço (pelo menos 1)
     let topo = 0; for (const q of ['#cdHud', '#mtHud .cx', '#mtHud', '#mtIlha .td', '#rtAcel']) { const h = document.querySelector(q); if (h && h.getClientRects().length) { const r = h.getBoundingClientRect(); if (r.bottom > topo && r.bottom < window.innerHeight * 0.4) topo = r.bottom; } }
-    topo = Math.round(topo ? topo + 8 : 52); box.style.top = topo + 'px';
+    topo = Math.round(topo ? topo + 8 : 60); box.style.top = topo + 'px';
     let fundo = (typeof AREA !== 'undefined' ? AREA.topo + AREA.h : window.innerHeight) - 70; { const zm = document.querySelector('#mtHud .zm, #mtIlha .ld'); if (zm && zm.getClientRects().length) fundo = Math.min(fundo, zm.getBoundingClientRect().top - 8); }
     const cabem = document.body.classList.contains('mtIlhaOn') ? 1 : Math.max(1, Math.min(3, Math.floor((fundo - topo + 6) / 52)));   // (8.8.2, pedido do Herick) no mapa da cidade grande vem uma mensagem de cada vez, no espaço dela (hudMetro.js)
     while (filaNotif.length && box.querySelectorAll('.nt:not(.sai)').length < cabem) {
-      const { de, linhas } = filaNotif.shift();
+      const { de, linhas, m } = filaNotif.shift();
       const nt = document.createElement('button'); nt.type = 'button'; nt.className = 'nt';
       nt.innerHTML = '<i aria-hidden="true"></i><div><b></b><span></span></div>'; nt.querySelector('b').textContent = de; nt.querySelector('span').textContent = T('Nova mensagem');
       nt.setAttribute('aria-label', de + ': ' + T('Nova mensagem'));
       const tirar = () => { clearTimeout(tm); if (nt.classList.contains('sai')) return; nt.classList.add('sai'); setTimeout(() => { nt.remove(); mostrarNotif(); }, 260); };
-      nt.onclick = (e) => { e.stopPropagation(); tirar(); abrirMensagem(de, linhas); };
+      nt.onclick = (e) => { e.stopPropagation(); tirar(); abrirMensagem(de, linhas, m); };
       const passou = () => { if (nt.isConnected && !nt.getClientRects().length) tm = setTimeout(passou, 3000); else tirar(); }; let tm = setTimeout(passou, 14000);   // (8.8.2) a que está escondida atrás de outra não some sem ter aparecido
       box.appendChild(nt);
     }
   }
   function mensagemCelular(de, txt, txt2) {
     cssNotif();
-    filaNotif.push({ de, linhas: [txt, txt2].filter(Boolean) }); mostrarNotif();
+    const linhas = [txt, txt2].filter(Boolean); filaNotif.push({ de, linhas, m: S && S.celular ? S.celular.receber(de, linhas) : null }); mostrarNotif();   // (8.9.0) fica guardada no Zap Zap do celular
       const A = audioCafe(); if (A) try { const t0 = A.ctx.currentTime + 0.01; for (const [k, f] of [[0, 1760], [0.12, 2349]]) { const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.06, t0 + k); g.gain.exponentialRampToValueAtTime(0.0001, t0 + k + 0.2); o.connect(g); g.connect(A.mestre); o.start(t0 + k); o.stop(t0 + k + 0.22); } } catch (e) { /* sem som */ }
     return new Promise((ok) => setTimeout(ok, 700));
   }
@@ -5433,8 +5440,8 @@
     S.marca = x == null ? null : { x, z }; if (S.marca && S.missao) S.marcaMis = { x, z, txt: S.missao };   // (8.7.0) o lugar da missão fica guardado: o mapa continua mostrando mesmo que o jogador marque outro destino por cima
     const cor = new THREE.Color(S.dados.corMarca || CORES_MARCA[0]);
     for (const m of S.marca3d.mats) m.color.copy(cor); S.jog.anel.material.color.copy(cor);
-    S.marca3d.g.visible = !!S.marca; S.jog.anel.visible = !!S.marca; UI.seta.hidden = !S.marca;
-    UI.setaPonta.style.borderBottomColor = S.dados.corMarca || CORES_MARCA[0];
+    S.marca3d.g.visible = !!S.marca; S.jog.anel.visible = !!S.marca; UI.seta.hidden = !S.marca || !!S.dentro;
+    UI.setaPonta.style.color = S.dados.corMarca || CORES_MARCA[0]; if (S.celular) S.celular._M.t = 0;
     if (S.marca) S.marca3d.g.position.set(x, altura(x, z), z);
   }
   function atualizarMarca() {
@@ -5569,6 +5576,20 @@
   function nomeDoLugar(id) {                                               // o nome que o mapa escreve em cada lugar: portas, pontos nomeados e casas de quem ele conhece
     if (NOME_LUGAR[id]) return T(NOME_LUGAR[id]); const m = marcos().find((q) => q.id === id); if (m) return m.nome;
     if (id === 'carla') return S.dados.carla && S.dados.carla.loja ? 'Carla’s Pizza' : T('Casa da Carla'); return CASA_BAIRRO[id] ? T(CASA_BAIRRO[id]) : '';
+  }
+  // (8.9.0) os ícones da HUD: desenhos de 9 x 9 (os dos lugares vêm do ilhaBase.js; os daqui já existem antes de ele chegar)
+  const ICO_HUD = { celular: '.#######.|.#.....#.|.#.....#.|.#.....#.|.#.....#.|.#.....#.|.#######.|.###.###.|.#######.', mapa: '.........|##..##..#|#.##..##.|#..#..#.#|#..#..#.#|#..#..#.#|##.#..#.#|..##..##.|.........', pausa: '.........|.##...##.|.##...##.|.##...##.|.##...##.|.##...##.|.##...##.|.##...##.|.........',
+    coxa: '.....###.|....#####|....#####|....#####|...#####.|..####...|.##......|##.......|.#.......', banho: '..####...|.#....#..|.#...###.|.#..#####|.#.......|.#..#.#.#|.#.......|.#..#.#.#|.#.......', cafe: '..#.#....|.#.#.....|.........|#######..|#######.#|#######.#|.#####.#.|..###....', moeda: '..#####..|.#..#..#.|#..####.#|#.#.#...#|#..###..#|#...#.#.#|#.####..#|.#..#..#.|..#####..',
+    seta: '....#....|...###...|..#####..|.#######.|#########|...###...|...###...|...###...|...###...', relogio: '..#####..|.#.....#.|#...#...#|#...#...#|#...###.#|#.......#|#.......#|.#.....#.|..#####..', bike: '.........|......##.|...##.#..|...#####.|..#.#..#.|.##.###.#|#..#.#..#|#..#.#..#|.##...##.', gente: '...###...|...###...|...###...|.........|..#####..|.#######.|.#######.' };
+  function pxHud(k, n, cor) {
+    const I = window.FutebolJS && window.FutebolJS._ilhaBase, L = (ICO_HUD[k] || (I && (I.ICO[k] || I.ICO.missao)) || ICO_HUD.gente).split('|'), y0 = Math.floor((9 - L.length) / 2); let d = '';
+    L.forEach((l, y) => { for (let x = 0; x < l.length;) { if (l[x] !== '#') { x++; continue; } let f = x; while (l[f] === '#') f++; d += 'M' + x + ' ' + (y + y0) + 'h' + (f - x) + 'v1h-' + (f - x) + 'z'; x = f; } });
+    return '<svg aria-hidden="true" width="' + n + '" height="' + n + '" viewBox="0 0 9 9" shape-rendering="crispEdges"><path d="' + d + '" fill="' + (cor || '#fff0c8') + '"/></svg>';
+  }
+  // (8.9.0) o que o celularCidade.js usa daqui
+  function apiCelular() {
+    return { S: () => S, UI: () => UI, px: pxHud, som, longe: longeAgora, fmtHora, dataCurta, ceu: ceuAgora, quando: () => dataCurta() + ', ' + fmtHora(S.dados.hora), nomeDoLugar, definirMarca, abrirMapa, alternarPausa, nivelComida, cafeEfeito, missaoEmprego,
+      turno: () => PAINEL, turnoDe: (e) => TURNOS[e] || [8, 16], marcaDaMissao: () => (S.missao && S.marcaMis && S.marcaMis.txt === S.missao ? S.marcaMis : null) };
   }
   // (8.7.0) o que o mapaIlha.js usa daqui
   function apiMapaIlha() {
@@ -7444,7 +7465,7 @@
   }
   function ganhoNaTela(v) {                        // "+v" verde subindo (o oposto do gastoNaTela, que é vermelho e desce)
     if (!UI || hudEscondido()) return;
-    const el = document.createElement('div'); el.textContent = '+' + v; el.style.cssText = 'position:fixed;z-index:12;right:max(60px,env(safe-area-inset-right,0px));top:calc(46px + env(safe-area-inset-top,0px));font:700 16px/1 var(--font-display);color:#8fe04a;text-shadow:0 2px 0 #2a1206;pointer-events:none;transition:transform 1.2s ease,opacity 1.2s ease;';
+    const el = document.createElement('div'); el.textContent = '+' + v; el.style.cssText = 'position:fixed;z-index:12;right:max(60px,env(safe-area-inset-right,0px));top:calc(80px + env(safe-area-inset-top,0px));font:700 16px/1 var(--font-display);color:#8fe04a;text-shadow:0 2px 0 #2a1206;pointer-events:none;transition:transform 1.2s ease,opacity 1.2s ease;';
     UI.hud.parentNode.appendChild(el); requestAnimationFrame(() => { el.style.transform = 'translateY(-22px)'; el.style.opacity = '0'; }); setTimeout(() => el.remove(), 1300);
   }
   // ================================================================== O EXPEDIENTE NA CAFETERIA (Merge Game de verdade)
@@ -7698,25 +7719,17 @@
       });
     });
   }
-  // ---- o painel do turno (no alto, no meio): relógio, atendidos, gorjetas, o que está na mão e "Acelerar final do turno"
-  function montarPainelTurno() {
-    if (UI.turno) { painelRecolhivel(UI.turno); return; }
-    const p = document.createElement('div'); p.id = 'cdTurno';
-    p.style.cssText = 'position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:calc(48px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:8px;background:rgba(42,18,6,.9);border:3px solid #8a5a2a;color:#fff0c8;padding:3px 6px 3px 8px;font:700 11px/1.2 var(--font-display);white-space:nowrap;max-width:calc(100% - 24px);';
-    p.innerHTML = '<span class="tTxt"></span><span class="tMao" style="display:inline-block;width:26px;height:26px"></span><button type="button" class="pxBtn tAcel" style="--p:var(--p2,2px);min-height:26px;font-size:9px;padding:0 6px"></button>';
-    ($('raizJogo') || document.body).appendChild(p);
-    UI.turno = p; UI.turnoTxt = p.querySelector('.tTxt'); UI.turnoMao = p.querySelector('.tMao'); UI.turnoAcel = p.querySelector('.tAcel');
-    UI.turnoAcel.textContent = T('Acelerar final do turno');
-    UI.turnoAcel.onclick = () => { if (S && S.modo === 'livre' && S.turno && !S.turno.fim) { som(); S.modo = 'cena'; UI.ctl.hidden = true; acelerarTurno().finally(() => { if (S && S.ativo && S.modo === 'cena') liberar(); }); } };
-    painelRecolhivel(p);                                               // aparece uma vez e vira o ícone "!"
-  }
-  function atualizarPainelTurno() {
-    const U = S.turno; if (!U || !UI.turno) return;
-    const txt = fmtHora(S.dados.hora) + ' → ' + fmtHora(H_TRAB_FIM) + ' · ' + Tf('Atendidos: {0}', U.atendidos) + ' · ' + Tf('Gorjetas: {0}', U.gorjetas) + ' · ' + T('Na mão:');
-    if (UI.turnoTxt.textContent !== txt) UI.turnoTxt.textContent = txt;
-    const kMao = U.boloMao ? 'b:' + U.boloMao : String(U.naMao);
-    if (UI.turnoMao.dataset.t !== kMao) { UI.turnoMao.dataset.t = kMao; UI.turnoMao.innerHTML = U.naMao >= 0 || U.boloMao ? '' : '<span style="color:#a88a5a">—</span>'; if (U.boloMao) UI.turnoMao.appendChild(iconeBolo(U.boloMao, '26px')); else if (U.naMao >= 0) UI.turnoMao.appendChild(iconeCafezinho(U.naMao, '26px')); }
-  }
+  // ---- o turno da cafeteria para a HUD (8.9.0): a barra do alto e o cartão no celular mostram a hora, os atendidos, as gorjetas e o que está na mão
+  const PAINEL_CAFE = {
+    dados() {
+      const U = S.turno; if (!U || U.fim) return null; const mao = U.boloMao ? 'b:' + U.boloMao : U.naMao >= 0 ? 'c' + U.naMao : '';
+      return { ico: 'cafeteria', ini: TURNOS.cafeteria[0], fim: H_TRAB_FIM, itens: [{ ico: 'gente', v: String(U.atendidos), tx: Tf('Atendidos: {0}', U.atendidos) }, { ico: 'moeda', v: String(U.gorjetas), tx: Tf('Gorjetas: {0}', U.gorjetas) }],
+        mao: mao ? { k: mao, no: (n) => (U.boloMao ? iconeBolo(U.boloMao, n + 'px') : iconeCafezinho(U.naMao, n + 'px')) } : null };
+    },
+    acelerar() { if (S && S.modo === 'livre' && S.turno && !S.turno.fim) { som(); S.modo = 'cena'; UI.ctl.hidden = true; acelerarTurno().finally(() => { if (S && S.ativo && S.modo === 'cena') liberar(); }); } },
+  };
+  function montarPainelTurno() { painelRecolhivel(PAINEL_CAFE); }
+  function atualizarPainelTurno() { if (S.celular) S.celular._M.t = 0; }
   async function acelerarTurno() {
     const r = await Escolha.mostrar(Tf('Acelerar até as 16h? Acelerando, você recebe só um valor fixo de {0} fakes pelo dia (as gorjetas que já recebeu ficam com você).', PAGA_ACELERADO), [T('Acelerar'), T('Continuar trabalhando')], { centro: true });
     Dialogo.esconder();
@@ -7729,7 +7742,7 @@
     const U = S.turno, d = S.dados; if (!U || U.fim) return; U.fim = true;
     S.trabalhando = false; MusicaCafe.parar(); copoNaMao(-1);
     for (const A of S.npcs) if (A.cli && A.cli.pedido) { if (A.balao) A.balao.visible = false; if (A.cli.pedido.estado !== 'feliz' && A.cli.pedido.estado !== 'feito') { A.cli.pedido.estado = 'feito'; A.cli.semPagar = true; A.cli.t = Math.min(A.cli.t, 1 + Math.random() * 4); } }
-    if (UI.turno) fimPainel(UI.turno);
+    fimPainel(PAINEL_CAFE);
     const el = document.getElementById('cdTrabalho'); if (el) el.remove();
     const base = U.acelerado ? PAGA_ACELERADO : PAGA_BASE + (acelerado ? 0 : PAGA_PEDIDO * U.atendidos), aumento = d.confeitaria && !U.acelerado ? Math.round(base * 0.5) : 0, paga = base + aumento;   // (6.6.18) com a confeitaria: +50% (a venda dos bolos) · (7.6.0) acelerado: o fixo
     d.trabalhouHoje = true; d.trabalhouDia = d.dia; d.trabalhouAlgumDia = true; d.fakes += paga; try { Espectros.mover('humilde', 1, 'trabalhou'); Espectros.mover('disciplinado', 1.5, 'cumpriu o expediente'); } catch (e) { /* ok */ }   // (7.1.14)
@@ -9131,7 +9144,7 @@
   }
   function gastoNaTela(v) {
     if (!UI || hudEscondido()) return;                                 // (8.0.26) no mapa da metrópole o HUD de lá mostra o gasto
-    const el = document.createElement('div'); el.textContent = '−' + v; el.style.cssText = 'position:fixed;z-index:12;right:max(60px,env(safe-area-inset-right,0px));top:calc(46px + env(safe-area-inset-top,0px));font:700 16px/1 var(--font-display);color:#ff6a5a;text-shadow:0 2px 0 #2a1206;pointer-events:none;transition:transform 1.2s ease,opacity 1.2s ease;';
+    const el = document.createElement('div'); el.textContent = '−' + v; el.style.cssText = 'position:fixed;z-index:12;right:max(60px,env(safe-area-inset-right,0px));top:calc(58px + env(safe-area-inset-top,0px));font:700 16px/1 var(--font-display);color:#ff6a5a;text-shadow:0 2px 0 #2a1206;pointer-events:none;transition:transform 1.2s ease,opacity 1.2s ease;';
     UI.hud.parentNode.appendChild(el); requestAnimationFrame(() => { el.style.transform = 'translateY(22px)'; el.style.opacity = '0'; }); setTimeout(() => el.remove(), 1300);
   }
 
@@ -9164,14 +9177,14 @@
 #cdPreto[hidden] { display: none; }
 #cdPreto.claro { opacity: 0; pointer-events: none; }
 #cdArrasto { position: fixed; inset: 0; z-index: 8; touch-action: none; cursor: grab; }
-#cdArrasto[hidden], #cdCtl[hidden], #cdHud[hidden], #cdEsq[hidden], #cdAviso[hidden], #cdSeta[hidden], #cdMapa[hidden], #cdPausa[hidden], #cdEsq .cdMissao[hidden], #cdEsq .cdMisIco[hidden] { display: none; }
+#cdArrasto[hidden], #cdCtl[hidden], #cdHud[hidden], #cdEsq[hidden], #cdAviso[hidden], #cdSeta[hidden], #cdMapa[hidden], #cdPausa[hidden] { display: none; }
 #cdCtl { position: fixed; inset: 0; z-index: 9; pointer-events: none; }
 #cdCtl .cdPad { position: absolute; left: max(18px, env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 112px; height: 112px; border-radius: 50%; pointer-events: auto; touch-action: none;
   background: rgba(21, 13, 6, 0.38); border: 4px solid rgba(255, 240, 200, 0.55); box-sizing: border-box; transition: border-color 0.15s; }
 #cdCtl .cdPad.corre { border-color: #f0a020; }
 #cdCtl .cdDica { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); max-width: 46vw; text-align: right; font: 700 13px/1.2 var(--font-display); letter-spacing: 0.04em;
   color: #fff0c8; text-shadow: 0 2px 0 #2a1206, 0 0 6px #000; min-height: 16px; }
-#cdCtl .cdBtn { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 128px; pointer-events: auto; --p: var(--p3, 3px); height: 52px; font-size: 14px; }
+#cdCtl .cdBtn { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: max-content; min-width: 128px; pointer-events: auto; white-space: nowrap; --p: var(--p3, 3px); height: 52px; font-size: 14px; }
 #cdCtl .cdBtn:disabled { opacity: 0.45; }
 #cdFicha { position: fixed; inset: 0; z-index: 14; display: grid; place-items: center; background: rgba(6, 4, 2, 0.6); padding: 10px; box-sizing: border-box; }
 #cdFicha[hidden] { display: none; }
@@ -9186,48 +9199,38 @@
 #cdFicha .cdCond { margin: 0; padding-left: 18px; font: 400 12px/1.35 var(--font-body); }
 #cdFicha .pxBtn { --p: var(--p2, 2px); height: 38px; padding: 0 14px; font-size: 12px; }
 #cdCtl .cdKnob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: #f0a020; border: 4px solid #2a1206; box-sizing: border-box; }
-#cdHud { position: fixed; z-index: 9; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); display: flex; gap: 6px; align-items: center; max-width: calc(50vw - 16px); }
-#cdHud > * { flex: 0 0 auto; }
-#cdHud > .cdInfo { flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; overscroll-behavior-x: contain; }
-#cdHud > .cdInfo::-webkit-scrollbar { display: none; }
-#cdHud .cdInfo > * { flex: 0 0 auto; }
-#cdHud .cdResumo.pop { animation: cdPop 0.9s ease; }
-#cdHud .cdGrana { display: flex; align-items: center; gap: 8px; height: 34px; box-sizing: border-box; padding: 0 10px 0 6px; background: rgba(42, 18, 6, 0.86); border: 3px solid #f0a020; color: #fff0c8;
-  font: 700 15px/1 var(--font-display); letter-spacing: 0.04em; text-shadow: 0 2px 0 #2a1206; font-variant-numeric: tabular-nums; }
-#cdHud .cdRel { gap: 6px; padding: 0 8px 0 5px; border-color: #7fb4e0; }
-#cdHud .cdInfo { display: flex; gap: 6px; align-items: center; cursor: pointer; animation: cdAbre 0.18s ease-out; }
-#cdHud .cdInfo[hidden], #cdHud .cdResumo[hidden], #cdHud .cdQuad[hidden] { display: none; }
-#cdHud .cdResumo { border-color: #7fb4e0; width: auto; min-width: 34px; padding: 0 7px; font: 700 13px/1 var(--font-display); letter-spacing: 0.04em; white-space: nowrap; text-shadow: 0 2px 0 #2a1206; }
-@keyframes cdAbre { from { transform: scaleX(0.3); opacity: 0; transform-origin: right center; } to { transform: scaleX(1); opacity: 1; transform-origin: right center; } }
-#cdHud .cdClimaIco { display: block; width: 24px; height: 24px; }
-#cdHud .cdGrana small { font-size: 11px; color: #f0c060; }
-#cdHud .cdNota { position: relative; width: 30px; height: 18px; background: #5fae5a; border: 2px solid #1f4a1c; box-sizing: border-box; }
-#cdHud .cdNota::before { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #2f7a2a; border: 1px solid #c9f0a8; box-sizing: border-box; }
-#cdHud .cdNota::after { content: ''; position: absolute; inset: 2px; border: 1px dashed rgba(201, 240, 168, 0.7); }
-#cdHud .cdGrana.pop { animation: cdPop 0.9s ease; }
-@keyframes cdPop { 0% { transform: scale(0.2); opacity: 0; } 55% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
-.cdQuad { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; background: rgba(42, 18, 6, 0.86); border: 3px solid #f0a020; color: #fff0c8; box-sizing: border-box; cursor: pointer; pointer-events: auto;
-  font: 700 14px/1 var(--font-display); text-shadow: 0 2px 0 #2a1206; }
-.cdQuad:active { transform: translateY(2px); }
-.cdQuad.cdFedor { background: rgba(38, 96, 34, 0.92); border-color: #8fe06a; }   /* (7.6.0) fedendo: o quadrado verde ao lado da fome */
-.cdQuad .cdPausaI { display: flex; gap: 4px; } .cdQuad .cdPausaI i { display: block; width: 4px; height: 12px; background: #fff0c8; }
-.cdQuad .cdMapaI { position: relative; width: 18px; height: 14px; background: linear-gradient(90deg, #8fd06a 0 33%, #e8d79a 33% 66%, #8fd06a 66%); border: 2px solid #fff0c8; box-sizing: border-box; }
-.cdQuad .cdMapaI::after { content: ''; position: absolute; left: 5px; top: 1px; width: 4px; height: 4px; background: #e8452f; border-radius: 50%; }
-#cdEsq { position: fixed; z-index: 9; left: max(10px, env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); display: flex; gap: 6px; align-items: flex-start; max-width: min(calc(50vw - 16px), 480px); }
-#cdEsq > button { flex: 0 0 auto; }
-#cdEsq .cdMissao { white-space: pre-line; box-sizing: border-box; --p: var(--p2, 2px); padding: 3px 8px; border: solid transparent; border-width: calc(var(--p) * 4); border-image: var(--sp-madeira) 4 fill / calc(var(--p) * 4) stretch; image-rendering: pixelated;
-  font: 700 12px/1.25 var(--font-display); letter-spacing: 0.04em; color: #fff0c8; text-shadow: 0 2px 0 #2a1206; cursor: pointer; pointer-events: auto; min-width: 0; max-width: 100%; max-height: calc(40 * var(--avh, 1vh)); overflow-y: auto; }
-#cdEsq .cdMisIco { color: #f2c230; font-size: 18px; }
-#cdEsq .cdMisIco.pisca { animation: cdPisca 0.45s steps(1) 4; }
-@keyframes cdPisca { 50% { background: #f2c230; color: #2a1206; } }
-#cdEsq .cdTurIco { color: #fff0c8; background: #a8202a; border-color: #ffcf5a; font-size: 18px; }   /* o painel do turno recolhido */
-#cdEsq .cdTurIco[hidden] { display: none; }
-#cdAviso { position: fixed; z-index: 10; left: 50%; bottom: calc(24% + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); padding: 6px 14px; font: 700 14px/1.2 var(--font-display); letter-spacing: 0.06em; color: #fff0c8;
-  background: rgba(42, 18, 6, 0.86); border: 3px solid #f0a020; pointer-events: none; text-align: center; max-width: 80vw; }
-#cdSeta { position: fixed; z-index: 9; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
-#cdSeta .cdGira { width: 44px; height: 44px; display: grid; place-items: center; transition: transform 0.08s linear; }
-#cdSeta .cdPonta { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 30px solid #f0a020; filter: drop-shadow(0 2px 0 #2a1206) drop-shadow(0 0 2px #2a1206); }
-#cdSeta .cdDist { font: 700 11px/1 var(--font-display); color: #fff0c8; text-shadow: 0 2px 0 #2a1206, 0 0 4px #000; }
+/* (8.9.0) A HUD NO CELULAR: três medidas só (44 px de altura, 2 px de borda, 6 px entre as peças) e uma cor de borda para cada assunto */
+#cdHud, #cdEsq { position: fixed; z-index: 9; top: 8px; display: flex; gap: 6px; align-items: flex-start; color: #fff0c8; font: 600 13px/1.2 var(--font-body); }
+#cdHud { right: 8px; } #cdEsq { left: 8px; }
+#cdHud > *, #cdEsq > * { flex: none; box-sizing: border-box; }
+#cdHud [hidden], #cdEsq [hidden] { display: none !important; }
+#cdHud b, #cdEsq b { font-weight: 400; font-family: var(--font-display); }
+#cdHud svg, #cdEsq svg, #cdSeta svg { display: block; flex: none; }
+.cdQuad, .cdCx { margin: 0; height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 9px; background: rgba(42, 18, 6, 0.94); border: 2px solid #d8a860; color: #fff0c8; font: inherit; pointer-events: auto; cursor: pointer; }
+.cdQuad { width: 44px; padding: 0; border-color: #f0a020; }
+.cdQuad:active, .cdCx:active, #cdEsq .cdCel:active { transform: translateY(1px); }
+.cdQuad:focus-visible, .cdCx:focus-visible, #cdEsq button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.cdSelo { box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 3px; display: grid; place-items: center; background: #d8302a; border: 2px solid #2a1206; color: #fff; font: 700 13px/1 var(--font-body); font-style: normal; } .cdSelo[hidden] { display: none; }
+#cdHud .cdRel { border-color: #7fb4e0; } #cdHud .cdRel b { font-size: 18px; line-height: 1; }
+#cdHud .cdGrana { border-color: #ffd25a; cursor: default; } #cdHud .cdGrana b { font-size: 16px; line-height: 1; } #cdHud .cdGrana.pop { animation: cdPop 0.5s ease; }
+@keyframes cdPop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+#cdHud .cdTur { border-color: #f0a020; gap: 9px; } #cdHud .cdTur b { font-size: 14px; line-height: 1; } #cdHud .cdTur .tr { width: 56px; height: 8px; background: #5a3a1c; } #cdHud .cdTur .tr i { display: block; height: 100%; background: #f0a020; }
+#cdHud .cdTur .n { display: flex; align-items: center; gap: 5px; } #cdHud .cdTur .n.ruim { color: #ff9a8a; } #cdHud .cdTur u { width: 14px; height: 14px; border: 2px solid #fff0c8; text-decoration: none; box-sizing: border-box; } #cdHud .cdTur .mao { display: grid; place-items: center; }
+#cdEsq .cdCel { position: relative; width: 44px; height: 60px; margin: 0; padding: 0; display: grid; place-items: center; background: #14202c; border: 2px solid #7fa8d8; pointer-events: auto; cursor: pointer; }
+#cdEsq .cdCel .cdSelo { position: absolute; right: -8px; top: -5px; } #cdEsq .cdCel.toca { animation: cdTreme 0.4s linear 2; }
+@keyframes cdTreme { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+#cdEsq .cdNec { display: flex; height: 44px; background: rgba(42, 18, 6, 0.94); border: 2px solid #d8a860; pointer-events: auto; } #cdEsq .cdNec.pede { border-color: #ff9a4a; }
+#cdEsq .cdNec button { width: 44px; height: 40px; margin: 0; padding: 0; background: none; border: 0; display: grid; place-content: center; gap: 3px; cursor: pointer; } #cdEsq .cdNec button s { display: block; width: 20px; height: 4px; background: #5a3a1c; } #cdEsq .cdNec button s i { display: block; height: 100%; background: #ff9a4a; }
+#cdEsq.comFicha .cdNec { display: none; }
+#cdEsq .cdFichinha { display: flex; align-items: center; gap: 9px; width: max-content; max-width: 230px; min-height: 44px; margin: 0; padding: 5px 10px; background: rgba(24, 52, 36, 0.96); border: 2px solid #9ff0b8; color: #fff; font: 600 13px/1.2 var(--font-body); text-align: left; pointer-events: auto; cursor: pointer; }
+#cdEsq.comTurno .cdFichinha { max-width: 178px; } #cdEsq .cdFichinha.mis { background: rgba(42, 18, 6, 0.96); border-color: #ffd25a; } #cdEsq .cdFichinha.entra { animation: cdFichaE 0.2s ease-out; } @keyframes cdFichaE { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+#cdEsq .cdFichinha > div { min-width: 0; } #cdEsq .cdFichinha b, #cdEsq .cdFichinha span { display: block; overflow-wrap: anywhere; } #cdEsq .cdFichinha b { color: #9ff0b8; line-height: 1.15; } #cdEsq .cdFichinha.mis b { color: #ffd25a; }
+#cdEsq.comCel .cdMapaBtn { display: none; }
+#cdAviso { position: fixed; z-index: 10; left: 50%; bottom: 24%; transform: translateX(-50%); width: max-content; max-width: min(420px, 80%); box-sizing: border-box; padding: 7px 14px; font: 600 14px/1.25 var(--font-body); color: #fff0c8;
+  background: rgba(42, 18, 6, 0.94); border: 2px solid #d8a860; pointer-events: none; text-align: center; }
+#cdSeta { position: fixed; z-index: 9; left: 50%; bottom: 16px; transform: translateX(-50%); height: 38px; box-sizing: border-box; padding: 0 13px; display: flex; align-items: center; gap: 9px; background: rgba(20, 32, 44, 0.92); border: 2px solid #7fa8d8; color: #fff; pointer-events: none; }
+#cdSeta .cdGira { width: 22px; height: 22px; display: grid; place-items: center; } #cdSeta .cdPonta { color: #f0a020; } #cdSeta .cdDist { font: 400 14px/1 var(--font-display); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { #cdEsq .cdCel.toca, #cdEsq .cdFichinha.entra, #cdHud .cdGrana.pop { animation: none; } }
 body.cdMapaOn #cdArrasto, body.cdMapaOn #cdCtl, body.cdMapaOn #cdHud, body.cdMapaOn #cdEsq, body.cdMapaOn #cdAviso, body.cdMapaOn #cdSeta { display: none !important; } body.cdMapaOn #cdNotif { right: 64px !important; }
 #cdMapa, #cdPausa { position: fixed; inset: 0; z-index: 14; display: grid; place-items: center; background: rgba(6, 4, 2, 0.6); padding: 10px; box-sizing: border-box; }
 #cdMapa .cdCard, #cdPausa .cdCard { background: #2a1206; border: 4px solid #f0a020; color: #fff0c8; padding: 10px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; max-height: 96%; overflow: auto; --mx-ink: #2a1206; --mx-creme: #fff0c8; }
@@ -9265,18 +9268,17 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     const preto = div('cdPreto'), arrasto = div('cdArrasto'), aviso = div('cdAviso');
     const ctl = div('cdCtl', '<div class="cdPad"><div class="cdKnob"></div></div><div class="cdDica"></div><button type="button" class="pxBtn pxPrim cdBtn"></button>');
     const ficha = div('cdFicha', '<div class="cdCard"><h3 class="cdTit"></h3><p class="cdSub"></p><div class="cdBarras"></div><p class="cdFrase"></p><ul class="cdCond"></ul><div class="cdBtns"><button type="button" class="pxBtn pxPrim cdFecharF"></button></div></div>');
-    const hud = div('cdHud', '<button type="button" class="cdQuad cdResumo"></button><div class="cdInfo" hidden><div class="cdGrana cdRel" role="status"><span class="cdClimaIco"></span><b class="cdHora">08:00</b></div><div class="cdGrana" role="status"><span class="cdNota"></span><b class="cdValor">0</b><small class="cdMoeda"></small></div><button type="button" class="cdQuad cdFome"></button><button type="button" class="cdQuad cdFedor" hidden></button><button type="button" class="cdQuad cdCafe" hidden></button></div><button type="button" class="cdQuad cdPausar"><span class="cdPausaI"><i></i><i></i></span></button>');
-    const esq = div('cdEsq', '<div class="cdMissao" role="button" tabindex="0"></div><button type="button" class="cdQuad cdMisIco" hidden>!</button><button type="button" class="cdQuad cdTurIco" hidden>!</button><button type="button" class="cdQuad cdMapaBtn"><span class="cdMapaI"></span></button>');
-    const seta = div('cdSeta', '<div class="cdGira"><div class="cdPonta"></div></div><div class="cdDist"></div>');
+    const hud = div('cdHud', '<button type="button" class="cdCx cdTur" hidden></button><div class="cdCx cdGrana" role="status" hidden>' + pxHud('moeda', 18, '#ffd25a') + '<b class="cdValor">0</b></div><button type="button" class="cdCx cdRel"><span class="cdClimaIco"></span><b class="cdHora">08:00</b></button><button type="button" class="cdQuad cdPausar">' + pxHud('pausa', 20) + '</button>');   // (8.9.0)
+    const esq = div('cdEsq', '<button type="button" class="cdCel">' + pxHud('celular', 28, '#ffffff') + '<em class="cdSelo" hidden></em></button><div class="cdNec"><button type="button" class="cdFome">' + pxHud('coxa', 20, '#ff9a4a') + '<s><i></i></s></button><button type="button" class="cdFedor" hidden></button><button type="button" class="cdCafe" hidden></button></div><button type="button" class="cdFichinha" hidden></button><button type="button" class="cdQuad cdMapaBtn">' + pxHud('mapa', 24) + '</button>');   // (8.9.0) o botão do mapa é a reserva: só aparece se o celularCidade.js não vier
+    const seta = div('cdSeta', '<div class="cdGira"><div class="cdPonta">' + pxHud('seta', 20, 'currentColor') + '</div></div><span class="cdSetaIco"></span><div class="cdDist"></div>');
     const mapa = div('cdMapa', '<div class="cdCard"><h3 class="cdTit"></h3><canvas width="720" height="456"></canvas><p class="cdDica"></p><div class="cdLinha"><div class="cdCores"></div><div class="cdBtns"><button type="button" class="pxBtn cdRemover"></button><button type="button" class="pxBtn pxPrim cdFechar"></button></div></div></div>');
     const pausa = div('cdPausa', '<div class="cdCard"><h3 class="cdTit"></h3><div class="cdBtns" style="flex-direction:column"><button type="button" class="pxBtn pxPrim cdCont"></button><button type="button" class="pxBtn cdCfgBtn"></button><button type="button" class="pxBtn cdMenu"></button><button type="button" class="pxBtn cdDevBtn"></button></div></div>');
     const cfg = div('cdCfg', '<div class="cdCard"><h3 class="cdTit"></h3><div class="cdCfgCorpo"></div><div class="cdBtns"><button type="button" class="pxBtn pxPrim cdCfgVoltar"></button></div></div>');   // (7.6.1)
     raiz.append(preto, arrasto, ctl, hud, esq, aviso, seta, mapa, pausa, ficha, cfg);
     const q = (el, s) => el.querySelector(s);
-    UI = { css, preto, arrasto, ctl, hud, esq, aviso, seta, mapa, pausa, ficha, cfg, dica: q(ctl, '.cdDica'), btn: q(ctl, '.cdBtn'), pad: q(ctl, '.cdPad'), knob: q(ctl, '.cdKnob'), grana: q(hud, '.cdGrana:not(.cdRel)'), hora: q(hud, '.cdHora'), climaIco: q(hud, '.cdClimaIco'), valor: q(hud, '.cdValor'), moeda: q(hud, '.cdMoeda'),
-      btnPausa: q(hud, '.cdPausar'), resumo: q(hud, '.cdResumo'), info: q(hud, '.cdInfo'), fome: q(hud, '.cdFome'), fedor: q(hud, '.cdFedor'), cafe: q(hud, '.cdCafe'), missao: q(esq, '.cdMissao'), misIco: q(esq, '.cdMisIco'), turIco: q(esq, '.cdTurIco'), btnMapa: q(esq, '.cdMapaBtn'), setaGira: q(seta, '.cdGira'), setaPonta: q(seta, '.cdPonta'), setaDist: q(seta, '.cdDist'),
+    UI = { css, preto, arrasto, ctl, hud, esq, aviso, seta, mapa, pausa, ficha, cfg, dica: q(ctl, '.cdDica'), btn: q(ctl, '.cdBtn'), pad: q(ctl, '.cdPad'), knob: q(ctl, '.cdKnob'), grana: q(hud, '.cdGrana'), tur: q(hud, '.cdTur'), rel: q(hud, '.cdRel'), hora: q(hud, '.cdHora'), climaIco: q(hud, '.cdClimaIco'), valor: q(hud, '.cdValor'),
+      btnPausa: q(hud, '.cdPausar'), cel2: q(esq, '.cdCel'), selo: q(esq, '.cdSelo'), nec: q(esq, '.cdNec'), fichinha: q(esq, '.cdFichinha'), fome: q(esq, '.cdFome'), fomeB: q(esq, '.cdFome i'), fedor: q(esq, '.cdFedor'), cafe: q(esq, '.cdCafe'), btnMapa: q(esq, '.cdMapaBtn'), setaGira: q(seta, '.cdGira'), setaPonta: q(seta, '.cdPonta'), setaIco: q(seta, '.cdSetaIco'), setaDist: q(seta, '.cdDist'),
       mapaCv: q(mapa, 'canvas'), cores: q(mapa, '.cdCores'), remover: q(mapa, '.cdRemover'), fechar: q(mapa, '.cdFechar'), cont: q(pausa, '.cdCont'), menu: q(pausa, '.cdMenu') };
-    for (const el of [UI.fome, UI.fedor, UI.cafe]) hud.insertBefore(el, UI.btnPausa);   // (8.0.26) fome, banho e café ficam sempre à vista (fora da parte que abre e desliza): o HUD não abre mais sozinho
     for (const c of CORES_MARCA) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cdCor'; b.dataset.cor = c; b.style.background = c; UI.cores.appendChild(b); }
     // joystick
     const joy = { id: null, x: 0, y: 0 };
@@ -9308,16 +9310,15 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       if (!S || !S.ativo) return; UI.teclas[e.code] = true;
       if (/^(Arrow|Key[WASDQE])/.test(e.code) && S.modo === 'livre') e.preventDefault();
       if (e.repeat || S.modo !== 'livre') return;
+      if (e.code === 'Escape' && S.celular && S.celular.aberto()) { S.celular.fechar(); return; }   // (8.9.0)
       if (e.code === 'Escape' || e.code === 'KeyP') { if (!UI.mapa.hidden || (S && S.mapaAberto)) fecharMapa(); else alternarPausa(); }
       if (e.code === 'KeyM') { if (UI.mapa.hidden && !(S && S.mapaAberto)) abrirMapa(); else fecharMapa(); }
       if ((e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyF') && UI.mapa.hidden && UI.pausa.hidden && !(S && S.mapaAberto)) { e.preventDefault(); interagir(); }
     });
     window.addEventListener('keyup', (e) => { UI.teclas[e.code] = false; });
     window.addEventListener('blur', () => { if (UI && UI.teclas) for (const k in UI.teclas) UI.teclas[k] = false; });   // trocou de janela com a tecla apertada
-    // missão: aparece inteira por 5 s e recolhe num quadradinho; tocar no quadradinho mostra de novo
-    UI.missao.hidden = true; UI.misIco.hidden = false;                 // (6.1.1) começa recolhido (a caixa vazia aparecia e, ao tocar, o ícone não voltava)
-    UI.missao.addEventListener('click', () => recolherMissao());
-    UI.misIco.addEventListener('click', () => { som(); UI.misIco.classList.remove('pisca'); UI.missao.dataset.abrir = '1'; mostrarMissao(); delete UI.missao.dataset.abrir; });   // tocar no "!" sempre abre
+    const celular = () => { if (!S || S.modo !== 'livre') return; som(); if (S.celular) S.celular.abrir('hoje'); else { UI.aviso.textContent = textoMissoes(); UI.aviso.hidden = false; clearTimeout(UI.fomeT); UI.fomeT = setTimeout(() => { if (S && UI) UI.aviso.hidden = true; }, 4000); } };   // (8.9.0) o celular, o relógio e a barra do turno abrem o mesmo lugar
+    for (const b of [UI.cel2, UI.rel, UI.tur]) b.addEventListener('click', celular);
     UI.btnMapa.addEventListener('click', abrirMapa);
     UI.fechar.addEventListener('click', fecharMapa);
     UI.remover.addEventListener('click', () => { som(); definirMarca(null); atualizarCoresMapa(); desenharMapa(); });
@@ -9328,14 +9329,10 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     });
     UI.btnPausa.addEventListener('click', () => { if (S && S.modo === 'livre') alternarPausa(); });
     UI.fome.setAttribute('aria-label', T('Fome'));
-    UI.resumo.setAttribute('aria-label', T('Dia, hora e dinheiro'));
-    UI.resumo.addEventListener('click', (e) => { e.stopPropagation(); if (!S) return; som(); abrirHud(5); });
-    UI.info.addEventListener('scroll', () => { if (!UI.info.hidden) { clearTimeout(tHud); tHud = setTimeout(recolherHud, 5000); } }, { passive: true });   // (8.0.26) deslizando para ver o resto: não recolhe no meio
-    UI.info.addEventListener('click', (e) => { if (!S || e.target.closest('.cdFome, .cdCafe, .cdFedor')) return; som(); recolherHud(); });
     UI.fedor.setAttribute('aria-label', T('Fedendo'));
-    UI.fedor.addEventListener('click', () => { if (!S) return; som(); abrirHud(5); UI.aviso.textContent = T('Fedendo'); UI.aviso.hidden = false; clearTimeout(UI.fomeT); UI.fomeT = setTimeout(() => { if (S && UI) UI.aviso.hidden = true; }, 2800); });   // (7.6.0) some depois do banho
+    UI.fedor.addEventListener('click', () => { if (!S) return; som(); UI.aviso.textContent = T('Fedendo'); UI.aviso.hidden = false; clearTimeout(UI.fomeT); UI.fomeT = setTimeout(() => { if (S && UI) UI.aviso.hidden = true; }, 2800); });   // (7.6.0) some depois do banho
     UI.cafe.addEventListener('click', () => { if (!S) return; som(); const c = cafeEfeito(); if (!c) return; aviso(textoCafe(c)); clearTimeout(UI.cafeT); UI.cafeT = setTimeout(() => { if (S && UI) aviso(''); }, 2800); });
-    UI.fome.addEventListener('click', () => { if (!S) return; som(); abrirHud(5); const n = nivelComida(); UI.aviso.textContent = n <= 0 ? T('Seu personagem ainda não comeu hoje.') : n < 1 ? T('Ainda dava para comer mais um pouco.') : T('Barriga cheia!'); UI.aviso.hidden = false; clearTimeout(UI.fomeT); UI.fomeT = setTimeout(() => { if (S && UI) UI.aviso.hidden = true; }, 2800); });   // (aqui 'aviso' é o elemento: escrevo direto nele)
+    UI.fome.addEventListener('click', () => { if (!S) return; som(); const n = nivelComida(); UI.aviso.textContent = n <= 0 ? T('Seu personagem ainda não comeu hoje.') : n < 1 ? T('Ainda dava para comer mais um pouco.') : T('Barriga cheia!'); UI.aviso.hidden = false; clearTimeout(UI.fomeT); UI.fomeT = setTimeout(() => { if (S && UI) UI.aviso.hidden = true; }, 2800); });   // (aqui 'aviso' é o elemento: escrevo direto nele)
     UI.btn.addEventListener('click', () => { if (S && S.ativo && S.modo === 'livre') interagir(); });
     UI.ficha.querySelector('.cdFecharF').addEventListener('click', () => { som(); UI.ficha.hidden = true; if (S) { S.pausado = false; liberar(); } });
     UI.cont.addEventListener('click', () => alternarPausa());
@@ -9601,7 +9598,6 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     pinta(); UI.cfg.hidden = false;
   }
   function fecharConfig() { if (UI && UI.cfg) UI.cfg.hidden = true; try { if (typeof GRAF !== 'undefined') GRAF.guardar(); } catch (e) { /* nada */ } }
-  let tMissao = null;
   // (7.2.1) MISSÕES DA ROTINA: além da missão da história (S.missao), o trabalho do dia e o banho também aparecem como missão.
   //   trabalho: dia de trabalho do seu emprego (cafeteria e mercado de segunda a sexta; pizzaria de quinta a domingo, menos no dia
   //   do encontro com a Lúcia), a partir do 2º dia, enquanto ainda dá para começar o turno e você ainda não trabalhou hoje.
@@ -9638,30 +9634,16 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if (k === S.rotinaK) return;
     const antes = S.rotinaK; S.rotinaK = k;
     if (antes !== undefined && S.modo === 'livre' && k !== '||') mostrarMissao();
-    else if (UI && !UI.missao.hidden) UI.missao.textContent = textoMissoes();
   }
-  function mostrarMissao() {
-    if (!S) return;
-    if (S.turnoPizza && !S.turnoPizza.fim && !UI.missao.dataset.abrir) {   // no turno da pizzaria a missão muda a toda hora: ela NÃO abre sozinha (a tela já tem muita coisa); só o "!" pisca
-      UI.missao.textContent = textoMissoes();
-      if (UI.missao.hidden) { UI.misIco.hidden = false; UI.misIco.classList.remove('pisca'); void UI.misIco.offsetWidth; UI.misIco.classList.add('pisca'); }
-      return;
-    }
-    UI.missao.textContent = textoMissoes(); UI.missao.hidden = false; UI.misIco.hidden = true; UI.esq.hidden = false;
-    clearTimeout(tMissao); tMissao = setTimeout(recolherMissao, 5000);
+  function mostrarMissao() {                                              // (8.9.0) a missão nova aparece do lado do celular por 5 s; a lista inteira mora nele
+    if (!S) return; if (!hudEscondido()) UI.esq.hidden = false;
+    if (S.celular) S.celular.missao(!!(S.turnoPizza && !S.turnoPizza.fim));   // no turno da pizzaria a missão muda a toda hora: o celular só treme
   }
-  // o painel do turno (cafeteria e mercado) aparece uma vez no começo e depois vira o ícone "!" vermelho no canto superior
-  //   esquerdo; tocar no ícone abre o painel de novo (e ele recolhe sozinho depois de uns segundos).
-  let tPainel = 0;
-  function painelRecolhivel(p, seg) {
-    if (!p || !UI) return;
-    p.hidden = false; UI.turIco.hidden = true; UI.esq.hidden = false;
-    UI.turIco.onclick = () => { som(); if (p.hidden) painelRecolhivel(p, seg); else recolherPainel(p); };
-    clearTimeout(tPainel); tPainel = setTimeout(() => recolherPainel(p), (seg || 6) * 1000);
-  }
-  function recolherPainel(p) { clearTimeout(tPainel); if (!UI || !p || !p.isConnected) return; p.hidden = true; UI.turIco.hidden = false; }
-  function fimPainel(p) { clearTimeout(tPainel); if (p) p.hidden = true; if (UI) { UI.turIco.hidden = true; UI.turIco.onclick = null; } }
-  function recolherMissao() { clearTimeout(tMissao); if (!UI) return; UI.missao.hidden = true; UI.misIco.hidden = false; }   // (6.1.1) o ícone fica sempre: sem missão, ele mostra "nenhuma missão" (antes sumia de vez no 2º dia)
+  function recolherMissao() { if (S && S.celular) S.celular.tirarMissao(); }
+  // (8.9.0) o turno em andamento (cafeteria, mercado e pizzaria): p = { dados(), acelerar() }. A barra do alto e o cartão no celular leem daqui
+  let PAINEL = null;
+  function painelRecolhivel(p) { PAINEL = p; if (S && S.celular) S.celular._M.t = 0; }
+  function fimPainel(p) { if (!p || PAINEL === p) PAINEL = null; if (UI) UI.tur.hidden = true; if (S && S.celular) { S.celular._M.kT = ''; S.celular._M.t = 0; } }
   // (8.2.0, defeito do Herick: "antes de trocar de uma tela para outra, volta para a cidadezinha, para o apito, para a cidade grande") Vale o
   //   ÚLTIMO pedido: antes, um preto(false) que ainda estava terminando escondia a tela preta que outro preto(true) tinha acabado de pôr, e o
   //   que estava por baixo aparecia. Pulando a cena, a tela só abre quando o pulo acaba (antes cada cena pulada piscava). E o preto(true) só
@@ -9681,17 +9663,19 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   };
   const aviso = (txt) => { if (!txt) { UI.aviso.hidden = true; return; } UI.aviso.textContent = txt; UI.aviso.hidden = false; };
   function textos() {
-    UI.moeda.textContent = T('fakes'); UI.grana.setAttribute('aria-label', T('Dinheiro'));
-    UI.btnPausa.setAttribute('aria-label', T('Pausar')); UI.btnMapa.setAttribute('aria-label', T('Mapa')); UI.misIco.setAttribute('aria-label', T('Missão'));
+    UI.grana.setAttribute('aria-label', T('Dinheiro')); UI.rel.setAttribute('aria-label', T('Dia, hora e dinheiro')); UI.cafe.setAttribute('aria-label', T('Café'));
+    UI.btnPausa.setAttribute('aria-label', T('Pausar')); UI.btnMapa.setAttribute('aria-label', T('Mapa'));
     UI.mapa.querySelector('.cdTit').textContent = T('Mapa'); UI.mapa.querySelector('.cdDica').textContent = T('Toque no mapa para marcar um destino. A cor escolhida aparece embaixo de você e a setinha mostra o caminho.');
     UI.remover.textContent = T('Remover marca'); UI.fechar.textContent = T('Fechar');
     UI.pausa.querySelector('.cdCfgBtn').textContent = T('Configurações'); UI.cfg.querySelector('.cdTit').textContent = T('Configurações'); UI.cfg.querySelector('.cdCfgVoltar').textContent = T('Voltar');
     UI.pausa.querySelector('.cdTit').textContent = T('Pausado'); UI.cont.textContent = T('Continuar'); UI.menu.textContent = T('Voltar ao menu'); UI.pausa.querySelector('.cdDevBtn').textContent = T('Privilégios do desenvolvedor');
   }
-  function mostrarDinheiro(pop) {
-    const v = String(S.dados.fakes); if (UI.valor.textContent !== v) { UI.valor.textContent = v; UI.valor.style.color = (S.dados.fakes | 0) < 0 ? '#ff6a5a' : ''; }   // (7.4.6) no vermelho: o saldo fica vermelho
+  let tGrana = 0;
+  function mostrarDinheiro(pop) {                                         // (8.9.0) o saldo mora no celular; quando muda, aparece por 4 s do lado do relógio (no turno, a barra já mostra as gorjetas)
+    const v = String(S.dados.fakes), mudou = UI.valor.textContent !== v; if (mudou) { UI.valor.textContent = v; UI.valor.style.color = (S.dados.fakes | 0) < 0 ? '#ff6a5a' : ''; }   // (7.4.6) no vermelho: o saldo fica vermelho
     if (hudEscondido()) return;                                         // (8.0.26) o mapa da cidade grande (ou uma cena) escondeu o HUD: só atualiza o valor, não aparece
-    UI.hud.hidden = false; const alvo = UI.info.hidden ? UI.resumo : UI.grana; if (pop) { alvo.classList.remove('pop'); void alvo.offsetWidth; alvo.classList.add('pop'); }
+    UI.hud.hidden = false; if ((!mudou && !pop) || !UI.tur.hidden || S.intro) return;
+    const g = UI.grana; g.hidden = false; g.classList.remove('pop'); void g.offsetWidth; g.classList.add('pop'); clearTimeout(tGrana); tGrana = setTimeout(() => { if (UI) UI.grana.hidden = true; }, 4000);
   }
   // (8.2.3) o fim de uma cena pode deixar o jogador em cima do banco ou encostado num móvel: dentro do bloqueio o direcional não anda para lado
   //   nenhum. Procura em volta, do mais perto para o mais longe, o primeiro ponto livre
@@ -10037,12 +10021,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     try { await fala('jog', nt ? Tf('É melhor eu voltar para casa, tenho que dormir até as {0} para descansar bem, ou isso pode afetar meu desempenho.', fmtHora(nt.dormir)) : T('É melhor eu voltar para casa, tenho que dormir às 22h para ter minhas 8 horas de sono, ou isso pode afetar meu desempenho.')); Dialogo.esconder(); } catch (e) { console.error(e); }
     if (S && S.ativo && S.modo === 'cena') liberar();
   }
-  let relUlt = '', relIco = '', hudChave = '', tHud = 0;
-  // o HUD de cima (dia, hora, clima, dinheiro, fome e café) fica recolhido num quadradinho (o horário): (8.0.26) abre SÓ ao tocar nele
-  //   (não abre mais sozinho a cada hora nem quando o dinheiro muda) e recolhe sozinho depois de alguns segundos (ou tocando nele aberto).
-  //   Aberto, ele nunca passa da metade da tela (o lado esquerdo é da missão e do mapa): o que não couber desliza para o lado.
-  function abrirHud(seg) { if (!UI || !UI.info) return; UI.info.hidden = false; UI.resumo.hidden = true; clearTimeout(tHud); tHud = setTimeout(recolherHud, (seg || 3.5) * 1000); }
-  function recolherHud() { clearTimeout(tHud); if (!UI || !UI.info) return; UI.info.hidden = true; UI.resumo.hidden = false; }
+  let relUlt = '', relIco = '';
   // quanto o personagem já comeu hoje: 0 = nada (só o osso) … 1 = matou a fome (a coxa inteira)
   function nivelComida() { return nivelComidaDe(S.dados); }
   function nivelComidaDe(d) {
@@ -10052,14 +10031,15 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   }
   const DIAS_SEM = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];             // o dia 1 é uma segunda-feira
   const diaSemana = () => ((((S.dados.dia || 1) - 1) % 7) + 7) % 7;
-  function atualizarRelogioUI() {
-    const d = S.dados, C = S.clima, t = T(DIAS_SEM[diaSemana()]) + ' ' + Calendario.curto(d) + (diaDeFutebol() ? ' ⚽' : '') + ' ' + fmtHora(d.hora); if (t !== relUlt) { relUlt = t; UI.hora.textContent = t; }   // ⚽ = dia de futebol · (7.4.6) com a data: "Ter 14 mar 15:30"
-    const noite = d.hora < 6.2 || d.hora >= 19.5, ic = C.neve > 0.3 ? 'neve' : C.chuva > 0.3 ? 'chuva' : C.nebl > 0.35 ? 'neblina' : C.nuv > 0.35 ? 'nuvem' : noite ? 'lua' : 'sol';
-    if (ic !== relIco) { relIco = ic; const cv = iconeClima(ic); UI.climaIco.replaceChildren(cv); }
-    { const hh = fmtHora(d.hora); if (UI.resumo.textContent !== hh) UI.resumo.textContent = hh; }   // (6.6.1) recolhido, o quadradinho mostra o HORÁRIO (não mais o ícone do clima)
-    const nc = Math.round(nivelComida() * 8) / 8; if (UI.fome.dataset.n !== String(nc)) { UI.fome.dataset.n = String(nc); UI.fome.replaceChildren(iconeCoxa(nc)); }
-    { const fd = d.precisaBanho === 'cloro' ? 'c' : d.precisaBanho ? '1' : ''; if (UI.fedor.dataset.k !== fd) { UI.fedor.dataset.k = fd; UI.fedor.hidden = !fd; UI.fedor.textContent = ''; if (fd) UI.fedor.appendChild(iconeFedor(fd === 'c')); } }   // (7.6.0) fedendo (até o banho)
-    { const c = cafeEfeito(), k = c ? String(c.tier) : ''; if (UI.cafe.dataset.k !== k) { UI.cafe.dataset.k = k; UI.cafe.hidden = !c; UI.cafe.replaceChildren(); if (c) UI.cafe.appendChild(iconeCafezinho(c.tier, '24px')); } }   // o café que está fazendo efeito   // a coxinha fica até ele comer no dia
+  const ceuAgora = () => { const C = S.clima, h = S.dados.hora; return C.neve > 0.3 ? 'neve' : C.chuva > 0.3 ? 'chuva' : C.nebl > 0.35 ? 'neblina' : C.nuv > 0.35 ? 'nuvem' : h < 6.2 || h >= 19.5 ? 'lua' : 'sol'; };
+  const dataCurta = () => T(DIAS_SEM[diaSemana()]) + ' ' + Calendario.curto(S.dados);   // (7.4.6) "Ter 14 mar"
+  function atualizarRelogioUI(dt) {                                       // (8.9.0) a hora e o tempo no relógio; a fome, o banho e o café do lado do celular; a data e o resto dentro dele
+    const d = S.dados, t = fmtHora(d.hora), ic = ceuAgora(); if (t !== relUlt) { relUlt = t; UI.hora.textContent = t; }
+    if (ic !== relIco) { relIco = ic; UI.climaIco.innerHTML = pxHud(ic, 20, ic === 'sol' || ic === 'lua' ? '#ffd25a' : '#cfe4f6'); }
+    const nc = Math.round(nivelComida() * 20) / 20; if (UI.fome.dataset.n !== String(nc)) { UI.fome.dataset.n = String(nc); UI.fomeB.style.width = Math.max(8, nc * 100) + '%'; UI.nec.classList.toggle('pede', nc < 0.5); }   // a barrinha enche conforme ele come no dia
+    { const fd = d.precisaBanho === 'cloro' ? 'c' : d.precisaBanho ? '1' : ''; if (UI.fedor.dataset.k !== fd) { UI.fedor.dataset.k = fd; UI.fedor.hidden = !fd; UI.fedor.innerHTML = fd ? pxHud('banho', 22, fd === 'c' ? '#8ad8f8' : '#8fe06a') : ''; } }   // (7.6.0) fedendo (até o banho) · azul: o cloro da piscina
+    { const c = cafeEfeito(), k = c ? String(c.tier) : ''; if (UI.cafe.dataset.k !== k) { UI.cafe.dataset.k = k; UI.cafe.hidden = !c; UI.cafe.replaceChildren(); if (c) UI.cafe.appendChild(iconeCafezinho(c.tier, '24px')); } }   // o café que está fazendo efeito
+    if (S.celular && dt) try { S.celular.tick(dt); } catch (e) { if (!S.erroCel) { S.erroCel = true; console.warn('[Cidade] celular:', e); } }
   }
   // a FOME: uma coxa de frango em pixel art 16x16, deitada na diagonal com a carne para CIMA (à direita) e o osso embaixo (à esquerda).
   //   n = quanto já comeu hoje (0 a 1): com fome fica só o osso; conforme come, a carne vai aparecendo a partir do osso até a coxa inteira.
@@ -11333,7 +11313,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       if (!S.dentro) { atualizarMarca(); atualizarTelas(dt); }
       atualizarAlvo();
     }
-    atualizarCeu(); atualizarRelogioUI(); tickSalvar(dt);
+    atualizarCeu(); atualizarRelogioUI(dt); tickSalvar(dt);
     if (typeof Cena !== 'undefined') Cena.marcar(S.modo === 'cena' && (S.intro || (Cena.pulando && !!S.dir && S.dir.on)));   // (8.2.3) cena de coração: o Pular cena vai até a próxima escolha ou o fim (antes parava em cada trecho sem fala) ·   // só a chegada é cutscene (conversa no balcão e comemoração não)
     // quem acabou de nascer fica na origem (no meio da avenida) até a primeira pose: só aparece depois de ir para o lugar dele
     socorrerJogador();
@@ -11347,7 +11327,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   }
   function limpar() {
     if (!S) return;
-    S.ativo = false; if (S.mapaIlha) try { S.mapaIlha.limpar(); } catch (e) { console.warn('[Cidade] mapa em ilha:', e); } GANCHO_RENDER = null; clearTimeout(tMissao); SomChuva.nivel(0);
+    S.ativo = false; if (S.mapaIlha) try { S.mapaIlha.limpar(); } catch (e) { console.warn('[Cidade] mapa em ilha:', e); } GANCHO_RENDER = null; PAINEL = null; if (S.celular) try { S.celular.limpar(); } catch (e) { console.warn('[Cidade] celular:', e); } SomChuva.nivel(0);
     if (S.mercado) try { S.mercado.limpar(); } catch (e) { console.warn('[Cidade] mercado:', e); }
     if (S.pizzaria) try { S.pizzaria.limpar(); } catch (e) { console.warn('[Cidade] pizzaria:', e); }
     if (S.restaurante) try { S.restaurante.limpar(); } catch (e) { console.warn('[Cidade] restaurante:', e); }
@@ -11452,6 +11432,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('vidaB').then((m) => { if (S && m && m.criar) S.vidaB = m.criar(apiVidaB()); }, (e) => console.warn('[Cidade] vidaB.js não veio:', e)));   // (8.1.2) a despedida do emprego e os acontecimentos da Série B
       mods.push(Fases.carregar('relacoes').then((m) => { if (S && m && m.criar) S.rel = m.criar(apiRelacoes()); }, (e) => console.warn('[Cidade] relacoes.js não veio:', e)));   // (8.1.8) mais de um relacionamento
       mods.push(Fases.carregar('ilhaBase').then(() => Fases.carregar('ilhaVila')).then(() => Fases.carregar('mapaIlha')).then((m) => { if (S && m && m.criar) S.mapaIlha = m.criar(apiMapaIlha()); }, (e) => console.warn('[Cidade] a ilha do mapa não veio:', e)));   // (8.7.0) o mapa da cidadezinha em ilha flutuante
+      UI.esq.classList.remove('comCel'); mods.push(Fases.carregar('ilhaBase').catch(() => null).then(() => Fases.carregar('celularCidade')).then((m) => { if (S && m && m.criar) { relIco = ''; S.celular = m.criar(apiCelular()); UI.esq.classList.add('comCel'); } }, (e) => { relIco = ''; console.warn('[Cidade] celularCidade.js não veio:', e); }));   // (8.9.0) a HUD da cidadezinha no celular (depois do ilhaBase.js, que tem os desenhos do tempo e dos lugares)
       if (dados.modoCarreira) mods.push(Fases.carregar('carreira').then((m) => { if (S && m && m.criar) S.carreira = m.criar(apiCarreira()); }, (e) => console.warn('[Cidade] carreira.js não veio:', e)));   // (8.0.59) o MODO CARREIRA: o mapa da cidadezinha (o jogador não anda na rua)
       mods.push(Fases.carregar('cadu').then((m) => { if (S && m && m.criar) S.caduMod = m.criar(apiCadu()); }, (e) => console.warn('[Cidade] cadu.js não veio:', e)));   // (7.6.19) o Cadu fora do mercado   // (7.6.18) a Rosa fora do caixa   // (7.6.16) a Carla
       mods.push(Fases.carregar('npcMotor').then((mt) => Promise.all(['irmaos', 'violeta', 'indigo', 'breno'].map((k) => Fases.carregar(k).catch((e) => { console.warn('[Cidade] ' + k + '.js não veio:', e); return null; }))).then(([ir, vi, ind, br]) => { if (S && ir && ir.criar) S.irmaos = ir.criar(apiCasas(), mt, { violeta: vi, indigo: ind, breno: br }); })).catch((e) => console.warn('[Cidade] irmaos.js não veio:', e)));   // (8.4.22, pedido do Herick) a Violeta e o Índigo (irmãos) e o Breno: um motor só (npcMotor.js) e o conteúdo de cada um
@@ -11541,5 +11522,5 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   window.FutebolJS.registrarFase({ id: 'cidade', nome: 'Cidadezinha', nucleoMinimo: '5.0.0', iniciar, encontro: encontroApi,
     icones: { coxa: iconeCoxa, fedor: iconeFedor, comida: nivelComidaDe },   // o fase2.js (o prédio) mostra a fome e o fedor com os mesmos ícones
     _estado: () => S, _planta: { R, PX, PZ, LAGO, PIER, SPAWN },
-    _fns: { MusicaCafe, Amizade, sairParaPartida, voltarDaPartida, fimDeSemana, diaSemana, entrarCasaLucia, alvoEntrarCasaLucia, cfgFutsal, cfgSintetico, encontroMarcado, PORTAS, casaAlves, portaCasaLucia, entrarEm, sairDoLugar, luciaJogoAgora, conversarLuciaJogo, luciaJogo, cafeFecha, luciaSai, novoCliente, pedirGarcom, reorganizarRua, janelaTurma, turmaAgora, turmaVai, idaTurma, missaoTrabalho, missaoBanho, textoMissoes, atendimento, conversarRacha, alvosRacha, linhaAmizade, falaAmizade, precoAmizade, checarAtendimento, abrirFarmacia, tomarRemedio, REMEDIOS, desenharRemedio, aplicarDiaHora, evoluirPartida, prepararDia, processarDias, checarFome, desmaio, chamarLuciaSair, livre, livreNPC, caminhoRede, joaoAgora, tickJoao, conversarJoao, pontoJoaoSintetico, rotaJoao, cruzar, passoNPC, faixaLivre, encontroAgora, despedidaLucia, cenaEncontroPredio, encontroMarcado, cafeAberto, luciaNoCafe, cafeFecha, luciaSai, Amizade, luciaJogaHoje, jogarFutsal, jogarSintetico, tocarCelular, atenderLigacao, perdeuLigacao, agendarHoje, cfgSintetico, horaDoFutebol, lugarDoEmprego, fut, MusicaCafe, SomCafe, interagir, falarComLucia, iniciarTurno, encerrarTurno, abrirBancada, anotarPedido, entregarPedido, clientesDoTurno, rotaLucia, menuBalcao, alvoAtual, alvos, tickDescobertas, gravar, virarDia, madrugada, avisoDormir, entrarEm, sairDoLugar, abrirMapa, fecharMapa, marcarEntrou, PORTAS, vomitar, gotaVomito, fase1Lucia, luciaDepoisDoJogo, criarNPCFixo, irEmbora, chegarDeFora, luciaVaiParaCasa, empregoEscolhido, liberar, TIERS, atributosJogador, apiAcademia, abrirDev, climaDev, dukeDev, comecarPapo, comecarPedra, comecarFoto, comecarSelfieDupla, entrarNaRoda, rodas, fimAtiv, darCel, tirarCel, flashCel, bordaLago, dentroLago, LAGO, tickLojas, viagem, lojaGente, maoDireita, grosseria, falaGrossa, conversaLucia, apresentacaoLuciaVisitante, janelaTurma, turmaAgora, proximaTurma, PORTAS, abrirPorta, dentroDaPorta, irParaArvore, acharSlot, costasAtor, trasNoTronco, cenaConfeitaria, comprarBolo, montarConfeitaria, iconeBolo, BOLOS, CONF, garcom, pedirNamoro, chamarLuciaSair, convidarLuciaJogar, iniciarTurno, encerrarTurno, pegarBoloTurno, bolosAnotados, mostrarAgendaEncontro, falarComLucia, checarFaltaEncontro, alvosPortaLucia, portaCasaLucia, pedirDesculpasLucia, chamarLuciaDeNovo, apiNamoro, dobrarPagamento, regraNoite, apiMercado, reacaoVisual, sigVisual, falaAmizade } });   // (_estado/_planta/_fns: para testes)
+    _fns: { mensagemCelular, mostrarMissao, mostrarDinheiro, definirMarca, MusicaCafe, Amizade, sairParaPartida, voltarDaPartida, fimDeSemana, diaSemana, entrarCasaLucia, alvoEntrarCasaLucia, cfgFutsal, cfgSintetico, encontroMarcado, PORTAS, casaAlves, portaCasaLucia, entrarEm, sairDoLugar, luciaJogoAgora, conversarLuciaJogo, luciaJogo, cafeFecha, luciaSai, novoCliente, pedirGarcom, reorganizarRua, janelaTurma, turmaAgora, turmaVai, idaTurma, missaoTrabalho, missaoBanho, textoMissoes, atendimento, conversarRacha, alvosRacha, linhaAmizade, falaAmizade, precoAmizade, checarAtendimento, abrirFarmacia, tomarRemedio, REMEDIOS, desenharRemedio, aplicarDiaHora, evoluirPartida, prepararDia, processarDias, checarFome, desmaio, chamarLuciaSair, livre, livreNPC, caminhoRede, joaoAgora, tickJoao, conversarJoao, pontoJoaoSintetico, rotaJoao, cruzar, passoNPC, faixaLivre, encontroAgora, despedidaLucia, cenaEncontroPredio, encontroMarcado, cafeAberto, luciaNoCafe, cafeFecha, luciaSai, Amizade, luciaJogaHoje, jogarFutsal, jogarSintetico, tocarCelular, atenderLigacao, perdeuLigacao, agendarHoje, cfgSintetico, horaDoFutebol, lugarDoEmprego, fut, MusicaCafe, SomCafe, interagir, falarComLucia, iniciarTurno, encerrarTurno, abrirBancada, anotarPedido, entregarPedido, clientesDoTurno, rotaLucia, menuBalcao, alvoAtual, alvos, tickDescobertas, gravar, virarDia, madrugada, avisoDormir, entrarEm, sairDoLugar, abrirMapa, fecharMapa, marcarEntrou, PORTAS, vomitar, gotaVomito, fase1Lucia, luciaDepoisDoJogo, criarNPCFixo, irEmbora, chegarDeFora, luciaVaiParaCasa, empregoEscolhido, liberar, TIERS, atributosJogador, apiAcademia, abrirDev, climaDev, dukeDev, comecarPapo, comecarPedra, comecarFoto, comecarSelfieDupla, entrarNaRoda, rodas, fimAtiv, darCel, tirarCel, flashCel, bordaLago, dentroLago, LAGO, tickLojas, viagem, lojaGente, maoDireita, grosseria, falaGrossa, conversaLucia, apresentacaoLuciaVisitante, janelaTurma, turmaAgora, proximaTurma, PORTAS, abrirPorta, dentroDaPorta, irParaArvore, acharSlot, costasAtor, trasNoTronco, cenaConfeitaria, comprarBolo, montarConfeitaria, iconeBolo, BOLOS, CONF, garcom, pedirNamoro, chamarLuciaSair, convidarLuciaJogar, iniciarTurno, encerrarTurno, pegarBoloTurno, bolosAnotados, mostrarAgendaEncontro, falarComLucia, checarFaltaEncontro, alvosPortaLucia, portaCasaLucia, pedirDesculpasLucia, chamarLuciaDeNovo, apiNamoro, dobrarPagamento, regraNoite, apiMercado, reacaoVisual, sigVisual, falaAmizade } });   // (_estado/_planta/_fns: para testes)
 })();

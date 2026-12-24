@@ -41,7 +41,7 @@
     const festa = () => { try { const f = S().bairro && S().bairro.FE; if (f && f.agora) return f.agora(); } catch (e) { /* o mês */ } return { 1: 'parque', 2: 'parque', 3: 'livre', 4: 'circo', 5: 'circo', 6: 'junina', 7: 'junina', 8: 'quermesse', 9: 'livre', 10: 'circo', 11: 'parque', 12: 'natal' }[mes()] || 'livre'; };
     // ---------------------------------------------------------------- OS AVISOS DE HOJE: [{ id (o lugar; null = sem lugar certo), selo, hora, tx }]
     function agenda() {
-      const s = S(), d = dd(), hoje = d.dia || 1, h = d.hora, L = [], hh = api.fmtHora, ds = api.diaSemana(), por = (id, selo, hora, tx) => { if (!L.some((q) => q.id === id && q.selo === selo && q.tx === tx)) L.push({ id, selo, h: hora, hora: hora == null ? '' : hh(((hora % 24) + 24) % 24), tx }); };
+      const s = S(), d = dd(), hoje = d.dia || 1, h = d.hora, L = [], hh = api.fmtHora, ds = api.diaSemana(), por = (id, selo, hora, tx, quem) => { if (!L.some((q) => q.id === id && q.selo === selo && q.tx === tx)) L.push({ id, selo, h: hora, hora: hora == null ? '' : hh(((hora % 24) + 24) % 24), tx, quem }); };   // (8.9.0) quem = o nome no encontro: o celular (celularCidade.js) lê esta lista e não repete a missão que fala da mesma pessoa
       try { const tn = s.torneios, F = tn && tn._fns; if (F) for (const [t, id] of [['sin', 'society2'], ['fut', 'quadra']]) { const g = F.jogoDeHoje(t); if (g) por(id, 'jogo', F.horaDa(F.camp(t), g.r, F.DEF[t]), T(TX.torneio)); } } catch (e) { /* sem torneio */ }
       try { const F = s.varzea && s.varzea._fns, g = F ? F.jogoDeHoje() : null; if (g) por('varzea', 'jogo', g.r % 2 ? 10 : 14, T(TX.varzea)); } catch (e) { /* sem várzea */ }
       try { const A = api.fut().agenda; if (A && !A.feito && A.dia === hoje && h < A.hora + 1.5 && !L.some((q) => q.id === 'society2')) por('society2', 'jogo', A.hora, T(TX.racha)); } catch (e) { /* sem racha */ }
@@ -55,7 +55,7 @@
           const quem = id0.replace(/\d+$/, ''), v = +(/\d+$/.exec(id0) || [0])[0], c = quem === 'lucia' ? { encontro: d.encontroLucia } : quem === 'val' ? d.seuVal : d[quem]; let id = null;
           if (!v && c && c.encontro) { const lg = c.encontro.lugar; id = lg === 'casa' && quem !== 'lucia' ? quem : DE_ENC[lg] || (V().LUGARES.some((l) => l.id === lg) ? lg : null); }
           if (!id && s.bairroGente && s.bairroGente.N[quem]) { const p = s.bairroGente.N[quem].ondeDaCena ? s.bairroGente.N[quem].ondeDaCena(v) : null; let bd = 26; if (p) for (const l of V().LUGARES) { const q = Math.hypot(l.x - p.x, l.z - p.z); if (q < bd) { bd = q; id = l.id; } } }
-          por(id, 'encontro', E.hora + 0.76, Tt(TX.enc, NOMES[quem] || quem));
+          por(id, 'encontro', E.hora + 0.76, Tt(TX.enc, NOMES[quem] || quem), NOMES[quem] || quem);
         }
       } catch (e) { /* sem encontro */ }
       if (ds === 6 && h < 22) por('praca', 'evento', 7, T(TX.feira)); if (ds === 5 && h >= 6 && !(s.clima && s.clima.chuva > 0.5 && h >= 16.4)) por('praca', 'evento', 18, T(TX.pagode));

@@ -961,6 +961,11 @@
       }
       return out.join('\n');
     }
+    // (8.9.0) os mesmos jogos em partes, para as linhas do celular (celularCidade.js): [{ id, nome, fase, c, f, h }]
+    function jogosHoje() {
+      const L = []; for (const id of ['sin', 'fut']) { const g = jogoDeHoje(id); if (!g) continue; const D = DEF[id], h = horaDa(camp(id), g.r, D); if (dados().hora <= h + 0.5) L.push({ id, nome: T(D.nome), fase: faseNome(g), c: nomeT(D, g.c), f: nomeT(D, g.f), h }); }
+      return L;
+    }
     function avisoDoDia(id) {
       const s = S(), C = camp(id), g = jogoDeHoje(id), d = dados(); if (!g || s.modo !== 'livre' || M.cena) return;
       const D = DEF[id], H = horaDa(C, g.r, D), ch = 'd' + d.dia;
@@ -1406,7 +1411,7 @@
       const g = (C.jogos || []).find((x) => !x.feito && ehNosso(D, x) && x.r >= (C.feitas | 0) && diaDa(C, x.r) === dia && !(x.r > 8 && C.cortado));
       return g ? horaDa(C, g.r, D) : null;
     }
-    return { tick, alvos, missao, ocupado, campoOcupado, horaNoDia, horaDe, _M: M,
+    return { tick, alvos, missao, jogosHoje, ocupado, campoOcupado, horaNoDia, horaDe, _M: M,
       _fns: { textoProximo: (id) => textoProximo(DEF[id], camp(id)), camp, iniciar, jogoDeHoje, fecharRodadas, fecharRodada, encerrar, classificacao, diaDeJogo, telaPrePartida, painelFinal, depoisDoJogo, registrarJogo, cfgPartida, timeMotor, titulares, elenco, geo, vagas, tickTorcida, tickDia, jogoDoDia, comecarJogo, trancar, checarConvites, desempenhoRachas, mensagemJoao, conviteMensagem, conviteNaCena, jogarMoeda, diaDa, horaDa, simularPlacar, DEF } };   // (8.0.59) textoProximo: o João do modo carreira conta o primeiro jogo
   }
 

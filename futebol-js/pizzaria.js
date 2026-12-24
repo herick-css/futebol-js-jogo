@@ -1342,9 +1342,9 @@
       if (!el) {
         el = document.createElement('div'); el.id = 'pzEntrega';
         el.style.cssText = 'display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;color:#fff0c8;font:700 11px/1.2 var(--font-display);white-space:nowrap;';
-        el.innerHTML = '<span class="pzQ" style="position:relative;flex:none;width:34px;height:34px;box-sizing:border-box;display:grid;place-items:center;background:rgba(42,18,6,.86);border:3px solid #f2c230">' +
-          '<span class="pzIc" style="display:block;line-height:0"></span><span class="pzMini" style="position:absolute;right:-8px;bottom:-8px;min-width:12px;text-align:center;padding:1px 3px;background:#2a1206;border:2px solid currentColor;font:700 9px/1 var(--font-display)"></span></span>' +
-          '<span class="pzTxts" style="display:flex;flex-direction:column;gap:1px;background:rgba(42,18,6,.92);border:3px solid #f2c230;padding:2px 8px"><span class="pzNome"></span><span class="pzT" style="font-size:10px"></span></span>';
+        el.innerHTML = '<span class="pzQ" style="position:relative;flex:none;width:44px;height:44px;box-sizing:border-box;display:grid;place-items:center;background:rgba(42,18,6,.94);border:2px solid #f2c230">' +
+          '<span class="pzIc" style="display:block;line-height:0"></span><span class="pzMini" style="position:absolute;right:-8px;bottom:-8px;min-width:12px;text-align:center;padding:1px 3px;background:#2a1206;border:2px solid currentColor;font:700 12px/1 var(--font-body)"></span></span>' +
+          '<span class="pzTxts" style="display:flex;flex-direction:column;gap:1px;background:rgba(42,18,6,.94);border:2px solid #f2c230;min-height:44px;box-sizing:border-box;justify-content:center;padding:2px 9px"><span class="pzNome"></span><span class="pzT" style="font-size:12px"></span></span>';
         el.addEventListener('click', () => { api.som(); abrirHudE(!M.hudAberto); });
         const esq = api.UI && api.UI() && api.UI().esq;
         if (esq) esq.appendChild(el); else { el.style.cssText += 'position:fixed;z-index:9;left:10px;top:50px;'; (document.getElementById('raizJogo') || document.body).appendChild(el); }
@@ -1359,36 +1359,30 @@
     }
     function atualizarHud(forca) {
       const el = document.getElementById('pzEntrega'), P = M.pedido; if (!el || el.hidden || !P) return;
-      const ic = el.querySelector('.pzIc'); if (forca || ic.dataset.k !== P.sabor) { ic.dataset.k = P.sabor; ic.replaceChildren(iconePizza(P.sabor, 8, 40)); const cv = ic.querySelector('canvas'); if (cv) { cv.style.display = 'block'; cv.style.width = cv.style.height = '24px'; } }
+      const ic = el.querySelector('.pzIc'); if (forca || ic.dataset.k !== P.sabor) { ic.dataset.k = P.sabor; ic.replaceChildren(iconePizza(P.sabor, 8, 40)); const cv = ic.querySelector('canvas'); if (cv) { cv.style.display = 'block'; cv.style.width = cv.style.height = '32px'; } }
       const nome = Tf('Pedido: {0}', T(SABORES.find((q) => q.id === P.sabor).nome)) + (P.caiu ? ' ' + T('(amassada)') : '');
       let t, cor;
       if (P.t0 == null) { t = T('coloque na bicicleta e suba'); cor = '#fff0c8'; }
-      else if (P.t <= PRAZO) { const r = Math.ceil(PRAZO - P.t); t = '⏱ ' + r + ' s'; cor = r <= 10 ? '#ff8a6a' : '#8fe04a'; }
+      else if (P.t <= PRAZO) { const r = Math.ceil(PRAZO - P.t); t = r + ' s'; cor = r <= 10 ? '#ff8a6a' : '#8fe04a'; }
       else { t = Tf('ATRASADA +{0} s', Math.floor(P.t - PRAZO)); cor = '#ff5a4a'; }
       const n = el.querySelector('.pzNome'), tt = el.querySelector('.pzT');
       if (n.textContent !== nome) n.textContent = nome; if (tt.textContent !== t) tt.textContent = t; tt.style.color = cor;
-      const mi = el.querySelector('.pzMini'), mt = P.t0 == null ? '🚲' : P.t <= PRAZO ? String(Math.ceil(PRAZO - P.t)) : '+' + Math.floor(P.t - PRAZO);
-      if (mi.textContent !== mt) mi.textContent = mt; mi.style.color = cor;
+      const mi = el.querySelector('.pzMini'), mt = P.t0 == null ? '' : P.t <= PRAZO ? String(Math.ceil(PRAZO - P.t)) : '+' + Math.floor(P.t - PRAZO);
+      if (mi.textContent !== mt) mi.textContent = mt; mi.style.color = cor; mi.style.display = mt ? '' : 'none';   // (8.9.0) sem o tempo correndo, sem selo (era um emoji)
       const late = P.t0 != null && P.t > PRAZO ? '#c8352b' : '#f2c230'; el.querySelector('.pzQ').style.borderColor = late; el.querySelector('.pzTxts').style.borderColor = late;
     }
 
-    // ---- o painel do turno (alto, no meio): hora, entregas, no prazo, atrasadas e "Acelerar"
-    function montarPainel() {
-      if (M.painel) { api.painelRecolhivel(M.painel, 3); return; }
-      const p = document.createElement('div'); p.id = 'pzTurno';
-      p.style.cssText = 'position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:calc(48px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:8px;background:rgba(42,18,6,.9);border:3px solid #c8352b;color:#fff0c8;padding:3px 6px 3px 8px;font:700 11px/1.2 var(--font-display);white-space:nowrap;max-width:calc(100% - 24px);';
-      p.innerHTML = '<span class="pTxt"></span><button type="button" class="pxBtn pAcel" style="--p:var(--p2,2px);min-height:26px;font-size:9px;padding:0 6px"></button>';
-      (document.getElementById('raizJogo') || document.body).appendChild(p);
-      M.painel = p; M.pTxt = p.querySelector('.pTxt'); M.pAcel = p.querySelector('.pAcel'); M.pAcel.textContent = T('Acelerar final do turno');
-      M.pAcel.onclick = () => { const s = S(); if (s && s.modo === 'livre' && U()) { api.som(); if (M.pedido) { avisoRapido(T('Termine a entrega antes.')); return; } s.modo = 'cena'; api.UI().ctl.hidden = true; acelerar().finally(() => { const ss = S(); if (ss && ss.ativo && ss.modo === 'cena') api.liberar(); }); } };
-      api.painelRecolhivel(p, 3);
-    }
-    function atualizarPainel() {
-      const s = S(), u = s && s.turnoPizza; if (!u || !M.painel) return;
-      const txt = api.fmtHora(s.dados.hora) + ' → 00:00 · ' + Tf('Entregas: {0}', u.entregas) + ' · ' + Tf('No prazo: {0}', u.noPrazo) + (u.atrasadas ? ' · ' + Tf('Atrasadas: {0}', u.atrasadas) : '');
-      if (M.pTxt.textContent !== txt) M.pTxt.textContent = txt;
-    }
-    function fecharPainel() { if (M.painel) { api.fimPainel(M.painel); M.painel.remove(); M.painel = null; } }
+    // ---- o turno para a HUD (8.9.0): a barra do alto e o cartão no celular (celularCidade.js). Com uma entrega na mão, a barra dá lugar ao quadradinho da pizza
+    const PAINEL = {
+      dados() {
+        const s = S(), u = s && s.turnoPizza; if (!u || u.fim) return null;
+        return { ico: 'pizzaria', ini: 17, fim: 24, oculto: !!M.pedido, itens: [{ ico: 'bike', v: String(u.entregas), tx: Tf('Entregas: {0}', u.entregas) }, { ico: 'relogio', v: String(u.noPrazo), tx: Tf('No prazo: {0}', u.noPrazo) }].concat(u.atrasadas ? [{ ico: 'missao', barra: false, ruim: true, v: '', tx: Tf('Atrasadas: {0}', u.atrasadas) }] : []) };
+      },
+      acelerar() { const s = S(); if (s && s.modo === 'livre' && U()) { api.som(); if (M.pedido) { avisoRapido(T('Termine a entrega antes.')); return; } s.modo = 'cena'; api.UI().ctl.hidden = true; acelerar().finally(() => { const ss = S(); if (ss && ss.ativo && ss.modo === 'cena') api.liberar(); }); } },
+    };
+    function montarPainel() { M.painel = PAINEL; api.painelRecolhivel(PAINEL); }
+    function atualizarPainel() { /* (8.9.0) a HUD lê PAINEL.dados() sozinha, duas vezes por segundo */ }
+    function fecharPainel() { if (M.painel) { api.fimPainel(M.painel); M.painel = null; } }
     async function acelerar() {
       const r = await Escolha.mostrar(Tf('Acelerar até a meia-noite? Acelerando, você recebe só um valor fixo de {0} fakes pelo dia.', api.PAGA_ACELERADO), [T('Acelerar'), T('Continuar trabalhando')], { centro: true });
       Dialogo.esconder(); const s = S(); if (r !== 0 || !U() || M.pedido) return;

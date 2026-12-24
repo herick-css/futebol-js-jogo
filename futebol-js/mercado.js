@@ -22,7 +22,7 @@
    - Clientes: andam por uma GRADE de navegação da loja (caminho/andarM: não atravessam gôndola nem "teleportam"; quem fica preso
      atrás de alguém espera, contorna e, se precisar, passa por ele). Não entra cliente novo depois das 21h (H_ULTIMO_CLIENTE).
    - FALTA DE PRODUTO: cliente que quer algo de uma seção vazia = −3 fakes no fim do turno (FALTA). Troco errado continua −5.
-   - O painel do turno aparece uma vez e vira o ícone "!" no canto superior esquerdo (api.painelRecolhivel, da cidade.js).
+   - O turno aparece na barra do alto e no celular (8.9.0: PAINEL.dados() e PAINEL.acelerar(), entregues ao api.painelRecolhivel da cidade.js).
    - Registrado com FutebolJS.registrarFase({ id: 'mercado' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      A cidade (cidade.js) baixa em segundo plano junto do interiores.js e chama criar(api): a api é um pacote de funções
      da cidade (fala, aviso, criarPessoa, seguir...). Suba junto do cidade.js / interiores.js (mesma pasta futebol-js/).
@@ -1637,24 +1637,17 @@
     }
     function fecharUI() { const e = document.getElementById('mcCaixa'); if (e) e.remove(); if (M.painel) api.fimPainel(M.painel); }
 
-    // ---- o painel do turno (alto, no meio): hora, atendidos, erros, faltas, o que repor e "Acelerar" — aparece uma vez e vira o ícone "!"
-    function montarPainel() {
-      if (M.painel) { api.painelRecolhivel(M.painel); return; }
-      const p = document.createElement('div'); p.id = 'mcTurno';
-      p.style.cssText = 'position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:calc(48px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:8px;background:rgba(42,18,6,.9);border:3px solid #c8352b;color:#fff0c8;padding:3px 6px 3px 8px;font:700 11px/1.2 var(--font-display);white-space:nowrap;max-width:calc(100% - 24px);';
-      p.innerHTML = '<span class="mTxt"></span><span class="mRep" style="display:flex;gap:3px;align-items:center"></span><button type="button" class="pxBtn mAcel" style="--p:var(--p2,2px);min-height:26px;font-size:9px;padding:0 6px"></button>';
-      (document.getElementById('raizJogo') || document.body).appendChild(p);
-      M.painel = p; M.pTxt = p.querySelector('.mTxt'); M.pRep = p.querySelector('.mRep'); M.pAcel = p.querySelector('.mAcel');
-      M.pAcel.textContent = T('Acelerar final do turno');
-      M.pAcel.onclick = () => { const s = S(); if (s && s.modo === 'livre' && s.turnoMercado && !s.turnoMercado.fim) { api.som(); s.modo = 'cena'; api.UI().ctl.hidden = true; acelerar().finally(() => { const ss = S(); if (ss && ss.ativo && ss.modo === 'cena') api.liberar(); }); } };
-      api.painelRecolhivel(p);
-    }
-    function atualizarPainel() {
-      const s = S(), U = s && s.turnoMercado; if (!U || !M.painel) return;
-      const txt = api.fmtHora(s.dados.hora) + ' → ' + api.fmtHora(H_FECHA) + ' · ' + Tf('Atendidos: {0}', U.atendidos) + ' · ' + Tf('Erros: {0}', U.erros) + (U.faltas ? ' · ' + Tf('Faltas: {0}', U.faltas) : '') + (U.irritados ? ' · ' + Tf('Irritados: {0}', U.irritados) : '') + (U.repor.size ? ' · ' + T('Repor:') : '');
-      if (M.pTxt.textContent !== txt) M.pTxt.textContent = txt;
-      const k = [...U.repor].join(','); if (M.pRep.dataset.k !== k) { M.pRep.dataset.k = k; M.pRep.innerHTML = ''; for (const sec of U.repor) { const q = document.createElement('div'); q.style.cssText = 'width:14px;height:14px;background:' + COR_SEC[sec] + ';border:2px solid #2a1206;'; q.title = T(NOME_SEC[sec]); M.pRep.appendChild(q); } }
-    }
+    // ---- o turno para a HUD (8.9.0): a barra do alto e o cartão no celular (celularCidade.js) mostram a hora, os atendidos, os erros, as faltas e o que repor
+    const PAINEL = {
+      dados() {
+        const s = S(), U = s && s.turnoMercado; if (!U || U.fim) return null; const ruim = U.erros + U.faltas + U.irritados;
+        return { ico: 'supermercado', ini: H_TURNO, fim: H_FECHA, cores: [...U.repor].map((sec) => ({ cor: COR_SEC[sec], tx: T(NOME_SEC[sec]) })), itens: [{ ico: 'gente', v: String(U.atendidos), tx: Tf('Atendidos: {0}', U.atendidos) }, { ico: 'missao', v: String(ruim), ruim: ruim > 0, barra: ruim > 0, tx: Tf('Erros: {0}', U.erros) }]
+          .concat(U.faltas ? [{ ico: 'missao', barra: false, ruim: true, v: '', tx: Tf('Faltas: {0}', U.faltas) }] : [], U.irritados ? [{ ico: 'missao', barra: false, ruim: true, v: '', tx: Tf('Irritados: {0}', U.irritados) }] : []) };
+      },
+      acelerar() { const s = S(); if (s && s.modo === 'livre' && s.turnoMercado && !s.turnoMercado.fim) { api.som(); s.modo = 'cena'; api.UI().ctl.hidden = true; acelerar().finally(() => { const ss = S(); if (ss && ss.ativo && ss.modo === 'cena') api.liberar(); }); } },
+    };
+    function montarPainel() { M.painel = PAINEL; api.painelRecolhivel(PAINEL); }
+    function atualizarPainel() { /* (8.9.0) a HUD lê PAINEL.dados() sozinha, duas vezes por segundo */ }
     async function acelerar() {
       const r = await Escolha.mostrar(Tf('Acelerar até as 22h? Acelerando, você recebe só um valor fixo de {0} fakes pelo dia.', api.PAGA_ACELERADO), [T('Acelerar'), T('Continuar trabalhando')], { centro: true });
       Dialogo.esconder(); const s = S(); if (r !== 0 || !s.turnoMercado || s.turnoMercado.fim) return;
