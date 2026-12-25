@@ -17,6 +17,7 @@
      nuvens são sempre o fundo do quadro. Com neblina, a serra pintada e a de verdade se apagam juntas. Ver ligarSerra.
    DESEMPENHO: tudo parado é uma malha só (a cidade.js reparte em setores, setorizarPecas), os morros viraram uma peça (eram 33 chamadas
      de desenho), as estradas são duas e o panorama, duas (três à noite). Por quadro só mexem o cata-vento, o trator e as nuvens.
+   (8.13.0) v.fora = 1 tira uma vaca do pasto; os estados 'presa' e 'foge' são da cena do rasgaMortalha.js.
    (8.6.2) O GADO também responde: vaca(H, v, acao, confianca) é chamado pelo animais.js quando o jogador mexe com uma vaca na cerca (estado 'gente'); deitada, ela só faz conta 6 vezes por segundo.
    (8.3.1) O GADO: dois rebanhos (11 bichos, com 2 bezerros) que pastam, andam, olham, bebem, deitam e dormem. Ver "O GADO".
    O cidade.js chama: criar(api) antes de montarCidade · montar(g, te) · tick(dt, hora) · ceu(cor, alcance, noite, nuv).
@@ -218,7 +219,7 @@
       const J = S.jog, noite = hora >= 20 || hora < 5.6; const dtQ = Math.min(dt, 0.1);
       for (const H of GADO) {
         const d = J ? Math.hypot(J.x - clampG(J.x, H.area[0], H.area[1]), J.z - clampG(J.z, H.area[2], H.area[3])) : 0; H.m.visible = d < 135; if (H.pronto && (d > 80 || !H.m.visible)) continue; const novoH = !H.pronto; H.pronto = true;
-        for (let n = 0; n < H.V.length; n++) { const v = H.V[n]; let dt = dtQ; if (v.st === 'deita' && v.dt > 0.98 && !novoH) { v.ac6 = (v.ac6 || 0) + dtQ; if (v.ac6 < 0.16) continue; dt = v.ac6; v.ac6 = 0; } H.sujo = true; v.desl += dt; if ((v.t -= dt) <= 0) mudarG(H, v, noite, J);
+        for (let n = 0; n < H.V.length; n++) { const v = H.V[n]; let dt = dtQ; if (v.fora) { if (v.fora === 1) { v.fora = 2; v.x = 900; v.vel = 0; H.sujo = true; for (let k = 0; k < OSSOS; k++) H.ossos[n * OSSOS + k].matrixWorld.makeScale(0, 0, 0); } continue; } if (v.st === 'deita' && v.dt > 0.98 && !novoH) { v.ac6 = (v.ac6 || 0) + dtQ; if (v.ac6 < 0.16) continue; dt = v.ac6; v.ac6 = 0; } H.sujo = true; v.desl += dt; if ((v.t -= dt) <= 0) mudarG(H, v, noite, J);
           let quer = 0, neck = 0.62, cab = -0.75, lado = 0; const t = v.desl;
           if (v.st === 'anda') {
             const dx = v.ax - v.x, dz = v.az - v.z, dd = Math.hypot(dx, dz), al = Math.atan2(-dz, dx); neck = 0.10 + Math.sin(v.fase * 2) * 0.03; cab = -0.42;
@@ -234,6 +235,8 @@
             if (v.ac === 'carinho') { neck = 0.30 + Math.sin(t * 4.2) * 0.07; cab = -0.42 + Math.sin(t * 4.2 + 1) * 0.10; } else if (v.ac === 'comida') { neck = 0.16; cab = -0.40 + Math.sin(t * 9) * 0.07; } else { const q = Math.sin(Math.min(1, (v.t0 - v.t) / 2) * 3.14159); neck = 0.55 + q * 0.30; cab = -0.66 + q * 0.62; }
             if ((v.ac === 'comida' || v.ac === 'carinho') && dj > 2.35) { const fx = v.x + Math.cos(v.yaw) * 0.35, fz = v.z - Math.sin(v.yaw) * 0.35; if (Math.abs(a) < 0.5 && livreG({ area: H.lim || H.area, evita: H.evita, V: H.V }, v, fx, fz, 1.5)) quer = 0.5; } if (dj > 9) v.t = 0;
           }
+          else if (v.st === 'presa') { neck = 0.42 + Math.sin(t * 5) * 0.22; cab = -0.2 + Math.sin(t * 6.3 + 1) * 0.3; lado = Math.sin(t * 3.7) * 0.7; v.t = 9; }   // (8.13.0) nas garras da Rasga-Mortalha: quem move é o rasgaMortalha.js (v.x, v.z, v.alt e v.incl)
+          else if (v.st === 'foge') { const L = v.x + Math.cos(v.yaw) * 2.2, K = v.z - Math.sin(v.yaw) * 2.2; neck = 0.3; cab = -0.35; v.yaw = giroPara(v.yaw, v.af, dt * 3.2); if (L > A9(H, 0) && L < A9(H, 1) && K > A9(H, 2) && K < A9(H, 3)) quer = 2.6; else v.af += dt * 2.4; if (v.t < 0.1) { v.st = 'olha'; v.t = 8; } }   // (8.13.0) correndo de susto
           else {                                                            // olhando ou deitada: rumina
             const m = Math.sin(t * 5.2) * 0.022; neck = v.st === 'deita' ? (noite ? 0.05 : 0.40) + Math.sin(t * 0.3) * 0.05 : 0.46; cab = -0.66 + m;
             const dj = J ? Math.hypot(J.x - v.x, J.z - v.z) : 99; if (dj < 15 && !(noite && v.st === 'deita')) { let a = (Math.atan2(-(J.z - v.z), J.x - v.x) - v.yaw) % 6.28318; if (a > 3.14159) a -= 6.28318; if (a < -3.14159) a += 6.28318; lado = clampG(a, -1.0, 1.0); if (v.st === 'olha' && Math.abs(a) > 1.1) v.yaw = giroPara(v.yaw, v.yaw + a, dt * 0.5); } else lado = Math.sin(t * 0.23) * 0.7;
@@ -243,7 +246,7 @@
           if (v.vel > 0.02) { for (const e of H.evita) { const ex = v.x - e[0], ez = v.z - e[1], l = Math.hypot(ex, ez) || 1, f = e[2] + 0.3 - l; if (f > 0) { v.x += ex / l * f; v.z += ez / l * f; } } for (const o of H.V) if (o !== v) { const ex = v.x - o.x, ez = v.z - o.z, l = Math.hypot(ex, ez) || 1, f = (o.bez || v.bez ? 1.15 : 1.5) - l; if (f > 0) { v.x += ex / l * f * Math.min(1, dt * 4); v.z += ez / l * f * Math.min(1, dt * 4); } } }   // corpo com corpo, árvore e cocho: escorrega para o lado
           v.pes += (neck - v.pes) * Math.min(1, dt * 1.7); v.cab += (cab - v.cab) * Math.min(1, dt * 5); v.lado += (lado - v.lado) * Math.min(1, dt * 1.6); v.dt += ((v.st === 'deita' ? 1 : 0) - v.dt) * Math.min(1, dt * 1.1);
           // a pose
-          const k0 = n * OSSOS, L = v.dt, amp = Math.min(1, v.vel / 0.5), f = v.fase, resp = Math.sin(t * 1.6) * 0.004; gE.set(0, v.yaw, 0); gQ.makeRotationFromEuler(gE).scale(gV.set(v.k, v.k, v.k)).setPosition(v.x, 0, v.z);
+          const k0 = n * OSSOS, L = v.dt, pr = v.st === 'presa', amp = pr ? 1.5 : Math.min(1, v.vel / 0.5), f = pr ? t * 8.5 : v.fase, resp = Math.sin(t * 1.6) * 0.004; gE.set(0, v.yaw, pr ? v.incl || 0 : 0); gE.order = 'YXZ'; gQ.makeRotationFromEuler(gE).scale(gV.set(v.k, v.k, v.k)).setPosition(v.x, pr ? v.alt || 0 : 0, v.z); gE.order = 'XYZ';
           const C = osso(H, k0, gQ, 0, -0.545 * L + Math.abs(Math.sin(f)) * 0.012 * amp + resp, 0, Math.sin(f) * 0.022 * amp + 0.10 * L, 0, 0.03 * L * Math.sin(L * 3.14) * 6);
           const Pz = osso(H, k0 + 1, C, 0.74, 1.20, 0, 0, v.lado * 0.62, v.pes + Math.sin(f * 2) * 0.035 * amp), kc = v.bez ? 1.22 : 1; osso(H, k0 + 2, Pz, 0.48, 0.05, 0, 0, v.lado * 0.45, v.cab); if (v.bez) H.ossos[k0 + 2].matrixWorld.scale(gV.set(kc, kc, kc));
           const mosca = Math.max(0, Math.sin(t * 0.9 + n * 2)) ; osso(H, k0 + 3, C, -0.93, 1.27, 0, Math.sin(t * 3.4 + n) * (0.12 + 0.55 * mosca * mosca) * (1 - 0.6 * L), 0, -0.14 - 0.10 * mosca - 0.5 * L);
@@ -253,7 +256,7 @@
         }
       }
     }
-    const mixG = (a, b, t) => a + (b - a) * t;
+    const mixG = (a, b, t) => a + (b - a) * t, A9 = (H, i) => H.area[i] + (i % 2 ? -0.4 : 0.4);
     // (8.6.2, pedido do Herick) mexer com uma vaca (animais.js): ac = 'carinho', 'comida', 'chama' ou 'olhar' (tocada de longe). Dormindo, ela só abre o olho. As do lado olham também
     function vaca(H, v, ac, conf) {
       const h = S.dados ? S.dados.hora : 12, noite = h >= 20 || h < 5.6; if (H.bebe === v) H.bebe = null; if (v.st === 'deita' && noite && ac !== 'chama') return 'sono'; const J = S.jog; if (v.st === 'deita') { v.st = 'olha'; v.t = 3; return 'levanta'; }

@@ -3,10 +3,11 @@
    ---------------------------------------------------------------------
    6.6.19 — o peixe NO AR com a linha na boca (a fisgada do épico/lendário, os saltos, voando para a mão): a boia sobe junto (boiaNaLinha).
    6.4.0 — primeira versão.
-   6.6.7 — O DUKE (duke.js, arquivo novo: o modelo 3D): no dia 13 de MAIO, pela data do APARELHO, cada mordida tem 7% de chance de ser
+   6.6.7 — O DUKE (duke.js, arquivo novo: o modelo 3D): no dia 13 de MAIO, pela data DO JOGO (8.13.0; antes era a do aparelho), cada mordida tem 7% de chance de ser
            ele (uma vez por dia). Briga de lendário, sem pular para fora. Pegou: ele LEVITA para fora da água, gira até ficar de frente,
            ENCARA o jogador (3 planos), volta para a água e o jogador diz "O que foi que acabou de acontecer....?". Não vai para a caixa
            nem para o catálogo (só conta em pesca.dukeVisto). PP.dukeForcado = 'sempre' força o dia/a mordida (testes).
+   8.13.0 — (pedido do Herick) O BILHETE: 1% das mordidas não é peixe, é um papel com um desenho (bilhetes.js): sai sem briga (cenaBilhete).
    6.6.8 — ligado pelo painel do desenvolvedor (cidade.js: dukeDev), o Duke pode aparecer de novo no mesmo dia.
    6.6.15 — a CENA DA FISGADA (épico e lendário, fisgando certo): a câmera vai até a água, o peixe pula com a linha na boca, câmera lenta
            e "ÉPICO FISGADO!" / "LENDÁRIO FISGADO!" no alto (a câmera deixa o peixe na metade de baixo). A TRILHA da briga: uma música
@@ -78,6 +79,15 @@
 
   // ------------------------------------------------------------------ textos (pt → en, es, it, fr); os nomes dos peixes vêm em PEIXES[].tr
   const TRAD = {
+    // (8.13.0) o bilhete
+    'Ué... Não está puxando nada. Isso não é peixe.': ['Huh... It’s not pulling at all. That’s no fish.', 'Oye... No tira nada. Esto no es un pez.', 'Mah... Non tira per niente. Questo non è un pesce.', 'Tiens... Ça ne tire pas du tout. Ce n’est pas un poisson.'],
+    'Veio leve demais. O que é isso preso no anzol?': ['Way too light. What’s that on the hook?', 'Vino demasiado liviano. ¿Qué es eso en el anzuelo?', 'Troppo leggero. Che cos’è quella cosa sull’amo?', 'Beaucoup trop léger. C’est quoi, ce truc sur l’hameçon ?'],
+    'Hã? Um... papel?': ['Huh? A... piece of paper?', '¿Eh? ¿Un... papel?', 'Eh? Un... foglietto?', 'Hein ? Un... papier ?'],
+    'Está dentro de um saquinho. Alguém jogou isso aqui de propósito?': ['It’s inside a little bag. Did someone throw this in here on purpose?', 'Está dentro de una bolsita. ¿Alguien lo tiró aquí a propósito?', 'È dentro un sacchettino. Qualcuno l’ha buttato qui apposta?', 'C’est dans un petit sachet. Quelqu’un l’a jeté ici exprès ?'],
+    'Está dobrado e quase seco. Deixa eu abrir.': ['It’s folded and almost dry. Let me open it.', 'Está doblado y casi seco. A ver, lo abro.', 'È piegato e quasi asciutto. Vediamo, lo apro.', 'C’est plié et presque sec. Voyons voir.'],
+    'Só tem desenho. Quem faria uma coisa dessas?': ['Just drawings. Who would do something like this?', 'Solo hay dibujos. ¿Quién haría algo así?', 'Ci sono solo disegni. Chi farebbe una cosa del genere?', 'Il n’y a que des dessins. Qui ferait une chose pareille ?'],
+    'Nenhuma palavra. Parece uma dica... mas de quê?': ['Not a single word. Looks like a hint... but for what?', 'Ni una palabra. Parece una pista... pero ¿de qué?', 'Neanche una parola. Sembra un indizio... ma di cosa?', 'Pas un mot. On dirait un indice... mais de quoi ?'],
+    'Que esquisito. Vou guardar no celular, depois eu olho com calma.': ['How odd. I’ll save it on my phone and look at it later.', 'Qué raro. Lo guardo en el celular y luego lo miro con calma.', 'Che strano. Lo salvo sul cellulare e poi lo guardo con calma.', 'Bizarre. Je le garde sur mon téléphone, je regarderai ça plus tard.'],
     'O dia todo': ['All day', 'Todo el día', 'Tutto il giorno', 'Toute la journée'],
     'Catálogo do lago': ['Lake catalog', 'Catálogo del lago', 'Catalogo del lago', 'Catalogue du lac'],
     'Descobertos: {0}/60': ['Discovered: {0}/60', 'Descubiertos: {0}/60', 'Scoperti: {0}/60', 'Découverts : {0}/60'],
@@ -1854,7 +1864,8 @@
       return melhor == null ? null : { x: J.x, z: J.z, yaw: melhor };
     }
     // a pesca só fica liberada nos dias de folga (em dia de trabalho, o personagem prefere não pescar)
-    const diaDeTrabalho = () => { const e = api.empregoEscolhido(); return !!e && e !== 'clube' && !fimDeSemana(); };   // jogador do clube: sem expediente fixo
+    const diaDeTrabalho = () => { const e = api.empregoEscolhido(); return !!e && e !== 'clube' && !fimDeSemana() && !hojeDuke(); };   // (8.13.0) no 13 de maio dá para pescar mesmo caindo em dia de trabalho: senão o Duke sumia o ano inteiro
+      // jogador do clube: sem expediente fixo
     async function semPescaHoje() { await api.fala('jog', tr('Eu acho melhor não pescar hoje, por conta do trabalho...')); Dialogo.esconder(); }
     async function pescarAqui(Lp) {
       if (diaDeTrabalho()) { await semPescaHoje(); return; }
@@ -2472,15 +2483,15 @@
         const ib = Math.max(0, PEIXES.findIndex((q) => q.id === 'pirarucu'));
         p.dukeDia = chaveDuke(); gravar();
         m.bite = { i: ib, kg: Math.round(rnd(40, 60) * 10) / 10, classe: 1, d: dificuldade(ib, 1, p.vara, p.isca, true), W, bel, isca: p.isca, nota: m.nota, duke: true };
-      }
+      } else { const B = S().bilhetes, id = B ? B.sorteia() : null; if (id) m.bite.papel = id; }   // (8.13.0) 1%: não é peixe, é um bilhete
     }
-    // ---- (6.6.7) O DUKE: no dia 13 de maio (a data do APARELHO, não a do jogo), cada mordida tem uma chancezinha de ser ele. Uma vez por dia.
+    // ---- (6.6.7) O DUKE: no dia 13 de maio (a data DO JOGO, desde a 8.13.0), cada mordida tem uma chancezinha de ser ele. Uma vez por dia.
     //   A briga é a de um lendário (sem pular para fora: ninguém vê o que é). Pegou: ele LEVITA para fora da água e ENCARA o jogador; o
     //   jogador encara ele... e ele volta para a água. Não vai para a caixa nem para o catálogo (fica só p.dukeVisto). O modelo 3D vem do
     //   duke.js, que só é baixado nesse dia (FutebolJS.carregarFase('duke'), ao começar a pescar).
     const CHANCE_DUKE = 0.07;
-    const hojeDuke = () => { if (P.dukeForcado) return true; const d = new Date(); return d.getMonth() === 4 && d.getDate() === 13; };
-    const chaveDuke = () => { const d = new Date(); return P.dukeForcado ? 'teste' : d.getFullYear() + '-05-13'; };
+    const hojeDuke = () => { if (P.dukeForcado) return true; const d = Calendario.data(S().dados); return d.mes === 5 && d.dia === 13; };   // (8.13.0, pedido do Herick) o 13 de maio DO JOGO (era o do aparelho)
+    const chaveDuke = () => (P.dukeForcado ? 'teste' : 'jogo-' + Calendario.data(S().dados).ano + '-05-13');
     const dukeLivre = () => hojeDuke() && !!P.dukeCriar && (P.dukeForcado === 'sempre' || dadosP().dukeDia !== chaveDuke());   // (6.6.8) ligado pelo painel do desenvolvedor: pode repetir
     function prepararDuke() {
       if (!hojeDuke() || P.dukeCriar || P.dukeBaixando) return;
@@ -2572,7 +2583,7 @@
       recolher();
     }
     function fisgar() {
-      const m = P.mg, b = m.bite, p = dadosP(), bonus = m.t < b.d.janela * 0.45 ? 0.08 : -0.05;
+      const m = P.mg, b = m.bite, p = dadosP(), bonus = m.t < b.d.janela * 0.45 ? 0.08 : -0.05; if (b.papel) { cenaBilhete(); return; }
       m.B = novaBriga(Math.hypot(m.boiaP.x - m.ox, m.boiaP.z - m.oz), b.d, p.vara); m.B.firmeza = clampN(m.B.firmeza + bonus, 0.3, 0.98);
       m.ang0 = angN(Math.atan2(-(m.boiaP.z - m.oz), m.boiaP.x - m.ox) - m.yaw0);
       m.peixeP = { x: m.boiaP.x, z: m.boiaP.z }; m.e = 'fisgou'; m.t = 0; m.proxChoque = rnd(4, 7); m.corriaAntes = false; m.tVib = 0;
@@ -2790,6 +2801,18 @@
       if (P.mg) P.mg.U.recado.style.visibility = 'hidden';               // o recado fica embaixo do banner
     }
     function esconderBanner() { const el = document.getElementById('pcBanner'); if (el) el.remove(); if (P.mg) P.mg.U.recado.style.visibility = ''; }
+    // ---- (8.13.0, pedido do Herick) O BILHETE: a linha vem leve, sem briga. Ele estranha, abre e vê o desenho (bilhetes.js)
+    const FALA_PAPEL = ['Ué... Não está puxando nada. Isso não é peixe.', 'Veio leve demais. O que é isso preso no anzol?', 'Hã? Um... papel?'], FALA_ABRE = ['Está dentro de um saquinho. Alguém jogou isso aqui de propósito?', 'Está dobrado e quase seco. Deixa eu abrir.'], FALA_LEU = ['Só tem desenho. Quem faria uma coisa dessas?', 'Nenhuma palavra. Parece uma dica... mas de quê?', 'Que esquisito. Vou guardar no celular, depois eu olho com calma.'];
+    async function cenaBilhete() {
+      const m = P.mg, id = m.bite.papel, s = S(), J = s.jog, B = s.bilhetes, um = (L) => tr(L[Math.floor(Math.random() * L.length)]); fimMusicaBriga('corta');
+      m.peixeP = { x: m.boiaP.x, z: m.boiaP.z }; m.e = 'pegou'; m.t = 0; m.ocupado = true; m.segura = false; m.B = null; SOM.ploc(); respingo(m.peixeP.x, m.peixeP.z, 4, 0.15); vib(30);
+      const g = new api.Geo(); g.gt = 18; g.box(0.3, 0.018, 0.22, '#e6d3a2', 0, 0, 0); g.box(0.3, 0.02, 0.012, '#c4a86e', 0, 0.002, 0); g.box(0.012, 0.02, 0.22, '#c4a86e', 0.05, 0.002, 0); g.box(0.06, 0.022, 0.05, '#b83a2c', -0.09, 0.002, 0.05); const papel = g.malha(api.MAT); papel.userData.L = 0.4; grupo().add(papel);
+      m.voa = { m: papel, de: { x: m.peixeP.x, y: Y_AGUA, z: m.peixeP.z }, t: 0 };
+      try {
+        await api.esperar(720); if (P.mg !== m) return; m.voa = null; if (papel.parent) papel.parent.remove(papel); const ab = poseTrofeu(0.4); papel.position.set(ab.x + 0.05, ab.y + 0.1, 0); papel.rotation.set(0, Math.PI / 2, 0.5); J.m.corpo.add(papel); m.trofeu = { m: papel, grande: false, ab }; m.vara.raiz.visible = false; await api.esperar(700);
+        await api.fala('jog', um(FALA_PAPEL)); await api.fala('jog', um(FALA_ABRE)); Dialogo.esconder(); B.achou(id); await B.abrir(id, true); if (P.mg !== m) return; await api.fala('jog', um(FALA_LEU)); Dialogo.esconder(); if (s.celular) s.celular._M.t = 0;
+      } catch (e) { console.error(e); } finally { if (papel.parent) papel.parent.remove(papel); papel.geometry.dispose(); m.trofeu = null; m.vara.raiz.visible = true; m.ocupado = false; if (P.mg === m) irPara('mira'); }
+    }
     async function cenaPegou() {
       const m = P.mg, b = m.bite, p = dadosP(), s = S(), J = s.jog, pe = PEIXES[b.i];
       fimMusicaBriga('final');

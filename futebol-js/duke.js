@@ -1,6 +1,6 @@
 /*
  * Duke — modelo 3D feito só com código Three.js (r128 ou mais novo)
- * (6.6.7) No jogo: o peixe lendário misterioso do lago, só no dia 13 de maio (a data do aparelho). Ver pesca.js (cenaDuke).
+ * (6.6.7) No jogo: o peixe lendário misterioso do lago, só no dia 13 de maio (a data do jogo, desde a 8.13.0). Ver pesca.js (cenaDuke).
  * Gerado pelo Conversor FBX → Three.js em 02/11/2026, a partir de "Duke.fbx".
  *
  * Tem: 1 malha · 1432 vértices · 716 triângulos · 0 ossos · 4 materiais · 0 texturas

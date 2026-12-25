@@ -162,8 +162,9 @@
     const fimSeco = () => { const P = M.P; M.P = null; M.vai = null; M.tr = []; if (P && P.A && S().npcs.includes(P.A)) tirar(P.A); };
 
     // as opções nas conversas dos moradores: opcoes(id, ops) acrescenta; fazer(op, id, A) resolve e devolve true se a opção era daqui
-    function opcoes(id, ops) { const s = S(); if (!s || api.longe() || com(id)) return; if (s.festasVila) s.festasVila.opcoes(id, ops); if (api.Amizade.estado(id) !== 'neg' && !dd().modoCarreira) ops.push(['terreiro', T(TX.chamar)]); }
+    function opcoes(id, ops) { const s = S(); if (!s || api.longe() || com(id)) return; if (s.rasga) s.rasga.opcoes(id, ops); if (s.festasVila) s.festasVila.opcoes(id, ops); if (api.Amizade.estado(id) !== 'neg' && !dd().modoCarreira) ops.push(['terreiro', T(TX.chamar)]); }
     async function fazer(op, id, A, q) {
+      if (op === 'matinta' && S().rasga) return S().rasga.fazer(op, id, A);   // (8.13.2) o tabaco da Matinta (rasgaMortalha.js)
       if (op !== 'terreiro') return S().festasVila ? S().festasVila.fazer(op, id, A, q || quem(id)) : false; const R = responder(id), fl = q || id; Dialogo.esconder(); await api.fala(fl, R.l); Dialogo.esconder(); if (R.ok) { const s = S(); if (s.dentro) marcar(id, R.ate); else setTimeout(() => { if (S() && !M.P) comecar(id, R.ate, A); }, 60); } return true;
     }
     // o terreiro.js e o parquinho.js seguram o corpo dele enquanto o brinquedo anda
@@ -171,7 +172,7 @@
     const solta = (x, z) => { const P = M.P, A = P && P.A; if (!P || P.st !== 'preso') return; P.st = 'segue'; M.tr = []; A.sentado = false; A.semBorda = false; A.ySenta = 0; A.assento = 0.52; A.poseFn = null; A.m.raiz.rotation.z = 0; const q = x != null && api.livre(x, z) ? { x, z } : perto(S().jog.x, S().jog.z, 1); A.x = q.x; A.z = q.z; };
     const linha = () => { const P = M.P, V = M.vai; if (V || (P && P.st === 'portao')) return { k: 'passeio', h: 0, ico: 'encontro', tit: tf(TX.com, nome((V || P).id)), sub: T(TX.portao), x: PORTAO.x, z: PORTAO.z }; return P ? { k: 'passeio', h: 0, ico: 'encontro', tit: tf(TX.com, nome(P.id)), sub: (reg().n[P.id] ? Math.min(MAX, reg().n[P.id]) : 0) + '/' + MAX + ' ♥' } : null; };
     function limpar() { M.P = null; M.vai = null; M.tr = []; }
-    return { com, ativo, ator: () => { const P = M.P; return P && P.st !== 'portao' ? (S().dentro ? (P.D === 'fora' ? null : P.D) : P.A) : null; }, situacao, responder, comecar, marcar, brincou, terminar, opcoes, fazer, alvos, tick, linha, prende, solta, dizer, voz, limpar, trabalha, _M: M, PORTAO };
+    return { com, ativo, ator: () => { const P = M.P; return P && P.st !== 'portao' ? (S().dentro ? (P.D === 'fora' ? null : P.D) : P.A) : null; }, situacao, responder, comecar, marcar, brincou, terminar, opcoes, fazer, alvos, tick, linha, prende, solta, dizer, voz, limpar, trabalha, mod, _M: M, PORTAO };
   }
 
   const mod = { id: 'passeio', nome: 'O passeio com um morador', nucleoMinimo: '8.9.0', iniciar: async () => {}, criar };

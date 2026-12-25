@@ -69,7 +69,15 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.12.2';
+const VERSAO_JOGO = '8.13.2';
+// 8.13.2 (pedido do Herick): A PROMESSA DA MATINTA (rasgaMortalha.js): no fim da cena das vacas ele promete tabaco; no dia seguinte pede ao seu Alcimar (interfone do prédio ou
+//   conversa na rua), e é o Alcimar quem entrega para a velha na porta do prédio. A vaca volta no dia seguinte. Sem pagar, ela cobra com o assobio toda noite.
+// 8.13.1 (pedido do Herick): A MATINTA PERERA no lugar da coruja sozinha (rasgaMortalha.js): o assobio, a mulher de xale parada no pasto, ele estranha, olha de novo e só vê a coruja.
+//   O assobio chama para o pasto depois dos três túmulos, a coruja aparece melhor na hora em que agarra a vaca, e a história da fogueira conta a lenda (halloween.js).
+// 8.13.0 (pedido do Herick): OS SEGREDOS TÊM DICA. 1% das mordidas na pesca é um BILHETE em pixel art, só com desenho (bilhetes.js); ficam guardados no celular. O DUKE morde no
+//   13 de maio DO JOGO, e não do aparelho (pesca.js). A RASGA-MORTALHA (rasgaMortalha.js): três túmulos marcados, à noite, e depois as vacas. O HALLOWEEN chega à cidadezinha:
+//   enfeites de 22 a 30/10 (festasVila.js, bairroFestas.js) e, no dia 30, a loja de fantasias na praça, doces ou travessuras, o concurso, as histórias na fogueira, os moradores
+//   fantasiados e as reações à fantasia do jogador (halloween.js, fantasias.js, halloweenFalas.js).
 // 8.12.2 (pedido do Herick): O GOL DE FALTA NO TUTORIAL conta (história e carreira): a aula espera a câmera lenta da falta terminar. A IA SAI MENOS PELAS LATERAIS: quem conduz não atravessa a linha, o passe
 //   leva só a força que cabe até ela, e quem recebe a bola alta mata no peito em vez de deixar passar. MESTRE DE CLUBE: os avisos do Treino apontam para o Relatório e somem; na partida comandada ou jogada, as
 //   perguntas falam só de lances que aconteceram (mestreLances.js, novo; as de brincadeira ficam na prancheta); no mapa o dia passa, o tempo vira e as nuvens atravessam o campo (mestreMapa.js), e o céu do jogo é o
@@ -26163,7 +26171,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('datas mensagens1 mensagens2 mensagens3 mensagens4 contatos passeio festaJogos terreiro festasVila festasMetro veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('datas mensagens1 mensagens2 mensagens3 mensagens4 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '

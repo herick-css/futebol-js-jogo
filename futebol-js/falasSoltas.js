@@ -490,8 +490,9 @@
     function falar(A, k) {
       let txt = ''; const M = metro(), mt = /^mt/.test((S().dentro || {}).nome || ''), P = M && M.pais;
       const doPais = mt ? P && P.soltas && P.soltas() : P && P._dados && typeof Idioma !== 'undefined' && Idioma.atual === 'pt' ? P._dados.SOLTAS.BR : null;   // na cidadezinha: as do Brasil
-      const FS = window.FutebolJS._festasMetro, daFesta = mt ? FS && FS.soltas && FS.soltas() : S().festasVila && S().festasVila.soltas();   // (8.11.0) nos dias de festa: as do feriado do país (festasMetro.js) ou as da cidadezinha (festasVila.js)
-      if (daFesta && daFesta.length && k !== 'reclama' && k !== 'desculpa' && Math.random() < 0.34) txt = T_(daBolsa('festa|' + daFesta[0], daFesta));
+      const FS = window.FutebolJS._festasMetro, daFesta = mt ? FS && FS.soltas && FS.soltas() : (S().rasga && Math.random() < 0.5 && S().rasga.soltas()) || (S().festasVila && S().festasVila.soltas()), hw = !mt && k !== 'reclama' && k !== 'desculpa' && S().halloween && Math.random() < 0.6 ? S().halloween.frase(A) : null;   // (8.11.0) nos dias de festa: as do feriado do país (festasMetro.js) ou as da cidadezinha (festasVila.js)
+      if (hw) txt = hw;                                                  // (8.13.0) no dia do Halloween: a fantasia do jogador e a de quem fala (halloween.js)
+      else if (daFesta && daFesta.length && k !== 'reclama' && k !== 'desculpa' && Math.random() < 0.34) txt = T_(daBolsa('festa|' + daFesta[0], daFesta));
       else if (doPais && doPais.length && k !== 'reclama' && k !== 'desculpa' && Math.random() < (mt ? DO_PAIS : DO_PAIS / 2)) txt = daBolsa('pais|' + (mt ? P.atual().pais : 'BR'), doPais);   // a frase própria do país, na língua do lugar
       else txt = T_(tirar(k)).split('{0}').join(typeof PERSONAGEM !== 'undefined' ? PERSONAGEM.apelido || PERSONAGEM.nome || '' : '');
       L.ult = txt; L.atual = { A, k, txt };

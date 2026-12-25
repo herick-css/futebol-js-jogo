@@ -54,7 +54,7 @@
     // ================================================================ AS MISSÕES DE HOJE, em linhas
     function missoes() {
       const s = S(), d = s.dados, h = d.hora, L = [], por = (q) => { if (!L.some((r) => r.k === q.k)) L.push(q); };
-      try { const q = s.passeio && s.passeio.linha(); if (q) por(q); const f = s.festasVila && s.festasVila.linha(); if (f) por(f); } catch (e) { /* sem o passeio */ }   // (8.11.0) com quem ele está passeando e a festa do dia
+      try { const q = s.passeio && s.passeio.linha(); if (q) por(q); const f = s.festasVila && s.festasVila.linha(); if (f) por(f); const m = s.rasga && !api.longe() && s.rasga.linha(); if (m) por(m); } catch (e) { /* sem o passeio */ }   // (8.11.0) com quem ele está passeando e a festa do dia
       const onde = (id) => { const l = id && lugar(id); if (!l || !s.mapaIlha) return {}; try { const p = s.mapaIlha.ponto(l); return { x: p.x, z: p.z, ico: l.ico, id }; } catch (e) { return { ico: l.ico, id }; } };
       const frases = String(s.missao || '').split('\n').filter(Boolean); let coberta = false;
       if (!api.longe()) {
@@ -139,7 +139,7 @@
         M.kst = kst; const e = (i, c, t, cl) => { const x = no('span', cl); x.append(ic(i, 15, c), document.createTextNode(t)); return x; }; st.replaceChildren(e('moeda', '#8a5a00', String(d.fakes), (d.fakes | 0) < 0 ? 'neg' : ''), e('coxa', '#b5521a', Math.round(n * 100) + '%'));
         if (d.precisaBanho) st.appendChild(e('banho', d.precisaBanho === 'cloro' ? '#2f6f9a' : '#2f7a2a', T(TX.suado))); if (cf) st.appendChild(e('cafe', '#7a4a14', T(TX.ativo)));
       }
-      const k = M.aba === 'zap' ? 'z' + z.length + (z.length ? z[z.length - 1].q + z[z.length - 1].l[0] : '') + (CT() ? CT().chave() : '') : 'h' + (s.dentro ? 1 : 0) + JSON.stringify(M.L.map((r) => [r.k, r.sub, naMarca(r)])) + (D ? [Math.round(frac(D) * 60), D.itens.map((r) => r.v), D.mao && D.mao.k, (D.cores || []).map((c) => c.cor)].join() : ''); if (k === M.k) return; M.k = k;
+      const k = M.aba === 'zap' ? 'z' + z.length + (z.length ? z[z.length - 1].q + z[z.length - 1].l[0] : '') + (CT() ? CT().chave() : '') : 'h' + (s.dentro ? 1 : 0) + JSON.stringify(M.L.map((r) => [r.k, r.sub, naMarca(r)])) + (D ? [Math.round(frac(D) * 60), D.itens.map((r) => r.v), D.mao && D.mao.k, (D.cores || []).map((c) => c.cor)].join() : '') + (s.bilhetes ? s.bilhetes.tem().length : '') + (s.halloween && s.halloween.podeVestir() ? s.halloween.agoraUsa() : ''); if (k === M.k) return; M.k = k;
       if (M.aba === 'zap') {
         const av = z.slice().reverse().map((m) => { const e = no('section', 'ms' + (M.lidas.has(m) ? ' nova' : '')), p = no('p'); p.append(no('b', '', m.de), no('span', '', m.q || '')); e.appendChild(p); for (const t of m.l) e.appendChild(no('div', '', t)); return e; });
         if (CT()) CT().tela({ no, ic, el, rol, som: api.som, avisos: av, fechar, refazer: (topo) => { M.k = ''; if (topo) rol.scrollTop = 0; pintar(); } }); else rol.replaceChildren(...(av.length ? av : [no('p', 'vz', T(TX.semMsg))])); return;   // (8.11.0) os contatos, as conversas e, embaixo, os avisos
@@ -152,7 +152,9 @@
         if (vai) { const o = no('span', 'on'), m = no('span', 'm'), sv = ic('seta', 14, naMarca(r) ? '#a8601a' : '#2f6f9a'); o.append(m, sv); e.appendChild(o); r.elM = m; r.elS = sv; if (naMarca(r)) e.setAttribute('aria-pressed', 'true'); e.onclick = () => { api.som(); marcar(r); }; }
         F.push(e);
       }
-      if (!M.L.length) F.push(no('p', 'vz', T(TX.nada))); const y = rol.scrollTop; rol.replaceChildren(...F); rol.scrollTop = y; setas();
+      if (!M.L.length) F.push(no('p', 'vz', T(TX.nada))); const BI = s.bilhetes; if (BI && BI.tem().length) { const e = no('button', 'li'), t = no('div'); e.type = 'button'; t.append(no('b', '', BI.rotulo()), no('small', '', BI.conta())); e.append(ic('missao', 20, '#2f6f9a'), t); e.onclick = () => { const L = BI.tem(); BI.abrir(L[L.length - 1]); }; F.push(e); }   // (8.13.0) os bilhetes pescados, sempre à mão
+      const HW = s.halloween; if (HW && HW.podeVestir()) { const e = no('button', 'li'), t = no('div'); e.type = 'button'; t.append(no('b', '', HW.rotulo()), no('small', '', HW.agoraUsa())); e.append(ic('missao', 20, '#7a4fb0'), t); e.onclick = () => { api.som(); fechar(); HW.guardaRoupa(); }; F.push(e); }   // (8.13.0) a fantasia, só no dia do Halloween
+      const y = rol.scrollTop; rol.replaceChildren(...F); rol.scrollTop = y; setas();
     }
     function cartaoTurno(D, P) {
       const e = no('section', 'tu'), c = no('div', 'c'), tr = no('span'), en = no('i'); en.style.width = Math.round(frac(D) * 100) + '%'; tr.appendChild(en); c.append(ic(D.ico, 20, '#a8601a'), no('b', '', T(TX.turno)), tr, no('b', '', api.fmtHora(D.fim % 24))); e.appendChild(c); const it = no('div', 'it');
