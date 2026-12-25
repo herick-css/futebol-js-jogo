@@ -11,6 +11,8 @@
    - QUANTAS: de 1 a 4 no segundo tempo, conforme a importância do jogo (peso(): fase da copa, clássico, reta final, briga por título ou contra a queda).
      Um gol, uma expulsão e os minutos finais passam na frente do sorteio. Jogando você mesmo, saem menos. S.ivs guarda as últimas para não repetir.
    - A TELA fica embaixo, sem escurecer o campo, e a partida espera (12 s; depois disso vale a última escolha).
+   - (8.12.2, pedido do Herick) ESTAS LISTAS SÃO SÓ DA PRANCHETA (a simulada em 2D). Na partida comandada ou jogada, o que se lê tem que ter acontecido em campo:
+     as situações e as respostas vêm do mestreLances.js (IT3, ST3 e R3), e sem um lance de verdade não há pergunta.
    - ctx (mestreJogo.js) = { modo, J, min, gp, gc, campo: [{ j, lu, cd, am }], bco, at, subs, trocar, hab(v, filtro, min), deles(v, min), plano(o), falar }.
    ===================================================================================================================== */
 (() => {
@@ -148,16 +150,17 @@
   }
   function quadro(c) {
     const s = S(), J = c.J, t = M.tabela ? M.tabela() : [], n = t.length || 10, i = t.findIndex((x) => x.k === 'eu' || x[0] === 'eu'), dif = M.forca(J.adv).media - M.mediaTime(), L = c.campo; if (!G0 || G0.J !== J) G0 = { J, usou: new Set(), hora: null, ids: new Set(), gp: c.gp, gc: c.gc, n: L.length };
-    return { c, J, L, d: c.gp - c.gc, min: c.min, casa: J.casa && !J.neutro, dif, fav: dif < -0.3, at: c.at || {}, mo: L.reduce((a, x) => a + x.j.m, 0) / Math.max(1, L.length), cd: L.reduce((a, x) => a + x.cd, 0) / Math.max(1, L.length), imp: peso(J), risco: s.div !== 'V' && i >= n - 5 && J.tipo !== 'C' && s.sem > 6, titulo: i === 0 && s.comp.R.length - (J.r || 0) < s.comp.R.length * 0.6, usou: G0.usou, ev: '' };
+    return { c, J, L, d: c.gp - c.gc, min: c.min, casa: J.casa && !J.neutro, dif, fav: dif < -0.3, at: c.at || {}, mo: L.reduce((a, x) => a + x.j.m, 0) / Math.max(1, L.length), cd: L.reduce((a, x) => a + x.cd, 0) / Math.max(1, L.length), imp: peso(J), risco: s.div !== 'V' && i >= n - 5 && J.tipo !== 'C' && s.sem > 6, titulo: i === 0 && s.comp.R.length - (J.r || 0) < s.comp.R.length * 0.6, usou: G0.usou, ev: '', F: c.modo !== 'prancheta' && K.LA ? K.LA.fatos(c.min) : null };
   }
   function escolher(LS, q) {
     const s = S(), v = s.ivs || (s.ivs = []), P = []; let t = 0; for (const x of LS) { if (G0.ids.has(x[0])) continue; let w = 0; try { w = x[1](q); } catch (e) { w = 0; } if (!w) continue; const k = v.lastIndexOf(x[0]); if (k >= 0 && w < 14) w *= k > v.length - 12 ? 0.08 : 0.4; P.push([x, w]); t += w; }
-    for (let g = 0; g < 8 && P.length; g++) { let r = Math.random() * t, i = 0; while (i < P.length - 1 && (r -= P[i][1]) > 0) i++; const x = P[i][0]; let C = null; try { C = x[2](q); } catch (e) { C = null; } t -= P[i][1]; P.splice(i, 1); if (!C || C.j === undefined && x[2] !== nada) continue; G0.ids.add(x[0]); v.push(x[0]); while (v.length > 40) v.shift(); const O = x[5].filter((o) => o[0] !== 'troca' || C.b && q.c.subs < 5); return { x, C, O }; } return null;
+    for (let g = 0; g < 8 && P.length; g++) { let r = Math.random() * t, i = 0; while (i < P.length - 1 && (r -= P[i][1]) > 0) i++; const x = P[i][0]; let C = null; try { C = x[2](q); } catch (e) { C = null; } t -= P[i][1]; P.splice(i, 1); if (!C || C.j === undefined && !C.ok && x[2] !== nada) continue; G0.ids.add(x[0]); v.push(x[0]); while (v.length > 40) v.shift(); const O = x[5].filter((o) => o[0] !== 'troca' || C.b && q.c.subs < 5); return { x, C, O }; } return null;
   }
-  const val = (C, c) => [C.j ? C.j.n : '', C.b ? C.b.n : C.k ? C.k.n : '', c.campo.length];
+  const val = (C, c) => [C.j ? C.j.n : '', C.b ? C.b.n : C.k ? C.k.n : '', c.campo.length, C.m == null ? '' : C.m, C.n == null ? '' : C.n, C.o || '', C.x || ''];
   const quemE = (w, C, J) => (w === 'j' ? [K.pos(C.j.p), C.j.n] : w === 'b' ? [K.pos(C.b.p), C.b.n] : w === 'm' ? [K.ico('cruz', 20), K.EV.quemFala('m', {})] : w === 't' ? [K.ico('gente', 20), K.EV.quemFala('t', {})] : w === '4' ? [K.ico('apito', 20), T(TX.quarto)] : w === 'v' ? [K.emb(J.adv, 24), T(TX.rival)] : [K.ico('prancheta', 20), K.VI.temAux() ? K.VI.nomeAux() : K.EV.quemFala('a', {})]);
+  const frase = (t, a) => Tf(t, ...a).replace(/([^.])\.\.(?!\.)/g, '$1.');   // (8.12.2) nome que já termina em ponto ("Cocada A.") no fim da frase
   function valer(q, s0, i) {                                             // aplica a escolha. Devolve [texto, bom]
-    const [po] = s0.O[i], P = PO[po], C = s0.C, p = clamp(P.p(q, C), 0.12, 0.88), bom = Math.random() < p; if (P.antes) P.antes(q.c, C); if (po === 'troca') { G0.usou.add(C.b.id); } (bom ? P.b : P.r)(q.c, C); return [Tf(pk(bom ? P.B : P.R), ...val(C, q.c)), bom];
+    const [po] = s0.O[i], P = PO[po], C = s0.C, p = clamp(P.p(q, C), 0.12, 0.88), bom = Math.random() < p; if (P.antes) P.antes(q.c, C); if (po === 'troca') { G0.usou.add(C.b.id); } (bom ? P.b : P.r)(q.c, C); if (q.F) { K.LA.depois(po, bom); return [frase(K.LA.R3[po][bom ? 0 : 1], val(C, q.c)), bom]; } return [frase(pk(bom ? P.B : P.R), val(C, q.c)), bom];
   }
   function css() {
     if (document.getElementById('ivCss')) return; const c = document.createElement('style'); c.id = 'ivCss'; c.textContent = `body.meJogo #mestre .meVeu.ivV, #mestre .meVeu.ivV { align-items: flex-end; background: linear-gradient(180deg, rgba(4,10,24,0) 45%, rgba(4,10,24,.5)); } #mestre .ivC { width: min(620px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 8px 9px; background: rgba(9,20,42,.95); border: 2px solid var(--mjB, #4a6c94); color: #f2f6ff; } #mestre .ivT { display: flex; align-items: flex-start; gap: 8px; } #mestre .ivT .g { flex: 1 1 auto; min-width: 0; } #mestre .ivT small { display: block; font: 700 11px/1.1 var(--font-body); color: #ffd23a; margin-bottom: 3px; } #mestre .ivT p { margin: 0; font: 600 13.5px/1.25 var(--font-body); }
@@ -172,17 +175,18 @@
         K.clique(r[1] ? 'perfeito' : 'clique');
         const ad = () => seg || !K.AN ? '' : K.AN.botao('intervalo', q.J._ad || (q.J._ad = {}), () => { q.c.hab(0.1, null, 20); fim(); }); v._esc = fim; K.pinta(v, () => '<div class="ivC" role="dialog"><p class="ivR ' + (r[1] ? 'bom' : 'mau') + '">' + K.esc(r[0]) + '</p>' + (seg ? '' : '<div class="ivF">' + ad() + K.btn(fim, K.esc(T(TX.segue)), 'pxPrim') + '</div>') + '</div>'); if (seg) { v.addEventListener('pointerdown', fim); setTimeout(fim, 2200); }
       };
-      v._esc = () => escolha(u); K.pinta(v, () => '<div class="ivC" role="dialog"><div class="ivT">' + ic + '<div class="g"><small>' + K.esc(nome) + '</small><p>' + K.esc(Tf(s0.x[4], ...a)) + '</p></div></div><div class="ivO">' + s0.O.map((o, i) => K.btn(() => escolha(i), K.ico(PO[o[0]].ic, 16) + '<b>' + K.esc(Tf(o[1], ...a)) + '</b>', 'cru mjOrd')).join('') + '</div>' + (seg ? '<div class="ivB" aria-label="' + K.esc(T(TX.tempo)) + '"><i></i></div>' : '') + '</div>');
+      v._esc = () => escolha(u); K.pinta(v, () => '<div class="ivC" role="dialog"><div class="ivT">' + ic + '<div class="g"><small>' + K.esc(nome) + '</small><p>' + K.esc(frase(s0.x[4], a)) + '</p></div></div><div class="ivO">' + s0.O.map((o, i) => K.btn(() => escolha(i), K.ico(PO[o[0]].ic, 16) + '<b>' + K.esc(Tf(o[1], ...a)) + '</b>', 'cru mjOrd')).join('') + '</div>' + (seg ? '<div class="ivB" aria-label="' + K.esc(T(TX.tempo)) + '"><i></i></div>' : '') + '</div>');
       if (seg) { const b = v.querySelector('.ivB i'); iv = setInterval(() => { const f = 1 - (performance.now() - t0) / (seg * 1000); if (!v.isConnected) { clearInterval(iv); res(); return; } if (f <= 0) { escolha(u); return; } b.style.transform = 'scaleX(' + f.toFixed(3) + ')'; }, 100); }
     });
   }
   // no intervalo: alguém fala antes da tela de sempre (devolve null para ela aparecer em seguida)
-  async function intervalo(c) { const q = quadro(c); if (q.imp < 2 && Math.random() < 0.25) return null; const s0 = escolher(IT, q); if (s0) await perguntar(q, s0, 0); G0.gp = c.gp; G0.gc = c.gc; G0.n = c.campo.length; return null; }
+  async function intervalo(c) { const q = quadro(c); if (q.imp < 2 && Math.random() < 0.25) return null; const s0 = escolher(q.F ? K.LA.IT3 : IT, q); if (s0) await perguntar(q, s0, 0); G0.gp = c.gp; G0.gc = c.gc; G0.n = c.campo.length; return null; }
   // uma vez por minuto, dos 46 aos 89. Um gol ou uma expulsão valem na hora; o resto tem hora marcada
   async function momento(c) {
     const q = quadro(c), g = G0; if (!g.hora) { const n = clamp(Math.round([1, 1.5, 2, 2.6, 3.2, 4][q.imp] * (c.modo === 'jogar' ? 0.6 : 1) + Math.random() - 0.4), 1, 4); g.hora = []; for (let i = 0; i < n; i++) g.hora.push(Math.round(49 + (i + 0.2 + Math.random() * 0.7) * 38 / n)); g.ult = 45; g.gols = 0; }
     q.ev = c.campo.length < g.n ? 'v' : c.gc > g.gc ? 'gc' : c.gp > g.gp ? 'gp' : ''; g.gp = c.gp; g.gc = c.gc; g.n = c.campo.length; const forte = q.ev === 'v' || q.ev && g.gols < (q.imp >= 3 ? 2 : 1) && Math.random() < (c.modo === 'jogar' ? 0.45 : 0.75), hora = g.hora.length && c.min >= g.hora[0]; if (hora) g.hora.shift(); if (!forte && !hora || c.min - g.ult < 4) return null;
-    const s0 = escolher(forte ? ST.filter((x) => x[1](q) >= 14) : ST, q) || null; if (!s0) return null; if (forte) g.gols++; g.ult = c.min; await perguntar(q, s0, 12); return 1;
+    const LS = q.F ? K.LA.ST3 : ST, s0 = escolher(forte ? LS.filter((x) => x[1](q) >= 14) : LS, q) || null; if (!s0) { if (q.F && hora) g.hora.unshift(c.min + 1); return null; }   // (8.12.2) no 3D, sem lance de verdade para contar, espera o próximo minuto
+    if (forte) g.gols++; g.ult = c.min; await perguntar(q, s0, 12); return 1;
   }
-  window.FutebolJS.registrarFase({ id: 'mestreIntervalo', nome: 'Mestre de Clube (o intervalo e o segundo tempo)', nucleoMinimo: '8.12.0', iniciar: async () => {}, ligar: (k) => { K = k; M = k.M; }, intervalo, momento, peso, IT, ST, PO, _t: { quadro, escolher, valer, perguntar, val, zerar: () => { G0 = null; } } });
+  window.FutebolJS.registrarFase({ id: 'mestreIntervalo', nome: 'Mestre de Clube (o intervalo e o segundo tempo)', nucleoMinimo: '8.12.0', iniciar: async () => {}, ligar: (k) => { K = k; M = k.M; }, intervalo, momento, peso, par, IT, ST, PO, _t: { frase, quadro, escolher, valer, perguntar, val, zerar: () => { G0 = null; } } });
 })();

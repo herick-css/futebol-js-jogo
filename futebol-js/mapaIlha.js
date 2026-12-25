@@ -12,6 +12,7 @@
      convite marcados (compromissosMarcados) e evento (a feira de domingo, o pagode de sábado, a festa do terreiro, o cinema). Aparecem no pino e na lista "Hoje".
    - criar(api) devolve { abrir, fechar, aberto, quadro, agenda, lugares, montar, desmontar, ilha, hud, _M }. api = apiMapaIlha() do cidade.js.
        quadro(dt)  o cidade.js chama no fim do gancho: desenha a ilha e segura o desenho da rua (RENDER_PAUSADO) enquanto o mapa está aberto.
+   - (8.12.2, pedido do Herick) QUEM ANDA NO MAPA é o personagem dele em miniatura, com a roupa de agora (vestir e andarMini), como na cidade grande.
    - Não salva nada: lugares conhecidos, marca e cor são os de sempre (dados.descobertos, entrou, casasConhecidas, corMarca).
    - DESEMPENHO: a ilha é montada na primeira vez (perto de 50 ms) e fica guardada até a festa do mês mudar ou a cidade fechar. Aberta: umas 25 chamadas de desenho,
      menos que a rua.
@@ -97,7 +98,16 @@
     function montar(raiz, o) {
       const s = S(), f = festa(); if (M.hud) M.hud.limpar(); if (M.ilha && M.raizS !== s.chaoImg) { M.ilha.limpar(); M.ilha = null; }
       if (!M.ilha) { const a = corDe(); M.ilha = V().criar({ chao: chao(), hora: dd().hora, festa: f, pele: a.pele, camisa: a.camisa, aoRaio: (d) => { const at = 160 + Math.min(1500, d * 9); setTimeout(() => { if (M.vis && S() && S().ativo) api.trovao(); }, at); } }); M.raizS = s.chaoImg; M.festa = f; } else if (M.festa !== f) { M.festa = f; M.ilha.festa(f); }
-      M.ilha.hora(dd().hora, true); tempo(true); M.ilha.jogador(s.jog.x, s.jog.z, s.jog.yaw); M.hud = V().painel(raiz, M.ilha, o); return M.ilha;
+      M.ilha.hora(dd().hora, true); tempo(true); M.ilha.jogador(s.jog.x, s.jog.z, s.jog.yaw); vestir(); M.hud = V().painel(raiz, M.ilha, o); return M.ilha;
+    }
+    // (8.12.2, pedido do Herick: "eu gostaria que fosse um modelo dele pequenininho, assim como é na cidade grande") QUEM APARECE NO MAPA é uma cópia do boneco dele (veiculos.js: clonar): o rosto,
+    // o cabelo e a roupa de agora. Refeita a cada vez que o mapa abre. A cópia usa as mesmas malhas e pinturas do original: não pesa e não há o que descartar. Enquanto o arquivo não chega, fica o de blocos
+    const PE = 4.6; let mini = null, tMini = 0;
+    async function vestir() {
+      try { const vm = window.FutebolJS._veiculos || await Fases.carregar('veiculos'), J = S() && S().jog; if (!M.ilha || !M.ilha.avatar || !J || !J.m) return; const q = vm.clonar(J), g = new THREE.Group(); g.add(q.raiz); g.scale.setScalar(PE); M.ilha.avatar(g); M.ilha.altoEu = PE * 1.95 + 2.6; mini = q; } catch (e) { console.warn('[Mapa] personagem:', e); mini = null; if (M.ilha && M.ilha.avatar) M.ilha.avatar(null); }   // altoEu: a marca amarela fica acima da cabeça
+    }
+    function andarMini(dt) {                                               // as pernas e os braços andam durante a viagem; parado, em pé
+      if (!mini) return; const on = M.ilha.viajando; tMini = on ? tMini + dt * 11 : 0; const a = on ? Math.sin(tMini) * 0.62 : 0; mini.pernaE.rotation.z = a; mini.pernaD.rotation.z = -a; mini.bracoE.rotation.x = 0; mini.bracoE.rotation.z = on ? -a * 0.8 : 0.08; mini.bracoD.rotation.z = on ? a * 0.8 : -0.08;
     }
     function tempo(ja) { const C = S().clima; if (!C || !M.ilha) return; M.ilha.clima({ nuv: Math.min(1, C.nuv * 1.06), chuva: C.chuva, neve: C.neve || 0, nebl: C.nebl || 0 }, ja); }
     const ceu = () => { const C = S().clima || {}, h = dd().hora; return C.neve > 0.3 ? 'neve' : C.chuva > 0.3 ? 'chuva' : C.nebl > 0.35 ? 'neblina' : C.nuv > 0.35 ? 'nuvem' : h < 6.2 || h >= 19.5 ? 'lua' : 'sol'; };
@@ -105,9 +115,9 @@
     function quadro(dt) {
       if (!M.vis || !M.ilha) return; const s = S();
       if (M.modo === 'historia' && !M.indo && (s.modo !== 'livre' || s.dentro)) { fechar(true); return; }   // uma cena, uma ligação ou a madrugada: a tela é dela
-      const d = dd(); M.ilha.hora(d.hora); tempo(); if (!M.ilha.viajando) M.ilha.jogador(s.jog.x, s.jog.z, s.jog.yaw); if (s.clima) s.clima.trov = Math.max(s.clima.trov, 6);   // (os raios com o mapa aberto são os da ilha)
+      const d = dd(); M.ilha.hora(d.hora); tempo(); if (!M.ilha.viajando) { const P = M.pos || s.jog; M.ilha.jogador(P.x, P.z, P.yaw); } if (s.clima) s.clima.trov = Math.max(s.clima.trov, 6);   // (os raios com o mapa aberto são os da ilha)
       if (M.modo === 'historia' && (M.tL -= dt) <= 0) { M.tL = 1; atualizar(); }
-      M.ilha.tick(dt); M.hud.tick(); pausarRender(true); { const q = () => renderer.render(M.ilha.cena, M.ilha.camera), m = typeof GRAFICOS !== 'undefined' && GRAFICOS.motor; if (m && m.comCor) m.comCor(q); else q(); }   // (8.8.6) no Bonito, com a cor final dele
+      andarMini(dt); M.ilha.tick(dt); M.hud.tick(); pausarRender(true); { const q = () => renderer.render(M.ilha.cena, M.ilha.camera), m = typeof GRAFICOS !== 'undefined' && GRAFICOS.motor; if (m && m.comCor) m.comCor(q); else q(); }   // (8.8.6) no Bonito, com a cor final dele
     }
     let kAnt = ''; function atualizar(ja) { const L = lugares(), k = L.map((l) => l.id + (l.fechado ? 0 : 1) + (l.aqui ? 'a' : '') + (l.selo || '') + (l.seloTx || '')).join('|'); if (ja || k !== kAnt) { kAnt = k; M.hud.lugares(L); } }
 
@@ -117,7 +127,7 @@
     function abrir() {
       const s = S(); if (M.vis || !s || s.modo !== 'livre' || s.dentro) return false;
       const raiz = document.getElementById('raizJogo') || document.body, mk = s.marca && s.marca.mao ? { id: s.marca.id || null, x: s.marca.x, z: s.marca.z, nome: '' } : null; M.modo = 'historia';
-      montar(raiz, { lugares: [], cores: api.CORES_MARCA, cor: dd().corMarca || api.CORES_MARCA[0], marca: mk, hora: () => dd().hora, dia: () => T(api.DIAS_SEM[api.diaSemana()]) + ' ' + api.Calendario.curto(dd()), ceu, jog: () => S().jog,
+      montar(raiz, { lugares: [], cores: api.CORES_MARCA, cor: dd().corMarca || api.CORES_MARCA[0], marca: mk, hora: () => dd().hora, dia: () => T(api.DIAS_SEM[api.diaSemana()]) + ' ' + api.Calendario.curto(dd()), ceu, jog: () => M.pos || S().jog,
         tempoIr: (l) => (longeDe(l) ? MIN_IDA : null), podeIr, aoIr: ir, aoFechar: () => fechar(), aoMarcar: (p) => { const s2 = S(), mm = api.marcaDaMissao(), l = p && p.id ? ponto(V().LUGARES.find((q) => q.id === p.id) || p) : p; if (p) { api.definirMarca(l.x, l.z); s2.marca.mao = true; s2.marca.id = p.id; } else api.definirMarca(mm ? mm.x : null, mm ? mm.z : null); s2.marcaMis = mm; }, aoCor: (c) => { dd().corMarca = c; const m = S().marca; const mm = api.marcaDaMissao(); api.definirMarca(m ? m.x : null, m ? m.z : null); if (m) Object.assign(S().marca, { mao: m.mao, id: m.id }); S().marcaMis = mm; api.gravar(dd().ponto); } });
       M.hud.el.style.zIndex = 14; kAnt = ''; atualizar(true); if (s.marca && !s.marca.mao) M.ilha.marca(s.marca, dd().corMarca || api.CORES_MARCA[0]);
       M.vis = true; s.mapaAberto = true; const J = s.jog; J.andando = J.correndo = false; api.hudRua(true); api.aviso(''); return true;
@@ -134,17 +144,17 @@
           let pts = [[J.x, J.z]]; try { pts = pts.concat(api.caminhoRede(J.x, J.z, p.x, p.z).map((q) => [q.x, q.z])); } catch (e) { /* em linha reta */ } pts.push([p.x, p.z]); pts = pts.filter((q, i) => !i || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 0.5); let T0 = 0; for (let i = 1; i < pts.length; i++) T0 += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
           const seg = Math.max(1.4, Math.min(3.2, T0 / 55)), h0 = MIN_IDA / 60; let gasto = 0; const passo = seg * 1000 / 12; M.ilha.zoomAtual > 1.3 && M.ilha.irPara(p.x, p.z);
           const id = setInterval(() => { const q = S(); if (!q || !q.ativo || gasto >= 12 || q.modo !== 'livre') return; gasto++; api.tickHorario(h0 / 12 / api.H_POR_S); }, passo);   // a meia hora corre no relógio durante a viagem, em doze pedaços
-          try { await M.ilha.viajar(pts, seg); } finally { clearInterval(id); const q = S(); if (q && q.ativo && q.modo === 'livre' && gasto < 12) api.tickHorario(h0 * (12 - gasto) / 12 / api.H_POR_S); }
+          try { await M.ilha.viajar(pts, seg); M.pos = p; } finally { clearInterval(id); const q = S(); if (q && q.ativo && q.modo === 'livre' && gasto < 12) api.tickHorario(h0 * (12 - gasto) / 12 / api.H_POR_S); }
         }
         const q = S(); if (!q || !q.ativo) return; if (q.modo !== 'livre') { fechar(true); return; }                                         // o relógio passou de uma hora com cena (a madrugada, por exemplo): ela manda
         await api.preto(true, 220); J.rota = null; J.andando = J.correndo = false; J.x = p.x; J.z = p.z; J.yaw = J.yawAlvo = p.yaw || 0; J.y = api.altura(J.x, J.z); if (q.marca && q.marca.mao && (q.marca.id === l.id || Math.hypot(q.marca.x - J.x, q.marca.z - J.z) < 4)) api.definirMarca(null); q.cam.yaw = Math.atan2(-Math.cos(J.yaw), Math.sin(J.yaw)); q.cam.snap = true;
         fechar(); try { api.reorganizarRua(); } catch (e) { /* nada */ } api.gravar(dd().ponto || 'chegada'); await api.esperar(90); await api.preto(false, 320);
       } catch (e) { console.warn('[Mapa] viagem:', e); try { await api.preto(false, 200); } catch (e2) { /* nada */ } fechar(); }
-      finally { M.indo = false; }
+      finally { M.indo = false; M.pos = null; }   // (8.12.2) M.pos: chegou, e fica lá até a tela escurecer (ele voltava para o ponto de saída por um instante)
     }
 
     // ================================================================ O MODO CARREIRA: só a maquete e os pinos; a lógica é do carreira.js
-    function mostrar(raiz, o) { M.modo = 'carreira'; montar(raiz, Object.assign({ hora: () => dd().hora, ceu, jog: () => S().jog }, o)); M.vis = true; kAnt = ''; return M.hud; }
+    function mostrar(raiz, o) { M.modo = 'carreira'; montar(raiz, Object.assign({ hora: () => dd().hora, ceu, jog: () => M.pos || S().jog }, o)); M.vis = true; kAnt = ''; return M.hud; }
     function esconder() { if (!M.vis) return; M.vis = false; pausarRender(false); if (M.hud) { M.hud.limpar(); M.hud = null; } }
     function limpar() { fechar(true); if (M.hud) M.hud.limpar(); if (M.ilha) M.ilha.limpar(); M.ilha = M.hud = null; }
     return { abrir, fechar, aberto: () => M.vis, quadro, agenda, lugares, ponto, arruma, mostrar, esconder, limpar, ir, _M: M };

@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.12.1';
+const VERSAO_JOGO = '8.12.2';
+// 8.12.2 (pedido do Herick): O GOL DE FALTA NO TUTORIAL conta (história e carreira): a aula espera a câmera lenta da falta terminar. A IA SAI MENOS PELAS LATERAIS: quem conduz não atravessa a linha, o passe
+//   leva só a força que cabe até ela, e quem recebe a bola alta mata no peito em vez de deixar passar. MESTRE DE CLUBE: os avisos do Treino apontam para o Relatório e somem; na partida comandada ou jogada, as
+//   perguntas falam só de lances que aconteceram (mestreLances.js, novo; as de brincadeira ficam na prancheta); no mapa o dia passa, o tempo vira e as nuvens atravessam o campo (mestreMapa.js), e o céu do jogo é o
+//   mesmo do mapa. CIDADEZINHA: quem aparece no mapa é o personagem dele em miniatura (mapaIlha.js).
 // 8.12.1 (pedido do Herick): O BONITO NA CIDADEZINHA voltou a pesar como antes da 8.8.6: os cantos escuros são pintados uma vez só por ponto da tela, e não em cada material (graficos.js); os enfeites das festas
 //   são desenhados em pedaços, só os que estão perto e no quadro (festasVila.js). OS BRINQUEDOS DO TERREIRO ficam parados até alguém subir, e o INTERAGIR sobe de verdade, sozinho ou com alguém (terreiro.js, bairroFestas.js).
 // 8.12.0 (pedido do Herick): O MESTRE DE CLUBE CRESCE. Os prédios têm 10 níveis e a divisão libera (várzea 5, Acesso 6, 2ª 8, 1ª 10);
@@ -8545,7 +8549,7 @@ function aiDecide(p, dt) {
     const t = formationTarget(p, false);
     return seek(p, t.x, t.z, CONFIG.AI_WALK * 0.5);
   }
-  if (holder === p) return aiCarry(p, dt);
+  if (holder === p) return cuidarDaLinha(p, aiCarry(p, dt));
   // Passe vindo para ele: corre até onde a bola vai chegar (ou até a bola, se ela já estiver perto).
   const PT = G.passTarget;
   if (PT && PT.p === p && !holder) {
@@ -8864,6 +8868,15 @@ function posicaoSentinela(p, q) {
   return { x: clamp(q.x + gx / gl * dist, -HALF_L + 1.2, HALF_L - 1.2), z: clamp(q.z + gz / gl * dist, -HALF_W + 1.2, HALF_W - 1.2) };
 }
 
+// (8.12.2, o Herick viu a IA sair muito pela lateral, "como se esperasse um campo maior") A LINHA DO LADO: quem conduz fugia para o lado contrário do marcador sem olhar quanto campo sobrava.
+//   Perto da linha, a parte da corrida que vai para fora diminui até zerar (a que vai para a frente cresce na mesma medida); colado nela, volta para dentro.
+function cuidarDaLinha(p, v) {
+  if (!v || p.role === 'GK') return v;
+  const s = Math.sign(p.z || 1), sobra = HALF_W - Math.abs(p.z), m = campoGrande() ? 3.6 : campoPequeno() ? 2 : 2.6, fora = v.vz * s, sp = Math.hypot(v.vx, v.vz);
+  if (sobra > m || sp < 0.3 || (fora <= 0 && sobra > 0.8)) return v;
+  const k = clamp((sobra - 0.8) / (m - 0.8), 0, 1), vz = sobra < 0.8 ? -s * Math.max(sp * 0.3, -fora) : v.vz * k * k;
+  return Object.assign({}, v, { vx: Math.sign(v.vx || p.dir) * Math.sqrt(Math.max(0, sp * sp - vz * vz)), vz });
+}
 function aiCarry(p, dt) {
   if (G.state !== 'play') return { vx: 0, vz: 0 };
   if (G.sp && G.sp.taker === p) return aiSetPiece(p, dt);   // lateral/escanteio: espera e escolhe
@@ -9379,6 +9392,7 @@ function bestPassReceiver(p, opts = {}) {
     if (J && J.tipo === 'lado' && Math.abs(plano.tz) > HALF_W * 0.38 && avanco > 0) sc += 2.2;
     if (J && J.tipo === 'enfiada' && plano.style === 'espaco') sc += 3;
     if (J && J.tipo === 'tabela' && d < 14 * Math.max(0.7, ESC) && !t.isUser) sc += 1.5;
+    if (HALF_W - Math.abs(plano.tz) < 3 * ESC_W && plano.dz * plano.tz > 0 && Math.abs(plano.dz) > 0.5) sc -= 1;   // (8.12.2) toque na direção da linha, com pouco campo depois: só se não houver outro melhor
     if (sc > bs) { bs = sc; best = t; bestPlano = plano; }
   }
   if (best) { best._plano = bestPlano; best._nota = bs; }
@@ -9433,9 +9447,11 @@ function planoDePasse(from, to, style) {
     if (v < 2) { tx += ax / al * 3; tz += az / al * 3; }
     tx = clamp(tx, -HALF_L + 6, HALF_L - 6);
   }
-  tx = clamp(tx, -HALF_L + 1, HALF_L - 1); tz = clamp(tz, -HALF_W + 1, HALF_W - 1);
+  // (8.12.2) o ponto do passe guarda uma folga da lateral (antes, 1 m: a bola passava dele e saía). Só chega mais perto da linha se quem recebe já está lá
+  const daMao = style === 'throw' || style === 'throwAlto' || style === 'pe', folga = daMao || style === 'cross' ? 1 : campoGrande() ? 3 : campoPequeno() ? 1.6 : 2.2, zMax = Math.max(HALF_W - folga, Math.min(Math.abs(to.z), HALF_W - 1));
+  tx = clamp(tx, -HALF_L + 1, HALF_L - 1); tz = clamp(tz, -zMax, zMax);
   let dx = tx - from.x, dz = tz - from.z;
-  const d = Math.hypot(dx, dz) || 1;
+  let d = Math.hypot(dx, dz) || 1;
   dx /= d; dz /= d;
   // Pelo alto quando a linha está bloqueada, quando é longe, ou às vezes nas distâncias médias.
   if (!style && !chao) {
@@ -9444,9 +9460,12 @@ function planoDePasse(from, to, style) {
     if ((blocked && d > 10) || d > 28 || (d > 16 && Math.random() < 0.2)) style = 'lob';
   }
   // Rasteiro: chega no companheiro ainda com força (5 a 8 m/s), sem passar dele.
-  let speed = clamp(velRasteira(d, clamp(4 + d * 0.12, 5, 8)), 7, 22);   // (8.0.53) o rasteiro longo no máximo 22 m/s (era 26)
+  // (8.12.2) indo na direção da lateral: a bola chega com a força que ainda cabe até a linha, e a alta cai mais para dentro (ela quica e segue)
+  const paraFora = !daMao && style !== 'cross' && dz * tz > 0, cabe = paraFora ? (HALF_W - Math.abs(tz)) / Math.max(0.05, Math.abs(dz)) : 99, chega = (v) => (cabe < 14 ? Math.max(2.4, Math.min(v, velRasteira(cabe, 0.2))) : v);
+  if (paraFora && (style === 'lob' || style === 'long') && cabe < 9) { tz -= Math.sign(tz) * Math.min(3.2, (9 - cabe) * Math.abs(dz) * 0.6) * (campoGrande() ? 1 : 0.6); dx = tx - from.x; dz = tz - from.z; d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d; }
+  let speed = clamp(velRasteira(d, chega(clamp(4 + d * 0.12, 5, 8))), 7, 22);   // (8.0.53) o rasteiro longo no máximo 22 m/s (era 26)
   let vy = 0.4, T = null;
-  if (style === 'espaco') speed = clamp(velRasteira(d, 4.5), 7, 26);
+  if (style === 'espaco') speed = clamp(velRasteira(d, chega(4.5)), 7, 26);
   if (style === 'lob') {
     // Parábola que cai no ponto do passe: tempo de voo T, subida vy = g·T/2, velocidade com a resistência do ar.
     T = clamp(0.75 + d * 0.042, 1.0, 3.0);   // (8.0.53, bug do Herick: "a bola vai para a outra ponta EXTREMAMENTE rápida") o tempo de voo cresce com a distância (antes parava em 1,9 s: 50 m saíam a mais de 30 m/s)
@@ -9704,7 +9723,14 @@ function aiBolaAerea(p) {
   const desce = ball.vy < -0.5;
   if (p.peitoBola !== ball.lastKicker || G.time - (p.peitoT || 0) > 2.5) { p.peitoBola = ball.lastKicker; p.peitoT = G.time; p.vaiPeito = !apertado && Math.random() < clamp(0.75 * fh(p, 'dominio'), 0.3, 0.95); }
   if (ball.y < 1.75 * ec || (ec < 1 && Math.random() < 0.5) || (p.vaiPeito && ball.y < 2.05 * ec)) { if (Math.random() < erroDominioIA(p, Math.hypot(ball.vx, ball.vz, ball.vy), ball.y, ball.vx, ball.vz) * 0.8) { dominioErradoIA(p, true); return; } dominioNoPeito(p); return; }   // (8.0.22) no peito ela também erra   // peito (criança: metade das bolas altas ela também só domina)
-  if (p.vaiPeito && desce) return;                  // espera a bola descer até o peito
+  // espera a bola descer até o peito. (8.12.2) Só se ela descer AINDA perto dele: no passe alto (15 m/s) ela passava direto, quicava e saía pela lateral. Aí ele dá um pulinho e mata no peito
+  const cai = ball.y - 2 * ec, tCai = cai <= 0 ? 0 : (ball.vy + Math.sqrt(ball.vy * ball.vy + 2 * CONFIG.GRAVITY * cai)) / CONFIG.GRAVITY, hv = Math.hypot(ball.vx, ball.vz);
+  if (p.vaiPeito && desce && hv * tCai < 0.6) return;
+  if (p.vaiPeito && ball.y < 2.4 * ec) {
+    p.jumpT = Math.max(p.jumpT || 0, 0.35); p.jumpAlt = 0.3;
+    if (Math.random() < erroDominioIA(p, hv, ball.y, ball.vx, ball.vz) * 0.8) dominioErradoIA(p, true); else dominioNoPeito(p);
+    return;
+  }
   aiCabeceia(p, alvoDeCabeca(p));                   // (7.2.0) só quem está ao alcance da cabeça; ninguém → ajeita para a frente
 }
 // A IA mata no peito: mesma pose do seu domínio no peito, e a bola cai no pé.
@@ -14687,6 +14713,7 @@ function erroDominioIA(p, v, y, bvx, bvz) {
 function dominioErradoIA(p, alta) {
   const k = rand(0.3, 0.55), a = rand(-0.5, 0.5), c = Math.cos(a), sn = Math.sin(a), vx = ball.vx * k, vz = ball.vz * k;
   ball.vx = vx * c - vz * sn; ball.vz = vx * sn + vz * c; ball.vy = alta ? rand(1.2, 2.6) : rand(0.3, 1.6);
+  if (ball.vz * ball.z > 0) { const lim = velRasteira(Math.max(0.4, (HALF_W - Math.abs(ball.z)) * 0.6), 0.2) * (alta ? 0.75 : 1); if (Math.abs(ball.vz) > lim) ball.vz = Math.sign(ball.vz) * lim; }   // (8.12.2) escapou, mas ele amortece: a bola que vai para a lateral não leva mais força do que cabe até a linha
   ball.lastKicker = p; G.lastTouch = p; ball.isShot = false; ball.cruzamento = null; p.controlCd = 0.6; p.ignBolaT = 0.45;
   if (G.possession === p) G.possession = null;
 }
@@ -26143,7 +26170,7 @@ const Fases = (() => {
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
     + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest npcMotor irmaos violeta indigo breno '
-    + 'cenario mestreCenarios mestreForaCampo mestreMiudezas mestre mestreNucleo mestreEventos mestreMapa mestrePredios mestreCidade mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias mestreTreino mestreAnuncio mestreExtras mestreIntervalo mestreAvisos veiculos concessionaria premiacao melhorMundo mdoReacoes presidente').split(' ');
+    + 'cenario mestreCenarios mestreForaCampo mestreMiudezas mestre mestreNucleo mestreEventos mestreMapa mestrePredios mestreCidade mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias mestreTreino mestreAnuncio mestreExtras mestreIntervalo mestreAvisos mestreLances veiculos concessionaria premiacao melhorMundo mdoReacoes presidente').split(' ');
   async function guardarTudo() {
     if (!CacheArq.ativo || guardarTudo.on || (navigator.connection && navigator.connection.saveData)) return 0; guardarTudo.on = true; let n = 0;
     for (const id of TODOS) {
@@ -26623,11 +26650,13 @@ const Historia = (() => {
     const S0 = () => G.stats;
     const fim = async () => {                         // espera a jogada acabar (bola parada / gol contado) antes da próxima parte
       await esperar(2200);
-      await esperarCond(() => !G.golPend && !G.shotCine, { pularEm: 15000 });      // o gol na câmera lenta só é contado ~3 s depois: espera contar antes de comentar
+      await esperarCond(() => !G.golPend && !G.shotCine && !G.faltaCine, { pularEm: 15000 });      // (8.12.2) a câmera da FALTA também segura o gol. O gol na câmera lenta só é contado ~3 s depois: espera contar antes de comentar
       await esperarCond(() => G.state === 'play' && !(G.treinoGol > 0), { pularEm: 15000 });
       // a câmera lenta volta ao normal aos poucos e a bola ainda pode estar a caminho do gol: espera ela se resolver
       // (gol, parada, fora ou com alguém) antes de julgar a jogada — senão o gol "não valia" na aula.
       await esperarCond(() => G.treinoGol > 0 || !!G.possession || G.state !== 'play' || (ballSpeed() < 1.5 && ball.y < 0.5) || Math.abs(ball.x) > HALF_L + 1 || Math.abs(ball.z) > HALF_W + 1, { pularEm: 20000, limite: 7000 });
+      await esperarCond(() => !G.golPend && !G.shotCine && !G.faltaCine, { pularEm: 15000 });   // (8.12.2) a bola já passou da linha, mas o gol da câmera lenta ainda vai ser contado: sem esperar, a falta que entrou virava "Quase"
+      await esperarCond(() => G.state === 'play' && !(G.treinoGol > 0), { pularEm: 15000 });
       await esperar(300);
     };
     await esperar(600);
@@ -26768,7 +26797,7 @@ const Historia = (() => {
     await dizer(T('É isso! Você já sabe o básico: correr, chutar, passar, driblar, fintar e dominar.'));
     // 7. bolas paradas
     await dizer(T('Agora vamos para as bolas paradas! Quando o jogo para, é você quem decide como a bola volta. Primeiro: a falta.'));
-    const gf0 = S0().gols;   // o elogio só vale se a FALTA virou gol (o chute anterior não conta)
+    const gf0 = S0().gols, ga0 = G.golsAula | 0;   // o elogio só vale se a FALTA virou gol (o chute anterior não conta)
     await duasChances({
       tentar: async (n) => {
         const fez = await aulaParada('falta', { x: 6, z: 4 }, { x: 1, z: 7 }, { x: 15, z: -6 }, { x: 6, z: 4 },
@@ -26778,7 +26807,7 @@ const Historia = (() => {
         await fim();
         return false;
       },
-      ok: () => S0().gols > gf0,
+      ok: () => S0().gols > gf0 || (G.golsAula | 0) > ga0,
       sucesso: T('Que golaço de falta! Você leva jeito!'),
       erro1: T('Quase! Mire no gol e acerte a força. Mais uma tentativa!'),
     });
@@ -26963,7 +26992,7 @@ const Historia = (() => {
   function abortar() { G.treinoGol = 0; G.fintaCerta = false; modo = null; esp = null; TT = null; fimResolve = null; pendente = null; if (UI) { UI.obj.hidden = true; UI.pula.hidden = true; } sair(); }
   // Gol no TREINO: só aparece o letreiro e a bola fica na rede por ~1,4 s; depois volta para o jogador (nada de comemoração, replay ou bola no meio do campo).
   const emTreino = () => modo === 'treino' && !!TT;
-  function golNoTreino() {
+  function golNoTreino() { G.golsAula = (G.golsAula | 0) + 1;   // (8.12.2) todo gol da aula conta, mesmo se a bola tocou em alguém antes de entrar
     G.treinoGol = 1.4; G.possession = null; hideKickUI(); showBanner('GOL!', 0, 1.4);
   }
   return { emTreino, golNoTreino, treino, partida, desafio, emPartida, emJogo, ovoPode, ovoBola, ovoFim, atualizar, fimDaPartida, abortar, guardarPendente, confirmarResultado, descartarResultado, sairSalvando, _pendente: () => pendente, _estado: () => ({ modo, TT }) };

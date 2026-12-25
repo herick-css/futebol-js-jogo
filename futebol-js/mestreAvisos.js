@@ -18,8 +18,10 @@
   let K = null, M = null; const S = () => M.S;
 
   // ============================================================================================ AS NOVIDADES
+  // (8.12.2) os avisos do Treino eram uma chave por semana ('t:12', 't:13'...), sem nada na tela para apagar: o número só subia. Agora é uma só ('t:rel', o relatório), e as velhas saem do save
+  const velhos = () => { const s = S(); if (s && s.nov && s.nov.some((n) => /^t:\d/.test(n.c))) s.nov = s.nov.filter((n) => !/^t:\d/.test(n.c)); };
   function itens() {                                                     // { c: chave, d: destino, mudo: nasce visto, fixo: só some quando for resolvido }
-    const s = S(), L = [], p = (c, d, x) => L.push(Object.assign({ c, d }, x));
+    velhos(); const s = S(), L = [], p = (c, d, x) => L.push(Object.assign({ c, d }, x));
     if (M.faltam()) p('falta', { k: 'tatica', aba: 'time' }, { fixo: 1 });
     for (const j of s.jog) { if (j.cg != null && s.sem - j.cg < 12) p('j:' + j.id, { k: 'elenco', aba: 'time' }); if (j.l && M.tem('medico')) p('d:' + j.id + ':' + (j.l.tot || 0), { k: 'pred', p: 'medico', aba: 'geral' }); }
     for (const j of s.jovens) p('b:' + j.id, { k: 'elenco', aba: 'base' });
@@ -41,7 +43,7 @@
   function limpar() { const s = S(); if (!s) return; const tem = {}; for (const i of itens()) tem[i.c] = 1; for (const c in vis()) if (!tem[c]) delete s.visto[c]; if (s.nov) s.nov = s.nov.filter((n) => s.sem - (n.s || 0) < 12); }
   // clube novo: os prédios nascem vistos e as primeiras ofertas acendem. Save antigo: tudo visto e só os recados da última semana continuam novos
   function iniciar(novo) { const s = S(); if (s.visto) return; s.visto = {}; for (const i of itens()) if (!novo || /^[xy]:/.test(i.c)) s.visto[i.c] = 1; if (!novo) for (const m of s.cx) if (m.w < s.sem - 1) m.n = 0; }
-  // uma novidade de outro módulo: K.novidade('t:semana12', { k: 'tatica', aba: 'treino' })
+  // uma novidade de outro módulo: K.novidade('t:rel', { k: 'tatica', aba: 'treino', foco: 't:rel' }). A chave PRECISA de um item com o mesmo data-nv na aba, senão nunca apaga
   function marcar(c, d) { const s = S(); s.nov = (s.nov || []).filter((n) => n.c !== c); s.nov.push({ c, d, s: s.sem }); delete vis()[c]; }
 
   // ============================================================================================ PARA ONDE CADA RECADO LEVA

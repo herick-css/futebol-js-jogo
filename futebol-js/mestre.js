@@ -25,7 +25,7 @@
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pk = (l) => l[Math.floor(Math.random() * l.length)], copia = (o) => JSON.parse(JSON.stringify(o)), pausa = (ms) => new Promise((r) => setTimeout(r, ms));
   const limpo = (t, n) => String(t == null ? '' : t).replace(/[<>&"|\\\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
-  let M = null, MP = null, CE = null, EV = null, PN = null, MJ = null, VI = null, CO = null, HI = null, TR = null, AN = null, EX = null, IV = null, AVI = null, slot = 1, raiz = null, mapa = null, ocupado = false;
+  let M = null, MP = null, CE = null, EV = null, PN = null, MJ = null, VI = null, CO = null, HI = null, TR = null, AN = null, EX = null, IV = null, LA = null, AVI = null, slot = 1, raiz = null, mapa = null, ocupado = false;
   const S = () => M.S;
 
   // ============================================================================================ OS TEXTOS
@@ -192,17 +192,15 @@ body.meCena #mestre, body.meJogo #mestre { visibility: hidden; } body.meJogo #me
   };
 
   // ============================================================================================ O MAPA E A HUD
-  const C = { x: 1, z: 1, zoom: 1 }; let alvoC = null, tMapa = 0, tags = null, horaAt = '';
-  const COR_CEU = { dia: 0x9ad4f0, tarde: 0xf0b080, noite: 0x141c34 };
-  function horaDaSemana() { const j = M.jogoDe(); return j ? (S().iw % 3 === 2 ? 'noite' : 'tarde') : S().iw % 4 === 3 ? 'tarde' : 'dia'; }
+  const C = { x: 1, z: 1, zoom: 1 }; let alvoC = null, tMapa = 0, tags = null;
   function montarMapa() {
-    if (mapa) mapa.fechar(); horaAt = horaDaSemana(); const j = M.jogoDe(); mapa = MP.criar({ S: S(), cores: S().clube.uni, hora: horaAt, jogo: !!(j && j.casa), escudo: M.escudo('eu') }); scene.add(mapa.grupo); ligarMapa(); hud();
+    if (mapa) mapa.fechar(); const j = M.jogoDe(); mapa = MP.criar({ S: S(), cores: S().clube.uni, jogo: !!(j && j.casa), escudo: M.escudo('eu') }); scene.add(mapa.grupo); ligarMapa(); hud();
   }
   // o que a partida (ou o menu) deixou na cena e não é do modo: o quarto árbitro, as placas... Some no mapa e volta antes de uma partida
   let guardados = []; function limparCena() { for (const c of scene.children) if (c.visible && !c.isLight && c !== mapa.grupo) { c.visible = false; guardados.push(c); } } const devolverCena = () => { for (const c of guardados) c.visible = true; guardados = []; try { Musica.parar(); } catch (e) { /* sem música */ } if (mapa) mapa.grupo.visible = false; if (nevoa0) scene.fog = nevoa0; if (fundo0) scene.background = fundo0; }; let nevoa0 = null, fundo0 = null;
   function ligarMapa() {
     if (!mapa) return; mapa.grupo.visible = true; limparCena(); try { if (!Musica.tocando) Musica.tocar('jazz'); } catch (e) { /* sem música */ }
-    const nt = horaAt === 'noite', td = horaAt === 'tarde'; scene.background = new THREE.Color(COR_CEU[horaAt]); scene.fog = null; sun.color.set(nt ? 0x9ab0ff : td ? 0xffc890 : 0xfff2dc); sun.intensity = nt ? 0.35 : 0.62; sun.position.set(20, 40, 30); luzCeu.color.set(nt ? 0x8aa0e0 : 0xffffff); luzCeu.groundColor.set(nt ? 0x2a3050 : 0x8a9a70); luzCeu.intensity = nt ? 0.6 : 0.58; window.LUGAR_GFX = { lugar: 'mapa', lamp: nt ? 1 : 0, nuv: 0, chuva: 0, grande: true };
+    scene.background = new THREE.Color(0x4f9fdc); scene.fog = null; sun.position.set(20, 40, 30); window.LUGAR_GFX = { lugar: 'mapa', lamp: 0, nuv: 0, chuva: 0, grande: true }; mapa.ceu(0);   // (8.12.2) a cor e a força da luz vêm do relógio do mapa (mestreMapa.js), a cada quadro
     ESTADIO.visible = false; GANCHO_RENDER = (dt) => { for (const A of ATLETAS) A.raiz.visible = false; ball.mesh.visible = ball.shadow.visible = false; for (const o of officials) o.mesh.raiz.visible = false; userRing.visible = targetRing.visible = dribbleRing.visible = apontaRing.visible = aimArrow.visible = false; tMapa += dt; if (alvoC) { const k = 1 - Math.pow(0.02, dt); for (const q of ['x', 'z', 'zoom']) C[q] += (alvoC[q] - C[q]) * k; if (Math.abs(alvoC.x - C.x) + Math.abs(alvoC.z - C.z) + Math.abs(alvoC.zoom - C.zoom) < 0.02) alvoC = null; } mapa.tick(dt, tMapa); mapa.camera(camera, C, raiz.clientWidth, raiz.clientHeight); porTags(); };
   }
   const PREDIOS = ['estadio', 'ct', 'medico', 'academia', 'adm', 'base', 'loja', 'imprensa'], ICO_PRED = { estadio: 'estadio', ct: 'cone', medico: 'cruz', academia: 'halter', adm: 'predio', base: 'planta', loja: 'loja', imprensa: 'micro' };
@@ -260,7 +258,7 @@ body.meCena #mestre, body.meJogo #mestre { visibility: hidden; } body.meJogo #me
     try {
       const s = S(); if (M.faltam()) M.escalar(true); if (s.novos.length) { tags.hidden = true; await CO.apresentar(); salvar(); ligarMapa(); hud(); } const r = M.avancarSemana();
       if (r.tipo === 'fim') { await fimDaTemporada(); return; }
-      if (r.tipo === 'jogo') { const out = await MJ.dia(r.jogo, K); if (!out) { ligarMapa(); hud(); return; } salvar(); ligarMapa(); if (s.copa && s.copa.camp === 'eu' && !s.copa.feito) { s.copa.feito = 1; await festa('cdb', T(L.copaT)); } montarMapa(); await depois(out); return; }
+      if (r.tipo === 'jogo') { MP.irPara(MP.tempoDoJogo(s)); let out = null; try { out = await MJ.dia(r.jogo, K); } finally { MP.irPara(null); } if (!out) { ligarMapa(); hud(); return; } salvar(); ligarMapa(); if (s.copa && s.copa.camp === 'eu' && !s.copa.feito) { s.copa.feito = 1; await festa('cdb', T(L.copaT)); } montarMapa(); await depois(out); return; }
       salvar(); montarMapa(); await depois(null);
     } catch (e) { console.error('[Mestre] avançar', e); try { CE.sair(); } catch (e2) { /* nada */ } document.body.classList.remove('meCena', 'meJogo'); pausarRender(false); montarMapa(); } finally { ocupado = false; if (raiz && mapa) hud(); }
   }
@@ -313,9 +311,9 @@ body.meCena #mestre, body.meJogo #mestre { visibility: hidden; } body.meJogo #me
     if (raiz) return; slot = clamp(op.slot | 0, 1, 5); css(); document.body.classList.add('criadorAberto'); raiz = document.createElement('div'); raiz.id = 'mestre'; raiz.style.background = '#1a0e05'; (document.getElementById('raizJogo') || document.body).appendChild(raiz); ouvintes();
     const cai = (e) => { console.error('[Mestre]', e); window.removeEventListener('keydown', escTecla, true); if (raiz) raiz.remove(); raiz = null; document.body.classList.remove('criadorAberto', 'meCena', 'meJogo'); document.getElementById('startScreen').hidden = false; }, passo = op.passo || (() => {});
     try {
-      nevoa0 = scene.fog; fundo0 = scene.background; M = (await Fases.carregar('mestreNucleo')).api; passo(0.1); await M.preparar(); passo(0.35); let nA = 0; const AR = ['mestreMapa', 'mestreCenas', 'mestreEventos', 'mestrePaineis', 'mestreJogo', 'mestreVida', 'mestreImprensa', 'mestreHistorias', 'mestreTreino', 'mestreAnuncio', 'mestreExtras', 'mestreIntervalo', 'mestreAvisos'];
-      [MP, CE, EV, PN, MJ, VI, CO, HI, TR, AN, EX, IV, AVI] = await Promise.all(AR.map((f) => Fases.carregar(f).then((m) => { passo(0.35 + 0.35 * ++nA / AR.length); return m; }))); await CE.preparar(); passo(0.8); document.getElementById('startScreen').hidden = true; G.state = 'menu'; GRAFICOS_ALTA = true; resize(); ESTADIO.visible = false; try { Musica.menu(false); } catch (e) { /* sem música */ } if (window.MUNDO_CORRENTE) window.MUNDO_CORRENTE = null;
-      Object.assign(K, { M, slot }); PN.ligar(K); MJ.ligar(K); VI.ligar(M); CO.ligar(K, VI); await CO.preparar(); HI.ligar(K, VI); Object.assign(K, { TR, AN, EX, IV, AVI }); for (const q of [TR, AN, EX, IV, AVI]) q.ligar(K, VI);   // (8.12.0) o treino, os anúncios, fora de campo, o intervalo e as novidades
+      nevoa0 = scene.fog; fundo0 = scene.background; M = (await Fases.carregar('mestreNucleo')).api; passo(0.1); await M.preparar(); passo(0.35); let nA = 0; const AR = ['mestreMapa', 'mestreCenas', 'mestreEventos', 'mestrePaineis', 'mestreJogo', 'mestreVida', 'mestreImprensa', 'mestreHistorias', 'mestreTreino', 'mestreAnuncio', 'mestreExtras', 'mestreIntervalo', 'mestreAvisos', 'mestreLances'];
+      [MP, CE, EV, PN, MJ, VI, CO, HI, TR, AN, EX, IV, AVI, LA] = await Promise.all(AR.map((f) => Fases.carregar(f).then((m) => { passo(0.35 + 0.35 * ++nA / AR.length); return m; }))); await CE.preparar(); passo(0.8); document.getElementById('startScreen').hidden = true; G.state = 'menu'; GRAFICOS_ALTA = true; resize(); ESTADIO.visible = false; try { Musica.menu(false); } catch (e) { /* sem música */ } if (window.MUNDO_CORRENTE) window.MUNDO_CORRENTE = null;
+      Object.assign(K, { M, MP, slot }); PN.ligar(K); MJ.ligar(K); VI.ligar(M); CO.ligar(K, VI); await CO.preparar(); HI.ligar(K, VI); Object.assign(K, { TR, AN, EX, IV, AVI, LA }); for (const q of [TR, AN, EX, IV, AVI, LA]) q.ligar(K, VI);   // (8.12.0) o treino, os anúncios, fora de campo, o intervalo e as novidades
       passo(0.88); const limpa = () => { raiz.style.background = ''; };
       if (op.novo || !M.abrir(slot)) { const pronto = fundar(); await telaFund.p; limpa(); passo(1); const segue = pronto.then(async () => { M.comecar(); AVI.comecar(true); EV.ligar(M); VI.rival(); await cenaFundacao(); salvar(); montarMapa(); await ajuda(); }).catch((e) => { cai(e); throw e; }); if (!op.passo) await segue; else segue.catch(() => {}); return; }   // a barra sai com a primeira tela da fundação pronta; o resto segue
       EV.ligar(M); VI.rival(); AVI.comecar(false); montarMapa(); limpa(); passo(1);

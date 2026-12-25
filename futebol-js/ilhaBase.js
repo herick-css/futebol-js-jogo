@@ -330,7 +330,7 @@
       if (el.classList.contains('vai') !== ilha.viajando) el.classList.toggle('vai', ilha.viajando);
       for (const p of M.pins) { const v = ilha.projetar(p.l.x, p.l.z, p.l.y || 6); p.x = v.x; p.y = v.y; p.b.style.transform = 'translate(' + (v.x - 22).toFixed(1) + 'px,' + (v.y - 22).toFixed(1) + 'px)'; }
       if (--M.qd <= 0) { M.qd = 8; const V = [], L = M.pins.slice().sort((a, b) => (M.sel && b.l.id === M.sel.id) - (M.sel && a.l.id === M.sel.id) || b.s - a.s || (b.l.pri || 0) - (a.l.pri || 0)); for (const p of L) { const r = p.l.casa ? 23 : p.s ? 20 : 26, longe = p.l.casa && !p.s && ilha.zoomAtual < 1.7 && !(M.sel && M.sel.id === p.l.id), mini = longe || (!p.s && V.some((k) => Math.abs(k.x - p.x) < r && Math.abs(k.y - p.y) < r)); if (!mini) V.push(p); if (mini !== p.mini) { p.mini = mini; p.b.classList.toggle('mini', mini); p.b.tabIndex = mini ? -1 : 0; } p.b.hidden = longe; } q('.zn').disabled = ilha.zoomAtual <= ilha.zoomMin + 0.01; q('.zm').disabled = ilha.zoomAtual >= ilha.zoomMax - 0.01; }
-      const J = ilha.viajando ? { x: ilha.onde()[0], z: ilha.onde()[1] } : o.jog ? o.jog() : null; voce.hidden = !J; if (J) { const v = ilha.projetar(J.x, J.z, 6); voce.style.transform = 'translate(' + v.x.toFixed(1) + 'px,' + v.y.toFixed(1) + 'px)'; }
+      const J = ilha.viajando ? { x: ilha.onde()[0], z: ilha.onde()[1] } : o.jog ? o.jog() : null; voce.hidden = !J; if (J) { const v = ilha.projetar(J.x, J.z, ilha.altoEu || 6); voce.style.transform = 'translate(' + v.x.toFixed(1) + 'px,' + v.y.toFixed(1) + 'px)'; }
     }
     lugares(o.lugares); if (M.marca) ilha.marca(M.marca, M.cor); medir();
     return { el, tick, lugares, escolher, marcar, medir, pintar, limpar() { el.remove(); }, get escolhido() { return M.sel; }, _M: M };
