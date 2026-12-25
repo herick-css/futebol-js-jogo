@@ -289,8 +289,9 @@
 
   // ------------------------------------------------------------------ o sorteio (as que conversam com os números pesam mais; as já vistas esperam)
   function escolher(c) {
-    if (c.forcarSit) { const f = SIT.find((s) => s.id === c.forcarSit); if (f) return f; }   // (testes)
-    const ok = SIT.filter((s) => { try { return s.pode(c); } catch (e) { return false; } });
+    if (c.forcarSit) { const f = SIT.concat((window.GoleiroVida && window.GoleiroVida.AUTOGRAFOS) || []).find((s) => s.id === c.forcarSit); if (f) return f; }   // (testes)
+    const GV = c.gk && window.GoleiroVida ? window.GoleiroVida : null, TODAS = GV ? SIT.filter((s) => !GV.AUTOGRAFOS_SEM.includes(s.id)).concat(GV.AUTOGRAFOS) : SIT;   // (8.14.0) quem reconhece um goleiro
+    const ok = TODAS.filter((s) => { try { return s.pode(c); } catch (e) { return false; } });
     const vistos = c.vistos || [];
     let pool = ok.filter((s) => !vistos.includes(s.id)); if (!pool.length) pool = ok.filter((s) => s.id !== vistos[vistos.length - 1]); if (!pool.length) pool = ok;
     let t = 0; for (const s of pool) t += s.peso; let x = Math.random() * t;
@@ -581,7 +582,7 @@
     if (!sit) return null;
     let nomeSit = sit.nome; try { const Pm = S.metro && S.metro._M && S.metro._M.pais; if (Pm && Pm.local) nomeSit = Pm.local(sit.nome, ['mulher', 'menina', 'teenF', 'idosa'].includes(sit.quem)); } catch (e) { /* o nome de sempre */ }   // (8.1.4) o torcedor de fora tem nome do país do clube
     const T = api.T, tt = (k) => { let s = T(k); if (s.indexOf('|') >= 0) { const q = s.split('|'); s = c.fem ? (q[1] || q[0]) : q[0]; } return s; };
-    const V = ['', c.clube.nome, c.adv ? c.adv.nome : '', sit.v3 ? sit.v3(c) : c.ult ? c.ult.adv : '', c.ult ? c.ult.g : 0, c.temp.a, c.parceiro ? c.parceiro.nome : '', c.temp.g, nomeSit, c.ult ? String(c.ult.nota).replace('.', ',') : ''];
+    const V = ['', c.clube.nome, c.adv ? c.adv.nome : '', sit.v3 ? sit.v3(c) : c.ult ? c.ult.adv : '', sit.v4 ? sit.v4(c) : c.ult ? c.ult.g : 0, c.temp.a, c.parceiro ? c.parceiro.nome : '', c.temp.g, nomeSit, c.ult ? String(c.ult.nota).replace('.', ',') : ''];
     const fx = (k) => tt(k).replace(/\{(\d)\}/g, (m, i) => (i === '0' ? c.nome : V[+i] != null ? String(V[+i]) : m)).replace(/\{cont\}/g, c.cont || 'Libertadores');   // (8.1.1, pedido do Herick) {cont}: a continental do país onde ele joga (na Inglaterra o Seu Durval fala da Liga dos Campeões)
     const noite = c.h >= 18 || c.h < 6;
     const sementeBase = 9100 + Math.floor(Math.random() * 5000);

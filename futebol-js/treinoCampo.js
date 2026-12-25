@@ -467,5 +467,5 @@
     return fim;
   }
 
-  window.FutebolJS.registrarFase({ id: 'treinoCampo', nome: 'Campo de treino', nucleoMinimo: '7.1.7', iniciar: async () => {}, sessao });
+  window.FutebolJS.registrarFase({ id: 'treinoCampo', nome: 'Campo de treino', nucleoMinimo: '7.1.7', iniciar: async () => {}, sessao, montarCfg });   // (8.14.0) montarCfg: o treino de goleiro usa o mesmo campo e a mesma turma
 })();

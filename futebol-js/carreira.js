@@ -899,11 +899,12 @@
         await fala('damiao', t(TC.d1, api.nomeJog()));
         if (M.nac && M.nac.k !== 'sel_bra') await fala('damiao', t(TN.fora, T(M.nac.nome)));   // (8.0.59) quem veio de fora
         const q = t(TC.d2); await fala('damiao', q);
-        const r = await Escolha.mostrar(q, [t(TC.pos0), t(TC.pos1), t(TC.pos2)]);
-        const pos = ['DEF', 'MID', 'FWD'][r] || 'FWD';
-        PERSONAGEM.posicaoHist = pos; try { PERSONAGEM.atributos = Atributos.iniciante(pos); } catch (e) { /* o motor monta o iniciante */ }   // tudo 30 e as habilidades da posição entre 40 e 50 (como na escola)
-        await fala('jog', [t(TC.pos0), t(TC.pos1), t(TC.pos2)][r] || t(TC.pos2));
-        await fala('damiao', [t(TC.r0), t(TC.r1), t(TC.r2)][r] || t(TC.r2));
+        let GV = null; try { await Fases.carregar('goleiroVida'); GV = window.GoleiroVida || null; } catch (e) { console.warn('[Carreira] goleiro:', e); }   // (8.14.0) jogar no gol
+        const r = await Escolha.mostrar(q, [t(TC.pos0), t(TC.pos1), t(TC.pos2)].concat(GV ? [GV.t(GV.TA.opC)] : []), GV ? { grade: true } : undefined);
+        const pos = ['DEF', 'MID', 'FWD', 'GK'][r] || 'FWD';
+        PERSONAGEM.posicaoHist = pos; vidaNoGol(); try { PERSONAGEM.atributos = Atributos.iniciante(pos); } catch (e) { /* o motor monta o iniciante */ }   // tudo 30 e as habilidades da posição entre 40 e 50 (como na escola)
+        await fala('jog', [t(TC.pos0), t(TC.pos1), t(TC.pos2)][r] || (r === 3 ? GV.t(GV.TA.opC) : t(TC.pos2)));
+        await fala('damiao', [t(TC.r0), t(TC.r1), t(TC.r2)][r] || (r === 3 ? GV.t(GV.TA.dam) : t(TC.r2)));
         const q2 = t(TC.d3); await fala('damiao', q2);
         const r2 = await Escolha.mostrar(q2, [t(TC.jVamos), t(TC.jNervoso), t(TC.jGrosso)]);
         if (r2 === 2) await api.falaGrossa('damiao', 'damiao', t(TC.jGrosso), t(TC.rGrosso));
@@ -912,7 +913,7 @@
       } finally { desmontarCampo(C); }
       // o treino no motor: as aulas do João com o Seu Damião ensinando, no campinho de terra
       api.sairParaPartida();
-      try { await Historia.treino({ cfg: cfgTreino(V), mestre: { nome: 'Seu Damião', voz: 1, jogador: 'Seu Damião', troca: aulaTroca }, aoPronto: () => preto(false, 800) }); }
+      try { if (PERSONAGEM.posicaoHist === 'GK' && window.GoleiroVida) await window.GoleiroVida.aula({ cfg: cfgTreino(V), quem: (p) => p.team === 0 && p.name === 'Seu Damião', nome: 'Seu Damião', voz: 1, eu: api.nomeJog(), aoPronto: () => preto(false, 800) }); else await Historia.treino({ cfg: cfgTreino(V), mestre: { nome: 'Seu Damião', voz: 1, jogador: 'Seu Damião', troca: aulaTroca }, aoPronto: () => preto(false, 800) }); }
       catch (e) { console.error('[Carreira] treino:', e); try { Historia.abortar(); } catch (e2) { /* nada */ } }
       await preto(true, 800); api.voltarDaPartida();
       api.tickHorario(1.2 / api.H_POR_S);
@@ -937,7 +938,7 @@
         if (r && r.placar) {
           const [a, b] = r.placar, nota = Math.round((+r.nota || 0) * 10) / 10;
           await fala('damiao', t(a > b ? TC.v : a === b ? TC.e : TC.d, a, b));
-          await fala('damiao', t(nota >= 6.5 ? TC.n0 : TC.n1, nota.toFixed(1)));
+          if (r.posicao === 'GK' && window.GoleiroVida) await fala('damiao', window.GoleiroVida.damiaoDepois(r)); else await fala('damiao', t(nota >= 6.5 ? TC.n0 : TC.n1, nota.toFixed(1)));
         }
         await fala('damiao', t(TC.d6)); Dialogo.esconder();
         await preto(true, 800);

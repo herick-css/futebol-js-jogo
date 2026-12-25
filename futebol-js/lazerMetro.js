@@ -952,6 +952,7 @@
     function motivo(res) {
       if (!res || res.semJogo || res.expulso || !(res.min > 0)) return null;
       if ((res.gols | 0) >= 4) return 'muitos'; if ((res.gols | 0) > 0) return 'gol'; if ((res.ass | 0) > 0) return 'ass';   // (8.1.1) 4 ou 5 gols: o colega fala disso
+      if (res.gk) { if ((res.pd | 0) > 0) return 'gkPen'; if ((res.df | 0) >= 6) return 'gkMuitas'; if ((res.eles | 0) === 0) return 'gkZero'; if ((res.eles | 0) >= 3) return 'gkDor'; }   // (8.14.0) o que o goleiro fez
       if ((res.venceu && res.nota >= 7) || res.nota >= 7.5) return 'bem';
       return !res.venceu && !res.empate && (res.eles | 0) > (res.nos | 0) ? 'perdeu' : 'normal';   // (8.1.15) derrota e jogo comum também têm conversa (menos vezes)
     }
@@ -970,7 +971,7 @@
       const cg = colegaParaCena(); if (!cg) return false;
       V.dia = d.dia;
       let adv = ''; try { const h = C.SB().resenha().hist; adv = (h[h.length - 1] || {}).adv || ''; } catch (e) { adv = ''; }
-      M.vest = { cg, mot: mot || 'bem', adv, gols: (res && res.gols) | 0, venceu: !!(res && res.venceu), forcaConv: forcar && forcar.conv, semCamisa: forcar && forcar.semCamisa != null ? !!forcar.semCamisa : Math.random() < 0.5, U: corClube() };   // (forcar: os testes)
+      M.vest = { cg, mot: mot || 'bem', adv, gols: (res && (res.gk ? res.df : res.gols)) | 0, venceu: !!(res && res.venceu), forcaConv: forcar && forcar.conv, semCamisa: forcar && forcar.semCamisa != null ? !!forcar.semCamisa : Math.random() < 0.5, U: corClube() };   // (forcar: os testes)
       const s = S();
       try {
         s.manterPreto = true;

@@ -60,6 +60,16 @@
     lista: X('A ordem é esta: {0}.', 'This is the order: {0}.', 'El orden es este: {0}.', 'L’ordine è questo: {0}.', 'Voici l’ordre : {0}.'),
     g1: X('Façam os de vocês. Pelo menos um deles eu busco.', 'You score yours. I’ll get to at least one of theirs.', 'Hagan los suyos. Al menos uno de ellos lo saco yo.', 'Voi segnate i vostri. Almeno uno dei loro lo prendo io.', 'Marquez les vôtres. J’en sors au moins un des leurs.'), g2: X('Eu vi como eles batem. Deixem comigo.', 'I’ve seen how they take them. Leave it to me.', 'Ya vi cómo patean. Déjenmelo a mí.', 'Ho visto come tirano. Lasciate fare a me.', 'J’ai vu comment ils tirent. Laissez-moi faire.'),
     g3: X('Batam sem medo de errar. Lá atrás eu seguro.', 'Take them without fear. I’ll hold it down back there.', 'Pateen sin miedo a fallar. Allá atrás aguanto yo.', 'Tirate senza paura di sbagliare. Dietro ci penso io.', 'Tirez sans peur de rater. Derrière, je tiens la baraque.'),
+    // ---- (8.14.0) você no gol: a conversa e a mensagem
+    gkPerg: X('{0}, o gol é seu. Pega um e a gente faz o resto. Vai bater também?', '{0}, the goal is yours. Save one and we’ll do the rest. Taking a kick too?', '{0}, el arco es tuyo. Ataja uno y nosotros hacemos el resto. ¿También vas a patear?', '{0}, la porta è tua. Parane uno e al resto pensiamo noi. Tiri anche tu?', '{0}, le but est à toi. Arrêtes-en un et on fait le reste. Tu tires aussi ?'),
+    gkPerg2: X('{0}, hoje eles vão olhar para você antes de olhar para a bola. Quer bater um também?', '{0}, today they’ll look at you before they look at the ball. Want to take one too?', '{0}, hoy te van a mirar a ti antes que a la pelota. ¿Quieres patear uno también?', '{0}, oggi guarderanno te prima del pallone. Vuoi tirarne uno anche tu?', '{0}, aujourd’hui ils te regarderont avant de regarder le ballon. Tu veux en tirer un aussi ?'),
+    gkO1: X('Só defender', 'Just save them', 'Solo atajar', 'Solo parare', 'Seulement arrêter'), gkO2: X('Defender e bater a 5ª', 'Save and take the 5th', 'Atajar y patear el 5.º', 'Parare e tirare il 5º', 'Arrêter et tirer le 5e'), gkO3: X('Defender e abrir a série', 'Save and take the 1st', 'Atajar y abrir la serie', 'Parare e aprire la serie', 'Arrêter et ouvrir la série'),
+    gkR1: X('Perfeito. Olha o pé de apoio, espera o quanto der e vai com tudo.', 'Perfect. Watch the standing foot, wait as long as you can and go all in.', 'Perfecto. Mira el pie de apoyo, espera todo lo que puedas y ve con todo.', 'Perfetto. Guarda il piede d’appoggio, aspetta più che puoi e vai deciso.|Perfetto. Guarda il piede d’appoggio, aspetta più che puoi e vai decisa.', 'Parfait. Regarde le pied d’appui, attends le plus possible et vas-y à fond.'),
+    gkR2: X('Goleiro na quinta. Eles não vão dormir hoje. Fechado.', 'The keeper on the fifth. They won’t sleep tonight. Deal.', 'El arquero en el quinto. Hoy no duermen. Hecho.|La arquera en el quinto. Hoy no duermen. Hecho.', 'Il portiere sul quinto. Stanotte non dormono. Affare fatto.', 'Le gardien sur le cinquième. Ils n’en dormiront pas. Marché conclu.|La gardienne sur la cinquième. Ils n’en dormiront pas. Marché conclu.'),
+    gkR3: X('Quem abre dá o tom, e você ainda volta para o gol na sequência. Gostei.', 'Whoever opens sets the tone, and then you’re straight back in goal. I like it.', 'Quien abre marca el tono, y enseguida vuelves al arco. Me gusta.', 'Chi apre dà il tono, e subito dopo torni in porta. Mi piace.', 'Celui qui ouvre donne le ton, et ensuite tu retournes au but. Ça me plaît.'),
+    mGk0: X('Você foi em todas. Pênalti é assim: às vezes a mão chega e a bola não quer.', 'You went for every one. That’s penalties: sometimes the hand gets there and the ball refuses.', 'Fuiste a todas. El penal es así: a veces la mano llega y la pelota no quiere.', 'Sei andato su tutti. I rigori sono così: a volte la mano arriva e il pallone non vuole.|Sei andata su tutti. I rigori sono così: a volte la mano arriva e il pallone non vuole.', 'Tu es allé sur tous. C’est ça, les penaltys : parfois la main arrive et le ballon refuse.|Tu es allée sur tous. C’est ça, les penaltys : parfois la main arrive et le ballon refuse.'),
+    mGk1: X('Você pegou o seu e a gente fez a nossa parte. É assim que goleiro ganha vaga.', 'You saved yours and we did our part. That’s how a keeper earns a spot.', 'Atajaste el tuyo y nosotros hicimos nuestra parte. Así un arquero se gana el puesto.', 'Ne hai parato uno e noi abbiamo fatto la nostra parte. È così che un portiere si prende il posto.', 'Tu as arrêté le tien et on a fait notre part. C’est comme ça qu’un gardien gagne sa place.'),
+    mGkN: X('Pegou {0}. Eu vou contar essa disputa para os meus netos e você vai estar nela.', 'You saved {0}. I’ll tell my grandkids about this shootout, and you’ll be in the story.', 'Atajaste {0}. Les voy a contar esta tanda a mis nietos y tú vas a estar en ella.', 'Ne hai parati {0}. Racconterò questa serie ai miei nipoti e tu ci sarai.', 'Tu en as arrêté {0}. Je raconterai cette séance à mes petits-enfants et tu y seras.'),
     // ---- a disputa
     comeca: X('{0} COMEÇA', '{0} KICK FIRST', 'EMPIEZA {0}', 'COMINCIA {0}', '{0} COMMENCE'), nesima: X('{0}ª cobrança', 'Kick {0}', 'Penal {0}', 'Rigore {0}', 'Tir n° {0}'), alternada: X('Morte súbita', 'Sudden death', 'Muerte súbita', 'A oltranza', 'Mort subite'),
     vence: X('Se fizer, acabou', 'Score and it’s over', 'Si lo hace, se acaba', 'Se segna, è finita', 'S’il marque, c’est fini'), precisa: X('Precisa fazer', 'Must score', 'Tiene que hacerlo', 'Deve segnare', 'Il faut marquer'), depois: X('Depois do erro de {0}', 'After {0}’s miss', 'Después del fallo de {0}', 'Dopo l’errore di {0}', 'Après le raté de {0}'),
@@ -196,6 +206,7 @@
     const L = G.golsLog || [], u = L[L.length - 1], f = String((PARTIDA.competicao || {}).fase || '');
     if (/final/i.test(f) && !/semi|quarta|oitava|quarter/i.test(f)) return 'fim'; if (!G.score[0] && !G.score[1]) return 'zero'; if (u) return u.time === 0 ? 'buscou' : 'cedeu'; return 'comum';
   }
+  const souGk = () => !!user && !G.espectador && user.role === 'GK' && typeof gkVoce === 'function' && gkVoce();   // (8.14.0)
   const comHistoria = () => typeof Historia !== 'undefined' && Historia.emPartida();
   async function conversa() {
     G.penOrdem = null; G.penInfo = null; if (G.espectador || !user || user.out || G.pulando) return;
@@ -218,7 +229,11 @@
       const falar = async (quem, txt, cam, acao) => { if (Cena.pulando || ficha !== eu) return; if (quem === 'T' && tec) tec.cena.acao = acao || 'fala'; cam(); await Dialogo.mostrar([txt], { nome: quem === 'T' ? nomeF : gk.name, voz: quem === 'T' ? voz : 2 }); };
       showBanner('', 0, 0.1); geral(); await espera(1.5);
       await falar('T', t(TX[contexto()]), doTec);
-      if (comHistoria()) {
+      if (comHistoria() && souGk()) {                                         // (8.14.0) você no gol: defender é certo; bater também é escolha sua
+        await falar('T', t(pick([TX.gkPerg, TX.gkPerg2]), nome(user)), doTec, 'aponta'); Dialogo.esconder(); deVoce(); if (tec) tec.cena.acao = 'cruzados';
+        const i = await Escolha.mostrar(t(TX.sua), [TX.gkO1, TX.gkO2, TX.gkO3].map((k) => t(k))); if (ficha !== eu) return;
+        G.penOrdem = i === 1 ? 5 : i === 2 ? 1 : 99; G.penInfo = { gk: true, ordem: i === 1 ? 5 : i === 2 ? 1 : 0, recusou: false, bateu: false, fez: false, decidiu: false }; await espera(0.4); await falar('T', t([TX.gkR1, TX.gkR2, TX.gkR3][i]), doTec, 'aplaude');
+      } else if (comHistoria()) {
         const fez = (G.stats && G.stats.gols | 0) > 0; await falar('T', t(fez ? TX.qualGol : pick([TX.qual, TX.qualLista]), nome(user)), doTec, 'aponta');
         Dialogo.esconder(); deVoce(); if (tec) tec.cena.acao = 'cruzados';
         const i = await Escolha.mostrar(t(TX.sua), [TX.o1, TX.o2, TX.o3, TX.o4, TX.o5, TX.o6].map((k) => t(k)), { grade: true }); if (ficha !== eu) return;
@@ -237,6 +252,7 @@
   // a mesma conta do iniciarPenaltis (jogo.js), para o técnico ler a lista certa
   function ordem(team) {
     const L = TEAMS[team].filter((p) => !p.out && p.role !== 'GK'), W = { FWD: 0, MID: 1, DEF: 2 }; L.sort((a, b) => W[a.role] - W[b.role]);
+    if (team === 0 && souGk()) { if (G.penOrdem > 0 && G.penOrdem <= 5) L.splice(clamp(G.penOrdem - 1, 0, L.length), 0, user); return L; }
     if (team === 0 && !G.espectador && L.includes(user)) { L.splice(L.indexOf(user), 1); L.splice(clamp((G.penOrdem || PARTIDA.usuario.ordemPenalti || 1) - 1, 0, L.length), 0, user); } return L;
   }
 
@@ -278,6 +294,7 @@
   async function disputa() {
     if (!TI) Fases.carregar('titulo').then(async (m) => { await m.preparar(); TI = m; }, (e) => console.warn('[Pênaltis] titulo.js:', e)); P = G.pen; Object.assign(P, { linha: [[], []], defesas: [0, 0], ultimo: null, quadro: null, res: null, tarja: true, acabou: false, feitos: [] });
     montarTela(); document.body.classList.add('pnDisputa'); ligar(); const eu = ficha, vivo = () => ficha === eu && G.pen === P && P.dirigida;
+    if (!G.penInfo && souGk()) G.penInfo = { gk: true, ordem: 0, recusou: false, bateu: false, fez: false, decidiu: false, auto: !comHistoria() };
     if (!G.penInfo && !G.espectador && user && !user.out) G.penInfo = { ordem: clamp((PARTIDA.usuario.ordemPenalti || 1), 1, 11), recusou: false, bateu: false, fez: false, decidiu: false, auto: true };
     P.juiz = { x: GX() - BOX.depth * ESC - 0.5, z: Math.min(8, HALF_W - 2), angle: -0.9 }; aplicarLado(P.vez === 0 ? 1 : -1); modoCena(); arrumarLinha([]); arrumarGoleiros(P.vez); porBola(); painel();
     try {
@@ -329,7 +346,8 @@
     G.forcaCobrador = c; G.fimModo = null; startRestart('penalti', k, spot, 'disputa'); G.forcaCobrador = null;
     const S = G.sp; if (!S) throw new Error('sem bola parada'); c.x = S.stand.x; c.z = S.stand.z; c.angle = 0; startSetPieceWait(); $('toast').className = ''; Som.apito(0.35);
     for (const p of players) if (!p.out && p !== c && p !== gk) p.scripted = true;
-    const at = 3.3, ld = 1.25; let solto = false;
+    const K = gk && gk === user && souGk() && window.Goleiro && !minha ? window.Goleiro : null;   // (8.14.0) quem defende é você: a câmera, o tempo e os botões são os do goleiro.js
+    const at = 3.3, ld = 1.25; let solto = false; if (minha && c.role === 'GK') c.comPe = true;
     if (minha) {
       c.bolaFixa = { x: spot.x, z: 0, atras: at, lado: ld }; P.tarja = false; camera_(null); setLetterbox(false); $('skipBtn').hidden = true; leg('');
       for (;;) {                                                             // você mira, dá a força e o efeito, como sempre
@@ -341,8 +359,9 @@
     // a corrida: ângulo 1 de frente, baixo; ângulo 2 de lado, no pé e na bola
     const forte = nivel > 0, l2 = Math.random() < 0.5 ? 1 : -1, frente = (T) => ({ px: spot.x + 3.4, py: 1.05, pz: l2 * 1.5, tx: lerp(c.x, spot.x, 0.25), ty: 1.0, tz: c.z * 0.7 }), pe = () => ({ px: spot.x - 0.15, py: 0.42, pz: 2.9, tx: spot.x - 0.35 + (c.x - spot.x) * 0.2, ty: 0.5, tz: 0 });
     const tras = (T) => ({ px: spot.x - 7.2 + T * 0.4, py: 2.1, pz: 1.4, tx: GX(), ty: 1.1, tz: 0 }); const cam1 = forte ? frente : pick([frente, tras]);
-    camera_(cam1); if (!minha && forte) await espera(0.8); else if (!minha) await espera(0.45); if (!vivo()) return;
-    lenta(forte ? 0.42 : 0.72); let corte = false; const inicio = C.T;
+    if (K) { P.tarja = false; setLetterbox(false); $('skipBtn').hidden = true; leg(''); K.penPrepara(c); camera_(() => K.camera() || { px: GX() + 5, py: 3.5, pz: 0, tx: GX() - 6, ty: 0.8, tz: 0 }); C.cut = true; await espera(0.7); if (!vivo()) return; K.mostrarDica(); await espera(nivel === 2 ? 2.0 : 1.6); if (!vivo()) return; }
+    else camera_(cam1); if (K) { /* já esperou */ } else if (!minha && forte) await espera(0.8); else if (!minha) await espera(0.45); if (!vivo()) return;
+    if (!K) lenta(forte ? 0.42 : 0.72); let corte = false; const inicio = C.T;
     const dist = () => Math.hypot(c.x - spot.x, c.z - spot.z);
     if (!minha) {
       let v = 1.3; const vMax = 5.2 + Math.random() * 0.9, para = Math.random() < (forte ? 0.22 : 0.1), alvo = { x: spot.x - 0.55, z: -0.12 }; let parou = 0, balanco = false;
@@ -350,21 +369,22 @@
         const dx = alvo.x - c.x, dz = alvo.z - c.z, d = Math.hypot(dx, dz); if (para && d < 1.25 && parou < 0.32) { parou += dt; v = Math.max(1.0, v - dt * 14); } else v = Math.min(vMax, v + dt * 9);   // a paradinha
         const st = Math.min(d, v * dt); if (d > 0.001) { c.x += dx / d * st; c.z += dz / d * st; } c.vx = d > 0 ? dx / d * v : 0; c.vz = d > 0 ? dz / d * v : 0; c.anim += v * 2.6 * dt; c.angle = turnToward(c.angle, d > 0.5 ? Math.atan2(dz, dx) : 0, 10 * dt);
         if (!balanco && (d - st) / Math.max(1, v) < 0.19) { balanco = true; c.kickT = 0.35; }
-        if (d - st < 0.05) { const kt = c.kickT; c.bolaFixa = null; chuteIA(c, s, nivel); if (kt > 0) c.kickT = kt; solto = true; return false; } return true;
+        if (d - st < 0.05) { const kt = c.kickT; c.bolaFixa = null; if (K) K.penChuta(c); else chuteIA(c, s, nivel); if (kt > 0) c.kickT = kt; solto = true; return false; } return true;
       }, true); void m;
     }
-    await espera(6, () => { if (!corte && forte && dist() < 2.15) { corte = true; lenta(0.3); camera_(pe); } return solto || P.chutou || (ball.lastKicker === c && Math.hypot(ball.vx, ball.vz) > 3 && !G.possession) || !!P.res; }, true); if (!vivo()) return;
+    await espera(6, () => { if (!K && !corte && forte && dist() < 2.15) { corte = true; lenta(0.3); camera_(pe); } return solto || P.chutou || (ball.lastKicker === c && Math.hypot(ball.vx, ball.vz) > 3 && !G.possession) || !!P.res; }, true); if (!vivo()) return;
     P.chutou = true; if (minha && G.penInfo) G.penInfo.bateu = true; c.scripted = true; c.bolaFixa = null;
     // quem bateu termina o passo e para (não corre atrás da bola)
     let vv = 3.2; mover((dt) => { if (P.res && C.T - P.res.T > 0.9) return false; vv = Math.max(0, vv - dt * 5.5); c.x += cos(c.angle) * vv * dt; c.z += sin(c.angle) * vv * dt; c.vx = cos(c.angle) * vv; c.vz = sin(c.angle) * vv; c.anim += vv * 2.6 * dt; return true; }, true);
     // a bola em câmera lenta, em outro ângulo
-    lenta(nivel === 2 || minha ? 0.17 : forte ? 0.24 : 0.42); vooDaBola(nivel, minha); const t0 = G.time; let tocou = false, vxA = ball.vx;
+    if (!K) { lenta(nivel === 2 || minha ? 0.17 : forte ? 0.24 : 0.42); vooDaBola(nivel, minha); } const t0 = G.time; let tocou = false, vxA = ball.vx;
     P.quadro = () => {
       if (P.res) return; const dG = ball.lastKicker === gk || G.possession === gk; if (dG) tocou = true; if (!dG && vxA > 6 && ball.vx < 1) P.poste = true; vxA = ball.vx;
       const volta = ball.vx < -0.6 && G.time - t0 > 0.12, morreu = Math.hypot(ball.vx, ball.vz) < 0.8 && G.time - t0 > 0.3;
       if ((G.possession && G.possession.role === 'GK') || (volta && ball.x < GX() - 0.6) || morreu || G.time - t0 > 3) registrarCobranca(false);
     };
     await espera(14, () => !!P.res, true); if (!vivo()) return; if (!P.res) registrarCobranca(false);
+    if (K) { P.tarja = true; if (K.emDefesa()) K.limpar(); G.rampa = null; }
     P.quadro = null; P.res.T = C.T; const gol = P.res.gol, tipo = gol ? 'gol' : tocou ? 'defesa' : P.poste ? 'trave' : 'fora'; P.poste = false; P.tipo = tipo; P.ultimo = { gol, nome: nome(c), time: k, tipo }; P.feitos.push({ p: c, time: k, gol, tipo }); if (tipo === 'defesa') P.defesas[1 - k]++;
     if (minha && G.penInfo) { G.penInfo.fez = gol; G.penInfo.tipo = tipo; G.penInfo.n = s.n; G.penInfo.decidiu = gol ? s.vence : s.perde; }
     painel(); const bom = gol === (k === 0); showBanner(t({ gol: TX.rGol, defesa: TX.rDef, trave: TX.rTrave, fora: TX.rFora }[tipo]), bom ? 0 : 1, 1.15, true); if (tipo === 'trave') Torcida.fora(k); if (gk) gk.olhaT = 0.6;
@@ -537,7 +557,8 @@
 
   // ================================================================== DEPOIS DO JOGO: { conf, txt } para a confiança e a mensagem do técnico
   function fechar(D) {
-    if (!D || D.auto) return null; if (D.recusou && !D.bateu) return { conf: -2, txt: t(TX.mNao) }; if (!D.bateu) return null; if (D.recusou) return D.fez ? { conf: 1, txt: t(TX.mLista) } : { conf: 0, txt: t(TX.mErrou) };
+    if (!D || D.auto) return null; if (D.gk) { const n = D.defesasNosso | 0, b = D.bateu ? (D.fez ? 1 : -1) : 0; return { conf: (n ? 1 + n : 0) + (D.venceu && n ? 1 : 0) + b, txt: n >= 2 ? t(TX.mGkN, n) : n ? t(TX.mGk1) : t(TX.mGk0) }; }   // (8.14.0)
+ if (D.recusou && !D.bateu) return { conf: -2, txt: t(TX.mNao) }; if (!D.bateu) return null; if (D.recusou) return D.fez ? { conf: 1, txt: t(TX.mLista) } : { conf: 0, txt: t(TX.mErrou) };
     if (D.fez) return { conf: 2 + (D.decidiu || D.ordem === 5 ? 2 : 0), txt: D.decidiu ? t(TX.mDecidiu) : t(TX.mFez, D.n || D.ordem) }; return { conf: -1, txt: t(TX.mErrou) };
   }
   window.FutebolJS.registrarFase({ id: 'penaltis', nome: 'A disputa de pênaltis', nucleoMinimo: '8.1.6', iniciar: async () => {}, conversa, disputa, festa, fechar, limpar, _t: { TX, situacao, teste: (m) => { TI = m; }, estado: () => ({ P, C, ficha, esperas: esperas.length, pulou }) } });

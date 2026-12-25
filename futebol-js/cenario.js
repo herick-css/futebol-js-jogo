@@ -421,9 +421,10 @@
   // ================================================================== O GOL: a base das traves, os apoios de trás e a rede que cai de verdade
   let texRede = null, matRede = null;
   function gol(side) {
-    const pr = 0.12, gx = side * HALF_L, H = CONFIG.GOAL_H, Z = GOAL_HALF, D = 2.2, P = PARTIDA, tp = P ? P.campo.estadio || 'arena' : 'arena', velho = tp === 'varzea', br = velho ? 0xe8e2d2 : 0xffffff, A = new Lote(), B = (w, h, d, c, x, y, z, g, gt) => { A.gt = gt || 0; A.caixa(w, h, d, c, x, y, z, (i) => (i === 3 && y < 0.6 ? false : null), g); A.gt = 0; };
+    const pr = 0.12, gx = side * HALF_L, H = CONFIG.GOAL_H, Z = GOAL_HALF, D = 2.2, P = PARTIDA, tp = P ? P.campo.estadio || 'arena' : 'arena', velho = tp === 'varzea', br = velho ? 0xe8e2d2 : 0xffffff; let A = new Lote(); const B = (w, h, d, c, x, y, z, g, gt) => { A.gt = gt || 0; A.caixa(w, h, d, c, x, y, z, (i) => (i === 3 && y < 0.6 ? false : null), g); A.gt = 0; };
     for (const z of [-Z, Z]) { B(pr * 2, H, pr * 2, br, gx, H / 2, z, null, 12); B(0.36, 0.05, 0.36, velho ? 0x7a6a55 : 0x9aa0a8, gx, 0.025, z); if (velho) B(pr * 2.06, 0.34, pr * 2.06, 0x9a7a5a, gx, 0.17, z); B(0.06, H + 0.1, 0.06, velho ? 0x8a8f96 : 0xc4c9ce, gx + side * D, H / 2, z, null, 10); B(D, 0.06, 0.06, velho ? 0x8a8f96 : 0xc4c9ce, gx + side * D / 2, H + 0.02, z, null, 10); B(D, 0.06, 0.06, velho ? 0x8a8f96 : 0xc4c9ce, gx + side * D / 2, 0.03, z, null, 10); }
     B(pr * 2, pr * 2, CONFIG.GOAL_W + pr * 2, br, gx, H, 0, null, 12); B(0.06, 0.06, Z * 2, velho ? 0x8a8f96 : 0xc4c9ce, gx + side * D, 0.03, 0, null, 10); B(0.05, 0.05, Z * 2, velho ? 0x8a8f96 : 0xc4c9ce, gx + side * D, H + 0.02, 0, null, 10);
+    { const tr = A.malha(MAT_CORES); tr.name = 'trave'; tr.userData.lado = side; ESTADIO.add(tr); freeze(tr); A = new Lote(); }   // (8.14.0) a armação sozinha: some quando a câmera do goleiro está atrás dela
     { const x = gx + side * recuoReserva(1.6), z = Z + 2.5; B(0.6, 0.5, 0.6, 0x2c3340, x, 0.25, z, null, 22); B(0.66, 0.06, 0.66, 0xd97a1e, x, 0.47, z, null, 22); }   // o apoio da bola reserva
     const arm = A.malha(MAT_CORES); ESTADIO.add(arm); freeze(arm);
     if (!texRede) { texRede = drawTexture(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.fillStyle = 'rgba(255,255,255,0.92)'; for (let i = 0; i < 64; i += 16) { g.fillRect(i, 0, 2, 64); g.fillRect(0, i, 64, 2); } for (let i = 0; i < 64; i += 16) for (let j = 0; j < 64; j += 16) g.fillRect(i - 0, j - 0, 3, 3); }, 1, 1); texRede.wrapS = texRede.wrapT = THREE.RepeatWrapping; texRede.generateMipmaps = true; texRede.minFilter = THREE.LinearMipmapLinearFilter; texRede.magFilter = THREE.LinearFilter; try { texRede.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); } catch (e) { /* sem */ } matRede = new THREE.MeshBasicMaterial({ map: texRede, transparent: true, side: THREE.DoubleSide, depthWrite: false, alphaTest: 0.02 }); }   // (com mipmap a rede de longe vira uma névoa branca em vez de listras)
@@ -431,7 +432,7 @@
     const W = Z * 2; malha((a, b) => [fx + side * 0.16 * Math.sin(b * PI) * Math.sin(a * PI), H * (1 - b), -Z + W * a], N, 3, (a, b) => [a * W / u, b * H / u]);              // o fundo, com barriga
     malha((a, b) => [gx + side * D * b, H - 0.16 * Math.sin(a * PI) * Math.sin(b * PI) - 0.05 * Math.abs(Math.sin(a * PI * 4)) * b, -Z + W * a], N, 3, (a, b) => [a * W / u, b * D / u]);   // o teto, caindo entre os ganchos
     for (const z of [-Z, Z]) malha((a, b) => [gx + side * D * a, H * (1 - b), z + Math.sign(z) * 0.08 * Math.sin(a * PI) * Math.sin(b * PI)], 3, 2, (a, b) => [a * D / u, b * H / u]);
-    const rede = R.malha(matRede); rede.name = 'rede'; ESTADIO.add(rede); freeze(rede);
+    const rede = R.malha(matRede); rede.name = 'rede'; rede.userData.lado = side; ESTADIO.add(rede); freeze(rede);
   }
 
   // ================================================================== O CÉU

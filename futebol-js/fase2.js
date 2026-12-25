@@ -2036,8 +2036,8 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     const abas = '<div class="crAbas">' + ABAS.map(([k, t]) => '<button type="button" class="crAba' + (k === aba ? ' on' : '') + '" data-a="abaCr" data-v="' + k + '">' + esc(T(t)) + '</button>').join('') + '</div>';
     const num = (v, t) => '<div class="crNum"><b>' + esc(String(v)) + '</b><span>' + esc(T(t)) + '</span></div>';
     const j = n('j'), media = j ? (Math.round(K.nota / j * 10) / 10).toFixed(1) : '—';
-    let corpo = j ? '<div class="crNums">' + num(j, 'Jogos') + num(n('v') + ' / ' + n('e') + ' / ' + n('d'), 'Vitórias / empates / derrotas') + num(n('g'), 'Gols') + num(n('a'), 'Assistências')
-      + num(n('noAlvo') + ' / ' + n('chutes'), 'Chutes no gol / chutes') + num(n('passesOk') + (n('passes') ? ' / ' + n('passes') : ''), 'Passes certos') + num(n('dribles'), 'Dribles certos') + num(n('desarmes'), 'Desarmes')
+    let corpo = j ? '<div class="crNums">' + num(j, 'Jogos') + num(n('v') + ' / ' + n('e') + ' / ' + n('d'), 'Vitórias / empates / derrotas') + (souGoleiro() ? num(n('df'), 'Defesas') + num(n('sg'), 'Jogos sem sofrer gol') + num(n('gs'), 'Gols sofridos') + num(n('pd') + ' / ' + n('pc'), 'Pênaltis defendidos') : num(n('g'), 'Gols') + num(n('a'), 'Assistências')
+      + num(n('noAlvo') + ' / ' + n('chutes'), 'Chutes no gol / chutes')) + num(n('passesOk') + (n('passes') ? ' / ' + n('passes') : ''), 'Passes certos') + (souGoleiro() ? num(n('sn'), 'Saídas nos pés') + num(n('g') + n('a'), 'Gols e assistências') : num(n('dribles'), 'Dribles certos') + num(n('desarmes'), 'Desarmes'))
       + num(media, 'Nota média') + num(j ? (+K.melhor || 0).toFixed(1) : '—', 'Melhor nota') + num(n('bons'), 'Jogos bons (nota 8+)') + '</div>'
       : '<p class="crVazio">' + esc(T('Nenhum jogo aqui ainda.')) + '</p>';
     if (aba === 'varzea') corpo += cardVarzea(c, K);
@@ -2049,7 +2049,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     const V = c.varzea || {}, D = VZ_DADOS;
     let h = '';
     if ((K.titulos | 0) || (K.premios && K.premios.length)) {
-      const NOME_P = { melhor: 'Melhor jogador', art: 'Artilheiro', ass: 'Líder de assistências' };
+      const NOME_P = { melhor: 'Melhor jogador', art: 'Artilheiro', ass: 'Líder de assistências', gol: 'Melhor goleiro' };
       h += '<div class="crCard"><h4>' + esc(T('Conquistas')) + '</h4>' + (K.titulos ? '<p>' + esc(Tf('Campeão da várzea: {0}x', K.titulos)) + '</p>' : '') + (K.premios || []).map((p) => '<p>' + esc(T(NOME_P[p] || p)) + '</p>').join('') + '</div>';
     }
     if (!V.jogos) return h + '<p class="crVazio">' + esc(T('Você ainda não joga em nenhum time de várzea.')) + '</p>';
@@ -2059,8 +2059,8 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
       + tab.map((x, i) => '<tr' + (x.i === D.NOSSO_I ? ' class="nos"' : '') + '><td>' + (i + 1) + '</td><td><img src="' + D.urlArte(T10[x.i].k) + '" alt="">' + esc(T10[x.i].nome) + '</td><td>' + x.p + '</td><td>' + x.j + '</td><td>' + x.v + '</td><td>' + x.e + '</td><td>' + x.d + '</td><td>' + (x.gp - x.gc) + '</td></tr>').join('') + '</table></div>';
     const est = Object.values(V.est || {}), nomeE = (s) => (s.n === '__voce' ? nomeJog() : s.n) + ' (' + T10[s.t].sigla + ')';
     const top = (k, t, f) => { const l = est.filter((s) => s[k] > 0).sort((a, b) => b[k] - a[k] || a.j - b.j).slice(0, 5); return '<div class="crCard"><h4>' + esc(T(t)) + '</h4>' + (l.length ? l.map((s, i) => '<p>' + (i + 1) + '. ' + esc(nomeE(s)) + ' · ' + esc(f(s)) + '</p>').join('') : '<p class="crVazio">—</p>') + '</div>'; };
-    h += top('g', 'Artilharia', (s) => Tf('{0} gols', s.g)) + top('a', 'Assistências', (s) => Tf('{0} assistências', s.a));
-    if (V.premios && V.campeao != null) h += '<div class="crCard"><h4>' + esc(Tf('Campeão: {0}', T10[V.campeao].nome)) + '</h4>' + [['melhor', 'Melhor jogador'], ['art', 'Artilheiro'], ['ass', 'Líder de assistências']].map(([k, t]) => V.premios[k] ? '<p>' + esc(T(t)) + ': ' + esc(nomeE(V.premios[k])) + '</p>' : '').join('') + '</div>';
+    const golei = top('sg', 'Goleiros', (s) => Tf('{0} jogos sem sofrer gol', s.sg) + ' · ' + Tf('{0} defesas', s.df | 0)); h += (souGoleiro() ? golei : '') + top('g', 'Artilharia', (s) => Tf('{0} gols', s.g)) + top('a', 'Assistências', (s) => Tf('{0} assistências', s.a)) + (souGoleiro() ? '' : golei);   // (8.14.0)
+    if (V.premios && V.campeao != null) h += '<div class="crCard"><h4>' + esc(Tf('Campeão: {0}', T10[V.campeao].nome)) + '</h4>' + [['melhor', 'Melhor jogador'], ['art', 'Artilheiro'], ['ass', 'Líder de assistências'], ['gol', 'Melhor goleiro']].map(([k, t]) => V.premios[k] ? '<p>' + esc(T(t)) + ': ' + esc(nomeE(V.premios[k])) + '</p>' : '').join('') + '</div>';
     return h;
   }
   // (8.1.2) o contrato de agora (o save da cidade): { nome, base } ou null. O nome vem do serieb.js, já baixado (o preCarregarCidade cuida)

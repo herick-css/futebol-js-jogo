@@ -1806,6 +1806,7 @@
     trofeu: icoSvg(['#########', '#.#####.#', '#.#####.#', '.#######.', '...###...', '....#....', '...###...', '..#####..']),
     bola: icoSvg(['..####..', '.#....#.', '#..##..#', '#.####.#', '#..##..#', '#......#', '.#....#.', '..####..']),
     alvo: icoSvg(['..#####..', '.#.....#.', '#..###..#', '#.#...#.#', '#.#.#.#.#', '#.#...#.#', '#..###..#', '.#.....#.', '..#####..']),
+    trave: icoSvg(['###########', '#.#.#.#.#.#', '##.#.#.#.##', '#.#.#.#.#.#', '##.#.#.#.##', '#.........#', '#.........#']),   // (8.14.0) a lista dos goleiros
     lista: icoSvg(['#######.', '#.....#.', '#.###.#.', '#.....#.', '#.###.#.', '#.....##', '#.###..#', '########']),
     pasta: icoSvg(['...####...', '...#..#...', '##########', '#........#', '####..####', '#...##...#', '#........#', '##########']),
   };
@@ -2087,9 +2088,11 @@
     if (x.pos === 'GK' || x.pos === 'DEF') n += sofr === 0 ? 0.7 : -0.18 * (sofr - 1);
     return r1(clampN(n, 3, 10));
   }
-  function marcarJogo(E, k, gols, sofr) {
+  // (8.14.0) o GOLEIRO tem mais três números na linha dele: e[4] jogos sem sofrer gol, e[5] gols sofridos, e[6] defesas. semGk: o goleiro desse jogo foi você (a sua linha já tem os seus)
+  const defesasSim = (x, sofr) => Math.max(0, Math.round(1.4 + Math.random() * 3.6 + ((x.media || 6) - 6) * 0.35 + Math.min(2, sofr) * 0.4));
+  function marcarJogo(E, k, gols, sofr, semGk) {
     const t = TIME_DE[k]; if (!t || t.pequeno) return;
-    const L = elencoB(t).slice(0, 11), G = new Map(), A = new Map();
+    const L = elencoB(t).slice(0, 11).filter((x) => !(semGk && x.pos === 'GK')), G = new Map(), A = new Map();
     for (let i = 0; i < gols; i++) {
       const a = sorteiaPeso(L, (x) => PESO_GOL[x.pos] * Math.pow((x.hab.finalizacao || 5) / 7, 2)); G.set(a, (G.get(a) | 0) + 1);
       if (Math.random() < 0.7) { const o = L.filter((x) => x !== a), b = sorteiaPeso(o, (x) => PESO_ASS[x.pos] * Math.pow((x.hab.passe || 5) / 7, 2)); A.set(b, (A.get(b) | 0) + 1); }
@@ -2097,22 +2100,31 @@
     const res = Math.sign(gols - sofr);
     for (const x of L) {
       const e = (E[k + '|' + x.nome] = E[k + '|' + x.nome] || [0, 0, 0, 0]), g = G.get(x) | 0, a = A.get(x) | 0;
-      e[0] += g; e[1] += a; e[2] = (e[2] | 0) + 1; e[3] = r1((e[3] || 0) + notaB(x, g, a, res, sofr));
+      let n = notaB(x, g, a, res, sofr); if (x.pos === 'GK') { const df = defesasSim(x, sofr); n = r1(clampN(n + (df - 3) * 0.1, 3, 10)); somaGk(e, sofr, df); }
+      e[0] += g; e[1] += a; e[2] = (e[2] | 0) + 1; e[3] = r1((e[3] || 0) + n);
     }
+  }
+  function somaGk(e, sofr, df, zero) { e[4] = (e[4] | 0) + (zero != null ? zero : sofr === 0 ? 1 : 0); e[5] = (e[5] | 0) + (sofr | 0); e[6] = (e[6] | 0) + (df | 0); }
+  // (8.14.0, pedido do Herick) O MELHOR GOLEIRO: a nota média conta mais, e os jogos sem sofrer gol e as defesas somam por cima. Devolve a lista em ordem (só quem tem a linha de goleiro)
+  const valeGk = (x) => (x.j ? x.nota / x.j + 1.6 * x.sg / x.j + Math.min(0.7, x.df / x.j * 0.08) - 0.12 * x.gs / x.j : 0);
+  function goleirosDe(E, minJ, n) {
+    const L = Object.entries(E || {}).filter(([, e]) => e.length > 4).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), nome: key.slice(i + 1), j: e[2] | 0, nota: e[3] || 0, sg: e[4] | 0, gs: e[5] | 0, df: e[6] | 0 }; });
+    const min = minJ != null ? minJ : Math.max(1, Math.ceil(L.reduce((m, x) => Math.max(m, x.j), 0) / 2));
+    return L.filter((x) => x.j >= min).sort((a, b) => valeGk(b) - valeGk(a) || b.sg - a.sg).slice(0, n || 99);
   }
   // (8.0.48, pedido do Herick: "quem é o artilheiro de cada competição separada") a estatística de uma COPA fica na própria copa (C.est,
   //   no mesmo formato da liga: 'time|nome' -> [gols, assistências, jogos, soma das notas]); R = o resultado do jogo do jogador, quando é o dele
   function marcarCopa(C, g, nosso, R) {
     if (!C || !g || g.gc < 0) return; const E = (C.est = C.est || {}), eN = !!R && (g.c === nosso || g.f === nosso);
-    try { marcarJogo(E, g.c, eN && g.c === nosso ? R.golsNPC : g.gc, g.gf); marcarJogo(E, g.f, eN && g.f === nosso ? R.golsNPC : g.gf, g.gc); } catch (e) { /* time sem elenco simulado */ }
+    try { marcarJogo(E, g.c, eN && g.c === nosso ? R.golsNPC : g.gc, g.gf, eN && R.gkMeu && g.c === nosso); marcarJogo(E, g.f, eN && g.f === nosso ? R.golsNPC : g.gf, g.gc, eN && R.gkMeu && g.f === nosso); } catch (e) { /* time sem elenco simulado */ }
   }
   // os prêmios individuais da temporada de uma divisão: artilheiro, líder de assistências e o melhor jogador (nota média, com pelo menos metade dos jogos)
   function premiosSerieB(T, div) {
     const L = Object.entries(estDe(T, div || 'B')).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), g: e[0] | 0, a: e[1] | 0, j: e[2] | 0, nota: e[3] || 0 }; });
     const melhor = L.filter((x) => x.j >= 19).sort((a, b) => b.nota / b.j - a.nota / a.j || b.j - a.j)[0];
-    const art = L.slice().sort((a, b) => b.g - a.g || b.a - a.a || a.j - b.j)[0], ass = L.slice().sort((a, b) => b.a - a.a || b.g - a.g || a.j - b.j)[0];
-    const pk = (x, v) => (x && v > 0 ? { k: x.k, n: x.n, v } : null);
-    return { art: pk(art, art ? art.g : 0), ass: pk(ass, ass ? ass.a : 0), melhor: melhor ? { k: melhor.k, n: melhor.n, v: r1(melhor.nota / melhor.j) } : null };
+    const art = L.slice().sort((a, b) => b.g - a.g || b.a - a.a || a.j - b.j)[0], ass = L.slice().sort((a, b) => b.a - a.a || b.g - a.g || a.j - b.j)[0];   // (8.14.0) gol: o melhor goleiro; v = os jogos sem sofrer gol
+    const pk = (x, v) => (x && v > 0 ? { k: x.k, n: x.n, v } : null), gk = goleirosDe(estDe(T, div || 'B'), 19, 1)[0];
+    return { gol: gk ? { k: gk.k, n: gk.n, v: gk.sg } : null, art: pk(art, art ? art.g : 0), ass: pk(ass, ass ? ass.a : 0), melhor: melhor ? { k: melhor.k, n: melhor.n, v: r1(melhor.nota / melhor.j) } : null };
   }
   function artilheiros(T, n, div, campo) {
     const c = campo === 'a' ? 1 : 0;
@@ -2332,8 +2344,10 @@
     const nome = (x) => (x.nome === '__voce' ? nomeJog() : x.nome) + ' (' + TIME_DE[x.k].sigla + ')';
     const lista = (div, campo) => { const l = artilheiros(TT, 8, div, campo); return l.length ? l.map((x, i) => '<p class="' + (x.nome === '__voce' ? 'tbNos' : '') + '">' + (i + 1) + '. ' + esc(nome(x)) + ' · ' + esc(campo === 'a' ? Tf('{0} assistências', x.a) : Tf('{0} gols', x.g)) + '</p>').join('') : '<p>—</p>'; };
     let h = '';
+    const gols = (div) => { const l = goleirosDe(estDe(TT, div), null, 8); return '<div class="crCard"><h4>' + ICO.trave + ' ' + esc(Tf('Goleiros: {0}', fora ? MUg.nomeLiga(TT.pais, div) : Tf('Brasileirão {0}', div))) + '</h4><p style="margin:0 0 3px;opacity:.75">' + esc(T('A ordem soma nota, jogos sem sofrer gol, defesas e gols sofridos.')) + '</p>' + (l.length ? l.map((x, i) => '<p class="' + (x.nome === '__voce' ? 'tbNos' : '') + '">' + (i + 1) + '. ' + esc(nome(x)) + ' · ' + esc(Tf('{0} jogos sem sofrer gol', x.sg)) + ' · ' + esc(Tf('{0} defesas', x.df)) + ' · ' + esc(Tf('nota média {0}', (x.nota / x.j).toFixed(1))) + '</p>').join('') : '<p>—</p>') + '</div>'; };   // (8.14.0)
+    if (souGoleiro()) h += gols(TT.divNosso);
     for (const div of [TT.divNosso, TT.divNosso === 'A' ? 'B' : 'A'])
-      h += '<div class="crCard"><h4>' + ICO.bola + ' ' + esc(fora ? Tf('Artilharia: {0}', MUg.nomeLiga(TT.pais, div)) : Tf('Artilharia do Brasileirão {0}', div)) + '</h4>' + lista(div, 'g') + '</div><div class="crCard"><h4>' + ICO.alvo + ' ' + esc(fora ? Tf('Assistências: {0}', MUg.nomeLiga(TT.pais, div)) : Tf('Assistências do Brasileirão {0}', div)) + '</h4>' + lista(div, 'a') + '</div>';
+      h += (souGoleiro() && div === TT.divNosso ? '' : gols(div)) + '<div class="crCard"><h4>' + ICO.bola + ' ' + esc(fora ? Tf('Artilharia: {0}', MUg.nomeLiga(TT.pais, div)) : Tf('Artilharia do Brasileirão {0}', div)) + '</h4>' + lista(div, 'g') + '</div><div class="crCard"><h4>' + ICO.alvo + ' ' + esc(fora ? Tf('Assistências: {0}', MUg.nomeLiga(TT.pais, div)) : Tf('Assistências do Brasileirão {0}', div)) + '</h4>' + lista(div, 'a') + '</div>';
     return h;
   }
   function htmlHistorico(P, esc) {
@@ -2776,6 +2790,9 @@
       if (c >= 80) return { titular: true, motivo: 'sempre' };
       if (c >= 50 && (P.manter || P.chance)) return { titular: true, motivo: P.manter ? 'manteve' : 'chance' };
       const r = Math.random();
+      if (souGoleiro()) {                                                 // (8.14.0) goleiro não entra aos 60: ou começa (o rodízio, mais fácil com mais confiança), ou fica no banco, ou o titular se machuca
+        if (Math.random() < 0.3 + c / 125) return { titular: true, motivo: 'chance' }; const m = Math.round(20 + r * 60); return { titular: false, entra: m, naoEntra: Math.random() >= 0.45 };
+      }
       if (c >= 35 && Math.random() < 0.12) return { titular: false, entra: Math.round(26 + r * 16) };   // (8.0.7) às vezes um titular se machuca e ele entra ainda no 1º tempo
       const entra = Math.round(c < 35 ? 72 + r * 10 : c < 50 ? 62 + r * 10 : 55 + r * 9);
       if (Math.random() < (c < 35 ? 0.22 : c < 50 ? 0.12 : 0.06)) return { titular: false, entra, naoEntra: true };   // (8.1.1, pedido do Herick) às vezes o técnico nem coloca: o jogo inteiro no banco
@@ -2885,13 +2902,13 @@
             const kc = K[g[0]], kf = K[g[1]], eNosso = kc === nosso || kf === nosso;
             if (eNosso && R) { g[2] = R.gc; g[3] = R.gf; }
             else { const p = simularPlacar(kc, kf, kc === nosso ? sem : 1, kf === nosso ? sem : 1); g[2] = p[0]; g[3] = p[1]; }
-            marcarJogo(E, kc, eNosso && R && kc === nosso ? R.golsNPC : g[2], g[3]); marcarJogo(E, kf, eNosso && R && kf === nosso ? R.golsNPC : g[3], g[2]);
+            marcarJogo(E, kc, eNosso && R && kc === nosso ? R.golsNPC : g[2], g[3], eNosso && R && R.gkMeu && kc === nosso); marcarJogo(E, kf, eNosso && R && kf === nosso ? R.golsNPC : g[3], g[2], eNosso && R && R.gkMeu && kf === nosso);
           }
         }
       } else if (MUg && T0.copas[v.comp] && T0.copas[v.comp].cont) {      // (8.0.29) a continental: grupos, ida e volta (agregado) e a final
         const Cc = T0.copas[v.comp], pend = ((Cc.fases || [])[v.fase] || []).filter((g) => g.gc < 0);   // (8.0.48) os jogos que fecham agora: entram na estatística da copa
-        const camp = MUg.fecharCont(T0, v, nosso, R, sem); if (camp) M.filaMsg.push(['copa', { comp: v.comp, campeao: camp }]);
-        for (const g of pend) if (g.gc >= 0) marcarCopa(Cc, g, nosso, R);
+        const camp = MUg.fecharCont(T0, v, nosso, R, sem); for (const g of pend) if (g.gc >= 0) marcarCopa(Cc, g, nosso, R);   // (8.14.0) antes da mensagem: a luva de ouro conta a final
+        if (camp) M.filaMsg.push(['copa', { comp: v.comp, campeao: camp, gol: luvaDaCopa(Cc, v.comp) }]);
       } else if (v.comp === 'acs') {                                     // (8.1.14) os playoffs do fim da temporada
         if (MUg) try { const Ca = MUg.abrirAcesso(T0), pend = (Ca.fases[v.fase] || []).filter((g) => g.gc < 0); MUg.fecharAcesso(Ca, v.fase, nosso, R, sem); for (const g of pend) if (g.gc >= 0) marcarCopa(Ca, g, nosso, R); } catch (e) { console.warn('[Brasileirão] playoffs:', e); }
       } else {
@@ -2904,7 +2921,7 @@
           marcarCopa(C, g, nosso, R);                                     // (8.0.48) os artilheiros, os garçons e as notas de cada copa (menu do clube)
         }
         if (F) proximaFase(C);
-        if (C && C.campeao) M.filaMsg.push(['copa', { comp: v.comp, campeao: C.campeao }]);
+        if (C && C.campeao) M.filaMsg.push(['copa', { comp: v.comp, campeao: C.campeao, gol: luvaDaCopa(C, v.comp) }]);
       }
       v.feito = true; T0.fechadas = Math.max(T0.fechadas, i + 1);
       if (v.comp === 'liga' && T0.v27 && MUg && MUg.ligaAcabou(T0)) try { avisarPlayoffs(T0, MUg.abrirAcesso(T0)); } catch (e) { console.warn('[Brasileirão] playoffs:', e); }   // (8.1.14) a última rodada fechou: os confrontos de acesso e de queda
@@ -2961,8 +2978,9 @@
           await api.mensagemCelular(tec, Tf('Treino {0} · Comida saudável {1} · Dormiu cedo {2}', ok(x.h.t), ok(x.h.c), ok(x.s)),
             Tf('Confiança do técnico: de {0} para {1} ({2}{3})', x.c0, x.c1, x.n >= 0 ? '+' : '', x.n));
         } else if (tipo === 'faltou') await api.mensagemCelular(tec, Tgf('Você não apareceu no ônibus do jogo contra o {0}.', nomeT(x.adv)), Tf('Jogamos sem você: {0} x {1}. Confiança do técnico: de {2} para {3}.', x.nos, x.eles, x.c0, x.c1));
+        else if (tipo === 'gk') await api.mensagemCelular(x.q, x.t, '');   // (8.14.0) os marcos de quem joga no gol (goleiroVida.js)
         else if (tipo === 'fora') await api.mensagemCelular(tec, Tf('Você estava {0} e não jogou contra o {1}.', x.fora, nomeT(x.adv)), Tf('Resultado: {0} x {1}. Cuida de você, que a vaga te espera.', x.nos, x.eles));
-        else if (tipo === 'copa') await api.mensagemCelular(clube().nome, x.campeao === pro().clube ? Tf('SOMOS CAMPEÕES DA {0}!', (x.comp === 'est' ? T('Copa Estadual') : x.comp === 'reg' ? T('Copa Regional') : MUg ? MUg.nomeComp(temp(), x.comp) : T('Copa do Brasil')).toUpperCase()) : Tf('O campeão da {0} foi o {1}.', x.comp === 'est' ? T('Copa Estadual') : x.comp === 'reg' ? T('Copa Regional') : MUg ? MUg.nomeComp(temp(), x.comp) : T('Copa do Brasil'), nomeT(x.campeao)), '');
+        else if (tipo === 'copa') await api.mensagemCelular(clube().nome, x.campeao === pro().clube ? Tf('SOMOS CAMPEÕES DA {0}!', (x.comp === 'est' ? T('Copa Estadual') : x.comp === 'reg' ? T('Copa Regional') : MUg ? MUg.nomeComp(temp(), x.comp) : T('Copa do Brasil')).toUpperCase()) : Tf('O campeão da {0} foi o {1}.', x.comp === 'est' ? T('Copa Estadual') : x.comp === 'reg' ? T('Copa Regional') : MUg ? MUg.nomeComp(temp(), x.comp) : T('Copa do Brasil'), nomeT(x.campeao)), x.gol ? (x.gol.eu ? Tf('A LUVA DE OURO É SUA! Jogos sem sofrer gol: {0}. Defesas: {1}. Prêmio: {2} fakes.', x.gol.sg, x.gol.df, x.gol.v) : Tf('Melhor goleiro: {0} ({1}). Jogos sem sofrer gol: {2}.', x.gol.n, x.gol.sig, x.gol.sg)) : '');
         else if (tipo === 'fim') {
           const T0 = garantirLiga(temp()), div = T0.divNosso, cl = classificacao(T0, div), pos = cl.findIndex((y) => y.k === T0.nosso) + 1;
           const D27 = T0.v27 && MUg ? MUg.decidir(T0) : null;
@@ -3035,6 +3053,7 @@
       if (res.expulso) { sub = 'expulso'; tom = -1; grande = true; }
       else if (gols >= 3) { sub = gols >= 5 ? 'manita' : gols >= 4 ? 'poker' : 'hat'; tom = 1; grande = true; }   // (8.1.1) 4 e 5 gols têm os posts deles
       else if (golaco) { sub = 'golaco'; tom = 1; grande = true; }
+      else if (res.gk && window.GoleiroVida && window.GoleiroVida.detalhe(res)) { sub = window.GoleiroVida.detalhe(res); tom = sub === 'gkFrango' ? -1 : 1; grande = sub === 'gkPen' || nota >= 8.5 || nota <= 5; base.gols = res.df | 0; }   // (8.14.0) o que o goleiro fez
       else if ((res.min | 0) === 0 && res.min != null) { sub = 'banco'; tom = -1; }
       else if (nota >= 8.5) { sub = 'nota'; tom = 1; grande = true; }
       else if (nota > 0 && nota <= 5) { sub = 'notaBaixa'; tom = -1; grande = true; }
@@ -3328,12 +3347,13 @@
     }
     // (8.5.2) os três indicados de cada prêmio (quem ganha e os dois seguintes), para o telão e a primeira fila da cerimônia (premiacao.js)
     function indicadosDe(T0, tipo, x) {
-      const L = Object.entries(estDe(T0, garantirLiga(T0).divNosso)).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), g: e[0] | 0, a: e[1] | 0, j: e[2] | 0, s: e[3] || 0 }; }), v = (q) => (tipo === 'art' ? q.g : tipo === 'ass' ? q.a : q.j >= 19 ? r1(q.s / q.j) : 0);
-      return [L.find((q) => q.k === x.k && q.n === x.n)].concat(L.filter((q) => q.k !== x.k || q.n !== x.n).sort((a, b) => v(b) - v(a)).slice(0, 2)).filter((q) => q && v(q) > 0 && TIME_DE[q.k]).map((q) => { const voce = q.n === '__voce', t = TIME_DE[q.k]; return { nome: voce ? nomeJ() : q.n, time: t.nome, v: v(q), voce, ap: voce ? Object.assign({ genero: fem() ? 'F' : 'M' }, PERSONAGEM.aparencia || {}) : Object.assign({ genero: 'M' }, (t.pequeno ? [] : elencoB(t)).find((j) => j.nome === q.n) || {}) }; });
+      const L = Object.entries(estDe(T0, garantirLiga(T0).divNosso)).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), g: e[0] | 0, a: e[1] | 0, j: e[2] | 0, s: e[3] || 0 }; }), v = (q) => (tipo === 'art' ? q.g : tipo === 'ass' ? q.a : tipo === 'gol' ? q.sg : q.j >= 19 ? r1(q.s / q.j) : 0);
+      if (tipo === 'gol') { L.length = 0; for (const q of goleirosDe(estDe(T0, garantirLiga(T0).divNosso), 19, 4)) L.push(q); }   // (8.14.0) os goleiros já vêm na ordem do prêmio
+      return [L.find((q) => q.k === x.k && q.n === x.n)].concat(L.filter((q) => q.k !== x.k || q.n !== x.n).sort((a, b) => (tipo === 'gol' ? 0 : v(b) - v(a))).slice(0, 2)).filter((q) => q && (v(q) > 0 || tipo === 'gol') && TIME_DE[q.k]).map((q) => { const voce = q.n === '__voce', t = TIME_DE[q.k]; return { nome: voce ? nomeJ() : q.n, time: t.nome, v: v(q), voce, ap: voce ? Object.assign({ genero: fem() ? 'F' : 'M' }, PERSONAGEM.aparencia || {}) : Object.assign({ genero: 'M' }, (t.pequeno ? [] : elencoB(t)).find((j) => j.nome === q.n) || {}) }; });
     }
     function premiosDaFesta(T0) {
       const P = premiosSerieB(T0, garantirLiga(T0).divNosso), out = [];
-      for (const tipo of ['art', 'ass', 'melhor']) {
+      for (const tipo of ['art', 'ass', 'gol', 'melhor']) {
         const x = P[tipo]; if (!x || !TIME_DE[x.k]) continue;
         const voce = x.n === '__voce', t = TIME_DE[x.k];
         const ap = voce ? Object.assign({ genero: PERSONAGEM.genero === 'F' ? 'F' : 'M' }, PERSONAGEM.aparencia || {}) : Object.assign({}, (t.pequeno ? [] : elencoB(t)).find((j) => j.nome === x.n) || (typeof gerarAparencia === 'function' ? gerarAparencia(semDe('sb|' + x.k + '|' + x.n), 'M') : {}));
@@ -3355,6 +3375,7 @@
         }
         const lista = premiosDaFesta(T0), meus = lista.filter((x) => x.voce).length;
         const valor = div === 'A' ? PREMIO_IND_B * 2 : PREMIO_IND_B;
+        if (lista.some((x) => x.voce && x.tipo === 'gol')) guardarLuva('liga', MUg ? MUg.nomeLiga(T0.pais || 'BR', div) : T(div === 'A' ? 'Brasileirão A' : 'Brasileirão B'), T0.n, T0.nosso);   // (8.14.0)
         if (meus && !P.pagoPremios) { P.pagoPremios = true; d.fakes = (d.fakes | 0) + meus * valor; }
         if (lista.length) {
           const F = await Fases.carregar('festa');
@@ -3379,10 +3400,20 @@
     function fimTemporadaAgora() {
       try { const P = pro(); if (!M.cena) fecharVagas(); if (P.etapa !== 'fimTemporada' || P.galaVista) return false; M.filaMsg = M.filaMsg.filter((m) => m[0] !== 'fim'); return true; } catch (e) { return false; }
     }
+    // (8.14.0, pedido do Herick) A LUVA DE OURO: o melhor goleiro de cada competição. As que ele ganha ficam em P.luvas ([{ n (a temporada), c (a competição), nome, k (o clube) }]) e vão para a
+    //   estante de troféus. Na copa sai na mensagem do campeão; na liga, na noite dos prêmios; na Copa do Mundo e na Copa América, no fim do torneio (selecao.js).
+    function guardarLuva(c, nome, n, k, ano) { const P = pro(), L = (P.luvas = P.luvas || []); if (L.some((x) => x.c === c && x.n === n && x.k === k)) return false; L.push(ano ? { c, nome, n, k, ano } : { c, nome, n, k }); try { fama.evento(c === 'liga' || c === 'copa' ? 2 : 3, 'melhor goleiro'); redes({ g: 'gk', s: 'luva', tom: 1, grande: true, extra: nome }); Espectros.mover('confiante', 4, 'luva de ouro'); } catch (e) { /* nada */ } return true; }
+    function luvaDaCopa(C, comp) {
+      try {
+        const g = goleirosDe(C && C.est, null, 1)[0]; if (!g || !TIME_DE[g.k]) return null; const eu = g.n === '__voce', v = PREMIO_IND_B; if (eu) { const T0 = temp(); if (guardarLuva(comp, nomeCopaDe(comp), T0.n, pro().clube)) { const d = dados(); d.fakes = (d.fakes | 0) + v; } }
+        return { n: eu ? '' : g.n, sig: TIME_DE[g.k].sigla, sg: g.sg, df: g.df, eu, v };
+      } catch (e) { console.warn('[Brasileirão] luva da copa:', e); return null; }
+    }
+    const nomeCopaDe = (c) => (c === 'est' ? T('Copa Estadual') : c === 'reg' ? T('Copa Regional') : MUg ? MUg.nomeComp(temp(), c) : T('Copa do Brasil'));
     // (8.5.2) o que o presidente sabe da temporada que acabou: a posição, os números do jogador na liga e nas copas do clube
     function resumoPres(T0) {
-      const div = T0.divNosso, cl = classificacao(T0, div), pos = cl.findIndex((x) => x.k === T0.nosso) + 1, s = { g: 0, a: 0, j: 0, n: 0 }; for (const O of [estDe(T0, div)].concat(Object.values(T0.copas || {}).map((c) => (c && c.est) || {}))) { const e = O[T0.nosso + '|__voce']; if (e) { s.g += e[0] | 0; s.a += e[1] | 0; s.j += e[2] | 0; s.n += e[3] || 0; } }
-      return { n: T0.n, pos, campeao: campeaoDiv(T0, div) === T0.nosso, j: s.j, g: s.g, a: s.a, nota: s.j ? r1(s.n / s.j) : 0, de: div, pais: T0.pais || 'BR' };
+      const div = T0.divNosso, cl = classificacao(T0, div), pos = cl.findIndex((x) => x.k === T0.nosso) + 1, s = { g: 0, a: 0, j: 0, n: 0, sg: 0, df: 0 }; for (const O of [estDe(T0, div)].concat(Object.values(T0.copas || {}).map((c) => (c && c.est) || {}))) { const e = O[T0.nosso + '|__voce']; if (e) { s.g += e[0] | 0; s.a += e[1] | 0; s.j += e[2] | 0; s.n += e[3] || 0; s.sg += e[4] | 0; s.df += e[6] | 0; } }
+      return { n: T0.n, pos, campeao: campeaoDiv(T0, div) === T0.nosso, j: s.j, ...numPos(s), nota: s.j ? r1(s.n / s.j) : 0, de: div, pais: T0.pais || 'BR' };
     }
     // (8.5.2) uma cena de partida chamada pela cidade grande (a cerimônia, a sala do presidente): começa e termina no preto
     async function palcoDe(fn) {
@@ -3482,13 +3513,13 @@
       const nomeT = (k) => (TIME_DE[k] ? TIME_DE[k].nome : '');
       const tipoAdv = {};
       for (const x of H.slice(-3)) for (const g of String(x.gt || '').split(',')) if (g && g !== 'normal') tipoAdv[g] = nomeT(x.adv);
-      const ult = h ? { g: h.g | 0, a: h.a | 0, nota: Math.round((+h.nota || 6) * 10) / 10, perdeu: h.pen ? h.pen[0] < h.pen[1] : h.nos < h.eles, adv: nomeT(h.adv) } : null;
+      const ult = h ? { g: h.g | 0, a: h.a | 0, df: h.df | 0, sg: h.sg | 0, pd: h.pd | 0, sf: h.eles | 0, nota: Math.round((+h.nota || 6) * 10) / 10, perdeu: h.pen ? h.pen[0] < h.pen[1] : h.nos < h.eles, adv: nomeT(h.adv) } : null;
       const Ec = estClube(), ult3 = H.slice(-3);
       const par = parDe(d);   // (8.1.8) o par oficial (antes faltava o Cadu)
       const tAdv = TIME_DE[adv], uniAdv = tAdv ? timeMotor(tAdv).uniforme : null;
       return { nome: nomeJ(), fem: typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F', h: pv.v.h,
         clube: { nome: t.nome, sigla: t.sigla, uni: tm.uniforme, emb: tm.emblema }, adv: { nome: nomeT(adv), uni: uniAdv },
-        ult, tipoAdv, temp: { j: Ec.j | 0, g: Ec.g | 0, a: Ec.a | 0 }, seca: ult3.length >= 3 && ult3.every((x) => !(x.g > 0)), parceiro: par,
+        ult, tipoAdv, temp: { j: Ec.j | 0, g: Ec.g | 0, a: Ec.a | 0, sg: Ec.sg | 0, df: Ec.df | 0 }, gk: souGoleiro(), seca: !souGoleiro() && ult3.length >= 3 && ult3.every((x) => !(x.g > 0)), parceiro: par,
         vistos: ((P.autog && P.autog.vistos) || []).slice(), mdo: mdoAgora(), onibus: () => modeloOnibus(t), ...autSerieA(pv), cont: contNome(),   // (8.0.10) serie e aG6: os torcedores da Série A
         numero: numJ(), nomeCamisa: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.nomeCamisa) || nomeJ() };
     }
@@ -3611,7 +3642,7 @@
         compNome: nomeComp(T0, v).split(' · ')[0], final: iv.final, decisao: iv.decisao, classico: classicoEntre(P.clube, adv),
         zona: iv.eu.j >= 3 && iv.eu.p - p17 <= 3,   /* (7.6.21) a B também tem rebaixamento (para a C) */ g4: iv.div === 'B' && iv.pos <= 4 && iv.eu.j >= 3, lider: iv.pos === 1 && iv.eu.j >= 3,
         seqV: conta(venc), seqD: conta((h) => !venc(h) && h.nos !== h.eles), semVencer: conta((h) => !venc(h)),
-        jogosSemGol: conta((h) => !(h.g > 0) && (h.min | 0) > 0), banco: conta((h) => !h.tit), voltaExpulsao: !!(H.length && H[H.length - 1].ex),
+        jogosSemGol: souGoleiro() ? 0 : conta((h) => !(h.g > 0) && (h.min | 0) > 0), gk: souGoleiro(), semSofrer: conta((h) => (h.sg | 0) > 0), vazado: conta((h) => (h.eles | 0) >= 2 && (h.min | 0) > 0), ultDf: H.length ? H[H.length - 1].df | 0 : 0, banco: conta((h) => !h.tit), voltaExpulsao: !!(H.length && H[H.length - 1].ex),
         estreia: !H.length, forca: dif >= 2 ? 'forte' : dif <= -2 ? 'fraco' : null, parceiro: par,
         polemica: I.polemica ? { sit: I.polemica.sit, i: I.polemica.i, v: I.polemica.v } : null, vistosRep: I.vistos.slice(),
         tecnico: { nome: t.tecnico, ap: apTecnico(t), fem: /^(Dona|Doña|Ms\.|Madame|Frau|Signora) /.test(t.tecnico) }, conf: P.conf == null ? CONF0 : P.conf,
@@ -3688,7 +3719,7 @@
       const P = pro(), T0 = garantirLiga(temp()), t = clube(), I = imp(), E = P.est || { j: 0, g: 0, nota: 0 };
       const div = T0.divNosso, cl = classificacao(T0, div), pos = cl.findIndex((x) => x.k === P.clube) + 1;
       const H = (P.hist || []).filter((h) => !h.cl || h.cl === P.clube), Hs = H.filter((h) => h.i != null && T0.vagas[h.i]);
-      const Hj = Hs.filter((h) => !h.nj), j = o.copa ? 0 : Hj.length, g = Hj.reduce((a, h) => a + (h.g | 0), 0), nm = j ? Hj.reduce((a, h) => a + (+h.nota || 0), 0) / j : 0;   // (8.1.1) o jogo no banco não entra na média
+      const Hj = Hs.filter((h) => !h.nj), j = o.copa ? 0 : Hj.length, g = Hj.reduce((a, h) => a + ((souGoleiro() ? h.sg : h.g) | 0), 0), nm = j ? Hj.reduce((a, h) => a + (+h.nota || 0), 0) / j : 0;   // (8.1.1) o jogo no banco não entra na média
       const pg = P.popAc && P.popAc.t === (T0.j1 || 0) ? P.popAc.v : 0;      // o ganho de popularidade da temporada (acumulado no somar)
       const temp0 = o.copa ? { titulos: [o.copa], j: 0 } : { titulos: o.titulos || [], subiu: div === 'B' && pos <= 4, caiu: pos > cl.length - 4, pos, j, g, notaMedia: nm, popGanho: pg, aTemp1: div === 'A' && P.aTemp1 === (T0.j1 | 0) };
       const ctx = Object.assign(ctxImprensa({ v: { h: 20, comp: 'liga', r: 0 } }, { c: P.clube, f: P.clube }, 'coletiva', null), { temp: temp0, classico: null });
@@ -3715,6 +3746,7 @@
       else if (velho) { const fv = forca(velho, A0.divAnt || divN), fn = forca(novo, divN); if (fn > fv) g.push('maior'); else if (fn < fv) g.push('menor'); }
       if ((A0.baseAnt && A0.base >= A0.baseAnt * 1.3) || (A0.luvas | 0) >= Math.max(1, A0.base | 0) * 1.5) g.push('dinheiro');
       if (A0.emp) g.push('empresario');
+      if (souGoleiro()) g.push('goleiro');                                  // (8.14.0) as perguntas de quem chega para o gol
       if ((A0.est.g | 0) >= 8) g.push('artilheiro');
       if (velho && ((A0.est.j | 0) < 6 || (A0.est.tit | 0) < (A0.est.j | 0) * 0.4)) g.push('banco');
       try { const a = velho ? lugarDe(A0.de) : null, b = lugarDe(P.clube); if (a && b && (a.uf !== b.uf || a.pais !== b.pais)) g.push('cidade'); } catch (e) { /* nada */ }
@@ -3958,7 +3990,7 @@
         if (ganchoVestiario && !copaGanha) { try { await ganchoVestiario(res); } catch (e) { console.warn('[Brasileirão] vestiário antes da imprensa:', e); } try { await api.preto(true, 10); } catch (e) { /* nada */ } }
         if (copaGanha) await coletivaImprensa({ copa: copaGanha });
         else {
-          const cx = ctxImprensa(pv, jn, 'depois', { nos: res.nos, eles: res.eles, venceu: res.venceu, empate: res.empate, gols: res.gols, nota: res.nota, expulso: res.expulso, ass: res.ass | 0,
+          const cx = ctxImprensa(pv, jn, 'depois', { nos: res.nos, eles: res.eles, venceu: res.venceu, empate: res.empate, gols: res.gols, nota: res.nota, expulso: res.expulso, ass: res.ass | 0, df: res.df | 0, pd: res.pd | 0, pen: res.pen,
             chutes: ((r.estatisticas || {}).chutes) | 0, golTipos: ((r.estatisticas || {}).golTipos || []).slice() });
           const rEnt = await cenaImprensa(cx); aplicarImprensa(rEnt, cx, res.venceu ? 'v' : res.empate ? 'e' : 'd', false);
           res.estiloEnt = piorEstilo(rEnt);                                // (8.0.57) a entrevista polêmica vira o assunto das redes
@@ -3985,16 +4017,18 @@
       const pl = r && r.placar ? r.placar : sim.placar, nos = pl[0], eles = pl[1];
       const nj = !r && !!esc.naoEntra;                                   // (8.1.1) ficou no banco o jogo inteiro
       const st = (r && r.estatisticas) || {}, gols = r ? r.gols | 0 : 0, ass = st.assist | 0, nota = r ? +r.nota || 6 : nj ? 0 : 5;
+      const gkEu = posJ() === 'GK', df = gkEu ? st.defesas | 0 : 0, sg = gkEu && r && esc.titular && !r.expulso && eles === 0 ? 1 : 0;   // (8.14.0) você no gol: as defesas e o jogo sem sofrer gol
       let pen = r && r.penaltis ? r.penaltis.slice() : null;
       const cj = !!(T0.copas[v.comp] && (T0.copas[v.comp].cont || T0.copas[v.comp].po)), empatou = pedePenaltis(T0, v, nosso, nos, eles);   // (8.0.29) continental: pênaltis só na final empatada ou no agregado empatado da volta · (8.1.14) e os playoffs
       if (cj && !empatou) pen = null;
       if (!pen && v.comp !== 'liga' && empatou) { const p = penaltis(nosso, adv); pen = p; }   // mata-mata empatado que acabou sem os pênaltis no motor: decide aqui
-      const R = { gc: casa ? nos : eles, gf: casa ? eles : nos, pen: pen ? (casa ? pen : [pen[1], pen[0]]) : null, golsNPC: Math.max(0, nos - gols) };
+      const R = { gc: casa ? nos : eles, gf: casa ? eles : nos, pen: pen ? (casa ? pen : [pen[1], pen[0]]) : null, golsNPC: Math.max(0, nos - gols), gkMeu: gkEu && !!r && !!esc.titular };
+      // (8.14.0) os seus números entram ANTES de fechar a vaga: a luva de ouro de uma copa é decidida lá dentro e a final também conta
+      const EV = estDe(garantirLiga(T0), T0.divNosso), k = nosso + '|__voce', ek = (EV[k] = EV[k] || [0, 0, 0, 0]);   // (7.3.0) na estatística da série em que o time joga
+      if (v.comp === 'liga') { ek[0] += gols; ek[1] += ass; if (r) { ek[2] = (ek[2] | 0) + 1; ek[3] = r1((ek[3] || 0) + nota); if (gkEu) somaGk(ek, eles, df, sg); } }
+      else if (T0.copas && T0.copas[v.comp]) { const Ec = (T0.copas[v.comp].est = T0.copas[v.comp].est || {}), ec = (Ec[k] = Ec[k] || [0, 0, 0, 0]); ec[0] += gols; ec[1] += ass; if (r) { ec[2] = (ec[2] | 0) + 1; ec[3] = r1((ec[3] || 0) + nota); if (gkEu) somaGk(ec, eles, df, sg); } }   // (8.0.48) os números dele em cada copa
       for (let k0 = T0.fechadas; k0 < pv.i; k0++) fecharVaga(T0, k0, null);   // vagas de antes sem jogo nosso (copa em que já caímos)
       fecharVaga(T0, pv.i, R);
-      const EV = estDe(garantirLiga(T0), T0.divNosso), k = nosso + '|__voce', ek = (EV[k] = EV[k] || [0, 0, 0, 0]);   // (7.3.0) na estatística da série em que o time joga
-      if (v.comp === 'liga') { ek[0] += gols; ek[1] += ass; if (r) { ek[2] = (ek[2] | 0) + 1; ek[3] = r1((ek[3] || 0) + nota); } }
-      else if (T0.copas && T0.copas[v.comp]) { const Ec = (T0.copas[v.comp].est = T0.copas[v.comp].est || {}), ec = (Ec[k] = Ec[k] || [0, 0, 0, 0]); ec[0] += gols; ec[1] += ass; if (r) { ec[2] = (ec[2] | 0) + 1; ec[3] = r1((ec[3] || 0) + nota); } }   // (8.0.48) os números dele em cada copa
       if (T0.divNosso === 'A' && v.comp === 'liga') {                     // (8.0.10) as primeiras vezes na Série A (só a liga: o Estadual e as copas não contam) (antes do hist.push: 'antigo' = já tinha jogado/marcado)
         const id = (T0.j1 | 0) + ':' + pv.i, antes = jogouNaA(P, T0);
         if (P.aEstreia == null && r) P.aEstreia = antes ? 'antigo' : id;   // (só quando ele entra em campo)
@@ -4006,22 +4040,22 @@
       const [c0, c1] = nj ? mudarConf(-1, 'não entrou') : mudarConf(bom ? 3 : -3, bom ? 'jogo bom' : 'jogo ruim');   // (8.1.1) não entrar pesa pouco (não foi culpa de uma atuação)
       if (esc.titular) { P.chance = false; P.manter = c1 < 80 ? nota >= 8 : true; }
       else if (c1 >= 50 && nota >= 8) P.chance = true;
-      const C = P.contrato || {}, pag = { base: (C.base | 0) + (C.extra | 0), gol: gols * (C.gol | 0), ass: ass * (C.ass | 0), vit: venceu ? (C.vit | 0) : 0 };
-      { const Pt = d.metro && d.metro.patro; if (Pt && (d.dia | 0) <= (Pt.ate | 0)) { pag.patro = gols * (Pt.gol | 0) + ass * (Pt.ass | 0); Pt.ganho = (Pt.ganho | 0) + pag.patro; } }   // (8.0.0) o patrocinador paga por gol e por assistência
+      const C = P.contrato || {}, pag = { base: (C.base | 0) + (C.extra | 0), gol: (gkEu ? sg : gols) * (C.gol | 0), ass: (gkEu ? df : ass) * (C.ass | 0), vit: venceu ? (C.vit | 0) : 0 };   // (8.14.0) o goleiro ganha por jogo sem sofrer gol (no lugar do gol) e por defesa (no lugar da assistência)
+      { const Pt = d.metro && d.metro.patro; if (Pt && (d.dia | 0) <= (Pt.ate | 0)) { pag.patro = (gkEu ? sg : gols) * (Pt.gol | 0) + (gkEu ? df : ass) * (Pt.ass | 0); Pt.ganho = (Pt.ganho | 0) + pag.patro; } }   // (8.0.0) o patrocinador paga por gol e por assistência
       pag.total = pag.base + pag.gol + pag.ass + pag.vit + (pag.patro | 0); d.fakes = (d.fakes | 0) + pag.total; P.ganhos = (P.ganhos | 0) + pag.total;
       const E = (P.est = P.est || { j: 0, tit: 0, g: 0, a: 0, nota: 0, bons: 0, min: 0, v: 0 });
       const min = nj ? 0 : esc.titular ? 90 : 90 - esc.entra;
-      { const Ek = Object.assign({}, estClube(nosso)); if (!nj) { Ek.j++; if (esc.titular) Ek.tit++; Ek.g += gols; Ek.a += ass; Ek.nota = r1(Ek.nota + nota); } (P.estK = P.estK || {})[nosso] = Ek; }   // (8.4.2) os números só deste clube
-      if (!nj) E.j++; if (esc.titular) E.tit++; E.g += gols; E.a += ass; E.nota = r1(E.nota + nota); if (bom) E.bons++; E.min += min; if (venceu) E.v++;
+      { const Ek = Object.assign({}, estClube(nosso)); if (!nj) { Ek.j++; if (esc.titular) Ek.tit++; Ek.g += gols; Ek.a += ass; Ek.sg = (Ek.sg | 0) + sg; Ek.df = (Ek.df | 0) + df; Ek.nota = r1(Ek.nota + nota); } (P.estK = P.estK || {})[nosso] = Ek; }   // (8.4.2) os números só deste clube
+      if (!nj) E.j++; if (esc.titular) E.tit++; E.g += gols; E.a += ass; E.sg = (E.sg | 0) + sg; E.df = (E.df | 0) + df; E.nota = r1(E.nota + nota); if (bom) E.bons++; E.min += min; if (venceu) E.v++;
       (P.hist = P.hist || []).push({ i: pv.i, comp: v.comp, adv, casa, nos, eles, pen, nota, g: gols, a: ass, tit: esc.titular, min, gt: ((st.golTipos || []).join(',')) || undefined,   // (7.6.19) gt: como foram os gols (os torcedores lembram)
-        cl: nosso, ch: r ? (st.chutes | 0) : undefined, ex: r && r.expulso ? 1 : undefined, dv: T0.divNosso, nj: nj ? 1 : undefined });   // (8.1.1) nj: ficou no banco   // (8.0.10) dv: a divisão do time nesse jogo   // (7.6.20) o clube, os chutes e a expulsão (a imprensa pergunta)
+        sg: sg || undefined, df: df || undefined, pd: gkEu ? (st.penDefendidos | 0) || undefined : undefined, cl: nosso, ch: r ? (st.chutes | 0) : undefined, ex: r && r.expulso ? 1 : undefined, dv: T0.divNosso, nj: nj ? 1 : undefined });   // (8.1.1) nj: ficou no banco   // (8.0.10) dv: a divisão do time nesse jogo   // (7.6.20) o clube, os chutes e a expulsão (a imprensa pergunta)
       if (P.hist.length > 60) P.hist.shift();
       if (!nj) try { const K = api.carreira(); K.pro = K.pro || { j: 0, g: 0, a: 0, bons: 0 }; K.pro.j++; K.pro.g += gols; K.pro.a += ass; if (nota >= 8) K.pro.bons++; } catch (e) { /* nada */ }
       if (!r && P.imp) P.imp.aposta = null;                                // (7.6.20) sem jogo, a entrevista de antes não vira nada
       if (r && !r.simulado) try { if (api.evoluirPartida) api.evoluirPartida(r); } catch (e) { console.warn('[Brasileirão B] evolução:', e); }   // (7.1.14) as habilidades e os espectros, como nas outras partidas
       if (r) try {                                                          // (7.1.14) a POPULARIDADE do clube (a lotação do estádio) com os seus jogos · (7.6.20) as regras novas
         const cls = classicoEntre(nosso, adv), perf = popularidade.perfil();
-        const pp = deltaPopJogo({ venceu, empate, gols, nota, expulso: !!r.expulso, classico: cls, perfil: perf, escala: popularidade.escala(nosso) });
+        const pp = deltaPopJogo({ venceu, empate, gols: gkEu ? sg * 2 + (st.penDefendidos | 0) + (df >= 6 ? 1 : 0) : gols, nota, expulso: !!r.expulso, classico: cls, perfil: perf, escala: popularidade.escala(nosso) });
         if (pp) popularidade.somar(nosso, pp, (venceu ? 'vitória' : empate ? 'empate' : 'derrota') + (cls ? ' no clássico' : '') + ' (' + perf + ')');
         if (venceu) popularidade.somar(adv, POP_REGRAS.jogo.advPerde, 'derrota para nós');
         const I = P.imp; if (I && I.aposta && I.aposta.length) {           // a entrevista de antes do jogo: o que foi dito pesa agora, com o resultado
@@ -4032,8 +4066,9 @@
         popularidade.decair();
         try { fama.aoJogar(nota); } catch (e) { /* nada */ }   // (8.0.46) cada jogo traz seguidores, mesmo com a popularidade no teto
       } catch (e) { console.warn('[Brasileirão B] popularidade:', e); }
+      if (gkEu && r && window.GoleiroVida) try { for (const [q, t] of window.GoleiroVida.marcos(P, { eles, df, pd: st.penDefendidos | 0, gato: !!(d.alcimar && d.alcimar.cena60) })) M.filaMsg.push(['gk', { q, t }]); } catch (e) { console.warn('[Goleiro] marcos:', e); }   // (8.14.0)
       gravar();
-      return { v, jn, adv, casa, nos, eles, pen, nota, gols, ass, venceu, empate, bom, c0, c1, esc, pag, pagamento: pag.total, min, expulso: !!(r && r.expulso), semJogo: !r && !nj, naoEntrou: nj, lesao: r && r.lesao ? r.lesao : null };   // (8.0.28) lesao: saiu machucado (o metropole.js chama o médico)
+      return { v, jn, adv, casa, nos, eles, pen, nota, gols, ass, df, sg, gk: gkEu, pd: st.penDefendidos | 0, venceu, empate, bom, c0, c1, esc, pag, pagamento: pag.total, min, expulso: !!(r && r.expulso), semJogo: !r && !nj, naoEntrou: nj, lesao: r && r.lesao ? r.lesao : null };   // (8.0.28) lesao: saiu machucado (o metropole.js chama o médico)
     }
 
     // ================================================================ AS TELAS (pré-jogo, banco, pós-jogo)
@@ -4109,7 +4144,7 @@
         el.innerHTML = '<div class="sbCaixa"><div class="sbComp">' + escH(nomeComp(T0, v)) + ' · ' + escH(T(DIAS[semanaDe(v.dia)])) + ' ' + escH(fmt(v.h)) + '</div>'
           + '<div class="sbVs">' + ladoHtml(jn.c, T('CASA'), jn.f) + '<span class="sbX">X</span>' + ladoHtml(jn.f, T('FORA'), jn.c) + '</div>'
           + '<div class="sbInfo"><div class="sbCard"><h4>' + escH(T('Você')) + '</h4><p><span class="sbTag' + (esc.titular ? '' : ' banco') + '">' + escH(esc.titular ? T('TITULAR') : T('NO BANCO')) + '</span></p>'
-          + '<p>' + escH(esc.titular ? T('Você joga os 90 minutos.') : Tf('O técnico deve te colocar por volta dos {0} minutos.', esc.entra)) + '</p></div>'
+          + '<p>' + escH(esc.titular ? T('Você joga os 90 minutos.') : souGoleiro() ? T('Você só entra se o goleiro titular se machucar.') : Tf('O técnico deve te colocar por volta dos {0} minutos.', esc.entra)) + '</p></div>'
           + '<div class="sbCard"><h4>' + escH(Tf('Confiança do técnico: {0}/100', c)) + '</h4>' + barraConf(c) + '</div></div>'
           + '<div class="sbCard"><h4>' + escH(tec) + '</h4><p>“' + escH(fala) + '”</p></div>'
           + '<div class="sbBtns"><button type="button" class="sbBtn sec" data-cl="1">' + escH(T('Classificação')) + '</button><button type="button" class="sbBtn" data-ir="1">' + escH(T('Continuar')) + '</button></div></div>';   // (8.0.17) a seguir vem a tela de enfrentamento
@@ -4174,18 +4209,19 @@
       const rg = nH ? 0.6 * gpj + 0.4 * BASE[0] : BASE[0], ra = nH ? 0.6 * apj + 0.4 * BASE[1] : BASE[1];
       const pG = clampN(rg / 1.4, 0, 0.6), pA = clampN(ra / 1.4, 0, 0.5);
       const minuto = () => 1 + Math.floor(Math.random() * 90), ev = [];
+      const dfS = pos === 'GK' && !esc.naoEntra ? Math.max(0, Math.round((2 + Math.random() * 4 + (notaM - 6.5) * 0.8) * minFrac)) : 0;   // (8.14.0) as defesas de quem joga no gol
       let g = 0, a = 0;
       for (let i = 0; i < nos; i++) { const m = minuto(), dele = m >= entra && Math.random() < pG, ass = !dele && m >= entra && Math.random() < pA; if (dele) g++; if (ass) a++; ev.push({ m, nos: true, eu: dele, ass }); }
       for (let i = 0; i < eles; i++) ev.push({ m: minuto(), nos: false });
       if (!esc.titular && !esc.naoEntra) ev.push({ m: entra, entra: true });
       ev.sort((x, y) => x.m - y.m || (x.entra ? -1 : 1));
       const res = Math.sign(nos - eles), defesa = pos === 'GK' || pos === 'DEF';
-      const dn = (Math.random() + Math.random() + Math.random() - 1.5) * 0.6 + 0.75 * g + 0.4 * a + res * 0.3 + (defesa ? (eles === 0 ? 0.5 : -0.15 * Math.max(0, eles - 1)) : 0);
+      const dn = (Math.random() + Math.random() + Math.random() - 1.5) * 0.6 + 0.75 * g + 0.4 * a + (dfS ? (dfS - 3.6) * 0.12 : 0) + res * 0.3 + (defesa ? (eles === 0 ? 0.5 : -0.15 * Math.max(0, eles - 1)) : 0);
       const nota = r1(clampN(clampN(notaM, 5.5, 8) * minFrac + 6.2 * (1 - minFrac) + dn * Math.max(0.5, minFrac), 4, 10));
       const chutes = g + Math.floor(Math.random() * (pos === 'FWD' ? 4 : pos === 'MID' ? 3 : 2) * minFrac);
       let pen = null;                                                      // mata-mata empatado: os pênaltis já saem aqui (a regra do registrarJogo: na continental, só na final ou no agregado da volta)
       if (pedePenaltis(T0, v, nosso, nos, eles)) pen = penaltis(nosso, adv);   // (8.1.14)
-      return { placar: [nos, eles], gols: g, nota, estatisticas: { assist: a, chutes, golTipos: [] }, penaltis: pen, expulso: false, lesao: null, simulado: true, eventos: ev };
+      return { placar: [nos, eles], gols: g, nota, estatisticas: { assist: a, chutes, golTipos: [], defesas: dfS }, penaltis: pen, expulso: false, lesao: null, simulado: true, eventos: ev };
     }
     // a tela da simulação: o relógio corre de 0 a 90 em uns 7 s, o placar sobe a cada gol e os lances aparecem na lista (Pular vai direto
     //   para o fim; Continuar só aparece no fim). Tudo dentro da caixa (a lista rola por dentro), botões de 44 px.
@@ -4450,15 +4486,15 @@
           outros = '<div class="sbCard"><h4>' + escH(nomeComp(T0, v)) + '</h4><p>' + escH(txtMataMata(T0, v, nosso) ? txtMataMata(T0, v, nosso) : C.campeao ? (C.campeao === nosso ? T('CAMPEÕES!') : Tf('Campeão: {0}', nomeT(C.campeao))) : C.fases[v.fase + 1] && C.fases[v.fase + 1].some((g) => g.c === nosso || g.f === nosso) ? T('Classificados para a próxima fase!') : T('Eliminados da copa.')) + '</p></div>';
         }
         const res = R.venceu ? T('VITÓRIA') : R.empate ? T('EMPATE') : T('DERROTA');
-        const tec = clube().tecnico;
-        const fala = R.naoEntrou ? Tg('Não foi dessa vez. Fica pronto, que a chance vem.') : (R.gols | 0) >= 5 ? T('Cinco gols. Eu nunca treinei ninguém que fizesse isso. Obrigado.') : (R.gols | 0) >= 4 ? T('Quatro gols! Hoje você jogou por três.') : R.semJogo ? T('O jogo não aconteceu como devia...') : R.bom ? (R.nota >= 8 ? T('Que jogo! É disso que eu preciso.') : T('Bom jogo. Continua assim.')) : R.expulso ? Tg('Expulso?! Assim você complica o time inteiro.') : Tg('Hoje não foi o seu dia. Treina, cuida do corpo e volta melhor.');
+        const tec = clube().tecnico, falaTecGk = (q) => T(q.pd ? 'Pênalti defendido vale por um gol. Hoje valeu o jogo.' : q.sg && q.df >= 4 ? 'Ninguém passou por você hoje. Isso começa aí atrás.' : q.sg ? 'Jogo sem sofrer gol. É assim que se dorme bem.' : q.df >= 6 ? 'Sem você no gol, eu nem queria ver esse placar.' : q.bom ? 'Bom jogo no gol. A defesa inteira joga mais calma com você.' : q.eles >= 4 ? 'Tantas bolas na rede doem em todo mundo. A culpa não é só sua: amanhã a gente arruma a zaga também.' : 'Hoje não foi o seu dia no gol. Esfria a cabeça, que goleiro tem memória curta.');   // (8.14.0)
+        const fala = R.naoEntrou ? Tg('Não foi dessa vez. Fica pronto, que a chance vem.') : R.gk && !R.expulso && !R.semJogo ? falaTecGk(R) : (R.gols | 0) >= 5 ? T('Cinco gols. Eu nunca treinei ninguém que fizesse isso. Obrigado.') : (R.gols | 0) >= 4 ? T('Quatro gols! Hoje você jogou por três.') : R.semJogo ? T('O jogo não aconteceu como devia...') : R.bom ? (R.nota >= 8 ? T('Que jogo! É disso que eu preciso.') : T('Bom jogo. Continua assim.')) : R.expulso ? Tg('Expulso?! Assim você complica o time inteiro.') : Tg('Hoje não foi o seu dia. Treina, cuida do corpo e volta melhor.');
         const el = document.createElement('div'); el.className = 'sbTela';
         el.innerHTML = '<div class="sbCaixa"><div class="sbComp">' + escH(nomeComp(T0, v)) + ' · ' + escH(res) + (R.pen ? ' · ' + escH(Tf('Pênaltis: {0} x {1}', R.casa ? R.pen[0] : R.pen[1], R.casa ? R.pen[1] : R.pen[0])) : '') + '</div>'
           + '<div class="sbVs">' + ladoHtml(R.jn.c, R.jn.c === nosso ? T('NÓS') : '', R.jn.f) + '<span class="sbPlacar">' + gc + ' x ' + gf + '</span>' + ladoHtml(R.jn.f, R.jn.f === nosso ? T('NÓS') : '', R.jn.c) + '</div>'
-          + '<div class="sbInfo"><div class="sbCard"><h4>' + escH(T('Sua partida')) + '</h4><p>' + escH(R.naoEntrou ? T('Sem nota') : Tf('Nota {0} · {1} gol(s) · {2} assistência(s)', R.nota.toFixed(1), R.gols, R.ass)) + '</p><p>' + escH(R.esc.titular ? T('Titular, 90 minutos') : R.naoEntrou ? T('Ficou no banco o jogo inteiro') : Tf('Entrou aos {0}\' ({1} minutos)', R.esc.entra, R.min)) + '</p>'
+          + '<div class="sbInfo"><div class="sbCard"><h4>' + escH(T('Sua partida')) + '</h4><p>' + escH(R.naoEntrou ? T('Sem nota') : Tf('Nota {0} · {1} gol(s) · {2} assistência(s)', R.nota.toFixed(1), R.gk ? R.df : R.gols, R.gk ? R.eles : R.ass)) + '</p><p>' + escH(R.esc.titular ? T('Titular, 90 minutos') : R.naoEntrou ? T('Ficou no banco o jogo inteiro') : Tf('Entrou aos {0}\' ({1} minutos)', R.esc.entra, R.min)) + '</p>'
           + '<p>' + escH(Tf('{0}: confiança de {1} para {2}', R.bom ? T('Jogo bom') : R.naoEntrou ? T('Não entrou') : T('Jogo abaixo'), R.c0, R.c1)) + '</p>' + barraConf(R.c1) + famaHtml() + '</div>'
           + '<div class="sbCard"><h4>' + escH(T('Pagamento')) + '</h4><ul class="sbLista"><li><span>' + escH(T('Por jogo')) + '</span><span>' + R.pag.base + '</span></li>'
-          + '<li><span>' + escH(Tf('Gols ({0})', R.gols)) + '</span><span>' + R.pag.gol + '</span></li><li><span>' + escH(Tf('Assistências ({0})', R.ass)) + '</span><span>' + R.pag.ass + '</span></li>'
+          + '<li><span>' + escH(R.gk ? T('Sem sofrer gol') : Tf('Gols ({0})', R.gols)) + '</span><span>' + R.pag.gol + '</span></li><li><span>' + escH(Tf(R.gk ? 'Defesas ({0})' : 'Assistências ({0})', R.gk ? R.df : R.ass)) + '</span><span>' + R.pag.ass + '</span></li>'
           + '<li><span>' + escH(T('Bônus de vitória')) + '</span><span>' + R.pag.vit + '</span></li><li class="nos"><span>' + escH(T('Total')) + '</span><span>' + R.pag.total + ' ' + escH(T('fakes')) + '</span></li></ul></div></div>'
           + '<div class="sbInfo">' + outros + '<div class="sbCard"><h4>' + escH(tec) + '</h4><p>“' + escH(fala) + '”</p></div></div>'
           + '<button type="button" class="sbBtn">' + escH(T('Voltar para casa ▶')) + '</button></div>';
@@ -4530,8 +4566,8 @@
     function desempenhoJanela() {
       const P = pro(), E = P.est || {}, B = P.estJ || {}, j = (E.j | 0) - (B.j | 0);
       if (j < 3) return r1(6 + clampN(((P.conf == null ? CONF0 : P.conf) - 50) / 100, -0.5, 0.5));
-      const nota = (E.nota || 0) - (B.nota || 0), g = (E.g | 0) - (B.g | 0), a = (E.a | 0) - (B.a | 0);
-      return r1(clampN(nota / j + Math.min(1.2, g * 0.06 + a * 0.04), 4, 10));
+      const nota = (E.nota || 0) - (B.nota || 0), nE = numPos(E), nB = numPos(B), g = nE.g - nB.g, a = nE.a - nB.a;
+      return r1(clampN(nota / j + Math.min(1.2, g * 0.06 + a * (souGoleiro() ? 0.01 : 0.04)), 4, 10));
     }
     // ---- as PROPOSTAS de uma janela: as que os clubes mandam sozinhos (0 a 2, pelo desempenho e pela personalidade), as que o
     //   empresário consegue (1 a 3) e, se o contrato acaba nesta janela, a renovação com o clube atual
@@ -4597,7 +4633,7 @@
         const quebrou = (P.contrato.fim | 0) > hoje() + 31;                 // ainda tinha contrato: saiu antes do fim
         let divAnt = null; try { divAnt = divDe(temp(), antigo); } catch (e) { divAnt = null; }
         let tom = 'bem'; try { tom = (o.emprestimo && !o.pedido) || (P.saida && P.saida.chamar) ? 'raiva' : desempenhoJanela() < 5.8 ? 'frio' : 'bem'; } catch (e) { tom = 'bem'; }   // (8.0.46) a despedida: forçou a saída = raiva; desempenho ruim = frio; o resto = bons termos
-        const E0 = estClube(antigo), ap0 = { tom, k: o.k, de: antigo, motivo: tipo === 'meio' ? 'meio' : 'fim', quebrou, divAnt, est: { j: E0.j | 0, g: E0.g | 0, tit: E0.tit | 0 }, emp: o.emp | 0, luvas: o.luvas | 0, base: o.base | 0, baseAnt: (P.contrato && P.contrato.base) | 0, volta: (P.clubes || []).some((x) => x.k === o.k), dia: hoje() };   // (8.0.25) a apresentação no clube novo
+        const E0 = estClube(antigo), ap0 = { tom, k: o.k, de: antigo, motivo: tipo === 'meio' ? 'meio' : 'fim', quebrou, divAnt, est: { j: E0.j | 0, g: numPos(E0).g, tit: E0.tit | 0 }, emp: o.emp | 0, luvas: o.luvas | 0, base: o.base | 0, baseAnt: (P.contrato && P.contrato.base) | 0, volta: (P.clubes || []).some((x) => x.k === o.k), dia: hoje() };   // (8.0.25) a apresentação no clube novo
         if (tipo === 'meio') try { Espectros.mover('tranquilo', quebrou ? -20 : -12, 'trocou de clube no meio da temporada'); } catch (e) { /* nada */ }
         (P.clubes = P.clubes || []).push({ k: antigo, ate: hoje(), quebrou });
         try { fama.F(); fama.herdar(antigo, o.k); } catch (e) { /* sem a herança: começa do normal do clube */ }   // (8.0.46) a popularidade não começa do zero no clube novo
@@ -4665,16 +4701,16 @@
     function decidirSaidaJogador(J) {
       const P = pro(), T0 = garantirLiga(temp()); if (!P.contrato || P.apresentar || P.emprestado || !T0) return null;
       if ((J.res && J.res.vence) || hoje() - (P.contratoDia | 0) < 90) return null;   // contrato no fim (ele decide) ou recém-chegado: o clube não mexe
-      const E = P.est || {}, B = P.estJ || {}, j = (E.j | 0) - (B.j | 0), tit = (E.tit | 0) - (B.tit | 0), min = (E.min | 0) - (B.min | 0), g = (E.g | 0) - (B.g | 0), a = (E.a | 0) - (B.a | 0);
+      const E = P.est || {}, B = P.estJ || {}, j = (E.j | 0) - (B.j | 0), tit = (E.tit | 0) - (B.tit | 0), min = (E.min | 0) - (B.min | 0), nE = numPos(E), nB = numPos(B), g = nE.g - nB.g, a = nE.a - nB.a, ga = souGoleiro() ? g * 1.4 + a * 0.05 : g + a;   // (8.14.0) no gol: jogos sem sofrer gol e defesas
       const nota = j ? ((E.nota || 0) - (B.nota || 0)) / j : 0, conf = P.conf == null ? CONF0 : P.conf;
       const ruim = (conf < 40 ? 0.14 : 0) + (j >= 3 && tit / j < 0.4 ? 0.12 : 0) + (j >= 3 && nota < 6.3 ? 0.1 : 0) + (j >= 3 && min / j < 45 ? 0.08 : 0) + (j < 3 ? 0.06 : 0);
-      const estrela = j >= 6 && nota >= 7.6 && g + a >= j * 0.5;
+      const estrela = j >= 6 && nota >= 7.6 && ga >= j * 0.5;
       let p = estrela ? 0.07 : 0.02 + ruim; if (P.capitao) p *= 0.4;
       if (M.forcarSaida) { p = 1; }                                        // (testes)
       if (Math.random() >= p) return null;
       const R = rankingTimes(T0), pos0 = Math.max(0, R.indexOf(P.clube)), F = M.forcarSaida || {}; M.forcarSaida = null;
       const emp = F.emp != null ? !!F.emp : !estrela && Math.random() < 0.55, para = F.para || destinoPara(R, pos0, P.clube, F.melhor != null ? F.melhor : estrela || (ruim < 0.1 && Math.random() < 0.35));
-      const sc = j >= 3 ? nota + Math.min(1.2, g * 0.06 + a * 0.04) : 6 + clampN((conf - 50) / 100, -0.5, 0.5);
+      const sc = j >= 3 ? nota + Math.min(1.2, g * 0.06 + a * (souGoleiro() ? 0.01 : 0.04)) : 6 + clampN((conf - 50) / 100, -0.5, 0.5);
       const temporada = F.temporada || (sc < 6.2 ? 'ruim' : sc < 6.9 ? 'media' : sc < 7.6 ? 'boa' : 'incrivel');
       const tom = F.tom || (estrela || (ruim < 0.14 && (temporada === 'boa' || temporada === 'incrivel')) ? 'bem' : 'mal');
       return { para, emp, estrela, tom, temporada, j, g, a, nota: j ? r1(nota) : 0, tit, min, tipoJ: J.tipo };
@@ -4737,7 +4773,7 @@
     //   · Pediu para sair e continuou depois da janela: o pedido acaba e o técnico fecha o assunto (pro.saidaConv = 'ficou').
     function saidaImportancia() {
       const P = pro(), E = estClube(), j = E.j | 0, nm = j ? (E.nota || 0) / j : 6;
-      return Math.round(clampN((P.conf == null ? CONF0 : P.conf) / 100 * 0.4 + (P.capitao ? 0.2 : 0) + 0.25 * clampN((nm - 6) / 2, 0, 1) + 0.15 * clampN(j ? (E.g | 0) / j / 0.5 : 0, 0, 1), 0, 1) * 100) / 100;
+      return Math.round(clampN((P.conf == null ? CONF0 : P.conf) / 100 * 0.4 + (P.capitao ? 0.2 : 0) + 0.25 * clampN((nm - 6) / 2, 0, 1) + 0.15 * clampN(j ? numPos(E).g / j / (souGoleiro() ? 0.35 : 0.5) : 0, 0, 1), 0, 1) * 100) / 100;
     }
     function saidaConta(q) {
       const P = pro(), sd = P.saida; if (!sd || sd.chamar) return;
@@ -4854,7 +4890,7 @@
         const L = Object.entries(E || {}).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), g: e[0] | 0, a: e[1] | 0, j: e[2] | 0, s: e[3] || 0 }; });
         const mj = L.reduce((m, x) => Math.max(m, x.j), 0), minJ = Math.max(1, Math.ceil(mj / 2));
         const top = (arr, v) => arr.slice(0, 3).filter((x) => v(x) > 0).map((x) => ({ nome: x.n === '__voce' ? nomeJ() : x.n, sig: sig(x.k), k: x.k, v: v(x), eu: x.n === '__voce' }));
-        return { gols: top(L.slice().sort((a, b) => b.g - a.g || b.a - a.a || a.j - b.j), (x) => x.g), ass: top(L.slice().sort((a, b) => b.a - a.a || b.g - a.g || a.j - b.j), (x) => x.a), nota: top(L.filter((x) => x.j >= minJ).sort((a, b) => b.s / b.j - a.s / a.j || b.j - a.j), (x) => r1(x.s / x.j)) };
+        return { gols: top(L.slice().sort((a, b) => b.g - a.g || b.a - a.a || a.j - b.j), (x) => x.g), ass: top(L.slice().sort((a, b) => b.a - a.a || b.g - a.g || a.j - b.j), (x) => x.a), nota: top(L.filter((x) => x.j >= minJ).sort((a, b) => b.s / b.j - a.s / a.j || b.j - a.j), (x) => r1(x.s / x.j)), gk: goleirosDe(E, null, 3).map((x) => ({ nome: x.n === '__voce' ? nomeJ() : x.n, sig: sig(x.k), k: x.k, v: x.sg, df: x.df, eu: x.n === '__voce' })) };   // (8.14.0) gk: os melhores goleiros (jogos sem sofrer gol e defesas)
       };
       const linha = (x, i) => ({ pos: x.ps || i + 1, k: x.k, sig: sig(x.k), p: x.p, j: x.j, sg: x.gp - x.gc, nos: x.k === nosso });
       const comps = [];
@@ -4875,7 +4911,7 @@
       for (let i = T0.fechadas; i < T0.vagas.length && agenda.length < 6; i++) { const v = T0.vagas[i]; if (v.feito) continue; const jn = jogoNosso(T0, v); if (!jn) continue; const adv = jn.c === nosso ? jn.f : jn.c;
         agenda.push({ dia: v.dia, h: v.h, data: typeof Calendario !== 'undefined' && Calendario.curto ? Calendario.curto(dados(), v.dia) : String(v.dia), adv: nm(adv), sig: sig(adv), k: adv, casa: jn.c === nosso, comp: v.comp === 'liga' ? comps[0].nome : nomeCopa(v.comp), fase: v.comp === 'liga' ? Tf('Rodada {0}', rodDe(T0, div, v.r) + 1) : nomeFase(T0.copas[v.comp], v.fase, nosso), hoje: v.dia === hoje() }); }
       const EU = estClube();                                              // (8.4.2) só os jogos por este clube
-      return { k: nosso, nome: nm(nosso), sigla: sig(nosso), cores: [TIME_DE[nosso].uni[0], TIME_DE[nosso].uni[1]], agenda, comps, eu: { j: EU.j | 0, g: EU.g | 0, a: EU.a | 0, nota: (EU.j | 0) > 0 ? r1((EU.nota || 0) / EU.j) : 0, conf: Math.round(P.conf == null ? CONF0 : P.conf), capitao: !!P.capitao },
+      return { k: nosso, nome: nm(nosso), sigla: sig(nosso), cores: [TIME_DE[nosso].uni[0], TIME_DE[nosso].uni[1]], agenda, comps, eu: { j: EU.j | 0, ...numPos(EU), nota: (EU.j | 0) > 0 ? r1((EU.nota || 0) / EU.j) : 0, conf: Math.round(P.conf == null ? CONF0 : P.conf), capitao: !!P.capitao },
         saida: P.saida ? { janela: dataTxt(inicioJanela(hoje(), true)) } : null, emprestado: !!P.emprestado, contrato: P.contrato ? dataTxt(P.contrato.fim) : '' };
     }
     const saidaApi = { estado: () => pro().saida || null, pode: saidaPode, importancia: saidaImportancia, pedir: saidaPedir, pedirEmp: saidaPedirEmp, emprestado: () => !!pro().emprestado, pendente: saidaPendente, chamada: saidaChamada, despedida: cenaDespedida, _conta: saidaConta };
@@ -5128,10 +5164,16 @@
       if (res.venceu && (res.gols | 0) > 0 && ia >= 0 && ia < 4) L.push(['zebra', 'estudio', 0.4]);
       if (art === 1 && rod >= 10) L.push(['art', 'estudio', 0.35]);
       if (popularidade.valor && popularidade.valor(P.clube) >= popularidade.teto(P.clube) * 0.85 && (tv.n | 0) < 6) L.push(['fama', 'auditorio', 0.2]);
-      for (const [motivo, tipo, ch] of L) {
-        if (Math.random() >= ch) continue;
+      let nTv = res.gols | 0;
+      if (souGoleiro()) {                                                 // (8.14.0) quem joga no gol: a chuva de defesas, o pênalti, a sequência sem sofrer gol e a luva da liga
+        const e = r.estatisticas || {}, H = P.hist || [], df = e.defesas | 0; let sf = 0; for (let i = H.length - 1; i >= 0 && (H[i].sg | 0) > 0; i--) sf++;
+        let l1 = 0; try { l1 = goleirosDe(estDe(T0, 'A'), 8, 1).findIndex((x) => x.nome === '__voce' && x.k === P.clube) + 1; } catch (er) { /* nada */ }
+        const LG = []; if ((e.penDefendidos | 0) > 0) LG.push(['gkPen', 'auditorio', 0.6, 0]); if (df >= 8) LG.push(['gkPar', 'estudio', 0.8, df]); if (sf >= 4) LG.push(['gkZero', 'auditorio', 0.5, sf]); if (l1 === 1 && rod >= 10) LG.push(['gkLuva', 'estudio', 0.35, 0]); L.unshift(...LG);
+      }
+      for (const [motivo, tipo, ch, num] of L) {
+        if (Math.random() >= ch) continue; if (num != null) nTv = num;
         const emis = TV_EMI[tipo], pT = (T0.pais || 'BR').toLowerCase(), emi = pT !== 'br' && Math.random() < 0.7 ? pT + (tipo === 'estudio' ? 1 : 2) : emis[(d + (tv.n | 0) * 3) % emis.length];   // (8.1.2) fora do Brasil, quase sempre a TV de lá (os ids do imprensa.js: 'ar1' é o canal de esportes, 'ar2' a TV aberta)
-        tv.pend = { motivo, tipo, emi, adv: nomeT(adv), gols: res.gols | 0, dia: d }; gravar(); return;
+        tv.pend = { motivo, tipo, emi, adv: nomeT(adv), gols: nTv, dia: d }; gravar(); return;
       }
     }
     // os dias livres para o programa: a partir de amanhã, sem jogo nosso e sem véspera de jogo (até 3 opções em 6 dias)
@@ -5265,6 +5307,7 @@
           for (const c of COPAS_TIT) if (r.copas && r.copas[c] === cl) out.push({ c, nome: nomeTit(c, r), n: r.n, clube: nomeT(cl), sigla: sig(cl), cor: cor(cl) });
         }
         if (T0 && T0.copas && contratado()) { const nosso = P.clube; for (const c of COPAS_TIT) { const C = T0.copas[c]; if (C && C.campeao === nosso && (P.hist || []).some((h) => h.comp === c && h.cl === nosso) && !out.some((x) => x.c === c && x.n === T0.n)) out.push({ c, nome: nomeTit(c), n: T0.n, clube: nomeT(nosso), sigla: sig(nosso), cor: cor(nosso) }); } }
+        for (const x of P.luvas || []) out.push({ c: 'luva', nome: T('Melhor goleiro') + ' · ' + x.nome, n: x.n, clube: x.k ? nomeT(x.k) : '', sigla: x.k ? sig(x.k) : '', cor: '#e8b830', ano: x.ano });   // (8.14.0)
         try { if (MDOg) out.push(...MDOg.trofeus()); } catch (e) { /* sem o melhor do mundo */ }   // (8.5.2) a Bola do Mundo
         return out;
       },
@@ -5272,7 +5315,7 @@
       resenha: () => {
         if (!contratado()) return null; const P = pro(), T0 = temp(), nosso = P.clube, t = clube(); if (!T0 || !t) return null;
         const nomeT = (k) => (TIME_DE[k] ? TIME_DE[k].nome : k), div = garantirLiga(T0).divNosso, cl = classificacao(T0, div), eu = cl.find((x) => x.k === nosso) || null, pos = eu ? eu.ps : 0, lider = cl[0];
-        const hist = (P.hist || []).filter((h) => !h.cl || h.cl === nosso).slice(-8).map((h) => ({ adv: nomeT(h.adv), advK: h.adv, nos: h.nos, eles: h.eles, pen: h.pen || null, casa: !!h.casa, comp: h.comp, g: h.g | 0, a: h.a | 0, nota: h.nota || 0, jogou: !h.faltou && h.min !== 0, classico: classicoEntre(nosso, h.adv) }));
+        const hist = (P.hist || []).filter((h) => !h.cl || h.cl === nosso).slice(-8).map((h) => ({ adv: nomeT(h.adv), advK: h.adv, nos: h.nos, eles: h.eles, pen: h.pen || null, casa: !!h.casa, comp: h.comp, g: h.g | 0, a: h.a | 0, df: h.df | 0, sg: h.sg | 0, pd: h.pd | 0, nota: h.nota || 0, jogou: !h.faltou && h.min !== 0, classico: classicoEntre(nosso, h.adv) }));
         let prox = null; const pv = proximaVaga(); if (pv) { const jn = jogoNosso(T0, pv.v); if (jn) { const adv = jn.c === nosso ? jn.f : jn.c; prox = { adv: nomeT(adv), advK: adv, casa: jn.c === nosso, comp: nomeComp(T0, pv.v), dia: pv.v.dia, classico: classicoEntre(nosso, adv) }; } }
         const nomeTit = (c, r) => (r && r.pais && r.pais !== 'BR' && MUg && (c === 'A' || c === 'B') ? MUg.nomeLiga(r.pais, c) : c === 'A' ? T('Brasileirão A') : c === 'B' ? T('Brasileirão B') : nomeCopa(c)), titulos = [];   // (8.0.29) a liga de fora pelo nome
         const trocou = (P.clubes || []).length > 0;   // já passou por outro clube: temporada de save antigo (sem 'nosso') não dá para saber de quem era
@@ -5280,7 +5323,7 @@
         const jogouCopa = (c) => (P.hist || []).some((h) => h.comp === c && h.cl === nosso);   // a copa da temporada em curso só conta se ele jogou por este clube nela (chegou depois do título: não é dele)
         for (const c of COPAS_TIT) { const C = T0.copas && T0.copas[c]; if (C && C.campeao === nosso && jogouCopa(c) && !titulos.some((x) => x.c === c && x.n === T0.n)) titulos.push({ c, nome: nomeTit(c), n: T0.n, agora: true }); }
         const rivais = RIVAIS.filter((r) => r[0] === nosso || r[1] === nosso).map((r) => nomeT(r[0] === nosso ? r[1] : r[0]));
-        return { clube: t.nome, sigla: t.sigla, k: nosso, div, pos, pts: eu ? eu.p : 0, jogos: eu ? eu.j : 0, n20: cl.length, lider: lider ? nomeT(lider.k) : '', liderNos: !!lider && lider.k === nosso, ptsLider: lider ? lider.p : 0, temporada: T0.n, hist, prox, titulos, rivais, est: (() => { const E = { j: 0, g: 0, a: 0 }; for (const h of P.hist || []) { if (h.cl !== nosso || h.faltou) continue; if (h.min !== 0) E.j++; E.g += h.g | 0; E.a += h.a | 0; } return E; })() };   // os números SÓ deste clube (o P.est não zera na troca de clube)
+        return { clube: t.nome, sigla: t.sigla, k: nosso, div, pos, pts: eu ? eu.p : 0, jogos: eu ? eu.j : 0, n20: cl.length, lider: lider ? nomeT(lider.k) : '', liderNos: !!lider && lider.k === nosso, ptsLider: lider ? lider.p : 0, temporada: T0.n, hist, prox, titulos, rivais, est: (() => { const E = { j: 0, g: 0, a: 0, sg: 0 }; for (const h of P.hist || []) { if (h.cl !== nosso || h.faltou) continue; if (h.min !== 0) E.j++; E.sg += h.sg | 0; E.g += h.g | 0; E.a += h.a | 0; } return E; })() };   // os números SÓ deste clube (o P.est não zera na troca de clube)
       },
       // (8.0.6) "Ir para o dia do jogo" (metropole.js): o dia pulado conta como treino e comida saudável feitos; o sono vem do dormirAgora.
       //   fecharHabitos avalia os dias que já passaram (a confiança anda) sem encher o celular: as mensagens de hábito desses dias saem da fila.
@@ -5298,7 +5341,7 @@
     // (8.0.29) O MUNDO (mundo.js, baixado antes pelo cidade.js): as ligas de fora, as continentais e o registro das cidades
     try {
       if (window.MundoFJS) MUg = window.MundoFJS.criar({ TIME_DE, LISTA: { ES: TIMES_ES, EN: TIMES_EN, FR: TIMES_FR, DE: TIMES_DE, IT: TIMES_IT, AR: TIMES_AR, CL: TIMES_CL, BO: TIMES_BO, CO: TIMES_CO }, LISTA2: LIGAS_B, LISTA3: LIGAS_C, FORA: TIMES_FORA, FINAL_26, divPadrao,   /* (8.1.14) a 2ª divisão, os reservas e os convidados */
-        simularPlacar, marcarJogo, penaltis, tabelaLiga, simularRodada, proximaFase, classificacao, forcaNum, mediaSet, semDe, rndDe, semanaDe, hAbs, HORAS_JOGO, EMB_B, gerarBrasao, novaTemporada,
+        simularPlacar, marcarJogo, goleirosDe, penaltis, tabelaLiga, simularRodada, proximaFase, classificacao, forcaNum, mediaSet, semDe, rndDe, semanaDe, hAbs, HORAS_JOGO, EMB_B, gerarBrasao, novaTemporada,
         W: () => { const P = pro(); return (P.mundo = P.mundo || {}); }, hoje: () => hoje(),
         anoDo: (dia) => Calendario.data(dados(), dia).ano, jan1Do: (dia) => Calendario.data(dados(), dia).jan1, mesDo: (dia) => Calendario.data(dados(), dia).mes,
         salvo: () => { const P = pro(); return [P.temporada, P.mundo, P.clube, P.temporadas, P.clubes]; },   /* (8.1.14) para saber se o save tem os times gerados de antes */
@@ -5308,7 +5351,7 @@
     let SELg = null;
     try {
       Fases.carregar('selecoes').then((SM) => { if (!SM) return; SM.registrar({ registrarExtras });
-        return Fases.carregar('selecao').then((SL) => { if (SL && SL.criar) SELg = SL.criar({ api, pro, dados, gravar, TIME_DE, timeMotor, elencoB, simularPlacar, penaltis, popularidade, nomeJ, posJ, numJ, contratado, temp, SM, nomeNovo, rndDe, semDe,
+        return Fases.carregar('selecao').then((SL) => { if (SL && SL.criar) SELg = SL.criar({ api, pro, dados, gravar, TIME_DE, timeMotor, elencoB, simularPlacar, penaltis, popularidade, nomeJ, posJ, numJ, contratado, temp, SM, nomeNovo, rndDe, semDe, guardarLuva, marcarJogo, goleirosDe,
           ctxImprensa, cenaImprensa, aplicarImprensa, partida: partidaSelecao, lesionado: () => { try { return lesaoNoDia(dados().dia | 0); } catch (e) { return false; } } }); }); })
         .catch((e) => console.warn('[Brasileirão] seleção:', e));
     } catch (e) { console.warn('[Brasileirão] seleção:', e); }
@@ -5316,7 +5359,7 @@
     // (8.5.2, pedido do Herick) O MELHOR DO MUNDO (melhorMundo.js: a avaliação, o calendário e a repercussão; premiacao.js: a cerimônia) e o PRESIDENTE (presidente.js)
     let MDOg = null;
     try {
-      Fases.carregar('melhorMundo').then((MM) => { if (MM && MM.criar) MDOg = MM.criar({ api, pro, dados, gravar, TIME_DE, elencoB, marcarJogo, estDe, garantirLiga, campeaoDiv, premiosSerieB, forcaNum, popularidade, fama, nomeJ, posJ, contratado, temp, redes, semDe, timeMotor, vozJog, MUg: () => MUg, selecao: () => SELg,
+      Fases.carregar('melhorMundo').then((MM) => { if (MM && MM.criar) MDOg = MM.criar({ guardarLuva, api, pro, dados, gravar, TIME_DE, elencoB, marcarJogo, estDe, garantirLiga, campeaoDiv, premiosSerieB, forcaNum, popularidade, fama, nomeJ, posJ, contratado, temp, redes, semDe, timeMotor, vozJog, MUg: () => MUg, selecao: () => SELg,
         palco: palcoDe, presidente: () => presidenteDoClube(), tecnico: () => metroApi.tecnicoClube(), entrevista: (s, ids, cen, ex) => metroApi.entrevistaExtra(s, ids, cen, ex) }); }, (e) => console.warn('[Brasileirão] melhorMundo.js não veio:', e));
       if (MUg) { const sai0 = MUg.sairDoPais; MUg.sairDoPais = (T0, h) => { const r = sai0(T0, h); try { if (MDOg) MDOg.foto(T0); } catch (e) { console.warn('[Brasileirão] foto ao sair do país:', e); } return r; }; }   // (saiu no meio: o que ele fez lá também conta)
     } catch (e) { console.warn('[Brasileirão] melhor do mundo:', e); }
@@ -5475,9 +5518,9 @@
   // (8.4.2) os números do jogador num clube só: { j, tit, g, a, nota } (P.estK, somado no registrarJogo; save antigo: do histórico)
   function estDoClube(P, k) {
     k = k || P.clube; const M0 = P.estK || {}; if (M0[k]) return M0[k];
-    if (!(P.clubes || []).length && k === P.clube && P.est) return { j: P.est.j | 0, tit: P.est.tit | 0, g: P.est.g | 0, a: P.est.a | 0, nota: P.est.nota || 0 };
-    const E = { j: 0, tit: 0, g: 0, a: 0, nota: 0 };
-    for (const h of P.hist || []) { if (h.cl !== k || h.faltou || h.nj || h.min === 0) continue; E.j++; if (h.tit) E.tit++; E.g += h.g | 0; E.a += h.a | 0; E.nota = Math.round((E.nota + (+h.nota || 0)) * 10) / 10; }
+    if (!(P.clubes || []).length && k === P.clube && P.est) return { j: P.est.j | 0, tit: P.est.tit | 0, g: P.est.g | 0, a: P.est.a | 0, sg: P.est.sg | 0, df: P.est.df | 0, nota: P.est.nota || 0 };
+    const E = { j: 0, tit: 0, g: 0, a: 0, sg: 0, df: 0, nota: 0 };
+    for (const h of P.hist || []) { if (h.cl !== k || h.faltou || h.nj || h.min === 0) continue; E.j++; if (h.tit) E.tit++; E.g += h.g | 0; E.a += h.a | 0; E.sg += h.sg | 0; E.df += h.df | 0; E.nota = Math.round((E.nota + (+h.nota || 0)) * 10) / 10; }
     return E;
   }
   // ============================================================================================ O APP CARREIRA (aba Brasileirão B)
@@ -5493,8 +5536,8 @@
         + '<p>' + esc(e ? Tf('Empresário: {0} · {1} fakes por mês · mensalidades pagas: {2} de 5 · até {3}', e.nome, e.preco, Em.pagas, dt(Em.desde + PACOTE_MESES * 30)) : T('Sem empresário.')) + '</p></div>';
     }
     const j = E.j | 0;
-    if ((P.clubes || []).length) { const K = estDoClube(P); h += '<div class="crCard"><p>' + esc(Tf('Neste clube: {0} jogos, {1} gols e {2} assistências', K.j, K.g, K.a)) + (K.j ? ' · ' + esc(T('Nota média')) + ' ' + (Math.round(K.nota / K.j * 10) / 10).toFixed(1) : '') + '</p><p>' + esc(T('Na carreira profissional:')) + '</p></div>'; }   // (8.4.2) os números do clube de agora, separados dos da carreira
-    h += '<div class="crNums">' + num(j, 'Jogos') + num((E.tit | 0) + ' / ' + j, 'Como titular') + num(E.g | 0, 'Gols') + num(E.a | 0, 'Assistências') + num(j ? (Math.round(E.nota / j * 10) / 10).toFixed(1) : '—', 'Nota média') + num(E.min | 0, 'Minutos') + '</div>';
+    if ((P.clubes || []).length) { const K = estDoClube(P); h += '<div class="crCard"><p>' + esc(Tf('Neste clube: {0} jogos, {1} gols e {2} assistências', K.j, numPos(K).g, numPos(K).a)) + (K.j ? ' · ' + esc(T('Nota média')) + ' ' + (Math.round(K.nota / K.j * 10) / 10).toFixed(1) : '') + '</p><p>' + esc(T('Na carreira profissional:')) + '</p></div>'; }   // (8.4.2) os números do clube de agora, separados dos da carreira
+    h += '<div class="crNums">' + num(j, 'Jogos') + num((E.tit | 0) + ' / ' + j, 'Como titular') + (souGoleiro() ? num(E.sg | 0, 'Jogos sem sofrer gol') + num(E.df | 0, 'Defesas') : num(E.g | 0, 'Gols') + num(E.a | 0, 'Assistências')) + num(j ? (Math.round(E.nota / j * 10) / 10).toFixed(1) : '—', 'Nota média') + num(E.min | 0, 'Minutos') + '</div>';
     // (7.3.0) a temporada inteira: as duas séries, as copas, a artilharia e as temporadas passadas (seções que abrem e fecham)
     aplicarNiveis(P); garantirLiga(T0);
     const sec = (titulo, corpo, aberto) => '<details class="crSec"' + (aberto ? ' open' : '') + '><summary>' + esc(titulo) + '</summary>' + corpo + '</details>';
@@ -5773,6 +5816,8 @@
     "TITULAR": ["STARTER", "TITULAR", "TITOLARE", "TITULAIRE"],
     "NO BANCO": ["ON THE BENCH", "EN EL BANQUILLO", "IN PANCHINA", "SUR LE BANC"],
     "Você joga os 90 minutos.": ["You play the full 90 minutes.", "Juegas los 90 minutos.", "Giochi tutti i 90 minuti.", "Tu joues les 90 minutes."],
+    "A ordem soma nota, jogos sem sofrer gol, defesas e gols sofridos.": ["The order weighs rating, clean sheets, saves and goals conceded.", "El orden suma nota, partidos sin recibir gol, atajadas y goles recibidos.", "L'ordine somma voto, partite senza subire gol, parate e gol subiti.", "L'ordre additionne note, matchs sans encaisser, arrêts et buts encaissés."],
+    "Você só entra se o goleiro titular se machucar.": ["You only come on if the starting keeper gets hurt.", "Solo entras si el arquero titular se lesiona.", "Entri solo se il portiere titolare si fa male.", "Tu n’entres que si le gardien titulaire se blesse."],
     "O técnico deve te colocar por volta dos {0} minutos.": ["The coach should bring you on around the {0}th minute.", "El entrenador debería meterte hacia el minuto {0}.", "L'allenatore dovrebbe farti entrare verso il {0}º minuto.", "L'entraîneur devrait te faire entrer vers la {0}e minute."],
     "Confiança do técnico: {0}/100": ["Coach's trust: {0}/100", "Confianza del entrenador: {0}/100", "Fiducia dell'allenatore: {0}/100", "Confiance de l'entraîneur : {0}/100"],
     "Jogar ▶": ["Play ▶", "Jugar ▶", "Gioca ▶", "Jouer ▶"],

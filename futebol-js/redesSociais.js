@@ -324,7 +324,11 @@
 
   // ================================================================ A ESCOLHA (as bases de agora e a montagem)
   //   ctx = { g, s, tom, nome, fem, clube, sigla, adv, placar, nota, gols, extra, seg (número de seguidores) }
+  // (8.14.0) as bases de quem joga no gol (goleiroVida.js) entram na primeira vez que o assunto é dele
+  let comGk = false;
+  function basesGk(ctx) { const GV = window.GoleiroVida; if (comGk || !GV || !(ctx.g === 'gk' || /^gk/.test(ctx.s || ''))) return; comGk = true; for (const [s, tom, k] of GV.POSTS) POSTS.push(P_('jogo', s, tom, k)); for (const [s, tom, h, l] of GV.MANCHETES) MANCHETES.push(M_('jogo', s, tom, h, l)); for (const [s, tom, k] of GV.EV_P) POSTS.push(P_('ev', s, tom, k)); for (const [s, tom, k] of GV.LUVAS_P) POSTS.push(P_('gk', s, tom, k)); for (const [s, tom, h, l] of GV.LUVAS_M) MANCHETES.push(M_('gk', s, tom, h, l)); }
   function candidatos(L, ctx) {
+    basesGk(ctx);
     const tomOk = (b) => ctx.tom == null || b.tom === ctx.tom;
     const exatos = L.filter((b) => b.g === ctx.g && b.s === ctx.s && tomOk(b));   // o detalhe e o tom certos
     if (exatos.length) return exatos;

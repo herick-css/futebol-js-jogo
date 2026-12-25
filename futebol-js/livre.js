@@ -326,7 +326,7 @@
     clima: [['seco', 'Seco'], ['chuva', 'Chuva'], ['neve', 'Neve'], ['sorteio', 'Sorteado']],
     dur: [[180, '3 min'], [300, '5 min'], [480, '8 min'], [600, '10 min']],
     dif: [['muito_facil', 'Muito fácil'], ['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil'], ['muito_dificil', 'Muito difícil'], ['especialista', 'Especialista']],
-    pos: [['FWD', 'Atacante'], ['MID', 'Meia'], ['DEF', 'Zagueiro']],
+    pos: [['FWD', 'Atacante'], ['MID', 'Meia'], ['DEF', 'Zagueiro'], ['GK', 'Goleiro']],   // (8.14.0) no gol
     abertura: [['completa', 'Completa'], ['curta', 'Curta'], ['nenhuma', 'Sem abertura']],
     controle: [['um', 'Um jogador'], ['time', 'Time inteiro']],
   };
@@ -453,7 +453,14 @@
     if (x.pos === 'GK' || x.pos === 'DEF') n += sofr === 0 ? 0.7 : -0.18 * (sofr - 1);
     return r1(clampN(n, 3, 10));
   }
-  function somaEst(S, k, n, g, a, nt) { const e = (S.est[k + '|' + n] = S.est[k + '|' + n] || [0, 0, 0, 0]); e[0] += g; e[1] += a; e[2] += 1; e[3] = r1(e[3] + nt); }
+  function somaEst(S, k, n, g, a, nt) { const e = (S.est[k + '|' + n] = S.est[k + '|' + n] || [0, 0, 0, 0]); e[0] += g; e[1] += a; e[2] += 1; e[3] = r1(e[3] + nt); return e; }
+  // (8.14.0) o goleiro tem mais três números: jogos sem sofrer gol, gols sofridos e defesas (o prêmio e a lista dos goleiros)
+  const defesasSim = (x, sofr) => Math.max(0, Math.round(1.4 + Math.random() * 3.6 + ((x.media || 6) - 6) * 0.35 + Math.min(2, sofr) * 0.4));
+  function somaGk(e, sofr, df) { e[4] = (e[4] | 0) + (sofr === 0 ? 1 : 0); e[5] = (e[5] | 0) + (sofr | 0); e[6] = (e[6] | 0) + (df | 0); }
+  function goleirosDe(S, minJ, n) {
+    const vale = (x) => x.s / x.j + 1.6 * x.sg / x.j + Math.min(0.7, x.df / x.j * 0.08) - 0.12 * x.gs / x.j;
+    return Object.entries(S.est || {}).filter(([, e]) => e.length > 4 && e[2] >= Math.max(1, minJ)).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), j: e[2], s: e[3], sg: e[4] | 0, gs: e[5] | 0, df: e[6] | 0 }; }).sort((a, b) => vale(b) - vale(a) || b.sg - a.sg).slice(0, n || 10);
+  }
   // um jogo simulado: sorteia quem fez os gols e as assistências (pelo jeito de cada um) e dá as notas
   function sumulaSimulada(S, k, gols, sofr) {
     const L = titularesDe(S, k); if (!L.length) return;
@@ -463,7 +470,7 @@
       if (Math.random() < 0.7) { const b = sorteiaPeso(L.filter((x) => x !== a), (x) => PESO_ASS[x.pos] * Math.pow(((x.hab && x.hab.passe) || 5) / 7, 2)); A.set(b, (A.get(b) | 0) + 1); }
     }
     const res = Math.sign(gols - sofr);
-    for (const x of L) somaEst(S, k, x.nome, G.get(x) | 0, A.get(x) | 0, nota(x, G.get(x) | 0, A.get(x) | 0, res, sofr));
+    for (const x of L) { const e = somaEst(S, k, x.nome, G.get(x) | 0, A.get(x) | 0, nota(x, G.get(x) | 0, A.get(x) | 0, res, sofr)); if (x.pos === 'GK') somaGk(e, sofr, defesasSim(x, sofr)); }
   }
   // o jogo que você jogou: os gols e as assistências da partida de verdade; a sua nota é a do jogo
   function sumulaJogada(S, ks, r, lado0) {
@@ -478,7 +485,8 @@
       const nomes = (r.jogaram || []).filter((p) => p.time === t).map((p) => p.nome);
       for (const n of nomes) {
         const c = conta[t][n] || { g: 0, a: 0 }, j = E.find((x) => x.nome === n) || { pos: 'MID', media: 6.5 };
-        somaEst(S, k, n, c.g, c.a, n === VOCE ? r1(clampN(r.nota || 6, 3, 10)) : nota(j, c.g, c.a, res, sofr));
+        const e = somaEst(S, k, n, c.g, c.a, n === VOCE ? r1(clampN(r.nota || 6, 3, 10)) : nota(j, c.g, c.a, res, sofr));
+        if (n === VOCE ? r.posicao === 'GK' : j.pos === 'GK') somaGk(e, sofr, n === VOCE ? (r.estatisticas && r.estatisticas.defesas) | 0 : defesasSim(j, sofr));
       }
     }
   }
@@ -488,7 +496,8 @@
     const melhor = L.filter((x) => x.j >= minJ).sort((a, b) => b.s / b.j - a.s / a.j || b.j - a.j)[0];
     const art = L.slice().sort((a, b) => b.g - a.g || b.a - a.a || a.j - b.j)[0], ass = L.slice().sort((a, b) => b.a - a.a || b.g - a.g || a.j - b.j)[0];
     const pk = (x, v) => (x && v > 0 ? { k: x.k, n: x.n, v } : null);
-    return { art: pk(art, art ? art.g : 0), ass: pk(ass, ass ? ass.a : 0), melhor: melhor ? { k: melhor.k, n: melhor.n, v: r1(melhor.s / melhor.j) } : null };
+    const gk = goleirosDe(S, minJ, 1)[0];                                 // (8.14.0) v = jogos sem sofrer gol
+    return { gol: gk ? { k: gk.k, n: gk.n, v: gk.sg } : null, art: pk(art, art ? art.g : 0), ass: pk(ass, ass ? ass.a : 0), melhor: melhor ? { k: melhor.k, n: melhor.n, v: r1(melhor.s / melhor.j) } : null };
   }
   function artilharia(S, campo, n) {
     const c = campo === 'a' ? 1 : 0;
@@ -2177,7 +2186,7 @@
   const verTabela = async (S) => { if (S.tipo === 'mundial') return verTabelaMundial(S); if (S.tipo === 'champ') return verTabelaChamp(S); if (S.tipo === 'liberta') return verTabelaLib(S); const el = tela('<div class="lvCaixa">' + topo(T(S.tipo === 'camp' ? 'Classificação' : 'Chave da copa')) + (S.tipo === 'camp' ? htmlTabela(S) : htmlChave(S)) + '</div>'); await escolha(el); };
   async function verArtilharia(S) {
     const L = (c) => artilharia(S, c, 10).map((x, i) => '<li' + (x.n === VOCE ? ' class="nos"' : '') + '><span>' + (i + 1) + '. ' + escH(nomeJog(S, x.n)) + ' <small>(' + escH(siglaT(x.k)) + ')</small></span><b>' + (c === 'a' ? x.a : x.g) + '</b></li>').join('') || '<li><span>—</span></li>';
-    const el = tela('<div class="lvCaixa">' + topo(T('Artilharia')) + '<div class="lvOpc"><div class="lvCard"><h3>' + escH(T('Gols')) + '</h3><ul class="lvLista">' + L('g') + '</ul></div><div class="lvCard"><h3>' + escH(T('Assistências')) + '</h3><ul class="lvLista">' + L('a') + '</ul></div></div></div>');
+    const el = tela('<div class="lvCaixa">' + topo(T('Artilharia')) + '<div class="lvOpc"><div class="lvCard"><h3>' + escH(T('Gols')) + '</h3><ul class="lvLista">' + L('g') + '</ul></div><div class="lvCard"><h3>' + escH(T('Assistências')) + '</h3><ul class="lvLista">' + L('a') + '</ul></div></div><div class="lvCard"><h3>' + escH(T('Goleiros')) + '</h3><ul class="lvLista">' + (goleirosDe(S, 1, 8).map((x, i) => '<li' + (x.n === VOCE ? ' class="nos"' : '') + '><span>' + (i + 1) + '. ' + escH(nomeJog(S, x.n)) + ' <small>(' + escH(siglaT(x.k)) + ')</small></span><span>' + escH(Tf('{0} jogos sem sofrer gol', x.sg)) + ' · ' + escH(Tf('{0} defesas', x.df)) + '</span></li>').join('') || '<li><span>—</span></li>') + '</ul></div></div>');
     await escolha(el);
   }
   async function verDesfalques(S, adv) {
@@ -2360,12 +2369,13 @@
   }
   // (8.5.2) os três indicados de cada prêmio (a cerimônia nova: premiacao.js)
   function indicadosDe(S, tp, x, vc) {
-    const L = Object.entries(S.est || {}).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), g: e[0] | 0, a: e[1] | 0, j: e[2] | 0, s: e[3] || 0 }; }), minJ = Math.max(1, Math.floor((S.jogosNosso || 1) / 2)), v = (q) => (tp === 'art' ? q.g : tp === 'ass' ? q.a : q.j >= minJ ? r1(q.s / q.j) : 0);
-    return [L.find((q) => q.k === x.k && q.n === x.n)].concat(L.filter((q) => q.k !== x.k || q.n !== x.n).sort((a, b) => v(b) - v(a)).slice(0, 2)).filter((q) => q && v(q) > 0).map((q) => { const voce = q.n === VOCE; return { nome: voce ? vc.nome : q.n, time: nomeT(q.k), v: v(q), voce, ap: voce ? Object.assign({ genero: vc.genero === 'F' ? 'F' : 'M', pele: '#946042', cabelo: '#1C140F', estilo: 0 }, vc.aparencia || {}) : Object.assign({ genero: 'M' }, elencoT(q.k).find((e) => e.nome === q.n) || {}) }; });
+    const L = Object.entries(S.est || {}).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), g: e[0] | 0, a: e[1] | 0, j: e[2] | 0, s: e[3] || 0 }; }), minJ = Math.max(1, Math.floor((S.jogosNosso || 1) / 2)), v = (q) => (tp === 'art' ? q.g : tp === 'ass' ? q.a : tp === 'gol' ? q.sg : q.j >= minJ ? r1(q.s / q.j) : 0);
+    if (tp === 'gol') { L.length = 0; for (const q of goleirosDe(S, minJ, 4)) L.push(q); }   // (8.14.0) já na ordem do prêmio
+    return [L.find((q) => q.k === x.k && q.n === x.n)].concat(L.filter((q) => q.k !== x.k || q.n !== x.n).sort((a, b) => (tp === 'gol' ? 0 : v(b) - v(a))).slice(0, 2)).filter((q) => q && (tp === 'gol' || v(q) > 0)).map((q) => { const voce = q.n === VOCE; return { nome: voce ? vc.nome : q.n, time: nomeT(q.k), v: v(q), voce, ap: voce ? Object.assign({ genero: vc.genero === 'F' ? 'F' : 'M', pele: '#946042', cabelo: '#1C140F', estilo: 0 }, vc.aparencia || {}) : Object.assign({ genero: 'M' }, elencoT(q.k).find((e) => e.nome === q.n) || {}) }; });
   }
   function listaPremios(S) {
     const P = premiosDe(S), vc = voceDe(cfgSalva()), out = [];
-    for (const tp of ['art', 'ass', 'melhor']) {
+    for (const tp of ['art', 'ass', 'gol', 'melhor']) {
       const x = P[tp]; if (!x) continue;
       const voce = x.n === VOCE, j = elencoT(x.k).find((e) => e.nome === x.n) || {};
       const ap = voce ? Object.assign({ genero: vc.genero === 'F' ? 'F' : 'M', pele: '#946042', cabelo: '#1C140F', estilo: 0 }, vc.aparencia || {}) : Object.assign({ genero: 'M' }, j);
@@ -2406,12 +2416,12 @@
       const caiu = S.ko.find((R) => R.ties.some((t) => (t.a === S.nosso || t.b === S.nosso) && t.venc && t.venc !== S.nosso));
       campanha = caiu ? Tf('O seu time caiu na fase: {0}.', T(FASES_KO[caiu.id])) : Tf('O seu time ficou em {0}º na fase de liga e foi eliminado.', (S.posLiga && S.posLiga[S.nosso]) || '?');
     }
-    const NOMEP = { art: 'Artilheiro', ass: 'Líder de assistências', melhor: 'Melhor jogador' };
+    const NOMEP = { art: 'Artilheiro', ass: 'Líder de assistências', gol: 'Melhor goleiro', melhor: 'Melhor jogador' };
     for (;;) {
       const el = tela('<div class="lvCaixa' + (tipo === 'champ' ? ' champ' : tipo === 'liberta' ? ' liberta' : tipo === 'mundial' && window.CopaMundo ? ' mundial' : '') + '">' + (tipo === 'champ' ? topoChamp : tipo === 'liberta' ? topoLib : tipo === 'mundial' ? topoMundial : topo)(T(tipo === 'camp' ? nomeDiv(S.div) : tipo === 'champ' ? NOME_CHAMP : tipo === 'liberta' ? NOME_LIB : tipo === 'mundial' ? NOME_MUNDIAL : 'Copa do Brasil') + ' · ' + T('Fim'), true) +
         '<div class="lvVs"><div><img src="' + urlT(campeao) + '" alt="" style="width:88px;height:88px"><b>' + escH(T('CAMPEÃO')) + '</b><b>' + escH(nomeT(campeao)) + '</b></div></div>' +
         '<p class="lvMsg" style="text-align:center">' + escH(campanha) + '</p>' +
-        '<div class="lvCard"><h3>' + escH(T('Prêmios individuais')) + '</h3><ul class="lvLista">' + (P.map((x) => '<li' + (x.voce ? ' class="nos"' : '') + '><span>' + escH(T(NOMEP[x.tipo])) + '</span><span><b>' + escH(x.nome) + '</b> · ' + escH(x.time) + ' · ' + escH(x.tipo === 'art' ? Tf('{0} gols', x.v) : x.tipo === 'ass' ? Tf('{0} assistências', x.v) : Tf('nota média {0}', (+x.v).toFixed(1))) + '</span></li>').join('') || '<li><span>—</span></li>') + '</ul></div>' +
+        '<div class="lvCard"><h3>' + escH(T('Prêmios individuais')) + '</h3><ul class="lvLista">' + (P.map((x) => '<li' + (x.voce ? ' class="nos"' : '') + '><span>' + escH(T(NOMEP[x.tipo])) + '</span><span><b>' + escH(x.nome) + '</b> · ' + escH(x.time) + ' · ' + escH(x.tipo === 'art' ? Tf('{0} gols', x.v) : x.tipo === 'ass' ? Tf('{0} assistências', x.v) : x.tipo === 'gol' ? Tf(x.v === 1 ? '1 jogo sem sofrer gol' : '{0} jogos sem sofrer gol', x.v) : Tf('nota média {0}', (+x.v).toFixed(1))) + '</span></li>').join('') || '<li><span>—</span></li>') + '</ul></div>' +
         '<div class="lvBtns"><button type="button" class="pxBtn" data-a="tab">' + escH(T(tipo === 'camp' ? 'Classificação' : tipo === 'champ' ? 'Tabela e chave' : tipo === 'liberta' || tipo === 'mundial' ? 'Grupos e chave' : 'Chave da copa')) + '</button><button type="button" class="pxBtn" data-a="art">' + escH(T('Artilharia')) + '</button>' +
         '<button type="button" class="pxBtn" data-a="gala">' + escH(T('Ver a premiação de novo')) + '</button><button type="button" class="pxBtn pxPrim" data-a="novo">' + escH(T('Começar um novo')) + '</button></div></div>');
       await preto(false, 400);

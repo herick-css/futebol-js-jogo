@@ -359,8 +359,8 @@
         const fala = (k, v) => t(k, ...(v || []));
         await api.fala('tvH', fala(TX.tv1, [nomeJog(), o.rep.nome, o.programa, o.emissora]));
         const IL = C.SB && C.SB() && C.SB().info ? C.SB().info() : null, foraL = !!(IL && IL.fora && IL.liga);
-        const MOT = { poker: TX.mPoker, manita: TX.mManita, hat: TX.mHat, nota: TX.mNota, viral: TX.mViral, gol1: foraL ? TX.mGol1F : TX.mGol1, zebra: TX.mZebra, art: foraL ? TX.mArtF : TX.mArt, fama: TX.mFama }[o.motivo] || TX.mFama;
-        await api.fala('tvH', fala(MOT, [o.adv || '', foraL ? IL.liga : '']));
+        const MOT = { poker: TX.mPoker, manita: TX.mManita, hat: TX.mHat, nota: TX.mNota, viral: TX.mViral, gol1: foraL ? TX.mGol1F : TX.mGol1, zebra: TX.mZebra, art: foraL ? TX.mArtF : TX.mArt, fama: TX.mFama }[o.motivo] || (window.GoleiroVida && window.GoleiroVida.CONVITE_TV[o.motivo]) || TX.mFama;   // (8.14.0) e os motivos de quem joga no gol
+        await api.fala('tvH', fala(MOT, [o.adv || '', foraL ? IL.liga : '', '', o.gols || 0]));
         await api.fala('tvH', T(TX.tvConv));
         esconderFala(); cam({ px: -4.6, py: 2.8, pz: 6.2, tx: 0.9, ty: 1.3, tz: -1.2 });   // os cartões com o plano aberto (ninguém tapa)
         const r = o.dias.length ? await C.card({ tit: t(TX.qAceita, o.programa), ops: [{ t: T(TX.aceitar), pri: true }, { t: T(TX.recusar) }] }) : 1;

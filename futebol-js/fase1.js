@@ -539,7 +539,7 @@ const Fase1 = (() => {
     await Dialogo.mostrar([texto], { nome: X ? T(X.nome) : quem === 'jog' ? nomeJog() : nm(quem), voz, manter: true });
     if (ator) ator.fala = false;
   }
-  async function escolher(titulo, ops) { Dialogo.esconder(); return Escolha.mostrar(titulo, ops); }
+  async function escolher(titulo, ops) { Dialogo.esconder(); return Escolha.mostrar(titulo, ops, ops.length > 3 ? { grade: true } : undefined); }
   async function aproximar(spot, alvoA) {                              // vai até o ponto fixo de conversa (afastado) e olha para o outro
     const J = S.jog;
     if (Math.hypot(J.x - spot[0], J.z - spot[1]) > 0.2) { camPara('aula'); await irPara(J, spot[0], spot[1], 2.3); }
@@ -1110,15 +1110,21 @@ const Fase1 = (() => {
     // antes de jogar: em que posição você quer atuar? (a mariposa aparece quando você escolhe)
     olhar(Jo, J.x, J.z); olhar(J, Jo.x, Jo.z); S.parA = J; S.parB = Jo;
     await fala('joao', T('Antes de começar: em qual posição você quer jogar?'), 'dupla');
-    const posR = await escolher(T('Em qual posição você quer jogar?'), [Tg('Zagueiro: defender o nosso gol'), T('Meia: armar o jogo'), T('Atacante: fazer gols')]);
-    PERSONAGEM.posicaoHist = ['DEF', 'MID', 'FWD'][posR] || 'FWD';
+    let GV = null; try { await Fases.carregar('goleiroVida'); GV = window.GoleiroVida || null; } catch (e) { console.warn('[Fase 1] goleiro:', e); }   // (8.14.0) jogar no gol
+    const posR = await escolher(T('Em qual posição você quer jogar?'), [Tg('Zagueiro: defender o nosso gol'), T('Meia: armar o jogo'), T('Atacante: fazer gols')].concat(GV ? [GV.t(GV.TA.op)] : []));
+    PERSONAGEM.posicaoHist = ['DEF', 'MID', 'FWD', 'GK'][posR] || 'FWD'; vidaNoGol();
     PERSONAGEM.atributos = Atributos.iniciante(PERSONAGEM.posicaoHist);   // (7.4.5) tudo 30 e as habilidades da posição entre 40 e 50 (sorteadas)
     Dialogo.esconder();
     await mariposa();
     if (S.luciaA) vestir(S.luciaA, HIST.uni0);                        // (7.4.19) a Lúcia também veste o colete do nosso time
-    await fala('joao', [T('Boa! Você fica lá atrás, protegendo o nosso gol.'), T('Boa! Você fica no meio, distribuindo o jogo.'), T('Boa! Você fica lá na frente, atrás do gol deles.')][posR] || '', 'dupla');
+    let querAula = false;
+    if (posR === 3) {                                                  // (8.14.0) no gol: o João não acredita, o Cadu comemora e o João oferece umas bolas antes
+      const A = GV.TA; await fala('joao', GV.t(A.j1), 'dupla'); await fala('cadu', GV.t(A.cadu), 'qd_geral'); await fala('joao', GV.t(A.j2), 'dupla'); await fala('joao', GV.t(A.perg), 'dupla');
+      querAula = (await escolher(GV.t(A.perg), [GV.t(A.sim), GV.t(A.nao)])) === 0; if (!querAula) await fala('joao', GV.t(A.nao2), 'dupla');
+    } else await fala('joao', [T('Boa! Você fica lá atrás, protegendo o nosso gol.'), T('Boa! Você fica no meio, distribuindo o jogo.'), T('Boa! Você fica lá na frente, atrás do gol deles.')][posR] || '', 'dupla');
     Dialogo.esconder();
     await preto(true, 900);
+    if (querAula) { sairParaPartida(); try { await GV.aula({ cfg: Historia.cfgEscola(true), quem: (p) => p.team === 0 && p.name === HIST.joao.nome, nome: nm('joao'), voz: 1, eu: nomeJog(), aoPronto: () => preto(false, 700) }); } catch (e) { console.error('[Fase 1] aula de goleiro:', e); } await preto(true, 700); voltarDaPartida(); }   // (8.14.0)
     sairParaPartida();
     preCarregarFase2();                                                // a Fase 2 é baixada em segredo, no meio da partida
     // Resultado ruim (derrota/empate sem jogar bem, ou expulsão): antes do João, oferece refazer a partida assistindo a um anúncio.
@@ -1161,6 +1167,8 @@ const Fase1 = (() => {
       await fala('joao', T('Se não sabe jogar, podia ao menos não bater nos outros!'), 'dupla');
       await fala('jog', T('Desculpa, João... eu não queria machucar ninguém.'), 'dupla');
       await fala('joao', T('Tá... mas da próxima vez joga limpo, tá? Eu te ajudo a treinar.'), 'dupla');
+    } else if (r.posicao === 'GK' && window.GoleiroVida) {              // (8.14.0) no gol: o João fala das defesas e dos gols sofridos, não de gol feito
+      for (const [q, txt] of window.GoleiroVida.joaoDepois(r, nomeJog()).falas) await fala(q, txt, 'dupla');
     } else if (r.bom && r.venceu) {
       await fala('joao', Tf('{0}! Você disse que nunca tinha jogado?! Que jogo foi esse? Eu fiquei impressionado!', nomeJog()), 'dupla');
       await fala('joao', T('Ganhamos, e muito por sua causa!'), 'dupla');
@@ -1182,7 +1190,7 @@ const Fase1 = (() => {
     }
     if (Lu) {                                                           // (7.4.19) a Lúcia também comenta o jogo
       olhar(Lu, J.x, J.z); olhar(J, Lu.x, Lu.z); S.parA = J; S.parB = Lu;
-      await fala('lucia', r.expulso ? Tf('Ai, {0}... da próxima vez, mais calma, tá?', nomeJog()) : r.venceu ? T('Que jogo! Foi muito divertido jogar com vocês!') : T('Foi divertido mesmo assim! Amanhã a gente joga de novo?'), 'dupla');
+      await fala('lucia', r.expulso ? Tf('Ai, {0}... da próxima vez, mais calma, tá?', nomeJog()) : r.posicao === 'GK' && window.GoleiroVida ? window.GoleiroVida.joaoDepois(r, nomeJog()).lucia : r.venceu ? T('Que jogo! Foi muito divertido jogar com vocês!') : T('Foi divertido mesmo assim! Amanhã a gente joga de novo?'), 'dupla');
       await fala('jog', r.expulso ? T('Tá bom, Lúcia... desculpa.') : T('Valeu, Lúcia! Até amanhã!'), 'dupla');
       S.parB = Jo; olhar(J, Jo.x, Jo.z);
     }

@@ -43,6 +43,9 @@
     simular: X('Simular', 'Simulate', 'Simular', 'Simula', 'Simuler'), simularSub: X('o resultado sai na hora', 'the result comes out right away', 'el resultado sale al instante', 'il risultato arriva subito', 'le résultat tombe tout de suite'),
     resTit: X('Seleção · fim de jogo', 'National team · full time', 'Selección · final del partido', 'Nazionale · fine partita', 'Sélection · fin du match'),
     res: X('{0} {1} x {2} {3}. A sua nota: {4}.', '{0} {1}-{2} {3}. Your rating: {4}.', '{0} {1} x {2} {3}. Tu nota: {4}.', '{0} {1}-{2} {3}. Il tuo voto: {4}.', '{0} {1}-{2} {3}. Ta note : {4}.'),
+    luvaEu: X('E A LUVA DE OURO É SUA! Você é o melhor goleiro do torneio. Jogos sem sofrer gol: {0}. Defesas: {1}. Prêmio: {2} fakes.|E A LUVA DE OURO É SUA! Você é a melhor goleira do torneio. Jogos sem sofrer gol: {0}. Defesas: {1}. Prêmio: {2} fakes.', 'AND THE GOLDEN GLOVE IS YOURS! You are the best keeper of the tournament. Clean sheets: {0}. Saves: {1}. Prize: {2} fakes.|AND THE GOLDEN GLOVE IS YOURS! You are the best keeper of the tournament. Clean sheets: {0}. Saves: {1}. Prize: {2} fakes.', '¡Y EL GUANTE DE ORO ES TUYO! Eres el mejor arquero del torneo. Partidos sin recibir gol: {0}. Atajadas: {1}. Premio: {2} fakes.|¡Y EL GUANTE DE ORO ES TUYO! Eres la mejor arquera del torneo. Partidos sin recibir gol: {0}. Atajadas: {1}. Premio: {2} fakes.', 'E IL GUANTO D’ORO È TUO! Sei il miglior portiere del torneo. Partite senza subire gol: {0}. Parate: {1}. Premio: {2} fakes.|E IL GUANTO D’ORO È TUO! Sei il miglior portiere del torneo. Partite senza subire gol: {0}. Parate: {1}. Premio: {2} fakes.', 'ET LE GANT D’OR EST À TOI ! Tu es le meilleur gardien du tournoi. Matchs sans encaisser : {0}. Arrêts : {1}. Prime : {2} fakes.|ET LE GANT D’OR EST À TOI ! Tu es la meilleure gardienne du tournoi. Matchs sans encaisser : {0}. Arrêts : {1}. Prime : {2} fakes.'),
+    luvaOutro: X('Melhor goleiro do torneio: {0} ({1}). Jogos sem sofrer gol: {2}.', 'Best keeper of the tournament: {0} ({1}). Clean sheets: {2}.', 'Mejor arquero del torneo: {0} ({1}). Partidos sin recibir gol: {2}.', 'Miglior portiere del torneo: {0} ({1}). Partite senza subire gol: {2}.', 'Meilleur gardien du tournoi : {0} ({1}). Matchs sans encaisser : {2}.'),
+    resDef: X('{0} {1} x {2} {3}. A sua nota: {4}. Foram {5} defesas suas.', '{0} {1}-{2} {3}. Your rating: {4}. You made {5} saves.', '{0} {1}-{2} {3}. Tu nota: {4}. Hiciste {5} atajadas.', '{0} {1}-{2} {3}. Il tuo voto: {4}. Hai fatto {5} parate.', '{0} {1}-{2} {3}. Ta note : {4}. Tu as fait {5} arrêts.'),
     resGol: X('{0} {1} x {2} {3}. A sua nota: {4}. E você marcou!', '{0} {1}-{2} {3}. Your rating: {4}. And you scored!', '{0} {1} x {2} {3}. Tu nota: {4}. ¡Y marcaste!', '{0} {1}-{2} {3}. Il tuo voto: {4}. E hai segnato!', '{0} {1}-{2} {3}. Ta note : {4}. Et tu as marqué !'),
     resPen: X('Nos pênaltis: {0} x {1}.', 'On penalties: {0}-{1}.', 'En los penales: {0} x {1}.', 'Ai rigori: {0}-{1}.', 'Aux tirs au but : {0}-{1}.'),
     fimTit: X('{0} {1}', '{1} {0}', '{0} {1}', '{0} {1}', '{0} {1}'),
@@ -374,7 +377,7 @@
         const res = await s.jogar(W, J, i === 0);
         if (i === 0) { try { if (!M.mapa && !api.S().dentro) await C.abrirMapa(); } catch (e) { /* nada */ } try { await api.preto(false, 400); } catch (e) { /* nada */ } }   // (voltou da partida: o mapa e a tela de volta antes do placar)
         const nota = res && res.nota != null ? String((+res.nota).toFixed(1)).replace('.', ',') : '-';
-        let txt = t(res && res.gols ? TX.resGol : TX.res, nm(nosso), res ? res.nos : 0, res ? res.eles : 0, nm(J.adv), nota);
+        let txt = t(res && res.gols ? TX.resGol : res && res.df > 1 ? TX.resDef : TX.res, nm(nosso), res ? res.nos : 0, res ? res.eles : 0, nm(J.adv), nota, res ? res.df | 0 : 0);
         if (res && res.pen) txt += ' ' + t(TX.resPen, res.pen[0], res.pen[1]);
         await C.card({ tit: T(TX.resTit), txt, ops: [{ t: T(TX.ok), pri: true }] });
         return;
@@ -387,6 +390,7 @@
           const nos = F.ondeCaiu === 'vice' ? T(TX.vice) : F.ondeCaiu === 'terceiro' ? T(TX.terceiro) : F.ondeCaiu === 'grupos' ? T(TX.caiuGrupos) : F.ondeCaiu === 'campeao' ? '' : t(TX.caiuFase, T(FA[F.ondeCaiu] || F.ondeCaiu));
           txt = F.campeao === F.nosso ? t(TX.fimCamp, nm(F.campeao)) : t(TX.fimOutro, nm(F.campeao), nm(F.vice), nos);
         }
+        if (F.gol) txt += '\n' + (F.gol.eu ? t(TX.luvaEu, F.gol.sg, F.gol.df, F.gol.v.toLocaleString('pt-BR')) : t(TX.luvaOutro, F.gol.n, nm(F.gol.k), F.gol.sg));   // (8.14.0) a luva de ouro do torneio
         await C.card({ tit: t(TX.fimTit, T(F.nome), F.ano), txt, ops: [{ t: T(TX.ok), pri: true }] });
         ev.tr.anunciado = true; s.marcar(W, 'fimAnunciado'); return;
       }

@@ -319,7 +319,7 @@
   async function papo(io) {
     const AL = io.AL(), f = fase(AL), us = AL.papo || (AL.papo = {});
     if (await io.recusa()) return;
-    const L = f === 'agente' ? PAPOS.agente.concat(PAPOS.depois) : PAPOS[f];
+    let L = f === 'agente' ? PAPOS.agente.concat(PAPOS.depois) : PAPOS[f]; const Gk = souGoleiro() && window.GoleiroVida ? window.GoleiroVida.ALCIMAR[f === 'antes' ? 'antes' : 'depois'] : null; if (Gk) L = L.flatMap((x, i) => (Gk[i] ? [Gk[i], x] : [x]));   // (8.14.0) com quem joga no gol, ele alterna os papos de goleiro com os de sempre
     const i = (us[f] | 0) % L.length; us[f] = (us[f] | 0) + 1;
     const Q = L[i];
     await io.fala('alcimar', io.tt(Q.p));

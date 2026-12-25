@@ -326,10 +326,14 @@
       for (const x of L) {
         const s = est(C, ti, x.nome), m = M[x.nome];
         s.j++; s.g += m.g; s.a += m.a; s.p += passesDe(x);
-        s.nota = r1(s.nota + notaNPC(x, m.g, m.a, res, sofr));
+        s.nota = r1(s.nota + notaNPC(x, m.g, m.a, res, sofr)); if (x.pos === 'GK') somaGk(s, sofr, defesasSim(x, sofr));
       }
     }
   }
+  // (8.14.0) o goleiro: jogos sem sofrer gol, gols sofridos e defesas (os prêmios de melhor goleiro)
+  function somaGk(s, sofr, df) { s.gk = 1; s.sg = (s.sg | 0) + (sofr === 0 ? 1 : 0); s.gs = (s.gs | 0) + (sofr | 0); s.df = (s.df | 0) + (df | 0); }
+  const defesasSim = (x, sofr) => Math.max(0, Math.round(1.6 + Math.random() * 3.8 + ((x.media || 6) - 6) * 0.35 + Math.min(2, sofr) * 0.4));
+  const valeGk = (s) => (s.j ? s.nota / s.j + 1.6 * (s.sg | 0) / s.j + Math.min(0.7, (s.df | 0) / s.j * 0.08) - 0.12 * (s.gs | 0) / s.j : 0);
   function passesDe(x) { const b = { GK: 5, DEF: 13, MID: 20, FWD: 9 }[x.pos] || 10; return Math.max(1, Math.round(b * ((x.hab.passe || 5) / 6.5) * (0.7 + Math.random() * 0.6))); }
   function notaNPC(x, g, a, res, sofr) {
     let n = 6 + res * 0.45 + g * 0.9 + a * 0.5 + ((x.media || 6) - 6) * 0.25 + (Math.random() + Math.random() + Math.random() - 1.5) * 0.7;
@@ -356,7 +360,7 @@
     const art = L.slice().sort((a, b) => b.g - a.g || a.j - b.j || b.nota / b.j - a.nota / a.j)[0];
     const ass = L.slice().sort((a, b) => b.a - a.a || a.j - b.j || b.nota / b.j - a.nota / a.j)[0];
     const pk = (s) => (s ? { t: s.t, n: s.n, v: 0 } : null);
-    const out = { melhor: pk(melhor), art: pk(art), ass: pk(ass) };
+    const gk = elegivel.filter((s) => s.gk).sort((a, b) => valeGk(b) - valeGk(a))[0], out = { melhor: pk(melhor), art: pk(art), ass: pk(ass) }; if (gk) { out.gol = pk(gk); out.gol.v = gk.sg | 0; }   // (8.14.0) gol: o melhor goleiro (v = jogos sem sofrer gol)
     if (out.melhor) out.melhor.v = r1(melhor.nota / melhor.j); if (out.art) out.art.v = art.g; if (out.ass) out.ass.v = ass.a;
     return out;
   }
@@ -457,12 +461,12 @@
       const outros = doTime.filter((x) => x.n !== '__voce' && x.j > 0), mediaOutros = outros.length ? outros.reduce((s, x) => s + x.nota / x.j, 0) / outros.length : 6;
       const jogosTime = (C.jogos || []).filter((g) => g.feito && (g.c === NOSSO_I || g.f === NOSSO_I)).length;
       const media = me.j ? me.nota / me.j : 0, parte = golsTime ? me.g / golsTime : 0, P = C.premios || {};
-      const melhor = !!(P.melhor && P.melhor.n === '__voce'), art = !!(P.art && P.art.n === '__voce'), ass = !!(P.ass && P.ass.n === '__voce');
+      const melhor = !!(P.melhor && P.melhor.n === '__voce'), art = !!(P.art && P.art.n === '__voce'), ass = !!(P.ass && P.ass.n === '__voce'), gol = !!(P.gol && P.gol.n === '__voce');
       const campeao = C.campeao === NOSSO_I, final = (C.jogos || []).some((g) => g.r === 10 && (g.c === NOSSO_I || g.f === NOSSO_I));
-      const decisivo = melhor || parte >= 0.35 || (media >= 7.6 && media - mediaOutros >= 0.6) || (art && ass);
-      const fraco = me.j < Math.max(2, Math.ceil(jogosTime / 2)) || (media < 6.5 && !melhor && !art && !ass);
+      const decisivo = melhor || gol || parte >= 0.35 || (media >= 7.6 && media - mediaOutros >= 0.6) || (art && ass);
+      const fraco = me.j < Math.max(2, Math.ceil(jogosTime / 2)) || (media < 6.5 && !melhor && !art && !ass && !gol);
       const caso = campeao ? (decisivo && !fraco ? 'soVoce' : fraco ? 'fracoCampeao' : 'juntos') : fraco ? 'fraco' : 'bem';
-      return { caso, me, media, melhor, art, ass, final, P, faltas: C.faltas | 0 };
+      return { caso, me, media, melhor, art, ass, gol, final, P, faltas: C.faltas | 0 };
     }
     async function conversaPeneira(C) {
       const L = leituraCampeonato(C), nome = api.nomeJog(), rafa = (t) => api.fala('rafa', t);
@@ -482,6 +486,7 @@
         await rafa(Tg('Mas eu já te vi jogar no sintético e na quadra. Eu sei do que você é capaz.'));
       }
       if (L.melhor) await rafa(Tgf('E ainda foi eleito o melhor jogador do campeonato, com nota média {0}!', L.P.melhor.v.toFixed(1)));
+      if (L.gol) await rafa(Tgf(L.P.gol.v ? 'E a luva de melhor goleiro da várzea é sua: {0} jogos sem sofrer gol e {1} defesas. Meu irmão nunca chegou perto disso.' : 'E a luva de melhor goleiro da várzea é sua, com {1} defesas no campeonato!', L.P.gol.v, L.me.df | 0));   // (8.14.0)
       if (L.art && L.ass) await rafa(Tgf('Artilheiro E líder de assistências: {0} gols e {1} passes pra gol. Não é pra qualquer um!', L.P.art.v, L.P.ass.v));
       else if (L.art) await rafa(Tgf('Artilheiro do campeonato, com {0} gols!', L.P.art.v));
       else if (L.ass) await rafa(Tgf('E o líder de assistências, com {0} passes pra gol. Joga pro time!', L.P.ass.v));
@@ -573,12 +578,12 @@
     const vozJog = () => (typeof PERSONAGEM !== 'undefined' && typeof PERSONAGEM.voz === 'number' ? PERSONAGEM.voz : 2);
     // (8.5.2) os três indicados de cada prêmio (a cerimônia nova: premiacao.js)
     function indicadosDe(C, tipo, x) {
-      const L = Object.values(C.est || {}), v = (q) => (tipo === 'art' ? q.g : tipo === 'ass' ? q.a : q.j >= 3 ? Math.round(q.nota / q.j * 10) / 10 : 0) || 0;
-      return [L.find((q) => q.t === x.t && q.n === x.n)].concat(L.filter((q) => q.t !== x.t || q.n !== x.n).sort((a, b) => v(b) - v(a)).slice(0, 2)).filter((q) => q && v(q) > 0 && TIMES_VZ[q.t]).map((q) => { const voce = q.n === '__voce', tm = TIMES_VZ[q.t]; return { nome: voce ? api.nomeJog() : q.n, time: tm.nome, v: v(q), voce, ap: voce ? Object.assign({ genero: PERSONAGEM.genero === 'F' ? 'F' : 'M' }, PERSONAGEM.aparencia || {}) : Object.assign({ genero: 'M' }, elencoVz(tm).find((j) => j.nome === q.n) || {}) }; });
+      const L = Object.values(C.est || {}), v = (q) => (tipo === 'art' ? q.g : tipo === 'ass' ? q.a : tipo === 'gol' ? (q.gk && q.j >= 3 ? 0.01 + (q.sg | 0) : 0) : q.j >= 3 ? Math.round(q.nota / q.j * 10) / 10 : 0) || 0;
+      return [L.find((q) => q.t === x.t && q.n === x.n)].concat(L.filter((q) => q.t !== x.t || q.n !== x.n).sort((a, b) => (tipo === 'gol' ? valeGk(b) * !!v(b) - valeGk(a) * !!v(a) : v(b) - v(a))).slice(0, 2)).filter((q) => q && v(q) > 0 && TIMES_VZ[q.t]).map((q) => { const voce = q.n === '__voce', tm = TIMES_VZ[q.t]; return { nome: voce ? api.nomeJog() : q.n, time: tm.nome, v: tipo === 'gol' ? q.sg | 0 : v(q), voce, ap: voce ? Object.assign({ genero: PERSONAGEM.genero === 'F' ? 'F' : 'M' }, PERSONAGEM.aparencia || {}) : Object.assign({ genero: 'M' }, elencoVz(tm).find((j) => j.nome === q.n) || {}) }; });
     }
     function premiosDaFesta(C) {
       const P = C.premios || {}, out = [];
-      for (const tipo of ['art', 'ass', 'melhor']) {
+      for (const tipo of ['art', 'ass', 'gol', 'melhor']) {
         const x = P[tipo]; if (!x) continue;
         const voce = x.n === '__voce', t = TIMES_VZ[x.t];
         const ap = voce ? Object.assign({ genero: PERSONAGEM.genero === 'F' ? 'F' : 'M' }, PERSONAGEM.aparencia || {}) : Object.assign({}, elencoVz(t).find((j) => j.nome === x.n) || {});
@@ -622,7 +627,7 @@
     async function mensagemFim(C) {
       const P = C.premios || {}, nomeP = (x) => (x ? (x.n === '__voce' ? api.nomeJog() : x.n) + ' (' + TIMES_VZ[x.t].nome + ')' : '—');
       await api.mensagemCelular('Rafa', C.campeao === NOSSO_I ? Tf('SOMOS CAMPEÕES! A sua parte do prêmio ({0} fakes) já tá na sua conta!', PREMIO_JOG) : Tf('O campeão da várzea foi o {0}.', nomeT(C.campeao)),
-        Tf('Melhor jogador: {0} · Artilheiro: {1} · Assistências: {2}', nomeP(P.melhor), nomeP(P.art), nomeP(P.ass)));
+        Tf('Melhor jogador: {0} · Artilheiro: {1} · Assistências: {2}', nomeP(P.melhor), nomeP(P.art), nomeP(P.ass)) + (P.gol ? ' · ' + T('Melhor goleiro') + ': ' + nomeP(P.gol) : ''));
     }
 
     // ---------------------------------------------------------------- A TORCIDA: chega de 2 h a 1 h antes e espera em volta
@@ -1168,9 +1173,10 @@
         for (const n of nomes) {
           const s = est(C, ti, n), c = conta[lado][n] || { g: 0, a: 0 };
           s.j++; s.g += c.g; s.a += c.a;
+          if (n === '__voce' && souGoleiro()) somaGk(s, sofr, (r.estatisticas && r.estatisticas.defesas) | 0);
           if (n === '__voce') { s.nota = r1(s.nota + notaFinal); s.p += (r.estatisticas && r.estatisticas.passesOk) | 0; continue; }
           const x = E.find((j) => j.nome === n) || { pos: 'MID', hab: {}, media: 6 };
-          s.p += passesDe(x); s.nota = r1(s.nota + notaNPC(x, c.g, c.a, res, sofr));
+          s.p += passesDe(x); s.nota = r1(s.nota + notaNPC(x, c.g, c.a, res, sofr)); if (x.pos === 'GK') somaGk(s, sofr, defesasSim(x, sofr));
         }
       }
       // a carreira do jogador
@@ -1408,7 +1414,7 @@
         + (C.campeao === NOSSO_I ? '<p>' + escH(Tf('Sua parte do prêmio: {0} fakes.', PREMIO_JOG)) + '</p>' : '')
         + (premiosDoJogador(C) ? '<p>' + escH(Tf('Prêmios individuais: +{0} fakes.', premiosDoJogador(C) * PREMIO_IND)) + '</p>' : '')
         + '<ul>' + linha(T('Melhor jogador'), P.melhor, P.melhor ? Tf('nota média {0}', P.melhor.v.toFixed(1)) : '')
-        + linha(T('Artilheiro'), P.art, P.art ? Tf('{0} gols', P.art.v) : '') + linha(T('Líder de assistências'), P.ass, P.ass ? Tf('{0} assistências', P.ass.v) : '') + '</ul>'
+        + linha(T('Artilheiro'), P.art, P.art ? Tf('{0} gols', P.art.v) : '') + linha(T('Líder de assistências'), P.ass, P.ass ? Tf('{0} assistências', P.ass.v) : '') + (P.gol ? linha(T('Melhor goleiro'), P.gol, Tf('{0} jogos sem sofrer gol', P.gol.v)) : '') + '</ul>'
         + '<button type="button" class="vzJogar">' + escH(T('Fechar')) + '</button></div>';
       (document.getElementById('raizJogo') || document.body).appendChild(el);
       return new Promise((ok) => { el.querySelector('button').onclick = () => { el.remove(); ok(); }; });

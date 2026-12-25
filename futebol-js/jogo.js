@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.13.2';
+const VERSAO_JOGO = '8.14.0';
+// 8.14.0 (pedido do Herick): VOCÊ NO GOL, na história, na carreira e no modo livre. A DEFESA (goleiro.js): lado e distância no direcional, ALTO ou BAIXO no botão e o tempo no anel que fecha; sair nos pés, abafar,
+//   agarrar ou socar o cruzamento, orientar a zaga e acelerar o jogo; pênaltis na partida e na decisão (penaltis.js). O TREINO de goleiro no CT e com a turma do seu Nonato (goleiroVida.js, 30 situações). AS FALAS
+//   de gol e assistência viram defesa quando ele joga no gol (goleiroFalas.js: o T() troca a frase na hora). OS PRÊMIOS: melhor goleiro em toda liga e copa, na Copa do Mundo, na Copa América e no Melhor do Mundo.
+//   CONTEÚDO NOVO de goleiro: intervalo, vestiário, imprensa, TV, redes, autógrafos, CT, quatro eventos de rua (goleiroRua.js) e os papos do seu Alcimar.
 // 8.13.2 (pedido do Herick): A PROMESSA DA MATINTA (rasgaMortalha.js): no fim da cena das vacas ele promete tabaco; no dia seguinte pede ao seu Alcimar (interfone do prédio ou
 //   conversa na rua), e é o Alcimar quem entrega para a velha na porta do prédio. A vaca volta no dia seguinte. Sem pagar, ela cobra com o assobio toda noite.
 // 8.13.1 (pedido do Herick): A MATINTA PERERA no lugar da coruja sozinha (rasgaMortalha.js): o assobio, a mulher de xale parada no pasto, ele estranha, olha de novo e só vê a coruja.
@@ -4246,7 +4250,7 @@ function buildGoal(side) {
   R.quad([fx, H, -Z], [fx, H, Z], [fx, 0, -Z], [fx, 0, Z], [-side, 0, 0]);                 // fundo
   R.quad([gx, H, -Z], [fx, H, -Z], [gx, H, Z], [fx, H, Z], [0, -1, 0]);                    // teto
   for (const z of [-Z, Z]) R.quad([gx, H, z], [fx, H, z], [gx, 0, z], [fx, 0, z], [0, 0, -Math.sign(z)]); // laterais
-  const rede = R.malha(net); ESTADIO.add(rede); freeze(rede);
+  const rede = R.malha(net); rede.name = 'rede'; rede.userData.lado = side; ESTADIO.add(rede); freeze(rede);
 }
 
 // (o estádio é montado em montarPartida → montarEstadio, no fim do arquivo)
@@ -7634,6 +7638,7 @@ const G = {
 };
 function resetStats() {
   G.stats = { gols: 0, assist: 0, chutes: 0, noAlvo: 0, passes: 0, passesOk: 0, dribles: 0, driblesOk: 0, dominios: 0, dominiosOk: 0, desarmes: 0, perdas: 0, faltas: 0, faltasSofridas: 0, impedimentos: 0, cartoes: '', cabecadas: 0, cabecadasNoAlvo: 0,
+    defesas: 0, dificeis: 0, noGolGk: 0, penContra: 0, penDefendidos: 0, cruzGk: 0, saidasGk: 0, saidasOk: 0, falhas: 0,   // (8.14.0) você no gol (goleiro.js)
     cruzamentos: 0, chutesFortes: 0, chutesEfeito: 0, cobrancas: 0, corridaSeg: 0, semFolego: 0 };   // as últimas: para a evolução do modo história (cidade.js, REGRAS_EVO)
   // SÚMULA DOS GOLS (quem fez e quem deu o passe): o campeonato da várzea usa para a artilharia e as assistências de todo mundo.
   //   toqueAtual / toqueAnt: quem tocou na bola por último e quem tocou antes dele (ver stepGame). A assistência é de quem tocou
@@ -7887,7 +7892,7 @@ function updateRoles(dt) {
     for (const u of [user]) if (u && !u.out) { const tu = dist2D(u, ball) / (CONFIG.AI_SPEED * 1.05); if (tu < tc[u.team]) tc[u.team] = tu; }   // você também conta (o seu time não corre se é você quem chega)
     if (tc[0] + 1.2 < tc[1]) G.chasers[1] = null; else if (tc[1] + 1.2 < tc[0]) G.chasers[0] = null;
   }
-  if (!real && user && !user.out) for (let t = 0; t < 2; t++) if (t === user.team && G.chasers[t] && dist2D(user, ball) + 2 < dist2D(G.chasers[t], ball)) G.chasers[t] = null;   // você está bem mais perto: é sua
+  if (!real && user && !user.out && user.role !== 'GK') for (let t = 0; t < 2; t++) if (t === user.team && G.chasers[t] && dist2D(user, ball) + 2 < dist2D(G.chasers[t], ball)) G.chasers[t] = null;   // você está bem mais perto: é sua
 }
 
 // ---------------------------------------------------------------------
@@ -8885,6 +8890,8 @@ function cuidarDaLinha(p, v) {
   const k = clamp((sobra - 0.8) / (m - 0.8), 0, 1), vz = sobra < 0.8 ? -s * Math.max(sp * 0.3, -fora) : v.vz * k * k;
   return Object.assign({}, v, { vx: Math.sign(v.vx || p.dir) * Math.sqrt(Math.max(0, sp * sp - vz * vz)), vz });
 }
+// (8.14.0) VOCÊ NO GOL: o adversário arrisca mais (de longe e de perto), senão a partida curta dá um ou dois chutes para você defender
+const arriscaMais = (p) => p.team === 1 && gkVoce() && !G.pulando, nossoAtaque = (p) => p.team === 0 && gkVoce() && !G.pulando;
 function aiCarry(p, dt) {
   if (G.state !== 'play') return { vx: 0, vz: 0 };
   if (G.sp && G.sp.taker === p) return aiSetPiece(p, dt);   // lateral/escanteio: espera e escolhe
@@ -9001,11 +9008,11 @@ function aiCarry(p, dt) {
   }
   // CHUTE DE LONGE: passou do meio com a bola → decide UMA vez nessa posse (30%) se vai arriscar de fora da área.
   // Arrisca quando estiver de frente para o gol, fora da área e a até ~3/4 do meio-campo, sem ninguém colado.
-  if (p.role !== 'GK' && p.longe === undefined && p.x * p.dir > 0) p.longe = Math.random() < (TT.longe ?? 0.3);
-  if (p.longe && !G.kickoffPending && p.chutePrep <= 0 && dGoal > BOX.depth + 1 && dGoal < HALF_L * 0.78 && Math.abs(p.z) < HALF_W * 0.55 && near.d > 1.5) {
+  if (p.role !== 'GK' && p.longe === undefined && p.x * p.dir > 0) p.longe = Math.random() < (arriscaMais(p) ? Math.max(0.92, TT.longe ?? 0) : TT.longe ?? 0.3);
+  if (p.longe && !G.kickoffPending && p.chutePrep <= 0 && dGoal > BOX.depth + 1 && dGoal < HALF_L * (arriscaMais(p) ? 0.66 : 0.78) && Math.abs(p.z) < HALF_W * (arriscaMais(p) ? 0.72 : 0.55) && near.d > (arriscaMais(p) ? 0.9 : 1.5)) {
     p.longe = false; p.chuteDeLonge = true;
     // (7.2.0) 1 a 2 s ajeitando (quem chuta bem é um pouco mais rápido); as últimas 0,4 s são a perna indo para trás
-    p.chutePrep = p.chutePrepDur = clamp(rand(...CHUTE_LONGE.DUR) / Math.pow(fh(p, 'chute'), 0.5), 1.0, 2.0);
+    p.chutePrep = p.chutePrepDur = clamp(rand(...CHUTE_LONGE.DUR) / Math.pow(fh(p, 'chute'), 0.5), 1.0, 2.0) * (arriscaMais(p) ? 0.6 : 1);
     p.ajeita = { lado: Math.random() < 0.5 ? -1 : 1 }; p.vaiFintar = false;
     return { vx: 0, vz: 0 };
   }
@@ -9017,6 +9024,8 @@ function aiCarry(p, dt) {
     let shootChance = (dG < 20 ? 0.6 : dG < 26 ? 0.25 : dG < 30 ? 0.08 : 0) * (TT.chute || 1);   // de longe chuta bem menos
     if (limpo && dG < 22) shootChance = Math.max(shootChance, campoPequeno() ? 0.4 : 0.55);
     if (!limpo && dG > 12) shootChance *= 0.45;    // chutar em cima do zagueiro: só às vezes
+    if (arriscaMais(p)) shootChance = Math.min(0.9, Math.max(shootChance, dG < 31 ? 0.14 : 0) * (campoPequeno() ? 1.9 : 1.6));   // (8.14.0)
+    else if (nossoAtaque(p)) shootChance = Math.min(0.85, Math.max(shootChance, dG < 29 ? 0.1 : 0) * 1.35);   // sem você na frente, o seu time também precisa finalizar
     if (cara && dG < 24 && !campoPequeno()) shootChance = Math.max(shootChance, 0.55);   // cara a cara: finaliza (não fica levando até o goleiro)
     if (campoPequeno()) shootChance *= limpo ? 0.6 : 0.3;   // quadra/society: menos chute de qualquer lugar (o gol é pequeno e o goleiro está perto)
     if (Math.abs(p.z) < 22 * ESC_W && Math.random() < shootChance) {
@@ -10139,7 +10148,7 @@ function gkThink(p, dt) {
   if (p.diveT > 0) {                              // no meio do mergulho: só segue o embalo
     p.diveT -= dt;
     const S = p.saidaPes;
-    if (S && !S.feito && dist2D(p, ball) < 1.15) {  // saída nos pés: chegou na bola
+    if (S && !S.feito && dist2D(p, ball) < S.perto) {  // saída nos pés: chegou na bola
       S.feito = true;
       const dono = G.possession;
       if (dono && dono.team !== p.team && Math.random() < S.chance) {
@@ -10442,13 +10451,14 @@ function perderBola(p, tipo) {
 // Goleiro se joga rasteiro (mergulho 'baixo') na direção da bola, um pouco à frente dela.
 function iniciarSaidaNosPes(gk, holder, chance) {
   const tx = ball.x + holder.vx * 0.2, tz = ball.z + holder.vz * 0.2;
-  const dx = tx - gk.x, dz = tz - gk.z, d = Math.hypot(dx, dz) || 1;
-  const dur = clamp(d / 8.5, 0.3, 0.55);
+  let dx = tx - gk.x, dz = tz - gk.z; const seu = gkVoce() && gk === user, rx = -Math.sin(gk.angle), rz = Math.cos(gk.angle), lat = dx * rx + dz * rz, ld = Math.abs(lat) > 0.25 ? Math.sign(lat) : Math.random() < 0.5 ? -1 : 1;
+  if (seu) { dx -= rx * ld * 1.15; dz -= rz * ld * 1.15; }   // (8.14.0) o seu goleiro cai do lado da bola: são as mãos que chegam nela (antes chegavam os pés e a bola pulava para as mãos)
+  const d = Math.hypot(dx, dz) || 1, dur = clamp(d / 8.5, 0.3, 0.55);
   gk.diveDur = dur + 0.15; gk.diveT = gk.diveDur; gk.diveTomb = gk.diveAlt = null; gk.diveTipo = 'baixo';
   gk.diveVX = dx / d * (d / dur); gk.diveVZ = dz / d * (d / dur);
   const right = { x: -Math.sin(gk.angle), z: Math.cos(gk.angle) };
-  gk.diveSide = Math.sign(dx * right.x + dz * right.z) || 1;
-  gk.saidaPes = { chance, feito: false };
+  gk.diveSide = seu ? ld : Math.sign(dx * right.x + dz * right.z) || 1;
+  gk.saidaPes = { chance, feito: false, perto: seu ? 1.55 : 1.15 };
   gk.saidaCd = G.time + 3;
 }
 
@@ -10524,6 +10534,7 @@ function tryTackle(def, holder, dt) {
   if (holder.isUser && Math.hypot(holder.vx, holder.vz) < 4.2) chance = Math.min(0.6, chance * 2);   // você andando: bote mais fácil
   if (holder.boost > 0) chance *= 0.6;
   if (holder.ajeita && holder.chutePrep > 0) chance = Math.min(0.75, chance * 1.6);   // (7.2.0) ajeitando o chute de longe: a bola está solta no pé
+  if (def.team === 0 && !def.isUser && gkVoce() && !G.pulando) chance *= G.gkOrdem && G.gkOrdem.tipo === 'zaga' && G.time < G.gkOrdem.ate ? 0.95 : 0.4;   // (8.14.0) a sua zaga: com você ORIENTANDO ela aperta de verdade
   if (def.corpoBonus) chance = Math.min(0.7, chance * def.corpoBonus);   // (7.4.21) esbarrou nele de frente (bloqueioDeCorpo)
   if (Math.random() < chance) {
     givePossession(def, { silent: true });
@@ -10569,6 +10580,12 @@ function screenToWorld(up, right, yaw = cam.yaw) {
 //   (bola longa). Soltou a bola: o controle vai para quem vai receber (ou o mais perto dela) e ele volta para a IA.
 // ---------------------------------------------------------------------
 const controleDoTime = () => !!(PARTIDA && PARTIDA.controleTime) && !G.espectador && !G.desafio;   // só a partida livre manda controleTime (o modo história nunca)
+// (8.14.0, pedido do Herick) VOCÊ NO GOL: o seu personagem é o goleiro (posicao 'GK') e você não controla o time inteiro. O sistema de defesas, a câmera, os botões
+//   e o pênalti ficam no goleiro.js (window.Goleiro). Sem o arquivo, o seu goleiro é jogado pela IA (gkThink).
+const ehSeuGk = () => !!user && user.role === 'GK' && !!user.voce && !(PARTIDA && PARTIDA.controleTime);   // (8.14.0) para a ficha, a nota e a posição: no Time inteiro o controlado passa pelo goleiro e isso não faz de você um goleiro
+const posNota = () => { const r = user && user.role ? user.role : 'FWD', u = PARTIDA && PARTIDA.usuario && PARTIDA.usuario.posicao; return r !== 'GK' || ehSeuGk() ? r : u && u !== 'GK' ? u : 'FWD'; };
+const gkVoce = () => !!user && user.role === 'GK' && !!user.voce && !controleDoTime() && !!G && !G.espectador;
+const GOLK = () => (window.Goleiro && gkVoce() ? window.Goleiro : null);
 const controlavel = (p) => !!p && p.team === 0 && p.role !== 'GK' && !p.out && !p.red && !p.scripted;
 // (7.4.16) o goleiro do seu time já está com a bola e de pé (terminou o mergulho / levantou do chão)
 const goleiroProntoParaVoce = (p) => !!p && p.team === 0 && p.role === 'GK' && !p.out && !p.red && !p.scripted && G.possession === p && !(p.diveT > 0) && !p.pulaTras && !(p.caidoComBola > 0) && !p.levanta && !(p.fall > 0) && !p.falling;
@@ -10905,6 +10922,11 @@ function atualizarFolegoIA(p, dt, spd, des) {
   if (p.exhausted && p.stamina >= CONFIG.AI_MIN_TO_RUN) p.exhausted = false;
 }
 
+// (8.14.0) o seu goleiro: o goleiro.js decide (undefined = o direcional de sempre); sem ele, ou pulando para o resultado, a IA
+function movimentoDoGoleiro(p, dt) {
+  const K = GOLK(); if (!K || G.pulando) return G.possession === p && !G.pulando && !(p.caidoComBola > 0) && !(p.diveT > 0) ? userDesired(p, dt) : gkThink(p, dt);
+  const d = K.mover(p, dt); return d === undefined ? userDesired(p, dt) : d;
+}
 function updatePlayers(dt) {
   const holder = G.possession;
   for (const p of players) {
@@ -10948,7 +10970,7 @@ function updatePlayers(dt) {
     }
     if (p.tackle > 0 && !p.scripted && p.stun < 0.8) p.tackle = Math.max(0, p.tackle - dt * 3);
     if (p.fall <= 0) p.fallKind = 'lado';
-    let des = p.isUser ? userDesired(p, dt) : (p.role === 'GK' ? gkThink(p, dt) : aiThink(p, dt));
+    let des = p.isUser ? (p.role === 'GK' && gkVoce() ? movimentoDoGoleiro(p, dt) : userDesired(p, dt)) : (p.role === 'GK' ? gkThink(p, dt) : aiThink(p, dt));
     if (p.parado && !p.isUser) des = p.desTreino ? { vx: p.desTreino.vx, vz: p.desTreino.vz } : { vx: 0, vz: 0 };   // no tutorial o João anda pelo motor (desTreino) quando a aula pede            // tutorial: fica parado onde está
     // CANSAÇO DA IA: o fôlego cai correndo (bem menos andando) e o jogador perde até 20%
     // da velocidade. A taxa acompanha a duração: no fim da partida quem correu muito está ~45%.
@@ -11066,6 +11088,8 @@ function updatePlayers(dt) {
       // GOLEIRO NO AR OU NO CHÃO (mergulho, pulo, cavadinha, deitado, levantando): o corpo NÃO gira. Ele fica de frente para quem
       //   chutou, do jeito que estava quando pulou. Antes ele continuava virando para a bola (ou para onde ia, quando é você): com o
       //   corpo inclinado, o giro em volta do eixo dos pés varria o corpo inteiro no ar (e no chão, deitado, ele "rodava").
+    } else if (p.isUser && p.role === 'GK' && GOLK() && (p._aGk = GOLK().deFrente(p)) != null) {
+      p.angle = turnToward(p.angle, p._aGk, 10 * dt);   // (8.14.0) no gol: de frente para o campo, andando de lado
     } else if (p.isUser) {
       const ang0 = p.angle;
       if (sp > 0.3 && !p.recvPose && !(G.recvFx && G.recvFx.espera) && (G.state === 'play' || G.state === 'celebrate' || G.state === 'trap' || G.state === 'goal')) p.angle = turnToward(p.angle, Math.atan2(p.vz, p.vx), (p.celeb ? 4 : 12) * dt);
@@ -11444,6 +11468,7 @@ function checkBallContacts() {
   const sp3 = Math.hypot(ball.vx, ball.vy, ball.vz);
   for (const gk of players) {
     if (gk.role !== 'GK' || gk.controlCd > 0 || (gk.stun > 0 && gk.diveT <= 0) || (ball.lastKicker === gk && sp3 > 5)) continue;
+    if (gk === user && !G.pulando && GOLK()) { const rg = GOLK().contato(gk, sp3); if (rg === 'feito') return; if (rg === 'ignora') continue; }   // (8.14.0) a SUA defesa
     const DI = diretoAtivo();                      // lateral/indireto direto no gol: 2 em 10 ele deixa passar (sem tocar), nos outros 8 pega
     if (DI && DI.team !== gk.team && DI.deixa) continue;
     // RECUO: bola tocada de propósito por um companheiro → o goleiro não pode pegar com a
@@ -11585,7 +11610,9 @@ function checkBallContacts() {
     }
   }
   const u = user;
-  if (u.stun <= 0 && u.controlCd <= 0 && !u.out) {
+  // (8.14.0) você no gol: nada de minigame de domínio nem bloqueio de zagueiro. Bola baixa perto do pé, fora da área (ou recuo), ele domina e sai jogando
+  if (gkVoce()) { if (u.stun <= 0 && u.controlCd <= 0 && !u.out && !(u.diveT > 0) && ball.lastKicker !== u && ball.y < 1.0 && dist2D(u, ball) < 0.95 && sp3 < 16 && !(window.Goleiro && window.Goleiro.emDefesa())) { givePossession(u, { comPe: !dentroDaArea(u.x, u.z, -u.dir) || !!(ball.tocadaPor && ball.tocadaPor.team === u.team) }); return; } }
+  else if (u.stun <= 0 && u.controlCd <= 0 && !u.out) {
     const d = dist2D(u, ball);
     // Recepção: bola vindo em você (prevista para chegar em menos de 0,4 s). Bola difícil
     // (alta, rápida ou quebrada) abre o minigame do martelo; bola fácil rasteira você domina direto.
@@ -11831,9 +11858,10 @@ function handleBallOut() {
 
 function scoreGoal(team, tGol) {
   if (G.desafio) return;                           // treino: quem conta o gol é o desafio (handleBallOut)
-  if (G.pen) { registrarCobranca(true); G.possession = null; ball.vx *= 0.2; ball.vz *= 0.2; return; }   // disputa: não conta no placar
+  if (G.pen) { if (G.pen.vez === 1 && window.Goleiro && gkVoce() && !G.pulando) window.Goleiro.sofreu(); registrarCobranca(true); G.possession = null; ball.vx *= 0.2; ball.vz *= 0.2; return; }   // disputa: não conta no placar
   const byUser = team === 0 && (ball.lastKicker === user || G.possession === user);
-  const antesVar = { placar: G.score.slice(), log: (G.golsLog || []).length, st: { gols: G.stats.gols, assist: G.stats.assist, noAlvo: G.stats.noAlvo, cabecadasNoAlvo: G.stats.cabecadasNoAlvo, golTipos: (G.stats.golTipos || []).slice() } };   // (8.1.5) se o VAR anular, volta a isto
+  const antesVar = { placar: G.score.slice(), log: (G.golsLog || []).length, st: { gols: G.stats.gols, assist: G.stats.assist, noAlvo: G.stats.noAlvo, cabecadasNoAlvo: G.stats.cabecadasNoAlvo, falhas: G.stats.falhas, noGolGk: G.stats.noGolGk, golTipos: (G.stats.golTipos || []).slice() } };   // (8.1.5) se o VAR anular, volta a isto
+  if (team === 1 && window.Goleiro && gkVoce() && !G.pulando) window.Goleiro.sofreu();   // (8.14.0) o porquê do gol
   G.golSeq = (G.golSeq | 0) + 1;
   G.score[team]++;
   if (byUser) { G.stats.gols++; if (ball.userShot || G.possession === user) G.stats.noAlvo++; if (ball.userShot && ball.userCabeca) G.stats.cabecadasNoAlvo = (G.stats.cabecadasNoAlvo | 0) + 1; }
@@ -12589,10 +12617,10 @@ function startRestart(kind, team, spot, motivo) {
     Object.assign(ball, { x: sp.mesh.position.x, y: sp.mesh.position.y, z: sp.mesh.position.z, vx: 0, vy: 0, vz: 0 });
     S.onRack = true;                                // parada no suporte até o goleiro pegar
   }
-  else if (kind === 'falta' && team === 0 && !user.out && (G.desafio || voceCobra(spot))) S.taker = user;   // falta a favor na sua zona: você cobra
+  else if (kind === 'falta' && team === 0 && !user.out && user.role !== 'GK' && (G.desafio || voceCobra(spot))) S.taker = user;   // falta a favor na sua zona: você cobra
   else if (kind === 'penalti') {
     // Pênalti: no seu time, VOCÊ bate (é o atacante). No adversário, o atacante deles.
-    S.taker = team === 0 && !user.out ? user : (TEAMS[team].find((p) => p.role === 'FWD') || TEAMS[team].find((p) => p.role !== 'GK'));
+    S.taker = team === 0 && !user.out && user.role !== 'GK' ? user : (TEAMS[team].find((p) => p.role === 'FWD') || TEAMS[team].find((p) => p.role !== 'GK'));
   }
   else {
     let best = null, bd = Infinity;
@@ -13306,7 +13334,7 @@ function aiSetPiece(p, dt) {
   S.waitT += dt;
   const ready = S.waitT > 1.5 && (teamSettled(p.team) || S.waitT > 6 || G.pen);
   if (!ready) return { vx: 0, vz: 0 };
-  if (S.kind === 'penalti') { aiPenalti(p); return { vx: 0, vz: 0 }; }
+  if (S.kind === 'penalti') { if (GOLK() && !G.pulando && GOLK().penaltiAdv(p, S, dt)) return { vx: 0, vz: 0 }; aiPenalti(p); return { vx: 0, vz: 0 }; }   // (8.14.0) contra você: a corrida até a bola e a sua defesa
   if (S.kind === 'falta' && S.dGoal < 30 && S.motivo !== 'impedimento') { aiChuteDeFalta(p); return { vx: 0, vz: 0 }; }
   const R = escolherReposicao(p, S.kind === 'falta' ? 'goleiro' : S.kind);   // passe avaliado (ver escolherReposicao)
   const r = R.alvo;
@@ -13874,6 +13902,7 @@ function chancePenaltiPorZona(gk, chance, noCorpo) {
 const ZONAS_PENALTI = [[-1, 'alto'], [-1, 'baixo'], [0, ''], [1, 'alto'], [1, 'baixo']];
 function goleiroAdivinha(gk) {
   if (!gk || gk.out) return;
+  if (gk === user && GOLK() && !G.pulando) return;   // (8.14.0) quem escolhe o canto é você
   let [lado, alt] = ZONAS_PENALTI[Math.floor(Math.random() * ZONAS_PENALTI.length)];
   // (8.1.6) na disputa, contra a IA, às vezes ele LÊ a corrida e vai na zona certa: medido, a IA convertia 84% (o futebol de verdade fica
   //   perto de 75%) e quase ninguém pegava três. Na sua cobrança continua só o palpite.
@@ -17309,6 +17338,7 @@ window.addEventListener('keydown', (e) => {
   if (G.state === 'aim' && G.kick && ((G.kick.cobranca && G.kick.cobranca.kind === 'lateral') || (G.kick.tiroMeta && !G.kick.cobranca)) && K('cruzar')) { alternarLateralAereo(); return; }   // (7.6.4); (7.6.6) tiro de meta
   if (G.state === 'aim' && (e.code === 'Enter' || K('chutar') || K('passar') || K('cruzar') || K('passe1') || K('chute1'))) { confirmAim(); return; }
   if (G.state === 'dribble' && G.timing && K('driblar')) { tocarDribleProximo(); return; }   // (7.5.1) teclado: a tecla do drible acerta o próximo alvo
+  if (/^gk/.test(mode) && GOLK() && GOLK().acao((a) => K(a) || (a === 'chutar' && e.code === 'Space'))) { if (e.code === 'Space') e.preventDefault(); return; }   // (8.14.0)
   if (K('camera')) toggleCamera();
   if (K('trocar')) trocarJogadorManual();
   if (G.recv && !G.recv.done) {
@@ -17558,6 +17588,7 @@ function padApertou(b) {
     if (eh('cancelar') || (k.kind === 'shot' && !k.cruzar && eh('passar'))) { cancelKick(); return; }   // segurando o chute, A = finta
     return;
   }
+  if (/^gk/.test(mode) && GOLK() && GOLK().acao(eh)) return;   // (8.14.0)
   if (eh('camera')) toggleCamera();
   if (eh('trocar')) trocarJogadorManual();
   if (G.recv && !G.recv.done) {
@@ -17663,7 +17694,8 @@ function tocarDribleComBotao(b) {
 }
 // os botões da tela mostram o botão do controle (quando há um controle ligado)
 const PAD_ROTULO = { 'CHUTAR / CRUZAR': 'chutar', 'PASSAR': 'passar', 'CRUZAR': 'cruzar', 'DRIBLAR': 'driblar', 'PEDIR BOLA': 'pedir', 'DESARMAR': 'desarmar', 'CARRINHO': 'carrinho',
-  'TROCAR': 'trocar', 'LANÇAR': 'passar', 'BOLA LONGA': 'chutar', 'PASSE DE 1ª': 'passar', 'CHUTE DE 1ª': 'chutar', 'PULAR': 'pularFesta', 'TIRAR CAMISA': 'tirarCamisa' };
+  'TROCAR': 'trocar', 'LANÇAR': 'passar', 'BOLA LONGA': 'chutar', 'PASSE DE 1ª': 'passar', 'CHUTE DE 1ª': 'chutar', 'PULAR': 'pularFesta', 'TIRAR CAMISA': 'tirarCamisa',
+  'ALTO': 'chutar', 'BAIXO': 'passar', 'PROVOCAR': 'cruzar', 'AGARRAR': 'chutar', 'SOCAR': 'passar', 'SAIR NOS PÉS': 'chutar', 'ABAFAR': 'passar', 'ORIENTAR': 'chutar', 'PEDIR RECUO': 'passar', 'ACELERAR': 'passar', 'NORMAL': 'passar' };   // (8.14.0) as do goleiro
 function marcarBotoesDoControle(mode) {
   if (!Pad.ativo) return;
   const A = $('actions'); if (!A) return;
@@ -17872,6 +17904,7 @@ function hideKickUI() {
 }
 
 function computeMode() {
+  if (GOLK()) { const mg = GOLK().modo(); if (mg) return mg; }   // (8.14.0) ALTO/BAIXO, SAIR NOS PÉS, AGARRAR/SOCAR, ORIENTAR...
   if (G.state === 'celebrate') return G.celebAuto ? 'none' : 'celebrate';
   if (G.state !== 'play' || G.espectador) return 'none';
   if (G.possession === user) return user.throwIn ? 'throw' : G.kickoffPending ? 'kickoff' : user.role === 'GK' && !user.comPe ? 'goleiro' : (G.sp ? 'setpiece' : 'ball');   // (7.4.16) goleiro: PASSAR / LANÇAR; (7.4.17) com a bola no pé: como jogador de linha
@@ -17918,6 +17951,7 @@ function renderButtons(mode) {
     return b;
   };
   delete hudCache.dribBtn; delete hudCache.reqBtn;
+  if (window.Goleiro && /^gk/.test(mode)) { window.Goleiro.botoes(mode, mk); marcarBotoesDoControle(mode); return; }   // (8.14.0)
   if (mode === 'ball') {
     mk('CHUTAR / CRUZAR', 's1', () => startKick('shot'), 'primary');
     mk('PASSAR', 's2', () => startKick('pass'));
@@ -17969,6 +18003,7 @@ function updateHUD() {
   setText('clock', (nTempos() > 1 ? T(G.tempo === 2 ? '2T' : '1T') + ' ' : '') + (G.acrescimoDado && G.acrescimo > 0 ? '+' : '') + fmtClock(G.clock));
   const mode = computeMode();
   if (mode !== G.mode) { G.mode = mode; renderButtons(mode); }
+  if (/^gk/.test(mode) && window.Goleiro) window.Goleiro.atualizarBotoes();
   const req = $('reqBtn');
   if (req) { setClass(req, 'waiting', G.userRequest > 0); setText('reqBtn', T(G.userRequest > 0 ? 'PEDINDO...' : 'PEDIR BOLA')); }
   const tk = $('tackleBtn');
@@ -18026,7 +18061,11 @@ function drawRadar() {
 
 function statsHTML() {
   const s = G.stats;
-  const rows = [
+  const rows = ehSeuGk() ? [   // (8.14.0) a tabela do goleiro
+    ['Defesas', s.defesas | 0], ['Defesas difíceis', s.dificeis | 0], ['Gols sofridos', G.score[1]], ['Pênaltis defendidos', (s.penDefendidos | 0) + '/' + (s.penContra | 0)], ['Cruzamentos cortados', s.cruzGk | 0],
+    ['Saídas nos pés', s.saidasOk | 0], ['Falhas', s.falhas | 0], ['Passes certos', s.passesOk + '/' + s.passes], ['Assistências', s.assist | 0], ['Gols', s.gols], ['Bolas perdidas', s.perdas], ['Faltas sofridas', s.faltasSofridas],
+    ['Cartões', s.cartoes ? s.cartoes.split('').map((c) => T(c === 'A' ? 'amarelo' : 'vermelho')).join(' ') : T('nenhum')],
+  ] : [
     ['Gols', s.gols], ['Assistências', s.assist | 0], ['Chutes', s.chutes], ['No alvo', s.noAlvo],
     ['Passes certos', s.passesOk + '/' + s.passes], ['Dribles', s.driblesOk + '/' + s.dribles],
     ['Domínios', s.dominiosOk + '/' + s.dominios], ['Desarmes', s.desarmes], ['Bolas perdidas', s.perdas],
@@ -18046,6 +18085,11 @@ function notaPorPosicao(s, pos, sofridos) {
   const erros = (s.passes - s.passesOk) * 0.12 + (s.dribles - s.driblesOk) * 0.12 + (s.dominios - s.dominiosOk) * 0.12;
   const disc = s.faltas * 0.1 + s.impedimentos * 0.15 + (s.cartoes.includes('A') ? 0.4 : 0) + (s.cartoes.includes('V') ? 2 : 0);
   const assist = (s.assist | 0) * (pos === 'MID' ? 1.2 : pos === 'DEF' ? 0.9 : 1.0);
+  // (8.14.0) goleiro: defesas (as difíceis valem mais), pênalti pego, cruzamento cortado, saída nos pés e jogo sem sofrer gol; as falhas e os gols pesam contra
+  if (pos === 'GK') {
+    const D = s.defesas | 0, sem = sofridos === 0 ? (D ? 1.4 : 1.0) : sofridos === 1 ? 0.3 : sofridos === 2 ? -0.3 : -0.3 - 0.55 * (sofridos - 2);
+    return 6 + sem + D * 0.34 + (s.dificeis | 0) * 0.3 + ((s.penDefendidos | 0) - (s.penDisputa | 0)) * 1.2 + Math.min(1, (s.penDisputa | 0) * 0.35) + (s.cruzGk | 0) * 0.25 + (s.saidasOk | 0) * 0.35 + s.passesOk * 0.04 + s.gols * 2.5 + (s.assist | 0) * 1.2 - (s.falhas | 0) * 0.25 - s.perdas * 0.3 - disc;
+  }
   if (pos === 'DEF') {
     const bonusGol = sofridos === 0 ? 1.2 : sofridos === 1 ? 0.5 : sofridos === 2 ? 0 : -0.4 * (sofridos - 2);
     return 6 + bonusGol + s.desarmes * 0.4 + s.gols * 1.5 + assist + s.noAlvo * 0.1 + s.passesOk * 0.1 + s.driblesOk * 0.25 + s.dominiosOk * 0.1 - erros - s.perdas * 0.12 - disc;
@@ -18056,7 +18100,7 @@ function notaPorPosicao(s, pos, sofridos) {
   return 6 + s.gols * 1.5 + assist + s.noAlvo * 0.2 + s.passesOk * 0.1 + s.driblesOk * 0.3 + s.dominiosOk * 0.1 + s.desarmes * 0.2 - erros - s.perdas * 0.1 - disc;   // atacante (e o resto)
 }
 function matchRating() {
-  const pos = user && user.role ? user.role : 'FWD';
+  const pos = posNota();
   return clamp(notaPorPosicao(G.stats, pos, G.score[1]), 3, 10).toFixed(1);
 }
 
@@ -18351,7 +18395,7 @@ function mostrarTelaIntervalo() {
   el.innerHTML = '<div class="card" style="grid-template-columns:minmax(0,1fr)"><div class="side">' +
     '<p class="eyebrow">' + escHtml(T('INTERVALO')) + '</p><h2>' + escHtml(T('Fim do 1º tempo')) + '</h2>' +
     '<div class="finalScore" style="justify-content:center"><span>' + escHtml(P.timesObj[0].sigla || '') + '</span><span>' + G.score[0] + '</span><span>:</span><span>' + G.score[1] + '</span><span>' + escHtml(P.timesObj[1].sigla || '') + '</span></div>' +
-    '<dl class="stats">' + linha('Gols', s.gols) + linha('Chutes', s.chutes) + linha('Passes certos', s.passesOk + '/' + s.passes) + linha('Dribles', s.driblesOk + '/' + s.dribles) + '</dl>' +
+    '<dl class="stats">' + (ehSeuGk() ? linha('Defesas', s.defesas | 0) + linha('Gols sofridos', G.score[1 - user.team] | 0) + linha('Bolas no gol', s.noGolGk | 0) : linha('Gols', s.gols) + linha('Chutes', s.chutes)) + linha('Passes certos', s.passesOk + '/' + s.passes) + (ehSeuGk() ? '' : linha('Dribles', s.driblesOk + '/' + s.dribles)) + '</dl>' +
     (G.intNotas && G.intNotas.length ? '<p style="text-align:center;margin:0 0 6px;color:var(--flood);font-weight:700">' + G.intNotas.slice(0, 2).map(escHtml).join('<br>') + '</p>' : '') +   // (8.1.4) o que a conversa do vestiário mudou
     '<div class="btnRow" style="justify-content:center"><button type="button" class="big" data-int="seguir">' + escHtml(T('Começar o 2º tempo')) + ' ▶</button>' +
     (pode ? '<button type="button" class="ghost" data-int="salvar">' + escHtml(T('Salvar e sair')) + '</button>' : '') + '</div>' +
@@ -19603,6 +19647,7 @@ const KICK_STATES = ['aim', 'power', 'spin'];
 
 function updateYaw(rdt) {
   if (G.cine || G.shotCine || G.fintaCine || (G.chuteCine && G.chuteCine.fase === 'prep') || G.state === 'restart' || G.state === 'foul') return;   // nas cenas a câmera não gira
+  if (GOLK()) { const yg = GOLK().yaw(); if (yg != null) { cam.yaw = yg; return; } }   // (8.14.0)
   let want, rapidez = CONFIG.CAM.turn;
   const S = G.sp;
   // (7.5.0) na comemoração também: antes a câmera de TV ficava parada de lado, mas o ângulo dos controles ia girando atrás de você
@@ -19678,6 +19723,7 @@ function cameraGoal() {
   if (G.calcCine) return G.calcCine.cam;            // (8.0.32) o calcanhar em câmera lenta
   if (G.shotCine) return shotCameraGoal();
   if (G.fintaCine) return cameraFinta();
+  if (GOLK()) { const cg = GOLK().camera(); if (cg) return cg; }   // (8.14.0) você no gol: a câmera fica atrás dele
   if (G.camOvo) return G.camOvo;                   // cena do ovo de páscoa
   if (G.state === 'cenaGol') return CenaPosGol.camera();   // (7.6.6)
   if (G.state === 'var') return Arbitragem.camera();       // (8.1.5)
@@ -19749,11 +19795,12 @@ function snapCamera() {
 
 function updateCamera(rdt) {
   updateYaw(rdt);
-  { const nr = camCobrancaAtiva() && !G.cine && !G.shotCine ? NEAR_COBRANCA : NEAR_PADRAO; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); } }   // (7.4.19) a grade/placa entre a câmera e você não tapa
+  if (window.Goleiro) window.Goleiro.rede();         // (8.14.0) atrás do gol, a rede não tapa você
+  { const ng = GOLK() ? GOLK().perto() : 0, nr = ng && !camCobrancaAtiva() ? Math.round(ng * 10) / 10 : camCobrancaAtiva() && !G.cine && !G.shotCine ? NEAR_COBRANCA : NEAR_PADRAO; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); } }   // (7.4.19) a grade/placa entre a câmera e você não tapa
   const g = cameraGoal();
   let k = 1 - Math.exp(-rdt * (G.state === 'celebrate' ? 8 : G.cine || G.shotCine || G.state === 'restart' || G.state === 'foul' ? 6 : 5));   // na comemoração ela acompanha mais de perto
   const corte = (G.acroCine && G.acroCine.cut) || (G.cine && G.cine.cut) || (G.shotCine && G.shotCine.cut) || (G.fintaCine && G.fintaCine.cut) || (G.chuteCine && G.chuteCine.cut) || (G.foul && G.foul.cut) || (G.furaoCine && G.furaoCine.cut) || (G.state === 'fim' && G.fimCorte) || (G.state === 'intervalo' && G.intCorte) || (G.faltaCine && G.faltaCine.cut) || (G.calcCine && G.calcCine.cut) || (G.penCine && G.penCine.cam);   // (8.1.6: a câmera da disputa já vem suave)   // corte seco de câmera   // (8.0.32) e o calcanhar
-  if (corte) { k = 1; G.fimCorte = false; G.intCorte = false; if (G.acroCine) G.acroCine.cut = false; if (G.cine) G.cine.cut = false; if (G.shotCine) G.shotCine.cut = false; if (G.fintaCine) G.fintaCine.cut = false; if (G.chuteCine) G.chuteCine.cut = false; if (G.foul) G.foul.cut = false; if (G.furaoCine) G.furaoCine.cut = false; if (G.faltaCine) G.faltaCine.cut = false; if (G.calcCine) G.calcCine.cut = false; }
+  if (corte || (GOLK() && GOLK().corte())) { k = 1; G.fimCorte = false; G.intCorte = false; if (G.acroCine) G.acroCine.cut = false; if (G.cine) G.cine.cut = false; if (G.shotCine) G.shotCine.cut = false; if (G.fintaCine) G.fintaCine.cut = false; if (G.chuteCine) G.chuteCine.cut = false; if (G.foul) G.foul.cut = false; if (G.furaoCine) G.furaoCine.cut = false; if (G.faltaCine) G.faltaCine.cut = false; if (G.calcCine) G.calcCine.cut = false; }
   cam.px = lerp(cam.px, g.px, k); cam.py = lerp(cam.py, g.py, k); cam.pz = lerp(cam.pz, g.pz, k);
   cam.tx = lerp(cam.tx, g.tx, k); cam.ty = lerp(cam.ty, g.ty, k); cam.tz = lerp(cam.tz, g.tz, k);
   const sp = Math.hypot(user.vx, user.vz);
@@ -20099,6 +20146,10 @@ function aplicarPosesGoleiro(p, m, dt) {
       cruza.rotation.z = lerp(cruza.rotation.z, aZ, w); cruza.rotation.x = lerp(cruza.rotation.x, lerp(-sg * 0.15, -l * 0.45, q), w);       // o outro cruza na frente do corpo
       usarCotovelos(m, 0, 0);
       if (m.cabecaLigada) m.cabeca.rotation.y = 0;
+    } else if (D.tipo === 'abre') {                                        // (8.14.0) ABAFAR: braços e pernas abertos, o corpo mais baixo, para tapar o gol
+      m.corpo.position.y = -0.1 * w; m.corpo.rotation.z = lerp(m.corpo.rotation.z, -0.12, w);
+      m.bracoE.rotation.z = lerp(m.bracoE.rotation.z, 0.75, w); m.bracoD.rotation.z = lerp(m.bracoD.rotation.z, 0.75, w); m.bracoE.rotation.x = 1.25 * w; m.bracoD.rotation.x = -1.25 * w;
+      m.pernaE.rotation.x = 0.42 * w; m.pernaD.rotation.x = -0.42 * w; usarCotovelos(m, 0, 0);
     } else if (D.tipo === 'tapa') {
       const l = D.lado || 1, cima = (l * Math.cos(p.angle)) >= 0 ? m.bracoD : m.bracoE, baixo = cima === m.bracoD ? m.bracoE : m.bracoD, sg = cima === m.bracoD ? -1 : 1;
       cima.rotation.z = lerp(cima.rotation.z, 3.25, w); cima.rotation.x = sg * 0.25 * w;
@@ -20531,9 +20582,10 @@ function syncMeshes(dt) {
 //   - materiais e geometrias de caixa reaproveitados; cenário parado com matrizes congeladas
 //   - resolução interna baixa (RENDER_H) continua sendo o maior ganho
 // ---------------------------------------------------------------------
+const RELOGIO_GK = 0.6;                            // (8.14.0) você no gol: o relógio anda mais devagar (há mais lances para defender) e o jogo acelera com a bola longe (goleiro.js: vel)
 function stepGame(dt, rdt) {
   if (G.lastTouch !== G.toqueAtual) { G.toqueAnt = G.toqueAtual; G.toqueAntT = G.time; G.toqueAtual = G.lastTouch; }   // a súmula dos gols (assistência)
-  if (relogioCorre()) G.clock -= dt;
+  if (relogioCorre()) G.clock -= dt * (gkVoce() && !G.pulando ? RELOGIO_GK : 1);
   // (8.3.0) cobrança sem dono: um apito marcado bem na hora fazia a bola não ficar com o cobrador e a partida esperava para sempre
   //   (aparecia 1 vez em umas 60 partidas, no "ir para o resultado"). Depois de 3 s assim, a bola é entregue a ele (ou o jogo segue solto)
   if (G.sp && G.sp.phase === 'wait' && !G.possession && !G.pen && !G.desafio && G.state === 'play') { G.spSemDono = (G.spSemDono || 0) + dt; if (G.spSemDono > 3) { const q = G.sp.taker; G.spSemDono = 0; G.apito = null; if (q && !q.out && players.includes(q)) givePossession(q, { silent: true, forcar: true }); else G.sp = null; } } else G.spSemDono = 0;
@@ -20552,6 +20604,7 @@ function stepGame(dt, rdt) {
   atualizarColados(dt);                             // marcação colada (mãos nas costas)
   atualizarDisputas(dt);
   bloqueioDeCorpo(dt);                              // (7.4.21) quem está na frente não é atravessado
+  if (gkVoce()) { updateGoleiroDoUsuario(dt); if (window.Goleiro) window.Goleiro.passo(dt, rdt); }   // (8.14.0) antes da bola andar: o chute que acabou de sair já abre a defesa
   updateBall(dt);
   updateCine(dt);
   updateRestart(dt);
@@ -21164,13 +21217,14 @@ function frame(now) {
       // sem você em campo a partida pode andar mais rápido: G.velEspectador (o Mestre de Clube: 1, 2 ou 4, exatos) ou 2,5 (saiu machucado).
       //   (8.12.0) a velocidade vale para tudo o que é jogo (a bola rolando e, no Mestre, a bola parada) e o quadro é repartido em passos de no
       //   máximo 1/30 s: em 4x um passo só andava até 0,2 s de uma vez e a bola atravessava gente. Em 1x é um passo só, igual a quem joga.
-      const vel = !G.espectador ? 1 : G.state === 'play' ? G.velEspectador || 2.5 : G.velEspectador && (G.state === 'restart' || G.state === 'foul') ? G.velEspectador : 1;
+      const vel = !G.espectador ? (GOLK() ? GOLK().vel() : 1) : G.state === 'play' ? G.velEspectador || 2.5 : G.velEspectador && (G.state === 'restart' || G.state === 'foul') ? G.velEspectador : 1;
       const passos = vel > 1 ? clamp(Math.ceil(rdt * vel * 30 - 0.01), 1, 8) : 1, dr = rdt * vel / passos, st0 = G.state;
       for (let i = 0; i < passos && (i === 0 || G.state === st0); i++) { const d1 = dr * G.timeScale; dt += d1; G.time += d1; stepGame(d1, dr); }
     }
     if (G.state !== 'replay') {
       updateCamera(rdt);
       syncMeshes(dt);
+      if (window.Goleiro && gkVoce()) window.Goleiro.desenhar();   // (8.14.0) o anel da defesa e o aviso
       // Gravação do replay (para 1,5 s depois do gol, para guardar o lance).
       const pararDeGravar = (G.state === 'goal' || G.state === 'celebrate') && G.time > (G.tGol || 0) + 1.5;
       if (dt > 0 && !pararDeGravar && G.state !== 'menu') gravarQuadro(dt);
@@ -22189,6 +22243,7 @@ function montarPartida(cfg) {
   aplicarAmbiente(PARTIDA);
   atualizarPlacarFixo();
   limparReplay();
+  if (PARTIDA.usuario && PARTIDA.usuario.posicao === 'GK') { if (window.Goleiro) window.Goleiro.novaPartida(); else carregarGoleiro(); } else if (window.Goleiro) window.Goleiro.limpar();   // (8.14.0) você no gol: o sistema de defesas
   G.penCine = null; G.penInfo = null; G.penOrdem = null; if (DISPUTA) DISPUTA.limpar(); if (PARTIDA.competicao && PARTIDA.competicao.mataMata) carregarDisputa();   // (8.1.6) mata-mata: as cenas da disputa de pênaltis baixam em segundo plano
   G.taticaManual = false; G.tecnicoT = 0; G.velEspectador = 0; G.trocasManuais = false; G.ajTat = null;   // (8.3.0) as três últimas são do Mestre de Clube
   return PARTIDA;
@@ -22364,6 +22419,7 @@ function montarTimes(P) {
       slots.forEach((f, i) => { if (i !== slotOrigem) doElenco.set(i, disponiveis[kk++] || P.elencos[team][i % P.elencos[team].length]); });
       if (userSlot !== slotOrigem && doElenco.has(userSlot)) { doElenco.set(slotOrigem, doElenco.get(userSlot)); doElenco.delete(userSlot); }
     }
+    if (team === 0 && userSlot === 0 && !trocaPos && slots[0].role === 'GK' && !(P.controleTime && !P.usuario.aparencia)) { const E0 = P.elencos[0], g0 = !E0[0] || (E0.some((j) => j.pos) && E0[0].pos !== 'GK') ? -1 : disponiveis.indexOf(E0[0]); if (g0 >= 0) { P.gkBanco = E0[0]; disponiveis.push(disponiveis.splice(g0, 1)[0]); } }   // (8.14.0) você no gol: o goleiro do time vai para o banco (antes todo mundo andava uma casa e ele virava zagueiro)
     let k = trocaPos ? slots.length - 1 : 0;
     // (7.6.7) CONTROLANDO O TIME INTEIRO sem personagem escolhido: o lugar do "você" fica com o jogador do elenco (nome, cara,
     //   habilidades e número dele); você só começa controlando ele. Assim todos aparecem com o nome (antes um deles era "VOCÊ").
@@ -22759,7 +22815,7 @@ function andarVoadores(dt) {
 function trocarNasListas(item) {
   const P = PARTIDA, sai = item.sai, team = item.team;
   if (sai.isUser && controleDoTime()) trocarControle(proximoControlavel(sai), true);   // (7.4.13) time inteiro: quem sai deixa de ser o controlado
-  const Rv = P.reservas[team], ie = item.entra ? Rv.findIndex((x) => x.nome === item.entra) : -1, j = ie >= 0 ? Rv.splice(ie, 1)[0] : Rv.shift();   // (8.3.0) item.entra: quem o Mestre de Clube escolheu no banco
+  const Rv = P.reservas[team], ie = item.entra ? Rv.findIndex((x) => x.nome === item.entra) : -1, ehG = (x) => (x.pos ? x.pos === 'GK' : x === P.gkBanco), i0 = Rv.findIndex((x) => ehG(x) === (sai.role === 'GK')), j = Rv.splice(ie >= 0 ? ie : Math.max(0, i0), 1)[0];   // (8.3.0) item.entra: quem o Mestre de Clube escolheu no banco
   const f = sai.slotF || { role: sai.role, fx: sai.base.x / HALF_L, fz: sai.base.z / HALF_W };
   const usados = P.numerosUsados[team];
   const num = item.entra && j.numFixo && !usados.has(j.numFixo) ? j.numFixo : NUMEROS[f.role].find((v) => !usados.has(v)) || (20 + usados.size); usados.add(num);
@@ -23212,6 +23268,9 @@ function precisaPenaltis() {
 let DISPUTA = null;
 function carregarDisputa() { if (!DISPUTA) Fases.carregar('penaltis').then((m) => { DISPUTA = m; }, (e) => console.warn('[Pênaltis] as cenas não vieram:', e)); }
 const disputaMod = () => DISPUTA;
+// (8.14.0) quem joga no gol: as falas trocadas (goleiroFalas.js) e a vida de goleiro (goleiroVida.js). Chamado quando um save abre e quando a posição é escolhida
+function vidaNoGol() { if (!souGoleiro()) return Promise.resolve(false); return Promise.all(['goleiroFalas', 'goleiroVida'].map((id) => Fases.carregar(id))).then(() => true, (e) => { console.warn('[Goleiro] as falas não vieram:', e); return false; }); }
+function carregarGoleiro() { return window.Goleiro ? Promise.resolve(window.Goleiro) : Fases.carregar('goleiro').then(() => { if (window.Goleiro) window.Goleiro.novaPartida(); return window.Goleiro; }, (e) => { console.warn('[Goleiro] as defesas não vieram (a IA joga por você):', e); return null; }); }   // (8.14.0)
 function disputaQuebrou() { G.penCine = null; setLetterbox(false); $('skipBtn').hidden = true; $('cineLabel').textContent = ''; if (DISPUTA) DISPUTA.limpar(); DISPUTA = null; if (G.pen) { G.pen.res = null; G.pen.dirigida = false; G.state = 'play'; G.timeScale = G.targetScale = 1; decidirOuSeguir(); } }
 function iniciarPenaltis() {
   const ordemDe = (team) => {
@@ -23224,6 +23283,7 @@ function iniciarPenaltis() {
       linha.splice(pos, 0, user);
     }
     const gk = TEAMS[team].find((p) => p.role === 'GK' && !p.out);
+    if (gk && gk === user && gkVoce() && G.penOrdem > 0 && G.penOrdem <= 5) { linha.splice(clamp(G.penOrdem - 1, 0, linha.length), 0, gk); return linha; }   // (8.14.0) você no gol e pediu para bater
     if (gk) linha.push(gk);                         // goleiro bate por último, se chegar nele
     return linha;
   };
@@ -23432,7 +23492,7 @@ function montarTelaDeConfig() {
     campo('cfgMando', 'MANDANTE', lista([['0', 'Seu time'], ['1', 'Adversário']])) +
     campo('cfgClima', 'CLIMA', opc(CLIMAS)) + campo('cfgGrama', 'GRAMADO', lista([['baixo', 'Baixo'], ['alto', 'Alto']])) +
     campo('cfgHora', 'HORÁRIO', lista([['dia', 'Dia'], ['tarde', 'Tarde'], ['noite', 'Noite']])) +
-    campo('cfgPos', 'SUA POSIÇÃO', lista([['FWD', 'Atacante'], ['MID', 'Meia'], ['DEF', 'Zagueiro']])) +
+    campo('cfgPos', 'SUA POSIÇÃO', lista([['FWD', 'Atacante'], ['MID', 'Meia'], ['DEF', 'Zagueiro'], ['GK', 'Goleiro']])) +
     campo('cfgDur', 'DURAÇÃO', lista([['300', '5 min (padrão)'], ['180', '3 min (rápida)']])) +
     campo('cfgForm', 'FORMAÇÃO (SEU TIME)', '<option value="" data-pt="Preferida do time">' + T('Preferida do time') + '</option>' + opc(FORMACOES)) +
     campo('cfgTat', 'TÁTICA (SEU TIME)', '<option value="" data-pt="Preferida do time">' + T('Preferida do time') + '</option>' + opc(TATICAS)) +
@@ -24614,7 +24674,34 @@ Object.assign(I18N, {
   'Tiro de meta: passe rasteiro': ['Goal kick: ground pass', 'Saque de puerta: pase raso', 'Rinvio: passaggio rasoterra', 'Six mètres : passe à ras de terre'],
 });
 function Tseguro(k) { try { return T(k); } catch (e) { return k; } }   // (6.1.2) para código que roda antes de o Idioma existir
+// (8.14.0) QUANDO VOCÊ É O GOLEIRO: TROCA_GK (goleiroFalas.js) diz qual texto entra no lugar de cada fala de atacante ("faz um gol pra mim" vira "faz uma defesa pra mim"). Fica
+//   nulo até alguém escolher o gol, e só vale para o personagem do modo história e do modo carreira. numPos: os números que contam para a posição dele: no gol,
+//   jogos sem sofrer gol e defesas no lugar de gols e assistências (o contrato, o patrocínio, o mercado e as fichas usam os mesmos dois campos)
+let TROCA_GK = null;
+Object.assign(I18N, {
+  'Defesas difíceis': ['Difficult saves', 'Atajadas difíciles', 'Parate difficili', 'Arrêts difficiles'], 'Falhas': ['Mistakes', 'Errores', 'Errori', 'Erreurs'], 'Cruzamentos cortados': ['Crosses claimed', 'Centros cortados', 'Cross intercettati', 'Centres interceptés'],
+  'Bolas no gol': ['Shots on target faced', 'Tiros al arco recibidos', 'Tiri in porta subiti', 'Tirs cadrés subis'], 'Saídas nos pés': ['Rushes won', 'Salidas a los pies', 'Uscite sui piedi', 'Sorties dans les pieds'], 'Gols e assistências': ['Goals and assists', 'Goles y asistencias', 'Gol e assist', 'Buts et passes décisives'], 'Pênaltis defendidos': ['Penalties saved', 'Penales atajados', 'Rigori parati', 'Penaltys arrêtés'], 'Gols sofridos': ['Goals conceded', 'Goles recibidos', 'Gol subiti', 'Buts encaissés'], 'Defesas': ['Saves', 'Atajadas', 'Parate', 'Arrêts'],
+  'E a luva de melhor goleiro da várzea é sua: {0} jogos sem sofrer gol e {1} defesas. Meu irmão nunca chegou perto disso.': ['And the glove for best keeper of the league is yours: {0} clean sheets and {1} saves. My brother never got near that.', 'Y el guante de mejor arquero del torneo es tuyo: {0} partidos sin recibir gol y {1} atajadas. Mi hermano nunca se acercó a eso.', 'E il guanto di miglior portiere del torneo è tuo: {0} partite senza subire gol e {1} parate. Mio fratello non ci è mai andato vicino.', 'Et le gant du meilleur gardien du tournoi est à toi : {0} matchs sans encaisser et {1} arrêts. Mon frère n’a jamais fait ça.'],
+  'E a luva de melhor goleiro da várzea é sua, com {1} defesas no campeonato!': ['And the glove for best keeper of the league is yours, with {1} saves!', '¡Y el guante de mejor arquero del torneo es tuyo, con {1} atajadas!', 'E il guanto di miglior portiere del torneo è tuo, con {1} parate!', 'Et le gant du meilleur gardien du tournoi est à toi, avec {1} arrêts !'],
+  'A LUVA DE OURO É SUA! Jogos sem sofrer gol: {0}. Defesas: {1}. Prêmio: {2} fakes.': ['THE GOLDEN GLOVE IS YOURS! Clean sheets: {0}. Saves: {1}. Prize: {2} fakes.', '¡EL GUANTE DE ORO ES TUYO! Partidos sin recibir gol: {0}. Atajadas: {1}. Premio: {2} fakes.', 'IL GUANTO D’ORO È TUO! Partite senza subire gol: {0}. Parate: {1}. Premio: {2} fakes.', 'LE GANT D’OR EST À TOI ! Matchs sans encaisser : {0}. Arrêts : {1}. Prime : {2} fakes.'],
+  'Melhor goleiro: {0} ({1}). Jogos sem sofrer gol: {2}.': ['Best keeper: {0} ({1}). Clean sheets: {2}.', 'Mejor arquero: {0} ({1}). Partidos sin recibir gol: {2}.', 'Miglior portiere: {0} ({1}). Partite senza subire gol: {2}.', 'Meilleur gardien : {0} ({1}). Matchs sans encaisser : {2}.'],
+  'Goleiros: {0}': ['Goalkeepers: {0}', 'Arqueros: {0}', 'Portieri: {0}', 'Gardiens : {0}'], 'Goleiros': ['Goalkeepers', 'Arqueros', 'Portieri', 'Gardiens'],
+  '{0} jogos sem sofrer gol': ['{0} clean sheets', '{0} partidos sin recibir gol', '{0} partite senza subire gol', '{0} matchs sans encaisser'], '{0} defesas': ['{0} saves', '{0} atajadas', '{0} parate', '{0} arrêts'],
+  '1 jogo sem sofrer gol': ['1 clean sheet', '1 partido sin recibir gol', '1 partita senza subire gol', '1 match sans encaisser'], 'Jogos sem sofrer gol': ['Clean sheets', 'Partidos sin recibir gol', 'Partite senza subire gol', 'Matchs sans encaisser'], 'Sem sofrer gol': ['Clean sheet', 'Sin recibir gol', 'Senza subire gol', 'Sans encaisser'], 'Defesas ({0})': ['Saves ({0})', 'Atajadas ({0})', 'Parate ({0})', 'Arrêts ({0})'],
+  'Melhor goleiro': ['Best goalkeeper', 'Mejor arquero', 'Miglior portiere', 'Meilleur gardien'], 'Melhor goleira': ['Best goalkeeper', 'Mejor arquera', 'Miglior portiere', 'Meilleure gardienne'], 'a luva de ouro': ['the golden glove', 'el guante de oro', 'il guanto d’oro', 'le gant d’or'],
+  'Melhor goleiro da Copa': ['Best goalkeeper of the World Cup', 'Mejor arquero del Mundial', 'Miglior portiere dei Mondiali', 'Meilleur gardien de la Coupe du monde'],
+  'Pênalti defendido vale por um gol. Hoje valeu o jogo.': ['A saved penalty is worth a goal. Today it was worth the game.', 'Un penal atajado vale un gol. Hoy valió el partido.', 'Un rigore parato vale un gol. Oggi è valso la partita.', 'Un penalty arrêté vaut un but. Aujourd’hui, il valait le match.'],
+  'Ninguém passou por você hoje. Isso começa aí atrás.': ['Nobody got past you today. It all starts back there.', 'Hoy nadie te pasó. Todo empieza ahí atrás.', 'Oggi non è passato nessuno. Tutto comincia lì dietro.', 'Personne n’est passé aujourd’hui. Tout commence derrière.'],
+  'Jogo sem sofrer gol. É assim que se dorme bem.': ['A clean sheet. That’s how you sleep well.', 'Partido sin recibir gol. Así se duerme bien.', 'Partita senza subire gol. Così si dorme bene.', 'Un match sans encaisser. C’est comme ça qu’on dort bien.'],
+  'Sem você no gol, eu nem queria ver esse placar.': ['Without you in goal, I wouldn’t even want to see that score.', 'Sin ti en el arco, no quiero ni ver ese marcador.', 'Senza di te in porta, non vorrei nemmeno vedere quel risultato.', 'Sans toi dans le but, je préfère ne pas imaginer le score.'],
+  'Bom jogo no gol. A defesa inteira joga mais calma com você.': ['Good game in goal. The whole defence plays calmer with you.', 'Buen partido en el arco. Toda la defensa juega más tranquila contigo.', 'Bella partita in porta. Con te tutta la difesa gioca più tranquilla.', 'Bon match dans le but. Toute la défense joue plus calme avec toi.'],
+  'Tantas bolas na rede doem em todo mundo. A culpa não é só sua: amanhã a gente arruma a zaga também.': ['That many in the net hurts everyone. It’s not only on you: tomorrow we fix the back line too.', 'Tantas en la red le duelen a todos. La culpa no es solo tuya: mañana arreglamos también la zaga.', 'Così tanti gol fanno male a tutti. Non è solo colpa tua: domani sistemiamo anche la difesa.', 'Autant de buts, ça fait mal à tout le monde. Ce n’est pas que ta faute : demain, on règle aussi la défense.'],
+  'Hoje não foi o seu dia no gol. Esfria a cabeça, que goleiro tem memória curta.': ['It wasn’t your day in goal. Cool off: keepers have short memories.', 'Hoy no fue tu día en el arco. Enfría la cabeza, que el arquero tiene memoria corta.', 'Oggi non era la tua giornata in porta. Stai calmo: il portiere ha la memoria corta.', 'Ce n’était pas ton jour dans le but. Respire : un gardien a la mémoire courte.'],
+});
+const souGoleiro = () => typeof PERSONAGEM !== 'undefined' && !!PERSONAGEM && PERSONAGEM.posicaoHist === 'GK';
+const numPos = (E) => (souGoleiro() ? { g: (E && E.sg) | 0, a: (E && E.df) | 0 } : { g: (E && E.g) | 0, a: (E && E.a) | 0 });
 function T(chave) {
+  if (TROCA_GK !== null && TROCA_GK[chave] !== undefined && souGoleiro()) chave = TROCA_GK[chave];
   if (Idioma.atual === 'pt') return chave;
   const v = I18N[chave];
   return (v && v[_IDX[Idioma.atual]]) || chave;
@@ -26173,7 +26260,7 @@ const Fases = (() => {
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
   const TODOS = ('datas mensagens1 mensagens2 mensagens3 mensagens4 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
-    + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 feira feriasCenas feriasMetro graficos '
+    + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
@@ -26909,8 +26996,8 @@ const Historia = (() => {
     const expulso = !!user.red;              // o jogador levou o vermelho (a partida acaba na hora)
     const lesaoVoce = (G.lesoes || []).find((l) => l.voce && l.tipo !== 'leve') || null;   // (8.0.28) saiu machucado (média ou grave)
     // "jogou bem" também depende da posição: atacante = fez gol ou deu assistência; meia = distribuiu o jogo (passes certos, gol ou assistência); zagueiro = o time sofreu no máximo 1 gol.
-    const pos = user && user.role ? user.role : 'FWD', sofridos = G.score[1];
-    const cumpriu = pos === 'DEF' ? sofridos <= 1 : pos === 'MID' ? (s.passesOk >= 4 || gols >= 1 || (s.assist | 0) >= 1) : gols >= 1 || (s.assist | 0) >= 1;   // assistência também conta
+    const pos = posNota(), sofridos = G.score[1];
+    const cumpriu = pos === 'GK' ? sofridos === 0 || (s.defesas | 0) >= 3 || (s.penDefendidos | 0) > 0 : pos === 'DEF' ? sofridos <= 1 : pos === 'MID' ? (s.passesOk >= 4 || gols >= 1 || (s.assist | 0) >= 1) : gols >= 1 || (s.assist | 0) >= 1;   // assistência também conta
     const pen = G.penaltisPlacar ? G.penaltisPlacar.slice() : null;      // mata-mata empatado: quem passou nos pênaltis
     const out = { lesao: lesaoVoce ? { tipo: lesaoVoce.tipo, jogos: lesaoVoce.jogos | 0 } : null, placar: G.score.slice(), gols, nota, venceu: pen ? pen[0] > pen[1] : G.score[0] > G.score[1], empate: !pen && G.score[0] === G.score[1], expulso, posicao: pos, bom: !expulso && cumpriu && nota >= 8, estatisticas: Object.assign({}, s),
       penaltis: pen, disputa: pen ? G.penInfo || null : null, golsLog: (G.golsLog || []).slice(), jogaram: PARTIDA.participantes.map((p) => ({ time: p.team, nome: p.voce ? CHAVE_VOCE : p.ficha || p.name, amarelo: !!p.yellow, vermelho: !!p.red, lesao: p.lesao ? (p.lesao.jogos | 0) : 0, pos: p.role })) };   // (7.4.1) a lesão e a posição: o campeonato da partida livre controla os desfalques
@@ -27003,7 +27090,7 @@ const Historia = (() => {
   function golNoTreino() { G.golsAula = (G.golsAula | 0) + 1;   // (8.12.2) todo gol da aula conta, mesmo se a bola tocou em alguém antes de entrar
     G.treinoGol = 1.4; G.possession = null; hideKickUI(); showBanner('GOL!', 0, 1.4);
   }
-  return { emTreino, golNoTreino, treino, partida, desafio, emPartida, emJogo, ovoPode, ovoBola, ovoFim, atualizar, fimDaPartida, abortar, guardarPendente, confirmarResultado, descartarResultado, sairSalvando, _pendente: () => pendente, _estado: () => ({ modo, TT }) };
+  return { cfgEscola: cfg, emTreino, golNoTreino, treino, partida, desafio, emPartida, emJogo, ovoPode, ovoBola, ovoFim, atualizar, fimDaPartida, abortar, guardarPendente, confirmarResultado, descartarResultado, sairSalvando, _pendente: () => pendente, _estado: () => ({ modo, TT }) };
 })();
 
 // ---------------------------------------------------------------------
@@ -27481,7 +27568,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
       const limite = setTimeout(() => { soltaCapa(); TelaEspera.soltar(); }, 45000);
       tela.hidden = true; el.hidden = true;
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));   // (8.0.56) a tela de carregamento PINTA antes do trabalho pesado
-      if (sv.personagem && typeof sv.personagem === 'object') Object.assign(PERSONAGEM, sv.personagem);
+      if (sv.personagem && typeof sv.personagem === 'object') { Object.assign(PERSONAGEM, sv.personagem); if (!sv.personagem.posicaoHist) PERSONAGEM.posicaoHist = undefined; vidaNoGol(); }   // (8.14.0) vidaNoGol
       PERSONAGEM.ativo = true;
       await Promise.race([Cosmeticos.pronto, new Promise((r) => setTimeout(r, 6000))]); ajustarCortePersonagem();
       HistoriaSave.limpar();

@@ -236,8 +236,9 @@
       const s = E(), nosso = s.pais || PAIS, kc = J.casa ? nosso : J.adv, kf = J.casa ? J.adv : nosso, p = simularPlacar(kc, kf, 1, J.neutro ? 0.97 : 1);
       const nos = J.casa ? p[0] : p[1], eles = J.casa ? p[1] : p[0], a = avaliar(null);
       const gols = Math.min(nos, comPlayer ? (Math.random() < (posJ() === 'FWD' ? 0.32 : posJ() === 'MID' ? 0.16 : 0.05) * Math.max(1, nos) ? 1 : 0) : 0);
-      const nota = r1(clampN(6.2 + (a.hab - 5) * 0.4 + (nos - eles) * 0.3 + gols * 0.9 + (Math.random() - 0.5) * 1.2, 4, 9.8));   // (8.0.33) o gol entra na nota
-      return { nos, eles, nota: comPlayer ? nota : null, gols, comPlayer, jogou: false };
+      const df = posJ() === 'GK' ? Math.max(0, Math.round(1.5 + Math.random() * 4 + (a.hab - 5) * 0.4)) : 0;
+      const nota = r1(clampN(6.2 + (df ? (df - 3) * 0.12 + (eles ? -0.15 * (eles - 1) : 0.5) : 0) + (a.hab - 5) * 0.4 + (nos - eles) * 0.3 + gols * 0.9 + (Math.random() - 0.5) * 1.2, 4, 9.8));   // (8.0.33) o gol entra na nota
+      return { nos, eles, nota: comPlayer ? nota : null, gols, df, comPlayer, jogou: false };
     }
     // o jogo do torneio de hoje (a rodada ri do motor) para a seleção dele, ou null
     function jogoTorneio(W) {
@@ -251,7 +252,7 @@
       const tr = torneio(W), S = tr.S, g = J.g;
       if (g) { if (J.mata) { g.gc = J.casa ? res.nos : res.eles; g.gf = J.casa ? res.eles : res.nos; if (g.gc === g.gf) g.pen = res.pen ? (J.casa ? res.pen : [res.pen[1], res.pen[0]]) : penaltis(g.a, g.b); }
         else { g.gc = J.casa ? res.nos : res.eles; g.gf = J.casa ? res.eles : res.nos; } }
-      const x = st(W); (x.feitos = x.feitos || []).push({ adv: J.adv, comp: J.comp, fase: J.fase, nos: res.nos, eles: res.eles, pen: g && g.pen ? (J.casa ? g.pen : [g.pen[1], g.pen[0]]) : null, nota: res.nota, g: res.gols | 0 });
+      const x = st(W); (x.feitos = x.feitos || []).push({ adv: J.adv, comp: J.comp, fase: J.fase, nos: res.nos, eles: res.eles, pen: g && g.pen ? (J.casa ? g.pen : [g.pen[1], g.pen[0]]) : null, nota: res.nota, g: res.gols | 0, df: res.df });
       registrarJogo(W, Object.assign({}, J), Object.assign({}, res));
       SM.copa.fecharRodada(S, simOps()); tr.ri++;
       if (S.fase === 'fim') fecharTorneio(W);
@@ -260,6 +261,20 @@
     function fecharTorneio(W) {
       const tr = torneio(W), s = E(), nosso = s.pais || PAIS; if (tr.fim) return;
       tr.fim = true; if (tr.S.campeao === nosso && st(W).conv) s.titulos.push({ ano: W.ano, comp: W.tipo });
+      try { tr.gol = melhorGoleiro(W, tr); } catch (e) { console.warn('[Seleção] melhor goleiro:', e); }
+    }
+    // (8.14.0, pedido do Herick) A LUVA DE OURO do torneio: o goleiro de cada seleção em cima dos placares de verdade (quem foi longe pesa mais). Os seus jogos entram com a sua nota e as suas defesas
+    function melhorGoleiro(W, tr) {
+      const S = tr.S, nosso = E().pais || PAIS, x = st(W), souEu = posJ() === 'GK' && x.conv && !!(x.feitos || []).length, R = {}, fila = (x.feitos || []).slice();
+      const jogos = S.jogos.map((g) => [g.c, g.f, g.gc, g.gf]).concat(...S.ko.map((r) => r.jogos.map((g) => [g.a, g.b, g.gc, g.gf])));
+      for (const [a, b, ga, gb] of jogos) for (const [k, sofr, fez] of [[a, gb, ga], [b, ga, gb]]) {
+        if (ga < 0 || !TIME_DE[k]) continue; const e = (R[k] = R[k] || { k, n: '', j: 0, s: 0, sg: 0, gs: 0, df: 0 }), eu = souEu && k === nosso;
+        const f = eu ? fila.shift() : null, gk = eu ? null : elencoB(TIME_DE[k])[0]; e.n = eu ? '__voce' : (gk && gk.nome) || TIME_DE[k].nome; const df = f ? (f.df != null ? f.df : 3) : Math.round(1.5 + Math.random() * 3.5 + ((gk && gk.media) || 6.5) * 0.15 + Math.min(2, sofr) * 0.4);
+        e.j++; e.gs += sofr; if (!sofr) e.sg++; e.df += df; e.s += f && f.nota ? +f.nota : clampN(6 + Math.sign(fez - sofr) * 0.45 + (sofr ? -0.18 * (sofr - 1) : 0.7) + (df - 3) * 0.1 + (Math.random() - 0.5) * 0.6, 3, 10);
+      }
+      const v = (e) => e.s / e.j + 1.6 * e.sg / e.j + Math.min(0.7, e.df / e.j * 0.08) - 0.12 * e.gs / e.j + Math.min(7, e.j) * 0.28 + (S.campeao === e.k ? 0.35 : 0), g = Object.values(R).filter((e) => e.j >= 4).sort((a, b) => v(b) - v(a))[0]; if (!g) return null;
+      const eu = g.n === '__voce'; if (eu && C.guardarLuva && C.guardarLuva(W.tipo, T(SM.NOME_COPA[W.tipo]) + ' ' + W.ano, W.ano, '', W.ano)) { const d = dados(); d.fakes = (d.fakes | 0) + 2500; }
+      return { k: g.k, n: g.n, sg: g.sg, df: g.df, j: g.j, eu, v: 2500 };
     }
     // anda o que já passou: as eliminatórias e amistosos (com ou sem ele), as rodadas dos torneios
     function atualizar() {
@@ -332,7 +347,7 @@
         const compNome = T(SM.NOME_COPA[J.comp]) + (tor ? ' ' + W.ano : '');
         const fase = J.mata ? T(SM.copa.FASES[J.fase]) : J.grupo ? Tf('Grupo {0}', J.grupo) : J.comp === 'elim' ? Tf('Rodada {0}', (J.r | 0) + 1) : '';
         let r = null; try { r = await C.partida({ nosso, adv: J.adv, casa: J.casa, modelo, h: J.h, comp: compNome, fase, mata: !!J.mata, final: !!J.final, fogos: !!(J.final || J.fase === 'sf'), num: s.num, sede, mundial: W.tipo === 'mundial' }); } catch (e) { console.warn('[Seleção] partida:', e); }   // (8.0.39) mundial: a abertura e a festa próprias da Copa do Mundo (serieb.js)
-        if (r && r.placar) res = { nos: r.placar[0], eles: r.placar[1], pen: r.penaltis || null, nota: +r.nota || 6, gols: r.gols | 0, ass: (r.estatisticas && r.estatisticas.assist) | 0, comPlayer: true, jogou: true };
+        if (r && r.placar) res = { nos: r.placar[0], eles: r.placar[1], pen: r.penaltis || null, nota: +r.nota || 6, gols: r.gols | 0, ass: (r.estatisticas && r.estatisticas.assist) | 0, df: (r.estatisticas && r.estatisticas.defesas) | 0, pd: (r.estatisticas && r.estatisticas.penDefendidos) | 0, comPlayer: true, jogou: true };
       }
       if (!res) res = simularNosso(J, true);
       if (tor) registrarTorneio(W, J, res); else registrarJogo(W, J, res);
@@ -352,7 +367,7 @@
       let ondeCaiu = '';
       if (S.campeao === nosso) ondeCaiu = 'campeao'; else if (S.vice === nosso) ondeCaiu = 'vice'; else if (S.terceiro === nosso) ondeCaiu = 'terceiro';
       else { const R = S.ko.slice().reverse().find((q) => q.jogos.some((J) => J.a === nosso || J.b === nosso)); ondeCaiu = R ? R.id : 'grupos'; }
-      return { nome: SM.NOME_COPA[W.tipo], ano: W.ano, campeao: S.campeao, vice: S.vice, sede: tr.sede, nosso, ondeCaiu, conv: x.conv, feitos: x.feitos || [] };
+      return { nome: SM.NOME_COPA[W.tipo], ano: W.ano, campeao: S.campeao, vice: S.vice, sede: tr.sede, nosso, ondeCaiu, conv: x.conv, feitos: x.feitos || [], gol: tr.gol || null };
     }
     // ---------------------------------------------------------------- O PAINEL DO DESENVOLVEDOR: uma janela que começa hoje
     function dev(o) {

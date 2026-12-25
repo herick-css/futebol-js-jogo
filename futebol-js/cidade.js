@@ -3254,11 +3254,12 @@
     C.j++; if (r.venceu) C.v++; else if (r.empate || (pl[0] === pl[1] && !r.penaltis)) C.e++; else C.d++;
     C.g += r.gols | 0; C.a += st.assist | 0; C.chutes += st.chutes | 0; C.noAlvo += st.noAlvo | 0; C.passes += st.passes | 0; C.passesOk += st.passesOk | 0;
     C.dribles += st.driblesOk | 0; C.desarmes += st.desarmes | 0; C.nota = Math.round((C.nota + nota) * 10) / 10; C.melhor = Math.max(C.melhor, nota); if (r.bom) C.bons++;
+    if (souGoleiro()) { C.df = (C.df | 0) + (st.defesas | 0); C.gs = (C.gs | 0) + (pl[1] | 0); if (!(pl[1] | 0)) C.sg = (C.sg | 0) + 1; C.pd = (C.pd | 0) + (st.penDefendidos | 0); C.pc = (C.pc | 0) + (st.penContra | 0); C.sn = (C.sn | 0) + (st.saidasOk | 0); }   // (8.14.0) os números do goleiro
   }
   // como o jogador foi na partida, em quatro faixas (as falas de quem comenta o jogo): gol e assistência pesam junto com a nota
   function avaliarJogo(r) {
     if (!r || !r.placar) return 'mal';
-    const st = r.estatisticas || {}, ga = (r.gols | 0) + (st.assist | 0), nota = +r.nota || 0;
+    const st = r.estatisticas || {}, ga = souGoleiro() ? (st.penDefendidos | 0) * 2 + ((st.defesas | 0) >= 6 ? 2 : (st.defesas | 0) >= 3 ? 1 : 0) + ((r.placar[1] | 0) === 0 && st.defesas ? 1 : 0) : (r.gols | 0) + (st.assist | 0), nota = +r.nota || 0;   // (8.14.0) no gol: as defesas, o pênalti pego e o jogo sem sofrer gol
     if (r.expulso) return 'mal';
     if (nota >= 8.5 || ga >= 3 || ((r.gols | 0) >= 2 && r.venceu)) return 'craque';
     if (nota >= 7.3 || ga >= 1) return 'bem';
@@ -6186,6 +6187,7 @@
     ['desarmes', 'desarmes', 5, ['desarme']], ['desarmesDef', 'desarmes', 8, ['defesa']],
     ['passesOk', 'passesOk', 25, ['passe']], ['assist', 'assist', 3, ['passe']], ['cruzamentos', 'cruzamentos', 8, ['cruzamento']],
     ['corridaVel', 'corridaSeg', 120, ['velocidade']], ['corridaRes', 'corridaSeg', 90, ['resistencia']], ['semFolego', 'semFolego', 4, ['recuperacao']],
+    ['gkDef', 'defesas', 7, ['goleiro']], ['gkDif', 'dificeis', 3, ['goleiro']], ['gkPen', 'penDefendidos', 1, ['goleiro']], ['gkSai', 'saidasOk', 3, ['goleiro']], ['gkCruz', 'cruzGk', 4, ['goleiro']],   // (8.14.0) só o goleiro tem estes números
   ];
   const r2 = (v) => Math.round(v * 100) / 100;
   function dadosEvo() { const d = S.dados; d.evo = d.evo || {}; d.evo.c = d.evo.c || {}; if (d.chutesCertos && !d.evo.c.noAlvo) { d.evo.c.noAlvo = d.chutesCertos; d.chutesCertos = 0; } return d.evo; }
@@ -6205,6 +6207,7 @@
       Espectros.mover('ativo', 3, 'jogou bola');
       if (r.venceu) Espectros.mover('confiante', 2, 'vitória'); else if (!r.empate) Espectros.mover('confiante', -3, 'derrota');
       if (st.gols) Espectros.mover('confiante', Math.min(4, 1.5 * st.gols), 'fez gol');
+      if (r.posicao === 'GK' && (st.penDefendidos || ((pl[1] | 0) === 0 && st.defesas) || (st.defesas | 0) >= 5)) Espectros.mover('confiante', Math.min(4, 1.5 + (st.penDefendidos | 0) * 1.5), 'fechou o gol');
       if ((+r.nota || 0) >= 8) Espectros.mover('confiante', 3, 'grande jogo'); else if (r.nota && +r.nota < 5.5) Espectros.mover('confiante', -2, 'jogo ruim');
       if (r.expulso) Espectros.mover('tranquilo', -6, 'expulso'); else if (String(st.cartoes || '').includes('amarelo')) Espectros.mover('tranquilo', -2, 'cartão amarelo');
     } catch (e) { /* sem espectros */ }

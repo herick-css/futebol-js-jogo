@@ -1757,8 +1757,9 @@
   }
   // as situações de agora, em ordem de prioridade (cada uma com as variáveis da frase)
   function situacoes(ctx) {
-    const L = [], add = (id, v) => { if (SIT_DE(id) && !L.some((x) => x.id === id)) L.push({ id, v: v || {} }); };
-    const r = ctx.res || {};
+    const L = []; let add = (id, v) => { if (SIT_DE(id) && !L.some((x) => x.id === id)) L.push({ id, v: v || {} }); };
+    const r = ctx.res || {}, GV = ctx.gk && window.GoleiroVida ? window.GoleiroVida : null; if (GV) addSits(GV.IMPRENSA);   // (8.14.0) as perguntas de quem joga no gol
+    const add0 = add; if (GV) add = (id, v) => { if (!GV.IMPRENSA_SEM.includes(id)) add0(id, v); };
     if (polOk(ctx.polemica) && ctx.quando !== 'coletiva') add('polemica', { 6: { pol: ctx.polemica } });   // (8.0.45) só com a frase em mãos (polOk)
     if (ctx.quando === 'antes') {
       if (ctx.final) add('final');
@@ -1766,6 +1767,7 @@
       if (ctx.evSit && (ctx.local || !/^ev_b[A-Z]/.test(ctx.evSit.id))) add(ctx.evSit.id, { 3: ctx.evSit.x || '' });   // (8.0.57) o que ele fez na rua (eventosRua.js) vira a pergunta da semana
       if (ctx.faltouUlt) add('faltouJogo');                                // (8.0.57) faltou ao último jogo
       if (ctx.redesTom < 0) add('redesCritica'); else if (ctx.redesTom > 0) add('redesViral');   // (8.0.57) o tom das redes na semana
+      if (GV) GV.perguntas(ctx, add);
       if (ctx.aEstreia) add('aEstreia');                                   // (8.0.10) a Série A
       if (ctx.noAeroporto && ctx.viagem) add('viagem', { 8: ctx.viagem.cidade });
       if (ctx.classico) add('classico');
@@ -1788,6 +1790,7 @@
       if (ctx.decisao && !r.venceu && !r.empate) add('derrota');            // eliminado (ou perdeu a decisão): é disso que se fala primeiro
       if (r.expulso) add('expulsao');
       if ((r.gols | 0) >= 5) add('manita'); else if ((r.gols | 0) >= 4) add('poker'); else if ((r.gols | 0) >= 3) add('hattrick');   // (8.1.1) 4 e 5 gols têm as perguntas deles
+      if (GV) GV.perguntas(ctx, add);
       const dif = (r.nos | 0) - (r.eles | 0), plc = (r.nos | 0) + ' x ' + (r.eles | 0);   // (8.0.57) o placar do nosso lado
       if (dif >= 3) add('goleada', { 3: plc }); else if (dif <= -3) add('goleadaSofrida', { 3: plc });
       if (ctx.evSit && (ctx.local || !/^ev_b[A-Z]/.test(ctx.evSit.id))) add(ctx.evSit.id, { 3: ctx.evSit.x || '' });   // (8.0.57) o evento de rua, depois do que o jogo teve de maior
@@ -1812,7 +1815,7 @@
       const pegos = gr.length ? [gr[0]].concat(gr.slice(1).sort(() => Math.random() - 0.5).slice(0, 1)) : [];
       if (A.cadeia && SIT_DE('ev_penVolta')) add('ev_penVolta', A.v);   // (8.1.11) saiu da prisão (pensaoMetro.js): é a primeira pergunta
       for (const g of pegos) { const x = doGrupo(g); if (x) add(x.id, A.v); }
-      const ger = SIT.filter((x) => x.quando === 'ap_geral' && !vistos.has(x.id)), base = (ger.length >= 4 ? ger : SIT.filter((x) => x.quando === 'ap_geral')).slice().sort(() => Math.random() - 0.5);
+      const ger = SIT.filter((x) => x.quando === 'ap_geral' && !vistos.has(x.id) && !(GV && GV.IMPRENSA_SEM.includes(x.id))), base = (ger.length >= 4 ? ger : SIT.filter((x) => x.quando === 'ap_geral')).slice().sort(() => Math.random() - 0.5);
       for (const x of base) { if (L.length >= 4) break; add(x.id, A.v); }
     } else if (ctx.quando === 'coletiva') {
       const t = ctx.temp || {};
@@ -1837,6 +1840,7 @@
     if (ctx.naTV && !ctx.forcarSit) {                                  // (7.6.21) no programa: 2 de bate-papo (o desafio só no auditório) e, às vezes, uma do jogo
       const tv = ['tvSonho', 'tvIdolo', 'tvRecado', 'tvBastidor', 'tvRotina'].concat(ctx.naTV === 'auditorio' ? ['tvDesafio', 'tvDesafio'] : []).sort(() => Math.random() - 0.5);
       // (8.0.11) o motivo do convite abre o programa (o adversário e os gols daquele jogo)
+      if (ctx.gk && window.GoleiroVida) addSits(window.GoleiroVida.IMPRENSA);   // (8.14.0)
       if (ctx.motivoTV && SIT_DE('tvM_' + ctx.motivoTV)) return [{ id: 'tvM_' + ctx.motivoTV, v: { 2: ctx.tvAdv || '', 3: ctx.tvGols || 0 } }, { id: tv[0], v: {} }];
       const out = [{ id: tv[0], v: {} }]; const seg = tv.find((x) => x !== tv[0]); out.push(Math.random() < 0.35 ? (situacoes(ctx)[0] || { id: seg, v: {} }) : { id: seg, v: {} }); return out;
     }

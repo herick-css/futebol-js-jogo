@@ -263,7 +263,7 @@
       const e = st(), d = dd(), V = C.meuVeic ? C.meuVeic() : null;
       return EV.filter((x) => x.onde.includes(onde) && (!x.unico || !e.vistos[x.id]) && (e.vistos[x.id] == null || (d.dia | 0) - e.vistos[x.id] >= (x.intervalo || 12))
         && (!x.carro || (V && V.tipo === 'carro' && !(C.parJunto && C.parJunto())))
-        && !(x.id === 'adocao' && ((dd().bichos || []).length + (mt().bicho ? 1 : 0)) >= 3) && (!x.mdo || !!(SB() && SB().mdoAtivo && SB().mdoAtivo())));   // (8.6.0) até 3 na cidade grande (o da cidadezinha conta) · (8.5.2) mdo: só enquanto ele é o melhor do mundo
+        && !(x.id === 'adocao' && ((dd().bichos || []).length + (mt().bicho ? 1 : 0)) >= 3) && (!x.mdo || !!(SB() && SB().mdoAtivo && SB().mdoAtivo())) && (x.gk ? souGoleiro() : !(x.id === 'criancas' && souGoleiro())));   // (8.14.0) gk: só quem joga no gol (e a molecada chama de outro jeito)   // (8.6.0) até 3 na cidade grande (o da cidadezinha conta) · (8.5.2) mdo: só enquanto ele é o melhor do mundo
     }
     // na viagem (tocarPonto): k = o ponto de destino. Devolve true quando um evento rodou (a cena já foi desmontada)
     async function noCaminho(k) {
@@ -325,7 +325,7 @@
     const LUGARES = { adocao: ['bairro', 'praca'], esmola: ['viaduto'], carona: ['estrada'], criancas: ['bairro'], rival: ['arena'], idosa: ['feira'], musico: ['orla', 'praca'], youtuber: ['calcadao', 'orla'], motoboy: ['avenida'],
       assalto: ['beco'], carteira: ['avenida'], perdida: ['praca', 'feira'], aliciador: ['orla', 'calcadao'], paparazzo: ['calcadao', 'orla'], gato: ['bairro'] };
     function lugarDe(id) { const L = LUGARES[id]; if (!L) return null; const e = st(); e.lug = e.lug || {}; const P = L.filter((x) => x !== e.lug[id]), n = M.forcaLugar || pick(P.length ? P : L); e.lug[id] = n; return n; }
-    let CR = null, E2 = null, E3 = null, parUlt = null;   // E3: (8.5.2) os eventos do melhor do mundo (mdoReacoes.js)
+    let CR = null, E2 = null, E3 = null, E4 = null, parUlt = null;   // E3: (8.5.2) os eventos do melhor do mundo (mdoReacoes.js)
     async function entrar(tipo, op) {
       const s = S(), J = s.jog, d = dd(), noite = d.hora >= 18.5 || d.hora < 5.6;
       await api.preto(true, 350); try { if (C.fechar) await C.fechar(); } catch (e) { /* o mapa já estava fechado */ }
@@ -375,7 +375,7 @@
     }
     // quando: 0 = antes da escolha; 'grito'; 'fim' com tom 1 (gostou) ou -1 (não gostou): os dois de frente um para o outro, em primeiro plano
     async function parFala(quando, tom) {
-      if (!X0 || !X0.par || !E2) return; const { par: A, parDe: p, J } = X0, fim = quando === 'fim', tx = (E3 && E3.falaDoPar(M.evAgora, p.id, fim ? tom : quando)) || E2.falaDoPar(M.evAgora, p.id, fim ? tom : quando); if (!tx) return;
+      if (!X0 || !X0.par || !E2) return; const { par: A, parDe: p, J } = X0, fim = quando === 'fim', tx = (E4 && E4.falaDoPar(M.evAgora, p.id, fim ? tom : quando)) || (E3 && E3.falaDoPar(M.evAgora, p.id, fim ? tom : quando)) || E2.falaDoPar(M.evAgora, p.id, fim ? tom : quando); if (!tx) return;
       if (fim) { X0.segue = false; A.rota = null; A.andando = false; J.rota = null; J.andando = false; pose(J, null); J.gesto = null; J.m.raiz.visible = true; const dx = A.x - J.x, dz = A.z - J.z, l = Math.hypot(dx, dz) || 1, k = 0.95; A.x = J.x + dx / l * k; A.z = J.z + dz / l * k; olhar(A, J); olhar(J, A); cam(camDois(J, A, 1.7, 1.58)); for (const B of X0.atores) if (B !== A && Math.hypot(B.x - J.x, B.z - J.z) < 2.8) some(B, true); await esperar(250); }   // (o primeiro plano é só dos dois: quem estava colado neles sai do quadro)
       await fala('evPar', tx); esconderFala();
       if (fim) { if (tom > 0) { try { api.coracoes((J.x + A.x) / 2, 1.95, (J.z + A.z) / 2); } catch (e) { /* nada */ } await esperar(500); } }
@@ -1029,6 +1029,7 @@
         par: () => !!(X0 && X0.par), parAntes: () => parUlt, soltaPar: () => { if (X0 && X0.par) { X0.segue = false; X0.par.rota = null; } }, X0: () => X0, ator: (A) => { if (X0) X0.atores.push(A); }, guarda: (o) => { if (X0) X0.guardados.push(o); } };
       E2 = m.criar(KIT);
       E2.tx = m._tx; Object.assign(CENAS, E2.CENAS); for (const e of m.EV) if (!EV.some((x) => x.id === e.id)) EV.push(e);
+      Fases.carregar('goleiroRua').then((R) => { if (!R || !R.criar) return; E4 = R.criar(KIT); Object.assign(CENAS, E4.CENAS); Object.assign(LUGARES, R.LUGARES); for (const e of R.EV) if (!EV.some((x) => x.id === e.id)) EV.push(e); }, () => {});   // (8.14.0) quem joga no gol
       Fases.carregar('mdoReacoes').then((R) => { if (!R || !R.criar) return; E3 = R.criar(KIT); Object.assign(CENAS, E3.CENAS); Object.assign(LUGARES, R.LUGARES); for (const e of R.EV) if (!EV.some((x) => x.id === e.id)) EV.push(e); }, () => {});   // (8.5.2)
     }, (e) => console.warn('[Eventos] eventosRua2.js não veio:', e));
     Fases.carregar('cenariosRua').catch(() => null);

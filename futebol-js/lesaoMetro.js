@@ -474,7 +474,7 @@
       while ((L.meses | 0) < meses) {
         L.meses = (L.meses | 0) + 1;
         let at = null; try { at = api.atributosJogador(); } catch (e) { at = null; } if (!at) continue;
-        const gk = (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.posicao === 'GK'), nomes = Object.keys(HAB).filter((n) => typeof at[n] === 'number' && at[n] > 1 && (gk || n !== 'goleiro'));
+        const gk = (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.posicaoHist === 'GK'), nomes = Object.keys(HAB).filter((n) => typeof at[n] === 'number' && at[n] > 1 && (gk || n !== 'goleiro'));
         if (!nomes.length) continue;
         const n = pk(nomes), antes = +at[n], depois = Math.max(1, Math.round((antes - 0.3) * 100) / 100);
         at[n] = depois; try { PERSONAGEM.atributos = Object.assign({}, at); } catch (e) { /* nada */ }

@@ -770,7 +770,9 @@
     // ---- (8.5.2, pedido do Herick: "tem que ver da Champions, qual time foi campeão, quem foi o artilheiro, quem foi o melhor jogador") o resumo de cada
     //   continental: o campeão, o vice e as 10 melhores campanhas individuais ([clube, nome, gols, assistências, jogos, soma das notas]). Quem usa: melhorMundo.js.
     //   contAno(comp, ano): o que está guardado ou, se ninguém simulou ainda (a confederação em que ele não joga, um save de antes), simula agora e guarda.
-    const LINHA_EST = (E, n) => Object.entries(E || {}).map(([key, e]) => { const i = key.indexOf('|'); return [key.slice(0, i), key.slice(i + 1), e[0] | 0, e[1] | 0, e[2] | 0, Math.round((e[3] || 0) * 10) / 10]; }).map((x) => [x, x[2] + x[3] * 0.5 + (x[4] ? (x[5] / x[4] - 6) * Math.min(x[4], 13) * 0.6 : 0)]).sort((a, b) => b[1] - a[1]).map((x) => x[0]).filter((x, i) => i < n || x[1] === '__voce');
+    const LINHA_EST = (E, n) => Object.entries(E || {}).map(([key, e]) => { const i = key.indexOf('|'); return [key.slice(0, i), key.slice(i + 1), e[0] | 0, e[1] | 0, e[2] | 0, Math.round((e[3] || 0) * 10) / 10].concat(e.length > 4 ? [e[4] | 0, e[5] | 0, e[6] | 0] : []); }).map((x) => [x, (x.length > 6 && x[4] ? (x[6] * 0.9 + x[8] * 0.05) * 0.5 : 0) + x[2] + x[3] * 0.5 + (x[4] ? (x[5] / x[4] - 6) * Math.min(x[4], 13) * 0.6 : 0)]).sort((a, b) => b[1] - a[1]).map((x) => x[0]).filter((x, i) => i < n || x[1] === '__voce');
+    // (8.14.0) o melhor goleiro de uma estatística: [clube, nome, jogos sem sofrer gol, defesas, jogos] (as linhas de goleiro têm 7 números, ver marcarJogo no serieb.js)
+    const melhorGk = (E) => { const x = SB.goleirosDe ? SB.goleirosDe(E, null, 1)[0] : null; return x ? [x.k, x.n, x.sg, x.df, x.j] : null; };
     // os números de quem jogou uma continental simulada: só os clubes que chegaram às quartas, em cima dos placares que saíram
     function estDaCont(C) {
       if (C.est && Object.keys(C.est).some((k) => !k.endsWith('|__voce'))) return C.est; const E = Object.assign({}, C.est || {}), fim = new Set(); for (const F of C.fases) if (F.length <= 4) for (const g of F) { fim.add(g.c); fim.add(g.f); }
@@ -779,7 +781,7 @@
     }
     function guardarResumo(c, ano, C) {
       const w = W(), R = (w.contR = w.contR || {}), F = C.fases[C.fases.length - 1], g = F && F.length === 1 ? F[0] : null; if (!C.campeao) return;
-      (R[c] = R[c] || {})[ano] = { c: C.campeao, v: g ? (g.c === C.campeao ? g.f : g.c) : null, e: LINHA_EST(estDaCont(C), 10) }; for (const y of Object.keys(R[c])) if (+y < ano - 2) delete R[c][y];
+      const Ec = estDaCont(C); (R[c] = R[c] || {})[ano] = { c: C.campeao, v: g ? (g.c === C.campeao ? g.f : g.c) : null, e: LINHA_EST(Ec, 10), gk: melhorGk(Ec) };   /* (8.14.0) gk: o melhor goleiro da competição */ for (const y of Object.keys(R[c])) if (+y < ano - 2) delete R[c][y];
     }
     function contAno(comp, ano) {
       const w = W(), ja = w.contR && w.contR[comp] && w.contR[comp][ano]; if (ja) return ja;

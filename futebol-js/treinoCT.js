@@ -273,7 +273,7 @@
   function criar(C) {
     const T_ = (k) => C.T(k), trf0 = (s, a) => s.replace(/\{(\d+)\}/g, (m, i) => (a[i] != null ? a[i] : m));
     let TR = null, NM = null;                                               // TR: o que vem do treino.js · NM: os nomes do dia
-    const tr = (t) => (MEUS.has(t) ? C.T(t) : TR && TR.tr ? TR.tr(t) : t);
+    const tr = (t) => (MEUS.has(t) || !(TR && TR.tr) ? C.T(t) : TR.tr(t));
     const nomes = (s) => (NM ? s.replace(/\{J\}/g, NM.ju).replace(/\{G\}/g, NM.gk).replace(/\{Z\}/g, NM.to) : s);
     const trf = (t, ...a) => nomes(trf0(tr(t), a));
     function dados() {
@@ -312,17 +312,23 @@
       const I = C.info(); if (!I || !I.contratado) return C.avisoCard(tr(TX.semClube), tr(TX.campo));
       const p = dados(); if (p.hoje.n >= SESSOES_DIA) return C.avisoCard(tr(TX.jaDeu), tr(TX.campo));
       if (C.dd().hora >= 21.5 || C.dd().hora < 5) return C.avisoCard(tr(TX.tarde), tr(TX.campo));
-      const tipos = ['chute', 'passe', 'cruz', 'defesa'], sub = [TX.dChute, TX.dPasse, TX.dCruz, TX.dDefesa];
-      const r = await C.card({ tit: tr(TX.campo), txt: tr(TX.oQue) + '\n' + tr(SESSOES_DIA - p.hoje.n >= 2 ? TX.resta2 : TX.resta1), ops: tipos.map((tp, i) => ({ t: trf(TX[tp], p.prog[tp]), sub: tr(sub[i]) })).concat([{ t: tr(TX.agoraNao) }]) });
-      if (r < 0 || r > 3) return; const tipo = tipos[r];
-      const rep = p.prog[tipo] >= 30, n = rep ? Math.floor(Math.random() * 30) : p.prog[tipo], Sit = situacao(tipo, n);
+      const GV = souGoleiro() && window.GoleiroVida ? window.GoleiroVida : null; if (GV) p.prog.gk = clamp(p.prog.gk | 0, 0, 30);   // (8.14.0) quem joga no gol treina no gol (goleiroVida.js), o passe e a saída de bola
+      const tipos = GV ? ['gk', 'passe', 'defesa'] : ['chute', 'passe', 'cruz', 'defesa'], sub = GV ? [GV.TT.sub, TX.dPasse, TX.dDefesa] : [TX.dChute, TX.dPasse, TX.dCruz, TX.dDefesa];
+      const r = await C.card({ tit: tr(TX.campo), txt: tr(TX.oQue) + '\n' + tr(SESSOES_DIA - p.hoje.n >= 2 ? TX.resta2 : TX.resta1), ops: tipos.map((tp, i) => ({ t: trf(tp === 'gk' ? GV.TT.menu : TX[tp], p.prog[tp]), sub: tr(sub[i]) })).concat([{ t: tr(TX.agoraNao) }]) });
+      if (r < 0 || r >= tipos.length) return; const tipo = tipos[r];
+      const rep = p.prog[tipo] >= 30, n = rep ? Math.floor(Math.random() * 30) : p.prog[tipo], Sit = tipo === 'gk' ? null : situacao(tipo, n);
       let time = null; try { time = C.SB() && C.SB().timeTreino ? C.SB().timeTreino() : null; } catch (e) { time = null; }
       if (!time) return C.avisoCard(tr(TX.erro), tr(TX.campo));
       const mp = montar(time); if (!mp) return C.avisoCard(tr(TX.erro), tr(TX.campo));
       NM = mp.nomes;
-      if (!(await cartaoSit(Sit, rep))) { NM = null; return; }
+      if (!(Sit ? await cartaoSit(Sit, rep) : (await C.card(Object.assign(GV.textoSit(n, rep, NM.ju), { ops: [{ t: tr(TX.bora), pri: true }, { t: tr(TX.voltar) }] }))) === 0)) { NM = null; return; }
       let fim = 'saiu', contou = false;
-      try {
+      if (!Sit) try {
+        p.hoje.n++; contou = true; C.gravar(); await C.api.preto(true, 350); C.api.sairParaPartida();
+        try { fim = await GV.treinar({ n, rep, cfg: mp.cfg, quem: (q) => q.team === 0 && q.name === NM.ju, nome: NM.ju, voz: 1, p, atributos, gravar: C.gravar, aoPronto: () => C.api.preto(false, 350) }); } finally { await C.api.preto(true, 300); C.api.voltarDaPartida(); }
+        if (fim === 'erro' && p.hoje.n > 0) p.hoje.n--;
+      } catch (e) { console.warn('[CT] treino de goleiro:', e); fim = 'erro'; if (contou && p.hoje.n > 0) p.hoje.n--; }
+      else try {
         const [MT, MC] = await Promise.all([C.Fases.carregar('treino'), C.Fases.carregar('treinoCampo')]); TR = MT && MT._ct;
         if (!TR || !MC || !MC.sessao) throw new Error('sem o treino.js ou o treinoCampo.js');
         p.hoje.n++; contou = true; C.gravar();

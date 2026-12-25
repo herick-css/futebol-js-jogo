@@ -29,7 +29,7 @@
     semJogos: X('Sem jogos marcados.', 'No games scheduled.', 'Sin partidos programados.', 'Nessuna partita in programma.', 'Aucun match prévu.'),
     casa: X('Em casa', 'Home', 'En casa', 'In casa', 'À domicile'), fora: X('Fora', 'Away', 'De visitante', 'In trasferta', 'À l’extérieur'), hoje: X('HOJE', 'TODAY', 'HOY', 'OGGI', 'AUJ.'),
     cPts: X('P', 'Pts', 'Pts', 'Pt', 'Pts'), cJ: X('J', 'P', 'PJ', 'G', 'J'), cSG: X('SG', 'GD', 'DG', 'DR', 'DB'),
-    gols: X('Gols', 'Goals', 'Goles', 'Gol', 'Buts'), ass: X('Assistências', 'Assists', 'Asistencias', 'Assist', 'Passes décisives'), nota: X('Nota', 'Rating', 'Nota', 'Voto', 'Note'),
+    gols: X('Gols', 'Goals', 'Goles', 'Gol', 'Buts'), ass: X('Assistências', 'Assists', 'Asistencias', 'Assist', 'Passes décisives'), gk: X('Jogos sem sofrer gol', 'Clean sheets', 'Partidos sin recibir gol', 'Partite senza subire gol', 'Matchs sans encaisser'), nota: X('Nota', 'Rating', 'Nota', 'Voto', 'Note'),
     rod: X('Rodada {0} de {1}', 'Round {0} of {1}', 'Jornada {0} de {1}', 'Giornata {0} di {1}', 'Journée {0} sur {1}'), grupo: X('Grupo {0}', 'Group {0}', 'Grupo {0}', 'Girone {0}', 'Groupe {0}'),
     elim: X('Fora da disputa', 'Knocked out', 'Fuera de la competencia', 'Fuori dal torneo', 'Hors course'), camp: X('Campeão: {0}', 'Champions: {0}', 'Campeón: {0}', 'Campione: {0}', 'Champion : {0}'),
     semDados: X('Ainda sem jogos.', 'No games yet.', 'Aún sin partidos.', 'Ancora nessuna partita.', 'Pas encore de match.'),
@@ -56,6 +56,7 @@
     fora: ['...........', '.#########.', '.#.#.#.#.#.', '.#.#.#.#.#.', '.#########.', '.#########.', '.#########.', '.##.###.##.', '..#.....#..', '...........', '...........'],
     gols: ['...#####...', '..#..#..#..', '.#..###..#.', '#..#####..#', '#...###...#', '##...#...##', '#.#.....#.#', '#..#...#..#', '.#..###..#.', '..#.....#..', '...#####...'],
     ass: ['...........', '..##.......', '..##.......', '..###......', '..####.....', '..######...', '..#########', '.##########', '.##########', '.#.#.#.#.#.', '...........'],
+    gk: ['..#.#.#....', '..#.#.#.#..', '..#.#.#.#..', '..#.#.#.#..', '..#######..', '#.#######..', '##.######..', '.########..', '..######...', '...........', '..######...'],
     nota: ['.....#.....', '....###....', '....###....', '###########', '.#########.', '..#######..', '..#######..', '.####.####.', '.###...###.', '##.......##', '...........'],
   };
   const _ic = {};
@@ -117,7 +118,7 @@
         }
         function lideres(lid) {
           const dir = el('div', 'dir');
-          for (const [k, rot] of [['gols', TX.gols], ['ass', TX.ass], ['nota', TX.nota]]) {
+          for (const [k, rot] of (souGoleiro() ? [['gk', TX.gk], ['nota', TX.nota], ['gols', TX.gols], ['ass', TX.ass]] : [['gols', TX.gols], ['ass', TX.ass], ['nota', TX.nota], ['gk', TX.gk]])) {   // (8.14.0) gk: os goleiros, com os jogos sem sofrer gol
             const bx = el('div', 'ld'), d = el('div'); bx.append(ic(k, T(rot)), d); const L = (lid && lid[k]) || [];
             if (!L.length) d.appendChild(el('p', 'vz', T(rot) + ': -'));
             for (const x of L) { const p = el('p', x.eu ? 'eu' : ''); p.append(el('span', null, x.nome + ' (' + x.sig + ')'), el('b', null, String(k === 'nota' ? x.v.toFixed(1) : x.v).replace('.', I18N_VIRG()))); d.appendChild(p); }

@@ -1044,10 +1044,14 @@
         if (!p.conhece) {
           await api.fala('paredao', tr('Opa! Chegou gente nova no treino!'));
           await api.fala('paredao', tr('Eu sou o Paredão, o goleiro. Esses dois são o Juninho e o Tonhão.'));
+          const TG = souGoleiro() && window.GoleiroVida ? window.GoleiroVida.TT : null;   // (8.14.0) quem joga no gol ouve as regras do treino dele
+          if (TG) { for (const [q, k] of TG.nonato) await api.fala(q, tr(k)); }
+          else {
           await api.fala('juninho', tr('O seu Nonato mandou a gente treinar aqui na várzea: chute, passe e cruzamento.'));
           await api.fala('tonhao', tr('São 30 situações de cada, e cada uma tem 3 desafios. Vai ficando difícil, hein!'));
           await api.fala('paredao', tr('Você tem 3 bolas para os 3 desafios da situação. Acertou, a bola volta. Errou, perdeu uma.'));
           await api.fala('juninho', tr('Fechou os 3 desafios, a gente vê a diferença no seu pé.'));
+          }
           await api.fala('paredao', tr('Só que são 2 treinos por dia, no máximo. O seu Nonato não quer ninguém estourado.'));
           const pr = api.proximaTurma && api.proximaTurma(), ag = api.turmaAgora && api.turmaAgora();
           if (ag) await api.fala('tonhao', trf('Hoje a gente fica até as {0}.', fmtH(ag.fim)));
@@ -1059,6 +1063,7 @@
           const pr = api.proximaTurma && api.proximaTurma(); if (pr) await api.fala('tonhao', trf('A gente vem dia sim, dia não. A próxima vez é {0}, das {1} às {2}.', quandoTxt(pr.dia, pr.ini), fmtH(pr.ini), fmtH(pr.fim)));
           Dialogo.esconder(); return;
         }
+        if (souGoleiro() && window.GoleiroVida) return await treinoDeGoleiro(p);   // (8.14.0)
         const ops = [trf('Chute ({0}/30)', p.prog.chute), trf('Passe ({0}/30)', p.prog.passe), trf('Cruzamento ({0}/30)', p.prog.cruz), tr('Agora não')];
         const r = await Escolha.mostrar(tr('Vai treinar o quê?') + ' ' + trf('Hoje ainda dá para mais {0}.', 2 - p.hoje.n), ops);
         Dialogo.esconder(); if (r < 0 || r > 2) return;
@@ -1073,6 +1078,18 @@
         p.hoje.n++; gravar();                                           // começou, contou (acertando ou errando)
         await treinar(Sit, rep);
       } finally { P.parado = false; }
+    }
+
+    // (8.14.0, pedido do Herick) quem joga no gol treina no gol: o Juninho bate e o Paredão, que é goleiro também, comenta. O mesmo campo, a mesma turma e o mesmo limite de 2 por dia
+    async function treinoDeGoleiro(p) {
+      const GV = window.GoleiroVida; p.prog.gk = Math.max(0, Math.min(30, p.prog.gk | 0));
+      const r = await Escolha.mostrar(tr('Vai treinar o quê?') + ' ' + trf('Hoje ainda dá para mais {0}.', 2 - p.hoje.n), [trf(GV.TT.menu, p.prog.gk), trf('Passe ({0}/30)', p.prog.passe), tr('Agora não')]); Dialogo.esconder(); if (r < 0 || r > 1) return;
+      const n0 = r ? p.prog.passe : p.prog.gk, rep = n0 >= 30, n = rep ? Math.floor(Math.random() * 30) : n0;
+      if (r === 1) { const Sit = L.situacao('passe', n); if (!(await cartao(Sit, rep))) return; p.hoje.n++; gravar(); await treinar(Sit, rep); return; }
+      const X0 = GV.textoSit(n, rep, 'Juninho'), U = P.uiCard || (P.uiCard = montarHud()); for (const k of ['arr', 'sair', 'ef', 'alto', 'chuta', 'barraBox', 'dica']) U[k].hidden = true; U.el.querySelector('.trTopo').hidden = true; U.card.hidden = false;
+      U.card.innerHTML = '<h3>' + esc(X0.tit) + '</h3>' + X0.txt.split('\n\n').map((q, i) => '<p' + (i ? ' class="trPr"' : '') + '>' + esc(q) + '</p>').join('') + '<div class="trBt"><button type="button" class="pxBtn pxPrim" data-r="1">' + esc(tr('Bora!')) + '</button><button type="button" class="pxBtn" data-r="0">' + esc(tr('Voltar')) + '</button></div>';
+      const vai = await new Promise((ok) => { U.card.onclick = (e) => { const b = e.target.closest && e.target.closest('button'); if (!b) return; if (typeof Som !== 'undefined' && Som.clique) Som.clique(); ok(b.dataset.r === '1'); }; }); U.el.remove(); P.uiCard = null; if (!vai) return;
+      p.hoje.n++; gravar(); await treinar({ gk: true, n }, rep);
     }
 
     // =====================================================================================================================
@@ -1106,7 +1123,8 @@
       try {
         const M = await Fases.carregar('treinoCampo');
         if (!M || !M.sessao) throw new Error('sem treinoCampo');
-        fim = await M.sessao({ api, L, SOM, pose, limparPose, tr, trf, virg, esc, montarHud, vib, Sit, rep, dados, gravar, atributos, jog: J, gol: T_.gol, bat: T_.bat });
+        if (Sit.gk) { const cfg = M.montarCfg({ api, tr, bat: T_.bat, gol: T_.gol, atributos }); await api.preto(true, 350); api.sairParaPartida(); try { fim = await window.GoleiroVida.treinar({ n: Sit.n, rep, cfg, quem: (q) => q.team === 0 && q.name === 'Juninho', nome: 'Juninho', voz: 1, p: dados(), atributos, gravar, aoPronto: () => api.preto(false, 350) }); } finally { await api.preto(true, 300); api.voltarDaPartida(); } if (fim === 'erro') throw new Error('sem o goleiro.js'); }   // (8.14.0)
+        else fim = await M.sessao({ api, L, SOM, pose, limparPose, tr, trf, virg, esc, montarHud, vib, Sit, rep, dados, gravar, atributos, jog: J, gol: T_.gol, bat: T_.bat });
       } catch (e) {
         console.warn('[Treino] o campo de treino não veio:', e); fim = 'erro';
         api.aviso(tr('O campo de treino não carregou. Tenta de novo.')); setTimeout(() => api.aviso(''), 3200);

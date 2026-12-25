@@ -39,7 +39,7 @@
   };
 
   // ---- cen: a cena · mot: em quais situações (o jogo) · se: outra condição (c = o contexto) · a: a abertura · r: as 3 respostas dela
-  const CONV = [
+  const CONV0 = [
     { id: 'camisa', cen: 'banco', mot: ['muitos'], a: X('{2} gols, {0}. Assina a minha camisa? É para vender. Brincadeira. É para guardar.', '{2} goals, {0}. Sign my shirt? It’s to sell. Kidding. It’s to keep.', '{2} goles, {0}. ¿Me firmas la camiseta? Es para vender. Broma. Es para guardar.', '{2} gol, {0}. Mi firmi la maglia? È per venderla. Scherzo. È per tenerla.', '{2} buts, {0}. Tu signes mon maillot ? C’est pour le vendre. Je plaisante. C’est pour le garder.'),
       r: [R(X('Assino. Mas você assina a minha também.', 'I will. But you sign mine too.', 'Firmo. Pero tú firmas la mía también.', 'Firmo. Ma tu firmi anche la mia.', 'Je signe. Mais tu signes le mien aussi.'), X('A minha assinatura parece um eletrocardiograma. Vai valorizar.', 'My signature looks like a heart monitor. It’ll go up in value.', 'Mi firma parece un electrocardiograma. Se va a valorizar.', 'La mia firma sembra un elettrocardiogramma. Prenderà valore.', 'Ma signature ressemble à un électrocardiogramme. Ça va prendre de la valeur.'), 1, ['humilde', 2]), R(X('Assino por cinquenta fakes.', 'I’ll sign for fifty fakes.', 'Firmo por cincuenta fakes.', 'Firmo per cinquanta fakes.', 'Je signe pour cinquante fakes.'), X('Cinquenta? Depois de três gols o preço devia cair.', 'Fifty? After three goals the price should drop.', '¿Cincuenta? Después de tres goles el precio debería bajar.', 'Cinquanta? Dopo tre gol il prezzo dovrebbe scendere.', 'Cinquante ? Après trois buts, le prix devrait baisser.'), 0, ['humilde', -1]), R(X('Compra na loja, igual todo mundo.', 'Buy one at the store like everybody else.', 'Compra una en la tienda, como todos.', 'Comprala in negozio, come tutti.', 'Achète-le à la boutique, comme tout le monde.'), X('Eu dei dois desses passes, sabia? Deixa.', 'Two of those assists were mine, you know? Never mind.', 'Dos de esos pases fueron míos, ¿sabías? Déjalo.', 'Due di quei passaggi erano miei, lo sai? Lascia stare.', 'Deux de ces passes étaient de moi, tu sais ? Laisse tomber.'), -1, ['humilde', -3])] },
     { id: 'bola', cen: 'mesa', mot: ['muitos'], a: X('A bola do jogo é sua, {0}. Eu escondi do quarto árbitro debaixo da toalha.', 'The match ball is yours, {0}. I hid it from the fourth official under my towel.', 'La pelota del partido es tuya, {0}. La escondí del cuarto árbitro bajo la toalla.', 'Il pallone della partita è tuo, {0}. L’ho nascosto al quarto uomo sotto l’asciugamano.', 'Le ballon du match est à toi, {0}. Je l’ai caché du quatrième arbitre sous ma serviette.'),
@@ -160,7 +160,7 @@
       const R1 = S() && S().rel, o = R1 && R1.oficial ? R1.oficial() : null, el = (Vs.cg.tm.elenco || []).filter((q) => q.nome && q.nome !== Vs.cg.j.nome), ot = el.length ? pick(el).nome : 'Zeca'; let esc = false; try { const cr = C.metro().cri; esc = !!(cr && cr.naBoca()); } catch (e) { esc = false; } return { par: o ? o.nome : '', esc, ot, el };
     }
     function escolher(Vs) {                                                 // a conversa e a cena: nunca uma das últimas 14; o assunto do jornal vem antes
-      const V = LZ.vestD(), us = (V.us = V.us || []), c = contexto(Vs), ok = (q, m) => q.mot.includes(m) && (!q.se || q.se(c)) && (Vs.adv || q.a.indexOf('{1}') < 0), mot = Vs.mot; let l = CONV.filter((q) => ok(q, mot) && !us.includes(q.id));
+      const V = LZ.vestD(), us = (V.us = V.us || []), c = contexto(Vs), ok = (q, m) => q.mot.includes(m) && (!q.se || q.se(c)) && (Vs.adv || q.a.indexOf('{1}') < 0), mot = Vs.mot, GV = souGoleiro() && window.GoleiroVida ? window.GoleiroVida : null, CONV = GV ? CONV0.filter((q) => !GV.RESENHA_SEM.includes(q.id)).concat(GV.RESENHA) : CONV0; let l = CONV.filter((q) => ok(q, mot) && !us.includes(q.id));
       if (!l.length) l = CONV.filter((q) => ok(q, mot) && q.id !== us[us.length - 1]); if (!l.length) l = CONV.filter((q) => ok(q, 'normal')); const jn = l.find((q) => q.id === 'jornal'), pr = l.filter((q) => q.mot.length <= 2 && !q.mot.includes('normal'));   // (o que é só daquele jogo tem preferência)
       const q = Vs.forcaConv ? CONV.find((z) => z.id === Vs.forcaConv) : jn || (pr.length && Math.random() < 0.6 ? pick(pr) : pick(l)); us.push(q.id); while (us.length > 14) us.shift(); Vs.ctx = c; return q;
     }
@@ -194,7 +194,7 @@
       } else await esperar(300);
       calar(); K.gravar(); await esperar(400);
     }
-    return { construir, entrou, cena, escolher, CENAS, CONV, _L: L };
+    return { construir, entrou, cena, escolher, CENAS, CONV: CONV0, _L: L };
   }
-  window.FutebolJS.registrarFase({ id: 'resenhaVest', nome: 'A resenha do vestiário', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar, CONV });
+  window.FutebolJS.registrarFase({ id: 'resenhaVest', nome: 'A resenha do vestiário', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar, CONV: CONV0 });
 })();

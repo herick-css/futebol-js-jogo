@@ -709,6 +709,8 @@
         if (u) {
           const v = u.pen ? u.pen[0] > u.pen[1] : u.nos > u.eles, e = !u.pen && u.nos === u.eles;
           add(3, u.classico && v ? F.classicoV : u.classico && !v && !e ? F.classicoD : v ? F.venceu : e ? F.empatou : F.perdeu, u.adv, u.nos, u.eles);
+          const GC = souGoleiro() && window.GoleiroVida ? window.GoleiroVida.CT : null;   // (8.14.0) o que se fala de um goleiro
+          if (GC && u.jogou) { if (u.pd > 0) add(4, GC.pen, u.adv); if (u.eles === 0) add(3, GC.zero, u.adv); if (u.df >= 6) add(3, GC.muitas, u.adv); if (u.eles >= 3) add(3, GC.dor, u.adv); const zs = (R.est && R.est.sg) | 0; if (zs >= 3) add(1, GC.total, zs); }
           if (u.jogou && u.g > 0) add(3, F.seuGol, u.adv); else if (u.jogou && u.a > 0) add(2, F.suaAss, u.adv); else if (u.jogou && u.nota >= 7.5) add(2, F.suaNota, u.adv);
           if (u.pen) add(2, F.penaltis, u.adv);
         }

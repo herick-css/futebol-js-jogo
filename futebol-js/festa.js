@@ -146,6 +146,13 @@
       L.caixa(0.08 * k, 0.045 * k, 0.08 * k, COR.ouro, 0.07 * k, y + 0.032 * k, 0);      // bico
       L.caixa(0.07 * k, 0.07 * k, 0.08 * k, COR.ouro3, -0.085 * k, y + 0.11 * k, 0);     // cano
       for (const x of [-0.04, 0, 0.04]) L.caixa(0.012 * k, 0.006 * k, 0.088 * k, COR.ouro3, x * k, y + 0.083 * k, 0);  // cadarço
+    } else if (tipo === 'gol') {                                                 // (8.14.0) a luva de ouro: o punho, a palma e os dedos abertos segurando a bola, com a palma para onde a pessoa olha (+x)
+      const y = y0;
+      L.caixa(0.05 * k, 0.05 * k, 0.085 * k, COR.ouro3, 0, y + 0.025 * k, 0); L.caixa(0.056 * k, 0.014 * k, 0.095 * k, COR.ouro2, 0, y + 0.052 * k, 0);      // punho
+      L.caixa(0.05 * k, 0.095 * k, 0.115 * k, COR.ouro, 0, y + 0.105 * k, 0); L.caixa(0.012 * k, 0.06 * k, 0.08 * k, COR.ouro2, 0.027 * k, y + 0.105 * k, 0);   // palma
+      for (const [x, h] of [[-0.044, 0.07], [-0.015, 0.088], [0.015, 0.085], [0.044, 0.066]]) { L.caixa(0.04 * k, h * k, 0.024 * k, COR.ouro, 0, y + (0.153 + h / 2) * k, -x * k); L.caixa(0.042 * k, 0.012 * k, 0.026 * k, COR.ouro3, 0, y + (0.153 + h * 0.5) * k, -x * k); }
+      L.caixa(0.04 * k, 0.028 * k, 0.045 * k, COR.ouro, 0, y + 0.1 * k, 0.072 * k); L.caixa(0.04 * k, 0.05 * k, 0.024 * k, COR.ouro, 0, y + 0.128 * k, 0.088 * k);  // polegar
+      const bola = new THREE.Mesh(new THREE.IcosahedronGeometry(0.042 * k, 1), ouroMat()); bola.position.set(0.066 * k, y + 0.125 * k, 0); extra.push(bola);
     } else {                                                                     // o jogadorzinho chutando a bola
       const y = y0;
       L.caixa(0.035 * k, 0.1 * k, 0.035 * k, COR.ouro, 0, y + 0.05 * k, -0.025 * k);              // perna de apoio
@@ -541,10 +548,37 @@
     ['i', 'Pode chamar a imprensa: hoje eu dou entrevista para todo mundo.'],
     ['i', 'Eu nasci para levantar troféus. Esse é o primeiro de muitos.'],
   ];
+  // (8.14.0) o que diz quem ganha a LUVA DE OURO (a sua ou a de outro): 12 humildes e 8 individualistas
+  const XG = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
+  const FALAS_LUVA = [
+    ['h', XG('Goleiro não ganha nada sem zagueiro. Metade dessa luva é deles.', 'A keeper wins nothing without defenders. Half of this glove is theirs.', 'El arquero no gana nada sin defensas. La mitad de este guante es de ellos.', 'Un portiere non vince niente senza difensori. Metà di questo guanto è loro.', 'Un gardien ne gagne rien sans défenseurs. La moitié de ce gant est à eux.')],
+    ['h', XG('Para o treinador de goleiros, que me fez pular na lama às sete da manhã.', 'For the goalkeeping coach, who had me diving in the mud at seven in the morning.', 'Para el entrenador de arqueros, que me hizo tirarme al barro a las siete de la mañana.', 'Per il preparatore dei portieri, che mi faceva tuffare nel fango alle sette del mattino.', 'Pour l’entraîneur des gardiens, qui me faisait plonger dans la boue à sept heures du matin.')],
+    ['h', XG('Quando eu era criança, quem não sabia jogar ia para o gol. Hoje eu agradeço a quem me mandou.', 'When I was a kid, whoever couldn’t play went in goal. Today I thank whoever sent me there.', 'De niño, el que no sabía jugar iba al arco. Hoy le agradezco a quien me mandó.', 'Da piccoli, chi non sapeva giocare finiva in porta. Oggi ringrazio chi mi ci ha mandato.', 'Petit, celui qui ne savait pas jouer allait au but. Aujourd’hui, je remercie celui qui m’y a envoyé.')],
+    ['h', XG('Teve frango também, e vocês cantaram o meu nome assim mesmo. Obrigado.', 'There were howlers too, and you sang my name anyway. Thank you.', 'También hubo errores feos, y ustedes corearon mi nombre igual. Gracias.', 'Ci sono state anche le papere, e voi avete cantato il mio nome lo stesso. Grazie.', 'Il y a eu des bourdes aussi, et vous avez chanté mon nom quand même. Merci.')],
+    ['h', XG('Dedico a todo goleiro reserva: treina igual, espera mais e reclama menos.', 'I dedicate it to every backup keeper: same training, longer wait, fewer complaints.', 'Se lo dedico a todos los arqueros suplentes: entrenan igual, esperan más y se quejan menos.', 'Lo dedico a tutti i secondi portieri: stesso allenamento, più attesa, meno lamentele.', 'Je le dédie à tous les gardiens remplaçants : même entraînement, plus d’attente, moins de plaintes.')],
+    ['h', XG('Obrigado à trave. Ela salvou umas três que eu contei como minhas.', 'Thanks to the post. It saved about three that I counted as mine.', 'Gracias al palo. Salvó unas tres que yo conté como mías.', 'Grazie al palo. Ne ha salvate tre che ho contato come mie.', 'Merci au poteau. Il en a sauvé trois que j’ai comptées pour moi.')],
+    ['h', XG('A minha família ficava atrás do gol, no frio, em todos os jogos da base. Essa luva é de vocês.', 'My family stood behind the goal, in the cold, at every youth game. This glove is yours.', 'Mi familia se quedaba detrás del arco, con frío, en todos los partidos de inferiores. Este guante es de ustedes.', 'La mia famiglia stava dietro la porta, al freddo, in ogni partita delle giovanili. Questo guanto è vostro.', 'Ma famille restait derrière le but, dans le froid, à chaque match des jeunes. Ce gant est à vous.')],
+    ['h', XG('Um gol a gente comemora com o time. Uma defesa a gente comemora sozinho por meio segundo. Esse meio segundo é lindo.', 'A goal you celebrate with the team. A save you celebrate alone for half a second. That half second is beautiful.', 'Un gol se festeja con el equipo. Una atajada se festeja a solas medio segundo. Ese medio segundo es hermoso.', 'Un gol lo festeggi con la squadra. Una parata la festeggi da solo per mezzo secondo. Quel mezzo secondo è bellissimo.', 'Un but, on le fête avec l’équipe. Un arrêt, on le fête seul une demi-seconde. Cette demi-seconde est magnifique.')],
+    ['h', XG('Aos outros indicados: eu assisto vocês em câmera lenta. Aprendi muito copiando.', 'To the other nominees: I watch you in slow motion. I learned a lot by copying.', 'A los otros nominados: los miro en cámara lenta. Aprendí mucho copiando.', 'Agli altri candidati: vi guardo al rallentatore. Ho imparato tanto copiando.', 'Aux autres nommés : je vous regarde au ralenti. J’ai beaucoup appris en copiant.')],
+    ['h', XG('Se você joga no gol na sua rua, com chinelo de trave: esse prêmio começa aí.', 'If you play in goal on your street, with flip-flops for posts: this award starts there.', 'Si juegas al arco en tu calle, con ojotas de palos: este premio empieza ahí.', 'Se giochi in porta nella tua strada, con le ciabatte come pali: questo premio comincia lì.', 'Si tu joues au but dans ta rue, avec des tongs pour poteaux : ce trophée commence là.')],
+    ['h', XG('Eu só queria um jogo sem sofrer gol. Aí veio outro. Obrigado, time.', 'I just wanted one clean sheet. Then another came. Thank you, team.', 'Yo solo quería un partido sin recibir gol. Después vino otro. Gracias, equipo.', 'Volevo solo una partita senza subire gol. Poi ne è arrivata un’altra. Grazie, squadra.', 'Je voulais juste un match sans encaisser. Puis il y en a eu un autre. Merci, l’équipe.')],
+    ['h', XG('Desculpa a voz rouca. Eu grito com a zaga o ano inteiro.', 'Sorry for the hoarse voice. I shout at the defence all year long.', 'Perdón por la voz ronca. Le grito a la defensa todo el año.', 'Scusate la voce roca. Urlo alla difesa tutto l’anno.', 'Désolé pour la voix cassée. Je crie sur ma défense toute l’année.')],
+    ['i', XG('Atacante treina a semana inteira para acertar o canto. Eu chego antes.', 'Strikers train all week to hit the corner. I get there first.', 'El delantero entrena toda la semana para acertar al ángulo. Yo llego antes.', 'L’attaccante si allena tutta la settimana per centrare l’angolo. Io arrivo prima.', 'L’attaquant s’entraîne toute la semaine à viser le coin. Moi, j’arrive avant.')],
+    ['i', XG('Podem aumentar o gol. Não vai mudar nada.', 'You can make the goal bigger. It won’t change a thing.', 'Pueden agrandar el arco. No va a cambiar nada.', 'Potete allargare la porta. Non cambierà niente.', 'Vous pouvez agrandir le but. Ça ne changera rien.')],
+    ['i', XG('Teve jogo em que o melhor atacante do time fui eu, sem sair da área.', 'In some games I was the team’s best striker without leaving my box.', 'Hubo partidos en los que el mejor delantero del equipo fui yo, sin salir del área.', 'In certe partite il miglior attaccante della squadra ero io, senza uscire dall’area.', 'Il y a des matchs où le meilleur attaquant de l’équipe, c’était moi, sans sortir de ma surface.')],
+    ['i', XG('Mandem os cobradores de pênalti para a fila. Eu espero.', 'Send the penalty takers to the queue. I’ll wait.', 'Manden a los pateadores de penales a la fila. Yo espero.', 'Mettete in fila i rigoristi. Io aspetto.', 'Mettez les tireurs de penalty en file. J’attends.')],
+    ['i', XG('Essa luva é de ouro. As minhas valem mais.', 'This glove is gold. Mine are worth more.', 'Este guante es de oro. Los míos valen más.', 'Questo guanto è d’oro. I miei valgono di più.', 'Ce gant est en or. Les miens valent plus.')],
+    ['i', XG('O gol tem sete metros e trinta e dois. Todos meus.', 'The goal is seven metres thirty-two. All mine.', 'El arco mide siete metros treinta y dos. Todos míos.', 'La porta è sette metri e trentadue. Tutti miei.', 'Le but fait sept mètres trente-deux. Tous à moi.')],
+    ['i', XG('Quem chutou de longe este ano perdeu tempo. Quem chutou de perto também.', 'Whoever shot from distance this year wasted their time. Whoever shot from close did too.', 'El que pateó de lejos este año perdió el tiempo. El que pateó de cerca, también.', 'Chi ha tirato da lontano quest’anno ha perso tempo. Chi ha tirato da vicino pure.', 'Ceux qui ont tiré de loin cette année ont perdu leur temps. Ceux de près aussi.')],
+    ['i', XG('Vou deixar essa taça no gol. Lá ninguém consegue encostar.', 'I’ll keep this trophy in my goal. Nobody can touch it there.', 'Voy a dejar este trofeo en el arco. Ahí nadie lo puede tocar.', 'Lascerò questa coppa in porta. Lì nessuno riesce a toccarla.', 'Je vais laisser ce trophée dans mon but. Là, personne ne peut y toucher.')],
+  ];
+  // as falas que não combinam com quem joga no gol (gols, passes, terminar jogadas) ficam fora quando o premiado é goleiro
+  const SO_LINHA = /finaliz|terminei as jogadas|Cada passe que eu recebi|passe|gol(s)?\b/i;
+  const falasDe = (tipo, gk) => (tipo === 'gol' ? FALAS_LUVA : gk ? FALAS_PREMIO.filter((x) => !SO_LINHA.test(x[1])) : FALAS_PREMIO);
   const falaPremio = (x, fem) => T(fem && x[2] ? x[2] : x[1]);
   const sorteia = (L) => L[Math.floor(Math.random() * L.length)];
-  function cincoFalas(usadas) {
-    const livres = (tipo) => FALAS_PREMIO.filter((x) => x[0] === tipo && !usadas.has(x[1]));
+  function cincoFalas(usadas, premioTipo) {
+    const livres = (tipo) => falasDe(premioTipo, souGoleiro()).filter((x) => x[0] === tipo && !usadas.has(x[1]));
     const tira = (L, n) => { const out = []; L = L.slice(); while (out.length < n && L.length) out.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return out; };
     const op = tira(livres('h'), 3).concat(tira(livres('i'), 2));
     for (let i = op.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [op[i], op[j]] = [op[j], op[i]]; }
@@ -582,9 +616,9 @@
     return F;
   }
   const aplausos = (k, dur) => { try { Som.palmas(k, dur); } catch (e) { /* sem som */ } };
-  const NOME_PREMIO = { art: 'Artilheiro', ass: 'Líder de assistências', melhor: 'Melhor jogador' }, NOME_PREMIO_F = { art: 'Artilheira', ass: 'Líder de assistências', melhor: 'Melhor jogadora' };
-  const valorPremio = (P) => (P.valor != null ? P.valor : P.v == null ? '' : P.tipo === 'art' ? Tf('{0} gols', P.v) : P.tipo === 'ass' ? Tf('{0} assistências', P.v) : Tf('nota média {0}', (+P.v).toFixed(1)));
-  const NOME_OBJ = { art: 'a bola de ouro', ass: 'a chuteira de ouro', melhor: 'o jogadorzinho de ouro' };
+  const NOME_PREMIO = { art: 'Artilheiro', ass: 'Líder de assistências', gol: 'Melhor goleiro', melhor: 'Melhor jogador' }, NOME_PREMIO_F = { art: 'Artilheira', ass: 'Líder de assistências', gol: 'Melhor goleira', melhor: 'Melhor jogadora' };
+  const valorPremio = (P) => (P.valor != null ? P.valor : P.v == null ? '' : P.tipo === 'art' ? Tf('{0} gols', P.v) : P.tipo === 'ass' ? Tf('{0} assistências', P.v) : P.tipo === 'gol' ? Tf(P.v === 1 ? '1 jogo sem sofrer gol' : '{0} jogos sem sofrer gol', P.v) : Tf('nota média {0}', (+P.v).toFixed(1)));
+  const NOME_OBJ = { art: 'a bola de ouro', ass: 'a chuteira de ouro', gol: 'a luva de ouro', melhor: 'o jogadorzinho de ouro' };
   function texCanvas2(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.userData = { c }; return t; }
   function montarPalco(nivel, titulo) {
     const g = new THREE.Group(), grande = nivel === 'serieb' || nivel === 'seriea', fundo1 = grande ? '#0a1838' : '#2a1206', fundo2 = grande ? '#1d3a7a' : '#6a3a12', destaque = grande ? '#f2c230' : '#f0a020';
@@ -626,7 +660,7 @@
   //   o: { nivel: 'varzea' | 'serieb', titulo, premios: [{ tipo, nome, time, ap (aparência + genero), voce, valor }], io: { preto, esperar, ganho(premio) } }
   // (8.5.2, pedido do Herick) A NOITE DOS PRÊMIOS foi refeita no premiacao.js (os salões, os indicados, o envelope, a plateia, os 4 tipos de quem entrega). As taças e as
   //   50 falas continuam daqui (kitGala). Se o premiacao.js não vier (sem internet) ou falhar antes de começar, vale a gala de antes, logo abaixo.
-  const kitGala = () => ({ premio, pintarCoxas, apresentadoraDe, NOME_PREMIO, NOME_PREMIO_F, NOME_OBJ, valorPremio, cincoFalas, falaPremio, FALAS_PREMIO, esconderHudPartida, esconderJogo, descartar, trofeu });
+  const kitGala = () => ({ premio, pintarCoxas, apresentadoraDe, NOME_PREMIO, NOME_PREMIO_F, NOME_OBJ, valorPremio, cincoFalas, falaPremio, falasDe, FALAS_PREMIO, esconderHudPartida, esconderJogo, descartar, trofeu });
   async function gala(o) {
     let PR = null; try { PR = await Fases.carregar('premiacao'); } catch (e) { console.warn('[festa] premiacao.js:', e); }
     if (PR && PR.gala) return PR.gala(o, kitGala());
@@ -691,11 +725,11 @@
         let frase;
         if (P.voce) {
           if (io.ganho) io.ganho(P);
-          const ops = cincoFalas(usadas);
+          const ops = cincoFalas(usadas, P.tipo);
           let i = 0;
           try { i = typeof Escolha !== 'undefined' ? await Escolha.mostrar(T('O que você vai dizer no microfone?'), ops.map((x) => falaPremio(x, fem))) : 0; } catch (e) { i = 0; }
           frase = ops[Math.max(0, Math.min(ops.length - 1, i | 0))] || ops[0];
-        } else frase = sorteia(FALAS_PREMIO.filter((x) => !usadas.has(x[1])));
+        } else frase = sorteia(falasDe(P.tipo).filter((x) => !usadas.has(x[1])));
         usadas.add(frase[1]);
         await fala(W, P.nome, falaPremio(frase, fem), P.voz);
         Dialogo.esconder();
