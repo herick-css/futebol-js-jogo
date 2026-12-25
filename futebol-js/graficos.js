@@ -379,7 +379,7 @@
         '\t\tgl_FragColor.rgb = mix(gl_FragColor.rgb, gfxC.rgb, poca * 0.16 * gfxA.x);\n' +
         '\t\tgl_FragColor.rgb = mix(gl_FragColor.rgb, rf.rgb / max(rf.a, 0.001), clamp(rf.a, 0.0, 1.0) * gfxA.x * (0.12 * (1.0 - mole) + (0.59 + 0.10 * mole) * poca)); }\n#endif\n\t#include <fog_fragment>');
     // (8.1.11) as texturas entram depois da luz e antes do molhado e da neblina
-    L.fragmentShader = L.fragmentShader.replace('void main() {', GLSL_F + 'void main() {\n#if defined(GFX_TEX) || defined(GFX_CHAO) || defined(GFX_AGUA) || defined(GFX_MAT)\n\tgfxLg = smoothstep(38.0, 60.0, distance(gfxV.xyz, vGw) * gfxT.y);\n#endif\n').replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );\n' + GLSL_FIM)
+    L.fragmentShader = L.fragmentShader.replace('void main() {', GLSL_F + 'void main() {\n#if defined(GFX_TEX) || defined(GFX_CHAO) || defined(GFX_AGUA) || defined(GFX_MAT)\n\t{ vec3 gq = (gfxV.xyz - vGw) * gfxT.y; gfxLg = clamp((dot(gq, gq) - 1444.0) * 0.000464, 0.0, 1.0); }\n#endif\n').replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );\n' + GLSL_FIM)
       .replace('#include <map_fragment>', '#ifdef GFX_LAGO\n#elif defined(GFX_JIT)\n\tvec4 texelColor = mapTexelToLinear(texture2D(map, vUv));\n' +       // o chão da cidade é de quadradinhos: na grama e na terra a borda deles fica irregular (as faixas da rua não mudam)
         '\tif (gfxLg < 0.995) { vec2 o = (gfxFio(vGw.xz * 0.075).ga - 0.5) * (1.0 - gfxLg);\n\t#ifdef GFX_ALTO\n\t\to += (gfxFio(vGw.xz * 0.42).ga - 0.5) * 0.5;\n\t#endif\n\t vec4 x = mapTexelToLinear(texture2D(map, vUv + o * GFX_JIT * 2.6)); vec2 a = gfxQual(texelColor.rgb), b = gfxQual(x.rgb); texelColor = mix(texelColor, x, step(0.6, a.x + a.y) * step(0.6, b.x + b.y)); }\n\tdiffuseColor *= texelColor;\n#else\n\t#include <map_fragment>\n#endif');
     for (const k of ['basic', 'lambert', 'phong', 'standard', 'toon', 'matcap', 'points', 'dashed', 'sprite', 'shadow']) { const X = T3.ShaderLib[k]; if (!X) continue; X.uniforms.gfxCor = { value: UG }; const f = X.fragmentShader, z = f.lastIndexOf('}'); X.fragmentShader = f.slice(0, z).replace('void main() {', GLSL_COR + 'void main() {') + GLSL_COR_FIM; }   // (8.8.6)
@@ -872,6 +872,15 @@
     function naTela(fn, forca) {                                                  // liga a cor final só enquanto fn desenha na tela (retrato, vitrine e reflexo ficam sem)
       R.getDrawingBufferSize(tam); UG[2] = 1 / tam.x; UG[3] = 1 / tam.y; UG[0] = forca; try { fn(); } finally { UG[0] = 0; }
     }
+    // (8.12.1, o Herick notou que o Bonito ficou mais lento na cidadezinha) OS CANTOS ESCUROS NUMA PEÇA SÓ. Desde a 8.8.6 a conta dos cantos ia no fim de cada material: o mesmo ponto da
+    //   tela é pintado 2 ou 3 vezes (chão, casa, árvore) e pagava a conta em todas. Na cidadezinha, onde só existem os cantos (A.cores falso), agora é um anel por cima do quadro pronto,
+    //   uma vez por ponto e sem tocar no meio da tela; o escuro já vem pronto nos vértices. A cor é a mesma. Na partida e nos lugares da cidade grande continua no material (lá o ganho foi o filtro da página).
+    const uVin = { value: 0 }; const vin = (() => {
+      const g = new T3.BufferGeometry(), p = [], a = [], ix = [], N = 48, RR = [[0.52, 0], [1, 1], [2.4, 1]]; for (let i = 0; i <= N; i++) { const t = i / N * 6.283185; for (const [r, e] of RR) { p.push((0.5 + Math.cos(t) * r / 1.41421) * 2 - 1, (0.54 + Math.sin(t) * r / 1.30946) * 2 - 1, 0); a.push(e); } }
+      for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const q = i * 3 + k; ix.push(q, q + 1, q + 4, q, q + 4, q + 3); } g.setAttribute('position', new T3.Float32BufferAttribute(p, 3)); g.setAttribute('esc', new T3.Float32BufferAttribute(a, 1)); g.setIndex(ix);
+      const m = new T3.Mesh(g, new T3.ShaderMaterial({ uniforms: { v: uVin }, transparent: true, depthTest: false, depthWrite: false, fog: false, side: T3.DoubleSide, vertexShader: 'attribute float esc; varying float vE; void main() { vE = esc; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform float v; varying float vE; void main() { gl_FragColor = vec4(0.0, 0.0157, 0.0627, vE * v); }' }));
+      m.frustumCulled = false; m.renderOrder = 1e6; m.userData.gfx = m.userData.boneco = true; m.visible = false; grupo.add(m); return m;
+    })();
     // materiais que já existiam antes da emenda (o jogador saiu do Padrão no meio do jogo): cada um é refeito uma vez, quando aparece
     const refeitos = new WeakSet(); let tRef = 0;
     function refazerAntigos() {
@@ -894,7 +903,7 @@
       ambiente(); guardar();
       try {
         iluminar(); cuidarDoGramado(); cuidarDosRefletores(); pintarCeu(); climaDasTexturas(); { const g = R.info.memory.geometries; if (g !== geoAnt && tTex < 16) tTex = 0; geoAnt = g; } if (--tTex <= 0) { tTex = 20; texturizar(); } cuidarDosRamos(); sombrasCompridas(); if (nivel === 1) corFinal(); refazerAntigos(); grupo.visible = true;   // (8.1.11) climaDasTexturas e texturizar
-        if (nivel === 1) { naTela(() => R.render(scene, camera), A.cores ? 2 : 1); return; }
+        vin.visible = nivel === 1 && !A.cores && UG[1] > 0; if (nivel === 1) { if (A.cores) naTela(() => R.render(scene, camera), 2); else { uVin.value = UG[1]; R.render(scene, camera); } return; }   // (8.12.1) vin: os cantos da cidadezinha
         R.info.autoReset = false; R.info.reset();
         if (--tMarca <= 0) { tMarca = 15; marcar(); }
         mirarSombra();

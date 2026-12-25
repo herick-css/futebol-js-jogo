@@ -69,7 +69,9 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.12.0';
+const VERSAO_JOGO = '8.12.1';
+// 8.12.1 (pedido do Herick): O BONITO NA CIDADEZINHA voltou a pesar como antes da 8.8.6: os cantos escuros são pintados uma vez só por ponto da tela, e não em cada material (graficos.js); os enfeites das festas
+//   são desenhados em pedaços, só os que estão perto e no quadro (festasVila.js). OS BRINQUEDOS DO TERREIRO ficam parados até alguém subir, e o INTERAGIR sobe de verdade, sozinho ou com alguém (terreiro.js, bairroFestas.js).
 // 8.12.0 (pedido do Herick): O MESTRE DE CLUBE CRESCE. Os prédios têm 10 níveis e a divisão libera (várzea 5, Acesso 6, 2ª 8, 1ª 10);
 //   o clube nasce só com o campo e constrói o resto; até 3 obras juntas; a dificuldade é escolhida na fundação (mestreNucleo.js). O mapa cresce
 //   nível a nível (mestreMapa.js, mestrePredios.js, mestreCidade.js). A HUD do mapa recolhe como a da cidade grande, bolinha no que é novo e
