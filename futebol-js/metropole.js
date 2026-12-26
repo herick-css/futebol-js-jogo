@@ -2700,7 +2700,7 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
       const r = await card({ tit: q.nome, txt: t(TX.convQ, q.nome), ops: [{ t: T(TX.convSim), pri: true }, { t: fx(T(TX.convNao)) }] }); m.convidou = dd().dia;
       if (r !== 0) return;
       if (q.amigo) { try { api.Amizade.somar(q.id, -3); } catch (e) { /* nada */ } await card({ tit: q.nome, txt: T(TX.convNem) }); return; }
-      m.parceiro = q.id;
+      m.parceiro = q.id; try { api.mariposa('historia'); } catch (e) { /* sem o aviso */ }   // (8.16.0) alguém vem morar junto
       if (await cenaMorar(q)) { try { api.Amizade.somar(q.id, 5); } catch (e) { /* nada */ } return; }   // (8.0.12) a cena do convite (as falas dela já dizem o sim)
       await card({ tit: q.nome, txt: T(TX.convOk) });
     }

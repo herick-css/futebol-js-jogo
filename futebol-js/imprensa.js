@@ -1,5 +1,6 @@
 /* =====================================================================
    FUTEBOL JS · imprensa.js · (7.6.20/7.6.21) A IMPRENSA (arquivo SEPARADO, baixado pelo serieb.js só quando tem entrevista)
+   (8.16.0, pedido do Herick) A resposta atravessada (a que volta na próxima entrevista) chama a mariposa: "A imprensa vai cobrar isso" (cobrada).
    (8.1.2, pedido do Herick) FORA DO BRASIL: duas emissoras por país (EMI_FORA, 18), cada uma com logo e 2 repórteres (REP_FORA, 36); ctx.pais escolhe:
    70% das entrevistas são de lá e 30% das brasileiras, que perguntam da vida fora (fora1 a fora4). No Brasil nada muda.
    ---------------------------------------------------------------------
@@ -2845,7 +2846,7 @@
         api.Dialogo.esconder();
         await api.fala('jog', ops[k]);
         out.respostas.push({ sit: q.id, estilo: ESTILOS[est], i: est, txt: ops[k], v: q.v });
-        const ultima = q === perguntas[perguntas.length - 1], pol = est >= 2;
+        const ultima = q === perguntas[perguntas.length - 1], pol = est >= 2; if (pol) cobrada(q.id, out);
         if (sit.rea && sit.rea[est]) { cam(camRep); A.poseFn = poseMicFala; await api.fala('rep', fx(sit.rea[est], q.v, rep)); }   // (8.0.45, pedido do Herick) a situação tem a reação dela para cada resposta: o repórter responde ao que foi dito
         else if (pol || ultima) {                                               // no meio: só reage à polêmica (sem se despedir); no fim: a reação do estilo, que fecha
           cam(camRep); A.poseFn = poseMicFala;
@@ -2861,6 +2862,8 @@
     } finally { await desmontar(api, X0); }
     return out;
   }
+  // (8.16.0, pedido do Herick) a resposta atravessada volta na próxima entrevista ("Na última entrevista, você disse..."): a mariposa avisa, uma vez por entrevista
+  function cobrada(id, out) { if (id === 'polemica' || id === '__tec' || out.avisou) return; out.avisou = true; try { Mariposa.mostrar('imprensa'); } catch (er) { /* sem o aviso */ } }
   // ---- A COLETIVA: 3 a 5 perguntas de emissoras diferentes; o técnico responde uma
   let _flash = null;
   const texFlash = () => _flash || (_flash = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -2930,7 +2933,7 @@
           const k = await api.Escolha.mostrar(pergunta, ops), est = ordem[k];
           api.Dialogo.esconder();
           await api.fala('jog', ops[k]);
-          out.respostas.push({ sit: q.id, estilo: ESTILOS[est], i: est, txt: ops[k], v: q.v });
+          out.respostas.push({ sit: q.id, estilo: ESTILOS[est], i: est, txt: ops[k], v: q.v }); if (est >= 2) cobrada(q.id, out);
           if (sit.rea && sit.rea[est] && (est >= 2 || Math.random() < 0.5)) { cam(camR); A.poseFn = poseMicFala; await api.fala('rep', fx(sit.rea[est], q.v, rep)); }   // (8.0.46) a reação da situação (sempre nas respostas polêmicas; nas outras, metade das vezes, para a coletiva não ficar longa)
           else if (est >= 2) { cam(camR); A.poseFn = poseMicFala; await api.fala('rep', fx(REAGE[rep.estilo][1], {}, rep)); }
         }

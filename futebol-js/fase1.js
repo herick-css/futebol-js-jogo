@@ -69,11 +69,7 @@ const Fase1 = (() => {
 #f1Prova .pxBtn { --p: var(--p2, 2px); height: 44px; font-size: 18px; padding: 0 4px; }
 #f1Prova .pxBtn.on { border-image-source: var(--sp-laranja); color: #fff; }
 #f1Prova .pAcoes { display: flex; justify-content: flex-end; margin-top: 10px; }
-#f1Prova .pAcoes .pxBtn { width: auto; min-width: 150px; font-size: 13px; }
-#f1Moth { position: fixed; z-index: 12; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; opacity: 0; transition: opacity 0.9s ease; pointer-events: none; }
-#f1Moth.on { opacity: 1; }
-#f1Moth canvas { width: 102px; height: 72px; image-rendering: pixelated; }
-#f1Moth p { margin: 0; max-width: 84vw; text-align: center; font: 700 12px/1.25 var(--font-display); letter-spacing: 0.04em; color: #fff0c8; text-shadow: 0 2px 0 #2a1206, 0 0 6px #000; }`;
+#f1Prova .pAcoes .pxBtn { width: auto; min-width: 150px; font-size: 13px; }`;
     document.head.appendChild(css);
     const raiz = $('raizJogo') || document.body;
     const preto = document.createElement('div'); preto.id = 'f1Preto'; preto.hidden = true; preto.innerHTML = '<p class="f1Leg"></p>';
@@ -81,10 +77,8 @@ const Fase1 = (() => {
     const ctl = document.createElement('div'); ctl.id = 'f1Ctl'; ctl.hidden = true;
     ctl.innerHTML = '<div class="f1Pad" aria-label="Mover"><div class="f1Knob"></div></div><div class="f1Dica"></div><button type="button" class="pxBtn pxPrim f1Btn"></button>';
     const prova = document.createElement('div'); prova.id = 'f1Prova'; prova.hidden = true;
-    const moth = document.createElement('div'); moth.id = 'f1Moth'; moth.innerHTML = '<p></p>'; moth.insertBefore(texMariposa(), moth.firstChild);
-    raiz.append(preto, missao, ctl, prova, moth);
-    moth.querySelector('p').textContent = T('Quando a mariposa aparece, é porque aquilo que acabou de acontecer vai afetar a história...');
-    UI = { moth, preto, leg: preto.querySelector('.f1Leg'), missao, ctl, pad: ctl.querySelector('.f1Pad'), knob: ctl.querySelector('.f1Knob'), dica: ctl.querySelector('.f1Dica'), btn: ctl.querySelector('.f1Btn'), prova };
+    raiz.append(preto, missao, ctl, prova);
+    UI = { preto, leg: preto.querySelector('.f1Leg'), missao, ctl, pad: ctl.querySelector('.f1Pad'), knob: ctl.querySelector('.f1Knob'), dica: ctl.querySelector('.f1Dica'), btn: ctl.querySelector('.f1Btn'), prova };
     // joystick (toque/mouse) e teclado
     const joy = { id: null, x: 0, y: 0 };
     const mover = (e) => {
@@ -123,13 +117,6 @@ const Fase1 = (() => {
   function texParedeCor() { return drawTexture(64, 64, (g, w, h) => { g.fillStyle = '#efe3b5'; g.fillRect(0, 0, w, h); g.fillStyle = '#e2d3a0'; for (let i = 0; i < 40; i++) g.fillRect((i * 29) % w, (i * 11) % 60, 2, 1);
     g.fillStyle = '#5a3d22'; g.fillRect(6, 3, 52, 15); g.fillStyle = '#bfe4f5'; g.fillRect(8, 5, 23, 11); g.fillRect(33, 5, 23, 11); g.fillStyle = '#e8f6fc'; g.fillRect(10, 6, 6, 2); g.fillRect(35, 6, 6, 2);   // janelas altas, acima dos armários
     g.fillStyle = '#9a9a8c'; g.fillRect(0, 54, w, 10); }); }
-  function texMariposa() {
-    const half = ['......a..', '.......a.', 'kk.....eo', 'kkkk..bbo', 'kbbkkkbwo', 'kbbbbkwkw', 'kkbbbkwwo', 'ykkbbkowo', 'yyykkkoyo', '.yyykkooy', '.yyyk.ooo', '..yy...oy'];
-    const cor = { a: '#1b1410', e: '#c43a20', o: '#2a1c12', k: '#4a3320', b: '#8a6a3c', w: '#f0e2b8', y: '#e8a820' };
-    const cv = document.createElement('canvas'); cv.width = 17; cv.height = 12; const g = cv.getContext('2d');
-    half.forEach((row, y) => { for (let x = 0; x < 9; x++) { const c = cor[row[x]]; if (!c) continue; g.fillStyle = c; g.fillRect(x, y, 1, 1); g.fillRect(16 - x, y, 1, 1); } });
-    return cv;
-  }
   function montarSala() {
     const g = new THREE.Group(); g.position.set(OX, 0, 0);
     const basic = (m) => new THREE.MeshBasicMaterial(m);
@@ -781,7 +768,7 @@ const Fase1 = (() => {
     await fala('oculos', T('Muito obrigado por me tirar daí!'), 'dupla');
     await fala('jog', T('Por nada.'), 'dupla'); Dialogo.esconder();
     S.trancado = false; S.salvouOculos = true; S.cadu = S.cadu || { salvou: true, conversou: false, pergunta: null }; salvarHistoria();
-    await mariposa();                                                   // soltar o menino do armário: a mariposa aparece (alguém vai se lembrar disso)
+    await mariposa('alguem');                                           // soltar o menino do armário: a mariposa aparece (alguém vai se lembrar disso)
     S.kAlvo = 0;
     camPara('aula');
     // ele não some mais: vai se sentar no chão, encostado na parede da direita (no vão sem armários), e dá para falar com ele
@@ -815,21 +802,18 @@ const Fase1 = (() => {
       await fala('lucia', fraseImp, 'dupla');
       const r = await escolher(fraseImp, [T('Eu acertei no chute'), Tg('Fico feliz que você tenha gostado'), T('Ainda bem que estudei')]);
       if (r === 1) {
-        await mariposa();
+        await mariposa('lembra', T('Lúcia'));
         await fala('lucia', T('A-ah... é... o João está esperando a gente no final do corredor.'), 'dupla');
         S.mariposa = true; salvarHistoria();
       } else await fala('lucia', r === 0 ? T('Hm, sei... no chute, é? Tá bom, então!') : T('Que bom! Continue assim!'), 'dupla');
     } else await fala('lucia', Tf('Ei, {0}! O João está esperando a gente no final do corredor.', nomeJog()), 'dupla');
     La.yawAlvo = -Math.PI / 2;
   }
-  async function mariposa() {                                          // a mariposa pixelada: "alguém vai se lembrar de algo"
+  // a mariposa: "alguém vai se lembrar de algo". (8.16.0) É a do núcleo (jogo.js, Mariposa): bate as asas e diz em poucas palavras o que mudou; a cena espera ela sumir
+  async function mariposa(tipo, nome) {
     Dialogo.esconder();
-    // o texto explicativo só aparece na PRIMEIRA vez que a mariposa surge; nas outras vezes só a mariposa
-    const primeira = !PERSONAGEM.mothTexto; PERSONAGEM.mothTexto = true;
-    const pTxt = UI.moth.querySelector('p');
-    pTxt.textContent = primeira ? T('Quando a mariposa aparece, é porque aquilo que acabou de acontecer vai afetar a história...') : '';
-    pTxt.style.display = primeira ? '' : 'none';
-    UI.moth.classList.add('on'); await esperar(primeira ? 5200 : 2600); UI.moth.classList.remove('on'); await esperar(900);
+    const primeira = !PERSONAGEM.mothTexto; Mariposa.mostrar(tipo, nome);   // o texto explicativo só aparece na PRIMEIRA vez
+    await esperar(primeira ? 5200 : 2600); await esperar(500);
   }
   async function joaoFora() {
     const J = S.jog, Jo = S.joaoA;
@@ -1115,7 +1099,7 @@ const Fase1 = (() => {
     PERSONAGEM.posicaoHist = ['DEF', 'MID', 'FWD', 'GK'][posR] || 'FWD'; vidaNoGol();
     PERSONAGEM.atributos = Atributos.iniciante(PERSONAGEM.posicaoHist);   // (7.4.5) tudo 30 e as habilidades da posição entre 40 e 50 (sorteadas)
     Dialogo.esconder();
-    await mariposa();
+    await mariposa('historia');
     if (S.luciaA) vestir(S.luciaA, HIST.uni0);                        // (7.4.19) a Lúcia também veste o colete do nosso time
     let querAula = false;
     if (posR === 3) {                                                  // (8.14.0) no gol: o João não acredita, o Cadu comemora e o João oferece umas bolas antes
@@ -1199,7 +1183,7 @@ const Fase1 = (() => {
     // o traço da história
     await tracoBanner(traco);
     // a mariposa (alguém vai se lembrar de algo), um fade para o preto e a voz do personagem lembrando do primeiro contato
-    await mariposa();
+    await mariposa('historia');
     await preto(true, 1400);
     const dlg = $('dialogo'); if (dlg) dlg.style.zIndex = '21';          // a caixa de fala fica POR CIMA da tela preta
     await fala('jog', T('E esse foi meu primeiro contato com o futebol...'));
@@ -1330,6 +1314,7 @@ const Fase1 = (() => {
     const nPassos = typeof Cena !== 'undefined' ? Cena.passos() : 1;
     for (let i = 0; i < nPassos; i++) atualizar(dt);
     if (nPassos > 1) S.camSnap = true;
+    Efeitos.marcar(S.modo === 'cena');                                  // (8.16.0) a pilha de avisos espera a cena acabar
     if (typeof Cena !== 'undefined') Cena.marcar(S.modo === 'cena' && UI.prova.hidden);
     const cast = new Set(S.elenco.map((a) => a.m));
     for (const a of ATLETAS) a.raiz.visible = cast.has(a) ? !S.elenco.find((x) => x.m === a).oculto : false;

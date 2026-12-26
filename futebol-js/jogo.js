@@ -69,7 +69,12 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.15.0';
+const VERSAO_JOGO = '8.16.0';
+// 8.16.0 (pedido do Herick): OS AVISOS DA HISTÓRIA. A MARIPOSA agora é uma caixinha pequena: ela bate as asas e diz em poucas palavras o que mudou ("Cadu vai lembrar disso", "A imprensa vai cobrar isso"), também na
+//   carreira e na cidade grande. Só aparece em escolha com consequência (alguém cita depois, um encontro, um contrato, uma promessa, uma mentira); a que só mexe em corações não chama mais a mariposa. Resposta ruim: ela vem
+//   no passo em que a pessoa fica com raiva (menos de 0 corações), cobra mais caro (−25), não atende (−50) ou corta (−80). Resposta boa: quando os corações liberam algo (número, cena, jogar, sair, namoro).
+//   A PILHA DE EFEITOS: durante a conversa a tela fica limpa; no fim, os corações e o jeito do personagem aparecem empilhados num canto livre, até 4 de cada vez (um sai, o próximo entra). O "+2 Tranquilo" do emprego
+//   e os corações de duas pessoas ao mesmo tempo (restaurante) usam a mesma pilha. Tudo mora aqui: Mariposa, Efeitos e HudLivre.
 // 8.15.0 (pedido do Herick): O MESTRE DE CLUBE COM MUITO MAIS ASSUNTO. AS ENTREVISTAS (mestreImprensa.js): o microfone na mão certa e estendido para quem responde, a sala que cresce com o prédio e a divisão, abertura,
 //   réplica e fecho, perguntas novas (mestrePerguntas2.js) e a segunda redação das antigas (mestreFalas.js). 60 SITUAÇÕES NOVAS com cena e prólogo (mestreSituacoes.js, 2 e 3), em seis lugares novos. AS CENAS QUE
 //   VOLTAM têm outras versões (mestreVariantes.js) e o sorteio prefere o que ainda não foi visto. AS REAÇÕES de treino, vestiário, mercado, equipe, olheiro e patrocínio (mestreReacoes.js). Ninguém atravessa a mesa e
@@ -23880,7 +23885,7 @@ const Retomada = (() => {
   return {
     marcar,
     abrir(slot) { aberto = true; marcar(Number(slot)); },
-    encerrar() { aberto = false; try { localStorage.removeItem(CHAVE); } catch (e) { /* sem armazenamento */ } },
+    encerrar() { aberto = false; try { Efeitos.limpar(); } catch (e) { /* sem avisos */ } try { localStorage.removeItem(CHAVE); } catch (e) { /* sem armazenamento */ } },
     pendente() {                                                       // { slot, sv, recente } ou null
       const b = salvo.ler(CHAVE, null), sv = b && slotValido(b.slot) ? lerSaves()[b.slot] : null;
       return sv && sv.fase && sv.historia ? { slot: b.slot, sv, recente: Math.abs(Date.now() - (Number(b.t) || 0)) < RECENTE } : null;
@@ -25685,43 +25690,208 @@ const Cena = (() => {
   return { esperar, congelar, pular, interativo, marcar, entrar, sair, rodar, tick, passos: () => (pulando ? 25 : 1), get pulando() { return pulando; } };
 })();
 
-// A MARIPOSA (a mesma da Fase 1): aparece no alto da tela, por uns segundos, sempre que o que acabou de acontecer muda alguma coisa na
-//   história (uma escolha, um hábito, uma resposta grossa...). Não trava o jogo: Mariposa.mostrar() devolve uma Promise que resolve quando
-//   ela some, para quem quiser esperar. O texto explicativo só aparece na primeira vez (PERSONAGEM.mothTexto, o mesmo da Fase 1).
-const Mariposa = (() => {
-  let el = null, tm = 0, fimEm = 0, texto = false;
-  function desenho() {
-    const half = ['......a..', '.......a.', 'kk.....eo', 'kkkk..bbo', 'kbbkkkbwo', 'kbbbbkwkw', 'kkbbbkwwo', 'ykkbbkowo', 'yyykkkoyo', '.yyykkooy', '.yyyk.ooo', '..yy...oy'];
-    const cor = { a: '#1b1410', e: '#c43a20', o: '#2a1c12', k: '#4a3320', b: '#8a6a3c', w: '#f0e2b8', y: '#e8a820' };
-    const cv = document.createElement('canvas'); cv.width = 17; cv.height = 12; const g = cv.getContext('2d');
-    half.forEach((row, y) => { for (let x = 0; x < 9; x++) { const c = cor[row[x]]; if (!c) continue; g.fillStyle = c; g.fillRect(x, y, 1, 1); g.fillRect(16 - x, y, 1, 1); } });
-    return cv;
+// (8.16.0, pedido do Herick) OS AVISOS DA HISTÓRIA: A MARIPOSA E A PILHA DE EFEITOS
+//   Durante a conversa a tela fica limpa. Só quando a resposta MUDA a história (alguém vai citar aquilo depois, a pessoa passa a tratar mal, um encontro
+//   marcado, uma fala que a imprensa vai cobrar...) aparece a caixinha da mariposa: ela batendo as asas e, do lado, um texto curto dizendo o que mudou.
+//   O que só mexe em corações ou no jeito do personagem não chama a mariposa: entra na PILHA, que aparece quando a conversa (ou a cena) acaba.
+//   - Mariposa.mostrar(tipo, nome): tipo é uma chave de MARI_TX (sem tipo: "Isso vai mudar a história"). Não trava nada; devolve uma Promise que resolve quando a
+//     caixinha some, para quem quiser esperar. A explicação completa só vem na primeira vez (PERSONAGEM.mothTexto, o mesmo da Fase 1).
+//   - Efeitos.coracao(id, n, nome, extra: um texto pronto) e Efeitos.traco(eixo, n): só anotam (o cidade.js e o Espectros.mover chamam). Duas pessoas ao mesmo tempo são dois
+//     quadradinhos, um embaixo do outro. Efeitos.marcar(emCena): as fases avisam, a cada quadro, se estão numa cena.
+//   - Efeitos.aoFim: quem quiser completar a pilha na hora em que ela vai aparecer (o cidade.js: o que os corações novos liberaram). Devolve uma lista de frases.
+//   - O LUGAR: as duas procuram um canto livre da tela (naoPisa) e nunca ficam em cima de botão, relógio, fala ou painel. A pilha mostra até 4 de cada vez, ou
+//     menos se o espaço for menor: um sai, o próximo entra.
+//   - DESEMPENHO: sem nada para mostrar não existe relógio rodando; com algo, um setInterval de 120 ms. As animações são CSS (transform e opacity).
+const MARI_TX = {
+  historia: 'Isso vai mudar a história', lembra: '{0} vai lembrar disso', alguem: 'Alguém vai lembrar disso', raiva: '{0} está com raiva de você', paz: '{0} não está mais com raiva de você', caro: '{0} vai cobrar mais caro de você',
+  recusa: '{0} não quer mais te atender', corte: '{0} não quer mais falar com você', contato: '{0} vai te passar o número', cena: 'Cena nova com {0}', joga: '{0} já aceita jogar com você', sair: 'Já dá para chamar {0} para sair',
+  namorar: 'Já dá para pedir {0} em namoro', agente: '{0} já pode cuidar da sua carreira', encontro: 'Encontro marcado com {0}', namoro: 'Você e {0} estão namorando', beijo: '{0} vai lembrar desse beijo', jogo: '{0} vai jogar com você',
+  imprensa: 'A imprensa vai cobrar isso', pergunta: 'A imprensa vai perguntar disso', tecnico: 'O técnico vai cobrar isso', corpo: 'Seu corpo vai sentir isso', amanha: 'O resultado sai amanhã', volta: 'Isso ainda vai ter volta', juiz: 'O juiz vai levar isso em conta',
+};
+Object.assign(I18N, {
+  'Isso vai mudar a história': ['This will change the story', 'Esto va a cambiar la historia', 'Questo cambierà la storia', 'Ça va changer l’histoire'],
+  '{0} vai lembrar disso': ['{0} will remember that', '{0} va a recordar esto', '{0} se lo ricorderà', '{0} s’en souviendra'],
+  'Alguém vai lembrar disso': ['Someone will remember that', 'Alguien va a recordar esto', 'Qualcuno se lo ricorderà', 'Quelqu’un s’en souviendra'],
+  '{0} está com raiva de você': ['{0} is angry with you', '{0} se enojó contigo', '{0} ce l’ha con te', '{0} t’en veut'],
+  '{0} não está mais com raiva de você': ['{0} isn’t angry with you anymore', '{0} ya no te guarda rencor', '{0} non ce l’ha più con te', '{0} ne t’en veut plus'],
+  '{0} vai cobrar mais caro de você': ['{0} will charge you more', '{0} te va a cobrar más caro', '{0} ti farà pagare di più', '{0} va te faire payer plus cher'],
+  '{0} não quer mais te atender': ['{0} won’t serve you anymore', '{0} ya no quiere atenderte', '{0} non vuole più servirti', '{0} ne veut plus te servir'],
+  '{0} não quer mais falar com você': ['{0} won’t talk to you anymore', '{0} ya no quiere hablarte', '{0} non vuole più parlarti', '{0} ne veut plus te parler'],
+  '{0} vai te passar o número': ['{0} will give you their number', '{0} te va a dar su número', '{0} ti darà il suo numero', '{0} va te donner son numéro'],
+  'Cena nova com {0}': ['New scene with {0}', 'Escena nueva con {0}', 'Nuova scena con {0}', 'Nouvelle scène avec {0}'],
+  '{0} já aceita jogar com você': ['{0} will now play with you', '{0} ya acepta jugar contigo', '{0} ora accetta di giocare con te', '{0} accepte de jouer avec toi'],
+  'Já dá para chamar {0} para sair': ['You can now ask {0} out', 'Ya puedes invitar a salir a {0}', 'Ora puoi invitare {0} a uscire', 'Tu peux inviter {0} à sortir'],
+  'Já dá para pedir {0} em namoro': ['You can now ask {0} to be your partner', 'Ya puedes pedirle noviazgo a {0}', 'Ora puoi dichiararti a {0}', 'Tu peux déclarer ta flamme à {0}'],
+  '{0} já pode cuidar da sua carreira': ['{0} can now manage your career', '{0} ya puede manejar tu carrera', '{0} ora può gestire la tua carriera', '{0} peut gérer ta carrière'],
+  'Encontro marcado com {0}': ['Date set with {0}', 'Cita marcada con {0}', 'Appuntamento fissato con {0}', 'Rendez-vous pris avec {0}'],
+  'Você e {0} estão namorando': ['You and {0} are together', 'Tú y {0} son pareja', 'Tu e {0} state insieme', 'Toi et {0}, vous êtes ensemble'],
+  '{0} vai lembrar desse beijo': ['{0} will remember that kiss', '{0} va a recordar ese beso', '{0} ricorderà quel bacio', '{0} se souviendra de ce baiser'],
+  '{0} vai jogar com você': ['{0} is going to play with you', '{0} va a jugar contigo', '{0} giocherà con te', '{0} va jouer avec toi'],
+  'A imprensa vai cobrar isso': ['The press will bring this up', 'La prensa te lo va a recordar', 'La stampa te lo rinfaccerà', 'La presse te le rappellera'],
+  'A imprensa vai perguntar disso': ['The press will ask about this', 'La prensa va a preguntar por esto', 'La stampa ti chiederà di questo', 'La presse va t’interroger là-dessus'],
+  'O técnico vai cobrar isso': ['The coach will hold you to it', 'El técnico te lo va a exigir', 'Il mister te ne chiederà conto', 'Le coach t’en demandera des comptes'],
+  'Seu corpo vai sentir isso': ['Your body will feel this', 'Tu cuerpo lo va a sentir', 'Il tuo corpo ne risentirà', 'Ton corps va le sentir'],
+  'O resultado sai amanhã': ['The result comes out tomorrow', 'El resultado sale mañana', 'Il risultato esce domani', 'Le résultat tombe demain'],
+  'O juiz vai levar isso em conta': ['The judge will take this into account', 'El juez lo va a tener en cuenta', 'Il giudice ne terrà conto', 'Le juge en tiendra compte'],
+  'Isso ainda vai ter volta': ['This will come back to you', 'Esto va a traer consecuencias', 'Questo avrà delle conseguenze', 'Ça finira par te rattraper'],
+});
+const HudLivre = (() => {                              // procura um canto livre da tela (usado pela mariposa e pela pilha)
+  const css = () => {
+    if (document.getElementById('mariposaCss')) return;
+    const st = document.createElement('style'); st.id = 'mariposaCss';
+    st.textContent = '#mariposaHist,#efeitosHist{position:fixed;z-index:60;pointer-events:none;color:#fff0c8;font-family:var(--font-display,Silkscreen,monospace);}'
+      + '#mariposaHist{box-sizing:border-box;display:flex;align-items:center;gap:8px;max-width:330px;min-height:34px;padding:4px 11px 4px 8px;background:rgba(42,18,6,.95);border:2px solid #f0a020;box-shadow:0 3px 0 rgba(0,0,0,.4);opacity:0;transform:translateY(-8px);transition:opacity .25s ease,transform .25s ease;}'
+      + '#mariposaHist.on{opacity:1;transform:none;}#mariposaHist b{display:block;font:700 14px/1.15 var(--font-display,Silkscreen,monospace);}#mariposaHist small{display:block;margin-top:3px;font:600 12px/1.25 var(--font-body,sans-serif);color:#f2d9a0;}#mariposaHist small[hidden]{display:none;}'
+      + '.mothPx{flex:none;display:block;overflow:visible;}.mothPx .aE,.mothPx .aD{transform-box:fill-box;animation:mothAsa .34s ease-in-out infinite alternate;}.mothPx .aE{transform-origin:100% 50%;}.mothPx .aD{transform-origin:0% 50%;}@keyframes mothAsa{from{transform:scaleX(1);}to{transform:scaleX(.32);}}'
+      + '#efeitosHist{display:flex;flex-direction:column;align-items:flex-start;gap:4px;transition:opacity .18s ease;}#efeitosHist.dir{align-items:flex-end;}#efeitosHist.oc{opacity:0;}'
+      + '#efeitosHist .ef{box-sizing:border-box;display:flex;align-items:center;gap:7px;height:26px;padding:0 9px 0 7px;background:rgba(42,18,6,.95);border:2px solid #f0a020;box-shadow:0 3px 0 rgba(0,0,0,.4);font:700 12px/1 var(--font-display,Silkscreen,monospace);white-space:nowrap;animation:efEntra .24s ease-out both;}'
+      + '#efeitosHist .ef.c{border-color:#ff6f9c;}#efeitosHist .ef.b{border-color:#7ed67a;}#efeitosHist .ef.r{border-color:#ff9a5c;}#efeitosHist .ef svg{flex:none;display:block;}#efeitosHist .ef i{font-style:normal;letter-spacing:1px;}#efeitosHist .ef.c i{color:#ff9cbc;}#efeitosHist .ef.b i{color:#a6eba2;}#efeitosHist .ef.r i{color:#ffb98a;}'
+      + '#efeitosHist .ef.sai{animation:efSai .26s ease-in both;}@keyframes efEntra{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}@keyframes efSai{from{opacity:1;height:26px;margin-bottom:0;}to{opacity:0;height:0;margin-bottom:-4px;transform:translateY(-8px);}}'
+      + '@media (prefers-reduced-motion:reduce){.mothPx .aE,.mothPx .aD{animation-duration:.9s;}}';
+    document.head.appendChild(st);
+  };
+  const FORA = { SCRIPT: 1, STYLE: 1, LINK: 1, TEMPLATE: 1 }, CHEIO = { BUTTON: 1, INPUT: 1, IMG: 1, CANVAS: 1, svg: 1, SVG: 1, SELECT: 1, TEXTAREA: 1 };
+  // os retângulos do que está na tela agora: botão, texto, imagem ou caixa com fundo. O que ocupa a tela quase toda (o jogo, um fundo, a capa) não conta
+  function ocupados() {
+    const raiz = $('raizJogo') || document.body, W = innerWidth, H = innerHeight, L = [];
+    const ver = (e) => {
+      if (e.hidden || FORA[e.tagName] || e.id === 'mariposaHist' || e.id === 'efeitosHist') return;
+      const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return;
+      const r = e.getBoundingClientRect(), dentro = r.width > 2 && r.height > 2 && r.right > 0 && r.bottom > 0 && r.left < W && r.top < H, grande = r.width * r.height > W * H * 0.42;
+      if (dentro && !grande) {
+        let cheio = !!CHEIO[e.tagName] || cs.backgroundImage !== 'none' || cs.borderImageSource !== 'none' || !/^(transparent|rgba\(\d+, \d+, \d+, 0\))$/.test(cs.backgroundColor);
+        if (!cheio) for (const n of e.childNodes) if (n.nodeType === 3 && n.nodeValue.trim()) { cheio = true; break; }
+        if (cheio) { L.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); return; }
+      }
+      for (const f of e.children) ver(f);
+    };
+    for (const f of raiz.children) ver(f);
+    return L;
   }
+  const pisa = (L, x, y, w, h) => L.some((r) => x < r.x1 + 4 && x + w > r.x0 - 4 && y < r.y1 + 4 && y + h > r.y0 - 4);
+  // o primeiro canto livre para uma caixa w x h, na ordem de preferência: em cima à esquerda, em cima no meio, em cima à direita e descendo
+  function canto(w, h) {
+    const L = ocupados(), W = innerWidth, H = innerHeight, X0 = [10, 64, Math.round((W - w) / 2), W - w - 10, W - w - 64].filter((x) => x >= 4 && x + w <= W - 4);
+    for (let y = 8; y + h < H * 0.72; y += 12) for (const x of X0) if (!pisa(L, x, y, w, h)) return { x, y };
+    return { x: Math.max(4, Math.round((W - w) / 2)), y: 8 };
+  }
+  // a coluna com mais espaço para uma pilha de largura w e linhas de altura l: { x, y, n, dir }. n = quantas cabem (0 = nenhuma)
+  function coluna(w, l, max) {
+    const L = ocupados(), W = innerWidth, H = innerHeight; let m = { x: 10, y: 8, n: 0, dir: false, p: -1 };
+    const cand = []; for (const q of [10, 64, 118]) { cand.push([q, false]); cand.push([W - w - q, true]); } cand.push([Math.round((W - w) / 2), false]);
+    cand.forEach(([x, dir], i) => {
+      if (x < 4 || x + w > W - 4) return; const S = L.filter((r) => x < r.x1 + 6 && x + w > r.x0 - 6).sort((a, b) => a.y0 - b.y0); let y = 8;
+      for (const r of S.concat([{ y0: H - 4, y1: H }])) { const n = Math.min(max, Math.floor((r.y0 - 6 - y + 4) / l)); if (n > 0) { const p = n * 10 - i * 1.5 - (y > H * 0.45 ? 4 : 0); if (p > m.p) m = { x, y, n, dir, p }; } y = Math.max(y, r.y1 + 6); }
+    });
+    return m;
+  }
+  const px = (G, cor, x0, x1) => { let s = ''; G.forEach((l, y) => { for (let x = x0; x < Math.min(x1, l.length); x++) { const c = cor[l[x]]; if (!c) continue; let n = 1; while (x + n < x1 && l[x + n] === l[x]) n++; s += '<rect x="' + x + '" y="' + y + '" width="' + n + '" height="1" fill="' + c + '"/>'; x += n - 1; } }); return s; };
+  const MOTH = ['....o...o....', '.....o.o.....', 'ccc...o...ccc', 'ccccc.o.ccccc', 'ccdcccocccdcc', '.cccccoccccc.', '..ccccocccc..', '.ooooo.ooooo.', '.ooo.....ooo.', '..o.......o..'], CM = { c: '#fff0c8', o: '#f0a020', d: '#2a1206' };
+  const ASA = MOTH.map((l, y) => (y < 2 ? '.............' : l)), CORPO = MOTH.map((l, y) => (y < 2 ? l : '......' + l[6] + '......'));
+  const mariposa = (w) => '<svg class="mothPx" viewBox="0 0 13 10" width="' + w + '" height="' + Math.round(w * 10 / 13) + '" shape-rendering="crispEdges" aria-hidden="true"><g class="aE">' + px(ASA, CM, 0, 6) + '</g><g class="aD">' + px(ASA, CM, 7, 13) + '</g>' + px(CORPO, CM, 0, 13) + '</svg>';
+  const icone = (G, cor, w) => '<svg viewBox="0 0 ' + G[0].length + ' ' + G.length + '" width="' + w + '" height="' + Math.round(w * G.length / G[0].length) + '" shape-rendering="crispEdges" aria-hidden="true">' + px(G, cor, 0, G[0].length) + '</svg>';
+  const COR = icone(['.rr...rr.', 'rrrr.rrrr', 'rwrrrrrrr', 'rrrrrrrrr', '.rrrrrrr.', '..rrrrr..', '...rrr...', '....r....'], { r: '#ff6f9c', w: '#ffffff' }, 18);
+  const ROSTO = (bom) => icone(bom ? ['.vvvvvvv.', 'vvvvvvvvv', 'vvpvvvpvv', 'vvvvvvvvv', 'vvpvvvpvv', 'vvvpppvvv', 'vvvvvvvvv', '.vvvvvvv.'] : ['.vvvvvvv.', 'vvvvvvvvv', 'vvpvvvpvv', 'vvvvvvvvv', 'vvvpppvvv', 'vvpvvvpvv', 'vvvvvvvvv', '.vvvvvvv.'], { v: bom ? '#7ed67a' : '#ff9a5c', p: '#2a1206' }, 16);
+  const capa = () => { try { const c = $('carregando'); return (c && !c.hidden) || (typeof TelaEspera !== 'undefined' && TelaEspera.preta()); } catch (e) { return false; } };   // a tela está preta ou carregando
+  return { css, ocupados, pisa, canto, coluna, mariposa, COR, ROSTO, capa };
+})();
+const Mariposa = (() => {
+  const T0 = 'Quando a mariposa aparece, é porque aquilo que acabou de acontecer vai afetar a história...';
+  let el = null, at = null, tm = 0; const fila = [];
   function montar() {
     if (el && el.isConnected) return;
-    if (!document.getElementById('mariposaCss')) {
-      const st = document.createElement('style'); st.id = 'mariposaCss';
-      st.textContent = '#mariposaHist{position:fixed;z-index:60;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transition:opacity .7s ease;pointer-events:none;}'
-        + '#mariposaHist.on{opacity:1;}#mariposaHist canvas{width:85px;height:60px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 #2a1206);}'
-        + '#mariposaHist p{margin:0;max-width:84vw;text-align:center;font:700 12px/1.25 var(--font-display);letter-spacing:.04em;color:#fff0c8;text-shadow:0 2px 0 #2a1206,0 0 6px #000;}';
-      document.head.appendChild(st);
-    }
-    el = document.createElement('div'); el.id = 'mariposaHist'; el.append(desenho(), document.createElement('p'));
-    (document.getElementById('raizJogo') || document.body).appendChild(el);
+    HudLivre.css(); el = document.createElement('div'); el.id = 'mariposaHist'; el.innerHTML = HudLivre.mariposa(31) + '<div><b></b><small hidden></small></div>';
+    ($('raizJogo') || document.body).appendChild(el);
   }
-  function mostrar() {
+  const frase = (tipo, nome) => { const k = MARI_TX[tipo] || MARI_TX.historia; return Tf(k.indexOf('{0}') >= 0 && !nome ? MARI_TX.alguem : k, nome || ''); };
+  function lugar() { const r = el.getBoundingClientRect(), p = HudLivre.canto(Math.ceil(r.width) || 200, (Math.ceil(r.height) || 34) + 3); el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; }
+  // enquanto está na tela, sai da frente de uma escolha, uma fala ou um botão que abriu depois dela
+  function vigia() {
+    const r = el.getBoundingClientRect(); for (const id of ['escolha', 'dialogo', 'cenaPular']) {
+      const q = document.getElementById(id); if (!q || q.hidden) continue; for (const e of id === 'cenaPular' ? [q] : q.children) { const b = e.getBoundingClientRect(); if (b.width && HudLivre.pisa([{ x0: b.left, y0: b.top, x1: b.right, y1: b.bottom }], r.left, r.top, r.width, r.height)) { lugar(); return; } }
+    }
+  }
+  function anda() {
+    tm = 0; const n = performance.now();
+    if (at) { if (n < at.fim) { vigia(); tm = setTimeout(anda, 200); return; } el.classList.remove('on'); at = null; tm = setTimeout(anda, 320); return; }
+    const q = fila[0]; if (!q) return;
+    if (HudLivre.capa() && n - q.t < 6000) { tm = setTimeout(anda, 200); return; }   // tela preta: espera abrir (até 6 s)
+    fila.shift(); montar(); el.querySelector('b').textContent = q.frase; const p = el.querySelector('small'); p.hidden = !q.primeira; p.textContent = q.primeira ? T(T0) : '';
+    lugar(); void el.offsetWidth; el.classList.add('on'); q.fim = n + q.dur; at = q; tm = setTimeout(anda, 200);
+  }
+  function mostrar(tipo, nome) {
     try {
-      montar();
+      const f = frase(tipo, nome), igual = at && at.frase === f ? at : fila.find((q) => q.frase === f); if (igual) return igual.p;   // o mesmo aviso duas vezes seguidas é um só
       const primeira = !PERSONAGEM.mothTexto; PERSONAGEM.mothTexto = true;
-      const p = el.querySelector('p'); p.textContent = primeira ? T('Quando a mariposa aparece, é porque aquilo que acabou de acontecer vai afetar a história...') : ''; p.style.display = primeira ? '' : 'none';
-      const dur = primeira ? 5200 : 2600; fimEm = Date.now() + dur; texto = primeira;
-      void el.offsetWidth; el.classList.add('on'); clearTimeout(tm); tm = setTimeout(() => { if (el) el.classList.remove('on'); }, dur);
-      return new Promise((ok) => setTimeout(ok, dur + 700));
+      const q = { frase: f, primeira, dur: primeira ? 5200 : 2600, t: performance.now(), fim: 0, p: null }; q.p = new Promise((ok) => setTimeout(ok, q.dur + 700));
+      fila.push(q); Efeitos.mariposa(f); if (!tm) anda(); return q.p;
     } catch (e) { console.warn('[Mariposa]', e); return Promise.resolve(); }
   }
-  const visivel = () => Date.now() < fimEm;
-  const comTexto = () => visivel() && texto;                           // com a explicação embaixo (quem escreve no alto da tela desce um pouco)
-  return { mostrar, visivel, comTexto };
+  function limpar() { fila.length = 0; at = null; clearTimeout(tm); tm = 0; if (el) el.classList.remove('on'); }   // saiu para o menu: o aviso não vai junto
+  const visivel = () => !!(at || fila.length);
+  const comTexto = () => !!(at && at.primeira);                        // com a explicação da primeira vez
+  return { mostrar, visivel, comTexto, frase, limpar };
+})();
+const Efeitos = (() => {
+  const VIDA = 2700, LINHA = 30, MAX = 4;
+  let cor = {}, tra = {}, mar = [], ha = false, tm = 0, calmo = 0, cena = 0, el = null, fila = [], vivos = [], onde = null, tOnde = 0, tEntra = 0, tSai = 0, tAnt = 0, semLugar = 0;
+  const M = { aoFim: null };
+  const liga = () => { ha = true; if (!tm) { calmo = tAnt = performance.now(); tm = setInterval(tick, 120); } };
+  function coracao(id, n, nome, extra) { if (!n) return; const q = cor[id] || (cor[id] = { n: 0, nome, extra: null }); q.n += n; q.nome = nome; q.extra = extra || null; liga(); }
+  function traco(eixo, n) { if (!n) return; tra[eixo] = (tra[eixo] || 0) + n; liga(); }
+  function mariposa(frase) { if (!mar.includes(frase)) mar.push(frase); if (tm) return; liga(); ha = false; }   // sozinha não abre a pilha (a caixinha dela já apareceu)
+  const marcar = (sim) => { if (sim) cena = performance.now(); };
+  const aberta = (id) => { const q = document.getElementById(id); return !!(q && !q.hidden && q.offsetParent !== null); };
+  // tem alguém falando, uma escolha, um cartão ou uma partida na tela?
+  function ocupado() {
+    try {
+      if (typeof Dialogo !== 'undefined' && Dialogo.aberto()) return true;
+      if (document.querySelector('#escolha:not([hidden])')) return true;
+      if (typeof Historia !== 'undefined' && Historia.emPartida()) return true;
+      const p = $('pauseScreen'); if (p && !p.hidden) return true;
+      for (const id of ['mtCard', 'cvCard', 'csP', 'rlLeg']) { const q = document.getElementById(id); if (q && !q.hidden && getComputedStyle(q).display !== 'none') return true; }
+    } catch (e) { /* segue */ }
+    return HudLivre.capa();
+  }
+  const mais = (v) => '+'.repeat(Math.abs(v) < 4 ? 1 : Math.abs(v) < 10 ? 2 : 3);
+  function montar() {                                                    // junta o que aconteceu numa lista de quadradinhos
+    let novas = []; try { novas = (M.aoFim && M.aoFim(Object.keys(cor))) || []; } catch (e) { console.warn('[Efeitos]', e); }
+    const L = [], cor0 = cor, tra0 = tra, mar0 = mar; cor = {}; tra = {}; mar = []; ha = false;   // esvazia ANTES de montar: um erro aqui não fica se repetindo
+    montarLista(L, cor0, tra0, mar0, novas); return L;
+  }
+  function montarLista(L, cor, tra, mar, novas) {
+    const ids = Object.keys(cor).filter((id) => cor[id].n), eixos = Object.keys(tra).filter((k) => Math.abs(tra[k]) >= 1 && ESPECTROS[k]);
+    if (ids.length || eixos.length || novas.length) for (const f of mar) L.push({ c: 'm', ic: HudLivre.mariposa(21), t: f });
+    for (const id of ids) { const q = cor[id], x = q.extra || ''; L.push({ c: 'c', ic: HudLivre.COR, t: T(q.nome), v: (q.n > 0 ? '+' : '\u2212') + Math.abs(q.n) + (x ? ' (' + x + ')' : '') }); }
+    for (const k of eixos) { const bom = tra[k] > 0; L.push({ c: bom ? 'b' : 'r', ic: HudLivre.ROSTO(bom), t: T(ESPECTROS[k].polos[bom ? 0 : 1]), v: mais(tra[k]) }); }
+    for (const f of novas) L.push({ c: 'm', ic: HudLivre.mariposa(21), t: f });
+  }
+  function caixa() { if (el && el.isConnected) return; HudLivre.css(); el = document.createElement('div'); el.id = 'efeitosHist'; ($('raizJogo') || document.body).appendChild(el); }
+  function criar(q) { const d = document.createElement('div'); d.className = 'ef ' + q.c; d.innerHTML = q.ic + '<span></span>' + (q.v ? '<i></i>' : ''); d.querySelector('span').textContent = q.t; if (q.v) d.querySelector('i').textContent = q.v; return d; }
+  function medir(L) { const m = document.createElement('div'); m.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;'; el.appendChild(m); let w = 80; for (const q of L) { const d = criar(q); d.style.cssText = 'position:absolute;animation:none;'; m.appendChild(d); w = Math.max(w, d.offsetWidth); } m.remove(); return Math.ceil(w) + 2; }
+  function achar(n) {
+    const w = medir(fila.concat(vivos.map((v) => v.q))), c = HudLivre.coluna(w, LINHA, MAX); tOnde = n;
+    if (!c.n) { if (n - semLugar < 7000) { onde = null; return; } c.n = 1; c.x = Math.max(4, Math.round((innerWidth - w) / 2)); c.y = 8; c.dir = false; }   // sem espaço nenhum por 7 s: um por vez, em cima
+    semLugar = n; onde = c; el.classList.toggle('dir', c.dir); el.style.top = c.y + 'px'; el.style.left = c.dir ? 'auto' : c.x + 'px'; el.style.right = c.dir ? innerWidth - c.x - w + 'px' : 'auto';
+  }
+  function tick() {
+    const n = performance.now(), dt = Math.min(400, n - tAnt), oc = ocupado(); tAnt = n; if (oc) calmo = n;
+    if (!fila.length && !vivos.length) {
+      if (!ha) { if (!oc && n - calmo > 5000) { mar = []; clearInterval(tm); tm = 0; } return; }
+      if (oc || (typeof Mariposa !== 'undefined' && Mariposa.visivel()) || n - calmo < (n - cena < 400 ? 6500 : 600)) return;   // numa cena, espera ela acabar (uma pausa entre duas falas não é o fim)
+      fila = montar(); if (!fila.length) return; caixa(); onde = null; semLugar = n; tEntra = tSai = 0;
+    }
+    const tapa = oc || (typeof Mariposa !== 'undefined' && Mariposa.visivel()); el.classList.toggle('oc', tapa); if (tapa) return;   // começou outra conversa (ou veio a mariposa): some e continua depois, de onde parou
+    if (!onde || n - tOnde > 900) { if (!vivos.length) achar(n); else { const r = el.getBoundingClientRect(); if (HudLivre.pisa(HudLivre.ocupados(), r.left + 2, r.top + 2, r.width - 4, r.height - 4)) achar(n); tOnde = n; } }
+    for (const v of vivos) v.t += dt;
+    if (onde && fila.length && vivos.length < onde.n) {                  // tem vaga: entra o próximo (só depois do que saiu terminar de sumir)
+      if (n - tEntra > 230 && n - tSai > 250) { tEntra = n; const q = fila.shift(), d = criar(q); el.appendChild(d); vivos.push({ q, d, t: 0 }); }
+    } else {
+      const p = vivos[0]; if (p && (p.t >= VIDA || (onde && vivos.length > onde.n)) && n - tSai > 330) { tSai = n; vivos.shift(); p.d.classList.add('sai'); setTimeout(() => p.d.remove(), 270); }
+    }
+  }
+  function limpar() { cor = {}; tra = {}; mar = []; ha = false; fila = []; vivos = []; if (el) el.innerHTML = ''; try { Mariposa.limpar(); } catch (e) { /* ainda não carregou */ } }
+  return { coracao, traco, mariposa, marcar, limpar, ocupado, pendente: () => ha || !!(fila.length || vivos.length), set aoFim(f) { M.aoFim = f; }, _ver: () => ({ cor, tra, mar, fila, vivos, onde }) };
 })();
 
 const Escolha = (() => {                              // caixa de ESCOLHAS (reutilizável): Escolha.mostrar(titulo, ['op1', 'op2']) → Promise(índice)
@@ -26168,7 +26338,7 @@ const HistoriaSave = (() => {
     tudo,
     ler(fase) { if (fase == null) return tudo(); if (!nomeOk(fase)) return null; const h = tudo(); return h[fase] === undefined ? null : h[fase]; },
     gravar(fase, dados) { if (!nomeOk(fase)) throw new Error('historia.gravar: nome de fase inválido'); const h = tudo(); h[fase] = dados; salvo.gravar(CHAVE, h); PERSONAGEM.historia = h; return h; },
-    limpar() { salvo.gravar(CHAVE, {}); PERSONAGEM.historia = {}; },       // história nova: ninguém herda dados de uma história anterior
+    limpar() { salvo.gravar(CHAVE, {}); PERSONAGEM.historia = {}; try { Efeitos.limpar(); } catch (e) { /* sem avisos pendentes */ } },       // história nova: ninguém herda dados de uma história anterior
   };
 })();
 
@@ -26374,7 +26544,7 @@ const Espectros = (() => {
     const real = delta;                                                                          // soma simples: −7 e depois −10 = −17 (sem retorno decrescente)
     const v1 = clamp(v0 + real, -100, 100); e.v[eixo] = Math.round(v1 * 10) / 10;
     e.hist.push({ eixo, d: Math.round(real * 10) / 10, motivo: motivo || '', t: Date.now() }); if (e.hist.length > 60) e.hist.splice(0, e.hist.length - 60);
-    gravar(e);
+    gravar(e); try { Efeitos.traco(eixo, v1 - v0); } catch (err) { /* sem a pilha de avisos */ }   // (8.16.0) o jeito do personagem mudou: um quadradinho na pilha, no fim da conversa
     return faixa(v1) !== faixa(v0) || Math.sign(v1) !== Math.sign(v0) ? { eixo, v: v1, rotulo: rotulo(eixo, v1) } : null;   // cruzou uma faixa
   }
   // multiplicador gradual de um efeito (1 = nada): soma a contribuição de cada eixo e das condições ativas

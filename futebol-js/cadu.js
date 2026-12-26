@@ -812,7 +812,7 @@
         if (r === 1) { await fala('jog', ops[1]); await fala('cadu', tt(X('Ufa. Quer dizer... beleza. Valeu por lembrar de mim.', 'Phew. I mean... okay. Thanks for thinking of me.', 'Uf. O sea... bueno. Gracias por acordarte de mí.', 'Uff. Cioè... va bene. Grazie per aver pensato a me.', 'Ouf. Enfin... d’accord. Merci d’avoir pensé à moi.'))); return; }
         await fala('jog', ops[0]);
         await fala('cadu', tt(X('...Tá bom. Mas não fala que eu não avisei! Eu vou no gol. E se a bola vier forte, eu desvio.', '...Okay. But don’t say I didn’t warn you! I’ll be in goal. And if the ball comes hard, I’m dodging.', '...Está bien. ¡Pero no digas que no te avisé! Voy al arco. Y si la pelota viene fuerte, la esquivo.', '...Va bene. Ma non dire che non ti ho avvisato! Vado in porta. E se la palla arriva forte, mi scanso.', '...D’accord. Mais ne dis pas que je ne t’ai pas prévenu ! Je vais dans les buts. Et si le ballon arrive fort, je l’esquive.')));
-        c.convidouJogo = true; api.mariposa();
+        c.convidouJogo = true; api.mariposa('jogo', 'cadu');
       } else if ((c.jogos | 0) >= 3) await fala('cadu', tt(X('Bora! Eu tô até treinando no quintal: meu pai chuta e eu defendo. Ele chuta muito mal, mas é treino.', 'Let’s go! I’ve even been training in the backyard: my dad shoots and I save. He shoots really badly, but it’s practice.', '¡Vamos! Hasta estoy entrenando en el patio: mi papá patea y yo atajo. Patea muy mal, pero es entrenamiento.', 'Andiamo! Mi sto pure allenando in cortile: mio padre tira e io paro. Tira malissimo, ma è allenamento.', 'Allez ! Je m’entraîne même dans le jardin : mon père tire et j’arrête. Il tire super mal, mais c’est de l’entraînement.')));
       else await fala('cadu', tt(X('De novo? ...Tá. Eu vou. Mas eu continuo indo no gol, hein.', 'Again? ...Okay. I’ll come. But I’m still going in goal, huh.', '¿Otra vez? ...Bueno. Voy. Pero sigo yendo al arco, ¿eh?', 'Di nuovo? ...Va bene. Vengo. Ma io resto in porta, eh.', 'Encore ? ...D’accord. Je viens. Mais je reste dans les buts, hein.')));
       const n = proximoDiaDeJogo(Jm.dias);
@@ -847,7 +847,6 @@
       const hoje = diaE === dia();
       if (n === 0) {
         await fala('cadu', tt(X('Um encontro? Comigo? ...Ninguém nunca me chamou pra sair. Desculpa, eu tô vermelho, né? Sim. Sim! Eu quero.', 'A date? With me? ...Nobody’s ever asked me out to anything. Sorry, I’m turning red, aren’t I? Yes. Yes! I want to.', '¿Una cita? ¿Conmigo? ...Nadie me invitó nunca a nada. Perdón, me puse colorado, ¿no? Sí. ¡Sí! Quiero.', 'Un appuntamento? Con me? ...Nessuno mi ha mai invitato a niente. Scusa, sono diventato rosso, vero? Sì. Sì! Lo voglio.', 'Un rendez-vous ? Avec moi ? ...Personne ne m’a jamais invité nulle part. Pardon, je rougis, hein ? Oui. Oui ! Je veux bien.')));
-        api.mariposa();
       } else await fala('cadu', tt(X('De novo? Eu já tinha até planejado. Tá no caderno. Página do meio.', 'Again? I’d already planned it. It’s in my notebook. Middle page.', '¿Otra vez? Ya lo tenía planeado. Está en el cuaderno. Página del medio.', 'Di nuovo? L’avevo già programmato. È sul quaderno. Pagina centrale.', 'Encore ? Je l’avais déjà prévu. C’est dans le carnet. Page du milieu.')));
       const LUG = {
         pier: X('Sábado, 17h, na ponta do píer. Eu levo duas varas e a gente vê o pôr do sol pescando.', 'Saturday, 5 PM, at the end of the pier. I’ll bring two rods and we’ll watch the sunset while we fish.', 'Sábado, 17h, en la punta del muelle. Llevo dos cañas y vemos el atardecer pescando.', 'Sabato, alle 17, in fondo al pontile. Porto due canne e guardiamo il tramonto pescando.', 'Samedi, 17 h, au bout du ponton. J’apporte deux cannes et on regarde le coucher de soleil en pêchant.'),
@@ -859,7 +858,7 @@
       if (M.pulou) await fala('cadu', api.avisoSemanaComJogo(M.pulouDia));          // (7.6.21) essa semana tem jogo: é na seguinte
       if (outroE && api.avisoOutroEncontro) await fala('cadu', api.avisoOutroEncontro(diaE));   // (8.0.12) pulou por causa de outro encontro: diz o dia
       if (hoje) await fala('cadu', tt(X('...E é hoje! Ainda dá tempo.', '...And it’s today! There’s still time.', '...¡Y es hoy! Todavía hay tiempo.', '...Ed è oggi! C’è ancora tempo.', '...Et c’est aujourd’hui ! On a encore le temps.')));
-      c.encontro = { lugar: lugarE, dia: diaE, hora: HORA_ENC[lugarE], feito: false }; mudouAgenda(); gravar(); mostrarMissaoC();
+      c.encontro = { lugar: lugarE, dia: diaE, hora: HORA_ENC[lugarE], feito: false }; api.mariposa('encontro', 'cadu'); mudouAgenda(); gravar(); mostrarMissaoC();
     }
     function textoMissao(E) {
       const M2 = { pier: X('Missão: sábado às 17h, encontro com o Cadu na ponta do píer.', 'Mission: Saturday at 5 PM, date with Cadu at the end of the pier.', 'Misión: sábado a las 17h, cita con Cadu en la punta del muelle.', 'Missione: sabato alle 17, appuntamento con Cadu in fondo al pontile.', 'Mission : samedi à 17 h, rendez-vous avec Cadu au bout du ponton.'),
@@ -934,7 +933,7 @@
     }
     function limparMissaoC() { const s = S(); if (ehMissaoC(s.missao)) { s.missao = ''; api.recolherMissao(); api.definirMarca(null); } }
     function boloCadu() {
-      const c = CA(); c.bolos = (c.bolos | 0) + 1; somarC(-20);
+      const c = CA(); c.bolos = (c.bolos | 0) + 1; somarC(-20); api.mariposa('lembra', 'cadu');   // (8.16.0) no segundo bolo, nunca mais
       if (c.bolos >= 2) c.fechou = true;
       limparMissaoC();
       try { if (typeof Espectros !== 'undefined') Espectros.mover('tranquilo', -15, 'deu bolo no Cadu'); } catch (e) { /* ok */ }
@@ -1000,12 +999,12 @@
           c.cena30 = 'grossa';
         } else {
           await fala('jog', ops[r]);
-          if (r === 0) { await fala('cadu', tt(X('...Ninguém nunca falou desse jeito comigo. Coisa de dono. Vou escrever isso aqui em cima.', '...Nobody’s ever talked to me like that. What owners do. I’m writing that up here at the top.', '...Nadie me habló nunca así. Cosa de dueño. Voy a escribir eso aquí arriba.', '...Nessuno mi ha mai parlato così. Da titolare. Lo scrivo qui in cima.', '...Personne ne m’a jamais parlé comme ça. Un truc de patron. Je vais l’écrire ici, en haut.'))); somarC(5); api.mariposa(); c.cena30 = 'apoio'; }
+          if (r === 0) { await fala('cadu', tt(X('...Ninguém nunca falou desse jeito comigo. Coisa de dono. Vou escrever isso aqui em cima.', '...Nobody’s ever talked to me like that. What owners do. I’m writing that up here at the top.', '...Nadie me habló nunca así. Cosa de dueño. Voy a escribir eso aquí arriba.', '...Nessuno mi ha mai parlato così. Da titolare. Lo scrivo qui in cima.', '...Personne ne m’a jamais parlé comme ça. Un truc de patron. Je vais l’écrire ici, en haut.'))); somarC(5); c.cena30 = 'apoio'; }
           else { await fala('cadu', tt(X('Eu amo aquele mercado. Mas ele é o sonho do meu pai. Eu quero descobrir qual é o meu.', 'I love that market. But it’s my dad’s dream. I want to find out what mine is.', 'Amo ese almacén. Pero es el sueño de mi papá. Quiero descubrir cuál es el mío.', 'Amo quel negozio. Ma è il sogno di mio padre. Voglio scoprire qual è il mio.', 'J’adore cette supérette. Mais c’est le rêve de mon père. Je veux découvrir quel est le mien.'))); somarC(3); c.cena30 = 'duvida'; }
           const q2 = tt(X('Se um dia sair... que nome você daria?', 'If it ever happens... what name would you give it?', 'Si algún día sale... ¿qué nombre le pondrías?', 'Se un giorno succede... che nome gli daresti?', 'Si ça se fait un jour... tu lui donnerais quel nom ?'));
           await fala('cadu', q2);
           const ks = ['cadu', 'sapo', 'ponto'], o2 = ks.map((k) => tt(NOMES[k].op));
-          const r2 = await escolher(q2, o2); await fala('jog', o2[r2]); c.nome = ks[r2] || 'cadu';
+          const r2 = await escolher(q2, o2); await fala('jog', o2[r2]); c.nome = ks[r2] || 'cadu'; api.mariposa('lembra', 'cadu');   // (8.16.0) o nome fica na placa do quiosque
           // escreve o nome no alto da página: a caneta anda e a palavra aparece
           Dialogo.esconder(); { const nm = placaMesh(nomeNegocio(), '#f4f4ec', '#2a3f66', 0.26, 0.055); nm.rotation.x = -Math.PI / 2; nm.position.set(0, 0.031, -0.078); nm.scale.x = 0.02; A.caderno.add(nm); const cn = Dr().naMao(A, 'D', canetaMesh(), { rx: 0, rz: 0.5 }); let kE = 0; A.poseFn = (Q, m) => { poseJoelhos(Q, m); m.bracoD.rotation.z = 0.78; m.bracoD.rotation.x = 0.36 - kE * 0.22 + Math.sin(kE * 60) * 0.03; usarCotovelo(m.bracoD, 0, 0.72 + Math.sin(kE * 74) * 0.05); };
             Dr().detalhe(pag, { x: l0.x + fx * 0.8 + lx / ln * 0.6, y: 1.65, z: l0.z + fz * 0.8 + lz / ln * 0.6 }, { fixo: true }); await Dr().tween(1700, (k) => { kE = k; nm.scale.x = Math.max(0.02, k); nm.position.x = -0.13 * (1 - k); }, true); await esperar(700); soltar(cn); A.poseFn = poseJoelhos; Dr().plano('dois', A, J, { linhas: 1 }); }
@@ -1077,7 +1076,7 @@
           await fala('pai', tt(X('Eu comecei do zero também, filho. Com uma banquinha de verdura na feira. Lembra do pote de moedas da minhoca, de quando você era pequeno? Eu nunca gastei. Tá tudo guardado. É seu.', 'I started from scratch too, son. With a little vegetable stall at the market. Remember the jar of worm money from when you were little? I never spent it. It’s all saved. It’s yours.', 'Yo también empecé de cero, hijo. Con un puestito de verduras en la feria. ¿Te acuerdas del frasco de monedas de las lombrices, de cuando eras chico? Nunca lo gasté. Está todo guardado. Es tuyo.', 'Anch’io sono partito da zero, figliolo. Con una bancarella di verdura al mercato. Ti ricordi il barattolo delle monete dei vermi, di quando eri piccolo? Non l’ho mai speso. È tutto lì. È tuo.', 'Moi aussi, je suis parti de zéro, fiston. Avec un petit étal de légumes au marché. Tu te souviens du pot de pièces des vers de terre, quand tu étais petit ? Je ne l’ai jamais dépensé. Tout est gardé. C’est à toi.')));
           // o pote sai do bolso do avental direto para as mãos do Cadu; depois, o abraço
           await darPote(Pa, A); await Dr().abraco(Pa, A, { ms: 3000 }); await Promise.all([andar(A, [[P.x + 0.75, P.z + 2.05]], 1.1), andar(Pa, [[P.x, P.z + 0.8]], 1.1)]); chao(A); chao(Pa);
-          somarC(5); api.mariposa(); c.cena60 = 'coragem';
+          somarC(5); c.cena60 = 'coragem';
         } else {
           await fala('jog', ops[1]);
           await fala('pai', tt(X('É verdade, filho?', 'Is that true, son?', '¿Es verdad, hijo?', 'È vero, figliolo?', 'C’est vrai, fiston ?')));
@@ -1164,7 +1163,7 @@
         const r = await escolher(q, ops);
         if (r === 2) {
           await api.falaGrossa('cadu', 'cadu', ops[2], tt(X('...Três meses, então. Vou fazer valer cada um.', '...Three months, then. I’ll make every one count.', '...Tres meses, entonces. Voy a hacer que valga cada uno.', '...Tre mesi, allora. Farò valere ognuno di essi.', '...Trois mois, alors. Je vais faire compter chacun d’eux.')));
-          c.cena100 = 'grossa';
+          c.cena100 = 'grossa'; api.mariposa('lembra', 'cadu');
         } else {
           await fala('jog', ops[r]);
           await fala('cadu', r === 0 ? tt(X('Tucunaré do lago, pescado pelo seu Bené e assado pelo dono. Saindo!', 'Peacock bass from the lake, caught by Mr. Bené and grilled by the owner. Coming right up!', 'Tucunaré del lago, pescado por don Bené y asado por el dueño. ¡Ya sale!', 'Tucunaré del lago, pescato dal signor Bené e arrostito dal titolare. In arrivo!', 'Du tucunaré du lac, pêché par M. Bené et grillé par le patron. Ça arrive !'))
@@ -1175,7 +1174,7 @@
           { const vem = Dr().andarAte(A, [[K.x + 1.55, K.z + 0.95], [K.x + 2.6, K.z + 1.9], [K.x + 2.7, K.z - 1.6], [K.x + 0.9, K.z - 2.6]], 2.5); cam({ px: K.x + 1.4, py: 2.0, pz: K.z - 6.6, tx: K.x + 0.7, ty: 0.95, tz: K.z - 1.6 }); await esperar(600); andar(J, [[K.x - 0.3, K.z - 2.6]], 1.1); await vem; }
           await Dr().abraco(A, J, { ms: 2800, coracao: true });
           await fala('cadu', tt(X('Obrigado por acreditar quando nem eu acreditava, {0}.', 'Thank you for believing in me when even I didn’t, {0}.', 'Gracias por creer cuando ni yo creía, {0}.', 'Grazie per averci creduto quando nemmeno io ci credevo, {0}.', 'Merci d’y avoir cru quand même moi je n’y croyais pas, {0}.')));
-          somarC(5); api.mariposa(); c.cena100 = r === 0 ? 'espeto' : 'acai';
+          somarC(5); c.cena100 = r === 0 ? 'espeto' : 'acai';
         }
         Dialogo.esconder(); await preto(true, 700);
       } catch (e) { console.error(e); try { Dialogo.esconder(); } catch (e2) { /* nada */ } }
@@ -1288,7 +1287,7 @@
       const de = (d) => { A.x = c0.x - ux * d / 2; A.z = c0.z - uz * d / 2; J.x = c0.x + ux * d / 2; J.z = c0.z + uz * d / 2; A.yaw = A.yawAlvo = yawPara(ux, uz); J.yaw = J.yawAlvo = yawPara(-ux, -uz); };
       let beijou = false;
       if (r === 0) { de(api.ABRACO_D); A.gesto = J.gesto = 'abraco'; await esperar(3200); }
-      else if (r === 1 && podeBeijo) { de(api.BEIJO_D || 0.66); A.gesto = J.gesto = 'beijo'; api.coracoes(c0.x, 1.8, c0.z); api.mariposa(); await esperar(2500); beijou = true; api.relBeijo('cadu'); }
+      else if (r === 1 && podeBeijo) { de(api.BEIJO_D || 0.66); A.gesto = J.gesto = 'beijo'; api.coracoes(c0.x, 1.8, c0.z); api.mariposa('beijo', 'cadu'); await esperar(2500); beijou = true; api.relBeijo('cadu'); }
       else if (r === 1) {
         await fala('cadu', tt(X('Calma... eu sou devagar nisso. Um passo de cada vez, tá? ...Mas eu gostei que você quis.', 'Easy... I’m slow with this. One step at a time, okay? ...But I liked that you wanted to.', 'Tranquilo... soy lento en esto. Un paso a la vez, ¿sí? ...Pero me gustó que quisieras.|Tranquila... soy lento en esto. Un paso a la vez, ¿sí? ...Pero me gustó que quisieras.', 'Calma... sono lento in queste cose. Un passo alla volta, va bene? ...Ma mi è piaciuto che tu volessi.', 'Doucement... je suis lent pour ça. Un pas à la fois, d’accord ? ...Mais j’ai aimé que tu en aies envie.')));
         de(0.9); A.gesto = J.gesto = 'tocaAqui'; A.t = J.t = 0; await esperar(1300);
@@ -1344,7 +1343,7 @@
         A.gesto = J.gesto = null; A.x = P0.x; A.z = P0.z; J.x = P0.x + ux * 1.1; J.z = P0.z + uz * 1.1;
         await fala('cadu', tt(X('Meu pai vai fazer churrasco. Ele faz churrasco pra tudo. Prepara, que agora você é da família.', 'My dad is going to throw a barbecue. He throws a barbecue for everything. Get ready, you’re family now.', 'Mi papá va a hacer un asado. Hace asado por todo. Prepárate, que ahora eres de la familia.', 'Mio padre farà una grigliata. Fa una grigliata per qualsiasi cosa. Preparati, adesso sei di famiglia.', 'Mon père va faire un barbecue. Il fait un barbecue pour tout. Prépare-toi, maintenant tu fais partie de la famille.')));
         Dialogo.esconder();
-        c.namorando = api.relNamoro('cadu'); api.mariposa(); gravar();
+        c.namorando = api.relNamoro('cadu'); api.mariposa('namoro', 'cadu'); gravar();
         api.aviso(T(TX.namorando)); setTimeout(() => { if (S()) api.aviso(''); }, 3600);
       } finally { soltarCena(A); some(); A.gesto = null; mudouAgenda(); terminar(); }
     }
@@ -1406,7 +1405,7 @@
         c.semGol = (c.semGol | 0) + 1; A.gesto = 'ri';
         if (c.semGol === 1) {
           await fala('cadu', tt(X('EU NÃO TOMEI GOL! Nenhum! Zero! Você viu isso, {0}?! Eu vou contar pro meu pai, pro Bené, pros peixes do lago...', 'I DIDN’T LET ONE IN! Not one! Zero! Did you see that, {0}?! I’m telling my dad, Bené, the fish in the lake...', '¡NO ME HICIERON GOL! ¡Ninguno! ¡Cero! ¿Viste eso, {0}?! Le voy a contar a mi papá, a Bené, a los peces del lago...', 'NON HO PRESO GOL! Nemmeno uno! Zero! Hai visto, {0}?! Lo dico a mio padre, a Bené, ai pesci del lago...', 'JE N’AI PAS ENCAISSÉ DE BUT ! Pas un seul ! Zéro ! Tu as vu ça, {0} ?! Je vais le dire à mon père, à Bené, aux poissons du lac...')));
-          api.mariposa(); somarC(3);
+          api.mariposa('lembra', 'cadu'); somarC(3);   // (8.16.0) ele passa a contar os jogos sem tomar gol
         } else await fala('cadu', tt(X('Zero de novo! {1} jogos sem tomar gol! Eu tô ficando bom? Eu tô ficando bom!', 'Zero again! {1} clean sheets! Am I getting good? I’m getting good!', '¡Cero otra vez! ¡{1} partidos sin que me hagan gol! ¿Me estoy volviendo bueno? ¡Me estoy volviendo bueno!', 'Di nuovo zero! {1} partite senza prendere gol! Sto diventando bravo? Sto diventando bravo!', 'Encore zéro ! {1} matchs sans encaisser de but ! Je deviens bon ? Je deviens bon !')).split('{1}').join(String(c.semGol)));
         if (venceu) await fala('cadu', tt(X('E ainda ganhamos! Hoje é o melhor dia da minha vida esportiva. Que, tá, é curta.', 'And we won too! Today is the best day of my sports career. Which, okay, is short.', '¡Y encima ganamos! Hoy es el mejor día de mi vida deportiva. Que, bueno, es corta.', 'E abbiamo pure vinto! Oggi è il giorno più bello della mia carriera sportiva. Che, va bene, è breve.', 'Et en plus on a gagné ! Aujourd’hui, c’est le plus beau jour de ma carrière sportive. Qui, d’accord, est courte.')));
         A.gesto = null;

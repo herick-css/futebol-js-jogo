@@ -12,7 +12,7 @@
    - OS CORAÇÕES: cada conversa por mensagem conta como uma conversa de verdade (+2, até 2 por dia com cada um, somando com as conversas de rua).
    - AS FALAS: mensagens1.js a mensagens4.js, 50 mensagens novas por pessoa, mais as falas do passeio e das datas. voz(id, grupo) sorteia sem repetir até acabar.
      Cada linha é "pt|en|es|it|fr" e {0} é o nome do jogador. Grupos das 50: oi, trab, livre, bola, conta, conselho, reage, noite, sair.
-   - criar(api) devolve { voz, tem, oferecer, ids, enviar, naoLidas, tela, chave, voltar, tick, limpar, _M }.
+   - criar(api) devolve { voz, tem, passa, oferecer, ids, enviar, naoLidas, tela, chave, voltar, tick, limpar, _M }.
    - Salva dados.zapC = { id: { d: dia, m: [{ e: 1 se foi o jogador, t, q, n: 1 se não lida }], u: { grupo: [já usadas] }, h: { dia, n } } } (as 24 últimas) e dados.zapP (as
      respostas a caminho). O texto fica guardado na língua em que foi escrito.
    - DESEMPENHO: nada por quadro além de olhar a hora das respostas a caminho; a tela só é refeita quando a chave muda.
@@ -103,7 +103,8 @@
     }
     const abrirEm = (id) => { M.id = tem(id) ? id : null; M.esc = false; };
     function limparTela(el) { el.classList.remove('zapOn'); for (const c of ['.zt', '.zb']) { const e = el.querySelector(c); if (e) e.remove(); } }
-    return { voz, tem, oferecer, ids, enviar, assuntos, naoLidas, tela, chave, abrirEm, limparTela, tick, limpar: () => { M.id = null; }, _M: M, POR_DIA };
+    const passa = (id) => !!DADOS()[id] && !tem(id);                       // (8.16.0) ainda vai passar o número (o cidade.js avisa quando chega em 20 corações)
+    return { voz, tem, passa, oferecer, ids, enviar, assuntos, naoLidas, tela, chave, abrirEm, limparTela, tick, limpar: () => { M.id = null; }, _M: M, POR_DIA };
   }
 
   const mod = { id: 'contatos', nome: 'Os contatos do Zap Zap', nucleoMinimo: '8.9.0', iniciar: async () => {}, criar };

@@ -121,11 +121,11 @@
       const ac = typeof d.acordouHora === 'number' ? d.acordouHora : 7;
       return ((d.hora - ac) + 24) % 24 >= 12 ? 'interna' : '';
     }
-    async function avisar() { const d = dd(); d.avisoFomeDia = d.dia; try { await api.mariposa(); } catch (e) { /* nada */ } await avisoCard(t(TX.fomeTxt), t(TX.fomeTit)); gravar(); }   // (a mariposa primeiro: a legenda dela passava por cima do cartão)
+    async function avisar() { const d = dd(); d.avisoFomeDia = d.dia; try { await api.mariposa('corpo'); } catch (e) { /* nada */ } await avisoCard(t(TX.fomeTxt), t(TX.fomeTit)); gravar(); }   // (a mariposa primeiro: a legenda dela passava por cima do cartão)
     // a INTERNAÇÃO: tela preta, o lugar vira o hospital e ele acorda ao lado da maca (quem chama já segurou o M.ocupado)
     async function internar() {
       const s = api.S(); s.modo = 'cena'; api.UI().ctl.hidden = true;
-      try { await api.mariposa(); } catch (e) { /* nada */ }
+      try { await api.mariposa('corpo'); } catch (e) { /* nada */ }
       await avisoCard(t(TX.apagouTxt), t(TX.apagouTit));
       await api.preto(true, 900);
       { const d0 = dd(); d0.soroDia = d0.dia; d0.diasSemComer = 0; d0.avisoFomeDia = d0.dia; }   // já conta: se o lugar não abrir, a internação não fica repetindo

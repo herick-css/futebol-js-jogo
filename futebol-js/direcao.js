@@ -262,12 +262,10 @@
     }
 
     // ---------------------------------------------------------------- abrir e fechar
-    // a mariposa (o aviso de que a escolha muda a história) fica pequena no canto durante as cenas: no meio ela tapava os rostos
-    function estilo() { if (document.getElementById('dirCss')) return; const e = document.createElement('style'); e.id = 'dirCss'; e.textContent = '.dirCena #mariposaHist{left:calc(78px + env(safe-area-inset-left,0px));top:calc(6px + env(safe-area-inset-top,0px));transform:none;flex-direction:row;gap:8px}.dirCena #mariposaHist canvas{width:51px;height:36px;flex:none}.dirCena #mariposaHist p{max-width:230px;text-align:left;font-size:10px}'; document.head.appendChild(e); }
     function abrir(id) {
       const s = S(); if (!s) return; if (D.luz && D.luz.parent) D.luz.parent.remove(D.luz); D.luz = null;
       { const h = s.dados.hora; if (s.dentro ? s.dentro.nome === 'bar' : h < 6.2 || h > 18.6) { D.luz = new THREE.PointLight(0xffe6c8, 0.62, 11); s.grupo.add(D.luz); } }   // de noite (e no bar, que é escuro): uma luz fraca que anda com a câmera, para os rostos aparecerem
-      Object.assign(D, { on: true, id, plano: null, base: null, guarda: null, linhas: 0, fixo: false, tipo: '', dono: null, outro: null, ult: null, fala: null, ouve: null, idade: 0, cortes: 0, eixo: 0, eixoP: 0, pAnt: null, segue: null, tP: 0, atores: [], ny: 0.08, nyB: 0, nyF: 0, escAb: false }); D.n++; solidos = null; estilo(); document.documentElement.classList.add('dirCena');
+      Object.assign(D, { on: true, id, plano: null, base: null, guarda: null, linhas: 0, fixo: false, tipo: '', dono: null, outro: null, ult: null, fala: null, ouve: null, idade: 0, cortes: 0, eixo: 0, eixoP: 0, pAnt: null, segue: null, tP: 0, atores: [], ny: 0.08, nyB: 0, nyF: 0, escAb: false }); D.n++; solidos = null; document.documentElement.classList.add('dirCena');
     }
     function fechar() { if (!D.on) return; D.on = false; D.segue = null; solidos = null; if (D.luz && D.luz.parent) D.luz.parent.remove(D.luz); D.luz = null; const s = S(); if (s) for (const A of D.atores.concat(s.jog)) if (A) { if (A._pino) A._pino.rotation.set(0, 0, 0); A._ge = null; A._ol = null; A._gk = 0; A._gu = null; A._cy = 0; A._cz = 0; A.cabTrava = false; } D.atores = []; D.fala = D.ouve = null; for (const A of (D.figs || []).splice(0)) { try { api.descartarPessoa(A); } catch (e) { /* nada */ } } document.documentElement.classList.remove('dirCena'); }
     return { get on() { return D.on; }, abrir, fechar, cam, quadro, antesDaFala, corpo, abraco, aperto, plano, seguir, girar, atuar, olhar, chegarPerto, cabeca, tween, gente, por, andarAte, sentarNo, levantarDo, sentarChao, levantarChao, descer, camera, detalhe, naMao, chao, confete, _D: D, GESTOS: G };

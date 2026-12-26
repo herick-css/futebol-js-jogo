@@ -1334,7 +1334,7 @@
       }
       Dialogo.esconder();
       C.proxFeito = true; api.gravar('chegada');
-      try { if (api.mariposa) api.mariposa(); } catch (e) { /* nada */ }
+      try { if (api.mariposa) api.mariposa('historia'); } catch (e) { /* nada */ }
     }
 
     // ---------------------------------------------------------------- A PRÉ-PARTIDA e o painel do fim

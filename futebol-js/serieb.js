@@ -3920,7 +3920,7 @@
         const cfg = cfgJogo(v, jn, { duracao }); cfg.kits = kits; if (montagens > 1) cfg.mesmoEstadio = true;   // (8.0.53) a remontagem (trocou o uniforme) não refaz o estádio
         if (!esc.titular) cfg.competicao.nome = cfg.competicao.nome + ' · ' + Tf('você entra aos {0}\'', esc.entra);
         let solta = null; const H = { cfg, kits, antes: null, liberado: new Promise((ok) => { solta = ok; }) }; H.solta = () => solta();
-        M.intRes = null;
+        M.intRes = null; cfg.usuario.cobra = true;                        // (8.16.0) neste jogo o técnico cobra depois o que você prometeu (cobrarIntervalo, cobrarPenaltis): a mariposa avisa
         H.p = Historia.partida({ cfg, inicio, aviso: '', aoIntervalo: () => vestiarioIntervalo(cfg),   // (8.1.4) a conversa do vestiário no intervalo
           aoPronto: async () => {
             const st0 = G.state; G.state = 'paused';                       // parado até o jogador sair da tela de enfrentamento
@@ -4643,6 +4643,7 @@
         //   (ap0.desde). Fora de uma janela (o empréstimo no meio da temporada): a chegada é no dia seguinte. Se ele nem chegou a ser
         //   apresentado no clube que está deixando, não tem despedida.
         ap0.desde = diaDaChegada(); ap0.despedir = !(P.apresentar && P.apresentar.k === antigo);
+        try { Mariposa.mostrar('historia'); } catch (e) { /* sem o aviso */ }   // (8.16.0) clube novo
         P.apresentar = ap0; P.saida = null; P.saidaConv = null; P.emprestado = o.emprestimo ? { de: antigo, dia: hoje() } : null;   // (8.0.46)
       }
       d.fakes = (d.fakes | 0) + (o.luvas | 0);

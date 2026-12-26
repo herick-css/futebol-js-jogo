@@ -1,6 +1,8 @@
 /* =====================================================================
    FUTEBOL JS · fase2.js · Fase 2 — "Dez anos depois" (arquivo SEPARADO do jogo.js)
    ---------------------------------------------------------------------
+   8.16.0 — (pedido do Herick) O PRIMEIRO EMPREGO usa a mesma pilha de avisos do resto do jogo (Efeitos, no jogo.js): a tela "Tranquilo +2" só existia aqui.
+     Os corações da conversa em casa e a grosseria com o vizinho também vão para a pilha; a mariposa só vem no que ele lembra depois.
    8.1.2 — (pedidos do Herick) AS VAGAS DO COMPUTADOR: títulos e descrições que dizem o trabalho de verdade, com o horário e QUANTO PAGA (PAGA_EMPREGO
      do jogo.js); com clube, o emprego é o clube (acertarEmprego) e a tela mostra o salário por jogo. No celular deitado o anúncio cabe
      inteiro. A CARTA DA PENEIRA é reativa a quem namora com ele (PAR_CARTA) e tem a cena sozinho (o envelope por baixo da porta e a
@@ -2139,7 +2141,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
         if (a === 'inicio') { etapa = 'lo'; render(); return; }
         if (a === 'vaga') { sel = b.dataset.v; etapa = 'vaga'; render(); return; }
         if (a === 'aceitar') { etapa = 'conf'; render(); return; }
-        if (a === 'sim') { D.emprego = sel; D.tranquilo += PONTOS_TRANQUILO; etapa = 'feito'; render(); mariposa(); return; }   // escolher o emprego
+        if (a === 'sim') { D.emprego = sel; D.tranquilo += PONTOS_TRANQUILO; etapa = 'feito'; render(); mariposa('historia'); return; }   // escolher o emprego
       };
       render();
     });
@@ -2151,8 +2153,10 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
     J.digita = false; S.modo = 'cena'; await esperar(300);
     J.pose = 'pe'; await andar(J, [[2.4, -1.15]], 1.8);
     if (r && !tinha) {
-      toast('<b>' + esc(T('Tranquilo')) + ' +' + PONTOS_TRANQUILO + '</b>' + esc(T('Você escolheu um emprego')), 2800);
-      gravar('emprego');
+      // (8.16.0, defeito visto pelo Herick: "aparece uma tela única de mais 2 de tranquilo") o ganho entra na mesma pilha de avisos do resto do jogo. O primeiro emprego vale
+      //   dados.tranquilo (que o Espectros lê daqui); se o jeito dele já tinha um valor guardado, esse contador não conta mais e o ganho vai direto para lá
+      const t0 = Espectros.valor('tranquilo'); gravar('emprego'); const t1 = Espectros.valor('tranquilo');
+      if (t1 !== t0) Efeitos.traco('tranquilo', t1 - t0); else Espectros.mover('tranquilo', PONTOS_TRANQUILO, 'escolheu um emprego');
       await esperar(500); somRonco(); await esperar(2700);
       missao(T('Missão: troque de roupa e saia do quarto.'));
       await dizer(['jog', T('Nossa... que fome!')], ['jog', T('Talvez eu devesse dar uma volta pela cidadezinha e ver o que encontro por aí.')]);
@@ -2347,7 +2351,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
       const r = await Escolha.mostrar(T('O que você vai fazer?'), [T('Pedir um cigarro'), T('Pedir para ir fumar em outro lugar'), T('Perguntar sobre um lugar para comer'), T('Reclamar da fumaça dele'), T('Deixar para lá')]);
       if (r === 4) break;
       if (r === 3) {                                                     // a grosseria: −5 com o vizinho e +0,25 em Arrogante e Problemático
-        vz.grosso = true;                                                // (7.6.23) ele lembra disso depois (vizinho.js)
+        vz.grosso = true; mariposa('alguem');                                                // (7.6.23) ele lembra disso depois (vizinho.js)
         await dizer(['jog', T('Que fedor, hein, tio. Vai fumar na sua casa.')], ['viz', PERSONAGEM.genero === 'F' ? T('Ô menina abusada! Respeita os mais velhos!') : T('Ô moleque abusado! Respeita os mais velhos!')]);
         let CD = null; try { CD = await Fases.carregar('cidade'); } catch (e) { /* sem cidade */ }
         somarAmizadeF2('vizinho', -5, CD, 'Vizinho');
@@ -2355,11 +2359,11 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
         gravar('escada'); await esperar(100); continue;
       }
       if (r === 0) {
-        vz.pediuCigarro = true;
+        vz.pediuCigarro = true; mariposa('alguem');                       // (8.16.0) o vizinho lembra disso quando vocês se conhecem (vizinho.js)
         await dizer(['jog', T('Moço, você me dá um cigarro?')], ['viz', Tj('Cigarro?! Você é de menor, nem devia pensar nisso!')],
           ['viz', Tj('Eu mesmo odeio esse vício... ele vicia demais. Lembre-se disso quando for mais velho.')]);
       } else if (r === 1) {
-        vz.mandouFumarFora = true;
+        vz.mandouFumarFora = true; mariposa('alguem');
         await dizer(['jog', T('Moço, dá para fumar em outro lugar? A fumaça fica subindo pela escada...')], ['viz', T('Tsc... eu não posso nem fumar em paz nesse prédio?!')],
           ['viz', T('Que saco! Dá licença, vou fumar lá dentro!')]);
         const P = S.esc.portas.vizinho;
@@ -2458,7 +2462,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
     if (A) A.fala = false;
   }
   // a mariposa (jogo.js): o que acabou de acontecer muda alguma coisa na história
-  function mariposa() { try { return typeof Mariposa !== 'undefined' ? Mariposa.mostrar() : Promise.resolve(); } catch (e) { return Promise.resolve(); } }
+  function mariposa(tipo, nome) { try { return typeof Mariposa !== 'undefined' ? Mariposa.mostrar(tipo, nome) : Promise.resolve(); } catch (e) { return Promise.resolve(); } }
   // a amizade fica no save da cidade (cidade.js: Amizade, de -100 a 100, todo mundo começa em 0; -80 ou menos é o corte)
   function migrarAmizadeF2(c) {                                          // saves da escala antiga (0 a 100, quem não tinha coração começava em 50)
     if (c.amizadeEscala === 2) return c;
@@ -2471,15 +2475,17 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
     return { v, corte: !!(c.amizadeCorte && c.amizadeCorte[id]) || v <= -80 };
   }
   function somarAmizadeF2(id, n, CD) {
-    if (n) mariposa();                                                   // as escolhas que aproximam (ou afastam) alguém
     try {
       const c = migrarAmizadeF2(API.historia.ler('cidade') || {}), am = Object.assign({}, c.amizade), corte = Object.assign({}, c.amizadeCorte || {});
       const v0 = am[id] != null ? am[id] : 0;
       let v = Math.max(-100, Math.min(100, Math.round(v0 + n)));
       if (corte[id] && v > v0) v = v0;                                   // depois do corte não sobe mais
       if (v <= -80) corte[id] = true;
-      am[id] = v; API.historia.gravar('cidade', Object.assign({}, c, { amizade: am, amizadeCorte: corte }));
+      am[id] = v; const lib = Object.assign({}, c.mariLib || {});
+      if (!lib[id]) lib[id] = [[20, 'contato'], [30, 'joga'], [30, 'cena30'], [50, 'sair'], [60, 'cena60'], [100, 'agente'], [100, 'namorar'], [100, 'cena100']].filter((q) => v0 >= q[0]).map((q) => q[1]);   // (8.16.0) o que já estava liberado antes desta conversa: o que ela liberar é avisado depois, na cidade (cidade.js, novosLiberados)
+      API.historia.gravar('cidade', Object.assign({}, c, { amizade: am, amizadeCorte: corte, mariLib: lib }));
       if (v !== v0 && CD && CD.encontro) (CD.encontro.coracaoDe ? CD.encontro.coracaoDe(id, v - v0) : CD.encontro.coracao(v - v0));
+      if (v !== v0 && CD && CD.encontro && CD.encontro.virada) CD.encontro.virada(id, v0, v, v <= -80 && v0 > -80);   // (8.16.0) a mariposa só quando a pessoa muda de verdade (cidade.js, viradaAmizade)
     } catch (e) { console.warn('[Fase 2] amizade:', e); }
   }
   // a fala de amizade (falas.js) quando começa uma conversa: 'corte' | 'neg' | 'amigo' | null
@@ -2655,7 +2661,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
     const antigo = S.dados.emprego;
     // grava o contrato no save da cidade (clube, temporada, luvas) e troca o emprego pelo clube; o emprego de antes fica para a despedida (vidaB.js)
     try { const c = API.historia.ler('cidade') || {}; SB.aceitarOferta(c, ofertas.indexOf(o)); if (antigo && antigo !== 'clube' && !c.exEmprego) c.exEmprego = { k: antigo, dia: c.dia || 1 }; API.historia.gravar('cidade', c); } catch (e) { console.warn('[Fase 2] contrato:', e); }
-    S.dados.emprego = 'clube'; gravar('fim'); mariposa();   // assinar com o clube
+    S.dados.emprego = 'clube'; gravar('fim'); mariposa('historia');   // assinar com o clube
     await dizer(['jog', SB.fraseOferta(o)]);
     if (L) {
       if (FP.lugar && FP.lugar === antigo) {                             // trabalha com ela (ou com ele): a conversa é sobre deixar o trabalho
@@ -2808,7 +2814,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
     aparecerNaCama(); await esperar(1600); await preto(false, 1400); await esperar(900);
     J.seguir = true; J.pose = 'pe'; J.x = -1.95; J.z = -1.5; J.yaw = J.yawAlvo = 0; J.ySnap = true; await esperar(200);
     await dizer(['jog', T('Bom dia! Hora de começar o dia.')]);
-    if (nivel > 0 || sujo) mariposa();                                  // dormiu tarde ou sem banho: pesa no dia
+    if (nivel > 0 || sujo) mariposa('corpo');                                  // dormiu tarde ou sem banho: pesa no dia
     if (nivel > 0) await dizer(['jog', T('Dormi pouco... acho que não vou render como deveria hoje.')]);   // (6.1.0) só reclama se dormiu mal
     if (sujo) await dizer(['jog', T('Dormi fedendo, estou me sentindo meio mal.')]);
     if (typeof Sono !== 'undefined' && Sono.deveAvisarSaude()) await dizer(['jog', T('Eu estou com hábitos não saudáveis, isso com certeza vai me prejudicar nos jogos....')]);
@@ -2936,7 +2942,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
   }
   async function apagarDeSono() {
     const nd = diaDaNoite(S.relogio.dia, S.relogio.hora), sujo = dormiuSujo(), nt = noiteDeTrabalho(nd), acorda = horaAcordar(nd);
-    mariposa();                                                          // não dormir: a noite em claro pesa no dia seguinte
+    mariposa('corpo');                                                   // não dormir: a noite em claro pesa no dia seguinte
     await dizer(['jog', nt ? Tf('Nossa, já são {0}h da manhã... não aguento mais de sono.', nt.apagar) : T('Nossa, já são 2h da manhã... não aguento mais de sono.')]);
     await preto(true, 900);
     registrarSono(3, nt ? 'acordado até as ' + nt.apagar + 'h' : 'acordado até as 2h');   // (6.1.0) apagar de sono também é noite mal dormida
@@ -2966,6 +2972,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
       if (S.relogio && S.modo === 'livre' && !S.camEspecial && nPassos === 1) relogioTick(dt);   // o tempo anda no prédio (menos no banho, banheiro, guarda-roupa, computador...)
     }
     if (nPassos > 1) S.camSnap = true;
+    if (typeof Efeitos !== 'undefined') Efeitos.marcar(S.modo === 'cena');   // (8.16.0) a pilha de avisos espera a cena
     if (typeof Cena !== 'undefined') Cena.marcar(S.modo === 'cena');
     const cast = new Map(S.elenco.map((a) => [a.m, a]));
     for (const a of ATLETAS) { const A = cast.get(a); a.raiz.visible = A ? !A.oculto : false; }

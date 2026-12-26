@@ -599,7 +599,7 @@
       if (M.pulou) await fala('joao', api.avisoSemanaComJogo(M.pulouDia));         // (7.6.21) essa semana tem jogo: é na seguinte
       if (outroE && api.avisoOutroEncontro) await fala('joao', api.avisoOutroEncontro(diaE));   // (8.0.12) pulou por causa de outro encontro: diz o dia
       if (hoje) await fala('joao', tt(X('E domingo é hoje! Ainda dá tempo!', 'And Sunday is today! There’s still time!', '¡Y el domingo es hoy! ¡Todavía hay tiempo!', 'E domenica è oggi! C’è ancora tempo!', 'Et dimanche, c’est aujourd’hui ! Il est encore temps !')));
-      j.encontro = { lugar: lugarE, dia: diaE, hora: 9, feito: false }; api.mariposa(); api.gravar(dd().ponto || 'chegada'); mostrarMissaoJo();
+      j.encontro = { lugar: lugarE, dia: diaE, hora: 9, feito: false }; api.mariposa('encontro', 'joao'); api.gravar(dd().ponto || 'chegada'); mostrarMissaoJo();
     }
     function textoMissao(E) {
       const M2 = { feira: X('Missão: domingo às 9h, encontro com o João na barraca do pastel da feira.', 'Mission: Sunday at 9 AM, date with João at the pastel stand at the market.', 'Misión: domingo a las 9h, cita con João en el puesto de pastel de la feria.', 'Missione: domenica alle 9, appuntamento con João al banco del pastel al mercato.', 'Mission : dimanche à 9 h, rendez-vous avec João au stand de pastel du marché.'),
@@ -659,7 +659,7 @@
       missao('convite100', 'cena100', 17, 22.6, X('Missão: encontrar o João no sintético às 21h.', 'Mission: meet João at the turf pitch at 9 PM.', 'Misión: encontrarte con João en la cancha sintética a las 21h.', 'Missione: incontrare João al sintetico alle 21.', 'Mission : retrouver João au synthétique à 21 h.'), 'sintetico');
     }
     function boloJoao() {
-      const j = JO(), s = S(); j.bolos = (j.bolos | 0) + 1; api.Amizade.somar('joao', -20);
+      const j = JO(), s = S(); j.bolos = (j.bolos | 0) + 1; api.Amizade.somar('joao', -20); api.mariposa('lembra', 'joao');   // (8.16.0) no segundo bolo, nunca mais
       if (j.bolos >= 2) j.fechou = true;
       if (s.missao && /João/.test(s.missao)) { s.missao = ''; api.recolherMissao(); api.definirMarca(null); }
       try { if (typeof Espectros !== 'undefined') Espectros.mover('tranquilo', -15, 'deu bolo no João'); } catch (e) { /* ok */ }
@@ -714,7 +714,7 @@
       const de = (d) => { A.x = c.x - ux * d / 2; A.z = c.z - uz * d / 2; J.x = c.x + ux * d / 2; J.z = c.z + uz * d / 2; A.yaw = A.yawAlvo = yawPara(ux, uz); J.yaw = J.yawAlvo = yawPara(-ux, -uz); };
       let beijou = false;
       if (r === 0) { de(api.ABRACO_D); A.gesto = J.gesto = 'abraco'; await esperar(3200); }
-      else if (r === 1 && podeBeijo) { de(api.BEIJO_D || 0.66); A.gesto = J.gesto = 'beijo'; api.coracoes(c.x, 1.8, c.z); api.mariposa(); await esperar(2500); beijou = true; api.relBeijo('joao'); }
+      else if (r === 1 && podeBeijo) { de(api.BEIJO_D || 0.66); A.gesto = J.gesto = 'beijo'; api.coracoes(c.x, 1.8, c.z); api.mariposa('beijo', 'joao'); await esperar(2500); beijou = true; api.relBeijo('joao'); }
       else if (r === 1) {
         await fala('joao', tt(X('Opa... calma, calma. O narrador aqui fica nervoso. Uma coisa de cada vez, tá?', 'Whoa... easy, easy. The commentator here gets nervous. One thing at a time, okay?', 'Epa... tranquila, tranquila. El narrador acá se pone nervioso. Una cosa a la vez, ¿sí?', 'Ehi... calma, calma. Il telecronista qui si agita. Una cosa alla volta, ok?', 'Oh là... doucement, doucement. Le commentateur ici devient nerveux. Une chose à la fois, d’accord ?'))); Dialogo.esconder();
         de(0.9); A.gesto = J.gesto = 'tocaAqui'; A.t = J.t = 0; await esperar(1300);
@@ -938,7 +938,7 @@
           A.gesto = J.gesto = 'tocaAqui'; A.t = J.t = 0; await esperar(1300); A.gesto = J.gesto = 'ri'; await esperar(900); A.gesto = J.gesto = null;
           { const bx = B.position.x, by = B.position.y, bz = B.position.z; const pega = () => [A.x + Math.cos(A.yaw) * 0.36, 1.0, A.z - Math.sin(A.yaw) * 0.36]; await Dr().tween(380, (k) => { const q = pega(); B.position.set(bx + (q[0] - bx) * k, by + (q[1] - by) * k + Math.sin(k * Math.PI) * 0.25, bz + (q[2] - bz) * k); }); } A.bola = B; A.poseFn = poseSegura; cam(camRua); J.yawAlvo = yawPara(A.x - J.x, A.z - J.z); A.yawAlvo = yawPara(J.x - A.x, J.z - A.z); A.gesto = 'acena'; await esperar(1200); A.gesto = null;   // pega a bola, acena e entra em casa (a câmera da rua: ninguém na frente da porta)
           const vai = andar(A, [[Pc.porta.x, Pc.porta.z], [Pc.dentro.x, Pc.dentro.z]], 1.4); await esperar(1300); await preto(true, 700); await vai; api.sumirV(A);
-          j.cena30 = 'amizade'; somarJo(4); api.mariposa();
+          j.cena30 = 'amizade'; somarJo(4);
         }
         Dialogo.esconder(); await preto(true, 700);
       } finally { soltarCena(A); some(); J.gesto = null; J.chuteT = -1; dd().hora = Math.max(dd().hora, 17.9); api.gravar(dd().ponto || 'chegada'); terminar(); await preto(false, 500); }
@@ -1050,7 +1050,7 @@
           j.cena60 = 'amizade'; somarJo(5);
         } else if (fem()) {
           await fala('jog', ops[1]); A.gesto = 'timida'; await fala('joao', tt(X('Primeira fila... só por mim. ...Tá. Se você tiver lá, eu não travo. Eu narro olhando pra você.', 'Front row... just for me. ...Okay. If you’re there, I won’t freeze. I’ll commentate looking at you.', 'Primera fila... solo por mí. ...Bueno. Si estás ahí, no me trabo. Narro mirándote a ti.', 'Prima fila... solo per me. ...Va bene. Se ci sei tu, non mi blocco. Racconto guardando te.', 'Premier rang... rien que pour moi. ...D’accord. Si tu es là, je ne bloquerai pas. Je commenterai en te regardant.'))); A.gesto = null;
-          j.cena60 = 'romance'; somarJo(5); api.mariposa();
+          j.cena60 = 'romance'; somarJo(5);
         } else {
           await fala('jog', ops[1]); A.gesto = 'ri'; J.gesto = 'ri'; await fala('joao', tt(X('HAHAHA! "E ele trava... ele trava... É TRAVADA HISTÓRICA!" Pronto, perdi o medo. Valeu, irmão.', 'HAHAHA! “And he freezes... he freezes... IT’S A HISTORIC FREEZE!” There, I’m not scared anymore. Thanks, brother.', '¡JAJAJA! “Y se traba... se traba... ¡ES UNA TRABADA HISTÓRICA!” Listo, perdí el miedo. Gracias, hermano.', 'AHAHAH! “E si blocca... si blocca... È UN BLOCCO STORICO!” Ecco, la paura è passata. Grazie, fratello.', 'HAHAHA ! « Et il bloque... il bloque... C’EST UN BLOCAGE HISTORIQUE ! » Voilà, je n’ai plus peur. Merci, frérot.'))); A.gesto = J.gesto = null;
           j.cena60 = 'amizade'; somarJo(5);
@@ -1088,12 +1088,12 @@
           await fala('joao', q);
           const ops = [tt(X('Eu sinto a mesma coisa, João.', 'I feel the same way, João.', 'Siento lo mismo, João.', 'Provo la stessa cosa, João.', 'Je ressens la même chose, João.')), tt(X('Vamos ver no que dá. Sem pressa.', 'Let’s see where it goes. No rush.', 'Veamos qué pasa. Sin prisa.', 'Vediamo come va. Senza fretta.', 'On verra bien. Sans se presser.')), tt(X('Você é meu melhor amigo. Não quero perder isso.', 'You’re my best friend. I don’t want to lose that.', 'Eres mi mejor amigo. No quiero perder eso.', 'Sei il mio migliore amico. Non voglio perdere questo.', 'Tu es mon meilleur ami. Je ne veux pas perdre ça.')), tt(X('Narrador com ego inflado. Que cena.', 'A commentator with an inflated ego. What a scene.', 'Narrador con el ego inflado. Qué escena.', 'Telecronista con l’ego gonfiato. Che scena.', 'Un commentateur avec un ego surdimensionné. Quelle scène.'))];
           const r = await escolher(q, ops);
-          if (r === 3) { await api.falaGrossa('joao', 'joao', ops[3], tt(X('...Tá. Foi mal ter falado. Esquece.', '...Okay. Sorry I said anything. Forget it.', '...Bueno. Perdón por haberlo dicho. Olvídalo.', '...Va bene. Scusa se l’ho detto. Lascia perdere.', '...D’accord. Désolé d’en avoir parlé. Oublie.'))); j.cena100 = 'grossa'; }
+          if (r === 3) { await api.falaGrossa('joao', 'joao', ops[3], tt(X('...Tá. Foi mal ter falado. Esquece.', '...Okay. Sorry I said anything. Forget it.', '...Bueno. Perdón por haberlo dicho. Olvídalo.', '...Va bene. Scusa se l’ho detto. Lascia perdere.', '...D’accord. Désolé d’en avoir parlé. Oublie.'))); j.cena100 = 'grossa'; api.mariposa('lembra', 'joao'); }
           else if (r === 0) {
             await fala('jog', ops[0]); Dialogo.esconder();
             A.poseFn = J.poseFn = null; await Dr().levantarChao(A); A.yawAlvo = Math.PI; await Dr().levantarChao(J); await Dr().abraco(A, J, { ms: 3200, coracao: true });
             await fala('joao', tt(X('...Eu tô sem narração. Pela segunda vez na vida. As duas foram com você.', '...I’m out of commentary. For the second time in my life. Both times with you.', '...Me quedé sin narración. Por segunda vez en la vida. Las dos fueron contigo.', '...Sono senza parole. Per la seconda volta nella vita. Tutte e due con te.', '...Je n’ai plus de commentaire. Pour la deuxième fois de ma vie. Les deux fois avec toi.')));
-            j.cena100 = 'romance'; somarJo(6); api.mariposa();
+            j.cena100 = 'romance'; somarJo(6);
           } else if (r === 1) {
             await fala('jog', ops[1]); await fala('joao', tt(X('Sem pressa. Eu sou bom de espera. Treinei a vida toda esperando a bola sobrar.', 'No rush. I’m good at waiting. I trained my whole life waiting for the ball to come loose.', 'Sin prisa. Soy bueno esperando. Entrené toda la vida esperando que la pelota quedara suelta.', 'Senza fretta. Sono bravo ad aspettare. Mi sono allenato tutta la vita aspettando che la palla arrivasse.', 'Sans se presser. Je sais attendre. Je me suis entraîné toute ma vie à attendre que le ballon arrive.')));
             j.cena100 = 'talvez'; somarJo(3);
@@ -1107,13 +1107,13 @@
           await fala('joao', q);
           const ops = [tt(X('Irmão de verdade, João. Pra sempre.', 'A real brother, João. Forever.', 'Hermano de verdad, João. Para siempre.', 'Fratello vero, João. Per sempre.', 'Un vrai frère, João. Pour toujours.')), tt(X('E você vai ser o maior narrador desse país.', 'And you’re going to be the greatest commentator in this country.', 'Y vas a ser el mejor narrador de este país.', 'E diventerai il più grande telecronista di questo paese.', 'Et tu vas devenir le plus grand commentateur de ce pays.')), tt(X('Que papo meloso. Para com isso.', 'What a sappy speech. Cut it out.', 'Qué charla empalagosa. Basta.', 'Che discorso sdolcinato. Smettila.', 'Quel discours mielleux. Arrête ça.'))];
           const r = await escolher(q, ops);
-          if (r === 2) { await api.falaGrossa('joao', 'joao', ops[2], tt(X('...Tá bom. Foi mal o "meloso". Boa noite.', '...Fine. Sorry for the “sappy.” Good night.', '...Está bien. Perdón por lo “empalagoso”. Buenas noches.', '...Va bene. Scusa per lo “sdolcinato”. Buonanotte.', '...D’accord. Désolé pour le « mielleux ». Bonne nuit.'))); j.cena100 = 'grossa'; }
+          if (r === 2) { await api.falaGrossa('joao', 'joao', ops[2], tt(X('...Tá bom. Foi mal o "meloso". Boa noite.', '...Fine. Sorry for the “sappy.” Good night.', '...Está bien. Perdón por lo “empalagoso”. Buenas noches.', '...Va bene. Scusa per lo “sdolcinato”. Buonanotte.', '...D’accord. Désolé pour le « mielleux ». Bonne nuit.'))); j.cena100 = 'grossa'; api.mariposa('lembra', 'joao'); }
           else {
             await fala('jog', ops[r]);
             await fala('joao', r === 0 ? tt(X('Pra sempre. E quando eu narrar a sua estreia num time grande, eu vou chorar no ar. Já aviso.', 'Forever. And when I commentate your debut for a big club, I’m going to cry on air. Fair warning.', 'Para siempre. Y cuando narre tu debut en un equipo grande, voy a llorar en el aire. Te aviso.', 'Per sempre. E quando racconterò il tuo debutto in una grande squadra, piangerò in diretta. Ti avviso.', 'Pour toujours. Et quand je commenterai tes débuts dans un grand club, je vais pleurer à l’antenne. Je te préviens.'))
               : tt(X('Do país não sei. Mas da cidadezinha, com você em campo, com certeza.', 'Of the country, I don’t know. But of our little town, with you on the pitch, for sure.', 'Del país no sé. Pero del pueblito, contigo en la cancha, seguro.', 'Del paese non so. Ma della cittadina, con te in campo, di sicuro.', 'Du pays, je ne sais pas. Mais de notre petite ville, avec toi sur le terrain, c’est sûr.')));
             Dialogo.esconder(); A.poseFn = J.poseFn = null; await Dr().levantarChao(A); A.yawAlvo = Math.PI; Dr().atuar(A, 'consola', 900); await esperar(450); await Dr().levantarChao(J); await Dr().abraco(A, J, { ms: 3000 }); A.gesto = J.gesto = 'ri'; await esperar(800); A.gesto = J.gesto = null;
-            j.cena100 = 'irmao'; somarJo(6); api.mariposa();
+            j.cena100 = 'irmao'; somarJo(6);
           }
         }
         Dialogo.esconder();
@@ -1164,7 +1164,7 @@
         cam(sobreOmbro(J, A, -sgL));
         await fala('joao', tt(X('Minha mãe vai fazer bolo. O Seu Tião vai dar pastel de graça. E o Caio vai zoar a gente pra sempre. Valeu a pena.', 'My mom is going to bake a cake. Mr. Tião is going to give free pastel. And Caio is going to tease us forever. Worth it.', 'Mi mamá va a hacer una torta. Don Tião va a regalar pasteles. Y Caio se va a burlar de nosotros para siempre. Valió la pena.', 'Mia madre farà una torta. Il signor Tião regalerà i pastel. E Caio ci prenderà in giro per sempre. Ne è valsa la pena.', 'Ma mère va faire un gâteau. Monsieur Tião va offrir des pastels. Et Caio va se moquer de nous pour toujours. Ça valait le coup.')));
         Dialogo.esconder();
-        j.namorando = api.relNamoro('joao'); api.mariposa(); api.gravar(dd().ponto || 'chegada');
+        j.namorando = api.relNamoro('joao'); api.mariposa('namoro', 'joao'); api.gravar(dd().ponto || 'chegada');
         api.aviso(T(X('Agora você e o João estão namorando! ❤', 'You and João are now dating! ❤', '¡Ahora tú y João son novios! ❤', 'Ora tu e João state insieme! ❤', 'Maintenant, toi et João sortez ensemble ! ❤')));
         setTimeout(() => { if (S()) api.aviso(''); }, 3600);
       } finally { A.tipo = 'joaoFds'; A.gesto = null; A.ondeAtual = null; terminar(); }

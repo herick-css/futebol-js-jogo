@@ -11,6 +11,7 @@
      respostas (ops), cada uma com a reação de alguém e um EFEITO de verdade no 2º tempo (jogo.js aplicarEfeitosIntervalo): a tática, a
      vaga na formação, uma substituição, quanto os companheiros procuram o jogador, a habilidade do time, de um colega, do goleiro ou do
      marcador deles, e o fôlego. A tela do intervalo mostra o que mudou.
+   - (8.16.0) A promessa feita aqui chama a mariposa: "O técnico vai cobrar isso".
    - DEPOIS DO JOGO (fechar): a promessa feita no intervalo é cobrada (gol, assistência, jogar limpo, melhorar a nota), o bicho do
      presidente é pago se vencer, a confiança do técnico muda e a vaga nova pode virar a dele. Tudo com mensagem no celular.
    - SEM REPETIR: os últimos 9 cenários ficam em dados.pro.intv (a várzea: dados.varzea.intv).
@@ -288,7 +289,7 @@
         parceiro: (p, n) => { ef({ parceiro: [p, n] }); if (Math.abs(n) >= 0.14) nota(n > 0 ? NT.parc : NT.menos, p.name); }, hab: (p, h, n) => { ef({ hab: [p, h, n] }); if (p.team === 0) nota(n > 0 ? NT.melhor : NT.pior, p.name); }, alvo: (p, n) => { ef({ hab: [p, 'desarme', n] }); ef({ hab: [p, 'defesa', n * 0.6] }); nota(NT.alvo, p.name); },
         troca: (p) => { ef({ troca: p }); nota(NT.troca, p.name); }, estreia: (q, n, x) => { const Rz = PARTIDA.reservas[0], i = Rz.indexOf(q.N); if (i > 0) Rz.unshift(Rz.splice(i, 1)[0]); ef({ troca: q.sai }); ef({ novo: q.N.nome, bonus: n, procura: x }); nota(NT.troca, q.sai.name); nota(NT.entra, q.N.nome); }, folego: (n) => ef({ folego: n }), gas: (n) => { ef({ gas: n }); nota(NT.gas); }, limpaFaltas: () => { ef({ faltas: 0 }); nota(NT.faltas); },
         euGk: (n) => { ef({ hab: [user, 'goleiro', n] }); nota(NT.euGk); },   // (8.14.0)
-        promessa: (k) => { if (c.role === 'GK' && (k === 'gol' || k === 'ass')) k = 'zero'; R.promessa = k; nota({ zero: NT.pZero, gol: NT.pGol, ass: NT.pAss, limpo: NT.pLimpo, nota: NT.pNota }[k]); }, bicho: (f) => { R.bicho = Math.max(10, Math.round((o.base || 0) * f / 10) * 10); nota(NT.bicho, R.bicho); }, levanta: () => { R._lev = true; }, dancar: () => { R._dan = true; } };
+        promessa: (k) => { if (c.role === 'GK' && (k === 'gol' || k === 'ass')) k = 'zero'; R.promessa = k; if (PARTIDA.usuario && PARTIDA.usuario.cobra) try { Mariposa.mostrar('tecnico'); } catch (er) { /* sem o aviso */ } nota({ zero: NT.pZero, gol: NT.pGol, ass: NT.pAss, limpo: NT.pLimpo, nota: NT.pNota }[k]); }, bicho: (f) => { R.bicho = Math.max(10, Math.round((o.base || 0) * f / 10) * 10); nota(NT.bicho, R.bicho); }, levanta: () => { R._lev = true; }, dancar: () => { R._dan = true; } };
       await espera(120); await UI.preto(false); await espera(1500);
       for (const [q, pose, tx, ar] of cen.ini) { const k = typeof tx === 'function' ? tx(c) : tx; await falar(q, pose, t(k, ...(ar ? ar(c) : []))); }
       // a decisão: a câmera em você, e as opções

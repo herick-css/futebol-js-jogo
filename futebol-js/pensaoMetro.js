@@ -282,7 +282,7 @@
     async function conversa(f) {
       const n = eu(), nm = mae(f); f.st = 'avisou'; f.dt = hoje();
       const e = await card({ tit: t(TX.noCel, nm), txt: t(TX.msg), ops: [{ t: t(TX.ir, nm), pri: true }, { t: t(TX.ign) }] });
-      if (e !== 0) { f.at = 'raiva'; esp('humilde', -4, 'deixou no visto'); gravar(); await card({ tit: t(TX.noCel, nm), txt: t(TX.ignR) }); return; }
+      if (e !== 0) { f.at = 'raiva'; try { api.mariposa('lembra', nm); } catch (er) { /* sem o aviso */ } esp('humilde', -4, 'deixou no visto'); gravar(); await card({ tit: t(TX.noCel, nm), txt: t(TX.ignR) }); return; }
       let op = 1; M.noiteVar = { k: 'jantar', i: f.i }; const B = M.bar && M.bar._fns, MESA = B && B.POSE && B.POSE.mesa;
       await noSet('mtNoite', 'jantar', async (st) => {
         const R = S().dentro, N = R.pbN || (R.R && R.R.pbN) || (M.bar && M.bar._L.N), A = ator('pbMoca'), J = st.J; if (!N || !A) throw new Error('sem a mesa');
@@ -290,7 +290,7 @@
         await st.diz('pbMoca', t(TX.a1)); await st.diz('pbMoca', t(TX.a2, n)); calar(); await esperar(1300); await st.diz('pbMoca', t(TX.a3));
         op = await Escolha.mostrar('', [TX.o0, TX.o1, TX.o2, TX.o3].map((q) => t(q))); if (!(op >= 0 && op < 4)) op = 1; calar(); await st.eu(t(TX['o' + op])); await st.diz('pbMoca', t(TX['r' + op])); calar(); await esperar(700);
       });
-      f.at = ['bem', 'seco', 'raiva', 'raiva'][op]; esp('humilde', [4, 0, -5, -4][op], 'a conversa sobre o bebê'); C.passar(1); gravar();
+      f.at = ['bem', 'seco', 'raiva', 'raiva'][op]; try { api.mariposa('lembra', nm); } catch (er) { /* sem o aviso */ } esp('humilde', [4, 0, -5, -4][op], 'a conversa sobre o bebê'); C.passar(1); gravar();
     }
     // ================================================================== O EXAME E A DECISÃO DO JUIZ (10 dias depois): a pensão começa a contar
     const ativas = () => D().f.filter((f) => f.st === 'conf');
@@ -315,6 +315,7 @@
     async function nasceu(f) {
       const fm = Math.random() < 0.5, us = D().f.map((x) => x.bb && x.bb.nome); f.nasc = true; f.bb = { fem: fm, nome: pick(BEBES[fm ? 'F' : 'M'].filter((x) => !us.includes(x))) || 'Alice' }; gravar();
       const e = await card({ tit: T_(TX.nsTit), tela: imgBebe(fm), txt: t(fm ? TX.nsF : TX.nsM, eu(), mae(f), f.bb.nome), ops: [{ t: t(TX.nsVou), pri: true }, { t: t(TX.nsNao) }] });
+      try { api.mariposa('lembra', mae(f)); } catch (er) { /* sem o aviso */ }   // (8.16.0) ela lembra de quem foi (e de quem não foi) conhecer o bebê
       if (e === 0) { C.passar(2); f.at = 'bem'; esp('humilde', 5, 'foi conhecer o bebê'); esp('tranquilo', 3, 'foi conhecer o bebê'); await card({ tit: f.bb.nome, tela: imgBebe(fm), txt: t(TX.nsFoi, eu(), mae(f), f.bb.nome) }); } else { if (f.at === 'bem') f.at = 'seco'; esp('humilde', -3, 'não foi conhecer o bebê'); await card({ tit: t(TX.noCel, mae(f)), txt: t(TX.nsNaoR) }); }
       gravar();
     }

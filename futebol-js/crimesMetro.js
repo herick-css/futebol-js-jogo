@@ -178,6 +178,7 @@
       if (imp) { const v = pagar(op === 'sim' ? meio : certo); await card({ tit: q.quem, txt: op === 'sim' ? t(TX.impS, num(v), num(certo)) : v < certo && !d.devInfinito ? t(TX.impSem, num(certo), num(v)) : t(TX.impP, num(certo)) }); }
       else if (op === 'sim' && k !== 'briga' && k !== 'racha') { ganhar(q.v); await card({ tit: nq, txt: t(TX.caiu, num(q.v)) }); }
       if (op === 'sim' && !q.fl) c.c.push({ id: (c.nid = (c.nid | 0) + 1), k, dia: hoje(), val: imp ? certo - meio : q.v, dz: hoje() + ent(25, 80), st: 'oculto', av, col: col ? nq : '' });
+      if ((op === 'sim' && !q.fl) || op === 'den') try { api.mariposa('volta'); } catch (e) { /* sem o aviso */ }   // (8.16.0) a investigação (ou a resposta da denúncia) vem semanas depois
       if (op === 'den') { c.den = { k, dia: hoje() + ent(6, 12), f: 1 }; if (col && M.lazer) try { const V2 = (mt().vest = mt().vest || { dia: -1, grossos: [] }); V2.grossos = (V2.grossos || []).concat([col.tm.id + '|' + col.j.nome]); } catch (er) { /* nada */ } } else if (op === 'nao' && !imp && !q.fl && Math.random() < 0.6) c.den = { k, dia: hoje() + ent(15, 40), f: 0 };
       gravar(); if (op !== 'sim' && o && (k !== 'imposto')) await card({ tit: o.nome, txt: t(TX.orgP, o.nome) });
       if (op === 'sim' && k === 'racha') await racha(V, av); else if (op === 'sim' && k === 'briga') await briga(o); gravar(); return true;
@@ -207,7 +208,7 @@
       });
       if (!fim) fim = op === 2 ? 'suborno' : crime ? 'preso' : 'multa';   // (a cena foi pulada: vale o que o bafômetro diria)
       nv = ehPar ? -8 : p ? -4 : 0; const magoa = () => { if (nv) amar(p, nv); nv = 0; }; if (fim !== 'multa') magoa(); mt().onde = 'casa'; if (o.V) c.lic = fim === 'solto' ? c.lic | 0 : Math.max(c.lic | 0, hoje() + DIAS);
-      if (fim === 'solto') { pagar(ofe); esp('disciplinado', -6, 'subornou um policial'); c.c.push({ id: (c.nid = (c.nid | 0) + 1), k: 'suborno', dia: hoje(), val: ofe, dz: hoje() + ent(15, 50), st: 'oculto', av: 0 }); gravar(); await dormir(); await fimMapa(); return true; }
+      if (fim === 'solto') { pagar(ofe); esp('disciplinado', -6, 'subornou um policial'); c.c.push({ id: (c.nid = (c.nid | 0) + 1), k: 'suborno', dia: hoje(), val: ofe, dz: hoje() + ent(15, 50), st: 'oculto', av: 0 }); try { api.mariposa('volta'); } catch (e) { /* sem o aviso */ } gravar(); await dormir(); await fimMapa(); return true; }
       if (fim === 'multa') { pagar(MULTA); esp('disciplinado', -4, 'caiu na blitz'); escandalo('inv', 'alcool'); await manchete('blitz', pick(MANCH.blitz), { cr: 'alcool', pop: -3 }); magoa(); conf(-5, 'dirigiu bêbado'); tecnico(TX.tecBlz); pergunta('ev_criBlitz', 'alcool'); gravar(); await dormir(); await fimMapa(); await card({ tit: T_(TX.licT), txt: t(TX.lic, data(c.lic)) }); return true; }
       await flagrante(fim === 'suborno' ? 'suborno' : 'alcool', 0); return true;
     }
@@ -230,7 +231,7 @@
       const adv = 6000, pode = (d.fakes | 0) >= adv; q.op = 1;
       await noSet('delegacia', {}, async (st) => {
         const { N } = st; st.cam(N.geral); await api.preto(false, 500); await esperar(1300); st.cam(N.cam); await st.diz('crDel', t(TX.d1, eu())); st.cam(N.ele); await st.diz('crDel', t(TX.d2, eu(), mai(nomeCr(k)))); calar(); st.cam(N.cam);
-        const ops = [[0, t(TX.do[0])], [1, t(TX.do[1])]]; if (k !== 'imposto' && k !== 'briga' && k !== 'suborno') ops.push([2, t(TX.do[2])]); if (pode) ops.push([3, t(TX.do[3], num(adv))]); const e = await Escolha.mostrar('', ops.map((x) => x[1])); q.op = (ops[e] || ops[1])[0]; calar(); st.cam(N.ele2); await st.eu(t(q.op === 3 ? TX.dj3 : TX.do[q.op])); st.cam(N.ele); await st.diz('crDel', t(TX.dr[q.op])); await st.diz('crDel', t(TX.dFim)); calar(); await esperar(400);
+        const ops = [[0, t(TX.do[0])], [1, t(TX.do[1])]]; if (k !== 'imposto' && k !== 'briga' && k !== 'suborno') ops.push([2, t(TX.do[2])]); if (pode) ops.push([3, t(TX.do[3], num(adv))]); const e = await Escolha.mostrar('', ops.map((x) => x[1])); q.op = (ops[e] || ops[1])[0]; calar(); try { api.mariposa('juiz'); } catch (er) { /* sem o aviso */ } st.cam(N.ele2); await st.eu(t(q.op === 3 ? TX.dj3 : TX.do[q.op])); st.cam(N.ele); await st.diz('crDel', t(TX.dr[q.op])); await st.diz('crDel', t(TX.dFim)); calar(); await esperar(400);
       });
       if (q.op === 3) pagar(adv); esp('humilde', [4, -4, 1, 0][q.op], 'o depoimento'); if (q.op === 2 && q.col) esp('tranquilo', -2, 'entregou um colega'); C.passar(2); escandalo('inv', k); await manchete('inv', CR[k].man, { cr: k, pop: -6 }); conf(-8, 'investigado: ' + k); tecnico(pick(TX.tecInv)); pergunta('ev_criInv', k); if (o) c.casa = { k, av: q.av | 0 };
       if (['aposta', 'tonico', 'piramide', 'cartao', 'mala'].includes(k) || (c.ant | 0) > 0) mt().patro = null;   // (o patrocinador sai antes do juiz falar)

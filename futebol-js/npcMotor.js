@@ -108,7 +108,7 @@
       const L = ops.map((o) => tt(o[0])); if (grossa) L.push(tt(grossa[0]));
       if (q) await fala(quem || ID, tt(q)); const r = await Escolha.mostrar(tt(q || TX.oQue), L);
       if (grossa && r === ops.length) { await api.falaGrossa(ID, ID, tt(grossa[0]), tt(grossa[1])); return 'grossa'; }
-      const o = ops[r] || ops[0]; if (tt(o[0])[0] !== '(') await fala('jog', tt(o[0])); else { Dialogo.esconder(); await esperar(900); } for (const l of [].concat(o[1] || [])) await fala(quem || ID, tt(l)); if (o[2]) somar(o[2]); if (o[2] >= 5) api.mariposa(); return o[3] || 'op' + r;
+      const o = ops[r] || ops[0]; if (tt(o[0])[0] !== '(') await fala('jog', tt(o[0])); else { Dialogo.esconder(); await esperar(900); } for (const l of [].concat(o[1] || [])) await fala(quem || ID, tt(l)); if (o[2]) somar(o[2]); return o[3] || 'op' + r;   // (8.16.0) sem a mariposa: a resposta só mexe em corações (quem guarda a escolha para citar depois chama a mariposa no arquivo dele)
     }
     const dizer = async (...L) => { for (const l of L) await fala(ID, tt(l)); };
     const eu = async (...L) => { for (const l of L) await fala('jog', tt(l)); };
@@ -334,8 +334,8 @@
       const c = CA(); await eu(PER.convida); const pr = await api.relPorta(ID); if (pr === false) { Dialogo.esconder(); return; }
       if (pr === 'velha' && namoraOutra()) { await dizer(TX.namoraOutra); return; }
       const n = c.encontros | 0, k = PER.ordem[n] || 'role', D = PER.encontros[k] || PER.encontros.role, n0 = diaLivre(D.ds, D.h - 0.75, D.h + 2, ID);
-      await dizer(n === 0 ? PER.aceita1 : PER.aceita, D.txt); if (n === 0) api.mariposa(); if (M.pulou && api.avisoSemanaComJogo) await fala(ID, api.avisoSemanaComJogo(n0)); else if (M.outroE && api.avisoOutroEncontro) await fala(ID, api.avisoOutroEncontro(n0)); if (n0 === dia()) await dizer(TX.hoje);
-      c.encontro = { k, lugar: D.lugar, dia: n0, hora: D.h, feito: false }; mudouAgenda(); gravar(); mostrarMissao();
+      await dizer(n === 0 ? PER.aceita1 : PER.aceita, D.txt); if (M.pulou && api.avisoSemanaComJogo) await fala(ID, api.avisoSemanaComJogo(n0)); else if (M.outroE && api.avisoOutroEncontro) await fala(ID, api.avisoOutroEncontro(n0)); if (n0 === dia()) await dizer(TX.hoje);
+      c.encontro = { k, lugar: D.lugar, dia: n0, hora: D.h, feito: false }; api.mariposa('encontro', ID); mudouAgenda(); gravar(); mostrarMissao();
     }
     const namoraOutra = () => { const p = api.parAtual ? api.parAtual() : null; return !!(p && p.id !== ID); };
 
@@ -361,7 +361,7 @@
       }
       if (PER.mensagens) PER.mensagens(H);
     }
-    function bolo() { const c = CA(); c.bolos = (c.bolos | 0) + 1; somar(-20); if (c.bolos >= 2) c.fechou = true; limparMissao(); try { if (typeof Espectros !== 'undefined') Espectros.mover('tranquilo', -15, 'deu bolo'); } catch (e) { /* ok */ } M.ultMsg = performance.now(); gravar(); api.mensagemCelular(nome(), tt(c.fechou ? TX.boloFim : PER.bolo)); }
+    function bolo() { const c = CA(); c.bolos = (c.bolos | 0) + 1; somar(-20); api.mariposa('lembra', ID); if (c.bolos >= 2) c.fechou = true; limparMissao(); try { if (typeof Espectros !== 'undefined') Espectros.mover('tranquilo', -15, 'deu bolo'); } catch (e) { /* ok */ } M.ultMsg = performance.now(); gravar(); api.mensagemCelular(nome(), tt(c.fechou ? TX.boloFim : PER.bolo)); }
 
     // ================================================================ AS CENAS (o conteúdo é de cada um)
     // onde o jogador fica quando a cena acaba (K.volta: a ponta do píer, por exemplo, é o lugar de quem pesca)
@@ -403,7 +403,7 @@
       const pode = adulto() && (!!c.namorando || val() >= (api.BEIJO_MIN || 60)), r = await Escolha.mostrar(T(TX.despede), [T(TX.abracar), T(TX.beijar), T(TX.toca)]); let beijou = false;
       const de = (d) => { A.x = c0.x - ux * d / 2; A.z = c0.z - uz * d / 2; J.x = c0.x + ux * d / 2; J.z = c0.z + uz * d / 2; A.yaw = A.yawAlvo = yawPara(ux, uz); J.yaw = J.yawAlvo = yawPara(-ux, -uz); };
       const gesto = async (g, d, ms) => { de(d); A.gesto = J.gesto = g; A.t = J.t = 0; await esperar(ms); A.gesto = J.gesto = null; };
-      if (r === 0) { if (Dr()) await abraco(A, J, { ms: 2800, coracao: pode }); else await gesto('abraco', api.ABRACO_D, 3000); } else if (r === 1 && pode) { if (Dr()) Dr().plano('dois', A, J, { fixo: true }); api.coracoes(c0.x, 1.8, c0.z); api.mariposa(); await gesto('beijo', api.BEIJO_D || 0.66, 2500); beijou = true; api.relBeijo(ID); } else { if (r === 1) await dizer(TX.calma); await gesto('tocaAqui', 0.9, 1300); }
+      if (r === 0) { if (Dr()) await abraco(A, J, { ms: 2800, coracao: pode }); else await gesto('abraco', api.ABRACO_D, 3000); } else if (r === 1 && pode) { if (Dr()) Dr().plano('dois', A, J, { fixo: true }); api.coracoes(c0.x, 1.8, c0.z); api.mariposa('beijo', ID); await gesto('beijo', api.BEIJO_D || 0.66, 2500); beijou = true; api.relBeijo(ID); } else { if (r === 1) await dizer(TX.calma); await gesto('tocaAqui', 0.9, 1300); }
       de(1.0); if (!mudo) { const Dp = PER.despede; await dizer(c.namorando ? Dp.namoro : beijou ? Dp.beijo : Dp.normal); } Dialogo.esconder(); A.gesto = 'acena'; await esperar(900); A.gesto = null; if (dentro) return;
       const vai = andar(A, [[A.x - ux * 3, A.z - uz * 3], [A.x - ux * 5.5, A.z - uz * 5.5]], 1.4); await esperar(1400); await preto(true, 500); await vai; some();
     }
@@ -417,7 +417,7 @@
         const mx = P0.x + ux * 0.55, mz = P0.z + uz * 0.55; cam(camLado(A, J, 3.3, 1.55, 1.15)); zona(mx, mz, 14); await preto(false, 600); await esperar(300);
         for (const [q, l] of PER.namoro) await fala(q === 'eu' ? 'jog' : ID, tt(l)); Dialogo.esconder();
         if (Dr()) { await abraco(A, J, { ms: 2400, coracao: true }); if (Dr()) Dr().plano('dois', A, J, { fixo: true }); } else { por(api.ABRACO_D); A.gesto = J.gesto = 'abraco'; api.coracoes(mx, 1.75, mz); await esperar(2200); } por(bd); A.gesto = J.gesto = 'beijo'; api.coracoes(mx, 1.85, mz); await esperar(600); api.coracoes(mx, 1.95, mz); await esperar(1900); A.gesto = J.gesto = null; por(1.1);
-        await dizer(PER.namoroFim); Dialogo.esconder(); c.namorando = api.relNamoro(ID); api.mariposa(); gravar(); api.aviso(tt(TX.namorando)); setTimeout(() => { if (S()) api.aviso(''); }, 3600);
+        await dizer(PER.namoroFim); Dialogo.esconder(); c.namorando = api.relNamoro(ID); api.mariposa('namoro', ID); gravar(); api.aviso(tt(TX.namorando)); setTimeout(() => { if (S()) api.aviso(''); }, 3600);
       } finally { soltarCena(A); some(); A.gesto = null; mudouAgenda(); terminar(); }
     }
 

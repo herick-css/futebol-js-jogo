@@ -482,6 +482,7 @@
     const amz = (id) => { try { return api.Amizade.valor(id); } catch (e) { return 0; } };
     const somar = (id, n) => { try { api.Amizade.somar(id, n); } catch (e) { /* nada */ } };
     const esp = (k, n, motivo) => { try { Espectros.mover(k, n, motivo); } catch (e) { /* nada */ } };
+    const mari = (k, id) => { try { api.mariposa(k, id); } catch (e) { /* sem o aviso */ } };   // (8.16.0) a mariposa: o noivado, a adoção e a briga mudam os próximos dias
     const nomeJog = () => { let n = ''; try { n = api.nomeJog ? api.nomeJog() : ''; } catch (e) { n = ''; } return n || (typeof PERSONAGEM !== 'undefined' && (PERSONAGEM.apelido || PERSONAGEM.nome)) || ''; };
     const data = (dia) => (typeof Calendario !== 'undefined' ? Calendario.longo(dd(), dia) : String(dia));
     const mesDe = (dia) => (typeof Calendario !== 'undefined' ? Calendario.data(dd(), dia).mes : 0);
@@ -686,7 +687,7 @@
       soltarPresos();
       try { await api.preto(true, 260); const cp = k.CP(); if (cp && cp.prender) cp.prender(false); k.dePe(j, antes.x, antes.z, antes.yaw); await api.preto(false, 260); } catch (e) { /* nada */ }
       if (!ok) return false;
-      f.noivo = { dia: hoje(), par: p.id }; esp('confiante', 2, 'pediu em casamento'); esp('tranquilo', 2, 'noivado'); gravar();
+      f.noivo = { dia: hoje(), par: p.id }; esp('confiante', 2, 'pediu em casamento'); esp('tranquilo', 2, 'noivado'); mari('historia'); gravar();
       await zapAmigos('noivo', p.id, 3);
       await planejar(p);
       return true;
@@ -918,7 +919,7 @@
       soltarPresos(); try { await api.preto(true, 260); const cp = k.CP(); if (cp && cp.prender) cp.prender(false); k.dePe(j, antes.x, antes.z, antes.yaw); await api.preto(false, 260); } catch (e) { /* nada */ }
       if (!ok) return false;
       g.conhecida = hoje(); g.reac = r; F().desejoProx = hoje() + 2 + Math.floor(Math.random() * 2);
-      if (r < 2) { somar(p.id, 6); esp('tranquilo', 2, 'vai ser pai'); } else { somar(p.id, -8); mt().parBriga = hoje(); esp('humilde', -2, 'grosso com o anúncio do bebê'); }
+      if (r < 2) { somar(p.id, 6); esp('tranquilo', 2, 'vai ser pai'); } else { somar(p.id, -8); mt().parBriga = hoje(); esp('humilde', -2, 'grosso com o anúncio do bebê'); mari('lembra', p.id); }
       try { const A2 = k.PA(); if (A2) barriga(A2, p.id); } catch (e) { /* nada */ }
       gravar(); return true;
     }
@@ -954,9 +955,9 @@
       });
       try { await api.preto(true, 260); const cp = k.CP(); if (cp && cp.prender) cp.prender(false); k.dePe(j, antes.x, antes.z, antes.yaw); await api.preto(false, 260); } catch (e) { /* nada */ }
       if (!ok) return false;
-      if (r === 0) { f.adocao = { par: p.id, chega: hoje() + ESPERA_ADOCAO, sexo: Math.random() < 0.5 ? 'F' : 'M' }; somar(p.id, 6); }
-      else if (r === 1) { f.adocao = { par: p.id, pedir: hoje() + 30 }; somar(p.id, -1); }
-      else { f.adocao = null; somar(p.id, -8); mt().parBriga = hoje(); esp('humilde', -1, 'recusou a adoção com grosseria'); }
+      if (r === 0) { f.adocao = { par: p.id, chega: hoje() + ESPERA_ADOCAO, sexo: Math.random() < 0.5 ? 'F' : 'M' }; somar(p.id, 6); mari('historia'); }
+      else if (r === 1) { f.adocao = { par: p.id, pedir: hoje() + 30 }; somar(p.id, -1); mari('lembra', p.id); }
+      else { f.adocao = null; somar(p.id, -8); mt().parBriga = hoje(); esp('humilde', -1, 'recusou a adoção com grosseria'); mari('lembra', p.id); }
       gravar(); return true;
     }
     async function cenaChegaAdocao(p) {   // a assistente social traz o bebê

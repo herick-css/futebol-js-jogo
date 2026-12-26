@@ -3,6 +3,7 @@
    ---------------------------------------------------------------------
    - Registrado com FutebolJS.registrarFase({ id: 'relacoes' }) só para o jogo saber baixar o arquivo; NÃO roda como fase. Quem cria é o
      cidade.js (S.rel = criar(apiRelacoes())); o metropole.js liga a cidade grande com S.rel.ligarMetro(C).
+   - (8.16.0) A MARIPOSA (mari): a mentira, o prazo e quem perdoou avisam na hora que aquilo ainda volta.
    - O PEDIDO: "ter relacionamento com mais de um e isso gerar conflitos, causando términos. E aquele NPC fica bloqueado para relacionamentos."
      "Só conta o que é direto: pedido de namoro ou beijo." "Uma chance baixa de cada dia o NPC descobrir, e uma chance um pouco mais alta da imprensa
      vazar." "80% de não continuar e 20% de continuar." "Quem for divorciado com você: falas bem frias, sem querer manter contato."
@@ -458,21 +459,23 @@
       if (tipo === 'namoro') await fala('jog', t(TX.pPede));
       await fala(id, o.casado ? t(TX.pCasado, o.nome) : t(P.perg, o.nome, eu()));
       const e = await Escolha.mostrar('', [t(TX.pMentir), t(TX.pVerdade), t(TX.pDesiste)]); try { Dialogo.esconder(); } catch (er) { /* nada */ }
-      if (e === 0) { await fala('jog', t(TX.pMentir)); await fala(id, t(P.cre)); r.am[id] = { sabe: 'mentira', desde: hoje() }; esp('humilde', -2, 'mentiu sobre o namoro'); esp('tranquilo', -2, 'vida dupla'); gravar(); return true; }
+      if (e === 0) { await fala('jog', t(TX.pMentir)); await fala(id, t(P.cre)); r.am[id] = { sabe: 'mentira', desde: hoje() }; esp('humilde', -2, 'mentiu sobre o namoro'); esp('tranquilo', -2, 'vida dupla'); mari('volta'); gravar(); return true; }
       if (e === 1) {
         await fala('jog', t(TX.pVerdade)); const sim = L.forca ? L.forca === 'sim' : Math.random() < CH.sim;
-        if (sim) { await fala(id, t(P.sim)); r.am[id] = { sabe: 'aceita', desde: hoje() }; esp('tranquilo', -3, 'vida dupla'); gravar(); return true; }
-        await fala(id, t(P.nao)); r.rec[id] = hoje(); somar(id, -15); esp('tranquilo', -1, 'tentou uma vida dupla'); gravar(); return false;
+        if (sim) { await fala(id, t(P.sim)); r.am[id] = { sabe: 'aceita', desde: hoje() }; esp('tranquilo', -3, 'vida dupla'); mari('volta'); gravar(); return true; }
+        await fala(id, t(P.nao)); r.rec[id] = hoje(); somar(id, -15); esp('tranquilo', -1, 'tentou uma vida dupla'); mari('lembra', id); gravar(); return false;
       }
-      await fala('jog', t(TX.pDesiste)); r.rec[id] = hoje() - 20; gravar(); return false;
+      await fala('jog', t(TX.pDesiste)); r.rec[id] = hoje() - 20; mari('lembra', id); gravar(); return false;
     }
+    // (8.16.0, pedido do Herick) a mariposa nas escolhas que voltam depois: a mentira que pode ser descoberta, o prazo, quem perdoou e vai lembrar
+    const mari = (k, id) => { try { api.mariposa(k, id); } catch (e) { /* sem o aviso */ } };
     // ---- um caso novo (ou de novo com a mesma pessoa). c = { k, nome, fem, tp: 'beijo' | 'saida' | 'namoro' | 'acidente', b: tinha bebido, ac: acidente }
     function registrar(c) {
       const r = R(), o = oficial(); let q = caso(c.k); r.n = (r.n | 0) + 1;
       if (!q) { q = { k: c.k, nome: c.nome, f: c.fem ? 1 : 0, dia: hoje(), tp: c.tp, vz: 0, n: 0 }; r.casos.push(q); }
       q.n = (q.n | 0) + 1; q.dia = hoje(); q.tp = c.tp; q.nome = c.nome; q.b = !!c.b; if (c.ac) q.ac = 1; delete q.vd; delete q.pd; delete q.ng; q.com = o ? o.id : null; q.vz = 0;
       while (r.casos.length > 24) r.casos.shift();
-      if (o) { esp('tranquilo', c.k[0] === 'g' ? -3 : -2, 'traiu quem namora'); esp('humilde', -1, 'traiu quem namora'); }
+      if (o) { esp('tranquilo', c.k[0] === 'g' ? -3 : -2, 'traiu quem namora'); esp('humilde', -1, 'traiu quem namora'); mari('volta'); }
       gravar(); return q;
     }
     // o beijo com alguém da cidade (as despedidas dos encontros chamam): só conta para quem namora outra pessoa
@@ -681,7 +684,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
       const e = await ops(l);
       if (e === 2) {                                                       // a bebida: 50%, uma vez só
         await ele(t(TX.jBebado), POSE.triste); const ok = L.forca ? L.forca === 'perdoa' : Math.random() < CH.bebado; st.rosto();
-        if (ok) { const k = pick(TX.bSim); await par(t(k, n), POSE.triste); r.perdao[o.id] = hoje(); c.pd = hoje(); for (const q of r.casos) if (q.com === o.id && q.b && q.k[0] === 'g') q.pd = hoje(); somar(o.id, -25); return { fim: false, res: 'perdoou' }; }
+        if (ok) { const k = pick(TX.bSim); await par(t(k, n), POSE.triste); r.perdao[o.id] = hoje(); c.pd = hoje(); for (const q of r.casos) if (q.com === o.id && q.b && q.k[0] === 'g') q.pd = hoje(); somar(o.id, -25); mari('lembra', o.id); return { fim: false, res: 'perdoou' }; }
         await par(t(pick(TX.bNao)), POSE.triste); return { fim: true, causa: 'bebado' };
       }
       if (tipo === 'desc') { if (e === 0) { await ele(t(TX.jDesculpa), POSE.triste); await par(t(TX.rDesculpa), POSE.triste); } else { await ele(t(TX.jNega), POSE.gesto); await par(t(TX.rNega), POSE.cruzados); causa = 'negou'; } return { fim: true, causa }; }
@@ -690,7 +693,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
       await ele(t(TX.jMentira), POSE.gesto); await par(t(pick(TX.q2)), POSE.cruzados); const d = await ops([TX.d0, TX.d1, TX.d2]); await ele(t([TX.d0, TX.d1, TX.d2][d] || TX.d0), POSE.gesto);
       const cola = clamp((c.k[0] === 'g' ? [0.72, 0.5, 0.6] : [0.4, 0.62, 0.66])[d >= 0 ? d : 0] - (r.neg | 0) * 0.18 - (c.ac ? 0.35 : 0), 0.05, 0.9), ok = L.forca ? L.forca === 'cre' : Math.random() < cola; st.rosto(); await esperar(500);
       r.neg = (r.neg | 0) + 1; esp('humilde', -2, 'mentiu para quem ama');
-      if (ok) { c.ng = hoje(); await par(t(pick(TX.creu)), POSE.triste); somar(o.id, -10); return { fim: false, res: 'acreditou' }; }
+      if (ok) { c.ng = hoje(); await par(t(pick(TX.creu)), POSE.triste); somar(o.id, -10); mari('lembra', o.id); return { fim: false, res: 'acreditou' }; }
       await par(t(pick(TX.naoCreu)), POSE.cruzados); return { fim: true, causa: 'mentiu' };
     }
     // ---- O FIM: o que viveram, como se sentia, a decisão, a mala, a porta e ele sozinho
@@ -752,9 +755,9 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
       const tit = t(TX.noCelular, nm), diz = (k, ...a) => card({ tit, txt: t(k, ...a) }), acaba = (v) => { fecharPessoa(id); r.casos = r.casos.filter((c) => c.k !== id); if (r.prom && r.prom.id === id) r.prom = null; delete r.am[id]; r.ex[id] = { dia: hoje(), casado: false, tr: v <= -60, frio: v <= -60 }; try { api.Amizade.definir(id, v); } catch (e) { /* nada */ } gravar(); };
       if (q.prazo) { await diz(TX.zPrazo, n, o.nome); acaba(-85); return; }
       const e = await card({ tit, txt: t(q.not ? TX.zAbre[0] : pick(TX.zAbre.slice(1)), n, o.nome), ops: [{ t: T_(TX.zo0) }, { t: T_(TX.zo1) }, { t: T_(TX.zo2) }, { t: T_(TX.zo3) }] }), A = (r.am[id] = r.am[id] || { desde: hoje() });
-      if (e === 0) { const ok = L.forca ? L.forca === 'cre' : Math.random() < (A.vz ? 0.25 : 0.6); A.vz = (A.vz | 0) + 1; esp('humilde', -1, 'mentiu de novo'); if (ok) { await diz(TX.z0s); somar(id, -8); gravar(); } else { await diz(TX.z0n); acaba(-85); } return; }
-      if (e === 1) { const ok = L.forca ? L.forca === 'sim' : Math.random() < CH.sim; if (ok) { A.sabe = 'aceita'; await diz(TX.z1s); somar(id, -5); gravar(); } else { await diz(TX.z1n); acaba(-85); } return; }
-      if (e === 2) { r.prom = { id, ate: hoje() + 7 }; A.sabe = 'aceita'; await diz(TX.z2, n); await diz(TX.zMissao, dataDe(hoje() + 7), o.nome); gravar(); return; }
+      if (e === 0) { const ok = L.forca ? L.forca === 'cre' : Math.random() < (A.vz ? 0.25 : 0.6); A.vz = (A.vz | 0) + 1; esp('humilde', -1, 'mentiu de novo'); if (ok) { await diz(TX.z0s); somar(id, -8); mari('volta'); gravar(); } else { await diz(TX.z0n); acaba(-85); } return; }
+      if (e === 1) { const ok = L.forca ? L.forca === 'sim' : Math.random() < CH.sim; if (ok) { A.sabe = 'aceita'; await diz(TX.z1s); somar(id, -5); mari('lembra', id); gravar(); } else { await diz(TX.z1n); acaba(-85); } return; }
+      if (e === 2) { r.prom = { id, ate: hoje() + 7 }; A.sabe = 'aceita'; await diz(TX.z2, n); await diz(TX.zMissao, dataDe(hoje() + 7), o.nome); mari('lembra', id); gravar(); return; }
       await diz(TX.z3); acaba(-10); esp('humilde', 2, 'foi honesto com quem gostava dele');
     }
     // ---- TERMINAR por conta própria (a opção de quem namora). onde: o id de quem fala em cena ('mtPar' em casa)

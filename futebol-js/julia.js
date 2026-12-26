@@ -579,7 +579,7 @@
       await fala('jog', T(X('A galera do Biel joga futsal toda terça e quinta. Bora jogar com a gente?', 'Biel’s crew plays futsal every Tuesday and Thursday. Want to play with us?', 'La gente de Biel juega futsal todos los martes y jueves. ¿Juegas con nosotros?', 'Il gruppo di Biel gioca a calcetto ogni martedì e giovedì. Giochi con noi?', 'La bande de Biel joue au futsal chaque mardi et jeudi. Tu joues avec nous ?')));
       if (api.Amizade.valor('julia') < 30) { await fala('julia', T(X2('Hm... me chama quando a gente for mais próximo. Eu não jogo com qualquer um, não.', 'Hm... me chama quando a gente for mais próxima. Eu não jogo com qualquer uma, não.', 'Hm... ask me when we’re closer. I don’t play with just anyone.', 'Mm... invítame cuando seamos más cercanos. No juego con cualquiera.|Mm... invítame cuando seamos más cercanas. No juego con cualquiera.', 'Mm... chiedimelo quando saremo più amici. Non gioco con chiunque.|Mm... chiedimelo quando saremo più amiche. Non gioco con chiunque.', 'Hm... propose-moi quand on sera plus proches. Je ne joue pas avec n’importe qui.'))); return; }
       await fala('julia', T(X('Terça e quinta? Eu venho direto da faculdade. Avisa o Biel que agora o time dele tem uma camisa 10 de verdade.', 'Tuesday and Thursday? I’ll come straight from college. Tell Biel his team now has a real number 10.', '¿Martes y jueves? Vengo directo de la facultad. Avísale a Biel que ahora su equipo tiene una diez de verdad.', 'Martedì e giovedì? Vengo dritta dall’università. Di’ a Biel che ora la sua squadra ha un vero numero 10.', 'Mardi et jeudi ? Je viens direct de la fac. Dis à Biel que son équipe a maintenant une vraie numéro 10.')));
-      j.futsal = true; api.mariposa(); api.gravar(dd().ponto || 'chegada');
+      j.futsal = true; api.mariposa('jogo', 'julia'); api.gravar(dd().ponto || 'chegada');
     }
     // terça e quinta: ela chega de fora e espera do lado do Biel (e vai embora quando o futsal acaba)
     function tickFutsal() {
@@ -621,7 +621,7 @@
       if (M.pulou) await fala('julia', api.avisoSemanaComJogo(M.pulouDia));        // (7.6.21) essa semana tem jogo: é na seguinte
       if (outroE && api.avisoOutroEncontro) await fala('julia', api.avisoOutroEncontro(diaE));   // (8.0.12) pulou por causa de outro encontro: diz o dia
       if (hoje) await fala('julia', T(X('Sábado é hoje, tá? Então hoje!', 'Saturday is today, okay? So tonight!', 'El sábado es hoy, ¿eh? ¡Entonces hoy!', 'Sabato è oggi, eh? Quindi stasera!', 'Samedi, c’est aujourd’hui, hein ? Donc ce soir !')));
-      j.encontro = { lugar: lugarE, dia: diaE, hora: 19, feito: false }; api.mariposa(); api.gravar(dd().ponto || 'chegada'); mostrarMissaoJ();
+      j.encontro = { lugar: lugarE, dia: diaE, hora: 19, feito: false }; api.mariposa('encontro', 'julia'); api.gravar(dd().ponto || 'chegada'); mostrarMissaoJ();
     }
     function textoMissao(E) {
       const M2 = { lanche: X('Missão: sábado às 19h, encontro com a Júlia no lanche do seu Valdemar.', 'Mission: Saturday at 7 PM, date with Júlia at Mr. Valdemar’s snack bar.', 'Misión: sábado a las 19h, cita con Júlia en el puesto del señor Valdemar.', 'Missione: sabato alle 19, appuntamento con Júlia al chiosco del signor Valdemar.', 'Mission : samedi à 19 h, rendez-vous avec Júlia au snack de monsieur Valdemar.'),
@@ -674,7 +674,7 @@
       if (j.convite100 && j.convite100.dia === hoje && !j.cena100 && h >= 9 && h < 14.2 && !(s.missao && /Júlia/.test(s.missao))) { s.missao = T(X('Missão: almoço na casa da avó da Júlia ao meio-dia.', 'Mission: lunch at Júlia’s grandma’s house at noon.', 'Misión: almuerzo en casa de la abuela de Júlia al mediodía.', 'Missione: pranzo a casa della nonna di Júlia a mezzogiorno.', 'Mission : déjeuner chez la grand-mère de Júlia à midi.')); api.mostrarMissao(); const Pc = portaAvo(); if (Pc) api.definirMarca(Pc.rua.x, Pc.rua.z); api.revelarCasaNPC('avoJulia'); }
     }
     function boloJulia() {
-      const j = JU(), s = S(); j.bolos = (j.bolos | 0) + 1; api.Amizade.somar('julia', -20);
+      const j = JU(), s = S(); j.bolos = (j.bolos | 0) + 1; api.Amizade.somar('julia', -20); api.mariposa('lembra', 'julia');   // (8.16.0) no segundo bolo, nunca mais
       if (j.bolos >= 2) j.fechou = true;
       if (s.missao && /Júlia/.test(s.missao)) { s.missao = ''; api.recolherMissao(); api.definirMarca(null); }
       try { if (typeof Espectros !== 'undefined') Espectros.mover('tranquilo', -15, 'deu bolo na Júlia'); } catch (e) { /* ok */ }
@@ -729,7 +729,7 @@
       A.yaw = A.yawAlvo = 0; J.yaw = J.yawAlvo = Math.PI;
       let beijou = false;
       if (r === 0) { A.x = fx - api.ABRACO_D / 2; J.x = fx + api.ABRACO_D / 2; A.z = fz + 0.13; J.z = fz - 0.13; A.gesto = J.gesto = 'abraco'; await esperar(2200); }
-      else if (r === 1 && podeBeijo) { const bd = api.BEIJO_D || 0.66; A.x = fx - bd / 2; J.x = fx + bd / 2; A.gesto = J.gesto = 'beijo'; api.coracoes(fx, 1.75, fz); api.mariposa(); await esperar(2500); beijou = true; api.relBeijo('julia'); }
+      else if (r === 1 && podeBeijo) { const bd = api.BEIJO_D || 0.66; A.x = fx - bd / 2; J.x = fx + bd / 2; A.gesto = J.gesto = 'beijo'; api.coracoes(fx, 1.75, fz); api.mariposa('beijo', 'julia'); await esperar(2500); beijou = true; api.relBeijo('julia'); }
       else if (r === 1) {
         A.yaw = A.yawAlvo = yawPara(1, sg * 0.75); J.yaw = J.yawAlvo = yawPara(-1, sg * 0.75);
         await fala('julia', T(X2('Opa, calma lá, artilheiro. Uma coisa de cada vez.', 'Opa, calma lá, artilheira. Uma coisa de cada vez.', 'Whoa, easy there, striker. One thing at a time.', 'Epa, tranquilo, goleador. Una cosa a la vez.|Epa, tranquila, goleadora. Una cosa a la vez.', 'Ehi, calma, bomber. Una cosa alla volta.', 'Hé, doucement, buteur. Une chose à la fois.|Hé, doucement, buteuse. Une chose à la fois.'))); Dialogo.esconder();
@@ -1007,7 +1007,7 @@
           await fala('jog', T('Se você passar... eu vou sentir sua falta.'));
           A.gesto = 'timida'; await fala('julia', T(X('...Ah, para. Quem disse que eu vou sumir? Eu volto todo fim de semana. Pela minha avó. E... por você também, tá?', '...Oh, stop. Who said I’m disappearing? I’ll be back every weekend. For my grandma. And... for you too, okay?', '...Ay, para. ¿Quién dijo que voy a desaparecer? Vuelvo todos los fines de semana. Por mi abuela. Y... por ti también, ¿sí?', '...Dai, smettila. Chi ha detto che sparisco? Torno ogni weekend. Per mia nonna. E... anche per te, ok?', '...Arrête. Qui a dit que j’allais disparaître ? Je reviens chaque week-end. Pour ma grand-mère. Et... pour toi aussi, d’accord ?')));
           Dialogo.esconder(); A.gesto = null; A.poseFn = null; await Dr().levantarChao(A); A.yawAlvo = Math.PI; await Dr().levantarChao(J); await Dr().abraco(A, J, { ms: 2600, coracao: api.relPode('julia') });
-          j.cena50 = 'romance'; somarJ(5); api.mariposa();
+          j.cena50 = 'romance'; somarJ(5);
         }
         Dialogo.esconder();
         if (r !== 2) {                                                   // (8.2.3) o fim: ela volta a treinar sozinha, com o sol da manhã e a cidade atrás
@@ -1100,7 +1100,7 @@
         } else if (r === 1) {
           await fala('jog', T(fem() ? 'Eu queria ser mais que sua amiga.' : 'Eu queria ser mais que seu amigo.'));
           A.gesto = 'timida'; await fala('julia', T(X('...Finalmente alguém tomou coragem. Mas eu sou das antigas: se quiser namorar, vai ter que pedir direito.', '...Finally someone found the courage. But I’m old-school: if you want to date, you’ll have to ask properly.', '...Por fin alguien se animó. Pero soy de las antiguas: si quieres que seamos novios, vas a tener que pedirlo bien.', '...Finalmente qualcuno ha trovato il coraggio. Ma sono all’antica: se vuoi stare con me, dovrai chiedermelo come si deve.', '...Enfin quelqu’un qui ose. Mais je suis vieux jeu : si tu veux sortir avec moi, il faudra le demander comme il faut.'))); A.gesto = null;
-          j.cena100 = 'romance'; somarJ(5); api.mariposa();
+          j.cena100 = 'romance'; somarJ(5);
         } else if (!rom) {
           await fala('jog', GOLS);
           await fala('julia', T(X('Muitos. Então prepara a memória, porque eu vou perguntar de cada um.', 'Lots. So get your memory ready, because I’ll ask you about every single one.', 'Muchos. Así que prepara la memoria, porque te voy a preguntar por cada uno.', 'Tanti. Allora prepara la memoria, perché ti chiederò di ognuno.', 'Beaucoup. Alors prépare ta mémoire, parce que je te demanderai pour chacun.')));
@@ -1179,7 +1179,7 @@
         cam(camOmbro);
         await fala('julia', T(X('A vó vai fazer bolo de puba pra comemorar. E o Caio vai zoar a gente pra sempre.', 'Grandma is going to bake puba cake to celebrate. And Caio is going to tease us forever.', 'La abuela va a hacer torta de puba para festejar. Y Caio se va a burlar de nosotros para siempre.', 'La nonna farà la torta di puba per festeggiare. E Caio ci prenderà in giro per sempre.', 'Mamie va faire un gâteau de puba pour fêter ça. Et Caio va se moquer de nous pour toujours.')));
         Dialogo.esconder();
-        j.namorando = api.relNamoro('julia'); api.mariposa(); api.gravar(dd().ponto || 'chegada');
+        j.namorando = api.relNamoro('julia'); api.mariposa('namoro', 'julia'); api.gravar(dd().ponto || 'chegada');
         api.aviso(T(X('Agora você e a Júlia estão namorando! ❤', 'You and Júlia are now dating! ❤', '¡Ahora tú y Júlia son novios! ❤', 'Ora tu e Júlia state insieme! ❤', 'Maintenant, toi et Júlia sortez ensemble ! ❤')));
         setTimeout(() => { if (S()) api.aviso(''); }, 3600);
       } finally { A.tipo = 'julia'; A.gesto = null; if (embA) { /* volta à embaixadinha no próximo quadro */ } terminar(); }

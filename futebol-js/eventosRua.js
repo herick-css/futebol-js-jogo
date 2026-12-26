@@ -309,7 +309,7 @@
       let filmou = false;
       if (o.redes && sb && sb.redes && Math.random() < (o.redes.p == null ? 1 : o.redes.p)) { filmou = true; try { sb.redes({ g: 'ev', s: o.redes.s || id, tom: o.redes.tom, extra: o.redes.x || '', adv: o.redes.adv || '', grande: Math.abs(o.pop || 0) >= 1.5 }); } catch (e) { /* nada */ } }
       if (filmou && o.popSeFilmou && F) { try { x += F.evento(o.popSeFilmou, 'rua: ' + id); } catch (e) { /* nada */ } }   // (8.4.2) ficou com a carteira e alguém viu
-      if (o.sit && sb && sb.evSit && (filmou || o.sitSempre)) { try { sb.evSit(o.sit.id, o.sit.x || ''); } catch (e) { /* nada */ } }
+      if (o.sit && sb && sb.evSit && (filmou || o.sitSempre)) { try { api.mariposa('pergunta'); } catch (e) { /* sem o aviso */ } try { sb.evSit(o.sit.id, o.sit.x || ''); } catch (e) { /* nada */ } }
       gravar();
       let seg1 = seg0; try { seg1 = F ? F.seg() : 0; } catch (e) { seg1 = seg0; }
       const ds = seg1 - seg0, dsTxt = (ds >= 0 ? '+' : '\u2212') + (F ? F.segTxt(Math.abs(ds)) : Math.abs(ds));

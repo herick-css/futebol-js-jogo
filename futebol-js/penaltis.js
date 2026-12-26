@@ -8,6 +8,7 @@
      perder. A gente escolhe onde bater normalmente, mostrar a gente indo para a bola de dois ângulos diferentes, a bola indo em câmera
      lenta em outro ângulo e o resultado. Os decisivos com cenas focando nos jogadores vindo cobrar e nos goleiros. Se o goleiro defender ao
      menos 3, cenas especiais celebrando o goleiro."
+   - (8.16.0) A cobrança pedida (ou recusada) chama a mariposa: o técnico lembra disso depois do jogo (fechar).
    - conversa(): depois da cena dos times se preparando. O técnico fala do jogo que passou, pergunta (história e carreira) qual cobrança você
      quer (1ª a 5ª, ou não bater), responde à escolha, lê a lista, e o goleiro fecha. Sem técnico no banco: quem fala é um companheiro.
    - disputa(): roda a disputa inteira, uma cobrança de cada vez (cobranca()), sempre no MESMO gol (o do lado +x), com os dois times abraçados no
@@ -232,12 +233,12 @@
       if (comHistoria() && souGk()) {                                         // (8.14.0) você no gol: defender é certo; bater também é escolha sua
         await falar('T', t(pick([TX.gkPerg, TX.gkPerg2]), nome(user)), doTec, 'aponta'); Dialogo.esconder(); deVoce(); if (tec) tec.cena.acao = 'cruzados';
         const i = await Escolha.mostrar(t(TX.sua), [TX.gkO1, TX.gkO2, TX.gkO3].map((k) => t(k))); if (ficha !== eu) return;
-        G.penOrdem = i === 1 ? 5 : i === 2 ? 1 : 99; G.penInfo = { gk: true, ordem: i === 1 ? 5 : i === 2 ? 1 : 0, recusou: false, bateu: false, fez: false, decidiu: false }; await espera(0.4); await falar('T', t([TX.gkR1, TX.gkR2, TX.gkR3][i]), doTec, 'aplaude');
+        G.penOrdem = i === 1 ? 5 : i === 2 ? 1 : 99; G.penInfo = { gk: true, ordem: i === 1 ? 5 : i === 2 ? 1 : 0, recusou: false, bateu: false, fez: false, decidiu: false }; if (i !== 0 && PARTIDA.usuario && PARTIDA.usuario.cobra) try { Mariposa.mostrar('tecnico'); } catch (er) { /* sem o aviso */ } await espera(0.4); await falar('T', t([TX.gkR1, TX.gkR2, TX.gkR3][i]), doTec, 'aplaude');
       } else if (comHistoria()) {
         const fez = (G.stats && G.stats.gols | 0) > 0; await falar('T', t(fez ? TX.qualGol : pick([TX.qual, TX.qualLista]), nome(user)), doTec, 'aponta');
         Dialogo.esconder(); deVoce(); if (tec) tec.cena.acao = 'cruzados';
         const i = await Escolha.mostrar(t(TX.sua), [TX.o1, TX.o2, TX.o3, TX.o4, TX.o5, TX.o6].map((k) => t(k)), { grade: true }); if (ficha !== eu) return;
-        G.penInfo = { ordem: i < 5 ? i + 1 : 0, recusou: i === 5, bateu: false, fez: false, decidiu: false }; G.penOrdem = i < 5 ? i + 1 : 99;
+        G.penInfo = { ordem: i < 5 ? i + 1 : 0, recusou: i === 5, bateu: false, fez: false, decidiu: false }; G.penOrdem = i < 5 ? i + 1 : 99; if (PARTIDA.usuario && PARTIDA.usuario.cobra) try { Mariposa.mostrar('tecnico'); } catch (er) { /* sem o aviso */ }   // (8.16.0) ele lembra do que você pediu (fechar)
         const ord = ordem(time); await espera(0.5);
         await falar('T', t([TX.r1, TX.r2, TX.r3, TX.r4, TX.r5, TX.r6][i], nome(ord[0])), doTec, i === 5 ? 'cintura' : 'aplaude');
       }

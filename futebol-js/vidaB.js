@@ -287,7 +287,6 @@ for (const A of s.npcs) if (A && !q.atores.includes(A) && Math.hypot(A.x - q.xc,
       const n = r === 0 ? 10 : r === 1 ? 6 : -10;
       try { if (D.id !== 'mario') api.Amizade.somar(D.id, n); if (D.col) api.Amizade.somar(D.col.id, Math.round(n / 2)); } catch (e) { console.warn('[Vida na Série B] amizade:', e); }
       try { if (r === 2) { Espectros.mover('humilde', -3, 'saiu do emprego por cima'); Espectros.mover('confiante', 1.5, 'saiu do emprego por cima'); } else Espectros.mover('humilde', r === 0 ? 3 : 1.5, 'despedida do emprego'); } catch (e) { /* nada */ }
-      try { if (typeof Mariposa !== 'undefined') Mariposa.mostrar(); } catch (e) { /* nada */ }
       gravar();
       const ct = P && P.contrato ? (P.contrato.base | 0) + (P.contrato.extra | 0) : 0;
       api.recado((!nunca && base ? t(TD.acerto, base) + '\n' : '') + t(TD.novo, clube, ct));
@@ -326,9 +325,9 @@ for (const A of s.npcs) if (A && !q.atores.includes(A) && Math.hypot(A.x - q.xc,
       if (op.pop && sb && sb.fama) { let x = 0; try { x = sb.fama.evento(op.pop, 'Série B: ' + ev.id); } catch (e) { x = 0; } if (x) L.push(t(TX.pop, sinal(x))); }
       if (op.conf && sb && sb.lesaoApi) { try { sb.lesaoApi.conf(op.conf, 'Série B: ' + ev.id); L.push(t(TX.conf, sinal(op.conf))); } catch (e) { /* nada */ } }
       if (op.comeu) { d.comeuDia = d.dia; d.diasSemComer = 0; } if (op.banho) d.precisaBanho = true;
-      if (op.fn) op.fn(c);
+      if (op.fn) { op.fn(c); try { Mariposa.mostrar('volta'); } catch (er) { /* sem o aviso */ } }   // (8.16.0) o que fica marcado para depois (o dinheiro emprestado)
       if (op.redes && sb && sb.redes && Math.random() < op.redes[1]) { filmou = true; try { sb.redes({ g: 'ev', s: 'b_' + ev.id, tom: op.redes[0], extra: '', adv: u.adv || '' }); } catch (e) { /* nada */ } L.push(T(TX.filmou)); }
-      if (op.sit && sb && sb.evSit) { try { sb.evSit(op.sit, ''); } catch (e) { /* nada */ } }
+      if (op.sit && sb && sb.evSit) { try { Mariposa.mostrar('pergunta'); } catch (e) { /* sem o aviso */ } try { sb.evSit(op.sit, ''); } catch (e) { /* nada */ } }
       gravar(); if (L.length) api.recado(L.join('\n'));
     }
     // o Wesley devolve o dinheiro uma semana depois (às vezes o clube atrasa mais uma e ele pede mais prazo, uma vez só)

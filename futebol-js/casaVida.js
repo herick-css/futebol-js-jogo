@@ -956,7 +956,7 @@
       if (!(r >= 0 && r <= 2)) return;                                     // fechou sem responder: nada muda
       await falar('mtPar', t(cv.rea[r])); calar();
       us.push(i); while (us.length > 10) us.shift(); m.papoPar.n++;
-      if (r === 2) { somar(p.id, -4); m.parBriga = hoje(); esp('humilde', -1.5, 'grosso com quem mora junto'); esp('tranquilo', -1, 'grosso com quem mora junto'); }   // (a briga: hoje ela/ele não vem para a cama nem para o banho)
+      if (r === 2) { somar(p.id, -4); m.parBriga = hoje(); esp('humilde', -1.5, 'grosso com quem mora junto'); esp('tranquilo', -1, 'grosso com quem mora junto'); try { api.mariposa('lembra', p.id); } catch (e) { /* sem o aviso */ } }   // (a briga: hoje ela/ele não vem para a cama nem para o banho)
       else somar(p.id, r === 0 ? 2 : 1);
       gravar();
     }

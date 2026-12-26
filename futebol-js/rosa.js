@@ -735,7 +735,7 @@
       if (M.pulou) await fala('rosa', api.avisoSemanaComJogo(M.pulouDia));         // (7.6.21) essa semana tem jogo: é na seguinte
       if (outroE && api.avisoOutroEncontro) await fala('rosa', api.avisoOutroEncontro(diaE));   // (8.0.12) pulou por causa de outro encontro: diz o dia
       if (hoje) await fala('rosa', tt(X('E domingo é hoje! Ainda dá tempo.', 'And Sunday is today! There’s still time.', '¡Y el domingo es hoy! Todavía hay tiempo.', 'E domenica è oggi! C’è ancora tempo.', 'Et dimanche, c’est aujourd’hui ! Il est encore temps.')));
-      c.encontro = { lugar: lugarE, dia: diaE, hora: HORA_ENC[lugarE], feito: false }; api.mariposa(); gravar(); mostrarMissaoR();
+      c.encontro = { lugar: lugarE, dia: diaE, hora: HORA_ENC[lugarE], feito: false }; api.mariposa('encontro', 'rosa'); gravar(); mostrarMissaoR();
     }
     function textoMissao(E) {
       const M2 = { praca: X('Missão: domingo às 19h, encontro com a Rosa no banco da praça.', 'Mission: Sunday at 7 PM, date with Rosa on the bench in the square.', 'Misión: domingo a las 19h, cita con Rosa en el banco de la plaza.', 'Missione: domenica alle 19, appuntamento con Rosa sulla panchina della piazza.', 'Mission : dimanche à 19 h, rendez-vous avec Rosa sur le banc de la place.'),
@@ -810,7 +810,7 @@
     }
     function limparMissaoR() { const s = S(); if (ehMissaoR(s.missao)) { s.missao = ''; api.recolherMissao(); api.definirMarca(null); } }
     function boloRosa() {
-      const c = RO(); c.bolos = (c.bolos | 0) + 1; somarR(-20);
+      const c = RO(); c.bolos = (c.bolos | 0) + 1; somarR(-20); api.mariposa('lembra', 'rosa');   // (8.16.0) no segundo bolo, nunca mais
       if (c.bolos >= 2) c.fechou = true;
       limparMissaoR();
       try { if (typeof Espectros !== 'undefined') Espectros.mover('tranquilo', -15, 'deu bolo na Rosa'); } catch (e) { /* ok */ }
@@ -904,14 +904,14 @@
           const r2 = await escolher(q2, o2); await fala('jog', o2[r2]);
           await fala('rosa', r2 === 0 ? tt(X('Vinte e seis! Os meus doem todos, um por um. Eu sei o nome de cada um que dói.', 'Twenty-six! Mine all hurt, one by one. I know the name of every one that hurts.', '¡Veintiséis! A mí me duelen todos, uno por uno. Sé el nombre de cada uno que duele.', 'Ventisei! A me fanno male tutte, una per una. So il nome di ognuna che fa male.', 'Vingt-six ! Les miens me font tous mal, un par un. Je connais le nom de chacun de ceux qui font mal.'))
             : tt(X('O estribo, no ouvido! Do tamanho de um grão de arroz. ...Acho que eu tô pronta, sabia?', 'The stapes, in the ear! The size of a grain of rice. ...I think I’m ready, you know?', '¡El estribo, en el oído! Del tamaño de un grano de arroz. ...Creo que estoy lista, ¿sabes?', 'La staffa, nell’orecchio! Grande come un chicco di riso. ...Credo di essere pronta, sai?', 'L’étrier, dans l’oreille ! De la taille d’un grain de riz. ...Je crois que je suis prête, tu sais ?')));
-          c.cena30 = 'sabatina'; somarR(5); api.mariposa();
+          c.cena30 = 'sabatina'; somarR(5); api.mariposa('lembra', 'rosa');   // (8.16.0) ela conta para a mãe quem tomou a matéria
         } else {
           await fala('jog', ops[1]);
           await fala('rosa', tt(X('Musiquinha? ..."Fêmur, tíbia, fíbula, patela, quem não estuda não passa nela!" AI, FUNCIONA!', 'A little song? ...“Femur, tibia, fibula, kneecap, if you don’t study, you’ll fall in the gap!” OH, IT WORKS!', '¿Cancioncita? ..."¡Fémur, tibia, peroné, rótula, el que no estudia no aprueba ni una!" ¡AY, FUNCIONA!', 'Canzoncina? ..."Femore, tibia, fibula, rotula, chi non studia non passa la regola!" AH, FUNZIONA!', 'Une chanson ? ...« Fémur, tibia, péroné, rotule, qui n’étudie pas tombe dans la bulle ! » OH, ÇA MARCHE !')));
           Dialogo.esconder(); { const canta = (Q, m) => { const t = Q.t || 0; m.corpo.rotation.x = Math.sin(t * 5) * 0.09; m.bracoE.rotation.z = 1.2 + Math.sin(t * 5) * 0.25; m.bracoD.rotation.z = 1.2 - Math.sin(t * 5) * 0.25; m.bracoE.rotation.x = -0.1; m.bracoD.rotation.x = 0.1; usarCotovelo(m.bracoE, 0, 1.2); usarCotovelo(m.bracoD, 0, 1.2); }; const pA = A.poseFn, pJ = J.poseFn; A.poseFn = J.poseFn = canta; Dr().plano('dois', A, J, { linhas: 1 }); await esperar(2400); A.m.corpo.rotation.x = J.m.corpo.rotation.x = 0; A.poseFn = pA; J.poseFn = pJ; }   // (8.2.3) os dois balançando no ritmo
           A.gesto = 'ri'; await esperar(700); A.gesto = null;
           await fala('rosa', tt(X('Vou cantar isso na prova inteira. Baixinho.', 'I’m going to sing that through the whole exam. Quietly.', 'Voy a cantar eso durante todo el examen. Bajito.', 'La canterò per tutto l’esame. Sottovoce.', 'Je vais chanter ça pendant tout l’examen. Tout bas.')));
-          c.cena30 = 'musica'; somarR(4);
+          c.cena30 = 'musica'; somarR(4); api.mariposa('lembra', 'rosa');
         }
         if (c.cena30 !== 'grossa') await fala('rosa', tt(X('Se eu passar, a primeira pessoa que eu vou contar é você. Depois o Cadu. Depois a cidade inteira, né, que eu não aguento.', 'If I pass, you’re the first person I’ll tell. Then Cadu. Then the whole town, of course, because I can’t help myself.', 'Si apruebo, la primera persona a la que se lo cuento eres tú. Después a Cadu. Después a toda la ciudad, claro, que no me aguanto.', 'Se passo, la prima persona a cui lo dico sei tu. Poi Cadu. Poi tutta la città, ovvio, perché non resisto.', 'Si je réussis, tu seras la première personne à qui je le dirai. Puis Cadu. Puis toute la ville, évidemment, parce que je ne tiens pas.')));
         Dialogo.esconder(); await preto(true, 700);
@@ -952,7 +952,7 @@
           await fala('jog', ops[0]); A.poseFn = poseColo;
           await fala('rosa', tt(X('...Eu lembro. Deitar, elevar as pernas, abrir o soro, chamar o médico. Eu lembro de tudo.', '...I remember. Lay her down, raise her legs, open the IV, call the doctor. I remember everything.', '...Me acuerdo. Acostarla, levantarle las piernas, abrir el suero, llamar al médico. Me acuerdo de todo.', '...Me lo ricordo. Sdraiarla, alzarle le gambe, aprire la flebo, chiamare il medico. Mi ricordo tutto.', '...Je m’en souviens. L’allonger, lever les jambes, ouvrir la perfusion, appeler le médecin. Je me souviens de tout.')));
           await fala('rosa', tt(X('Eu não travei porque não sei. Travei porque me importo. E isso dá pra treinar, né?', 'I didn’t freeze because I don’t know. I froze because I care. And that can be trained, right?', 'No me congelé porque no sé. Me congelé porque me importa. Y eso se puede entrenar, ¿no?', 'Non mi sono bloccata perché non so. Mi sono bloccata perché ci tengo. E questo si può allenare, no?', 'Je n’ai pas bloqué parce que je ne sais pas. J’ai bloqué parce que ça compte pour moi. Et ça, ça s’entraîne, non ?')));
-          c.cena60 = 'coragem'; somarR(5); api.mariposa();
+          c.cena60 = 'coragem'; somarR(5);
         } else {
           await fala('jog', ops[1]); A.poseFn = poseColo;
           await fala('rosa', tt(X('Será? ...Amanhã eu pergunto pra ela. Se ela me der bronca, a culpa é sua.', 'You think? ...Tomorrow I’ll ask her. If she scolds me, it’s your fault.', '¿Será? ...Mañana le pregunto. Si me reta, la culpa es tuya.', 'Dici? ...Domani glielo chiedo. Se mi sgrida, è colpa tua.', 'Tu crois ? ...Demain, je lui demande. Si elle me passe un savon, c’est ta faute.')));
@@ -1006,7 +1006,7 @@
           tt(X('Agora só falta o mar.', 'Now all that’s missing is the sea.', 'Ahora solo falta el mar.', 'Adesso manca solo il mare.', 'Maintenant, il ne manque plus que la mer.')),
           tt(X('Aposto que vai sentir falta do mercado. Lá era mais fácil.', 'I bet you’ll miss the market. It was easier there.', 'Apuesto a que vas a extrañar el almacén. Ahí era más fácil.', 'Scommetto che ti mancherà il market. Lì era più facile.', 'Je parie que la supérette va te manquer. C’était plus facile là-bas.'))];
         const r = await escolher(q, ops);
-        if (r === 2) { await api.falaGrossa('rosa', 'rosa', ops[2], tt(X('...Mais fácil não é melhor. Mas obrigada por vir, eu acho.', '...Easier isn’t better. But thanks for coming, I guess.', '...Más fácil no es mejor. Pero gracias por venir, supongo.', '...Più facile non vuol dire meglio. Ma grazie di essere venuto, credo.|...Più facile non vuol dire meglio. Ma grazie di essere venuta, credo.', '...Plus facile, ce n’est pas mieux. Mais merci d’être venu, je crois.|...Plus facile, ce n’est pas mieux. Mais merci d’être venue, je crois.'))); c.cena100 = 'grossa'; }
+        if (r === 2) { await api.falaGrossa('rosa', 'rosa', ops[2], tt(X('...Mais fácil não é melhor. Mas obrigada por vir, eu acho.', '...Easier isn’t better. But thanks for coming, I guess.', '...Más fácil no es mejor. Pero gracias por venir, supongo.', '...Più facile non vuol dire meglio. Ma grazie di essere venuto, credo.|...Più facile non vuol dire meglio. Ma grazie di essere venuta, credo.', '...Plus facile, ce n’est pas mieux. Mais merci d’être venu, je crois.|...Plus facile, ce n’est pas mieux. Mais merci d’être venue, je crois.'))); c.cena100 = 'grossa'; api.mariposa('lembra', 'rosa'); }
         else {
           await fala('jog', ops[r]);
           await fala('rosa', r === 0 ? tt(X('Desde o caixa! Você me viu passando arroz e já sabia. Ai, para, que eu choro de novo.', 'Since the checkout! You saw me scanning rice and you already knew. Oh, stop it, I’ll cry again.', '¡Desde la caja! Me viste pasando arroz y ya lo sabías. Ay, para, que lloro otra vez.', 'Fin dalla cassa! Mi hai vista passare il riso e lo sapevi già. Ah, smettila, che piango di nuovo.', 'Depuis la caisse ! Tu m’as vue passer du riz et tu le savais déjà. Oh, arrête, je vais encore pleurer.'))
@@ -1014,7 +1014,7 @@
           Dialogo.esconder();
           await Dr().abraco(A, J, { ms: 2600, coracao: api.relPode('rosa') }); A.yawAlvo = yawPara(V.x - A.x, V.z - A.z);   // e depois a mãe entra no abraço
           await Dr().abraco(V, A, { ms: 2600, tapinha: false }); Dr().atuar(J, 'peito', 2000);
-          c.cena100 = r === 0 ? 'sempre' : 'mar'; somarR(5); api.mariposa();
+          c.cena100 = r === 0 ? 'sempre' : 'mar'; somarR(5);
         }
         Dialogo.esconder(); await preto(true, 800);
       } finally {
@@ -1038,7 +1038,7 @@
       const de = (d) => { A.x = c0.x - ux * d / 2; A.z = c0.z - uz * d / 2; J.x = c0.x + ux * d / 2; J.z = c0.z + uz * d / 2; A.yaw = A.yawAlvo = yawPara(ux, uz); J.yaw = J.yawAlvo = yawPara(-ux, -uz); };
       let beijou = false;
       if (r === 0) { de(api.ABRACO_D); A.gesto = J.gesto = 'abraco'; await esperar(3200); }
-      else if (r === 1 && podeBeijo) { de(api.BEIJO_D || 0.66); A.gesto = J.gesto = 'beijo'; api.coracoes(c0.x, 1.8, c0.z); api.mariposa(); await esperar(2500); beijou = true; api.relBeijo('rosa'); }
+      else if (r === 1 && podeBeijo) { de(api.BEIJO_D || 0.66); A.gesto = J.gesto = 'beijo'; api.coracoes(c0.x, 1.8, c0.z); api.mariposa('beijo', 'rosa'); await esperar(2500); beijou = true; api.relBeijo('rosa'); }
       else if (r === 1) {
         await fala('rosa', tt(X('Calma, calma! Eu falo muito, mas nessa parte eu sou devagar. Um passo de cada vez, tá?', 'Easy, easy! I talk a lot, but I’m slow with this part. One step at a time, okay?', '¡Tranquila, tranquila! Hablo mucho, pero en esta parte soy lenta. Un paso a la vez, ¿sí?', 'Calma, calma! Parlo tanto, ma in questo sono lenta. Un passo alla volta, ok?', 'Doucement, doucement ! Je parle beaucoup, mais pour ça, je suis lente. Un pas à la fois, d’accord ?')));
         de(0.9); A.gesto = J.gesto = 'tocaAqui'; A.t = J.t = 0; await esperar(1300);
@@ -1180,7 +1180,7 @@
         A.gesto = J.gesto = null; A.x = P0.x; A.z = P0.z; J.x = P0.x + ux * 1.1; J.z = P0.z + uz * 1.1;
         await fala('rosa', tt(X('Minha mãe vai ganhar uma nora. Ela vai fazer bolo de macaxeira pra você toda semana. Prepara.', 'My mom is getting a daughter-in-law. She’ll make you cassava cake every week. Get ready.', 'Mi mamá va a ganar una nuera. Te va a hacer torta de yuca todas las semanas. Prepárate.', 'Mia madre avrà una nuora. Ti farà la torta di manioca ogni settimana. Preparati.', 'Ma mère va avoir une belle-fille. Elle va te faire du gâteau de manioc toutes les semaines. Prépare-toi.')));
         Dialogo.esconder();
-        c.namorando = api.relNamoro('rosa'); api.mariposa(); gravar();
+        c.namorando = api.relNamoro('rosa'); api.mariposa('namoro', 'rosa'); gravar();
         api.aviso(T(TX.namorando)); setTimeout(() => { if (S()) api.aviso(''); }, 3600);
       } finally { soltarCena(A); some(); A.gesto = null; terminar(); }
     }

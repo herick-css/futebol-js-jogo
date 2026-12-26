@@ -106,6 +106,7 @@
       if (K.pct > 0) {
         await K.tec([T(TX.f1), T(K.capitao ? TX.f2cap : TX.f2gol), fmt(T(TX.f3), K.pct), T(TX.f4)]);
         const i = await K.escolher(T(TX.qFica), [fmt(T(TX.oFica), K.pct), T(TX.oSai)]);
+        try { Mariposa.mostrar('historia'); } catch (er) { /* sem o aviso */ }   // (8.16.0) ficar (com aumento) ou sair mexe na carreira
         if (i === 0) { await K.eu([T(TX.fica1)]); await K.tec([T(TX.fica2)]); return 'fica'; }
         await K.eu([T(TX.sai1)]); await K.tec([T(TX.sai2), T(TX.sai3)]); return 'sai';
       }
@@ -116,6 +117,7 @@
       if (K.nega) { await K.tec([T(TX.mN1), T(TX.mN2)]); await K.eu([T(TX.mN3)]); return 'nao'; }
       await K.tec([T(TX.mS1), T(TX.mS2)]);
       const i = await K.escolher(T(TX.mQ), [T(TX.mO1), T(TX.mO2)]);
+      if (i === 0) try { Mariposa.mostrar('historia'); } catch (er) { /* sem o aviso */ }
       if (i === 0) { await K.eu([T(TX.mA1)]); await K.tec([T(TX.mA2)]); return 'emprestimo'; }
       await K.eu([T(TX.mD1)]); await K.tec([T(TX.mD2)]); return 'desistiu';
     }

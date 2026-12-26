@@ -901,7 +901,7 @@
           await fala('dentinho', tt(X('Até o cliente te largou, barbeiro.|Até a cliente te largou, barbeiro.', 'Even your client ditched you, barber.', 'Hasta el cliente te dejó, barbero.|Hasta la clienta te dejó, barbero.', 'Persino il cliente ti ha mollato, barbiere.|Persino la cliente ti ha mollato, barbiere.', 'Même ton client t’a lâché, barbier.|Même ta cliente t’a lâché, barbier.')));
           trapaca(Cc, A, CAM_W, 0.6); await fala('careca', tt(X('O Bigode mandou lembrar: fim do mês. Quatrocentos. Sem desculpa.', 'The Mustache says don’t forget: end of the month. Four hundred. No excuses.', 'El Bigote manda a recordar: a fin de mes. Cuatrocientos. Sin excusas.', 'Il Baffo ti ricorda: a fine mese. Quattrocento. Niente scuse.', 'La Moustache te rappelle : à la fin du mois. Quatre cents. Pas d’excuse.')));
           await fala('toninho', tt(X('Eu tô pagando. Todo mês. Fala pra ele.', 'I’m paying. Every month. Tell him.', 'Estoy pagando. Todos los meses. Díselo.', 'Sto pagando. Ogni mese. Diglielo.', 'Je paie. Chaque mois. Dis-le-lui.')));
-          t.cena30 = 'grossa';
+          t.cena30 = 'grossa'; api.mariposa('lembra', 'toninho');
         } else {
           await fala('jog', ops[r]);
           if (r === 1) {
@@ -912,7 +912,7 @@
             olhar(D, J);
             await fala('dentinho', tt(X('E você? É o quê dele? Segurança?', 'And you? What are you to him? Security?', '¿Y tú? ¿Qué eres de él? ¿Seguridad?', 'E tu? Cosa sei per lui? La guardia del corpo?', 'Et toi ? T’es quoi pour lui ? Son garde du corps ?')));
             await fala('toninho', tt(X('Cliente. Deixa ele fora disso, Dentinho.|Cliente. Deixa ela fora disso, Dentinho.', 'A client. Leave them out of this, Dentinho.', 'Cliente. Déjalo fuera de esto, Dentinho.|Clienta. Déjala fuera de esto, Dentinho.', 'Un cliente. Lascialo fuori, Dentinho.|Una cliente. Lasciala fuori, Dentinho.', 'Un client. Laisse-le en dehors de ça, Dentinho.|Une cliente. Laisse-la en dehors de ça, Dentinho.')));
-            olhar(D, A); somarT(5); api.mariposa();
+            olhar(D, A); somarT(5);
           }
           trapaca(Cc, A, CAM_W, 0.6); await fala('careca', tt(X('O Bigode mandou lembrar: fim do mês. Quatrocentos. Sem desculpa.', 'The Mustache says don’t forget: end of the month. Four hundred. No excuses.', 'El Bigote manda a recordar: a fin de mes. Cuatrocientos. Sin excusas.', 'Il Baffo ti ricorda: a fine mese. Quattrocento. Niente scuse.', 'La Moustache te rappelle : à la fin du mois. Quatre cents. Pas d’excuse.')));
           // (8.2.3) a ameaça: ele pega um vidro de loção da prateleira, olha, e deixa cair no chão
@@ -941,11 +941,12 @@
             tt(X('Você devia contar tudo pra Isa.', 'You should tell Isa everything.', 'Deberías contarle todo a Isa.', 'Dovresti raccontare tutto a Isa.', 'Tu devrais tout raconter à Isa.')),
             tt(X('Quem deve, paga. Simples assim.', 'If you owe, you pay. Simple as that.', 'El que debe, paga. Así de simple.', 'Chi deve, paga. Semplice.', 'Qui doit, paie. C’est aussi simple que ça.'))];
           const r2 = await escolher(q2, o2);
-          if (r2 === 2) { await api.falaGrossa('toninho', 'toninho', o2[2], tt(X('...É. Eu sei. Por isso eu pago. Valeu pela visita, chefe.', '...Yeah. I know. That’s why I pay. Thanks for stopping by, boss.', '...Sí. Lo sé. Por eso pago. Gracias por la visita, jefe.', '...Già. Lo so. Per questo pago. Grazie della visita, capo.', '...Ouais. Je sais. C’est pour ça que je paie. Merci de la visite, chef.'))); t.cena30 = 'grossa'; }
+          if (r2 === 2) { await api.falaGrossa('toninho', 'toninho', o2[2], tt(X('...É. Eu sei. Por isso eu pago. Valeu pela visita, chefe.', '...Yeah. I know. That’s why I pay. Thanks for stopping by, boss.', '...Sí. Lo sé. Por eso pago. Gracias por la visita, jefe.', '...Già. Lo so. Per questo pago. Grazie della visita, capo.', '...Ouais. Je sais. C’est pour ça que je paie. Merci de la visite, chef.'))); t.cena30 = 'grossa'; api.mariposa('lembra', 'toninho'); }
           else {
             await fala('jog', o2[r2]);
-            if (r2 === 0) { await fala('toninho', tt(X('...Saí. Agora só falta eles entenderem isso. Valeu, chefe. De coração.', '...I did. Now they just need to get it. Thanks, boss. From the heart.', '...Salí. Ahora solo falta que ellos lo entiendan. Gracias, jefe. De corazón.', '...Ne sono uscito. Adesso basta che lo capiscano loro. Grazie, capo. Di cuore.', '...Oui. Maintenant, il faut juste qu’ils le comprennent. Merci, chef. Du fond du cœur.'))); somarT(5); api.mariposa(); t.cena30 = r === 0 ? 'apoio' : 'neutro'; }
+            if (r2 === 0) { await fala('toninho', tt(X('...Saí. Agora só falta eles entenderem isso. Valeu, chefe. De coração.', '...I did. Now they just need to get it. Thanks, boss. From the heart.', '...Salí. Ahora solo falta que ellos lo entiendan. Gracias, jefe. De corazón.', '...Ne sono uscito. Adesso basta che lo capiscano loro. Grazie, capo. Di cuore.', '...Oui. Maintenant, il faut juste qu’ils le comprennent. Merci, chef. Du fond du cœur.'))); somarT(5); t.cena30 = r === 0 ? 'apoio' : 'neutro'; }
             else { await fala('toninho', tt(X('Eu vou contar. Quando eu tiver uma notícia boa pra dar junto. Ela merece isso.', 'I’ll tell her. When I have some good news to go with it. She deserves that.', 'Se lo voy a contar. Cuando tenga una buena noticia para darle junto. Se lo merece.', 'Glielo dirò. Quando avrò una bella notizia da darle insieme. Se lo merita.', 'Je vais lui dire. Quand j’aurai une bonne nouvelle à donner avec. Elle le mérite.'))); somarT(3); t.cena30 = 'neutro'; }
+            api.mariposa('lembra', 'toninho');   // (8.16.0) ele fala disso com a Isa, no piquenique
           }
         }
         Dialogo.esconder(); await preto(true, 700);
@@ -1011,7 +1012,7 @@
         A.poseFn = null;
         if (op === 'pega') {
           await api.falaGrossa('toninho', 'toninho', ops[r][1], tt(X('...Não, chefe. Não é só uma caixa. Nunca é.', '...No, boss. It’s not just a box. It never is.', '...No, jefe. No es solo una caja. Nunca lo es.', '...No, capo. Non è solo una scatola. Non lo è mai.', '...Non, chef. Ce n’est pas juste une boîte. Ça ne l’est jamais.')));
-          t.cena60 = 'grossa';
+          t.cena60 = 'grossa'; api.mariposa('lembra', 'toninho');
         } else {
           await fala('jog', ops[r][1]);
           if (op === 'paga') {
@@ -1020,7 +1021,7 @@
             await fala('dentinho', tt(X('...Olha. Tem gente que gosta de você, barbeiro.', '...Look at that. Somebody actually likes you, barber.', '...Mira. Hay gente que te quiere, barbero.', '...Guarda. C’è gente che ti vuole bene, barbiere.', '...Regarde-moi ça. Y a des gens qui t’aiment bien, barbier.')));
             await fala('toninho', tt(X('Chefe, não precisava... Eu te devolvo cada centavo. Juro pela minha navalha.', 'Boss, you didn’t have to... I’ll pay back every cent. I swear on my razor.', 'Jefe, no hacía falta... Te devuelvo cada centavo. Lo juro por mi navaja.', 'Capo, non dovevi... Ti restituisco ogni centesimo. Lo giuro sul mio rasoio.', 'Chef, fallait pas... Je te rembourserai chaque centime. Je le jure sur mon rasoir.')));
             t.pagou = true; somarT(4); t.cena60 = 'pagou';
-          } else { await fala('toninho', tt(X('...Não sou. Valeu, chefe.', '...I’m not. Thanks, boss.', '...No lo soy. Gracias, jefe.', '...Non lo sono. Grazie, capo.', '...Je ne le suis plus. Merci, chef.'))); somarT(6); api.mariposa(); t.cena60 = 'apoio'; }
+          } else { await fala('toninho', tt(X('...Não sou. Valeu, chefe.', '...I’m not. Thanks, boss.', '...No lo soy. Gracias, jefe.', '...Non lo sono. Grazie, capo.', '...Je ne le suis plus. Merci, chef.'))); somarT(6); t.cena60 = 'apoio'; }
         }
         trapaca(A, D, CAM_D, 0.45); trapaca(D, A, CAM_D, 0.45);
         await fala('toninho', tt(X('Leva a caixa, Dentinho. A resposta é não. Fala pro Bigode que o Toninho agora só corta cabelo.', 'Take the box, Dentinho. The answer is no. Tell the Mustache that Toninho only cuts hair now.', 'Llévate la caja, Dentinho. La respuesta es no. Dile al Bigote que Toninho ahora solo corta pelo.', 'Riprenditi la scatola, Dentinho. La risposta è no. Di’ al Baffo che Toninho adesso taglia solo capelli.', 'Reprends la boîte, Dentinho. C’est non. Dis à la Moustache que Toninho ne fait plus que couper des cheveux.')));
@@ -1115,7 +1116,7 @@
         if (r === 2) { await api.falaGrossa('toninho', 'toninho', ops[2], tt(X('Talvez. Mas um dia alguém me deu uma chance também. ...Segunda, 9h, Dentinho. Começa varrendo.', 'Maybe. But someone gave me a chance once too. ...Monday, 9 AM, Dentinho. You start by sweeping.', 'Tal vez. Pero un día alguien también me dio una oportunidad. ...Lunes, 9h, Dentinho. Empiezas barriendo.', 'Forse. Ma un giorno qualcuno ha dato una possibilità anche a me. ...Lunedì, alle 9, Dentinho. Cominci spazzando.', 'Peut-être. Mais un jour, quelqu’un m’a donné une chance aussi. ...Lundi, 9 h, Dentinho. Tu commences par balayer.'))); t.cena100 = 'grossa'; }
         else {
           await fala('jog', ops[r]);
-          if (r === 0) { await fala('toninho', tt(X('...Segunda-feira, 9h. Vassoura e pá. E se eu te pegar com coisa errada, Dentinho...', '...Monday, 9 AM. Broom and dustpan. And if I catch you doing anything shady, Dentinho...', '...Lunes, 9h. Escoba y pala. Y si te agarro en algo raro, Dentinho...', '...Lunedì, alle 9. Scopa e paletta. E se ti becco a fare qualcosa di storto, Dentinho...', '...Lundi, 9 h. Balai et pelle. Et si je te prends à faire un truc louche, Dentinho...'))); somarT(5); api.mariposa(); t.cena100 = 'apoio'; }
+          if (r === 0) { await fala('toninho', tt(X('...Segunda-feira, 9h. Vassoura e pá. E se eu te pegar com coisa errada, Dentinho...', '...Monday, 9 AM. Broom and dustpan. And if I catch you doing anything shady, Dentinho...', '...Lunes, 9h. Escoba y pala. Y si te agarro en algo raro, Dentinho...', '...Lunedì, alle 9. Scopa e paletta. E se ti becco a fare qualcosa di storto, Dentinho...', '...Lundi, 9 h. Balai et pelle. Et si je te prends à faire un truc louche, Dentinho...'))); somarT(5); t.cena100 = 'apoio'; }
           else { await fala('toninho', tt(X('...Eu já fui ele. Segunda, 9h, Dentinho. Começa varrendo.', '...I used to be him. Monday, 9 AM, Dentinho. You start by sweeping.', '...Yo ya fui él. Lunes, 9h, Dentinho. Empiezas barriendo.', '...Io sono stato lui. Lunedì, alle 9, Dentinho. Cominci spazzando.', '...J’ai été lui. Lundi, 9 h, Dentinho. Tu commences par balayer.'))); somarT(3); t.cena100 = 'neutro'; }
         }
         olhar(A, D);

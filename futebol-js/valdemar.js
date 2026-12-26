@@ -957,7 +957,7 @@
       if (C && !C.venceu && api.remarcarPorPartida && h >= 8 && h < 22) { const C2 = { dia: C.dia }; if (api.remarcarPorPartida(C2, 14.3, 16.5, nomeV())) { C.dia = C2.dia; M.ultMsg = performance.now(); gravar(); return; } }
       if (dSem > 4 || h < 9 || h >= 21) return;
       if (!v.cena50 && !v.convite50 && val >= 50) { M.pulou = false; v.convite50 = { dia: semV(proximoSabado(), 13.3, 15.3, 'val50') }; M.ultMsg = performance.now(); gravar(); api.mensagemCelular(nomeV(), tt(MSG.c50[0]), tt(MSG.c50[1]) + avisoP()); return; }
-      if (v.cena50 && !R && val >= 70) { const ini = semV(proximaSegunda() + 5, 9.3, 10.8, 'valInaug') - 5; M.pulou = false; v.reforma = { msg: hoje, ini, inaug: ini + 5, feita: false }; M.ultMsg = performance.now(); gravar(); api.mariposa(); api.mensagemCelular(nomeV(), tt(MSG.reforma[0]), tt(MSG.reforma[1])); return; }
+      if (v.cena50 && !R && val >= 70) { const ini = semV(proximaSegunda() + 5, 9.3, 10.8, 'valInaug') - 5; M.pulou = false; v.reforma = { msg: hoje, ini, inaug: ini + 5, feita: false }; M.ultMsg = performance.now(); gravar(); api.mariposa('cena', 'val'); api.mensagemCelular(nomeV(), tt(MSG.reforma[0]), tt(MSG.reforma[1])); return; }
       if (R && R.feita && !C && val >= 100) { M.pulou = false; v.camp = { dia: semV(proximoSabado(), 14.3, 16.5, 'valCamp'), tentativas: 0, venceu: false }; M.ultMsg = performance.now(); gravar(); api.mensagemCelular(nomeV(), tt(MSG.camp[0]), tt(MSG.camp[1]) + avisoP()); return; }
     }
 
@@ -1011,7 +1011,7 @@
         await fala('jog', tt(X('Hambúrguer artesanal! Ninguém na cidade tem. Ia lotar.', 'Craft burgers! Nobody in town has them. It’d be packed.', '¡Hamburguesa artesanal! Nadie en la ciudad tiene. Se llenaría.', 'Hamburger artigianale! In città non ce l’ha nessuno. Sarebbe pieno.', 'Des burgers artisanaux ! Personne n’en a en ville. Ce serait plein.')));
         await fv(X('AGORA SIM! Eu sabia que você tinha bom gosto! Blend da casa, cebola caramelizada... Já tô com fome só de falar.', 'NOW WE’RE TALKING! I knew you had good taste! House blend, caramelized onion... I’m hungry just talking about it.', '¡AHORA SÍ! ¡Sabía que tenías buen gusto! Blend de la casa, cebolla caramelizada... Ya tengo hambre solo de hablar.', 'ADESSO SÌ! Lo sapevo che avevi buon gusto! Blend della casa, cipolla caramellata... Mi viene fame solo a parlarne.', 'LÀ, ON PARLE ! Je savais que tu avais bon goût ! Mélange maison, oignon caramélisé... J’ai faim rien que d’en parler.'));
       }
-      v.cena50 = r === 0 ? 'saudavel' : 'artesanal'; somarV(5); api.mariposa(); gravar();
+      v.cena50 = r === 0 ? 'saudavel' : 'artesanal'; somarV(5); api.mariposa('historia'); gravar();   // (8.16.0) a lanchonete muda de cardápio e de cara
       A.poseFn = poseAnota; Dr().plano('dois', A, J, { linhas: 1 }); void larga;
       await fv(X('Pronto, anotei: "a opinião de {0}". Vou fazer as contas. Quando eu decidir, você vai ser a primeira pessoa a saber.', 'There, I wrote it down: "{0}’s opinion". I’ll run the numbers. When I decide, you’ll be the first to know.', 'Listo, lo anoté: "la opinión de {0}". Voy a hacer las cuentas. Cuando decida, vas a ser la primera persona en saberlo.', 'Ecco, l’ho scritto: "il parere di {0}". Faccio i conti. Quando decido, sarai la prima persona a saperlo.', 'Voilà, je l’ai noté : « l’avis de {0} ». Je vais faire les comptes. Quand je déciderai, tu seras la première personne à le savoir.'));
       A.poseFn = null; soltar(A.caneta); A.caneta = null;
@@ -1092,7 +1092,7 @@
         [tt(X('O melhor lanche da cidade!', 'The best snack in town!', '¡El mejor sándwich de la ciudad!', 'Il panino migliore della città!', 'Le meilleur sandwich de la ville !')), tt(X('Valeu cada centavo da reforma.', 'Worth every cent of the renovation.', 'Valió cada centavo de la reforma.', 'Valeva ogni centesimo dei lavori.', 'Ça valait chaque centime des travaux.'))]);
       await fala('jog', r === 0 ? tt('O melhor lanche da cidade!') : tt('Valeu cada centavo da reforma.'));
       await fala('val', tt(X('Eu sei. Mas é bom ouvir. Agora some daqui antes que eu chore na frente dos fregueses.', 'I know. But it’s nice to hear. Now get out of here before I cry in front of the customers.', 'Lo sé. Pero es lindo escucharlo. Ahora vete antes de que llore delante de los clientes.', 'Lo so. Ma fa piacere sentirlo. Adesso sparisci prima che mi metta a piangere davanti ai clienti.', 'Je sais. Mais ça fait du bien de l’entendre. Maintenant file avant que je pleure devant les clients.')));
-      Dialogo.esconder(); somarV(5); api.mariposa(); gravar();
+      Dialogo.esconder(); somarV(5); gravar();
       terminar();
     }
 
@@ -1200,7 +1200,7 @@
           await Dr().tween(900, (k) => { J._tr = k; tr.position.set(hx + (J.x + Math.cos(J.yaw) * 0.12 - hx) * k, 1.02 + 1.12 * k, hz + (J.z - Math.sin(J.yaw) * 0.12 - hz) * k); }); Dr().confete(J.x, 2.1, J.z, { n: 110, r: 2.0 }); for (const A of torcida) { A.poseFn = null; Dr().atuar(A, 'viva', 3000); } await esperar(2400); await Dr().tween(500, (k) => { J._tr = 1 - k; tr.position.y = 2.14 - 1.12 * k; }); soltar(tr); J.poseFn = null; for (const A of torcida) A.poseFn = posePalmas; }
         await fala('vg9201', tt(X('Três anos... três anos! Tá bom, tá bom. Mereceu. Revanche ano que vem.', 'Three years... three years! Fine, fine. You earned it. Rematch next year.', 'Tres años... ¡tres años! Bueno, bueno. Te lo ganaste. Revancha el año que viene.', 'Tre anni... tre anni! Va bene, va bene. Te lo sei meritato. Rivincita l’anno prossimo.|Tre anni... tre anni! Va bene, va bene. Te lo sei meritata. Rivincita l’anno prossimo.', 'Trois ans... trois ans ! Bon, bon. Tu l’as mérité. Revanche l’an prochain.')));
         await fala('val', tt(X('E o prêmio, como prometido: a partir de hoje, uma comida minha por dia é por conta da casa. Qualquer uma do cardápio. Palavra de Valdemar!', 'And the prize, as promised: from today on, one meal a day from me is on the house. Anything on the menu. Valdemar’s word!', 'Y el premio, como prometí: desde hoy, una comida mía por día corre por cuenta de la casa. Cualquiera del menú. ¡Palabra de Valdemar!', 'E il premio, come promesso: da oggi, un pasto al giorno da me lo offre la casa. Qualsiasi cosa del menù. Parola di Valdemar!', 'Et le prix, comme promis : à partir d’aujourd’hui, un repas par jour chez moi est offert par la maison. N’importe quoi au menu. Parole de Valdemar !')));
-        C.venceu = true; somarV(10); api.mariposa();
+        C.venceu = true; somarV(10); api.mariposa('historia');
         try { if (typeof Espectros !== 'undefined') Espectros.mover('confiante', 4, 'ganhou o campeonato de podrão'); } catch (e) { /* ok */ }
         // o troféu no balcão e o mural (já nesta visita)
         const g = G(); g.box(0.3, 0.06, 0.2, '#7a4a2a', 3.8, 1.08, SAL.balcaoZ - 0.45); g.box(0.08, 0.2, 0.08, '#e8b020', 3.8, 1.14, SAL.balcaoZ - 0.45); g.box(0.24, 0.22, 0.2, '#f2c230', 3.8, 1.34, SAL.balcaoZ - 0.45); s.grupo.add(g.malha(api.MAT));

@@ -1,6 +1,10 @@
 /* =====================================================================
    FUTEBOL JS · cidade.js · A CIDADEZINHA (arquivo SEPARADO do jogo.js, como fase1.js e fase2.js)
    ---------------------------------------------------------------------
+   (8.16.0, pedido do Herick) A MARIPOSA E OS CORAÇÕES: ganhar ou perder corações não chama mais a mariposa. viradaAmizade() avisa no passo em que a pessoa
+     passa a tratar mal, cobrar mais, não atender ou cortar; liberados() e novosLiberados() dizem, no fim da conversa, o que os corações abriram (o número, a
+     próxima cena, jogar junto, sair, namoro), uma vez cada um: salva dados.mariLib = { id: [o que já foi avisado] }. Personagem novo com cenas entra em
+     CENAS_DE. O que aparece na tela é do jogo.js (Mariposa e Efeitos); amizadeNaTela() só anota na pilha.
    (8.9.0) A HUD NO CELULAR (celularCidade.js, a proposta que o Herick escolheu): aqui ficam só o esqueleto (montarUI: o botão do celular, a fome, a barra do
      turno, o relógio, a pausa e a guia), as contas (atualizarRelogioUI, mostrarDinheiro) e a ligação (apiCelular, S.celular). Saíram a caixa de madeira das
      missões, os quadradinhos "!" e a barra que deslizava. mostrarMissao, recolherMissao, painelRecolhivel e mensagemCelular continuam com o mesmo nome para
@@ -6268,7 +6272,7 @@
   }
   async function avisoFome() {
     S.modo = 'cena'; UI.ctl.hidden = true; aviso(''); S.jog.andando = false; S.jog.correndo = false;
-    mariposa();                                                          // não comer: dois dias sem comida
+    mariposa('corpo');                                                   // não comer: dois dias sem comida
     try {
       await fala('jog', T('Eu tô passando mal... faz dois dias que eu não como nada.'));
       await fala('jog', T('Tô com muita fome. Preciso comer alguma coisa hoje, senão eu não aguento.'));
@@ -6280,7 +6284,7 @@
     S.desmaiando = true; S.modo = 'cena'; UI.ctl.hidden = true; aviso(''); const J = S.jog; J.andando = false; J.correndo = false;
     const d = S.dados;
     try {
-      mariposa(); await fala('jog', fem() ? T('Tô... tonta... tudo rodando...') : T('Tô... tonto... tudo rodando...')); Dialogo.esconder();
+      mariposa('corpo'); await fala('jog', fem() ? T('Tô... tonta... tudo rodando...') : T('Tô... tonto... tudo rodando...')); Dialogo.esconder();
       await preto(true, 1100);
       if (S.dentro) { await sairDoLugar(true); await preto(true, 10); }
       const P = PORTAS.find((p) => p.nome === 'hospital');
@@ -7333,11 +7337,12 @@
     teto: tetoAmizade,
     valor(id) { const A = this.tabela(); if (A[id] == null) A[id] = clamp(BASE_AMIZADE[id] ? BASE_AMIZADE[id]() : 0, -100, 100); return A[id]; },
     cortado(id) { const c = S.dados.amizadeCorte; return !!(c && c[id]); },
-    definir(id, v) {
-      const A = this.tabela(), ant = this.valor(id); let n = clamp(Math.round(v), -100, tetoAmizade(id));   // (8.0.58) o teto: 200 com quem mora junto
+    definir(id, v, quieto) {                                          // quieto: sem a mariposa (o painel do desenvolvedor)
+      const A = this.tabela(), ant = this.valor(id), cort = this.cortado(id); if (!quieto) baseLib(id, ant); let n = clamp(Math.round(v), -100, tetoAmizade(id));   // (8.0.58) o teto: 200 com quem mora junto
       if (this.cortado(id) && n > ant) n = ant;                        // depois do corte não sobe mais
       A[id] = n;
       if (n <= AMIZADE_CORTE) (S.dados.amizadeCorte || (S.dados.amizadeCorte = {}))[id] = true;
+      if (!quieto && n !== ant) viradaAmizade(id, ant, n, !cort && this.cortado(id));   // (8.16.0) passou a tratar mal (ou fez as pazes): a mariposa
       return n;
     },
     somar(id, n, mostrar = true) { const ant = this.valor(id), v = this.definir(id, ant + n); if (mostrar && v !== ant) amizadeNaTela(id, v - ant); return v; },
@@ -7443,32 +7448,62 @@
     if (pd[id] === (d.dia || 1)) return;
     pd[id] = d.dia || 1; Amizade.somar(id, n);
   }
-  const desceMariposa = () => { try { return typeof Mariposa !== 'undefined' && Mariposa.comTexto() ? 46 : 0; } catch (e) { return 0; } };   // a explicação da mariposa ocupa o alto
-  function amizadeNaTela(id, n) {                  // "♥ +2 Lúcia" rosa subindo
-    const pai = (UI && UI.hud && UI.hud.parentNode) || document.getElementById('raizJogo') || document.body;   // (também na fase2.js, sem a tela da cidade)
-    const el = document.createElement('div'); el.textContent = '♥ ' + (n > 0 ? '+' : '') + n + ' ' + T(nomeAmigo(id)) + (tetoAmizade(id) > 100 ? ' · ' + Amizade.valor(id) + '/' + tetoAmizade(id) : '');   // (8.0.58) com quem mora junto, a conta até 200 aparece junto
-    el.style.cssText = 'position:fixed;z-index:40;left:50%;top:calc(' + (92 + desceMariposa()) + 'px + env(safe-area-inset-top,0px));transform:translateX(-50%);font:700 15px/1 var(--font-display);color:#ff8fc0;text-shadow:0 2px 0 #2a1206;pointer-events:none;transition:transform 1.4s ease,opacity 1.4s ease;';
-    pai.appendChild(el); setTimeout(() => { el.style.transform = 'translate(-50%,-26px)'; el.style.opacity = '0'; }, 700); setTimeout(() => el.remove(), 2300);
+  function amizadeNaTela(id, n) {                  // (8.16.0) os corações entram na PILHA de avisos (jogo.js, Efeitos): duas pessoas ao mesmo tempo são duas linhas, nunca uma em cima da outra
+    try { Efeitos.coracao(id, n, nomeAmigo(id), tetoAmizade(id) > 100 ? Amizade.valor(id) + '/' + tetoAmizade(id) : ''); } catch (e) { console.warn('[Cidade] corações:', e); }   // (também na fase2.js, sem a tela da cidade) · (8.0.58) com quem mora junto, a conta até 200 aparece junto
+  }
+  // ================================================================== (8.16.0, pedido do Herick) QUANDO OS CORAÇÕES MUDAM A HISTÓRIA
+  //   Ganhar ou perder corações, sozinho, não chama a mariposa. Ela aparece no PASSO em que algo muda de verdade:
+  //   - para baixo, na hora: menos de 0 (a pessoa passa a tratar mal), −25 (cobra 25% a mais), −50 (não atende) e −80 (corta de vez);
+  //   - para cima, no fim da conversa: o que os corações novos LIBERARAM (passar o número com 20, a próxima cena, jogar junto, chamar para sair, pedir em
+  //     namoro). Cada coisa é avisada uma vez por pessoa: dados.mariLib[id] = [o que já estava liberado ou já foi avisado]. Save antigo: a primeira conta só guarda.
+  const COBRA_CARO = { lucia: 1, toninho: 1, cadu: 1, val: 1, carla: 1, jairo: 1, diego: 1, bene: 1, renan: 1, cida: 1 };
+  const ATENDE = Object.assign({ fernanda: 1, violeta: 1, indigo: 1, herick: 1, joana: 1 }, COBRA_CARO); for (const id of ['odete', 'ravi', 'quiteria', 'estela', 'firmino', 'helinho', 'amaro', 'naia', 'ziza', 'maite']) ATENDE[id] = 1;
+  function viradaAmizade(id, ant, v, cortou) {
+    if (exFrio(id)) return;                                              // quem terminou com ele já responde frio (relacoes.js)
+    const desceu = (n) => ant > n && v <= n;
+    if (cortou) mariposa('corte', id);
+    else if (desceu(AMIZADE_RECUSA) && ATENDE[id]) mariposa('recusa', id);
+    else if (desceu(AMIZADE_CARO) && COBRA_CARO[id]) mariposa('caro', id);
+    else if (ant >= 0 && v < 0) mariposa('raiva', id);
+    else if (ant < 0 && v >= 0) mariposa('paz', id);
+  }
+  // as cenas de cada um (os corações que pedem); a de cima só vem depois da anterior. O save de cada um: dados[id], menos o Valdemar e o vizinho
+  const CENAS_DE = { cadu: [30, 60, 100], carla: [20, 40, 60, 80, 100], joao: [30, 60, 100], rosa: [30, 60, 100], julia: [50, 100], toninho: [30, 60, 100], val: [50], vizinho: [30, 60], violeta: [30, 60, 80, 100], indigo: [30, 60, 80, 100], breno: [30, 60, 80, 100],
+    odete: [25, 50, 75, 100], ravi: [30, 60, 80, 100], quiteria: [25, 50, 75, 100], estela: [30, 60, 80, 100], firmino: [25, 50, 75, 100], helinho: [30, 60, 80, 100], amaro: [25, 50, 75, 100], naia: [30, 60, 80, 100], ziza: [25, 50, 75, 100], maite: [30, 60, 80, 100] };
+  const SAVE_DE = { val: 'seuVal', vizinho: 'alcimar' }, NAMORA_COM = { joao: 'F', rosa: 'F', carla: 'M' }, SO_AMIGO = ['val', 'toninho', 'vizinho', 'odete', 'quiteria', 'firmino', 'amaro', 'ziza'];
+  function liberados(id, v) {                                            // tudo o que v corações já abrem com essa pessoa
+    const d = S.dados, p = d[SAVE_DE[id] || id] || {}, L = [], gen = typeof PERSONAGEM !== 'undefined' ? PERSONAGEM.genero : 'M'; if (Amizade.cortado(id) || v < 20) return L;
+    if (S.contatos && S.contatos.passa && S.contatos.passa(id)) L.push('contato');
+    if (CENAS_DE[id]) for (const k of CENAS_DE[id]) { if (p['cena' + k]) continue; if (id === 'vizinho' && k === 30 && p.cena60) continue; if (v >= k) L.push('cena' + k); break; }
+    if (id === 'lucia' && v >= 100 && !d.confeitaria) L.push('cena100');   // a inauguração da confeitaria
+    if (id === 'val' && v >= 100 && p.reforma && p.reforma.feita && !p.camp) L.push('cena100');
+    if (id === 'vizinho' && v >= 100 && p.cena60 && !p.agente) L.push('agente');
+    if (v >= 30 && (id === 'lucia' || (id === 'julia' && !p.futsal))) L.push('joga');
+    if (!COM_CORACAO[id] || SO_AMIGO.includes(id) || !relPode(id)) return L;
+    const lu = id === 'lucia', nam = lu ? d.namorando : p.namorando, fechou = lu ? d.luciaFechou : p.fechou || p.recusou || p.recusouSair; if (nam || fechou) return L;
+    const combina = !NAMORA_COM[id] || NAMORA_COM[id] === gen; if (v >= 50 && combina) L.push('sair');   // quem vai dizer que só quer amizade não é anunciado
+    if (v >= 100 && combina && (lu || (p.cena100 && p.cena100 !== 'grossa'))) L.push('namorar');
+    return L;
+  }
+  function baseLib(id, v) { const d = S && S.dados; if (!d) return; const M = d.mariLib || (d.mariLib = {}); if (!M[id]) try { M[id] = liberados(id, v); } catch (e) { M[id] = []; } }
+  // chamado pela pilha quando ela vai aparecer (com as pessoas que ganharam ou perderam corações): as frases do que acabou de ser liberado
+  function novosLiberados(ids) {
+    const d = S && S.dados, R = []; if (!d) return R; const M = d.mariLib || (d.mariLib = {});
+    for (const id of ids) { const ja = M[id]; if (!ja) continue; for (const k of liberados(id, Amizade.valor(id))) if (!ja.includes(k)) { ja.push(k); R.push(Mariposa.frase(k.slice(0, 4) === 'cena' ? 'cena' : k, T(nomeAmigo(id)))); } }
+    return R;
   }
   // ================================================================== GROSSERIA: nas conversas dá para dizer uma coisa ruim
   //   Sempre −5 corações com quem ouviu (a escala 0–100 de cada um; quem não tem coração começa em 50) e +0,25 em ARROGANTE e em
   //   PROBLEMÁTICO na régua de 0 a 10 — nos Espectros (−100 a +100) isso é −2,5 em "humilde" e −2,5 em "tranquilo".
+  //   (8.16.0) A mariposa não aparece mais em toda grosseria: só quando ela faz a pessoa mudar (viradaAmizade) ou quando alguém vai citar aquilo.
   //   grosseria(id) só conta; falaGrossa(quem, id, linha, reacao) faz o jogador falar, conta e o NPC reage.
   const GROSSO_CORACOES = -5, GROSSO_ESPECTRO = -2.5;
-  function arroganciaNaTela() {                    // "▲ Problemático" alaranjado, logo embaixo do coração
-    const pai = (UI && UI.hud && UI.hud.parentNode) || document.getElementById('raizJogo') || document.body;
-    const el = document.createElement('div'); el.textContent = '▲ ' + T('Problemático');   // (7.1.14) grosseria: só Problemático (o outro lado de Humilde agora é Ganancioso)
-    el.style.cssText = 'position:fixed;z-index:40;left:50%;top:calc(' + (114 + desceMariposa()) + 'px + env(safe-area-inset-top,0px));transform:translateX(-50%);font:700 13px/1 var(--font-display);color:#ff9a5c;text-shadow:0 2px 0 #2a1206;pointer-events:none;white-space:nowrap;transition:transform 1.4s ease,opacity 1.4s ease;';
-    pai.appendChild(el); setTimeout(() => { el.style.transform = 'translate(-50%,-22px)'; el.style.opacity = '0'; }, 900); setTimeout(() => el.remove(), 2500);
-  }
-  function marcarArrogancia(motivo) {
+  function marcarArrogancia(motivo) {              // (8.16.0) o "Problemático" na tela vem do próprio Espectros.mover (a pilha de avisos)
     try { if (typeof Espectros !== 'undefined') { Espectros.mover('tranquilo', GROSSO_ESPECTRO, motivo || 'resposta arrogante');   /* (7.1.14) grosseria agora é só Problemático (o outro lado de Humilde virou Ganancioso) */ } } catch (e) { console.warn('[Cidade] espectros:', e); }
-    arroganciaNaTela();
   }
-  // a mariposa (jogo.js): o que acabou de acontecer muda alguma coisa na história (não trava a cena)
-  function mariposa() { try { return typeof Mariposa !== 'undefined' ? Mariposa.mostrar() : Promise.resolve(); } catch (e) { return Promise.resolve(); } }
+  // a mariposa (jogo.js): o que acabou de acontecer muda alguma coisa na história (não trava a cena). tipo: o texto (MARI_TX); id: a pessoa (a chave da amizade)
+  function mariposa(tipo, id) { try { return typeof Mariposa !== 'undefined' ? Mariposa.mostrar(tipo, id ? T(nomeAmigo(id)) : '') : Promise.resolve(); } catch (e) { return Promise.resolve(); } }
   function grosseria(id) {
-    mariposa();                                                          // falar mal de alguém marca a história (corações e Problemático)
     if (S && S.dados) {                                                  // a grosseria também é uma das 2 conversas do dia que mexem nos corações
       const P = id === 'lucia' ? null : papoDoDia(id);                   // (a Lúcia tem a conta dela, luciaPapoDia)
       if (!P || P.n < PAPOS_POR_DIA) { if (P) P.n++; Amizade.somar(id, GROSSO_CORACOES); }
@@ -7926,7 +7961,7 @@
           await fala('jog', T('Acabei de me mudar para a cidade.'));
           await fala('lucia', T('Que ótimo, vamos trabalhar juntos então! Quer dizer... vai ser bom ter companhia aqui, isso sim.'));
           const r = await Escolha.mostrar(T('Que ótimo, vamos trabalhar juntos então! Quer dizer... vai ser bom ter companhia aqui, isso sim.'), [T('Eu também fico feliz de ver você'), T('Como funciona o trabalho?'), T('Você não mudou nada... continua a mesma certinha da escola.')]);   // uma caixa só, embaixo
-          if (r === 0) { mariposa(); await fala('lucia', T('A-ah... é... deixa eu te explicar como funciona por aqui.')); Amizade.somar('lucia', 5); }   // ela fica com vergonha: +5
+          if (r === 0) { await fala('lucia', T('A-ah... é... deixa eu te explicar como funciona por aqui.')); Amizade.somar('lucia', 5); }   // ela fica com vergonha: +5
           else if (r === 2) { await falaGrossa('lucia', 'lucia', T('Você não mudou nada... continua a mesma certinha da escola.'), T('C-certinha? Hunf... deixa eu te explicar como funciona por aqui, então.')); }
           else await fala('lucia', T('Deixa eu te explicar como funciona por aqui.'));
         } else if (falou) {
@@ -8040,7 +8075,7 @@
       const r = await Escolha.mostrar(T('Que ótimo! Agora você já tem onde tomar um café, né? Vem me visitar sempre!'), [T('Eu também fico feliz de ver você'), T('Você trabalha aqui faz tempo?'), T('Você não mudou nada... continua a mesma certinha da escola.')]);
       if (r === 2) await falaGrossa('lucia', 'lucia', T('Você não mudou nada... continua a mesma certinha da escola.'), T('C-certinha? Hunf... e você continua do mesmo jeito, pelo visto.'));
       else await fala('lucia', r === 0 ? T('A-ah... é... eu também, viu?') : T('Faz uns dois anos. O cheiro de café nem sai mais de mim, haha.'));
-      if (r === 0) { Amizade.somar('lucia', 5); mariposa(); }         // ela fica com vergonha: +5
+      if (r === 0) Amizade.somar('lucia', 5);                         // ela fica com vergonha: +5
     } else if (falou) {
       const r0 = await Escolha.mostrar(T('Ei, você não estudou lá na escola comigo? A gente se conhece. Você lembra de mim?'), [T('Sim, me lembro'), T('Não, não lembro'), T('Lembro sim, a CDF da sala.')]);
       if (r0 === 2) await falaGrossa('lucia', 'lucia', T('Lembro sim, a CDF da sala.'), T('CDF?! Hunf. Pelo menos eu prestava atenção.'));
@@ -8141,7 +8176,7 @@
     if (am >= 50 && !jaChamou) await fala('lucia', T('Haha, achei que você ia me chamar para um encontro... mas isso também serve!'));
     else await fala('lucia', T('Sério? Eu topo! Faz tempo que eu não jogo.'));
     const dia = proximoDiaDeJogo(J.dias);
-    d.luciaJogo = { tipo: J.id, dia }; mariposa();                     // convidar a Lúcia para jogar
+    d.luciaJogo = { tipo: J.id, dia }; mariposa('jogo', 'lucia');      // convidar a Lúcia para jogar
     await fala('lucia', T('Pode deixar: no dia eu fecho o café no horário e vou direto pra lá!'));
     Dialogo.esconder(); gravar(d.ponto || 'chegada');
   }
@@ -8165,7 +8200,6 @@
       S.faltouMsg = true; d.encontroFaltou = false;
       S.missao = ''; recolherMissao(); definirMarca(null);
       try { if (typeof Espectros !== 'undefined') Espectros.mover('tranquilo', BOLO_TRANQ, 'deu bolo na Lúcia'); } catch (e) { console.warn('[Cidade] espectros:', e); }
-      arroganciaNaTela();
       let p;
       if (!(d.encontros | 0)) {
         Amizade.somar('lucia', -25);
@@ -8176,7 +8210,7 @@
         if (S.namoro) p = S.namoro.mensagemBolo(d.luciaBolos, F);
         else { Amizade.somar('lucia', d.luciaBolos > 1 ? -50 : -25); if (d.luciaBolos > 1) d.luciaFechou = true; d.luciaBrava = true; p = mensagemCelular(T('Lúcia Alves'), T('Eu esperei por você... Estou me sentindo uma idiota.')); }
       }
-      Promise.resolve(p).catch((e) => console.error(e)).finally(() => { if (S) { S.faltouMsg = false; mariposa(); gravar(S.dados.ponto || 'chegada'); } });
+      Promise.resolve(p).catch((e) => console.error(e)).finally(() => { if (S) { S.faltouMsg = false; mariposa('lembra', 'lucia'); gravar(S.dados.ponto || 'chegada'); } });
       gravar(d.ponto || 'chegada');
     }
   }
@@ -8208,7 +8242,7 @@
     await fala('lucia', quando === 'hoje' ? T('Então hoje, às 19h. Combinado!') : quando === 'proximo' ? T('Então domingo que vem, às 19h. Combinado!') : T('Então domingo, às 19h. Combinado!'));
     if (L[0] === 'casa') await fala('lucia', T('Eu te espero na frente do seu prédio, tá?'));
     d.encontroLucia = { lugar: L[0], dia: hoje + k, hora: 19, liberado: pizzaiolo };
-    d.chamouSair = true; mariposa();                                    // chamar a Lúcia para sair                                                // (6.6.18) já chamou para um encontro (o convite do futebol não brinca mais com isso)
+    d.chamouSair = true; mariposa('encontro', 'lucia');                 // chamar a Lúcia para sair                                                // (6.6.18) já chamou para um encontro (o convite do futebol não brinca mais com isso)
     Dialogo.esconder(); gravar(d.ponto || 'chegada');
     mostrarAgendaEncontro();                                            // (6.6.18) vira MISSÃO na hora (hoje: com a marca no mapa; outro dia: "domingo às 19h")
   }
@@ -8239,7 +8273,7 @@
     }
     await fala('lucia', quando === 'hoje' ? T('Então hoje, às 19h. Combinado!') : quando === 'proximo' ? T('Então domingo que vem, às 19h. Combinado!') : T('Então domingo, às 19h. Combinado!'));
     d.encontroLucia = { lugar, dia: hoje + k, hora: 19, liberado: pizzaiolo };
-    d.chamouSair = true; mariposa();
+    d.chamouSair = true; mariposa('encontro', 'lucia');
     Dialogo.esconder(); gravar(d.ponto || 'chegada');
     mostrarAgendaEncontro();
   }
@@ -8281,7 +8315,7 @@
     await fala('jog', r === 0 ? T('Eu não quero volta nenhuma.') : T('Prometo cuidar muito bem de você.'));
     await fala('lucia', r === 0 ? (fem() ? T('Haha, boba... Agora deixa eu voltar pro caixa antes que os clientes reclamem!') : T('Haha, bobo... Agora deixa eu voltar pro caixa antes que os clientes reclamem!')) : T('Eu sei que vai. Agora deixa eu voltar pro caixa antes que os clientes reclamem!'));
     Dialogo.esconder();
-    d.namorando = relNamoro('lucia'); d.chamouSair = true; gravar(d.ponto || 'chegada'); mariposa();   // começar a namorar
+    d.namorando = relNamoro('lucia'); d.chamouSair = true; gravar(d.ponto || 'chegada'); mariposa('namoro', 'lucia');   // começar a namorar
     await preto(true, 700);
     L.x = LUCIA_CAIXA.x; L.z = LUCIA_CAIXA.z; L.yaw = L.yawAlvo = LUCIA_CAIXA.yaw; if (L.gc) L.gc.onde = 'caixa';
     J.x = 0.4; J.z = -4.15; J.yaw = J.yawAlvo = Math.PI / 2;
@@ -8364,7 +8398,7 @@
           await J(T('Eu não tô nem aí. Eu quero te ajudar, porque eu gosto de você.'));
         }
         await L(T('Ai, meu Deus! Eu tô muito feliz!'));
-        await io.somar(10); R.demissao = true;
+        await io.somar(10); R.demissao = true; mariposa('historia');   // (8.16.0) larga o emprego para trabalhar com ela
       }
     }
     if (io.final === 'comer') { await J(T('Enfim... vamos comer?')); await L(T('Vamos!')); }
@@ -8372,7 +8406,7 @@
     return R;
   }
   function ioEncontroCidade() {
-    return { nome: nomeJog(), fala, escolha: (t, o) => Escolha.mostrar(t, o), somar: async (n) => { Amizade.somar('lucia', n); mariposa(); },
+    return { nome: nomeJog(), fala, escolha: (t, o) => Escolha.mostrar(t, o), somar: async (n) => { Amizade.somar('lucia', n); },   // (8.16.0) sem a mariposa: a resposta do encontro só mexe em corações
       trabalha: empregoEscolhido() === 'cafeteria', emprego: empregoEscolhido() === 'cafeteria' ? null : empregoEscolhido(), lugar: S.dentro ? S.dentro.nome : 'casa' };
   }
   function criarLuciaEncontro(roupa) {
@@ -8515,7 +8549,7 @@
         await fala('lucia', Tf('Boa noite, {0}!', nomeJog()));
         await fala('jog', T('Boa noite, Lúcia!'));
       } else if (Amizade.valor('lucia') >= BEIJO_MIN) {
-        Dc.plano('dois', L, J, { fixo: true }); L.x = fx - BEIJO_D / 2; J.x = fx + BEIJO_D / 2; L.z = fz; J.z = fz; L.gesto = J.gesto = 'beijo'; coracoes(fx, 1.75, fz); mariposa(); relBeijo('lucia'); await esperar(2600); L.gesto = J.gesto = null; L.x = fx - 0.42; J.x = fx + 0.42; J.z = fz + sg * 0.05;
+        Dc.plano('dois', L, J, { fixo: true }); L.x = fx - BEIJO_D / 2; J.x = fx + BEIJO_D / 2; L.z = fz; J.z = fz; L.gesto = J.gesto = 'beijo'; coracoes(fx, 1.75, fz); mariposa('beijo', 'lucia'); relBeijo('lucia'); await esperar(2600); L.gesto = J.gesto = null; L.x = fx - 0.42; J.x = fx + 0.42; J.z = fz + sg * 0.05;
         await fala('lucia', Tf('Boa noite, {0}.', nomeJog()));
       } else {
         await fala('lucia', T('Eu quero... mas ainda não.'));
@@ -9494,7 +9528,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       const coracoes = [...box.querySelectorAll('input')].map((i) => [i.dataset.id, parseInt(i.value, 10)]).filter(([, v]) => Number.isFinite(v));
       const mudouTempo = dia !== (d.dia || 1) || Math.abs(hora - d.hora) > 1 / 120;
       const aplicar = () => {
-        for (const [id, v] of coracoes) { if (v > AMIZADE_CORTE && d.amizadeCorte) delete d.amizadeCorte[id]; Amizade.definir(id, v); }   // no dev dá para desfazer o corte
+        for (const [id, v] of coracoes) { if (v > AMIZADE_CORTE && d.amizadeCorte) delete d.amizadeCorte[id]; Amizade.definir(id, v, true); }   // no dev dá para desfazer o corte
         if (mudouTempo) aplicarDiaHora(dia, hora);
         gravar(d.ponto || 'chegada');
         q('.dvSt').textContent = textoStatus(); q('.dvMsg').textContent = T('Mudanças salvas.');
@@ -10026,7 +10060,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     J.andando = false; J.correndo = false;             // a cutscene das 2h cortava mesmo se ele estivesse correndo na hora
     if (J.sentado) levantar();
     if (S.pizzaria && S.pizzaria.montado()) try { S.pizzaria._f.descer(true); } catch (e) { /* já desceu */ }
-    mariposa();                                                          // não dormir: a noite em claro pesa no dia seguinte
+    mariposa('corpo');                                                   // não dormir: a noite em claro pesa no dia seguinte
     try { await fala('jog', nt ? Tf('Já são {0}?! Chega por hoje, vou pra casa dormir.', fmtHora(nt.apagar)) : T('Meu Deus, é 2h00?! O que eu tô fazendo acordado ainda??')); Dialogo.esconder(); } catch (e) { console.error(e); }
     if (!S.dentro) {
       S.camParada = true;
@@ -11339,6 +11373,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       atualizarAlvo();
     }
     atualizarCeu(); atualizarRelogioUI(dt); tickSalvar(dt);
+    if (typeof Efeitos !== 'undefined') Efeitos.marcar(S.modo === 'cena' && !(S.metro && S.metro._M && S.metro._M.mapa && !S.metro._M.set));   // (8.16.0) no meio de uma cena, a pilha de avisos espera ela acabar (o mapa da cidade grande também é modo 'cena', mas não é uma)
     if (typeof Cena !== 'undefined') Cena.marcar(S.modo === 'cena' && (S.intro || (Cena.pulando && !!S.dir && S.dir.on)));   // (8.2.3) cena de coração: o Pular cena vai até a próxima escolha ou o fim (antes parava em cada trecho sem fala) ·   // só a chegada é cutscene (conversa no balcão e comemoração não)
     // quem acabou de nascer fica na origem (no meio da avenida) até a primeira pose: só aparece depois de ir para o lugar dele
     socorrerJogador();
@@ -11547,7 +11582,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   }
 
   // a fase2.js usa a mesma conversa do encontro (no quarto) e o "♥ +n" na tela
-  const encontroApi = { roteiro: roteiroEncontro, coracao: (n) => amizadeNaTela('lucia', n), coracaoDe: (id, n) => amizadeNaTela(id, n), arrogancia: () => marcarArrogancia('foi grosso'), BEIJO_MIN };
+  const encontroApi = { roteiro: roteiroEncontro, coracao: (n) => amizadeNaTela('lucia', n), coracaoDe: (id, n) => amizadeNaTela(id, n), arrogancia: () => marcarArrogancia('foi grosso'), virada: viradaAmizade, BEIJO_MIN };
+  try { Efeitos.aoFim = novosLiberados; } catch (e) { /* núcleo antigo */ }   // (8.16.0) o que os corações novos liberaram entra na pilha de avisos
   window.FutebolJS.registrarFase({ id: 'cidade', nome: 'Cidadezinha', nucleoMinimo: '5.0.0', iniciar, encontro: encontroApi,
     icones: { coxa: iconeCoxa, fedor: iconeFedor, comida: nivelComidaDe },   // o fase2.js (o prédio) mostra a fome e o fedor com os mesmos ícones
     _estado: () => S, _planta: { R, PX, PZ, LAGO, PIER, SPAWN },

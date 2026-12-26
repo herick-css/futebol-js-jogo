@@ -786,7 +786,7 @@
       s.hRel = d.hora; s.madrugada = false; d.avisouDormir = false; d.acordouHora = d.hora;
       d.sono = { horas: Math.round(horas * 10) / 10, ok: !tarde, dia: d.dia };   // o "dormir cedo" do clube
       try { if (typeof Sono !== 'undefined') Sono.registrar(tarde ? 1 : 0, tarde ? 'dormiu tarde' : 'dormiu bem'); } catch (e) { /* sem sono */ }
-      const sujo = !!d.precisaBanho; if (tarde || sujo) try { api.mariposa(); } catch (e) { /* nada */ }
+      const sujo = !!d.precisaBanho; if (tarde || sujo) try { api.mariposa('corpo'); } catch (e) { /* nada */ }
       const J = s.jog; J.x = api.SPAWN.x; J.z = -3.3; J.yaw = J.yawAlvo = Math.PI / 2; car().onde = 'casa';
       try { api.reorganizarRua(); } catch (e) { /* nada */ }
       gravar(); M.suja = true;
@@ -924,6 +924,7 @@
         const r = await Escolha.mostrar(q, [t(TC.pos0), t(TC.pos1), t(TC.pos2)].concat(GV ? [GV.t(GV.TA.opC)] : []), GV ? { grade: true } : undefined);
         const pos = ['DEF', 'MID', 'FWD', 'GK'][r] || 'FWD';
         PERSONAGEM.posicaoHist = pos; vidaNoGol(); try { PERSONAGEM.atributos = Atributos.iniciante(pos); } catch (e) { /* o motor monta o iniciante */ }   // tudo 30 e as habilidades da posição entre 40 e 50 (como na escola)
+        try { api.mariposa('historia'); } catch (e) { /* sem o aviso */ }   // (8.16.0) a posição vale para a carreira toda
         await fala('jog', [t(TC.pos0), t(TC.pos1), t(TC.pos2)][r] || (r === 3 ? GV.t(GV.TA.opC) : t(TC.pos2)));
         await fala('damiao', [t(TC.r0), t(TC.r1), t(TC.r2)][r] || (r === 3 ? GV.t(GV.TA.dam) : t(TC.r2)));
         const q2 = t(TC.d3); await fala('damiao', q2);

@@ -293,7 +293,7 @@
     const r = await io.escolha(io.tt(AG.a3), ops);
     if (r === 2) { await io.grossa(ops[2], io.tt(AG.r3)); io.salvar(); return; }
     await io.fala('jog', ops[r]);
-    if (r === 0) { AL.agente = io.dia(); io.contratarAgente(); await io.fala('alcimar', io.tt(AG.r1)); io.somar(3); }
+    if (r === 0) { AL.agente = io.dia(); io.contratarAgente(); try { Mariposa.mostrar('historia'); } catch (er) { /* sem o aviso */ } await io.fala('alcimar', io.tt(AG.r1)); io.somar(3); }
     else await io.fala('alcimar', io.tt(AG.r2));
     io.salvar();
   }

@@ -190,7 +190,7 @@
         const L2 = LZ.contatos(), ja = L2.some((c) => c.k === chave), lista = ja ? TX.jaTem : TX.contato; let i = Math.floor(Math.random() * lista.length); if (i === V.ct) i = (i + 1) % lista.length; V.ct = i; await api.fala('lzCol', C.t(lista[i]));
         if (!ja) { L2.push({ k: chave, nome: j.nome, sem: j.semente | 0, pos: j.pos || 'MID', hab: Object.assign({}, j.hab || {}), cl: tm.nome || '', dia: C.dia(), est: K.semDe(j.nome) % 3 }); calar(); try { api.som(); } catch (e) { /* nada */ } K.legenda(C.novoContato(j.nome)); await esperar(2300); K.legenda(''); }
       } else if (op.f < 0) {
-        if (!V.grossos.includes(chave)) V.grossos.push(chave); calar(); cam(Z.geral); if (col.sentado) K.emPe(col, cx, cz + 0.65, LESTE); col.tipo = 'cena'; col.poseFn = null; const [dx, dz] = Z.de; api.andar(col, Z.rota.slice(0, -1).reverse().concat([[dx, dz]]), 1.25).catch(() => {}); await esperar(1900);
+        if (!V.grossos.includes(chave)) { V.grossos.push(chave); try { Mariposa.mostrar('lembra', j.nome); } catch (er) { /* sem o aviso */ } } calar(); cam(Z.geral); if (col.sentado) K.emPe(col, cx, cz + 0.65, LESTE); col.tipo = 'cena'; col.poseFn = null; const [dx, dz] = Z.de; api.andar(col, Z.rota.slice(0, -1).reverse().concat([[dx, dz]]), 1.25).catch(() => {}); await esperar(1900);
       } else await esperar(300);
       calar(); K.gravar(); await esperar(400);
     }
