@@ -49,7 +49,7 @@
       // a missão com marca no mapa: o lugar mais perto dela (sem lugar perto, vira um pino próprio)
       const mk = api.marcaDaMissao(); if (mk) { let b = null, bd = 12; for (const l of V().LUGARES) { const pt = ponto(l), q = Math.min(Math.hypot(l.x - mk.x, l.z - mk.z), Math.hypot(pt.x - mk.x, pt.z - mk.z)); if (q < bd) { bd = q; b = l.id; } } const tx = String(s.missao).split('\n')[0]; if (b) por(b, 'missao', null, tx); else L.push({ id: 'missao', selo: 'missao', h: null, hora: '', tx, x: mk.x, z: mk.z }); }
       try { const e = api.empregoEscolhido(), E = EMPREGO[e]; if (E && api.missaoTrabalho()) por(E[0], 'missao', E[1], T(TX.trab)); } catch (e) { /* sem emprego */ }
-      if (d.precisaBanho) por('casa', 'missao', null, T(TX.banho));
+      if (d.precisaBanho && !d.modoCarreira) por('casa', 'missao', null, T(TX.banho));   // (8.14.1) na carreira o banho não é missão
       try {
         for (const [id0, E] of api.compromissosMarcados()) {
           if (E.dia !== hoje || h > E.fim) continue; if (id0 === 'valCamp') { por('lanche', 'evento', E.hora + 0.72, T(TX.camp)); continue; } if (id0 === 'valInaug') { por('lanche', 'evento', E.hora + 0.72, T(TX.inaug)); continue; }

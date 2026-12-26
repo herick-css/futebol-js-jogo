@@ -15,6 +15,7 @@
          ninguém a ver anúncio e não tem como gastar dinheiro de verdade; o cinema PAGA para você ver um "filme", que é um anúncio, e
          lá dentro o tempo do jogo não passa) e entra para esperar no saguão, do lado da bilheteria;
        · lá dentro: 15 frases engraçadinhas (HERICK_PAPOS) e a venda dos bilhetes.
+   - (8.14.1) No MODO CARREIRA a primeira conversa é a do guiaCarreira.js: por onde começar, com o cinema explicado em duas falas.
    - A JOANA, da bilheteria: 3 frases e a venda dos bilhetes. O SEU WILSON, o segurança, fica entre a ENTRADA e a SAÍDA da sala.
    - AS CORDAS (só o jogador esbarra nelas): a da ENTRADA só abre quando ele vai para a sessão com o bilhete; a da SAÍDA só deixa
      passar de dentro da sala para o saguão. Chegando perto de uma corda fechada pelo saguão, o segurança avisa.
@@ -348,6 +349,7 @@
       H.olha = false; H.yawAlvo = Math.atan2(-(J.z - H.z), J.x - H.x); J.yawAlvo = Math.atan2(-(H.z - J.z), H.x - J.x);
       api.camCena(camConversa(H, J));
       try {
+        const GC = s.carreira && s.carreira.guia; if (GC && GC.esperaHerick()) await GC.conversa(); else {   // (8.14.1) no modo carreira é ele quem diz por onde começar (guiaCarreira.js)
         for (const t of ['Opa! Tudo certo? Eu sou o Herick.', 'Eu sou o desenvolvedor deste jogo. É, este mesmo que você está jogando agora.',
           'Eu fiz o jogo de um jeito que nenhum anúncio é obrigatório e ninguém consegue gastar dinheiro de verdade aqui dentro.',
           'Só que... eu ainda preciso de um jeito de ganhar dinheiro na vida real, né? O café não se paga sozinho.',
@@ -360,6 +362,7 @@
         else {
           await api.fala('jog', r === 1 ? T('Então eu ganho para ver anúncio?') : T('Achei justo!'));
           await api.fala('herick', r === 1 ? T('Exatamente! O único lugar da cidade em que ver propaganda dá dinheiro.') : T('Valeu! É assim que eu durmo tranquilo.'));
+        }
         }
         await api.fala('herick', T('Eu vou ficar lá dentro, do lado da bilheteria. Quando quiser um bilhete, fala comigo ou com a Joana.'));
         Dialogo.esconder(); api.camCena(null);

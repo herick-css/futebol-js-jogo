@@ -27,13 +27,14 @@
        mesmas aulas do João, nas palavras dele, no campinho 'varzeaTreino') → 'partida' → a partida-treino 7 x 7 sem torcida num estádio
        da Série B ('serieBTreino') → 'joao' → o João reencontra o jogador na saída da várzea (joao.js: conviteCarreira) e já inscreveu
        no torneio do sintético (torneios.js) → 'mapa'.
-     · (8.1.2, pedido do Herick) O EMPREGO: sem emprego e sem clube a missão é escolher uma vaga no computador de casa (o pino da casa pisca);
-       as entregas da pizzaria soltam o direcional (é a rua de verdade, de bicicleta). TODA GENTE: as casas de quem ele já conhece e quem
+     · (8.14.1, pedido do Herick) O GUIA (guiaCarreira.js, S.carreira.guia): a sugestão do que fazer em seguida pisca no mapa e mora na faixa de baixo; cada lugar diz o que
+       dá para fazer nele. Comer, tomar banho e arrumar emprego não são missão aqui, e o +1 dia não deixa ele desmaiar de fome (diaNovo também limpa a missão de ontem).
+     · (8.1.2, pedido do Herick) As entregas da pizzaria soltam o direcional (é a rua de verdade, de bicicleta). TODA GENTE: as casas de quem ele já conhece e quem
        está na rua longe dos pinos fixos ganham pino próprio (tipos 'moradia' e 'gente'), que acompanha quem anda; tocar vai até lá e já
        faz a ação. A praça e o sintético listam o que dá para fazer. O treino do seu Nonato fica na várzea, dia sim, dia não.
      · Morando na cidade grande (Série A), quem manda é o metropole.js; no dia de visita à cidadezinha, o mapa daqui volta.
    O cidade.js chama: criar(api) · tick(dt) · abrirDeInicio(args) · limpar().
-   Salva em historia.cidade.modoCarreira = { etapa, v, onde (a chave do último lugar), dica (o aviso do mapa já foi visto) }.
+   Salva em historia.cidade.modoCarreira = { etapa, v, onde (a chave do último lugar), dica (o aviso do mapa já foi visto), guia (guiaCarreira.js) }.
    DESEMPENHO: com o mapa na tela, a cidade não é desenhada (grupoCidade invisível); a foto é uma renderização só (1280 x ~760) lida
    uma vez para um canvas; os pinos são botões; nada roda por quadro além de uma checagem leve (a HUD repinta 2 vezes por segundo).
    - (8.5.2) os cinco lugares do bairro têm porta, e a chácara, o terreiro, o mirante e o campinho são pontos fixos; a foto vai até a cerca, sem o horizonte.
@@ -67,7 +68,7 @@
     semMissao: X('Nenhuma missão por enquanto.', 'No mission for now.', 'Ninguna misión por ahora.', 'Nessuna missione per ora.', 'Aucune mission pour l’instant.'),
     zMais: X('Aproximar', 'Zoom in', 'Acercar', 'Ingrandisci', 'Zoomer'), zMenos: X('Afastar', 'Zoom out', 'Alejar', 'Rimpicciolisci', 'Dézoomer'),
     pausa: X('Pausa', 'Pause', 'Pausa', 'Pausa', 'Pause'),
-    dica: X('Este é o mapa da cidade. Toque num lugar para ver o nome e o horário; toque de novo para ir. Na rua você não anda: os lugares abrem por dentro, e no lago, nos campos e nos encontros você fica num ponto fixo.', 'This is the town map. Tap a place to see its name and hours; tap again to go. You don’t walk the streets: places open from the inside, and at the lake, the pitches and meetings you stay at a fixed spot.', 'Este es el mapa del pueblo. Toca un lugar para ver el nombre y el horario; tócalo de nuevo para ir. En la calle no caminas: los lugares se abren por dentro, y en el lago, las canchas y los encuentros te quedas en un punto fijo.', 'Questa è la mappa del paese. Tocca un luogo per vedere nome e orario; toccalo di nuovo per andarci. Per strada non cammini: i luoghi si aprono dall’interno, e al lago, ai campi e agli incontri resti in un punto fisso.', 'Voici la carte de la ville. Touche un lieu pour voir son nom et ses horaires ; touche encore pour y aller. Tu ne marches pas dans la rue : les lieux s’ouvrent de l’intérieur, et au lac, aux terrains et aux rendez-vous tu restes à un point fixe.'),
+    dica: X('Este é o mapa da cidade. Toque num lugar para ver o que dá para fazer lá e toque em Ir. O ponto que pisca é uma sugestão do que fazer em seguida, mas você vai aonde quiser.', 'This is the town map. Tap a place to see what you can do there, then tap Go. The blinking spot is a suggestion for what to do next, but you go wherever you like.', 'Este es el mapa del pueblo. Toca un lugar para ver qué se puede hacer allí y toca Ir. El punto que parpadea es una sugerencia de qué hacer después, pero vas a donde quieras.', 'Questa è la mappa del paese. Tocca un posto per vedere cosa si può fare lì e tocca Vai. Il punto che lampeggia è un suggerimento su cosa fare dopo, ma vai dove vuoi.', 'Voici la carte de la ville. Touche un lieu pour voir ce qu’on peut y faire, puis touche Y aller. Le point qui clignote est une suggestion pour la suite, mais tu vas où tu veux.'),
     // os lugares
     casa: X('Minha casa', 'Home', 'Mi casa', 'Casa mia', 'Maison'),
     cafeteria: X('Cafeteria', 'Café', 'Cafetería', 'Caffetteria', 'Café'), supermercado: X('Supermercado', 'Supermarket', 'Supermercado', 'Supermercato', 'Supermarché'),
@@ -97,7 +98,6 @@
     visitar: X('Visitar', 'Visit', 'Visitar', 'Fare visita', 'Rendre visite'),
     oQue: X('O que você quer fazer aqui?', 'What do you want to do here?', '¿Qué quieres hacer aquí?', 'Cosa vuoi fare qui?', 'Que veux-tu faire ici ?'), soFicar: X('Só ficar por aqui', 'Just hang around', 'Solo quedarme por aquí', 'Solo restare qui', 'Juste rester ici'),
     foiEmbora: X('Quando você chegou, não tinha mais ninguém ali.', 'By the time you got there, nobody was around.', 'Cuando llegaste, ya no había nadie.', 'Quando sei arrivato non c’era più nessuno.|Quando sei arrivata non c’era più nessuno.', 'À ton arrivée, il n’y avait plus personne.'),
-    semEmprego: X('Arrumar um emprego no computador', 'Get a job on the computer', 'Conseguir trabajo en la computadora', 'Trova un lavoro al computer', 'Trouver un travail sur l’ordinateur'),
     treinoAte: X('Treino hoje até {0}', 'Training today until {0}', 'Entrenamiento hoy hasta {0}', 'Allenamento oggi fino alle {0}', 'Entraînement aujourd’hui jusqu’à {0}'), treinoDia: X('Dia sim, dia não. Próximo: {0}, {1}', 'Every other day. Next: {0}, {1}', 'Un día sí, un día no. Próximo: {0}, {1}', 'Un giorno sì e uno no. Prossimo: {0}, {1}', 'Un jour sur deux. Prochain : {0}, {1}'),
     treinoHj: X('hoje', 'today', 'hoy', 'oggi', 'aujourd’hui'), treinoAm: X('amanhã', 'tomorrow', 'mañana', 'domani', 'demain'),
     // o lago
@@ -275,7 +275,7 @@
     st.textContent = ''
       // o mapa fica ABAIXO da HUD da cidade (o dinheiro, o relógio, a pausa e as missões continuam por cima, z 9) e acima do jogo
       + '#cvMapa{position:fixed;inset:0;z-index:8;overflow:hidden;touch-action:none;cursor:grab;background:#3b2412 repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 2px,transparent 2px 46px),repeating-linear-gradient(0deg,#4a2e16 0 23px,#3e2612 23px 25px);opacity:0;transition:opacity .25s ease}'
-      + '#cvMapa.ilha{background:none;transition:none;cursor:default}#cvMapa.ilha .palco{display:none}#cvHud.ilha .zm{display:none}body.cvIlha #cdNotif{right:64px!important}#cvMapa.on{opacity:1}#cvMapa[hidden]{display:none}#cvMapa .palco{position:absolute;left:0;top:0;transform-origin:0 0}'
+      + '#cvMapa.ilha{background:none;transition:none;cursor:default}#cvMapa.ilha .palco{display:none}#cvHud.ilha .zm{display:none}#cvMapa.ilha .iv.sem .esq{top:80px}#cvMapa.ilha .iv.sem .lista{top:131px;max-height:calc(100% - 141px)}body.cvIlha #cdEsq .cdNec{display:none!important}body.cvIlha #cdNotif{right:64px!important}#cvMapa.on{opacity:1}#cvMapa[hidden]{display:none}#cvMapa .palco{position:absolute;left:0;top:0;transform-origin:0 0}'
       + '#cvMapa canvas.foto{display:block;image-rendering:pixelated;box-shadow:0 0 0 4px #2a1206,0 0 0 7px #a8742e,0 6px 0 7px rgba(0,0,0,.45)}'
       + '#cvMapa .noite{position:absolute;inset:0;pointer-events:none;background:rgba(10,14,40,.22)}#cvMapa .noite[hidden]{display:none}'
       + '#cvMapa .chuva{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(105deg,rgba(200,220,255,.0) 0 14px,rgba(200,220,255,.28) 14px 15px);background-size:60px 60px;animation:cvChove .5s linear infinite}#cvMapa .chuva[hidden]{display:none}'
@@ -287,13 +287,13 @@
       + '#cvMapa .pin span,#cvMapa .pin small{display:none}#cvMapa .pin.ab{width:auto;height:auto;min-width:64px;min-height:44px;padding:4px 10px;z-index:3;display:block;background:rgba(42,18,6,.96);border:3px solid #f0a020;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.5);letter-spacing:.03em}'
       + '#cvMapa .pin.ab i{display:none}#cvMapa .pin.ab span{display:block}#cvMapa .pin.ab small{display:block;font:600 12px/1.2 var(--font-body,sans-serif);color:#e8d8b0;margin-top:2px;white-space:normal;max-width:220px}'
       + '#cvMapa .pin.ab.aqui{background:#f0a020;color:#2a1206}#cvMapa .pin.ab.aqui small{color:#2a1206}'
-      + '#cvMapa .eu{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff0c8;border:3px solid #c8352b;box-sizing:border-box;pointer-events:none;box-shadow:0 0 0 3px rgba(42,18,6,.7)}'
+      + '#cvMapa .palco .eu{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff0c8;border:3px solid #c8352b;box-sizing:border-box;pointer-events:none;box-shadow:0 0 0 3px rgba(42,18,6,.7)}'
       // a HUD do mapa: o zoom e os botões do dia (madeira, como a HUD da cidadezinha)
       + '#cvHud{position:fixed;inset:0;z-index:9;pointer-events:none;font:700 12px/1.2 var(--font-display,monospace);color:#fff0c8}#cvHud[hidden]{display:none}'
       + '#cvHud .zm{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}'
       + '#cvHud button,#cvFixo button{pointer-events:auto;cursor:pointer;min-height:44px;box-sizing:border-box;--p:var(--p2,2px);border:solid transparent;border-width:calc(var(--p) * 4);border-image:var(--sp-madeira) 4 fill / calc(var(--p) * 4) stretch;image-rendering:pixelated;background:#5a3618;color:#fff0c8;font:700 12px/1.1 var(--font-display,monospace);letter-spacing:.04em;text-shadow:0 2px 0 #2a1206;padding:2px 10px}'
       + '#cvHud .zm button{width:44px;height:44px;padding:0;font-size:20px}#cvHud button:active,#cvFixo button:active{transform:translateY(2px)}'
-      + '#cvHud .base{position:absolute;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end}'
+      + '#cvHud .base{position:absolute;right:max(54px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end}'
       + '#cvHud .base button[hidden]{display:none}'
       + '#cvFixo{position:fixed;z-index:9;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;align-items:flex-start;pointer-events:none}#cvFixo[hidden]{display:none}'
       + '#cvFixo button{min-width:132px;text-align:left}'
@@ -400,6 +400,7 @@
         if (lago.some((q) => Math.hypot(q.x - a.x, q.z - a.z) <= (a.r || 1) + 0.6)) continue;
         if (L.some((p) => (p.tipo === 'porta' ? Math.hypot(p.P.x - a.x, p.P.z - a.z) < 1.2 : p.tipo === 'fixo' && Math.hypot(p.pos.x - a.x, p.pos.z - a.z) <= p.raio + (a.r || 1)))) continue;
         if (mk && Math.hypot(mk.x - a.x, mk.z - a.z) < 6) continue;
+        if (guia() && guia().esperaHerick() && a.txt === T('Falar com o Herick')) continue;   // (8.14.1) ele é a sugestão: o pino dele é o do cinema
         if (a.casa) continue;                                             // a porta de casa tem o pino da casa (quem está na calçada dela, não)
         const g = G.find((q) => Math.hypot(q.x - a.x, q.z - a.z) < 4); if (g) { if (!g.L.some((q) => q.txt === a.txt)) g.L.push(a); } else if (G.length < 12) G.push({ x: a.x, z: a.z, L: [a] });
       }
@@ -421,13 +422,20 @@
     }
     function alvoDaPorta(P) { const v = todosAlvos(); return v.find((a) => a && Math.abs(a.x - P.x) < 0.05 && Math.abs(a.z - P.z) < 0.05) || null; }
     const abertoTxt = (a) => !!a && String(a.txt || '').indexOf(T('Entrar')) === 0;
-    const semTrabalho = () => { try { return car().etapa === 'mapa' && !api.empregoEscolhido(); } catch (e) { return false; } };
+    // (8.14.1, pedido do Herick) O GUIA (guiaCarreira.js): a sugestão do momento e o que dá para fazer em cada lugar. Arrumar emprego, comer e tomar banho não são mais missão
+    const semNota = () => { const m = window.FutebolJS._guiaCarreira; if (m) m.semNota(); };
+    function guia() {
+      if (M.guia) return M.guia; const m = window.FutebolJS._guiaCarreira; if (!m || !S() || !S().dados) return null;
+      return (M.guia = m.criar({ S, car, t, gravar, card, api, statusDe: (k) => { const p = pontos().find((q) => q.k === k); return p ? statusDe(p) : { off: true }; }, ondeFica: (k) => { const p = pontos().find((q) => q.k === k); return p ? p.pin : null; }, nomeDe: (k) => TX[k] || k, focar, ocupado: () => M.ocupado || S().modo !== 'livre', repintar: () => { M.st = {}; pintarHud(); if (ilhaOn()) pintarIlha(); } }));
+    }
+    // mostra um lugar no mapa e abre o cartão dele (a faixa da sugestão e a lista do celular)
+    function focar(k) { const H = ilhaOn() && I_().hud; if (!H) { M.aberto = k; pintarPins(); return; } const p = H._M.pins.find((q) => q.l.id === k); if (!p) return; const I = I_().ilha; I.irPara(p.l.x, p.l.z, Math.max(1.5, I.zoomAtual)); H.escolher(p.l); }
     // o status do pino (o que aparece no rótulo): aberto/fechado, jogo hoje, a missão
     function statusDe(p) {
       try {
         if (p.tipo === 'porta') { const a = alvoDaPorta(p.P); return a ? { off: !abertoTxt(a), txt: abertoTxt(a) ? T(TX.aberto) : a.txt } : { off: true, txt: T(TX.fechadoAgora) }; }
         if (p.tipo === 'missao') { const m = String(S().missao || '').split('\n')[0]; return { txt: m || T(TX.missao), mis: true }; }
-        if (p.tipo === 'casa') return semTrabalho() ? { txt: T(TX.semEmprego), mis: true } : { txt: '' };   // (8.1.2) sem emprego e sem clube: a missão é em casa
+        if (p.tipo === 'casa') return { txt: '' };
         if (p.tipo === 'moradia') return { txt: T(TX.visitar) };
         if (p.tipo === 'gente') return { txt: p.alvos.slice(1, 3).map((a) => a.txt).join(' · ') };
         if (p.k === 'treino') { const ag = api.turmaAgora ? api.turmaAgora() : null; if (ag && alvosPerto(p.pos.x, p.pos.z, p.raio).length) return { txt: t(TX.treinoAte, hh(ag.fim % 24)) };   // (8.1.2) dia sim, dia não
@@ -449,15 +457,17 @@
       const aqui = car().onde || 'casa', A = S().mapaIlha.agenda(), L = [], usados = new Set(), PR = { missao: 4, jogo: 3, encontro: 2, evento: 1 };
       for (const p of pontos()) {
         const st = M.st[p.k] || (M.st[p.k] = statusDe(p)), l = naIlha(p), id = l ? l.id : p.k, mine = A.filter((q) => q.id === id).sort((a, b) => PR[b.selo] - PR[a.selo]), a0 = mine[0]; mine.forEach((q) => usados.add(q)); if (p.so && st.off && !a0) continue;
-        const q = { id: p.k, p, nome: T(p.nome), ico: l ? l.ico : p.ic, x: l ? l.x : p.pin.x, z: l ? l.z : p.pin.z, y: l ? l.y : (p.pin.y || 1) + 4, pri: l ? l.pri : p.tipo === 'gente' ? 52 : 60, casa: p.tipo === 'moradia', estado: p.tipo === 'missao' ? '' : st.txt || '', fechado: !!st.off, aqui: aqui === p.k };
-        if (a0) { q.selo = a0.selo; q.seloHora = a0.hora; q.seloTx = mine.map((m, i) => (i && m.hora ? m.hora + ' ' : '') + m.tx).join(' · '); } else if (st.jogo) { q.selo = 'jogo'; q.seloTx = st.txt; q.estado = ''; } else if (st.mis) { q.selo = 'missao'; q.seloTx = st.txt; } L.push(q);
+        const q = { id: p.k, p, nome: T(p.nome), ico: l ? l.ico : p.ic, x: l ? l.x : p.pin.x, z: l ? l.z : p.pin.z, y: l ? l.y : (p.pin.y || 1) + 4, pri: l ? l.pri : p.tipo === 'gente' ? 52 : 60, casa: p.tipo === 'moradia', detalhe: p.tipo === 'gente', faz: guia() ? guia().faz(p.k) : '', estado: p.tipo === 'missao' ? '' : st.txt || '', fechado: !!st.off, aqui: aqui === p.k };
+        if (a0) { q.selo = a0.selo; q.seloHora = a0.hora; q.seloTx = mine.map((m, i) => (i && m.hora ? m.hora + ' ' : '') + m.tx).join(' · '); } else if (st.jogo) { q.selo = 'jogo'; q.seloTx = st.txt; q.estado = ''; } else if (st.mis) { q.selo = 'missao'; q.seloTx = st.txt; }
+        const sg = guia() ? guia().noPino(p.k) : ''; if (sg) { q.destaque = true; q.fechado = false; if (!q.selo || q.selo === 'evento') { q.selo = 'missao'; q.seloHora = ''; q.seloTx = sg; } } L.push(q);   // (8.14.1) a sugestão pisca
       }
       A.forEach((q, i) => { if (!usados.has(q) && q.id !== 'missao' && !(q.selo === 'missao' && L.some((l) => l.id === 'missao'))) L.push({ id: 'aviso' + i, semPino: true, nome: '', selo: q.selo, seloHora: q.hora, seloTx: q.tx }); });
       return L;
     }
-    function pintarIlha() { const H = I_().hud; if (!H) return; const L = lugaresIlha(), k = L.map((l) => [l.id, l.x | 0, l.z | 0, l.fechado ? 1 : 0, l.aqui ? 1 : 0, l.estado, l.selo, l.seloTx].join()).join('|'); if (k !== M.kIlha) { M.kIlha = k; H.lugares(L); } }
+    function pintarIlha() { const H = I_().hud; if (!H) return; const L = lugaresIlha(), k = L.map((l) => [l.id, l.x | 0, l.z | 0, l.fechado ? 1 : 0, l.aqui ? 1 : 0, l.estado, l.selo, l.seloTx, l.destaque ? 1 : 0].join()).join('|'); if (k !== M.kIlha) { M.kIlha = k; H.lugares(L); } }
     function mostrarIlha() {
-      const D = montarDom(); D.el.classList.add('ilha'); D.hud.classList.add('ilha'); M.kIlha = ''; S().mapaIlha.mostrar(D.el, { lugares: [], tempoIr: (l) => (l.p ? minutosDe(l.p) : null), rotuloIr: (l) => T(l.p && l.p.tipo === 'missao' ? TX.irEsperar : TX.ir), podeIr: (l) => !l.fechado || !!l.selo, aoIr: (l) => { if (l.p && !M.ocupado && S().modo === 'livre') tocar(l.p); }, aoEscolher: (l) => { const b = D.hud.querySelector('.base'); if (b) b.style.visibility = l ? 'hidden' : ''; }, tema: 'sem', medidas: [40, 64, 40, 40] }); pintarIlha();
+      M.cartao = M.listaOn = false; semNota(); if (guia()) guia().bloquear(false);
+      const D = montarDom(); D.el.classList.add('ilha'); D.hud.classList.add('ilha'); M.kIlha = ''; S().mapaIlha.mostrar(D.el, { lugares: [], tempoIr: (l) => (l.p ? minutosDe(l.p) : null), rotuloIr: (l) => T(l.p && l.p.tipo === 'missao' ? TX.irEsperar : TX.ir), podeIr: (l) => !l.fechado || !!l.selo, aoIr: (l) => { if (l.p && !M.ocupado && S().modo === 'livre') tocar(l.p); }, aoEscolher: (l) => { const b = D.hud.querySelector('.base'); if (b) b.style.visibility = l ? 'hidden' : ''; M.cartao = !!l; if (guia()) guia().bloquear(M.cartao || M.listaOn); }, aoLista: (ab) => { M.listaOn = ab; if (guia()) guia().bloquear(M.cartao || ab); }, tema: 'sem', medidas: [40, 64, 40, 40] }); pintarIlha();
     }
     const minutosDe = (p) => { if (p.tipo === 'lago') return 30; const pos = p.pos || (p.alvos && p.alvos[0]); return pos ? minutosAte(pos) || null : null; };
     function fotografar() {
@@ -586,20 +596,24 @@
       av.textContent = T(TX.curAv); av.setAttribute('aria-label', T(TX.avancar));
       const I = puloInfo(); pj.hidden = !I; if (I) { pj.textContent = T(TX.curPj); pj.setAttribute('aria-label', T(TX.irJogo)); }
       D.hud.querySelector('.zi').setAttribute('aria-label', T(TX.zMais)); D.hud.querySelector('.zo').setAttribute('aria-label', T(TX.zMenos));
+      if (guia()) guia().pintar(D.hud, M.vis && !M.ocupado && !M.abrindo && !!car().dica && S().modo === 'livre');
       const h = dd().hora; D.noite.hidden = !(h >= 19 || h < 5.5);
       let ch = false; try { ch = !!(window.TempoCidade && window.TempoCidade.chovendo && window.TempoCidade.chovendo()); } catch (e) { ch = false; } D.chuva.hidden = !ch;
       if ((M.tSt -= 0.5) <= 0) { M.tSt = 2; M.st = {}; if (ilhaOn()) pintarIlha(); else if (M.pinsK !== pontos().map((p) => p.k).join()) montarPins(); else { atualizarGente(); pintarPins(); } }
     }
+    // (8.14.1, defeito do Herick: "a informação sobre a cidadezinha aparece antes da tela de carregamento acabar") só depois de o preto e a imagem saírem
+    async function telaAberta() { for (let i = 0; i < 80 && S(); i++) { const a = document.getElementById('espArte'); if (!pretoNaTela() && (!a || a.hidden)) return; await api.esperar(100); } }
+    async function dicaDoMapa() { if (car().dica) return; car().dica = true; gravar(); await telaAberta(); await api.esperar(350); await card({ tit: T(TX.mapa), txt: T(TX.dica) }); }
     async function abrirMapa() {
       if (M.ocupado) return; M.ocupado = true;
       try {
         const s = S(); s.travaPasso = true; if (s.jog.sentado) try { api.levantar(); } catch (e) { /* nada */ }
         if (!M.foto || M.suja || Math.abs(horaAbs() - M.fotoH) > 1) fotografar();
         const D = montarDom(); M.st = {}; M.tSt = 2; montarPins();
-        if (ilhaOn()) { mostrarMapa(true); pintarHud(); if (!car().dica) { car().dica = true; gravar(); await card({ tit: T(TX.mapa), txt: T(TX.dica) }); } return; }
+        if (ilhaOn()) { mostrarMapa(true); pintarHud(); if (!M.abrindo) await dicaDoMapa(); return; }
         if (!M.zoomOk) { M.zoomOk = true; M.zoom = Math.max(zMin(), AREA.w / M.foto.W); const q = M.foto.proj(s.jog.x, 0, s.jog.z); M.pan.x = AREA.w / 2 - q.u * M.zoom; M.pan.y = AREA.h / 2 - q.v * M.zoom; }
         aplicarPalco(); mostrarMapa(true); pintarHud();
-        if (!car().dica) { car().dica = true; gravar(); await card({ tit: T(TX.mapa), txt: T(TX.dica) }); }
+        if (!M.abrindo) await dicaDoMapa();
       } catch (e) { console.warn('[Carreira] mapa:', e); }
       finally { M.ocupado = false; }
     }
@@ -655,12 +669,14 @@
       return r === 0 ? { min } : null;
     }
     async function irPorta(p) {
+      if (p.k === 'cinema' && guia() && guia().esperaHerick()) { M.alvosT = 0; const h = todosAlvos().find((x) => x && x.fn && x.txt === T('Falar com o Herick')); if (h) { await irAlvo(p, h); if (M.fixo) sairFixo(); return; } }   // (8.14.1) ele espera do lado de fora
       const a = alvoDaPorta(p.P);
       if (!a || !abertoTxt(a)) { await card({ tit: T(p.nome), txt: a ? a.txt : T(TX.fechadoAgora) }); return; }
       const c = await confirmar(p, p.pos); if (!c) return;
       await viajar(p, p.pos, c.min);
       const a2 = alvoDaPorta(p.P);                                        // o tempo andou: pode ter fechado no caminho
       if (!a2 || !abertoTxt(a2)) { M.fixo = { k: p.k, x: p.pos.x, z: p.pos.z }; await preto(false, 300); await card({ tit: T(p.nome), txt: a2 ? a2.txt : T(TX.fechadoAgora) }); M.fixo = null; return; }
+      if (guia()) guia().chegou(p.k);
       await rodarAlvo(a2);                                                // a porta abre o lugar (entrarEm: a própria cidade clareia a tela)
       if (!S().dentro) await preto(false, 300);
     }
@@ -669,6 +685,7 @@
       await viajar(p, p.pos, c.min);
       const v = alvosPerto(p.pos.x, p.pos.z, 2.5).filter((a) => a.pri);    // a Lúcia esperando no portão (o encontro no prédio): fica ali para escolher
       if (v.length) { M.fixo = { k: p.k, x: p.pos.x, z: p.pos.z }; await preto(false, 300); return; }
+      if (guia()) guia().chegou('casa');
       try { await api.entrarNoPredio(); } catch (e) { console.warn('[Carreira] prédio:', e); await preto(false, 300); }
     }
     async function irLago(p) {
@@ -742,7 +759,7 @@
       entrarFixo(p.k, pos); await preto(false, 350);
     }
     // ------------------------------------------------------------------ o PONTO FIXO: parado num lugar da rua, sem andar, com o Interagir
-    function entrarFixo(k, pos) { M.fixo = { k, x: pos.x, z: pos.z }; const G = api.grupoCidade(); if (G) G.visible = true; }
+    function entrarFixo(k, pos) { M.fixo = { k, x: pos.x, z: pos.z }; if (guia() && !(k === 'cinema')) guia().chegou(k); const G = api.grupoCidade(); if (G) G.visible = true; }
     function sairFixo() { M.fixo = null; mostrarPad(true); if (M.dom) M.dom.fx.hidden = true; }
     async function esperarMeiaHora() {
       M.ocupado = true;
@@ -758,11 +775,14 @@
     }
 
     // ------------------------------------------------------------------ o dia: dormir em casa (as contas da cama do fase2.js) e o pulo para o jogo
+    // (8.14.1) a missão de ontem ("futebol hoje às 18:00") ficava na lista: no modo história a cidade é aberta de novo depois de dormir, aqui não. O virarDia chama a agenda do dia novo.
+    //   E pular dias não faz mais ele desmaiar de fome (pedido do Herick: comer não é tarefa na carreira). Comer bem continua valendo para o rendimento
+    function diaNovo() { const s = S(); if (s.missao) { s.missao = ''; try { api.recolherMissao(); } catch (e) { /* nada */ } } try { api.definirMarca(null); } catch (e) { /* nada */ } M.ultMarca = null; }
     function dormir() {
       const s = S(), d = dd(), h0 = d.hora, ac = api.H_ACORDAR || 6, tarde = h0 >= 22 || h0 < 5;
       let horas;
       if (h0 < ac) { horas = ac - h0; d.hora = ac; }                        // de madrugada: acorda hoje mesmo
-      else { horas = 24 - h0 + ac; d.hora = ac; api.virarDia(); }          // de dia ou de noite: acorda amanhã (o dia vira sem a rua andar hora a hora)
+      else { horas = 24 - h0 + ac; d.hora = ac; diaNovo(); api.virarDia(); d.diasSemComer = 0; }          // de dia ou de noite: acorda amanhã (o dia vira sem a rua andar hora a hora)
       s.hRel = d.hora; s.madrugada = false; d.avisouDormir = false; d.acordouHora = d.hora;
       d.sono = { horas: Math.round(horas * 10) / 10, ok: !tarde, dia: d.dia };   // o "dormir cedo" do clube
       try { if (typeof Sono !== 'undefined') Sono.registrar(tarde ? 1 : 0, tarde ? 'dormiu tarde' : 'dormiu bem'); } catch (e) { /* sem sono */ }
@@ -798,7 +818,7 @@
         let ok = false; try { ok = await Anuncios.filme(curto ? 30 : 60, { nome: 'pular-para-o-jogo-b-' + (curto ? 30 : 60), tit: T(TX.irJogo), txt: T(TX.irJogoAd), fim: T(TX.irJogoFim) }); } catch (e) { console.warn('[Carreira] anúncio:', e); }
         if (!ok || !S()) { await card({ tit: T(TX.irJogo), txt: T(TX.irJogoSem) }); return; }
         await preto(true, 600);
-        let R = null; try { R = M.sbMod.dados.puloB.fazer(dd(), !curto); } catch (e) { console.warn('[Carreira] pulo para o jogo:', e); }
+        diaNovo(); let R = null; try { R = M.sbMod.dados.puloB.fazer(dd(), !curto); } catch (e) { console.warn('[Carreira] pulo para o jogo:', e); }
         if (R) {
           const s = S(); s.hRel = dd().hora; s.madrugada = false; try { api.prepararDia(dd()); } catch (e) { /* nada */ }
           try { if (typeof Sono !== 'undefined') Sono.registrar(0, 'dormiu bem'); } catch (e) { /* nada */ }
@@ -818,9 +838,10 @@
       s.travaPasso = true; if (s.marca) marcaAtual();
       if (M.inicio) return;                                               // o começo (o Damião, o treino, a partida, o João) cuida da tela
       const U = api.UI(), D = M.dom;
+      if (M.semHud && (s.dentro || s.modo === 'livre')) { M.semHud = false; U.hud.hidden = U.esq.hidden = false; }
       if (s.dentro) { if (M.vis) mostrarMapa(false); if (M.fixo) sairFixo(); mostrarPad(true); if (D) D.fx.hidden = true; return; }   // nos interiores a cidade cuida de tudo
       if (s.modo !== 'livre') {                                           // uma cena: o mapa sai quando ela precisa da rua (câmera de cena ou tela preta)
-        if (D) D.fx.hidden = true;
+        if (D) D.fx.hidden = true; const bp = document.getElementById('cenaPular'); if (bp && !bp.hidden && !M.semHud) { M.semHud = true; U.hud.hidden = U.esq.hidden = true; }   // (8.14.1) o relógio e a pausa ficavam por baixo do PULAR CENA
         if (M.vis && !M.ocupado && (s.camCena || pretoNaTela())) mostrarMapa(false);
         return;
       }
@@ -829,7 +850,7 @@
       if (!M.vis) { mostrarPad(true); abrirMapa(); return; }
       U.ctl.hidden = true; U.arrasto.hidden = true; U.seta.hidden = true; if (U.btnMapa) U.btnMapa.hidden = true; if (D) D.fx.hidden = true;
       U.hud.hidden = false; U.esq.hidden = false;                       // o dinheiro, o relógio, a fome, a pausa e as missões da cidade ficam por cima do mapa
-      if ((M.tHud -= dt) <= 0) { M.tHud = 0.5; pintarHud(); }
+      if ((M.tHud -= dt) <= 0) { M.tHud = 0.5; if (!document.getElementById('cvCard')) pintarHud(); }
     }
 
     // ==================================================================== O COMEÇO: o Seu Damião, o treino, a partida-treino e o João
@@ -930,7 +951,7 @@
       catch (e) { console.error('[Carreira] jogo-treino:', e); try { Historia.abortar(); } catch (e2) { /* nada */ } }
       await preto(true, 900); api.voltarDaPartida();
       try { Historia.confirmarResultado(); } catch (e) { /* nada */ }
-      if (r) { try { if (api.evoluirPartida) api.evoluirPartida(r); } catch (e) { console.warn('[Carreira] evolução:', e); } dd().precisaBanho = true; }
+      if (r) { try { if (api.evoluirPartida) api.evoluirPartida(r); } catch (e) { console.warn('[Carreira] evolução:', e); } dd().comeuDia = dd().fomeDia = dd().dia; dd().fome = 0; }   // (8.14.1) o banho é no vestiário do estádio e o lanche também: o primeiro dia começa sem necessidade nenhuma
       api.tickHorario(2 / api.H_POR_S);
       // de volta ao campo de várzea: o Seu Damião comenta o jogo
       try {
@@ -982,17 +1003,18 @@
         const J = s.jog; J.x = api.SPAWN.x; J.z = -3.3; J.yaw = J.yawAlvo = Math.PI / 2; J.y = api.altura(J.x, J.z); car().onde = 'casa';   // abrindo o save ou saindo do apartamento: na porta do prédio
       }
       s.modo = 'livre'; s.intro = false;
-      await abrirMapa();
-      await preto(false, 500);
+      M.abrindo = true; try { await Fases.carregar('guiaCarreira'); } catch (e) { console.warn('[Carreira] sem o guia:', e); }
+      try { await abrirMapa(); await preto(false, 500); } finally { M.abrindo = false; }
+      if (!car().dica) { M.ocupado = true; try { await dicaDoMapa(); } finally { M.ocupado = false; } }
       return true;
     }
     function limpar() {
       document.body.classList.remove('cvIlha');
       try { mostrarPad(true); } catch (e) { /* nada */ }
-      for (const k of ['cvMapa', 'cvHud', 'cvFixo', 'cvCard']) { const e = document.getElementById(k); if (e) e.remove(); }
+      M.guia = null; for (const k of ['cvMapa', 'cvHud', 'cvFixo', 'cvCard']) { const e = document.getElementById(k); if (e) e.remove(); }
       M.dom = null; M.foto = null; M.vis = false; M.fixo = null; M.pins = [];
     }
-    return { tick, abrirDeInicio, limpar, _M: M, _fns: { abrirMapa, mostrarMapa, fotografar, pontos, tocar, statusDe, alvosPerto, dormir, comeco, aulaTroca, cfgTreino, cfgJogoTreino, entrarFixo, sairFixo } };
+    return { tick, abrirDeInicio, limpar, _M: M, get guia() { return guia(); }, focar, _fns: { abrirMapa, mostrarMapa, fotografar, pontos, tocar, statusDe, alvosPerto, dormir, comeco, aulaTroca, cfgTreino, cfgJogoTreino, entrarFixo, sairFixo } };
   }
 
   window.FutebolJS.registrarFase({ id: 'carreira', nome: 'Modo carreira', nucleoMinimo: '8.0.59', iniciar: async () => {}, criar, _tx: TX });

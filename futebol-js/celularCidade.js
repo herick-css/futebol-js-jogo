@@ -10,7 +10,7 @@
        embaixo      a GUIA: a seta, o ícone do lugar e a distância até a marca.
    - criar(api) devolve { abrir, fechar, aberto, tick, atualizar, missao, tirarMissao, receber, ficha, recebeFicha, tremer, missoes, limpar, _M }. api = apiCelular() do cidade.js.
        missoes()      a lista de hoje em linhas: { k, ico, tit, sub, txt, h, x, z }. Vem da agenda() do mapaIlha.js (lugar, hora e texto), dos torneios
-                      (jogosHoje, com os dois times), do trabalho, do emprego e do S.missao. A frase do S.missao não repete o que já virou linha.
+                      (jogosHoje, com os dois times), do trabalho, do S.missao e, no modo carreira, da sugestão do guia (guiaCarreira.js). A frase do S.missao não repete o que já virou linha.
        missao(quieta) o mostrarMissao() do cidade.js: a ficha da missão nova (quieta = só o botão treme: no turno da pizzaria a missão muda toda hora).
        receber(m)     toda mensagem fica guardada em dados.zap (as 20 últimas): { de, l: [linhas], q: 'quando', n: 1 = ainda não lida }.
    - TOCAR NUMA MISSÃO marca o lugar dela (a guia mostra o caminho) e guarda o celular; tocar de novo tira a marca.
@@ -56,6 +56,7 @@
       const s = S(), d = s.dados, h = d.hora, L = [], por = (q) => { if (!L.some((r) => r.k === q.k)) L.push(q); };
       try { const q = s.passeio && s.passeio.linha(); if (q) por(q); const f = s.festasVila && s.festasVila.linha(); if (f) por(f); const m = s.rasga && !api.longe() && s.rasga.linha(); if (m) por(m); } catch (e) { /* sem o passeio */ }   // (8.11.0) com quem ele está passeando e a festa do dia
       const onde = (id) => { const l = id && lugar(id); if (!l || !s.mapaIlha) return {}; try { const p = s.mapaIlha.ponto(l); return { x: p.x, z: p.z, ico: l.ico, id }; } catch (e) { return { ico: l.ico, id }; } };
+      const naCar = !!(s.carreira && d.modoCarreira && !api.longe()); if (naCar) try { const GC = s.carreira.guia, q = GC && GC.linha(); if (q) por(q); if (GC) for (const r of GC.proximos()) por(r); } catch (e) { /* sem o guia */ }   // (8.14.1) a sugestão do momento e o próximo jogo de cada torneio
       const frases = String(s.missao || '').split('\n').filter(Boolean); let coberta = false;
       if (!api.longe()) {
         let A = []; try { A = s.mapaIlha ? s.mapaIlha.agenda() : []; } catch (e) { A = []; }
@@ -73,7 +74,6 @@
           por(Object.assign({ k: q.selo + q.id + q.tx, h: q.h == null ? 50 : q.h, tit: q.tx, sub: [ho, nl].filter(Boolean).join(', ') }, O, O.ico ? {} : { ico: q.selo === 'encontro' ? 'encontro' : 'missao' }));
         }
         frases.forEach((f, i) => { if (!i && coberta) return; const q = { k: 'f' + f, h: i ? 51 : 49, txt: limpa(f), ico: 'missao' }; if (!i && mk) { q.x = mk.x; q.z = mk.z; let bd = 12; for (const l of V()) { const p = s.mapaIlha ? s.mapaIlha.ponto(l) : l, r = Math.min(Math.hypot(l.x - mk.x, l.z - mk.z), Math.hypot(p.x - mk.x, p.z - mk.z)); if (r < bd) { bd = r; q.ico = l.ico; q.id = l.id; } } } por(q); });
-        const em = api.missaoEmprego(); if (em) por(Object.assign({ k: 'emprego', h: 52, txt: limpa(em) }, onde('casa')));
       } else frases.forEach((f) => por({ k: 'f' + f, h: 49, txt: limpa(f), ico: 'missao' }));
       for (const q of L) if (q.sub) q.sub = q.sub.charAt(0).toUpperCase() + q.sub.slice(1); return L.sort((a, b) => a.h - b.h);
     }
@@ -133,7 +133,7 @@
       const s = S(), d = s.dados, P = api.turno(), D = P ? P.dados() : null, z = d.zap || [];
       if (CT() && M.aba !== 'zap') CT().limparTela(el); if (M.aba === 'zap') { M.lidas = M.lidas || new Set(); for (const m of z) if (m.n) { m.n = 0; M.lidas.add(m); } document.querySelectorAll('#cdNotif .nt').forEach((e) => e.remove()); } else M.lidas = null;
       const nz = novas(), tz = nz ? String(nz) : ''; if (seloZ.textContent !== tz) seloZ.textContent = tz; seloZ.hidden = !tz;
-      const comMapa = !s.dentro && !api.longe(); if (BT.mapa.hidden === comMapa) BT.mapa.hidden = !comMapa; for (const a in BT) BT[a].classList.toggle('on', a === M.aba);
+      const comMapa = !s.dentro && !api.longe() && !d.modoCarreira; if (BT.mapa.hidden === comMapa) BT.mapa.hidden = !comMapa; for (const a in BT) BT[a].classList.toggle('on', a === M.aba);
       const n = api.nivelComida(), cf = api.cafeEfeito(), kst = [d.fakes, Math.round(n * 100), d.precisaBanho || '', cf ? cf.tier : ''].join('|');
       if (kst !== M.kst) {
         M.kst = kst; const e = (i, c, t, cl) => { const x = no('span', cl); x.append(ic(i, 15, c), document.createTextNode(t)); return x; }; st.replaceChildren(e('moeda', '#8a5a00', String(d.fakes), (d.fakes | 0) < 0 ? 'neg' : ''), e('coxa', '#b5521a', Math.round(n * 100) + '%'));
@@ -147,9 +147,9 @@
       const F = []; if (D) F.push(cartaoTurno(D, P));
       for (const r of M.L) {
         const vai = r.x != null && !s.dentro, e = no(vai ? 'button' : 'div', 'li' + (naMarca(r) ? ' sel' : '')), t = no('div'); if (vai) e.type = 'button'; e.append(ic(r.ico || 'missao', 20, naMarca(r) ? '#a8601a' : '#2f6f9a'), t);
-        if (r.tit) { const sm = no('small'); String(r.sub).split(', ').forEach((x, i, L) => { sm.append(i ? ' ' : '', no('span', '', x + (i < L.length - 1 ? ',' : ''))); }); t.append(no('b', '', r.tit), sm); }   // cada parte quebra inteira: a hora numa linha, o lugar na outra
+        if (r.tit) { const sm = no('small'); (r.foco ? [String(r.sub)] : String(r.sub).split(', ')).forEach((x, i, L) => { sm.append(i ? ' ' : '', no('span', '', x + (i < L.length - 1 ? ',' : ''))); }); t.append(no('b', '', r.tit), sm); }   // cada parte quebra inteira: a hora numa linha, o lugar na outra
         else t.appendChild(no('span', '', r.txt));
-        if (vai) { const o = no('span', 'on'), m = no('span', 'm'), sv = ic('seta', 14, naMarca(r) ? '#a8601a' : '#2f6f9a'); o.append(m, sv); e.appendChild(o); r.elM = m; r.elS = sv; if (naMarca(r)) e.setAttribute('aria-pressed', 'true'); e.onclick = () => { api.som(); marcar(r); }; }
+        if (vai && d.modoCarreira) { e.onclick = () => { api.som(); fechar(); const f = r.foco || lugarNoMapa(r); if (f) s.carreira.focar(f); }; } else if (vai) { const o = no('span', 'on'), m = no('span', 'm'), sv = ic('seta', 14, naMarca(r) ? '#a8601a' : '#2f6f9a'); o.append(m, sv); e.appendChild(o); r.elM = m; r.elS = sv; if (naMarca(r)) e.setAttribute('aria-pressed', 'true'); e.onclick = () => { api.som(); marcar(r); }; }
         F.push(e);
       }
       if (!M.L.length) F.push(no('p', 'vz', T(TX.nada))); const BI = s.bilhetes; if (BI && BI.tem().length) { const e = no('button', 'li'), t = no('div'); e.type = 'button'; t.append(no('b', '', BI.rotulo()), no('small', '', BI.conta())); e.append(ic('missao', 20, '#2f6f9a'), t); e.onclick = () => { const L = BI.tem(); BI.abrir(L[L.length - 1]); }; F.push(e); }   // (8.13.0) os bilhetes pescados, sempre à mão
@@ -162,6 +162,8 @@
       const nm = D.mao && D.mao.no(24); if (nm) { const x = no('span', '', T(TX.mao)); x.appendChild(nm); it.appendChild(x); } for (const r of D.cores || []) { const x = no('span'), u = no('u'); u.style.background = r.cor; x.append(u, document.createTextNode(T(TX.repor) + ' ' + r.tx)); it.appendChild(x); }
       const b = no('button', '', T(TX.acel)); b.type = 'button'; b.onclick = () => { fechar(); P.acelerar(); }; e.append(it, b); return e;
     }
+    // (8.14.1) no modo carreira ele não anda na rua: tocar numa linha mostra o lugar no mapa. O pino certo é o que está mais perto do lugar da linha
+    function lugarNoMapa(r) { const H = S().mapaIlha && S().mapaIlha._M.hud, L = H ? H._M.pins : []; let b = null, bd = 30; for (const p of L) { const l = r.id && lugar(r.id), k = Math.min(Math.hypot(p.l.x - r.x, p.l.z - r.z), l ? Math.hypot(p.l.x - l.x, p.l.z - l.z) : 1e9); if (k < bd) { bd = k; b = p.l.id; } } return b; }
     function marcar(r) {                                                 // o destino é escolha dele: o lugar da missão continua guardado (como no "Marcar destino" do mapa)
       const s = S(), mm = api.marcaDaMissao(), J = s.jog; if (Math.hypot(J.x - r.x, J.z - r.z) < 3) { fechar(); return; }
       if (naMarca(r)) api.definirMarca(null); else { api.definirMarca(r.x, r.z); s.marca.mao = true; s.marca.id = r.id || null; } s.marcaMis = mm; fechar(); atualizar();

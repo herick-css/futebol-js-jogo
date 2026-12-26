@@ -5592,7 +5592,7 @@
   }
   // (8.9.0) o que o celularCidade.js usa daqui
   function apiCelular() {
-    return { S: () => S, UI: () => UI, px: pxHud, som, longe: longeAgora, fmtHora, dataCurta, ceu: ceuAgora, quando: () => dataCurta() + ', ' + fmtHora(S.dados.hora), nomeDoLugar, definirMarca, abrirMapa, alternarPausa, nivelComida, cafeEfeito, missaoEmprego,
+    return { S: () => S, UI: () => UI, px: pxHud, som, longe: longeAgora, fmtHora, dataCurta, ceu: ceuAgora, quando: () => dataCurta() + ', ' + fmtHora(S.dados.hora), nomeDoLugar, definirMarca, abrirMapa, alternarPausa, nivelComida, cafeEfeito,
       turno: () => PAINEL, turnoDe: (e) => TURNOS[e] || [8, 16], marcaDaMissao: () => (S.missao && S.marcaMis && S.marcaMis.txt === S.missao ? S.marcaMis : null) };
   }
   // (8.7.0) o que o mapaIlha.js usa daqui
@@ -9628,12 +9628,9 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   //   trabalho: dia de trabalho do seu emprego (cafeteria e mercado de segunda a sexta; pizzaria de quinta a domingo, menos no dia
   //   do encontro com a Lúcia), a partir do 2º dia, enquanto ainda dá para começar o turno e você ainda não trabalhou hoje.
   //   banho: depois de jogar bola (d.precisaBanho) até tomar banho em casa.
-  // (8.1.2, pedido do Herick) sem emprego e sem clube (o modo carreira começa assim): a missão é escolher uma vaga no computador de casa
-  const TXT_SEM_EMPREGO = 'Missão: arrumar um emprego no computador de casa.';
-  if (typeof I18N !== 'undefined') Object.assign(I18N, { [TXT_SEM_EMPREGO]: ['Mission: get a job on the computer at home.', 'Misión: conseguir un trabajo en la computadora de casa.', 'Missione: trova un lavoro al computer di casa.', 'Mission : trouver un travail sur l’ordinateur de la maison.'],
+  // (8.14.1, pedido do Herick) arrumar um emprego deixou de ser missão no modo carreira: é uma sugestão do guia (guiaCarreira.js)
+  if (typeof I18N !== 'undefined') Object.assign(I18N, {
     'E aí, João! Tô aqui conhecendo a cidade. Fala!': ['Hey, João! I’m just getting to know the town. What’s up?', '¡Hola, João! Estoy conociendo el pueblo. ¡Dime!', 'Ehi, João! Sto girando per il paese. Dimmi!', 'Salut, João ! Je découvre la ville. Dis-moi !'] });
-  function semEmprego() { const d = S && S.dados, m = d && d.modoCarreira; return !!(d && m && m.etapa === 'mapa' && !longeAgora() && !empregoEscolhido()); }
-  const missaoEmprego = () => (semEmprego() ? T(TXT_SEM_EMPREGO) : '');
   const NOME_LUGAR_EMPREGO = { cafeteria: 'na cafeteria', mercado: 'no Mercadinho Bom Preço', pizzaria: 'na pizzaria' };
   const ULTIMA_HORA_TURNO = { cafeteria: 16, mercado: 21, pizzaria: 23 };   // depois disso o patrão não deixa mais começar
   function missaoTrabalho() {
@@ -9645,10 +9642,10 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     const [h0, h1] = TURNOS[e], lugar = T(NOME_LUGAR_EMPREGO[e]);
     return d.hora >= h0 ? Tf('Missão: trabalhar {0} — o turno já começou (até {1})!', lugar, fmtHora(h1 % 24)) : Tf('Missão: trabalhar {0} hoje, das {1} às {2}.', lugar, fmtHora(h0), fmtHora(h1 % 24));
   }
-  function missaoBanho() { return S && S.dados && S.dados.precisaBanho ? T('Missão: tomar banho em casa.') : ''; }
+  function missaoBanho() { return S && S.dados && S.dados.precisaBanho && !S.dados.modoCarreira ? T('Missão: tomar banho em casa.') : ''; }
   function textoMissoes() {
     let tn = ''; try { tn = S.torneios ? S.torneios.missao() : ''; } catch (e) { tn = ''; }   // os jogos dos torneios de hoje
-    const L = longeAgora() ? [S.missao].filter(Boolean) : [S.missao, tn, missaoEmprego(), missaoTrabalho(), missaoBanho()].filter(Boolean);   // (8.0.3) morando longe: sem o trabalho, o banho de casa e os torneios daqui
+    const L = longeAgora() ? [S.missao].filter(Boolean) : [S.missao, tn, missaoTrabalho(), missaoBanho()].filter(Boolean);   // (8.0.3) morando longe: sem o trabalho, o banho de casa e os torneios daqui
     return L.length ? L.join('\n') : T('Nenhuma missão por enquanto.');
   }
   // mudou o trabalho ou o banho (novo dia, turno feito, jogou bola, tomou banho): mostra a lista de novo
@@ -9656,7 +9653,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if ((S.tRotina = (S.tRotina || 0) - dt) > 0) return;
     S.tRotina = 0.5;
     let tn = ''; try { tn = S.torneios ? S.torneios.missao() : ''; } catch (e) { tn = ''; }
-    const k = missaoTrabalho() + missaoEmprego() + '|' + missaoBanho() + '|' + tn;
+    const k = missaoTrabalho() + '|' + missaoBanho() + '|' + tn;
     if (k === S.rotinaK) return;
     const antes = S.rotinaK; S.rotinaK = k;
     if (antes !== undefined && S.modo === 'livre' && k !== '||') mostrarMissao();

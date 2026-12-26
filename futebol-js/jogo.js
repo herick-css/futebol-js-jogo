@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.14.0';
+const VERSAO_JOGO = '8.14.1';
+// 8.14.1 (pedido do Herick): O MODO CARREIRA. O GUIA (guiaCarreira.js): a primeira sugestão é conversar com o Herick na frente do cinema; depois ele sugere um lugar por vez, com marca no mapa e aviso
+//   no celular, e cada lugar novo se apresenta em duas linhas. Nada é obrigatório: dá para pular uma sugestão ou desligar o guia. Comer, tomar banho e arrumar emprego deixaram de ser missão na carreira.
+//   O MAPA (ilhaBase.js, na história e na carreira): afastado, todos os pontos viram marcas do mesmo tamanho; de perto, todos são ícones inteiros e ninguém fica em cima de ninguém. O calendário saiu de baixo do celular.
+//   O aviso do mapa espera a tela de carregamento sair; a trave do campinho do seu Damião cresceu; o João chega pela calçada, não por dentro da arquibancada.
 // 8.14.0 (pedido do Herick): VOCÊ NO GOL, na história, na carreira e no modo livre. A DEFESA (goleiro.js): lado e distância no direcional, ALTO ou BAIXO no botão e o tempo no anel que fecha; sair nos pés, abafar,
 //   agarrar ou socar o cruzamento, orientar a zaga e acelerar o jogo; pênaltis na partida e na decisão (penaltis.js). O TREINO de goleiro no CT e com a turma do seu Nonato (goleiroVida.js, 30 situações). AS FALAS
 //   de gol e assistência viram defesa quando ele joga no gol (goleiroFalas.js: o T() troca a frase na hora). OS PRÊMIOS: melhor goleiro em toda liga e copa, na Copa do Mundo, na Copa América e no Melhor do Mundo.
@@ -593,7 +597,7 @@ const CAMPOS = {
     aparencia: { gramaA: '#2f63b8', gramaB: '#2f63b8', fundo: '#d9732b', padrao: 'liso', faixas: 0, linhas: '#ffffff' } },
   // (8.0.59, MODO CARREIRA) o treino do Seu Damião: as aulas do João (afinadas nas medidas do treino) num campinho de terra de várzea;
   //   e a partida-treino 7 x 7, sem torcida, num estádio da Série B (as medidas do 7 x 7). Nenhum dos dois aparece no menu (oculto).
-  varzeaTreino: { nome: 'Campinho de várzea (treino)', oculto: true, categoria: 'varzea', comprimento: 44, largura: 26, jogadores: 4, gol: { largura: 4.4, altura: 2.2 }, estadio: 'varzea', semTorcida: true,
+  varzeaTreino: { nome: 'Campinho de várzea (treino)', oculto: true, categoria: 'varzea', comprimento: 44, largura: 26, jogadores: 4, gol: { largura: 7.6, altura: 2.85 }, estadio: 'varzea', semTorcida: true,   // (8.14.1, pedido do Herick) o gol era de 4,4 x 2,2 m, pequeno demais: agora é o mesmo da várzea da cidade
     regras: { impedimento: false, acrescimos: false, lateral: 'pe', substituicoes: 0, cartoesAcumulam: false },
     aparencia: { gramaA: '#946e42', gramaB: '#a18050', fundo: '#597a38', padrao: 'terra', faixas: 0, linhas: '#e6dcc0' } },
   serieBTreino: { nome: 'Estádio do Brasileirão B (jogo-treino 7 x 7)', oculto: true, comprimento: 96, largura: 62, jogadores: 7, estadio: 'arenaB', semTorcida: true,
@@ -26260,7 +26264,7 @@ const Fases = (() => {
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
   const TODOS = ('datas mensagens1 mensagens2 mensagens3 mensagens4 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
-    + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida feira feriasCenas feriasMetro graficos '
+    + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
@@ -28136,7 +28140,7 @@ const TelaEspera = (() => {
   // a tela está preta de verdade? (uma capa visível, opaca e sem texto; e a tela "Carregando" fechada)
   function preta() {
     const car = document.getElementById('carregando'); if (car && !car.hidden) return false;
-    for (const id of ['dialogo', 'escolha', 'mtCard', 'csP', 'lzZap', 'rlLeg']) { const q = document.getElementById(id); if (q && !q.hidden && getComputedStyle(q).display !== 'none') return false; }   // uma fala, uma escolha ou um cartão em cima do preto é cena, não espera
+    for (const id of ['dialogo', 'escolha', 'mtCard', 'cvCard', 'csP', 'lzZap', 'rlLeg']) { const q = document.getElementById(id); if (q && !q.hidden && getComputedStyle(q).display !== 'none') return false; }   // uma fala, uma escolha ou um cartão em cima do preto é cena, não espera
     for (const id of CAPAS) { const c = document.getElementById(id); if (c && !c.hidden && !c.classList.contains('claro') && !(c.innerText || '').trim()) return true; }
     return false;
   }

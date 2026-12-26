@@ -431,7 +431,7 @@
     mtRest: 'comer', mtLoja: 'loja', mtEsporte: 'loja', mtPesca: 'grande', mtSalao: 'cabelo', mtTatu: 'tatu', mtJoia: 'joia', mtConc: 'carro', mtImob: 'imob', mtHosp: 'hospital', mtBar: 'bar', mtNoite: 'bar', mtAcademia: 'academia', mtBoliche: 'boliche', mtCassino: 'cassino' };
   const SO_SENTADO = { comer: 1 };                                      // frase de quem está à mesa
   const FORA = /^(parado|morador|valdemar|luciaRua|rua|joao|acadNPC|pescaNPC|ctv|vaga|equipe\w*)$/;   // funcionário, personagem com rotina e colega de time
-  const PAINEIS = '#mtCard, #pmP, #imP, #imCena, #rmP, #amMini, #rtP, #cenaPular';
+  const PAINEIS = '#cvMapa, #cvCard, .iv, #mtCard, #pmP, #imP, #imCena, #rmP, #amMini, #rtP, #cenaPular';
 
   function criar(C) {
     try { Fases.carregar('mdoReacoes').then((R) => { if (R && R.SOLTAS) FRASES.mdo = R.SOLTAS; }, () => {}); } catch (e) { /* sem elas */ }   // (8.5.2) o que a rua fala do melhor do mundo

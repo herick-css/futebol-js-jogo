@@ -79,7 +79,7 @@
 
   // ================================================================== A AULA: quem ensina chuta e comenta. op = { cfg, quem(p), nome, voz, aoPronto }
   async function aula(op) {
-    const GK = await carregarGoleiro(); if (!GK) return null; const diz = async (txt) => { await Dialogo.mostrar([txt], { nome: op.nome, voz: op.voz == null ? 1 : op.voz }); try { Dialogo.esconder(); } catch (e) { /* nada */ } };
+    const GK = await carregarGoleiro(); if (!GK) return null; const diz = async (txt) => { document.body.classList.add('gkFala'); try { await Dialogo.mostrar([txt], { nome: op.nome, voz: op.voz == null ? 1 : op.voz }); try { Dialogo.esconder(); } catch (e) { /* nada */ } } finally { document.body.classList.remove('gkFala'); } };   // (8.14.1) gkFala: os botões e o direcional apareciam por trás da caixa de fala
     const sg = () => (Math.random() < 0.5 ? -1 : 1), L = [{ z: 0, y: 0.13, sp: 13 }, { z: 0, y: 0.82, sp: 13 }, { z: 0.36 * sg(), y: 0.14, sp: 14 }, { z: 0.38 * sg(), y: 0.66, sp: 14 }, { z: 0.72 * sg(), y: 0.14, sp: 15.5 }, { z: 0.72 * sg(), y: 0.74, sp: 15.5 }, { z: 0.66 * sg(), y: pick([0.14, 0.75]), sp: 17.5 }, { z: 0.72 * sg(), y: pick([0.14, 0.75]), sp: 18.5 }];
     const antes = { 0: TA.a1, 2: TA.a2, 4: TA.a3, 6: TA.a4 }; let nOk = 0;
     return GK.treino({ cfg: op.cfg, n: L.length, facil: 1.45, quem: op.quem, tipos: ['perto'], alvo: (i) => L[i], aoComecar: async () => { if (op.aoPronto) await op.aoPronto(); await diz(t(TA.a0, op.eu || '')); },
@@ -120,7 +120,7 @@
   }
   // op: { n, rep, cfg, quem(p), nome, voz, p (o progresso: prog.gk e ganhos), atributos(), gravar(), aoPronto(), onde }
   async function treinar(op) {
-    const GK = await carregarGoleiro(); if (!GK) return 'erro'; const S = situacao(op.n), diz = async (k) => { await Dialogo.mostrar([t(k)], { nome: op.nome, voz: op.voz == null ? 1 : op.voz }); try { Dialogo.esconder(); } catch (e) { /* nada */ } };
+    const GK = await carregarGoleiro(); if (!GK) return 'erro'; const S = situacao(op.n), diz = async (k) => { document.body.classList.add('gkFala'); try { await Dialogo.mostrar([t(k)], { nome: op.nome, voz: op.voz == null ? 1 : op.voz }); try { Dialogo.esconder(); } catch (e) { /* nada */ } } finally { document.body.classList.remove('gkFala'); } };
     const el = document.createElement('div'); el.id = 'gkTreino'; el.style.cssText = 'position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:8;max-width:56%;box-sizing:border-box;padding:6px 12px;background:rgba(7,20,48,.86);border:2px solid #f2c230;color:#fff;font:700 12px/1.25 var(--font-display,monospace);text-align:center;pointer-events:none'; const pinta = (d, b) => { el.textContent = t(TT_.placar, d, S.meta, Math.min(S.N, b), S.N); };
     let fim = 'falhou';
     const r = await GK.treino({ cfg: op.cfg, n: S.N, facil: S.facil, quem: op.quem, tipos: S.tipos, alvo: S.alvo, forca: 1,
