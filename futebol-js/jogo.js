@@ -69,7 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.16.2';
+const VERSAO_JOGO = '8.17.0';
+// 8.17.0 (pedido do Herick): O ZAP ZAP DE CADA UM. Oito papos próprios para cada um dos 22 contatos (mensagens5.js a mensagens8.js), que abrem conforme os corações, mais os assuntos de quem namora, mora
+//   junto, casou, espera ou tem filho com o jogador, e mais jeitos de puxar assunto e de reagir (mensagens9.js): 803 mensagens novas em cinco idiomas. São 2 conversas de texto por dia com cada pessoa, +1 coração
+//   cada, numa conta separada da conversa de rua; depois disso o botão de escrever fecha até o dia seguinte. Os arquivos novos só entram na memória quando a aba Zap Zap abre.
 // 8.16.2: os avisos da história (a mariposa e a pilha de efeitos) junto com a 8.16.1. Os três avisos se respeitam: a mariposa primeiro, depois o efeito da partida (3 segundos), depois a pilha.
 // 8.16.1: a 8.16.0 (os efeitos e os espectros) e a 8.15.1 (o toque no iPhone e você no gol) numa versão só.
 // 8.16.0 (pedido do Herick): OS EFEITOS DA PARTIDA (efeitos.js): os ícones do que ajuda e do que atrapalha no cartão do estádio (um toque abre a explicação e diz se dá tempo de mudar), o boneco com
@@ -26544,7 +26547,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('efeitos espectros espectrosTextos espectrosCenas datas mensagens1 mensagens2 mensagens3 mensagens4 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('efeitos espectros espectrosTextos espectrosCenas datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
