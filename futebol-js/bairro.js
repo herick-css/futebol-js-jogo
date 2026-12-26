@@ -104,8 +104,8 @@
     function matPlaca(txt, fundo, cor, w, h) { const tex = guardar(texLetreiro(txt, fundo, cor, w, h)), m = guardar(new THREE.MeshLambertMaterial({ map: tex, emissive: 0x000000, emissiveMap: tex })); (S.letreiros || (S.letreiros = [])).push(m); return m; }
     function caixaPlaca(w, h, e, dupla) { const g = new THREE.BoxGeometry(w, h, e), uv = g.attributes.uv; for (let i = 0; i < 24; i++) { const f = i >> 2; if (f === 4 || (dupla && f === 5)) continue; uv.setXY(i, 0.012, 0.03); } g.clearGroups(); return g; }
     // a placa solta num poste (rua, trilha, festa): lida dos dois lados
-    function placaSolta(txt, fundo, cor, w, h, x, y, z, ry) {
-      const mf = matPlaca(txt, fundo, cor, w, h), p = new THREE.Mesh(caixaPlaca(w, h, 0.08, true), mf); p.position.set(x, y, z); p.rotation.y = ry || 0; (M.grupoPlaca || S.grupo).add(p); if (M.grupoPlaca) M.placasFesta.push(p); else M.placas.push({ m: p, x, z }); return p;
+    function placaSolta(txt, fundo, cor, w, h, x, y, z, ry, esp) {   // (8.18.0) esp: a espessura (uma placa mais grossa que o poste esconde o poste, que antes cortava o nome no meio)
+      const mf = matPlaca(txt, fundo, cor, w, h), p = new THREE.Mesh(caixaPlaca(w, h, esp || 0.08, true), mf); p.position.set(x, y, z); p.rotation.y = ry || 0; (M.grupoPlaca || S.grupo).add(p); if (M.grupoPlaca) M.placasFesta.push(p); else M.placas.push({ m: p, x, z }); return p;
     }
 
     // ================================================================ OS OITO MODELOS DE CASA
@@ -151,7 +151,7 @@
       D(G, w, d, c) {                                                      // GEMINADA: duas casas coladas, cada uma da sua cor
         const { m } = c, zf = d / 2; for (const [s, cr] of [[1, c.cor], [-1, c.cor2]]) { corpo(G, m(s * w / 4), 0, w / 2, d, 2.9, cr, escurece(cr, 0.68), 4, s > 0 ? 26 : 4); porta(G, w, d, 'f', s > 0 ? c.uP : -c.uP, 0.9, 2.1, s > 0 ? c.corP : c.corP2, c.pin, s > 0 && c.abre); janela(G, w, d, 'f', m(s * 0.78), 1.0, 0.85, 1.05, c.pin); com(G, 21, () => G.box(1.3, 0.1, 0.7, '#c9c4b4', m(s * 1.84), 2.3, zf + 0.3)); G.box(0.26, 0.34, 0.14, s > 0 ? '#c8352b' : '#2f5f8a', m(s * 2.75), 1.1, zf + 0.08); }
         for (const f of ['l', 'r']) janela(G, w, d, f, 0, 1.0, 1.0, 1.0, c.pin); for (const s of [-1, 1]) { janela(G, w, d, 'b', s * 0.9, 1.0, 0.8, 0.9, c.pin); portaFundos(G, w, d, s * 2.3); }
-        telhado(G, w, d, 2.9, 1.35, 0.4, c.telha || '#9c4a2a', 'x', c.cor); com(G, 4, () => { G.box(0.2, 2.95, d + 0.5, BRANCO, 0, 0, 0); for (let i = 0; i < 6; i++) { const z = -d / 2 + (i + 0.5) * d / 6; G.box(0.2, 1.35 * (1 - Math.abs(z) / (d / 2 + 0.05)) + 0.42, d / 6 + 0.02, BRANCO, 0, 2.9, z); } });
+        telhado(G, w, d, 2.9, 1.35, 0.4, c.telha || '#9c4a2a', 'x', c.cor); com(G, 4, () => { for (const s of [-1, 1]) G.box(0.14, 2.88, 0.05, BRANCO, 0, 0, s * (d / 2 + 0.02)); });   // (8.18.0, defeito do Herick: "casas com uma coisa atravessando elas no meio") era uma mureta que subia pelo telhado: ficou só o friso entre as duas paredes
         vaso(G, m(0.32), zf + 0.5, 0.6, null, c.flor); vaso(G, m(-0.32), zf + 0.5, 0.6, '#5a9a44');
       },
       M(G, w, d, c) {                                                      // VENDINHA: uma janela que virou balcão, com toldo e engradados
@@ -263,7 +263,13 @@
     function banco(G, x, z, fx, fz, cor) { const ao = fx !== 0, lx = ao ? 0.5 : 1.8, lz = ao ? 1.8 : 0.5; com(G, 15, () => { G.box(lx, 0.1, lz, cor || '#8a5a2b', x, 0.42, z); G.box(ao ? 0.08 : 1.8, 0.4, ao ? 1.8 : 0.08, cor || '#8a5a2b', x - fx * 0.22, 0.6, z - fz * 0.22); for (const s of [-0.7, 0.7]) G.box(ao ? 0.06 : 0.08, 0.2, ao ? 0.08 : 0.06, '#5b3a22', x - fx * 0.22 + (ao ? 0 : s), 0.46, z - fz * 0.22 + (ao ? s : 0)); }); com(G, 21, () => { for (const s of [-0.7, 0.7]) G.box(ao ? 0.4 : 0.12, 0.42, ao ? 0.12 : 0.4, '#9a968c', x + (ao ? 0 : s), 0, z + (ao ? s : 0)); }); col(x - lx / 2, x + lx / 2, z - lz / 2, z + lz / 2); for (const t of [-0.45, 0.45]) assento(x + (ao ? 0 : t), z + (ao ? t : 0), fx, fz, 0.52, 'banco'); }
     function poste(x, z, h, r) { const G = M.E; h = h || 4; com(G, 10, () => { G.box(0.14, h, 0.14, '#3f4348', x, 0, z); G.box(0.34, 0.1, 0.34, '#3f4348', x, h + 0.4, z); }); M.LG.box(0.42, 0.4, 0.42, '#f4efc8', x, h, z); S.lampadas.push({ x, y: h + 0.15, z, px: x, pz: z, r: r || 4.8 }); col(x - 0.14, x + 0.14, z - 0.14, z + 0.14); }
     const cone = (G, x, z, c) => { G.box(0.3, 0.04, 0.3, c || '#e8742a', x, 0, z); cil(G, x, z, 0.12, 0.04, 0.36, c || '#e8742a', 6, 0.03); };
-    function pneu(G, x, z, y, r, cor) { r = r || 0.34; y = y || 0; com(G, 22, () => cil(G, x, z, r, y, y + 0.22, cor || '#1f1f22', 9, r)); G.box(r * 0.8, 0.01, r * 0.8, '#3a3a3e', x, y + 0.221, z); }
+    // (8.18.0, defeito do Herick: "tipo pneus (...) não estão formando círculos completos") um aro fechado: a borda de fora, a de dentro e as duas faces.
+    //   em pé (o letreiro da oficina): anel(G, x, y, z, raio de fora, raio de dentro, largura, cor, n) · deitado no chão: pneu
+    function anel(G, x, y, z, R, r, e, cor, n, deitado) {
+      const p = (a, q, u) => (deitado ? [x + Math.cos(a) * q, y + u, z + Math.sin(a) * q] : [x + Math.cos(a) * q, y + Math.sin(a) * q, z + u]), nr = (a, s) => (deitado ? [Math.cos(a) * s, 0, Math.sin(a) * s] : [Math.cos(a) * s, Math.sin(a) * s, 0]), h = e / 2, esc = escurece(cor, 0.8);
+      for (let i = 0; i < n; i++) { const a = i / n * 6.283186, b = (i + 1) / n * 6.283186, m = (a + b) / 2; G.quad(p(a, R, -h), p(b, R, -h), p(b, R, h), p(a, R, h), cor, nr(m, 1)); G.quad(p(a, r, -h), p(b, r, -h), p(b, r, h), p(a, r, h), esc, nr(m, -1)); for (const s of deitado ? [1] : [1, -1]) G.quad(p(a, r, s * h), p(b, r, s * h), p(b, R, s * h), p(a, R, s * h), cor, deitado ? [0, 1, 0] : [0, 0, s]); }
+    }
+    function pneu(G, x, z, y, r, cor) { r = r || 0.36; y = y || 0; com(G, 22, () => anel(G, x, y + 0.11, z, r, r * 0.52, 0.22, cor || '#1f1f22', 12, true)); }
     function bola(G, x, z, y) { G.box(0.24, 0.24, 0.24, '#f4f4ec', x, y || 0, z); G.box(0.12, 0.12, 0.26, '#1c1c1f', x, (y || 0) + 0.06, z); G.box(0.26, 0.12, 0.12, '#1c1c1f', x, (y || 0) + 0.06, z); }
 
     // ---- as ÁRVORES novas: 5 formas (0 a 2 copas da mata, 3 a frutífera do quintal, 4 a palmeira). A copa é instância; a que fica entre a câmera e o jogador some e no lugar dela entra uma igual, transparente
@@ -311,7 +317,7 @@
     function faixas(g3) {                                                    // as duas faixas de fora numa textura só (metade de cima: o norte; metade de baixo: o sul)
       const W = 2048, H = 256, L = BORDA_Z - 76, sx = W / 240, sz = (H / 2) / L, tex = guardar(texCanvas(W, H, (g) => { const r = semente(8877); for (const [z0, z1, y0] of [[-BORDA_Z, -76, 0], [76, BORDA_Z, H / 2]]) { const P = { gx: (x) => (x + 120) * sx, gz: (z) => (z - z0) * sz + y0, sx, sz, z0, z1 }; g.save(); g.beginPath(); g.rect(0, y0, W, H / 2); g.clip(); g.fillStyle = '#78a54c'; g.fillRect(0, y0, W, H / 2); api.quadradinhosGrama(g, r, -120, z0, 240, L, P.gx, P.gz, sx, sz, false); pintarTudo(g, P); g.restore(); } granular(g, W, H, 0.12, r); }, true)); M.faixaImg = tex.image;
       const D = { p: [], n: [], u: [], i: [] }; [[-BORDA_Z, -76, 1, 0.5], [76, BORDA_Z, 0.5, 0]].forEach(([z0, z1, v0, v1], k) => { D.p.push(-120, 0, z0, 120, 0, z0, 120, 0, z1, -120, 0, z1); for (let i = 0; i < 4; i++) D.n.push(0, 1, 0); D.u.push(0, v0, 1, v0, 1, v1, 0, v1); D.i.push(k * 4, k * 4 + 2, k * 4 + 1, k * 4, k * 4 + 3, k * 4 + 2); }); const q = guardar(new THREE.BufferGeometry()); q.setAttribute('position', new THREE.Float32BufferAttribute(D.p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(D.n, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(D.u, 2)); q.setIndex(D.i);
-      const m = guardar(new THREE.MeshLambertMaterial({ map: tex })); m.userData.gfxChao = [1 / 240, sz / H]; const ms = new THREE.Mesh(q, m); ms.userData.fixo = true; g3.add(ms);
+      const m = guardar(new THREE.MeshLambertMaterial({ map: tex })); m.userData.gfxChao = [1 / 240, sz / H]; m.userData.gfxBorda = 2; const ms = new THREE.Mesh(q, m); ms.userData.fixo = true; g3.add(ms);
     }
     function pintarChao() { const c = S.chaoImg, g = c.getContext('2d'), sx = c.width / 240, sz = c.height / 152; pintarTudo(g, { gx: (x) => (x + 120) * sx, gz: (z) => (z + 76) * sz, sx, sz, z0: -76, z1: 76 }); }   // depois das casas prontas (o quintal de cada uma), antes do primeiro desenho
     // o mapa 2D: as faixas de fora (fx, fz: do mundo para a tela)
@@ -319,7 +325,7 @@
 
     // ================================================================ O QUE O cidade.js CHAMA
     let tDito = 0; function dizer(k) { api.aviso(T(k)); const n = ++tDito; setTimeout(() => { if (n === tDito && S.ativo) try { api.aviso(''); } catch (e) { /* saiu da cidade */ } }, 3600); }
-    const K = { M, P: PLANTA, X, Rt, rnd, pk, clampB, col, juntar, sub, com, cil, fio, predio, placaSolta, corpo, venezianas, vaso, telheiro, bicicleta, varal, canteiro, lenha, galinheiro, muroBaixo, casinhaCao, carro, plantar, cercaMad, banco, poste, cone, pneu, bola, buffer, esfera, distLinha, dizer, BRANCO };
+    const K = { M, P: PLANTA, X, Rt, rnd, pk, clampB, col, juntar, sub, com, cil, fio, predio, placaSolta, corpo, venezianas, vaso, telheiro, bicicleta, varal, canteiro, lenha, galinheiro, muroBaixo, casinhaCao, carro, plantar, cercaMad, banco, poste, cone, pneu, anel, bola, buffer, esfera, distLinha, dizer, BRANCO };
     const LU = Lugares ? Lugares.criar(api, K) : null, FE = Festas ? Festas.criar(api, K) : null;
     function montar(g) {
       if (LU) LU.montar(g); if (FE) FE.montarTerreiro(); quintais(); if (LU) LU.mata();

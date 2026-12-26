@@ -69,7 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.17.0';
+const VERSAO_JOGO = '8.18.0';
+// 8.18.0 (pedido do Herick): SEM FAZ DE CONTA E NINGUÉM SURGE À VISTA, junto com a 8.17.0 (o Zap Zap de cada um). Na história e na carreira, as cenas dos espectros e as falas só citam o que está no save (o modo
+//   Mestre continua igual); conversa comum vale 2 corações; quem entra num lugar está lá dentro e ninguém nasce nem some no quadro (cidade.js: PN, PR e S.visB); o campinho da mata tem bola, trave e gol; os
+//   brinquedos do parquinho e do parque estão no tamanho do jogador; pneus, círculos, placas, casas geminadas e os riscos do chão foram corrigidos.
 // 8.17.0 (pedido do Herick): O ZAP ZAP DE CADA UM. Oito papos próprios para cada um dos 22 contatos (mensagens5.js a mensagens8.js), que abrem conforme os corações, mais os assuntos de quem namora, mora
 //   junto, casou, espera ou tem filho com o jogador, e mais jeitos de puxar assunto e de reagir (mensagens9.js): 803 mensagens novas em cinco idiomas. São 2 conversas de texto por dia com cada pessoa, +1 coração
 //   cada, numa conta separada da conversa de rua; depois disso o botão de escrever fecha até o dia seguinte. Os arquivos novos só entram na memória quando a aba Zap Zap abre.
@@ -26626,7 +26629,7 @@ const Espectros = (() => {
     const e = ler(), v0 = clamp(+e.v[eixo] || 0, -100, 100);
     const real = delta * peso(eixo, delta, motivo || '', e); if (!real) return null;             // soma simples: −7 e depois −10 = −17 (sem retorno decrescente) · (8.16.0) as viradas e o traço da Fase 1 mudam o peso
     const v1 = clamp(v0 + real, -100, 100); e.v[eixo] = Math.round(v1 * 10) / 10;
-    e.hist.push({ eixo, d: Math.round(real * 10) / 10, motivo: motivo || '', t: Date.now() }); if (e.hist.length > 60) e.hist.splice(0, e.hist.length - 60);
+    e.hist.push({ eixo, d: Math.round(real * 10) / 10, motivo: motivo || '', t: Date.now(), dia: window.FutebolJS && window.FutebolJS._diaJogo ? window.FutebolJS._diaJogo() : undefined }); if (e.hist.length > 120) e.hist.splice(0, e.hist.length - 120);   // (8.18.0) dia: o dia do jogo (os espectros na história só citam o que está aqui)
     gravar(e); try { Efeitos.traco(eixo, v1 - v0); } catch (err) { /* sem a pilha de avisos */ }   // (8.16.0) o jeito do personagem mudou: um quadradinho na pilha, no fim da conversa
     if (faixa(v1) !== faixa(v0) || Math.sign(v1) !== Math.sign(v0)) avisar({ tipo: 'eixo', eixo, v0, v: v1 });   // (8.16.0) mudou de faixa: o efeito da partida começa ou aumenta (efeitos.js)
     return faixa(v1) !== faixa(v0) || Math.sign(v1) !== Math.sign(v0) ? { eixo, v: v1, rotulo: rotulo(eixo, v1) } : null;   // cruzou uma faixa

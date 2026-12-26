@@ -1185,7 +1185,8 @@
     const COMP = 1.8;                                                     // do pé ao alto da cabeça, deitado (a raiz do boneco fica no pé)
     function vestir(m, fala_) { const s = S(); s.falantesExtra = s.falantesExtra || {}; s.falantesExtra[m.D.fala] = { A: m.A, nome: T(m.D.nomeK), voz: m.D.voz }; void fala_; }
     function criarAtor(m, at, direto) {
-      const D = m.D, P = m.C.def.SP[at], dorme = direto && P && P.dorme === true, R = dorme ? D.pijama : D.roupa();
+      const D = m.D; if (D.criar) { const V = D.criar(); V.tipo = 'casaNPC'; V.vel = 1.15; V.y = 0; V.casaRes = m; m.A = V; return V; }   // (8.18.0) a visita do bairro: o corpo é o do pedestre que entrou
+      const P = m.C.def.SP[at], dorme = direto && P && P.dorme === true, R = dorme ? D.pijama : D.roupa();
       const A = api.criarNPCFixo(D.ap(), D.fem, R[0], R[1], R[2] || D.extra); A.tipo = 'casaNPC'; A.vel = 1.15; A.y = 0; A.casaRes = m; m.A = A; if (D.vestir) try { D.vestir(A, dorme); } catch (e) { console.warn('[Casas] roupa:', e); }   // (8.4.22)
       return A;
     }

@@ -786,7 +786,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
     async function origem(id, quem) {
       const r = R(), g = r.origem[id]; if (!g || g.n >= ORIGEM.length || hoje() - (g.ult || g.dia) < (g.n ? 4 : 2) || (L.forca !== 'origem' && Math.random() < 0.45)) return false;
       const Q = ORIGEM[g.n]; g.n++; g.ult = hoje(); await api.fala(quem || id, t(Q[0], eu())); const e = await Escolha.mostrar('', [t(Q[1][0]), t(Q[2][0])]); calar(); const X1 = Q[e === 1 ? 2 : 1];
-      await api.fala('jog', t(X1[0])); await api.fala(quem || id, t(X1[1])); somar(id, 3); calar(); gravar(); return true;
+      await api.fala('jog', t(X1[0])); await api.fala(quem || id, t(X1[1])); calar(); gravar(); return true;
     }
     // a fala fria de quem terminou por traição (ou se divorciou): no lugar de qualquer abertura (cidade.js: linhaAmizade e falaAmizade)
     function linhaFria(id) { const e = R().ex[id]; if (!e || !e.frio) return null; const l = PES[id].frio, i = ((L.fr = L.fr || {})[id] = ((L.fr[id] == null ? Math.floor(Math.random() * l.length) : L.fr[id]) + 1) % l.length); return t(l[i]); }

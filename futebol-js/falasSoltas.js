@@ -21,7 +21,7 @@
   const FRASES = {
     rua: [   // andando pela cidadezinha (22)
       X('Essa rua já foi mais calma.', 'This street used to be quieter.', 'Esta calle era más tranquila.', 'Questa via era più tranquilla.', 'Cette rue était plus calme avant.'),
-      X('Quem deixou esse lixo aqui no chão?', 'Who left this trash on the ground?', '¿Quién dejó esta basura en el suelo?', 'Chi ha lasciato questa spazzatura per terra?', 'Qui a laissé ces déchets par terre ?'),
+      X('Tem gente que joga lixo no chão. Não entendo.', 'Some people drop litter on the ground. I don’t get it.', 'Hay gente que tira basura al suelo. No lo entiendo.', 'C’è gente che butta le cartacce per terra. Non capisco.', 'Il y a des gens qui jettent par terre. Je ne comprends pas.'),
       X('Será que eu tranquei a porta de casa?', 'Did I lock my front door?', '¿Habré cerrado con llave la puerta de casa?', 'Avrò chiuso a chiave la porta di casa?', 'Est-ce que j’ai bien fermé la porte à clé ?'),
       X('Hoje é dia de resolver tudo a pé.', 'Today I’m running all my errands on foot.', 'Hoy toca hacer todo a pie.', 'Oggi faccio tutte le commissioni a piedi.', 'Aujourd’hui, je fais tout à pied.'),
       X('O ônibus passou e nem parou. De novo.', 'The bus drove past without stopping. Again.', 'El autobús pasó y ni paró. Otra vez.', 'L’autobus è passato senza fermarsi. Di nuovo.', 'Le bus est passé sans s’arrêter. Encore.'),
@@ -376,7 +376,7 @@
       X('Perder faz parte. Mas dói, viu?', 'Losing is part of it. But it hurts.', 'Perder es parte del juego. Pero duele.', 'Perdere fa parte del gioco. Ma fa male.', 'Perdre, ça fait partie du jeu. Mais ça fait mal.'),
       X('Eu desliguei a TV antes do fim.', 'I turned the TV off before the end.', 'Apagué la tele antes del final.', 'Ho spento la TV prima della fine.', 'J’ai éteint la télé avant la fin.'),
       X('Cabeça erguida. O próximo é nosso.', 'Heads up. The next one is ours.', 'Cabeza arriba. El próximo es nuestro.', 'Testa alta. La prossima è nostra.', 'La tête haute. Le prochain est pour nous.'),
-      X('Aquele jogo estragou o meu almoço de domingo.', 'That match ruined my Sunday lunch.', 'Ese partido me arruinó el almuerzo del domingo.', 'Quella partita mi ha rovinato il pranzo della domenica.', 'Ce match a gâché mon déjeuner du dimanche.'),
+      X('Aquele jogo me tirou até a fome.', 'That match even killed my appetite.', 'Ese partido me quitó hasta el hambre.', 'Quella partita mi ha tolto perfino la fame.', 'Ce match m’a même coupé l’appétit.'),
       X('Faltou capricho no último jogo. Só isso que eu digo.', 'The last match lacked care. That’s all I’ll say.', 'Faltó esmero en el último partido. Solo digo eso.', 'Nell’ultima partita è mancata la cura. Dico solo questo.', 'Le dernier match manquait d’application. Je n’en dis pas plus.'),
       X('Eu continuo torcendo. Fazer o quê?', 'I’m still a fan. What can you do?', 'Sigo alentando. ¿Qué le voy a hacer?', 'Continuo a tifare. Che ci vuoi fare?', 'Je reste supporter. Que veux-tu ?'),
     ],

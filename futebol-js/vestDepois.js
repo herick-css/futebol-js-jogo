@@ -11,6 +11,7 @@
    - op = { tipo: 'numero' | 'capitao', num, res: 'v' | 'e' | 'd', escudo, nome, femT, voz, aoVestir() }. Devolve { op } (a resposta: 0 grato,
      1 do grupo, 2 convencido). Quem aplica o efeito é o serieb.js. aoVestir() roda na hora da troca (o número e a faixa entram no save).
    - PULAR vai até a resposta e, depois dela, até o fim. Erro no meio: o serieb.js grava o número do mesmo jeito.
+   - (8.18.0) conversa(o): a mesma sala com quem jogou, para as conversas dos espectros (espectrosCenas.js).
    - DESEMPENHO: a sala e os bonecos são os do vestiario.js (7 malhas e até 12 bonecos), descartados no fim.
    ===================================================================== */
 (function () {
@@ -136,6 +137,35 @@
     }
     return R;
   }
+  // (8.18.0, pedido do Herick: "usando cenários reais, disparadas em situações reais") UMA CONVERSA NESTA MESMA SALA, com quem jogou: os espectros (espectrosCenas.js, pelo serieb.js: esp.vest).
+  //   o = { falas: [[t = o técnico | c = um colega que estava em campo | e = ele, texto, pose]], ops: [a pergunta, opção 1, opção 2], fim: [as falas da 1, as da 2], colega: o nome de um colega
+  //   de uma conversa anterior (ou null), antes: true = antes do jogo, res: 'v' | 'e' | 'd', aoFim(R): roda com a sala ainda na tela, escudo, nome, voz, femT, abrir, fechar }.
+  //   Devolve { op, colega } ou { semColega: true } (o colega da outra conversa não jogou hoje: fica para outro jogo).
+  async function conversa(o) {
+    const VS = await Fases.carregar('vestiario'), UI = tela(), R = { op: null, colega: null }; let S = null, vivo = true, cam = null; const t0 = performance.now(), agora = () => (performance.now() - t0) / 1000, esp = (ms) => Cena.esperar(ms);
+    const plano = (px, py, pz, tx, ty, tz, ix, iz) => { cam = { px, py, pz, tx, ty, tz, ix: ix == null ? 0.2 : ix, iz: iz || 0, t0: performance.now() }; }, corpo = document.body, cine0 = corpo.classList.contains('cine'); setLetterbox(true); corpo.classList.add('vestDepois'); css(); Cena.entrar();
+    try {
+      S = VS.palco({ Y: -40, escudo: o.escudo || '', antes: true }); const n = S.jogs.length, todas = o.falas.concat(...(o.fim || [])), temC = todas.some((l) => l[0] === 'c'); let ic = o.colega ? S.jogs.findIndex((j) => !j.voce && j.nome === o.colega) : -1; if (temC && o.colega && ic < 1) { R.semColega = true; return R; }
+      if (ic < 1) { const L = S.jogs.map((j, i) => i).filter((i) => i > 0 && !S.jogs[i].gk); ic = L[Math.floor(Math.random() * Math.min(6, L.length))] || 1; } R.colega = temC ? S.jogs[ic].nome : null; scene.add(S.g);
+      const triste = o.res === 'd', outros = S.jogs.map((j, i) => i).filter((i) => i > 0 && i !== ic), pos = VS.embaralha(o.antes ? ['joelhos', 'chuteira', 'meiao', 'foco', 'bebeS', 'musica'] : o.res === 'v' ? ['palmasS', 'bebeS', 'falaS', 'joelhos', 'exausto', 'bebeS'] : triste ? ['foco', 'maosRosto', 'exausto', 'joelhos', 'bebeS', 'exausto'] : ['joelhos', 'bebeS', 'exausto', 'falaS', 'foco', 'bebeS']);
+      [1, 2, 5, 6, 7, 10].forEach((l, k) => { if (k >= outros.length || n < 4) return; const a = S.sentado(outros[k], l); a.sentado = true; a.base = pos[k % pos.length]; VS.rotina(a, a.base); if (!o.antes && a.r > 0.5) VS.toalha(a, [0xf4f4f0, 0x9fd0ea, 0xf0e2b8][k % 3]); });
+      // quem abre a conversa vem até ele; o outro fica do lado, um passo atrás, sem tapar ninguém
+      const abre = (todas.find((l) => l[0] !== 'e') || ['t'])[0], doisA = 0.66, E = S.jogador(0, 0.62, -0.55, PI - doisA).faz(-1, 'cintura'); E.nome = o.nome;
+      const T = S.tecnico(abre === 't' ? -2.6 : 4.3, abre === 't' ? 1.5 : -0.7, abre === 't' ? -0.4 : PI).faz(-1, abre === 't' ? 'parado' : 'cruzados'), C = temC ? S.jogador(ic, abre === 'c' ? -2.6 : -1.95, abre === 'c' ? 1.5 : -0.8, abre === 'c' ? -0.4 : 0.35).faz(-1, abre === 'c' ? 'parado' : 'cruzados') : null, A = abre === 't' ? T : C, B = abre === 't' ? C : T, temB = todas.some((l) => l[0] !== 'e' && l[0] !== abre), quem = { t: T, c: C, e: E };
+      if (!temB && B && B !== T) B.m.raiz.visible = false; if (abre === 'c' && temB) { T.x = -1.95; T.z = -0.8; T.faz(-1, 'cruzados', 0.35); T.atos[T.atos.length - 1].x = T.x; T.atos[T.atos.length - 1].z = T.z; }
+      const olham = (q) => { for (const a of S.atores) if (a !== q) a.olho = (a === E && q === A) || (a === A && q === E) ? null : q; q.olho = null; }, vT = o.femT ? 0 : 1, vC = 2 + (ic % 3), voz = { t: vT, c: vC, e: o.voz }; let sent = false;
+      const dupla = () => plano(temB ? -0.35 : 0.05, 1.58, temB ? 2.75 : 2.35, temB ? -0.55 : 0.0, 1.04, -0.6, 0.2), perto = (q) => { if (q === E) plano(-0.45, 1.6, 1.62, 0.42, 1.12, -0.55, 0.06); else if (q === A) plano(0.42, 1.6, 1.62, -0.42, 1.12, -0.55, -0.06); else plano(0.05, 1.64, 2.75, -0.7, 1.08, -0.62, -0.05); };   // a câmera fica do lado para onde quem fala está virado: o rosto aparece
+      scene.updateMatrixWorld(); GANCHO_RENDER = () => { if (!vivo) return; S.quadro(agora()); const k = suave((performance.now() - cam.t0) / 7000); S.cam(cam.px + cam.ix * k, cam.py, cam.pz + cam.iz * k, cam.tx, cam.ty, cam.tz); };
+      plano(4.6, 2.15, 3.3, -0.3, 0.9, -1.3, -0.5); const cA = A.anda(agora() + 0.5, [[-0.6, -0.55]], 1.35, doisA, 'cintura'); await UI.preto(false); await o.abrir(); olham(A); await esp(Math.max(500, (cA - agora()) * 1000 + 150));
+      const falas = async (L) => { for (const [q, txt, pose] of L || []) { if (Cena.pulando) return; const a = quem[q]; if (!a) continue; olham(a); a.faz(agora(), pose || 'fala', a === E ? PI - doisA : a === A ? doisA : undefined); if (sent) perto(a); else { dupla(); sent = true; } await Dialogo.mostrar([txt], { nome: a.nome, voz: voz[q] }); } };
+      await falas(o.falas);
+      if (o.ops) { Dialogo.esconder(); dupla(); E.faz(agora(), 'cintura', PI - doisA); R.op = await Escolha.mostrar(o.ops[0], o.ops.slice(1)); if (!(R.op >= 0 && R.op < o.ops.length - 1)) R.op = 1; await falas([['e', o.ops[R.op + 1], R.op ? 'cruzados' : 'peito']]); await falas((o.fim || [])[R.op]); }
+      Dialogo.esconder(); dupla(); if (o.aoFim) await o.aoFim(R); else await esp(700);
+    } finally {
+      try { Dialogo.esconder(); } catch (e) { /* nada */ } await UI.preto(true); await o.fechar(); vivo = false; GANCHO_RENDER = null; corpo.classList.remove('vestDepois'); if (S) S.fechar(); Cena.sair(); if (!cine0) setLetterbox(false); UI.fim();
+    }
+    return R;
+  }
   function css() { if (document.getElementById('vestDepoisCss')) return; const s = document.createElement('style'); s.id = 'vestDepoisCss'; s.textContent = 'body.vestDepois #hud,body.vestDepois #touch{visibility:hidden!important}'; document.head.appendChild(s); }   // o placar, o relógio e o direcional do jogo não aparecem: o jogo já acabou
-  window.FutebolJS.registrarFase({ id: 'vestDepois', nome: 'O vestiário depois do jogo', nucleoMinimo: '8.1.4', iniciar: async () => {}, rodar, _tx: TX });
+  window.FutebolJS.registrarFase({ id: 'vestDepois', nome: 'O vestiário depois do jogo', nucleoMinimo: '8.1.4', iniciar: async () => {}, rodar, conversa, _tx: TX });
 })();

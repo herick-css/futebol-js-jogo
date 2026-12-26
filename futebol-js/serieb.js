@@ -3914,7 +3914,7 @@
       if (vf) momento = 'antes';                                           // a chegada no aeroporto de lá é sempre com a imprensa
       if (momento === 'antes') try { const cx = ctxImprensa(pv, jn, 'antes', null); if (vf) { const voo = vooEntre(nosso, jn.c), ca = cidadeDoClube(nosso), cb = cidadeDoClube(jn.c); cx.viagem = cx.viagem || viagemDe(nosso, jn.c, v.h || 18, true); if (cx.viagem) { cx.forcarCenario = voo ? 'aeroporto' : 'chegada'; M.desceuDoOnibus = !voo; cx.forcarSit = aeroSits(cx, !voo, ca === cb); } }   /* (8.0.46) outro estado ou país: o aeroporto; mesmo estado ou cidade: a descida do ônibus no estádio */ aplicarImprensa(await cenaImprensa(cx), cx, null, false); } catch (e) { console.warn('[Brasileirão B] imprensa (antes):', e); }
       api.sairParaPartida();
-      let esc = escalacao(); if (ESP) try { esc = await ESP.antesDoJogo(esc, { classico, grande: classico || /final/i.test(nomeComp(T0, v)) || (v.comp !== 'liga' && v.fase >= 1), goleiro: souGoleiro() }) || esc; } catch (e) { console.warn('[Brasileirão B] espectros (antes do jogo):', e); }   // (8.16.0) o veto da médica, o reserva que começa e o porquê (esc.causa)
+      let esc = escalacao(); if (ESP) try { esc = await ESP.antesDoJogo(esc, { classico, grande: classico || /final/i.test(nomeComp(T0, v)) || (v.comp !== 'liga' && v.fase >= 1), goleiro: souGoleiro(), adv: nomeT(adv), vest: (def) => cenaTecnico(Object.assign({ antes: true }, def), v, jn, false, 'e') }) || esc; } catch (e) { console.warn('[Brasileirão B] espectros (antes do jogo):', e); }   // (8.16.0) o veto da médica, o reserva que começa e o porquê (esc.causa)
       await telaPreJogo(v, jn, esc);
       let sim = { placar: [0, 0], gols: [], min: 0 };
       // (8.0.7) do banco: a partida tem a duração inteira e começa no tempo e no minuto em que ele entra (no 2º tempo não roda o 1º);
@@ -4016,6 +4016,7 @@
         const cf = P.conf == null ? CONF0 : P.conf; numJ();
         if (!P.numFav && cf >= 80) await cenaTecnico('numero', v, jn, cidadeAMostra, res.venceu ? 'v' : res.empate ? 'e' : 'd');
         else if (P.cap100 && !P.capitao && temporadasNoClube() >= 1) await cenaTecnico('capitao', v, jn, cidadeAMostra, res.venceu ? 'v' : res.empate ? 'e' : 'd');
+        else if (ESP && ESP.depoisDoJogo) await ESP.depoisDoJogo(res, (def) => cenaTecnico(def, v, jn, cidadeAMostra, res.venceu ? 'v' : res.empate ? 'e' : 'd'));   // (8.18.0) os espectros na história: só depois de um jogo de verdade, falando dele
       } catch (e) { console.warn('[Brasileirão] conversa com o técnico:', e); GANCHO_RENDER = null; }
       return res;
     }
@@ -4437,6 +4438,10 @@
       const semApito0 = window.__semApito; window.__semApito = true;
       try { montarPartida(cfg); kickoff(0); } finally { window.__semApito = semApito0; window.__apitoPendente = false; }   // (8.2.0) a saída de bola apitava com a tela preta, entre uma cena e outra
       G.state = 'menu'; snapCamera();
+      if (tipo && tipo.falas) {                                          // (8.18.0) uma conversa dos espectros, na sala de verdade, com quem jogou (vestDepois.js: conversa). Devolve { op, colega } ou { semColega } ou null
+        try { const VD = await Fases.carregar('vestDepois'); return await VD.conversa(Object.assign({ res: resu || 'e', escudo: urlArte(P.clube), nome: nomeJ(), femT, voz: vozJ(), abrir: () => api.preto(false, 400), fechar: () => api.preto(true, 300) }, tipo)); }
+        catch (e) { console.warn('[Brasileirão] conversa no vestiário:', e); GANCHO_RENDER = null; document.body.classList.remove('vestDepois'); return null; }
+      }
       if (typeof tipo === 'string') {
         const num = tipo === 'numero', vestir = () => { if (num) P.numFav = true; else P.capitao = true; gravar(); };
         try {
@@ -5377,6 +5382,7 @@
     metroApi.esp = {
       suspender: (n) => { try { const H = lerHistorico(), f = fichaDe(H, 'sb_' + pro().clube, CHAVE_VOCE); f.suspenso = Math.max(0, (f.suspenso | 0) + n); salvo.gravar('futebolJs.historico.v1', H); } catch (e) { console.warn('[Brasileirão] suspensão:', e); } },
       suspenso: () => { const f = fichaVoce(); return f ? f.suspenso | 0 : 0; }, confianca: (n) => mudarConf(n, 'historia'), popular: (n) => { const P = pro(); popularidade.somar(P.clube, n, 'história dos espectros'); }, classico: (k) => !!classicoEntre(pro().clube, k),
+      vest: (def, res) => { const pv = proximaVaga(); return pv ? cenaTecnico(def, pv.v, jogoNosso(temp(), pv.v), true, res || 'e') : null; },   // (8.18.0) só para ver as cenas no modo de testes: a sala com o time de agora
     };
     // (8.5.2, pedido do Herick) O MELHOR DO MUNDO (melhorMundo.js: a avaliação, o calendário e a repercussão; premiacao.js: a cerimônia) e o PRESIDENTE (presidente.js)
     let MDOg = null;

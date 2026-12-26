@@ -506,9 +506,9 @@
 
     // ---- o boneco dela (a roupa muda: treino / piquenique). Tipo próprio: só a pose fica com a cidade
     const ROUPAS = { treino: [18, ['#f4a6c0', '#1c1c1f', '#f2f2ee']], pique: [13, ['#f2c230', '#d8c39a', '#f2f2ee', '#e8742a']] };
-    function ator(roupa) {
-      if (M.A && M.roupa === roupa) return M.A;
-      if (M.A) { soltarProps(M.A); api.descartarPessoa(M.A); M.A = null; }
+    function ator(roupa, cena) {
+      if (M.A && M.roupa === roupa) return M.A; if (M.A && !cena && !M.A.oculto && !S().dentro && S().modo !== 'cena' && api.noQuadro && api.noQuadro(M.A.x, M.A.z, 70)) return M.A;   // (8.18.0) não troca de roupa à vista
+      if (M.A) { soltarProps(M.A); M.A.pnFim = true; api.descartarPessoa(M.A); M.A = null; }
       const R = ROUPAS[roupa] || ROUPAS.pique, A = api.criarNPCFixo(api.apLucia(), true, R[0], R[1]);
       A.tipo = 'luciaFds'; A.rotina = true; A.vel = api.VEL_LUCIA; M.A = A; M.roupa = roupa; api.sumirV(A);
       return A;

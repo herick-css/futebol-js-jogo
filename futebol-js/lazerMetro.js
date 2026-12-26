@@ -938,7 +938,7 @@
       const opt = Object.assign({ camisa: U.camisa, listra: U.listra || U.camisa, gola: U.gola || U.listra || U.camisa, calcao: U.calcao || '#f4f4f0', meia: U.meia || U.camisa, sola: U.sola || '#1c1c1f',
         corTexto: typeof corTextoSobre === 'function' ? corTextoSobre(U.camisa) : '#F2F2EE', numero: String(num || ''), nome: ' ', fundoNome: 'rgba(0,0,0,0)', manga: 0, meiao: 1, labio: 3, cabecao: 1.08, escala: 0.9 }, ap, { semCamisa: !!semCamisa, top: semCamisa && f ? '#1b1d22' : null });
       if (semCamisa && opt.pele) { opt.camisa = opt.gola = opt.listra = opt.pele; delete opt.modelo; }   // sem camisa: as mangas e a gola (cor da camisa) viram pele; o peito vem do atlas (semCamisa)
-      const m = makeAthlete(opt); if (m.etiqueta) m.etiqueta.visible = false; if (m.sombra) m.sombra.visible = false; m.novo = 1;
+      const m = makeAthlete(opt); if (m.etiqueta) m.etiqueta.visible = false; if (m.sombra) m.sombra.visible = false; m.novo = 1; m.raiz.visible = false;
       m.raiz.position.copy(velho.raiz.position); m.raiz.rotation.copy(velho.raiz.rotation);
       if (pai) { pai.add(m.raiz); pai.remove(velho.raiz); }
       try { if (s.meus) { s.meus.delete(velho); s.meus.add(m); } if (typeof ATLETAS !== 'undefined') ATLETAS.delete(velho); } catch (e) { /* nada */ }

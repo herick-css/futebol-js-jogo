@@ -108,14 +108,15 @@
       const L = ops.map((o) => tt(o[0])); if (grossa) L.push(tt(grossa[0]));
       if (q) await fala(quem || ID, tt(q)); const r = await Escolha.mostrar(tt(q || TX.oQue), L);
       if (grossa && r === ops.length) { await api.falaGrossa(ID, ID, tt(grossa[0]), tt(grossa[1])); return 'grossa'; }
-      const o = ops[r] || ops[0]; if (tt(o[0])[0] !== '(') await fala('jog', tt(o[0])); else { Dialogo.esconder(); await esperar(900); } for (const l of [].concat(o[1] || [])) await fala(quem || ID, tt(l)); if (o[2]) somar(o[2]); return o[3] || 'op' + r;   // (8.16.0) sem a mariposa: a resposta só mexe em corações (quem guarda a escolha para citar depois chama a mariposa no arquivo dele)
+      const o = ops[r] || ops[0]; if (tt(o[0])[0] !== '(') await fala('jog', tt(o[0])); else { Dialogo.esconder(); await esperar(900); } for (const l of [].concat(o[1] || [])) await fala(quem || ID, tt(l)); if (M.papo) M.papo.n += o[2] < 0 ? o[2] : 0; else if (o[2]) somar(o[2]); return o[3] || 'op' + r;   // (8.16.0) sem a mariposa: a resposta só mexe em corações (quem guarda a escolha para citar depois chama a mariposa no arquivo dele)
     }
     const dizer = async (...L) => { for (const l of L) await fala(ID, tt(l)); };
     const eu = async (...L) => { for (const l of L) await fala('jog', tt(l)); };
 
     // ================================================================ O BONECO
     function criarNPC(roupa) { const R = PER.roupas[roupa] || PER.roupas.casual, A = api.criarNPCFixo(PER.ap(H), PER.fem, R[0], R[1], R[2] || null); if (PER.vestir) try { PER.vestir(A, roupa, H); } catch (e) { console.warn('[' + ID + '] roupa:', e); } return A; }
-    function ator(roupa) { if (M.A && M.roupa === roupa) return M.A; if (M.A) { largar(M.A); api.descartarPessoa(M.A); M.A = null; } const A = criarNPC(roupa); A.tipo = ID + 'Rua'; A.rotina = true; A.vel = PER.vel; M.A = A; M.roupa = roupa; api.sumirV(A); A.ondeAtual = null; return A; }
+    function ator(roupa, cena) { if (M.A && M.roupa === roupa) return M.A; if (M.A && !cena && !M.A.oculto && !S().dentro && S().modo !== 'cena' && api.noQuadro(M.A.x, M.A.z, 70)) return M.A;   // (8.18.0) não troca de roupa à vista
+      if (M.A) { largar(M.A); M.A.pnFim = true; api.descartarPessoa(M.A); M.A = null; } const A = criarNPC(roupa); A.tipo = ID + 'Rua'; A.rotina = true; A.vel = PER.vel; M.A = A; M.roupa = roupa; api.sumirV(A); A.ondeAtual = null; return A; }
     function largar(A) {
       if (!A) return; for (const k of A.coisas || []) { soltar(A[k]); A[k] = null; } A.coisas = [];
       if (A.assentoUsado && A.assentoUsado.ocupado === A) A.assentoUsado.ocupado = null; A.assentoUsado = null;
@@ -124,7 +125,7 @@
       for (const b of [m.bracoE, m.bracoD]) if (b) { b.rotation.x = 0; b.rotation.z = 0; if (b.cotovelo) usarCotovelo(b, 0, 0); } if (m.pernaE) m.pernaE.rotation.z = m.pernaD.rotation.z = 0;
     }
     function some() { const A = M.A; if (A && !A.oculto) { api.sumirV(A); A.andando = false; largar(A); A.ondeAtual = null; } }
-    function atorCena(roupa) { const A = ator(roupa); if (A.oculto) api.surgirV(A, A.x || 0, A.z || 0, A.yaw || 0); registrarFala(A); largar(A); A.tipo = 'cena'; return A; }
+    function atorCena(roupa) { const A = ator(roupa, true); if (A.oculto) api.surgirV(A, A.x || 0, A.z || 0, A.yaw || 0); registrarFala(A); largar(A); A.tipo = 'cena'; return A; }
     function soltarCena(A) { if (!A) return; largar(A); A.tipo = ID + 'Rua'; A.ondeAtual = null; }
     function soltarJog() { const J = S().jog; for (const k of J.coisas || []) { soltar(J[k]); J[k] = null; } J.coisas = []; J.gesto = null; J.poseFn = null; J.sentado = false; J.chao = false; J.comendo = 0; const m = J.m; if (m && m.cabeca) m.cabeca.rotation.set(0, 0, 0); }
 
@@ -240,7 +241,7 @@
       if (s.dentro) { if (M.A && !M.A.oculto) some(); return; }
       const e = estadoAgora(), dentro = (o) => o === 'casa' || o === 'fora' || String(o).startsWith('loja:');
       if (dentro(e.onde)) { some(); return; }
-      if (PER.longe && !(s.carreira && document.getElementById('cvMapa'))) { const p = e.onde === 'anda' ? e.R && api.pontoNaRota(e.R, e.k) : lugar(e.onde); if (!p || Math.hypot(p.x - s.jog.x, p.z - s.jog.z) > PER.longe) { some(); return; } }   // (8.6.0) longe da vista não há boneco (os dez moradores do bairro)
+      if (PER.longe && !(s.carreira && document.getElementById('cvMapa'))) { const p = e.onde === 'anda' ? e.R && api.pontoNaRota(e.R, e.k) : lugar(e.onde); const q = !!p && api.noQuadro(p.x, p.z, 100), d = p ? Math.hypot(p.x - s.jog.x, p.z - s.jog.z) : 1e9; if (d > (q ? 96 : PER.longe)) { some(); return; } }   // (8.6.0) longe da vista não há boneco (os dez moradores do bairro)
       const A = ator(roupaDe(e)); A.ctx = e.onde === 'anda' ? 'anda' : e.onde; if (A.fala) { A.andando = false; return; }
       if (A.ondeAtual !== e.onde) { A.ondeAtual = e.onde; largar(A); chao(A); A.volta = null; }
       const J = s.jog, perto = Math.hypot(J.x - A.x, J.z - A.z) < 3.2;
@@ -284,12 +285,15 @@
     }
     const oiDe = (ctx, k0) => { const L = PER.oi[k0] || PER.oi[ctx] || (PER.oiAs && PER.oi[PER.oiAs[ctx]]) || PER.oi.anda; if (!L) return null; const c = CA(), k = 'o:' + (PER.oi[k0] ? k0 : ctx), i = (c.papo[k] | 0) % L.length; c.papo[k] = i + 1; return tt(L[i]); };
     // ctx: 'anda', um lugar da agenda, 'casa' (o casas.js) ou 'trabalho' (o irmaos.js). o.semOi: quem chamou já cumprimentou; o.ops: opções a mais; o.canto: a fala daquele canto da casa ou da loja; o.parado: não vira o corpo
+    // (8.18.0, pedido do Herick: "deveriam ganhar só 2, podendo ser mais em eventos, apenas") UMA CONVERSA vale 2 corações e pronto: a resposta boa não soma mais por cima
+    //   (dava 4 ou 5 de uma vez, e a piada mais 2 ou 3). Resposta ruim tira o que ela tira e não dá os 2. Cenas, encontros e presentes seguem com os valores deles.
+    async function comPapo(fn) { const P = M.papo = { n: 0 }; let r; try { r = await fn(); } finally { M.papo = null; } if (r !== 'grossa') { if (P.n < 0) somar(P.n); else if (r !== false) api.papoAmizade(ID, 2); } return r; }
     async function conversar(ctx, A, o) {
       const s = S(), d = dd(), J = s.jog, c = CA(); o = o || {}; registrarFala(A); A.fala = true; A.andando = false;
       if (!A.sentado && !o.parado) A.yawAlvo = yawPara(J.x - A.x, J.z - A.z); J.yawAlvo = yawPara(A.x - J.x, A.z - J.z);
       const poseAntes = A.poseFn; if (!o.parado) A.poseFn = null;
       try {
-        if (!c.oi) { for (const l of PER.primeira(ctx, H)) { if (Array.isArray(l)) await escolha(l[0], l[1], l[2]); else await fala(ID, tt(l)); } c.oi = true; api.papoAmizade(ID, 2); if (api.revelarCasaNPC) api.revelarCasaNPC(PER.casa); gravar(); if (!o.ops) return null; }
+        if (!c.oi) { await (o.ops ? (fn) => fn() : comPapo)(async () => { let g = null; for (const l of PER.primeira(ctx, H)) { if (Array.isArray(l)) { if (await escolha(l[0], l[1], l[2]) === 'grossa') g = 'grossa'; } else await fala(ID, tt(l)); } return g; }); c.oi = true; if (api.revelarCasaNPC) api.revelarCasaNPC(PER.casa); gravar(); if (!o.ops) return null; }
         else if (!o.semOi) {
           const ab = api.falaAmizade(ID); if (ab && ab.est === 'corte') { if (ab.l) await fala(ID, ab.l); return 'corte'; }
           const v = c.oiV && c.oiV.dia === dia() ? c.oiV : (c.oiV = { dia: dia(), l: {} }), re = ab && ab.est === 'neg' ? null : reacao();
@@ -314,16 +318,16 @@
       // os papos da fase de agora entram primeiro; sem repetir até acabar a lista
       const L = PER.papos.map((q, i) => ({ q, i })).filter(({ q }) => (q.min == null || val() >= q.min) && (q.fase == null || q.fase <= f) && (q.ate == null || f <= q.ate) && (!q.se || q.se(H)));
       const vis = c.papo.v || (c.papo.v = []); let nv = L.filter(({ i }) => !vis.includes(i)); if (!nv.length) { c.papo.v = []; nv = L; } nv.sort((a, b) => (b.q.fase | 0) - (a.q.fase | 0) || (b.q.min | 0) - (a.q.min | 0));
-      const { q, i } = nv[0]; c.papo.v.push(i); const r = await escolha(q.p, q.ops, q.c); if (r !== 'grossa') api.papoAmizade(ID, 2);
+      const { q, i } = nv[0]; c.papo.v.push(i); await comPapo(() => escolha(q.p, q.ops, q.c));
     }
     // A PIADA: ela pergunta, o jogador tenta acertar e depois diz se teve graça (uma por dia; sem graça, ela fecha a cara)
     async function piada() {
       const c = CA(), P = PER.piadas, vis = c.papo.pj || (c.papo.pj = []); let L = P.lista.map((q, i) => i).filter((i) => !vis.includes(i)); if (!L.length) { c.papo.pj = []; L = P.lista.map((q, i) => i); }
       const i = pk(L), q = P.lista[i]; c.papo.pj.push(i); c.piadaDia = dia();
       await fala(ID, tt(pk(P.abre))); await fala(ID, tt(q[0])); const ord = [1, 2, 3].sort(() => Math.random() - 0.5), r = await Escolha.mostrar(tt(q[0]), ord.map((k) => tt(q[k]))), certo = ord[r] === 1;
-      await fala('jog', tt(q[ord[r] || 1])); if (certo) { await fala(ID, tt(pk(P.acertou))); somar(1); } else { await fala(ID, tt(pk(P.errou))); await fala(ID, tt(q[1])); }
-      if (!P.reage) return;                                              // (8.6.0) o desafio do dia: acertou ou errou, e pronto
-      const R = await Escolha.mostrar(tt(TX.reagir), P.reage.map((o) => tt(o[0]))), O = P.reage[R] || P.reage[0]; await fala('jog', tt(O[0])); await fala(ID, tt(pk(O[1]))); if (O[2]) somar(O[2]); if (M.A && O[2] > 0 && !S().dentro) { M.A.gesto = 'ri'; await esperar(900); M.A.gesto = null; }
+      await fala('jog', tt(q[ord[r] || 1])); if (certo) await fala(ID, tt(pk(P.acertou))); else { await fala(ID, tt(pk(P.errou))); await fala(ID, tt(q[1])); }
+      if (!P.reage) { if (certo) api.papoAmizade(ID, 2); return; }        // (8.6.0) o desafio do dia: acertou ou errou, e pronto · (8.18.0) conta como uma das duas conversas do dia
+      const R = await Escolha.mostrar(tt(TX.reagir), P.reage.map((o) => tt(o[0]))), O = P.reage[R] || P.reage[0]; await fala('jog', tt(O[0])); await fala(ID, tt(pk(O[1]))); if (O[2] > 0) api.papoAmizade(ID, 2); else if (O[2]) somar(O[2]); if (M.A && O[2] > 0 && !S().dentro) { M.A.gesto = 'ri'; await esperar(900); M.A.gesto = null; }
     }
 
     // ================================================================ SAIR (só depois dos 18)

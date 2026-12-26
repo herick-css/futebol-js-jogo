@@ -65,7 +65,7 @@
       const h = dd().hora, est = api.Amizade.estado(id), virada = festaDaVirada(), lim = virada ? 25 : CRIANCA[id] ? 21 : 22.5; if (est === 'corte' || est === 'neg') return { st: 'neg' };
       if (id === 'julia') { const o = onde(id, h); if (o === 'fora' || o === 'onibus') return { st: 'fora' }; } if (compromisso(id)) return { st: 'comp' };
       if (trabalha(id, h)) { let q = h; while (q < 24 && trabalha(id, q)) q += 0.25; return { st: 'trab', sai: Math.min(23.5, q) }; }
-      if (h < 7 && !virada) return { st: 'tarde' }; if (h >= lim - 0.75) return { st: 'tarde' };
+      if (h < 7 && !virada) return { st: h >= 4 ? 'cedo' : 'tarde' }; if (h >= lim - 0.75) return { st: 'tarde' };
       let ate = lim; for (let q = h; q < Math.min(24, lim); q += 0.25) if (trabalha(id, q) || (id === 'julia' && onde(id, q) === 'onibus')) { ate = q - 0.25; break; } if (ate - h < 0.75) return { st: 'logo' }; return { st: 'livre', ate };
     }
     function festaDaVirada() { const q = window.FutebolJS._datas && window.FutebolJS._datas.atual(dd(), 'BR'); return !!(q && q.id === 'anonovo' && ((q.noDia && q.y > 300) || (q.y === 0 && dd().hora < 2))); }
@@ -149,7 +149,7 @@
       const P = M.P; if (!P) return; const id = P.id, s = S(), J = s.jog; falante(id, A); A.fala = true; A.andando = false; if (!A.sentado) A.yawAlvo = RY(J.x - A.x, J.z - A.z); J.yawAlvo = RY(A.x - J.x, A.z - J.z); let fim = false;
       try {
         const ops = [['papo', T(TX.conversar)]]; if (s.festasVila) s.festasVila.opcoes(id, ops); ops.push(['fim', T(TX.acabar)], ['nada', T(TX.nada)]); const r = await Escolha.mostrar(tf(TX.com, nome(id)), ops.map((q) => q[1])), op = (ops[r] || [])[0];
-        if (op === 'papo') { if (!(await api.recusaPapo(id, quem(id)))) { await api.fala(quem(id), voz(id, pk(['brinca', 'conta', 'bola', 'oi']))); api.papoAmizade(id, 2); } } else if (op === 'fim') fim = true; else if (op !== 'nada' && op && s.festasVila) await s.festasVila.fazer(op, id, A, quem(id));
+        if (op === 'papo') { if (!(await api.recusaPapo(id, quem(id)))) { await api.fala(quem(id), voz(id, pk(['conta', 'bola', 'oi']))); api.papoAmizade(id, 2); } } else if (op === 'fim') fim = true; else if (op !== 'nada' && op && s.festasVila) await s.festasVila.fazer(op, id, A, quem(id));
       } finally { Dialogo.esconder(); A.fala = false; api.gravar(dd().ponto || 'chegada'); } if (fim) terminar('jogador');
     }
     function alvos(v) { const P = M.P, s = S(); if (!P || P.st === 'preso' || s.modo !== 'livre') return; const A = s.dentro ? (P.D === 'fora' ? null : P.D) : P.A; if (!A || A.fala || !s.npcs.includes(A)) return; v.push({ x: A.x, z: A.z, r: P.st === 'portao' ? 2.4 : 1.7, txt: tf(TX.falar, nome(P.id)), fn: () => falar(A), y: A.sentado ? 2 : 2.7 }); }
