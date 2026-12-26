@@ -17,6 +17,9 @@
      reage à fama, ao último jogo e ao que o jogador prova) e as bolas de verdade na parede (uma malha só, 18 bolas).
    - Salva em historia.cidade (dados), nos MESMOS campos da Golaço: bolas = { tem, usando } · chuteiras = { tem, usando, original } ·
      celeb = { tem, slots }. Save antigo sem esses campos abre normalmente (são criados na hora).
+   - (8.19.0, pedido do Herick) A ABA "EM GRUPO": as 30 comemorações de 2 a 5 jogadores (comemoraPassos.js, o motor é o comemoraGrupo.js), as mais caras da loja.
+     A prévia é no mesmo gramado, com colegas do elenco do seu clube: até 4 bonecos, criados na primeira que você vê e descartados ao fechar o painel ou sair.
+     Compra e botões usam os mesmos campos das outras (celeb = { tem, slots }).
    - Desempenho: +1 chamada de desenho da parede de bolas (5.760 triângulos) e +1 da bola do pedestal (uma textura de 512 x 256).
      Nada é criado por quadro; ao sair, as duas malhas e a textura são descartadas.
    ===================================================================== */
@@ -28,6 +31,7 @@
     loja: X('Sagitário’s', 'Sagittarius', 'Sagitario’s', 'Sagittario’s', 'Sagittaire'), teo: X('Téo', 'Theo', 'Teo', 'Teo', 'Théo'),
     fechar: X('FECHAR', 'CLOSE', 'CERRAR', 'CHIUDI', 'FERMER'), fk: X('{0} fakes', '{0} fakes', '{0} fakes', '{0} fakes', '{0} fakes'),
     aBolas: X('Bolas', 'Balls', 'Balones', 'Palloni', 'Ballons'), aChut: X('Chuteiras', 'Boots', 'Botines', 'Scarpini', 'Crampons'), aCel: X('Comemorar', 'Celebrate', 'Celebrar', 'Esultare', 'Célébrer'),
+    jogs: X('{0} jogadores', '{0} players', '{0} jugadores', '{0} giocatori', '{0} joueurs'), aGrp: X('Em grupo', 'Group', 'En grupo', 'In gruppo', 'En groupe'), pessoas: X('Em grupo: você e mais {0} · {1} s', 'Group: you and {0} more · {1} s', 'En grupo: tú y {0} más · {1} s', 'In gruppo: tu e altri {0} · {1} s', 'En groupe : toi et {0} autres · {1} s'), pessoa1: X('Em dupla: você e um companheiro · {0} s', 'As a pair: you and a teammate · {0} s', 'En pareja: tú y un compañero · {0} s', 'In coppia: tu e un compagno · {0} s', 'À deux : toi et un coéquipier · {0} s'),   // (8.19.0)
     comprar: X('COMPRAR', 'BUY', 'COMPRAR', 'COMPRA', 'ACHETER'), usar: X('USAR NOS JOGOS', 'USE IN MATCHES', 'USAR EN LOS PARTIDOS', 'USA IN PARTITA', 'UTILISER EN MATCH'), emJogo: X('EM JOGO', 'IN PLAY', 'EN JUEGO', 'IN GIOCO', 'EN JEU'),
     calcar: X('CALÇAR', 'WEAR', 'CALZAR', 'INDOSSA', 'CHAUSSER'), noPe: X('NO PÉ', 'ON FOOT', 'PUESTAS', 'AI PIEDI', 'AUX PIEDS'), tirar: X('TIRAR', 'TAKE OFF', 'QUITAR', 'TOGLI', 'ENLEVER'), padrao: X('BOLA PADRÃO', 'DEFAULT BALL', 'BALÓN NORMAL', 'PALLONE BASE', 'BALLON DE BASE'),
     ver: X('VER DE NOVO', 'WATCH AGAIN', 'VER OTRA VEZ', 'RIVEDI', 'REVOIR'), b1: X('BOTÃO 1', 'BUTTON 1', 'BOTÓN 1', 'TASTO 1', 'BOUTON 1'), b2: X('BOTÃO 2', 'BUTTON 2', 'BOTÓN 2', 'TASTO 2', 'BOUTON 2'),
@@ -57,6 +61,10 @@
       X('Essa eu separo com gosto. Vai ficar bonita na televisão.', 'Happy to set that one aside. It will look good on television.', 'Esa la aparto con gusto. Va a quedar linda en la tele.', 'Quella la metto da parte volentieri. Farà bella figura in televisione.', 'Celle-là, je la mets de côté avec plaisir. Elle va bien passer à la télé.')],
     semGrana: [X('Essa passou do que você tem hoje. Eu guardo a ideia para o próximo salário.', 'That one is beyond what you have today. I will keep the idea for your next paycheck.', 'Esa pasa de lo que tienes hoy. Guardo la idea para el próximo sueldo.', 'Quella supera quello che hai oggi. Tengo l’idea per il prossimo stipendio.', 'Celle-là dépasse ce que tu as aujourd’hui. Je garde l’idée pour la prochaine paie.'),
       X('Faltou um pouco. Tem outras da mesma linha saindo por menos.', 'A little short. There are others in the same line going for less.', 'Faltó un poco. Hay otras de la misma línea por menos.', 'Manca poco. Ce ne sono altre della stessa linea a meno.', 'Il manque un peu. Il y en a d’autres de la même gamme pour moins cher.')],
+    grp: [X('Essas são as especiais da casa. Sozinho não rola: precisa da turma.', 'These are the house specials. You can’t do them alone: you need the squad.', 'Estas son las especiales de la casa. Solo no se puede: hace falta el grupo.', 'Queste sono le specialità della casa. Da soli non si può: serve il gruppo.', 'Ce sont les spécialités de la maison. Tout seul, impossible : il faut la bande.'),
+      X('No jogo, a turma vem correndo quando você aperta o botão. Quem está mais perto entra.', 'In the match, the squad comes running when you press the button. The closest ones join in.', 'En el partido, el grupo viene corriendo cuando aprietas el botón. Entran los que están más cerca.', 'In partita, i compagni arrivano di corsa quando premi il tasto. Entrano i più vicini.', 'En match, la bande arrive en courant quand tu appuies sur le bouton. Les plus proches participent.'),
+      X('Repara nos quadradinhos do desenho: é quanta gente precisa. Se faltar jogador em campo, essa não sai.', 'Look at the little squares on the drawing: that’s how many people it takes. If players are missing, it won’t happen.', 'Fíjate en los cuadraditos del dibujo: es cuánta gente hace falta. Si faltan jugadores en el campo, esa no sale.', 'Guarda i quadratini sul disegno: è quanta gente serve. Se in campo manca qualcuno, non si fa.', 'Regarde les petits carrés du dessin : c’est le nombre de joueurs. S’il manque du monde sur le terrain, elle ne sort pas.'),
+      X('Essa a gente ensaiou aqui no gramado até fechar a loja.', 'We rehearsed this one right here on the pitch until closing time.', 'Esta la ensayamos aquí en el césped hasta cerrar la tienda.', 'Questa l’abbiamo provata qui sul prato fino alla chiusura.', 'Celle-là, on l’a répétée ici, sur la pelouse, jusqu’à la fermeture.')],
     tchau: [X('Volta quando marcar o próximo gol. Eu quero ver essa comemoração no telão.', 'Come back when you score the next goal. I want to see that celebration on the big screen.', 'Vuelve cuando marques el próximo gol. Quiero ver esa celebración en la pantalla.', 'Torna quando segni il prossimo gol. Voglio vedere quell’esultanza sul maxischermo.', 'Reviens quand tu marques le prochain but. Je veux voir cette célébration sur l’écran géant.'),
       X('Até a próxima. E amarra bem o cadarço.', 'See you next time. And tie those laces well.', 'Hasta la próxima. Y átate bien los cordones.', 'Alla prossima. E allaccia bene le stringhe.', 'À la prochaine. Et serre bien tes lacets.')],
     tchauNada: [X('Sem pressa. A vitrine muda pouco, mas a vontade volta.', 'No rush. The display changes little, but the urge comes back.', 'Sin apuro. La vitrina cambia poco, pero las ganas vuelven.', 'Senza fretta. La vetrina cambia poco, ma la voglia torna.', 'Rien ne presse. La vitrine change peu, mais l’envie revient.')],
@@ -79,6 +87,7 @@
     const DH = () => { const d = dd(); if (!d.chuteiras || !Array.isArray(d.chuteiras.tem)) d.chuteiras = { tem: [], usando: null }; return d.chuteiras; };
     const ap = () => (PERSONAGEM.aparencia || (PERSONAGEM.aparencia = {}));
     const BM = () => (typeof BolasMetro !== 'undefined' ? BolasMetro : null);
+    const PASSOS = () => (window.ComemoraGrupo && window.ComemoraPassos) || {}, GRPS = () => Object.keys(PASSOS()).sort((a, b) => PASSOS()[a].preco - PASSOS()[b].preco), cel = (k) => CELEBRACOES[k] || PASSOS()[k] || CELEBRACOES.aviao;   // (8.19.0) as 30 em grupo (comemoraPassos.js)
     const CELS = () => Object.keys(CELEBRACOES).filter((k) => CELEBRACOES[k].metro).sort((a, b) => CELEBRACOES[a].preco - CELEBRACOES[b].preco);
     const CHS = () => CHUTEIRAS.map((c, i) => i).filter((i) => CHUTEIRAS[i].metro);
     function chOriginal() { const D = DH(); if (D.original == null) { const i = ap().chuteira, c = CHUTEIRAS[i]; D.original = i == null ? -1 : c && !c.loja ? i : 0; } return D.original; }   // a chuteira do criador, guardada na primeira vez (a mesma conta da Golaço)
@@ -93,7 +102,7 @@
     function iconeCh(i) { if (ICH[i]) return ICH[i]; const cv = document.createElement('canvas'); cv.width = 16; cv.height = 19; const g = cv.getContext('2d'); pintarChuteira(g, 0, 0, CHUTEIRAS[i]); g.fillStyle = CHUTEIRAS[i].sola || '#1c1c1f'; g.fillRect(0, 16, 16, 2); g.fillStyle = CHUTEIRAS[i].solaDet || CHUTEIRAS[i].sola || '#1c1c1f'; for (let x = 1; x < 16; x += 3) g.fillRect(x, 18, 2, 1); ICH[i] = cv; return cv; }
     // o bonequinho da comemoração: a pose do quadro em que os braços estão mais longe do corpo, desenhada de frente (os dois ossos de cada braço)
     function iconeCel(k) {
-      if (ICE[k]) return ICE[k]; const c = CELEBRACOES[k], cv = document.createElement('canvas'); cv.width = 40; cv.height = 48; const g = cv.getContext('2d');
+      if (ICE[k]) return ICE[k]; if (PASSOS()[k]) return (ICE[k] = window.ComemoraGrupo.icone(PASSOS()[k])); const c = CELEBRACOES[k], cv = document.createElement('canvas'); cv.width = 40; cv.height = 48; const g = cv.getContext('2d');
       let P = null, melhor = -1; for (let tt = 0.3; tt < c.dur - 0.2; tt += 0.1) { const q = celebPose(c, tt), v = Math.abs(q.aLz) + Math.abs(q.aRz) + Math.abs(q.aLx - 0.2) + Math.abs(q.aRx + 0.2) + Math.abs(q.pit || 0) * 2 + (q.y || 0) * 3; if (v > melhor) { melhor = v; P = q; } }
       const gz = (v, a) => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]], gx = (v, a) => [v[0], v[1] * Math.cos(a) - v[2] * Math.sin(a), v[1] * Math.sin(a) + v[2] * Math.cos(a)];
       const inc = (P.pit || 0) + (P.lean || 0), corpo = (p) => { const r = gz([p[0], p[1] - 0.74, p[2]], inc); return [r[0], r[1] + 0.74 + (P.y || 0) * 0.6, r[2]]; };   // o tronco inclina em volta do quadril
@@ -108,7 +117,7 @@
       ICE[k] = cv; return cv;
     }
     function css() { if (document.getElementById('spCss')) return; const st = document.createElement('style'); st.id = 'spCss';
-      st.textContent = '#rmP.sp .abas button{font-size:11px}#rmP.sp .det{flex:none;margin:0 10px 6px;box-sizing:border-box}#rmP.sp .det canvas{width:64px;height:64px;image-rendering:auto}#rmP.sp .det canvas.px{image-rendering:pixelated;height:76px}#rmP.sp .det canvas.cel{image-rendering:pixelated;width:60px;height:72px}'
+      st.textContent = '#rmP.sp .abas button{font-size:11px}#rmP.sp .corpo{min-height:0}#rmP.sp .det{flex:none;margin:0 10px 6px;box-sizing:border-box}#rmP.sp .det canvas{width:64px;height:64px;image-rendering:auto}#rmP.sp .det canvas.px{image-rendering:pixelated;height:76px}#rmP.sp .det canvas.cel{image-rendering:pixelated;width:60px;height:72px}'
         + '#rmP.sp .det .ds{color:#d8dee6;font-weight:600}#rmP.sp .cel canvas{width:48px;height:48px;image-rendering:auto}#rmP.sp .cel canvas.px{image-rendering:pixelated;height:57px}#rmP.sp .cel canvas.cel{image-rendering:pixelated;width:40px;height:48px}#rmP.sp .fala{min-height:32px;box-sizing:border-box}#rmP.sp .slots{flex:none;padding:0 10px 6px;color:#d8dee6}'
         + '@media (max-height:430px){#rmP.sp .det{padding:4px 6px}#rmP.sp .det canvas,#rmP.sp .det canvas.px,#rmP.sp .det canvas.cel{width:40px;height:48px}#rmP.sp .det .ds{display:none}}';
       document.head.appendChild(st); }
@@ -135,6 +144,7 @@
       if (aba === 'bolas') q = { px: re.pedestal.x + 0.75, py: 1.75, pz: re.pedestal.z + 2.5, tx: re.pedestal.x + 0.75, ty: 1.2, tz: re.pedestal.z };
       else if (aba === 'chut') q = { px: re.chut.x + 0.5, py: 0.8, pz: re.chut.z + 1.45, tx: re.chut.x + 0.5, ty: 0.28, tz: re.chut.z - 0.5 };   // baixa e perto: os pés enchem a metade esquerda (fica entre o jogador e o espelho baixo)
       else { const cx = (re.campo.x0 + re.campo.x1) / 2 + 1.9; q = { px: cx, py: 2.7, pz: re.campo.z + 6.4, tx: cx, ty: 0.95, tz: re.campo.z }; }
+      if (aba === 'grp') { const x = (re.campo.x0 + re.campo.x1) / 2; q = { px: x + 2.1, py: 2.45, pz: re.campo.z + 6.7, tx: x + 3.75, ty: 0.8, tz: re.campo.z }; }   // (8.19.0) a turma inteira na metade esquerda
       try { api.camCena(q); } catch (e) { /* nada */ }
     }
     function irSecao(aba) {                                              // o jogador vai para a seção (em pé, parado, virado para o que vai ver)
@@ -150,11 +160,28 @@
       const m = J.m, r = m.raiz; aplicarPoseCeleb(m, c, P, tt < c.swing ? Math.sin(tt * 11) * 0.9 : 0, { x: J.x, y: 0, z: J.z }, -J.yaw); aplicarPoseCelebExtras(m, P);
       r.position.x = c.pivo ? r.position.x : J.x; r.position.z = c.pivo ? r.position.z : J.z; celebNoChao(m, c, tt, P);   // o assentamento: nada abaixo do piso, e só fica no ar nos pulos de verdade
     }
+    // (8.19.0) a prévia das em grupo: você e os colegas do clube no gramado de teste (os bonecos nascem na primeira que você vê e saem com a loja)
+    function turma(n) {
+      const T0 = L.turma || (L.turma = []); let tm = null; if (T0.length < n) try { tm = C.SB() && C.SB().timeTreino ? C.SB().timeTreino() : null; } catch (e) { tm = null; }
+      const eu = nomeJog(), el = tm && tm.elenco ? tm.elenco.filter((j) => j && j.nome !== eu && (j.pos || j.posicao) !== 'GK' && j.pele) : [], U = (tm && tm.uniforme) || { camisa: '#f26a1e', listra: '#f4f4f0', gola: '#f4f4f0', calcao: '#22364c', meia: '#22364c', sola: '#f4f4f0' };
+      while (T0.length < n) { const i = T0.length, j = el[(i * 3 + 1) % Math.max(1, el.length)] || gerarAparencia(4400 + i * 17, 'M');
+        const m = makeAthlete({ camisa: U.camisa, listra: U.listra, gola: U.gola, numero: j.numero || i + 7, calcao: U.calcao, meia: U.meia, sola: U.sola, emblema: tm && tm.emblema, pele: j.pele, cabelo: j.cabelo, estilo: j.estilo || 0, barba: j.barba, rosto: j.rosto, labio: j.labio, corBarba: j.corBarba, manga: j.manga, meiao: j.meiao, chuteira: j.chuteira, nome: ' ', fundoNome: 'rgba(0,0,0,0)' });
+        m.etiqueta.visible = false; ATLETAS.delete(m); L.R.grupo.add(m.raiz); T0.push(m); }   // (fora da lista de atletas: a cidade esconde quem não é dela)
+      T0.forEach((m, i) => { m.raiz.visible = i < n; }); return T0.slice(0, n);
+    }
+    function semTurma() { for (const m of L.turma || []) { try { descartarBoneco(m.raiz); } catch (e) { /* nada */ } if (m.raiz.parent) m.raiz.parent.remove(m.raiz); } L.turma = null; }
+    function verGrupo(k) {
+      const J = S().jog, c = PASSOS()[k], re = L.re, CG = window.ComemoraGrupo; if (!c || !re || !J || !J.m) return; soltar(); const a = c.cam ? c.cam(c.icone).a || 0 : 0, ang = 1.27 - a, q = CG.medida(c, ang), lx = re.campo.x1 - re.campo.x0, lz = re.campo.z1 - re.campo.z0, esc = Math.min(1, lx / q.lx, (lz + 0.6) / q.lz);   // virados para a câmera (que olha do sul); as mais espalhadas encolhem para caber no gramado
+      J.x = re.campo.x0; J.z = re.campo.z; J.yaw = J.yawAlvo = 0; J.andando = J.correndo = false;
+      L.previa = { k, c, t: 0, g: true, esc0: J.m.raiz.scale.y, corpos: [J.m].concat(turma(c.n - 1)).map((m) => ({ m })), base: { x: (re.campo.x0 + re.campo.x1) / 2 - q.x * esc, y: 0, z: (re.campo.z0 + re.campo.z1) / 2 - q.z * esc, ang, esc } }; tickPrevia(0);
+    }
     function soltar() {
-      const J = S().jog; L.previa = null; if (!J || !J.m) return; const m = J.m, r = m.raiz; r.rotation.order = 'XYZ'; r.rotation.x = 0; r.rotation.z = 0; r.position.y = J.y || 0; m.corpo.rotation.y = 0; m.corpo.rotation.z = 0;
+      const J = S().jog; if (L.previa && L.previa.g && J && J.m) { if (L.re) { J.x = L.re.campo.x0; J.z = L.re.campo.z; } window.ComemoraGrupo.limpar(J.m, J.y || 0); J.m.raiz.scale.setScalar(L.previa.esc0); J.m.raiz.position.set(J.x, J.y || 0, J.z); for (const m of L.turma || []) m.raiz.visible = false; }
+      L.previa = null; if (!J || !J.m) return; const m = J.m, r = m.raiz; r.rotation.order = 'XYZ'; r.rotation.x = 0; r.rotation.z = 0; r.position.y = J.y || 0; m.corpo.rotation.y = 0; m.corpo.rotation.z = 0;
       m.pernaE.rotation.x = 0; m.pernaD.rotation.x = 0; try { usarCotovelo(m.bracoE, 0, 0); usarCotovelo(m.bracoD, 0, 0); usarJoelhos(m, 0, 0); if (m.cabecaLigada) usarCabeca(m, 0); } catch (e) { /* nada */ }
     }
     function ver(k) {
+      if (PASSOS()[k]) { verGrupo(k); return; }
       const J = S().jog, c = CELEBRACOES[k], re = L.re; if (!c || !re || !J) return; soltar();
       let dist = 0; for (let tt = 0; tt < c.dur; tt += 0.05) dist += celebVel(c, tt) * 0.05;
       J.x = re.campo.x0; J.z = re.campo.z; J.yaw = J.yawAlvo = 0; J.andando = J.correndo = false;
@@ -162,6 +189,7 @@
     }
     function tickPrevia(dt) {
       const Pv = L.previa, J = S().jog, re = L.re; if (!Pv || !J || !re) return; const c = Pv.c; if (!Pv.pausa) Pv.t += dt;   // (pausa: só para os testes)
+      if (Pv.g) { if (c.flash && !Pv.pausa) for (const f of c.flash) if (Pv.t >= f && Pv.t - dt < f) window.ComemoraGrupo.flash(); window.ComemoraGrupo.quadro(c, Math.min(Pv.t, c.dur), Pv.corpos, Pv.base); J.x = J.m.raiz.position.x; J.z = J.m.raiz.position.z; if (J.m.sombra) J.m.sombra.visible = false; if (Pv.t >= c.dur + 0.5) soltar(); return; }   // (a sombra da cidade vai junto)
       const tt = Math.min(Pv.t, c.dur), v = celebVel(c, tt) * Pv.fator; J.yaw -= (c.giro || 0) * dt * 0.6; J.yawAlvo = J.yaw;
       J.x = Math.max(re.campo.x0 - 0.3, Math.min(re.campo.x1, J.x + Math.cos(J.yaw) * v * dt)); J.z = Math.max(re.campo.z0, Math.min(re.campo.z1, J.z - Math.sin(J.yaw) * v * dt));
       posar(J, c, tt, celebPose(c, tt));
@@ -178,22 +206,22 @@
         const Pn = { raiz, dizer, fechar: () => { if (L.painel !== Pn) return; L.painel = null; raiz.remove(); fim(true); }, get aba() { return aba; }, get sel() { return sel; }, escolher: (k) => escolher(k), trocar: (a) => trocar(a) }; L.painel = Pn;
         tp.append(h, gr, bt(T(TX.fechar), Pn.fechar)); raiz.append(tp, fala, abas, det, sl, corpo, msg); dizer('');
         const B = BM(), Db = DB(), Dc = DC(), Dh = DH();
-        const itens = () => (aba === 'bolas' ? (B ? B.lista.map((b) => b.nome) : []) : aba === 'chut' ? CHS() : CELS());
+        const itens = () => (aba === 'bolas' ? (B ? B.lista.map((b) => b.nome) : []) : aba === 'chut' ? CHS() : aba === 'grp' ? GRPS() : CELS());
         const info = (k) => { if (aba === 'bolas') { const b = B.porNome[k]; return { nome: b.nome, preco: b.preco, tem: Db.tem.includes(k), uso: Db.usando === k }; }
           if (aba === 'chut') { const c = CHUTEIRAS[k]; return { nome: T(c.nome), preco: c.preco, tem: Dh.tem.includes(c.nome), uso: Dh.usando === c.nome }; }
-          const c = CELEBRACOES[k]; return { nome: T(c.nome), preco: c.preco, tem: Dc.tem.includes(k), uso: Dc.slots.includes(k) }; };
+          const c = cel(k); return { nome: T(c.nome), preco: c.preco, tem: Dc.tem.includes(k), uso: Dc.slots.includes(k) }; };
         const icone = (k, grande) => (aba === 'bolas' ? copia(B.icone(k, grande ? 96 : 64)) : aba === 'chut' ? copia(iconeCh(k), 'px') : copia(iconeCel(k), 'cel'));
         function mostrar() {                                             // o que o toque mostra no cenário: a bola no pedestal, a chuteira no pé, a comemoração no gramado
           if (aba === 'bolas') porBola(sel || Db.usando); else if (aba === 'chut') provarCh(sel != null ? sel : null); else if (sel) ver(sel);
         }
-        function escolher(k) { const a = cels.get(sel); if (a) a.classList.remove('sel'); sel = k; const b = cels.get(k); if (b) b.classList.add('sel'); msg.textContent = ''; mostrar(); if (Math.random() < 0.5) dizer(sorteia(aba === 'bolas' ? 'bola' : aba === 'chut' ? 'chut' : 'cel')); detalhe(); }
+        function escolher(k) { const a = cels.get(sel); if (a) a.classList.remove('sel'); sel = k; const b = cels.get(k); if (b) b.classList.add('sel'); msg.textContent = ''; mostrar(); if (Math.random() < 0.5) dizer(sorteia(aba === 'bolas' ? 'bola' : aba === 'chut' ? 'chut' : aba === 'grp' ? 'grp' : 'cel')); detalhe(); }
         function trocar(a) { if (aba === a) return; aba = a; sel = null; msg.textContent = ''; provarCh(null); irSecao(aba); porBola(Db.usando); desenha(); corpo.scrollTop = 0; }
         function comprar() {
           const I = info(sel); if (I.tem) return; if (!C.pagar(I.preco)) { msg.textContent = T(TX.semGrana); dizer(sorteia('semGrana')); return; }
           L.comprou = true; try { Espectros.mover('confiante', 1, 'compra na loja de esportes'); } catch (e) { /* ok */ }
           if (aba === 'bolas') { Db.tem.push(sel); Db.usando = sel; }
           else if (aba === 'chut') { const nm = CHUTEIRAS[sel].nome; Dh.tem.push(nm); calcar(nm); L.provCh = undefined; provarCh(null); }
-          else { Dc.tem.push(sel); if (!Dc.slots.includes(sel)) { const i = CELEBRACOES[Dc.slots[1]] && CELEBRACOES[Dc.slots[1]].loja && !(CELEBRACOES[Dc.slots[0]] && CELEBRACOES[Dc.slots[0]].loja) ? 0 : 1; Dc.slots[i] = sel; msg.textContent = t(TX.noBotao, i + 1); } }   // a comprada já entra num botão (troca primeiro uma das de graça)
+          else { Dc.tem.push(sel); if (!Dc.slots.includes(sel)) { const i = cel(Dc.slots[1]).loja && !cel(Dc.slots[0]).loja ? 0 : 1; Dc.slots[i] = sel; msg.textContent = t(TX.noBotao, i + 1); } }   // a comprada já entra num botão (troca primeiro uma das de graça)
           try { api.somDinheiro(); } catch (e) { /* sem som */ } C.gravar(); dizer(sorteia('compra')); desenha();
         }
         function usarBola(k) { Db.usando = k; C.gravar(); porBola(k || sel); desenha(); }
@@ -201,20 +229,20 @@
         function botao(i) { const k = sel; if (Dc.slots[1 - i] === k) Dc.slots[1 - i] = Dc.slots[i]; Dc.slots[i] = k; C.gravar(); desenha(); }
         function detalhe() {
           det.innerHTML = ''; if (sel == null) { det.style.display = 'none'; return; } det.style.display = '';
-          const I = info(sel), tx = el('div', 'tx'), bs = el('div', 'bs'); det.appendChild(icone(sel, true)); tx.appendChild(el('b', null, I.nome)); tx.appendChild(el('span', 'pr', I.tem ? T(TX.ehSua) : t(TX.fk, mil(I.preco))));
+          const I = info(sel), tx = el('div', 'tx'), bs = el('div', 'bs'); det.appendChild(icone(sel, true)); tx.appendChild(el('b', null, I.nome)); tx.appendChild(el('span', 'pr', (I.tem ? T(TX.ehSua) : t(TX.fk, mil(I.preco))) + (aba === 'grp' ? ' · ' + t(TX.jogs, cel(sel).n) : '')));
           if (aba === 'bolas') { tx.appendChild(el('span', 'ds', T(B.porNome[sel].txt)));
             if (!I.tem) bs.appendChild(bt(T(TX.comprar), comprar, 'pri')); else if (I.uso) { const b = bt(T(TX.emJogo), () => {}, 'on'); b.disabled = true; bs.appendChild(b); bs.appendChild(bt(T(TX.padrao), () => usarBola(null))); } else bs.appendChild(bt(T(TX.usar), () => usarBola(sel), 'pri')); }
           else if (aba === 'chut') { const c = CHUTEIRAS[sel], nv = typeof NIVEIS_CHUTEIRA !== 'undefined' && NIVEIS_CHUTEIRA[c.nivel]; if (nv) { const s = el('span', 'ds', t(TX.nivel, T(nv.nome))); s.style.color = nv.cor; tx.appendChild(s); }
             if (!I.tem) bs.appendChild(bt(T(TX.comprar), comprar, 'pri')); else if (I.uso) { const b = bt(T(TX.noPe), () => {}, 'on'); b.disabled = true; bs.appendChild(b); bs.appendChild(bt(T(TX.tirar), () => usarCh(null))); } else bs.appendChild(bt(T(TX.calcar), () => usarCh(c.nome), 'pri')); }
-          else { const c = CELEBRACOES[sel]; tx.appendChild(el('span', 'ds', c.anda ? T(TX.controla) : t(TX.anim, String(c.dur).replace('.', ','))));
+          else { const c = cel(sel), sg = String(c.dur).replace('.', ','); tx.appendChild(el('span', 'ds', c.grupo ? (c.n > 2 ? t(TX.pessoas, c.n - 1, sg) : t(TX.pessoa1, sg)) : c.anda ? T(TX.controla) : t(TX.anim, String(c.dur).replace('.', ','))));
             bs.appendChild(bt(T(TX.ver), () => ver(sel)));
             if (!I.tem) bs.appendChild(bt(T(TX.comprar), comprar, 'pri')); else { bs.appendChild(bt(T(TX.b1), () => botao(0), Dc.slots[0] === sel ? 'on' : '')); bs.appendChild(bt(T(TX.b2), () => botao(1), Dc.slots[1] === sel ? 'on' : '')); } }
           tx.appendChild(bs); det.appendChild(tx);
         }
         function desenha() {
           gr.textContent = t(TX.fk, mil(dd().fakes | 0)); abas.innerHTML = ''; corpo.innerHTML = ''; cels.clear();
-          for (const [k, rot] of [['bolas', T(TX.aBolas)], ['chut', T(TX.aChut)], ['cel', T(TX.aCel)]]) abas.appendChild(bt(rot, () => trocar(k), aba === k ? 'on' : ''));
-          sl.textContent = aba === 'cel' ? t(TX.slots, T(CELEBRACOES[Dc.slots[0]].nome), T(CELEBRACOES[Dc.slots[1]].nome)) : ''; sl.style.display = aba === 'cel' ? '' : 'none';
+          for (const [k, rot] of [['bolas', T(TX.aBolas)], ['chut', T(TX.aChut)], ['cel', T(TX.aCel)], ['grp', T(TX.aGrp)]]) abas.appendChild(bt(rot, () => trocar(k), aba === k ? 'on' : ''));
+          sl.textContent = aba === 'cel' || aba === 'grp' ? t(TX.slots, T(cel(Dc.slots[0]).nome), T(cel(Dc.slots[1]).nome)) : ''; sl.style.display = aba === 'cel' || aba === 'grp' ? '' : 'none';
           detalhe(); const g = el('div', 'grade');
           for (const k of itens()) { const I = info(k), b = el('button', 'cel' + (sel === k ? ' sel' : '') + (I.tem ? ' tem' : '') + (I.uso ? ' uso' : '')); b.type = 'button'; b.appendChild(icone(k)); b.appendChild(el('span', null, I.nome)); b.appendChild(el('em', null, I.tem ? T(TX.ehSua) : t(TX.fk, mil(I.preco)))); b.onclick = () => { som(); if (sel !== k) escolher(k); }; g.appendChild(b); cels.set(k, b); }
           corpo.appendChild(g);
@@ -237,7 +265,7 @@
       finally {                                                          // sempre devolve o jogador, a câmera e o direcional, mesmo com erro no meio
         if (L.painel) L.painel.fechar(); if (M.roupas && M.roupas._L) M.roupas._L.sessao = false;
         if (L.re) { try { await api.preto(true, 220); } catch (e) { /* nada */ } }
-        soltar(); if (L.provCh != null) { L.provCh = undefined; provarCh(null); } L.provCh = null;
+        soltar(); semTurma(); if (L.provCh != null) { L.provCh = undefined; provarCh(null); } L.provCh = null;
         const J = S().jog; if (J && L.volta && L.re) { J.x = L.volta.x; J.z = L.volta.z; J.yaw = J.yawAlvo = L.volta.yaw; J.y = 0; } L.volta = null;
         if (L.re) porBola(DB().usando);
         try { api.camCena(null); } catch (e) { /* nada */ } try { api.esconderHud(false); } catch (e) { /* nada */ }
@@ -248,7 +276,7 @@
       try { await api.fala('mtAt', sorteia(L.comprou ? 'tchau' : 'tchauNada')); } catch (e) { /* nada */ } try { Dialogo.esconder(); } catch (e) { /* nada */ }
     }
     function entrou(R) { saiu(); L.R = R; L.re = R.mtEsp || null; if (!L.re) return; try { porParede(); porBola(DB().usando); } catch (e) { console.warn('[Esporte] vitrine:', e); } }
-    function saiu() { if (L.painel) L.painel.fechar(); if (L.previa) soltar(); tirarBola(); tirarParede(); L.re = null; L.R = null; L.provCh = null; L.ocupado = false; }
+    function saiu() { if (L.painel) L.painel.fechar(); if (L.previa) soltar(); semTurma(); tirarBola(); tirarParede(); L.re = null; L.R = null; L.provCh = null; L.ocupado = false; }
     function tick(dt) { if (!L.re) return; if (L.bolaM) L.bolaM.rotation.y += dt * 0.7; if (L.previa) tickPrevia(dt); }
     return { entrou, saiu, tick, atender, _L: L, _ver: ver, _iconeCel: iconeCel };
   }

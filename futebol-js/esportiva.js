@@ -468,7 +468,7 @@
         pe.append(nota, fechar);
         const bt = (txt, cor, fn, on) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.style.cssText = 'flex:1;min-width:0;height:28px;border:2px solid ' + (on ? '#fff' : '#0b1430') + ';background:' + cor + ';color:' + (cor === AMAR ? '#101a3c' : '#fff') + ';font:700 10px/1 var(--font-display);letter-spacing:.03em;cursor:pointer;padding:0 4px;'; b.onclick = fn; return b; };
         function render() {
-          const nomeDe = (k) => Tx(CELS()[k].nome);
+          const nomeDe = (k) => Tx((typeof celebInfo === 'function' && celebInfo(k) ? celebInfo(k) : CELS()[k] || CELS().aviao).nome);   // (8.19.0) as em grupo (da cidade grande) também podem estar num botão
           inf.textContent = Tfx('Você tem {0} fakes', d.fakes) + '\n' + (M.sacola.length ? Tfx('Sacola: {0} ({1} fakes)', M.sacola.length, totalSacola()) : Tx('Sacola vazia')) + '\n' + Tfx('Botão 1: {0}', nomeDe(C.slots[0])) + ' · ' + Tfx('Botão 2: {0}', nomeDe(C.slots[1]));
           const rolagem = lista.scrollTop; lista.innerHTML = '';
           for (const k of ['aviao', 'joelhada'].concat(daLoja())) {
@@ -1163,7 +1163,7 @@
         for (const k of cels) if (!C.tem.includes(k)) C.tem.push(k);
         for (const n of chs) if (!DC.tem.includes(n)) DC.tem.push(n);
         const ult = cels[cels.length - 1], ultCh = chs[chs.length - 1];
-        let botao = 0; if (ult && !C.slots.includes(ult)) { botao = CELS()[C.slots[1]].loja && !CELS()[C.slots[0]].loja ? 1 : 2; C.slots[botao - 1] = ult; }   // a última comprada já entra num botão (troca primeiro uma das de graça)
+        let botao = 0; if (ult && !C.slots.includes(ult)) { botao = (CELS()[C.slots[1]] || { loja: 1 }).loja && !(CELS()[C.slots[0]] || { loja: 1 }).loja ? 1 : 2; C.slots[botao - 1] = ult; }   // a última comprada já entra num botão (troca primeiro uma das de graça)
         if (ultCh) calcar(ultCh);                                        // a última chuteira comprada já vai para o pé
         const ultRp = rps[rps.length - 1];
         if (rps.length) {                                                 // as roupas: vão para o guarda-roupa e a última já é vestida

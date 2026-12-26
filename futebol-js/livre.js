@@ -338,7 +338,7 @@
     return [['', 'Bola padrão']].concat(L.map((b) => [b.nome, b.nome]));
   }
   function celebsLista() {
-    return typeof CELEBRACOES === 'undefined' ? [] : Object.keys(CELEBRACOES).map((k) => [k, CELEBRACOES[k].nome]);
+    return typeof CELEBRACOES === 'undefined' ? [] : Object.keys(CELEBRACOES).map((k) => [k, CELEBRACOES[k].nome]).concat(Object.entries(window.ComemoraPassos || {}).map(([k, c]) => [k, c.nome]));   // (8.19.0) e as 30 em grupo
   }
   function estadiosLista() {
     const EA = window.EstadiosA, L = EA ? EA.modelos().map((k) => [k, EA.nome(k)]) : [];

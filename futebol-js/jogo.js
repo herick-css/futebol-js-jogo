@@ -69,7 +69,9 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.18.0';
+const VERSAO_JOGO = '8.19.0';
+// 8.19.0 (pedido do Herick): AS 30 COMEMORAÇÕES EM GRUPO, na aba "Em grupo" da Sagitário's (de 3.000 a 12.000 fakes, as mais caras): 10 em dupla, 8 em trio, 6 em quarteto e 6 de cinco. No seu gol, o botão chama a
+//   turma mais perto, que corre até a marca e faz a coreografia com você (comemoraGrupo.js é o motor, comemoraPassos.js tem as 30). Os gols dos companheiros e dos adversários também usam de vez em quando.
 // 8.18.0 (pedido do Herick): SEM FAZ DE CONTA E NINGUÉM SURGE À VISTA, junto com a 8.17.0 (o Zap Zap de cada um). Na história e na carreira, as cenas dos espectros e as falas só citam o que está no save (o modo
 //   Mestre continua igual); conversa comum vale 2 corações; quem entra num lugar está lá dentro e ninguém nasce nem some no quadro (cidade.js: PN, PR e S.visB); o campinho da mata tem bola, trave e gol; os
 //   brinquedos do parquinho e do parque estão no tamanho do jogador; pneus, círculos, placas, casas geminadas e os riscos do chão foram corrigidos.
@@ -7547,13 +7549,14 @@ function celebDaVez(p) {                                                // a da 
   const L = celebsDe(p) || CELEB_BASE; p.celebN = p.celebN == null ? (Math.random() < 0.5 ? 0 : 1) : 1 - p.celebN;
   const pode = (k) => !CELEBRACOES[k].cartao || (!p.yellow && !p.semCamisa); return [L[p.celebN], L[1 - p.celebN], 'aviao'].find(pode);
 }
+const celebInfo = (k) => CELEBRACOES[k] || (window.ComemoraGrupo && window.ComemoraGrupo.pega(k)) || null;   // (8.19.0) uma das solo ou uma das 30 em grupo (comemoraGrupo.js)
 function celebDoJogador() {
   { const u = typeof user !== 'undefined' && typeof PARTIDA !== 'undefined' && PARTIDA ? user : null, L = u && !u.voce ? celebsDe(u) : null; if (L) return { tem: Object.keys(CELEBRACOES), slots: L.slice() }; }   // (8.12.0)
   // (7.4.10) a partida livre escolhe as duas comemorações (PARTIDA.comemoracoes = [k1, k2])
   const PC = typeof PARTIDA !== 'undefined' && PARTIDA && Array.isArray(PARTIDA.comemoracoes) ? PARTIDA.comemoracoes : null;
-  if (PC && PC.length === 2 && PC.every((k) => CELEBRACOES[k])) return { tem: Object.keys(CELEBRACOES), slots: PC.slice() };
+  if (PC && PC.length === 2 && PC.every((k) => celebInfo(k))) return { tem: Object.keys(CELEBRACOES), slots: PC.slice() };
   let c = null; try { const h = (PERSONAGEM.historia && PERSONAGEM.historia.cidade) || HistoriaSave.ler('cidade'); c = h && h.celeb; } catch (e) { /* sem história */ }
-  const tem = CELEB_BASE.concat(c && Array.isArray(c.tem) ? c.tem.filter((k) => CELEBRACOES[k] && CELEBRACOES[k].loja) : []);
+  const tem = CELEB_BASE.concat(c && Array.isArray(c.tem) ? c.tem.filter((k) => celebInfo(k) && celebInfo(k).loja) : []);
   const slots = [0, 1].map((i) => { const k = c && Array.isArray(c.slots) ? c.slots[i] : null; return k && tem.includes(k) ? k : CELEB_BASE[i]; });
   return { tem, slots };
 }
@@ -8637,6 +8640,7 @@ function ritmoIA(p, des, dt) {
 function aiDecide(p, dt) {
   const holder = G.possession;
   if (lamentandoNoChao(p)) return { vx: 0, vz: 0 };
+  if (G.celebG) { const v = window.ComemoraGrupo.fora(p); if (v) return seek(p, v.x, v.z, CONFIG.AI_SPEED * (Math.hypot(v.x - p.x, v.z - p.z) > 2 ? 1 : 0.6)); }   // (8.19.0) quem não está na coreografia assiste de trás, fora da roda
   if (G.state === 'celebrate') {
     // Companheiros correm para abraçar quem fez o gol; adversários voltam devagar.
     if (p.team === 0 && G.celebAuto) {
@@ -12036,8 +12040,8 @@ function scoreGoal(team, tGol) {
 }
 
 function startCelebration(name) {
-  if (G.state !== 'celebrate' || user.celeb || G.celebAuto) return;
-  if (!CELEBRACOES[name]) return;
+  if (G.state !== 'celebrate' || user.celeb || G.celebAuto || G.celebGFeita) return;
+  if (!CELEBRACOES[name]) { comemorarEmGrupo(name); return; }   // (8.19.0)
   if (name === 'camisa' && user.semCamisa) return;     // (7.6.6) já tirou
   user.celeb = { name, t: 0 };
   if (CELEBRACOES[name].cartao) cartaoDaComemoracao(user, CELEBRACOES[name].cartao);   // (7.6.6) tirar a camisa = amarelo
@@ -12050,11 +12054,25 @@ function startCelebration(name) {
   if (perto.length && Math.random() < 0.6) for (const p of perto.slice(0, perto.length > 1 && Math.random() < 0.5 ? 2 : 1)) { clearFlags(p); p.celeb = { name, t: 0 }; p.angle = user.angle; }
 }
 
+// (8.19.0, pedido do Herick) AS COMEMORAÇÕES EM GRUPO: a turma corre até a marca e os 2 a 5 fazem a coreografia (comemoraGrupo.js)
+function comemorarEmGrupo(k) {
+  const CG = window.ComemoraGrupo, c = CG && CG.pega(k); if (!c || G.celebG || G.fading) return;
+  if (!CG.iniciar(k, user, true)) return;
+  G.celebAuto = { tipo: 'grupo', t: 0, dur: c.dur }; G.celebT = Math.max(G.celebT, c.dur + 6); showToast(T(c.nome) + '!', 'good');
+}
+function pularGrupo() {                             // o PULAR no meio dela: o seu gol segue para o replay; no gol da IA também
+  if (!G.celebG) return; window.ComemoraGrupo.acabar(); if (G.state === 'celebrate') endCelebration(); else if (G.state === 'goal') G.goalTimer = 0;
+}
+const pararGrupo = () => { if (G.celebG) window.ComemoraGrupo.acabar(); };
+
 // (7.4.1) GOL DA IA: além de quem fez comemorar sozinho, às vezes os companheiros entram na festa:
 //   juntos ... 1 ou 2 correm para o lado de quem fez e os 2 ou 3 fazem a MESMA comemoração, lado a lado e no mesmo ritmo
 //   cada um .. 1 ou 2 chegam perto e cada um faz a sua (as duas comemorações de cada jogador, ou uma das 30)
 const CELEB_IA = () => Object.keys(CELEBRACOES).filter((k) => CELEBRACOES[k].loja || CELEB_BASE.includes(k));
 function montarGrupoDoGol(autor, team) {
+  if (window.ComemoraGrupo && !G.pen && !(autor.celeb && CELEBRACOES[autor.celeb.name].cartao) && Math.random() < 0.16) {   // (8.19.0) de vez em quando sai uma das 30 em grupo
+    const k = window.ComemoraGrupo.sortear(autor), A = k ? window.ComemoraGrupo.iniciar(k, autor, false) : null; if (A) { G.goalTimer = A.c.dur + 6; return { coreo: true, lider: autor, membros: A.P.slice(), t: 0 }; }
+  }
   const comp = TEAMS[team].filter((p) => p !== autor && !p.out && p.role !== 'GK' && !p.isUser && dist2D(p, autor) < 18).sort((a, b) => dist2D(a, autor) - dist2D(b, autor));
   if (!comp.length) return null;
   const r = Math.random(), n = comp.length > 1 && Math.random() < 0.5 ? 2 : 1;
@@ -12102,7 +12120,7 @@ const CELEB_POR_CAMPO = {
   society: ['grade', 'bola'],
 };
 function checarComemoracaoAuto() {
-  if (G.state !== 'celebrate' || G.celebAuto || user.celeb || G.fading) return;
+  if (G.state !== 'celebrate' || G.celebAuto || G.celebGFeita || user.celeb || G.fading) return;
   const u = user, pode = CELEB_POR_CAMPO[(PARTIDA && PARTIDA.campo.estadio) || 'arena'] || CELEB_POR_CAMPO.arena;
   // correu até o SEU técnico → abraça ele e os dois comemoram juntos.
   const tec = pode.includes('tecnico') && tecnicos.find((t) => t.team === u.team);
@@ -12234,6 +12252,7 @@ function updateComemoracaoAuto(dt) {
   for (const b of BANDEIRAS) if (b.balanco) atualizarBandeira(b, dt);
   const A = G.celebAuto;
   if (!A) return;
+  if (A.tipo === 'grupo') { A.t += dt; window.ComemoraGrupo.atualizar(dt); return; }   // (8.19.0)
   const u = user;
   A.t += dt;
   const t = A.t;
@@ -12569,6 +12588,7 @@ function cameraCelebAuto() {
 
 function endCelebration() {
   if (G.fading) return;
+  pararGrupo();                                         // (8.19.0)
   // o ovo de páscoa do João ("MINHA BOLA, PORRA!!") vem ANTES do replay
   if (G.ovoBola && !G.ovoFeito && typeof Historia !== 'undefined' && Historia.ovoPode()) {
     G.ovoFeito = true; G.fading = true;
@@ -12615,7 +12635,7 @@ function kickoff(team) {
   setTimeout(Epico.montar, 600);                    // (8.1.11) o estilo e as camadas do aviso entram na página agora, não na hora do primeiro feito
   if (G.fimPendente) { fimDoTempo(); return; }     // gol no último lance: em vez da saída, o apito (do intervalo ou o final)
   G.golAutor = null; G.golGrupo = null; for (const p of players) p.celebFeita = false;
-  if (G.celebAuto) { user.scripted = false; G.celebAuto = null; }
+  pararGrupo(); G.celebGFeita = false; if (G.celebAuto) { user.scripted = false; G.celebAuto = null; }
   G.abracoFeito = false;
   for (const t of tecnicos) t.abraco = null;
   // (se alguém foi expulso, outro assume a saída / o toque)
@@ -13646,7 +13666,7 @@ function chamarVar(depois) {
 function anularGol(V) {
   const A = V.antes, L = V.lance;
   G.score = A.placar.slice(); if (G.golsLog) G.golsLog.length = Math.min(G.golsLog.length, A.log);
-  Object.assign(G.stats, A.st); G.golInfoPend = null; G.golEpico = null; G.varGol = null;
+  Object.assign(G.stats, A.st); G.golInfoPend = null; G.golEpico = null; G.varGol = null; pararGrupo();
   if (G.celebAuto) { G.celebAuto = null; try { EscadaTorcida.acabarFesta(); } catch (e) { /* nada */ } }
   G.golAutor = null; G.golGrupo = null; G.abracoFeito = false; G.replayFeito = true; G.cenaGolFeita = true; G.scoredBy = -1; Som.fimGol();
   for (const t of tecnicos) t.abraco = null;
@@ -17474,6 +17494,7 @@ window.addEventListener('keydown', (e) => {
     if (K('comemorar2')) startCelebration(celebDoJogador().slots[1]);
     if (K('tirarCamisa')) startCelebration('camisa');   // (7.6.6)
     if (e.code === 'Enter') endCelebration();
+  } else if (G.celebG && e.code === 'Enter') { pularGrupo();   // (8.19.0) no gol da IA
   }
   if (K('chutar') && (mode === 'ball' || mode === 'setpiece')) startKick('shot');
   if (K('cruzar') && (mode === 'ball' || mode === 'setpiece')) startKick('cruzar');   // (7.5.1)
@@ -17724,6 +17745,7 @@ function padApertou(b) {
     else if (eh('tirarCamisa')) startCelebration('camisa');   // (7.6.6)
     return;
   }
+  if (G.celebG && eh('pularFesta')) { pularGrupo(); return; }   // (8.19.0)
   if (mode === 'ball' || mode === 'setpiece') {
     if (eh('chutar')) iniciaToque('shot');
     else if (eh('passar')) iniciaToque('pass');
@@ -18017,7 +18039,8 @@ function hideKickUI() {
 
 function computeMode() {
   if (GOLK()) { const mg = GOLK().modo(); if (mg) return mg; }   // (8.14.0) ALTO/BAIXO, TOMAR A BOLA, AGARRAR/SOCAR, ORIENTAR...
-  if (G.state === 'celebrate') return G.celebAuto ? 'none' : 'celebrate';
+  if (G.celebG && (G.state === 'celebrate' || G.state === 'goal')) return 'celebG';   // (8.19.0) só o PULAR
+  if (G.state === 'celebrate') return G.celebAuto || G.celebGFeita ? 'none' : 'celebrate';
   if (G.state !== 'play' || G.espectador) return 'none';
   if (G.possession === user) return user.throwIn ? 'throw' : G.kickoffPending ? 'kickoff' : user.role === 'GK' && !user.comPe ? 'goleiro' : (G.sp ? 'setpiece' : 'ball');   // (7.4.16) goleiro: PASSAR / LANÇAR; (7.4.17) com a bola no pé: como jogador de linha
   if (G.possession && G.possession.team === 0) return 'team';
@@ -18068,9 +18091,12 @@ function renderButtons(mode) {
     mk('CHUTAR / CRUZAR', 's1', () => startKick('shot'), 'primary');
     mk('PASSAR', 's2', () => startKick('pass'));
     mk('DRIBLAR', 's3', startDribble, 'primary', 'dribBtn').hidden = true;   // aparece só quando dá para driblar
+  } else if (mode === 'celebG') {
+    mk('PULAR', 's3', pularGrupo);
   } else if (mode === 'celebrate') {
     const cs = celebDoJogador().slots;                                 // (7.1.9) os dois botões mostram as comemorações escolhidas na loja
-    const mkC = (i, slot) => { const nome = T(CELEBRACOES[cs[i]].nome).toUpperCase(), bt = mk(nome, slot, () => startCelebration(cs[i]), 'primary'); if (nome.length > 9) { bt.style.fontSize = nome.length > 12 ? '8px' : '9px'; bt.style.whiteSpace = 'normal'; bt.style.lineHeight = '1.05'; bt.style.padding = '0 6px'; } };   // nome comprido: letra menor e quebra de linha
+    const mkC = (i, slot) => { const cg = celebInfo(cs[i]); if (cg.grupo && !window.ComemoraGrupo.daPara(cg, user)) { const b0 = mk('FALTA GENTE', slot, () => {}); b0.style.cssText += 'opacity:.55;font-size:9px;white-space:normal;line-height:1.05;padding:0 6px'; return; }   // (8.19.0) expulsos demais para essa: o botão avisa
+      const nome = T(celebInfo(cs[i]).nome).toUpperCase(), bt = mk(nome, slot, () => startCelebration(cs[i]), 'primary'); if (nome.length > 9) { bt.style.fontSize = nome.length > 12 ? '8px' : '9px'; bt.style.whiteSpace = 'normal'; bt.style.lineHeight = '1.05'; bt.style.padding = '0 6px'; } };   // nome comprido: letra menor e quebra de linha
     mkC(0, 's1'); mkC(1, 's2');
     mk('PULAR', 's3', endCelebration);
     if (!user.semCamisa && !G.celebAuto) { const bc = mk('TIRAR CAMISA', 's4', () => startCelebration('camisa')); bc.style.fontSize = '9px'; }   // (7.6.6) dá amarelo
@@ -19840,6 +19866,7 @@ function cameraGoal() {
   if (G.camOvo) return G.camOvo;                   // cena do ovo de páscoa
   if (G.state === 'cenaGol') return CenaPosGol.camera();   // (7.6.6)
   if (G.state === 'var') return Arbitragem.camera();       // (8.1.5)
+  if (G.celebG) return window.ComemoraGrupo.camera();   // (8.19.0)
   if (G.celebAuto) return cameraCelebAuto();
   if (G.state === 'goal' && G.golAutor) {         // gol de outro: câmera na comemoração de quem fez
     const a = G.golAutor, Gp = G.golGrupo;
@@ -20601,14 +20628,14 @@ function syncMeshes(dt) {
       // Disputa de corpo: o antebraço do lado do adversário dobra para a frente ("protegendo").
       if (p.dkVis > 0) { const V = DISPUTA_POSES[p.disputaVar || 0]; usarCotovelo(p.disputaLado < 0 ? m.bracoE : m.bracoD, (p.disputaLado < 0 ? 1 : -1) * V.cx * p.dkVis, V.cz * p.dkVis); }
     }
-    if (!p.celeb && !(p.lamento === 'sentado' && p.lamentoK > 0) && !(p.isUser && G.celebAuto) && m.joelhosLigados) usarJoelhos(m, 0, 0);
+    if (!p.celeb && !(p.lamento === 'sentado' && p.lamentoK > 0) && !(p.isUser && G.celebAuto && G.celebAuto.tipo !== 'grupo') && m.joelhosLigados) usarJoelhos(m, 0, 0);
     if (cenaP) { if (cenaP.cE) usarCotovelo(m.bracoE, cenaP.cE[0], cenaP.cE[1]); if (cenaP.cD) usarCotovelo(m.bracoD, cenaP.cD[0], cenaP.cD[1]); if (cenaP.cab) usarCabeca(m, cenaP.cab); if (cenaP.y) m.raiz.position.y = Math.max(m.raiz.position.y, cenaP.y); }   // (8.1.5)
     if (aG > 0.01 && !(p.slidePose > 0) && !lamentando) usarJoelhos(m, -2 * aG, -2 * aG);
     if (p._slideJ > 0.01) usarJoelhos(m, SLIDE_POSE.joelhoTras * p._slideJ, 0);   // (7.2.0) a perna de trás dobrada por baixo
     if (p._calcE > 0.01) usarJoelhos(m, -0.0001, -1.35 * p._calcE - 0.0001);   // (8.0.32) o calcanhar sobe atrás (o joelho dobra)
     if (p.ckVis > 0 && !lamentando) { usarCotovelo(m.bracoE, 0, 0.45 * p.ckVis); usarCotovelo(m.bracoD, 0, 0.45 * p.ckVis); }   // mãos espalmadas nas costas dele
-    else if (EC && !lamentando && !(p.isUser && G.celebAuto)) aplicarEstiloCorrida(p, m, EC, ecK);
-    if (p.isUser && G.celebAuto) aplicarCelebAuto(p, m);
+    else if (EC && !lamentando && !(p.isUser && G.celebAuto && G.celebAuto.tipo !== 'grupo')) aplicarEstiloCorrida(p, m, EC, ecK);
+    if (p.isUser && G.celebAuto && G.celebAuto.tipo !== 'grupo') aplicarCelebAuto(p, m);
     if (p.isUser || p.exhausted || p.cansK > 0) {   // sem fôlego e sem a bola: mãos na cintura, respirando fundo (a IA também)
       const quer = (p.exhausted || (p.isUser && p.cansadoT > 0)) && G.possession !== p && G.state === 'play' && !p.recvPose && p.fall === 0 && !G.kick && !p.celeb && !(p.slidePose > 0) && (!p.isUser || G.userRequest <= 0) && !p.lamento && !p.out;
       p.cansK = clamp((p.cansK || 0) + (quer ? dt * 4 : -dt * 6), 0, 1);
@@ -20645,6 +20672,7 @@ function syncMeshes(dt) {
   }
   ball.mesh.visible = ball.shadow.visible = !ball.hidden;
   bracosSemAtravessar();
+  if (G.celebG) window.ComemoraGrupo.desenhar();   // (8.19.0) por último: a pose da coreografia manda
   if (G.recvFx && DOMINIOS_NOVOS.includes(G.recvFx.pose)) afastarBolaDoCorpo(user);   // com a pose deste quadro (a perna se mexe rápido)
   if (G.possession && G.possession.dribleIA && G.possession.dribleIA.bolaAbs) { const h = G.possession, B = h.dribleIA.bolaAbs; attachBall(h); afastarBolaDoCorpo(h); B.x = ball.x; B.y = ball.y; B.z = ball.z; }
   if (G.possession && G.possession.domIA) { const h = G.possession; attachBall(h); afastarBolaDoCorpo(h); h.domIA.pos.x = ball.x; h.domIA.pos.y = ball.y; h.domIA.pos.z = ball.z; }
@@ -20663,7 +20691,7 @@ function syncMeshes(dt) {
   { const k = cam.mode === 'tv' ? 1.8 : 1; if (userRing.scale.x !== k) userRing.scale.set(k, k, 1); }
   // (7.4.14) na câmera de TV o círculo é maior (de longe)
   if (!COB_UI.el.hidden && G.state !== 'aim') COB_UI.el.hidden = true;   // (7.6.6) os botões da cobrança/tiro de meta só na mira
-  userRing.visible = !G.cine && !G.pen && !G.semNomes && !G.espectador && G.state !== 'replay' && G.state !== 'fim' && G.state !== 'intervalo' && AJ.aro !== 'nenhum';   // sem círculo no replay (ficava parado no lugar errado) e opção de tirar
+  userRing.visible = !G.celebG && !G.cine && !G.pen && !G.semNomes && !G.espectador && G.state !== 'replay' && G.state !== 'fim' && G.state !== 'intervalo' && AJ.aro !== 'nenhum';   // sem círculo no replay (ficava parado no lugar errado) e opção de tirar
   { // (7.6.6) aro de quem TROCAR pegaria apontando (o mesmo teste da troca: ~12 contas por quadro, 1 desenho quando aparece)
     const ap = userRing.visible && G.state === 'play' && !G.kick && !G.recv && !G.recvFx && G.possession !== user && controleDoTime() ? jogadorApontado() : null;
     apontaRing.visible = !!ap;
@@ -20767,7 +20795,7 @@ function stepGame(dt, rdt) {
   if (G.state === 'goal') {
     G.goalTimer -= rdt;
     G.goalT = (G.goalT || 0) + rdt;
-    atualizarGrupoDoGol(rdt);
+    atualizarGrupoDoGol(rdt); if (G.celebG) { window.ComemoraGrupo.atualizar(dt); if (!G.celebG) G.goalTimer = Math.min(G.goalTimer, 0.6); else if (G.goalTimer <= 0) pararGrupo(); }   // (8.19.0)
     if (G.goalT > 0.8) G.targetScale = 1;          // câmera lenta só no comecinho
     if (G.goalTimer <= 0 && !G.fading && chamarVar(() => {})) return;   // (8.1.5)
     if (G.goalTimer <= 0 && !G.fading && !G.cenaGolFeita) { G.cenaGolFeita = true; if (CenaPosGol.iniciar(() => {})) return; }   // (7.6.6)
@@ -21062,7 +21090,7 @@ const CenaPosGol = (() => {
     const Al = A.filter((a) => Math.abs(a[2]) > HALF_W && Math.abs(a[0]) < HALF_L - 6);   // (8.12.0) de preferência na lateral: atrás do gol a câmera olhava a torcida através da rede
     if (A.length) C.torc = (Al.length ? Al : A).slice().sort((a, b) => Math.hypot(a[0] - lado * HALF_L * 0.6, a[2]) - Math.hypot(b[0] - lado * HALF_L * 0.6, b[2]))[0];
     // o corte: ninguém fora do campo, ninguém comemorando nem caído; todos andam (o jogo não mexe neles durante a cena)
-    if (G.celebAuto) { G.celebAuto = null; try { EscadaTorcida.acabarFesta(); } catch (e) { /* nada */ } }
+    pararGrupo(); if (G.celebAuto) { G.celebAuto = null; try { EscadaTorcida.acabarFesta(); } catch (e) { /* nada */ } }
     for (const p of players) {
       if (p.out || p.x > 900) continue;
       p.celeb = null; p.fall = 0; p.falling = false; p.stun = 0; p.diveT = 0; p.slideT = 0; p.jumpT = 0; p.levanta = null; p.pulaTras = null; p.caidoComBola = 0; p.lamento = null;
@@ -24040,6 +24068,7 @@ const IDIOMAS = [
 ];
 const IDIOMA_PERGUNTAR_SEMPRE = true;      // true: a tela de idioma aparece toda vez que o jogo abre (false: só na primeira vez)
 const I18N = {
+  'FALTA GENTE': ['NOT ENOUGH PLAYERS', 'FALTA GENTE', 'MANCA GENTE', 'IL MANQUE DU MONDE'],   // (8.19.0)
   // ----- menu e painéis -----
   'Jogar': ['Play', 'Jugar', 'Gioca', 'Jouer'], 'Carregar': ['Load', 'Cargar', 'Carica', 'Charger'],
   // (8.1.11) Configurações > TELA
@@ -26550,7 +26579,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('efeitos espectros espectrosTextos espectrosCenas datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
@@ -26963,7 +26992,7 @@ const Historia = (() => {
   async function ovoBola() {
     const u = user, jo = TEAMS[0].find((p) => p.name === 'João'), nome = PERSONAGEM.apelido || PERSONAGEM.nome || 'Você';
     const sx = Math.sign(u.x) || 1, sz = Math.sign(u.z) || 1;
-    if (G.celebAuto) G.celebAuto = null;                                                       // a comemoração automática acabou: o personagem volta ao controle da cena
+    pararGrupo(); if (G.celebAuto) G.celebAuto = null;                                                       // a comemoração automática acabou: o personagem volta ao controle da cena
     G.camOvo = { px: u.x - sx * 6.5, py: 1.7, pz: u.z, tx: u.x, ty: 1.15, tz: u.z };       // de frente para o personagem; ele vai sair de lado
     snapCamera();
     if (jo) { jo.scripted = true; jo.vx = jo.vz = 0; jo.angle = Math.atan2(u.z - jo.z, u.x - jo.x); }
@@ -28291,6 +28320,7 @@ function ajustarCortePersonagem() {
 Fases.carregar('cenario').catch((e) => console.warn('[Cenário] cenario.js não veio (fica o cenário simples):', e));   // (8.12.0) o campo, os arredores e o céu
 Fases.carregar('estadiosA').catch((e) => console.warn('[Estádio A] estadiosA.js não veio:', e));   // os estádios do Brasileirão A (antes da 1ª partida de lá)
 Fases.carregar('uniformes').catch((e) => console.warn('[Uniformes] uniformes.js não veio:', e));   // o desenho das camisas dos times do Brasileirão A e B
+for (const f of ['comemoraGrupo', 'comemoraPassos']) Fases.carregar(f).catch((e) => console.warn('[Comemorações] ' + f + '.js não veio (ficam as solo):', e));   // (8.19.0) as 30 em grupo
 Fases.carregar('arbitragem').then(() => { if (PARTIDA) Arbitragem.montarCabine(temVar()); }).catch((e) => console.warn('[VAR] arbitragem.js não veio (as decisões valem, sem a cena):', e));   // (8.1.5)
 const Cosmeticos = { pronto: Fases.carregar('cosmeticos').then(() => { ajustarCortePersonagem(); return Fases.carregar('bolasMetro').then(() => { FutebolCosmeticos.reaplicarBola(); }, (e) => console.warn('[Cosméticos] bolasMetro.js não veio (as bolas ficam nas de triângulos):', e)); /* (8.1.4) */ }, (e) => console.warn('[Cosméticos] cosmeticos.js não veio:', e)) };
 
