@@ -14,10 +14,15 @@
      O resultado sai na hora em que você aperta (resolver) e a animação já nasce certa: se defendeu, as mãos chegam na bola; se não, ele
      mergulha para onde você mandou. A chance depende do acerto, da força e da distância do chute, da habilidade GOLEIRO e do nível.
      Defendeu: encaixa, espalma ou dá rebote (depende da qualidade). Não apertou nada: só pega o que vem fraco em cima dele.
-   - ANTES DO CHUTE: sem mexer no direcional ele fecha o ângulo sozinho, devagar; mexendo, você escolhe onde ficar (perto da linha, saindo).
-     Atacante dentro da área e perto: SAIR NOS PÉS (se joga na bola) ou ABAFAR (abre o corpo, cobre o meio). Cruzamento na área: AGARRAR ou
-     SOCAR (tem que dar tempo de chegar; com gente em volta, socar é mais seguro). Longe do gol: ORIENTAR (a zaga aperta mais por uns segundos),
-     PEDIR RECUO e ACELERAR (o jogo anda 3x enquanto a bola está do outro lado).
+   - ANTES DO CHUTE: ele fica onde você deixou (8.15.1, pedido do Herick: "não quero que o goleiro volte automaticamente para o gol"). Sem o direcional
+     só vai buscar uma bola solta e mansa dentro da área. Cruzamento na área: AGARRAR ou SOCAR (tem que dar tempo de chegar; com gente em volta,
+     socar é mais seguro). ORIENTAR (a zaga aperta mais por uns segundos) e PEDIR RECUO.
+   - TOMAR A BOLA (8.15.1, pedido do Herick): com o adversário a até ~10 m, em qualquer lugar do campo. Você na área: TOMAR A BOLA (corre até ele e se joga
+     com as mãos) ou ABAFAR (abre o corpo, cobre o meio). Fora dela: CARRINHO (corre e desliza) ou DESARMAR (em pé), as mesmas regras de quem joga na
+     linha: por trás é falta, e carrinho por trás no último homem é vermelho. Puxar o direcional para trás desiste da corrida. E ir para cima dele, sem
+     apertar nada, já tenta tomar quando os corpos se encontram (irParaCima): pela frente ou de lado, nunca por trás.
+   - A VELOCIDADE (8.15.1, pedido do Herick): o botão 1X, 2X, 4X fica sempre ao lado do mapa (#gkVel). Quando o lance vem para o seu lado volta sozinho para 1X (você
+     pode subir de novo) e, quando a bola se afasta, retoma o que você tinha escolhido. No chute, no pênalti e com a bola com você é sempre 1X.
    - COM A BOLA: o que já existia (7.4.17): 5 s na mão, PASSAR, BOLA LONGA, larga no pé fora da área.
    - PÊNALTI: na partida (penaltiAdv) e na disputa (penaltis.js chama penPrepara/penChutou). O batedor já sabe onde vai bater e às vezes entrega
      com o olhar (a dica é verdade em ~3 de cada 4). Pulou cedo demais: ele pode trocar o canto. Um botão de PROVOCAR tira a calma dele.
@@ -33,10 +38,10 @@
   const TX = {
     sairT: X('SAIR', 'EXIT', 'SALIR', 'ESCI', 'QUITTER'),
     alto: X('ALTO', 'HIGH', 'ALTO', 'ALTO', 'HAUT'), baixo: X('BAIXO', 'LOW', 'BAJO', 'BASSO', 'BAS'),
-    sair: X('SAIR NOS PÉS', 'DIVE AT FEET', 'SALIR A LOS PIES', 'USCITA BASSA', 'PLONGER AUX PIEDS'), abafar: X('ABAFAR', 'SPREAD', 'ACHICAR', 'COPRIRE', 'FAIRE ÉCRAN'),
+    sair: X('TOMAR A BOLA', 'WIN THE BALL', 'ROBAR LA PELOTA', 'PRENDI LA PALLA', 'PRENDRE LE BALLON'), abafar: X('ABAFAR', 'SPREAD', 'ACHICAR', 'COPRIRE', 'FAIRE ÉCRAN'),
     agarrar: X('AGARRAR', 'CATCH', 'ATRAPAR', 'PRESA', 'CAPTER'), socar: X('SOCAR', 'PUNCH', 'PUÑOS', 'PUGNI', 'POINGS'),
     orientar: X('ORIENTAR', 'ORGANIZE', 'ORDENAR', 'GUIDARE', 'REPLACER'), recuo: X('PEDIR RECUO', 'ASK BACK PASS', 'PEDIR ATRÁS', 'CHIEDI RETRO', 'EN RETRAIT'),
-    acel: X('ACELERAR', 'SPEED UP', 'ACELERAR', 'VELOCE', 'ACCÉLÉRER'), normal: X('NORMAL', 'NORMAL', 'NORMAL', 'NORMALE', 'NORMAL'), provocar: X('PROVOCAR', 'TAUNT', 'PROVOCAR', 'PROVOCA', 'PROVOQUER'),
+    provocar: X('PROVOCAR', 'TAUNT', 'PROVOCAR', 'PROVOCA', 'PROVOQUER'),
     tempo: X('TEMPO', 'TIMING', 'TIEMPO', 'TEMPO', 'TEMPS'), lado: X('LADO', 'SIDE', 'LADO', 'LATO', 'CÔTÉ'), altura: X('ALTURA', 'HEIGHT', 'ALTURA', 'ALTEZZA', 'HAUTEUR'), dist: X('DISTÂNCIA', 'REACH', 'DISTANCIA', 'DISTANZA', 'DISTANCE'),
     // o que aparece depois da defesa (ou do gol)
     rPerf: X('PERFEITO', 'PERFECT', 'PERFECTO', 'PERFETTO', 'PARFAIT'), rBom: X('BOM', 'GOOD', 'BIEN', 'BUONO', 'BIEN'), rCedo: X('CEDO', 'EARLY', 'ANTES', 'PRESTO', 'TÔT'), rTarde: X('TARDE', 'LATE', 'TARDE', 'TARDI', 'TARD'),
@@ -53,6 +58,7 @@
     ajuda2: X('Bola longe do corpo: direcional até o fim. Perto: de leve.', 'Ball far from you: push the stick all the way. Close: just a little.', 'Pelota lejos del cuerpo: palanca hasta el fondo. Cerca: suave.', 'Palla lontana: leva fino in fondo. Vicina: appena.', 'Ballon loin de toi : stick à fond. Proche : à peine.'),
     ajuda3: X('Bola no meio: solte o direcional. ALTO pula, BAIXO ajoelha.', 'Ball down the middle: release the stick. HIGH jumps, LOW kneels.', 'Pelota al medio: suelta la palanca. ALTO salta, BAJO se arrodilla.', 'Palla al centro: lascia la leva. ALTO salta, BASSO in ginocchio.', 'Ballon au centre : lâche le stick. HAUT saute, BAS s’agenouille.'),
     ajudaP: X('Pênalti: escolha o lado e a altura e pule junto com o chute.', 'Penalty: pick side and height, and dive as the kick is taken.', 'Penal: elige lado y altura y lánzate junto con el remate.', 'Rigore: scegli lato e altezza e tuffati insieme al tiro.', 'Penalty : choisis le côté et la hauteur, plonge au moment du tir.'),
+    ajudaT: X('Vá para cima de quem tem a bola. Na área: TOMAR A BOLA. Fora dela: CARRINHO ou DESARMAR.', 'Go at the ball carrier. In the box: WIN THE BALL. Outside it: SLIDE or TACKLE.', 'Ve hacia el que tiene la pelota. En el área: ROBAR LA PELOTA. Fuera: ENTRADA o QUITAR.', 'Vai addosso a chi ha palla. In area: PRENDI LA PALLA. Fuori: SCIVOLATA o CONTRASTA.', 'Va sur le porteur du ballon. Dans la surface : PRENDRE LE BALLON. En dehors : TACLE GLISSÉ ou TACLER.'),
     ajudaC: X('Cruzamento: AGARRAR segura, SOCAR tira o perigo. Não espere demais.', 'Cross: CATCH holds it, PUNCH clears the danger. Don’t wait too long.', 'Centro: ATRAPAR la retiene, PUÑOS despeja. No esperes demasiado.', 'Cross: PRESA la blocca, PUGNI allontana. Non aspettare troppo.', 'Centre : CAPTER le garde, POINGS dégage. N’attends pas trop.'),
     olhoE: X('Ele olhou para a sua esquerda', 'He glanced to your left', 'Miró a tu izquierda', 'Ha guardato alla tua sinistra', 'Il a regardé à ta gauche'), olhoD: X('Ele olhou para a sua direita', 'He glanced to your right', 'Miró a tu derecha', 'Ha guardato alla tua destra', 'Il a regardé à ta droite'), olhoM: X('Ele não tirou o olho do meio do gol', 'He never took his eyes off the middle', 'No quitó la vista del medio', 'Non ha tolto gli occhi dal centro', 'Il fixait le milieu du but'), olhoN: X('Ele não entregou nada', 'He gave nothing away', 'No dejó ver nada', 'Non ha fatto capire niente', 'Il n’a rien laissé voir'),
     trocou: X('Ele viu você pular e trocou o canto', 'He saw you dive and switched corners', 'Te vio saltar y cambió de palo', 'Ti ha visto tuffarti e ha cambiato angolo', 'Il t’a vu plonger et a changé de côté'), prov1: X('Ele perdeu a concentração', 'He lost his focus', 'Perdió la concentración', 'Ha perso la concentrazione', 'Il a perdu sa concentration'), prov2: X('Ele nem piscou', 'He didn’t even blink', 'Ni parpadeó', 'Non ha battuto ciglio', 'Il n’a pas cillé'),
@@ -65,7 +71,7 @@
   // ---------------------------------------------------------------- estado
   let M = null;                                    // o momento da defesa: { tipo: 'chute' | 'penalti' | 'cruz', D (duração em s reais), r (segundos reais desde o começo), ideal, t, y, z ... }
   let PN = null;                                   // a cobrança de pênalti contra você, da corrida até a bola morrer
-  let camP = null, camT = 0, tvAuto = false, ordemCd = 0, acelera = false, chip = null, chipT = 0, dica = '', aviso = null, ultCruz = 0, saiAte = 0, abafaAte = 0, reaT = 0;
+  let camP = null, camT = 0, tvAuto = false, ordemCd = 0, chip = null, chipT = 0, dica = '', aviso = null, ultCruz = 0, saiAte = 0, saiJeito = '', abafaAte = 0, reaT = 0;
   const S0 = () => G.stats, eu = () => user;
   const k0 = () => clamp(GOAL_HALF / 3.66, 0.5, 1.05) * (PARTIDA && PARTIDA.criancas ? 0.92 : 1);     // o tamanho do gol muda o alcance (society, futsal, escola)
   const ESC_DIF = { muito_facil: 1.4, facil: 1.22, normal: 1, dificil: 0.9, muito_dificil: 0.8, especialista: 0.72 };
@@ -75,8 +81,8 @@
   const alcanceMax = (pen) => (2.45 + 0.5 * hab_()) * k0() + (pen ? 0.35 * k0() : 0);
   let treinoAtivo = null;
 
-  function limpar() { if (M && M.lento) soltar(); fica = null; M = null; PN = null; camP = null; chip = null; dica = ''; aviso = null; saiAte = abafaAte = 0; ultCruz = 0; ordemCd = 0; tvAuto = false; if (G) G.gkOrdem = null; aneis(false); hud(); }
-  function novaPartida() { limpar(); acelera = false; resK = 1; try { if (Historia.emPartida() && Espectros.condicao('ressaca')) resK = 0.82; } catch (e) { /* fora da história */ } montar(); }
+  function limpar() { if (M && M.lento) soltar(); fica = null; M = null; PN = null; camP = null; chip = null; dica = ''; aviso = null; saiAte = abafaAte = 0; ultCruz = 0; ordemCd = 0; tvAuto = false; if (G) G.gkOrdem = null; aneis(false); hud(); if (btV) { btV.hidden = true; ultV = ''; } }
+  function novaPartida() { limpar(); velEsc = velAgora = 1; longeAntes = true; alvoAntes = null; alvoT = -99; aperto = { p: null, t: -9, sim: false }; resK = 1; try { if (Historia.emPartida() && Espectros.condicao('ressaca')) resK = 0.82; } catch (e) { /* fora da história */ } montar(); }
   function soltar() { G.rampa = null; G.targetScale = 1; }
   // ativo: você está no gol e o jogo é seu (não é cena, nem pulando para o resultado)
   const ativo = () => gkVoce() && !G.pulando && !G.espectador && !eu().out && !eu().red;
@@ -102,7 +108,7 @@
     // a duração em segundos REAIS é quase sempre a mesma (dá para ler e escolher); chute forte e de perto dá um pouco menos
     const D = clamp((0.95 + 0.3 * clamp(P.t - 0.35, 0, 1) - clamp((sp - 20) / 14, 0, 1) * 0.16 + (f - 0.7) * 0.18) * (0.72 + 0.28 * dif), 0.78, 1.7);
     M = { tipo: 'chute', r: 0, D: Math.max(D, P.t), ideal: 0.62, P, sp, fora, acao: null, res: null, de: ball.lastKicker, tc: ball.tChute, err: (1.15 - f * 0.6) * rand(-1, 1) * 0.9, erry: (1.15 - f * 0.6) * rand(-1, 1) * 0.35, cav: !!ball.cavadinha, lento: true, f };
-    G.targetScale = G.timeScale = clamp(P.t / M.D, 0.14, 1); G.rampa = null; ajudar('chute');
+    G.targetScale = G.timeScale = clamp(P.t / M.D, 0.14, 1); G.rampa = null; velAgora = 1; ajudar('chute');
   }
   function acompanhar(u, rdt) {
     if (!M) return; M.r += rdt;
@@ -252,9 +258,33 @@
   }
 
   // ---------------------------------------------------------------- CARA A CARA
-  function atacantePerto() { const u = eu(), h = G.possession; if (G.state !== 'play' || G.sp || !h || h.team === u.team || h.role === 'GK') return null; const gx = -u.dir * HALF_L; return Math.abs(h.x - gx) < BOX.depth + 3 && Math.abs(h.z) < BOX.half && dist2D(u, h) < 9.5 * Math.max(0.7, ESC) ? h : null; }
-  function sairNosPes() {
-    const u = eu(), h = atacantePerto(); if (!h || u.stun > 0 || u.diveT > 0 || u.saidaCd > G.time) return; const d = dist2D(u, h); if (d > 3.7) { saiAte = G.time + 1.3; return; } jogarNosPes(u, h, d);
+  // quem dá para desarmar agora: um adversário com a bola no pé, perto de você, em qualquer lugar do campo
+  function alvo() { const u = eu(), h = G.possession; if (G.state !== 'play' || G.sp || G.kickoffPending || !h || h.team === u.team || h.out || h.throwIn || h.setPiece || (h.role === 'GK' && !h.comPe)) return null; return dist2D(u, h) < 10 * Math.max(0.7, ESC) ? h : null; }
+  const naArea = (o, f) => dentroDaArea(o.x, o.z, -eu().dir, f || 0), comMaos = () => naArea(eu(), -0.4) && naArea(ball, -0.3);   // as mãos só valem com você e a bola dentro da sua área
+  const livre_ = (u) => !(u.stun > 0) && !(u.diveT > 0) && !(u.slideT > 0) && !u.levanta && !(u.jumpT > 0);
+  // jeito: 'bola' (se jogar: com as mãos na área, deslizando fora dela) ou 'pe' (em pé). Longe demais: corre até ele e tenta ao chegar
+  const ALC = { maos: 3.7, carrinho: 3.1, pe: 1.9 };
+  function tomar(jeito) {
+    const u = eu(), h = alvo(); if (!h || !livre_(u) || u.saidaCd > G.time || u.tackleCd > 0) return; const d = dist2D(u, h);
+    if (d > (jeito === 'pe' ? ALC.pe : comMaos() ? ALC.maos : ALC.carrinho)) { saiAte = G.time + 1.6; saiJeito = jeito; return; } atacar(u, h, d, jeito);
+  }
+  function atacar(u, h, d, jeito) {
+    saiAte = 0; if (jeito === 'pe') { tryUserTackle(); return; } if (comMaos()) { jogarNosPes(u, h, d); return; }
+    if (!startSlide(u, { x: ball.x + h.vx * 0.22, z: ball.z + h.vz * 0.22 })) return; u.tackleCd = 1.6; S0().saidasGk++;   // o carrinho de todo mundo (updateSlides): limpo na bola, falta no corpo
+    if (h.dash > 0 || h.dribleIA || porTras(u, h) || Math.random() > clamp(0.24 * kDif() * Math.max(0.7, fh(h, 'drible')), 0.12, 0.4)) return;   // às vezes ele lê o carrinho e puxa a bola de lado
+    const dx = u.slideDX, dz = u.slideDZ, l = (h.x - u.x) * -dz + (h.z - u.z) * dx >= 0 ? 1 : -1, f = Math.hypot(h.vx, h.vz); h.dash = 0.34; h.dashVX = -dz * l * 6.2 + Math.cos(h.angle) * f * 0.45; h.dashVZ = dx * l * 6.2 + Math.sin(h.angle) * f * 0.45; h.chutePrep = 0; h.ajeita = null; h.think = Math.max(h.think, 0.5);
+    showToast('Errou o bote', 'bad');
+  }
+  // a IA pergunta (gkAperta, no aiThink): você está indo para cima deste? Um sorteio por investida: em 70% ele segura o chute e tenta passar, em 30% chuta assim mesmo
+  let alvoAntes = null, alvoT = -99, aperto = { p: null, t: -9, sim: false };
+  function apertando(p) {
+    if (!ativo() || alvo() !== p) return false; const u = eu(), d = dist2D(u, p); if (!(saiAte > G.time) && !(((p.x - u.x) * u.vx + (p.z - u.z) * u.vz) / Math.max(0.01, d) > 2.5)) return false;
+    if (aperto.p !== p || G.time - aperto.t > 3) aperto = { p, t: G.time, sim: Math.random() < 0.7 }; return aperto.sim;
+  }
+  // foi para cima dele e os corpos se encontraram: tenta tomar, em pé. Por trás não (seria falta sem você pedir)
+  function irParaCima() {
+    const u = eu(), h = alvo(); if (!h || !livre_(u) || saiAte > G.time || abafaAte > G.time || u.tackleCd > 0) return; const d = dist2D(u, h), v = Math.hypot(u.vx, u.vz); if (d > 1.5 || v < 1.8) return; let i = null; try { i = readMove(); } catch (e) { i = null; } if (!i || !(i.mag > 0.3)) return;
+    if (((h.x - u.x) * u.vx + (h.z - u.z) * u.vz) / (Math.max(0.01, d) * v) < 0.55 || porTras(u, h)) return; tryUserTackle(); if (G.possession !== u && u.stun > 0.35) u.stun = 0.35;   // errou sem ter apertado nada: perde menos tempo do que no botão
   }
   function jogarNosPes(u, h, d) {
     saiAte = 0; const lento = Math.hypot(h.vx, h.vz) < 4.4, solta = dist2D(h, ball) > 0.8; let ch = 0.5 + (3 - d) * 0.09 + (lento ? 0.15 : 0) + (solta ? 0.18 : 0) + (hab_() - 0.8) * 0.4 + (kDif() - 1) * 0.3 - (h.boost > 0 ? 0.15 : 0); ch = clamp(ch, 0.15, 0.93); iniciarSaidaNosPes(u, h, ch); u.saidaCd = G.time + 1.6; u.saidaSua = true; S0().saidasGk++;
@@ -268,8 +298,19 @@
     showToast(t(comNos ? TX.oAtaque : TX.oZaga), 'good');
   }
   function recuo() { const h = G.possession, u = eu(); if (!h || h.team !== u.team || h === u) return; if (dist2D(h, u) > 42 * Math.max(0.6, ESC) || h.x * u.dir > HALF_L * 0.1) return; G.userRequest = 4; h.think = Math.min(h.think, rand(0.25, 0.5)); showToast(t(TX.pRecuo)); }
-  const longe = () => { const u = eu(), bx = (ball.x + u.dir * HALF_L) * u.dir; return bx > HALF_L * 1.02 && !(G.possession && G.possession.team !== u.team && bx < HALF_L * 1.25); };
-  function vel() { return acelera && ativo() && !M && !PN && !G.kick && !G.pen && !G.desafio && longe() && (G.state === 'play' || G.state === 'restart' || G.state === 'foul') && G.possession !== eu() ? 3 : 1; }
+  // ---------------------------------------------------------------- A VELOCIDADE: 1X, 2X, 4X (o laço do jogo pergunta em vel())
+  const VELS = [1, 2, 4]; let velEsc = 1, velAgora = 1, longeAntes = true, btV = null, ultV = '';   // velEsc: a que você escolheu; velAgora: a que está valendo
+  // o lance está longe do seu gol? Com folga entre ir e voltar, para não ficar trocando na linha do meio
+  function longe() { const u = eu(), bx = (ball.x + u.dir * HALF_L) * u.dir / HALF_L, f = longeAntes ? -0.03 : 0.03, deles = (G.possession || ball.lastKicker || u).team !== u.team; return bx > (deles ? 1.22 : 1.02) + f; }
+  const podeVel = () => ativo() && !M && !PN && !G.kick && !G.pen && !G.desafio && !(saiAte > G.time) && !(eu().slideT > 0) && (G.state === 'play' || G.state === 'restart' || G.state === 'foul') && G.possession !== eu();
+  function vel() { return podeVel() ? velAgora : 1; }
+  function trocarVel() { velAgora = velEsc = VELS[(VELS.indexOf(velAgora) + 1) % VELS.length]; pintarVel(); }
+  function cuidarVel() { const l = longe(); if (l !== longeAntes) { longeAntes = l; velAgora = l ? velEsc : 1; } }
+  function pintarVel() {
+    const ver = !!user && ativo() && !treinoAtivo && !G.desafio && !G.pen && ['play', 'restart', 'foul'].includes(G.state), chave = ver ? velAgora + (podeVel() ? '' : '-') : ''; if (chave === ultV) return; ultV = chave;
+    if (!btV) { if (!ver) return; montar(); btV = document.createElement('button'); btV.id = 'gkVel'; btV.type = 'button'; btV.className = 'hudBtn'; btV.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); trocarVel(); }); (document.getElementById('hud') || document.body).appendChild(btV); }
+    btV.hidden = !ver; btV.textContent = velAgora + 'X'; btV.classList.toggle('on', velAgora > 1); btV.classList.toggle('off', ver && !podeVel());
+  }
 
   // ---------------------------------------------------------------- PÊNALTI
   // o plano do batedor sai antes da corrida: assim a dica (o olhar) tem relação com o que ele vai fazer
@@ -319,18 +360,20 @@
       if (M.tipo === 'cruz') { if (!M.acao) return parado; if (u.jumpT <= 0 && G.time >= M.tPulo && !M.pulou) { M.pulou = true; u.jumpT = 0.5; } const dx = M.acao.x - u.x, dz = M.acao.z - u.z, d = Math.hypot(dx, dz), v = clamp(d / Math.max(0.05, M.fimT - G.time), 0, 8.5); return d > 0.08 ? { vx: dx / d * v, vz: dz / d * v } : parado; }
       if (M.acao) return parado; const m = mira(); return m.s ? { vx: 0, vz: zDe(m.s, u) * m.m * CONFIG.GK_SPEED * 0.62 } : parado;                              // antes de pular ele ainda se ajeita para o lado
     }
-    if (saiAte > G.time) { const h = atacantePerto(); if (h) { const d = dist2D(u, h); if (d < 2.9 && u.stun <= 0) { jogarNosPes(u, h, d); return { vx: u.diveVX, vz: u.diveVZ }; } return seek(u, ball.x, ball.z, CONFIG.GK_SPEED * 1.55); } saiAte = 0; }
+    if (saiAte > G.time) {                          // correndo para tomar a bola: tenta ao chegar; puxar o direcional para longe dele desiste
+      const h = alvo(), i = readMove(), dx = ball.x - u.x, dz = ball.z - u.z; if (i.mag > 0.35) { const y = cam.yaw, mx = i.up * Math.cos(y) - i.right * Math.sin(y), mz = i.up * Math.sin(y) + i.right * Math.cos(y); if ((mx * dx + mz * dz) / ((Math.hypot(mx, mz) || 1) * (Math.hypot(dx, dz) || 1)) < -0.25) saiAte = 0; }
+      if (h && saiAte) { const d = dist2D(u, h); if (d < (saiJeito === 'pe' ? 1.7 : comMaos() ? 2.9 : 2.7) && u.stun <= 0) { atacar(u, h, d, saiJeito); return u.diveT > 0 ? { vx: u.diveVX, vz: u.diveVZ } : parado; } return seek(u, ball.x + h.vx * 0.25, ball.z + h.vz * 0.25, CONFIG.GK_SPEED * 1.55); } saiAte = 0;
+    }
     if (abafaAte > G.time) return parado;
     const i = readMove(); if (i.mag > 0.12) return undefined;                                                       // você manda
     // bola solta e mansa na área, sem ninguém deles chegando antes: ele vai buscar sozinho (os zagueiros deixam para o goleiro)
     if (!G.sp && !G.possession && !ball.isShot && ball.y < 1.2 && Math.hypot(ball.vx, ball.vz) < 7 && Math.abs(ball.x + u.dir * HALF_L) < BOX.depth && Math.abs(ball.z) < BOX.half) { const dU = dist2D(u, ball), dA = Math.min(...TEAMS[1 - u.team].map((o) => (o.out ? 99 : dist2D(o, ball)))); if (dU < dA * 1.1 || dA > 12) return seek(u, ball.x, ball.z, CONFIG.GK_SPEED * 1.15); }
-    if (G.sp && G.sp.taker === u) return undefined; const gx = -u.dir * HALF_L, h = G.possession, F = h && h.team !== u.team ? h : G.focus || ball, dF = Math.abs(F.x - gx);
-    // sozinho ele fecha o ângulo, mais devagar e mais perto da linha do que daria com você no comando
-    const prof = campoPequeno() ? 0.8 + clamp((50 * ESC - dF) * 0.03, 0, 1.0) : 0.9 + clamp((48 - dF) * 0.05, 0, 2.2), A = posFechandoAngulo(u, F, prof); return seek(u, A.x, A.z, CONFIG.GK_SPEED * 0.85);
+    if (G.sp && G.sp.taker === u) return undefined;
+    return parado;                                                                                                  // (8.15.1, pedido do Herick) soltou o direcional: fica onde está. Antes fechava o ângulo sozinho e voltava para a linha
   }
-  function moverNaLinha(u) { const i = readMove(), gx = -u.dir * HALF_L; if (i.mag > 0.12) { const l = Math.hypot(i.up, i.right) || 1; return { vx: clamp(i.up / l * i.mag * 3 * u.dir, -3, 3) * ((u.x - gx) * u.dir > 4 && i.up > 0 ? 0 : 1), vz: zDe(1, u) * i.right / l * i.mag * CONFIG.GK_SPEED * (Math.abs(u.z) > GOAL_HALF && Math.sign(u.z) === Math.sign(zDe(i.right, u)) ? 0 : 1) }; } return seek(u, gx + u.dir * (campoPequeno() ? 0.8 : 1.3), 0, CONFIG.GK_SPEED * 0.7); }
+  function moverNaLinha(u) { const i = readMove(), gx = -u.dir * HALF_L; if (i.mag > 0.12) { const l = Math.hypot(i.up, i.right) || 1; return { vx: clamp(i.up / l * i.mag * 3 * u.dir, -3, 3) * ((u.x - gx) * u.dir > 4 && i.up > 0 ? 0 : 1), vz: zDe(1, u) * i.right / l * i.mag * CONFIG.GK_SPEED * (Math.abs(u.z) > GOAL_HALF && Math.sign(u.z) === Math.sign(zDe(i.right, u)) ? 0 : 1) }; } return { vx: 0, vz: 0 }; }
   // para onde ele olha: de frente para o campo, menos correndo para longe da bola ou com ela no pé
-  function deFrente(u) { if (!ativo() || G.possession === u || u.celeb) return null; if (G.state !== 'play' && !G.pen) return null; const sp = Math.hypot(u.vx, u.vz); if (sp > 5.2 && !M && !PN) { const r = Math.atan2(u.vz, u.vx); if (Math.abs(wrapAngle(r - anguloGoleiro(u))) > 1.3) return r; } return M || PN ? (u.dir > 0 ? 0 : PI) : anguloGoleiro(u); }
+  function deFrente(u) { if (!ativo() || G.possession === u || u.celeb || u.slideT > 0 || u.slidePose > 0 || u.dash > 0) return null; if (G.state !== 'play' && !G.pen) return null; const sp = Math.hypot(u.vx, u.vz); if (sp > 5.2 && !M && !PN) { const r = Math.atan2(u.vz, u.vx); if (Math.abs(wrapAngle(r - anguloGoleiro(u))) > 1.3) return r; } return M || PN ? (u.dir > 0 ? 0 : PI) : anguloGoleiro(u); }
 
   // ---------------------------------------------------------------- O PASSO (stepGame)
   function passo(dt, rdt) {
@@ -343,7 +386,7 @@
       const LK = ball.lastKicker; if (ball.isShot && LK && (LK.team !== u.team || treinoAtivo) && ball.vx * -u.dir > 2.5 && ball.tChute !== G.gkVisto) { const dT = G.time - (ball.tChute || 0); if (dT < 1.6) { abrirChute(u); if (M) G.gkVisto = ball.tChute; } } else if (!ball.isShot && LK && LK.team !== u.team) abrirCruzamento(u);
     }
     if (u.saidaSua && G.possession === u) { u.saidaSua = false; S0().saidasOk = (S0().saidasOk | 0) + 1; mostrarChip(t(TX.sOk), true); } else if (u.saidaSua && !(u.diveT > 0) && !u.levanta) u.saidaSua = false;
-    if (acelera && !G.desafio) { /* a velocidade é do vel() */ }
+    cuidarVel(); if (G.state === 'play' && !M && !PN && !treinoAtivo) { irParaCima(); const h = alvo(); if (h && h !== alvoAntes && G.time - alvoT > 10) { alvoT = G.time; ajudar('desarme'); } alvoAntes = h; }
     const ta = cam.mode === 'bola' && !M && !PN && !G.kick && !G.sp && !G.pen && !G.desafio && G.state === 'play' && G.possession !== u && (tvAuto ? !pertoDeMim(0.9) : !pertoDeMim(1.12)); if (ta !== tvAuto) { tvAuto = ta; camP = null; if (ta) cam.corteGk = true; else cam.corteGk = true; }
   }
   const pertoDeMim = (k) => (ball.x + eu().dir * HALF_L) * eu().dir < HALF_L * k;
@@ -389,7 +432,7 @@
     anA.visible = anB.visible = true;
   }
   function desenhar() {                            // por quadro (depois das poses)
-    const u = eu(); if (!M || !ativo() || M.acao || !M.P || M.passou || G.state !== 'play') { aneis(false); hud(); return; } aneis(true); const k = Math.max(0.62, k0()), P = M.P, u0 = clamp(M.r / Math.max(0.05, M.D * M.ideal), 0, 2), q = M.tipo === 'cruz' ? 0 : clamp(1 - M.r / (M.D * 0.42), 0, 1), x = M.tipo === 'cruz' ? M.Q.x : u.x + u.dir * 0.35;
+    pintarVel(); const u = eu(); if (!M || !ativo() || M.acao || !M.P || M.passou || G.state !== 'play') { aneis(false); hud(); return; } aneis(true); const k = Math.max(0.62, k0()), P = M.P, u0 = clamp(M.r / Math.max(0.05, M.D * M.ideal), 0, 2), q = M.tipo === 'cruz' ? 0 : clamp(1 - M.r / (M.D * 0.42), 0, 1), x = M.tipo === 'cruz' ? M.Q.x : u.x + u.dir * 0.35;
     const y = clamp(P.y + (M.erry || 0) * q, 0.2, 3.2), z = P.z + (M.err || 0) * q, sob = Math.max(1, 1 + 1.9 * (1 - u0)), certo = Math.abs(M.r - M.D * M.ideal) < 0.1 * kDif(), pas = u0 > 1 ? Math.max(0.55, 1 - (u0 - 1) * 0.6) : 1;
     anB.position.set(x, y, z); anA.position.set(x, y, z); if (M.tipo === 'cruz') { anA.quaternion.copy(camera.quaternion); anB.quaternion.copy(camera.quaternion); } else { anA.rotation.set(0, PI / 2, 0); anB.rotation.set(0, PI / 2, 0); }
     anB.scale.setScalar(0.3 * k); anA.scale.setScalar(0.34 * k * (u0 > 1 ? pas : sob)); anB.material.color.setHex(certo ? 0x35d05a : u0 > 1 ? 0xe0402c : 0xf7941d); anA.material.opacity = u0 > 1 ? 0.5 : 0.95; hud();
@@ -404,7 +447,7 @@
       '#gkHud .gkChip{position:absolute;left:50%;top:66px;transform:translateX(-50%);max-width:62%;box-sizing:border-box;padding:6px 12px;background:rgba(7,20,48,.88);border:2px solid #2f9e44;text-align:center;font-size:13px;line-height:1.25}#gkHud .gkChip.ruim{border-color:#d9483b}' +
       '#gkHud .gkPil{display:flex;gap:6px;justify-content:center;margin-top:4px;font-size:9px}#gkHud .gkPil i{font-style:normal;padding:2px 6px;background:#35b55a;color:#071430}#gkHud .gkPil i.n{background:#d9483b;color:#fff}#gkHud .gkPil i.m{background:#f2c230}' +
       '#gkHud .gkDica{position:absolute;left:50%;top:66px;transform:translateX(-50%);max-width:60%;box-sizing:border-box;padding:6px 12px;background:rgba(7,20,48,.88);border:2px solid #f7941d;font-size:12px;line-height:1.3;text-align:center}' +
-      '#gkHud .gkAjuda{left:10px;top:62px;transform:none;max-width:196px;font-size:10.5px;text-align:left;border-color:#fff}#gkHud [hidden]{display:none}.act.gkSeg{background:rgba(247,148,29,.95)!important}.act.gkOff{opacity:.45}body.cine #gkHud .gkChip,body.cine #gkHud .gkDica{top:20%}#gkHud .gkChip.gkGol,body.cine #gkHud .gkChip.gkGol{top:auto;bottom:13%}';
+      '#gkHud .gkAjuda{left:10px;top:62px;transform:none;max-width:196px;font-size:10.5px;text-align:left;border-color:#fff}#gkHud [hidden]{display:none}@media (max-height:480px) and (orientation:landscape){#hud #gkVel{right:68px}}#gkVel{right:88px;left:auto;width:48px;padding:0;font-size:14px;touch-action:none}#gkVel.on{background:#f7941d;color:#071430}#gkVel.off{opacity:.55}#gkVel::after{content:"";position:absolute;inset:-6px -8px -14px}.act.gkOff{opacity:.45}body.cine #gkHud .gkChip,body.cine #gkHud .gkDica{top:20%}#gkHud .gkChip.gkGol,body.cine #gkHud .gkChip.gkGol{top:auto;bottom:13%}';
     document.head.appendChild(st); el = document.createElement('div'); el.id = 'gkHud'; el.innerHTML = '<div class="gkChip" hidden></div><div class="gkDica" hidden></div><div class="gkDica gkAjuda" hidden></div>'; raiz.appendChild(el);
   }
   const esc_ = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -416,7 +459,7 @@
   }
   // as três primeiras vezes de cada coisa têm uma linha de explicação embaixo
   function ajudar(tipo) {
-    if (treinoAtivo) return; let v = {}; try { v = JSON.parse(localStorage.getItem('futebolJs.gkAjuda.v1') || '{}') || {}; } catch (e) { v = {}; } const n = v[tipo] | 0, L = tipo === 'chute' ? [TX.ajuda1, TX.ajuda1, TX.ajuda2, TX.ajuda3] : tipo === 'pen' ? [TX.ajudaP, TX.ajudaP] : [TX.ajudaC, TX.ajudaC]; if (n >= L.length) return;
+    if (treinoAtivo) return; let v = {}; try { v = JSON.parse(localStorage.getItem('futebolJs.gkAjuda.v1') || '{}') || {}; } catch (e) { v = {}; } const n = v[tipo] | 0, L = tipo === 'chute' ? [TX.ajuda1, TX.ajuda1, TX.ajuda2, TX.ajuda3] : tipo === 'pen' ? [TX.ajudaP, TX.ajudaP] : tipo === 'desarme' ? [TX.ajudaT, TX.ajudaT] : [TX.ajudaC, TX.ajudaC]; if (n >= L.length) return;
     v[tipo] = n + 1; try { localStorage.setItem('futebolJs.gkAjuda.v1', JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } const m = { k: L[n] }; aviso = m; hud(); setTimeout(() => { if (aviso === m) { aviso = null; hud(); } }, 4200);
   }
 
@@ -424,15 +467,16 @@
   function modo() {                                // o computeMode pergunta aqui (null = os de sempre)
     if (!ativo()) return null; const u = eu(); if (PN && PN.fase !== 'voo') return PN.armado ? 'none' : PN.fase === 'pausa' ? (PN.prov ? 'none' : 'gkPausa') : PN.prov ? 'gkDef' : 'gkPen'; if (G.state !== 'play') return null; if (M) return M.acao ? 'none' : M.tipo === 'cruz' ? 'gkCruz' : 'gkDef';
     if (G.pen) return G.possession === u || (G.sp && G.sp.taker === u) ? null : 'none'; if (treinoAtivo) return 'gkDef'; if (G.sp && G.sp.taker !== u) return G.sp.team !== u.team && G.sp.kind !== 'penalti' ? 'gkLivre' : 'none'; if (G.possession === u) return null; if (G.kickoffPending) return 'none'; if (u.diveT > 0 || u.levanta || u.stun > 0.05) return 'none';
-    if (atacantePerto()) return 'gkPerto'; return G.possession && G.possession.team === u.team ? (longe() ? 'gkLonge' : 'gkTime') : longe() ? 'gkLonge' : 'gkLivre';
+    if (u.slideT > 0) return 'none'; if (alvo()) return naArea(u, -0.4) ? 'gkPerto' : 'gkFora'; return G.possession && G.possession.team === u.team ? (longe() ? 'gkLivre' : 'gkTime') : 'gkLivre';
   }
-  const ROT = { gkDef: [[TX.alto, 's1', () => defender('alto')], [TX.baixo, 's2', () => defender('baixo')]], gkPen: [[TX.alto, 's1', () => defender('alto')], [TX.baixo, 's2', () => defender('baixo')], [TX.provocar, 's3', provocar]], gkPausa: [[TX.provocar, 's3', provocar]], gkCruz: [[TX.agarrar, 's1', () => sairNoAlto('agarrar')], [TX.socar, 's2', () => sairNoAlto('socar')]], gkPerto: [[TX.sair, 's1', sairNosPes], [TX.abafar, 's2', abafar]], gkLivre: [[TX.orientar, 's1', orientar]], gkTime: [[TX.orientar, 's1', orientar], [TX.recuo, 's2', recuo]], gkLonge: [[TX.orientar, 's1', orientar], [TX.acel, 's2', () => { acelera = !acelera; G.mode = null; }]] };
-  function botoes(mode, mk) { const L = ROT[mode]; if (!L) return false; for (const [k, s, fn] of L) { const nome = k === TX.acel && acelera ? TX.normal : k, b = mk(nome, s, fn, s === 's1' ? 'primary' : ''), n = T(nome).length; if (n > 8) { b.style.whiteSpace = 'normal'; b.style.lineHeight = '1.1'; b.style.padding = '0 4px'; } if (n > 14) b.style.fontSize = '9px'; if (k === TX.orientar) b.id = 'gkOrdem'; if (k === TX.abafar) b.id = 'gkAbafa'; if (k === TX.acel && acelera) b.classList.add('gkSeg'); } return true; }
+  const ROT = { gkDef: [[TX.alto, 's1', () => defender('alto')], [TX.baixo, 's2', () => defender('baixo')]], gkPen: [[TX.alto, 's1', () => defender('alto')], [TX.baixo, 's2', () => defender('baixo')], [TX.provocar, 's3', provocar]], gkPausa: [[TX.provocar, 's3', provocar]], gkCruz: [[TX.agarrar, 's1', () => sairNoAlto('agarrar')], [TX.socar, 's2', () => sairNoAlto('socar')]], gkPerto: [[TX.sair, 's1', () => tomar('bola')], [TX.abafar, 's2', abafar]], gkFora: [['CARRINHO', 's1', () => tomar('bola')], ['DESARMAR', 's2', () => tomar('pe')]], gkLivre: [[TX.orientar, 's1', orientar]], gkTime: [[TX.orientar, 's1', orientar], [TX.recuo, 's2', recuo]] };
+  function botoes(mode, mk) { const L = ROT[mode]; if (!L) return false; for (const [k, s, fn] of L) { const nome = k, b = mk(nome, s, fn, s === 's1' ? 'primary' : ''), n = T(nome).length; if (n > 8) { b.style.whiteSpace = 'normal'; b.style.lineHeight = '1.1'; b.style.padding = '0 4px'; } if (n > 14) b.style.fontSize = '9px'; if (k === TX.orientar) b.id = 'gkOrdem'; if (k === TX.abafar) b.id = 'gkAbafa'; } return true; }
   function atualizarBotoes() { const b = document.getElementById('gkOrdem'); if (b) b.classList.toggle('gkOff', ordemCd > G.time); const a = document.getElementById('gkAbafa'); if (a) a.classList.toggle('gkOff', abafaAte > G.time); }
   // teclado e controle: a mesma lista, pela ação (chutar = o botão grande, passar = o de cima, driblar/carrinho = o terceiro)
   function acao(eh) {
     const m = modo(), L = m && ROT[m]; if (!L) return false; if (m === 'gkPausa') { if (eh('cruzar')) { provocar(); return true; } return false; } if ((M && !M.acao) || PN || treinoAtivo) { if (eh('chutar') || eh('driblar')) { L[0][2](); return true; } if (eh('passar') || eh('carrinho')) { L[1][2](); return true; } if (eh('cruzar') && L[2]) { L[2][2](); return true; } return false; }
-    if (eh('pedir') || eh('desarmar') || eh('chutar')) { L[0][2](); return true; } if ((eh('carrinho') || eh('passar')) && L[1]) { L[1][2](); return true; } return false;
+    if (eh('cruzar')) { trocarVel(); return true; } if (m === 'gkFora') { if (eh('desarmar') || eh('passar') || eh('pedir')) { tomar('pe'); return true; } if (eh('carrinho') || eh('chutar')) { tomar('bola'); return true; } return false; }
+    if (eh('pedir') || eh('chutar')) { L[0][2](); return true; } if ((eh('carrinho') || eh('passar')) && L[1]) { L[1][2](); return true; } if (eh('desarmar')) { L[0][2](); return true; } return false;   // (8.15.1) no controle, passar e desarmar são o mesmo botão: ABAFAR e PEDIR RECUO nunca saíam
   }
 
   // ---------------------------------------------------------------- O TREINO DE DEFESA: chutes em sequência, de quem estiver em campo
@@ -466,6 +510,6 @@
     const dx = HALF_L - ball.x, dz = tz - ball.z, D = Math.hypot(dx, dz), T0 = tempoNoAr(D, sp), vy = (ty - ball.y + 0.5 * CONFIG.GRAVITY * T0 * T0) / T0; c.angle = Math.atan2(dz, dx); kickBall(c, dx / D * sp, vy, dz / D * sp); ball.isShot = true; ball.distChute = D; ball.tChute = G.time; c.kickT = 0.3;
   }
 
-  window.Goleiro = { mover, passo, contato, modo, botoes, acao, camera: cameraDoGol, yaw, rede, corte, perto, desenhar, vel, sofreu, penaltiAdv, penPrepara, penChuta, mostrarDica, limpar, novaPartida, deFrente, atualizarBotoes, treino, defender, estado: () => ({ M, PN, tvAuto, acelera, treino: treinoAtivo, ult: ultAcao }), emDefesa: () => !!M || !!PN, planoDoBatedor, TX };
+  window.Goleiro = { mover, passo, contato, modo, botoes, acao, camera: cameraDoGol, yaw, rede, corte, perto, desenhar, vel, sofreu, penaltiAdv, penPrepara, penChuta, mostrarDica, limpar, novaPartida, deFrente, atualizarBotoes, treino, defender, trocarVel, tomar, alvo, apertando, estado: () => ({ M, PN, tvAuto, vel: velAgora, velEsc, longe: longeAntes, saiAte, saiJeito, treino: treinoAtivo, ult: ultAcao }), emDefesa: () => !!M || !!PN, planoDoBatedor, TX };
   window.FutebolJS.registrarFase({ id: 'goleiro', nome: 'Você no gol', nucleoMinimo: '8.14.0', iniciar: async () => {} });
 })();

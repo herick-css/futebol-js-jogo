@@ -163,7 +163,7 @@
     window.addEventListener('keydown', tecla, true); document.body.classList.add('meJogo'); document.body.classList.toggle('mjComando', coach); let r = null, arte = false;
     try {
       await CE.escurecer(true, 300); try { arte = TelaEspera.mostrarJa(); } catch (e) { arte = false; } pretoMeu(false); if (arte) { await quadros(2); await pausaMs(60); } CE.sair(); K.devolverCena(); GANCHO_RENDER = null; window.LUGAR_GFX = null; GRAFICOS_ALTA = false; resize(); ESTADIO.visible = true; aoIntervalo.sempre = true;
-      r = await Historia.partida({ cfg, aviso: '', aoIntervalo, aoPronto: async () => {
+      r = await Historia.partida({ cfg, espectros: false,   /* (8.16.0) nem o Mestre de Clube */ aviso: '', aoIntervalo, aoPronto: async () => {
         G.trocasManuais = true; for (const t of [0, 1]) for (const p of TEAMS[t]) p._d0 = t && !coach ? p.difHab || 0 : 0;
         if (coach) virarComando();
         pula = document.createElement('div'); pula.className = 'mjPula meVisivel'; pula.hidden = true; pula.addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) toque(e); }); K.raiz.appendChild(pula); K.pinta(pula, () => K.btn(() => { tudo = true; tToque = performance.now(); passar(); }, esc(T(TX.pularC)), 'pxPrim'));

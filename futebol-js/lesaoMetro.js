@@ -188,7 +188,7 @@
       return { D, dias: Math.min(365, D.min + Math.floor(Math.random() * (D.max - D.min + 1))) };
     }
     function criarLesao(tipo, forcarId, forcarDias) {
-      const d = dd(), s = sortear(tipo), D = (forcarId && DIAG_DE[forcarId]) || s.D, dias = forcarDias || (forcarId ? Math.min(365, D.min + Math.floor(Math.random() * (D.max - D.min + 1))) : s.dias);
+      const d = dd(), s = sortear(tipo), D = (forcarId && DIAG_DE[forcarId]) || s.D, dias0 = forcarDias || (forcarId ? Math.min(365, D.min + Math.floor(Math.random() * (D.max - D.min + 1))) : s.dias), dias = Espectros.virou('saudavelP') && !forcarDias ? Math.max(1, Math.round(dias0 * 0.75)) : dias0;   // (8.16.0) Muito saudável: volta um quarto antes
       const ini = (d.dia | 0) + 1;                                       // (o dia do jogo ainda é o dia do jogo: a recuperação conta a partir do seguinte)
       const L = { id: D.id, ini, fim: ini + dias, total: dias, fs: {}, meses: 0, jogosLog: [], nomeTxt: T(D.nome), reac: null };
       metro().lesao = L;

@@ -3024,7 +3024,7 @@
         const P = pro(), d = dados(), t = clube(), R0 = (P.redes = P.redes || { v: 0, dia: d.dia | 0 }), dias = Math.max(0, (d.dia | 0) - (R0.dia | 0));
         R0.v = Math.round((R0.v * Math.pow(0.8, dias) + (c.tom || 0) * (c.grande ? 2 : 1)) * 10) / 10; R0.dia = d.dia | 0;
         let seg = 5000; try { if (P.clube) seg = fama.seg(); } catch (e) { /* sem clube */ }
-        const x = Object.assign({ nome: nomeJ(), fem: fem(), clube: t ? t.nome : '', sigla: t ? t.sigla : '', seg }, c);
+        const x = Object.assign({ nome: nomeJ(), apelido: S().esp ? S().esp.apelido() : '',   /* (8.16.0) o apelido dos espectros */ fem: fem(), clube: t ? t.nome : '', sigla: t ? t.sigla : '', seg }, c);
         const i = M.filaMsg.findIndex((q) => q[0] === 'redes');
         if (i >= 0) { if (!M.filaMsg[i][1].grande || x.grande) M.filaMsg[i] = ['redes', x]; } else M.filaMsg.push(['redes', x]);
         gravar();
@@ -3033,7 +3033,7 @@
     async function mostrarRedes(x) {
       let R = null; try { R = await Fases.carregar('redesSociais'); } catch (e) { console.warn('[Brasileirão] redesSociais.js não veio:', e); return; }
       if (!R || !R.feed) return;
-      { const mo = S().metro && S().metro._M; if (document.querySelector('#mtCard, #rsFeed') || (mo && (mo.ocupado || mo.evAgora))) { M.filaMsg.push(['redes', x]); return; } }   // um cartão abriu, a viagem ou um evento da cidade grande está rodando: o feed espera a vez (com o mapa parado)
+      { const mo = S().metro && S().metro._M; if (document.querySelector('#mtCard, #rsFeed, #efPan, #esReg') || (mo && (mo.ocupado || mo.evAgora))) { M.filaMsg.push(['redes', x]); return; } }   // um cartão abriu, a viagem ou um evento da cidade grande está rodando: o feed espera a vez (com o mapa parado)
       const s = S(), m0 = s.modo; let ctl = null; try { ctl = api.UI && api.UI() ? api.UI().ctl : null; } catch (e) { ctl = null; }
       const h0 = ctl ? ctl.hidden : null; s.modo = 'cena'; if (ctl) ctl.hidden = true;   // (o direcional some enquanto o feed está na tela e volta como estava)
       let segTxt = ''; try { if (pro().clube) segTxt = fama.segTxt(); } catch (e) { segTxt = ''; }
@@ -3207,12 +3207,15 @@
         const rota = [];                                                   // atrás do abrigo: dá a volta por fora (sem atravessar o vidro nem o poste)
         if (J.z > 9.2) rota.push([J.x < api.PONTO.x ? api.PONTO.x - 2.3 : api.PONTO.x + 2.9, J.z], [J.x < api.PONTO.x ? api.PONTO.x - 2.3 : api.PONTO.x + 2.9, 7.6]);
         rota.push([api.PONTO.x + 0.2, 7.2], [api.PONTO.x, 6.55]);
+        const atrasa = !!(S().esp && S().esp.vaiAtrasar(!!((jogoNosso(temp(), pv.v) || {}).c === pro().clube))); M.noPonto = atrasa;   // (8.16.0) dormiu no ponto: ele não embarca, a cena dos catorze telefonemas vem no lugar
+        if (!atrasa) {
         await api.andar(J, rota, 1.7);
         J.yawAlvo = -Math.PI / 2; await api.esperar(350);
         s.meus.delete(J.m); J.m.raiz.visible = false;
         await api.esperar(700);
         O.estado = 'saindo'; O.v = 0;
         await api.esperar(2600);
+        }
         await api.preto(true, 800);
         tirarOnibus();
         res = await partidaDoDia(pv);
@@ -3332,7 +3335,8 @@
       if (LV._t.prepararMundial) await LV._t.prepararMundial();
       const u = cfg.usuario || {};
       const J = { a: o.nosso, b: o.adv, casa: !!o.casa, comp: cfg.competicao, campo: typeof cfg.campo === 'string' ? cfg.campo : 'oficial', cfg: { abertura: 'completa' }, tema: 'mundial', mundial: true, info: o.fase || '',
-        fogos: !!cfg.fogos, neutro: true, S: null, voce: Object.assign({}, u.aparencia || {}, { nome: u.nome, pos: u.posicao, numero: u.numero }) };
+        fogos: !!cfg.fogos, neutro: true, S: null, voce: Object.assign({}, u.aparencia || {}, { nome: u.nome, apelido: S().esp ? S().esp.apelido() : '', pos: u.posicao, numero: u.numero }) };
+      J.antesDeEntrar = () => bonecoEfeitos(cfg);                      // (8.16.0) na seleção também
       await LV._t.preto(true, 0); await api.preto(false, 0);           // a tela preta passa para a do livre.js (é ela que a abertura abre e fecha)
       if (PARTIDA && PARTIDA.usuario) PARTIDA.usuario.mdo = mdoAgora();   // (8.5.2) os cartazes e a faixa do melhor do mundo (arquibancada.js)
       try { await LV._t.abertura(J, cfg); } catch (e) { try { await LV._t.preto(false, 300); } catch (e2) { /* nada */ } throw e; }
@@ -3461,7 +3465,7 @@
     //   empresário, mais) e a escolha. Sem "ficar no clube". Fica salvo em P.caiuC até escolher (fechou o jogo no meio: volta aqui).
     function gerarPropostasRebaixado() {
       const P = pro(), T0 = temp(), e = empAtivo() ? EMP_DE(P.emp.id) : null, score = desempenhoJanela(), pers = personalidade();
-      const R = rankingTimes(T0), n = R.length, usados = new Set([P.clube]), out = [];
+      const R = rankingTimes(T0), n = R.length, usados = new Set([P.clube]), out = [], hum = Espectros.virou('humildeP') ? 0.95 : 1;
       const pega = (l) => l[Math.floor(Math.random() * l.length)];
       const pos0 = Math.round(n * 0.72), off = score >= 8 ? [-14, -3] : score >= 7 ? [-9, 1] : score >= 6 ? [-5, 4] : [-2, 7], sh = pers === 'problematico' ? 3 : pers === 'tranquilo' ? -1 : 0;
       const escolher = () => {
@@ -3471,7 +3475,7 @@
       };
       const oferta = (k, emp) => {
         const r = R.indexOf(k), m = clampN(0.85 + (score - 6) * 0.12, 0.8, 1.2), kG = 1 - 0.3 * ganancia(), sb = emp ? emp.sal : 0;
-        const base = Math.round(tetoSal(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(r)) * fatorTopo(k) * m * kG) * (1 + sb)) / 5) * 5;   // (8.0.29) clube de fora: o salário pelo nível e pelo país   // (8.1.1) até 2 mil pela proposta; com o empresário, até 3 mil
+        const base = Math.round(tetoSal(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(r)) * fatorTopo(k) * m * kG) * (1 + sb)) * hum / 5) * 5;   // (8.0.29) clube de fora: o salário pelo nível e pelo país   // (8.1.1) até 2 mil pela proposta; com o empresário, até 3 mil
         return { k, base, gol: Math.round(base * 0.04), ass: Math.round(base * 0.02), vit: Math.round(base * 0.12), luvas: Math.round(base * 1.2 / 10) * 10,
           extra: pers === 'problematico' ? EXTRA_PROBLEMATICO : 0, meses: emp ? pega(emp.meses) : 12, emp: emp ? emp.id : 0, melhor: false };
       };
@@ -3854,12 +3858,18 @@
       return res || true;
     }
     // (8.0.32) a abertura do livre.js (as cenas antes do apito) com os dados do modo história; true = rodou (até o fim ou pulada)
+    // (8.16.0) o boneco com os efeitos (efeitos.js): uma cópia do jogador com o uniforme desta partida, fotografada uma vez e descartada
+    async function bonecoEfeitos(cfg) {
+      const EF = await Fases.carregar('efeitos').catch(() => null); if (!EF || !EF.boneco) return null; const u = (cfg && cfg.usuario) || {};
+      return EF.boneco({ boneco: () => bonecoDoBanco(PARTIDA, 0, Object.assign({ pele: '#946042', cabelo: '#1C140F' }, u.aparencia || {}, { capitao: !!pro().capitao }), u.posicao || posJ(), u.numero, true, false), descarta: (m) => descartarBoneco(m.raiz) });
+    }
     async function aberturaHistoria(cfg, jn) {
       const LV = await Fases.carregar('livre'); if (!LV || !LV._t || typeof LV._t.abertura !== 'function') return false;
       if (LV._t.prepararLeve || LV._t.preparar) await (LV._t.prepararLeve || LV._t.preparar)();
       const nosso = pro().clube, casa = jn.c === nosso, u = cfg.usuario || {};
       const J = { a: nosso, b: casa ? jn.f : jn.c, casa, comp: cfg.competicao, campo: typeof cfg.campo === 'string' ? cfg.campo : 'oficial', cfg: { abertura: 'completa' },
-        fogos: !!cfg.fogos, semOnibus: casa ? Math.random() < 0.5 : !!M.desceuDoOnibus, chegada: casa && !cfg.neutro ? 'vaiado' : null, neutro: !!cfg.neutro, S: null, voce: Object.assign({}, u.aparencia || {}, { nome: u.nome, pos: u.posicao, numero: u.numero }) };
+        fogos: !!cfg.fogos, semOnibus: casa ? Math.random() < 0.5 : !!M.desceuDoOnibus, chegada: casa && !cfg.neutro ? 'vaiado' : null, neutro: !!cfg.neutro, S: null, voce: Object.assign({}, u.aparencia || {}, { nome: u.nome, apelido: S().esp ? S().esp.apelido() : '', pos: u.posicao, numero: u.numero }) };
+      J.antesDeEntrar = () => bonecoEfeitos(cfg);                      // (8.16.0, pedido do Herick) o vestiário congela e o boneco mostra o que ajuda e o que atrapalha
       M.desceuDoOnibus = false;                                        // (8.4.0) fora de casa, a chegada com a delegação (você está no ônibus), a não ser que a descida dele já tenha passado com a imprensa; em casa, de vez em quando, quem chega é o adversário
       await LV._t.preto(true, 0); await api.preto(false, 0);           // a tela preta passa para a do livre.js (é ela que a abertura abre e fecha)
       if (PARTIDA && PARTIDA.usuario) PARTIDA.usuario.mdo = mdoAgora();   // (8.5.2) os cartazes e a faixa do melhor do mundo (arquibancada.js)
@@ -3892,18 +3902,19 @@
     }
     async function partidaDoDia(pv) {
       const v = pv.v, T0 = temp(), jn = jogoNosso(T0, v), P = pro(), d = dados(), nosso = P.clube, adv = jn.c === nosso ? jn.f : jn.c;
+      const ESP = S().esp || null, classico = !!classicoEntre(nosso, adv); let atrasou = false; if (ESP) try { atrasou = await ESP.antesDeChegar({ casa: jn.c === nosso, classico, ponto: !!M.noPonto }); M.noPonto = false; } catch (e) { console.warn('[Brasileirão B] espectros (antes de chegar):', e); }   // (8.16.0) os catorze telefonemas: a cena toma o lugar da chegada
       try { Fases.carregar('livre').then((LV) => LV && LV._t && LV._t.prepararLeve && LV._t.prepararLeve()).catch(() => {}); } catch (e) { /* nada */ }   // (8.0.32) o livre.js (encarada, uniformes, abertura) baixa enquanto ele chega ao estádio
       d.hora = Math.max(d.hora, v.h - 0.3);
       imp().aposta = null;                                                 // (7.6.20) uma entrevista de antes que ficou de um dia que quebrou não vale para este
       const pre = M.chegPre && M.chegPre.dia === dados().dia && M.chegPre.h === v.h ? M.chegPre : null; M.chegPre = null;   // (8.0.7) o que o chegadaHoje já decidiu
-      let autog = null; if (!pre || pre.aut) try { autog = await chegadaEstadio(pv, jn, pre ? true : undefined); } catch (e) { console.warn('[Brasileirão B] chegada no estádio:', e); }   // (7.6.19) às vezes um torcedor pede autógrafo
+      let autog = null; if (!atrasou && (!pre || pre.aut)) try { autog = await chegadaEstadio(pv, jn, pre ? true : undefined); } catch (e) { console.warn('[Brasileirão B] chegada no estádio:', e); }   // (7.6.19) às vezes um torcedor pede autógrafo
       let momento = null; try { momento = M.forcarImprensa || (pre ? pre.im : decidirImprensa(pv, jn)); M.forcarImprensa = null; } catch (e) { momento = null; }   // (7.6.20) a imprensa: antes ou depois
-      if (momento === 'antes' && autog) momento = 'depois';                // nunca junto com o autógrafo
+      if (momento === 'antes' && (autog || atrasou)) momento = 'depois';                // nunca junto com o autógrafo
       const vf = !!(M.viagemFora && M.viagemFora.dia === d.dia && jn.c !== nosso); M.viagemFora = null;   // (8.0.46) veio de avião com a delegação (metropole.js: viagemJogo)
       if (vf) momento = 'antes';                                           // a chegada no aeroporto de lá é sempre com a imprensa
       if (momento === 'antes') try { const cx = ctxImprensa(pv, jn, 'antes', null); if (vf) { const voo = vooEntre(nosso, jn.c), ca = cidadeDoClube(nosso), cb = cidadeDoClube(jn.c); cx.viagem = cx.viagem || viagemDe(nosso, jn.c, v.h || 18, true); if (cx.viagem) { cx.forcarCenario = voo ? 'aeroporto' : 'chegada'; M.desceuDoOnibus = !voo; cx.forcarSit = aeroSits(cx, !voo, ca === cb); } }   /* (8.0.46) outro estado ou país: o aeroporto; mesmo estado ou cidade: a descida do ônibus no estádio */ aplicarImprensa(await cenaImprensa(cx), cx, null, false); } catch (e) { console.warn('[Brasileirão B] imprensa (antes):', e); }
       api.sairParaPartida();
-      const esc = escalacao();
+      let esc = escalacao(); if (ESP) try { esc = await ESP.antesDoJogo(esc, { classico, grande: classico || /final/i.test(nomeComp(T0, v)) || (v.comp !== 'liga' && v.fase >= 1), goleiro: souGoleiro() }) || esc; } catch (e) { console.warn('[Brasileirão B] espectros (antes do jogo):', e); }   // (8.16.0) o veto da médica, o reserva que começa e o porquê (esc.causa)
       await telaPreJogo(v, jn, esc);
       let sim = { placar: [0, 0], gols: [], min: 0 };
       // (8.0.7) do banco: a partida tem a duração inteira e começa no tempo e no minuto em que ele entra (no 2º tempo não roda o 1º);
@@ -3921,7 +3932,7 @@
         if (!esc.titular) cfg.competicao.nome = cfg.competicao.nome + ' · ' + Tf('você entra aos {0}\'', esc.entra);
         let solta = null; const H = { cfg, kits, antes: null, liberado: new Promise((ok) => { solta = ok; }) }; H.solta = () => solta();
         M.intRes = null; cfg.usuario.cobra = true;                        // (8.16.0) neste jogo o técnico cobra depois o que você prometeu (cobrarIntervalo, cobrarPenaltis): a mariposa avisa
-        H.p = Historia.partida({ cfg, inicio, aviso: '', aoIntervalo: () => vestiarioIntervalo(cfg),   // (8.1.4) a conversa do vestiário no intervalo
+        H.p = Historia.partida({ cfg, espectros: 'clube', inicio, aviso: '', aoIntervalo: () => vestiarioIntervalo(cfg),   // (8.1.4) a conversa do vestiário no intervalo
           aoPronto: async () => {
             const st0 = G.state; G.state = 'paused';                       // parado até o jogador sair da tela de enfrentamento
             await H.liberado; G.state = st0 === 'paused' ? 'play' : st0;
@@ -3943,7 +3954,8 @@
       };
       let r = null, H = null;
       try {
-        if (esc.titular) {
+        if (esc.fora) { r = await telaSimulacao(v, jn, esc, simularPartida(v, jn, esc)); if (r) sim = { placar: r.placar.slice(), min: 0, pen: r.penaltis || null }; r = null; }   // (8.16.0) fora do jogo de hoje: só o placar
+        else if (esc.titular) {
           const E = await telaEnfrentamento(v, jn, esc, (kits) => { if (H) { try { Historia.abortar(); } catch (e) { /* nada */ } } H = montarJogo(kits); });
           if (E.simular) { if (H) try { Historia.abortar(); } catch (e) { /* nada */ } H = null; await E.fechar(); r = await telaSimulacao(v, jn, esc, simularPartida(v, jn, esc)); }   // (8.0.54) simulou: o resultado vem da simulação, o resto do dia segue igual
           else {
@@ -3953,7 +3965,7 @@
         } else {
           let B = null; M.bancoMontado = false;   // (8.0.53) a primeira montagem do banco deste jogo monta o estádio inteiro
           const E = await telaEnfrentamento(v, jn, esc, (kits) => { if (B) desmontarBanco(B); B = prepararBanco(v, jn, kits); });
-          if (E.simular) { if (B) try { desmontarBanco(B); } catch (e) { /* nada */ } B = null; await E.fechar(); r = await telaSimulacao(v, jn, esc, simularPartida(v, jn, esc)); if (esc.naoEntra && r) { sim = { placar: r.placar.slice(), min: 0 }; r = null; } }   // (8.1.1) simulou e ele não entrou: só o placar   // (8.0.54) do banco também: a simulação conta os minutos depois da entrada
+          if (E.simular) { if (B) try { desmontarBanco(B); } catch (e) { /* nada */ } B = null; await E.fechar(); r = await telaSimulacao(v, jn, esc, simularPartida(v, jn, esc)); if (esc.naoEntra && r) { sim = { placar: r.placar.slice(), min: 0, pen: r.penaltis || null }; r = null; } }   // (8.1.1) simulou e ele não entrou: só o placar   // (8.0.54) do banco também: a simulação conta os minutos depois da entrada
           else {
           if (!B || String(B.kits) !== String(E.kits)) { if (B) desmontarBanco(B); B = prepararBanco(v, jn, E.kits); }
           await E.fechar();
@@ -4018,7 +4030,7 @@
       const nj = !r && !!esc.naoEntra;                                   // (8.1.1) ficou no banco o jogo inteiro
       const st = (r && r.estatisticas) || {}, gols = r ? r.gols | 0 : 0, ass = st.assist | 0, nota = r ? +r.nota || 6 : nj ? 0 : 5;
       const gkEu = posJ() === 'GK', df = gkEu ? st.defesas | 0 : 0, sg = gkEu && r && esc.titular && !r.expulso && eles === 0 ? 1 : 0;   // (8.14.0) você no gol: as defesas e o jogo sem sofrer gol
-      let pen = r && r.penaltis ? r.penaltis.slice() : null;
+      let pen = r && r.penaltis ? r.penaltis.slice() : sim && sim.pen ? sim.pen.slice() : null;   // (8.16.0) simulou sem entrar: os pênaltis que apareceram na tela são os que valem
       const cj = !!(T0.copas[v.comp] && (T0.copas[v.comp].cont || T0.copas[v.comp].po)), empatou = pedePenaltis(T0, v, nosso, nos, eles);   // (8.0.29) continental: pênaltis só na final empatada ou no agregado empatado da volta · (8.1.14) e os playoffs
       if (cj && !empatou) pen = null;
       if (!pen && v.comp !== 'liga' && empatou) { const p = penaltis(nosso, adv); pen = p; }   // mata-mata empatado que acabou sem os pênaltis no motor: decide aqui
@@ -4087,8 +4099,8 @@
 .sbInfo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sbCard{background:#241b12;border:2px solid #4a3622;padding:7px 9px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .sbCard h4{margin:0;font:700 11px/1.1 var(--font-display,monospace);color:#f2c230;letter-spacing:.05em;text-transform:uppercase}
-.sbCard p{margin:0;font-size:11px}.sbTag{display:inline-block;font:700 11px/1 var(--font-display,monospace);padding:4px 7px;border:2px solid #000;background:#8fd16a;color:#10200a}
-.sbTag.banco{background:#c9d2e6;color:#1a1f2c}
+.sbCard p{margin:0;font-size:12px}.sbTag{display:inline-block;font:700 11px/1 var(--font-display,monospace);padding:4px 7px;border:2px solid #000;background:#8fd16a;color:#10200a}
+.sbTag.banco{background:#c9d2e6;color:#1a1f2c}.sbCausa{min-width:46px;min-height:44px;margin-left:8px;padding:0;border:2px solid #5ab0e8;background:#14233c;display:inline-grid;place-items:center;vertical-align:middle;cursor:pointer;touch-action:none}
 .sbBarra{position:relative;height:12px;background:#3a2c1e;border:2px solid #000}.sbBarra b{position:absolute;left:0;top:0;bottom:0;background:#f2c230}
 .sbBarra i{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;opacity:.7}
 .sbLeg{display:flex;justify-content:space-between;font-size:9px;opacity:.75}
@@ -4134,24 +4146,26 @@
         pinta(); (document.getElementById('raizJogo') || document.body).appendChild(el);
       });
     }
+    const TX_CAUSA = ['Hoje você assiste. No próximo eu quero contar com você.', 'Começa no banco. No segundo tempo eu vou precisar de você.'], t0Causa = (esc) => T(!esc.fora && souGoleiro() ? 'Fica no banco e presta atenção no jogo. Se precisar, eu te chamo no fim.' : TX_CAUSA[esc.fora ? 0 : 1]);   // (8.16.0) a fala do técnico quando o banco é por causa dos espectros
     function telaPreJogo(v, jn, esc) {
       cssSb();
       return new Promise((ok) => {
         const P = pro(), c = P.conf == null ? CONF0 : P.conf, T0 = temp(), tec = clube().tecnico;
-        const fala = esc.titular ? (esc.motivo === 'sempre' ? T('Você é peça fundamental. Vai pra cima deles!') : esc.motivo === 'manteve' ? Tg('Você foi muito bem no último jogo: continua no time titular.') : T('Eu estou de olho no seu esforço: hoje você começa jogando. Não me decepcione!'))
+        const fala = esc.causa ? t0Causa(esc) : esc.titular ? (esc.motivo === 'sempre' ? T('Você é peça fundamental. Vai pra cima deles!') : esc.motivo === 'manteve' ? Tg('Você foi muito bem no último jogo: continua no time titular.') : T('Eu estou de olho no seu esforço: hoje você começa jogando. Não me decepcione!'))
           : c < 35 ? T('Fica no banco e presta atenção no jogo. Se precisar, eu te chamo no fim.') : T('Começa no banco. No segundo tempo eu vou precisar de você.');
         const el = document.createElement('div'); el.className = 'sbTela';
         el.innerHTML = '<div class="sbCaixa"><div class="sbComp">' + escH(nomeComp(T0, v)) + ' · ' + escH(T(DIAS[semanaDe(v.dia)])) + ' ' + escH(fmt(v.h)) + '</div>'
           + '<div class="sbVs">' + ladoHtml(jn.c, T('CASA'), jn.f) + '<span class="sbX">X</span>' + ladoHtml(jn.f, T('FORA'), jn.c) + '</div>'
-          + '<div class="sbInfo"><div class="sbCard"><h4>' + escH(T('Você')) + '</h4><p><span class="sbTag' + (esc.titular ? '' : ' banco') + '">' + escH(esc.titular ? T('TITULAR') : T('NO BANCO')) + '</span></p>'
-          + '<p>' + escH(esc.titular ? T('Você joga os 90 minutos.') : souGoleiro() ? T('Você só entra se o goleiro titular se machucar.') : Tf('O técnico deve te colocar por volta dos {0} minutos.', esc.entra)) + '</p></div>'
+          + '<div class="sbInfo"><div class="sbCard"><h4>' + escH(T('Você')) + '</h4><p><span class="sbTag' + (esc.titular ? '' : ' banco') + '">' + escH(esc.titular ? T('TITULAR') : esc.fora ? T('FORA DO JOGO') : T('NO BANCO')) + '</span>' + (esc.causa ? '<button type="button" class="sbCausa" data-causa="1" aria-label="' + escH(S().esp ? S().esp.tit() : '') + '"></button>' : '') + '</p>'
+          + '<p>' + escH(esc.titular ? T('Você joga os 90 minutos.') : esc.causa ? esc.causa.txt : souGoleiro() ? T('Você só entra se o goleiro titular se machucar.') : Tf('O técnico deve te colocar por volta dos {0} minutos.', esc.entra)) + '</p></div>'
           + '<div class="sbCard"><h4>' + escH(Tf('Confiança do técnico: {0}/100', c)) + '</h4>' + barraConf(c) + '</div></div>'
           + '<div class="sbCard"><h4>' + escH(tec) + '</h4><p>“' + escH(fala) + '”</p></div>'
           + '<div class="sbBtns"><button type="button" class="sbBtn sec" data-cl="1">' + escH(T('Classificação')) + '</button><button type="button" class="sbBtn" data-ir="1">' + escH(T('Continuar')) + '</button></div></div>';   // (8.0.17) a seguir vem a tela de enfrentamento
         (document.getElementById('raizJogo') || document.body).appendChild(el);
         api.preto(false, 300);
+        { const bc = el.querySelector('[data-causa]'); if (bc) { const EF = window.FutebolJS._efeitos; bc.innerHTML = EF ? EF.ico('mascara', 22) : ''; bc.onclick = () => { if (S().esp) S().esp.registro(esc.causa.eixo); }; } }   // (8.16.0, pedido do Herick) a máscara: o banco de hoje é por causa dos espectros
         el.querySelector('[data-cl]').onclick = () => telaClassificacao();
-        el.querySelector('[data-ir]').onclick = async () => { el.querySelector('[data-ir]').disabled = true; await api.preto(true, 250); el.remove(); ok(); };   // (8.0.32) era 400 ms
+        el.querySelector('[data-ir]').onclick = async () => { el.querySelector('[data-ir]').disabled = true; if (S().esp) S().esp.fecharReg(); await api.preto(true, 250); el.remove(); ok(); };   // (8.0.32) era 400 ms
       });
     }
     // (8.0.53, pedido do Herick: "para passar de uma tela para outra tá demorando, e fica travado numa tela que eu não consigo interagir")
@@ -4252,7 +4266,7 @@
         const acabar = () => {
           if (fim) return; fim = true; clearInterval(iv); while (i < ev.length) linha(ev[i++]); rel.textContent = T('Fim de jogo'); bar.style.width = '100%';
           if (r.penaltis) { const lp = document.createElement('li'); lp.textContent = Tf('Pênaltis: {0} x {1}', casa ? r.penaltis[0] : r.penaltis[1], casa ? r.penaltis[1] : r.penaltis[0]); ul.appendChild(lp); }   // (o placar da casa primeiro, como no pós-jogo)
-          const li = document.createElement('li'); li.className = 'eu'; li.textContent = esc.naoEntra ? T('Ficou no banco o jogo inteiro') : Tf('Sua nota: {0}', r.nota.toFixed(1)); ul.appendChild(li); ul.scrollTop = ul.scrollHeight;   // (8.1.1) quem não entrou não tem nota   // (8.1.2) a linha "Sua nota" não aparecia: o comando que a põe na lista tinha ficado dentro do comentário
+          const li = document.createElement('li'); li.className = 'eu'; li.textContent = esc.fora ? T('Fora do jogo') : esc.naoEntra ? T('Ficou no banco o jogo inteiro') : Tf('Sua nota: {0}', r.nota.toFixed(1)); ul.appendChild(li); ul.scrollTop = ul.scrollHeight;   // (8.1.1) quem não entrou não tem nota   // (8.1.2) a linha "Sua nota" não aparecia: o comando que a põe na lista tinha ficado dentro do comentário
           bts.innerHTML = '<button type="button" class="sbBtn" data-c="1">' + escH(T('Continuar')) + '</button>';
           bts.querySelector('[data-c]').onclick = async (e2) => { e2.currentTarget.disabled = true; try { await api.preto(true, 250); } catch (er) { /* nada */ } el.remove(); ok(r); };
         };
@@ -4487,11 +4501,11 @@
         }
         const res = R.venceu ? T('VITÓRIA') : R.empate ? T('EMPATE') : T('DERROTA');
         const tec = clube().tecnico, falaTecGk = (q) => T(q.pd ? 'Pênalti defendido vale por um gol. Hoje valeu o jogo.' : q.sg && q.df >= 4 ? 'Ninguém passou por você hoje. Isso começa aí atrás.' : q.sg ? 'Jogo sem sofrer gol. É assim que se dorme bem.' : q.df >= 6 ? 'Sem você no gol, eu nem queria ver esse placar.' : q.bom ? 'Bom jogo no gol. A defesa inteira joga mais calma com você.' : q.eles >= 4 ? 'Tantas bolas na rede doem em todo mundo. A culpa não é só sua: amanhã a gente arruma a zaga também.' : 'Hoje não foi o seu dia no gol. Esfria a cabeça, que goleiro tem memória curta.');   // (8.14.0)
-        const fala = R.naoEntrou ? Tg('Não foi dessa vez. Fica pronto, que a chance vem.') : R.gk && !R.expulso && !R.semJogo ? falaTecGk(R) : (R.gols | 0) >= 5 ? T('Cinco gols. Eu nunca treinei ninguém que fizesse isso. Obrigado.') : (R.gols | 0) >= 4 ? T('Quatro gols! Hoje você jogou por três.') : R.semJogo ? T('O jogo não aconteceu como devia...') : R.bom ? (R.nota >= 8 ? T('Que jogo! É disso que eu preciso.') : T('Bom jogo. Continua assim.')) : R.expulso ? Tg('Expulso?! Assim você complica o time inteiro.') : Tg('Hoje não foi o seu dia. Treina, cuida do corpo e volta melhor.');
+        const fala = R.esc && R.esc.fora ? T('Hoje você assiste. No próximo eu quero contar com você.') : R.naoEntrou ? Tg('Não foi dessa vez. Fica pronto, que a chance vem.') : R.gk && !R.expulso && !R.semJogo ? falaTecGk(R) : (R.gols | 0) >= 5 ? T('Cinco gols. Eu nunca treinei ninguém que fizesse isso. Obrigado.') : (R.gols | 0) >= 4 ? T('Quatro gols! Hoje você jogou por três.') : R.semJogo ? T('O jogo não aconteceu como devia...') : R.bom ? (R.nota >= 8 ? T('Que jogo! É disso que eu preciso.') : T('Bom jogo. Continua assim.')) : R.expulso ? Tg('Expulso?! Assim você complica o time inteiro.') : Tg('Hoje não foi o seu dia. Treina, cuida do corpo e volta melhor.');
         const el = document.createElement('div'); el.className = 'sbTela';
         el.innerHTML = '<div class="sbCaixa"><div class="sbComp">' + escH(nomeComp(T0, v)) + ' · ' + escH(res) + (R.pen ? ' · ' + escH(Tf('Pênaltis: {0} x {1}', R.casa ? R.pen[0] : R.pen[1], R.casa ? R.pen[1] : R.pen[0])) : '') + '</div>'
           + '<div class="sbVs">' + ladoHtml(R.jn.c, R.jn.c === nosso ? T('NÓS') : '', R.jn.f) + '<span class="sbPlacar">' + gc + ' x ' + gf + '</span>' + ladoHtml(R.jn.f, R.jn.f === nosso ? T('NÓS') : '', R.jn.c) + '</div>'
-          + '<div class="sbInfo"><div class="sbCard"><h4>' + escH(T('Sua partida')) + '</h4><p>' + escH(R.naoEntrou ? T('Sem nota') : Tf('Nota {0} · {1} gol(s) · {2} assistência(s)', R.nota.toFixed(1), R.gk ? R.df : R.gols, R.gk ? R.eles : R.ass)) + '</p><p>' + escH(R.esc.titular ? T('Titular, 90 minutos') : R.naoEntrou ? T('Ficou no banco o jogo inteiro') : Tf('Entrou aos {0}\' ({1} minutos)', R.esc.entra, R.min)) + '</p>'
+          + '<div class="sbInfo"><div class="sbCard"><h4>' + escH(T('Sua partida')) + '</h4><p>' + escH(R.naoEntrou ? T('Sem nota') : Tf('Nota {0} · {1} gol(s) · {2} assistência(s)', R.nota.toFixed(1), R.gk ? R.df : R.gols, R.gk ? R.eles : R.ass)) + '</p><p>' + escH(R.esc.titular ? T('Titular, 90 minutos') : R.esc.fora ? T('Fora do jogo') : R.naoEntrou ? T('Ficou no banco o jogo inteiro') : Tf('Entrou aos {0}\' ({1} minutos)', R.esc.entra, R.min)) + '</p>'
           + '<p>' + escH(Tf('{0}: confiança de {1} para {2}', R.bom ? T('Jogo bom') : R.naoEntrou ? T('Não entrou') : T('Jogo abaixo'), R.c0, R.c1)) + '</p>' + barraConf(R.c1) + famaHtml() + '</div>'
           + '<div class="sbCard"><h4>' + escH(T('Pagamento')) + '</h4><ul class="sbLista"><li><span>' + escH(T('Por jogo')) + '</span><span>' + R.pag.base + '</span></li>'
           + '<li><span>' + escH(R.gk ? T('Sem sofrer gol') : Tf('Gols ({0})', R.gols)) + '</span><span>' + R.pag.gol + '</span></li><li><span>' + escH(Tf(R.gk ? 'Defesas ({0})' : 'Assistências ({0})', R.gk ? R.df : R.ass)) + '</span><span>' + R.pag.ass + '</span></li>'
@@ -4573,7 +4587,7 @@
     //   empresário consegue (1 a 3) e, se o contrato acaba nesta janela, a renovação com o clube atual
     function gerarPropostasJanela(tipo) {
       const P = pro(), T0 = temp(), d = dados(), e = empDaJanela(inicioJanela(hoje())), score = desempenhoJanela(), pers = personalidade();
-      const R = rankingTimes(T0), pos0 = Math.max(0, R.indexOf(P.clube)), usados = new Set([P.clube]), out = [];
+      const R = rankingTimes(T0), pos0 = Math.max(0, R.indexOf(P.clube)), usados = new Set([P.clube]), out = [], hum = Espectros.virou('humildeP') ? 0.95 : 1;   // (8.16.0) Muito humilde: não faz leilão, as propostas vêm 5% menores
       const pega = (l) => l[Math.floor(Math.random() * l.length)];
       const escolher = (pMelhor) => {
         let pool = [];
@@ -4589,7 +4603,7 @@
       const oferta = (k, emp) => {
         let r = R.indexOf(k); if (r < 0 && MUg && MUg.paisDe(k) === 'BR') r = rBR(k);
         const m = clampN(0.85 + (score - 6) * 0.12, 0.8, 1.25), kG = 1 - 0.3 * ganancia(), sb = emp ? emp.sal : 0;
-        const base = Math.round(tetoSal(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(r)) * fatorTopo(k) * m * kG) * (1 + sb)) / 5) * 5;   // (8.0.29) clube de fora: o salário pelo nível e pelo país   // (8.1.1) até 2 mil pela proposta; com o empresário, até 3 mil
+        const base = Math.round(tetoSal(tetoProposta((MUg && MUg.paisDe(k) !== 'BR' ? MUg.salarioFora(k) : salarioDoClube(r)) * fatorTopo(k) * m * kG) * (1 + sb)) * hum / 5) * 5;   // (8.0.29) clube de fora: o salário pelo nível e pelo país   // (8.1.1) até 2 mil pela proposta; com o empresário, até 3 mil
         return { k, base, gol: Math.round(base * 0.04), ass: Math.round(base * 0.02), vit: Math.round(base * 0.12), luvas: Math.round(base * 1.8 / 10) * 10,
           extra: pers === 'problematico' ? EXTRA_PROBLEMATICO : 0, meses: emp ? pega(emp.meses) : pega([6, 12]), emp: emp ? emp.id : 0, melhor: r < pos0 };
       };
@@ -4600,6 +4614,7 @@
         const nCasa = out.length, ks = MUg.escolherFora(nCasa, { clube: P.clube, score, pMelhor: e ? e.melhor : 0, pers });
         ks.forEach((k, i) => { const o = oferta(k, i < nCasa - (e ? e.times : 0) ? null : e); o.fora = true; o.melhor = forcaNum(k) > forcaNum(P.clube); out.push(o); });
       } catch (er) { console.warn('[Brasileirão B] propostas de fora:', er); }
+      if (MUg && Espectros.virou('humildeN')) try { const kx = MUg.escolherFora(3, { clube: P.clube, score, pMelhor: 0.6, pers }).find((k) => !out.some((o) => o.k === k)); if (kx) { const o = oferta(kx, null); o.fora = true; o.melhor = forcaNum(kx) > forcaNum(P.clube); out.push(o); } } catch (er) { console.warn('[Brasileirão B] proposta da mala:', er); }   // (8.16.0) o empresário da mala lembrou dele
       if ((P.contrato.fim | 0) <= hoje() + 31) {                          // o contrato acaba nesta janela: o clube oferece renovar
         const C = P.contrato, mR = score >= 7.5 ? 1.15 : score >= 6.5 ? 1.05 : 0.97, sb = e ? e.sal : 0, base = Math.round(tetoSal((C.base | 0) * mR * (1 + sb)) / 5) * 5;   /* (8.1.1) renovar nunca passa dos 3 mil */
         out.unshift({ k: P.clube, renova: true, base, gol: Math.round((C.gol | 0) * mR), ass: Math.round((C.ass | 0) * mR), vit: Math.round((C.vit | 0) * mR), luvas: Math.round(base * 0.8 / 10) * 10,
@@ -5357,6 +5372,12 @@
         .catch((e) => console.warn('[Brasileirão] seleção:', e));
     } catch (e) { console.warn('[Brasileirão] seleção:', e); }
     metroApi.selecao = () => SELg;
+    // (8.16.0, pedido do Herick) o que os espectros.js e espectrosCenas.js usam da carreira: o número, o elenco de verdade (as cenas), a suspensão, a confiança do técnico e a popularidade
+    metroApi.numero = () => numJ(); metroApi.elencoCena = () => (contratado() ? timeMotor(clube(), { voce: posJ() }) : null); metroApi.presidente = () => { const q = presidenteDoClube(); return { nome: q.nome, fem: q.fem != null ? !!q.fem : q.genero === 'F', ap: q.ap || q.aparencia || q }; };
+    metroApi.esp = {
+      suspender: (n) => { try { const H = lerHistorico(), f = fichaDe(H, 'sb_' + pro().clube, CHAVE_VOCE); f.suspenso = Math.max(0, (f.suspenso | 0) + n); salvo.gravar('futebolJs.historico.v1', H); } catch (e) { console.warn('[Brasileirão] suspensão:', e); } },
+      suspenso: () => { const f = fichaVoce(); return f ? f.suspenso | 0 : 0; }, confianca: (n) => mudarConf(n, 'historia'), popular: (n) => { const P = pro(); popularidade.somar(P.clube, n, 'história dos espectros'); }, classico: (k) => !!classicoEntre(pro().clube, k),
+    };
     // (8.5.2, pedido do Herick) O MELHOR DO MUNDO (melhorMundo.js: a avaliação, o calendário e a repercussão; premiacao.js: a cerimônia) e o PRESIDENTE (presidente.js)
     let MDOg = null;
     try {
@@ -5815,6 +5836,9 @@
     "FORA": ["AWAY", "VISITANTE", "TRASFERTA", "EXTÉRIEUR"],
     "Você": ["You", "Tú", "Tu", "Toi"],
     "TITULAR": ["STARTER", "TITULAR", "TITOLARE", "TITULAIRE"],
+    "Fora do jogo": ["Not playing", "Fuera del partido", "Fuori dalla partita", "Hors du match"],
+    "FORA DO JOGO": ["NOT PLAYING", "FUERA DEL PARTIDO", "FUORI DALLA PARTITA", "HORS DU MATCH"],
+    "Hoje você assiste. No próximo eu quero contar com você.": ["Today you watch. I want to count on you for the next one.", "Hoy miras. Para el próximo quiero contar contigo.", "Oggi guardi. Per la prossima voglio contare su di te.", "Aujourd’hui, tu regardes. Au prochain match, je veux pouvoir compter sur toi."],
     "NO BANCO": ["ON THE BENCH", "EN EL BANQUILLO", "IN PANCHINA", "SUR LE BANC"],
     "Você joga os 90 minutos.": ["You play the full 90 minutes.", "Juegas los 90 minutos.", "Giochi tutti i 90 minuti.", "Tu joues les 90 minutes."],
     "A ordem soma nota, jogos sem sofrer gol, defesas e gols sofridos.": ["The order weighs rating, clean sheets, saves and goals conceded.", "El orden suma nota, partidos sin recibir gol, atajadas y goles recibidos.", "L'ordine somma voto, partite senza subire gol, parate e gol subiti.", "L'ordre additionne note, matchs sans encaisser, arrêts et buts encaissés."],

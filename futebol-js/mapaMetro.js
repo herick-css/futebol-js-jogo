@@ -113,7 +113,7 @@
     }
 
     // ================================================================ O QUE A HUD PERGUNTA
-    const estado = {}; const J = { e: estado, fmt: hh, ceu, pos: () => (L.I ? pos() : { x: 0, z: 0 }), get ocupado() { return !!M.ocupado || !!document.getElementById('mtCard'); }, mil: (n) => String(n | 0).replace(/\B(?=(\d{3})+$)/g, '\u202f') };
+    const estado = {}; const J = { e: estado, fmt: hh, ceu, get jeito() { const P = S() && S().esp; return P ? { nome: () => P.tit(), novo: () => P.novo(), abrir: () => P.registro() } : null; },   /* (8.16.0) o registro dos espectros */ pos: () => (L.I ? pos() : { x: 0, z: 0 }), get ocupado() { return !!M.ocupado || !!document.getElementById('mtCard'); }, mil: (n) => String(n | 0).replace(/\B(?=(\d{3})+$)/g, '\u202f') };
     function ler() {
       const d = dd(), I = inf() || {}, A = C.AF(), H = A ? A.hud() : null, F = C.SB() && C.SB().fama ? C.SB().fama.info() : null; Object.assign(estado, { hora: d.hora, dia: d.dia | 0, fakes: d.fakes | 0, idade: t(TM.idade, I.idade || 18), les: H, fama: F ? { v: Math.round(F.v), tend: F.tend, seg: F.segTxt } : null }); return estado;
     }
@@ -161,7 +161,8 @@
       if (pc && sem && !l.aqui) lin.push([M.fam.naoVaiTxt(), '']); else if (pc && fora && !l.aqui && !l.fechado && !SEM_PAR[k]) lin.push([t(TM.parTrab, pc.nome, T(fora.onde), hh(fora.volta)), '']);
       const op = (x) => () => C.ir(k, Object.assign({ levar: leva && m.levaPar !== false }, x)), O = l.fechado ? null : opcoes(k, ch); if (l.fechado) ops.push({ t: T(TX.fechado), off: true }); else if (k === 'ct' && l.selo === 'jogo') { ops.push({ t: T(TM.delIr), pri: true, fn: op({ ct: 'viagem' }) }); if (C.abertoK('ct')) ops.push({ t: T(TM.delCT), fn: op({ ct: 'ct' }) }); }
       else if (O) for (const x of O) ops.push({ t: x.nome, sub: x.abre ? t(TX.abreAs, hh(x.abre)) : x.sub || '', off: !!x.abre, pri: !x.abre, fn: op({ v: x.v }) }); else ops.push({ t: T(l.aqui ? TM.entrarAqui : TM.ir), sub: l.aqui ? '' : dur(min), pri: true, fn: op({}) });
-      return { linhas: lin, ops, par: leva ? { nome: pc.nome, on: m.levaPar !== false } : null };
+      const EF = window.FutebolJS && window.FutebolJS._efeitos, efeitos = EF && l.selo === 'jogo' && !l.fechado && !estado.les ? () => EF.fila({ cabe: ops.length > 1 ? 1 : 4,   /* com duas ações o cartão não tem lugar para mais de um selo */ jogo: g, viagem: C.minViagem(), dur: dur(C.minViagem()), aberto: (q, h) => C.abertoK(q, h), ir: (q) => C.ir(q, Object.assign({}, q === 'rest' ? { v: 'jap' } : {})) }) : null;   // (8.16.0, pedido do Herick) o que ajuda e o que atrapalha no jogo de hoje, no cartão do estádio
+      return { linhas: lin, ops, efeitos, par: leva ? { nome: pc.nome, on: m.levaPar !== false } : null };
     };
     J.levar = () => { const m = mt(); m.levaPar = m.levaPar === false; };
     J.hoje = () => {

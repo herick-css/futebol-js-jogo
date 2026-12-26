@@ -359,14 +359,14 @@
     if (!pag && ABRE[tom] && Math.random() < 0.45) txt = T(pick(ABRE[tom])) + '\n' + txt;   // a abertura e o fecho em linhas próprias (como num post de verdade)
     if (FECHA[tom] && Math.random() < (pag ? 0.25 : 0.55)) { const f = T(pick(FECHA[tom])), w = f.split(' ').pop().toLowerCase(); if (txt.toLowerCase().indexOf(w) < 0) txt = txt + '\n' + f; }   // (sem repetir palavra: "merecido demais / brabo demais")
     const tg = Math.random();
-    if (tg < 0.35) txt += ' #' + semEsp(ctx.nome); else if (tg < 0.55 && ctx.sigla) txt += ' #' + semEsp(ctx.sigla) + (ctx.adv ? 'x' + semEsp(ctx.adv).slice(0, 3).toUpperCase() : ''); else if (tg < 0.75 && TAGS[tom]) txt += ' ' + T(pick(TAGS[tom]));
+    if (tg < 0.35) txt += ' #' + semEsp(ctx.apelido && Math.random() < 0.6 ? ctx.apelido : ctx.nome); else if (tg < 0.55 && ctx.sigla) txt += ' #' + semEsp(ctx.sigla) + (ctx.adv ? 'x' + semEsp(ctx.adv).slice(0, 3).toUpperCase() : ''); else if (tg < 0.75 && TAGS[tom]) txt += ' ' + T(pick(TAGS[tom]));
     const base = Math.max(300, ctx.seg || 5000), k = pag ? 0.02 + Math.random() * 0.05 : 0.0006 + Math.random() * 0.01;
     const curt = Math.round(Math.pow(base, 0.92) * k * (b.tom < 0 ? 0.8 : 1)), comp = Math.round(curt * (0.08 + Math.random() * 0.25));
     return { tipo: 'post', nome: nm, arroba: '@' + arroba, ok: pag, txt, curt: numTxt(T, curt), comp: numTxt(T, comp), min: 1 + Math.floor(Math.random() * 58), cor: pick(['#e8742a', '#2a64b8', '#4f9a3f', '#c8352b', '#7a4fb0', '#3fb7b0', '#f2c230']) };
   }
   function montarManchete(T, b, ctx) {
     const jornal = Math.random() < 0.5;
-    return { tipo: jornal ? 'jornal' : 'portal', veic: LOCAIS[ctx && ctx.pais] && Math.random() < 0.5 ? pick(LOCAIS[ctx.pais].j) : jornal ? pick(JORNAIS) : pick(PORTAIS), h: preencher(T, b.h, ctx), l: preencher(T, b.l, ctx), tom: b.tom };
+    return { tipo: jornal ? 'jornal' : 'portal', veic: LOCAIS[ctx && ctx.pais] && Math.random() < 0.5 ? pick(LOCAIS[ctx.pais].j) : jornal ? pick(JORNAIS) : pick(PORTAIS), h: (ctx.apelido && Math.random() < 0.45 ? '\u201c' + ctx.apelido + '\u201d: ' : '') + preencher(T, b.h, ctx),   /* (8.16.0) o apelido na manchete */ l: preencher(T, b.l, ctx), tom: b.tom };
   }
   // o que aparece: 1 a 3 cartões. A manchete abre quando o assunto é grande (ou 40% das vezes); depois os posts
   function gerar(T, ctx) {

@@ -1447,7 +1447,7 @@
     let r = null;
     const bola = (on) => { try { if (window.FutebolCosmeticos && FutebolCosmeticos.usarBola) FutebolCosmeticos.usarBola(on && cfgE.bola ? cfgE.bola : null); } catch (e) { /* bola padrão */ } };   // (7.4.10)
     try {
-      r = await Historia.partida({ cfg: cfgE, aviso: '', podeSalvar: !retomar, retomar: retomar ? retomar.estado : null,
+      r = await Historia.partida({ cfg: cfgE, espectros: false,   /* (8.16.0) a partida livre não é da história */ aviso: '', podeSalvar: !retomar, retomar: retomar ? retomar.estado : null,
         aoPronto: () => { bola(true); if (retomar) return preto(false, 450); return abertura(J, cfgE).catch((e) => { console.error('[Livre] abertura:', e); return preto(false, 400); }); } });
       if (r && r.salvo) r.salvo = { estado: r.salvo, clima: cfgE.clima, horario: cfgE.horario };
     } catch (e) { console.error('[Livre] partida:', e); try { Historia.abortar(); } catch (e2) { /* nada */ } }
@@ -1762,7 +1762,7 @@
       const time = (k) => { const t = TD(k) || TV(k), tm = TD(k) ? SBD.timeMotor(TD(k)) : VZD.timeMotor(TV(k)); return { k, nome: nomeT(k), sigla: t.sigla || t.nome, cores: coresOnibus(t), emblema: tm.emblema, uni: tm.uniforme }; };
       const vc = J.voce || (PARTIDA.usuario && !PARTIDA.controleTime && PARTIDA.usuario.aparencia ? Object.assign({ nome: PARTIDA.usuario.nome, numero: PARTIDA.usuario.numero }, PARTIDA.usuario.aparencia) : null);
       return { a: time(J.a), b: time(J.b), casa: !!J.casa, neutro: !!J.neutro, nomeEst: A ? A.nome : '', horario: PARTIDA.horario, clima: PARTIDA.clima, voce: vc,
-        jogadores: (k) => { const L = titularesDe(J.S, k).slice(); return k === J.a && vc ? [Object.assign({ voce: true }, vc)].concat(L.filter((j) => j.pos !== (vc.pos || ''))).slice(0, 11) : L; },
+        jogadores: (k) => { let L = titularesDe(J.S, k).slice(); if (!L.length) L = (TEAMS[k === J.a ? 0 : 1] || []).filter((p) => !p.out && !p.voce && !p.isUser).map((p) => Object.assign({ nome: p.nome, numero: p.numero, pos: p.role }, p.dados)); /* (8.16.0) o time pequeno do interior não tem elenco guardado: valem os que vão jogar (a chegada dele travava a abertura) */ return k === J.a && vc ? [Object.assign({ voce: true }, vc)].concat(L.filter((j) => j.pos !== (vc.pos || ''))).slice(0, 11) : L; },
         viajante, figurante, tecnico: (k) => tecnicoDe(k, true) };
     }
 
@@ -1774,11 +1774,20 @@
       if (v >= VS.N_ENTRADA) {                                          // (8.4.0) o túnel, com os dois times lado a lado (chegada.js)
         const CH = await Fases.carregar('chegada'), L = [0, 1].map((k) => { const X11 = TEAMS[k].filter((p) => !p.out), eu = X11.find((p) => p.voce || p.isUser); return (eu ? [eu] : []).concat(X11.filter((p) => p !== eu)); }), op = opTime();
         op.quantos = L.map((q) => q.length); op.bonecos = (k, i) => { const p = L[k][i], ap = p.voce && PARTIDA.usuario ? Object.assign({ pele: '#946042', cabelo: '#1C140F' }, PARTIDA.usuario.aparencia || {}, { capitao: !!PARTIDA.usuario.capitao }) : p.dados; return bonecoDoBanco(PARTIDA, k, ap, p.role, p.numero, !!p.voce, false); };
-        C = await CH.tunel(op); cenasVs.push(C); await corte(() => { C.quadro(0); scene.add(C.g); G.torcidaCena = C.som; legenda(C.leg); }); await plano1(C.dur, (tt) => C.quadro(tt)); await desmonta(C); return;
+        C = await CH.tunel(op); cenasVs.push(C); await corte(() => { C.quadro(0); scene.add(C.g); G.torcidaCena = C.som; legenda(C.leg); }); await plano1(C.dur, (tt) => C.quadro(tt)); await congelar(C); await desmonta(C); return;
       }
       await corte(() => { C = VS.entrada(v, { Y: -40, escudo: urlT(J.a) }); cenasVs.push(C); C.quadro(0); scene.add(C.g); G.torcidaCena = C.som; legenda(C.leg); });
       await plano1(C.dur, (tt) => C.quadro(tt));
+      await congelar(C);
       await desmonta(C);
+    }
+    // (8.16.0, pedido do Herick: "antes de cortar para o estádio, a cena congele, venha essa tela por cima") o último quadro do vestiário fica parado enquanto o J.antesDeEntrar
+    //   (serieb.js: o boneco com o que ajuda e o que atrapalha, efeitos.js) está na tela. PULAR a abertura inteira pula isto também; sem nada para mostrar, segue direto.
+    async function congelar(C) {
+      if (!J.antesDeEntrar || pular) return; const era = GANCHO_RENDER, q = Math.max(0, C.dur - 0.02); GANCHO_RENDER = () => { try { C.quadro(q); } catch (e) { /* a sala já saiu */ } }; let solta = null; legenda('');
+      const BP = [$('skipBtn'), pularEl].filter(Boolean); for (const b of BP) b.style.visibility = 'hidden';   // o PULAR da abertura não aparece por trás do boneco
+      try { solta = await J.antesDeEntrar(); } catch (e) { console.warn('[Livre] antes de entrar:', e); } for (const b of BP) b.style.visibility = '';
+      if (typeof solta === 'function') { await preto(true, 220); solta(); } GANCHO_RENDER = era;
     }
 
     // ------------------------------------------------------------------------ A ENTRADA (os dois times em fila, saindo do túnel)

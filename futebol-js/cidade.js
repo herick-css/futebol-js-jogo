@@ -2314,7 +2314,7 @@
       const G = new Geo(); for (const gx of [VARZEA_L.x0, VARZEA_L.x1]) { for (const t of [-GL / 2, GL / 2]) G.box(0.14, GA, 0.14, '#c9c9c0', gx, 0, cz + t); G.box(0.14, 0.14, GL + 0.14, '#c9c9c0', gx, GA, cz); }
       addMalha(G, 0, 0);
       S.redes.push({ x: VARZEA_L.x0, z: cz, larg: GL, alt: GA, prof: 1.4, dir: -1, y: 0 }, { x: VARZEA_L.x1, z: cz, larg: GL, alt: GA, prof: 1.4, dir: 1, y: 0 });
-      montarVarzeaCampeonato(); }
+      montarVarzeaCampeonato(); placaCampinho(); }
     redesDosGols();
 
     // --- lago (água 5 cm acima do chão pintado), píer de madeira e taboas
@@ -2382,6 +2382,11 @@
       leste: [-38, -30.5, -23, -15.5].map((z) => ({ x: VARZEA.x1 + 1.3, z })),               // os bancos da torcida, do lado de fora da cerca leste (de frente para o oeste; antes do prédio da esquina)
     };
   })();
+  // (8.16.0, pedido do Herick) Muito humilde: o campinho da várzea ganha o nome dele, num arco de madeira por cima do portão (lido dos dois lados). Uma malha e uma textura
+  function placaCampinho() {
+    const d = S && S.dados; if (!d || !d.campinhoNome || !S.grupo || S.arcoCampinho) return; const p = VZ.portao, w = 5.0, G = new Geo(), txt = Tf('Campinho {0}', nomeJog()); for (const s of [-1, 1]) { G.box(0.22, 3.5, 0.22, '#7a5230', p.x + s * (w / 2 + 0.1), 0, p.z); G.box(0.34, 0.16, 0.34, '#5b3a22', p.x + s * (w / 2 + 0.1), 3.5, p.z); } G.box(w + 0.5, 0.12, 0.2, '#5b3a22', p.x, 2.62, p.z);
+    const g = new THREE.Group(), m = G.malha(MAT), tex = guardar(texLetreiro(txt, '#1f6a3a', '#fff4c8', w, 0.72)), mf = guardar(new THREE.MeshLambertMaterial({ map: tex })), mb = guardar(new THREE.MeshLambertMaterial({ color: 0x1f6a3a })), b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.72, 0.1), [mb, mb, mb, mb, mf, mf]); b.position.set(p.x, 3.12, p.z); g.add(m, b); S.grupo.add(g); S.arcoCampinho = g;
+  }
   function montarVarzeaCampeonato() {
     const G0 = new Geo(), C = VZ.casa, CONC = '#a9a79f', CONC2 = '#8c8a83', MAD = '#a87844', MAD2 = '#9a6b3c', PE = '#6b4a2b';
     // --- a casinha da escada: cunha de concreto (2,3 m na porta, 0,7 m no fundo), laje inclinada, verga e os degraus descendo no escuro.
@@ -6254,7 +6259,7 @@
         const lesS = d.metro && d.metro.lesao && (d.dia | 0) >= (d.metro.lesao.ini | 0) && (d.dia | 0) <= (d.metro.lesao.fim | 0) || !!(d.metro && d.metro.licenca && (d.dia | 0) >= (d.metro.licenca.ini | 0) && (d.dia | 0) <= (d.metro.licenca.fim | 0));   // (8.0.28) lesionado: o sono não sobe a recuperação   // (8.0.58) nem na licença
         const ferS = d.metro && d.metro.ferias && d.metro.ferias.fim != null && (d.dia | 0) > (d.metro.ferias.ini | 0) && (d.dia | 0) <= (d.metro.ferias.fim | 0);   // (8.0.29) as noites da viagem de férias também não sobem
         if (nv === 0) { if (at && !lesS && !ferS) at.recuperacao = Math.min(10, r2((+at.recuperacao || 5) + 0.05)); Espectros.mover('disciplinado', 1.5, 'dormiu cedo'); }
-        else if (nv >= 2) Espectros.mover('disciplinado', -2, 'dormiu tarde');
+        else if (nv >= 2 || (nv === 1 && d.metro && d.metro.ativa && !d.metro.vila)) Espectros.mover('disciplinado', -2, 'dormiu tarde');   // (8.16.0) na cidade grande só existe o nível 1: sem isto, dormir tarde lá nunca pesava aqui
       }
     } catch (e) { /* sem sono */ }
     if (at) PERSONAGEM.atributos = Object.assign({}, at);
@@ -6975,6 +6980,7 @@
     return Object.assign(apiCasas(), { chao: (x, z) => livre(x, z, true), genteEm, passo, nomeAmigo, COM_CORACAO, longe: longeAgora, Calendario, CEMITERIO, PRACA_C, refazerJogador, descongelarAtor: descongelar, texLetreiro, quando: () => dataCurta() + ', ' + fmtHora(S.dados.hora), camera: () => camera, cena3d: () => scene, ctlEl: () => UI.ctl, mulher: fem, virarDia, irEmbora, PRACA, SPAWN, AV, aparenciaJog: personagemAparencia, daComida: (n) => { const d = S.dados; if (d.fomeDia !== d.dia) { d.fome = FOME_DO_DIA; d.fomeDia = d.dia; } d.fome = Math.max(0, (d.fome || 0) - n); d.comidas = (d.comidas || 0) + 1; d.comeuDia = d.dia; if (S.celular) S.celular._M.t = 0; } });
   }
   // (8.0.0) o que o metropole.js (a CIDADE GRANDE do Brasileirão A: o mapa, as viagens, os lugares, a casa, os veículos, os imóveis) usa daqui
+  function apiEspectros() { return Object.assign(apiRelacoes(), apiMetro(), { apPessoa, parAtual, apJoao, nomeJog, Amizade, placaCampinho, gravar: () => gravar(S.dados.ponto || 'chegada') }); }   // (8.16.0) os espectros na história (espectros.js e espectrosCenas.js)
   function apiMetro() {
     return Object.assign({}, apiSerieB(), apiCasas(), { DIAS_SEM, trovao: () => SomChuva.trovao(), apMapa: () => { const a = personagemAparencia() || {}; return { pele: a.pele, camisa: null }; },   /* (8.8.0) o mapa em ilha (mapaMetro.js) */ virarDia, prepararDia, agendarHoje, tickHorario, H_POR_S, esconderHud, atributosJogador, diaSemana, levantar, gastoNaTela, ganhoNaTela, somDinheiro, mostrarDinheiro,
       serieb: () => S.serieb || null, casasMod: () => S.casasMod || null, camera: () => camera, devLiberado: () => devLiberado, fecharDev, criarPessoa, sairDoLugar, entrarEm,
@@ -9664,6 +9670,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   //   banho: depois de jogar bola (d.precisaBanho) até tomar banho em casa.
   // (8.14.1, pedido do Herick) arrumar um emprego deixou de ser missão no modo carreira: é uma sugestão do guia (guiaCarreira.js)
   if (typeof I18N !== 'undefined') Object.assign(I18N, {
+    'Campinho {0}': ['{0} Field', 'Canchita {0}', 'Campetto {0}', 'Petit terrain {0}'],   // (8.16.0) o arco do campinho
     'E aí, João! Tô aqui conhecendo a cidade. Fala!': ['Hey, João! I’m just getting to know the town. What’s up?', '¡Hola, João! Estoy conociendo el pueblo. ¡Dime!', 'Ehi, João! Sto girando per il paese. Dimmi!', 'Salut, João ! Je découvre la ville. Dis-moi !'] });
   const NOME_LUGAR_EMPREGO = { cafeteria: 'na cafeteria', mercado: 'no Mercadinho Bom Preço', pizzaria: 'na pizzaria' };
   const ULTIMA_HORA_TURNO = { cafeteria: 16, mercado: 21, pizzaria: 23 };   // depois disso o patrão não deixa mais começar
@@ -11350,6 +11357,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (!longe && S.irmaos) try { S.irmaos.tick(dt); } catch (e) { if (!S.erroIrm) { S.erroIrm = true; console.warn('[Cidade] irmãos:', e); } }   // (8.4.22) a Violeta, o Índigo e o Breno
         for (const k of ['passeio', 'terreiro', 'festasVila', 'rasga', 'halloween']) if (!longe && S[k]) try { S[k].tick(dt); } catch (e) { if (!S['erro_' + k]) { S['erro_' + k] = true; console.warn('[Cidade] ' + k + ':', e); } }   // (8.11.0)
         if (longe && S.passeio && S.passeio._M.P) S.passeio.tick(dt); if (S.contatos) try { S.contatos.tick(dt); } catch (e) { if (!S.erroCont) { S.erroCont = true; console.warn('[Cidade] contatos:', e); } }
+        if (S.esp) try { S.esp.tick(dt); } catch (e) { if (!S.erroEspec) { S.erroEspec = true; console.warn('[Cidade] espectros:', e); } }   // (8.16.0) os espectros na história
         if (S.metro) try { S.metro.tick(dt); } catch (e) { if (!S.erroMetro) { S.erroMetro = true; console.warn('[Cidade] metropole:', e); } }   // (8.0.0) a cidade grande
         if (S.vidaB) try { S.vidaB.tick(dt); } catch (e) { if (!S.erroVidaB) { S.erroVidaB = true; console.warn('[Cidade] vida na Série B:', e); } }   // (8.1.2)
         if (S.metro && S.metro._M && S.metro._M.pen) try { S.metro._M.pen.tickRua(dt); } catch (e) { if (!S.erroPen) { S.erroPen = true; console.warn('[Cidade] pensão:', e); } }   // (8.1.11) a pensão também vence na cidadezinha
@@ -11388,6 +11396,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   function limpar() {
     if (!S) return;
     S.ativo = false; if (S.mapaIlha) try { S.mapaIlha.limpar(); } catch (e) { console.warn('[Cidade] mapa em ilha:', e); } GANCHO_RENDER = null; PAINEL = null; if (S.celular) try { S.celular.limpar(); } catch (e) { console.warn('[Cidade] celular:', e); } SomChuva.nivel(0);
+    if (S.esp) try { S.esp.limpar(); } catch (e) { console.warn('[Cidade] espectros:', e); }
+    if (S.efeitos) try { S.efeitos.limpar(); } catch (e) { console.warn('[Cidade] efeitos:', e); }
     if (S.mercado) try { S.mercado.limpar(); } catch (e) { console.warn('[Cidade] mercado:', e); }
     if (S.pizzaria) try { S.pizzaria.limpar(); } catch (e) { console.warn('[Cidade] pizzaria:', e); }
     if (S.restaurante) try { S.restaurante.limpar(); } catch (e) { console.warn('[Cidade] restaurante:', e); }
@@ -11487,6 +11497,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('carla').then((m) => { if (S && m && m.criar) S.carlaMod = m.criar(apiCarla()); }, (e) => console.warn('[Cidade] carla.js não veio:', e)));
       mods.push(Fases.carregar('rosa').then((m) => { if (S && m && m.criar) S.rosaMod = m.criar(apiRosa()); }, (e) => console.warn('[Cidade] rosa.js não veio:', e)));
       mods.push(Fases.carregar('toninho').then((m) => { if (S && m && m.criar) S.toninhoMod = m.criar(apiToninho()); }, (e) => console.warn('[Cidade] toninho.js não veio:', e)));   // (7.6.21) o Toninho fora da barbearia: a rotina, a casa, a Isa e as cenas
+      mods.push(Fases.carregar('efeitos').then((m) => { if (S && m && m.ligar) S.efeitos = m.ligar(apiMetro()); }, (e) => console.warn('[Cidade] efeitos.js não veio:', e)));   // (8.16.0, pedido do Herick) os ícones do que ajuda e do que atrapalha na partida
+      mods.push(Promise.all([Fases.carregar('espectros'), Fases.carregar('espectrosTextos'), Fases.carregar('espectrosCenas')]).then(([m, tx, cn]) => { if (S && m && m.criar) S.esp = m.criar(apiEspectros(), tx, cn); }, (e) => console.warn('[Cidade] espectros.js não veio:', e)));   // (8.16.0, pedido do Herick) os espectros com peso na história: as viradas, os capítulos, os apelidos e o registro
       mods.push(Fases.carregar('vizinho').then((m) => { if (S && m && m.criar) S.vizMod = m.criar(apiVizinho()); }, (e) => console.warn('[Cidade] vizinho.js não veio:', e)));   // (7.6.23) o Seu Alcimar, o vizinho do 21
       mods.push(Fases.carregar('casas').then((m) => { if (S && m && m.criar) S.casasMod = m.criar(apiCasas()); }, (e) => console.warn('[Cidade] casas.js não veio:', e)));   // (7.6.22) as casas por dentro (Valdemar, Carla, João, Rosa e a Dona Nazaré)
       mods.push(Fases.carregar('metropole').then((m) => { if (S && m && m.criar) S.metro = m.criar(apiMetro()); }, (e) => console.warn('[Cidade] metropole.js não veio:', e)));   // (8.0.0) a cidade grande (Brasileirão A)

@@ -69,12 +69,20 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.16.0';
+const VERSAO_JOGO = '8.16.2';
+// 8.16.2: os avisos da história (a mariposa e a pilha de efeitos) junto com a 8.16.1. Os três avisos se respeitam: a mariposa primeiro, depois o efeito da partida (3 segundos), depois a pilha.
+// 8.16.1: a 8.16.0 (os efeitos e os espectros) e a 8.15.1 (o toque no iPhone e você no gol) numa versão só.
+// 8.16.0 (pedido do Herick): OS EFEITOS DA PARTIDA (efeitos.js): os ícones do que ajuda e do que atrapalha no cartão do estádio (um toque abre a explicação e diz se dá tempo de mudar), o boneco com
+//   os efeitos quando a cena do vestiário congela e um aviso de 3 segundos quando um efeito começa. OS ESPECTROS PESAM NA HISTÓRIA (espectros.js, espectrosTextos.js e espectrosCenas.js): 12 viradas,
+//   6 saídas, 12 capítulos de três cenas com uma escolha, a crise do traço da Fase 1 (que agora vale na carreira), 5 apelidos com a última cena de cada um e três minijogos (pênalti, moto e corrida).
+//   O REGISTRO (o ícone da máscara) mostra os seis espectros, o que está valendo, de onde veio e o que já aconteceu.
 // 8.16.0 (pedido do Herick): OS AVISOS DA HISTÓRIA. A MARIPOSA agora é uma caixinha pequena: ela bate as asas e diz em poucas palavras o que mudou ("Cadu vai lembrar disso", "A imprensa vai cobrar isso"), também na
 //   carreira e na cidade grande. Só aparece em escolha com consequência (alguém cita depois, um encontro, um contrato, uma promessa, uma mentira); a que só mexe em corações não chama mais a mariposa. Resposta ruim: ela vem
 //   no passo em que a pessoa fica com raiva (menos de 0 corações), cobra mais caro (−25), não atende (−50) ou corta (−80). Resposta boa: quando os corações liberam algo (número, cena, jogar, sair, namoro).
 //   A PILHA DE EFEITOS: durante a conversa a tela fica limpa; no fim, os corações e o jeito do personagem aparecem empilhados num canto livre, até 4 de cada vez (um sai, o próximo entra). O "+2 Tranquilo" do emprego
 //   e os corações de duas pessoas ao mesmo tempo (restaurante) usam a mesma pilha. Tudo mora aqui: Mariposa, Efeitos e HudLivre.
+// 8.15.1 (pedido do Herick): O TOQUE NO IPHONE (TOQUE): pausa, fechar e os botões do menu respondem em qualquer ponto deles, com o dedo tremendo ou com o outro polegar no direcional. VOCÊ NO GOL (goleiro.js):
+//   o botão 1X, 2X, 4X fixo ao lado do mapa; o goleiro fica onde você deixou; TOMAR A BOLA na área, CARRINHO ou DESARMAR fora dela (com falta e cartão), e ir para cima de quem tem a bola já tenta tomar.
 // 8.15.0 (pedido do Herick): O MESTRE DE CLUBE COM MUITO MAIS ASSUNTO. AS ENTREVISTAS (mestreImprensa.js): o microfone na mão certa e estendido para quem responde, a sala que cresce com o prédio e a divisão, abertura,
 //   réplica e fecho, perguntas novas (mestrePerguntas2.js) e a segunda redação das antigas (mestreFalas.js). 60 SITUAÇÕES NOVAS com cena e prólogo (mestreSituacoes.js, 2 e 3), em seis lugares novos. AS CENAS QUE
 //   VOLTAM têm outras versões (mestreVariantes.js) e o sorteio prefere o que ainda não foi visto. AS REAÇÕES de treino, vestiário, mercado, equipe, olheiro e patrocínio (mestreReacoes.js). Ninguém atravessa a mesa e
@@ -1446,6 +1454,53 @@ function margemDaTela(v) { AREA.margem = Math.max(0, Math.min(90, Math.round(v) 
   document.addEventListener('touchstart', (ev) => { if (ev.touches.length > 1 && rola1 && ev.cancelable) ev.preventDefault(); }, { passive: false, capture: true });
   // a pinça do Safari (gesturestart/gesturechange: só existem no Safari) daria zoom na página de fora
   for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, (ev) => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
+})();
+
+// ---------------------------------------------------------------------
+// (8.15.1, defeito que o Herick mostrou: "tenho que clicar num canto específico, ou clicar e soltar rápido") O TOQUE NO IPHONE.
+//   O motivo: quase todo botão do jogo espera o "click", e no iPhone quem decide se um toque virou click é o Safari, com regras dele. A TRAVA DO DEDO
+//   aí em cima cancela qualquer arrasto (para a página não deslizar); o Android só avisa de um arrasto depois de uns 15 px, mas o iPhone avisa a cada
+//   pixel. Então o dedo que tremia um pouco contava como arrasto cancelado, e o Safari desistia do click. Tocar e soltar bem rápido escapava disso.
+//   Também não havia click com o outro polegar no direcional. (Os botões de ação da partida usam pointerdown: por isso funcionavam.)
+//   Agora, só no iPhone e no iPad, o jogo mesmo faz o click: o dedo desceu e subiu no mesmo botão = click nele, uma vez, na hora de soltar.
+//     - tremer até 12 px vale em qualquer lugar; num botão vale até 40 px, se o dedo soltar ainda em cima dele (dentro de uma lista, até 14: ali puxar é rolar). Rolar uma lista, ou parar com o dedo uma que vem rolando, não clica;
+//     - cada dedo é seguido à parte (o identifier): pausar com o polegar no direcional funciona;
+//     - tocou a até 9 px de um botão, sem nada clicável embaixo: vale o botão (o Safari fazia isso, e nós tomamos o lugar dele);
+//     - o que o Safari ainda mandar por conta própria depois (o "toque fantasma") é jogado fora: um toque nunca vale por dois;
+//     - campo de texto, controle deslizante, lista de escolha e link continuam por conta do Safari (o teclado só abre assim).
+//   TOQUE.ult guarda os últimos toques para o painel de diagnóstico (5 toques na versão). Teste: window.__TOQUE_IOS = true liga em qualquer navegador.
+// ---------------------------------------------------------------------
+const TOQUE = { ligado: /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || !!window.__TOQUE_IOS, ult: [] };
+(function () {
+  if (!TOQUE.ligado) return;
+  const ultRola = { l: null, t: -9999, dedo: -9999 }, NATIVO = 'input,select,textarea,a[href],video,audio,iframe,[contenteditable]:not([contenteditable="false"])', BOTAO = 'button,[role="button"],label,summary', dedos = new Map(); let feito = null;
+  const el = (t) => (t && t.nodeType === 3 ? t.parentElement : t && t.nodeType === 1 ? t : null);
+  const lista = (t) => { for (let q = t; q && q !== document.body; q = q.parentElement) if (q.scrollHeight > q.clientHeight + 2 || q.scrollWidth > q.clientWidth + 2) { const o = getComputedStyle(q); if (/auto|scroll/.test(o.overflowY + o.overflowX)) return q; } return null; };
+  const doSafari = (t) => { const q = t.closest(NATIVO); if (q) return true; const l = t.closest('label'), c = l && l.control; return !!c && !/^(checkbox|radio|button|submit)$/.test(c.type || ''); };
+  const dentro = (b, x, y, f) => { const q = b.getBoundingClientRect(); return x >= q.left - f && x <= q.right + f && y >= q.top - f && y <= q.bottom + f; };
+  const vizinho = (x, y) => { for (const a of [4.5, 9]) for (let k = 0; k < 8; k++) { const q = document.elementFromPoint(x + Math.cos(k * Math.PI / 4) * a, y + Math.sin(k * Math.PI / 4) * a), b = q && q.closest('button,[role="button"]'); if (b && !b.disabled) return b; } return null; };
+  const anotar = (d, fim) => { const b = d.alvo.closest(BOTAO) || d.alvo; TOQUE.ult.unshift((b.id || (typeof b.className === 'string' && b.className) || b.tagName).slice(0, 22) + ' ' + Math.round(d.x) + ',' + Math.round(d.y) + ' andou ' + Math.round(d.max) + ' ' + fim); TOQUE.ult.length = Math.min(4, TOQUE.ult.length); };
+  document.addEventListener('touchstart', (ev) => { if (ev.touches.length === ev.changedTouches.length) dedos.clear(); for (const t of ev.changedTouches) { const alvo = el(t.target); if (alvo) { const l = lista(alvo); dedos.set(t.identifier, { alvo, ev, x: t.clientX, y: t.clientY, max: 0, l, r0: l ? l.scrollTop + l.scrollLeft : 0, freou: !!l && ultRola.l === l && performance.now() - ultRola.t < 120 }); } } }, { passive: true, capture: true });
+  document.addEventListener('scroll', (ev) => { const t = performance.now(); if (t - ultRola.dedo < 3000) { ultRola.l = ev.target; ultRola.t = t; } }, { passive: true, capture: true });
+  document.addEventListener('touchmove', (ev) => { ultRola.dedo = performance.now(); for (const t of ev.changedTouches) { const d = dedos.get(t.identifier); if (d) d.max = Math.max(d.max, Math.hypot(t.clientX - d.x, t.clientY - d.y)); } }, { passive: true, capture: true });
+  document.addEventListener('touchcancel', (ev) => { for (const t of ev.changedTouches) dedos.delete(t.identifier); }, { passive: true, capture: true });
+  document.addEventListener('touchend', (ev) => {
+    for (const t of ev.changedTouches) {
+      const d = dedos.get(t.identifier); dedos.delete(t.identifier); if (!d || d.ev.defaultPrevented || doSafari(d.alvo)) continue;
+      const x = t.clientX, y = t.clientY, b = d.alvo.closest(BOTAO); d.max = Math.max(d.max, Math.hypot(x - d.x, y - d.y));
+      if (!ev.cancelable || d.freou || (d.l && Math.abs(d.l.scrollTop + d.l.scrollLeft - d.r0) > 2)) { if (ev.cancelable) ev.preventDefault(); anotar(d, 'rolou'); continue; }   // a lista rolou (o botão anda junto com o dedo) ou o toque só parou a lista que vinha rolando: não é click
+      if (d.max > 12 && !(b && d.max <= (d.l ? 14 : 40) && dentro(b, x, y, 6))) { anotar(d, 'arrasto'); continue; }
+      ev.preventDefault(); feito = { t: performance.now(), x, y }; anotar(d, 'click'); setTimeout(() => clicar(d, x, y), 0);
+    }
+  }, { passive: false, capture: true });
+  function clicar(d, x, y) {
+    let a = d.alvo; if (!a.isConnected) return;                                               // o botão saiu da tela no pointerup ou no touchend dele mesmo: o toque não cai no que apareceu embaixo
+    if (!a.closest(BOTAO) && !a.closest('canvas,.pega,#touch,#joy,#actions,#aimPad') && getComputedStyle(a).cursor !== 'pointer') a = vizinho(x, y) || a;   // mapa, lugar de arrastar ou cartão que já é clicável: vale ele mesmo
+    if (a.closest(':disabled')) return; const f = document.activeElement; if (f && f !== a && /^(INPUT|TEXTAREA)$/.test(f.tagName) && !f.contains(a)) f.blur();   // tocar fora fecha o teclado, como antes
+    const real = (v, k) => v * AREA.e + AREA[k];                                              // o evento guarda a posição na página; quem lê o clientX recebe na medida do jogo (telaVirtual)
+    a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX: real(x, 'x'), clientY: real(y, 'y') }));
+  }
+  window.addEventListener('click', (ev) => { if (ev.isTrusted && ev.detail && feito && performance.now() - feito.t < 700 && Math.hypot(ev.clientX - feito.x, ev.clientY - feito.y) < 30) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
 })();
 
 // ---------------------------------------------------------------------
@@ -8937,6 +8992,7 @@ function cuidarDaLinha(p, v) {
 }
 // (8.14.0) VOCÊ NO GOL: o adversário arrisca mais (de longe e de perto), senão a partida curta dá um ou dois chutes para você defender
 const arriscaMais = (p) => p.team === 1 && gkVoce() && !G.pulando, nossoAtaque = (p) => p.team === 0 && gkVoce() && !G.pulando;
+const gkAperta = (p) => arriscaMais(p) && !!(window.Goleiro && window.Goleiro.apertando && window.Goleiro.apertando(p));   // (8.15.1) você está indo para cima dele: em 7 de cada 10 vezes ele tenta passar com a bola em vez de chutar logo, e dá tempo de tomar
 function aiCarry(p, dt) {
   if (G.state !== 'play') return { vx: 0, vz: 0 };
   if (G.sp && G.sp.taker === p) return aiSetPiece(p, dt);   // lateral/escanteio: espera e escolhe
@@ -9019,7 +9075,7 @@ function aiCarry(p, dt) {
     if (p.think <= 0) {
       p.think = rand(0.15, 0.3);
       const k = campoPequeno() ? 0.6 : 1;
-      const chance = dG < 9 * k ? 0.9 : dG < 13 * k ? 0.35 : dG < 18 * k ? 0.12 : 0.04;   // longe ainda: leva mais perto
+      const chance = (dG < 9 * k ? 0.9 : dG < 13 * k ? 0.35 : dG < 18 * k ? 0.12 : 0.04) * (gkAperta(p) ? 0.35 : 1);   // longe ainda: leva mais perto
       if (Math.random() < chance) { p.chutePrep = p.chutePrepDur = 0.3; p.vaiFintar = false; return { vx: 0, vz: 0 }; }
       const lado = teamOf(p).find((t) => t !== p && !t.out && t.role !== 'GK' && t.stun <= 0 && Math.abs(goalX - t.x) < Math.abs(goalX - p.x) - 1
         && Math.abs(t.z) < Math.abs(p.z) && Math.abs(t.z) < GOAL_HALF + 2 && nearestOf(opponentsOf(p), t).d > 3);
@@ -9054,7 +9110,7 @@ function aiCarry(p, dt) {
   // CHUTE DE LONGE: passou do meio com a bola → decide UMA vez nessa posse (30%) se vai arriscar de fora da área.
   // Arrisca quando estiver de frente para o gol, fora da área e a até ~3/4 do meio-campo, sem ninguém colado.
   if (p.role !== 'GK' && p.longe === undefined && p.x * p.dir > 0) p.longe = Math.random() < (arriscaMais(p) ? Math.max(0.92, TT.longe ?? 0) : TT.longe ?? 0.3);
-  if (p.longe && !G.kickoffPending && p.chutePrep <= 0 && dGoal > BOX.depth + 1 && dGoal < HALF_L * (arriscaMais(p) ? 0.66 : 0.78) && Math.abs(p.z) < HALF_W * (arriscaMais(p) ? 0.72 : 0.55) && near.d > (arriscaMais(p) ? 0.9 : 1.5)) {
+  if (p.longe && !G.kickoffPending && p.chutePrep <= 0 && dGoal > BOX.depth + 1 && dGoal < HALF_L * (arriscaMais(p) ? 0.66 : 0.78) && Math.abs(p.z) < HALF_W * (arriscaMais(p) ? 0.72 : 0.55) && near.d > (arriscaMais(p) ? 0.9 : 1.5) && !gkAperta(p)) {
     p.longe = false; p.chuteDeLonge = true;
     // (7.2.0) 1 a 2 s ajeitando (quem chuta bem é um pouco mais rápido); as últimas 0,4 s são a perna indo para trás
     p.chutePrep = p.chutePrepDur = clamp(rand(...CHUTE_LONGE.DUR) / Math.pow(fh(p, 'chute'), 0.5), 1.0, 2.0) * (arriscaMais(p) ? 0.6 : 1);
@@ -9069,9 +9125,9 @@ function aiCarry(p, dt) {
     let shootChance = (dG < 20 ? 0.6 : dG < 26 ? 0.25 : dG < 30 ? 0.08 : 0) * (TT.chute || 1);   // de longe chuta bem menos
     if (limpo && dG < 22) shootChance = Math.max(shootChance, campoPequeno() ? 0.4 : 0.55);
     if (!limpo && dG > 12) shootChance *= 0.45;    // chutar em cima do zagueiro: só às vezes
-    if (arriscaMais(p)) shootChance = Math.min(0.9, Math.max(shootChance, dG < 31 ? 0.14 : 0) * (campoPequeno() ? 1.9 : 1.6));   // (8.14.0)
+    if (arriscaMais(p)) shootChance = Math.min(0.9, Math.max(shootChance, dG < 31 ? 0.14 : 0) * (campoPequeno() ? 1.9 : 1.6)) * (gkAperta(p) ? 0.35 : 1);   // (8.14.0)
     else if (nossoAtaque(p)) shootChance = Math.min(0.85, Math.max(shootChance, dG < 29 ? 0.1 : 0) * 1.35);   // sem você na frente, o seu time também precisa finalizar
-    if (cara && dG < 24 && !campoPequeno()) shootChance = Math.max(shootChance, 0.55);   // cara a cara: finaliza (não fica levando até o goleiro)
+    if (cara && dG < 24 && !campoPequeno() && !gkAperta(p)) shootChance = Math.max(shootChance, 0.55);   // cara a cara: finaliza (não fica levando até o goleiro)
     if (campoPequeno()) shootChance *= limpo ? 0.6 : 0.3;   // quadra/society: menos chute de qualquer lugar (o gol é pequeno e o goleiro está perto)
     if (Math.abs(p.z) < 22 * ESC_W && Math.random() < shootChance) {
       p.chutePrep = p.chutePrepDur = 0.3;          // prepara o chute (perna para trás) e só então bate
@@ -10762,7 +10818,7 @@ function userDesired(u, dt) {
   // se a cobrança for do adversário). Assim você nunca fica parado em cima da bola.
   if ((G.state === 'foul' || G.state === 'restart') && !(G.sp && G.sp.taker === u)) {
     const t = alvoReposicao(u);
-    const des = seek(u, t.x, t.z, CONFIG.USER_RUN * 0.75);
+    const des = seek(u, t.x, t.z, CONFIG.USER_RUN * (u.role === 'GK' && gkVoce() ? 1.1 : 0.75));   // (8.15.1) o goleiro que saiu lá na frente volta correndo
     return des;
   }
   const livre = G.state === 'play' || G.state === 'celebrate' || (G.state === 'trap' && G.recv);
@@ -10827,6 +10883,10 @@ function userDesired(u, dt) {
 
 // Para onde você vai sozinho enquanto o jogo está parado.
 function alvoReposicao(u) {
+  if (u.role === 'GK' && gkVoce() && !(G.sp && G.sp.kind === 'penalti' && G.sp.team !== u.team)) {   // (8.15.1) você no gol: na bola parada ele espera na frente do gol. Ia para um ponto de jogador de linha, no meio do campo, e o gol ficava vazio
+    const S = G.sp, q = S ? S.ballSpot || S.stand || S.spot || ball : G.foul ? G.foul.spot : ball;
+    return { x: -u.dir * HALF_L + u.dir * (q.x * u.dir > 0 ? 3.5 : 1), z: clamp(q.z * 0.12, -(GOAL_HALF - 0.5), GOAL_HALF - 0.5) };
+  }
   if (G.state === 'foul' && G.foul) {
     const F = G.foul, t = formationTarget(u, u.team === F.team);
     if (u.team !== F.team) afastarDe(t, F.spot, 9.6);
@@ -10875,6 +10935,7 @@ function updateStamina(u, dt) {
   const livre = partidaLivre(), T = tempoCorrida(u, segundosDeCorrida(u));   // (7.4.15) +6 s para todos; a fadiga vale em toda partida
   if (u.running && Math.hypot(u.vx, u.vz) > 3) {
     u.stamina = Math.max(0, u.stamina - dt / T);
+    if (u === user && u.stamina <= 0.01 && !G.piqueExtra && !livre && G.state === 'play' && Espectros.vale('ativoP')) { G.piqueExtra = true; u.stamina = 0.6; Espectros.avisar({ tipo: 'pique' }); }   // (8.16.0) Muito ativo: um pique a mais por jogo, quando o fôlego ia acabar
     u.regenWait = CONFIG.STAMINA_REGEN_DELAY;
     if (u === user && G.state === 'play') G.stats.corridaSeg = (G.stats.corridaSeg || 0) + dt;   // a evolução da história: velocidade e resistência
     if (u.stamina <= 0.005 && !u.exhausted) { u.stamina = 0; u.exhausted = true; u.cansadoT = 3.5; u.cansVar = Math.floor(Math.random() * 5); showToast('Sem fôlego!', 'bad'); if (u === user) G.stats.semFolego = (G.stats.semFolego | 0) + 1; }
@@ -12665,7 +12726,7 @@ function startRestart(kind, team, spot, motivo) {
   else if (kind === 'falta' && team === 0 && !user.out && user.role !== 'GK' && (G.desafio || voceCobra(spot))) S.taker = user;   // falta a favor na sua zona: você cobra
   else if (kind === 'penalti') {
     // Pênalti: no seu time, VOCÊ bate (é o atacante). No adversário, o atacante deles.
-    S.taker = team === 0 && !user.out && user.role !== 'GK' ? user : (TEAMS[team].find((p) => p.role === 'FWD') || TEAMS[team].find((p) => p.role !== 'GK'));
+    S.taker = team === 0 && !user.out && user.role !== 'GK' && !Espectros.vale('confianteN', true) ? user : (TEAMS[team].find((p) => p.role === 'FWD' && p !== user && !p.out) || TEAMS[team].find((p) => p.role !== 'GK' && p !== user && !p.out) || TEAMS[team].find((p) => p.role !== 'GK'));   // (8.16.0) inseguro: ele pediu para outro bater (espectros.js)
   }
   else {
     let best = null, bd = Infinity;
@@ -12701,7 +12762,7 @@ function startRestart(kind, team, spot, motivo) {
 // Você é atacante: só cobra falta no campo do adversário e se estiver por perto do lance.
 // Falta lá atrás é do zagueiro/meia mais perto (como num time de verdade).
 function voceCobra(spot) {
-  return spot.x > 0 && dist2D(user, spot) < 28;
+  return spot.x > 0 && dist2D(user, spot) < (Espectros.vale('confianteP') ? 45 : 28);   // (8.16.0) Muito confiante: ele pede também as faltas de longe
 }
 
 // Para onde cada jogador vai enquanto a cobrança não sai.
@@ -13467,7 +13528,7 @@ function porTras(tacler, vitima) {
 function commitFoul(off, vic, info = {}) {
   if (G.apito || G.golPend) return;                 // já está marcando outra coisa
   if (G.state !== 'play' && !KICK_STATES.includes(G.state)) return;
-  if (off.out || off.role === 'GK') return;
+  if (off.out || (off.role === 'GK' && !(off === user && gkVoce()))) return;   // (8.15.1) você no gol dá carrinho e desarma fora da área: pode fazer falta e levar cartão
   off.fouls = (off.fouls || 0) + 1;
   let card = null;
   if (info.red || info.card === 'vermelho') card = 'vermelho';
@@ -13860,7 +13921,7 @@ function updateSlides(dt) {
       p.slideGotBall = true;
       if (dono && dono.team !== p.team) { perderBola(dono, Math.random() < 0.55 ? 'queda' : 'joelho'); if (dono.isUser) G.stats.perdas++; }
       G.possession = null;
-      const a = Math.atan2(p.slideDZ, p.slideDX) + rand(-0.5, 0.5), sp = rand(5, 8);
+      const a = Math.atan2(p.slideDZ, p.slideDX) + rand(-0.5, 0.5), sp = p === user && gkVoce() ? rand(9, 13) : rand(5, 8);   // (8.15.1) o seu goleiro é o último: afasta com força, senão a bola morria perto do atacante
       kickBall(p, Math.cos(a) * sp, 0.4, Math.sin(a) * sp);
       p.kickT = 0; p.controlCd = 0.6;
       if (p.isUser) { G.stats.desarmes++; showToast('Carrinho na bola!', 'good'); }
@@ -17740,7 +17801,7 @@ function tocarDribleComBotao(b) {
 // os botões da tela mostram o botão do controle (quando há um controle ligado)
 const PAD_ROTULO = { 'CHUTAR / CRUZAR': 'chutar', 'PASSAR': 'passar', 'CRUZAR': 'cruzar', 'DRIBLAR': 'driblar', 'PEDIR BOLA': 'pedir', 'DESARMAR': 'desarmar', 'CARRINHO': 'carrinho',
   'TROCAR': 'trocar', 'LANÇAR': 'passar', 'BOLA LONGA': 'chutar', 'PASSE DE 1ª': 'passar', 'CHUTE DE 1ª': 'chutar', 'PULAR': 'pularFesta', 'TIRAR CAMISA': 'tirarCamisa',
-  'ALTO': 'chutar', 'BAIXO': 'passar', 'PROVOCAR': 'cruzar', 'AGARRAR': 'chutar', 'SOCAR': 'passar', 'SAIR NOS PÉS': 'chutar', 'ABAFAR': 'passar', 'ORIENTAR': 'chutar', 'PEDIR RECUO': 'passar', 'ACELERAR': 'passar', 'NORMAL': 'passar' };   // (8.14.0) as do goleiro
+  'ALTO': 'chutar', 'BAIXO': 'passar', 'PROVOCAR': 'cruzar', 'AGARRAR': 'chutar', 'SOCAR': 'passar', 'TOMAR A BOLA': 'chutar', 'ABAFAR': 'passar', 'ORIENTAR': 'chutar', 'PEDIR RECUO': 'passar' };   // (8.14.0) as do goleiro
 function marcarBotoesDoControle(mode) {
   if (!Pad.ativo) return;
   const A = $('actions'); if (!A) return;
@@ -17949,7 +18010,7 @@ function hideKickUI() {
 }
 
 function computeMode() {
-  if (GOLK()) { const mg = GOLK().modo(); if (mg) return mg; }   // (8.14.0) ALTO/BAIXO, SAIR NOS PÉS, AGARRAR/SOCAR, ORIENTAR...
+  if (GOLK()) { const mg = GOLK().modo(); if (mg) return mg; }   // (8.14.0) ALTO/BAIXO, TOMAR A BOLA, AGARRAR/SOCAR, ORIENTAR...
   if (G.state === 'celebrate') return G.celebAuto ? 'none' : 'celebrate';
   if (G.state !== 'play' || G.espectador) return 'none';
   if (G.possession === user) return user.throwIn ? 'throw' : G.kickoffPending ? 'kickoff' : user.role === 'GK' && !user.comPe ? 'goleiro' : (G.sp ? 'setpiece' : 'ball');   // (7.4.16) goleiro: PASSAR / LANÇAR; (7.4.17) com a bola no pé: como jogador de linha
@@ -18155,7 +18216,7 @@ function resetMatch() {
   G.furaoCine = null;
   G.fimModo = null; G.fimIni = null; G.fimTom = null;
   montarTimes(PARTIDA);                            // escalação nova (tira suspensos/lesionados, banco cheio)
-  G.varGol = null; G.varLances = []; G.offPerto = null; G.vantagem = null; G.cartoesPend = []; G.golSeq = 0;   // (8.1.5)
+  G.piqueExtra = false; G.varGol = null; G.varLances = []; G.offPerto = null; G.vantagem = null; G.cartoesPend = []; G.golSeq = 0;   // (8.1.5)
   limparReplay();
   Object.assign(G, { subsFila: [], trocas: [], lesoes: [], espectador: false, pulando: false, subst: null, substToque: null, pen: null, penaltisPlacar: null, resultado: null, voando: [], tVoa: 0, voaParada: null });
   $('skipBtn').textContent = T('Pular ▶'); painelPenaltis();
@@ -19628,7 +19689,7 @@ $('againBtn').addEventListener('click', resetMatch);
       '<br>tela do aparelho: ' + screen.width + ' × ' + screen.height + ' · dpr ' + devicePixelRatio +
       '<br>altura visível (menor medida): ' + alturaVisivel() + ' · margem ' + AREA.margem +
       '<br>visualViewport: ' + (vv ? Math.round(vv.width) + ' × ' + Math.round(vv.height) + ' · zoom ' + vv.scale.toFixed(2) : '-') +
-      '<br>dentro de iframe: ' + (window.top !== window.self ? 'sim' : 'não') +
+      '<br>dentro de iframe: ' + (window.top !== window.self ? 'sim' : 'não') + (TOQUE.ligado ? '<br>últimos toques: ' + (TOQUE.ult.map((q) => q.replace(/</g, '')).join('<br>· ') || '-') : '') +
       '<div style="margin-top:8px;width:100px;height:100px;border:2px solid #6bf08e;position:relative">' +
       '<div style="position:absolute;inset:8px;border-radius:50%;border:2px solid #f7941d"></div></div>' +
       'O círculo laranja está redondo? (toque aqui para fechar)';
@@ -23266,6 +23327,7 @@ function cameraSubstituicao() {
 // direto para o resultado (o resto da partida é simulado rápido, sem cenas).
 // ---------------------------------------------------------------------
 function virarEspectador() {
+  if (window.Goleiro) window.Goleiro.limpar();     // (8.15.1) o botão de velocidade do goleiro sai da tela com você
   G.espectador = true;
   user.out = true;                                 // (sai de campo andando na cena; depois some)
   hideKickUI(); esconderRecepcao();
@@ -25752,10 +25814,10 @@ const HudLivre = (() => {                              // procura um canto livre
   };
   const FORA = { SCRIPT: 1, STYLE: 1, LINK: 1, TEMPLATE: 1 }, CHEIO = { BUTTON: 1, INPUT: 1, IMG: 1, CANVAS: 1, svg: 1, SVG: 1, SELECT: 1, TEXTAREA: 1 };
   // os retângulos do que está na tela agora: botão, texto, imagem ou caixa com fundo. O que ocupa a tela quase toda (o jogo, um fundo, a capa) não conta
-  function ocupados() {
+  function ocupados(semPinos) {                          // (8.16.2) semPinos: não conta as marcas do mapa (o aviso não segura o toque, elas continuam funcionando)
     const raiz = $('raizJogo') || document.body, W = innerWidth, H = innerHeight, L = [];
     const ver = (e) => {
-      if (e.hidden || FORA[e.tagName] || e.id === 'mariposaHist' || e.id === 'efeitosHist') return;
+      if (e.hidden || FORA[e.tagName] || e.id === 'mariposaHist' || e.id === 'efeitosHist' || semPinos && e.classList.contains('pt') && e.closest('.hm')) return;
       const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return;
       const r = e.getBoundingClientRect(), dentro = r.width > 2 && r.height > 2 && r.right > 0 && r.bottom > 0 && r.left < W && r.top < H, grande = r.width * r.height > W * H * 0.42;
       if (dentro && !grande) {
@@ -25771,8 +25833,8 @@ const HudLivre = (() => {                              // procura um canto livre
   const pisa = (L, x, y, w, h) => L.some((r) => x < r.x1 + 4 && x + w > r.x0 - 4 && y < r.y1 + 4 && y + h > r.y0 - 4);
   // o primeiro canto livre para uma caixa w x h, na ordem de preferência: em cima à esquerda, em cima no meio, em cima à direita e descendo
   function canto(w, h) {
-    const L = ocupados(), W = innerWidth, H = innerHeight, X0 = [10, 64, Math.round((W - w) / 2), W - w - 10, W - w - 64].filter((x) => x >= 4 && x + w <= W - 4);
-    for (let y = 8; y + h < H * 0.72; y += 12) for (const x of X0) if (!pisa(L, x, y, w, h)) return { x, y };
+    const W = innerWidth, H = innerHeight, X0 = [10, 64, Math.round((W - w) / 2), W - w - 10, W - w - 64].filter((x) => x >= 4 && x + w <= W - 4);
+    for (const sem of [false, true]) { const L = ocupados(sem); for (let y = 8; y + h < H * 0.72; y += 12) for (const x of X0) if (!pisa(L, x, y, w, h)) return { x, y }; }
     return { x: Math.max(4, Math.round((W - w) / 2)), y: 8 };
   }
   // a coluna com mais espaço para uma pilha de largura w e linhas de altura l: { x, y, n, dir }. n = quantas cabem (0 = nenhuma)
@@ -25846,10 +25908,11 @@ const Efeitos = (() => {
   function ocupado() {
     try {
       if (typeof Dialogo !== 'undefined' && Dialogo.aberto()) return true;
-      if (document.querySelector('#escolha:not([hidden])')) return true;
+      if (document.querySelector('#escolha:not([hidden])') || document.body.classList.contains('meCena')) return true;   // (8.16.2) as cenas dos espectros também contam como conversa (espectrosCenas.js)
       if (typeof Historia !== 'undefined' && Historia.emPartida()) return true;
       const p = $('pauseScreen'); if (p && !p.hidden) return true;
-      for (const id of ['mtCard', 'cvCard', 'csP', 'rlLeg']) { const q = document.getElementById(id); if (q && !q.hidden && getComputedStyle(q).display !== 'none') return true; }
+      const EF = window.FutebolJS && window.FutebolJS._efeitos; if (EF && EF._espera.length && EF._podeAgora()) return true;   // (8.16.2) o efeito da partida (efeitos.js) está para aparecer: primeiro ele, depois a pilha
+      for (const id of ['mtCard', 'cvCard', 'csP', 'rlLeg', 'esReg', 'efPan', 'efBon', 'efAv', 'esMj', 'esVir']) { const q = document.getElementById(id); if (q && !q.hidden && getComputedStyle(q).display !== 'none') return true; }
     } catch (e) { /* segue */ }
     return HudLivre.capa();
   }
@@ -26481,7 +26544,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('datas mensagens1 mensagens2 mensagens3 mensagens4 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('efeitos espectros espectrosTextos espectrosCenas datas mensagens1 mensagens2 mensagens3 mensagens4 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
@@ -26538,13 +26601,31 @@ const Espectros = (() => {
   const gravar = (e) => { try { HistoriaSave.gravar('espectros', e); } catch (err) { console.warn('[Espectros]', err); } };
   const valor = (eixo) => clamp(+ler().v[eixo] || 0, -100, 100);
   const faixa = (v) => (Math.abs(v) < 20 ? 0 : Math.abs(v) < 55 ? 1 : 2);
+  // (8.16.0, pedido do Herick) OS ESPECTROS PESAM NA HISTÓRIA. Quem conta a história é o espectros.js; o que muda DENTRO da partida e na conta do dia a dia mora aqui, lendo
+  //   o save: vida = { on: { confianteP: dia, ... } (as viradas valendo; P = o lado bom, N = o lado ruim), seca: jogos sem receber a bola, casaTec: até que dia ele mora com o técnico }.
+  //   O traço da Fase 1 ('talento' ou 'forca') vem do save da escola: até aqui ele só mudava a última cena da Fase 1.
+  const vida = () => ler().vida || {};
+  const virou = (k) => !!(vida().on && vida().on[k]);
+  const traco = () => { try { const f = HistoriaSave.ler('fase1'); return (f && f.traco) || vida().traco || ''; } catch (e) { return ''; } };
+  const avisar = (d) => { try { window.dispatchEvent(new CustomEvent('futebolJs:efeito', { detail: d })); } catch (e) { /* navegador antigo */ } };
+  // quanto pesa cada acontecimento: 1 = o de sempre; 0 = não conta
+  function peso(eixo, d, motivo, e) {
+    const on = (e.vida && e.vida.on) || {}, tr = traco(); let k = 1;
+    if (/^dormiu tarde|^acordado até|^cidade grande$/.test(motivo) && d < 0) { if (e.vida && e.vida.casaTec) return 0; if (on.disciplinadoP) k *= 2; }   // na casa do técnico a luz apaga cedo; quem tem a chave do CT sente mais a noite perdida
+    if (eixo === 'confiante') { if (d < 0 && on.confianteP) k *= 2; if (d > 0 && tr === 'talento') k *= 1.35; if (d > 0 && tr === 'forca' && (+e.v.confiante || 0) < 0) k *= 1.35; }   // o talento ganha confiança rápido; a força de vontade se levanta mais rápido
+    if (d < 0 && tr === 'talento' && motivo === 'dia parado') k *= 2;       // o ponto fraco do talento: relaxar
+    if (d < 0 && on.ativoP && motivo === 'dia sem comer') k *= 2;
+    if (d < 0 && on.saudavelP && /^comeu|^comprou|^bebeu|^refeição pesada/.test(motivo)) k *= 1.5;   // o corpo desacostumou
+    return k;
+  }
   function mover(eixo, delta, motivo) {
     if (!ESPECTROS[eixo] || !delta) return null;
     const e = ler(), v0 = clamp(+e.v[eixo] || 0, -100, 100);
-    const real = delta;                                                                          // soma simples: −7 e depois −10 = −17 (sem retorno decrescente)
+    const real = delta * peso(eixo, delta, motivo || '', e); if (!real) return null;             // soma simples: −7 e depois −10 = −17 (sem retorno decrescente) · (8.16.0) as viradas e o traço da Fase 1 mudam o peso
     const v1 = clamp(v0 + real, -100, 100); e.v[eixo] = Math.round(v1 * 10) / 10;
     e.hist.push({ eixo, d: Math.round(real * 10) / 10, motivo: motivo || '', t: Date.now() }); if (e.hist.length > 60) e.hist.splice(0, e.hist.length - 60);
     gravar(e); try { Efeitos.traco(eixo, v1 - v0); } catch (err) { /* sem a pilha de avisos */ }   // (8.16.0) o jeito do personagem mudou: um quadradinho na pilha, no fim da conversa
+    if (faixa(v1) !== faixa(v0) || Math.sign(v1) !== Math.sign(v0)) avisar({ tipo: 'eixo', eixo, v0, v: v1 });   // (8.16.0) mudou de faixa: o efeito da partida começa ou aumenta (efeitos.js)
     return faixa(v1) !== faixa(v0) || Math.sign(v1) !== Math.sign(v0) ? { eixo, v: v1, rotulo: rotulo(eixo, v1) } : null;   // cruzou uma faixa
   }
   // multiplicador gradual de um efeito (1 = nada): soma a contribuição de cada eixo e das condições ativas
@@ -26552,9 +26633,13 @@ const Espectros = (() => {
     const e = ler(); let k = 1;
     for (const [eixo, d] of Object.entries(ESPECTROS)) if (d.efeitos[nome]) k += (clamp(+e.v[eixo] || 0, -100, 100) / 100) * d.efeitos[nome];
     if (!semCondicoes) for (const [c, on] of Object.entries(e.cond)) if (on && CONDICOES[c] && CONDICOES[c].efeitos[nome]) k += CONDICOES[c].efeitos[nome];
-    return clamp(k, 0.7, 1.3);
+    const on = (e.vida && e.vida.on) || {};                                 // (8.16.0) as viradas e o traço da Fase 1
+    if (nome === 'treino') k += (on.disciplinadoP ? 0.1 : 0) + (traco() === 'forca' ? 0.12 : 0);
+    else if (nome === 'quimica') { if (e.vida && e.vida.secaJ && tipoP === 'clube') return 0.35; if (on.confianteN) k += 0.05; }   // o jogo depois da mala: quase ninguém passa a bola para ele
+    else if (nome === 'cartao' && on.tranquiloP) k -= 0.12;                 // o árbitro conversa antes de dar o amarelo
+    return clamp(k, 0.7, nome === 'treino' ? 1.45 : 1.3);                    // (8.16.0) o treino soma o eixo, a chave do CT e a força de vontade
   }
-  function condicao(nome, liga) { const e = ler(); if (liga === undefined) return !!e.cond[nome]; e.cond[nome] = !!liga; gravar(e); return !!liga; }
+  function condicao(nome, liga) { const e = ler(); if (liga === undefined) return !!e.cond[nome]; const era = !!e.cond[nome]; e.cond[nome] = !!liga; gravar(e); if (liga && !era) avisar({ tipo: 'cond', id: nome }); return !!liga; }   // (8.16.0) avisa na hora em que o efeito começa (efeitos.js)
   function rotulo(eixo, v) { const d = ESPECTROS[eixo]; if (!d) return ''; v = v == null ? valor(eixo) : v; if (Math.abs(v) < 20) return T('Neutro'); return (Math.abs(v) >= 55 ? T('Muito') + ' ' : '') + T(d.polos[v >= 0 ? 0 : 1]).toLowerCase(); }
   function frase(lista) {
     const eixos = (lista || Object.keys(ESPECTROS)).map((k) => [k, valor(k)]).filter(([, v]) => Math.abs(v) >= 20).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3);
@@ -26567,10 +26652,16 @@ const Espectros = (() => {
   const penalidadeTime = () => (ruimDeSaude() ? { banco: true, atributos: { velocidade: -20, forca: -20, resistencia: -20 }, corrida: 0.8 } : null);
   // (8.0.16) O EFEITO DE UM PRATO (os restaurantes da cidade grande): buff = { nome, atr: { forca: 0.25, ... }, dia, ate }. Um por vez (o novo
   //   troca o antigo); vale para a PRÓXIMA partida da história e some se o dia passar de `ate`. buff() lê · buff(obj) grava · buff(null) apaga
-  function buff(b) { const e = ler(); if (b === undefined) return e.buff || null; if (b) e.buff = b; else delete e.buff; gravar(e); return e.buff || null; }
+  function buff(b) { const e = ler(); if (b === undefined) return e.buff || null; if (b) e.buff = b; else delete e.buff; gravar(e); if (b) avisar({ tipo: 'buff' }); return e.buff || null; }
   function buffDia(dia) { const e = ler(); if (e.buff && (e.buff.ate | 0) < (dia | 0)) { delete e.buff; gravar(e); return true; } return false; }
-  function aplicarNaPartida() {
-    const pen = penalidadeTime(), cAt = ler().cond || {}, bf = ler().buff, bonus = bf && bf.atr ? bf.atr : null;
+  // (8.16.0) de quem é a partida em curso: 'clube' (o jogo do clube na carreira), 'historia' (várzea, torneios, seleção...) ou '' (partida livre e Mestre de Clube: as viradas não entram).
+  //   antes = o save como estava ao entrar: o boneco do vestiário mostra também o que vale uma partida só (a mala, o prato, a refeição pesada), que a montagem já consumiu
+  let tipoP = '', antes = null;
+  const vale = (k, soClube) => { try { return Historia.emPartida() && (soClube ? tipoP === 'clube' : !!tipoP) && virou(k); } catch (e) { return false; } };
+  function aplicarNaPartida(tipo) {
+    tipoP = tipo === false ? '' : tipo || 'historia'; antes = JSON.parse(JSON.stringify(ler()));
+    const pen = penalidadeTime(), cAt = ler().cond || {}, bf = ler().buff; let bonus = bf && bf.atr ? bf.atr : null; if (tipoP && traco() === 'talento') bonus = Object.assign({}, bonus, { drible: ((bonus && bonus.drible) || 0) + 0.08 });   // (8.16.0) talento natural: o drible sai mais fácil
+    if (tipoP && vida().on && vida().on.saudavelN) bonus = Object.assign({}, bonus, { passe: ((bonus && bonus.passe) || 0) + 0.08 });   // (8.16.0) viu o jogo de cima e entendeu
     const menos = {}; if (pen) for (const k of ['velocidade', 'forca', 'resistencia']) menos[k] = (menos[k] || 0) + 2;
     for (const [c, on] of Object.entries(cAt)) if (on && CONDICOES[c] && CONDICOES[c].atributos) for (const [k, v] of Object.entries(CONDICOES[c].atributos)) menos[k] = (menos[k] || 0) - v;   // (7.1.14) desnutrido
     if (Object.keys(menos).length || bonus) { const a = Atributos.entrada; for (const k of Object.keys(menos)) a[k] = Math.max(1, (a[k] ?? 7) - menos[k]); if (bonus) a._bonus = bonus; Atributos.aplicar(a); }
@@ -26580,6 +26671,7 @@ const Espectros = (() => {
     for (const k of ['USER_WALK', 'USER_RUN', 'USER_WALK_BALL', 'USER_RUN_BALL']) CONFIG[k] *= vel;
     multLesao = clamp(efeito('lesao'), 0.7, 1.3);
     const e = ler(); let mudou = false;
+    if (e.vida && tipoP === 'clube' && (e.vida.seca || e.vida.secaJ)) { e.vida.secaJ = (e.vida.seca | 0) > 0 ? 1 : 0; if (e.vida.seca) e.vida.seca--; mudou = true; }   // (8.16.0) vale nesta partida
     if (e.buff) { if ((e.buff.jogos | 0) > 1) e.buff.jogos--; else delete e.buff; mudou = true; }   // (8.0.16) o efeito do prato vale uma partida; (8.0.50) o presente de quem mora junto vale e.buff.jogos partidas (casaVida.js)
     for (const [c, on] of Object.entries(e.cond)) if (on && CONDICOES[c] && CONDICOES[c].ate === 'proximaPartida') { e.cond[c] = false; mudou = true; }
     if (mudou) gravar(e);
@@ -26593,7 +26685,7 @@ const Espectros = (() => {
     return clamp(k, 0.5, 1.3);
   }
   const ganancia = (n, motivo) => mover('humilde', -Math.abs(n), motivo || 'dinheiro');   // (7.1.14) atalho: fazer coisas por dinheiro deixa ganancioso
-  return { valor, mover, efeito, condicao, buff, buffDia, rotulo, frase, aplicarNaPartida, penalidadeTime, ruimDeSaude, precisao, ganancia, _gravar: gravar, multLesao: () => (typeof Historia !== 'undefined' && Historia.emPartida() ? multLesao : 1), _ler: ler };
+  return { vida, virou, vale, antesDaPartida: () => antes, traco, avisar, valor, mover, efeito, condicao, buff, buffDia, rotulo, frase, aplicarNaPartida, penalidadeTime, ruimDeSaude, precisao, ganancia, _gravar: gravar, multLesao: () => (typeof Historia !== 'undefined' && Historia.emPartida() ? multLesao : 1), _ler: ler };
 })();
 // SONO — a hora em que o personagem dormiu vira um nível (0 bem dormido · 1 depois das 22h · 2 depois de 00h · 3 pego às 2h)
 // que vale até a próxima noite: faixa do domínio menor e tracinho mais rápido. Cada noite ruim soma em "não saudável".
@@ -26602,7 +26694,7 @@ const Sono = (() => {
   const NIVEIS = [{ zona: 1, vel: 1, saude: 0 }, { zona: 0.9, vel: 1.25, saude: -5 }, { zona: 0.75, vel: 1.5, saude: -5 }, { zona: 0.5, vel: 2, saude: -5 }];
   const nivelPelaHora = (h) => (h >= 20 && h < 22 ? 0 : h >= 22 ? 1 : h < 2 ? 2 : 3);
   function registrar(nivel, motivo) {
-    const e = Espectros._ler(); e.cond.sono = nivel | 0; Espectros._gravar(e);
+    const e = Espectros._ler(); if (e.vida && e.vida.casaTec) nivel = 0; e.cond.sono = nivel | 0; Espectros._gravar(e); if (nivel) Espectros.avisar({ tipo: 'sono', nivel });   // (8.16.0) morando com o técnico, ninguém dorme tarde
     if (NIVEIS[nivel] && NIVEIS[nivel].saude) Espectros.mover('saudavel', NIVEIS[nivel].saude, motivo || 'dormiu tarde');
   }
   const nivel = () => (Espectros._ler().cond.sono | 0);
@@ -27196,7 +27288,7 @@ const Historia = (() => {
       //   (mesmo formato do cfg() da escola / FutebolJS.novaPartida). Sem op.cfg é a partida da escola, como sempre.
       const outra = !!(op && op.cfg);
       partidaEscola = !outra;
-      entrar(outra ? op.cfg : cfg(false)); bolaDoJoao(!outra); Espectros.aplicarNaPartida();   // espectros e condições (ex.: refeição pesada) valem nesta partida
+      entrar(outra ? op.cfg : cfg(false)); bolaDoJoao(!outra); Espectros.aplicarNaPartida(op && op.espectros);   // espectros e condições (ex.: refeição pesada) valem nesta partida
       if (op && op.retomar) retomarNoIntervalo(op.retomar);                                       // (7.4.10) a partida salva no intervalo: começa no 2º tempo
       else if (op && op.inicio) comecarNoMinuto(op.inicio);                                       // (8.0.7) entrando do banco: no tempo e no minuto certos
       // o apito da saída de bola: o entrar() monta a partida em silêncio (o kickoff guarda o apito); ele toca quando a tela já
@@ -28531,6 +28623,7 @@ window.addEventListener('orientationchange', ajustarPixelArt);
   #score .tag { font-size: 10px; padding: 1px 5px; } #score b { font-size: 15px; }
   .hudBtn { top: calc(6px + env(safe-area-inset-top, 0px)); height: 34px; font-size: 10px; padding: 0 8px; }
   #pauseBtn { width: 34px; font-size: 13px; left: calc(8px + env(safe-area-inset-left, 0px)); }
+  #pauseBtn::after { content: ""; position: absolute; inset: -8px -4px -12px -10px; }
   #camBtn { left: calc(48px + env(safe-area-inset-left, 0px)); }
   #fps { top: calc(44px + env(safe-area-inset-top, 0px)); left: calc(8px + env(safe-area-inset-left, 0px)); }
   #radar { top: calc(6px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: 48px; height: 75px; }

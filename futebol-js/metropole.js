@@ -1887,6 +1887,8 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
       try { if (SB().viagemJogo) SB().viagemJogo(); } catch (e) { /* sem o gancho: a chegada é a comum */ }
       mt().onde = 'casa'; await diaDeJogo();                             // (depois do jogo ele volta para casa, como no jogo em casa)
     }
+    // (8.16.0) uma cena que começa e termina no preto, com o mapa desmontado por baixo (as cenas dos espectros); o mapa volta no fim
+    async function cenaForaDoMapa(fn) { M.ocupado = true; await cenaSaida(fn); }
     // (8.0.46) o pedido para sair e a conversa que o técnico marcou (serieb.js: saidaApi): fecha o mapa, roda a cena do banco e volta
     async function cenaSaida(fn) {
       try { await api.preto(true, 400); desmontarHud(); await fechar(); await fn(); } catch (e) { console.warn('[Metrópole] saída do clube:', e); }
@@ -2052,6 +2054,7 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
       const d = dd(), I = info(), Jg = I && I.jogo;
       if (!Jg || Jg.dia !== d.dia || d.hora > Jg.h + 0.2) { await fechar(); M.ocupado = false; await abrirMapa(); multar(I); await avisoCard(Tg(TX.atrasou), T(PT.estadio));   /* (8.0.53) o texto tem a forma feminina: com T() aparecia o "|" e as duas frases */ return; }
       let outra = null; try { outra = SB().chegadaHoje ? SB().chegadaHoje() : null; } catch (e) { outra = null; }   // (8.0.7) hoje o autógrafo ou a imprensa já mostram a chegada
+      if (S().esp && S().esp.vaiAtrasar(!!Jg.casa)) outra = outra || 'atraso';   // (8.16.0) os catorze telefonemas: ele ainda está em casa, não chega ao estádio agora
       if (!outra) try { await cenaTorcida(I); } catch (e) { console.warn('[Metrópole] torcida:', e); desmontarSet(); }
       await fechar();
       try { const sb = SB(); if (sb && sb.definirVestiario) sb.definirVestiario(async (r0) => { if (!r0 || r0.lesao || !M.lazer) return false; r0.vestTentou = true; return M.lazer.depoisDoJogo(r0); }); } catch (e) { /* sem o gancho: o vestiário fica depois, como antes */ }   // (8.0.45) o vestiário antes da entrevista (serieb.js chama)
@@ -2795,6 +2798,7 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
         M.ocupado = false; await abrirMapa(); return;
       }
       if (SB() && SB().saida && SB().saida.pendente() && !(M.les && M.les.ativa()) && !jogoFora(I) && !(I.jogo && I.jogo.dia === d.dia && d.hora > I.jogo.h - 3)) { await cenaSaida(() => SB().saida.chamada()); return; }   // (8.0.46) o técnico chama: o empréstimo de quem forçou a saída, ou a conversa de quem recusou a renovação (não perto da hora do jogo)
+      { const EP = S().esp; if (EP && EP.pendente()) { await cenaForaDoMapa(() => EP.evento()); return; } }   // (8.16.0, pedido do Herick) os espectros na história: a virada, a saída, o capítulo ou a crise da vez
       if (M.fam && await M.fam.eventoMapa(I)) return;   // (8.0.58) o parto, o casamento nas férias, os enjoos, a imprensa e a volta da licença (familia.js)
       if (M.pen) { let pv = false; try { if (S().rel) S().rel.ligarMetro(CTX_REL); pv = await M.pen.evento(I); } catch (e) { console.warn('[Metrópole] pensão:', e); } if (pv) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } }   // (8.1.11, pedido do Herick) a gravidez, a pensão e a prisão (pensaoMetro.js)
       { const MD = SB() && SB().mdo ? SB().mdo() : null; if (MD && !(M.les && M.les.ativa())) { let mv = false; try { if (S().rel) S().rel.ligarMetro(CTX_REL); mv = await MD.evento(ctxMdo(I)); } catch (e) { console.warn('[Metrópole] melhor do mundo:', e); } if (mv) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } } }   // (8.5.2, pedido do Herick) o Melhor do Mundo (melhorMundo.js); antes dos convites: a noite do prêmio e a volta para casa não são cortadas por outro evento
@@ -3110,7 +3114,7 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
     const desenhar = (dt) => { if (M.ilhaM) M.ilhaM.quadro(dt); };   // (8.8.0) o cidade.js chama no fim do quadro
     // (8.8.0) a chance de nevar onde ele mora agora (mundo.js: a cidade do clube e o mês do hemisfério)
     const chanceNeve = () => { try { const I = M.infoCache || info(), Mu = SB() && SB().mundo ? SB().mundo() : null; return I && I.k && Mu ? Mu.chanceNeve(I.k, Calendario.data(dd()).mes) : 0; } catch (e) { return 0; } };
-    return { desenhar, chanceNeve, tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { campoCT, api, eventosDoMapa, cenaDelegacao, seguir, /* (8.0.46) para os testes */ posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, voltaBebado, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
+    return { cenaForaDoMapa, desenhar, chanceNeve, tick, alvos, tem, construir, entrou, saiu, limpar, devMudou, abrirDeInicio, noAr: () => { const s = S(); return M.noAr !== false || !!(s && s.dentro && /^mt[A-Z]/.test(s.dentro.nome)); }, VEICULOS, CASAS, _M: M, _fns: { campoCT, api, eventosDoMapa, cenaDelegacao, seguir, /* (8.0.46) para os testes */ posicionarRotulos, abrirMapa, tocarPonto, tocarVila, estadoVila, voltarAoMapa, cenaViagem, card, dormirAgora, novoDia, ativar, mt, info, treinar, montarSet, desmontarSet, voltaBebado, modeloVeiculo, provaSet: (modo, vid, cor, par, dest) => { desmontarSet(); desmontarHud(); M.mapa.raiz.visible = false; M.forcaPar = par; montarSet(modo, vid ? veicDe(vid) : null, { dest, cor }); M.forcaPar = null; }, cenaTorcida, cenaPresente, irPara, fechar, menuConc, menuImob, eventosDoMapa } };
   }
 
   window.FutebolJS.registrarFase({ id: 'metropole', nome: 'Cidade grande', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar });
