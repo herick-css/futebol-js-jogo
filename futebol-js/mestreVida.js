@@ -18,6 +18,7 @@
    - O AUXILIAR (conselhos): antes do jogo ele aponta até 3 coisas (cansado, limite médico, reserva melhor, plano), e um toque resolve. S.ar é a
      relação com ele.
    - SALVA dentro do clube: j.pl, j.sb, j.cb, j.cbs, j.rt, j.lim, j.sg, j.est, S.fx, S.riv, S.prom, S.miss, S.imp, S.ar. Contas leves, uma vez por semana.
+   - (8.15.0) A cena da alta médica passa no máximo a cada 5 semanas; no resto, o recado do médico.
    ===================================================================================================================== */
 (() => {
   'use strict';
@@ -95,7 +96,7 @@
     for (const j of s.jog) if (j.cb && !(j.sb > 0)) j.cb = Math.max(0, j.cb - 0.2);
   }
   function aVolta(j, tot) {                                              // liberado pelo médico: o plano de volta
-    j.lv = 0; j.lim = limite(j.rt); if (!j.lim) return; if (tot >= 3 && M.media(j) > M.mediaTime() - 0.3 && !naFila('alta')) marcar('alta', j); else M.msg('medico', TX.mLimite, j.n, j.lim);
+    j.lv = 0; j.lim = limite(j.rt); if (!j.lim) return; if (tot >= 3 && M.media(j) > M.mediaTime() - 0.3 && !naFila('alta') && (S().evs.alta == null || S().sem - S().evs.alta > 5)) marcar('alta', j); else M.msg('medico', TX.mLimite, j.n, j.lim);
   }
   function aTemporada() { const s = S(); s.riv = s.comp.ts.includes(s.riv) ? s.riv : ''; rival(); if (s.nomeEst && s.nomeEst.ate < s.temp) { M.msg('patro', TX.mNome, { m: s.nomeEst.id }); s.nomeEst = null; } for (const j of s.jog) { j.sb = 0; j.cb = 0; j.sg = 0; j.ti = 0; if (j.rt != null) { j.rt = null; j.lim = 0; } } s.miss = []; s.prom = []; s.fx = null; }
 

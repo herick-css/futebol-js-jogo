@@ -17,6 +17,7 @@
    - O SAVE: futebolJs.mestre.v1 = { 1..5: { nome, resumo, data } } (o índice que o menu lê) e futebolJs.mestre.v1.s1 a s5 (o clube inteiro).
      Uns 60 a 90 mil caracteres por clube. As outras ligas guardam só a tabela e um ajuste de força por time (S.fz).
    - Os textos guardados no save são a frase em português (a chave da tradução) e os valores: trocar o idioma troca o que já estava escrito.
+   - (8.15.0) msg() pode guardar uma segunda redação do recado em m.tv (M.outraForma, mestreReacoes.js); m.t continua sendo a chave que decide o clique. O ":F" do elenco da várzea é a marca de jogadora.
    ===================================================================================================================== */
 (() => {
   'use strict';
@@ -211,7 +212,7 @@
     const c = cacheE[k]; if (c && c.t === S.temp && c.n === (S.lev[k] || []).length) return c.L; const f = forca(k), t = time(k); let L;
     if (ehAm(k) || ehVz(k)) {
       const r = rndDe(semDe('el|' + k + '|' + S.temp)), nomes = ehVz(k) ? t.elenco.slice() : [], pap = ED.papeis11(t.formacao).concat(['GK', 'DEF', 'MID', 'FWD', 'MID']);
-      L = pap.map((p, i) => { const sem = Math.floor(r() * 4294967295) >>> 0, alvo = clamp({ GK: f.gk, DEF: f.def, MID: f.mid, FWD: f.fwd }[p] + (r() - 0.5) * 0.9 - (i > 10 ? 0.4 : 0), 1.5, 9.5), h = ED.gerarHab(alvo, p, sem); return Object.assign({ enfeites: null }, aparenciaDoJogador(sem, 'M'), { nome: nomes[i] || nomeNovo(ehVz(k) ? undefined : k.split('_')[1] === 'BR' ? undefined : k.split('_')[1]), genero: 'M', semente: sem, pos: p, titular: i < 11, hab: h, media: r1(ED.mediaPos(h, p)) }); });
+      L = pap.map((p, i) => { const sem = Math.floor(r() * 4294967295) >>> 0, alvo = clamp({ GK: f.gk, DEF: f.def, MID: f.mid, FWD: f.fwd }[p] + (r() - 0.5) * 0.9 - (i > 10 ? 0.4 : 0), 1.5, 9.5), h = ED.gerarHab(alvo, p, sem); const nv = String(nomes[i] || '').split(':')[0]; return Object.assign({ enfeites: null }, aparenciaDoJogador(sem, 'M'), { nome: nv || nomeNovo(ehVz(k) ? undefined : k.split('_')[1] === 'BR' ? undefined : k.split('_')[1]), genero: 'M', semente: sem, pos: p, titular: i < 11, hab: h, media: r1(ED.mediaPos(h, p)) }); });   // (8.15.0) o ":F" do elenco da várzea é a marca de jogadora, não parte do nome
     } else L = SB.elencoB(t).map((j) => { const d = S.fz[k] || 0, o = Object.assign({}, j); if (d) { o.hab = {}; for (const h in j.hab) o.hab[h] = clamp(j.hab[h] + d, 1, 10); o.media = r1(j.media + d); } if ((S.lev[k] || []).includes(j.nome)) { const sem = semDe(k + j.nome), h = ED.gerarHab(clamp(o.media - 0.35, 2, 9.5), j.pos, sem); return Object.assign({ enfeites: null }, aparenciaDoJogador(sem, 'M'), { nome: nomeNovo(t.pais), genero: 'M', semente: sem, pos: j.pos, titular: j.titular, hab: h, media: r1(ED.mediaPos(h, j.pos)) }); } return o; });
     cacheE[k] = { t: S.temp, n: (S.lev[k] || []).length, L }; return L;
   }
@@ -415,7 +416,7 @@
   function moralSemana() { const psi = nivelEq('psicologo') * 0.35; for (const j of S.jog) { const alvo = 58 + (S.hum - 50) * 0.12 + (j.r - 50) * 0.3 + (S.tit.includes(j.id) ? 6 : j.pe === 'ambicioso' ? -9 : -3) + (j.c < salarioDe(media(j)) * 0.6 ? -10 : 0) + (S.pres.tr === 'boleiro' ? 5 : 0); j.m = clamp(j.m + (alvo - j.m) * 0.09 + psi, 3, 100); } }
 
   // ============================================================================================ A SEMANA
-  function msg(cat, tx, ...a) { const m = { w: S.sem, c: cat, t: tx, a, n: 1 }; S.cx.unshift(m); if (S.cx.length > 70) S.cx.length = 70; return m; }   // (8.12.0) devolve o recado: m.d = { k: 'mercado', aba: 'prop'... } diz para onde ele leva (sem d, o mestreAvisos.js deduz)
+  function msg(cat, tx, ...a) { const m = { w: S.sem, c: cat, t: tx, a, n: 1 }, o = API.outraForma && API.outraForma(tx); if (o) m.tv = o; S.cx.unshift(m); if (S.cx.length > 70) S.cx.length = 70; return m; }   // (8.12.0) devolve o recado: m.d = { k: 'mercado', aba: 'prop'... } diz para onde ele leva (sem d, o mestreAvisos.js deduz)
   // passa uma semana. Devolve { tipo: 'jogo', jogo } (parou antes da partida), { tipo: 'semana' } ou { tipo: 'fim' } (a temporada acabou)
   function avancarSemana() {
     const c = S.cal[S.iw]; if (!c || c.t === 'fim') return { tipo: 'fim' }; const J = jogoDe(); if (J) { S._ap = S.jog.filter(podeJogar).map((j) => j.id); return { tipo: 'jogo', jogo: J }; }

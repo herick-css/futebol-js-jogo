@@ -18,6 +18,8 @@
      tênis, a pia e o espelho, o alongamento no chão, o toque no escudo e o pedra, papel e tesoura. (O túnel com os dois times é do chegada.js.)
    - OS TÉCNICOS (8 jeitos, com 13 manias sorteadas): o cumprimento no meio, cada um com a sua mania, a conversa com o auxiliar, o aceno
      para a torcida e (8.4.0) o quarto árbitro, o banco um por um, a palavra no ouvido de um jogador e os dois com os mesmos gestos.
+   - (8.15.0) PARA AS CENAS DO MESTRE DE CLUBE: os gestos da conversa e da mesa; adaptar (a mesma pose sentada ou em pé); a.mesa (as mãos por cima do tampo), a.limpo (o braço não entra
+     na cabeça nem no tronco) e a.guia (quem está num jogo diz onde está a cada instante). A abertura da partida não liga nenhum dos três.
    - DESEMPENHO: a sala inteira são 7 malhas; até 14 bonecos, só enquanto a cena roda (a mesma conta de antes). Tudo é descartado no fim.
    ===================================================================== */
 (function () {
@@ -58,15 +60,16 @@
   };
 
   // ================================================================== AS MÃOS NO LUGAR CERTO (ombro 1,27 m; braço 0,30; antebraço até a mão 0,27)
-  function ik(lado, c, polo) {                                            // c e polo no espaço do corpo; devolve os 4 ângulos do braço
-    const S = [0, 1.27, lado * 0.39], v = [c[0] - S[0], c[1] - S[1], c[2] - S[2]], d0 = Math.hypot(v[0], v[1], v[2]) || 0.001, d = lim(d0, 0.1, 0.562);
-    const u = v.map((q) => q / d0), a = (0.09 - 0.0729 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, 0.09 - a * a));
-    const pu = polo[0] * u[0] + polo[1] * u[1] + polo[2] * u[2]; let p = [polo[0] - pu * u[0], polo[1] - pu * u[1], polo[2] - pu * u[2]]; const pl = Math.hypot(p[0], p[1], p[2]) || 1; p = p.map((q) => q / pl);
-    const e = [u[0] * a + p[0] * h, u[1] * a + p[1] * h, u[2] * a + p[2] * h], d1 = e.map((q) => q / 0.3);
-    const x = -Math.asin(lim(d1[2], -1, 1)), z = Math.atan2(d1[0], -d1[1]);
-    const w = [(u[0] * d - e[0]) / 0.27, (u[1] * d - e[1]) / 0.27, (u[2] * d - e[2]) / 0.27];
-    const lx = w[0] * cos(z) + w[1] * sin(z), ly0 = -w[0] * sin(z) + w[1] * cos(z), ly = ly0 * cos(x) + w[2] * sin(x), lz = -ly0 * sin(x) + w[2] * cos(x);
-    return [z, x, -Math.asin(lim(lz, -1, 1)), Math.atan2(lx, -ly)];
+  function ik(lado, c, polo) { return ikF(lado, c, polo).slice(); }        // c e polo no espaço do corpo; devolve os 4 ângulos do braço
+  const IKR = [0, 0, 0, 0];                                               // (8.15.0) a mesma conta sem criar nada: ikF escreve sempre aqui (leia antes de chamar de novo). Roda várias vezes por boneco por quadro
+  function ikF(lado, c, polo) {
+    const vx = c[0], vy = c[1] - 1.27, vz = c[2] - lado * 0.39, d0 = Math.sqrt(vx * vx + vy * vy + vz * vz) || 0.001, d = lim(d0, 0.1, 0.562);
+    const ux = vx / d0, uy = vy / d0, uz = vz / d0, a = (0.09 - 0.0729 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, 0.09 - a * a));
+    const pu = polo[0] * ux + polo[1] * uy + polo[2] * uz; let px = polo[0] - pu * ux, py = polo[1] - pu * uy, pz = polo[2] - pu * uz; const pl = Math.sqrt(px * px + py * py + pz * pz) || 1; px /= pl; py /= pl; pz /= pl;
+    const ex = ux * a + px * h, ey = uy * a + py * h, ez = uz * a + pz * h, x = -Math.asin(lim(ez / 0.3, -1, 1)), z = Math.atan2(ex / 0.3, -ey / 0.3);
+    const wx = (ux * d - ex) / 0.27, wy = (uy * d - ey) / 0.27, wz = (uz * d - ez) / 0.27, cz = cos(z), sz = sin(z), cx = cos(x), sx = sin(x);
+    const lx = wx * cz + wy * sz, ly0 = -wx * sz + wy * cz, ly = ly0 * cx + wz * sx, lz = -ly0 * sx + wz * cx;
+    IKR[0] = z; IKR[1] = x; IKR[2] = -Math.asin(lim(lz, -1, 1)); IKR[3] = Math.atan2(lx, -ly); return IKR;
   }
   // ================================================================== AS POSES. Mãos (mE, mD): [frente, altura, lado] a partir do chão embaixo do quadril
   const BASE = { y: 0, lean: 0, roll: 0, lLz: 0, lRz: 0, lLx: 0.03, lRx: -0.03, jL: 0, jR: 0, cab: 0, vira: 0, mE: [0.06, 0.73, -0.44], mD: [0.06, 0.73, 0.44], pE: [-1, -0.1, -0.6], pD: [-1, -0.1, 0.6] };
@@ -77,6 +80,8 @@
   //   anda (balança 2 cm) e volta; depois descansa. De 3 em 3 segundos sai outro gesto. As pernas e o quadril não mexem. n = qual gesto · k = quanto (0 a 1) · b = o balanço
   const GES = (c, a, T) => { const u = c / (T || 3.1) + a.r * 9, i = Math.floor(u), f = u - i, k = suave(f / 0.15) * (1 - suave((f - 0.7) / 0.24)), q = Math.abs(sin(i * 12.9898 + a.r * 78.233) * 43758.5453); return { n: Math.floor(q) % 5, k, b: sin(f * (T || 3.1) * 5.4) * 0.02 * k }; };
   const MAO_E = [0.09, 0.765, -0.43], MAO_D = [0.09, 0.765, 0.43], ate = (A, B, k) => [mix(A[0], B[0], k), mix(A[1], B[1], k), mix(A[2], B[2], k)], POL_E = [-0.5, -0.8, -0.7], POL_D = [-0.5, -0.8, 0.7];
+  // (8.15.0) o balanço da mão que acompanha a frase (some e volta, fora de compasso com os vizinhos) e os polos de quem apoia os braços numa mesa (o cotovelo para fora, acima do tampo)
+  const BT = (c, a) => sin(c * 4.3 + a.r * 6) * 0.028 * (0.55 + 0.45 * sin(c * 1.27 + a.r * 11)), PM_E = [-0.5, 0.05, -1], PM_D = [-0.5, 0.05, 1];
   const PO = {
     // ---- sentado no banco
     joelhos: (c, a) => sent({ lean: -0.12 + sin(c * 1.6) * 0.015, cab: sin(c * 1.1) * 0.05, jL: -1.5 - Math.max(0, sin(c * (9 + a.r * 4))) * 0.1 * (a.r > 0.5 ? 1 : 0), lLz: 1.5 + Math.max(0, sin(c * (9 + a.r * 4))) * 0.07 * (a.r > 0.5 ? 1 : 0) }),   // as mãos nos joelhos; metade balança a perna
@@ -93,7 +98,7 @@
     maosRosto: (c) => sent({ lean: -0.5, cab: -0.3, mE: [0.47, 0.97, -0.09], mD: [0.47, 0.97, 0.09], pE: [0.1, -1, -0.5], pD: [0.1, -1, 0.5] }),
     // ---- de pé
     parado: (c, a) => ({ lean: sin(c * 1.5 + a.r * 6) * 0.012, roll: sin(c * 0.6 + a.r * 6) * 0.012, cab: sin(c * 0.9 + a.r * 6) * 0.04 }),
-    cruzados: (c, a) => ({ lean: 0.02 + sin(c * 1.5 + a.r * 6) * 0.012, cab: sin(c * 0.9 + a.r * 5) * 0.05, mE: [0.25, 1.07, 0.13], mD: [0.29, 1.0, -0.13], pE: [0.3, -0.6, -1], pD: [0.3, -0.6, 1] }),
+    cruzados: (c, a) => ({ lean: 0.02 + sin(c * 1.5 + a.r * 6) * 0.012, cab: sin(c * 0.9 + a.r * 5) * 0.05, mE: [0.29, 1.08, 0.12], mD: [0.35, 0.99, -0.12], pE: [0.3, -0.6, -1], pD: [0.3, -0.6, 1] }),
     cintura: (c, a) => ({ lean: -0.03 + sin(c * 1.7 + a.r * 6) * 0.015, cab: sin(c + a.r * 5) * 0.05, mE: [0.04, 0.9, -0.36], mD: [0.04, 0.9, 0.36], pE: [-0.4, 0, -1], pD: [-0.4, 0, 1] }),
     cansado: (c) => { const r = sin(c * 3.4); return { lean: -0.62 + r * 0.05, cab: 0.1, lLz: 0.3, lRz: 0.3, jL: -0.45, jR: -0.45, y: -0.045, mE: [0.27, 0.52, -0.16], mD: [0.27, 0.52, 0.16], pE: [-0.3, 0, -1], pD: [-0.3, 0, 1] }; },   // as mãos nos joelhos, em pé
     queixo: (c) => ({ cab: -0.08, mE: [0.24, 1.02, 0.14], mD: [0.34, 1.33, 0.12], pE: [0.3, -0.6, -1], pD: [0.2, -1, 0.5] }),
@@ -161,7 +166,7 @@
     peitoral: (c, a, l) => { const k = sin(lim(l / 0.5, 0, 1) * PI); return { y: k * 0.36, lean: 0.12 * k, cab: 0.1, mE: [-0.2, 1.0 + k * 0.3, -0.62], mD: [-0.2, 1.0 + k * 0.3, 0.62], pE: [-1, 0, 0], pD: [-1, 0, 0], jL: -k * 0.8, jR: -k * 0.8, lLz: k * 0.3, lRz: k * 0.3 }; },   // o peito no peito, no ar
     pia: (c) => { const k = (sin(c * 3.6) + 1) / 2; return { lean: -0.62, cab: -0.1, mE: [mix(0.5, 0.42, k), mix(1.02, 1.3, k), -0.09], mD: [mix(0.5, 0.42, k), mix(1.02, 1.3, k), 0.09], pE: [0, -0.2, -1], pD: [0, -0.2, 1] }; },   // a água da torneira para o rosto
     bebeP: (c, a, l) => { const k = suave((l % 2.2) / 0.4) * (1 - suave(((l % 2.2) - 1.3) / 0.4)); return { cab: 0.26 * k, lean: 0.05 * k, mD: [mix(0.2, 0.36, k), mix(0.95, 1.5, k), mix(0.3, 0.04, k)], mE: [0.04, 0.9, -0.36], pD: [-0.2, -0.8, 0.9], pE: [-0.4, 0, -1] }; },
-    assobia: (c) => ({ cab: 0.04, lean: -0.04, mD: [0.31, 1.46, 0.05], mE: [0.04, 0.9, -0.36], pD: [0, -0.7, 1], pE: [-0.4, 0, -1] }),
+    assobia: (c) => ({ cab: 0.04, lean: -0.04, mD: [0.38, 1.44, 0.07], mE: [0.04, 0.9, -0.36], pD: [0, -0.7, 1], pE: [-0.4, 0, -1] }),
     abracoLado: (c) => ({ lean: -0.05, cab: 0.0, vira: 0.35, mD: [0.18, 1.36, 0.88], mE: [0.38, 1.2 + sin(c * 5) * 0.05, 0.02], pD: [0.1, -1, 0.3], pE: [-0.1, -0.8, -1] }),   // o braço no ombro de quem está à direita
     apontaE: (c) => ({ lean: -0.03, mE: [0.52, 1.3 + sin(c * 3) * 0.04, -0.2], mD: [0.18, 1.36, 0.88], pE: [-0.2, -1, -0.4], pD: [0.1, -1, 0.3] }),
     tapinha: (c, a, l) => { const k = Math.max(0, sin(l * 8)) * (l < 1.2 ? 1 : 0); return { lean: -0.05, mD: [0.46 - k * 0.06, 1.2 + k * 0.05, 0.1], mE: [0.04, 0.9, -0.36], pD: [-0.2, -0.7, 1], pE: [-0.4, 0, -1] }; },
@@ -182,9 +187,9 @@
     deitado: (c) => ({ y: -0.6, lean: 1.45, lLz: 0.35 + 1.45 * 0, lRz: 0.1, jL: -0.5, jR: -0.1, mE: [0.1, 0.72, -0.7], mD: [0.1, 0.72, 0.7] }),
     arremessa: (c, a, l) => { const k = suave(l / 0.35) * (1 - suave((l - 0.5) / 0.5)); return { lean: -0.3 * k, mD: [mix(0.1, 0.5, k), mix(0.8, 1.0, k), 0.4], pD: [-0.4, 0, 1], mE: [0.1, 0.95, -0.42] }; },
     // ---- (8.12.0) as poses das cenas do Mestre de Clube: o microfone, a imprensa, a mesa, a estrada e a academia
-    micFala: (c, a) => { const g = GES(c, a, 3.4), e = g.n === 1 || g.n === 3; return { lean: -0.03 + sin(c * 1.4) * 0.005, cab: sin(c * 2.1) * 0.02 - 0.02, mD: [0.35, 1.235, 0.135], pD: [-0.35, -1, 0.75], mE: ate([0.12, 0.8, -0.42], [0.38, 1.0 + g.b, -0.26], e ? g.k : 0), pE: POL_E }; },   // pergunta: o microfone na própria boca, o cotovelo dobrado, o outro braço quase quieto
-    micEst: (c, a) => ({ lean: -0.07 + sin(c * 1.3) * 0.004, cab: sin(c * 1.1 + a.r * 5) * 0.02, mD: [0.49, 1.27 + sin(c * 1.2) * 0.006, 0.2], pD: [-0.2, -1, 0.7], mE: [0.12, 0.8, -0.42], pE: POL_E }),   // ouve: o braço estendido para quem responde
-    micEspera: (c, a) => ({ lean: 0.01 + sin(c * 1.4 + a.r * 6) * 0.006, cab: sin(c * 0.9 + a.r * 5) * 0.03, mD: [0.3, 1.03, 0.2], pD: [-0.4, -1, 0.6], mE: [0.1, 0.78, -0.43], pE: POL_E }),
+    micFala: (c, a) => { const g = GES(c, a, 3.4), e = g.n === 1 || g.n === 3; return { lean: -0.03 + sin(c * 1.4) * 0.005, cab: sin(c * 2.1) * 0.02 - 0.02, mD: [0.41, 1.18, 0.07], pD: [-0.25, -0.45, 1], mE: ate([0.12, 0.8, -0.42], [0.38, 1.0 + g.b, -0.26], e ? g.k : 0), pE: POL_E }; },   // pergunta: o microfone na própria boca, o cotovelo dobrado, o outro braço quase quieto
+    micEst: (c, a) => ({ lean: -0.07 + sin(c * 1.3) * 0.004, cab: sin(c * 1.1 + a.r * 5) * 0.02, mD: [0.53, 1.21 + sin(c * 1.2) * 0.006, 0.27], pD: [-0.2, -0.8, 1], mE: [0.12, 0.8, -0.42], pE: POL_E }),   // ouve: o braço estendido para quem responde
+    micEspera: (c, a) => ({ lean: 0.01 + sin(c * 1.4 + a.r * 6) * 0.006, cab: sin(c * 0.9 + a.r * 5) * 0.03, mD: [0.41, 1.02, 0.25], pD: [-0.5, -1, 0.6], mE: [0.1, 0.78, -0.43], pE: POL_E }),
     bloco: (c, a) => { const w = Math.floor(c / 2.4 + a.r * 5) % 3 === 2 ? 0 : 1; return { lean: -0.06, cab: w ? -0.24 : 0.02, mE: [0.34, 1.05, -0.07], mD: [0.36 + w * sin(c * 11) * 0.006, 1.115, 0.05 + w * (sin(c * 13) * 0.012 + ((c * 0.5) % 1) * 0.05)], pE: [-0.2, -0.9, -1], pD: [-0.2, -0.9, 1] }; },   // anota e, de vez em quando, olha para quem fala
     blocoS: (c, a) => { const w = Math.floor(c / 2.4 + a.r * 5) % 3 === 2 ? 0 : 1; return sent({ lean: -0.16, cab: w ? -0.26 : 0.04, mE: [0.36, 0.79, -0.08], mD: [0.38 + w * sin(c * 11) * 0.006, 0.855, 0.05 + w * (sin(c * 13) * 0.012 + ((c * 0.5) % 1) * 0.05)], pE: [-0.2, -0.9, -1], pD: [-0.2, -0.9, 1] }); },
     foto: (c, a) => ({ lean: -0.05, roll: sin(c * 0.5 + a.r * 6) * 0.015, cab: -0.02, mD: [0.41, 1.5, 0.12], mE: [0.45, 1.47, -0.08], pD: [-0.2, -1, 0.8], pE: [-0.2, -1, -0.8] }),   // a câmera no olho
@@ -196,7 +201,7 @@
     explica: (c, a) => { const g = GES(c, a, 2.8); return { lean: -0.05, cab: sin(c * 2) * 0.02, mE: [0.36, 1.06, -0.1], mD: ate([0.36, 1.04, 0.16], g.n % 2 ? [0.44, 1.12 + g.b, 0.2] : [0.38, 1.16 + g.b, 0.04], g.k), pE: [-0.2, -0.8, -1], pD: [-0.2, -0.8, 1] }; },   // uma mão conta nos dedos da outra
     pede: (c) => ({ lean: -0.1, cab: 0.02 + sin(c * 1.7) * 0.02, mE: [0.4, 1.08 + sin(c * 2.4) * 0.008, -0.17], mD: [0.4, 1.08 + sin(c * 2.4) * 0.008, 0.17], pE: [-0.3, -0.9, -0.8], pD: [-0.3, -0.9, 0.8] }),   // as palmas para cima
     apresenta: (c) => ({ lean: 0.01, cab: 0.03 + sin(c * 1.8) * 0.02, mD: [0.3, 1.36 + sin(c * 1.2) * 0.012, 0.7], pD: [-0.2, -1, 0.3], mE: [0.1, 0.78, -0.43], pE: POL_E }),   // mostra o que está do lado direito
-    levantaMao: (c) => ({ cab: 0.06, mD: [0.05, 1.79, 0.56 + sin(c * 2) * 0.015], pD: [0, -0.1, 1], mE: [0.1, 0.78, -0.43], pE: POL_E }), levantaMaoS: (c) => sent({ lean: -0.03, cab: 0.08, mD: [0.05, 1.53, 0.56 + sin(c * 2) * 0.02], pD: [0, -0.1, 1] }),
+    levantaMao: (c) => ({ cab: 0.06, mD: [0.05, 1.79, 0.56 + sin(c * 2) * 0.015], pD: [0, -0.1, 1], mE: [0.1, 0.78, -0.43], pE: POL_E }), levantaMaoS: (c) => sent({ lean: -0.03, cab: 0.08, mD: [0.1, 1.54, 0.45 + sin(c * 2) * 0.02], pD: [0, -0.1, 1] }),
     servir: (c) => ({ cab: 0.02 + sin(c) * 0.02, mE: [0.34, 1.13, -0.34], mD: [0.1, 0.78, 0.43], pE: [-0.2, -1, -0.6], pD: POL_D }), sacola: (c, a) => ({ lean: sin(c * 1.4 + a.r * 6) * 0.008, cab: sin(c * 0.9 + a.r * 5) * 0.04, mD: [0.02, 0.715, 0.46], mE: [0.06, 0.74, -0.44] }), malaR: (c, a) => ({ lean: -0.03, cab: sin(c * 0.9 + a.r * 5) * 0.04, mD: [-0.22, 0.75, 0.44], mE: [0.06, 0.74, -0.44], pD: [-1, -0.2, 0.3] }),
     varre: (c) => { const s = sin(c * 2.6) * 0.11; return { lean: -0.17, cab: -0.2, mE: [0.36, 1.13, 0.02 + s * 0.4], mD: [0.4, 0.88, 0.13 + s], pE: [-0.2, -0.5, -1], pD: [-0.2, -0.7, 1] }; },
     mesaS: (c, a) => sent({ lean: -0.1 + sin(c * 1.3 + a.r * 6) * 0.006, cab: sin(c * 0.8 + a.r * 5) * 0.035, mE: [0.43, 0.8, -0.1], mD: [0.43, 0.8, 0.1], pE: [-0.4, -0.6, -1], pD: [-0.4, -0.6, 1] }), falaM: (c, a) => { const g = GES(c, a), d = g.n !== 2 && g.n !== 4, e = g.n === 1 || g.n === 4; return sent({ lean: -0.13, cab: sin(c * 2.2) * 0.022 + g.b, mE: ate([0.43, 0.8, -0.12], [0.42, 0.99 - g.b, -0.25], e ? g.k : 0), mD: ate([0.43, 0.8, 0.12], [0.42, 1.01 + g.b, 0.25], d ? g.k : 0), pE: [-0.4, -0.6, -1], pD: [-0.4, -0.6, 1] }); },   // atrás de uma mesa: as mãos em cima dela
@@ -210,8 +215,43 @@
     supino: (c, a) => { const k = (1 - cos(c * 2.1 + a.r * 6)) / 2; return { y: -0.16, lean: 1.5, lLz: 1.12, lRz: 1.12, lLx: 0.3, lRx: -0.3, jL: -1.3, jR: -1.3, cab: 0.72, mE: [-0.46, mix(0.84, 1.08, k), -0.44], mD: [-0.46, mix(0.84, 1.08, k), 0.44], pE: [0.2, -0.6, -1], pD: [0.2, -0.6, 1] }; },   // deitado no banco (o topo a 0,42 m), a barra sobe e desce
     rosca: (c, a) => { const k = (1 - cos(c * 2.3 + a.r * 6)) / 2; return { lean: 0.02, cab: -0.04, mE: [mix(0.2, 0.34, k), mix(0.76, 1.16, k), -0.32], mD: [mix(0.2, 0.34, k), mix(0.76, 1.16, k), 0.32], pE: [-0.8, -0.6, -0.3], pD: [-0.8, -0.6, 0.3] }; },
     corre: (c, a) => andando((c + a.r) * 9.4, 3.1),                      // na esteira: a mesma corrida, sem sair do lugar
-    bike: (c, a) => { const f = c * 5.4 + a.r * 6, s = sin(f), q = cos(f); return { y: 0.12, lean: -0.42, cab: 0.18, lLz: 1.02 + s * 0.34, jL: -1.25 + q * 0.42, lRz: 1.02 - s * 0.34, jR: -1.25 - q * 0.42, mE: [0.6, 1.2, -0.24], mD: [0.6, 1.2, 0.24], pE: [-0.2, -0.8, -1], pD: [-0.2, -0.8, 1] }; },
+    bike: (c, a) => { const f = c * 5.4 + a.r * 6, s = sin(f), q = cos(f); return { y: 0.12, lean: -0.42, cab: 0.18, lLz: 1.02 + s * 0.34, jL: -1.25 + q * 0.42, lRz: 1.02 - s * 0.34, jR: -1.25 - q * 0.42, mE: [0.53, 0.8, -0.24], mD: [0.53, 0.8, 0.24], pE: [-0.4, -0.5, -1], pD: [-0.4, -0.5, 1] }; },   // (8.15.0) as mãos no guidão (antes ficavam 40 cm acima dele)
     agachaP: (c, a) => { const k = (1 - cos(c * 1.9 + a.r * 6)) / 2; return { y: -0.24 * k, lean: -0.08 - 0.34 * k, cab: 0.1, lLz: 1.25 * k, lRz: 1.25 * k, jL: -1.75 * k - 0.02, jR: -1.75 * k - 0.02, lLx: 0.12, lRx: -0.12, mE: [0.06 + 0.17 * k, 1.36 - 0.27 * k, -0.56], mD: [0.06 + 0.17 * k, 1.36 - 0.27 * k, 0.56], pE: [-0.6, -0.8, -0.6], pD: [-0.6, -0.8, 0.6] }; },   // o agachamento, com a barra nos ombros
+    // ---- (8.15.0, pedido do Herick: "as animações são bem repetidas") OS GESTOS DA CONVERSA. Escritos em pé; quem está sentado usa os mesmos (sentada) e, com uma
+    //   mesa na frente, as mãos passam por cima do tampo (porMesa). Quem escolhe e alterna é o mestreCenas.js
+    falaUma: (c, a) => { const b = BT(c, a); return { lean: -0.04, cab: sin(c * 2.1) * 0.03 + b, mD: [0.44, 1.12 + b, 0.28 + b * 0.6], pD: [-0.3, -1, 0.6], mE: MAO_E, pE: POL_E }; },   // uma mão aberta na frente
+    falaDuas: (c, a) => { const b = BT(c, a); return { lean: -0.05, cab: sin(c * 1.9) * 0.025, mE: [0.42, 1.08 - b, -0.25 - b], mD: [0.42, 1.1 + b, 0.25 + b], pE: [-0.3, -1, -0.6], pD: [-0.3, -1, 0.6] }; },   // as duas medem o tamanho da ideia
+    falaAberta: (c, a) => { const b = BT(c, a); return { lean: 0.02, cab: 0.05 + b, mE: [0.28, 1.12 + b, -0.7], mD: [0.28, 1.12 + b, 0.7], pE: [-0.3, -1, -0.3], pD: [-0.3, -1, 0.3] }; },   // os braços abertos
+    falaPeito: (c, a) => { const b = BT(c, a); return { lean: -0.03, cab: 0.03 + sin(c * 1.6) * 0.03, mD: [0.275, 1.13 + b * 0.4, -0.02], pD: [0.2, -0.7, 1], mE: [0.3, 0.98 - b, -0.42], pE: [-0.4, -1, -0.5] }; },   // a mão no peito: dá a palavra
+    dedo: (c, a) => { const b = Math.max(0, sin(c * 4.6)) * 0.06; return { lean: -0.06 - b * 0.3, cab: -0.02 - b * 0.5, mD: [0.4, 1.3 - b, 0.3], pD: [-0.1, -1, 0.7], mE: [0.05, 0.9, -0.36], pE: [-0.4, 0, -1] }; },   // o dedo em riste
+    falaCorta: (c, a) => { const q = (c * 0.9 + a.r) % 1, k = q < 0.18 ? q / 0.18 : 1 - suave((q - 0.45) / 0.4); return { lean: -0.05 - k * 0.03, cab: -0.04 * k, mD: [0.45, 1.26 - k * 0.2, 0.17], pD: [-0.3, -1, 0.7], mE: [0.36, 1.0, -0.14], pE: [-0.2, -0.8, -1] }; },   // a mão corta o ar no compasso da frase
+    falaOmbros: (c, a) => { const k = suave((sin(c * 1.7 + a.r * 6) + 0.6) / 0.8); return { lean: 0.03, roll: 0.03 * k, cab: -0.04 * k, mE: [0.3, 0.94 + k * 0.1, -0.52], mD: [0.3, 0.94 + k * 0.1, 0.52], pE: [-0.4, -1, -0.1], pD: [-0.4, -1, 0.1] }; },   // dá de ombros, as palmas para cima
+    maosJuntas: (c, a) => ({ lean: -0.04, cab: -0.14 + sin(c * 1.2 + a.r * 6) * 0.05, vira: sin(c * 0.7 + a.r * 6) * 0.12, mE: [0.3, 0.95 + sin(c * 5) * 0.006, -0.05], mD: [0.31, 0.97 + sin(c * 5 + 2) * 0.006, 0.06], pE: [-0.3, -0.6, -1], pD: [-0.3, -0.6, 1] }),   // os dedos se apertam: sem jeito
+    nuca: (c, a) => ({ lean: -0.02, cab: -0.08, vira: -0.1, roll: -0.02, mD: [-0.36 + sin(c * 7) * 0.012, 1.42 + sin(c * 7) * 0.02, 0.22], pD: [0.3, 0.6, 1], mE: MAO_E, pE: POL_E }),   // coça a nuca
+    falaRi: (c, a) => { const k = Math.abs(sin(c * 7.5)); return { lean: 0.07 + k * 0.02, cab: 0.16 + k * 0.05, y: 0, mD: [0.27, 1.0 + k * 0.012, 0.02], pD: [0.1, -0.6, 1], mE: [0.3, 1.04 + k * 0.02, -0.5], pE: [-0.4, -1, -0.4] }; },   // ri para trás, a mão na barriga
+    punho: (c, a) => { const k = Math.max(0, sin(c * 3.8 + a.r * 6)); return { lean: -0.04, cab: 0.03 + k * 0.04, mD: [0.28, 1.38 + k * 0.07, 0.48], pD: [-0.2, -1, 0.5], mE: [0.05, 0.9, -0.36], pE: [-0.4, 0, -1] }; },   // o punho fechado: a promessa
+    joia: (c) => ({ lean: -0.03, cab: 0.06, mD: [0.48, 1.2 + sin(c * 2) * 0.008, 0.24], pD: [-0.2, -1, 0.5], mE: MAO_E, pE: POL_E }),
+    concorda: (c, a) => ({ lean: -0.03, cab: -0.05 + sin(c * 5.4 + a.r * 6) * 0.09 * (sin(c * 0.9 + a.r * 6) > -0.4 ? 1 : 0.15), mE: MAO_E, mD: MAO_D, pE: POL_E, pD: POL_D }),   // balança a cabeça que sim
+    nega: (c, a) => ({ lean: 0.01, cab: -0.08, vira: sin(c * 4.4) * 0.26 * (sin(c * 0.8 + a.r * 6) > -0.5 ? 1 : 0.1), mE: MAO_E, mD: MAO_D, pE: POL_E, pD: POL_D }),
+    olhaLado: (c, a) => ({ lean: 0.01, cab: sin(c * 0.9) * 0.04, vira: (a.r > 0.5 ? 0.7 : -0.7) * suave((sin(c * 0.55 + a.r * 9) + 0.75) / 0.5), mE: MAO_E, mD: MAO_D, pE: POL_E, pD: POL_D }),
+    cochicha: (c, a) => { const s = a.r > 0.5 ? 1 : -1, H = [0.43, 1.5, 0.1 * s], N = s > 0 ? MAO_E : MAO_D, P = { lean: -0.05, roll: 0.05 * s, cab: -0.05 + sin(c * 6) * 0.015, vira: 0.75 * s }; P[s > 0 ? 'mD' : 'mE'] = H; P[s > 0 ? 'pD' : 'pE'] = [-0.1, -1, s * 0.8]; P[s > 0 ? 'mE' : 'mD'] = N; P[s > 0 ? 'pE' : 'pD'] = s > 0 ? POL_E : POL_D; return P; },   // a mão ao lado da boca, para o vizinho
+    assusta: (c, a, l) => { const k = 1 - suave((l - 0.15) / 0.5) * 0.45; return { y: Math.max(0, sin(lim(l / 0.32, 0, 1) * PI)) * 0.14, lean: 0.14 * k, cab: 0.1, mE: [0.36, 1.32, -0.36], mD: [0.36, 1.32, 0.36], pE: [-0.4, -0.6, -1], pD: [-0.4, -0.6, 1] }; },   // o susto: um pulinho, as mãos na frente
+    bocejo: (c) => { const k = suave(((c * 0.32) % 1) / 0.3) * (1 - suave((((c * 0.32) % 1) - 0.62) / 0.25)); return { lean: 0.06 * k, cab: 0.2 * k - 0.04, mD: ate(MAO_D, [0.42, 1.5, 0.09], k), pD: [-0.1, -1, 0.8], mE: MAO_E, pE: POL_E }; },
+    espreguica: (c) => { const k = 0.8 + sin(c * 1.4) * 0.2; return { lean: 0.09 * k, cab: 0.16, roll: sin(c * 0.9) * 0.06, mE: [0.0, 1.76, -0.5], mD: [0.0, 1.8, 0.46], pE: [0, 0, -1], pD: [0, 0, 1] }; },
+    coracao: (c) => ({ cab: 0.08, mE: [0.4, 1.3 + sin(c * 3) * 0.012, -0.07], mD: [0.4, 1.3 + sin(c * 3) * 0.012, 0.07], pE: [-0.1, -0.5, -1], pD: [-0.1, -0.5, 1] }),   // as mãos fazem um coração
+    reverencia: (c, a, l) => { const k = suave(l / 0.6) * (1 - suave((l - 1.5) / 0.6)); return { lean: -0.62 * k, cab: -0.12 * k, mD: ate(MAO_D, [0.28, 0.86, 0.04], k), pD: [0.1, -0.5, 1], mE: MAO_E, pE: POL_E }; },
+    chutaChao: (c, a) => { const q = (c * 0.7 + a.r) % 1, k = q < 0.5 ? sin(q / 0.5 * PI) : 0; return { lean: -0.05, cab: -0.36, lRz: k * 0.5 - 0.1 * (q < 0.12 ? q / 0.12 : 0), jR: -0.25 * (1 - k), mE: [0.04, 0.9, -0.36], mD: [0.04, 0.9, 0.36], pE: [-0.4, 0, -1], pD: [-0.4, 0, 1] }; },   // de cabeça baixa, chuta a poeira
+    carrega: (c, a) => ({ lean: 0.07, cab: 0.02, mE: [0.42, 0.98, -0.23], mD: [0.42, 0.98, 0.23], pE: [-0.5, -0.8, -0.7], pD: [-0.5, -0.8, 0.7] }),   // leva uma caixa nos braços
+    rega: (c) => ({ lean: -0.1, cab: -0.2, mD: [0.44, 0.98 + sin(c * 1.6) * 0.02, 0.14], pD: [-0.3, -0.9, 0.7], mE: MAO_E, pE: POL_E }), passaPano: (c) => { const s = sin(c * 3.2); return { lean: -0.26, cab: -0.16, mD: [0.48, 1.03, 0.1 + s * 0.17], pD: [-0.2, -0.7, 1], mE: [0.3, 0.98, -0.34], pE: [-0.4, -0.7, -1] }; }, churrasca: (c) => { const k = suave((sin(c * 1.5) + 0.2) / 0.6); return { lean: -0.1, cab: -0.2, mD: [0.46, 1.12 + k * 0.08, 0.1 + k * 0.08], pD: [-0.2, -0.9, 0.8], mE: [0.05, 0.9, -0.36], pE: [-0.4, 0, -1] }; }, comeP: (c, a) => { const u = (c + a.r * 5) % 4.4, k = suave((u - 0.5) / 0.6) * (1 - suave((u - 1.6) / 0.6)); return { lean: -0.03, cab: -0.05 + k * 0.05, mD: ate([0.38, 1.1, 0.14], [0.43, 1.47, 0.05], k), pD: [-0.2, -1, 0.8], mE: [0.36, 1.03, -0.14], pE: [-0.3, -0.9, -0.8] }; },   // rega · passa o pano no balcão · vira a carne · come de pé, o prato na outra mão
+    // ---- (8.15.0) o microfone de quem espera a vez: em pé, a mão fechada no cabo, o cotovelo dobrado ao lado do corpo; o outro braço muda
+    micBaixo: (c, a) => ({ lean: 0.01, cab: -0.03 + sin(c * 0.8 + a.r * 5) * 0.04, vira: sin(c * 0.5 + a.r * 6) * 0.14, mD: [0.4, 0.99, 0.31], pD: [-0.6, -0.9, 0.5], mE: [0.05, 0.9, -0.36], pE: [-0.4, 0, -1] }), micAnota: (c, a) => ({ lean: -0.03, cab: -0.05 + sin(c * 5.2 + a.r * 6) * 0.05, mD: [0.41, 1.05, 0.28], pD: [-0.5, -0.9, 0.6], mE: MAO_E, pE: POL_E }), micLevanta: (c, a) => ({ lean: -0.02, cab: 0.06, mD: [0.4, 1.0, 0.3], pD: [-0.6, -0.9, 0.5], mE: [0.05, 1.79, -0.56 - sin(c * 2.4) * 0.03], pE: [0, -0.1, -1] }),   // com a mão na cintura · concordando · pedindo a palavra com a mão livre
+    // ---- (8.15.0) atrás de uma mesa (o tampo a 0,75): as mãos sempre por cima dela
+    falaMaca: (c, a) => { const b = BT(c, a); return Object.assign(PO.maca(c, a), { lean: 0.04, cab: -0.04 + b, mD: [0.4, 1.32 + b, 0.26], pD: [-0.3, -1, 0.6] }); }, macaTriste: (c, a) => Object.assign(PO.maca(c, a), { lean: -0.12, cab: -0.4 + sin(c * 1.1) * 0.03, mE: [0.28, 1.08, -0.18], mD: [0.28, 1.08, 0.18], pE: [-0.6, -0.4, -1], pD: [-0.6, -0.4, 1] }), macaFeliz: (c, a) => Object.assign(PO.maca(c, a), { lean: 0.02, cab: 0.1, mD: [0.26, 1.58 + Math.max(0, sin(c * 4)) * 0.06, 0.5], pD: [-0.2, -1, 0.5] }),   // sentado na maca, com as pernas esticadas: fala, fica para baixo, comemora
+    blocoOlha: (c, a) => Object.assign(PO.bloco(0, a), { lean: -0.05, cab: 0.02 + sin(c * 4.6 + a.r * 6) * 0.05, mE: [0.34, 1.05, -0.07], mD: [0.36, 1.12, 0.09] }), blocoMao: (c, a) => ({ lean: -0.02, cab: 0.07, mE: [0.34, 1.05, -0.07], pE: [-0.2, -0.9, -1], mD: [0.1, 1.8, 0.45 + sin(c * 2.2 + a.r * 6) * 0.02], pD: [0, -0.1, 1] }), blocoCoch: (c, a) => ({ lean: -0.05, cab: -0.04 + sin(c * 5) * 0.02, vira: 0.75, roll: 0.05, mE: [0.34, 1.05, -0.07], pE: [-0.2, -0.9, -1], mD: [0.43, 1.5, 0.1], pD: [-0.1, -1, 0.8] }),   // com o bloco na mão: olha para quem fala · levanta a caneta · comenta com o vizinho
+    micFalaB: (c, a) => { const b = BT(c, a); return Object.assign(PO.micFala(0, a), { cab: sin(c * 2.1) * 0.02, mE: [0.44, 1.12 + b, -0.28], pE: [-0.3, -1, -0.6] }); }, micFalaC: (c, a) => Object.assign(PO.micFala(0, a), { cab: sin(c * 1.9) * 0.03, roll: 0.02, mE: [0.05, 0.9, -0.36], pE: [-0.4, 0, -1] }), micFalaD: (c, a) => { const k = Math.max(0, sin(c * 3.6)); return Object.assign(PO.micFala(0, a), { lean: -0.06, cab: -0.02 - k * 0.03, mE: [0.4, 1.28 - k * 0.05, -0.34], pE: [-0.1, -1, -0.7] }); },   // pergunta com a mão livre aberta · na cintura · com o dedo em riste
+    cruzaM: (c, a) => sent({ lean: -0.12, cab: sin(c * 0.9 + a.r * 5) * 0.04, mE: [0.44, 0.87, -0.055], mD: [0.45, 0.885, 0.06], pE: PM_E, pD: PM_D }), apoiaM: (c, a) => sent({ lean: -0.17 + sin(c * 1.2 + a.r * 6) * 0.006, cab: 0.04 + sin(c * 0.8 + a.r * 5) * 0.04, mE: [0.43, 0.86, 0.02], mD: [0.36, 0.875, -0.02], pE: PM_E, pD: PM_D }),   // os dedos cruzados · um antebraço na frente do outro
+    microM: (c, a, l) => { const k = suave(l / 0.4) * (1 - suave((l - 1.7) / 0.45)); return sent({ lean: -0.12 - k * 0.1, cab: -0.08 * k, mD: ate([0.43, 0.86, 0.17], [0.53, 0.97 + sin(c * 6) * 0.012 * k, 0.1], k), mE: [0.43, 0.86, -0.17], pE: PM_E, pD: PM_D }); }, aguaM: (c, a, l) => { const k = suave((l - 0.5) / 0.5) * (1 - suave((l - 1.9) / 0.5)); return sent({ lean: -0.1 + k * 0.08, cab: 0.16 * k, mD: ate([0.44, 0.885, 0.24], [0.43, 1.17, 0.06], k), mE: [0.42, 0.86, -0.18], pE: PM_E, pD: [-0.2, -0.7, 1] }); },   // ajeita o microfone · bebe água
+    bateM: (c, a, l) => { const q = l % 1.9, k = q < 0.28 ? suave(q / 0.28) : q < 0.4 ? 1 - (q - 0.28) / 0.12 : 0; return sent({ lean: -0.16, cab: 0.02 - (q > 0.4 && q < 0.6 ? 0.06 : 0), mD: [0.44, 0.86 + k * 0.24, 0.2], mE: [0.43, 0.86, -0.17], pE: PM_E, pD: PM_D }); }, bracosM: (c, a) => sent({ lean: 0.05, cab: -0.02 + sin(c * 0.8 + a.r * 5) * 0.05, mE: [0.27, 0.9, 0.12], mD: [0.31, 0.95, -0.12], pE: [0.1, -0.3, -1], pD: [0.1, -0.3, 1] }),   // bate na mesa · os braços cruzados, encostado na cadeira
   };
   // o passo: f é a distância andada x 5,28. A perna de apoio não sai do chão (o quadril desce o tanto que a perna aberta encurta).
   function andando(f, v) {
@@ -226,6 +266,28 @@
   }
   const NUM = ['y', 'lean', 'roll', 'lLz', 'lRz', 'lLx', 'lRx', 'jL', 'jR', 'cab', 'vira'], VET = ['mE', 'mD', 'pE', 'pD'];
   function misturar(A, B, k) { const o = {}; for (const n of NUM) o[n] = mix(A[n], B[n], k); for (const n of VET) o[n] = [0, 1, 2].map((i) => mix(A[n][i], B[n][i], k)); return o; }
+  // (8.15.0) com uma mesa na frente, o cotovelo sobe de lado até o antebraço passar inteiro por cima da beirada (q = a mão no espaço do corpo; p = o polo da pose)
+  const SOBE = [[-0.3, 0.3, 1], [-0.1, 0.9, 1], [-0.8, 0.9, 1], [0.1, 1.4, 0.8], [-0.5, 2, 0.4]];
+  const POLO = [0, 0, 0];
+  function desviaCotovelo(T, lado, q, p, c, s, H) {
+    const vai = (o) => { POLO[0] = o[0] * c + o[1] * s; POLO[1] = -o[0] * s + o[1] * c; POLO[2] = o[2]; const r = ikF(lado, q, POLO), ex = 0.3 * cos(r[1]) * sin(r[0]), ey = 1.27 - 0.3 * cos(r[1]) * cos(r[0]) - 0.74, chao = (X, Yy) => [X * c - Yy * s, X * s + Yy * c + H], E = chao(ex, ey), M = chao(q[0], q[1] - 0.74), y0 = T.h + 0.102; if (M[1] < T.h - 0.05 && M[0] < T.b) return 1; if (E[0] >= T.b - 0.09) return E[1] - y0; if (M[0] <= T.b - 0.09) return 1; return E[1] + (M[1] - E[1]) * (T.b - 0.09 - E[0]) / (M[0] - E[0]) - y0; };
+    if (vai(p) >= 0) return p; let melhor = p, v0 = -9; for (const L of SOBE) for (const k of [0.5, 1]) { const o = [mix(p[0], L[0], k), mix(p[1], L[1], k), mix(p[2], L[2] * lado, k)], v = vai(o); if (v >= 0) return o; if (v > v0) { v0 = v; melhor = o; } } return melhor;
+  }
+  // (8.15.0) O BRAÇO QUE NÃO ENTRA NO PRÓPRIO CORPO (a.limpo): 4 pontos do antebraço e da mão contra a caixa da cabeça (que gira com ela) e a do tronco; se algum entra, a mão sai o tanto que falta,
+  //   pelo lado mais perto. Só contas, sem objeto da cena. As cenas do Mestre de Clube ligam; a abertura da partida continua como estava
+  const AMOSTRA = [[0.35, 0.078], [0.65, 0.084], [1, 0.106], [1.24, 0.1]];
+  function foraDoCorpo(lado, q, p, cz, cy, py) {
+    const sz = sin(cz), kz = cos(cz), sy = sin(cy), ky = cos(cy); q = q.slice();
+    for (let n = 0; n < 5; n++) {
+      const r = ikF(lado, q, p), ex = 0.3 * cos(r[1]) * sin(r[0]), ey = 1.27 - 0.3 * cos(r[1]) * cos(r[0]), ez = lado * 0.39 - 0.3 * sin(r[1]) * 1; let pior = 0.004, dx = 0, dy = 0, dz = 0;
+      for (const [k, R] of AMOSTRA) {
+        const X = ex + (q[0] - ex) * k, Yy = ey + (q[1] - ey) * k, Z = ez + (q[2] - ez) * k, w = 1 / Math.max(0.5, k);
+        const a = 0.17 + R - Math.abs(X), b = 0.29 + R - Math.abs(Z), c = 1.37 - Yy, d = Yy - 0.7; if (a > 0 && b > 0 && c > 0 && d > 0) { const m = Math.min(a, b); if (m > pior && m < 0.2) { pior = m; dx = dy = dz = 0; if (a <= b || X > 0.05) dx = (X < 0 && a <= b ? -a : a) * w; else dz = lado * b * w; } }
+        const hx0 = X, hy0 = Yy - py, x1 = hx0 * ky - Z * sy, z1 = hx0 * sy + Z * ky, x2 = x1 * kz + hy0 * sz, y2 = -x1 * sz + hy0 * kz, e = x2 > 0 ? 0.285 + R - x2 : 0.26 + R + x2, f = 0.275 + R - Math.abs(z1), g = y2 + R + (py - 1.36), h = 0.54 - (py - 1.36) + R - y2; if (e > 0 && f > 0 && g > 0 && h > 0) { const m = Math.min(e, f, g < 0.06 ? g : 9); if (m > pior) { pior = m; let ux = 0, uy = 0, uz = 0; if (m === g) uy = -m; else if (m === e) ux = x2 > 0 ? m : -m; else uz = (z1 === 0 ? lado : Math.sign(z1)) * m; const vx = ux * kz - uy * sz, vy = ux * sz + uy * kz; dx = (vx * ky + uz * sy) * w; dy = vy * w; dz = (-vx * sy + uz * ky) * w; } }
+      }
+      if (pior <= 0.004) break; q[0] += dx * 1.05; q[1] += dy * 1.05; q[2] += dz * 1.05;
+    } return q;
+  }
   // põe a pose no boneco (a = { m, x, z, ang, y0 })
   function vestirPose(a, P) {
     const m = a.m, L = P.lean, s = sin(L), c = cos(L), H = 0.74 + P.y;
@@ -233,9 +295,25 @@
     m.corpo.rotation.set(0, 0, L); m.corpo.position.set(0.74 * s, 0.74 * (1 - c), 0);
     m.pernaE.rotation.set(P.lLx, 0, P.lLz - L); m.pernaD.rotation.set(P.lRx, 0, P.lRz - L);
     usarJoelhos(m, P.jL || -0.001, P.jR || -0.001);
-    const pulo = P.y * suave((P.y + 0.2) / 0.1), mao = (b, lado, w, p) => { const y = w[1] + pulo - H, r = ik(lado, [w[0] * c + y * s, 0.74 - w[0] * s + y * c, w[2]], [p[0] * c + p[1] * s, -p[0] * s + p[1] * c, p[2]]); b.rotation.set(r[1], 0, r[0]); usarCotovelo(b, r[2] || 0.001, r[3] || 0.001); };
+    const pulo = P.y * suave((P.y + 0.2) / 0.1), mao = (b, lado, w, p) => { const y = w[1] + pulo - H, g = () => [p[0] * c + p[1] * s, -p[0] * s + p[1] * c, p[2]]; let q = [w[0] * c + y * s, 0.74 - w[0] * s + y * c, w[2]]; const li = () => { if (a.limpo) q = foraDoCorpo(lado, q, g(), (P.cab - L * 0.55) || 0.001, P.vira, m.cabeca.position.y); }; li(); if (a.mesa) { p = desviaCotovelo(a.mesa, lado, q, p, c, s, H); li(); for (let n = 0; n < 2; n++) { const r = ikF(lado, q, g()), E = -0.3 * cos(r[1]) * cos(r[0]) + 0.53, ex = 0.3 * cos(r[1]) * sin(r[0]), Ey = ex * s + E * c, Yq = q[1] - 0.74, My = q[0] * s + Yq * c, Mx = q[0] * c - Yq * s, falta = a.mesa.h + 0.092 + 0.1 * Math.max(0, (Ey - My) / 0.27) - (My + H); if (Mx < a.mesa.b - 0.1 || falta <= 0 || My + H < a.mesa.h - 0.16) break; q[0] += falta * s; q[1] += falta * c; } } const r = ikF(lado, q, g()); b.rotation.set(r[1], 0, r[0]); usarCotovelo(b, r[2] || 0.001, r[3] || 0.001); };
     mao(m.bracoE, -1, P.mE, P.pE); mao(m.bracoD, 1, P.mD, P.pD);
     usarCabeca(m, (P.cab - L * 0.55) || 0.001); m.cabeca.rotation.y = -P.vira;
+  }
+  // ================================================================== (8.15.0) A MESMA POSE, SENTADO OU EM PÉ. O tronco, a cabeça e as mãos vêm da pose; as pernas, do assento
+  const CHAO_S = new Set(['chao', 'borboleta', 'deitado', 'cama', 'supino', 'agacha', 'ajoelha', 'joelhoUm', 'tocaGrama', 'tocaChao', 'cuida', 'pia', 'frente', 'afundo', 'agachaP', 'coxa', 'nosOmbros', 'bike', 'corre', 'base']);   // poses que só existem com o corpo todo: sentado, elas viram "joelhos"
+  const colo = (m, lado) => (m[1] < 0.92 && m[0] < 0.2 ? [0.27, 0.6, lado * 0.2] : [m[0], m[1] - 0.27, m[2]]);
+  // devolve o nome da pose adaptada: 'bravo' -> 'bravo~s'. Nasce uma vez só e fica guardada em PO
+  function adaptar(nome, sentado) {
+    const ch = nome + (sentado ? '~s' : '~p'); if (PO[ch]) return ch; if (!PO[nome] || sentado && CHAO_S.has(nome)) return sentado ? 'joelhos' : 'parado'; const f = PO[nome];
+    PO[ch] = sentado ? (c, a, l) => { const P = Object.assign({}, BASE, f(c, a, l)); return sent({ lean: lim(P.lean, -0.4, 0.14) - 0.06, roll: P.roll, cab: P.cab, vira: P.vira, mE: colo(P.mE, -1), mD: colo(P.mD, 1), pE: P.pE, pD: P.pD }); }
+      : (c, a, l) => { const P = Object.assign({}, BASE, f(c, a, l)), m = (w, lado) => (w[1] < 0.66 ? [0.07, 0.75, lado * 0.43] : [w[0], w[1] + 0.27, w[2]]); return { lean: P.lean * 0.5, roll: P.roll, cab: P.cab, vira: P.vira, mE: m(P.mE, -1), mD: m(P.mD, 1), pE: P.pE, pD: P.pD }; }; return ch;
+  }
+  // A MESA NA FRENTE (a.mesa = { b: a distância do quadril até a beirada, h: a altura do tampo }): a mão que cairia no colo ou dentro do tampo vai para cima dele, e o
+  //   cotovelo abre para o lado até o antebraço inteiro passar por cima da beirada. Vale para qualquer pose e também no meio da passagem de uma pose para a outra
+  const FOLGA = 0.122;
+  function porMesa(T, P) {
+    const y0 = T.h + FOLGA; P.lean = Math.max(P.lean, -0.17); for (const [m, s] of [['mE', -1], ['mD', 1]]) { let w = P[m]; if (w[0] < 0.3 && w[1] < T.h - 0.1 && T.b > 0.34) { P[m] = [Math.min(w[0], T.b - 0.22), w[1] - 0.02, w[2]]; continue; } if (w[1] < y0 + 0.02 || w[0] < 0.12 && w[1] < y0 + 0.12) { const x = Math.max(w[0], Math.min(0.46, T.b + 0.17)), f = suave((x - w[0]) / 0.2), z = Math.abs(w[2]) > 0.36 ? s * 0.28 : w[2]; w = [x, Math.max(w[1], y0 + 0.004), mix(w[2], z, f)]; } P[m] = w; }
+    return P;
   }
   // tira a pose da cena (os técnicos voltam para o jogo de verdade)
   function soltar(m) { m.corpo.position.set(0, 0, 0); m.corpo.rotation.set(0, 0, 0); m.raiz.rotation.set(0, m.raiz.rotation.y, 0); m.raiz.position.y = 0; m.cabeca.rotation.y = 0; for (const p of [m.pernaE, m.pernaD, m.bracoE, m.bracoD]) p.rotation.set(0, 0, 0); usarJoelhos(m, 0, 0); usarCotovelos(m, 0, 0); usarCabeca(m, 0); }
@@ -257,13 +335,15 @@
       }
       return { x: x0, z: z0, ang: at + difAng(at, k.ang == null ? at : k.ang) * suave(d / k.v / 0.4), f: andou * (k.v > 2 ? 3.7 : 5.28), v: 0, fim: d / k.v };
     }
+    // (8.15.0) a.guia(tt): quem está num jogo de verdade (os esportes das cenas) diz onde está a cada instante: { x, z, ang, f (distância x 5,28 ou 3,7), v, P (a pose) ou pose (o nome), y0 }
+    function guiado(tt) { const g = a.guia(tt), L = { x: g.x, z: g.z, ang: g.ang, f: g.f || 0, v: g.v || 0 }; let P = g.P ? Object.assign({}, BASE, g.P) : L.v > 0.2 ? Object.assign({}, BASE, andando(L.f, L.v)) : Object.assign({}, BASE, (PO[g.pose] || PO.parado)(tt, a, g.l == null ? 9 : g.l)); if (g.mis) P = misturar(Object.assign({}, BASE, g.mis[0]), P, g.mis[1]); if (g.y0 != null) a.y0 = g.y0; return { L, P }; }
     function poseDe(k, tt) {
       const L = lugar(k, tt); let P;
       if (k.pts && !L.fim) P = Object.assign({}, BASE, andando(L.f, L.v));
       else { P = Object.assign({}, BASE, (PO[k.pose] || PO.parado)(tt, a, tt - k.t0)); if (k.pts && L.fim < 0.3) P = misturar(Object.assign({}, BASE, andando(L.f, k.v > 2 ? k.v : 0.5)), P, suave(L.fim / 0.3)); }
       return [L, P];
     }
-    a.em = (tt) => { const i = ultimo(tt), k = a.atos[i]; let [L, P] = poseDe(k, tt); const l = tt - k.t0; if (i > 0 && l < 0.35) P = misturar(poseDe(a.atos[i - 1], tt)[1], P, suave(l / 0.35)); return { L, P }; };
+    a.em = (tt) => { if (a.guia) return guiado(tt); const i = ultimo(tt), k = a.atos[i]; let [L, P] = poseDe(k, tt); const l = tt - k.t0; if (i > 0 && l < 0.35) P = misturar(poseDe(a.atos[i - 1], tt)[1], P, suave(l / 0.35)); return { L, P }; };
     a.faz = (tt, pose, ang) => { const L = a.em(tt).L; a.atos.push({ t0: tt, x: L.x, z: L.z, ang0: L.ang, ang: ang == null ? L.ang : ang, pose }); return a; };
     a.anda = (tt, pts, v, ang, pose) => { const L = a.em(tt).L; let q = 0, x0 = L.x, z0 = L.z; for (const [px, pz] of pts) { q += Math.hypot(px - x0, pz - z0); x0 = px; z0 = pz; } a.atos.push({ t0: tt, x: L.x, z: L.z, ang0: L.ang, ang, pts, v: v || 1.35, pose: pose || 'parado' }); return tt + 0.05 + q / (v || 1.35); };   // devolve a hora em que chega
     a.para = (b) => Math.atan2(b.z - a.z, b.x - a.x);                     // a direção para olhar de frente para b
@@ -271,7 +351,7 @@
       const { L, P } = a.em(tt); a.x = L.x; a.z = L.z; a.ang = L.ang;
       const o = typeof a.olho === 'function' ? a.olho(tt) : a.olho;
       const alvo = o && !L.v ? lim(difAng(a.ang, Math.atan2(o.z - a.z, o.x - a.x)), -1.05, 1.05) : 0; a._vira = a._vira == null || a._tt == null || tt < a._tt ? alvo : a._vira + (alvo - a._vira) * (1 - Math.exp(-7 * Math.min(0.2, tt - a._tt))); a._tt = tt;
-      P.vira += a._vira; if (a.sobre) a.sobre(P, tt, L); vestirPose(a, P); if (a.segs) levar(a); if (a.depois) a.depois(tt, P);
+      P.vira += a._vira; if (a.mesa) porMesa(a.mesa, P); if (a.sobre) a.sobre(P, tt, L); vestirPose(a, P); if (a.segs) levar(a); if (a.depois) a.depois(tt, P);
     };
     return a;
   }
@@ -281,21 +361,22 @@
   const naMao = (a, lado, o, x, y, z, rx, ry, rz) => { o.position.set(x || 0, -0.27 + (y || 0), z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); (lado < 0 ? a.m.bracoE : a.m.bracoD).cotovelo.add(o); return o; };
   // (8.12.0) O QUE A MÃO LEVA, na posição do CORPO: o objeto vai para o meio do punho fechado a cada quadro, mas aponta para onde a ação pede (o microfone para a boca,
   //   o bloco deitado, a bandeja reta), e não para onde o antebraço vai. lado 1 = direita. off = [frente, altura, lado]; rot = [x, y, z]; alvo = o ator para quem o eixo +y aponta
+  const nomePose = (a) => { const u = a.atos[a.atos.length - 1]; return u.nome || u.pose; };   // (8.15.0) sem o sufixo da pose adaptada (~s, ~p)
   const _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3(), _sU = new THREE.Vector3(0, 1, 0);
   function segura(a, lado, o, off, rot, op) { const s = Object.assign({ lado, o, off: off || [0, 0, 0] }, op || {}); if (rot) o.rotation.set(rot[0], rot[1], rot[2]); a.m.raiz.add(o); (a.segs = a.segs || []).push(s); return s; }
   function levar(a) {
     const R = a.m.raiz; R.updateMatrixWorld(true);
-    const po = a.atos[a.atos.length - 1].pose; for (const s of a.segs) {
+    const po = nomePose(a); for (const s of a.segs) {
       if (s.so) { s.o.visible = s.so.has(po); if (!s.o.visible) continue; } if (s.fixo) continue;
       const c = (s.lado < 0 ? a.m.bracoE : a.m.bracoD).cotovelo; _s1.set(0, -0.27, 0); R.worldToLocal(c.localToWorld(_s1));
-      if (s.mira) { const q = s.mira(a); if (q && q.m) { const h = q.m.cabecaLigada ? q.m.cabeca : q.m.raiz; _s2.set(0.36, h === q.m.raiz ? 1.47 : 0.11, 0); R.worldToLocal(h.localToWorld(_s2)); _s2.sub(_s1); const p = Math.hypot(_s2.x, _s2.z); if (q !== a) { const w = Math.max(0.001, p); _s2.set(_s2.x / w * 0.55, 0.85, _s2.z / w * 0.55); } _s2.normalize(); } else _s2.set(0.3, 1, -0.12).normalize(); s.o.quaternion.setFromUnitVectors(_sU, _s2); s.o.position.copy(_s1).addScaledVector(_s2, -0.1); }
+      if (s.mira) { const q = s.mira(a); if (q && q.m) { const h = q.m.cabecaLigada ? q.m.cabeca : q.m.raiz; _s2.set(0.36, h === q.m.raiz ? 1.47 : 0.11, 0); R.worldToLocal(h.localToWorld(_s2)); _s2.sub(_s1); const p = Math.hypot(_s2.x, _s2.z); if (q !== a) { const w = Math.max(0.001, p); _s2.set(_s2.x / w * 0.36, 0.93, _s2.z / w * 0.36); } _s2.normalize(); } else _s2.set(0.3, 1, -0.12).normalize(); s.o.quaternion.setFromUnitVectors(_sU, _s2); s.o.position.copy(_s1).addScaledVector(_s2, -0.1); }
       else s.o.position.set(_s1.x + s.off[0], _s1.y + s.off[1], s.meio ? 0 : _s1.z + s.off[2]);
     }
   }
   // O MICROFONE: o cabo por dentro do punho, o cubo da emissora e a espuma do lado do polegar. a.mic.alvo = quem responde (na pose micEst); nas outras, a própria boca
   function microfone(a, cor, cor2) {
     const o = malha((L) => { L.caixa(0.04, 0.2, 0.04, 0x1c1c1f, 0, 0.1, 0); L.caixa(0.046, 0.02, 0.046, 0x5a5e66, 0, 0.012, 0); L.caixa(0.09, 0.08, 0.09, hexDe(cor || '#3a5a8a'), 0, 0.24, 0); L.caixa(0.093, 0.026, 0.093, hexDe(cor2 || '#f2f2ee'), 0, 0.24, 0); L.caixa(0.07, 0.07, 0.07, 0x34363c, 0, 0.315, 0); L.caixa(0.05, 0.014, 0.05, 0x50545c, 0, 0.356, 0); });
-    const mic = { alvo: null }; a.mic = mic; mic.s = segura(a, 1, o, null, null, { mira: (q) => { const po = q.atos[q.atos.length - 1].pose; return po === 'micEst' ? mic.alvo || null : po === 'micFala' ? q : null; } }); return mic;
+    const mic = { alvo: null }; a.mic = mic; mic.s = segura(a, 1, o, null, null, { mira: (q) => { const po = nomePose(q); return po === 'micEst' ? mic.alvo || null : po.startsWith('micFala') ? q : null; } }); return mic;
   }
   // (os outros objetos de mão das cenas do Mestre) o bloco e a caneta · a câmera de foto · a câmera de ombro · o celular · a bandeja · a sacola · a mala de rodinha
   const COISA = {
@@ -310,6 +391,7 @@
     sacola: (a, cor) => segura(a, 1, malha((L) => { L.caixa(0.3, 0.32, 0.13, hexDe(cor || '#e8e4d8'), 0, -0.29, 0); L.caixa(0.2, 0.05, 0.135, hexDe('#ffffff'), 0, -0.27, 0); for (const s of [-1, 1]) L.caixa(0.018, 0.15, 0.018, 0x5a5e66, s * 0.07, -0.06, 0); L.caixa(0.16, 0.018, 0.018, 0x5a5e66, 0, 0.012, 0); }), [0, 0, 0]),
     mala: (a, cor) => segura(a, 1, malha((L) => { L.caixa(0.24, 0.52, 0.36, hexDe(cor || '#3a4a6a'), -0.13, -0.41, 0); L.caixa(0.25, 0.03, 0.37, hexDe('#23262d'), -0.13, -0.4, 0); for (const s of [-1, 1]) { L.caixa(0.02, 0.17, 0.02, 0x9aa2aa, -0.06, -0.08, s * 0.08); L.caixa(0.07, 0.07, 0.04, 0x16181c, -0.13, -0.69, s * 0.14); } L.caixa(0.03, 0.026, 0.2, 0x23262d, -0.03, 0.0, 0); }), [0, 0, 0], [0, 0, -0.06]),
     vassoura: (a) => { const o = malha((L) => { L.caixa(0.03, 1.3, 0.03, 0xb88a5a, 0, 0.02, 0); L.caixa(0.08, 0.16, 0.34, 0xd8b04a, 0, -0.7, 0); }), s = segura(a, 1, o, [0.03, 0, 0], [0, 0, 0.13]); return s; },
+    copo: (a) => segura(a, 1, malha((L) => { L.caixa(0.07, 0.12, 0.07, 0xa8d8f0, 0, 0.05, 0); }), [0.02, 0.02, -0.02]), caixa: (a, c1) => { const o = malha((L) => { L.caixa(0.34, 0.28, 0.42, 0xb8905a, 0, 0, 0); L.caixa(0.345, 0.285, 0.07, 0xd8c090, 0, 0, 0); L.caixa(0.35, 0.09, 0.2, hexDe(c1), 0, 0.02, 0); }); o.position.set(0.44, 1.2, 0); a.m.raiz.add(o); return o; }, pano: (a, c1) => segura(a, 1, malha((L) => { L.caixa(0.2, 0.03, 0.24, 0xf2c230, 0, 0, 0); }), [0.02, -0.075, 0]), espeto: (a) => segura(a, 1, malha((L) => { L.caixa(0.6, 0.016, 0.016, 0xc9ced4, 0.26, 0, 0); for (let i = 0; i < 3; i++) L.caixa(0.09, 0.07, 0.07, i % 2 ? 0x8a3a22 : 0xa84a2a, 0.28 + i * 0.11, 0, 0); L.caixa(0.1, 0.03, 0.03, 0x5a3a22, -0.02, 0, 0); }), [0, 0, 0], [0, 0.5, -0.12]), pratoM: (a) => segura(a, -1, malha((L) => { L.caixa(0.24, 0.016, 0.24, 0xf8f8f4, 0, 0, 0); L.caixa(0.1, 0.05, 0.1, 0xa8502e, -0.02, 0.03, 0.02); L.caixa(0.06, 0.03, 0.08, 0x4f9a46, 0.05, 0.02, -0.05); }), [0.05, 0.07, 0.04]), regador: (a, c1) => segura(a, 1, malha((L) => { L.caixa(0.2, 0.2, 0.16, hexDe(c1), 0, -0.2, 0); L.caixa(0.03, 0.03, 0.03, hexDe(c1), 0, 0, 0); L.caixa(0.2, 0.025, 0.03, hexDe(c1), 0, 0.005, 0); for (const s of [-1, 1]) L.caixa(0.025, 0.11, 0.03, hexDe(c1), s * 0.09, -0.05, 0); L.caixa(0.22, 0.03, 0.03, hexDe(c1), 0.19, -0.14, 0, null, [0, 0, 28]); }), [0, 0, 0]),   // (8.15.0)
     controle: (a) => { const o = malha((L) => { L.caixa(0.09, 0.03, 0.17, 0x23262d, 0, 0, 0); }); segura(a, 1, o, [0.03, 0.05, -0.09], [0, 0, 0.3]); },
     livro: (a, cor) => { const o = malha((L) => { for (const s of [-1, 1]) L.caixa(0.2, 0.02, 0.15, 0xf4f0dc, 0, 0.012, s * 0.078, null, [s * -9, 0, 0]); L.caixa(0.22, 0.012, 0.33, hexDe(cor || '#8a3a2a'), 0, -0.012, 0); }); segura(a, 1, o, [0.05, 0.06, -0.17], [0, 0, 0.7]); },
     garfo: (a) => segura(a, 1, malha((L) => { L.caixa(0.016, 0.016, 0.2, 0xc9ced4, 0, 0, -0.03); L.caixa(0.03, 0.016, 0.05, 0xc9ced4, 0, 0, -0.14); }), [0.01, 0.0, 0]),
@@ -593,5 +675,5 @@
   }
 
   const _t = { PO, LUG, ik, sala, BASE, CENAS, MANIAS };
-  window.FutebolJS.registrarFase({ id: 'vestiario', nome: 'O vestiário', nucleoMinimo: '8.1.4', iniciar: async () => {}, entrada, tecnicos: tecnicosCena, palco, ator, garrafa, toalha, camisaNaMao, naMao, segura, microfone, COISA, malha, rotina, planos, PO, embaralha, suave, soltar, SENT, PE, LUG, N_ENTRADA: CENAS.length, N_TECNICOS: 8, _t, _tx: TX });
+  window.FutebolJS.registrarFase({ id: 'vestiario', nome: 'O vestiário', nucleoMinimo: '8.1.4', iniciar: async () => {}, entrada, tecnicos: tecnicosCena, palco, ator, garrafa, toalha, camisaNaMao, naMao, segura, microfone, COISA, malha, rotina, planos, PO, adaptar, andando, misturar, BASE, nomePose, embaralha, suave, soltar, SENT, PE, LUG, N_ENTRADA: CENAS.length, N_TECNICOS: 8, _t, _tx: TX });
 })();

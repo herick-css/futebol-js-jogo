@@ -2511,7 +2511,7 @@
         catch (e) { console.error('[Livre]', e); try { await preto(false, 200); } catch (e2) { /* nada */ } }
       }
     } finally { aberto = false; }
-    if (jogouNaSessao) { try { sessionStorage.setItem(AN_CHAVE + '.manter', '1'); } catch (e) { /* nada */ } location.reload(); return; }   // já teve jogo: o menu inicial volta limpo (a escolha do anúncio fica: o jogador não recarregou)
+    if (jogouNaSessao) { try { sessionStorage.setItem(AN_CHAVE + '.manter', '1'); } catch (e) { /* nada */ } VoltarMenu.ir(); return; }   // (8.15.0: direto ao menu, sem as logos) já teve jogo: o menu inicial volta limpo (a escolha do anúncio fica: o jogador não recarregou)
     esconder();
   }
 

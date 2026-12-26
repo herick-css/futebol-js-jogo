@@ -15,6 +15,7 @@
      nm = { g: 'nome de quem fala' } · prep(C) roda antes dos valores (false = não acontece) · espera(C) = o desdobramento ainda não pode vir, fica na fila ·
      op.se(C) = a escolha só aparece quando dá · C.rr = [quem, frase] posto por e(C) quando a resposta depende do que aconteceu · C.a = os valores das frases.
      "masc§fem" num texto = a forma de quem é o JOGADOR da cena (quem registra os dois jeitos é o X do mestreExtras.js; aqui só se escolhe).
+   - (8.15.0) O QUE AINDA NÃO FOI VISTO VEM PRIMEIRO: novidade(id) e S.evN (quantas vezes). A cena de fila que volta ganha outra versão (outraVersao, mestreVariantes.js), com as mesmas escolhas e efeitos.
    ===================================================================================================================== */
 (() => {
   'use strict';
@@ -313,26 +314,33 @@
   const quemE = (id) => (id ? M.acha(id) || ((S.empr || []).find((e) => e.j.id === id) || {}).j || (S.idos || []).find((j) => j.id === id) || null : null);
   const FJ = {}; let cenaDe = (c) => c;                                  // FJ[a frase na forma dele] = a frase na forma dela · cenaDe(nome): o cenário que existe (o mestreExtras.js troca pelo certo)
   const doJ = (t, C) => (C.j && C.j.g === 'F' && FJ[t]) || t, falasDe = (L, C) => L.map(([q, t]) => [q, doJ(t, C)]);
+  let VAR = {}; const outraVersao = (id) => { const L = VAR[id], n = L ? vistoN(id) : 0; return L && n % (L.length + 1) ? L[n % (L.length + 1) - 1] : null; };
   function montar(id, pend) {                                            // o acontecimento pronto: quem está nele, as falas e as escolhas já com os valores
     const V = EV[id]; if (!V) return null; let C = pend ? { j: quemE(pend.j), j2: quemE(pend.j2), x: pend.x } : {};
-    if (!pend && V.q) { C = V.q() || {}; } if ((V.q || pend) && !C.j && !C.x && V.c === 'jog') return null; if (pend && (pend.j && !C.j || pend.j2 && !C.j2)) return null; if (V.q && !pend && 'j' in C && !C.j) return null; if ('j2' in C && !C.j2 && id === 'briga') return null;
-    if (pend && V.vale && !V.vale(C)) return null; C.id = id; if (V.nm) C.nm = V.nm; if (V.prep && V.prep(C) === false) return null; const a = V.a ? V.a(C) : [], v = V.varia ? V.varia(C) : ''; if (V.antes) V.antes(C); const O = V.ops.filter((o) => !o.se || o.se(C)), f = V.fv ? V.fv[v] : typeof V.f === 'function' ? V.f(C) : V.f; let ce = V.cena; if (typeof ce === 'function') ce = ce(C); if (Array.isArray(ce)) ce = M.pick(ce); C.a = a;
-    return { id, V, C, a, O, cena: cenaDe(ce), tit: doJ(V.tit, C), falas: falasDe(f, C), ops: O.map((o) => doJ(o.t, C)), cat: V.c };
+    if (!pend && V.q) { C = V.q() || {}; } if ((V.q || pend) && !C.j && !C.x && V.c === 'jog') return null; if (pend && (pend.j && !C.j || pend.j2 && !C.j2)) return null; if (V.q && !pend && 'j' in C && !C.j) return null; if ('j2' in C && !C.j2 && (id === 'briga' || V.sit && !pend)) return null;
+    if (pend && V.vale && !V.vale(C)) return null; C.id = id; if (V.nm) C.nm = V.nm; if (V.prep && V.prep(C) === false) return null; const a = V.a ? V.a(C) : [], v = V.varia ? V.varia(C) : ''; if (typeof V.antes === 'function') V.antes(C); const VR = outraVersao(id); let O = V.ops.filter((o) => !o.se || o.se(C)), f = V.fv ? V.fv[v] : typeof V.f === 'function' ? V.f(C) : V.f; let ce = V.cena; if (VR) { O = V.ops.map((o, i) => { const q = typeof o.r === 'function' ? null : o.r[0]; return VR.o[i] && q ? Object.assign({}, o, { t: VR.o[i][0], r: [q, VR.o[i][1]] }) : o; }); f = VR.f; ce = VR.cena || ce; }   // (8.15.0) a mesma situação, outra cena (mestreVariantes.js)
+    if (typeof ce === 'function') ce = ce(C); if (Array.isArray(ce)) ce = M.pick(ce); C.a = a;
+    return { id, V: VR ? Object.assign({}, V, { ops: O, ato: VR.ato, prologo: VR.prologo, noite: VR.noite, modo: VR.modo, quem: null }) : V, C, a, O, cena: cenaDe(ce), tit: doJ(VR ? VR.tit : V.tit, C), falas: falasDe(f, C), ops: O.map((o) => doJ(o.t, C)), cat: V.c };
   }
   const podeAqui = (V) => !V.dv || V.dv.includes(S.div);
+  // (8.15.0, pedido do Herick: "já caí em cenas repetidas 3 vezes") quantas vezes cada acontecimento já foi visto (S.evN) decide o peso dele: nunca visto, 2,6 vezes; visto uma vez, 0,5; duas, 0,25; e só volta
+  //   depois de um descanso maior a cada vez. O save antigo não tem a conta: o que está em S.evs vale uma vez
+  const vistoN = (id) => (S.evN && S.evN[id]) || (S.evs[id] == null ? 0 : 1);
+  function novidade(id) { const n = vistoN(id); if (!n) return 2.6; return S.sem - S.evs[id] < 14 + n * 10 ? 0 : [0, 0.5, 0.25, 0.14][Math.min(3, n)]; }
   function sortear() {                                                   // um acontecimento para esta semana (ou null). Os desdobramentos marcados vêm primeiro
     S = M.S; S.pend = S.pend.filter((p) => EV[p.id] && (p.em > S.sem - 6 || EV[p.id].espera && p.em > S.sem - 14)); const L = S.pend.filter((p) => p.em <= S.sem && !(EV[p.id].espera && EV[p.id].espera(p))); for (const p of L) { S.pend.splice(S.pend.indexOf(p), 1); const e = montar(p.id, p); if (e) return e; }
-    const c = S.cal[S.iw]; const certo = c && c.t === 'pre' && S.iw <= 1 && cd('excursao', 20); if (!certo && S.ultEv === S.sem - 1 && !M.sorte(0.45)) return null; if (!certo && !M.sorte(0.76)) return null;
-    const T3 = []; let t = 0; for (const id in EV) { if (EV[id].mi || !podeAqui(EV[id])) continue; let p = 0; try { p = EV[id].p({}); } catch (e) { p = 0; } if (p > 0) { if (S.ulCat === EV[id].c) p *= 0.6; if (S.evs[id] == null) p *= 1.35; T3.push([id, p]); t += p; } }   // (8.12.0) o que ainda não apareceu neste clube tem um pouco mais de chance
+    const c = S.cal[S.iw]; const certo = c && c.t === 'pre' && S.iw <= 1 && cd('excursao', 20); if (!certo && S.ultEv === S.sem - 1 && !M.sorte(0.6)) return null; if (!certo && !M.sorte(0.85)) return null;
+    for (const id of ['excursao', 'credores', 'protesto', 'ameaca', 'pressao']) { let p = 0; try { p = EV[id] && podeAqui(EV[id]) ? EV[id].p({}) : 0; } catch (e) { p = 0; } if (p > 0 && M.sorte(id === 'excursao' ? 0.9 : 0.35)) { const e = montar(id, null); if (e) return e; } }   // (8.15.0) o que é consequência do estado do clube não disputa a vez com as situações novas
+    const T3 = []; let t = 0; for (const id in EV) { if (EV[id].mi || !podeAqui(EV[id])) continue; let p = 0; try { p = EV[id].p({}); } catch (e) { p = 0; } if (p > 0) { if (S.ulCat === EV[id].c) p *= 0.6; p *= novidade(id) * (EV[id].sit ? 1.8 : 1); if (p > 0) { T3.push([id, p]); t += p; } } }   // (8.15.0) o que ainda não apareceu neste clube vem antes; o que já apareceu perde força a cada vez
     for (let k = 0; k < 6 && T3.length; k++) { let x = M.rnd() * t, i = 0; while (i < T3.length - 1 && (x -= T3[i][1]) > 0) i++; const id = T3[i][0], e = montar(id, null); if (e) return e; t -= T3[i][1]; T3.splice(i, 1); } return null;
   }
   // faz valer a escolha i. Devolve { r: [quem, frase], dif: o que mudou } (a cena mostra)
   function foto(C) { return { din: S.din, hum: S.hum, rep: S.rep, fas: S.fas, pat: S.pat.reduce((s, p) => s + p.h, 0), inv: S.inv.reduce((s, p) => s + p.h, 0), time: S.jog.length ? S.jog.reduce((s, j) => s + j.m, 0) / S.jog.length : 0, jm: C.j ? C.j.m : 0, jr: C.j ? C.j.r : 0, ent: M.entros(), imp: S.imp, ar: S.ar, cl: S.clima || 0, prm: (S.cpr || []).length + S.prom.length }; }
   const conta = (a, b, j) => { const dif = [], p = (k, v, lim) => { if (Math.abs(v) >= lim) dif.push([k, v]); }; p('din', Math.round(b.din - a.din), 1); p('hum', b.hum - a.hum, 0.5); p('rep', b.rep - a.rep, 0.4); if (j && quemE(j.id)) { p('jm', b.jm - a.jm, 1); p('jr', b.jr - a.jr, 1); } p('time', b.time - a.time, 0.7); if (S.pat.length) p('pat', b.pat - a.pat, 2); if (S.inv.length) p('inv', b.inv - a.inv, 2); p('fas', b.fas - a.fas, Math.max(3, a.fas * 0.004)); p('ent', b.ent - a.ent, 0.9); p('imp', b.imp - a.imp, 0.9); p('ar', b.ar - a.ar, 0.9); p('cl', b.cl - a.cl, 0.02); if (b.prm > a.prm) dif.push(['prm', 1]); return dif; };
   function aplicar(ev, i) {
-    S = M.S; const o = (ev.O || ev.V.ops)[i], a = foto(ev.C); S.evs[ev.id] = S.sem; if (!ev.V.mi) { S.ultEv = S.sem; S.ulCat = ev.V.c; } ev.C.rr = null; o.e(ev.C); const r = ev.C.rr || (typeof o.r === 'function' ? o.r(ev.C) : o.r); return { r: [r[0], doJ(r[1], ev.C)], dif: conta(a, foto(ev.C), ev.C.j) };
+    S = M.S; const o = (ev.O || ev.V.ops)[i], a = foto(ev.C); S.evN = S.evN || {}; S.evN[ev.id] = vistoN(ev.id) + 1; S.evs[ev.id] = S.sem; if (!ev.V.mi) { S.ultEv = S.sem; S.ulCat = ev.V.c; } ev.C.rr = null; o.e(ev.C); const r = ev.C.rr || (typeof o.r === 'function' ? o.r(ev.C) : o.r); return { r: [r[0], doJ(r[1], ev.C)], dif: conta(a, foto(ev.C), ev.C.j) };
   }
   const quemFala = (q, C) => { const a = S.eq.find((e) => e.c === 'auxiliar'), n = C.nm && C.nm[q]; if (n) return typeof n === 'function' ? n(C) : T(n); return q === 'j' ? C.j && C.j.n : q === 'k' ? C.j2 && C.j2.n : q === 'a' ? (S.aux ? S.aux.n : a ? a.n : T(TX.roup)) : q === 'r' ? T(TX.rep) : q === 't' ? T(TX.torc) : q === 'm' ? T(TX.med) : q === 'p' ? Tf(TX.pat, (Marcas.porId[C.x] || Marcas.porId[(S.pat[0] || {}).id] || { nome: '' }).nome) : q === 'i' ? (C.x && C.x.n) || C.x || '' : q === 'g' ? T(TX.cid) : ''; };
 
-  window.FutebolJS.registrarFase({ id: 'mestreEventos', nome: 'Mestre de Clube (acontecimentos)', nucleoMinimo: '8.3.0', iniciar: async () => {}, ligar, EV, E, cd, sortear, montar, aplicar, quemFala, TX, FJ, foto, conta, podeAqui, quemE, doJ, usarCenas: (f) => { cenaDe = f; } });
+  window.FutebolJS.registrarFase({ id: 'mestreEventos', nome: 'Mestre de Clube (acontecimentos)', nucleoMinimo: '8.3.0', iniciar: async () => {}, ligar, EV, E, cd, sortear, novidade, vistoN, montar, aplicar, quemFala, TX, FJ, foto, conta, podeAqui, quemE, doJ, usarCenas: (f) => { cenaDe = f; }, usarVersoes: (v) => { VAR = v; } });
 })();

@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.14.1';
+const VERSAO_JOGO = '8.15.0';
+// 8.15.0 (pedido do Herick): O MESTRE DE CLUBE COM MUITO MAIS ASSUNTO. AS ENTREVISTAS (mestreImprensa.js): o microfone na mão certa e estendido para quem responde, a sala que cresce com o prédio e a divisão, abertura,
+//   réplica e fecho, perguntas novas (mestrePerguntas2.js) e a segunda redação das antigas (mestreFalas.js). 60 SITUAÇÕES NOVAS com cena e prólogo (mestreSituacoes.js, 2 e 3), em seis lugares novos. AS CENAS QUE
+//   VOLTAM têm outras versões (mestreVariantes.js) e o sorteio prefere o que ainda não foi visto. AS REAÇÕES de treino, vestiário, mercado, equipe, olheiro e patrocínio (mestreReacoes.js). Ninguém atravessa a mesa e
+//   os esportes têm a bola indo de um a outro. VOLTAR AO MENU volta ao menu, sem as logos, em todos os modos (VoltarMenu). O PULO para o resultado não prende mais a tela no preto (vigiarPulo).
 // 8.14.1 (pedido do Herick): O MODO CARREIRA. O GUIA (guiaCarreira.js): a primeira sugestão é conversar com o Herick na frente do cinema; depois ele sugere um lugar por vez, com marca no mapa e aviso
 //   no celular, e cada lugar novo se apresenta em duas linhas. Nada é obrigatório: dá para pular uma sugestão ou desligar o guia. Comer, tomar banho e arrumar emprego deixaram de ser missão na carreira.
 //   O MAPA (ilhaBase.js, na história e na carreira): afastado, todos os pontos viram marcas do mesmo tamanho; de perto, todos são ícones inteiros e ninguém fica em cima de ninguém. O calendário saiu de baixo do celular.
@@ -815,6 +819,37 @@ const salvo = {
   ler(chave, padrao) { try { const v = localStorage.getItem(chave); return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; } },
   gravar(chave, valor) { try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) { /* sem espaço/privado */ } },
 };
+
+// ---------------------------------------------------------------------
+// (8.15.0, pedido do Herick) VOLTAR AO MENU VOLTA AO MENU. Sair de um modo recarrega a página (é o que garante a memória e o estado limpos), e por isso a capa, a
+//   mariposa, o Harbor e o idioma passavam todos de novo. Agora quem sai chama VoltarMenu.ir(): ele deixa um bilhete com a hora, cobre a tela com o carregamento
+//   da logo e recarrega; na volta, o jogo lê o bilhete, joga fora e abre direto no menu. As logos passam UMA vez por abertura do jogo: recarregar a mesma aba
+//   também não as repete (sessionStorage). O bilhete vale 90 s e fica em três lugares, porque o Canva e o modo privado podem fechar um deles.
+// ---------------------------------------------------------------------
+const VoltarMenu = (() => {
+  const BIL = 'futebolJs.voltarMenu', VISTO = 'futebolJs.logosVistas', NOME = '#menu:', VALE = 90000;
+  let t = 0;
+  try { t = Number(sessionStorage.getItem(BIL)) || 0; sessionStorage.removeItem(BIL); } catch (e) { /* sem sessionStorage */ }
+  try { t = Math.max(t, Number(localStorage.getItem(BIL)) || 0); localStorage.removeItem(BIL); } catch (e) { /* sem localStorage */ }
+  try { const m = /#menu:(\d+)$/.exec(window.name || ''); if (m) { t = Math.max(t, Number(m[1])); window.name = window.name.slice(0, m.index); } } catch (e) { /* nada */ }
+  const direto = t > 0 && Math.abs(Date.now() - t) < VALE;
+  let visto = direto; try { visto = visto || sessionStorage.getItem(VISTO) === '1'; } catch (e) { /* nada */ }
+  let indo = false;
+  return {
+    direto,                                                            // esta abertura é a volta de um modo: vai direto ao menu
+    get logosVistas() { return visto; },                               // as logos já passaram nesta aba
+    viuLogos() { visto = true; try { sessionStorage.setItem(VISTO, '1'); } catch (e) { /* nada */ } },
+    ir() {
+      if (indo) return; indo = true; const h = String(Date.now());
+      try { sessionStorage.setItem(BIL, h); } catch (e) { /* nada */ }
+      try { localStorage.setItem(BIL, h); } catch (e) { /* nada */ }
+      try { window.name = (window.name || '') + NOME + h; } catch (e) { /* nada */ }
+      try { const L = telaCarregando(), tx = L.querySelector('.carTexto'); if (tx && tx.firstChild) tx.firstChild.nodeValue = T('Carregando'); L.style.zIndex = '2147482000'; L.hidden = false; } catch (e) { /* sem a tela: recarrega do mesmo jeito */ }
+      setTimeout(() => location.reload(), 60);                         // dá tempo de a tela do carregamento ser pintada
+    },
+  };
+})();
+window.VoltarMenu = VoltarMenu;
 
 // ---------------------------------------------------------------------
 // (8.1.9, pedido do Herick) O QUE O JOGADOR EDITOU (a tela Editar do menu: editar.js). Fica aqui, no núcleo, porque os times, os uniformes, os
@@ -3553,6 +3588,7 @@ const Som = (() => {
   }
   // Envelope: sobe até "pico" em "ataque" segundos e some até "dur".
   function env(g, t0, ataque, pico, dur) {
+    if (!Number.isFinite(pico)) pico = 0.05;                              // (8.15.0) uma força inválida não pode derrubar o quadro inteiro da partida por causa do som
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pico), t0 + ataque);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -19099,6 +19135,7 @@ function endMatch(motivo) {
 }
 
 function pauseGame() {
+  if (G.pulando) return;                                               // (8.15.0) pulando para o resultado não há o que pausar
   if (!PLAY_STATES.includes(G.state) && G.state !== 'goal' && G.state !== 'celebrate') return;
   const hist = typeof Historia !== 'undefined' && Historia.emPartida();   // história: a pausa só pausa (sem ajustes, nível da IA, tática nem reiniciar)
   $('restartBtn').style.display = hist ? 'none' : ''; document.querySelector('#pauseScreen .settings').style.display = '';   // os ajustes (câmera, botões, círculo, FPS) valem também na história
@@ -19441,7 +19478,7 @@ function cfgControleLigar(box) {
 function ajVoltarAoMenu() {
   const hist = typeof Historia !== 'undefined' && Historia.emPartida();
   const txt = hist ? T('Voltar ao menu inicial? A partida atual será perdida (o seu jogo salvo continua como estava).') : T('Voltar ao menu inicial? A partida atual será perdida.');
-  Escolha.mostrar(txt, [T('Sim, voltar ao menu'), T('Continuar jogando')]).then((i) => { if (i === 0) { Retomada.encerrar(); location.reload(); } });   // (8.8.4)
+  Escolha.mostrar(txt, [T('Sim, voltar ao menu'), T('Continuar jogando')]).then((i) => { if (i === 0) { Retomada.encerrar(); VoltarMenu.ir(); } });   // (8.8.4; 8.15.0 direto ao menu, sem as logos)
 }
 
 // Monta (uma vez) os controles novos dentro dos ajustes da tela de pausa.
@@ -19533,7 +19570,7 @@ function ajAbrirFormacao() {
   ov.innerHTML = '<div style="font-family:var(--font-display);font-size:14px;margin-bottom:8px">' + T('FORMAÇÃO') + '</div>' +
     '<canvas id="ajFormCv" width="720" height="400" style="width:min(94vw,720px,calc(calc(54 * var(--avh, 1vh)) * 9 / 5));max-width:100%;height:auto;aspect-ratio:9/5;border:3px solid rgba(255,255,255,.5);background:#1f6b2e"></canvas>' +
     '<div style="max-width:720px;margin:10px auto 0;font-size:13px;line-height:1.5;text-align:left;display:flex;flex-wrap:wrap;gap:12px">' + bloco(casa, T('Casa')) + bloco(fora, T('Fora')) + '</div>' +
-    '<button type="button" id="ajFormVoltar" style="margin-top:12px;font:inherit;font-family:var(--font-display);font-size:12px;padding:10px 18px;background:#f7941d;color:#071430;border:2px solid #071430">' + T('Voltar') + '</button>';
+    '<button type="button" id="ajFormVoltar" style="position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:12px;min-height:44px;font:inherit;font-family:var(--font-display);font-size:12px;padding:10px 18px;background:#f7941d;color:#071430;border:2px solid #071430">' + T('Voltar') + '</button>';   // (8.15.0) o VOLTAR fica preso no canto: embaixo do banco dos dois times ele ficava fora da tela no celular
   const cv = ov.querySelector('#ajFormCv'), g = cv.getContext('2d');
   const W = cv.width, H = cv.height, m = 18;
   for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#1f6b2e' : '#23742f'; g.fillRect(m + (W - 2 * m) * i / 10, m, (W - 2 * m) / 10 + 1, H - 2 * m); }
@@ -23236,9 +23273,20 @@ function pularParaResultado() {
   G.pulando = true;
   $('skipBtn').hidden = true;
 }
+// (8.15.0) A REDE DE SEGURANÇA DO PULO: o relógio do jogo parado por 25 s de jogo quer dizer que alguma cobrança ficou esperando para sempre (visto no Mestre de Clube: a tela
+//   ficava preta e não havia como sair). Na primeira vez a cobrança é desfeita e a bola volta a rolar; se nem assim o relógio andar, o tempo acaba ali.
+let puloRel = null, puloN = 0, puloV = 0;
+function vigiarPulo() {
+  if (G.clock !== puloRel) { puloRel = G.clock; puloN = 0; puloV = 0; return; } if (++puloN < 1500 || G.pen) return; puloN = 0;
+  const S = G.sp; console.warn('[pulo] relógio parado: ' + [G.state, G.clock | 0, G.tempo, S && S.kind + '/' + S.phase + '/' + (S.taker ? (S.taker.out ? 'fora' : S.taker.isUser ? 'você' : 'em campo') + (players.includes(S.taker) ? '' : ' (saiu)') : 'sem cobrador'), !!G.kickoffPending, !!G.apito, G.fimPendente].join(' '));
+  if (++puloV > 1) { puloV = 0; fimDoTempo(); return; }
+  G.sp = null; G.kickoffPending = null; G.apito = null; G.golPend = null; for (const p of players) { p.scripted = false; p.wallSlot = -1; p.setPiece = null; p.throwIn = false; p.goalKick = false; }
+  const q = TEAMS[0].concat(TEAMS[1]).filter((p) => !p.out && p.role !== 'GK').sort((a, b) => dist2D(a, ball) - dist2D(b, ball))[0]; if (!G.possession && q) givePossession(q, { silent: true, forcar: true });
+}
 // Roda muitos passos por quadro (sem cenas) até acabar. Chamado pelo loop quando G.pulando.
 function avancarRapido() {
   for (let i = 0; i < 900 && G.state !== 'end'; i++) {
+    if (G.state === 'paused') { G.state = PLAY_STATES.includes(G.pausedFrom) || ['goal', 'celebrate'].includes(G.pausedFrom) ? G.pausedFrom : 'play'; Som.pausar(false); $('pauseScreen').hidden = true; }   // (8.15.0) alguém pausou no meio do pulo: sem isto o resultado nunca chegava (tela preta para sempre no Mestre de Clube)
     if (G.state === 'replay') { terminarReplay(); continue; }
     if (G.state === 'subst') { terminarSubstituicao(); continue; }
     if (G.state === 'evento') { EventoRaro.terminar(); continue; }   // (8.0.8) pulando para o resultado: o evento acaba na hora
@@ -23251,6 +23299,7 @@ function avancarRapido() {
     if (G.state === 'foul') { pularParalisacao(); continue; }
     if (G.state === 'restart') { skipRestart(); }
     G.time += 1 / 60;
+    vigiarPulo(); if (G.state === 'end' || !G.pulando) break;
     stepGame(1 / 60, 1 / 60);
   }
 }
@@ -26269,7 +26318,7 @@ const Fases = (() => {
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
     + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest npcMotor irmaos violeta indigo breno '
-    + 'cenario mestreCenarios mestreForaCampo mestreMiudezas mestre mestreNucleo mestreEventos mestreMapa mestrePredios mestreCidade mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias mestreTreino mestreAnuncio mestreExtras mestreIntervalo mestreAvisos mestreLances veiculos concessionaria premiacao melhorMundo mdoReacoes presidente').split(' ');
+    + 'cenario mestreCenarios mestreForaCampo mestreMiudezas mestre mestreNucleo mestreEventos mestreMapa mestrePredios mestreCidade mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias mestreTreino mestreAnuncio mestreExtras mestreIntervalo mestreAvisos mestreLances mestrePerguntas2 mestreFalas mestreReacoes mestreVariantes mestreSituacoes mestreSituacoes2 mestreSituacoes3 veiculos concessionaria premiacao melhorMundo mdoReacoes presidente').split(' ');
   async function guardarTudo() {
     if (!CacheArq.ativo || guardarTudo.on || (navigator.connection && navigator.connection.saveData)) return 0; guardarTudo.on = true; let n = 0;
     for (const id of TODOS) {
@@ -28524,7 +28573,7 @@ window.CapaJogo = CapaJogo;
 { // (8.8.4) há um jogo que fechou sozinho? Faz pouco tempo: depois da capa vem direto o convite (sem as aberturas, no idioma guardado). Faz mais tempo: o convite
   //   aparece por cima do menu, depois das aberturas e do idioma, como sempre.
   const convidar = (soRecente) => { try { const r = Retomada.pendente(); if (!r || !Retomada.oferecer || (soRecente && (!r.recente || !salvo.ler('futebolJs.idioma.v1', {}).id))) return false; if (soRecente) Abertura.pular(); Retomada.oferecer(r); return true; } catch (e) { console.warn('[Retomada]', e); return false; } };
-  const harbor = () => Abertura.tocar(() => { if (IDIOMA_PERGUNTAR_SEMPRE || !salvo.ler('futebolJs.idioma.v1', {}).id) telaIdioma(() => convidar(false)); else convidar(false); });
+  const harbor = () => Abertura.tocar(() => { VoltarMenu.viuLogos(); if (IDIOMA_PERGUNTAR_SEMPRE || !salvo.ler('futebolJs.idioma.v1', {}).id) telaIdioma(() => convidar(false)); else convidar(false); });
   const estudio = () => {                                               // (8.0.52) o que vinha direto ao abrir agora espera o toque na capa
     if (typeof IntroEstudio !== 'undefined') IntroEstudio.tocar(harbor);   // aberto pelo index.html: o introEstudio.js já veio junto
     else {                                                                 // (8.0.35) aberto pelo carregador do Canva (só o jogo.js): o próprio jogo busca o introEstudio.js
@@ -28541,5 +28590,9 @@ window.CapaJogo = CapaJogo;
       setTimeout(() => segue(false), 4000);                                // rede lenta demais: não prende o jogador numa tela preta
     }
   };
-  CapaJogo.tocar(() => { if (!convidar(true)) estudio(); });
+  if (VoltarMenu.direto) {                                              // (8.15.0) voltou de um modo: o carregamento da logo até o menu ser desenhado, e só
+    const L = telaCarregando(); L.style.zIndex = '62'; L.hidden = false; Abertura.pular();
+    let n = 0, tL = 0; const quadro = () => { if (++n < 4) requestAnimationFrame(quadro); else { clearTimeout(tL); L.hidden = true; L.style.zIndex = ''; } }; requestAnimationFrame(quadro); tL = setTimeout(() => { L.hidden = true; L.style.zIndex = ''; }, 2500);
+    setTimeout(async () => { for (const a of ['cosmeticos', 'fase1', 'fase2', 'cidade']) try { await Fases.carregar(a); } catch (e) { /* baixa quando precisar */ } }, 1500);   // o que a capa baixava, agora por trás do menu
+  } else CapaJogo.tocar(() => { if (convidar(true)) return; if (VoltarMenu.logosVistas) { Abertura.pular(); if (salvo.ler('futebolJs.idioma.v1', {}).id) convidar(false); else telaIdioma(() => convidar(false)); } else estudio(); });   // (8.15.0) recarregou a mesma aba: a capa carrega os arquivos, mas as logos não passam de novo
 }   // (8.0.52) primeiro a capa (CapaJogo); depois do toque, a intro do estúdio (8.0.34, introEstudio.js), o Harbor e a escolha do idioma

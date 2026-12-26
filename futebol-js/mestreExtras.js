@@ -19,6 +19,7 @@
    - O RITMO: no máximo um acontecimento grande ou médio por semana (EV.sortear) e uma miudeza a cada duas ou três semanas (semana()).
    - SALVA dentro do clube: S.cpr, S.cprR (o que falta mostrar), S.idos (os 4 últimos que saíram), S.miS, e.nt1 e e.nt2 nos empréstimos.
    - DESEMPENHO: contas leves, uma vez por semana. Nada roda por quadro.
+   - (8.15.0) Carrega também as situações novas (mestreSituacoes.js, 2 e 3) e as versões das cenas que voltam (mestreVariantes.js). Se um arquivo faltar, o modo segue sem ele.
    ===================================================================================================================== */
 (() => {
   'use strict';
@@ -323,7 +324,7 @@
   function daSemana() {
     const s = S(); while (s.cprR && s.cprR.length) { const x = s.cprR.shift(), j = x.c.j && EVT.quemE(x.c.j); if (x.c.j && !j) continue; if (x.c.g && x.c.n === 1 && !M.sorte(0.5)) continue; return { cumpriu: x }; }
     if (s.pend.some((p) => p.em <= s.sem && !(EVT.EV[p.id] || {}).espera) || s.sem - (s.miS == null ? -9 : s.miS) < 2 || !M.sorte(0.46)) return null;
-    const L = []; let t = 0; for (const id in EVT.EV) { const V = EVT.EV[id]; if (!V.mi || !EVT.podeAqui(V) || !cd(id, V.cd || 30)) continue; let p = 0; try { p = V.p ? V.p({}) : 3; } catch (e) { p = 0; } if (p > 0) { if (s.evs[id] == null) p *= 1.6; L.push([id, p]); t += p; } }
+    const L = []; let t = 0; for (const id in EVT.EV) { const V = EVT.EV[id]; if (!V.mi || !EVT.podeAqui(V) || !cd(id, V.cd || 30)) continue; let p = 0; try { p = V.p ? V.p({}) : 3; } catch (e) { p = 0; } if (p > 0) { p *= EVT.novidade(id); if (p > 0) { L.push([id, p]); t += p; } } }
     for (let k = 0; k < 5 && L.length; k++) { let x = M.rnd() * t, i = 0; while (i < L.length - 1 && (x -= L[i][1]) > 0) i++; const ev = EVT.montar(L[i][0], null); if (ev) { s.miS = s.sem; return { ev }; } t -= L[i][1]; L.splice(i, 1); } return null;
   }
   async function semana() {                                              // devolve true se mostrou cena
@@ -339,7 +340,8 @@
     K = k; M = k.M; VI = vi; EVT = k.EV; EVT.usarCenas(cenario); juntar(NOVOS, FJ);
     const di = K.DIF.ico, dn = K.DIF.nome; K.DIF.ico = (x) => (x === 'prm' ? K.ico('livro', 18) : di(x)); K.DIF.nome = (x) => (x === 'prm' ? T(LT.tit) : dn(x));   // o quadrinho avisa que a conversa virou compromisso
     const j0 = M.aoJogo, s0 = M.aSemana, t0 = M.aTemporada; M.aoJogo = (r, out, J) => { j0(r, out, J); depoisJogo(r); }; M.aSemana = () => { s0(); cadaSemana(); }; M.aTemporada = () => { t0(); viraTemporada(); };   // depois das contas do mestreVida.js
-    pronto = Promise.all(['mestreForaCampo', 'mestreMiudezas'].map((f) => Fases.carregar(f))).then(([a, b]) => { const Q = ferramentas(); juntar(a.lista(Q), a.FJ); juntar(b.lista(Q), b.FJ); FC = a; MI = b; }).catch((e) => console.warn('[Mestre] fora de campo:', e)); void MI; return pronto;
+    Fases.carregar('mestreVariantes').then((m) => EVT.usarVersoes(m.VAR)).catch((e) => console.warn('[Mestre] sem as outras versões', e)); pronto = Promise.all(['mestreForaCampo', 'mestreMiudezas', 'mestreSituacoes', 'mestreSituacoes2', 'mestreSituacoes3'].map((f, i) => Fases.carregar(f).catch((e) => { if (i < 2) throw e; console.warn('[Mestre] sem ' + f, e); return null; }))).then(([a, b, ...z]) => { const Q = ferramentas(); juntar(a.lista(Q), a.FJ); juntar(b.lista(Q), b.FJ); for (const m of z) if (m) { const o = m.lista(Q); for (const k in o) o[k].sit = 1; juntar(o, m.FJ); } FC = a; MI = b; })   // (8.15.0) as 60 situações novas
+     .catch((e) => console.warn('[Mestre] fora de campo:', e)); void MI; return pronto;
   }
   window.FutebolJS.registrarFase({ id: 'mestreExtras', nome: 'Mestre de Clube (fora de campo)', nucleoMinimo: '8.12.0', iniciar: async () => {}, ligar, agendar, semana, daSemana, compromissos, html, prometer: prm, tem, largar, cumprir, CP, LT, NOVOS, CAI, get pronto() { return pronto; } });
 })();
