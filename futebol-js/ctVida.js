@@ -891,7 +891,7 @@
       for (const a of S().assentos || []) { const q = api.pontoDeLevantar(a); ver('assento' + a.x.toFixed(1) + ',' + a.z.toFixed(1), q.x, q.z); }
       return out.filter((x) => /\[/.test(x)).join(' ; ') || 'tudo ok (' + out.length + ')';
     }
-    return { planta, entrou, saiu, tick, painelTrofeus, cardapio, banhoJog, _V: V, _por, _checar, _tirar: tirarColega, _linha: linhaColega, _novo: novoColega, _caminho: caminho, _tx: TX };
+    return { planta, entrou, saiu, tick, painelTrofeus, cardapio, banhoJog, _V: V, _por, _checar, _nomes: rosterNomes, _atorDe: (nome) => { const A = api.criarNPCFixo(apColega(nome, 820 + (nome.length * 37 + nome.charCodeAt(0) * 13) % 400), false, 1, CORES()); A.nome = nome; return A; },   /* (8.20.0) o mesmo boneco do colega, para as cenas dos espectros */ _tirar: tirarColega, _linha: linhaColega, _novo: novoColega, _caminho: caminho, _tx: TX };
   }
 
   window.FutebolJS.registrarFase({ id: 'ctVida', nome: 'Vida no CT', nucleoMinimo: '8.0.6', iniciar: async () => {}, criar, _tx: TX, _f: F, _duo: DUO, canvasTaca, pintarTaca });

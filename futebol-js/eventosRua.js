@@ -325,7 +325,7 @@
     const LUGARES = { adocao: ['bairro', 'praca'], esmola: ['viaduto'], carona: ['estrada'], criancas: ['bairro'], rival: ['arena'], idosa: ['feira'], musico: ['orla', 'praca'], youtuber: ['calcadao', 'orla'], motoboy: ['avenida'],
       assalto: ['beco'], carteira: ['avenida'], perdida: ['praca', 'feira'], aliciador: ['orla', 'calcadao'], paparazzo: ['calcadao', 'orla'], gato: ['bairro'] };
     function lugarDe(id) { const L = LUGARES[id]; if (!L) return null; const e = st(); e.lug = e.lug || {}; const P = L.filter((x) => x !== e.lug[id]), n = M.forcaLugar || pick(P.length ? P : L); e.lug[id] = n; return n; }
-    let CR = null, E2 = null, E3 = null, E4 = null, parUlt = null;   // E3: (8.5.2) os eventos do melhor do mundo (mdoReacoes.js)
+    let KITe = null, CR = null, E2 = null, E3 = null, E4 = null, parUlt = null;   // E3: (8.5.2) os eventos do melhor do mundo (mdoReacoes.js)
     async function entrar(tipo, op) {
       const s = S(), J = s.jog, d = dd(), noite = d.hora >= 18.5 || d.hora < 5.6;
       await api.preto(true, 350); try { if (C.fechar) await C.fechar(); } catch (e) { /* o mapa já estava fechado */ }
@@ -389,7 +389,7 @@
       for (const k of x.falas) { try { delete s.falantesExtra[k]; } catch (e) { /* nada */ } }
       for (const A of x.atores) { try { A.poseFn = null; A.gesto = null; api.descartarPessoa(A); } catch (e) { /* já saiu */ } }
       for (const o of x.guardados) { try { if (o.parent) o.parent.remove(o); if (o.geometry) o.geometry.dispose(); } catch (e) { /* nada */ } }
-      for (const o of x.objs) { try { if (o.parent) o.parent.remove(o); if (o.geometry) o.geometry.dispose(); } catch (e) { /* nada */ } }
+      for (const o of x.objs) { try { if (o.parent) o.parent.remove(o); if (o.geometry) o.geometry.dispose(); if (o.userData && o.userData.meu) o.traverse((q) => { if (q.geometry) q.geometry.dispose(); if (q.material) q.material.dispose(); }); } catch (e) { /* nada */ } }
       if (x.chuva) { try { if (x.chuva.parent) x.chuva.parent.remove(x.chuva); x.chuva.geometry.dispose(); x.chuva.material.dispose(); } catch (e) { /* nada */ } }
       try { if (window.TempoCidade) window.TempoCidade.cena(null); } catch (e) { /* nada */ }
       J.poseFn = null; J.gesto = null; J.y = 0; J.sentado = false; J.fora_ = false; if (J.blob) J.blob.visible = true; J.m.raiz.visible = true; s.camCena = null;
@@ -451,7 +451,7 @@
     // o boneco que anda até o lugar (rota com uma parada no meio, quando precisa contornar)
     async function irAte(A, x, z, v) { await andar(A, [[x, z]], v); A.x = x; A.z = z; }
     async function preto(on, ms) { try { await api.preto(on, ms || 400); } catch (e) { /* nada */ } }
-    function bola(x, z) { const m = new THREE.Mesh(api.guardar(new THREE.SphereGeometry(0.11, 12, 10)), api.guardar(new THREE.MeshLambertMaterial({ color: 0xf4f4ee }))); const f = new THREE.Mesh(api.guardar(new THREE.SphereGeometry(0.112, 6, 4, 0, 1.2)), api.guardar(new THREE.MeshLambertMaterial({ color: 0x1c1c22 }))); m.add(f); m.position.set(x, 0.11, z); X0.L.grupo.add(m); X0.objs.push(m); return m; }
+    function bola(x, z) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshLambertMaterial({ color: 0xf4f4ee })); const f = new THREE.Mesh(new THREE.SphereGeometry(0.112, 6, 4, 0, 1.2), new THREE.MeshLambertMaterial({ color: 0x1c1c22 })); m.add(f); m.userData.meu = 1; m.position.set(x, 0.11, z); X0.L.grupo.add(m); X0.objs.push(m); return m; }
     function anima(dur, fn) { return new Promise((ok) => { let tt = 0; const f = (dt) => { tt += dt; const k = Math.min(1, tt / dur); try { fn(k, dt); } catch (e) { /* nada */ } if (k >= 1) { X0 && (X0.tk = X0.tk.filter((q) => q !== f)); ok(); } }; X0.tk.push(f); }); }
     const notaVerde = (g) => { g(0.004, 0.13, 0.07, '#5aa85a', 0, 0, 0); g(0.006, 0.04, 0.03, '#2a6a2a', 0, 0, 0); };
 
@@ -1027,6 +1027,7 @@
       if (!m || !m.criar) return;
       const KIT = { api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, C, S, nomeJ, info, entrar, sair, cam, camDois, olhar, andar, irAte, fala, falante, esconderFala, esperar, pessoa, objeto, naMao, tirar, braco, pose, agachar, P_, flash, preto, anima, efeito, parFala, bichos, some,
         par: () => !!(X0 && X0.par), parAntes: () => parUlt, soltaPar: () => { if (X0 && X0.par) { X0.segue = false; X0.par.rota = null; } }, X0: () => X0, ator: (A) => { if (X0) X0.atores.push(A); }, guarda: (o) => { if (X0) X0.guardados.push(o); } };
+      Object.assign(KIT, { bola, treino, LUGARES, flash }); KITe = KIT; window.FutebolJS._evAgora = () => !!M.evAgora;   // (8.20.0) as cenas e os eventos dos espectros (espectrosAtos.js) usam os mesmos lugares e as mesmas ferramentas
       E2 = m.criar(KIT);
       E2.tx = m._tx; Object.assign(CENAS, E2.CENAS); for (const e of m.EV) if (!EV.some((x) => x.id === e.id)) EV.push(e);
       Fases.carregar('goleiroRua').then((R) => { if (!R || !R.criar) return; E4 = R.criar(KIT); Object.assign(CENAS, E4.CENAS); Object.assign(LUGARES, R.LUGARES); for (const e of R.EV) if (!EV.some((x) => x.id === e.id)) EV.push(e); }, () => {});   // (8.14.0) quem joga no gol
@@ -1034,7 +1035,7 @@
     }, (e) => console.warn('[Eventos] eventosRua2.js não veio:', e));
     Fases.carregar('cenariosRua').catch(() => null);
 
-    return { noCaminho, mapa, rodar: (id, o) => rodar(EV.find((x) => x.id === id), o || { onde: 'rua' }), casaEntrar, casaTick, casaSair, casaPausar, bicho: () => CASAS[0] || null, bichosCasa: () => CASAS, EV, _tx: TX, _t: { entrar, sair, cam, preto } };
+    return { noCaminho, mapa, rodar: (id, o) => rodar(EV.find((x) => x.id === id), o || { onde: 'rua' }), casaEntrar, casaTick, casaSair, casaPausar, bicho: () => CASAS[0] || null, bichosCasa: () => CASAS, EV, kit: () => KITe, _tx: TX, _t: { entrar, sair, cam, preto } };
   }
   window.FutebolJS.registrarFase({ id: 'eventosRua', nome: 'Os eventos de rua', nucleoMinimo: '8.0.57', iniciar: async () => {}, criar, EV, _tx: TX });
 })();

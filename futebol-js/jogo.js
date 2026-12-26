@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.19.0';
+const VERSAO_JOGO = '8.20.0';
+// 8.20.0 (pedido do Herick): AS CENAS ESPECIAIS DOS ESPECTROS (12, uma por lado, de três atos ou mais, na rua, no clube e em casa, com quem está com ele, e com escolha que muda a história:
+//   espectrosAtos.js, espectrosEspeciais.js e espectrosEspeciais2.js) e 72 EVENTOS MENORES (espectrosMenores.js: mensagem, rua, casa e vestiário). Na cidade grande: nenhum ícone da rua por baixo do
+//   escudo do time, os avisos sempre ao lado dele, a viagem com o boneco no mapa sem zoom e só depois a cena. Nas cenas, a HUD da rua some (body.cenaOn, em Cena.tick). Os pilares da garagem
+//   ficam entre as vagas (crimesMetro.js). A torcida usa 90% das cores dos dois times (multidao.js, povo.js) e cada uma fica no seu setor.
 // 8.19.0 (pedido do Herick): AS 30 COMEMORAÇÕES EM GRUPO, na aba "Em grupo" da Sagitário's (de 3.000 a 12.000 fakes, as mais caras): 10 em dupla, 8 em trio, 6 em quarteto e 6 de cinco. No seu gol, o botão chama a
 //   turma mais perto, que corre até a marca e faz a coreografia com você (comemoraGrupo.js é o motor, comemoraPassos.js tem as 30). Os gols dos companheiros e dos adversários também usam de vez em quando.
 // 8.18.0 (pedido do Herick): SEM FAZ DE CONTA E NINGUÉM SURGE À VISTA, junto com a 8.17.0 (o Zap Zap de cada um). Na história e na carreira, as cenas dos espectros e as falas só citam o que está no save (o modo
@@ -3021,7 +3025,7 @@ const crowd = (() => {
     const pk = (l) => l[Math.random() * l.length | 0], CX = [-1, 1, -1, 1], CY = [1, 1, 0, 0];
     for (let i = 0; i < n; i++) {
       const [x, y, z, dx, dz, time, emPe, ang, op] = L[i], dl = Math.hypot(dx, dz) || 1, r = Math.random(), f = Math.random() * 255, tp = op && op.tipo != null ? op.tipo : r < 0.42 ? 0 : r < 0.66 ? 1 : r < 0.86 ? 2 : 3;
-      const kr = Math.random(), k = op && op.cor != null ? 255 : kr < 0.58 ? 0 : kr < 0.76 ? 128 : 255, c = op && op.cor != null ? h3(op.cor) : pk(NEU3), pl = op && op.pele != null ? h3(op.pele) : pk(PELE3), cb = pk(CAB3), cl = op && op.calca != null ? h3(op.calca) : pk(CAL3);
+      const kr = Math.random(), k = op && op.cor != null ? 255 : kr < 0.62 ? 0 : kr < 0.9 ? 128 : 255, c = op && op.cor != null ? h3(op.cor) : pk(NEU3), pl = op && op.pele != null ? h3(op.pele) : pk(PELE3), cb = pk(CAB3), cl = op && op.calca != null ? h3(op.calca) : pk(CAL3);
       const tam = Math.round(((op && op.tam) || (tp === 1 ? 0.84 : 0.9) + (Math.random() - 0.5) * 0.08) / 1.25 * 255), g = op && op.gesto != null ? op.gesto * 255 : Math.random() < 0.1 ? 230 : 0, tm = op && op.fixo ? 128 : time ? 255 : 0;
       for (let q = 0; q < 4; q++) {
         const o = (i * 4 + q) * 4, p = (i * 4 + q) * 3; pos[p] = x; pos[p + 1] = y; pos[p + 2] = z;
@@ -4215,8 +4219,8 @@ function buildStands() {
   const partCasa = clamp(0.5 + 0.35 * (popM - popV) + 0.15, 0.35, 0.92);   // fração azul/vermelho nas laterais
   const timeTorcedor = (x) => {                     // laterais: mais torcida da casa no lado do gol dela
     const ladoCasa = casa === 0 ? -1 : 1;           // time 0 defende o gol de x < 0
-    const p = clamp(partCasa + (x * ladoCasa / HALF_L) * 0.25, 0.05, 0.95);
-    return Math.random() < p ? casa : 1 - casa;
+    const deles = -x * ladoCasa / HALF_L > (partCasa - 0.5) * 2;                                 // (8.20.0, pedido do Herick: "fica difícil saber quem é quem") cada torcida no seu setor, e não misturada cadeira por cadeira: quanto mais gente o visitante leva, maior o pedaço dele, do lado do gol que é dele
+    return (Math.random() < 0.95) === deles ? 1 - casa : casa;
   };
   const angulo = (x, z) => (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1, CN = window.Cenario, KC = CN && P ? CN.clube() : null, corC1 = KC ? KC.c1 : 0x26334a, corC2 = KC ? KC.c2 : 0x26334a;
   for (let r = 0; r < FILEIRAS; r++) {
@@ -4237,7 +4241,7 @@ function buildStands() {
       // Fundos (atrás dos gols), olhando em −s no X: organizada, mais gente em pé.
       for (let z = -(HALF_W + d) + 0.5; z < HALF_W + d; z += 0.75) {
         if (Math.random() > Math.min(0.97, ocupacao * 1.08)) continue;   // atrás do gol: organizada, um pouco mais cheia
-        const dono = s < 0 ? 0 : 1, time = Math.random() < 0.85 ? dono : 1 - dono, x = s * (HALF_L + d + 0.62);
+        const dono = s < 0 ? 0 : 1, time = Math.random() < 0.95 ? dono : 1 - dono, x = s * (HALF_L + d + 0.62);
         crowd.torcedor(x, y + 0.14, z + rand(-0.12, 0.12), -s, 0, time, Math.random() < 0.7, angulo(x, z));
       }
     }
@@ -4266,7 +4270,6 @@ function buildStandsB() {
   const P = PARTIDA, M = P ? P.timesObj[P.mandante] : null, V = P ? P.timesObj[1 - P.mandante] : null;
   const ocupacao = PARTIDA && PARTIDA.campo && PARTIDA.campo.semTorcida ? 0 : clamp(M && typeof M.torcidaB === 'number' ? M.torcidaB : 0.1 + 0.45 * (M ? M.popularidade : 0.5), 0.05, 0.92);   // (8.0.59) o jogo-treino do modo carreira: o cimento vazio
   const casa = P ? P.mandante : 0;
-  const partCasa = clamp(0.78 + 0.15 * ((M ? M.popularidade : 0.5) - (V ? V.popularidade : 0.5)), 0.6, 0.95);   // visitante: pouca gente
   const angulo = (x, z) => (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1;
   const ladoFora = casa === 0 ? 1 : -1;                                     // a torcida visitante fica num canto da arquibancada de frente
   const lances = [   // [eixo, sinal, fileiras, comprimento extra]
@@ -4281,7 +4284,7 @@ function buildStandsB() {
         for (let x = -len / 2 + 0.5; x < len / 2; x += 0.8) {
           if (Math.random() > ocupacao) continue;
           const z = L.s * (HALF_W + d + 0.55);
-          const time = L.s > 0 && x * ladoFora > HALF_L * 0.55 ? 1 - casa : (Math.random() < partCasa ? casa : 1 - casa);
+          const time = L.s > 0 && x * ladoFora > HALF_L * 0.55 ? 1 - casa : (Math.random() < 0.95 ? casa : 1 - casa);   // (8.20.0) fora do canto dos visitantes, a torcida é da casa
           crowd.torcedor(x + rand(-0.12, 0.12), y, z, 0, -L.s, time, Math.random() < 0.35, angulo(x, z));
         }
       } else {
@@ -4290,7 +4293,7 @@ function buildStandsB() {
         for (let z = -len / 2 + 0.5; z < len / 2; z += 0.7) {
           if (Math.random() > Math.min(0.95, ocupacao * 1.15)) continue;
           const x = L.s * (HALF_L + d + 0.55);
-          crowd.torcedor(x, y, z + rand(-0.12, 0.12), -L.s, 0, Math.random() < 0.9 ? casa : 1 - casa, true, angulo(x, z));
+          crowd.torcedor(x, y, z + rand(-0.12, 0.12), -L.s, 0, Math.random() < 0.95 ? casa : 1 - casa, true, angulo(x, z));
         }
       }
     }
@@ -21791,7 +21794,7 @@ function buildArredores(tipo, op) {
   const P = PARTIDA, popM = P.timesObj[P.mandante].popularidade, popV = P.timesObj[1 - P.mandante].popularidade;
   const ocup = clamp(0.08 + 0.35 * popM + 0.12 * popV, 0.05, 0.6), casa = P.mandante;
   const ang = (x, z) => (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1;
-  const tor = (x, y, z, dx, dz, emPe) => crowd.torcedor(x, y, z, dx, dz, Math.random() < 0.65 ? casa : 1 - casa, emPe, ang(x, z));
+  const foraX = casa === 0 ? 1 : -1, tor = (x, y, z, dx, dz, emPe) => { const deles = x * foraX > X * 0.42; crowd.torcedor(x, y, z, dx, dz, (Math.random() < 0.94) === deles ? 1 - casa : casa, emPe, ang(x, z)); };   // (8.20.0, pedido do Herick) cada torcida do seu lado: a visitante fica junta, na ponta do gol dela
   for (const s of [-1, 1]) for (let x = -X + 1; x < X; x += 0.8) for (let fila = 0; fila < 2; fila++) {
     if (s > 0 && Math.abs(x) < compr / 2) continue;                       // ali é a arquibancadinha
     if (Math.random() < ocup * (fila ? 0.6 : 1)) tor(x + rand(-0.2, 0.2), 0, s * (Zs(s) + 0.7 + fila * 0.9), 0, -s, true);
@@ -25734,7 +25737,7 @@ Object.assign(I18N, {
 //   Cena.interativo() ....... chamado nas decisões do jogador: para de pular
 // =====================================================================
 const Cena = (() => {
-  let pulando = false, manual = 0, marca = 0, btn = null, semCena = 0;
+  let pulando = false, manual = 0, marca = 0, btn = null, semCena = 0, naCena = false;
   const pend = new Set();
   function montar() {
     if (btn) return;
@@ -25777,12 +25780,14 @@ const Cena = (() => {
   function tick() {                                   // (main loop) mostra/esconde o botão e encerra o pulo quando a cena acaba
     if (falando()) ultFala = performance.now();
     const a = ativa();
-    if (!a) { if (++semCena > 3) pulando = false; } else semCena = 0;
+    const F9 = window.FutebolJS, fora = !!F9 && (!!F9._espCena || !!(F9._evAgora && F9._evAgora()));   // as cenas dos espectros e os eventos de rua contam inteiros, também quando ninguém está falando
+    if (!a && !fora) { if (++semCena > 3) pulando = false; } else semCena = 0;   // (8.20.0) pular vale para a composição inteira, de um ato para o outro (para numa escolha)
     if (pulando && typeof Dialogo !== 'undefined' && Dialogo.aberto()) Dialogo.pularTudo();
     const escolhendo = !!document.querySelector('#escolha:not([hidden])');
     const pausa = $('pauseScreen'), mostra = a && !pulando && !escolhendo && !(pausa && !pausa.hidden);
     if (mostra) { montar(); const tx = T('Pular cena ▶'); if (btn.textContent !== tx) btn.textContent = tx; }
     if (btn && btn.hidden === mostra) btn.hidden = !mostra;
+    const lig = a || fora || (naCena && escolhendo); if (lig !== naCena) { naCena = lig; document.body.classList.toggle('cenaOn', lig); }   // (8.20.0, pedido do Herick) numa cena o celular, a fome, a máscara, o relógio e as mensagens saem da tela, também enquanto ele escolhe a resposta
   }
   return { esperar, congelar, pular, interativo, marcar, entrar, sair, rodar, tick, passos: () => (pulando ? 25 : 1), get pulando() { return pulando; } };
 })();
@@ -25866,14 +25871,22 @@ const HudLivre = (() => {                              // procura um canto livre
     return L;
   }
   const pisa = (L, x, y, w, h) => L.some((r) => x < r.x1 + 4 && x + w > r.x0 - 4 && y < r.y1 + 4 && y + h > r.y0 - 4);
+  // (8.20.0, pedido do Herick) no mapa da cidade grande todo aviso fica AO LADO DO ESCUDO DO TIME, sempre no mesmo lugar: { x, y, larg } (sem espaço na linha de cima, logo embaixo dela)
+  function doTime(w) {
+    if (!document.body.classList.contains('mtIlhaOn')) return null; const e = document.querySelector('#mtIlha .te'), d = document.querySelector('#mtIlha .td'); if (!e || !d || !e.getClientRects().length) return null;
+    const a = e.getBoundingClientRect(), b = d.getBoundingClientRect(), x = Math.round(a.right + 8), larg = Math.floor(b.left - 8 - x); if (larg >= (w || 200)) return { x, y: Math.round(a.top), larg };
+    return { x: 60, y: Math.round(a.bottom + 6), larg: innerWidth - 120 };
+  }
   // o primeiro canto livre para uma caixa w x h, na ordem de preferência: em cima à esquerda, em cima no meio, em cima à direita e descendo
   function canto(w, h) {
+    const time = doTime(w); if (time) return time;
     const W = innerWidth, H = innerHeight, X0 = [10, 64, Math.round((W - w) / 2), W - w - 10, W - w - 64].filter((x) => x >= 4 && x + w <= W - 4);
     for (const sem of [false, true]) { const L = ocupados(sem); for (let y = 8; y + h < H * 0.72; y += 12) for (const x of X0) if (!pisa(L, x, y, w, h)) return { x, y }; }
     return { x: Math.max(4, Math.round((W - w) / 2)), y: 8 };
   }
   // a coluna com mais espaço para uma pilha de largura w e linhas de altura l: { x, y, n, dir }. n = quantas cabem (0 = nenhuma)
   function coluna(w, l, max) {
+    const time = doTime(w); if (time) return { x: time.x, y: time.y, n: max, dir: false, p: 99 };
     const L = ocupados(), W = innerWidth, H = innerHeight; let m = { x: 10, y: 8, n: 0, dir: false, p: -1 };
     const cand = []; for (const q of [10, 64, 118]) { cand.push([q, false]); cand.push([W - w - q, true]); } cand.push([Math.round((W - w) / 2), false]);
     cand.forEach(([x, dir], i) => {
@@ -25890,7 +25903,7 @@ const HudLivre = (() => {                              // procura um canto livre
   const COR = icone(['.rr...rr.', 'rrrr.rrrr', 'rwrrrrrrr', 'rrrrrrrrr', '.rrrrrrr.', '..rrrrr..', '...rrr...', '....r....'], { r: '#ff6f9c', w: '#ffffff' }, 18);
   const ROSTO = (bom) => icone(bom ? ['.vvvvvvv.', 'vvvvvvvvv', 'vvpvvvpvv', 'vvvvvvvvv', 'vvpvvvpvv', 'vvvpppvvv', 'vvvvvvvvv', '.vvvvvvv.'] : ['.vvvvvvv.', 'vvvvvvvvv', 'vvpvvvpvv', 'vvvvvvvvv', 'vvvpppvvv', 'vvpvvvpvv', 'vvvvvvvvv', '.vvvvvvv.'], { v: bom ? '#7ed67a' : '#ff9a5c', p: '#2a1206' }, 16);
   const capa = () => { try { const c = $('carregando'); return (c && !c.hidden) || (typeof TelaEspera !== 'undefined' && TelaEspera.preta()); } catch (e) { return false; } };   // a tela está preta ou carregando
-  return { css, ocupados, pisa, canto, coluna, mariposa, COR, ROSTO, capa };
+  return { css, ocupados, pisa, canto, coluna, doTime, mariposa, COR, ROSTO, capa };
 })();
 const Mariposa = (() => {
   const T0 = 'Quando a mariposa aparece, é porque aquilo que acabou de acontecer vai afetar a história...';
@@ -25943,11 +25956,11 @@ const Efeitos = (() => {
   function ocupado() {
     try {
       if (typeof Dialogo !== 'undefined' && Dialogo.aberto()) return true;
-      if (document.querySelector('#escolha:not([hidden])') || document.body.classList.contains('meCena')) return true;   // (8.16.2) as cenas dos espectros também contam como conversa (espectrosCenas.js)
+      if (document.querySelector('#escolha:not([hidden])') || document.body.classList.contains('meCena') || document.body.classList.contains('cenaOn')) return true;   // (8.16.2) as cenas dos espectros também contam como conversa (espectrosCenas.js)
       if (typeof Historia !== 'undefined' && Historia.emPartida()) return true;
       const p = $('pauseScreen'); if (p && !p.hidden) return true;
       const EF = window.FutebolJS && window.FutebolJS._efeitos; if (EF && EF._espera.length && EF._podeAgora()) return true;   // (8.16.2) o efeito da partida (efeitos.js) está para aparecer: primeiro ele, depois a pilha
-      for (const id of ['mtCard', 'cvCard', 'csP', 'rlLeg', 'esReg', 'efPan', 'efBon', 'efAv', 'esMj', 'esVir']) { const q = document.getElementById(id); if (q && !q.hidden && getComputedStyle(q).display !== 'none') return true; }
+      for (const id of ['mtCard', 'cvCard', 'csP', 'rlLeg', 'esReg', 'efPan', 'efBon', 'efAv', 'esMj', 'esVir', 'esLeg']) { const q = document.getElementById(id); if (q && !q.hidden && getComputedStyle(q).display !== 'none') return true; }
     } catch (e) { /* segue */ }
     return HudLivre.capa();
   }
@@ -25980,7 +25993,7 @@ const Efeitos = (() => {
       fila = montar(); if (!fila.length) return; caixa(); onde = null; semLugar = n; tEntra = tSai = 0;
     }
     const tapa = oc || (typeof Mariposa !== 'undefined' && Mariposa.visivel()); el.classList.toggle('oc', tapa); if (tapa) return;   // começou outra conversa (ou veio a mariposa): some e continua depois, de onde parou
-    if (!onde || n - tOnde > 900) { if (!vivos.length) achar(n); else { const r = el.getBoundingClientRect(); if (HudLivre.pisa(HudLivre.ocupados(), r.left + 2, r.top + 2, r.width - 4, r.height - 4)) achar(n); tOnde = n; } }
+    if (!onde || n - tOnde > 900) { if (!vivos.length) achar(n); else { const r = el.getBoundingClientRect(); if (HudLivre.doTime()) achar(n); else if (HudLivre.pisa(HudLivre.ocupados(), r.left + 2, r.top + 2, r.width - 4, r.height - 4)) achar(n); tOnde = n; } }
     for (const v of vivos) v.t += dt;
     if (onde && fila.length && vivos.length < onde.n) {                  // tem vaga: entra o próximo (só depois do que saiu terminar de sumir)
       if (n - tEntra > 230 && n - tSai > 250) { tEntra = n; const q = fila.shift(), d = criar(q); el.appendChild(d); vivos.push({ q, d, t: 0 }); }
@@ -26432,8 +26445,11 @@ const HistoriaSave = (() => {
   const CHAVE = 'futebolJs.historia.v1';
   const tudo = () => { const h = salvo.ler(CHAVE, {}); return h && typeof h === 'object' && !Array.isArray(h) ? h : {}; };
   const nomeOk = (f) => typeof f === 'string' && /^[a-z0-9_-]+$/i.test(f);
+  // (8.20.0, desempenho) SÓ PARA OLHAR: a mesma cópia enquanto o texto guardado não muda (abrir o save inteiro custa caro, e os espectros eram lidos dezenas de vezes por segundo). Quem vai MUDAR usa ler().
+  let texto = null, copia = {};
+  const olhar = (fase) => { let s = null; try { s = localStorage.getItem(CHAVE); } catch (e) { s = null; } if (s == null) return null; if (s !== texto) { copia = tudo(); texto = s; } return copia[fase] === undefined ? null : copia[fase]; };
   return {
-    tudo,
+    tudo, olhar,
     ler(fase) { if (fase == null) return tudo(); if (!nomeOk(fase)) return null; const h = tudo(); return h[fase] === undefined ? null : h[fase]; },
     gravar(fase, dados) { if (!nomeOk(fase)) throw new Error('historia.gravar: nome de fase inválido'); const h = tudo(); h[fase] = dados; salvo.gravar(CHAVE, h); PERSONAGEM.historia = h; return h; },
     limpar() { salvo.gravar(CHAVE, {}); PERSONAGEM.historia = {}; try { Efeitos.limpar(); } catch (e) { /* sem avisos pendentes */ } },       // história nova: ninguém herda dados de uma história anterior
@@ -26579,7 +26595,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
@@ -26630,18 +26646,19 @@ const CONDICOES = {
 };
 const Espectros = (() => {
   let multLesao = 1;
-  const ler = () => { const e = HistoriaSave.ler('espectros') || {}; e.v = e.v || {}; e.hist = e.hist || []; e.cond = e.cond || {};
+  const arruma = (e) => { e.v = e.v || {}; e.hist = e.hist || []; e.cond = e.cond || {};
     if (e.v.tranquilo == null) { const f2 = HistoriaSave.ler('fase2'); if (f2 && typeof f2.tranquilo === 'number') e.v.tranquilo = clamp(f2.tranquilo * 10, -100, 100); }   // a Fase 2 tinha um contador: vira o 1º eixo
     return e; };
+  const ler = () => arruma(HistoriaSave.ler('espectros') || {}), ver = () => arruma(HistoriaSave.olhar('espectros') || {});   // (8.20.0) ver(): só para olhar, nunca para mudar
   const gravar = (e) => { try { HistoriaSave.gravar('espectros', e); } catch (err) { console.warn('[Espectros]', err); } };
-  const valor = (eixo) => clamp(+ler().v[eixo] || 0, -100, 100);
+  const valor = (eixo) => clamp(+ver().v[eixo] || 0, -100, 100);
   const faixa = (v) => (Math.abs(v) < 20 ? 0 : Math.abs(v) < 55 ? 1 : 2);
   // (8.16.0, pedido do Herick) OS ESPECTROS PESAM NA HISTÓRIA. Quem conta a história é o espectros.js; o que muda DENTRO da partida e na conta do dia a dia mora aqui, lendo
   //   o save: vida = { on: { confianteP: dia, ... } (as viradas valendo; P = o lado bom, N = o lado ruim), seca: jogos sem receber a bola, casaTec: até que dia ele mora com o técnico }.
   //   O traço da Fase 1 ('talento' ou 'forca') vem do save da escola: até aqui ele só mudava a última cena da Fase 1.
-  const vida = () => ler().vida || {};
+  const vida = () => ver().vida || {};
   const virou = (k) => !!(vida().on && vida().on[k]);
-  const traco = () => { try { const f = HistoriaSave.ler('fase1'); return (f && f.traco) || vida().traco || ''; } catch (e) { return ''; } };
+  const traco = () => { try { const f = HistoriaSave.olhar('fase1'); return (f && f.traco) || vida().traco || ''; } catch (e) { return ''; } };
   const avisar = (d) => { try { window.dispatchEvent(new CustomEvent('futebolJs:efeito', { detail: d })); } catch (e) { /* navegador antigo */ } };
   // quanto pesa cada acontecimento: 1 = o de sempre; 0 = não conta
   function peso(eixo, d, motivo, e) {
@@ -26720,7 +26737,7 @@ const Espectros = (() => {
     return clamp(k, 0.5, 1.3);
   }
   const ganancia = (n, motivo) => mover('humilde', -Math.abs(n), motivo || 'dinheiro');   // (7.1.14) atalho: fazer coisas por dinheiro deixa ganancioso
-  return { vida, virou, vale, antesDaPartida: () => antes, traco, avisar, valor, mover, efeito, condicao, buff, buffDia, rotulo, frase, aplicarNaPartida, penalidadeTime, ruimDeSaude, precisao, ganancia, _gravar: gravar, multLesao: () => (typeof Historia !== 'undefined' && Historia.emPartida() ? multLesao : 1), _ler: ler };
+  return { vida, virou, vale, antesDaPartida: () => antes, traco, avisar, valor, mover, efeito, condicao, buff, buffDia, rotulo, frase, aplicarNaPartida, penalidadeTime, ruimDeSaude, precisao, ganancia, _gravar: gravar, multLesao: () => (typeof Historia !== 'undefined' && Historia.emPartida() ? multLesao : 1), _ver: ver, _ler: ler };
 })();
 // SONO — a hora em que o personagem dormiu vira um nível (0 bem dormido · 1 depois das 22h · 2 depois de 00h · 3 pego às 2h)
 // que vale até a próxima noite: faixa do domínio menor e tracinho mais rápido. Cada noite ruim soma em "não saudável".
@@ -28487,7 +28504,7 @@ const TelaEspera = (() => {
   // a tela está preta de verdade? (uma capa visível, opaca e sem texto; e a tela "Carregando" fechada)
   function preta() {
     const car = document.getElementById('carregando'); if (car && !car.hidden) return false;
-    for (const id of ['dialogo', 'escolha', 'mtCard', 'cvCard', 'csP', 'lzZap', 'rlLeg']) { const q = document.getElementById(id); if (q && !q.hidden && getComputedStyle(q).display !== 'none') return false; }   // uma fala, uma escolha ou um cartão em cima do preto é cena, não espera
+    for (const id of ['dialogo', 'escolha', 'mtCard', 'cvCard', 'csP', 'lzZap', 'rlLeg', 'esLeg', 'esMj', 'esVir']) { const q = document.getElementById(id); if (q && !q.hidden && getComputedStyle(q).display !== 'none') return false; }   // uma fala, uma escolha ou um cartão em cima do preto é cena, não espera
     for (const id of CAPAS) { const c = document.getElementById(id); if (c && !c.hidden && !c.classList.contains('claro') && !(c.innerText || '').trim()) return true; }
     return false;
   }

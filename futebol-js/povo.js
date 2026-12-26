@@ -213,7 +213,7 @@
     S.neve = !!o.neve; S.frio = !!(o.neve || o.frio); S.per = luz || periodo(op.hora); S.quente = !S.frio && ['palmeira', 'cacto'].includes(p[1]); S.gira = []; S.dono = 0; acender(S.per);
     S.texB = () => { if (!S._tb) { S._tb = new THREE.CanvasTexture(op.bandeira); S._tb.magFilter = THREE.NearestFilter; } return S._tb; };
     S.bandeiras = (LB) => S.mais(MU.bandeiras(LB, (() => { const tx = new THREE.CanvasTexture(op.bandeira); tx.magFilter = THREE.NearestFilter; return tx; })(), 1));
-    S.camisa = () => { const k = S.rn(); return k < 0.7 ? S.cs[0] : k < 0.86 ? S.cs[1] || 0xf2f2ee : [0xe8e8e2, 0x3a4048, 0x7a8a9a][Math.floor(S.rn() * 3)]; };
+    S.camisa = () => { const k = S.rn(); return k < 0.6 ? S.cs[0] : k < 0.9 ? S.cs[1] || S.cs[0] : [0xe8e8e2, 0x3a4048, 0x7a8a9a][Math.floor(S.rn() * 3)]; };
     S.pele = () => PELE[+S.pais.peles[Math.floor(S.rn() * 10)]];
     S.povo = (Ls, modos) => { for (const q of Ls) { if (q.cam == null) q.cam = S.camisa(); if (q.pele == null) q.pele = S.pele(); if (q.modo == null) q.modo = modos[Math.floor(S.rn() * modos.length)]; if (q.cab == null && S.pais.peles.indexOf('0') < 0) q.cab = 0x1c140f; } return S.mais(MU.criar({ lista: Ls, semente: S.sem })); };
     S.letreiro = () => S.pais.letreiros[(S._l = (S._l || 0) + 1) % S.pais.letreiros.length];

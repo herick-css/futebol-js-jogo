@@ -618,7 +618,7 @@
           const cp = k.CP(); if (cp && cp.prender) cp.prender(true);
           const e = s.dentro.entrada, pal = palco(k, 1.35, e), [p0, p1] = pal ? [pal.p0, pal.p1] : f2.doisPontos(k, 1.35), cC = pal ? pal.c : f2.achaCam(k, p0, p1), dupla = () => { if (cC) k.cam(cC.x, 1.42 + cC.d * 0.14, cC.z, (p0.x + p1.x) / 2, 0.82, (p0.z + p1.z) / 2); else f2.camDupla(k, p0, p1, 1.42, 0.82); }, y0 = yawPara(p1.x - p0.x, p1.z - p0.z), y1 = yawPara(p0.x - p1.x, p0.z - p1.z);
           k.dePe(J, p0.x, p0.z, y0, POSE.nada); k.dePe(A, p1.x, p1.z, y1, POSE.cruzados); dupla();
-          const st = { A, J, voz, o, casa: true, k, p0, p1, e, leg,
+          const st = { A, J, voz, o, casa: true, k, p0, p1, e, leg, c: cC,
             dupla,
             // o rosto dele(a): a mesma lateral da câmera dos dois, mais perto e deslocada para o lado do jogador: é de lá que se vê o rosto
             rosto: () => { const c = cC; if (!c) return; const mx = (p0.x + p1.x) / 2, mz = (p0.z + p1.z) / 2, n = Math.hypot(c.x - mx, c.z - mz) || 1, d = Math.min(2.2, n), pt = (q) => [p1.x + (c.x - mx) / n * d + (p1.x - p0.x) * q, p1.z + (c.z - mz) / n * d + (p1.z - p0.z) * q], q = [-0.8, -0.6, -0.4].find((v) => { const w = pt(v); return !pal || !pal.ve || pal.ve(w[0], w[1], p1); }), w = pt(q == null ? -0.6 : q); k.cam(w[0], 1.5, w[1], p1.x - (p1.x - p0.x) * 0.1, 1.02, p1.z - (p1.z - p0.z) * 0.1); },
@@ -647,11 +647,11 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
       try {
         s.modo = 'cena'; api.aviso(''); try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ } await api.preto(true, 450); if (J.sentado) try { api.levantar(); } catch (e) { /* nada */ }
         const x = P.x + 3.2, z = -2.55, RP = (api.ROUPA_PAR || {})[o.id] || [0, null]; J.rota = null; J.andando = J.correndo = false; J.poseFn = null; J.x = x - 0.7; J.z = z; J.y = api.altura(J.x, z); J.yaw = J.yawAlvo = 0;
-        A = api.criarNPCFixo(o.vazio && api.apFixa ? api.apFixa(5, 'F') : api.apPessoa(o.id), o.fem, RP[0], RP[1]); A.tipo = 'cena'; A.x = x + 0.7; A.z = z; A.y = api.altura(A.x, z); A.yaw = A.yawAlvo = Math.PI; A.andando = false;
+        A = o.ator ? o.ator() : api.criarNPCFixo(o.vazio && api.apFixa ? api.apFixa(5, 'F') : api.apPessoa(o.id), o.fem, RP[0], RP[1]); A.tipo = 'cena'; A.x = x + 0.7; A.z = z; A.y = api.altura(A.x, z); A.yaw = A.yawAlvo = Math.PI; A.andando = false;
         s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.rlPar = { A, nome: o.nome, voz: o.fem ? 0 : 3 }; try { api.esconderHud(true); } catch (e) { /* nada */ }
         let cam = null; const G = api.grupoCidade && api.grupoCidade(); if (G) G.visible = true;
-        s.camCena = () => { for (const q of s.npcs) if (q && q !== A && Math.hypot(q.x - x, q.z - (z + 1.4)) < 4.4) { if (!ocultos.includes(q)) ocultos.push(q); for (const w of [q.m && q.m.raiz, q.blob, q.boneco]) if (w) w.visible = false; } for (const k of s.carros || []) if (k.m && k.m.visible && Math.abs(k.x - cam.px) < 9 && Math.abs(k.z - cam.pz) < 3) { if (!carros.includes(k)) carros.push(k); k.m.visible = false; } return cam; };
-        const st = { A, J, voz: 'rlPar', o, casa: false, leg: (q) => leg(q),
+        s.camCena = () => { for (const q of s.npcs) if (q && q !== A && !st.mais.includes(q) && Math.hypot(q.x - x, q.z - (z + 1.4)) < 4.4) { if (!ocultos.includes(q)) ocultos.push(q); for (const w of [q.m && q.m.raiz, q.blob, q.boneco]) if (w) w.visible = false; } for (const k of s.carros || []) if (k.m && k.m.visible && Math.abs(k.x - cam.px) < 9 && Math.abs(k.z - cam.pz) < 3) { if (!carros.includes(k)) carros.push(k); k.m.visible = false; } return cam; };
+        const st = { A, J, voz: 'rlPar', o, mais: [], casa: false, leg: (q) => leg(q),
           dupla: () => { cam = { px: x + 0.1, py: 1.66, pz: z + 3.6, tx: x + 0.05, ty: 1.12, tz: z }; if (s.cam) s.cam.snap = true; }, rosto: () => { cam = { px: x - 0.35, py: 1.56, pz: z + 2.05, tx: x + 0.6, ty: 1.2, tz: z }; if (s.cam) s.cam.snap = true; },
           sairPorta: async () => { cam = { px: x - 2.4, py: 1.7, pz: z + 2.5, tx: x + 1.4, ty: 0.95, tz: z }; if (s.cam) s.cam.snap = true; A.poseFn = null; zeraCorpo(A); J.yawAlvo = 0; await Promise.race([api.andar(A, [[x + 3.6, z]], 1.2).catch(() => {}), esperar(5000)]); A.yawAlvo = Math.PI; await esperar(350); },
           sumir: () => {}, sozinho: async () => { api.andar(A, [[x + 11, z]], 1.35).catch(() => {}); J.poseFn = POSE.triste; cam = { px: x - 3.0, py: 1.72, pz: z + 2.7, tx: x + 2.3, ty: 0.95, tz: z - 0.2 }; if (s.cam) s.cam.snap = true; await esperar(3200); } };
@@ -662,7 +662,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
         soltarPresos(); calar(); leg(''); if (s.falantesExtra) delete s.falantesExtra.rlPar; if (A) { try { A.poseFn = null; api.descartarPessoa(A); } catch (e) { /* nada */ } }
         for (const q of ocultos) if (!q.oculto) for (const w of q.congelado && q.boneco ? [q.boneco, q.blob] : [q.m && q.m.raiz, q.blob]) if (w) w.visible = true; for (const k of carros) if (k.ativo) k.m.visible = true;
         zeraCorpo(J); J.poseFn = null; J.x = ant.x; J.z = ant.z; J.y = ant.y; J.yaw = J.yawAlvo = ant.yaw; s.camCena = null; if (s.cam) s.cam.snap = true; try { api.esconderHud(false); } catch (e) { /* nada */ }
-        s.modo = modo0 === 'cena' ? 'livre' : modo0; L.cena = false; await api.preto(false, 500); try { api.liberar(); } catch (e) { /* nada */ }
+        L.cena = false; if (o.segue) return; s.modo = modo0 === 'cena' ? 'livre' : modo0; await api.preto(false, 500); try { api.liberar(); } catch (e) { /* nada */ }   // (8.20.0) segue: vem outro ato da mesma cena, a tela fica preta
       }
     }
     // a legenda das cenas: por cima da tela preta (a mala, a luz que se apaga); com ela na tela, a imagem de carregamento não entra (jogo.js: TelaEspera)
@@ -840,7 +840,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
       rodarPend().catch((e) => console.warn('[Relações]', e)).then(() => { L.cena = false; const q = S(); if (q && q.modo === 'cena' && !q.dentro) { q.modo = 'livre'; try { api.liberar(); } catch (e) { /* nada */ } } });
     }
     return { porta, recusa: (id) => t(PES[id].nao), beijo, marcar, casoBar, bloq, oficial, amantes, maior, nomeDe, origem, linhaFria, fria, comentario, terminarConversa, terminarEmCasa, emCasa, pergunta, evento, tickRua, novoDia, eOficial: (n) => !!(n && !n.amante), ligarMetro: (c) => { C = c; }, tx: TX,
-      _t: { R, L, rodarPend, conversar, confronto, cenaFim, aplicarFim, avisosFim, leg, amanteCobra, coletiva, manchete, registrar, POSE, PES, COMO, ORIGEM, SITS, TX, AMIGOS, emCasa, naRua } };
+      _t: { R, L, rodarPend, conversar, confronto, cenaFim, aplicarFim, avisosFim, leg, amanteCobra, coletiva, manchete, registrar, POSE, PES, COMO, ORIGEM, SITS, TX, AMIGOS, emCasa, naRua, palco } };   // (8.20.0) palco: o lugar da conversa e a câmera, também no CT (espectrosAtos.js)
   }
   window.FutebolJS.registrarFase({ id: 'relacoes', nome: 'Mais de um relacionamento', nucleoMinimo: '8.0.50', iniciar: async () => {}, criar, SITS, _tx: TX });
 })();

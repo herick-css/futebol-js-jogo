@@ -2,13 +2,16 @@
    FUTEBOL JS · espectros.js · (8.16.0, pedido do Herick) OS ESPECTROS COM PESO NA HISTÓRIA: QUANDO CADA COISA ACONTECE E O QUE ELA MUDA
    ---------------------------------------------------------------------------------------------------------------------
    - Registrado com FutebolJS.registrarFase({ id: 'espectros' }) só para o jogo saber baixar o arquivo; NÃO roda como fase. criar(api, tx, cn): api = apiEspectros() do cidade.js,
-     tx = espectrosTextos.js (o roteiro), cn = espectrosCenas.js (as cenas).
+     tx = espectrosTextos.js (o roteiro), cn = espectrosCenas.js (as cenas), at = espectrosAtos.js, ep = espectrosEspeciais.js, mn = espectrosMenores.js.
    - (8.18.0, pedido do Herick) SEM FAZ DE CONTA: "usando cenários reais, disparadas em situações reais". Toda cena espera a SITUAÇÃO dela (HORA e serve): o gol e a nota de um jogo que acabou de
      acontecer, o cartão de hoje, os treinos e as noites da semana, o motivo que mais pesou no save. A fala só recebe os números de fatos(). Sem a situação, a cena não acontece e o traço espera.
    - OS TRÊS DEGRAUS de cada lado (12 = 6 espectros x P e N):
        1. SINAL: passou de 20: alguém comenta no celular (com o fato) e, no outro dia, sai a manchete do mesmo fato.
        2. VIRADA: chegou em "Muito" (55): uma cena, uma vez por lado, e o quadro "Traço da história" com o que abriu e o que custou. O efeito vale enquanto o espectro ficar acima de 20 do
           mesmo lado (Espectros.virou no jogo.js). Voltou ao "Muito" depois: o efeito volta sem repetir a cena.
+       2B. (8.20.0, pedido do Herick) CENA ESPECIAL: na mesma marca, no primeiro dia dele sem jogo, a virada vira uma composição de três atos (a rua, o clube, a casa de quem está com ele) que
+          ocupa o dia inteiro, com uma escolha que muda o save (confiança, popularidade, corações, combinado, banco, dinheiro), a manchete do outro dia e, dois dias depois, a mensagem de alguém.
+          Os roteiros: espectrosEspeciais.js e espectrosEspeciais2.js. O palco: espectrosAtos.js. A virada antiga só acontece se a especial não puder.
        3. MARCA: ficou assim até o fim da temporada (30 dias ou mais): uma conversa com escolha e, dias depois, a volta (com a mesma pessoa).
      O lado ruim tem SAÍDA, oferecida 4 dias depois da virada. Três delas são COMBINADOS contados de verdade no save (TRATO): 3 treinos, 4 treinos ou 5 noites cedo em 7 dias.
    - O TRAÇO DA FASE 1 muda o limite: quem tem força de vontade vira Muito inseguro já em -40; quem tem talento vira Muito relaxado já em -40. A CRISE do traço vem uma vez, com 30 jogos.
@@ -17,9 +20,11 @@
      faixas usam. (A "última cena", que mostrava um fim de carreira que não aconteceu, saiu na 8.18.0.)
    - ONDE ACONTECE: no VESTIÁRIO, depois do jogo (serieb.js, partidaDoDia: depoisDoJogo) ou antes dele (antesDoJogo, que também muda a escalação: esc.causa diz o porquê); e na CASA dele: na
      cidade grande com ele em casa no mapa (metropole.js, eventosDoMapa: pendente e evento), na cidadezinha com ele perto da porta do prédio (tick). No máximo uma cena por dia.
+   - (8.20.0, pedido do Herick) OS EVENTOS MENORES (espectrosMenores.js, 72): no máximo um por dia, com o espectro passando de 20 daquele lado: uma mensagem no mapa, alguém no caminho entre dois
+     lugares, quem está em casa, um colega depois do jogo. Valem pouco e não repetem antes de 45 dias.
    - O REGISTRO (registro): o ícone da máscara no mapa e na rua abre a tela que mostra os seis espectros, o que está valendo, de onde veio, o combinado em andamento e o que já aconteceu.
      Nos efeitos da partida (efeitos.js), a máscara leva direto ao espectro que causou aquilo.
-   - O QUE SALVA: S.dados.esp = { sin, vis, sai, cap, fila, log, apelido, crise, banco, jogo, marmita, trato, tre (os dias de treino), ult, temp, novo } e, no save 'espectros', vida.on (o que vale
+   - O QUE SALVA: S.dados.esp = { sin, vis, sai, cap, fila, log, apelido, crise, banco, jogo, marmita, trato, tre (os dias de treino), ult, temp, novo, espec (o dia da cena especial de cada lado), marca (a escolha dela), eco (as mensagens que faltam chegar), men (os eventos menores) } e, no save 'espectros', vida.on (o que vale
      na partida). Save antigo que já está em "Muito" entra na fila aos poucos; o que a 8.16.0 deixou no meio e não existe mais é limpo uma vez (limpaVelho).
    - DESEMPENHO: a conta roda uma vez por segundo e só lê números; nada por quadro.
    ===================================================================================================================== */
@@ -56,11 +61,14 @@
     hSaida: X('Saiu do buraco: {0}', 'Climbed out of the hole: {0}', 'Salió del pozo: {0}', 'Uscito dal buco: {0}|Uscita dal buco: {0}', 'Sorti du trou : {0}|Sortie du trou : {0}'), hNao: X('Deixou passar a ajuda: {0}', 'Let the help go by: {0}', 'Dejó pasar la ayuda: {0}', 'Ha lasciato passare l’aiuto: {0}', 'A laissé passer l’aide : {0}'), hCapA: X('Fim do capítulo: {0}', 'End of the chapter: {0}', 'Fin del capítulo: {0}', 'Fine del capitolo: {0}', 'Fin du chapitre : {0}'), hCrise: X('A crise do traço da infância', 'The crisis of your childhood trait', 'La crisis del rasgo de infancia', 'La crisi del tratto d’infanzia', 'La crise du trait d’enfance'), hApel: X('Apelido novo: {0}', 'New nickname: {0}', 'Apodo nuevo: {0}', 'Nuovo soprannome: {0}', 'Nouveau surnom : {0}'), hVisita: X('A torcida mandou um recado', 'The fans sent a message', 'La hinchada mandó un mensaje', 'I tifosi hanno mandato un messaggio', 'Les supporters ont envoyé un mot'),
     hTrato: X('Combinado: {0}', 'Deal: {0}', 'Acuerdo: {0}', 'Accordo: {0}', 'Marché conclu : {0}'),
     // os quadros
+    qTraco: X('Cena especial', 'Special scene', 'Escena especial', 'Scena speciale', 'Scène spéciale'), qMudou: X('O que mudou', 'What changed', 'Lo que cambió', 'Cosa è cambiato', 'Ce qui a changé'), qConf: X('Confiança do técnico: {0}', 'Coach’s trust: {0}', 'Confianza del técnico: {0}', 'Fiducia del mister: {0}', 'Confiance du coach : {0}'), qPop: X('Popularidade: {0}', 'Popularity: {0}', 'Popularidad: {0}', 'Popolarità: {0}', 'Popularité : {0}'), qBanco: X('Você começa o próximo jogo no banco.', 'You start the next match on the bench.', 'Empiezas el próximo partido en el banco.', 'Cominci la prossima partita in panchina.', 'Tu commences le prochain match sur le banc.'), qMulta: X('Multa do clube: {0} fakes', 'Club fine: {0} fakes', 'Multa del club: {0} fakes', 'Multa del club: {0} fakes', 'Amende du club : {0} fakes'), qRosa: X('A Rosa vai mandar uma marmita por dia, durante sete dias.', 'Rosa will send a packed lunch every day for seven days.', 'Rosa va a mandar una vianda por día, durante siete días.', 'Rosa manderà un pranzo al giorno, per sette giorni.', 'Rosa enverra un repas par jour, pendant sept jours.'),
+    hEsp: X('Cena especial: {0}', 'Special scene: {0}', 'Escena especial: {0}', 'Scena speciale: {0}', 'Scène spéciale : {0}'), oQue: X('O que você responde?', 'What do you answer?', '¿Qué le respondes?', 'Cosa rispondi?', 'Tu réponds quoi ?'),
     trato: X('Combinado', 'Deal', 'Acuerdo', 'Accordo', 'Marché conclu'), tTreino: X('Treinos: {0} de {1}, até o dia {2}', 'Training sessions: {0} of {1}, by day {2}', 'Entrenamientos: {0} de {1}, hasta el día {2}', 'Allenamenti: {0} di {1}, entro il giorno {2}', 'Séances : {0} sur {1}, avant le jour {2}'), tCedo: X('Noites cedo: {0} de {1}, até o dia {2}', 'Early nights: {0} of {1}, by day {2}', 'Noches temprano: {0} de {1}, hasta el día {2}', 'Notti presto: {0} di {1}, entro il giorno {2}', 'Nuits tôt : {0} sur {1}, avant le jour {2}'),
     tOk: X('Você cumpriu o combinado. Eu contei um por um.', 'You kept your end of the deal. I counted every one.', 'Cumpliste el acuerdo. Los conté uno por uno.', 'Hai rispettato l’accordo. Li ho contati uno per uno.', 'Tu as tenu parole. Je les ai comptés un par un.'), tNao: X('O prazo passou e faltou cumprir o combinado. A gente tenta de novo.', 'Time’s up and the deal wasn’t met. We’ll try again.', 'Se terminó el plazo y faltó cumplir. Lo intentamos de nuevo.', 'Il tempo è scaduto e l’accordo non è completo. Ci riproviamo.', 'Le délai est passé et il en manquait. On réessaiera.'), vezes: X('{0} vezes', '{0} times', '{0} veces', '{0} volte', '{0} fois'),
     dez: X('A camisa 10 é sua.', 'The number 10 shirt is yours.', 'La camiseta 10 es tuya.', 'La maglia numero 10 è tua.', 'Le maillot numéro 10 est à toi.'), saiu: X('Virou o jogo', 'Turned it around', 'Dio vuelta el partido', 'Ha ribaltato la partita', 'Le vent a tourné'), capT: X('Fim do capítulo', 'End of the chapter', 'Fin del capítulo', 'Fine del capitolo', 'Fin du chapitre'), sobe: X('{0}: mais forte', '{0}: stronger', '{0}: más fuerte', '{0}: più forte', '{0} : plus fort'), desce: X('{0}: mais fraco', '{0}: weaker', '{0}: más débil', '{0}: più debole', '{0} : plus faible'), pagou: X('Você pagou {0} fakes sem contar para ninguém.', 'You paid {0} fakes without telling anyone.', 'Pagaste {0} fakes sin contárselo a nadie.', 'Hai pagato {0} fakes senza dirlo a nessuno.', 'Tu as payé {0} fakes sans le dire à personne.'), semana7: X('Uma por dia, durante sete dias.', 'One a day, for seven days.', 'Una por día, durante siete días.', 'Uno al giorno, per sette giorni.', 'Une par jour, pendant sept jours.'), semBanco: X('A vaga no time volta a ser sua.', 'Your place in the team is yours again.', 'Recuperas tu lugar en el equipo.', 'Il posto in squadra è di nuovo tuo.', 'Tu récupères ta place dans l’équipe.'), menosSusp: X('A suspensão cai um jogo.', 'The ban drops by one match.', 'La suspensión baja un partido.', 'La squalifica scende di una giornata.', 'La suspension baisse d’un match.'),
    
     // o dia do jogo e as mensagens
+    cBancoT: X('Você largou o treino no meio: o reserva começa hoje.', 'You walked out of practice: your backup starts today.', 'Dejaste el entrenamiento a la mitad: hoy empieza el suplente.', 'Hai lasciato l’allenamento a metà: oggi comincia la riserva.', 'Tu as quitté l’entraînement : ton remplaçant commence.'), cBancoD: X('Atraso e desculpa: o reserva começa hoje.', 'Late, with an excuse: your backup starts today.', 'Tarde y con excusa: hoy empieza el suplente.', 'Ritardo e scuse: oggi comincia la riserva.', 'Retard et excuse : ton remplaçant commence.'), cBancoS: X('Sem cuidar da saúde, o reserva começa hoje.', 'Not looking after your health: your backup starts today.', 'Sin cuidar la salud, hoy empieza el suplente.', 'Senza curare la salute, oggi comincia la riserva.', 'Tu ne prends pas soin de ta santé : ton remplaçant commence.'),
     jornal: X('Jornal da Cidade', 'City News', 'Diario de la Ciudad', 'Giornale della Città', 'Journal de la Ville'), apMsg: X('A arquibancada escolheu: agora você é "{0}".', 'The stands have decided: you’re "{0}" now.', 'La tribuna decidió: ahora eres "{0}".', 'La curva ha deciso: adesso sei "{0}".', 'Les tribunes ont décidé : tu es maintenant « {0} ».'), cBanco1: X('Faltou aos treinos: o reserva começa hoje.', 'You missed training: your backup starts today.', 'Faltaste a los entrenamientos: hoy empieza el suplente.', 'Hai saltato gli allenamenti: oggi comincia la riserva.', 'Tu as manqué les entraînements : ton remplaçant commence.'), cBanco2: X('Nos clássicos, o técnico poupa você até a insegurança passar.', 'The coach rests you in derbies until the nerves pass.', 'En los clásicos, el técnico te cuida hasta que pase la inseguridad.', 'Nei derby il mister ti protegge finché l’insicurezza non passa.', 'Dans les derbys, le coach te protège tant que le doute est là.'), cBanco3: X('O técnico soube da sua semana: banco e multa.', 'The coach heard about your week: bench and a fine.', 'El técnico se enteró de tu semana: banco y multa.', 'Il mister ha saputo della tua settimana: panchina e multa.', 'Le coach a appris ta semaine : banc et amende.'), cFora2: X('O departamento médico não liberou.', 'The medical staff didn’t clear you.', 'El departamento médico no te dio el alta.', 'Lo staff medico non ha dato l’ok.', 'Le staff médical n’a pas donné son accord.'),
     eBanco: X('No banco', 'On the bench', 'En el banco', 'In panchina', 'Sur le banc'), eBancoP: X('o seu lugar está com o reserva', 'your backup has your spot', 'el suplente tiene tu lugar', 'la riserva ha il tuo posto', 'ton remplaçant a ta place'), eBancoQ: X('Vale só para o próximo jogo.', 'Only for the next match.', 'Solo para el próximo partido.', 'Solo per la prossima partita.', 'Seulement pour le prochain match.'), eSeca: X('Ninguém passa a bola', 'Nobody passes to you', 'Nadie te la pasa', 'Nessuno ti passa la palla', 'Personne ne te fait la passe'), eSecaP: X('o time está de mal com você', 'the team is upset with you', 'el equipo está molesto contigo', 'la squadra ce l’ha con te', 'l’équipe t’en veut'), minutos: X('Minutos em campo', 'Minutes played', 'Minutos en cancha', 'Minuti in campo', 'Temps de jeu'), receber: X('Receber a bola', 'Getting the ball', 'Recibir la pelota', 'Ricevere palla', 'Recevoir le ballon'),
   };
@@ -101,10 +109,10 @@
     document.head.appendChild(st);
   }
 
-  function criar(api, tx, cn) {
-    const S = api.S, L = tx.LADO, dd = () => (S() && S().dados) || {}, SB = () => { const s = S(); return s && s.serieb ? s.serieb.metro : null; }, EF = () => window.FutebolJS._efeitos; cn.ligar(api);
+  function criar(api, tx, cn, at, ep, mn) {                               // (8.20.0) at = espectrosAtos.js, ep = espectrosEspeciais.js (com o 2), mn = espectrosMenores.js; sem eles, tudo o mais funciona
+    const S = api.S, L = tx.LADO, dd = () => (S() && S().dados) || {}, SB = () => { const s = S(); return s && s.serieb ? s.serieb.metro : null; }, EF = () => window.FutebolJS._efeitos; cn.ligar(api); if (at) at.ligar(api, cn); const ESP = (ep && ep.ESP) || {}, MEN = (mn && mn.LISTA) || [];
     const M = { t: 0, rodando: false, reg: null, bt: null, morto: false, inf: null }; window.FutebolJS._diaJogo = () => dd().dia | 0;   // (8.18.0) o histórico dos espectros (jogo.js) guarda o dia do jogo de cada motivo
-    const E = () => { const d = dd(), e = d.esp || (d.esp = {}); for (const k of ['sin', 'vis', 'sai', 'cap']) if (!e[k]) e[k] = {}; for (const k of ['fila', 'log']) if (!e[k]) e[k] = []; return e; };
+    const E = () => { const d = dd(), e = d.esp || (d.esp = {}); for (const k of ['sin', 'vis', 'sai', 'cap', 'espec', 'marca']) if (!e[k]) e[k] = {}; for (const k of ['fila', 'log', 'eco']) if (!e[k]) e[k] = []; if (!e.men) e.men = { v: {} }; return e; };
     const hoje = () => dd().dia | 0, gravar = () => { try { api.gravar(); } catch (e) { console.warn('[Espectros] gravar:', e); } }, valor = (k) => Espectros.valor(k), info = () => { try { const sb = SB(); return sb ? sb.info() : null; } catch (e) { return null; } }, clube = () => { const I = info(); return I && I.contratado ? I : null; };
     const vida = (fn) => { const e = Espectros._ler(); e.vida = e.vida || {}; e.vida.on = e.vida.on || {}; const r = fn(e.vida); Espectros._gravar(e); return r; }, on = (k) => Espectros.virou(k), traco = () => (dd().modoCarreira ? '' : Espectros.traco());
     const NOME_P = { disciplinadoP: X('Disciplinado|Disciplinada', 'Disciplined', 'Disciplinado|Disciplinada', 'Disciplinato|Disciplinata', 'Discipliné|Disciplinée'), disciplinadoN: X('Relaxado|Relaxada', 'Slack', 'Relajado|Relajada', 'Svogliato|Svogliata', 'Relâché|Relâchée') };
@@ -119,7 +127,7 @@
     const VBola = () => redondo(clamp(base() * 1.2, 200, 3000)), VMulta = () => redondo(clamp(base() * 0.2, 50, 600));
 
     // ============================================================================================ OS FATOS (8.18.0): tudo o que uma fala pode citar vem daqui, e só daqui
-    const virg = (n) => n.toFixed(1).replace('.', typeof Idioma !== 'undefined' && Idioma.atual === 'en' ? '.' : ','), dias = (re, de) => { const v = new Set(); for (const h of Espectros._ler().hist || []) if (h.dia != null && h.dia >= de && re.test(h.motivo || '')) v.add(h.dia); return v; };
+    const virg = (n) => n.toFixed(1).replace('.', typeof Idioma !== 'undefined' && Idioma.atual === 'en' ? '.' : ','), dias = (re, de) => { const v = new Set(); for (const h of Espectros._ver().hist || []) if (h.dia != null && h.dia >= de && re.test(h.motivo || '')) v.add(h.dia); return v; };
     // a causa: o motivo que mais pesou para aquele lado (o registro mostra os mesmos), menos as próprias cenas
     function causa(k) { const L0 = origens(eixoDe(k)).filter((q) => Math.sign(q[1]) === sin(k) && q[3] !== 'historia' && !(sin(k) < 0 && NAO_BRONCA.some((x) => q[0] === t(x)) && !(k === 'saudavelN'))), q = L0.find((x) => x[0] !== t(OUTROS)) || null; return q ? q[0].charAt(0).toLowerCase() + q[0].slice(1) + (q[2] > 1 ? ' (' + t(TX.vezes, q[2]) + ')' : '') : ''; }
     const parado = () => { const F = (dd().metro || {}).ferias, d = hoje(); return lesionado() || !!(F && F.fim != null && d >= (F.ini | 0) && d <= (F.fim | 0)); }, teveCartao = (r) => !!r.expulso || dias(/^cartão|^expulso/, hoje()).size > 0;   // machucado, de licença ou viajando: não deve treino a ninguém
@@ -140,8 +148,8 @@
     // ============================================================================================ A CONTA (uma vez por segundo)
     const PESSOA = { tec: () => { const sb = SB(), q = clube() && sb.tecnicoClube ? sb.tecnicoClube() : null; return q ? q.nome : null; }, joao: () => (podeJoao() ? 'João' : null), rosa: () => 'Rosa', viz: () => (dd().alcimar && dd().alcimar.oi ? t(cn._TX.viz) : null) };
     function confere() {
-      const e = E(), d = hoje(), h = dd().hora || 0, I = info(), pro = I && I.contratado; M.inf = I; let mudou = false;
-      let sn = Espectros._ler(); const forte = (k) => clamp(+sn.v[eixoDe(k)] || 0, -100, 100) * sin(k), on = (k) => !!(sn.vida && sn.vida.on && sn.vida.on[k]), muda = (fn) => { vida(fn); sn = Espectros._ler(); };   // o save é lido uma vez por conta
+      const e = E(), d = hoje(), h = dd().hora || 0, I = info(), pro = I && I.contratado; M.inf = I; M.infD = d; let mudou = false;
+      let sn = Espectros._ver(); const forte = (k) => clamp(+sn.v[eixoDe(k)] || 0, -100, 100) * sin(k), on = (k) => !!(sn.vida && sn.vida.on && sn.vida.on[k]), muda = (fn) => { vida(fn); sn = Espectros._ver(); };   // o save é lido uma vez por conta
       if (e.temp == null) { e.temp = I ? I.n | 0 : 0; mudou = true; } if (e.d0 == null) { e.d0 = d; mudou = true; } if (e.d17 == null) { e.d17 = d; mudou = true; limpaVelho(e); } if (anotaDias(e, d)) mudou = true;
       for (const k of LADOS) {
         const v = forte(k), lig = on(k);
@@ -151,9 +159,12 @@
           if (!e.vis[k]) { if (!jaNaFila('virada', k)) { poe('virada', k, d); mudou = true; } }
           else { muda((V) => { V.on[k] = d; }); anota('volta', k); mudou = true; if (L[k].saida) e.sai[k] = d + 10; }
         }
+        if (pro && at && ESP[k] && !e.espec[k] && (v >= lim(k) || (lig && v >= 40)) && !jaNaFila('esp', k)) { poe('esp', k, d); mudou = true; }   // (8.20.0) atingiu a marca: a cena especial, no primeiro dia dele sem jogo
+        if (v < 20 && jaNaFila('esp', k)) { e.fila = e.fila.filter((q) => !(q.t === 'esp' && q.k === k)); mudou = true; }
         if (!lig && !e.vis[k] && v < 40 && jaNaFila('virada', k)) { e.fila = e.fila.filter((q) => !(q.t === 'virada' && q.k === k)); mudou = true; }   // melhorou antes de a cena acontecer
         if (lig && L[k].saida && e.sai[k] && d >= e.sai[k] && !jaNaFila('saida', k)) { poe('saida', k, d); mudou = true; }
       }
+      if (e.eco.length && h >= 9 && h < 21) { const i = e.eco.findIndex((q) => d >= q[0]); if (i >= 0) { const q = e.eco.splice(i, 1)[0]; mudou = true; api.mensagemCelular(q[1], q[2]); } }   // (8.20.0) o que a cena especial deixou: dias depois, alguém escreve
       if (e.man && e.man.length && d >= e.man[0][1] && h >= 8 && h < 21) { const q = e.man.shift(); mudou = true; if (q[2]) api.mensagemCelular(t(TX.jornal), q[2]); }
       // a MARCA: a temporada virou (ou 40 dias, sem clube) com o lado valendo há 30 dias ou mais: os dois mais fortes
       const n = I ? I.n | 0 : 0, virou = pro ? n !== e.temp : d - (e.capD || e.d0) >= 40;
@@ -180,19 +191,26 @@
 
     // ============================================================================================ A VEZ DE UMA CENA
     // de cada item da fila: onde acontece ('vest' depois do jogo, 'pre' antes dele, 'casa')
-    const cenaDe = (q) => (q.t === 'virada' ? L[q.k].virada : q.t === 'saida' ? L[q.k].saida : q.t === 'cap' ? L[q.k].cap[(q.p | 0) === 0 ? 0 : 1] : q.t === 'crise' ? tx.CRISE[q.k] : q.t === 'visita' ? tx.VISITA : null), ondeDe = (q) => { const D = cenaDe(q); return !D ? '' : D.quem ? 'casa' : D.pre ? 'pre' : 'vest'; };
+    const cenaDe = (q) => (q.t === 'virada' ? L[q.k].virada : q.t === 'saida' ? L[q.k].saida : q.t === 'cap' ? L[q.k].cap[(q.p | 0) === 0 ? 0 : 1] : q.t === 'crise' ? tx.CRISE[q.k] : q.t === 'visita' ? tx.VISITA : null), ondeDe = (q) => { const D = cenaDe(q); return q.t === 'esp' ? 'casa' : !D ? '' : D.quem ? 'casa' : D.pre ? 'pre' : 'vest'; };
     const amigavel = (id) => { try { const x = api.Amizade.estado(id); return x !== 'corte' && x !== 'neg'; } catch (er) { return true; } }, podeJoao = () => (dd().metro || {}).parceiro !== 'joao' && amigavel('joao'), conheceRosa = () => amigavel('rosa') && (dd().metro || {}).parceiro !== 'rosa' && !!((dd().mercado && dd().mercado.rosaConheceu) || (dd().rosa && dd().rosa.oi)), lesionado = () => { const m = dd().metro, d = hoje(); return !!(m && ((m.lesao && d < (m.lesao.fim | 0)) || (m.licenca && d >= (m.licenca.ini | 0) && d < (m.licenca.fim | 0)))); };
+    // (8.20.0) a cena especial toma o dia dele: de manhã ou no começo da tarde, sem jogo hoje, com saúde e no clube, e nunca duas em menos de 3 dias
+    const deHoje = () => (M.inf && M.infD === hoje() ? M.inf : info());       // o que a conta de um segundo atrás já leu, se ainda é o mesmo dia (na virada do dia, lê de novo: o jogo de hoje não pode passar batido)
+    const COM_TRATO = ['confianteN', 'ativoN', 'disciplinadoN'], PEDE_TREINO = ['ativoN', 'disciplinadoN', 'confianteN'], treinou = () => ((dd().metro || {}).treinoDia | 0) === hoje() || dias(/^treinou/, hoje()).size > 0;   // um combinado de cada vez; quem já treinou hoje não é cobrado por isso
+    function serveEsp(q) { const e = E(), h = dd().hora || 0, I = deHoje(), d = hoje(), m = dd().metro; if (!at || !I || !I.contratado || q.dia > d || h < 8 || h > 15 || lesionado() || parado() || I.ferias || (e.espUlt && d - e.espUlt < 3) || (I.jogo && I.jogo.dia === d)) return false; if (m && m.ativa && m.vila) return false;   // visitando a cidadezinha: a casa e o CT dele ficam na outra
+      if (e.trato && COM_TRATO.includes(q.k)) return false; if (PEDE_TREINO.includes(q.k) && treinou()) return false; if (q.k === 'disciplinadoP' && h > 11) return false; if (api.compromissoHoje && api.compromissoHoje(q.k === 'disciplinadoN' ? 13 : 20)) return false; const g = m && m.ativa; return !g || !!(S().metro && S().metro._M && S().metro._M.ev && S().metro._M.ev.kit && S().metro._M.ev.kit()); }
     function serve(q, F) {
-      if (q.dia > hoje()) return false; if ((cenaDe(q) || {}).quem === 'joao' && !podeJoao()) return false; if (q.k === 'ativoN' && F.par) return false; if (q.t === 'cap' && !(q.p | 0) && q.k === 'ativoN' && F.dt < 3) return false; if (q.t === 'cap' && !(q.p | 0) && q.k === 'ativoP' && (F.min < 80 || F.ex)) return false; if (q.t === 'virada') return HORA[q.k](F); if (q.t === 'saida') return q.k === 'humildeN' ? (dd().fakes | 0) >= 200 : q.k === 'saudavelN' ? conheceRosa() : !E().trato && F.jogou; if (q.t === 'visita') return lesionado(); if (q.t === 'crise') return F.jogou && (q.k !== 'talento' || F.notaN < 6.5);
+      if (q.t === 'esp') return serveEsp(q);
+      if (q.dia > hoje()) return false; if ((cenaDe(q) || {}).quem === 'joao' && !podeJoao()) return false; if (q.k === 'ativoN' && F.par) return false; if (q.t === 'cap' && !(q.p | 0) && q.k === 'ativoN' && F.dt < 3) return false; if (q.t === 'cap' && !(q.p | 0) && q.k === 'ativoP' && (F.min < 80 || F.ex)) return false; if (q.t === 'virada') { const s9 = E().fila.find((x) => x.t === 'esp' && x.k === q.k); if (s9 && hoje() - s9.dia < 10) return false; return HORA[q.k](F); }   // (8.20.0) a cena especial vem primeiro; a virada curta só entra se em dez dias ela não couber
+      if (q.t === 'saida') return q.k === 'humildeN' ? (dd().fakes | 0) >= 200 : q.k === 'saudavelN' ? conheceRosa() : !E().trato && F.jogou; if (q.t === 'visita') return lesionado(); if (q.t === 'crise') return F.jogou && (q.k !== 'talento' || F.notaN < 6.5);
       if (q.t !== 'cap') return false; if (ondeDe(q) === 'vest' && !F.jogou) return false; if (/\{c\}/.test(cenaDe(q).falas[0][1])) return F.temC; if ((q.p | 0) > 0 && q.k === 'tranquiloN' && q.op === 0) return !F.cartao; return !((q.p | 0) > 0 && q.k === 'ativoN' && (q.d0 | 0) + 5 > hoje());   // "acabou o jogo e você sem cartão": espera um jogo assim
     }
     const daVez = (onde, r, x) => { const e = E(); if (!e.fila.length || e.ult === hoje()) return null; const C = {}; for (const q of e.fila) { if (ondeDe(q) !== onde) continue; const F = C[q.k] || (C[q.k] = fatos(LADOS.includes(q.k) ? q.k : null, r, x)); if (serve(q, F)) return [q, F]; } return null; };
     // em casa: das 8h às 21h, longe da hora do jogo
     function proxima() {
-      const h = dd().hora || 0, I = M.inf || info(), d = hoje(); if (h < 8 || h >= 21 || !E().fila.length || (I && (I.ocupado || I.fila > 0))) return null; if (I && I.jogo && I.jogo.dia === d && h > I.jogo.h - 3.5 && h < I.jogo.h + 2.5) return null; return daVez('casa');
+      const h = dd().hora || 0, I = deHoje(), d = hoje(); if (h < 8 || h >= 21 || !E().fila.length || (I && (I.ocupado || I.fila > 0))) return null; if (I && I.jogo && I.jogo.dia === d && h > I.jogo.h - 3.5 && h < I.jogo.h + 2.5) return null; return daVez('casa');
     }
     const emCasaNoMapa = () => ((dd().metro || {}).onde || 'casa') === 'casa';
-    const pendente = () => !M.rodando && !M.morto && !M.reg && emCasaNoMapa() && !!proxima();
+    const pendente = () => !M.rodando && !M.morto && !M.reg && ((emCasaNoMapa() && !!proxima()) || !!menorAgora());
     const tira = (q) => { const e = E(), i = e.fila.indexOf(q); if (i >= 0) e.fila.splice(i, 1); };
     // ---- o que a virada muda na hora (o que vale depois está no jogo.js, lendo vida.on). F: os fatos que a cena usou
     const VIRA = {
@@ -226,11 +244,65 @@
     function adia(q) { q.erros = (q.erros | 0) + 1; if (q.erros < 4) q.dia = hoje() + 1; else { tira(q); if (q.t === 'cap') delete E().cap[q.k]; } gravar(); return { erro: true }; }
     async function crise(q, F, o) { const r = await cn.cena(Object.assign({ id: 'crise' + q.k }, tx.CRISE[q.k]), Object.assign({ fatos: F }, o)); if (r.erro) return adia(q); tira(q); const bom = r.op === 0; if (q.k === 'talento') { mexe('disciplinado', bom ? 14 : -8); if (bom) mexe('ativo', 6); } else mexe('confiante', bom ? 14 : -8); anota('crise', q.k); gravar(); return r; }
     async function visita(q, F, o) { const r = await cn.cena(Object.assign({ id: 'visita' }, tx.VISITA), Object.assign({ fatos: F }, o)); if (r.erro) return adia(q); tira(q); mexe('confiante', 8); anota('visita', 'humildeP'); gravar(); return r; }
-    const FAZ = { virada, saida, cap: capitulo, crise, visita };
+
+    // ============================================================================================ (8.20.0, pedido do Herick) AS CENAS ESPECIAIS (espectrosEspeciais.js) E OS EVENTOS MENORES (espectrosMenores.js)
+    // quem está com ele em casa: quem namora ou mora com ele; sem par, o João; sem o João, a Rosa (se ele a conhece); senão, ninguém
+    function companhia(soPar) { const p = api.parAtual ? api.parAtual() : null, m = dd().metro; if (p) return { id: p.id, nome: String(p.nome).split(' ')[0], fem: !!p.fem, par: true, mora: !!(m && m.ativa && m.parceiro === p.id) }; if (soPar) return null; if (podeJoao()) return { id: 'joao', nome: 'João', fem: false, par: false, mora: false }; return conheceRosa() ? { id: 'rosa', nome: 'Rosa', fem: true, par: false, mora: false } : null; }
+    const mMetro = () => { const s = S(); return s.metro && s.metro._M ? s.metro : null; }, passa = (h) => { try { if (metroLigada() && mMetro()) mMetro()._fns.passar(h); else dd().hora = Math.min(23, (dd().hora || 0) + h); } catch (e) { dd().hora = Math.min(23, (dd().hora || 0) + h); } };
+    const moto = () => { try { const V = mMetro()._M.cri._veic(); return V && V.tipo === 'moto' ? { cor: ((dd().metro || {}).veic || {})[V.id] || V.cor } : null; } catch (e) { return null; } };
+    function efeito(f, F, q, k) {                                          // aplica e devolve as linhas do quadro
+      const bom = [], ruim = [], sb = SB(), e = E(), n = (v) => (v > 0 ? '+' : '\u2212') + Math.abs(v), poeL = (v, x) => (v > 0 ? bom : ruim).push(x);
+      if (f.conf && clube() && sb.esp) { sb.esp.confianca(f.conf); poeL(f.conf, t(TX.qConf, n(f.conf))); } if (f.pop && clube() && sb.esp) { sb.esp.popular(f.pop); poeL(f.pop, t(TX.qPop, n(f.pop))); }
+      if (f.am && q) { try { api.Amizade.somar(q.id, f.am); poeL(f.am, q.nome + ': ' + n(f.am) + ' \u2665'); } catch (er) { /* sem a amizade */ } } for (const [ex, v] of f.eixos || []) { mexe(ex, v); if (k && Math.abs(v) >= 4) poeL(v, polo(ex, 1) + ': ' + n(v)); }
+      if (f.fakes) { const v = Math.max(-Math.max(0, dd().fakes | 0), f.fakes === -1 && F.v ? -F.v : f.fakes); dinheiro(v); if (k && v) ruim.push(t(TX.pagou, -v)); }
+      if (f.trato && TRATO[k]) { e.trato = { k, ini: hoje(), ate: hoje() + 7, n: 0 }; e.sai[k] = 0; bom.push(linhaTrato()); } if (f.banco) { e.banco = k; ruim.push(t(TX.qBanco)); } if (f.seca != null) vida((V) => { V.seca = f.seca; }); if (f.seca) ruim.push(cn.t(L.humildeN.custa, F));
+      if (f.marmita) { if (conheceRosa()) { e.marmita = { n: 0, dia: hoje() }; e.sai.saudavelN = 0; bom.push(t(TX.qRosa)); } else { mexe('saudavel', 16); bom.push(t(TX.sobe, polo('saudavel', 1))); } } return { bom, ruim };
+    }
+    async function especial(q, F, o) {
+      const k = q.k, D = ESP[k], e = E(), ver = !!(o && o.ver), novo = !e.vis[k]; if (k === 'disciplinadoN') F.v = VMulta(); if (k === 'humildeP') F.v = Math.max(20, Math.min(VBola(), Math.floor((dd().fakes | 0) / 40) * 10)); F.dt3 = F.dt >= 3 && !F.par; let feito = false, R = null; const quem = D.sozinho ? null : ver && o.quem !== undefined ? o.quem : companhia(), h0 = dd().hora || 9;
+      const K = { F, quem, col: null, especial: true, ver, moto: k === 'disciplinadoN' ? moto() : null, rival: k === 'ativoN' ? 1.05 : 0.5, passa: ver ? null : passa };
+      const aplica = () => {
+        if (feito) return R; if (K.op == null) return { bom: [], ruim: [] }; feito = true; const op = K.op === 0 ? 0 : 1, f = D.ef[op], T0 = L[k], bom = [], ruim = [], v0 = novo && VIRA[k]; if (ver) return (R = { bom: [cn.t(T0.nome, F)], ruim: [] });
+        tira(q); e.fila = e.fila.filter((x) => !(x.k === k && (x.t === 'virada' || (x.t === 'saida' && (f.trato || f.marmita))))); e.espec[k] = hoje(); e.espUlt = hoje(); e.marca[k] = op; if (novo) valer(k); const c10 = v0 ? VIRA[k](F) : 0; if (!novo && k === 'disciplinadoN') dinheiro(-F.v); if (k === 'ativoN') e.banco = 'ativoN';
+        if (novo && k !== 'saudavelN') { const ab = abreDe(T0, F); if (ab) bom.push(cn.t(ab, F)); if (c10 === 10) bom.push(t(TX.dez)); if (!f.semCusta && k !== 'disciplinadoN' && k !== 'humildeN') ruim.push(cn.t(F.gk && T0.custaGk || T0.custa, F)); } if (k === 'disciplinadoN') ruim.push(t(TX.qMulta, F.v));
+        const x = efeito(f, F, quem, k); R = { bom: bom.concat(x.bom), ruim: ruim.concat(x.ruim) }; if (f.man) (e.man = e.man || []).push([k, hoje() + 1, cn.t(f.man, F)]); if (f.eco) { const de = f.eco[0] === 'tec' ? PESSOA.tec() : f.eco[0] === 'col' ? K.col : f.eco[0] === 'am' ? quem && quem.nome : cn.t(f.eco[0]); if (de) e.eco.push([hoje() + 2, de, cn.t(f.eco[1], F)]); }
+        if (metroLigada() && !(k === 'disciplinadoN' && !K.v) && !(k === 'tranquiloN' && op)) { dd().metro.treinoDia = hoje(); dd().ultFisico = dd().ativoDia = hoje(); } else if (!metroLigada() && !(k === 'disciplinadoN' && !K.v) && !(k === 'tranquiloN' && op)) { dd().ultFisico = dd().ativoDia = hoje(); const P = dd().pro; if (P) { P.hab = P.hab || {}; (P.hab[hoje()] = P.hab[hoje()] || { t: 0, c: 0 }).t = 1; } } anota('esp', k); gravar(); return R;   // (o dia no clube conta como treino também na Série B)
+      };
+      K.quadro = async () => { const r = aplica(); await cn.quadro({ tit: novo ? TX.qTraco : TX.qMudou, nome: cn.t(D.tit, F), ico: L[k].ico, bom: r.bom.slice(0, 5), ruim: r.ruim.slice(0, 4) }); };
+      await at.rodar(D.atos, K); if (ver) { dd().hora = h0; return { op: K.op }; } if (K.op == null && !feito) return adia(q); aplica(); return { op: K.op };
+    }
+    // ---- os menores. F: os fatos do lado, mais o dinheiro, a hora e quem está com ele
+    function fatosMen(k, r, c) { const d = dd(), F = fatos(k, r); F.fakes = d.fakes | 0; F.hora = d.hora || 0; F.namo = !!(c && c.par); F.mora = !!(c && c.mora); F.treinouHoje = ((d.metro || {}).treinoDia | 0) === hoje(); F.cartaoHoje = !!r && F.cartao; F.banco = !!E().banco; F.comeu = d.comeuDia === d.dia; F.inteiro = !!r && F.jogou && F.min >= 80 && !F.ex; return F; }
+    function sorteia(onde, r) {
+      const e = E(), d = hoje(), c = onde === 'casa' ? companhia() : null, fs = {}, visto = (x) => e.men.v[x.id];
+      const cabe = MEN.filter((x) => { if (x.onde !== onde || forte(x.k) < 20 || (onde === 'casa' && (!c || (x.par && !c.par))) || (x.quem === 'joao' && !podeJoao())) return false; const F = fs[x.k] || (fs[x.k] = fatosMen(x.k, r, c)), custa = Math.min(0, ...x.ef.map((f) => (f && f.fakes) || 0)); if (F.fakes < -custa || (/\{(adv|nota|pl)\}/.test(x.abre) && !F.jogou)) return false; return !x.se || !!x.se(F); });
+      // o que ele ainda não viu; visto, só volta depois de 45 dias e quando não sobra nenhum novo daquele lado que caiba agora
+      const V = cabe.filter((x) => visto(x) == null || (d - visto(x) >= 45 && !cabe.some((y) => y.k === x.k && visto(y) == null))); if (!V.length) return null; const tot = V.reduce((a, x) => a + forte(x.k), 0); let s = Math.random() * tot; const x = V.find((y) => (s -= forte(y.k)) <= 0) || V[0]; return { x, F: fs[x.k], c };
+    }
+    // o sorteio do dia, no mapa ou perto de casa: guarda o que saiu, para não sortear de novo a cada segundo
+    function menorAgora() {
+      const e = E(), d = hoje(), h = dd().hora || 0, m = e.men; if (!at || !MEN.length || ((dd().metro || {}).ativa && (dd().metro || {}).vila) || m.ult === d || e.ult === d || h < 9 || h >= 20.5 || lesionado()) return null; if (m.d !== d) { m.d = d; m.q = Math.random() < 0.5 ? (metroLigada() && Math.random() < 0.5 ? 'msg' : 'casa') : null; m.h = 9 + Math.random() * 8; M.men = null; } if (!m.q || h < m.h) return null;
+      const I = deHoje(); if (I && (I.ocupado || I.fila > 0 || I.ferias)) return null; if (I && I.jogo && I.jogo.dia === d && h > I.jogo.h - 3.5 && h < I.jogo.h + 2.5) return null; if (m.q === 'casa' && metroLigada() && !emCasaNoMapa()) return null; if (!M.men || M.men.d !== d) { const v = sorteia(m.q); if (!v) { m.q = null; return null; } v.d = d; M.men = v; } return M.men;
+    }
+    async function menor(v, vest) {
+      if (!v || M.rodando) return false; const { x, F, c } = v, e = E(); M.rodando = true; let op = null; const P0 = TX.oQue, fim = (f) => { if (op == null) return; e.men.ult = hoje(); e.men.v[x.id] = hoje(); M.men = null; efeito(f, F, x.onde === 'casa' ? c : x.quem === 'joao' ? { id: 'joao', nome: 'João' } : null); gravar(); };
+      try {
+        if (x.onde === 'msg') { const card = mMetro()._fns.card, de = x.quem === 'tec' ? PESSOA.tec() : x.quem === 'col' ? colegaNome() : 'João'; if (!de) { e.men.q = null; return false; } op = await card({ tit: de, txt: cn.t(x.abre, F), ops: x.ops.map((y) => ({ t: cn.t(y, F) })) }); if (!(op >= 0 && op < 2)) op = 1; await card({ tit: de, txt: cn.t(x.res[op], F) }); }
+        else if (x.onde === 'vest') { const y = await vest({ falas: [['c', cn.t(x.abre, F), 'fala']], ops: [t(P0)].concat(x.ops.map((q) => cn.t(q, F))), fim: x.res.map((q) => [['c', cn.t(q, F), 'cintura']]) }); if (y && y.op != null) op = y.op; }
+        else { const q = x.onde === 'casa' ? 'a' : 'r', K = { F, quem: c || null, col: null }, A = { onde: x.onde, lugar: x.lugar, gente: x.onde === 'rua' ? [Object.assign({ id: 'r', nome: x.nome }, x.gente)] : null, falas: [[q, x.abre, 'gesto']], ops: [P0].concat(x.ops), fim: x.res.map((y, i) => (x.acao && x.acao[0] === i ? [['*', x.acao[1]]] : []).concat([[q, y, null]])), corre: x.corre }; await at.rodar([A], K); if (K.op != null) op = K.op; }
+        fim(x.ef[op === 0 ? 0 : 1]); if (op != null && x.onde !== 'msg') passa(0.25);
+      } catch (er) { console.error('[Espectros] evento menor:', er); } finally { M.rodando = false; if (op == null) { e.men.q = null; M.men = null; } }
+      return op != null;
+    }
+    const colegaNome = () => { try { const T0 = SB().elencoCena(), eu = api.nomeJog(), N = (T0.elenco || T0.jogadores || []).map((j) => j && j.nome).filter((n) => n && n !== eu); return N.length ? N[(hoje() * 7) % N.length] : null; } catch (er) { return null; } };
+    // no caminho entre dois lugares da cidade grande (metropole.js, tocarPonto), antes do sorteio dos eventos de rua
+    async function noCaminho(k) { const e = E(), h = dd().hora || 0; if (!at || M.rodando || k === 'estadio' || k === 'vila' || e.men.ult === hoje() || e.ult === hoje() || h < 8 || h > 20 || parado() || ((deHoje() || {}).ferias) || (!M.forcaRua && Math.random() > 0.2)) return false; const v = sorteia('rua'); return v ? menor(v) : false; }
+
+    const FAZ = { virada, saida, cap: capitulo, crise, visita, esp: especial };
     // roda [item, fatos]; o = { vest } quando é no vestiário. Uma por dia
     async function roda(v, o) { if (!v || M.rodando) return false; M.rodando = true; const e = E(); fecharReg(); let r = null; try { r = await FAZ[v[0].t](v[0], v[1], o || {}); if (!(r && (r.espera || r.erro))) e.ult = hoje(); } catch (er) { console.error('[Espectros] cena:', er); adia(v[0]); } finally { M.rodando = false; gravar(); } return !!r && !r.espera && !r.erro; }
     // em casa (o mapa da cidade grande ou a calçada do prédio): começa e termina no preto
-    async function evento() { const ok = await roda(proxima()); if (ok) { const d = dd(); d.hora = Math.min(23, (d.hora || 0) + 0.5); } return ok; }
+    async function evento() { const v = metroLigada() && !emCasaNoMapa() ? null : proxima(); if (!v) return menor(menorAgora()); const ok = await roda(v); if (ok && v[0].t !== 'esp') { const d = dd(); d.hora = Math.min(23, (d.hora || 0) + 0.5); } return ok; }
 
     // ============================================================================================ NA CIDADEZINHA E NO MODO CARREIRA (ele livre na rua)
     const visivel = (id) => { const e = document.getElementById(id); return !!e && !e.hidden && e.getClientRects().length > 0; };
@@ -240,7 +312,7 @@
     const pertoDeCasa = () => { const s = S(), P = api.SPAWN, J = s.jog; return !!(P && J && Math.hypot(J.x - P.x, J.z - P.z) < 11); };
     function tick(dt) {
       if (M.morto) return; M.t += dt; if (M.t < 1) return; M.t = 0; const s = S(); if (!s || !s.ativo || !s.dados || s.intro) return; botao(); if (M.rodando || s.naPartida) return;
-      if (s.modo === 'livre' || (metroLigada() && s.metro && s.metro._M && s.metro._M.mapa && !s.metro._M.ocupado)) confere(); if (livreNaRua() && pertoDeCasa() && proxima()) { M.perto = (M.perto || 0) + 1; if (M.perto > 2) { M.perto = 0; evento().catch((e) => console.error('[Espectros] na rua:', e)); } } else M.perto = 0;
+      if (s.modo === 'livre' || (metroLigada() && s.metro && s.metro._M && s.metro._M.mapa && !s.metro._M.ocupado)) confere(); if (livreNaRua() && pertoDeCasa() && (proxima() || menorAgora())) { M.perto = (M.perto || 0) + 1; if (M.perto > 2) { M.perto = 0; evento().catch((e) => console.error('[Espectros] na rua:', e)); } } else M.perto = 0;
     }
 
     // ============================================================================================ O DIA DO JOGO (serieb.js, partidaDoDia)
@@ -251,13 +323,13 @@
       const v = !M.rodando && c.vest && !(e.jogo && e.jogo.dia === hoje()) ? daVez('pre', null, { adv: c.adv || '' }) : null; if (v) { const k = v[0].k; await roda(v, { vest: c.vest }); if (e.vis[k]) e.jogo = { dia: hoje(), k, fora: k === 'saudavelN' }; }
       const J = e.jogo && e.jogo.dia === hoje() ? e.jogo : null;
       if (J && J.fora) { esc1 = Object.assign(esc0, { titular: false, entra: 80, naoEntra: true, fora: true, causa: causaE(L[J.k].ico, J.k, TX.cFora2) }); }
-      else if (J) esc1 = Object.assign(banco(46, 54), { causa: causaE('lua', J.k, TX.cBanco3) }); else if (e.banco) { esc1 = Object.assign(banco(55, 66), { causa: causaE('chuteira', e.banco, TX.cBanco1) }); }
+      else if (J) esc1 = Object.assign(banco(46, 54), { causa: causaE('lua', J.k, TX.cBanco3) }); else if (e.banco) { esc1 = Object.assign(banco(55, 66), { causa: causaE('chuteira', e.banco, TX[{ tranquiloN: 'cBancoT', disciplinadoN: 'cBancoD', saudavelN: 'cBancoS' }[e.banco]] || TX.cBanco1) }); }
       else if (c.classico && on('confianteN') && esc0.titular) esc1 = Object.assign(banco(55, 68), { causa: causaE('fogo', 'confianteN', TX.cBanco2) }); if (e.banco) e.bancoDia = hoje(); gravar(); return esc1;   // o banco e o atraso valem o dia inteiro: fechar o jogo antes da partida não apaga
     }
     // (8.18.0) depois do jogo, no vestiário: a conversa que combina com o que acabou de acontecer (serieb.js, partidaDoDia). r = o resultado; vest(def) põe em cena
     async function depoisDoJogo(r, vest) {
       if (M.rodando || !r || r.lesao) return false; if (r.expulso && on('tranquiloN')) { try { SB().esp.suspender(1); } catch (e) { /* sem a ficha */ } }
-      E().uj = { d: hoje(), cartao: teveCartao(r) }; confere(); const v = daVez('vest', r); return v ? roda(v, { vest }) : false;
+      E().uj = { d: hoje(), cartao: teveCartao(r) }; confere(); const v = daVez('vest', r); if (v) return roda(v, { vest }); const e = E(); if (e.men.ult === hoje() || e.ult === hoje() || r.naoEntrou || Math.random() > 0.5) return false; const m = sorteia('vest', r); return m ? menor(m, vest) : false;   // (8.20.0) sem cena para hoje, a conversa menor com um colega
     }
 
     // ============================================================================================ OS EFEITOS QUE VÊM DAQUI (efeitos.js)
@@ -269,11 +341,11 @@
     const causaDe = (ex) => { const v = valor(ex), txt = porque(ex, Math.sign(v)); return { ico: 'mascara', txt: txt || t(on(ex + (v >= 0 ? 'P' : 'N')) ? L[ex + (v >= 0 ? 'P' : 'N')].nome : TX.semHist), eixo: ex }; };
 
     // ============================================================================================ O REGISTRO
-    function origens(ex) { const G = new Map(); for (const h of Espectros._ler().hist || []) { if (h.eixo !== ex) continue; const o = ORIGEM.find((q) => q[0].test(h.motivo || '')), k = o ? o[1] : OUTROS, s = Math.sign(h.d), c = k + s, q = G.get(c) || [t(k), 0, 0]; q[1] += h.d; q[2]++; if (/^história/.test(h.motivo || '')) q[3] = 'historia'; G.set(c, q); } return [...G.values()].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])); }
+    function origens(ex) { const G = new Map(); for (const h of Espectros._ver().hist || []) { if (h.eixo !== ex) continue; const o = ORIGEM.find((q) => q[0].test(h.motivo || '')), k = o ? o[1] : OUTROS, s = Math.sign(h.d), c = k + s, q = G.get(c) || [t(k), 0, 0]; q[1] += h.d; q[2]++; if (/^história/.test(h.motivo || '')) q[3] = 'historia'; G.set(c, q); } return [...G.values()].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])); }
     const MA = '<svg width="8" height="8" viewBox="0 0 7 7" shape-rendering="crispEdges"><path d="M2.5 0h2v2.5h2.5v2h-2.5v2.5h-2v-2.5h-2.5v-2h2.5z" fill="#0c2414"/></svg>', ME = '<svg width="8" height="8" viewBox="0 0 7 7" shape-rendering="crispEdges"><path d="M0 2.5h7v2h-7z" fill="#3a0a04"/></svg>';
     const linha = (s, x, m) => '<div class="ln ' + (s > 0 ? '' : s < 0 ? 'r' : 'h') + '"><i>' + (s > 0 ? MA : s < 0 ? ME : '') + '</i><span>' + esc(x) + (m ? ' <small>' + esc(m) + '</small>' : '') + '</span></div>';
     const barra = (v, g) => '<div class="bz' + (g ? ' g' : '') + '"><i class="' + (v >= 0 ? 'b' : 'r') + '" style="' + (v >= 0 ? 'left:50%' : 'right:50%') + ';width:' + Math.abs(v) / 2 + '%"></i>' + (g ? '<u style="left:22.5%"></u><u style="left:77.5%"></u>' : '') + '</div>';
-    const nomeLog = (tp, k) => t({ sinal: TX.hSinal, virada: TX.hVirada, volta: TX.hVolta, fim: TX.hFim, saida: TX.hSaida, nao: TX.hNao, cap: TX.hCapA, crise: TX.hCrise, apelido: TX.hApel, visita: TX.hVisita, trato: TX.hTrato }[tp] || OUTROS, L[k] ? t(L[k].nome) : tx.APELIDO[k] ? t(tx.APELIDO[k].nome) : ''), somBt = () => { try { Som.clique(); } catch (e) { /* sem som */ } };
+    const nomeLog = (tp, k) => t({ sinal: TX.hSinal, virada: TX.hVirada, volta: TX.hVolta, fim: TX.hFim, saida: TX.hSaida, nao: TX.hNao, cap: TX.hCapA, crise: TX.hCrise, apelido: TX.hApel, visita: TX.hVisita, trato: TX.hTrato, esp: TX.hEsp }[tp] || OUTROS, L[k] ? (tp === 'esp' && ESP[k] ? cn.t(ESP[k].tit) : t(L[k].nome)) : tx.APELIDO[k] ? t(tx.APELIDO[k].nome) : ''), somBt = () => { try { Som.clique(); } catch (e) { /* sem som */ } };
     function registro(ex) {
       css(); fecharReg(); const ef = EF(), e = E(); e.novo = 0; marcaNovo(); let sel = EIXOS.includes(ex) ? ex : EIXOS.slice().sort((a, b) => Math.abs(valor(b)) - Math.abs(valor(a)))[0], modo = 'eixo'; const el = document.createElement('div'); el.id = 'esReg'; el.setAttribute('role', 'dialog'); const tr = traco(), ap = e.apelido;
       el.innerHTML = '<div class="pn"><div class="tp"><h3>' + esc(t(TX.tit)) + '</h3><div class="ap">' + (ap ? '<small>' + esc(t(TX.apel)) + '</small> ' + esc(t(tx.APELIDO[ap].nome)) : '') + '</div><button type="button" class="x tr" aria-label="' + esc(t(TX.fase1)) + '" title="' + esc(t(TX.fase1)) + '">' + ef.ico('estrela', 22) + '</button><button type="button" class="x fe" aria-label="' + esc(t(TX.fecha)) + '">' + ef.ico('fechar', 15) + '</button></div><div class="co"><div class="le"></div><div class="de"><div class="rl"></div><div class="bs"></div></div></div></div>'; const q = (s) => el.querySelector(s), le = q('.le');
@@ -303,6 +375,7 @@
     // todas as cenas, sem mexer em nada (a lista do modo de testes e os revisores usam). Os números são os do save; o que falta (ainda não jogou) entra como exemplo só aqui
     function todas(x) {
       const R = [], ex = (k) => { const F = fatos(k); if (!F.jogou) Object.assign(F, { adv: F.adv || '-', pl: '1 x 1', nota: virg(7), notaN: 7, jogou: true }); if (!F.c) F.c = t(OUTROS).toLowerCase(); F.v = 200; return Object.assign(F, x); }, vest = async (d) => { const sb = SB(); if (!sb || !sb.esp || !sb.esp.vest) return null; try { return await sb.esp.vest(d); } finally { try { api.voltarDaPartida(); } catch (e) { /* já voltou */ } } };
+      for (const k of LADOS) if (at && ESP[k]) R.push(['especial ' + k, async () => { const m = E().fila.slice(); await especial({ t: 'esp', k }, ex(k), { ver: true }); E().fila = m; }]);   // (8.20.0)
       const c = (nome, D, id, k, q) => R.push([nome, () => cn.cena(Object.assign({ id }, D), { fatos: ex(k), vest, quadro: q ? () => q : null })]);
       for (const k of LADOS) { const D = L[k], F = ex(k); c('virada ' + k, D.virada, 'v' + k, k, { nome: t(D.nome), ico: D.ico, bom: D.abre ? [cn.t(D.abre, F)] : [], ruim: [cn.t(D.custa, F)] }); if (D.saida) c('saida ' + k, D.saida, 's' + k, k); D.cap.forEach((C, i) => c('cap ' + k + ' ' + (i + 1), C, 'c' + k + i, k)); }
       for (const k of Object.keys(tx.CRISE)) c('crise ' + k, tx.CRISE[k], 'crise' + k, null); c('visita', tx.VISITA, 'visita', null); return R;
@@ -312,9 +385,9 @@
     function marcaNovo() { const n = !!E().novo; if (M.bt) M.bt.classList.toggle('esNv', n); const h = document.querySelector('.hm .es'); if (h) h.classList.toggle('esNv', n); }
     function limpar() { M.morto = true; fecharReg(); if (M.bt) M.bt.remove(); M.bt = null; for (const id of ['esVir']) { const x = document.getElementById(id); if (x) x.remove(); } }
 
-    return { tick, pendente, evento, vaiAtrasar, antesDeChegar, antesDoJogo, depoisDoJogo, efeitos, causaDe, registro, fecharReg, limpar, novo: () => !!E().novo, tit: () => t(TX.tit), apelido: () => (E().apelido ? t(tx.APELIDO[E().apelido].nome) : ''), lesaoCurta: () => on('saudavelP'), _M: M, _E: E, _fns: { confere, proxima, daVez, fatos, virada, saida, capitulo, crise, visita, todas, assistir, apelidoAgora, livreNaRua, poe, origens } };
+    return { tick, pendente, evento, noCaminho, vaiAtrasar, antesDeChegar, antesDoJogo, depoisDoJogo, efeitos, causaDe, registro, fecharReg, limpar, novo: () => !!E().novo, tit: () => t(TX.tit), apelido: () => (E().apelido ? t(tx.APELIDO[E().apelido].nome) : ''), lesaoCurta: () => on('saudavelP'), _M: M, _E: E, _fns: { confere, proxima, daVez, fatos, virada, saida, capitulo, crise, visita, todas, assistir, apelidoAgora, livreNaRua, poe, origens, especial, sorteia, menor, menorAgora, companhia, MEN, ESP } };
   }
 
-  const mod = { id: 'espectros', nome: 'Os espectros na história', nucleoMinimo: '8.18.0', iniciar: async () => {}, criar, TX, VALE };
+  const mod = { id: 'espectros', nome: 'Os espectros na história', nucleoMinimo: '8.20.0', iniciar: async () => {}, criar, TX, VALE };
   window.FutebolJS = window.FutebolJS || {}; if (window.FutebolJS.registrarFase) window.FutebolJS.registrarFase(mod);
 })();

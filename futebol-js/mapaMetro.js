@@ -102,14 +102,14 @@
         const gr = new THREE.Group(); gr.add(g.malha(A.MAT)); gr.scale.setScalar(2.4); gr.position.set(p[0] - 4.8, 0, p[1] - 4.4); L.I.por(gr); return gr;
       });
     }
-    // a saída: ele (ou quem dirige) sai pela rua da ilha, a câmera chega perto e acompanha, e a cena da viagem entra por cima. Um toque passa. V = { modo, V, cor, par, dirige }
+    // a saída: ele (ou quem dirige) sai pela rua da ilha e a cena da viagem entra por cima. (8.20.0, pedido do Herick: "SEM ESSE ZOOM nele") a câmera não chega mais perto: fica como estava; só quem já tinha aproximado o mapa é acompanhado, no mesmo zoom. Um toque passa. V = { modo, V, cor, par, dirige }
     async function partir(k, V) {
       const I = L.I; if (!I || !L.on) return; V = V || {}; const de = alvo(mt().onde || 'casa'), a = I.pontos.find((p) => p.id === k); if (!a || a === de) return;
-      if (L.hud) { L.hud.escolher(null); L.hud.fecharLista(); Object.assign(L.hud.el.style, { transition: 'opacity .2s', opacity: '0', pointerEvents: 'none' }); }
+      if (L.hud) { L.hud.escolher(null); L.hud.fecharLista(); L.hud.el.classList.add('indo'); }
       const pts = I.caminho(de, a); let n = 0, v = null, ok2 = null; for (let i = 1; i < pts.length; i++) n += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       try { v = transporte(V.modo, V); if (v && V.modo === 'metro') totens(pts); } catch (e) { console.warn('[Mapa] transporte:', e); v = null; } if (!v) v = I.veiculo(V.V ? V.V.tipo : 'onibus', V.cor || null);
       const capa = document.createElement('div'), passa = new Promise((r) => { ok2 = r; }), tecla = (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') ok2(); }; capa.style.cssText = 'position:absolute;inset:0;z-index:9;touch-action:none'; capa.addEventListener('pointerdown', () => ok2()); C.raiz().appendChild(capa); window.addEventListener('keydown', tecla);
-      L.segue = 5.2; if (I.seguir) I.seguir(true); try { await Promise.race([I.viajar(pts, clamp(n / 30, 1.8, 6), v), api.esperar(2700), passa]); } finally { capa.remove(); window.removeEventListener('keydown', tecla); }   // a cena da viagem entra com ele a caminho
+      L.segue = I.zoomAtual > 1.25 ? I.zoomAtual : 0; try { await Promise.race([I.viajar(pts, clamp(n / 30, 1.8, 6), v), api.esperar(2700), passa]); } finally { capa.remove(); window.removeEventListener('keydown', tecla); }   // a cena da viagem entra com ele a caminho
     }
 
     // ================================================================ O QUE A HUD PERGUNTA

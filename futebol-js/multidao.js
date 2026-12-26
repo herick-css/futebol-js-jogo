@@ -106,8 +106,9 @@
     im.frustumCulled = false; im.userData.fixo = true;
     return { malha: im, n, quadro: (t) => { U.uMult.value = t; }, modo: (f) => { for (let i = 0; i < n; i++) { const m = f(L[i], i); if (m != null) A[i * 4] = typeof m === 'string' ? MODO[m] || 0 : m; } iA.needsUpdate = true; }, fechar: () => { if (im.parent) im.parent.remove(im); g.dispose(); try { im.dispose(); } catch (e) { /* nada */ } } };
   }
-  // uma torcida: a camisa sai do uniforme (a maioria na cor principal), com gente de roupa comum no meio
-  function camisaDe(uni, k) { const c = Array.isArray(uni) ? uni : [uni.camisa, uni.listra]; return k < 0.62 ? hexDe(c[0]) : k < 0.86 ? hexDe(c[1] || '#f2f2ee') : k < 0.94 ? 0xe8e8e2 : 0x3a4048; }
+  // uma torcida: a camisa sai do uniforme. (8.20.0, pedido do Herick) 90% nas duas cores do time (60% a principal, 30% a segunda) e 10% de roupa comum, de qualquer cor
+  const SOLTAS = [0xe8e8e2, 0x3a4048, 0x8c9199, 0xc9b48a, 0x5b7a6a, 0x7a3b4f, 0xd9a441, 0x5f86b3];
+  function camisaDe(uni, k) { const c = Array.isArray(uni) ? uni : [uni.camisa, uni.listra]; return k < 0.6 ? hexDe(c[0]) : k < 0.9 ? hexDe(c[1] || c[0]) : SOLTAS[Math.floor((k - 0.9) * 10 * SOLTAS.length) % SOLTAS.length]; }
 
   // ------------------------------------------------------------------ TECIDO: bandeiras com mastro e faixas (balançam no vento, na placa de vídeo)
   let UP = null;
