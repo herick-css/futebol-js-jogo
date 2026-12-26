@@ -6281,7 +6281,7 @@
   function atualizarAlvo() {
     const a = S.modo === 'livre' ? alvoAtual() : null, txt = a ? a.txt : '';
     if (UI.dica.textContent !== txt) UI.dica.textContent = txt;
-    UI.btn.disabled = !a; const bt = T('Interagir'); if (UI.btn.textContent !== bt) UI.btn.textContent = bt;
+    if (UI.btn.disabled !== !a) UI.btn.disabled = !a; const bt = T('Interagir'); if (UI.btn.textContent !== bt) UI.btn.textContent = bt;
     if (!S.setaAlvo) { const m = new THREE.Mesh(guardar(new THREE.OctahedronGeometry(0.16)), guardar(new THREE.MeshBasicMaterial({ color: 0xf0a020 }))); m.scale.y = 1.6; S.grupo.add(m); S.setaAlvo = m; }
     S.setaAlvo.visible = !!a && !S.jog.sentado;
     if (a) { S.setaAlvo.position.set(a.x, (a.y || 1.6) + Math.sin(S.t * 4) * 0.07, a.z); S.setaAlvo.rotation.y = S.t * 2; }

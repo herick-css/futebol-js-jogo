@@ -19,6 +19,9 @@
      volta ao mapa (voltarMapa); pelo saguão, voltarAoComplexo(). O metropole.js chama tickBq(dt) a cada quadro (o basquete anda;
      tick(dt) segue sendo o do boliche). Salva em metro.lazer.basq = { jogos,
      v, d, pts, reb, ast, rec, xp }.
+   - (8.21.0, pedido do Herick) O BASQUETE é montado numa tela só (planoBq, com o Quadras.painel): 3x3 ou 5x5, o lugar, a dificuldade e a
+     duração. O nível do outro time sai do nível do SEU time mais a dificuldade (antes era sorteio puro). lazer.basq ganhou: tut, modo, loc,
+     dif, longo, vd (vitórias por dificuldade) e seq. A Lenda abre com uma vitória na Difícil.
    - (8.0.42, pedido do Herick) O TÊNIS abriu: o jogo inteiro fica no tenisMetro.js (M.ten, carregado como o boliche): no cartão da QUADRA,
      Tênis chama M.ten.escolher() (simples ou duplas, com quem: sorteado agora ou até 3 pelo Zap Zap, o parceiro, o piso, o tamanho e o
      aluguel) e, depois da viagem, rodar(plano) chama M.ten.rodar(plano): a quadra sobre o mapa, a partida, o relógio, os corações e o
@@ -52,7 +55,7 @@
 (function () {
   'use strict';
   const X = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
-  const NORTE = Math.PI / 2, SUL = -Math.PI / 2, LESTE = 0, OESTE = Math.PI;
+  const SUL = -Math.PI / 2, LESTE = 0, OESTE = Math.PI;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const pk = (l) => l[Math.floor(Math.random() * l.length)];
   const r1 = (v) => Math.round(v * 10) / 10;
@@ -144,14 +147,15 @@
     oQueViagem: X('{0}\nO que você quer fazer lá?', '{0}\nWhat do you want to do there?', '{0}\n¿Qué quieres hacer allí?', '{0}\nCosa vuoi fare lì?', '{0}\nQue veux-tu faire là-bas ?'),
     oQueAqui: X('Você já está no complexo. O que você quer fazer?', 'You’re already at the complex. What do you want to do?', 'Ya estás en el complejo. ¿Qué quieres hacer?', 'Sei già al centro. Cosa vuoi fare?', 'Tu es déjà au complexe. Que veux-tu faire ?'),
     irEsperar: X('Ir para o complexo e esperar lá (até as {0})', 'Go to the complex and wait there (until {0})', 'Ir al complejo y esperar allí (hasta las {0})', 'Andare al centro e aspettare lì (fino alle {0})', 'Aller au complexe et attendre là-bas (jusqu’à {0})'),
-    bolicheS: X('Pista com 2 a 5 adversários', 'A lane with 2 to 5 opponents', 'Pista con 2 a 5 rivales', 'Pista con 2 a 5 avversari', 'Une piste avec 2 à 5 adversaires'),
+    bolicheS: X('Pista com 1 a 5 adversários', 'A lane with 1 to 5 opponents', 'Pista con 1 a 5 rivales', 'Pista con 1 a 5 avversari', 'Une piste avec 1 à 5 adversaires'),
     // (8.0.21) o BASQUETE (o jogo em si fica no basqueteMetro.js)
     basq3: X('Basquete 3x3', 'Basketball 3x3', 'Básquet 3x3', 'Basket 3x3', 'Basket 3x3'), basq3S: X('Meia quadra, 3 contra 3', 'Half court, 3 vs 3', 'Media cancha, 3 contra 3', 'Mezzo campo, 3 contro 3', 'Demi-terrain, 3 contre 3'),
     basq5: X('Basquete 5x5', 'Basketball 5x5', 'Básquet 5x5', 'Basket 5x5', 'Basket 5x5'), basq5S: X('Quadra inteira, 5 contra 5', 'Full court, 5 vs 5', 'Cancha completa, 5 contra 5', 'Campo intero, 5 contro 5', 'Terrain entier, 5 contre 5'),
     tenisS: X('Simples ou duplas', 'Singles or doubles', 'Individual o dobles', 'Singolare o doppio', 'Simple ou double'),   // (8.0.42)
-    basqueteS: X('3x3 ou 5x5', '3x3 or 5x5', '3x3 o 5x5', '3x3 o 5x5', '3x3 ou 5x5'), bqQ: X('Qual jogo?', 'Which game?', '¿Qué partido?', 'Quale partita?', 'Quel match ?'),
-    bqDur: X('Até quanto?', 'Play to?', '¿Hasta cuánto?', 'Fino a quanto?', 'Jusqu’à combien ?'), bqAte: X('Até {0} pontos', 'To {0} points', 'Hasta {0} puntos', 'Fino a {0} punti', 'En {0} points'),
-    bqAteS: X('ou {0} minutos', 'or {0} minutes', 'o {0} minutos', 'o {0} minuti', 'ou {0} minutes'), bqTempos: X('2 tempos de {0} min', '2 halves of {0} min', '2 tiempos de {0} min', '2 tempi da {0} min', '2 mi-temps de {0} min'),
+    basqueteS: X('3x3 ou 5x5', '3x3 or 5x5', '3x3 o 5x5', '3x3 o 5x5', '3x3 ou 5x5'), 
+    bqAte: X('Até {0} pontos', 'To {0} points', 'Hasta {0} puntos', 'Fino a {0} punti', 'En {0} points'),
+    bqCurta: X('Curta', 'Short', 'Corta', 'Corta', 'Courte'), bqLonga: X('Longa', 'Long', 'Larga', 'Lunga', 'Longue'), bqJa: X('Jogar agora', 'Play now', 'Jugar ahora', 'Gioca ora', 'Jouer maintenant'),
+    bqTempos: X('2 tempos de {0} min', '2 halves of {0} min', '2 tiempos de {0} min', '2 tempi da {0} min', '2 mi-temps de {0} min'),
     bqEu: X('Você: pontos {0} · rebotes {1} · assistências {2}.', 'You: points {0} · rebounds {1} · assists {2}.', 'Tú: puntos {0} · rebotes {1} · asistencias {2}.', 'Tu: punti {0} · rimbalzi {1} · assist {2}.', 'Toi : points {0} · rebonds {1} · passes décisives {2}.'),   // (8.0.21) sem plural errado com 1
     bqMvp: X('Melhor em quadra: {0}.', 'Player of the game: {0}.', 'Mejor de la cancha: {0}.', 'Migliore in campo: {0}.', 'Meilleur joueur : {0}.'),
     bqMvpEu: X('Melhor em quadra: você!', 'Player of the game: you!', 'Mejor de la cancha: ¡tú!', 'Migliore in campo: tu!', 'Meilleur joueur : toi !'),
@@ -552,7 +556,7 @@
       if (grupo === 'quadra') {
         const r = await C.card({ tit: T(TX.quadraT), txt: txtG, ops: [{ t: T(TX.futsal), sub: sub('futsalS'), off: hoje }, { t: T(TX.basquete), sub: sub('basqueteS'), off: hoje }, { t: T(TX.tenis), sub: !M.ten ? T(TX.embreve) : sub('tenisS'), off: !M.ten || hoje }, { t: T(TX.cancelar) }] });   // (8.0.42) o tênis abriu (tenisMetro.js)
         if (r === 0) return planoPelada('futsal');
-        if (r === 1) { const tb = await modoBq(); return tb ? planoPelada(tb) : null; }
+        if (r === 1) return planoBq();
         if (r === 2 && M.ten) return M.ten.escolher();
         return null;
       }
@@ -574,7 +578,7 @@
       if (r === 3 && bol) { const pl = await bol.escolher(); return pl ? Object.assign({ tipo: 'boliche' }, pl) : null; }
       if (r === 4) return { tipo: 'cinema' };
       if (r === 5 && M.ten) return M.ten.escolher();                     // (8.0.42) o tênis
-      if (r === 6) { const tb = await modoBq(); return tb ? planoPelada(tb) : null; }   // (8.0.21) 3x3 ou 5x5, depois o mesmo jeito de jogar da pelada
+      if (r === 6) return planoBq();   // (8.0.21) 3x3 ou 5x5, depois o mesmo jeito de jogar da pelada
       return null;
     }
     async function planoPelada(tipo) {
@@ -600,7 +604,7 @@
         if (pl.tipo === 'boliche') { if (M.bol) await M.bol.rodar(pl); else await voltarMapa(); return; }
         if (pl.tipo === 'tenis') { if (M.ten) await M.ten.rodar(pl); else await voltarMapa(); return; }   // (8.0.42) o tênis (tenisMetro.js): a quadra, a partida e o resultado
         if (pl.esc.length) { await api.preto(true, 300); C.passar(Math.max(0, pl.hj - dd().hora)); await esperar(400); }   // o time formado: espera no complexo até a hora marcada (a tela preta cobre)
-        const bqT = bqTipo(pl.tipo), out = await (bqT ? jogarBasquete : jogar)(pl.tipo, pl.esc);   // (8.0.21) o basquete
+        const bqT = bqTipo(pl.tipo), out = await (bqT ? jogarBasquete : jogar)(pl.tipo, pl.esc, pl.op);   // (8.0.21) o basquete
         await voltarMapa();
         await (bqT ? resultadoBq : resultado)(out, pl.tipo, pl.esc, pl.hj);
       } finally { M.semSaguao = false; }
@@ -653,25 +657,42 @@
     async function voltarAoComplexo() { await C.irPara('mtLazer'); if (C.M) C.M.ocupado = false; }   // (8.0.21) a quadra travou o M.ocupado: o saguão solta
     let BQ = null, BQm = null;
     async function bq() {
-      if (BQ) return BQ; BQm = await Fases.carregar('basqueteMetro'); if (!BQm || !BQm.criar) throw new Error('basqueteMetro.js não veio');
+      if (BQ) return BQ; await Fases.carregar('quadras'); BQm = await Fases.carregar('basqueteMetro'); if (!BQm || !BQm.criar) throw new Error('basqueteMetro.js não veio');
       BQ = BQm.criar({ api, M: C.M, raiz: C.raiz, card: C.card, avisoCard: C.avisoCard, dd, fundoCena: C.fundoCena, fem, nomeEu: nomeJog });
       return BQ;
     }
-    async function modoBq() {                                           // 3x3 ou 5x5 (ou null: cancelou)
-      const hoje = temJogoHoje(); try { await bq(); } catch (e) { console.warn('[Complexo] basquete:', e); }   // (já carrega o jogo: a lista do time mostra o nível de quadra)
-      const r = await C.card({ tit: T(TX.basquete), txt: T(TX.bqQ), ops: [{ t: T(TX.basq3), sub: hoje ? T(TX.jogoHojeC) : T(TX.basq3S), pri: true, off: hoje }, { t: T(TX.basq5), sub: hoje ? T(TX.jogoHojeC) : T(TX.basq5S), off: hoje }, { t: T(TX.cancelar) }] });
-      return r === 0 ? 'basq3' : r === 1 ? 'basq5' : null;
+    // (8.21.0) o basquete numa tela só (o painel do quadras.js): 3x3 ou 5x5, o lugar, a dificuldade, a duração e com quem. Devolve o plano { tipo, esc, hj, op } ou null
+    async function planoBq() {
+      const d = dd(); if (temJogoHoje()) { await C.avisoCard(T(TX.jogoHoje), T(TX.basquete)); return null; } if (d.hora > ULTIMO_JOGO || d.hora < H_ABRE) { await C.avisoCard(T(TX.tarde), T(TX.basquete)); return null; }
+      try { await bq(); } catch (e) { console.warn('[Complexo] basquete:', e); await C.avisoCard(T(TX.bqSem), T(TX.basquete)); return null; }
+      const Z = basqD(), hj = hJogoFormado(), daFormar = hj <= ULTIMO_JOGO, tv = (tvNaHora(d.hora) || (daFormar && tvNaHora(hj))) && C.avisoTV ? C.avisoTV(d.dia) : ''; let chove = false; try { chove = api.horarioClimaPartida().clima === 'chuva'; } catch (e) { chove = false; }
+      const Lc = BQ.LOCAIS, QT = Quadras.TX, loc0 = Lc[Z.loc] && !(chove && !Lc[Z.loc].coberta) ? Z.loc : 'ginasio', QTX = BQm.TXL;
+      const dur = (v, i) => (v.modo === '3' ? tt(TX.bqAte, i ? 21 : 11) : tt(TX.bqTempos, i ? 5 : 3));
+      const r0 = await Quadras.painel({ raiz: C.raiz(), tit: T(TX.basquete), preco: tv ? String(tv).trim() : '', txSair: T(TX.cancelar), som: () => { try { api.som(); } catch (e) { /* sem som */ } },
+        linhas: [{ k: 'modo', t: QT.modo, val: Z.modo === 5 ? '5' : '3', ops: [{ id: '3', t: '3x3', sub: TX.basq3S, ico: 'alvo' }, { id: '5', t: '5x5', sub: TX.basq5S, ico: 'grupo' }] },
+          { k: 'loc', t: QT.lugar, val: loc0, ops: Object.keys(Lc).map((id) => ({ id, t: QTX[id], sub: chove && !Lc[id].coberta ? QT.fechaChuva : QTX[id + 'S'], off: chove && !Lc[id].coberta, mini: (g, w, h) => BQ.miniLugar(id, g, w, h) })) },
+          { k: 'dif', t: QT.dificuldade, val: Quadras.difSugerida(Z), ops: Quadras.opsDif(Z) },
+          { k: 'dur', t: QT.tamanho, val: Z.longo ? 'longa' : 'curta', ops: [{ id: 'curta', t: TX.bqCurta }, { id: 'longa', t: TX.bqLonga }] }],
+        botoes: [{ id: 'zap', t: TX.formar, sub: (v) => dur(v, v.dur === 'longa' ? 1 : 0) + ' · ' + tt(TX.formarS, C.hh(hj)), off: () => (daFormar ? '' : tt(TX.formarS, C.hh(hj))) }, { id: 'ja', t: TX.bqJa, sub: (v) => dur(v, v.dur === 'longa' ? 1 : 0), pri: true }] });
+      if (!r0) return null; const v = r0.v, tipo = v.modo === '5' ? 'basq5' : 'basq3', op = { loc: v.loc, dif: v.dif, longo: v.dur === 'longa' }; Z.modo = +v.modo; Z.loc = v.loc; if (Z.dif !== v.dif) Z.seq = 0; Z.dif = v.dif; Z.longo = op.longo;
+      if (r0.b === 'ja') { C.gravar(); return { tipo, esc: [], hj: 0, op }; }
+      const esc = await selecionar(tipo, hj); if (!esc || !esc.length) return null; C.gravar();
+      S().modo = 'cena'; await zapConvite(tipo, hj, esc); await C.card({ tit: tt(TX.marcado, C.hh(hj)), ops: [{ t: tt(TX.irEsperar, C.hh(hj)), pri: true }] });   // (o convite já foi: a viagem é obrigatória)
+      return { tipo, esc, hj, op };
     }
-    async function basquete() { const tb = await modoBq(); if (tb) return pelada(tb); }   // (o saguão: a recepção e a porta)
+    const basqD = () => { const L = lz(); return L.basq || (L.basq = { jogos: 0, v: 0, d: 0, pts: 0, reb: 0, ast: 0, rec: 0, xp: 0 }); };
+    async function basquete() {                                         // (o saguão: a recepção e a porta)
+      const pl = await planoBq(); if (!pl) return; if (pl.esc.length) { await api.preto(true, 500); C.passar(Math.max(0, pl.hj - dd().hora)); await esperar(400); }
+      await resultadoBq(await jogarBasquete(pl.tipo, pl.esc, pl.op), pl.tipo, pl.esc, pl.hj);
+    }
     // cada jogador do basquete: a aparência, as habilidades do basquete (habDe: as do futebol + o jeito do amigo) e a altura
     function nivelBq(id) { const j = jogadorAmigo(id), b = BQm.habDe(j.hab, BQm.BASQ_AMIGO[id]); return Math.round((b.arr + b.pas + b.dri + b.def + b.sal + b.vel) / 6 * 10) / 10; }
     function jogBq(j, o) { return Object.assign({ nome: j.nome, ap: j, b: BQm.habDe(j.hab, o.extra), esc: o.esc || 1.06 + Math.random() * 0.08 }, o); }
-    async function jogarBasquete(tipo, convidados) {
+    async function jogarBasquete(tipo, convidados, op) {
       const modo = tipo === 'basq3' ? 3 : 5, N = VAGAS[tipo];
-      const r0 = await C.card({ tit: T(modo === 3 ? TX.bqDur : TX.tempo), ops: modo === 3 ? [{ t: tt(TX.bqAte, 11), sub: tt(TX.bqAteS, 6), pri: true }, { t: tt(TX.bqAte, 21), sub: tt(TX.bqAteS, 10) }] : [{ t: tt(TX.bqTempos, 3), pri: true }, { t: tt(TX.bqTempos, 5) }] });
-      const longo = r0 === 1, alvo = modo === 3 ? (longo ? 21 : 11) : 0, tempo = modo === 3 ? (longo ? 600 : 360) : (longo ? 300 : 180);
+      op = op || {}; const longo = !!op.longo, alvo = modo === 3 ? (longo ? 21 : 11) : 0, tempo = modo === 3 ? (longo ? 600 : 360) : (longo ? 300 : 180);   // (8.21.0) a duração vem do painel
       try { await bq(); } catch (e) { console.warn('[Complexo] basquete:', e); await C.avisoCard(T(TX.bqSem), T(TX[tipo])); return null; }
-      const L = lz(), Bq = L.basq || (L.basq = { jogos: 0, v: 0, d: 0, pts: 0, reb: 0, ast: 0, rec: 0, xp: 0 }), xp = Bq.xp | 0;
+      const L = lz(), Bq = basqD(), xp = Bq.xp | 0, dif = op.dif || Quadras.difSugerida(Bq), D = Quadras.dif(dif), nvDe = (b) => (b.arr + b.pas + b.dri + b.def + b.sal + b.vel) / 6;
       const rnd = rndDe((Date.now() ^ (dd().dia * 7919)) >>> 0), usados = new Set([nomeJog()]);
       // o jogador: os atributos dele + a prática do basquete (cada partida ajuda um pouco, até um limite)
       let apEu = {}; try { apEu = api.aparenciaNaPartida() || {}; } catch (e) { apEu = {}; } if (!apEu.pele) apEu = Object.assign(api.apFixa(77, fem() ? 'F' : 'M'), apEu);
@@ -682,27 +703,29 @@
         else { const j = jogadorContato(c.c); usados.add(j.nome); casa.push(jogBq(j, { est: c.c && c.c.est != null ? c.c.est % 3 : C.semDe(j.nome) % 3, fom: C.semDe(j.nome + 'f') % 5 === 0 })); }
       }
       const sorteado = (nv) => { const j = jogadorSorteado(rnd, usados, nv, 'MID'); return jogBq(j, { est: Math.floor(rnd() * 3), fom: rnd() < 0.18 }); };
-      while (casa.length < N) casa.push(sorteado(3.5 + rnd() * 3));
-      const nv = 3.5 + rnd() * 4, fora = []; for (let i = 0; i < N; i++) fora.push(sorteado(nv));
-      const cfg = { modo, tempo, alvo, nomes: [T(TX.casa), T(TX.fora)], casa, fora };
+      const nvEu = nvDe(eu.b); while (casa.length < N) casa.push(sorteado(clamp(nvEu - 0.6 + rnd() * 1.4, 2, 9)));
+      const nv = clamp(casa.reduce((a, j) => a + nvDe(j.b), 0) / N + D.nv * 0.8 + (rnd() - 0.5) * 0.6, 1.8, 9.6),   // (8.21.0) o time deles sai do nível do SEU time e da dificuldade (antes era sorteio puro)
+        fora = []; for (let i = 0; i < N; i++) fora.push(sorteado(nv));
+      const cfg = { loc: op.loc || 'ginasio', dif, tut: !Bq.tut && !op.semTut, aoTutorial: () => { Bq.tut = 1; try { C.gravar(); } catch (e) { /* ok */ } }, auto: !!op.auto, semCena: !!op.semCena, modo, tempo, alvo, nomes: [T(TX.casa), T(TX.fora)], casa, fora };
       // (8.0.24, pedido do Herick) o mapa NÃO aparece entre o cartão e a quadra: ele abre por baixo do preto (manterPreto) e o
       //   "Carregando…" fica no preto até a quadra montar (a partida tira o texto e acende a tela)
       const s0 = S(); await api.preto(true, 500); textoNoPreto(T(TX.carregando)); await C.fechar();
       s0.manterPreto = true; try { await C.abrirMapa(); } finally { s0.manterPreto = false; } try { C.desmontarHud(); } catch (e) { /* ok */ }
       if (C.M) C.M.ocupado = true; cfg.aoPronto = () => textoNoPreto('');                                         // (8.0.21) o abrirMapa libera: na quadra, o governo da metrópole e os botões do mapa esperam (a volta libera)
       let r = null; try { r = await BQ.partida(cfg); } catch (e) { console.warn('[Complexo] basquete:', e); try { BQ.limpar(); } catch (e2) { /* nada */ } }
+      if (r && r.semValer) { C.passar(0.25); C.gravar(); if (!M.semSaguao) await voltarAoComplexo(); return null; }   // (8.21.0) saiu no meio do tutorial: não conta como partida
       const d = dd(), jogou = !!(r && !r.abandonou), pl = r ? r.placar : [0, 0], res = !r ? null : r.venceu ? 'v' : 'd';
-      let pratica = false;
-      if (r) { L.jogos = (L.jogos | 0) + 1; L.ult = { dia: d.dia, tipo, pl: pl.slice(), g: 0 }; if (res) L[res] = (L[res] | 0) + 1;
+      let pratica = false, lenda = false;
+      if (r) { lenda = Quadras.anotarDif(Bq, dif, r.venceu, jogou); L.jogos = (L.jogos | 0) + 1; L.ult = { dia: d.dia, tipo, pl: pl.slice(), g: 0 }; if (res) L[res] = (L[res] | 0) + 1;
         Bq.jogos++; if (r.venceu) Bq.v++; else Bq.d++; if (r.eu) { Bq.pts += r.eu.pts; Bq.reb += r.eu.reb; Bq.ast += r.eu.ast; Bq.rec = Math.max(Bq.rec | 0, r.eu.pts); }
-        if (jogou) { Bq.xp = xp + 1; pratica = [3, 6, 10, 15, 20].indexOf(Bq.xp) >= 0; } }
+        if (jogou) { const x0 = Bq.xp || 0; Bq.xp = Math.round((x0 + D.xp) * 10) / 10; pratica = [3, 6, 10, 15, 20].some((n) => x0 < n && Bq.xp >= n); } }
       C.passar(1); d.precisaBanho = true;
       if (jogou) try { Espectros.mover('ativo', 2, 'basquete no complexo'); Espectros.mover('tranquilo', 1, 'basquete com os amigos'); if (r.est[r.mvp] && r.est[r.mvp].eu) Espectros.mover('confiante', 1, 'melhor em quadra'); } catch (e) { /* sem espectros */ }
       const ganhos = [];
       if (jogou) for (const c of convidados) if (c.tipo === 'amigo' && L.amigos[c.id] !== d.dia) { L.amigos[c.id] = d.dia; try { api.Amizade.somar(c.id, 3, false); ganhos.push(c.nome); } catch (e) { /* nada */ } }
       C.gravar();
       if (!M.semSaguao) await voltarAoComplexo();                         // pela HUD do mapa, o rodar() volta ao mapa
-      return { r, res, pl, ganhos, bq: true, pratica };
+      return { r, res, pl, ganhos, bq: true, pratica, lenda };
     }
     async function resultadoBq(out, tipo, esc, hj) {
       S().modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ }
@@ -713,6 +736,7 @@
       if (r.abandonou) linhas.push(fmt(T(TX.bqAbandono)));
       if (r.eu) linhas.push(tt(TX.bqEu, r.eu.pts, r.eu.reb, r.eu.ast));
       const mv = r.est[r.mvp]; if (mv && !r.abandonou) linhas.push(mv.eu ? T(TX.bqMvpEu) : tt(TX.bqMvp, mv.nome));
+      if (out.lenda) linhas.push(T(Quadras.TX.lendaAbriu));
       if (out.pratica) linhas.push(T(TX.bqPratica));
       if (out.ganhos.length) linhas.push(tt(TX.amizadeLinha, 3, out.ganhos.length === 1 ? out.ganhos[0] : out.ganhos.slice(0, -1).join(', ') + T(TX.e) + out.ganhos[out.ganhos.length - 1]));
       await C.avisoCard(linhas.join('\n'), T(TX[tipo]));
@@ -1008,9 +1032,9 @@
     // (8.1.15) a resenha do vestiário
     try { Fases.carregar('resenhaVest').then((rv) => { if (rv && rv.criar) M.rsv = rv.criar({ api, M, C: Object.assign({ esperar }, C), t: (k, ...a) => fmt(T(k), ...a), dia: () => dd().dia, novoContato: (n) => tt(TX.contato, n), metro: () => C.M || {}, LZ: { vestir, corClube, numClube, nomeJog, vestD, contatos, fem } }); }, (e) => console.warn('[Complexo] resenhaVest.js não veio:', e)); } catch (e) { console.warn('[Complexo] sem o vestiário:', e); }
     // (8.0.19) o boliche (bolicheMetro.js): a sala, a física, a partida contra 2 a 5 e as outras pistas
-    try { Fases.carregar('tenisMetro').then((tm) => { if (tm && tm.criar) M.ten = tm.criar({ C, api, LZ: { textoNoPreto, selecionar, zapConvite, zapAbrir, zapRodar, zSys, zapFechar, membrosTxt, trabalhando, apAmigo, voltarMapa, lz, hJogoFormado, NIVEL_AMIGO, jogadorAmigo } }); }, (e) => console.warn('[Complexo] tenisMetro.js não veio:', e)); } catch (e) { console.warn('[Complexo] sem o tênis:', e); }   // (8.0.42) o tênis
-    try { Fases.carregar('bolicheMetro').then((bm) => { if (bm && bm.criar) M.bol = bm.criar({ C, api, LZ: { textoNoPreto, carregando: () => T(TX.carregando), selecionar, zapConvite, zapAbrir, zapRodar, zSys, zapFechar, membrosTxt, trabalhando, apAmigo, voltarMapa, lz, hJogoFormado, NIVEL_AMIGO } }); }, (e) => console.warn('[Complexo] bolicheMetro.js não veio:', e)); } catch (e) { console.warn('[Complexo] sem o boliche:', e); }
-    return { tem, construir, entrou, saiu, limpar, hub, escolher, rodar, tick: (dt) => { if (M.bol && M.bol.tick) M.bol.tick(dt); }, tickBq, depoisDoJogo, TX, _M: M, _fns: { colegaParaCena, vestir, corClube, numClube, nomeJog, basquete, jogarBasquete, bq, modoBq, amigos, contatos, trabalhando, cfgPartida, selecionar, zapConvite, zapDepois, apAmigo, nomeAmigo, voltarMapa, zapAbrir, zapFechar, zapRodar, zSys, membrosTxt, pelada, cinema, jogar, motivo, NIVEL_AMIGO, ZAP } };
+    try { Fases.carregar('quadras').then(() => Fases.carregar('tenisMetro')).then((tm) => { if (tm && tm.criar) M.ten = tm.criar({ C, api, LZ: { textoNoPreto, selecionar, zapConvite, zapAbrir, zapRodar, zSys, zapFechar, membrosTxt, trabalhando, apAmigo, voltarMapa, lz, hJogoFormado, NIVEL_AMIGO, jogadorAmigo } }); }, (e) => console.warn('[Complexo] tenisMetro.js não veio:', e)); } catch (e) { console.warn('[Complexo] sem o tênis:', e); }   // (8.0.42) o tênis
+    try { Fases.carregar('quadras').then(() => Fases.carregar('bolicheMetro')).then((bm) => { if (bm && bm.criar) M.bol = bm.criar({ C, api, LZ: { textoNoPreto, carregando: () => T(TX.carregando), selecionar, zapConvite, zapAbrir, zapRodar, zSys, zapFechar, membrosTxt, trabalhando, apAmigo, voltarMapa, lz, hJogoFormado, NIVEL_AMIGO } }); }, (e) => console.warn('[Complexo] bolicheMetro.js não veio:', e)); } catch (e) { console.warn('[Complexo] sem o boliche:', e); }
+    return { tem, construir, entrou, saiu, limpar, hub, escolher, rodar, tick: (dt) => { if (M.bol && M.bol.tick) M.bol.tick(dt); }, tickBq, depoisDoJogo, TX, _M: M, _fns: { colegaParaCena, vestir, corClube, numClube, nomeJog, basquete, jogarBasquete, bq, planoBq, amigos, contatos, trabalhando, cfgPartida, selecionar, zapConvite, zapDepois, apAmigo, nomeAmigo, voltarMapa, zapAbrir, zapFechar, zapRodar, zSys, membrosTxt, pelada, cinema, jogar, motivo, NIVEL_AMIGO, ZAP } };
   }
 
   window.FutebolJS.registrarFase({ id: 'lazerMetro', nome: 'Atividades e entretenimento', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar });

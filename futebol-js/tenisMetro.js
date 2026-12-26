@@ -9,11 +9,13 @@
 //   · SIMPLES (1 contra 1): "quem estiver por aqui" (um adversário sorteado agora) ou chamar 1 amigo/contato pelo Zap Zap.
 //   · DUPLAS (2 contra 2): sorteados agora, ou chamar 1 a 3 pelo Zap Zap; com 2 ou 3 chamados, o jogador escolhe quem é o parceiro
 //     (ou a parceira). O que faltar vem sorteado. Com convite, a partida é 2 h depois (como a pelada e o boliche).
-//   · O PISO: quadra rápida (piso duro: a bola corre e quica baixo) ou saibro (a bola fica mais lenta e quica mais alto; a marca da
-//     bola fica no chão).
+//   · O LUGAR (8.21.0): Quadra do Complexo (piso duro), Clube do Saibro (lento, quica alto, a marca fica no chão), Grama Real (quica
+//     baixo e escorrega) e Arena Coberta (o piso mais certinho; é a que abre com chuva). Cada um tem cenário, torcida e quique (LOCAIS).
+//   · A DIFICULDADE (8.21.0): Tranquila, Equilibrada, Difícil e Lenda (abre com uma vitória na Difícil). Mexe no nível de quem joga do
+//     outro lado, na janela do toque perfeito e na ajuda. Tudo é escolhido numa tela só (Quadras.painel).
 //   · O TAMANHO: rápida (1 set curto até 4 games, tie-break no 4-4), normal (1 set de 6 games, tie-break no 6-6) ou longa (melhor de
 //     3 sets; o 3º vira match tie-break até 10, como nos torneios amadores).
-//   · O aluguel da quadra (com raquete e bolinhas) custa PRECO fakes. Chuva: a quadra é descoberta e fecha.
+//   · O aluguel da quadra (com raquete e bolinhas) custa PRECO fakes. Chuva: só a Arena Coberta abre.
 //
 //  A REGRA DE VERDADE: 0, 15, 30, 40, iguais e vantagem; game; set com 2 de diferença e tie-break (até 7 com 2 de diferença, o saque
 //  troca a cada 2 pontos e os lados a cada 6); o saque cruzado na área certa (direita nos pontos pares), 2 saques (falta e dupla falta),
@@ -53,18 +55,24 @@
 //  adversário na rede = passada ou balão; esticada = slice ou balão; bola curta = ataca e às vezes sobe à rede; de vez em quando a
 //  curtinha) e mira longe de quem está do outro lado, com a margem das linhas do nível. Erra como gente.
 //
-//  AS REAÇÕES: placar falado pelo juiz (faixa: "15-0", "iguais", "vantagem", "break point", "set point", "match point"); a torcida em
-//  2D (uma malha, um atlas) aplaude depois do ponto, levanta no ponto bonito e faz "uuh" no quase; o juiz pede silêncio se a torcida
+//  AS REAÇÕES: placar falado pelo juiz (faixa: "15-0", "iguais", "vantagem", "break point", "set point", "match point"); a torcida (a
+//  mesma dos estádios, que vira para a quadra: crowd.avulsa) aplaude depois do ponto, levanta no ponto bonito e faz "uuh" no quase; o juiz pede silêncio se a torcida
 //  ainda estiver em pé no saque; as cenas em câmera lenta (ACE, a bola na linha, o SMASH, o match point) com tremor e clarão; o
 //  vencedor do ponto vibra, quem perde põe a mão na cabeça; o "foi mal" com a mão levantada na bola que passa raspando na fita; os
 //  balões com o jeito de cada um (FALA, FALA_AMIGO); o parceiro de dupla conversa com o jogador; no fim, o aperto de mão na rede.
 //
+//  (8.21.0, pedido do Herick) A BOLA E A LINHA: uma conta só (folgaLinha) vale para o juiz, a IA, o desafio e o desenho. A bola deixa uma
+//  marca oval no rumo dela, as linhas são pintadas com a beirada na medida da regra, e a bola aparece no ponto exato do quique. O desafio
+//  guarda a FICHA da marcação (onde, quem, o placar de antes) e devolve tudo certo: ponto, falta, segundo saque ou repetição.
+//  AS CENAS (Quadras.diretor): entrada com o sorteio na rede, match point, replay de verdade (gravado: o mesmo caminho e o mesmo quique) e
+//  o fim com o aperto de mão. O TUTORIAL (6 passos jogados) aparece só na primeira vez (lazer.ten.tut) e pode ser pulado.
+//
 //  O QUE DEVOLVE partida(cfg): { venceu, abandonou, sets: [[a, b]...], ganhos: [a, b], est: [{ nome, eu, amigo, aces, df, win, err,
 //  pts }], eu, pontos, raliMax, min (a duração de verdade, em minutos) }. rodar() grava em metro.lazer.ten = { jogos, v, d, aces,
-//  raliMax, xp, ult: { dia, sets, v }, amigos: { id: dia } }, os corações, os espectros e PASSA O RELÓGIO pelo tamanho da partida
+//  raliMax, xp, ult: { dia, sets, v }, amigos: { id: dia }, tut, loc, modo, fmt, dif, vd (vitórias por dificuldade), seq }, os corações, os espectros e PASSA O RELÓGIO pelo tamanho da partida
 //  (aquecimento + pontos jogados + trocas de lado: uma rápida dá uns 45 min a 1 h, uma longa 2 h ou mais).
 //  Desempenho: a quadra é UMA malha (Geo fundida) + o piso (1 textura) + a rede (1 textura) + o alambrado (1 textura) + a torcida
-//  (1 malha, 1 atlas); 3 a 5 bonecos; as raquetes dividem geometria e material; a física e a previsão não criam objeto por quadro.
+//  (1 malha, 1 atlas); 3 a 5 bonecos fundidos (1 desenho cada); 18 a 24 desenhos por quadro (eram 52); as raquetes dividem geometria e material; a física e a previsão não criam objeto por quadro.
 //  (8.4.22) falas da Violeta, do Índigo e do Breno.
 // =====================================================================================================================
 (function () {
@@ -82,6 +90,8 @@
   const PISOS = {
     duro: { e: 0.74, hf: 0.82, nome: 'duro' },                         // a quadra rápida: quica baixo e a bola corre
     saibro: { e: 0.82, hf: 0.68, nome: 'saibro' },                     // o saibro: quica mais alto e a bola freia (o rali fica mais longo)
+    grama: { e: 0.66, hf: 0.88, nome: 'grama' },                       // (8.21.0) a grama: quica baixinho e escorrega (quem saca bem e sobe à rede leva vantagem)
+    arena: { e: 0.77, hf: 0.78, nome: 'arena' },                       // (8.21.0) o piso coberto da arena: o quique mais certinho, nem rápido nem lento
   };
   const FORMATOS = {
     rapida: { sets: 1, games: 4, stb: false },                          // 1 set curto até 4 games (tie-break no 4-4)
@@ -144,26 +154,27 @@
   function prever(b, piso, A, maxT) {
     const c = prever.c || (prever.c = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, q: 0, rede: false, fita: false }), ev = prever.ev || (prever.ev = { tipo: '' });
     c.x = b.x; c.y = b.y; c.z = b.z; c.vx = b.vx; c.vy = b.vy; c.vz = b.vz; c.s = b.s; c.q = b.q; c.rede = b.rede; c.fita = b.fita;
-    const n = Math.min(N_PREV, Math.ceil((maxT || 5) / DT)); let k = 0, q1x = NaN, q1z = NaN;
+    const n = Math.min(N_PREV, Math.ceil((maxT || 5) / DT)); let k = 0, q1x = NaN, q1z = NaN; prever.vx = 0; prever.vz = 1;
     for (; k < n; k++) {
       passoBola(c, DT, piso, ev);
-      if (ev.tipo === 'quique' && c.q === b.q + 1) { q1x = ev.x; q1z = ev.z; }
+      if (ev.tipo === 'quique' && c.q === b.q + 1) { q1x = ev.x; q1z = ev.z; prever.vx = c.vx; prever.vz = c.vz; }
       const o = k * 6; A[o] = (k + 1) * DT; A[o + 1] = c.x; A[o + 2] = c.y; A[o + 3] = c.z; A[o + 4] = c.q - b.q; A[o + 5] = c.rede ? 1 : 0;
       if (c.q - b.q >= 2 || (c.rede && c.q > b.q)) { k++; break; }
     }
     prever.n = k; prever.q1x = q1x; prever.q1z = q1z; return k;
   }
+  // (8.21.0, pedido do Herick: "a bola pegar visualmente fora da quadra, eu pedir desafio e mostrar que foi dentro") UMA CONTA SÓ PARA TUDO.
+  //   A bola amassa no chão e deixa uma MARCA oval (MARCA.a de meia largura, MARCA.b de meio comprimento no rumo dela). As linhas são desenhadas com a beirada
+  //   de fora na medida exata da regra. Dentro = a marca encosta na linha, nem que seja um milímetro. O juiz, a IA, o desafio e o desenho usam esta conta.
+  const MARCA = { a: 0.042, b: 0.074 }, LARG = { lado: 0.1, base: 0.15, saque: 0.1 };   // (as linhas um pouco mais largas que as de verdade, para DENTRO da quadra: no celular a de 5 cm sumia)
   // a bola quicou dentro? (lado = o sinal de z do lado onde ela devia cair; dup = linhas de duplas; area = a área de saque: sinal de x)
-  function dentro(x, z, lado, dup, area) {
-    if (z * lado < -R_B) return false;
-    if (area) { const xs = area; if (x * xs < -R_B || Math.abs(x) > W_S + R_B) return false; return Math.abs(z) <= L_SAQ + R_B; }
-    return Math.abs(x) <= (dup ? W_D : W_S) + R_B && Math.abs(z) <= L_BASE + R_B;
-  }
-  // a distância da bola até a linha mais perto (para a marcação, o desafio e a câmera da bola na linha); + = dentro
-  function folgaLinha(x, z, dup, area) {
-    const W = area ? W_S : dup ? W_D : W_S, L = area ? L_SAQ : L_BASE;
-    let d = Math.min(W + R_B - Math.abs(x), L + R_B - Math.abs(z));
-    if (area) d = Math.min(d, x * area + R_B);
+  function dentro(x, z, lado, dup, area, vx, vz) { return z * lado >= -R_B && folgaLinha(x, z, dup, area, vx, vz) >= 0; }
+  // quanto a marca da bola entra na quadra (metros): + = dentro; 0 = encostou na beirada; - = passou da linha. Serve para a marcação, o desafio e a IA
+  function folgaLinha(x, z, dup, area, vx, vz) {
+    const W = area ? W_S : dup ? W_D : W_S, L = area ? L_SAQ : L_BASE; let c = 0, s = 1; if (vx != null) { const d = Math.hypot(vx, vz) || 1; c = vx / d; s = vz / d; }
+    const ex = Math.hypot(MARCA.b * c, MARCA.a * s), ez = Math.hypot(MARCA.b * s, MARCA.a * c);
+    let d = Math.min(W + ex - Math.abs(x), L + ez - Math.abs(z));
+    if (area) d = Math.min(d, x * area + LARG.saque / 2 + ex);           // (a linha do meio vale para as duas áreas)
     return d;
   }
 
@@ -221,24 +232,16 @@
   // ================================================================== OS TEXTOS
   const TX = {
     nome: X('Tênis', 'Tennis', 'Tenis', 'Tennis', 'Tennis'),
-    quadra: X('Quadra de tênis do complexo', 'Complex tennis court', 'Cancha de tenis del complejo', 'Campo da tennis del complesso', 'Court de tennis du complexe'),
-    simples: X('Simples', 'Singles', 'Individual', 'Singolare', 'Simple'), simplesS: X('1 contra 1', '1 vs 1', '1 contra 1', '1 contro 1', '1 contre 1'),
-    duplas: X('Duplas', 'Doubles', 'Dobles', 'Doppio', 'Double'), duplasS: X('2 contra 2: chame até 3 pessoas', '2 vs 2: invite up to 3 people', '2 contra 2: invita hasta 3 personas', '2 contro 2: invita fino a 3 persone', '2 contre 2 : invite jusqu’à 3 personnes'),
-    comoQ: X('Como você quer jogar?', 'How do you want to play?', '¿Cómo quieres jugar?', 'Come vuoi giocare?', 'Comment veux-tu jouer ?'),
-    preco: X('Aluguel da quadra, com raquete e bolinhas: {0} fakes.', 'Court rental, rackets and balls included: {0} fakes.', 'Alquiler de la cancha, con raqueta y pelotas: {0} fakes.', 'Affitto del campo, con racchetta e palline: {0} fakes.', 'Location du court, raquette et balles comprises : {0} fakes.'),
-    daCasa: X('Com quem estiver por aqui', 'With whoever is around', 'Con quien esté por aquí', 'Con chi c’è qui', 'Avec qui est là'),
-    daCasaS: X('Agora, com gente sorteada', 'Now, with random people', 'Ahora, con gente sorteada', 'Adesso, con gente a caso', 'Maintenant, avec des gens au hasard'),
+    simples: X('Simples', 'Singles', 'Individual', 'Singolare', 'Simple'), 
+    duplas: X('Duplas', 'Doubles', 'Dobles', 'Doppio', 'Double'), 
     amigos: X('Chamar no Zap Zap', 'Invite on Zap Zap', 'Llamar por Zap Zap', 'Invita su Zap Zap', 'Inviter sur Zap Zap'),
     amigosS: X('Partida às {0}', 'Match at {0}', 'Partido a las {0}', 'Partita alle {0}', 'Match à {0}'),
-    amigosTarde: X('Com convite, a partida seria às {0}: tarde demais. Hoje só dá com quem estiver aqui.', 'With an invitation, the match would be at {0}: too late. Today it’s only with whoever is here.', 'Con invitación, el partido sería a las {0}: demasiado tarde. Hoy solo con quien esté aquí.', 'Con un invito, la partita sarebbe alle {0}: troppo tardi. Oggi solo con chi c’è.', 'Avec une invitation, le match serait à {0} : trop tard. Aujourd’hui, seulement avec qui est là.'),
     selTit1: X('Quem você vai desafiar?', 'Who will you challenge?', '¿A quién vas a desafiar?', 'Chi sfiderai?', 'Qui vas-tu défier ?'),
     selTit3: X('Chame até 3 para a dupla', 'Invite up to 3 for doubles', 'Llama hasta 3 para los dobles', 'Invita fino a 3 per il doppio', 'Invite jusqu’à 3 pour le double'),
     selResto: X('Quem faltar vem sorteado.', 'Whoever is missing comes at random.', 'El que falte viene sorteado.', 'Chi manca arriva a caso.', 'Qui manque vient au hasard.'),
     parceiroQ: X('Quem joga com você?', 'Who plays with you?', '¿Quién juega contigo?', 'Chi gioca con te?', 'Qui joue avec toi ?'),
-    pisoQ: X('Qual quadra?', 'Which court?', '¿Qué cancha?', 'Quale campo?', 'Quel court ?'),
-    duro: X('Quadra rápida', 'Hard court', 'Cancha rápida', 'Campo veloce', 'Court rapide'), duroS: X('Piso duro: a bola corre e quica baixo', 'Hard surface: the ball skids and stays low', 'Piso duro: la pelota corre y bota bajo', 'Superficie dura: la palla corre e rimbalza bassa', 'Surface dure : la balle file et rebondit bas'),
-    saibro: X('Saibro', 'Clay', 'Polvo de ladrillo', 'Terra rossa', 'Terre battue'), saibroS: X('A bola fica mais lenta e quica alto; a marca fica no chão', 'The ball slows down and bounces high; it leaves a mark', 'La pelota se frena y bota alto; queda la marca en el suelo', 'La palla rallenta e rimbalza alta; il segno resta a terra', 'La balle ralentit et rebondit haut ; la marque reste au sol'),
-    tamQ: X('Tamanho da partida', 'Match length', 'Duración del partido', 'Durata della partita', 'Durée du match'),
+    duro: X('Quadra rápida', 'Hard court', 'Cancha rápida', 'Campo veloce', 'Court rapide'), 
+    saibro: X('Saibro', 'Clay', 'Polvo de ladrillo', 'Terra rossa', 'Terre battue'), 
     rapida: X('Rápida', 'Quick', 'Rápida', 'Veloce', 'Rapide'), rapidaS: X('1 set curto até 4 games · cerca de 1 h', '1 short set to 4 games · about 1 h', '1 set corto a 4 juegos · cerca de 1 h', '1 set corto a 4 giochi · circa 1 h', '1 set court en 4 jeux · environ 1 h'),
     normal: X('Normal', 'Normal', 'Normal', 'Normale', 'Normale'), normalS: X('1 set de 6 games · cerca de 1h30', '1 set of 6 games · about 1.5 h', '1 set de 6 juegos · cerca de 1 h 30', '1 set da 6 giochi · circa 1 h 30', '1 set de 6 jeux · environ 1 h 30'),
     longa: X('Longa', 'Long', 'Larga', 'Lunga', 'Longue'), longaS: X('Melhor de 3 sets (3º no match tie-break) · 2 h ou mais', 'Best of 3 sets (3rd as a match tie-break) · 2 h or more', 'Al mejor de 3 sets (el 3.º es super tie-break) · 2 h o más', 'Al meglio dei 3 set (il 3° è un super tie-break) · 2 h o più', 'En 2 sets gagnants (3e en super tie-break) · 2 h ou plus'),
@@ -254,34 +257,28 @@
       X('Quadra de tênis às {0}. Quem topa?', 'Tennis court at {0}. Who’s in?', 'Cancha de tenis a las {0}. ¿Quién se apunta?', 'Campo da tennis alle {0}. Chi ci sta?', 'Court de tennis à {0}. Qui est partant ?')],
     // a partida
     bBater: X('BATER', 'HIT', 'GOLPEAR', 'COLPISCI', 'FRAPPER'), bCorte: X('CORTE', 'SLICE', 'CORTADO', 'TAGLIO', 'SLICE'), bBalao: X('BALÃO', 'LOB', 'GLOBO', 'PALLONETTO', 'LOB'),
-    bSacar: X('SACAR', 'SERVE', 'SACAR', 'SERVI', 'SERVIR'), bSaqueEf: X('SAQUE COM EFEITO', 'SPIN SERVE', 'SAQUE CON EFECTO', 'SERVIZIO CON EFFETTO', 'SERVICE LIFTÉ'),
-    bDesafio: X('DESAFIAR', 'CHALLENGE', 'DESAFIAR', 'CHALLENGE', 'CHALLENGE'), joyRot: X('Mover o jogador', 'Move the player', 'Mover al jugador', 'Muovi il giocatore', 'Déplacer le joueur'),
-    folego: X('Fôlego', 'Stamina', 'Aliento', 'Fiato', 'Souffle'),
+    bSacar: X('SACAR', 'SERVE', 'SACAR', 'SERVI', 'SERVIR'), 
+    bEfeito: X('COM EFEITO', 'SPIN', 'EFECTO', 'EFFETTO', 'EFFET'), bDesafio: X('DESAFIAR', 'CHALLENGE', 'DESAFIAR', 'CHALLENGE', 'CHALLENGE'), joyRot: X('Mover o jogador', 'Move the player', 'Mover al jugador', 'Muovi il giocatore', 'Déplacer le joueur'),
     pausaTit: X('Pausa', 'Pause', 'Pausa', 'Pausa', 'Pause'), continuar: X('Continuar', 'Resume', 'Continuar', 'Continua', 'Reprendre'),
     abandonar: X('Abandonar a partida', 'Quit the match', 'Abandonar el partido', 'Abbandona la partita', 'Abandonner le match'),
+    sairTut: X('Sair do treino', 'Leave the practice', 'Salir del entrenamiento', 'Esci dall’allenamento', 'Quitter l’entraînement'),
     abandonarS: X('Conta como derrota', 'Counts as a loss', 'Cuenta como derrota', 'Conta come sconfitta', 'Compte comme une défaite'),
     ctrl: X('WASD: andar e mirar · J: bater · K: corte · L: balão · C: desafiar · aperte quando o anel ficar verde', 'WASD: move and aim · J: hit · K: slice · L: lob · C: challenge · press when the ring turns green', 'WASD: moverse y apuntar · J: golpear · K: cortado · L: globo · C: desafiar · pulsa cuando el anillo se ponga verde', 'WASD: muoversi e mirare · J: colpisci · K: taglio · L: pallonetto · C: challenge · premi quando l’anello diventa verde', 'ZQSD : bouger et viser · J : frapper · K : slice · L : lob · C : challenge · appuie quand l’anneau devient vert'),
     ctrlToque: X('Joystick: andar e mirar · aperte o golpe quando o anel no chão ficar verde', 'Joystick: move and aim · press the shot when the ring on the ground turns green', 'Joystick: moverse y apuntar · pulsa el golpe cuando el anillo del suelo se ponga verde', 'Joystick: muoversi e mirare · premi il colpo quando l’anello a terra diventa verde', 'Joystick : bouger et viser · appuie sur le coup quand l’anneau au sol devient vert'),
-    dicaSaque: X('SACAR joga a bola para cima; toque de novo quando ela estiver no alto. O joystick escolhe o canto.', 'SERVE tosses the ball; tap again when it’s at the top. The joystick picks the corner.', 'SACAR lanza la pelota hacia arriba; toca otra vez cuando esté arriba. El joystick elige la esquina.', 'SERVI lancia la palla in alto; tocca di nuovo quando è in cima. Il joystick sceglie l’angolo.', 'SERVIR lance la balle ; touche encore quand elle est en haut. Le joystick choisit le coin.'),
-    dicaGolpe: X('Aperte BATER, CORTE ou BALÃO antes de a bola chegar: no verde do anel sai perfeito.', 'Press HIT, SLICE or LOB before the ball arrives: on the green of the ring it’s perfect.', 'Pulsa GOLPEAR, CORTADO o GLOBO antes de que llegue la pelota: en el verde del anillo sale perfecto.', 'Premi COLPISCI, TAGLIO o PALLONETTO prima che arrivi la palla: sul verde dell’anello è perfetto.', 'Appuie sur FRAPPER, SLICE ou LOB avant que la balle arrive : sur le vert de l’anneau, c’est parfait.'),
-    dicaDesafio: X('A bola foi perto da linha: DESAFIAR pede o replay.', 'The ball was close to the line: CHALLENGE asks for the replay.', 'La pelota fue cerca de la línea: DESAFIAR pide la repetición.', 'La palla era vicina alla linea: CHALLENGE chiede il replay.', 'La balle était près de la ligne : CHALLENGE demande la vérification.'),
     // as faixas
     eFora: X('FORA!', 'OUT!', '¡FUERA!', 'FUORI!', 'FAUTE !'), eRede: X('NA REDE!', 'NET!', '¡A LA RED!', 'RETE!', 'FILET !'), eFalta: X('FALTA!', 'FAULT!', '¡FALTA!', 'FALLO!', 'FAUTE !'),
     eDupla: X('DUPLA FALTA', 'DOUBLE FAULT', 'DOBLE FALTA', 'DOPPIO FALLO', 'DOUBLE FAUTE'), eLet: X('LET! REPETE O SAQUE', 'LET! REPLAY THE SERVE', '¡LET! SE REPITE EL SAQUE', 'LET! SI RIPETE IL SERVIZIO', 'LET ! SERVICE À REJOUER'),
     eAce: X('ACE!', 'ACE!', '¡ACE!', 'ACE!', 'ACE !'), eWinner: X('WINNER!', 'WINNER!', '¡WINNER!', 'VINCENTE!', 'COUP GAGNANT !'), eSmash: X('SMASH!', 'SMASH!', '¡SMASH!', 'SMASH!', 'SMASH !'),
     eLinha: X('NA LINHA!', 'ON THE LINE!', '¡EN LA LÍNEA!', 'SULLA RIGA!', 'SUR LA LIGNE !'), eCorpo: X('NO CORPO!', 'HIT THE BODY!', '¡AL CUERPO!', 'ADDOSSO!', 'DANS LE CORPS !'),
     ePassada: X('PASSADA!', 'PASSING SHOT!', '¡PASSING!', 'PASSANTE!', 'PASSING !'), eCurta: X('CURTINHA!', 'DROP SHOT!', '¡DEJADA!', 'SMORZATA!', 'AMORTIE !'), eBalaoW: X('BALÃO PERFEITO!', 'PERFECT LOB!', '¡GLOBO PERFECTO!', 'PALLONETTO PERFETTO!', 'LOB PARFAIT !'),
-    eDoisQ: X('DOIS QUIQUES!', 'DOUBLE BOUNCE!', '¡DOS BOTES!', 'DOPPIO RIMBALZO!', 'DEUX REBONDS !'), eVoleioS: X('NÃO PODE VOLEAR O SAQUE!', 'CAN’T VOLLEY THE SERVE!', '¡NO SE PUEDE VOLEAR EL SAQUE!', 'NON SI PUÒ VOLLEARE IL SERVIZIO!', 'INTERDIT DE VOLLEYER LE SERVICE !'),
-    ePerfeito: X('PERFEITO!', 'PERFECT!', '¡PERFECTO!', 'PERFETTO!', 'PARFAIT !'), eAtrasado: X('ATRASADO', 'LATE', 'TARDE', 'IN RITARDO', 'EN RETARD'),
+    ePerfeito: X('PERFEITO!', 'PERFECT!', '¡PERFECTO!', 'PERFETTO!', 'PARFAIT !'), eAtrasado: X('ATRASOU', 'LATE', 'TARDE', 'IN RITARDO', 'EN RETARD'),
     eIguais: X('IGUAIS', 'DEUCE', 'IGUALES', 'PARITÀ', 'ÉGALITÉ'), eVant: X('VANTAGEM {0}', 'ADVANTAGE {0}', 'VENTAJA {0}', 'VANTAGGIO {0}', 'AVANTAGE {0}'),
     eGame: X('GAME {0}', 'GAME {0}', 'JUEGO {0}', 'GIOCO {0}', 'JEU {0}'), eSet: X('SET {0}', 'SET {0}', 'SET {0}', 'SET {0}', 'SET {0}'),
-    ePartida: X('GAME, SET E PARTIDA: {0}', 'GAME, SET AND MATCH: {0}', 'JUEGO, SET Y PARTIDO: {0}', 'GIOCO, SET E PARTITA: {0}', 'JEU, SET ET MATCH : {0}'),
     eBreak: X('BREAK POINT', 'BREAK POINT', 'PUNTO DE QUIEBRE', 'PALLA BREAK', 'BALLE DE BREAK'), eSetP: X('SET POINT', 'SET POINT', 'PUNTO DE SET', 'SET POINT', 'BALLE DE SET'),
     eMatchP: X('MATCH POINT', 'MATCH POINT', 'PUNTO DE PARTIDO', 'MATCH POINT', 'BALLE DE MATCH'), eTB: X('TIE-BREAK', 'TIE-BREAK', 'TIE-BREAK', 'TIE-BREAK', 'TIE-BREAK'),
     eSTB: X('MATCH TIE-BREAK (ATÉ 10)', 'MATCH TIE-BREAK (TO 10)', 'SUPER TIE-BREAK (A 10)', 'SUPER TIE-BREAK (A 10)', 'SUPER TIE-BREAK (EN 10)'), eTroca: X('TROCA DE LADO', 'CHANGE OF ENDS', 'CAMBIO DE LADO', 'CAMBIO DI CAMPO', 'CHANGEMENT DE CÔTÉ'),
     eBreakF: X('QUEBROU O SAQUE!', 'BROKE SERVE!', '¡ROMPIÓ EL SAQUE!', 'BREAK!', 'BREAK !'), eSilencio: X('SILÊNCIO, POR FAVOR', 'QUIET, PLEASE', 'SILENCIO, POR FAVOR', 'SILENZIO, PER FAVORE', 'SILENCE, S’IL VOUS PLAÎT'),
-    eSorteio: X('SORTEIO: {0} SACA', 'COIN TOSS: {0} SERVES', 'SORTEO: SACA {0}', 'SORTEGGIO: SERVE {0}', 'TIRAGE : {0} AU SERVICE'), eRali: X('RALI DE {0} BOLAS!', '{0}-SHOT RALLY!', '¡PELOTEO DE {0} GOLPES!', 'SCAMBIO DA {0} COLPI!', 'ÉCHANGE DE {0} COUPS !'),
-    eOlho: X('OLHO DE ÁGUIA', 'HAWK-EYE', 'OJO DE HALCÓN', 'OCCHIO DI FALCO', 'ŒIL DE FAUCON'), eMarca: X('O JUIZ CONFERE A MARCA', 'THE UMPIRE CHECKS THE MARK', 'EL JUEZ REVISA LA MARCA', 'L’ARBITRO CONTROLLA IL SEGNO', 'L’ARBITRE VÉRIFIE LA MARQUE'),
+    eRali: X('RALI DE {0} BOLAS!', '{0}-SHOT RALLY!', '¡PELOTEO DE {0} GOLPES!', 'SCAMBIO DA {0} COLPI!', 'ÉCHANGE DE {0} COUPS !'),
     eDentro: X('DENTRO!', 'IN!', '¡DENTRO!', 'DENTRO!', 'BONNE !'), eForaD: X('FORA!', 'OUT!', '¡FUERA!', 'FUORI!', 'FAUTE !'),
     eRepete: X('REPETE O PONTO', 'REPLAY THE POINT', 'SE REPITE EL PUNTO', 'SI RIGIOCA IL PUNTO', 'POINT À REJOUER'), eDesafioOk: X('DESAFIO ACEITO', 'CHALLENGE SUCCESSFUL', 'DESAFÍO ACERTADO', 'CHALLENGE VINTO', 'CHALLENGE GAGNÉ'),
     eDesafioNao: X('A MARCAÇÃO FICA', 'CALL STANDS', 'SE MANTIENE LA DECISIÓN', 'LA CHIAMATA RESTA', 'LA DÉCISION EST MAINTENUE'), eDesafiou: X('{0} DESAFIA!', '{0} CHALLENGES!', '¡{0} DESAFÍA!', '{0} CHIEDE IL CHALLENGE!', '{0} DEMANDE LE CHALLENGE !'),
@@ -292,6 +289,24 @@
     faixa2: X('TÊNIS DO COMPLEXO', 'COMPLEX TENNIS', 'TENIS DEL COMPLEJO', 'TENNIS DEL COMPLESSO', 'TENNIS DU COMPLEXE'),
     faixa3: X('SILÊNCIO DURANTE O PONTO', 'QUIET DURING THE POINT', 'SILENCIO DURANTE EL PUNTO', 'SILENZIO DURANTE IL PUNTO', 'SILENCE PENDANT LE POINT'),
     carregando: X('Carregando…', 'Loading…', 'Cargando…', 'Caricamento…', 'Chargement…'), semTenis: X('A quadra de tênis não abriu agora. Tenta de novo daqui a pouco.', 'The tennis court didn’t open right now. Try again in a bit.', 'La cancha de tenis no abrió ahora. Inténtalo en un rato.', 'Il campo da tennis non si è aperto ora. Riprova tra poco.', 'Le court n’a pas ouvert. Réessaie dans un instant.'),
+    // (8.21.0) os lugares
+    complexo: X('Quadra do Complexo', 'Complex Court', 'Cancha del Complejo', 'Campo del Complesso', 'Court du Complexe'), complexoS: X('Piso duro ao ar livre: a bola corre e quica baixo', 'Outdoor hard court: the ball skids and stays low', 'Piso duro al aire libre: la pelota corre y bota bajo', 'Cemento all’aperto: la palla corre e rimbalza bassa', 'Dur en plein air : la balle file et rebondit bas'),
+    clube: X('Clube do Saibro', 'Clay Club', 'Club de Tierra', 'Club della Terra Rossa', 'Club de Terre Battue'), clubeS: X('Saibro: a bola freia e quica alto, o rali é longo', 'Clay: the ball slows down and bounces high, long rallies', 'Tierra batida: la pelota frena y bota alto, peloteos largos', 'Terra rossa: la palla rallenta e rimbalza alta, scambi lunghi', 'Terre battue : balle lente et haute, longs échanges'),
+    grama: X('Grama Real', 'Royal Lawn', 'Césped Real', 'Prato Reale', 'Gazon Royal'), gramaS: X('Grama: quique baixinho e rápido, bom para saque e rede', 'Grass: low, fast bounce, great for serve and net play', 'Césped: bote bajo y rápido, ideal para saque y red', 'Erba: rimbalzo basso e veloce, ideale per servizio e rete', 'Gazon : rebond bas et rapide, idéal pour service et filet'),
+    arena: X('Arena Coberta', 'Indoor Arena', 'Arena Cubierta', 'Arena Coperta', 'Aréna Couverte'), arenaS: X('Piso coberto: quique certinho. Dá para jogar com chuva', 'Indoor court: true bounce. Playable when it rains', 'Pista cubierta: bote regular. Se puede jugar con lluvia', 'Campo coperto: rimbalzo regolare. Si gioca anche con la pioggia', 'Court couvert : rebond régulier. Jouable sous la pluie'),
+    jogarAgora: X('Jogar agora', 'Play now', 'Jugar ahora', 'Gioca ora', 'Jouer maintenant'), jogarAgoraS: X('Com gente daqui', 'With people here', 'Con gente de aquí', 'Con gente di qui', 'Avec des gens d’ici'),
+    sairT: X('Sair', 'Leave', 'Salir', 'Esci', 'Quitter'), nivelL: X('Nível {0}', 'Level {0}', 'Nivel {0}', 'Livello {0}', 'Niveau {0}'),
+    sorteio: X('Sorteio', 'Coin toss', 'Sorteo', 'Sorteggio', 'Tirage au sort'), sacaPrim: X('{0} começa sacando', '{0} serves first', '{0} empieza sacando', 'Inizia a servire {0}', '{0} sert en premier'),
+    porDentro: X('Dentro por {0} mm', 'In by {0} mm', 'Dentro por {0} mm', 'Dentro di {0} mm', 'Bonne de {0} mm'), porFora: X('Fora por {0} mm', 'Out by {0} mm', 'Fuera por {0} mm', 'Fuori di {0} mm', 'Faute de {0} mm'),
+    campeao: X('Vitória!', 'Victory!', '¡Victoria!', 'Vittoria!', 'Victoire !'), naRede: X('Bom jogo!', 'Good game!', '¡Buen partido!', 'Bella partita!', 'Beau match !'),
+    // (8.21.0) o tutorial (só na primeira vez)
+    u1: X('Andar', 'Move', 'Moverse', 'Muoversi', 'Se déplacer'), u1d: X('Use o direcional e pise nos três círculos amarelos.', 'Use the joystick and step on the three yellow circles.', 'Usa el joystick y pisa los tres círculos amarillos.', 'Usa il joystick e passa sui tre cerchi gialli.', 'Utilise le joystick et marche sur les trois cercles jaunes.'),
+    u2: X('Bater na bola', 'Hit the ball', 'Golpear la pelota', 'Colpire la palla', 'Frapper la balle'), u2d: X('O anel fecha em volta de você. Aperte BATER quando ele ficar VERDE.', 'The ring closes around you. Press HIT when it turns GREEN.', 'El anillo se cierra a tu alrededor. Pulsa GOLPEAR cuando esté VERDE.', 'L’anello si chiude intorno a te. Premi COLPISCI quando è VERDE.', 'L’anneau se referme sur toi. Appuie sur FRAPPER quand il est VERT.'),
+    u3: X('Mirar', 'Aim', 'Apuntar', 'Mirare', 'Viser'), u3d: X('Segure o direcional para um lado na hora do golpe: a bola vai para lá.', 'Hold the joystick to one side as you hit: the ball goes there.', 'Mantén el joystick hacia un lado al golpear: la pelota va hacia allí.', 'Tieni il joystick da un lato mentre colpisci: la palla va lì.', 'Tiens le joystick d’un côté au moment de frapper : la balle y va.'),
+    u4: X('Corte e balão', 'Slice and lob', 'Cortado y globo', 'Taglio e pallonetto', 'Slice et lob'), u4d: X('CORTE sai baixo e lento. BALÃO passa por cima de quem está na rede. Faça um de cada.', 'SLICE stays low and slow. LOB goes over a net player. Do one of each.', 'CORTADO sale bajo y lento. GLOBO pasa por encima del que está en la red. Haz uno de cada.', 'TAGLIO esce basso e lento. PALLONETTO scavalca chi è a rete. Fanne uno per tipo.', 'SLICE : basse et lente. LOB : au-dessus du joueur au filet. Fais-en un de chaque.'),
+    u5: X('Sacar', 'Serve', 'Sacar', 'Servire', 'Servir'), u5d: X('Um toque joga a bola para cima. Toque de novo quando ela estiver no ALTO. O direcional escolhe o canto.', 'One tap tosses the ball. Tap again when it is at the TOP. The joystick picks the corner.', 'Un toque lanza la pelota. Toca otra vez cuando esté ARRIBA. El joystick elige la esquina.', 'Un tocco lancia la palla. Tocca di nuovo quando è in CIMA. Il joystick sceglie l’angolo.', 'Une touche lance la balle. Touche encore quand elle est en HAUT. Le joystick choisit le coin.'),
+    u6: X('Desafio e fôlego', 'Challenge and stamina', 'Desafío y aliento', 'Challenge e fiato', 'Challenge et souffle'), u6d: X('Discordou da marcação? O botão do OLHO aparece e mostra a marca da bola. A barra sobre o direcional é o seu fôlego: cansado, você corre menos.', 'Disagree with the call? The EYE button shows up and reveals the ball mark. The bar above the joystick is your stamina: tired, you run less.', '¿No estás de acuerdo? Aparece el botón del OJO y muestra la marca. La barra sobre el joystick es tu aliento: cansado, corres menos.', 'Non sei d’accordo? Appare il pulsante OCCHIO e mostra il segno. La barra sopra il joystick è il fiato: stanco, corri meno.', 'Pas d’accord ? Le bouton ŒIL apparaît et montre la marque. La barre au-dessus du joystick est ton souffle : fatigué, tu cours moins.'),
+    uEntrou: X('ENTROU!', 'IN!', '¡ENTRÓ!', 'DENTRO!', 'BONNE !'), uCedo: X('UM POUCO CEDO', 'A BIT EARLY', 'UN POCO PRONTO', 'UN PO’ PRESTO', 'UN PEU TÔT'), uPerdeu: X('APERTE ANTES DE ELA CHEGAR', 'PRESS BEFORE IT ARRIVES', 'PULSA ANTES DE QUE LLEGUE', 'PREMI PRIMA CHE ARRIVI', 'APPUIE AVANT QU’ELLE ARRIVE'), uValendo: X('AGORA É VALENDO!', 'NOW IT’S FOR REAL!', '¡AHORA VA EN SERIO!', 'ORA SI FA SUL SERIO!', 'MAINTENANT, C’EST POUR DE VRAI !'),
     // o resultado
     venceu: X('Você venceu!|Você venceu!', 'You won!|You won!', '¡Ganaste!|¡Ganaste!', 'Hai vinto!|Hai vinto!', 'Tu as gagné !|Tu as gagné !'),
     venceuD: X('Vocês venceram!', 'You won!', '¡Ganaron!', 'Avete vinto!', 'Vous avez gagné !'),
@@ -445,7 +460,6 @@
     carla: X('Saque e direita fortes, mira nem tanto', 'Strong serve and forehand, not so much aim', 'Saque y drive fuertes, puntería no tanto', 'Servizio e dritto forti, mira meno', 'Service et coup droit puissants, visée moins'),
     rosa: X('Canhota, calma e chata de vencer', 'Left-handed, calm and tough to beat', 'Zurda, tranquila y difícil de vencer', 'Mancina, calma e dura da battere', 'Gauchère, calme et dure à battre'),
   };
-  const NOTA_JOG = X('Colega de clube · {0}', 'Club teammate · {0}', 'Compañero de club · {0}', 'Compagno di squadra · {0}', 'Coéquipier du club · {0}');
   const ESTILO_TX = { fundo: X('joga do fundo', 'baseliner', 'juega desde el fondo', 'gioca da fondo', 'joue du fond'), rede: X('sobe à rede', 'net rusher', 'sube a la red', 'va a rete', 'monte au filet'),
     sacador: X('saque forte', 'big server', 'saque fuerte', 'servizio forte', 'gros service'), cortador: X('corta a bola', 'slicer', 'corta la pelota', 'taglia la palla', 'coupe la balle') };
   // o Zap Zap do tênis (o convite e o depois)
@@ -521,12 +535,13 @@
     function habSorteada(r, nv) { const h = {}; for (const k of ['passe', 'finalizacao', 'efeito', 'forca', 'dominio', 'goleiro', 'cabeceio', 'velocidade', 'resistencia', 'recuperacao', 'defesa', 'drible']) h[k] = clamp(nv + (r() - 0.5) * 2.6, 1.5, 9.5); return h; }
     const NOMES_M = ['Rafael', 'Bruno', 'Diego', 'Marcos', 'Felipe', 'Gustavo', 'Renato', 'Igor', 'Caio', 'Vitor', 'Paulo', 'Hugo', 'Sérgio', 'André'];
     const NOMES_F = ['Camila', 'Bianca', 'Larissa', 'Patrícia', 'Fernanda', 'Tatiana', 'Renata', 'Aline', 'Bruna', 'Débora', 'Marina', 'Sofia'];
-    function genteDaCasa(n, usados, r) {
+    // nvM: o nível médio de quem vem (8.21.0: perto do nível do jogador, mais ou menos o que a dificuldade pede)
+    function genteDaCasa(n, usados, r, nvM) {
       const out = [];
       for (let i = 0; i < n; i++) {
         const f = r() < 0.4, GT = C.M && C.M.pais && C.M.pais.atual() && C.M.pais.atual().fora ? C.M.pais.gente() : null, Ls = GT ? (f ? GT.f : GT.m) : f ? NOMES_F : NOMES_M; let nome = Ls[Math.floor(r() * Ls.length)];
         for (let k = 0; k < 10 && usados.has(nome); k++) nome = Ls[Math.floor(r() * Ls.length)]; if (usados.has(nome)) nome += ' ' + (2 + i); usados.add(nome);
-        const nv = 3 + r() * 4.8, b = habTenis(habSorteada(r, nv), r() < 0.11 ? { mao: -1 } : null);
+        const nv = clamp((nvM || 5.4) + (r() - 0.5) * 1.3, 1.6, 9.8), b = habTenis(habSorteada(r, nv), r() < 0.11 ? { mao: -1 } : null);
         out.push({ tipo: 'casa', nome, f, sem: Math.floor(r() * 9e6) + 11, b, est: Math.floor(r() * 3) });
       }
       return out;
@@ -535,13 +550,17 @@
       const d = dd();
       if (temJogoHoje()) { await C.avisoCard(T(TX.jogoHoje), T(TX.nome)); return null; }
       if (d.hora > ULT || d.hora >= H_FECHA || d.hora < 6) { await C.avisoCard(T(TX.fechado), T(TX.nome)); return null; }
-      if (chovendo()) { await C.avisoCard(T(TX.chuva), T(TX.nome)); return null; }
-      const r0 = await C.card({ tit: T(TX.quadra), txt: tt(TX.preco, PRECO), ops: [{ t: T(TX.simples), sub: T(TX.simplesS), pri: true }, { t: T(TX.duplas), sub: T(TX.duplasS) }, { t: T(TX.cancelar) }] });
-      if (r0 !== 0 && r0 !== 1) return null;
-      const duplas = r0 === 1, hj = LZ.hJogoFormado(), daFormar = hj <= ULT;
-      const r = await C.card({ tit: T(TX.nome) + ' · ' + T(duplas ? TX.duplas : TX.simples), txt: T(TX.comoQ) + (daFormar ? '' : '\n\n' + tt(TX.amigosTarde, C.hh(hj))),
-        ops: [{ t: T(TX.daCasa), sub: T(TX.daCasaS), pri: true }, { t: T(TX.amigos), sub: tt(TX.amigosS, C.hh(hj)), off: !daFormar }, { t: T(TX.cancelar) }] });
-      if (r !== 0 && r !== 1) return null;
+      const Z = tenD(), chove = chovendo(), hj = LZ.hJogoFormado(), daFormar = hj <= ULT;
+      // (8.21.0) tudo numa tela só (o painel do quadras.js): o modo, o lugar, a dificuldade e o tamanho; antes eram cinco cartões seguidos
+      const loc0 = LOCAIS[Z.loc] && !(chove && !LOCAIS[Z.loc].coberta) ? Z.loc : chove ? 'arena' : 'complexo';
+      const r0 = await Quadras.painel({ raiz: C.raiz(), tit: T(TX.nome), preco: PRECO + ' fakes', txSair: T(TX.sairT), som: () => { try { api.som(); } catch (e) { /* sem som */ } },
+        linhas: [{ k: 'modo', t: Quadras.TX.modo, val: Z.modo === 'duplas' ? 'duplas' : 'simples', ops: [{ id: 'simples', t: TX.simples, ico: 'pessoa' }, { id: 'duplas', t: TX.duplas, ico: 'grupo' }] },
+          { k: 'loc', t: Quadras.TX.lugar, val: loc0, ops: Object.keys(LOCAIS).map((id) => ({ id, t: TX[id], sub: chove && !LOCAIS[id].coberta ? Quadras.TX.fechaChuva : TX[id + 'S'], off: chove && !LOCAIS[id].coberta, mini: (g, w, h) => miniLugar(id, g, w, h) })) },
+          { k: 'dif', t: Quadras.TX.dificuldade, val: Quadras.difSugerida(Z), ops: Quadras.opsDif(Z) },
+          { k: 'fmt', t: Quadras.TX.tamanho, val: FORMATOS[Z.fmt] ? Z.fmt : 'rapida', ops: ['rapida', 'normal', 'longa'].map((id) => ({ id, t: TX[id], sub: TX[id + 'S'] })) }],
+        botoes: [{ id: 'zap', t: TX.amigos, sub: () => (daFormar ? tt(TX.amigosS, C.hh(hj)) : ''), off: () => (daFormar ? '' : tt(TX.amigosS, C.hh(hj))) }, { id: 'ja', t: TX.jogarAgora, sub: () => T(TX.jogarAgoraS), pri: true }] });
+      if (!r0) return null;
+      const V0 = r0.v, duplas = V0.modo === 'duplas', r = r0.b === 'zap' ? 1 : 0; Z.modo = V0.modo; Z.loc = V0.loc; Z.fmt = V0.fmt; if (Z.dif !== V0.dif) Z.seq = 0; Z.dif = V0.dif;
       let esc = [], parc = -1, contra1 = false;
       if (r === 1) {
         esc = await LZ.selecionar('tenis', hj, { max: duplas ? 3 : 1, tit: T(duplas ? TX.selTit3 : TX.selTit1), resto: T(TX.selResto),
@@ -555,10 +574,6 @@
           if (rp === 0) parc = 0; else if (rp === 1) contra1 = true; else return null;
         }
       }
-      const rpi = await C.card({ tit: T(TX.pisoQ), ops: [{ t: T(TX.duro), sub: T(TX.duroS), pri: true }, { t: T(TX.saibro), sub: T(TX.saibroS) }, { t: T(TX.cancelar) }] });
-      if (rpi !== 0 && rpi !== 1) return null;
-      const rt = await C.card({ tit: T(TX.tamQ), ops: [{ t: T(TX.rapida), sub: T(TX.rapidaS), pri: true }, { t: T(TX.normal), sub: T(TX.normalS) }, { t: T(TX.longa), sub: T(TX.longaS) }, { t: T(TX.cancelar) }] });
-      if (!(rt >= 0 && rt <= 2)) return null;
       if (!C.pagar(PRECO)) { await C.semGrana(); return null; }
       C.gravar();
       if (esc.length) {
@@ -566,7 +581,7 @@
         await LZ.zapConvite('tenis', hj, esc, { minha: tt(pk(TX.convite), C.hh(hj)), fala: (c, h, i) => falaZap(c, h, i) });
         await C.card({ tit: tt(TX.marcado, C.hh(hj)), ops: [{ t: tt(TX.irEsperar, C.hh(hj)), pri: true }] });
       }
-      return { tipo: 'tenis', duplas, esc, parc, contra1, piso: rpi === 1 ? 'saibro' : 'duro', fmt: ['rapida', 'normal', 'longa'][rt], hj: esc.length ? hj : 0 };
+      return { tipo: 'tenis', duplas, esc, parc, contra1, loc: V0.loc, dif: V0.dif, fmt: V0.fmt, hj: esc.length ? hj : 0 };
     }
     function falaZap(c, hj, i) {
       const nome = nomeJog(), hora = C.hh(hj);
@@ -586,15 +601,16 @@
     }
     function montarTimes(pl) {
       const rnd = rndDe((Date.now() ^ (dd().dia * 7919)) >>> 0), usados = new Set([nomeJog()].concat(pl.esc.map((c) => c.nome)));
-      const conv = pl.esc.map((c) => jogadorDe(c, rnd)), nos = [jogadorEu()], eles = [];
-      if (!pl.duplas) { eles.push(conv[0] || jogadorDe(genteDaCasa(1, usados, rnd)[0], rnd)); }
+      const conv = pl.esc.map((c) => jogadorDe(c, rnd)), nos = [jogadorEu()], eles = [], D = Quadras.dif(pl.dif, 'ten'), nvEu = nivelDe(nos[0].b);
+      if (!pl.duplas) { eles.push(conv[0] || jogadorDe(genteDaCasa(1, usados, rnd, nvEu + D.nv)[0], rnd)); }
       else {
         if (pl.parc >= 0) nos.push(conv[pl.parc]);
         conv.forEach((j, i) => { if (i !== pl.parc) eles.push(j); });
-        const falta = (n) => genteDaCasa(n, usados, rnd).map((c) => jogadorDe(c, rnd));
-        if (nos.length < 2) nos.push(falta(1)[0]);
-        if (eles.length < 2) eles.push(...falta(2 - eles.length));
+        const falta = (n, nv) => genteDaCasa(n, usados, rnd, nv).map((c) => jogadorDe(c, rnd));
+        if (nos.length < 2) nos.push(falta(1, nvEu)[0]);
+        if (eles.length < 2) eles.push(...falta(2 - eles.length, nvEu + D.nv));
       }
+      for (const j of eles) if (j.tipo !== 'casa') { const b = j.b = Object.assign({}, j.b); for (const k of ['gol', 'saq', 'vol', 'vel', 'men']) b[k] = clamp(b[k] + D.nv * 0.6, 1, 10); }   // (o amigo continua com o jeito dele; a dificuldade só o deixa num dia melhor ou pior)
       return [nos, eles];
     }
 
@@ -608,12 +624,12 @@
         try { await C.fechar(); } catch (e) { /* ok */ }
         s.manterPreto = true; try { await C.abrirMapa(); } finally { s.manterPreto = false; } try { C.desmontarHud(); } catch (e) { /* ok */ }
         if (C.M) C.M.ocupado = true;
-        res = await partida({ duplas: pl.duplas, piso: pl.piso, fmt: pl.fmt, times: [nos, eles], auto: !!pl.auto, aoPronto: () => { if (LZ.textoNoPreto) LZ.textoNoPreto(''); } });
+        res = await partida({ duplas: pl.duplas, loc: LOCAIS[pl.loc] ? pl.loc : pl.piso === 'saibro' ? 'clube' : 'complexo', dif: pl.dif || 'normal', fmt: pl.fmt, times: [nos, eles], auto: !!pl.auto, tut: !tenD().tut && !pl.auto && !pl.semTut, aoTutorial: () => { tenD().tut = 1; try { C.gravar(); } catch (e) { /* ok */ } }, aoPronto: () => { if (LZ.textoNoPreto) LZ.textoNoPreto(''); } });
       } catch (e) { console.warn('[Tênis] partida:', e); try { limpar(); } catch (e2) { /* ok */ } if (LZ.textoNoPreto) LZ.textoNoPreto(''); }
-      const contas = res ? anotar(res, pl) : null;
+      const treino = !!(res && res.semValer), contas = res && !treino ? anotar(res, pl) : null; if (treino) C.passar(0.25);   // (saiu no meio do tutorial: não conta como partida)
       try { if (api.calarBalao) api.calarBalao(); } catch (e) { /* ok */ }
       await LZ.voltarMapa();
-      if (res) { try { await resultado(res, pl, contas); } catch (e) { console.warn('[Tênis] resultado:', e); } }
+      if (treino) { try { await api.preto(false, 300); } catch (e) { /* ok */ } } else if (res) { try { await resultado(res, pl, contas); } catch (e) { console.warn('[Tênis] resultado:', e); } }
       else { try { await api.preto(false, 300); } catch (e) { /* ok */ } await C.avisoCard(T(TX.semTenis), T(TX.nome)); }
     }
     // as contas da partida: o relógio (a duração de verdade), a estatística, a prática, os corações e os espectros
@@ -623,13 +639,14 @@
       Z.jogos = (Z.jogos | 0) + 1; if (res.venceu) Z.v = (Z.v | 0) + 1; else Z.d = (Z.d | 0) + 1;
       const eu = res.eu || { aces: 0 }; Z.aces = (Z.aces | 0) + (eu.aces | 0);
       const recRali = jogou && res.raliMax > (Z.raliMax | 0) && (Z.jogos > 1); Z.raliMax = Math.max(Z.raliMax | 0, res.raliMax | 0);
-      let pratica = false; if (jogou) { Z.xp = (Z.xp | 0) + 1; pratica = [3, 6, 10, 15, 20].indexOf(Z.xp) >= 0; }
+      let pratica = false; if (jogou) { const x0 = Z.xp || 0; Z.xp = Math.round((x0 + Quadras.dif(pl.dif).xp) * 10) / 10; pratica = [3, 6, 10, 15, 20].some((n) => x0 < n && Z.xp >= n); }
+      const lenda = Quadras.anotarDif(Z, pl.dif || 'normal', res.venceu, jogou);
       Z.ult = { dia: d.dia, sets: res.sets, v: res.venceu, duplas: pl.duplas };
       const ganhos = [];
       if (jogou) for (const c of pl.esc) if (c.tipo === 'amigo' && Z.amigos[c.id] !== d.dia) { Z.amigos[c.id] = d.dia; try { api.Amizade.somar(c.id, 3, false); ganhos.push(c.nome); } catch (e) { /* nada */ } }
       if (jogou) try { Espectros.mover('ativo', 2, 'tênis no complexo'); Espectros.mover('tranquilo', 1, 'tênis com os amigos'); if (res.venceu) Espectros.mover('confiante', 1, 'venceu no tênis'); } catch (e) { /* sem espectros */ }
       C.gravar();
-      return { ganhos, pratica, recRali };
+      return { ganhos, pratica, recRali, lenda };
     }
     async function resultado(res, pl, contas) {
       S().modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ }
@@ -646,6 +663,7 @@
       linhas.push(tt(TX.seus, eu.aces | 0, eu.win | 0, eu.df | 0, eu.err | 0));
       if (res.raliMax >= 4) linhas.push(tt(TX.raliL, res.raliMax) + (contas && contas.recRali ? ' ' + T(TX.recRali) : ''));
       linhas.push(tt(TX.durL, durTxt(res.min)));
+      if (contas && contas.lenda) linhas.push(T(Quadras.TX.lendaAbriu));
       if (contas && contas.pratica) linhas.push(T(TX.pratica));
       if (contas && contas.ganhos.length) { const g = contas.ganhos; linhas.push(tt(TX.amizade, 3, g.length === 1 ? g[0] : g.slice(0, -1).join(', ') + T(TX.e) + g[g.length - 1])); }
       await C.avisoCard(linhas.join('\n'), T(TX.nome) + ' · ' + T(pl.duplas ? TX.duplas : TX.simples));
@@ -656,37 +674,62 @@
     const P = { set: null, A: null, bola: null, sombra: null, rastro: null, marcas: [], aneis: {}, hud: null, kd: null, ku: null, tor: null, fundos: [], raqGeo: null, raqMat: [] };
     let G = null;                                                          // o estado da partida (null fora dela)
     const AX = W_D + MG_X, AZ = L_BASE + MG_Z;                             // a área pintada (meia largura e meio comprimento)
-    // o piso numa textura só: a área de fora, a quadra, as linhas (duplas, simples, saque, o meio e a marca do centro)
-    function texPiso(piso, ppm) {
+    // (8.21.0, pedido do Herick: "não tem mapas diferentes") OS QUATRO LUGARES: o piso muda o jogo (PISOS) e cada um tem o cenário, a luz e a torcida dele
+    const LOCAIS = {
+      complexo: { piso: 'duro', fora: '#2f6f4c', dentro: '#2a5f9e', linha: 0xf4f4f0, ceu: ['#3f86c8', '#8cc4e8', '#dcecf2'], tor: ['#f4f4f0', '#f2c230', '#2a64b8', '#7fb4e8'] },
+      clube: { piso: 'saibro', fora: '#a34a28', dentro: '#b8582f', linha: 0xf2eadc, ceu: ['#4a90cc', '#a9d2e6', '#f6e8c8'], tor: ['#f6efe0', '#d9b070', '#7a3b2a', '#e08a5a'] },
+      grama: { piso: 'grama', fora: '#3f7d3a', dentro: '#5b9a45', linha: 0xf8f8f2, ceu: ['#6aa2cc', '#b4d2e2', '#e8eeee'], tor: ['#f8f8f4', '#e6ddc0', '#5a3a86', '#a98cc8'] },
+      arena: { piso: 'arena', coberta: true, fora: '#14304f', dentro: '#157a86', linha: 0xffffff, ceu: ['#04060c', '#070b14', '#0b1220'], tor: ['#f4f4f0', '#f2c230', '#d8433a', '#f08a5a'] },
+    };
+    const CEU_NOITE = ['#050914', '#0c1528', '#26324c'];
+    // a figurinha do lugar no painel (64 x 32): o céu, o fundo e a quadra em perspectiva
+    function miniLugar(id, g, w, h) {
+      const L = LOCAIS[id], R = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x, y, a, b); }; R(L.ceu[1], 0, 0, w, h);
+      if (id === 'complexo') { for (let i = 0; i < 6; i++) R(i % 2 ? '#8c98a8' : '#a8b2be', i * 11, 2 + (i * 5) % 6, 9, 14); R('#2f6a3a', 0, 11, w, 3); }
+      else if (id === 'clube') { R('#f0e2c4', 18, 3, 28, 10); R('#a8452a', 16, 1, 32, 3); for (let i = 0; i < 5; i++) R('#5a7a94', 20 + i * 5, 6, 3, 4); R('#3f7a3a', 0, 9, 14, 5); R('#3f7a3a', 50, 9, 14, 5); }
+      else if (id === 'grama') { R('#1f4a32', 0, 6, w, 8); for (let i = 0; i < 16; i++) R(i % 2 ? '#a98cc8' : '#f4f4f0', i * 4 + 1, 9, 2, 2); R('#5a3a86', 24, 1, 16, 5); }
+      else { for (let y = 0; y < 13; y += 3) for (let x = 0; x < w; x += 3) R(['#2a3a5a', '#d8433a', '#f4f4f0', '#3a4a6a'][(x * 7 + y * 3) % 4], x, y, 2, 2); R('#f2c230', 0, 13, w, 1); }
+      R(L.fora, 0, 14, w, h - 14);
+      for (let y = 16; y < 31; y++) { const k = (y - 16) / 15, m = 12 + k * 13; R(L.dentro, w / 2 - m, y, m * 2, 1); R('#fff', w / 2 - m, y, 1, 1); R('#fff', w / 2 + m - 1, y, 1, 1); if (y === 16 || y === 30) R('#fff', w / 2 - m, y, m * 2, 1); }
+      R('#10151f', 12, 21, 40, 2); R('#fff', 12, 20, 40, 1);
+    }
+    // o piso numa textura só: a área de fora, a de dentro e o grão (as linhas são outra malha, com a medida exata: Quadras.cenario.linhas)
+    function texPiso(L, ppm) {
       const W = Math.round(AX * 2 * ppm), H = Math.round(AZ * 2 * ppm), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-      const u = (x) => (x + AX) * ppm, v = (z) => (z + AZ) * ppm, sb = piso === 'saibro';
-      g.fillStyle = sb ? '#b4532c' : '#2f7a4f'; g.fillRect(0, 0, W, H);
-      if (!sb) { g.fillStyle = '#2a5f9e'; g.fillRect(u(-W_D), v(-L_BASE), W_D * 2 * ppm, L_BASE * 2 * ppm); }
-      // o grão do piso (o saibro com as manchas das varridas; o duro, um quase nada)
-      for (let i = 0; i < (sb ? 2600 : 900); i++) { const x = Math.random() * W, y = Math.random() * H, c = sb ? (Math.random() < 0.5 ? 'rgba(90,30,10,0.09)' : 'rgba(255,200,150,0.07)') : (Math.random() < 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.04)'); g.fillStyle = c; g.fillRect(x, y, sb ? 3 : 2, sb ? 2 : 1); }
-      if (sb) for (let k = 0; k < 14; k++) { g.fillStyle = 'rgba(120,40,15,0.05)'; g.fillRect(0, Math.random() * H, W, ppm * (0.3 + Math.random())); }
-      const lw = Math.max(2, Math.round(0.05 * ppm)), lb = Math.max(3, Math.round(0.1 * ppm)); g.fillStyle = sb ? '#efe6d8' : '#f4f4f0';
-      const hl = (x0, x1, z, w) => g.fillRect(u(x0), v(z) - w / 2, (x1 - x0) * ppm, w), vl = (x, z0, z1, w) => g.fillRect(u(x) - w / 2, v(z0), w, (z1 - z0) * ppm);
-      hl(-W_D, W_D, -L_BASE, lb); hl(-W_D, W_D, L_BASE, lb);                      // as linhas de base
-      vl(-W_D, -L_BASE, L_BASE, lw); vl(W_D, -L_BASE, L_BASE, lw); vl(-W_S, -L_BASE, L_BASE, lw); vl(W_S, -L_BASE, L_BASE, lw);   // duplas e simples
-      hl(-W_S, W_S, -L_SAQ, lw); hl(-W_S, W_S, L_SAQ, lw); vl(0, -L_SAQ, L_SAQ, lw);                                         // as linhas de saque e a do meio
-      vl(0, -L_BASE, -L_BASE + 0.1, lw); vl(0, L_BASE - 0.1, L_BASE, lw);                                                   // a marca do centro
-      g.fillStyle = 'rgba(244,244,240,0.18)'; g.font = '700 ' + Math.round(0.7 * ppm) + 'px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.save(); g.translate(u(0), v(L_BASE + 3.2)); g.fillText('A&E', 0, 0); g.restore(); g.save(); g.translate(u(0), v(-L_BASE - 3.2)); g.rotate(Math.PI); g.fillText('A&E', 0, 0); g.restore();
-      const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; try { t.anisotropy = 1; } catch (e) { /* ok */ }
-      return t;
+      const u = (x) => (x + AX) * ppm, v = (z) => (z + AZ) * ppm, rs = rndDe(8219);
+      g.fillStyle = L.fora; g.fillRect(0, 0, W, H);
+      if (L.piso !== 'grama') { g.fillStyle = L.dentro; g.fillRect(u(-W_D), v(-L_BASE), W_D * 2 * ppm, L_BASE * 2 * ppm); }
+      if (L.piso === 'duro' || L.piso === 'arena') { g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(u(-W_S), v(-L_SAQ), W_S * 2 * ppm, L_SAQ * 2 * ppm); }
+      if (L.piso === 'saibro') {                                           // as varridas (curvas compridas), a borda mais escura e o pisado no fundo
+        for (let k = 0; k < 70; k++) { g.strokeStyle = k % 2 ? 'rgba(90,34,14,0.07)' : 'rgba(255,214,170,0.07)'; g.lineWidth = 2 + rs() * 5; const y = rs() * H; g.beginPath(); g.moveTo(0, y); g.quadraticCurveTo(W / 2, y + (rs() - 0.5) * 60, W, y + (rs() - 0.5) * 30); g.stroke(); }
+        for (const z of [-L_BASE - 0.5, L_BASE + 0.5]) for (let k = 0; k < 220; k++) { g.fillStyle = 'rgba(80,30,12,0.10)'; g.fillRect(u((rs() + rs() + rs() - 1.5) * 4.4), v(z + (rs() - 0.5) * 1.8), 2 + rs() * 7, 1 + rs() * 2); }
+      } else if (L.piso === 'grama') {                                     // o corte em faixas (clara e escura), e a grama gasta na linha de base e no saque
+        const n = 14; for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? '#5b9a45' : '#4f8c3d'; g.fillRect(u(-W_D - 1.8), v(-L_BASE - 2.6) + i * (L_BASE * 2 + 5.2) * ppm / n, (W_D * 2 + 3.6) * ppm, (L_BASE * 2 + 5.2) * ppm / n + 1); }
+        for (const z of [-L_BASE - 0.25, L_BASE + 0.25]) for (let k = 0; k < 500; k++) { const a = (rs() + rs() + rs() - 1.5) * 3.6; g.fillStyle = k % 3 ? 'rgba(178,156,96,0.20)' : 'rgba(140,118,70,0.18)'; g.fillRect(u(a), v(z + (rs() + rs() - 1) * 0.8), 2 + rs() * 6, 1 + rs() * 2); }
+      } else for (const z of [-L_BASE - 0.4, L_BASE + 0.4]) for (let k = 0; k < 60; k++) { g.fillStyle = 'rgba(12,18,30,0.06)'; g.fillRect(u((rs() + rs() + rs() - 1.5) * 4), v(z + (rs() - 0.5) * 1.6), 4 + rs() * 12, 1); }   // as marcas de tênis
+      for (let i = 0; i < 1400; i++) { g.fillStyle = rs() < 0.5 ? 'rgba(0,0,0,0.045)' : 'rgba(255,255,255,0.04)'; g.fillRect(rs() * W, rs() * H, 2, 1); }
+      g.fillStyle = 'rgba(255,255,255,0.20)'; g.font = '700 ' + Math.round(0.95 * ppm) + 'px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (L.piso !== 'saibro') { g.save(); g.translate(u(0), v(L_BASE + 3.4)); g.fillText('A&E', 0, 0); g.restore(); g.save(); g.translate(u(0), v(-L_BASE - 3.4)); g.rotate(Math.PI); g.fillText('A&E', 0, 0); g.restore(); }
+      const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; return t;
+    }
+    // as linhas com a beirada de FORA na medida da regra (é a mesma medida que decide se a bola foi dentro)
+    function linhasDaQuadra() {
+      const a = LARG.lado, b = LARG.base, m = LARG.saque / 2, L = [];
+      for (const q of [-1, 1]) { L.push([-W_D, q > 0 ? L_BASE - b : -L_BASE, W_D, q > 0 ? L_BASE : -L_BASE + b]); for (const W of [W_D, W_S]) L.push([q > 0 ? W - a : -W, -L_BASE, q > 0 ? W : -W + a, L_BASE]);
+        L.push([-W_S, q > 0 ? L_SAQ - a : -L_SAQ, W_S, q > 0 ? L_SAQ : -L_SAQ + a]); L.push([-m, q > 0 ? L_BASE - 0.32 : -L_BASE, m, q > 0 ? L_BASE : -L_BASE + 0.32]); }
+      L.push([-m, -L_SAQ, m, L_SAQ]); return L;
     }
     // a rede: a malha (textura com os furinhos, transparente) caindo do poste até o meio
     function criarRede(set) {
       const cv = document.createElement('canvas'); cv.width = 128; cv.height = 32; const g = cv.getContext('2d');
-      g.clearRect(0, 0, 128, 32); g.strokeStyle = 'rgba(20,24,20,0.9)'; g.lineWidth = 1;
+      g.clearRect(0, 0, 128, 32); g.strokeStyle = 'rgba(16,20,26,0.95)'; g.lineWidth = 1;
       for (let x = 0.5; x < 128; x += 4) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 32); g.stroke(); }
       for (let y = 0.5; y < 32; y += 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); }
-      const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(10, 1.2); tx.magFilter = THREE.NearestFilter; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false;
+      const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(10, 1.2); tx.magFilter = THREE.NearestFilter; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 2;
       const N = 24, pos = new Float32Array((N + 1) * 2 * 3), uv = new Float32Array((N + 1) * 2 * 2), idx = [];
       for (let i = 0; i <= N; i++) { const x = -X_POSTE + 2 * X_POSTE * i / N, h = alturaRede(x) - 0.03; pos.set([x, h, 0, x, 0.04, 0], i * 6); uv.set([i / N, 1, i / N, 0], i * 4); if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tx, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, depthWrite: false })); set.add(m); P.rede = m;
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tx, transparent: true, alphaTest: 0.06, side: THREE.DoubleSide, depthWrite: false })); set.add(m); P.rede = m;
     }
     // o alambrado (a tela de arame: textura transparente numa faixa; os 4 lados)
     function telaArame() {
@@ -694,117 +737,102 @@
       g.beginPath(); g.moveTo(0, 16); g.lineTo(16, 0); g.lineTo(32, 16); g.lineTo(16, 32); g.closePath(); g.stroke();
       const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t;
     }
-    function faixaPano(txt, w, h, fundo, cor) {
-      let tx = null;
-      if (!tx) {   // (8.0.42) a textura própria: a fonte do letreiro da cidade não tem o Ê de SILÊNCIO
-        const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.max(16, Math.round(256 * h / w)); const g = cv.getContext('2d'); g.fillStyle = fundo; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = cor; g.font = '700 ' + Math.round(cv.height * 0.55) + 'px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, cv.width / 2, cv.height / 2); tx = new THREE.CanvasTexture(cv); tx.magFilter = THREE.NearestFilter; }
-      return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx }));
-    }
-    // ---------------------------------------------------------------- A TORCIDA 2D (como a do basquete: uma malha, um atlas; recortes pixelados)
-    //   Cada torcedor é um quadradinho com textura, de frente para a câmera da TV (que fica atrás de uma das linhas de base). A
-    //   arquibancada dos dois lados da quadra. Metade torce para cada lado (a camiseta mostra: clara para o nosso time, azul para o
-    //   outro). Quadros: sentado, aplaudindo (braços para cima) e as mãos na cabeça (o "uuh").
-    const TOR = { W: 32, H: 40, NV: 6, w: 0.56, h: 0.7 };
-    const CAMISA_TOR = [['#f4f4f0', '#f2c230', '#e8e2d0'], ['#2a64b8', '#1f3a6a', '#4f9ae8']];
-    function atlasTorcida() {
-      const cv = document.createElement('canvas'); cv.width = TOR.W * TOR.NV; cv.height = TOR.H * 6; const g = cv.getContext('2d');
-      const PEL = ['#f1c27d', '#c68642', '#8d5524', '#e0ac69', '#5a3a22', '#c68642'], CAB = ['#1c140f', '#5a3a22', '#1c140f', '#d8b060', '#2a1a10', '#1c140f'];
-      for (let tm = 0; tm < 2; tm++) for (let fr = 0; fr < 3; fr++) for (let v = 0; v < TOR.NV; v++) {
-        const ox = v * TOR.W, oy = (tm * 3 + fr) * TOR.H, cam = CAMISA_TOR[tm][v % 3], pe = PEL[v], hc = CAB[v], r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(ox + x, oy + y, w, h); };
-        r(8, 22, 16, 18, cam); r(13, 22, 6, 2, tm ? '#f4f4f0' : '#1c2a3a'); r(14, 20, 4, 2, pe);
-        if (fr === 0) { r(5, 23, 3, 6, cam); r(24, 23, 3, 6, cam); r(5, 29, 3, 7, pe); r(24, 29, 3, 7, pe); r(7, 35, 4, 2, pe); r(21, 35, 4, 2, pe); }
-        else if (fr === 1) { r(4, 18, 4, 5, cam); r(24, 18, 4, 5, cam); r(4, 9, 4, 9, pe); r(24, 9, 4, 9, pe); r(3, 4, 6, 5, pe); r(23, 4, 6, 5, pe); }
-        else { r(5, 20, 3, 4, cam); r(24, 20, 3, 4, cam); r(6, 9, 3, 11, pe); r(23, 9, 3, 11, pe); r(8, 6, 4, 4, pe); r(20, 6, 4, 4, pe); }
-        r(10, 8, 12, 12, pe); r(13, 12, 2, 2, '#111'); r(18, 12, 2, 2, '#111');
-        if (fr === 1) r(14, 16, 4, 3, '#3a0a0a'); else if (fr === 2) { r(14, 17, 4, 2, '#3a0a0a'); } else r(14, 17, 4, 1, '#5a2a1a');
-        if (v === 0) { r(10, 6, 12, 3, hc); r(10, 9, 2, 3, hc); r(20, 9, 2, 3, hc); }
-        else if (v === 1) { r(9, 5, 14, 4, '#f4f4f0'); r(8, 9, 16, 2, '#c8352b'); }   // o boné
-        else if (v === 2) { r(9, 5, 14, 4, hc); r(8, 8, 3, 13, hc); r(21, 8, 3, 13, hc); }
-        else if (v === 3) { r(9, 4, 14, 5, '#f2e6c0'); r(7, 8, 18, 2, '#f2e6c0'); }   // o chapéu de sol
-        else if (v === 4) { r(8, 2, 16, 7, hc); r(7, 5, 2, 7, hc); r(23, 5, 2, 7, hc); }
-        else { r(10, 6, 12, 3, hc); r(10, 9, 12, 2, '#f4f4f0'); }   // a faixa na testa
-      }
-      const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t;
-    }
-    function torcida2D(set, rs) {
-      const fas = [];
-      for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) for (let z = -13.6; z <= 13.6; z += 0.62) {
-        if (rs() < 0.32) continue;
-        fas.push({ x: sx * (AX + 1.75 + i * 0.95) + (rs() - 0.5) * 0.1, y0: 0.38 * (i + 1) + 0.02, z: z + (rs() - 0.5) * 0.14, v: Math.floor(rs() * TOR.NV), tm: rs() < 0.55 ? 0 : 1, fr: 0, alvo: 0, t: 0, atraso: 0, ph: rs() * 6, pulo: 0, dur: 1 });
-      }
-      const n = fas.length, pos = new Float32Array(n * 12), uv = new Float32Array(n * 8), nor = new Float32Array(n * 12), idx = new Uint32Array(n * 6);
-      const geo = new THREE.BufferGeometry(); const Tt = { geo, pos, uv, fas, vivos: [], tIdle: 0 }; P.tor = Tt;
-      fas.forEach((f, k) => { f.k = k; for (let q = 0; q < 4; q++) nor[k * 12 + q * 3 + 2] = 1; idx.set([k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3], k * 6); quadroFa(f, 0); alturaFa(f, 0); });
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
-      geo.computeBoundingSphere();
-      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: atlasTorcida(), alphaTest: 0.5, side: THREE.DoubleSide })); set.add(m); Tt.m = m;
-    }
-    function quadroFa(f, fr) {
-      const Tt = P.tor, k = f.k * 8, W = TOR.W * TOR.NV, Hh = TOR.H * 6, u0 = (f.v * TOR.W + 0.5) / W, u1 = ((f.v + 1) * TOR.W - 0.5) / W, row = f.tm * 3 + fr, v1 = 1 - (row * TOR.H + 0.5) / Hh, v0 = 1 - ((row + 1) * TOR.H - 0.5) / Hh;
-      Tt.uv[k] = u0; Tt.uv[k + 1] = v0; Tt.uv[k + 2] = u1; Tt.uv[k + 3] = v0; Tt.uv[k + 4] = u1; Tt.uv[k + 5] = v1; Tt.uv[k + 6] = u0; Tt.uv[k + 7] = v1; f.fr = fr; Tt.sujoUv = true;
-    }
-    function alturaFa(f, dy) {                                             // o quadradinho de frente para a câmera (no plano x-y: a câmera olha ao longo do z)
-      const Tt = P.tor, k = f.k * 12, x0 = f.x - TOR.w / 2, x1 = f.x + TOR.w / 2, y0 = f.y0 + dy, y1 = y0 + TOR.h;
-      Tt.pos[k] = x0; Tt.pos[k + 1] = y0; Tt.pos[k + 2] = f.z; Tt.pos[k + 3] = x1; Tt.pos[k + 4] = y0; Tt.pos[k + 5] = f.z; Tt.pos[k + 6] = x1; Tt.pos[k + 7] = y1; Tt.pos[k + 8] = f.z; Tt.pos[k + 9] = x0; Tt.pos[k + 10] = y1; Tt.pos[k + 11] = f.z; Tt.sujoPos = true;
-    }
-    // a torcida reage: time = quem fez o ponto (-1 = os dois lados); forte = o ponto bonito (levanta mais gente, por mais tempo); uuh = o quase
+    // ---------------------------------------------------------------- A TORCIDA (8.21.0): as figuras do estádio (crowd.avulsa, pelo Quadras.plateia): frente, lado e costas,
+    //   todo mundo olhando para a quadra. Uma chamada de desenho; o movimento é da placa de vídeo. time = quem fez o ponto (-1 = os dois); uuh = o quase
     function torcidaPonto(time, forte, uuh) {
-      const Tt = P.tor; if (!Tt) return;
-      if (uuh) { som('uuh', 0.5); } else if (forte) som('palmas', 0.6, 2.2); else som('palmas', 0.32, 1.4);
-      for (const f of Tt.fas) {
-        if (uuh) { if (Math.random() < 0.45) { f.alvo = 2; f.dur = 1.1 + Math.random() * 0.5; } else continue; }
-        else if (time < 0 || f.tm === time) { if (!forte && Math.random() < 0.55) continue; f.alvo = 1; f.dur = (forte ? 2.4 : 1.2) + Math.random() * 0.4; }
-        else if (forte && Math.random() < 0.3) { f.alvo = 2; f.dur = 1.2 + Math.random() * 0.4; } else continue;
-        f.t = f.dur; f.atraso = Math.random() * 0.3; if (Tt.vivos.indexOf(f) < 0) Tt.vivos.push(f);
-      }
-      G.torcidaEmPe = G.t + (forte ? 2.6 : 1.3);
+      const Tt = P.tor; if (!Tt || (G && G.tut)) return;
+      if (uuh) { som('uuh', 0.5); Tt.vibrar(-1, 0.12, 0.5); return; }
+      som('palmas', forte ? 0.6 : 0.32, forte ? 2.2 : 1.4); Tt.vibrar(time, forte ? 0.8 : 0.3, forte ? 2.4 : 1.2, forte);
+      if (forte && time >= 0) Tt.vibrar(1 - time, 0.2, 1.2);
+      if (G) G.torcidaEmPe = G.t + (forte ? 2.6 : 1.3);
     }
-    function tickTorcida(dt) {
-      const Tt = P.tor; if (!Tt) return;
-      if ((Tt.tIdle -= dt) <= 0) { Tt.tIdle = 0.4 + Math.random() * 0.5; const f = Tt.fas[Math.floor(Math.random() * Tt.fas.length)]; if (f && !f.t) { f.alvo = 0; f.t = f.dur = 0.45; f.atraso = 0; f.pulo = 1; Tt.vivos.push(f); } }
-      for (let i = Tt.vivos.length - 1; i >= 0; i--) {
-        const f = Tt.vivos[i]; if (f.atraso > 0) { f.atraso -= dt; continue; }
-        if (f.fr !== f.alvo) quadroFa(f, f.alvo);
-        f.t -= dt; const e = f.dur - f.t;
-        const dy = f.alvo === 1 ? Math.abs(Math.sin(f.ph + e * 9)) * 0.15 * Math.min(1, f.t / 0.5) : f.pulo ? Math.sin(Math.min(1, e / f.dur) * Math.PI) * 0.05 : 0;
-        alturaFa(f, f.t > 0 ? dy : 0);
-        if (f.t <= 0) { f.t = 0; f.pulo = 0; if (f.fr !== 0) quadroFa(f, 0); f.alvo = 0; Tt.vivos.splice(i, 1); }
-      }
-      if (Tt.sujoUv) { Tt.geo.attributes.uv.needsUpdate = true; Tt.sujoUv = false; } if (Tt.sujoPos) { Tt.geo.attributes.position.needsUpdate = true; Tt.sujoPos = false; }
-    }
-    function montar(piso, noite) {
+    const arquib = (g, gente, o, rs) => Quadras.cenario.arquib(g, gente, o, rs);
+    // OS CENÁRIOS. Cada um devolve a gente (para a plateia) e monta tudo na geometria g (uma malha só)
+    const CEN = {
+      complexo(g, set, gente, rs, noite) {
+        const K = Quadras.cenario, cor = '#1f4a32', aco = '#2a3a30', XF = AX + 0.15, ZF = AZ + 0.15, HF = 3.2;
+        g.box(150, 0.04, 150, noite ? '#2c3c30' : '#5a8648', 0, -0.12, 0); g.box(AX * 2 + 12, 0.04, AZ * 2 + 9, '#7c7f80', 0, -0.07, 0);
+        for (let z = -ZF; z <= ZF + 0.01; z += 3.6) for (const sx of [-1, 1]) g.box(0.09, 1.25, 0.09, aco, sx * XF, 0, z);
+        for (let x = -XF; x <= XF + 0.01; x += 3.05) for (const sz of [-1, 1]) g.box(0.09, HF, 0.09, aco, x, 0, sz * ZF);
+        for (const sx of [-1, 1]) g.box(0.12, 0.95, ZF * 2, cor, sx * XF, 0, 0); for (const sz of [-1, 1]) { g.box(XF * 2, 1.7, 0.12, cor, 0, 0, sz * ZF); g.box(XF * 2, 0.07, 0.1, aco, 0, HF - 0.07, sz * ZF); }
+        P.fundos = []; for (const sz of [-1, 1]) { const t = telaArame(), alt = HF - 1.7; t.repeat.set(XF * 2 / 0.35, alt / 0.35); const m = new THREE.Mesh(new THREE.PlaneGeometry(XF * 2, alt), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, depthWrite: false })); m.position.set(0, 1.7 + alt / 2, sz * ZF); set.add(m); P.fundos.push(m); }
+        for (const sz of [-1, 1]) { K.placa(set, T(TX.faixa1), 9, 0.8, '#6a3fa0', '#f2c230', 0, 0.85, sz * (ZF - 0.08), sz > 0 ? Math.PI : 0); for (const [x, t, f, c] of [[-6.6, 'ZAP ZAP', '#0f6b3c', '#ffffff'], [6.6, 'A&E TV', '#c8352b', '#ffffff']]) K.placa(set, t, 3, 0.7, f, c, x, 0.85, sz * (ZF - 0.08), sz > 0 ? Math.PI : 0); }
+        for (const sx of [-1, 1]) { K.placa(set, T(sx > 0 ? TX.faixa2 : TX.faixa3), 6, 0.5, '#1c2a3a', '#f4f4f0', sx * (XF - 0.08), 0.5, 0, sx > 0 ? -Math.PI / 2 : Math.PI / 2); arquib(g, gente, { eixo: 'x', lado: sx, ini: AX + 1.6, n: 5, meio: 14.2, cor: '#6d7580', banco: '#f2c230', banco2: '#2a64b8', cheio: 0.68 }, rs); }
+        for (const sz of [-1, 1]) arquib(g, gente, { eixo: 'z', lado: sz, ini: AZ + 1.4, n: 3, meio: 8.6, cor: '#6d7580', banco: '#2a64b8', cheio: 0.62 }, rs);
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * (AX + 7.4), z = sz * (AZ + 1); g.box(0.28, 11, 0.28, '#6a7078', x, 0, z); for (let k = 0; k < 3; k++) g.box(1.9, 0.42, 0.4, noite ? '#fff6d0' : '#c8ccd0', x - sx * 0.3, 10 + k * 0.5, z, noite ? '#fffbe8' : '#d8dce0'); }
+        for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; K.arvore(g, Math.cos(a) * (21 + rs() * 5), Math.sin(a) * (28 + rs() * 4), rs); }
+        for (let i = 0; i < 9; i++) for (const sz of [-1, 1]) { const w = 7 + rs() * 5; K.predio(g, -42 + i * 10.5, sz * (44 + rs() * 7), w, 9 + rs() * 20, 7, ['#8c96a4', '#b09a86', '#6f7f92', '#a8a49a', '#94705c'][i % 5], noite, rs, 0, -sz); }
+        for (let i = 0; i < 6; i++) for (const sx of [-1, 1]) K.predio(g, sx * (42 + rs() * 6), -26 + i * 10.5, 7, 9 + rs() * 16, 7 + rs() * 3, ['#9a8a7c', '#7d8a98', '#a89c8c'][i % 3], noite, rs, -sx, 0);
+      },
+      clube(g, set, gente, rs, noite) {
+        const K = Quadras.cenario, XF = AX + 0.2, ZF = AZ + 0.2, sebe = '#2f6a36', sebe2 = '#3a7a40', mad = '#8a5a34', crem = '#f0e2c4';
+        g.box(150, 0.04, 150, noite ? '#2c3c2c' : '#6a9350', 0, -0.12, 0); g.box(AX * 2 + 14, 0.04, AZ * 2 + 10, '#c9b48c', 0, -0.07, 0);
+        // a cerca viva em volta (blocos de tamanhos diferentes) com as treliças e as faixas
+        for (const sx of [-1, 1]) for (let z = -ZF; z < ZF; z += 1.5) g.box(0.7, 0.8 + rs() * 0.14, 1.52, rs() < 0.5 ? sebe : sebe2, sx * (XF + 0.3), 0, z + 0.75); for (const sz of [-1, 1]) for (let x = -XF; x < XF; x += 1.5) g.box(1.52, 2.0 + rs() * 0.2, 0.8, rs() < 0.5 ? sebe : sebe2, x + 0.75, 0, sz * (ZF + 0.4));
+        for (const sz of [-1, 1]) { K.placa(set, T(TX.clube).toUpperCase(), 7, 0.75, '#1f4a32', '#f6efe0', 0, 1.0, sz * (ZF - 0.05), sz > 0 ? Math.PI : 0, '#d9b070'); for (const x of [-6, 6]) K.placa(set, x < 0 ? 'A&E' : 'ZAP ZAP', 2.8, 0.6, '#f0e2c4', '#7a3b2a', x, 1.0, sz * (ZF - 0.05), sz > 0 ? Math.PI : 0); }
+        // de um lado, o terraço de madeira: guarda-sóis, mesas e gente almoçando; do outro, a arquibancadinha de madeira debaixo das árvores
+        const xt = AX + 4.4; g.box(6.4, 0.42, 29, mad, xt, 0, 0, '#a8744a'); g.box(0.08, 0.08, 29, '#f4f4f0', xt - 3.15, 1.22, 0); for (let z = -14.4; z <= 14.5; z += 1.6) g.box(0.07, 0.86, 0.07, '#f4f4f0', xt - 3.15, 0.42, z);
+        for (let k = 0; k < 8; k++) { const z = -12.4 + k * 3.55, x = xt - 1.2 + (k % 2) * 1.5, cg = k % 2 ? '#c8352b' : '#f4efe0'; g.box(0.09, 2.5, 0.09, '#d8d0c0', x, 0.42, z); g.box(2.5, 0.12, 2.5, cg, x, 2.78, z); g.box(1.6, 0.18, 1.6, k % 2 ? '#f4efe0' : '#c8352b', x, 2.9, z); g.box(0.95, 0.07, 0.95, '#f4f4f0', x, 1.14, z); g.box(0.1, 0.72, 0.1, '#8a8a8a', x + 0.12, 0.42, z); g.box(0.09, 0.2, 0.09, '#f2a030', x - 0.2, 1.21, z + 0.2); g.box(0.2, 0.05, 0.2, '#e8e0d0', x + 0.2, 1.21, z - 0.2);
+          for (const [dx, dz] of [[-0.95, 0], [0.95, 0], [0, 0.95], [0, -0.95]]) { g.box(0.44, 0.42, 0.44, '#d8d0c0', x + dx, 0.42, z + dz); if (rs() < 0.8) gente.push({ x: x + dx, y: 0.86, z: z + dz, ax: rs() < 0.7 ? 0 : x, az: z * 0.6, tm: rs() < 0.5 ? 0 : 1 }); } }
+        for (let z = -13; z <= 13; z += 1.3) if (rs() < 0.55) gente.push({ x: xt - 2.8, y: 0.42, z, ax: 0, az: z * 0.5, tm: rs() < 0.5 ? 0 : 1, pe: true });
+        arquib(g, gente, { eixo: 'x', lado: -1, ini: AX + 1.9, n: 4, meio: 13.6, cor: '#7a5236', piso: '#946642', banco: '#b98a5a', cheio: 0.62 }, rs);
+        // a sede do clube num fundo; a piscina e os coqueiros no outro
+        { const z = -(AZ + 13); g.box(32, 5.2, 8, crem, 0, 0, z); g.box(33.4, 0.5, 9.4, '#a8452a', 0, 5.2, z); g.box(30, 1.3, 6.6, '#b8523a', 0, 5.7, z); g.box(8, 2.4, 5, crem, 0, 6.6, z); g.box(9, 0.9, 6, '#a8452a', 0, 9, z); for (let i = 0; i < 9; i++) { const x = -14 + i * 3.5; g.box(1.7, 2.3, 0.1, noite ? '#ffe2a0' : '#5a7a94', x, 1.5, z + 4.02); g.box(1.95, 0.14, 0.24, '#ffffff', x, 1.36, z + 4.04); g.box(0.26, 5.0, 0.26, '#ffffff', x + 1.75, 0, z + 5.6); } g.box(33, 0.24, 2.2, '#e8d8b8', 0, 4.9, z + 5); K.placa(set, T(TX.clube).toUpperCase(), 9, 0.8, '#a8452a', '#f6efe0', 0, 4.95, z + 6.16, 0); g.box(1.4, 1.4, 0.1, '#ffffff', 0, 7.2, z + 2.52); g.box(0.08, 0.55, 0.06, '#1c1c1f', 0, 7.85, z + 2.6); g.box(0.4, 0.08, 0.06, '#1c1c1f', 0.18, 7.85, z + 2.6); }
+        { const z = AZ + 13; g.box(24, 0.3, 11, '#e8dcc4', 0, 0, z); g.box(18, 0.06, 6.4, noite ? '#2a5a7a' : '#4fb0d0', 0, 0.3, z); for (let i = 0; i < 6; i++) { const x = -9 + i * 3.6; g.box(0.8, 0.3, 1.9, '#ffffff', x, 0.3, z - 4.6); g.box(0.8, 0.5, 0.1, '#ffffff', x, 0.6, z - 5.5); K.coqueiro(g, x * 1.35, z + 6.4, rs); } g.box(14, 3.4, 4, crem, 0, 0, z + 12); g.box(15, 0.5, 5, '#a8452a', 0, 3.4, z + 12); }
+        for (let i = 0; i < 34; i++) { const a = i / 34 * 6.283, x = Math.cos(a) * (24 + rs() * 7), z = Math.sin(a) * (34 + rs() * 6); if (Math.abs(x) > 17 || Math.abs(z) > 41) K.arvore(g, x, z, rs, ['#4a8a45', '#3b7a3f', '#6a9a48']); }
+        for (const [x, z] of [[-XF + 0.7, -9], [XF - 0.7, 9]]) { g.box(0.07, 1.6, 0.07, mad, x, 0, z); g.box(0.16, 0.12, 1.5, '#5a3a22', x, 0, z + 0.4); }   // o escovão que varre o saibro
+      },
+      grama(g, set, gente, rs, noite) {
+        const K = Quadras.cenario, verde = '#1f4a32', verde2 = '#2a5c40', XF = AX + 0.15, ZF = AZ + 0.15, flor = ['#a98cc8', '#f4f4f0', '#7a58a8', '#e8c8dc'];
+        g.box(150, 0.04, 150, noite ? '#263a28' : '#58904a', 0, -0.12, 0); g.box(AX * 2 + 16, 0.04, AZ * 2 + 14, '#8c8a80', 0, -0.07, 0);
+        for (const sx of [-1, 1]) g.box(0.16, 1.0, ZF * 2, verde, sx * XF, 0, 0); for (const sz of [-1, 1]) g.box(XF * 2, 1.7, 0.16, verde, 0, 0, sz * ZF);
+        for (const sz of [-1, 1]) { g.box(XF * 2, 0.3, 0.5, '#3a2a1c', 0, 1.7, sz * (ZF + 0.3)); for (let x = -XF + 0.2; x < XF; x += 0.34) g.box(0.3, 0.2 + rs() * 0.14, 0.3, flor[Math.floor(rs() * 4)], x, 1.98, sz * (ZF + 0.3)); K.placa(set, T(TX.grama).toUpperCase(), 6.4, 0.7, verde, '#f4f4f0', 0, 0.9, sz * (ZF - 0.1), sz > 0 ? Math.PI : 0); }
+        for (const sx of [-1, 1]) { for (let z = -ZF + 0.3; z < ZF; z += 0.42) g.box(0.3, 0.18 + rs() * 0.12, 0.34, flor[Math.floor(rs() * 4)], sx * (XF + 0.3), 0.98, z); g.box(0.5, 0.98, ZF * 2, '#3a2a1c', sx * (XF + 0.32), 0, 0); arquib(g, gente, { eixo: 'x', lado: sx, ini: AX + 1.8, n: 7, meio: 16, cor: verde2, piso: '#35694a', banco: '#1c3f2c', cheio: 0.86 }, rs); }
+        for (const sz of [-1, 1]) arquib(g, gente, { eixo: 'z', lado: sz, ini: AZ + 1.6, n: 6, meio: 11, cor: verde2, piso: '#35694a', banco: '#1c3f2c', cheio: 0.84, vao: 2.8 }, rs);
+        // o camarote real nos dois fundos: o toldo roxo com a franja dourada, as poltronas e a coroa
+        for (const sz of [-1, 1]) { const z = sz * (AZ + 4), g = new A3.Geo(); g.box(5.4, 2.0, 4.4, '#e8e0cc', 0, 0, z, '#5a3a86'); for (const x of [-2.6, 2.6]) for (const d of [-1.9, 1.9]) g.box(0.16, 2.7, 0.16, '#f2c230', x, 2.0, z + d); g.box(5.8, 0.24, 4.6, '#5a3a86', 0, 4.7, z); g.box(5.9, 0.12, 4.7, '#f2c230', 0, 4.58, z); g.box(1.0, 0.3, 0.3, '#f2c230', 0, 4.94, z - sz * 1.4); for (const x of [-0.4, 0, 0.4]) g.box(0.16, 0.3, 0.16, '#f2c230', x, 5.24, z - sz * 1.4);
+          for (let r0 = 0; r0 < 2; r0++) for (let k = 0; k < 5; k++) { const x = -1.9 + k * 0.95, zz = z + sz * (-1.1 + r0 * 1.4); g.box(0.62, 0.42, 0.55, '#7a2a3a', x, 2.0, zz); g.box(0.62, 0.7, 0.12, '#7a2a3a', x, 2.0, zz + sz * 0.32); gente.push({ x, y: 2.44, z: zz, ax: 0, az: 0, tm: k % 2 }); }
+          const m = g.malha(P.A.MAT); set.add(m); P.fundos.push(m); }   // (o camarote do lado da câmera some, como o arame)
+        for (const sx of [-1, 1]) { const x = sx * (AX + 9.6); g.box(3.4, 0.28, 34, verde, x, 6.0, 0); for (let z = -15; z <= 15; z += 6) g.box(0.24, 6, 0.24, verde, x + sx * 1.2, 0, z); }   // a cobertura das arquibancadas
+        for (const [sx, sz] of [[-1, -1], [1, 1]]) { const x = sx * (AX - 0.2), z = sz * (AZ + 3.8); g.box(3.6, 4.2, 0.4, '#16301f', x, 1.2, z); K.placa(set, 'A&E', 2.6, 1.2, '#16301f', '#f2c230', x, 4.2, z - sz * 0.22, sz > 0 ? Math.PI : 0); }
+        for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; K.arvore(g, Math.cos(a) * (27 + rs() * 7), Math.sin(a) * (35 + rs() * 7), rs, ['#2f6a3a', '#3b7a3f', '#2a5c34']); }
+        { const z = -52, es = (c) => (noite ? K.escuro(c, 0.45) : c), tj = es('#5a5450'); g.box(16, 9, 8, es('#a89a84'), 0, 0, z); g.box(17, 0.8, 9, es('#6a6460'), 0, 9, z); g.box(3.2, 17, 3.2, es('#b0a28c'), 0, 0, z + 3); g.box(3.8, 0.6, 3.8, es('#6a6460'), 0, 17, z + 3); g.box(2.4, 3.2, 2.4, tj, 0, 17.6, z + 3); g.box(2.4, 2.4, 0.08, noite ? '#ffeec0' : '#f4efe0', 0, 13.2, z + 4.62); g.box(0.16, 1.0, 0.06, '#1c1c1f', 0, 14.3, z + 4.68); g.box(0.8, 0.16, 0.06, '#1c1c1f', 0.32, 14.3, z + 4.68); for (let i = 0; i < 6; i++) for (const y of [2.2, 5.4]) if (i !== 2 && i !== 3) g.box(1.2, 1.7, 0.08, noite ? '#ffe2a0' : '#4a5a6a', -6.6 + i * 2.64, y, z + 4.02); for (const y of [4.5, 8.5]) g.box(0.9, 1.8, 0.08, noite ? '#ffe2a0' : '#4a5a6a', 0, y, z + 4.62); }   // a torre do relógio lá atrás
+      },
+      arena(g, set, gente, rs) {
+        const K = Quadras.cenario, XF = AX + 0.15, ZF = AZ + 0.15; g.box(120, 0.04, 120, '#0c1422', 0, -0.12, 0);
+        for (const sx of [-1, 1]) g.box(0.2, 1.0, ZF * 2, '#0c1828', sx * XF, 0, 0); for (const sz of [-1, 1]) g.box(XF * 2, 1.4, 0.2, '#0c1828', 0, 0, sz * ZF);
+        // as placas de LED (brilham sozinhas) em volta da quadra
+        for (const sz of [-1, 1]) { const q = [['A&E ARENA', '#f2c230', '#14202e'], ['ZAP ZAP', '#16a34a', '#ffffff'], [T(TX.nome).toUpperCase(), '#d8433a', '#ffffff']]; q.forEach((e, i) => K.placa(set, e[0], 5.4, 0.9, e[1], e[2], (i - 1) * 5.8, 0.75, sz * (ZF - 0.12), sz > 0 ? Math.PI : 0)); }
+        for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) K.placa(set, ['A&E ARENA', 'ZAP ZAP', T(TX.nome).toUpperCase()][i % 3], 5.6, 0.6, ['#f2c230', '#16a34a', '#d8433a'][i % 3], i % 3 ? '#ffffff' : '#14202e', sx * (XF - 0.12), 0.6, -12.4 + i * 6.2, sx > 0 ? -Math.PI / 2 : Math.PI / 2);
+        for (const sx of [-1, 1]) arquib(g, gente, { eixo: 'x', lado: sx, ini: AX + 1.5, n: 10, meio: 17, cor: '#1a2740', piso: '#22324f', banco: '#31456a', cheio: 0.9 }, rs);
+        for (const sz of [-1, 1]) arquib(g, gente, { eixo: 'z', lado: sz, ini: AZ + 1.5, n: 9, meio: 9.4, cor: '#1a2740', piso: '#22324f', banco: '#31456a', cheio: 0.9 }, rs);
+        for (const sx of [-1, 1]) g.box(1, 16, 60, '#0a101c', sx * 26, 0, 0); for (const sz of [-1, 1]) g.box(54, 16, 1, '#0a101c', 0, 0, sz * 34);
+        // o telão de quatro lados e a treliça das luzes
+        g.box(5.4, 3.2, 5.4, '#0a101c', 0, 12.4, 0); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; K.placa(set, 'A&E ARENA', 5, 2.6, '#16243a', '#f2c230', Math.sin(a) * 2.75, 14, Math.cos(a) * 2.75, a); }
+        const br = new A3.Geo(); for (const sx of [-1, 1]) { g.box(0.35, 0.35, 48, '#26324a', sx * 9, 15.2, 0); for (let z = -20; z <= 20; z += 4) { g.box(0.8, 0.5, 0.8, '#26324a', sx * 9, 14.6, z); br.box(0.62, 0.06, 0.62, '#fffbe8', sx * 9, 14.54, z); } for (const sz of [-1, 1]) br.box(0.14, 0.14, 1, '#4fd0e0', sx * XF, 1.02, sz * 8); br.box(0.1, 0.1, 40, '#4fd0e0', sx * 25.4, 9, 0); } for (const sz of [-1, 1]) br.box(44, 0.1, 0.1, '#4fd0e0', 0, 9, sz * 33.4);
+        set.add(br.malha(new THREE.MeshBasicMaterial({ vertexColors: true })));
+      },
+    };
+    let A3 = null;
+    function montar(loc, noite) {
       desmontar();
-      const A = C.M.apiInt, g = new A.Geo(), set = new THREE.Group(), sb = piso === 'saibro';
-      set.position.set(X0, 0, 0); C.M.mapa.grupoPai.add(set); C.M.mapa.raiz.visible = false; P.set = set; P.A = A;
-      try { C.fundoCena(noite ? '#0d1424' : '#8cc4e8'); } catch (e) { /* ok */ }
-      const rs = (() => { let a = 77; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; })();
-      // o piso (1 textura) e o chão em volta
-      const piso3 = new THREE.Mesh(new THREE.PlaneGeometry(AX * 2, AZ * 2), new THREE.MeshLambertMaterial({ map: texPiso(piso, 22) })); piso3.rotation.x = -Math.PI / 2; piso3.position.y = 0.001; set.add(piso3); P.piso = piso3;
-      g.box(70, 0.04, 80, noite ? '#3a4a3a' : '#5f8a4a', 0, -0.12, 0);
-      g.box(AX * 2 + 9.5, 0.04, AZ * 2 + 1.6, '#8a8a84', 0, -0.07, 0);       // (os dois abaixo do piso pintado)       // a calçada de concreto em volta do alambrado
-      // o alambrado: os postes, o muro baixo dos lados (onde a arquibancada encosta) e a lona escura dos fundos; o arame é uma textura
-      const cor = '#1f4a32', posteC = '#2a3a30', HF = 3.6, ZF = AZ + 0.15, XF = AX + 0.15;
-      for (let z = -ZF; z <= ZF + 0.01; z += 3.6) for (const sx of [-1, 1]) g.box(0.09, HF, 0.09, posteC, sx * XF, 0, z);
-      for (let x = -XF; x <= XF + 0.01; x += 3.05) for (const sz of [-1, 1]) g.box(0.09, HF, 0.09, posteC, x, 0, sz * ZF);
-      for (const sx of [-1, 1]) { g.box(0.12, 0.95, ZF * 2, cor, sx * XF, 0, 0); g.box(0.1, 0.07, ZF * 2, posteC, sx * XF, HF - 0.07, 0); }
-      for (const sz of [-1, 1]) { g.box(XF * 2, 2.2, 0.12, cor, 0, 0, sz * ZF); g.box(XF * 2, 0.07, 0.1, posteC, 0, HF - 0.07, sz * ZF); }
-      const arame = telaArame();
-      for (const sx of [-1, 1]) { const ga = new THREE.PlaneGeometry(ZF * 2, HF - 0.95); const t = arame.clone(); t.needsUpdate = true; t.repeat.set(ZF * 2 / 0.35, (HF - 0.95) / 0.35); const m = new THREE.Mesh(ga, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, depthWrite: false })); m.rotation.y = Math.PI / 2; m.position.set(sx * XF, 0.95 + (HF - 0.95) / 2, 0); set.add(m); }
-      P.fundos = [];
-      for (const sz of [-1, 1]) { const ga = new THREE.PlaneGeometry(XF * 2, HF - 2.2); const t = arame.clone(); t.needsUpdate = true; t.repeat.set(XF * 2 / 0.35, (HF - 2.2) / 0.35); const m = new THREE.Mesh(ga, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, depthWrite: false })); m.position.set(0, 2.2 + (HF - 2.2) / 2, sz * ZF); set.add(m); P.fundos.push(m); }
-      arame.dispose();                                                     // (cada lado usa um clone com a repetição dele)
-      // as faixas: nos fundos (o nome do complexo), nos lados (o tênis) e o "silêncio" do lado do juiz
-      for (const sz of [-1, 1]) { const f = faixaPano(T(TX.faixa1), 9, 0.8, '#6a3fa0', '#f2c230'); f.rotation.y = sz > 0 ? Math.PI : 0; f.position.set(0, 1.35, sz * (ZF - 0.08)); set.add(f); }   // (de frente para a quadra: não aparece espelhada)
-      for (const sx of [-1, 1]) { const f = faixaPano(sx > 0 ? T(TX.faixa2) : T(TX.faixa3), 6, 0.5, '#1c2a3a', '#f4f4f0'); f.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; f.position.set(sx * (XF - 0.08), 0.5, 0); set.add(f); }
+      const L = LOCAIS[loc] || LOCAIS.complexo, A = C.M.apiInt, g = new A.Geo(), set = new THREE.Group(), K = Quadras.cenario, rs = rndDe(semDe('ten-' + loc) + 77), gente = [], nt = noite && !L.coberta;
+      A3 = A; K.noite = nt; set.position.set(X0, 0, 0); C.M.mapa.grupoPai.add(set); C.M.mapa.raiz.visible = false; P.set = set; P.A = A; P.L = L; P.fundos = [];
+      const ceu = L.coberta ? L.ceu : nt ? CEU_NOITE : L.ceu; try { C.fundoCena(ceu[2]); } catch (e) { /* ok */ } P.ceu = K.ceu(set, ceu, 130); P.tiraNevoa = K.nevoa(ceu[2], L.coberta ? 60 : 70, L.coberta ? 190 : 210);
+      // o piso (1 textura) e as linhas (1 malha, com a medida exata)
+      const piso3 = new THREE.Mesh(new THREE.PlaneGeometry(AX * 2, AZ * 2), new THREE.MeshLambertMaterial({ map: texPiso(L, 22) })); piso3.rotation.x = -Math.PI / 2; piso3.position.y = 0.001; set.add(piso3); P.piso = piso3;
+      K.linhas(set, linhasDaQuadra(), L.linha, 0.004);
+      CEN[loc in CEN ? loc : 'complexo'](g, set, gente, rs, nt);
       // a rede: os postes, a cinta do meio e a fita branca em cima
-      for (const sx of [-1, 1]) g.box(0.08, H_POSTE + 0.03, 0.08, '#1f4a32', sx * X_POSTE, 0, 0);
+      const poste = L.coberta ? '#0c1828' : '#1f4a32';
+      for (const sx of [-1, 1]) g.box(0.08, H_POSTE + 0.03, 0.08, poste, sx * X_POSTE, 0, 0);
       g.box(0.05, H_REDE, 0.02, '#f4f4f0', 0, 0, 0);
-      for (let i = 0; i < 24; i++) { const x0 = -X_POSTE + 2 * X_POSTE * i / 24, x1 = x0 + 2 * X_POSTE / 24, y0 = alturaRede(x0), y1 = alturaRede(x1); g.quad([x0, y0 - 0.05, 0.012], [x1, y1 - 0.05, 0.012], [x1, y1, 0.012], [x0, y0, 0.012], '#f4f4f0', [0, 0, 1]); g.quad([x1, y1 - 0.05, -0.012], [x0, y0 - 0.05, -0.012], [x0, y0, -0.012], [x1, y1, -0.012], '#f4f4f0', [0, 0, -1]); g.quad([x0, y0, -0.012], [x1, y1, -0.012], [x1, y1, 0.012], [x0, y0, 0.012], '#f4f4f0', [0, 1, 0]); }
+      for (let i = 0; i < 24; i++) { const x0 = -X_POSTE + 2 * X_POSTE * i / 24, x1 = x0 + 2 * X_POSTE / 24, y0 = alturaRede(x0), y1 = alturaRede(x1); g.quad([x0, y0 - 0.07, 0.014], [x1, y1 - 0.07, 0.014], [x1, y1, 0.014], [x0, y0, 0.014], '#f4f4f0', [0, 0, 1]); g.quad([x1, y1 - 0.07, -0.014], [x0, y0 - 0.07, -0.014], [x0, y0, -0.014], [x1, y1, -0.014], '#f4f4f0', [0, 0, -1]); g.quad([x0, y0, -0.014], [x1, y1, -0.014], [x1, y1, 0.014], [x0, y0, 0.014], '#f4f4f0', [0, 1, 0]); }
       criarRede(set);
       // a cadeira do juiz (do lado de lá da rede: x negativo) e os bancos dos jogadores (do outro lado), com toalha, garrafa e raqueteira
       const xj = -(X_POSTE + 1.15); P.xJuiz = xj;
       for (const [dx, dz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) g.box(0.07, 1.75, 0.07, '#e8e8e0', xj + dx, 0, dz);
-      g.box(0.58, 0.08, 0.85, '#1f4a32', xj - 0.135, 1.75, 0); g.box(0.12, 0.7, 0.7, '#1f4a32', xj - 0.38, 1.83, 0); g.box(0.46, 0.06, 0.55, '#1c2a3a', xj - 0.08, 1.83, 0);   // (8.1.4) o assento acaba no joelho do juiz (a canela atravessava o tablado)
+      g.box(0.58, 0.08, 0.85, poste, xj - 0.135, 1.75, 0); g.box(0.12, 0.7, 0.7, poste, xj - 0.38, 1.83, 0); g.box(0.46, 0.06, 0.55, '#1c2a3a', xj - 0.08, 1.83, 0);   // (8.1.4) o assento acaba no joelho do juiz (a canela atravessava o tablado)
       for (let k = 0; k < 5; k++) g.box(0.05, 0.05, 0.6, '#e8e8e0', xj + 0.45, 0.3 + k * 0.32, 0);
       g.box(0.4, 0.05, 0.3, '#2a2a2e', xj + 0.25, 2.05, 0.3);               // a prancheta do placar
       const xb = X_POSTE + 1.2; P.xBanco = xb;
@@ -814,31 +842,28 @@
         g.box(0.3, 0.22, 0.8, '#c8352b', xb - 0.4, 0, zb + 0.2);            // a raqueteira no chão
       }
       g.box(0.6, 0.5, 0.45, '#1c6ab0', xb, 0, 0); g.box(0.62, 0.06, 0.47, '#f4f4f0', xb, 0.5, 0);   // a geladeira de isopor com as bolinhas
-      // as arquibancadas dos dois lados (degraus com os assentos coloridos) e a torcida 2D
-      for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) { const x = sx * (AX + 1.75 + i * 0.95); g.box(0.95, 0.38 * (i + 1), 28.4, '#7a8290', x, 0, 0, i % 2 ? '#2a64b8' : '#f2c230'); }
-      torcida2D(set, rs);
-      // as torres de luz nos 4 cantos (de noite acendem) e umas árvores atrás
-      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * (AX + 6.5), z = sz * (AZ - 1.5); g.box(0.25, 10.5, 0.25, '#6a7078', x, 0, z); g.box(1.6, 0.6, 0.5, noite ? '#fff6d0' : '#c8ccd0', x - sx * 0.4, 10.5, z, noite ? '#fffbe8' : '#d8dce0'); }
-      for (let i = 0; i < 18; i++) { const sx = i % 2 ? 1 : -1, x = sx * (AX + 8 + rs() * 6), z = -AZ + rs() * AZ * 2; g.box(0.3, 1.6, 0.3, '#5a3a22', x, 0, z); g.box(2.2, 2.4, 2.2, rs() < 0.5 ? '#2f6a3a' : '#3a7a42', x, 1.6, z); }
-      set.add(g.malha(A.MAT));
+      set.add(g.malha(A.MAT)); P.tor = Quadras.plateia(set, gente, L.tor);
+      // os boleiros nos fundos (gente de verdade seria cara: são figuras da plateia, em pé, uniformizadas)
       // a bola (amarela-limão com a costura), a sombra, o rastro e as marcas no chão
       { const cv = document.createElement('canvas'); cv.width = 32; cv.height = 16; const gb = cv.getContext('2d'); gb.fillStyle = '#d6ee2a'; gb.fillRect(0, 0, 32, 16); gb.fillStyle = '#f4f4e8'; for (let i = 0; i < 32; i++) gb.fillRect(i, 8 + Math.round(Math.sin(i / 32 * Math.PI * 2) * 4), 1, 1);
-        const tb = new THREE.CanvasTexture(cv); tb.magFilter = THREE.NearestFilter; P.bola = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 8), new THREE.MeshLambertMaterial({ map: tb, emissive: 0x2a3300 })); set.add(P.bola); }
-      P.sombra = new THREE.Mesh(new THREE.CircleGeometry(0.075, 10), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })); P.sombra.rotation.x = -Math.PI / 2; P.sombra.position.y = 0.012; set.add(P.sombra);
+        const tb = new THREE.CanvasTexture(cv); tb.magFilter = THREE.NearestFilter; P.bola = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshLambertMaterial({ map: tb, emissive: 0x3a4a00 })); set.add(P.bola); }
+      P.sombra = new THREE.Mesh(new THREE.CircleGeometry(0.08, 10), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); P.sombra.rotation.x = -Math.PI / 2; P.sombra.position.y = 0.012; P.sombra.renderOrder = 3; set.add(P.sombra);
       { const N = 9, gr = new THREE.BufferGeometry(); gr.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); const ln = new THREE.Line(gr, new THREE.LineBasicMaterial({ color: 0xf0ff70, transparent: true, opacity: 0.55 })); ln.frustumCulled = false; set.add(ln); P.rastro = { ln, n: N, pts: new Float32Array(N * 3), cheio: 0 }; }
-      { const gm = new THREE.CircleGeometry(0.06, 10); P.matMarca = new THREE.MeshBasicMaterial({ color: sb ? 0x7a2e12 : 0xf4f4f0, transparent: true, opacity: sb ? 0.75 : 0.0, depthWrite: false });
-        P.marcas = []; for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(gm, P.matMarca); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.006, 0); m.visible = false; set.add(m); P.marcas.push(m); } P.iMarca = 0;
-        const mo = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14), new THREE.MeshBasicMaterial({ color: 0x4fd08a, transparent: true, opacity: 0.6, depthWrite: false })); mo.rotation.x = -Math.PI / 2; mo.position.y = 0.008; mo.visible = false; set.add(mo); P.olho = mo; }   // (a marca do desafio do tamanho da bola: dá para ver a linha por baixo)
-      const anel = (r0, r1, cor, op) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 26), new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = 0.016; m.visible = false; set.add(m); return m; };
-      P.aneis = { tempo: anel(0.5, 0.6, 0xf4f4f0, 0.9), alvo: anel(0.16, 0.24, 0xf2c230, 0.85), saque: anel(0.22, 0.32, 0xf2c230, 0.9), eu: anel(0.36, 0.42, 0xf2c230, 0.55) };
+      // (8.21.0) a marca é a mesma oval da conta (MARCA): no saibro e na grama fica; no piso duro ela some em 2,5 s, para dar tempo de ver onde a bola pegou
+      { const gm = new THREE.CircleGeometry(1, 14); P.matMarca = new THREE.MeshBasicMaterial({ color: L.piso === 'saibro' ? 0x6e2a10 : L.piso === 'grama' ? 0x3a4a1c : 0xe8f0a0, transparent: true, opacity: L.piso === 'saibro' ? 0.8 : L.piso === 'grama' ? 0.45 : 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+        P.marcas = []; for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(gm, P.matMarca); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.006, 0); m.scale.set(MARCA.a, MARCA.b, 1); m.renderOrder = 2; m.visible = false; m.userData.t = 0; set.add(m); P.marcas.push(m); } P.iMarca = 0;
+        const mo = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ color: 0x4fd08a, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); mo.rotation.x = -Math.PI / 2; mo.position.y = 0.008; mo.scale.set(MARCA.a, MARCA.b, 1); mo.renderOrder = 4; mo.visible = false; set.add(mo); P.olho = mo; }
+      const anel = (r0, r1, cor, op) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 26), new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = 0.016; m.renderOrder = 3; m.visible = false; set.add(m); return m; };
+      P.aneis = { tempo: anel(0.48, 0.6, 0xf4f4f0, 0.95), alvo: anel(0.16, 0.24, 0xf2c230, 0.85), saque: anel(0.24, 0.36, 0xf2c230, 0.9), eu: anel(0.36, 0.42, 0xf2c230, 0.55) };
+      { const cm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 14), new THREE.MeshLambertMaterial({ color: 0xf2c230, emissive: 0x5a4400 })); cm.visible = false; set.add(cm); P.moeda = cm; }
       // as raquetes: a mesma geometria para todas (o cabo, o aro oval e as cordas); a cor do aro é do time
-      P.raqGeo = { cabo: new THREE.BoxGeometry(0.035, 0.24, 0.035), aro: new THREE.TorusGeometry(0.125, 0.013, 4, 16), cordas: new THREE.PlaneGeometry(0.22, 0.29) };
+      P.raqGeo = { cabo: new THREE.BoxGeometry(0.035, 0.24, 0.035), aro: new THREE.TorusGeometry(0.125, 0.015, 4, 16), cordas: new THREE.PlaneGeometry(0.22, 0.29) };
       P.raqMat = [new THREE.MeshLambertMaterial({ color: 0x1c1c1f }), new THREE.MeshLambertMaterial({ color: 0xc8352b }), new THREE.MeshLambertMaterial({ color: 0x1f8a4d }), new THREE.MeshBasicMaterial({ color: 0xf4f4f0, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })];
-      P.luz = new THREE.HemisphereLight(noite ? 0xe8f0ff : 0xfff8ea, 0x4a5a3a, noite ? 0.85 : 0.5); P.luz.position.set(0, 10, 0); set.add(P.luz);
+      P.luz = K.luz(set, L.coberta ? 0xeef4ff : nt ? 0xdfe9ff : 0xfff4dc, 0x4a4a3a, L.coberta ? 0.24 : nt ? 0.3 : 0.06);   // (a cidade já ilumina a cena; os 0,5 de antes somavam mais que 1 e o piso e as linhas estouravam em branco)
     }
     function desmontar() {
       fecharHud(); tirarJogadores();
-      const set = P.set; if (!set) return; P.set = null;
+      const set = P.set; if (!set) return; P.set = null; if (P.tiraNevoa) { P.tiraNevoa(); P.tiraNevoa = null; } Quadras.fusao(false); P.tor = null; P.ceu = null;
       const MAT = P.A && P.A.MAT;
       set.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const q of ms) { if (!q || q === MAT || !q.dispose) continue; if (q.map) q.map.dispose(); q.dispose(); } });
       if (P.raqGeo) { for (const k in P.raqGeo) P.raqGeo[k].dispose(); P.raqGeo = null; } for (const m of P.raqMat) m.dispose(); P.raqMat = [];
@@ -846,7 +871,7 @@
       try { if (C.M.mapa) C.M.mapa.raiz.visible = true; } catch (e) { /* ok */ }
       try { C.fundoCena(null); } catch (e) { /* ok */ }
       try { api.camCena(null); } catch (e) { /* ok */ }
-      P.bola = P.sombra = P.luz = P.piso = P.rede = P.rastro = P.olho = null; P.tor = null; P.marcas = []; P.aneis = {}; P.fundos = [];
+      P.bola = P.sombra = P.luz = P.piso = P.rede = P.rastro = P.olho = P.moeda = null; P.marcas = []; P.aneis = {}; P.fundos = []; P.rec = null;
     }
 
     // ================================================================ 4. OS BONECOS (os jogadores com a raquete e o juiz na cadeira)
@@ -859,7 +884,7 @@
       const m = makeAthlete(opt); if (m.etiqueta) m.etiqueta.visible = false;
       try { S().meus.add(m); } catch (e) { /* ok */ }
       P.set.add(m.raiz); usarCotovelo(m.bracoE, 0, 0.001); usarCotovelo(m.bracoD, 0, 0.001);
-      return m;
+      return typeof marcarFusao === 'function' ? marcarFusao(m) : m;       // (8.21.0) o corpo inteiro numa chamada de desenho só
     }
     // a raquete na mão (presa no antebraço: acompanha o cotovelo e o braço); a face olha para a frente do golpe
     function darRaquete(m, mao, time) {
@@ -900,10 +925,11 @@
     const nomeCurto = (t) => { const L = G.times[t]; return L.length === 1 ? (L[0].euReal ? nomeJog() : L[0].nome) : nomeTime(t); };
     function criarEstado(cfg) {
       const f = FORMATOS[cfg.fmt] || FORMATOS.rapida;
-      G = { cfg, duplas: !!cfg.duplas, piso: PISOS[cfg.piso] || PISOS.duro, saibro: cfg.piso === 'saibro', P: novoPlacar(f), lado: [1, -1], jog: [], times: [[], []],
+      const piso = (LOCAIS[cfg.loc] || LOCAIS.complexo).piso;
+      G = { cfg, D: Quadras.dif(cfg.dif, 'ten'), duplas: !!cfg.duplas, piso: PISOS[piso], saibro: piso === 'saibro', P: novoPlacar(f), lado: [1, -1], jog: [], times: [[], []],
         estado: 'inicio', t: 0, tf: 0, acc: 0, esc: 1, dtR: 0.016, tR: 0, tEst: 0,
         bola: { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, s: 0, q: 0, rede: false, fita: false, viva: false, morta: false, ult: -1, uP: null, saque: false, nSaque: 1, tipo: '' },
-        prev: new Float32Array(N_PREV * 6), nPrev: 0, tPrev: 0, plano: [null, null], desafios: [3, 3], chamada: null, janela: null,
+        prev: new Float32Array(N_PREV * 6), nPrev: 0, tPrev: 0, plano: [null, null], desafios: [3, 3], chamada: null, janela: null, iaDes: null, tut: null, cena: null, quique: null, ultRep: -99, tGolpe: 0, tQuique: 0,
         rali: 0, raliMax: 0, pontos: 0, trocas: 0, iSaque: 0, iTB: 0, ordem: [], recv: [[], []], cine: null, tCineFim: -9, kmh: 0, pt: null, tr: null, fim: null,
         torcidaEmPe: -9, tBalao: -9, dicas: {}, abandonou: false, resolver: null, ultCine: -9 };
       cfg.times.forEach((L, time) => L.forEach((j, k) => {
@@ -912,12 +938,12 @@
           ps: { aces: 0, df: 0, win: 0, err: 0, pts: 0 } };
         p.m = criarBoneco(j, time); p.raq = darRaquete(p.m, p.mao, time); G.jog.push(p); G.times[time].push(p);
       }));
-      G.eu = G.jog.find((p) => p.euReal) || null;
+      G.eu = G.jog.find((p) => p.euReal) || null; P.rec = Quadras.replay(G.jog.map((p) => p.m), 7);
       // o juiz na cadeira (de camisa azul-marinho), sentado, de frente para a quadra
       try { const ap = api.apFixa(semDe('tn-juiz' + dd().dia) % 9000 + 5, 'M'); const m = makeAthlete(Object.assign({ numero: ' ', nome: ' ', fundoNome: 'rgba(0,0,0,0)', nomeCamisa: ' ', corTexto: '#111111', manga: 1, meiao: 0 }, ap, { camisa: '#1c2a4a', listra: '#1c2a4a', gola: '#f4f4f0', calcao: '#c8c2b0', meia: '#1c1c1f', sola: '#1c1c1f', escala: 1.03 }));
         delete m.opts; if (m.etiqueta) m.etiqueta.visible = false; try { S().meus.add(m); } catch (e) { /* ok */ } P.set.add(m.raiz); G.juiz = { m };
         m.pernaE.rotation.z = m.pernaD.rotation.z = 1.5; usarJoelhos(m, -1.5, -1.5); m.bracoE.rotation.z = m.bracoD.rotation.z = 0.5; usarCotovelo(m.bracoE, 0, 1.0); usarCotovelo(m.bracoD, 0, 1.0);
-        m.raiz.position.set(P.xJuiz + 0.02, 1.89 - 0.78, 0); m.raiz.rotation.y = 0; } catch (e) { console.warn('[Tênis] juiz:', e); G.juiz = null; }
+        m.raiz.position.set(P.xJuiz + 0.02, 1.89 - 0.78, 0); m.raiz.rotation.y = 0; if (typeof marcarFusao === 'function') marcarFusao(m); } catch (e) { console.warn('[Tênis] juiz:', e); G.juiz = null; }
       // a ordem do saque (o sorteio decide quem começa); em duplas: a dupla que saca, a outra, o parceiro, o parceiro do outro
       const ts = Math.random() < 0.5 ? 0 : 1, a = G.times[ts], b = G.times[1 - ts];
       const primeiro = (L) => { const e = L.find((q) => q.euReal); return e || L.slice().sort((x, y) => y.b.saq - x.b.saq)[0]; };
@@ -928,7 +954,7 @@
       G.sorteio = ts;
     }
     const ptsTB = () => G.P.pts[0] + G.P.pts[1];
-    function servidor() { const n = G.ordem.length; return G.P.tb ? G.ordem[(G.iTB + Math.floor((ptsTB() + 1) / 2)) % n] : G.ordem[G.iSaque % n]; }
+    function servidor() { if (G.tut) return G.eu; const n = G.ordem.length; return G.P.tb ? G.ordem[(G.iTB + Math.floor((ptsTB() + 1) / 2)) % n] : G.ordem[G.iSaque % n]; }
     const ladoSaque = () => ((G.P.pts[0] + G.P.pts[1]) % 2 === 0 ? 'd' : 'v');   // d = iguais (a direita de quem saca); v = vantagem (a esquerda)
     function recebedor(s) { const rt = 1 - s.time, L = G.times[rt]; if (L.length === 1) return L[0]; return ladoSaque() === 'd' ? G.recv[rt][0] : G.recv[rt][1]; }
     function posicoesDoPonto() {
@@ -945,19 +971,18 @@
       G.box = box; G.sac = s; G.rec = r;
     }
     function prepararPonto() {
-      G.estado = 'prep'; G.tEst = 0; const B = G.bola; B.viva = false; B.morta = false; B.saque = false; B.ult = -1; B.q = 0; B.rede = B.fita = false; B.vx = B.vy = B.vz = 0;
-      posicoesDoPonto(); G.plano = [null, null]; G.chamada = null; G.janela = null; G.rali = 0; G.cine = null;
+      const emTroca = G.estado === 'troca'; G.estado = 'prep'; G.tEst = 0; const B = G.bola; B.viva = false; B.morta = false; B.saque = false; B.ult = -1; B.q = 0; B.rede = B.fita = false; B.vx = B.vy = B.vz = 0;
+      posicoesDoPonto(); G.plano = [null, null]; G.chamada = null; G.janela = null; G.iaDes = null; G.rali = 0; G.quique = null;
       for (const p of G.jog) { p.golpe = null; p.arm = null; p.reage = 0; p.deixa = false; p.lanc = null; }
       // a bola na mão de quem saca
       const s = G.sac; maoLivre(s, V); B.x = V.x; B.y = V.y; B.z = V.z;
+      if (G.tut) return;
       // o placar falado antes do saque: break point, set point, match point
       const qs = quaseFim(G.P, s.time), qr = quaseFim(G.P, 1 - s.time);
-      if (qs === 'partida' || qr === 'partida') faixaEv(TX.eMatchP, '#e84f3a', true);
-      else if (qs === 'set' || qr === 'set') faixaEv(TX.eSetP, '#f2c230', true);
-      else if (qr === 'game' && !G.P.tb) faixaEv(TX.eBreak, '#f2a030');
-      if (G.torcidaEmPe > G.t - 0.4 && Math.random() < 0.5) faixa2(TX.eSilencio, '#c9ced4');   // o juiz pede silêncio
-      // o desafio do ponto anterior fecha (e a dica dele sai da tela)
-      G.janela = null; if (P.dicaK === TX.dicaDesafio && P.hud) { P.hud.dica.style.display = 'none'; P.dicaK = null; }
+      if (qs === 'partida' || qr === 'partida') { const tm = qs === 'partida' ? s.time : 1 - s.time; if (!G.viuMP && emTroca) G.tr.mp = tm; else if (!G.viuMP) { G.viuMP = true; cenaMatchPoint(tm); } else aviso(TX.eMatchP, '#ff8a6a'); }
+      else if (qs === 'set' || qr === 'set') aviso(TX.eSetP, '#f2c230');
+      else if (qr === 'game' && !G.P.tb) aviso(TX.eBreak, '#f2b050');
+      else if (G.torcidaEmPe > G.t - 0.4 && Math.random() < 0.3) aviso(TX.eSilencio, '#c9ced4');   // o juiz pede silêncio
     }
     // a mão livre (a da bolinha no saque): o ponto da mão no espaço da quadra
     function maoLivre(p, out) { const b = p.mao > 0 ? p.m.bracoE : p.m.bracoD; p.m.raiz.updateMatrixWorld(true); out.set(0, -0.3, 0); b.cotovelo.localToWorld(out); P.set.worldToLocal(out); return out; }
@@ -966,30 +991,28 @@
     function lancar(s, tipo) {
       const B = G.bola, ls = G.lado[s.time];
       s.lanc = { fase: 'sobe', t: 0, tipo, tIA: 0.58 + gauss() * 0.09 * (1.4 - s.b.saq * 0.08) };
-      B.x = s.x + ls * s.mao * 0.18; B.z = s.z - ls * 0.38; B.y = 1.45; B.vx = B.vz = 0; B.vy = 5.2; B.s = 0;
-      s.golpe = { tipo: 'saque', t: 0, dur: 1.05, tc: 0.6 };
-      if (s.eu && !G.dicas.saque) { G.dicas.saque = true; }
+      B.x = s.x + ls * s.mao * 0.18; B.z = s.z - ls * 0.38; B.y = 1.45; B.vx = B.vz = 0; B.vy = 5.0; B.s = 0;
+      const tc = s.eu ? 0.6 : Math.max(0.42, s.lanc.tIA); s.golpe = { tipo: 'saque', t: 0, dur: tc + 0.45, tc, alvo: B };   // (alvo: a raquete procura a bola; ver encostar)
     }
     function bateSaque(s, q) {
+      if (s.golpe) { s.golpe.t = s.golpe.tc; s.golpe.alvo = { x: G.bola.x, y: G.bola.y, z: G.bola.z }; }   // o braço chega na bola na mesma hora que ela sai
       const B = G.bola, ls = G.lado[s.time], box = G.box, chap = s.lanc.tipo !== 'efeito';
       let zona;
       if (s.eu) { const jx = joyX(), wx = G.Lu * jx; zona = Math.abs(jx) < 0.35 ? 'corpo' : Math.sign(wx) === box ? 'aberto' : 'T'; }
       else { const r = Math.random(); zona = s.b.estilo === 'sacador' ? (r < 0.45 ? 'T' : r < 0.85 ? 'aberto' : 'corpo') : (r < 0.35 ? 'T' : r < 0.7 ? 'aberto' : 'corpo'); }
-      const tx = box * (zona === 'T' ? 0.5 : zona === 'corpo' ? 2.0 : 3.45), tz = -ls * (L_SAQ - 0.8 - (s.eu ? clamp(joyZ(), -1, 1) * 0.5 + 0.2 : rnd(0, 0.7)));
+      const tx = box * (zona === 'T' ? 0.5 : zona === 'corpo' ? 2.0 : 3.45), tz = -ls * (L_SAQ - 0.8 - (s.eu ? clamp(joyZ(), -1, 1) * 0.5 + 0.2 : rnd(0, 0.7))), kE = s.eu ? kErroEu() : s.time !== timeEu() ? G.D.erra : 1;
       let vh = chap ? 24 + s.b.saq * 1.75 : 18.5 + s.b.saq * 1.15;
       const qf = q === 'perfeito' ? 0.6 : q === 'bom' ? 1.0 : 1.7; if (q === 'perfeito') vh *= 1.07; else if (q === 'ruim') vh *= 0.86;
-      const sig = (chap ? 0.95 - s.b.saq * 0.05 : 0.62 - s.b.saq * 0.03) * qf * (s.fol < 0.35 ? 1.25 : 1);
+      const sig = (chap ? 0.95 - s.b.saq * 0.05 : 0.62 - s.b.saq * 0.03) * qf * kE * (s.fol < 0.35 ? 1.25 : 1);
       TT.x = tx + gauss() * sig; TT.z = tz + gauss() * sig * 0.8;
       const folga = chap ? 0.07 : 0.3;
       CC.x = B.x; CC.y = B.y; CC.z = B.z; const sp = chap ? 0.1 : 0.95;
       resolverTiro(CC, TT, vh, sp, folga, SOL);
       B.vx = SOL.vx; B.vy = SOL.vy + gauss() * sig * 0.9; B.vz = SOL.vz; B.s = sp; B.q = 0; B.rede = B.fita = false; B.viva = true; B.morta = false; B.saque = true; B.ult = s.time; B.uP = s; B.tipo = 'saque';
       G.kmh = Math.round(Math.hypot(SOL.vx, SOL.vy, SOL.vz) * 3.6); G.tKmh = G.tR;
-      som('raquete', chap ? 0.9 : 0.6); s.lanc = null; G.tToque = G.tf; G.estado = 'rali'; G.tEst = 0; G.rali = 1;
-      if (s.eu) { if (q === 'perfeito') faixa2(TX.ePerfeito, '#4fd08a'); else if (q === 'ruim') faixa2(TX.eAtrasado, '#e84f3a'); }
+      som('raquete', chap ? 0.9 : 0.6); s.lanc = null; G.tToque = G.tf; G.estado = 'rali'; G.tEst = 0; G.rali = 1; marcaGolpe(); if (P.hud) P.hud.calar();
+      aviso((s.eu && q === 'perfeito' ? T(TX.ePerfeito) + ' · ' : '') + fmt(T(TX.kmh), G.kmh), s.eu ? (q === 'perfeito' ? '#4fd08a' : q === 'ruim' ? '#ff8a6a' : '#f4f4ec') : '#f4f4ec', true, 1.1);
       depoisDoToque();
-      // o ACE em câmera lenta: o saque entra e quem recebe não chega
-      const pl = G.plano[1 - s.time]; if (pl && !pl.ok && dentro(prever.q1x, prever.q1z, -ls, false, box) && (s.euReal || G.rec.euReal || Math.random() < 0.5)) cine('ace', { x: prever.q1x, z: prever.q1z, l: -ls });
     }
     function tickSaque(dt) {
       const s = G.sac, B = G.bola; if (!s.lanc) return;
@@ -1000,18 +1023,19 @@
     }
 
     // ---------------------------------------------------------------- a previsão e quem vai na bola
+    const timeEu = () => (G.eu ? G.eu.time : 0), kErroEu = () => (G.D.id === 'facil' ? 0.82 : G.D.id === 'lenda' ? 1.08 : 1), kReage = (p) => (p.time !== timeEu() ? G.D.reage : 1);
     function depoisDoToque(fita) {
       const B = G.bola; G.nPrev = prever(B, G.piso, G.prev, 5); G.tPrev = G.tf;
       const rt = 1 - B.ult; G.plano[B.ult] = null;
-      if (!fita) for (const p of G.times[rt]) { p.reage = p.eu ? 0 : rnd(0.07, 0.24) * (1.4 - p.b.men * 0.05); p.arm = null; p.deixa = false; }   // (na fita a bola só muda de caminho: quem já apertou continua armado)
-      G.plano[rt] = planejar(rt);
+      if (!fita) for (const p of G.times[rt]) { p.reage = p.eu ? 0 : rnd(0.07, 0.24) * (1.4 - p.b.men * 0.05) * kReage(p); p.arm = null; p.deixa = false; }   // (na fita a bola só muda de caminho: quem já apertou continua armado)
+      G.plano[rt] = G.tut && rt !== timeEu() ? null : planejar(rt);          // (no tutorial ninguém devolve)
       for (const p of G.times[B.ult]) { if (p.golpe && p.golpe.tipo !== 'saque' && p !== B.uP) p.golpe = null; }
     }
     const PL = [{}, {}, {}, {}];                                             // os candidatos (reaproveitados)
     function melhorPonto(p, team, out) {
-      const A = G.prev, n = G.nPrev, B = G.bola, l = G.lado[team], dt0 = G.tf - G.tPrev, reac = p.eu ? 0.05 : rnd(0.07, 0.24) * (1.4 - p.b.men * 0.05), v = vMax(p);
+      const A = G.prev, n = G.nPrev, B = G.bola, l = G.lado[team], dt0 = G.tf - G.tPrev, reac = p.eu ? 0.05 : rnd(0.07, 0.24) * (1.4 - p.b.men * 0.05) * kReage(p), v = vMax(p);
       let pri = -1, conf = -1, pior = -1, piorD = -1e9, dPri = 0;
-      const naRede = Math.abs(p.z) < 7.6 || p.rede;
+      const naRede = !G.tut && (Math.abs(p.z) < 7.6 || p.rede);
       for (let k = 0; k < n; k++) {
         const o = k * 6, t = A[o] - dt0; if (t < 0.03) continue;
         const x = A[o + 1], y = A[o + 2], z = A[o + 3], q = A[o + 4];
@@ -1048,9 +1072,9 @@
       // a IA deixa passar a bola que vai sair (quanto melhor a cabeça, mais acerta); o saque fora ela nem tenta
       if (!pl.p.eu && pl.q >= 1 && isFinite(prever.q1x)) {
         const B = G.bola, area = B.saque ? G.box : 0, l = G.lado[team];
-        if (!dentro(prever.q1x, prever.q1z, l, G.duplas && !B.saque, area)) { const mg = -folgaLinha(prever.q1x, prever.q1z, G.duplas && !B.saque, area); if (B.saque || Math.random() < 0.45 + pl.p.b.men * 0.035 + mg * 0.5) pl.deixa = true; }
+        if (!dentro(prever.q1x, prever.q1z, l, G.duplas && !B.saque, area, prever.vx, prever.vz)) { const mg = -folgaLinha(prever.q1x, prever.q1z, G.duplas && !B.saque, area); if (B.saque || Math.random() < 0.45 + pl.p.b.men * 0.035 + mg * 0.5) pl.deixa = true; }
       } else if (!pl.p.eu && pl.q === 0 && isFinite(prever.q1x)) {
-        const l = G.lado[team]; if (!dentro(prever.q1x, prever.q1z, l, G.duplas, 0) && -folgaLinha(prever.q1x, prever.q1z, G.duplas, 0) > 0.5 && Math.random() < 0.4 + pl.p.b.men * 0.04) pl.deixa = true;
+        const l = G.lado[team]; if (!dentro(prever.q1x, prever.q1z, l, G.duplas, 0, prever.vx, prever.vz) && -folgaLinha(prever.q1x, prever.q1z, G.duplas, 0) > 0.5 && Math.random() < 0.4 + pl.p.b.men * 0.04) pl.deixa = true;
       }
       return pl;
     }
@@ -1061,38 +1085,37 @@
       if (G.estado !== 'rali' || B.morta || pl.deixa) return;
       if (p.eu && !p.arm) return;                                         // o jogador não apertou: a bola passa
       const d = Math.hypot(B.x - p.x, B.z - p.z);
-      if (d > ALC_EST || B.y > 3.2) { if (p.golpe) p.golpe.vazio = true; return; }
-      golpear(p, pl, d > ALC);
+      if (d > ALC_EST - 0.25 || B.y > 3.2) { if (p.golpe) p.golpe.vazio = true; return; }
+      golpear(p, pl, d > ALC || !!(p.golpe && p.golpe.est));
     }
     function golpear(p, pl, esticado) {
       const B = G.bola, team = p.time, so = -G.lado[team], vin = Math.hypot(B.vx, B.vy, B.vz);
       CC.x = B.x; CC.y = B.y; CC.z = B.z;
       const ch = p.eu ? golpeEu(p, pl, vin) : golpeIA(p, pl, vin);
-      let sig = ch.sig; if (esticado) { sig *= 1.5; ch.vh *= 0.85; }
-      if (!p.eu && Math.random() < 0.03 * (11 - p.b.men) / 6) sig *= 2.3;   // o erro bobo (como gente)
+      let sig = ch.sig * (p.eu ? kErroEu() : team !== timeEu() ? G.D.erra : 1); if (esticado) { sig *= 1.5; ch.vh *= 0.85; }
+      if (!p.eu && Math.random() < 0.03 * (11 - p.b.men) / 6 * (team !== timeEu() ? G.D.erra : 1)) sig *= 2.3;   // o erro bobo (como gente)
       TT.x = ch.tx + gauss() * sig * 0.75; TT.z = so * Math.abs(ch.tz) + gauss() * sig * 0.55;
       if (TT.z * so < 0.3) TT.z = so * 0.3;
       const folga = ch.folga - Math.abs(gauss()) * sig * 0.18;
       resolverTiro(CC, TT, ch.vh, ch.s, folga, SOL);
       B.vx = SOL.vx; B.vy = SOL.vy + gauss() * sig * (ch.tipo === 'balao' ? 0.5 : 1.0); B.vz = SOL.vz; B.s = ch.s; B.q = 0; B.rede = B.fita = false; B.saque = false; B.ult = team; B.uP = p; B.tipo = ch.tipo; B.esticado = esticado;   // (o erro de altura: a bola baixa vai na rede, a alta sai no fundo)
-      G.rali++; p.arm = null; G.tToque = G.tf;
+      G.rali++; p.arm = null; G.tToque = G.tf; marcaGolpe();
       som('raquete', clamp(ch.vh / 30, 0.3, 1));
-      if (ch.tipo === 'smash') { tremer(0.22); flash('rgba(255,240,200,.9)', 0.35); if (G.t - G.ultCine > 6) cine('smash', { p }); }
+      if (ch.tipo === 'smash') { tremer(0.18); flash('#fff0c8', 0.28); }
       // quem sobe à rede e quem volta para o fundo
       if (p.eu) p.rede = Math.abs(p.z) < 7.2;
       else if (!G.duplas) { if (p.b.estilo === 'rede' && Math.abs(CC.z) < L_BASE - 1.6 && ch.tipo !== 'balao' && Math.random() < 0.6) p.rede = true; else if (ch.tipo === 'balao' || (ch.tipo === 'corte' && esticado)) p.rede = false; }
       depoisDoToque();
-      // a bola na linha (ou o winner) em câmera lenta: quem recebe não chega e ela cai dentro, rente à linha
-      const pl2 = G.plano[1 - team];
-      if (pl2 && !pl2.ok && isFinite(prever.q1x) && dentro(prever.q1x, prever.q1z, so, G.duplas, 0)) {
-        const mg = folgaLinha(prever.q1x, prever.q1z, G.duplas, 0);
-        if ((mg < 0.3 || ch.tipo === 'smash' || G.rali >= 8) && G.t - G.ultCine > 5 && (p.euReal || pl2.p.euReal || G.rali >= 8)) cine('linha', { x: prever.q1x, z: prever.q1z, l: so });
-      }
+      if (G.tut && p.eu) G.tut.toque(ch.tipo, Math.abs(joyX()) > 0.3, p.ultTq);
     }
+    // (8.21.0) a hora do golpe na gravação (o replay começa um pouco antes dela)
+    function marcaGolpe() { if (P.rec) { G.tGolpeA = G.tGolpe; G.tGolpe = P.rec.agora; } }
+    // a janela do acerto, em segundos antes do toque: o anel fica verde exatamente nela (a dificuldade aumenta ou aperta)
+    const JP = [0.22, 0.55, 0.11]; function janelaPerf() { const h = 0.165 * G.D.jan; JP[0] = Math.max(0.15, 0.37 - h); JP[1] = 0.385 + h; JP[2] = JP[0] * 0.5; return JP; }
     // o golpe do jogador: o tipo do botão, o tempo do toque (o anel) e a mira do joystick
     function golpeEu(p, pl, vin) {
       const a = p.arm, t0 = a ? a.tipo : 'bater', lead = pl.t - (a ? a.t0 : pl.t), jx = joyX(), jz = joyZ();
-      const tq = lead > 1.2 ? 'cedo' : lead >= 0.22 && lead <= 0.55 ? 'perfeito' : lead >= 0.11 ? 'bom' : 'atrasado';
+      const J = janelaPerf(), tq = lead > 1.2 ? 'cedo' : lead >= J[0] && lead <= J[1] ? 'perfeito' : lead >= J[2] ? 'bom' : 'atrasado';
       let tipo = pl.smash ? 'smash' : pl.q === 0 && t0 !== 'balao' ? (t0 === 'corte' && jz > 0.5 ? 'curta' : 'voleio') : t0 === 'bater' ? 'top' : t0 === 'corte' ? (jz > 0.5 ? 'curta' : 'corte') : 'balao';
       const W = (G.duplas ? W_D : W_S) - 0.55, B = G.bola;
       let tx = Math.abs(jx) > 0.3 ? G.Lu * jx * W : clamp(-B.x * 0.75, -W + 0.4, W - 0.4);
@@ -1100,10 +1123,10 @@
       if (tipo === 'curta') d = rnd(1.5, 2.4); else if (tipo === 'balao') d = L_BASE - 1.4; else if (tipo === 'smash') d = jz > 0.35 ? 6 : L_BASE - 2.2;
       else if (tipo === 'voleio' && jz > 0.35) { d = 3.6; tx = Math.sign(tx || 1) * W; }
       if (jz > 0.35 && tipo === 'top') tx = Math.sign(tx || -B.x || 1) * W;   // curto e com ângulo
-      const Pm = PARAM[tipo]; let vh = Pm.vh(p.b), sig = Pm.sig * fHab(p, tipo) * pressao(vin, p) * (tq === 'perfeito' ? 0.45 : tq === 'bom' ? 0.85 : tq === 'cedo' ? 1.0 : 1.85);
+      const Pm = PARAM[tipo]; let vh = Pm.vh(p.b), sig = Pm.sig * fHab(p, tipo) * pressao(vin, p) * (tq === 'perfeito' ? 0.52 : tq === 'bom' ? 0.85 : tq === 'cedo' ? 1.0 : 1.85);
       if (tq === 'perfeito') vh *= 1.1; else if (tq === 'atrasado') { vh *= 0.85; tx += G.lado[p.time] * (pl.fore ? p.mao : -p.mao) * 1.1; }   // atrasado: a bola sai torta para o lado do golpe
-      if (tq === 'perfeito') { faixa2(TX.ePerfeito, '#4fd08a'); som('clique', 'perfeito'); } else if (tq === 'atrasado') faixa2(TX.eAtrasado, '#e84f3a');
-      p.ultTq = tq;
+      if (tq === 'perfeito') { aviso(TX.ePerfeito, '#4fd08a', false, 0.8); som('clique', 'perfeito'); } else if (tq === 'atrasado') aviso(TX.eAtrasado, '#ff8a6a', false, 0.8); else if (G.tut && lead > J[1]) aviso(TX.uCedo, '#f2c230', false, 1);
+      p.ultTq = tq; p.ultArm = t0;
       return { tipo, tx, tz: d, vh, s: Pm.s, folga: Pm.folga, sig };
     }
     // o golpe da IA: o tipo pela situação e o alvo longe de quem está do outro lado, com a margem das linhas do nível
@@ -1155,55 +1178,59 @@
       if (G.tf - (G.tToque || 0) > 7) ponto(1 - B.ult, 'fora', B.uP);        // (a trava: a bola sem ninguém tocar por muito tempo)
     }
     function aoQuicar(ev) {
-      const B = G.bola; marcaNoChao(ev.x, ev.z, B.vx, B.vz);
+      const B = G.bola; marcaNoChao(ev.x, ev.z, B.vx, B.vz); G.quique = { x: ev.x, z: ev.z }; if (B.q === 1 && P.rec) G.tQuique = P.rec.agora;   // (8.21.0) o desenho mostra a bola NO ponto do quique naquele quadro (antes ela pulava até meio metro)
       som('quique', clamp(Math.abs(B.vy) / 8, 0.15, 0.7));
       if (B.morta || G.estado !== 'rali') return;
       const side = ev.z > 0 ? 1 : -1, ult = B.ult, rt = 1 - ult;
       if (B.q === 1) {
+        G.chamada = null;
         if (side === G.lado[ult]) { if (B.saque) return faltaSaque('rede'); return ponto(rt, 'rede', B.uP); }   // não passou da rede
-        const area = B.saque ? G.box : 0, dup = G.duplas && !B.saque, real = dentro(ev.x, ev.z, side, dup, area), mg = folgaLinha(ev.x, ev.z, dup, area);
-        let dito = real; if (Math.abs(mg) < 0.04 && Math.random() < 0.28) dito = !real;   // o juiz de linha erra de vez em quando (bola rente)
-        const perto = Math.abs(mg) < 0.06;
-        if (perto) G.chamada = { x: ev.x, z: ev.z, real, dito, mg, ult, saque: B.saque, nSaque: B.nSaque, recOk: !!(G.plano[rt] && G.plano[rt].ok), vx: B.vx, vz: B.vz };
-        if (B.saque && B.fita && real && dito) { faixaEv(TX.eLet, '#f2c230'); G.bola.morta = true; G.estado = 'let'; G.tEst = 0; return; }
-        if (!dito) { if (B.saque) return faltaSaque('fora'); if (Math.abs(mg) < 0.25) torcidaPonto(-1, false, true); return ponto(rt, 'fora', B.uP); }
-        if (perto) abrirJanela(rt, 'rali');                               // a bola foi dada como boa, rente à linha: quem recebe pode desafiar
+        const area = B.saque ? G.box : 0, dup = G.duplas && !B.saque, mg = folgaLinha(ev.x, ev.z, dup, area, B.vx, B.vz), real = mg >= 0;
+        if (G.tut) { G.tut.caiu(real, ult); return; }
+        let dito = real; if (Math.abs(mg) < 0.035 && Math.random() < 0.3) dito = !real;   // o juiz de linha erra de vez em quando (só em bola de milímetros)
+        // (8.21.0) c = a FICHA desta bola: a janela do desafio, a IA e o replay guardam a ficha, e não "a última bola rente" (que outra bola trocava no meio)
+        const c = Math.abs(mg) < 0.1 ? (G.chamada = { x: ev.x, z: ev.z, real, dito, mg, ult, quem: B.uP, saque: B.saque, nSaque: B.nSaque, recOk: !!(G.plano[rt] && G.plano[rt].ok), vx: B.vx, vz: B.vz, tipo: B.tipo }) : null;
+        if (B.saque && B.fita && dito) { aviso(TX.eLet, '#f2c230'); B.morta = true; G.estado = 'let'; G.tEst = 0; return; }
+        if (!dito) { if (B.saque) return faltaSaque('fora', c); if (Math.abs(mg) < 0.25) torcidaPonto(-1, false, true); return ponto(rt, 'fora', B.uP, c); }
+        if (c) abrirJanela(c, rt);                                        // a bola foi dada como boa, rente à linha: quem recebe pode desafiar
       } else if (B.q >= 2) {
-        if (side !== G.lado[ult]) return ponto(ult, B.saque ? 'ace' : 'winner', B.uP);
+        if (G.tut) { G.tut.passou(ult); return; }
+        if (side !== G.lado[ult]) return ponto(ult, B.saque ? 'ace' : 'winner', B.uP, G.chamada);
+        return ponto(rt, 'rede', B.uP);
       }
     }
-    function faltaSaque(motivo) {
-      const s = G.sac, B = G.bola; B.morta = true;
+    function faltaSaque(motivo, c) {
+      const s = G.sac, B = G.bola; if (G.tut) { G.tut.caiu(false, B.ult); return; } B.morta = true;
       G.faltas = (G.faltas | 0) + 1;
-      if (B.nSaque === 1) { faixaEv(motivo === 'rede' ? TX.eRede : TX.eFalta, '#e84f3a'); B.nSaque = 2; G.estado = 'falta'; G.tEst = 0; if (G.chamada && G.chamada.saque && !G.chamada.dito) abrirJanela(s.time, 'falta'); return; }
-      s.ps.df++; faixaEv(TX.eDupla, '#e84f3a', true); ponto(1 - s.time, 'dupla', s);
-      if (G.chamada && G.chamada.saque && !G.chamada.dito) abrirJanela(s.time, 'ponto');
+      if (B.nSaque === 1) { aviso(motivo === 'rede' ? TX.eRede : TX.eFalta, '#ff8a6a'); B.nSaque = 2; G.estado = 'falta'; G.tEst = 0; if (c) abrirJanela(c, s.time); return; }
+      ponto(1 - s.time, 'dupla', s, c);
     }
     // o ponto: estatística, o placar, as faixas, as reações e a torcida
-    function ponto(t, motivo, quem) {
+    function ponto(t, motivo, quem, c) {
+      if (G.tut) { G.tut.passou(1 - t); return; }
       if (G.estado === 'ponto' || G.estado === 'fim' || G.estado === 'troca') return;
       const B = G.bola; B.morta = true; G.estado = 'ponto'; G.tEst = 0;
       const tbAntes = G.P.tb, sacT = G.sac ? G.sac.time : 0, perdeu = 1 - t;
+      if (G.janela && G.janela.time === t) G.janela = null; if (G.iaDes && G.iaDes.time === t) G.iaDes = null;   // (quem ganhou o ponto não tem o que desafiar)
+      G.pAntes = { P: JSON.parse(JSON.stringify(G.P)), ps: G.jog.map((p) => Object.assign({}, p.ps)), pontos: G.pontos, raliMax: G.raliMax }; G.pAntes.P.f = G.P.f;   // (o desafio pode desfazer o ponto: o placar e os números de cada um)
       G.raliMax = Math.max(G.raliMax, G.rali); G.pontos++;
       if (motivo === 'ace' && quem) quem.ps.aces++;
+      if (motivo === 'dupla' && quem) quem.ps.df++;
       if ((motivo === 'winner' || motivo === 'corpo') && quem) quem.ps.win++;
       if ((motivo === 'fora' || motivo === 'rede') && quem && quem.time === perdeu) quem.ps.err++;
       for (const p of G.times[t]) p.ps.pts++;
-      G.pAntes = JSON.parse(JSON.stringify(G.P)); G.pAntes.f = G.P.f;   // (o desafio pode desfazer o ponto)
       const res = marcarPonto(G.P, t);
-      G.pt = { t: 0, venc: t, motivo, res, tbAntes, dur: res === 'ponto' ? 2.3 : res === 'game' ? 3.0 : 3.6, falou: false };
+      G.pt = { t: 0, venc: t, motivo, res, tbAntes, dur: res === 'ponto' ? 2.0 : res === 'game' ? 2.8 : 3.4, falou: false, c: c || null, quem, rep: false };
       B.nSaque = 1;
-      // a faixa do lance
-      const rec = G.times[perdeu], naRede = rec.some((q) => Math.abs(q.z) < 6.5);
-      const big = motivo === 'ace' || motivo === 'winner' || motivo === 'corpo';
-      if (motivo === 'ace') faixaEv(TX.eAce, '#f2c230', true);
-      else if (motivo === 'winner') faixaEv(B.tipo === 'smash' ? TX.eSmash : B.tipo === 'curta' ? TX.eCurta : B.tipo === 'balao' ? TX.eBalaoW : naRede ? TX.ePassada : G.chamada && G.chamada.real && Math.abs(G.chamada.mg) < 0.12 ? TX.eLinha : TX.eWinner, '#f2c230', true);
-      else if (motivo === 'corpo') faixaEv(TX.eCorpo, '#f2a030', true);
-      else if (motivo === 'fora') faixaEv(TX.eFora, '#e84f3a');
-      else if (motivo === 'rede') faixaEv(TX.eRede, '#e84f3a');
-      // o placar falado pelo juiz (depois da faixa do lance)
+      // a faixa grande é só das jogadas grandes; o resto vai na linha pequena embaixo do placar
+      const rec = G.times[perdeu], naRede = rec.some((q) => Math.abs(q.z) < 6.5), big = motivo === 'ace' || motivo === 'winner' || motivo === 'corpo';
+      if (motivo === 'ace') faixaEv(TX.eAce, '#f2c230', fmt(T(TX.kmh), G.kmh));
+      else if (motivo === 'winner') { const k = B.tipo === 'smash' ? TX.eSmash : B.tipo === 'curta' ? TX.eCurta : B.tipo === 'balao' ? TX.eBalaoW : naRede ? TX.ePassada : c && c.real && c.mg < 0.12 ? TX.eLinha : TX.eWinner; if (G.rali >= 10) faixaEv(k, '#f2c230', fmt(T(TX.eRali), G.rali)); else if (B.tipo === 'smash' || G.rali >= 5 || c) faixaEv(k, '#f2c230'); else aviso(k, '#f2c230'); }
+      else if (motivo === 'corpo') faixaEv(TX.eCorpo, '#f2b050');
+      else aviso(motivo === 'dupla' ? TX.eDupla : motivo === 'fora' ? TX.eFora : TX.eRede, '#ff8a6a');
+      // o placar falado pelo juiz (depois do aviso do lance)
       const nomeV = nomeCurto(t);
-      G.pt.placar = res === 'game' ? fmt(T(TX.eGame), nomeV.toUpperCase()) : res === 'set' ? fmt(T(TX.eSet), nomeV.toUpperCase()) : res === 'partida' ? fmt(T(TX.ePartida), nomeV.toUpperCase()) : textoPonto(sacT);
+      G.pt.placar = res === 'game' ? fmt(T(TX.eGame), nomeV.toUpperCase()) : res === 'set' ? fmt(T(TX.eSet), nomeV.toUpperCase()) : res === 'partida' ? '' : textoPonto(sacT);
       if (res === 'game' && sacT !== t && !tbAntes) G.pt.quebra = true;
       // as reações (quem ganhou vibra, quem perdeu lamenta), a torcida e as falas
       const forte = big || G.rali >= 8 || res !== 'ponto';
@@ -1211,11 +1238,15 @@
       for (const p of G.times[perdeu]) { p.triste = forte ? 1.5 : 0.9; p.comemora = 0; p.gesto = Math.random() < 0.5 ? 'cabeca' : 'olha'; }
       if (B.fita && B.ult === t && motivo === 'winner' && B.uP) { B.uP.gesto = 'desculpa'; falar(B.uP, 'fita', true); }
       torcidaPonto(t, forte, false);
-      if (forte) { tremer(0.08 + (res !== 'ponto' ? 0.08 : 0)); }
+      if (forte) { tremer(0.06 + (res !== 'ponto' ? 0.06 : 0)); }
       reacaoFalada(t, motivo, quem, res);
-      if (res === 'partida') { som('apitoFinal'); flash('rgba(255,230,140,.9)', 0.5); tremer(0.3); torcidaPonto(-1, true, false); }
-      else if (res === 'set') { som('palmas', 0.8, 3); flash('rgba(255,230,140,.9)', 0.35); }
-      if (G.chamada && G.chamada.ult === perdeu && !G.chamada.dito && (motivo === 'fora')) abrirJanela(perdeu, 'ponto');   // a bola dada como fora, rente: quem bateu pode desafiar
+      if (res === 'partida') { som('apitoFinal'); flash('#ffe68c', 0.4); torcidaPonto(-1, true, false); }
+      else if (res === 'set') { som('palmas', 0.8, 3); flash('#ffe68c', 0.28); if (P.tor) P.tor.onda(); }
+      if (c && !c.dito && c.ult === perdeu) abrirJanela(c, perdeu);          // a bola dada como fora, rente: quem bateu pode desafiar
+      else if (c && c.dito && c.ult === t && !G.janela && !c.usada) abrirJanela(c, perdeu, 2.2);   // (e a boa que decidiu o ponto: quem levou ainda tem um instante)
+      // o replay: só nas jogadas que valem a pena, e nunca em seguida
+      const vale = big && (motivo === 'ace' || B.tipo === 'smash' || G.rali >= 6 || (c && c.mg < 0.12) || res !== 'ponto');
+      G.pt.rep = !!(vale && P.rec && G.tQuique > G.tGolpe - 0.01 && (res === 'partida' || (G.tR - G.ultRep > 32 && Math.random() < 0.8)));
     }
     function textoPonto(sacT) {
       const tx = textoGame(G.P, sacT);
@@ -1250,172 +1281,181 @@
       let troca = false;
       if (res === 'game') {
         G.iSaque++; const S0 = sets[sets.length - 1]; if ((S0[0] + S0[1]) % 2 === 1) troca = true;
-        if (G.P.tb) { G.iTB = G.iSaque; faixaEv(TX.eTB, '#f2c230', true); G.desafios[0]++; G.desafios[1]++; }
+        if (G.P.tb) { G.iTB = G.iSaque; faixaEv(TX.eTB, '#f2c230'); G.desafios[0]++; G.desafios[1]++; }
       } else if (res === 'set') {
         if (pt.tbAntes) G.iSaque = G.iTB + 1; else G.iSaque++;
         const Sf = sets[sets.length - 2]; if ((Sf[0] + Sf[1]) % 2 === 1 || pt.tbAntes) troca = true;
         G.desafios = [3, 3];
-        if (G.P.tb) { G.iTB = G.iSaque; G.desafios = [4, 4]; setTimeout(() => { if (G) faixaEv(TX.eSTB, '#f2c230', true); }, 900); }
+        if (G.P.tb) { G.iTB = G.iSaque; G.desafios = [4, 4]; faixaEv(TX.eSTB, '#f2c230'); }
       } else if (G.P.tb && ptsTB() > 0 && ptsTB() % 6 === 0) troca = true;
       for (const p of G.jog) p.fol = Math.min(1, p.fol + 0.012);
       if (troca) return trocarLados(res === 'set');
       prepararPonto();
     }
     function trocarLados(longo) {
-      G.estado = 'troca'; G.tEst = 0; G.tr = { t: 0, dur: longo ? 2.2 : 1.6, virou: false }; G.trocas++;
-      faixaEv(TX.eTroca, '#c9ced4');
-      try { api.preto(true, 320); } catch (e) { /* ok */ }
+      G.estado = 'troca'; G.tEst = 0; G.tr = { t: 0, dur: longo ? 1.7 : 1.15, virou: false }; G.trocas++;
+      aviso(TX.eTroca, '#c9ced4');
+      try { api.preto(true, 260); } catch (e) { /* ok */ }
       for (const p of G.jog) p.fol = Math.min(1, p.fol + (longo ? 0.2 : 0.1));
-      const q = G.jog.find((x) => !x.euReal && x.fol < 0.5); if (q) falar(q, 'cansado', false, nomeJog());
     }
     function tickTroca(dt) {
       const tr = G.tr; tr.t += dt;
-      if (!tr.virou && tr.t > 0.45) {
+      if (!tr.virou && tr.t > 0.32) {
         tr.virou = true; G.lado = [-G.lado[0], -G.lado[1]]; G.Lu = G.lado[G.eu ? G.eu.time : 0]; P.cx = null;
         prepararPonto(); G.estado = 'troca';
         for (const p of G.jog) { p.x = p.alvo.x; p.z = p.alvo.z; p.vx = p.vz = 0; p.yaw = G.lado[p.time] * Math.PI / 2; }
         const s = G.sac; maoLivre(s, V); G.bola.x = V.x; G.bola.y = V.y; G.bola.z = V.z;
         for (const m of P.marcas) m.visible = false;                      // (o saibro é varrido na troca)
       }
-      if (tr.virou && tr.t > tr.dur) { try { api.preto(false, 320); } catch (e) { /* ok */ } G.estado = 'prep'; G.tEst = 1.9; }
+      if (tr.virou && tr.t > tr.dur) { try { api.preto(false, 320); } catch (e) { /* ok */ } G.estado = 'prep'; G.tEst = 1.9; if (tr.mp != null && !G.viuMP) { G.viuMP = true; cenaMatchPoint(tr.mp); } }   // (a cena só entra depois que a tela acende)
     }
-    // o fim: o aperto de mão na rede, o vencedor comemora e a partida devolve o resultado
+    // ---------------------------------------------------------------- AS CENAS (8.21.0, pedido do Herick: "além de não terem cenas especiais")
+    //   uma cena é uma lista de planos { dur, cam(k, t), tit, sub, entra(), quadro(k, t), replay }: tocar na tela passa ao próximo e PULAR corta tudo.
+    //   A câmera só troca com a bola PARADA (ou no replay, que é a gravação do que aconteceu): ninguém perde a bola de vista no meio do ponto.
+    function abrirCena(planos, fim) { fecharCena(); G.cena = { planos, i: -1, t: 0, fim }; planoCena(0); }
+    function planoCena(i) {
+      const c = G && G.cena; if (!c) return; const q = c.planos[i]; if (!q) return terminarCena(); c.i = i; c.t = 0; c.q = q; if (q.entra) q.entra(); legendaCena(q.tit, q.sub);
+    }
+    function legendaCena(tit, sub) { const c = G.cena; if (P.hud && c) P.hud.cena({ tit, sub, replay: !!c.q.replay, aoToque: () => planoCena(c.i + 1), aoPular: terminarCena }); }
+    function fecharCena() { if (!G || !G.cena) return; G.cena = null; if (P.hud) P.hud.cena(null); P.cx = null; if (P.moeda) P.moeda.visible = false; }
+    function terminarCena() { const c = G && G.cena; if (!c) return; fecharCena(); if (c.fim) c.fim(); }
+    function tickCena(dtR) { const c = G.cena; c.t += dtR; const q = c.q; if (q.quadro) q.quadro(Math.min(1, c.t / q.dur), c.t); if (G && G.cena === c && c.q === q && c.t >= q.dur) planoCena(c.i + 1); }
+    const CQ = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 }, suave = (k) => k * k * (3 - 2 * k);
+    const cam6 = (px, py, pz, tx, ty, tz) => { CQ.px = X0 + px; CQ.py = py; CQ.pz = pz; CQ.tx = X0 + tx; CQ.ty = ty; CQ.tz = tz; return CQ; };
+    const posto = (p, x, z, yaw) => { p.x = p.alvo.x = x; p.z = p.alvo.z = z; p.vx = p.vz = 0; if (yaw != null) p.yaw = yaw; };
+    const nomeLugar = () => T(TX[G.cfg.loc] || TX.complexo);
+    // 1. a entrada: o lugar visto do alto, os adversários e o sorteio na rede
+    function cenaEntrada(fim) {
+      const l = G.Lu, nos = G.times[timeEu()], eles = G.times[1 - timeEu()], naRede = () => { nos.forEach((p, i) => posto(p, (i ? 1.1 : -0.35) * l, l * 1.15, l * Math.PI / 2)); eles.forEach((p, i) => posto(p, (i ? -1.1 : 0.35) * l, -l * 1.15, -l * Math.PI / 2)); };
+      G.estado = 'entrada'; naRede(); const nv = (p) => fmt(T(TX.nivelL), String(nivelDe(p.b)).replace('.', ',')) + ' · ' + T(ESTILO_TX[p.b.estilo] || ESTILO_TX.fundo);
+      abrirCena([{ dur: 3.4, tit: nomeLugar(), sub: T(G.duplas ? TX.duplas : TX.simples) + ' · ' + T(Quadras.TX[G.D.id]) + ' · ' + T(TX[G.cfg.fmt] || TX.rapida), cam: (k) => { const e = suave(k), a = 0.9 - e * 0.65; return cam6(Math.sin(a) * (27 - e * 7), 15 - e * 6.5, l * Math.cos(a) * (31 - e * 9), 0, 1.4, -l * 3); } },
+        { dur: 2.6, tit: eles.map((p) => p.nome).join(T(TX.e)), sub: eles.length === 1 ? nv(eles[0]) : eles.map((p) => fmt(T(TX.nivelL), String(nivelDe(p.b)).replace('.', ','))).join(' · '), entra: () => { eles.forEach((p, i) => { posto(p, (eles.length > 1 ? (i ? -0.75 : 0.75) : 0), -l * 6, -l * Math.PI / 2); }); const q = eles.find((x) => x.amigo) || eles[0]; falar(q, 'inicio', true, nomeJog()); }, cam: (k) => cam6(0.9 - k * 0.5, 1.6, -l * (6 - 3.1 - eles.length * 0.5), 0, 1.25, -l * 6) },
+        { dur: 3.0, tit: T(TX.sorteio), sub: ' ', entra: () => { naRede(); G.moedaOk = false; if (P.hud) P.hud.calar(); som('clique', 'ok'); },
+          quadro: (k, t) => { const M = P.moeda; if (!M) return; M.visible = true; const u = Math.min(1, t / 1.35); M.position.set(0, 1.25 + Math.sin(u * Math.PI) * 1.15 - (u >= 1 ? 0.0 : 0), 0); M.rotation.x = u < 1 ? t * 24 : Math.PI / 2; if (u >= 1 && !G.moedaOk) { G.moedaOk = true; legendaCena(T(TX.sorteio), fmt(T(TX.sacaPrim), nomeCurto(G.sorteio))); som('clique', 'ok'); } }, cam: (k) => cam6(4.2 - k * 0.5, 1.75, l * 0.5, 0, 1.4, 0) }],
+      () => { naRede(); for (const p of G.jog) { p.x = p.k ? -1.8 : 1.4; p.z = G.lado[p.time] * (L_BASE - 2.2); } fim(); });
+    }
+    // 2. o match point (uma vez por partida): quem está a um ponto da vitória, de perto, e a torcida em pé
+    function cenaMatchPoint(t) {
+      const s = G.sac, r0 = G.rec, L = s.time === t ? [s, r0] : [r0, s]; if (P.tor) P.tor.vibrar(-1, 0.5, 2.5); som('torcida', 0.35);
+      for (const p of G.jog) posto(p, p.alvo.x, p.alvo.z, G.lado[p.time] * Math.PI / 2);
+      abrirCena(L.map((p, i) => ({ dur: i ? 1.6 : 2.0, tit: T(TX.eMatchP), sub: p.euReal ? nomeJog() : p.nome, cam: (k) => { const l = G.lado[p.time], q = i ? 1 : -1; return cam6(p.x + q * (1.3 - k * 0.3), 1.6, p.z - l * (3.2 - k * 0.35), p.x, 1.3, p.z); } })), null);
+    }
+    // 3. o replay: a gravação dos últimos segundos, de outro ângulo e em câmera lenta. Mostra a bola de verdade: o mesmo caminho, o mesmo quique
+    function cenaReplay(fim) {
+      const R = P.rec, B = G.bola, q = G.quique || { x: B.x, z: B.z }, aAce = G.pt && G.pt.motivo === 'ace', t0 = Math.max(R.desde(), G.tGolpe - (aAce ? 0.75 : 0.6)), t1 = Math.min(R.ate(), G.tQuique + 0.5), VEL = 0.42; if (t1 - t0 < 0.35) return fim();
+      G.ultRep = G.tR; const vis = G.quiqueRep || q, sx = vis.x >= 0 ? 1 : -1, lz = vis.z >= 0 ? 1 : -1, smash = B.tipo === 'smash', quem = G.pt && G.pt.quem, F = { x: 0, y: 1, z: 0, ok: false };
+      const segue = (a) => { const b = P.repB || F; if (!F.ok) { F.x = b.x; F.y = b.y; F.z = b.z; F.ok = true; } F.x += (b.x - F.x) * a; F.y += (b.y - F.y) * a; F.z += (b.z - F.z) * a; }, tc = clamp(G.tGolpe + 0.16, t0 + 0.2, t1 - 0.3);
+      if (!quem) return fim(); R.por(G.tGolpe); const hx = quem.m.raiz.position.x, hz = quem.m.raiz.position.z,   // (onde ele estava NO GOLPE, e não onde está agora)
+        hl = G.lado[quem.time], planos = [];
+      // 1º o golpe, de perto e de lado (quem bateu inteiro no quadro); 2º o quique, com a linha na frente. O tempo é o mesmo nos dois: nada é repetido nem pulado
+      planos.push({ dur: (tc - t0) / VEL, replay: true, tit: '', sub: '', entra: () => { P.repB = R.por(t0); F.ok = false; }, quadro: (k) => { P.repB = R.por(t0 + (tc - t0) * k); }, cam: (k) => { segue(0.3); const s0 = hx > 0 ? -1 : 1; return cam6(hx + s0 * (4.2 - k * 0.4), 1.5 + (smash || aAce ? 0.5 : 0), hz - hl * (2.4 - k * 0.5), hx + (F.x - hx) * 0.2, smash || aAce ? 1.6 : 1.1, hz - hl * 0.3); } });
+      if (!smash) planos.push({ dur: (t1 - tc) / VEL, replay: true, tit: '', sub: '', entra: () => { P.repB = R.por(tc); F.ok = false; }, quadro: (k) => { P.repB = R.por(tc + (t1 - tc) * k); }, cam: (k) => { segue(0.35); return cam6(vis.x + sx * 2.7, 1.25, vis.z + lz * 2.3, lerp(F.x, vis.x, 0.45 + k * 0.4), Math.max(0.12, F.y * 0.7), lerp(F.z, vis.z, 0.45 + k * 0.4)); } });
+      else planos.push({ dur: (t1 - tc) / VEL, replay: true, tit: '', sub: '', entra: () => { F.ok = false; }, quadro: (k) => { P.repB = R.por(tc + (t1 - tc) * k); }, cam: () => { segue(0.35); return cam6(hx + (hx > 0 ? -6 : 6), 2.2, hl * 2.6, F.x * 0.7 + vis.x * 0.3, Math.max(0.4, F.y), F.z * 0.7 + vis.z * 0.3); } });
+      abrirCena(planos,
+      () => { P.repB = null; fim(); });
+    }
+    // 4. o fim: o vencedor comemora de perto, depois o aperto de mão na rede com o placar
     function fimDaPartida() {
-      G.estado = 'fim'; G.tEst = 0; const v = G.P.fim;
-      G.fim = { t: 0, venc: v, ok: false };
-      for (const p of G.times[v]) { p.comemora = 3.2; p.gesto = p.euReal ? 'joelhos' : 'bracos'; }
-      for (const p of G.times[1 - v]) { p.triste = 2.4; p.gesto = 'cabeca'; }
-      const w = G.times[v].filter((q) => !q.euReal), l = G.times[1 - v].filter((q) => !q.euReal);
-      setTimeout(() => { if (!G) return; const q = w.find((x) => x.amigo) || w[0], r = l.find((x) => x.amigo) || l[0]; if (q && (!r || Math.random() < 0.5)) falar(q, 'vitoria', true, nomeJog()); else if (r) falar(r, 'derrota', true, nomeJog()); }, 1300);
-      G.bola.viva = false;
+      G.estado = 'fim'; G.tEst = 0; const v = G.P.fim, W = G.times[v], Q = G.times[1 - v], h = W.find((p) => p.euReal) || W[0], l = G.lado[v], meu = v === timeEu();
+      G.fim = { t: 0, venc: v, ok: false }; G.bola.viva = false; const pla = G.P.sets.map((x) => x[v] + '-' + x[1 - v]).join('  ');
+      const w = W.filter((q) => !q.euReal), p2 = Q.filter((q) => !q.euReal);
+      abrirCena([{ dur: 3.6, tit: meu ? T(TX.campeao) : fmt(T(TX.perdeu), nomeTime(v)), sub: pla, entra: () => { W.forEach((p) => { p.comemora = 9; p.gesto = p === h && p.euReal ? 'joelhos' : 'bracos'; p.triste = 0; }); Q.forEach((p) => { p.triste = 9; p.gesto = 'cabeca'; p.comemora = 0; }); W.forEach((p, i) => posto(p, h.x * 0.5 + i * 1.3, l * 7.5, -l * Math.PI / 2 + Math.PI)); if (P.tor) { P.tor.vibrar(-1, 1, 5, true); P.tor.onda(); } som('palmas', 0.9, 4); },
+          cam: (k) => { const a = -0.5 + k * 1.0; return cam6(h.x * 0.5 + Math.sin(a) * (4.4 - k), 1.35 + k * 0.5, l * 7.5 - l * Math.cos(a) * (4.4 - k), h.x * 0.5, 1.15, l * 7.5); } },
+        { dur: 3.6, tit: T(TX.naRede), sub: pla, entra: () => { for (const p of G.jog) { p.comemora = p.triste = 0; p.gesto = ''; } G.fim.mao = true; const f = (L0, ld) => L0.forEach((p, i) => posto(p, (G.duplas ? (i ? -0.8 : 0.8) : 0) + ld * p.mao * 0.3, ld * 0.72, ld * Math.PI / 2)); f(G.times[0], G.lado[0]); f(G.times[1], G.lado[1]); const q = w.find((x) => x.amigo) || w[0], r0 = p2.find((x) => x.amigo) || p2[0]; if (q && (!r0 || Math.random() < 0.5)) falar(q, 'vitoria', true, nomeJog()); else if (r0) falar(r0, 'derrota', true, nomeJog()); },
+          cam: (k) => cam6(4.6 - k * 0.7, 1.75, G.Lu * (1.2 - k * 0.8), 0, 1.2, 0) }],
+      () => { if (G && !G.fim.ok) { G.fim.ok = true; if (G.resolver) G.resolver(resultadoG()); } });
     }
-    function tickFim(dt) {
-      const F = G.fim; F.t += dt;
-      if (F.t > 2.6 && !F.mao) {                                          // vão para a rede apertar a mão
-        F.mao = true; const L0 = G.times[0], L1 = G.times[1];
-        L0.forEach((p, i) => { p.alvo.x = (i ? -1 : 1) * 0.7 * (G.duplas ? 1 : 0.5); p.alvo.z = G.lado[0] * 0.75; p.comemora = 0; p.triste = 0; p.gesto = ''; });
-        L1.forEach((p, i) => { p.alvo.x = (i ? -1 : 1) * 0.7 * (G.duplas ? 1 : 0.5); p.alvo.z = G.lado[1] * 0.75; p.comemora = 0; p.triste = 0; p.gesto = ''; });
-      }
-      if (F.t > 8.6 && !F.ok) { F.ok = true; if (G.resolver) G.resolver(resultadoG()); }
+    function tickFim(dt) { G.fim.t += dt; }
+
+    // ---------------------------------------------------------------- O TUTORIAL (8.21.0, pedido do Herick: só na primeira vez). Nada conta ponto
+    function iniciarTutorial(fim) {
+      const e = G.eu, l = G.lado[e.time], opp = G.times[1 - e.time][0], An = P.aneis, U0 = { ndx: 0, bons: 0, mira: 0, corte: 0, balao: 0, saque: 0, tent: 0, dar: false, sacar: false, esp: 0.8 }; G.tut = U0; G.estado = 'livre'; G.P = novoPlacar(G.P.f);
+      posto(e, 0, l * (L_BASE - 0.6), l * Math.PI / 2); posto(opp, 0, -l * (L_BASE - 1), -l * Math.PI / 2); G.jog.forEach((p) => { if (p !== e && p !== opp) posto(p, (AX - 1.2) * (p.time ? 1 : -1), G.lado[p.time] * 9, G.lado[p.time] * Math.PI / 2); });
+      const ALVOS = [[3.2, L_BASE - 2.6], [-3.2, L_BASE - 1], [0, L_BASE - 4.5]], livre = (t) => { G.estado = 'livre'; G.tEst = 0; U0.esp = t; G.bola.morta = true; G.plano = [null, null]; e.arm = null; };
+      U0.toque = (tipo, mira, tq) => { tipo = e.ultArm || tipo; if (tq !== 'atrasado') U0.bons++; if (mira) U0.mira++; if (tipo === 'corte') U0.corte++; if (tipo === 'balao') U0.balao++; };
+      U0.caiu = (ok, ult) => { if (ult !== e.time) return; aviso(ok ? TX.uEntrou : TX.eFora, ok ? '#4fd08a' : '#ff8a6a'); if (U0.sacar) { U0.tent++; if (ok) U0.saque++; } livre(1.0); };
+      U0.passou = (ult) => { if (ult !== e.time && U0.dar) aviso(TX.uPerdeu, '#f2c230', false, 2); if (U0.sacar) U0.tent++; livre(0.9); };
+      U0.tick = (dt) => {                                                   // quem alimenta: o outro lado manda uma bola fácil por vez
+        if (G.estado !== 'livre') return; U0.esp -= dt; if (U0.esp > 0) return;
+        if (U0.sacar) { G.bola.nSaque = 1; prepararPonto(); posto(opp, opp.alvo.x, opp.alvo.z); posto(e, e.alvo.x, e.alvo.z); return; }
+        if (!U0.dar) return; const B = G.bola; CC.x = opp.x; CC.y = 1.0; CC.z = opp.z + l * 0.5; TT.x = clamp(e.x + (Math.random() < 0.5 ? -1 : 1) * rnd(0.9, 1.7), -3.2, 3.2); TT.z = l * (L_BASE - 3.4); resolverTiro(CC, TT, 12.5, 0.2, 1.1, SOL);
+        B.x = CC.x; B.y = CC.y; B.z = CC.z; B.vx = SOL.vx; B.vy = SOL.vy; B.vz = SOL.vz; B.s = 0.2; B.q = 0; B.rede = B.fita = false; B.viva = true; B.morta = false; B.saque = false; B.ult = opp.time; B.uP = opp; B.tipo = 'top'; G.rali = 1; G.estado = 'rali'; G.tEst = 0; G.tToque = G.tf; opp.golpe = { tipo: 'dir', t: T_SW, tc: T_SW, dur: 0.5 }; som('raquete', 0.4); depoisDoToque();
+      };
+      const b = (k) => () => P.hud && P.hud.bt[k];
+      const passos = [
+        { ico: 'andar', t: TX.u1, d: TX.u1d, alvo: () => P.hud.joy, entra: () => { U0.ndx = 0; }, feito: () => { const q = ALVOS[U0.ndx]; if (q) { An.saque.visible = true; An.saque.position.set(q[0], 0.02, l * q[1]); if (Math.hypot(e.x - q[0], e.z - l * q[1]) < 0.75) { U0.ndx++; som('clique', 'ok'); } } return U0.ndx / 3; }, sai: () => { if (An.saque) An.saque.visible = false; } },
+        { ico: 'raquete', t: TX.u2, d: TX.u2d, alvo: b('b1'), entra: () => { U0.dar = true; U0.bons = 0; U0.esp = 0.9; }, feito: () => U0.bons / 3 },
+        { ico: 'alvo', t: TX.u3, d: TX.u3d, alvo: () => P.hud.joy, entra: () => { U0.mira = 0; }, feito: () => U0.mira / 2 },
+        { ico: 'corte', t: TX.u4, d: TX.u4d, alvo: () => P.hud.bt[U0.corte ? 'b3' : 'b2'], entra: () => { U0.corte = U0.balao = 0; }, feito: () => (Math.min(1, U0.corte) + Math.min(1, U0.balao)) / 2 },
+        { ico: 'sacar', t: TX.u5, d: TX.u5d, alvo: b('b1'), entra: () => { U0.dar = false; U0.sacar = true; U0.saque = U0.tent = 0; if (G.estado !== 'rali') livre(0.4); }, feito: () => (U0.saque || U0.tent >= 5 ? 1 : 0) },
+        { ico: 'olho', t: TX.u6, d: TX.u6d, entra: () => { U0.sacar = false; livre(99); } }];
+      Quadras.tutorial(P.hud, passos, (pulou) => { if (!G) return; G.tut = null; G.estado = 'entrada'; G.rali = 0; G.pontos = 0; G.raliMax = 0; G.bola.viva = false; G.bola.nSaque = 1; e.fol = 1; e.arm = e.golpe = e.lanc = null; if (G.cfg.aoTutorial) try { G.cfg.aoTutorial(); } catch (er) { /* ok */ } if (!pulou) aviso(TX.uValendo, '#f2c230'); fim(); });
     }
 
     // ---------------------------------------------------------------- O DESAFIO (o olho de águia no piso duro; a marca no saibro)
-    //   abrirJanela(time, quando): o botão DESAFIAR aparece para o jogador (se o time é o dele) por alguns segundos; a IA decide sozinha.
-    function abrirJanela(time, quando) {
-      const c = G.chamada; if (!c || G.desafios[time] <= 0) return;
-      const eu = G.eu && G.eu.time === time;
-      if (eu) { G.janela = { time, quando, t: quando === 'rali' ? 2.6 : 3.6 }; if (!G.dicas.desafio) { G.dicas.desafio = true; mostrarDica(TX.dicaDesafio); } return; }
-      const errado = c.real !== c.dito, ch = errado ? 0.62 : 0.1;          // a IA desafia mais quando o juiz errou de verdade (ela "viu")
-      if (Math.random() < ch) setTimeout(() => { if (G && G.chamada === c && (G.estado === 'ponto' || G.estado === 'falta' || G.estado === 'rali')) desafiar(time); }, quando === 'rali' ? 350 : 700);
+    //   abrirJanela(c, time, dur): c é a FICHA da bola. O botão do olho aparece por alguns segundos para o jogador; a IA decide sozinha.
+    function abrirJanela(c, time, dur) {
+      if (!c || c.usada || G.desafios[time] <= 0) return;
+      if (G.eu && G.eu.eu && G.eu.time === time) { G.janela = { c, time, t: dur || 3.4 }; return; }
+      if (G.eu && G.eu.time === time) return;                              // (o parceiro não desafia por você)
+      const ch = c.real !== c.dito ? 0.62 : Math.abs(c.mg) < 0.04 ? 0.14 : 0;   // a IA desafia mais quando o juiz errou de verdade (ela "viu")
+      if (Math.random() < ch) G.iaDes = { c, time, t: 0.6 };
     }
-    function desafiar(time) {
-      const c = G.chamada; if (!c || G.desafios[time] <= 0 || G.estado === 'olho') return;
-      G.janela = null; const quem = G.times[time].find((q) => !q.euReal) || G.times[time][0];
-      faixaEv(fmt(T(TX.eDesafiou), nomeCurto(time).toUpperCase()), '#f2c230', false, true);
+    function desafiar(time, c) {
+      if (!c || c.usada || G.desafios[time] <= 0 || G.estado === 'olho' || G.estado === 'troca' || G.estado === 'fim') return;
+      c.usada = true; G.janela = null; G.iaDes = null; const quem = G.times[time].find((q) => !q.euReal) || G.times[time][0];
+      aviso(fmt(T(TX.eDesafiou), nomeCurto(time).toUpperCase()), '#f2c230', true);
       if (quem && !quem.euReal) falar(quem, 'desafio', true, nomeJog());
-      const antes = G.estado; G.bola.morta = true; G.estado = 'olho'; G.tEst = 0;
-      G.olho = { t: 0, time, c, antes, certo: c.real !== c.dito, mostrou: false };
-      cine('olho', { x: c.x, z: c.z });
+      const antes = G.estado; G.bola.morta = true; G.bola.viva = false; G.estado = 'olho'; G.tEst = 0;
+      G.olho = { t: 0, time, c, antes, certo: c.real !== c.dito, mostrou: false }; if (P.hud) P.hud.cine(true);
+      const mk = P.olho; if (mk) { mk.visible = false; mk.position.set(c.x, 0.009, c.z); mk.rotation.z = Math.atan2(c.vx || 0, c.vz || 1); mk.material.color.setHex(c.real ? 0x4fd08a : 0xe84f3a); } for (const m of P.marcas) if (Math.hypot(m.position.x - c.x, m.position.z - c.z) < 0.3) m.visible = false;
+      G.cine = c;
     }
+    // a câmera do desafio: desce até a marca, de cima, com a linha no quadro. A bola "cai" de novo pelo mesmo rumo e deixa a oval do tamanho exato
+    function camOlho() { const O = G.olho, c = O.c, k = suave(clamp(O.t / 1.0, 0, 1)), sz = c.z > 0 ? 1 : -1, W = c.saque ? W_S : G.duplas ? W_D : W_S, L = c.saque ? L_SAQ : L_BASE, naLat = Math.abs(W - Math.abs(c.x)) < Math.abs(L - Math.abs(c.z)); const lx = naLat ? Math.sign(c.x) * W : c.x, lz = naLat ? c.z : sz * L; return cam6(lerp(c.x * 0.7, c.x, k) + 0.02, lerp(7, 1.15, k), c.z + G.Lu * lerp(5, 0.42, k), lerp(c.x, (c.x + lx) / 2, k), 0, lerp(c.z, (c.z + lz) / 2, k)); }
+    function fimOlho() { G.cine = null; if (P.olho) P.olho.visible = false; if (P.hud) P.hud.cine(false); P.cx = null; }
     function tickOlho(dt) {
-      const O = G.olho; O.t += dt;
-      if (O.t > 0.9 && !O.mostrou) {
-        O.mostrou = true; const c = O.c, mk = P.olho;
-        if (mk) { mk.visible = true; mk.position.set(c.x, 0.009, c.z); mk.rotation.z = Math.atan2(c.vx || 0, c.vz || 1); mk.scale.set(1, 1.7, 1); mk.material.color.setHex(c.real ? 0x4fd08a : 0xe84f3a); }
-        faixaEv(c.real ? TX.eDentro : TX.eForaD, c.real ? '#4fd08a' : '#e84f3a', true); som(c.real ? 'clique' : 'uuh', c.real ? 'perfeito' : 0.6);
+      const O = G.olho, c = O.c; O.t += dt;
+      { const v = Math.hypot(c.vx, c.vz) || 1, q = clamp((O.t - 0.95) / 0.35, 0, 1.25), a = (q - 1) * 0.9; O.bx = c.x + c.vx / v * a; O.bz = c.z + c.vz / v * a; O.by = 0.05 + Math.abs(a) * 0.55; O.bv = O.t > 0.95 && q < 1.25; if (q >= 1 && P.olho) P.olho.visible = true; }
+      if (O.t > 1.7 && !O.mostrou) { O.mostrou = true; const mm = Math.max(1, Math.round(Math.abs(c.mg) * 1000)); faixaEv(c.real ? TX.eDentro : TX.eForaD, c.real ? '#4fd08a' : '#ff6a50', fmt(T(c.real ? TX.porDentro : TX.porFora), mm)); som(c.real ? 'clique' : 'uuh', c.real ? 'perfeito' : 0.6); }
+      if (O.t <= 3.9) return;
+      const time = O.time; fimOlho(); if (!O.certo) G.desafios[time]--;
+      aviso(O.certo ? TX.eDesafioOk : TX.eDesafioNao, O.certo ? '#4fd08a' : '#c9ced4'); G.chamada = null;
+      if (!O.certo) {                                                      // a marcação fica: o que ela dizia vale
+        if (O.antes === 'rali') { G.estado = 'rali'; ponto(c.ult, c.saque ? 'ace' : 'winner', c.quem); return; }   // (o rali parou pelo desafio e a bola era boa mesmo: o ponto é de quem bateu)
+        if (O.antes === 'falta') { G.estado = 'falta'; G.tEst = 0.8; return; }
+        G.estado = 'ponto'; G.tEst = 0; return;
       }
-      if (O.t > 3.0) {
-        const c = O.c, time = O.time; if (P.olho) P.olho.visible = false; fimCine();
-        if (!O.certo) G.desafios[time]--;
-        faixa2(O.certo ? TX.eDesafioOk : TX.eDesafioNao, O.certo ? '#4fd08a' : '#c9ced4');
-        G.chamada = null;
-        if (!O.certo) {                                                    // a marcação fica: o que ela dizia vale
-          if (O.antes === 'rali') { ponto(c.ult, 'winner', G.bola.uP); return; }   // (dada como boa e o rali parou pelo desafio: o ponto é de quem bateu)
-          if (O.antes === 'falta') { G.estado = 'falta'; G.tEst = 0.6; return; }
-          G.estado = 'ponto'; G.tEst = Math.max(0, G.pt ? G.pt.dur - 1.2 : 0); return;
-        }
-        // o desafio mudou a marcação
-        if (c.dito === false) {                                             // estava dentro e deram fora
-          if (O.antes === 'ponto' && G.pt) desfazerPonto();
-          if (c.saque) { G.bola.nSaque = c.nSaque; if (!c.recOk) { ponto(c.ult, 'ace', G.sac); return; } faixa2(TX.eRepete, '#f2c230'); prepararPonto(); return; }
-          if (!c.recOk) { ponto(c.ult, 'winner', G.bola.uP); return; }
-          faixa2(TX.eRepete, '#f2c230'); G.bola.nSaque = 1; prepararPonto(); return;
-        }
-        ponto(1 - c.ult, 'fora', G.bola.uP);                                // estava fora e deram boa: o ponto é de quem desafiou
+      if (O.antes === 'ponto') desfazerPonto(); G.estado = 'rali'; G.bola.nSaque = c.saque ? c.nSaque : 1;
+      if (!c.dito) {                                                        // estava DENTRO e deram fora
+        if (!c.recOk) { ponto(c.ult, c.saque ? 'ace' : 'winner', c.quem); return; }
+        aviso(TX.eRepete, '#f2c230'); prepararPonto(); return;              // (quem recebia chegava na bola: repete)
       }
+      if (c.saque) { if (c.nSaque === 1) { G.bola.nSaque = 2; prepararPonto(); } else ponto(1 - c.ult, 'dupla', c.quem); return; }   // estava FORA e deram boa: no saque é falta, não ponto
+      ponto(1 - c.ult, 'fora', c.quem);
     }
-    // o desafio virou um ponto já marcado: volta o placar como estava (guardado antes do ponto)
-    function desfazerPonto() { if (G.pAntes) { G.P = G.pAntes; G.pAntes = null; G.pontos = Math.max(0, G.pontos - 1); } G.pt = null; }
+    // o desafio virou um ponto já marcado: volta o placar e os números como estavam antes dele
+    function desfazerPonto() { const a = G.pAntes; if (a) { G.P = a.P; G.jog.forEach((p, i) => { p.ps = a.ps[i]; }); G.pontos = a.pontos; G.raliMax = a.raliMax; G.pAntes = null; } G.pt = null; if (P.hud) P.hud.cache.pl = -1; }   // (o placar da tela sempre redesenha: o ponto pode ter trocado de dono)
 
     // ================================================================ 6. AS FALAS, AS FAIXAS, OS EFEITOS E AS CENAS
     const falaDe = (p, k) => { const A = p.amigo && FALA_AMIGO[p.amigo]; if (A && A[k]) return A[k]; const L = FALA[k]; if (!L) return null; return pk(L[p.est % 3] || L[0]); };
     function falar(p, k, forca, ...a) {
-      if (!p || !P.set || !G) return; if (!forca && (G.tR - G.tBalao < 2.6 || G.tR - p.tFala < 7)) return;
+      if (!p || !P.set || !G) return; if (G.estado === 'rali') return; if (!forca && (G.tR - G.tBalao < 2.6 || G.tR - p.tFala < 7)) return;   // (8.21.0) ninguém conversa com a bola em jogo
       const L = falaDe(p, k); if (!L) return; G.tBalao = G.tR; p.tFala = G.tR;
       const femF = k === 'parcBom' || k === 'parcErro' ? fem() : p.f;        // a forma (masculino/feminino): de quem fala, ou de quem ouve quando é com o jogador
-      balao(p, fmtG(T(L), femF, ...a));
+      if (P.hud) P.hud.falar(p.euReal ? nomeJog() : p.nome, p.time === timeEu() ? '#f2c230' : '#8fc0ff', fmtG(T(L), femF, ...a), () => P.hud && P.hud.ponto(P.set, p.x, 2.12, p.z));
     }
-    function faixaEv(k, cor, big, cru) { const H = P.hud; if (!H) return; H.fx.textContent = cru ? k : T(k); H.fx.style.color = cor || '#f2c230'; H.fx.classList.toggle('big', !!big); H.fx.style.animation = 'none'; void H.fx.offsetWidth; H.fx.style.animation = (big ? 'tnPop' : 'tnPopP') + ' 1.6s ease-out forwards'; }
-    function faixa2(k, cor, cru) { const H = P.hud; if (!H) return; H.fx2.textContent = cru ? k : T(k); H.fx2.style.color = cor || '#f4f4ec'; H.fx2.style.animation = 'none'; void H.fx2.offsetWidth; H.fx2.style.animation = 'tnPop2 1.3s ease-out forwards'; }
+    // (8.21.0) a faixa grande (só nas jogadas grandes), o aviso pequeno embaixo do placar, o clarão e a tremida
+    function faixaEv(k, cor, sub) { if (P.hud) P.hud.faixa(T(k), cor, sub); }
+    function aviso(k, cor, cru, seg) { if (P.hud) P.hud.aviso(cru ? k : T(k), cor, seg); }
     function tremer(a) { P.shake = Math.max(P.shake || 0, a); }
-    function flash(cor, op) { const H = P.hud; if (!H) return; const f = H.flash; f.style.background = cor; f.style.animation = 'none'; void f.offsetWidth; f.style.setProperty('--op', String(op)); f.style.animation = 'tnFlash .45s ease-out forwards'; }
-    function mostrarDica(k) { const H = P.hud; if (!H) return; P.dicaK = k; H.dica.textContent = T(k); H.dica.style.display = ''; clearTimeout(P.tDica); P.tDica = setTimeout(() => { if (P.hud === H) H.dica.style.display = 'none'; }, 6000); }
+    function flash(cor, op) { if (P.hud) P.hud.flash(cor, op); }
     // a marca da bola no chão (o saibro guarda a marca; no piso duro ela não aparece)
     function marcaNoChao(x, z, vx, vz) {
-      if (!G || !G.saibro || !P.marcas.length) return;
+      if (!G || !P.marcas.length || Math.abs(x) > AX || Math.abs(z) > AZ) return;
       const m = P.marcas[P.iMarca]; P.iMarca = (P.iMarca + 1) % P.marcas.length;
-      m.visible = true; m.position.set(x, 0.006, z); m.rotation.z = Math.atan2(vx || 0, vz || 1); m.scale.set(1, 1.8, 1);
+      m.visible = true; m.position.set(x, 0.006, z); m.rotation.z = Math.atan2(vx || 0, vz || 1); m.userData.t = P.L.piso === 'saibro' ? 1e9 : P.L.piso === 'grama' ? 9 : 2.5;
     }
-    // AS CENAS (câmera lenta curta com câmera própria): o ACE, a bola na linha, o SMASH e o desafio (de cima, na marca)
-    function cine(tipo, o) {
-      if (!G || !P.set || G.estado === 'fim') return false;
-      G.cine = Object.assign({ tipo, t: 0, tr: 0, esc: tipo === 'olho' ? 1 : 0.32, dur: tipo === 'olho' ? 99 : 0.9, durR: tipo === 'olho' ? 99 : 2.6, cx: null }, o || {});
-      G.ultCine = G.t; if (P.hud) P.hud.h.classList.add('cine');
-      return true;
-    }
-    function fimCine() { if (!G) return; G.cine = null; G.tCineFim = G.t; if (P.hud) P.hud.h.classList.remove('cine'); }
-    function cineTick(dt, dtR) {
-      const c = G.cine; c.t += dt; c.tr += dtR; const B = G.bola;
-      if ((c.tipo === 'ace' || c.tipo === 'linha') && B.q >= 1 && !c.acaba) { c.acaba = true; c.dur = c.t + 0.35; }
-      if (c.tipo === 'smash' && !c.acaba && Math.abs(B.z) > 2) { c.acaba = true; c.dur = c.t + 0.25; }
-      if (c.t >= c.dur || c.tr >= c.durR) fimCine();
-    }
-    const CQ = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 };
-    function cineCam(c) {
-      const B = G.bola; let px, py, pz, tx, ty, tz;
-      if (c.tipo === 'ace' || c.tipo === 'linha') {                       // baixinha, do lado do quique, olhando a bola chegar na linha
-        const sx = c.x >= 0 ? 1 : -1; px = c.x + sx * 2.6; py = 1.1; pz = c.z + c.l * 2.4; tx = lerp(B.x, c.x, 0.55); ty = Math.max(0.2, B.y * 0.6); tz = lerp(B.z, c.z, 0.55);
-      } else if (c.tipo === 'smash') { const p = c.p, l = G.lado[p.time], sx = p.x >= 0 ? -1 : 1; px = p.x + sx * 6.5; py = 1.8; pz = p.z + l * 1.6; tx = p.x; ty = 1.7; tz = p.z - l * 0.9; }   // (de lado: o braço lá em cima e a bola saindo)
-      else { px = c.x + 0.25; py = 2.3; pz = c.z + (c.z > 0 ? 1.1 : -1.1); tx = c.x; ty = 0; tz = c.z; }   // o desafio: de cima, na marca da bola
-      if (c.cx == null) { c.cx = tx; c.cy = ty; c.cz = tz; } else { const a = 1 - Math.exp(-(G.dtR || 0.016) * 10); c.cx += (tx - c.cx) * a; c.cy += (ty - c.cy) * a; c.cz += (tz - c.cz) * a; }
-      CQ.px = X0 + px; CQ.py = py; CQ.pz = pz; CQ.tx = X0 + c.cx; CQ.ty = c.cy; CQ.tz = c.cz; return CQ;
-    }
-    // a tela: onde um ponto da quadra aparece (para o balão com a ponta)
-    function prepTela() {
-      const H = P.hud; if (!H) return false;
-      try { const cam = api.camera ? api.camera() : camera, c = P.ultCam, ox = typeof api.OX === 'number' ? api.OX : 6000, vc = P.vc || (P.vc = new THREE.PerspectiveCamera()); vc.fov = cam.fov; vc.aspect = cam.aspect; vc.near = cam.near; vc.far = cam.far; vc.updateProjectionMatrix(); if (c) { vc.position.set(ox + c.px, c.py, c.pz); vc.lookAt(ox + c.tx, c.ty, c.tz); } vc.updateMatrixWorld(); } catch (e) { return false; }
-      if (!P.rc || G.tR - (P.tRc || -9) > 1 || G.tR < P.tRc) { P.tRc = G.tR; const cv = document.getElementById('game'), a = cv ? cv.getBoundingClientRect() : null, b = H.h.getBoundingClientRect(); P.rc = a && a.width ? { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height, H: b.height, W: b.width } : { x: 0, y: 0, w: window.innerWidth || 900, h: window.innerHeight || 500, H: window.innerHeight || 500, W: window.innerWidth || 900 }; }
-      return true;
-    }
-    const V3 = new THREE.Vector3(), TL = { x: 0, y: 0 };
-    function tela(x, y, z) { if (!P.vc || !P.rc) return null; V3.set(x, y, z); P.set.localToWorld(V3); V3.project(P.vc); if (V3.z > 1 || V3.z < -1) return null; const R = P.rc; TL.x = R.x + (V3.x + 1) / 2 * R.w; TL.y = R.y + (1 - V3.y) / 2 * R.h; return TL; }
-    // o balão: em cima de quem fala, com a ponta (sobe acima da cabeça; não tapa o placar nem os botões)
-    function balao(p, txt) {
-      const H = P.hud; if (!H) return; H.balN.textContent = p.euReal ? nomeJog() : p.nome; H.balT.textContent = txt; H.bal.style.display = 'block';
-      P.bal = { p, t: 2.8, w: H.bal.offsetWidth, h: H.bal.offsetHeight };
-    }
-    function tickBalao(dtR) {
-      const H = P.hud, b = P.bal; if (!H || !b) return;
-      b.t -= dtR; if (b.t <= 0 || !b.p.m || !P.rc) { P.bal = null; H.bal.style.display = 'none'; H.cau.style.display = 'none'; return; }
-      const p = b.p, s0 = tela(p.x, 2.05, p.z); if (!s0) { H.cau.style.display = 'none'; return; }
-      const R = P.rc, W = R.W || R.w, Hh = R.H || R.h, w = b.w, h = b.h, sx = s0.x, sy = s0.y;
-      const x = clamp(sx - w / 2, 8, W - w - 8), y = clamp(sy - h - 34, 56, Hh - h - 96);
-      H.bal.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
-      const ax = clamp(sx, x + 10, x + w - 10), ay = y + h - 2, dx = sx - ax, dy = sy - 4 - ay, d = Math.hypot(dx, dy), L = clamp(d - 6, 0, 70);
-      if (L < 6) { H.cau.style.display = 'none'; return; }
-      H.cau.style.display = 'block'; H.cau.style.height = Math.round(L) + 'px'; H.cau.style.transform = 'translate(' + Math.round(ax - 6) + 'px,' + Math.round(ay) + 'px) rotate(' + (Math.atan2(dy, dx) - Math.PI / 2).toFixed(3) + 'rad)';
-    }
-
     // ================================================================ 7. OS CORPOS (as poses de cada golpe) E A CÂMERA
     //   Os braços: rotation.z levanta para a frente; rotation.x abre para o lado (no braço direito, negativo abre). O braço da raquete é o
     //   da mão boa (o canhoto usa o esquerdo, tudo espelhado). O giro do tronco vira o corpo todo (a raiz).
@@ -1430,9 +1470,9 @@
       if (gp) {
         const t = gp.t, tc = gp.tc, u = t / tc, v = clamp((t - tc) / Math.max(0.1, gp.dur - tc), 0, 1), lerp3 = (a, b2, c2) => (t < tc ? lerp(a, b2, clamp(u, 0, 1)) : lerp(b2, c2, v));
         if (gp.tipo === 'dir') {                                          // a direita: os ombros viram, o braço atrás, o toque na frente do quadril (fora do corpo) e o fim por cima do outro ombro
-          zR = lerp3(-0.35, 0.8, 2.0); xR = fora(lerp3(1.3, 1.15, -0.4)); cR = lerp3(0.6, 0.1, 1.4); giro = lerp3(-0.9, -0.1, 0.6) * s; zL = lerp3(1.1, 0.7, 0.5); xL = foraL(lerp3(-0.5, 0.2, 0.5)); cL = 0.9; joel = -0.45; coxa = 0.25; corpo = -0.15;
+          zR = lerp3(-0.35, gp.zc || 0.8, 2.0); xR = fora(lerp3(1.3, 1.15, -0.4)); cR = lerp3(0.6, 0.1, 1.4); giro = lerp3(-0.9, -0.1, 0.6) * s; zL = lerp3(1.1, 0.7, 0.5); xL = foraL(lerp3(-0.5, 0.2, 0.5)); cL = 0.9; joel = -0.45; coxa = 0.25; corpo = -0.15;
         } else if (gp.tipo === 'esq') {                                   // a esquerda (com as duas mãos): o ombro da raquete vira para a rede, o toque na frente do outro pé
-          zR = lerp3(0.2, 0.75, 2.1); xR = fora(lerp3(-0.6, -0.35, 0.35)); cR = lerp3(0.6, 0.25, 0.9); giro = lerp3(1.0, 0.25, -0.4) * s; zL = lerp3(0.3, 0.75, 2.0); xL = foraL(lerp3(0.55, -0.1, -0.45)); cL = lerp3(0.7, 0.5, 0.9); joel = -0.45; coxa = 0.25; corpo = -0.12;
+          zR = lerp3(0.2, gp.zc || 0.75, 2.1); xR = fora(lerp3(-0.6, -0.35, 0.35)); cR = lerp3(0.6, 0.25, 0.9); giro = lerp3(1.0, 0.25, -0.4) * s; zL = lerp3(0.3, 0.75, 2.0); xL = foraL(lerp3(0.55, -0.1, -0.45)); cL = lerp3(0.7, 0.5, 0.9); joel = -0.45; coxa = 0.25; corpo = -0.12;
         } else if (gp.tipo === 'voleioD' || gp.tipo === 'voleioE') {      // o voleio: um soco curto, joelhos dobrados
           const dirV = gp.tipo === 'voleioD'; zR = lerp3(0.95, 1.35, 1.2); xR = fora(dirV ? lerp3(1.0, 0.55, 0.5) : lerp3(-0.5, 0.2, 0.3)); cR = lerp3(0.7, 0.2, 0.3); giro = (dirV ? -0.35 : 0.35) * s * (1 - clamp(v, 0, 1)); joel = -0.6; coxa = 0.32; yb -= 0.06; zL = 0.9; xL = foraL(0.3); cL = 0.6;
         } else if (gp.tipo === 'saque' || gp.tipo === 'smash') {          // o saque (e o smash): a bolinha sobe, o "troféu", a batida lá em cima e o corpo vem junto
@@ -1441,6 +1481,7 @@
           else if (t < tc) { const k = clamp((t - (ss ? 0 : 0.35)) / (tc - (ss ? 0 : 0.35)), 0, 1); zL = 2.95; cL = 0.001; xL = foraL(0.3); zR = lerp(ss ? 1.8 : -0.4, 2.2, k); cR = lerp(0.3, 1.5, k); xR = fora(lerp(0.5, 1.0, k)); corpo = 0.2 * k; joel = -0.55 * k; coxa = 0.28 * k; giro = -0.6 * s * k; }   // o "troféu": o cotovelo no alto, a raquete acima do ombro
           else { const k = v; zR = lerp(3.0, 0.3, k); cR = lerp(0.05, 0.4, k); xR = fora(lerp(0.25, -0.5, k)); zL = lerp(2.6, 0.4, k); xL = foraL(0.3); cL = 0.3; corpo = lerp(0.1, -0.4, k); yb += Math.sin(Math.min(1, k * 2) * Math.PI) * 0.07; giro = lerp(0, 0.5, k) * s; }
         }
+        if (gp.est && t < tc + 0.25) { const k = clamp(t / tc, 0, 1) * (t > tc ? 1 - (t - tc) / 0.25 : 1); corpo -= 0.3 * k; m.pernaE.rotation.z += 0.55 * k; m.pernaD.rotation.z -= 0.5 * k; joel -= 0.25 * k; yb -= 0.1 * k; }   // (8.21.0) a estirada: passada larga, o corpo se joga
         if (gp.vazio && t > tc) { cab = -0.2; }
       } else if (p.comemora > 0 && G.estado !== 'rali') {
         const sn = Math.sin(G.tR * 9);
@@ -1452,19 +1493,39 @@
         if (p.gesto === 'cabeca') { zR = zL = 2.25; cR = cL = 2.25; xR = fora(0.95); xL = foraL(0.95); cab = -0.15; }
         else { zR = 1.1; cR = 0.6; xR = fora(-0.2); cab = -0.35; corpo = -0.1; }   // olha a raquete
       } else if (p.fol < 0.28 && (G.estado === 'prep' || G.estado === 'ponto')) { corpo = -0.5; zR = zL = 0.55; cR = cL = 0.25; joel = -0.4; coxa = 0.3; yb -= 0.05; }   // as mãos no joelho
-      else if (G.estado === 'fim' && G.fim && G.fim.mao && Math.hypot(p.x - p.alvo.x, p.z - p.alvo.z) < 0.3) { zR = 1.3; xR = fora(-0.05); cR = 0.2; }   // o aperto de mão na rede
+      else if (G.estado === 'fim' && G.fim && G.fim.mao && Math.hypot(p.x - p.alvo.x, p.z - p.alvo.z) < 0.3) { zL = 1.38; xL = foraL(-0.04); cL = 0.12; zR = 0.15; xR = fora(0.12); cR = 0.25; corpo = -0.1; }   // o aperto de mão na rede: com a mão livre, a raquete baixa na outra
       if (G.estado === 'saque' && p === G.sac && !gp) { zL = 0.85; cL = 0.95; xL = foraL(-0.25); zR = 0.6; xR = fora(0.35); cR = 0.5; joel = -0.15; }   // segurando a bolinha antes de jogar para cima
       m.pernaE.rotation.z += coxa; m.pernaD.rotation.z += coxa; usarJoelhos(m, joel, joel);
       m.corpo.rotation.z = corpo; bR.rotation.z = zR; bL.rotation.z = zL; bR.rotation.x = xR; bL.rotation.x = xL;
       usarCotovelo(bR, 0, Math.max(0.001, cR)); usarCotovelo(bL, 0, Math.max(0.001, cL));
       usarCabeca(m, cab);
-      r.position.set(p.x, yb, p.z); r.rotation.y = p.yaw + giro;
+      r.position.set(p.x, yb, p.z); r.rotation.y = p.yaw + giro; if (p.raq && p.raq.rotation.z !== 1.1) p.raq.rotation.z = 1.1;
+      if (gp && gp.alvo && !gp.vazio) { const q = gp.t < gp.tc ? 1 - (gp.tc - gp.t) / 0.15 : 1 - (gp.t - gp.tc) / 0.2; if (q > 0) encostar(p, bR, gp.alvo, q * q * (3 - 2 * q), gp.tipo === 'saque' || gp.tipo === 'smash'); }
+    }
+    // (8.21.0, revisor 3D: a raquete passava a 60 cm da bola) perto do toque, o ombro (2 eixos) e o punho procuram a bola até o meio das cordas encostar nela; o que faltar o corpo
+    //   desliza (até 35 cm; no saque e no smash ele pula até 55 cm). w = 0 a 1 em volta do toque. Até cinco voltas de mínimos quadrados; nada é criado por quadro
+    const IK = { v: new THREE.Vector3(), alvo: new THREE.Vector3(), d: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], b: new THREE.Vector3(), q: [0, 0, 0], q0: [0, 0, 0], lim: [1.35, 1.2, 0.9] };
+    function encostar(p, br, B, w, alto) {
+      const R = p.raq, r = p.m.raiz; if (!R) return; const q = IK.q, q0 = IK.q0; q0[0] = q[0] = br.rotation.z; q0[1] = q[1] = br.rotation.x; q0[2] = R.rotation.z; q[2] = alto ? 0.35 : 0.8; const meio = q[2];
+      const poe = () => { br.rotation.z = q[0]; br.rotation.x = q[1]; R.rotation.z = q[2]; br.updateMatrixWorld(true); }, aro = (o) => R.localToWorld(o.set(0, -0.33, 0));
+      r.updateMatrixWorld(true); P.set.localToWorld(IK.alvo.set(B.x, B.y, B.z));
+      for (let n = 0; n < 5; n++) {
+        poe(); aro(IK.b); IK.v.copy(IK.alvo).sub(IK.b); if (IK.v.lengthSq() < 0.0009) break;
+        for (let i = 0; i < 3; i++) { const a = q[i]; q[i] = a + 0.04; poe(); aro(IK.d[i]).sub(IK.b).multiplyScalar(25); q[i] = a; }
+        const [a, b, c] = IK.d, l = 0.02, A = a.dot(a) + l, D = b.dot(b) + l, F = c.dot(c) + l * 4, Bb = a.dot(b), C = a.dot(c), E = b.dot(c), x = a.dot(IK.v), y = b.dot(IK.v), z = c.dot(IK.v), det = A * (D * F - E * E) - Bb * (Bb * F - C * E) + C * (Bb * E - C * D); if (Math.abs(det) < 1e-9) break;
+        q[0] = clamp(q[0] + (x * (D * F - E * E) - Bb * (y * F - E * z) + C * (y * E - D * z)) / det, q0[0] - IK.lim[0], q0[0] + IK.lim[0]);
+        q[1] = clamp(q[1] + (A * (y * F - E * z) - x * (Bb * F - C * E) + C * (Bb * z - y * C)) / det, q0[1] - IK.lim[1], q0[1] + IK.lim[1]);
+        q[2] = clamp(q[2] + (A * (D * z - E * y) - Bb * (Bb * z - y * C) + x * (Bb * E - C * D)) / det, Math.max(0, meio - IK.lim[2]), meio + IK.lim[2]);
+      }
+      poe(); aro(IK.b); IK.v.copy(IK.alvo).sub(IK.b); const h = Math.hypot(IK.v.x, IK.v.z), k = h > 0.35 ? 0.35 / h : 1;
+      br.rotation.z = lerp(q0[0], q[0], w); br.rotation.x = lerp(q0[1], q[1], w); R.rotation.z = lerp(q0[2], q[2], w);
+      r.position.x += IK.v.x * k * w; r.position.z += IK.v.z * k * w; if (alto) r.position.y += clamp(IK.v.y, 0, 0.55) * w;
     }
     // para onde cada um olha: para a rede na hora do golpe; seguindo a bola no rali; andando, para onde anda
     function virar(p, dt) {
       const l = G.lado[p.time], B = G.bola, sp = Math.hypot(p.vx, p.vz), rede = l * Math.PI / 2; let alvo = rede;
       if (G.estado === 'rali' && !p.golpe) { const a = Math.atan2(-(B.z - p.z), B.x - p.x); alvo = rede + clamp(angDif(rede, a), -1.1, 1.1); }
-      else if ((G.estado === 'prep' || G.estado === 'fim') && sp > 0.8) alvo = Math.atan2(-p.vz, p.vx);
+      else if ((G.estado === 'prep' || G.estado === 'livre') && sp > 0.8) alvo = Math.atan2(-p.vz, p.vx);
       else if (G.estado === 'saque' && p === G.sac) alvo = rede + (G.box * l > 0 ? -0.25 : 0.25);
       else if ((G.estado === 'ponto' || G.estado === 'fim') && p.comemora > 0 && p.time === (G.eu ? G.eu.time : 0) && G.estado !== 'fim') alvo = rede + Math.PI * 0.85;   // o nosso time vibra virado para a câmera
       p.yaw += angDif(p.yaw, alvo) * Math.min(1, dt * (p.golpe ? 16 : 7));
@@ -1476,8 +1537,7 @@
       P.cx = P.cx == null ? fx : lerp(P.cx, fx, 1 - Math.exp(-d * 2.2));
       let c = P.cC || (P.cC = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 });
       c.px = X0 + P.cx; c.py = 11.6; c.pz = l * (L_BASE + 15.5); c.tx = X0 + P.cx * 0.6; c.ty = 0; c.tz = l * 0.9;   // (com a lente fechada: a quadra inteira na tela, como na TV)
-      if (G.estado === 'fim' && G.fim && G.fim.t > 5.6) { c.px = X0 + 7.2; c.py = 2.3; c.pz = 0.4; c.tx = X0; c.ty = 1.0; c.tz = 0; }   // (revisor 3D) o aperto de mão: a câmera de lado, na altura da rede, quando eles já chegaram
-      if (G.cine) c = cineCam(G.cine);
+      if (G.cena && G.cena.q && G.cena.q.cam) c = G.cena.q.cam(Math.min(1, G.cena.t / G.cena.q.dur), G.cena.t); else if (G.cine && G.olho) c = camOlho();   // (8.21.0) a cena tem o plano dela; com a bola em jogo a câmera é sempre a da TV
       if (P.shake) { const k = P.shake, cs = P.cS || (P.cS = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 }); cs.px = c.px + (Math.random() - 0.5) * 2 * k; cs.py = c.py + (Math.random() - 0.5) * 2 * k; cs.pz = c.pz + (Math.random() - 0.5) * k; cs.tx = c.tx + (Math.random() - 0.5) * 2 * k; cs.ty = c.ty + (Math.random() - 0.5) * 2 * k; cs.tz = c.tz; c = cs; }
       if (!(isFinite(c.px) && isFinite(c.py) && isFinite(c.pz) && isFinite(c.tx) && isFinite(c.ty) && isFinite(c.tz))) c = P.cC;
       P.ultCam = c; return c;
@@ -1488,127 +1548,69 @@
     const joyX = () => { const t = U.tec; let x = U.jx; if (t.a || t.arrowleft) x = -1; if (t.d || t.arrowright) x = 1; return x; };
     const joyZ = () => { const t = U.tec; let z = U.jz; if (t.w || t.arrowup) z = -1; if (t.s || t.arrowdown) z = 1; return z; };
     function css() {
-      if (document.getElementById('tmCss')) return; const st = document.createElement('style'); st.id = 'tmCss';   // (8.1.1) era 'tnCss', o mesmo id do torneios.js: um dos dois ficava sem estilo
-      st.textContent = '#tnHud{position:fixed;inset:0;z-index:13;pointer-events:none;font:700 13px/1.2 var(--font-display,monospace);color:#f4f4ec;user-select:none;-webkit-user-select:none;touch-action:none}'
-        + '#tnHud>*{position:absolute}'
-        + '#tnHud .pl{left:calc(max(8px,env(safe-area-inset-left,0px)) + 52px);top:calc(6px + env(safe-area-inset-top,0px));background:rgba(10,14,22,.9);border:2px solid #3c5a7c;display:flex;flex-direction:column;min-width:0}'
-        + '#tnHud .pl .r{display:flex;align-items:center;gap:6px;padding:2px 6px;white-space:nowrap;font-size:12px}#tnHud .pl .r+.r{border-top:1px solid #2a3a50}'
-        + '#tnHud .pl u{width:7px;height:7px;border-radius:50%;display:inline-block;background:transparent;flex:0 0 7px}#tnHud .pl u.on{background:#d6ee2a;box-shadow:0 0 0 1px #000}'
-        + '#tnHud .pl .nm{max-width:150px;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto}#tnHud .pl .ss{display:flex;gap:6px;color:#c9ced4}#tnHud .pl .ss i{font-style:normal;min-width:10px;text-align:center}#tnHud .pl .ss i.at{color:#f4f4ec}'
-        + '#tnHud .pl b{min-width:30px;text-align:center;background:#f2c230;color:#111;padding:0 4px}'
-        + '#tnHud .pau{left:max(8px,env(safe-area-inset-left,0px));top:calc(6px + env(safe-area-inset-top,0px))}'
-        + '#tnHud .kmh{right:max(10px,env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));font-size:12px;background:rgba(10,14,22,.85);border:1px solid #3c5a7c;padding:3px 7px;opacity:0;transition:opacity .3s}#tnHud .kmh.on{opacity:1}'
-        + '#tnHud .dsf{right:max(10px,env(safe-area-inset-right,0px));top:calc(36px + env(safe-area-inset-top,0px));font-size:11px;color:#c9ced4;background:rgba(10,14,22,.7);padding:2px 6px}'
-        + '#tnHud button{pointer-events:auto;font:700 12px/1.1 var(--font-display,monospace);min-height:44px;min-width:44px;padding:4px 8px;background:rgba(20,32,46,.9);color:#f4f4ec;border:2px solid #3c5a7c;cursor:pointer;touch-action:none}'
-        + '#tnHud .bts{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(2,auto);gap:8px;align-items:end;justify-items:end}'
-        + '#tnHud .bts button{border-radius:50%;width:64px;height:64px;padding:0;font-size:11px;letter-spacing:.02em}#tnHud .bts .b1{width:80px;height:80px;background:rgba(200,53,43,.92);border-color:#f2c230;font-size:11px}#tnHud .bts .b2{background:rgba(31,90,160,.92)}#tnHud .bts .b3{background:rgba(106,63,160,.92)}'
-        + '#tnHud .bts button.off{opacity:.35}#tnHud .bts button.on{filter:brightness(1.35)}#tnHud .bts button.arm{box-shadow:0 0 0 3px #4fd08a}#tnHud .bts button.lg{font-size:9.5px;letter-spacing:0;line-height:1.1}'
-        + '#tnHud .b4{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(178px + env(safe-area-inset-bottom,0px));background:rgba(242,194,48,.95)!important;color:#111!important;border-color:#111!important;display:none;padding:6px 12px!important}#tnHud .b4.on{display:block;animation:tnPisca .5s ease-in-out infinite alternate}'
-        + '@keyframes tnPisca{to{filter:brightness(1.25)}}'
-        + '#tnHud .joy{left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:124px;height:124px;border-radius:50%;background:rgba(12,20,32,.5);border:2px solid rgba(244,244,236,.35);pointer-events:auto;touch-action:none}#tnHud .joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(244,244,236,.85)}'
-        + '#tnHud .fol{left:max(16px,env(safe-area-inset-left,0px));bottom:calc(148px + env(safe-area-inset-bottom,0px));width:124px;height:9px;background:#0c1420;border:2px solid #f4f4ec}#tnHud .fol u{display:block;height:100%;background:#4fd08a}#tnHud .fol small{position:absolute;left:0;top:-17px;font-size:11px;color:#f4f4ec;text-shadow:0 1px 0 #000,0 -1px 0 #000,1px 0 0 #000,-1px 0 0 #000}'
-        + '#tnHud .fx{left:50%;top:calc(24% + env(safe-area-inset-top,0px));transform:translateX(-50%);font:700 26px/1.1 var(--font-display,monospace);color:#f2c230;text-shadow:0 3px 0 #000,0 -2px 0 #000,2px 0 0 #000,-2px 0 0 #000;white-space:nowrap;opacity:0}'
-        + '#tnHud .fx.big{font-size:42px;letter-spacing:.02em;text-shadow:0 4px 0 #000,0 -3px 0 #000,3px 0 0 #000,-3px 0 0 #000,0 0 18px rgba(255,200,40,.55)}'
-        + '@keyframes tnPop{0%{transform:translateX(-50%) scale(2.1) rotate(-6deg);opacity:0}20%{transform:translateX(-50%) scale(.92) rotate(2deg);opacity:1}38%{transform:translateX(-50%) scale(1.06) rotate(-1deg);opacity:1}80%{transform:translateX(-50%) scale(1);opacity:1}100%{transform:translateX(-50%) scale(1);opacity:0}}'
-        + '@keyframes tnPopP{0%{transform:translateX(-50%) scale(1.4);opacity:0}20%{transform:translateX(-50%) scale(.97);opacity:1}80%{opacity:1}100%{transform:translateX(-50%) scale(1);opacity:0}}'
-        + '#tnHud .fx2{left:50%;top:calc(24% + 66px + env(safe-area-inset-top,0px));transform:translateX(-50%);font:700 15px/1.1 var(--font-display,monospace);color:#f4f4ec;text-shadow:0 2px 0 #000,0 -2px 0 #000,2px 0 0 #000,-2px 0 0 #000;white-space:nowrap;opacity:0}'
-        + '@keyframes tnPop2{0%{transform:translateX(-50%) translateY(10px);opacity:0}15%{transform:translateX(-50%) translateY(0);opacity:1}75%{opacity:1}100%{transform:translateX(-50%) translateY(-6px);opacity:0}}'
-        + '#tnHud .dica{right:max(10px,env(safe-area-inset-right,0px));top:calc(58px + env(safe-area-inset-top,0px));max-width:min(30vw,280px);text-align:right;font-size:11px;background:rgba(10,14,22,.82);padding:4px 8px;border:1px solid #3c5a7c}'
-        + '#tnHud .lb{left:0;right:0;height:calc(7 * var(--avh,1vh));background:#000;display:none}#tnHud .lb.t{top:0}#tnHud .lb.b{bottom:0}#tnHud.cine .lb{display:block}'
-        + '#tnHud .flash{left:0;top:0;right:0;bottom:0;opacity:0;pointer-events:none}@keyframes tnFlash{0%{opacity:var(--op,.5)}100%{opacity:0}}'
-        + '#tnHud .bal{left:0;top:0;max-width:min(200px,44vw);box-sizing:border-box;padding:3px 6px 4px;background:#fff;color:#111;font:700 11px/1.25 var(--font-display,monospace);box-shadow:0 -2px 0 #111,0 2px 0 #111,-2px 0 0 #111,2px 0 0 #111,0 4px 0 rgba(0,0,0,.28);display:none;will-change:transform}'
-        + '#tnHud .bal b{display:block;font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:#5a4a1a}#tnHud .bal span{display:block}'
-        + '#tnHud .cau{left:0;top:0;width:12px;height:40px;display:none;transform-origin:50% 0;filter:drop-shadow(2px 0 0 #111) drop-shadow(-2px 0 0 #111);will-change:transform}#tnHud .cau i{position:absolute;left:0;top:0;right:0;bottom:0;background:#fff;clip-path:polygon(0 0,100% 0,50% 100%)}'
-        + '#tnHud.cine .fx{top:auto;bottom:calc(calc(7 * var(--avh,1vh)) + 14px)}#tnHud.cine .fx2{top:auto;bottom:calc(calc(7 * var(--avh,1vh)) + 62px)}#tnHud.cine .joy,#tnHud.cine .bts,#tnHud.cine .dica,#tnHud.cine .fol{opacity:.25}'
-        + '@media (max-height:420px){#tnHud .bts button{width:56px;height:56px}#tnHud .bts .b1{width:70px;height:70px}#tnHud .joy{width:108px;height:108px}#tnHud .fol{bottom:calc(130px + env(safe-area-inset-bottom,0px));width:108px}#tnHud .fx{font-size:21px}#tnHud .fx.big{font-size:32px}#tnHud .fx2{font-size:13px;top:calc(24% + 44px)}#tnHud .dica{max-width:34vw;font-size:11px}#tnHud .b4{bottom:calc(162px + env(safe-area-inset-bottom,0px))}}'
-        + '@media (max-width:700px){#tnHud .pl .r{font-size:10px;padding:1px 4px}#tnHud .pl .nm{max-width:96px}#tnHud .dica{display:none}}'
+      Quadras.css(); if (document.getElementById('tmCss')) return; const st = document.createElement('style'); st.id = 'tmCss';   // (8.1.1) era 'tnCss', o mesmo id do torneios.js: um dos dois ficava sem estilo
+      st.textContent = '#tnHud .qPl{display:grid;grid-template-columns:auto 1fr auto auto;font-size:12px;line-height:20px;min-width:120px}#tnHud .qPl .r{display:contents}#tnHud .qPl u{width:7px;height:7px;border-radius:50%;margin:7px 0 0 8px;background:transparent}#tnHud .qPl u.on{background:#d6ee2a;box-shadow:0 0 5px #d6ee2a}'
+        + '#tnHud .qPl .nm{padding:0 8px 0 6px;white-space:nowrap}#tnHud .qPl .nm.lon{font-size:9.5px}#tnHud .qPl .ss{display:flex}#tnHud .qPl .ss i{font-style:normal;width:18px;text-align:center;color:#9fb0c4}#tnHud .qPl .ss i.at{color:#fff;background:rgba(255,255,255,.1)}#tnHud .qPl b{min-width:28px;padding:0 5px;text-align:center;background:var(--ac);color:#111}#tnHud .qPl .r1>*{box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}#tnHud .qPl .r1 u{box-shadow:none}#tnHud .qPl .r1 u.on{box-shadow:0 0 5px #d6ee2a}'
+        + '#tnHud .qDes{height:20px;padding:0 7px;border-radius:7px;background:rgba(12,18,32,.72);display:flex;align-items:center;gap:4px;font-size:11px}#tnHud .qBts .b4{--bc:#f2c230;background:rgba(242,194,48,.94);color:#14202e}'
         + '.tnJogo #cdCtl,.tnJogo #cdArrasto,.tnJogo #cdCelular,.tnJogo #cdMapa,.tnJogo #cdHud,.tnJogo #cdEsq,.tnJogo #cdSeta,.tnJogo #cdPausa,.tnJogo #cdAviso,.tnJogo #hud,.tnJogo #mtHud{display:none!important}';
       document.head.appendChild(st);
     }
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
     const ctrlTx = () => { try { return matchMedia('(pointer:coarse)').matches ? TX.ctrlToque : TX.ctrl; } catch (e) { return TX.ctrl; } };
+    // (8.21.0, pedido do Herick: "HUD antiga menos moderna", "caixas de textos ocupando espaços demais") a HUD nova é a do quadras.js, igual nos três jogos
     function abrirHud() {
       css(); fecharHud();
-      const h = el('div'); h.id = 'tnHud';
-      const pl = el('div', 'pl'); pl.innerHTML = '<div class="r r0"><u></u><span class="nm"></span><span class="ss"></span><b></b></div><div class="r r1"><u></u><span class="nm"></span><span class="ss"></span><b></b></div>';
-      const pau = el('button', 'pau', 'II'), bts = el('div', 'bts'), joy = el('div', 'joy'), fol = el('div', 'fol'), fx = el('div', 'fx'), fx2 = el('div', 'fx2'), dica = el('div', 'dica', T(ctrlTx()));
-      const lbT = el('div', 'lb t'), lbB = el('div', 'lb b'), flashE = el('div', 'flash'), bal = el('div', 'bal'), cau = el('div', 'cau'), kmh = el('div', 'kmh'), dsf = el('div', 'dsf');
-      bal.innerHTML = '<b></b><span></span>'; cau.innerHTML = '<i></i>'; joy.innerHTML = '<i></i>'; fol.innerHTML = '<small></small><u></u>'; fol.querySelector('small').textContent = T(TX.folego);
-      pau.setAttribute('aria-label', T(TX.pausaTit)); joy.setAttribute('role', 'application'); joy.setAttribute('aria-label', T(TX.joyRot));
-      const b3 = el('button', 'b3'), b2 = el('button', 'b2'), b1 = el('button', 'b1'), b4 = el('button', 'b4', T(TX.bDesafio));
-      bts.appendChild(b3); bts.appendChild(el('span')); bts.appendChild(b2); bts.appendChild(b1);
-      for (const b of [b1, b2, b3, b4]) b.type = 'button';
-      const R = (i) => pl.querySelector('.r' + i);
-      const H = { h, r: [R(0), R(1)], b1, b2, b3, b4, joy, knob: joy.firstChild, fol: fol.querySelector('u'), fx, fx2, dica, flash: flashE, bal, balN: bal.firstChild, balT: bal.lastChild, cau, kmh, dsf, cache: {} };
-      const segura = (b, on) => { b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } on(); b.classList.add('on'); }); const up = (e) => { e.preventDefault(); b.classList.remove('on'); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); };
-      segura(b1, () => U.ev.push('b1')); segura(b2, () => U.ev.push('b2')); segura(b3, () => U.ev.push('b3')); segura(b4, () => U.ev.push('desafio'));
-      pau.addEventListener('click', () => U.ev.push('pausa'));
-      const mover = (e) => { const r = joy.getBoundingClientRect(), Rr = r.width / 2; let dx = (e.clientX - r.left - Rr) / Rr, dy = (e.clientY - r.top - Rr) / Rr; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } U.jx = dx; U.jz = dy; H.knob.style.transform = 'translate(' + (dx * Rr * 0.6) + 'px,' + (dy * Rr * 0.6) + 'px)'; };
-      const solta = (e) => { if (e && e.pointerId !== U.joyId) return; U.jx = U.jz = 0; U.joyId = null; H.knob.style.transform = ''; };
-      joy.addEventListener('pointerdown', (e) => { e.preventDefault(); U.joyId = e.pointerId; try { joy.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } mover(e); });
-      joy.addEventListener('pointermove', (e) => { if (e.pointerId === U.joyId) mover(e); }); joy.addEventListener('pointerup', solta); joy.addEventListener('pointercancel', solta);
-      for (const x of [lbT, lbB, flashE, pl, pau, kmh, dsf, bts, b4, joy, fol, fx, fx2, dica, cau, bal]) h.appendChild(x);
-      C.raiz().appendChild(h); P.hud = H;
+      const H = Quadras.hud({ id: 'tnHud', raiz: C.raiz(), cor: '#f2c230', botoes: ['b1', 'b2', 'b3', 'b4'], txPausa: T(TX.pausaTit), txJoy: T(TX.joyRot), aoPausa: () => U.ev.push('pausa'), aoBotao: (k, on) => { if (on) U.ev.push(k === 'b4' ? 'desafio' : k); }, aoJoy: (x, z) => { U.jx = x; U.jz = z; } });
+      H.pl.innerHTML = '<div class="r r0"><u></u><span class="nm"></span><span class="ss"></span><b></b></div><div class="r r1"><u></u><span class="nm"></span><span class="ss"></span><b></b></div>';
+      H.r = [0, 1].map((i) => { const e = H.pl.querySelector('.r' + i); return { u: e.children[0], nm: e.children[1], ss: e.children[2], b: e.children[3] }; });
+      H.des = el('div', 'qDes qExtra'); H.des.innerHTML = Quadras.ico('olho', 13) + '<span></span>'; H.des.setAttribute('aria-label', T(TX.bDesafio)); H.top.appendChild(H.des); P.hud = H;
       P.kd = (e) => { if (!e.isTrusted || document.getElementById('mtCard')) return; const k = (e.key || '').toLowerCase(); if (e.repeat) return;
+        if (G && G.cena) { if (k === ' ' || k === 'enter' || k === 'j') { e.preventDefault(); const o = H.oc; if (o) o.aoToque(); } else if (k === 'escape') { const o = H.oc; if (o) o.aoPular(); } return; }
         if (k === 'j') U.ev.push('b1'); else if (k === 'k' || k === ' ') U.ev.push('b2'); else if (k === 'l') U.ev.push('b3'); else if (k === 'c') U.ev.push('desafio'); else if (k === 'escape') U.ev.push('pausa'); else U.tec[k] = true;
         if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0) e.preventDefault(); };
       P.ku = (e) => { if (!e.isTrusted) return; const k = (e.key || '').toLowerCase(); U.tec[k] = false; };
       window.addEventListener('keydown', P.kd); window.addEventListener('keyup', P.ku);
-      P.blur = () => { U.tec = {}; U.jx = U.jz = 0; U.joyId = null; if (P.hud) P.hud.knob.style.transform = ''; };
-      P.vis = () => { if (document.hidden) { P.blur(); if (!document.getElementById('mtCard')) U.ev.push('pausa'); } };
+      P.blur = () => { U.tec = {}; if (P.hud) P.hud.soltarJoy(); };
+      P.vis = () => { if (document.hidden) { P.blur(); if (!document.getElementById('mtCard') && !(G && G.cena)) U.ev.push('pausa'); } };
       window.addEventListener('blur', P.blur); document.addEventListener('visibilitychange', P.vis);
-      clearTimeout(P.tDica); P.tDica = setTimeout(() => { if (P.hud === H) H.dica.style.display = 'none'; }, 9000);
     }
-    function fecharHud() { clearTimeout(P.tDica); const H = P.hud; P.hud = null; P.bal = null; if (H) H.h.remove(); if (P.kd) { window.removeEventListener('keydown', P.kd); window.removeEventListener('keyup', P.ku); P.kd = P.ku = null; } if (P.blur) { window.removeEventListener('blur', P.blur); document.removeEventListener('visibilitychange', P.vis); P.blur = P.vis = null; } U.ev.length = 0; U.tec = {}; U.jx = U.jz = 0; }
+    function fecharHud() { const H = P.hud; P.hud = null; if (H) H.fechar(); if (P.kd) { window.removeEventListener('keydown', P.kd); window.removeEventListener('keyup', P.ku); P.kd = P.ku = null; } if (P.blur) { window.removeEventListener('blur', P.blur); document.removeEventListener('visibilitychange', P.vis); P.blur = P.vis = null; } U.ev.length = 0; U.tec = {}; U.jx = U.jz = 0; }
     // o controle: A = bater/sacar, B = corte/saque com efeito, Y = balão, RB = desafiar, Start = pausa
     function lerControle() {
       let gp = null; try { const L = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of L) if (g && g.connected) { gp = g; break; } } catch (e) { gp = null; } if (!gp) return;
       const bt = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed), ant = U.pad || {}, nov = { a: bt(0), b: bt(1), y: bt(3), rb: bt(5), st: bt(9) };
       if (nov.a && !ant.a) U.ev.push('b1'); if (nov.b && !ant.b) U.ev.push('b2'); if (nov.y && !ant.y) U.ev.push('b3'); if (nov.rb && !ant.rb) U.ev.push('desafio'); if (nov.st && !ant.st) U.ev.push('pausa');
+      if (G && G.cena) { U.pad = nov; U.ev.length = 0; const o = P.hud && P.hud.oc; if (o && nov.a && !ant.a) o.aoToque(); else if (o && nov.st && !ant.st) o.aoPular(); return; }
       U.pad = nov; const ax = gp.axes[0] || 0, az = gp.axes[1] || 0; if (Math.hypot(ax, az) > 0.18) { U.padJ = true; U.jx = ax; U.jz = az; } else if (U.padJ) { U.padJ = false; U.jx = U.jz = 0; }
     }
-    function contexto() {
-      const e = G.eu; if (!e) return 'nada';
-      if (G.estado === 'saque' && G.sac === e) return e.lanc && e.lanc.fase === 'sobe' ? 'batida' : 'saque';
-      if (G.estado === 'rali') { const pl = G.plano[e.time]; return pl && pl.p === e && !pl.feito ? 'golpe' : 'espera'; }
-      return 'nada';
-    }
+    const B4 = { ico: 'olho', t: TX.bDesafio, cor: '#f2c230' }, BT = { b1: { ico: 'raquete', t: TX.bBater, cor: '#f2c230' }, b2: { ico: 'corte', t: TX.bCorte, cor: '#6fb0f0' }, b3: { ico: 'balao', t: TX.bBalao, cor: '#c79cf0' }, s1: { ico: 'sacar', t: TX.bSacar, cor: '#f2c230' }, s2: { ico: 'curva', t: TX.bEfeito, cor: '#6fb0f0' } };
     function pintarHud(dtR) {
-      const H = P.hud; if (!H || !G) return; prepTela(); const c = H.cache, Pl = G.P, sac = G.sac ? G.sac.time : -1;
-      for (let t = 0; t < 2; t++) {
-        const r = H.r[t], k = Pl.tot * 8 + (sac === t ? 1 : 0) + (Pl.fim >= 0 ? 2 : 0) + (G.estado === 'olho' ? 4 : 0);   // (um número: só redesenha quando muda)
-        if (c['r' + t] !== k) { c['r' + t] = k; const pts = Pl.fim >= 0 ? '' : Pl.tb ? String(Pl.pts[t]) : (Pl.pts[0] >= 3 && Pl.pts[1] >= 3 ? (Pl.pts[t] > Pl.pts[1 - t] ? 'AD' : '40') : NOMES_PT[Math.min(3, Pl.pts[t])]);
-          r.querySelector('u').classList.toggle('on', sac === t); r.querySelector('.nm').textContent = nomeTime(t); r.querySelector('b').textContent = pts;
-          const S = r.querySelector('.ss'); S.textContent = ''; Pl.sets.forEach((s, i) => { const it = el('i', i === Pl.sets.length - 1 && Pl.fim < 0 ? 'at' : '', String(s[t])); S.appendChild(it); }); }
-      }
-      const ctx = contexto(), eu = G.eu, ki = ctx + '|' + (eu && eu.arm ? eu.arm.tipo : '');
-      if (c.ctx !== ki) {
-        c.ctx = ki; const sq = ctx === 'saque' || ctx === 'batida';
-        H.b1.textContent = T(sq ? TX.bSacar : TX.bBater); H.b2.textContent = T(sq ? TX.bSaqueEf : TX.bCorte); H.b3.textContent = T(TX.bBalao);
-        H.b2.classList.toggle('lg', sq); H.b3.style.visibility = sq ? 'hidden' : '';
-        for (const b of [H.b1, H.b2, H.b3]) b.classList.toggle('off', ctx === 'nada' || ctx === 'espera');
-        H.b1.classList.toggle('arm', !!(eu && eu.arm && eu.arm.tipo === 'bater')); H.b2.classList.toggle('arm', !!(eu && eu.arm && eu.arm.tipo === 'corte')); H.b3.classList.toggle('arm', !!(eu && eu.arm && eu.arm.tipo === 'balao'));
-      }
-      const jan = !!(G.janela && eu && G.janela.time === eu.time && G.desafios[eu.time] > 0); if (c.jan !== jan) { c.jan = jan; H.b4.classList.toggle('on', jan); }
-      const kv = G.kmh && G.tR - (G.tKmh || -9) < 3.5 ? fmt(T(TX.kmh), G.kmh) : ''; if (c.kmh !== kv) { c.kmh = kv; if (kv) H.kmh.textContent = kv; H.kmh.classList.toggle('on', !!kv); }
-      const dv = eu ? fmt(T(TX.desafios), G.desafios[eu.time]) : ''; if (c.dsf !== dv) { c.dsf = dv; H.dsf.textContent = dv; }
-      const f = eu ? Math.round(eu.fol * 100) : 100; if (c.fol !== f) { c.fol = f; H.fol.style.width = f + '%'; H.fol.style.background = f < 30 ? '#e84f3a' : f < 55 ? '#f2c230' : '#4fd08a'; }
-      tickBalao(dtR);
+      const H = P.hud; if (!H || !G) return; const c = H.cache, Pl = G.P, sac = G.sac ? G.sac.time : -1;
+      try { if (P.ultCam) H.preparar(api.camera ? api.camera() : camera, P.ultCam, typeof api.OX === 'number' ? api.OX : 6000); } catch (e) { /* ok */ }
+      const k = Pl.tot * 8 + sac + 1 + (Pl.fim >= 0 ? 4 : 0);              // (um número: só redesenha quando muda; o placar desfeito pelo desafio também muda o total)
+      if (c.pl !== k) { c.pl = k; for (let t = 0; t < 2; t++) { const q = H.r[t], pts = Pl.fim >= 0 ? '' : Pl.tb ? String(Pl.pts[t]) : (Pl.pts[0] >= 3 && Pl.pts[1] >= 3 ? (Pl.pts[t] > Pl.pts[1 - t] ? 'AD' : '40') : NOMES_PT[Math.min(3, Pl.pts[t])]), nm = nomeTime(t);
+        q.u.classList.toggle('on', sac === t); q.nm.textContent = nm; q.nm.classList.toggle('lon', nm.length > 13); q.b.textContent = pts; q.ss.textContent = ''; Pl.sets.forEach((s, i) => q.ss.appendChild(el('i', i === Pl.sets.length - 1 && Pl.fim < 0 ? 'at' : '', String(s[t])))); } }
+      const e = G.eu, meuSaque = !!(e && G.estado === 'saque' && G.sac === e), pl = e && G.estado === 'rali' ? G.plano[e.time] : null, golpe = !!(pl && pl.p === e && !pl.feito), arm = e && e.arm ? e.arm.tipo : '', sq = meuSaque || (e && G.estado === 'prep' && G.sac === e);
+      const jan = !!(G.janela && e && G.desafios[e.time] > 0), kb = (sq ? 1 : 0) + (meuSaque ? 2 : 0) + (golpe ? 4 : 0) + (jan ? 8 : 0) + (arm === 'bater' ? 16 : arm === 'corte' ? 32 : arm === 'balao' ? 48 : 0);
+      if (c.kb !== kb) { c.kb = kb; const on = sq ? meuSaque : golpe, b = (o, ar) => { o.off = !on; o.arm = ar; return o; };
+        H.botao('b1', b(sq ? BT.s1 : BT.b1, arm === 'bater')); H.botao('b2', b(sq ? BT.s2 : BT.b2, arm === 'corte')); H.botao('b3', sq ? null : b(BT.b3, arm === 'balao')); H.botao('b4', jan ? B4 : null); }
+      const dv = e ? G.desafios[e.time] : 0; if (c.dsf !== dv) { c.dsf = dv; H.des.lastChild.textContent = dv; H.des.style.opacity = dv ? '' : '.45'; }
+      if (e) H.folego(e.fol); H.tick(dtR);
     }
     async function pausa() {
-      if (G.pausado || !C.card) return; G.pausado = true; let r = 0;
-      try { r = await C.card({ tit: T(TX.pausaTit), txt: T(ctrlTx()), ops: [{ t: T(TX.continuar), pri: true }, { t: T(TX.abandonar), sub: T(TX.abandonarS) }] }); } catch (e) { r = 0; }
-      if (!G) return; G.pausado = false; if (r === 1) { G.abandonou = true; G.estado = 'fim'; G.fim = { t: 7, venc: 1 - (G.eu ? G.eu.time : 0), ok: true }; if (G.resolver) G.resolver(resultadoG()); }
+      if (G.pausado || G.cena || !C.card) return; G.pausado = true; let r = 0; const GG = G;
+      try { r = await C.card({ tit: T(TX.pausaTit), txt: T(ctrlTx()), ops: [{ t: T(TX.continuar), pri: true }, G.tut ? { t: T(TX.sairTut) } : { t: T(TX.abandonar), sub: T(TX.abandonarS) }] }); } catch (e) { r = 0; }
+      if (G !== GG || !G) return; G.pausado = false; if (r === 1) { if (G.tut) { G.semValer = true; if (G.cfg.aoTutorial) try { G.cfg.aoTutorial(); } catch (e) { /* ok */ } } G.abandonou = true; G.estado = 'fim'; G.fim = { t: 7, venc: 1 - timeEu(), ok: true }; if (G.resolver) G.resolver(resultadoG()); }
     }
     // os botões do jogador: no saque, jogar a bola e bater; no rali, escolher o golpe antes de a bola chegar
     function controleEu(dt) {
       const e = G.eu; if (!e) return;
       if (U.ev.length) for (const ev of U.ev.splice(0)) {
         if (ev === 'pausa') { pausa(); continue; }
-        if (ev === 'desafio') { if (G.janela && G.janela.time === e.time) desafiar(e.time); else if (G.desafios[e.time] <= 0) faixa2(TX.eFimDesafios, '#c9ced4'); continue; }
+        if (ev === 'desafio') { if (G.janela) desafiar(e.time, G.janela.c); else if (G.desafios[e.time] <= 0) aviso(TX.eFimDesafios, '#c9ced4'); continue; }
         if (G.estado === 'saque' && G.sac === e) {
           if (!e.lanc || e.lanc.fase === 'espera') { if (G.tEst > 0.3) lancar(e, ev === 'b2' ? 'efeito' : 'chapado'); }
-          else if (e.lanc.fase === 'sobe' && e.lanc.t > 0.12) { const d = Math.abs(e.lanc.t - 0.58); bateSaque(e, d < 0.07 ? 'perfeito' : d < 0.15 ? 'bom' : 'ruim'); }
+          else if (e.lanc.fase === 'sobe' && e.lanc.t > 0.12) { const d = Math.abs(e.lanc.t - 0.55), j = G.D.jan; bateSaque(e, d < 0.075 * j ? 'perfeito' : d < 0.16 * j ? 'bom' : 'ruim'); }
           continue;
         }
         if (G.estado === 'rali') {
@@ -1618,7 +1620,7 @@
         }
       }
     }
-    function iniciarGolpe(p, pl) { const ja = Math.max(0, T_SW - (pl.t - G.tf)); p.golpe = { tipo: pl.smash ? 'smash' : pl.q === 0 ? (pl.fore ? 'voleioD' : 'voleioE') : pl.fore ? 'dir' : 'esq', t: ja, tc: T_SW, dur: pl.smash ? 0.55 : 0.5 }; }
+    function iniciarGolpe(p, pl) { const ja = Math.max(0, T_SW - (pl.t - G.tf)); p.golpe = { tipo: pl.smash ? 'smash' : pl.q === 0 ? (pl.fore ? 'voleioD' : 'voleioE') : pl.fore ? 'dir' : 'esq', t: ja, tc: T_SW, dur: pl.smash ? 0.55 : 0.5, alvo: pl, est: Math.hypot(pl.x - p.x, pl.z - p.z) - vMax(p) * (T_SW - ja) * 0.75 > ALC, zc: clamp(Math.acos(clamp((1.42 - pl.y) / 0.78, -0.5, 1)) - 0.15, 0.3, 1.8) }; }   // (est: vai chegar esticado; zc: o braço na altura da bola)
 
     // ================================================================ 9. O TICK (a cada quadro)
     function moverPara(p, tx, tz, dt, k) {
@@ -1644,7 +1646,8 @@
       for (const p of G.jog) {
         if (p.golpe) { p.golpe.t += dt; if (p.golpe.t >= p.golpe.dur) p.golpe = null; }
         p.comemora = Math.max(0, p.comemora - dt); p.triste = Math.max(0, p.triste - dt);
-        if (G.estado === 'prep' || G.estado === 'fim' || G.estado === 'troca') { moverPara(p, p.alvo.x, p.alvo.z, dt, G.estado === 'fim' ? 1 : 0.8); continue; }
+        if (G.estado === 'livre' && p.eu) { const v = vMax(p) * Math.min(1, jl); aplicarVel(p, jl > 0.15 ? G.Lu * jx / Math.max(1, jl) * v : 0, jl > 0.15 ? G.Lu * jz / Math.max(1, jl) * v : 0, dt); if (jl <= 0.15 && G.tut && G.tut.dar) moverPara(p, clamp(p.x, -2, 2), G.lado[p.time] * (L_BASE + 0.2), dt, 0.9); continue; }   // (8.21.0) o tutorial: andar à vontade
+        if (G.estado === 'prep' || G.estado === 'fim' || G.estado === 'troca' || G.estado === 'entrada' || G.estado === 'livre') { moverPara(p, p.alvo.x, p.alvo.z, dt, G.estado === 'fim' ? 1 : 0.8); continue; }
         if (G.estado === 'saque') {
           if (p === G.sac && p.eu && (!p.lanc || p.lanc.fase === 'espera') && Math.abs(jx) > 0.3) { const l = G.lado[p.time], sx = Math.sign(p.alvo.x) || 1; const nx = clamp(p.x + G.Lu * jx * dt * 1.6, sx > 0 ? 0.25 : -(G.duplas ? W_D : W_S) + 0.3, sx > 0 ? (G.duplas ? W_D : W_S) - 0.3 : -0.25); p.x = nx; void l; }   // quem saca anda um pouco pela linha
           aplicarVel(p, 0, 0, dt); continue;
@@ -1653,10 +1656,11 @@
         const pl = G.plano[p.time], meu = pl && pl.p === p && !pl.feito;
         if (p.eu) {
           if (jl > 0.15) { const v = vMax(p) * Math.min(1, jl); aplicarVel(p, G.Lu * jx / Math.max(1, jl) * v, G.Lu * jz / Math.max(1, jl) * v, dt); }   // o joystick (da tela para a quadra)
-          else if (meu) moverPara(p, pl.sx, pl.sz, dt);                    // a ajuda: sem mexer, ele vai até o ponto da bola
-          else if (G.bola.ult === p.time) { posRecuperar(p, RP); moverPara(p, RP.x, RP.z, dt, 0.7); }
+          else if (meu && G.D.ajuda) moverPara(p, pl.sx, pl.sz, dt, G.D.ajuda);   // a ajuda: sem mexer, ele vai até o ponto da bola (na Lenda, não)
+          else if (G.bola.ult === p.time && G.D.ajuda) { posRecuperar(p, RP); moverPara(p, RP.x, RP.z, dt, 0.7); }
           else aplicarVel(p, 0, 0, dt);
           if (meu && !p.golpe && p.arm && pl.t - G.tf <= T_SW) iniciarGolpe(p, pl);
+          if (meu && p.golpe) estirar(p, pl, dt);
           continue;
         }
         if (meu) {
@@ -1664,66 +1668,73 @@
           else if (pl.deixa) { const l = G.lado[p.time]; moverPara(p, pl.sx + (pl.x > p.x ? -0.9 : 0.9), pl.sz + l * 0.4, dt, 0.6); }
           else moverPara(p, pl.sx, pl.sz, dt);
           if (!p.golpe && !pl.deixa && pl.t - G.tf <= T_SW) iniciarGolpe(p, pl);
+          if (p.golpe) estirar(p, pl, dt);
         } else { posRecuperar(p, RP); moverPara(p, RP.x, RP.z, dt, 0.75); }
       }
       if (G.duplas) for (const L of G.times) { const a = L[0], b = L[1]; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d < 0.8 && d > 1e-4) { const k = (0.8 - d) / 2 / d; if (!a.eu) { a.x -= dx * k; a.z -= dz * k; } if (!b.eu) { b.x += dx * k; b.z += dz * k; } } }
     }
+    // (8.21.0) a bola saía da raquete a mais de um metro e meio do corpo: no fim do golpe o jogador se joga até a raquete alcançar a bola de verdade
+    function estirar(p, pl, dt) { const rest = pl.t - G.tf; if (rest <= 0) return; const dx = pl.x - p.x, dz = pl.z - p.z, d = Math.hypot(dx, dz), falta = d - 1.0; if (falta <= 0) return; const k = Math.min(falta, 4.6 * dt, falta * dt / Math.max(dt, rest) * 1.2) / d; p.x += dx * k; p.z += dz * k; }
     function tick(dt) {
       if (!G || !P.set) return; dt = Math.min(0.05, dt || 0.016);
       if (G.pausado || document.getElementById('mtCard')) { for (const p of G.jog) pose(p, 0); return; }
-      const dtR = dt, eA = G.cine ? G.cine.esc : 1; G.esc += (eA - G.esc) * Math.min(1, dtR * (eA < G.esc ? 16 : 7)); if (Math.abs(G.esc - eA) < 0.01) G.esc = eA; dt = dtR * G.esc; G.dtR = dtR; G.tR += dtR;
+      const dtR = dt; G.dtR = dtR; G.tR += dtR;
       if (P.shake) { P.shake *= Math.exp(-dtR * 6); if (P.shake < 0.003) P.shake = 0; }
-      if (G.cine) cineTick(dt, dtR);
-      G.t += dt; G.tEst += dt; lerControle(); controleEu(dt);
+      lerControle();
+      if (G.cena) { tickCena(dtR); if (!G) return; if (G.fim && G.estado === 'fim') tickFim(dtR); if (!(G.cena && G.cena.q.replay)) { moverTodos(dt); for (const p of G.jog) { virar(p, dt); pose(p, dt); } } desenhar(dt); if (P.tor) P.tor.tick(dt); pintarHud(dtR); return; }
+      G.t += dt; G.tEst += dt; controleEu(dt); if (!G) return; if (G.tut) G.tut.tick(dt);
+      if (G.iaDes && (G.iaDes.t -= dtR) <= 0) { const q = G.iaDes; G.iaDes = null; desafiar(q.time, q.c); }
       if (G.janela) { G.janela.t -= dtR; if (G.janela.t <= 0) G.janela = null; }
       // os estados
-      if (G.estado === 'inicio') { if (G.tEst > 2.6) prepararPonto(); }
-      else if (G.estado === 'prep') {
+      if (G.estado === 'prep') {
         const pronto = G.jog.every((p) => Math.hypot(p.x - p.alvo.x, p.z - p.alvo.z) < 0.2);
-        if (pronto || G.tEst > 2.4) { for (const p of G.jog) { p.x = p.alvo.x; p.z = p.alvo.z; p.vx = p.vz = 0; } G.estado = 'saque'; G.tEst = 0; const s = G.sac; s.lanc = { fase: 'espera', t: 0, tIA: rnd(0.6, 1.3) }; maoLivre(s, V); G.bola.x = V.x; G.bola.y = V.y; G.bola.z = V.z;
-          if (s.eu && !G.dicas.saqueD) { G.dicas.saqueD = true; mostrarDica(TX.dicaSaque); } }
+        if (pronto || G.tEst > 2.4) { for (const p of G.jog) { p.x = p.alvo.x; p.z = p.alvo.z; p.vx = p.vz = 0; } G.estado = 'saque'; G.tEst = 0; const s = G.sac; s.lanc = { fase: 'espera', t: 0, tIA: rnd(0.6, 1.3) }; maoLivre(s, V); G.bola.x = V.x; G.bola.y = V.y; G.bola.z = V.z; }
       } else if (G.estado === 'saque') {
         const s = G.sac; if (s.lanc && s.lanc.fase === 'espera') { s.lanc.t += dt; maoLivre(s, V); G.bola.x = V.x; G.bola.y = V.y; G.bola.z = V.z; if (!s.eu && s.lanc.t > s.lanc.tIA) lancar(s, G.bola.nSaque === 1 ? (s.b.estilo === 'sacador' || Math.random() < 0.6 ? 'chapado' : 'efeito') : (Math.random() < 0.85 ? 'efeito' : 'chapado')); }
       } else if (G.estado === 'falta' || G.estado === 'let') { if (G.tEst > (G.janela ? 3.0 : 1.2)) { prepararPonto(); G.tEst = 1.6; } }   // (o 2º saque: todo mundo já está no lugar)
       else if (G.estado === 'ponto') {
         const pt = G.pt; pt.t += dt;
-        if (!pt.f2 && pt.t > 0.3) { pt.f2 = true; if (G.rali >= 10) faixa2(fmt(T(TX.eRali), G.rali), '#f4f4ec', true); }
-        if (!pt.falou && pt.t > 0.95) { pt.falou = true; faixaEv(pt.placar, pt.res === 'ponto' ? '#f4f4ec' : '#f2c230', pt.res !== 'ponto', true); }
-        if (pt.quebra && !pt.fq && pt.t > 1.5) { pt.fq = true; faixa2(TX.eBreakF, '#f2a030'); }
-        if (pt.t > pt.dur && !(G.janela && G.eu && G.janela.time === G.eu.time)) proximoPonto();
+        if (pt.rep && pt.t > 1.15 && !G.janela && !G.iaDes) { pt.rep = false; pt.t = Math.max(pt.t, pt.dur - 0.9); cenaReplay(() => {}); return; }
+        if (!pt.falou && pt.t > 0.95) { pt.falou = true; if (pt.res === 'game' || pt.res === 'set') faixaEv(pt.placar, '#f2c230', pt.quebra ? T(TX.eBreakF) : ''); else if (pt.placar) aviso(pt.placar, '#f4f4ec', true); }
+        if (pt.t > pt.dur && !G.janela && !G.iaDes) proximoPonto();
       } else if (G.estado === 'troca') tickTroca(dt);
       else if (G.estado === 'olho') tickOlho(dtR);
-      else if (G.estado === 'fim') tickFim(dtR);
-      if (G.estado === 'rali' && G.rali === 1 && G.eu && G.plano[G.eu.time] && G.plano[G.eu.time].p === G.eu && !G.dicas.golpe) { G.dicas.golpe = true; mostrarDica(TX.dicaGolpe); }
       // a física em passos fixos
       G.acc += dt; let n = 0; while (G.acc >= DT && n < 12) { G.acc -= DT; n++; passoFisico(DT); if (!G) return; }
       moverTodos(dt);
       for (const p of G.jog) { virar(p, dt); pose(p, dt); }
-      // a bola, a sombra e o rastro
-      const B = G.bola;
-      if (P.bola) {
-        const naMao = G.estado === 'prep' || (G.estado === 'saque' && G.sac && (!G.sac.lanc || G.sac.lanc.fase === 'espera')) || G.estado === 'troca';
-        if (naMao && G.sac) { maoLivre(G.sac, V); B.x = V.x; B.y = V.y; B.z = V.z; }
-        P.bola.visible = !(G.estado === 'fim' || (G.estado === 'ponto' && G.pt && G.pt.t > 1.6) || G.estado === 'olho');
-        P.bola.position.set(B.x, Math.max(0.05, B.y + 0.015), B.z); P.bola.rotation.x += B.vz * dt * 6; P.bola.rotation.z -= B.vx * dt * 6;
-        P.sombra.visible = P.bola.visible; P.sombra.position.set(B.x, 0.012, B.z); const k = clamp(1 - B.y * 0.15, 0.35, 1); P.sombra.scale.set(k, k, k);
-        const R = P.rastro; if (R) { const rapido = B.viva && !B.morta && Math.hypot(B.vx, B.vz) > 12; R.ln.visible = rapido && P.bola.visible; if (rapido) { R.pts.copyWithin(3, 0, (R.n - 1) * 3); R.pts[0] = B.x; R.pts[1] = B.y + 0.015; R.pts[2] = B.z; if (R.cheio < R.n) { for (let i = R.cheio; i < R.n; i++) { R.pts[i * 3] = B.x; R.pts[i * 3 + 1] = B.y; R.pts[i * 3 + 2] = B.z; } R.cheio = R.n; } R.ln.geometry.attributes.position.array.set(R.pts); R.ln.geometry.attributes.position.needsUpdate = true; } else R.cheio = 0; }
-      }
-      // o anel do tempo (em volta do jogador, fecha até o toque), o ponto da bola e a mira do saque
-      const e = G.eu, An = P.aneis, pl = e && G.plano[e.time];
-      if (An.tempo) {
-        const vis = !!(e && G.estado === 'rali' && pl && pl.p === e && !pl.feito && pl.t - G.tf < 1.3);
-        An.tempo.visible = vis; An.alvo.visible = vis && !e.arm;
-        if (vis) { const rem = pl.t - G.tf, sc = 0.75 + clamp(rem / 1.0, 0, 1) * 1.6; An.tempo.scale.set(sc, sc, sc); An.tempo.position.set(e.x, 0.016, e.z);
-          An.tempo.material.color.setHex(e.arm ? 0xf2c230 : rem >= 0.22 && rem <= 0.55 ? 0x4fd08a : rem < 0.11 ? 0xe84f3a : 0xf4f4f0); An.alvo.position.set(pl.sx, 0.017, pl.sz); }
-        An.eu.visible = !!e && G.estado !== 'fim'; if (e) An.eu.position.set(e.x, 0.015, e.z);
-        const sv = !!(e && G.estado === 'saque' && G.sac === e); An.saque.visible = sv;
-        if (sv) { const jx = joyX(), box = G.box, wx = G.Lu * jx, zona = Math.abs(jx) < 0.35 ? 2.0 : Math.sign(wx) === box ? 3.45 : 0.5; An.saque.position.set(box * zona, 0.018, -G.lado[e.time] * (L_SAQ - 0.6 - clamp(joyZ(), -1, 1) * 0.5)); }
-      }
-      if (P.fundos.length === 2) { P.fundos[0].visible = G.Lu > 0; P.fundos[1].visible = G.Lu < 0; }   // o arame do fundo do lado da câmera some
-      tickTorcida(dt);
+      desenhar(dt); gravarReplay(dt);
+      if (P.tor) P.tor.tick(dt);
       try { if (typeof ajustarSombras === 'function') ajustarSombras(); } catch (er) { /* ok */ }
       pintarHud(dtR);
+    }
+    // o replay guarda o saque, o rali e o começo do ponto (os bonecos e a bola)
+    const BR = { x: 0, y: 0, z: 0, visivel: true };
+    function gravarReplay(dt) { const R = P.rec, B = G.bola; if (!R || G.tut || !(G.estado === 'rali' || G.estado === 'saque' || (G.estado === 'ponto' && G.pt && G.pt.t < 0.8))) return; BR.x = B.x; BR.y = B.y; BR.z = B.z; if (G.quiqueQ) { BR.x = G.quiqueQ.x; BR.y = R_B; BR.z = G.quiqueQ.z; } R.gravar(dt, BR, !!G.quiqueQ); }
+    // a bola, a sombra, o rastro, as marcas, o anel do tempo e a mira do saque
+    function desenhar(dt) {
+      const B = G.bola, rep = G.cena && G.cena.q && G.cena.q.replay ? P.repB : null, O = G.estado === 'olho' ? G.olho : null;
+      if (P.bola) {
+        const naMao = !G.cena && (G.estado === 'prep' || (G.estado === 'saque' && G.sac && (!G.sac.lanc || G.sac.lanc.fase === 'espera')) || G.estado === 'troca');
+        if (naMao && G.sac) { maoLivre(G.sac, V); B.x = V.x; B.y = V.y; B.z = V.z; }
+        let bx = B.x, by = B.y, bz = B.z, vis = !(G.estado === 'fim' || G.estado === 'entrada' || G.estado === 'livre' || (G.estado === 'ponto' && G.pt && G.pt.t > 1.6) || (G.cena && !rep));
+        G.quiqueQ = null; if (rep) { bx = rep.x; by = rep.y; bz = rep.z; } else if (O) { bx = O.bx; by = O.by; bz = O.bz; vis = O.bv; } else if (G.quique) { bx = G.quique.x; by = R_B; bz = G.quique.z; G.quiqueQ = G.quique; G.quiqueRep = B.q === 1 ? G.quique : G.quiqueRep; G.quique = null; }   // (no quadro do quique a bola aparece no ponto exato do quique)
+        P.bola.visible = vis; P.bola.position.set(bx, Math.max(0.06, by + 0.018), bz); P.bola.rotation.x += B.vz * dt * 6; P.bola.rotation.z -= B.vx * dt * 6;
+        P.sombra.visible = vis; P.sombra.position.set(bx, 0.012, bz); const k = clamp(1 - by * 0.15, 0.35, 1); P.sombra.scale.set(k, k, k);
+        const R = P.rastro; if (R) { const rapido = vis && !rep && !O && B.viva && !B.morta && Math.hypot(B.vx, B.vz) > 12; R.ln.visible = rapido; if (rapido) { R.pts.copyWithin(3, 0, (R.n - 1) * 3); R.pts[0] = bx; R.pts[1] = by + 0.015; R.pts[2] = bz; if (R.cheio < R.n) { for (let i = R.cheio; i < R.n; i++) { R.pts[i * 3] = bx; R.pts[i * 3 + 1] = by; R.pts[i * 3 + 2] = bz; } R.cheio = R.n; } R.ln.geometry.attributes.position.array.set(R.pts); R.ln.geometry.attributes.position.needsUpdate = true; } else R.cheio = 0; }
+      }
+      for (const m of P.marcas) if (m.visible && !rep && (m.userData.t -= dt) <= 0) m.visible = false;
+      const e = G.eu, An = P.aneis, pl = e && G.plano[e.time], cena = !!G.cena || !!O;
+      if (An.tempo) {
+        const vis = !cena && !!(e && G.estado === 'rali' && pl && pl.p === e && !pl.feito && pl.t - G.tf < 1.3);
+        An.tempo.visible = vis; An.alvo.visible = vis && !e.arm;
+        if (vis) { const rem = pl.t - G.tf, J = janelaPerf(), sc = 0.8 + clamp((rem - J[0]) / 1.0, -0.12, 1) * 1.7; An.tempo.scale.set(sc, sc, sc); An.tempo.position.set(e.x, 0.016, e.z);
+          An.tempo.material.color.setHex(e.arm ? 0xf2c230 : rem >= J[0] && rem <= J[1] ? 0x4fd08a : rem < J[2] ? 0xe84f3a : 0xf4f4f0); An.alvo.position.set(pl.sx, 0.017, pl.sz); }
+        An.eu.visible = !cena && !!e && G.estado !== 'fim'; if (e) An.eu.position.set(e.x, 0.015, e.z);
+        const sv = !cena && !!(e && G.estado === 'saque' && G.sac === e); if (!G.tut || G.estado !== 'livre' || cena) An.saque.visible = sv;
+        if (sv) { const jx = joyX(), box = G.box, wx = G.Lu * jx, zona = Math.abs(jx) < 0.35 ? 2.0 : Math.sign(wx) === box ? 3.45 : 0.5; An.saque.position.set(box * zona, 0.018, -G.lado[e.time] * (L_SAQ - 0.6 - clamp(joyZ(), -1, 1) * 0.5)); }
+      }
+      if (P.fundos.length === 2) { P.fundos[0].visible = !!G.cena || G.Lu > 0; P.fundos[1].visible = !!G.cena || G.Lu < 0; }   // o arame do fundo do lado da câmera some
     }
     function resultadoG() {
       const meu = G.eu ? G.eu.time : 0, v = G.P.fim >= 0 ? G.P.fim : 1 - meu, venceu = !G.abandonou && v === meu;
@@ -1732,7 +1743,7 @@
       const est = G.jog.map((p) => ({ nome: p.nome, eu: p.euReal, amigo: p.amigo, time: p.time, aces: p.ps.aces, df: p.ps.df, win: p.ps.win, err: p.ps.err, pts: p.ps.pts }));
       const min = Math.max(G.abandonou ? 15 : 25, Math.round((12 + G.pontos * 0.85 + G.trocas * 1.5 + G.P.sets.length * 2) / 5) * 5);   // (aquecimento, os pontos e as trocas de lado: o tempo de verdade de uma partida amadora)
       const stbI = G.P.f.stb && G.P.sets.length === 3 ? 2 : -1;
-      return { venceu, abandonou: G.abandonou, sets, tbs, stbI, ganhos: meu === 0 ? G.P.ganhos.slice() : [G.P.ganhos[1], G.P.ganhos[0]], est, eu: est.find((s) => s.eu) || null, pontos: G.pontos, raliMax: G.raliMax, min, nomeVenc: nomeTime(v) };
+      return { semValer: !!G.semValer, venceu, abandonou: G.abandonou, sets, tbs, stbI, ganhos: meu === 0 ? G.P.ganhos.slice() : [G.P.ganhos[1], G.P.ganhos[0]], est, eu: est.find((s) => s.eu) || null, pontos: G.pontos, raliMax: G.raliMax, min, nomeVenc: nomeTime(v) };
     }
     function esconderCidade(sim) { css(); document.body.classList.toggle('tnJogo', !!sim); document.body.classList.toggle('bqJogo', !!sim); }   // (bqJogo: o jogo.js não mexe no controle na quadra, como no basquete)
     // ================================================================ 10. A PARTIDA (rodar chama)
@@ -1740,7 +1751,7 @@
     async function partida(cfg) {
       if (G) limpar();
       const d = dd(), noite = d.hora >= 18.4 || d.hora < 5.8;
-      montar(cfg.piso, noite);
+      montar(cfg.loc, noite);
       criarEstado(cfg); G.resolver = null;
       const prom = new Promise((ok) => { G.resolver = ok; });
       abrirHud(); P.cx = null; esconderCidade(true);
@@ -1752,12 +1763,14 @@
       G.lado = [1, -1]; G.Lu = G.lado[G.eu ? G.eu.time : 0];
       for (const p of G.jog) { const l = G.lado[p.time]; p.x = (p.k ? -1 : 1) * 1.6; p.z = l * (L_BASE - 3); p.yaw = l * Math.PI / 2; }
       posicoesDoPonto(); for (const p of G.jog) { p.alvo.x = p.alvo.x || 0; }
-      G.estado = 'inicio'; G.tEst = 0;
+      G.estado = 'entrada'; G.tEst = 0;
       for (const p of G.jog) pose(p, 0);
+      Quadras.aquecer(P.set); await esperarMs(60);                         // (8.21.0) tudo desenhado uma vez no preto: a seta, os anéis e a faísca não engasgam mais na primeira vez
       if (cfg.aoPronto) try { cfg.aoPronto(); } catch (e) { /* ok */ }
+      const comecar = () => { if (G) prepararPonto(); };
+      const entrada = () => { if (!G) return; if (cfg.semCena || cfg.auto) comecar(); else cenaEntrada(comecar); };
+      if (cfg.tut) iniciarTutorial(entrada); else entrada();
       try { await api.preto(false, 400); } catch (e) { /* ok */ }
-      faixaEv(fmt(T(TX.eSorteio), nomeCurto(G.sorteio).toUpperCase()), '#f2c230', false, true);
-      setTimeout(() => { if (!G) return; const q = G.jog.find((x) => !x.euReal && x.amigo) || G.jog.find((x) => !x.euReal); if (q) falar(q, 'inicio', true, nomeJog()); }, 900);
       const res = await prom;
       try { await api.preto(true, 400); } catch (e) { /* ok */ }
       limpar();
@@ -1772,7 +1785,7 @@
       desmontar(); G = null;
     }
     return { escolher, rodar, tick, limpar, partida, ativo: () => !!G, TX, _G: () => G, _P: P, _U: U,
-      _f: { prever, planejar, golpear, bateSaque, lancar, ponto, desafiar, cine, pose, posicoesDoPonto, prepararPonto, servidor, recebedor, montarTimes, anotar, resultadoG, falar, torcidaPonto } };
+      _f: { prever, planejar, golpear, bateSaque, lancar, ponto, desafiar, cenaReplay, cenaEntrada, abrirCena, iniciarTutorial, pose, posicoesDoPonto, prepararPonto, servidor, recebedor, montarTimes, anotar, resultadoG, falar, torcidaPonto } };
   }
 
   window.FutebolJS.registrarFase({ id: 'tenisMetro', nome: 'Tênis', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar,

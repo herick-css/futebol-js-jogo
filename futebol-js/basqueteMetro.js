@@ -5,6 +5,14 @@
 //  a IA dos dois times, os controles, a HUD e as reações dos NPCs. Montar o time (amigos, contatos, sorteados), o Zap Zap e o
 //  resultado (corações, espectros, o grupo depois do jogo) ficam no lazerMetro.js, como na pelada de futebol.
 //
+//  (8.21.0, pedido do Herick) O QUE MUDOU: 4 LUGARES (LOCAIS: ginásio, quadra de rua, orla da praia e arena lotada; os abertos fecham com
+//  chuva), 4 DIFICULDADES (quadras.js), o TUTORIAL jogado (7 passos, só na primeira vez: lazer.basq.tut), a torcida dos estádios virada
+//  para a quadra, a HUD do quadras.js e as cenas (entrada dos dois times, replay e o melhor em quadra).
+//   · O ARREMESSO vai sempre no rumo do aro: o erro só deixa a bola curta ou longa, com no máximo uns 2 graus de desvio.
+//   · A CÂMERA LENTA não corta mais para outro lado: a câmera da TV só chega mais perto (cine). O replay é a gravação do lance, com a
+//     mesma bola, o mesmo rumo e a mesma velocidade, filmado sempre do mesmo lado da quadra e do ângulo com menos gente na frente.
+//   · A bola só está fora quando toca o chão além da linha (ou quem está com ela pisa fora).
+//
 //  A CENA: um ginásio montado sobre o mapa (como a marina do pescamar.js: grupo próprio em mapa.grupoPai, o mapa escondido,
 //  câmera de cena com função). Dois tamanhos:
 //   · 3x3: MEIA QUADRA de 15 x 11 m (a do 3x3 da FIBA), uma cesta, piso de placas coloridas. Vai até 11 ou 21 pontos (ou o tempo).
@@ -47,16 +55,16 @@
 //
 //  O QUE DEVOLVE partida(cfg): { placar: [casa, fora], venceu, abandonou, est: [{ nome, eu, amigo, pts, reb, ast, rou, toc }],
 //  mvp: índice, eu: { pts, reb, ast, rou, toc, a3 } }. Nada é salvo aqui: o lazerMetro.js grava.
-//  Desempenho: o ginásio é UMA malha (Geo fundido) + o piso (1 textura) + as tabelas de vidro; até 10 bonecos; nada é criado
+//  Desempenho (8.21.0): 33 a 36 desenhos por quadro no 5x5 (eram 102); os bonecos são fundidos; os programas são compilados no preto,
+//  antes de a tela abrir (Quadras.aquecer). O ginásio é UMA malha (Geo fundido) + o piso (1 textura) + as tabelas de vidro; até 10 bonecos; nada é criado
 //  por quadro (vetores reaproveitados); a textura do placar só é redesenhada quando muda. (8.0.21, revisores) a torcida só com as
 //  faces que a câmera vê; o piso sem anisotropia. Os controles: o controle (gamepad) é lido só aqui (o jogo.js para na quadra);
 //  perder o foco solta as teclas e o app no fundo pausa.
 //
-//  (8.0.22, pedido do Herick) AS CENAS E OS EFEITOS: câmera lenta curta com câmera própria (cine/cineCam) na bola de 3 caindo
-//  e na cesta da virada (voo), na enterrada (2 ângulos), no tornozelo, no toco (BLOQUEADO!) e na jogada diferente (fadeaway,
-//  gancho, de costas; enterrada pelas costas, entre as pernas, moinho, 360). Mais exagerado que o futebol: tremor de câmera,
-//  clarão, faíscas, o aro balançando e a faixa que pula. A torcida virou 2D (recortes pixelados com a camisa dos dois times,
-//  uma malha e um atlas): só quem torce para o time da jogada comemora. O balão é da quadra: pequeno, embaixo, com a ponta
+//  (8.0.22, pedido do Herick) AS CENAS E OS EFEITOS: câmera lenta curta (cine: desde a 8.21.0 sem trocar de câmera) na bola de 3 caindo
+//  e na cesta da virada, na enterrada, no tornozelo, no toco (BLOQUEADO!) e na jogada diferente (fadeaway,
+//  gancho; enterrada pelas costas, entre as pernas, moinho, 360). Mais exagerado que o futebol: tremor de câmera,
+//  clarão, faíscas, o aro balançando e a faixa que pula. A torcida (8.21.0: a dos estádios, crowd.avulsa) tem as cores dos dois times: só quem torce para o time da jogada comemora. O balão é da quadra: pequeno, embaixo, com a ponta
 //  apontando para quem fala. A IA faz tudo o que o jogador faz (dribles, variações, roubo no jogador, toco de verdade).
 //  A reposição: quem repõe anda até a linha antes de passar. O fôlego gasta bem menos (a quadra é pequena).
 //  (8.4.22) falas da Violeta, do Índigo e do Breno.
@@ -65,7 +73,7 @@
   'use strict';
   const X = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
-  const rnd = (a, b) => a + Math.random() * (b - a), pk = (L) => L[Math.floor(Math.random() * L.length)];
+  const pk = (L) => L[Math.floor(Math.random() * L.length)];
   const SUL = -Math.PI / 2;                                             // virado para a câmera (+z)
   const angDif = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 
@@ -87,21 +95,20 @@
     bRou: X('ROUBAR', 'STEAL', 'ROBAR', 'RUBA', 'INTERCEPTER'), bToco: X('TOCO', 'BLOCK', 'TAPÓN', 'STOPPATA', 'CONTRE'),
     bPul: X('REBOTE', 'REBOUND', 'REBOTE', 'RIMBALZO', 'REBOND'), bSalto: X('SALTAR', 'JUMP', 'SALTAR', 'SALTA', 'SAUTER'), bPed: X('PEDIR', 'CALL', 'PEDIR', 'CHIAMA', 'APPELER'),
     joyRot: X('Mover o jogador', 'Move the player', 'Mover al jugador', 'Muovi il giocatore', 'Déplacer le joueur'),   // (8.0.21) o rótulo do joystick (leitor de tela)
-    folego: X('Fôlego', 'Stamina', 'Aliento', 'Fiato', 'Souffle'),
     pausaTit: X('Pausa', 'Pause', 'Pausa', 'Pausa', 'Pause'), continuar: X('Continuar', 'Resume', 'Continuar', 'Continua', 'Reprendre'),
     abandonar: X('Abandonar a partida', 'Quit the game', 'Abandonar el partido', 'Abbandona la partita', 'Abandonner le match'),
+    sairTut: X('Sair do treino', 'Leave the practice', 'Salir del entrenamiento', 'Esci dall’allenamento', 'Quitter l’entraînement'),
     abandonarS: X('Conta como derrota', 'Counts as a loss', 'Cuenta como derrota', 'Conta come sconfitta', 'Compte comme une défaite'),
     ctrl: X('Joystick ou WASD: andar · J: ação 1 · K: ação 2 · L: drible · Shift: correr', 'Joystick or WASD: move · J: action 1 · K: action 2 · L: crossover · Shift: sprint', 'Joystick o WASD: moverse · J: acción 1 · K: acción 2 · L: cruce · Shift: correr', 'Joystick o WASD: muoversi · J: azione 1 · K: azione 2 · L: finta · Shift: scatto', 'Joystick ou WASD : bouger · J : action 1 · K : action 2 · L : crossover · Maj : sprint'),
     ctrlToque: X('Joystick: andar · botões: a ação do momento · CORRER: segure', 'Joystick: move · buttons: the action of the moment · SPRINT: hold', 'Joystick: moverse · botones: la acción del momento · CORRER: mantén', 'Joystick: muoversi · pulsanti: l’azione del momento · SCATTO: tieni premuto', 'Joystick : bouger · boutons : l’action du moment · SPRINT : maintiens'),   // (8.0.21) no celular a dica não fala de teclado
-    dicaArr: X('Segure ARREMESSAR e solte na força certa: de longe pede mais força, de perto pede menos. Embaixo do aro: enterrada.', 'Hold SHOOT and release at the right power: far needs more, close needs less. Under the rim: dunk.', 'Mantén TIRAR y suelta con la fuerza justa: de lejos pide más, de cerca menos. Bajo el aro: mate.', 'Tieni premuto TIRA e rilascia con la forza giusta: da lontano ne serve di più, da vicino di meno. Sotto il ferro: schiacciata.', 'Maintiens TIRER et relâche avec la bonne force : de loin il en faut plus, de près moins. Sous le cercle : dunk.'),
     dicaLimpar: X('Leve a bola para fora do arco antes de arremessar.', 'Take the ball beyond the arc before shooting.', 'Saca la pelota fuera del arco antes de tirar.', 'Porta la palla fuori dall’arco prima di tirare.', 'Sors le ballon derrière l’arc avant de tirer.'),
     dicaLance: X('Lance livre: segure e solte na força certa.', 'Free throw: hold and release at the right power.', 'Tiro libre: mantén y suelta con la fuerza justa.', 'Tiro libero: tieni premuto e rilascia con la forza giusta.', 'Lancer franc : maintiens et relâche avec la bonne force.'),
     dicaPulo: X('Aperte SALTAR quando a bola estiver no alto!', 'Press JUMP when the ball is at the top!', '¡Pulsa SALTAR cuando la pelota esté arriba!', 'Premi SALTA quando la palla è in alto!', 'Appuie sur SAUTER quand le ballon est tout en haut !'),
     // as faixas das jogadas
     eCesta: X('CESTA!', 'BUCKET!', '¡CANASTA!', 'CANESTRO!', 'PANIER !'), eTres: X('CESTA DE 3!', 'THREE!', '¡TRIPLE!', 'TRIPLA!', 'PANIER À 3 POINTS !'), eLonge: X('DE LONGE! 2 PONTOS!', 'FROM DOWNTOWN! 2 POINTS!', '¡DE LEJOS! ¡2 PUNTOS!', 'DA LONTANO! 2 PUNTI!', 'DE LOIN ! 2 POINTS !'),
-    eEnterrada: X('ENTERRADA!', 'SLAM DUNK!', '¡MATE!', 'SCHIACCIATA!', 'DUNK !'), eToco: X('TOCO!', 'BLOCKED!', '¡TAPÓN!', 'STOPPATA!', 'CONTRE !'),
+    eEnterrada: X('ENTERRADA!', 'SLAM DUNK!', '¡MATE!', 'SCHIACCIATA!', 'DUNK !'), 
     eRoubo: X('ROUBADA!', 'STOLEN!', '¡ROBO!', 'RUBATA!', 'INTERCEPTÉ !'), eAirball: X('AIRBALL!', 'AIRBALL!', '¡AIRBALL!', 'AIRBALL!', 'AIRBALL !'),
-    eFalta: X('FALTA!', 'FOUL!', '¡FALTA!', 'FALLO!', 'FAUTE !'), eSaiu: X('SAIU!', 'OUT OF BOUNDS!', '¡AFUERA!', 'FUORI!', 'SORTIE !'),
+    eFalta: X('É FALTA!', 'FOUL!', '¡ES FALTA!', 'FALLO!', 'FAUTE !'), eSaiu: X('SAIU!', 'OUT OF BOUNDS!', '¡AFUERA!', 'FUORI!', 'SORTIE !'),
     eEstouro: X('ESTOUROU A POSSE!', 'SHOT CLOCK!', '¡POSESIÓN AGOTADA!', 'TEMPO DI TIRO!', 'FIN DES 24 SECONDES !'),
     eEstouro3: X('ESTOUROU A POSSE!', 'SHOT CLOCK!', '¡POSESIÓN AGOTADA!', 'TEMPO DI TIRO!', 'FIN DES 12 SECONDES !'),
     eLimpar: X('NÃO LIMPOU A BOLA!', 'DIDN’T CLEAR THE BALL!', '¡NO LIMPIÓ LA PELOTA!', 'PALLA NON PULITA!', 'BALLON PAS DÉGAGÉ !'),
@@ -113,11 +120,25 @@
     eVirada: X('VIRADA!', 'COMEBACK!', '¡REMONTADA!', 'SORPASSO!', 'RETOURNEMENT !'), eCheck: X('CHECK!', 'CHECK!', '¡CHECK!', 'CHECK!', 'CHECK !'),
     eBonus: X('BÔNUS: 2 LANCES', 'BONUS: 2 SHOTS', 'BONUS: 2 TIROS', 'BONUS: 2 TIRI', 'BONUS : 2 LANCERS'),
     eMorte: X('PRÓXIMA CESTA VENCE!', 'NEXT BASKET WINS!', '¡LA PRÓXIMA CANASTA GANA!', 'IL PROSSIMO CANESTRO VINCE!', 'LE PROCHAIN PANIER GAGNE !'),
-    eTempoFim: X('ACABOU O TEMPO', 'TIME’S UP', 'SE ACABÓ EL TIEMPO', 'TEMPO SCADUTO', 'TEMPS ÉCOULÉ'),
     ate: X('até {0}', 'to {0}', 'a {0}', 'a {0}', 'en {0}'), tempo1: X('1º', '1st', '1.º', '1°', '1re'), tempo2: X('2º', '2nd', '2.º', '2°', '2e'),
-    placarTit: X('QUADRA POLIESPORTIVA', 'SPORTS HALL', 'POLIDEPORTIVO', 'PALAZZETTO', 'GYMNASE'),
     faixa1: X('ATIVIDADES E ENTRETENIMENTO', 'ACTIVITIES & ENTERTAINMENT', 'ACTIVIDADES Y ENTRETENIMIENTO', 'ATTIVITÀ E INTRATTENIMENTO', 'ACTIVITÉS ET DIVERTISSEMENT'),
     faixa2: X('BASQUETE DE QUINTA', 'THURSDAY HOOPS', 'BÁSQUET DE LOS JUEVES', 'BASKET DEL GIOVEDÌ', 'BASKET DU JEUDI'),
+    // (8.21.0) os lugares
+    ginasio: X('Ginásio do Complexo', 'Complex Gym', 'Gimnasio del Complejo', 'Palestra del Complesso', 'Gymnase du Complexe'), ginasioS: X('A quadra de madeira do bairro, com arquibancada cheia', 'The neighborhood hardwood, with packed bleachers', 'La cancha de madera del barrio, con gradas llenas', 'Il parquet del quartiere, con le tribune piene', 'Le parquet du quartier, tribunes pleines'),
+    rua: X('Quadra de Rua', 'Street Court', 'Cancha Callejera', 'Campetto di Strada', 'Playground'), ruaS: X('Asfalto, alambrado e grafite: quem está na calçada vira torcida', 'Asphalt, fences and graffiti: passers-by become the crowd', 'Asfalto, rejas y grafitis: los de la acera son la hinchada', 'Asfalto, recinzioni e graffiti: chi passa fa il tifo', 'Bitume, grillage et graffitis : les passants font le public'),
+    praia: X('Orla da Praia', 'Beachfront', 'Costanera de la Playa', 'Lungomare', 'Front de Mer'), praiaS: X('De frente para o mar, com coqueiros e quiosque', 'Facing the sea, with palm trees and a kiosk', 'Frente al mar, con palmeras y un quiosco', 'Davanti al mare, con palme e un chiosco', 'Face à la mer, avec palmiers et buvette'),
+    arena: X('Arena Lotada', 'Packed Arena', 'Arena Llena', 'Arena Piena', 'Arène Comble'), arenaS: X('Luz na quadra, telão e a casa cheia', 'Lights on the court, big screen and a full house', 'Luces en la cancha, pantalla gigante y lleno total', 'Luci sul campo, maxischermo e tutto esaurito', 'Lumière sur le parquet, écran géant et salle comble'),
+    nossoTime: X('Nosso time', 'Our team', 'Nuestro equipo', 'La nostra squadra', 'Notre équipe'), timeDeles: X('Adversários', 'Opponents', 'Rivales', 'Avversari', 'Adversaires'), destaque: X('Melhor em quadra', 'Player of the game', 'El mejor de la cancha', 'Migliore in campo', 'Homme du match'),
+    numeros: X('{0} pontos · {1} rebotes · {2} assistências', '{0} points · {1} rebounds · {2} assists', '{0} puntos · {1} rebotes · {2} asistencias', '{0} punti · {1} rimbalzi · {2} assist', '{0} points · {1} rebonds · {2} passes décisives'), vitoriaT: X('Vitória!', 'Victory!', '¡Victoria!', 'Vittoria!', 'Victoire !'), derrotaT: X('Derrota', 'Defeat', 'Derrota', 'Sconfitta', 'Défaite'),
+    // (8.21.0) o tutorial (só na primeira vez)
+    u1: X('Andar', 'Move', 'Moverse', 'Muoversi', 'Se déplacer'), u1d: X('Use o direcional e pise nos três círculos amarelos.', 'Use the joystick and step on the three yellow circles.', 'Usa el joystick y pisa los tres círculos amarillos.', 'Usa il joystick e passa sui tre cerchi gialli.', 'Utilise le joystick et marche sur les trois cercles jaunes.'),
+    u2: X('Arremessar', 'Shoot', 'Tirar', 'Tirare', 'Tirer'), u2d: X('Segure ARREMESSAR: a barra ao lado de você sobe. Solte na faixa VERDE. De longe ela fica mais no alto. Acerte 2.', 'Hold SHOOT: the bar beside you rises. Release in the GREEN band. It sits higher from far away. Make 2.', 'Mantén TIRAR: la barra a tu lado sube. Suelta en la franja VERDE. De lejos está más arriba. Encesta 2.', 'Tieni premuto TIRA: la barra accanto a te sale. Rilascia nella fascia VERDE. Da lontano è più in alto. Segnane 2.', 'Maintiens TIRER : la barre à côté de toi monte. Relâche dans la zone VERTE. De loin, elle est plus haute. Marques-en 2.'),
+    u3: X('Enterrar', 'Dunk', 'Hundirla', 'Schiacciare', 'Dunker'), u3d: X('Chegue embaixo do aro e aperte ARREMESSAR.', 'Get under the rim and press SHOOT.', 'Llega debajo del aro y pulsa TIRAR.', 'Arriva sotto il canestro e premi TIRA.', 'Va sous le cercle et appuie sur TIRER.'),
+    u4: X('Passar', 'Pass', 'Pasar', 'Passare', 'Passer'), u4d: X('PASSAR abre a mira e o tempo fica devagar. Aponte para o companheiro (ou toque nele) e aperte PASSAR de novo.', 'PASS opens the aim and time slows down. Point at the teammate (or tap them) and press PASS again.', 'PASAR abre la mira y el tiempo se frena. Apunta al compañero (o tócalo) y pulsa PASAR otra vez.', 'PASSA apre la mira e il tempo rallenta. Punta il compagno (o toccalo) e premi di nuovo PASSA.', 'PASSER ouvre la visée et le temps ralentit. Vise le coéquipier (ou touche-le) et appuie encore sur PASSER.'),
+    u5: X('Driblar', 'Dribble', 'Regatear', 'Dribblare', 'Dribbler'), u5d: X('DRIBLE muda com o direcional: para o lado, para trás ou para a cesta. Faça dois diferentes.', 'DRIBBLE changes with the joystick: sideways, back or toward the hoop. Do two different ones.', 'REGATE cambia con el joystick: al lado, atrás o hacia el aro. Haz dos distintos.', 'DRIBBLING cambia con il joystick: di lato, indietro o verso il canestro. Fanne due diversi.', 'DRIBBLE change avec le joystick : sur le côté, en arrière ou vers le panier. Fais-en deux différents.'),
+    u6: X('Defender', 'Defend', 'Defender', 'Difendere', 'Défendre'), u6d: X('Chegue perto de quem está com a bola e aperte ROUBAR. No arremesso dele, TOCO pula para bloquear.', 'Get close to the ball handler and press STEAL. When they shoot, BLOCK jumps to stop it.', 'Acércate al que lleva la pelota y pulsa ROBAR. En su tiro, TAPÓN salta para bloquear.', 'Avvicinati a chi ha la palla e premi RUBA. Sul suo tiro, STOPPATA salta per bloccare.', 'Approche-toi du porteur du ballon et appuie sur INTERCEPTER. Sur son tir, CONTRE saute pour bloquer.'),
+    u7: X('Regras da quadra', 'Court rules', 'Reglas de la cancha', 'Regole del campo', 'Règles du terrain'), u73: X('No 3x3, depois de pegar a bola leve ela para FORA do arco antes de arremessar. Você tem 12 segundos.', 'In 3x3, after gaining the ball take it BEYOND the arc before shooting. You have 12 seconds.', 'En el 3x3, al ganar la pelota sácala FUERA del arco antes de tirar. Tienes 12 segundos.', 'Nel 3x3, presa la palla portala FUORI dall’arco prima di tirare. Hai 12 secondi.', 'En 3x3, une fois le ballon récupéré, sors-le DERRIÈRE l’arc avant de tirer. Tu as 12 secondes.'), u75: X('De fora do arco vale 3. Você tem 24 segundos para arremessar. CORRER gasta a barra de fôlego.', 'Beyond the arc is worth 3. You have 24 seconds to shoot. SPRINT uses the stamina bar.', 'Fuera del arco vale 3. Tienes 24 segundos para tirar. CORRER gasta la barra de aliento.', 'Fuori dall’arco vale 3. Hai 24 secondi per tirare. SCATTO consuma la barra del fiato.', 'Derrière l’arc, ça vaut 3. Tu as 24 secondes pour tirer. SPRINT consomme la barre de souffle.'),
+    uValendo: X('AGORA É VALENDO!', 'NOW IT’S FOR REAL!', '¡AHORA VA EN SERIO!', 'ORA SI FA SUL SERIO!', 'MAINTENANT, C’EST POUR DE VRAI !'),
     faixa3: X('PROIBIDO PENDURAR NO ARO', 'NO HANGING ON THE RIM', 'PROHIBIDO COLGARSE DEL ARO', 'VIETATO APPENDERSI AL CANESTRO', 'INTERDIT DE SE SUSPENDRE AU CERCLE'),
     // (8.0.22) o bloqueio, as variações (enterrada, arremesso, drible), a força do arremesso e a mira do passe
     eBloq: X('BLOQUEADO!', 'REJECTED!', '¡BLOQUEADO!', 'RESPINTO!', 'REJETÉ !'),
@@ -130,8 +151,6 @@
     combo: X('COMBO x{0}', 'COMBO x{0}', 'COMBO x{0}', 'COMBO x{0}', 'COMBO x{0}'),
     fForte: X('FORTE DEMAIS', 'TOO STRONG', 'DEMASIADO FUERTE', 'TROPPO FORTE', 'TROP FORT'), fFraco: X('FRACO DEMAIS', 'TOO WEAK', 'DEMASIADO SUAVE', 'TROPPO DEBOLE', 'TROP FAIBLE'),
     fCerto: X('BOA FORÇA', 'GOOD POWER', 'BUENA FUERZA', 'BUONA FORZA', 'BONNE FORCE'),
-    dicaPasse: X('Escolha o companheiro com o joystick (ou toque nele) e aperte PASSAR de novo.', 'Pick the teammate with the joystick (or tap them) and press PASS again.', 'Elige al compañero con el joystick (o tócalo) y pulsa PASAR otra vez.', 'Scegli il compagno con il joystick (o toccalo) e premi di nuovo PASSA.', 'Choisis le coéquipier au joystick (ou touche-le) et appuie encore sur PASSER.'),
-    dicaDri: X('DRIBLE muda com o joystick: para o lado, para trás (step back), para a cesta (giro) ou parado (hesitação).', 'DRIBBLE changes with the joystick: sideways, back (step back), to the hoop (spin) or still (hesitation).', 'REGATE cambia con el joystick: al costado, atrás (step back), al aro (giro) o quieto (amague).', 'DRIBBLING cambia con il joystick: di lato, indietro (step back), verso il canestro (giro) o fermo (esitazione).', 'DRIBBLE change avec le joystick : sur le côté, en arrière (step back), vers le panier (spin) ou immobile (hésitation).'),
   };
 
   // ------------------------------------------------------------------ AS REAÇÕES. {0} = o jogador (ou quem a fala cita).
@@ -365,45 +384,51 @@
     let G = null;                                                        // o estado da partida (null fora dela)
 
     // ================================================================ O GINÁSIO
-    // o piso numa textura só: a madeira (5x5) ou as placas coloridas do 3x3, as linhas, os garrafões, o arco de 3 e o centro
-    function texPiso(Q, mg, ppm) {
+    // (8.21.0) as cores de cada lugar; a linha de fora fica do lado de FORA da quadra (a beirada de dentro é o limite: bola na linha é bola fora, como na regra)
+    const LOCAIS = {
+      ginasio: { fundo: '#8a5a32', chao: 'madeira', dentro: '#c98f4e', garr: '#6a3fa0', meio: '#6a3fa0', tx: '#f2c230', linha: '#ffffff', ceu: ['#1a2030', '#232b3c', '#2c3548'], coberta: true, luz: 0.14 },
+      rua: { fundo: '#4a4d52', chao: 'asfalto', dentro: '#c8553a', garr: '#2f6db8', meio: '#e0a030', tx: '#1c1c1f', linha: '#f4f1e4', ceu: ['#4a88c4', '#9cc6e0', '#e6e4d6'], luz: 0.06 },
+      praia: { fundo: '#e2cf9e', chao: 'pintado', dentro: '#f08a5a', garr: '#1f8a9a', meio: '#f2c230', tx: '#ffffff', linha: '#ffffff', ceu: ['#3a8ad0', '#8fd0ea', '#fbe8c0'], luz: 0.06 },
+      arena: { fundo: '#2a1a4a', chao: 'madeira', dentro: '#b9823f', garr: '#3a2470', meio: '#3a2470', tx: '#f2c230', linha: '#ffffff', ceu: ['#04050b', '#060912', '#0a0f1c'], coberta: true, luz: 0.26 },
+    };
+    const CEU_NOITE = ['#050914', '#0c1528', '#28304c'];
+    function miniLugar(id, g, w, h) {
+      const L = LOCAIS[id], R = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x, y, a, b); }; R(L.ceu[1], 0, 0, w, h);
+      if (id === 'ginasio') { R('#d8d2c4', 0, 0, w, 14); for (let y = 5; y < 14; y += 3) for (let x = 1; x < w; x += 4) R(['#f2c230', '#2a64b8', '#c68642', '#f4f4f0'][(x + y) % 4], x, y, 2, 2); }
+      else if (id === 'rua') { for (let i = 0; i < 5; i++) R(['#8a5a4a', '#6f6a64', '#a0705a'][i % 3], i * 13, (i * 3) % 5, 12, 16); R('#e84f8a', 6, 9, 14, 4); R('#3fc0d0', 24, 8, 12, 5); R('#f2c230', 44, 9, 13, 4); }
+      else if (id === 'praia') { R('#2f8fc0', 0, 8, w, 6); R('#ffffff', 0, 13, w, 1); R('#fff2b0', 46, 2, 6, 6); R('#7a5c3e', 9, 3, 2, 12); R('#3f8a48', 4, 1, 12, 3); }
+      else { for (let y = 0; y < 13; y += 3) for (let x = 0; x < w; x += 3) R(['#3a2470', '#f2c230', '#f4f4f0', '#5a3aa0'][(x * 5 + y) % 4], x, y, 2, 2); R('rgba(255,255,220,.35)', 26, 0, 12, 14); R('#d8433a', 0, 13, w, 1); }
+      R(L.fundo, 0, 14, w, h - 14); R(L.chao === 'madeira' ? '#d9a86a' : L.chao === 'asfalto' ? '#5d6066' : '#3fa0b8', 6, 16, w - 12, 14); R(L.garr, 6, 20, 11, 6); R(L.garr, w - 17, 20, 11, 6); R('#fff', 31, 16, 1, 14); R('#fff', 6, 16, w - 12, 1); R('#fff', 6, 29, w - 12, 1); R('#e8742a', 9, 11, 5, 1); R('#fff', 7, 6, 1, 6); R('#e8742a', w - 14, 11, 5, 1); R('#fff', w - 8, 6, 1, 6);
+    }
+    function texPiso(Q, mg, ppm, Lc, noite) {
       const fx0 = Q.x0 - mg, fz0 = Q.z0 - mg, W = Math.round((Q.x1 - Q.x0 + 2 * mg) * ppm), H = Math.round((Q.z1 - Q.z0 + 2 * mg) * ppm);
-      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-      const u = (x) => (x - fx0) * ppm, v = (z) => (z - fz0) * ppm, tres = Q.modo === 3;
-      g.fillStyle = tres ? '#1f2a44' : '#8a5a32'; g.fillRect(0, 0, W, H);
-      if (tres) {                                                       // 3x3: placas azuis por fora do arco, laranja por dentro, garrafão vermelho
-        g.fillStyle = '#2f6db8'; g.fillRect(u(Q.x0), v(Q.z0), (Q.x1 - Q.x0) * ppm, (Q.z1 - Q.z0) * ppm);
-        for (let x = Q.x0; x < Q.x1; x += 1) for (let z = Q.z0; z < Q.z1; z += 1) { g.fillStyle = ((x + z) & 1) ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'; g.fillRect(u(x), v(z), ppm, ppm); }
-      } else {
-        g.fillStyle = '#d9a86a'; g.fillRect(u(Q.x0), v(Q.z0), (Q.x1 - Q.x0) * ppm, (Q.z1 - Q.z0) * ppm);
-        for (let z = Q.z0, i = 0; z < Q.z1; z += 0.25, i++) { g.fillStyle = i % 3 === 0 ? '#cf9c5e' : i % 3 === 1 ? '#dcae72' : '#d4a466'; g.fillRect(u(Q.x0), v(z), (Q.x1 - Q.x0) * ppm, 0.25 * ppm); for (let x = Q.x0 + ((i * 1.7) % 2.4); x < Q.x1; x += 2.4) { g.fillStyle = 'rgba(90,50,20,0.25)'; g.fillRect(u(x), v(z), 1, 0.25 * ppm); } }
-      }
-      const lw = Math.max(2, Math.round(0.05 * ppm)); g.strokeStyle = '#f4f4f0'; g.lineWidth = lw;
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); let a0 = 71; const rs = () => { a0 = (a0 * 1664525 + 1013904223) >>> 0; return a0 / 4294967296; };
+      const u = (x) => (x - fx0) * ppm, v = (z) => (z - fz0) * ppm, tres = Q.modo === 3, LX = (Q.x1 - Q.x0) * ppm, LZ = (Q.z1 - Q.z0) * ppm;
+      g.fillStyle = noite && Lc === LOCAIS.praia ? '#8a7f62' : Lc.fundo; g.fillRect(0, 0, W, H);
+      const madeira = (x0, z0, x1, z1, cs) => { for (let z = z0, i = 0; z < z1 - 0.01; z += 0.25, i++) { g.fillStyle = cs[(i * 7) % cs.length]; g.fillRect(u(x0), v(z), (x1 - x0) * ppm, 0.25 * ppm + 1); for (let x = x0 + ((i * 1.7) % 2.4); x < x1; x += 2.4) { g.fillStyle = 'rgba(70,36,12,0.28)'; g.fillRect(u(x), v(z), 1, 0.25 * ppm); if ((i + Math.floor(x)) % 3 === 0) { g.fillStyle = 'rgba(255,230,190,0.10)'; g.fillRect(u(x), v(z), 2.4 * ppm, 0.25 * ppm); } } } };
+      if (Lc.chao === 'madeira') madeira(Q.x0, Q.z0, Q.x1, Q.z1, ['#cf9c5e', '#dcae72', '#d4a466', '#c99556', '#d8a96c']);
+      else if (Lc.chao === 'asfalto') { g.fillStyle = '#5d6066'; g.fillRect(u(Q.x0), v(Q.z0), LX, LZ); for (let i = 0; i < 9000; i++) { g.fillStyle = rs() < 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.07)'; g.fillRect(rs() * W, rs() * H, 2, 1); } for (let k = 0; k < 5; k++) { let x = rs() * W, y = rs() * H; g.strokeStyle = 'rgba(20,20,24,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); for (let i = 0; i < 12; i++) { x += (rs() - 0.5) * 40; y += (rs() - 0.3) * 26; g.lineTo(x, y); } g.stroke(); } }
+      else { g.fillStyle = '#3aa0ba'; g.fillRect(u(Q.x0), v(Q.z0), LX, LZ); for (let i = 0; i < 26; i++) { g.strokeStyle = i % 2 ? 'rgba(255,255,255,0.10)' : 'rgba(10,60,90,0.10)'; g.lineWidth = 6; g.beginPath(); for (let x = 0; x <= W; x += 12) { const y = i * H / 25 + Math.sin(x * 0.02 + i) * 8; if (x) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); } for (let i = 0; i < 2600; i++) { g.fillStyle = 'rgba(240,220,170,0.22)'; const e = rs(), b = rs() < 0.5; g.fillRect(b ? rs() * W : e * e * 60 * (rs() < 0.5 ? 1 : 0) + (rs() < 0.5 ? 0 : W - e * e * 60), b ? (rs() < 0.5 ? e * e * 60 : H - e * e * 60) : rs() * H, 2, 2); } }
+      const lw = 0.08 * ppm; g.strokeStyle = Lc.linha; g.lineWidth = lw;
       for (const A of Q.aros) {
-        const hx = A.x, s = A.s, xb = hx + s * 1.575, xl = xb - s * 5.8, phi = Math.asin(ESQ / R_3), xc = hx - s * R_3 * Math.cos(phi);
-        // por dentro do arco (3x3: laranja), o garrafão e o semicírculo do lance livre
-        if (tres) { g.fillStyle = '#e8892f'; g.beginPath(); g.moveTo(u(xb), v(-ESQ)); g.lineTo(u(xc), v(-ESQ)); g.arc(u(hx), v(0), R_3 * ppm, s > 0 ? Math.PI + phi : -phi, s > 0 ? Math.PI - phi : phi, s > 0); g.lineTo(u(xb), v(ESQ)); g.closePath(); g.fill(); }
-        g.fillStyle = tres ? '#c8352b' : '#6a3fa0'; g.fillRect(Math.min(u(xb), u(xl)), v(-2.45), Math.abs(u(xl) - u(xb)), 4.9 * ppm);
+        const hx = A.x, s = A.s, xb = hx + s * 1.575, xl = xb - s * 5.8, phi = Math.asin(ESQ / R_3), xc = hx - s * R_3 * Math.cos(phi), Rl = R_3 * ppm - lw / 2, el = ESQ - 0.04;
+        const dentro3 = () => { g.beginPath(); g.moveTo(u(xb), v(-ESQ)); g.lineTo(u(xc), v(-ESQ)); g.arc(u(hx), v(0), R_3 * ppm, s > 0 ? Math.PI + phi : -phi, s > 0 ? Math.PI - phi : phi, s > 0); g.lineTo(u(xb), v(ESQ)); g.closePath(); };
+        if (tres || Lc.chao !== 'madeira') { g.save(); g.globalAlpha = Lc.chao === 'asfalto' ? 0.72 : tres && Lc.chao === 'madeira' ? 0.5 : 1; g.fillStyle = Lc.dentro; dentro3(); g.fill(); g.restore(); }
+        g.save(); g.globalAlpha = Lc.chao === 'asfalto' ? 0.85 : 1; g.fillStyle = Lc.garr; g.fillRect(Math.min(u(xb), u(xl)), v(-2.45), Math.abs(u(xl) - u(xb)), 4.9 * ppm); g.restore();
         g.strokeRect(Math.min(u(xb), u(xl)), v(-2.45), Math.abs(u(xl) - u(xb)), 4.9 * ppm);
         g.beginPath(); g.arc(u(xl), v(0), 1.8 * ppm, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? -Math.PI / 2 : Math.PI / 2, false); g.stroke();
+        g.save(); g.setLineDash([0.35 * ppm, 0.3 * ppm]); g.beginPath(); g.arc(u(xl), v(0), 1.8 * ppm, s > 0 ? -Math.PI / 2 : Math.PI / 2, s > 0 ? Math.PI / 2 : -Math.PI / 2, false); g.stroke(); g.restore();
+        for (const lz of [1.9, 3.0, 4.1]) for (const q of [-1, 1]) { g.fillStyle = Lc.linha; g.fillRect(u(xb - s * lz) - lw / 2, v(q * 2.45) - (q < 0 ? 0.14 * ppm : 0), lw, 0.14 * ppm); }   // as marcas do lance livre
         g.beginPath(); g.arc(u(hx), v(0), 1.25 * ppm, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? -Math.PI / 2 : Math.PI / 2, false); g.stroke();
-        // o arco de 3 com as retas dos cantos
-        g.beginPath(); g.moveTo(u(xb), v(-ESQ)); g.lineTo(u(xc), v(-ESQ)); g.arc(u(hx), v(0), R_3 * ppm, s > 0 ? Math.PI + phi : -phi, s > 0 ? Math.PI - phi : phi, s > 0); g.lineTo(u(xb), v(ESQ)); g.stroke();
+        g.beginPath(); g.moveTo(u(xb), v(-el)); g.lineTo(u(xc), v(-el)); g.arc(u(hx), v(0), Rl, s > 0 ? Math.PI + phi : -phi, s > 0 ? Math.PI - phi : phi, s > 0); g.lineTo(u(xb), v(el)); g.stroke();   // o arco de 3 com as retas dos cantos (a beirada de fora é a medida)
       }
-      g.strokeRect(u(Q.x0), v(Q.z0), (Q.x1 - Q.x0) * ppm, (Q.z1 - Q.z0) * ppm);   // as linhas de fora
-      if (!tres) {                                                      // o meio: a linha, o círculo e o nome do complexo
-        g.beginPath(); g.moveTo(u(0), v(Q.z0)); g.lineTo(u(0), v(Q.z1)); g.stroke();
-        g.fillStyle = '#6a3fa0'; g.beginPath(); g.arc(u(0), v(0), 1.8 * ppm, 0, Math.PI * 2); g.fill(); g.stroke();
-        g.fillStyle = '#f2c230'; g.font = '700 ' + Math.round(0.42 * ppm) + 'px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('A&E', u(0), v(0));
-      } else { g.fillStyle = 'rgba(244,244,240,0.85)'; g.font = '700 ' + Math.round(0.5 * ppm) + 'px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('3x3', u(Q.x0 + 1.6), v(0)); }
-      const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; try { t.anisotropy = 1; /* (8.0.21, revisor de desempenho: com 4 o piso custava ~8 fps) */ } catch (e) { /* ok */ }
+      g.strokeRect(u(Q.x0) - lw / 2, v(Q.z0) - lw / 2, LX + lw, LZ + lw);   // as linhas de fora
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (!tres) { g.beginPath(); g.moveTo(u(0), v(Q.z0)); g.lineTo(u(0), v(Q.z1)); g.stroke(); g.fillStyle = Lc.meio; g.beginPath(); g.arc(u(0), v(0), 1.8 * ppm, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = Lc.tx; g.font = '700 ' + Math.round(1.15 * ppm) + 'px monospace'; g.fillText('A&E', u(0), v(0) + 2); }
+      else { g.fillStyle = Lc.linha; g.globalAlpha = 0.85; g.font = '700 ' + Math.round(0.9 * ppm) + 'px monospace'; g.fillText('3x3', u(Q.x0 + 1.5), v(0)); g.globalAlpha = 1; }
+      if (Lc.chao === 'madeira') { g.fillStyle = Lc.tx; g.font = '700 ' + Math.round(1.0 * ppm) + 'px monospace'; g.fillText('A&E · A&E · A&E', W / 2, v(Q.z1 + 1.6)); g.fillText('A&E · A&E · A&E', W / 2, v(Q.z0 - 1.6)); }
+      const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
       return { t, w: W / ppm, h: H / ppm, cx: fx0 + W / ppm / 2, cz: fz0 + H / ppm / 2 };
-    }
-    // uma faixa de pano com texto (planinho com textura de canvas)
-    function faixa(txt, w, h, fundo, cor) {
-      let tx = null; try { tx = api.texLetreiro(txt, fundo, cor, w, h); } catch (e) { tx = null; }
-      if (!tx) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.max(16, Math.round(256 * h / w)); const g = cv.getContext('2d'); g.fillStyle = fundo; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = cor; g.font = '700 ' + Math.round(cv.height * 0.55) + 'px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, cv.width / 2, cv.height / 2); tx = new THREE.CanvasTexture(cv); }
-      return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx }));
     }
     // o placar pendurado (5x5) ou na parede do fundo (3x3): a textura só é redesenhada quando muda o que mostra
     function criarPlacar(set, x, y, z, w, h) {
@@ -421,159 +446,148 @@
       g.font = '700 13px monospace'; g.fillStyle = '#c9ced4'; g.fillText(G.Q.modo === 3 ? fmt(T(TX.ate), G.alvo) : T(G.periodo > 1 ? TX.tempo2 : TX.tempo1), W / 2, 72);
       Pl.tx.needsUpdate = true;
     }
-    // ---------------------------------------------------------------- (8.0.22, pedido do Herick) A TORCIDA 2D
-    //   Cada torcedor é um recorte pixelado (um quadrado com textura, virado para a câmera) com a camisa de um dos dois times: a metade
-    //   esquerda da arquibancada torce para a Casa, a direita para a Fora (com uns misturados). Todos numa malha só (4 vértices cada)
-    //   e um atlas só (6 jeitos x 2 times x 3 quadros: sentado, comemorando com os braços para cima, mãos na cabeça). Só quem torce
-    //   para o time que fez a jogada comemora (pula e levanta os braços); o outro lado às vezes põe a mão na cabeça; depois volta.
-    const TOR = { W: 32, H: 40, NV: 6, w: 0.56, h: 0.7 };
-    function atlasTorcida() {
-      const cv = document.createElement('canvas'); cv.width = TOR.W * TOR.NV; cv.height = TOR.H * 6; const g = cv.getContext('2d');
-      const PEL = ['#f1c27d', '#c68642', '#8d5524', '#e0ac69', '#5a3a22', '#c68642'], CAB = ['#1c140f', '#5a3a22', '#1c140f', '#1c140f', '#2a1a10', '#d8b060'];
-      for (let tm = 0; tm < 2; tm++) for (let fr = 0; fr < 3; fr++) for (let v = 0; v < TOR.NV; v++) {
-        const ox = v * TOR.W, oy = (tm * 3 + fr) * TOR.H, U = UNIS[tm], pe = PEL[v], hc = CAB[v], r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(ox + x, oy + y, w, h); };
-        r(8, 22, 16, 18, U.camisa); r(8, 31, 16, 2, U.listra); r(13, 22, 6, 2, U.gola); r(14, 20, 4, 2, pe);   // a camisa, a listra, a gola, o pescoço
-        if (fr === 0) { r(5, 23, 3, 6, U.camisa); r(24, 23, 3, 6, U.camisa); r(5, 29, 3, 7, pe); r(24, 29, 3, 7, pe); r(7, 35, 4, 2, pe); r(21, 35, 4, 2, pe); }   // sentado: as mãos no colo
-        else if (fr === 1) { r(4, 18, 4, 5, U.camisa); r(24, 18, 4, 5, U.camisa); r(4, 9, 4, 9, pe); r(24, 9, 4, 9, pe); r(3, 4, 6, 5, pe); r(23, 4, 6, 5, pe);   // comemorando: os braços lá em cima
-          if (v === 5 || v === 1) { r(2, 1, 28, 4, U.camisa); for (let k = 0; k < 4; k++) r(4 + k * 7, 1, 3, 4, U.listra); } }   // (dois deles com a faixa do time)
-        else { r(5, 20, 3, 4, U.camisa); r(24, 20, 3, 4, U.camisa); r(6, 9, 3, 11, pe); r(23, 9, 3, 11, pe); r(8, 6, 4, 4, pe); r(20, 6, 4, 4, pe); }   // mãos na cabeça
-        r(10, 8, 12, 12, pe); r(13, 12, 2, 2, '#111'); r(18, 12, 2, 2, '#111');   // a cabeça e os olhos
-        if (fr === 1) r(14, 16, 4, 3, '#3a0a0a'); else if (fr === 2) { r(14, 18, 4, 1, '#3a1a10'); r(13, 17, 1, 1, '#3a1a10'); r(18, 17, 1, 1, '#3a1a10'); } else r(14, 17, 4, 1, '#5a2a1a');
-        if (v === 0) { r(10, 6, 12, 3, hc); r(10, 9, 2, 3, hc); r(20, 9, 2, 3, hc); }
-        else if (v === 1) { r(9, 5, 14, 4, U.camisa); r(8, 9, 16, 2, U.listra); }   // o boné do time
-        else if (v === 2) { r(9, 5, 14, 4, hc); r(8, 8, 3, 13, hc); r(21, 8, 3, 13, hc); }
-        else if (v === 4) { r(8, 2, 16, 7, hc); r(7, 5, 2, 7, hc); r(23, 5, 2, 7, hc); }
-        else if (v === 5) { r(10, 6, 12, 3, hc); r(10, 9, 12, 2, U.camisa); }   // a faixa na testa
-      }
-      const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t;
-    }
-    function torcida2D(set, gx0, gx1, fz0, nD, prof, rs) {
-      const fas = [], meio = (gx0 + gx1) / 2;
-      for (let i = 0; i < nD; i++) for (let x = gx0 + 1.0; x < gx1 - 0.9; x += 0.66) {
-        if (rs() < 0.3) continue; const tm = (x < meio ? 0 : 1) ^ (rs() < 0.16 ? 1 : 0);
-        fas.push({ x: x + (rs() - 0.5) * 0.12, y0: 0.42 * (i + 1) - 0.03, z: fz0 - 0.86 - i * prof, v: Math.floor(rs() * TOR.NV), tm, fr: 0, alvo: 0, t: 0, atraso: 0, ph: rs() * 6, pulo: 0, dur: 1 });
-      }
-      const n = fas.length, pos = new Float32Array(n * 12), uv = new Float32Array(n * 8), nor = new Float32Array(n * 12), idx = new Uint32Array(n * 6);
-      const geo = new THREE.BufferGeometry(); const T = { geo, pos, uv, fas, vivos: [], tIdle: 0 }; P.tor = T;
-      fas.forEach((f, k) => { f.k = k; for (let q = 0; q < 4; q++) nor[k * 12 + q * 3 + 2] = 1; idx.set([k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3], k * 6); quadroFa(f, 0); alturaFa(f, 0); });
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
-      geo.computeBoundingSphere();
-      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: atlasTorcida(), alphaTest: 0.5 })); set.add(m); T.m = m;
-    }
-    function quadroFa(f, fr) {                                            // troca o desenho (uv) de um torcedor
-      const T = P.tor, k = f.k * 8, W = TOR.W * TOR.NV, Hh = TOR.H * 6, u0 = (f.v * TOR.W + 0.5) / W, u1 = ((f.v + 1) * TOR.W - 0.5) / W, row = f.tm * 3 + fr, v1 = 1 - (row * TOR.H + 0.5) / Hh, v0 = 1 - ((row + 1) * TOR.H - 0.5) / Hh;
-      T.uv[k] = u0; T.uv[k + 1] = v0; T.uv[k + 2] = u1; T.uv[k + 3] = v0; T.uv[k + 4] = u1; T.uv[k + 5] = v1; T.uv[k + 6] = u0; T.uv[k + 7] = v1; f.fr = fr; T.sujoUv = true;
-    }
-    function alturaFa(f, dy) {                                            // o pulo (só o y dos 4 cantos)
-      const T = P.tor, k = f.k * 12, x0 = f.x - TOR.w / 2, x1 = f.x + TOR.w / 2, y0 = f.y0 + dy, y1 = y0 + TOR.h;
-      T.pos[k] = x0; T.pos[k + 1] = y0; T.pos[k + 2] = f.z; T.pos[k + 3] = x1; T.pos[k + 4] = y0; T.pos[k + 5] = f.z; T.pos[k + 6] = x1; T.pos[k + 7] = y1; T.pos[k + 8] = f.z; T.pos[k + 9] = x0; T.pos[k + 10] = y1; T.pos[k + 11] = f.z; T.sujoPos = true;
-    }
-    // a torcida de UM time comemora (forte: mais tempo e o outro lado lamenta mais); time < 0: os dois lados (o fim do jogo, o toco)
+    // ---------------------------------------------------------------- A TORCIDA (8.21.0): as figuras do estádio (Quadras.plateia): frente, lado e costas, todo mundo olhando para a
+    //   quadra. Uma chamada de desenho; o movimento é da placa de vídeo. A metade esquerda torce para a Casa e a direita para a Fora (com uns misturados)
     function torcidaTime(time, forte) {
-      const T = P.tor; if (!T) return; if (forte) som('palmas', 0.5, 1.6); else som('palmas', 0.25, 1.2);
-      for (const f of T.fas) {
-        if (time < 0 || f.tm === time) { f.alvo = 1; f.dur = (forte ? 2.6 : 1.5) + Math.random() * 0.4; }
-        else if (Math.random() < (forte ? 0.55 : 0.2)) { f.alvo = 2; f.dur = 1.4 + Math.random() * 0.5; } else continue;
-        f.t = f.dur; f.atraso = Math.random() * 0.28; if (T.vivos.indexOf(f) < 0) T.vivos.push(f);
-      }
+      const Tt = P.tor; if (!Tt) return; if (forte) som('palmas', 0.5, 1.6); else som('palmas', 0.25, 1.2);
+      Tt.vibrar(time, forte ? 0.95 : 0.4, forte ? 2.6 : 1.4, forte); if (forte && time < 0) Tt.onda();
     }
-    function tickTorcida(dt) {
-      const T = P.tor; if (!T) return;
-      if ((T.tIdle -= dt) <= 0) { T.tIdle = 0.35 + Math.random() * 0.4; const f = T.fas[Math.floor(Math.random() * T.fas.length)]; if (f && !f.t) { f.alvo = 0; f.t = f.dur = 0.45; f.atraso = 0; f.pulo = 1; T.vivos.push(f); } }   // um ou outro se mexe à toa
-      for (let i = T.vivos.length - 1; i >= 0; i--) {
-        const f = T.vivos[i]; if (f.atraso > 0) { f.atraso -= dt; continue; }
-        if (f.fr !== f.alvo) quadroFa(f, f.alvo);
-        f.t -= dt; const e = f.dur - f.t;
-        const dy = f.alvo === 1 ? Math.abs(Math.sin(f.ph + e * 9.5)) * 0.17 * Math.min(1, f.t / 0.5) : f.pulo ? Math.sin(Math.min(1, e / f.dur) * Math.PI) * 0.05 : 0;
-        alturaFa(f, f.t > 0 ? dy : 0);
-        if (f.t <= 0) { f.t = 0; f.pulo = 0; if (f.fr !== 0) quadroFa(f, 0); f.alvo = 0; T.vivos.splice(i, 1); }
-      }
-      if (T.sujoUv) { T.geo.attributes.uv.needsUpdate = true; T.sujoUv = false; } if (T.sujoPos) { T.geo.attributes.position.needsUpdate = true; T.sujoPos = false; }
-    }
-    function montar(modo, noite) {
+    // OS QUATRO LUGARES (8.21.0, pedido do Herick: "não tem mapas diferentes"). E = os limites: gx0, gx1 (as pontas), fz0, fz1 (os lados)
+    const tmX = (E) => (x, rs) => ((x < E.cx ? 0 : 1) ^ (rs() < 0.16 ? 1 : 0)), CARTAZ = [['ZAP ZAP', '#0f6b3c', '#ffffff'], ['A&E', '#6a3fa0', '#f2c230'], ['A&E TV', '#c8352b', '#ffffff']];
+    const CEN = {
+      ginasio(g, set, gente, rs, noite, E) {
+        const K = Quadras.cenario, { gx0, gx1, fz0, fz1, cx } = E, zA = fz0 - 7.2, zB = fz1 + 11, hP = 13.2, corP = '#c9c2b2', corB = '#33476c', LG = gx1 - gx0;
+        g.box(LG + 0.6, 0.03, zB - zA, '#6f4726', cx, -0.04, (zA + zB) / 2);
+        for (const [z, sz] of [[zA - 0.15, 1], [zB + 0.15, -1]]) { g.box(LG + 0.6, hP, 0.3, corP, cx, 0, z); g.box(LG + 0.6, 1.3, 0.34, corB, cx, 0, z); g.box(LG + 0.6, 0.16, 0.36, '#f2c230', cx, 1.3, z); for (let x = gx0 + 2; x < gx1 - 1; x += 3.2) { g.box(2.3, 1.5, 0.36, '#6f7683', x, hP - 2.45, z); g.box(2.1, 1.3, 0.4, noite ? '#1c2740' : '#9fd0ec', x, hP - 2.35, z + sz * 0.01); } }
+        for (const sx of [-1, 1]) { const x = sx < 0 ? gx0 - 0.15 : gx1 + 0.15; g.box(0.3, hP, zB - zA + 0.6, corP, x, 0, (zA + zB) / 2); g.box(0.34, 1.3, zB - zA + 0.6, corB, x, 0, (zA + zB) / 2); g.box(0.36, 0.16, zB - zA + 0.6, '#f2c230', x, 1.3, (zA + zB) / 2); g.box(0.4, 2.0, 5.4, corB, x, 1.4, 0);
+          for (const z of [-7.4, 7.4]) { g.box(0.42, 2.4, 1.8, '#7a4a2a', x, 0, z); g.box(0.46, 0.08, 1.5, '#d8d8d0', x, 1.05, z); g.box(0.44, 0.34, 0.9, '#1f8a4d', x, 2.55, z); }   // as portas com a barra e a placa de saída
+          for (let k = 0; k < 4; k++) K.placa(set, ['A&E', '3x3', '5x5', 'A&E'][k], 1.1, 2.0, k % 2 ? '#c8352b' : '#2a64b8', '#ffffff', x - sx * 0.2, 6.4, -4.6 + k * 3.05, -sx * Math.PI / 2, '#f2c230'); }   // as flâmulas
+        for (let x = gx0 + 2; x < gx1; x += 4) { g.box(0.2, 0.22, zB - zA, '#4c5462', x, hP - 0.25, (zA + zB) / 2); g.box(0.1, 0.1, zB - zA, '#4c5462', x + 0.9, hP - 1.0, (zA + zB) / 2); for (let z = zA + 2; z < zB; z += 5) g.box(1.0, 0.14, 0.55, '#fff8e0', x, hP - 0.7, z); }
+        K.arquib(g, gente, { eixo: 'z', lado: -1, centro: cx, ini: -fz0 + 1.2, n: 6, meio: LG / 2 - 0.8, cor: '#7a5236', piso: '#94683f', banco: '#f2c230', banco2: '#2a64b8', cheio: 0.8, foco: 0.55, tm: tmX(E) }, rs);
+        K.arquib(g, gente, { eixo: 'z', lado: 1, centro: cx, ini: fz1 + 1.6, n: 3, meio: LG / 2 - 0.8, cor: '#7a5236', piso: '#94683f', banco: '#2a64b8', cheio: 0.7, foco: 0.55, tm: tmX(E) }, rs);
+        K.placa(set, T(TX.faixa1), 11, 1.0, '#6a3fa0', '#f2c230', cx, 7.5, zA + 0.05, 0); K.placa(set, T(TX.faixa2), 6, 0.8, '#1f3a6a', '#f4f4f0', cx, 5.2, zB - 0.05, Math.PI);
+      },
+      rua(g, set, gente, rs, noite, E) {
+        const K = Quadras.cenario, { gx0, gx1, fz0, fz1, cx } = E, LG = gx1 - gx0, zA = fz0 - 0.4, zB = fz1 + 1.0, aco = '#8b9096';
+        g.box(130, 0.04, 110, '#6d6f74', cx, -0.12, 0); g.box(LG + 9, 0.05, zB - zA + 9, '#8d8a84', cx, -0.09, (zA + zB) / 2); g.box(LG + 0.4, 0.05, zB - zA + 0.2, '#46494e', cx, -0.06, (zA + zB) / 2);
+        // o alambrado alto (canos e a tela) com as faixas; do lado da câmera ele é baixo
+        const tela = (w, h, x, y, z, ry) => { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c = cv.getContext('2d'); c.strokeStyle = 'rgba(180,186,192,0.95)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 16); c.lineTo(16, 0); c.lineTo(32, 16); c.lineTo(16, 32); c.closePath(); c.stroke(); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 0.4, h / 0.4); t.magFilter = THREE.NearestFilter; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, depthWrite: false })); m.position.set(x, y, z); m.rotation.y = ry; set.add(m); };
+        for (let x = gx0; x <= gx1 + 0.1; x += LG / 8) { g.box(0.1, 4, 0.1, aco, x, 0, zA); g.box(0.1, 1.1, 0.1, aco, x, 0, zB); } for (const z of [zA, zB]) g.box(LG, 0.08, 0.08, aco, cx, z === zA ? 3.96 : 1.06, z); for (const x of [gx0, gx1]) { for (let z = zA; z <= zB; z += (zB - zA) / 5) g.box(0.1, 4, 0.1, aco, x, 0, z); g.box(0.08, 0.08, zB - zA, aco, x, 3.96, (zA + zB) / 2); tela(zB - zA, 4, x, 2, (zA + zB) / 2, Math.PI / 2); } tela(LG, 4, cx, 2, zA, 0); tela(LG, 1.1, cx, 0.55, zB, 0);
+        // o muro com o grafite (formas e as letras do bairro) e a mureta onde o povo senta
+        const zm = zA - 5.4; g.box(LG + 16, 3.4, 0.4, '#9a5f48', cx, 0, zm); g.box(LG + 16.2, 0.2, 0.5, '#6f6a64', cx, 3.4, zm);
+        { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 96; const c = cv.getContext('2d'); c.fillStyle = '#9a5f48'; c.fillRect(0, 0, 1024, 96); for (let y = 0; y < 96; y += 8) for (let x = (y / 8 % 2) * 10; x < 1024; x += 20) { c.fillStyle = 'rgba(60,24,12,0.18)'; c.fillRect(x, y, 1, 8); c.fillRect(x, y, 20, 1); }
+          const cs = ['#e84f8a', '#3fc0d0', '#f2c230', '#6ac46a', '#f08a3a', '#8a6ae0']; const pal = ['3x3', 'A&E', 'RUA', 'JOGO', 'BASQ', 'ZAP', '5x5'].map((t) => { const f = 52 + rs() * 20 | 0; c.font = '900 ' + f + 'px sans-serif'; return { t, f, w: c.measureText(t).width }; }), esc = Math.min(1, (1024 - 8 * 26) / pal.reduce((a, q) => a + q.w, 0)), vao = (1024 - esc * pal.reduce((a, q) => a + q.w, 0)) / 8; let xg = vao; for (let k = 0; k < 7; k++) { const q0 = pal[k], x = xg; xg += q0.w * esc + vao; c.save(); c.translate(x + q0.w * esc / 2, 50); c.rotate((rs() - 0.5) * 0.12); c.font = '900 ' + Math.round(q0.f * esc) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; const t = q0.t; c.lineWidth = 14; c.strokeStyle = '#1c1c22'; c.strokeText(t, 3, 3); c.lineWidth = 6; c.strokeStyle = '#ffffff'; c.strokeText(t, 0, 0); c.fillStyle = cs[k % 6]; c.fillText(t, 0, 0); c.restore(); for (let i = 0; i < 9; i++) { c.fillStyle = cs[(k + i) % 6]; const q = 2 + rs() * 6; c.fillRect(x + rs() * 140, 8 + rs() * 80, q, q); } }
+          const t = new THREE.CanvasTexture(cv); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const m = new THREE.Mesh(new THREE.PlaneGeometry(LG + 14, 3.2), new THREE.MeshLambertMaterial({ map: t })); m.position.set(cx, 1.7, zm + 0.21); set.add(m); }
+        g.box(LG - 2, 0.5, 0.6, '#a8a49a', cx, 0, zA - 2.6); for (let x = gx0 + 1.4; x < gx1 - 1.4; x += 0.75) { if (rs() < 0.72) gente.push({ x: x + rs() * 0.2, y: 0.54, z: zA - 2.6, ax: x * 0.5, az: 0, tm: tmX(E)(x, rs) }); if (rs() < 0.7) gente.push({ x: x + 0.3, y: 0, z: zA - 0.7 - rs() * 0.4, ax: x * 0.5, az: 0, tm: tmX(E)(x, rs), pe: true }); if (rs() < 0.6) gente.push({ x: x + 0.1, y: 0, z: zA - 3.9 - rs() * 0.6, ax: x * 0.5, az: 0, tm: tmX(E)(x, rs), pe: true }); }
+        for (const sx of [-1, 1]) for (let z = zA + 1.4; z < zB - 1; z += 0.95) if (Math.abs(z) > 1.6 && rs() < 0.6) { const x = (sx < 0 ? gx0 : gx1) + sx * (0.9 + rs() * 0.7); gente.push({ x, y: 0, z, ax: x * 0.3, az: 0, tm: sx < 0 ? 0 : 1, pe: true }); } for (let x = gx0 + 2; x < gx1 - 2; x += 1.1) if (rs() < 0.6) gente.push({ x, y: 0, z: zB + 0.9 + rs() * 0.5, ax: x * 0.5, az: 0, tm: tmX(E)(x, rs), pe: true });
+        // os prédios com escada de incêndio, os carros, os postes, a lixeira e o som
+        for (let i = 0; i < 7; i++) { const w = 8 + rs() * 3, x = cx - 34 + i * 11.4, h = 11 + rs() * 12, z = zm - 9; K.predio(g, x, z, w, h, 9, ['#8a5a4a', '#6f6a64', '#a0705a', '#7a7f88'][i % 4], noite, rs, 0, 1); for (let y = 3; y < h - 2; y += 3) { g.box(2.6, 0.1, 0.9, '#2a2a2e', x + w * 0.22, y, z + 5); g.box(2.6, 0.6, 0.06, '#2a2a2e', x + w * 0.22, y + 0.1, z + 5.4); } }
+        for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) K.predio(g, cx + sx * (LG / 2 + 13), -20 + i * 12, 9, 9 + rs() * 12, 10, ['#94705c', '#7d8a98', '#8a5a4a', '#a89c8c'][i], noite, rs, -sx, 0); for (let i = 0; i < 6; i++) K.predio(g, cx - 32 + i * 12.5, zB + 18, 10, 8 + rs() * 12, 9, ['#a0705a', '#7a7f88', '#8a5a4a'][i % 3], noite, rs, 0, -1);
+        for (let i = 0; i < 5; i++) { const x = cx - 18 + i * 9 + rs() * 2, z = zB + 6.4, c = ['#c8352b', '#2a64b8', '#e8e8e0', '#1f8a4d', '#f2c230'][i]; g.box(3.9, 0.62, 1.7, c, x, 0.32, z); g.box(2.1, 0.56, 1.5, '#1c2430', x - 0.1, 0.94, z, c); for (const [dx, dz] of [[-1.2, -0.8], [1.2, -0.8], [-1.2, 0.8], [1.2, 0.8]]) g.box(0.62, 0.62, 0.2, '#15161a', x + dx, 0, z + dz); }
+        for (const sx of [-1, 1]) { const x = cx + sx * (LG / 2 + 1.6); g.box(0.16, 6.4, 0.16, '#3a3e46', x, 0, zA - 0.6); g.box(1.6, 0.14, 0.2, '#3a3e46', x - sx * 0.7, 6.3, zA - 0.6); g.box(0.8, 0.12, 0.34, noite ? '#fff6d0' : '#d8dce0', x - sx * 1.3, 6.2, zA - 0.6); } g.box(0.7, 1.0, 0.7, '#2f6a4a', gx1 - 0.9, 0, zA + 0.7); g.box(1.1, 0.5, 0.4, '#1c1c1f', gx0 + 1.4, 0, zA + 0.7); for (const dx of [-0.32, 0.32]) g.box(0.3, 0.3, 0.05, '#8a8f98', gx0 + 1.4 + dx, 0.1, zA + 0.92);
+      },
+      praia(g, set, gente, rs, noite, E) {
+        const K = Quadras.cenario, { gx0, gx1, fz0, fz1, cx } = E, LG = gx1 - gx0, zA = fz0 - 0.3, zB = fz1 + 0.6, areia = noite ? '#8a7f62' : '#e2cf9e';
+        g.box(170, 0.04, 95 - zA, areia, cx, -0.12, (zA - 15 + 80) / 2);   // (acaba onde o mar começa: um em cima do outro piscavam)
+        g.box(LG + 0.4, 0.06, zB - zA, noite ? '#7a6f50' : '#c8b684', cx, -0.07, (zA + zB) / 2);
+        // o mar até o horizonte (com a espuma) e a areia molhada
+        const zm = zA - 15; g.feito(2, () => g.box(260, 0.02, 90, noite ? '#153a58' : '#2f94bc', cx, -0.1, zm - 45)); g.box(260, 0.03, 0.9, '#f4faf8', cx, -0.09, zm - 0.2); g.box(260, 0.03, 0.4, '#e4f2f0', cx, -0.09, zm - 2.6); g.box(260, 0.03, 2.4, noite ? '#6f6650' : '#c9b480', cx, -0.1, zm + 1.2); for (let i = 0; i < 14; i++) g.box(3 + rs() * 7, 0.02, 0.22, '#d6eef4', cx - 60 + rs() * 120, -0.07, zm - 6 - rs() * 36);
+        for (const [x, z, k] of [[cx - 34, zm - 58, 1], [cx + 30, zm - 64, 1.3]]) { g.box(26 * k, 5 * k, 6, noite ? '#1c3040' : '#6f9a8a', x, -0.1, z); g.box(15 * k, 9 * k, 5, noite ? '#1a2c3a' : '#628e80', x + 3, -0.1, z); g.box(7 * k, 12 * k, 4, noite ? '#182836' : '#588274', x + 4, -0.1, z); }   // os morros
+        g.box(2.2, 0.5, 5.5, '#ffffff', cx + 15, 0, zm - 16); g.box(0.12, 5.4, 0.12, '#d8d0c0', cx + 15, 0.4, zm - 16); g.tri([cx + 15, 5.4, zm - 15.9], [cx + 15, 1.0, zm - 15.9], [cx + 18.2, 1.0, zm - 15.9], '#f4f4f0', [0, 0, 1]);
+        // o calçadão de pedrinha (as ondas pretas e brancas), a mureta e o povo em volta
+        for (const z0 of [zA - 1.7, zB + 1.7]) { g.box(LG + 40, 0.06, 2.8, '#ece8dc', cx, -0.06, z0); for (let x = cx - LG / 2 - 19; x < cx + LG / 2 + 19; x += 1.1) g.box(0.62, 0.07, 1.0, '#2a2a30', x, -0.058, z0 + Math.sin(x * 1.4) * 0.75); }
+        for (let x = gx0 + 0.6; x < gx1 - 0.6; x += 0.85) { if (rs() < 0.7) gente.push({ x: x + rs() * 0.2, y: 0, z: zA - 0.7 - rs() * 0.5, ax: x * 0.5, az: 0, tm: tmX(E)(x, rs), pe: true }); if (rs() < 0.5) gente.push({ x: x + 0.4, y: 0, z: zA - 1.9 - rs() * 0.6, ax: x * 0.5, az: 0, tm: tmX(E)(x, rs), pe: true }); if (rs() < 0.5) gente.push({ x, y: 0, z: zB + 1.0 + rs() * 0.6, ax: x * 0.5, az: 0, tm: tmX(E)(x, rs), pe: true }); }
+        for (const sx of [-1, 1]) { const x0 = sx < 0 ? gx0 : gx1; for (let k = 0; k < 3; k++) { const z = (k - 1) * 4.6 + (k === 1 ? 2.8 : 0); g.box(0.5, 0.42, 1.9, '#b98a5a', x0 + sx * 1.6, 0, z); for (const d of [-0.5, 0.3]) if (rs() < 0.85) gente.push({ x: x0 + sx * 1.6, y: 0.44, z: z + d, ax: x0 * 0.3, az: 0, tm: sx < 0 ? 0 : 1 }); } }
+        for (let k = 0; k < 7; k++) { const x = cx - LG / 2 - 6 + k * (LG + 12) / 6 + rs() * 2, z = zA - 7 - rs() * 4, c = ['#e84f3a', '#f2c230', '#2a9ab0', '#e87aa0'][k % 4]; g.box(0.08, 2.2, 0.08, '#e8e0d0', x, 0, z); g.box(2.4, 0.12, 2.4, c, x, 2.2, z); g.box(1.5, 0.16, 1.5, '#ffffff', x, 2.32, z); g.box(0.6, 0.35, 1.7, k % 2 ? '#f4f4f0' : c, x + 1.0, 0, z + 0.4); if (rs() < 0.8) gente.push({ x: x + 1.0, y: 0.4, z: z + 0.2, ax: cx, az: 0, tm: k % 2 }); }
+        for (const [x, z] of [[gx0 - 2.4, zA - 3.6], [gx1 + 2.6, zA - 3.4], [gx0 - 7, zA - 1], [gx1 + 7.4, zA - 0.4], [gx0 + LG * 0.3, zA - 5.2], [gx1 - LG * 0.26, zA - 5.4], [gx0 - 3, zB + 4], [gx1 + 3.4, zB + 4.4]]) K.coqueiro(g, x, z, rs);
+        { const x = gx1 + 7.6, z = zA + 4.6; g.box(4.4, 2.6, 3.4, '#f4e2b8', x, 0, z); g.box(4.6, 1.1, 0.7, '#8a5a34', x, 0, z + 1.95); g.box(5.6, 0.28, 4.8, '#c8553a', x, 2.6, z + 0.4); g.box(4.4, 0.24, 3.4, '#d8694c', x, 2.88, z + 0.3); K.placa(set, 'AÇAÍ · A&E', 3.8, 0.7, '#6a3fa0', '#ffffff', x, 2.2, z + 1.74, 0); for (let i = 0; i < 4; i++) g.box(0.26, 0.4, 0.26, ['#6ac46a', '#f2a030', '#f2c230', '#e84f3a'][i], x - 1.4 + i * 0.9, 1.1, z + 1.95); }
+        for (let k = 0; k < 4; k++) g.box(0.5, 2.4, 0.12, ['#f2c230', '#e84f8a', '#3fc0d0', '#f4f4f0'][k], gx0 - 6 - k * 0.72, 0, zA + 3.4 + k * 0.12);   // as pranchas em pé
+        for (let i = 0; i < 7; i++) K.predio(g, cx - 36 + i * 12, zB + 22, 9, 12 + rs() * 16, 9, ['#e8dcc4', '#d8c8b0', '#c8d4d8'][i % 3], noite, rs, 0, -1);
+      },
+      arena(g, set, gente, rs, noite, E) {
+        const K = Quadras.cenario, { gx0, gx1, fz0, fz1, cx } = E, LG = gx1 - gx0, tr = LG < 24; g.box(130, 0.04, 90, '#0b0d18', cx, -0.12, 0); g.box(LG + 3, 0.03, fz1 - fz0 + 4, '#1a1230', cx, -0.05, 0);
+        const cor = { cor: '#171a30', piso: '#1f2440', banco: '#3a2f78', cheio: 0.94, foco: 0.5 };
+        K.arquib(g, gente, Object.assign({ eixo: 'z', lado: -1, centro: cx, ini: -fz0 + 1.5, n: 13, meio: LG / 2 + 5, tm: tmX(E) }, cor), rs); K.arquib(g, gente, Object.assign({ eixo: 'z', lado: 1, centro: cx, ini: fz1 + 2.0, n: 4, meio: LG / 2 + 5, tm: tmX(E) }, cor), rs);
+        for (const sx of [-1, 1]) { const o = Object.assign({ eixo: 'x', lado: sx, ini: (sx < 0 ? -gx0 : gx1) + 2.2, n: 9, meio: 9.4, tm: () => (sx < 0 ? 0 : 1) }, cor); K.arquib(g, gente, o, rs); }
+        // as placas de LED na beira da quadra e o anel de LED no alto
+        const led = (txt, w, h, x, y, z, ry, f, c) => K.placa(set, txt, w, h, f, c, x, y, z, ry); const n = tr ? 3 : 5, wl = (LG + 2) / n;
+        for (let i = 0; i < n; i++) { const q = [['A&E ARENA', '#6a3fd0', '#ffffff'], ['ZAP ZAP', '#16a34a', '#ffffff'], ['A&E TV', '#d8433a', '#ffffff']][i % 3]; const x = cx - (LG + 2) / 2 + wl * (i + 0.5); led(q[0], wl - 0.1, 0.8, x, 0.42, fz0 - 0.75, 0, q[1], q[2]); led(q[0], wl - 0.1, 0.9, x, 6.6, fz0 - 15.2, 0, q[1], q[2]); }
+        for (const sx of [-1, 1]) for (const z of [-5.6, 5.6]) led('A&E ARENA', 4.6, 0.8, (sx < 0 ? gx0 : gx1) + sx * 1.1, 0.42, z, -sx * Math.PI / 2, '#f2c230', '#14202e');
+        g.box(LG + 40, 18, 1, '#07080f', cx, 0, fz0 - 17); g.box(LG + 40, 18, 1, '#07080f', cx, 0, fz1 + 12); for (const sx of [-1, 1]) g.box(1, 18, 60, '#07080f', cx + sx * (LG / 2 + 15), 0, 0);
+        // a treliça com os refletores (e os fachos), as bandeiras de campeão penduradas
+        const br = new P.A.Geo(); for (const z of [-7, 7]) { g.box(LG + 6, 0.4, 0.4, '#20243c', cx, 13.6, z); for (let x = gx0; x <= gx1; x += 3) { g.box(0.7, 0.6, 0.7, '#20243c', x, 13.0, z); br.box(0.55, 0.06, 0.55, '#fffbe8', x, 12.94, z); } } set.add(br.malha(new THREE.MeshBasicMaterial({ vertexColors: true })));
+        { const fg = [], fi = []; for (const sx of [-0.36, 0, 0.36]) { const x = cx + sx * LG, b = fg.length / 3; fg.push(x, 13, -7, x - 3.4, 0.05, -1, x + 3.4, 0.05, -1); fi.push(b, b + 1, b + 2); } const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.BufferAttribute(new Float32Array(fg), 3)); f.setIndex(fi); const m = new THREE.Mesh(f, new THREE.MeshBasicMaterial({ color: 0xbfc8ff, transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); m.renderOrder = 5; set.add(m); }
+        for (let i = 0; i < 6; i++) K.placa(set, ['A&E', '3x3', '5x5', 'A&E', 'MVP', 'A&E'][i], 1.5, 2.6, i % 2 ? '#f2c230' : '#6a3fa0', i % 2 ? '#14202e' : '#ffffff', cx - 9 + i * 3.6, 10.6, fz0 - 12, 0, '#ffffff');
+      },
+    };
+    function montar(modo, loc, noite) {
       desmontar();
-      const Q = QUADRAS[modo], A = C.M.apiInt, g = new A.Geo(), set = new THREE.Group(), mg = 3, tres = modo === 3;
-      set.position.set(X0, 0, 0); C.M.mapa.grupoPai.add(set); C.M.mapa.raiz.visible = false; P.set = set; P.A = A; P.Q = Q;
-      try { C.fundoCena('#10141c'); } catch (e) { /* ok */ }
-      const fx0 = Q.x0 - mg, fx1 = Q.x1 + mg, fz0 = Q.z0 - mg, fz1 = Q.z1 + mg, rs = (() => { let a = 91; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; })();
+      const Lc = LOCAIS[loc] || LOCAIS.ginasio, Q = QUADRAS[modo], A = C.M.apiInt, g = new A.Geo(), set = new THREE.Group(), mg = 3, tres = modo === 3, K = Quadras.cenario, nt = noite && !Lc.coberta, gente = [];
+      set.position.set(X0, 0, 0); C.M.mapa.grupoPai.add(set); C.M.mapa.raiz.visible = false; P.set = set; P.A = A; P.Q = Q; P.Lc = Lc; K.noite = nt;
+      const ceu = nt ? CEU_NOITE : Lc.ceu; try { C.fundoCena(ceu[2]); } catch (e) { /* ok */ } P.ceu = K.ceu(set, ceu, 130); P.tiraNevoa = K.nevoa(ceu[2], loc === 'praia' ? 90 : 60, 230);
+      const fx0 = Q.x0 - mg, fx1 = Q.x1 + mg, fz0 = Q.z0 - mg, fz1 = Q.z1 + mg, rs = (() => { let a = 91 + loc.length * 13; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; })();
       // o piso (1 textura)
-      const tp = texPiso(Q, mg, 24), piso = new THREE.Mesh(new THREE.PlaneGeometry(tp.w, tp.h), new THREE.MeshLambertMaterial({ map: tp.t }));
+      const tp = texPiso(Q, mg, 40, Lc, nt), piso = new THREE.Mesh(new THREE.PlaneGeometry(tp.w, tp.h), new THREE.MeshLambertMaterial({ map: tp.t }));
       piso.rotation.x = -Math.PI / 2; piso.position.set(tp.cx, 0, tp.cz); set.add(piso); P.piso = piso;
       const gx0 = P.gx0 = tres ? Q.x0 - 7.5 : fx0, gx1 = P.gx1 = tres ? Q.x1 + 3.5 : fx1;   // (o ginásio do 3x3 é mais largo que a meia quadra: a câmera de lado vê as pontas)
-      g.box(gx1 - gx0 + 0.6, 0.03, fz1 - fz0 + 12, tres ? '#1a2338' : '#7a4e2a', (gx0 + gx1) / 2, -0.04, (fz0 + fz1) / 2 - 3);   // o chão fora do piso pintado
-      // as paredes: o fundo (atrás da arquibancada) e as duas pontas; do lado da câmera, só as placas de propaganda
-      const zA = fz0 - 6.2, hP = 10.5, corP = '#d8d2c4', corB = '#3a4a6a';
-      g.box(gx1 - gx0 + 0.4, hP, 0.3, corP, (gx0 + gx1) / 2, 0, zA - 0.15); g.box(gx1 - gx0 + 0.4, 1.2, 0.32, corB, (gx0 + gx1) / 2, 0, zA - 0.14);
-      for (const sx of [gx0 - 0.15, gx1 + 0.15]) { g.box(0.3, hP, fz1 - zA + 0.6, corP, sx, 0, (zA + fz1) / 2); g.box(0.32, 1.2, fz1 - zA + 0.6, corB, sx, 0, (zA + fz1) / 2); }
-      for (let x = gx0 + 2; x < gx1 - 1; x += 3.2) g.box(2.2, 1.4, 0.06, noite ? '#26324a' : '#9fd0ec', x, hP - 2.4, zA + 0.02);   // as janelas do alto
-      // o teto: as treliças e as luminárias
-      for (let x = gx0 + 2; x < gx1; x += 4) { g.box(0.18, 0.18, fz1 - zA, '#5a6270', x, hP - 0.2, (zA + fz1) / 2); for (let z = zA + 2; z < fz1; z += 5) g.box(0.9, 0.12, 0.5, '#fff8e0', x, hP - 0.55, z); }
-      // a arquibancada (degraus com os assentos coloridos) e a torcida em 3 grupos (pulam nas jogadas grandes)
-      const nD = 5, prof = 1.0;
-      for (let i = 0; i < nD; i++) { const z = fz0 - 0.6 - i * prof; g.box(gx1 - gx0 - 1.0, 0.42 * (i + 1), prof, '#7a8290', (gx0 + gx1) / 2, 0, z, i % 2 ? '#2a64b8' : '#f2c230'); }
-      P.torcida = []; torcida2D(set, gx0, gx1, fz0, nD, prof, rs);   // (8.0.22) a torcida em 2D, com a camisa dos dois times
+      CEN[loc in CEN ? loc : 'ginasio'](g, set, gente, rs, nt, { gx0, gx1, fz0, fz1, cx: (gx0 + gx1) / 2 });
       // os bancos dos times, as garrafas, as toalhas e a mesa do placar (entre a quadra e a arquibancada)
       for (const sx of tres ? [-1] : [-1, 1]) {
-        const bx = tres ? Q.x0 + 2.5 : sx * 7, bz = Q.z0 - 1.5;
+        const bx = tres ? Q.x0 + 2.5 : sx * 7, bz = Q.z0 - 1.9;
         g.box(4.2, 0.45, 0.5, '#3a3a40', bx, 0, bz); g.box(4.2, 0.6, 0.08, '#3a3a40', bx, 0.45, bz - 0.25);
         for (let i = 0; i < 4; i++) { g.box(0.09, 0.24, 0.09, i % 2 ? '#2a64b8' : '#f4f4f0', bx - 1.6 + i * 1.05, 0.45, bz + 0.1); g.box(0.4, 0.04, 0.3, i % 2 ? '#f4f4f0' : '#f2c230', bx - 1.3 + i * 1.05, 0.45, bz - 0.05); }
         g.box(0.6, 0.35, 0.4, '#1c1c1f', bx + 2.5, 0, bz + 0.3); g.box(0.5, 0.36, 0.42, '#c8352b', bx + 3.15, 0, bz + 0.25);
       }
-      if (!tres) { g.box(3.0, 0.8, 0.7, '#1c2a3a', 0, 0, Q.z0 - 1.4); g.box(3.1, 0.06, 0.8, '#f2c230', 0, 0.8, Q.z0 - 1.4); g.box(0.4, 0.3, 0.3, '#2a2a2e', -0.8, 0.86, Q.z0 - 1.45); g.box(0.4, 0.3, 0.3, '#2a2a2e', 0.8, 0.86, Q.z0 - 1.45); }
-      // as placas de propaganda do lado da câmera (baixinhas) e o protetor da parede atrás das cestas
-      for (let x = gx0 + 1; x < gx1 - 1; x += 3.4) g.box(3.2, 0.8, 0.12, ['#1f3a6a', '#c8352b', '#1f8a4d', '#f2c230'][Math.floor(rs() * 4)], x + 1.6, 0, fz1 - 0.6);
+      if (!tres) { g.box(3.0, 0.8, 0.7, '#1c2a3a', 0, 0, Q.z0 - 1.8); g.box(3.1, 0.06, 0.8, '#f2c230', 0, 0.8, Q.z0 - 1.8); g.box(0.4, 0.3, 0.3, '#2a2a2e', -0.8, 0.86, Q.z0 - 1.85); g.box(0.4, 0.3, 0.3, '#2a2a2e', 0.8, 0.86, Q.z0 - 1.85); }
+      { const x = tres ? Q.x0 + 6.4 : -11.2, z = Q.z0 - 1.9; g.box(1.5, 0.06, 0.4, '#8a8f98', x, 0.35, z); g.box(1.5, 0.06, 0.4, '#8a8f98', x, 0.85, z); for (const d of [-0.72, 0.72]) g.box(0.06, 1.2, 0.4, '#8a8f98', x + d, 0, z); for (let i = 0; i < 4; i++) for (const y of [0.41, 0.91]) g.box(0.27, 0.27, 0.27, '#d8661f', x - 0.52 + i * 0.35, y, z); }   // o carrinho das bolas
       // as cestas: o pé acolchoado fora da quadra, o braço, a tabela (moldura e o quadradinho), o suporte do aro
-      P.aros = []; P.redes = []; P.vidros = [];
+      P.aros = []; P.redes = []; P.vidros = []; const pe = loc === 'arena' ? '#3a2470' : loc === 'rua' ? '#2a2a2e' : loc === 'praia' ? '#1f8a9a' : '#1f3a6a';
       for (const Ar of Q.aros) {
         const s = Ar.s, hx = Ar.x, xb = hx + s * 1.575, xT = hx + s * D_TABUA, xp = xb + s * 1.3;
-        g.box(1.1, 1.3, 1.2, '#1f3a6a', xp, 0, 0); g.box(1.12, 0.12, 1.22, '#f2c230', xp, 1.3, 0);
+        g.box(1.1, 1.3, 1.2, pe, xp, 0, 0); g.box(1.12, 0.12, 1.22, '#f2c230', xp, 1.3, 0);
         g.box(0.22, 2.6, 0.22, '#3a3a40', xp, 1.3, 0); g.box(Math.abs(xp - xT) + 0.1, 0.2, 0.2, '#3a3a40', (xp + xT) / 2, 3.65, 0);
-        const yb = 2.9, hb = 1.05, wb = 1.8, fr = 0.05;
-        g.box(0.04, fr, wb, '#f4f4f0', xT, yb, 0); g.box(0.04, fr, wb, '#f4f4f0', xT, yb + hb - fr, 0);
-        g.box(0.04, hb, fr, '#f4f4f0', xT, yb, -wb / 2 + fr / 2); g.box(0.04, hb, fr, '#f4f4f0', xT, yb, wb / 2 - fr / 2);
-        const xq = xT - s * 0.025; g.box(0.02, 0.05, 0.59, '#f4f4f0', xq, 3.06, 0); g.box(0.02, 0.05, 0.59, '#f4f4f0', xq, 3.06 + 0.4, 0); g.box(0.02, 0.45, 0.05, '#f4f4f0', xq, 3.06, -0.27); g.box(0.02, 0.45, 0.05, '#f4f4f0', xq, 3.06, 0.27);
+        const yb = 2.9, hb = 1.05, wb = 1.8, fr = 0.06;
+        g.box(0.05, fr, wb, '#f4f4f0', xT, yb, 0); g.box(0.05, fr, wb, '#f4f4f0', xT, yb + hb - fr, 0);
+        g.box(0.05, hb, fr, '#f4f4f0', xT, yb, -wb / 2 + fr / 2); g.box(0.05, hb, fr, '#f4f4f0', xT, yb, wb / 2 - fr / 2); g.box(0.12, 0.14, wb + 0.04, loc === 'arena' ? '#d8433a' : '#c8352b', xT, yb - 0.14, 0);   // a proteção de baixo da tabela
+        const xq = xT - s * 0.03; g.box(0.02, 0.05, 0.59, '#e84f3a', xq, 3.06, 0); g.box(0.02, 0.05, 0.59, '#e84f3a', xq, 3.06 + 0.4, 0); g.box(0.02, 0.45, 0.05, '#e84f3a', xq, 3.06, -0.27); g.box(0.02, 0.45, 0.05, '#e84f3a', xq, 3.06, 0.27);
         g.box(Math.abs(xT - (hx + s * R_ARO)) + 0.02, 0.04, 0.12, '#e8742a', (xT + hx + s * R_ARO) / 2, Y_ARO - 0.04, 0);
-        const vidro = new THREE.Mesh(new THREE.PlaneGeometry(wb, hb), new THREE.MeshBasicMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
+        const rua = loc === 'rua', vidro = new THREE.Mesh(new THREE.PlaneGeometry(wb, hb), new THREE.MeshBasicMaterial({ color: rua ? 0xe8e4d8 : 0xdff2ff, transparent: true, opacity: rua ? 0.92 : 0.3, depthWrite: false, side: THREE.DoubleSide }));
         vidro.rotation.y = Math.PI / 2; vidro.position.set(xT, yb + hb / 2, 0); set.add(vidro); P.vidros.push(vidro);
-        const aro = new THREE.Mesh(new THREE.TorusGeometry(R_ARO + 0.012, 0.018, 6, 22), new THREE.MeshLambertMaterial({ color: 0xe8742a })); aro.rotation.x = Math.PI / 2; aro.position.set(hx, Y_ARO, 0); set.add(aro);
-        const rede = new THREE.Mesh(new THREE.CylinderGeometry(R_ARO, 0.19, 0.42, 12, 3, true), new THREE.MeshBasicMaterial({ color: 0xf4f4f0, wireframe: true, transparent: true, opacity: 0.85 }));
+        const aro = new THREE.Mesh(new THREE.TorusGeometry(R_ARO + 0.012, 0.022, 6, 22), new THREE.MeshLambertMaterial({ color: 0xe8742a, emissive: 0x401800 })); aro.rotation.x = Math.PI / 2; aro.position.set(hx, Y_ARO, 0); set.add(aro);
+        const rede = new THREE.Mesh(new THREE.CylinderGeometry(R_ARO, 0.19, 0.42, 12, 3, true), new THREE.MeshBasicMaterial({ color: rua ? 0xa8b0b8 : 0xf4f4f0, wireframe: true, transparent: true, opacity: 0.9 }));   // (na rua a rede é de corrente)
         rede.position.set(hx, Y_ARO - 0.21, 0); set.add(rede); P.redes.push({ m: rede, t: 9 });
         P.aros.push({ x: hx, s, xT, m: aro });
-        // a faixa do protetor atrás da cesta
-        const fx = s > 0 ? fx1 - 0.02 : fx0 + 0.02, pr = faixa(T(TX.faixa3), 5.2, 0.5, '#c8352b', '#f4f4f0'); pr.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; pr.position.set(fx, 2.2, 0); set.add(pr);
+        if (loc === 'ginasio') K.placa(set, T(TX.faixa3), 5.2, 0.5, '#c8352b', '#f4f4f0', s > 0 ? gx1 - 0.24 : gx0 + 0.24, 2.4, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2);
       }
-      // as faixas do fundo e o placar
-      { const f1 = faixa(T(TX.faixa1), 9, 0.9, '#6a3fa0', '#f2c230'); f1.position.set((fx0 + fx1) / 2, hP - 4.2, zA + 0.05); set.add(f1);
-        const f2 = faixa(T(TX.faixa2), 5, 0.7, '#1f3a6a', '#f4f4f0'); f2.position.set(fx0 + 4.2, 4.2, zA + 0.05); set.add(f2);
-        const f4 = faixa(T(TX.placarTit), 5, 0.7, '#1c1c1f', '#f2c230'); f4.position.set(fx1 - 4.2, 4.2, zA + 0.05); set.add(f4); }
-      if (tres) criarPlacar(set, Q.x0 - 1.5, 5.2, zA + 0.08, 3.4, 1.28); else { g.box(3.6, 1.6, 1.6, '#1c1c1f', 0, 7.4, Q.z0 + 3.4); g.box(0.06, 2.4, 0.06, '#3a3a40', 0, 9.0, Q.z0 + 3.4); criarPlacar(set, 0, 8.2, Q.z0 + 4.22, 3.4, 1.28); }
-      set.add(g.malha(A.MAT));
+      // o placar: pendurado no meio (coberto), num poste (na rua e na praia)
+      if (Lc.coberta) { if (tres) { g.box(3.7, 1.6, 0.3, '#1c1c1f', Q.x0 - 1.5, 5.0, fz0 - (loc === 'arena' ? 9 : 6.9)); criarPlacar(set, Q.x0 - 1.5, 5.8, fz0 - (loc === 'arena' ? 8.8 : 6.7), 3.4, 1.28); } else { g.box(3.6, 1.6, 1.6, '#1c1c1f', 0, 7.4, Q.z0 + 3.4); g.box(0.06, 4.4, 0.06, '#3a3a40', 0, 9.0, Q.z0 + 3.4); criarPlacar(set, 0, 8.2, Q.z0 + 4.22, 3.4, 1.28); } }
+      else { const x = tres ? Q.x0 - 1 : 0, z = fz0 - (loc === 'rua' ? 0.2 : 3.4); for (const d of [-1.4, 1.4]) g.box(0.14, 4.6, 0.14, '#3a3e46', x + d, 0, z); g.box(3.6, 1.5, 0.24, '#1c1c1f', x, 4.0, z); criarPlacar(set, x, 4.75, z + 0.14, 3.4, 1.28); }
+      set.add(g.malha(A.MAT)); P.tor = Quadras.plateia(set, gente, ['#f2c230', '#f4f4f0', '#2a64b8', '#8ab8f0']);
       // a bola (laranja com os gomos), a sombra dela e os anéis no chão (o jogador e o alvo do passe)
       { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 32; const gb = cv.getContext('2d'); gb.fillStyle = '#d8661f'; gb.fillRect(0, 0, 64, 32); gb.fillStyle = '#1c1c1f'; gb.fillRect(0, 15, 64, 2); gb.fillRect(15, 0, 2, 32); gb.fillRect(47, 0, 2, 32); gb.fillRect(31, 0, 2, 32);
         for (let i = 0; i < 64; i++) { gb.fillStyle = 'rgba(0,0,0,0.12)'; gb.fillRect(i, (i * 7) % 32, 1, 1); }
         const tb = new THREE.CanvasTexture(cv); tb.magFilter = THREE.NearestFilter; P.bola = new THREE.Mesh(new THREE.SphereGeometry(R_B, 16, 12), new THREE.MeshLambertMaterial({ map: tb, emissive: 0x3a1600 })); set.add(P.bola); }
-      P.sombra = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })); P.sombra.rotation.x = -Math.PI / 2; P.sombra.position.y = 0.012; set.add(P.sombra);
+      P.sombra = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false })); P.sombra.rotation.x = -Math.PI / 2; P.sombra.position.y = 0.012; set.add(P.sombra);
       const anel = (cor, op) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 22), new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = 0.015; m.visible = false; set.add(m); return m; };
-      P.aneis = { eu: anel(0xf2c230, 0.9), alvo: anel(0xf4f4f0, 0.65), marca: anel(0xe84f3a, 0.5) };
+      P.aneis = { eu: anel(0xf2c230, 0.9), alvo: anel(0xf4f4f0, 0.65), marca: anel(0xe84f3a, 0.5), tut: anel(0xf2c230, 1) };
       // (8.0.22) as faíscas (um Points só, com cor por ponto; os mortos ficam escondidos embaixo do piso) e a seta do passe
       { const N = 160, g2 = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), col = new Float32Array(N * 3); for (let k = 0; k < N; k++) pos[k * 3 + 1] = -60;
         g2.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g2.setAttribute('color', new THREE.BufferAttribute(col, 3));
         const pm = new THREE.Points(g2, new THREE.PointsMaterial({ size: 0.11, vertexColors: true, sizeAttenuation: true })); pm.frustumCulled = false; set.add(pm);
         P.pt = { m: pm, pos, col, v: new Float32Array(N * 3), vida: new Float32Array(N), n: N, k: 0, vivos: 0 }; }
       { const sm = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.5, 4), new THREE.MeshBasicMaterial({ color: 0xf2c230 })); sm.rotation.x = Math.PI; sm.visible = false; set.add(sm); P.seta = sm; }
-      // uma luz de ginásio (a do mapa é a de fora): luz de cima, branca
-      P.luz = new THREE.HemisphereLight(0xfff8ea, 0x5a4a3a, 0.55); P.luz.position.set(0, 10, 0); set.add(P.luz);
+      P.luz = K.luz(set, loc === 'arena' ? 0xe8ecff : nt ? 0xe8f0ff : 0xfff4dc, 0x5a4a3a, nt ? 0.32 : Lc.luz);   // (a cidade já ilumina a cena: os 0,55 de antes estouravam o piso em branco)
     }
     function desmontar() {
       fecharHud(); tirarJogadores();
-      const set = P.set; if (!set) return; P.set = null;
+      const set = P.set; if (!set) return; P.set = null; if (P.tiraNevoa) { P.tiraNevoa(); P.tiraNevoa = null; } Quadras.fusao(false); P.rec = null; P.ceu = null;
       const MAT = P.A && P.A.MAT;
       set.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const q of ms) { if (!q || q === MAT || !q.dispose) continue; if (q.map) q.map.dispose(); q.dispose(); } });
       if (set.parent) set.parent.remove(set);
       try { if (C.M.mapa) C.M.mapa.raiz.visible = true; } catch (e) { /* ok */ }
       try { C.fundoCena(null); } catch (e) { /* ok */ }
       try { api.camCena(null); } catch (e) { /* ok */ }
-      P.bola = P.sombra = P.placar = P.luz = P.piso = null; P.tor = null; P.pt = null; P.seta = null; P.aros = []; P.redes = []; P.vidros = []; P.torcida = []; P.aneis = {};
+      P.bola = P.sombra = P.placar = P.luz = P.piso = null; P.tor = null; P.pt = null; P.seta = null; P.aros = []; P.redes = []; P.vidros = []; P.aneis = {};
     }
 
     // ================================================================ OS BONECOS
@@ -586,7 +600,7 @@
       const m = makeAthlete(opt); if (m.etiqueta) m.etiqueta.visible = false;
       try { S().meus.add(m); } catch (e) { /* ok */ }                   // (a cidade só mostra os bonecos que estão em S.meus)
       P.set.add(m.raiz); usarCotovelo(m.bracoE, 0, 0.001); usarCotovelo(m.bracoD, 0, 0.001);   // (os cotovelos sempre ligados: a mão sai do antebraço)
-      return m;
+      return typeof marcarFusao === 'function' ? marcarFusao(m) : m;       // (8.21.0) o corpo inteiro numa chamada de desenho só (eram 8 a 9 por jogador)
     }
     function tirarJogadores() {
       if (!G || !G.jog) return;
@@ -608,7 +622,7 @@
     const deAro = (p, H) => Math.hypot(p.x - H.x, p.z);
     const eTres = (x, z, H) => Math.hypot(x - H.x, z) > R_3 || Math.abs(z) > ESQ;
     const ptsDe = (x, z, H) => (G.Q.modo === 3 ? (eTres(x, z, H) ? 2 : 1) : (eTres(x, z, H) ? 3 : 2));   // 3x3 da FIBA: 1 por dentro, 2 de fora do arco
-    const doTime = (t) => G.jog.filter((q) => q.time === t);
+    const doTime = (t) => G.jog.filter((q) => q.time === t), timeEu = () => (G.eu ? G.eu.time : 0), kIA = (p) => (p.time !== timeEu() ? { facil: 0.84, normal: 1, dificil: 1.07, lenda: 1.14 }[G.D.id] : 1);
     const falaDe = (p, k) => { const A = p.amigo && FALA_AMIGO[p.amigo]; if (A && A[k]) return A[k]; const L = FALA[k]; if (!L) return null; if (!Array.isArray(L[0])) return pk(L); return pk(L[p.est] || L[0]); };
     // o ponto de cada posição no ataque (d = distância da cesta, a = ângulo; negativo = lado de cima da tela)
     const POS3 = [[7.4, 0], [7.0, 1.0], [7.0, -1.0]], POS5 = [[7.8, 0], [7.1, 1.12], [7.1, -1.12], [2.8, 1.25], [5.0, -0.75]];   // (8.0.23) mais abertas: menos gente no garrafão
@@ -621,7 +635,7 @@
     }
     function criarEstado(cfg) {
       const Q = QUADRAS[cfg.modo];
-      G = { Q, cfg, modo: cfg.modo, jog: [], pts: [0, 0], faltas: [0, 0], nomes: cfg.nomes || ['Casa', 'Fora'], cores: ['#f2c230', '#4f9ae8'], lado: 1,
+      G = { Q, cfg, D: Quadras.dif(cfg.dif), tut: null, ultRep: -99, repPed: null, modo: cfg.modo, jog: [], pts: [0, 0], faltas: [0, 0], nomes: cfg.nomes || ['Casa', 'Fora'], cores: ['#f2c230', '#4f9ae8'], lado: 1,
         periodo: 1, nPer: cfg.modo === 3 ? 1 : 2, tempo: cfg.tempo, alvo: cfg.alvo || 0, cron: 0, atk: 0, limpar: [false, false], vivo: false,
         estado: 'inicio', parada: null, t: 0, fim: null, ev: [], tBalao: 0, ultFala: null, liderou: -1, flechaPosse: 1, abandonou: false, tSem: 0, ultimoMin: false, pontoFinal: [false, false],
         bola: { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, estado: 'morta', dono: null, alvo: null, de: null, arr: null, fase: 0, ult: null, assist: null, bloq: -1, rolou: {} } };
@@ -639,7 +653,7 @@
           p.m = criarBoneco(j, time, p.num); G.jog.push(p);
         });
       });
-      G.eu = G.jog.find((p) => p.euReal) || null;
+      G.eu = G.jog.find((p) => p.euReal) || null; P.rec = Quadras.replay(G.jog.map((p) => p.m), 6);
       G.esc = 1; G.cine = null; G.mira = null; G.tCineFim = -9; G.dtR = 0.016;   // (8.0.22) a câmera lenta, a cena e a mira do passe
       for (const p of G.jog) { const s = spot(p.time, p.papel); p.x = s.x; p.z = s.z; }
     }
@@ -648,17 +662,16 @@
 
     // ---------------------------------------------------------------- as falas (um balão por vez, com folga entre eles)
     function falar(p, k, forca, ...a) {
-      if (!p || !P.set) return; const now = G.t; if (!forca && (now - G.tBalao < 2.4 || now - p.tFala < 6)) return;
+      if (!p || !P.set || !G || G.tut) return; const now = G.t; if (!forca && (now - G.tBalao < 2.4 || now - p.tFala < 6)) return;
       const L = falaDe(p, k); if (!L) return; G.tBalao = now; p.tFala = now;
-      if (P.hud) balao(p, fmt(T(L), ...a)); else try { api.balao(p, p.nome, fmt(T(L), ...a), { seg: 2.4 }); } catch (e) { /* sem balão */ }   // (8.0.22) o balão da quadra: pequeno, com a ponta no jogador
+      if (P.hud) P.hud.falar(p.nome, p.time === timeEu() ? '#f2c230' : '#8fc0ff', fmt(T(L), ...a), () => P.hud && p.m && P.hud.ponto(P.set, p.x, p.y + 2.25 * (p.m.raiz.scale.y || 1), p.z), 2.2);   // (8.21.0) a fala virou uma legenda no pé da tela, com um balãozinho em cima de quem fala
     }
-    function faixaEv(k, cor, big) { if (big && G.ev.length && !G.ev[0].big && G.ev[0].t > 0.2) G.ev.shift(); G.ev.push({ k, cor: cor || '#f2c230', t: 0, big: !!big }); }   // (8.0.22) big: a faixa grande, que pula na tela (a jogada de efeito passa na frente de uma faixa pequena que já apareceu)
-    function torcidaPula(n) { torcidaTime(-1, n); }
+    function faixaEv(k, cor, big) { const H = P.hud; if (!H) return; if (big) H.faixa(T(k), cor || '#f2c230'); else H.aviso(T(k), cor || '#f2c230', 1.4); }   // (8.21.0) a faixa grande é só das jogadas grandes; o resto é uma linha pequena embaixo do placar
 
     // ---------------------------------------------------------------- (8.0.22) OS EFEITOS: o tremor da câmera, o clarão, as faíscas e a faixa pequena
     //   O basquete é mais exagerado que o futebol: enterrada, bola de 3, tornozelo e toco tremem a câmera, piscam a tela e soltam faíscas.
     function tremer(a) { P.shake = Math.max(P.shake || 0, a); }
-    function flash(cor, op) { const H = P.hud; if (!H) return; const f = H.flash; f.style.background = cor; f.style.animation = 'none'; void f.offsetWidth; f.style.setProperty('--op', String(op)); f.style.animation = 'bqFlash .45s ease-out forwards'; }
+    function flash(cor, op) { if (P.hud) P.hud.flash(cor, op * 0.8); }
     const CORF = { ouro: [[1, 0.82, 0.2], [1, 0.55, 0.1], [1, 1, 0.9]], fogo: [[1, 0.35, 0.15], [1, 0.75, 0.2], [1, 1, 1]], azul: [[0.35, 0.65, 1], [1, 1, 1], [0.95, 0.85, 0.3]], verde: [[0.3, 0.85, 0.5], [1, 1, 1], [0.95, 0.85, 0.3]] };
     function faiscas(x, y, z, n, cores, v) {
       const T = P.pt; if (!T) return; const L = CORF[cores] || CORF.ouro;
@@ -675,78 +688,80 @@
         T.vivos = vivo; T.m.geometry.attributes.position.needsUpdate = true; }
       for (const Ar of P.aros) if (Ar.wob > 0) { Ar.wob = Math.max(0, Ar.wob - dt * 1.6); Ar.m.rotation.x = Math.PI / 2 + Math.sin(G.t * 46) * 0.16 * Ar.wob; Ar.m.position.y = Y_ARO - 0.035 * Ar.wob; }
     }
-    function faixa2(k, cor, cru) { const H = P.hud; if (!H) return; H.fx2.textContent = cru ? k : T(k); H.fx2.style.color = cor || '#f4f4ec'; H.fx2.style.animation = 'none'; void H.fx2.offsetWidth; H.fx2.style.animation = 'bqPop2 1.1s ease-out forwards'; }
+    function faixa2(k, cor, cru) { if (P.hud) P.hud.aviso(cru ? k : T(k), cor || '#f4f4ec', 1.1); }
 
-    // ---------------------------------------------------------------- (8.0.22, pedido do Herick) AS CENAS: câmera lenta + câmera própria, curtas
-    //   voo (a bola de 3 caindo, e a cesta da virada), enterrada (2 ângulos), tornozelo (o drible que derrubou), bloq (o toco), var (a
-    //   jogada diferente: fadeaway, gancho, de costas). G.cine = { tipo, t (tempo de jogo), tr (tempo real), dur, durR, esc, pri, ... }.
-    //   O tempo do jogo anda devagar (G.esc) e o camCena usa cineCam; ninguém precisa fazer nada: a cena acaba sozinha.
+    // ---------------------------------------------------------------- (8.21.0, pedido do Herick: "eu jogar a bola para um lado e o lance em câmera lenta fazer ela ir em outro rumo e
+    //   velocidade") O FOCO: nas jogadas grandes o jogo fica um pouco mais devagar e a câmera da TV CHEGA PERTO, sem cortar e sem trocar de lado: a bola segue o mesmo caminho na
+    //   tela. O outro ângulo só aparece no REPLAY, que é a gravação do que aconteceu.
     function cine(tipo, o) {
-      if (!G || !P.set || G.estado === 'fim') return false;
-      const pri = { enterrada: 3, bloq: 3, tornozelo: 2, voo: 2, var: 1 }[tipo] || 1;
-      if (G.cine && G.cine.pri > pri) return false;
-      if (!G.cine && pri < 2 && G.t - G.tCineFim < 2.5) return false;   // (a jogada diferente não emenda uma cena na outra)
-      G.cine = Object.assign({ tipo, t: 0, tr: 0, pri, esc: 0.32, dur: 0.8, durR: 3.2, cx: null }, o || {}); if (P.hud) P.hud.h.classList.add('cine');
-      return true;
+      if (!G || !P.set || G.estado === 'fim' || G.tut) return false;
+      const pri = { enterrada: 3, bloq: 3, tornozelo: 2 }[tipo] || 1; if (G.cine && G.cine.pri > pri) return false;
+      G.cine = Object.assign({ tipo, t: 0, tr: 0, pri, esc: 0.5, dur: 0.6, durR: 1.8 }, o || {}); return true;
     }
-    function fimCine() { G.cine = null; G.tCineFim = G.t; if (P.hud) P.hud.h.classList.remove('cine'); for (const q of G.jog) if (q.m) q.m.raiz.visible = true; }
-    function cineTick(dt, dtR) {
-      const c = G.cine; c.t += dt; c.tr += dtR; const B = G.bola;
-      if (c.tipo === 'voo' && !c.acaba) { const A = B.arr; if (!A || A.contou || B.estado !== 'ar' || B.y < 2.1 || (A.tocou && B.vy < -0.5)) { c.acaba = true; c.dur = c.t + (A && A.contou ? 0.4 : 0.28); } }
-      if (c.t >= c.dur || c.tr >= c.durR || G.estado === 'fim') fimCine();
-    }
-    const CC = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 };
-    function cineCam(c) {
-      const B = G.bola, sz = 1;                                          // (as câmeras ficam do lado da câmera de TV, +z: nunca atrás da arquibancada)
-      let px, py, pz, tx, ty, tz;
-      if (c.tipo === 'voo') {                                             // na linha do arremesso, a uns 4 m da cesta, um pouco de lado, chegando perto: a bola cai na cesta na frente da câmera
-        const H = c.H; if (c.x0 == null) { const A = B.arr, p = A && A.p; c.x0 = p ? p.x : B.x; c.z0 = p ? p.z : B.z; }
-        const dx = c.x0 - H.x, dz = c.z0, l = Math.hypot(dx, dz) || 1, k = clamp(c.t / 1.2, 0, 1), dc = Math.min(l + 0.5, 4.4) - k * 0.9;
-        px = H.x + dx / l * dc; pz = dz / l * dc + 1.4 * sz; py = 4.1 - k * 0.2; tx = lerp(B.x, H.x, 0.5); ty = lerp(B.y, Y_ARO, 0.55); tz = lerp(B.z, 0, 0.5); }
-      else if (c.tipo === 'enterrada') { const p = c.p, H = c.H, f = c.t / c.dur;
-        if (c.ux == null) { const dx = H.x - p.x, dz = -p.z, l = Math.hypot(dx, dz) || 1; c.ux = dx / l; c.uz = dz / l; const nz = c.ux, sg = nz >= 0 ? 1 : -1; c.nx = -c.uz * sg; c.nz = nz * sg; }   // (revisor 3D) a direção é a do começo: embaixo do aro ela virava e a câmera dava a volta
-        if (f < 0.52) { px = p.x + c.nx * 2.9 - c.ux * 0.9; pz = Math.max(2.2, p.z + c.nz * 2.9 - c.uz * 0.9); px = H.s > 0 ? Math.min(px, H.x - 0.3) : Math.max(px, H.x + 0.3); py = 1.05; tx = p.x + c.ux * 0.4; ty = 1.55 + p.y * 0.8; tz = p.z + c.uz * 0.4; }
-        else { px = H.x + H.s * 1.15; py = 1.15; pz = 3.3; tx = H.x - H.s * 0.3; ty = Y_ARO - 0.3; tz = 0; } }   // o 2º ângulo: de baixo, da linha de fundo, olhando o aro
-      else if (c.tipo === 'tornozelo' || c.tipo === 'bloq') { const p = c.p, q = c.q || c.p, mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, k = clamp(c.t / c.dur, 0, 1), d = (c.tipo === 'bloq' ? 3.4 : 3.3) - k * 0.7;
-        px = mx + (c.lado || 1) * 1.3; pz = mz + d; py = c.tipo === 'bloq' ? 1.7 : 1.15; tx = mx; ty = c.tipo === 'bloq' ? 2.2 : 0.85; tz = mz; }
-      else { const p = c.p, k = clamp(c.t / c.dur, 0, 1); px = p.x + (c.lado || 1) * (1.6 - k * 0.3); pz = p.z + 3.0 - k * 0.4; py = 1.6; tx = p.x; ty = 1.4 + p.y * 0.6; tz = p.z; }
-      if (c.cx == null) { c.cx = tx; c.cy = ty; c.cz = tz; } else { const a = 1 - Math.exp(-(G.dtR || 0.016) * 12); c.cx += (tx - c.cx) * a; c.cy += (ty - c.cy) * a; c.cz += (tz - c.cz) * a; }
-      px = clamp(px, (P.gx0 || -20) + 0.6, (P.gx1 || 20) - 0.6);
-      // (revisor 3D) quem está colado na câmera ou no caminho até o alvo some durante a cena (menos quem é a cena); o fimCine mostra de novo
-      const lx = c.cx - px, lz = c.cz - pz, L2 = lx * lx + lz * lz || 1;
-      for (const q of G.jog) { if (!q.m || q === c.p || q === c.q) continue; const u = clamp(((q.x - px) * lx + (q.z - pz) * lz) / L2, 0, 1), d = Math.hypot(px + lx * u - q.x, pz + lz * u - q.z), tapa = Math.hypot(q.x - px, q.z - pz) < 1.4 || (u > 0.02 && u < 0.7 && d < 0.45); if (q.m.raiz.visible === tapa) q.m.raiz.visible = !tapa; }
-      CC.px = X0 + px; CC.py = py; CC.pz = pz; CC.tx = X0 + c.cx; CC.ty = c.cy; CC.tz = c.cz;
-      return CC;
+    function fimCine() { G.cine = null; G.tCineFim = G.t; }
+    function cineTick(dt, dtR) { const c = G.cine; c.t += dt; c.tr += dtR; if (c.t >= c.dur || c.tr >= c.durR || G.estado === 'fim') fimCine(); }
+    const CC = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 }, FO = { k: 0, x: 0, y: 0, z: 0 }, suave = (k) => k * k * (3 - 2 * k);
+    function camFoco(c, d) {                                              // c = a câmera da TV; devolve ela mais perto do lance (a mesma direção, sem corte)
+      const q = G.cine; FO.k += ((q ? 0.42 : 0) - FO.k) * (1 - Math.exp(-d * (q ? 7 : 3))); if (FO.k < 0.004) { FO.k = 0; return c; }
+      if (q) { const a = q.p, b = q.q || q.p, x = q.H ? lerp(a.x, q.H.x, 0.5) : (a.x + b.x) / 2, z = (a.z + b.z) / 2, y = q.H ? 1.9 : 1.1; if (FO.novo !== q) { FO.novo = q; if (FO.k < 0.05) { FO.x = x; FO.y = y; FO.z = z; } } const e = 1 - Math.exp(-d * 9); FO.x += (x - FO.x) * e; FO.y += (y - FO.y) * e; FO.z += (z - FO.z) * e; }
+      const k = FO.k, fx = X0 + FO.x; CC.px = lerp(c.px, fx, k); CC.py = lerp(c.py, FO.y, k); CC.pz = lerp(c.pz, FO.z, k); CC.tx = lerp(c.tx, fx, k); CC.ty = lerp(c.ty, FO.y, k); CC.tz = lerp(c.tz, FO.z, k); return CC;
     }
 
-    // ---------------------------------------------------------------- (8.0.22) a tela: onde um ponto do ginásio aparece (a câmera espelhada do camCena)
-    function prepTela() {
-      const H = P.hud; if (!H) return false;
-      try { const cam = api.camera ? api.camera() : camera, c = P.ultCam, ox = typeof api.OX === 'number' ? api.OX : 6000, vc = P.vc || (P.vc = new THREE.PerspectiveCamera()); vc.fov = cam.fov; vc.aspect = cam.aspect; vc.near = cam.near; vc.far = cam.far; vc.updateProjectionMatrix(); if (c) { vc.position.set(ox + c.px, c.py, c.pz); vc.lookAt(ox + c.tx, c.ty, c.tz); } vc.updateMatrixWorld(); } catch (e) { return false; }
-      if (!P.rc || G.t - (P.tRc || -9) > 1 || G.t < P.tRc) { P.tRc = G.t; const cv = document.getElementById('game'), a = cv ? cv.getBoundingClientRect() : null, b = H.h.getBoundingClientRect(); P.rc = a && a.width ? { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height, H: b.height, W: b.width } : { x: 0, y: 0, w: window.innerWidth || 900, h: window.innerHeight || 500, H: window.innerHeight || 500, W: window.innerWidth || 900 }; }
-      return true;
+    // ---------------------------------------------------------------- AS CENAS (8.21.0): a entrada, o replay e o fim, no diretor do quadras.js (um toque passa, PULAR corta)
+    const DIR = Quadras.diretor(() => P.hud), CQ = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 };
+    const cam6 = (px, py, pz, tx, ty, tz) => { CQ.px = X0 + px; CQ.py = py; CQ.pz = pz; CQ.tx = X0 + tx; CQ.ty = ty; CQ.tz = tz; return CQ; };
+    const posto = (p, x, z, yaw) => { p.x = p.alvo.x = x; p.z = p.alvo.z = z; p.vx = p.vz = 0; p.y = p.vy = 0; if (yaw != null) p.yaw = yaw; };
+    // a linha dos dois times no meio da quadra, de frente para a câmera
+    function enfileirar(time, cx, z) { const L = doTime(time), n = L.length; L.forEach((p, i) => { posto(p, cx + (i - (n - 1) / 2) * 1.05, z, SUL); p.acao = null; }); }
+    function cenaEntrada(fim) {
+      const Q = G.Q, cx = G.Q.meia ? 0 : 0, me = timeEu(), nomes = (t) => doTime(t).map((p) => p.nome).join(' · '), nv = (t) => { const L = doTime(t); return (L.reduce((a, p) => a + (p.b.arr + p.b.dri + p.b.def + p.b.pas) / 4, 0) / L.length).toFixed(1); };
+      G.estado = 'cena'; G.bola.estado = 'morta'; G.bola.y = -5; pintarPlacar(); enfileirar(me, cx - 0.2, 1.2); enfileirar(1 - me, cx - 0.2, -2.4);
+      DIR.abrir([{ dur: 3.2, tit: T(TX[G.cfg.loc] || TX.ginasio), sub: G.Q.modo + 'x' + G.Q.modo + ' · ' + T(Quadras.TX[G.D.id]), cam: (k) => { const e = suave(k), a = -0.75 + e * 0.6, d = (Q.meia ? 15 : 21) - e * 4; return cam6(cx + Math.sin(a) * d, 7.6 - e * 2.4, Math.cos(a) * d * 0.72, cx, 1.4, -2.5); } },
+        { dur: 2.4, tit: T(TX.nossoTime), sub: nomes(me), entra: () => { doTime(1 - me).forEach((p) => { p.oculto = true; }); torcidaTime(me, true); }, cam: (k) => cam6(cx - 0.2 - 1.2 + k * 2.4, 1.7, 1.2 + (Q.modo === 3 ? 4.0 : 5.6), cx - 0.2 - 0.6 + k * 1.2, 1.15, 1.2) },
+        { dur: 2.4, tit: T(TX.timeDeles), sub: nomes(1 - me), entra: () => { doTime(1 - me).forEach((p) => { p.oculto = false; }); doTime(me).forEach((p) => { p.oculto = true; }); torcidaTime(1 - me, true); }, cam: (k) => cam6(cx - 0.2 + 1.2 - k * 2.4, 1.7, -2.4 + (Q.modo === 3 ? 4.0 : 5.6), cx - 0.2 + 0.6 - k * 1.2, 1.15, -2.4) }],
+      () => { for (const p of G.jog) p.oculto = false; fim(); });
+      void nv;
     }
-    const V3 = new THREE.Vector3(), TL = { x: 0, y: 0 };
-    function tela(x, y, z) { if (!P.vc || !P.rc) return null; V3.set(x, y, z); P.set.localToWorld(V3); V3.project(P.vc); if (V3.z > 1 || V3.z < -1) return null; const R = P.rc; TL.x = R.x + (V3.x + 1) / 2 * R.w; TL.y = R.y + (1 - V3.y) / 2 * R.h; return TL; }
+    // o replay de uma cesta (ou do toco): 1º quem arremessa, 2º o aro. As duas câmeras ficam do MESMO lado da TV: a bola anda para o mesmo lado da tela
+    function pedirReplay(p, H, t0, tCesta) { if (P.rec && !G.tut && G.tReal - G.ultRep > (G.Q.modo === 3 ? 45 : 35)) G.repPed = { p, H, t0, t1: tCesta, t: 0.95 }; }
+    function cenaReplay(q, fim) {
+      const R = P.rec, t0 = Math.max(R.desde(), q.t0 - 0.55), t1 = Math.min(R.ate(), q.t1 + 0.5), tc = clamp(q.t0 + 0.28, t0 + 0.2, t1 - 0.35), VEL = 0.5; if (t1 - t0 < 0.6) return fim && fim(); G.ultRep = G.tReal; G.repDe = q.p;
+      R.por(q.t0); const px = q.p.m.raiz.position.x, pz = q.p.m.raiz.position.z, H = q.H, F = { x: px, y: 1.5, z: pz }, bn = G.jog.map((p) => p.m), a1 = Quadras.anguloLivre(bn, q.p.m, px, pz, 4.1, -H.s * 0.3, 1.1); R.por(tc); const a2 = Quadras.anguloLivre(bn, q.p.m, H.x - H.s * 0.8, 0, 4.6, -H.s * 0.6, 0.7);   // (o arremessador sem ninguém na frente)
+      const seg = (a) => { const b = P.repB; if (b) { F.x += (b.x - F.x) * a; F.y += (b.y - F.y) * a; F.z += (b.z - F.z) * a; } };
+      DIR.abrir([{ dur: (tc - t0) / VEL, replay: true, entra: () => { P.repB = R.por(t0); }, quadro: (k) => { P.repB = R.por(t0 + (tc - t0) * k); }, cam: (k) => { seg(0.2); const d = 4.2 - k * 0.6; return cam6(px + Math.sin(a1) * d, 1.6, pz + Math.cos(a1) * d, px + H.s * 0.3 + (F.x - px) * 0.3, 1.45 + (F.y - 1.5) * 0.35, pz); } },
+        { dur: (t1 - tc) / VEL, replay: true, entra: () => { P.repB = R.por(tc); }, quadro: (k) => { P.repB = R.por(tc + (t1 - tc) * k); }, cam: (k) => { seg(0.3); const d = 5.4 - k * 0.9; return cam6(H.x - H.s * 0.8 + Math.sin(a2) * d, 3.5 - k * 0.3, Math.cos(a2) * d, lerp(F.x, H.x, 0.5 + k * 0.3), lerp(F.y, Y_ARO, 0.6), lerp(F.z, 0, 0.6)); } }],
+      () => { P.repB = null; if (fim) fim(); });
+    }
+    // o fim: a festa do vencedor e o melhor em quadra
+    function cenaFim(fim) {
+      const RS = resultado(), venc = G.pts[0] >= G.pts[1] ? 0 : 1, mv = G.jog[RS.mvp], me = timeEu(), pla = G.nomes[0] + ' ' + G.pts[0] + ' x ' + G.pts[1] + ' ' + G.nomes[1];
+      const arruma = () => { const L = doTime(venc); L.forEach((p, i) => { posto(p, (i - (L.length - 1) / 2) * 1.0, 0.5 + (i % 2) * 0.7, SUL); p.comemora = 99; p.gesto = i % 2 ? 'punho' : 'bracos'; p.cintura = false; }); doTime(1 - venc).forEach((p, i) => { posto(p, -3.4 + i * 1.5, -3.6, SUL); p.comemora = 0; p.cintura = true; }); };
+      DIR.abrir([{ dur: 3.2, tit: T(venc === me ? TX.vitoriaT : TX.derrotaT), sub: pla, entra: () => { arruma(); torcidaTime(venc, true); if (P.tor) P.tor.onda(); som('palmas', 0.8, 4); faiscas(0, 3.2, 1, 60, 'ouro', 3); }, cam: (k) => cam6(-2.4 + k * 4.8, 1.5 + k * 0.5, 6.6 - k * 0.6, 0, 1.25, 0.6) },
+        { dur: 3.2, tit: T(TX.destaque) + ': ' + mv.nome, sub: tt(TX.numeros, mv.ps.pts, mv.ps.reb, mv.ps.ast), entra: () => { for (const p of G.jog) if (p !== mv) posto(p, p.x * 1.4 + (p.x >= 0 ? 1.8 : -1.8), -2.6 - (p.i % 3) * 0.8, SUL); posto(mv, 0, 1.4, SUL); mv.comemora = 99; mv.gesto = 'bracos'; mv.cintura = false; }, cam: (k) => { const a = -0.45 + k * 0.7; return cam6(Math.sin(a) * 3.3, 1.55, 1.4 + Math.cos(a) * 3.3, 0, 1.3, 1.4); } }], fim);
+    }
 
-    // ---------------------------------------------------------------- (8.0.22, pedido do Herick) O BALÃO da quadra: pequeno, embaixo (entre o joystick
-    //   e os botões) e com a ponta apontando para quem fala, seguindo o jogador; se quem fala está lá embaixo na tela, o balão sobe para
-    //   cima da cabeça dele (a ponta vira para baixo).
-    function balao(p, txt) {
-      const H = P.hud; if (!H) return; H.balN.textContent = p.nome; H.balT.textContent = txt; H.bal.style.display = 'block'; H.cau.style.display = 'none';
-      P.bal = { p, t: 2.6, w: H.bal.offsetWidth, h: H.bal.offsetHeight, dv: H.dica.style.display !== 'none' ? H.dica.offsetHeight + 8 : 0 };   // (os tamanhos são lidos uma vez: ler a cada quadro força o layout)
-    }
-    function tickBalao(dtR) {
-      const H = P.hud, b = P.bal; if (!H || !b) return;
-      b.t -= dtR; if (b.t <= 0 || !b.p.m || !P.rc) { P.bal = null; H.bal.style.display = 'none'; H.cau.style.display = 'none'; return; }
-      const p = b.p, esc = p.m.raiz.scale.y || 1, s0 = tela(p.x, p.y + 2.0 * esc, p.z); if (!s0) { H.cau.style.display = 'none'; return; }
-      const sx = s0.x, sy = s0.y, R = P.rc, W = R.W || R.w, Hh = R.H || R.h, w = b.w, h = b.h, lmin = W < 620 ? 8 : 150, lmax = W - (W < 620 ? 8 : 176);
-      let x, y, baixo = true;
-      const yb = Hh - h - 16 - (G.cine ? 110 : H.dica.style.display !== 'none' ? b.dv : 0); if (sy < yb - 34 && lmax - lmin > w + 8) { x = clamp(sx - w / 2, lmin, lmax - w); y = yb; } else { baixo = false; x = clamp(sx - w / 2, 8, W - w - 8); y = clamp(sy - h - 44, 58, Hh - h - 8); }
-      H.bal.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
-      const ax = clamp(sx, x + 10, x + w - 10), ay = baixo ? y + 2 : y + h - 2, dx = sx - ax, dy = (baixo ? sy + 10 : sy - 6) - ay, d = Math.hypot(dx, dy), L = clamp(d - 18, 0, 78);
-      if (L < 8) { H.cau.style.display = 'none'; return; }
-      H.cau.style.display = 'block'; H.cau.style.height = Math.round(L) + 'px'; H.cau.style.transform = 'translate(' + Math.round(ax - 6) + 'px,' + Math.round(ay) + 'px) rotate(' + (Math.atan2(dy, dx) - Math.PI / 2).toFixed(3) + 'rad)';
+    // ---------------------------------------------------------------- O TUTORIAL (8.21.0, pedido do Herick: só na primeira vez). Nada conta: sem relógio, sem falta e sem placar
+    function iniciarTutorial(fim) {
+      const todos = G.jog, e = G.eu, mt2 = todos.find((p) => p.time === e.time && p !== e), op = todos.find((p) => p.time !== e.time), H = aroDe(e.time), s = H.s; G.jogTodos = todos; G.jog = [e, mt2, op]; for (const p of todos) p.oculto = G.jog.indexOf(p) < 0;
+      const U0 = { nd: 0, cestas: 0, ent: 0, pas: 0, dr: new Set(), rou: 0, def: false, esp: 0 }; G.tut = U0; G.estado = 'jogo'; G.vivo = false; G.limpar = [false, false]; G.atk = e.time; G.cron = 24; G.D = Object.assign({}, G.D, { jan: Math.max(1.6, G.D.jan) });
+      posto(e, H.x - s * 5.2, 1.2); posto(mt2, H.x - s * 4.6, -4.4); posto(op, H.x - s * 1.2, 5.6); e.marca = op; op.marca = e; mt2.marca = null;
+      const daBola = (p) => { const B = G.bola; B.arr = null; B.estado = 'mao'; B.dono = p; B.fase = 0; B.ult = p; B.bloq = -1; p.acao = null; p.tBola = 0; G.cron = 24; };
+      U0.devolver = () => { if (U0.esp <= 0) U0.esp = 0.7; }; U0.cesta = (A) => { if (A.p !== e) return; if (A.tipo === 'enterrada') U0.ent++; else U0.cestas++; U0.esp = 0.9; };
+      U0.tick = (dt) => { const B = G.bola; G.cron = 24; G.tempo = Math.max(G.tempo, 60);
+        if (U0.esp > 0) { U0.esp -= dt; if (U0.esp <= 0) { const p = U0.def ? op : e; if (U0.def) posto(op, H.x - s * 5.0, 0); daBola(p); G.atk = p.time; } return; }
+        if ((B.estado === 'solta' || B.estado === 'morta') && !(B.estado === 'mao')) { U0.tS = (U0.tS || 0) + dt; if (U0.tS > 1.0) { U0.tS = 0; U0.devolver(); } } else U0.tS = 0;
+        if (!U0.def && B.estado === 'mao' && B.dono && B.dono !== e) { U0.tM = (U0.tM || 0) + dt; if (U0.tM > 0.8) { U0.tM = 0; passar(B.dono, e, true); } } if (U0.def && B.dono === e) U0.devolver();
+        for (const p of G.jog) if (!p.eu) andarPara(p, p.alvo.x, p.alvo.z, dt, 0.5); };
+      const C3 = [[6.6, 3.2], [6.8, -2.8], [3.6, 0.6]], b = (k) => () => P.hud && P.hud.bt[k];
+      const passos = [
+        { ico: 'andar', t: TX.u1, d: TX.u1d, alvo: () => P.hud.joy, feito: () => { const q = C3[U0.nd]; P.aneis.tut.visible = !!q; if (q) { const x = H.x - s * q[0]; P.aneis.tut.position.set(x, 0.02, q[1]); if (Math.hypot(e.x - x, e.z - q[1]) < 0.7) { U0.nd++; som('clique', 'ok'); } } return U0.nd / 3; }, sai: () => { P.aneis.tut.visible = false; } },
+        { ico: 'cesta', t: TX.u2, d: TX.u2d, alvo: b('b1'), entra: () => { U0.cestas = 0; U0.zona = true; daBola(e); }, feito: () => U0.cestas / 2 },
+        { ico: 'salto', t: TX.u3, d: TX.u3d, alvo: b('b1'), entra: () => { U0.ent = 0; if (G.bola.dono !== e && U0.esp <= 0) U0.devolver(); }, feito: () => { P.aneis.tut.visible = !U0.ent; P.aneis.tut.position.set(H.x - s * 1.6, 0.02, 0); return U0.ent; }, sai: () => { P.aneis.tut.visible = false; } },
+        { ico: 'passe', t: TX.u4, d: TX.u4d, alvo: b('b2'), entra: () => { U0.pas = 0; posto(mt2, H.x - s * 4.6, e.z > 0 ? -4 : 4); }, feito: () => U0.pas },
+        { ico: 'drible', t: TX.u5, d: TX.u5d, alvo: b('b3'), entra: () => { U0.dr.clear(); }, feito: () => U0.dr.size / 2 },
+        { ico: 'mao', t: TX.u6, d: TX.u6d, alvo: b('b1'), entra: () => { U0.def = true; U0.rou = 0; if (G.mira) fecharMira(); e.acao = null; posto(op, H.x - s * 5.0, 0); posto(e, H.x - s * 2.6, 0); daBola(op); G.atk = op.time; }, feito: () => U0.rou },
+        { ico: 'relogio', t: TX.u7, d: G.Q.modo === 3 ? TX.u73 : TX.u75, entra: () => { U0.def = false; U0.esp = 0; daBola(e); G.atk = e.time; } }];
+      Quadras.tutorial(P.hud, passos, (pulou) => { if (!G) return; if (G.mira) fecharMira(); G.tut = null; G.jog = G.jogTodos; for (const p of G.jog) { p.oculto = false; p.acao = null; p.f = 1; for (const k in p.ps) p.ps[k] = 0; } P.aneis.tut.visible = false; G.D = Quadras.dif(G.cfg.dif); G.tempo = G.cfg.tempo; G.pts = [0, 0]; G.faltas = [0, 0]; G.liderou = -1; if (G.cfg.aoTutorial) try { G.cfg.aoTutorial(); } catch (er) { /* ok */ } if (!pulou) faixaEv(TX.uValendo); fim(); });
     }
 
     // ---------------------------------------------------------------- a bola: de quem é, a posse e os relógios
@@ -757,8 +772,9 @@
       if (G.Q.modo === 3) G.limpar[time] = motivo !== 'lance';          // (8.0.21) FIBA 3x3: toda troca de posse com a bola viva (rebote, roubo, passe desviado, bola solta) obriga a limpar
     }
     function pegar(p, motivo) {
+      if (G.tut) { if (motivo === 'roubo' && p === G.eu) G.tut.rou++; if (motivo === 'passe' && p !== G.eu && G.bola.de === G.eu) G.tut.pas++; }
       const B = G.bola, era = B.estado, eraArr = B.arr; B.estado = 'mao'; B.dono = p; B.alvo = null; B.arr = null; B.bloq = -1; p.tBola = 0; p.acao = p.acao && p.acao.tipo === 'pulo' ? p.acao : null;
-      if (eraArr && era !== 'mao' && !eraArr.cesta) { p.ps.reb++; if (p.time !== eraArr.p.time) motivo = 'rebote'; }
+      if (eraArr && era !== 'mao' && motivo !== 'lance' && !eraArr.cestaReal) { p.ps.reb++; if (p.time !== eraArr.p.time) motivo = 'rebote'; }
       if (motivo === 'passe' && B.de && B.de.time === p.time) B.assist = { de: B.de, t: G.t }; else if (motivo !== 'passe') B.assist = null;
       if (G.atk !== p.time) novaPosse(p.time, motivo || 'solta'); else if (eraArr && eraArr.tocou) G.cron = cronCheio();
       if (G.Q.modo === 3 && G.limpar[p.time] && deAro(p, aroDe(p.time)) > R_3 + 0.2) G.limpar[p.time] = false;
@@ -781,6 +797,7 @@
       if (tipo === 'lance') b = clamp(0.38 + p.b.arr * 0.05, 0.3, 0.92) * (0.85 + 0.15 * p.f);
       if (p.euReal) { try { b *= 1 + 0.04 * (Espectros.valor ? clamp(Espectros.valor('confiante') / 100, -1, 1) : 0); } catch (e) { /* ok */ } }
       if (Math.hypot(p.vx, p.vz) > 2.4 && tipo === 'pulo') b *= 0.85;
+      if (!p.euReal) b *= kIA(p);
       return clamp(b, 0.02, tipo === 'enterrada' ? 0.97 : 0.95);
     }
 
@@ -794,20 +811,24 @@
     const NOME_VAR = { enterrada: { costas: 'vCostasE', pernas: 'vPernasE', moinho: 'vMoinho', giro: 'vGiro' }, pulo: { fade: 'vFade', gancho: 'vGancho', costas: 'vCostasA' } };
     function comecarArremesso(p, tipo) {
       if (p.acao && p.acao.tipo !== 'drible') return; const H = aroDe(p.time), d = deAro(p, H);
-      p.acao = { tipo, t: 0, solto: false, H, x0: p.x, z0: p.z, pts: tipo === 'lance' ? 1 : ptsDe(p.x, p.z, H), longe: tipo !== 'lance' && eTres(p.x, p.z, H), med: 0, q: 0, alvoMed: forcaIdeal(tipo === 'lance' ? 4.225 : d), janela: 0.026 + p.b.arr * 0.0055, tPulo: 0.28, var: 'normal', yOff: 0 };
+      p.acao = { tipo, t: 0, solto: false, H, x0: p.x, z0: p.z, pts: tipo === 'lance' ? 1 : ptsDe(p.x, p.z, H), longe: tipo !== 'lance' && eTres(p.x, p.z, H), med: 0, q: 0, alvoMed: forcaIdeal(tipo === 'lance' ? 4.225 : d), janela: (0.026 + p.b.arr * 0.0055) * (p.eu ? G.D.jan : 1), tPulo: 0.28, var: 'normal', yOff: 0 };
       const A = p.acao, r = Math.random();
+      // (8.21.0) as variações do arremesso saem do que está acontecendo, não de sorteio: puxando o direcional para trás (ou marcado de perto) é o fadeaway; de lado para a cesta, colado
+      //   num marcador, é o gancho. O arremesso de costas saiu: o jogador girava sozinho e a bola ia para um lado que ninguém escolheu
       if (tipo === 'enterrada') A.var = r < 0.52 ? 'normal' : r < 0.65 ? 'costas' : r < 0.78 ? 'pernas' : r < 0.9 ? 'moinho' : 'giro';
-      else if (tipo === 'pulo') { const ct = contestDe(p, H); if (d > 1.2 && d < 4.2 && r < 0.1) { A.var = 'gancho'; A.yOff = (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2; } else if ((ct > 0.35 && r < 0.24) || r < 0.04) A.var = 'fade'; else if (d > 3 && d < 6.4 && r < 0.05) { A.var = 'costas'; A.yOff = Math.PI; } }
+      else if (tipo === 'pulo') { const ct = contestDe(p, H), jl = p.eu ? Math.hypot(U.wx || 0, U.wz || 0) : 0, dx = (H.x - p.x) / (d || 1), dz = -p.z / (d || 1), fr = jl > 0.3 ? ((U.wx || 0) * dx + (U.wz || 0) * dz) / jl : 0;
+        if (d > 1.2 && d < 4.2 && (p.eu ? jl > 0.3 && Math.abs(fr) < 0.45 && ct > 0.2 : ct > 0.35 && r < 0.2)) { A.var = 'gancho'; const cr = p.eu ? (U.wx || 0) * dz - (U.wz || 0) * dx : r - 0.1; A.yOff = (cr >= 0 ? 1 : -1) * Math.PI / 2; }
+        else if (p.eu ? jl > 0.3 && fr < -0.45 : (ct > 0.35 && r < 0.45)) A.var = 'fade'; }
       if (p.eu && tipo === 'pulo') A.tPulo = clamp(A.alvoMed - 0.27, 0.12, 0.6);   // o pulo do jogador: o ponto mais alto chega junto com a força certa
       if (tipo === 'bandeja' || tipo === 'enterrada') { const ax = H.x - H.s * (tipo === 'enterrada' ? 0.45 : 0.9), dd = Math.hypot(ax - p.x, p.z); A.dx = (ax - p.x) / Math.max(0.6, dd); A.dz = -p.z / Math.max(0.6, dd); A.d = d; A.dd = dd; }
       if (!p.eu && tipo === 'pulo') { const r2 = Math.random(), perf = 0.08 + p.b.arr * 0.02, ok = perf + 0.5 + p.b.arr * 0.035; A.qIA = r2 < perf ? 1 : r2 < ok ? 0 : -0.3 - Math.random() * 0.3; A.tSolta = 0.5 + Math.random() * 0.1; }
       if (!p.eu && tipo === 'lance') { A.qIA = 0; A.tSolta = 0.62; }
       // as cenas: a enterrada (2 ângulos) e a jogada diferente (um foco rápido)
-      if (tipo === 'enterrada') { if (p.eu || A.var !== 'normal' || Math.random() < 0.3) cine('enterrada', { p, H, esc: 0.4, dur: tempoEnterrada(A).solta + 0.55, durR: 3.4 }); if (A.var !== 'normal') faixa2(TX[NOME_VAR.enterrada[A.var]], '#f2c230'); }
-      else if (tipo === 'pulo' && A.var !== 'normal') { faixa2(TX[NOME_VAR.pulo[A.var]], '#f2c230'); if (p.eu || Math.random() < 0.5) cine('var', { p, esc: 0.5, dur: 0.75, durR: 1.8, lado: Math.random() < 0.5 ? 1 : -1 }); }
-      p.vx = p.vz = 0; G.ultArr = p;
+      if (tipo === 'enterrada') { if (p.eu || A.var !== 'normal' || Math.random() < 0.3) cine('enterrada', { p, H, esc: 0.62, dur: tempoEnterrada(A).solta + 0.35, durR: 1.9 }); if (A.var !== 'normal') faixa2(TX[NOME_VAR.enterrada[A.var]], '#f2c230'); }
+      else if (tipo === 'pulo' && A.var !== 'normal') { faixa2(TX[NOME_VAR.pulo[A.var]], '#f2c230'); }
+      p.vx = p.vz = 0; G.ultArr = p; if (P.rec) A.tRec = P.rec.agora;
       // a defesa reage: quem marca de perto pula para contestar (com um tempo de reação)
-      for (const o of G.jog) { if (o.time === p.time || o.eu || o.caido > 0 || o.acao || tipo === 'lance') continue; const dd = dist(o, p); if (dd < 1.35 && Math.random() < 0.55 + o.b.def * 0.03) o.contest = { alto: tipo === 'bandeja' || tipo === 'enterrada', t: 0.12 + (10 - o.b.def) * 0.022 + Math.random() * 0.08, p }; }
+      for (const o of G.jog) { if (o.time === p.time || o.eu || o.caido > 0 || o.acao || tipo === 'lance') continue; const dd = dist(o, p); if (dd < 1.35 && Math.random() < 0.55 + o.b.def * 0.03) o.contest = { alto: tipo === 'bandeja' || tipo === 'enterrada', t: (0.12 + (10 - o.b.def) * 0.022 + Math.random() * 0.08) * (o.time !== timeEu() ? G.D.reage : 1), p }; }
     }
     function soltarArremesso(p) {
       const A = p.acao; if (!A || A.solto) return; A.solto = true; const H = A.H, B = G.bola;
@@ -816,20 +837,19 @@
       // (8.0.22) o jogador: a força. Na medida = perfeito; perto = normal; longe da força certa = erra para o lado da força (forte: passa do
       //   aro, bate na tabela ou por cima dela; fraco: cai antes do aro). A mira é sempre na direção da cesta, com a curva certa.
       if (p.eu && A.erroF != null && (A.tipo === 'pulo' || A.tipo === 'lance')) { const ae = Math.abs(A.erroF); q = ae <= A.janela ? 1 : ae <= A.janela * 2.4 ? 0 : -1; if (q < 0) A.forca = Math.sign(A.erroF) * clamp(0.3 + (ae - A.janela * 2.4) * 4.2, 0.3, 2.4);
-        P.medRes = { t: 0.95, med: A.med, alvo: A.alvoMed, k: q >= 1 ? TX.ePerfeito : A.forca > 0 ? TX.fForte : A.forca < 0 ? TX.fFraco : TX.fCerto, cor: q >= 1 ? '#4fd08a' : q >= 0 ? '#f4f4f0' : '#e84f3a' }; if (P.hud) P.hud.cache.mRes = false; }
+        P.medRes = { t: 0.95, med: A.med, alvo: A.alvoMed, k: q >= 1 ? TX.ePerfeito : A.forca > 0 ? TX.fForte : A.forca < 0 ? TX.fFraco : TX.fCerto, cor: q >= 1 ? '#4fd08a' : q >= 0 ? '#f4f4f0' : '#ff7a66' }; if (P.hud) P.hud.cache.mRes = false; }
       if (A.var === 'fade') { const ct = contestDe(p, H); ch *= 0.9 * (1 - 0.12 * ct) / Math.max(0.3, 1 - 0.35 * ct); } else if (A.var === 'costas' && A.tipo === 'pulo') ch *= 0.62; else if (A.var === 'gancho') ch *= deAro(p, H) < 2.8 ? 1.02 : 0.92;
       if (A.tipo === 'pulo' || A.tipo === 'lance') ch *= q >= 1 ? 1.28 : q >= 0 ? 1 : clamp(0.62 + q * 0.42, 0.18, 0.62);
-      if (q >= 1 && p.eu) faixaEv(TX.ePerfeito, '#4fd08a');
       ch = clamp(ch, 0.02, 0.97);
       // toco: um marcador no ar, perto e na frente, com a mão lá em cima
       let toco = null;
-      if (A.tipo !== 'lance') for (const o of G.jog) { if (o.time === p.time || o.y < 0.18 || dist(o, p) > 1.1 || o.caido > 0) continue; const fr = ((o.x - p.x) * (H.x - p.x) + (o.z - p.z) * (0 - p.z)) > 0; if (!fr) continue; const k = clamp(0.05 + o.b.sal * 0.02 + (o.b.def - p.b.arr) * 0.015 - (A.tipo === 'enterrada' ? 0.06 : 0), 0.03, 0.3) * (o.eu ? 1 : 0.6); if (Math.random() < k) { toco = o; break; } }
+      if (A.tipo !== 'lance' && !G.tut) for (const o of G.jog) { if (o.time === p.time || o.y < 0.18 || dist(o, p) > 1.1 || o.caido > 0) continue; const fr = ((o.x - p.x) * (H.x - p.x) + (o.z - p.z) * (0 - p.z)) > 0; if (!fr) continue; const k = clamp(0.05 + o.b.sal * 0.02 + (o.b.def - p.b.arr) * 0.015 - (A.tipo === 'enterrada' ? 0.06 : 0), 0.03, 0.3) * (o.eu ? 1 : 0.6); if (Math.random() < k) { toco = o; break; } }
       // falta no arremesso (quem contestou muito perto, ou o toco que pegou no braço)
       let falta = null;
-      if (A.tipo !== 'lance') for (const o of G.jog) { if (o.time === p.time || dist(o, p) > 0.95) continue; const k = (o.y > 0.15 ? 0.1 : 0.04) + o.b.f + (10 - o.b.def) * 0.006; if (Math.random() < k) { falta = o; break; } }
-      mao(p.m, true, V); mao(p.m, false, V2); const x0 = (V.x + V2.x) / 2, y0 = Math.max(V.y, V2.y) + 0.12, z0 = (V.z + V2.z) / 2;
+      if (A.tipo !== 'lance' && !G.tut) for (const o of G.jog) { if (o.time === p.time || dist(o, p) > 0.95) continue; const k = (o.y > 0.15 ? 0.1 : 0.04) + o.b.f + (10 - o.b.def) * 0.006; if (Math.random() < k) { falta = o; break; } }
+      let x0, y0, z0; if ((A.tipo === 'pulo' && A.var !== 'gancho') || A.tipo === 'lance') { maosNoAlto(p, A); x0 = V.x; y0 = V.y; z0 = V.z; } else { mao(p.m, true, V); x0 = V.x; y0 = V.y + 0.1; z0 = V.z; }   // (a bola sai de onde ela está desenhada: nas duas mãos, ou na mão que sobe)
       B.estado = 'ar'; B.dono = null; B.x = x0; B.y = y0; B.z = z0; B.ult = p; B.bloq = -1; B.rolou = {};
-      B.arr = { p, pts: A.pts, longe: !!A.longe, tipo: A.tipo, cesta: false, contou: false, tocou: false, H, limpo: !(G.Q.modo === 3 && G.limpar[p.time]), falta, t: 0, airball: true, var: A.var, assist: B.assist && G.t - B.assist.t < 5 && B.assist.de !== p ? B.assist.de : null };
+      B.arr = { p, pts: A.pts, longe: !!A.longe, tipo: A.tipo, cesta: false, contou: false, tocou: false, H, limpo: A.tipo === 'lance' || !(G.Q.modo === 3 && G.limpar[p.time]), falta, t: 0, tRec: A.tRec, airball: true, var: A.var, assist: B.assist && G.t - B.assist.t < 5 && B.assist.de !== p ? B.assist.de : null };
       p.ps.arr++; G.cron = Math.max(G.cron, 0.01);
       if (toco) {                                                         // a bola sai para o lado e para baixo
         const a = Math.atan2(-z0, H.x - x0) + (Math.random() - 0.5) * 2.2, v = 3 + Math.random() * 2; B.estado = 'solta'; B.vx = -Math.cos(a) * v * 0.6; B.vz = Math.sin(a) * v; B.vy = 1.2 + Math.random(); B.arr.airball = false;
@@ -837,35 +857,37 @@
         if (falta && falta === toco) marcarFalta(falta, p, A.pts, false);
         return;
       }
-      const vai = !A.forca && Math.random() < ch; B.arr.cesta = vai;
+      const vai = !A.forca && (G.tut && p.eu && q >= 0 ? true : Math.random() < ch); B.arr.cesta = vai;
       // para onde mirar: no meio (cesta limpa), um pouco para dentro (bate e cai) ou fora (bate e sai; longe demais = airball)
       let ex = 0, ez = 0;
       if (vai) { const r = Math.random() * 0.055, a = Math.random() * 6.283; ex = Math.cos(a) * r; ez = Math.sin(a) * r; }
-      else { const ruim = q < -0.5 && Math.random() < 0.5, r = ruim ? 0.55 + Math.random() * 0.5 : R_ARO * (0.93 + Math.random() * 0.98), a = Math.random() * 6.283; ex = Math.cos(a) * r; ez = Math.sin(a) * r; }
+      else {                                                               // (8.21.0) o erro fica NA LINHA do arremesso (curto ou comprido, um pouquinho aberto): antes ele saía para qualquer lado, sorteado
+        const dx = H.x - x0, dz = -z0, l = Math.hypot(dx, dz) || 1, ruim = q < -0.5 && Math.random() < 0.5, c = (Math.random() < 0.5 ? -1 : 1) * (ruim ? 0.55 + Math.random() * 0.4 : R_ARO * (0.95 + Math.random() * 0.7)), a = (Math.random() - 0.5) * 0.22; ex = dx / l * c - dz / l * a; ez = dz / l * c + dx / l * a; }
       if (A.forca) { const dx = H.x - x0, dz = -z0, l = Math.hypot(dx, dz) || 1; ex = dx / l * A.forca + (Math.random() - 0.5) * 0.12; ez = dz / l * A.forca + (Math.random() - 0.5) * 0.12; }   // (8.0.22) forte ou fraco: na linha da cesta
-      { const tt = p.time, vira = A.tipo !== 'lance' && G.pts[tt] <= G.pts[1 - tt] && G.pts[tt] + A.pts > G.pts[1 - tt]; if (A.tipo === 'pulo' && (A.longe || vira) && (vai || (p.eu && !A.forca && Math.random() < 0.15)) && (p.eu || vira || G.t - G.tCineFim > 5)) B.arr.voo = true; }   // (8.0.22) a cena da bola caindo: a de 3 e a da virada
       // a parábola pelo ponto mais alto (assim a bola sempre DESCE no aro, por cima do ferro da frente)
       const tx = H.x + ex, tz = ez, ty = Y_ARO + 0.02, dh = Math.hypot(tx - x0, tz - z0);
       const topo = Math.max(y0, ty) + clamp(0.85 + dh * 0.13, 0.9, 2.3), vy0 = Math.sqrt(2 * G_BOLA * Math.max(0.05, topo - y0)), Tv = vy0 / G_BOLA + Math.sqrt(2 * Math.max(0.01, topo - ty) / G_BOLA);
       B.vx = (tx - x0) / Tv; B.vz = (tz - z0) / Tv; B.vy = vy0;
-      if (A.tipo === 'enterrada') { B.x = H.x - H.s * 0.08; B.z = 0; B.y = Y_ARO + 0.28; B.vx = 0; B.vz = 0; B.vy = vai ? -5 : 2.5; if (!vai) { B.vx = -H.s * 2.4; B.vy = 3; } }
+      if (A.tipo === 'enterrada') { B.crava = { t: 0, x: B.x, y: B.y, z: B.z, vai }; B.estado = 'crava'; }   // (8.21.0) a mão leva a bola até o aro em um décimo de segundo (antes ela aparecia lá em cima de repente)
       if (falta) B.arr.falta = falta;
       som('toque', 0.15);
     }
     function cesta() {
       const B = G.bola, A = B.arr; if (!A || A.contou) return; A.contou = true; A.cestaReal = true;
       const p = A.p, t = p.time; let pts = A.pts;
+      if (G.tut) { for (const rr of P.redes) if (Math.abs(rr.m.position.x - A.H.x) < 0.1) rr.t = 0; faixaEv(A.tipo === 'enterrada' ? TX.eEnterrada : TX.eCesta, '#4fd08a', A.tipo === 'enterrada'); som('palmas', 0.4, 1.2); faiscas(A.H.x, Y_ARO - 0.1, 0, 18, 'ouro', 2); G.tut.cesta(A); return; }
       if (!A.limpo) { faixaEv(TX.eLimpar, '#e84f3a'); som('apito', 0.3); falar(p, 'erro'); pts = 0; }
       if (pts > 0) {
         G.pts[t] += pts; p.ps.pts += pts; p.ps.cest++; if (A.longe) p.ps.a3++; if (A.assist && A.assist.time === t) A.assist.ps.ast++;
-        const lidera = G.pts[0] > G.pts[1] ? 0 : G.pts[1] > G.pts[0] ? 1 : G.liderou; const virou = lidera !== G.liderou && G.liderou >= 0 && lidera === t; G.liderou = lidera;
+        const lidera = G.pts[0] > G.pts[1] ? 0 : G.pts[1] > G.pts[0] ? 1 : G.liderou; const virou = lidera !== G.liderou && G.liderou >= 0 && lidera === t; G.liderou = lidera; const decide = (G.Q.modo === 3 && G.alvo && G.pts[t] >= G.alvo) || G.morteSubita || (G.tempo <= 0.05 && G.periodo === G.nPer);
+        if (A.tipo !== 'lance' && A.tRec != null && (decide || virou || A.tipo === 'enterrada' || (A.longe && (p.eu || A.var !== 'normal')))) { if (decide) G.repFim = { p, H: A.H, t0: A.tRec, t1: P.rec.agora }; else pedirReplay(p, A.H, A.tRec, P.rec.agora); }
         const fir = A.var && A.var !== 'normal' && Math.random() < 0.6;   // (8.0.22) os efeitos: a enterrada e a de 3 tremem, piscam e soltam faíscas; o aro balança
         if (A.tipo === 'lance') { torcidaTime(t, false); }
         else if (A.tipo === 'enterrada') { faixaEv(TX.eEnterrada, '#e84f3a', true); som('gol', 0.7); torcidaTime(t, true); falar(p, fir ? 'firula' : 'enterrada', true); tremer(0.2); flash('#ffffff', 0.5); faiscas(A.H.x, Y_ARO, 0, 46, 'fogo', 4); for (const Ar of P.aros) if (Math.abs(Ar.x - A.H.x) < 0.1) Ar.wob = 1; }
-        else if (A.longe) { faixaEv(G.Q.modo === 3 ? TX.eLonge : TX.eTres, '#f2c230', true); som('ohh'); torcidaTime(t, true); falar(p, fir ? 'firula' : G.Q.modo === 3 ? 'cesta' : 'tres', true); tremer(0.09); flash('#f2c230', 0.26); faiscas(A.H.x, Y_ARO - 0.1, 0, 30, 'ouro', 3); for (const Ar of P.aros) if (Math.abs(Ar.x - A.H.x) < 0.1) Ar.wob = 0.35; }
-        else { faixaEv(TX.eCesta, '#f2c230', fir); som('palmas', 0.35, 1.2); torcidaTime(t, false); faiscas(A.H.x, Y_ARO - 0.2, 0, 10, 'ouro', 1.6); if (!p.eu || fir) falar(p, fir ? 'firula' : 'cesta', true); }
+        else if (A.longe) { faixaEv(G.Q.modo === 3 ? TX.eLonge : TX.eTres, '#f2c230', p.eu || virou); som('ohh'); torcidaTime(t, true); falar(p, fir ? 'firula' : G.Q.modo === 3 ? 'cesta' : 'tres', true); tremer(0.09); flash('#f2c230', 0.26); faiscas(A.H.x, Y_ARO - 0.1, 0, 30, 'ouro', 3); for (const Ar of P.aros) if (Math.abs(Ar.x - A.H.x) < 0.1) Ar.wob = 0.35; }
+        else { faixaEv(TX.eCesta, '#f2c230'); som('palmas', 0.35, 1.2); torcidaTime(t, false); faiscas(A.H.x, Y_ARO - 0.2, 0, 10, 'ouro', 1.6); if (!p.eu || fir) falar(p, fir ? 'firula' : 'cesta', true); }
         if (p.eu && A.tipo !== 'lance') { const tm = G.jog.filter((q) => q.time === t && !q.eu); if (tm.length) setTimeout(() => { if (G && G.estado !== 'fim') falar(pk(tm), 'cestaEu', true, G.eu.nome); }, 700); }
-        if (virou) { faixaEv(TX.eVirada, '#4fd08a', true); tremer(0.07); const q = pk(doTime(t).filter((q) => !q.eu)); if (q) setTimeout(() => { if (G && G.estado !== 'fim') falar(q, 'virada', true); }, 1400); }
+        if (virou) { faixaEv(TX.eVirada, '#4fd08a', A.tipo !== 'enterrada' && !A.longe); tremer(0.07); const q = pk(doTime(t).filter((q) => !q.eu)); if (q) setTimeout(() => { if (G && G.estado === 'jogo' && q.m) falar(q, 'virada', true); }, 1400); }
         if (A.falta && A.tipo !== 'lance') { faixaEv(TX.eMaisUm, '#f2c230'); }
         p.comemora = A.tipo === 'lance' ? 0 : 1.1; p.gesto = A.longe && G.Q.modo === 5 ? 'tres' : A.tipo === 'enterrada' ? 'bracos' : 'punho';
         if (A.tipo !== 'lance') {                                         // o "toca aqui": o companheiro mais perto bate na mão de quem fez a cesta
@@ -877,7 +899,7 @@
       if (fimPorPontos()) return;
       if (A.tipo === 'lance') return;                                     // o lance livre: quem decide o que vem depois é o tickParada
       if (A.falta) return;                                               // "e mais um": o lance livre vem depois (o tick marca a falta)
-      if (G.tempo <= 0 && !G.morteSubita && G.estado === 'jogo') { fimDoTempo(); return; }   // (8.0.21) a cesta no estouro do tempo: vale e o período acaba ali
+      if (G.tempo <= 0 && !G.morteSubita && G.estado === 'jogo') { fimDoTempo(); if (G.fim || G.estado !== 'jogo') return; }   // (8.0.21) a cesta no estouro do tempo: vale e o período acaba ali · (8.21.0) se ela empatou, vem a morte súbita e a bola é do outro time
       depoisDaCesta(1 - t, A.H);
     }
     function depoisDaCesta(time, H) {
@@ -888,6 +910,7 @@
 
     // ---------------------------------------------------------------- faltas e lances livres
     function marcarFalta(quem, vitima, nLances, naoArr) {
+      if (G.tut) return;
       G.faltas[quem.time]++; som('apito', 0.35); faixaEv(TX.eFalta, '#e84f3a'); quem.ps.fal = (quem.ps.fal | 0) + 1;
       falar(vitima, 'falta', true); setTimeout(() => { if (G && quem.m) falar(quem, 'faltaFez', true); }, 1100);
       quem.protesta = 1.4; vitima.protesta = 1.2;
@@ -898,13 +921,14 @@
     }
     function proximoLance() {
       const L = G.lances; if (!L || L.n <= 0) { G.lances = null; return false; }
-      const p = L.p, H = aroDe(p.time); L.n--; p.x = H.x - H.s * 4.225; p.z = 0; p.vx = p.vz = 0; p.yaw = Math.atan2(0, H.x - p.x); pegar(p, 'lance'); G.atk = p.time; comecarLanceMira(p);
+      const p = L.p, H = aroDe(p.time); L.n--; G.limpar[p.time] = false; p.x = H.x - H.s * 4.225; p.z = 0; p.vx = p.vz = 0; p.yaw = Math.atan2(0, H.x - p.x); pegar(p, 'lance'); G.atk = p.time; comecarLanceMira(p);
       return true;
     }
     function comecarLanceMira(p) { p.acao = null; p.prontoLance = 0.6; }
 
     // ---------------------------------------------------------------- AS PARADAS (cesta no 5x5, bola fora, falta, lance, check, intervalo)
     function parar(tipo, o) {
+      if (G.tut) { G.tut.devolver(); return; }
       G.vivo = false; G.parada = Object.assign({ tipo, t: 0 }, o || {}); G.estado = 'parada'; if (G.mira) fecharMira();
       for (const q of G.jog) if (q.acao && !q.acao.solto && q.acao.H) q.acao = null;   // (8.0.21) quem armava um arremesso desarma
       const Pd = G.parada, H = o && o.H;
@@ -1067,8 +1091,9 @@
       const ch = clamp(0.2 + (p.b.def - h.b.dri) * 0.035 + (p.b.mao - 5) * 0.015 - (atras ? 0.06 : 0) - (h.acao && h.acao.tipo === 'drible' && !(h.exposto > 0) ? 0.1 : 0) + (h.exposto > 0 ? 0.2 : 0), 0.04, 0.6);   // (8.0.22) o drible lido (exposto) entrega a bola
       const fal = clamp(0.08 + (10 - p.b.def) * 0.01 + p.b.f + (atras ? 0.07 : 0), 0.03, 0.35);
       const r = Math.random();
+      if (G.tut) { if (p.eu) pegar(p, 'roubo'); faixaEv(TX.eRoubo, '#4fd08a', true); return; }
       if (r < fal) { marcarFalta(p, h, 0, true); return; }
-      if (r < fal + ch) { pegar(p, 'roubo'); p.ps.rou++; faixaEv(TX.eRoubo, '#4fd08a', h.eu || p.eu); som('uuh', 0.5); falar(p, 'roubo', true); tremer(0.05); torcidaTime(p.time, false); return; }
+      if (r < fal + ch * (p.eu ? 1.15 : p.time !== timeEu() ? kIA(p) : 1)) { pegar(p, 'roubo'); p.ps.rou++; faixaEv(TX.eRoubo, '#4fd08a', h.eu || p.eu); som('uuh', 0.5); falar(p, 'roubo', true); tremer(0.05); torcidaTime(p.time, false); return; }
       p.lento = 0.5;
     }
     // (8.0.22, pedido do Herick) OS DRIBLES (como no futebol: vários, cada um com o seu jeito). O botão DRIBLE escolhe pelo joystick:
@@ -1106,15 +1131,16 @@
     function driblar(p, dx, dz) {
       if (p.acao || (p.tCross || 0) > 0 || G.bola.dono !== p || G.estado !== 'jogo') return;
       const e = escolherDrible(p, dx, dz), D = DRB[e.mv], l = Math.hypot(e.dx, e.dz) || 1;
+      if (G.tut && p.eu) G.tut.dr.add(e.mv);
       const combo = G.t - (p.tDrbFim || -9) < 1.3 ? Math.min(3, (p.combo || 0) + 1) : 0; p.combo = combo; p.ultDrb = e.mv;
       p.acao = { tipo: 'drible', mv: e.mv, t: 0, dx: e.dx / l, dz: e.dz / l, dur: D.dur, de: p.mDir, lado: Math.random() < 0.5 ? 1 : -1 };
       if (e.mv === 'cross' || e.mv === 'pernas' || e.mv === 'costas') p.mDir = !p.mDir;
       p.tCross = D.dur + 0.25; p.f = clamp(p.f - D.f * gastoDe(p), 0, 1); som('drible');
       if (e.mv === 'step') { p.vy = Math.sqrt(2 * 9.8 * 0.12); p.y = 0.001; }   // o pulinho para trás
-      if (p.eu) { if (combo >= 1) faixa2(fmt(T(TX.combo), combo + 1) + ' · ' + T(TX[D.k]), '#f2c230', true); else faixa2(TX[D.k]); if (!G.dDri) { G.dDri = true; mostrarDica(TX.dicaDri); } }
+      if (p.eu) { if (combo >= 1) faixa2(fmt(T(TX.combo), combo + 1) + ' · ' + T(TX[D.k]), '#f2c230', true); else faixa2(TX[D.k]); }
       // o marcador da bola: cai ("quebrou o tornozelo"), fica para trás, ou lê o drible
       let df = null, dm = 1.6; for (const o of G.jog) if (o.time !== p.time && o.caido <= 0) { const d = dist(o, p); if (d < dm) { dm = d; df = o; } }
-      if (!df) return;
+      if (!df || G.tut) return;
       const ch = clamp(D.anc + (p.b.dri - df.b.def) * 0.04 + (df.lento > 0 ? 0.12 : 0) + combo * 0.05 + (df.y > 0.05 ? 0.1 : 0) + (df.acao && df.acao.tipo === 'roubo' ? 0.12 : 0), 0.02, 0.5);
       const le = D.risco * clamp(1 + (df.b.def - p.b.dri) * 0.12, 0.4, 2), r = Math.random();
       if (r < ch) tornozelo(p, df);
@@ -1126,7 +1152,7 @@
       df.caido = 1.4; df.acao = null; df.vx *= 0.2; df.vz *= 0.2;
       { const dx = df.x - p.x, dz = df.z - p.z, l = Math.hypot(dx, dz) || 1; if (l < 1.5) { df.x = p.x + dx / l * 1.5; df.z = p.z + dz / l * 1.5; } df.yaw = Math.atan2(-dz, dx) + (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2; }   // (revisor 3D) cai de lado, longe das pernas de quem driblou
       faixaEv(TX.eTornozelo, '#e84f3a', true); som('ole', 0.7); torcidaTime(p.time, true); tremer(0.13); flash('#e84f3a', 0.32);
-      if (p.eu || df.eu || Math.random() < 0.5) cine('tornozelo', { p, q: df, esc: 0.28, dur: 0.72, durR: 2.6, lado: Math.random() < 0.5 ? 1 : -1 });
+      if (p.eu || df.eu || Math.random() < 0.5) cine('tornozelo', { p, q: df, esc: 0.45, dur: 0.6, durR: 1.6 });
       const tm = G.jog.filter((q) => q !== p && q.time === p.time && !q.eu); const q = pk(tm.length ? tm : [p]); setTimeout(() => { if (G && q.m) falar(q, 'tornozelo', true); }, 300);
     }
 
@@ -1198,10 +1224,10 @@
           corre = Math.hypot(tx - p.x, tz - p.z) > 2.8; k = comB ? 1 : 0.9; }
         // a ajuda: alguém entrou livre no garrafão
         const h = B.dono; p.ajuda = null;
-        if (h && h.time !== p.time && h !== p.marca && deAro(h, H) < 3.2) { const md = h.marca, perto = md ? deAro(md, H) > deAro(h, H) + 0.6 : true; if (perto && !p.eu && p.marca && deAro(p.marca, H) > 3) { const ajudante = G.jog.filter((q) => q.time === p.time && !q.eu && q !== md).sort((a, b) => dist(a, h) - dist(b, h))[0]; if (ajudante === p) { p.ajuda = h; tx = h.x + (H.x - h.x) * 0.3; tz = h.z * 0.7; corre = true; } } }
+        if (h && h.time !== p.time && h !== p.marca && deAro(h, H) < 3.2) { const md = h.marca, perto = md ? deAro(md, H) > deAro(h, H) + 0.6 : true; if (perto && !p.eu && p.marca && deAro(p.marca, H) > 3) { let ajudante = null, da = 1e9; for (const q of G.jog) if (q.time === p.time && !q.eu && q !== md) { const e = dist(q, h); if (e < da) { da = e; ajudante = q; } } if (ajudante === p) { p.ajuda = h; tx = h.x + (H.x - h.x) * 0.3; tz = h.z * 0.7; corre = true; } } }
         if (B.estado === 'ar' && B.arr) { tx = lerp(tx, H.x - H.s * 1.6, 0.55); tz = lerp(tz, 0, 0.4); }
         // roubar e contestar
-        p.pensa -= dt; if (p.pensa <= 0) { p.pensa = 0.3 + Math.random() * 0.2; if (h && h.time !== p.time && dist(p, h) < 1.25 && B.estado === 'mao' && (!h.acao || h.acao.tipo === 'drible') && Math.random() < (0.018 + p.b.def * 0.005) * (h.eu ? 2.3 : 1) * (h.exposto > 0 ? 3 : 1)) roubar(p); }   // (8.0.22, pedido do Herick) a IA tenta tomar a bola do jogador
+        p.pensa -= dt; if (p.pensa <= 0) { p.pensa = 0.3 + Math.random() * 0.2; if (h && h.time !== p.time && dist(p, h) < 1.25 && B.estado === 'mao' && (!h.acao || h.acao.tipo === 'drible') && Math.random() < (0.018 + p.b.def * 0.005) * (h.eu ? { facil: 1.1, normal: 2.1, dificil: 2.8, lenda: 3.4 }[G.D.id] : 1) * (h.exposto > 0 ? 3 : 1)) roubar(p); }   // (8.0.22, pedido do Herick) a IA tenta tomar a bola do jogador
       }
       if (p.persegue && (B.estado === 'solta' || (B.estado === 'ar' && B.arr && (B.arr.tocou || B.vy < -1)))) { tx = B.x + B.vx * 0.2; tz = B.z + B.vz * 0.2; corre = true; k = 1; }
       if (p.contest) { p.contest.t -= dt; if (p.contest.t <= 0) { const sh = p.contest.p, cA = p.contest.alto; p.contest = null; if (sh.acao && !sh.acao.solto && dist(p, sh) < 1.6) { pular(p, cA ? 0.42 + p.b.sal * 0.05 : 0.3 + p.b.sal * 0.045); if (p.acao) p.acao.tipo = 'toco'; } } }
@@ -1285,16 +1311,17 @@
     function efeitoToco(o, p) {
       const B = G.bola; o.ps.toc++; faixaEv(TX.eBloq, '#e84f3a', true); som('uuh', 0.8); torcidaTime(o.time, true); tremer(0.12); flash('#f4f4f0', 0.3); faiscas(B.x, B.y, B.z, 16, 'azul', 2.6);
       falar(o, 'toco', true); setTimeout(() => { if (G && p.m) falar(p, 'tocado'); }, 900); G.ultToque = o; B.ult = o;
-      if (o.eu || p.eu || Math.random() < 0.5) cine('bloq', { p, q: o, esc: 0.28, dur: 0.6, durR: 2.2, lado: Math.random() < 0.5 ? 1 : -1 });
+      if (o.eu || p.eu || Math.random() < 0.5) cine('bloq', { p, q: o, esc: 0.45, dur: 0.45, durR: 1.4 });
     }
     function bloquear(o) {
       const B = G.bola, A = B.arr, p = A.p, H = A.H, a = Math.atan2(B.z, B.x - H.x) + (Math.random() - 0.5) * 1.6, v = 3.4 + Math.random() * 2;
-      B.estado = 'solta'; B.vx = Math.cos(a) * v; B.vz = Math.sin(a) * v; B.vy = 0.4 + Math.random() * 1.4; A.airball = false; A.tocou = true; A.bloq = true; A.voo = false; if (A.falta === o) A.falta = null;
+      B.estado = 'solta'; B.vx = Math.cos(a) * v; B.vz = Math.sin(a) * v; B.vy = 0.4 + Math.random() * 1.4; A.airball = false; A.tocou = true; A.bloq = true; if (A.falta === o) A.falta = null;
       efeitoToco(o, p);
     }
     function aoAirball(p) { faixaEv(TX.eAirball, '#e84f3a'); som('vaia', 0.35, 1.2); const ops = doTime(1 - p.time).filter((q) => !q.eu); if (ops.length) falar(pk(ops), 'airball', true); }
     function fisicaBola(dt) {
       const B = G.bola; if (B.estado === 'mao' || B.estado === 'morta') return;
+      if (B.estado === 'crava') { const c = B.crava, H = B.arr.H; c.t += dt; const k = Math.min(1, c.t / 0.1); B.arr.p.x += H.s * 2 * Math.min(dt, 0.1); B.x = lerp(c.x, H.x - H.s * 0.06, k); B.z = lerp(c.z, 0, k); B.y = lerp(c.y, Y_ARO + 0.24, k); if (k >= 1) { B.estado = 'ar'; B.vx = c.vai ? 0 : -H.s * 2.4; B.vz = 0; B.vy = c.vai ? -5 : 3; if (!c.vai) { B.arr.tocou = true; som('trave', 6); } } return; }
       const n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n; for (let i = 0; i < n; i++) { passoBola(h); if (B.estado === 'mao' || B.estado === 'morta') return; }
       if (B.arr) B.arr.t += dt;
       if (B.estado === 'ar' && B.arr && !B.arr.tocou && B.arr.tipo !== 'lance' && B.arr.t < 0.55 && B.vy > -1.2) {   // (8.0.22) o toco de verdade
@@ -1317,11 +1344,11 @@
       }
       // bola fora
       if (B.saiDe > 0) B.saiDe -= dt;
-      const Q = G.Q; if (!(B.saiDe > 0) && B.estado !== 'mao' && B.y < 1.1 && (B.x < Q.x0 - 0.05 || B.x > Q.x1 + 0.05 || Math.abs(B.z) > Q.z1 + 0.05)) bolaFora(B.ult);
+      const Q = G.Q; if (!(B.saiDe > 0) && B.estado !== 'mao' && ((B.y <= R_B + 0.03 && (B.x < Q.x0 || B.x > Q.x1 || Math.abs(B.z) > Q.z1)) || B.x < Q.x0 - 1.6 || B.x > Q.x1 + 1.6 || Math.abs(B.z) > Q.z1 + 1.6)) bolaFora(B.ult);   // (8.21.0) só é fora quando a bola TOCA o chão na linha (ou passa longe): antes bastava estar baixa no ar, e ela "saía" sem ter saído
       if (Math.abs(B.x) > 30 || Math.abs(B.z) > 25) bolaFora(B.ult);
     }
     function bolaFora(ult) {
-      if (G.estado !== 'jogo' || G.fim) return; const B = G.bola; if (B.arr && B.arr.falta && !B.arr.faltaFeita) return;
+      if (G.tut) { G.tut.devolver(); return; } if (G.estado !== 'jogo' || G.fim) return; const B = G.bola; if (B.arr && B.arr.falta && !B.arr.faltaFeita) return;
       const time = ult ? 1 - ult.time : 1 - G.atk; faixaEv(TX.eSaiu, '#e84f3a'); som('apito', 0.25);
       parar(G.Q.modo === 3 ? 'check' : 'repor', { time, x: B.x, z: B.z, lateral: true });
     }
@@ -1393,14 +1420,14 @@
       m.corpo.rotation.z = corpo; m.bracoE.rotation.z = zE; m.bracoD.rotation.z = zD; m.bracoE.rotation.x = xE; m.bracoD.rotation.x = xD;
       if (cxE || cxD) { usarCotovelo(m.bracoE, cxE, 0); usarCotovelo(m.bracoD, cxD, 0); } else { cot(m.bracoE, 0, cE); cot(m.bracoD, 0, cD); }
       usarCabeca(m, cab);
-      r.position.set(p.x, Math.max(-0.65, p.y + yb), p.z); r.rotation.y = p.yaw + giro;
+      r.position.set(p.x, Math.max(-0.65, p.y + yb), p.z); r.rotation.y = p.yaw + giro; m.longe = !!p.oculto; r.visible = !p.oculto;   // (a cidade liga todos os bonecos dela a cada quadro, menos os marcados com 'longe')
     }
     // para onde cada um olha (gira devagar)
     function virar(p, dt) {
       if (p.caido > 0) return;                                            // (8.0.22) caído fica virado para onde caiu
       const B = G.bola, sp = Math.hypot(p.vx, p.vz); let alvo = null;
       if (p.comemora > 0 && p.gesto === 'toca') { const cp = G.jog.filter((q) => q !== p && q.time === p.time && q.comemora > 0 && q.gesto === 'toca').sort((a, b) => dist(a, p) - dist(b, p))[0]; alvo = cp ? Math.atan2(-(cp.z - p.z), cp.x - p.x) : SUL; }
-      else if (p.comemora > 0 || G.estado === 'fim') alvo = SUL;
+      else if (p.comemora > 0 || G.estado === 'fim' || G.estado === 'cena') alvo = SUL;
       else if (p.acao && p.acao.H) alvo = Math.atan2(p.acao.H.x === undefined ? 0 : -(0 - p.z), p.acao.H.x - p.x) + (p.acao.yOff || 0);   // (8.0.22) o gancho de lado, o arremesso de costas
       else if (G.atk !== p.time && p.marca && G.estado === 'jogo') { const o = B.dono || p.marca; alvo = Math.atan2(-(o.z - p.z), o.x - p.x); }
       else if (sp > 0.6) alvo = Math.atan2(-p.vz, p.vx);
@@ -1418,13 +1445,16 @@
       B.x = x; B.y = Math.max(R_B, y); B.z = z;
     }
     // a bola na mão (driblando ou segurando)
+    // (8.21.0, revisor 3D) o arremesso: a bola entre as mãos sai da frente do peito e sobe pela FRENTE da testa (o meio das mãos, com os braços no alto, passa por dentro da cabeça)
+    function maosNoAlto(p, A) { mao(p.m, true, V); mao(p.m, false, V2); const tp = A.tipo === 'lance' ? 0.28 : A.tPulo || 0.28, u = clamp((A.t - tp + 0.12) / 0.16, 0, 1); V.x = (V.x + V2.x) / 2 + Math.cos(p.yaw) * 0.3 * u; V.z = (V.z + V2.z) / 2 - Math.sin(p.yaw) * 0.3 * u; V.y = (V.y + V2.y) / 2 + 0.02 + 0.13 * u; return V; }
     function bolaNaMao(p, dt) {
       const B = G.bola, m = p.m, A = p.acao; m.raiz.updateMatrixWorld(true);
       const segura = (A && (A.tipo === 'pulo' && A.H || A.tipo === 'lance' || A.tipo === 'passe' || A.tipo === 'bandeja' || A.tipo === 'enterrada')) || G.estado === 'parada' || G.estado === 'fim';
       if (segura) {
         if (A && (A.tipo === 'bandeja' || A.tipo === 'enterrada')) { const tm = tempoEnterrada(A); if ((A.var === 'costas' || A.var === 'pernas') && A.t < tm.pulo) { bolaEntre(p, A.var, clamp(A.t / tm.pulo, 0, 1), false); return; } mao(m, true, V); B.x = V.x; B.y = V.y + 0.1; B.z = V.z; }
         else if (A && A.var === 'gancho' && A.pulou) { mao(m, true, V); B.x = V.x; B.y = V.y + 0.1; B.z = V.z; }   // (revisor 3D) o gancho: a bola na mão que sobe (no meio das duas ficava no rosto)
-        else { mao(m, true, V); mao(m, false, V2); B.x = (V.x + V2.x) / 2; B.z = (V.z + V2.z) / 2; B.y = (V.y + V2.y) / 2 + (A && A.tipo !== 'passe' && A.t > 0.28 ? 0.13 : 0.02); }
+        else if (A && A.tipo !== 'passe') { maosNoAlto(p, A); B.x = V.x; B.y = V.y; B.z = V.z; }
+        else { mao(m, true, V); mao(m, false, V2); B.x = (V.x + V2.x) / 2; B.z = (V.z + V2.z) / 2; B.y = (V.y + V2.y) / 2 + 0.02; }
         return;
       }
       if (A && A.tipo === 'drible') {                                     // (8.0.22) a bola dos dribles: de uma mão para a outra (pela frente, entre as pernas, pelas costas)
@@ -1445,7 +1475,7 @@
       let c = P.cC || (P.cC = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 });   // (8.0.21) o mesmo objeto a cada quadro
       c.px = X0 + P.cx; c.py = tres ? 8.2 : 9.6; c.pz = (tres ? 13.8 : 16.6) + P.cz; c.tx = X0 + P.cx + (tres ? 0.4 : 0); c.ty = tres ? 0.3 : 0.4; c.tz = -0.9 + P.cz * 0.5;
       const fx2 = c.tx - c.px, fz2 = c.tz - c.pz, fl = Math.hypot(fx2, fz2) || 1, F = P.camF || (P.camF = { x: 0, z: -1 }); F.x = fx2 / fl; F.z = fz2 / fl;   // (para o joystick andar para onde a tela mostra: sempre a da TV, também durante as cenas)
-      if (G.cine) c = cineCam(G.cine);                                    // (8.0.22) a cena
+      const cd = DIR.cam(); if (cd) { c = cd; FO.k = 0; } else c = camFoco(c, d);   // (8.21.0) a cena tem o plano dela; em jogo é sempre a câmera da TV, que chega perto nas jogadas grandes
       if (P.shake) { const k = P.shake, cs = P.cS || (P.cS = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0 }); cs.px = c.px + (Math.random() - 0.5) * 2 * k; cs.py = c.py + (Math.random() - 0.5) * 2 * k; cs.pz = c.pz + (Math.random() - 0.5) * k; cs.tx = c.tx + (Math.random() - 0.5) * 2.4 * k; cs.ty = c.ty + (Math.random() - 0.5) * 2.4 * k; cs.tz = c.tz; c = cs; }   // (8.0.22) o tremor
       if (!(isFinite(c.px) && isFinite(c.py) && isFinite(c.pz) && isFinite(c.tx) && isFinite(c.ty) && isFinite(c.tz))) c = P.cC;   // (um NaN aqui quebra o uniform do recorte: KB do boliche)
       P.ultCam = c; return c;
@@ -1454,85 +1484,42 @@
     // ================================================================ OS CONTROLES E A HUD
     const U = { jx: 0, jz: 0, corre: false, ev: [], tec: {}, pad: null, joyId: null };
     function css() {
-      if (document.getElementById('bqCss')) return; const st = document.createElement('style'); st.id = 'bqCss';
-      st.textContent = '#bqHud{position:fixed;inset:0;z-index:13;pointer-events:none;font:700 13px/1.2 var(--font-display,monospace);color:#f4f4ec;user-select:none;-webkit-user-select:none;touch-action:none}'
-        + '#bqHud>*{position:absolute}#bqHud .pl{left:50%;top:calc(6px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;align-items:stretch;background:rgba(10,14,22,.9);border:2px solid #3c5a7c;white-space:nowrap}'
-        + '#bqHud .pl b{display:flex;align-items:center;gap:6px;padding:4px 10px;font-size:13px}#bqHud .pl b i{font-style:normal;font-size:20px;color:#f2c230;min-width:26px;text-align:center}#bqHud .pl b u{width:8px;height:8px;border-radius:50%;background:transparent;display:inline-block}#bqHud .pl b u.on{background:#f4f4ec}'
-        + '#bqHud .pl>span{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 10px;border-left:2px solid #3c5a7c;border-right:2px solid #3c5a7c;min-width:64px}#bqHud .pl span em{font-style:normal;font-size:17px;color:#e84f3a}#bqHud .pl span small{font-size:10px;color:#c9ced4}'
-        + '#bqHud .cr{margin-left:0;font-size:11px;color:#f2c230}#bqHud .pau{left:max(8px,env(safe-area-inset-left,0px));top:calc(6px + env(safe-area-inset-top,0px))}'
-        + '#bqHud button{pointer-events:auto;font:700 12px/1.1 var(--font-display,monospace);min-height:44px;min-width:44px;padding:4px 8px;background:rgba(20,32,46,.9);color:#f4f4ec;border:2px solid #3c5a7c;cursor:pointer;touch-action:none}'
-        + '#bqHud .bts{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(2,auto);gap:8px;align-items:end;justify-items:end}'
-        + '#bqHud .bts button{border-radius:50%;width:64px;height:64px;padding:0;font-size:10px;letter-spacing:.02em}#bqHud .bts .b1{width:80px;height:80px;background:rgba(200,53,43,.92);border-color:#f2c230;font-size:11px}#bqHud .bts .b2{background:rgba(31,90,160,.92)}#bqHud .bts .b3{background:rgba(106,63,160,.92)}#bqHud .bts .b4{background:rgba(40,60,40,.92)}#bqHud .bts .on{outline:3px solid #f4f4ec}'
-        + '#bqHud .bts button[hidden]{display:block!important;visibility:hidden}#bqHud .bts button.lg{font-size:8.5px;letter-spacing:0}#bqHud .bts .b1.lg{font-size:9.5px}#bqHud .bts button.xl{font-size:7.5px;letter-spacing:-.02em}'   // (8.0.21) os rótulos longos (ARREMESSAR, INTERCEPTER) cabem no círculo
-        + '#bqHud .joy{left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:124px;height:124px;border-radius:50%;background:rgba(12,20,32,.5);border:2px solid rgba(244,244,236,.35);pointer-events:auto;touch-action:none}#bqHud .joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(244,244,236,.75)}'
-        + '#bqHud .fol{left:max(16px,env(safe-area-inset-left,0px));bottom:calc(148px + env(safe-area-inset-bottom,0px));width:124px;height:9px;background:#0c1420;border:2px solid #f4f4ec}#bqHud .fol u{display:block;height:100%;background:#4fd08a}#bqHud .fol small{position:absolute;left:0;top:-15px;font-size:10px;color:#c9ced4}'
-        + '#bqHud .med{width:16px;height:96px;background:#0c1420;border:2px solid #f4f4ec;display:none}#bqHud .med i{position:absolute;left:0;right:0;background:#4fd08a}#bqHud .med u{position:absolute;left:0;right:0;bottom:0;background:#f2c230}'
-        + '#bqHud .fx{left:50%;top:calc(25% + env(safe-area-inset-top,0px));transform:translateX(-50%);font:700 30px/1.1 var(--font-display,monospace);color:#f2c230;text-shadow:0 3px 0 #000,0 -2px 0 #000,2px 0 0 #000,-2px 0 0 #000;white-space:nowrap;opacity:0;transition:opacity .15s}'
-        + '#bqHud .dica{left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(52vw,420px);text-align:center;font-size:11px;background:rgba(10,14,22,.78);padding:4px 8px;border:1px solid #3c5a7c}'
-        + '@media (max-height:420px){#bqHud .bts button{width:56px;height:56px}#bqHud .bts .b1{width:70px;height:70px}#bqHud .joy{width:108px;height:108px}#bqHud .fol{bottom:calc(130px + env(safe-area-inset-bottom,0px));width:108px}#bqHud .fx{font-size:24px}#bqHud .dica{max-width:40vw;font-size:10px}}'
-        + '@media (max-width:700px){#bqHud .pl b{padding:3px 6px;font-size:11px}#bqHud .pl b i{font-size:17px}#bqHud .dica{display:none}}';
-      // (8.0.22) as tarjas da cena, o clarão, a faixa que pula, a faixa pequena, o balão com a ponta, a tela de toque da mira e a barra de força
-      st.textContent += '#bqHud .lb{left:0;right:0;height:calc(7 * var(--avh,1vh));background:#000;display:none}#bqHud .lb.t{top:0}#bqHud .lb.b{bottom:0}#bqHud.cine .lb{display:block}'
-        + '#bqHud .flash{left:0;top:0;right:0;bottom:0;opacity:0;pointer-events:none}@keyframes bqFlash{0%{opacity:var(--op,.5)}100%{opacity:0}}'
-        + '#bqHud .fx.big{font-size:44px;letter-spacing:.02em;text-shadow:0 4px 0 #000,0 -3px 0 #000,3px 0 0 #000,-3px 0 0 #000,0 0 18px rgba(255,200,40,.55)}'
-        + '@keyframes bqPop{0%{transform:translateX(-50%) scale(2.1) rotate(-8deg);opacity:0}22%{transform:translateX(-50%) scale(.9) rotate(3deg);opacity:1}40%{transform:translateX(-50%) scale(1.08) rotate(-2deg);opacity:1}60%,100%{transform:translateX(-50%) scale(1) rotate(-2deg);opacity:1}}'
-        + '@keyframes bqPopP{0%{transform:translateX(-50%) scale(1.5);opacity:0}30%{transform:translateX(-50%) scale(.96);opacity:1}100%{transform:translateX(-50%) scale(1);opacity:1}}'
-        + '#bqHud .fx2{left:50%;top:calc(25% + 66px + env(safe-area-inset-top,0px));transform:translateX(-50%);font:700 16px/1.1 var(--font-display,monospace);color:#f4f4ec;text-shadow:0 2px 0 #000,0 -2px 0 #000,2px 0 0 #000,-2px 0 0 #000;white-space:nowrap;opacity:0}'
-        + '@keyframes bqPop2{0%{transform:translateX(-50%) translateY(10px);opacity:0}15%{transform:translateX(-50%) translateY(0);opacity:1}75%{transform:translateX(-50%);opacity:1}100%{transform:translateX(-50%) translateY(-6px);opacity:0}}'
-        + '#bqHud .bal{left:0;top:0;max-width:min(190px,44vw);box-sizing:border-box;padding:3px 6px 4px;background:#fff;color:#111;font:700 10px/1.25 var(--font-display,monospace);box-shadow:0 -2px 0 #111,0 2px 0 #111,-2px 0 0 #111,2px 0 0 #111,0 4px 0 rgba(0,0,0,.28);display:none;will-change:transform}'
-        + '#bqHud .bal b{display:block;font-size:8px;letter-spacing:.06em;text-transform:uppercase;color:#5a4a1a}#bqHud .bal span{display:block}'
-        + '#bqHud .cau{left:0;top:0;width:12px;height:40px;display:none;transform-origin:50% 0;filter:drop-shadow(2px 0 0 #111) drop-shadow(-2px 0 0 #111);will-change:transform}#bqHud .cau i{position:absolute;left:0;top:0;right:0;bottom:0;background:#fff;clip-path:polygon(0 0,100% 0,50% 100%)}'
-        + '#bqHud .toque{left:0;top:0;right:0;bottom:0;pointer-events:auto;display:none;touch-action:none}#bqHud.mira .toque{display:block}'
-        + '#bqHud .tag{left:0;top:0;display:none;padding:2px 6px;background:#f2c230;color:#111;font:700 11px/1.2 var(--font-display,monospace);box-shadow:0 0 0 2px #111;white-space:nowrap;will-change:transform}#bqHud.mira .tag{display:block}#bqHud .tag:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#f2c230;border-bottom:0}'
-        + '#bqHud .med u{background:linear-gradient(0deg,#4fd08a,#f2c230 55%,#e84f3a);background-size:100% 96px;background-position:bottom}#bqHud .med i{display:none;height:3px;left:-5px;right:-5px;background:#f4f4ec;box-shadow:0 0 0 1px #000}'
-        + '#bqHud .med s{position:absolute;left:22px;top:-2px;white-space:nowrap;text-decoration:none;font-size:11px;color:#f4f4ec;text-shadow:0 2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000}'
-        + '#bqHud.cine .fx{top:auto;bottom:calc(calc(7 * var(--avh,1vh)) + 14px)}#bqHud.cine .fx2{top:auto;bottom:calc(calc(7 * var(--avh,1vh)) + 66px)}#bqHud.cine .joy,#bqHud.cine .bts,#bqHud.cine .dica,#bqHud.cine .fol{opacity:.25}'   // (revisor 3D) a faixa no meio tapava o rosto, a bola e o aro da cena
-        + '@media (max-height:420px){#bqHud .fx.big{font-size:32px}#bqHud .fx2{font-size:13px;top:calc(25% + 50px)}}';
-      st.textContent += '.bqJogo #cdCtl,.bqJogo #cdArrasto,.bqJogo #cdCelular,.bqJogo #cdMapa,.bqJogo #cdHud,.bqJogo #cdEsq,.bqJogo #cdSeta,.bqJogo #cdPausa,.bqJogo #cdAviso,.bqJogo #hud,.bqJogo #mtHud{display:none!important}';
+      Quadras.css(); if (document.getElementById('bqCss')) return; const st = document.createElement('style'); st.id = 'bqCss';
+      st.textContent = '#bqHud .qCen{left:50%;top:8px;transform:translateX(-50%);height:44px;display:flex;align-items:stretch;border-radius:10px;overflow:hidden;background:rgba(12,18,32,.82);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}#bqHud .qCen .t{display:flex;align-items:center;gap:7px;padding:0 9px;font-size:11px;position:relative}#bqHud .qCen .t i{font-style:normal;font-size:24px;min-width:18px;text-align:center}#bqHud .qCen .t::after{content:"";position:absolute;left:6px;right:6px;bottom:4px;height:3px;border-radius:2px;background:var(--tc);opacity:.25}#bqHud .qCen .t.on::after{opacity:1}'
+        + '#bqHud .qCen .m{min-width:62px;padding:0 6px;background:rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}#bqHud .qCen .m em{font-style:normal;font-size:16px;line-height:1}#bqHud .qCen .m small{font-size:9px;color:#b8c6d8;line-height:1;white-space:nowrap}#bqHud .qCen .m small b{color:#ff8a6a;font-size:11px;margin-left:4px}'
+        + '#bqHud .med{left:0;top:0;width:13px;height:104px;border-radius:7px;background:rgba(12,18,32,.8);box-shadow:0 0 0 2px rgba(255,255,255,.7);display:none;will-change:transform}#bqHud .med>*{position:absolute;left:0;right:0}#bqHud .med u{bottom:0;height:100%;border-radius:7px;background:linear-gradient(0deg,#4f9ae8,#f2c230 60%,#e84f3a);clip-path:inset(100% 0 0 0 round 7px)}#bqHud .med i{height:3px;left:-5px;right:-5px;background:#fff;border-radius:2px;display:none}#bqHud .med em{border-radius:3px;left:-3px;right:-3px;background:rgba(79,208,138,.75);box-shadow:0 0 0 1px #fff;display:none}#bqHud .med s{text-decoration:none;left:24px;right:auto;top:38px;white-space:nowrap;font-size:12px;text-shadow:0 2px 0 #10151f,1px 0 0 #10151f,-1px 0 0 #10151f}'
+        + '#bqHud .tag{left:0;top:0;padding:3px 7px;border-radius:6px;background:#f2c230;color:#14202e;font-size:11px;display:none;will-change:transform}#bqHud.mira .tag{display:block}#bqHud .toque{inset:0;display:none;pointer-events:auto;touch-action:none}#bqHud.mira .toque{display:block}#bqHud.mira{background:rgba(8,12,24,.18)}#bqHud.cena .qCen{visibility:hidden}#bqHud.tut .qCen{display:none}'
+        + '.bqJogo #cdCtl,.bqJogo #cdArrasto,.bqJogo #cdCelular,.bqJogo #cdMapa,.bqJogo #cdHud,.bqJogo #cdEsq,.bqJogo #cdSeta,.bqJogo #cdPausa,.bqJogo #cdAviso,.bqJogo #hud,.bqJogo #mtHud{display:none!important}';
       document.head.appendChild(st);
     }
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const ctrlTx = () => { try { return matchMedia('(pointer:coarse)').matches ? TX.ctrlToque : TX.ctrl; } catch (e) { return TX.ctrl; } };
+    // (8.21.0) a HUD nova é a do quadras.js, igual nos três jogos: o placar no meio, os botões com ícone e a barra de força ao lado do jogador
     function abrirHud() {
       css(); fecharHud();
-      const h = el('div'); h.id = 'bqHud';
-      const pl = el('div', 'pl'); pl.innerHTML = '<b><u></u><span class="n0"></span><i class="p0">0</i></b><span><em class="tm">0:00</em><small class="cr"></small></span><b><i class="p1">0</i><span class="n1"></span><u></u></b>';
-      const pau = el('button', 'pau', 'II'), bts = el('div', 'bts'), joy = el('div', 'joy'), fol = el('div', 'fol'), med = el('div', 'med'), fx = el('div', 'fx'), dica = el('div', 'dica', T(ctrlTx()));
-      const tag = el('div', 'tag'), toque = el('div', 'toque'), lbT = el('div', 'lb t'), lbB = el('div', 'lb b'), flashE = el('div', 'flash'), fx2 = el('div', 'fx2'), bal = el('div', 'bal'), cau = el('div', 'cau');   // (8.0.22)
-      bal.innerHTML = '<b></b><span></span>'; cau.innerHTML = '<i></i>';
-      pau.setAttribute('aria-label', T(TX.pausaTit)); joy.setAttribute('role', 'application'); joy.setAttribute('aria-label', T(TX.joyRot));   // (8.0.21) leitores de tela
-      joy.innerHTML = '<i></i>'; fol.innerHTML = '<small></small><u></u>'; med.innerHTML = '<u></u><i></i><s></s>'; fol.querySelector('small').textContent = T(TX.folego);
-      const b3 = el('button', 'b3'), b4 = el('button', 'b4', T(TX.bCor)), b2 = el('button', 'b2'), b1 = el('button', 'b1');
-      for (const b of [b3, b4, b2, b1]) { b.type = 'button'; bts.appendChild(b); }
-      const H = { h, pl, n0: pl.querySelector('.n0'), n1: pl.querySelector('.n1'), p0: pl.querySelector('.p0'), p1: pl.querySelector('.p1'), tm: pl.querySelector('.tm'), cr: pl.querySelector('.cr'), u0: pl.querySelectorAll('u')[0], u1: pl.querySelectorAll('u')[1], b1, b2, b3, b4, joy, knob: joy.firstChild, fol: fol.querySelector('u'), med, mU: med.querySelector('u'), mI: med.querySelector('i'), fx, dica, cache: {}, toque, flash: flashE, fx2, bal, balN: bal.querySelector('b'), balT: bal.querySelector('span'), cau, mS: med.querySelector('s'), tag };
-      H.n0.textContent = G.nomes[0]; H.n1.textContent = G.nomes[1];
-      const segura = (b, on, off) => { b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } on(); b.classList.add('on'); }); const up = (e) => { e.preventDefault(); b.classList.remove('on'); if (off) off(); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault()); };
-      segura(b1, () => U.ev.push('a1d'), () => U.ev.push('a1u')); segura(b2, () => U.ev.push('a2')); segura(b3, () => U.ev.push('dri')); segura(b4, () => { U.corre = true; U.correDedo = true; }, () => { U.corre = false; U.correDedo = false; });
-      pau.addEventListener('click', () => U.ev.push('pausa'));
-      const mover = (e) => { const r = joy.getBoundingClientRect(), R = r.width / 2; let dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } U.jx = dx; U.jz = dy; H.knob.style.transform = 'translate(' + (dx * R * 0.6) + 'px,' + (dy * R * 0.6) + 'px)'; };
-      const solta = (e) => { if (e && e.pointerId !== U.joyId) return; U.jx = U.jz = 0; U.joyId = null; H.knob.style.transform = ''; };
-      joy.addEventListener('pointerdown', (e) => { e.preventDefault(); U.joyId = e.pointerId; try { joy.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } mover(e); });
-      joy.addEventListener('pointermove', (e) => { if (e.pointerId === U.joyId) mover(e); }); joy.addEventListener('pointerup', solta); joy.addEventListener('pointercancel', solta);
-      toque.addEventListener('pointerdown', (e) => { e.preventDefault(); const r = h.getBoundingClientRect(); U.toque = { x: e.clientX - r.left, y: e.clientY - r.top }; U.ev.push('toque'); });   // (8.0.22) tocar no companheiro na mira do passe
-      for (const x of [toque, lbT, lbB, flashE, pl, pau, bts, joy, fol, med, fx, fx2, dica, tag, cau, bal]) h.appendChild(x);
-      C.raiz().appendChild(h); P.hud = H;
+      const H = Quadras.hud({ id: 'bqHud', raiz: C.raiz(), cor: '#f2c230', botoes: ['b1', 'b2', 'b3', 'b4'], txPausa: T(TX.pausaTit), txJoy: T(TX.joyRot), aoPausa: () => U.ev.push('pausa'), aoJoy: (x, z) => { U.jx = x; U.jz = z; },
+        aoBotao: (k, on) => { if (k === 'b1') U.ev.push(on ? 'a1d' : 'a1u'); else if (k === 'b4') { U.corre = on; U.correDedo = on; } else if (on) U.ev.push(k === 'b2' ? 'a2' : 'dri'); } });
+      H.pl.style.display = 'none'; const cen = el('div', 'qCen'); cen.innerHTML = '<div class="t"><span></span><i>0</i></div><div class="m"><em>0:00</em><small></small></div><div class="t"><i>0</i><span></span></div>'; const [a, m, b] = cen.children; a.style.setProperty('--tc', '#f2c230'); b.style.setProperty('--tc', '#4f9ae8'); a.children[0].textContent = G.nomes[0]; b.children[1].textContent = G.nomes[1];
+      H.t = [a, b]; H.p = [a.children[1], b.children[0]]; H.tm = m.children[0]; H.cr = m.children[1]; H.cr.innerHTML = '<span></span><b></b>'; H.h.appendChild(cen);
+      const med = el('div', 'med'); med.innerHTML = '<u></u><em></em><i></i><s></s>'; H.med = med; H.mU = med.children[0]; H.mZ = med.children[1]; H.mI = med.children[2]; H.mS = med.children[3]; H.h.appendChild(med); H.tag = el('div', 'tag'); H.h.appendChild(H.tag);
+      const toque = el('div', 'toque'); toque.addEventListener('pointerdown', (e) => { e.preventDefault(); const q = H.h.getBoundingClientRect(); U.toque = { x: e.clientX - q.left, y: e.clientY - q.top }; U.ev.push('toque'); }); H.h.insertBefore(toque, H.h.firstChild);   // (8.0.22) tocar no companheiro na mira do passe
+      H.botao('b4', { ico: 'avancar', t: TX.bCor, cor: '#4fd08a' }); P.hud = H;
       P.kd = (e) => { if (!e.isTrusted || document.getElementById('mtCard')) return;   /* (8.0.21) o Escape de mentira do controle (jogo.js) não pausa */ const k = (e.key || '').toLowerCase(); if (e.repeat) return;
+        if (DIR.c) { const o = H.oc; if (o && (k === ' ' || k === 'enter' || k === 'j')) { e.preventDefault(); o.aoToque(); } else if (o && k === 'escape') o.aoPular(); return; }
         if (k === 'j') U.ev.push('a1d'); else if (k === 'k' || k === ' ') U.ev.push('a2'); else if (k === 'l') U.ev.push('dri'); else if (k === 'shift') U.corre = true; else if (k === 'escape') U.ev.push('pausa'); else U.tec[k] = true;
         if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0) e.preventDefault(); };
       P.ku = (e) => { if (!e.isTrusted) return; const k = (e.key || '').toLowerCase(); if (k === 'j') U.ev.push('a1u'); else if (k === 'shift') U.corre = false; else U.tec[k] = false; };
       window.addEventListener('keydown', P.kd); window.addEventListener('keyup', P.ku);
-      P.blur = () => { U.tec = {}; if (!U.correDedo) U.corre = false; U.jx = U.jz = 0; U.joyId = null; if (P.hud) P.hud.knob.style.transform = ''; };   // (8.0.21) perdeu o foco: nada de tecla presa
-      P.vis = () => { if (document.hidden) { P.blur(); if (!document.getElementById('mtCard')) U.ev.push('pausa'); } };   // (8.0.21) o app foi para o fundo: pausa
+      P.blur = () => { U.tec = {}; if (!U.correDedo) U.corre = false; if (P.hud) P.hud.soltarJoy(); };   // (8.0.21) perdeu o foco: nada de tecla presa
+      P.vis = () => { if (document.hidden) { P.blur(); if (!document.getElementById('mtCard') && !DIR.c) U.ev.push('pausa'); } };   // (8.0.21) o app foi para o fundo: pausa
       window.addEventListener('blur', P.blur); document.addEventListener('visibilitychange', P.vis);
-      clearTimeout(P.tDica); P.tDica = setTimeout(() => { if (P.hud === H) H.dica.style.display = 'none'; }, 9000);
     }
-    // (8.0.21) a dica de controles: toque ou teclado; e as dicas da partida no mesmo lugar, por 5 s
-    const ctrlTx = () => { try { return matchMedia('(pointer:coarse)').matches ? TX.ctrlToque : TX.ctrl; } catch (e) { return TX.ctrl; } };
-    function mostrarDica(k) { const H = P.hud; if (!H) return; H.dica.textContent = T(k); H.dica.style.display = ''; clearTimeout(P.tDica); P.tDica = setTimeout(() => { if (P.hud === H) H.dica.style.display = 'none'; }, 5000); }
-    function fecharHud() { clearTimeout(P.tDica); const H = P.hud; P.hud = null; P.bal = null; P.medRes = null; if (H) H.h.remove(); if (P.kd) { window.removeEventListener('keydown', P.kd); window.removeEventListener('keyup', P.ku); P.kd = P.ku = null; } if (P.blur) { window.removeEventListener('blur', P.blur); document.removeEventListener('visibilitychange', P.vis); P.blur = P.vis = null; } U.ev = []; U.tec = {}; U.jx = U.jz = 0; U.wx = U.wz = 0; U.corre = false; }
+    function fecharHud() { DIR.fechar(); const H = P.hud; P.hud = null; P.medRes = null; if (H) H.fechar(); if (P.kd) { window.removeEventListener('keydown', P.kd); window.removeEventListener('keyup', P.ku); P.kd = P.ku = null; } if (P.blur) { window.removeEventListener('blur', P.blur); document.removeEventListener('visibilitychange', P.vis); P.blur = P.vis = null; } U.ev = []; U.tec = {}; U.jx = U.jz = 0; U.wx = U.wz = 0; U.corre = false; }
     // o controle (gamepad): X = ação 1, A = ação 2, B = drible, RB/RT = correr, Start = pausa
     function lerControle() {
       let gp = null; try { const L = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of L) if (g && g.connected) { gp = g; break; } } catch (e) { gp = null; } if (!gp) return;
       const bt = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed), ant = U.pad || {}, nov = { x: bt(2), a: bt(0), b: bt(1), st: bt(9) };
+      if (DIR.c) { U.pad = nov; const o = P.hud && P.hud.oc; if (o && ((nov.a && !ant.a) || (nov.x && !ant.x))) o.aoToque(); else if (o && nov.st && !ant.st) o.aoPular(); return; }
       if (nov.x && !ant.x) U.ev.push('a1d'); if (!nov.x && ant.x) U.ev.push('a1u'); if (nov.a && !ant.a) U.ev.push('a2'); if (nov.b && !ant.b) U.ev.push('dri'); if (nov.st && !ant.st) U.ev.push('pausa');
       U.pad = nov; const ax = gp.axes[0] || 0, az = gp.axes[1] || 0; if (Math.hypot(ax, az) > 0.18) { U.padJ = true; U.jx = ax; U.jz = az; } else if (U.padJ) { U.padJ = false; U.jx = U.jz = 0; }
       U.cPad = bt(5) || bt(7);
@@ -1544,42 +1531,39 @@
       if (G.estado === 'parada' && G.parada && G.parada.tipo === 'inicio') return 'inicio';
       if (B.dono === e) return 'bola'; if (G.atk === e.time) return 'ataque'; return 'defesa';
     }
+    const BT = { bola: [{ ico: 'cesta', t: TX.bArr, cor: '#f2c230' }, { ico: 'passe', t: TX.bPas, cor: '#6fb0f0' }, { ico: 'drible', t: TX.bDri, cor: '#c79cf0' }], ataque: [{ ico: 'fala', t: TX.bPed, cor: '#f2c230' }, { ico: 'salto', t: TX.bPul, cor: '#6fb0f0' }, null], defesa: [{ ico: 'mao', t: TX.bRou, cor: '#f2c230' }, { ico: 'toco', t: TX.bToco, cor: '#6fb0f0' }, null], lance: [{ ico: 'cesta', t: TX.bArr, cor: '#f2c230' }, null, null], inicio: [null, { ico: 'salto', t: TX.bSalto, cor: '#6fb0f0' }, null], nada: [null, null, null] };
     function pintarHud(dt) {
-      const H = P.hud; if (!H || !G) return; prepTela(); const c = H.cache, t = Math.max(0, Math.ceil(G.tempo)), tm = Math.floor(t / 60) + ':' + ((t % 60) < 10 ? '0' : '') + (t % 60);
-      if (c.p0 !== G.pts[0]) { c.p0 = G.pts[0]; H.p0.textContent = G.pts[0]; } if (c.p1 !== G.pts[1]) { c.p1 = G.pts[1]; H.p1.textContent = G.pts[1]; }
-      if (c.tm !== tm) { c.tm = tm; H.tm.textContent = tm; }
-      const cr = (G.Q.modo === 3 ? fmt(T(TX.ate), G.alvo) + ' · ' : T(G.periodo > 1 ? TX.tempo2 : TX.tempo1) + ' · ') + Math.max(0, Math.ceil(G.cron)); if (c.cr !== cr) { c.cr = cr; H.cr.textContent = cr; }
-      if (c.atk !== G.atk) { c.atk = G.atk; H.u0.classList.toggle('on', G.atk === 0); H.u1.classList.toggle('on', G.atk === 1); }
-      const ctx = contexto();
-      if (c.ctx !== ctx) { c.ctx = ctx; const L = { bola: [TX.bArr, TX.bPas, TX.bDri], ataque: [TX.bPed, TX.bPul, null], defesa: [TX.bRou, TX.bToco, null], lance: [TX.bArr, null, null], inicio: [null, TX.bSalto, null], nada: [null, null, null] }[ctx];
-        H.b1.textContent = L[0] ? T(L[0]) : ''; H.b1.hidden = !L[0]; H.b2.textContent = L[1] ? T(L[1]) : ''; H.b2.hidden = !L[1]; H.b3.textContent = L[2] ? T(L[2]) : ''; H.b3.hidden = !L[2]; for (const b of [H.b1, H.b2, H.b3]) { const n = b.textContent.length; b.classList.toggle('lg', n > 8 && n <= 10); b.classList.toggle('xl', n > 10); } }
-      if (G.eu) { const f = Math.round(G.eu.f * 100); if (c.f !== f) { c.f = f; H.fol.style.width = f + '%'; H.fol.style.background = f < 25 ? '#e84f3a' : f < 55 ? '#f2c230' : '#4fd08a'; } }
-      // (8.0.22) A BARRA DE FORÇA do arremesso, ao lado do jogador: enche enquanto segura; a força certa depende da distância (não aparece
-      //   antes: depois de soltar, um risco branco mostra onde era e o texto diz se foi forte, fraco ou na medida)
-      const A = G.eu && G.eu.acao, carrega = !!(A && (A.tipo === 'pulo' && A.H || A.tipo === 'lance') && !A.solto), MR = P.medRes;
-      if (MR) MR.t -= dt;
-      const mostra = carrega || !!(MR && MR.t > 0);
+      const H = P.hud; if (!H || !G) return; const c = H.cache, t = Math.max(0, Math.ceil(G.tempo));
+      try { if (P.ultCam) H.preparar(api.camera ? api.camera() : camera, P.ultCam, typeof api.OX === 'number' ? api.OX : 6000); } catch (e) { /* ok */ }
+      for (let i = 0; i < 2; i++) if (c['p' + i] !== G.pts[i]) { c['p' + i] = G.pts[i]; H.p[i].textContent = G.pts[i]; }
+      if (c.tm !== t) { c.tm = t; H.tm.textContent = G.morteSubita ? '--' : Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60); }
+      const per = G.Q.modo === 3 ? G.alvo : G.periodo; if (c.per !== per) { c.per = per; H.cr.firstChild.textContent = G.Q.modo === 3 ? fmt(T(TX.ate), G.alvo) : T(G.periodo > 1 ? TX.tempo2 : TX.tempo1); }
+      const cr = Math.max(0, Math.ceil(G.cron)); if (c.cr !== cr) { c.cr = cr; H.cr.lastChild.textContent = cr; }
+      if (c.atk !== G.atk) { c.atk = G.atk; H.t[0].classList.toggle('on', G.atk === 0); H.t[1].classList.toggle('on', G.atk === 1); }
+      const ctx = contexto(); if (c.ctx !== ctx) { c.ctx = ctx; const L = BT[ctx]; H.botao('b1', L[0]); H.botao('b2', L[1]); H.botao('b3', L[2]); }
+      if (G.eu) H.folego(G.eu.f);
+      // (8.0.22) A BARRA DE FORÇA do arremesso, ao lado do jogador: enche enquanto segura; a força certa depende da distância. (8.21.0) Na Tranquila e no tutorial a faixa verde aparece
+      //   enquanto carrega; nas outras, só depois de soltar um risco branco mostra onde era e o texto diz se foi forte, fraco ou na medida
+      const A = G.eu && G.eu.acao, carrega = !!(A && (A.tipo === 'pulo' && A.H || A.tipo === 'lance') && !A.solto), MR = P.medRes; if (MR) MR.t -= dt; const mostra = !DIR.c && (carrega || !!(MR && MR.t > 0));
       if (c.med !== mostra) { c.med = mostra; H.med.style.display = mostra ? 'block' : 'none'; }
       if (mostra && G.eu) {
-        H.mU.style.height = clamp((carrega ? A.med : MR.med) / 1.12, 0, 1) * 100 + '%';
-        if (carrega) { if (c.mRes) { c.mRes = false; H.mI.style.display = 'none'; H.mS.textContent = ''; } }
-        else if (!c.mRes) { c.mRes = true; H.mI.style.display = 'block'; H.mI.style.bottom = clamp(MR.alvo / 1.12, 0, 1) * 100 + '%'; H.mS.textContent = T(MR.k); H.mS.style.color = MR.cor; }
-        const e = G.eu, cm = P.ultCam, fx = cm ? cm.tx - cm.px : 0, fz = cm ? cm.tz - cm.pz : -1, fl = Math.hypot(fx, fz) || 1, s0 = tela(e.x - fz / fl * 0.6, 1.0, e.z + fx / fl * 0.6); if (s0) { const R = P.rc; H.med.style.left = clamp(Math.round(s0.x - 8), 10, (R.W || R.w) - 40) + 'px'; H.med.style.top = clamp(Math.round(s0.y - 50), 58, (R.H || R.h) - 160) + 'px'; }   // (revisor 3D) ao lado do jogador, para a direita da câmera (de perto ficava na perna)
+        const v = Math.round(clamp((carrega ? A.med : MR.med) / 1.12, 0, 1) * 100); if (c.mv !== v) { c.mv = v; H.mU.style.clipPath = 'inset(' + (100 - v) + '% 0 0 0 round 7px)'; }
+        if (carrega) { if (c.mRes !== A) { c.mRes = A; H.mI.style.display = 'none'; H.mS.textContent = ''; const z = G.tut || G.D.id === 'facil'; H.mZ.style.display = z ? 'block' : 'none'; if (z) { H.mZ.style.bottom = clamp((A.alvoMed - A.janela) / 1.12, 0, 1) * 100 + '%'; H.mZ.style.height = A.janela * 2 / 1.12 * 100 + '%'; } } }
+        else if (c.mRes !== MR) { c.mRes = MR; H.mI.style.display = 'block'; H.mI.style.bottom = 'calc(' + clamp(MR.alvo / 1.12, 0, 1) * 100 + '% - 1px)'; H.mS.textContent = T(MR.k); H.mS.style.color = MR.cor; }
+        const e = G.eu, cm = P.ultCam, fx = cm ? cm.tx - cm.px : 0, fz = cm ? cm.tz - cm.pz : -1, fl = Math.hypot(fx, fz) || 1, s0 = H.ponto(P.set, e.x - fz / fl * 0.7, 1.0, e.z + fx / fl * 0.7); if (s0) { const R = H.rc; H.med.style.transform = 'translate(' + clamp(Math.round(s0.x - 6), 10, R.W - 60) + 'px,' + clamp(Math.round(s0.y - 56), 58, R.H - 120) + 'px)'; }   // (revisor 3D) ao lado do jogador, para a direita da câmera (de perto ficava na perna)
       }
-      // a faixa da jogada
-      const ev = G.ev[0]; if (ev) { if (ev.t === 0) { H.fx.textContent = T(ev.k); H.fx.style.color = ev.cor; H.fx.classList.toggle('big', ev.big); H.fx.style.animation = 'none'; void H.fx.offsetWidth; H.fx.style.opacity = '1'; H.fx.style.animation = (ev.big ? 'bqPop .7s' : 'bqPopP .35s') + ' ease-out forwards'; } ev.t += dt; if (ev.t > (ev.big ? 1.7 : 1.3)) { G.ev.shift(); H.fx.style.animation = 'none'; H.fx.style.opacity = '0'; } }   // (8.0.22) a faixa pula na tela; a grande, mais
-      tickBalao(dt);
-      if (G.mira && G.mira.q && G.mira.q.m) { const q = G.mira.q; if (c.tagQ !== q) { c.tagQ = q; H.tag.textContent = q.nome; c.tagW = H.tag.offsetWidth; } const s0 = tela(q.x, q.y + 2.95 * (q.m.raiz.scale.y || 1), q.z); if (s0) H.tag.style.transform = 'translate(' + Math.round(s0.x - (c.tagW || 40) / 2) + 'px,' + Math.round(s0.y - 26) + 'px)'; }   // (8.0.22) o nome de quem vai receber
+      if (G.mira && G.mira.q && G.mira.q.m) { const q = G.mira.q; if (c.tagQ !== q) { c.tagQ = q; H.tag.textContent = q.nome; } const s0 = H.ponto(P.set, q.x, q.y + 2.95 * (q.m.raiz.scale.y || 1), q.z); if (s0) H.tag.style.transform = 'translate(' + Math.round(s0.x) + 'px,' + Math.round(s0.y - 26) + 'px) translateX(-50%)'; }   // (8.0.22) o nome de quem vai receber
+      H.tick(dt);
     }
     async function pausa() {
-      if (G.pausado || !C.card) return; G.pausado = true; let r = 0;
-      try { r = await C.card({ tit: T(TX.pausaTit), txt: T(ctrlTx()), ops: [{ t: T(TX.continuar), pri: true }, { t: T(TX.abandonar), sub: T(TX.abandonarS) }] }); } catch (e) { r = 0; }
-      if (!G) return; G.pausado = false; if (r === 1) { G.abandonou = true; acabar(true); }
+      if (G.pausado || DIR.c || !C.card) return; G.pausado = true; let r = 0; const GG = G;
+      try { r = await C.card({ tit: T(TX.pausaTit), txt: T(ctrlTx()), ops: [{ t: T(TX.continuar), pri: true }, G.tut ? { t: T(TX.sairTut) } : { t: T(TX.abandonar), sub: T(TX.abandonarS) }] }); } catch (e) { r = 0; }
+      if (G !== GG || !G) return; G.pausado = false; if (r === 1) { G.abandonou = true; if (G.tut) { G.semValer = true; if (G.cfg.aoTutorial) try { G.cfg.aoTutorial(); } catch (e) { /* ok */ } G.tut = null; G.jog = G.jogTodos; } acabar(true); }
     }
     // o jogador: o joystick move, os botões fazem o que o contexto manda
     function controleEu(p, dt) {
       const B = G.bola, ctx = contexto(); let jx = U.jx, jz = U.jz; const tc = U.tec;
-      if (B.dono === p && G.estado === 'jogo') { if (G.Q.modo === 3 && G.limpar[p.time] && !G.dLimpar) { G.dLimpar = true; mostrarDica(TX.dicaLimpar); } else if (!G.dArr && !G.limpar[p.time]) { G.dArr = true; mostrarDica(TX.dicaArr); } }   // (8.0.21) as duas dicas, uma vez por partida
+      if (B.dono === p && G.estado === 'jogo' && !G.tut && G.Q.modo === 3 && G.limpar[p.time] && !G.dLimpar) { G.dLimpar = true; faixa2(TX.dicaLimpar, '#f2c230'); }   // (8.21.0) as outras dicas viraram o tutorial da primeira vez
       if (tc.a || tc.arrowleft) jx = -1; if (tc.d || tc.arrowright) jx = 1; if (tc.w || tc.arrowup) jz = -1; if (tc.s || tc.arrowdown) jz = 1;
       const jl = Math.hypot(jx, jz); if (jl > 1) { jx /= jl; jz /= jl; }
       { const f = P.camF || { x: 0, z: -1 }, rx = -f.z, rz = f.x, wx = rx * jx - f.x * jz, wz = rz * jx - f.z * jz; jx = wx; jz = wz; U.wx = jx; U.wz = jz; }   // da tela para a quadra ((8.0.21) U.wx/U.wz: o anel do passe usa a mesma direção, com o teclado também)
@@ -1599,7 +1583,7 @@
         } else if (e === 'a1u') { const A = p.acao; if (A && A.tipo === 'pulo' && A.H && !A.solto) { A.q = qualidade(A); soltarArremesso(p); } }
         else if (e === 'a2') { if (ctx === 'bola') { if (G.mira) confirmarMira(p); else abrirMira(p, jx, jz); } else { const df = G.atk !== p.time; if (pular(p, df ? 0.48 + p.b.sal * 0.056 : 0.4 + p.b.sal * 0.05) && p.acao) p.acao.tipo = df ? 'toco' : 'pulo'; } }   // (8.0.22) o pulo do toco um pouco mais alto
         else if (e === 'dri') { if (ctx === 'bola') { if (G.mira) fecharMira(); driblar(p, jx, jz); } }
-        else if (e === 'toque' && G.mira && U.toque) { let mq = null, md = 110; for (const q of G.jog) { if (q.time !== p.time || q === p || q.caido > 0) continue; const s0 = tela(q.x, 1.0, q.z); if (!s0) continue; const d = Math.hypot(s0.x - U.toque.x, s0.y - U.toque.y); if (d < md) { md = d; mq = q; } } if (mq) { G.mira.q = mq; confirmarMira(p); } }
+        else if (e === 'toque' && G.mira && U.toque) { let mq = null, md = 110; for (const q of G.jog) { if (q.time !== p.time || q === p || q.caido > 0) continue; const s0 = P.hud && P.hud.ponto(P.set, q.x, 1.0, q.z); if (!s0) continue; const d = Math.hypot(s0.x - U.toque.x, s0.y - U.toque.y); if (d < md) { md = d; mq = q; } } if (mq) { G.mira.q = mq; confirmarMira(p); } }
       }
       if (p.acao && (p.acao.tipo === 'bandeja' || p.acao.tipo === 'enterrada')) return;   // (revisor 3D) o avancarArremesso já anda com ele: o mover somava a velocidade de novo (passava para trás da tabela)
       if (p.acao && p.acao.tipo !== 'drible' && p.acao.tipo !== 'pulo' && p.acao.tipo !== 'toco') { mover(p, 0, 0, dt, false); return; }
@@ -1613,7 +1597,7 @@
     function qualidade(A) { A.erroF = A.med - A.alvoMed; const d = Math.abs(A.erroF); return d <= A.janela ? 1 : d <= A.janela * 2.4 ? 0 : -1; }   // (8.0.22) a força (o soltarArremesso usa o erroF)
     // (8.0.22, pedido do Herick) A MIRA DO PASSE: PASSAR deixa o tempo bem devagar e mostra a seta em cima de quem vai receber (e o anel
     //   embaixo); o joystick troca, tocar no companheiro passa para ele, PASSAR de novo confirma. Sem força: o passe é assistido.
-    function abrirMira(p, jx, jz) { const q = alvoPasse(p, jx, jz); if (!q) return; G.mira = { tr: 0, q }; if (P.hud) P.hud.h.classList.add('mira'); som('clique'); if (!G.dPasse) { G.dPasse = true; mostrarDica(TX.dicaPasse); } }
+    function abrirMira(p, jx, jz) { const q = alvoPasse(p, jx, jz); if (!q) return; G.mira = { tr: 0, q }; if (P.hud) P.hud.h.classList.add('mira'); som('clique'); }
     function fecharMira() { G.mira = null; if (P.hud) P.hud.h.classList.remove('mira'); }
     function confirmarMira(p) { const q = G.mira && G.mira.q; fecharMira(); if (q && G.bola.dono === p && !(p.acao && p.acao.tipo !== 'drible')) { if (p.acao) p.acao = null; passar(p, q); } }
     function alvoPasse(p, jx, jz) {
@@ -1627,7 +1611,17 @@
     function tick(dt) {
       if (!G || !P.set) return; dt = Math.min(0.05, dt || 0.016);
       if (G.pausado || document.getElementById('mtCard')) { for (const p of G.jog) pose(p, 0); return; }
-      // (8.0.22) a câmera lenta: a cena manda (G.cine.esc); a mira do passe deixa o jogo quase parado; volta ao normal suave
+      if (DIR.c) {                                                       // (8.21.0) numa cena o jogo para: os bonecos posam (ou o replay mexe neles)
+        const dr = dt; G.dtR = dr; G.tReal = (G.tReal || 0) + dr; lerControle(); U.ev.length = 0; DIR.tick(dr); if (!G) return; fxTick(dr, dr); const rep = DIR.rep() ? P.repB : null;
+        if (!DIR.rep()) for (const p of G.jog) { if (p.comemora > 0) p.comemora -= dr; virar(p, dr); G.t += dr / G.jog.length; pose(p, dr); }
+        if (rep) for (const p of G.jog) { const q = p.m.raiz, d = Math.hypot(q.position.x + X0 - CQ.px, q.position.z - CQ.pz); p.m.longe = !(d > 2.3 || (DIR.c && DIR.c.i === 0 && G.repDe === p)); q.visible = !p.m.longe; }   // (quem está colado na câmera do replay some, para não tapar o lance)
+        if (P.bola) { const Bb = G.bola; P.bola.visible = rep ? true : G.estado === 'jogo' || G.estado === 'parada'; if (rep) P.bola.position.set(rep.x, rep.y, rep.z); else P.bola.position.set(Bb.x, Bb.y, Bb.z); P.sombra.visible = P.bola.visible; P.sombra.position.set(P.bola.position.x, 0.012, P.bola.position.z); }
+        for (const k in P.aneis) P.aneis[k].visible = false; if (P.seta) P.seta.visible = false; if (P.tor) P.tor.tick(dr); try { if (typeof ajustarSombras === 'function') ajustarSombras(); } catch (er) { /* ok */ } pintarHud(dr); return;
+      }
+      if (P.bola && !P.bola.visible) P.bola.visible = P.sombra.visible = true;
+      if (G.repPed && (G.repPed.t -= dt) <= 0) { const q = G.repPed; G.repPed = null; if (G.estado !== 'fim' && !G.fim && !G.mira && !(G.eu && G.eu.acao)) { cenaReplay(q, null); return; } }
+      if (G.tut) { G.tut.tick(dt); if (!G) return; }
+      // (8.0.22) a câmera lenta: o foco manda (G.cine.esc); a mira do passe deixa o jogo quase parado; volta ao normal suave
       const dtR = dt, eA = G.cine ? G.cine.esc : G.mira ? 0.2 : 1; G.esc += (eA - G.esc) * Math.min(1, dtR * (eA < G.esc ? 16 : 7)); if (Math.abs(G.esc - eA) < 0.01) G.esc = eA; dt = dtR * G.esc; G.dtR = dtR;
       if (G.cine) cineTick(dt, dtR);
       fxTick(dt, dtR);
@@ -1636,8 +1630,8 @@
       // os relógios (o de jogo e o da posse) só andam com a bola viva
       if (G.estado === 'jogo' && G.vivo && !G.fim) {
         if (!G.morteSubita) G.tempo = Math.max(0, G.tempo - dt); if (B.estado === 'mao' || B.estado === 'passe') G.cron -= dt;   // (8.0.21) na morte súbita o relógio de jogo fica parado e o da posse continua
-        if (G.tempo <= 60 && !G.ultimoMin && (G.periodo === G.nPer)) { G.ultimoMin = true; faixaEv(TX.eUltimo, '#f2c230'); }
-        if (G.tempo <= 0 && !G.morteSubita) { if (!(B.estado === 'ar' && B.arr)) fimDoTempo(); }   // (8.0.21) a bola no ar quando o tempo acaba ainda vale (e a falta nela é cobrada): só termina quando ela cai
+        if (G.tempo <= 60 && !G.ultimoMin && (G.periodo === G.nPer)) { G.ultimoMin = true; faixaEv(TX.eUltimo, '#f2c230'); if (P.tor) P.tor.onda(); }
+        if (G.tempo <= 0 && !G.morteSubita) { if (!((B.estado === 'ar' || B.estado === 'crava') && B.arr)) fimDoTempo(); }   // (8.0.21) a bola no ar quando o tempo acaba ainda vale (e a falta nela é cobrada): só termina quando ela cai
         else if (G.cron <= 0 && (B.estado === 'mao' || B.estado === 'passe')) { faixaEv(G.Q.modo === 3 ? TX.eEstouro3 : TX.eEstouro, '#e84f3a'); som('apito', 0.3); parar(G.Q.modo === 3 ? 'check' : 'repor', { time: 1 - G.atk, x: B.x, z: B.z, lateral: true }); }
       }
       // a falta no arremesso: cobrada quando a bola termina (cesta = "e mais um"; erro = os lances do arremesso)
@@ -1651,8 +1645,8 @@
         p.lento = Math.max(0, p.lento - dt); p.caido = Math.max(0, p.caido - dt); p.comemora = Math.max(0, (p.comemora || 0) - dt); p.protesta = Math.max(0, (p.protesta || 0) - dt); p.tCross = Math.max(0, (p.tCross || 0) - dt); p.espaco = Math.max(0, (p.espaco || 0) - dt); p.exposto = Math.max(0, (p.exposto || 0) - dt);
         if (B.dono === p) p.tBola += dt;
         avancarAcao(p, dt);
-        if (G.estado === 'jogo') { if (p.eu) controleEu(p, dt); else if (B.dono === p) iaComBola(p, dt); else posicionar(p, dt); }
-        else if (G.estado === 'parada' && p.eu) controleEu(p, dt);
+        if (G.estado === 'jogo') { if (p.eu) controleEu(p, dt); else if (G.tut) { /* quem mexe neles é o tutorial */ } else if (B.dono === p) iaComBola(p, dt); else posicionar(p, dt); if (!G) return; }
+        else if (G.estado === 'parada' && p.eu) { controleEu(p, dt); if (!G) return; }
         else if (G.estado === 'fim') mover(p, 0, 0, dt, false);
         gravidade(p, dt);
         // rebote da IA: a bola descendo perto e no alto = pula
@@ -1665,7 +1659,6 @@
         const h = B.dono, Q = G.Q, fora = h.x < Q.x0 - 0.05 || h.x > Q.x1 + 0.05 || Math.abs(h.z) > Q.z1 + 0.05; h.tFora = fora ? (h.tFora || 0) + dt : 0; if (h.tFora > 0.25) { h.tFora = 0; bolaFora(h); }
       }
       fisicaBola(dt);
-      if (B.estado === 'ar' && B.arr && B.arr.voo && !B.arr.vooIni && B.vy < 0.8) { B.arr.vooIni = true; cine('voo', { H: B.arr.H, esc: 0.3, dur: 3, durR: 3.4 }); }   // (8.0.22) a bola de 3 caindo, devagar
       if (G.Q.modo === 3 && G.estado === 'jogo' && B.estado === 'mao' && B.dono && G.limpar[B.dono.time] && deAro(B.dono, aroDe(B.dono.time)) > R_3 + 0.2) G.limpar[B.dono.time] = false;
       if (G.pedido) { G.pedido.t -= dt; if (G.pedido.t <= 0) G.pedido = null; }
       // os bonecos, a bola, a rede, a torcida e os anéis do chão
@@ -1673,7 +1666,7 @@
       if (B.estado === 'mao' && B.dono) bolaNaMao(B.dono, dt);
       if (P.bola) { P.bola.position.set(B.x, B.y, B.z); if (B.estado !== 'mao') { P.bola.rotation.x += B.vz * dt * 4; P.bola.rotation.z -= B.vx * dt * 4; } P.sombra.position.set(B.x, 0.012, B.z); const k = clamp(1 - B.y * 0.12, 0.4, 1); P.sombra.scale.set(k, k, k); }
       for (const r of P.redes) { if (r.t < 1) { r.t += dt; const s = 1 + Math.sin(r.t * 22) * 0.18 * (1 - r.t); r.m.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s)); } else r.m.scale.set(1, 1, 1); }
-      tickTorcida(dt);
+      if (P.tor) P.tor.tick(dt); if (P.rec && !G.tut && (G.estado === 'jogo' || G.estado === 'parada')) P.rec.gravar(dt, B);
       const e = G.eu, An = P.aneis;
       if (An.eu) { An.eu.visible = !!e; if (e) An.eu.position.set(e.x, 0.015, e.z); }
       if (An.alvo) { const vis = !!(e && B.dono === e && G.estado === 'jogo'); An.alvo.visible = vis; if (vis) { const q = G.mira ? G.mira.q : alvoPasse(e, U.wx || 0, U.wz || 0); if (q) { An.alvo.position.set(q.x, 0.016, q.z); const k = G.mira ? 1.3 + Math.sin(G.tReal * 9) * 0.1 : 1; An.alvo.scale.set(k, k, k); } else An.alvo.visible = false; } }
@@ -1684,21 +1677,22 @@
       pintarHud(dtR); if ((G.tPl = (G.tPl || 0) + dt) > 0.25) { G.tPl = 0; pintarPlacar(); }
       // o ponto da vitória (3x3)
       if (G.Q.modo === 3 && G.alvo) for (let t = 0; t < 2; t++) if (!G.pontoFinal[t] && G.pts[t] >= G.alvo - 2) { G.pontoFinal[t] = true; faixaEv(TX.ePontoFinal, '#f2c230'); const q = pk(doTime(t).filter((x) => !x.eu)); if (q) falar(q, 'pontoFinal', true); }
-      if (G.fim) { G.fim.t += dt; if (G.fim.t > 3.4 && !G.fim.ok) { G.fim.ok = true; G.fim.resolver(resultado()); } }
+      if (G.fim) { G.fim.t += dt; if (G.fim.t > 1.3 && !G.fim.cena) { G.fim.cena = true; const F = G.fim, sai = () => { if (G && !F.ok) { F.ok = true; F.resolver(resultado()); } };
+        if (G.abandonou || G.cfg.semCena || G.cfg.auto) sai(); else if (G.repFim) cenaReplay(G.repFim, () => cenaFim(sai)); else cenaFim(sai); } }
     }
     function fimDoTempo() {
       if (G.periodo < G.nPer) { parar('intervalo'); return; }
       if (G.pts[0] === G.pts[1]) { if (!G.morteSubita) { G.morteSubita = true; faixaEv(TX.eMorte, '#f2c230'); som('apito', 0.4); } G.tempo = 0; return; }   // (8.0.21) 0, não 0,001: o relógio mostrava 0:01 a morte súbita toda
-      faixaEv(TX.eTempoFim, '#f2c230'); acabar();
+      acabar();
     }
     function acabar(abandono) {
-      if (G.fim) return; G.estado = 'fim'; G.vivo = false; G.fim = { t: abandono ? 3 : 0, resolver: G.resolver, ok: false };
+      if (G.fim) return; G.estado = 'fim'; G.vivo = false; G.fim = { t: abandono ? 3 : 0, resolver: G.resolver, ok: false }; G.repPed = null;
       G.mira = null; if (G.cine) fimCine(); if (P.hud) P.hud.h.classList.remove('mira');
-      if (!abandono) { som('apitoFinal'); faixaEv(TX.eFim, '#f2c230'); torcidaTime(G.pts[0] > G.pts[1] ? 0 : G.pts[1] > G.pts[0] ? 1 : -1, true); }
+      if (!abandono) { som('apitoFinal'); faixaEv(TX.eFim, '#f2c230', true); torcidaTime(G.pts[0] > G.pts[1] ? 0 : G.pts[1] > G.pts[0] ? 1 : -1, true); }
       const venc = G.pts[0] > G.pts[1] ? 0 : G.pts[1] > G.pts[0] ? 1 : -1;
       for (const p of G.jog) { p.acao = null; if (p.time === venc) { p.comemora = 3.4; p.gesto = Math.random() < 0.5 ? 'bracos' : 'punho'; } else p.cintura = true; }
       if (!abandono) { const w = doTime(venc >= 0 ? venc : 0).filter((q) => !q.eu), l = doTime(venc >= 0 ? 1 - venc : 1).filter((q) => !q.eu); const qa = w.find((q) => q.amigo) || pk(w), qb = l.find((q) => q.amigo) || pk(l);
-        const meu = G.eu ? G.eu.time : 0; setTimeout(() => { if (G && qa && qa.m) falar(meu === venc ? qa : qb, meu === venc ? 'vitoria' : 'derrota', true); }, 900); }
+        const meu = G.eu ? G.eu.time : 0; setTimeout(() => { const q = meu === venc ? qa : qb; if (G && q && q.m) falar(q, meu === venc ? 'vitoria' : 'derrota', true); }, 300); }
       G.bola.estado = 'morta';
     }
     function resultado() {
@@ -1706,7 +1700,7 @@
       const est = G.jog.map((p) => ({ nome: p.nome, eu: p.euReal, amigo: p.amigo, time: p.time, pts: p.ps.pts, reb: p.ps.reb, ast: p.ps.ast, rou: p.ps.rou, toc: p.ps.toc, a3: p.ps.a3 }));
       let mvp = 0, mv = -1; est.forEach((s, i) => { const v = s.pts + s.reb * 1.1 + s.ast * 1.5 + s.rou * 2 + s.toc * 2 + (s.time === venc ? 3 : 0); if (v > mv) { mv = v; mvp = i; } });
       const eu = est.find((s) => s.eu) || null;
-      return { placar: [G.pts[meu], G.pts[1 - meu]], pts: G.pts.slice(), venceu: !G.abandonou && venc === meu && G.pts[0] !== G.pts[1], abandonou: G.abandonou, est, mvp, eu, modo: G.modo };
+      return { semValer: !!G.semValer, placar: [G.pts[meu], G.pts[1 - meu]], pts: G.pts.slice(), venceu: !G.abandonou && venc === meu && G.pts[0] !== G.pts[1], abandonou: G.abandonou, est, mvp, eu, modo: G.modo };
     }
 
     // a HUD da cidade (joystick, botões, minimapa, barra de cima) some durante o jogo e volta como estava
@@ -1717,15 +1711,19 @@
     async function partida(cfg) {
       if (G) limpar();
       const d = C.dd(), noite = d.hora >= 18.6 || d.hora < 5.6;
-      montar(cfg.modo, noite);
+      montar(cfg.modo, cfg.loc in LOCAIS ? cfg.loc : 'ginasio', noite);
       criarEstado(cfg); G.resolver = null;
       const prom = new Promise((ok) => { G.resolver = ok; });
       abrirHud(); P.cx = null; P.cz = null; esconderCidade(true);
       try { api.camCena((dt) => camCena(dt)); } catch (e) { /* ok */ }
       try { if (typeof Musica !== 'undefined' && Musica.tocando) { P.mus = Musica.estilo || null; Musica.parar(); } } catch (e) { /* ok */ }
       som('torcida', 0.4);
-      comecarJogo(); for (const p of G.jog) pose(p, 0);
+      G.estado = 'cena'; G.bola.estado = 'morta'; for (const p of G.jog) pose(p, 0);
+      Quadras.aquecer(P.set); await new Promise((ok) => setTimeout(ok, 60));   // (8.21.0, "umas engasgadas") tudo é desenhado uma vez no preto: a seta, os anéis, a faísca e o aro balançando não travam mais na primeira vez
       if (cfg.aoPronto) try { cfg.aoPronto(); } catch (e) { /* ok */ }   // (8.0.24) quem chamou tira o "Carregando" do preto
+      const jogo = () => { if (!G) return; for (const p of G.jog) { p.acao = null; const q = spot(p.time, p.papel); p.x = q.x; p.z = q.z; } comecarJogo(); };
+      const entrada = () => { if (!G) return; if (cfg.semCena || cfg.auto) jogo(); else cenaEntrada(jogo); };
+      if (cfg.tut) iniciarTutorial(entrada); else entrada();
       try { await api.preto(false, 400); } catch (e) { /* ok */ }
       const res = await prom;
       try { await api.preto(true, 400); } catch (e) { /* ok */ }
@@ -1738,8 +1736,8 @@
       if (G && G.resolver && !(G.fim && G.fim.ok)) { const r = G.resolver; G.resolver = null; try { G.abandonou = true; r(resultado()); } catch (e) { /* ok */ } }
       desmontar(); G = null;
     }
-    return { partida, tick, limpar, ativo: () => !!G, habDe, TX, BASQ_AMIGO, _G: () => G, _P: P, _U: U, _f: { comecarArremesso, soltarArremesso, pegar, chanceArr, aroDe, passoBola, fisicaBola, pose, bolaNaMao, marcar, driblar, tornozelo, cine, abrirMira, confirmarMira, parar, bloquear, efeitoToco, falar, torcidaTime, qualidade, forcaIdeal } };   // (_f: os testes)
+    return { LOCAIS, miniLugar, partida, tick, limpar, ativo: () => !!G, habDe, TX, BASQ_AMIGO, _G: () => G, _P: P, _U: U, _f: { comecarArremesso, soltarArremesso, pegar, chanceArr, aroDe, passoBola, fisicaBola, pose, bolaNaMao, marcar, driblar, tornozelo, cine, abrirMira, confirmarMira, parar, bloquear, efeitoToco, falar, torcidaTime, qualidade, forcaIdeal, cenaReplay, cenaFim, acabar, DIR } };   // (_f: os testes)
   }
 
-  window.FutebolJS.registrarFase({ id: 'basqueteMetro', nome: 'Basquete', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar, habDe, BASQ_AMIGO, FALA_AMIGO });
+  window.FutebolJS.registrarFase({ id: 'basqueteMetro', nome: 'Basquete', nucleoMinimo: '8.0.3', iniciar: async () => {}, criar, habDe, BASQ_AMIGO, FALA_AMIGO, TXL: TX });
 })();

@@ -69,7 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.20.0';
+const VERSAO_JOGO = '8.21.0';
+// 8.21.0 (pedido do Herick): TÊNIS, BASQUETE E BOLICHE NO NÍVEL DO RESTO DO JOGO. Peças comuns num arquivo novo (quadras.js): a HUD, a tela única de montar a partida, o tutorial jogado (só na primeira vez), as
+//   quatro dificuldades (a Lenda abre com uma vitória na Difícil), as cenas e o replay gravado. No tênis, o juiz, a IA, o desafio e o desenho usam a mesma conta da linha; no basquete, a bola segue o rumo do
+//   arremesso e a câmera lenta não troca mais de lado; quatro lugares em cada um; a torcida é a dos estádios (crowd.avulsa) e olha para a quadra; menos da metade dos desenhos por quadro no tênis e no basquete.
 // 8.20.0 (pedido do Herick): AS CENAS ESPECIAIS DOS ESPECTROS (12, uma por lado, de três atos ou mais, na rua, no clube e em casa, com quem está com ele, e com escolha que muda a história:
 //   espectrosAtos.js, espectrosEspeciais.js e espectrosEspeciais2.js) e 72 EVENTOS MENORES (espectrosMenores.js: mensagem, rua, casa e vestiário). Na cidade grande: nenhum ícone da rua por baixo do
 //   escudo do time, os avisos sempre ao lado dele, a viagem com o boneco no mapa sem zoom e só depois a cena. Nas cenas, a HUD da rua some (body.cenaOn, em Cena.tick). Os pilares da garagem
@@ -2983,8 +2986,8 @@ const crowd = (() => {
   `;
   const FRAG_COR = 'varying vec3 vCam; varying vec3 vPele; varying vec3 vCab; varying vec3 vCal;\n';
   const material = new THREE.MeshLambertMaterial({ map: null, side: THREE.DoubleSide });
-  material.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U);
+  const compilar = (Ux) => (sh) => {                   // (8.21.0) os números de quem manda: o estádio usa U; as plateias pequenas (avulsa) têm os delas
+    Object.assign(sh.uniforms, Ux);
     sh.vertexShader = 'uniform vec3 uOlho; attribute vec4 aDir; attribute vec4 aFase; attribute vec4 aCam; attribute vec4 aPele; attribute vec4 aCab; attribute vec4 aCal;\n' + GLSL_MOV + sh.vertexShader.replace('#include <uv_vertex>', `
         // aDir: para onde olha (x, z) e o canto (lado, altura) · aFase: fase, volta, time, em pé · aCam.a: 0 a cor do time, 0,5 a 2ª cor, 1 a cor dele · aPele.a: o tipo de cabelo · aCab.a: o tamanho · aCal.a: o gesto
         vec3 tM = mov(aFase.z, aFase.w, aFase.x, aFase.y); vec2 tD = normalize(aDir.xy);
@@ -3006,6 +3009,7 @@ const crowd = (() => {
         vec4 tX = texture2D(map, vUv); if (tX.a < 0.42) discard; vec3 tQ = tX.rgb / tX.a;
         diffuseColor.rgb = tQ.r * vCam + tQ.g * vPele + tQ.b * vCab + max(0.0, 1.0 - tQ.r - tQ.g - tQ.b) * vCal;`);
   };
+  material.onBeforeCompile = compilar(U);
 
   // ------------------------------------------------------------------ quem está no estádio (uma linha por pessoa) e a malha das figuras
   let L = [];                                          // enquanto monta: [x, y, z, dx, dz, time, emPe, ang, opções]
@@ -3019,8 +3023,8 @@ const crowd = (() => {
     L.push([bx, by, bz, dirX, dirZ, time, emPe, ang, op || null]);
   }
   const fixo = (x, y, z, dx, dz, op) => { if (!(PARTIDA && PARTIDA.campo.semTorcida)) torcedor(x, y, z, dx, dz, 0, !(op && op.sentado), 0, Object.assign({ fixo: true }, op)); };
-  function malha() {
-    const n = L.length, ini = N; N += n;
+  function geometriaDe(L) {                            // (8.21.0) a lista de pessoas vira a geometria das figuras (o estádio e as plateias pequenas)
+    const n = L.length;
     const pos = new Float32Array(n * 12), dir = new Int8Array(n * 16), fase = new Uint8Array(n * 16), cam = new Uint8Array(n * 16), pele = new Uint8Array(n * 16), cab = new Uint8Array(n * 16), cal = new Uint8Array(n * 16), idx = n * 4 > 65535 ? new Uint32Array(n * 6) : new Uint16Array(n * 6);
     const pk = (l) => l[Math.random() * l.length | 0], CX = [-1, 1, -1, 1], CY = [1, 1, 0, 0];
     for (let i = 0; i < n; i++) {
@@ -3034,10 +3038,31 @@ const crowd = (() => {
       }
       const b = i * 4, e = i * 6; idx[e] = b; idx[e + 1] = b + 2; idx[e + 2] = b + 1; idx[e + 3] = b + 2; idx[e + 4] = b + 3; idx[e + 5] = b + 1;
     }
-    L = [];                                            // (8.8.5) a malha já tem a cópia dela
     if (!tex) material.map = desenhar();
     const g = new THREE.BufferGeometry(), at = (nome, a, k, norm) => g.setAttribute(nome, new THREE.BufferAttribute(a, k, !!norm));
     at('position', pos, 3); at('aDir', dir, 4, true); at('aFase', fase, 4, true); at('aCam', cam, 4, true); at('aPele', pele, 4, true); at('aCab', cab, 4, true); at('aCal', cal, 4, true); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    return { g, n, pos, dir, fase, cam, pele, cab, cal };
+  }
+  // (8.21.0, pedido do Herick: "torcida para o lado errado e sem usar os modelos que variam de acordo com o ângulo") UMA PLATEIA PEQUENA com as MESMAS figuras do estádio
+  //   (frente, 3/4, lado e costas, girando para a câmera), para as quadras de tênis e de basquete e o boliche. lista: [x, y, z, para onde olha x, z, time, em pé, volta 0..1, opções].
+  //   Uma chamada de desenho e 2 triângulos por pessoa; o movimento é da placa de vídeo. Não conta como torcida do estádio nem mexe nos números dele.
+  function avulsa(lista, cores) {
+    const Ux = { uFase: { value: new THREE.Vector2(0, 2) }, uFesta: { value: new THREE.Vector2(0, 0) }, uOla: { value: -1 }, uGol: { value: new THREE.Vector2(0, 0) }, uSel: { value: new THREE.Vector4(0, 1e5, 0, 0) }, uOlho: { value: new THREE.Vector3() }, uTime: { value: cores.map((c) => new THREE.Color(c)) } };
+    const q = geometriaDe(lista), mat = new THREE.MeshLambertMaterial({ map: material.map, side: THREE.DoubleSide }); mat.onBeforeCompile = compilar(Ux);
+    const M = new THREE.Mesh(q.g, mat), v = new THREE.Vector3(), fe = [0, 0], br = [0, 0], cl = [0, 0]; M.name = 'plateia'; M.frustumCulled = false; let ola = -1;
+    M.onBeforeRender = (r, c, cam) => { M.worldToLocal(v.setFromMatrixPosition(cam.matrixWorld)); Ux.uOlho.value.copy(v); const s = Ux.uSel.value, d = Math.hypot(v.x - s.x, v.y - s.y, v.z - s.z); if (d > 9) { s.x = v.x; s.y = v.y; s.z = v.z; } else if (d > 0.5) { const k = (d - 0.5) / d; s.x += (v.x - s.x) * k; s.y += (v.y - s.y) * k; s.z += (v.z - s.z) * k; } };
+    return { malha: M, n: q.n,
+      // o time comemora (v: 0,2 só palmas · 1 todo mundo pulando) por dur segundos; braços: também levanta os braços
+      vibrar(time, vv, dur, bracos) { for (const t of time < 0 ? [0, 1] : [time]) { fe[t] = Math.max(fe[t], vv); cl[t] = Math.max(cl[t], dur || 1.5); if (bracos) br[t] = Math.max(br[t], dur || 1.5); } },
+      onda() { if (ola < 0) ola = 0; },
+      calar() { cl[0] = cl[1] = br[0] = br[1] = 0; },
+      tick(dt) { const F = Ux.uFesta.value, G2 = Ux.uGol.value, fa = Ux.uFase.value, k = Math.min(1, dt * 6), DP = Math.PI * 2; for (let t = 0; t < 2; t++) { cl[t] = Math.max(0, cl[t] - dt); br[t] = Math.max(0, br[t] - dt); if (cl[t] <= 0) fe[t] = Math.max(0, fe[t] - dt * 1.4); }
+        F.x += (fe[0] - F.x) * k; F.y += (fe[1] - F.y) * k; G2.x += ((br[0] > 0 ? 1 : 0) - G2.x) * k; G2.y += ((br[1] > 0 ? 1 : 0) - G2.y) * k; fa.set((fa.x + dt * (4 + 5 * F.x)) % DP, (fa.y + dt * (4 + 5 * F.y)) % DP); if (ola >= 0) { ola += dt / 5; if (ola > 1) ola = -1; } Ux.uOla.value = ola; },
+      fechar() { if (M.parent) M.parent.remove(M); q.g.dispose(); mat.dispose(); } };
+  }
+  function malha() {
+    const ini = N, { g, n, pos, dir, fase, cam, pele, cab, cal } = geometriaDe(L); N += n;
+    L = [];                                            // (8.8.5) a malha já tem a cópia dela
     const M = new THREE.Mesh(g, material); M.name = 'torcida'; malhas.push(M);
     PO = pos; Object.assign(DADOS, { dir, fase, cam, pele, cab, cal, n }); selo[1] = 1e5;
     // de 8 em 8 metros: quem está em cada quadrado (para achar os de perto sem olhar os 16 mil)
@@ -3171,7 +3196,7 @@ const crowd = (() => {
     for (let a = Math.floor((x - raio) / 8); a <= Math.floor((x + raio) / 8); a++) for (let b = Math.floor((z - raio) / 8); b <= Math.floor((z + raio) / 8); b++) { const q = grade.get(a * 1000 + b); if (q) for (const i of q) { const dh = Math.hypot(PO[i * 12] - x, PO[i * 12 + 2] - z), dy = PO[i * 12 + 1] - y; if (dh <= raio && dy > 0.55 * dh + 2.0 && dy < alto + 3) return true; } }
     return false;
   }
-  return { torcedor, fixo, malha, atualizar, comemorar, pintarAtlas, limpar, agitar, cantar, parte, lotacao, anelAcima, esvaziar, pegar, devolver, soltos, lugares: lugaresDoTime, material, matV, volumeAte: (r) => { RAIO = r; }, get tex() { return tex; }, total: () => cont[0] + cont[1], estado: () => ({ n: DADOS.n || 0, perto: perto ? perto.geometry.instanceCount : 0, raio: U.uSel.value.w, sel: selo.slice() }) };
+  return { torcedor, fixo, malha, avulsa, atualizar, comemorar, pintarAtlas, limpar, agitar, cantar, parte, lotacao, anelAcima, esvaziar, pegar, devolver, soltos, lugares: lugaresDoTime, material, matV, volumeAte: (r) => { RAIO = r; }, get tex() { return tex; }, total: () => cont[0] + cont[1], estado: () => ({ n: DADOS.n || 0, perto: perto ? perto.geometry.instanceCount : 0, raio: U.uSel.value.w, sel: selo.slice() }) };
 })();
 
 // =====================================================================
@@ -26595,7 +26620,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar '
+  const TODOS = ('comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar quadras '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
