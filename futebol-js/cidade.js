@@ -3113,8 +3113,11 @@
     if (sim && S && S.celular) S.celular.fechar();                       // (8.9.0) a cena e a partida nunca começam com o celular na tela
     for (const el of [UI.hud, UI.esq, UI.ctl, UI.seta]) if (el) { if (sim) { el.dataset.antes = el.hidden ? '1' : '0'; el.hidden = true; } else if (el.dataset.antes != null) { el.hidden = el.dataset.antes === '1'; delete el.dataset.antes; } }
   }
+  // (8.22.0, pedido do Herick) ENQUANTO A LIGAÇÃO ACONTECE (tocando e na conversa) só ela fica na tela: body.ligandoOn esconde o resto (o mapa em ilha com os pontos, os botões e o
+  //   "a seguir", os avisos, os efeitos, a seta e as mensagens). Sai em fimDaLigacao, atendida ou perdida.
+  const naLigacao = (sim) => document.body.classList.toggle('ligandoOn', !!sim);
   function tocarCelular() {
-    montarCelularUI();
+    montarCelularUI(); naLigacao(true);
     S.modo = 'cena'; aviso(''); esconderHud(true);
     S.ligando = { t: 10, toque: 0, pisca: 0 };
     UI.cel.hidden = false; UI.cel.classList.add('toca'); UI.cel.replaceChildren(iconeCelular(0));
@@ -3142,7 +3145,7 @@
     gravar('chegada');
   }
   async function perdeuLigacao() {
-    pararCelular(); marcarConvite();
+    pararCelular(); naLigacao(false); marcarConvite();
     const f = fut();
     await mensagemCelular(T('João'), Tf('Tentei te ligar e você não atendeu. Bora jogar bola! Lá no campo sintético Doutor Bryan. Te espero lá {0}.', textoHorarioJogo(f.agenda)), T('Te mandei a localização.'));
     esconderHud(false); depoisDoConvite(); if (S && S.ativo && S.modo === 'cena') liberar();
@@ -3224,7 +3227,7 @@
     await fala('joao', T('Fechou! Te mandei a localização. Até lá!'));
     Dialogo.esconder();
     J.fone = { t: 0, guarda: true }; await esperar(700); foneNaMao(false); J.fone = null; S.cam.dist = camAntes;
-    esconderHud(false); depoisDoConvite(); if (S && S.ativo && S.modo === 'cena') liberar();
+    naLigacao(false); esconderHud(false); depoisDoConvite(); if (S && S.ativo && S.modo === 'cena') liberar();
   }
   function foneNaMao(sim) {
     const J = S.jog;
@@ -3925,6 +3928,7 @@
   function tickConvite(dt) {
     const f = fut(), mc = S.dados.modoCarreira; if (f.ligou || !(S.dados.trabalhouAlgumDia || (mc && mc.etapa === 'mapa' && (S.dados.dia || 1) >= 2))) return;   // (8.1.2) no modo carreira ele liga no 2º dia mesmo sem turno: sem essa ligação a turma toda (João, Carla, Rosa, Valdemar, Alcimar) nunca saía na rua
     if (S.modo !== 'livre' || S.ligando || S.turno || S.turnoMercado || S.turnoPizza) return;
+    if (S.carreira && S.carreira._M && (S.carreira._M.ocupado || S.carreira._M.inicio)) return;   // (8.22.0) no modo carreira ele não liga com um cartão aberto no mapa
     S.ligarT = (S.ligarT == null ? 6 : S.ligarT) - dt;
     if (S.ligarT <= 0) { S.ligarT = null; tocarCelular(); }
   }
@@ -9476,7 +9480,7 @@
 #cdSeta .cdGira { width: 22px; height: 22px; display: grid; place-items: center; } #cdSeta .cdPonta { color: #f0a020; } #cdSeta .cdDist { font: 400 14px/1 var(--font-display); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { #cdEsq .cdCel.toca, #cdEsq .cdFichinha.entra, #cdHud .cdGrana.pop { animation: none; } }
 body.cdMapaOn #cdArrasto, body.cdMapaOn #cdCtl, body.cdMapaOn #cdHud, body.cdMapaOn #cdEsq, body.cdMapaOn #cdAviso, body.cdMapaOn #cdSeta { display: none !important; } body.cdMapaOn #cdNotif { right: 64px !important; }
-body.mtIlhaOn #cdHud, body.mtIlhaOn #cdEsq { display: none !important; } body.cenaOn #cdEsq, body.cenaOn #cdHud > *:not(.cdGrana), body.cenaOn #cdSeta { visibility: hidden !important; } body.cenaOn #cdNotif, body.cenaOn #cdCelular, body.cenaOn #cdCelular + div { display: none !important; }   /* (8.20.0) no mapa da cidade grande só a HUD dele; numa cena, nada da rua na tela (só o dinheiro, quando ele muda) */
+body.mtIlhaOn #cdHud, body.mtIlhaOn #cdEsq { display: none !important; } body.cenaOn #cdEsq, body.cenaOn #cdHud > *:not(.cdGrana), body.cenaOn #cdSeta { visibility: hidden !important; } body.ligandoOn .iv, body.ligandoOn .iv *, body.ligandoOn #cvHud, body.ligandoOn #cvHud *, body.ligandoOn #cvFixo, body.ligandoOn #cdHud, body.ligandoOn #cdHud *, body.ligandoOn #cdEsq, body.ligandoOn #cdEsq *, body.ligandoOn #cdCtl, body.ligandoOn #cdSeta, body.ligandoOn #cdAviso, body.ligandoOn #cdNotif, body.ligandoOn #cdNotif *, body.ligandoOn #efeitosHist, body.ligandoOn #efAv { visibility: hidden !important; } body.cenaOn #cdNotif, body.cenaOn #cdCelular, body.cenaOn #cdCelular + div { display: none !important; }   /* (8.20.0) no mapa da cidade grande só a HUD dele; numa cena, nada da rua na tela (só o dinheiro, quando ele muda) */
 #cdMapa, #cdPausa { position: fixed; inset: 0; z-index: 14; display: grid; place-items: center; background: rgba(6, 4, 2, 0.6); padding: 10px; box-sizing: border-box; }
 #cdMapa .cdCard, #cdPausa .cdCard { background: #2a1206; border: 4px solid #f0a020; color: #fff0c8; padding: 10px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; max-height: 96%; overflow: auto; --mx-ink: #2a1206; --mx-creme: #fff0c8; }
 #cdMapa .cdCard { width: min(760px, 100%); }
@@ -11586,7 +11590,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   }
   function limpar() {
     if (!S) return;
-    S.ativo = false; if (S.mapaIlha) try { S.mapaIlha.limpar(); } catch (e) { console.warn('[Cidade] mapa em ilha:', e); } GANCHO_RENDER = null; PAINEL = null; if (S.celular) try { S.celular.limpar(); } catch (e) { console.warn('[Cidade] celular:', e); } SomChuva.nivel(0);
+    document.body.classList.remove('ligandoOn'); S.ativo = false; if (S.mapaIlha) try { S.mapaIlha.limpar(); } catch (e) { console.warn('[Cidade] mapa em ilha:', e); } GANCHO_RENDER = null; PAINEL = null; if (S.celular) try { S.celular.limpar(); } catch (e) { console.warn('[Cidade] celular:', e); } SomChuva.nivel(0);
     if (S.esp) try { S.esp.limpar(); } catch (e) { console.warn('[Cidade] espectros:', e); }
     if (S.efeitos) try { S.efeitos.limpar(); } catch (e) { console.warn('[Cidade] efeitos:', e); }
     if (S.mercado) try { S.mercado.limpar(); } catch (e) { console.warn('[Cidade] mercado:', e); }

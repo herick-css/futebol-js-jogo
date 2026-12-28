@@ -341,7 +341,7 @@ for (const A of s.npcs) if (A && !q.atores.includes(A) && Math.hypot(A.x - q.xc,
     // ---------------------------------------------------------------- O QUADRO: uma conta a cada segundo
     function tick(dt) {
       const s = S(); if (!s || M.cena) return;
-      if (s.modo !== 'livre' || s.dentro || s.ligando || s.turno || s.turnoMercado || s.turnoPizza || api.longeAgora() || (s.jog && s.jog.sentado)) { M.livre = 0; return; }
+      if (s.modo !== 'livre' || window.FutebolJS._espCena || s.dentro || s.ligando || s.turno || s.turnoMercado || s.turnoPizza || api.longeAgora() || (s.jog && s.jog.sentado)) { M.livre = 0; return; }
       M.livre += dt; if ((M.t -= dt) > 0) return; M.t = 1;
       const d = dd(), P = d.pro; if (!P || !P.clube || P.etapa !== 'contratado') return;
       if (s.carreira && s.carreira._M && (s.carreira._M.ocupado || s.carreira._M.inicio)) return;

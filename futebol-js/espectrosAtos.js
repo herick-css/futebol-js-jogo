@@ -16,6 +16,7 @@
      As condições são nomes de fatos (ou '!' + nome, ou dois com '&'): op0 e op1 (a escolha), v1 e v0 (ganhou ou perdeu o minijogo), so (sem ninguém em casa), vila (ele mora na cidadezinha), um (no vestiário só cabe um colega falando: as falas do outro ficam de fora), namo (é o par dele).
    - rodar(atos, K) toca um depois do outro, sempre no preto entre eles, e devolve K. K = { F (os fatos), quem (o visitante), col, op, v, am (o nome), quadro(K) }.
    - DESEMPENHO: nada roda fora das cenas. Os lugares, os bonecos e a câmera são de quem empresta e saem com eles; os minijogos são um canvas de 370 x 170. Não salva nada.
+   - (8.22.0, defeito do Herick) CT e calçada: primeiro api.preto(true), depois as pessoas da cena são desmontadas (antes elas sumiam à vista). Na cidadezinha, S.modo fica "cena" entre os atos.
    ===================================================================================================================== */
 (function () {
   'use strict';
@@ -146,6 +147,7 @@
         const diz = async (L) => { for (const [q, x, p, cd] of L || []) { if (!vale(cd, K.F)) continue; if (q === '*') { await acao(x, K, { J, de }); continue; } const B = de[q]; if (!B) continue; for (const w of Object.values(de)) if (w && w !== B && w !== J) w.yawAlvo = deLado(w, B, 0.4); if (B !== J) { B.yawAlvo = deLado(B, J); J.yawAlvo = deLado(J, B, 0.3); } else J.yawAlvo = deLado(J, pri); B.poseFn = PZ[p] || PO.gesto; if (n % 3 === 0 && (B === pri || B === J)) geral(); else perto(B); n++; await api.fala(voz[q], t(x, K.F)); B.poseFn = q === 't' || q === 'c' || q === 'd' ? PO.cruzados : PO.nada; } };
         geral(); leg(''); await api.preto(false, 450); await esperar(800); await diz(A.falas); if (A.ops) { geral(); await escolhe(A, K, diz); } calar(); geral(); if (A.quadro) await K.quadro(K); fez = true; await esperar(350);
       } finally {
+        try { await api.preto(true, 450); } catch (e) { /* segue */ }   // (8.22.0, defeito do Herick) primeiro a tela escurece, depois o técnico e os colegas saem: antes eles sumiam à vista
         for (const i of mud) N.livre[i] = 1; for (const k2 of ['esT', 'esC', 'esD']) delete s.falantesExtra[k2]; for (const q of Object.values(gente)) { try { q.poseFn = null; api.descartarPessoa(q); if (q.m.raiz.parent) q.m.raiz.parent.remove(q.m.raiz); } catch (e) { /* já saiu */ } } for (const q of fora) { q.oculto = false; q.m.raiz.visible = true; if (q.blob) q.blob.visible = true; }
       }
     }, { V: 'esp', N: {} });
@@ -199,7 +201,8 @@
         leg(''); st.dupla(); await esperar(700); let n = 0; const vira = (w, o) => { w.yawAlvo = virado(yawPara(o.x - w.x, o.z - w.z), 0.35); };
         const diz = async (L) => { for (const [q, x, p, cd] of L || []) { if (!vale(cd, K.F)) continue; if (q === '*') { if ((x === 'filma' || x === 'foto') && !cel) cel = celular(de.s || de.r); continue; } const B = de[q]; if (!B) continue; if (B === st.J) vira(B, st.A); else { vira(B, st.J); vira(st.J, B); } B.poseFn = cel && cel.q === B ? FILMA : PZ[p] || PO.gesto; if (q === 'r' && n) st.rosto(); else st.dupla(); n++; await api.fala(voz[q], t(x, K.F)); B.poseFn = cel && cel.q === B ? FILMA : PO.nada; } };
         await diz(A.falas); if (A.ops) { st.dupla(); await escolhe(A, K, diz); } calar(); st.dupla(); if (A.quadro) await K.quadro(K); fez = true; await esperar(300);
-      } finally { delete s.falantesExtra.esRs; for (const q of st.mais) { try { q.poseFn = null; api.descartarPessoa(q); } catch (e) { /* já saiu */ } } for (const g of [car, cel && cel.g]) if (g) { if (g.parent) g.parent.remove(g); g.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); } }
+      } finally { try { await api.preto(true, 450); } catch (e) { /* segue */ }   // (8.22.0) idem: ninguém some antes do corte
+        delete s.falantesExtra.esRs; for (const q of st.mais) { try { q.poseFn = null; api.descartarPessoa(q); } catch (e) { /* já saiu */ } } for (const g of [car, cel && cel.g]) if (g) { if (g.parent) g.parent.remove(g); g.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); } }
     }); return fez;
   }
   function celular(q) { const g = new THREE.Group(), b = q.m.bracoD, cx = (w, h, p, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, p), new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); g.add(m); }; cx(0.045, 0.27, 0.15, 0xe8e8ee, 0, 0, 0); cx(0.05, 0.05, 0.05, 0x1c1c1f, 0, -0.08, 0.03); g.position.set(0.05, b.cotovelo ? -0.52 : -0.8, 0); (b.cotovelo || b).add(g); return { g, q }; }
@@ -215,7 +218,7 @@
   async function rodar(atos, K) {
     window.FutebolJS._espCena = true; K.feitos = 0; const M = MM(), g = grande(); K.F.so = !K.quem; K.F.vila = !g; K.F.namo = !!(K.quem && K.quem.par); K.F.mora = !!(K.quem && K.quem.mora); K.F.am = K.quem ? K.quem.nome : ''; K.F.col = K.col || '';
     try {
-      await api.preto(true, 400);
+      if (!g) S().modo = 'cena'; await api.preto(true, 400);   // (8.22.0) na cidadezinha, um evento da rua podia começar no preto entre um ato e outro e prender a cena
       const L = atos.filter((A) => (g || !(A.falas || []).some((l) => l[1] === 'chute')) && (/op\d/.test(A.se || '') || vale(A.se, K.F))), q0 = K.quadro; let vez = 0;
       if (q0) K.quadro = async (k) => { if (!L.slice(vez + 1).some((A) => vale(A.se, K.F))) await q0(k); };   // o quadro sai no último ato que ainda vai acontecer (um ato pode depender da escolha: se: 'op1')
       for (vez = 0; vez < L.length; vez++) {
@@ -224,7 +227,7 @@
         const lg = !A.leg || g ? A.leg : A.onde === 'ct' && A.vestLeg ? A.vestLeg : A.onde === 'rua' ? TX.rCasa : A.onde === 'casa' ? TX.pCasa : A.leg;
         if (A.onde === 'jogo') { const V = K.moto, c = minha(); if (lg) { leg(t(lg, K.F), hora()); await esperar(1300); leg(''); } const r = Cena.pulando ? false : V ? await mjMoto([typeof V.cor === 'string' ? V.cor : '#c8352b', c[1], c[2], c[3]]) : await mjCorrida({ cor: c, corR: ['#2a64b8'], busao: true, rival: 0.45 }); K.v = !!r; K.F.v1 = !!r; K.F.v0 = !r; continue; }
         const B = q0 ? Object.assign({ quadro: true }, A) : A; if (lg) { leg(t(lg, K.F), hora()); await esperar(1300); } let ok = false; try { ok = await LUG[A.onde](B, K); } catch (e) { console.warn('[Espectros] ato ' + A.onde + ':', e); } leg(''); if (ok) K.feitos++; if (A.ops && K.op == null) break;   // sem a escolha não há resto: a cena fica para outro dia
-        try { await api.preto(true, 10); } catch (e) { /* nada */ } if (!S() || !S().ativo) break;
+        try { await api.preto(true, 10); } catch (e) { /* nada */ } if (!S() || !S().ativo) break; if (!g) S().modo = 'cena';
       }
     } finally { window.FutebolJS._espCena = false; leg(''); calar(); if (!g && !K.ver && S() && S().ativo) { S().modo = 'livre'; try { await api.preto(false, 500); api.liberar(); } catch (e) { /* a cidade saiu */ } }   // (na cidadezinha ele continua na calçada, com o direcional de volta)
       if (M && M.mapa && g) M.infoCache = null; }

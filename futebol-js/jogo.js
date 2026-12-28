@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.21.0';
+const VERSAO_JOGO = '8.22.0';
+// 8.22.0 (pedido do Herick): CORREÇÕES. O avião: o bagageiro e o teto subiram e nenhum cabelo os atravessa (vooMetro.js). O intervalo: quem é citado na conversa volta para o 2º tempo e o
+//   adversário vem com o número da camisa (intervalo.js, candidatosTroca). A tela de FORMAÇÃO refeita: cada time na sua metade, sem bolinha nem nome se atravessando, e o banco em fichas (ajAbrirFormacao).
+//   A ligação no celular fica sozinha na tela (body.ligandoOn, cidade.js). O campo com os jogadores parados não aparece mais ao entrar nos modos (semDonoDoQuadro). Nas cenas dos espectros, a tela
+//   escurece antes de o técnico e os colegas saírem (espectrosAtos.js).
 // 8.21.0 (pedido do Herick): TÊNIS, BASQUETE E BOLICHE NO NÍVEL DO RESTO DO JOGO. Peças comuns num arquivo novo (quadras.js): a HUD, a tela única de montar a partida, o tutorial jogado (só na primeira vez), as
 //   quatro dificuldades (a Lenda abre com uma vitória na Difícil), as cenas e o replay gravado. No tênis, o juiz, a IA, o desafio e o desenho usam a mesma conta da linha; no basquete, a bola segue o rumo do
 //   arremesso e a câmera lenta não troca mais de lado; quatro lugares em cada um; a torcida é a dos estádios (crowd.avulsa) e olha para a quadra; menos da metade dos desenhos por quadro no tênis e no basquete.
@@ -18650,8 +18654,10 @@ function retomarNoIntervalo(S) {
 //   o mais cansado, o amarelado); no 2º tempo há três janelas (por volta de 62%, 75% e 86% da partida) em que ele pede 1 ou 2
 //   trocas (o time que perde troca mais; o que ganha bem, menos). As trocas pedidas acontecem na próxima bola parada (com a cena).
 //   Você nunca é tirado pelo técnico (só sai machucado).
+//   (8.22.0, defeito do Herick) p.citado: quem foi assunto da conversa do intervalo ("é por ali que a defesa deles abre") também não sai por troca: ele era justamente o mais lento ou
+//   o amarelado, o técnico deles o tirava no mesmo intervalo e o recado falava de quem não estava mais em campo.
 function candidatosTroca(team) {
-  return TEAMS[team].filter((p) => !p.isUser && !p.voce && !p.out && !p.red && p.role !== 'GK' && !p.entrouNoJogo && !G.subsFila.some((s) => s.sai === p))   // quem entrou não sai de novo
+  return TEAMS[team].filter((p) => !p.isUser && !p.voce && !p.out && !p.red && p.role !== 'GK' && !p.entrouNoJogo && !p.citado && !G.subsFila.some((s) => s.sai === p))   // quem entrou não sai de novo
     .map((p) => ({ p, nota: (p.folego ?? 1) - (p.yellow ? 0.25 : 0) - (p.lesao ? 0.5 : 0) + Math.random() * 0.25 }))
     .sort((a, b) => a.nota - b.nota).map((x) => x.p);
 }
@@ -19675,56 +19681,80 @@ function ajMontarPausa() {
   }
 }
 
-// FORMAÇÃO: o campo em 2D com os DOIS times (o da CASA à esquerda, atacando para a direita; o de FORA à direita, atacando para a esquerda), bolinhas na
-// cor da camisa com número e nome; embaixo, técnico, estratégia, formação e banco de cada um. Mostra a posição inicial da formação (base).
+// FORMAÇÃO. (8.22.0, pedido do Herick: "tem as bolinhas e nomes se atravessando... esses textos de casa e fora têm uma aparência bem feia... ajustasse a legibilidade dos bancos")
+//   Cada time fica só na SUA metade do campo (o da casa à esquerda): antes os dois usavam o campo inteiro e o ataque de um caía em cima do ataque do outro. As linhas da formação
+//   são espalhadas pela metade, quem ficaria encostado se afasta e o nome aparece inteiro ou como "R. Turner" (nunca cortado). Em cima, o escudo, o nome, a formação e uma casinha em
+//   quem joga em casa; embaixo, um cartão por time com o técnico, a estratégia e o banco em fichas (posição e nome), com quem já saiu riscado. Fundo opaco, tudo em 740 x 340.
+const POS_CURTA = { GK: ['GOL', 'GK', 'POR', 'POR', 'GB'], DEF: ['DEF', 'DEF', 'DEF', 'DIF', 'DÉF'], MID: ['MEI', 'MID', 'MED', 'CEN', 'MIL'], FWD: ['ATA', 'FWD', 'DEL', 'ATT', 'ATT'] }, POS_COR = { GK: '#f2c230', DEF: '#5fa8ff', MID: '#6fd06a', FWD: '#ff7a66' };
+// o maior jeito de escrever o nome que cabe em "larg" pontos: o nome inteiro, a inicial com o sobrenome, só o sobrenome
+function nomeQueCabe(nome, larg, mede) {
+  const q = String(nome || '').trim().split(/\s+/), ult = q[q.length - 1], jeitos = q.length > 1 ? [q.join(' '), q[0][0] + '. ' + (q.length > 2 && q[q.length - 2].length < 4 ? q[q.length - 2] + ' ' : '') + ult, ult] : [ult]; if (ult.includes('-')) jeitos.push(ult.split('-').pop());
+  return jeitos.find((x) => mede(x) <= larg) || jeitos[jeitos.length - 1];
+}
+// onde fica cada um na metade do time: { p, x (0 = o próprio gol, 1 = o meio do campo), z (-1 a 1) }
+function lugaresNaMetade(team) {
+  const L = TEAMS[team].filter((p) => !p.out && p.base).map((p) => ({ p, d: p.base.x / HALF_L, z: p.base.z / HALF_W })).sort((a, b) => a.d - b.d); if (!L.length) return L;
+  const linhas = []; for (const q of L) { const u = linhas[linhas.length - 1]; if (u && q.d - u[0].d < 0.075 && !(u[0].p.role === 'GK')) u.push(q); else linhas.push([q]); }
+  const n = linhas.length, d0 = linhas[0][0].d, d1 = linhas[n - 1][0].d, mz = Math.max(0.3, ...L.map((q) => Math.abs(q.z)));
+  linhas.forEach((K, i) => { const m = K.reduce((s, q) => s + q.d, 0) / K.length, par = n > 1 ? i / (n - 1) : 0, x = n > 1 ? (par * 2 + (m - d0) / Math.max(0.01, d1 - d0)) / 3 : 0; for (const q of K) { q.x = x; q.z = q.z / mz; } });
+  return L;
+}
 function ajAbrirFormacao() {
   const P = PARTIDA; if (!P) return;
-  const antigo = document.getElementById('ajForm'); if (antigo) antigo.remove();
-  const ov = document.createElement('div');
-  ov.id = 'ajForm';
-  ov.style.cssText = 'position:fixed;inset:0;z-index:40;background:rgba(7,20,48,.94);overflow-y:auto;-webkit-overflow-scrolling:touch;color:#fff;font-family:var(--font-body);padding:calc(10px + env(safe-area-inset-top,0px)) 14px 16px;box-sizing:border-box;text-align:center';
-  const casa = P.mandante === 1 ? 1 : 0, fora = 1 - casa;
-  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const luz = (hex) => { const [r, gg, b] = corRGB(hex); return 0.299 * r + 0.587 * gg + 0.114 * b; };
-  const bloco = (t, rotulo) => {
-    const reservas = (P.reservas[t] || []).map((j) => esc(j.nome)).join(', ') || T('sem reservas');
-    const tec = P.tecnicos[t] && P.tecnicos[t].nome ? esc(P.tecnicos[t].nome) : '—';
-    const tat = nomeTatica(t);
-    return '<div style="flex:1 1 280px;min-width:0"><b style="color:' + esc(P.uniformes[t].camisa) + ';text-shadow:0 0 2px #000,0 0 2px #000">' + esc(rotulo) + ' · ' + esc(P.timesObj[t].nome) + '</b>' + (t === 0 ? ' <span style="color:#f7941d">(' + T('Meu time') + ')</span>' : '') + '<br>' +
-      T('Técnico') + ': <b>' + tec + '</b><br>' + T('Estratégia') + ': <b>' + esc(tat) + '</b> · ' + T('formação') + ' <b>' + esc(P.formacoes[t]) + '</b><br>' + T('Banco') + ': ' + reservas + '</div>';
-  };
-  ov.innerHTML = '<div style="font-family:var(--font-display);font-size:14px;margin-bottom:8px">' + T('FORMAÇÃO') + '</div>' +
-    '<canvas id="ajFormCv" width="720" height="400" style="width:min(94vw,720px,calc(calc(54 * var(--avh, 1vh)) * 9 / 5));max-width:100%;height:auto;aspect-ratio:9/5;border:3px solid rgba(255,255,255,.5);background:#1f6b2e"></canvas>' +
-    '<div style="max-width:720px;margin:10px auto 0;font-size:13px;line-height:1.5;text-align:left;display:flex;flex-wrap:wrap;gap:12px">' + bloco(casa, T('Casa')) + bloco(fora, T('Fora')) + '</div>' +
-    '<button type="button" id="ajFormVoltar" style="position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:12px;min-height:44px;font:inherit;font-family:var(--font-display);font-size:12px;padding:10px 18px;background:#f7941d;color:#071430;border:2px solid #071430">' + T('Voltar') + '</button>';   // (8.15.0) o VOLTAR fica preso no canto: embaixo do banco dos dois times ele ficava fora da tela no celular
-  const cv = ov.querySelector('#ajFormCv'), g = cv.getContext('2d');
-  const W = cv.width, H = cv.height, m = 18;
-  for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#1f6b2e' : '#23742f'; g.fillRect(m + (W - 2 * m) * i / 10, m, (W - 2 * m) / 10 + 1, H - 2 * m); }
-  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2;
-  g.strokeRect(m, m, W - 2 * m, H - 2 * m);
-  g.beginPath(); g.moveTo(W / 2, m); g.lineTo(W / 2, H - m); g.stroke();
-  g.beginPath(); g.arc(W / 2, H / 2, 40, 0, Math.PI * 2); g.stroke();
-  const caixa = (x0, dir) => { const bw = 78, bh = 150; g.strokeRect(dir > 0 ? x0 : x0 - bw, H / 2 - bh / 2, bw, bh); const gw = 30, gh = 70; g.strokeRect(dir > 0 ? x0 : x0 - gw, H / 2 - gh / 2, gw, gh); };
-  caixa(m, 1); caixa(W - m, -1);
-  const rot = (txt, x, alinha, cor) => { g.font = 'bold 12px Arial'; g.textAlign = alinha; g.textBaseline = 'top'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(txt, x, 3); g.fillStyle = cor; g.fillText(txt, x, 3); };
-  rot(T('Casa') + ' · ' + P.timesObj[casa].sigla, m + 4, 'left', '#ffffff');
-  rot(T('Fora') + ' · ' + P.timesObj[fora].sigla, W - m - 4, 'right', '#ffffff');
-  for (const t of [casa, fora]) {
-    const sinal = t === casa ? 1 : -1;                    // o time de fora é visto "do outro lado": gira 180°
-    const cor = P.uniformes[t].camisa, txt = luz(cor) > 150 ? '#071430' : '#ffffff';
-    for (const p of TEAMS[t]) {
-      const x = W / 2 + sinal * (p.base.x / HALF_L) * (W / 2 - m - 14), y = H / 2 + sinal * (p.base.z / HALF_W) * (H / 2 - m - 18);
-      g.beginPath(); g.arc(x, y, 14, 0, Math.PI * 2); g.fillStyle = cor; g.fill();
-      g.lineWidth = p.isUser ? 4 : 2; g.strokeStyle = p.isUser ? (AJ.aro && AJ.aro !== 'nenhum' ? AJ.aro : '#f7941d') : (luz(cor) > 150 ? '#071430' : '#ffffff'); g.stroke();
-      g.fillStyle = txt; g.font = 'bold 13px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(p.numero), x, y + 1);
-      const nome = p.voce ? (P.usuario.nome || T('Você')) : String(p.name || '');
-      const n = nome.length > 11 ? nome.slice(0, 10) + '…' : nome;
-      g.font = 'bold 11px Arial'; g.textBaseline = 'top'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.75)';
-      g.strokeText(n, x, y + 16); g.fillStyle = '#ffffff'; g.fillText(n, x, y + 16);
-    }
+  const antigo = document.getElementById('ajForm'); if (antigo) antigo.fechar();
+  if (!document.getElementById('ajFormCss')) {
+    const st = document.createElement('style'); st.id = 'ajFormCss';
+    st.textContent = '#ajForm{position:fixed;inset:0;z-index:40;box-sizing:border-box;padding:6px 10px 8px;display:flex;flex-direction:column;gap:6px;font-family:var(--font-body);touch-action:none}'
+      + '#ajForm .fT{flex:none;display:flex;align-items:center;gap:10px;height:44px}#ajForm .fL{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px}#ajForm .fL.v{flex-direction:row-reverse;text-align:right}#ajForm .fL canvas{flex:none;width:36px;height:36px;image-rendering:pixelated}'
+      + '#ajForm .fN{min-width:0}#ajForm .fN b{display:block;font:700 15px/1.1 var(--font-body);overflow-wrap:anywhere}#ajForm .fN b.m{font-size:12.5px}#ajForm .fN span{display:flex;align-items:center;gap:6px;margin-top:3px;font:700 13px/1 var(--font-body);color:#f0a020}#ajForm .v .fN span{flex-direction:row-reverse}#ajForm .fN svg{flex:none;width:13px;height:13px}'
+      + '#ajForm .pxBtn{flex:none;--p:var(--p2,2px);width:auto;min-width:104px;height:44px;padding:0 14px;font-size:13px}'
+      + '#ajForm .fC{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#1f6b2e}#ajForm .fC>svg{position:absolute;inset:0;width:100%;height:100%;display:block}'
+      + '#ajForm .fJ{position:absolute;width:0;height:0}#ajForm .fJ i{position:absolute;left:-11px;top:-11px;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2px solid #fff;font:700 12px/18px var(--font-body);font-style:normal;text-align:center}#ajForm .fJ u{position:absolute;left:0;top:10px;transform:translateX(-50%);white-space:nowrap;text-decoration:none;font:700 11.5px/11px var(--font-body);color:#fff;text-shadow:0 0 2px #06210c,0 1px 2px #06210c,0 0 3px #06210c}'
+      + '#ajForm .fJ.eu i{border-width:3px;line-height:16px;box-shadow:0 0 0 2px #06210c}#ajForm .fJ.eu u{color:#ffd27a}#ajForm .fJ s{position:absolute;left:8px;top:-15px;width:7px;height:10px;background:#ffd21f;border:1px solid #2a1206}'
+      + '#ajForm .fB{flex:none;display:flex;gap:8px}#ajForm .fK{flex:1 1 0;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;gap:5px;padding:6px 8px;background:rgba(10,5,2,.62);border-top:3px solid var(--c)}#ajForm .fK p{margin:0;font:600 12px/1.2 var(--font-body);color:#fff}#ajForm .fK p b{font-weight:700;color:#ffe2a8}'
+      + '#ajForm .fR{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow-y:auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#f0a020 rgba(255,240,200,.15)}#ajForm .fR.tres{gap:3px 4px}#ajForm .fR.tres span,#ajForm .fR.tres em{height:20px;line-height:20px}#ajForm .fR.rola{max-height:62px}#ajForm .fR span{display:flex;align-items:center;gap:5px;min-width:0;height:22px;padding:0 5px 0 0;background:rgba(255,240,200,.13);font:600 12.5px/1 var(--font-body);color:#fff;white-space:nowrap}#ajForm .fK:last-child{flex-basis:44px}#ajForm .fK:last-child .fR{padding-right:44px}#ajForm .fR em{flex:none;width:27px;height:22px;font:700 10.5px/22px var(--font-body);font-style:normal;text-align:center;color:#1a0d04}#ajForm .fR .foi{color:#d9c49a}#ajForm .fR .foi q{text-decoration:line-through}#ajForm .fR q{quotes:none}#ajForm .fR .se{padding-left:7px}#ajForm .fR .foi em{opacity:.55}';
+    document.head.appendChild(st);
   }
-  ov.querySelector('#ajFormVoltar').addEventListener('click', () => ov.remove());
-  ($('raizJogo') || document.body).appendChild(ov);
+  const ov = document.createElement('div'); ov.id = 'ajForm'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', T('Formação'));
+  const casa = P.mandante === 1 ? 1 : 0, lados = [casa, 1 - casa], li = Math.max(0, ['pt', 'en', 'es', 'it', 'fr'].indexOf(Idioma.atual));
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const g = document.createElement('canvas').getContext('2d'), mede = (px) => (t) => { g.font = '700 ' + px + 'px ' + (getComputedStyle(document.documentElement).getPropertyValue('--font-body') || 'sans-serif'); return g.measureText(t).width; };
+  const escrever = (el, nome, larg, px) => { const n = nomeQueCabe(nome, larg, mede(px)), w = mede(px)(n); el.textContent = n; if (w > larg) el.style.fontSize = Math.max(9, px * larg / w).toFixed(1) + 'px'; };   // sobrenome comprido demais: a letra diminui um pouco
+  const CASINHA = '<svg viewBox="0 0 9 9" shape-rendering="crispEdges" role="img" aria-label="' + esc(T('Casa')) + '"><path fill="#fff" d="M4 0h1v1h1v1h1v1h1v1h1v1H8v4H5V6H4v3H1V5H0V4h1V3h1V2h1V1h1z"/></svg>';
+  const cabeca = (t, i) => { const n = P.timesObj[t].nome || ''; return '<div class="fL' + (i ? ' v' : '') + '"><canvas width="36" height="36" data-t="' + t + '"></canvas><div class="fN"><b' + (n.length > 22 ? ' class="m"' : '') + '>' + esc(n) + '</b><span>' + esc(P.formacoes[t] || '') + (P.mandante === t ? CASINHA : '') + '</span></div></div>'; };
+  const cartao = (t) => {
+    const tec = P.tecnicos[t] && P.tecnicos[t].nome, foi = (G.trocas || []).filter((x) => x.team === t).map((x) => x.sai), R = (P.reservas[t] || []).map((j) => ({ n: j.nome, p: j.pos })), dentro = new Set(R.map((r) => r.n)), papel = {};
+    for (const p of P.participantes || []) if (p.team === t) papel[p.name] = p.role;
+    const L = R.concat(foi.filter((n) => !dentro.has(n)).map((n) => ({ n, p: papel[n], foi: true }))), ordem = Object.keys(POS_CURTA); L.sort((a, b) => (a.foi ? 9 : 0) + ordem.indexOf(a.p) - (b.foi ? 9 : 0) - ordem.indexOf(b.p));
+    const ficha = (r) => '<span class="' + (r.foi ? 'foi' : '') + (POS_CURTA[r.p] ? '' : ' se') + '" data-n="' + esc(r.n) + '">' + (POS_CURTA[r.p] ? '<em style="background:' + POS_COR[r.p] + '">' + POS_CURTA[r.p][li] + '</em>' : '') + '<q></q></span>';
+    return '<div class="fK" style="--c:' + esc(P.uniformes[t].camisa) + '"><p>' + (tec ? esc(T('Técnico')) + ': <b>' + esc(tec) + '</b> · ' : '') + '<b>' + esc(nomeTatica(t)) + '</b></p><div class="fR' + (L.length > 9 ? ' rola' : L.length > 6 ? ' tres' : '') + '" aria-label="' + esc(T('Banco')) + '">' + (L.length ? L.map(ficha).join('') : '<span style="padding:0 6px">' + esc(T('sem reservas')) + '</span>') + '</div></div>';
+  };
+  ov.innerHTML = '<div class="fT">' + cabeca(lados[0], 0) + '<button type="button" class="pxBtn" id="ajFormVoltar">' + esc(T('Voltar')) + '</button>' + cabeca(lados[1], 1) + '</div><div class="fC"></div><div class="fB">' + lados.map(cartao).join('') + '</div>';
+  ($('raizJogo') || document.body).appendChild(ov); for (const s of ov.querySelectorAll('.fR span[data-n]')) escrever(s.lastChild, s.dataset.n, s.clientWidth - s.lastChild.offsetLeft + s.offsetLeft - 4, 12.5);   // (a largura da ficha é a que a tela deu)
+  for (const c of ov.querySelectorAll('.fL canvas')) { try { desenharEmblema(c.getContext('2d'), 0, 0, 36, 36, P.timesObj[+c.dataset.t].emblema); } catch (e) { /* sem escudo */ } }
+  const campo = ov.querySelector('.fC');
+  const desenhar = () => {
+    const W = campo.clientWidth, H = campo.clientHeight; if (!W || !H) return; let fx = ''; for (let i = 0; i < 12; i += 2) fx += '<rect x="' + (W * i / 12).toFixed(1) + '" width="' + (W / 12).toFixed(1) + '" height="' + H + '" fill="#23762f"/>';
+    const gy = H * 0.24, py = H * 0.11, k = 'fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"';
+    let h = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + fx + '<rect x="4" y="4" width="' + (W - 8) + '" height="' + (H - 8) + '" ' + k + '/><path d="M' + W / 2 + ' 4V' + (H - 4) + '" ' + k + '/><circle cx="' + W / 2 + '" cy="' + H / 2 + '" r="' + (H * 0.17).toFixed(1) + '" ' + k + '/>'
+      + [0, 1].map((s) => { const w1 = 62, w2 = 24, x = (w) => (s ? W - 4 - w : 4); return '<rect x="' + x(w1) + '" y="' + (H / 2 - gy) + '" width="' + w1 + '" height="' + gy * 2 + '" ' + k + '/><rect x="' + x(w2) + '" y="' + (H / 2 - py) + '" width="' + w2 + '" height="' + py * 2 + '" ' + k + '/>'; }).join('') + '</svg>';
+    lados.forEach((t, i) => {
+      const cor = P.uniformes[t].camisa, txt = corTextoSobre(cor), L = lugaresNaMetade(t), x0 = 34, x1 = W / 2 - 40, y0 = 14, y1 = H - 25, larg = new Map();
+      for (const q of L) { q.px = x0 + (x1 - x0) * q.x; q.py = (y0 + y1) / 2 + q.z * (y1 - y0) / 2 * (i ? -1 : 1); }
+      // ninguém encosta em ninguém: a bolinha com o nome ocupa 60 x 36. Quem está perto demais se afasta para cima e para baixo (e um pouco para o lado)
+      for (let v = 0; v < 60; v++) { let mexeu = false; for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { const A = L[a], B = L[b], dx = Math.abs(A.px - B.px), dy = B.py - A.py; if (dx >= 58 || Math.abs(dy) >= 36) continue; mexeu = true; const s = dy < 0 || (dy === 0 && a % 2) ? -1 : 1, e = (36.5 - Math.abs(dy)) / 2; A.py -= s * e * 0.6; B.py += s * e * 0.6; if (Math.abs(dx) > 8) { const u = Math.sign(B.px - A.px), f = (58.5 - dx) / 2 * 0.25; A.px -= u * f; B.px += u * f; } }
+        for (const q of L) { q.px = clamp(q.px, x0 - 4, x1 + 4); q.py = clamp(q.py, y0 - 1, y1 + 1); } if (!mexeu) break; }
+      // o espaço do nome: até o vizinho mais próximo na mesma altura (ou a borda do campo)
+      for (const q of L) { let m = 104; for (const r of L) if (r !== q && Math.abs(r.py - q.py) < 26) m = Math.min(m, Math.abs(r.px - q.px) * (Math.abs(r.py - q.py) < 14 ? 1 : 1.35) - 5); larg.set(q, Math.min(m, 2 * (q.px - 7), 2 * (W / 2 - 4 - q.px))); }
+      for (const q of L) { const p = q.p, nm = p.voce ? (P.usuario.nome || T('Você')) : String(p.name || ''), x = i ? W - q.px : q.px;
+        h += '<div class="fJ' + (p.voce ? ' eu' : '') + '" style="left:' + x.toFixed(1) + 'px;top:' + q.py.toFixed(1) + 'px"><i style="background:' + esc(cor) + ';color:' + txt + ';border-color:' + (p.voce ? '#f0a020' : txt === '#ffffff' ? '#ffffff' : '#16181d') + '">' + esc(p.numero) + '</i>' + (p.yellow ? '<s></s>' : '') + '<u data-n="' + esc(nm) + '" data-l="' + larg.get(q).toFixed(1) + '"></u></div>'; }
+    });
+    campo.innerHTML = h; for (const u of campo.querySelectorAll('u')) escrever(u, u.dataset.n, +u.dataset.l, 11.5);
+  };
+  const tecla = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ov.fechar(); } };
+  ov.fechar = () => { window.removeEventListener('resize', desenhar); window.removeEventListener('keydown', tecla, true); ov.remove(); };
+  window.addEventListener('resize', desenhar); window.addEventListener('keydown', tecla, true); ov.querySelector('#ajFormVoltar').addEventListener('click', () => ov.fechar());
+  desenhar(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (ov.isConnected) desenhar(); });
 }
 
 $('pauseBtn').addEventListener('click', pauseGame);
@@ -21303,6 +21333,13 @@ function iniciarReplayImpedimento(reg, depois) {
 
 let last = performance.now(), radarT = 0, fpsT = 0, fpsN = 0, fpsCpu = 0, fpsPior = 0;
 let GANCHO_RENDER = null;
+// (8.22.0, defeito do Herick) O CAMPO COM OS JOGADORES PARADOS, esperando uma partida, aparecia na entrada do modo história, do carreira e do Mestre de Clube, e entre uma cena e outra:
+//   é o que o motor desenha quando ninguém é dono do quadro. Agora, dentro de um modo (a tela do modo aberta ou uma fase rodando), sem partida e sem dono, a tela fica preta.
+//   GANCHO_PRETO é o gancho de quem ainda vai montar a sua cena. A cena do estádio visto de fora (G.camOvo) e as partidas não passam por aqui.
+const GANCHO_PRETO = () => {}; GANCHO_PRETO.vazio = true;
+function semDonoDoQuadro() { return G.state === 'menu' && !G.camOvo && (!GANCHO_RENDER || GANCHO_RENDER.vazio === true) && (document.body.classList.contains('criadorAberto') || Fases.rodando > 0); }
+const COR_LIMPA = new THREE.Color();
+function quadroPreto() { const a = renderer.getClearAlpha(); renderer.getClearColor(COR_LIMPA); renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.setClearColor(COR_LIMPA, a); }
 // PAUSA GLOBAL: "gire o celular" (em pé) e segundo plano param o jogo inteiro (partida, fases, cidade), o som e as esperas das cenas
 const PausaGlobal = (() => {
   const motivos = new Set(); let ativa = false;
@@ -21416,7 +21453,8 @@ function frame(now) {
   if (CLIP_COB[0].constant < 1e5 && (G.replay || GANCHO_RENDER || !camCobrancaAtiva())) { for (const P of CLIP_COB) { P.normal.set(0, 1, 0); P.constant = 1e6; } }   // (7.6.9) os planos da cobrança nunca vazam para fora dela (replay, menu, cidade)
   // (8.1.11) na entrada do aviso (0,35 s, com o jogo quase parado atrás do clarão), o aparelho que não segura 60 quadros desenha o 3D um quadro sim, outro não: a placa de vídeo fica livre para a animação
   const folga3D = Epico.entrando && rdt > 0.0195 && !ReplayVideo.gravando && (frame.folga = !frame.folga);
-  if (!RENDER_PAUSADO && !folga3D) { if (GRAFICOS.motor) GRAFICOS.motor.desenhar(rdt); else renderer.render(scene, camera); if (ReplayVideo.gravando) ReplayVideo.quadro(); }   // (7.6.6) o vídeo do replay copia o quadro logo depois de desenhar                // (uma tela inteira por cima, como a vinheta das copas: não desenha o 3D escondido)
+  if (!RENDER_PAUSADO && semDonoDoQuadro()) quadroPreto();
+  else if (!RENDER_PAUSADO && !folga3D) { if (GRAFICOS.motor) GRAFICOS.motor.desenhar(rdt); else renderer.render(scene, camera); if (ReplayVideo.gravando) ReplayVideo.quadro(); }   // (7.6.6) o vídeo do replay copia o quadro logo depois de desenhar                // (uma tela inteira por cima, como a vinheta das copas: não desenha o 3D escondido)
   radarT += rdt;
   if (radarT > 0.066) { radarT = 0; drawRadar(); }
   updateHUD();
@@ -26585,15 +26623,17 @@ const Fases = (() => {
   }
   const montarApi = () => ({ versao: VERSAO_JOGO, T, Tf, Tg, Tgf, Dialogo, Escolha, Musica, Som, Atributos, salvo, PERSONAGEM, historia: HistoriaSave, esperar: (ms) => new Promise((r) => setTimeout(r, ms)) });
   // Carrega (se preciso) e roda a fase. Nunca lança erro: devolve { ok: true } ou { ok: false, motivo, erro }.
+  let rodando = 0;                                                       // (8.22.0) quantas fases estão no ar (a fase 1 abre a fase 2, que abre a cidade)
   async function executar(id, args) {
     let m;
     try { m = await carregar(id); } catch (e) { return { ok: false, motivo: 'carregar', erro: String((e && e.message) || e) }; }
     if (m.nucleoMinimo && !versaoOk(VERSAO_JOGO, m.nucleoMinimo)) return { ok: false, motivo: 'jogo-antigo', erro: 'a fase pede o jogo ' + m.nucleoMinimo + ' ou mais novo (este é o ' + VERSAO_JOGO + ')' };
+    rodando++;
     try {
       const per = Object.assign({}, PERSONAGEM); delete per.historia;
       await m.iniciar({ id, args: args || {}, versao: VERSAO_JOGO, historia: HistoriaSave.tudo(), personagem: JSON.parse(JSON.stringify(per)), api: montarApi(), raiz: $('raizJogo') || document.body });
       return { ok: true };
-    } catch (e) { console.error(e); return { ok: false, motivo: 'erro', erro: String((e && e.message) || e) }; }
+    } catch (e) { console.error(e); return { ok: false, motivo: 'erro', erro: String((e && e.message) || e) }; } finally { rodando--; }
   }
   // (8.0.35) Baixa e roda um arquivo solto do jogo (não é fase), do mesmo lugar de onde o jogo.js veio. Usado pela intro do estúdio:
   // o carregador do Canva baixa só o jogo.js (não passa pelo index.html), então o introEstudio.js nunca chegava e a intro não aparecia.
@@ -26639,7 +26679,7 @@ const Fases = (() => {
     guardarTudo.on = false; return n;
   }
   setTimeout(() => { guardarTudo().catch(() => {}); }, 45000);
-  return { registrar, carregar, executar, versaoOk, script, guardarTudo, TODOS, get registradas() { return Object.keys(reg); } };
+  return { registrar, carregar, executar, versaoOk, script, guardarTudo, TODOS, get rodando() { return rodando; }, get registradas() { return Object.keys(reg); } };
 })();
 
 // =====================================================================
@@ -27811,7 +27851,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
     await anoVoltando();
     Cena.sair();
     // fim (por enquanto): volta ao menu
-    aquece = false; desligar3D();
+    aquece = false; desligar3D(); document.body.classList.add('criadorAberto');   // (8.22.0) até a escola abrir, nada da partida (placar, botões, campo) aparece
     for (;;) {                                                                               // Fase 1: a escola (no arquivo fase1.js)
       const rf = await Fases.executar('fase1', { nome: PERSONAGEM.apelido || PERSONAGEM.nome, voz: E.voz });
       if (rf.ok) break;
@@ -27819,7 +27859,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
       if (rf.motivo === 'erro' && typeof Fase1 !== 'undefined' && Fase1.emergencia) Fase1.emergencia();      // quebrou no meio: desfaz a sala
       if ((await erroFase1()) !== 'tentar') break;                                                         // volta ao menu
     }
-    restaurarCenario();
+    document.body.classList.remove('criadorAberto'); restaurarCenario();
     el.classList.remove('cena'); el.hidden = true; tela.hidden = false; emCena = false; Retomada.encerrar();
     const t = $('anoTela'); if (t) { t.classList.remove('on'); setTimeout(() => t.remove(), 1000); }
     if (aoFechar) aoFechar();
@@ -27850,14 +27890,14 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
       T('Hoje é o meu primeiro treino no Peladão FC, um time de várzea aqui da cidade.'), T('Ainda não é o profissional... mas todo mundo começa em algum lugar.')],
     { nome, voz: E.voz, aoLinha: (i) => { if (i === 1) aquece = false; } });
     Cena.sair();
-    aquece = false; desligar3D();
+    aquece = false; desligar3D(); document.body.classList.add('criadorAberto');   // (8.22.0) idem, até o treino do Seu Damião abrir
     for (;;) {
       const rf = await Fases.executar('cidade', { carreira: 'inicio' });
       if (rf.ok) break;
       console.warn('[Modo carreira] não rodou:', rf);
       if ((await erroFase1(T('Não deu para abrir o modo carreira. Confira a internet e, se continuar, recarregue a página.'))) !== 'tentar') break;
     }
-    restaurarCenario();
+    document.body.classList.remove('criadorAberto'); restaurarCenario();
     el.classList.remove('cena'); el.hidden = true; tela.hidden = false; emCena = false; Retomada.encerrar();
     if (aoFechar) aoFechar();
   };
@@ -28583,7 +28623,7 @@ function montarTelasPixel() {
   const css = document.createElement('style');
   css.textContent = `
 /* ---------- fundo comum ---------- */
-#carregando, #rotate, #pauseScreen, #endScreen {
+#carregando, #rotate, #pauseScreen, #endScreen, #ajForm {
   --mx-ink: #2a1206; --mx-creme: #fff0c8; --mx-laranja: #f0a020;
   --chalk: #fff0c8; --muted: #dcc08c; --flood: #f0a020; --good: #8fe04a; --bad: #ffa56e; --line: rgba(255, 240, 200, 0.28);
   color: var(--mx-creme);
