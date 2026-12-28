@@ -164,7 +164,7 @@
     function turma(n) {
       const T0 = L.turma || (L.turma = []); let tm = null; if (T0.length < n) try { tm = C.SB() && C.SB().timeTreino ? C.SB().timeTreino() : null; } catch (e) { tm = null; }
       const eu = nomeJog(), el = tm && tm.elenco ? tm.elenco.filter((j) => j && j.nome !== eu && (j.pos || j.posicao) !== 'GK' && j.pele) : [], U = (tm && tm.uniforme) || { camisa: '#f26a1e', listra: '#f4f4f0', gola: '#f4f4f0', calcao: '#22364c', meia: '#22364c', sola: '#f4f4f0' };
-      while (T0.length < n) { const i = T0.length, j = el[(i * 3 + 1) % Math.max(1, el.length)] || gerarAparencia(4400 + i * 17, 'M');
+      while (T0.length < n) { const i = T0.length, j = el[(i * 3 + 1) % Math.max(1, el.length)] || gerarAparencia(4400 + i * 17, typeof MundoGenero !== 'undefined' && MundoGenero.fem() ? 'F' : 'M');
         const m = makeAthlete({ camisa: U.camisa, listra: U.listra, gola: U.gola, numero: j.numero || i + 7, calcao: U.calcao, meia: U.meia, sola: U.sola, emblema: tm && tm.emblema, pele: j.pele, cabelo: j.cabelo, estilo: j.estilo || 0, barba: j.barba, rosto: j.rosto, labio: j.labio, corBarba: j.corBarba, manga: j.manga, meiao: j.meiao, chuteira: j.chuteira, nome: ' ', fundoNome: 'rgba(0,0,0,0)' });
         m.etiqueta.visible = false; ATLETAS.delete(m); L.R.grupo.add(m.raiz); T0.push(m); }   // (fora da lista de atletas: a cidade esconde quem não é dela)
       T0.forEach((m, i) => { m.raiz.visible = i < n; }); return T0.slice(0, n);

@@ -55,7 +55,7 @@
 
   // ============================================================================================ DEPOIS DE CADA JOGO
   function aoJogo(r, out, J) {
-    const s = S(); s.jgT = (s.jgT || 0) + 1; for (const id of s.tit) { const j = M.acha(id); if (j) j.ti = (j.ti || 0) + 1; }   // (8.12.0) jgT: os jogos do clube · j.ti: os jogos em que ele começou, na temporada
+    const s = S(); s.mk = []; s.jgT = (s.jgT || 0) + 1; for (const id of s.tit) { const j = M.acha(id); if (j) j.ti = (j.ti || 0) + 1; }   // (8.12.0) jgT: os jogos do clube · j.ti: os jogos em que ele começou, na temporada
     const usou = new Set(r.usou && r.usou.length ? r.usou : s.tit), mi = (id) => (usou.has(id) ? (r.min && r.min[id] != null ? r.min[id] : 90) : 0), nota = (id) => (r.notas && r.notas[id]) || 0, pod = new Set(s._ap || s.jog.filter(M.podeJogar).map((j) => j.id)), P = M.papeis(), T3 = s.tit.map((id, i) => ({ j: M.acha(id), p: P[i] })).filter((x) => x.j);
     const F = { sem: s.sem, gp: r.gp, gc: r.gc, casa: J.casa, adv: J.adv, tipo: J.tipo, fase: J.f, g: out.ganhou ? 1 : out.perdeu ? -1 : 0, dif: M.r1(M.forca(J.adv).media - M.mediaTime()), riv: J.adv === s.riv ? 1 : 0, seq: s.seq || 0, pos: out.pos || s.posL || 0, pub: out.pub ? out.pub / Math.max(1, M.capacidade()) : 1, trocas: Math.max(0, usou.size - 11) };
     // quem ficou no banco e era melhor do que quem jogou
@@ -89,7 +89,7 @@
       if (j.rt != null) { if (j.l) continue; j.rt += 7 + M.nivelEq('fisio') * 1.4 + M.nivelEq('preparador') * 0.8 + (s.treino.k === 'folga' ? -2 : 0); if (j.rt >= 90) { j.rt = null; j.lim = 0; j.lv = 0; j.ok = s.sem; M.msg('medico', TX.mRitmo, j.n); } else if (!j.lv) j.lim = limite(j.rt); }
       if (!j.l && (j.sb || 0) >= paciencia(j)) { j.m = clamp(j.m - 1.6, 3, 100); j.r = clamp(j.r - 0.8, 0, 100); }
     }
-    if ((s.ulCob || -9) < s.sem - 5 && !s.pend.some((p) => /^cobra/.test(p.id))) {   // no máximo uma cobrança a cada 6 semanas: a mais atrasada
+    if ((s.ulCob || -9) < s.sem - 8 && !s.pend.some((p) => /^cobra/.test(p.id))) {   // no máximo uma cobrança a cada 9 semanas (8.23.0: eram 6): a mais atrasada
       const L = s.jog.filter((j) => !j.l && !j.av && (j.sb || 0) >= paciencia(j) && (j.cbs || -9) < s.sem - 4 && (M.media(j) > M.mediaTime() - 0.55 || j.pl > 0)).sort((a, b) => (b.sb - paciencia(b)) + M.media(b) - (a.sb - paciencia(a)) - M.media(a)), j = L[0];
       if (j) { const n = clamp((j.cb || 0) + 1, 1, 3), t = noLugar(j); s.ulCob = s.sem; j.cbs = s.sem; j.cb = n; if (j.ok && s.sem - j.ok < 8 && n === 1) marcar('inteiro', j, t); else marcar('cobra' + n, j, t, j.sb); }
     }
@@ -100,16 +100,19 @@
   }
   function aTemporada() { const s = S(); s.riv = s.comp.ts.includes(s.riv) ? s.riv : ''; rival(); if (s.nomeEst && s.nomeEst.ate < s.temp) { M.msg('patro', TX.mNome, { m: s.nomeEst.id }); s.nomeEst = null; } for (const j of s.jog) { j.sb = 0; j.cb = 0; j.sg = 0; j.ti = 0; if (j.rt != null) { j.rt = null; j.lim = 0; } } s.miss = []; s.prom = []; s.fx = null; }
 
+  // (8.23.0) o auxiliar enxerga o lado fraco deles? E o plano dele posto em prática (a formação remonta os 11)
+  const veFraco = () => { const s = S(); return M.nivelEq('olheiro') >= 2 || M.nivelEq('auxiliar') >= 2 || !!(s.aux && s.aux.tr === 'estrategista'); };
+  function usarPlano(t) { const s = S(), f = t.form; Object.assign(s.tat, t, { form: s.tat.form }); if (f !== s.tat.form) M.remontar(f); }
   // ============================================================================================ O CONSELHO DO AUXILIAR (antes do jogo)
   function trocarNoTime(a, c) { const s = S(), i = s.tit.indexOf(a), k = s.bco.indexOf(c); if (i < 0) return; s.tit[i] = c; if (k >= 0) s.bco[k] = a; else if (s.bco.length < 7) s.bco.push(a); else s.bco[6] = a; }
-  function conselhos(at) {
+  function conselhos(at, J) {
     if (!temAux()) return []; const s = S(), P = M.papeis(), L = [], usa = new Set(), fora = (lu) => s.jog.filter((j) => !s.tit.includes(j.id) && M.podeJogar(j) && !j.lim && j.p === lu && !usa.has(j.id)).sort((a, b) => M.rende(b, lu) - M.rende(a, lu));
     const troca = (ic, j, c, w) => { usa.add(j.id); usa.add(c.id); L.push({ ic, sai: j, entra: c, w, fazer: () => trocarNoTime(j.id, c.id) }); };
     s.tit.forEach((id, i) => { const j = M.acha(id), lu = P[i]; if (!j || !M.podeJogar(j)) return; const c = fora(lu)[0]; if (!c) return; const d = M.rende(c, lu) - M.rende(j, lu); if (j.lim && j.lim < 60 && d > -0.7) troca('cruz', j, c, 5); else if (j.cd < 62 && d > -0.35) troca('cansado', j, c, 4); else if (d > 0.3) troca('recorde', j, c, 3 + d); else if (irritado(c) && !voltando(c) && d > -0.35) troca('banco', j, c, 2); });
-    const sg = M.melhorTatica(at, s.tat.form), n = (t) => { const e = M.encaixe(t, at); return e.ata + e.def; }; if (sg && n(sg) - n(M.minhaTat()) > 0.32) L.push({ ic: 'tatica', plano: [sg.com, sg.sem], w: 3.5, fazer: () => { s.tat.com = sg.com; s.tat.sem = sg.sem; } });
+    const sg = M.sugestao(J || M.proximo(), veFraco()); if (sg && !sg.igual && sg.v - sg.v0 >= 2) L.push({ ic: 'tatica', plano: [sg.t.com, sg.t.sem], form: sg.t.form, ganha: sg.v - sg.v0, w: 3.5, fazer: () => usarPlano(sg.t) });   // (8.23.0) o plano medido pela chance de verdade, com os meus 11
     return L.sort((a, b) => b.w - a.w).slice(0, 3);
   }
 
   function ligar(m) { M = m; Object.assign(m, { aoJogo, aSemana, aVolta, aTemporada }); const s = S(); if (s && s.comp) rival(); }
-  window.FutebolJS.registrarFase({ id: 'mestreVida', nome: 'Mestre de Clube (a vida do elenco)', nucleoMinimo: '8.5.0', iniciar: async () => {}, ligar, TX, papel, paciencia, irritado, voltando, limite, mudarPapel, noLugar, rival, conselhos, temAux, nomeAux, tracoAux, marcar, aTemporada });
+  window.FutebolJS.registrarFase({ id: 'mestreVida', nome: 'Mestre de Clube (a vida do elenco)', nucleoMinimo: '8.5.0', iniciar: async () => {}, ligar, TX, papel, paciencia, irritado, voltando, limite, mudarPapel, noLugar, rival, conselhos, veFraco, usarPlano, temAux, nomeAux, tracoAux, marcar, aTemporada });
 })();

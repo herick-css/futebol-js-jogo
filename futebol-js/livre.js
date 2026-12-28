@@ -38,11 +38,16 @@
      vestiário; _t.preto e _t.prepararLeve (só os times, sem a várzea, a Copa dos Campeões e a Libertadores) são para ele.
    - (8.1.4, pedido do Herick) O VESTIÁRIO da abertura (10 cenas) e OS TÉCNICOS à beira do campo (4 jeitos) são do vestiario.js; o sorteio das
      cenas lembra as últimas mesmo fechando o jogo (futebolJs.aberturas.v1).
+   - (8.23.0, pedido do Herick) FEMININO OU MASCULINO é a primeira pergunta (escolherGenero; a última escolha fica em cfg.genero). No feminino: o campeonato com o mata-mata do título onde ele existe
+     (S.tit, S.fase 'mm', S.ko), a Copa dos Campeões com 18 times e 6 rodadas, a Libertadores com 16 numa sede só e a Copa do Mundo com 32 (S.fem nas três). Os saves ficam em futebolJs.livreF.v1.
    - Os dados: futebolJs.livre.v1 = { camp, copa } (um campeonato e uma copa salvos) e futebolJs.livreCfg.v1 (as configurações).
    ============================================================================================================================== */
 (() => {
   'use strict';
-  const CHAVE = 'futebolJs.livre.v1', CHAVE_CFG = 'futebolJs.livreCfg.v1';
+  // (8.23.0, pedido do Herick) FEMININO OU MASCULINO: a escolha vem antes de tudo (escolherGenero) e fica guardada na configuração (genero). O MundoGenero (jogo.js) troca os times,
+  //   as ligas, as copas e os textos; aqui ficam os saves separados (futebolJs.livreF.v1) e os formatos das copas femininas (S.fem).
+  const FG = () => typeof MundoGenero !== 'undefined' && MundoGenero.fem();
+  const CHAVE_M = 'futebolJs.livre.v1', CHAVE_F = 'futebolJs.livreF.v1', CHAVE_CFG = 'futebolJs.livreCfg.v1';
   const escH = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
   const r1 = (v) => Math.round(v * 10) / 10;
@@ -70,6 +75,7 @@
   // (8.1.14, pedido do Herick) 'ES2', 'EN2'...: as segundas divisões; 'ES3'...: os 4 reservas da terceira; 'FORA': os convidados das continentais (Portugal, Uruguai...)
   const div2 = (div) => /^[A-Z]{2}2$/.test(div || ''), paisDiv = (div) => (/^[A-Z]{2}[23]?$/.test(div || '') ? div.slice(0, 2) : 'BR');
   const timesDiv = (div) => (LISTA_DIV[div] ? SBD[LISTA_DIV[div]] || [] : /^[A-Z]{2}[23]$/.test(div) ? (div[2] === '2' ? SBD.LIGAS_B : SBD.LIGAS_C)[div.slice(0, 2)] || [] : div === 'C' ? SBD.TIMES_C : div === 'FORA' ? SBD.TIMES_FORA || [] : VZD ? VZD.TIMES_VZ : []).map((t) => t.k);
+  const timesResto = () => (FG() ? Object.keys(SBD.TIME_DE).filter((k) => { const t = SBD.TIME_DE[k]; return t.div0 === 'R' && !t.pequeno && !t.gerado; }) : []);   // (8.23.0) os clubes sem time feminino nas divisões: dá para jogar com eles também
   const NOME_DIV = { A: 'Brasileirão A', B: 'Brasileirão B', ES: 'Liga Espanhola', EN: 'Liga Inglesa', FR: 'Liga Francesa', DE: 'Liga Alemã', IT: 'Liga Italiana',
     AR: 'Liga Argentina', CL: 'Liga Chilena', BO: 'Liga Boliviana', CO: 'Liga Colombiana', C: 'Times reservas', R: 'Times reservas', FORA: 'Outros países' };
   const LIGA2_N = { ES: '2ª divisão espanhola', EN: '2ª divisão inglesa', IT: '2ª divisão italiana', DE: '2ª divisão alemã', FR: '2ª divisão francesa', AR: '2ª divisão argentina', CO: '2ª divisão colombiana', CL: '2ª divisão chilena', BO: '2ª divisão boliviana' };   // (traduzidas pelo mundo.js)
@@ -94,14 +100,15 @@
 #livre[hidden] { display: none; }
 #livre .lvCaixa { --p: var(--p3, 3px); box-sizing: border-box; width: min(980px, 100%); margin: 0 auto; padding: 4px 6px 8px;
   border: solid transparent; border-width: calc(var(--p) * 7); border-image: var(--sp-escuro) 7 fill / calc(var(--p) * 7) stretch; image-rendering: pixelated; }
-#livre .lvTopo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
-#livre .lvTit { margin-right: auto; font: 700 clamp(15px, 2.6vw, 20px)/1.1 var(--font-display); letter-spacing: .1em; color: var(--mx-laranja); text-shadow: 0 2px 0 var(--mx-ink); }
+#livre .lvTopo { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+#livre .lvTit { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; margin-right: auto; font: 700 clamp(15px, 2.6vw, 20px)/1.1 var(--font-display); letter-spacing: .1em; color: var(--mx-laranja); text-shadow: 0 2px 0 var(--mx-ink); }
 #livre .lvSub { font: 600 12px/1.3 var(--font-body); opacity: .85; margin: -4px 0 10px; }
 #livre .pxBtn { --p: var(--p3, 3px); height: auto; min-height: 44px; padding: 4px 10px; font-size: 13px; }
 #livre .pxBtn.pxPrim { font-size: 16px; min-height: 52px; }
 #livre .lvTopo .pxBtn { width: auto; min-width: 96px; min-height: 38px; font-size: 12px; }
 #livre .lvGrade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px; }
 #livre .lvTipo { flex-direction: column; gap: 4px; min-height: 92px; text-transform: none; letter-spacing: .03em; }
+#livre .lvGen2 { grid-template-columns: 1fr 1fr; } #livre .lvGen { min-height: 150px; } #livre .lvGen b { font-size: 20px; } #livre .lvGenEsc { display: flex; gap: 8px; } #livre .lvGenEsc img { width: 40px; height: 40px; image-rendering: pixelated; }
 #livre .lvTipo b { font: 700 16px/1 var(--font-display); letter-spacing: .1em; text-transform: uppercase; }
 #livre .lvTipo small { font: 600 11px/1.25 var(--font-body); opacity: .85; text-shadow: none; }
 #livre .lvTipo .lvSelo { position: absolute; top: -8px; right: 6px; z-index: 1; box-shadow: 0 2px 0 rgba(0,0,0,.45); background: #3f9d2a; color: #fff; font: 700 9px/1 var(--font-display); padding: 3px 4px; letter-spacing: .06em; }
@@ -347,7 +354,7 @@
   function telaConfig(op) {
     const c = Object.assign({}, op.cfg);
     const linha = (k, lista) => '<div class="lvCard"><h3>' + escH(T(NOME_OPC[k])) + '</h3><div class="lvChips' + (lista.length > 12 ? ' lvMuitos' : '') + '">' + lista.map(([v, n]) => '<button type="button" class="pxBtn' + (String(c[k]) === String(v) ? ' on' : '') + '" data-k="' + k + '" data-v="' + escH(v) + '">' + escH(k === 'estadio' && v !== 'casa' ? n : T(n)) + '</button>').join('') + '</div>' + (DICA_OPC[k] ? '<p style="opacity:.75;font-size:11px">' + escH(T(DICA_OPC[k])) + '</p>' : '') + '</div>';
-    const pers = [['', 'Nenhum (você)']].concat((typeof personagensSalvos === 'function' ? personagensSalvos() : []).map((x) => [x.slot, x.nome]));
+    const pers = [['', 'Nenhum (você)']].concat((typeof personagensSalvos === 'function' ? personagensSalvos() : []).filter((x) => !FG() || (x.p && x.p.genero === 'F')).map((x) => [x.slot, x.nome]));
     const el = tela('<div class="lvCaixa">' + topo(T('Configurações da partida')) + '<div class="lvOpc">' +
       linha('controle', OPC.controle) + linha('horario', OPC.horario) + linha('clima', OPC.clima) + linha('dur', OPC.dur) + (op.estadio ? linha('estadio', estadiosLista()) : '') +
       linha('dif', OPC.dif) + linha('pos', OPC.pos) + linha('pers', pers) + linha('abertura', OPC.abertura) +
@@ -388,7 +395,7 @@
   const GRUPOS_SUL = () => LIGAS_SUL.map((d) => ({ nome: NOME_DIV[d], times: timesDiv(d) }));
   const comB = (G, d) => ({ nome: G.nome, partes: [{ nome: G.nome, times: G.times }, { nome: nomeDiv(d + '2'), times: timesDiv(d + '2') }, { nome: 'Times reservas', times: timesDiv(d + '3') }] });   // (8.1.14)
   const GRUPOS_TODOS = () => { const B = GRUPOS_BR(); B[1] = { nome: B[1].nome, partes: [{ nome: B[1].nome, times: B[1].times }, { nome: 'Times reservas', times: timesDiv('C') }] };
-    return B.concat(GRUPOS_EU().map((G, i) => comB(G, ['ES', 'EN', 'IT', 'DE', 'FR'][i])), GRUPOS_SUL().map((G, i) => comB(G, LIGAS_SUL[i])), [{ nome: NOME_DIV.FORA, times: timesDiv('FORA') }]); };
+    return B.concat(GRUPOS_EU().map((G, i) => comB(G, ['ES', 'EN', 'IT', 'DE', 'FR'][i])), GRUPOS_SUL().map((G, i) => comB(G, LIGAS_SUL[i])), [{ nome: NOME_DIV.FORA, times: timesDiv('FORA') }], timesResto().length ? [{ nome: 'Outros clubes', times: timesResto() }] : []); };
 
   // ============================================================================================ OS JOGADORES, AS FICHAS E OS DESFALQUES
   //   S.fichas[k][nome] = { am: amarelos, su: jogos de suspensão, le: jogos de lesão }  (nome do jogador; o seu é '__voce')
@@ -529,12 +536,14 @@
     return ida;
   }
   const HORAS = ['tarde', 'noite', 'dia', 'noite', 'tarde', 'noite', 'dia'];
+  const temZonas = (div) => div === 'AR2' && !FG();                         // (8.23.0) a 2ª argentina feminina é uma tabela só
   function novoCampeonato(div, formato, nosso) {
-    let ks = timesDiv(div), ida; const zonas = div === 'AR2';            // (8.1.14) a 2ª argentina: duas zonas de 18 (S.zonas), cada time joga na dele
+    let ks = timesDiv(div), ida; const zonas = temZonas(div);            // (8.1.14) a 2ª argentina: duas zonas de 18 (S.zonas), cada time joga na dele
     if (zonas) { ks = embaralha(ks.slice()); const m = ks.length / 2, a = tabelaTurno(m), b = tabelaTurno(m); ida = a.map((r, i) => r.concat(b[i].map(([c, f]) => [c + m, f + m, -1, -1]))); }
     else ida = tabelaTurno(ks.length);
     const rod = formato === 'padrao' ? ida.concat(ida.map((r) => r.map(([c, f]) => [f, c, -1, -1]))) : ida;
-    return { tipo: 'camp', v: 1, pais: paisDiv(div), zonas: zonas ? 2 : 0, div, formato, nosso, times: ks, rod, r: 0, est: {}, fichas: {}, jogosNosso: 0, fim: false, festa: false, gala: false, hist: [], sem: (Math.random() * 1e9) >>> 0, criado: Date.now() };
+    const PF = FG() && window.MundoFJS && !div2(div) && div !== 'B' ? window.MundoFJS.PAISES[paisDiv(div)].tit : null;   // (8.23.0) no feminino o título pode sair no mata-mata entre os primeiros
+    return { fem: FG() ? 1 : 0, tit: PF ? Object.assign({}, PF) : null, tipo: 'camp', v: 1, pais: paisDiv(div), zonas: zonas ? 2 : 0, div, formato, nosso, times: ks, rod, r: 0, est: {}, fichas: {}, jogosNosso: 0, fim: false, festa: false, gala: false, hist: [], sem: (Math.random() * 1e9) >>> 0, criado: Date.now() };
   }
   function classificacao(S) {
     const L = S.times.map((k, i) => ({ i, k, j: 0, p: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 }));
@@ -555,6 +564,15 @@
     try { MUL = window.MundoFJS.criar({ TIME_DE: D.TIME_DE, LISTA: { ES: D.TIMES_ES, EN: D.TIMES_EN, FR: D.TIMES_FR, DE: D.TIMES_DE, IT: D.TIMES_IT, AR: D.TIMES_AR, CL: D.TIMES_CL, BO: D.TIMES_BO, CO: D.TIMES_CO }, LISTA2: D.LIGAS_B, LISTA3: D.LIGAS_C, FORA: D.TIMES_FORA, forcaNum: D._t.forcaNum, mediaSet: D._t.mediaSet, semDe: E.semDe, rndDe: E.rndDe, W: () => vazio, jogador: () => null, anoDo: () => 0, hoje: () => 0 }); } catch (e) { console.warn('[Livre] as regras das ligas:', e); }
     return MUL;
   }
+  // (8.23.0) O MATA-MATA DO TÍTULO (campeonatos femininos do Brasil, da Argentina, da Colômbia, do Chile e da França): S.fase = 'mm' e S.ko com os mesmos confrontos da Copa dos
+  //   Campeões. S.unico: jogo único em todas as fases; S.duasFinais: a final também em ida e volta. S.posLiga: a campanha (o melhor decide em casa).
+  function abrirTitulo(S) {
+    const cl = classificacao(S).map((x) => x.k), n = S.tit.n; S.posLiga = {}; cl.forEach((k, i) => { S.posLiga[k] = i + 1; });
+    S.fase = 'mm'; S.perna = 0; S.unico = S.tit.l === 1; S.duasFinais = S.tit.l === 2; S.ko = [{ id: n === 8 ? 'qf' : 'sf', ties: (n === 8 ? [[0, 7], [3, 4], [1, 6], [2, 5]] : [[0, 3], [1, 2]]).map(([a, b]) => novoTie(cl[a], cl[b])) }];
+    if (S.posLiga[S.nosso] > n) S.fora = true; seguirSemNos(S);
+  }
+  const umJogoSo = (S, R) => !!S.unico || (R.id === 'final' && !S.duasFinais);   // esta rodada do mata-mata é de jogo único?
+  const campeaoCamp = (S) => (S.tit ? S.campeao : classificacao(S)[0].k);
   const jogoDoNosso = (S, r) => { const i = S.times.indexOf(S.nosso), g = S.rod[r] && S.rod[r].find((x) => x[0] === i || x[1] === i); return g ? { g, c: S.times[g[0]], f: S.times[g[1]] } : null; };
   function simularJogo(S, kc, kf, neutro) {
     const p = SBD._t.simularPlacar(kc, kf, 1, neutro ? 0.97 : 1);
@@ -572,7 +590,7 @@
       const p = simularJogo(S, kc, kf); g[2] = p[0]; g[3] = p[1];
     }
     S.r = r + 1;
-    if (S.r >= S.rod.length) S.fim = true;
+    if (S.r >= S.rod.length) { if (S.tit) abrirTitulo(S); else S.fim = true; }
   }
   // a América do Sul: os primeiros vão à Libertadores, os seguintes à Copa Sul-Americana e os 2 últimos caem
   const VAGAS_SUL = { AR: [6, 12], CO: [4, 8], CL: [4, 7], BO: [4, 7] };
@@ -663,7 +681,25 @@
     const donos = [modeloCasa(a), modeloCasa(b)], E = EA(), L = GRANDES_EU.filter((m) => !donos.includes(m) && (!E || E.modelos().includes(m)));
     return L.length ? L[(sem >>> 0) % L.length] : 'olas';
   }
+  // (8.23.0) A LIGA DOS CAMPEÕES FEMININA: 18 times (3 de cada uma das cinco ligas e 3 convidados), 6 rodadas contra adversários diferentes; do 1º ao 4º direto nas quartas, do 5º ao
+  //   12º no playoff de ida e volta, e do 13º em diante estão fora
+  const diasChamp = (S) => (S.fem ? 6 : 8), diretosChamp = (S) => (S.fem ? 4 : 8), dentroChamp = (S) => (S.fem ? 12 : 24);
+  function novaChampF(nosso) {
+    const forca = (k) => forcaT(k).media, usa = new Set(), ks = [], poe = (k) => { if (k && !usa.has(k)) { usa.add(k); ks.push(k); } };
+    for (const L of Object.keys(COTA_CHAMP)) { const lst = timesDiv(L).sort((a, b) => forca(b) - forca(a)).slice(0, 3); if (divT(nosso) === L && !lst.includes(nosso)) { lst.pop(); lst.push(nosso); } lst.forEach(poe); }
+    for (const k of timesDiv('FORA').filter((x) => !['EC', 'PE', 'PY', 'UY', 'VE'].includes(TD(x).pais)).sort((a, b) => forca(b) - forca(a))) if (ks.length < 18) poe(k);
+    ks.sort((a, b) => forca(b) - forca(a)); const pais = (k) => TD(k).pais || 'BR'; let melhor = null, menos = 99;
+    for (let t = 0; t < 60 && menos > 0; t++) {
+      const A = embaralha(ks.slice()), casa = {}, J = []; let rep = 0;
+      for (let d = 0; d < 6; d++) { for (let q = 0; q < 9; q++) { let a = A[q], b = A[17 - q]; if (pais(a) === pais(b)) rep++; if ((casa[a] | 0) > (casa[b] | 0) || ((casa[a] | 0) === (casa[b] | 0) && (d + q) % 2)) [a, b] = [b, a]; casa[a] = (casa[a] | 0) + 1; casa[b] = (casa[b] | 0) - 1; J.push({ c: a, f: b, gc: -1, gf: -1, d }); } A.splice(1, 0, A.pop()); }
+      if (Object.values(casa).some((x) => Math.abs(x) > 2)) rep += 3; if (rep < menos) { menos = rep; melhor = J; }
+    }
+    const pote = {}; ks.forEach((k, i) => { pote[k] = Math.floor(i / 6) + 1; });
+    return { fem: 1, tipo: 'champ', v: 1, pais: 'EU', nosso, times: ks, pote, jogos: melhor, r: 0, fase: 'liga', ko: [], perna: 0, posLiga: null, est: {}, fichas: {}, jogosNosso: 0,
+      campeao: null, fora: false, fim: false, festa: false, gala: false, hist: [], sem: (Math.random() * 1e9) >>> 0, criado: Date.now() };
+  }
   function novaChamp(nosso) {
+    if (FG()) return novaChampF(nosso);
     const forca = (k) => forcaT(k).media;
     let ks = [];
     for (const L of Object.keys(COTA_CHAMP)) {
@@ -712,23 +748,24 @@
   function fecharDiaChamp(S) {
     for (const g of S.jogos) { if (g.d !== S.r || g.gc >= 0) continue; const p = simularJogo(S, g.c, g.f); g.gc = p[0]; g.gf = p[1]; }
     S.r++;
-    if (S.r >= 8) fecharLigaChamp(S);
+    if (S.r >= diasChamp(S)) fecharLigaChamp(S);
   }
   function fecharLigaChamp(S) {
     const cl = tabelaChamp(S); S.posLiga = {}; cl.forEach((x, i) => { S.posLiga[x.k] = i + 1; });
     S.fase = 'ko'; S.perna = 0;
     const ties = [];
-    for (let g = 0; g < 4; g++) {
+    if (S.fem) for (let i = 0; i < 4; i++) ties.push(novoTie(cl[4 + i].k, cl[11 - i].k, i));   // (8.23.0) 5º x 12º, 6º x 11º, 7º x 10º, 8º x 9º
+    else for (let g = 0; g < 4; g++) {
       const cab = embaralha([cl[8 + 2 * g].k, cl[9 + 2 * g].k]), out = embaralha([cl[22 - 2 * g].k, cl[23 - 2 * g].k]);
       for (let i = 0; i < 2; i++) ties.push(novoTie(cab[i], out[i], g));
     }
     S.ko.push({ id: 'po', ties });
-    if (S.posLiga[S.nosso] > 24) S.fora = true;
+    if (S.posLiga[S.nosso] > dentroChamp(S)) S.fora = true;
     seguirSemNos(S);
   }
   // um jogo simulado do confronto: a ida na casa do b, a volta na casa do a; a final, neutra
   function simularTie(S, t, perna) {
-    if (rodadaKO(S).id === 'final') { if (!t.ida) { const p = simularJogo(S, t.a, t.b, true); t.ida = [p[0], p[1]]; } return; }
+    if (umJogoSo(S, rodadaKO(S))) { if (!t.ida) { const p = simularJogo(S, t.a, t.b, true); t.ida = [p[0], p[1]]; } return; }
     if (perna === 0) { if (!t.ida) { const p = simularJogo(S, t.b, t.a); t.ida = [p[1], p[0]]; } }
     else if (!t.volta) { const p = simularJogo(S, t.a, t.b); t.volta = [p[0], p[1]]; }
   }
@@ -742,6 +779,10 @@
     const R = rodadaKO(S), w = R.ties.map((t) => t.venc), pos = (k) => (S.posLiga && S.posLiga[k]) || 99;
     S.perna = 0;
     if (R.id === 'final') { S.campeao = w[0]; S.fim = true; return; }
+    if (R.id === 'po' && S.fem) {                                       // (8.23.0) o 1º pega quem passou entre o 8º e o 9º...
+      const top = Object.keys(S.posLiga).sort((a, b) => pos(a) - pos(b)).slice(0, 4), V = [w[3], w[2], w[1], w[0]];
+      S.ko.push({ id: 'qf', ties: [0, 3, 1, 2].map((i) => novoTie(top[i], V[i])) }); return;
+    }
     if (R.id === 'po') {
       const top = Object.keys(S.posLiga).sort((a, b) => pos(a) - pos(b)).slice(0, 8);
       const vencG = (g) => embaralha(R.ties.filter((t) => t.g === g).map((t) => t.venc));
@@ -752,7 +793,7 @@
     }
     const prox = ORDEM_KO[ORDEM_KO.indexOf(R.id) + 1], ties = [];
     for (let i = 0; i < w.length; i += 2) { const [a, b] = pos(w[i]) <= pos(w[i + 1]) ? [w[i], w[i + 1]] : [w[i + 1], w[i]]; ties.push(novoTie(a, b)); }
-    if (prox === 'final') ties[0].neutro = estadioFinalEU(ties[0].a, ties[0].b, S.sem);
+    if (prox === 'final' && !S.duasFinais) ties[0].neutro = (S.tipo === 'camp' && !europa(S.div) ? (S.pais === 'BR' ? estadioFinal : estadioFinalSA) : estadioFinalEU)(ties[0].a, ties[0].b, S.sem);
     S.ko.push({ id: prox, ties });
   }
   // fecha a perna atual da rodada do mata-mata (os jogos que faltam, simulados) e, depois da volta (ou da final), monta a próxima
@@ -760,7 +801,7 @@
   // as rodadas em que o seu time não joga (de folga no playoff, ou já eliminado) andam sozinhas até ele ter jogo de novo
   function seguirSemNos(S) {
     if (S.tipo === 'liberta') return avancarLib(S);
-    for (let guarda = 0; guarda < 24 && !S.fim && S.fase === 'ko'; guarda++) {
+    for (let guarda = 0; guarda < 24 && !S.fim && (S.fase === 'ko' || S.fase === 'mm'); guarda++) {
       if (tieNosso(S) && !S.fora) return;
       fecharPernaChamp0(S);
     }
@@ -768,16 +809,16 @@
   function fecharPernaChamp0(S) {
     const R = rodadaKO(S);
     for (const t of R.ties) simularTie(S, t, S.perna);
-    if (R.id === 'final' || S.perna === 1) { for (const t of R.ties) if (!t.venc) decidirTie(S, t); if (S.tipo === 'liberta') proximaRodadaLib(S); else proximaRodadaKO(S); }
+    if (umJogoSo(S, R) || S.perna === 1) { for (const t of R.ties) if (!t.venc) decidirTie(S, t); if (S.tipo === 'liberta') proximaRodadaLib(S); else proximaRodadaKO(S); }
     else S.perna = 1;
   }
   // o seu jogo terminou: pl = [casa, fora]; penJ = os pênaltis da partida jogada ([você, adversário])
   function registrarChamp(S, J, pl, penJ) {
     if (S.fase === 'liga') { const g = J.g; g.gc = pl[0]; g.gf = pl[1]; fecharDiaChamp(S); return; }
     if (S.fase === 'grupos') { const g = J.g; g.gc = pl[0]; g.gf = pl[1]; fecharDiaLib(S); avancarLib(S); return; }
-    const t = J.tie, R = rodadaKO(S), kc = J.casa ? J.a : J.b, ultimo = R.id === 'final' || S.perna === 1;
+    const t = J.tie, R = rodadaKO(S), kc = J.casa ? J.a : J.b, ultimo = umJogoSo(S, R) || S.perna === 1;
     const emA = (x) => (kc === t.a ? [x[0], x[1]] : [x[1], x[0]]);
-    if (R.id === 'final' || S.perna === 0) t.ida = emA(pl); else t.volta = emA(pl);
+    if (umJogoSo(S, R) || S.perna === 0) t.ida = emA(pl); else t.volta = emA(pl);
     if (ultimo) {
       const ag = agregadoTie(t);
       if (ag[0] === ag[1]) t.pen = penJ ? (S.nosso === t.a ? [penJ[0], penJ[1]] : [penJ[1], penJ[0]]) : SBD._t.penaltis(t.a, t.b);
@@ -789,15 +830,15 @@
   }
   const faseChamp = (S) => {
     if (S.fim) return T('encerrada');
-    if (S.fase === 'liga') return Tf('Fase de liga · rodada {0} de {1}', Math.min(S.r + 1, 8), 8);
-    const R = rodadaKO(S); return T(FASES_KO[R.id]) + (R.id === 'final' ? '' : ' · ' + T(S.perna ? 'Volta' : 'Ida'));
+    if (S.fase === 'liga') return Tf('Fase de liga · rodada {0} de {1}', Math.min(S.r + 1, diasChamp(S)), diasChamp(S));
+    const R = rodadaKO(S); return T(FASES_KO[R.id]) + (umJogoSo(S, R) ? '' : ' · ' + T(S.perna ? 'Volta' : 'Ida'));
   };
   const topoChamp = (titulo, voltar) => '<div class="lvTopo"><img class="cpLogo" src="' + (CP() ? CP().logoURL(64) : '') + '" alt="">' + topo(titulo, voltar).slice('<div class="lvTopo">'.length);
   function htmlTabelaChamp(S) {
-    const cl = tabelaChamp(S), z = (p) => (p <= 8 ? 'z1' : p <= 24 ? 'z2' : 'z3');
+    const cl = tabelaChamp(S), z = (p) => (p <= diretosChamp(S) ? 'z1' : p <= dentroChamp(S) ? 'z2' : 'z3');
     return '<table class="lvTab"><tr><th>#</th><th style="text-align:left">' + escH(T('Time')) + '</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>' + escH(T('SG')) + '</th></tr>' +
       cl.map((x, i) => '<tr class="' + (x.k === S.nosso ? 'nos ' : '') + z(i + 1) + '"><td>' + (i + 1) + '</td><td class="n"><img src="' + urlT(x.k) + '" alt="">' + escH(nomeT(x.k)) + '</td><td><b>' + x.p + '</b></td><td>' + x.j + '</td><td>' + x.v + '</td><td>' + x.e + '</td><td>' + x.d + '</td><td>' + (x.gp - x.gc) + '</td></tr>').join('') + '</table>' +
-      '<p class="lvLeg"><i style="background:#3f9d2a"></i>' + escH(T('Oitavas de final')) + '<i style="background:#2a7ad6"></i>' + escH(T('Playoff')) + '<i style="background:#c8202e"></i>' + escH(T('Eliminados')) + '</p>';
+      '<p class="lvLeg"><i style="background:#3f9d2a"></i>' + escH(T(S.fem ? 'Quartas de final' : 'Oitavas de final')) + '<i style="background:#2a7ad6"></i>' + escH(T('Playoff')) + '<i style="background:#c8202e"></i>' + escH(T('Eliminados')) + '</p>';
   }
   function placarTie(t, fin) {
     if (!t.ida) return 'x';
@@ -807,8 +848,8 @@
   }
   const linhaTie = (S, t, fin) => '<div class="lvJogo' + (t.a === S.nosso || t.b === S.nosso ? ' nos' : '') + '"><span' + (t.venc === t.a ? ' class="v"' : '') + '><img src="' + urlT(t.a) + '" alt="">' + escH(siglaT(t.a)) + '</span><b>' + placarTie(t, fin) + '</b><span' + (t.venc === t.b ? ' class="v"' : '') + '>' + escH(siglaT(t.b)) + '<img src="' + urlT(t.b) + '" alt=""></span></div>';
   function htmlKO(S) {
-    if (!S.ko.length) return '<p class="lvMsg">' + escH(T('Os 8 primeiros vão direto às oitavas; do 9º ao 24º jogam o playoff; do 25º em diante estão fora.')) + '</p>';
-    return S.ko.map((R) => '<div class="lvCard"><h3>' + escH(T(FASES_KO[R.id])) + (R.id === 'final' && R.ties[0].neutro ? ' · ' + escH(nomeEstadio(R.ties[0].neutro)) : '') + '</h3>' + R.ties.map((t) => linhaTie(S, t, R.id === 'final')).join('') + '</div>').reverse().join('');
+    if (!S.ko.length) return '<p class="lvMsg">' + escH(T(S.fem ? 'Os 4 primeiros vão direto às quartas; do 5º ao 12º jogam o playoff; do 13º em diante estão fora.' : 'Os 8 primeiros vão direto às oitavas; do 9º ao 24º jogam o playoff; do 25º em diante estão fora.')) + '</p>';
+    return S.ko.map((R) => '<div class="lvCard"><h3>' + escH(T(FASES_KO[R.id])) + (R.id === 'final' && R.ties[0].neutro ? ' · ' + escH(nomeEstadio(R.ties[0].neutro)) : '') + '</h3>' + R.ties.map((t) => linhaTie(S, t, umJogoSo(S, R))).join('') + '</div>').reverse().join('');
   }
   function htmlSeusJogos(S) {
     const L = S.jogos.filter((g) => g.c === S.nosso || g.f === S.nosso).sort((a, b) => a.d - b.d);
@@ -826,8 +867,8 @@
   }
   // o sorteio: os 4 potes e os seus 8 adversários
   async function telaSorteio(S) {
-    const potes = [1, 2, 3, 4].map((p) => S.times.filter((k) => S.pote[k] === p));
-    const el = tela('<div class="lvCaixa champ">' + topoChamp(T('O sorteio'), false) + '<p class="lvSub">' + escH(T('Os seus 8 adversários: 2 de cada pote, 4 em casa e 4 fora.')) + '</p>' +
+    const potes = (S.fem ? [1, 2, 3] : [1, 2, 3, 4]).map((p) => S.times.filter((k) => S.pote[k] === p));
+    const el = tela('<div class="lvCaixa champ">' + topoChamp(T('O sorteio'), false) + '<p class="lvSub">' + escH(T(S.fem ? 'Os seus 6 adversários na fase de liga.' : 'Os seus 8 adversários: 2 de cada pote, 4 em casa e 4 fora.')) + '</p>' +
       htmlSeusJogos(S) + '<div class="lvOpc">' + potes.map((P, i) => '<div class="lvCard"><h3>' + escH(Tf('Pote {0}', i + 1)) + '</h3><ul class="lvLista">' + P.map((k) => '<li' + (k === S.nosso ? ' class="nos"' : '') + '><span><img src="' + urlT(k) + '" alt="" style="width:18px;height:18px;image-rendering:pixelated;vertical-align:middle;margin-right:4px">' + escH(nomeT(k)) + '</span><span>' + escH(T(nomeDiv(divT(k)))) + '</span></li>').join('') + '</ul></div>').join('') + '</div>' +
       '<div class="lvBtns"><button type="button" class="pxBtn pxPrim" data-a="ok">' + escH(T('Continuar')) + '</button></div></div>');
     await escolha(el);
@@ -838,11 +879,11 @@
       const J = jogoDeHoje(S);
       if (!J) { S.fora = S.fora || S.fase !== 'liga'; seguirSemNos(S); salvar('champ', S); if (!S.fim) return; continue; }
       let sub = faseChamp(S);
-      if (S.fase === 'liga' && S.r > 0) { const cl = tabelaChamp(S), pos = cl.findIndex((x) => x.k === S.nosso) + 1; sub = Tf('Fase de liga · rodada {0} de {1} · {2}º lugar · {3} pts', S.r + 1, 8, pos, cl[pos - 1].p); }
+      if (S.fase === 'liga' && S.r > 0) { const cl = tabelaChamp(S), pos = cl.findIndex((x) => x.k === S.nosso) + 1; sub = Tf('Fase de liga · rodada {0} de {1} · {2}º lugar · {3} pts', S.r + 1, diasChamp(S), pos, cl[pos - 1].p); }
       if (J.tie && S.perna === 1 && J.tie.ida) { const t = J.tie, ag = t.a === S.nosso ? t.ida : [t.ida[1], t.ida[0]]; sub += ' · ' + Tf('ida: {0} x {1}', ag[0], ag[1]); }
       const kc = J.casa ? J.a : J.b, kf = J.casa ? J.b : J.a;
       const el = tela('<div class="lvCaixa champ">' + topoChamp(T(NOME_CHAMP) + ' · ' + nomeT(S.nosso)) + '<p class="lvSub">' + escH(sub) + '</p>' +
-        '<div class="lvCard"><h3>' + escH(T('Próximo jogo')) + '</h3><div class="lvVs"><div><img src="' + urlT(kc) + '" alt=""><b>' + escH(nomeT(kc)) + '</b><span class="lvTag' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'CASA')) + '</span></div><div class="x">x</div><div><img src="' + urlT(kf) + '" alt=""><b>' + escH(nomeT(kf)) + '</b><span class="lvTag fora' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'FORA')) + '</span></div></div><p style="text-align:center">' + escH(nomeEstadio(J.modelo)) + (J.neutro ? ' · ' + escH(T('final em campo neutro')) : '') + '</p></div>' +
+        '<div class="lvCard"><h3>' + escH(T('Próximo jogo')) + '</h3><div class="lvVs"><div><img src="' + urlT(kc) + '" alt=""><b>' + escH(nomeT(kc)) + '</b><span class="lvTag' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'CASA')) + '</span></div><div class="x">x</div><div><img src="' + urlT(kf) + '" alt=""><b>' + escH(nomeT(kf)) + '</b><span class="lvTag fora' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'FORA')) + '</span></div></div><p style="text-align:center">' + escH(nomeEstadio(J.modelo)) + (J.neutro ? ' · ' + escH(T(S.fem && S.ko && (rodadaKO(S) || {}).id !== 'final' ? 'neutro' : 'final em campo neutro')) : '') + '</p></div>' +
         '<div class="lvBtns"><button type="button" class="pxBtn pxPrim" data-a="jogar">' + escH(T(pausa() && pausa().tipo === 'champ' ? 'Continuar o 2º tempo' : 'Próximo jogo')) + '</button></div>' +
         (S.fase === 'liga' ? htmlSeusJogos(S) : '') +
         '<div class="lvBtns"><button type="button" class="pxBtn" data-a="tab">' + escH(T('Fase de liga')) + '</button><button type="button" class="pxBtn" data-a="ko">' + escH(T('Mata-mata')) + '</button>' +
@@ -884,7 +925,24 @@
     const donos = [modeloCasa(a), modeloCasa(b)], E = EA(), L = GRANDES_SA.filter((m) => !donos.includes(m) && (!E || E.modelos().includes(m)));
     return L.length ? L[(sem >>> 0) % L.length] : 'anel';
   }
+  // (8.23.0) A LIBERTADORES FEMININA: 16 times (Brasil 3, Argentina, Colômbia e Chile 2, Bolívia 1 e 6 dos outros países) numa sede só: 4 grupos de 4 em turno único, os 2 primeiros nas quartas e
+  //   tudo em jogo único até a final. S.sedeUnica: os estádios da sede (campo neutro em todos os jogos)
+  const COTA_LIBF = { BR: 3, AR: 2, CO: 2, CL: 2, BO: 1 }, rodLib = (S) => (S.fem ? 3 : 6);
+  function novaLibertaF(nosso) {
+    const forca = (k) => forcaT(k).media, ks = [];
+    for (const P of Object.keys(COTA_LIBF)) { const lst = timesDiv(LIGA_PAIS[P]).sort((a, b) => forca(b) - forca(a)).slice(0, COTA_LIBF[P]); if (paisLib(nosso) === P && !lst.includes(nosso)) { lst.pop(); lst.push(nosso); } ks.push(...lst); }
+    const Q = { EC: 2, PY: 1, PE: 1, UY: 1, VE: 1 }; for (const P in Q) ks.push(...timesDiv('FORA').filter((k) => TD(k).pais === P).sort((a, b) => forca(b) - forca(a)).slice(0, Q[P]));
+    const S = { fem: 1, unico: true, tipo: 'liberta', v: 1, pais: 'SA', nosso, times: ks, diretos: ks, prev: [], pote: {}, grupos: null, jogos: [], r: 0, fase: 'grupos', ko: [], perna: 0,
+      seed: {}, posGrupo: null, vistoSorteio: false, est: {}, fichas: {}, jogosNosso: 0, campeao: null, fora: false, fim: false, festa: false, gala: false, hist: [], sem: (Math.random() * 1e9) >>> 0, criado: Date.now() };
+    const pais = embaralha(['AR', 'CO', 'CL'])[0], E = EA(); S.sedeUnica = Array.from(new Set(timesDiv(pais).map(modeloCasa).filter((m) => m && (!E || E.modelos().includes(m))))).slice(0, 2); if (!S.sedeUnica.length) S.sedeUnica = ['anel'];
+    const D = ks.slice().sort((a, b) => forca(b) - forca(a)), potes = [0, 1, 2, 3].map((i) => D.slice(i * 4, i * 4 + 4)), P2 = (k) => TD(k).pais || 'BR'; potes.forEach((P, i) => P.forEach((k) => { S.pote[k] = i + 1; }));
+    let grupos = null, menos = 99; for (let t = 0; t < 200 && menos > 0; t++) { const G = [[], [], [], []]; let rep = 0; for (const P of potes) embaralha(P.slice()).forEach((k, i) => { if (G[i].some((x) => P2(x) === P2(k))) rep++; G[i].push(k); }); if (rep < menos) { menos = rep; grupos = G; } }
+    S.grupos = grupos; const ROD = [[[0, 3], [1, 2]], [[2, 0], [3, 1]], [[0, 1], [2, 3]]]; grupos.forEach((G, gi) => ROD.forEach((rod, d) => rod.forEach(([a, b]) => S.jogos.push({ c: G[a], f: G[b], gc: -1, gf: -1, d, g: gi }))));
+    return S;
+  }
+  const estSede = (S, i) => S.sedeUnica[i % S.sedeUnica.length];
   function novaLiberta(nosso) {
+    if (FG()) return novaLibertaF(nosso);
     const forca = (k) => forcaT(k).media, dir = [], prev = [];
     for (const P of Object.keys(COTA_LIB)) {
       const [nd, np] = COTA_LIB[P], lst = timesDiv(LIGA_PAIS[P]).sort((a, b) => forca(b) - forca(a)).slice(0, nd + np);
@@ -939,9 +997,9 @@
   }
   const jogoLibNosso = (S) => S.jogos.find((x) => x.d === S.r && x.gc < 0 && (x.c === S.nosso || x.f === S.nosso)) || null;
   function fecharDiaLib(S) {
-    for (const g of S.jogos) { if (g.d !== S.r || g.gc >= 0) continue; const p = simularJogo(S, g.c, g.f); g.gc = p[0]; g.gf = p[1]; }
+    for (const g of S.jogos) { if (g.d !== S.r || g.gc >= 0) continue; const p = simularJogo(S, g.c, g.f, !!S.fem); g.gc = p[0]; g.gf = p[1]; }
     S.r++;
-    if (S.r >= 6) fecharGruposLib(S);
+    if (S.r >= rodLib(S)) fecharGruposLib(S);
   }
   // o fim dos grupos: a campanha (os 1ºs são os cabeças 1 a 8, os 2ºs de 9 a 16) e o sorteio das oitavas (1º x 2º de outro grupo)
   function fecharGruposLib(S) {
@@ -949,12 +1007,12 @@
     const prim = [], seg = [], camp = (x) => x.p * 10000 + (x.gp - x.gc) * 100 + x.gp;
     S.grupos.forEach((G, gi) => { const cl = tabelaGrupo(S, gi); cl.forEach((x, i) => { S.posGrupo[x.k] = i + 1; }); prim.push(Object.assign({ g: gi }, cl[0])); seg.push(Object.assign({ g: gi }, cl[1])); });
     prim.sort((a, b) => camp(b) - camp(a)); seg.sort((a, b) => camp(b) - camp(a));
-    prim.forEach((x, i) => { S.seed[x.k] = i + 1; }); seg.forEach((x, i) => { S.seed[x.k] = 9 + i; });
+    prim.forEach((x, i) => { S.seed[x.k] = i + 1; }); seg.forEach((x, i) => { S.seed[x.k] = 9 + i; }); const nG = S.grupos.length;
     let par = null;
     for (let t = 0; t < 400 && !par; t++) { const o = embaralha(seg.slice()); if (o.every((x, i) => x.g !== prim[i].g)) par = o; }
     if (!par) par = seg.slice().reverse();
     const ties = prim.map((x, i) => novoTie(x.k, par[i].k));
-    S.ko.push({ id: 'r16', ties: CHAVE8.map((i) => ties[i]) });
+    S.ko.push(nG === 4 ? { id: 'qf', ties: [0, 3, 1, 2].map((i) => ties[i]) } : { id: 'r16', ties: CHAVE8.map((i) => ties[i]) });   // (8.23.0)
     S.fase = 'ko'; S.perna = 0;
     if (S.posGrupo[S.nosso] > 2) S.fora = true;
   }
@@ -965,7 +1023,7 @@
     if (R.id === 'f3') { montarGrupos(S, w); return; }
     const prox = { f2: 'f3', r16: 'qf', qf: 'sf', sf: 'final' }[R.id], ties = [];
     for (let i = 0; i < w.length; i += 2) { const [a, b] = sd(w[i]) <= sd(w[i + 1]) ? [w[i], w[i + 1]] : [w[i + 1], w[i]]; ties.push(novoTie(a, b)); }
-    if (prox === 'final') ties[0].neutro = estadioFinalSA(ties[0].a, ties[0].b, S.sem);
+    if (prox === 'final') ties[0].neutro = S.fem ? estSede(S, 0) : estadioFinalSA(ties[0].a, ties[0].b, S.sem);
     S.ko.push({ id: prox, ties });
   }
   const temJogoLib = (S) => (S.fase === 'grupos' ? !!jogoLibNosso(S) : !!tieNosso(S));
@@ -978,35 +1036,35 @@
   }
   const faseLib = (S) => {
     if (S.fim) return T('encerrada');
-    if (S.fase === 'grupos') return Tf('Fase de grupos · rodada {0} de {1}', Math.min(S.r + 1, 6), 6);
-    const R = rodadaKO(S); return T(FASES_LIB[R.id]) + (R.id === 'final' ? '' : ' · ' + T(S.perna ? 'Volta' : 'Ida'));
+    if (S.fase === 'grupos') return Tf('Fase de grupos · rodada {0} de {1}', Math.min(S.r + 1, rodLib(S)), rodLib(S));
+    const R = rodadaKO(S); return T(FASES_LIB[R.id]) + (umJogoSo(S, R) ? '' : ' · ' + T(S.perna ? 'Volta' : 'Ida'));
   };
   const topoLib = (titulo, voltar) => '<div class="lvTopo"><img class="cpLogo" src="' + (LB() ? LB().logoURL(64) : '') + '" alt="">' + topo(titulo, voltar).slice('<div class="lvTopo">'.length);
   function htmlGrupo(S, gi, compacto) {
-    const cl = tabelaGrupo(S, gi), z = (p) => (p <= 2 ? 'z1' : p === 3 ? 'z2' : 'z3');
+    const cl = tabelaGrupo(S, gi), z = (p) => (p <= 2 ? 'z1' : p === 3 && !S.fem ? 'z2' : 'z3');
     return '<div class="lvCard"><h3>' + escH(Tf('Grupo {0}', LETRAS[gi])) + '</h3><table class="lvTab"><tr><th>#</th><th style="text-align:left">' + escH(T('Time')) + '</th><th>P</th><th>J</th>' + (compacto ? '' : '<th>V</th><th>E</th><th>D</th>') + '<th>' + escH(T('SG')) + '</th></tr>' +
       cl.map((x, i) => '<tr class="' + (x.k === S.nosso ? 'nos ' : '') + z(i + 1) + '"><td>' + (i + 1) + '</td><td class="n"><img src="' + urlT(x.k) + '" alt="">' + escH(compacto ? siglaT(x.k) + ' · ' + nomeT(x.k) : nomeT(x.k)) + '</td><td><b>' + x.p + '</b></td><td>' + x.j + '</td>' + (compacto ? '' : '<td>' + x.v + '</td><td>' + x.e + '</td><td>' + x.d + '</td>') + '<td>' + (x.gp - x.gc) + '</td></tr>').join('') + '</table></div>';
   }
   function htmlGruposLib(S) {
     if (!S.grupos) return '<p class="lvMsg">' + escH(T('Os grupos saem depois das fases prévias.')) + '</p>';
-    const meu = grupoDe(S, S.nosso), ordem = [...Array(8).keys()].sort((a, b) => (a === meu ? -1 : b === meu ? 1 : a - b));
+    const meu = grupoDe(S, S.nosso), ordem = [...Array(S.grupos.length).keys()].sort((a, b) => (a === meu ? -1 : b === meu ? 1 : a - b));
     return '<div class="lvOpc">' + ordem.map((gi) => htmlGrupo(S, gi, true)).join('') + '</div>' +
-      '<p class="lvLeg"><i style="background:#3f9d2a"></i>' + escH(T('Oitavas de final')) + '<i style="background:#2a7ad6"></i>' + escH(T('Copa Sul-Americana')) + '<i style="background:#c8202e"></i>' + escH(T('Eliminados')) + '</p>';
+      '<p class="lvLeg"><i style="background:#3f9d2a"></i>' + escH(T(S.fem ? 'Quartas de final' : 'Oitavas de final')) + (S.fem ? '' : '<i style="background:#2a7ad6"></i>' + escH(T('Copa Sul-Americana'))) + '<i style="background:#c8202e"></i>' + escH(T('Eliminados')) + '</p>';
   }
   function htmlKOLib(S, previas) {
     const L = S.ko.filter((R) => (R.id === 'f2' || R.id === 'f3') === !!previas);
-    if (!L.length) return '<p class="lvMsg">' + escH(T(previas ? 'O seu time foi direto para a fase de grupos.' : 'Os 2 primeiros de cada grupo vão às oitavas; o 3º vai para a Copa Sul-Americana.')) + '</p>';
-    return L.map((R) => '<div class="lvCard"><h3>' + escH(T(FASES_LIB[R.id])) + (R.id === 'final' && R.ties[0].neutro ? ' · ' + escH(nomeEstadio(R.ties[0].neutro)) : '') + '</h3>' + R.ties.map((t) => linhaTie(S, t, R.id === 'final')).join('') + '</div>').reverse().join('');
+    if (!L.length) return '<p class="lvMsg">' + escH(T(S.fem ? 'Os 2 primeiros de cada grupo vão às quartas. Todos os jogos são numa sede só.' : previas ? 'O seu time foi direto para a fase de grupos.' : 'Os 2 primeiros de cada grupo vão às oitavas; o 3º vai para a Copa Sul-Americana.')) + '</p>';
+    return L.map((R) => '<div class="lvCard"><h3>' + escH(T(FASES_LIB[R.id])) + (R.id === 'final' && R.ties[0].neutro ? ' · ' + escH(nomeEstadio(R.ties[0].neutro)) : '') + '</h3>' + R.ties.map((t) => linhaTie(S, t, umJogoSo(S, R))).join('') + '</div>').reverse().join('');
   }
   function htmlSeusJogosLib(S) {
     const L = S.jogos.filter((g) => g.c === S.nosso || g.f === S.nosso).sort((a, b) => a.d - b.d);
     return '<div class="lvCard"><h3>' + escH(T('Seus jogos da fase de grupos')) + '</h3>' + L.map((g) => linhaJogo(S, g.c, g.f, g.gc, g.gf, null, '')).join('') + '</div>';
   }
   async function verTabelaLib(S, aba) {
-    const ABAS = [T('Fases prévias'), T('Grupos'), T('Mata-mata')];
+    const ABAS = [T('Fases prévias'), T('Grupos'), T('Mata-mata')]; if (S.fem) ABAS[0] = '';   // (8.23.0) a feminina não tem fase prévia
     let a = aba != null ? aba : S.fase === 'grupos' ? 1 : S.grupos ? 2 : 0;
     for (;;) {
-      const el = tela('<div class="lvCaixa liberta">' + topoLib(T(NOME_LIB)) + '<div class="lvAbas">' + ABAS.map((x, i) => '<button type="button" class="pxBtn' + (i === a ? ' on' : '') + '" data-a="aba' + i + '">' + escH(x) + '</button>').join('') + '</div>' +
+      const el = tela('<div class="lvCaixa liberta">' + topoLib(T(NOME_LIB)) + '<div class="lvAbas">' + ABAS.map((x, i) => (!x ? '' : '<button type="button" class="pxBtn' + (i === a ? ' on' : '') + '" data-a="aba' + i + '">' + escH(x) + '</button>')).join('') + '</div>' +
         (a === 0 ? htmlKOLib(S, true) : a === 1 ? htmlGruposLib(S) : htmlKOLib(S, false)) + '</div>');
       const r = await escolha(el);
       if (r.a.startsWith('aba')) { a = Number(r.a.slice(3)); continue; }
@@ -1029,14 +1087,14 @@
       const J = jogoDeHoje(S);
       if (!J) { avancarLib(S); salvar('liberta', S); if (!S.fim && !jogoDeHoje(S)) return; continue; }
       let sub = faseLib(S);
-      if (S.fase === 'grupos') { const gi = grupoDe(S, S.nosso), cl = tabelaGrupo(S, gi), pos = cl.findIndex((x) => x.k === S.nosso) + 1; sub = Tf('Grupo {0} · rodada {1} de {2}', LETRAS[gi], S.r + 1, 6) + (S.r > 0 ? ' · ' + Tf('{0}º lugar · {1} pts', pos, cl[pos - 1].p) : ''); }
+      if (S.fase === 'grupos') { const gi = grupoDe(S, S.nosso), cl = tabelaGrupo(S, gi), pos = cl.findIndex((x) => x.k === S.nosso) + 1; sub = Tf('Grupo {0} · rodada {1} de {2}', LETRAS[gi], S.r + 1, rodLib(S)) + (S.r > 0 ? ' · ' + Tf('{0}º lugar · {1} pts', pos, cl[pos - 1].p) : ''); }
       if (J.tie && S.perna === 1 && J.tie.ida) { const t = J.tie, ag = t.a === S.nosso ? t.ida : [t.ida[1], t.ida[0]]; sub += ' · ' + Tf('ida: {0} x {1}', ag[0], ag[1]); }
       const kc = J.casa ? J.a : J.b, kf = J.casa ? J.b : J.a;
       const el = tela('<div class="lvCaixa liberta">' + topoLib(T(NOME_LIB) + ' · ' + nomeT(S.nosso)) + '<p class="lvSub">' + escH(sub) + '</p>' +
-        '<div class="lvCard"><h3>' + escH(T('Próximo jogo')) + '</h3><div class="lvVs"><div><img src="' + urlT(kc) + '" alt=""><b>' + escH(nomeT(kc)) + '</b><span class="lvTag' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'CASA')) + '</span></div><div class="x">x</div><div><img src="' + urlT(kf) + '" alt=""><b>' + escH(nomeT(kf)) + '</b><span class="lvTag fora' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'FORA')) + '</span></div></div><p style="text-align:center">' + escH(nomeEstadio(J.modelo)) + (J.neutro ? ' · ' + escH(T('final em campo neutro')) : '') + '</p></div>' +
+        '<div class="lvCard"><h3>' + escH(T('Próximo jogo')) + '</h3><div class="lvVs"><div><img src="' + urlT(kc) + '" alt=""><b>' + escH(nomeT(kc)) + '</b><span class="lvTag' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'CASA')) + '</span></div><div class="x">x</div><div><img src="' + urlT(kf) + '" alt=""><b>' + escH(nomeT(kf)) + '</b><span class="lvTag fora' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'FORA')) + '</span></div></div><p style="text-align:center">' + escH(nomeEstadio(J.modelo)) + (J.neutro ? ' · ' + escH(T(S.fem && S.ko && (rodadaKO(S) || {}).id !== 'final' ? 'neutro' : 'final em campo neutro')) : '') + '</p></div>' +
         '<div class="lvBtns"><button type="button" class="pxBtn pxPrim" data-a="jogar">' + escH(T(pausa() && pausa().tipo === 'liberta' ? 'Continuar o 2º tempo' : 'Próximo jogo')) + '</button></div>' +
         (S.fase === 'grupos' ? htmlGrupo(S, grupoDe(S, S.nosso)) : '') +
-        '<div class="lvBtns"><button type="button" class="pxBtn" data-a="pre">' + escH(T('Fases prévias')) + '</button><button type="button" class="pxBtn" data-a="gru">' + escH(T('Grupos')) + '</button><button type="button" class="pxBtn" data-a="ko">' + escH(T('Mata-mata')) + '</button>' +
+        '<div class="lvBtns">' + (S.fem ? '' : '<button type="button" class="pxBtn" data-a="pre">' + escH(T('Fases prévias')) + '</button>') + '<button type="button" class="pxBtn" data-a="gru">' + escH(T('Grupos')) + '</button><button type="button" class="pxBtn" data-a="ko">' + escH(T('Mata-mata')) + '</button>' +
         '<button type="button" class="pxBtn" data-a="art">' + escH(T('Artilharia')) + '</button><button type="button" class="pxBtn" data-a="des">' + escH(T('Cartões e desfalques')) + '</button></div></div>');
       const r = await escolha(el);
       if (r.a === 'voltar') return;
@@ -1066,9 +1124,10 @@
     const E = EA(); if (!L.length && E) L.push(...E.modelos().slice(0, 4));
     return L;
   }
+  const timesCopa = () => (SELM.timesMundial ? SELM.timesMundial(2027) : SELM.LISTA.map((t) => t.k));   // (8.23.0) a Copa do Mundo Feminina tem 32 seleções (8 grupos)
   function novoMundial(nosso, sede) {
-    const C = SELM.copa.novaCopa({ formato: 'mundial', times: SELM.LISTA.map((t) => t.k), sede, forca: (k) => forcaT(k).media });
-    return { tipo: 'mundial', v: 1, nosso, sede, C, times: SELM.LISTA.map((t) => t.k), estadios: estadiosDaSede(sede), est: {}, fichas: {}, jogosNosso: 0, campeao: null, fora: false, fim: false, festa: false, gala: false,
+    const C = SELM.copa.novaCopa({ formato: 'mundial', times: timesCopa(), sede, forca: (k) => forcaT(k).media });
+    return { tipo: 'mundial', v: 1, nosso, sede, C, times: timesCopa(), estadios: estadiosDaSede(sede), est: {}, fichas: {}, jogosNosso: 0, campeao: null, fora: false, fim: false, festa: false, gala: false,
       vistoSorteio: true, hist: [], sem: (Math.random() * 1e9) >>> 0, criado: Date.now() };
   }
   const simMundial = (S) => ({ sim: (a, b, neutro) => simularJogo(S, a, b, neutro), pen: (a, b) => SBD._t.penaltis(a, b), rnd: Math.random });
@@ -1101,7 +1160,7 @@
   }
   function htmlGrupoMundial(S, gi, compacto) {
     const C = S.C, cl = SELM.copa.tabelaGrupo(C, gi), passou = new Set(C.fase === 'grupos' ? [] : (C.ko[0] ? C.ko[0].jogos.flatMap((J) => [J.a, J.b]) : []));
-    const z = (x, p) => (p <= 2 ? 'z1' : C.fase !== 'grupos' && passou.has(x.k) ? 'z2' : C.fase !== 'grupos' ? 'z3' : p === 3 ? 'z2' : '');
+    const z = (x, p) => (p <= 2 ? 'z1' : C.fase !== 'grupos' && passou.has(x.k) ? 'z2' : C.fase !== 'grupos' ? 'z3' : p === 3 && C.nG !== 8 ? 'z2' : '');
     return '<div class="lvCard"><h3>' + escH(Tf('Grupo {0}', SELM.copa.LETRAS[gi])) + '</h3><table class="lvTab"><tr><th>#</th><th style="text-align:left">' + escH(T('Seleção')) + '</th><th>P</th><th>J</th>' + (compacto ? '' : '<th>V</th><th>E</th><th>D</th>') + '<th>SG</th></tr>' +
       cl.map((x, i) => '<tr class="' + (x.k === S.nosso ? 'nos ' : '') + z(x, i + 1) + '"><td>' + (i + 1) + '</td><td class="n"><img src="' + urlT(x.k) + '" alt="">' + escH(compacto ? siglaT(x.k) + ' · ' + nomeT(x.k) : nomeT(x.k)) + '</td><td><b>' + x.p + '</b></td><td>' + x.j + '</td>' +
         (compacto ? '' : '<td>' + x.v + '</td><td>' + x.e + '</td><td>' + x.d + '</td>') + '<td>' + (x.gp - x.gc) + '</td></tr>').join('') + '</table></div>';
@@ -1110,7 +1169,7 @@
   function htmlGruposMundial(S) {
     const meu = grupoMundialDe(S, S.nosso), ordem = [...Array(S.C.grupos.length).keys()].sort((a, b) => (a === meu ? -1 : b === meu ? 1 : a - b));
     return '<div class="lvOpc">' + ordem.map((gi) => htmlGrupoMundial(S, gi, true)).join('') + '</div>' +
-      '<p class="lvLeg"><i style="background:#3f9d2a"></i>' + escH(T('16 avos de final')) + '<i style="background:#2a7ad6"></i>' + escH(T('Os 8 melhores terceiros também passam')) + '<i style="background:#c8202e"></i>' + escH(T('Eliminados')) + '</p>';
+      '<p class="lvLeg"><i style="background:#3f9d2a"></i>' + (S.C.nG === 8 ? escH(T('Oitavas de final')) : escH(T('16 avos de final')) + '<i style="background:#2a7ad6"></i>' + escH(T('Os 8 melhores terceiros também passam'))) + '<i style="background:#c8202e"></i>' + escH(T('Eliminados')) + '</p>';
   }
   function htmlKOMundial(S) {
     const C = S.C; if (!C.ko.length) return '<p class="lvMsg">' + escH(T('Os 2 primeiros de cada grupo e os 8 melhores terceiros vão aos 16 avos de final.')) + '</p>';
@@ -1215,8 +1274,8 @@
   // o "você": a aparência do personagem escolhido (ou a padrão)
   function voceDe(cfg) {
     const pers = cfg.pers && typeof personagensSalvos === 'function' ? personagensSalvos().find((x) => x.slot === cfg.pers) : null;
-    if (pers) return { nome: pers.nome, numero: pers.p.numero || 10, aparencia: Object.assign({}, pers.p.aparencia, { nomeCamisa: pers.p.nomeCamisa || '' }), genero: pers.p.genero };
-    return { nome: T('Você'), numero: 10, aparencia: null };
+    if (pers && (!FG() || pers.p.genero === 'F')) return { nome: pers.nome, numero: pers.p.numero || 10, aparencia: Object.assign({}, pers.p.aparencia, { nomeCamisa: pers.p.nomeCamisa || '' }), genero: pers.p.genero };
+    return { nome: T('Você'), numero: 10, aparencia: FG() && typeof gerarAparencia === 'function' ? gerarAparencia(4242, 'F') : null, genero: FG() ? 'F' : undefined };   // (8.23.0) no feminino, só personagem mulher
   }
   function encarada(canvas, m) {
     let R = null, raf = 0, vivo = true; const feitos = [];
@@ -1357,7 +1416,7 @@
     const usuario = Object.assign({ posicao: c.pos || 'FWD' }, vc.aparencia ? { nome: vc.nome, numero: vc.numero, aparencia: vc.aparencia } : {});
     return { campo, times: [tA, tB], mandante: J.casa ? 0 : 1, fogos: !!J.fogos && typeof campo === 'object',
       competicao: Object.assign({ tipo: 'amistoso', nome: T('Amistoso'), rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null }, J.comp || {}),
-      dificuldade: c.dif || 'normal', clima: climaDe(c), gramado: 'baixo', horario: horarioDe(c, J.rodada), duracao: Number(c.dur) || 300, genero: 'M', usuario, taticas: [null, null], formacoes: [null, null],
+      dificuldade: c.dif || 'normal', clima: climaDe(c), gramado: 'baixo', horario: horarioDe(c, J.rodada), duracao: Number(c.dur) || 300, genero: FG() ? 'F' : 'M', usuario, taticas: [null, null], formacoes: [null, null],
       comemoracoes: [c.celeb1 || 'aviao', c.celeb2 || 'joelhada'], bola: c.bola || '', kits: J.kits || null, regras: J.campo === 'society' ? { tempos: 1 } : undefined,   // o sintético é um tempo só
       controleTime: c.controle === 'time',
       estTorneio: J.S && J.S.est ? { est: J.S.est, k: [J.a, J.b], copa: !!(J.comp && (J.comp.mataMata || /copa|champ|liberta/i.test(J.comp.tipo || ''))) } : null };   // (7.6.6) gols/assistências do campeonato na cena depois do gol   // (7.4.13) controlar o time inteiro (só aqui; o modo história nunca manda)   // (7.4.10) as comemorações, a bola e os uniformes escolhidos
@@ -2105,16 +2164,16 @@
   }
 
   // ============================================================================================ O CAMPEONATO E A COPA (com o jogo salvo)
-  const salvos = () => ler(CHAVE, {});
-  const salvar = (tipo, S) => { const D0 = salvos(); if (S) D0[tipo] = S; else delete D0[tipo]; gravar(CHAVE, D0); };
+  const salvos = () => ler(FG() ? CHAVE_F : CHAVE_M, {});
+  const salvar = (tipo, S) => { const D0 = salvos(); if (S) D0[tipo] = S; else delete D0[tipo]; gravar(FG() ? CHAVE_F : CHAVE_M, D0); };
   // (7.4.10) A PARTIDA SALVA NO INTERVALO: uma só (futebolJs.livre.v1.pausa). tipo: 'camp' | 'copa' | o tipo avulso
   //   ('amistoso', 'varzea', 'sintetico', 'futsal'); J: o jogo (sem o campeonato, que já está salvo à parte); ret: o estado do 2º tempo
   const pausa = () => salvos().pausa || null;
   function guardarPausa(tipo, J, ret, placar) {
     const D0 = salvos(), Jl = Object.assign({}, J); delete Jl.S; delete Jl.g;
-    D0.pausa = { tipo, J: Jl, ret, placar: placar || [0, 0], quando: Date.now() }; gravar(CHAVE, D0);
+    D0.pausa = { tipo, J: Jl, ret, placar: placar || [0, 0], quando: Date.now() }; gravar(FG() ? CHAVE_F : CHAVE_M, D0);
   }
-  function apagarPausa() { const D0 = salvos(); delete D0.pausa; gravar(CHAVE, D0); }
+  function apagarPausa() { const D0 = salvos(); delete D0.pausa; gravar(FG() ? CHAVE_F : CHAVE_M, D0); }
   const placarPausa = (P) => { const pl = (P.ret && P.ret.estado && P.ret.estado.placar) || [0, 0]; return P.J.casa ? pl : [pl[1], pl[0]]; };   // [casa, fora]
   async function modoTorneio(tipo) {
     let S = salvos()[tipo];
@@ -2129,7 +2188,7 @@
     } else S = null;
     if (!S && tipo === 'mundial') {                                       // (8.0.33)
       if (!SELM) return;
-      const k = await escolherTime(T('Escolha a sua seleção'), GRUPOS_SEL(), null, T('As 48 seleções: 12 grupos de 4; os 2 primeiros e os 8 melhores terceiros vão aos 16 avos de final.'));
+      const k = await escolherTime(T('Escolha a sua seleção'), GRUPOS_SEL().map((g) => ({ nome: g.nome, times: g.times.filter((k) => timesCopa().includes(k)) })), null, T('As 48 seleções: 12 grupos de 4; os 2 primeiros e os 8 melhores terceiros vão aos 16 avos de final.'));
       if (!k) return;
       const el = tela('<div class="lvCaixa">' + topo(T('O país-sede')) + '<p class="lvSub">' + escH(T('A Copa acontece nos estádios dos clubes do país-sede. A seleção da casa é a cabeça do grupo A.')) + '</p><div class="lvTimes">' +
         '<button type="button" class="pxBtn lvTime" data-k="__sorteio"><b>' + escH(T('Sortear')) + '</b></button>' + SELM.SEDES.map(([sk]) => cartaoTime(sk)).join('') + '</div></div>');
@@ -2157,7 +2216,7 @@
     if (!S) {
       // o país (Brasil; no campeonato, também Espanha e Inglaterra: 7.5.2), a liga, o formato e o time
       const bPais = (a, nome, desc, off) => '<button type="button" class="pxBtn lvTipo" ' + (off ? 'disabled' : 'data-a="' + a + '"') + '><b>' + escH(T(nome)) + '</b><small>' + escH(T(desc)) + '</small></button>';
-      const el = tela('<div class="lvCaixa">' + topo(T('Escolha o país')) + '<div class="lvGrade">' + bPais('BR', 'Brasil', tipo === 'camp' ? 'Brasileirão A e Brasileirão B' : 'Copa do Brasil') +
+      const el = tela('<div class="lvCaixa">' + topo(T('Escolha o país')) + '<div class="lvGrade">' + bPais('BR', 'Brasil', tipo === 'camp' ? (FG() ? T('Brasileirão A') + ' · ' + T('Brasileirão B') : 'Brasileirão A e Brasileirão B') : 'Copa do Brasil') +
         (tipo === 'camp' ? bPais('ES', 'Espanha', 'Liga Espanhola: 20 times, a elite do país') + bPais('EN', 'Inglaterra', 'Liga Inglesa: 20 times, a elite do país') +
           bPais('IT', 'Itália', 'Liga Italiana: 20 times, a elite do país') + bPais('DE', 'Alemanha', 'Liga Alemã: 18 times, a elite do país') + bPais('FR', 'França', 'Liga Francesa: 18 times, a elite do país') +
           bPais('AR', 'Argentina', 'Liga Argentina: 30 times, a elite do país') + bPais('CO', 'Colômbia', 'Liga Colombiana: 20 times, a elite do país') +
@@ -2170,17 +2229,17 @@
         if (pais === 'BR') {
           const e2 = tela('<div class="lvCaixa">' + topo(T('Escolha o campeonato')) + '<div class="lvGrade">' +
             '<button type="button" class="pxBtn lvTipo" data-a="A"><b>' + escH(T('Brasileirão A')) + '</b><small>' + escH(T('Os 20 melhores do país')) + '</small></button>' +
-            '<button type="button" class="pxBtn lvTipo" data-a="B"><b>' + escH(T('Brasileirão B')) + '</b><small>' + escH(T('20 times brigando pelo acesso')) + '</small></button></div></div>');
+            '<button type="button" class="pxBtn lvTipo" data-a="B"><b>' + escH(T('Brasileirão B')) + '</b><small>' + escH(FG() ? Tf('{0} times brigando pelo acesso', timesDiv('B').length) : T('20 times brigando pelo acesso')) + '</small></button></div></div>');
           div = (await escolha(e2)).a; if (div !== 'A' && div !== 'B') return;
         }
         if (pais !== 'BR') {                                             // (8.1.14) a 1ª ou a 2ª divisão de cada país
           const e2 = tela('<div class="lvCaixa">' + topo(T('Escolha o campeonato')) + '<div class="lvGrade">' + [pais, pais + '2'].map((d) => '<button type="button" class="pxBtn lvTipo" data-a="' + d + '"><b>' + escH(T(nomeDiv(d))) + '</b><small>' + escH(Tf(d === pais ? '{0} times: a elite do país' : '{0} times brigando pelo acesso', timesDiv(d).length)) + '</small></button>').join('') + '</div></div>');
           div = (await escolha(e2)).a; if (div !== pais && div !== pais + '2') return;
         }
-        const nR = (div === 'AR2' ? timesDiv(div).length / 2 : timesDiv(div).length) - 1;
+        const nR = (temZonas(div) ? timesDiv(div).length / 2 : timesDiv(div).length) - 1;
         const e3 = tela('<div class="lvCaixa">' + topo(T('Formato')) + '<div class="lvGrade">' +
           '<button type="button" class="pxBtn lvTipo" data-a="rapido"><b>' + escH(T('Rápido')) + '</b><small>' + escH(Tf('{0} rodadas: todos se enfrentam uma vez', nR)) + '</small></button>' +
-          '<button type="button" class="pxBtn lvTipo" data-a="padrao"><b>' + escH(T('Padrão')) + '</b><small>' + escH(Tf('{0} rodadas: turno e returno, como o de verdade', nR * 2)) + '</small></button></div></div>');
+          '<button type="button" class="pxBtn lvTipo" data-a="padrao"><b>' + escH(T('Padrão')) + '</b><small>' + escH(Tf(FG() ? '{0} rodadas: turno e returno' : '{0} rodadas: turno e returno, como o de verdade', nR * 2)) + '</small></button></div></div>');
         const fmt = (await escolha(e3)).a; if (fmt !== 'rapido' && fmt !== 'padrao') return;
         const k = await escolherTime(T('Escolha o seu time'), [{ nome: nomeDiv(div), times: timesDiv(div) }]); if (!k) return;
         S = novoCampeonato(div, fmt, k);
@@ -2192,7 +2251,7 @@
     }
     return tipo === 'camp' ? hubCamp(S) : tipo === 'champ' ? hubChamp(S) : tipo === 'liberta' ? hubLib(S) : tipo === 'mundial' ? hubMundial(S) : hubCopa(S);
   }
-  const verTabela = async (S) => { if (S.tipo === 'mundial') return verTabelaMundial(S); if (S.tipo === 'champ') return verTabelaChamp(S); if (S.tipo === 'liberta') return verTabelaLib(S); const el = tela('<div class="lvCaixa">' + topo(T(S.tipo === 'camp' ? 'Classificação' : 'Chave da copa')) + (S.tipo === 'camp' ? htmlTabela(S) : htmlChave(S)) + '</div>'); await escolha(el); };
+  const verTabela = async (S) => { if (S.tipo === 'mundial') return verTabelaMundial(S); if (S.tipo === 'champ') return verTabelaChamp(S); if (S.tipo === 'liberta') return verTabelaLib(S); const chaveMM = S.tipo === 'camp' && S.ko && S.ko.length ? htmlKO(S) : ''; const el = tela('<div class="lvCaixa">' + topo(T(S.tipo === 'camp' ? 'Classificação' : 'Chave da copa')) + (S.tipo === 'camp' ? chaveMM + htmlTabela(S) : htmlChave(S)) + '</div>'); await escolha(el); };
   async function verArtilharia(S) {
     const L = (c) => artilharia(S, c, 10).map((x, i) => '<li' + (x.n === VOCE ? ' class="nos"' : '') + '><span>' + (i + 1) + '. ' + escH(nomeJog(S, x.n)) + ' <small>(' + escH(siglaT(x.k)) + ')</small></span><b>' + (c === 'a' ? x.a : x.g) + '</b></li>').join('') || '<li><span>—</span></li>';
     const el = tela('<div class="lvCaixa">' + topo(T('Artilharia')) + '<div class="lvOpc"><div class="lvCard"><h3>' + escH(T('Gols')) + '</h3><ul class="lvLista">' + L('g') + '</ul></div><div class="lvCard"><h3>' + escH(T('Assistências')) + '</h3><ul class="lvLista">' + L('a') + '</ul></div></div><div class="lvCard"><h3>' + escH(T('Goleiros')) + '</h3><ul class="lvLista">' + (goleirosDe(S, 1, 8).map((x, i) => '<li' + (x.n === VOCE ? ' class="nos"' : '') + '><span>' + (i + 1) + '. ' + escH(nomeJog(S, x.n)) + ' <small>(' + escH(siglaT(x.k)) + ')</small></span><span>' + escH(Tf('{0} jogos sem sofrer gol', x.sg)) + ' · ' + escH(Tf('{0} defesas', x.df)) + '</span></li>').join('') || '<li><span>—</span></li>') + '</ul></div></div>');
@@ -2210,14 +2269,14 @@
       if (S.fase === 'grupos') {
         const g = jogoLibNosso(S); if (!g || S.fora) return null;
         const casa = g.c === S.nosso, L = LETRAS[g.g];
-        return Object.assign(base, { b: casa ? g.f : g.c, casa, modelo: modeloCasa(g.c), rodada: S.r, g, fogos: false,
-          comp: { tipo: 'liga', nome: T(NOME_LIB), rodada: S.r + 1, fase: Tf('Grupo {0}', L), mataMata: false }, info: Tf('Grupo {0} · rodada {1} de {2}', L, S.r + 1, 6) });
+        return Object.assign(base, { b: casa ? g.f : g.c, casa, neutro: !!S.fem, modelo: S.fem ? estSede(S, S.r + g.g) : modeloCasa(g.c), rodada: S.r, g, fogos: false,
+          comp: { tipo: 'liga', nome: T(NOME_LIB), rodada: S.r + 1, fase: Tf('Grupo {0}', L), mataMata: false }, info: Tf('Grupo {0} · rodada {1} de {2}', L, S.r + 1, rodLib(S)) });
       }
-      const t = tieNosso(S); if (!t || S.fora) return null;
-      const R = rodadaKO(S), fin = R.id === 'final', mand = fin ? t.a : S.perna === 0 ? t.b : t.a, fase = T(FASES_LIB[R.id]);
+      const t = tieNosso(S); if (!t || S.fora) return null; if (S.fem && !t.neutro) t.neutro = estSede(S, rodadaKO(S).ties.indexOf(t));   // (8.23.0) tudo na sede, em jogo único
+      const R = rodadaKO(S), fin = umJogoSo(S, R), mand = fin ? t.a : S.perna === 0 ? t.b : t.a, fase = T(FASES_LIB[R.id]);
       const ida = !fin && S.perna === 1 && t.ida ? (t.a === S.nosso ? [t.ida[0], t.ida[1]] : [t.ida[1], t.ida[0]]) : null;
       return Object.assign(base, { b: t.a === S.nosso ? t.b : t.a, casa: mand === S.nosso, neutro: fin, modelo: fin ? t.neutro : modeloCasa(mand), rodada: 6 + S.ko.length * 2 + S.perna, tie: t,
-        fogos: fin || R.id === 'sf', comp: { tipo: 'copa', nome: T(NOME_LIB), rodada: 0, fase, mataMata: true, jogo: fin ? 'unico' : S.perna === 0 ? 'ida' : 'volta', placarIda: ida },
+        fogos: R.id === 'final' || R.id === 'sf', comp: { tipo: 'copa', nome: T(NOME_LIB), rodada: 0, fase, mataMata: true, jogo: fin ? 'unico' : S.perna === 0 ? 'ida' : 'volta', placarIda: ida },
         info: fin ? fase : fase + ' · ' + T(S.perna === 0 ? 'Ida' : 'Volta') });
     }
     if (S.tipo === 'champ') {
@@ -2226,7 +2285,7 @@
         const g = jogoChampNosso(S); if (!g) return null;
         const casa = g.c === S.nosso;
         return Object.assign(base, { b: casa ? g.f : g.c, casa, modelo: modeloCasa(g.c), rodada: S.r, g, fogos: false,
-          comp: { tipo: 'liga', nome: T(NOME_CHAMP), rodada: S.r + 1, fase: T('Fase de liga'), mataMata: false }, info: Tf('Fase de liga · rodada {0} de {1}', S.r + 1, 8) });
+          comp: { tipo: 'liga', nome: T(NOME_CHAMP), rodada: S.r + 1, fase: T('Fase de liga'), mataMata: false }, info: Tf('Fase de liga · rodada {0} de {1}', S.r + 1, diasChamp(S)) });
       }
       const t = tieNosso(S); if (!t || S.fora) return null;
       const R = rodadaKO(S), fin = R.id === 'final', mand = fin ? t.a : S.perna === 0 ? t.b : t.a, fase = T(FASES_KO[R.id]);
@@ -2234,6 +2293,13 @@
       return Object.assign(base, { b: t.a === S.nosso ? t.b : t.a, casa: mand === S.nosso, neutro: fin, modelo: fin ? t.neutro : modeloCasa(mand), rodada: 8 + S.ko.length * 2 + S.perna, tie: t,
         fogos: fin || R.id === 'sf', comp: { tipo: 'copa', nome: T(NOME_CHAMP), rodada: 0, fase, mataMata: true, jogo: fin ? 'unico' : S.perna === 0 ? 'ida' : 'volta', placarIda: ida },
         info: fin ? fase : fase + ' · ' + T(S.perna === 0 ? 'Ida' : 'Volta') });
+    }
+    if (S.tipo === 'camp' && S.fase === 'mm') {                          // (8.23.0) o mata-mata do título
+      const t = tieNosso(S); if (!t || S.fora) return null;
+      const R = rodadaKO(S), um = umJogoSo(S, R), mand = um ? t.a : S.perna === 0 ? t.b : t.a, fase = T(FASES_KO[R.id]), ult = R.id === 'final' && (um || S.perna === 1);
+      const ida = !um && S.perna === 1 && t.ida ? (t.a === S.nosso ? [t.ida[0], t.ida[1]] : [t.ida[1], t.ida[0]]) : null;
+      return { a: S.nosso, S, campo: 'serieA', b: t.a === S.nosso ? t.b : t.a, casa: mand === S.nosso, neutro: !!t.neutro, modelo: t.neutro || modeloCasa(mand), rodada: S.rod.length + S.ko.length * 2 + S.perna, tie: t, fogos: ult,
+        comp: { tipo: 'copa', nome: T(nomeDiv(S.div)), rodada: 0, fase, mataMata: true, jogo: um ? 'unico' : S.perna === 0 ? 'ida' : 'volta', placarIda: ida }, info: T('Mata-mata do título') + ' · ' + (um ? fase : fase + ' · ' + T(S.perna === 0 ? 'Ida' : 'Volta')) };
     }
     if (S.tipo === 'camp') {
       const j = jogoDoNosso(S, S.r); if (!j) return null;
@@ -2263,7 +2329,8 @@
       const kc = J.casa ? J.a : J.b, kf = J.casa ? J.b : J.a;
       sumulaSimulada(S, kc, placarCF[0], placarCF[1]); sumulaSimulada(S, kf, placarCF[1], placarCF[0]);
       fecharFichas(S, kc, cartoesSimulados(S, kc)); fecharFichas(S, kf, cartoesSimulados(S, kf));
-      if (tipo === 'camp') { const i = S.times.indexOf(S.nosso), g = S.rod[S.r].find((x) => x[0] === i || x[1] === i); g[2] = placarCF[0]; g[3] = placarCF[1]; fecharRodada(S, S.r, null); }
+      if (tipo === 'camp' && S.fase === 'mm') registrarChamp(S, J, placarCF, null);
+      else if (tipo === 'camp') { const i = S.times.indexOf(S.nosso), g = S.rod[S.r].find((x) => x[0] === i || x[1] === i); g[2] = placarCF[0]; g[3] = placarCF[1]; fecharRodada(S, S.r, null); }
       else if (tipo === 'champ' || tipo === 'liberta') registrarChamp(S, J, placarCF, null);
       else if (tipo === 'mundial') registrarMundial(S, J, placarCF, null);
       else { const g = J.g; g.gc = placarCF[0]; g.gf = placarCF[1]; if (g.gc === g.gf) g.pen = SBD._t.penaltis(g.c, g.f); J.pen = g.pen; fecharFaseCopa(S); }
@@ -2278,7 +2345,8 @@
         for (let t = 0; t < 2; t++) fecharFichas(S, t ? J.b : J.a, (r.jogaram || []).filter((p) => p.time === t && (p.amarelo || p.vermelho || p.lesao)).map((p) => ({ n: p.nome, amarelo: p.amarelo, vermelho: p.vermelho, lesao: p.lesao })));
       }
       S.jogosNosso++;
-      if (tipo === 'camp') fecharRodada(S, S.r, placarCF);
+      if (tipo === 'camp' && S.fase === 'mm') registrarChamp(S, J, placarCF, r && r.penaltis ? r.penaltis : null);
+      else if (tipo === 'camp') fecharRodada(S, S.r, placarCF);
       else if (tipo === 'champ' || tipo === 'liberta') registrarChamp(S, J, placarCF, r && r.penaltis ? r.penaltis : null);
       else if (tipo === 'mundial') registrarMundial(S, J, placarCF, r && r.penaltis ? r.penaltis : null);
       else { const g = J.g; g.gc = placarCF[0]; g.gf = placarCF[1]; if (r && r.penaltis) g.pen = J.casa ? r.penaltis.slice() : [r.penaltis[1], r.penaltis[0]]; else if (g.gc === g.gf) g.pen = SBD._t.penaltis(g.c, g.f); J.pen = g.pen; fecharFaseCopa(S); }
@@ -2287,25 +2355,29 @@
     salvar(tipo, S);
     // o que aconteceu na rodada / na copa e quem vai ficar fora no próximo jogo
     let extra = '';
-    if (tipo === 'camp') {
+    if (tipo === 'camp' && J.tie) {                                       // (8.23.0) um jogo do mata-mata do título
+      const f = J.tieFim, nos = f ? (J.tie.a === S.nosso ? f.ag : [f.ag[1], f.ag[0]]) : null, ida = J.comp.jogo !== 'unico';
+      extra = '<div class="lvCard"><h3>' + escH(T('Mata-mata do título') + ' · ' + J.comp.fase) + '</h3><p>' + escH(!f ? T('Jogo de ida: a decisão fica para a volta.') : (ida ? Tf('Agregado {0} x {1}', nos[0], nos[1]) + ' · ' : '') + (S.campeao === S.nosso ? T('CAMPEÕES!') : f.venc === S.nosso ? T('Classificados para a próxima fase!') : T(f.fase === 'final' ? 'Vice-campeãs.' : 'Fim do mata-mata para vocês.'))) + '</p></div>';
+    } else if (tipo === 'camp') {
       const cl = classificacao(S), pos = cl.findIndex((x) => x.k === S.nosso) + 1;
       extra = '<div class="lvCard"><h3>' + escH(Tf('A rodada · você está em {0}º ({1} pts)', pos, cl[pos - 1].p)) + '</h3>' + htmlRodada(S, S.r - 1) + '</div>';
+      if (S.tit && S.posLiga) extra += '<div class="lvCard"><h3>' + escH(T('Mata-mata do título')) + '</h3><p>' + escH(T(S.posLiga[S.nosso] <= S.tit.n ? 'Classificadas para o mata-mata do título!' : 'Ficamos fora do mata-mata do título.')) + '</p></div>';
     } else if (tipo === 'mundial') {
       extra = extraMundial(S, J);
     } else if (tipo === 'liberta') {
       if (J.g) {
         const gi = J.g.g, cl = tabelaGrupo(S, gi), pos = cl.findIndex((x) => x.k === S.nosso) + 1, dia = J.rodada;
         extra = htmlGrupo(S, gi) + '<div class="lvCard"><h3>' + escH(Tf('A rodada · você está em {0}º ({1} pts)', pos, cl[pos - 1].p)) + '</h3>' + S.jogos.filter((g) => g.d === dia && g.g === gi).map((g) => linhaJogo(S, g.c, g.f, g.gc, g.gf)).join('') + '</div>' +
-          (S.posGrupo ? '<div class="lvCard"><h3>' + escH(T('Fase de grupos')) + '</h3><p>' + escH(S.posGrupo[S.nosso] <= 2 ? T('Classificados para as oitavas de final!') : T('Eliminados na fase de grupos.')) + '</p></div>' : '');
+          (S.posGrupo ? '<div class="lvCard"><h3>' + escH(T('Fase de grupos')) + '</h3><p>' + escH(S.posGrupo[S.nosso] <= 2 ? T(S.fem ? 'Classificadas para as quartas de final!' : 'Classificados para as oitavas de final!') : T('Eliminados na fase de grupos.')) + '</p></div>' : '');
       } else {
         const f = J.tieFim, nos = f ? (J.tie.a === S.nosso ? f.ag : [f.ag[1], f.ag[0]]) : null;
-        extra = '<div class="lvCard"><h3>' + escH(T(NOME_LIB) + ' · ' + J.comp.fase) + '</h3><p>' + escH(!f ? T('Jogo de ida: a decisão fica para a volta.') : (f.fase !== 'final' ? Tf('Agregado {0} x {1}', nos[0], nos[1]) + ' · ' : '') + (S.campeao === S.nosso ? T('CAMPEÕES!') : f.venc === S.nosso ? T(f.fase === 'f3' ? 'Classificados para a fase de grupos!' : 'Classificados para a próxima fase!') : T('Eliminados da copa.'))) + '</p></div>';
+        extra = '<div class="lvCard"><h3>' + escH(T(NOME_LIB) + ' · ' + J.comp.fase) + '</h3><p>' + escH(!f ? T('Jogo de ida: a decisão fica para a volta.') : (f.fase !== 'final' && !S.unico ? Tf('Agregado {0} x {1}', nos[0], nos[1]) + ' · ' : '') + (S.campeao === S.nosso ? T('CAMPEÕES!') : f.venc === S.nosso ? T(f.fase === 'f3' ? 'Classificados para a fase de grupos!' : 'Classificados para a próxima fase!') : T('Eliminados da copa.'))) + '</p></div>';
       }
     } else if (tipo === 'champ') {
       if (J.g) {
         const cl = tabelaChamp(S), pos = cl.findIndex((x) => x.k === S.nosso) + 1, dia = J.rodada;
         extra = '<div class="lvCard"><h3>' + escH(Tf('A rodada · você está em {0}º ({1} pts)', pos, cl[pos - 1].p)) + '</h3>' + S.jogos.filter((g) => g.d === dia).map((g) => linhaJogo(S, g.c, g.f, g.gc, g.gf)).join('') + '</div>' +
-          (S.fase === 'ko' ? '<div class="lvCard"><h3>' + escH(T('Fase de liga')) + '</h3><p>' + escH(S.posLiga[S.nosso] <= 8 ? T('Direto para as oitavas de final!') : S.posLiga[S.nosso] <= 24 ? T('Classificados para o playoff!') : T('Eliminados da copa.')) + '</p></div>' : '');
+          (S.fase === 'ko' ? '<div class="lvCard"><h3>' + escH(T('Fase de liga')) + '</h3><p>' + escH(S.posLiga[S.nosso] <= diretosChamp(S) ? T(S.fem ? 'Direto para as quartas de final!' : 'Direto para as oitavas de final!') : S.posLiga[S.nosso] <= dentroChamp(S) ? T('Classificados para o playoff!') : T('Eliminados da copa.')) + '</p></div>' : '');
       } else {
         const f = J.tieFim, nos = f ? (J.tie.a === S.nosso ? f.ag : [f.ag[1], f.ag[0]]) : null;
         extra = '<div class="lvCard"><h3>' + escH(T(NOME_CHAMP) + ' · ' + J.comp.fase) + '</h3><p>' + escH(!f ? T('Jogo de ida: a decisão fica para a volta.') : (f.fase !== 'final' ? Tf('Agregado {0} x {1}', nos[0], nos[1]) + ' · ' : '') + (S.campeao === S.nosso ? T('CAMPEÕES!') : f.venc === S.nosso ? T('Classificados para a próxima fase!') : T('Eliminados da copa.'))) + '</p></div>';
@@ -2321,10 +2393,10 @@
     for (;;) {
       if (S.fim) { const a = await fimDoTorneio(S, 'camp'); if (a === 'novo') { salvar('camp', null); return modoTorneio('camp'); } return; }
       const J = jogoDeHoje(S), cl = classificacao(S), iN = cl.findIndex((x) => x.k === S.nosso), pos = (cl[iN] && cl[iN].ps) || iN + 1;
-      const adv = J ? J.b : null;
+      const adv = J ? J.b : null; if (!J && S.fase === 'mm') { S.fora = true; seguirSemNos(S); salvar('camp', S); if (!S.fim) return; continue; }   // (8.23.0)
       const el = tela('<div class="lvCaixa">' + topo(T(nomeDiv(S.div)) + ' · ' + nomeT(S.nosso)) +
-        '<p class="lvSub">' + escH(Tf('Rodada {0} de {1} · {2}º lugar · {3} pts', S.r + 1, S.rod.length, pos, cl[pos - 1].p)) + '</p>' +
-        (J ? '<div class="lvCard"><h3>' + escH(T('Próximo jogo')) + '</h3><div class="lvVs"><div><img src="' + urlT(J.casa ? J.a : J.b) + '" alt=""><b>' + escH(nomeT(J.casa ? J.a : J.b)) + '</b><span class="lvTag">' + escH(T('CASA')) + '</span></div><div class="x">x</div><div><img src="' + urlT(J.casa ? J.b : J.a) + '" alt=""><b>' + escH(nomeT(J.casa ? J.b : J.a)) + '</b><span class="lvTag fora">' + escH(T('FORA')) + '</span></div></div><p style="text-align:center">' + escH(nomeEstadio(J.modelo)) + '</p></div>' : '') +
+        '<p class="lvSub">' + escH(S.fase === 'mm' ? (J ? J.info : T('Mata-mata do título')) + (J && J.tie && S.perna === 1 && J.tie.ida ? ' · ' + Tf('ida: {0} x {1}', J.comp.placarIda[0], J.comp.placarIda[1]) : '') : Tf('Rodada {0} de {1} · {2}º lugar · {3} pts', S.r + 1, S.rod.length, pos, cl[pos - 1].p)) + '</p>' +
+        (J ? '<div class="lvCard"><h3>' + escH(T('Próximo jogo')) + '</h3><div class="lvVs"><div><img src="' + urlT(J.casa ? J.a : J.b) + '" alt=""><b>' + escH(nomeT(J.casa ? J.a : J.b)) + '</b><span class="lvTag' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'CASA')) + '</span></div><div class="x">x</div><div><img src="' + urlT(J.casa ? J.b : J.a) + '" alt=""><b>' + escH(nomeT(J.casa ? J.b : J.a)) + '</b><span class="lvTag ' + (J.neutro ? 'neutro' : 'fora') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'FORA')) + '</span></div></div><p style="text-align:center">' + escH(nomeEstadio(J.modelo)) + '</p></div>' : '') +
         '<div class="lvBtns"><button type="button" class="pxBtn pxPrim" data-a="jogar">' + escH(T(pausa() && pausa().tipo === 'camp' ? 'Continuar o 2º tempo' : 'Próximo jogo')) + ' ▶</button></div>' +
         '<div class="lvBtns"><button type="button" class="pxBtn" data-a="tab">' + escH(T('Classificação')) + '</button><button type="button" class="pxBtn" data-a="rod">' + escH(T('Última rodada')) + '</button>' +
         '<button type="button" class="pxBtn" data-a="art">' + escH(T('Artilharia')) + '</button><button type="button" class="pxBtn" data-a="des">' + escH(T('Cartões e desfalques')) + '</button></div></div>');
@@ -2342,7 +2414,7 @@
       if (S.fim) { const a = await fimDoTorneio(S, 'copa'); if (a === 'novo') { salvar('copa', null); return modoTorneio('copa'); } return; }
       const J = jogoDeHoje(S);
       const el = tela('<div class="lvCaixa">' + topo(T('Copa do Brasil') + ' · ' + nomeT(S.nosso)) + '<p class="lvSub">' + escH(faseNome(S)) + '</p>' +
-        (J ? '<div class="lvCard"><h3>' + escH(T('Próximo jogo')) + '</h3><div class="lvVs"><div><img src="' + urlT(J.g.c) + '" alt=""><b>' + escH(nomeT(J.g.c)) + '</b><span class="lvTag' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'CASA')) + '</span></div><div class="x">x</div><div><img src="' + urlT(J.g.f) + '" alt=""><b>' + escH(nomeT(J.g.f)) + '</b><span class="lvTag fora' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'FORA')) + '</span></div></div><p style="text-align:center">' + escH(nomeEstadio(J.modelo)) + (J.neutro ? ' · ' + escH(T('final em campo neutro')) : '') + '</p></div>' : '') +
+        (J ? '<div class="lvCard"><h3>' + escH(T('Próximo jogo')) + '</h3><div class="lvVs"><div><img src="' + urlT(J.g.c) + '" alt=""><b>' + escH(nomeT(J.g.c)) + '</b><span class="lvTag' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'CASA')) + '</span></div><div class="x">x</div><div><img src="' + urlT(J.g.f) + '" alt=""><b>' + escH(nomeT(J.g.f)) + '</b><span class="lvTag fora' + (J.neutro ? ' neutro' : '') + '">' + escH(T(J.neutro ? 'NEUTRO' : 'FORA')) + '</span></div></div><p style="text-align:center">' + escH(nomeEstadio(J.modelo)) + (J.neutro ? ' · ' + escH(T(S.fem && S.ko && (rodadaKO(S) || {}).id !== 'final' ? 'neutro' : 'final em campo neutro')) : '') + '</p></div>' : '') +
         '<div class="lvBtns"><button type="button" class="pxBtn pxPrim" data-a="jogar">' + escH(T(pausa() && pausa().tipo === 'copa' ? 'Continuar o 2º tempo' : 'Próximo jogo')) + ' ▶</button></div>' +
         '<div class="lvBtns"><button type="button" class="pxBtn" data-a="tab">' + escH(T('Chave da copa')) + '</button><button type="button" class="pxBtn" data-a="art">' + escH(T('Artilharia')) + '</button><button type="button" class="pxBtn" data-a="des">' + escH(T('Cartões e desfalques')) + '</button></div></div>');
       const r = await escolha(el);
@@ -2368,7 +2440,7 @@
   async function festaTitulo(S, tipo) {
     try {
       const F = await Fases.carregar('festa'), k = S.nosso, t = TD(k), tm = SBD.timeMotor(t), cfgU = cfgSalva();
-      const fin = tipo === 'mundial' ? (() => { const F = S.C.ko.find((R) => R.id === 'f'), g = F && F.jogos[0]; return g ? { c: g.a, f: g.b, neutro: estadioJogo(S, g, true) } : null; })() : tipo === 'copa' ? S.fases[S.fases.length - 1][0] : tipo === 'champ' || tipo === 'liberta' ? (() => { const t = rodadaKO(S).ties[0]; return { c: t.a, f: t.b, neutro: t.neutro }; })() : null;
+      const fin = tipo === 'mundial' ? (() => { const F = S.C.ko.find((R) => R.id === 'f'), g = F && F.jogos[0]; return g ? { c: g.a, f: g.b, neutro: estadioJogo(S, g, true) } : null; })() : tipo === 'copa' ? S.fases[S.fases.length - 1][0] : tipo === 'champ' || tipo === 'liberta' || (S.tit && S.ko) ? (() => { const t = rodadaKO(S).ties[0]; return { c: t.a, f: t.b, neutro: t.neutro }; })() : null;
       const J = { a: k, b: fin ? (fin.c === k ? fin.f : fin.c) : S.times.find((x) => x !== k), casa: true, campo: 'serieA', modelo: fin && fin.neutro ? fin.neutro : modeloCasa(k), S, fogos: true,
         telao: tipo === 'champ' ? T('CAMPEÕES') : tipo === 'liberta' ? T('LIBERTADORES') : tipo === 'mundial' ? T('COPA DO MUNDO') : '', comp: { tipo: tipo === 'camp' ? 'liga' : 'copa', nome: T(tipo === 'mundial' ? NOME_MUNDIAL : tipo === 'copa' ? 'Copa do Brasil' : tipo === 'champ' ? NOME_CHAMP : tipo === 'liberta' ? NOME_LIB : nomeDiv(S.div)) }, cfg: Object.assign({}, cfgU, { horario: 'noite', clima: 'seco' }) };
       const cfg = montarCfg(J);
@@ -2380,15 +2452,15 @@
   function indicadosDe(S, tp, x, vc) {
     const L = Object.entries(S.est || {}).map(([key, e]) => { const i = key.indexOf('|'); return { k: key.slice(0, i), n: key.slice(i + 1), g: e[0] | 0, a: e[1] | 0, j: e[2] | 0, s: e[3] || 0 }; }), minJ = Math.max(1, Math.floor((S.jogosNosso || 1) / 2)), v = (q) => (tp === 'art' ? q.g : tp === 'ass' ? q.a : tp === 'gol' ? q.sg : q.j >= minJ ? r1(q.s / q.j) : 0);
     if (tp === 'gol') { L.length = 0; for (const q of goleirosDe(S, minJ, 4)) L.push(q); }   // (8.14.0) já na ordem do prêmio
-    return [L.find((q) => q.k === x.k && q.n === x.n)].concat(L.filter((q) => q.k !== x.k || q.n !== x.n).sort((a, b) => (tp === 'gol' ? 0 : v(b) - v(a))).slice(0, 2)).filter((q) => q && (tp === 'gol' || v(q) > 0)).map((q) => { const voce = q.n === VOCE; return { nome: voce ? vc.nome : q.n, time: nomeT(q.k), v: v(q), voce, ap: voce ? Object.assign({ genero: vc.genero === 'F' ? 'F' : 'M', pele: '#946042', cabelo: '#1C140F', estilo: 0 }, vc.aparencia || {}) : Object.assign({ genero: 'M' }, elencoT(q.k).find((e) => e.nome === q.n) || {}) }; });
+    return [L.find((q) => q.k === x.k && q.n === x.n)].concat(L.filter((q) => q.k !== x.k || q.n !== x.n).sort((a, b) => (tp === 'gol' ? 0 : v(b) - v(a))).slice(0, 2)).filter((q) => q && (tp === 'gol' || v(q) > 0)).map((q) => { const voce = q.n === VOCE; return { nome: voce ? vc.nome : q.n, time: nomeT(q.k), v: v(q), voce, ap: voce ? Object.assign({ genero: vc.genero === 'F' ? 'F' : 'M', pele: '#946042', cabelo: '#1C140F', estilo: 0 }, vc.aparencia || {}) : Object.assign({ genero: FG() ? 'F' : 'M' }, elencoT(q.k).find((e) => e.nome === q.n) || {}) }; });
   }
   function listaPremios(S) {
     const P = premiosDe(S), vc = voceDe(cfgSalva()), out = [];
     for (const tp of ['art', 'ass', 'gol', 'melhor']) {
       const x = P[tp]; if (!x) continue;
       const voce = x.n === VOCE, j = elencoT(x.k).find((e) => e.nome === x.n) || {};
-      const ap = voce ? Object.assign({ genero: vc.genero === 'F' ? 'F' : 'M', pele: '#946042', cabelo: '#1C140F', estilo: 0 }, vc.aparencia || {}) : Object.assign({ genero: 'M' }, j);
-      out.push({ tipo: tp, nome: voce ? vc.nome : x.n, time: nomeT(x.k), k: x.k, ap, voce, v: x.v, voz: voce ? 2 : 3, indicados: indicadosDe(S, tp, x, vc) });
+      const ap = voce ? Object.assign({ genero: vc.genero === 'F' ? 'F' : 'M', pele: '#946042', cabelo: '#1C140F', estilo: 0 }, vc.aparencia || {}) : Object.assign({ genero: FG() ? 'F' : 'M' }, j);
+      out.push({ tipo: tp, nome: voce ? vc.nome : x.n, time: nomeT(x.k), k: x.k, ap, voce, v: x.v, voz: voce ? 2 : FG() ? 0 : 3, indicados: indicadosDe(S, tp, x, vc) });
     }
     return out;
   }
@@ -2408,11 +2480,13 @@
     } catch (e) { console.error('[Livre] noite dos prêmios:', e); }
   }
   async function fimDoTorneio(S, tipo) {
-    const campeao = tipo === 'camp' ? classificacao(S)[0].k : S.campeao;
+    const campeao = tipo === 'camp' ? campeaoCamp(S) : S.campeao;
     if (campeao === S.nosso && !S.festa) { S.festa = true; salvar(tipo, S); await festaTitulo(S, tipo); }
     if (!S.gala) { S.gala = true; salvar(tipo, S); await galaPremios(S, tipo); }
     const P = listaPremios(S), pos = tipo === 'camp' ? classificacao(S).findIndex((x) => x.k === S.nosso) + 1 : 0;
     let campanha = tipo === 'camp' ? Tf('O seu time terminou em {0}º lugar.', pos) : campeao === S.nosso ? T('O seu time é o campeão!') : Tf('O seu time caiu na fase: {0}.', T(FASES_COPA[S.hist.length - 1] || FASES_COPA[0]));
+    if (tipo === 'camp' && S.tit && campeao === S.nosso) campanha = T('O seu time é o campeão!');   // (8.23.0)
+    else if (tipo === 'camp' && S.tit) { const caiu = S.ko.find((R) => R.ties.some((t) => (t.a === S.nosso || t.b === S.nosso) && t.venc && t.venc !== S.nosso)); if (caiu) campanha += ' ' + Tf('No mata-mata do título, parou na fase: {0}.', T(FASES_KO[caiu.id])); }
     if (tipo === 'mundial' && campeao !== S.nosso) {                   // (8.0.33)
       const C = S.C, caiu = C.ko.slice().reverse().find((R) => R.jogos.some((J) => (J.a === S.nosso || J.b === S.nosso) && J.gc >= 0));
       campanha = C.terceiro === S.nosso ? T('A sua seleção ficou em 3º lugar.') : C.vice === S.nosso ? T('A sua seleção foi vice-campeã do mundo.') : caiu ? Tf('A sua seleção caiu na fase: {0}.', T(SELM.copa.FASES[caiu.id])) : Tf('A sua seleção ficou em {0}º no grupo e foi eliminada.', C.pos[S.nosso] || '?');
@@ -2474,7 +2548,7 @@
         '<p>' + escH(Tf('Partida salva no intervalo · {0}', T(NOME_TIPO[PZ.tipo] || PZ.tipo))) + '</p><div class="lvBtns"><button type="button" class="pxBtn pxPrim" data-a="retomar">' + escH(T('Continuar o 2º tempo')) + ' ▶</button>' +
         '<button type="button" class="pxBtn" data-a="descartar">' + escH(T('Descartar')) + '</button></div></div>';
     }
-    const el = tela('<div class="lvCaixa">' + topo(T('Partida livre')) + cont + '<p class="lvSub">' + escH(T('Escolha o tipo de jogo.')) + '</p><div class="lvGrade">' +
+    const el = tela('<div class="lvCaixa">' + topo(T('Partida livre') + ' · ' + T(FG() ? 'Feminino' : 'Masculino')) + cont + '<p class="lvSub">' + escH(T('Escolha o tipo de jogo.')) + '</p><div class="lvGrade">' +
       item('camp', 'Campeonato', 'A 1ª ou a 2ª divisão de 10 países, com as vagas, os acessos e as quedas de verdade: rápido (só turno) ou padrão (turno e returno). Fica salvo.', !!D0.camp) +
       item('copa', 'Copa', 'Copa do Brasil: 32 times, mata-mata e a final num estádio grande. Fica salva.', !!D0.copa) +
       item('champ', 'Copa dos Campeões', 'Os 36 melhores da Europa: fase de liga, mata-mata em ida e volta e a final em campo neutro. Fica salva.', !!D0.champ) +
@@ -2486,6 +2560,18 @@
       item('futsal', 'Futsal', 'Os clubes do Brasil, da Europa e da América do Sul na quadra (6 x 6).') + '</div></div>');
     return (await escolha(el)).a;
   }
+  // (8.23.0, pedido do Herick: "faça uma seleção antes de partidas normais também, se é feminino ou masculino") a primeira tela da partida livre. A última escolha vem marcada
+  async function escolherGenero() {
+    const ult = cfgSalva().genero === 'F' ? 'F' : cfgSalva().genero === 'M' ? 'M' : '', kM = ['urubu', 'merengue', 'xeneize'], kF = ['timao', 'blaugrana', 'lumiere'];
+    const item = (a, nome, desc, ks) => '<button type="button" class="pxBtn lvTipo lvGen' + (a === ult ? ' on' : '') + '" data-a="' + a + '"><span class="lvGenEsc">' + ks.map((k) => (TD(k) ? '<img src="' + urlT(k) + '" alt="">' : '')).join('') + '</span><b>' + escH(T(nome)) + '</b><small>' + escH(T(desc)) + '</small></button>';
+    const el = tela('<div class="lvCaixa">' + topo(T('Partida livre')) + '<p class="lvSub">' + escH(T('Futebol feminino ou masculino?')) + '</p><div class="lvGrade lvGen2">' +
+      item('F', 'Feminino', 'Os times femininos dos clubes e das seleções, com a força, as divisões, as copas e os prêmios do futebol feminino.', kF) + item('M', 'Masculino', 'Os times masculinos, com as divisões e as copas de sempre.', kM) + '</div></div>');
+    const r = (await escolha(el)).a; if (r !== 'F' && r !== 'M') return null;
+    if (r === 'F') tela('<div class="lvCaixa"><p class="lvMsg">' + escH(T('Carregando')) + '…</p></div>');
+    try { await trocarGenero(r); } catch (e) { console.warn('[Livre] feminino:', e); await escolha(tela('<div class="lvCaixa">' + topo(T('Partida livre')) + '<p class="lvMsg">' + escH(T('Não deu para baixar os times femininos. Confira a internet e tente de novo.')) + '</p></div>')); return escolherGenero(); }
+    gravar(CHAVE_CFG, Object.assign(cfgSalva(), { genero: r })); return r;
+  }
+  async function trocarGenero(g) { if (typeof MundoGenero === 'undefined') return; await MundoGenero.preparar(g); MUL = null; }
   // (7.4.13) depois do tipo de jogo: controlar UM jogador (o de sempre) ou o TIME INTEIRO. Fica guardado (e dá para mudar
   //   nas configurações do confronto).
   async function escolherControle(tipo) {
@@ -2511,15 +2597,18 @@
       if (!CP()) try { await Fases.carregar('campeoes'); } catch (e) { console.warn('[Livre] campeoes.js:', e); }
       if (!LB()) try { await Fases.carregar('libertadores'); } catch (e) { console.warn('[Livre] libertadores.js:', e); }
       if (!window.CopaMundo) try { await Fases.carregar('copaMundo'); } catch (e) { console.warn('[Livre] copaMundo.js:', e); }   // (8.0.39)
+      let gen = null;
       for (;;) {
+        if (!gen) { gen = await escolherGenero(); if (!gen) break; }     // (8.23.0) feminino ou masculino, antes de tudo
         const a = await menuTipos();
-        if (a === 'voltar') break;
+        if (a === 'voltar') { gen = null; continue; }
         if (a === 'descartar') { if (await confirmar(T('Descartar a partida salva?'), T('O 2º tempo dela não vai poder ser jogado.'), T('Sim, descartar'), T('Não'))) apagarPausa(); continue; }
         if (a !== 'retomar' && !(await escolherControle(a))) continue;   // (7.4.13) um jogador ou o time inteiro
         try { if (a === 'retomar') await retomarPausa(); else if (a === 'camp' || a === 'copa' || a === 'champ' || a === 'liberta' || a === 'mundial') await modoTorneio(a); else await modoAvulso(a); }
         catch (e) { console.error('[Livre]', e); try { await preto(false, 200); } catch (e2) { /* nada */ } }
       }
     } finally { aberto = false; }
+    if (!jogouNaSessao) try { await trocarGenero('M'); } catch (e) { /* nada */ }   // (8.23.0) voltou ao menu sem jogar: o resto do jogo segue no masculino
     if (jogouNaSessao) { try { sessionStorage.setItem(AN_CHAVE + '.manter', '1'); } catch (e) { /* nada */ } VoltarMenu.ir(); return; }   // (8.15.0: direto ao menu, sem as logos) já teve jogo: o menu inicial volta limpo (a escolha do anúncio fica: o jogador não recarregou)
     esconder();
   }
@@ -2528,6 +2617,24 @@
   const TRAD = {
     // (7.4.13) um jogador ou o time inteiro
     "Controle": ["Control", "Control", "Controllo", "Contrôle"],
+    "Não deu para baixar os times femininos. Confira a internet e tente de novo.": ["Couldn’t download the women’s teams. Check your connection and try again.", "No se pudieron descargar los equipos femeninos. Revisa tu conexión e inténtalo de nuevo.", "Impossibile scaricare le squadre femminili. Controlla la connessione e riprova.", "Impossible de télécharger les équipes féminines. Vérifie ta connexion et réessaie."],
+    "Futebol feminino ou masculino?": ["Women’s or men’s football?", "¿Fútbol femenino o masculino?", "Calcio femminile o maschile?", "Football féminin ou masculin ?"],
+    "Feminino": ["Women", "Femenino", "Femminile", "Féminin"], "Masculino": ["Men", "Masculino", "Maschile", "Masculin"],
+    "Os times femininos dos clubes e das seleções, com a força, as divisões, as copas e os prêmios do futebol feminino.": ["The women’s teams of the clubs and countries, with the strength, divisions, cups and awards of women’s football.", "Los equipos femeninos de los clubes y las selecciones, con la fuerza, las divisiones, las copas y los premios del fútbol femenino.", "Le squadre femminili dei club e delle nazionali, con la forza, le divisioni, le coppe e i premi del calcio femminile.", "Les équipes féminines des clubs et des sélections, avec la force, les divisions, les coupes et les prix du football féminin."],
+    "Os times masculinos, com as divisões e as copas de sempre.": ["The men’s teams, with the usual divisions and cups.", "Los equipos masculinos, con las divisiones y las copas de siempre.", "Le squadre maschili, con le divisioni e le coppe di sempre.", "Les équipes masculines, avec les divisions et les coupes habituelles."],
+    "Os 4 primeiros vão direto às quartas; do 5º ao 12º jogam o playoff; do 13º em diante estão fora.": ["The top 4 go straight to the quarter-finals; 5th to 12th play the play-off; 13th and below are out.", "Los 4 primeros van directo a cuartos; del 5º al 12º juegan el playoff; del 13º en adelante quedan fuera.", "Le prime 4 vanno direttamente ai quarti; dalla 5ª alla 12ª giocano il playoff; dalla 13ª in poi sono fuori.", "Les 4 premières vont directement en quarts ; de la 5e à la 12e, barrage ; à partir de la 13e, éliminées."],
+    "Os seus 6 adversários na fase de liga.": ["Your 6 opponents in the league phase.", "Tus 6 rivales en la fase de liga.", "Le tue 6 avversarie nella fase campionato.", "Tes 6 adversaires dans la phase de ligue."],
+    "Os 2 primeiros de cada grupo vão às quartas. Todos os jogos são numa sede só.": ["The top 2 of each group reach the quarter-finals. Every match is played in a single host city.", "Los 2 primeros de cada grupo van a cuartos. Todos los partidos son en una sola sede.", "Le prime 2 di ogni girone vanno ai quarti. Tutte le partite in un’unica sede.", "Les 2 premières de chaque groupe vont en quarts. Tous les matchs dans une seule ville."],
+    "Outros clubes": ["Other clubs", "Otros clubes", "Altri club", "Autres clubs"],
+    "Vice-campeãs.": ["Runners-up.", "Subcampeonas.", "Seconde classificate.", "Vice-championnes."],
+    "Fim do mata-mata para vocês.": ["You are out of the knockout.", "Quedaron fuera de las eliminatorias.", "Siete fuori dalla fase finale.", "Vous êtes éliminées de la phase finale."],
+    "Classificadas para o mata-mata do título!": ["Through to the title knockout!", "¡Clasificadas a las eliminatorias por el título!", "Qualificate alla fase finale!", "Qualifiées pour la phase finale du titre !"],
+    "Ficamos fora do mata-mata do título.": ["We missed out on the title knockout.", "Quedamos fuera de las eliminatorias por el título.", "Siamo rimaste fuori dalla fase finale.", "On rate la phase finale du titre."],
+    "Direto para as quartas de final!": ["Straight into the quarter-finals!", "¡Directo a cuartos de final!", "Dritte ai quarti di finale!", "Directement en quarts de finale !"],
+    "Classificadas para as quartas de final!": ["Through to the quarter-finals!", "¡Clasificadas a cuartos de final!", "Qualificate ai quarti di finale!", "Qualifiées pour les quarts de finale !"],
+    "Mata-mata do título": ["Title knockout", "Eliminatorias por el título", "Fase finale scudetto", "Phase finale du titre"],
+    "No mata-mata do título, parou na fase: {0}.": ["In the title knockout, went out in: {0}.", "En las eliminatorias por el título, quedó en: {0}.", "Nella fase finale si è fermata a: {0}.", "En phase finale, arrêt au stade : {0}."],
+    "{0} rodadas: turno e returno": ["{0} rounds: home and away", "{0} jornadas: ida y vuelta", "{0} giornate: andata e ritorno", "{0} journées : aller et retour"],
     "Um jogador": ["One player", "Un jugador", "Un giocatore", "Un joueur"],
     "Time inteiro": ["Whole team", "Todo el equipo", "Tutta la squadra", "Toute l'équipe"],
     "Um jogador: só você (na posição escolhida). Time inteiro: você controla quem está com a bola ou mais perto dela (o goleiro joga sozinho).": ["One player: just you (in the position you chose). Whole team: you control whoever has the ball or is closest to it (the keeper plays on his own).", "Un jugador: solo tú (en la posición elegida). Todo el equipo: controlas a quien tiene el balón o está más cerca de él (el portero juega solo).", "Un giocatore: solo tu (nel ruolo scelto). Tutta la squadra: controlli chi ha la palla o è più vicino (il portiere gioca da sé).", "Un joueur : seulement ton personnage (au poste choisi). Toute l'équipe : tu contrôles celui qui a le ballon ou qui en est le plus près (le gardien joue seul)."],

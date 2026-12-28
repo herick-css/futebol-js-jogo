@@ -344,7 +344,7 @@
     const t = pixelTexture(cnv); t.wrapS = THREE.RepeatWrapping; return t;
   }
   function texTelao(E, txt) {
-    const M = E.M, c1 = css(E.c1), c2 = css(E.c2);
+    const M = E.M, c1 = css(E.c1), c2 = css(E.c2); if (typeof MundoGenero !== 'undefined' && MundoGenero.fem() && /^(BRASILEIRÃO|SÉRIE)/.test(txt || 'BRASILEIRÃO')) txt = 'BRASILEIRÃO FEMININO';   // (8.23.0)
     return pixelTexture(canvas(256, 128, (g) => {
       g.fillStyle = '#05070c'; g.fillRect(0, 0, 256, 128);
       const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, c1); gr.addColorStop(1, '#05070c'); g.fillStyle = gr; g.fillRect(4, 4, 248, 120);

@@ -85,6 +85,19 @@
     con: { conf: 'eu', n: { d: 16, p: 0 }, nome: X('Liga Conferência', 'Conference Cup', 'Copa Conferencia', 'Coppa Conference', 'Coupe Conférence'), cor: '#2f9a4a' },
   };
   const CONTS_DE = { sa: ['lib', 'sul'], eu: ['cha', 'eur', 'con'] };
+  // (8.23.0, pedido do Herick) O FUTEBOL FEMININO: mundoFeminino(true) veste os países, as regras de acesso e as continentais com as do feminino.js, no mesmo
+  //   lugar (quem lê PAISES, REGRAS_ACESSO, CONT e CONTS_DE já lê o novo); mundoFeminino(false) devolve os do masculino. Quem chama: definirGenero (serieb.js).
+  let ehFem = false, FOTO_M = null; const MF = () => (ehFem && typeof window !== 'undefined' ? window.FemininoFJS : null);
+  const trocarObj = (o, n) => { for (const k of Object.keys(o)) delete o[k]; Object.assign(o, n); };
+  function mundoFeminino(on) {
+    const F = typeof window !== 'undefined' ? window.FemininoFJS : null; on = !!on && !!F; if (on === ehFem) return; ehFem = on;
+    if (on) {
+      const cp = (O) => { const r = {}; for (const k in O) r[k] = Object.assign({}, O[k]); return r; };
+      FOTO_M = { P: cp(PAISES), G: cp(REGRAS_ACESSO), C: cp(CONT), D: { sa: CONTS_DE.sa, eu: CONTS_DE.eu } };
+      for (const p in F.PAISES) { const b = Object.assign({}, FOTO_M.P[p]); for (const k of F.SEM) if (!(p === 'EN' && (k === 'copaLiga' || k === 'nCL'))) delete b[k]; trocarObj(PAISES[p], Object.assign(b, F.PAISES[p])); trocarObj(REGRAS_ACESSO[p], F.REGRAS[p]); }
+      for (const c in F.CONT) trocarObj(CONT[c], Object.assign({}, FOTO_M.C[c], F.CONT[c])); CONTS_DE.sa = F.CONTS_DE.sa; CONTS_DE.eu = F.CONTS_DE.eu;
+    } else { for (const p in FOTO_M.P) { trocarObj(PAISES[p], FOTO_M.P[p]); trocarObj(REGRAS_ACESSO[p], FOTO_M.G[p]); } for (const c in FOTO_M.C) trocarObj(CONT[c], FOTO_M.C[c]); CONTS_DE.sa = FOTO_M.D.sa; CONTS_DE.eu = FOTO_M.D.eu; }
+  }
   // ============================================================================================ (8.1.14, pedido do Herick) QUEM SOBE E QUEM CAI
   //   A regra de verdade de cada país (temporada 2026-27 na Europa e 2027 na América do Sul). Os confrontos são montados em montarAcesso.
   //   caiA: quantos caem direto da 1ª · media: quantos desses pela média de 3 anos (Argentina 1, Colômbia 2) · poA: o antepenúltimo (3) ou o penúltimo (2)
@@ -107,6 +120,10 @@
     po_qf: X('Playoff de acesso · quartas', 'Promotion play-off · quarter-final', 'Playoff de ascenso · cuartos', 'Playoff promozione · quarti', 'Barrage d’accession · quarts'), po_sf: X('Playoff de acesso · semifinal', 'Promotion play-off · semi-final', 'Playoff de ascenso · semifinal', 'Playoff promozione · semifinale', 'Barrage d’accession · demi-finale'),
     po_f: X('Playoff de acesso · final', 'Promotion play-off · final', 'Playoff de ascenso · final', 'Playoff promozione · finale', 'Barrage d’accession · finale'), po_fz: X('Final das zonas: vale o acesso', 'Zone final: winner goes up', 'Final de zonas: vale el ascenso', 'Finale dei gironi: vale la promozione', 'Finale des groupes : la montée en jeu'),
     po_ab: X('Playoff por uma vaga na primeira divisão', 'Play-off for a top-flight place', 'Playoff por un lugar en primera', 'Playoff per un posto in prima divisione', 'Barrage pour une place en première division'), po_out: X('Playoff contra a queda', 'Relegation play-off', 'Playoff por la permanencia', 'Playout salvezza', 'Barrage de maintien'),
+    po_tqf: X('Mata-mata do título · quartas', 'Title knockout · quarter-final', 'Eliminatorias por el título · cuartos', 'Fase finale scudetto · quarti', 'Phase finale du titre · quarts'), po_tsf: X('Mata-mata do título · semifinal', 'Title knockout · semi-final', 'Eliminatorias por el título · semifinal', 'Fase finale scudetto · semifinale', 'Phase finale du titre · demi-finale'),   // (8.23.0)
+    po_tf: X('Final do campeonato', 'League final', 'Final del campeonato', 'Finale scudetto', 'Finale du championnat'), z_tit: X('Mata-mata do título', 'Title knockout', 'Eliminatorias por el título', 'Fase finale scudetto', 'Phase finale du titre'),
+    n_tit: X('O título sai no mata-mata entre os {0} primeiros.', 'The title is decided in a knockout between the top {0}.', 'El título se define en eliminatorias entre los {0} primeros.', 'Lo scudetto si decide nella fase finale tra le prime {0}.', 'Le titre se joue en phase finale entre les {0} premiers.'),
+    n_sede: X('Todos os jogos são numa sede só.', 'Every match is played in a single host city.', 'Todos los partidos se juegan en una sola sede.', 'Tutte le partite si giocano in un’unica sede.', 'Tous les matchs se jouent dans une seule ville hôte.'),
     po_bc: X('Playoff contra um time da terceira divisão', 'Play-off against a third-division side', 'Playoff contra un equipo de tercera', 'Playout contro una squadra di terza', 'Barrage contre une équipe de troisième division'),
     pre_lib: X('Pré-Libertadores', 'Libertadores qualifying', 'Previa de la Libertadores', 'Preliminari di Libertadores', 'Tour préliminaire de Libertadores'), pre_cha: X('Prévia da Liga dos Campeões', 'Champions Cup qualifying', 'Previa de la Copa de Campeones', 'Preliminari di Coppa dei Campioni', 'Tour préliminaire des Champions'),
     z_cai: X('Rebaixamento', 'Relegation', 'Descenso', 'Retrocessione', 'Relégation'), z_out: X('Playoff contra a queda', 'Relegation play-off', 'Playoff por la permanencia', 'Playout salvezza', 'Barrage de maintien'), z_sobe: X('Acesso direto', 'Automatic promotion', 'Ascenso directo', 'Promozione diretta', 'Montée directe'),
@@ -338,6 +355,7 @@
       const B = B0.filter((k) => !filial(k)), pos = (i) => B[i - 1], gap = (i, j) => (R.ptsB ? R.ptsB[i - 1] - R.ptsB[j - 1] : 0);
       const add = (id, a, b, l, d, o) => J.push(Object.assign({ id, a, b, l, d }, o)), S = G.sobe;
       let direto = B.slice(0, S), caiA = (R.caiA || A.slice(nA - G.caiA)).slice(), caiB = [], sobeC = [];
+      if (MF()) return acessoFem(p, G, A, B0, B, C, R, listas);           // (8.23.0) as regras do futebol feminino
       const nCd = G.caiB, desce = (n) => { for (const k of B0.slice(nB - n)) { caiB.push(k); sobeC.push(C.shift()); } };
       if (p === 'BR') { add('s1', pos(3), pos(6), 2, 0, { ef: 'sobe', n: 'po' }); add('s2', pos(4), pos(5), 2, 0, { ef: 'sobe', n: 'po' }); desce(nCd); }
       else if (p === 'ES') { add('s1', pos(3), pos(6), 2, 0, { n: 'sf', vant: 1 }); add('s2', pos(4), pos(5), 2, 0, { n: 'sf', vant: 1 }); add('f', '@s1', '@s2', 2, 2, { ef: 'sobe', n: 'f', vant: 1 }); desce(nCd); }
@@ -367,6 +385,25 @@
       const O = { tipo: 'acs', po: true, pais: p, times: [], J, listas, ordem: B0.slice(), direto, caiA, caiB, sobeC, restoC: C, v: {}, fases: [], campeao: null, nd: G.datas }; void ordem;
       proxAcesso(O); return O;
     }
+    // (8.23.0) o fim da temporada no FUTEBOL FEMININO (as regras no feminino.js): o mata-mata do título (os primeiros da 1ª; ef 'tit': o campeão é O.v.tf), quem sobe
+    //   e quem cai. Os confrontos do título e os do acesso andam juntos, nas mesmas datas.
+    function acessoFem(p, G, A, B0, B, C, R, listas) {
+      const J = [], nA = A.length, nB = B0.length, pos = (i) => B[i - 1], add = (id, a, b, l, d, o) => J.push(Object.assign({ id, a, b, l, d }, o)), t = PAISES[p].tit, caiB = [], sobeC = [];
+      for (const k of B0.slice(nB - G.caiB)) if (G.caiB) { caiB.push(k); sobeC.push(C.shift()); }
+      if (t) {
+        let d = 0; const l = t.l;
+        if (t.n === 8) { add('tq1', A[0], A[7], l, d, { n: 'tqf' }); add('tq2', A[3], A[4], l, d, { n: 'tqf' }); add('tq3', A[1], A[6], l, d, { n: 'tqf' }); add('tq4', A[2], A[5], l, d, { n: 'tqf' }); d += l; add('ts1', '@tq1', '@tq2', l, d, { n: 'tsf' }); add('ts2', '@tq3', '@tq4', l, d, { n: 'tsf' }); }
+        else { add('ts1', A[0], A[3], l, d, { n: 'tsf' }); add('ts2', A[1], A[2], l, d, { n: 'tsf' }); }
+        add('tf', '@ts1', '@ts2', l, d + l, { n: 'tf', ef: 'tit', neutro: l === 1 });
+      }
+      if (G.quem === '4x') for (const [i, a, b] of [[1, 1, 8], [2, 4, 5], [3, 2, 7], [4, 3, 6]]) add('b' + i, pos(a), pos(b), 2, 0, { ef: 'sobe', n: 'po' });   // os 8 primeiros da A2: quem passa sobe
+      else if (G.quem === 'sf') { add('s1', pos(2), pos(5), 2, 0, { n: 'sf', vant: 1 }); add('s2', pos(3), pos(4), 2, 0, { n: 'sf', vant: 1 }); add('f', '@s1', '@s2', 2, 2, { ef: 'sobe', n: 'f', vant: 1 }); }
+      else if (G.quem === 'ab') { add('s1', pos(2), pos(3), 1, 0, { n: 'sf' }); add('f', A[nA - G.poA], '@s1', 1, 1, { ef: 'ab', n: 'ab', neutro: 1 }); }
+      const O = { tipo: 'acs', po: true, fem: 1, pais: p, times: [], J, listas, ordem: A.concat(B0), direto: B.slice(0, G.sobe), caiA: (R.caiA || A.slice(nA - G.caiA)).slice(), caiB, sobeC, restoC: C, v: {}, fases: [], campeao: null, nd: G.datas };
+      proxAcesso(O); return O;
+    }
+    // (8.23.0) a 1ª divisão na ordem final: onde o título sai no mata-mata, a campeã e a vice vêm na frente
+    function ordemComTitulo(ord, O) { const j = O && O.v && O.v.tf ? O.J.find((x) => x.id === 'tf') : null; if (!j) return ord; const c = O.v.tf, v = c === j.ka ? j.kb : j.ka; return [c, v].concat(ord.filter((k) => k !== c && k !== v)); }
     // resolve uma referência ('@id', '!id', '#x0') ou devolve null se ainda não dá
     function refAcesso(O, x) {
       if (!x) return null; const c = x[0];
@@ -377,7 +414,7 @@
     }
     // monta a próxima data dos playoffs (uma lista de jogos; pode ficar vazia)
     function proxAcesso(O) {
-      const d = O.fases.length; if (d >= O.nd) return; const F = [];
+      const d = O.fases.length; if (d >= O.nd) return; const F = [];   // (8.23.0) nd 0: nenhum confronto
       for (const j of O.J) {
         if (j.d === d) {
           j.ka = refAcesso(O, j.a); j.kb = refAcesso(O, j.b); if (!j.ka || !j.kb) continue;
@@ -445,8 +482,8 @@
       }
       return P0.sort((x, y) => y.p - x.p || y.v - x.v || y.s - x.s || y.g - x.g);
     }
-    function tabelaRapidaB(p, K, sem) {                                   // a 2ª divisão (na Argentina, as duas zonas: 1º da A, 1º da B, 2º da A...)
-      const P0 = PAISES[p]; if (!P0.zonasB) return tabelaRapida(K, sem, 2);
+    function tabelaRapidaB(p, K, sem, turnoB) {                                   // a 2ª divisão (na Argentina, as duas zonas: 1º da A, 1º da B, 2º da A...)
+      const P0 = PAISES[p]; if (!P0.zonasB) return tabelaRapida(K, sem, turnoB || 2);
       const m = K.length / 2, a = tabelaRapida(K.slice(0, m), sem, 2), b = tabelaRapida(K.slice(m), sem + 1, 2), out = []; for (let i = 0; i < m; i++) out.push(a[i], b[i]); return out;
     }
     function copaRapida(K, n) {                                            // mata-mata de jogo único entre os mais fortes
@@ -459,9 +496,9 @@
       return L[0] || null;
     }
     function simularResumida(p, e) {
-      const sem = SB.semDe('res|' + p + '|' + e.ano), P0 = PAISES[p] || PAISES.BR, tA = tabelaRapida(e.times.A, sem, P0.turno), tB = tabelaRapidaB(p, e.times.B, sem + 7), todos = e.times.A.concat(e.times.B);
+      const sem = SB.semDe('res|' + p + '|' + e.ano), P0 = PAISES[p] || PAISES.BR, tA = tabelaRapida(e.times.A, sem, P0.turno), tB = tabelaRapidaB(p, e.times.B, sem + 7, P0.turnoB), todos = e.times.A.concat(e.times.B);
       const A = tA.map((x) => x.k), B = tB.map((x) => x.k), O = acessoInteiro(montarAcesso(p, { A, B, ptsB: tB.map((x) => x.p), C: e.times.C, caiA: caemDaA(p, e.ano, tA) }));
-      e.res[e.ano] = { A, B, copa: copaRapida(todos), pt: ptsDe(p, tA), nj: tA[0] ? tA[0].j : 0 }; if (P0.copaLiga) e.res[e.ano].cl = copaRapida(todos, P0.nCL);
+      e.res[e.ano] = { A: ordemComTitulo(A, O), B, copa: copaRapida(todos), pt: ptsDe(p, tA), nj: tA[0] ? tA[0].j : 0 }; if (P0.copaLiga) e.res[e.ano].cl = copaRapida(todos, P0.nCL);
       const d = proxDivisoes(p, A, B, O); e.times = { A: d.A, B: d.B, C: d.C }; e.ano++;
       for (const y of Object.keys(e.res)) if (+y < e.ano - 3) delete e.res[y];   // (só as 3 últimas: o save não cresce)
     }
@@ -475,6 +512,7 @@
     // (8.1.14) como terminou a temporada ANTES da primeira do save: o Brasil de 2026 e as posições de verdade de cada país (o último ano do hist)
     const COPA_26 = { BR: null, CL: { cl: 'bucanero' } };
     function ordemReal(p) {
+      if (MF()) return (MF().FINAL_ANT[p] || []).length ? MF().FINAL_ANT[p].slice() : null;   // (8.23.0)
       if (p === 'BR') return SB.FINAL_26 ? SB.FINAL_26.A.slice() : null;
       const L = (SB.LISTA[p] || []).filter((t) => t.hist && t.hist.length); if (L.length < 6) return null;
       const u = (t) => t.hist[t.hist.length - 1]; return L.slice().sort((a, b) => (u(a)[0] === u(b)[0] ? u(a)[1] - u(b)[1] : u(a)[0] < u(b)[0] ? -1 : 1)).map((t) => t.k);
@@ -483,8 +521,8 @@
     function resDe(p, ano) {
       const e = garantirPais(p, ano + 1); if (e.res[ano]) return e.res[ano];
       const r = SB.rndDe(SB.semDe('ini|' + p + '|' + ano)), ord = (K) => K.map((k) => [k, SB.forcaNum(k) + (r() - 0.5) * 0.6]).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
-      const real = Object.keys(e.res).length ? null : ordemReal(p), cp = COPA_26[p] || {};
-      const R = { A: real || ord(e.times.A), B: ord(e.times.B), copa: real ? null : ord(e.times.A)[Math.floor(r() * 6)] || null, cl: cp.cl || null, ini: true }, J = SB.jogador();
+      const real = Object.keys(e.res).length ? null : ordemReal(p), cp = MF() ? {} : COPA_26[p] || {};
+      const R = { A: real || ord(e.times.A), B: ord(e.times.B), copa: MF() && MF().COPA_ANT[p] ? MF().COPA_ANT[p] : real ? null : ord(e.times.A)[Math.floor(r() * 6)] || null, cl: cp.cl || null, ini: true }, J = SB.jogador();
       if (!(J && J.pais === p && J.ano <= ano)) e.res[ano] = R;           // (a temporada do jogador ainda vai ter o resultado de verdade)
       return R;
     }
@@ -523,6 +561,7 @@
       for (const c of cs) { const k = (cW[c] || {})[ano - 1], al = sobeP[c]; if (!k || !TIME_DE[k] || V[al].d.includes(k)) continue; for (const x of cs) for (const q of ['d', 'p']) V[x][q] = V[x][q].filter((y) => y !== k); V[al].d.push(k); usados.add(k); }
       // os convidados dos outros países completam (os mais fortes na competição de cima)
       const fora = (SB.FORA || []).filter((t) => confDe(t.pais) === conf && !usados.has(t.k)).map((t) => t.k).sort(forte);
+      if (MF() && conf === 'sa') { const Q = MF().VAGAS_FORA, usa = {}, fica = []; for (const k of fora) { const q = TIME_DE[k].pais; if ((usa[q] | 0) < (Q[q] || 0)) { usa[q] = (usa[q] | 0) + 1; fica.push(k); } } fora.splice(0, fora.length, ...fica); }   // (8.23.0) a Libertadores Feminina: as vagas de cada país
       const resto = PAISES_DE[conf].flatMap((p) => garantirPais(p, ano).times.A).filter((k) => !usados.has(k)).sort(forte), pega = () => fora.shift() || resto.shift();
       for (const c of cs) { const N = CONT[c].n; for (const q of ['d', 'p']) { while (V[c][q].length < N[q]) { const k = pega(); if (!k) break; V[c][q].push(k); } V[c][q] = V[c][q].slice(0, N[q]); } }
       return (CACHE_VAGAS[key] = V);
@@ -533,8 +572,8 @@
     // ---- AS CONTINENTAIS (8.1.14): C.plano diz o que é cada data: p1 e p2 (a fase prévia, ida e volta), g (as 6 rodadas dos grupos de 4), o1 e o2
     //   (oitavas), q1 e q2 (quartas), s1 e s2 (semifinal), f (a final). Os saves de antes não têm plano: valem as 11 datas de sempre.
     const PLANO_ANTES = ['g', 'g', 'g', 'g', 'g', 'g', 'q1', 'q2', 's1', 's2', 'f'], planoDe = (C) => (C && C.plano) || PLANO_ANTES;
-    const codF = (C, fi) => planoDe(C)[fi] || 'f', ehGrupoF = (C, fi) => codF(C, fi) === 'g', ehVoltaF = (C, fi) => /2$/.test(codF(C, fi)), ehIdaF = (C, fi) => /1$/.test(codF(C, fi)), ehFinalF = (C, fi) => codF(C, fi) === 'f';
-    const planoComp = (comp) => { const N = CONT[comp].n, n = N.d + N.p / 2 + (N.vem || 0); return (N.p ? ['p1', 'p2'] : []).concat(['g', 'g', 'g', 'g', 'g', 'g'], n > 16 ? ['o1', 'o2'] : [], ['q1', 'q2', 's1', 's2', 'f']); };
+    const codF = (C, fi) => planoDe(C)[fi] || 'f', ehGrupoF = (C, fi) => codF(C, fi) === 'g', ehVoltaF = (C, fi) => /2$/.test(codF(C, fi)), ehIdaF = (C, fi) => /1$/.test(codF(C, fi)), ehFinalF = (C, fi) => codF(C, fi) === 'f', ehUnicoF = (C, fi) => /^[oqsf]$/.test(codF(C, fi));   // (8.23.0) ehUnicoF: mata-mata de jogo único (a Libertadores Feminina)
+    const planoComp = (comp) => { const N = CONT[comp].n, n = N.d + N.p / 2 + (N.vem || 0); return (CONT[comp].plano ? CONT[comp].plano.slice() : null) || (N.p ? ['p1', 'p2'] : []).concat(['g', 'g', 'g', 'g', 'g', 'g'], n > 16 ? ['o1', 'o2'] : [], ['q1', 'q2', 's1', 's2', 'f']); };
     const novoJ = (c, f, extra) => Object.assign({ c, f, gc: -1, gf: -1, pen: null }, extra || {});
     function sortearGrupos(ks, r) {
       const nG = Math.max(1, Math.floor(ks.length / 4)), L = ks.slice().sort(forte), potes = [0, 1, 2, 3].map((i) => L.slice(i * nG, i * nG + nG));
@@ -552,10 +591,21 @@
       }
       return grupos;
     }
+    // (8.23.0) a FASE DE LIGA da Liga dos Campeões Feminina: uma tabela só, com 18 times, e cada um joga 6 vezes contra adversários diferentes (3 em casa e 3 fora, sem
+    //   times do mesmo país no caminho, quando dá)
+    function porLiga(C, ks, r, nR) {
+      let melhor = null, menos = Infinity; for (let t = 0; t < 40 && menos > 0; t++) {
+        const A = ks.slice().sort(() => r() - 0.5), rods = []; let rep = 0; const casa = {};
+        for (let i = 0; i < nR; i++) { const F = []; for (let q = 0; q < A.length / 2; q++) { let a = A[q], b = A[A.length - 1 - q]; if (paisDe(a) === paisDe(b)) rep++; if ((casa[a] | 0) > (casa[b] | 0) || ((casa[a] | 0) === (casa[b] | 0) && (i + q) % 2)) [a, b] = [b, a]; casa[a] = (casa[a] | 0) + 1; casa[b] = (casa[b] | 0) - 1; F.push(novoJ(a, b, { g: 0 })); } rods.push(F); A.splice(1, 0, A.pop()); }
+        if (rep < menos) { menos = rep; melhor = rods; }
+      }
+      C.liga = true; C.grupos = [ks.slice().sort(forte)]; C.times = C.grupos[0].concat((C.times || []).filter((k) => !ks.includes(k))); for (const F of melhor) C.fases.push(F);
+    }
     function porGrupos(C, ks, r) {                                         // sorteia os grupos e cria as 6 rodadas deles
+      if (CONT[C.tipo] && CONT[C.tipo].liga) { porLiga(C, ks, r, C.plano.filter((x) => x === 'g').length); return; }
       C.grupos = sortearGrupos(ks, r); C.times = ks.slice().sort(forte).concat((C.times || []).filter((k) => !ks.includes(k)));
       const RODS = [[[0, 3], [1, 2]], [[2, 0], [3, 1]], [[0, 1], [2, 3]]];
-      for (const vira of [false, true]) for (const rod of RODS) {
+      for (const vira of planoDe(C).filter((x) => x === 'g').length > 3 ? [false, true] : [false]) for (const rod of RODS) {   // (8.23.0) 3 datas de grupo: turno único
         const F = []; C.grupos.forEach((G, gi) => { for (const [a, b] of rod) F.push(novoJ(vira ? G[b] : G[a], vira ? G[a] : G[b], { g: gi })); }); C.fases.push(F);
       }
     }
@@ -564,7 +614,10 @@
       const r = SB.rndDe(sem), C = { tipo: comp, cont: true, ano, sem, plano: planoComp(comp), times: [], grupos: null, fases: [], campeao: null };
       const P0 = (V.p || []).slice().sort(forte);
       if (P0.length) { C.dir = V.d.slice(); C.times = V.d.concat(P0); const m = P0.length / 2, fortes = P0.slice(0, m), fracos = P0.slice(m).sort(() => r() - 0.5); C.fases.push(fortes.map((k, i) => novoJ(fracos[i], k))); }
-      else { if (CONT[comp].n.p) C.plano = C.plano.filter((x) => x[0] !== 'p'); porGrupos(C, V.d, r); }
+      else if (CONT[comp].ko) {                                           // (8.23.0) só mata-mata desde o começo (a Liga Europa Feminina): os fortes contra os fracos
+        const L = V.d.slice().sort(forte), m = L.length / 2, fracos = L.slice(m).sort(() => r() - 0.5); C.times = L; C.fases.push([0, 7, 3, 4, 1, 6, 2, 5].filter((i) => i < m).map((i) => novoJ(fracos[i], L[i])));
+      } else { if (CONT[comp].n.p) C.plano = C.plano.filter((x) => x[0] !== 'p'); porGrupos(C, V.d, r); }
+      if (CONT[comp].sedeUnica) C.sedeUnica = 1;
       return C;
     }
     function tabelaGrupo(C, gi) {
@@ -586,6 +639,16 @@
       if (ult === 'f') { const g = F[0]; C.campeao = g.gc > g.gf ? g.c : g.gc < g.gf ? g.f : (g.pen && g.pen[1] > g.pen[0] ? g.f : g.c); return; }
       if (ult[1] === '1') { C.fases.push(F.map((g, i) => novoJ(g.f, g.c, { ida: i }))); return; }
       if (ult === 'p2') { const w = F.map((g) => vencedorDuelo(C, nf - 1, g)); C.perdPre = F.map((g, i) => (w[i] === g.c ? g.f : g.c)); porGrupos(C, C.dir.concat(w), SB.rndDe((C.sem || 1) + 77)); return; }
+      if (ult === 'g' && C.liga) {                                         // (8.23.0) a fase de liga: do 1º ao 4º direto nas quartas; do 5º ao 12º, o playoff de ida e volta
+        const t = tabelaGrupo(C, 0).map((x) => x.k); C.class = [t]; C.diretos = t.slice(0, 4); C.fases.push([4, 5, 6, 7].map((i) => novoJ(t[15 - i], t[i]))); return;
+      }
+      if (ult === 'r2') {                                                  // o 1º pega quem passou entre o 8º e o 9º, o 2º entre o 7º e o 10º...
+        const w = F.map((g) => vencedorDuelo(C, nf - 1, g)), alto = C.diretos, baixo = [w[3], w[2], w[1], w[0]]; C.fases.push([0, 3, 1, 2].map((i) => novoJ(baixo[i], alto[i]))); return;
+      }
+      if (ult === 'q' || ult === 's') {                                    // jogo único
+        const w = F.map((g) => (g.gc > g.gf ? g.c : g.gc < g.gf ? g.f : g.pen && g.pen[1] > g.pen[0] ? g.f : g.c)); if (w.length === 2) { w.sort(forte); C.fases.push([novoJ(w[0], w[1], { final: true })]); return; }
+        const P1 = []; for (let i = 0; i < w.length; i += 2) P1.push(novoJ(w[i], w[i + 1])); C.fases.push(P1); return;
+      }
       if (ult === 'g') {                                                   // os primeiros, os segundos e, se faltar, os melhores terceiros; quem fez melhor campanha pega quem fez pior
         const t = C.grupos.map((G, gi) => tabelaGrupo(C, gi)), N = prox === 'o1' ? 16 : 8, camp = (x, y) => y.p - x.p || (y.gp - y.gc) - (x.gp - x.gc) || y.gp - x.gp; C.class = t.map((L) => L.map((x) => x.k));
         const Q = [0, 1, 2, 3].flatMap((i) => t.map((L) => L[i]).filter(Boolean).sort(camp)).slice(0, N).map((x) => x.k), gr = (k) => C.grupos.findIndex((G) => G.includes(k)), alto = Q.slice(0, N / 2), baixo = Q.slice(N / 2).reverse();
@@ -604,7 +667,7 @@
         const eNosso = nosso && (g.c === nosso || g.f === nosso);
         if (eNosso && R) { g.gc = R.gc; g.gf = R.gf; }
         else { const p = SB.simularPlacar(g.c, g.f, g.c === nosso ? sem : 1, g.f === nosso ? sem : 1); g.gc = p[0]; g.gf = p[1]; }
-        if (g.final && g.gc === g.gf) g.pen = (eNosso && R && R.pen) || SB.penaltis(g.c, g.f);
+        if ((g.final || ehUnicoF(C, fi)) && g.gc === g.gf) g.pen = (eNosso && R && R.pen) || SB.penaltis(g.c, g.f);
         else if (ehVoltaF(C, fi)) { const g1 = C.fases[fi - 1][g.ida]; if (g.gc + g1.gf === g.gf + g1.gc) g.pen = (eNosso && R && R.pen) || SB.penaltis(g.c, g.f); }
       }
       if (fi === C.fases.length - 1) proxCont(C);
@@ -618,9 +681,10 @@
       Tm.vagas = ordenar(Tm.vagas.concat(vagasCont(Tm.pais || 'BR', Tm.j1, baixo, Tm.copas[baixo]).filter((x) => x.dia > v.dia)));
     }
     // o NOME da fase de uma continental
-    const FASE_CONT = { g: X('Fase de grupos', 'Group stage', 'Fase de grupos', 'Fase a gironi', 'Phase de groupes'), p: X('Fase prévia', 'Qualifying round', 'Fase previa', 'Turno preliminare', 'Tour préliminaire'), o: X('Oitavas de final', 'Round of 16', 'Octavos de final', 'Ottavi di finale', 'Huitièmes de finale'), q: X('Quartas de final', 'Quarter-finals', 'Cuartos de final', 'Quarti di finale', 'Quarts de finale'),
+    const FASE_CONT = { l: X('Fase de liga', 'League phase', 'Fase de liga', 'Fase campionato', 'Phase de ligue'), r: X('Playoffs', 'Play-offs', 'Playoffs', 'Playoff', 'Barrages'),   // (8.23.0)
+      g: X('Fase de grupos', 'Group stage', 'Fase de grupos', 'Fase a gironi', 'Phase de groupes'), p: X('Fase prévia', 'Qualifying round', 'Fase previa', 'Turno preliminare', 'Tour préliminaire'), o: X('Oitavas de final', 'Round of 16', 'Octavos de final', 'Ottavi di finale', 'Huitièmes de finale'), q: X('Quartas de final', 'Quarter-finals', 'Cuartos de final', 'Quarti di finale', 'Quarts de finale'),
       s: X('Semifinal', 'Semi-final', 'Semifinal', 'Semifinale', 'Demi-finale'), f: X('Final', 'Final', 'Final', 'Finale', 'Finale') }, IDA = X('ida', 'first leg', 'ida', 'andata', 'aller'), VOLTA = X('volta', 'second leg', 'vuelta', 'ritorno', 'retour');
-    function nomeFaseCont(fi, C) { const c = codF(C, fi); if (c === 'g') return T(FASE_CONT.g) + ' · ' + (fi - planoDe(C).indexOf('g') + 1) + '/6'; return T(FASE_CONT[c[0]]) + (c.length > 1 ? ' · ' + T(c[1] === '1' ? IDA : VOLTA) : ''); }
+    function nomeFaseCont(fi, C) { const c = codF(C, fi); if (c === 'g') return T(C && C.liga ? FASE_CONT.l : FASE_CONT.g) + ' · ' + (fi - planoDe(C).indexOf('g') + 1) + '/' + planoDe(C).filter((x) => x === 'g').length; return T(FASE_CONT[c[0]]) + (c.length > 1 ? ' · ' + T(c[1] === '1' ? IDA : VOLTA) : ''); }
     // o nome da fase dos playoffs do fim da temporada (o do jogo do clube k, se ele joga nessa data)
     function nomeFaseAcesso(O, fi, k) {
       const F = O.fases[fi] || [], g = F.find((x) => k && (x.c === k || x.f === k)) || F[0]; if (!g) return T(TX.playoffs);
@@ -648,7 +712,8 @@
         .concat(fim.map((dia, i) => ({ dia, h: i % 2 ? 19 : 16, comp: 'acs', fase: i, feito: false })));
     }
     function vagasCont(p, j1, comp, C) {
-      const D = DIAS_CONT[confDe(p)], n = {}; return planoDe(C).map((cod, fase) => { const c = cod[0], i = (n[c] = n[c] == null ? 0 : n[c] + 1); let d = j1 + D[c][i]; while (SB.semanaDe(d) !== 1) d++; return { dia: d, h: c === 'f' ? 17 : fase % 2 ? 19.5 : 21.5, comp, fase, feito: false }; });
+      const D = Object.assign({}, DIAS_CONT[confDe(p)], MF() ? MF().DIAS_CONT[confDe(p)] : null), n = {}; if (!D.r) D.r = D.o;   // (8.23.0)
+       return planoDe(C).map((cod, fase) => { const c = cod[0], i = (n[c] = n[c] == null ? 0 : n[c] + 1); let d = j1 + D[c][i]; while (SB.semanaDe(d) !== 1) d++; return { dia: d, h: c === 'f' ? 17 : fase % 2 ? 19.5 : 21.5, comp, fase, feito: false }; });
     }
     const ordenar = (V) => V.sort((a, b) => a.dia - b.dia || a.h - b.h);
     // a continental do nosso time (se ele classificou): entra em T.copas e nas vagas
@@ -668,6 +733,7 @@
     // ---- A COPA NACIONAL de um país de fora (32 times: a 1ª e os mais fortes da 2ª; mata-mata de jogo único) e a COPA DA LIGA (n times)
     function montarCopaPais(p, nosso, sem, times, tipo, n) {
       n = n || 32; const r = SB.rndDe(sem), A = times.A.slice().sort(forte), B = times.B.slice().sort(forte); let ks = A.concat(B).slice(0, n);
+      if (ks.length < n) ks = ks.concat((times.C || []).filter((k) => !ks.includes(k)).sort(forte), Object.keys(TIME_DE).filter((k) => { const t = TIME_DE[k]; return !t.pequeno && !t.gerado && !t.selecao && !t.convidado && paisDe(k) === p && !ks.includes(k) && !(times.C || []).includes(k); }).sort(forte)).slice(0, n);   // (8.23.0) ligas menores: a copa abre para a 3ª e para quem está fora das divisões
       if (!ks.includes(nosso)) { ks.pop(); ks.push(nosso); }
       ks.sort(forte);
       const fortes = [], fracos = []; for (let i = 0; i < n / 2; i++) { fortes.push(i); fracos.push(n - 1 - i); } fortes.sort(() => r() - 0.5); fracos.sort(() => r() - 0.5);
@@ -681,12 +747,19 @@
       times = normalizar(p, { A: times.A.slice(), B: times.B.slice(), C: (times.C || []).slice() }, nosso);
       if (P0.zonasB) { const r = SB.rndDe(sem + 9), L = times.B.slice().sort(forte), za = [], zb = []; for (let i = 0; i < L.length; i += 2) { const q = r() < 0.5; za.push(L[i + (q ? 0 : 1)]); zb.push(L[i + (q ? 1 : 0)]); } times.B = za.concat(zb); }   // o sorteio das zonas, com as forças divididas
       const Tm = { n, v: 3, v27: 1, pais: p, ano, j1, nosso, times, divNosso: times.A.includes(nosso) ? 'A' : 'B',
-        ligaA: tabela(sem + 3, times.A.length, P0.turno), liga: P0.zonasB ? tabelaZonas(sem, times.B.length) : tabela(sem, times.B.length, 2), copas: { cn: montarCopaPais(p, nosso, sem + 1, times) }, fechadas: 0, est: {}, estA: {} };
-      if (P0.zonasB) Tm.zB = 2;
+        ligaA: tabela(sem + 3, times.A.length, P0.turno), liga: P0.zonasB ? tabelaZonas(sem, times.B.length) : tabela(sem, times.B.length, P0.turnoB || 2), copas: { cn: montarCopaPais(p, nosso, sem + 1, times) }, fechadas: 0, est: {}, estA: {} };
+      if (P0.zonasB) Tm.zB = 2; if (P0.tit) Tm.tit = P0.tit.n;             // (8.23.0) tit: o título sai no mata-mata (campeaoDiv, no serieb.js)
       const cps = [['cn', 5]]; if (P0.copaLiga) { Tm.copas.cl = montarCopaPais(p, nosso, sem + 2, times, 'cl', P0.nCL); cps.push(['cl', Math.round(Math.log2(P0.nCL))]); }
       Tm.nRod = Math.max(Tm.ligaA.length, Tm.liga.length);                // (8.1.14) as divisões podem ter números diferentes de rodadas: a menor joga em algumas das datas (rodDe, no serieb.js)
       Tm.vagas = calendario(p, j1, Tm.nRod, cps, REGRA(p).datas);
       return adicionarCont(Tm);
+    }
+    // (8.23.0) a temporada do BRASIL no futebol feminino (o serieb.js chama no lugar da novaTemporada dele): A1 e A2 em turno único, o mata-mata do título e o do acesso, a
+    //   Copa do Brasil Feminina, o Estadual Feminino e a Libertadores Feminina
+    function temporadaBRFem(Tm) {
+      const P0 = PAISES.BR, sem = SB.semDe('tf|' + Tm.nosso + '|' + Tm.n + '|' + Tm.j1); Tm.fem = 1; Tm.tit = P0.tit.n;
+      Tm.ligaA = tabela(sem + 3, Tm.times.A.length, P0.turno); Tm.liga = tabela(sem, Tm.times.B.length, P0.turnoB); Tm.nRod = Math.max(Tm.ligaA.length, Tm.liga.length);
+      Tm.vagas = calendario('BR', Tm.j1, Tm.nRod, [['cdb', 5], ['est', 2]], REGRA('BR').datas); return Tm;
     }
     // o j1 (1º dia do ano da temporada) e o ano da temporada de um país num dia: a de agora ou, entre temporadas, a próxima
     function temporadaNoDia(p, dia) {
@@ -708,6 +781,7 @@
         const n = ({ BR: 4, AR: 2, CO: 2, CL: 2, BO: 2 })[p] || 3, caem = ordA.slice(-n), sobem = ordB.slice(0, n), C = (Tm.times.C || []).slice(), caemC = p === 'BR' ? ordB.slice(-4) : [], voltamC = p === 'BR' ? C : [];
         d = { A: ordA.filter((k) => !caem.includes(k)).concat(sobem), B: ordB.filter((k) => !sobem.includes(k) && !caemC.includes(k)).concat(caem, voltamC), C: p === 'BR' ? caemC : C, sobem, caem, caemC, voltamC };
       } else d = proxDivisoes(p, ordA, ordB, acessoInteiro(abrirAcesso(Tm)));
+      if (Tm.tit && Tm.copas.acs) { const oT = ordemComTitulo(ordA, Tm.copas.acs); ordA.splice(0, ordA.length, ...oT); }   // (8.23.0)
       if (p !== 'BR') { const N = normalizar(p, d, Tm.nosso); d = Object.assign({}, d, N); }
       return Object.assign(d, { ordA, ordB });
     }
@@ -804,6 +878,7 @@
         const cai = caemDaA(p, o.ano || 0, cl), M = repartir(p, cl.map((x) => x.k), o.copa, o.clg), cs = CONTS_DE[confDe(p)];
         cl.forEach((x, i) => { if (cai.includes(x.k)) poe(i, 'cai', TX.z_cai); });
         if (G.poA) poe(n - G.poA, 'out', TX.z_out);
+        if (PAISES[p].tit) { for (let i = 0; i < PAISES[p].tit.n; i++) poe(i, 'po', TX.z_tit); return out; }   // (8.23.0) quem vai ao mata-mata do título (a vaga continental sai dele)
         cl.forEach((x, i) => { const v = M[x.k]; if (v) poe(i, v.q === 'p' ? 'pre' : 'c' + (cs.indexOf(v.c) + 1), v.q === 'p' ? TX['pre_' + v.c] : CONT[v.c].nome); });
         return out;
       }
@@ -815,7 +890,7 @@
     }
     const legenda = (Z) => { const v = [], L = []; for (const x of Z) if (x && !v.includes(x.t)) { v.push(x.t); L.push([x.z, T(x.t)]); } return L; };
     // o que dizer de uma liga: as regras que a tabela não mostra (a média, a vaga da copa)
-    function notas(p, div) { const P0 = PAISES[p] || PAISES.BR, G = REGRA(p), L = []; if (div === 'A') { if (G.media) L.push(T(G.media === 1 ? TX.n_media1 : TX.n_media2)); for (const v of P0.vagas) { if (v.copa) L.push(Tf(TX.n_copa, T(P0.copa), T(v.q === 'p' ? TX['pre_' + v.c] : CONT[v.c].nome))); if (v.cl) L.push(Tf(TX.n_copa, T(P0.copaLiga), T(v.q === 'p' ? TX['pre_' + v.c] : CONT[v.c].nome))); } } else if (G.nota) L.push(T(G.nota)); return L; }
+    function notas(p, div) { const P0 = PAISES[p] || PAISES.BR, G = REGRA(p), L = []; if (div === 'A') { if (P0.tit) L.push(Tf(TX.n_tit, P0.tit.n)); if (G.media) L.push(T(G.media === 1 ? TX.n_media1 : TX.n_media2)); for (const v of P0.vagas) { if (v.copa) L.push(Tf(TX.n_copa, T(P0.copa), T(v.q === 'p' ? TX['pre_' + v.c] : CONT[v.c].nome))); if (v.cl) L.push(Tf(TX.n_copa, T(P0.copaLiga), T(v.q === 'p' ? TX['pre_' + v.c] : CONT[v.c].nome))); } } else if (G.nota) L.push(T(G.nota)); return L; }
     // ---- AS PROPOSTAS DE FORA: o mesmo número das da nossa liga, de outros países (pelo nível: o do clube, do empresário e do jogo)
     function rankingMundo(semPais) {
       const L = []; for (const p of Object.keys(PAISES)) { if (p === semPais) continue; const e = garantirPais(p, temporadaNoDia(p, SB.hoje()).ano); for (const k of e.times.A.concat(e.times.B)) L.push(k); }
@@ -844,13 +919,13 @@
       return out;
     }
 
-    return { PAISES, CONT, NOME_PAIS, paisDe, confDe, calDe, lugar, cidadeTxt, chanceNeve, chaveCidade, nomeLiga, nomeComp, nomePais: (p) => T(NOME_PAIS[p] || (LB.PAISES[p] ? LB.PAISES[p][0] : NOME_PAIS.BR)), bandeira, bandeiraURL,
+    return { limpar: () => { for (const k of Object.keys(CACHE_VAGAS)) delete CACHE_VAGAS[k]; }, temporadaBRFem, ordemComTitulo, ehUnicoF, CONTS_DE,   /* (8.23.0) */ PAISES, CONT, NOME_PAIS, paisDe, confDe, calDe, lugar, cidadeTxt, chanceNeve, chaveCidade, nomeLiga, nomeComp, nomePais: (p) => T(NOME_PAIS[p] || (LB.PAISES[p] ? LB.PAISES[p][0] : NOME_PAIS.BR)), bandeira, bandeiraURL,
       GERADOS, guardarCont, contAno, linhaEst: LINHA_EST, anoT, anoDoDia: (dia) => SB.anoDo(dia), garantirPais, resDe, vagasConf, contDe, montarCont, tabelaGrupo, proxCont, fecharCont, nomeFaseCont, simularContInteira, adicionarCont, montarCopaPais, novaTemporadaPais,
       temporadaNoDia, preSimular, sairDoPais, gerarAntigos, temporadaAoChegar, virarPais, registrarResultado, proxDivisoes, montarAcesso, acessoInteiro, fecharAcesso, decideAcesso, jogoAcesso, nomeFaseAcesso, abrirAcesso, ligaAcabou, decidir, extrasRes, zonas, legenda, notas, medias, repartir, normalizar, REGRA, planoDe, codF, ehGrupoF, ehVoltaF, ehIdaF, ehFinalF, montarContDe, rankingMundo, divNoMundo, salarioFora, escolherFora, calendario, vagasCont,
       janelaTipo: (p, mes) => (calDe(p) === 'eu' ? (mes === 6 ? 'fim' : mes === 12 ? 'meio' : null) : (mes === 6 ? 'meio' : mes === 12 ? 'fim' : null)) };
   }
 
-  window.MundoFJS = { criar: (SB) => motor(SB), PAISES, NOME_PAIS, CONT, CID, bandeira, bandeiraURL };   // (o serieb.js cria o motor na hora, sem esperar o carregador)
+  window.MundoFJS = { mundoFeminino, criar: (SB) => motor(SB), PAISES, NOME_PAIS, CONT, CID, bandeira, bandeiraURL };   // (o serieb.js cria o motor na hora, sem esperar o carregador)
   window.FutebolJS = window.FutebolJS || {};
   window.FutebolJS.registrarFase && window.FutebolJS.registrarFase({ id: 'mundo', nome: 'Mundo', nucleoMinimo: '7.1', iniciar: async () => {},
     PAISES, NOME_PAIS, CONT, CONTS_DE, PAISES_DE, CID, INVERNO, GERA, PALETA, SIMB, PADROES, TECNICOS, bandeira, bandeiraURL, hemisferio,

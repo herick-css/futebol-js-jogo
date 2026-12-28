@@ -249,7 +249,7 @@
   let registrado = null;
   function registrar(SBD) {
     if (!SBD || registrado === SBD) return; registrado = SBD;
-    const emb = {}; for (const t of LISTA) emb[t.k] = emblema(t.bandeira, t.sigla, t.titulos);
+    const emb = {}; for (const t of LISTA) { emb[t.k] = emblema(t.bandeira, t.sigla, t.titulos); t.emblemaDe = (n) => emblema(t.bandeira, t.sigla, n); }   // (8.23.0) emblemaDe: com as estrelas das Copas femininas
     if (SBD.registrarExtras) SBD.registrarExtras({ times: LISTA, emb, nomes: NOMES });
   }
 
@@ -263,7 +263,7 @@
   const LETRAS = 'ABCDEFGHIJKL';
   const embaralhar = (L, rnd) => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
   function novaCopa(o) {
-    const rnd = o.rnd || Math.random, nG = o.formato === 'america' ? 4 : 12, forca = o.forca || ((k) => (DE[k] ? DE[k].ov : 0.5));
+    const rnd = o.rnd || Math.random, nG = o.formato === 'america' ? 4 : o.times.length === 32 ? 8 : 12,   /* (8.23.0) a Copa do Mundo Feminina de 2027: 32 seleções, 8 grupos */ forca = o.forca || ((k) => (DE[k] ? DE[k].ov : 0.5));
     const ord = o.times.slice().sort((a, b) => forca(b) - forca(a));
     if (o.sede && ord.includes(o.sede)) { ord.splice(ord.indexOf(o.sede), 1); ord.unshift(o.sede); }   // a sede é a cabeça do grupo A
     const potes = [0, 1, 2, 3].map((i) => ord.slice(i * nG, (i + 1) * nG));
@@ -304,7 +304,7 @@
     S.grupos.forEach((G, gi) => { const cl = tabelaGrupo(S, gi); cl.forEach((x, i) => { S.pos[x.k] = i + 1; }); prim.push(Object.assign({ g: gi }, cl[0])); seg.push(Object.assign({ g: gi }, cl[1])); });
     prim.sort((a, b) => camp(b) - camp(a)); seg.sort((a, b) => camp(b) - camp(a));
     let seeds = prim.concat(seg);
-    if (S.formato !== 'america') { const T3 = terceiros(S).slice(0, 8); T3.forEach((x) => { S.pos[x.k] = 3; S.terc = (S.terc || []).concat(x.k); }); seeds = seeds.concat(T3); }
+    if (S.formato !== 'america' && S.nG !== 8) { const T3 = terceiros(S).slice(0, 8); T3.forEach((x) => { S.pos[x.k] = 3; S.terc = (S.terc || []).concat(x.k); }); seeds = seeds.concat(T3); }
     const n = seeds.length, ordem = ordemChave(n), jogos = [];
     for (let i = 0; i < n; i += 2) jogos.push({ a: seeds[ordem[i] - 1].k, b: seeds[ordem[i + 1] - 1].k, ga: seeds[ordem[i] - 1].g, gb: seeds[ordem[i + 1] - 1].g, gc: -1, gf: -1, pen: null, venc: null });
     for (let t = 0; t < 60; t++) {                                   // ninguém do mesmo grupo logo de cara (troca com o vizinho)
@@ -312,7 +312,7 @@
       for (let i = 0; i < jogos.length; i++) { const J = jogos[i]; if (J.ga !== J.gb) continue; ok = false; const j2 = jogos[(i + 1 + Math.floor(rnd() * (jogos.length - 1))) % jogos.length]; [J.b, j2.b] = [j2.b, J.b]; [J.gb, j2.gb] = [j2.gb, J.gb]; }
       if (ok) break;
     }
-    S.ko.push({ id: n === 32 ? 'r32' : 'qf', jogos });
+    S.ko.push({ id: n === 32 ? 'r32' : n === 16 ? 'r16' : 'qf', jogos });
     S.fase = 'ko';
   }
   const venceu = (J) => (J.pen ? (J.pen[0] > J.pen[1] ? J.a : J.b) : J.gc > J.gf ? J.a : J.b);
@@ -370,9 +370,10 @@
   // ------------------------------------------------------------------ O CALENDÁRIO DA SELEÇÃO (o ciclo de 4 anos) e AS SEDES
   //   k = (ano - 2026) mod 4: 0 = ano de Copa do Mundo, 1 = o ano seguinte, 2 = ano de Copa América, 3 = o ano antes da Copa.
   //   Cada janela: { mes, tipo: 'amistoso' | 'elim' | 'america' | 'mundial', rod: [as rodadas das eliminatórias] }
-  const anoCopa = (ano) => ano - (((ano - 2026) % 4) + 4) % 4 + (((ano - 2026) % 4 + 4) % 4 === 0 ? 0 : 4);   // a Copa do ciclo (2026, 2030...)
+  const anoCopa = (ano) => { const b = FEM() ? 2027 : 2026; return ano - (((ano - b) % 4) + 4) % 4 + (((ano - b) % 4 + 4) % 4 === 0 ? 0 : 4); };   // a Copa do ciclo (2026, 2030...)
   function janelas(ano) {
-    const k = (((ano - 2026) % 4) + 4) % 4;
+    if (FEM() && ano <= 2026) return [3, 6, 9, 10, 11].map((mes) => ({ mes, tipo: 'amistoso' }));   // (8.23.0) as 32 da Copa de 2027 já estão definidas e o Brasil é a sede: antes dela, só amistosos
+    const k = (((anoM(ano) - 2026) % 4) + 4) % 4;                          // (8.23.0) no feminino o ciclo anda um ano depois
     if (k === 0) return [{ mes: 3, tipo: 'amistoso' }, { mes: 6, tipo: 'mundial' }, { mes: 9, tipo: 'amistoso' }, { mes: 10, tipo: 'amistoso' }, { mes: 11, tipo: 'amistoso' }];
     if (k === 1) return [{ mes: 3, tipo: 'amistoso' }, { mes: 6, tipo: 'amistoso' }, { mes: 9, tipo: 'elim', rod: [0, 1] }, { mes: 10, tipo: 'elim', rod: [2, 3] }, { mes: 11, tipo: 'elim', rod: [4, 5] }];
     if (k === 2) return [{ mes: 3, tipo: 'elim', rod: [6, 7] }, { mes: 6, tipo: 'america' }, { mes: 9, tipo: 'elim', rod: [8, 9] }, { mes: 10, tipo: 'elim', rod: [10, 11] }, { mes: 11, tipo: 'elim', rod: [12, 13] }];
@@ -383,9 +384,19 @@
   function sortearSede(rnd, evitar) { const L = SEDES.filter((s) => !(evitar || []).includes(s[0])); return L[Math.floor((rnd || Math.random)() * L.length)][0]; }
   const ligaDaSede = (k) => (SEDES.find((s) => s[0] === k) || [null, null])[1];
   // as 16 da Copa América: as 10 da América do Sul e 6 convidadas (as mais fortes da CONCACAF e da Ásia)
-  const convidadasAmerica = () => ['sel_mex', 'sel_usa', 'sel_can', 'sel_jpn', 'sel_kor', 'sel_cpv'];
+  const convidadasAmerica = () => FEM() ? ['sel_usa', 'sel_can', 'sel_jpn', 'sel_aus', 'sel_kor', 'sel_mex'] : ['sel_mex', 'sel_usa', 'sel_can', 'sel_jpn', 'sel_kor', 'sel_cpv'];
   const timesAmerica = () => LISTA.filter((t) => t.conf === 'CONMEBOL').map((t) => t.k).concat(convidadasAmerica());
 
+  // (8.23.0) o futebol feminino: a Copa do Mundo nos anos como 2027 e 2031 (a de 2027 é no Brasil, com 32; depois, 48) e a Copa América nos anos como 2029
+  const FEM = () => typeof MundoGenero !== 'undefined' && MundoGenero.fem(), anoM = (ano) => (FEM() ? ano - 1 : ano);
+  function timesMundial(ano, nosso) {
+    if (!FEM() || ano > 2027) return LISTA.map((t) => t.k);
+    const L = window.FemininoFJS.COPA_27.map((bk) => 'sel_' + bk).filter((k) => DE[k]);
+    for (const t of LISTA.slice().sort((a, b) => b.ov - a.ov)) if (L.length < 32 && !L.includes(t.k)) L.push(t.k);   // (uma das 32 que o jogo não tem: entra a melhor que ficou de fora)
+    if (nosso && DE[nosso] && !L.includes(nosso)) { const mesma = L.filter((k) => CONF(k) === CONF(nosso)), pior = (mesma.length ? mesma : L).slice().sort((a, b) => DE[a].ov - DE[b].ov)[0]; L[L.indexOf(pior)] = nosso; }   // a seleção da jogadora sempre se classifica
+    return L;
+  }
+  const sedeFixa = (ano) => (FEM() && ano === 2027 ? 'sel_bra' : null);
   const NOME_COPA = { mundial: X('Copa do Mundo', 'World Cup', 'Copa del Mundo', 'Coppa del Mondo', 'Coupe du monde'), america: X('Copa América', 'Copa América', 'Copa América', 'Copa América', 'Copa América'),
     elim: X('Eliminatórias', 'Qualifiers', 'Eliminatorias', 'Qualificazioni', 'Éliminatoires'), amistoso: X('Amistoso', 'Friendly', 'Amistoso', 'Amichevole', 'Match amical') };
 
@@ -393,5 +404,5 @@
     LISTA, DE, chave, registrar, emblema, BANDEIRA, NOMES, estadioDe,
     copa: { novaCopa, tabelaGrupo, terceiros, fecharGrupos, proximaFase, jogoDe, fecharRodada, registrar: registrar_, nomeFase, eliminado, venceu, perdeu, FASES, LETRAS },
     elim: { nova: novaEliminatoria, tabela: tabelaElim },
-    janelas, anoCopa, SEDES, sortearSede, ligaDaSede, timesAmerica, NOME_COPA, CONF });
+    janelas, anoCopa, timesMundial, sedeFixa, SEDES, sortearSede, ligaDaSede, timesAmerica, NOME_COPA, CONF });
 })();

@@ -35,7 +35,14 @@
   //   (8.12.0) as listas são de números curtos que crescem dobrando (montar ficou bem mais rápido) e a obra corta a peça pela altura:
   //     ca = nada passa desta altura (o prédio novo, subindo) · cb = nada fica abaixo desta (o prédio velho, saindo)
   class Geo {
-    constructor(frente) { this._p = new Float32Array(9000); this._n = new Float32Array(9000); this._c = new Float32Array(9000); this.k = 0; this.gt = 0; this.frente = !!frente; this.ox = 0; this.oy = 0; this.oz = 0; this.ca = 1e9; this.cb = -1e9; }
+    constructor(frente) { this._p = new Float32Array(9000); this._n = new Float32Array(9000); this._c = new Float32Array(9000); this.k = 0; this.gt = 0; this.frente = !!frente; this.ox = 0; this.oy = 0; this.oz = 0; this.ca = 1e9; this.cb = -1e9; this.H = null; }
+    // (8.23.0, pedido do Herick) DUAS FACES NO MESMO PLANO PISCAM. Com semDisputa() ligado (os cenários das cenas), a face que cairia a menos de 2,2 mm de outra, virada para o mesmo lado, sobreposta e de outra
+    //   cor, anda 3,5 mm: para fora se é o detalhe, para dentro se é a peça grande. A procura é por plano (um Map), então o custo não cresce com o cenário
+    semDisputa() { this.H = new Map(); return this; }
+    livra(e, s, v, a0, a1, b0, b1, cor) {                             // e: o eixo · s: o lado (1 ou -1) · v: a posição do plano · o retângulo nos outros dois eixos. Devolve a posição sem disputa
+      const H = this.H, ar = (a1 - a0) * (b1 - b0); if (ar <= 0) return v; for (let volta = 0; volta < 4; volta++) { const q = Math.round(v / 0.0022); let bate = null; for (let i = q - 1; i <= q + 1 && !bate; i++) { const L = H.get((i * 8 + e * 2 + (s > 0 ? 1 : 0))); if (L) for (const f of L) if (f[5] !== cor && Math.abs(f[0] - v) < 0.0022 && Math.min(a1, f[2]) - Math.max(a0, f[1]) > 0.004 && Math.min(b1, f[4]) - Math.max(b0, f[3]) > 0.004) { bate = f; break; } } if (!bate) break; v = bate[0] + s * (ar > (bate[2] - bate[1]) * (bate[4] - bate[3]) * 2 ? -0.0035 : 0.0035); }
+      const k = Math.round(v / 0.0022) * 8 + e * 2 + (s > 0 ? 1 : 0), L = H.get(k); if (L) L.push([v, a0, a1, b0, b1, cor]); else H.set(k, [[v, a0, a1, b0, b1, cor]]); return v;
+    }
     feito(gt, fn) { const a = this.gt; this.gt = gt; try { fn(); } finally { this.gt = a; } return this; }
     em(x, z, fn, y) { const a = [this.ox, this.oy, this.oz]; this.ox += x; this.oz += z; this.oy += y || 0; try { fn(); } finally { [this.ox, this.oy, this.oz] = a; } return this; }   // desenha fn com a origem em (x, z)
     cresce() { for (const q of ['_p', '_n', '_c']) { const a = new Float32Array(this[q].length * 2); a.set(this[q]); this[q] = a; } }
@@ -52,12 +59,13 @@
     quad(a, b, c, d, cor, fora) { this.tri(a, b, c, cor, fora); return this.tri(a, c, d, cor, fora); }
     box(w, h, d, cor, x, y, z, topo) {
       let y1 = y + h; const oy = this.oy; if (y + oy >= this.ca || y1 + oy <= this.cb) return this; if (y1 + oy > this.ca) y1 = this.ca - oy - 0.0001; if (y + oy < this.cb) y = this.cb - oy;
-      const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, f = this.frente;
+      let x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2; const f = this.frente;
+      if (this.H) { const ox = this.ox, oz = this.oz, X0 = x0 + ox, X1 = x1 + ox, Y0 = y + oy, Y1 = y1 + oy, Z0 = z0 + oz, Z1 = z1 + oz, tp = topo == null ? cor : topo; x1 = this.livra(0, 1, X1, Y0, Y1, Z0, Z1, cor) - ox; x0 = this.livra(0, -1, X0, Y0, Y1, Z0, Z1, cor) - ox; y1 = this.livra(1, 1, Y1, X0, X1, Z0, Z1, tp) - oy; if (y > 0.04) y = this.livra(1, -1, Y0, X0, X1, Z0, Z1, cor) - oy; z1 = this.livra(2, 1, Z1, X0, X1, Y0, Y1, cor) - oz; z0 = this.livra(2, -1, Z0, X0, X1, Y0, Y1, cor) - oz; }
       this.quad([x1, y, z1], [x1, y, z0], [x1, y1, z0], [x1, y1, z1], cor, [1, 0, 0]); if (!f) this.quad([x0, y, z0], [x0, y, z1], [x0, y1, z1], [x0, y1, z0], cor, [-1, 0, 0]);
       this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], topo == null ? cor : topo, [0, 1, 0]); if (y > 0.04 && !f) this.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], cor, [0, -1, 0]);
       this.quad([x0, y, z1], [x1, y, z1], [x1, y1, z1], [x0, y1, z1], cor, [0, 0, 1]); return f ? this : this.quad([x1, y, z0], [x0, y, z0], [x0, y1, z0], [x1, y1, z0], cor, [0, 0, -1]);
     }
-    chao(w, d, cor, x, y, z) { return this.quad([x - w / 2, y, z - d / 2], [x + w / 2, y, z - d / 2], [x + w / 2, y, z + d / 2], [x - w / 2, y, z + d / 2], cor, [0, 1, 0]); }
+    chao(w, d, cor, x, y, z) { if (this.H) y = this.livra(1, 1, y + this.oy, x - w / 2 + this.ox, x + w / 2 + this.ox, z - d / 2 + this.oz, z + d / 2 + this.oz, cor) - this.oy; return this.quad([x - w / 2, y, z - d / 2], [x + w / 2, y, z - d / 2], [x + w / 2, y, z + d / 2], [x - w / 2, y, z + d / 2], cor, [0, 1, 0]); }
     pz(w, h, cor, x, y, z) { return this.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], cor, [0, 0, 1]); }      // um pano em pé virado para +z
     px(d, h, cor, x, y, z) { return this.quad([x, y, z - d / 2], [x, y, z + d / 2], [x, y + h, z + d / 2], [x, y + h, z - d / 2], cor, [1, 0, 0]); }      // virado para +x
     cil(r0, r1, h, n, cor, x, y, z, topo) { if (y + this.oy >= this.ca || y + h + this.oy <= this.cb) return this; if (y + h + this.oy > this.ca) { const q = this.ca - this.oy - y - 0.0001; r1 = r0 + (r1 - r0) * q / h; h = q; } for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), m = (a + b) / 2, f = [Math.cos(m), 0.01, Math.sin(m)]; this.quad([x + ca * r0, y, z + sa * r0], [x + cb * r0, y, z + sb * r0], [x + cb * r1, y + h, z + sb * r1], [x + ca * r1, y + h, z + sa * r1], cor, f); if (r1 > 0.01) this.tri([x, y + h, z], [x + ca * r1, y + h, z + sa * r1], [x + cb * r1, y + h, z + sb * r1], topo || cor, [0, 1, 0]); } return this; }

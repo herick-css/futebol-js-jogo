@@ -233,10 +233,10 @@
     }
     const CORES = () => { const p = V.pl; return [p.c1, C.K().escuro(p.c1), p.c2, p.c2]; };
     // (8.1.5) o colega com a cara dele: a mesma do elenco (o cabelo, as tatuagens e os acessórios com que ele aparece no vestiário e em campo)
-    let elencoCT = null;
+    let elencoCT = null; const FCT = () => typeof MundoGenero !== 'undefined' && MundoGenero.fem();   // (8.23.0) as colegas do time feminino
     function apColega(nome, seed) {
       try { const k = C.SB().resenha().k; if (!elencoCT || elencoCT.k !== k) elencoCT = { k, L: C.SB().timeTreino().elenco || [] }; const j = elencoCT.L.find((x) => x.nome === nome); if (j && j.pele) { const ap = {}; for (const q of ['pele', 'cabelo', 'estilo', 'rosto', 'labio', 'barba', 'corBarba', 'enfeites', 'genero']) if (j[q] != null) ap[q] = j[q]; return ap; } } catch (e) { /* sem o elenco: o rosto pela semente */ }
-      return api.apFixa(seed, 'M');
+      return api.apFixa(seed, FCT() ? 'F' : 'M');
     }
     function novoColega(dentro) {
       const usados = new Set(V.cols.map((c) => c.nome)), noPool = new Set((V.pool || []).map((g) => g.nome)), livres = rosterNomes().filter((n) => !usados.has(n) && !noPool.has(n)); if (!livres.length) return null;   // quem acabou de ir embora não volta logo
@@ -244,8 +244,8 @@
       if (gi >= 0 && dentro !== 'pool') { const g = V.pool.splice(gi, 1)[0]; esconder(g.A, false); return vestir(g.A, g.nome, id, dentro); }
       if (dentro !== 'pool' && dentro !== true && V.pool.length) return null;   // (os guardados acabaram de sair: espera a vez deles em vez de montar um boneco no meio da visita)
       const nome = pick(livres), seed = 820 + (nome.length * 37 + nome.charCodeAt(0) * 13) % 400;
-      if (dentro === 'pool') { let B = null; try { B = api.criarNPCFixo(apColega(nome, seed), false, 1, CORES()); } catch (e) { return null; } B.tipo = 'ctv'; B.ctId = 'ctPool'; esconder(B, true); V.pool.push({ A: B, nome }); V.seq--; return null; }
-      let A = null; try { A = api.criarNPCFixo(apColega(nome, seed), false, 1, CORES()); } catch (e) { console.warn('[CT] colega:', e); return null; }
+      if (dentro === 'pool') { let B = null; try { B = api.criarNPCFixo(apColega(nome, seed), FCT(), 1, CORES()); } catch (e) { return null; } B.tipo = 'ctv'; B.ctId = 'ctPool'; esconder(B, true); V.pool.push({ A: B, nome }); V.seq--; return null; }
+      let A = null; try { A = api.criarNPCFixo(apColega(nome, seed), FCT(), 1, CORES()); } catch (e) { console.warn('[CT] colega:', e); return null; }
       return vestir(A, nome, id, dentro);
     }
     // (desempenho) montar um boneco custa de 4 a 13 ms: os corpos de quem vai chegar são montados no entrou (com a tela preta) e quem vai
@@ -891,7 +891,7 @@
       for (const a of S().assentos || []) { const q = api.pontoDeLevantar(a); ver('assento' + a.x.toFixed(1) + ',' + a.z.toFixed(1), q.x, q.z); }
       return out.filter((x) => /\[/.test(x)).join(' ; ') || 'tudo ok (' + out.length + ')';
     }
-    return { planta, entrou, saiu, tick, painelTrofeus, cardapio, banhoJog, _V: V, _por, _checar, _nomes: rosterNomes, _atorDe: (nome) => { const A = api.criarNPCFixo(apColega(nome, 820 + (nome.length * 37 + nome.charCodeAt(0) * 13) % 400), false, 1, CORES()); A.nome = nome; return A; },   /* (8.20.0) o mesmo boneco do colega, para as cenas dos espectros */ _tirar: tirarColega, _linha: linhaColega, _novo: novoColega, _caminho: caminho, _tx: TX };
+    return { planta, entrou, saiu, tick, painelTrofeus, cardapio, banhoJog, _V: V, _por, _checar, _nomes: rosterNomes, _atorDe: (nome) => { const A = api.criarNPCFixo(apColega(nome, 820 + (nome.length * 37 + nome.charCodeAt(0) * 13) % 400), FCT(), 1, CORES()); A.nome = nome; return A; },   /* (8.20.0) o mesmo boneco do colega, para as cenas dos espectros */ _tirar: tirarColega, _linha: linhaColega, _novo: novoColega, _caminho: caminho, _tx: TX };
   }
 
   window.FutebolJS.registrarFase({ id: 'ctVida', nome: 'Vida no CT', nucleoMinimo: '8.0.6', iniciar: async () => {}, criar, _tx: TX, _f: F, _duo: DUO, canvasTaca, pintarTaca });

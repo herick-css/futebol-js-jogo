@@ -217,7 +217,9 @@
       lista = lista.concat(res);
       const r = rndDe(semDe('tn-time|' + D.id + '|' + t.k)), out = [], nTit = nosso ? 5 : 6;
       lista.forEach((pos, i) => {
-        const e = t.elenco[i] || ('Jogador ' + (i + 1)), txt = typeof e === 'string' ? e : e.n, [nome, g] = txt.split(':'), f = g === 'F';
+        let e = t.elenco[i] || ('Jogador ' + (i + 1)); const txt = typeof e === 'string' ? e : e.n; let [nome, g] = txt.split(':');
+        if (typeof MundoGenero !== 'undefined' && MundoGenero.fem() && g !== 'F') { nome = window.FemininoFJS.apelido(nome); g = 'F'; e = nome; }   // (8.23.0) os torneios femininos: quem chama monta o time e fica no banco
+        const f = g === 'F';
         const set = pos === 'GK' ? t.setores.gk : pos === 'DEF' ? t.setores.def : pos === 'MID' ? t.setores.mid : t.setores.fwd;
         const titular = i < nTit, alvo = clampN(set + (r() - 0.5) * 0.8 - (titular ? 0 : 0.6), 1.5, 9.8);
         const sem = semDe('tn|' + D.id + '|' + t.k + '|' + nome);
@@ -241,7 +243,8 @@
     }
     function timeMotor(D, t) {
       const fz = forcaTime(D, t), ap = typeof gerarAparencia === 'function' ? gerarAparencia(semDe('tn-tec|' + t.tecnico), /^(Dona|Tia) /.test(t.tecnico) ? 'F' : 'M') : {};
-      const tecAp = t.tecnico === 'Biel' ? api.apBiel() : t.tecnico === 'Caio' ? api.AP_CAIO : ap;
+      if (t.tecnico === 'Caio' && typeof MundoGenero !== 'undefined' && MundoGenero.fem() && typeof HIST !== 'undefined') t = Object.assign({}, t, { tecnico: 'João' });   // (8.23.0) o João é quem comanda o time feminino dele
+      const tecAp = t.tecnico === 'João' ? Object.assign({}, HIST.joao, { barba: 0 }) : t.tecnico === 'Biel' ? api.apBiel() : t.tecnico === 'Caio' ? api.AP_CAIO : ap;
       return {
         id: 'tn_' + D.id + '_' + t.k, nome: T(t.nome), sigla: t.sigla, forca: Math.round(fz.media * 10), popularidade: 0.2, formacao: t.formacao, tatica: t.tatica,
         uniforme: uniDe(t.uni), uniforme2: uniDe(t.uni2), tecnicoFixo: true,
@@ -1272,14 +1275,14 @@
       const s = S(), J = s.jog, D = DEF[id], C = camp(id), G = geo(id), atores = [];
       J.sentado = false; J.rota = null; J.x = G.out.x; J.z = G.out.z - (id === 'sin' ? 0.6 : 0.7); J.y = api.altura(J.x, J.z);
       const quemAp = id === 'sin' ? (typeof HIST !== 'undefined' ? Object.assign({}, HIST.joao, { barba: 0 }) : api.apFixa(1, 'M')) : api.apBiel();
-      const Q = api.criarNPCFixo(quemAp, false, 7, coresDe(D.times[nossoI(D)].uni, false)); Q.tipo = 'cena'; atores.push(Q);
+      const Q = (typeof MundoGenero !== 'undefined' && MundoGenero.fem() ? api.criarNPCFixo(quemAp, false, 0, id === 'sin' ? ['#c8352b', '#2a3f66', '#f2f2ee', '#1c1c1f'] : ['#1f7a4d', '#1c1c1f', '#f2f2ee', '#f2f2ee']) : api.criarNPCFixo(quemAp, false, 7, coresDe(D.times[nossoI(D)].uni, false))); Q.tipo = 'cena'; atores.push(Q);
       Q.x = J.x + 1.35; Q.z = J.z - 0.2; Q.y = api.altura(Q.x, Q.z); Q.yaw = Q.yawAlvo = yawPara(Q.x, Q.z, J.x, J.z);
       J.yaw = J.yawAlvo = yawPara(J.x, J.z, Q.x, Q.z);
       s.falantesExtra = s.falantesExtra || {}; s.falantesExtra[D.quem] = { A: Q, nome: D.nomeQuem, voz: id === 'sin' ? 3 : 2 };
       let conv = null;                                                      // quem faz o convite para o próximo, na mesma cena
       if (C.etapa === 'fim' && !C.proxFeito) {
         if (id === 'sin' && camp('fut').etapa === 'nada') { conv = api.criarNPCFixo(api.apBiel(), false, 0, ['#1f7a4d', '#1c1c1f', '#f2f2ee', '#f2f2ee']); conv.chave = 'biel'; conv.nome = 'Biel'; }
-        else if (id === 'fut') { conv = api.criarNPCFixo(api.apFixa(6161, 'M'), false, 7, coresDe(D.times[nossoI(D)].uni, false)); conv.chave = 'rafa'; conv.nome = 'Rafa'; }
+        else if (id === 'fut') { conv = typeof MundoGenero !== 'undefined' && MundoGenero.fem() ? api.criarNPCFixo(api.apFixa(6161, 'M'), false, 0, ['#e8742a', '#1f2a44', '#1f2a44', '#e8742a']) : api.criarNPCFixo(api.apFixa(6161, 'M'), false, 7, coresDe(D.times[nossoI(D)].uni, false)); conv.chave = 'rafa'; conv.nome = 'Rafa'; }
         if (conv) { conv.tipo = 'cena'; atores.push(conv); conv.x = J.x - 1.3; conv.z = J.z - 0.3; conv.y = api.altura(conv.x, conv.z); conv.yaw = conv.yawAlvo = yawPara(conv.x, conv.z, J.x, J.z); s.falantesExtra[conv.chave] = { A: conv, nome: conv.nome, voz: conv.chave === 'biel' ? 2 : 3 }; }
       }
       const [px, pz] = [J.x + 0.2, J.z - 4.6];

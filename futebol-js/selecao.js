@@ -96,7 +96,7 @@
   // as habilidades que contam em cada posição (como o Atributos do jogo.js)
   const HAB_POS = { FWD: ['chute', 'finalizacao', 'velocidade', 'drible', 'dominio'], MID: ['passe', 'cruzamento', 'resistencia', 'dominio', 'drible'], DEF: ['defesa', 'desarme', 'cabeceio', 'forca', 'passe'], GK: ['goleiro', 'dominio', 'passe', 'forca'] };
   const VAGAS = { GK: 3, DEF: 9, MID: 7, FWD: 7 };
-  const DIAS_TORNEIO = { mundial: [3, 7, 11, 14, 18, 22, 26, 30], america: [8, 12, 16, 21, 25, 29] };   // os dias de junho de cada rodada (grupos e mata-mata)
+  const DIAS_TORNEIO = { mundial32: [3, 7, 11, 16, 21, 26, 30], mundial: [3, 7, 11, 14, 18, 22, 26, 30], america: [8, 12, 16, 21, 25, 29] };   // os dias de junho de cada rodada (grupos e mata-mata)
 
   function criar(C) {
     const { api, pro, dados, gravar, TIME_DE, timeMotor, elencoB, simularPlacar, penaltis, popularidade, nomeJ, posJ, numJ, contratado, temp, SM, nomeNovo, rndDe, semDe } = C;
@@ -116,13 +116,14 @@
     }
     // ---------------------------------------------------------------- AS SEDES (uma por Copa do Mundo, sorteada sem repetir a anterior)
     function sedeDe(anoC) {
-      const s = E(); if (!s.sedes[anoC]) { const ant = s.sedes[anoC - 4] ? [s.sedes[anoC - 4]] : []; s.sedes[anoC] = SM.sortearSede(rndDe(semDe('sede|' + anoC + '|' + (s.desde | 0))), ant); }
+      const s = E(); if (!s.sedes[anoC]) { const ant = s.sedes[anoC - 4] ? [s.sedes[anoC - 4]] : []; s.sedes[anoC] = SM.sedeFixa(anoC) || SM.sortearSede(rndDe(semDe('sede|' + anoC + '|' + (s.desde | 0))), ant); }
       return s.sedes[anoC];
     }
     // ---------------------------------------------------------------- AS JANELAS (concretas: os dias do save)
     function janela(ano, J) {
       const W = { id: ano + '-' + J.mes, ano, mes: J.mes, tipo: J.tipo, rod: J.rod || null };
-      if (J.tipo === 'mundial' || J.tipo === 'america') { W.dConv = diaDe(ano, 5, 20); W.dAviso = W.dConv - 6; W.ini = diaDe(ano, 6, 1); W.dias = DIAS_TORNEIO[J.tipo].map((x) => diaDe(ano, 6, x)); W.fim = diaDe(ano, 6, 30); return W; }
+      if (J.tipo === 'mundial' || J.tipo === 'america') { W.dConv = diaDe(ano, 5, 20); W.dAviso = W.dConv - 6; W.ini = diaDe(ano, 6, 1); W.dias = DIAS_TORNEIO[J.tipo === 'mundial' && SM.timesMundial(ano).length === 32 ? 'mundial32' : J.tipo].map((x) => diaDe(ano, 6, x));   // (8.23.0) a feminina de 2027 tem 32 seleções: uma fase a menos
+        W.fim = diaDe(ano, 6, 30); return W; }
       let d1 = diaDe(ano, J.mes, 12); while (!livre(d1)) d1++;
       let d2 = d1 + 4; while (!livre(d2)) d2++;
       W.dias = [d1, d2]; W.dConv = d1 - 9; W.dAviso = W.dConv - 5; W.ini = d1; W.fim = d2;
@@ -194,7 +195,7 @@
       const s = E(); let tr = s.tor[W.ano];
       if (!tr) {
         const sede = W.tipo === 'mundial' ? sedeDe(W.ano) : SM.SEDES.filter((x) => SM.CONF(x[0]) === 'CONMEBOL')[semDe('am|' + W.ano) % 5][0];
-        const times = W.tipo === 'mundial' ? SM.LISTA.map((t) => t.k) : SM.timesAmerica();
+        const times = W.tipo === 'mundial' ? SM.timesMundial(W.ano, s.pais || PAIS) : SM.timesAmerica();
         const rnd = rndDe(semDe('tor|' + W.ano));
         tr = s.tor[W.ano] = { formato: W.tipo, sede, S: SM.copa.novaCopa({ formato: W.tipo, times, sede, rnd }), fim: false, ri: 0, anunciado: false };
       }

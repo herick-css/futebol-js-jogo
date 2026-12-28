@@ -20,7 +20,7 @@
   let K = null, M = null, EVT = null, VI = null; const S = () => M.S;
   const E = new Proxy({}, { get: (_, k) => EVT.E[k] }), cd = (id, w) => S().evs[id] == null || S().sem - S().evs[id] > w, u = () => M.U[S().div] * 1000, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const gr = (v) => M.arred(v), sao = (f) => S().jog.filter((j) => !j.l && (!f || f(j))), um = (L) => (L.length ? M.pick(L) : null), tit = (j) => S().tit.includes(j.id), FX = () => S().fx || {}, recente = () => FX().sem >= S().sem - 2;
-  const ar = (v) => { if (VI.temAux()) S().ar = clamp(S().ar + v, 0, 100); }, imp = (v) => { S().imp = clamp(S().imp + v, 0, 100); }, clima = (v) => { S().clima = clamp((S().clima || 0) + v, -0.2, 0.25); };
+  const ar = (v) => { if (VI.temAux()) S().ar = clamp(S().ar + v, 0, 100); }, imp = (v) => { S().imp = clamp(S().imp + v, 0, 100); }, clima = (v) => { S().clima = clamp((S().clima || 0) + v, -0.35, 0.4); };
   const prometer = (t, j, n) => { S().prom = S().prom.filter((p) => !(p.t === t && p.j === (j ? j.id : 0))); S().prom.push({ t, j: j ? j.id : 0, n: n || 1, em: S().sem }); };
   const meta = (id, t, n, jg, pr, j) => { S().miss = S().miss.filter((m) => m.id !== id).concat({ id, t, n, f: 0, jg, pr: gr(pr), j: j ? j.id : 0 }).slice(-3); };
   const marca = () => (S().pat.length ? M.pick(S().pat).id : null), nMarca = (id) => (Marcas.porId[id] || { nome: '' }).nome, temGente = () => VI.temAux();

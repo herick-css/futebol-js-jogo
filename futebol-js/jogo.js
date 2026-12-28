@@ -69,7 +69,15 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '8.22.0';
+const VERSAO_JOGO = '9.0.0';
+// 9.0.0 (pedido do Herick): AS DUAS 8.23.0 JUNTAS, o Mestre de Clube novo e o futebol feminino, sem tirar nada de nenhuma.
+// 8.23.0-A (pedido do Herick): MESTRE DE CLUBE, A GRANDE. A INSPIRAÇÃO (cinco carinhas, mestreHumor.js) entra na conta de todo jogo e toda escolha mexe nela. Negociar só no começo, no meio e no fim da
+//   temporada, em rodadas, com recusa e exigências (mestreNegocio.js). O preço segue as notas. Capitão em 3D com a marca na camisa (mestreCamisa.js). Simular, pular, prancheta e "só o resultado" são a mesma conta, e a
+//   chance mostrada é a dela (mestreNucleo.js). 34 cenas longas em partes (mestreRoteiros.js e mestreRoteiros2.js) e 16 versões longas das que mais repetiam (mestreVariantes.js). Braços, mangas e punhos sem piscar.
+// 8.23.0-B (pedido do Herick): O FUTEBOL FEMININO EM TODOS OS MODOS. Os times femininos dos clubes e das seleções com a força de verdade, as divisões, as copas, os prêmios e as jogadoras (feminino.js), e as
+//   frases no feminino nos 5 idiomas (femininoTextos.js: a T() consulta a lista só com o feminino ligado). Quem liga e desliga é o MundoGenero, daqui: a personagem mulher joga o futebol feminino na
+//   história e na carreira (um save de antes pergunta ao abrir), a partida livre e o Editar perguntam Feminino ou Masculino, e o Mestre de Clube escolhe na fundação. No feminino o título de alguns
+//   países sai no mata-mata, a Libertadores é numa sede só, a Copa do Mundo é nos anos como 2027 (no Brasil, com 32) e as edições e os saves da partida livre são separados dos masculinos.
 // 8.22.0 (pedido do Herick): CORREÇÕES. O avião: o bagageiro e o teto subiram e nenhum cabelo os atravessa (vooMetro.js). O intervalo: quem é citado na conversa volta para o 2º tempo e o
 //   adversário vem com o número da camisa (intervalo.js, candidatosTroca). A tela de FORMAÇÃO refeita: cada time na sua metade, sem bolinha nem nome se atravessando, e o banco em fichas (ajAbrirFormacao).
 //   A ligação no celular fica sozinha na tela (body.ligandoOn, cidade.js). O campo com os jogadores parados não aparece mais ao entrar nos modos (semDonoDoQuadro). Nas cenas dos espectros, a tela
@@ -898,15 +906,28 @@ const Edicoes = (() => {
   const CH = 'futebolJs.editor.v1', HABS = ['defesa', 'desarme', 'forca', 'resistencia', 'recuperacao', 'velocidade', 'chute', 'efeito', 'passe', 'cruzamento', 'drible', 'dominio', 'cabeceio', 'finalizacao', 'goleiro'];
   const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), lista = (v) => (Array.isArray(v) ? v : []);
   const normal = (o) => { o = obj(o); return { v: 1, t: obj(o.t), j: obj(o.j), lig: obj(o.lig), ops: lista(o.ops), livres: lista(o.livres), n: o.n | 0, v27: o.v27 | 0 }; };
-  let D = normal(salvo.ler(CH, null)), ver = 1;
+  const CHF = 'futebolJs.editorF.v1', DELA = ['tecnico', 'formacao', 'tatica', 'ordem', 'nomes'];   // (8.23.0) DELA: o que cada mundo tem o seu
+  let D = normal(salvo.ler(CH, null)), ver = 1, gen = 'M', DM = null;
   const E = {
     aoMudar: [],                                       // quem precisa refazer alguma coisa a cada mudança (a várzea)
     HABS, get dados() { return D; }, get ver() { return ver; },
     gravar() {                                       // devolve se ficou mesmo guardado (memória cheia ou modo privado: false)
       ver++; for (const f of E.aoMudar) try { f(); } catch (e) { console.warn('[Editar]', e); }
+      if (gen === 'F') try {                          // (8.23.0) separa o que é do clube (vai para as edições de sempre) do que é do time feminino
+        const F = Object.assign({}, D, { t: {} }); for (const k of new Set(Object.keys(D.t).concat(Object.keys(DM.t)))) { const e = D.t[k] || {}, m = DM.t[k] || {}, c = {}, f = {}; for (const x in e) (DELA.includes(x) ? f : c)[x] = e[x]; for (const x of DELA) if (m[x] !== undefined) c[x] = m[x]; if (Object.keys(c).length) DM.t[k] = c; else delete DM.t[k]; if (Object.keys(f).length) F.t[k] = f; }
+        DM.n = Math.max(DM.n, D.n); const a = JSON.stringify(DM), b = JSON.stringify(F); localStorage.setItem(CH, a); localStorage.setItem(CHF, b); return localStorage.getItem(CHF) === b;
+      } catch (e) { console.warn('[Editar] não gravou:', e); return false; }
       try { const tx = JSON.stringify(D); localStorage.setItem(CH, tx); return localStorage.getItem(CH) === tx; } catch (e) { console.warn('[Editar] não gravou:', e); return false; }
     },
     trocarTudo(o) { D = normal(o); return E.gravar(); },
+    // (8.23.0) O FUTEBOL FEMININO tem as edições dele (futebolJs.editorF.v1): jogadoras, ligas, comissão técnica, formação e escalação. O que é do CLUBE (nome, cores, escudo,
+    //   cidade, uniforme, estádio, time criado) é um só para os dois: no feminino D.t é a mistura das duas partes, e o gravar separa de novo
+    genero(q) {
+      q = q === 'F' ? 'F' : 'M'; if (q === gen) return; gen = q; ver++;
+      if (q === 'M') { D = DM; DM = null; return; }
+      DM = D; const F = normal(salvo.ler(CHF, null)), t = {}; for (const k of new Set(Object.keys(DM.t).concat(Object.keys(F.t)))) { const e = {}, m = DM.t[k] || {}; for (const c in m) if (!DELA.includes(c)) e[c] = m[c]; Object.assign(e, F.t[k]); if (Object.keys(e).length) t[k] = e; }
+      F.t = t; F.n = Math.max(F.n, DM.n); D = F;
+    },
     kit: (k, n) => { const e = D.t[k]; return (e && e.kit && e.kit[n ? 1 : 0]) || null; },
     estadio: (k) => { const e = D.t[k]; return (e && e.est) || ''; },
     habObj: (a) => { const h = {}; HABS.forEach((n, i) => { h[n] = a[i] != null ? a[i] : 5; }); return h; },
@@ -1855,6 +1876,7 @@ class Lote {
   // cantos (opcional): 24 números = 8 cantos [x, y, z] da caixa como se ela tivesse tamanho 1 (sem deformar: ±0,5).
   //   Canto k = (x+ ? 1 : 0) + (y+ ? 2 : 0) + (z+ ? 4 : 0). Serve para cada lado ter um tamanho (trapézio, cunha...).
   caixa(w, h, d, cor, x, y, z, faceUV, giro, cantos) {
+    if (this.cx && !cantos && !(giro && (giro[0] || giro[1] || giro[2]))) [w, h, d, x, y, z] = this.semDisputa(w, h, d, cor, x, y, z, faceUV);
     const tam = { w, h, d };
     if (cantos && cantos.length !== 24) cantos = null;
     const M = giro && (giro[0] || giro[1] || giro[2]) ? new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(giro[0] * Math.PI / 180, giro[1] * Math.PI / 180, giro[2] * Math.PI / 180, 'XYZ')).elements : null;
@@ -1897,6 +1919,14 @@ class Lote {
       this.idx.push(base, base + 2, base + 1, base + 2, base + 3, base + 1);
     });
     return this;
+  }
+  // (8.23.0, pedido do Herick: "nas cenas com movimento de braço tem muita textura piscando por estar disputando espaço") DUAS FACES NO MESMO PLANO PISCAM: a placa de vídeo não sabe qual está na frente.
+  //   Com this.cx (só os bonecos usam: loteBoneco), cada caixa reta nova olha as que já estão no lote; a face que cairia a menos de 2,2 mm de outra, virada para o mesmo lado e de outra cor, sai 3,5 mm.
+  //   Pega de uma vez a mão com a manga comprida, a coxa com o meião, a barba com o queixo, o cabelo com a cabeça, o cachecol e a mochila. Conta feita uma vez, ao montar o boneco
+  semDisputa(w, h, d, cor, x, y, z, faceUV) {
+    const q = [x - w / 2, x + w / 2, y - h / 2, y + h / 2, z - d / 2, z + d / 2], tx = !!faceUV; let mexeu = false;
+    for (let volta = 0; volta < 3; volta++) { let foi = false; for (const c of this.cx) { if (c[6] === cor && !tx && !c[7]) continue; for (let f = 0; f < 6; f++) { if (Math.abs(q[f] - c[f]) >= 0.0022) continue; const e = f >> 1; let ok = true; for (let k = 0; k < 3; k++) if (k !== e && Math.min(q[k * 2 + 1], c[k * 2 + 1]) - Math.max(q[k * 2], c[k * 2]) < 0.004) { ok = false; break; } if (!ok) continue; q[f] = c[f] + (f & 1 ? 0.0035 : -0.0035); foi = mexeu = true; } } if (!foi) break; }
+    this.cx.push([q[0], q[1], q[2], q[3], q[4], q[5], cor, tx]); return mexeu ? [q[1] - q[0], q[3] - q[2], q[5] - q[4], (q[0] + q[1]) / 2, (q[2] + q[3]) / 2, (q[4] + q[5]) / 2] : [w, h, d, x, y, z];
   }
   // Retângulo solto (rede do gol): 4 cantos na ordem cima-esq, cima-dir, baixo-esq, baixo-dir.
   quad(c0, c1, c2, c3, n) {
@@ -6477,6 +6507,8 @@ function atualizarSombrasFundidas() {
   SOMBRAS_INST.count = n;
   SOMBRAS_INST.instanceMatrix.needsUpdate = true;
 }
+// (8.23.0) o lote das peças de um boneco: nenhuma face fica no mesmo plano de outra (Lote.semDisputa). A manga comprida, o antebraço e a mão têm larguras diferentes de propósito
+function loteBoneco(cx) { const L = new Lote(UV_BRANCO); L.cx = cx ? cx.slice() : []; return L; }
 function makeAthlete(o) {
   const raiz = new THREE.Group();
   raiz.rotation.order = 'YXZ';                    // primeiro gira (Y), depois inclina/cai
@@ -6513,7 +6545,7 @@ function makeAthlete(o) {
   };
   const coxa = o.calca != null ? hex(o.calca) : pele;           // (7.4.1) calça comprida (técnicos): a coxa na cor da calça (o meião longo faz a canela)
   const perna = (z) => {
-    const p = pivo(0, 0.74, z), L = new Lote(UV_BRANCO);
+    const p = pivo(0, 0.74, z), L = loteBoneco();
     L.caixa(0.2, 0.28, 0.2, coxa, 0, -0.14, 0);
     if (meiao === 0) { L.caixa(0.2, 0.2, 0.2, pele, 0, -0.38, 0); L.caixa(0.22, 0.14, 0.22, hex(o.meia), 0, -0.55, 0); }          // curto: só no tornozelo
     else if (meiao === 2) L.caixa(0.225, 0.46, 0.225, hex(o.meia), 0, -0.39, 0);                                                    // longo: sobe pela coxa
@@ -6521,13 +6553,13 @@ function makeAthlete(o) {
     L.caixa(0.32, 0.12, 0.24, botaCor, 0.04, -0.66, 0, botaUV);
     L.caixa(0.33, 0.03, 0.25, corSola, 0.04, -0.715, 0); extrasBota(L, 0);
     p.inteira = L.malha(material); p.add(p.inteira);
-    const LC = new Lote(UV_BRANCO);
+    const LC = loteBoneco();
     LC.caixa(0.2, 0.28, 0.2, coxa, 0, -0.14, 0);
     if (meiao === 2) LC.caixa(0.225, 0.12, 0.225, hex(o.meia), 0, -0.22, 0);
     p.coxa = LC.malha(material); p.coxa.visible = false; p.add(p.coxa);
     const joelho = new THREE.Group();
     joelho.position.set(0, -0.28, 0); joelho.rotation.order = 'ZXY'; joelho.visible = false;
-    const LK = new Lote(UV_BRANCO);                 // mesmas peças, agora medidas a partir do joelho
+    const LK = loteBoneco();                 // mesmas peças, agora medidas a partir do joelho
     if (meiao === 0) { LK.caixa(0.2, 0.2, 0.2, pele, 0, -0.1, 0); LK.caixa(0.22, 0.14, 0.22, hex(o.meia), 0, -0.27, 0); }
     else LK.caixa(0.22, 0.34, 0.22, hex(o.meia), 0, -0.17, 0);
     LK.caixa(0.32, 0.12, 0.24, botaCor, 0.04, -0.38, 0, botaUV);
@@ -6545,28 +6577,28 @@ function makeAthlete(o) {
   const placasCalcao = (Lt) => { if (patC) for (const s of [-1, 1]) Lt.caixa(0.008, PLACA_PATRO, PLACA_PATRO, 0xffffff, 0.171, 0.79, s * 0.15, patUV(0, UV_PATRO_CALCAO)); };
   const longa = o.manga === 1;
   const braco = (z) => {
-    const p = pivo(0, 1.27, z), L = new Lote(UV_BRANCO);
-    const corMao = o.luva ? hex(o.luva) : acL && acL.A.base ? hex(acL.A.base) : pele, lado = z > 0 ? 1 : -1;
+    const p = pivo(0, 1.27, z), L = loteBoneco();
+    const kD = z > 0 ? 0.97 : 1, mao = (longa ? 0.163 : 0.17) * kD, corMao = o.luva ? hex(o.luva) : acL && acL.A.base ? hex(acL.A.base) : pele, lado = z > 0 ? 1 : -1;
     const luva = (Lt, yMao) => { if (acL) pecasAcessorio(acL.A, acL.metal, (w, h, d, c, x, y, zz) => Lt.caixa(w, h, d, c, x, yMao + y, zz), lado); };
     L.caixa(0.21, 0.24, 0.19, camisa, 0, -0.1, 0, uvManga);
     if (o.capitao && z < 0) { L.caixa(0.225, 0.075, 0.205, hex('#f2c230'), 0, yCap, 0); L.caixa(0.228, 0.03, 0.08, hex('#1a1a1a'), 0, yCap, -0.068); }   // (8.0.17) a braçadeira de capitão no braço esquerdo (com o C escuro de lado)
     placas(L, lado);   // (8.3.0) o patrocínio da manga; (8.12.0) e o do ombro
-    if (longa) L.caixa(0.18, 0.3, 0.17, corManga, 0, -0.36, 0); else L.caixa(0.16, 0.3, 0.15, pele, 0, -0.36, 0);
-    L.caixa(0.17, 0.16, 0.17, corMao, 0, -0.57, 0); luva(L, -0.57);
+    if (longa) L.caixa(0.182, 0.3, 0.174, corManga, 0, -0.36, 0); else L.caixa(0.16, 0.3, 0.15, pele, 0, -0.36, 0);
+    L.caixa(mao, 0.16, mao, corMao, 0, -0.57, 0); luva(L, -0.57);
     const relogio = (Lt, y) => { if (acR && lado < 0 && !o.luva) pecasRelogio(acR.A, acR.metal, (w, h, d, c, x, yy, zz) => Lt.caixa(w, h, d, c, x, yy, zz), y, lado, longa ? 0.18 : 0.16, longa ? 0.17 : 0.15); };   // (8.0.32) o relógio no pulso esquerdo
     relogio(L, -0.455);
     p.inteira = L.malha(material); p.add(p.inteira);
-    const LO = new Lote(UV_BRANCO);
+    const LO = loteBoneco();
     LO.caixa(0.21, 0.24, 0.19, camisa, 0, -0.1, 0, uvManga);
     placas(LO, lado);
     if (o.capitao && z < 0) { LO.caixa(0.225, 0.075, 0.205, hex('#f2c230'), 0, yCap, 0); LO.caixa(0.228, 0.03, 0.08, hex('#1a1a1a'), 0, yCap, -0.068); }
-    if (longa) LO.caixa(0.18, 0.17, 0.17, corManga, 0, -0.295, 0); else LO.caixa(0.16, 0.17, 0.15, pele, 0, -0.295, 0);       // até um pouco depois do cotovelo (tapa a "dobra")
+    if (longa) LO.caixa(0.187, 0.17, 0.179, corManga, 0, -0.295, 0); else LO.caixa(0.16, 0.17, 0.15, pele, 0, -0.295, 0);       // até um pouco depois do cotovelo (tapa a "dobra")
     p.ombro = LO.malha(material); p.ombro.visible = false; p.add(p.ombro);
     const cotovelo = new THREE.Group();
     cotovelo.position.set(0, -0.3, 0); cotovelo.rotation.order = 'ZXY'; cotovelo.visible = false;
-    const LA = new Lote(UV_BRANCO);                 // antebraço e mão, medidos a partir do cotovelo
-    if (longa) LA.caixa(0.17, 0.24, 0.16, corManga, 0, -0.1, 0); else LA.caixa(0.15, 0.24, 0.14, pele, 0, -0.1, 0);
-    LA.caixa(0.17, 0.16, 0.17, corMao, 0, -0.27, 0); luva(LA, -0.27); relogio(LA, -0.155);
+    const LA = loteBoneco();                 // antebraço e mão, medidos a partir do cotovelo
+    if (longa) LA.caixa(0.176 * kD, 0.24, 0.17 * kD, corManga, 0, -0.1, 0); else LA.caixa(0.15 * kD, 0.24, 0.14 * kD, pele, 0, -0.1, 0);   // (8.23.0) kD: o braço direito um fio mais fino, para as mãos juntas e os braços cruzados não caírem no mesmo plano
+    LA.caixa(mao, 0.16, mao, corMao, 0, -0.27, 0); luva(LA, -0.27); relogio(LA, -0.155);
     cotovelo.add(LA.malha(material)); p.add(cotovelo);
     p.cotovelo = cotovelo;
     return p;
@@ -6574,7 +6606,7 @@ function makeAthlete(o) {
   const pernaE = perna(-0.13), pernaD = perna(0.13);
   const bracoE = braco(-0.39), bracoD = braco(0.39);
 
-  const C = new Lote(UV_BRANCO);
+  const C = loteBoneco();
   // (7.4.11) o calção sem a tampa de cima: a beirada de 1 cm em volta da camisa aparecia como uma LINHA CLARA (a face de cima
   //   pega toda a luz); sem ela, olhando de cima vê-se a camisa entrando no calção
   const semTampa = (i) => (i === 2 ? false : null);
@@ -6608,17 +6640,17 @@ function makeAthlete(o) {
   const colar = (Lt) => { if (acC) pecasAcessorio(acC.A, acC.metal, (w, h, d, c, x, y, z) => Lt.caixa(w, h, d, c, x, y, z), 1); };
   const oculos = (add) => { if (acO) pecasOculos(acO.A, acO.metal, (w, h, d, c, x, y, z) => add(w * kc, h * kc, d * kc, c, x * kc, 1.36 + (y - 1.36) * kc, z * kc)); };   // (8.0.32) os óculos (na escala da cabeça)
   brincos((w, h, d, c, x, y, z) => C.caixa(w, h, d, c, x, y, z)); colar(C); oculos((w, h, d, c, x, y, z) => C.caixa(w, h, d, c, x, y, z));
-  const troncoInteiro = C.malha(material); corpo.add(troncoInteiro);
+  const troncoInteiro = C.malha(material); corpo.add(troncoInteiro); troncoInteiro.userData.cx = C.cx;   // (8.23.0) quem veste por cima (vestirTecnico) também não pode cair no mesmo plano
   // Cabeça que abaixa (tristeza): corpo SEM cabeça + cabeça num pivô no pescoço (y 1,36).
   // Mesmo truque do joelho: escondidos, não custam nada; só aparecem na pose de cabeça baixa.
-  const CT = new Lote(UV_BRANCO);
+  const CT = loteBoneco();
   CT.caixa(0.34, 0.26, 0.6, hex(o.calcao), 0, 0.8, 0, semTampa); placasCalcao(CT);
   CT.caixa(0.32, 0.58, 0.58, camisa, 0, 1.03, 0, uvTronco);
   CT.caixa(0.16, 0.06, 0.18, pele, 0, 1.34, 0); colar(CT);
   const troncoSemCabeca = CT.malha(material); troncoSemCabeca.visible = false; corpo.add(troncoSemCabeca);
   const cabeca = new THREE.Group();
   cabeca.position.set(0.02, 1.36, 0); cabeca.rotation.order = 'ZXY'; cabeca.visible = false;
-  const CB = new Lote(UV_BRANCO);
+  const CB = loteBoneco();
   CB.caixa(0.48 * kc, 0.52 * kc, 0.52 * kc, pele, -0.02, 0.26 * kc, 0, fCab);
   for (const [w, h, d, cor, x, y, z, giro, cantos] of pecasCabeca) CB.caixa(w, h, d, cor, x - 0.02, y - 1.36, z, null, giro, cantos);
   brincos((w, h, d, c, x, y, z) => CB.caixa(w, h, d, c, x - 0.02, y - 1.36, z)); oculos((w, h, d, c, x, y, z) => CB.caixa(w, h, d, c, x - 0.02, y - 1.36, z));
@@ -21955,7 +21987,7 @@ function visualTecnico(T, timeObj) {
 // os acessórios por cima do boneco: na malha do corpo inteiro e, os da cabeça, também na cabeça que abaixa (cabeca);
 //   os do corpo também no tronco sem cabeça (pose de cabeça baixa)
 function vestirTecnico(m, V) {
-  const T = V.traje || {}, mat = m.troncoInteiro.material, Lc = new Lote(UV_BRANCO), Lh = new Lote(UV_BRANCO), Lb = new Lote(UV_BRANCO), Lb2 = new Lote(UV_BRANCO);
+  const T = V.traje || {}, mat = m.troncoInteiro.material, cx0 = m.troncoInteiro.userData.cx || [], Lc = loteBoneco(cx0), Lh = loteBoneco(cx0.filter((c) => c[2] > 1.33).map((c) => [c[0] - 0.02, c[1] - 0.02, c[2] - 1.36, c[3] - 1.36, c[4], c[5], c[6], c[7]])), Lb2 = loteBoneco(cx0);
   const h = hexNum, cab = (w, hh, d, c, x, y, z) => { Lc.caixa(w, hh, d, h(c), x, y, z); Lh.caixa(w, hh, d, h(c), x - 0.02, y - 1.36, z); };
   const corpo = (w, hh, d, c, x, y, z) => { Lc.caixa(w, hh, d, h(c), x, y, z); Lb2.caixa(w, hh, d, h(c), x, y, z); };
   let n = 0;
@@ -24899,6 +24931,7 @@ function Tseguro(k) { try { return T(k); } catch (e) { return k; } }   // (6.1.2
 //   nulo até alguém escolher o gol, e só vale para o personagem do modo história e do modo carreira. numPos: os números que contam para a posição dele: no gol,
 //   jogos sem sofrer gol e defesas no lugar de gols e assistências (o contrato, o patrocínio, o mercado e as fichas usam os mesmos dois campos)
 let TROCA_GK = null;
+let TROCA_FEM = null;   // (8.23.0) O FUTEBOL FEMININO: as frases que falam de jogadores, times e campeonatos no masculino têm uma versão feminina no femininoTextos.js ({ chave: [pt, en, es, it, fr] }, 0 = igual). Nulo fora dele. Quem liga é o MundoGenero
 Object.assign(I18N, {
   'Defesas difíceis': ['Difficult saves', 'Atajadas difíciles', 'Parate difficili', 'Arrêts difficiles'], 'Falhas': ['Mistakes', 'Errores', 'Errori', 'Erreurs'], 'Cruzamentos cortados': ['Crosses claimed', 'Centros cortados', 'Cross intercettati', 'Centres interceptés'],
   'Bolas no gol': ['Shots on target faced', 'Tiros al arco recibidos', 'Tiri in porta subiti', 'Tirs cadrés subis'], 'Saídas nos pés': ['Rushes won', 'Salidas a los pies', 'Uscite sui piedi', 'Sorties dans les pieds'], 'Gols e assistências': ['Goals and assists', 'Goles y asistencias', 'Gol e assist', 'Buts et passes décisives'], 'Pênaltis defendidos': ['Penalties saved', 'Penales atajados', 'Rigori parati', 'Penaltys arrêtés'], 'Gols sofridos': ['Goals conceded', 'Goles recibidos', 'Gol subiti', 'Buts encaissés'], 'Defesas': ['Saves', 'Atajadas', 'Parate', 'Arrêts'],
@@ -24923,10 +24956,61 @@ const souGoleiro = () => typeof PERSONAGEM !== 'undefined' && !!PERSONAGEM && PE
 const numPos = (E) => (souGoleiro() ? { g: (E && E.sg) | 0, a: (E && E.df) | 0 } : { g: (E && E.g) | 0, a: (E && E.a) | 0 });
 function T(chave) {
   if (TROCA_GK !== null && TROCA_GK[chave] !== undefined && souGoleiro()) chave = TROCA_GK[chave];
+  if (TROCA_FEM !== null) { const f = TROCA_FEM[chave]; if (f !== undefined) { const v = f[Idioma.atual === 'pt' ? 0 : _IDX[Idioma.atual] + 1]; if (v) return v; } }   // (8.23.0)
   if (Idioma.atual === 'pt') return chave;
   const v = I18N[chave];
   return (v && v[_IDX[Idioma.atual]]) || chave;
 }
+// (8.23.0, pedido do Herick) O MUNDO DO FUTEBOL QUE VALE AGORA: 'M' (masculino) ou 'F' (feminino). Um lugar só para trocar: baixa o feminino.js e o femininoTextos.js, liga os
+//   textos (TROCA_FEM), o que foi mexido no Editar (Edicoes.genero) e os times, as ligas e as regras (definirGenero, no serieb.js; o serieb.js se apresenta em ligar).
+//     await MundoGenero.preparar('F')   baixa o que falta e troca (é o que os modos chamam)      MundoGenero.fem()   está no feminino?
+const MundoGenero = (() => {
+  let g = 'M', SB = null; const ouvir = [];
+  const E = {
+    get atual() { return g; }, fem: () => g === 'F', aoTrocar: (f) => { ouvir.push(f); },
+    ligar(s) { SB = s; if (g === 'F') try { SB.definirGenero('F'); } catch (e) { console.warn('[Feminino]', e); } },
+    definir(q) {
+      q = q === 'F' && window.FemininoFJS ? 'F' : 'M'; if (q === g) return g; g = q; TROCA_FEM = g === 'F' ? window.FemininoTextos || null : null;
+      try { Edicoes.genero(g); } catch (e) { console.warn('[Feminino] edições:', e); }
+      if (SB) try { SB.definirGenero(g); } catch (e) { console.warn('[Feminino] times:', e); }
+      for (const f of ouvir) try { f(g); } catch (e) { console.warn('[Feminino]', e); } return g;
+    },
+    // O MODO HISTÓRIA E A CARREIRA: d = historia.cidade. dados.fem = 1 (futebol feminino) ou 0 (o de sempre). A personagem mulher joga o futebol feminino; num save de antes da
+    //   8.23.0 que já tinha começado a jogar, quem abre pergunta (doSave) e, se ela disser que sim, dados.femMudar pede ao serieb.js para levar a carreira (irParaFeminino)
+    comecou: (d) => !!d && !!((d.pro && d.pro.etapa) || (d.varzea && d.varzea.etapa && d.varzea.etapa !== 'nada') || (d.torneios && Object.values(d.torneios).some((t) => t && t.etapa && t.etapa !== 'nada'))),
+    async daHistoria(d) {
+      if (!d || PERSONAGEM.genero !== 'F') { if (d) delete d.fem; return E.preparar('M'); }
+      if (d.fem === undefined) d.fem = E.comecou(d) ? 0 : 1; return E.preparar(d.fem ? 'F' : 'M');
+    },
+    async doSave(historia, gravar) {                    // ao carregar um save (jogo.js: retomar)
+      const c = historia && historia.cidade; if (!c || PERSONAGEM.genero !== 'F' || c.fem !== undefined || !E.comecou(c)) return;
+      const sim = await perguntaFeminino(!!(c.pro && c.pro.etapa === 'contratado')); c.fem = sim ? 1 : 0; if (sim) c.femMudar = 1; if (gravar) gravar(c);
+    },
+    async preparar(q) { if (q === 'F' && g !== 'F') await Promise.all([Fases.carregar('feminino'), Fases.carregar('femininoTextos').catch((e) => { console.warn('[Feminino] textos:', e); })]); return E.definir(q); },
+  };
+  return E;
+})();
+// a pergunta para o save de antes (uma vez só): mudar para o futebol feminino ou continuar como estava
+function perguntaFeminino(contratada) {
+  return new Promise((fim) => {
+    const t = document.createElement('div'); t.id = 'pergFem';
+    t.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#120b06;color:#f4ecd8;display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;touch-action:none;font:600 14px/1.4 var(--font-body,system-ui,sans-serif)';
+    const b = 'min-height:48px;flex:1 1 200px;padding:8px 12px;border:3px solid #8a6a3a;color:#fff;font:700 13px/1.2 var(--font-display,monospace);cursor:pointer;touch-action:none;';
+    t.innerHTML = '<div style="max-width:620px;max-height:100%;overflow:auto;background:#3a2414;border:4px solid #8a5a2c;padding:14px 16px;box-sizing:border-box;text-align:center;touch-action:pan-y"><h2 style="margin:0 0 8px;font:700 18px/1.2 var(--font-display,monospace);color:#ffd83a">' + T('O FUTEBOL FEMININO CHEGOU') + '</h2><p style="margin:0 0 6px">'
+      + T('Agora existem times, campeonatos, copas e prêmios femininos, e a sua personagem pode jogar neles.') + '</p><p style="margin:0 0 12px">' + T(contratada ? 'Se você mudar, continua no seu clube, com o dinheiro, as amizades e os números. A temporada do clube recomeça no campeonato feminino.' : 'Se você mudar, continua com o dinheiro, as amizades e os números. Os times passam a ser femininos.')
+      + '</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" data-v="1" style="' + b + 'background:#2f8a4a">' + T('Mudar para o futebol feminino') + '</button><button type="button" data-v="0" style="' + b + 'background:#5a4028">' + T('Continuar como está') + '</button></div></div>';
+    t.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (!x) return; if (typeof Som !== 'undefined' && Som.clique) Som.clique(); t.remove(); fim(x.dataset.v === '1'); });
+    (document.getElementById('raizJogo') || document.body).appendChild(t);
+  });
+}
+Object.assign(I18N, {
+  'O FUTEBOL FEMININO CHEGOU': ['WOMEN’S FOOTBALL IS HERE', 'LLEGÓ EL FÚTBOL FEMENINO', 'È ARRIVATO IL CALCIO FEMMINILE', 'LE FOOTBALL FÉMININ EST LÀ'],
+  'Agora existem times, campeonatos, copas e prêmios femininos, e a sua personagem pode jogar neles.': ['There are now women’s teams, leagues, cups and awards, and your character can play in them.', 'Ahora hay equipos, campeonatos, copas y premios femeninos, y tu personaje puede jugar en ellos.', 'Ora ci sono squadre, campionati, coppe e premi femminili, e il tuo personaggio può giocarci.', 'Il y a maintenant des équipes, des championnats, des coupes et des prix féminins, et ton personnage peut y jouer.'],
+  'Se você mudar, continua no seu clube, com o dinheiro, as amizades e os números. A temporada do clube recomeça no campeonato feminino.': ['If you switch, you stay at your club and keep your money, friendships and stats. The club’s season restarts in the women’s league.', 'Si cambias, sigues en tu club, con el dinero, las amistades y los números. La temporada del club empieza de nuevo en el campeonato femenino.', 'Se cambi, resti nel tuo club, con i soldi, le amicizie e i numeri. La stagione del club ricomincia nel campionato femminile.', 'Si tu changes, tu restes dans ton club, avec l’argent, les amitiés et les chiffres. La saison du club recommence dans le championnat féminin.'],
+  'Se você mudar, continua com o dinheiro, as amizades e os números. Os times passam a ser femininos.': ['If you switch, you keep your money, friendships and stats. The teams become women’s teams.', 'Si cambias, sigues con el dinero, las amistades y los números. Los equipos pasan a ser femeninos.', 'Se cambi, tieni i soldi, le amicizie e i numeri. Le squadre diventano femminili.', 'Si tu changes, tu gardes l’argent, les amitiés et les chiffres. Les équipes deviennent féminines.'],
+  'Mudar para o futebol feminino': ['Switch to women’s football', 'Pasar al fútbol femenino', 'Passa al calcio femminile', 'Passer au football féminin'],
+  'Continuar como está': ['Keep it as it is', 'Seguir como está', 'Continua così com’è', 'Continuer comme avant'],
+});
 function Tf(chave, ...args) { return T(chave).replace(/\{(\d+)\}/g, (m, n) => (args[n] != null ? args[n] : m)); }
 
 // ---------------------------------------------------------------------
@@ -26667,7 +26751,7 @@ const Fases = (() => {
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
     + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest npcMotor irmaos violeta indigo breno '
-    + 'cenario mestreCenarios mestreForaCampo mestreMiudezas mestre mestreNucleo mestreEventos mestreMapa mestrePredios mestreCidade mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias mestreTreino mestreAnuncio mestreExtras mestreIntervalo mestreAvisos mestreLances mestrePerguntas2 mestreFalas mestreReacoes mestreVariantes mestreSituacoes mestreSituacoes2 mestreSituacoes3 veiculos concessionaria premiacao melhorMundo mdoReacoes presidente').split(' ');
+    + 'cenario mestreCenarios mestreForaCampo mestreMiudezas mestre mestreNucleo mestreEventos mestreMapa mestrePredios mestreCidade mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias mestreTreino mestreAnuncio mestreExtras mestreIntervalo mestreAvisos mestreLances mestrePerguntas2 mestreFalas mestreReacoes mestreVariantes mestreSituacoes mestreSituacoes2 mestreSituacoes3 mestreHumor mestreNegocio mestreCamisa mestreRoteiros mestreRoteiros2 veiculos concessionaria premiacao melhorMundo mdoReacoes presidente feminino femininoTextos').split(' ');
   async function guardarTudo() {
     if (!CacheArq.ativo || guardarTudo.on || (navigator.connection && navigator.connection.saveData)) return 0; guardarTudo.on = true; let n = 0;
     for (const id of TODOS) {
@@ -28006,6 +28090,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
       HistoriaSave.limpar();
       for (const f of Object.keys(sv.historia || {})) { try { HistoriaSave.gravar(f, sv.historia[f]); } catch (err) { console.warn(err); } }
       document.body.classList.add('criadorAberto');
+      if (sv.fase !== 'fase1') try { const HC = { cidade: HistoriaSave.ler('cidade') }; await MundoGenero.doSave(HC, (c) => HistoriaSave.gravar('cidade', c)); } catch (e) { console.warn('[Feminino] save:', e); }   // (8.23.0) save de antes com uma personagem mulher: pergunta se ela quer o futebol feminino
       const rf = await Fases.executar(sv.fase, { retomar: sv.ponto || 'inicio' });
       if (!rf.ok) console.warn('[' + sv.fase + '] não rodou:', rf);
     } finally {

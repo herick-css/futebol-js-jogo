@@ -3037,6 +3037,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
   }
   async function iniciar(ctx) {
     API = ctx.api; montarUI();
+    try { const cF = API.historia.ler('cidade') || {}, antes = cF.fem; await MundoGenero.daHistoria(cF); if (cF.fem !== antes && Object.keys(cF).length > 1) API.historia.gravar('cidade', cF); } catch (e) { console.warn('[Fase 2] futebol feminino:', e); }   // (8.23.0) a carta, o computador e as notícias falam dos times do futebol dela
     const retomar = ctx.args && ctx.args.retomar, volta = !!(ctx.args && ctx.args.volta);          // volta: o jogador entrou no prédio de novo, vindo da cidade
     const acordar = !!(ctx.args && ctx.args.acordar), acordarTipo = ctx.args && ctx.args.acordar;
     const encCasa = ctx.args && ctx.args.encontroCasa;

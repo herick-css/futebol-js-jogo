@@ -13,6 +13,7 @@
    - A MANCHETE: a resposta que mais pesou vira capa de jornal (S.manch guarda as 6 últimas; o painel da imprensa mostra). Promessa vai para S.prom.
    - (8.15.0) O MICROFONE é o do vestiario.js (o cabo por dentro do punho); quem pergunta fica de pé no canto da frente, estende o braço para quem responde, e os outros esperam a vez.
    - Repórteres e emissoras são os do imprensa.js (paródias, por país). Desempenho: a cena é a sala de imprensa do mestreCenas.js, até 5 na mesa.
+   - (8.23.0, pedido do Herick) Cada resposta mexe na inspiração e no clima (M.repercute), e a manchete mostra a chance de vencer o próximo jogo de antes e a de agora.
    ===================================================================================================================== */
 (() => {
   'use strict';
@@ -27,7 +28,7 @@
   const TX = {
     apr: X('Apresentação', 'Unveiling', 'Presentación', 'Presentazione', 'Présentation'), dep: X('Depois do jogo', 'After the match', 'Después del partido', 'Dopo la partita', 'Après le match'), ant: X('Antes do jogo', 'Before the match', 'Antes del partido', 'Prima della partita', 'Avant le match'), quem: X('Quem vai falar?', 'Who will speak?', '¿Quién va a hablar?', 'Chi parla?', 'Qui va parler ?'),
     dois: X('Os dois', 'Both', 'Los dos', 'Tutti e due', 'Les deux'), nota: X('Só uma nota', 'Just a statement', 'Solo un comunicado', 'Solo una nota', 'Juste un communiqué'), clube: X('Clube', 'Club', 'Club', 'Club', 'Club'), campo: X('Campo', 'Pitch', 'Campo', 'Campo', 'Terrain'), cont: X('Continuar ', 'Continue', 'Continuar', 'Continua', 'Continuer'), semana: X('Semana {0}', 'Week {0}', 'Semana {0}', 'Settimana {0}', 'Semaine {0}'),
-    asses: X('Assessoria', 'Press officer', 'Prensa del club', 'Ufficio stampa', 'Service de presse'), notaT: X('O clube não vai falar hoje.', 'The club will not speak today.', 'El club no hablará hoy.', 'Il club oggi non parla.', 'Le club ne parlera pas aujourd’hui.'),
+    colet: X('A coletiva', 'The press conference', 'La rueda de prensa', 'La conferenza stampa', 'La conférence de presse'), asses: X('Assessoria', 'Press officer', 'Prensa del club', 'Ufficio stampa', 'Service de presse'), notaT: X('O clube não vai falar hoje.', 'The club will not speak today.', 'El club no hablará hoy.', 'Il club oggi non parla.', 'Le club ne parlera pas aujourd’hui.'),
   };
 
   // ============================================================================================ AS FRASES E OS EFEITOS
@@ -36,9 +37,9 @@
   const frase = (fr, semPonto) => { const t = dizer(fr.c, fr.a, fr.g); return semPonto ? t.replace(/\.$/, '') : t; };
   const FX = ['jm', 'jr', 'km', 'kr', 'time', 'hum', 'rep', 'imp', 'ar', 'pat', 'inv', 'fas', 'ent', 'cl'];
   function valer(fx, C, k, fr) {                                         // aplica os efeitos (k = o peso) e devolve o que mexeu
-    const s = S(), D = {}, j = C.j, o = C.k, E = K.EV.E; for (const c of FX) if (fx[c]) D[c] = fx[c] * k;
-    if (j) { E.m(j, D.jm || 0); E.r(j, D.jr || 0); if (fx.pl != null) VI.mudarPapel(j, fx.pl); } if (o) { E.m(o, D.km || 0); E.r(o, D.kr || 0); } if (D.time) E.todos(D.time); if (D.hum) M.humor(D.hum); if (D.rep) E.rep(D.rep); if (D.imp) s.imp = clamp(s.imp + D.imp, 0, 100); if (D.ar) { if (VI.temAux()) s.ar = clamp(s.ar + D.ar, 0, 100); else delete D.ar; } if (D.pat) { if (s.pat.length) M.humPat(D.pat); else delete D.pat; } if (D.inv) { if (s.inv.length) E.inv(D.inv); else delete D.inv; } if (D.fas) M.torcida(D.fas); if (D.ent) M.ganharEnt(D.ent); if (D.cl) s.clima = clamp((s.clima || 0) + D.cl, -0.2, 0.25);
-    if (fx.pro) { const doJ = fx.pro === 'usar' || fx.pro === 'gol'; if (!doJ || j) { s.prom = s.prom.filter((p) => !(p.t === fx.pro && (!doJ || p.j === j.id))); s.prom.push({ t: fx.pro, j: doJ ? j.id : 0, n: fx.pro === 'gol' ? 2 : 1, em: s.sem, fr: { c: fr.c, a: fr.a, g: fr.g, n: fr.n } }); } } return D;
+    const s = S(), D = {}, j = C.j, o = C.k, E = K.EV.E, h0 = j ? M.hiDe(j) : 0, t0 = M.inspTime(); for (const c of FX) if (fx[c]) D[c] = fx[c] * k;
+    if (j) { E.m(j, D.jm || 0); E.r(j, D.jr || 0); if (fx.pl != null) VI.mudarPapel(j, fx.pl); } if (o) { E.m(o, D.km || 0); E.r(o, D.kr || 0); } if (D.time) E.todos(D.time); if (D.hum) M.humor(D.hum); if (D.rep) E.rep(D.rep); if (D.imp) s.imp = clamp(s.imp + D.imp, 0, 100); if (D.ar) { if (VI.temAux()) s.ar = clamp(s.ar + D.ar, 0, 100); else delete D.ar; } if (D.pat) { if (s.pat.length) M.humPat(D.pat); else delete D.pat; } if (D.inv) { if (s.inv.length) E.inv(D.inv); else delete D.inv; } if (D.fas) M.torcida(D.fas); if (D.ent) M.ganharEnt(D.ent); if (D.cl) s.clima = clamp((s.clima || 0) + D.cl, -0.35, 0.4);
+    if (fx.pro) { const doJ = fx.pro === 'usar' || fx.pro === 'gol'; if (!doJ || j) { s.prom = s.prom.filter((p) => !(p.t === fx.pro && (!doJ || p.j === j.id))); s.prom.push({ t: fx.pro, j: doJ ? j.id : 0, n: fx.pro === 'gol' ? 2 : 1, em: s.sem, fr: { c: fr.c, a: fr.a, g: fr.g, n: fr.n } }); } } E.clima(M.repercute(j ? (M.hiDe(j) - h0) * 0.7 : 0, (M.inspTime() - t0) * 0.7, D.hum || 0)); return D;   // (8.23.0) a resposta repercute no próximo jogo
   }
   const peso = (fx) => FX.reduce((t, c) => t + Math.abs(fx[c] || 0) * ({ rep: 4, cl: 30, fas: 400 }[c] || 1), 0) + (fx.pro ? 6 : 0);
   // escolhe n perguntas de um grupo; as últimas feitas pesam menos, e no máximo duas sobre o mesmo jogador
@@ -88,7 +89,7 @@
   const aspas = (t) => (typeof Idioma !== 'undefined' && Idioma.atual === 'fr' ? '«\u00a0' + t + '\u00a0»' : '“' + t + '”');
   const sinal = (k, v) => (v > 0 ? '+' : '−') + (k === 'cl' ? '' : k === 'fas' ? M.grana(Math.abs(v)) : Math.max(1, Math.round(Math.abs(v))));
   function capa(M0, dif) {                                               // a manchete: a frase que mais pesou, e o que mudou
-    return new Promise((ok) => { const e = CE.el('miCapa', '<div class="jornal"><div class="cab"><b></b><span>' + esc(Tf(TX.semana, S().sem)) + '</span></div><span class="fr">' + esc(aspas(frase(M0, 1))) + '</span><small>' + esc(M0.n) + '</small></div>' + (dif.length ? '<div class="difs">' + dif.map(([k, v]) => '<span class="dif ' + (v > 0 ? 'b' : 'r') + '">' + K.DIF.ico(k) + '<span>' + esc(K.DIF.nome(k)) + ' ' + sinal(k, v) + '</span></span>').join('') + '</div>' : '') + '<button type="button" class="pxBtn pxPrim">' + esc(T(TX.cont)) + '</button>'); e.querySelector('.cab b').textContent = T(emi(M0.emi).nome); logo(M0.emi, e.querySelector('.cab')); if (typeof Cena !== 'undefined') Cena.interativo(); e.querySelector('button').onclick = () => { if (Som.clique) Som.clique(); CE.some('miCapa'); ok(); }; });
+    return new Promise((ok) => { const e = CE.el('miCapa', '<div class="jornal"><div class="cab"><b></b><span>' + esc(Tf(TX.semana, S().sem)) + '</span></div><span class="fr">' + esc(aspas(frase(M0, 1))) + '</span><small>' + esc(M0.n) + '</small></div>' + (dif.length ? '<div class="difs">' + dif.map(([k, v, a0, b0]) => k === 'ch' ? K.HU.linha([k, v, a0, b0]) : '<span class="dif ' + (v > 0 ? 'b' : 'r') + '">' + K.DIF.ico(k) + '<span>' + esc(K.DIF.nome(k)) + ' ' + sinal(k, v) + '</span></span>').join('') + '</div>' : '') + '<button type="button" class="pxBtn pxPrim">' + esc(T(TX.cont)) + '</button>'); e.querySelector('.cab b').textContent = T(emi(M0.emi).nome); logo(M0.emi, e.querySelector('.cab')); if (typeof Cena !== 'undefined') Cena.interativo(); e.querySelector('button').onclick = () => { if (Som.clique) Som.clique(); CE.some('miCapa'); ok(); }; });
   }
 
   // quem vai para a mesa: 'e' (você), 'a' (o auxiliar), 'd' (os dois) ou 'n' (só uma nota)
@@ -100,7 +101,7 @@
   // ============================================================================================ A COLETIVA
   //   o = { tit, quem: 'e' | 'a' | 'd', js: [jogadores na mesa], P: as perguntas escolhidas, foto: true na apresentação }
   async function coletiva(o) {
-    css(); const s = S(), js = o.js || [], reps = chamarRep(3), falam = o.quem === 'd' ? ['e', 'a'] : [o.quem], mesa = [], tot = {}, dito = []; if (falam.includes('e')) mesa.push('e'); js.forEach((j, i) => mesa.push('j' + i)); if (falam.includes('a')) mesa.push('a'); const n = mesa.length, lug = (k) => (mesa.indexOf(k) - (n - 1) / 2) * (n > 3 ? 1.12 : 1.26);
+    css(); const s = S(), js = o.js || [], reps = chamarRep(3), falam = o.quem === 'd' ? ['e', 'a'] : [o.quem], mesa = [], tot = {}, dito = [], ch0 = M.chanceJogo ? M.chanceJogo() : null; if (falam.includes('e')) mesa.push('e'); js.forEach((j, i) => mesa.push('j' + i)); if (falam.includes('a')) mesa.push('a'); const n = mesa.length, lug = (k) => (mesa.indexOf(k) - (n - 1) / 2) * (n > 3 ? 1.12 : 1.26);
     const gA = s.aux ? s.aux.g : (s.eq.find((e) => e.c === 'auxiliar') || {}).g || 'M', gen = (q) => (q === 'a' ? gA : s.pres.g), nomeQ = (q) => (q === 'a' ? VI.nomeAux() : s.pres.n), vozQ = (q) => (gen(q) === 'F' ? 1 : q === 'a' ? 3 : 2);
     const hud = document.body.classList.contains('meCena'); document.body.classList.add('meCena'); CE.guardarLuz(); const fala = (tx, nome, voz) => Dialogo.mostrar([tx], { nome, voz, cps: 34 }), leg = (P) => CE.el('meLeg', '<b>' + esc(T(o.tit)) + '</b><small>' + esc(T(P.lug)) + '</small>');
     try {
@@ -121,7 +122,7 @@
         const D = valer(fx, q, k, fr); for (const c in D) tot[c] = (tot[c] || 0) + D[c]; dito.push(Object.assign({ w: s.sem, emi: r.emi, st: op[0], p: peso(fx) * k }, fr));
       }
       CE.some('miEmi'); CE.some('meLeg'); P.abre(); { const fe = fecho(); if (fe) { await Cena.rodar(() => fala(T(fe), T(TX.asses), 1)); Dialogo.esconder(); } } const M0 = dito.sort((a, b) => b.p - a.p)[0]; s.manch = [{ w: M0.w, emi: M0.emi, st: M0.st, c: M0.c, a: M0.a, g: M0.g, n: M0.n }].concat(s.manch).slice(0, 6); if (o.quem === 'a') { tot.ar = (tot.ar || 0) + 3; s.ar = clamp(s.ar + 3, 0, 100); } s.ulCol = s.sem;
-      const dif = Object.entries(tot).filter(([c, v]) => !['km', 'kr'].includes(c) && !((c === 'jm' || c === 'jr') && js.length > 1) && Math.abs(v) >= ({ rep: 0.4, cl: 0.02, fas: 0.001 }[c] || 0.5)).map(([c, v]) => [c, c === 'fas' ? v * s.fas : v]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 5); await capa(M0, dif); await CE.escurecer(true, 260);
+      const dif = Object.entries(tot).filter(([c, v]) => !['km', 'kr'].includes(c) && !((c === 'jm' || c === 'jr') && js.length > 1) && Math.abs(v) >= ({ rep: 0.4, cl: 0.02, fas: 0.001 }[c] || 0.5)).map(([c, v]) => [c, c === 'fas' ? v * s.fas : v]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 5); { const ch1 = M.chanceJogo ? M.chanceJogo() : null; if (ch0 != null && ch1 != null && ch1 !== ch0) { dif.splice(4); dif.unshift(['ch', ch1 - ch0, ch0, ch1]); if (M.marcarJogo) M.marcarJogo(TX.colet, [], ch1 - ch0); } } await capa(M0, dif); await CE.escurecer(true, 260);   // (8.23.0, pedido do Herick) quanto a entrevista mudou a chance de vencer o próximo jogo
     } catch (e) { console.error('[Mestre] coletiva', e); await CE.escurecer(true, 100); }
     finally { for (const k of ['meLeg', 'miEmi', 'miResp', 'miCapa']) CE.some(k); Dialogo.esconder(); CE.sair(); CE.devolverLuz(); if (!hud) document.body.classList.remove('meCena'); await CE.escurecer(false, 10).catch(() => {}); }
   }
@@ -131,7 +132,7 @@
   async function apresentar() {                                          // quem chegou desde a última semana. Devolve true se houve apresentação
     const s = S(), T3 = (s.novos || []).map((id) => M.acha(id)).filter(Boolean).sort((a, b) => M.media(b) - M.media(a)); s.novos = []; if (!T3.length) return false; const js = T3.slice(0, 3), P = [], us = new Set(), n = js.length === 1 ? 3 : js.length === 2 ? 2 : 1;
     for (const j of js) for (const x of escolher(PQ.PA, { j, js: T3 }, 9, 9).filter((q) => !us.has(q.id)).slice(0, n)) { P.push(x); us.add(x.id); }
-    await coletiva({ tit: TX.apr, quem: VI.temAux() ? 'd' : 'e', js, P: P.sort((a, b) => (a.j ? 1 : 0) - (b.j ? 1 : 0)).slice(0, 4), foto: true }); for (const j of js) if (M.sorte(0.35)) K.EV.E.seg('novato', 2, { j }); return true;
+    await coletiva({ tit: TX.apr, quem: VI.temAux() ? 'd' : 'e', js, P: P.sort((a, b) => (a.j ? 1 : 0) - (b.j ? 1 : 0)).slice(0, 4), foto: true }); return true;
   }
   const falou = (n) => (S().ulCol == null ? -9 : S().ulCol) > S().sem - n;   // já houve coletiva nas últimas n semanas?
   async function depoisDoJogo() {                                        // só quando o jogo rendeu assunto. Devolve true se houve coletiva

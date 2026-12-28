@@ -140,7 +140,8 @@
     const lista = t.k === NOSSO ? montarPapeisNosso(pap).concat(res) : pap.concat(res);
     const r = rndDe(semDe('vz-time|' + t.k)), out = [];
     lista.forEach((pos, i) => {
-      const [nome0, g] = String(t.elenco[i] || ('Jogador ' + (i + 1))).split(':'), fem = g === 'F';
+      let [nome0, g] = String(t.elenco[i] || ('Jogador ' + (i + 1))).split(':'); const F_ = typeof MundoGenero !== 'undefined' && MundoGenero.fem(); if (F_ && g !== 'F') { nome0 = window.FemininoFJS.apelido(nome0); g = 'F'; }   // (8.23.0) a várzea feminina: os mesmos times, com mulheres
+      const fem = g === 'F';
       const set = pos === 'GK' ? t.setores.gk : pos === 'DEF' ? t.setores.def : pos === 'MID' ? t.setores.mid : t.setores.fwd;
       const titular = i < (t.k === NOSSO ? 6 : 7);
       const alvo = clampN(set + (r() - 0.5) * 1.0 - (titular ? 0 : 0.7), 1.5, 9.8);
@@ -180,6 +181,7 @@
   }
   // (8.1.9) o que foi mudado na tela Editar (chave 'vz_' + time): nome, sigla, técnico, cores, formação, estilo, escudo e jogadores
   const FAB_VZ = {}, CAMPOS_VZ = ['nome', 'sigla', 'tecnico', 'uni', 'uni2', 'formacao', 'tatica'];
+  if (typeof MundoGenero !== 'undefined') MundoGenero.aoTrocar(() => { try { aplicarEdVz(); } catch (e) { console.warn('[Várzea]', e); } });   // (8.23.0) trocou de masculino para feminino: os elencos nascem de novo
   function aplicarEdVz() {
     if (typeof Edicoes === 'undefined') return;
     for (const t of TIMES_VZ) {
@@ -401,8 +403,9 @@
     //   para falar da peneira (depois do campeonato) e para quem tinha recusado num save antigo
     const rafaPodeAparecer = () => { const C = camp(), h = dados().hora; return (C.etapa === 'recusou' && jogosBons() >= BONS_PARA_OLHEIRO || peneiraPendente()) && h >= 8 && h < 19.5 && !S().dentro; };
     const peneiraPendente = () => { const C = camp(); return C.etapa === 'fim' && !!C.jogos && C.peneira !== 'convidado'; };
+    const rafaDe = (t) => elencoVz(t).find((x) => x.nome === 'Rafa') || (typeof MundoGenero !== 'undefined' && MundoGenero.fem() ? Object.assign({ nome: 'Rafa', genero: 'M' }, gerarAparencia(6161, 'M')) : null);
     function criarRafa() {
-      const E = elencoVz(TIMES_VZ[NOSSO_I]), j = E.find((x) => x.nome === 'Rafa') || E[0];
+      const E = elencoVz(TIMES_VZ[NOSSO_I]), j = rafaDe(TIMES_VZ[NOSSO_I]) || E[0];   // (8.23.0) no time feminino ele é só o olheiro
       const A = api.criarNPCFixo(j, false, 7, ['#e8742a', '#1f2a44', '#1f2a44', '#e8742a']);
       A.tipo = 'cena'; A.x = PORTAO.x + 0.4; A.z = PORTAO.z + 0.25; A.y = api.altura(A.x, A.z); A.yaw = A.yawAlvo = -Math.PI / 2;
       const ex = api.spriteExclamacao(); ex.position.set(0, 2.5, 0); A.m.raiz.add(ex); A.excl = ex;
@@ -1048,7 +1051,7 @@
         D.tipo = 'cena'; porEm(D, SALA.x0 + 1.3, zc + 0.25, 0); D.y = SALA.y;
         s.falantesExtra = s.falantesExtra || {}; s.falantesExtra.damiao = { A: D, nome: 'Seu Damião', voz: 1 };
         const E = elencoVz(tec), cores = ['#e8742a', '#1f2a44', '#1f2a44', '#e8742a'];
-        const rafaJ = E.find((x) => x.nome === 'Rafa') || E[0];
+        const rafaJ = rafaDe(tec) || E[0];
         const R = api.criarNPCFixo(rafaJ, false, 7, cores); atores.push(R);
         R.tipo = 'cena'; porEm(R, SALA.x0 + 3.4, SALA.z0 + 1.05, -Math.PI / 2); R.y = SALA.y; R.sentado = true; R.assento = 0.45;
         s.falantesExtra.rafa = { A: R, nome: 'Rafa', voz: 3 };
@@ -1194,7 +1197,7 @@
       J.sentado = false; J.rota = null; porEm(J, PORTA.x + 0.5, PORTA.z + 0.6); J.y = api.altura(J.x, J.z);
       const tec = TIMES_VZ[NOSSO_I], D = api.criarNPCFixo(apTecnico(tec), false, 0, ['#1f2a44', '#3a3a40', '#e8742a', '#1c1c1f']); atores.push(D);
       D.tipo = 'cena'; porEm(D, PORTA.x + 2.3, PORTA.z + 0.6); D.y = api.altura(D.x, D.z);
-      const Rf = api.criarNPCFixo(elencoVz(tec).find((x) => x.nome === 'Rafa'), false, 7, ['#e8742a', '#1f2a44', '#1f2a44', '#e8742a']); atores.push(Rf);
+      const Rf = api.criarNPCFixo(rafaDe(tec), false, 7, ['#e8742a', '#1f2a44', '#1f2a44', '#e8742a']); atores.push(Rf);
       Rf.tipo = 'cena'; porEm(Rf, PORTA.x + 1.4, PORTA.z - 0.45); Rf.y = api.altura(Rf.x, Rf.z);
       D.yaw = D.yawAlvo = Math.atan2(-(J.z - D.z), J.x - D.x); Rf.yaw = Rf.yawAlvo = Math.atan2(-((J.z + D.z) / 2 + 0.8 - Rf.z), (J.x + D.x) / 2 - Rf.x);
       J.yaw = J.yawAlvo = Math.atan2(-(D.z - J.z), D.x - J.x);

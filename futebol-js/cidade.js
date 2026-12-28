@@ -11666,6 +11666,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     S = { ativo: true, modo: 'cena', pausado: false, t: 0, dados, assentos: [], bancos: [], col: [], circ: [], camBox: [], oclusores: [], planta: [], pisos: [], telas: [], redes: [], carros: [], npcs: [], conversas: [], pedestres: [], meus: new Set(),
       clima: novoClima(), portao: { k: 1, alvo: 1, col: [], piv: [] }, cam: { yaw: 0.55, dist: 9.5, dAt: 9.5, snap: true }, marca: null, missao: '' };
     let paraFase2 = false;
+    try { await MundoGenero.daHistoria(dados); } catch (e) { console.warn('[Cidade] futebol feminino:', e); }   // (8.23.0) a personagem mulher joga o futebol feminino: antes de qualquer módulo que tenha times
     try {
       let f2 = null; try { f2 = await Fases.carregar('fase2'); } catch (e) { console.warn('[Cidade] fase2.js não veio (roupa padrão):', e); }
       try { S.entM = await Fases.carregar('entorno'); BORDA = Object.assign({}, S.entM.AND); noVaoDaCerca = S.entM.noVao; for (const z of S.entM.ZONAS) if (!ZONAS_FORA.includes(z)) ZONAS_FORA.push(z); } catch (e) { console.warn('[Cidade] entorno.js não veio (sem a roça em volta):', e); }   // (8.2.3)

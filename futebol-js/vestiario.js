@@ -357,7 +357,8 @@
   }
 
   // ================================================================== OS OBJETOS DE MÃO (o eixo deles atravessa o punho, nunca em linha com o braço)
-  const malha = (f, mat) => { const L = new Lote(); f(L); return L.malha(mat || MAT_CORES); };
+  const malha = (f, mat) => { const L = new Lote(); L.cx = []; f(L);   // (8.23.0) cx: as peças de cada objeto não disputam o mesmo plano (Lote.semDisputa)
+    return L.malha(mat || MAT_CORES); };
   const naMao = (a, lado, o, x, y, z, rx, ry, rz) => { o.position.set(x || 0, -0.27 + (y || 0), z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); (lado < 0 ? a.m.bracoE : a.m.bracoD).cotovelo.add(o); return o; };
   // (8.12.0) O QUE A MÃO LEVA, na posição do CORPO: o objeto vai para o meio do punho fechado a cada quadro, mas aponta para onde a ação pede (o microfone para a boca,
   //   o bloco deitado, a bandeja reta), e não para onde o antebraço vai. lado 1 = direita. off = [frente, altura, lado]; rot = [x, y, z]; alvo = o ator para quem o eixo +y aponta

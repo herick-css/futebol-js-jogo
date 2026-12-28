@@ -477,8 +477,8 @@
       return Object.assign({ nome: nomeAmigo(id), genero: N.f ? 'F' : 'M', pos: N.pos }, apAmigo(id), { hab: hc ? Object.assign({}, hc) : gerarHab(N.alvo, N.pos, sem, N.d) });
     }
     function jogadorContato(c) {
-      let ap = {}; try { ap = aparenciaDoJogador(c.sem, 'M') || {}; } catch (e) { ap = api.apFixa(c.sem % 9000, 'M'); }
-      return Object.assign({ nome: c.nome, genero: 'M', pos: c.pos }, ap, { hab: Object.assign({}, c.hab) });
+      let ap = {}; const gc = c.f ? 'F' : 'M'; try { ap = aparenciaDoJogador(c.sem, gc) || {}; } catch (e) { ap = api.apFixa(c.sem % 9000, gc); }   // (8.23.0) a colega do time feminino
+      return Object.assign({ nome: c.nome, genero: gc, pos: c.pos }, ap, { hab: Object.assign({}, c.hab) });
     }
     function jogadorSorteado(rnd, usados, alvo, pos) {
       const f = rnd() < 0.22, G = M.pais && M.pais.atual() && M.pais.atual().fora ? M.pais.gente() : null, L = G ? (f ? G.f : G.m) : f ? NOMES_F : NOMES_M; let nome = L[Math.floor(rnd() * L.length)];   // (8.1.2) fora do Brasil, gente de lá

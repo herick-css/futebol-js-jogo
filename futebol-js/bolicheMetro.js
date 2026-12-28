@@ -597,7 +597,7 @@
       C.gravar();
       if (esc.length) {
         const usados = new Set([nomeJog()].concat(esc.map((c) => c.nome)));
-        adv = esc.map((c) => (c.tipo === 'amigo' ? { tipo: 'amigo', id: c.id, nome: c.nome, f: !!(LZ.NIVEL_AMIGO[c.id] && LZ.NIVEL_AMIGO[c.id].f), pf: perfilAmigo(c.id) } : { tipo: 'jog', nome: c.nome, f: false, c: c.c, sem: (c.c && c.c.sem) || semDe(c.nome), pf: perfilContato(c.c || { nome: c.nome }) }));
+        adv = esc.map((c) => (c.tipo === 'amigo' ? { tipo: 'amigo', id: c.id, nome: c.nome, f: !!(LZ.NIVEL_AMIGO[c.id] && LZ.NIVEL_AMIGO[c.id].f), pf: perfilAmigo(c.id) } : { tipo: 'jog', nome: c.nome, f: !!(c.c && c.c.f), c: c.c, sem: (c.c && c.c.sem) || semDe(c.nome), pf: perfilContato(c.c || { nome: c.nome }) }));
         for (const a of adv) a.pf = Object.assign({}, a.pf, { nivel: clamp(a.pf.nivel + DD.nv * 0.7, 0, 10) });   // (o amigo num dia melhor ou pior, conforme a dificuldade)
         if (adv.length < 2) adv = adv.concat(genteDaCasa(2 - adv.length, usados, rnd, nvEu + DD.nv));
         S().modo = 'cena';
@@ -1270,7 +1270,7 @@
       jog.push({ eu: true, nome: nomeJog(), A: J, pf: { nivel: nivelJog(), mao: maoJog(), hook: 0.5, v: 7 }, frames: [], cor: CORES_BOLA[0], lug: lugs[ordem[0]], tipo: 'eu' });
       pl.adv.forEach((a, i) => {
         let ap = null, f = !!a.f;
-        try { if (a.tipo === 'amigo') ap = LZ.apAmigo(a.id); else if (a.tipo === 'jog') ap = aparenciaDoJogador(a.sem, 'M'); } catch (e) { ap = null; }
+        try { if (a.tipo === 'amigo') ap = LZ.apAmigo(a.id); else if (a.tipo === 'jog') ap = aparenciaDoJogador(a.sem, f ? 'F' : 'M'); } catch (e) { ap = null; }
         if (!ap) ap = api.apFixa((a.sem || semDe(a.nome)) % 9000 + 11, f ? 'F' : 'M');
         const sd = semDe(a.nome), cores = [ROUPA_CORES[sd % ROUPA_CORES.length], CALCAS[(sd >> 3) % CALCAS.length], ROUPA_CORES[(sd >> 6) % ROUPA_CORES.length], '#f2f2ee'];
         let A = null; try { A = novoAtor(ap, f, cores, sd % 6); } catch (e) { console.warn('[Boliche] adversário:', e); return; }
