@@ -423,7 +423,7 @@
     }
     const cauda = []; let pai = corpo;
     for (let i = 0; i < 6; i++) { const s = new THREE.Group(); s.position.set(i === 0 ? -0.17 : -0.052, i === 0 ? 0.035 : 0, 0); pai.add(s); box(s, 0.056, 0.034, 0.034, i === 5 ? C.claro : i % 2 ? C.pelo2 : C.pelo, -0.026, 0, 0); cauda.push(s); pai = s; }
-    const sombra = new THREE.Mesh(guardar(new THREE.CircleGeometry(0.2, 12)), guardar(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })));
+    const sombra = new THREE.Mesh(guardar(new THREE.CircleGeometry(0.2, 12)), guardar(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
     sombra.rotation.x = -Math.PI / 2; sombra.scale.set(1.25, 0.7, 1);
     return { raiz, corpo, cab, olhos, orelhas, pernas, cauda, boca, sombra, x: 0, y: 0, z: 0, yaw: 0, estado: 'dorme', t: 0, fase: 0, rota: null, vel: 0.7, pulo: null, piscar: 2 };
   }

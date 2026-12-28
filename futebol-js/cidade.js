@@ -263,7 +263,9 @@
        com pessoas de enfeite (paradas, andando, sentadas, na esteira, fazendo rosca) e lugares para sentar. A ficha médica agora é com a
        enfermeira da recepção do hospital. Sem compra/trabalho ainda. Mesas do bar foram para entre as portas.
 
-   CUIDADO COM "PISCAR" (z-fighting): nenhuma superfície fica no mesmo plano que outra virada para o mesmo lado.
+   CUIDADO COM "PISCAR" (z-fighting): nenhuma superfície fica no mesmo plano que outra virada para o mesmo lado. Regra do Herick: nunca pode
+   acontecer nem ser aceito. (9.1.0) O AntiPisca (jogo.js) confere cada peça no malha() da Geo, a rua inteira na montagem e cada lugar antes
+   de a tela abrir; o que anda ou nasce depois precisa ter a folga na própria medida.
      - O chão da cidade é UMA textura só (grama, terra, asfalto, faixas, praça, várzea pintados juntos); fora da cidade, faixas
        de chão que se encostam pela borda (sem sobrepor).
      - Tudo que fica "por cima" é volume de verdade com altura (calçada 12 cm, society 8 cm, quadra 10 cm, água 5 cm, píer 30 cm).
@@ -1540,6 +1542,7 @@
     }
     get vazio() { return !this.p.length; }
     malha(mat) {
+      AntiPisca.peca(this.p, this.n, this.c);                            // (9.1.0) nenhuma face disputa o lugar com outra (jogo.js)
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
@@ -5702,7 +5705,7 @@
   function criarPortaAnim(id, x, zf, s, D) {
     if (D.tipo === 'vao') return null;
     const g = new THREE.Group(); g.position.set(x, 0, zf); g.rotation.y = s > 0 ? 0 : Math.PI; S.grupoCidade.add(g);   // local: +z = para a rua
-    const Gv = new Geo(); Gv.box(D.w, D.h, 0.02, '#120e0b', 0, 0, 0.116); Gv.box(D.w - 0.1, 0.05, 0.12, '#2a2018', 0, 0, 0.0);   // (6.6.19) mais para fora: cobre os enfeites pintados das portas de vidro (até 0,106); o vão escuro (cobre a porta pintada) + soleira   (8.1.4: este comando estava dentro do comentário)
+    const Gv = new Geo(); Gv.box(D.w, D.h, 0.024, '#120e0b', 0, 0, 0.115); Gv.box(D.w - 0.1, 0.057, 0.12, '#2a2018', 0, 0, 0.0);   // (6.6.19) mais para fora: cobre os enfeites pintados das portas de vidro (até 0,106); o vão escuro (cobre a porta pintada) + soleira   (9.1.0: a soleira com 5,7 cm; com 5 ficava no plano do degrau e piscava)   (8.1.4: este comando estava dentro do comentário)
     const vao = Gv.malha(MAT); vao.visible = false; g.add(vao);
     const P = { id, x, zf, s, w: D.w, h: D.h, tipo: D.tipo, g, vao, k: 0, alvo: 0, segura: 0, folhas: [], prim: true }, z = 0.12;
     if (D.tipo === 'gira') { const piv = new THREE.Group(); piv.position.set(-D.w / 2 + 0.02, 0.02, z); const f = folhaPorta(D.w - 0.05, D.h - 0.04, D.cor, false, 1); f.position.x = (D.w - 0.05) / 2; piv.add(f); g.add(piv); P.folhas.push({ piv, lado: 1 }); }
@@ -9902,6 +9905,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   //   ÚLTIMO pedido: antes, um preto(false) que ainda estava terminando escondia a tela preta que outro preto(true) tinha acabado de pôr, e o
   //   que estava por baixo aparecia. Pulando a cena, a tela só abre quando o pulo acaba (antes cada cena pulada piscava). E o preto(true) só
   //   termina depois de pintado: quem monta o próximo lugar em seguida (no celular, até 1 ou 2 s) não congela mais o lugar de antes na tela.
+  // (9.1.0, regra do Herick: textura piscando nunca) confere cada lugar montado, uma vez só, antes de a tela abrir. A rua inteira é conferida na montagem (antes do setorizarPecas)
+  const semPiscada = () => AntiPisca.cena(scene, true);
   let nPreto = 0;
   const pintou = () => new Promise((r) => { let foi = false; const f = () => { if (!foi) { foi = true; r(); } }; requestAnimationFrame(() => requestAnimationFrame(f)); setTimeout(f, 160); });
   const preto = async (ligado, ms) => {
@@ -9910,6 +9915,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       const t0 = performance.now(), ver = () => { if (n !== nPreto || !S) return; if (pulando() && performance.now() - t0 < 2500) { setTimeout(ver, 60); return; } preto(false, Math.min(dur, 400)); };
       setTimeout(ver, 60); return;
     }
+    if (!ligado) semPiscada();                                           // (9.1.0) o lugar está pronto e a tela ainda preta: nenhuma textura disputa o lugar com outra
     el.hidden = false; el.style.transitionDuration = pulando() ? '0s' : (dur / 1000) + 's'; await esperar(30);
     if (n === nPreto) el.classList.toggle('claro', !ligado);
     await esperar(dur); if (n !== nPreto) return;
@@ -11726,6 +11732,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       S.planta.push({ r: FUTSAL, cor: '#d07a33', chao: true }, { r: SOCIETY, cor: '#4f9a3f', chao: true });
       S.jog = criarJogador(f2, H);
       criarPessoas(f2); criarTreino(f2); criarValdemar(f2); criarLuciaRua(f2); montarMoradores(); criarPlantas(); povoarLojas(); semearRodas(f2);
+      AntiPisca.lugar(S.grupo); S.grupo.userData.semAntiPisca = true;                                    // (9.1.0) a rua inteira, malha contra malha, antes de as peças serem cortadas em setores e compactadas
       try { setorizarPecas(); compactarCidade(); } catch (e) { console.warn('[Cidade] setores:', e); }   // (8.8.5) compactarCidade · (8.0.39) as peças grandes paradas em quadrados de 110 m
       const J = S.jog; J.x = SPAWN.x; J.z = -4.9; J.y = 0.22; J.yaw = J.yawAlvo = -Math.PI / 2;
       // (8.8.4) save carregado: ele volta para o lugar da rua onde estava. Vindo do prédio (ou com um lugar que não existe mais), sai pela porta como sempre

@@ -149,7 +149,7 @@
       if (ult && ct === 'pompom') box(s, 0.08, 0.08, 0.08, C.claro, -gL, 0, 0);
       cauda.push(s); pai = s;
     }
-    const sombra = new THREE.Mesh(guardar(new THREE.CircleGeometry(0.2, 12)), guardar(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })));
+    const sombra = new THREE.Mesh(guardar(new THREE.CircleGeometry(0.2, 12)), guardar(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
     sombra.rotation.x = -Math.PI / 2; sombra.scale.set(1.25 * R0.esc * L, 0.7 * R0.esc, 1);
     raiz.scale.setScalar(R0.esc);
     // (8.6.0) cada parte que se mexe junta vira UMA malha com a cor nos vértices: o bicho cai de ~38 para ~18 chamadas de desenho (agora cabem 3 em casa)

@@ -1541,7 +1541,7 @@
         quadroP(guardar(texLetreiro('MEU NEGÓCIO', '#2a5a3a', '#f4f4ec', 1.0, 0.16)), 1.0, 0.16, 0.4, 2.24, z0 + 0.065, 0); }
       // ---- o AQUÁRIO do Peixoto (nordeste)
       Gc.box(1.3, 0.8, 0.5, '#6a4a2e', 2.7, 0, z0 + 0.28); bloq(2.7, z0 + 0.28, 1.32, 0.54);
-      Gc.box(1.2, 0.04, 0.44, '#1c1c1f', 2.7, 0.8, z0 + 0.28); Gc.box(1.16, 0.06, 0.4, '#d8c898', 2.7, 0.84, z0 + 0.28); Gc.box(0.08, 0.3, 0.08, '#3a8a3a', 2.35, 0.9, z0 + 0.3); Gc.box(0.06, 0.22, 0.06, '#4fae4a', 2.5, 0.9, z0 + 0.26);
+      Gc.box(1.2, 0.04, 0.44, '#1c1c1f', 2.7, 0.8, z0 + 0.28); Gc.box(1.16, 0.06, 0.4, '#d8c898', 2.7, 0.84, z0 + 0.28); Gc.box(0.08, 0.3, 0.08, '#3a8a3a', 2.35, 0.9, z0 + 0.15); Gc.box(0.06, 0.22, 0.06, '#4fae4a', 2.5, 0.9, z0 + 0.13);   // (9.1.0) as plantas no fundo: os peixes passavam por dentro delas e piscavam
       { const agua = new THREE.Mesh(guardar(new THREE.BoxGeometry(1.18, 0.58, 0.42)), guardar(new THREE.MeshLambertMaterial({ color: 0x6ab8e8, transparent: true, opacity: 0.38 }))); agua.position.set(2.7, 1.13, z0 + 0.28); grupo.add(agua); }
       Gc.box(1.24, 0.06, 0.46, '#1c1c1f', 2.7, 1.42, z0 + 0.28);
       const peixes = []; for (const [cor, y] of [['#e8742a', 1.08], ['#f2c230', 1.22]]) { const gp = new Geo(); gp.box(0.12, 0.06, 0.03, cor, 0, 0, 0); gp.box(0.04, 0.07, 0.025, cor, -0.08, -0.005, 0); const mp = gp.malha(MAT); mp.position.set(2.7, y, z0 + 0.3); grupo.add(mp); peixes.push(mp); }

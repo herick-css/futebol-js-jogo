@@ -69,7 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.0.0';
+const VERSAO_JOGO = '9.1.0';
+// 9.1.0 (pedido do Herick): TEXTURA PISCANDO NUNCA MAIS. Duas faces no mesmo plano disputavam cada ponto da tela (o tapete do banheiro da casa grande, móveis, balcões, prateleiras, a blusa de manga comprida com a
+//   mão, a regata, os cabelos, a rua, os estádios, a multidão, os mapas). O AntiPisca (aqui embaixo, antes do Lote) separa essas faces por 3 mm quando a peça ou o lugar fica pronto: em todo lugar que já existe e em todo
+//   lugar novo. As medidas iguais da roupa, da mão, da rede do gol, do ônibus, das calçadas das viagens, das portas e dos enfeites foram acertadas, e as sombras de chão ganharam folga fixa (polygonOffset).
 // 9.0.0 (pedido do Herick): AS DUAS 8.23.0 JUNTAS, o Mestre de Clube novo e o futebol feminino, sem tirar nada de nenhuma.
 // 8.23.0-A (pedido do Herick): MESTRE DE CLUBE, A GRANDE. A INSPIRAÇÃO (cinco carinhas, mestreHumor.js) entra na conta de todo jogo e toda escolha mexe nela. Negociar só no começo, no meio e no fim da
 //   temporada, em rodadas, com recusa e exigências (mestreNegocio.js). O preço segue as notas. Capitão em 3D com a marca na camisa (mestreCamisa.js). Simular, pular, prancheta e "só o resultado" são a mesma conta, e a
@@ -1857,6 +1860,162 @@ function freeze(obj) {
 }
 
 // ---------------------------------------------------------------------
+// (9.1.0, regra do Herick: TEXTURA PISCANDO NUNCA PODE ACONTECER) O ANTIPISCA
+// Duas faces no mesmo plano, viradas para o mesmo lado e uma por cima da outra, disputam cada ponto da tela: a placa de vídeo escolhe uma
+//   ou outra conforme o ângulo, e a imagem pisca (z-fighting). O AntiPisca acha esses pares quando a peça ou o lugar fica pronto e põe uma
+//   face 3 mm na frente da outra (8 mm nas grandes, que são vistas de longe). Ninguém vê os milímetros, e a disputa acaba.
+//   Quem fica na frente: a que já estava na frente; no mesmo plano, a MENOR (o detalhe sobre a parede, o tapete sobre o piso); no empate, a
+//   desenhada por último. Faces da mesma cor e do mesmo material não são mexidas (a disputa delas não aparece).
+//   - peca(p, n, c, uv, idx, tudo): as listas de uma malha só (tudo: separa também as faces da mesma cor, para a peça que ainda vai ser pintada; escala: ver medida). Chamado sozinho pelo malha() do Lote (aqui), da Geo do cidade.js, do mestreMapa.js e do ilhaBase.js.
+//   - lugar(raiz): um lugar inteiro, malha contra malha (tapete em textura x piso, quadro x parede...). Pula gente (userData.boneco), sprite, o que
+//     está escondido (os carros guardados ficam todos no mesmo ponto) e quem já usa polygonOffset.
+//   - cena(scene, tudo): o laço principal chama antes de cada desenho, e o cidade.js antes de abrir a tela (preto(false)): cada grupo novo da cena passa pelo lugar() uma vez.
+//     Quem desenha uma cena PRÓPRIA (Mestre de Clube, ilha, prévias) chama lugar(raiz) depois de montar.
+// Desempenho: roda UMA vez por peça e por lugar, na montagem (a tela está preta); nada por quadro e nenhum desenho a mais.
+// Não resolve: peça que anda (duas portas que se cruzam) e o boneco com roupa em malhas separadas. Isso é acertado na medida da peça, e quem
+//   confere é o scripts/piscadas.js da skill.
+// ---------------------------------------------------------------------
+const AntiPisca = (() => {
+  const GRANDE = 1.2, AREA_MIN = 2e-5, LADO_MIN = 0.0006;
+  let PERTO, PERTO_G, FOLGA, FOLGA_G, JUNTO, LIMITE;                   // escala: 1 no jogo (1 = 1 metro). As ilhas são desenhadas em unidades maiores, com a câmera a centenas delas: lá a folga cresce junto
+  const medida = (k) => { k = k || 1; PERTO = 0.0016 * k; PERTO_G = 0.0045 * k; FOLGA = 0.003 * k; FOLGA_G = 0.008 * k; JUNTO = 0.014 * k; LIMITE = 0.036 * k; };
+  let cap = 0, F = null, nF = 0;                                       // as faces, em listas de números (12 por face): nx, ny, nz, d, 1º triângulo, triângulos, fonte, chave
+  const cabe = () => { if (nF < cap) return; const a = F; cap = Math.max(4096, cap * 2); F = new Float64Array(cap * 8); if (a) F.set(a); };
+  // o canto i da fonte s, no espaço do lugar
+  const canto = (s, i, o, k) => { const q = (s.I ? s.I[i] : i) * 3, P = s.P, x = P[q], y = P[q + 1], z = P[q + 2], e = s.e; if (e) { o[k] = e[0] * x + e[4] * y + e[8] * z + e[12]; o[k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; o[k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } else { o[k] = x; o[k + 1] = y; o[k + 2] = z; } };
+  const v = new Float64Array(9), w = new Float64Array(9);
+  // junta os triângulos em faces (os dois de um retângulo viram uma) e guarda o plano de cada uma
+  function lerFaces(s, iS) {
+    const n = s.I ? s.I.length : s.P.length / 3, P = s.P, I = s.I, vira = s.vira ? -1 : 1; let ant = -1, ultimo = -1;
+    for (let t = 0; t + 2 < n; t += 3) {
+      canto(s, t, v, 0); canto(s, t + 1, v, 3); canto(s, t + 2, v, 6);
+      const ax = v[3] - v[0], ay = v[4] - v[1], az = v[5] - v[2], bx = v[6] - v[0], by = v[7] - v[1], bz = v[8] - v[2]; let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.sqrt(nx * nx + ny * ny + nz * nz) * vira;
+      if (!(l > 1e-8 || l < -1e-8)) continue; nx /= l; ny /= l; nz /= l; const d = nx * v[0] + ny * v[1] + nz * v[2];
+      if (ultimo === t - 3 && ant >= 0) {                              // é a outra metade do retângulo de antes?
+        const a = ant * 8; if (F[a + 5] === 1 && nx * F[a] + ny * F[a + 1] + nz * F[a + 2] > 0.999999 && Math.abs(F[a + 3] - d) < 2e-5) {
+          let c = 0; for (let i = t - 3; i < t; i++) for (let j = t; j < t + 3; j++) { const p = (I ? I[i] : i) * 3, q = (I ? I[j] : j) * 3; if (p === q || (P[p] === P[q] && P[p + 1] === P[q + 1] && P[p + 2] === P[q + 2])) { c++; break; } }
+          if (c >= 2) { F[a + 5] = 2; ultimo = -1; continue; }
+        }
+      }
+      cabe(); const a = nF * 8; F[a] = nx; F[a + 1] = ny; F[a + 2] = nz; F[a + 3] = d; F[a + 4] = t; F[a + 5] = 1; F[a + 6] = iS; F[a + 7] = ((Math.round(nx * 90) + 90) * 181 + Math.round(ny * 90) + 90) * 181 + Math.round(nz * 90) + 90; ant = nF++; ultimo = t;
+    }
+  }
+  // a área em que dois triângulos (em 2D) se cobrem
+  const cobre = (A, i, B, j) => {
+    let P = [A[i], A[i + 1], A[i + 2], A[i + 3], A[i + 4], A[i + 5]]; const s = (B[j + 2] - B[j]) * (B[j + 5] - B[j + 1]) - (B[j + 3] - B[j + 1]) * (B[j + 4] - B[j]) < 0 ? -1 : 1;
+    for (let k = 0; k < 6 && P.length; k += 2) {
+      const ax = B[j + k], ay = B[j + k + 1], m = (k + 2) % 6, ex = B[j + m] - ax, ey = B[j + m + 1] - ay, N = [], n = P.length;
+      for (let q = 0; q < n; q += 2) { const x = P[q], y = P[q + 1], r = (q + 2) % n, x2 = P[r], y2 = P[r + 1], f = (ex * (y - ay) - ey * (x - ax)) * s, g = (ex * (y2 - ay) - ey * (x2 - ax)) * s; if (f >= 0) N.push(x, y); if (f * g < 0) { const u = f / (f - g); N.push(x + (x2 - x) * u, y + (y2 - y) * u); } }
+      P = N;
+    }
+    let a = 0; for (let q = 0, n = P.length; q < n; q += 2) { const r = (q + 2) % n; a += P[q] * P[r + 1] - P[q + 1] * P[r]; } return Math.abs(a) / 2;
+  };
+  // as duas faces têm a mesma aparência? (a mesma cor, o mesmo material e o mesmo pedaço da textura): então a disputa não aparece
+  const igual = (A, B) => {
+    const s = A.s, r = B.s; if (s.mat !== r.mat || s.tudo) return false; const i = (s.I ? s.I[A.t] : A.t), j = (r.I ? r.I[B.t] : B.t);
+    if (s.C && Math.abs(s.C[i * 3] - r.C[j * 3]) + Math.abs(s.C[i * 3 + 1] - r.C[j * 3 + 1]) + Math.abs(s.C[i * 3 + 2] - r.C[j * 3 + 2]) > 0.012) return false;
+    if (s.N && r.N) { const g = (q, k) => Math.hypot(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]); if (Math.abs(g(s.N, i) - g(r.N, j)) > 0.5) return false; }
+    if (s.U) { const i2 = (s.I ? s.I[A.t + 1] : A.t + 1), j2 = (r.I ? r.I[B.t + 1] : B.t + 1); for (let k = 0; k < 2; k++) if (Math.abs(s.U[i * 2 + k] - r.U[j * 2 + k]) > 1e-4 || Math.abs(s.U[i2 * 2 + k] - r.U[j2 * 2 + k]) > 1e-4) return false; }
+    return true;
+  };
+  function separar(S) {
+    nF = 0; S.forEach((s, i) => { const de = nF; lerFaces(s, i); if (s.dupla) for (let k = de, ate = nF; k < ate; k++) { cabe(); const a = k * 8, b = nF++ * 8; for (let c = 0; c < 8; c++) F[b + c] = c < 4 ? -F[a + c] : F[a + c]; F[b + 5] += 10; F[b + 7] = 181 * 181 * 181 - 1 - F[a + 7]; } }); if (nF < 2) return 0;   // o avesso de quem é visto dos dois lados (rede, alambrado): não anda, os outros é que saem da frente dele
+    const G = new Map(); for (let i = 0; i < nF; i++) { const k = F[i * 8 + 7]; const g = G.get(k); if (g) g.push(i); else G.set(k, [i]); }   // por direção
+    let mexeu = 0;
+    for (const L of G.values()) {
+      if (L.length < 2) continue; L.sort((a, b) => F[a * 8 + 3] - F[b * 8 + 3]);
+      for (let i0 = 0, i1; i0 < L.length; i0 = i1) {
+        i1 = i0 + 1; let tem = false; while (i1 < L.length) { const q = F[L[i1] * 8 + 3] - F[L[i1 - 1] * 8 + 3]; if (q > JUNTO) break; if (q < PERTO_G) tem = true; i1++; }
+        if (tem) mexeu += plano(S, L, i0, i1);
+      }
+    }
+    return mexeu;
+  }
+  // a segunda volta: puxar uma face alarga a caixa 3 mm, e a beirada nova pode encostar em outra. Na rua inteira (muitas faces) não precisa
+  const duas = (S) => { const n = separar(S); return n && nF < 20000 ? n + separar(S) : n; };
+  // um maço de faces no mesmo plano (ou quase): acha quem cobre quem e distribui as alturas
+  function plano(S, L, i0, i1) {
+    const b = L[i0] * 8, ax = Math.abs(F[b]), ay = Math.abs(F[b + 1]), az = Math.abs(F[b + 2]), e = ax >= ay && ax >= az ? 0 : ay >= az ? 1 : 2, U = e === 0 ? 1 : 0, V = e === 2 ? 1 : 2, esc = 1 / Math.max(ax, ay, az), Q = [];
+    for (let i = i0; i < i1; i++) {
+      const f = L[i], a = f * 8, s = S[F[a + 6]], t = F[a + 4], fixo = F[a + 5] > 9, nt = F[a + 5] % 10, q = new Array(nt * 6); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, ar = 0;
+      for (let k = 0; k < nt; k++) { for (let c = 0; c < 3; c++) { canto(s, t + k * 3 + c, w, c * 3); const x = w[c * 3 + U], y = w[c * 3 + V]; q[k * 6 + c * 2] = x; q[k * 6 + c * 2 + 1] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } const z = k * 6; ar += Math.abs((q[z + 2] - q[z]) * (q[z + 5] - q[z + 1]) - (q[z + 3] - q[z + 1]) * (q[z + 4] - q[z])) / 2; }
+      Q.push({ f, s, t, nt, fixo, q, x0, x1, y0, y1, ar: ar * esc, d: F[a + 3], nd: F[a + 3], viz: null, z: 0 });
+    }
+    const X = Q.slice().sort((a, b) => a.x0 - b.x0); let perto = false, vivos = [];
+    for (const A of X) {                                               // varre da esquerda para a direita: só compara com quem ainda não acabou
+      let n = 0; for (let k = 0; k < vivos.length; k++) {
+        const B = vivos[k]; if (B.x1 <= A.x0 + LADO_MIN) continue; vivos[n++] = B;
+        if (A.x1 <= A.x0 + LADO_MIN || B.y0 >= A.y1 - LADO_MIN || B.y1 <= A.y0 + LADO_MIN || Math.abs(A.d - B.d) > JUNTO || F[A.f * 8] * F[B.f * 8] + F[A.f * 8 + 1] * F[B.f * 8 + 1] + F[A.f * 8 + 2] * F[B.f * 8 + 2] < 0.999998 || (A.s.po !== B.s.po) || (A.s.semZ && B.s.semZ) || igual(A, B)) continue;
+        let ar = 0; for (let i = 0; i < A.nt; i++) for (let j = 0; j < B.nt; j++) ar += cobre(A.q, i * 6, B.q, j * 6); if (ar * esc < AREA_MIN) continue;
+        const m = Math.min(A.ar, B.ar), solto = ar * esc < 0.6 * m && Math.abs(A.ar - B.ar) < 0.1 * m; (A.viz || (A.viz = [])).push(B, solto); (B.viz || (B.viz = [])).push(A, solto); if (Math.abs(A.d - B.d) < (Math.min(A.ar, B.ar) > GRANDE ? PERTO_G : PERTO)) perto = true;
+      }
+      vivos.length = n; vivos.push(A);
+    }
+    if (!perto) return 0;
+    Q.sort((a, b) => a.d - b.d); let z = 0; Q.forEach((A, i) => { if (i && A.d - Q[i - 1].d > 2e-4) z++; A.z = z; }); Q.sort((a, b) => a.z - b.z || b.fixo - a.fixo || (Math.abs(a.ar - b.ar) > 1e-6 ? b.ar - a.ar : a.f - b.f));   // de baixo para cima; no mesmo plano, a maior primeiro
+    let mexeu = 0; const postas = new Set();
+    for (const A of Q) {
+      if (A.viz && !A.fixo) for (let volta = 0, sobe = true; sobe && volta < 40; volta++) { sobe = false; for (let i = 0; i < A.viz.length; i += 2) { const B = A.viz[i]; if (!postas.has(B)) continue; const g = Math.min(A.ar, B.ar) > GRANDE, p = (g ? PERTO_G : PERTO) - 1e-6; if (A.nd < B.nd + p && !(A.viz[i + 1] && A.z === B.z && A.nd <= B.nd - p)) { A.nd = B.nd + (g ? FOLGA_G : FOLGA); sobe = true; } } }   // solto: duas peças iguais que só se encostam na ponta (os blocos de uma roda) podem ficar uma acima ou abaixo da outra, senão a fila inteira vira escada
+      postas.add(A); if (A.nd > A.d + 1e-7 && A.nd < A.d + LIMITE) { const a = A.f * 8; A.s.mover(A, F[a], F[a + 1], F[a + 2], A.nd - A.d); mexeu++; }
+    }
+    return mexeu;
+  }
+  // puxa a face para a frente e leva junto os cantos vizinhos da mesma caixa, para a caixa não abrir uma fresta
+  function puxar(P, I, N, t, nt, dx, dy, dz) {
+    const meus = new Set(), n = I ? I.length : P.length / 3; for (let i = t; i < t + nt * 3; i++) meus.add(I ? I[i] : i);
+    const cs = []; for (const q of meus) cs.push(P[q * 3], P[q * 3 + 1], P[q * 3 + 2]);
+    const a = Math.max(0, t - 30), b = Math.min(n, t + nt * 3 + 30), junto = new Set();
+    for (let i = a; i < b; i++) { const q = I ? I[i] : i; if (meus.has(q) || junto.has(q)) continue; const x = P[q * 3], y = P[q * 3 + 1], z = P[q * 3 + 2]; for (let k = 0; k < cs.length; k += 3) if (cs[k] === x && cs[k + 1] === y && cs[k + 2] === z) { if (N && Math.abs(N[q * 3] * dx + N[q * 3 + 1] * dy + N[q * 3 + 2] * dz) > 0.02 * Math.hypot(dx, dy, dz)) break; junto.add(q); break; } }
+    for (const L of [meus, junto]) for (const q of L) { P[q * 3] += dx; P[q * 3 + 1] += dy; P[q * 3 + 2] += dz; }
+  }
+  function peca(P, N, C, U, I, tudo, escala) {
+    medida(escala);
+    if (P.length < 27 && !(P.length > 18)) return 0;
+    const s = { P, N, C, U: U && U.length ? U : null, I: I || null, e: null, mat: 0, po: 0, semZ: false, tudo: !!tudo }; s.mover = (A, nx, ny, nz, h) => puxar(P, s.I, N, A.t, A.nt, nx * h, ny * h, nz * h);
+    return duas([s]);
+  }
+  const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), im = new THREE.Matrix4(), mi = new THREE.Matrix4();
+  function lugar(raiz, o) {
+    o = o || {}; medida(o.escala); const S = [], usos = new Map(), malhas = []; for (const x of o.pecas || [raiz]) x.updateWorldMatrix(true, true); inv.copy(raiz.matrixWorld).invert(); let longe = null;
+    const anda = (x) => { if ((!x.visible && !o.escondidos) || x.userData.boneco || x.userData.semAntiPisca || (o.pula && o.pula(x))) return; if (x.isMesh && !x.isSkinnedMesh && x.geometry && x.geometry.attributes.position) { malhas.push(x); let u = usos.get(x.geometry); if (!u) usos.set(x.geometry, u = { n: 0, det: Math.abs(x.matrixWorld.determinant()) / Math.abs(raiz.matrixWorld.determinant()), igual: !x.isInstancedMesh, foi: new Map() }); u.n++; if (x.isInstancedMesh || Math.abs(Math.abs(x.matrixWorld.determinant()) / Math.abs(raiz.matrixWorld.determinant()) - u.det) > 0.02 * u.det) u.igual = false; } for (const c of x.children) anda(c); };
+    for (const x of o.pecas || [raiz]) anda(x);
+    for (const x of malhas) {
+      const g = x.geometry, A = g.attributes, m = Array.isArray(x.material) ? null : x.material; if (!m || m.colorWrite === false || m.isShadowMaterial || m.depthTest === false || g.drawRange.start || g.drawRange.count !== Infinity) continue;
+      const solta = (q) => { if (!q || !q.escala) return null; const L = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) { L[i * 3] = q.getX(i); L[i * 3 + 1] = q.getY(i); L[i * 3 + 2] = q.getZ(i); } return L; };   // a cor da peça compacta (AtributoCurto)
+      const lista = (q, t) => (q && !q.isInterleavedBufferAttribute && q.itemSize === t && q.array.length >= q.count * t ? q.array : null), P = lista(A.position, 3); if (!P || Object.keys(g.morphAttributes).length || P.length > (o.teto || 900000)) continue;
+      const s = { P, N: null, C: m.vertexColors ? lista(A.color, 3) || solta(A.color) : null, U: m.map ? lista(A.uv, 2) : null, I: g.index ? g.index.array : null, mat: m, po: m.polygonOffset ? m.polygonOffsetFactor * 1000 + m.polygonOffsetUnits : 0, semZ: !m.depthWrite, dupla: m.side === THREE.DoubleSide }; if (m.vertexColors && !s.C) continue;
+      rel.multiplyMatrices(inv, x.matrixWorld);
+      if (!longe) { canto(Object.assign({}, s, { e: rel.elements }), 0, v, 0); longe = [v[0], v[1], v[2]]; } rel.elements[12] -= longe[0]; rel.elements[13] -= longe[1]; rel.elements[14] -= longe[2];   // a conta do plano é feita perto do zero: os interiores ficam a 6 km, e lá um plano inclinado perderia os milímetros
+      // quem é movido inteiro (uma cópia de InstancedMesh, ou a mesma geometria em tamanhos diferentes): só anda o que falta naquela direção
+      const inteiro = (li, passo) => { const foi = [0, 0, 0]; return (F1, nx, ny, nz, h) => { const k = h - (foi[0] * nx + foi[1] * ny + foi[2] * nz); if (k < 1e-7) return; nx *= k; ny *= k; nz *= k; foi[0] += nx; foi[1] += ny; foi[2] += nz; passo(li[0] * nx + li[4] * ny + li[8] * nz, li[1] * nx + li[5] * ny + li[9] * nz, li[2] * nx + li[6] * ny + li[10] * nz); }; };
+      if (x.isInstancedMesh) {
+        const li = mi.copy(rel).invert().elements.slice(), at = x.instanceMatrix, a = at.array;
+        for (let i = 0; i < Math.min(x.count, o.copias || 80); i++) { x.getMatrixAt(i, im); im.premultiply(rel); const j = i * 16; S.push(Object.assign({}, s, { e: im.elements.slice(), vira: im.determinant() < 0, mat: x.instanceColor ? {} : m, mover: inteiro(li, (dx, dy, dz) => { a[j + 12] += dx; a[j + 13] += dy; a[j + 14] += dz; at.needsUpdate = true; }) })); }
+        continue;
+      }
+      s.e = rel.elements.slice(); const det = rel.determinant(); s.vira = det < 0; const U = usos.get(g);
+      if (U.n === 1 || (U.igual && Math.abs(U.det - 1) < 0.02)) {            // a mesma geometria em várias peças do mesmo tamanho: a face anda uma vez só, para todas
+        const li = mi.copy(rel).invert().elements.slice(), N = lista(A.normal, 3); s.mover = (F1, nx, ny, nz, h) => { if (U.n > 1) { const f = U.foi.get(F1.t) || 0; if (h <= f) return; U.foi.set(F1.t, h); h -= f; } nx *= h; ny *= h; nz *= h; puxar(P, s.I, N, F1.t, F1.nt, li[0] * nx + li[4] * ny + li[8] * nz, li[1] * nx + li[5] * ny + li[9] * nz, li[2] * nx + li[6] * ny + li[10] * nz); A.position.needsUpdate = true; };
+      } else s.mover = inteiro(mi.multiplyMatrices(inv, x.parent.matrixWorld).invert().elements.slice(), (dx, dy, dz) => { x.position.x += dx; x.position.y += dy; x.position.z += dz; if (x.matrixAutoUpdate) x.updateMatrix(); else { const M = x.matrix.elements; M[12] += dx; M[13] += dy; M[14] += dz; } x.matrixWorldNeedsUpdate = true; });
+      S.push(s);
+    }
+    return duas(S);
+  }
+  // o que entrou na cena desde a última vez (um lugar, um cenário de cena, o estádio), conferido uma vez só. Chamado antes de cada desenho: sem nada novo, é só olhar as marcas.
+  //   tudo = true (quando a tela vai abrir): confere de novo o grupo que ganhou peças depois
+  function cena(sc, tudo) {
+    let L = null; const L0 = sc.children;
+    for (let i = 0; i < L0.length; i++) {
+      const g = L0[i], u = g.userData; if (!g.visible || u.boneco || u.semAntiPisca || (u.antiPisca != null && !tudo) || g.isLight || g.isSprite || g.isCamera || g.isPoints || g.isLine) continue;
+      let n = 0; if (u.antiPisca != null) { g.traverse((x) => { if (x.isMesh) n++; }); if (n === u.antiPisca) continue; } else if (g.children.length) g.traverse((x) => { if (x.isMesh) n++; }); else n = 1;
+      u.antiPisca = n; (L || (L = [])).push(g);
+    }
+    return L ? lugar(sc, { pecas: L }) : 0;
+  }
+  const seguro = (f) => (...a) => { try { return f(...a); } catch (e) { console.warn('[AntiPisca]', e); return 0; } };
+  return { peca: seguro(peca), lugar: seguro(lugar), cena: seguro(cena) };
+})();
+// ---------------------------------------------------------------------
 // DESEMPENHO: "lote" de caixas. Cada objeto separado na cena custa uma chamada de desenho
 // (e caixa com material diferente em cada face custa 6!). O lote junta várias caixas numa
 // malha só: a cor de cada caixa vai nos vértices e as faces com desenho (rosto, camisa)
@@ -1938,6 +2097,7 @@ class Lote {
     return this;
   }
   malha(material) {
+    AntiPisca.peca(this.pos, this.nor, this.cor, this.uv, this.idx, this.tudo);   // (9.1.0) nenhuma face disputa o lugar com outra
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
@@ -6508,7 +6668,7 @@ function atualizarSombrasFundidas() {
   SOMBRAS_INST.instanceMatrix.needsUpdate = true;
 }
 // (8.23.0) o lote das peças de um boneco: nenhuma face fica no mesmo plano de outra (Lote.semDisputa). A manga comprida, o antebraço e a mão têm larguras diferentes de propósito
-function loteBoneco(cx) { const L = new Lote(UV_BRANCO); L.cx = cx ? cx.slice() : []; return L; }
+function loteBoneco(cx) { const L = new Lote(UV_BRANCO); L.cx = cx ? cx.slice() : []; L.tudo = true; return L; }   // (9.1.0) tudo: o AntiPisca passa depois e separa o que sobrou (peça girada, peça da mesma cor que ainda vai ser pintada: calça, regata)
 function makeAthlete(o) {
   const raiz = new THREE.Group();
   raiz.rotation.order = 'YXZ';                    // primeiro gira (Y), depois inclina/cai
@@ -6560,7 +6720,7 @@ function makeAthlete(o) {
     const joelho = new THREE.Group();
     joelho.position.set(0, -0.28, 0); joelho.rotation.order = 'ZXY'; joelho.visible = false;
     const LK = loteBoneco();                 // mesmas peças, agora medidas a partir do joelho
-    if (meiao === 0) { LK.caixa(0.2, 0.2, 0.2, pele, 0, -0.1, 0); LK.caixa(0.22, 0.14, 0.22, hex(o.meia), 0, -0.27, 0); }
+    if (meiao === 0) { LK.caixa(0.2, 0.2, 0.194, pele, 0, -0.1, 0); LK.caixa(0.22, 0.14, 0.22, hex(o.meia), 0, -0.27, 0); }
     else LK.caixa(0.22, 0.34, 0.22, hex(o.meia), 0, -0.17, 0);
     LK.caixa(0.32, 0.12, 0.24, botaCor, 0.04, -0.38, 0, botaUV);
     LK.caixa(0.33, 0.03, 0.25, corSola, 0.04, -0.435, 0); extrasBota(LK, 0.28);
@@ -6879,7 +7039,7 @@ function usarCabeca(m, ang) {
   m.cabeca.rotation.z = liga ? ang : 0;
 }
 const SHADOW_GEO = new THREE.CircleGeometry(0.38, 10);
-const SHADOW_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false });
+const SHADOW_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // (9.1.0) polygonOffset: a sombra fica a 2 cm do chão, a mesma altura de tapete e capacho, e piscava em cima deles. Toda sombra de chão leva isto
 
 // Formação, nomes e cores dos times vêm dos DADOS da partida (FORMACOES, TIMES, NOMES).
 const players = [];
@@ -7682,7 +7842,7 @@ const BALL_GEO = (() => {
 })();
 const BALL_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const BALL_SHADOW_GEO = new THREE.CircleGeometry(CONFIG.BALL_R * 1.3, 8);
-const BALL_SHADOW_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false });
+const BALL_SHADOW_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 function makeBallMesh() {
   const m = new THREE.Mesh(BALL_GEO, BALL_MAT); scene.add(m);
   const s = new THREE.Mesh(BALL_SHADOW_GEO, BALL_SHADOW_MAT); s.rotation.x = -Math.PI / 2; scene.add(s);
@@ -21486,7 +21646,7 @@ function frame(now) {
   // (8.1.11) na entrada do aviso (0,35 s, com o jogo quase parado atrás do clarão), o aparelho que não segura 60 quadros desenha o 3D um quadro sim, outro não: a placa de vídeo fica livre para a animação
   const folga3D = Epico.entrando && rdt > 0.0195 && !ReplayVideo.gravando && (frame.folga = !frame.folga);
   if (!RENDER_PAUSADO && semDonoDoQuadro()) quadroPreto();
-  else if (!RENDER_PAUSADO && !folga3D) { if (GRAFICOS.motor) GRAFICOS.motor.desenhar(rdt); else renderer.render(scene, camera); if (ReplayVideo.gravando) ReplayVideo.quadro(); }   // (7.6.6) o vídeo do replay copia o quadro logo depois de desenhar                // (uma tela inteira por cima, como a vinheta das copas: não desenha o 3D escondido)
+  else if (!RENDER_PAUSADO && !folga3D) { AntiPisca.cena(scene); if (GRAFICOS.motor) GRAFICOS.motor.desenhar(rdt); else renderer.render(scene, camera); if (ReplayVideo.gravando) ReplayVideo.quadro(); }   // (7.6.6) o vídeo do replay copia o quadro logo depois de desenhar                // (uma tela inteira por cima, como a vinheta das copas: não desenha o 3D escondido)
   radarT += rdt;
   if (radarT > 0.066) { radarT = 0; drawRadar(); }
   updateHUD();
@@ -21685,6 +21845,7 @@ function montarEstadio(op) {
     return;
   }
   ESTADIO_CHAVE = '';
+  delete ESTADIO.userData.antiPisca;               // (9.1.0) o grupo é sempre o mesmo: o estádio novo precisa ser conferido de novo (AntiPisca.cena)
   while (ESTADIO.children.length) {
     const o = ESTADIO.children.pop();
     o.traverse((q) => { if (q.geometry) q.geometry.dispose(); if (q.material && q.material.map && q.material !== crowd.material) q.material.map.dispose(); });

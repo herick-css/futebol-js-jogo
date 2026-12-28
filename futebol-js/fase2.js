@@ -625,7 +625,7 @@
       for (const mesh of meshes) { const at = mesh && mesh.geometry && mesh.geometry.attributes.color; if (!at) continue; for (let i = 0; i < at.count; i++) at.setXYZ(i, r, g, b); at.needsUpdate = true; }
     }
   }
-  // peças extras coladas no corpo (saia, capuz, jaqueta, jardineira)
+  // peças extras coladas no corpo (saia, capuz, jaqueta, jardineira). (9.1.0) nenhuma medida pode ser IGUAL à do corpo (0,32 x 0,58, topo em 1,32) nem à do calção (0,34 x 0,6): no mesmo plano as duas piscam
   function extrasRoupa(m, R, c, pele) {
     const L = new Lote(); let tem = false;
     const F = (w, h, d, cor, x, y, z) => { L.caixa(w, h, d, hexN(cor), x, y, z); tem = true; };
@@ -638,11 +638,11 @@
     }
     // (7.1.12) a barra por cima da calça agora é a barraRoupa (com textura); o bolso canguru e o zíper são pintados (estampar)
     if (R.solta && R.t === 'saia') { F(0.37, 0.22, 0.63, c[0], 0, 0.72, 0); F(0.38, 0.05, 0.64, sombra(c[0], 0.88), 0, 0.615, 0); }   // jaqueta com saia: a barra cai por cima da saia
-    if (R.regata || R.top) { F(0.327, 0.1, 0.24, pele, 0, 1.27, 0); }              // decote fundo (frente e costas); os braços ficam de fora
-    if (R.top) F(0.327, 0.27, 0.587, pele, 0, 0.875, 0);                           // top curto: a barriga aparece
+    if (R.regata || R.top) { F(0.327, 0.106, 0.24, pele, 0, 1.27, 0); }              // decote fundo (frente e costas); os braços ficam de fora
+    if (R.top) F(0.327, 0.262, 0.587, pele, 0, 0.875, 0);                          // top curto: a barriga aparece
     if (R.capuz) F(0.2, 0.3, 0.5, sombra(c[0], 0.85), -0.2, 1.42, 0);                 // o capuz caído nas costas
     if (R.jaqueta) F(0.06, 0.12, 0.5, c[2], 0.165, 1.32, 0);                          // a gola alta da jaqueta
-    if (R.t === 'macacao') { F(0.345, 0.06, 0.6, c[1], 0, 0.8, 0); F(0.02, 0.05, 0.07, c[1], 0.172, 0.8, 0); }   // cinto dourado na cintura
+    if (R.t === 'macacao') { F(0.346, 0.06, 0.606, c[1], 0, 0.8, 0); F(0.02, 0.05, 0.07, c[1], 0.172, 0.8, 0); }   // cinto dourado na cintura
     if (R.t === 'jardineira') { F(0.04, 0.36, 0.44, c[1], 0.17, 1.0, 0); F(0.04, 0.3, 0.07, c[1], 0.17, 1.28, 0.15); F(0.04, 0.3, 0.07, c[1], 0.17, 1.28, -0.15); }
     if (tem) m.corpo.add(L.malha(MAT_CORES));
     barraRoupa(m, R, c);
@@ -913,7 +913,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     m.etiqueta.visible = false; m.sombra.visible = false;
     grupo.add(m.raiz);
     const A = { m, opt: o, x: 0, y: 0, z: 0, yaw: Math.PI / 2, yawAlvo: Math.PI / 2, rota: null, rotaRes: null, vel: 1.9, fase: 0, fala: false, pose: 'pe', assento: 0.46, oculto: false, extra: 0, seguir: true };
-    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.3 * (o.escala / 0.9), 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.34, depthWrite: false }));
+    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.3 * (o.escala / 0.9), 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     blob.rotation.x = -Math.PI / 2; grupo.add(blob); A.blob = blob;
     S.elenco.push(A);
     return A;
@@ -1167,7 +1167,7 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     let bola = null, bolaSombra = null;
     if (!fem) {                                                                                                                                            // a bola do quarto tem física (bolaTick)
       bola = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), new THREE.MeshLambertMaterial({ map: texBolaF() })); bola.position.set(0.9, 0.17, 1.6); g.add(bola);
-      bolaSombra = new THREE.Mesh(new THREE.CircleGeometry(0.17, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })); bolaSombra.rotation.x = -Math.PI / 2; bolaSombra.position.set(0.9, 0.02, 1.6); g.add(bolaSombra);
+      bolaSombra = new THREE.Mesh(new THREE.CircleGeometry(0.17, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); bolaSombra.rotation.x = -Math.PI / 2; bolaSombra.position.set(0.9, 0.02, 1.6); g.add(bolaSombra);
     }
     else for (let i = 0; i < 14; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.03), brilho([0xffd92b, 0xff7ab8, 0x7ad8ff, 0xb98bff][i % 4])); l.position.set(-3.7 + i * 0.55, 2.5 - Math.abs(Math.sin(i * 0.5)) * 0.18, -D / 2 + 0.03); g.add(l); }   // luzinhas
     // pôsteres colados na parede (imagens minúsculas, de baixa qualidade, com fita nos cantos)
@@ -2393,7 +2393,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
     const r = modeloPessoa({ ap, fem: true, roupa: roupa[0], cores: roupa[1] }), m = r.m, o = r.opt;
     S.palco.add(m.raiz);
     const A = { m, opt: o, x: 0, y: 0, z: 0, yaw: 0, yawAlvo: 0, rota: null, rotaRes: null, vel: 1.6, fase: 0, fala: false, pose: 'pe', assento: 0.46, oculto: false, extra: 0, seguir: true };
-    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.3, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.34, depthWrite: false }));
+    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.3, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     blob.rotation.x = -Math.PI / 2; S.palco.add(blob); A.blob = blob;
     S.elenco.push(A); return A;
   }

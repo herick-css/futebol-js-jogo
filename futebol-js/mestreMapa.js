@@ -73,7 +73,7 @@
     telhado(w, d, h, cor, x, y, z, ex, beira) { const e = beira == null ? 0.1 : beira, W = w / 2 + e, D = d / 2 + e, yc = y + h; if (ex) { this.quad([x - W, y, z - D], [x + W, y, z - D], [x + W, yc, z], [x - W, yc, z], cor, [0, 1, -1]); this.quad([x - W, y, z + D], [x + W, y, z + D], [x + W, yc, z], [x - W, yc, z], cor, [0, 1, 1]); this.tri([x + W - e, y, z - D + e], [x + W - e, y, z + D - e], [x + W - e, yc, z], mist(cor, '#ffffff', 0.55), [1, 0, 0]); this.tri([x - W + e, y, z - D + e], [x - W + e, y, z + D - e], [x - W + e, yc, z], mist(cor, '#ffffff', 0.55), [-1, 0, 0]); } else { this.quad([x - W, y, z - D], [x - W, y, z + D], [x, yc, z + D], [x, yc, z - D], cor, [-1, 1, 0]); this.quad([x + W, y, z - D], [x + W, y, z + D], [x, yc, z + D], [x, yc, z - D], cor, [1, 1, 0]); this.tri([x - W + e, y, z + D - e], [x + W - e, y, z + D - e], [x, yc, z + D - e], mist(cor, '#ffffff', 0.55), [0, 0, 1]); } return this; }
     get vazio() { return !this.k; }
     get p() { return this._p.subarray(0, this.k); }
-    geometria() { const g = new THREE.BufferGeometry(); for (const [n, a] of [['position', this._p], ['normal', this._n], ['color', this._c]]) g.setAttribute(n, new THREE.BufferAttribute(a.slice(0, this.k), 3)); return g; }
+    geometria() { AntiPisca.peca(this.p, this._n.subarray(0, this.k), this._c.subarray(0, this.k)); const g = new THREE.BufferGeometry(); for (const [n, a] of [['position', this._p], ['normal', this._n], ['color', this._c]]) g.setAttribute(n, new THREE.BufferAttribute(a.slice(0, this.k), 3)); return g; }
     malha(mat) { return new THREE.Mesh(this.geometria(), mat); }
   }
   let MAT = null; const mat = () => MAT || (MAT = new THREE.MeshLambertMaterial({ vertexColors: true }));

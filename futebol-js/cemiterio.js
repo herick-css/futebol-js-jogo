@@ -131,12 +131,12 @@
       const tc = texCascalho(), matC = guardar(new THREE.MeshLambertMaterial({ map: tc, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       const faixa = (x0, x1, z0, z1, y) => {
         const geo = guardar(new THREE.PlaneGeometry(x1 - x0, z1 - z0)), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 2.5, uv.getY(i) * (z1 - z0) / 2.5);
-        const m = new THREE.Mesh(geo, matC); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y || 0.02, (z0 + z1) / 2); grupo.add(m);
+        const m = new THREE.Mesh(geo, matC); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y || 0.008, (z0 + z1) / 2); grupo.add(m);   // (9.1.0) cada caminho 4 mm acima do outro (com 1 mm o cruzamento piscava) e todos abaixo da sombra das pessoas (0,02)
       };
-      faixa(RUA.x + 1.8, X0 + 0.2, ALEIA.z0, ALEIA.z1, 0.018);
+      faixa(RUA.x + 1.8, X0 + 0.2, ALEIA.z0, ALEIA.z1, 0.004);
       faixa(X0 + 0.15, CAPELA.x0 - 0.6, ALEIA.z0, ALEIA.z1);
-      for (const tx of TRAVES) faixa(tx - 0.9, tx + 0.9, Z0 + 0.15, Z1 - 0.15, 0.021);
-      for (const F of FILEIRAS) if (F.f === 2) { const zc = F.gz - F.cab * 1.65; faixa(X0 + 0.15, CAPELA.x0 - 1.6, zc - 0.62, zc + 0.62, 0.019); }
+      for (const tx of TRAVES) faixa(tx - 0.9, tx + 0.9, Z0 + 0.15, Z1 - 0.15, 0.016);
+      for (const F of FILEIRAS) if (F.f === 2) { const zc = F.gz - F.cab * 1.65; faixa(X0 + 0.15, CAPELA.x0 - 1.6, zc - 0.62, zc + 0.62, 0.012); }
       // o muro (o portão no oeste)
       const e = 0.15;
       muro(G, X0 - e, X1 + e, Z0 - e, Z0 + e); muro(G, X0 - e, X1 + e, Z1 - e, Z1 + e); muro(G, X1 - e, X1 + e, Z0 + e, Z1 - e);

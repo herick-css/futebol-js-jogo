@@ -57,7 +57,7 @@
       const p = (y, a, b, s, t, d) => [d + s * a, y, t * b]; dx = dx || 0; for (const [s1, t1, s2, t2, f] of [[1, -1, 1, 1, [1, 0, 0]], [-1, -1, -1, 1, [-1, 0, 0]], [-1, 1, 1, 1, [0, 0, 1]], [-1, -1, 1, -1, [0, 0, -1]]]) G.quad(p(y0, a0, b0, s1, t1, 0), p(y0, a0, b0, s2, t2, 0), p(y1, a1, b1, s2, t2, dx), p(y1, a1, b1, s1, t1, dx), cor, f);
     }
     const dois = (G, a, b, c, d, cor, n) => { G.quad(a, b, c, d, cor, n); G.quad(a, b, c, d, cor, [-n[0], -n[1], -n[2]]); };   // uma lâmina com os dois lados (orelha, pena, asa)
-    const olhos = (G, x, y, z, t) => { const a = G.gt; G.gt = 22; for (const s of [-1, 1]) { G.box(t, t, t * 0.5, '#120e0d', x, y, s * z); G.box(t * 0.35, t * 0.35, t * 0.55, '#f4f4f0', x + t * 0.22, y + t * 0.5, s * z); } G.gt = a; };
+    const olhos = (G, x, y, z, t) => { const a = G.gt; G.gt = 22; for (const s of [-1, 1]) { G.box(t, t, t * 0.5, '#120e0d', x, y, s * z); G.box(t * 0.35, t * 0.35, t * 0.7, '#f4f4f0', x + t * 0.22, y + t * 0.5, s * z); } G.gt = a; };
 
     // as quatro patas de um quadrúpede: coxas (4 a 7) e canelas (8 a 11)
     function patas(novo, E, cor, pe, casco, g) { for (let i = 0; i < 4; i++) { const t = i > 1, C = novo(4 + i); perna(C, 0.06 * g, -E.coxa * 0.4, 0.105 * g * (t ? 1.35 : 1), 0.075 * g, 0.066 * g, 0.056 * g, cor); perna(C, -E.coxa * 0.4, -E.coxa, 0.075 * g, 0.045 * g, 0.056 * g, 0.042 * g, cor); const L = novo(8 + i), h = E.canela; perna(L, 0.02 * g, -h * 0.72, 0.047 * g, 0.035 * g, 0.043 * g, 0.033 * g, pe); L.gt = 22; perna(L, -h * 0.72, -h, 0.040 * g, 0.056 * g, 0.038 * g, 0.048 * g, casco, 0.006 * g); L.gt = 28; } }
