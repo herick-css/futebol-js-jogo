@@ -3404,7 +3404,7 @@
       const temA = typeof CAMPOS !== 'undefined' && CAMPOS.serieA;
       return { genero: mundoG, neutro, mund: Cj && Cj.mund ? (v.comp === 'ic' ? 'inter' : 'mclub') : null,   /* (9.4.0) o tema da abertura: a vinheta, o hino e o pano */ eventosRaros: { final, rival: !!classicoEntre(nosso, adv) }, campo: (estadioA || neutro) ? (temA ? campoA() : 'oficial') : 'serieB', fogos: grande && !!temA && (estadioA || neutro), times: [tA, tB], mandante: casa ? 0 : 1,
         competicao: { tipo: copa ? 'copa' : 'liga', nome: copa ? nomeComp(temp(), v).split(' · ')[0] : MUg && T0.pais && T0.pais !== 'BR' ? MUg.nomeLiga(T0.pais, T0.divNosso) : T(T0.divNosso === 'A' ? 'Brasileirão A' : 'Brasileirão B'), rodada: copa ? 0 : rodDe(T0, T0.divNosso, v.r) + 1, fase: copa ? nomeFase(temp().copas[v.comp], v.fase, nosso) : '', mataMata: copa && !(contJ && MUg && MUg.ehGrupoF(Cj, v.fase)), jogo: contJ && MUg ? (MUg.ehIdaF(Cj, v.fase) ? 'ida' : MUg.ehVoltaF(Cj, v.fase) ? 'volta' : 'unico') : poJ && jg.t ? (jg.t === 1 ? 'ida' : 'volta') : 'unico', placarIda: contJ || poJ ? idaDoNosso(T0, v, nosso) : null, vantagem: poJ && (MUg.jogoAcesso(Cj, jg) || {}).vant && jg.t !== 1 ? (jn.c === nosso ? 0 : 1) : null },
-        dificuldade: difPorEstrelas(T0, nosso, adv), difEstrelas: true, clima: climaDoJogo(nm ? nm.k : mand, v.dia), gramado: 'baixo', horario, duracao: o.duracao, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };   // (8.0.32) a dificuldade pelas estrelas dos dois
+        dificuldade: difPorEstrelas(T0, nosso, adv), difEstrelas: true, clima: climaDoJogo(nm ? nm.k : mand, v.dia), gramado: 'auto', gramaSem: Math.floor((v.dia | 0) / 30) /* (9.6.2) a grama do mandante */, horario, duracao: o.duracao, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };   // (8.0.32) a dificuldade pelas estrelas dos dois
     }
     // ---- A FESTA: o título no gramado (copas e Brasileirão B) e a noite dos prêmios do Brasileirão B
     const vozJog = () => (typeof PERSONAGEM !== 'undefined' && typeof PERSONAGEM.voz === 'number' ? PERSONAGEM.voz : 2);
@@ -5386,7 +5386,7 @@
         const temA = typeof CAMPOS !== 'undefined' && CAMPOS.serieA, h = o.h || 20, horario = h < 15.5 ? 'dia' : h < 18.4 ? 'tarde' : 'noite';
         const cfg = { neutro: !!o.neutro, eventosRaros: { final: !!o.final, rival: false }, campo: temA ? Object.assign({}, CAMPOS.serieA, { modelo: o.modelo || '' }) : 'oficial', fogos: !!o.fogos && !!temA, times: [tA, tB], mandante: o.casa ? 0 : 1,
           competicao: { tipo: o.mata ? 'copa' : 'liga', nome: o.comp || T('Seleção'), rodada: 0, fase: o.fase || '', mataMata: !!o.mata, jogo: 'unico', placarIda: null },
-          dificuldade: difPorEstrelas(null, o.nosso, o.adv), difEstrelas: true, clima: 'seco', gramado: 'baixo', horario, duracao: DUR_JOGO, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };
+          dificuldade: difPorEstrelas(null, o.nosso, o.adv), difEstrelas: true, clima: 'seco', gramado: 'auto' /* (9.6.2) */, horario, duracao: DUR_JOGO, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };
         await api.preto(true, 500); api.sairParaPartida();
         if (o.devFesta) { await festaSelecao(o.nosso, cfg, o.num); return null; }   // (8.0.39) testes: direto para a festa da Copa do Mundo (metro.devFestaMundo)
         try { showToast(o.comp + (o.fase ? ' · ' + o.fase : '')); } catch (e) { /* nada */ }

@@ -69,7 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.6.1';
+const VERSAO_JOGO = '9.6.2';
+// 9.6.2 (pedido do Herick): O CLIMA E O GRAMADO MUDAM A BOLA, E A CHUVA CANCELA O FUTSAL. PISO_BOLA (na seção CLIMA E HORÁRIO): grama curta ou alta, sintético, terra e quadra, cada um seco, na chuva e na neve, com o freio da bola,
+//   o quique, o carrinho, o fôlego e a mão do goleiro. Curta e seca rola mais; curta e molhada desliza; alta e seca trava um pouco; alta e molhada trava bastante; a terra vira lama. A altura da grama é a do mandante
+//   (Gramado.altura), e a partida livre deixa escolher. O cartão compacto da abertura é o gramado.js. O futsal da cidadezinha (a pelada do Biel e o torneio) é cancelado com chuva e remarcado para um dia e uma hora livres na agenda (quadraChuva.js).
 // 9.6.1 (pedido do Herick): O BANCO DE RESERVAS VIVO E A SUBSTITUIÇÃO DE VERDADE (banco.js, novo). Os reservas mudam de posição, conversam, bebem água, aquecem de colete na beira do campo e respondem ao que aconteceu:
 //   gol, trave, defesa, falta, cartão, pênalti, VAR, impedimento, lesão e fim de jogo, cada um do seu jeito e no seu tempo. O técnico tem temperamento, anda na área dele, reclama com o quarto árbitro, instrui quem vai entrar e
 //   cumprimenta quem saiu. A CENA DA TROCA: três aberturas (o bandeirinha com a bandeira, o quarto árbitro conferindo as chuteiras, o juiz parando o jogo), a placa de números, a saída, a torcida, o toque de mãos e a entrada.
@@ -1069,7 +1072,7 @@ const PARTIDA_PADRAO = {
   competicao: { tipo: 'amistoso', nome: 'Amistoso', rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null },
   dificuldade: 'normal',
   clima: 'seco',                    // 'seco' | 'chuva' | 'neve'
-  gramado: 'baixo',                 // 'baixo' | 'alto'
+  gramado: 'baixo',                 // 'baixo' | 'alto' | 'auto' (9.6.2: a altura da grama do mandante, Gramado.altura; cfg.gramaSem = o que muda ao longo do ano)
   horario: 'noite',                 // 'dia' | 'tarde' | 'noite'
   duracao: 300,                     // segundos de relógio: DURACOES.padrao (5 min) ou DURACOES.rapida (3 min)
   usuario: { nome: 'Você', posicao: 'FWD' },   // posição do seu jogador: 'FWD' | 'MID' | 'DEF'
@@ -9896,7 +9899,7 @@ const limiteBolaLonga = () => (campoPequeno() ? 12 : 26);
 // lateral, cruzamento, chutão, no espaço) e CHUTE (passTo). O plano serve para a IA AVALIAR um passe antes de dar
 // (margemPasse: um adversário chega na linha da bola antes dela?). Estilo novo: 'espaco' = enfiada na frente de quem corre.
 // velRasteira(d, vFim): velocidade de saída para a bola rasteira andar d metros e ainda chegar com vFim (atrito do gramado).
-function distRolando(s) { return (s / 0.45 - (1.2 / 0.2025) * Math.log(1 + 0.375 * s)) / Math.max(0.2, ATRITO); }
+function distRolando(s) { return (s / 0.45 - (1.2 / 0.2025) * Math.log(1 + 0.375 * s)) / Math.max(0.2, ATRITO_PASSE); }   // (9.6.2) ATRITO_PASSE: quem passa se adapta ao gramado, mas não por inteiro
 function velRasteira(d, vFim) {
   const alvo = d + distRolando(vFim);
   let lo = vFim, hi = 40;
@@ -11301,7 +11304,7 @@ function updateStamina(u, dt) {
   if (G.state === 'celebrate') { u.stamina = 1; u.exhausted = false; return; }   // na comemoração não cansa
   const livre = partidaLivre(), T = tempoCorrida(u, segundosDeCorrida(u));   // (7.4.15) +6 s para todos; a fadiga vale em toda partida
   if (u.running && Math.hypot(u.vx, u.vz) > 3) {
-    u.stamina = Math.max(0, u.stamina - dt / T);
+    u.stamina = Math.max(0, u.stamina - dt * PISO_MULT[3] / T);   // (9.6.2) o gramado pesado cansa mais
     if (u === user && u.stamina <= 0.01 && !G.piqueExtra && !livre && G.state === 'play' && Espectros.vale('ativoP')) { G.piqueExtra = true; u.stamina = 0.6; Espectros.avisar({ tipo: 'pique' }); }   // (8.16.0) Muito ativo: um pique a mais por jogo, quando o fôlego ia acabar
     u.regenWait = CONFIG.STAMINA_REGEN_DELAY;
     if (u === user && G.state === 'play') G.stats.corridaSeg = (G.stats.corridaSeg || 0) + dt;   // a evolução da história: velocidade e resistência
@@ -11380,7 +11383,7 @@ function atualizarFolegoIA(p, dt, spd, des) {
   const base = (PARTIDA.criancas ? CONFIG.CRIANCA_CORRIDA : livre ? CONFIG.LIVRE_CORRIDA : CONFIG.AI_RUN_TIME) + CORRIDA_EXTRA;
   const T = tempoCorrida(p, (base * Math.min(1, fh(p, 'resistencia')) + extraFolego(hab(p, 'resistencia'))) / Math.max(0.6, fh(p, 'velocidade')));
   if (corre) {
-    p.stamina = Math.max(0, p.stamina - dt / T);
+    p.stamina = Math.max(0, p.stamina - dt * PISO_MULT[3] / T);   // (9.6.2)
     p.regenWait = 0.6;
     if (p.stamina <= 0.005 && !p.exhausted) { p.stamina = 0; p.exhausted = true; p.cansadoT = 2.5; p.cansVar = Math.floor(Math.random() * 5); }
   } else {
@@ -11485,7 +11488,7 @@ function updatePlayers(dt) {
       if (p.impacto.t >= p.impacto.dur) p.impacto = null;
       else { const f = 1 - p.impacto.t / p.impacto.dur; des = { vx: p.impacto.nx * 1.5 * f, vz: p.impacto.nz * 1.5 * f }; p.anim += dt * 4; }
     }
-    if (p.slideT > 0) { const v = lerp(1.5, 9, p.slideT / p.slideDur); des = { vx: p.slideDX * v, vz: p.slideDZ * v }; }
+    if (p.slideT > 0) { const v = lerp(1.5, 9, p.slideT / p.slideDur) * PISO_MULT[2]; des = { vx: p.slideDX * v, vz: p.slideDZ * v }; }   // (9.6.2) no molhado o carrinho escorrega mais
     if (p.bloqueio) {                               // bloqueando: um passo rápido para a linha da bola e fica
       const Bq = p.bloqueio, pt = Bq.ponto;
       if (pt && Bq.t < 0.3) { const dx = pt.x - p.x, dz = pt.z - p.z, d = Math.hypot(dx, dz); des = d > 0.3 ? { vx: dx / d * Math.min(4, d * 6), vz: dz / d * Math.min(4, d * 6) } : { vx: 0, vz: 0 }; }
@@ -12186,7 +12189,7 @@ function jeitoDaDefesa(gk, sp3, noCorpo) {
   if (ball.y > 1.85) enc *= 0.65;
   if (sp3 > 22) enc *= 0.7; else if (sp3 < 14) enc = Math.min(0.95, enc + 0.3);
   if (Math.abs(ball.spinSide) > 0.35) enc *= 0.85;
-  enc = clamp(enc * Math.sqrt(fh(gk, 'goleiro')), 0.12, 0.95);
+  enc = clamp(enc * Math.sqrt(fh(gk, 'goleiro')) * PISO_MULT[4], 0.12, 0.95);   // (9.6.2) a bola molhada escapa da mão
   if (Math.random() < enc) return 'encaixa';
   const alto = ball.y > 1.85, r = Math.random();
   if (alto) return r < 0.5 ? 'tapa' : r < 0.8 ? 'espalma' : 'rebote';
@@ -18620,8 +18623,10 @@ const SaidaBola = (() => {
     panoEl.style.transition = 'opacity ' + ms + 'ms linear'; panoEl.style.opacity = on ? '1' : '0'; await espera(ms + 20); if (!on && panoEl) { panoEl.remove(); panoEl = null; }
   }
   const feito = () => !G.sorteio || G.sorteio.feito;
-  const nova = () => { largar(); G.saida = 0; G.sorteio = { feito: false }; };
-  function largar() { if (C) { const c = C; C = null; setLetterbox(false); try { c.fechar(); } catch (e) { console.warn('[Sorteio]', e); } } if (panoEl) { panoEl.remove(); panoEl = null; } }
+  // (9.6.2) o cartão do clima e do gramado (gramado.js): na entrada dos times ou, sem ela, no começo do sorteio
+  const cartaoCampo = (on) => { Fases.carregar('gramado').then((m) => { if (on) m.mostrar(); else m.esconder(); }).catch((e) => console.warn('[Gramado] o cartão não veio:', e)); };
+  const nova = () => { largar(); G.saida = 0; G.sorteio = { feito: false }; Fases.carregar('gramado').catch(() => null); };   // (9.6.2) o cartão do clima e do gramado
+  function largar() { cartaoCampo(false); if (C) { const c = C; C = null; setLetterbox(false); try { c.fechar(); } catch (e) { console.warn('[Sorteio]', e); } } if (panoEl) { panoEl.remove(); panoEl = null; } }
   const guardar = (t) => { G.saida = t ? 1 : 0; if (G.sorteio) G.sorteio.feito = true; };
   // os times no lugar para a saída de quem ganhou (o apito toca depois, com a tela já no jogo)
   function aplicar() { const a = window.__semApito; window.__semApito = true; try { kickoff(G.saida | 0); } finally { window.__semApito = a; window.__apitoPendente = false; } snapCamera(); }
@@ -18639,8 +18644,8 @@ const SaidaBola = (() => {
     largarCena(); if (deFora) return pulou;
     aplicar(); setLetterbox(false); await espera(60); await pano(false, 260); if (pulou) avisar();
   }
-  const largarCena = () => { if (C) { const c = C; C = null; try { c.fechar(); } catch (e) { console.warn('[Sorteio]', e); } } };
-  return { nova, feito, preparar, rodar, aplicar, sortear, avisar, largar, escolheVoce: () => { const u = PARTIDA && PARTIDA.usuario || {}; return !!(user && !user.out && user.team === 0 && players.includes(user) && !G.espectador && u.capitao !== false); } };
+  const largarCena = () => { cartaoCampo(false); if (C) { const c = C; C = null; try { c.fechar(); } catch (e) { console.warn('[Sorteio]', e); } } };
+  return { cartaoCampo, nova, feito, preparar, rodar, aplicar, sortear, avisar, largar, escolheVoce: () => { const u = PARTIDA && PARTIDA.usuario || {}; return !!(user && !user.out && user.team === 0 && players.includes(user) && !G.espectador && u.capitao !== false); } };
 })();
 
 function resetMatch() {
@@ -21886,6 +21891,7 @@ function resolverPartida(cfg = {}) {
   P.campo.jogadores = clamp(Math.round(P.campo.jogadores || 7), 4, 11);
   P.regras = Object.assign({}, REGRAS_PADRAO, P.campo.regras || {}, cfg.regras || {});
   P.timesObj = P.times.map((t) => (typeof t === 'string' ? TIMES[t] : t));
+  if (P.gramado === 'auto') P.gramado = Gramado.altura(P.timesObj[P.mandante || 0], P.campo, cfg.gramaSem);   // (9.6.2) a grama do mandante
   // Uniformes: se as camisas forem parecidas, o visitante (ou o time 1) usa o reserva.
   const U0 = P.timesObj[0].uniforme, U1 = P.timesObj[1].uniforme;
   //   Com desenho (modelo), conta o desenho todo: listrada alvinegra x listrada alvinegra também se confunde. O reserva só entra se ajudar.
@@ -22016,7 +22022,7 @@ function construirQuadraFutsal(op) {
 
 // Estádio de novo (campo novo, cores de torcida novas, mais ou menos gente).
 let ESTADIO_CHAVE = '';                            // (8.0.53) o estádio que está montado agora (para reaproveitar na troca de uniforme)
-function chaveEstadio() { try { const c = PARTIDA.campo || {}, m = PARTIDA.timesObj && PARTIDA.timesObj[PARTIDA.mandante || 0]; return [c.estadio || 'arena', c.modelo || '', c.visual || '', c.nome || '', PARTIDA.arredor || '', c.gramado || '', PARTIDA.horario || '', PARTIDA.clima || '', m ? m.nome : ''].join('|'); } catch (e) { return ''; } }
+function chaveEstadio() { try { const c = PARTIDA.campo || {}, m = PARTIDA.timesObj && PARTIDA.timesObj[PARTIDA.mandante || 0]; return [c.estadio || 'arena', c.modelo || '', c.visual || '', c.nome || '', PARTIDA.arredor || '', c.gramado || PARTIDA.gramado || '', PARTIDA.horario || '', PARTIDA.clima || '', m ? m.nome : ''].join('|'); } catch (e) { return ''; } }
 function montarEstadio(op) {
   /* 'futsal' usa buildArredores('society') com visual próprio */
   // (8.0.53, pedido do Herick: "para sair da tela do uniforme está demorando muito") Na tela de enfrentamento, trocar o uniforme monta a
@@ -22633,9 +22639,9 @@ const nomeTatica = (team) => { const t = PARTIDA && PARTIDA.tat ? PARTIDA.tat[te
 // ---------------------------------------------------------------------
 // CLIMA E HORÁRIO
 //   horário: céu, névoa e luzes (dia claro, tarde alaranjada, noite com refletores)
-//   clima: seco / chuva (gotas, céu mais escuro, bola corre mais e quica menos) /
-//          neve (flocos, gramado com manchas brancas, bola mais lenta)
-//   gramado: alto (bola rola menos) / baixo
+//   clima: seco / chuva (gotas, céu mais escuro) / neve (flocos, gramado com manchas brancas)
+//   gramado: alto / baixo
+//   (9.6.2, pedido do Herick) o que a bola faz sai da tabela PISO_BOLA (logo abaixo): o piso, a altura da grama e o clima JUNTOS, como na vida real.
 //   ATRITO multiplica o freio da bola no chão (updateBall, pontoDeEncontro, previsões).
 // ---------------------------------------------------------------------
 let ATRITO = 1, QUIQUE = 0.5;
@@ -22645,10 +22651,44 @@ const HORARIOS = {
   noite: { ceu: 0x0c1b2b, luzCeu: [0xdfeeff, 0x23401c, 0.85], sol: [0xffffff, 0.75], solPos: [15, 40, 20], lampadas: 0xfff3c4, nevoa: [45, 140] },
 };
 const CLIMAS = {
-  seco:  { nome: 'Seco', atrito: 1, quique: 0.5, escurece: 0, nevoaPerto: 1 },
-  chuva: { nome: 'Chuva', atrito: 0.72, quique: 0.35, escurece: 0.35, nevoaPerto: 0.75 },
-  neve:  { nome: 'Neve', atrito: 1.45, quique: 0.3, escurece: 0.15, nevoaPerto: 0.8 },
+  seco:  { nome: 'Seco', escurece: 0, nevoaPerto: 1 },
+  chuva: { nome: 'Chuva', escurece: 0.35, nevoaPerto: 0.75 },
+  neve:  { nome: 'Neve', escurece: 0.15, nevoaPerto: 0.8 },
 };
+// (9.6.2, pedido do Herick: "determine, assim como na vida real, efeitos para clima e gramado") O QUE CADA PISO FAZ COM A BOLA E COM QUEM JOGA
+//   [atrito, quique, carrinho, fôlego, mão do goleiro]
+//     atrito ... o freio da bola no chão: abaixo de 1 rola mais, acima de 1 trava (1 = a bola de sempre; a escola e os treinos ficam nele)
+//     quique ... quanto da velocidade de queda volta para cima
+//     carrinho . quanto o carrinho escorrega
+//     fôlego ... o quanto correr cansa (a grama alta encharcada, a lama e a neve pesam na perna)
+//     mão ...... a chance de o goleiro encaixar (a bola molhada escapa: mais rebote)
+//   grama curta e seca: a bola rola mais · curta e molhada: desliza, rápida e baixa · alta e seca: trava um pouco · alta e molhada: trava bastante e quase não quica
+//   terra batida: seca, quica mais; com chuva vira lama · sintético: o molhado desliza · quadra: o piso duro, igual para os dois lados. Vale para os dois times.
+const PISO_BOLA = {
+  curta:     { seco: [0.86, 0.52, 1, 1, 1],       chuva: [0.8, 0.34, 1.2, 1.03, 0.84],   neve: [1.42, 0.3, 1.05, 1.12, 0.9] },
+  alta:      { seco: [1.28, 0.42, 0.92, 1.05, 1], chuva: [1.8, 0.24, 1.08, 1.14, 0.84],  neve: [1.9, 0.22, 0.95, 1.18, 0.9] },
+  sintetico: { seco: [0.94, 0.55, 0.9, 1, 1],     chuva: [0.8, 0.42, 1.15, 1.02, 0.86],  neve: [1.38, 0.32, 1.05, 1.1, 0.9] },
+  terra:     { seco: [0.95, 0.56, 0.95, 1, 1],    chuva: [1.55, 0.2, 1.12, 1.16, 0.82],  neve: [1.5, 0.28, 1.05, 1.14, 0.9] },
+  quadra:    { seco: [1, 0.5, 1, 1, 1],           chuva: [0.74, 0.4, 1.15, 1, 0.86],     neve: [1.3, 0.34, 1.1, 1.06, 0.9] },
+};
+const PISO_NEUTRO = [1, 0.5, 1, 1, 1];
+let PISO_MULT = PISO_NEUTRO, ATRITO_PASSE = 1;    // ATRITO_PASSE: o que a IA espera do gramado ao dar o passe (ela se adapta, mas não por inteiro: no pesado o passe fica curto, no liso corre demais)
+const Gramado = (() => {
+  // o piso da partida: 'curta' | 'alta' | 'sintetico' | 'terra' | 'quadra' · null = a escola e os treinos (afinados na bola de sempre)
+  function piso(P) {
+    const C = (P && P.campo) || {}, A = C.aparencia || {}; if (C.oculto || (P && P.criancas)) return null;
+    if (C.visual === 'futsal') return 'quadra'; if (C.estadio === 'society') return 'sintetico'; if (A.padrao === 'terra') return 'terra';
+    return P && P.gramado === 'alto' ? 'alta' : 'curta';
+  }
+  const linha = (P) => { const p = piso(P); return p ? PISO_BOLA[p][(P && P.clima) || 'seco'] || PISO_BOLA[p].seco : PISO_NEUTRO; };
+  // a altura da grama de quem manda no estádio: clube forte corta curto; no interior e na várzea ela cresce. Sai do nome do time (sempre a mesma) e, de vez em quando, muda ao longo do ano (sem)
+  function altura(time, campo, sem) {
+    const C = campo || {}, nome = (time && (time.id || time.nome)) || 'casa', f = (time && time.forca) || 60, h = (t) => sorteador(sementeDe(t))();
+    const p = C.estadio === 'varzea' ? 0.55 : C.estadio === 'arenaB' ? 0.45 : f >= 82 ? 0.12 : f >= 72 ? 0.24 : 0.38, alta = h('grama|' + nome) < p;
+    return (h('corte|' + nome + '|' + (sem || 0)) < 0.18 ? !alta : alta) ? 'alto' : 'baixo';
+  }
+  return { piso, linha, altura };
+})();
 let lampadasMat = null;                           // material das lâmpadas dos postes (buildStands)
 function aplicarAmbiente(P) {
   const H = HORARIOS[P.horario] || HORARIOS.noite, C = CLIMAS[P.clima] || CLIMAS.seco;
@@ -22660,8 +22700,7 @@ function aplicarAmbiente(P) {
   luzCeu.color.setHex(H.luzCeu[0]); luzCeu.groundColor.setHex(H.luzCeu[1]); luzCeu.intensity = H.luzCeu[2] * (1 - C.escurece * 0.35);
   sun.color.setHex(H.sol[0]); sun.intensity = H.sol[1] * (1 - C.escurece * 0.5); sun.position.set(...H.solPos);
   if (lampadasMat) lampadasMat.color.setHex(H.lampadas);
-  ATRITO = C.atrito * (P.gramado === 'alto' ? 1.3 : 1);
-  QUIQUE = C.quique * (P.gramado === 'alto' ? 0.85 : 1);
+  PISO_MULT = Gramado.linha(P); ATRITO = PISO_MULT[0]; QUIQUE = PISO_MULT[1]; ATRITO_PASSE = 1 + (ATRITO - 1) * 0.65;   // (9.6.2)
   particulas.definir(P.clima);
 }
 
@@ -24113,7 +24152,7 @@ function montarTelaDeConfig() {
     campo('cfgTime0', 'SEU TIME', opc(TIMES)) + campo('cfgTime1', 'ADVERSÁRIO', opc(TIMES)) + campo('cfgCampo', 'CAMPO', opc(CAMPOS)) +
     campo('cfgDif', 'DIFICULDADE', opc(DIFICULDADES)) + campo('cfgComp', 'COMPETIÇÃO', lista([['amistoso', 'Amistoso'], ['liga', 'Liga · rodada 5'], ['copaIda', 'Copa · semi (ida)'], ['copaVolta', 'Copa · semi (volta, ida 1x2)'], ['final', 'Copa · final']])) +
     campo('cfgMando', 'MANDANTE', lista([['0', 'Seu time'], ['1', 'Adversário']])) +
-    campo('cfgClima', 'CLIMA', opc(CLIMAS)) + campo('cfgGrama', 'GRAMADO', lista([['baixo', 'Baixo'], ['alto', 'Alto']])) +
+    campo('cfgClima', 'CLIMA', opc(CLIMAS)) + campo('cfgGrama', 'GRAMADO', lista([['baixo', 'Curto'], ['alto', 'Alto']])) +
     campo('cfgHora', 'HORÁRIO', lista([['dia', 'Dia'], ['tarde', 'Tarde'], ['noite', 'Noite']])) +
     campo('cfgPos', 'SUA POSIÇÃO', lista([['FWD', 'Atacante'], ['MID', 'Meia'], ['DEF', 'Zagueiro'], ['GK', 'Goleiro']])) +
     campo('cfgDur', 'DURAÇÃO', lista([['300', '5 min (padrão)'], ['180', '3 min (rápida)']])) +
@@ -24160,8 +24199,11 @@ function infoSelecao(id, v) {
     const R = Object.assign({}, REGRAS_PADRAO, C.regras || {});
     return Tf('{0} x {1} m · {2} por time · {3} · {4}', C.comprimento, C.largura, C.jogadores, T(R.impedimento ? 'com impedimento' : 'sem impedimento'), R.substituicoes >= 99 ? T('trocas livres') : Tf('{0} trocas', R.substituicoes));
   }
-  if (id === 'cfgClima') return T(v === 'chuva' ? 'Bola corre mais e quica menos' : v === 'neve' ? 'Bola segura no gramado' : 'Normal');
-  if (id === 'cfgGrama') return T(v === 'alto' ? 'Bola rola mais devagar' : 'Bola rola rápido');
+  if (id === 'cfgClima' || id === 'cfgGrama') {                           // (9.6.2) o efeito é do conjunto: o campo, a grama e o clima escolhidos
+    const q = (k) => { const e = $(k); return e ? e.value : ''; }, C = CAMPOS[q('cfgCampo')] || CAMPOS.estadio, p = Gramado.piso({ campo: C, gramado: q('cfgGrama') }) || 'curta', cl = q('cfgClima') || 'seco';
+    if (id === 'cfgGrama' && p !== 'curta' && p !== 'alta') return T(p === 'terra' ? 'Campo de terra: a altura da grama não conta' : p === 'quadra' ? 'Quadra: a altura da grama não conta' : 'Sintético: a altura da grama não conta');
+    return T(TXT_PISO[p][cl][1]);
+  }
   if (id === 'cfgDif') { const f = FAIXA_NIVEL[v], b = (DIF_ADV[v] || DIF_ADV.normal).gen, n = (x) => Math.min(10, Math.round(x + b)); return Tf('Habilidades do adversário {0} (de 10). Seus companheiros: 5 a 6. Você nunca piora.', f ? Tf('{0} a {1}', n(f[0]), n(f[1])) : ''); }
   if (id === 'cfgGenero') return T(v === 'F' ? 'Só jogadoras' : v === 'X' ? 'Homens e mulheres nos dois times' : 'Só jogadores');
   if (id === 'cfgPersonagem') return v ? T('Você joga com a aparência, o nome e o número desse personagem') : (personagensSalvos().length ? '' : T('Nenhum personagem salvo ainda (crie um no modo história)'));
@@ -24748,6 +24790,27 @@ const I18N = {
   'Platina': ['Platinum', 'Platino', 'Platino', 'Platine'], 'Coroa de Ouro': ['Golden Crown', 'Corona de Oro', 'Corona d’Oro', 'Couronne d’Or'],
   'Pro': ['Pro', 'Pro', 'Pro', 'Pro'], 'Elite': ['Elite', 'Élite', 'Élite', 'Élite'], 'Galáctica': ['Galactic', 'Galáctica', 'Galattica', 'Galactique'], 'Lendária': ['Legendary', 'Legendaria', 'Leggendaria', 'Légendaire'], 'Ícone': ['Icon', 'Ícono', 'Icona', 'Icône'],
 };
+// (9.6.2) como cada piso aparece no cartão da abertura (gramado.js) e na tela de configuração: [o piso, o que a bola faz]
+const TXT_PISO = (() => {
+  const X = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
+  return {
+    curta: { seco: [X('Gramado curto e seco', 'Short, dry grass', 'Césped corto y seco', 'Erba corta e asciutta', 'Pelouse courte et sèche'), X('A bola rola mais', 'The ball rolls farther', 'La pelota rueda más', 'La palla corre di più', 'Le ballon roule plus')],
+      chuva: [X('Gramado curto e molhado', 'Short, wet grass', 'Césped corto y mojado', 'Erba corta e bagnata', 'Pelouse courte et mouillée'), X('A bola desliza e quica pouco', 'The ball skids and stays low', 'La pelota patina y bota poco', 'La palla scivola e rimbalza poco', 'Le ballon glisse et rebondit peu')],
+      neve: [X('Gramado curto com neve', 'Short grass with snow', 'Césped corto con nieve', 'Erba corta con neve', 'Pelouse courte enneigée'), X('A bola anda devagar', 'The ball moves slowly', 'La pelota va lenta', 'La palla va piano', 'Le ballon avance lentement')] },
+    alta: { seco: [X('Gramado alto e seco', 'Long, dry grass', 'Césped alto y seco', 'Erba alta e asciutta', 'Pelouse haute et sèche'), X('A bola trava um pouco', 'The ball slows a little', 'La pelota se frena un poco', 'La palla frena un po’', 'Le ballon freine un peu')],
+      chuva: [X('Gramado alto e molhado', 'Long, wet grass', 'Césped alto y mojado', 'Erba alta e bagnata', 'Pelouse haute et mouillée'), X('A bola trava bastante', 'The ball sticks a lot', 'La pelota se frena mucho', 'La palla frena molto', 'Le ballon freine beaucoup')],
+      neve: [X('Gramado alto com neve', 'Long grass with snow', 'Césped alto con nieve', 'Erba alta con neve', 'Pelouse haute enneigée'), X('A bola quase não corre', 'The ball barely runs', 'La pelota casi no corre', 'La palla corre appena', 'Le ballon roule à peine')] },
+    sintetico: { seco: [X('Sintético seco', 'Dry artificial turf', 'Sintético seco', 'Sintetico asciutto', 'Synthétique sec'), X('A bola quica mais', 'The ball bounces higher', 'La pelota bota más', 'La palla rimbalza di più', 'Le ballon rebondit plus')],
+      chuva: [X('Sintético molhado', 'Wet artificial turf', 'Sintético mojado', 'Sintetico bagnato', 'Synthétique mouillé'), 'A bola desliza e quica pouco'], neve: [X('Sintético com neve', 'Snowy artificial turf', 'Sintético con nieve', 'Sintetico con neve', 'Synthétique enneigé'), 'A bola anda devagar'] },
+    terra: { seco: [X('Terra batida seca', 'Dry dirt pitch', 'Tierra seca', 'Terra battuta asciutta', 'Terre battue sèche'), 'A bola quica mais'],
+      chuva: [X('A terra virou lama', 'The dirt turned to mud', 'La tierra es barro', 'La terra è fango', 'La terre est de la boue'), 'A bola trava bastante'], neve: [X('Terra com neve', 'Dirt with snow', 'Tierra con nieve', 'Terra con neve', 'Terre enneigée'), 'A bola anda devagar'] },
+    quadra: { seco: [X('Quadra seca', 'Dry court', 'Cancha seca', 'Campo asciutto', 'Terrain sec'), X('A bola corre firme', 'The ball runs true', 'La pelota corre firme', 'La palla corre regolare', 'Le ballon roule bien')],
+      chuva: [X('Quadra molhada', 'Wet court', 'Cancha mojada', 'Campo bagnato', 'Terrain mouillé'), 'A bola desliza e quica pouco'], neve: [X('Quadra com neve', 'Snowy court', 'Cancha con nieve', 'Campo con neve', 'Terrain enneigé'), 'A bola anda devagar'] },
+    fora: [X('Campo de terra: a altura da grama não conta', 'Dirt pitch: grass length doesn’t matter', 'Cancha de tierra: la altura del césped no cuenta', 'Campo di terra: l’altezza dell’erba non conta', 'Terrain en terre : la hauteur de la pelouse ne compte pas'),
+      X('Quadra: a altura da grama não conta', 'Court: grass length doesn’t matter', 'Cancha: la altura del césped no cuenta', 'Campo da calcetto: l’altezza dell’erba non conta', 'Terrain dur : la hauteur de la pelouse ne compte pas'),
+      X('Sintético: a altura da grama não conta', 'Artificial turf: grass length doesn’t matter', 'Sintético: la altura del césped no cuenta', 'Sintetico: l’altezza dell’erba non conta', 'Synthétique : la hauteur de la pelouse ne compte pas'), X('Curto', 'Short', 'Corto', 'Corto', 'Court')],
+  };
+})();
 const _IDX = { en: 0, es: 1, it: 2, fr: 3 };
 const Idioma = {
   atual: 'pt', aoMudar: [],
@@ -27124,7 +27187,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('banco socorro mapasFotos mundialClubes mundialCarreira mundialTema mundialLivre mestreMundial comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar quadras '
+  const TODOS = ('gramado quadraChuva banco socorro mapasFotos mundialClubes mundialCarreira mundialTema mundialLivre mestreMundial comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar quadras '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'sorteio esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '

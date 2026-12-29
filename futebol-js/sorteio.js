@@ -310,6 +310,7 @@
       ball.mesh.visible = vis[0]; ball.shadow.visible = vis[1]; ball.hidden = vis[2]; if (G.state === 'menu') G.state = est0;
     };
     const X0 = atual = { fechar, get pulou() { return Q.pulou; }, pular: () => { Q.pulou = true; }, fim: null, _t: { Q, C, R, M } };
+    SaidaBola.cartaoCampo(true);   // (9.6.2) o tempo e o gramado, se a entrada dos times ainda não mostrou
     X0.fim = (async () => { if (!op.curto) await encontro(); const venc = forma === 'par' ? await parCena() : await moedaCena(); const sai = await depoisDoSorteio(venc); return { sai, venc, pulou: Q.pulou }; })();
     return X0;
   }

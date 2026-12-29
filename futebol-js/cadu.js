@@ -431,7 +431,7 @@
     function dur(a, b) { if (a === b) return 0; const R = rotaEntre(a, b); return R ? R.dur : 0; }
     const conviteDoDia = (C, cena, n) => !!(C && C.dia === n && !cena);
     function encontroDoDia(n) { const c = CA(), E = c.encontro; return E && !E.feito && E.dia === n ? E : null; }
-    function jogoDoDia(n) { const c = CA(), J = c.jogo; if (!J || J.dia !== n) return null; return { tipo: J.tipo, h: api.horaDoFutebol(), feito: !!J.feito }; }
+    function jogoDoDia(n) { const c = CA(), J = c.jogo; if (!J || J.dia !== n) return null; const h = J.hora != null ? J.hora : api.horaDoFutebol(); return { tipo: J.tipo, h, fim: J.canc != null ? Math.max(h - 0.4, J.canc + 0.05) : h + 1.5, feito: !!J.feito }; }   // (9.6.2) hora e canc: o futsal que a chuva adiou (quadraChuva.js)
     function agendaDoDia(n) {
       n = n == null ? dia() : n;
       const c = CA(), kc = chaveAg(n, c);
@@ -454,12 +454,12 @@
       if (d <= 4) {
         const lj = J ? (J.tipo === 'futsal' ? 'jogoF' : 'jogoS') : null;
         if (J && J.h < H_MERC_SAI) {                                            // o jogo é de manhã (quem trabalha no mercado): sai do mercado para jogar
-          vai('mercado', H_MERC, J.h - 0.5 - dur('mercado', lj)); segue(lj, J.h + 1.5);
+          vai('mercado', H_MERC, J.h - 0.5 - dur('mercado', lj)); segue(lj, J.fim);
           if (ult()[1] + dur(lj, 'mercado') < H_MERC_SAI - 0.5) segue('mercado', H_MERC_SAI);
           segue('casa', 0); encNoite(); libera(); if (ult()[0] !== 'casa') segue('casa', 24); ult()[1] = Math.max(ult()[1], 24); return cache(n, R);
         }
         vai('mercado', H_MERC, H_MERC_SAI); segue('casa', 0);
-        if (J) { vai(lj, J.h - 0.5, J.h + 1.5); segue('casa', 0); }
+        if (J) { vai(lj, J.h - 0.5, J.fim); segue('casa', 0); }
         else if (f === 'quiosque' && d >= 1) { vai('quiosque', 16.5, 19.5); segue('casa', 0); }   // terça a sexta: sai do mercado às 15h direto para o quiosque
         else if (d === 0) { vai('praca', 16.75, 18.5); segue('casa', 0); }
         else if (d === 1) { vai('pier', 17, 19); segue('casa', 0); }
@@ -487,7 +487,7 @@
       vai('praca', 16, 18); segue('casa', 24); return cache(n, R);
     }
     // a agenda do dia muda quando muda um convite, o encontro, o jogo, a fase ou o emprego (e não se guarda antes da rede da cidade existir)
-    function chaveAg(n, c) { const E = c.encontro, J = c.jogo, v = (C) => (C ? C.dia : 0); return [n, M.agVer, c.cena30 ? 1 : 0, c.cena60 ? 1 : 0, c.cena100 ? 1 : 0, c.obra, c.quiosque, E ? E.dia + E.lugar + (E.feito ? 1 : 0) : '', J ? J.dia + J.tipo : '', v(c.convite30), v(c.convite60), v(c.convite100), api.empregoEscolhido()].join('|'); }
+    function chaveAg(n, c) { const E = c.encontro, J = c.jogo, v = (C) => (C ? C.dia : 0); return [n, M.agVer, c.cena30 ? 1 : 0, c.cena60 ? 1 : 0, c.cena100 ? 1 : 0, c.obra, c.quiosque, E ? E.dia + E.lugar + (E.feito ? 1 : 0) : '', J ? J.dia + J.tipo + (J.hora || '') + (J.canc || '') : '', v(c.convite30), v(c.convite60), v(c.convite100), api.empregoEscolhido()].join('|'); }
     function cache(n, R) { if (S().rede && portaC()) M.agCache = { k: R.kc, R }; return R; }
     M.agVer = 0;
     const mudouAgenda = () => { M.agVer++; M.eCache = null; };
@@ -821,6 +821,12 @@
       await fala('cadu', tt(X('Combinado: {1}, no portão. Eu chego antes pra alongar.', 'Deal: {1}, at the gate. I’ll get there early to stretch.', 'Trato hecho: {1}, en el portón. Llego antes para estirar.', 'D’accordo: {1}, al cancello. Arrivo prima per allungarmi.', 'Marché conclu : {1}, au portail. J’arrive avant pour m’étirer.')).split('{1}').join(n === dia() ? T(X('hoje', 'today', 'hoy', 'oggi', 'aujourd’hui')) : T(DIAS[dsDe(n)])));
       mudouAgenda(); gravar();
     }
+    // (9.6.2) a chuva adiou o jogo de hoje: ele muda para N = { dia, hora }. Se já saiu de casa ou do mercado, chega na quadra e volta (canc). true = mudou
+    function mudarJogo(tipo, N) {
+      if (!jogaHoje(tipo)) return false; const J = CA().jogo, hoje = dia(), h = dd().hora, hj = J.hora != null ? J.hora : api.horaDoFutebol(), q = (n) => (((n - 1) % 7) + 7) % 7;
+      const R = q(N.dia) < 5 ? { dia: N.dia, hora: N.hora } : { dia: hoje + [1, 2, 3, 4, 5, 6, 7].find((k) => [1, 3].includes(q(hoje + k))) };   // no fim de semana ele tem a rotina dele: fica para a próxima terça ou quinta
+      if (h >= hj - 0.8 - Math.max(dur('mercado', 'jogoF'), dur('casa', 'jogoF'))) { J.canc = h; J.rem = R; } else CA().jogo = Object.assign({ tipo, feito: false }, R); mudouAgenda(); gravar(); return R.dia === N.dia;
+    }
     // no elenco do jogo: o 1º do time vai no gol (o cidade.js põe no lugar do Tiago / do Duda)
     function noTime(tipo) { if (!jogaHoje(tipo)) return null; const c = CA(); return Object.assign({ nome: 'Cadu', pos: 'GK' }, apCadu(), { hab: habCadu(c.jogos) }); }
 
@@ -887,7 +893,7 @@
     function checarCompromissos() {
       const s = S(), c = CA(), d = dd(), hoje = dia(), h = d.hora;
       if (s.modo !== 'livre' || document.getElementById('nmChat') || !api.fut().ligou) return;
-      if (c.jogo && c.jogo.dia < hoje) { c.jogo = null; mudouAgenda(); }        // o jogo combinado passou (jogando ou não)
+      if (c.jogo && c.jogo.dia < hoje) { c.jogo = c.jogo.rem && c.jogo.rem.dia >= hoje ? Object.assign({ tipo: c.jogo.tipo, feito: false }, c.jogo.rem) : null; mudouAgenda(); }        // o jogo combinado passou (jogando ou não)
       const E = c.encontro;
       if (E && !E.feito && (E.dia < hoje || (E.dia === hoje && h >= E.hora + 1.5))) { c.encontro = null; mudouAgenda(); return void boloCadu(); }
       if (E && !E.feito && E.dia === hoje && h > E.hora - 2 && !ehMissaoC(s.missao)) mostrarMissaoC();
@@ -1752,7 +1758,7 @@
       M.A = null; M.roupa = null; M.cena = false; zerarRotas();
     }
     return { tick, alvos, alvosDentro, entrou, saiu, limpar, estado, agendaDoDia, lugar, rotaEntre, conversar, fase, CA, _M: M, _api: api,
-      ap: apCadu, habCadu, noMercado, pescando, noQuiosque, noTime, depoisDoJogo, falaDepois, soltarDepois, construirCasa, atividadeCasa, temQuiosque, K,
+      ap: apCadu, habCadu, noMercado, pescando, noQuiosque, noTime, mudarJogo, depoisDoJogo, falaDepois, soltarDepois, construirCasa, atividadeCasa, temQuiosque, K,
       cenas: { cena30, cena60, cena100, encontro, encontroPier, encontroCasa, encontroDeque, pedirNamoro, despedida, comprar, entrarCasa } };
   }
 

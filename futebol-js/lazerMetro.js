@@ -509,7 +509,7 @@
       const eu = { nome: nomeJog(), posicao: (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.posicaoHist) || 'FWD', numero: typeof PERSONAGEM !== 'undefined' ? PERSONAGEM.numero : 10, aparencia: api.aparenciaNaPartida() };
       let hc = { horario: 'dia', clima: 'seco' }; try { hc = api.horarioClimaPartida(); } catch (e) { /* o padrão */ }
       return { campo: CAMPO[tipo], times: [t0, t1], mandante: 0, competicao: { tipo: 'amistoso', nome: T(TX.compNome[tipo]), rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null },
-        dificuldade: 'normal', clima: hc.clima, gramado: 'baixo', horario: hc.horario, duracao, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };
+        dificuldade: 'normal', clima: hc.clima, gramado: 'auto', horario: hc.horario, duracao, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };
     }
     async function jogar(tipo, convidados) {
       const r0 = await C.card({ tit: T(TX.tempo), ops: [{ t: T(TX.min5), pri: true }, { t: T(TX.min3) }] });

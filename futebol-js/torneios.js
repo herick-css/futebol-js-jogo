@@ -264,8 +264,9 @@
       return jogos;
     }
     // sexta, sábado e domingo de cada semana; sexta no horário do futebol de quem trabalha (fora do turno), sábado e domingo à tarde
-    const diaDa = (C, k) => C.d0 + Math.floor(k / 3) * 7 + (k % 3);
-    const horaDa = (C, k, D) => (k % 3 === 0 ? api.horaDoFutebol() : D.hFds);
+    //   (9.6.2) C.rem = { rodada: { dia, hora, de } }: a rodada de futsal que a chuva adiou (de = o dia em que choveu). As rodadas da fase de grupos podem sair da ordem; a semifinal e a final, nunca
+    const diaDa = (C, k) => (C.rem && C.rem[k] ? C.rem[k].dia : C.d0 + Math.floor(k / 3) * 7 + (k % 3));
+    const horaDa = (C, k, D) => (C.rem && C.rem[k] ? C.rem[k].hora : k % 3 === 0 ? api.horaDoFutebol() : D.hFds);
     function classificacao(D, C) {
       const L = D.times.map((t, i) => ({ i, k: t.k, j: 0, p: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 }));
       for (const g of C.jogos) {
@@ -309,7 +310,7 @@
     const ehNosso = (D, g) => g.c === nossoI(D) || g.f === nossoI(D);
     const adversario = (D, g) => (g.c === nossoI(D) ? g.f : g.c);
     const faseNome = (g) => (g.r === 10 ? (g.terceiro ? T('Disputa do 3º lugar') : T('Final')) : g.r === 9 ? T('Semifinal') : Tf('Rodada {0} de 9', g.r + 1));
-    const proxNosso = (D, C) => (C.jogos || []).find((g) => !g.feito && ehNosso(D, g) && g.r >= (C.feitas | 0));
+    const proxNosso = (D, C) => { let m = null, q = 0; for (const g of C.jogos || []) if (!g.feito && ehNosso(D, g) && g.r >= (C.feitas | 0)) { const h = hAbs(diaDa(C, g.r), horaDa(C, g.r, D)); if (!m || h < q) { m = g; q = h; } } return m; };   // (9.6.2) o próximo pela data: a rodada adiada pode vir depois da seguinte
     // o placar do ponto de vista do nosso time
     function placarNosso(D, g) { const casa = g.c === nossoI(D); return { nos: casa ? g.gc : g.gf, eles: casa ? g.gf : g.gc, pen: g.pen ? (casa ? g.pen.slice() : [g.pen[1], g.pen[0]]) : null }; }
 
@@ -317,7 +318,7 @@
     function iniciar(id, como) {
       const D = DEF[id], C = camp(id), d = dados();
       let d0 = (d.dia || 1) + 2; while (semanaDe(d0) !== 4) d0++;              // a primeira sexta com pelo menos 2 dias de antecedência
-      Object.assign(C, { etapa: 'ativo', inicio: d.dia, como: como || 'msg', d0, jogos: tabelaDeJogos(D), feitas: 0, jogou: 0, faltas: 0, avisos: {}, me: { j: 0, g: 0, a: 0, nota: 0 }, cortado: false });
+      Object.assign(C, { etapa: 'ativo', inicio: d.dia, como: como || 'msg', d0, jogos: tabelaDeJogos(D), feitas: 0, jogou: 0, faltas: 0, avisos: {}, me: { j: 0, g: 0, a: 0, nota: 0 }, cortado: false, rem: null });
       void D;
     }
     function jogoDeHoje(id) {
@@ -338,19 +339,40 @@
     }
     function fecharRodadas(id) {
       const D = DEF[id], C = camp(id); if (C.etapa !== 'ativo' || M.cena) return;
-      while (C.feitas <= 10) {
-        const k = C.feitas; if (agora() < hAbs(diaDa(C, k), horaDa(C, k, D)) + 2) break;
+      for (let guarda = 0; guarda < 12 && C.etapa === 'ativo'; guarda++) {   // (9.6.2) a mais antiga primeiro, pela data (com uma rodada adiada, a ordem muda)
+        let k = -1, q = 0; for (let r = C.feitas; r <= 10; r++) { if (r > 8 && C.feitas < r) break; if (!C.jogos.some((g) => g.r === r && !g.feito)) continue; const h = hAbs(diaDa(C, r), horaDa(C, r, D)); if (k < 0 || h < q) { k = r; q = h; } }
+        if (k < 0 || agora() < q + 2) break;
+        if (id === 'fut' && diaDa(C, k) === (dados().dia || 1) && !(M.dia[id] && M.dia[id].bgJogo) && !C.jogos.some((g) => g.r === k && g.pre) && chove() && adiarRodada(id, k)) continue;   // passou o tempo de uma vez (esperando, dormindo) e está chovendo: não houve jogo
         fecharRodada(id, k, true);
       }
     }
+    // (9.6.2, pedido do Herick) CHOVEU: a rodada do futsal (a quadra é aberta) muda de dia, para um horário que não bate com nada da agenda dele (quadraChuva.js). A fase de grupos termina antes da
+    //   semifinal e a semifinal antes da final: sem vaga antes, a fase seguinte anda junto
+    const chove = () => { const Q = S().quadraChuva; return !!Q && Q.chovendo(); };
+    function adiarRodada(id, k) {
+      const D = DEF[id], C = camp(id), Q = S().quadraChuva, hoje = dados().dia || 1; if (!Q) return false; C.rem = C.rem || {};
+      const falta = (r) => r > 8 || C.jogos.some((g) => g.r === r && !g.feito), usados = (ate) => { const e = {}; for (let r = C.feitas; r <= ate; r++) if (r !== k && falta(r)) e[diaDa(C, r)] = 1; return e; };   // um jogo do torneio por dia
+      const N = (k < 10 && Q.escolher({ torneio: true, ate: diaDa(C, k < 9 ? 9 : 10), evita: usados(10) })) || Q.escolher({ torneio: true, evita: usados(k < 9 ? 8 : k) }); if (!N) return false;
+      C.rem[k] = { dia: N.dia, hora: N.hora, de: hoje }; let ult = N.dia; if (k < 9) for (let r = C.feitas; r < 9; r++) if (falta(r)) ult = Math.max(ult, diaDa(C, r));
+      for (let r = Math.max(9, k + 1); r <= 10; r++) { if (diaDa(C, r) <= ult) { const P = Q.escolher({ torneio: true, desde: ult + 1 }) || { dia: ult + 1, hora: D.hFds }; C.rem[r] = { dia: P.dia, hora: P.hora }; } ult = diaDa(C, r); }
+      const g = C.jogos.find((x) => x.r === k && ehNosso(D, x)); if (g && !(k > 8 && C.cortado)) M.fila.push({ id, tipo: 'chuva', g, N: C.rem[k] });
+      try { if (!S().missao && S().modo === 'livre') { api.definirMarca(null); api.recolherMissao(); } } catch (e) { /* nada */ } api.gravar(dados().ponto || 'chegada'); return true;
+    }
+    function tickChuva() {                                                   // de uma hora e meia antes até meia hora depois do horário, com a rodada ainda sem começar
+      const id = 'fut', C = camp(id); if (C.etapa !== 'ativo' || M.cena || !chove()) return; const g = jogoDoDia(id), Dd = M.dia[id]; if (!g || g.feito || g.pre || (Dd && (Dd.bgJogo || Dd.tranca))) return;
+      const h = dados().hora, H = horaDa(C, g.r, DEF[id]); if (h >= H - 1.5 && h < H + 0.5) adiarRodada(id, g.r);
+    }
+    const adiadaHoje = (id) => { const C = camp(id), hoje = dados().dia || 1; if (C.etapa !== 'ativo' || !C.rem) return null; for (const k in C.rem) if (C.rem[k].de === hoje) return C.rem[k]; return null; };
+    // a hora de qualquer jogo do torneio (nosso ou não) nesse dia
+    const horaDoCampo = (id, dia) => { const C = camp(id); if (C.etapa !== 'ativo') return null; const g = (C.jogos || []).find((x) => !x.feito && x.r >= (C.feitas | 0) && diaDa(C, x.r) === dia); if (g) return horaDa(C, g.r, DEF[id]); for (const r of [9, 10]) if ((C.feitas | 0) <= r && diaDa(C, r) === dia) return horaDa(C, r, DEF[id]); return null; };
     function fecharRodada(id, k, avisar) {
       const D = DEF[id], C = camp(id), ni = nossoI(D);
       for (const g of C.jogos.filter((x) => x.r === k && !x.feito)) {
         simularPlacar(D, C, g);
         if (ehNosso(D, g) && avisar && !(g.r > 8 && C.cortado)) { C.faltas = (C.faltas | 0) + 1; M.fila.push({ id, tipo: 'faltou', g }); }
       }
-      C.feitas = k + 1;
-      if (k === 8) {
+      if (k > 8) C.feitas = k + 1; else while (C.feitas < 9 && !C.jogos.some((g) => g.r === C.feitas && !g.feito)) C.feitas++;   // (9.6.2) uma rodada adiada segura a conta: a semifinal só sai com as nove prontas
+      if (k <= 8 && C.feitas === 9 && !C.jogos.some((g) => g.r === 9)) {
         montarMataMata(D, C);
         const passou = C.semis.includes(ni);
         if (passou && !(C.jogou | 0)) { C.cortado = true; M.fila.push({ id, tipo: 'cortado' }); }
@@ -391,6 +413,7 @@
         } else if (it.tipo === 'cortado') await api.mensagemCelular(D.nomeQuem, T('O time passou pras semifinais!'), T('Mas como você não veio em nenhum jogo, a gente teve que te cortar das eliminatórias.'));
         else if (it.tipo === 'fora') await api.mensagemCelular(D.nomeQuem, T('Não deu: o time ficou fora das semifinais.'), (C.jogou | 0) ? T('Valeu por jogar com a gente!') : T('E você nem apareceu nos jogos...'));
         else if (it.tipo === 'fim') await mensagemFim(it.id);
+        else if (it.tipo === 'chuva') { const q = S().quadraChuva.textoTorneio(nomeT(D, adversario(D, it.g)), it.N); await api.mensagemCelular(D.nomeQuem, q[0], q[1]); }   // (9.6.2)
         else if (it.tipo === 'convite') await conviteMensagem(it.id);
         else if (it.tipo === 'joao') await mensagemJoao();
         else if (it.tipo === 'hoje') await api.mensagemCelular(D.nomeQuem, Tf('Hoje tem jogo! {0} contra {1}, às {2}.', faseNome(it.g), nomeT(D, adversario(D, it.g)), fmt(horaDa(C, it.g.r, D))), D.id === 'sin' ? T('Chega um pouco antes, no portão do sintético.') : T('Chega um pouco antes, no portão da quadra.'));
@@ -985,7 +1008,7 @@
       const s = S(); if (!s || !s.dados) return;
       if ((tLento -= dt) <= 0) {
         tLento = 0.5;
-        if (!M.cena) { fecharRodadas('sin'); fecharRodadas('fut'); }
+        if (!M.cena) { tickChuva(); fecharRodadas('sin'); fecharRodadas('fut'); }
         checarConvites();
         avisoDoDia('sin'); avisoDoDia('fut');
       }
@@ -1414,8 +1437,8 @@
       const g = (C.jogos || []).find((x) => !x.feito && ehNosso(D, x) && x.r >= (C.feitas | 0) && diaDa(C, x.r) === dia && !(x.r > 8 && C.cortado));
       return g ? horaDa(C, g.r, D) : null;
     }
-    return { tick, alvos, missao, jogosHoje, ocupado, campoOcupado, horaNoDia, horaDe, _M: M,
-      _fns: { textoProximo: (id) => textoProximo(DEF[id], camp(id)), camp, iniciar, jogoDeHoje, fecharRodadas, fecharRodada, encerrar, classificacao, diaDeJogo, telaPrePartida, painelFinal, depoisDoJogo, registrarJogo, cfgPartida, timeMotor, titulares, elenco, geo, vagas, tickTorcida, tickDia, jogoDoDia, comecarJogo, trancar, checarConvites, desempenhoRachas, mensagemJoao, conviteMensagem, conviteNaCena, jogarMoeda, diaDa, horaDa, simularPlacar, DEF } };   // (8.0.59) textoProximo: o João do modo carreira conta o primeiro jogo
+    return { tick, alvos, missao, jogosHoje, ocupado, campoOcupado, horaNoDia, horaDe, horaDoCampo, adiadaHoje, _M: M,
+      _fns: { adiarRodada, textoProximo: (id) => textoProximo(DEF[id], camp(id)), camp, iniciar, jogoDeHoje, fecharRodadas, fecharRodada, encerrar, classificacao, diaDeJogo, telaPrePartida, painelFinal, depoisDoJogo, registrarJogo, cfgPartida, timeMotor, titulares, elenco, geo, vagas, tickTorcida, tickDia, jogoDoDia, comecarJogo, trancar, checarConvites, desempenhoRachas, mensagemJoao, conviteMensagem, conviteNaCena, jogarMoeda, diaDa, horaDa, simularPlacar, DEF } };   // (8.0.59) textoProximo: o João do modo carreira conta o primeiro jogo
   }
 
   // ============================================================================================ TRADUÇÕES (en, es, it, fr)

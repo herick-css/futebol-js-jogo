@@ -363,19 +363,20 @@
   }
 
   // ============================================================================================ AS CONFIGURAÇÕES DA PARTIDA
-  const CFG0 = { horario: 'auto', clima: 'seco', dur: 300, dif: 'normal', pos: 'FWD', pers: '', abertura: 'completa', bola: '', celeb1: 'aviao', celeb2: 'joelhada', controle: 'um' };   // (7.4.13) controle: 'um' | 'time'
+  const CFG0 = { horario: 'auto', clima: 'seco', gramado: 'auto', dur: 300, dif: 'normal', pos: 'FWD', pers: '', abertura: 'completa', bola: '', celeb1: 'aviao', celeb2: 'joelhada', controle: 'um' };   // (7.4.13) controle: 'um' | 'time'
   const cfgSalva = () => Object.assign({}, CFG0, ler(CHAVE_CFG, {}));
   const OPC = {
     horario: [['auto', 'Automático'], ['dia', 'Dia'], ['tarde', 'Tarde'], ['noite', 'Noite']],
     clima: [['seco', 'Seco'], ['chuva', 'Chuva'], ['neve', 'Neve'], ['sorteio', 'Sorteado']],
+    gramado: [['auto', 'Do time da casa'], ['baixo', 'Curto'], ['alto', 'Alto']],   // (9.6.2)
     dur: [[180, '3 min'], [300, '5 min'], [480, '8 min'], [600, '10 min']],
     dif: [['muito_facil', 'Muito fácil'], ['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil'], ['muito_dificil', 'Muito difícil'], ['especialista', 'Especialista']],
     pos: [['FWD', 'Atacante'], ['MID', 'Meia'], ['DEF', 'Zagueiro'], ['GK', 'Goleiro']],   // (8.14.0) no gol
     abertura: [['completa', 'Completa'], ['curta', 'Curta'], ['nenhuma', 'Sem abertura']],
     controle: [['um', 'Um jogador'], ['time', 'Time inteiro']],
   };
-  const NOME_OPC = { controle: 'Controle', horario: 'Horário', clima: 'Clima', dur: 'Duração', estadio: 'Estádio', dif: 'Dificuldade', pos: 'Sua posição', pers: 'Personagem', abertura: 'Abertura', bola: 'Bola', celeb1: 'Comemoração 1', celeb2: 'Comemoração 2' };
-  const DICA_OPC = { controle: 'Um jogador: só você (na posição escolhida). Time inteiro: você controla quem está com a bola ou mais perto dela (o goleiro joga sozinho).', celeb1: 'As duas comemorações do gol (os dois botões que aparecem depois de marcar). No time inteiro, cada jogador usa as duas dele.', bola: 'A bola da partida (as bolas premium da loja também).', horario: 'Automático: o horário do jogo (o campeonato varia entre dia, tarde e noite).', abertura: 'A cena antes do jogo: o estádio, o ônibus, o vestiário, a torcida e a entrada em campo.', estadio: 'Só no amistoso: nos campeonatos o jogo é no estádio do mandante.' };
+  const NOME_OPC = { controle: 'Controle', horario: 'Horário', clima: 'Clima', gramado: 'Gramado', dur: 'Duração', estadio: 'Estádio', dif: 'Dificuldade', pos: 'Sua posição', pers: 'Personagem', abertura: 'Abertura', bola: 'Bola', celeb1: 'Comemoração 1', celeb2: 'Comemoração 2' };
+  const DICA_OPC = { gramado: 'Curto e seco a bola rola mais; alto e molhado ela trava.', controle: 'Um jogador: só você (na posição escolhida). Time inteiro: você controla quem está com a bola ou mais perto dela (o goleiro joga sozinho).', celeb1: 'As duas comemorações do gol (os dois botões que aparecem depois de marcar). No time inteiro, cada jogador usa as duas dele.', bola: 'A bola da partida (as bolas premium da loja também).', horario: 'Automático: o horário do jogo (o campeonato varia entre dia, tarde e noite).', abertura: 'A cena antes do jogo: o estádio, o ônibus, o vestiário, a torcida e a entrada em campo.', estadio: 'Só no amistoso: nos campeonatos o jogo é no estádio do mandante.' };
   // (7.4.10) as bolas (a padrão e as 15 premium do cosmeticos.js) e as comemorações (todas as do jogo)
   function bolasLista() {
     const L = (window.FutebolCosmeticos && FutebolCosmeticos.dados && FutebolCosmeticos.dados.bolas) || [];
@@ -393,7 +394,7 @@
     const linha = (k, lista) => '<div class="lvCard"><h3>' + escH(T(NOME_OPC[k])) + '</h3><div class="lvChips' + (lista.length > 12 ? ' lvMuitos' : '') + '">' + lista.map(([v, n]) => '<button type="button" class="pxBtn' + (String(c[k]) === String(v) ? ' on' : '') + '" data-k="' + k + '" data-v="' + escH(v) + '">' + escH(k === 'estadio' && v !== 'casa' ? n : T(n)) + '</button>').join('') + '</div>' + (DICA_OPC[k] ? '<p style="opacity:.75;font-size:11px">' + escH(T(DICA_OPC[k])) + '</p>' : '') + '</div>';
     const pers = [['', 'Nenhum (você)']].concat((typeof personagensSalvos === 'function' ? personagensSalvos() : []).filter((x) => !FG() || (x.p && x.p.genero === 'F')).map((x) => [x.slot, x.nome]));
     const el = tela('<div class="lvCaixa">' + topo(T('Configurações da partida')) + '<div class="lvOpc">' +
-      linha('controle', OPC.controle) + linha('horario', OPC.horario) + linha('clima', OPC.clima) + linha('dur', OPC.dur) + (op.estadio ? linha('estadio', estadiosLista()) : '') +
+      linha('controle', OPC.controle) + linha('horario', OPC.horario) + linha('clima', OPC.clima) + linha('gramado', OPC.gramado) + linha('dur', OPC.dur) + (op.estadio ? linha('estadio', estadiosLista()) : '') +
       linha('dif', OPC.dif) + linha('pos', OPC.pos) + linha('pers', pers) + linha('abertura', OPC.abertura) +
       linha('bola', bolasLista()) + linha('celeb1', celebsLista()) + linha('celeb2', celebsLista()) + '</div>' +
       '<div class="lvBtns"><button type="button" class="pxBtn pxPrim" data-a="ok">' + escH(T('Pronto')) + '</button></div></div>');
@@ -1456,7 +1457,7 @@
     const usuario = Object.assign({ posicao: c.pos || 'FWD' }, vc.aparencia ? { nome: vc.nome, numero: vc.numero, aparencia: vc.aparencia } : {});
     return { neutro: !!J.neutro, campo, arredor: J.arredor || null, times: [tA, tB], mandante: J.casa ? 0 : 1, fogos: !!J.fogos && typeof campo === 'object',
       competicao: Object.assign({ tipo: 'amistoso', nome: T('Amistoso'), rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null }, J.comp || {}),
-      dificuldade: c.dif || 'normal', clima: climaDe(c), gramado: 'baixo', horario: horarioDe(c, J.rodada), duracao: Number(c.dur) || 300, genero: FG() ? 'F' : 'M', usuario, taticas: [null, null], formacoes: [null, null],
+      dificuldade: c.dif || 'normal', clima: climaDe(c), gramado: c.gramado || 'auto', gramaSem: Math.floor((J.rodada | 0) / 5) /* (9.6.2) */, horario: horarioDe(c, J.rodada), duracao: Number(c.dur) || 300, genero: FG() ? 'F' : 'M', usuario, taticas: [null, null], formacoes: [null, null],
       comemoracoes: [c.celeb1 || 'aviao', c.celeb2 || 'joelhada'], bola: c.bola || '', kits: J.kits || null, regras: /^(society|futsalEscola)$/.test(J.campo || '') ? { tempos: 1 } : undefined,   // o sintético é um tempo só
       controleTime: c.controle === 'time',
       estTorneio: J.S && J.S.est ? { est: J.S.est, k: [J.a, J.b], copa: !!(J.comp && (J.comp.mataMata || /copa|champ|liberta/i.test(J.comp.tipo || ''))) } : null };   // (7.6.6) gols/assistências do campeonato na cena depois do gol   // (7.4.13) controlar o time inteiro (só aqui; o modo história nunca manda)   // (7.4.10) as comemorações, a bola e os uniformes escolhidos
@@ -1821,7 +1822,7 @@
     } finally {
       await preto(true, pretoEl && pretoEl.classList.contains('on') ? 0 : 220);   // (7.4.2) arruma tudo no escuro
       window.removeEventListener('pointerdown', aoToque, true);
-      GANCHO_RENDER = null; G.camOvo = null; G.torcidaCena = null; G.semNomes = false; legenda(''); if (pularEl) pularEl.hidden = true;
+      GANCHO_RENDER = null; G.camOvo = null; G.torcidaCena = null; G.semNomes = false; legenda(''); SaidaBola.cartaoCampo(false); if (pularEl) pularEl.hidden = true;
       if (TM) { try { TM.parar(pular ? 0.5 : 1.8); } catch (e) { /* nada */ } const vv = document.getElementById('cpVinheta'); if (vv) vv.remove(); }
       try { if (typeof mostrarTunel === 'function') mostrarTunel(false); } catch (e) { /* nada */ }
       for (const p of ocultos) if (p.mesh) p.mesh.raiz.visible = true;   // (7.4.10) pulou no meio da entrada (ou de outra cena)
@@ -1907,7 +1908,7 @@
       await corte(() => {
         if (abre) mostrarTunel(true); G.torcidaCena = 1; mostrarBanco();
         for (const p of perfil.concat(juizes)) deP(p);
-        legenda(Tf('{0} x {1}: os times entram em campo', nomeT(kMand), nomeT(kVis)));
+        legenda(Tf('{0} x {1}: os times entram em campo', nomeT(kMand), nomeT(kVis))); SaidaBola.cartaoCampo(true);   // (9.6.2) o tempo e o gramado
         if (TM) TM.tocar('hino');
       });
       const DUR = 5.2;
@@ -2741,6 +2742,7 @@
     "Copa salva": ["Saved cup", "Copa guardada", "Coppa salvata", "Coupe sauvegardée"],
     "Desfalques": ["Absentees", "Bajas", "Assenti", "Absents"],
     "Desfalques para o próximo jogo": ["Absentees for the next match", "Bajas para el próximo partido", "Assenti per la prossima partita", "Absents pour le prochain match"],
+    "Curto e seco a bola rola mais; alto e molhado ela trava.": ["On short, dry grass the ball rolls farther; on long, wet grass it sticks.", "En césped corto y seco la pelota rueda más; alto y mojado se frena.", "Con erba corta e asciutta la palla corre di più; alta e bagnata frena.", "Sur une pelouse courte et sèche, le ballon roule plus ; haute et mouillée, il freine."],
     "Do time da casa": ["The home team's", "El del equipo local", "Quello della squadra di casa", "Celui de l'équipe à domicile"],
     "Duração": ["Length", "Duración", "Durata", "Durée"],
     "Em breve": ["Coming soon", "Próximamente", "Prossimamente", "Bientôt"],

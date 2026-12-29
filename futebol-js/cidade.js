@@ -3741,6 +3741,7 @@
   // a hora do futsal hoje (ou null se o Biel não aparece hoje)
   function horaFutsalHoje() {
     const d = S.dados, F = fsal(), ds = diaSemana();
+    if (S.quadraChuva) { const h = S.quadraChuva.horaNoDia(d.dia || 1); if (h !== undefined) return h; }   // (9.6.2) a chuva cancelou o de hoje (null) ou é o dia remarcado (a hora nova)
     if (F.convidado ? !DIAS_FUTSAL.includes(ds) : !(ds === 1 && (d.dia || 1) >= 15)) return null;
     return horaDoFutebol();
   }
@@ -3783,13 +3784,14 @@
     S.biel = A; S.falantesExtra = S.falantesExtra || {}; S.falantesExtra.biel = { A, nome: 'Biel', voz: 2 };
   }
   function removerBiel() { const A = S.biel; if (!A) return; descartarPessoa(A); S.biel = null; if (S.falantesExtra) delete S.falantesExtra.biel; }
+  const missaoFutsal = () => Tf('Missão: futsal com o Biel na quadra às {0}.', fmtHora(S.horaMissaoFutsal != null ? S.horaMissaoFutsal : horaDoFutebol()));   // (9.6.2) no dia remarcado a hora é outra
   function tickBiel() {
     if (S.dentro) return;
     const F = fsal(), d = S.dados, jogou = F.jogouDia === d.dia, B = S.biel;
     // chega andando quando a janela abre (quem carrega o jogo ou sai de um lugar com a janela já aberta encontra ele lá); jogou ou a
     //   janela acabou: vai embora andando para fora da cidade
     const quer = bielNaHora() && !jogou, hf = horaFutsalHoje();
-    if (S.modo === 'livre' && S.missao && S.missao === Tf('Missão: futsal com o Biel na quadra às {0}.', fmtHora(horaDoFutebol())) && (hf == null || jogou || d.hora > hf + 1)) { S.missao = ''; recolherMissao(); if (!(S.torneios && S.torneios.missao())) definirMarca(null); }   // passou a hora (ou o dia): a missão do futsal some
+    if (S.modo === 'livre' && S.missao && S.missao === missaoFutsal() && (hf == null || jogou || d.hora > hf + 1)) { S.missao = ''; recolherMissao(); if (!(S.torneios && S.torneios.missao())) definirMarca(null); }   // passou a hora (ou o dia): a missão do futsal some
     if (quer && !B && S.modo === 'livre') criarBiel((hf != null && d.hora < hf - 0.5) || Math.hypot(S.jog.x - BIEL.x, S.jog.z - BIEL.z) < 75);
     else if (!quer && B && S.modo === 'livre' && !B.indoEmbora) irEmbora(B, null, 1.9, () => { if (S.biel === B) { S.biel = null; if (S.falantesExtra) delete S.falantesExtra.biel; } });
     const A = S.biel; if (!A || !A.excl) return;
@@ -3840,7 +3842,7 @@
       }
       F.conheceu = true; gravar(d.ponto || 'chegada');
     } else {
-      const p = ab && ab.l ? ab.l : Tf(BIEL_PAPOS[(F.papo | 0) % BIEL_PAPOS.length], nome); F.papo = (F.papo | 0) + 1;
+      const p = ab && ab.l ? ab.l : (S.quadraChuva && S.quadraChuva.saudacao()) || Tf(BIEL_PAPOS[(F.papo | 0) % BIEL_PAPOS.length], nome); F.papo = (F.papo | 0) + 1;
       await fala('biel', p);
       const r = await Escolha.mostrar(p, [T('Bora jogar!'), T('Hoje não, valeu!'), T('Jogar com vocês? Vocês são muito ruins.')]);
       if (r === 2) { await falaGrossa('biel', 'biel', T('Jogar com vocês? Vocês são muito ruins.'), Tg('Ruins, é? Então fica aí de fora, tranquilo.')); Dialogo.esconder(); return; }
@@ -3868,6 +3870,7 @@
   }
   async function jogarFutsal() {
     const d = S.dados, F = fsal();
+    if (S.quadraChuva && S.quadraChuva.chovendo()) { F.convidado = true; await S.quadraChuva.cancelar(true); Dialogo.esconder(); return; }   // (9.6.2) começou a chover durante a conversa: sem jogo, e já combinam o dia novo
     const r0 = await Escolha.mostrar(T('Quanto tempo de jogo?'), [T('5 minutos'), T('3 minutos'), T('Agora não')], { centro: true });
     Dialogo.esconder(); if (r0 === 2 || r0 < 0) { await fala('biel', T('Beleza, fica pra próxima!')); Dialogo.esconder(); return; }
     const duracao = r0 === 1 ? 180 : 300, h = d.hora, comLucia = luciaJogaHoje('futsal'), comCadu = !!caduNoTime('futsal');
@@ -3924,7 +3927,7 @@
     const F = fsal(), d = S.dados, h = horaFutsalHoje();
     if (!F.convidado || h == null || F.jogouDia === d.dia || d.hora > h + 1) return;
     if (outroEncontro(d.dia, h - 0.75, h + 2, null)) return;           // (8.0.26) tem encontro ou cena marcada na mesma hora: o futsal de hoje fica sem missão
-    S.missao = Tf('Missão: futsal com o Biel na quadra às {0}.', fmtHora(h)); mostrarMissao();
+    S.horaMissaoFutsal = h; S.missao = missaoFutsal(); mostrarMissao();
     if (!S.dentro) definirMarca(BIEL.x, BIEL.z);
   }
   // depois do 1º turno de trabalho, o João liga (alguns segundos depois, com o jogador livre)
@@ -3943,8 +3946,9 @@
   //   (7.6.11) agora ela vai ANDANDO do café até o jogo: sai a tempo de chegar meia hora antes (o tempo da caminhada conta) e fecha o café
   //   15 min antes de sair
   const idaLuciaJogo = () => { const L = luciaJogo(); if (!L) return 0; const RJ = rotasLuciaJogo(L.tipo); return RJ ? RJ.ida.dur : 0; };
-  const cafeFecha = () => (luciaJogaHoje() ? Math.max(H_CAFE_ABRE + 0.5, Math.min(H_CAFE_FECHA, horaDoFutebol() - 0.75 - idaLuciaJogo())) : H_CAFE_FECHA);
-  const luciaSai = () => (luciaJogaHoje() ? Math.max(H_CAFE_ABRE + 0.75, Math.min(H_LUCIA_SAI, horaDoFutebol() - 0.5 - idaLuciaJogo())) : H_LUCIA_SAI);
+  const horaJogoLucia = () => { const L = luciaJogo(); return L && L.hora != null ? L.hora : horaDoFutebol(); };   // (9.6.2) o futsal remarcado pela chuva tem a hora dele
+  const cafeFecha = () => (luciaJogaHoje() ? Math.max(H_CAFE_ABRE + 0.5, Math.min(H_CAFE_FECHA, horaJogoLucia() - 0.75 - idaLuciaJogo())) : H_CAFE_FECHA);
+  const luciaSai = () => (luciaJogaHoje() ? Math.max(H_CAFE_ABRE + 0.75, Math.min(H_LUCIA_SAI, horaJogoLucia() - 0.5 - idaLuciaJogo())) : H_LUCIA_SAI);
   // (7.6.12) sábado e domingo o café NÃO abre e a Lúcia não trabalha (a rotina dela é a do fimdesemana.js)
   const cafeAberto = () => !fimDeSemana() && S.dados.hora >= H_CAFE_ABRE && S.dados.hora < cafeFecha();
   const luciaNoCafe = () => !fimDeSemana() && S.dados.hora >= H_LUCIA_CHEGA && S.dados.hora < luciaSai();
@@ -4033,7 +4037,7 @@
     const sai = luciaSai(); if (h < sai) return null;
     if (L.feito) return { modo: 'some' };
     const RJ = rotasLuciaJogo(L.tipo); if (!RJ) return null;
-    const chega = sai + RJ.ida.dur, fim = Math.max(chega, horaDoFutebol() + (L.tipo === 'futsal' ? 1 : 1.5));
+    const chega = sai + RJ.ida.dur, fim = Math.max(chega, L.canc != null ? L.canc : horaJogoLucia() + (L.tipo === 'futsal' ? 1 : 1.5));   // (9.6.2) L.canc: choveu, ela já tinha saído e volta andando
     if (h < chega) return { modo: 'anda', R: RJ.ida, k: (h - sai) / RJ.ida.dur, ida: true };
     if (h < fim) return { modo: 'espera', P: RJ.P };
     if (h < fim + RJ.volta.dur) return { modo: 'anda', R: RJ.volta, k: 1 - (h - fim) / RJ.volta.dur, ida: false };
@@ -6264,7 +6268,7 @@
       }
       alvosTurno(v);
     } else if (S.interiores) { for (const k of ['passeio', 'terreiro', 'festasVila', 'rasga', 'halloween']) if (S[k]) try { S[k].alvos(v); } catch (e) { console.warn('[Cidade] ' + k + ':', e); }   // (8.11.0)
-      if (S.bairro) try { S.bairro.alvos(v); } catch (e) { console.warn('[Cidade] bairro:', e); } if (S.metro) try { S.metro.alvos(v); } catch (e) { console.warn('[Cidade] metropole:', e); } alvosFutebol(v); alvosBiel(v); alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.joaoMod) try { S.joaoMod.alvos(v); } catch (e) { console.warn('[Cidade] joão:', e); } if (S.valMod) try { S.valMod.alvos(v); } catch (e) { console.warn('[Cidade] valdemar:', e); } if (S.carlaMod) try { S.carlaMod.alvos(v); } catch (e) { console.warn('[Cidade] carla:', e); } if (S.rosaMod) try { S.rosaMod.alvos(v); } catch (e) { console.warn('[Cidade] rosa:', e); } if (S.caduMod) try { S.caduMod.alvos(v); } catch (e) { console.warn('[Cidade] cadu:', e); } if (S.toninhoMod) try { S.toninhoMod.alvos(v); } catch (e) { console.warn('[Cidade] toninho:', e); } if (S.vizMod) try { S.vizMod.alvos(v); } catch (e) { console.warn('[Cidade] vizinho:', e); } if (S.bairroGente) try { S.bairroGente.alvos(v); } catch (e) { console.warn('[Cidade] moradores do bairro:', e); } if (S.irmaos) try { S.irmaos.alvos(v); } catch (e) { console.warn('[Cidade] irmãos:', e); } if (S.casasMod) try { S.casasMod.alvos(v); } catch (e) { console.warn('[Cidade] casas:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
+      if (S.bairro) try { S.bairro.alvos(v); } catch (e) { console.warn('[Cidade] bairro:', e); } if (S.metro) try { S.metro.alvos(v); } catch (e) { console.warn('[Cidade] metropole:', e); } alvosFutebol(v); alvosBiel(v); if (S.quadraChuva) try { S.quadraChuva.alvos(v); } catch (e) { console.warn('[Cidade] futsal na chuva:', e); } alvosJoao(v); alvosLuciaJogo(v); alvosPortaLucia(v); alvosRacha(v); if (S.fds) try { S.fds.alvos(v); } catch (e) { console.warn('[Cidade] fim de semana:', e); } if (S.julia) try { S.julia.alvos(v); } catch (e) { console.warn('[Cidade] júlia:', e); } if (S.joaoMod) try { S.joaoMod.alvos(v); } catch (e) { console.warn('[Cidade] joão:', e); } if (S.valMod) try { S.valMod.alvos(v); } catch (e) { console.warn('[Cidade] valdemar:', e); } if (S.carlaMod) try { S.carlaMod.alvos(v); } catch (e) { console.warn('[Cidade] carla:', e); } if (S.rosaMod) try { S.rosaMod.alvos(v); } catch (e) { console.warn('[Cidade] rosa:', e); } if (S.caduMod) try { S.caduMod.alvos(v); } catch (e) { console.warn('[Cidade] cadu:', e); } if (S.toninhoMod) try { S.toninhoMod.alvos(v); } catch (e) { console.warn('[Cidade] toninho:', e); } if (S.vizMod) try { S.vizMod.alvos(v); } catch (e) { console.warn('[Cidade] vizinho:', e); } if (S.bairroGente) try { S.bairroGente.alvos(v); } catch (e) { console.warn('[Cidade] moradores do bairro:', e); } if (S.irmaos) try { S.irmaos.alvos(v); } catch (e) { console.warn('[Cidade] irmãos:', e); } if (S.casasMod) try { S.casasMod.alvos(v); } catch (e) { console.warn('[Cidade] casas:', e); } if (S.varzea) try { S.varzea.alvos(v); } catch (e) { console.warn('[Cidade] várzea:', e); } if (S.torneios) try { S.torneios.alvos(v); } catch (e) { console.warn('[Cidade] torneios:', e); } if (S.serieb) try { S.serieb.alvos(v); } catch (e) { console.warn('[Cidade] série B:', e); } if (S.pizzaria) S.pizzaria.alvosRua(v); if (S.pagode) try { S.pagode.alvos(v); } catch (e) { console.warn('[Cidade] pagode:', e); } if (S.feira) try { S.feira.alvos(v); } catch (e) { console.warn('[Cidade] feira:', e); } if (S.cinema) try { S.cinema.alvosRua(v); } catch (e) { erroCinema(e); } if (S.pesca) S.pesca.alvos(v); if (S.treinoMod) try { S.treinoMod.alvos(v); } catch (e) { /* sem treino */ } for (const P of PORTAS) {   // (6.4.0) Cadu no lago, píer, casinha da pesca
       if (P.nome === 'cinema' && !cinemaAberto()) { v.push({ x: P.x, z: P.z, r: 1.5, txt: T('Cinema fechado. Abre às 6h.'), fn: async () => {}, y: 3 }); continue; }   // o cinema abre das 6h às 22h
       if (P.nome === 'barbearia' && !(S.barbearia && S.barbearia.aberto())) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.barbearia ? (S.barbearia.rotuloFechada ? S.barbearia.rotuloFechada() : T('Barbearia fechada. Abre às 8h.')) : T('Barbearia'), fn: async () => {}, y: 3 }); continue; }   // a barbearia abre das 8h às 20h (sem o barbearia.js, só o nome)
       if ((P.nome === 'estudioVioleta' || P.nome === 'lojaIndigo') && !(S.irmaos && S.irmaos.aberto(P.nome))) { v.push({ x: P.x, z: P.z, r: 1.5, txt: S.irmaos ? S.irmaos.rotuloFechado(P.nome) : T(NOME_LUGAR[P.nome]), fn: async () => {}, y: 3 }); continue; }   // (8.4.22) abrem de manhã e fecham no fim da tarde (irmaos.js)
@@ -7050,6 +7054,8 @@
     return Object.assign(apiVidaB(), { turnoDe: (k) => TURNOS[k] || [8, 16], diasDoEmprego: (k) => DIAS_TRABALHO_EMPREGO[k] || DIAS_UTEIS, recado, mostrarDinheiro, parAtual,
       largarEmprego: () => { try { const h2 = API.historia.ler('fase2') || {}; API.historia.gravar('fase2', Object.assign({}, h2, { emprego: null, jaTeve: true })); S.cacheEmprego = null; } catch (e) { console.warn('[Cidade] demissão:', e); } } });
   }
+  // (9.6.2, pedido do Herick) o que o quadraChuva.js (o futsal cancelado pela chuva e a data nova) usa daqui
+  function apiChuva() { return Object.assign(apiFaltas(), apiTorneios(), { partidaConflita, outroEncontro, janelaTurma, horaFutsalHoje, missaoFutsal, mostrarAgendaFutsal, mudarJogoLucia, recolherMissao, definirMarca }); }
   function irParaFase2(args) {
     try { Dialogo.esconder(); } catch (e) { /* nada */ }
     S.camCena = null; gravar('predio'); UI.ctl.hidden = true;
@@ -7073,6 +7079,7 @@
     try { const sb = S && S.serieb; if (sb && sb.horasNoDia) for (const h of sb.horasNoDia(dia)) out.push([h - (sb.ANTES_ONIBUS || 1.5) - 0.6, h + (sb.VOLTA_DEPOIS || 2.2) + 0.3]); } catch (e) { /* sem Série B */ }
     try { const h = S && S.varzea && S.varzea.horaNoDia ? S.varzea.horaNoDia(dia) : null; if (h != null) out.push([h - 1.5, h + 2.5]); } catch (e) { /* sem várzea */ }
     try { const h = S && S.torneios && S.torneios.horaNoDia ? S.torneios.horaNoDia(dia) : null; if (h != null) out.push([h - 1.5, h + 2.5]); } catch (e) { /* sem torneio */ }
+    if (S && S.quadraChuva) out.push(...S.quadraChuva.janelas(dia));       // (9.6.2) o futsal que a chuva adiou
     return out;
   }
   const partidaConflita = (dia, h0, h1) => janelasDePartida(dia).some(([a, b]) => h0 < b && h1 > a);
@@ -8366,12 +8373,18 @@
     return hoje + 7;
   }
   // a Lúcia combinou de jogar: { tipo, dia }. Some depois do dia (jogando ou não).
-  function luciaJogo() { const d = S.dados, L = d.luciaJogo; if (L && L.dia < (d.dia || 1)) d.luciaJogo = null; return d.luciaJogo || null; }
+  function luciaJogo() { const d = S.dados, L = d.luciaJogo; if (L && L.dia < (d.dia || 1)) d.luciaJogo = L.rem && L.rem.dia >= (d.dia || 1) ? Object.assign({ tipo: L.tipo }, L.rem) : null; return d.luciaJogo || null; }
+  // (9.6.2) a chuva adiou o futsal: a Lúcia, se estava combinada, muda para N = { dia, hora }. Se já saiu do café, ela vai até a quadra e volta (L.canc). true = mudou
+  function mudarJogoLucia(N) {
+    const d = S.dados, L = luciaJogo(), hoje = d.dia || 1; if (!L || L.tipo !== 'futsal' || L.dia !== hoje || L.feito) return false;
+    const R = diaSemanaDe(N.dia) < 5 ? { dia: N.dia, hora: N.hora } : { dia: hoje + [1, 2, 3, 4, 5, 6, 7].find((k) => DIAS_FUTSAL.includes(diaSemanaDe(hoje + k))) };   // no fim de semana ela tem a rotina dela: fica para a próxima terça ou quinta
+    if (d.hora >= cafeFecha() - 0.1) { L.canc = d.hora; L.rem = R; } else d.luciaJogo = Object.assign({ tipo: 'futsal' }, R); return R.dia === N.dia;
+  }
   const luciaJogaHoje = (tipo) => { const L = luciaJogo(); return !!L && L.dia === (S.dados.dia || 1) && (!tipo || L.tipo === tipo); };
   async function convidarLuciaJogar() {
     const d = S.dados, js = jogosMistos(); if (!js.length) return;
     const L = luciaJogo();
-    if (L && !L.feito) { await fala('lucia', Tf('Já tá combinado, lembra? Eu vou no dia {0}!', DIAS_SEM[(((L.dia - 1) % 7) + 7) % 7])); Dialogo.esconder(); return; }
+    if (L && !L.feito) { await fala('lucia', Tf('Já tá combinado, lembra? Eu vou no dia {0}!', DIAS_SEM[((((L.rem || L).dia - 1) % 7) + 7) % 7])); Dialogo.esconder(); return; }
     let J = js[0];
     if (js.length > 1) { const r = await Escolha.mostrar(T('Qual jogo?'), js.map((j) => j.opc)); J = js[r] || js[0]; }
     await fala('jog', Tf('Ei, você não quer jogar {0} com a gente?', J.nome));
@@ -11565,6 +11578,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (longe && S.passeio && S.passeio._M.P) S.passeio.tick(dt); if (S.contatos) try { S.contatos.tick(dt); } catch (e) { if (!S.erroCont) { S.erroCont = true; console.warn('[Cidade] contatos:', e); } }
         if (S.esp) try { S.esp.tick(dt); } catch (e) { if (!S.erroEspec) { S.erroEspec = true; console.warn('[Cidade] espectros:', e); } }   // (8.16.0) os espectros na história
         if (S.metro) try { S.metro.tick(dt); } catch (e) { if (!S.erroMetro) { S.erroMetro = true; console.warn('[Cidade] metropole:', e); } }   // (8.0.0) a cidade grande
+        if (S.quadraChuva) try { S.quadraChuva.tick(dt); } catch (e) { if (!S.erroChuva) { S.erroChuva = true; console.warn('[Cidade] futsal na chuva:', e); } }   // (9.6.2)
         if (S.faltas) try { S.faltas.tick(dt); } catch (e) { if (!S.erroFaltas) { S.erroFaltas = true; console.warn('[Cidade] faltas:', e); } }   // (9.6.0)
         if (S.vidaB) try { S.vidaB.tick(dt); } catch (e) { if (!S.erroVidaB) { S.erroVidaB = true; console.warn('[Cidade] vida na Série B:', e); } }   // (8.1.2)
         if (S.metro && S.metro._M && S.metro._M.pen) try { S.metro._M.pen.tickRua(dt); } catch (e) { if (!S.erroPen) { S.erroPen = true; console.warn('[Cidade] pensão:', e); } }   // (8.1.11) a pensão também vence na cidadezinha
@@ -11727,6 +11741,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       }));
       mods.push(Fases.carregar('falasSoltas').then((m) => { if (S && m && m.criar) S.soltas = m.criar(apiSoltas()); }, (e) => console.warn('[Cidade] falasSoltas.js não veio:', e)));   // (8.1.10) as 300 frases dos figurantes
       mods.push(Fases.carregar('varzea').then((m) => { if (S && m && m.criar) S.varzea = m.criar(apiVarzea()); }, (e) => console.warn('[Cidade] varzea.js não veio:', e)));
+      mods.push(Fases.carregar('quadraChuva').then((m) => { if (S && m && m.criar) S.quadraChuva = m.criar(apiChuva()); }, (e) => console.warn('[Cidade] quadraChuva.js não veio:', e)));   // (9.6.2) choveu: o futsal é cancelado e remarcado
       mods.push(Fases.carregar('torneios').then((m) => { if (S && m && m.criar) S.torneios = m.criar(apiTorneios()); }, (e) => console.warn('[Cidade] torneios.js não veio:', e)));   // os torneios do sintético e do futsal
       mods.push(Fases.carregar('mundo').catch((e) => { console.warn('[Cidade] mundo.js não veio (só o Brasil):', e); return null; }).then(() => Fases.carregar('serieb')).then((m) => { if (S && m && m.criar) S.serieb = m.criar(apiSerieB()); }, (e) => console.warn('[Cidade] serieb.js não veio:', e)));   // a peneira e o Brasileirão B   // o campeonato de várzea   // a barbearia (cortes da loja)
       mods.push(Fases.carregar('pesca').then((m) => { if (S && m && m.criar) { S.pesca = m.criar(apiPesca()); montarRuaPesca(); } }, (e) => console.warn('[Cidade] pesca.js não veio:', e)));   // (6.4.0) pesca no lago
