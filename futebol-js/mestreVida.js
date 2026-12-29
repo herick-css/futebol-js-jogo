@@ -31,6 +31,7 @@
     mLimite: X('{0} volta com limite: {1} minutos.', '{0} is back on a limit: {1} minutes.', '{0} vuelve con límite: {1} minutos.', '{0} rientra con un limite: {1} minuti.', '{0} revient avec une limite : {1} minutes.'),
     mCaiu: X('{0} passou do limite e sentiu de novo: {1}, {2} semana(s).', '{0} went over the limit and is hurt again: {1}, {2} week(s).', '{0} pasó el límite y recayó: {1}, {2} semana(s).', '{0} ha superato il limite e si è rifatto male: {1}, {2} settimana/e.', '{0} a dépassé la limite et rechute : {1}, {2} semaine(s).'),
     mMeta: X('{0}: meta cumprida.', '{0}: target reached.', '{0}: meta cumplida.', '{0}: obiettivo raggiunto.', '{0} : objectif atteint.'), mMetaN: X('{0}: a meta não saiu.', '{0}: target missed.', '{0}: la meta no salió.', '{0}: obiettivo mancato.', '{0} : objectif manqué.'), xMeta: X('Bônus de {0}', 'Bonus from {0}', 'Bono de {0}', 'Bonus di {0}', 'Bonus de {0}'),
+    mTinta: X('{0} marcou, e a aposta vale: agora o seu cabelo é da mesma cor.', '{0} scored, and a bet is a bet: your hair is now the same colour.', '{0} marcó, y la apuesta vale: ahora tu pelo es del mismo color.', '{0} ha segnato, e la scommessa vale: ora hai i capelli dello stesso colore.', '{0} a marqué, et un pari est un pari : vos cheveux ont maintenant la même couleur.'),
     mNome: X('O contrato do nome do estádio com {0} acabou.', 'The stadium name deal with {0} has ended.', 'Terminó el contrato del nombre del estadio con {0}.', 'È finito l’accordo con {0} per il nome dello stadio.', 'Le contrat de nom du stade avec {0} est terminé.'),
     classico: X('Clássico', 'Derby', 'Clásico', 'Derby', 'Derby'),
   };
@@ -39,13 +40,13 @@
   function papel(j) {
     if (j.pl != null) return j.pl; const n = Math.max(1, M.papeis().filter((p) => p === j.p).length), rk = S().jog.filter((x) => x.p === j.p && x !== j && M.media(x) > M.media(j)).length; const p = rk < n ? 2 : rk < n * 2 ? 1 : 0; return j.i < 20 ? Math.min(1, p) : p;
   }
-  const paciencia = (j) => clamp([9, 6, 3][papel(j)] + ({ ambicioso: -1, esquentado: -1, timido: 3, prof: 1, lider: 1, preguicoso: 2 }[j.pe] || 0), 2, 12);
-  const irritado = (j) => (j.sb || 0) >= paciencia(j) - 1 && !j.l;          // está para explodir (o ícone do banco fica vermelho)
+  const paciencia = (j) => clamp([9, 6, 3][papel(j)] + (j.pc && j.pc.p === 0 && papel(j) === 0 ? 14 : 0) + ({ ambicioso: -1, esquentado: -1, timido: 3, prof: 1, lider: 1, preguicoso: 2 }[j.pe] || 0), 2, j.pc && j.pc.p === 0 ? 26 : 12);   // (9.3.0) quem foi contratado como reserva tem outra paciência
+  const irritado = (j) => ((j.sb || 0) >= paciencia(j) - 1 || (j.ins || 0) >= 48) && !j.l;          // está para explodir (o ícone do banco fica vermelho)
   const voltando = (j) => j.rt != null && j.rt < 90;
   const limite = (rt) => (rt < 55 ? 30 : rt < 72 ? 45 : rt < 90 ? 60 : 0);
   function mudarPapel(j, p) { const a = papel(j); j.pl = p; if (p < a) { j.r = clamp(j.r - 7 * (a - p), 0, 100); j.m = clamp(j.m - 5 * (a - p), 0, 100); } else if (p > a) { j.r = clamp(j.r + 3, 0, 100); j.m = clamp(j.m + 4, 0, 100); } }
   // quem está no lugar dele: o titular da mesma posição que rende menos
-  function noLugar(j) { const P = M.papeis(); return S().tit.map((id, i) => [M.acha(id), P[i]]).filter(([x, p]) => x && x !== j && p === j.p).map(([x]) => x).sort((a, b) => M.media(a) - M.media(b))[0] || null; }
+  function noLugar(j) { const P = M.papeis(); return S().tit.map((id, i) => [M.acha(id), P[i]]).filter(([x, p]) => M.podeJogar(x) && x !== j && p === j.p).map(([x]) => x).sort((a, b) => M.media(a) - M.media(b))[0] || null; }
   const temAux = () => !!S().aux || S().eq.some((e) => e.c === 'auxiliar');
   const nomeAux = () => { const s = S(), e = s.eq.find((q) => q.c === 'auxiliar'); return s.aux ? s.aux.n : e ? e.n : ''; };
   const tracoAux = () => (S().aux ? S().aux.tr : ['estrategista', 'cuidador', 'garimpeiro', 'relacoes'][((S().eq.find((q) => q.c === 'auxiliar') || { sem: 0 }).sem >>> 0) % 4]);
@@ -65,6 +66,7 @@
     for (const j of s.jog) {
       const m = mi(j.id); if (m >= 10) j.sb = 0; else if (pod.has(j.id) && !voltando(j) && j.cd > 50) j.sb = (j.sb || 0) + 1;
       if (m >= 45 && j.p === 'FWD') j.sg = fez[j.id] ? 0 : (j.sg || 0) + 1; if (m > 0 && !j.est) { j.est = 1; if (j.cg && s.sem - j.cg < 16) F.estreia = [j.id, nota(j.id)]; }
+      if (fez[j.id] && j.tn && j.tn.ap && M.pintado(j)) { j.tn.ap = 0; s.pres.tn = { c: j.tn.c, ate: s.sem + 4 }; j.r = clamp(j.r + 5, 0, 100); M.humor(1.5); M.msg('clube', TX.mTinta, j.n); }   // (9.3.0) apostou o cabelo do presidente e marcou
       if (fez[j.id] >= 3) F.hat = [j.id, fez[j.id]]; if (fez[j.id] && j.i <= 19) F.garoto = j.id; if (j.sg >= 5 && m >= 45) F.jejum = [j.id, j.sg];
       // o limite de minutos de quem voltou de lesão
       if (voltando(j) && m > 0) { j.rt = Math.min(96, j.rt + m / 90 * 15); if (j.lim && m > j.lim + 12) { const p = (m - j.lim) / 90 * 0.42 * (1 - M.nivelEq('medico') * 0.07) + (90 - j.rt) / 700; F.forcou = [j.id, m, j.lim, 0]; if (!j.l && M.sorte(p)) { const l = M.machucar(j); j.rt = null; j.lim = 0; F.forcou[3] = 1; out.les.push([j.id, l.t, l.w]); M.msg('medico', TX.mCaiu, j.n, { l: l.t }, l.w); } } else if (j.lim) { F.dosou = [j.id, m]; j.r = clamp(j.r + 2, 0, 100); } }
@@ -90,7 +92,7 @@
       if (!j.l && (j.sb || 0) >= paciencia(j)) { j.m = clamp(j.m - 1.6, 3, 100); j.r = clamp(j.r - 0.8, 0, 100); }
     }
     if ((s.ulCob || -9) < s.sem - 8 && !s.pend.some((p) => /^cobra/.test(p.id))) {   // no máximo uma cobrança a cada 9 semanas (8.23.0: eram 6): a mais atrasada
-      const L = s.jog.filter((j) => !j.l && !j.av && (j.sb || 0) >= paciencia(j) && (j.cbs || -9) < s.sem - 4 && (M.media(j) > M.mediaTime() - 0.55 || j.pl > 0)).sort((a, b) => (b.sb - paciencia(b)) + M.media(b) - (a.sb - paciencia(a)) - M.media(a)), j = L[0];
+      const L = s.jog.filter((j) => !j.l && !j.av && !(M.chamadoTitular && M.chamadoTitular(j)) && (j.sb || 0) >= paciencia(j) && (j.cbs || -9) < s.sem - 4 && (M.media(j) > M.mediaTime() - 0.55 || j.pl > 0)).sort((a, b) => (b.sb - paciencia(b)) + M.media(b) - (a.sb - paciencia(a)) - M.media(a)), j = L[0];
       if (j) { const n = clamp((j.cb || 0) + 1, 1, 3), t = noLugar(j); s.ulCob = s.sem; j.cbs = s.sem; j.cb = n; if (j.ok && s.sem - j.ok < 8 && n === 1) marcar('inteiro', j, t); else marcar('cobra' + n, j, t, j.sb); }
     }
     for (const j of s.jog) if (j.cb && !(j.sb > 0)) j.cb = Math.max(0, j.cb - 0.2);

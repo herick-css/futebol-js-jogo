@@ -3511,10 +3511,10 @@
     async function cenaPresidente(K) {
       const P = pro(), n = P.presCasa; if (!n) return null; P.presCasa = null; gravar(); if (!contratado() || n.k !== P.clube) return null;
       const t = clube(), tm = timeMotor(t), pr = presidenteDoClube(), ja = !!K.temCasa, bonus = ja ? 15000 : 0, d = dados(); if (bonus) d.fakes = (d.fakes | 0) + bonus;
-      const PM = await Fases.carregar('presidente'), par = parGala(), res = PM && PM.cena ? await palcoDe((io) => PM.cena({ eu: { nome: nomeJ(), ap: Object.assign({ genero: fem() ? 'F' : 'M' }, api.aparenciaNaPartida()), voz: vozJog() }, pres: { nome: pr.nome, fem: pr.fem, ap: Object.assign({ genero: pr.fem ? 'F' : 'M' }, pr.ap), voz: pr.fem ? 0 : 3 }, clube: { nome: t.nome, cores: t.uni.slice(0, 2), emblema: tm.emblema }, escudo: metroApi.escudo(), cidade: K.cidade || '', n, par, ja, bonus, fora: !!K.fora, io })) : null;
+      const PM = await Fases.carregar('presidente'), par = parGala(), res = PM && PM.cena ? await palcoDe((io) => PM.cena({ eu: { nome: nomeJ(), ap: Object.assign({ genero: fem() ? 'F' : 'M' }, api.aparenciaNaPartida()), voz: vozJog() }, pres: { nome: pr.nome, fem: pr.fem, ap: Object.assign({ genero: pr.fem ? 'F' : 'M' }, pr.ap), voz: pr.fem ? 0 : 3 }, clube: { nome: t.nome, cores: t.uni.slice(0, 2), emblema: tm.emblema }, escudo: metroApi.escudo(), cidade: K.cidade || '', n, par, mora: !!K.mora, num: numJ(), ja, bonus, fora: !!K.fora, io })) : null;
       try { if (res && res.r === 0) Espectros.mover('humilde', 4, 'agradeceu ao presidente'); else if (res && res.r === 1) Espectros.mover('tranquilo', 3, 'brincou com o presidente'); else if (res) Espectros.mover('humilde', -4, 'queria uma mansão'); Espectros.mover('confiante', 3, 'o presidente reconheceu o ano'); } catch (e) { /* nada */ }
       try { fama.evento(1, 'reconhecido pela presidência'); redes({ g: 'mdo', s: 'casa', tom: 1, grande: true }); } catch (e) { /* nada */ } gravar();
-      return ja ? { bonus } : { casa: true };
+      return ja ? { bonus } : { casa: true, pulou: !!(res && res.pulou) };
     }
     // (7.3.0) A TEMPORADA SEGUINTE: sobem 4, caem 4, os níveis novos; o contrato continua (subiu para o Brasileirão A: +50% em tudo)
     function novaTemporadaDoClube() {
@@ -5478,7 +5478,7 @@
       if (MUg) { const sai0 = MUg.sairDoPais; MUg.sairDoPais = (T0, h) => { const r = sai0(T0, h); try { if (MDOg) MDOg.foto(T0); } catch (e) { console.warn('[Brasileirão] foto ao sair do país:', e); } return r; }; }   // (saiu no meio: o que ele fez lá também conta)
     } catch (e) { console.warn('[Brasileirão] melhor do mundo:', e); }
     const mdoAgora = () => { try { return !!(MDOg && MDOg.ativo()); } catch (e) { return false; } };   // ele é o melhor do mundo agora?
-    metroApi.mdo = () => MDOg; metroApi.mdoAtivo = mdoAgora; metroApi.palcoMdo = palcoDe; metroApi.parGala = parGala; metroApi.presidenteChama = cenaPresidente; metroApi.presidentePendente = () => { const P = pro(); return !!(contratado() && P.presCasa && P.presCasa.k === P.clube); };
+    metroApi.mdo = () => MDOg; metroApi.mdoAtivo = mdoAgora; metroApi.palcoMdo = palcoDe; metroApi.parGala = parGala; metroApi.presidenteChama = cenaPresidente; metroApi.presidenteClube = () => presidenteDoClube(); metroApi.presidentePendente = () => { const P = pro(); return !!(contratado() && P.presCasa && P.presCasa.k === P.clube); };
     // (8.1.11, pedido do Herick) A PRISÃO POR PENSÃO (pensaoMetro.js chama no meio da cena, com a tela preta): 2 anos passam de uma vez. O mundo.js já sabia
     //   fazer isso (sair de um país e chegar noutro clube numa data qualquer): a temporada de agora é fechada e a nova nasce na data da saída, com as
     //   divisões de lá. O contrato acaba, só um clube fraco da Série B do Brasil aceita, a popularidade fica com 10% do que era, a faixa e o empresário vão embora.

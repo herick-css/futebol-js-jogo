@@ -69,7 +69,13 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.2.0';
+const VERSAO_JOGO = '9.3.0';
+// 9.3.0 (pedido do Herick): A CASA DO PRESIDENTE REFEITA, A PRANCHETA QUE JOGA DE VERDADE E O TITULAR QUE FICA NO BANCO. presidente.js: a antessala, o gabinete, a carona no conversível e a rua nova; depois a visita à
+//   casa de verdade (metropole.js: visitaPresidente), com o presente do quintal que ele escolhe e que fica lá (m.quintalPres). Quem mora em casa convida para morar junto na frente da própria casa (cenasMetro.js).
+//   mestrePrancheta.js (novo): a bola tem dono, o ataque vai para o lado certo e o gol sai na trave certa; faltas, pênaltis, escanteios, laterais, impedimentos, cartões, lesão e VAR são jogados na prancheta. Os dois
+//   times nunca ficam com cores parecidas nem um em cima do outro. O resultado continua saindo da mesma conta do mestreNucleo.js: a simulação não ficou mais fácil nem mais difícil.
+//   mestreTitular.js (novo): 19 cenas de quem foi contratado como titular e vive no banco, e do jogador que pede para sair pagando a própria multa. Quem vem como reserva não reclama. Lesionado e suspenso não ficam mais
+//   no banco da partida nem aparecem como opção nos eventos. O cabelo pintado aparece pintado, e o que a fala cita (mala, bolo, cachorro, camisa do avesso) está na cena.
 // 9.2.0 (pedido do Herick): O SORTEIO DA SAÍDA, O AGREGADO E O MANDO DE CAMPO. Toda partida (história, carreira, livre, seleção, cidade e Mestre de Clube) começa com um sorteio de verdade, numa cena nova
 //   (sorteio.js: a moeda com o árbitro ou o par ou ímpar das peladas); o capitão escolhe, e no 2º tempo sai quem não saiu no 1º (SaidaBola, G.saida). A cena antiga, em que o seu time ganhava sempre, saiu.
 //   No jogo de volta, o agregado aparece no placar (atualizarAgregado) e as telas antes do jogo dizem o placar da ida e o que o seu time precisa (textoDaIda). A torcida da casa agora pesa na partida
@@ -26987,7 +26993,7 @@ const Fases = (() => {
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
     + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest npcMotor irmaos violeta indigo breno '
-    + 'cenario mestreCenarios mestreForaCampo mestreMiudezas mestre mestreNucleo mestreEventos mestreMapa mestrePredios mestreCidade mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias mestreTreino mestreAnuncio mestreExtras mestreIntervalo mestreAvisos mestreLances mestrePerguntas2 mestreFalas mestreReacoes mestreVariantes mestreSituacoes mestreSituacoes2 mestreSituacoes3 mestreHumor mestreNegocio mestreCamisa mestreRoteiros mestreRoteiros2 veiculos concessionaria premiacao melhorMundo mdoReacoes presidente feminino femininoTextos').split(' ');
+    + 'cenario mestreCenarios mestreForaCampo mestreMiudezas mestre mestreNucleo mestreEventos mestreMapa mestrePredios mestreCidade mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias mestreTreino mestreAnuncio mestreExtras mestreIntervalo mestrePrancheta mestreAvisos mestreLances mestrePerguntas2 mestreFalas mestreReacoes mestreVariantes mestreSituacoes mestreSituacoes2 mestreSituacoes3 mestreHumor mestreNegocio mestreCamisa mestreRoteiros mestreRoteiros2 mestreTitular veiculos concessionaria premiacao melhorMundo mdoReacoes presidente feminino femininoTextos').split(' ');
   async function guardarTudo() {
     if (!CacheArq.ativo || guardarTudo.on || (navigator.connection && navigator.connection.saveData)) return 0; guardarTudo.on = true; let n = 0;
     for (const id of TODOS) {

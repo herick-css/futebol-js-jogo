@@ -15,6 +15,7 @@
      dois chegam andando, o par com as mãos nos olhos; "pode abrir": o pano do letreiro cai, confete, o par pula, corre e abraça; as
      falas de cada um. Coordenadas: x de oeste (-) a leste (+), z de norte (-) a sul (+); a câmera olha do sul.
    - (8.4.22) falas da Violeta, do Índigo e do Breno.
+   - (9.3.0) frenteCasa: quem mora na casa com quintal ou na mini-mansão (C.nivelCasa() 2 ou 3) convida para morar junto e recebe a TV na frente da própria casa, numa rua de casas; os outros, na portaria do prédio.
    ===================================================================== */
 (function () {
   'use strict';
@@ -190,9 +191,10 @@
       for (const x of [-21, -15, -9, -3, 3, 9, 15, 21]) arvore(G, x, 8.4, nt, 1.0);
       entorno(G, grupo, nt, noite, o);   // (8.0.13) os outros prédios da quadra, os do outro lado da rua e o horizonte atrás
       // a fachada principal e os vizinhos
-      if (o.tipo === 'predio') predio(G, grupo, nt, noite, ext); else loja(G, grupo, nt, noite, o, ext);
-      vizinho(G, -8.4, 6.6, nt('#c9b8a0'), nt('#8a7a64'), nt, 'fechada', noite, grupo);
-      vizinho(G, 8.4, 6.6, nt('#a8b8c4'), nt('#5a6a7a'), nt, 'banca', noite, grupo);
+      const casa = o.tipo === 'predio' && (o.casa | 0) >= 2;               // (9.3.0) a frente da casa dele
+      if (casa) frenteCasa(G, grupo, nt, noite, ext, o.casa | 0); else if (o.tipo === 'predio') predio(G, grupo, nt, noite, ext); else loja(G, grupo, nt, noite, o, ext);
+      if (!casa) vizinho(G, -8.4, 6.6, nt('#c9b8a0'), nt('#8a7a64'), nt, 'fechada', noite, grupo);
+      if (!casa) vizinho(G, 8.4, 6.6, nt('#a8b8c4'), nt('#5a6a7a'), nt, 'banca', noite, grupo);
       // o poste (leste) e a árvore com o canteiro (oeste); o banco e a lixeira
       G.box(0.12, 3.6, 0.12, nt('#3a3e44'), 4.6, 0, 0.45); G.box(0.9, 0.08, 0.12, nt('#3a3e44'), 4.2, 3.55, 0.45); G.box(0.36, 0.14, 0.24, nt('#2a2e34'), 3.8, 3.42, 0.45);
       const lamp = new THREE.Mesh(api.guardar(new THREE.BoxGeometry(0.3, 0.04, 0.2)), matLuz(noite ? 0xfff0c0 : 0xd8d8c8)); lamp.position.set(3.8, 3.41, 0.45); grupo.add(lamp);
@@ -204,10 +206,11 @@
       grupo.add(G.malha(api.MAT));
       if (noite) {
         const l1 = new THREE.PointLight(0xffe8b8, 1.1, 9, 1.4); l1.position.set(3.8, 3.2, 0.5); grupo.add(l1);
-        const l2 = new THREE.PointLight(o.tipo === 'loja' ? 0xffd8a0 : 0xfff0d8, 1.2, 8, 1.4); l2.position.set(0, 2.4, -1.2); grupo.add(l2);
+        const l2 = new THREE.PointLight(o.tipo === 'loja' ? 0xffd8a0 : 0xfff0d8, casa ? 1.7 : 1.2, casa ? 13 : 8, 1.4); l2.position.set(casa ? 1.6 : 0, casa ? 3.0 : 2.4, casa ? -3.0 : -1.2); grupo.add(l2);
         const l3 = new THREE.PointLight(0xdfe4ff, 0.9, 7, 1.4); l3.position.set(0.8, 2.2, 2.8); grupo.add(l3);   // luz do lado da rua: de noite o rosto de quem olha para a rua não fica no escuro
       }
       const luz = noite ? { ceu: '#3a4a6a', chao: '#1a1a22', hi: 0.5, sol: '#b8c4e0', si: 0.22, sp: [6, 20, 8] } : { ceu: '#d8ecff', chao: '#6a665c', hi: 0.88, sol: '#fff4dc', si: 0.78, sp: [6, 20, 9] };
+      if (casa) { luz.hi = noite ? 0.8 : 0.7; luz.si = noite ? 0.34 : 0.6; }   // (a casa clara e a cerca branca estouravam ao sol e sumiam de noite)
       const col = [{ x0: -xs, x1: xs, z0: -9, z1: -2.95 }];
       return { grupo, luz, fundo: noite ? '#0c1220' : '#a8d0f0', col, ext };
     }
@@ -226,10 +229,11 @@
         G.box(w * 0.5, 0.45, 0.06, nt('#f4f0e6'), cx, 2.9, zf + lado * 0.02); G.box(w * 0.4, 0.12, 0.07, nt(lj), cx, 3.05, zf + lado * 0.03);   // a placa (as letras, de longe, são só uma faixa)
         for (let y = 4.0; y < h - 1.2; y += 2.3) for (let k = 0.9; k < w - 0.8; k += 1.7) G.box(0.9, 1.1, 0.05, noite ? (rn() < 0.55 ? '#ffe2a0' : nt('#28303c')) : nt('#5a7a96', 0.3), x0 + k + 0.2, y, zf);
       };
-      for (const s of [-1, 1]) { G.box(1.4, 9.5, 0.4, nt('#cfc4b0'), s * 4.45, 0, -3.5); G.box(1.4, 0.5, 0.44, nt('#8a7a64'), s * 4.45, 0, -3.48); }   // o vão entre a fachada do meio e os vizinhos (antes o céu aparecia por ali)
-      for (const s of [-1, 1]) { for (let x = 11.7; x < 46; ) { const w = 4.5 + rn() * 2.5; fachada(s > 0 ? x : -x - w, w, -3.3, 1); x += w; } }   // a nossa quadra, depois dos vizinhos
+      const casa = o.tipo === 'predio' && (o.casa | 0) >= 2;               // (9.3.0) na rua de casas não há parede de prédio nem vão para tapar, e o centro fica longe
+      if (!casa) for (const s of [-1, 1]) { G.box(1.4, 9.5, 0.4, nt('#cfc4b0'), s * 4.45, 0, -3.5); G.box(1.4, 0.5, 0.44, nt('#8a7a64'), s * 4.45, 0, -3.48); }   // o vão entre a fachada do meio e os vizinhos (antes o céu aparecia por ali)
+      if (!casa) for (const s of [-1, 1]) { for (let x = 11.7; x < 46; ) { const w = 4.5 + rn() * 2.5; fachada(s > 0 ? x : -x - w, w, -3.3, 1); x += w; } }   // a nossa quadra, depois dos vizinhos
       for (let x = -46; x < 46; ) { const w = 4.5 + rn() * 3; fachada(x, w, 10.6, -1); x += w; }   // o outro lado da rua (atrás do muro baixo)
-      for (let x = -46; x < 46; ) { const w = 3 + rn() * 4, h = 12 + rn() * 14, c = nt(noite ? '#1e2634' : ['#9fb4c8', '#b4c4d4', '#8ea6bc', '#a8b4c0'][Math.floor(rn() * 4)]); G.box(w - 0.4, h, 3, c, x + w / 2, 0, -12 - rn() * 6); x += w + rn() * 1.5; }   // o centro, ao fundo
+      for (let x = -46; x < 46; ) { const w = 3 + rn() * 4, h = 12 + rn() * 14, c = nt(noite ? '#1e2634' : ['#9fb4c8', '#b4c4d4', '#8ea6bc', '#a8b4c0'][Math.floor(rn() * 4)]); G.box(w - 0.4, h, 3, c, x + w / 2, 0, (casa ? -30 : -12) - rn() * 6); x += w + rn() * 1.5; }   // o centro, ao fundo
       for (const s of [-1, 1]) { G.box(5, 13, 17, nt('#a8b4c0'), s * 48.5, 0, 3.2); for (let y = 1.5; y < 12; y += 2.3) for (let z = -4; z < 11; z += 1.8) G.box(0.05, 1.0, 0.9, noite ? (rn() < 0.5 ? '#ffe2a0' : nt('#28303c')) : nt('#5a7a96', 0.3), s * 45.97, y, z); }   // as pontas da rua fechadas (um prédio atravessado)
       if (o.tipo !== 'loja') return;
       const V = o.vis, cores = [V.toldo[0], '#f2c230', V.toldo[1] === '#f4f4ec' ? '#2a64b8' : V.toldo[1], '#4f9a3f'];
@@ -265,6 +269,38 @@
       for (const dx of [-2.4, 2.4]) { G.box(0.5, 0.5, 0.5, nt('#5a4a3a'), dx + (dx < 0 ? -0.2 : 0.6), 0, z + 0.45); G.box(0.6, 0.7, 0.6, nt('#3f8a3a'), dx + (dx < 0 ? -0.2 : 0.6), 0.5, z + 0.45); }
       for (let a = 0; a < 3; a++) for (const x of [-3.8, -1.3, 1.3, 3.8]) janela(G, x, 3.6 + a * 2.6, z + 0.01, 1.4, 1.5, nt, noite && (a + x) % 2 === 0);
       ext.porta = { x: 0, z: z + 0.3 };
+    }
+    // (9.3.0, pedido do Herick: "essa cena está muito básica") A FRENTE DA CASA DELE: quem mora na casa com quintal ou na mini-mansão recebe na calçada da própria casa, não na portaria de um prédio.
+    //   nv 2: a mesma frente da rua nova do presidente.js (verde e creme, telha, varanda, cerca branca); nv 3: dois andares, colunas, garagem e palmeiras. O portão fica em x = 0, aberto.
+    function frenteCasa(G, grupo, nt, noite, ext, nv) {
+      const GL = new api.Geo(), b = (w, h, d, c, x, y, z) => G.box(w, h, d, nt(c), x, y, z), vid = (w, h, x, y, z, ac) => { b(w + 0.16, h + 0.16, 0.1, '#ffffff', x, y - 0.08, z); (noite && ac !== false ? GL : G).box(w, h, 0.06, noite && ac !== false ? '#ffe2a0' : nt('#a8d0e4', 0.3), x, y, z + 0.04); b(0.05, h, 0.06, '#ffffff', x, y, z + 0.06); b(w, 0.05, 0.06, '#ffffff', x, y + h / 2, z + 0.06); };
+      b(92, 0.08, 24, '#58a84c', 0, -0.1, -15.4); for (let i = 0; i < 46; i++) b(0.5, 0.012, 0.3, i % 2 ? '#4c9a42' : '#68b85a', -13 + (i * 37) % 27, -0.02, -3.8 - (i * 23) % 30 * 0.11);
+      const zc = -3.3, flor = ['#e04a5a', '#f2c230', '#e8a0d0', '#f4f4f0'];
+      if (nv >= 3) {
+        const H = -8.6; b(12.4, 3.4, 5.4, '#f4f2ec', -0.6, 0, H); b(8.6, 3.0, 4.8, '#e4ddd0', -2.2, 3.5, H - 0.2); b(13, 0.24, 6.2, '#5a5e66', -0.6, 3.38, H + 0.2); b(9.6, 0.26, 5.9, '#5a5e66', -2.2, 6.5, H - 0.1); b(12.5, 0.4, 5.5, '#8a8f98', -0.6, 0, H);
+        for (const x of [-5.4, -2.9, 1.7]) b(0.34, 3.4, 0.34, '#ffffff', x, 0, H + 3.0); b(7.6, 0.06, 1.2, '#c8ccd2', -2.2, 3.62, H + 2.9); for (let i = 0; i < 12; i++) b(0.05, 0.8, 0.05, '#c9ced4', -5.7 + i * 0.64, 3.66, H + 3.4); b(7.4, 0.07, 0.07, '#c9ced4', -2.2, 4.44, H + 3.4);
+        for (const x of [-5.0, -2.4, 0.4]) vid(1.7, 1.7, x, 4.1, H + 2.22, x < 0); for (const x of [-4.2, 2.3]) vid(1.9, 1.7, x, 0.9, H + 2.72); b(1.5, 2.6, 0.1, '#3a2a1e', 0, 0, H + 2.72); b(0.1, 0.7, 0.14, '#e8c040', 0.5, 1.0, H + 2.76);
+        b(3.0, 2.4, 0.1, '#c8ccd2', 4.2, 0, H + 2.72); for (let i = 0; i < 6; i++) b(2.9, 0.03, 0.12, '#9aa0a8', 4.2, 0.35 + i * 0.36, H + 2.74); b(3.2, 0.06, 5.0, '#c4beb2', 4.2, -0.05, -5.6);
+        for (const [x, z] of [[-7.6, -6.0], [6.9, -5.6]]) { for (let i = 0; i < 8; i++) b(0.24 - i * 0.012, 0.56, 0.24 - i * 0.012, i % 2 ? '#8a6a44' : '#9a7850', x + Math.sin(i * 0.3) * 0.14, i * 0.54, z); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; for (let j = 1; j < 5; j++) b(0.4, 0.07, 0.4, j % 2 ? '#3f9a3a' : '#357f32', x + 0.1 + Math.cos(a) * j * 0.36, 4.42 - j * j * 0.05, z + Math.sin(a) * j * 0.36); } }
+        for (const [a, c] of [[-9.2, -1.0], [1.0, 2.5], [6.0, 9.2]]) { b(c - a, 1.1, 0.22, '#f0ece2', (a + c) / 2, 0, zc); b(c - a + 0.06, 0.1, 0.32, '#5a5e66', (a + c) / 2, 1.1, zc); for (let x = a + 0.35; x < c - 0.2; x += 0.62) b(0.5, 0.34 + (Math.round(x * 7) % 3) * 0.05, 0.3, '#3f8a3a', x, 1.16, zc - 0.22); } for (const x of [-1.05, 1.05]) { b(0.4, 1.9, 0.4, '#ffffff', x, 0, zc); GL.box(0.24, 0.26, 0.24, '#ffe8b0', x, 1.94, zc); }
+        for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b(0.05, 1.5, 0.05, '#2a2e34', s * 0.82, 0.05, zc - 0.2 - i * 0.22); for (let i = 0; i < 8; i++) b(1.4, 0.05, 0.5, i % 2 ? '#d8d2c6' : '#c4beb2', 0, -0.03, zc - 0.4 - i * 0.6); ext.num = [-1.05, 1.35, zc + 0.23, '17'];
+      } else {
+        const H = -8.0, C0 = -1.5; b(8.2, 3.1, 5.2, '#f4f0e2', C0, 0, H); b(8.26, 1.05, 5.26, '#a8c4a0', C0, 0, H); b(8.3, 0.09, 5.3, '#4a6a4a', C0, 1.03, H); for (let i = 0; i < 9; i++) b(9.1 - i * 0.03, 0.17, 6.3 - i * 0.68, i % 2 ? '#b0563a' : '#9c4730', C0, 3.08 + i * 0.165, H); b(9.2, 0.12, 0.12, '#f0ece0', C0, 3.0, H + 3.14); b(0.8, 1.7, 0.8, '#98614a', C0 - 2.6, 3.75, H - 0.8); b(0.96, 0.14, 0.96, '#6a3a2a', C0 - 2.6, 5.43, H - 0.8);
+        const zf = H + 2.6; b(5.4, 0.18, 1.7, '#c8b89a', -0.2, 0, zf + 0.85); b(5.6, 0.12, 1.9, '#b0563a', -0.2, 2.6, zf + 0.95); b(5.7, 0.08, 1.96, '#9c4730', -0.2, 2.72, zf + 0.95); for (const x of [-2.8, -1.0, 1.0, 2.4]) { b(0.17, 2.5, 0.17, '#ffffff', x, 0.13, zf + 1.64); b(0.26, 0.12, 0.26, '#f0ece0', x, 0.18, zf + 1.64); } for (const [a, c] of [[-2.8, -1.0], [1.0, 2.4]]) { b(c - a, 0.07, 0.07, '#ffffff', (a + c) / 2, 0.92, zf + 1.64); for (let x = a + 0.2; x < c; x += 0.2) b(0.05, 0.68, 0.05, '#ffffff', x, 0.26, zf + 1.64); }
+        for (const x of [-1.9, 1.75, -4.6]) { vid(1.1, 1.04, x, 1.2, zf + 0.02, x > -4); for (const s of [-1, 1]) { b(0.34, 1.24, 0.07, '#4a6a4a', x + s * 0.83, 1.1, zf + 0.04); for (let i = 0; i < 6; i++) b(0.28, 0.05, 0.08, '#5a7c5a', x + s * 0.83, 1.21 + i * 0.19, zf + 0.05); } if (x !== -1.9) { b(1.4, 0.2, 0.26, '#8a5a3a', x, 0.88, zf + 0.18); for (let i = 0; i < 6; i++) b(0.17, 0.19, 0.17, flor[i % 3], x - 0.55 + i * 0.22, 1.06, zf + 0.2); } }
+        b(1.16, 2.24, 0.1, '#ffffff', 0, 0.18, zf + 0.02); b(0.96, 2.06, 0.1, '#7a4426', 0, 0.18, zf + 0.05); b(0.7, 0.72, 0.12, '#8a5230', 0, 1.3, zf + 0.06); b(0.7, 0.66, 0.12, '#8a5230', 0, 0.4, zf + 0.06); b(0.09, 0.09, 0.16, '#e8c040', 0.36, 1.16, zf + 0.12); GL.box(0.16, 0.24, 0.16, '#ffe8b0', 0.8, 1.98, zf + 0.1);
+        // o quintal aparece do lado: a churrasqueira, o guarda-sol, o varal e o golzinho
+        b(6.2, 2.0, 0.16, '#ece6d8', 6.4, 0, -9.6); b(6.3, 0.12, 0.28, '#d8d0be', 6.4, 2.0, -9.6); b(1.1, 0.95, 0.8, '#b8553a', 8.2, 0, -8.9); b(1.12, 0.5, 0.8, '#a8482f', 8.2, 1.57, -8.9); for (const s of [-1, 1]) b(0.12, 0.62, 0.8, '#b8553a', 8.2 + s * 0.5, 0.95, -8.9); b(0.44, 1.0, 0.44, '#98412a', 8.2, 2.06, -8.9); const cl = (C.cores && C.cores()) || ['#2a64b8', '#f4f4f0']; b(0.06, 2.2, 0.06, '#8a5a2b', 5.6, 0, -7.4); b(1.0, 0.06, 1.0, '#e8e2d2', 5.6, 0.72, -7.4); for (let i = 0; i < 4; i++) b(2.0 - i * 0.44, 0.09, 2.0 - i * 0.44, cl[i % 2], 5.6, 2.18 + i * 0.09, -7.4);
+        for (const x of [4.0, 7.0]) b(0.07, 1.9, 0.07, '#8a9098', x, 0, -5.6); b(3.0, 0.015, 0.015, '#f4f4ec', 5.5, 1.84, -5.6); for (let i = 0; i < 4; i++) { b(0.4, 0.5, 0.05, cl[i % 2], 4.5 + i * 0.66, 1.25, -5.6); b(0.62, 0.16, 0.05, cl[i % 2], 4.5 + i * 0.66, 1.62, -5.6); }
+        for (const [a, c] of [[-9.2, -0.75], [0.75, 9.2]]) { for (let x = a; x < c; x += 0.27) { b(0.13, 0.8, 0.05, '#ffffff', x, 0.02, zc); b(0.07, 0.07, 0.05, '#ffffff', x, 0.82, zc); } for (const y of [0.24, 0.6]) b(c - a, 0.07, 0.05, '#f0ece0', (a + c) / 2, y, zc - 0.05); for (let x = a + 0.3; x < c; x += 0.8) b(0.17, 0.2, 0.17, flor[Math.abs(Math.round(x * 3)) % 4], x, 0.02, zc - 0.35); } for (const x of [-0.75, 0.75]) { b(0.26, 1.3, 0.26, '#f0ece0', x, 0, zc); b(0.34, 0.08, 0.34, '#d8d0be', x, 1.3, zc); GL.box(0.18, 0.2, 0.18, '#ffe8b0', x, 1.38, zc); }
+        for (let i = 0; i < 5; i++) b(0.05, 0.9, 0.13, '#ffffff', -0.62, 0.05, zc - 0.2 - i * 0.24); b(0.05, 0.08, 1.14, '#f0ece0', -0.6, 0.66, zc - 0.7); for (let i = 0; i < 5; i++) b(1.0, 0.05, 0.36, i % 2 ? '#c8c0b0' : '#b8b0a0', 0, -0.03, zc - 0.3 - i * 0.42); b(0.08, 1.0, 0.08, '#8a5a3a', 1.35, 0, zc + 0.35); b(0.3, 0.26, 0.42, cl[0], 1.35, 0.97, zc + 0.35); ext.num = [-0.72, 1.6, zf + 0.12, '88'];
+      }
+      { const [x, y, z, n] = ext.num; placa(grupo, 0.5, 0.28, canvasTex(48, 26, (g) => { g.fillStyle = '#2f4a30'; g.fillRect(0, 0, 48, 26); g.fillStyle = '#f4f0e2'; g.font = 'bold 18px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 24, 14); }), x, y, z); }
+      for (const [x, w, cor, tl, h] of [[-14.6, 7.4, '#e0b890', '#7a5a4a', 3.0], [15.0, 7.6, '#a8bcd0', '#4a5a6a', 3.4], [-24.6, 7.6, '#d8a0a0', '#6a3a3a', 3.2], [25.2, 7.6, '#e4dcb4', '#8a5a3a', 3.0], [-35, 7.8, '#b8ccb0', '#5a4a3a', 3.3], [35.6, 7.6, '#e8d0b8', '#8a4a3a', 3.0]]) {   // as casas da rua, dos dois lados
+        b(w, h, 5, cor, x, 0, -8); b(w + 0.06, 0.5, 5.06, mistura(cor, '#000000', 0.2), x, 0, -8); for (let i = 0; i < 7; i++) b(w + 0.8, 0.18, 6 - i * 0.82, i % 2 ? tl : mistura(tl, '#000000', 0.12), x, h + i * 0.18, -8); b(1.0, 2.1, 0.1, '#ffffff', x + 0.4, 0, -5.47); b(0.84, 1.96, 0.12, tl, x + 0.4, 0, -5.45); for (const q of [-2.2, 2.6]) vid(1.1, 0.9, x + q, 1.25, -5.46, (x | 0) % 2 === 0); for (let q = -w / 2; q <= w / 2; q += 0.42) b(0.16, 0.7, 0.06, mistura(cor, '#ffffff', 0.25), x + q, 0, zc); b(w, 0.07, 0.05, mistura(cor, '#000000', 0.1), x, 0.54, zc - 0.03);
+      }
+      for (const [x, z, k] of [[-10.4, -4.8, 1.25], [10.6, -5.2, 1.2], [-19.6, -5, 1.3], [20.2, -4.8, 1.25], [-29.8, -5, 1.2], [30.4, -5, 1.3]]) arvore(G, x, z, nt, k); for (let i = 0; i < 15; i++) arvore(G, -42 + i * 6, -14.5 - (i % 3) * 2, nt, 1.5 + (i % 2) * 0.25);
+      grupo.add(GL.malha(matLuz(0xffe2a0))); ext.porta = { x: 0, z: zc }; ext.casa = true;   // (as janelas acesas e as lanternas: uma malha só, com luz própria)
     }
     // a loja: vitrines, porta, o toldo listrado, o letreiro (com o pano por cima), a fita da inauguração e o andar de cima
     function loja(G, grupo, nt, noite, o, ext) {
@@ -343,7 +379,7 @@
     //   devolve { aceitou, dia } (o metropole.js grava pelo serieb.js)
     async function conviteTV(o) {
       const imp = await Fases.carregar('imprensa').catch(() => null); if (!imp) return null;
-      const X0 = await entrarRua({ tipo: 'predio', noite: o.noite, van: o.van }), { s, J } = X0;
+      const X0 = await entrarRua({ tipo: 'predio', noite: o.noite, van: o.van, casa: C.nivelCasa ? C.nivelCasa() : 0 }), { s, J } = X0;
       let out = { aceitou: false, dia: null };
       try {
         const H = imp._criarReporter(api, o.rep), Cg = imp._criarCinegrafista(api, o.rep, o.rep.sem + 7); X0.atores.push(H, Cg);
@@ -454,7 +490,7 @@
     }
     async function moraJunto(o) {
       const p = o.par, fe = !NPC_HOMEM[p.id];
-      const X0 = await entrarRua({ tipo: 'predio', noite: o.noite }), { s, J } = X0;
+      const X0 = await entrarRua({ tipo: 'predio', noite: o.noite, casa: C.nivelCasa ? C.nivelCasa() : 0 }), { s, J } = X0;
       let ok = false, chave = null;
       try {
         const P = C.criarPar(p); X0.atores.push(P); P.tipo = 'cena';
@@ -501,7 +537,7 @@
         // 5. os dois entram juntos na portaria
         J.yawAlvo = P.yawAlvo = NORTE;
         cam({ px: -3.6, py: 2.4, pz: 5.4, tx: 0.2, ty: 2.2, tz: -2.6 });
-        const e1 = api.andar(J, [[-0.35, -2.2]], 1.1), e2 = api.andar(P, [[0.35, -2.2]], 1.1);
+        const e1 = api.andar(J, X0.L.ext.casa ? [[-0.1, -2.6], [-0.1, -5.0]] : [[-0.35, -2.2]], X0.L.ext.casa ? 1.5 : 1.1), e2 = api.andar(P, X0.L.ext.casa ? [[0.5, -1.9], [0.15, -3.6]] : [[0.35, -2.2]], X0.L.ext.casa ? 1.4 : 1.1);   // (9.3.0) na casa, pelo portão, um atrás do outro
         await Promise.race([Promise.all([e1.catch(() => {}), e2.catch(() => {})]), api.esperar(2600)]);
         await api.preto(true, 500); ok = true;
       } catch (e) { console.warn('[Cenas] morar junto:', e); try { await api.preto(true, 200); } catch (e2) { /* nada */ } }

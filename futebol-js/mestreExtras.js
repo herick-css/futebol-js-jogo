@@ -20,6 +20,7 @@
    - SALVA dentro do clube: S.cpr, S.cprR (o que falta mostrar), S.idos (os 4 últimos que saíram), S.miS, e.nt1 e e.nt2 nos empréstimos.
    - DESEMPENHO: contas leves, uma vez por semana. Nada roda por quadro.
    - (8.15.0) Carrega também as situações novas (mestreSituacoes.js, 2 e 3) e as versões das cenas que voltam (mestreVariantes.js). Se um arquivo faltar, o modo segue sem ele.
+   - (9.3.0) Junta também o titular que não joga e a rescisão (mestreTitular.js: aoJogo e agendar).
    - (8.23.0) Junta também as cenas longas (mestreRoteiros.js, que marca as dele no agendar(), e mestreRoteiros2.js).
    ===================================================================================================================== */
 (() => {
@@ -28,7 +29,7 @@
   const FJ = {}, reg = (l) => { if (typeof I18N !== 'undefined' && !I18N[l[0]]) I18N[l[0]] = l.slice(1); return l[0]; };
   const X = (...l) => { if (!l.some((t) => t.includes('§'))) return reg(l); const m = l.map((t) => t.split('§')[0]), f = l.map((t) => t.split('§')[1] || t.split('§')[0]); reg(m); reg(f); if (m[0] !== f[0]) FJ[m[0]] = f[0]; return m[0]; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  let K = null, M = null, VI = null, EVT = null, FC = null, MI = null, RO = null, pronto = null; const S = () => M.S;
+  let K = null, M = null, VI = null, EVT = null, FC = null, MI = null, RO = null, TI = null, pronto = null; const S = () => M.S;
 
   // ============================================================================================ AS FERRAMENTAS (as mesmas para os três arquivos)
   const E = new Proxy({}, { get: (_, k) => EVT.E[k] }), cd = (id, w) => S().evs[id] == null || S().sem - S().evs[id] > w, u = () => M.U[S().div] * 1000, gr = (v) => M.arred(v);
@@ -320,7 +321,7 @@
   function agendar() {                                                   // os que têm data certa ou dependem de uma conta (chamado a cada semana, como no mestreHistorias.js)
     const s = S(), add = (id, j, x) => { if (!naFila(id)) s.pend.push({ id, em: s.sem, j: j.id, x }); }; for (const e of s.empr || []) { if (e.em0 == null) { e.em0 = s.sem; continue; } const w = s.sem - e.em0, md = e.nt / Math.max(1, e.js); if (w >= 6 && !e.nt1) { e.nt1 = 1; add(e.js >= 3 && md > 5.6 ? 'eVai' : 'eBanco', e.j); } else if (w >= 13 && !e.nt2) { e.nt2 = 1; if (e.js >= 6 && md > 5.9 && M.sorte(0.75)) add('eCompra', e.j); else if (e.js < 5) add('eBanco', e.j); } }
     for (const j of s.jog) if (j.emp && !j.epv && s.sem - (j.cg || 0) > 8 && (j.st.j || 0) >= 4 && M.sorte(0.14)) { j.epv = 1; add('vVolta', j); }
-    const v = tem('venda'); if (v && s.iw >= s.cal.length - 3 && !v.av) { v.av = 1; const j = M.acha(v.j); if (j) add('qPrazo', j); } if (FC) FC.agendar(); if (RO) RO.agendar(EVT.EV);
+    const v = tem('venda'); if (v && s.iw >= s.cal.length - 3 && !v.av) { v.av = 1; const j = M.acha(v.j); if (j) add('qPrazo', j); } if (FC) FC.agendar(); if (RO) RO.agendar(EVT.EV); if (TI) TI.agendar();
   }
   // o que esta semana mostra antes do acontecimento principal: uma promessa cumprida ou uma miudeza. Devolve null | { cumpriu } | { ev }
   function daSemana() {
@@ -341,8 +342,8 @@
   function ligar(k, vi) {
     K = k; M = k.M; VI = vi; EVT = k.EV; EVT.usarCenas(cenario); juntar(NOVOS, FJ);
     const di = K.DIF.ico, dn = K.DIF.nome; K.DIF.ico = (x) => (x === 'prm' ? K.ico('livro', 18) : di(x)); K.DIF.nome = (x) => (x === 'prm' ? T(LT.tit) : dn(x));   // o quadrinho avisa que a conversa virou compromisso
-    const j0 = M.aoJogo, s0 = M.aSemana, t0 = M.aTemporada; M.aoJogo = (r, out, J) => { j0(r, out, J); depoisJogo(r); }; M.aSemana = () => { s0(); cadaSemana(); }; M.aTemporada = () => { t0(); viraTemporada(); };   // depois das contas do mestreVida.js
-    Fases.carregar('mestreVariantes').then((m) => EVT.usarVersoes(m.VAR, m.FJ)).catch((e) => console.warn('[Mestre] sem as outras versões', e)); pronto = Promise.all(['mestreForaCampo', 'mestreMiudezas', 'mestreSituacoes', 'mestreSituacoes2', 'mestreSituacoes3', 'mestreRoteiros', 'mestreRoteiros2'].map((f, i) => Fases.carregar(f).catch((e) => { if (i < 2) throw e; console.warn('[Mestre] sem ' + f, e); return null; }))).then(([a, b, ...z]) => { const Q = ferramentas(); juntar(a.lista(Q), a.FJ); juntar(b.lista(Q), b.FJ); for (const m of z) if (m) { const o = m.lista(Q); if (m.id === 'mestreRoteiros') RO = m; for (const k in o) o[k].sit = 1; juntar(o, m.FJ); } FC = a; MI = b; })   // (8.15.0) as 60 situações novas
+    const j0 = M.aoJogo, s0 = M.aSemana, t0 = M.aTemporada; M.aoJogo = (r, out, J) => { j0(r, out, J); depoisJogo(r); if (TI) TI.aoJogo(r); }; M.aSemana = () => { s0(); cadaSemana(); }; M.aTemporada = () => { t0(); viraTemporada(); };   // depois das contas do mestreVida.js
+    Fases.carregar('mestreVariantes').then((m) => EVT.usarVersoes(m.VAR, m.FJ)).catch((e) => console.warn('[Mestre] sem as outras versões', e)); pronto = Promise.all(['mestreForaCampo', 'mestreMiudezas', 'mestreSituacoes', 'mestreSituacoes2', 'mestreSituacoes3', 'mestreRoteiros', 'mestreRoteiros2', 'mestreTitular'].map((f, i) => Fases.carregar(f).catch((e) => { if (i < 2) throw e; console.warn('[Mestre] sem ' + f, e); return null; }))).then(([a, b, ...z]) => { const Q = ferramentas(); juntar(a.lista(Q), a.FJ); juntar(b.lista(Q), b.FJ); for (const m of z) if (m) { const o = m.lista(Q); if (m.id === 'mestreRoteiros') RO = m; if (m.id === 'mestreTitular') { TI = m; M.chamadoTitular = m.prometido; }   /* (9.3.0) */ for (const k in o) o[k].sit = 1; juntar(o, m.FJ); } FC = a; MI = b; })   // (8.15.0) as 60 situações novas
      .catch((e) => console.warn('[Mestre] fora de campo:', e)); void MI; return pronto;
   }
   window.FutebolJS.registrarFase({ id: 'mestreExtras', nome: 'Mestre de Clube (fora de campo)', nucleoMinimo: '8.12.0', iniciar: async () => {}, ligar, agendar, semana, daSemana, compromissos, html, prometer: prm, tem, largar, cumprir, CP, LT, NOVOS, CAI, get pronto() { return pronto; } });
