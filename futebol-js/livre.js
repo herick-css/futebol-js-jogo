@@ -37,6 +37,8 @@
      finais num estádio GRANDE (o Anel, a Fachada ou a Concha) — se o dono dele estiver na final, vai para outro.
    - (8.0.32) O modo história usa a abertura daqui (serieb.js, aberturaHistoria): J.semOnibus tira o ônibus e J.voce põe o jogador no
      vestiário; _t.preto e _t.prepararLeve (só os times, sem a várzea, a Copa dos Campeões e a Libertadores) são para ele.
+   - (9.6.3, pedido do Herick) A ESCOLHA DOS TIMES mora no escolhaTime.js: o mapa-múndi no amistoso, no sintético, no futsal, na Copa do Mundo e nos mundiais de clubes; o frente a frente no campeonato, na Copa do
+     Brasil, na Libertadores e na Copa dos Campeões (escolherFrente e participantes, aqui). O escolherTime é a tela antiga: só aparece se aquele arquivo não baixar.
    - (9.2.0, pedido do Herick) O SORTEIO DA SAÍDA é a última cena de toda abertura (cenaSorteio, sorteio.js) e vale de verdade; sem abertura, no sintético
      e no futsal, só ele roda. Na volta de um mata-mata, a tela do confronto diz o placar da ida e o que falta (m.volta, textoDaIda do jogo.js).
    - (8.1.4, pedido do Herick) O VESTIÁRIO da abertura (10 cenas) e OS TÉCNICOS à beira do campo (4 jeitos) são do vestiario.js; o sorteio das
@@ -333,7 +335,7 @@
   function tela(html) {
     css();
     if (!raiz) { raiz = document.createElement('div'); raiz.id = 'livre'; (document.getElementById('raizJogo') || document.body).appendChild(raiz); }
-    raiz.hidden = false; raiz.innerHTML = html; raiz.scrollTop = 0; raiz.classList.toggle('lvChamp', html.indexOf('lvCaixa champ') >= 0); raiz.classList.toggle('lvLiberta', html.indexOf('lvCaixa liberta') >= 0); raiz.classList.toggle('lvInter', html.indexOf('lvCaixa inter') >= 0); raiz.classList.toggle('lvMclub', html.indexOf('lvCaixa mclub') >= 0); raiz.classList.toggle('lvMundial', html.indexOf('lvCaixa mundial') >= 0);   // (8.0.39)
+    raiz.hidden = false; raiz.innerHTML = html; raiz.scrollTop = 0; raiz.classList.toggle('lvChamp', html.indexOf('lvCaixa champ') >= 0); raiz.classList.toggle('lvLiberta', html.indexOf('lvCaixa liberta') >= 0); raiz.classList.toggle('lvInter', html.indexOf('lvCaixa inter') >= 0); raiz.classList.toggle('lvMclub', html.indexOf('lvCaixa mclub') >= 0); raiz.classList.toggle('lvMundial', html.indexOf('lvCaixa mundial') >= 0); raiz.classList.toggle('lvCheio', html.indexOf('etTela') >= 0);   // (8.0.39)
     return raiz;
   }
   function esconder() { if (raiz) { raiz.hidden = true; raiz.innerHTML = ''; } }
@@ -426,6 +428,27 @@
       if (r.a.startsWith('aba')) { g = Number(r.a.slice(3)); continue; }
       if (r.k) return r.k;
     }
+  }
+  // (9.6.3, pedido do Herick) O MAPA-MÚNDI E O FRENTE A FRENTE (escolhaTime.js). null = o arquivo não veio: fica a tela antiga, de cima
+  let ETm = null;
+  async function telasNovas() {
+    if (!ETm) try { const m = await Promise.race([Fases.carregar('escolhaTime'), esperar(8000)]); ETm = m && m.criar({ T, Tf, escH, tela, clique, esperar, urlT, nomeT, estrelasT, forcaT, TD, timesDiv, nomeDiv, resto: timesResto, selecoes: () => (SELM ? SELM.LISTA : []) }); } catch (e) { console.warn('[Livre] escolhaTime.js:', e); }
+    return ETm;
+  }
+  // as competições que dependem de região: o seu time contra quem pode aparecer nela. O e a escolha de sempre (os grupos e a frase); rivais(k): os participantes com o seu time dentro
+  async function escolherFrente(tipo, div, grupos, sub) {
+    const E = await telasNovas(); if (!E) return escolherTime(T('Escolha o seu time'), grupos, null, sub ? T(sub) : '');
+    const pais = (k) => (TD(k) && TD(k).pais) || 'BR', porLiga = (L) => { const o = []; for (const k of L) { const n = nomeDiv(divT(k)), fora = divT(k) === 'FORA' || !LISTA_DIV[divT(k)] && !div2(divT(k)), id = fora ? pais(k) : n; let g = o.find((x) => x.id === id); if (!g) o.push(g = { id, p: pais(k), nome: fora ? nomePaisT(pais(k)) : n, times: [] }); g.times.push(k); } for (const g of o) g.times.sort((a, b) => forcaT(b).media - forcaT(a).media); return o; };
+    return E.frente({ titulo: tipo === 'camp' ? 'Campeonato' : tipo === 'copa' ? 'Copa do Brasil' : NOME_TIPO[tipo], n: (grupos[0].times.forEach(forcaT), participantes(tipo, grupos[0].times[0], div).length), meu: tipo !== 'camp', regra: tipo === 'camp' ? '' : tipo + (FG() && tipo !== 'copa' ? 'F' : ''),   /* o forEach monta a primeira divisão antes de tudo, como a tela antiga: os nomes dos jogadores saem na ordem em que os times são montados, e as suspensões do save vão pelo nome */ ligas: grupos.map((g) => ({ p: pais(g.times[0]), nome: g.nome, times: g.times.slice().sort((a, b) => forcaT(b).media - forcaT(a).media) })), rivais: (k) => porLiga(participantes(tipo, k, div)) });
+  }
+  const nomePaisT = (p) => { const L = window.LigasB; return L && L.PAISES && L.PAISES[p] ? L.PAISES[p][0] : p; };
+  // quem joga cada copa com o seu time dentro: as mesmas contas do novaCopa, do novaChamp e do novaLiberta (sem o sorteio)
+  function participantes(tipo, nosso, div) {
+    const ord = (L) => L.slice().sort((a, b) => forcaT(b).media - forcaT(a).media), com = (L, n, meu) => { const l = ord(L).slice(0, n); if (meu && !l.includes(nosso)) { l.pop(); l.push(nosso); } return l; };
+    if (tipo === 'camp') return timesDiv(div);
+    if (tipo === 'copa') { const ks = timesDiv('A').concat(ord(timesDiv('B')).slice(0, 12)); return ks.includes(nosso) ? ks : com(ks, ks.length - 1).concat(nosso); }
+    if (tipo === 'champ') { const ks = Object.keys(COTA_CHAMP).flatMap((L) => com(timesDiv(L), FG() ? 3 : COTA_CHAMP[L], divT(nosso) === L)); if (FG()) for (const k of ord(timesDiv('FORA').filter((x) => contDe(x) === 'euSa' && !['EC', 'PE', 'PY', 'UY', 'VE'].includes(TD(x).pais)))) if (ks.length < 18) ks.push(k); return ks; }
+    const Q = FG() ? COTA_LIBF : COTA_LIB, ks = Object.keys(Q).flatMap((P) => com(timesDiv(LIGA_PAIS[P]), FG() ? Q[P] : Q[P][0] + Q[P][1], paisLib(nosso) === P)); if (FG()) { const F = { EC: 2, PY: 1, PE: 1, UY: 1, VE: 1 }; for (const P in F) ks.push(...ord(timesDiv('FORA').filter((k) => TD(k).pais === P)).slice(0, F[P])); } return ks;
   }
   const GRUPOS_BR = () => [{ nome: 'Brasileirão A', times: timesDiv('A') }, { nome: 'Brasileirão B', times: timesDiv('B') }];
   // (7.5.2) amistoso, sintético e futsal: o Brasil e as ligas da Europa
@@ -2161,19 +2184,20 @@
   // ============================================================================================ AMISTOSO, VÁRZEA, SINTÉTICO E FUTSAL
   const NOME_TIPO = { camp: 'Campeonato', copa: 'Copa', champ: 'Copa dos Campeões', liberta: 'Libertadores', amistoso: 'Amistoso', varzea: 'Várzea', sintetico: 'Sintético', futsal: 'Futsal' };
   async function modoAvulso(tipo) {
-    let grupos = tipo === 'varzea' ? [{ nome: 'Várzea', times: timesDiv('VZ') }] : GRUPOS_TODOS();
+    let GS = null, grupos = tipo === 'varzea' ? [{ nome: 'Várzea', times: timesDiv('VZ') }] : GRUPOS_TODOS();
     if (tipo === 'amistoso' && SELM) {                                   // (8.0.33) clubes ou seleções
       const el = tela('<div class="lvCaixa">' + topo(T('Amistoso')) + '<div class="lvGrade"><button type="button" class="pxBtn lvTipo" data-a="clubes"><b>' + escH(T('Clubes')) + '</b><small>' + escH(T('Os clubes do Brasil, da Europa e da América do Sul')) + '</small></button>' +
         '<button type="button" class="pxBtn lvTipo" data-a="sel"><b>' + escH(T('Seleções')) + '</b><small>' + escH(T('As 48 seleções da Copa do Mundo')) + '</small></button></div></div>');
       const q = (await escolha(el)).a; if (q !== 'clubes' && q !== 'sel') return;
-      if (q === 'sel') grupos = GRUPOS_SEL();
+      if (q === 'sel') grupos = GS = GRUPOS_SEL();
     }
-    let a = null, b = null;
+    let a = null, b = null, volta = null; const ET = await telasNovas(), lista = grupos === GS ? 'sel' : 'clubes';
     for (;;) {
+      if (ET && !(a && b)) { const r = await ET.dois({ lista, semMapa: tipo === 'varzea' ? grupos[0].times : null, titulo: NOME_TIPO[tipo], a, b: volta, passo: a ? 1 : 0 }); if (!r) return; a = r.a; b = r.b; }   // (9.6.3) o mapa-múndi: a casa na esquerda, o de fora na direita
       if (!a) { a = await escolherTime(T('Escolha o seu time'), grupos, null, T(NOME_TIPO[tipo])); if (!a) return; }
       if (!b) { b = await escolherTime(T('Escolha o adversário'), grupos, [a], Tf('O seu time: {0}', nomeT(a))); if (!b) { a = null; continue; } }
       const cfg = Object.assign(cfgSalva(), { estadio: 'casa' });
-      const mapa = await escolherMapa(tipo, a); if (!mapa) { b = null; continue; }                      // (9.6.0) onde vai ser, com foto
+      const mapa = await escolherMapa(tipo, a); if (!mapa) { volta = b; b = null; continue; }                      // (9.6.0) onde vai ser, com foto
       const campo = mapa.campo, nomeCampo = T(mapa.nome) + (mapa.n < 11 ? ' (' + mapa.n + ' x ' + mapa.n + ')' : '');
       for (;;) {
         const res = await confronto({ a, b, casa: true, comp: T(NOME_TIPO[tipo]), info: T(NOME_TIPO[tipo]), estadio: nomeCampo, cfg, S: null });
@@ -2185,7 +2209,7 @@
         const pl = r ? r.placar : [0, 0];
         const acao = await telaResultado(J, pl, r, '', [['denovo', 'Jogar de novo', true], ['trocar', 'Trocar os times'], ['menu', 'Menu da partida livre']]);
         if (acao === 'menu') return;
-        if (acao === 'trocar') { a = null; b = null; break; }
+        if (acao === 'trocar') { a = null; b = null; volta = null; break; }
       }
     }
   }
@@ -2217,7 +2241,7 @@
     if (ehMC(tipo)) { if (!S) S = await MLv.comecar(tipo); return S ? MLv.hub(S) : undefined; }   // (9.4.0)
     if (!S && tipo === 'mundial') {                                       // (8.0.33)
       if (!SELM) return;
-      const k = await escolherTime(T('Escolha a sua seleção'), GRUPOS_SEL().map((g) => ({ nome: g.nome, times: g.times.filter((k) => timesCopa().includes(k)) })), null, T('As 48 seleções: 12 grupos de 4; os 2 primeiros e os 8 melhores terceiros vão aos 16 avos de final.'));
+      const ET = await telasNovas(), k = ET ? await ET.um({ lista: 'sel', times: timesCopa(), titulo: 'Escolha a sua seleção', sub: 'As 48 seleções: 12 grupos de 4; os 2 primeiros e os 8 melhores terceiros vão aos 16 avos de final.' }) : await escolherTime(T('Escolha a sua seleção'), GRUPOS_SEL().map((g) => ({ nome: g.nome, times: g.times.filter((k) => timesCopa().includes(k)) })), null, T('As 48 seleções: 12 grupos de 4; os 2 primeiros e os 8 melhores terceiros vão aos 16 avos de final.'));
       if (!k) return;
       const el = tela('<div class="lvCaixa">' + topo(T('O país-sede')) + '<p class="lvSub">' + escH(T('A Copa acontece nos estádios dos clubes do país-sede. A seleção da casa é a cabeça do grupo A.')) + '</p><div class="lvTimes">' +
         '<button type="button" class="pxBtn lvTime" data-k="__sorteio"><b>' + escH(T('Sortear')) + '</b></button>' + SELM.SEDES.map(([sk]) => cartaoTime(sk)).join('') + '</div></div>');
@@ -2228,15 +2252,15 @@
       return hubMundial(S);
     }
     if (!S && tipo === 'liberta') {
-      const k = await escolherTime(T('Escolha o seu time'), [{ nome: NOME_DIV.A, times: timesDiv('A') }].concat(GRUPOS_SUL()), null,
-        T('44 times do Brasil, da Argentina, da Colômbia, do Chile e da Bolívia (o seu sempre entra). Os mais fortes de cada país vão direto aos grupos; os outros começam nas fases prévias.'));
+      const k = await escolherFrente('liberta', null, [{ nome: NOME_DIV.A, times: timesDiv('A') }].concat(GRUPOS_SUL()),
+        ('44 times do Brasil, da Argentina, da Colômbia, do Chile e da Bolívia (o seu sempre entra). Os mais fortes de cada país vão direto aos grupos; os outros começam nas fases prévias.'));
       if (!k) return;
       S = novaLiberta(k); salvar(tipo, S);
       return hubLib(S);
     }
     if (!S && tipo === 'champ') {
-      const k = await escolherTime(T('Escolha o seu time'), GRUPOS_EU().sort((x, y) => ['Liga Inglesa', 'Liga Espanhola', 'Liga Italiana', 'Liga Alemã', 'Liga Francesa'].indexOf(x.nome) - ['Liga Inglesa', 'Liga Espanhola', 'Liga Italiana', 'Liga Alemã', 'Liga Francesa'].indexOf(y.nome)), null,
-        T('36 times das cinco grandes ligas (o seu sempre entra). Os potes saem pela força de cada time.'));
+      const k = await escolherFrente('champ', null, GRUPOS_EU().sort((x, y) => ['Liga Inglesa', 'Liga Espanhola', 'Liga Italiana', 'Liga Alemã', 'Liga Francesa'].indexOf(x.nome) - ['Liga Inglesa', 'Liga Espanhola', 'Liga Italiana', 'Liga Alemã', 'Liga Francesa'].indexOf(y.nome)),
+        ('36 times das cinco grandes ligas (o seu sempre entra). Os potes saem pela força de cada time.'));
       if (!k) return;
       S = novaChamp(k); salvar(tipo, S);
       await telaSorteio(S);
@@ -2270,10 +2294,10 @@
           '<button type="button" class="pxBtn lvTipo" data-a="rapido"><b>' + escH(T('Rápido')) + '</b><small>' + escH(Tf('{0} rodadas: todos se enfrentam uma vez', nR)) + '</small></button>' +
           '<button type="button" class="pxBtn lvTipo" data-a="padrao"><b>' + escH(T('Padrão')) + '</b><small>' + escH(Tf(FG() ? '{0} rodadas: turno e returno' : '{0} rodadas: turno e returno, como o de verdade', nR * 2)) + '</small></button></div></div>');
         const fmt = (await escolha(e3)).a; if (fmt !== 'rapido' && fmt !== 'padrao') return;
-        const k = await escolherTime(T('Escolha o seu time'), [{ nome: nomeDiv(div), times: timesDiv(div) }]); if (!k) return;
+        const k = await escolherFrente('camp', div, [{ nome: nomeDiv(div), times: timesDiv(div) }]); if (!k) return;
         S = novoCampeonato(div, fmt, k);
       } else {
-        const k = await escolherTime(T('Escolha o seu time'), GRUPOS_BR(), null, T('32 times: os 20 do Brasileirão A e os 12 melhores do Brasileirão B (o seu sempre entra).')); if (!k) return;
+        const k = await escolherFrente('copa', null, GRUPOS_BR(), '32 times: os 20 do Brasileirão A e os 12 melhores do Brasileirão B (o seu sempre entra).'); if (!k) return;
         S = novaCopa(k);
       }
       salvar(tipo, S);
@@ -2284,7 +2308,7 @@
   const ehMC = (t) => t === 'inter' || t === 'mclub'; let MLv = null;
   async function garantirMC() {
     if (MLv) return MLv; const mod = await Fases.carregar('mundialLivre'); if (!window.TemaInter) await Fases.carregar('mundialTema'); if (!mod) return null;
-    MLv = mod.criar({ T, Tf, escH, tela, topo, topoMC, escolha, urlT, nomeT, siglaT, estrelasT, SBD, fem: FG, mundo: mundoLivre, simularJogo, salvar, pausa, escolherTime, nomeEstadio, jogarDoTorneio, fimDoTorneio, modoTorneio, verArtilharia, verDesfalques,
+    MLv = mod.criar({ T, Tf, escH, tela, topo, topoMC, escolha, urlT, nomeT, siglaT, estrelasT, SBD, fem: FG, mundo: mundoLivre, simularJogo, salvar, pausa, escolherTime, telasNovas, nomeEstadio, jogarDoTorneio, fimDoTorneio, modoTorneio, verArtilharia, verDesfalques,
       ligaDoPais: (p) => (p === 'BR' ? timesDiv('A') : europa(p) || sulAm(p) ? timesDiv(p) : null), ligasDe: (c) => (c === 'eu' ? ['ES', 'EN', 'IT', 'DE', 'FR'] : ['A'].concat(LIGAS_SUL)).flatMap(timesDiv), grupos: () => [{ nome: 'Brasileirão A', times: timesDiv('A') }].concat(GRUPOS_EU(), GRUPOS_SUL(), GRUPOS_CONT()) });
     return MLv;
   }
@@ -2643,6 +2667,7 @@
       if (!window.MundialLivre) try { await Fases.carregar('mundialLivre'); } catch (e) { console.warn('[Livre] mundialLivre.js:', e); }   // (9.4.0)
       if (!LB()) try { await Fases.carregar('libertadores'); } catch (e) { console.warn('[Livre] libertadores.js:', e); }
       if (!window.CopaMundo) try { await Fases.carregar('copaMundo'); } catch (e) { console.warn('[Livre] copaMundo.js:', e); }   // (8.0.39)
+      await telasNovas();   // (9.6.3) baixa aqui, debaixo do "Carregando"
       let gen = null;
       for (;;) {
         if (!gen) { gen = await escolherGenero(); if (!gen) break; }     // (8.23.0) feminino ou masculino, antes de tudo
@@ -3020,6 +3045,7 @@
 
   window.FutebolJS.registrarFase({ id: 'livre', nome: 'Partida livre', nucleoMinimo: '7.4.1', iniciar: async () => {}, abrir,
     _t: { preto, encarada, kitsAuto, unisDe, svgCamisa, telaAnuncioHerick, anuncioFimPartida, abertura, festaTitulo, galaPremios, fimDoTorneio, listaPremios, novoCampeonato, novaCopa, classificacao, fecharRodada, fecharFaseCopa, premiosDe, artilharia, foraDe, fecharFichas, motor, montarCfg, jogoDeHoje, estadioFinal, salvos, salvar, dados: () => ({ SBD, VZD }),
+    participantes, telasNovas, escolherFrente, modoAvulso, GRUPOS_TODOS, estado: () => ({ SBD, SELM, VZD }),   // (9.6.3) para os testes da escolha dos times
     novaChamp, tabelaChamp, registrarChamp, rodadaKO, tieNosso, agregadoTie, telaSorteio, hubChamp, verTabelaChamp, confronto, telaResultado,
     novaLiberta, montarGrupos, tabelaGrupo, fecharDiaLib, avancarLib, proximaRodadaLib, telaSorteioLib, hubLib, verTabelaLib, jogoDeHoje, salvar,
     prepararLeve: async () => { if (!SBD) SBD = (await Fases.carregar('serieb')).dados; await garantirSelecoes(); },

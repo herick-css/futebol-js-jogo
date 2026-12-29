@@ -79,7 +79,7 @@
     }
     // começar um novo: o clube e, no Mundial, o país-sede
     async function comecar(tipo) {
-      const k = await K.escolherTime(T('Escolha o seu time'), K.grupos(), null, T(tipo === 'inter' ? TX.escI : TX.escM)); if (!k) return null; let sede = null;
+      const sub = tipo === 'inter' ? TX.escI : TX.escM, ET = K.telasNovas ? await K.telasNovas() : null, k = ET ? await ET.um({ lista: 'elite', titulo: 'Escolha o seu time', sub }) : await K.escolherTime(T('Escolha o seu time'), K.grupos(), null, T(sub)); if (!k) return null; let sede = null;
       if (tipo === 'mclub') {
         const L = MCL.SEDES[FG() ? 'F' : 'M'], r = await escolha(tela('<div class="lvCaixa mclub">' + top1(tipo)(T(TX.sedeT)) + '<p class="lvSub">' + escH(T(TX.sedeS)) + '</p><div class="lvTimes"><button type="button" class="pxBtn lvTime" data-k="__s"><b>' + escH(T('Sortear')) + '</b></button>' + L.map((p) => '<button type="button" class="pxBtn lvTime" data-k="' + p + '"><img src="' + bandeira(p) + '" alt="" style="height:32px;width:48px;object-fit:contain"><b>' + escH(nomePais(p)) + '</b></button>').join('') + '</div></div>'));
         if (r.a === 'voltar' || !r.k) return null; sede = r.k === '__s' ? L[Math.floor(Math.random() * L.length)] : r.k;
