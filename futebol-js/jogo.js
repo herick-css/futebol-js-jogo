@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.3.0';
+const VERSAO_JOGO = '9.4.0';
+// 9.4.0 (pedido do Herick): OS MUNDIAIS DE CLUBES. A Copa Intercontinental (todo ano, com os campeões dos seis continentes) e o Mundial de Clubes (de 4 em 4 anos: 32 clubes no masculino, 19 no feminino), na história, na
+//   carreira, na partida livre e no Mestre de Clube, com a classificação da vida real: campeões continentais e o ranking de 4 anos de cada continente, no máximo 2 clubes por país, uma vaga do país-sede. Regras no mundialClubes.js; carreira no
+//   mundialCarreira.js; partida livre no mundialLivre.js; Mestre no mestreMundial.js (que também ganhou a Libertadores e a Liga dos Campeões); vinheta, música e escudos no mundialTema.js; as taças no festa.js e o palco no titulo.js.
+//   Clubes novos da Ásia, da África, da América do Norte e da Oceania (ligasB.js e feminino.js). Em campo neutro a arquibancada é dividida ao meio, e quem ficou no banco o jogo inteiro também comemora o título.
 // 9.3.0 (pedido do Herick): A CASA DO PRESIDENTE REFEITA, A PRANCHETA QUE JOGA DE VERDADE E O TITULAR QUE FICA NO BANCO. presidente.js: a antessala, o gabinete, a carona no conversível e a rua nova; depois a visita à
 //   casa de verdade (metropole.js: visitaPresidente), com o presente do quintal que ele escolhe e que fica lá (m.quintalPres). Quem mora em casa convida para morar junto na frente da própria casa (cenasMetro.js).
 //   mestrePrancheta.js (novo): a bola tem dono, o ataque vai para o lado certo e o gol sai na trave certa; faltas, pênaltis, escanteios, laterais, impedimentos, cartões, lesão e VAR são jogados na prancheta. Os dois
@@ -4457,7 +4461,7 @@ function buildStands() {
   const P = PARTIDA, popM = P ? P.timesObj[P.mandante].popularidade : 0.6, popV = P ? P.timesObj[1 - P.mandante].popularidade : 0.5;
   const ocupacao = clamp(0.18 + 0.62 * popM + 0.18 * popV, 0.12, 0.97);
   const casa = P ? P.mandante : 0;
-  const partCasa = clamp(0.5 + 0.35 * (popM - popV) + 0.15, 0.35, 0.92);   // fração azul/vermelho nas laterais
+  const partCasa = P && P.neutro ? 0.5 : clamp(0.5 + 0.35 * (popM - popV) + 0.15, 0.35, 0.92);   // (9.4.0) campo neutro: metade para cada um · fração azul/vermelho nas laterais
   const timeTorcedor = (x) => {                     // laterais: mais torcida da casa no lado do gol dela
     const ladoCasa = casa === 0 ? -1 : 1;           // time 0 defende o gol de x < 0
     const deles = -x * ladoCasa / HALF_L > (partCasa - 0.5) * 2;                                 // (8.20.0, pedido do Herick: "fica difícil saber quem é quem") cada torcida no seu setor, e não misturada cadeira por cadeira: quanto mais gente o visitante leva, maior o pedaço dele, do lado do gol que é dele
@@ -22109,7 +22113,7 @@ function buildArredores(tipo, op) {
   const P = PARTIDA, popM = P.timesObj[P.mandante].popularidade, popV = P.timesObj[1 - P.mandante].popularidade;
   const ocup = clamp(0.08 + 0.35 * popM + 0.12 * popV, 0.05, 0.6), casa = P.mandante;
   const ang = (x, z) => (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1;
-  const foraX = casa === 0 ? 1 : -1, tor = (x, y, z, dx, dz, emPe) => { const deles = x * foraX > X * 0.42; crowd.torcedor(x, y, z, dx, dz, (Math.random() < 0.94) === deles ? 1 - casa : casa, emPe, ang(x, z)); };   // (8.20.0, pedido do Herick) cada torcida do seu lado: a visitante fica junta, na ponta do gol dela
+  const foraX = casa === 0 ? 1 : -1, tor = (x, y, z, dx, dz, emPe) => { const deles = x * foraX > (P.neutro ? 0 : X * 0.42); crowd.torcedor(x, y, z, dx, dz, (Math.random() < 0.94) === deles ? 1 - casa : casa, emPe, ang(x, z)); };   // (8.20.0, pedido do Herick) cada torcida do seu lado: a visitante fica junta, na ponta do gol dela
   for (const s of [-1, 1]) for (let x = -X + 1; x < X; x += 0.8) for (let fila = 0; fila < 2; fila++) {
     if (s > 0 && Math.abs(x) < compr / 2) continue;                       // ali é a arquibancadinha
     if (Math.random() < ocup * (fila ? 0.6 : 1)) tor(x + rand(-0.2, 0.2), 0, s * (Zs(s) + 0.7 + fila * 0.9), 0, -s, true);
@@ -26921,7 +26925,7 @@ const Fases = (() => {
     if (!m || typeof m.id !== 'string' || typeof m.iniciar !== 'function') throw new Error('registrarFase: precisa de { id, iniciar }');
     reg[m.id] = m; return m;
   }
-  const PRECISA = { serieb: ['ligasB'], mestreMapa: ['mestrePredios', 'mestreCidade'] };                                       // (8.1.14) arquivo que só funciona com outro já carregado: os times das segundas divisões
+  const PRECISA = { serieb: ['ligasB', 'mundialClubes', 'mundialCarreira'], mundialTema: ['copaMundo'], mundialLivre: ['mundialClubes'], mestreMapa: ['mestrePredios', 'mestreCidade'] };                                       // (8.1.14) arquivo que só funciona com outro já carregado: os times das segundas divisões
   function carregar(id) {
     if (!/^[a-z0-9_-]+$/i.test(id || '')) return Promise.reject(new Error('nome de fase inválido'));
     if (reg[id]) return Promise.resolve(reg[id]);
@@ -26986,7 +26990,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar quadras '
+  const TODOS = ('mundialClubes mundialCarreira mundialTema mundialLivre mestreMundial comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar quadras '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'sorteio esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '

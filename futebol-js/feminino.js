@@ -73,6 +73,7 @@
   };
   // os convidados das competições continentais (o time feminino do clube)
   const FORA_TX = 'aguialuz 8.1,leoesalv 7.6,lanceiros 7.6,lampadas 7.5,celestemalmo 7.4,maas 7.3,malvas 7.3,ferropraga 7.2,ursosberna 7.1,venezianorte 7.1,canariosbos 7.1,trevosgla 7.0,leoesbosforo 6.9,leoescph 6.9,dragoesinv 6.8,aguiasverdes 6.7,tourosalz 6.4,polar 6.3,lefkosia 6.2,legiao 6.1,bicefala 6.1,azuiszagreb 6.0,estrelasav 5.9,lendaporto 5.9,mineirosdon 5.8,'
+    + 'morcegosny 8.5,rosas 8.2,baleias 8.0,garcas 7.9,asasouro 7.8,operarios 6.9,aguiascapital 7.9,felinosnl 7.6,tuzos 7.5,rayadosmt 7.3,diabosmx 6.7,cimenteiros 6.6,monstroroxo 5.9,golfinhos 7.5,diamantes 7.5,gadoporto 7.4,grousw 7.4,terranatal 7.4,bondes 7.3,tigreulsan 6.6,verdejeon 6.5,najd 6.4,crescente 6.2,castelomar 6.1,tigresmar 5.9,azuisteera 5.6,oasis 5.4,lobosdoha 5.1,vinhodoha 5.0,quartel 7.0,amarelinhos 6.9,corvos 6.8,aguiasnilo 6.2,rubrocasa 6.0,aguiaverde 5.8,piramides 5.7,cavaleirobranco 5.6,sanguedeouro 5.5,piratassoweto 5.4,marinheiros 5.8,cavaleirosak 5.5,recifes 4.8,avesparaiso 4.9,'
     + 'rayadosvalle 7.3,albosquito 7.2,decanopy 7.1,blanquiazul 7.1,bolsos 7.1,gumarelo 7.0,ciclonpy 6.9,carbonero 6.8,cremasate 6.9,rojoavila 6.7,idolo 6.6,celesterimac 6.3,estudiantesve 6.3,electrico 6.0,violeta 5.9';
   const FORCA = {}, LIGAS = {}, EXTRAS = {};
   const ler = (tx) => (tx ? tx.split(',').map((x) => { const [k, v] = x.split(' '); FORCA[k] = +v; return k; }) : []);
@@ -106,6 +107,7 @@
   };
   // as continentais: n como no mundo.js; plano: as datas. 'g' (grupos ou a fase de liga), 'r1' e 'r2' (o playoff da fase de liga), 'q' e 's' sozinhos: jogo único
   const CONT = {
+    ic: { nome: X('Copa Intercontinental Feminina', 'Women’s Intercontinental Cup', 'Copa Intercontinental Femenina', 'Coppa Intercontinentale Femminile', 'Coupe intercontinentale féminine') }, mc: { nome: X('Mundial de Clubes Feminino', 'Women’s Club World Cup', 'Mundial de Clubes Femenino', 'Mondiale per Club Femminile', 'Coupe du monde féminine des clubs') },   // (9.4.0) os Mundiais de clubes
     lib: { n: { d: 16, p: 0 }, plano: ['g', 'g', 'g', 'q', 's', 'f'], sedeUnica: true },
     cha: { n: { d: 12, p: 12 }, plano: ['p1', 'p2', 'g', 'g', 'g', 'g', 'g', 'g', 'r1', 'r2', 'q1', 'q2', 's1', 's2', 'f'], liga: true },
     eur: { n: { d: 10, p: 0, vem: 6 }, plano: ['o1', 'o2', 'q1', 'q2', 's1', 's2', 'f'], ko: true },
@@ -149,6 +151,7 @@
     CV: { p: sp('Ivânia,Alcione,Silvana,Evy,Varsia,Melissa,Zinha,Jéssica,Irlanda,Leila,Diane,Anícia,Carla,Neide,Sónia,Tânia'), a: sp('Zinha,Kuka,Néné,Dja,Tatá') },
     JP: { p: sp('Yui,Mina,Riko,Aoba,Hinata,Momoka,Saki,Risa,Moeka,Jun,Honoka,Maika,Kiko,Toko,Ayaka,Remina,Miyabi,Shiori,Manaka,Hana') },
     KR: { p: sp('So-yun,Yun-ji,Hye-ri,Seon-joo,Sel-gi,Geum-min,Hwa-yeon,Eun-sun,Chae-rim,Yu-ri,Ga-eun,Min-ji,Ji-su,Da-in,Yeon-ju,Casey') },
+    CN: { p: sp('Shuang,Shanshan,Rui,Linyan,Jiahui,Yanqiu,Menglu,Xin,Haiyan,Qiaozhu,Lina,Mengwen,Chen,Yasha,Jun,Xinyu') },   // (9.4.0)
     IR: { p: sp('Zahra,Sara,Melika,Fatemeh,Behnaz,Elham,Afsaneh,Hajar,Sana,Negin,Maryam,Samaneh,Parisa,Mona,Yasaman,Shabnam') },
     ANG: { p: sp('Trinity,Mallory,Naomi,Rose,Lindsey,Sam,Sophia,Catarina,Tierna,Jessie,Ashley,Kadeisha,Janine,Jordyn,Mary,Caitlin,Ellie,Steph,Alanna,Hayley,Hannah,Ali,Ria') },
     UK: { p: sp('Erin,Caroline,Sam,Kirsty,Emma,Lisa,Rachel,Sophie,Jess,Ceri,Gemma,Hayley,Angharad,Carrie,Rhiannon,Marissa,Simone,Lauren,Demi,Chloe,Nadene,Rebecca') },

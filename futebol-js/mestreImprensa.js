@@ -140,7 +140,7 @@
     return convocar(TX.dep, L.slice(0, top >= 11 ? 3 : 2));
   }
   async function antesDoJogo(J) {                                        // clássico, decisão ou briga pela ponta: uma vez por jogo
-    const s = S(), ch = s.temp + '.' + s.iw; if (s.preC === ch) return false; s.preC = ch; const T3 = J.tipo === 'C' ? [] : M.tabela(), pA = (T3.find((x) => x.k === J.adv) || {}).ps || 0, N = { J, dif: M.forca(J.adv).media - M.mediaTime(), riv: J.adv === s.riv, dec: J.tipo === 'C' ? J.f >= 3 : J.r === s.comp.R.length - 1, ponta: J.tipo !== 'C' && J.r > 8 && M.minhaPos() <= 3 && pA > 0 && pA <= 3, nome: T(M.time(J.adv).nome) };
+    const s = S(), ch = s.temp + '.' + s.iw; if (s.preC === ch) return false; s.preC = ch; const T3 = J.tipo !== 'L' ? [] : M.tabela(), pA = (T3.find((x) => x.k === J.adv) || {}).ps || 0, N = { J, dif: M.forca(J.adv).media - M.mediaTime(), riv: J.adv === s.riv, dec: J.tipo === 'N' ? !!J.final : J.tipo === 'C' ? J.f >= 3 : J.r === s.comp.R.length - 1, ponta: J.tipo === 'L' && J.r > 8 && M.minhaPos() <= 3 && pA > 0 && pA <= 3, nome: T(M.time(J.adv).nome) };
     if (falou(1) || !(N.riv || N.dec || N.ponta || Math.abs(N.dif) > 0.9 && !falou(6) && M.sorte(0.3))) return false; return convocar(TX.ant, escolher(PQ.PB, N, N.riv || N.dec ? 3 : 2));
   }
   async function convocar(tit, P) {

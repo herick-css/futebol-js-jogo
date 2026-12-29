@@ -24,6 +24,11 @@
      competição de baixo), grupos de 4 (ida e volta, 6 rodadas, às terças; o número de grupos está em CONT), mata-mata de ida e volta (no
      placar agregado; empate: pênaltis no jogo da volta) e final em jogo único. As vagas saem da temporada anterior: posição na
      liga (PAISES[p].vagas), campeão da copa nacional, da copa da liga (Inglaterra e Chile) e das continentais (vagasConf, repartir).
+   - (9.4.0, pedido do Herick) OS MUNDIAIS DE CLUBES: a Copa Intercontinental ('ic', todo ano) e o Mundial de Clubes ('mc', de 4 em 4 anos). As regras, as vagas, o
+     sorteio e a chave moram no mundialClubes.js; aqui é só a ligação com o save (MC): os campeões da Libertadores e da Liga dos Campeões, o ranking de cada ano
+     (W.rkC) e o resultado de cada edição (W.munR). adicionarMundiais põe a edição na temporada em que ela cai (Tm.copas.ic e .mc), com as datas de verdade, mesmo
+     quando o clube do jogador não está nela: ele vê a tabela e o campeão. As edições de dezembro (Brasil) e de junho (Europa) caem nas férias: entram na temporada
+     que já foi criada, com data antes do j1.
    ===================================================================================================================== */
 (() => {
   'use strict';
@@ -83,6 +88,8 @@
     cha: { conf: 'eu', n: { d: 21, p: 6 }, nome: X('Liga dos Campeões', 'Champions Cup', 'Copa de Campeones', 'Coppa dei Campioni', 'Coupe des Champions'), cor: '#1c2a6a' },
     eur: { conf: 'eu', n: { d: 13, p: 0, vem: 3 }, nome: X('Liga Europa', 'Europa Cup', 'Copa Europa', 'Coppa Europa', 'Coupe Europa'), cor: '#e8742a' },
     con: { conf: 'eu', n: { d: 16, p: 0 }, nome: X('Liga Conferência', 'Conference Cup', 'Copa Conferencia', 'Coppa Conference', 'Coupe Conférence'), cor: '#2f9a4a' },
+    ic: { conf: 'mundo', n: { d: 6, p: 0 }, nome: X('Copa Intercontinental', 'Intercontinental Cup', 'Copa Intercontinental', 'Coppa Intercontinentale', 'Coupe intercontinentale'), cor: '#c9d2dc' },   // (9.4.0) os Mundiais de clubes (mundialClubes.js)
+    mc: { conf: 'mundo', n: { d: 32, p: 0 }, nome: X('Mundial de Clubes', 'Club World Cup', 'Mundial de Clubes', 'Mondiale per Club', 'Coupe du monde des clubs'), cor: '#e8b830' },
   };
   const CONTS_DE = { sa: ['lib', 'sul'], eu: ['cha', 'eur', 'con'] };
   // (8.23.0, pedido do Herick) O FUTEBOL FEMININO: mundoFeminino(true) veste os países, as regras de acesso e as continentais com as do feminino.js, no mesmo
@@ -214,7 +221,12 @@
   const FAIXAS = { FR: ['v', '#2a4fa8', '#f4f4f0', '#c8202e'], IT: ['v', '#1f8a4d', '#f4f4f0', '#c8202e'], DE: ['h', '#1c1c1f', '#c8202e', '#f2c230'], CO: ['h', '#f2c230', '#f2c230', '#2a4fa8', '#c8202e'], BO: ['h', '#c8202e', '#f2c230', '#1f8a4d'], ES: ['h', '#c8202e', '#f2c230', '#f2c230', '#c8202e'], AR: ['h', '#7ab8e8', '#f4f4f0', '#7ab8e8'] };
   function bandeira(g, p, w, h) {
     const F = FAIXAS[p] || (typeof window !== 'undefined' && window.LigasB && window.LigasB.PAISES[p] ? window.LigasB.PAISES[p][1] : null);   // (8.1.14) os convidados: ligasB.js
-    if (F) { const n = F.length - 1; for (let i = 0; i < n; i++) { g.fillStyle = F[i + 1]; if (F[0] === 'v') g.fillRect(Math.round(i * w / n), 0, Math.ceil(w / n), h); else g.fillRect(0, Math.round(i * h / n), w, Math.ceil(h / n)); } if (p === 'AR') { g.fillStyle = '#f2c230'; g.fillRect(w / 2 - 1, h / 2 - 1, 2, 2); } return; }
+    const D = typeof window !== 'undefined' && window.LigasB && window.LigasB.PAISES[p] ? window.LigasB.PAISES[p][3] : null;   // (9.4.0) o desenho em cima das faixas
+    if (F) { const n = F.length - 1; for (let i = 0; i < n; i++) { g.fillStyle = F[i + 1]; if (F[0] === 'v') g.fillRect(Math.round(i * w / n), 0, Math.ceil(w / n), h); else g.fillRect(0, Math.round(i * h / n), w, Math.ceil(h / n)); } if (p === 'AR') { g.fillStyle = '#f2c230'; g.fillRect(w / 2 - 1, h / 2 - 1, 2, 2); }
+      if (D) { const [o, c, x, y, s, c2] = D, disco = (cx, r, a0, a1) => { g.beginPath(); g.arc(cx, y * h, r, a0, a1); g.fill(); }; g.fillStyle = c;   // (9.4.0) disco · duplo (meio a meio) · barra · mastro (a faixa em pé do lado do mastro) · canto · ilha (a cruz no canto e as estrelas)
+        if (o === 'disco') disco(x * w, s * h, 0, 7); else if (o === 'lua') { disco(x * w, s * h, 0, 7); g.fillStyle = c2; disco((x + 0.07) * w, s * 0.78 * h, 0, 7); } else if (o === 'duplo') { disco(x * w, s * h, Math.PI, 7 - 0.72); g.fillStyle = c2; disco(x * w, s * h, 0, Math.PI); } else if (o === 'barra') g.fillRect((x - s / 2) * w, y * h - 1, s * w, 2); else if (o === 'mastro') g.fillRect(0, 0, s * w, h); else if (o === 'canto') g.fillRect(0, 0, s * w, h * 0.55);
+        else if (o === 'ilha') { g.fillRect(w * 0.25 - 1.5, 0, 3, h / 2); g.fillRect(0, h * 0.25 - 1.5, w / 2, 3); g.fillStyle = c2; g.fillRect(w * 0.25 - 0.5, 0, 1, h / 2); g.fillRect(0, h * 0.25 - 0.5, w / 2, 1); g.fillStyle = c; for (const [a, b] of [[0.75, 0.25], [0.66, 0.5], [0.86, 0.5], [0.75, 0.78]]) g.fillRect(a * w - 1, b * h - 1, 2, 2); } }
+      return; }
     if (p === 'EN') { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#c8202e'; g.fillRect(w / 2 - 2, 0, 4, h); g.fillRect(0, h / 2 - 2, w, 4); return; }
     if (p === 'CL') { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h / 2); g.fillStyle = '#c8202e'; g.fillRect(0, h / 2, w, h / 2); g.fillStyle = '#2a4fa8'; g.fillRect(0, 0, w / 3, h / 2); g.fillStyle = '#f4f4f0'; g.fillRect(w / 6 - 1, h / 4 - 1, 3, 3); return; }
     g.fillStyle = '#1f8a4d'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2c230'; g.beginPath(); g.moveTo(w / 2, 2); g.lineTo(w - 3, h / 2); g.lineTo(w / 2, h - 2); g.lineTo(3, h / 2); g.fill(); g.fillStyle = '#2a4fa8'; g.beginPath(); g.arc(w / 2, h / 2, h / 4.2, 0, 7); g.fill();   // BR
@@ -253,7 +265,7 @@
     const forte = (a, b) => SB.forcaNum(b) - SB.forcaNum(a);
     const LB = (typeof window !== 'undefined' && window.LigasB) || { PAISES: {}, SUL: [] };
     const paisDe = (k) => { const t = TIME_DE[k]; return t && t.pais && (PAISES[t.pais] || LB.PAISES[t.pais]) ? t.pais : 'BR'; };   // (8.1.14) os convidados das continentais têm o país deles
-    const confDe = (p) => (PAISES[p] ? PAISES[p].conf : LB.PAISES[p] ? (LB.SUL.includes(p) ? 'sa' : 'eu') : 'sa');
+    const confDe = (p) => (PAISES[p] ? PAISES[p].conf : LB.CONF && LB.CONF[p] ? LB.CONF[p] : LB.PAISES[p] ? (LB.SUL.includes(p) ? 'sa' : 'eu') : 'sa');   // (9.4.0) CONF: a Ásia, a África, a América do Norte e a Oceania
     const calDe = (p) => (PAISES[p] || PAISES.BR).cal;
 
     // ---- (8.1.14) A 2ª DIVISÃO DE CADA PAÍS vem do ligasB.js (SB.LISTA2) e os 4 reservas da 3ª de SB.LISTA3. Os times GERADOS de antes só
@@ -291,7 +303,7 @@
       return { pais: p, uf: (c && c[1]) || (t && t.uf) || '', cidade: c ? c[0] : '', neve: c ? c[2] : 0 };
     }
     const cidadeTxt = (k) => { const L = lugar(k); return L.cidade ? T(L.cidade) : ''; };
-    function chanceNeve(k, mes) { const L = lugar(k), f = INVERNO[confDe(L.pais) === 'eu' ? 'N' : 'S'][mes] || 0; return L.neve * f; }
+    function chanceNeve(k, mes) { const L = lugar(k), f = INVERNO[['eu', 'as', 'na'].includes(confDe(L.pais)) ? 'N' : 'S'][mes] || 0; return L.neve * f; }
     // a chave da cidade (o mapa da cidade grande é montado com ela: dois clubes da mesma cidade, o mesmo mapa)
     const chaveCidade = (k) => { const L = lugar(k); return L.cidade ? L.pais + '|' + L.cidade : 'clube|' + k; };
 
@@ -572,7 +584,7 @@
     // ---- AS CONTINENTAIS (8.1.14): C.plano diz o que é cada data: p1 e p2 (a fase prévia, ida e volta), g (as 6 rodadas dos grupos de 4), o1 e o2
     //   (oitavas), q1 e q2 (quartas), s1 e s2 (semifinal), f (a final). Os saves de antes não têm plano: valem as 11 datas de sempre.
     const PLANO_ANTES = ['g', 'g', 'g', 'g', 'g', 'g', 'q1', 'q2', 's1', 's2', 'f'], planoDe = (C) => (C && C.plano) || PLANO_ANTES;
-    const codF = (C, fi) => planoDe(C)[fi] || 'f', ehGrupoF = (C, fi) => codF(C, fi) === 'g', ehVoltaF = (C, fi) => /2$/.test(codF(C, fi)), ehIdaF = (C, fi) => /1$/.test(codF(C, fi)), ehFinalF = (C, fi) => codF(C, fi) === 'f', ehUnicoF = (C, fi) => /^[oqsf]$/.test(codF(C, fi));   // (8.23.0) ehUnicoF: mata-mata de jogo único (a Libertadores Feminina)
+    const codF = (C, fi) => planoDe(C)[fi] || 'f', ehGrupoF = (C, fi) => codF(C, fi) === 'g', ehVoltaF = (C, fi) => /2$/.test(codF(C, fi)), ehIdaF = (C, fi) => /1$/.test(codF(C, fi)), ehFinalF = (C, fi) => codF(C, fi) === 'f', ehUnicoF = (C, fi) => /^[oqsfabdxwve]$/.test(codF(C, fi));   // (8.23.0) ehUnicoF: mata-mata de jogo único (a Libertadores Feminina)
     const planoComp = (comp) => { const N = CONT[comp].n, n = N.d + N.p / 2 + (N.vem || 0); return (CONT[comp].plano ? CONT[comp].plano.slice() : null) || (N.p ? ['p1', 'p2'] : []).concat(['g', 'g', 'g', 'g', 'g', 'g'], n > 16 ? ['o1', 'o2'] : [], ['q1', 'q2', 's1', 's2', 'f']); };
     const novoJ = (c, f, extra) => Object.assign({ c, f, gc: -1, gf: -1, pen: null }, extra || {});
     function sortearGrupos(ks, r) {
@@ -662,6 +674,7 @@
     // fecha uma fase de continental (o nosso jogo com o resultado R, se o jogador jogou)
     function fecharCont(Tm, v, nosso, R, sem) {
       const C = Tm.copas[v.comp], fi = v.fase, F = C && C.fases[fi]; if (!F) return null;
+      if (C.mund) { const c = MC ? MC.fechar(C, fi, nosso, R) : null; if (c) guardarMundial(C); return c; }   // (9.4.0) os Mundiais de clubes
       for (const g of F) {
         if (g.gc >= 0) continue;
         const eNosso = nosso && (g.c === nosso || g.f === nosso);
@@ -684,7 +697,7 @@
     const FASE_CONT = { l: X('Fase de liga', 'League phase', 'Fase de liga', 'Fase campionato', 'Phase de ligue'), r: X('Playoffs', 'Play-offs', 'Playoffs', 'Playoff', 'Barrages'),   // (8.23.0)
       g: X('Fase de grupos', 'Group stage', 'Fase de grupos', 'Fase a gironi', 'Phase de groupes'), p: X('Fase prévia', 'Qualifying round', 'Fase previa', 'Turno preliminare', 'Tour préliminaire'), o: X('Oitavas de final', 'Round of 16', 'Octavos de final', 'Ottavi di finale', 'Huitièmes de finale'), q: X('Quartas de final', 'Quarter-finals', 'Cuartos de final', 'Quarti di finale', 'Quarts de finale'),
       s: X('Semifinal', 'Semi-final', 'Semifinal', 'Semifinale', 'Demi-finale'), f: X('Final', 'Final', 'Final', 'Finale', 'Finale') }, IDA = X('ida', 'first leg', 'ida', 'andata', 'aller'), VOLTA = X('volta', 'second leg', 'vuelta', 'ritorno', 'retour');
-    function nomeFaseCont(fi, C) { const c = codF(C, fi); if (c === 'g') return T(C && C.liga ? FASE_CONT.l : FASE_CONT.g) + ' · ' + (fi - planoDe(C).indexOf('g') + 1) + '/' + planoDe(C).filter((x) => x === 'g').length; return T(FASE_CONT[c[0]]) + (c.length > 1 ? ' · ' + T(c[1] === '1' ? IDA : VOLTA) : ''); }
+    function nomeFaseCont(fi, C, k) { const c = codF(C, fi); if (C && C.mund && MCL) { if (MCL.FASE[c]) return T(MCL.FASE[c]); const g = k && c === 'f' && C.fases[fi] && C.fases[fi].find((x) => x.c === k || x.f === k); if (g && g.t3) return T(MCL.FASE.t3); } if (c === 'g') return T(C && C.liga ? FASE_CONT.l : FASE_CONT.g) + ' · ' + (fi - planoDe(C).indexOf('g') + 1) + '/' + planoDe(C).filter((x) => x === 'g').length; return T(FASE_CONT[c[0]]) + (c.length > 1 ? ' · ' + T(c[1] === '1' ? IDA : VOLTA) : ''); }
     // o nome da fase dos playoffs do fim da temporada (o do jogo do clube k, se ele joga nessa data)
     function nomeFaseAcesso(O, fi, k) {
       const F = O.fases[fi] || [], g = F.find((x) => k && (x.c === k || x.f === k)) || F[0]; if (!g) return T(TX.playoffs);
@@ -694,12 +707,12 @@
     function simularContInteira(C) { let n = 0; while (!C.campeao && n++ < 18) { const fi = C.fases.findIndex((F) => F.some((g) => g.gc < 0)); if (fi < 0) break; fecharCont({ copas: { x: C } }, { comp: 'x', fase: fi }, null, null, 1); } return C.campeao; }   // (8.0.29) fecha sempre a 1ª fase que ainda tem jogo sem placar (os grupos inteiros)
 
     // ---- O CALENDÁRIO de um país (as vagas da temporada: liga e copas nas quintas e sábados; a continental às terças)
-    const METADE = { ano: [[27, 149], [180, 329]], eu: [[30, 149], [180, 329]] };
+    const METADE = { ano: [[27, 149], [180, 329]], eu: [[30, 149], [180, 329]] }, METADE_F = { ano: [[34, 149], [180, 329]], eu: [[30, 149], [211, 329]] };   // (9.4.0) no feminino, janeiro é da Intercontinental e do Mundial de clubes
     const DIAS_CONT = { sa: { p: [40, 47], g: [60, 74, 88, 102, 116, 130], o: [188, 202], q: [223, 237], s: [258, 272], f: [310] }, eu: { p: [37, 44], g: [65, 79, 93, 107, 121, 135], o: [209, 216], q: [237, 251], s: [275, 289], f: [322] } };   // (8.0.29) a final europeia até o fim de maio (antes das férias e da janela)
     // nCopas = [[comp, fases], ...] · nPO: as datas dos playoffs, as últimas da temporada
     function calendario(p, j1, nR, nCopas, nPO) {
       if (!Array.isArray(nCopas)) nCopas = [['cn', nCopas]];
-      const nC = nCopas.reduce((s, x) => s + x[1], 0), MET = METADE[calDe(p)], N = nR + nC, n1 = Math.min(33, Math.ceil(N / 2)), dias = []; let fim = [];
+      const nC = nCopas.reduce((s, x) => s + x[1], 0), MET = (MF() ? METADE_F : METADE)[calDe(p)], N = nR + nC, n1 = Math.min(33, Math.ceil(N / 2)), dias = []; let fim = [];
       MET.forEach(([a, b], mi) => {
         let cand = []; for (let d = j1 + a; d <= j1 + b; d++) if ([3, 5].includes(SB.semanaDe(d))) cand.push(d);
         if (mi === 1 && nPO) { fim = cand.slice(-nPO); cand = cand.slice(0, -nPO); }
@@ -724,11 +737,61 @@
     function montarContDe(comp, conf, ano, perd) { const V = vagasConf(conf, ano)[comp]; return montarCont(comp, { d: V.d.concat(perd || semPre(comp, conf, ano)), p: V.p }, SB.semDe('cont|' + comp + '|' + ano), ano); }
     function adicionarCont(Tm) {
       try {
-        anoT(Tm); const p = Tm.pais || 'BR', comp = contDe(Tm.nosso, Tm.ano); if (!comp || Tm.copas[comp]) return Tm;
-        Tm.copas[comp] = montarContDe(comp, confDe(p), Tm.ano);
-        Tm.vagas = ordenar(Tm.vagas.concat(vagasCont(p, Tm.j1, comp, Tm.copas[comp])));
+        anoT(Tm); const p = Tm.pais || 'BR', comp = contDe(Tm.nosso, Tm.ano); if (comp && !Tm.copas[comp]) {
+          Tm.copas[comp] = montarContDe(comp, confDe(p), Tm.ano);
+          Tm.vagas = ordenar(Tm.vagas.concat(vagasCont(p, Tm.j1, comp, Tm.copas[comp])));
+        }
       } catch (e) { console.warn('[Mundo] continental:', e); }
+      return adicionarMundiais(Tm);
+    }
+    // ============================================================================================ (9.4.0, pedido do Herick) OS MUNDIAIS DE CLUBES NO SAVE
+    //   MC = o motor do mundialClubes.js com o que este save sabe. Ano de um título = o ano em que a final foi jogada: a Libertadores da temporada `ano` é o título de
+    //   `ano`; a Liga dos Campeões da temporada `ano` (de agosto a maio) é o título de `ano + 1`. passou(): a final já foi jogada?
+    const MCL = (typeof window !== 'undefined' && window.MundialClubes) || null, compDe = (conf) => (conf === 'eu' ? 'cha' : 'lib'), anoComp = (conf, y) => (conf === 'eu' ? y - 1 : y);
+    const FIM_CONT = { sa: 320, eu: 150, as: 150, af: 150, na: 155, oc: 145 };   // o dia do ano em que o campeão de cada continente já é conhecido
+    const passou = (conf, y) => { const h = SB.hoje(), a = SB.anoDo(h); return y < a || (y === a && h - SB.jan1Do(h) >= FIM_CONT[conf]); };
+    const MC = !MCL || !SB.hoje ? null : MCL.criar({ TIME_DE, fem: () => !!MF(), sem: () => { const w = W(); return (w.semM = w.semM || 1 + Math.floor(Math.random() * 1e9)); }, paisDe, confDe, forca: SB.forcaNum, placar: (a, b) => SB.simularPlacar(a, b, 1, 1), pen: (a, b) => SB.penaltis(a, b), passou,
+      titulo: (conf, y) => {
+        const c = compDe(conf), ano = anoComp(conf, y), w = W(), Ta = SB.temp ? SB.temp() : null; if (Ta && Ta.ano === ano && Ta.copas && Ta.copas[c] && Ta.copas[c].cont) return Ta.copas[c].campeao || null;   // a que ele está jogando
+        const k = (w.cont[c] || {})[ano]; if (k) return k; if (MCL.REAIS[MF() ? 'F' : 'M'][conf][y]) return null;   // (antes do save: o que aconteceu de verdade)
+        const R = contAno(c, ano); return R ? R.c : null;
+      },
+      pontos: (conf, y) => (((W().rkC || {})[conf] || {})[y]) || null,
+      clubes: (conf) => PAISES_DE[conf].flatMap((p) => { const e = W().paises[p]; return (e && e.times ? e.times : divisoesPadrao(p)).A; }).concat((SB.FORA || []).filter((t) => confDe(t.pais) === conf).map((t) => t.k)),
+      liga: (p, y) => { if (!PAISES[p]) return null; const R = resDe(p, confDe(p) === 'eu' ? y - 1 : y); return R ? R.A : null; } });
+    // o resultado de uma edição: { c (campeão), v (vice), s (sede) } em W.munR[comp][ano]
+    function guardarMundial(C) { const w = W(), R = (w.munR = w.munR || {}), r = (R[C.tipo] = R[C.tipo] || {}); if (!C.campeao) return; r[C.ano] = { c: C.campeao, v: C.vice || null, s: C.sede }; for (const y of Object.keys(r)) if (+y < C.ano - 14) delete r[y]; }
+    // as edições que caem na temporada Tm (do dia j1 - 30 ao j1 + 330). O que já passou antes de hoje é simulado; uma edição que já acabou não entra (fica só o resultado)
+    function adicionarMundiais(Tm) {
+      if (!MC || !Tm || Tm.j1 == null) return Tm; Tm.mund = 1;
+      try {
+        anoT(Tm);
+        const fem = !!MF(), g = fem ? 'F' : 'M', p = Tm.pais || 'BR', jan = confDe(p) === 'eu' ? Tm.j1 - 180 : Tm.j1, h = SB.hoje(), w = W();
+        for (const comp of ['ic', 'mc']) {
+          if (Tm.copas[comp]) continue; const D = MCL.DIAS[comp + g], H = MCL.HORAS[comp + g], ini = comp === 'ic' && !fem ? 2 : 0;   // (na masculina, as duas primeiras datas são antes: a que vale é a de dezembro)
+          for (const y of [Tm.ano - 1, Tm.ano, Tm.ano + 1]) {
+            const j0 = jan + (y - Tm.ano) * 360, d0 = j0 + D[comp === 'ic' && fem ? 2 : ini]; if (d0 < Tm.j1 - 30 || d0 >= Tm.j1 + 330) continue;
+            if (comp === 'mc' ? !MCL.ehAno(y, fem) : !MCL.temInter(y, fem)) continue; if (((w.munR || {})[comp] || {})[y] || j0 + D[D.length - 1] < h) continue;
+            const C = comp === 'ic' ? MC.novaInter(y) : MC.novoMundial(y), nD = C.plano.map((_, i) => j0 + D[i]); let i0 = nD.findIndex((d) => d >= h); if (i0 < 0) i0 = nD.length;
+            if (i0) MC.atePrimeira(C, i0); Tm.copas[comp] = C;
+            Tm.vagas = ordenar(Tm.vagas.concat(nD.map((dia, fase) => ({ dia, h: H[fase], comp, fase, feito: false })).slice(i0)));
+          }
+        }
+      } catch (e) { console.warn('[Mundo] Mundial de clubes:', e); }
       return Tm;
+    }
+    // ele trocou de clube com uma edição em andamento: ela segue na temporada nova, do jeito que estava (uma que já acabou só vai junto se for do período da temporada nova)
+    function levarMundiais(T0, T1) {
+      if (!T0 || !T1 || !T0.copas) return T1;
+      for (const comp of ['ic', 'mc']) { const C = T0.copas[comp]; if (!C) continue; const V0 = T0.vagas.filter((v) => v.comp === comp); const fimV = V0.length ? V0[V0.length - 1].dia : 0; if (C.campeao ? fimV < T1.j1 - 30 : fimV >= T1.j1 + 330) continue; T1.copas[comp] = C; T1.vagas = ordenar(T1.vagas.filter((v) => v.comp !== comp).concat(V0)); }
+      T1.fechadas = 0; while (T1.fechadas < T1.vagas.length && T1.vagas[T1.fechadas].feito) T1.fechadas++; return T1;
+    }
+    const ehMund = (v) => !!v && (v.comp === 'ic' || v.comp === 'mc');
+    // o clube k ainda tem jogo de Mundial para fazer nesta temporada, até o dia `ate`? (as férias e a janela de transferências esperam). Devolve o último dia possível ou 0
+    function mundialPendente(Tm, k, ate) { let u = 0; if (!Tm || !MC) return 0; for (const comp of ['ic', 'mc']) { const C = Tm.copas && Tm.copas[comp]; if (!C || !MC.vivo(C, k)) continue; for (const v of Tm.vagas) if (v.comp === comp && !v.feito && (ate == null || v.dia <= ate)) u = Math.max(u, v.dia); } return u; }
+    // a cidade e o estádio de um jogo em sede neutra: { k (o clube dono do estádio), m (o modelo), pais } ou null (jogo na casa de um dos dois)
+    const CASAS_M = {}; function casaMundial(C, fase, g, modelo) {
+      if (!MC || !C || !C.mund || 'abwv'.includes(MC.cod(C, fase))) return null; const ch = C.sede + '|' + (MF() ? 1 : 0), L = CASAS_M[ch] = CASAS_M[ch] || MC.estadios(C.sede, modelo, PAISES[C.sede] ? divisoesPadrao(C.sede).A : null), x = MC.estadioDe(C, fase, g, L); return x ? { k: x.k, m: x.m, pais: C.sede } : null;
     }
     // ---- A COPA NACIONAL de um país de fora (32 times: a 1ª e os mais fortes da 2ª; mata-mata de jogo único) e a COPA DA LIGA (n times)
     function montarCopaPais(p, nosso, sem, times, tipo, n) {
@@ -802,9 +865,9 @@
     function sairDoPais(Tm, hojeH) {
       try {
         anoT(Tm); const p = Tm.pais || 'BR';
-        if (!Tm.vagas.some((v) => v.feito)) { const e = entrada(p, Tm.ano); if (e.ano <= Tm.ano) { e.times = { A: Tm.times.A.slice(), B: Tm.times.B.slice(), C: (Tm.times.C || []).slice() }; e.ano = Tm.ano; } return; }
+        if (!Tm.vagas.some((v) => v.feito && !ehMund(v))) { const e = entrada(p, Tm.ano); if (e.ano <= Tm.ano) { e.times = { A: Tm.times.A.slice(), B: Tm.times.B.slice(), C: (Tm.times.C || []).slice() }; e.ano = Tm.ano; } return; }
         if (Tm.fechadas >= Tm.vagas.length && (W().paises[p] || {}).ano > Tm.ano) return;   // (a virada já guardou)
-        preSimular(Tm, Infinity);
+        for (const v of Tm.vagas) if (!v.feito && !ehMund(v)) fecharSemNos(Tm, v); Tm.fechadas = Tm.vagas.length;   // (9.4.0) um Mundial de clubes não acaba: ele segue com o jogador na temporada nova (levarMundiais)
         const d = decidir(Tm), cn = Tm.copas.cn || Tm.copas.cdb;
         registrarResultado(Tm, d.ordA, d.ordB, cn ? cn.campeao : null, d, extrasRes(Tm)); guardarCont(Tm);   // (8.5.2) as continentais também ficam guardadas quando ele sai do país no meio
         void hojeH;
@@ -817,7 +880,7 @@
       let Tm;
       if (p === 'BR') { Tm = SB.novaTemporada(k, j1, n, { A: times.A.slice(), B: times.B.slice(), C: (times.C || []).slice() }); Tm.pais = 'BR'; Tm.ano = ano; adicionarCont(Tm); }
       else Tm = novaTemporadaPais(p, k, j1, n, times, ano);
-      return preSimular(Tm, hojeH);
+      return preSimular(levarMundiais(SB.temp ? SB.temp() : null, Tm), hojeH);   // (9.4.0) um Mundial de clubes em andamento continua o mesmo
     }
     // a virada de uma temporada de fora (o serieb.js chama no lugar do virarTemporada do Brasil)
     function virarPais(Tm) {
@@ -834,6 +897,7 @@
       try {
         const ano = anoT(Tm), conf = confDe(Tm.pais || 'BR'), w = W(); let perd = null;
         for (const c of CONTS_DE[conf]) {
+          if (!Tm.copas[c] && w.cont[c] && w.cont[c][ano] && w.contR && w.contR[c] && w.contR[c][ano]) continue;   // (9.4.0) alguém já viu o campeão deste ano (o Mundial de clubes): ele não muda
           const C = Tm.copas[c] || montarContDe(c, conf, ano, perd || undefined); if (!C) continue;
           const camp = C.campeao || simularContInteira(C); perd = C.perdPre || null; if (camp) (w.cont[c] = w.cont[c] || {})[ano] = camp; guardarResumo(c, ano, C);
           for (const y of Object.keys(w.cont[c] || {})) if (+y < ano - 10) delete w.cont[c][y];
@@ -855,6 +919,7 @@
     }
     function guardarResumo(c, ano, C) {
       const w = W(), R = (w.contR = w.contR || {}), F = C.fases[C.fases.length - 1], g = F && F.length === 1 ? F[0] : null; if (!C.campeao) return;
+      if (MC && (c === 'lib' || c === 'cha')) { const cf = c === 'cha' ? 'eu' : 'sa', K = (w.rkC = w.rkC || {}), y = cf === 'eu' ? ano + 1 : ano; (K[cf] = K[cf] || {})[y] = MC.pontosDaCont(C, codF); for (const z of Object.keys(K[cf])) if (+z < y - 5) delete K[cf][z]; }   // (9.4.0) o ranking do Mundial de clubes
       const Ec = estDaCont(C); (R[c] = R[c] || {})[ano] = { c: C.campeao, v: g ? (g.c === C.campeao ? g.f : g.c) : null, e: LINHA_EST(Ec, 10), gk: melhorGk(Ec) };   /* (8.14.0) gk: o melhor goleiro da competição */ for (const y of Object.keys(R[c])) if (+y < ano - 2) delete R[c][y];
     }
     function contAno(comp, ano) {
@@ -919,7 +984,7 @@
       return out;
     }
 
-    return { limpar: () => { for (const k of Object.keys(CACHE_VAGAS)) delete CACHE_VAGAS[k]; }, temporadaBRFem, ordemComTitulo, ehUnicoF, CONTS_DE,   /* (8.23.0) */ PAISES, CONT, NOME_PAIS, paisDe, confDe, calDe, lugar, cidadeTxt, chanceNeve, chaveCidade, nomeLiga, nomeComp, nomePais: (p) => T(NOME_PAIS[p] || (LB.PAISES[p] ? LB.PAISES[p][0] : NOME_PAIS.BR)), bandeira, bandeiraURL,
+    return { MC, MCL, resMund: (c, y) => ((W().munR || {})[c] || {})[y] || null, adicionarMundiais, levarMundiais, ehMund, mundialPendente, casaMundial, passouCont: passou, limpar: () => { for (const k of Object.keys(CACHE_VAGAS)) delete CACHE_VAGAS[k]; if (MC) MC.limpar(); }, temporadaBRFem, ordemComTitulo, ehUnicoF, CONTS_DE,   /* (8.23.0) */ PAISES, CONT, NOME_PAIS, paisDe, confDe, calDe, lugar, cidadeTxt, chanceNeve, chaveCidade, nomeLiga, nomeComp, nomePais: (p) => T(NOME_PAIS[p] || (LB.PAISES[p] ? LB.PAISES[p][0] : NOME_PAIS.BR)), bandeira, bandeiraURL,
       GERADOS, guardarCont, contAno, linhaEst: LINHA_EST, anoT, anoDoDia: (dia) => SB.anoDo(dia), garantirPais, resDe, vagasConf, contDe, montarCont, tabelaGrupo, proxCont, fecharCont, nomeFaseCont, simularContInteira, adicionarCont, montarCopaPais, novaTemporadaPais,
       temporadaNoDia, preSimular, sairDoPais, gerarAntigos, temporadaAoChegar, virarPais, registrarResultado, proxDivisoes, montarAcesso, acessoInteiro, fecharAcesso, decideAcesso, jogoAcesso, nomeFaseAcesso, abrirAcesso, ligaAcabou, decidir, extrasRes, zonas, legenda, notas, medias, repartir, normalizar, REGRA, planoDe, codF, ehGrupoF, ehVoltaF, ehIdaF, ehFinalF, montarContDe, rankingMundo, divNoMundo, salarioFora, escolherFora, calendario, vagasCont,
       janelaTipo: (p, mes) => (calDe(p) === 'eu' ? (mes === 6 ? 'fim' : mes === 12 ? 'meio' : null) : (mes === 6 ? 'meio' : mes === 12 ? 'fim' : null)) };

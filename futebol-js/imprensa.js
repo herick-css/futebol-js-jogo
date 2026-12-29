@@ -1762,6 +1762,7 @@
     const r = ctx.res || {}, GV = ctx.gk && window.GoleiroVida ? window.GoleiroVida : null; if (GV) addSits(GV.IMPRENSA);   // (8.14.0) as perguntas de quem joga no gol
     const add0 = add; if (GV) add = (id, v) => { if (!GV.IMPRENSA_SEM.includes(id)) add0(id, v); };
     if (polOk(ctx.polemica) && ctx.quando !== 'coletiva') add('polemica', { 6: { pol: ctx.polemica } });   // (8.0.45) só com a frase em mãos (polOk)
+    const MCa = ctx.mund ? window.MundialCarreira : null; if (MCa) { addSits(MCa.SITS); MCa.perguntas(ctx, add); }   // (9.4.0) os Mundiais de clubes (mundialCarreira.js)
     if (ctx.quando === 'antes') {
       if (ctx.final) add('final');
       if (ctx.decisao) add('decisao');
@@ -1820,7 +1821,8 @@
       for (const x of base) { if (L.length >= 4) break; add(x.id, A.v); }
     } else if (ctx.quando === 'coletiva') {
       const t = ctx.temp || {};
-      for (const tit of t.titulos || []) add('colTitulo', { 4: tit });
+      if (t.mund && window.MundialCarreira) { addSits(window.MundialCarreira.SITS); add('mcTit', { 4: t.titulos[0] }); }   // (9.4.0)
+      else for (const tit of t.titulos || []) add('colTitulo', { 4: tit });
       if (t.subiu) add('colAcesso');
       if (t.caiu) add('colRebaixamento');
       if (ctx.aLiga && t.pos && t.pos <= 6 && !t.caiu) add('colLibertadores');   // (8.0.10)

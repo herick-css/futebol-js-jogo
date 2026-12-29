@@ -292,6 +292,31 @@
 #livre .lvPalco.mundial .cpChao { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: linear-gradient(180deg, rgba(31,138,74,0), rgba(31,138,74,.3)); border-top: 2px solid rgba(242,194,48,.5); pointer-events: none; }
 #livre .lvPalco.mundial .xx { color: #fff4c2; text-shadow: 0 3px 0 #02040c, 0 0 12px rgba(242,194,48,.8); }
 #livre .lvPalco.mundial .lvTag { background: #1f8a4a; } #livre .lvPalco.mundial .lvTag.fora { background: #4a5a7a; }
+#livre .lvLista .mcN { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; } #livre .lvLista .mcN + small { flex: none; align-self: center; } #livre .lvTab td.n.mcT { white-space: normal; overflow: visible; text-overflow: clip; max-width: none; line-height: 1.1; }
+#livre .lvTipo[data-a="inter"] b { font-size: 12px; letter-spacing: 0; }
+/* (9.4.0) os Mundiais de clubes: a Copa Intercontinental (petróleo e prata) e o Mundial de Clubes (vinho e ouro), as mesmas peças com as cores nas variáveis --m1 a --m5 */
+#livre .lvCaixa.inter, #livre .lvPalco.inter { --m1: #1f6a80; --m2: #0a1a24; --m3: #04080c; --m4: #d5dde6; --m5: #f2f8fb; --mr: 70, 200, 220; --mo: 213, 221, 230; }
+#livre .lvCaixa.mclub, #livre .lvPalco.mclub { --m1: #6e2050; --m2: #2a0c22; --m3: #0a0408; --m4: #f2c230; --m5: #fff4c2; --mr: 216, 71, 138; --mo: 242, 194, 48; }
+#livre.lvInter { background-color: #04080c; background-image: radial-gradient(ellipse 75% 55% at 50% 18%, rgba(70,200,220,.26), rgba(4,8,12,0) 70%), linear-gradient(180deg, rgba(4,8,12,0) 0 60%, rgba(31,106,128,.3)); }
+#livre.lvMclub { background-color: #0a0408; background-image: radial-gradient(ellipse 75% 55% at 50% 18%, rgba(216,71,138,.26), rgba(10,4,8,0) 70%), linear-gradient(180deg, rgba(10,4,8,0) 0 60%, rgba(110,32,80,.32)); }
+#livre .lvCaixa:is(.inter, .mclub) { border-image: none; border: 3px solid var(--m4); box-shadow: 0 0 0 3px var(--m3), 0 0 26px rgba(var(--mr), .3); background: linear-gradient(180deg, var(--m2), var(--m3)); padding: 8px 10px 10px; position: relative; }
+#livre .lvCaixa.inter::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; pointer-events: none; background: linear-gradient(90deg, #2f6fe0 0 16.66%, #f2c230 16.66% 33.33%, #e0483a 33.33% 50%, #2fa35a 50% 66.66%, #ee8a2c 66.66% 83.33%, #46c8dc 83.33%); }
+#livre .lvCaixa.mclub::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; pointer-events: none; background: repeating-linear-gradient(90deg, #f2c230 0 6px, #6e2050 6px 12px); }
+#livre .lvCaixa:is(.inter, .mclub) .lvTopo { margin-top: 6px; }
+#livre .lvCaixa:is(.inter, .mclub) .lvTit { color: var(--m5); text-shadow: 0 2px 0 var(--m3), 0 0 10px rgba(var(--mr), .6); }
+#livre .lvCaixa:is(.inter, .mclub) .cpLogo { width: 40px; height: 40px; image-rendering: pixelated; filter: drop-shadow(0 0 6px rgba(var(--mo), .6)); }
+#livre .lvCaixa:is(.inter, .mclub) .lvCard { border-image: none; border: 2px solid rgba(var(--mo), .4); background: rgba(0, 0, 0, .42); }
+#livre .lvCaixa:is(.inter, .mclub) .lvCard.lvMeu { border-color: var(--m4); box-shadow: 0 0 0 2px rgba(var(--mo), .25); }
+#livre .lvCaixa:is(.inter, .mclub) .lvCard h3, #livre .lvCaixa:is(.inter, .mclub) .lvTab th { color: var(--m4); }
+#livre .lvCaixa:is(.inter, .mclub) .lvTab tr.nos td, #livre .lvCaixa:is(.inter, .mclub) .lvJogo.nos { background: rgba(var(--mo), .18); }
+#livre .lvCaixa:is(.inter, .mclub) .lvLista li.nos { color: var(--m5); }
+#livre .lvCaixa:is(.inter, .mclub) .lvVs .x { color: var(--m5); }
+#livre .lvPalco:is(.inter, .mclub) { background: radial-gradient(ellipse 60% 75% at 50% 38%, var(--m1), var(--m2) 52%, var(--m3)); box-shadow: inset 0 0 0 2px rgba(var(--mo), .6), inset 0 -40px 60px rgba(0,0,0,.5); }
+#livre .lvPalco:is(.inter, .mclub)::before { content: ''; position: absolute; left: 50%; top: 34%; width: 170%; aspect-ratio: 1 / 1; pointer-events: none; opacity: .45; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(var(--mo), .2) 0 5deg, rgba(0,0,0,0) 5deg 20deg); border-radius: 50%; transform: translate(-50%, -50%); will-change: transform; animation: lbGira 24s linear infinite; }
+#livre .lvPalco:is(.inter, .mclub) .cpMarca { position: absolute; left: 50%; top: 5%; width: 34%; max-width: 190px; transform: translateX(-50%); opacity: .3; image-rendering: pixelated; pointer-events: none; }
+#livre .lvPalco:is(.inter, .mclub) .cpChao { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: linear-gradient(180deg, rgba(var(--mr), 0), rgba(var(--mr), .24)); border-top: 2px solid rgba(var(--mo), .5); pointer-events: none; }
+#livre .lvPalco:is(.inter, .mclub) .xx { color: var(--m5); text-shadow: 0 3px 0 var(--m3), 0 0 12px rgba(var(--mo), .8); }
+#livre .lvPalco:is(.inter, .mclub) .lvTag { background: var(--m1); } #livre .lvPalco:is(.inter, .mclub) .lvTag.fora { background: #4a4a5a; }
 @media (max-height: 460px) { #livre .lvPalco { height: calc(56 * var(--avh, 1vh)); } #livre .lvTime { min-height: 88px; } #livre .lvTipo { min-height: 72px; } }
 @media (orientation: portrait) { #livre .lvCampo { height: 150px; } }`;
     document.head.appendChild(st);
@@ -299,7 +324,7 @@
   function tela(html) {
     css();
     if (!raiz) { raiz = document.createElement('div'); raiz.id = 'livre'; (document.getElementById('raizJogo') || document.body).appendChild(raiz); }
-    raiz.hidden = false; raiz.innerHTML = html; raiz.scrollTop = 0; raiz.classList.toggle('lvChamp', html.indexOf('lvCaixa champ') >= 0); raiz.classList.toggle('lvLiberta', html.indexOf('lvCaixa liberta') >= 0); raiz.classList.toggle('lvMundial', html.indexOf('lvCaixa mundial') >= 0);   // (8.0.39)
+    raiz.hidden = false; raiz.innerHTML = html; raiz.scrollTop = 0; raiz.classList.toggle('lvChamp', html.indexOf('lvCaixa champ') >= 0); raiz.classList.toggle('lvLiberta', html.indexOf('lvCaixa liberta') >= 0); raiz.classList.toggle('lvInter', html.indexOf('lvCaixa inter') >= 0); raiz.classList.toggle('lvMclub', html.indexOf('lvCaixa mclub') >= 0); raiz.classList.toggle('lvMundial', html.indexOf('lvCaixa mundial') >= 0);   // (8.0.39)
     return raiz;
   }
   function esconder() { if (raiz) { raiz.hidden = true; raiz.innerHTML = ''; } }
@@ -397,8 +422,11 @@
   const GRUPOS_EU = () => ['ES', 'EN', 'IT', 'DE', 'FR'].map((d) => ({ nome: NOME_DIV[d], times: timesDiv(d) }));
   const GRUPOS_SUL = () => LIGAS_SUL.map((d) => ({ nome: NOME_DIV[d], times: timesDiv(d) }));
   const comB = (G, d) => ({ nome: G.nome, partes: [{ nome: G.nome, times: G.times }, { nome: nomeDiv(d + '2'), times: timesDiv(d + '2') }, { nome: 'Times reservas', times: timesDiv(d + '3') }] });   // (8.1.14)
+  // (9.4.0) os convidados das continentais e, num grupo para cada, os clubes dos outros continentes (Ásia, África, América do Norte e Oceania)
+  const contDe = (k) => { const LB = window.LigasB, p = TD(k) && TD(k).pais; return (LB && LB.CONF && LB.CONF[p]) || 'euSa'; };
+  const GRUPOS_CONT = () => { const F = timesDiv('FORA'), ord = (L) => L.slice().sort((a, b) => forcaT(b).media - forcaT(a).media); return [{ nome: NOME_DIV.FORA, times: F.filter((k) => contDe(k) === 'euSa') }].concat([['na', 'América do Norte'], ['as', 'Ásia'], ['af', 'África'], ['oc', 'Oceania']].map(([c, nome]) => ({ nome, times: ord(F.filter((k) => contDe(k) === c)) }))).filter((g) => g.times.length); };
   const GRUPOS_TODOS = () => { const B = GRUPOS_BR(); B[1] = { nome: B[1].nome, partes: [{ nome: B[1].nome, times: B[1].times }, { nome: 'Times reservas', times: timesDiv('C') }] };
-    return B.concat(GRUPOS_EU().map((G, i) => comB(G, ['ES', 'EN', 'IT', 'DE', 'FR'][i])), GRUPOS_SUL().map((G, i) => comB(G, LIGAS_SUL[i])), [{ nome: NOME_DIV.FORA, times: timesDiv('FORA') }], timesResto().length ? [{ nome: 'Outros clubes', times: timesResto() }] : []); };
+    return B.concat(GRUPOS_EU().map((G, i) => comB(G, ['ES', 'EN', 'IT', 'DE', 'FR'][i])), GRUPOS_SUL().map((G, i) => comB(G, LIGAS_SUL[i])), GRUPOS_CONT(), timesResto().length ? [{ nome: 'Outros clubes', times: timesResto() }] : []); };
 
   // ============================================================================================ OS JOGADORES, AS FICHAS E OS DESFALQUES
   //   S.fichas[k][nome] = { am: amarelos, su: jogos de suspensão, le: jogos de lesão }  (nome do jogador; o seu é '__voce')
@@ -690,7 +718,7 @@
   function novaChampF(nosso) {
     const forca = (k) => forcaT(k).media, usa = new Set(), ks = [], poe = (k) => { if (k && !usa.has(k)) { usa.add(k); ks.push(k); } };
     for (const L of Object.keys(COTA_CHAMP)) { const lst = timesDiv(L).sort((a, b) => forca(b) - forca(a)).slice(0, 3); if (divT(nosso) === L && !lst.includes(nosso)) { lst.pop(); lst.push(nosso); } lst.forEach(poe); }
-    for (const k of timesDiv('FORA').filter((x) => !['EC', 'PE', 'PY', 'UY', 'VE'].includes(TD(x).pais)).sort((a, b) => forca(b) - forca(a))) if (ks.length < 18) poe(k);
+    for (const k of timesDiv('FORA').filter((x) => contDe(x) === 'euSa' && !['EC', 'PE', 'PY', 'UY', 'VE'].includes(TD(x).pais)).sort((a, b) => forca(b) - forca(a))) if (ks.length < 18) poe(k);
     ks.sort((a, b) => forca(b) - forca(a)); const pais = (k) => TD(k).pais || 'BR'; let melhor = null, menos = 99;
     for (let t = 0; t < 60 && menos > 0; t++) {
       const A = embaralha(ks.slice()), casa = {}, J = []; let rep = 0;
@@ -1370,8 +1398,8 @@
     for (;;) {
       const a = m.a, b = m.b, kc = m.casa ? a : b, kf = m.casa ? b : a, ta = TD(kc) || TV(kc), tb = TD(kf) || TV(kf);
       const ABAS = [T('Confronto'), T('Os times'), T('Escalações'), T('Desfalques')];
-      const tem = m.liberta && LB() ? 'liberta' : m.champ && CP() ? 'champ' : m.mundial && window.CopaMundo ? 'mundial' : '', ch = !!tem, TMx = tem === 'liberta' ? LB() : tem === 'mundial' ? window.CopaMundo : CP();   // (8.0.39) e a Copa do Mundo   // o tema da copa (a Copa dos Campeões ou a Libertadores)
-      const el = tela('<div class="lvCaixa' + (ch ? ' ' + tem : '') + '">' + (tem === 'liberta' ? topoLib : tem === 'mundial' ? topoMundial : ch ? topoChamp : topo)(m.comp) + '<p class="lvSub">' + escH([m.info, m.estadio].filter(Boolean).join(' · ')) + (m.volta && m.volta.placarIda ? '<br><b class="lvIda">' + escH(textoDaIda(m.volta, siglaT(a), siglaT(b), m.casa)) + '</b>' : '') + '</p>' +
+      const tem = m.liberta && LB() ? 'liberta' : m.champ && CP() ? 'champ' : m.mundial && window.CopaMundo ? 'mundial' : temaMC(m), ch = !!tem, TMx = temaMC(m) ? TEMAS[tem]() : tem === 'liberta' ? LB() : tem === 'mundial' ? window.CopaMundo : CP();   // (8.0.39) e a Copa do Mundo   // o tema da copa (a Copa dos Campeões ou a Libertadores)
+      const el = tela('<div class="lvCaixa' + (ch ? ' ' + tem : '') + '">' + (tem === 'liberta' ? topoLib : tem === 'mundial' ? topoMundial : temaMC(m) ? topoMC(tem) : ch ? topoChamp : topo)(m.comp) + '<p class="lvSub">' + escH([m.info, m.estadio].filter(Boolean).join(' · ')) + (m.volta && m.volta.placarIda ? '<br><b class="lvIda">' + escH(textoDaIda(m.volta, siglaT(a), siglaT(b), m.casa)) + '</b>' : '') + '</p>' +
         '<div class="lvAbas">' + ABAS.map((x, i) => '<button type="button" class="pxBtn' + (i ? '' : ' on') + '" data-a="aba' + i + '">' + escH(x) + '</button>').join('') + '</div>' +
         '<div data-pag="0"><div class="lvPalco' + (ch ? ' ' + tem : '') + '" style="--c1:' + ta.uni[0] + ';--c2:' + tb.uni[0] + '">' + (ch ? '<img class="cpMarca" src="' + TMx.logoURL(128) + '" alt=""><i class="cpChao"></i>' + (tem === 'liberta' ? '<i class="lbPicado"></i><i class="lbPicado b"></i>' : '') : '') + '<canvas></canvas>' +
         '<div class="lado a"><img src="' + urlT(kc) + '" alt=""><b>' + escH(ta.nome) + '</b><span class="est">' + '★★★★★☆☆☆☆☆'.slice(5 - estrelasT(kc), 10 - estrelasT(kc)) + '</span><small class="lvMed">' + escH(Tf('média {0}', Math.round(forcaT(kc).media * 10))) + '</small><span class="lvTag' + (m.neutro ? ' neutro' : '') + '">' + escH(T(m.neutro ? 'NEUTRO' : 'CASA')) + '</span>' + htmlKits(kc, kits) + '</div>' +
@@ -1642,7 +1670,10 @@
   //   tocar('intro' | 'hino'), parar(seg), pano() (o canvas do pano redondo do círculo central) e, se quiser, preparar() (grava a
   //   música antes: chamado na tela do confronto). A Copa dos Campeões é o
   //   window.Campeoes (campeoes.js); a Libertadores entra igual (window.Libertadores, J.tema = 'liberta'), sem mexer nas cenas.
-  const TEMAS = { champ: () => CP(), liberta: () => window.Libertadores || null, mundial: () => window.CopaMundo || null };   // (8.0.39) a Copa do Mundo tem a cerimônia dela (copaMundo.js)
+  const TEMAS = { champ: () => CP(), liberta: () => window.Libertadores || null, mundial: () => window.CopaMundo || null, inter: () => window.TemaInter || null, mclub: () => window.TemaMundialC || null };   // (9.4.0) os Mundiais de clubes (mundialTema.js)
+  const temaMC = (m) => (m && (m.tema === 'inter' || m.tema === 'mclub') && TEMAS[m.tema]() ? m.tema : '');
+  const topoMC = (tm) => (titulo, voltar) => '<div class="lvTopo"><img class="cpLogo" src="' + TEMAS[tm]().logoURL(64) + '" alt="">' + topo(titulo, voltar).slice('<div class="lvTopo">'.length);
+
   function temaDe(J) {
     const k = J.tema || (J.champ ? 'champ' : null), f = k && TEMAS[k], t = f ? f() : null;
     return t && typeof t.tocar === 'function' && typeof t.pano === 'function' ? t : null;
@@ -2071,7 +2102,7 @@
     const pen = r && r.penaltis ? (J.casa ? r.penaltis : [r.penaltis[1], r.penaltis[0]]) : J.pen || null;
     const venceu = pen ? (J.casa ? pen[0] > pen[1] : pen[1] > pen[0]) : nos > eles, emp = !pen && nos === eles;
     const lista = (i) => '<ul class="lvLista">' + R.gols[i].map((g) => '<li><span>⚽ ' + escH(g) + '</span></li>').join('') + R.cartoes[i].map((g) => '<li><span>' + escH(g) + '</span></li>').join('') + '</ul>';
-    const el = tela('<div class="lvCaixa' + (J.liberta && LB() ? ' liberta' : J.champ && CP() ? ' champ' : J.mundial && window.CopaMundo ? ' mundial' : '') + '">' + topo((venceu ? T('VITÓRIA') : emp ? T('EMPATE') : T('DERROTA')) + ' · ' + J.comp.nome + (J.comp.fase ? ' · ' + J.comp.fase : ''), false) +
+    const el = tela('<div class="lvCaixa' + (J.liberta && LB() ? ' liberta' : J.champ && CP() ? ' champ' : J.mundial && window.CopaMundo ? ' mundial' : temaMC(J) ? ' ' + J.tema : '') + '">' + topo((venceu ? T('VITÓRIA') : emp ? T('EMPATE') : T('DERROTA')) + ' · ' + J.comp.nome + (J.comp.fase ? ' · ' + J.comp.fase : ''), false) +
       '<div class="lvVs"><div><img src="' + urlT(kc) + '" alt=""><b>' + escH(nomeT(kc)) + '</b></div><div class="x">' + placarCF[0] + ' x ' + placarCF[1] + (pen ? '<br><small style="font-size:12px">' + escH(Tf('Pênaltis: {0} x {1}', pen[0], pen[1])) + '</small>' : '') + '</div><div><img src="' + urlT(kf) + '" alt=""><b>' + escH(nomeT(kf)) + '</b></div></div>' +
       (r ? '<div class="lvOpc"><div class="lvCard"><h3><img src="' + urlT(kc) + '" alt="">' + escH(siglaT(kc)) + '</h3>' + lista(ladoC) + '</div><div class="lvCard"><h3><img src="' + urlT(kf) + '" alt="">' + escH(siglaT(kf)) + '</h3>' + lista(1 - ladoC) + '</div></div>' +
         '<p class="lvMsg">' + escH(Tf('Sua nota: {0}', (r.nota || 0).toFixed ? r.nota.toFixed(1) : r.nota)) + (r.gols ? ' · ' + escH(Tf('{0} gol(s)', r.gols)) : '') + '</p>' : '') +
@@ -2126,16 +2157,18 @@
   function apagarPausa() { const D0 = salvos(); delete D0.pausa; gravar(FG() ? CHAVE_F : CHAVE_M, D0); }
   const placarPausa = (P) => { const pl = (P.ret && P.ret.estado && P.ret.estado.placar) || [0, 0]; return P.J.casa ? pl : [pl[1], pl[0]]; };   // [casa, fora]
   async function modoTorneio(tipo) {
+    if (ehMC(tipo) && !(await garantirMC())) return;   // (9.4.0)
     let S = salvos()[tipo];
     if (S && S.v === 1) {
-      const resumo = tipo === 'camp' ? Tf('{0} · {1} · rodada {2} de {3}', T(nomeDiv(S.div)), nomeT(S.nosso), Math.min(S.r + 1, S.rod.length), S.rod.length) : tipo === 'champ' ? T(NOME_CHAMP) + ' · ' + nomeT(S.nosso) + ' · ' + faseChamp(S) : tipo === 'liberta' ? T(NOME_LIB) + ' · ' + nomeT(S.nosso) + ' · ' + faseLib(S) : tipo === 'mundial' ? T(NOME_MUNDIAL) + ' · ' + nomeT(S.nosso) + ' · ' + T(SELM ? SELM.copa.nomeFase(S.C) : '') : Tf('Copa do Brasil · {0} · {1}', nomeT(S.nosso), S.fim ? T('encerrada') : faseNome(S));
-      const el = tela('<div class="lvCaixa' + (tipo === 'champ' ? ' champ' : tipo === 'liberta' ? ' liberta' : tipo === 'mundial' && window.CopaMundo ? ' mundial' : '') + '">' + topo(T(tipo === 'camp' ? 'Campeonato salvo' : 'Copa salva')) + '<p class="lvMsg">' + escH(T('Você tem um jogo salvo. Quer continuar ou começar um novo?')) + '</p>' +
+      const resumo = ehMC(tipo) ? MLv.resumo(S) : tipo === 'camp' ? Tf('{0} · {1} · rodada {2} de {3}', T(nomeDiv(S.div)), nomeT(S.nosso), Math.min(S.r + 1, S.rod.length), S.rod.length) : tipo === 'champ' ? T(NOME_CHAMP) + ' · ' + nomeT(S.nosso) + ' · ' + faseChamp(S) : tipo === 'liberta' ? T(NOME_LIB) + ' · ' + nomeT(S.nosso) + ' · ' + faseLib(S) : tipo === 'mundial' ? T(NOME_MUNDIAL) + ' · ' + nomeT(S.nosso) + ' · ' + T(SELM ? SELM.copa.nomeFase(S.C) : '') : Tf('Copa do Brasil · {0} · {1}', nomeT(S.nosso), S.fim ? T('encerrada') : faseNome(S));
+      const el = tela('<div class="lvCaixa' + (tipo === 'champ' ? ' champ' : tipo === 'liberta' ? ' liberta' : tipo === 'mundial' && window.CopaMundo ? ' mundial' : ehMC(tipo) ? ' ' + tipo : '') + '">' + topo(T(tipo === 'camp' ? 'Campeonato salvo' : 'Copa salva')) + '<p class="lvMsg">' + escH(T('Você tem um jogo salvo. Quer continuar ou começar um novo?')) + '</p>' +
         '<div class="lvCard"><h3><img src="' + urlT(S.nosso) + '" alt="">' + escH(resumo) + '</h3></div>' +
         '<div class="lvBtns"><button type="button" class="pxBtn pxPrim" data-a="cont">' + escH(T('Continuar')) + ' ▶</button><button type="button" class="pxBtn" data-a="novo">' + escH(T('Começar um novo')) + '</button></div></div>');
       const r = await escolha(el);
       if (r.a === 'voltar') return;
       if (r.a === 'novo') { if (!(await confirmar(T('Começar um novo?'), T('O jogo salvo será apagado. Tem certeza?'), T('Sim, começar um novo'), T('Não')))) return modoTorneio(tipo); S = null; }
     } else S = null;
+    if (ehMC(tipo)) { if (!S) S = await MLv.comecar(tipo); return S ? MLv.hub(S) : undefined; }   // (9.4.0)
     if (!S && tipo === 'mundial') {                                       // (8.0.33)
       if (!SELM) return;
       const k = await escolherTime(T('Escolha a sua seleção'), GRUPOS_SEL().map((g) => ({ nome: g.nome, times: g.times.filter((k) => timesCopa().includes(k)) })), null, T('As 48 seleções: 12 grupos de 4; os 2 primeiros e os 8 melhores terceiros vão aos 16 avos de final.'));
@@ -2201,7 +2234,15 @@
     }
     return tipo === 'camp' ? hubCamp(S) : tipo === 'champ' ? hubChamp(S) : tipo === 'liberta' ? hubLib(S) : tipo === 'mundial' ? hubMundial(S) : hubCopa(S);
   }
-  const verTabela = async (S) => { if (S.tipo === 'mundial') return verTabelaMundial(S); if (S.tipo === 'champ') return verTabelaChamp(S); if (S.tipo === 'liberta') return verTabelaLib(S); const chaveMM = S.tipo === 'camp' && S.ko && S.ko.length ? htmlKO(S) : ''; const el = tela('<div class="lvCaixa">' + topo(T(S.tipo === 'camp' ? 'Classificação' : 'Chave da copa')) + (S.tipo === 'camp' ? chaveMM + htmlTabela(S) : htmlChave(S)) + '</div>'); await escolha(el); };
+  // (9.4.0, pedido do Herick) OS MUNDIAIS DE CLUBES (mundialLivre.js): 'inter' e 'mclub'
+  const ehMC = (t) => t === 'inter' || t === 'mclub'; let MLv = null;
+  async function garantirMC() {
+    if (MLv) return MLv; const mod = await Fases.carregar('mundialLivre'); if (!window.TemaInter) await Fases.carregar('mundialTema'); if (!mod) return null;
+    MLv = mod.criar({ T, Tf, escH, tela, topo, topoMC, escolha, urlT, nomeT, siglaT, estrelasT, SBD, fem: FG, mundo: mundoLivre, simularJogo, salvar, pausa, escolherTime, nomeEstadio, jogarDoTorneio, fimDoTorneio, modoTorneio, verArtilharia, verDesfalques,
+      ligaDoPais: (p) => (p === 'BR' ? timesDiv('A') : europa(p) || sulAm(p) ? timesDiv(p) : null), ligasDe: (c) => (c === 'eu' ? ['ES', 'EN', 'IT', 'DE', 'FR'] : ['A'].concat(LIGAS_SUL)).flatMap(timesDiv), grupos: () => [{ nome: 'Brasileirão A', times: timesDiv('A') }].concat(GRUPOS_EU(), GRUPOS_SUL(), GRUPOS_CONT()) });
+    return MLv;
+  }
+  const verTabela = async (S) => { if (ehMC(S.tipo)) return MLv.verTabela(S); if (S.tipo === 'mundial') return verTabelaMundial(S); if (S.tipo === 'champ') return verTabelaChamp(S); if (S.tipo === 'liberta') return verTabelaLib(S); const chaveMM = S.tipo === 'camp' && S.ko && S.ko.length ? htmlKO(S) : ''; const el = tela('<div class="lvCaixa">' + topo(T(S.tipo === 'camp' ? 'Classificação' : 'Chave da copa')) + (S.tipo === 'camp' ? chaveMM + htmlTabela(S) : htmlChave(S)) + '</div>'); await escolha(el); };
   async function verArtilharia(S) {
     const L = (c) => artilharia(S, c, 10).map((x, i) => '<li' + (x.n === VOCE ? ' class="nos"' : '') + '><span>' + (i + 1) + '. ' + escH(nomeJog(S, x.n)) + ' <small>(' + escH(siglaT(x.k)) + ')</small></span><b>' + (c === 'a' ? x.a : x.g) + '</b></li>').join('') || '<li><span>—</span></li>';
     const el = tela('<div class="lvCaixa">' + topo(T('Artilharia')) + '<div class="lvOpc"><div class="lvCard"><h3>' + escH(T('Gols')) + '</h3><ul class="lvLista">' + L('g') + '</ul></div><div class="lvCard"><h3>' + escH(T('Assistências')) + '</h3><ul class="lvLista">' + L('a') + '</ul></div></div><div class="lvCard"><h3>' + escH(T('Goleiros')) + '</h3><ul class="lvLista">' + (goleirosDe(S, 1, 8).map((x, i) => '<li' + (x.n === VOCE ? ' class="nos"' : '') + '><span>' + (i + 1) + '. ' + escH(nomeJog(S, x.n)) + ' <small>(' + escH(siglaT(x.k)) + ')</small></span><span>' + escH(Tf('{0} jogos sem sofrer gol', x.sg)) + ' · ' + escH(Tf('{0} defesas', x.df)) + '</span></li>').join('') || '<li><span>—</span></li>') + '</ul></div></div>');
@@ -2213,6 +2254,7 @@
   }
   // o seu jogo de hoje (do campeonato ou da copa) no formato J
   function jogoDeHoje(S) {
+    if (ehMC(S.tipo)) return MLv.jogo(S);   // (9.4.0)
     if (S.tipo === 'mundial') return jogoMundial(S);   // (8.0.33)
     if (S.tipo === 'liberta') {
       const base = { a: S.nosso, campo: 'serieA', S, liberta: true, tema: 'liberta', telao: T('LIBERTADORES') };
@@ -2282,6 +2324,7 @@
       if (tipo === 'camp' && S.fase === 'mm') registrarChamp(S, J, placarCF, null);
       else if (tipo === 'camp') { const i = S.times.indexOf(S.nosso), g = S.rod[S.r].find((x) => x[0] === i || x[1] === i); g[2] = placarCF[0]; g[3] = placarCF[1]; fecharRodada(S, S.r, null); }
       else if (tipo === 'champ' || tipo === 'liberta') registrarChamp(S, J, placarCF, null);
+      else if (ehMC(tipo)) MLv.registrar(S, J, placarCF, null);
       else if (tipo === 'mundial') registrarMundial(S, J, placarCF, null);
       else { const g = J.g; g.gc = placarCF[0]; g.gf = placarCF[1]; if (g.gc === g.gf) g.pen = SBD._t.penaltis(g.c, g.f); J.pen = g.pen; fecharFaseCopa(S); }
     } else {
@@ -2298,6 +2341,7 @@
       if (tipo === 'camp' && S.fase === 'mm') registrarChamp(S, J, placarCF, r && r.penaltis ? r.penaltis : null);
       else if (tipo === 'camp') fecharRodada(S, S.r, placarCF);
       else if (tipo === 'champ' || tipo === 'liberta') registrarChamp(S, J, placarCF, r && r.penaltis ? r.penaltis : null);
+      else if (ehMC(tipo)) MLv.registrar(S, J, placarCF, r && r.penaltis ? r.penaltis : null);
       else if (tipo === 'mundial') registrarMundial(S, J, placarCF, r && r.penaltis ? r.penaltis : null);
       else { const g = J.g; g.gc = placarCF[0]; g.gf = placarCF[1]; if (r && r.penaltis) g.pen = J.casa ? r.penaltis.slice() : [r.penaltis[1], r.penaltis[0]]; else if (g.gc === g.gf) g.pen = SBD._t.penaltis(g.c, g.f); J.pen = g.pen; fecharFaseCopa(S); }
     }
@@ -2312,6 +2356,8 @@
       const cl = classificacao(S), pos = cl.findIndex((x) => x.k === S.nosso) + 1;
       extra = '<div class="lvCard"><h3>' + escH(Tf('A rodada · você está em {0}º ({1} pts)', pos, cl[pos - 1].p)) + '</h3>' + htmlRodada(S, S.r - 1) + '</div>';
       if (S.tit && S.posLiga) extra += '<div class="lvCard"><h3>' + escH(T('Mata-mata do título')) + '</h3><p>' + escH(T(S.posLiga[S.nosso] <= S.tit.n ? 'Classificadas para o mata-mata do título!' : 'Ficamos fora do mata-mata do título.')) + '</p></div>';
+    } else if (ehMC(tipo)) {
+      extra = MLv.extra(S, J);
     } else if (tipo === 'mundial') {
       extra = extraMundial(S, J);
     } else if (tipo === 'liberta') {
@@ -2390,12 +2436,12 @@
   async function festaTitulo(S, tipo) {
     try {
       const F = await Fases.carregar('festa'), k = S.nosso, t = TD(k), tm = SBD.timeMotor(t), cfgU = cfgSalva();
-      const fin = tipo === 'mundial' ? (() => { const F = S.C.ko.find((R) => R.id === 'f'), g = F && F.jogos[0]; return g ? { c: g.a, f: g.b, neutro: estadioJogo(S, g, true) } : null; })() : tipo === 'copa' ? S.fases[S.fases.length - 1][0] : tipo === 'champ' || tipo === 'liberta' || (S.tit && S.ko) ? (() => { const t = rodadaKO(S).ties[0]; return { c: t.a, f: t.b, neutro: t.neutro }; })() : null;
+      const fin = ehMC(tipo) ? MLv.final(S) : tipo === 'mundial' ? (() => { const F = S.C.ko.find((R) => R.id === 'f'), g = F && F.jogos[0]; return g ? { c: g.a, f: g.b, neutro: estadioJogo(S, g, true) } : null; })() : tipo === 'copa' ? S.fases[S.fases.length - 1][0] : tipo === 'champ' || tipo === 'liberta' || (S.tit && S.ko) ? (() => { const t = rodadaKO(S).ties[0]; return { c: t.a, f: t.b, neutro: t.neutro }; })() : null;
       const J = { a: k, b: fin ? (fin.c === k ? fin.f : fin.c) : S.times.find((x) => x !== k), casa: true, campo: 'serieA', modelo: fin && fin.neutro ? fin.neutro : modeloCasa(k), S, fogos: true,
-        telao: tipo === 'champ' ? T('CAMPEÕES') : tipo === 'liberta' ? T('LIBERTADORES') : tipo === 'mundial' ? T('COPA DO MUNDO') : '', comp: { tipo: tipo === 'camp' ? 'liga' : 'copa', nome: T(tipo === 'mundial' ? NOME_MUNDIAL : tipo === 'copa' ? 'Copa do Brasil' : tipo === 'champ' ? NOME_CHAMP : tipo === 'liberta' ? NOME_LIB : nomeDiv(S.div)) }, cfg: Object.assign({}, cfgU, { horario: 'noite', clima: 'seco' }) };
+        tema: ehMC(tipo) ? tipo : undefined, telao: ehMC(tipo) ? MLv.nomeDe(tipo).toUpperCase() : tipo === 'champ' ? T('CAMPEÕES') : tipo === 'liberta' ? T('LIBERTADORES') : tipo === 'mundial' ? T('COPA DO MUNDO') : '', comp: { tipo: tipo === 'camp' ? 'liga' : 'copa', nome: ehMC(tipo) ? MLv.nomeDe(tipo) : T(tipo === 'mundial' ? NOME_MUNDIAL : tipo === 'copa' ? 'Copa do Brasil' : tipo === 'champ' ? NOME_CHAMP : tipo === 'liberta' ? NOME_LIB : nomeDiv(S.div)) }, cfg: Object.assign({}, cfgU, { horario: 'noite', clima: 'seco' }) };
       const cfg = montarCfg(J);
       esconder(); await preto(true, 300); semTitulo();
-      await F.campeao({ cfg, lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(S, k, cfgU), trofeu: tipo === 'mundial' ? 'mundo' : tipo === 'champ' ? 'europa' : tipo === 'liberta' ? 'liberta' : tipo === 'copa' ? 'cdb' : S.div === 'B' || div2(S.div) ? 'serieb' : 'seriea', cores: [t.uni[0], t.uni[1]], nomeTime: nomeT(k), selecao: t.selecao ? t.bandeira : null, lugar: lugarDoClube(k), io: { preto, esperar } });   // (8.4.0) o nome, a seleção e a cidade: o povo comemorando (titulo.js)
+      await F.campeao({ cfg, lado: -1, uni: Object.assign({}, tm.uniforme, { emblema: tm.emblema }), jogadores: jogadoresDaFesta(S, k, cfgU), trofeu: ehMC(tipo) ? MLv.trofeu(tipo) : tipo === 'mundial' ? 'mundo' : tipo === 'champ' ? 'europa' : tipo === 'liberta' ? 'liberta' : tipo === 'copa' ? 'cdb' : S.div === 'B' || div2(S.div) ? 'serieb' : 'seriea', cores: [t.uni[0], t.uni[1]], nomeTime: nomeT(k), selecao: t.selecao ? t.bandeira : null, lugar: lugarDoClube(k), io: { preto, esperar } });   // (8.4.0) o nome, a seleção e a cidade: o povo comemorando (titulo.js)
     } catch (e) { console.error('[Livre] festa do título:', e); }
   }
   // (8.5.2) os três indicados de cada prêmio (a cerimônia nova: premiacao.js)
@@ -2425,8 +2471,8 @@
       const lista = listaPremios(S); if (!lista.length) return;
       const F = await Fases.carregar('festa');
       esconder(); await preto(true, 300); semTitulo();
-      await F.gala({ nivel: tipo === 'camp' && (S.div === 'B' || div2(S.div)) ? 'serieb' : 'seriea', titulo: tipo === 'mundial' ? T('PRÊMIOS DA COPA DO MUNDO') : tipo === 'champ' ? T('PRÊMIOS DA COPA DOS CAMPEÕES') : tipo === 'liberta' ? T('PRÊMIOS DA LIBERTADORES') : tipo === 'copa' ? T('PRÊMIOS DA COPA DO BRASIL') : GALA_EU[S.div] ? T(GALA_EU[S.div][0]) : div2(S.div) ? Tf('PRÊMIOS · {0}', T(nomeDiv(S.div)).toUpperCase()) : S.div === 'A' ? T('PRÊMIOS DO BRASILEIRÃO A') : T('PRÊMIOS DO BRASILEIRÃO B'),
-        saudacao: tipo === 'mundial' ? T('Boa noite! Bem-vindos à festa de premiação da Copa do Mundo!') : tipo === 'champ' ? T('Boa noite! Bem-vindos à festa de premiação da Copa dos Campeões!') : tipo === 'liberta' ? T('Boa noite! Bem-vindos à festa de premiação da Libertadores!') : tipo === 'copa' ? T('Boa noite! Bem-vindos à festa de premiação da Copa do Brasil!') : GALA_EU[S.div] ? T(GALA_EU[S.div][1]) : div2(S.div) ? T('Boa noite! Bem-vindos à festa de premiação!') : null, premios: lista, io: { preto, esperar } });
+      await F.gala({ nivel: tipo === 'camp' && (S.div === 'B' || div2(S.div)) ? 'serieb' : 'seriea', titulo: ehMC(tipo) ? MLv.galaT(tipo) : tipo === 'mundial' ? T('PRÊMIOS DA COPA DO MUNDO') : tipo === 'champ' ? T('PRÊMIOS DA COPA DOS CAMPEÕES') : tipo === 'liberta' ? T('PRÊMIOS DA LIBERTADORES') : tipo === 'copa' ? T('PRÊMIOS DA COPA DO BRASIL') : GALA_EU[S.div] ? T(GALA_EU[S.div][0]) : div2(S.div) ? Tf('PRÊMIOS · {0}', T(nomeDiv(S.div)).toUpperCase()) : S.div === 'A' ? T('PRÊMIOS DO BRASILEIRÃO A') : T('PRÊMIOS DO BRASILEIRÃO B'),
+        saudacao: ehMC(tipo) ? MLv.saudacao() : tipo === 'mundial' ? T('Boa noite! Bem-vindos à festa de premiação da Copa do Mundo!') : tipo === 'champ' ? T('Boa noite! Bem-vindos à festa de premiação da Copa dos Campeões!') : tipo === 'liberta' ? T('Boa noite! Bem-vindos à festa de premiação da Libertadores!') : tipo === 'copa' ? T('Boa noite! Bem-vindos à festa de premiação da Copa do Brasil!') : GALA_EU[S.div] ? T(GALA_EU[S.div][1]) : div2(S.div) ? T('Boa noite! Bem-vindos à festa de premiação!') : null, premios: lista, io: { preto, esperar } });
     } catch (e) { console.error('[Livre] noite dos prêmios:', e); }
   }
   async function fimDoTorneio(S, tipo) {
@@ -2437,6 +2483,7 @@
     let campanha = tipo === 'camp' ? Tf('O seu time terminou em {0}º lugar.', pos) : campeao === S.nosso ? T('O seu time é o campeão!') : Tf('O seu time caiu na fase: {0}.', T(FASES_COPA[S.hist.length - 1] || FASES_COPA[0]));
     if (tipo === 'camp' && S.tit && campeao === S.nosso) campanha = T('O seu time é o campeão!');   // (8.23.0)
     else if (tipo === 'camp' && S.tit) { const caiu = S.ko.find((R) => R.ties.some((t) => (t.a === S.nosso || t.b === S.nosso) && t.venc && t.venc !== S.nosso)); if (caiu) campanha += ' ' + Tf('No mata-mata do título, parou na fase: {0}.', T(FASES_KO[caiu.id])); }
+    if (ehMC(tipo)) campanha = MLv.campanha(S);   // (9.4.0)
     if (tipo === 'mundial' && campeao !== S.nosso) {                   // (8.0.33)
       const C = S.C, caiu = C.ko.slice().reverse().find((R) => R.jogos.some((J) => (J.a === S.nosso || J.b === S.nosso) && J.gc >= 0));
       campanha = C.terceiro === S.nosso ? T('A sua seleção ficou em 3º lugar.') : C.vice === S.nosso ? T('A sua seleção foi vice-campeã do mundo.') : caiu ? Tf('A sua seleção caiu na fase: {0}.', T(SELM.copa.FASES[caiu.id])) : Tf('A sua seleção ficou em {0}º no grupo e foi eliminada.', C.pos[S.nosso] || '?');
@@ -2451,11 +2498,11 @@
     }
     const NOMEP = { art: 'Artilheiro', ass: 'Líder de assistências', gol: 'Melhor goleiro', melhor: 'Melhor jogador' };
     for (;;) {
-      const el = tela('<div class="lvCaixa' + (tipo === 'champ' ? ' champ' : tipo === 'liberta' ? ' liberta' : tipo === 'mundial' && window.CopaMundo ? ' mundial' : '') + '">' + (tipo === 'champ' ? topoChamp : tipo === 'liberta' ? topoLib : tipo === 'mundial' ? topoMundial : topo)(T(tipo === 'camp' ? nomeDiv(S.div) : tipo === 'champ' ? NOME_CHAMP : tipo === 'liberta' ? NOME_LIB : tipo === 'mundial' ? NOME_MUNDIAL : 'Copa do Brasil') + ' · ' + T('Fim'), true) +
+      const el = tela('<div class="lvCaixa' + (tipo === 'champ' ? ' champ' : tipo === 'liberta' ? ' liberta' : tipo === 'mundial' && window.CopaMundo ? ' mundial' : ehMC(tipo) ? ' ' + tipo : '') + '">' + (tipo === 'champ' ? topoChamp : tipo === 'liberta' ? topoLib : tipo === 'mundial' ? topoMundial : ehMC(tipo) ? topoMC(tipo) : topo)(ehMC(tipo) ? MLv.nomeDe(tipo) + ' · ' + T('Fim') : T(tipo === 'camp' ? nomeDiv(S.div) : tipo === 'champ' ? NOME_CHAMP : tipo === 'liberta' ? NOME_LIB : tipo === 'mundial' ? NOME_MUNDIAL : 'Copa do Brasil') + ' · ' + T('Fim'), true) +
         '<div class="lvVs"><div><img src="' + urlT(campeao) + '" alt="" style="width:88px;height:88px"><b>' + escH(T('CAMPEÃO')) + '</b><b>' + escH(nomeT(campeao)) + '</b></div></div>' +
         '<p class="lvMsg" style="text-align:center">' + escH(campanha) + '</p>' +
         '<div class="lvCard"><h3>' + escH(T('Prêmios individuais')) + '</h3><ul class="lvLista">' + (P.map((x) => '<li' + (x.voce ? ' class="nos"' : '') + '><span>' + escH(T(NOMEP[x.tipo])) + '</span><span><b>' + escH(x.nome) + '</b> · ' + escH(x.time) + ' · ' + escH(x.tipo === 'art' ? Tf('{0} gols', x.v) : x.tipo === 'ass' ? Tf('{0} assistências', x.v) : x.tipo === 'gol' ? Tf(x.v === 1 ? '1 jogo sem sofrer gol' : '{0} jogos sem sofrer gol', x.v) : Tf('nota média {0}', (+x.v).toFixed(1))) + '</span></li>').join('') || '<li><span>—</span></li>') + '</ul></div>' +
-        '<div class="lvBtns"><button type="button" class="pxBtn" data-a="tab">' + escH(T(tipo === 'camp' ? 'Classificação' : tipo === 'champ' ? 'Tabela e chave' : tipo === 'liberta' || tipo === 'mundial' ? 'Grupos e chave' : 'Chave da copa')) + '</button><button type="button" class="pxBtn" data-a="art">' + escH(T('Artilharia')) + '</button>' +
+        '<div class="lvBtns"><button type="button" class="pxBtn" data-a="tab">' + escH(T(tipo === 'camp' ? 'Classificação' : tipo === 'champ' ? 'Tabela e chave' : tipo === 'liberta' || tipo === 'mundial' || tipo === 'mclub' ? 'Grupos e chave' : 'Chave da copa')) + '</button><button type="button" class="pxBtn" data-a="art">' + escH(T('Artilharia')) + '</button>' +
         '<button type="button" class="pxBtn" data-a="gala">' + escH(T('Ver a premiação de novo')) + '</button><button type="button" class="pxBtn pxPrim" data-a="novo">' + escH(T('Começar um novo')) + '</button></div></div>');
       await preto(false, 400);
       const r = await escolha(el);
@@ -2476,6 +2523,7 @@
   }
   async function retomarPausa() {
     const PZ = pausa(); if (!PZ || !PZ.J) return;
+    if (ehMC(PZ.tipo)) { const S = salvos()[PZ.tipo]; if (!S || !(await garantirMC())) { if (!S) apagarPausa(); return; } return MLv.hub(S); }   // (9.4.0)
     if (PZ.tipo === 'camp' || PZ.tipo === 'copa' || PZ.tipo === 'champ' || PZ.tipo === 'liberta' || PZ.tipo === 'mundial') {   // o campeonato/a copa: o hub joga o jogo salvo
       const S = salvos()[PZ.tipo]; if (!S) { apagarPausa(); return; }
       return PZ.tipo === 'camp' ? hubCamp(S) : PZ.tipo === 'champ' ? hubChamp(S) : PZ.tipo === 'liberta' ? hubLib(S) : PZ.tipo === 'mundial' ? hubMundial(S) : hubCopa(S);
@@ -2504,6 +2552,7 @@
       item('champ', 'Copa dos Campeões', 'Os 36 melhores da Europa: fase de liga, mata-mata em ida e volta e a final em campo neutro. Fica salva.', !!D0.champ) +
       item('liberta', 'Libertadores', 'Os 44 melhores da América do Sul: fases prévias, 8 grupos, mata-mata em ida e volta e a final em campo neutro. Fica salva.', !!D0.liberta) +
       item('mundial', 'Copa do Mundo', 'As 48 seleções num país-sede sorteado: 12 grupos de 4, os 16 avos, as oitavas, as quartas, a semifinal e a final. Fica salva.', !!D0.mundial) +
+      item('inter', window.MundialClubes ? window.MundialClubes.nomeDe('ic', FG()) : 'Copa Intercontinental', window.MundialLivre ? (FG() ? window.MundialLivre.TX.dInterF : window.MundialLivre.TX.dInter) : '', !!D0.inter) + item('mclub', window.MundialClubes ? window.MundialClubes.nomeDe('mc', FG()) : 'Mundial de Clubes', window.MundialLivre ? (FG() ? window.MundialLivre.TX.dMcF : window.MundialLivre.TX.dMc) : '', !!D0.mclub) +   // (9.4.0)
       item('amistoso', 'Amistoso', 'Um jogo entre quaisquer clubes ou seleções, no estádio que você quiser.') +
       item('varzea', 'Várzea', 'Os times do Campeonato de Várzea, no campo de terra da cidadezinha.') +
       item('sintetico', 'Sintético', 'Os clubes do Brasil, da Europa e da América do Sul no society (6 x 6).') +
@@ -2545,6 +2594,7 @@
       if (!window.MundoFJS) try { await Fases.carregar('mundo'); } catch (e) { console.warn('[Livre] mundo.js:', e); }   // (8.1.14) as regras das ligas (as zonas da tabela)
       if (!VZD) try { VZD = (await Fases.carregar('varzea')).dados; } catch (e) { console.warn('[Livre] várzea:', e); }
       if (!CP()) try { await Fases.carregar('campeoes'); } catch (e) { console.warn('[Livre] campeoes.js:', e); }
+      if (!window.MundialLivre) try { await Fases.carregar('mundialLivre'); } catch (e) { console.warn('[Livre] mundialLivre.js:', e); }   // (9.4.0)
       if (!LB()) try { await Fases.carregar('libertadores'); } catch (e) { console.warn('[Livre] libertadores.js:', e); }
       if (!window.CopaMundo) try { await Fases.carregar('copaMundo'); } catch (e) { console.warn('[Livre] copaMundo.js:', e); }   // (8.0.39)
       let gen = null;
@@ -2554,7 +2604,7 @@
         if (a === 'voltar') { gen = null; continue; }
         if (a === 'descartar') { if (await confirmar(T('Descartar a partida salva?'), T('O 2º tempo dela não vai poder ser jogado.'), T('Sim, descartar'), T('Não'))) apagarPausa(); continue; }
         if (a !== 'retomar' && !(await escolherControle(a))) continue;   // (7.4.13) um jogador ou o time inteiro
-        try { if (a === 'retomar') await retomarPausa(); else if (a === 'camp' || a === 'copa' || a === 'champ' || a === 'liberta' || a === 'mundial') await modoTorneio(a); else await modoAvulso(a); }
+        try { if (a === 'retomar') await retomarPausa(); else if (a === 'camp' || a === 'copa' || a === 'champ' || a === 'liberta' || a === 'mundial' || ehMC(a)) await modoTorneio(a); else await modoAvulso(a); }
         catch (e) { console.error('[Livre]', e); try { await preto(false, 200); } catch (e2) { /* nada */ } }
       }
     } finally { aberto = false; }
@@ -2926,6 +2976,7 @@
     novaChamp, tabelaChamp, registrarChamp, rodadaKO, tieNosso, agregadoTie, telaSorteio, hubChamp, verTabelaChamp, confronto, telaResultado,
     novaLiberta, montarGrupos, tabelaGrupo, fecharDiaLib, avancarLib, proximaRodadaLib, telaSorteioLib, hubLib, verTabelaLib, jogoDeHoje, salvar,
     prepararLeve: async () => { if (!SBD) SBD = (await Fases.carregar('serieb')).dados; await garantirSelecoes(); },
+    prepararTemaM: async () => { if (!window.TemaInter) try { await Fases.carregar('mundialTema'); } catch (e) { console.warn('[Livre] mundialTema.js:', e); } },   // (9.4.0) os temas dos Mundiais de clubes
     prepararMundial: async () => { if (!window.CopaMundo) try { await Fases.carregar('copaMundo'); } catch (e) { console.warn('[Livre] copaMundo.js:', e); } }, novoMundial, jogoMundial, avancarMundial,   // (8.0.39) a Copa do Mundo: o tema para o modo história e as peças para os testes   // (8.0.32) o modo história só precisa dos times (sem a várzea, a Copa dos Campeões e a Libertadores)
-    preparar: async () => { if (!SBD) SBD = (await Fases.carregar('serieb')).dados; await garantirSelecoes(); if (!VZD) VZD = (await Fases.carregar('varzea')).dados; if (!CP()) try { await Fases.carregar('campeoes'); } catch (e) { /* nada */ } if (!LB()) try { await Fases.carregar('libertadores'); } catch (e) { /* nada */ } if (!window.CopaMundo) try { await Fases.carregar('copaMundo'); } catch (e) { /* nada */ } } } });
+    preparar: async () => { if (!SBD) SBD = (await Fases.carregar('serieb')).dados; await garantirSelecoes(); if (!VZD) VZD = (await Fases.carregar('varzea')).dados; if (!CP()) try { await Fases.carregar('campeoes'); } catch (e) { /* nada */ } if (!window.MundialLivre) try { await Fases.carregar('mundialLivre'); } catch (e) { /* nada */ } if (!LB()) try { await Fases.carregar('libertadores'); } catch (e) { /* nada */ } if (!window.CopaMundo) try { await Fases.carregar('copaMundo'); } catch (e) { /* nada */ } } } });
 })();

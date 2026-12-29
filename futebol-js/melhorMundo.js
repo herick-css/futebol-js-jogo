@@ -34,7 +34,7 @@
 
   // ================================================================== OS PESOS
   const PESO = { EN: 1, ES: 1, IT: 0.93, DE: 0.93, FR: 0.86, BR: 0.78, AR: 0.7, CO: 0.55, CL: 0.5, BO: 0.42 }, SEGUNDA = 0.45;
-  const PESO_C = { cha: 1, lib: 0.72, eur: 0.5, sul: 0.38, con: 0.3 }, PESO_S = { mundial: 1, america: 0.4 };
+  const PESO_C = { cha: 1, lib: 0.72, eur: 0.5, sul: 0.38, con: 0.3 }, PESO_S = { mundial: 1, america: 0.4 }, PESO_M = { mc: 0.9, ic: 0.3 };   // (9.4.0) PESO_M: o Mundial de Clubes e a Copa Intercontinental
   const SEL_DE = { BR: 'sel_bra', AR: 'sel_arg', CO: 'sel_col', CL: 'sel_chi', BO: 'sel_bol', ES: 'sel_esp', EN: 'sel_eng', FR: 'sel_fra', DE: 'sel_ger', IT: 'sel_ita' };
   const VAL_GOL = { GK: 2, DEF: 1.5, MID: 1.15, FWD: 1 }, VAL_ASS = 0.6;
   const PREMIO = { 1: 12000, 2: 4000, 3: 2500, 10: 800, 30: 300 }, premioDe = (p) => (p <= 3 ? PREMIO[p] : p <= 10 ? PREMIO[10] : p <= 30 ? PREMIO[30] : 0);
@@ -255,7 +255,7 @@
         const w = (PESO[f.p] || 0.4) * (f.div === 'A' ? 1 : SEGUNDA), l = f.me.l; eu.l = soma(eu.l, [l.g, l.a, l.j, l.s, l.sg, l.gs, l.df]); EU.pt += pontosLiga(l, EU.pos, w); if (l.g) feito(EU, l.g * 0.5 * w, ['lg', l.g, f.p, f.div]);
         if (f.cD === f.k && l.j) { EU.pt += 8 * w; feito(EU, 8 * w, ['tl', f.p, f.div]); } if (f.pr.art && f.pr.art[1] === '__voce') { EU.pt += 4 * w; feito(EU, 6 * w, ['al', f.p, f.div]); } if (f.pr.mel && f.pr.mel[1] === '__voce') { EU.pt += 5 * w; feito(EU, 6 * w, ['ml', f.p, f.div]); }
         if (EU.pos === 'GK' && l.sg) feito(EU, l.sg * 0.45 * w, ['gz', l.sg, f.p, f.div]); if (f.pr.gol && f.pr.gol[1] === '__voce') { EU.pt += 4 * w; feito(EU, 6 * w, ['gl', f.p, f.div]); }
-        for (const c of Object.keys(f.me.c)) { if (PESO_C[c]) continue; const q = f.me.c[c], wc = w * 0.32; EU.pt += pontosCont(q, EU.pos, wc); EU.g += q.g; if (f.copas[c] === f.k) { const v = (c === 'cdb' || c === 'cn' ? 3 : c === 'cl' ? 2 : 1) * w; EU.pt += v; feito(EU, v, ['tx', c, f.p]); } }   // as copas do país
+        for (const c of Object.keys(f.me.c)) { if (PESO_C[c]) continue; const q = f.me.c[c], wc = PESO_M[c] || w * 0.32; EU.pt += pontosCont(q, EU.pos, wc); EU.g += q.g; if (f.copas[c] === f.k) { const v = PESO_M[c] ? 14 * PESO_M[c] : (c === 'cdb' || c === 'cn' ? 3 : c === 'cl' ? 2 : 1) * w; EU.pt += v; feito(EU, v, ['tx', c, f.p]); } }   // as copas do país
       }
       EU.g += eu.l.g; EU.l = eu.l; EU.sg = eu.l.sg; if (eu.l.j) feito(EU, 1, ['nt', r1(eu.l.s / eu.l.j)]);
       // 3) as continentais
@@ -268,6 +268,7 @@
         for (const o of cand.values()) if (o.k === R.c) { o.pt += 14 * w; feito(o, 14 * w, ['cc', c]); } else if (o.k === R.v) { o.pt += 5 * w; feito(o, 5 * w, ['vc', c]); }
         await esperar(0);
       }
+      for (const c of Object.keys(PESO_M)) { const R = M0.resMund ? M0.resMund(c, Y) : null; if (R) for (const o of cand.values()) if (o.k === R.c) { o.pt += 14 * PESO_M[c]; feito(o, 14 * PESO_M[c], ['tx', c, o.p]); } else if (o.k === R.v) o.pt += 5 * PESO_M[c]; }   // (9.4.0) quem ganhou os Mundiais de clubes do ano
       // 4) a seleção: a Copa do Mundo (ou a Copa América) de junho
       try { selecoes(Y, cand, EU, feito, add); } catch (e) { console.warn('[Melhor do mundo] seleções:', e); }
       // 5) o nome: a popularidade dele (nos outros, o tamanho do clube já entrou)
@@ -303,7 +304,7 @@
     function txtFeito(f) {
       const M0 = MUg(), liga = (p, d) => (M0 ? M0.nomeLiga(p, d || 'A') : p), cont = (c) => (M0 ? M0.nomeComp({ pais: c === 'lib' || c === 'sul' ? 'BR' : 'ES', divNosso: 'A' }, c) : c), selN = (q) => T(q === 'america' ? TX.ca : TX.cm), copaP = (p, c) => (M0 ? M0.nomeComp({ pais: p, divNosso: 'A' }, c || (p === 'BR' ? 'cdb' : 'cn')) : '');
       switch (f[0]) {
-        case 'lg': return t(TX.f_lg, f[1], liga(f[2], f[3])); case 'cg': return t(TX.f_lg, f[1], cont(f[2])); case 'sg': return t(TX.f_lg, f[1], selN(f[2])); case 'tl': return t(TX.f_tit, liga(f[1], f[2])); case 'tc': return t(TX.f_tit, copaP(f[1])); case 'tx': return t(TX.f_tit, f[1] === 'est' ? T('Copa Estadual') : f[1] === 'reg' ? T('Copa Regional') : copaP(f[2], f[1]));
+        case 'lg': return t(TX.f_lg, f[1], liga(f[2], f[3])); case 'cg': return t(TX.f_lg, f[1], cont(f[2])); case 'sg': return t(TX.f_lg, f[1], selN(f[2])); case 'tl': return t(TX.f_tit, liga(f[1], f[2])); case 'tc': return t(TX.f_tit, copaP(f[1])); case 'tx': return t(TX.f_tit, f[1] === 'est' ? T('Copa Estadual') : f[1] === 'reg' ? T('Copa Regional') : PESO_M[f[1]] && window.MundialClubes ? T(window.MundialClubes.nomeDe(f[1], window.MundoGenero && window.MundoGenero.fem())) : copaP(f[2], f[1]));
         case 'gz': return t(TX.f_gz, f[1], liga(f[2], f[3])); case 'gl': return t(TX.f_gk, liga(f[1], f[2])); case 'gc': return t(TX.f_gk, cont(f[1])); case 'gs': return t(TX.f_gk, selN(f[1]));   // (8.14.0)
         case 'al': return t(TX.f_art, liga(f[1], f[2])); case 'ml': return t(TX.f_mel, liga(f[1], f[2])); case 'ac': return t(TX.f_art, cont(f[1])); case 'mc': return t(TX.f_mel, cont(f[1])); case 'cc': return t(TX.f_tit, cont(f[1])); case 'vc': return t(TX.f_vice, cont(f[1]));
         case 'sc': return t(TX.f_tit, selN(f[1])); case 'sv': return t(TX.f_vice, selN(f[1])); case 'sa': return t(TX.f_art, selN(f[1])); case 'sm': return t(TX.f_mel, selN(f[1])); case 'nt': return t(TX.f_nota, String(f[1]).replace('.', /,/.test(T('nota {0}')) ? ',' : '.')); default: return '';

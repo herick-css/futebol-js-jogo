@@ -126,7 +126,7 @@
     const tvHoje = () => { try { const k = C.SB().tv ? C.SB().tv.estado().marcado : null; return k && k.dia >= dd().dia ? k : null; } catch (e) { return null; } }, falta = (h) => dur(Math.max(0, Math.ceil((h - dd().hora) * 6 - 1e-6) * 10));
     J.jogoTx = () => {
       const d = dd(), g = J_(), tv = tvHoje() ? ' · TV' : ''; if (!g) return { adv: null, hoje: false, curto: T(TM.curSem), sub: tv.slice(3), longo: T(TM.semJogo) }; if (g.dia === d.dia && g.fora) return { adv: g.advK, hoje: false, curto: T(TM.curSem), sub: g.fora, longo: t(TM.foraJogo, g.fora) };
-      const n = g.dia - d.dia, onde = T(g.casa ? TM.emCasa : TM.fora), f = g.h - d.hora; return { adv: g.advK, hoje: n === 0, curto: n === 0 ? t(TM.curHoje, hh(g.h)) : Calendario.curto(d, g.dia) + ', ' + hh(g.h), sub: onde + ' · ' + (n === 0 ? (f <= 0 ? T(TX.comecou) : t(TX.faltam, falta(g.h))) : n === 1 ? T(TX.amanha) : t(TX.dias, n)) + tv, longo: n === 0 ? t(TM.hojeJogo, g.comp, g.adv, hh(g.h), onde) : t(TM.proxJogo, Calendario.comAno(d, g.dia), g.adv, hh(g.h)) };
+      const n = g.dia - d.dia, onde = g.neutro && g.cidade ? g.cidade : T(g.casa ? TM.emCasa : TM.fora), f = g.h - d.hora; return { adv: g.advK, hoje: n === 0, curto: n === 0 ? t(TM.curHoje, hh(g.h)) : Calendario.curto(d, g.dia) + ', ' + hh(g.h), sub: onde + ' · ' + (n === 0 ? (f <= 0 ? T(TX.comecou) : t(TX.faltam, falta(g.h))) : n === 1 ? T(TX.amanha) : t(TX.dias, n)) + tv, longo: n === 0 ? t(TM.hojeJogo, g.comp, g.adv, hh(g.h), onde) : t(TM.proxJogo, Calendario.comAno(d, g.dia), g.adv, hh(g.h)) };
     };
     const feitoTreino = () => mt().treinoDia === dd().dia, feitoComida = () => dd().comeuSaudavelDia === dd().dia;
     J.rotina = () => { const h = dd().hora; return [{ nome: T(TM.hTreino), st: feitoTreino() ? 'ok' : '' }, { nome: T(TM.hComida), st: feitoComida() ? 'ok' : '' }, { nome: t(TM.hSono, hh(C.H_FECHA)), st: h > C.H_FECHA || h < 5 ? 'perd' : '' }]; };
@@ -167,7 +167,7 @@
     J.levar = () => { const m = mt(); m.levaPar = m.levaPar === false; };
     J.hoje = () => {
       const d = dd(), g = J_(), H = estado.les, R = J.rotina(), G = J.jogoTx(), L_ = [], tv = tvHoje(), np = M.imoveis && M.imoveis.nPend ? M.imoveis.nPend() : 0; if (H) return [{ ico: 'cruz', c: 'alerta', t: H.linha, id: 'fisio' }, { ico: 'hospital', c: H.fez ? 'ok' : '', t: H.fisio, id: 'fisio' }];
-      if (g) L_.push({ ico: 'jogo', c: G.hoje ? 'jogo' : '', t: t(TX.contra, g.adv), s: g.comp + (g.fora ? '' : ', ' + T(g.casa ? TM.emCasa : TM.fora)) + (G.hoje && !g.casa ? '. ' + t(TX.deleg, hh(g.h)) : ''), h: G.hoje ? hh(g.h) : Calendario.curto(d, g.dia), id: g.casa ? 'estadio' : G.hoje ? 'ct' : '' });
+      if (g) L_.push({ ico: 'jogo', c: G.hoje ? 'jogo' : '', t: t(TX.contra, g.adv), s: g.comp + (g.fora ? '' : ', ' + (g.neutro && g.cidade ? g.cidade : T(g.casa ? TM.emCasa : TM.fora))) + (G.hoje && !g.casa ? '. ' + t(TX.deleg, hh(g.h)) : ''), h: G.hoje ? hh(g.h) : Calendario.curto(d, g.dia), id: g.casa ? 'estadio' : G.hoje ? 'ct' : '' });
       if (tv) L_.push({ ico: 'tv', t: T(TX.tv), h: (tv.dia === d.dia ? '' : Calendario.curto(d, tv.dia) + ', ') + hh(tv.h) }); if (np) L_.push({ ico: 'chave', c: 'alerta', t: t(TX.pend, np), s: T(PT.imob), id: 'imob' });
       L_.push({ ico: 'halter', c: R[0].st, t: R[0].nome, s: R[0].st ? T(TX.feito) : T(PT.ct), id: 'ct' }, { ico: 'prato', c: R[1].st, t: R[1].nome, s: R[1].st ? T(TX.feito) : T(PT.rest), id: 'rest' }, { ico: 'cama', c: R[2].st, t: R[2].nome, s: R[2].st ? T(TX.passou) : T(PT.casa), id: 'casa' }); return L_;
     };

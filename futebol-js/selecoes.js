@@ -165,9 +165,7 @@
 
   // ------------------------------------------------------------------ OS NOMES DOS JOGADORES dos países sem liga no jogo (o serieb.js usa NOMES_PAIS)
   const sp = (s) => s.split(',');
-  const NOMES = {
-    LAT: { p: sp('Federico,Luis,Rodrigo,Facundo,Darwin,Nahitan,José,Giorgian,Ronald,Manuel,Jhon,Moisés,Piero,Kendry,Gonzalo,Brian,Hirving,Edson,Raúl,Santiago,Yeferson,Salomón,Jefferson,Christian,Alexis,Miguel,Julio,Gustavo'),
-      s: sp('Valverde,Araujo,Bentancur,Ugarte,Olivera,Giménez,Caicedo,Hincapié,Plata,Valencia,Estupiñán,Almada,Sanabria,Alderete,Enciso,Gómez,Lozano,Álvarez,Jiménez,Montes,Vásquez,Rondón,Soteldo,Herrera,Peña,Carrillo,Advíncula,Cueva,Lapadula,Ruidíaz,Machís'), a: [], pa: 0 },
+  const NOMES = Object.assign({}, (window.LigasB && window.LigasB.NOMES_J) || {}, {   // (9.4.0) os da África, da Ásia e das Américas foram para o ligasB.js, que chega antes: os clubes de lá também usam (as listas são as mesmas)
     PT: { p: sp('João,Rúben,Bernardo,Bruno,Diogo,Rafael,Gonçalo,Vitinha,Nuno,Pedro,Francisco,Tiago,André,Ricardo,Otávio,Renato,Danilo,Rui,Nélson,Fábio'),
       s: sp('Silva,Dias,Fernandes,Neves,Leão,Ramos,Cancelo,Mendes,Costa,Patrício,Moutinho,Carvalho,Pereira,Semedo,Conceição,Inácio,Palhinha,Félix,Trincão,Sá,Guerreiro,Pepe'), a: [], pa: 0 },
     NL: { p: sp('Virgil,Frenkie,Matthijs,Denzel,Cody,Memphis,Xavi,Ryan,Tijjani,Jurriën,Kevin,Romelu,Youri,Jérémy,Amadou,Leandro,Thibaut,Arthur,Lois,Timothy'),
@@ -180,25 +178,11 @@
       s: sp('Çalhanoğlu,Güler,Yıldız,Kadıoğlu,Kökçü,Yılmaz,Aktürkoğlu,Demiral,Bardakcı,Çakır,Müldür,Ünder,Yüksek,Akaydın,Özcan,Çelik,Kahveci,Aydın'), a: [], pa: 0 },
     CZ: { p: sp('Patrik,Tomáš,Adam,Vladimír,Ladislav,Lukáš,Pavel,Jan,Ondřej,David,Matěj,Václav,Jakub,Martin,Antonín,Michal'),
       s: sp('Schick,Souček,Hložek,Coufal,Krejčí,Provod,Kuchta,Šulc,Chorý,Holeš,Zima,Staněk,Černý,Barák,Doudera,Jurásek,Hranáč,Vitík'), a: [], pa: 0 },
-    ARAB: { p: sp('Achraf,Hakim,Youssef,Sofyan,Azzedine,Brahim,Nayef,Mohamed,Omar,Mostafa,Riyad,Ismaël,Saud,Salem,Firas,Akram,Almoez,Hassan,Abdullah,Yassine,Bilal,Karim'),
-      s: sp('Hakimi,Ziyech,En-Nesyri,Amrabat,Ounahi,Díaz,Aguerd,Salah,Marmoush,Trézéguet,Mahrez,Bennacer,Aït-Nouri,Abdulhamid,Al-Dawsari,Al-Buraikan,Afif,Ali,Al-Haydos,Bounou,Elneny,Hegazy,Saïss,Belaïli'), a: [], pa: 0 },
-    AFRF: { p: sp('Sadio,Kalidou,Ismaïla,Nicolas,Franck,Sébastien,Seko,Idrissa,Édouard,Pape,Habib,Chancel,Cédric,Yoane,Simon,Arthur,Gaël,Wilfried,Serhou,Lamine'),
-      s: sp('Mané,Koulibaly,Sarr,Pépé,Kessié,Haller,Fofana,Gueye,Mendy,Diallo,Diarra,Mbemba,Bakambu,Wissa,Banza,Masuaku,Kakuta,Adingra,Zaha,Guirassy,Camara,Ndiaye,Touré,Kouassi'), a: [], pa: 0 },
-    AFRA: { p: sp('Mohammed,Thomas,Jordan,Antoine,Iñaki,Kamaldeen,Tariq,Daniel,Percy,Teboho,Themba,Lyle,Ronwen,Evidence,Relebohile,Thapelo,Kwame,Kofi,Yaw,Sipho'),
-      s: sp('Kudus,Partey,Ayew,Semenyo,Williams,Sulemana,Lamptey,Amartey,Tau,Mokoena,Zwane,Foster,Williams,Makgopa,Mofokeng,Morena,Asante,Mensah,Boateng,Owusu,Ndlovu,Dlamini'), a: [], pa: 0 },
     CV: { p: sp('Ryan,Jovane,Garry,Kevin,Logan,Bebé,Stopira,Dylan,Deroy,Willy,Jamiro,Kenny,Roberto,Nuno,Vozinha,Sidny,Telmo,Lisandro'),
       s: sp('Mendes,Cabral,Rodrigues,Pina,Costa,Tavares,Duarte,Semedo,Lopes,Monteiro,Fortes,Varela,Borges,Moreira,Semedo,Andrade,Gomes,Brito'), a: sp('Vozinha,Bebé,Stopira,Kuca,Patrick,Djaniny,Gilson'), pa: 0.15 },
-    JP: { p: sp('Kaoru,Takefusa,Wataru,Daichi,Ritsu,Takumi,Ko,Ayase,Kyogo,Hidemasa,Takehiro,Yuki,Junya,Shuto,Daizen,Zion,Hiroki,Keito,Kota,Ao'),
-      s: sp('Mitoma,Kubo,Endo,Kamada,Doan,Minamino,Itakura,Ueda,Furuhashi,Morita,Tomiyasu,Soma,Ito,Machida,Maeda,Suzuki,Nakamura,Takai,Tanaka,Sano'), a: [], pa: 0 },
-    KR: { p: sp('Heung-min,Kang-in,Min-jae,Hee-chan,Jae-sung,Gue-sung,In-beom,Seung-ho,Young-woo,Jin-su,Hyeon-woo,Ui-jo,Woo-yeong,Jun-ho,Sang-ho,Seol,Tae-hwan'),
-      s: sp('Son,Lee,Kim,Hwang,Cho,Paik,Jung,Seol,Jo,Oh,Bae,Moon,Park,Choi,Yang,Han'), a: [], pa: 0 },
-    IR: { p: sp('Mehdi,Sardar,Alireza,Saeid,Saman,Ali,Ehsan,Milad,Morteza,Hossein,Ramin,Majid,Omid,Mohammad,Shoja,Karim'),
-      s: sp('Taremi,Azmoun,Jahanbakhsh,Ezatolahi,Ghoddos,Gholizadeh,Hajsafi,Mohammadi,Pouraliganji,Kanaani,Rezaeian,Hosseini,Beiranvand,Noorollahi,Khalilzadeh,Ansarifard'), a: [], pa: 0 },
-    ANG: { p: sp('Christian,Weston,Tyler,Gio,Antonee,Folarin,Ricardo,Alphonso,Jonathan,Cyle,Tajon,Stephen,Ismael,Jackson,Harry,Mathew,Aaron,Riley,Chris,Liberato,Matt,Sarpreet,Elijah'),
-      s: sp('Pulisic,McKennie,Adams,Reyna,Robinson,Balogun,Pepi,Davies,David,Larin,Buchanan,Eustáquio,Koné,Irvine,Souttar,Leckie,Mooy,McGree,Wood,Cacace,Garbett,Singh,Just,Smith,Brown'), a: [], pa: 0 },
     UK: { p: sp('Scott,John,Andy,Kieran,Billy,Callum,Che,Lewis,Aaron,Brennan,Harry,Neco,Kieffer,Daniel,Dion,Conor,Shea,Isaac,Ali,Jamal,Ethan,Paddy'),
       s: sp('McTominay,McGinn,Robertson,Tierney,Gilmour,McGregor,Adams,Ferguson,Ramsey,Johnson,Wilson,Williams,Moore,James,Davies,Bradshaw,Ampadu,Charles,Price,McNair,Evans,Lavery,Lewis,Ballard,Divas,McCann,Saville'), a: [], pa: 0 },
-  };
+  });
 
   // ------------------------------------------------------------------ O EMBLEMA: o escudo com a bandeira, a sigla e as estrelas
   const FONTE = {

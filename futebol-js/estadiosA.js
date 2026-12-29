@@ -217,7 +217,7 @@
       const cx = a.cx + (b.cx - a.cx) * t, cz = a.cz + (b.cz - a.cz) * t, oo = o + 0.62;
       const x = cx + nx / nl * (rb + oo) + (rnd() - 0.5) * 0.18, z = cz + nz / nl * (rb + oo);
       const emPe = T.emPe ? T.emPe(r, lado) : rnd() < 0.3;
-      const time = T.time ? T.time(r, i, x, z, lado) : E.casa;
+      const time = PARTIDA && PARTIDA.neutro ? ((rnd() < 0.94) === (x > 0) ? 1 : 0) : T.time ? T.time(r, i, x, z, lado) : E.casa;   // (9.4.0) campo neutro: metade do estádio para cada torcida, atrás do gol do seu time
       crowd.torcedor(x, y + (emPe ? 0.04 : 0.15), z, -nx / nl, -nz / nl, time, emPe, (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1);
       E.nTorcida++;
     }

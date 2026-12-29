@@ -446,7 +446,7 @@
   };
   if (typeof I18N !== 'undefined') for (const k of Object.keys(TRAD)) if (!I18N[k]) I18N[k] = TRAD[k];
 
-  const API = { NOME, logo, logoURL, desenharLogo, pano, tocar, parar, preparar, intro, esperar, _t: { tocarIntro, tocarHino, gravadas: () => ({ intro: BUF.intro, hino: BUF.hino }) } };
+  const API = { NOME, logo, logoURL, desenharLogo, pano, tocar, parar, preparar, intro, esperar, _som: { hz, audio, cadeia, coro, cordas, metal, flauta, belisca, bombo, prato, tambor },   /* (9.4.0) os instrumentos, para a música dos Mundiais de clubes (mundialTema.js) */ _t: { tocarIntro, tocarHino, gravadas: () => ({ intro: BUF.intro, hino: BUF.hino }) } };
   window.CopaMundo = API;
   if (window.FutebolJS && window.FutebolJS.registrarFase) window.FutebolJS.registrarFase(Object.assign({ id: 'copaMundo', nome: 'Copa do Mundo', nucleoMinimo: '7.5', iniciar: async () => {} }, API));
 })();

@@ -32,6 +32,7 @@
   const semDe = (t) => { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   const rndDe = (s) => { let a = (s >>> 0) || 1; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
+  let INT = null;                                                         // (9.4.0) as competições de fora do país e os Mundiais de clubes (mestreMundial.js)
   let SB = null, VZ = null, ED = null, MU = null;                          // serieb.js (times e elencos), varzea.js, a parte do serieb que o Editar usa e o mundo.js
   let S = null;                                                          // o clube aberto
   const HABS = ['defesa', 'desarme', 'forca', 'resistencia', 'recuperacao', 'velocidade', 'chute', 'efeito', 'passe', 'cruzamento', 'drible', 'dominio', 'cabeceio', 'finalizacao', 'goleiro'];
@@ -278,6 +279,7 @@
     let datas = []; if (S.div === 'A' || S.div === 'B') { montarCopa(); datas = [0, 1, 2, 3, 4].map((i) => Math.round((i + 1) * T3 / 6.2)); }
     for (let r = 0; r < T3; r++) { if (r === meio) cal.push({ t: 'pausa' }, { t: 'pausa' }); const c = datas.indexOf(r); if (c >= 0) cal.push({ t: 'C', f: c }); cal.push({ t: 'L', r }); } cal.push({ t: 'fim' }); S.cal = cal; S.iw = 0;
     S.arti = {}; S.metaS = metaDaTemporada(); for (const j of S.jog) { j.rp = r2(rendimento(j)); j.st = { j: 0, g: 0, a: 0, n: 0 }; j.am = 0; j.nu = []; j.v0 = valorDe(j); }
+    if (INT) INT.montar();                                                // (9.4.0) as datas das continentais e dos Mundiais entram no calendário
   }
   function metaDaTemporada() { const f = S.comp.ts.map((k) => [k, k === 'eu' ? mediaTime() : forca(k).media]).sort((a, b) => b[1] - a[1]), p = f.findIndex((x) => x[0] === 'eu') + 1, n = f.length; return clamp(Math.round(p * 0.85), S.div === 'A' ? 1 : 1, S.div === 'V' || S.div === 'Q' ? 6 : n - nSobe()); }
   function montarCopa() {
@@ -296,7 +298,7 @@
   function jogoDe(iw) {
     const c = S.cal[iw == null ? S.iw : iw]; if (!c) return null;
     if (c.t === 'L') { const eu = S.comp.ts.indexOf('eu'), g = S.comp.R[c.r].find((x) => x[0] === eu || x[1] === eu); if (!g || g[2] >= 0) return null; const casa = g[0] === eu; return { tipo: 'L', r: c.r, casa, adv: S.comp.ts[casa ? g[1] : g[0]], nome: nomeDiv(), g }; }
-    if (c.t === 'C') { const J = S.copa && S.copa.J[c.f]; if (!J) return null; const g = J.find((x) => x[0] === 'eu' || x[1] === 'eu'); if (!g || g[2] >= 0) return null; const casa = g[0] === 'eu'; return { tipo: 'C', f: c.f, casa: c.f === 4 ? casa : casa, neutro: c.f === 4, adv: casa ? g[1] : g[0], nome: MU.PAISES[S.pais].copa, fase: FASES[c.f], g }; } return null;
+    if (c.t === 'C') { const J = S.copa && S.copa.J[c.f]; if (!J) return null; const g = J.find((x) => x[0] === 'eu' || x[1] === 'eu'); if (!g || g[2] >= 0) return null; const casa = g[0] === 'eu'; return { tipo: 'C', f: c.f, casa: c.f === 4 ? casa : casa, neutro: c.f === 4, adv: casa ? g[1] : g[0], nome: MU.PAISES[S.pais].copa, fase: FASES[c.f], g }; } if (c.t === 'N') return INT ? INT.jogo(c) : null; return null;   // (9.4.0) 'N': uma competição de fora (mestreMundial.js)
   }
   function proximo() { for (let i = S.iw; i < S.cal.length; i++) { const j = jogoDe(i); if (j) return Object.assign(j, { em: i - S.iw }); } return null; }
   // ---- placar simulado entre dois times
@@ -304,6 +306,7 @@
   function gols(A, B, casa, mc) { const at = A.fwd * 0.5 + A.mid * 0.35 + A.def * 0.15, df = B.gk * 0.3 + B.def * 0.45 + B.mid * 0.25; return clamp(1.22 * Math.exp(0.52 * (at - df)) * (mc || (casa ? 1.14 : 0.94)), 0.12, 5.5); }
   function placar(kc, kf) { const A = forca(kc), B = forca(kf); return [poisson(gols(A, B, true)), poisson(gols(B, A, false))]; }
   function rodarOutros(c) {                                              // os outros jogos da rodada (ou da fase da copa)
+    if (c.t === 'N') { if (INT) INT.passar(c); return; }
     if (c.t === 'L') for (const g of S.comp.R[c.r]) { const a = S.comp.ts[g[0]], b = S.comp.ts[g[1]]; if (g[2] >= 0 || a === 'eu' || b === 'eu') continue; const p = placar(a, b); g[2] = p[0]; g[3] = p[1]; }
     if (c.t === 'C' && S.copa && S.copa.J[c.f]) {
       const J = S.copa.J[c.f]; for (const g of J) { if (g[2] < 0 && g[0] !== 'eu' && g[1] !== 'eu') { const p = placar(g[0], g[1]); g[2] = p[0]; g[3] = p[1]; if (p[0] === p[1]) g[4] = sorte(0.5) ? 0 : 1; } }
@@ -324,14 +327,14 @@
   const podeGastar = (v) => S.din - v >= -limiteCred();
   const capacidade = () => Math.round(LUGARES[S.pred.estadio] * (S.obras.some((o) => o.k === 'estadio') ? 0.7 : 1));
   function publico(advK, tipo) {                                         // quanta gente vai: torcida, humor, preço, adversário e o tamanho do estádio
-    const adv = forca(advK).media, p = S.ingresso / INGRESSO[S.div], preco = p <= 1 ? 1 + (1 - p) * 0.55 : Math.max(0.08, 1 - (p - 1) * 0.95), hum = 0.35 + S.hum / 100 * 0.95, atra = 1 + clamp((adv - mediaTime()) * 0.12, -0.12, 0.25) + (tipo === 'C' ? 0.2 : 0);
+    const adv = forca(advK).media, p = S.ingresso / INGRESSO[S.div], preco = p <= 1 ? 1 + (1 - p) * 0.55 : Math.max(0.08, 1 - (p - 1) * 0.95), hum = 0.35 + S.hum / 100 * 0.95, atra = 1 + clamp((adv - mediaTime()) * 0.12, -0.12, 0.25) + (tipo === 'C' ? 0.2 : tipo === 'N' ? 0.35 : 0);
     const quer = S.fas * { V: 0.42, Q: 0.18, B: 0.085, A: 0.026 }[S.div] * hum * preco * atra * entre(0.9, 1.1); return Math.round(Math.min(capacidade(), Math.max(20, quer)));
   }
   const tvSemana = () => Math.round(({ V: 0, Q: 1.6e3, B: 175e3, A: 2.0e6 })[S.div] * (MU.PAISES[S.pais].sal || 1) * (S.div === 'A' || S.div === 'B' ? 1.12 - 0.012 * (S.posAnt || 10) : 1));
   const lojaSemana = () => Math.round(S.fas * (0.008 + 0.034 * ef('loja')) * (0.4 + S.hum / 100) * (S.div === 'A' ? 0.9 : S.div === 'B' ? 1.3 : 3.5) * (S.craqueLoja && S.craqueLoja > S.sem ? 1.6 : 1));
   const patroSemana = () => S.pat.reduce((s, p) => s + p.v, 0) + (S.nomeEst ? S.nomeEst.v : 0);   // (8.5.0) nomeEst: o nome do estádio vendido { id, v, ate }
   function previsao() { return { entra: patroSemana() + tvSemana() + lojaSemana() + Math.round(bilheteriaMedia()), sai: folha() + folhaEq() + manutencao() + S.emp.reduce((s, e) => s + e.par, 0) }; }
-  const bilheteriaMedia = () => { const n = S.cal.filter((c) => c.t === 'L').length; return publico(S.comp.ts.find((k) => k !== 'eu'), 'L') * S.ingresso * n / 2 / Math.max(1, S.cal.length); };
+  const bilheteriaMedia = () => { const n = S.cal.filter((c) => c.t === 'L').length; return publico(S.comp.ts.find((k) => k !== 'eu'), 'L') * S.ingresso * n / 2 / Math.max(1, S.cal.filter((c) => !c.m).length); };
   function fecharSemana() {                                              // o caixa da semana. Devolve as linhas (o cartão da semana mostra)
     const F = S.fin; F.ant = F.sem; F.sem = {};
     mexer(patroSemana(), 'pat'); mexer(tvSemana(), 'tv'); mexer(lojaSemana(), 'loja');
@@ -385,7 +388,7 @@
   // ---- o mercado
   // (8.23.0, pedido do Herick) A JANELA VALE EM TODAS AS DIVISÕES E PARA TUDO (contratar, comprar, vender, emprestar, trazer emprestado, dispensar): o começo (a pré-temporada e as 2 primeiras rodadas),
   //   o meio (a pausa e a semana seguinte) e o fim (a semana de encerrar). Fora dela só se renova contrato, sobe garoto da base e o olheiro viaja. janelaInfo(): { aberta, n: semanas até fechar ou abrir, q: 'ini' | 'meio' | 'fim' }
-  const janelaEm = (iw) => { const c = S.cal[iw]; if (!c) return ''; if (c.t === 'pre' || iw < 6) return 'ini'; if (c.t === 'fim') return 'fim'; if (c.t === 'pausa' || S.cal[iw - 1] && S.cal[iw - 1].t === 'pausa') return 'meio'; return ''; };
+  const janelaEm = (iw) => { let c = S.cal[iw]; if (!c) return ''; while (c.t === 'N' && iw > 0) c = S.cal[--iw];   /* (9.4.0) uma data de fora segue a janela da semana de antes */ if (c.t === 'pre' || iw - S.cal.slice(0, iw).filter((x) => x.t === 'N').length < 6) return 'ini'; if (c.t === 'fim') return 'fim'; if (c.t === 'pausa' || S.cal[iw - 1] && S.cal[iw - 1].t === 'pausa') return 'meio'; return ''; };
   const janela = () => !!janelaEm(S.iw);
   function janelaInfo() { const q = janelaEm(S.iw); let n = 1; if (q) { while (S.iw + n < S.cal.length && janelaEm(S.iw + n)) n++; return { aberta: true, n, q }; } while (S.iw + n < S.cal.length && !janelaEm(S.iw + n)) n++; return { aberta: false, n, q: janelaEm(S.iw + n) || 'fim' }; }
   function renovarLivres() {                                             // quem está sem clube e topa conversar
@@ -469,7 +472,8 @@
   function msg(cat, tx, ...a) { const m = { w: S.sem, c: cat, t: tx, a, n: 1 }, o = API.outraForma && API.outraForma(tx); if (o) m.tv = o; S.cx.unshift(m); if (S.cx.length > 70) S.cx.length = 70; return m; }   // (8.12.0) devolve o recado: m.d = { k: 'mercado', aba: 'prop'... } diz para onde ele leva (sem d, o mestreAvisos.js deduz)
   // passa uma semana. Devolve { tipo: 'jogo', jogo } (parou antes da partida), { tipo: 'semana' } ou { tipo: 'fim' } (a temporada acabou)
   function avancarSemana() {
-    const c = S.cal[S.iw]; if (!c || c.t === 'fim') return { tipo: 'fim' }; const J = jogoDe(); if (J) { S._ap = S.jog.filter(podeJogar).map((j) => j.id); return { tipo: 'jogo', jogo: J }; }
+    let c = S.cal[S.iw]; while (c && c.t === 'N' && !jogoDe()) { rodarOutros(c); S.iw++; S.adv = null; c = S.cal[S.iw]; }   // (9.4.0) data de fora sem jogo nosso: passa sozinha
+    if (!c || c.t === 'fim') return { tipo: 'fim' }; const J = jogoDe(); if (J) { S._ap = S.jog.filter(podeJogar).map((j) => j.id); return { tipo: 'jogo', jogo: J }; }
     rodarOutros(c); virarSemana(); return { tipo: 'semana' };
   }
   function virarSemana() {                                               // depois do jogo (ou de uma semana sem jogo): treino, corpo, contas, mercado, obras
@@ -481,17 +485,20 @@
     if (S.sem % 3 === 0) renovarLivres(); if (S.sem % 4 === 1) renovarCandidatos(); if (API.aSemana) try { API.aSemana(); } catch (e) { console.warn('[Mestre] semana:', e); } S.sem++; S.iw++; S.adv = null;
   }
 
+  // (9.4.0) o jogo de meio de semana não gasta uma semana: ninguém recebe, o mercado não anda e o corpo só descansa três dias
+  function meioDeSemana() { for (const j of S.jog) j.cd = clamp(j.cd + (j.jogou === S.sem ? 13 : 8) + ef('academia') * 0.8 + ef('medico') * 0.6, 5, 100); S.iw++; S.adv = null; }
+
   // ============================================================================================ O RESULTADO DE UM JOGO MEU
   //   r = { gp, gc, pen: [a, b] | null, gols: [{ t: 0 | 1, id, as }], am: [ids], vm: [ids], les: [ids], usou: [ids que jogaram], notas: { id: nota }, min: { id: minutos } }
   function fecharJogo(r) {
-    const c = S.cal[S.iw], J = jogoDe(); if (!J) return null; const g = J.g, casa = J.casa; g[2] = casa ? r.gp : r.gc; g[3] = casa ? r.gc : r.gp; const out = { gp: r.gp, gc: r.gc, pen: r.pen || null, J, les: [], sus: [], pub: 0, renda: 0 };
+    const c = S.cal[S.iw], J = jogoDe(); if (!J) return null; const g = J.g, casa = J.casa; if (J.tipo !== 'N') g[2] = casa ? r.gp : r.gc; if (J.tipo !== 'N') g[3] = casa ? r.gc : r.gp; const out = { gp: r.gp, gc: r.gc, pen: r.pen || null, J, les: [], sus: [], pub: 0, renda: 0 };
     if (J.tipo === 'C' && r.gp === r.gc) g[4] = r.pen ? ((r.pen[0] > r.pen[1]) === casa ? 0 : 1) : 0;
     const ganhou = r.gp > r.gc || (r.pen && r.pen[0] > r.pen[1]), perdeu = !ganhou && (r.gp < r.gc || !!r.pen), fA = forca(J.adv).media, dif = fA - mediaTime();
     // dinheiro do dia
     if (casa || J.neutro) { out.pub = publico(J.adv, J.tipo); out.renda = Math.round(out.pub * S.ingresso * (J.neutro ? 0.5 : 1)); mexer(out.renda, 'bil', TX.xBil, { t: J.adv }); S.pubs.push(out.pub); if (S.pubs.length > 20) S.pubs.shift(); }
-    const u = PREMIO[S.div] * dfc().d, pr = J.tipo === 'C' ? (ganhou ? u * [1.2, 2, 3.5, 6, 14][J.f] : 0) : ganhou ? u * 0.55 : perdeu ? 0 : u * 0.18; if (pr) { out.premio = arred(pr); mexer(out.premio, 'pre', J.tipo === 'C' ? TX.xCopa : TX.xBicho); } if (ganhou) for (const p of S.pat) { mexer(p.bv * 0.25, 'pat'); }
+    const u = PREMIO[S.div] * dfc().d, pr = J.tipo === 'N' ? u * INT.premioDe(J, ganhou) : J.tipo === 'C' ? (ganhou ? u * [1.2, 2, 3.5, 6, 14][J.f] : 0) : ganhou ? u * 0.55 : perdeu ? 0 : u * 0.18; if (pr) { out.premio = arred(pr); mexer(out.premio, 'pre', J.tipo === 'C' || J.tipo === 'N' ? TX.xCopa : TX.xBicho); } if (ganhou) for (const p of S.pat) { mexer(p.bv * 0.25, 'pat'); }
     // a torcida, a imagem e os patrocinadores
-    const h0 = S.hum; humor((ganhou ? 4.2 + clamp(dif * 3, -2, 5) + Math.min(2, r.gp - r.gc) * 0.6 : perdeu ? -4.6 + clamp(dif * 2.6, -4, 2.4) - Math.min(3, r.gc - r.gp) * 0.7 : clamp(dif * 2.4, -2.5, 2.5)) * (J.tipo === 'C' ? 1.3 : 1) * (J.adv === S.riv ? 1.6 : 1)); torcida((ganhou ? 0.011 : perdeu ? -0.004 : 0.002) * (1 + (ef('imprensa') - 1) * 0.1)); S.rep = clamp(S.rep + (ganhou ? 0.28 : perdeu ? -0.2 : 0.03) * (J.tipo === 'C' ? 1.8 : 1), 1, 100); humPat(ganhou ? 1.6 : perdeu ? -1.4 : 0.1); out.dh = S.hum - h0;
+    const h0 = S.hum; humor((ganhou ? 4.2 + clamp(dif * 3, -2, 5) + Math.min(2, r.gp - r.gc) * 0.6 : perdeu ? -4.6 + clamp(dif * 2.6, -4, 2.4) - Math.min(3, r.gc - r.gp) * 0.7 : clamp(dif * 2.4, -2.5, 2.5)) * (J.tipo === 'N' ? 1.6 : J.tipo === 'C' ? 1.3 : 1) * (J.adv === S.riv ? 1.6 : 1)); torcida((ganhou ? 0.011 : perdeu ? -0.004 : 0.002) * (1 + (ef('imprensa') - 1) * 0.1)); S.rep = clamp(S.rep + (ganhou ? 0.28 : perdeu ? -0.2 : 0.03) * (J.tipo === 'N' ? 2.4 : J.tipo === 'C' ? 1.8 : 1), 1, 100); humPat(ganhou ? 1.6 : perdeu ? -1.4 : 0.1); out.dh = S.hum - h0;
     S.seq = ganhou ? Math.max(1, (S.seq || 0) + 1) : perdeu ? Math.min(-1, (S.seq || 0) - 1) : 0;
     // os jogadores
     const usou = r.usou && r.usou.length ? r.usou : S.tit.slice();
@@ -500,7 +507,7 @@
     for (const id of r.am || []) { const j = acha(id); if (j && ++j.am >= 3) { j.am = 0; j.su = 1; out.sus.push(id); } } for (const id of r.vm || []) { const j = acha(id); if (j) { j.su = 1 + (sorte(0.3) ? 1 : 0); out.sus.push(id); } }
     for (const id of r.les || []) { const j = acha(id); if (j && !j.l) { const l = machucar(j); out.les.push([id, l.t, l.w]); msg('medico', TX.mLesJogo, j.n, { l: l.t }, l.w); } }
     ganharEnt(2.2); S.ult = { k: J.adv, gp: r.gp, gc: r.gc, casa, pen: r.pen || null, tipo: J.tipo }; S.hist.push([S.temp, S.div, J.adv, casa ? 1 : 0, r.gp, r.gc, J.tipo]); if (S.hist.length > 60) S.hist.shift();
-    out.ganhou = !!ganhou; out.perdeu = !!perdeu; out.pos0 = J.tipo === 'L' ? S.posL || 0 : 0; rodarOutros(c); if (J.tipo === 'L') S.posL = out.pos = minhaPos(); if (API.aoJogo) try { API.aoJogo(r, out, J); } catch (e) { console.warn('[Mestre] depois do jogo:', e); } virarSemana(); return out;
+    out.ganhou = !!ganhou; out.perdeu = !!perdeu; out.pos0 = J.tipo === 'L' ? S.posL || 0 : 0; if (J.tipo === 'N') { const C = INT.fechar(J, r); if (C.campeao === 'eu') { humor(14); torcida(0.25); S.rep = clamp(S.rep + (J.k === 'mc' ? 14 : 9), 1, 100); } } else rodarOutros(c); if (J.tipo === 'L') S.posL = out.pos = minhaPos(); if (API.aoJogo) try { API.aoJogo(r, out, J); } catch (e) { console.warn('[Mestre] depois do jogo:', e); } if (c.m) meioDeSemana(); else virarSemana(); return out;
   }
 
   // ============================================================================================ A PARTIDA CONTADA (a prancheta e o "só o resultado")
@@ -557,6 +564,7 @@
   }
   // (8.23.0) sai o mais cansado de quem está em campo, se o banco tem alguém que rende quase o mesmo naquele lugar. Antes só trocava abaixo de 52 de fôlego: quase nunca, e o time morria no fim
   function trocarCansado(M) { if (M.subs >= 5) return false; const c = M.campo.filter((x) => x.lu !== 'GK' && !x.m0).sort((p, q) => p.cd - q.cd)[0]; if (!c || c.cd > 74) return false; const b = M.bco.map(acha).filter((j) => j && j.p !== 'GK' && podeJogar(j)).sort((p, q) => rende(q, c.lu) - rende(p, c.lu))[0]; return !!b && rende(b, c.lu) > rende(Object.assign({}, acha(c.id), { cd: c.cd }), c.lu) - 0.15 && trocar(M, c.id, b.id); }
+  const pedePen = (J, a, b) => (J.tipo === 'C' ? a === b : J.tipo === 'N' && !!INT && INT.pede(J, a, b));   // (9.4.0) este jogo, com este placar, vai para os pênaltis? (na volta, conta o agregado)
   function trocarAuto(M) { for (const x of M.campo) { const j = acha(x.id); if (j && j.lim && x.min >= j.lim && M.subs < 5) { const b = M.bco.map(acha).filter((q) => podeJogar(q) && (q.p === 'GK') === (x.lu === 'GK') && !(q.lim && q.lim < 45)).sort((p, q) => rende(q, x.lu) - rende(p, x.lu))[0]; if (b) { trocar(M, x.id, b.id); break; } } } while (M.machucado && M.subs < 5) { const x = M.machucado, b = M.bco.map(acha).filter(podeJogar).sort((p, q) => rende(q, x.lu) - rende(p, x.lu))[0]; if (!b) { M.machucado = null; break; } trocar(M, x.id, b.id); } M.machucado = null; if ([58, 66, 74].includes(M.min) && M.subs < 4) trocarCansado(M); }
   function penaltisSim(M) {                                              // (9.3.0) um chute de cada vez, e acaba quando já está decidido. seq: [[time, entrou]...], para a prancheta mostrar os mesmos chutes
     const f = contaSim(M), q = [0.74 + clamp((f.A.fwd - f.B.gk) * 0.02, -0.08, 0.08) + (API.penTreino ? API.penTreino() : 0), 0.74 + clamp((f.B.fwd - f.A.gk) * 0.02, -0.08, 0.08)], pl = [0, 0], n = [0, 0], seq = [], t0 = sorte(0.5) ? 0 : 1;
@@ -569,7 +577,7 @@
   function simular(J, op) {
     op = op || {}; const M = op.Q || criarSim(J); if (op.fala) { M.fala = (M.fala || 0) + op.fala; M.conta = null; }
     const t0 = S.tat; S.tat = Object.assign({}, t0);                    // o plano de verdade volta no fim: aqui o auxiliar mexe nele, como você mexeria na prancheta (perdendo, sobe a linha e o ritmo; ganhando no fim, segura)
-    try { while (M.min < 90) { passo(M); trocarAuto(M); if (M.min === 45) { M.fala = (M.fala || 0) + (API.falaAuto ? API.falaAuto(J, M.pl[0] - M.pl[1]) : 0.05); M.conta = null; } if (M.min === 61 || M.min === 76) { const d = M.pl[0] - M.pl[1]; if (d < 0) { S.tat.linha = 1; S.tat.ritmo = 1; } else if (d > 0 && M.min > 70) { S.tat.linha = -1; S.tat.ritmo = Math.min(0, S.tat.ritmo); } M.conta = null; } } } finally { S.tat = t0; } if (J.tipo === 'C' && M.pl[0] === M.pl[1]) M.pen = penaltisSim(M); return resultadoSim(M);
+    try { while (M.min < 90) { passo(M); trocarAuto(M); if (M.min === 45) { M.fala = (M.fala || 0) + (API.falaAuto ? API.falaAuto(J, M.pl[0] - M.pl[1]) : 0.05); M.conta = null; } if (M.min === 61 || M.min === 76) { const d = M.pl[0] - M.pl[1]; if (d < 0) { S.tat.linha = 1; S.tat.ritmo = 1; } else if (d > 0 && M.min > 70) { S.tat.linha = -1; S.tat.ritmo = Math.min(0, S.tat.ritmo); } M.conta = null; } } } finally { S.tat = t0; } if (pedePen(J, M.pl[0], M.pl[1])) M.pen = penaltisSim(M); return resultadoSim(M);
   }
 
   // ============================================================================================ O FIM DA TEMPORADA
@@ -580,7 +588,7 @@
     const golsF = T3.find((x) => x.k === 'eu').gp, quemFica = []; for (const p of S.pat.slice()) { const ok = p.ex[0] === 'pos' ? pos <= p.ex[1] : p.ex[0] === 'hum' ? S.hum >= p.ex[1] : p.ex[0] === 'gols' ? golsF >= p.ex[1] : true; if (p.ex[0] !== 'nada' && p.ex[0] !== 'esc') { if (ok) mexer(arred(p.v * 4), 'pat', TX.xMeta, { m: p.id }); p.h = clamp(p.h + (ok ? 12 : -22), 0, 100); } if (p.ate <= S.temp) { S.pat.splice(S.pat.indexOf(p), 1); R.pats.push([p.id, ok && p.h > 45]); if (ok && p.h > 45) quemFica.push(p); } }
     for (const i of S.inv) { const ok = pos <= i.meta; i.h = clamp(i.h + (ok ? 15 : -25), 0, 100); if (S.din > 0) { const lu = Math.round(S.din * i.pct / 100 * 0.3); mexer(-lu, 'inv', TX.xLucro, i.n); } }
     // quem sobe e quem cai (o meu grupo pela tabela; os outros por uma conta resumida)
-    const nS = nSobe(), sobe = {}, cai = {}; for (const d of ['A', 'B', 'Q', 'V']) { const L = (d === d0 ? T3.map((x) => x.k) : S.ligas[d].slice().map((k) => [k, forca(k).media + entre(-0.55, 0.55)]).sort((a, b) => b[1] - a[1]).map((x) => x[0])); sobe[d] = L.slice(0, d === 'Q' || d === 'V' ? 4 : nS); cai[d] = L.slice(-(d === 'A' ? nS : d === 'B' ? 4 : 4)); R[d + 'camp'] = L[0]; }
+    const nS = nSobe(), sobe = {}, cai = {}; for (const d of ['A', 'B', 'Q', 'V']) { const L = (d === d0 ? T3.map((x) => x.k) : S.ligas[d].slice().map((k) => [k, forca(k).media + entre(-0.55, 0.55)]).sort((a, b) => b[1] - a[1]).map((x) => x[0])); sobe[d] = L.slice(0, d === 'Q' || d === 'V' ? 4 : nS); cai[d] = L.slice(-(d === 'A' ? nS : d === 'B' ? 4 : 4)); R[d + 'camp'] = L[0]; (R._ord = R._ord || {})[d] = L; }
     const euV = d0 === 'V' && pos <= 4, euQ = d0 === 'Q', novo = { A: S.ligas.A.filter((k) => !cai.A.includes(k)).concat(sobe.B), B: S.ligas.B.filter((k) => !cai.B.includes(k) && !sobe.B.includes(k)).concat(cai.A) };
     const reserva = S.ligas.C.slice(), sobeQ = euQ && pos <= 4 ? sobe.Q : sobe.Q.filter((k) => k !== 'eu').slice(0, 1).concat(embaralha(reserva).slice(0, 3)); while (novo.B.length < S.ligas.B.length) { const k = sobeQ.shift() || reserva.find((x) => !novo.B.includes(x)); if (!k) break; if (!novo.B.includes(k)) novo.B.push(k); const i = reserva.indexOf(k); if (i >= 0) reserva.splice(i, 1); }
     for (const k of cai.B) if (k !== 'eu' && !novo.B.includes(k) && !reserva.includes(k)) reserva.push(k);
@@ -597,7 +605,7 @@
     for (const e of S.eq.slice()) if (e.f <= S.temp) { if (sorte(0.75)) { e.f = S.temp + int(1, 2); e.s = arred(Math.max(e.s, SAL_EQ[e.nv]) * entre(1, 1.12)); } else { S.eq.splice(S.eq.indexOf(e), 1); msg('equipe', TX.mProfSaiu, e.n).d = { k: 'pred', p: { olheiro: 'adm', comercial: 'adm', contador: 'adm', medico: 'medico', fisio: 'medico', psicologo: 'medico', preparador: 'academia' }[e.c] || 'ct', aba: 'equipe' }; } }
     const t0 = teto(); S.div = d1; S.topo = topo(); R.abre = teto() - t0; S.temp++; const nb = Math.round(ef('base') ? 1.6 + ef('base') : 0); S.jovens = []; for (let i = 0; i < nb; i++) { const m0 = { V: 3.3, Q: 3.9, B: 4.7, A: 5.5 }[d1] + ef('base') * 0.12 + entre(-0.5, 0.4), j = novoJogador({ p: pick(['GK', 'DEF', 'DEF', 'MID', 'MID', 'FWD']), i: int(16, 18), alvo: m0, pt: m0 + 0.9 + rnd() * rnd() * (2.4 + ef('base') * 0.45) * (S.pres.tr === 'formador' ? 1.15 : 1) }); j.c = arred(j.c * 0.5); S.jovens.push(j); } R.base = S.jovens.map((j) => j.id);
     let g = 0; while (S.jog.length < 16 && g++ < 20) { const c = { GK: 2, DEF: 5, MID: 5, FWD: 3 }, p = Object.keys(c).find((q) => S.jog.filter((j) => j.p === q).length < c[q]) || 'MID', j = novoJogador({ p, alvo: mediaTime() - 0.4 }); j.f = S.temp; S.jog.push(j); }   // o clube nunca fica sem time para entrar em campo
-    S.ingresso = Math.round(INGRESSO[S.div] * (S.div === d0 ? S.ingresso / INGRESSO[d0] : 1)); S.fin.hist.push([R.temp, d0, pos, Math.round(S.din)]); S.fin.temp = {}; S.contas = S.contas.filter((c) => c); for (const j of S.jog) { j.su = 0; j.cd = 95; if (j.l) { j.l.w = Math.max(0, j.l.w - 4); if (!j.l.w) j.l = null; } } numerar(); montarTemporada(); renovarLivres(); renovarCandidatos(); escalar(true); S.posL = 0;
+    S.ingresso = Math.round(INGRESSO[S.div] * (S.div === d0 ? S.ingresso / INGRESSO[d0] : 1)); S.fin.hist.push([R.temp, d0, pos, Math.round(S.din)]); S.fin.temp = {}; S.contas = S.contas.filter((c) => c); for (const j of S.jog) { j.su = 0; j.cd = 95; if (j.l) { j.l.w = Math.max(0, j.l.w - 4); if (!j.l.w) j.l = null; } } numerar(); if (INT && (d0 === 'A' || d0 === 'B')) INT.fimDaTemporada(R._ord, R.temp, S.copa && S.copa.camp, S.ligas); else if (S.int) S.int.copas = {}; delete R._ord; montarTemporada(); renovarLivres(); renovarCandidatos(); escalar(true); S.posL = 0;
     // (8.23.0) quem quer renovar o patrocínio renova pela divisão nova: marca grande não desce junto, e o valor é o da divisão
     for (const p of quemFica) { const n = [1, 2, 3, 4, 5].find((q) => marcasDoDegrau(q).includes(p.id)) || 1, o = n <= tetoPat() ? novaOfertaPat(p.slot) : null; if (o) S.ofPat.push(Object.assign(o, { id: p.id, slot: p.slot, v: arred(clamp(p.v * entre(1.05, 1.3), o.v * 0.7, o.v * 1.6)), lv: arred(o.v * 3), t: 2, em: S.sem + 8, ped: 0 })); }
     if (API.aTemporada) API.aTemporada(); return R;
@@ -625,7 +633,7 @@
     try { const tx = JSON.stringify(S, (k, v) => (k && k[0] === '_' ? undefined : v)); localStorage.setItem(CH + '.s' + slot, tx); const I = indice(); I[slot] = { nome: S.clube.nome, resumo: resumo(), data: new Date().toISOString() }; localStorage.setItem(CH, JSON.stringify(I)); return tx.length; } catch (e) { console.warn('[Mestre] não gravou:', e && e.name); return 0; }
   }
   const resumo = () => Tf(TX.resumo, S.temp, T(nomeDiv()), S.comp ? minhaPos() : 1) + (S.fem ? ' · ' + T('Feminino') : '');
-  function abrir(slot) { let o = null; try { o = JSON.parse(localStorage.getItem(CH + '.s' + slot)); } catch (e) { o = null; } if (!o || !o.clube) return null; S = o; remendar(); return S; }
+  function abrir(slot) { let o = null; try { o = JSON.parse(localStorage.getItem(CH + '.s' + slot)); } catch (e) { o = null; } if (!o || !o.clube) return null; S = o; remendar(); if (INT) INT.abriu(); return S; }
   function remendar() { const D = { empr: [], evs: {}, pend: [], inaug: [], novos: [], jovens: [], ach: [], bus: [], neg: [], ofV: [], lev: {}, inv: [], pubs: [], tacas: [], ext: [], obras: [], ofPat: [], contas: [], emp: [], miss: [], prom: [], manch: [], papo: [] }; if (S.imp == null) S.imp = 50; if (S.ar == null) S.ar = 60; for (const j of (S.ach || []).concat(S.jog || [])) if (typeof j.ex === 'number') { if (S.jog && !S.jog.includes(j)) j.prz = j.ex; delete j.ex; } for (const j of (S.jog || []).concat((S.empr || []).map((e) => e.j))) if (j.hi == null) j.hi = r1(clamp(50 + ((j.m || 60) - 60) * 0.35, 0, 100)); for (const k in D) if (S[k] == null) S[k] = D[k]; for (const k in PRED) if (S.pred[k] == null) S.pred[k] = 0;
     if ((S.v | 0) < 2) { const EA = [0, 1, 3, 5, 7, 9, 10], OA = [0, 1, 2, 5, 7, 9]; for (const k in PRED) S.pred[k] = (k === 'estadio' ? EA : OA)[S.pred[k]] || 1; for (const o of S.obras) o.n = S.pred[o.k] + 1; S.dif = { facil: 'facil', dificil: 'dificil' }[(S.pref || {}).dif] || 'normal'; S.v = 2; }   // (8.12.0) os 5 níveis antigos viram os da régua nova que valem o mesmo
     S.topo = topo(); if (!S.dif) S.dif = 'normal'; }   // um save de versão mais velha ganha o que faltar
@@ -657,10 +665,10 @@
   // (8.23.0) liga o futebol do clube (feminino ou masculino) no jogo inteiro e esquece as contas feitas com os times do outro
   async function mundo() { if (typeof MundoGenero !== 'undefined') await MundoGenero.preparar(fg()); for (const c of [cacheF, cacheE]) for (const k of Object.keys(c)) delete c[k]; }
   async function preparar() {                                            // baixa os times (o que o Editar já usa) uma vez
-    if (SB) return; SB = (await Fases.carregar('serieb')).dados; ED = SB.editar; const R = await Promise.all([Fases.carregar('varzea'), Fases.carregar('mundo'), Fases.carregar('uniformes').catch(() => null), Fases.carregar('estadiosA').catch(() => null), Fases.carregar('cosmeticos').catch(() => null)]); VZ = R[0].dados; MU = window.MundoFJS; registrarLocais();
+    if (SB) return; SB = (await Fases.carregar('serieb')).dados; ED = SB.editar; const R = await Promise.all([Fases.carregar('varzea'), Fases.carregar('mundo'), Fases.carregar('uniformes').catch(() => null), Fases.carregar('estadiosA').catch(() => null), Fases.carregar('cosmeticos').catch(() => null), Fases.carregar('mestreMundial').catch(() => null)]); VZ = R[0].dados; MU = window.MundoFJS; if (window.MestreMundial && window.MundialClubes) try { INT = window.MestreMundial.criar(API, SB); } catch (e) { console.warn('[Mestre] as competições de fora:', e); INT = null; } registrarLocais();
   }
-  const API = { preparar, mundo, get S() { return S; }, set S(v) { S = v; }, DIVS, U, LIMITE, PRED, LUGARES, INGRESSO, CARGOS, PERS, SLOTS_PAT, FORMS, COMS, SEMS, TREINOS, TRACOS_P, TRACOS_A, DES, HABS, GRUPO, FASES, MIN_J, MAX_J, PRECISA, NOME_PRED, TX, LOCAIS, AMADORES,
-    clamp, r1, rnd, sorte, pick, entre, int, embaralha, semDe, rndDe, arred, grana, texto, time, escudo, pintarEmb, media, estrelas, salarioDe, valorDe, pedeSalario, novoJogador, nomeNovo, acha, aparencia, pintado, paraMotor, patrosCamisa, arteMinha, uniObj, timeMeu, timeMotor, numerar, habObj, habArr, fit, podeJogar, rende, papeis, escalar, banco, faltam, setores, meusSetores, mediaTime, encaixe, ataqueContra, entros, minhaTat, tatDe, melhorTatica, forca, elencoAdv, nomeDiv, tabela, minhaPos, jogoDe, proximo, nSobe,
+  const API = { get INT() { return INT; }, pedePen, /* (9.4.0) */ preparar, mundo, get S() { return S; }, set S(v) { S = v; }, DIVS, U, LIMITE, PRED, LUGARES, INGRESSO, CARGOS, PERS, SLOTS_PAT, FORMS, COMS, SEMS, TREINOS, TRACOS_P, TRACOS_A, DES, HABS, GRUPO, FASES, MIN_J, MAX_J, PRECISA, NOME_PRED, TX, LOCAIS, AMADORES,
+    clamp, r1, rnd, sorte, pick, entre, int, embaralha, semDe, rndDe, arred, grana, texto, time, escudo, pintarEmb, media, estrelas, salarioDe, valorDe, pedeSalario, novoJogador, nomeNovo, acha, aparencia, pintado, paraMotor, patrosCamisa, arteMinha, uniObj, timeMeu, timeMotor, numerar, habObj, habArr, fit, podeJogar, rende, papeis, escalar, banco, faltam, setores, meusSetores, mediaTime, encaixe, ataqueContra, entros, minhaTat, tatDe, melhorTatica, forca, elencoAdv, nomeDiv, tabela, minhaPos, jogoDe, proximo, placar, nSobe,
     nivelEq, mexer, folha, folhaEq, manutencao, divida, podeGastar, limiteCred, capacidade, publico, tvSemana, lojaSemana, patroSemana, previsao, pagarConta, adiarConta, ofertasBanco, pegarEmprestimo, risco, humPat, humor, torcida, novaOfertaPat, negociarPat, assinarPat, livresPat, novoProf, vagasEq, contratarProf, demitirProf, obrasMax, custoObra, iniciarObra, TETO, teto, ef, tem, face, DIFS, dfc, mando, fatores, chances, emprestar, clubeParaEmprestar, voltarEmprestado, trazerEmprestado, celebDe, renovarLivres, renovarCandidatos, repercute, janela, contratarLivre, entrarNoElenco, fichaDeFora, olheiros, ocupado, negociar, buscar, vender, pedirMais, dispensar, renovar, machucar, ganharEnt, crescer, hiDe, cara, inspirar, inspTime, rendimento, mudouPreco, remontar, sugestao, janelaEm, janelaInfo, tetoPat, gasto90, PESO_HI,
     TIPOS_LES, chanceLesao, msg, avancarSemana, virarSemana, fecharJogo, criarSim, contaSim, passo, trocar, trocarAuto, penaltisSim, resultadoSim, simular, fecharTemporada, novoClube, sortearElenco, comecar, indice, gravar, abrir, apagar, resumo, get SB() { return SB; }, get ED() { return ED; }, get MU() { return MU; } };
   window.MestreNucleo = API;

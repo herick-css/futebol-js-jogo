@@ -11,6 +11,8 @@
      · BRB: os três do Brasil que subiram da Série C para o Brasileirão B de 2027.
      · Os outros códigos (PT, NL, UY, PY...): os CONVIDADOS das competições continentais. Não têm liga no jogo: só completam a
        Libertadores, a Sul-Americana, a Liga dos Campeões, a Liga Europa e a Liga Conferência, para cada posição de cada liga dar a vaga certa.
+     · (9.4.0) SA, JP, EG, MX, US, NZ...: os clubes da Ásia, da África, da América do Norte e da Oceania. Só jogam a Copa Intercontinental e o Mundial de
+       Clubes (mundialClubes.js); CONF diz a confederação de cada país. NOMES_J: os nomes dos jogadores desses países.
    UMA LINHA POR TIME, separada por |
      chave | nome | sigla | cidade | neve (0 a 100) | formação | tática | uniforme 1 | uniforme 2 | escudo | desenho da camisa | força (0 a 100,
      dentro da divisão) | modelo do estádio:nome do estádio | o time principal (só os times B: não sobem com ele na 1ª) | UF | região
@@ -342,7 +344,71 @@ blanquiazul|Blanquiazules de la Victoria|BVI|Lima|0|3|c|wbbw|bwbb|e,li,ancora,wb
 celesterimac|Celestes del Rímac|CRI|Lima|0|2|t|cccc|wcww|e,ls,montanha,cwc,w|s|69|cerros:Estadio de Florida Alta
 #VE
 rojoavila|Rojos del Ávila|RAC|Caracas|0|1|r|rkkr|wrww|e,ls,leao,rky,w|s|60|olimpico:Estadio del Ávila
-estudiantesve|Académicos de Mérida|AMR|Mérida|1|3|c|wrww|rwrr|e,ls,livro,wrr,k|s|54|olimpico:Estadio de la Cordillera Azul`;
+estudiantesve|Académicos de Mérida|AMR|Mérida|1|3|c|wrww|rwrr|e,ls,livro,wrr,k|s|54|olimpico:Estadio de la Cordillera Azul
+#SA
+crescente|Crescentes de Riade|CRR|Riade|0|3|t|bwbb|wbww|r,ls,lua,bwy,w|s|74|bowl:Arena do Crescente
+castelomar|Castelos do Mar Vermelho|CMV|Jidá|0|3|p|gwwg|wgww|e,ls,castelo,gwy,w|s|73|masts:Joia do Mar Vermelho
+najd|Cavaleiros de Najd|CNJ|Riade|0|2|t|ybbb|byyy|r,vf,espada,yby,b|v|71|caixa:Parque dos Cavaleiros
+tigresmar|Tigres do Litoral|TLJ|Jidá|0|2|p|ykkk|kyyy|e,li,tigre,yky,k|l|68|pista:Arena do Litoral Saudita
+#JP
+diamantes|Diamantes de Saitama|DSA|Saitama|4|3|p|rkwk|wrrw|e,ls,estrela,rkw,w|s|58|bowl:Estádio dos Diamantes
+gadoporto|Bois do Porto de Kobe|BPK|Kobe|3|2|t|mwmm|wmww|e,ls,vaca,mwy,w|s|57|caixa:Asas de Kobe
+golfinhos|Golfinhos de Kawasaki|GKW|Kawasaki|3|2|t|ckkk|wccc|r,li,golfinho,ckw,w|s|55|pista:Baía dos Golfinhos
+#KR
+tigreulsan|Tigres do Estaleiro|TES|Ulsan|6|3|t|byyb|wbbw|e,ls,tigre,byw,y|s|54|olas:Grande Coroa de Ulsan
+verdejeon|Guerreiros Verdes de Jeonju|GVJ|Jeonju|10|1|a|gykg|wggw|e,ls,espada,gyk,y|s|53|masts:Fortaleza Verde
+#KP
+terranatal|Terra Natal do Norte|TNN|Pyongyang|20|1|p|rwrr|wrww|r,ls,estrela,rwy,w|s|14|pista:Estádio da Terra Natal
+#AE
+oasis|Violetas do Oásis|VOA|Al Ain|0|2|t|pwpp|wpww|r,ls,coqueiro,pwy,w|s|55|olas:Estádio do Oásis
+#QA
+lobosdoha|Lobos de Doha|LDO|Doha|0|2|t|wkww|kwkk|e,li,lobo,wky,k|s|50|caixa:Arena dos Lobos
+vinhodoha|Falcões do Deserto|FDE|Al Rayyan|0|3|c|mwmm|wmww|r,ls,aguia,mwy,w|s|48|bowl:Portal do Deserto
+#IR
+azuisteera|Coroas Azuis de Teerã|CAT|Teerã|8|1|r|bwbb|wbww|r,ls,coroa,bwy,y|s|53|pista:Estádio da Liberdade Azul
+#AU
+bondes|Bondes de Melbourne|BDM|Melbourne|0|2|t|cwwc|kcck|r,ls,trem,cwy,w|s|49|caixa:Parque dos Bondes
+#CN
+grousw|Grous do Rio Longo|GRL|Wuhan|4|1|c|rwrr|wrww|r,ls,cisne,rwy,w|s|42|pista:Estádio dos Grous
+#EG
+aguiasnilo|Águias Rubras do Nilo|ARN|Cairo|0|3|p|rwrr|wrww|e,ls,aguia,rwy,w|s|61|pista:Estádio Internacional do Nilo
+piramides|Pirâmides do Cairo|PCA|Cairo|0|3|t|cwcc|wcww|l,ls,montanha,cwy,y|s|58|caixa:Arena das Pirâmides
+cavaleirobranco|Arqueiros Brancos do Cairo|ABC|Cairo|0|2|t|wrww|rwrr|e,vf,lanca,wrw,r|b|52|pista:Estádio Internacional do Nilo
+#MA
+rubrocasa|Rubros de Casablanca|RCB|Casablanca|0|3|p|rwrr|wrww|r,ls,estrela,rwy,w|s|53|pista:Estádio da Casa Branca
+aguiaverde|Águias Verdes de Casablanca|AVC|Casablanca|0|2|t|gwgg|wgww|e,ls,aguia,gwy,w|s|52|pista:Estádio da Casa Branca
+quartel|Guarda Real de Rabat|GRR|Rabat|0|3|r|kgrk|wrgw|e,ls,capacete,kgr,w|s|49|bowl:Estádio do Príncipe
+#TN
+sanguedeouro|Sangue e Ouro de Túnis|SOT|Túnis|0|1|c|yrrr|wyyw|e,li,galo,yrk,k|l|52|pista:Estádio Olímpico da Lagoa
+#ZA
+amarelinhos|Amarelinhos de Pretória|AMP|Pretória|0|2|t|ybby|bybb|r,ls,sol,ybg,b|s|60|towns:Casa do Trovão
+piratassoweto|Piratas de Soweto|PSO|Joanesburgo|0|3|p|kwkk|wkww|r,ls,caveira,kwr,w|s|52|bowl:Cabaça de Soweto
+#CD
+corvos|Corvos do Cobre|CCO|Lubumbashi|0|2|p|kwkk|wkww|r,li,passaro,kwy,w|l|44|caixa:Estádio dos Corvos
+#MX
+aguiascapital|Águias da Capital|AGC|Cidade do México|0|2|p|ybby|bybb|r,ls,aguia,ybr,b|s|65|bombonera:Colosso do México
+diabosmx|Diabos do Vulcão|DVT|Toluca|2|3|t|rwrr|wrww|e,ls,diabo,rwk,w|s|64|apertado:Caldeirão do Vulcão
+cimenteiros|Cimenteiros Azuis|CIZ|Cidade do México|0|3|t|bwwb|wbbw|r,ls,torre,bwr,w|s|63|caixa:Estádio dos Esportes
+felinosnl|Felinos de Nuevo León|FNL|Monterrey|0|1|p|ybby|byyb|r,ls,tigre,yby,b|s|63|apertado:Vulcão Universitário
+rayadosmt|Riscados de Monterrey|RMT|Monterrey|0|2|c|bwbb|nwnn|e,li,montanha,bwn,y|l|61|bowl:Gigante de Aço
+tuzos|Toupeiras de Pachuca|TPA|Pachuca|0|2|t|bwww|wbbw|e,li,picareta,bwy,y|l|57|apertado:Furacão dos Mineiros
+#US
+garcas|Garças do Sul|GDS|Miami|0|2|t|fkff|kfkk|r,ls,cegonha,fkw,k|s|62|caixa:Parque das Garças
+asasouro|Asas de Ouro da Califórnia|AOC|Los Angeles|0|2|c|kykk|wyww|e,ls,passaro,kyw,y|s|60|caixa:Arena das Asas
+baleias|Orcas do Estreito|OES|Seattle|4|1|p|gbbg|wggw|r,ls,golfinho,gbw,w|s|58|bowl:Campo do Estreito
+operarios|Operários de Ohio|OPO|Columbus|10|3|p|ykky|kyyk|r,ls,martelo,ykw,k|s|57|caixa:Campo dos Operários
+rosas|Lenhadores do Noroeste|LNO|Portland|4|2|p|gygg|wggw|r,ls,rosa,gyr,y|s|52|kop:Parque das Rosas
+morcegosny|Morcegos da Cidade|MCI|Nova York|12|3|c|kckk|cwwc|r,ls,castelo,kcw,c|s|50|caixa:Arena dos Morcegos
+#CR
+monstroroxo|Monstro Roxo|MRX|San José|0|1|c|pwpp|wpww|e,ls,dragao,pwy,w|s|42|bombonera:Caverna do Monstro
+#NZ
+cavaleirosak|Cavaleiros Negros|CNZ|Auckland|0|2|t|bkkb|wbbw|e,ls,espada,bkw,w|s|24|caixa:Monte Inteligente
+marinheiros|Marinheiros de Auckland|MAK|Auckland|0|2|t|nwnn|wnww|r,ls,ancora,nwc,w|s|9|kop:Rua Kiwi
+#NC
+recifes|Recifes da Nova Caledônia|RNC|Nouméa|0|1|c|cgcc|wcww|r,ls,peixe,cgw,w|s|3|ladeira:Estádio da Lagoa Azul
+#PG
+avesparaiso|Aves do Paraíso|AVP|Port Moresby|0|2|c|rykr|yrry|r,ls,passaro,ryk,k|s|2|ladeira:Estádio das Aves
+`;
 
   // ============================================================================================ OS SÍMBOLOS NOVOS DOS ESCUDOS (11 x 11, como os do serieb.js)
   const SIMBOLOS = {
@@ -426,7 +492,7 @@ estudiantesve|Académicos de Mérida|AMR|Mérida|1|3|c|wrww|rwrr|e,ls,livro,wrr,
   for (const ln of TXT.split('\n')) {
     if (!ln.trim()) continue; if (ln[0] === '#') { grupo = ln.slice(1).trim(); continue; }
     const f = ln.split('|'), k = f[0], br = f[9].split(','), p = grupo.slice(0, 2), nac = /^[A-Z]{2}[123B]$/.test(grupo), i = (nPais[p] = (nPais[p] == null ? -1 : nPais[p]) + 1);
-    const casa = f[12].split(':'), base = NOMES[p] ? p : ({ CO: 'AR', CL: 'AR', BO: 'AR' })[p] || (['UY', 'PY', 'EC', 'PE', 'VE'].includes(p) ? 'AR' : p === 'SC' ? 'EN' : ['PT'].includes(p) ? 'ES' : 'EN');
+    const casa = f[12].split(':'), base = NOMES[p] ? p : ({ CO: 'AR', CL: 'AR', BO: 'AR' })[p] || (['UY', 'PY', 'EC', 'PE', 'VE', 'MX', 'CR'].includes(p) ? 'AR' : p === 'SC' ? 'EN' : ['PT'].includes(p) ? 'ES' : 'EN');
     const t = { k, nome: f[1], sigla: f[2], cid: [f[3], f[14] || '', (+f[4] || 0) / 100], formacao: FORM[f[5]], tatica: TAT[f[6]], tecnico: tecnicoDe(p === 'CO' || p === 'CL' || p === 'BO' ? 'AR' : TRAT[p] ? p : base, i + (p === 'CO' ? 7 : p === 'CL' ? 15 : p === 'BO' ? 23 : 0), k),
       estilo: ESTILOS[TAT[f[6]]][hash('est|' + k) % ESTILOS[TAT[f[6]]].length], uni: cores(f[7], goleiro(f[7])), uni2: cores(f[8], goleiro(f[8]) === goleiro(f[7]) ? COR.o : goleiro(f[8])),
       br: { f: FB[br[0]], p: PB[br[1]], c: [COR[br[3][0]], COR[br[3][1]], COR[br[3][2]]], s: br[2], l: f[2], sc: COR[br[4]] }, f: +f[11], hist: [] };
@@ -461,10 +527,11 @@ estudiantesve|Académicos de Mérida|AMR|Mérida|1|3|c|wrww|rwrr|e,ls,livro,wrr,
   X('Salzburgo', 'Salzburg', 'Salzburgo', 'Salisburgo', 'Salzbourg'); X('Praga', 'Prague', 'Praga', 'Praga', 'Prague'); X('Copenhague', 'Copenhagen', 'Copenhague', 'Copenaghen', 'Copenhague'); X('Berna', 'Bern', 'Berna', 'Berna', 'Berne');
   X('Zagreb', 'Zagreb', 'Zagreb', 'Zagabria', 'Zagreb'); X('Belgrado', 'Belgrade', 'Belgrado', 'Belgrado', 'Belgrade'); X('Varsóvia', 'Warsaw', 'Varsovia', 'Varsavia', 'Varsovie'); X('Budapeste', 'Budapest', 'Budapest', 'Budapest', 'Budapest'); X('Nicósia', 'Nicosia', 'Nicosia', 'Nicosia', 'Nicosie');
   X('Nuremberg', 'Nuremberg', 'Núremberg', 'Norimberga', 'Nuremberg'); X('Padova', 'Padua', 'Padua', 'Padova', 'Padoue'); X('Mantova', 'Mantua', 'Mantua', 'Mantova', 'Mantoue');
+  X('Riade', 'Riyadh', 'Riad', 'Riad', 'Riyad'); X('Jidá', 'Jeddah', 'Yeda', 'Gedda', 'Djeddah'); X('Pyongyang', 'Pyongyang', 'Pionyang', 'Pyongyang', 'Pyongyang'); X('Teerã', 'Tehran', 'Teherán', 'Teheran', 'Téhéran'); X('Cairo', 'Cairo', 'El Cairo', 'Il Cairo', 'Le Caire'); X('Túnis', 'Tunis', 'Túnez', 'Tunisi', 'Tunis'); X('Pretória', 'Pretoria', 'Pretoria', 'Pretoria', 'Pretoria'); X('Joanesburgo', 'Johannesburg', 'Johannesburgo', 'Johannesburg', 'Johannesburg'); X('Cidade do México', 'Mexico City', 'Ciudad de México', 'Città del Messico', 'Mexico'); X('Nova York', 'New York', 'Nueva York', 'New York', 'New York');   // (9.4.0)
   // os países dos convidados: [nome, a bandeira (h/v e as faixas, de cima para baixo ou da esquerda para a direita), de onde vêm os nomes dos jogadores]
   const PAISES = {
     PT: [X('Portugal', 'Portugal', 'Portugal', 'Portogallo', 'Portugal'), ['v', '#1f8a4d', '#1f8a4d', '#c8202e', '#c8202e', '#c8202e'], 'BR'], NL: [X('Países Baixos', 'Netherlands', 'Países Bajos', 'Paesi Bassi', 'Pays-Bas'), ['h', '#c8202e', '#f4f4f0', '#2a4fa8'], 'DE'],
-    BE: [X('Bélgica', 'Belgium', 'Bélgica', 'Belgio', 'Belgique'), ['v', '#1c1c1f', '#f2c230', '#c8202e'], 'FR'], TR: [X('Turquia', 'Türkiye', 'Turquía', 'Turchia', 'Turquie'), ['h', '#c8202e', '#f4f4f0', '#c8202e'], 'DE'],
+    BE: [X('Bélgica', 'Belgium', 'Bélgica', 'Belgio', 'Belgique'), ['v', '#1c1c1f', '#f2c230', '#c8202e'], 'FR'], TR: [X('Turquia', 'Türkiye', 'Turquía', 'Turchia', 'Turquie'), ['h', '#c8202e'], 'DE', ['lua', '#f4f4f0', 0.42, 0.5, 0.3, '#c8202e']],
     SC: [X('Escócia', 'Scotland', 'Escocia', 'Scozia', 'Écosse'), ['h', '#2a4fa8', '#f4f4f0', '#2a4fa8'], 'EN'], GR: [X('Grécia', 'Greece', 'Grecia', 'Grecia', 'Grèce'), ['h', '#2a4fa8', '#f4f4f0', '#2a4fa8', '#f4f4f0', '#2a4fa8'], 'IT'],
     AT: [X('Áustria', 'Austria', 'Austria', 'Austria', 'Autriche'), ['h', '#c8202e', '#f4f4f0', '#c8202e'], 'DE'], CZ: [X('Tchéquia', 'Czechia', 'Chequia', 'Cechia', 'Tchéquie'), ['h', '#f4f4f0', '#2a4fa8', '#c8202e'], 'DE'],
     UA: [X('Ucrânia', 'Ukraine', 'Ucrania', 'Ucraina', 'Ukraine'), ['h', '#2a6fc8', '#f2c230'], 'DE'], DK: [X('Dinamarca', 'Denmark', 'Dinamarca', 'Danimarca', 'Danemark'), ['h', '#c8202e', '#c8202e', '#f4f4f0', '#c8202e', '#c8202e'], 'DE'],
@@ -475,9 +542,44 @@ estudiantesve|Académicos de Mérida|AMR|Mérida|1|3|c|wrww|rwrr|e,ls,livro,wrr,
     UY: [X('Uruguai', 'Uruguay', 'Uruguay', 'Uruguay', 'Uruguay'), ['h', '#f4f4f0', '#5fa8e0', '#f4f4f0', '#5fa8e0', '#f4f4f0'], 'AR'], PY: [X('Paraguai', 'Paraguay', 'Paraguay', 'Paraguay', 'Paraguay'), ['h', '#c8202e', '#f4f4f0', '#2a4fa8'], 'AR'],
     EC: [X('Equador', 'Ecuador', 'Ecuador', 'Ecuador', 'Équateur'), ['h', '#f2c230', '#f2c230', '#2a4fa8', '#c8202e'], 'CO'], PE: [X('Peru', 'Peru', 'Perú', 'Perù', 'Pérou'), ['v', '#c8202e', '#f4f4f0', '#c8202e'], 'CO'],
     VE: [X('Venezuela', 'Venezuela', 'Venezuela', 'Venezuela', 'Venezuela'), ['h', '#f2c230', '#2a4fa8', '#c8202e'], 'CO'],
+    // (9.4.0) os países dos clubes de fora da Europa e da América do Sul, para os Mundiais de clubes (mundialClubes.js). O 4º campo é o desenho em cima das faixas: [o que, a cor, x, y, tamanho]
+    SA: [X('Arábia Saudita', 'Saudi Arabia', 'Arabia Saudita', 'Arabia Saudita', 'Arabie saoudite'), ['h', '#1f7a3a'], 'ARAB', ['barra', '#f4f4f0', 0.5, 0.68, 0.56]], JP: [X('Japão', 'Japan', 'Japón', 'Giappone', 'Japon'), ['h', '#f4f4f0'], 'JP', ['disco', '#d01c2a', 0.5, 0.5, 0.3]],
+    KR: [X('Coreia do Sul', 'South Korea', 'Corea del Sur', 'Corea del Sud', 'Corée du Sud'), ['h', '#f4f4f0'], 'KR', ['duplo', '#d01c2a', 0.5, 0.5, 0.26, '#1d3f9a']], KP: [X('Coreia do Norte', 'North Korea', 'Corea del Norte', 'Corea del Nord', 'Corée du Nord'), ['h', '#1d3f9a', '#f4f4f0', '#c8202e', '#c8202e', '#c8202e', '#f4f4f0', '#1d3f9a'], 'KR', ['disco', '#f4f4f0', 0.35, 0.5, 0.17]],
+    AE: [X('Emirados Árabes', 'United Arab Emirates', 'Emiratos Árabes', 'Emirati Arabi', 'Émirats arabes unis'), ['h', '#1f7a3a', '#f4f4f0', '#1c1c1f'], 'ARAB', ['mastro', '#c8202e', 0, 0, 0.26]], QA: [X('Catar', 'Qatar', 'Catar', 'Qatar', 'Qatar'), ['h', '#8a1538'], 'ARAB', ['mastro', '#f4f4f0', 0, 0, 0.3]],
+    IR: [X('Irã', 'Iran', 'Irán', 'Iran', 'Iran'), ['h', '#1f8a3a', '#f4f4f0', '#d01c2a'], 'IR', ['disco', '#d01c2a', 0.5, 0.5, 0.12]], AU: [X('Austrália', 'Australia', 'Australia', 'Australia', 'Australie'), ['h', '#1d2f7a'], 'ANG', ['ilha', '#f4f4f0', 0.25, 0.28, 0.5, '#d01c2a']],
+    CN: [X('China', 'China', 'China', 'Cina', 'Chine'), ['h', '#d01c2a'], 'CN', ['disco', '#f2d02a', 0.24, 0.32, 0.14]], EG: [X('Egito', 'Egypt', 'Egipto', 'Egitto', 'Égypte'), ['h', '#c8202e', '#f4f4f0', '#1c1c1f'], 'ARAB', ['disco', '#c9a227', 0.5, 0.5, 0.12]],
+    MA: [X('Marrocos', 'Morocco', 'Marruecos', 'Marocco', 'Maroc'), ['h', '#c8202e'], 'ARAB', ['disco', '#1f7a3a', 0.5, 0.5, 0.16]], TN: [X('Tunísia', 'Tunisia', 'Túnez', 'Tunisia', 'Tunisie'), ['h', '#c8202e'], 'ARAB', ['duplo', '#f4f4f0', 0.5, 0.5, 0.26, '#f4f4f0']],
+    ZA: [X('África do Sul', 'South Africa', 'Sudáfrica', 'Sudafrica', 'Afrique du Sud'), ['h', '#d01c2a', '#f4f4f0', '#1f7a3a', '#f4f4f0', '#1d2f7a'], 'AFRA', ['mastro', '#1c1c1f', 0, 0, 0.2]], CD: [X('RD Congo', 'DR Congo', 'RD Congo', 'RD Congo', 'RD Congo'), ['h', '#3a9ad8'], 'AFRF', ['barra', '#d01c2a', 0.5, 0.5, 1]],
+    MX: [X('México', 'Mexico', 'México', 'Messico', 'Mexique'), ['v', '#1f7a3a', '#f4f4f0', '#c8202e'], 'LAT', ['disco', '#8a5a2b', 0.5, 0.5, 0.14]], US: [X('Estados Unidos', 'United States', 'Estados Unidos', 'Stati Uniti', 'États-Unis'), ['h', '#c8202e', '#f4f4f0', '#c8202e', '#f4f4f0', '#c8202e', '#f4f4f0', '#c8202e'], 'ANG', ['canto', '#1d2f6a', 0, 0, 0.44]],
+    CR: [X('Costa Rica', 'Costa Rica', 'Costa Rica', 'Costa Rica', 'Costa Rica'), ['h', '#1d3f9a', '#f4f4f0', '#c8202e', '#c8202e', '#f4f4f0', '#1d3f9a'], 'LAT'], NZ: [X('Nova Zelândia', 'New Zealand', 'Nueva Zelanda', 'Nuova Zelanda', 'Nouvelle-Zélande'), ['h', '#1d2f7a'], 'ANG', ['ilha', '#f4f4f0', 0.25, 0.28, 0.5, '#d01c2a']],
+    NC: [X('Nova Caledônia', 'New Caledonia', 'Nueva Caledonia', 'Nuova Caledonia', 'Nouvelle-Calédonie'), ['h', '#1d3f9a', '#c8202e', '#1f8a3a'], 'FR', ['disco', '#f2d02a', 0.38, 0.5, 0.22]], PG: [X('Papua-Nova Guiné', 'Papua New Guinea', 'Papúa Nueva Guinea', 'Papua Nuova Guinea', 'Papouasie-Nouvelle-Guinée'), ['v', '#1c1c1f', '#c8202e'], 'ANG', ['disco', '#f2d02a', 0.72, 0.34, 0.12]],
   };
   const SUL = ['UY', 'PY', 'EC', 'PE', 'VE'];
-  window.LigasB = { LISTAS, FORA, TIMES, CASAS, SIMBOLOS, PAISES, SUL, kit };
+  // (9.4.0) a confederação dos países que não são da Europa nem da América do Sul: as (Ásia), af (África), na (América do Norte e Central), oc (Oceania)
+  const CONF = { SA: 'as', JP: 'as', KR: 'as', KP: 'as', AE: 'as', QA: 'as', IR: 'as', AU: 'as', CN: 'as', EG: 'af', MA: 'af', TN: 'af', ZA: 'af', CD: 'af', MX: 'na', US: 'na', CR: 'na', NZ: 'oc', NC: 'oc', PG: 'oc' };
+  // ------------------------------------------------------------------ (9.4.0) OS NOMES DOS JOGADORES dos países sem liga no jogo (o serieb.js e o selecoes.js usam)
+  const sp = (s) => s.split(',');
+  const NOMES_J = {
+    LAT: { p: sp('Federico,Luis,Rodrigo,Facundo,Darwin,Nahitan,José,Giorgian,Ronald,Manuel,Jhon,Moisés,Piero,Kendry,Gonzalo,Brian,Hirving,Edson,Raúl,Santiago,Yeferson,Salomón,Jefferson,Christian,Alexis,Miguel,Julio,Gustavo'),
+      s: sp('Valverde,Araujo,Bentancur,Ugarte,Olivera,Giménez,Caicedo,Hincapié,Plata,Valencia,Estupiñán,Almada,Sanabria,Alderete,Enciso,Gómez,Lozano,Álvarez,Jiménez,Montes,Vásquez,Rondón,Soteldo,Herrera,Peña,Carrillo,Advíncula,Cueva,Lapadula,Ruidíaz,Machís'), a: [], pa: 0 },
+    ARAB: { p: sp('Achraf,Hakim,Youssef,Sofyan,Azzedine,Brahim,Nayef,Mohamed,Omar,Mostafa,Riyad,Ismaël,Saud,Salem,Firas,Akram,Almoez,Hassan,Abdullah,Yassine,Bilal,Karim'),
+      s: sp('Hakimi,Ziyech,En-Nesyri,Amrabat,Ounahi,Díaz,Aguerd,Salah,Marmoush,Trézéguet,Mahrez,Bennacer,Aït-Nouri,Abdulhamid,Al-Dawsari,Al-Buraikan,Afif,Ali,Al-Haydos,Bounou,Elneny,Hegazy,Saïss,Belaïli'), a: [], pa: 0 },
+    AFRF: { p: sp('Sadio,Kalidou,Ismaïla,Nicolas,Franck,Sébastien,Seko,Idrissa,Édouard,Pape,Habib,Chancel,Cédric,Yoane,Simon,Arthur,Gaël,Wilfried,Serhou,Lamine'),
+      s: sp('Mané,Koulibaly,Sarr,Pépé,Kessié,Haller,Fofana,Gueye,Mendy,Diallo,Diarra,Mbemba,Bakambu,Wissa,Banza,Masuaku,Kakuta,Adingra,Zaha,Guirassy,Camara,Ndiaye,Touré,Kouassi'), a: [], pa: 0 },
+    AFRA: { p: sp('Mohammed,Thomas,Jordan,Antoine,Iñaki,Kamaldeen,Tariq,Daniel,Percy,Teboho,Themba,Lyle,Ronwen,Evidence,Relebohile,Thapelo,Kwame,Kofi,Yaw,Sipho'),
+      s: sp('Kudus,Partey,Ayew,Semenyo,Williams,Sulemana,Lamptey,Amartey,Tau,Mokoena,Zwane,Foster,Williams,Makgopa,Mofokeng,Morena,Asante,Mensah,Boateng,Owusu,Ndlovu,Dlamini'), a: [], pa: 0 },
+    JP: { p: sp('Kaoru,Takefusa,Wataru,Daichi,Ritsu,Takumi,Ko,Ayase,Kyogo,Hidemasa,Takehiro,Yuki,Junya,Shuto,Daizen,Zion,Hiroki,Keito,Kota,Ao'),
+      s: sp('Mitoma,Kubo,Endo,Kamada,Doan,Minamino,Itakura,Ueda,Furuhashi,Morita,Tomiyasu,Soma,Ito,Machida,Maeda,Suzuki,Nakamura,Takai,Tanaka,Sano'), a: [], pa: 0 },
+    KR: { p: sp('Heung-min,Kang-in,Min-jae,Hee-chan,Jae-sung,Gue-sung,In-beom,Seung-ho,Young-woo,Jin-su,Hyeon-woo,Ui-jo,Woo-yeong,Jun-ho,Sang-ho,Seol,Tae-hwan'),
+      s: sp('Son,Lee,Kim,Hwang,Cho,Paik,Jung,Seol,Jo,Oh,Bae,Moon,Park,Choi,Yang,Han'), a: [], pa: 0 },
+    IR: { p: sp('Mehdi,Sardar,Alireza,Saeid,Saman,Ali,Ehsan,Milad,Morteza,Hossein,Ramin,Majid,Omid,Mohammad,Shoja,Karim'),
+      s: sp('Taremi,Azmoun,Jahanbakhsh,Ezatolahi,Ghoddos,Gholizadeh,Hajsafi,Mohammadi,Pouraliganji,Kanaani,Rezaeian,Hosseini,Beiranvand,Noorollahi,Khalilzadeh,Ansarifard'), a: [], pa: 0 },
+    ANG: { p: sp('Christian,Weston,Tyler,Gio,Antonee,Folarin,Ricardo,Alphonso,Jonathan,Cyle,Tajon,Stephen,Ismael,Jackson,Harry,Mathew,Aaron,Riley,Chris,Liberato,Matt,Sarpreet,Elijah'),
+      s: sp('Pulisic,McKennie,Adams,Reyna,Robinson,Balogun,Pepi,Davies,David,Larin,Buchanan,Eustáquio,Koné,Irvine,Souttar,Leckie,Mooy,McGree,Wood,Cacace,Garbett,Singh,Just,Smith,Brown'), a: [], pa: 0 },
+    CN: { p: sp('Wei,Lei,Jun,Hao,Xizhe,Linpeng,Yuning,Shaocong,Chenjie,Yongjing,Haiyang,Guangtai,Tianyi,Zhurun,Peng,Yang'),
+      s: sp('Wu,Zhang,Li,Wang,Liu,Chen,Jiang,Zhu,Xu,Gao,Lin,Wei,Yan,Tang,He,Yin'), a: [], pa: 0 },
+  };
+  window.LigasB = { CONF, NOMES_J, LISTAS, FORA, TIMES, CASAS, SIMBOLOS, PAISES, SUL, kit };
   window.FutebolJS = window.FutebolJS || {};
   window.FutebolJS.registrarFase && window.FutebolJS.registrarFase({ id: 'ligasB', nome: 'Segundas divisões', nucleoMinimo: '7.1', iniciar: async () => {}, LigasB: window.LigasB });
 })();

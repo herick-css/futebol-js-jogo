@@ -95,6 +95,23 @@
       L.caixa(0.15, 0.035, 0.15, COR.ouro, 0, 0.563, 0); L.caixa(0.1, 0.03, 0.1, COR.ouro2, 0, 0.595, 0);
       L.caixa(0.174, 0.03, 0.07, COR.ouro3, 0, 0.53, 0.03); L.caixa(0.07, 0.035, 0.174, COR.ouro3, -0.02, 0.5, 0); L.caixa(0.154, 0.02, 0.05, COR.ouro3, 0, 0.565, -0.03);   // os continentes em relevo
       base = 0.105; baseH = 0.13;
+    } else if (tipo === 'inter') {                                               // (9.4.0) a Copa Intercontinental: a base escura em degraus, seis colunas (uma por continente, com o friso da cor dele) e o globo de prata em cima
+      L.caixa(0.26, 0.06, 0.26, 0x10222e, 0, 0.03, 0); L.caixa(0.265, 0.012, 0.265, COR.prata, 0, 0.066, 0); L.caixa(0.22, 0.05, 0.22, 0x173242, 0, 0.097, 0); L.caixa(0.19, 0.03, 0.19, COR.prata2, 0, 0.137, 0);
+      L.caixa(0.05, 0.26, 0.05, COR.prata2, 0, 0.27, 0); const C6 = [0x2f6fe0, 0xf2c230, 0xe0483a, 0x2fa35a, 0xee8a2c, 0x46c8dc];
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, gr = -a * 180 / Math.PI, c = Math.cos(a), s = Math.sin(a); L.caixa(0.022, 0.22, 0.03, COR.prata, c * 0.082, 0.262, s * 0.082, null, [0, gr, 0]); L.caixa(0.008, 0.15, 0.016, C6[i], c * 0.095, 0.262, s * 0.095, null, [0, gr, 0]); L.caixa(0.03, 0.05, 0.034, COR.prata2, c * 0.095, 0.392, s * 0.095, null, [0, gr, 0]); L.caixa(0.018, 0.07, 0.026, COR.prata, c * 0.112, 0.446, s * 0.112, null, [0, gr, 0]); }
+      L.caixa(0.2, 0.022, 0.2, COR.prata2, 0, 0.374, 0); extra = [];
+      const r = 0.105, gl = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), new THREE.MeshLambertMaterial({ color: 0xa8b2be, flatShading: true })); gl.position.set(0, 0.5, 0); extra.push(gl);
+      for (const [x, y, z, w, h] of [[0.07, 0.03, 0.055, 0.06, 0.05], [0.085, -0.03, -0.03, 0.05, 0.06], [-0.075, 0.025, 0.045, 0.06, 0.05], [-0.06, -0.02, -0.07, 0.07, 0.06], [0.01, 0.07, -0.06, 0.07, 0.04], [0.02, -0.045, 0.085, 0.06, 0.04]]) L.caixa(0.04, h, w, COR.ouro, x, 0.5 + y, z, null, [0, -Math.atan2(z, x) * 180 / Math.PI, 0]);   // os continentes em ouro
+      base = 0.13; baseH = 0.12;
+    } else if (tipo === 'mclub') {                                               // (9.4.0) o Mundial de Clubes: a base cor de vinho com 32 pontos de ouro (um por clube), o pé que abre e a bola de ouro dentro de dois anéis cruzados
+      L.caixa(0.3, 0.075, 0.3, 0x3a1030, 0, 0.0375, 0); L.caixa(0.306, 0.012, 0.306, COR.ouro, 0, 0.081, 0); L.caixa(0.25, 0.04, 0.25, 0x4c1740, 0, 0.107, 0); L.caixa(0.21, 0.018, 0.21, COR.ouro3, 0, 0.136, 0);
+      for (let l = 0; l < 4; l++) for (let i = 0; i < 8; i++) { const p = -0.122 + i * 0.0349; const [x, z] = l === 0 ? [0.151, p] : l === 1 ? [-0.151, p] : l === 2 ? [p, 0.151] : [p, -0.151]; L.caixa(l < 2 ? 0.01 : 0.013, 0.013, l < 2 ? 0.013 : 0.01, COR.ouro3, x, 0.038, z); }
+      L.caixa(0.13, 0.04, 0.13, COR.ouro2, 0, 0.165, 0); L.caixa(0.085, 0.07, 0.085, COR.ouro, 0, 0.22, 0); L.caixa(0.06, 0.08, 0.06, COR.ouro2, 0, 0.294, 0); L.caixa(0.1, 0.03, 0.1, COR.ouro, 0, 0.345, 0); L.caixa(0.14, 0.022, 0.14, COR.ouro3, 0, 0.371, 0);
+      const yB = 0.54, R1 = 0.176, anel = (R, esp, larg, cor, plano) => { const n = 20, seg = 2 * Math.PI * R / n * 1.12; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, e = esp + (i % 2) * 0.003; if (plano === 'z') L.caixa(larg + (i % 2) * 0.003, seg, e, cor, 0, yB + Math.sin(a) * R, Math.cos(a) * R, null, [-a * 180 / Math.PI, 0, 0]); else L.caixa(e, seg, larg + (i % 2) * 0.003, cor, Math.cos(a) * R, yB + Math.sin(a) * R, 0, null, [0, 0, a * 180 / Math.PI]); } };
+      anel(R1, 0.018, 0.034, COR.ouro, 'z'); anel(R1 - 0.024, 0.014, 0.026, COR.ouro2, 'x');
+      extra = []; const bl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.092, 2), ouroMat()); bl.position.set(0, yB, 0); extra.push(bl);
+      for (const [x, y, z] of [[1, 0.2, 0], [-1, 0.2, 0], [0.3, 0.2, 0.95], [0.3, 0.2, -0.95], [-0.5, -0.5, 0.7], [-0.5, -0.5, -0.7], [0.6, -0.65, 0], [0, 1, 0]]) { const d = Math.hypot(x, y, z), k = 0.079 / d; L.caixa(0.036, 0.036, 0.036, 0x6e2050, x * k, yB + y * k, z * k, null, [Math.asin(y / d) * 0, -Math.atan2(z, x) * 180 / Math.PI, 45]); }   // os gomos da bola
+      base = 0.15; baseH = 0.12;
     } else if (tipo === 'serieb') {
       L.caixa(0.28, 0.09, 0.28, COR.marmore, 0, 0.045, 0); L.caixa(0.285, 0.016, 0.285, COR.ouro, 0, 0.09, 0);
       L.caixa(0.006, 0.04, 0.14, COR.ouro3, 0.141, 0.045, 0);

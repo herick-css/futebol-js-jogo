@@ -105,7 +105,8 @@
     const jan1Ano = (ano) => { const d = dados(); Calendario.garantir(d); return d.calJan + (ano - d.calAno) * 360; };
     const diaDe = (ano, mes, dm) => jan1Ano(ano) + (mes - 1) * 30 + (dm - 1);
     const semana = (dia) => ((dia - 1) % 7 + 7) % 7;                                      // 0 = segunda ... 6 = domingo
-    const clubeJoga = (dia) => { try { const T0 = temp(); return !!(T0 && T0.vagas && T0.vagas.some((v) => (v.dia | 0) === dia)); } catch (e) { return false; } };
+    const clubeJoga = (dia) => { try { const T0 = temp(); return !!(T0 && T0.vagas && T0.vagas.some((v) => (v.dia | 0) === dia)) || noMundialC(T0, dia); } catch (e) { return false; } };
+    const noMundialC = (T0, dia) => ['ic', 'mc'].some((c) => { const C = T0 && T0.copas && T0.copas[c]; if (!C || !C.times || !C.times.includes(pro().clube)) return false; const V = T0.vagas.filter((v) => v.comp === c); return V.length && dia >= V[0].dia - 2 && dia <= V[V.length - 1].dia + 1; });   // (9.4.0) o clube está num Mundial de clubes: a data FIFA espera
     const livre = (dia) => { const w = semana(dia); return w !== 1 && w !== 3 && w !== 5 && !clubeJoga(dia); };   // o clube joga terça, quinta e sábado
     const nomeT = (k) => (TIME_DE[k] ? T(TIME_DE[k].nome) : k);
     function E() {
