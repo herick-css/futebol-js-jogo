@@ -25,6 +25,7 @@
          a barra cai em cima dele e duas pessoas vêm tirar.
      Quanto maior o atributo, mais difícil o aparelho (até +25% no 10).
    - Salva em historia.cidade: academia = { conheceuDiego, conheceuFernanda, acessoAte, personalAte, treinoDia, treinos, total }.
+   - (9.5.0, pedido do Herick) No supino, quem ajuda fica nas pontas da barra.
    ===================================================================== */
 (function () {
   'use strict';
@@ -716,7 +717,7 @@
     function pontoFer(tipo, q) {
       if (tipo === 'esteira') return { x: q.x + 0.9, z: q.z - 1.6 };              // na frente do painel (longe da câmera)
       if (tipo === 'abdominal') return { x: q.x + 1.1, z: q.z - 0.6 };
-      return { x: q.x + 1.05, z: q.z - 0.7 };                                    // do outro lado do banco (a câmera fica no oeste)
+      return { x: q.x + 1.4, z: q.z - 0.7 };                                     // do outro lado do banco (a câmera fica no oeste)
     }
     const virarPara = (A, x, z) => { A.yaw = A.yawAlvo = Math.atan2(-(z - A.z), x - A.x); };
 
@@ -752,7 +753,7 @@
         if (G.fase === 'ok') {
           const k = suave(G.ta / 0.7);                                   // devolve a barra no suporte e senta
           if (G.ta < 0.7) { poseSupino(J, q, 1); const [e, d] = maos(J); q.barra.position.set(lerpN((e.x + d.x) / 2, q.rack.x, k), lerpN((e.y + d.y) / 2 + 0.03, q.rack.y, k), lerpN((e.z + d.z) / 2, q.rack.z, k)); }
-          else { const k2 = suave((G.ta - 0.7) / 0.7); q.barra.position.set(q.rack.x, q.rack.y, q.rack.z); poseSupino(J, q, 1, { th: lerpN(Math.PI / 2, 0.05, k2), z: q.z + 0.32 - 0.25 * k2 });
+          else { const k2 = suave((G.ta - 0.7) / 0.7); q.barra.position.set(q.rack.x, q.rack.y, q.rack.z); poseSupino(J, q, 1, { th: lerpN(Math.PI / 2, 0.05, k2), z: q.z + 0.32 - 0.04 * k2 });
             if (k2 >= 1) { const m2 = J.m; bracos(J, [1.35, 0.2, -1.3, 2.0]); m2.bracoE.rotation.z = m2.bracoD.rotation.z = 0.25 + Math.sin(G.ta * 6) * 0.05; usarCabeca(m2, 0.1); } }
           return;
         }
@@ -890,7 +891,7 @@
     async function socorroSupino(q) {
       const G = M.mg, cands = [M.fer, ...M.npcs.filter((P) => P.tipo === 'vaga' || P.tipo === 'rosca')].filter(Boolean).slice(0, 2);
       // os dois lados da barra; cada um chega pelo seu lado (a "entrada" fica um pouco mais longe do banco) contornando os aparelhos
-      const lados = [{ x: q.x - 0.62, z: q.z - 0.35, ax: q.x - 1.25 }, { x: q.x + 0.62, z: q.z - 0.35, ax: q.x + 1.25 }];
+      const lados = [{ x: q.x - 1.3, z: q.z - 0.38, ax: q.x - 1.5 }, { x: q.x + 1.3, z: q.z - 0.38, ax: q.x + 1.5 }];   // (9.5.0) nas pontas da barra (antes ficavam dentro dos pesos e do suporte)
       const comp = (P, L) => { const r = rotaLivre(P.x, P.z, L.ax, L.z); let c = 0, px = P.x, pz = P.z; for (const [x, z] of r) { c += Math.hypot(x - px, z - pz); px = x; pz = z; } return { r, c }; };
       let ordem = [0, 1];                                                   // quem vai para cada lado: o menor caminho somado (a Fernanda do outro lado do banco fica do lado dela)
       if (cands.length === 2) { const a = comp(cands[0], lados[0]).c + comp(cands[1], lados[1]).c, b = comp(cands[0], lados[1]).c + comp(cands[1], lados[0]).c; if (b < a) ordem = [1, 0]; }

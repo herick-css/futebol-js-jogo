@@ -248,7 +248,7 @@
     const ap = o.apPres || gerarAparencia(sementeDe('presidente|' + (PARTIDA.timesObj[0].id || '')), 'M'), m = makeAthlete({ camisa: '#2b3445', listra: '#2b3445', gola: '#f4f4f0', numero: '', calcao: '#23262d', meia: '#23262d', calca: '#23262d', meiao: 2, manga: 1, sola: '#1c1c1f', traje: { tipo: 'social', gravata: '#8a1f2a' }, pele: ap.pele, cabelo: ap.cabelo, estilo: ap.estilo, barba: ap.barba, rosto: ap.rosto, labio: ap.labio, corBarba: ap.corBarba, nome: ' ', fundoNome: 'rgba(0,0,0,0)' });
     vestirTecnico(m, { traje: { tipo: 'social', gravata: '#8a1f2a' } }); const at = por(S, m, x, z, a); at.faz(-1, 'cintura'); at.base = 'cintura'; return at;
   }
-  const por = (S, m, x, z, a) => { if (m.etiqueta) m.etiqueta.visible = false; ATLETAS.delete(m); if (m.raiz.parent) m.raiz.parent.remove(m.raiz); S.g.add(m.raiz); const at = VS.ator(m, x, z, a); S.atores.push(at); (S.soltos = S.soltos || []).push(m); return at; };
+  const por = (S, m, x, z, a) => { if (m.etiqueta) m.etiqueta.visible = false; ATLETAS.delete(m); if (m.raiz.parent) m.raiz.parent.remove(m.raiz); S.g.add(m.raiz); const at = VS.ator(m, x, z, a); S.atores.push(at); at.grupo = S.atores; (S.soltos = S.soltos || []).push(m); return at; };
   function rivalNaPorta(S, p) { const m = bonecoDoBanco(PARTIDA, 1, p.dados, p.role, p.numero, false), a = por(S, m, 0, 4.2, -PI / 2); a.nome = p.name; a.faz(-1, 'cintura'); a.base = 'cintura'; return a; }
   function estreante(S, j, x, z) { const m = bonecoDoBanco(PARTIDA, 0, j, j.pos, 14, false), a = por(S, m, x, z, 0); a.nome = j.nome; a.faz(-1, 'solta'); a.base = 'solta'; return a; }
 
@@ -302,7 +302,7 @@
       if (A.E) { if (R._dan) A.E.faz(agora(), 'danca'); else if (R._lev && A.E.sentado) { A.E.sentado = false; A.E.lug = null; A.E.anda(agora(), [[A.E.x, A.E.z + 1.0]], 1.2, PI / 2, 'grito'); await espera(900); } else A.E.faz(agora(), cen.cena === 'maca' ? 'maca' : A.E.sentado ? 'falaS' : 'fala'); }
       await espera(700); await falar(op[1], op[2], t(op[3], ...(op[5] ? op[5](c) : [])));
       Dialogo.esconder(); if (!Cena.pulando) {                                   // o fim: o time levanta, bate palmas ou grita, e a tela fecha
-        const bom = !(G.intEf || []).some((e) => e.moral < 0); for (const a of S.atores) { a.olho = A.T || null; if (a.tec) a.faz(agora(), 'palmas'); else if (a === A.E && cen.cena === 'maca') { /* fica na maca */ } else a.faz(agora() + a.r * 0.5, a === A.R ? 'cruzados' : a === A.M ? 'palmas' : bom ? (R._lev || c.saldo > 0 ? 'vibra' : a.sentado ? 'palmasS' : 'palmas') : a.sentado ? 'foco' : 'cintura'); if (bom && (R._lev || c.saldo > 0) && a.sentado) a.sentado = false; }
+        const bom = !(G.intEf || []).some((e) => e.moral < 0); for (const a of S.atores) { a.olho = A.T || null; if (a.tec) a.faz(agora(), 'palmas'); else if (a === A.E && cen.cena === 'maca') { /* fica na maca */ } else a.faz(agora() + a.r * 0.5, a === A.R ? 'cruzados' : a === A.M ? 'palmas' : bom ? (R._lev || c.saldo > 0 ? 'vibra' : a.sentado ? 'palmasS' : 'palmas') : a.sentado ? 'foco' : 'cintura'); if (bom && (R._lev || c.saldo > 0) && a.sentado) { a.sentado = false; a.anda(agora() + a.r * 0.5, [[a.x + Math.cos(a.ang) * 0.3, a.z + Math.sin(a.ang) * 0.3]], 1.1, a.ang, 'vibra'); } }   // (9.5.0) quem levanta dá um passo à frente (as pernas ficavam dentro do banco)
         cam = Object.assign({}, geral, { t0: performance.now(), py: 1.9 }); await espera(1700);
       }
     } finally {
@@ -322,5 +322,5 @@
     if (R.lugar && +r.nota >= 7 && Math.random() < 0.6) { out.lugar = R.lugar; out.txt.push(PT.ficaTxt(R.lugarNome)); }
     return out;
   }
-  window.FutebolJS.registrarFase({ id: 'intervalo', nome: 'O vestiário no intervalo', nucleoMinimo: '8.1.4', iniciar: async () => {}, rodar, fechar, linhaConf: (a, b) => t(NT.cf, a, b), CEN, _t: { situacao, sortear, preparar: async () => { [VS, PT] = await Promise.all([Fases.carregar('vestiario'), Fases.carregar('posicaoTime')]); } }, _tx: NT });
+  window.FutebolJS.registrarFase({ id: 'intervalo', nome: 'O vestiário no intervalo', nucleoMinimo: '9.5.0', iniciar: async () => {}, rodar, fechar, linhaConf: (a, b) => t(NT.cf, a, b), CEN, _t: { situacao, sortear, preparar: async () => { [VS, PT] = await Promise.all([Fases.carregar('vestiario'), Fases.carregar('posicaoTime')]); } }, _tx: NT });
 })();

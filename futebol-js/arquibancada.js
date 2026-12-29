@@ -11,6 +11,7 @@
      'letras' as três letras na ordem errada.
    - O jogador da faixa é você (se o nome é seu mesmo e a torcida é a do seu time) ou o destaque do time.
    - Desempenho: o pedaço de arquibancada é 1 malha, a torcida de trás é 1 chamada (multidao.js) e de perto são até 14 bonecos.
+   - (9.5.0, pedido do Herick) A fila da frente fica a 22 cm do degrau e o público deixa espaço para os personagens.
    ===================================================================== */
 (function () {
   'use strict';
@@ -70,7 +71,7 @@
     for (let f = 0; f < N; f++) for (let i = 0; i < 31; i++) { const z = -12.4 + i * 0.82 + (f % 2) * 0.12; n++; if (vazio(f, z) || r(n) < 0.05) continue; const m = modos[Math.floor(r(n + 0.3) * modos.length)]; L.push({ x: xDe(f) + 0.12, y: yDe(f), z, ang: (r(n + 0.7) - 0.5) * 0.5, modo: m, cam: MU.camisaDe(op.quem.cores, r(n * 1.9)), ritmo: 0.6, esc: 0.95 + r(n * 2.3) * 0.1 }); }
     for (let f = 0; f < 6; f++) for (let i = 0; i < 42; i++) { n++; if (r(n) < 0.12) continue; L.push({ x: xt - f * 1.0 + 0.1, y: yt + 3.85 + f * 0.62, z: -17 + i * 0.82, ang: 0, modo: ['canta', 'pula', 'palmas', 'parado'][n % 4], cam: MU.camisaDe(op.quem.cores, r(n * 1.9)), ritmo: 0.6 }); }
     S.gente = S.mais(MU.criar({ lista: L, semente: 11 })); S.lista = L;
-    S.fa = (n0, f, z, o2) => { const a = S.pessoa((o2 && o2.m) || op.figurante(o2 && o2.k ? o2.k : op.quem.k, n0), xDe(f) + 0.12, z, (o2 && o2.ang) || 0, { y0: yDe(f) }); a.f = f; return a; };
+    S.fa = (n0, f, z, o2) => { const a = S.pessoa((o2 && o2.m) || op.figurante(o2 && o2.k ? o2.k : op.quem.k, n0), xDe(f) + 0.22, z, (o2 && o2.ang) || 0, { y0: yDe(f) }); a.f = f; return a; };
     return S;
   }
   // o cartaz de dois lados na mão (a frente e o verso)
@@ -78,19 +79,19 @@
     o = o || {}; const w = o.w || 1.36, h = o.h || 0.7, P = MU.placas(512), c = o.cores || [['#f6f1dc', '#b3202a'], ['#ffe36a', '#1b1d22'], ['#f4f4f0', '#1f5bc4'], ['#ffd1dc', '#7a1f3d'], ['#d8f0c8', '#1f5a2a']][Math.floor(Math.random() * 5)];
     const arte = (txt) => (g, W, H) => { g.fillStyle = c[0]; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 2; g.strokeRect(3, 3, W - 6, H - 6); P.texto(CH.quebra(txt, txt.length > 24 ? 15 : 12), null, c[1], { enche: 0.86, larg: 0.88 })(g, W, H); };
     P.poe(w, h, [0.012, 0, 0], PI / 2, arte(frente), { px: 170 }); if (verso) P.poe(w, h, [-0.012, 0, 0], -PI / 2, arte(verso), { px: 170 });
-    const g = P.pronta(), b = new Lote(); b.caixa(0.014, h, w, 0xd8cfae, 0, 0, 0); g.add(b.malha(MAT_CORES)); g.position.set(0.27, 1.76 + h / 2 - 0.07, 0); a.m.raiz.add(g); a.placa = g; return g;
+    const g = P.pronta(), b = new Lote(); b.caixa(0.014, h, w, 0xd8cfae, 0, 0, 0); g.add(b.malha(MAT_CORES)); g.position.set(0.335, 1.76 + h / 2 - 0.07, 0); a.m.raiz.add(g); a.placa = g; return g;
   }
-  const vira = (g, tt, em) => { const k = suave((tt - em) / 0.42); g.rotation.y = PI * k; g.position.y = g.userData.y + sin(k * PI) * 0.12; };
+  const vira = (g, tt, em) => { const k = suave((tt - em) / 0.42); g.rotation.y = PI * k; g.position.y = g.userData.y + sin(k * PI) * 0.4; };   // (9.5.0) sobe acima do cabelo antes de virar
   const nomeCurto = (n) => { const L = String(n || '').trim().split(/\s+/); return (L.length > 1 && L[0].length < 4 ? L.slice(0, 2).join(' ') : L[0] || '').toUpperCase().slice(0, 12); };
 
   const CENAS = {
     // três cartazes, três cortes: a frente, a virada, o verso
     cartazes(op) {
-      const nome = nomeCurto(op.jogador && op.jogador.nome), L = embaralha(PARES.filter((p) => nome || p[0].indexOf('{0}') < 0)).slice(0, 3), ZS = [-5.2, 0.4, 5.4], S = setor(op, { vazio: (f, z) => f === 0 && ZS.some((q) => Math.abs(z - q) < 1.75) || f === 1 && ZS.some((q) => Math.abs(z - q) < 1.0) });
+      const nome = nomeCurto(op.jogador && op.jogador.nome), L = embaralha(PARES.filter((p) => nome || p[0].indexOf('{0}') < 0)).slice(0, 3), ZS = [-5.2, 0.4, 5.4], S = setor(op, { vazio: (f, z) => f === 0 && ZS.some((q) => Math.abs(z - q) < 2.2) || f === 1 && ZS.some((q) => Math.abs(z - q) < 1.0) });
       if (nome && !L.some((p) => p[0].indexOf('{0}') >= 0)) { const c = PARES.filter((p) => p[0].indexOf('{0}') >= 0); L[1] = c[Math.floor(Math.random() * c.length)]; }
       if (RM && op.jogador && op.jogador.mdo) { const m = embaralha(RM.CARTAZES); L[0] = m[0]; L[1] = m[1]; }
       const D = 3.25, G = L.map((p, i) => { const z = ZS[i], a = S.fa(200 + i * 7 + Math.floor(Math.random() * 60), 0, z); a.faz(-1, 'cartaz'); a.faz(i * D + D - 0.55, 'cartaz'); const g = cartaz(a, t(p[0], nome), t(p[1], nome)); g.userData.y = g.position.y; g.userData.em = i * D + 1.55;
-        const v1 = S.fa(260 + i * 5, 0, z - 1.15), v2 = S.fa(290 + i * 5, 0, z + 1.15); v1.faz(-1, ['parado', 'canta', 'cruzados'][i]); v1.olho = a; v1.faz(i * D + 1.95, ['palmas', 'vibra', 'cabeca'][i]); v2.faz(-1, ['filma', 'cruzados', 'palmas'][i]); v2.faz(i * D + 2.05, ['vibra', 'palmas', 'canta'][i]); return g; });
+        const v1 = S.fa(260 + i * 5, 0, z - 1.32), v2 = S.fa(290 + i * 5, 0, z + 1.32); v1.faz(-1, ['parado', 'canta', 'cruzados'][i]); v1.olho = a; v1.faz(i * D + 1.95, ['palmas', 'vibra', 'cabeca'][i]); v2.faz(-1, ['filma', 'cruzados', 'palmas'][i]); v2.faz(i * D + 2.05, ['vibra', 'palmas', 'canta'][i]); return g; });
       const y = yDe(0); return { S, dur: D * 3, quadro: (tt) => { for (const g of G) vira(g, tt, g.userData.em); }, cam: S.planos([0, 1, 2].map((i) => [(i + 1) * D, (k) => { const z = ZS[i], s = i % 2 ? -1 : 1; return [3.7 - k * 0.55, y + 1.75 + (i === 2 ? -0.35 : 0.1), z + s * (0.9 - k * 0.6), 0.1, y + 1.62, z]; }])) };
     },
     // a faixa esticada por quatro, com o nome do jogador; as cabeças de papelão sobem atrás dela
@@ -110,48 +111,48 @@
     },
     // o avô com o neto nos ombros
     avo(op) {
-      const S = setor(op, { vazio: (f, z) => f <= 1 && Math.abs(z) < 2.4, modos: ['canta', 'palmas', 'parado', 'acena', 'filma', 'cachecol'] }), y0 = yDe(0), U = op.quem.uni || {}, avo = S.fa(0, 0, 0, { m: pessoa(U, { cabelo: '#d6d6d2', barba: 2, corBarba: '#d6d6d2', estilo: 26, pele: '#bf8159', emb: op.quem.emblema }) }); avo.faz(-1, 'ombros');
-      const neto = S.pessoa(pessoa(U, { cabelo: '#1c140f', estilo: 1, pele: '#bf8159', emb: op.quem.emblema, numero: 10 }), -0.14, 0, 0, { y0: y0 + 1.0 }); neto.m.raiz.scale.setScalar(0.72); neto.faz(-1, 'nosOmbros'); const pin = VS.malha((L) => { const [a, b] = op.quem.cores.map(MU.hexDe); for (const s of [-1, 1]) { L.caixa(0.012, 0.05, 0.12, a, 0.256, 1.56, s * 0.14); L.caixa(0.012, 0.05, 0.12, b, 0.256, 1.5, s * 0.14); } }); neto.m.corpo.add(pin);
-      const bd = S.mais(MU.bandeiras([{ x: 0, y: 0, z: 0, ang: 0, w: 0.62, h: 0.42, alto: 0.72, cel: 0 }], MU.texBandeira(op.quem.cores, op.quem.emblema), 3)), v = [[-1.35, 'palmas', 371], [1.35, 'acena', 374], [-2.3, 'filma', 377], [2.25, 'cachecol', 379]].map(([z, p, n]) => { const a = S.fa(n, 0, z); a.faz(-1, p); if (p === 'cachecol') cachecol(a, op.quem.cores); if (Math.abs(z) < 2) a.olho = (tt) => (tt > 2.4 && tt < 5 ? neto : null); return a; });
-      return { S, dur: 7.4, quadro: (tt) => { const m = sin(tt * 6) * 0.1; bd.malha.position.set(-0.02, y0 + 1.0 + 1.2, 0.4 + m * 0.4); bd.malha.rotation.x = m; avo.vir = 0; }, cam: S.planos([[3.6, (k) => [3.1 - k * 0.4, y0 + 1.3 + k * 0.55, 1.5 - k * 0.8, 0, y0 + 1.45 + k * 0.3, 0]], [7.4, (k) => [2.3 + k * 1.5, y0 + 2.2 + k * 0.1, -0.7 - k * 0.6, -0.1, y0 + 1.95 - k * 0.3, 0.05]]]) };
+      const S = setor(op, { vazio: (f, z) => f <= 1 && Math.abs(z) < 3.4, modos: ['canta', 'palmas', 'parado', 'acena', 'filma', 'cachecol'] }), y0 = yDe(0), U = op.quem.uni || {}, avo = S.fa(0, 0, 0, { m: pessoa(U, { cabelo: '#d6d6d2', barba: 2, corBarba: '#d6d6d2', estilo: 26, pele: '#bf8159', emb: op.quem.emblema }) }); avo.faz(-1, 'ombros');
+      const neto = S.pessoa(pessoa(U, { cabelo: '#1c140f', estilo: 1, pele: '#bf8159', emb: op.quem.emblema, numero: 10 }), -0.14, 0, 0, { y0: y0 + 1.0 }); neto.m.raiz.scale.setScalar(0.72); neto.faz(-1, 'nosOmbros'); neto.levado = { a: avo, de: -1 }; const pin = VS.malha((L) => { const [a, b] = op.quem.cores.map(MU.hexDe); for (const s of [-1, 1]) { L.caixa(0.012, 0.05, 0.12, a, 0.256, 1.56, s * 0.14); L.caixa(0.012, 0.05, 0.12, b, 0.256, 1.5, s * 0.14); } }); neto.m.corpo.add(pin);
+      const bd = S.mais(MU.bandeiras([{ x: 0, y: 0, z: 0, ang: 0, w: 0.62, h: 0.42, alto: 0.72, cel: 0 }], MU.texBandeira(op.quem.cores, op.quem.emblema), 3)), v = [[-1.35, 'palmas', 371], [1.35, 'acena', 374], [-2.4, 'filma', 377], [2.75, 'cachecol', 379]].map(([z, p, n]) => { const a = S.fa(n, 0, z); a.faz(-1, p); if (p === 'cachecol') cachecol(a, op.quem.cores); if (Math.abs(z) < 2) a.olho = (tt) => (tt > 2.4 && tt < 5 ? neto : null); return a; });
+      return { S, dur: 7.4, quadro: (tt) => { const m = sin(tt * 6) * 0.1; bd.malha.position.set(neto.x + 0.1, neto.y0 + 1.3, 0.38 + m * 0.4); bd.malha.rotation.x = m; avo.vir = 0; }, cam: S.planos([[3.6, (k) => [3.1 - k * 0.4, y0 + 1.3 + k * 0.55, 1.5 - k * 0.8, 0, y0 + 1.45 + k * 0.3, 0]], [7.4, (k) => [2.3 + k * 1.5, y0 + 2.2 + k * 0.1, -0.7 - k * 0.6, -0.1, y0 + 1.95 - k * 0.3, 0.05]]]) };
     },
     // três torcedores que não aguentam esperar; no fim, o bloco inteiro pula
     nervoso(op) {
-      const ZS = [-4.6, 0.2, 4.8], S = setor(op, { vazio: (f, z) => f === 0 && ZS.some((q) => Math.abs(z - q) < 1.65), modos: ['parado', 'parado', 'filma', 'palmas', 'parado', 'acena'] }), y0 = yDe(0), P = ['unhas', 'reza', 'radio'];
+      const ZS = [-4.6, 0.2, 4.8], S = setor(op, { vazio: (f, z) => f === 0 && ZS.some((q) => Math.abs(z - q) < 2.05), modos: ['parado', 'parado', 'filma', 'palmas', 'parado', 'acena'] }), y0 = yDe(0), P = ['unhas', 'reza', 'radio'];
       ZS.forEach((z, i) => { const a = S.fa(400 + i * 9, 0, z); a.faz(-1, P[i]); if (i === 2) { a.m.corpo.add(VS.malha((L) => { L.caixa(0.1, 0.24, 0.16, 0x23272e, 0.08, 1.62, 0.33); L.caixa(0.02, 0.14, 0.1, 0xb9bec6, 0.14, 1.62, 0.33); L.caixa(0.015, 0.4, 0.015, 0xc3c8cf, 0.05, 1.92, 0.38); })); } a.faz(8.0, 'vibra'); const v1 = S.fa(430 + i * 4, 0, z - 1.12), v2 = S.fa(450 + i * 4, 0, z + 1.12); v1.faz(-1, ['cruzados', 'parado', 'cabeca'][i]); v2.faz(-1, ['joelhos', 'unhas', 'cruzados'][i] === 'joelhos' ? 'cintura' : ['x', 'unhas', 'cruzados'][i]); v1.faz(8.05, 'vibra'); v2.faz(8.1, 'vibra'); v1.olho = i === 0 ? a : null; });
       let pulou = false; return { S, dur: 10.4, quadro: (tt) => { if (tt > 8 && !pulou) { pulou = true; S.gente.modo((p, i) => ['pula', 'pula', 'canta', 'acena'][i % 4]); } }, cam: S.planos([[2.7, (k) => [2.5 - k * 0.35, y0 + 1.62, ZS[0] + 0.5 - k * 0.3, 0.1, y0 + 1.5, ZS[0]]], [5.4, (k) => [2.4 - k * 0.3, y0 + 1.35 + k * 0.1, ZS[1] - 0.6 + k * 0.3, 0.1, y0 + 1.42, ZS[1]]], [7.9, (k) => [2.4 - k * 0.3, y0 + 1.7, ZS[2] + 0.9 - k * 0.2, 0.1, y0 + 1.55, ZS[2] + 0.05]], [10.4, (k) => [5.4 + k * 1.6, y0 + 2.0 + k * 0.9, 2.2 - k * 1.8, -1.4, y0 + 1.8, 0.4]]]) };
     },
     // o bandeirão: o pano sobe de fileira em fileira por cima das cabeças e depois desce
     bandeirao(op) {
-      const S = setor(op, { modos: ['canta', 'pula', 'cachecol', 'palmas', 'pula'] }), [c1, c2] = op.quem.cores.map(MU.hexDe), cv = document.createElement('canvas'); cv.width = 1024; cv.height = 640; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; const n = 7; for (let i = 0; i < n; i++) { g.fillStyle = css(i % 2 ? c2 : c1); g.fillRect(i * 1024 / n, 0, 1024 / n + 1, 640); } g.fillStyle = css(c1); g.beginPath(); g.arc(512, 320, 270, 0, 7); g.fill(); g.strokeStyle = css(c2); g.lineWidth = 18; g.stroke(); try { desenharEmblema(g, 322, 130, 380, 380, op.quem.emblema); } catch (e) { /* nada */ }
+      const S = setor(op, { vazio: (f, z) => f === 0 && (Math.abs(z + 4.2) < 0.95 || Math.abs(z - 4.4) < 0.95), modos: ['canta', 'pula', 'cachecol', 'palmas', 'pula'] }), [c1, c2] = op.quem.cores.map(MU.hexDe), cv = document.createElement('canvas'); cv.width = 1024; cv.height = 640; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; const n = 7; for (let i = 0; i < n; i++) { g.fillStyle = css(i % 2 ? c2 : c1); g.fillRect(i * 1024 / n, 0, 1024 / n + 1, 640); } g.fillStyle = css(c1); g.beginPath(); g.arc(512, 320, 270, 0, 7); g.fill(); g.strokeStyle = css(c2); g.lineWidth = 18; g.stroke(); try { desenharEmblema(g, 322, 130, 380, 380, op.quem.emblema); } catch (e) { /* nada */ }
       const w = 17, h = 10.6, p = S.mais(MU.pano({ w, h, tex: new THREE.CanvasTexture(cv), amp: 0.34 })), inc = Math.atan2(DY, DX), eixo = new THREE.Group(); S.g.remove(p.malha); eixo.add(p.malha); S.g.add(eixo); p.malha.rotation.z = PI / 2 - inc; const frente = S.fa(471, 0, -4.2), f2 = S.fa(474, 0, 4.4); frente.faz(-1, 'vibra'); f2.faz(-1, 'cachecol'); cachecol(f2, op.quem.cores);
       return { S, dur: 8, som: 1, quadro: (tt) => { const k = suave((tt - 0.5) / 2.4) * (1 - suave((tt - 6.2) / 1.6)), L = h * k; p.malha.visible = k > 0.02; p.malha.scale.y = Math.max(0.02, k); const m = L / 2 + 0.6; eixo.position.set(-cos(inc) * m + 0.5, yDe(0) + 2.3 + sin(inc) * m + sin(tt * 2.6) * 0.05, 0); }, cam: S.planos([[3.4, (k) => [9.5 + k * 2.5, 3.0 + k * 2.6, -7 + k * 4, -3.6, 4.2, 0]], [8, (k) => [12.6 - k * 1.2, 6.0 + k * 1.4, -2.4 + k * 4.2, -4.2, 4.4, 0]]]) };
     },
     // o casal com uma camisa de cada time: discutem, cruzam os braços e fazem as pazes
     casal(op) {
       const S = setor(op, { vazio: (f, z) => (f === 0 && Math.abs(z) < 2.9) || (f === 1 && Math.abs(z) < 0.9), modos: ['parado', 'canta', 'filma', 'palmas', 'acena', 'cachecol'] }), y0 = yDe(0), a = S.fa(491, 0, -0.52), b = S.fa(497, 0, 0.52, { k: op.outro.k });
-      a.faz(-1, 'fala', PI / 2 - 0.25); b.faz(-1, 'cruzados', -PI / 2 + 0.25); b.faz(1.3, 'bravo', -PI / 2 + 0.25); a.faz(1.5, 'cruzados', PI / 2 - 0.25); a.faz(3.0, 'cruzados', -0.35); b.faz(3.0, 'cruzados', 0.35); a.faz(4.9, 'abraca', PI / 2 - 0.2); b.faz(5.0, 'abraca', -PI / 2 + 0.2);
+      a.faz(-1, 'fala', PI / 2 - 0.25); b.faz(-1, 'cruzados', -PI / 2 + 0.25); b.faz(1.3, 'bravo', -PI / 2 + 0.25); a.faz(1.5, 'cruzados', PI / 2 - 0.25); a.faz(3.0, 'cruzados', -0.35); b.faz(3.0, 'cruzados', 0.35); a.anda(4.8, [[a.x - 0.16, -0.36]], 0.9, PI / 2 - 0.1, 'abraca'); b.anda(4.8, [[b.x - 0.16, 0.36]], 0.9, -PI / 2 + 0.1, 'abraca');
       const c = S.fa(503, 1, 0.0); c.faz(-1, 'cruzados'); c.faz(5.6, 'cartaz'); const pl = cartaz(c, T(TX.casa), null, { w: 1.7, h: 0.62 }), py = pl.position.y; pl.visible = false; [-1.75, 1.75].forEach((z, i) => { const v = S.fa(510 + i * 3, 0, z); v.faz(-1, i ? 'filma' : 'cruzados', i ? -0.9 : 0.8); v.olho = i ? a : b; v.faz(5.2, 'palmas', i ? -0.6 : 0.6); });
       return { S, dur: 8.4, quadro: (tt) => { const k = suave((tt - 5.6) / 0.4); pl.visible = k > 0; pl.position.y = mix(py - 0.7, py, k); }, cam: S.planos([[2.9, (k) => [2.75 - k * 0.3, y0 + 1.6, 0.9 - k * 0.5, 0.05, y0 + 1.42, 0]], [8.4, (k) => [2.4 + k * 1.2, y0 + 1.66 + k * 0.35, 0.3 - k * 0.6, 0, y0 + 1.46 + k * 0.36, 0]]]) };
     },
     // o que dorme no meio da festa, até alguém acordar
     soneca(op) {
       const S = setor(op, { vazio: (f, z) => (f === 0 && Math.abs(z) < 2.8) || (f === 1 && Math.abs(z) < 0.9), modos: ['pula', 'canta', 'palmas', 'pula', 'acena', 'canta'] }), y0 = yDe(0), d = S.fa(521, 0, 0); d.x = xDe(0) - 0.12; d.atos[0].x = d.x; d.y0 = y0 + 0.05; d.faz(-1, 'dorme');
-      const e = S.fa(527, 0, 1.12), q = S.fa(531, 0, -1.12); e.faz(-1, 'vibra'); q.faz(-1, 'canta'); e.faz(3.0, 'parado', -PI / 2); e.faz(3.7, 'sacode', -PI / 2); d.faz(4.9, 'vibra'); e.faz(5.1, 'cabeca', -0.8); q.faz(5.2, 'palmas', 0.5); [-2.25, 2.25].forEach((z, i) => S.fa(537 + i * 3, 0, z).faz(-1, i ? 'cachecol' : 'vibra'));
+      const e = S.fa(527, 0, 1.12), q = S.fa(531, 0, -1.12); e.faz(-1, 'vibra'); q.faz(-1, 'canta'); e.anda(2.9, [[e.x - 0.24, 1.0]], 0.7, -PI / 2, 'parado'); e.faz(3.7, 'sacode', -PI / 2); d.faz(4.9, 'vibra'); e.faz(5.1, 'palmas', -0.45); q.faz(5.2, 'palmas', 0.5); [-2.25, 2.25].forEach((z, i) => S.fa(537 + i * 3, 0, z).faz(-1, i ? 'cachecol' : 'vibra'));
       return { S, dur: 7.4, quadro: (tt) => { d.y0 = mix(y0 + 0.05, y0, suave((tt - 4.9) / 0.35)); }, cam: S.planos([[2.8, (k) => [5.2 - k * 2.3, y0 + 2.0 - k * 0.45, 1.8 - k * 1.5, 0, y0 + 1.1, 0]], [4.8, (k) => [2.45, y0 + 1.5, 0.3 - k * 0.2, 0, y0 + 1.15, 0.15]], [7.4, (k) => [2.6 + k * 1.4, y0 + 1.6 + k * 0.2, -0.2 - k * 0.5, 0, y0 + 1.4, 0.1]]]) };
     },
     // as letras na ordem errada: alguém avisa e dois trocam de lugar
     letras(op) {
-      const S = setor(op, { vazio: (f, z) => f === 0 && Math.abs(z) < 3.7 }), y0 = yDe(0), W = T(TX.gol), n = W.length, esp = 1.24, zs = [...W].map((_, i) => ((n - 1) / 2 - i) * esp), ord = n === 4 ? [0, 2, 1, 3] : [2, 1, 0], c = op.quem.cores.map(MU.hexDe);   // de frente, a primeira letra fica em z+
-      const A = [...W].map((l, i) => { const onde = ord.indexOf(i), a = S.fa(550 + i * 6, 0, zs[onde]); a.faz(-1, 'cartazP'); const g = cartaz(a, l, null, { w: 0.84, h: 0.8, cores: [css(c[0]), sobre(c[0])] }); g.position.set(0.47, 1.2, 0); a.i = i; a.onde = onde; return a; });
+      const S = setor(op, { vazio: (f, z) => f === 0 && Math.abs(z) < 3.7 }), y0 = yDe(0), W = T(TX.gol), n = W.length, esp = 1.24, zs = [...W].map((_, i) => ((n - 1) / 2 - i) * esp), ord = n === 4 ? [0, 2, 1, 3] : [1, 0, 2], c = op.quem.cores.map(MU.hexDe);   // de frente, a primeira letra fica em z+
+      const A = [...W].map((l, i) => { const onde = ord.indexOf(i), a = S.fa(550 + i * 6, 0, zs[onde]); a.faz(-1, 'cartazP'); const g = cartaz(a, l, null, { w: 0.74, h: 0.74, cores: [css(c[0]), sobre(c[0])] }); g.position.set(0.44, 1.2, 0); a.i = i; a.onde = onde; return a; });
       const troca = A.filter((a) => a.onde !== a.i), av = S.fa(577, 0, (n === 4 ? 2.55 : 2.0) + 0.55); av.faz(-1, 'palmas'); av.faz(1.5, 'aponta', -PI / 2 + 0.5); av.faz(4.9, 'vibra', 0); S.fa(581, 0, -(n === 4 ? 3.1 : 2.55)).faz(-1, 'filma', 0.5);
-      troca.forEach((a, k) => { a.faz(1.9, 'parado'); a.olho = (tt) => (tt > 1.8 && tt < 2.6 ? av : null); a.anda(2.7, [[a.x + (k ? 0.16 : -0.02) + (k ? 0.28 : -0.24), (zs[a.onde] + zs[a.i]) / 2], [a.x, zs[a.i]]], 1.35, 0, 'cartazP'); }); A.forEach((a) => a.faz(5.4 + a.i * 0.12, 'cartazP'));
+      troca.forEach((a, k) => { a.faz(1.9, 'parado'); a.olho = (tt) => (tt > 1.8 && tt < 2.6 ? av : null); const xk = a.x - (k ? 0.16 : 0.8), d = Math.sign(zs[a.i] - zs[a.onde]); a.anda(2.7, [[xk, zs[a.onde] + d * 0.3], [xk, zs[a.i] - d * 0.3], [a.x - 0.12, zs[a.i]]], 1.35, 0, 'cartazP'); }); A.forEach((a) => a.faz(5.4 + a.i * 0.12, 'cartazP'));   // (9.5.0) as duas letras são vizinhas e uma passa por trás da outra (o G e o L trocavam por cima do O, um deles do lado de fora da grade)
       return { S, dur: 7.8, quadro: (tt) => { for (const a of A) a.placa.position.y = 1.2 + suave((tt - 5.2 - a.i * 0.14) / 0.3) * 0.12 * Math.abs(sin((tt - 5.2) * 5 - a.i * 0.6)); }, cam: S.planos([[2.4, (k) => [3.9 - k * 0.4, y0 + 1.6, 0.8 - k * 0.6, 0.1, y0 + 1.2, 0]], [7.8, (k) => [3.6 + k * 0.9, y0 + 1.7 + k * 0.15, -0.6 + k * 0.6, 0.1, y0 + 1.25, 0]]]) };
     },
   };
   // um torcedor com a cara escolhida (o avô, o neto)
   function pessoa(U, o) { return makeAthlete({ camisa: U.camisa || '#b3202a', listra: U.listra || '#f2f2ee', gola: U.gola || U.listra || '#f2f2ee', numero: o.numero || '', calcao: '#2f3a4f', meia: '#2f3a4f', calca: '#2f3a4f', meiao: 2, manga: 0, sola: '#f2f2ee', pele: o.pele, cabelo: o.cabelo, estilo: o.estilo || 0, barba: o.barba || 0, corBarba: o.corBarba, emblema: o.emb, nome: ' ', fundoNome: 'rgba(0,0,0,0)' }); }
-  function cachecol(a, cores) { const [c, d] = cores.map(MU.hexDe); a.m.raiz.add(VS.malha((L) => { for (let i = 0; i < 9; i++) L.caixa(0.035, 0.19, 0.142, i % 2 ? d : c, 0.12, 1.86, -0.568 + i * 0.142); })); return a; }
+  function cachecol(a, cores) { const [c, d] = cores.map(MU.hexDe); a.m.raiz.add(VS.malha((L) => { for (let i = 0; i < 9; i++) L.caixa(0.035, 0.19, 0.142, i % 2 ? d : c, 0.37, 1.78, -0.568 + i * 0.142); })); return a; }   // (9.5.0) na frente da testa (antes atravessava a cabeça)
   const poses = () => { const PO = VS.PO, sent = PO.foco; if (PO.dorme) return; Object.assign(PO, {
     dorme: (c, a) => { const r = sin(c * 1.4); return Object.assign({}, PO.exausto(c, a), { lean: 0.06 + r * 0.02, cab: -0.36 + r * 0.05, roll: 0.13, mE: [0.24, 0.6, -0.12], mD: [0.24, 0.58, 0.1] }); },
     pegaFaixa: (c, a) => ({ cab: 0.04 + sin(c * 1.5 + a.r * 5) * 0.04, mE: [0.39, 1.46 + sin(c * 2.2) * 0.012, -0.28], mD: [0.39, 1.46 + sin(c * 2.2) * 0.012, 0.28], pE: [-0.2, -0.7, -1], pD: [-0.2, -0.7, 1] }),
@@ -165,5 +166,5 @@
     return { g: S.g, S, dur: C.dur, leg: t(TX[id], op.quem.nome, op.jogador ? op.jogador.nome : ''), som: C.som || 0.8, quadro: (tt) => { C.quadro(tt); S.anda(tt); C.cam(tt); }, fechar: S.fechar };
   }
   const lista = (op) => Object.keys(CENAS).filter((k) => (k !== 'faixa' || (op.jogador && op.jogador.nome)) && (k !== 'casal' || op.outro));
-  window.FutebolJS.registrarFase({ id: 'arquibancada', nome: 'A torcida de perto', nucleoMinimo: '8.4.0', iniciar: async () => {}, cena, lista, preparar, setor, cartaz, cachecol, _t: { CENAS, PARES, FAIXAS } });
+  window.FutebolJS.registrarFase({ id: 'arquibancada', nome: 'A torcida de perto', nucleoMinimo: '9.5.0', iniciar: async () => {}, cena, lista, preparar, setor, cartaz, cachecol, _t: { CENAS, PARES, FAIXAS } });
 })();

@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.4.0';
+const VERSAO_JOGO = '9.5.0';
+// 9.5.0 (pedido do Herick): NINGUÉM ATRAVESSA NINGUÉM NAS CENAS. A mão não entra mais na cabeça nem no tronco (o módulo Corpo confere todo boneco à vista a cada quadro: cenas, cidade, academias, comemorações e fim do
+//   jogo) e, nas cenas de gente, cada um fica no seu lugar (vestiario.js: lugares). Refeitas: a taça, a festa e a foto do título, o povo pelo mundo, a chegada, a torcida, o campo, os pênaltis, as cerimônias, a noite
+//   do Melhor do Mundo, as entrevistas, as academias, o Mestre de Clube e o sorteio da saída. Quem desce do ônibus ou do carro sai pela porta, e ninguém some antes do fim da cena.
+//   Troféu e chave erguidos numa mão só, ao lado da cabeça; objeto entregue de mão em mão; a bola do jogo não fica mais na frente da câmera na festa do título; na academia nova, aluno não aparece do nada no meio do treino.
 // 9.4.0 (pedido do Herick): OS MUNDIAIS DE CLUBES. A Copa Intercontinental (todo ano, com os campeões dos seis continentes) e o Mundial de Clubes (de 4 em 4 anos: 32 clubes no masculino, 19 no feminino), na história, na
 //   carreira, na partida livre e no Mestre de Clube, com a classificação da vida real: campeões continentais e o ranking de 4 anos de cada continente, no máximo 2 clubes por país, uma vaga do país-sede. Regras no mundialClubes.js; carreira no
 //   mundialCarreira.js; partida livre no mundialLivre.js; Mestre no mestreMundial.js (que também ganhou a Libertadores e a Liga dos Campeões); vinheta, música e escudos no mundialTema.js; as taças no festa.js e o palco no titulo.js.
@@ -6856,7 +6860,7 @@ function makeAthlete(o) {
   if (enf && enf.t) tatuarAtleta(atleta, enf.t, pele, enf.cor, !!enf.leve);
   if (o.escala) raiz.scale.setScalar(o.escala);
   raiz.updateMatrixWorld = atualizaSeVisivel;   // (8.0.39) boneco escondido (longe, guardado) não recalcula as ~30 peças a cada quadro
-  raiz.userData.atleta = atleta; ATLETAS.add(atleta);
+  raiz.userData.atleta = atleta; ATLETAS.add(atleta); BONECOS.add(atleta);
   return atleta;
 }
 // Reação de quem tomou o gol (k vai de 0 a 1 em 0,7 s). Valores conferidos no gramado:
@@ -7055,6 +7059,77 @@ function maoNoTronco(m, qual, esquerdo, k = 1, ate) {     // k: de 0 (o braço c
   const b = esquerdo ? m.bracoE : m.bracoD, s = esquerdo ? -1 : 1; let P = POSE_TRONCO[qual]; if (ate) { const Q = POSE_TRONCO[ate[0]]; P = P.map((v, i) => v + (Q[i] - v) * ate[1]); }
   b.rotation.x = lerp(b.rotation.x, P[0] * s, k); b.rotation.z = lerp(b.rotation.z, P[1], k); usarCotovelo(b, P[2] * s * k, P[3] * k);
 }
+// (9.5.0, pedido do Herick: "o personagem coloca a mão DENTRO da cabeça, corrija") O CORPO TEM VOLUME, num lugar só, para o jogo inteiro.
+//   A cabeça do boneco é maior do que o braço alcança por cima dela: qualquer ângulo escolhido no olho com a mão no alto acaba dentro do rosto. Aqui o antebraço e a mão (4 pontos)
+//   são testados contra a caixa da cabeça (que gira com ela), a do tronco e, quando a cena diz quem está perto (viz), as dos vizinhos; se algum entra, a mão sai o tanto que falta,
+//   pelo lado mais perto, e o ombro e o cotovelo são refeitos. Só contas, nenhum objeto por quadro.
+//     Corpo.ik(lado, mão, polo) ....... os 4 ângulos do braço que põem a mão naquele ponto (lado -1 esquerdo, 1 direito; espaço do corpo; devolve sempre a mesma lista: leia antes de chamar de novo)
+//     Corpo.fora(...) ................. o ponto corrigido (o vestiario.js usa em todas as cenas dele)
+//     Corpo.limpar(m) ................. confere e corrige um boneco pronto, qualquer que seja o sistema que fez a pose (a cidade, as entrevistas, as academias, as festas)
+//   BONECOS: todos os bonecos vivos (entram no makeAthlete; saem no descartarBoneco ou depois de um minuto fora da cena, para a memória não crescer)
+//     Corpo.quadro() .................. passa em quem está à vista antes de desenhar, só fora do jogo corrido (cenas, cidade e comemorações)
+const BONECOS = new Set();
+const Corpo = (() => {
+  const sin = Math.sin, cos = Math.cos, lim = (v, a, b) => (v < a ? a : v > b ? b : v), R4 = [0, 0, 0, 0];
+  function ik(lado, c, polo) {                                          // ombro a 1,27 m e 0,39 do meio; braço 0,30; antebraço até a mão 0,27
+    const vx = c[0], vy = c[1] - 1.27, vz = c[2] - lado * 0.39, d0 = Math.sqrt(vx * vx + vy * vy + vz * vz) || 0.001, d = lim(d0, 0.1, 0.562);
+    const ux = vx / d0, uy = vy / d0, uz = vz / d0, a = (0.09 - 0.0729 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, 0.09 - a * a));
+    const pu = polo[0] * ux + polo[1] * uy + polo[2] * uz; let px = polo[0] - pu * ux, py = polo[1] - pu * uy, pz = polo[2] - pu * uz; const pl = Math.sqrt(px * px + py * py + pz * pz) || 1; px /= pl; py /= pl; pz /= pl;
+    const ex = ux * a + px * h, ey = uy * a + py * h, ez = uz * a + pz * h, x = -Math.asin(lim(ez / 0.3, -1, 1)), z = Math.atan2(ex / 0.3, -ey / 0.3);
+    const wx = (ux * d - ex) / 0.27, wy = (uy * d - ey) / 0.27, wz = (uz * d - ez) / 0.27, cz = cos(z), sz = sin(z), cx = cos(x), sx = sin(x);
+    const lx = wx * cz + wy * sz, ly0 = -wx * sz + wy * cz, ly = ly0 * cx + wz * sx, lz = -ly0 * sx + wz * cx;
+    R4[0] = z; R4[1] = x; R4[2] = -Math.asin(lim(lz, -1, 1)); R4[3] = Math.atan2(lx, -ly); return R4;
+  }
+  const alcance = (lado, q) => { const vx = q[0], vy = q[1] - 1.27, vz = q[2] - lado * 0.39, d = Math.sqrt(vx * vx + vy * vy + vz * vz); if (d > 0.562) { const k = 0.562 / d; q[0] = vx * k; q[1] = 1.27 + vy * k; q[2] = lado * 0.39 + vz * k; } return q; };   // a mão só vai até onde o braço alcança
+  const AK = [0.35, 0.65, 1, 1.24], AR = [0.078, 0.084, 0.106, 0.1], D = [0, 0, 0];
+  // o quanto o antebraço E -> q entra na cabeça ou no tronco do próprio boneco, e para onde sair (em D). cz, cy = a inclinação e o giro da cabeça; py = a altura do pescoço
+  function proprio(lado, ex, ey, ez, q, cz, cy, py) {
+    const sz = sin(cz), kz = cos(cz), sy = -sin(cy), ky = cos(cy); let pior = 0.004;
+    for (let i = 0; i < 4; i++) {
+      const k = AK[i], R = AR[i], X = ex + (q[0] - ex) * k, Yy = ey + (q[1] - ey) * k, Z = ez + (q[2] - ez) * k, w = 1 / Math.max(0.5, k);
+      const a = 0.17 + R - Math.abs(X), b = 0.29 + R - Math.abs(Z), c = 1.37 - Yy, d = Yy - 0.7; if (a > 0 && b > 0 && c > 0 && d > 0) { const m = Math.min(a, b); if (m > pior && m < 0.2) { pior = m; D[0] = D[1] = D[2] = 0; if (a <= b || X > 0.05) D[0] = (X < 0 && a <= b ? -a : a) * w; else D[2] = lado * b * w; } }
+      const y0 = Yy - py, x1 = X * kz + y0 * sz, y2 = -X * sz + y0 * kz, x2 = x1 * ky - Z * sy, z2 = x1 * sy + Z * ky, e = x2 > 0 ? 0.285 + R - x2 : 0.26 + R + x2, f = 0.275 + R - Math.abs(z2), g = y2 + R + (py - 1.36), h = 0.54 - (py - 1.36) + R - y2;
+      if (e > 0 && f > 0 && g > 0 && h > 0) { const m = Math.min(e, f, g < 0.06 ? g : 9); if (m > pior) { pior = m; let ux = 0, uy = 0, uz = 0; if (m === g) uy = -m; else if (m === e) ux = x2 > 0 ? m : -m; else uz = (z2 === 0 ? lado : Math.sign(z2)) * m; const vx = ux * ky + uz * sy; D[0] = (vx * kz - uy * sz) * w; D[1] = (vx * sz + uy * kz) * w; D[2] = (-ux * sy + uz * ky) * w; } }
+    }
+    return pior;
+  }
+  // viz: os vizinhos, já no espaço de quem se mexe: [x, z, cos, sen (o giro dele contra o meu), o y do chão dele, a inclinação, o y da pose, a escala]; L0 = { s, c, H } a minha inclinação
+  function dosOutros(ex, ey, ez, q, viz, L0, pior) {
+    for (let i = 0; i < 4; i++) {
+      const k = AK[i], X = ex + (q[0] - ex) * k, Yc = ey + (q[1] - ey) * k - 0.74, Z = ez + (q[2] - ez) * k, w = 1 / Math.max(0.5, k), xr = X * L0.c - Yc * L0.s, yr = X * L0.s + Yc * L0.c + L0.H;
+      for (const V of viz) {
+        const rx = xr - V[0], rz = Z - V[1], es = V[7], bx = (rx * V[2] + rz * V[3]) / es, bz = (-rx * V[3] + rz * V[2]) / es, s2 = sin(V[5]), c2 = cos(V[5]), bY = (yr - V[4]) / es - 0.74 - V[6], lx = bx * c2 + bY * s2, ly = -bx * s2 + bY * c2, r2 = AR[i] * 0.92 / es;   // no corpo dele
+        if (ly < -0.02 - r2 || ly > 1.19 + r2) continue; const cab = ly > 0.62 - r2 * 0.5, e = (cab ? 0.275 : 0.165) + r2 - Math.abs(lx), f = (cab ? 0.27 : 0.29) + r2 - Math.abs(bz), h = 1.17 + r2 - ly; if (e <= 0 || f <= 0 || h <= 0) continue; const m = Math.min(e, f, cab ? h : 9); if (m * es <= pior) continue;
+        pior = m * es; let ux = 0, uy = 0, uz = 0; if (m === h && cab) uy = m; else if (m === e) ux = lx < 0 ? -m : m; else uz = bz < 0 ? -m : m; const wx = (ux * c2 - uy * s2) * es, wy = (ux * s2 + uy * c2) * es, wz = uz * es, gx = wx * V[2] - wz * V[3], gz = wx * V[3] + wz * V[2]; D[0] = (gx * L0.c + wy * L0.s) * w; D[1] = (-gx * L0.s + wy * L0.c) * w; D[2] = gz * w;
+      }
+    }
+    return pior;
+  }
+  function fora(lado, q, p, cz, cy, py, viz, L0) {
+    q = alcance(lado, q.slice());
+    for (let n = 0; n < 7; n++) {
+      const r = ik(lado, q, p), ex = 0.3 * cos(r[1]) * sin(r[0]), ey = 1.27 - 0.3 * cos(r[1]) * cos(r[0]), ez = lado * 0.39 - 0.3 * sin(r[1]); D[0] = D[1] = D[2] = 0;
+      let pior = proprio(lado, ex, ey, ez, q, cz, cy, py); if (viz) pior = dosOutros(ex, ey, ez, q, viz, L0, pior); if (pior <= 0.004) break;
+      q[0] += D[0] * 1.05; q[1] += D[1] * 1.05; q[2] += D[2] * 1.05; alcance(lado, q);
+    } return q;
+  }
+  const Q = [0, 0, 0], PL = [0, 0, 0];
+  function umBraco(m, b, lado) {
+    const x = b.rotation.x, z = b.rotation.z, cx = cos(x), sx = sin(x), cz = cos(z), szz = sin(z), ex = 0.3 * cx * szz, ey = 1.27 - 0.3 * cx * cz, ez = lado * 0.39 - 0.3 * sx; let a = 0, c = 0; if (b.cotLigado) { a = b.cotovelo.rotation.x; c = b.cotovelo.rotation.z; }
+    const wx = 0.27 * cos(a) * sin(c), wy = -0.27 * cos(a) * cos(c), wz = -0.27 * sin(a), y1 = wy * cx - wz * sx; Q[0] = ex + wx * cz - y1 * szz; Q[1] = ey + wx * szz + y1 * cz; Q[2] = ez + wy * sx + wz * cx;
+    if (Q[1] < 1.14 && ey < 1.2 && Math.abs(Q[2]) > 0.36 && Q[2] * lado > 0) return false;   // o braço caído ao lado do corpo (quase todo mundo, quase sempre): nada a fazer
+    const cab = m.cabecaLigada, hz = cab ? m.cabeca.rotation.z : 0, hy = cab ? -m.cabeca.rotation.y : 0, py = m.cabeca.position.y; if (proprio(lado, ex, ey, ez, Q, hz, hy, py) <= 0.02) return false;
+    const dx = Q[0], dy = Q[1] - 1.27, dz = Q[2] - lado * 0.39, d2 = dx * dx + dy * dy + dz * dz || 1, k = (ex * dx + (ey - 1.27) * dy + (ez - lado * 0.39) * dz) / d2; PL[0] = ex - dx * k; PL[1] = ey - 1.27 - dy * k; PL[2] = ez - lado * 0.39 - dz * k; if (PL[0] * PL[0] + PL[1] * PL[1] + PL[2] * PL[2] < 0.0009) { PL[0] = -0.3; PL[1] = -0.8; PL[2] = lado; }
+    const q = fora(lado, Q, PL, hz, hy, py), r = ik(lado, q, PL); b.rotation.x = r[1]; b.rotation.z = r[0]; usarCotovelo(b, r[2] || 0.001, r[3] || 0.001); return true;
+  }
+  const limpar = (m) => { if (m.semTrava || !m.bracoE || !m.bracoE.cotovelo) return false; const a = umBraco(m, m.bracoE, -1), b = umBraco(m, m.bracoD, 1); return a || b; };
+  const CENA = new Set(['goal', 'celebrate', 'cenaGol', 'fim', 'menu', 'intervalo']);
+  function quadro() {
+    if (!GANCHO_RENDER && !CENA.has(G.state)) return; const c = camera.position;
+    for (const m of BONECOS) { const r = m.raiz; if (!r.parent) { if ((m._solto = (m._solto | 0) + 1) > 3600) BONECOS.delete(m); continue; } m._solto = 0; if (!r.visible || r.parent === scene && (Math.abs(r.position.x - c.x) > 30 || Math.abs(r.position.z - c.z) > 30)) continue; limpar(m); }
+  }
+  return { ik, fora, limpar, quadro, proprio };
+})();
 // Liga/desliga a cabeça separada. ang negativo = abaixa (queixo para o peito).
 function usarCabeca(m, ang) {
   const liga = ang !== 0;
@@ -19375,7 +19450,7 @@ function iniciarCenaPrePenaltis() {
     // você nunca fica escondido na roda: vai beber água (sentado ou em pé) — e a câmera passa por você
     if (team === user.team && !G.espectador && linha.includes(user)) { linha.splice(linha.indexOf(user), 1); linha.splice(nR, 0, user); }
     const roda = linha.slice(0, nR), resto = linha.slice(nR);
-    const rR = nR >= 5 ? 1.2 : nR >= 4 ? 1.05 : 0.85, off = rand(0, Math.PI * 2);
+    const rR = nR >= 5 ? 1.3 : nR >= 4 ? 1.2 : 1.05, off = rand(0, Math.PI * 2);
     roda.forEach((p, i) => {
       const a = off + i / nR * Math.PI * 2;
       p.x = cx + Math.cos(a) * rR; p.z = cz + Math.sin(a) * rR; p.angle = a + Math.PI;
@@ -21701,6 +21776,7 @@ function frame(now) {
   if (typeof Historia !== 'undefined') Historia.atualizar(rdt);       // tutorial / partida da história
   ajustarSombras();
   if (GANCHO_RENDER) GANCHO_RENDER(rdt);                    // o criador de personagem usa a câmera e o campo do jogo
+  Corpo.quadro();                                           // (9.5.0) a mão de ninguém dentro da cabeça, depois de todas as poses e antes de desenhar
   Som.torcida(G.torcidaCena != null ? G.torcidaCena : (GANCHO_RENDER || G.state === 'menu' || (PARTIDA && PARTIDA.campo.semTorcida)) ? -1 : nivelTorcida());   // (7.4.1) G.torcidaCena: as cenas de abertura ligam a torcida   // quadra de futsal: sem torcida
   Torcida.atualizar(rdt);                                   // (7.4.9) cantos, vaias (a torcida reage ao jogo)
   Musica.menu(G.state === 'menu' && !GANCHO_RENDER && !Abertura.ativa && !!document.getElementById('startScreen') && !document.getElementById('startScreen').hidden);   // (7.4.16) não por cima da vinheta do Harbor         // criador/fase: sem barulho de torcida
@@ -21855,7 +21931,7 @@ function montarFormacao(chave, nLinha) {
 
 // Tira do jogo (e da memória da placa de vídeo) um boneco.
 function descartarBoneco(raiz) {
-  if (raiz.userData.atleta) ATLETAS.delete(raiz.userData.atleta);
+  if (raiz.userData.atleta) { ATLETAS.delete(raiz.userData.atleta); BONECOS.delete(raiz.userData.atleta); }
   { const A = raiz.userData.atleta, C = A && A._camisa, S = A && A._camisaMao; if (C) { C.sem.dispose(); C.com.dispose(); A._camisa = null; } if (S) { if (S.parent) S.parent.remove(S); S.geometry.dispose(); S.material.map.dispose(); S.material.dispose(); A._camisaMao = null; } }   // (8.12.0) quem tirou a camisa deixava o desenho sem camisa e a camisa da mão na memória
   scene.remove(raiz);
   raiz.traverse((o) => {

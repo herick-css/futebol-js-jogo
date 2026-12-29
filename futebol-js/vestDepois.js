@@ -112,19 +112,19 @@
       // 4. a resposta dele (o Pular para aqui)
       R.op = await Escolha.mostrar(num ? t(TX.nq, o.num) : t(TX.cq), [t(num ? TX.nA : TX.cA), t(num ? TX.nB : TX.cB), t(num ? TX.nC : TX.cC)]); if (!(R.op >= 0 && R.op <= 2)) R.op = 0;
       E.faz(agora(), R.op === 0 ? 'peito' : 'fala'); await diz(E, t(num ? [TX.nA, TX.nB, TX.nC][R.op] : [TX.cA, TX.cB, TX.cC][R.op]), o.voz);
-      plano(0.15, 1.56, 2.2, -0.28, 0.98, -0.55, -0.1); T.faz(agora(), R.op === 2 ? 'cruzados' : 'fala', doisA); if (!num) dono = R.op === 2 ? null : dono; await diz(T, t(num ? [TX.nRA, TX.nRB, TX.nRC][R.op] : [TX.cRA, TX.cRB, TX.cRC][R.op]), vT);
+      plano(0.15, 1.56, 2.2, -0.28, 0.98, -0.55, -0.1); T.faz(agora(), num || R.op !== 2 ? 'segura' : 'cruzados', doisA); if (!num) dono = R.op === 2 ? null : dono; await diz(T, t(num ? [TX.nRA, TX.nRB, TX.nRC][R.op] : [TX.cRA, TX.cRB, TX.cRC][R.op]), vT);   // (9.5.0) enquanto a camisa (ou a faixa) está com ele, as mãos ficam nela: antes ele gesticulava e a camisa parava no ar
       if (!num) await diz(T, t(TX.c3), vT);
       Dialogo.esconder();
       // 5. ele veste, com o grupo em volta
       await UI.preto(true); dono = null; o.aoVestir(); vestiu = true;
       const P = PARTIDA, d = Object.assign({ pele: '#946042', cabelo: '#1C140F' }, P.usuario.aparencia || {}, { capitao: num ? !!P.usuario.capitao : true, nomeCamisa: nomeC }), m = bonecoDoBanco(P, 0, d, S.jogs[0].role, num ? o.num : S.jogs[0].num, true, true);
       E.m.raiz.visible = false; const velho = E.m; if (m.etiqueta) m.etiqueta.visible = false; ATLETAS.delete(m); if (m.raiz.parent) m.raiz.parent.remove(m.raiz); S.g.add(m.raiz); (S.soltos = S.soltos || []).push(m);
-      const N = VS.ator(m, 0.1, -0.35, num ? -PI / 2 : PI / 2 + 0.75, null); N.nome = o.nome; N.faz(-1, num ? 'cintura' : 'cruzados'); S.atores[S.atores.indexOf(E)] = N; velho.raiz.visible = false; E = N;
+      const N = VS.ator(m, 0.1, -0.35, num ? -PI / 2 : PI / 2 + 0.75, null); N.nome = o.nome; N.grupo = S.atores; N.faz(-1, num ? 'cintura' : 'cruzados'); S.atores[S.atores.indexOf(E)] = N; velho.raiz.visible = false; E = N;
       const bom = R.op !== 2, volta = [[-1.7, -1.35, 0.7], [1.75, -1.5, PI - 0.7], [-0.75, -2.35, 1.2], [0.95, -2.5, PI - 1.2], [-2.3, -0.1, 0.05], [2.4, -0.2, PI]]; T.faz(agora(), 'parado'); T.anda(agora() + 0.01, [[-1.55, 0.35]], 6, -0.45, 'palmas');
       C.slice(0, 6).forEach((a, i) => { const q = volta[i]; a.sentado = false; a.anda(agora() + 0.01, [[q[0], q[1]]], 9, q[2], bom ? (i % 3 === 2 ? 'grito' : 'palmas') : 'palmas'); a.olho = N; }); if (Q) { Q.anda(agora() + 0.01, [[-3.0, 1.2]], 6, -0.4, 'palmas'); Q.olho = N; } Aux.faz(agora(), 'palmas'); Aux.olho = N;
       if (num) plano(0.5, 1.5, 2.55, 0.06, 0.98, -0.35, -0.3); else plano(1.05, 1.42, 1.35, 0.12, 1.16, -0.35, 0.2);   // as costas com o número · o braço esquerdo com a faixa
       await esp(500); await UI.preto(false); await esp(1500);
-      if (bom && !Cena.pulando) { const f = falante, k = num ? TX.colN : TX.colC; plano(f.x * 0.8, 1.6, f.z + 2.0, f.x, 1.06, f.z, 0.05); f.faz(agora(), 'fala'); await diz(f, t(k[Math.floor(Math.random() * k.length)]), 2); Dialogo.esconder(); }
+      if (bom && !Cena.pulando) { const f = falante, k = num ? TX.colN : TX.colC; plano(f.x * 0.55, 1.6, f.z + 1.8, f.x, 1.06, f.z, 0.05); f.faz(agora(), 'fala'); await diz(f, t(k[Math.floor(Math.random() * k.length)]), 2); Dialogo.esconder(); }
       if (num) { N.faz(agora(), 'cintura', PI / 2); await esp(350); }
       N.olho = null; N.faz(agora() + 0.05, bom ? 'grito' : 'cruzados'); for (const a of C) a.faz(agora() + a.r * 0.4, bom && !triste ? 'vibra' : 'palmas'); plano(0.2, 1.7, 3.7, 0.0, 1.05, -0.7, 0, -0.5); await esp(2100);
     } finally {

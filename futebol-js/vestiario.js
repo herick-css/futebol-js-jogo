@@ -21,6 +21,7 @@
    - (8.15.0) PARA AS CENAS DO MESTRE DE CLUBE: os gestos da conversa e da mesa; adaptar (a mesma pose sentada ou em pé); a.mesa (as mãos por cima do tampo), a.limpo (o braço não entra
      na cabeça nem no tronco) e a.guia (quem está num jogo diz onde está a cada instante). A abertura da partida não liga nenhum dos três.
    - DESEMPENHO: a sala inteira são 7 malhas; até 14 bonecos, só enquanto a cena roda (a mesma conta de antes). Tudo é descartado no fim.
+   - (9.5.0, pedido do Herick) O ator conhece os outros da cena (a.grupo) e ninguém fica dentro de ninguém: a.preso, a.colado, a.toca e a.levado (nos ombros) estão explicados em 'CADA UM NO SEU LUGAR'.
    ===================================================================== */
 (function () {
   'use strict';
@@ -61,18 +62,9 @@
 
   // ================================================================== AS MÃOS NO LUGAR CERTO (ombro 1,27 m; braço 0,30; antebraço até a mão 0,27)
   function ik(lado, c, polo) { return ikF(lado, c, polo).slice(); }        // c e polo no espaço do corpo; devolve os 4 ângulos do braço
-  const IKR = [0, 0, 0, 0];                                               // (8.15.0) a mesma conta sem criar nada: ikF escreve sempre aqui (leia antes de chamar de novo). Roda várias vezes por boneco por quadro
-  function ikF(lado, c, polo) {
-    const vx = c[0], vy = c[1] - 1.27, vz = c[2] - lado * 0.39, d0 = Math.sqrt(vx * vx + vy * vy + vz * vz) || 0.001, d = lim(d0, 0.1, 0.562);
-    const ux = vx / d0, uy = vy / d0, uz = vz / d0, a = (0.09 - 0.0729 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, 0.09 - a * a));
-    const pu = polo[0] * ux + polo[1] * uy + polo[2] * uz; let px = polo[0] - pu * ux, py = polo[1] - pu * uy, pz = polo[2] - pu * uz; const pl = Math.sqrt(px * px + py * py + pz * pz) || 1; px /= pl; py /= pl; pz /= pl;
-    const ex = ux * a + px * h, ey = uy * a + py * h, ez = uz * a + pz * h, x = -Math.asin(lim(ez / 0.3, -1, 1)), z = Math.atan2(ex / 0.3, -ey / 0.3);
-    const wx = (ux * d - ex) / 0.27, wy = (uy * d - ey) / 0.27, wz = (uz * d - ez) / 0.27, cz = cos(z), sz = sin(z), cx = cos(x), sx = sin(x);
-    const lx = wx * cz + wy * sz, ly0 = -wx * sz + wy * cz, ly = ly0 * cx + wz * sx, lz = -ly0 * sx + wz * cx;
-    IKR[0] = z; IKR[1] = x; IKR[2] = -Math.asin(lim(lz, -1, 1)); IKR[3] = Math.atan2(lx, -ly); return IKR;
-  }
+  const ikF = Corpo.ik;                                                    // (9.5.0) a conta foi para o jogo.js (Corpo), para a cidade, as entrevistas e as academias usarem a mesma
   // ================================================================== AS POSES. Mãos (mE, mD): [frente, altura, lado] a partir do chão embaixo do quadril
-  const BASE = { y: 0, lean: 0, roll: 0, lLz: 0, lRz: 0, lLx: 0.03, lRx: -0.03, jL: 0, jR: 0, cab: 0, vira: 0, mE: [0.06, 0.73, -0.44], mD: [0.06, 0.73, 0.44], pE: [-1, -0.1, -0.6], pD: [-1, -0.1, 0.6] };
+  const BASE = { uma: 0, y: 0, lean: 0, roll: 0, lLz: 0, lRz: 0, lLx: 0.03, lRx: -0.03, jL: 0, jR: 0, cab: 0, vira: 0, mE: [0.06, 0.73, -0.44], mD: [0.06, 0.73, 0.44], pE: [-1, -0.1, -0.6], pD: [-1, -0.1, 0.6] };
   const ASSENTO = 0.365;                                                  // o topo do banco
   const sent = (o, h) => Object.assign({ y: (h || ASSENTO) - 0.635, lLz: 1.5, lRz: 1.5, lLx: 0.1, lRx: -0.1, jL: -1.5, jR: -1.5, mE: [0.27, 0.6, -0.2], mD: [0.27, 0.6, 0.2], pE: [-0.8, -0.6, -0.55], pD: [-0.8, -0.6, 0.55] }, o);
   const bebe = (c) => { const u = c % 4.6, k = u < 0.5 ? suave(u / 0.5) : u < 1.7 ? 1 : u < 2.2 ? 1 - suave((u - 1.7) / 0.5) : 0; return k; };
@@ -122,9 +114,9 @@
     ergue: (c) => ({ mE: [0.16, 1.7, -0.22], mD: [0.16, 1.7, 0.22], pE: [0, 0, -1], pD: [0, 0, 1], cab: 0.16 }),
     toca: (c, a) => { const k = Math.max(0, sin(lim((c * 1.0) % 1.3, 0, 0.9) / 0.9 * PI)); return { lean: -0.03, mD: [mix(0.12, 0.46, k), mix(0.8, 1.36, k), mix(0.42, 0.24, k)], pD: [-0.3, -0.8, 0.8], mE: [0.06, 0.9, -0.36], pE: [-0.4, 0, -1] }; },   // a mão para o "toca aqui", de tempos em tempos
     aperto: (c, a) => { const s = sin(c * 7) * 0.035; return { lean: -0.07, mD: [0.45, 1.0 + s, 0.0], pD: [-0.2, -0.9, 0.8], cab: -0.02 }; },
-    roda: (c, a) => { const p = a.pula ? Math.max(0, sin(c * 8.2)) : 0; return { y: p * 0.12, lean: mix(-0.32, -0.12, p), cab: mix(-0.28, 0, p) + sin(c * 2.4) * 0.03, mE: [0.1, 1.42, -0.86], mD: [0.1, 1.42, 0.86], pE: [-0.4, -1, 0], pD: [-0.4, -1, 0], jL: -p * 0.3, jR: -p * 0.3, lLz: p * 0.15, lRz: p * 0.15 }; },   // abraçado nos ombros dos dois do lado
+    roda: (c, a) => { const p = a.pula ? Math.max(0, sin(c * 8.2)) : 0; return { y: p * 0.12, lean: mix(-0.32, -0.12, p), cab: mix(-0.28, 0, p) + sin(c * 2.4) * 0.03, mE: [-0.27, 1.24, -0.8], mD: [-0.27, 1.36, 0.8], pE: [-1, -0.2, -0.3], pD: [-1, 0.2, 0.3], jL: -p * 0.3, jR: -p * 0.3, lLz: p * 0.15, lRz: p * 0.15 }; },   // abraçado nos ombros dos dois do lado
     centro: (c, a) => ({ lean: -0.3, cab: -0.15, mD: [0.52, 1.02 + (a.sobe ? 0.62 : 0) + sin(c * 5) * 0.03, 0.05], mE: [0.05, 0.92, -0.36], pD: [-0.2, -1, 0.5], pE: [-0.4, 0, -1] }),   // a mão no meio da roda
-    ajoelha: (c, a) => ({ y: -0.42, lean: -0.05, cab: -0.36, lLz: 0.12, lRz: 0.12, jL: -1.66, jR: -1.66, mE: [0.1, 0.42, -0.62], mD: [0.1, 0.42, 0.62] }),   // de joelhos, de mãos dadas com os dois do lado
+    ajoelha: (c, a) => ({ y: -0.31, lean: -0.05, cab: -0.36, lLz: 0.12, lRz: 0.12, jL: -1.66, jR: -1.66, mE: [0.1, 0.42, -0.62], mD: [0.1, 0.42, 0.62] }),   // de joelhos, de mãos dadas com os dois do lado
     agacha: (c) => ({ y: -0.31, lean: -0.3, cab: 0.1, lLz: 1.55, lRz: 1.55, jL: -2.25, jR: -2.25, lLx: 0.22, lRx: -0.22, mE: [0.3, 0.6, -0.12], mD: [0.3, 0.6, 0.12], pE: [-0.2, -0.3, -1], pD: [-0.2, -0.3, 1] }),
     cuida: (c) => ({ lean: -0.55, cab: -0.1, lLz: 0.12, lRz: 0.12, mE: [0.52, 1.05 + sin(c * 4) * 0.025, -0.12 + sin(c * 4) * 0.05], mD: [0.52, 1.05 - sin(c * 4) * 0.025, 0.14 + sin(c * 4) * 0.05], pE: [-0.2, 0, -1], pD: [-0.2, 0, 1] }),   // o massagista na perna de quem está na maca
     cabeca: (c) => ({ lean: 0.03, cab: -0.24 + sin(c * 1.5) * 0.08, mE: [-0.03, 1.8, -0.3], mD: [-0.03, 1.8, 0.3], pE: [0.2, 0, -1], pD: [0.2, 0, 1] }),   // as mãos na cabeça
@@ -141,7 +133,7 @@
     estende: (c, a) => { const k = sin(c * 5.5 + a.r * 6); return { lean: -0.16, cab: 0.06, y: Math.max(0, k) * 0.04, mE: [0.46, 1.2 + k * 0.05, -0.3], mD: [0.48, 1.24 - k * 0.06, 0.24], pE: [-0.2, -0.8, -0.8], pD: [-0.2, -0.8, 0.8] }; },   // as mãos por cima do gradil
     filma: (c, a) => ({ lean: 0.01, cab: 0.03 + sin(c * 0.9 + a.r * 5) * 0.03, roll: sin(c * 0.8 + a.r * 6) * 0.02, mD: [0.4, 1.53, 0.1], mE: [0.38, 1.46, -0.1], pD: [-0.1, -1, 0.7], pE: [-0.1, -1, -0.7] }),   // o celular na frente do rosto
     vaia: (c, a) => { const k = sin(c * 5 + a.r * 6); return { lean: -0.16, cab: 0.1, mD: [0.46, 1.3 + k * 0.16, 0.36], mE: [0.44, 1.3 - k * 0.16, -0.36], pD: [-0.2, -0.6, 1], pE: [-0.2, -0.6, -1] }; },
-    cachecol: (c, a) => ({ roll: sin(c * 2.2 + (a.ritmo || 0)) * 0.08, cab: 0.1, mE: [0.1, 1.77, -0.5], mD: [0.1, 1.77, 0.5], pE: [-0.2, 0, -1], pD: [-0.2, 0, 1] }),
+    cachecol: (c, a) => ({ roll: sin(c * 2.2 + (a.ritmo || 0)) * 0.06, cab: 0.04, mE: [0.33, 1.69, -0.5], mD: [0.33, 1.69, 0.5], pE: [-0.2, 0, -1], pD: [-0.2, 0, 1] }),
     cartaz: (c, a) => ({ y: Math.max(0, sin(c * 4 + a.r * 6)) * 0.03, cab: 0.04, mE: [0.24, 1.72 + sin(c * 2.6) * 0.02, -0.34], mD: [0.24, 1.72 + sin(c * 2.6) * 0.02, 0.34], pE: [-0.2, -0.3, -1], pD: [-0.2, -0.3, 1] }),   // o cartaz em cima da cabeça
     cartazP: (c) => ({ cab: 0.02 + sin(c * 1.4) * 0.03, mE: [0.36, 1.02, -0.3], mD: [0.36, 1.02, 0.3], pE: [-0.4, -0.6, -1], pD: [-0.4, -0.6, 1] }),   // o cartaz na frente do peito
     canta: (c, a) => { const k = sin(c * 5.2 + (a.ritmo || a.r * 6)); return { y: Math.max(0, k) * 0.07, roll: k * 0.03, cab: 0.14, mD: [0.3, 1.66 + k * 0.1, 0.4], mE: [0.05, 0.9, -0.36], pD: [-0.1, -0.4, 1], pE: [-0.4, 0, -1] }; },
@@ -150,25 +142,25 @@
     reza: (c) => ({ lean: -0.06, cab: -0.36 + sin(c * 0.9) * 0.02, mE: [0.3, 1.16, -0.035], mD: [0.3, 1.16, 0.035], pE: [-0.2, -0.7, -1], pD: [-0.2, -0.7, 1] }),   // as mãos juntas
     ceu: (c) => ({ cab: 0.34, mE: [0.1, 1.78, -0.42], mD: [0.1, 1.78, 0.42], pE: [0, -0.2, -1], pD: [0, -0.2, 1] }),
     sinal: (c, a, l) => { const Q = [[0.27, 1.62, 0], [0.24, 1.06, 0.02], [0.22, 1.26, -0.2], [0.22, 1.26, 0.22], [0.3, 1.3, 0.02]], u = lim(l / 0.42, 0, 3.999), i = Math.floor(u), k = suave((u - i) / 0.7), w = [0, 1, 2].map((q) => mix(Q[i][q], Q[i + 1][q], k)); return { cab: -0.12, mD: w, mE: [0.05, 0.82, -0.42], pD: [0, -0.9, 0.7] }; },   // o sinal da cruz: a testa, o peito, um ombro e o outro
-    joelhoUm: (c) => ({ y: -0.36, lean: -0.1, cab: -0.24, lLz: 1.5, jL: -1.55, lRz: -0.1, jR: -1.62, mE: [0.42, 0.62, -0.14], mD: [0.42, 0.66, 0.02], pE: [-0.3, -0.5, -1], pD: [-0.3, -0.5, 1] }),   // um joelho no chão, os braços na coxa
+    joelhoUm: (c) => ({ y: -0.3, lean: -0.1, cab: -0.24, lLz: 1.5, jL: -1.55, lRz: -0.1, jR: -1.62, mE: [0.42, 0.62, -0.14], mD: [0.42, 0.66, 0.02], pE: [-0.3, -0.5, -1], pD: [-0.3, -0.5, 1] }),   // um joelho no chão, os braços na coxa
     tocaGrama: (c, a, l) => { const k = suave(l / 0.4) * (1 - suave((l - 1.0) / 0.4)); return { y: -0.34 * k, lean: -0.72 * k, cab: 0.1, lLz: 1.15 * k, jL: -1.45 * k, lRz: 0.35 * k, jR: -1.3 * k, mD: [mix(0.06, 0.5, k), mix(0.73, 0.1, k), 0.3], mE: [mix(0.06, 0.3, k), mix(0.73, 0.55, k), -0.25] }; },
-    chao: (c, a) => { const s = (sin(c * 1.3 + a.r * 6) + 1) / 2; return { y: -0.61, lean: -0.42 - s * 0.36, cab: -0.05, lLz: 1.53, lRz: 1.53, lLx: 0.1, lRx: -0.1, mE: [0.5, 0.42 - s * 0.14, -0.14], mD: [0.5, 0.42 - s * 0.14, 0.14], pE: [0, 0.2, -1], pD: [0, 0.2, 1] }; },   // sentado na grama, as pernas esticadas, as mãos procurando o pé
-    borboleta: (c, a) => ({ y: -0.61, lean: -0.2 + sin(c * 1.2) * 0.04, lLz: 1.2, lRz: 1.2, lLx: 0.75 + sin(c * 5 + a.r * 6) * 0.06, lRx: -0.75 - sin(c * 5 + a.r * 6) * 0.06, jL: -1.9, jR: -1.9, mE: [0.36, 0.34, -0.1], mD: [0.36, 0.34, 0.1], pE: [0, 0.1, -1], pD: [0, 0.1, 1] }),
-    afundo: (c, a) => { const s = Math.floor((c + a.r * 3) / 2.6) % 2, k = 0.9 + sin(c * 2.4) * 0.06, f = { y: -0.27 * k, lean: 0.02, cab: 0.04, mE: [0.1, 0.62, -0.4], mD: [0.1, 0.62, 0.4], pE: [-0.4, 0, -1], pD: [-0.4, 0, 1] }; if (s) { f.lLz = 1.25 * k; f.jL = -1.3 * k; f.lRz = -0.52 * k; f.jR = -0.5 * k; } else { f.lRz = 1.25 * k; f.jR = -1.3 * k; f.lLz = -0.52 * k; f.jL = -0.5 * k; } return f; },
+    chao: (c, a) => { const s = (sin(c * 1.3 + a.r * 6) + 1) / 2; return { y: -0.58, lean: -0.42 - s * 0.36, cab: -0.05, lLz: 1.53, lRz: 1.53, lLx: 0.1, lRx: -0.1, mE: [0.5, 0.42 - s * 0.14, -0.14], mD: [0.5, 0.42 - s * 0.14, 0.14], pE: [0, 0.2, -1], pD: [0, 0.2, 1] }; },   // sentado na grama, as pernas esticadas, as mãos procurando o pé
+    borboleta: (c, a) => ({ y: -0.58, lean: -0.2 + sin(c * 1.2) * 0.04, lLz: 2.05, lRz: 2.05, lLx: 0.42 + sin(c * 5 + a.r * 6) * 0.05, lRx: -0.42 - sin(c * 5 + a.r * 6) * 0.05, jL: -1.24, jR: -1.24, mE: [0.42, 0.46, -0.14], mD: [0.42, 0.46, 0.14], pE: [0, 0.1, -1], pD: [0, 0.1, 1] }),
+    afundo: (c, a) => { const s = Math.floor((c + a.r * 3) / 2.6) % 2, k = 0.9 + sin(c * 2.4) * 0.06, f = { y: -0.25 * k, lean: 0.02, cab: 0.04, mE: [0.1, 0.62, -0.4], mD: [0.1, 0.62, 0.4], pE: [-0.4, 0, -1], pD: [-0.4, 0, 1] }; if (s) { f.lLz = 1.25 * k; f.jL = -1.3 * k; f.lRz = -0.5 * k; f.jR = -1.02 * k; } else { f.lRz = 1.25 * k; f.jR = -1.3 * k; f.lLz = -0.5 * k; f.jL = -1.02 * k; } return f; },
     frente: (c, a) => { const s = (sin(c * 1.5 + a.r * 6) + 1) / 2; return { lean: -1.0 - s * 0.22, cab: -0.1, lLz: 0.04, lRz: 0.04, mE: [0.34, 0.34 - s * 0.14, -0.12], mD: [0.34, 0.34 - s * 0.14, 0.12], pE: [0.4, 0, -1], pD: [0.4, 0, 1] }; },   // em pé, as mãos no pé
     quadril: (c, a) => { const f = c * 2.6 + a.r * 6; return { lean: sin(f) * 0.11, roll: cos(f) * 0.11, mE: [0.04, 0.9, -0.36], mD: [0.04, 0.9, 0.36], pE: [-0.4, 0, -1], pD: [-0.4, 0, 1] }; },
     polichinelo: (c, a) => { const k = (1 - cos(c * 7 + (a.fase2 || 0))) / 2; return { y: Math.abs(sin(c * 7 + (a.fase2 || 0))) * 0.09, lLx: 0.03 + k * 0.34, lRx: -0.03 - k * 0.34, mE: [0.04, mix(0.72, 1.76, k), -0.44 - sin(k * PI) * 0.36], mD: [0.04, mix(0.72, 1.76, k), 0.44 + sin(k * PI) * 0.36], pE: [-0.2, 0, -1], pD: [-0.2, 0, 1] }; },
     calcanhar: (c, a) => { const f = c * 9 + a.r * 6, A = Math.max(0, sin(f)), B = Math.max(0, -sin(f)); return { y: Math.abs(sin(f)) * 0.05, lean: -0.08, jL: -1.9 * A - 0.05, jR: -1.9 * B - 0.05, lLz: -0.12 * A, lRz: -0.12 * B, mE: [-0.04, 0.86, -0.34], mD: [-0.04, 0.86, 0.34], pE: [-0.4, 0, -1], pD: [-0.4, 0, 1] }; },   // o calcanhar no bumbum
     empurra: (c) => ({ lean: -0.42, cab: 0.1, lLz: 0.35, jL: -0.5, lRz: -0.25, mE: [0.54, 1.2, -0.26], mD: [0.54, 1.2, 0.26], pE: [-0.2, -0.7, -1], pD: [-0.2, -0.7, 1], y: -0.05 }),
-    abraca: (c, a) => ({ lean: -0.1, cab: 0.02, roll: sin(c * 2) * 0.03, mE: [0.42, 1.24, -0.1], mD: [0.4, 1.12, 0.14], pE: [-0.1, 0, -1], pD: [-0.1, 0, 1] }),
+    abraca: (c, a) => ({ lean: -0.02, cab: -0.04, roll: sin(c * 2) * 0.02, mE: [0.56, 1.42, -0.37], mD: [0.52, 0.98, 0.38], pE: [-0.1, -0.4, -1], pD: [-0.1, -0.6, 1] }),   // (9.5.0) um braço por cima do ombro e o outro na cintura do outro (as mãos ficavam dentro do peito e as cabeças se cruzavam); a distância certa é uns 0,7 m
     testa: (c) => ({ lean: -0.2, cab: -0.12, mD: [0.42, 1.44, 0.16], mE: [0.4, 1.34, -0.2], pD: [-0.1, -0.7, 1], pE: [-0.1, -0.7, -1] }),   // a mão na nuca do companheiro, testa com testa
     mala: (c) => ({ mD: [-0.16, 0.72, 0.42], mE: [0.05, 0.75, -0.44] }),
     peitoral: (c, a, l) => { const k = sin(lim(l / 0.5, 0, 1) * PI); return { y: k * 0.36, lean: 0.12 * k, cab: 0.1, mE: [-0.2, 1.0 + k * 0.3, -0.62], mD: [-0.2, 1.0 + k * 0.3, 0.62], pE: [-1, 0, 0], pD: [-1, 0, 0], jL: -k * 0.8, jR: -k * 0.8, lLz: k * 0.3, lRz: k * 0.3 }; },   // o peito no peito, no ar
     pia: (c) => { const k = (sin(c * 3.6) + 1) / 2; return { lean: -0.62, cab: -0.1, mE: [mix(0.5, 0.42, k), mix(1.02, 1.3, k), -0.09], mD: [mix(0.5, 0.42, k), mix(1.02, 1.3, k), 0.09], pE: [0, -0.2, -1], pD: [0, -0.2, 1] }; },   // a água da torneira para o rosto
     bebeP: (c, a, l) => { const k = suave((l % 2.2) / 0.4) * (1 - suave(((l % 2.2) - 1.3) / 0.4)); return { cab: 0.26 * k, lean: 0.05 * k, mD: [mix(0.2, 0.36, k), mix(0.95, 1.5, k), mix(0.3, 0.04, k)], mE: [0.04, 0.9, -0.36], pD: [-0.2, -0.8, 0.9], pE: [-0.4, 0, -1] }; },
     assobia: (c) => ({ cab: 0.04, lean: -0.04, mD: [0.38, 1.44, 0.07], mE: [0.04, 0.9, -0.36], pD: [0, -0.7, 1], pE: [-0.4, 0, -1] }),
-    abracoLado: (c) => ({ lean: -0.05, cab: 0.0, vira: 0.35, mD: [0.18, 1.36, 0.88], mE: [0.38, 1.2 + sin(c * 5) * 0.05, 0.02], pD: [0.1, -1, 0.3], pE: [-0.1, -0.8, -1] }),   // o braço no ombro de quem está à direita
-    apontaE: (c) => ({ lean: -0.03, mE: [0.52, 1.3 + sin(c * 3) * 0.04, -0.2], mD: [0.18, 1.36, 0.88], pE: [-0.2, -1, -0.4], pD: [0.1, -1, 0.3] }),
+    abracoLado: (c) => ({ lean: -0.05, cab: 0.0, vira: 0.35, mD: [-0.27, 1.3, 0.8], mE: [0.38, 1.2 + sin(c * 5) * 0.05, 0.02], pD: [0.1, -1, 0.3], pE: [-0.1, -0.8, -1] }),   // o braço no ombro de quem está à direita
+    apontaE: (c) => ({ lean: -0.03, mE: [0.52, 1.3 + sin(c * 3) * 0.04, -0.2], mD: [-0.27, 1.3, 0.8], pE: [-0.2, -1, -0.4], pD: [-1, 0, 0.3] }),
     tapinha: (c, a, l) => { const k = Math.max(0, sin(l * 8)) * (l < 1.2 ? 1 : 0); return { lean: -0.05, mD: [0.46 - k * 0.06, 1.2 + k * 0.05, 0.1], mE: [0.04, 0.9, -0.36], pD: [-0.2, -0.7, 1], pE: [-0.4, 0, -1] }; },
     encosta: (c) => ({ lean: -0.34, cab: -0.02 + sin(c * 1.1) * 0.03, mE: [0.5, 0.98, -0.34], mD: [0.5, 0.98, 0.34], pE: [-0.3, 0, -1], pD: [-0.3, 0, 1] }),   // as mãos na pia, olhando para si mesmo
     cabelo: (c) => ({ lean: -0.05, cab: 0.02 + sin(c * 2) * 0.05, mD: [0.14 + sin(c * 2.4) * 0.08, 1.8, 0.2], mE: [0.3, 1.1, -0.2], pD: [0, 0, 1], pE: [-0.2, -0.8, -1] }),
@@ -182,8 +174,8 @@
     radio: (c) => ({ cab: 0.0, roll: 0.05, mD: [0.1, 1.55, 0.3], mE: [0.3, 1.1, 0.02], pD: [-0.3, -0.6, 1], pE: [0.2, -0.6, -1] }),   // o radinho no ouvido
     rege: (c) => { const f = c * 5.25; return { y: Math.abs(sin(f)) * 0.05, roll: sin(f) * 0.07, cab: 0.12, mE: [0.28, 1.5 + sin(f * 2) * 0.22, -0.5], mD: [0.28, 1.5 - sin(f * 2) * 0.22, 0.5], pE: [0, -0.3, -1], pD: [0, -0.3, 1] }; },
     danca2: (c, a) => { const f = c * 4.6 + (a.ritmo || a.r * 6), s = sin(f); return { y: -0.04 + Math.abs(s) * 0.05, roll: s * 0.1, vira: s * 0.2, cab: 0.1, lLz: 0.15 + Math.max(0, s) * 0.3, jL: -0.3 - Math.max(0, s) * 0.5, lRz: 0.15 + Math.max(0, -s) * 0.3, jR: -0.3 - Math.max(0, -s) * 0.5, mE: [0.2, 1.62 + s * 0.12, -0.46], mD: [0.2, 1.62 - s * 0.12, 0.46], pE: [0, -0.3, -1], pD: [0, -0.3, 1] }; },
-    ombros: (c, a) => ({ cab: 0.08, mE: [0.24, 1.36, -0.24], mD: [0.24, 1.36, 0.24], pE: [0.3, -0.8, -1], pD: [0.3, -0.8, 1], roll: sin(c * 2.4) * 0.02 }),   // com uma criança nos ombros, segurando as pernas dela
-    nosOmbros: (c, a) => ({ lean: -0.04, lLz: 1.25, lRz: 1.25, lLx: 0.95, lRx: -0.95, jL: -1.7, jR: -1.7, cab: 0.12, mE: [0.12, 1.72 + sin(c * 6) * 0.06, -0.46], mD: [0.12, 1.72 - sin(c * 6) * 0.06, 0.46], pE: [-0.1, 0, -1], pD: [-0.1, 0, 1] }),
+    ombros: (c, a) => ({ cab: 0.0, mE: [-0.2, 1.36, -0.62], mD: [-0.2, 1.36, 0.62], pE: [0.4, -0.8, -1], pD: [0.4, -0.8, 1], roll: 0 }),   // (9.5.0) com alguém nos ombros, segurando as pernas dele por fora (antes as mãos ficavam no rosto e quem subia entrava na cabeça)
+    nosOmbros: (c, a) => ({ lean: 0.02, lLz: 1.56, lRz: 1.56, lLx: 0.98, lRx: -0.98, jL: -1.62, jR: -1.62, cab: 0.08, mE: [0.12, 1.76 + sin(c * 6) * 0.04, -0.5], mD: [0.12, 1.76 - sin(c * 6) * 0.04, 0.5], pE: [-0.1, 0, -1], pD: [-0.1, 0, 1] }),
     deitado: (c) => ({ y: -0.6, lean: 1.45, lLz: 0.35 + 1.45 * 0, lRz: 0.1, jL: -0.5, jR: -0.1, mE: [0.1, 0.72, -0.7], mD: [0.1, 0.72, 0.7] }),
     arremessa: (c, a, l) => { const k = suave(l / 0.35) * (1 - suave((l - 0.5) / 0.5)); return { lean: -0.3 * k, mD: [mix(0.1, 0.5, k), mix(0.8, 1.0, k), 0.4], pD: [-0.4, 0, 1], mE: [0.1, 0.95, -0.42] }; },
     // ---- (8.12.0) as poses das cenas do Mestre de Clube: o microfone, a imprensa, a mesa, a estrada e a academia
@@ -264,7 +256,7 @@
     return { y: -0.73 * (1 - cos(A * s)) * 0.8, lean: -0.02 - v * 0.02, roll: s * 0.012, lLz: A * s, lRz: -A * s, jL: -0.95 * Math.max(0, c) * (v > 0.3 ? 1 : 0.4) - 0.02, jR: -0.95 * Math.max(0, -c) * (v > 0.3 ? 1 : 0.4) - 0.02,
       mE: [0.06 - b * s * 0.52, 0.75 + Math.abs(s) * 0.02, -0.42], mD: [0.06 + b * s * 0.52, 0.75 + Math.abs(s) * 0.02, 0.42], pE: [-1, -0.1, -0.4], pD: [-1, -0.1, 0.4] };
   }
-  const NUM = ['y', 'lean', 'roll', 'lLz', 'lRz', 'lLx', 'lRx', 'jL', 'jR', 'cab', 'vira'], VET = ['mE', 'mD', 'pE', 'pD'];
+  const NUM = ['uma', 'y', 'lean', 'roll', 'lLz', 'lRz', 'lLx', 'lRx', 'jL', 'jR', 'cab', 'vira'], VET = ['mE', 'mD', 'pE', 'pD'];
   function misturar(A, B, k) { const o = {}; for (const n of NUM) o[n] = mix(A[n], B[n], k); for (const n of VET) o[n] = [0, 1, 2].map((i) => mix(A[n][i], B[n][i], k)); return o; }
   // (8.15.0) com uma mesa na frente, o cotovelo sobe de lado até o antebraço passar inteiro por cima da beirada (q = a mão no espaço do corpo; p = o polo da pose)
   const SOBE = [[-0.3, 0.3, 1], [-0.1, 0.9, 1], [-0.8, 0.9, 1], [0.1, 1.4, 0.8], [-0.5, 2, 0.4]];
@@ -275,19 +267,7 @@
   }
   // (8.15.0) O BRAÇO QUE NÃO ENTRA NO PRÓPRIO CORPO (a.limpo): 4 pontos do antebraço e da mão contra a caixa da cabeça (que gira com ela) e a do tronco; se algum entra, a mão sai o tanto que falta,
   //   pelo lado mais perto. Só contas, sem objeto da cena. As cenas do Mestre de Clube ligam; a abertura da partida continua como estava
-  const AMOSTRA = [[0.35, 0.078], [0.65, 0.084], [1, 0.106], [1.24, 0.1]];
-  function foraDoCorpo(lado, q, p, cz, cy, py) {
-    const sz = sin(cz), kz = cos(cz), sy = sin(cy), ky = cos(cy); q = q.slice();
-    for (let n = 0; n < 5; n++) {
-      const r = ikF(lado, q, p), ex = 0.3 * cos(r[1]) * sin(r[0]), ey = 1.27 - 0.3 * cos(r[1]) * cos(r[0]), ez = lado * 0.39 - 0.3 * sin(r[1]) * 1; let pior = 0.004, dx = 0, dy = 0, dz = 0;
-      for (const [k, R] of AMOSTRA) {
-        const X = ex + (q[0] - ex) * k, Yy = ey + (q[1] - ey) * k, Z = ez + (q[2] - ez) * k, w = 1 / Math.max(0.5, k);
-        const a = 0.17 + R - Math.abs(X), b = 0.29 + R - Math.abs(Z), c = 1.37 - Yy, d = Yy - 0.7; if (a > 0 && b > 0 && c > 0 && d > 0) { const m = Math.min(a, b); if (m > pior && m < 0.2) { pior = m; dx = dy = dz = 0; if (a <= b || X > 0.05) dx = (X < 0 && a <= b ? -a : a) * w; else dz = lado * b * w; } }
-        const hx0 = X, hy0 = Yy - py, x1 = hx0 * ky - Z * sy, z1 = hx0 * sy + Z * ky, x2 = x1 * kz + hy0 * sz, y2 = -x1 * sz + hy0 * kz, e = x2 > 0 ? 0.285 + R - x2 : 0.26 + R + x2, f = 0.275 + R - Math.abs(z1), g = y2 + R + (py - 1.36), h = 0.54 - (py - 1.36) + R - y2; if (e > 0 && f > 0 && g > 0 && h > 0) { const m = Math.min(e, f, g < 0.06 ? g : 9); if (m > pior) { pior = m; let ux = 0, uy = 0, uz = 0; if (m === g) uy = -m; else if (m === e) ux = x2 > 0 ? m : -m; else uz = (z1 === 0 ? lado : Math.sign(z1)) * m; const vx = ux * kz - uy * sz, vy = ux * sz + uy * kz; dx = (vx * ky + uz * sy) * w; dy = vy * w; dz = (-vx * sy + uz * ky) * w; } }
-      }
-      if (pior <= 0.004) break; q[0] += dx * 1.05; q[1] += dy * 1.05; q[2] += dz * 1.05;
-    } return q;
-  }
+  const foraDoCorpo = Corpo.fora;                                         // (9.5.0) idem
   // põe a pose no boneco (a = { m, x, z, ang, y0 })
   function vestirPose(a, P) {
     const m = a.m, L = P.lean, s = sin(L), c = cos(L), H = 0.74 + P.y;
@@ -295,7 +275,7 @@
     m.corpo.rotation.set(0, 0, L); m.corpo.position.set(0.74 * s, 0.74 * (1 - c), 0);
     m.pernaE.rotation.set(P.lLx, 0, P.lLz - L); m.pernaD.rotation.set(P.lRx, 0, P.lRz - L);
     usarJoelhos(m, P.jL || -0.001, P.jR || -0.001);
-    const pulo = P.y * suave((P.y + 0.2) / 0.1), mao = (b, lado, w, p) => { const y = w[1] + pulo - H, g = () => [p[0] * c + p[1] * s, -p[0] * s + p[1] * c, p[2]]; let q = [w[0] * c + y * s, 0.74 - w[0] * s + y * c, w[2]]; const li = () => { if (a.limpo) q = foraDoCorpo(lado, q, g(), (P.cab - L * 0.55) || 0.001, P.vira, m.cabeca.position.y); }; li(); if (a.mesa) { p = desviaCotovelo(a.mesa, lado, q, p, c, s, H); li(); for (let n = 0; n < 2; n++) { const r = ikF(lado, q, g()), E = -0.3 * cos(r[1]) * cos(r[0]) + 0.53, ex = 0.3 * cos(r[1]) * sin(r[0]), Ey = ex * s + E * c, Yq = q[1] - 0.74, My = q[0] * s + Yq * c, Mx = q[0] * c - Yq * s, falta = a.mesa.h + 0.092 + 0.1 * Math.max(0, (Ey - My) / 0.27) - (My + H); if (Mx < a.mesa.b - 0.1 || falta <= 0 || My + H < a.mesa.h - 0.16) break; q[0] += falta * s; q[1] += falta * c; } } const r = ikF(lado, q, g()); b.rotation.set(r[1], 0, r[0]); usarCotovelo(b, r[2] || 0.001, r[3] || 0.001); };
+    const pulo = P.y * suave((P.y + 0.2) / 0.1), mao = (b, lado, w, p) => { const y = w[1] + pulo - H, g = () => [p[0] * c + p[1] * s, -p[0] * s + p[1] * c, p[2]]; let q = [w[0] * c + y * s, 0.74 - w[0] * s + y * c, w[2]]; const li = () => { if (a.limpo) q = foraDoCorpo(lado, q, g(), (P.cab - L * 0.55) || 0.001, P.vira, m.cabeca.position.y, a.viz, { s, c, H }); if (a.limpo && a.viz) q = foraDoCorpo(lado, q, g(), (P.cab - L * 0.55) || 0.001, P.vira, m.cabeca.position.y); }; li(); if (a.mesa) { p = desviaCotovelo(a.mesa, lado, q, p, c, s, H); li(); for (let n = 0; n < 2; n++) { const r = ikF(lado, q, g()), E = -0.3 * cos(r[1]) * cos(r[0]) + 0.53, ex = 0.3 * cos(r[1]) * sin(r[0]), Ey = ex * s + E * c, Yq = q[1] - 0.74, My = q[0] * s + Yq * c, Mx = q[0] * c - Yq * s, falta = a.mesa.h + 0.092 + 0.1 * Math.max(0, (Ey - My) / 0.27) - (My + H); if (Mx < a.mesa.b - 0.1 || falta <= 0 || My + H < a.mesa.h - 0.16) break; q[0] += falta * s; q[1] += falta * c; } } const r = ikF(lado, q, g()); b.rotation.set(r[1], 0, r[0]); usarCotovelo(b, r[2] || 0.001, r[3] || 0.001); if (a.maos) { const M = a.maos[lado < 0 ? 0 : 1], Yq = q[1] - 0.74; M[0] = q[0] * c - Yq * s; M[1] = q[0] * s + Yq * c + 0.74; M[2] = q[2]; } };   // (9.5.0) a.maos: onde as mãos ficaram de verdade (no chão do boneco), para a taça ir junto
     mao(m.bracoE, -1, P.mE, P.pE); mao(m.bracoD, 1, P.mD, P.pD);
     usarCabeca(m, (P.cab - L * 0.55) || 0.001); m.cabeca.rotation.y = -P.vira;
   }
@@ -318,10 +298,36 @@
   // tira a pose da cena (os técnicos voltam para o jogo de verdade)
   function soltar(m) { m.corpo.position.set(0, 0, 0); m.corpo.rotation.set(0, 0, 0); m.raiz.rotation.set(0, m.raiz.rotation.y, 0); m.raiz.position.y = 0; m.cabeca.rotation.y = 0; for (const p of [m.pernaE, m.pernaD, m.bracoE, m.bracoD]) p.rotation.set(0, 0, 0); usarJoelhos(m, 0, 0); usarCotovelos(m, 0, 0); usarCabeca(m, 0); }
 
+  // ================================================================== (9.5.0, pedido do Herick: "tem muitas cenas de personagem se atravessando") CADA UM NO SEU LUGAR
+  //   Os atores de uma cena se conhecem (a.grupo = a lista deles). A cada quadro, antes de vestir a pose, quem está perto demais é afastado: quem anda desvia de quem está parado, os
+  //   dois cedem quando os dois andam (ou os dois estão parados), e quem está sentado não sai do assento. Tudo é conta do instante (nada fica guardado): pausar, pular e filmar dão o
+  //   mesmo quadro. a.preso = este ninguém empurra (está no colo, no ar, no lugar marcado) · a.colado = [quem pode encostar nele] · a.levado = { a, de, ate }: nos ombros de alguém
+  const CORPO_X = 0.3, CORPO_Z = 0.45, raioNo = (ang, ux, uz) => { const c = cos(ang), s = sin(ang), f = ux * c + uz * s, l = -ux * s + uz * c; return CORPO_X * CORPO_Z / Math.sqrt(CORPO_Z * CORPO_Z * f * f + CORPO_X * CORPO_X * l * l); };
+  const sentada = (k, a) => { if (k._s == null) { let P = {}; try { P = (PO[k.pose] || PO.parado)(0, a, 9); } catch (e) { /* pose que precisa de mais coisas */ } k._s = !k.pts && ((P.lLz || 0) > 1.2 && (P.lRz || 0) > 1.2 || (P.y || 0) < -0.3) ? 1 : 0; } return k._s; };
+  function lugares(G, tt) {
+    const N = []; for (const b of G) { b._tR = tt; b._dx = b._dz = 0; if (b.some && b.some(tt)) continue; if (b.levado && tt >= b.levado.de && !(tt >= b.levado.ate)) continue; const L = b.lugarEm(tt), M = b.move ? b.move(tt) : null, e = b._e || (b._e = { b }); e.x = L.x + (M ? M[0] : 0); e.z = L.z + (M ? M[2] * (b.mz || 1) : 0); e.y = (b.y0 || 0) + (M ? M[1] : 0); e.ang = L.ang; e.v = L.v; e.es = b.esc || b.m.raiz.scale.x || 1; e.p = b.preso === true || typeof b.preso === 'function' && b.preso(tt) || !L.v && sentada(L.k, b) ? 0 : L.v > 0.1 ? 1 : 0.12; e.ox = e.x; e.oz = e.z; N.push(e); }
+    for (let n = 0; n < 4; n++) { let mexeu = 0; for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) { const A = N[i], B = N[j], w = A.p + B.p; if (!w || Math.abs(A.y - B.y) > 0.9) continue; let dx = B.x - A.x, dz = B.z - A.z, d = Math.sqrt(dx * dx + dz * dz); if (d > 1.05) continue; if (A.b.colado && A.b.colado.includes(B.b) || B.b.colado && B.b.colado.includes(A.b)) continue; if (d < 0.02) { dx = 0.02; dz = 0.01; d = 0.0224; } const ux = dx / d, uz = dz / d, falta = raioNo(A.ang, ux, uz) * A.es + raioNo(B.ang, ux, uz) * B.es - d; if (falta <= 0.004) continue; mexeu = 1; const k = falta / w; A.x -= ux * k * A.p; A.z -= uz * k * A.p; B.x += ux * k * B.p; B.z += uz * k * B.p; } if (!mexeu) break; }
+    for (const e of N) { e.b._dx = e.x - e.ox; e.b._dz = e.z - e.oz; }
+  }
+  // os vizinhos de a, no espaço dele (para a mão não entrar neles). A inclinação é a do quadro anterior de cada um
+  function vizinhos(a, tt) {
+    const L = a._viz || (a._viz = []); L.length = 0; const c = cos(a.ang), s = sin(a.ang); let n = 0;
+    for (const b of a.grupo) { if (b === a || n > 4 || !b.m.raiz.visible || b._tR !== tt || a.levado && a.levado.a === b || b.levado && b.levado.a === a) continue; const e = b._e; if (!e) continue; const dx = e.x - a.x, dz = e.z - a.z; if (dx * dx + dz * dz > 2.1 || Math.abs((b.y0 || 0) - (a.y0 || 0)) > 1.3) continue;
+      const V = (a._vz || (a._vz = []))[n] || (a._vz[n] = new Float64Array(8)), f = b.ang - a.ang; V[0] = dx * c + dz * s; V[1] = -dx * s + dz * c; V[2] = cos(f); V[3] = sin(f); V[4] = e.y - (a.y0 || 0); V[5] = b._lean || 0; V[6] = b._Py || 0; V[7] = e.es; L.push(V); n++; }
+    return n ? L : null;
+  }
+  // a mão de cada um fica do seu lado: ela para um pouco antes do meio do caminho até o vizinho (dois braços no alto, lado a lado, não se cruzam). Quem toca no outro de propósito
+  //   (o abraço, o aperto de mão, a roda) não entra nesta conta, nem quem segura uma coisa com as mãos; a.toca = true também tira
+  const TOCA = new Set(['abraca', 'testa', 'toca', 'aperto', 'ombro', 'centro', 'roda', 'ombro2', 'foto1', 'abracoLado', 'apontaE', 'tapinha', 'cuida', 'ombros', 'nosOmbros', 'empurra', 'joga', 'maoBaixa', 'ajoelha', 'sacode', 'segura', 'carregaBalde', 'balde', 'estende', 'peitoral', 'agacha', 'relogio', 'escreve', 'luvas', 'prancheta', 'reza', 'voa', 'peixinho', 'frente', 'chao', 'cachecol', 'cartaz', 'cartazP', 'pegaFaixa', 'micFala', 'micEst', 'tacaPeito', 'tacaBeijo', 'tacaBaixo', 'tacaAlto', 'tacaOmbros']);
+  const ROSTO = new Set(['chora', 'chora2', 'maosRosto', 'unhas', 'cabeca', 'tapaRosto', 'foto', 'ombroCam', 'reverencia']);   // com as mãos no rosto a cabeça não vira para acompanhar ninguém
+  function meuEspaco(a, P) {
+    if (a.toca || a.segs || a.maos || TOCA.has(nomePose(a))) return;
+    for (const V of a.viz) { const d = Math.sqrt(V[0] * V[0] + V[1] * V[1]) || 1, ux = V[0] / d, uz = V[1] / d, lim1 = d / 2 - 0.16; for (const w of [P.mE, P.mD]) { const k = w[0] * ux + w[2] * uz - Math.max(w[1] > 1.15 ? 0.43 : 0.3, lim1); if (k > 0) { w[0] -= ux * k; w[2] -= uz * k; } } }
+  }
   // ================================================================== O ATOR
   let nAtor = 0;
   function ator(m, x, z, ang, op) {
-    const a = Object.assign({ m, x, z, ang, y0: 0, r: ((++nAtor * 0.618034) % 1), atos: [], olho: null }, op || {});
+    const a = Object.assign({ m, x, z, ang, y0: 0, r: ((++nAtor * 0.618034) % 1), atos: [], olho: null, limpo: true }, op || {});   // (9.5.0) limpo vale para todas as cenas (antes, só para as do Mestre de Clube)
     a.atos.push({ t0: -9, x, z, ang0: ang, ang, pose: 'parado' });
     const ultimo = (tt) => { let i = a.atos.length - 1; while (i > 0 && a.atos[i].t0 > tt) i--; return i; };
     function lugar(k, tt) {                                              // onde ele está no ato k (posição, direção, passo)
@@ -344,14 +350,17 @@
       return [L, P];
     }
     a.em = (tt) => { if (a.guia) return guiado(tt); const i = ultimo(tt), k = a.atos[i]; let [L, P] = poseDe(k, tt); const l = tt - k.t0; if (i > 0 && l < 0.35) P = misturar(poseDe(a.atos[i - 1], tt)[1], P, suave(l / 0.35)); return { L, P }; };
+    a.lugarEm = (tt) => { if (a.guia) { const g = a.guia(tt); return { x: g.x, z: g.z, ang: g.ang, v: g.v || 0, k: { pose: g.pose || 'parado', _s: 0 } }; } const k = a.atos[ultimo(tt)], L = lugar(k, tt); L.k = k; return L; };
     a.faz = (tt, pose, ang) => { const L = a.em(tt).L; a.atos.push({ t0: tt, x: L.x, z: L.z, ang0: L.ang, ang: ang == null ? L.ang : ang, pose }); return a; };
     a.anda = (tt, pts, v, ang, pose) => { const L = a.em(tt).L; let q = 0, x0 = L.x, z0 = L.z; for (const [px, pz] of pts) { q += Math.hypot(px - x0, pz - z0); x0 = px; z0 = pz; } a.atos.push({ t0: tt, x: L.x, z: L.z, ang0: L.ang, ang, pts, v: v || 1.35, pose: pose || 'parado' }); return tt + 0.05 + q / (v || 1.35); };   // devolve a hora em que chega
     a.para = (b) => Math.atan2(b.z - a.z, b.x - a.x);                     // a direção para olhar de frente para b
     a.quadro = (tt) => {
-      const { L, P } = a.em(tt); a.x = L.x; a.z = L.z; a.ang = L.ang;
+      const { L, P } = a.em(tt); a.x = L.x; a.z = L.z; a.ang = L.ang; const lv = a.levado && tt >= a.levado.de && !(tt >= a.levado.ate) ? a.levado : null;
+      if (a.grupo) { if (a._tR !== tt) lugares(a.grupo, tt); if (!lv && a._dx != null) { a.x += a._dx; a.z += a._dz; } }
+      if (lv) { const b = lv.a, eb = b.m.raiz.scale.x || 1, ea = a.m.raiz.scale.x || 1, d = 0.27 * eb + 0.175 * ea, Pb = b._Py || 0; a.ang = b.ang + (lv.gira || 0); a.x = b.x - cos(b.ang) * d; a.z = b.z - sin(b.ang) * d; a.y0 = (b.y0 || 0) + Pb * eb + 1.34 * eb + 0.1 * ea - 0.74 * ea + (ea < 0.9 ? 0.68 - 0.62 * ea : 0) * eb; if (lv.sobe && tt < lv.de + lv.sobe) { const p0 = lv.p0 || (lv.p0 = a.lugarEm(lv.de - 0.02)), k = (tt - lv.de) / lv.sobe, ky = suave(Math.min(1, k * 1.5)), kx = suave(Math.max(0, (k - 0.35) / 0.65)); a.x = mix(p0.x, a.x, kx); a.z = mix(p0.z, a.z, kx); a.y0 = mix((b.y0 || 0), a.y0, ky); } }   // (9.5.0) nos ombros: o quadril fica atrás da cabeça de quem carrega, na altura do ombro; lv.sobe = segundos para subir (primeiro para cima, depois para dentro). A criança pequena senta um pouco mais alto, para o rosto aparecer
       const o = typeof a.olho === 'function' ? a.olho(tt) : a.olho;
-      const alvo = o && !L.v ? lim(difAng(a.ang, Math.atan2(o.z - a.z, o.x - a.x)), -1.05, 1.05) : 0; a._vira = a._vira == null || a._tt == null || tt < a._tt ? alvo : a._vira + (alvo - a._vira) * (1 - Math.exp(-7 * Math.min(0.2, tt - a._tt))); a._tt = tt;
-      P.vira += a._vira; if (a.mesa) porMesa(a.mesa, P); if (a.sobre) a.sobre(P, tt, L); vestirPose(a, P); if (a.segs) levar(a); if (a.depois) a.depois(tt, P);
+      const alvo = o && !L.v && !ROSTO.has(nomePose(a)) ? lim(difAng(a.ang, Math.atan2(o.z - a.z, o.x - a.x)), -1.05, 1.05) : 0; a._vira = a._vira == null || a._tt == null || tt < a._tt ? alvo : a._vira + (alvo - a._vira) * (1 - Math.exp(-7 * Math.min(0.2, tt - a._tt))); a._tt = tt;
+      P.vira = lim((P.vira || 0) + a._vira, -1.25, 1.25); if (a.mesa) porMesa(a.mesa, P); if (a.sobre) a.sobre(P, tt, L); a._lean = P.lean; a._Py = P.y; if (a.grupo && (a.viz = vizinhos(a, tt))) meuEspaco(a, P); vestirPose(a, P); if (a.segs) levar(a); if (a.depois) a.depois(tt, P);
     };
     return a;
   }
@@ -383,7 +392,7 @@
   const COISA = {
     bloco: (a) => { segura(a, -1, malha((L) => { L.caixa(0.2, 0.018, 0.15, 0xf4f0dc, 0.03, 0, 0); L.caixa(0.03, 0.026, 0.15, 0xc8202e, 0.12, 0, 0); }), [0.04, 0.055, 0.03], [0, 0, 0.35]); segura(a, 1, malha((L) => { L.caixa(0.016, 0.17, 0.016, 0x2a64b8, 0, 0, 0); L.caixa(0.01, 0.03, 0.01, 0x1c1c1f, 0, -0.095, 0); }), [0.03, 0.02, -0.03], [-0.35, 0, 0.35]); },
     prancha: (a) => { segura(a, -1, malha((L) => { L.caixa(0.32, 0.016, 0.23, 0x8a5a34, 0.05, 0, 0); L.caixa(0.28, 0.02, 0.2, 0xffffff, 0.04, 0.003, 0); L.caixa(0.035, 0.03, 0.1, 0xc9ced4, 0.2, 0.008, 0); for (let i = 0; i < 4; i++) L.caixa(0.012, 0.022, 0.13, 0x8a9098, 0.12 - i * 0.05, 0.003, 0); }), [0.05, 0.06, 0.05], [0, 0, 0.32]); segura(a, 1, malha((L) => { L.caixa(0.016, 0.16, 0.016, 0xc8202e, 0, 0, 0); }), [0.03, 0.02, -0.03], [-0.35, 0, 0.35]); },
-    garrafa: (a) => segura(a, 1, malha((L) => { L.caixa(0.075, 0.2, 0.075, 0x2f8fd8, 0, 0.02, 0); L.caixa(0.05, 0.05, 0.05, 0xf2f2f2, 0, 0.145, 0); }), [0, 0.02, 0], [0, 0, 0.25]), cachecol: (a, c1, c2) => { const o = malha((L) => { for (let i = 0; i < 6; i++) L.caixa(0.02, 0.17, 0.17, hexDe(i % 2 ? c1 : c2), 0, 0, -0.425 + i * 0.17); }); o.position.set(0.13, 1.79, 0); a.m.raiz.add(o); return o; }, baquetas: (a) => { for (const l of [-1, 1]) segura(a, l, malha((L) => { L.caixa(0.3, 0.022, 0.022, 0xe8d8b0, 0.1, 0, 0); L.caixa(0.05, 0.05, 0.05, 0xf4f4f0, 0.26, 0, 0); }), [0, 0, 0], [0, l * -0.35, -0.3]); }, toalhas: (a, c1) => segura(a, 1, malha((L) => { for (let i = 0; i < 3; i++) L.caixa(0.3, 0.07, 0.42, i === 1 ? hexDe(c1) : 0xf4f4f0, 0, i * 0.075, 0); }), [0.06, 0.09, -0.2]), latas: (a) => segura(a, 1, malha((L) => { L.caixa(0.03, 0.03, 1.7, 0x8a9098, 0, 0, 0); for (const s of [-1, 1]) { L.caixa(0.26, 0.26, 0.3, 0xb8bcc0, 0, 0, s * 0.76); L.caixa(0.22, 0.22, 0.31, 0x8a8478, 0, 0, s * 0.76); } }), [0, 0, 0], null, { meio: true }),
+    garrafa: (a) => segura(a, 1, malha((L) => { L.caixa(0.075, 0.2, 0.075, 0x2f8fd8, 0, 0.02, 0); L.caixa(0.05, 0.05, 0.05, 0xf2f2f2, 0, 0.145, 0); }), [0, 0.02, 0], [0, 0, 0.25]), cachecol: (a, c1, c2) => { const o = malha((L) => { for (let i = 0; i < 6; i++) L.caixa(0.02, 0.17, 0.17, hexDe(i % 2 ? c1 : c2), 0, 0, -0.425 + i * 0.17); }); o.position.set(0.38, 1.77, 0); a.m.raiz.add(o); return o; }, baquetas: (a) => { for (const l of [-1, 1]) segura(a, l, malha((L) => { L.caixa(0.3, 0.022, 0.022, 0xe8d8b0, 0.1, 0, 0); L.caixa(0.05, 0.05, 0.05, 0xf4f4f0, 0.26, 0, 0); }), [0, 0, 0], [0, l * -0.35, -0.3]); }, toalhas: (a, c1) => segura(a, 1, malha((L) => { for (let i = 0; i < 3; i++) L.caixa(0.3, 0.07, 0.42, i === 1 ? hexDe(c1) : 0xf4f4f0, 0, i * 0.075, 0); }), [0.06, 0.09, -0.2]), latas: (a) => segura(a, 1, malha((L) => { L.caixa(0.03, 0.03, 1.7, 0x8a9098, 0, 0, 0); for (const s of [-1, 1]) { L.caixa(0.26, 0.26, 0.3, 0xb8bcc0, 0, 0, s * 0.76); L.caixa(0.22, 0.22, 0.31, 0x8a8478, 0, 0, s * 0.76); } }), [0, 0, 0], null, { meio: true }),
     foto: (a) => { const o = malha((L) => { L.caixa(0.09, 0.11, 0.18, 0x1c1c1f, 0, 0, 0); L.caixa(0.12, 0.085, 0.085, 0x2a2a30, 0.1, 0, 0); L.caixa(0.012, 0.062, 0.062, 0x5a80b8, 0.165, 0, 0); L.caixa(0.05, 0.05, 0.08, 0x2a2a30, 0, 0.08, 0); L.caixa(0.012, 0.034, 0.06, 0xf4f4f0, 0.03, 0.082, 0); }); o.position.set(0.4, 1.555, 0); a.m.raiz.add(o); return o; },
     ombroCam: (a, cor) => { const o = malha((L) => { L.caixa(0.44, 0.2, 0.15, 0x2a2a30, 0, 0, 0); L.caixa(0.26, 0.03, 0.03, 0x18181c, 0, 0.14, 0); L.caixa(0.03, 0.05, 0.03, 0x18181c, 0.1, 0.115, 0); L.caixa(0.03, 0.05, 0.03, 0x18181c, -0.1, 0.115, 0); L.caixa(0.14, 0.13, 0.13, 0x111114, 0.28, 0, 0); L.caixa(0.012, 0.09, 0.09, 0x3a64b8, 0.355, 0, 0); L.caixa(0.15, 0.1, 0.156, hexDe(cor || '#c8202e'), -0.06, 0, 0); L.caixa(0.05, 0.03, 0.05, 0xff3030, 0.16, 0.115, 0); }); o.position.set(0.08, 1.62, 0.41); a.m.raiz.add(o); return o; },
     celular: (a) => segura(a, 1, malha((L) => { L.caixa(0.022, 0.17, 0.085, 0x16181c, 0, 0, 0); L.caixa(0.004, 0.14, 0.07, 0x7ab8ec, -0.012, 0, 0); }), [0.02, 0.05, -0.03], [0, 0, 0.12]),
@@ -486,7 +495,7 @@
     const info = (p) => ({ p, nome: p.voce ? (P.usuario.nome || '') : p.name, num: p.numero, gk: p.role === 'GK', voce: !!p.voce, role: p.role });
     const jogs = L.map(info), g = sala({ Y: op.Y, uni: U, escudo: op.escudo, nomes: jogs, slots: TEAMS[0].map((p) => p.slotF).filter(Boolean) });
     const S = { g, jogs, atores: [], luz: 1, P, U, tecN: (P.tecnicos[0] && P.tecnicos[0].nome) || '', Y: op.Y };
-    const entra = (m, x, z, ang, o) => { if (m.etiqueta) m.etiqueta.visible = false; ATLETAS.delete(m); if (m.raiz.parent) m.raiz.parent.remove(m.raiz); g.add(m.raiz); if (!m.fundido) try { fundirAtleta(m); m.sombra.layers.set(0); } catch (e) { /* desenha em partes */ } bon.push(m); const a = ator(m, x, z, ang, o);   /* (8.4.0) o boneco inteiro numa chamada só */ S.atores.push(a); return a; };
+    const entra = (m, x, z, ang, o) => { if (m.etiqueta) m.etiqueta.visible = false; ATLETAS.delete(m); if (m.raiz.parent) m.raiz.parent.remove(m.raiz); g.add(m.raiz); if (!m.fundido) try { fundirAtleta(m); m.sombra.layers.set(0); } catch (e) { /* desenha em partes */ } bon.push(m); const a = ator(m, x, z, ang, o);   /* (8.4.0) o boneco inteiro numa chamada só */ S.atores.push(a); a.grupo = S.atores; return a; };
     S.jogador = (i, x, z, ang, o) => {                                   // o boneco do jogador i (o de campo: a mesma cara, o mesmo número, a faixa de capitão)
       const J = jogs[i % jogs.length], d = J.voce ? Object.assign({ pele: '#946042', cabelo: '#1C140F' }, P.usuario.aparencia || {}, { capitao: !!P.usuario.capitao }) : J.p.dados, m = bonecoDoBanco(P, 0, d, J.role, J.num, J.voce, !!op.antes);   // (8.1.5) antes do jogo, com brinco, colar, óculos...; no intervalo eles já tiraram para jogar
       const a = entra(m, x, z, ang, o); a.J = J; a.nome = J.nome; a.i = i; return a;
@@ -556,18 +565,18 @@
     },
     function umAUm(S) {
       const L = [], tec = S.tecnico(-4.1, -2.5, 0), ord = [1, 2, 0, 3, 4, 5]; ord.forEach((i, k) => { const a = S.sentado(i, 1 + k).faz(-1, ['joelhos', 'foco', 'joelhos', 'chuteira', 'bebeS', 'foco'][k]); if (k === 4) garrafa(a); a.olho = (tt) => (Math.abs(tec.x - a.x) < 1.3 ? tec : null); L.push(a); });
-      tec.hOmbro = 1.03; tec.latOmbro = 0; let tt = 0.2; ord.slice(0, 3).forEach((_, k) => { const x = LUG[1 + k][0], c = tec.anda(tt, [[x, -2.72]], 1.25, -PI / 2, 'ombro'); L[k].faz(c - 0.1, 'joelhos'); tt = c + (k === 2 ? 2.6 : 1.1); });
+      tec.hOmbro = 1.03; tec.latOmbro = 0; let tt = 0.2; ord.slice(0, 3).forEach((_, k) => { const x = LUG[1 + k][0], c = tec.anda(tt, [[x, -2.2], [x, -2.66]], 1.25, -PI / 2, 'ombro'); L[k].faz(c - 0.7, 'joelhos'); tt = c + (k === 2 ? 2.6 : 1.1); });
       tec.faz(tt - 1.2, 'fala'); L[2].faz(tt - 0.6, 'palmasS');
       const a1 = S.jogador(6, 1.7, -0.6, 2.6).faz(-1, 'alonga'), a2 = S.jogador(7, 3.3, -1.0, 2.9).faz(-1, 'solta'), a3 = S.jogador(8, 2.4, 1.0, 3.0).faz(-1, 'cruzados'), rp = S.equipe(2, -5.0, 2.0, PI / 2).faz(-1, 'cuida'); a3.olho = a1;
       return { dur: 9.4, leg: t(TX.l6, S.tecN), cam: planos(S, [[2.9, (k) => [-1.6 - k * 0.3, 1.7, 0.4, -3.4 + k * 0.6, 0.95, -3.0]], [5.4, (k) => [-0.75 - k * 0.3, 1.5, -0.55, -2.2, 1.0, -3.05]], [9.4, (k) => [-4.7 + k * 0.4, 1.35 + k * 0.1, -1.2 + k * 0.3, -2.2, 1.0, -3.05]]]) };
     },
     function camisa(S) {
       const eu = S.jogador(0, 1.9, -0.6, PI - 0.1).faz(-1, 'solta'), rp = S.equipe(2, -4.9, 2.2, -0.5).faz(-1, 'segura'), cs = camisaNaMao(rp, S.jogs[0].gk ? Object.assign({}, S.U, { camisa: S.U.goleiro }) : S.U, S.jogs[0].num); const L = [];
-      const cg = rp.anda(0.3, [[-1.2, 0.2], [0.95, -0.55]], 1.7, 0, 'segura'); eu.faz(cg - 0.6, 'parado', PI); eu.faz(cg + 0.3, 'segura', PI); let passou = false, cs2 = null; rp.faz(cg + 0.7, 'ombro'); rp.hOmbro = 1.32; rp.latOmbro = 0.36; eu.faz(cg + 2.6, 'ergue', PI * 0.62);
+      const cg = rp.anda(0.3, [[-1.2, 0.2], [0.95, -0.55]], 1.7, 0, 'segura'); eu.faz(cg - 0.6, 'parado', PI); eu.faz(cg + 0.3, 'segura', PI); let passou = false, cs2 = null; rp.faz(cg + 0.7, 'ombro'); rp.hOmbro = 1.32; rp.latOmbro = 0.36; eu.faz(cg + 2.6, 'segura', PI * 0.62);
       for (let i = 1; i < 6; i++) { const a = rotina(S.sentado(i, 2 + i), ['joelhos', 'meiao', 'bebeS', 'joelhos', 'foco'][i - 1]); a.olho = eu; a.faz(cg + 1.6 + i * 0.12, 'palmasS'); L.push(a); }
       const a1 = S.jogador(6, 3.6, 0.9, PI + 0.5).faz(-1, 'coxa'), a2 = S.jogador(7, -2.7, -1.6, 0.4).faz(-1, 'cruzados'); for (const a of [a1, a2]) { a.olho = eu; a.faz(cg + 1.8, 'palmas'); }
       const tec = S.tecnico(4.4, -0.9, PI).faz(-1, 'cintura'); tec.olho = eu; tec.faz(cg + 2, 'palmas');
-      return { dur: 9.4, leg: t(TX.l7, S.jogs[0].num, eu.nome || S.jogs[0].nome), quadro: (tt) => { const d = tt > cg + 0.5; cs.visible = !d; if (d && !passou) { passou = true; cs2 = camisaNaMao(eu, S.jogs[0].gk ? Object.assign({}, S.U, { camisa: S.U.goleiro }) : S.U, S.jogs[0].num); } if (cs2) { cs2.visible = d; cs2.position.y = mix(0.86, 1.5, suave((tt - cg - 2.6) / 0.35)); cs2.position.x = mix(0.43, 0.22, suave((tt - cg - 2.6) / 0.35)); } }, cam: planos(S, [[cg - 0.2, (k) => [-1.2 + k * 0.7, 1.7, 3.4 - k * 0.3, -1.6 + k * 2.2, 1.0, 0]], [cg + 2.5, (k) => [1.35, 1.5, 1.85 - k * 0.2, 1.35, 1.08, -0.6]], [9.4, (k) => [-0.6 - k * 0.2, 1.5 + k * 0.15, 2.3 + k * 0.4, 1.8, 1.2, -0.9]]]) };
+      return { dur: 9.4, leg: t(TX.l7, S.jogs[0].num, eu.nome || S.jogs[0].nome), quadro: (tt) => { const d = tt > cg + 0.5; cs.visible = !d; if (d && !passou) { passou = true; cs2 = camisaNaMao(eu, S.jogs[0].gk ? Object.assign({}, S.U, { camisa: S.U.goleiro }) : S.U, S.jogs[0].num); } if (cs2) { cs2.visible = d; cs2.position.y = mix(0.86, 0.98, suave((tt - cg - 2.6) / 0.35)); cs2.position.x = mix(0.43, 0.5, suave((tt - cg - 2.6) / 0.35)); } }, cam: planos(S, [[cg - 0.2, (k) => [-1.2 + k * 0.7, 1.7, 3.4 - k * 0.3, -1.6 + k * 2.2, 1.0, 0]], [cg + 2.5, (k) => [1.35, 1.5, 1.85 - k * 0.2, 1.35, 1.08, -0.6]], [9.4, (k) => [-0.6 - k * 0.2, 1.5 + k * 0.15, 2.3 + k * 0.4, 1.8, 1.2, -0.9]]]) };
     },
     function rodinha(S) {
       const n = 5, L = [], R = 1.45, cz = 0.2; for (let i = 0; i < n; i++) { const an = i / n * PI * 2 + 0.3; const a = S.jogador(i, cos(an) * R, cz + sin(an) * R, an + PI).faz(-1, 'toque'); L.push(a); }
@@ -592,7 +601,7 @@
     },
     // as pias e o espelho: a água no rosto, o cabelo, a fita no pulso
     function espelho(S) {
-      const a = S.jogador(0, -4.6, 3.5, PI / 2).faz(-1, 'pia'), b = S.jogador(1, -5.5, 3.5, PI / 2).faz(-1, 'cabelo'), c = S.jogador(2, -3.7, 3.5, PI / 2).faz(-1, 'encosta'); a.faz(2.6, 'encosta'); a.faz(4.4, 'tapaRosto'); a.faz(6.4, 'gola', -PI / 2 - 0.35); toalha(a); b.faz(4.0, 'gola'); b.anda(6.6, [[-5.0, 2.0], [-2.2, 0.4]], 1.3, 0, 'solta'); c.faz(3.2, 'reza'); c.faz(6.8, 'parado', -PI / 2);
+      const a = S.jogador(0, -4.6, 3.5, PI / 2).faz(-1, 'pia'), b = S.jogador(1, -5.5, 3.5, PI / 2).faz(-1, 'cabelo'), c = S.jogador(2, -3.7, 3.5, PI / 2).faz(-1, 'encosta'); a.faz(2.6, 'encosta'); a.faz(4.4, 'tapaRosto'); a.faz(6.4, 'gola', -PI / 2 - 0.35); toalha(a); b.faz(4.0, 'gola'); b.faz(6.6, 'solta', -PI / 2 + 0.3); c.faz(3.2, 'reza'); c.faz(6.8, 'parado', -PI / 2);
       const L = [[3, 2, 'chuteira'], [4, 3, 'joelhos'], [5, 5, 'meiao'], [6, 7, 'foco'], [7, 11, 'bebeS']].map(([i, l, p]) => rotina(S.sentado(i, l), p)), d = S.jogador(8, -5.9, 1.5, 0.3).faz(-1, 'luvas'), ms = S.equipe(1, -1.5, 3.7, PI).faz(-1, 'prancheta'); const tec = S.tecnico(3.2, 0.2, PI).faz(-1, 'relogio'); tec.faz(3, 'cintura');
       const ag = S.coisa(malha((K) => { for (let i = 0; i < 9; i++) K.caixa(0.035, 0.05, 0.035, 0xbfe6ff, (i % 3) * 0.09 - 0.09, (i * 0.37 % 1) * 0.3, Math.floor(i / 3) * 0.06); }));
       return { dur: 9.2, som: 0.12, leg: t(TX.l11), quadro: (tt) => { const k = (tt * 1.7) % 1; ag.visible = tt < 2.5; ag.position.set(-4.6, 1.36 - k * 0.42, 3.98); }, cam: planos(S, [[3.2, (k) => [-1.9 - k * 0.5, 1.75, 1.9 + k * 0.2, -4.8, 1.15, 3.7]], [6.2, (k) => [-4.1 - k * 0.1, 1.5, 4.36, -4.66, 1.45, 3.5]], [9.2, (k) => [-2.4 + k * 0.6, 1.7 + k * 0.15, -0.6 - k * 0.3, -4.4, 1.15, 2.9]]]) };
@@ -667,7 +676,7 @@
       const q = makeAthlete({ camisa: '#161616', listra: '#E8C547', gola: '#3a3a3a', numero: '', calcao: '#161616', meia: '#161616', meiao: 1, sola: '#E8C547', pele: '#946042', cabelo: '#1c140f', estilo: 5, nome: ' ', fundoNome: 'rgba(0,0,0,0)' }); extra.push(q); const qa = ator(q, 0.55, z + 0.1, PI), i = 0, x = TT[i].x; A[0] = ator(TT[0].mesh, x, z, 0); const c = A[0].anda(0.1, [[-0.5, z + 0.1]], 1.7, 0, 'bravo'); A[0].faz(c + 1.9, 'relogio', 0); A[0].faz(c + 3.2, 'cabeca', 0); A[0].faz(c + 4.2, 'cintura', PI / 2); qa.faz(-1, 'cruzados'); qa.faz(c + 1.0, 'relogio', PI); qa.faz(c + 2.3, 'fala', PI); qa.olho = (tt) => (tt < c + 4 ? A[0] : null); A[1] = ator(TT[1].mesh, TT[1].x, z, PI / 2); A[1].faz(-1, 'cruzados'); A[1].olho = A[0]; A.push(qa);
       dur = c + 5.2; leg = t(TX.t4, n0); cam = (tt) => { if (tt < c - 0.2) CAM(1.9 - tt * 0.1, 1.55, z + 3.9, -0.9 + tt * 0.35, 1.2, z); else { const k = suave((tt - c + 0.2) / 5); CAM(0.9 - k * 1.5, 1.55 + k * 0.1, z + 2.7 - k * 0.2, 0.05, 1.32, z + 0.1); } };
     } else if (v === 5 && op && op.reservas && op.reservas.length > 1) { // a fila do banco: a mão, o abraço e a palavra para cada reserva
-      const R = op.reservas.slice(0, 4), x0 = TT[0].x - 1.6, D = R.map((m, i) => { const a = ator(m, x0 + i * 1.12, z - 0.25, PI / 2); a.faz(-1, 'parado'); a.devolve = true; A.push(a); return a; }); A[0] = ator(TT[0].mesh, x0 - 2.0, z + 0.62, 0); let tt0 = 0.1; D.forEach((d, i) => { const c = A[0].anda(tt0, [[d.x, z + 0.62]], 1.35, -PI / 2, i % 2 ? 'abraca' : 'aperto'); d.faz(c - 0.1, i % 2 ? 'abraca' : 'aperto'); d.faz(c + 0.95, ['palmas', 'vibra', 'cintura', 'palmas'][i]); d.olho = A[0]; tt0 = c + 0.9; }); A[0].faz(tt0 + 0.1, 'palmas', -PI / 2);
+      const R = op.reservas.slice(0, 4), x0 = TT[0].x - 1.6, D = R.map((m, i) => { const a = ator(m, x0 + i * 1.12, z - 0.25, PI / 2); a.faz(-1, 'parado'); a.devolve = true; A.push(a); return a; }); A[0] = ator(TT[0].mesh, x0 - 2.0, z + 0.62, 0); let tt0 = 0.1; D.forEach((d, i) => { const c = A[0].anda(tt0, [[d.x, z + (i % 2 ? 0.7 : 0.62)]], 1.35, -PI / 2, i % 2 ? 'abraca' : 'aperto'); d.faz(c - 0.1, i % 2 ? 'abraca' : 'aperto'); d.faz(c + 0.95, ['palmas', 'vibra', 'cintura', 'palmas'][i]); d.olho = A[0]; tt0 = c + 0.9; }); A[0].faz(tt0 + 0.1, 'palmas', -PI / 2);
       A.splice(1, 1); dur = tt0 + 1.5; leg = t(TX.t5, n0); cam = (tt) => { const k = tt / dur, x = mix(x0 - 0.6, x0 + 2.8, k); CAM(x + 1.3, 1.62, z + 3.0 - k * 0.3, x + 0.2, 1.22, z + 0.1); };
     } else if (v === 6 && op && op.jogador) {                            // a última palavra no ouvido de um jogador
       const x = TT[0].x, J = ator(op.jogador, x + 0.86, z + 0.7, PI / 2 + 0.1); J.devolve = true; A.push(J); A[0] = ator(TT[0].mesh, x - 0.8, z + 0.55, 0.1); const c = A[0].anda(0.1, [[x + 0.02, z + 0.7]], 1.2, PI / 2 - 0.32, 'abracoLado'); J.faz(-1, 'cintura'); J.faz(c + 0.4, 'parado', PI / 2 + 0.25); J.olho = (tt) => (tt > c + 0.3 && tt < c + 2.4 ? A[0] : null); A[0].faz(c + 2.4, 'apontaE', PI / 2 - 0.1); J.faz(c + 3.9, 'palmas', PI / 2); A[0].faz(c + 4.0, 'tapinha', 0.1);
@@ -685,5 +694,5 @@
   }
 
   const _t = { PO, LUG, ik, sala, BASE, CENAS, MANIAS };
-  window.FutebolJS.registrarFase({ id: 'vestiario', nome: 'O vestiário', nucleoMinimo: '8.1.4', iniciar: async () => {}, entrada, tecnicos: tecnicosCena, palco, ator, garrafa, toalha, camisaNaMao, naMao, segura, microfone, COISA, malha, rotina, planos, PO, adaptar, andando, misturar, BASE, nomePose, embaralha, suave, soltar, SENT, PE, LUG, N_ENTRADA: CENAS.length, N_TECNICOS: 8, _t, _tx: TX });
+  window.FutebolJS.registrarFase({ id: 'vestiario', nome: 'O vestiário', nucleoMinimo: '9.5.0', iniciar: async () => {}, entrada, tecnicos: tecnicosCena, palco, ator, garrafa, toalha, camisaNaMao, naMao, segura, microfone, COISA, malha, rotina, planos, PO, adaptar, andando, misturar, BASE, nomePose, embaralha, suave, soltar, SENT, PE, LUG, N_ENTRADA: CENAS.length, N_TECNICOS: 8, _t, _tx: TX });
 })();

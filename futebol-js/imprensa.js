@@ -34,6 +34,7 @@
    (8.1.2, pedido do Herick) SÓ DA SÉRIE B: a Rádio da Cidade (Nando e Cotinha, EMI_LOCAIS / REP_LOCAIS) entrevista na CANTINA embaixo da
      arquibancada (antes do jogo) e na BEIRA DO ALAMBRADO (depois), com 13 assuntos que só ela pergunta (ctx.local): o emprego de antes, a
      viagem de ônibus, o gramado, a arquibancada, o primeiro gol, o G4, o público e os acontecimentos do vidaB.js (ev_b*).
+   - (9.5.0, pedido do Herick) Os pés pisam na calçada (degrau), o microfone para na frente da boca e o público não acena na cabeça do vizinho.
    ===================================================================== */
 (function () {
   'use strict';
@@ -1896,7 +1897,7 @@
     return out;
   }
   // a boca de um boneco (no mundo): o alvo do microfone
-  function bocaDe(B, out) { if (!B || !B.m) return null; B.m.raiz.getWorldPosition(out); out.y += 1.5 * (B.m.raiz.scale.y || 1); return out; }
+  function bocaDe(B, out) { if (!B || !B.m) return null; B.m.raiz.getWorldPosition(out); const e = B.m.raiz.scale.y || 1, a = B.m.raiz.rotation.y; out.y += 1.5 * e; out.x += Math.cos(a) * 0.36 * e; out.z -= Math.sin(a) * 0.36 * e; return out; }   // (9.5.0) a boca fica na frente do rosto (era o meio da cabeça: a espuma do microfone entrava nele)
   const _alvo = new THREE.Vector3();
   function micNaMao(A, alvoB) {
     const mic = A.mic, m = A.m; if (!mic || !m) return;
@@ -2224,7 +2225,7 @@
       for (const x of [-7, -1, 5]) luzTeto(grupo, x, 2.86, -1.9, 1.2, 0.3);
       const L1 = new THREE.PointLight(0xfff0d0, 0.55, 12, 1.4); L1.position.set(0.5, 2.6, 0.4); grupo.add(L1);
       return { grupo, fundo: '#4a4438', luz: LUZ_DENTRO, P: { jIni: [-10.6, -1.7], jRota: [[-4.5, -1.6]], jPara: [-0.25, -1.45], rep: [0.45, -0.55], sai: [[-1.0, -1.9], [-8.2, -1.9], [-8.2, -3.1]],
-        sentados: [[7.35, 2.0], [8.35, 0.2]], atende: [5.6, -3.2], camX0: -11.2 } };
+        sentados: [[7.35, 2.0, Math.PI], [8.35, 0.2, 0]], atende: [5.6, -3.2], camX0: -11.2 } };
     },
     // ---- (8.1.2) A BEIRA DO ALAMBRADO (Série B, depois do jogo): o gramado pequeno, a tela, a arquibancada de madeira, a mesa da rádio
     alambrado(api, c, noite) {
@@ -2312,7 +2313,8 @@
       placa(grupo, 3.4, null, fx1, -9.2, 0.62, zg + 0.07, 0, true); placa(grupo, 4.4, null, fx2, 3.9, 0.62, zg + 0.07, 0, true);
       let bus = null; try { bus = c.onibus && c.onibus(); if (bus) { bus.position.set(-15.5, 0, 2.4); grupo.add(bus); } } catch (e) { /* sem ônibus */ }
       return { grupo, bus, fundo: noite ? '#0b1322' : '#8ec5ea', luz: noite ? LUZ_NOITE : LUZ_DIA,
-        P: { jIni: [-11.8, 4.0], jRota: [[-11.8, 4.6], [-9.0, 4.5], [-9.0, 0.6]], jPara: [-0.7, 0.6],   /* (8.0.7) desce pela porta (x -11,8; +z), sai do lado do ônibus, contorna a frente dele (até x -9,86) e só então vai para o tapete: antes nascia dentro do ônibus e atravessava a frente */ rep: [0.02, -0.12], porta: [[-0.7, 1.15], [10.6, 1.15], [10.6, -3.2], [10, -7.6]], publico: { z: [-2.75, -3.6], x: [-12, 8] },
+        P: { jIni: [-11.8, 4.0], jRota: [[-11.8, 4.6], [-9.0, 4.5], [-9.0, 0.6]], jPara: [-0.7, 0.6],   /* (8.0.7) desce pela porta (x -11,8; +z), sai do lado do ônibus, contorna a frente dele (até x -9,86) e só então vai para o tapete: antes nascia dentro do ônibus e atravessava a frente */ rep: [0.02, -0.12], porta: [[-0.7, 1.15], [10.6, 1.15], [10.6, -3.2], [10, -7.6]], publico: { z: [-2.75, -3.6], x: [-12, 8] }, degrau: (x, z) => (z < -1.74 ? 0.14 : z < -1.45 ? 0.16 * (-1.45 - z) / 0.29 : 0),   // (9.5.0) a calçada tem 14 cm: quem está nela fica em cima, não com o pé enterrado
+        
           seg: [[5.2, -1.55, yawPara(-1, 0.5)], [-10.6, -1.4, yawPara(0.6, 1)]], foto: [[3.2, -1.65], [-4.4, -1.6]], extras: [[1.5, -1.5], [2.4, -1.35]] } };
     },
     // ---- a zona mista (depois do jogo): o túnel do gramado, o corredor com o painel atrás do jogador, o cordão da imprensa, os outros
@@ -2354,7 +2356,7 @@
       placa(grupo, 0.5, 0.5, cvRelogio(c.h + 2), 6.5, 3.05, -3.43);
       { const tv = placaLuz(grupo, 1.6, null, cvTV(c, c.repEmi || 'esferico'), 6.4, 2.35, -3.4); const B = new api.Geo(); B.box(1.7, 0.98, 0.06, '#111114', 6.4, 1.86, -3.44); grupo.add(B.malha(api.MAT)); tv.position.z = -3.4; }
       return { grupo, backdrop: bdz, fundo: '#16181c', luz: LUZ_DENTRO, P: { jIni: [-16.2, -1.2], jRota: [[-9.4, -1.6]], jPara: [-0.25, -1.45], rep: [0.45, -0.55], sai: [[-1.0, -1.9], [-8.6, -1.9], [-8.6, -3.2]],
-        passa: { ini: [-8.4, -2.75], rota: [[-7.6, -2.85], [8.2, -2.85], [8.9, -3.3]], atraso: 0, vel: 1.45, some: true }, extras: [[2.6, -0.25], [3.5, -0.45]], foto: [[4.4, -0.3]], seg: [[-10.4, 3.4, yawPara(1, -0.6)]],
+        passa: { ini: [-8.4, -2.75], rota: [[-7.6, -2.98], [8.0, -2.98], [8.9, -2.6]], atraso: 0, vel: 1.45 }, extras: [[2.6, -0.25], [3.85, 0.1]], foto: [[4.4, -0.3]], seg: [[-10.4, 3.4, yawPara(1, -0.6)]],
         assessora: [1.9, -2.2, yawPara(-1, 0.4)], camIni: { p: [-7.2, 1.85, 0.9], ate: -9.2 }, camX0: -10.2 } };
     },
     // ---- a sala de imprensa do clube (a coletiva): o tablado, a mesa com a toalha e os microfones de mesa, o painel de patrocinadores,
@@ -2482,8 +2484,8 @@
       G.box(6.2, 2.6, 0.12, '#1c1c1f', -2, 0.2, -1.72);
       R.grupo.add(G.malha(api.MAT)); placa(R.grupo, 6, 2.4, cvBackdrop(c, 6, 2.4, true), -2, 1.5, -1.64, 0, true);
       for (const x of [-9.5, 5.5]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.04), matLuz(0xffffff)); l.position.set(x, 2.55, -0.99); R.grupo.add(l); }
-      R.P.foto = R.P.foto.concat([[-6.5, -1.3], [4.6, -1.3]]); R.P.extras = [[1.4, -1.25], [2.3, -1.3]];
-      R.P.jPara = [-0.5, -0.02]; R.P.rep = [0.25, -0.82];                // (a imprensa fica atrás da corda; o jogador para do lado de dentro, perto dela)
+      R.P.foto = R.P.foto.map(([x, z]) => [x, Math.max(z, -1.2)]).concat([[-6.5, -1.2], [4.6, -1.2]]); R.P.extras = [[1.35, -1.32], [2.36, -0.84]];   // (9.5.0) mais longe um do outro: o microfone de quem vinha atrás entrava no cabelo da frente
+      R.P.jPara = [-0.5, -0.02]; R.P.rep = [0.25, -0.82]; R.P.cinPos = [-1.7, -1.15];                // (a imprensa fica atrás da corda; o jogador para do lado de dentro, perto dela)
       return R;
     },
     zonaLuxo(api, c) {
@@ -2495,7 +2497,7 @@
       { const q = new THREE.PointLight(0xffd8a0, 0.6, 10, 1.4); q.position.set(-3, 3.2, -1.5); R.grupo.add(q); }
       const led = canvas(512, 32, (g) => { g.fillStyle = '#05060a'; g.fillRect(0, 0, 512, 32); for (let i = 0; i < 8; i++) g.drawImage(iconeEmi(emisAgora()[i].id, 1), 8 + i * 64, 0, 32, 32); });
       placaLuz(R.grupo, 9.6, null, led, 0, 3.55, -3.4);
-      R.P.extras = [[2.0, -0.35], [2.9, -0.5], [3.8, -0.4]];
+      R.P.extras = [[2.6, -0.3], [3.5, -0.5], [5.4, -0.4]];
       return R;
     },
     // ---- (7.6.21) OS PROGRAMAS DE TV: um MOLDE só para o estúdio e outro para o auditório; as cores, o logo, o nome do programa e as
@@ -2533,7 +2535,7 @@
       placa(grupo, 1.5, null, cvTexto(api, api.T(TX.camarim), 256, 56, E.cor, '#ffffff', 28), -7.8, 3.25, -0.3, Math.PI / 2);
       placaLuz(grupo, 1.1, null, cvTexto(api, api.T(TX.noAr), 192, 64, '#c8202e', '#ffffff', 36), 5.6, 3.6, -3.84);
       return { grupo, fundo: Q.fundo, luz: LUZ_DENTRO,
-        P: { jIni: [-10.2, -0.3], jRota: [[-7.2, -0.4]], jPara: [-0.8, -0.6], rep: [0.4, -0.6], cinPos: [2.3, 0.6], camIni: { p: [-2.2, 2.1, 2.0], ate: -6.4 }, seg: [[6.4, 2.6, yawPara(-0.6, -1)]], bancada: [[-1.5, -2.2], [1.5, -2.2]] } };
+        P: { jIni: [-10.2, -0.3], jRota: [[-7.2, -0.4]], jPara: [-0.8, -0.28], rep: [0.4, -0.28], cinPos: [2.3, 0.9], camIni: { p: [-2.2, 2.1, 2.0], ate: -6.4 }, seg: [[6.4, 2.6, yawPara(-0.6, -1)]], bancada: [[-1.5, -2.46], [1.5, -2.46]] } };
     },
     auditorio(api, c) {
       const G = new api.Geo(), grupo = new THREE.Group(), emi = c.repEmi || 'sobate', E = EMI(emi), Q = PROGRAMAS[emi] || PROGRAMAS.sobate, H = 0.45;
@@ -2717,7 +2719,7 @@
     const P = X0.L.P, u = c.clube.uni || {}, c1 = u.camisa || '#c8352b', c2 = u.listra || '#f2f2ee', cores = [c1, '#2a3f66', c2, c2];
     if (!P.publico) return;
     const lugares = [];
-    if (P.publico.linhas) for (const [[x0, z0], [x1, z1]] of P.publico.linhas) { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.78)); for (let i = 0; i <= n; i++) lugares.push([x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, P.publico.olha]); }
+    if (P.publico.linhas) for (const [[x0, z0], [x1, z1]] of P.publico.linhas) { const n = Math.max(2, Math.floor(Math.hypot(x1 - x0, z1 - z0) / 0.94)); for (let i = 0; i <= n; i++) lugares.push([x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, P.publico.olha]); }
     else for (const z of P.publico.z) for (let x = P.publico.x[0]; x <= P.publico.x[1]; x += 1.15) lugares.push([x, z, null]);
     let n = 0;
     for (const [x, z, olha] of lugares) {
@@ -2727,11 +2729,11 @@
       const A = pessoa(api, 6100 + n * 17, fem, n % 4 === 3 ? ['#f2f2ee', '#23262d', c1, c1] : cores, n % 5 === 4 ? 0 : 4, null, crianca ? { cabecao: 1.5, escala: 0.68 } : null);
       A.x = x + (olha ? 0 : Math.sin(n * 5.1) * 0.15); A.z = z; A.yaw = A.yawAlvo = olha ? yawPara(olha[0] - x, olha[1] - z) : yawPara(0.1, 1);
       const k = n % 5;
-      A.poseFn = k === 0 ? ((B, m) => { const f = agora() * 7 + B.ph; m.bracoD.rotation.set(-0.3 + Math.sin(f) * 0.3, 0, 2.7); cot(m.bracoD, 0, 0.3); })
+      A.poseFn = k === 0 ? ((B, m) => { const f = agora() * 7 + B.ph; m.bracoD.rotation.set(-0.15 + Math.sin(f) * 0.1, 0, 2.7); cot(m.bracoD, 0, 0.3); })
         : k === 1 ? ((B, m) => { const f = agora() * 8 + B.ph, q = (Math.sin(f) + 1) / 2; m.bracoE.rotation.set(-0.15 - 0.3 * q, 0, 1.2); m.bracoD.rotation.set(0.15 + 0.3 * q, 0, 1.2); cot(m.bracoE, -0.6, 0.6); cot(m.bracoD, 0.6, 0.6); })
           : k === 2 ? ((B, m) => { m.bracoD.rotation.set(0.1, 0, 2.2); cot(m.bracoD, 0.35, 0.9); })
-            : k === 3 && !crianca ? ((B, m) => { const f = agora() * 3 + B.ph; m.bracoD.rotation.set(-0.3 + Math.sin(f) * 0.25, 0, 2.85); cot(m.bracoD, 0, 0.12); })   /* (8.0.51) o aceno não passa mais por dentro da cabeça */
-              : ((B, m) => { const f = agora() * 5 + B.ph; m.bracoE.rotation.set(0.25, 0, 2.6 + Math.sin(f) * 0.15); m.bracoD.rotation.set(-0.25, 0, 2.6 - Math.sin(f) * 0.15); cot(m.bracoE, 0, 0.2); cot(m.bracoD, 0, 0.2); });
+            : k === 3 && !crianca ? ((B, m) => { const f = agora() * 3 + B.ph; m.bracoD.rotation.set(-0.15 + Math.sin(f) * 0.1, 0, 2.85); cot(m.bracoD, 0, 0.12); })   /* (8.0.51) o aceno não passa mais por dentro da cabeça; (9.5.0) nem da cabeça do vizinho */
+              : ((B, m) => { const f = agora() * 5 + B.ph; m.bracoE.rotation.set(0.13, 0, 2.6 + Math.sin(f) * 0.15); m.bracoD.rotation.set(-0.13, 0, 2.6 - Math.sin(f) * 0.15); cot(m.bracoE, 0, 0.2); cot(m.bracoD, 0, 0.2); });
       if (k === 3 && !crianca) bandeiraNaMao(A, n % 2 ? c1 : c2, n % 2 ? c2 : c1);
       if (olha && P.publico.faixa !== false && x < -11.5 && z > -4.6 && z < -3.0) A.poseFn = poseSeguraFaixa;
       X0.atores.push(A);
@@ -2753,7 +2755,7 @@
       });
     }
     if (P.time) P.time.forEach(([x, z], i) => { const A = pessoa(api, 7900 + i * 41, false, [u.camisa || '#c8352b', u.camisa || '#c8352b', u.listra || '#f2f2ee', '#23262d'], 1); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(0.2, -1); A.poseFn = i === 1 ? poseCelular : null; X0.atores.push(A); });
-    if (P.sentados) P.sentados.forEach(([x, z], i) => { const A = pessoa(api, 8000 + i * 23, i % 2 === 0, null, 4); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(0, 1); A.sentado = true; A.assento = 0.47; A.poseFn = i === 0 ? poseCelular : null; X0.atores.push(A); });
+    if (P.sentados) P.sentados.forEach(([x, z, yaw], i) => { const A = pessoa(api, 8000 + i * 23, i % 2 === 0, null, 4); A.x = x; A.z = z; A.yaw = A.yawAlvo = yaw == null ? yawPara(0, 1) : yaw; A.sentado = true; A.assento = 0.47; A.poseFn = i === 0 ? poseCelular : null; X0.atores.push(A); });
     const ke = Math.max(0, EMISSORAS.findIndex((e) => e.id === c.repEmi));
     if (P.bancada) P.bancada.forEach(([x, z], i) => { const lr = repsAgora().filter((q) => q.emi !== c.repEmi), r = lr[(ke * 2 + i * 4) % lr.length], A = criarReporter(api, r); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(0, 1); A.sentado = true; A.assento = 0.5; A.poseFn = poseMesa; X0.atores.push(A); });   // os comentaristas na bancada
     if (P.plateia) { let k = 0; for (const x of P.plateia.x) for (const z of P.plateia.z) { const A = pessoa(api, 8100 + ke * 211 + (k++) * 19, k % 2 === 0, null, 4); A.x = x; A.z = z; A.yaw = A.yawAlvo = yawPara(-x, (-3 - z) * 0.45); A.sentado = true; A.assento = 0.45; A.poseFn = k % 3 ? null : ((B, m) => { const f = agora() * 8 + B.ph, q = (Math.sin(f) + 1) / 2; m.bracoE.rotation.set(-0.15 - 0.3 * q, 0, 1.2); m.bracoD.rotation.set(0.15 + 0.3 * q, 0, 1.2); cot(m.bracoE, -0.6, 0.6); cot(m.bracoD, 0.6, 0.6); }); X0.atores.push(A); } }   // (8.1.4) o corpo mais virado para o corredor: na diagonal, o joelho entrava no banco do vizinho
@@ -2779,7 +2781,7 @@
         B.x = Q.ini[0]; B.z = Q.ini[1]; B.vel = Q.vel || 1.1; B.tipo = 'cena'; B.yaw = B.yawAlvo = yawPara(Q.rota[0][0] - Q.ini[0], Q.rota[0][1] - Q.ini[1]); X0.atores.push(B);
         const ver = (v) => { B.m.raiz.visible = v; if (B.blob) B.blob.visible = v; };
         ver(false);
-        setTimeout(() => { if (!X0.vivo) return; ver(true); api.andar(B, Q.rota, Q.vel || 1.1).then(() => { if (Q.some && X0.vivo) ver(false); }).catch(() => {}); }, ((Q.atraso || 0) + i * 1.6) * 1000);
+        setTimeout(() => { if (!X0.vivo) return; ver(true); api.andar(B, i ? Q.rota.slice(0, -1).concat([[Q.rota[Q.rota.length - 1][0] - 1.1, Q.rota[Q.rota.length - 1][1]]]) : Q.rota, Q.vel || 1.1).then(() => { if (Q.some && X0.vivo) ver(false); }).catch(() => {}); }, ((Q.atraso || 0) + i * 1.6) * 1000);
       }
     });
   }
@@ -2791,6 +2793,8 @@
     for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.05), mat(0x1c1c1f)); a.position.set(0.16, 0.12, s * 0.12); g.add(a); }
     g.position.set(-0.24, 1.18, 0); J.m.raiz.add(g); X0.extrasJ.push(g);
   }
+  // (9.5.0) o degrau da calçada: cada um pisa na altura de onde está, parado ou andando (o jogador também, ao entrar pelo portão)
+  function pisar(X0, J, alt) { for (const A of X0.atores.concat([J])) { const f = A.poseFn, eu = A === J; A.poseFn = (B, m, r, dt) => { if (f && !eu) f(B, m, r, dt); const y = alt(B.x, B.z); B.y = y; if (r) r.position.y = Math.max(r.position.y, y); }; } }
   // ---- UMA ENTREVISTA (chegada, zona mista, aeroporto e os da Série A): o jogador vem andando, o repórter chama, 1 ou 2 perguntas
   async function entrevista(api, c, cfg) {
     const [rep] = escolherReps(c, cfg, 1); c.repEmi = rep.emi; c.local = !!EMI(rep.emi).local;   // (8.1.2) local: as perguntas da Série B são da rádio da cidade
@@ -2810,7 +2814,7 @@
       S.falantesExtra.rep = { A, nome: rep.nome + ' · ' + EMI(rep.emi).nome, voz: rep.voz };
       if (X0.noite) { const lz = new THREE.PointLight(0xfff6e8, 1.1, 7, 1.4); lz.position.set(C.x, 2.0, C.z); L.grupo.add(lz); }   // a luz da câmera (de noite)
       if (M === 'aeroporto') { X0.cor = (c.clube.uni || {}).camisa; mochila(X0, J); }
-      passantes(api, X0, c); genteB(api, X0, c);
+      passantes(api, X0, c); genteB(api, X0, c); if (P.degrau) pisar(X0, J, P.degrau);
       // 1. o jogador chega andando
       const ini = P.jIni, rota = (P.jRota || []).concat([P.jPara]);
       J.x = ini[0]; J.z = ini[1]; J.y = 0; J.yaw = J.yawAlvo = yawPara(rota[0][0] - ini[0], rota[0][1] - ini[1]);

@@ -497,7 +497,7 @@
       for (const P of L.npcs) {
         if (P.e === 'treina' && P.q) {
           poseLoop(P.A, P.q, tt, dt);
-          if ((P.t -= dt) <= 0 && !L.cena) { P.vez--; if (P.vez > 0) npcTroca(P); else npcSai(P); }
+          if ((P.t -= dt) <= 0 && !L.cena && !S().camCena) { P.vez--; if (P.vez > 0) npcTroca(P); else npcSai(P); }
         } else if (P.e === 'agua') { const m = P.A.m; m.bracoD.rotation.set(0, 0, 1.3); usarCotovelo(m.bracoD, 0, 1.6); usarCabeca(m, 0.2); if ((P.t -= dt) <= 0) { P.vez = 0; npcSai(P); } }
         else if (P.e === 'fim') tirarNpc(P);
       }
@@ -791,7 +791,7 @@
     function pontoFer(q, q2) {
       if (q.tipo === 'esteira') return { x: q.x - 0.85, z: q.z + 1.0, yaw: NORTE };            // no chão, no corredor entre as esteiras (fora de onde ele cai)
       if (q.tipo === 'bicicleta') return { x: (q2 ? (q.x + q2.x) / 2 : q.x + 0.55), z: q.z + 0.95, yaw: NORTE };   // atrás dos dois, de pé (a câmera vem da frente: ela aparece entre eles)
-      if (q.tipo === 'abdominal') return { x: q.x - 0.6, z: q.z - 0.6, yaw: SUL };              // na cabeceira (a câmera vem do sul)
+      if (q.tipo === 'abdominal') return { x: q.x - 0.9, z: q.z - 0.75, yaw: SUL };              // na cabeceira (a câmera vem do sul)
       if (q.tipo === 'supino') return { x: q.x, z: q.z - 1.5, yaw: SUL };   // (8.0.48, bug do Herick) a 0,88 ela ficava dentro da cabeça dele; agora 1,5 m atrás, no corredor alargado                     // (8.0.17) atrás do suporte, na cabeceira, de frente para ele (quem dá segurança): antes ficava do lado, dentro da barra
       if (q.tipo === 'agachamento') return { x: q.x - 1.05, z: q.z + 0.75, yaw: LESTE, olha: { x: q.x, z: q.z + 2.4 } };   // na frente da gaiola, em três quartos para a câmera (a gaiola do lado fica livre na cena)
       return { x: q.x + 0.9, z: q.z - 1.0, yaw: OESTE, olha: { x: q.x + 1.8, z: q.z + 0.5 } };    // rosca: na frente e do lado dele, virada para a câmera
@@ -814,11 +814,11 @@
     const VQ = new THREE.Vector3();
     function limparQuadro() {
       const c = S().camCena; if (!c || typeof c !== 'object') return;
-      const vx = c.tx - c.px, vz = c.tz - c.pz, n2 = vx * vx + vz * vz || 1, J = S().jog, G = L.mg, dJ = Math.hypot(J.x - c.px, J.z - c.pz);
+      const vx = c.tx - c.px, vz = c.tz - c.pz, n2 = vx * vx + vz * vz || 1, J = S().jog, G = L.mg, dJ = Math.hypot(J.x - c.px, J.z - c.pz), v = L.cAnt || (L.cAnt = [1e9, 0, 0, 0]), corte = Math.abs(c.px - v[0]) > 0.6 || Math.abs(c.pz - v[1]) > 0.6 || Math.abs(c.tx - v[2]) > 0.6 || Math.abs(c.tz - v[3]) > 0.6; v[0] = c.px; v[1] = c.pz; v[2] = c.tx; v[3] = c.tz;   // (9.5.0) corte = a câmera pulou de lugar desde o quadro anterior
       const grupo = [J]; if (G && G.Pa) grupo.push(G.Pa); if (G && G.F) grupo.push(G.F); else if (L.fer && L.cena) grupo.push(L.fer); const pa = M.comp && M.comp.ator(); if (pa && !grupo.includes(pa)) grupo.push(pa);
       for (const P of L.npcs) {
-        const A = P.A, ax = A.x - c.px, az = A.z - c.pz, fr = ax * vx + az * vz, u = clampN(fr / n2, 0, 0.85), d = Math.hypot(ax - vx * u, az - vz * u), da = Math.hypot(ax, az), cone = fr > 0 && da < Math.sqrt(n2) - 0.9 && fr / (da * Math.sqrt(n2) || 1) > 0.92, some = (da < 3.0 && fr > -0.3) || d < 0.6 || cone || (da < dJ + 1.0 && fr > 0 && fr / (da * Math.sqrt(n2) || 1) > 0.55) || grupo.some((Q) => Math.hypot(Q.x - A.x, Q.z - A.z) < 0.9);   // (e quem chega a menos de 0,9 m de quem está na cena)   // perto da câmera, na linha até o alvo ou no cone de 23° na frente do grupo
-        if (!!P.oculto !== some) esconder(P, some);
+        const A = P.A, ax = A.x - c.px, az = A.z - c.pz, fr = ax * vx + az * vz, u = clampN(fr / n2, 0, 0.85), d = Math.hypot(ax - vx * u, az - vz * u), da = Math.hypot(ax, az), cone = fr > 0 && da < Math.sqrt(n2) - 0.9 && fr / (da * Math.sqrt(n2) || 1) > 0.92, some = (da < 3.0 && fr > -0.3) || d < 0.6 || cone || (da < dJ + 1.0 && fr > 0 && fr / (da * Math.sqrt(n2) || 1) > 0.55) || grupo.some((Q) => Math.hypot(Q.x - A.x, Q.z - A.z) < (corte && P.e === 'vai' ? 3.6 : 0.9));   // (e quem chega a menos de 0,9 m de quem está na cena)   // perto da câmera, na linha até o alvo ou no cone de 23° na frente do grupo
+        if (!!P.oculto !== some) { if (!some && !corte) { const cm = api.camera ? api.camera() : camera; if (naTela(cm, A)) continue; } esconder(P, some); }   // (9.5.0) quem sumiu do plano só volta fora do quadro ou no corte: uma aluna aparecia do nada na bicicleta
       }
     }
     function dbgQuadro() { const c = S().camCena, cam = api.camera ? api.camera() : null; return JSON.stringify({ c, cam: !!cam, n: L.npcs.map((P) => [P.e, +P.A.x.toFixed(2), +P.A.z.toFixed(2), !!P.oculto, P.A.m.raiz.visible, cam ? naTela(cam, P.A) : null]) }); }
@@ -887,7 +887,7 @@
       largar(q, J); J.x = q.ap.x; J.z = q.ap.z; J.yaw = J.yawAlvo = SUL; J.y = 0;
       if (G.q2 && G.Pa) { largar(G.q2, G.Pa); }
       if (G.Pa) { G.Pa.x = q.ap.x + 0.9; G.Pa.z = q.ap.z + 0.1; G.Pa.tipo = 'comp'; G.Pa.yaw = G.Pa.yawAlvo = SUL; G.Pa.sentado = false; try { M.comp.prender(false); } catch (e) { /* nada */ } }
-      if (G.F) { G.F.cena = false; emPe(G.F, q.ap.x - 0.9, q.ap.z + 0.2, SUL); G.F.torce = 0; }
+      if (G.F) { G.F.cena = false; { const pW = q.ap.x - 0.9 < -7.6; emPe(G.F, q.ap.x + (pW ? 0.9 : -0.9), q.ap.z + (pW && G.Pa ? 1.0 : 0.2), SUL); } /* (9.5.0) perto da parede (rosca) ela fica do outro lado: era empurrada para dentro do jogador */ G.F.torce = 0; }
       api.camCena(null); L.mg = null; L.cena = false; for (const tp of TIPOS) for (const x of L.A.E[tp]) x.bloqCena = false;
       try { await api.preto(false, 300); } catch (e) { /* nada */ }
     }
@@ -912,7 +912,7 @@
         poseAbd(J, q, k);
       } else if (G.tipo === 'supino') {
         if (G.fase === 'falha') { const ch = Math.sin(G.ta * 14) * 0.35 * Math.max(0, 1 - G.ta / 2.2); poseSupino(J, q, 0, { chuta: ch, coxa: -0.45 + Math.abs(ch) * 0.6 }); if (G.ta > 1.4) { const k = suave((G.ta - 1.4) / 0.8); poseSupino(J, q, k); } barraNasMaos(J, q.barra); return; }   // (quem ajuda levanta a barra junto: ver poseAjuda)
-        if (G.fase === 'ok') { if (G.ta < 0.7) { poseSupino(J, q, 1); q.barra.position.set(q.rack.x, q.rack.y, q.rack.z); } else { const k2 = suave((G.ta - 0.7) / 0.7); poseSupino(J, q, 1, { th: lerpN(Math.PI / 2, 0.05, k2), z: q.z + 0.32 - 0.25 * k2 }); } return; }
+        if (G.fase === 'ok') { if (G.ta < 0.7) { poseSupino(J, q, 1); q.barra.position.set(q.rack.x, q.rack.y, q.rack.z); } else { const k2 = suave((G.ta - 0.7) / 0.5); const pe = Math.sin(G.ta * 8) * 0.3 * k2; poseSupino(J, q, 1, { chuta: pe, coxa: -0.45 + Math.abs(pe) * 0.5 }); } return; }   // (9.5.0) a barra volta para o apoio e ele comemora deitado, com as mãos nela, batendo os pés (antes ele sentava e o tronco atravessava a barra)
         poseSupino(J, q, G.b || 0); barraNasMaos(J, q.barra);
       } else if (G.tipo === 'agachamento') {
         if (G.fase === 'falha') {                                          // a barra cai nas travas, ele solta os braços, levanta e dá um passo para a frente, saindo da gaiola
@@ -925,8 +925,8 @@
         if (G.fase === 'ok' && G.ta > 0.5) { q.barra.position.set(q.rack.x, q.rack.y, q.rack.z); m.bracoD.rotation.set(-0.1, 0, 2.6); usarCotovelo(m.bracoD, 0, 0.5); m.bracoE.rotation.set(0, 0, 0.1); usarCotovelo(m.bracoE, 0, 0.001); }
       } else if (G.tipo === 'rosca') {
         if (G.fase === 'falha') { poseRosca(J, q, 0, 0, Math.sin(G.ta * 10) * 0.3 * Math.max(0, 1 - G.ta)); m.bracoE.rotation.x = 0.4 + Math.sin(G.ta * 18) * 0.15; m.bracoD.rotation.x = -0.4 - Math.sin(G.ta * 18) * 0.15; return; }
-        const c = G.fase === 'ok' ? Math.max(0, 1 - G.ta * 2) : G.c || 0, bal = G.fase === 'jogo' ? G.bal * Math.sin(L.tt * 9) : 0; poseRosca(J, q, c, c, bal);
-        if (G.fase === 'ok' && G.ta > 0.6) { halteresNasMaos(J, q, false); m.bracoD.rotation.set(-0.1, 0, 2.6); usarCotovelo(m.bracoD, 1.2, 1.5); m.bracoE.rotation.set(0.1, 0, 2.6); usarCotovelo(m.bracoE, -1.2, 1.5); }   // os dois braços "mostrando o muque"
+        const c = G.fase === 'ok' ? 0.86 * suave(G.ta / 0.4) + Math.sin(G.ta * 8) * 0.07 : G.c || 0, bal = G.fase === 'jogo' ? G.bal * Math.sin(L.tt * 9) : 0; poseRosca(J, q, c, c, bal);
+        // (9.5.0) no fim ele levanta os dois halteres e segura (antes os halteres sumiam das mãos na frente da câmera)
       }
     }
     // FALHA NA ESTEIRA (a mesma queda da academia.js): escorrega até o fim da lona, cai de cara e levanta sem graça

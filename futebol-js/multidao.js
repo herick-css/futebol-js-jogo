@@ -12,6 +12,7 @@
      vaia, filma com o celular, abre o cachecol, canta abraçada.
    - bandeiras(lista, textura, cel), pano(op) e fumaca(op): as bandeiras com mastro, a faixa de tecido e a fumaça colorida, uma chamada cada.
    - Tudo é função do tempo (quadro(t)), então pausar, pular e filmar dão sempre o mesmo resultado. fechar() devolve a memória.
+   - (9.5.0, pedido do Herick) Quem está parado perto demais é afastado ao montar (afastar).
    ===================================================================== */
 (function () {
   'use strict';
@@ -60,7 +61,7 @@
       else if (md < 1.5 || md > 10.5) { float v = iA.z, w = T * v * 4.6 + f, a = md > 10.5 ? 0.85 : 0.5; le = sin(w) * a; ld = -le; bz = -le * 0.8; dz = le * 0.8; y = abs(cos(w)) * 0.045; lean = md > 10.5 ? -0.18 : -0.03; andou = v * T; if (md > 10.5) { bz += 0.5; dz += 0.5; } }
       else if (md < 2.5) { float k = max(0.0, sin(T * 7.0 + f)); y = k * 0.24; bz = 2.75 + k * 0.2; dz = 2.75 - k * 0.2; bx = 0.25; dx = 0.25; le = k * 0.2; ld = -k * 0.15; }
       else if (md < 3.5) { float k = max(0.0, sin(T * 9.0 + f)); bz = 1.5; dz = 1.5; bx = -0.32 + k * 0.34; dx = bx; }
-      else if (md < 4.5) { dz = 2.8; dx = 0.2 + sin(T * 6.0 + f) * 0.35; bz = 0.1; y = max(0.0, sin(T * 3.0 + f)) * 0.05; }
+      else if (md < 4.5) { dz = 2.8; dx = 0.42 + sin(T * 6.0 + f) * 0.3; bz = 0.1; y = max(0.0, sin(T * 3.0 + f)) * 0.05; }   // (9.5.0) acenando: a mão ia e voltava por dentro da própria cabeça
       else if (md < 5.5) { le = 1.5; ld = 1.5; y = -0.55; bz = 0.8; dz = 0.8 + max(0.0, r) * 0.5; }
       else if (md < 6.5) { dz = 1.95 + r * 0.05; dx = -0.35; bz = 0.12; giro = r * 0.06; }
       else if (md < 7.5) { float k = sin(T * 5.0 + f); dz = 1.75 + k * 0.45; bz = 1.55 - k * 0.45; dx = 0.15; bx = 0.15; lean = -0.12; y = max(0.0, k) * 0.05; }
@@ -70,7 +71,8 @@
       vec3 q = transformed;
       if (pe > 0.5 && pe < 2.5) { float s = pe < 1.5 ? -1.0 : 1.0, az = s < 0.0 ? bz : dz, ax = s < 0.0 ? bx : dx; vec3 p = q - vec3(0.0, 1.27, s * 0.335);
         float cx = cos(ax * s), sx = sin(ax * s); p = vec3(p.x, p.y * cx + p.z * sx, -p.y * sx + p.z * cx);   // abre para fora
-        float cz = cos(az), sz = sin(az); p = vec3(p.x * cz - p.y * sz, p.x * sz + p.y * cz, p.z); q = p + vec3(0.0, 1.27, s * 0.335); }
+        float cz = cos(az), sz = sin(az); p = vec3(p.x * cz - p.y * sz, p.x * sz + p.y * cz, p.z); q = p + vec3(0.0, 1.27, s * 0.335);
+        if (md > 8.5 && md < 9.5) { float w = clamp((abs(q.z) - 0.335) / 0.45, 0.0, 1.0); q.x -= 0.29 * w; q.y -= s * 0.07 * w; } }   // (9.5.0) abraçados: o braço passa por trás das costas do vizinho (entrava no peito dele)
       else if (pe > 2.5) { float a = pe < 3.5 ? le : ld; vec3 p = q - vec3(0.0, 0.74, 0.0); float c = cos(a), s = sin(a); q = vec3(p.x * c - p.y * s, p.x * s + p.y * c + 0.74, p.z); }
       if (q.y > 0.74 && pe < 2.5) { vec3 p = q - vec3(0.0, 0.74, 0.0); float c = cos(lean), s = sin(lean); q = vec3(p.x * c - p.y * s, p.x * s + p.y * c + 0.74, p.z); }
       { float c = cos(roll), s = sin(roll); q = vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); }
@@ -91,7 +93,16 @@
   }
 
   // ------------------------------------------------------------------ A MULTIDÃO
+  // (9.5.0) ninguém nasce dentro de ninguém: quem está parado a menos de 66 cm de outro parado é afastado um pouco (uma vez só, ao montar). Quem anda ou corre e quem está abraçado fica como veio
+  function afastar(L) {
+    const P = L.filter((p) => { const m = typeof p.modo === 'string' ? p.modo : Object.keys(MODO)[p.modo | 0]; return m !== 'anda' && m !== 'corre' && m !== 'abraco' && m !== 'sentado'; }).sort((a, b) => a.x - b.x);
+    for (let n = 0; n < 3; n++) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length && P[j].x - P[i].x < 0.7; j++) {
+      const a = P[i], b = P[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), D = 0.66 * ((a.esc || 1) + (b.esc || 1)) / 2; if (d >= D || Math.abs((a.y || 0) - (b.y || 0)) > 0.25) continue;
+      const q = Math.min(0.12, (D - d) / 2), ux = d > 0.01 ? dx / d : 1, uz = d > 0.01 ? dz / d : 0; a.x -= ux * q; a.z -= uz * q; b.x += ux * q; b.z += uz * q;
+    }
+  }
   function criar(op) {
+    afastar(op.lista);
     const L = op.lista, n = L.length, g = geometria().clone(), im = new THREE.InstancedMesh(g, material(), n);
     const A = new Float32Array(n * 4), B = new Float32Array(n * 3), K = [0, 1, 2, 3].map(() => new Float32Array(n * 3)), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Z = new THREE.Vector3(), c = new THREE.Color();
     const r = (i, k) => ((Math.sin((i + (op.semente || 1)) * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;

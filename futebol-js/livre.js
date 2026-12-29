@@ -1903,7 +1903,7 @@
       const DUR = 5.2;
       await plano1(DUR, (tt) => {
         const frente = z0 + vel * tt, k = suave(tt / DUR);
-        juizes.forEach((o, i) => { o.x = (i - (juizes.length - 1) / 2) * 0.8; o.z = frente + 1.6; o.vx = 0; o.vz = vel; o.angle = Math.PI / 2; passos(o, tt * 6.4 + i * 1.3); surge(o); });
+        juizes.forEach((o, i) => { o.x = (i - (juizes.length - 1) / 2) * 1.0; o.z = frente + 1.6; o.vx = 0; o.vz = vel; o.angle = Math.PI / 2; passos(o, tt * 6.4 + i * 1.3); surge(o); });
         filas.forEach((F, s) => F.forEach((p, i) => { p.x = (s ? 0.75 : -0.75); p.z = frente - i * esp; p.vx = 0; p.vz = vel; p.angle = Math.PI / 2; passos(p, tt * 6.4 + i * 0.9 + s * 2.1); surge(p); }));
         if (v === 1) camOlha(3.4, 0.55, -HALF_W + 1.2, 0.2, 1.5 + 0.4 * k, frente - 3.5);                       // de baixo, na boca do túnel
         else if (v === 2) camOlha(-7 + 3 * k, 11 - 4.5 * k, -HALF_W + 13 - 2 * k, 0, 0.6, frente - 3);          // a grua: do alto, descendo
@@ -1931,8 +1931,8 @@
         for (const p of juizes.concat(perfil)) if (p.mesh) p.mesh.raiz.visible = true;
         mostrarBanco();
         if (abre) mostrarTunel(false);
-        filas.forEach((F, s) => F.forEach((p, i) => { p.x = (s ? 1 : -1) * (1.7 + i * ESP_HINO); p.z = zL; p.vx = p.vz = 0; p.angle = -Math.PI / 2; }));
-        juizes.forEach((o, i) => { o.x = (i - (juizes.length - 1) / 2) * 0.8; o.z = zL; o.vx = o.vz = 0; o.angle = -Math.PI / 2; });
+        filas.forEach((F, s) => F.forEach((p, i) => { p.x = (s ? 1 : -1) * (2.0 + i * ESP_HINO); p.z = zL; p.vx = p.vz = 0; p.angle = -Math.PI / 2; }));
+        juizes.forEach((o, i) => { o.x = (i - (juizes.length - 1) / 2) * 1.0; o.z = zL; o.vx = o.vz = 0; o.angle = -Math.PI / 2; });
         perfil.forEach((p, i) => hino(p, i, 0)); juizes.forEach((o, i) => hino(o, i, 0, true));
         legenda(T('O hino e a foto: os times perfilados'));
       });

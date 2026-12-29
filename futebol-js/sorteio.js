@@ -19,6 +19,7 @@
    - Um toque passa para a próxima parte; PULAR (ou Esc) corta tudo e o resultado sai na hora. Na escolha: toque, setas e Enter, ou o controle.
    - São os próprios jogadores e o árbitro da partida (os atos do vestiario.js). No fim a pose sai e o kickoff() devolve cada um ao lugar.
    - Salva só a lista das últimas cenas. DESEMPENHO: nenhum boneco novo; a moeda, a bola e as duas flâmulas (até 6 desenhos), descartadas no fim.
+   - (9.5.0, pedido do Herick) A bola fica inteira em cima da grama, do lado do corpo do árbitro, e a foto tem mais espaço.
    ===================================================================== */
 (function () {
   'use strict';
@@ -142,9 +143,9 @@
     srCobre: (c, a, l) => { const k = suave(l / 0.18); return { lean: -0.06, cab: -0.24, mD: [0.42, 1.12, 0.03], pD, mE: [mix(0.1, 0.42, k), mix(0.9, 1.19, k), mix(-0.36, -0.0, k)], pE: [-0.2, -0.7, -1] }; },                 // pegou e tampou com a outra mão
     srAbre: (c, a, l) => { const k = suave(l / 0.25); return { lean: -0.08, cab: -0.3, mD: [0.42, 1.12, 0.03], pD, mE: [mix(0.42, 0.22, k), mix(1.19, 1.0, k), mix(-0.0, -0.36, k)], pE: [-0.2, -0.7, -1] }; },
     srOlhaChao: (c) => ({ lean: -0.34, cab: -0.3, mE: [0.32, 0.72, -0.3], mD: [0.32, 0.72, 0.3], lLz: 0.12, lRz: 0.12, jL: -0.24, jR: -0.24 }),
-    srBola: (c) => ({ lean: -0.02, cab: 0.02, mE: [0.05, 0.86, -0.4], pE, mD: [0.22, 1.02, 0.4], pD: [-0.4, -0.7, 1] }),                                    // a bola embaixo do braço
+    srBola: (c) => ({ lean: -0.02, cab: 0.02, mE: [0.05, 0.86, -0.4], pE, mD: [0.1, 0.76, 0.56], pD: [-0.5, -0.4, 1] }),                                    // a bola embaixo do braço
     srFlam: (c, a) => ({ lean: -0.04, cab: -0.08, mD: [0.3 + 0.16 * (a.dar || 0), 1.14, 0.16 - 0.1 * (a.dar || 0)], pD: [-0.3, -0.8, 0.9], mE: E, pE }),
-    srPe: (c) => ({ lean: 0.02, cab: 0.03, lRz: 0.62, jR: -0.86, mE: [0.04, 0.9, -0.36], pE: [-0.4, 0, -1], mD: [0.04, 0.9, 0.36], pD: [-0.4, 0, 1] }),       // o pé em cima da bola, mãos na cintura
+    srPe: (c) => ({ lean: 0.02, cab: 0.03, lRz: 1.55, jR: -1.05, mE: [0.04, 0.9, -0.36], pE: [-0.4, 0, -1], mD: [0.04, 0.9, 0.36], pD: [-0.4, 0, 1] }),       // o pé em cima da bola, mãos na cintura; (9.5.0) a bola inteira em cima da grama e a sola em cima dela (ela ficava metade enterrada e o pé entrava nela)
     srPar: (c, a, l) => { const w = lim(l / 0.5, 0, 2.999), q = w - Math.floor(w), k = l < 1.5 ? sin(q * PI) * 0.24 : 0, f = suave((l - 1.5) / 0.12); return { lean: -0.08 - 0.06 * f, cab: -0.1, mD: [mix(0.36, 0.5, f), mix(0.98 + k, 1.1, f), 0.08], pD: [-0.2, -0.9, 0.8], mE: [-0.2, 0.92, -0.16], pE: [-1, 0, -0.8] }; },   // conta três vezes e mostra a mão (a outra nas costas)
   }); };
   // a mão de um ator num ponto do mundo (o aperto de mão)
@@ -161,7 +162,7 @@
     if (!c0 || !c1 || !ref) throw new Error('faltou alguém para o sorteio');
     const Q = { T: 0, off: 0, vivo: true, pulou: false, toque: false }, A = [], extras = [], est0 = G.state, vis = [ball.mesh.visible, ball.shadow.visible, ball.hidden], semN = G.semNomes;
     const anel = [userRing, targetRing, dribbleRing, aimArrow].filter(Boolean), escC = c0.mesh.raiz.scale.y || 1, HM = 1.42 * escC;   // HM: a altura do rosto
-    const ator = (p, x, z, ang) => { const a = VS.ator(p.mesh, x, z, ang); a.p = p; a.esc = p.mesh.raiz.scale.y || 1; p.mesh.raiz.visible = true; A.push(a); return a; };
+    const ator = (p, x, z, ang) => { const a = VS.ator(p.mesh, x, z, ang); a.p = p; a.esc = p.mesh.raiz.scale.y || 1; p.mesh.raiz.visible = true; a.grupo = A; A.push(a); return a; };   // (9.5.0) a.grupo: um não passa por dentro do outro (vestiario.js)
     const novo = (o) => { extras.push(o); scene.add(o); return o; };
     G.state = 'menu'; G.semNomes = true; ball.hidden = true; ball.mesh.visible = ball.shadow.visible = false; for (const o of anel) o.visible = false; setLetterbox(true);
 
@@ -169,7 +170,7 @@
     const R = ator(ref, 0, forma === 'par' ? 1.9 : 0.86, -PI / 2), D = forma === 'par' ? 0.68 : 1.02, a0 = ator(c0, -D, 0, 0), a1 = ator(c1, D, 0, PI), C = [a0, a1];
     { const PF = ['solta', 'parado', 'cintura', 'alonga', 'skipping', 'palmas', 'quadril', 'cruzados'], cont = [0, 0]; for (const p of players) { if (p === c0 || p === c1 || p.out || !p.mesh) continue; const s = p.team === 0 ? -1 : 1, i = cont[p.team]++, gx = Math.min(9.5 + Math.floor(i / 2) * 3.4, HALF_L - 6), gz = (i % 2 ? 1 : -1) * (2.4 + ((i * 7) % 5) * 0.9) + 4.6; const a = ator(p, s * gx, lim(gz, -HALF_W + 3, HALF_W - 3), s < 0 ? 0 : PI); a.faz(-1, PF[(i * 3 + p.team) % PF.length]); a.ang += (((i * 5) % 7) - 3) * 0.1; a.fundo = true; } }
     ARs.forEach((o, i) => { const a = ator(o, i ? 1.35 : -1.35, 1.5, -PI / 2); a.fundo = true; });
-    const moeda = novo(criarMoeda()); moeda.visible = false; const bola = novo(ball.mesh.clone()); bola.visible = true; bola.position.set(-2.4, 0.11, 0.4);
+    const moeda = novo(criarMoeda()); moeda.visible = false; const bola = novo(ball.mesh.clone()); bola.visible = true; bola.position.set(-2.4, 0.22, 0.4);
     const M = { x: 0, y: 0, z: 0, giro: 0, yaw: 0, on: false, naMao: true, esc: 1 }, YAW = [-PI / 2, PI / 2];   // YAW: a face em pé para quem olha de frente
     const naPalma = () => { const c = cos(R.ang), s = sin(R.ang); return [R.x + c * 0.46 - s * 0.05, 1.2, R.z + s * 0.46 + c * 0.05]; };
     const cam = (px, py, pz, tx, ty, tz) => { camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); };
@@ -203,7 +204,7 @@
     // ================================================================ 1. O ENCONTRO
     const encontro = async () => {
       const grande = !!(PARTIDA.eventosRaros && (PARTIDA.eventosRaros.final || PARTIDA.eventosRaros.rival)), L = forma === 'par' || peq ? [0, 1, 3] : [0, 1, 2, 3].concat(ARs.length > 1 ? [4] : []).concat(grande ? [3] : []), v = op.encontro != null ? op.encontro : semRepetir('encontro', L), T0 = Q.T;
-      legenda(t(forma === 'par' ? TX.p0 : TX['e' + v])); R.faz(T0 - 1, forma === 'par' ? 'cruzados' : 'srBola'); const bolaNoBraco = () => { if (forma === 'par') { bola.position.set(0, 0.11, 0.95); return; } const c = cos(R.ang), s = sin(R.ang); bola.position.set(R.x + c * 0.12 - s * 0.44, 0.98, R.z + s * 0.12 + c * 0.44); };
+      legenda(t(forma === 'par' ? TX.p0 : TX['e' + v])); R.faz(T0 - 1, forma === 'par' ? 'cruzados' : 'srBola'); const bolaNoBraco = () => { if (forma === 'par') { bola.position.set(0, 0.22, 0.95); return; } const c = cos(R.ang), s = sin(R.ang); bola.position.set(R.x + c * 0.1 - s * 0.54, 1.0, R.z + s * 0.1 + c * 0.54); };   // (9.5.0) do lado do corpo (ficava metade dentro do tronco do árbitro)
       if (v === 0) {                                                    // a caminhada: cada um vem do seu campo, a câmera baixa subindo na frente do árbitro
         for (const [i, a] of C.entries()) { const s = i ? 1 : -1; a.atos.length = 0; a.x = s * (D + 5.6); a.z = 0; a.ang = i ? PI : 0; a.atos.push({ t0: T0 - 9, x: a.x, z: 0, ang0: a.ang, ang: a.ang, pose: 'parado' }); a.anda(T0, [[s * D, 0]], 2.05, a.ang, 'cintura'); }
         await parte(3.6, (k, l) => { bolaNoBraco(); const q = suave(k); cam(mix(-2.6, 0.5, q), mix(0.55, 1.75, q), mix(-5.4, -3.5, q), 0, mix(0.95, 1.12, q) * escC, 0.3); });
@@ -221,11 +222,11 @@
         await parte(3.5, (k) => { bolaNoBraco(); const q = suave(k), an = mix(-2.2, -1.38, q); cam(cos(an) * mix(2.9, 2.2, q), mix(0.85, 1.32, q) * escC, sin(an) * mix(2.9, 2.2, q), 0, 1.3 * escC, 0); });
         C.forEach((a, i) => a.faz(Q.T, 'cintura'));
       } else {                                                          // os cinco de frente para a foto, com os flashes
-        const X5 = [[a0, -1.5], [A.find((a) => a.p === ARs[0]), -0.76], [R, 0], [A.find((a) => a.p === ARs[1]), 0.76], [a1, 1.5]], volta = X5.map(([a]) => [a, a.x, a.z, a.ang]); X5.forEach(([a, x], i) => { a.atos.length = 0; a.atos.push({ t0: T0 - 9, x, z: 0.5, ang0: -PI / 2, ang: -PI / 2, pose: i === 2 ? 'srBola' : 'parado' }); });
-        const fl = el('srFlash'), QD = [0.9, 1.35, 2.4]; await parte(3.4, (k, l) => { bolaNoBraco(); if (fl) fl.style.opacity = Math.max(0, ...QD.map((q) => (l > q ? 0.55 - (l - q) * 5 : 0))); cam(mix(1.3, 0.2, suave(k)), mix(1.25, 1.5, k), mix(-3.4, -4.1, suave(k)), 0, 1.08, 0.5); });
+        const X5 = [[a0, -2.02], [A.find((a) => a.p === ARs[0]), -1.0], [R, 0], [A.find((a) => a.p === ARs[1]), 1.12], [a1, 2.1]], volta = X5.map(([a]) => [a, a.x, a.z, a.ang]); X5.forEach(([a, x], i) => { a.atos.length = 0; a.atos.push({ t0: T0 - 9, x, z: 0.5, ang0: -PI / 2, ang: -PI / 2, pose: i === 2 ? 'srBola' : 'parado' }); });
+        const fl = el('srFlash'), QD = [0.9, 1.35, 2.4]; await parte(3.4, (k, l) => { bolaNoBraco(); if (fl) fl.style.opacity = Math.max(0, ...QD.map((q) => (l > q ? 0.55 - (l - q) * 5 : 0))); cam(mix(1.3, 0.2, suave(k)), mix(1.25, 1.5, k), mix(-3.8, -4.5, suave(k)), 0, 1.08, 0.5); });
         if (fl) fl.style.opacity = 0; for (const [a, x, z, ang] of volta) { a.atos.length = 0; a.atos.push({ t0: Q.T - 9, x, z, ang0: ang, ang, pose: 'parado' }); }
       }
-      bola.position.set(forma === 'par' ? 0 : -2.4, 0.11, forma === 'par' ? 0.95 : 0.4);
+      bola.position.set(forma === 'par' ? 0 : -2.4, 0.22, forma === 'par' ? 0.95 : 0.4);
     };
     // os dois voltam para o lugar da escolha (depois de um encontro mais perto ou mais longe), num corte
     const arruma = (d, pose) => { C.forEach((a, i) => { a.atos.length = 0; a.atos.push({ t0: Q.T - 9, x: (i ? 1 : -1) * d, z: 0, ang0: i ? PI : 0, ang: i ? PI : 0, pose: pose || 'cintura' }); }); };
@@ -289,10 +290,10 @@
       }
       if (Q.pulou) return sai;
       // o fim: quem sai fica com a bola; o outro volta para o seu campo
-      const f = op.fim != null ? op.fim : semRepetir('fim', [0, 1, 2]), S = C[sai], O = C[1 - sai], q0 = sai ? 1 : -1, T2 = Q.T, bx = S.x + (sai ? -1 : 1) * 0.42; legenda(preferiu && !meu ? t(TX.prefere, nomeTime(venc), nomeTime(sai)) : t(TX.sai, nomeTime(sai))); if (forma !== 'par') R.faz(T2, 'apresenta', -PI / 2);
+      const f = op.fim != null ? op.fim : semRepetir('fim', [0, 1, 2]), S = C[sai], O = C[1 - sai], q0 = sai ? 1 : -1, T2 = Q.T, bx = S.x + (sai ? -1 : 1) * 0.56; legenda(preferiu && !meu ? t(TX.prefere, nomeTime(venc), nomeTime(sai)) : t(TX.sai, nomeTime(sai))); if (forma !== 'par') R.faz(T2, 'apresenta', -PI / 2);
       S.faz(T2 + 0.55, f === 2 ? 'chama' : 'srPe', f === 2 ? (sai ? -0.6 : PI + 0.6) : undefined); O.anda(T2 + 0.35, [[-q0 * 7.5, 1.4]], 1.9, undefined, 'palmas'); const b0 = [forma === 'par' ? 0 : 0.0, forma === 'par' ? 0.95 : 0.62];
       await parte(preferiu ? 3.0 : 2.5, (k, l) => {
-        const q = suave(k), r = suave(l / 0.5); bola.position.set(mix(b0[0], bx, r), 0.11, mix(b0[1], 0.02, r)); bola.rotation.z -= (1 - r) * 0.2 * q0;
+        const q = suave(k), r = suave(l / 0.5); bola.position.set(mix(b0[0], bx, r), 0.22, mix(b0[1], 0.02, r)); bola.rotation.z -= (1 - r) * 0.2 * q0;
         if (f === 0) cam(q0 * mix(-0.6, -2.2, q), mix(1.1, 4.4, q), mix(-2.9, -6.2, q), q0 * mix(0.7, 0.1, q), mix(0.95, 0.6, q), 0.2);        // sobe e mostra os dois campos
         else if (f === 1) cam(bx - q0 * mix(0.9, 1.5, q), mix(0.32, 0.95, q), mix(-1.2, -2.3, q), mix(bx, S.x, q), mix(0.16, 1.05, q), 0.02);     // da bola no pé até o rosto
         else cam(S.x + q0 * mix(1.5, 1.9, q), 1.5 * escC, mix(-2.2, -2.6, q), S.x + q0 * 0.25, 1.12 * escC, 0.2);                                  // chamando o time para o jogo
@@ -313,5 +314,5 @@
     return X0;
   }
   const escolheVoce = () => meuCapitao();
-  window.FutebolJS.registrarFase({ id: 'sorteio', nome: 'O sorteio da saída', nucleoMinimo: '9.2.0', iniciar: async () => {}, montar, escolheVoce, fechar: () => { if (atual) atual.fechar(); }, _t: { TX, pintaMoeda, pintaMao, naPelada, capitaoDe } });
+  window.FutebolJS.registrarFase({ id: 'sorteio', nome: 'O sorteio da saída', nucleoMinimo: '9.5.0', iniciar: async () => {}, montar, escolheVoce, fechar: () => { if (atual) atual.fechar(); }, _t: { TX, pintaMoeda, pintaMao, naPelada, capitaoDe } });
 })();
