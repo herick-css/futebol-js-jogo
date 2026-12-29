@@ -69,7 +69,12 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.6.0';
+const VERSAO_JOGO = '9.6.1';
+// 9.6.1 (pedido do Herick): O BANCO DE RESERVAS VIVO E A SUBSTITUIÇÃO DE VERDADE (banco.js, novo). Os reservas mudam de posição, conversam, bebem água, aquecem de colete na beira do campo e respondem ao que aconteceu:
+//   gol, trave, defesa, falta, cartão, pênalti, VAR, impedimento, lesão e fim de jogo, cada um do seu jeito e no seu tempo. O técnico tem temperamento, anda na área dele, reclama com o quarto árbitro, instrui quem vai entrar e
+//   cumprimenta quem saiu. A CENA DA TROCA: três aberturas (o bandeirinha com a bandeira, o quarto árbitro conferindo as chuteiras, o juiz parando o jogo), a placa de números, a saída, a torcida, o toque de mãos e a entrada.
+//   Cada jogador tem uma NOTA na partida, e a torcida responde a ela: vaia, silêncio, aplauso ou aplauso de pé (crowd.reagir). O banco ficou mais largo em todos os campos, o lugar é de quem sentou, e quem encosta em
+//   alguém balança. Numa parada, cada time faz uma cena só, com até três trocas juntas, mesmo que o pedido do outro time esteja no meio da fila.
 // 9.6.0 (pedido do Herick): A SAÍDA DO EXPULSO, O JOGADOR CAÍDO, O ATENDIMENTO E O FAIR PLAY (socorro.js, novo; as regras e as cenas estão no cabeçalho dele). O expulso não atravessa mais a arquibancada: reclama, chora, joga a
 //   camisa no chão do lado de fora e sai pelo túnel. Quem se machuca pode não levantar (o jogo segue até a bola sair ou o ataque acabar) e sai com ajuda, de maca ou de ambulância; na falta pesada é atendido lá fora e volta. Lesão
 //   rara fora do lance (0,1%), que sobe até 33% com os maus hábitos. Fair play: a IA (50%), você ou o seu time põem a bola para fora e o adversário devolve.
@@ -406,6 +411,7 @@ let BOARD_X = HALF_L + CONFIG.BOARD_GAP, BOARD_Z = HALF_W + CONFIG.BOARD_GAP;
 //   bandeirinha 1,3 · placa do 4º árbitro 1,9 · quem espera para entrar e 4º árbitro 2,4 ·
 //   técnico 3,2 · banco 4,8 · placa/grade 6,5 (o outro lado continua a 4).
 let BOARD_ZN = BOARD_Z;
+const BANCO_LUG = 6, BANCO_PASSO = 1.1, BANCO_MEIO = 3.3;   // (9.6.1, pedido do Herick: "o espaço do banco pode ser meio estreito") os lugares do banco, a distância entre eles (era 0,95) e a metade da largura da cobertura (era 2,65)
 const LADO_BANCO = { extra: 2.5, placaTroca: 1.9, espera: 2.4, quarto: 2.4, tecnico: 3.2, banco: 4.8 };
 const limZ = (sz) => (sz < 0 ? BOARD_ZN : BOARD_Z);   // placa/grade do lado sz
 let ESC = 1, ESC_W = 1;
@@ -580,7 +586,7 @@ function esbarraFora(p, t, x, z) {
 function colisaoGenteDeFora(p) {
   if (p.out || !PARTIDA || p.role === 'AR' || p.role === 'REF') return;
   if (Math.abs(p.z) < HALF_W - 0.2 && Math.abs(p.x) < HALF_L - 0.2) return;   // dentro do campo: ninguém de fora por perto (barato)
-  for (const d of reservasBanco) if (d.mesh.raiz.visible) esbarraFora(p, d, d.x, d.z);
+  for (const d of reservasBanco) if (d.mesh.raiz.visible) esbarraFora(p, d, d.rx == null ? d.x : d.rx, d.rz == null ? d.z : d.rz);   // (9.6.1) rx, rz: onde ele está desenhado (de pé, um passo à frente do lugar)
   for (const o of officials) if (o.role === 'AR' && o.mesh.raiz.visible) esbarraFora(p, o, o.x, o.z);
   if (quartoArbitro && quartoArbitro.raiz.visible) esbarraFora(p, Q4, Q4.x, Q4.z);
 }
@@ -2948,7 +2954,7 @@ function arrumarPlacas(segs) {
   const Zn = recua(BOARD_ZN, fr.zn, BOARD_ZN > BOARD_Z ? minBanco : minLado);
   const X = Math.min(recua(BOARD_X, fr.xp, minFundo), recua(BOARD_X, fr.xn, minFundo));
   const temBancos = BOARD_ZN > BOARD_Z && !(PARTIDA && PARTIDA.campo && PARTIDA.campo.visual === 'futsal');
-  const vaoBancos = temBancos && Zn < atrasDosBancos ? [-1, 1].map((t) => { const x = (t < 0 ? -1 : 1) * Math.min(9, HL * 0.25); return [x - 3.0, x + 3.0]; }) : [];
+  const vaoBancos = temBancos && Zn < atrasDosBancos ? [-1, 1].map((t) => { const x = (t < 0 ? -1 : 1) * Math.min(9, HL * 0.25); return [x - BANCO_MEIO - 0.35, x + BANCO_MEIO + 0.35]; }) : [];
   // 2) os trechos livres de cada lado (fatias de 0,5 m, de 0,25 em 0,25)
   const trechos = (eixo, c, a0, a1, vaos) => {
     const res = []; let ini = null; const PASSO = 0.25, F = 0.5;
@@ -3158,7 +3164,7 @@ const crowd = (() => {
   CORPO.push([0.46, 0.13, 0.47, 0, 1.81, 0, 0, 0.8, 0, 0, 2], [0.22, 0.04, 0.38, 0.32, 1.77, 0, 0, 0.66, 0, 0, 2], [0.08, 0.14, 0.44, -0.2, 1.68, 0, 0, 0, 0, 0.9, 2]);
   CORPO.push([0.5, 0.26, 0.56, -0.03, 1.86, 0, 0, 0, 0, 1, 3], [0.18, 0.28, 0.54, -0.19, 1.66, 0, 0, 0, 0, 0.92, 3]);
   // as poses dos braços: [para a frente, para fora] (o mesmo número no desenho e no volume)
-  const POSE = { baixo: [0.05, 0.07], joelho: [0.95, 0.0], alto: [0.1, 2.72], palmas: [1.45, -0.38], quadril: [-0.35, 0.5] };
+  const POSE = { baixo: [0.05, 0.07], joelho: [0.95, 0.0], alto: [0.1, 2.72], palmas: [1.45, -0.38], quadril: [-0.35, 0.5], vaia: [2.25, -0.3] };   // (9.6.1) vaia: as mãos em volta da boca
   const girar = (p, parte, ps) => {                    // o ponto do braço depois da pose (eixo no ombro)
     const z0 = parte === 1 ? -0.34 : 0.34, lado = parte === 1 ? 1 : -1, a = ps[0], b = ps[1] * lado; let x = p[0], y = p[1] - OMBRO, z = p[2] - z0;
     let t = x * Math.cos(a) - y * Math.sin(a); y = x * Math.sin(a) + y * Math.cos(a); x = t;
@@ -3167,11 +3173,11 @@ const crowd = (() => {
 
   // ------------------------------------------------------------------ O DESENHO: 512 x 256 = 20 colunas (5 vistas x 4 tipos) x 6 poses, células de 24 x 42 (5 cm por ponto)
   const CW = 24, CH = 42, PX = 0.05, BASE = 0.44;      // BASE: quanto o desenho desce abaixo do assento (as canelas de quem senta)
-  const LINHAS = [[true, 'joelho'], [true, 'alto'], [false, 'baixo'], [false, 'alto'], [false, 'palmas'], [true, 'palmas']];
+  const LINHAS = [[true, 'joelho'], [true, 'alto'], [false, 'baixo'], [false, 'alto'], [false, 'palmas'], [true, 'palmas'], [false, 'vaia'], [true, 'vaia']];
   const VISTAS = [0, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.75, Math.PI];
   let tex = null;
   function desenhar() {                                // uma vez por jogo: cada ponto da célula é um raio que bate na caixa mais perto (uns 30 ms)
-    const D = new Uint8Array(512 * 256 * 4), INV = LINHAS.map(([, p]) => p), SOMBRA = { 0: 1, 1: 0.8, 2: 1.06, 3: 0.7, 4: 0.88, 5: 0.84 };
+    const D = new Uint8Array(512 * 512 * 4), INV = LINHAS.map(([, p]) => p), SOMBRA = { 0: 1, 1: 0.8, 2: 1.06, 3: 0.7, 4: 0.88, 5: 0.84 };
     for (let L = 0; L < LINHAS.length; L++) for (let tp = 0; tp < 4; tp++) {
       const sentado = LINHAS[L][0], ps = POSE[INV[L]], C = CORPO.filter((c) => (c[10] < 0 || c[10] === tp) && (c[6] !== 3 || !sentado) && (c[6] !== 4 || sentado)).map((c) => {
         const M = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], o = [c[3], c[4], c[5]]; if (c[6] !== 1 && c[6] !== 2) return { c, o, M };
@@ -3195,17 +3201,17 @@ const crowd = (() => {
       }
     }
     // os pontos vazios guardam a cor do vizinho cheio (na redução da imagem, a beirada não escurece)
-    tex = new THREE.DataTexture(D, 512, 256, THREE.RGBAFormat); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; return tex;
+    tex = new THREE.DataTexture(D, 512, 512, THREE.RGBAFormat); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; return tex;
   }
 
   // uFase: a "fase" do pula-pula de cada torcida, somada AQUI (no processador) quadro a quadro.
   // Antes o shader fazia sin(tempo × velocidade); quando a velocidade mudava (gol), o tempo
   // já estava grande e a fase dava saltos enormes — a torcida "acelerava" e embaralhava.
   const U = { uFase: { value: new THREE.Vector2(0, 0) }, uFesta: { value: new THREE.Vector2(0, 0) }, uOla: { value: -1 }, uGol: { value: new THREE.Vector2(0, 0) },   // uGol: 1 = braços para cima (gol do time)
-    uSel: { value: new THREE.Vector4(0, 1e5, 0, 0) }, uOlho: { value: new THREE.Vector3() }, uTime: { value: [new THREE.Color(0x0b4f9c), new THREE.Color(0x083a73), new THREE.Color(0xc8352b), new THREE.Color(0x8f241d)] } };   // uSel: a câmera que escolhe o lado (xyz) e até onde vai o volume (w) · uOlho: a câmera deste desenho (o material simples do three não recebe a cameraPosition)
+    uSel: { value: new THREE.Vector4(0, 1e5, 0, 0) }, uOlho: { value: new THREE.Vector3() }, uReA: { value: new THREE.Vector3() }, uReB: { value: new THREE.Vector3() }, uTime: { value: [new THREE.Color(0x0b4f9c), new THREE.Color(0x083a73), new THREE.Color(0xc8352b), new THREE.Color(0x8f241d)] } };   // uSel: a câmera que escolhe o lado (xyz) e até onde vai o volume (w) · uOlho: a câmera deste desenho (o material simples do three não recebe a cameraPosition)
   // o movimento, igual para a figura e para o volume. mov(tempo: 0 e 1 os times, 0,5 quem trabalha; em pé; fase; a volta do estádio) = (sobe, festa, gol)
   const GLSL_MOV = `
-    uniform vec2 uFase; uniform vec2 uFesta; uniform float uOla; uniform vec2 uGol; uniform vec4 uSel; uniform vec3 uTime[4];
+    uniform vec2 uFase; uniform vec2 uFesta; uniform float uOla; uniform vec2 uGol; uniform vec4 uSel; uniform vec3 uTime[4]; uniform vec3 uReA; uniform vec3 uReB;
     varying vec3 vCam; varying vec3 vPele; varying vec3 vCab; varying vec3 vCal;
     vec3 mov(float tm, float pe, float fs, float volta) {
       if (tm > 0.25 && tm < 0.75) return vec3(0.0);
@@ -3214,6 +3220,8 @@ const crowd = (() => {
       float dOla = abs(fract(volta - uOla + 0.5) - 0.5), ola = uOla < 0.0 ? 0.0 : exp(-dOla * dOla * 1600.0) * 0.6;   // a onda que dá a volta no estádio
       return vec3(onda * amp + ola, festa, max(a ? uGol.x : uGol.y, step(0.3, ola)));
     }
+    // (9.6.1) a reação a quem sai: uReA, uReB = (quantos ficam de pé, quantos aplaudem, quantos vaiam), de 0 a 1, em cada torcida. Quem faz o quê sai da fase de cada um
+    vec3 reacao(float tm, float fs) { if (tm > 0.25 && tm < 0.75) return vec3(0.0); vec3 r = tm < 0.5 ? uReA : uReB; float a = fract(fs * 7.31 + 0.13), b = fract(fs * 13.7 + 0.41); return vec3(step(a, r.x - 0.001), step(b, r.y - 0.001), step(1.001 - b, r.z)); }
     vec3 corDaCamisa(vec4 c, float tm) { return c.a < 0.25 ? (tm < 0.5 ? uTime[0] : uTime[2]) : c.a < 0.6 ? (tm < 0.5 ? uTime[1] : uTime[3]) : c.rgb; }
   `;
   const FRAG_COR = 'varying vec3 vCam; varying vec3 vPele; varying vec3 vCab; varying vec3 vCal;\n';
@@ -3226,15 +3234,15 @@ const crowd = (() => {
         vec2 tS = uSel.xz - position.xz; tS /= max(length(tS), 0.01); float tA = acos(clamp(dot(tD, tS), -1.0, 1.0)) + (aFase.x - 0.5) * 0.2;
         float tV = tA < 0.40 ? 0.0 : tA < 1.13 ? 1.0 : tA < 2.02 ? 2.0 : tA < 2.74 ? 3.0 : 4.0;
         bool tE = tV < 0.5 || tV > 3.5 ? aFase.x > 0.5 : tD.x * tS.y - tD.y * tS.x < 0.0;                    // o outro lado: o desenho espelhado
-        bool tP = aFase.w > 0.5, tAplaude = tM.y > 0.15 && sin((aFase.z < 0.5 ? uFase.x : uFase.y) * 2.0 + aFase.x * 40.0) > 0.0;
-        float tL = tM.z > 0.5 ? (tP ? 3.0 : 1.0) : tAplaude || aCal.a > 0.8 ? (tP ? 4.0 : 5.0) : tP ? 2.0 : 0.0;
+        vec3 tO = reacao(aFase.z, aFase.x); bool tQ = tO.x > 0.5 && aFase.w < 0.5, tP = aFase.w > 0.5 || tQ, tAplaude = tO.y > 0.5 ? sin((aFase.z < 0.5 ? uFase.x : uFase.y) * 2.6 + aFase.x * 40.0) > -0.3 : tM.y > 0.15 && sin((aFase.z < 0.5 ? uFase.x : uFase.y) * 2.0 + aFase.x * 40.0) > 0.0;
+        float tL = tM.z > 0.5 ? (tP ? 3.0 : 1.0) : tO.z > 0.5 ? (tP ? 6.0 : 7.0) : tAplaude || aCal.a > 0.8 ? (tP ? 4.0 : 5.0) : tP ? 2.0 : 0.0;
         float tU = tE ? 1.0 - (aDir.z * 0.5 + 0.5) : aDir.z * 0.5 + 0.5;
-        vUv = vec2(((tV * 4.0 + floor(aPele.a * 3.0 + 0.5)) * 24.0 + 0.3 + tU * 23.4) / 512.0, ((tL + 1.0) * 42.0 - 0.3 - aDir.w * 41.4) / 256.0);
+        vUv = vec2(((tV * 4.0 + floor(aPele.a * 3.0 + 0.5)) * 24.0 + 0.3 + tU * 23.4) / 512.0, ((tL + 1.0) * 42.0 - 0.3 - aDir.w * 41.4) / 512.0);
         vCam = corDaCamisa(aCam, aFase.z); vPele = aPele.rgb; vCab = aCab.rgb; vCal = aCal.rgb;
       `).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(vec3(tD.x * 0.75, 0.85, tD.y * 0.75));').replace('#include <begin_vertex>', `
         vec3 transformed = position; float tT = aCab.a * 1.25; vec3 tC = uOlho - position; float tR = length(tC); vec2 tF = tC.xz / max(length(tC.xz), 0.01);
         float tH = aDir.w * 2.1 * tT, tI = clamp(tC.y / max(tR, 0.01), 0.0, 1.0);                             // gira em pé para a câmera e, vista do alto, deita um pouco para trás (nunca vira uma linha)
-        transformed.xz += vec2(tF.y, -tF.x) * aDir.z * 0.6 * tT - tF * tH * tI * 0.42; transformed.y += tH * (1.0 - tI * 0.1) - (tP ? 0.0 : 0.44 * tT) + tM.x;
+        transformed.xz += vec2(tF.y, -tF.x) * aDir.z * 0.6 * tT - tF * tH * tI * 0.42; transformed.y += tH * (1.0 - tI * 0.1) - (tP ? 0.0 : 0.44 * tT) + tM.x - (tQ ? 0.42 : 0.0); if (tQ) transformed.xz += tD * 0.16;
         if (distance(uSel.xyz, position) < uSel.w || tR < 1.5) transformed = vec3(0.0, -300.0, 0.0);          // perto: é o volume que aparece
       `);
     sh.fragmentShader = FRAG_COR + sh.fragmentShader.replace('#include <map_fragment>', `
@@ -3279,7 +3287,7 @@ const crowd = (() => {
   //   (frente, 3/4, lado e costas, girando para a câmera), para as quadras de tênis e de basquete e o boliche. lista: [x, y, z, para onde olha x, z, time, em pé, volta 0..1, opções].
   //   Uma chamada de desenho e 2 triângulos por pessoa; o movimento é da placa de vídeo. Não conta como torcida do estádio nem mexe nos números dele.
   function avulsa(lista, cores) {
-    const Ux = { uFase: { value: new THREE.Vector2(0, 2) }, uFesta: { value: new THREE.Vector2(0, 0) }, uOla: { value: -1 }, uGol: { value: new THREE.Vector2(0, 0) }, uSel: { value: new THREE.Vector4(0, 1e5, 0, 0) }, uOlho: { value: new THREE.Vector3() }, uTime: { value: cores.map((c) => new THREE.Color(c)) } };
+    const Ux = { uFase: { value: new THREE.Vector2(0, 2) }, uFesta: { value: new THREE.Vector2(0, 0) }, uOla: { value: -1 }, uGol: { value: new THREE.Vector2(0, 0) }, uReA: { value: new THREE.Vector3() }, uReB: { value: new THREE.Vector3() }, uSel: { value: new THREE.Vector4(0, 1e5, 0, 0) }, uOlho: { value: new THREE.Vector3() }, uTime: { value: cores.map((c) => new THREE.Color(c)) } };
     const q = geometriaDe(lista), mat = new THREE.MeshLambertMaterial({ map: material.map, side: THREE.DoubleSide }); mat.onBeforeCompile = compilar(Ux);
     const M = new THREE.Mesh(q.g, mat), v = new THREE.Vector3(), fe = [0, 0], br = [0, 0], cl = [0, 0]; M.name = 'plateia'; M.frustumCulled = false; let ola = -1;
     M.onBeforeRender = (r, c, cam) => { M.worldToLocal(v.setFromMatrixPosition(cam.matrixWorld)); Ux.uOlho.value.copy(v); const s = Ux.uSel.value, d = Math.hypot(v.x - s.x, v.y - s.y, v.z - s.z); if (d > 9) { s.x = v.x; s.y = v.y; s.z = v.z; } else if (d > 0.5) { const k = (d - 0.5) / d; s.x += (v.x - s.x) * k; s.y += (v.y - s.y) * k; s.z += (v.z - s.z) * k; } };
@@ -3311,17 +3319,17 @@ const crowd = (() => {
       vec2 gg(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
     ` + sh.vertexShader.replace('#include <beginnormal_vertex>', `
         // iPos: o pé e a fase · iDir: para onde olha, o time e se está em pé · as cores como na figura
-        float tm = iDir.z, pe = iDir.w; vec3 tM = mov(tm, pe, iPos.w, iCab.a > 2.0 ? 0.0 : 0.0), v = position, nn = normal; bool tP = pe > 0.5;
+        float tm = iDir.z; vec3 tO = reacao(tm, iPos.w); float tQ = tO.x > 0.5 && iDir.w < 0.5 ? 1.0 : 0.0, pe = max(iDir.w, tQ); vec3 tM = mov(tm, pe, iPos.w, iCab.a > 2.0 ? 0.0 : 0.0), v = position, nn = normal; bool tP = pe > 0.5;
         float pt = aSo.x, so = aSo.y, tipo = floor(iPele.a * 3.0 + 0.5), some = (so > -0.5 && abs(so - tipo) > 0.5) || (pt > 2.5 && pt < 3.5 && !tP) || (pt > 3.5 && tP) ? 1.0 : 0.0;
         if (pt > 0.5 && pt < 2.5) {
           float ld = pt < 1.5 ? 1.0 : -1.0, sw = sin((tm < 0.5 ? uFase.x : uFase.y) * 2.0 + iPos.w * 40.0); vec2 ps = tP ? vec2(0.05, 0.07) : vec2(0.95, 0.0);
-          if (iCal.a > 0.8) ps = vec2(1.45, -0.38); ps = mix(ps, vec2(1.45, -0.38 + max(0.0, sw) * 0.3), smoothstep(0.12, 0.3, tM.y)); ps = mix(ps, vec2(0.1 + sw * 0.08, 2.72), tM.z);
+          if (iCal.a > 0.8) ps = vec2(1.45, -0.38); ps = mix(ps, vec2(1.45, -0.38 + max(0.0, sw) * 0.3), max(tO.y, smoothstep(0.12, 0.3, tM.y))); if (tO.z > 0.5) ps = vec2(2.25 + sw * 0.05, -0.3); ps = mix(ps, vec2(0.1 + sw * 0.08, 2.72), tM.z);
           vec3 q = v - vec3(0.0, 1.31, -0.34 * ld); q.xy = gg(q.xy, ps.x); q.yz = gg(q.yz, ps.y * ld); v = q + vec3(0.0, 1.31, -0.34 * ld); nn.xy = gg(nn.xy, ps.x); nn.yz = gg(nn.yz, ps.y * ld);
         }
         float tt = iCab.a * 1.25; v.y -= tP ? 0.0 : 0.7; v *= tt * (1.0 - some); vec2 td = normalize(iDir.xy);
         vec3 objectNormal = vec3(nn.x * td.x - nn.z * td.y, nn.y, nn.x * td.y + nn.z * td.x);
         vCam = corDaCamisa(iCam, tm); vPele = iPele.rgb; vCab = iCab.rgb; vCal = iCal.rgb; vPeca = aPeca.rgb;
-      `).replace('#include <begin_vertex>', 'vec3 transformed = vec3(iPos.x + v.x * td.x - v.z * td.y, iPos.y + v.y + tM.x, iPos.z + v.x * td.y + v.z * td.x);');
+      `).replace('#include <begin_vertex>', 'vec3 transformed = vec3(iPos.x + v.x * td.x - v.z * td.y + td.x * 0.16 * tQ, iPos.y + v.y + tM.x - 0.42 * tQ, iPos.z + v.x * td.y + v.z * td.x + td.y * 0.16 * tQ);');
     sh.fragmentShader = FRAG_COR + 'varying vec3 vPeca;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb = vPeca.r * vCam + vPeca.g * vPele + vPeca.b * vCab + max(0.0, 1.0 - vPeca.r - vPeca.g - vPeca.b) * vCal;');
   };
   function geoVolume() {                               // as caixas do CORPO e o rosto, uma vez (dividida por todos os grupos de volume)
@@ -3406,6 +3414,16 @@ const crowd = (() => {
     if (olaT >= 0) { olaT += dt / 11; if (olaT > 1) { olaT = -1; proximaOla = rand(45, 90); } }
     else if (G.state === 'play' && (proximaOla -= dt) <= 0 && cont[0] + cont[1] > 500) olaT = 0;   // (8.12.0) a onda só em arquibancada (na várzea eram três pessoas pulando sozinhas)
     U.uOla.value = olaT;
+    for (let t = 0; t < 2; t++) { const R = reacT[t], v = (t ? U.uReB : U.uReA).value; R.t -= dt; const on = R.t > 0 && golT[t] <= 0, kk = 1 - Math.exp(-dt * (on ? 1.9 : 1.2)); v.x += ((on ? R.pe : 0) - v.x) * kk; v.y += ((on ? R.palma : 0) - v.y) * kk; v.z += ((on ? R.vaia : 0) - v.z) * kk; if (!on && v.x + v.y + v.z < 0.02) v.set(0, 0, 0); }   // (9.6.1) vão levantando aos poucos e sentam aos poucos
+  }
+  // (9.6.1) a torcida do time t reage por dur segundos: op = { pe, palma, vaia } de 0 a 1 (que parte dela fica de pé, aplaude, vaia)
+  const reacT = [{ t: 0, pe: 0, palma: 0, vaia: 0 }, { t: 0, pe: 0, palma: 0, vaia: 0 }];
+  function reagir(t, op, dur) { Object.assign(reacT[t], { pe: op.pe || 0, palma: op.palma || 0, vaia: op.vaia || 0, t: dur || 5 }); }
+  // (9.6.1) um lugar cheio de torcedores do time t, nas fileiras de baixo e longe dos cantos, para a câmera: { x, y, z, dx, dz } (para onde eles olham) ou null
+  function lugarCheio(t) {
+    if (!PO || !DADOS.n) return null; let m = null, mv = -1; const eh = (i) => { const q = DADOS.fase[i * 16 + 2]; return PO[i * 12 + 1] > -50 && (t ? q > 200 : q < 60); };
+    for (let k = 0; k < 90; k++) { const i = Math.random() * DADOS.n | 0, x = PO[i * 12], y = PO[i * 12 + 1], z = PO[i * 12 + 2]; if (!eh(i) || y > 7.5 || z < 0) continue; let v = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = grade.get((Math.floor(x / 8) + a) * 1000 + Math.floor(z / 8) + b); if (q) for (const j of q) if (Math.hypot(PO[j * 12] - x, PO[j * 12 + 2] - z) < 6) v += eh(j) ? 1 : -0.6; } if (v > mv) { mv = v; const o = i * 16, l = Math.hypot(DADOS.dir[o], DADOS.dir[o + 1]) || 1; m = { x, y, z, dx: DADOS.dir[o] / l, dz: DADOS.dir[o + 1] / l, v }; } }
+    return m && mv > 6 ? m : null;
   }
   // Gol: a torcida desse time explode (e para a ola, se tiver).
   function comemorar(time) { golT[time] = 8; golT[1 - time] = 0; festa[time] = 1; festa[1 - time] = Math.min(festa[1 - time], 0.2); olaT = -1; proximaOla = rand(45, 90); }
@@ -3414,7 +3432,7 @@ const crowd = (() => {
     const T = PARTIDA && PARTIDA.uniformes; [cor0, cor1].forEach((c, t) => { const a = U.uTime.value[t * 2].set(c), u = T && T[t]; const b = U.uTime.value[t * 2 + 1].set((u && u.listra && u.listra !== c && u.listra) || (u && u.calcao && u.calcao !== c && u.calcao) || c); if (Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.15) b.multiplyScalar(0.7); });   // a 2ª cor: a listra ou o calção
   }
   // Nova partida: esvazia a lista de torcedores (buildStands monta de novo).
-  function limpar() { L = []; N = 0; PO = null; grade = null; perto = null; DADOS.n = 0; malhas = []; RAIO = 13; U.uSel.value.w = 0; selo[1] = cheio[1] = 1e5; festa = [0, 0]; golT[0] = golT[1] = 0; U.uGol.value.set(0, 0); cont[0] = cont[1] = 0; canto[0] = canto[1] = 0; Confete.limpar(); }
+  function limpar() { L = []; N = 0; PO = null; grade = null; perto = null; DADOS.n = 0; malhas = []; RAIO = 13; U.uSel.value.w = 0; selo[1] = cheio[1] = 1e5; festa = [0, 0]; golT[0] = golT[1] = 0; U.uGol.value.set(0, 0); cont[0] = cont[1] = 0; canto[0] = canto[1] = 0; for (const R of reacT) R.t = 0; U.uReA.value.set(0, 0, 0); U.uReB.value.set(0, 0, 0); Confete.limpar(); }
   // (7.4.9) a torcida reage: agitar = um pulinho (olé, defesa, palmas); cantar = pula no ritmo enquanto canta;
   //   parte(t) = fração da torcida que é do time t; lotacao() = 0..1 (estádio vazio → cheio), para o volume do som
   function agitar(time, v) { festa[time] = Math.max(festa[time], v); }
@@ -3428,7 +3446,7 @@ const crowd = (() => {
     for (let a = Math.floor((x - raio) / 8); a <= Math.floor((x + raio) / 8); a++) for (let b = Math.floor((z - raio) / 8); b <= Math.floor((z + raio) / 8); b++) { const q = grade.get(a * 1000 + b); if (q) for (const i of q) { const dh = Math.hypot(PO[i * 12] - x, PO[i * 12 + 2] - z), dy = PO[i * 12 + 1] - y; if (dh <= raio && dy > 0.55 * dh + 2.0 && dy < alto + 3) return true; } }
     return false;
   }
-  return { torcedor, fixo, malha, avulsa, atualizar, comemorar, pintarAtlas, limpar, agitar, cantar, parte, lotacao, anelAcima, esvaziar, pegar, devolver, soltos, lugares: lugaresDoTime, material, matV, volumeAte: (r) => { RAIO = r; }, get tex() { return tex; }, total: () => cont[0] + cont[1], estado: () => ({ n: DADOS.n || 0, perto: perto ? perto.geometry.instanceCount : 0, raio: U.uSel.value.w, sel: selo.slice() }) };
+  return { torcedor, fixo, malha, avulsa, atualizar, comemorar, reagir, lugarCheio, pintarAtlas, limpar, agitar, cantar, parte, lotacao, anelAcima, esvaziar, pegar, devolver, soltos, lugares: lugaresDoTime, material, matV, volumeAte: (r) => { RAIO = r; }, get tex() { return tex; }, total: () => cont[0] + cont[1], estado: () => ({ n: DADOS.n || 0, perto: perto ? perto.geometry.instanceCount : 0, raio: U.uSel.value.w, sel: selo.slice() }) };
 })();
 
 // =====================================================================
@@ -4423,23 +4441,27 @@ const Torcida = (() => {
       crowd.cantar(t, pen ? 2 : 7);                                                 // a torcida de quem fez pula junto com a bateria
     },
     ole(t, forte) {
+      if (window.Banco) { window.Banco.lance('drible', t); if (G.possession && G.possession.team === t) window.Banco.anotar('drible', G.possession); }   // (9.6.1)
       if (!ligada() || oleT > 0) return;
       oleT = 0.9;
       const k = kDe(t);
       Som.ole(k * (forte ? 1 : 0.8)); crowd.agitar(t, 0.55);
     },
     uuh(t) {
+      if (window.Banco && t != null) window.Banco.lance('trave', t);   // (9.6.1)
       if (!ligada()) return;
       Som.uuh(0.45 + 0.55 * crowd.lotacao()); crowd.agitar(0, 0.3); crowd.agitar(1, 0.3);
       if (t != null) Som.palmas(kDe(t) * 0.8, 2.2, 1.6);
     },
     // chute para fora: o "óóh" e as palmas de quem atacou
     fora(t) {
+      if (window.Banco && t != null) { window.Banco.lance('fora', t); window.Banco.anotar('longe', ball.lastKicker); }   // (9.6.1)
       if (!ligada()) return;
       Som.ohh();
       if (t != null) { Som.palmas(kDe(t) * 0.75, 2.2, 1.0); crowd.agitar(t, 0.25); }
     },
     defesa(gkTime) {
+      if (window.Banco && gkTime != null && gkTime <= 1 && G.time - defT >= 2) { window.Banco.lance('defesa', gkTime); window.Banco.anotar('defesa', TEAMS[gkTime].find((p) => p.role === 'GK')); }   // (9.6.1)
       if (!ligada() || gkTime == null || gkTime > 1 || G.time - defT < 2) return;
       defT = G.time;
       Som.vibra(kDe(gkTime)); crowd.agitar(gkTime, 0.6);
@@ -7131,7 +7153,7 @@ const Corpo = (() => {
     const q = fora(lado, Q, PL, hz, hy, py), r = ik(lado, q, PL); b.rotation.x = r[1]; b.rotation.z = r[0]; usarCotovelo(b, r[2] || 0.001, r[3] || 0.001); return true;
   }
   const limpar = (m) => { if (m.semTrava || !m.bracoE || !m.bracoE.cotovelo) return false; const a = umBraco(m, m.bracoE, -1), b = umBraco(m, m.bracoD, 1); return a || b; };
-  const CENA = new Set(['goal', 'celebrate', 'cenaGol', 'fim', 'menu', 'intervalo']);
+  const CENA = new Set(['goal', 'celebrate', 'cenaGol', 'fim', 'menu', 'intervalo', 'subst']);   // (9.6.1) 'subst': a cena da substituição (banco.js)
   function quadro() {
     if (!GANCHO_RENDER && !CENA.has(G.state)) return; const c = camera.position;
     for (const m of BONECOS) { const r = m.raiz; if (!r.parent) { if ((m._solto = (m._solto | 0) + 1) > 3600) BONECOS.delete(m); continue; } m._solto = 0; if (!r.visible || r.parent === scene && (Math.abs(r.position.x - c.x) > 30 || Math.abs(r.position.z - c.z) > 30)) continue; limpar(m); }
@@ -20348,8 +20370,8 @@ function updateCamera(rdt) {
   { const ng = GOLK() ? GOLK().perto() : 0, nr = ng && !camCobrancaAtiva() ? Math.round(ng * 10) / 10 : camCobrancaAtiva() && !G.cine && !G.shotCine ? NEAR_COBRANCA : NEAR_PADRAO; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); } }   // (7.4.19) a grade/placa entre a câmera e você não tapa
   const g = cameraGoal();
   let k = 1 - Math.exp(-rdt * (G.state === 'celebrate' ? 8 : G.cine || G.shotCine || G.state === 'restart' || G.state === 'foul' ? 6 : 5));   // na comemoração ela acompanha mais de perto
-  const corte = (G.acroCine && G.acroCine.cut) || (G.cine && G.cine.cut) || (G.shotCine && G.shotCine.cut) || (G.fintaCine && G.fintaCine.cut) || (G.chuteCine && G.chuteCine.cut) || (G.foul && G.foul.cut) || (G.furaoCine && G.furaoCine.cut) || (G.state === 'fim' && G.fimCorte) || (G.state === 'intervalo' && G.intCorte) || (G.faltaCine && G.faltaCine.cut) || (G.calcCine && G.calcCine.cut) || (G.penCine && G.penCine.cam);   // (8.1.6: a câmera da disputa já vem suave)   // corte seco de câmera   // (8.0.32) e o calcanhar
-  if (corte || (GOLK() && GOLK().corte())) { k = 1; G.fimCorte = false; G.intCorte = false; if (G.acroCine) G.acroCine.cut = false; if (G.cine) G.cine.cut = false; if (G.shotCine) G.shotCine.cut = false; if (G.fintaCine) G.fintaCine.cut = false; if (G.chuteCine) G.chuteCine.cut = false; if (G.foul) G.foul.cut = false; if (G.furaoCine) G.furaoCine.cut = false; if (G.faltaCine) G.faltaCine.cut = false; if (G.calcCine) G.calcCine.cut = false; }
+  const corte = (G.acroCine && G.acroCine.cut) || (G.cine && G.cine.cut) || (G.shotCine && G.shotCine.cut) || (G.fintaCine && G.fintaCine.cut) || (G.chuteCine && G.chuteCine.cut) || (G.foul && G.foul.cut) || (G.furaoCine && G.furaoCine.cut) || (G.state === 'fim' && G.fimCorte) || (G.state === 'intervalo' && G.intCorte) || (G.faltaCine && G.faltaCine.cut) || (G.calcCine && G.calcCine.cut) || (G.penCine && G.penCine.cam) || G.corteBanco;   // (9.6.1: corteBanco, a cena da substituição) (8.1.6: a câmera da disputa já vem suave)   // corte seco de câmera   // (8.0.32) e o calcanhar
+  if (corte || (GOLK() && GOLK().corte())) { k = 1; G.fimCorte = false; G.intCorte = false; G.corteBanco = false; if (G.acroCine) G.acroCine.cut = false; if (G.cine) G.cine.cut = false; if (G.shotCine) G.shotCine.cut = false; if (G.fintaCine) G.fintaCine.cut = false; if (G.chuteCine) G.chuteCine.cut = false; if (G.foul) G.foul.cut = false; if (G.furaoCine) G.furaoCine.cut = false; if (G.faltaCine) G.faltaCine.cut = false; if (G.calcCine) G.calcCine.cut = false; }
   cam.px = lerp(cam.px, g.px, k); cam.py = lerp(cam.py, g.py, k); cam.pz = lerp(cam.pz, g.pz, k);
   cam.tx = lerp(cam.tx, g.tx, k); cam.ty = lerp(cam.ty, g.ty, k); cam.tz = lerp(cam.tz, g.tz, k);
   const sp = Math.hypot(user.vx, user.vz);
@@ -20942,6 +20964,7 @@ function syncMeshes(dt) {
     if (p.refPose === 'apito') { aZR = 2.95; aXR = -0.1; aZL = 1.55; aXL = 0.1; }
     else if (p.refPose === 'cartao') { aZR = 3.05; aXR = -0.05; aZL = 0; aXL = 0.2; }
     else if (p.refPose === 'bandeira') { aZR = 3.0; aXR = -0.15; }
+    else if (p.refPose === 'troca') { aZR = aZL = 3.08; aXR = -0.06; aXL = 0.06; }   // (9.6.1) substituição: a bandeira na horizontal, por cima da cabeça, nas duas mãos (banco.js)
     else if (p.refPose === 'vantagem') { const v = Math.sin(agora / 150) * 0.12; aZL = aZR = 1.62 + v; aXL = 0.16; aXR = -0.16; }   // (8.1.5) vantagem: os dois braços esticados para a frente, levando o jogo
     else if (p.refPose === 'segue') { aZR = 1.5 + Math.sin(agora / 130) * 0.25; aXR = -0.2; }   // segue o jogo: um braço só
     const cenaP = p.cenaPose ? p.cenaPose(agora / 1000, p) : null;   // (8.1.5) a pose da cena do VAR (arbitragem.js): { zE, zD, xE, xD, cE: [x, z], cD, cab, y }
@@ -21038,7 +21061,7 @@ function syncMeshes(dt) {
       if (p.dkVis > 0) { const V = DISPUTA_POSES[p.disputaVar || 0]; usarCotovelo(p.disputaLado < 0 ? m.bracoE : m.bracoD, (p.disputaLado < 0 ? 1 : -1) * V.cx * p.dkVis, V.cz * p.dkVis); }
     }
     if (!p.celeb && !(p.lamento === 'sentado' && p.lamentoK > 0) && !(p.isUser && G.celebAuto && G.celebAuto.tipo !== 'grupo') && m.joelhosLigados) usarJoelhos(m, 0, 0);
-    if (cenaP) { if (cenaP.cE) usarCotovelo(m.bracoE, cenaP.cE[0], cenaP.cE[1]); if (cenaP.cD) usarCotovelo(m.bracoD, cenaP.cD[0], cenaP.cD[1]); if (cenaP.cab) usarCabeca(m, cenaP.cab); if (cenaP.y) m.raiz.position.y = Math.max(m.raiz.position.y, cenaP.y); }   // (8.1.5)
+    if (cenaP) { if (cenaP.cE) usarCotovelo(m.bracoE, cenaP.cE[0], cenaP.cE[1]); if (cenaP.cD) usarCotovelo(m.bracoD, cenaP.cD[0], cenaP.cD[1]); if (cenaP.cab) usarCabeca(m, cenaP.cab); if (cenaP.y) m.raiz.position.y = Math.max(m.raiz.position.y, cenaP.y); } if (p.cenaFim) p.cenaFim();   // (8.1.5)
     if (aG > 0.01 && !(p.slidePose > 0) && !lamentando) usarJoelhos(m, -2 * aG, -2 * aG);
     if (p._slideJ > 0.01) usarJoelhos(m, SLIDE_POSE.joelhoTras * p._slideJ, 0);   // (7.2.0) a perna de trás dobrada por baixo
     if (p._calcE > 0.01) usarJoelhos(m, -0.0001, -1.35 * p._calcE - 0.0001);   // (8.0.32) o calcanhar sobe atrás (o joelho dobra)
@@ -22245,10 +22268,10 @@ function construirBancos() {
   if (PARTIDA && PARTIDA.campo.modelo === 'cidade') {   // várzea da cidadezinha: banco de madeira com encosto (sem cobertura) e a casinha da escada, que tem corpo
     for (const sx of [-1, 1]) {
       const x = sx * Math.min(9, HALF_L * 0.25);
-      BANCOS.push({ x0: x - 2.6, x1: x + 2.6, z0: z - 0.7, z1: z + 0.08, h: 1.0 });
-      L.caixa(5, 0.07, 0.6, 0xa87844, x, 0.415, z - 0.3);                       // o assento (a 45 cm, como o outro)
-      L.caixa(5, 0.3, 0.06, 0x9a6b3c, x, 0.85, z - 0.63);                       // o encosto
-      for (const t of [-2.3, 0, 2.3]) { L.caixa(0.1, 0.38, 0.5, 0x6b4a2b, x + t, 0.19, z - 0.3); L.caixa(0.08, 1.0, 0.08, 0x6b4a2b, x + t, 0.5, z - 0.63); }
+      BANCOS.push({ x0: x - BANCO_MEIO, x1: x + BANCO_MEIO, z0: z - 0.7, z1: z + 0.08, h: 1.0 });
+      L.caixa(6.4, 0.07, 0.6, 0xa87844, x, 0.415, z - 0.3);                       // o assento (a 45 cm, como o outro)
+      L.caixa(6.4, 0.3, 0.06, 0x9a6b3c, x, 0.85, z - 0.63);                       // o encosto
+      for (const t of [-3.0, -1.0, 1.0, 3.0]) { L.caixa(0.1, 0.38, 0.5, 0x6b4a2b, x + t, 0.19, z - 0.3); L.caixa(0.08, 1.0, 0.08, 0x6b4a2b, x + t, 0.5, z - 0.63); }
     }
     const hz = -(BOARD_ZN - 1.85);                                              // a casinha (girada: a porta para o campo, 2,1 m de largura em x)
     BANCOS.push({ x0: -1.05, x1: 1.05, z0: hz - 1.75, z1: hz + 1.75, h: 2.3 });
@@ -22258,10 +22281,10 @@ function construirBancos() {
   if (window.Cenario) { window.Cenario.bancos(L, z); const mb = L.malha(MAT_CORES); ESTADIO.add(mb); freeze(mb); return; }   // (8.12.0) um banco para cada nível (cenario.js)
   for (const sx of [-1, 1]) {
     const x = sx * Math.min(9, HALF_L * 0.25);
-    BANCOS.push({ x0: x - 2.7, x1: x + 2.7, z0: z - 0.85, z1: z + 0.08, h: 2.3 });
-    L.caixa(5, 0.45, 0.7, 0x2c3340, x, 0.225, z - 0.3);           // banco
-    L.caixa(5.2, 2.2, 0.12, 0x59606b, x, 1.1, z - 0.75);          // fundo
-    L.caixa(5.4, 0.1, 1.3, 0x9fd3ff, x, 2.25, z - 0.25);          // cobertura (mais alta, a cabeça cabia mal)
+    BANCOS.push({ x0: x - BANCO_MEIO, x1: x + BANCO_MEIO, z0: z - 0.85, z1: z + 0.08, h: 2.3 });
+    L.caixa(6.3, 0.45, 0.7, 0x2c3340, x, 0.225, z - 0.3);           // banco
+    L.caixa(6.5, 2.2, 0.12, 0x59606b, x, 1.1, z - 0.75);          // fundo
+    L.caixa(6.7, 0.1, 1.3, 0x9fd3ff, x, 2.25, z - 0.25);          // cobertura (mais alta, a cabeça cabia mal)
   }
   const m = L.malha(MAT_CORES); ESTADIO.add(m); freeze(m);
 }
@@ -22364,7 +22387,7 @@ function atualizarTecnicos(dt) {
     if (t.abraco && G.celebAuto !== t.abraco) t.abraco = null;   // a comemoração acabou (ou foi cortada)
     if (t.abraco) {
       // Comemoração secreta: parado no lugar, virado para o campo; abre o braço esperando você.
-      const A = t.abraco;
+      const A = t.abraco; t.voltou = true;
       m.raiz.position.set(A.cx, 0, A.cz);
       m.raiz.rotation.y = -A.olhaCampo;
       if (A.t < ABRACO.chega) {
@@ -22378,7 +22401,7 @@ function atualizarTecnicos(dt) {
     if (t.cena && G.state === 'fim') {
       // (7.4.9) nas cenas dos pênaltis: parado no lugar da cena (no meio da roda falando, virando para um e para outro;
       //   no fim, pulando ou com as mãos na cabeça)
-      const C = t.cena;
+      const C = t.cena; t.voltou = true;
       t.relogio = (t.relogio || 0) + dt;
       m.raiz.position.set(C.x, 0, C.z);
       m.raiz.rotation.y = -(C.ang + (C.gira ? Math.sin(t.relogio * 0.55) * 1.6 : 0));
@@ -22394,6 +22417,7 @@ function atualizarTecnicos(dt) {
       m.raiz.position.y = C.acao === 'comemora' ? Math.abs(Math.sin(t.relogio * 5.5)) * 0.22 : 0;
       continue;
     }
+    if (window.Banco) { window.Banco.tecnico(t, dt); continue; }   // (9.6.1) o técnico vivo (banco.js)
     t.acaoT -= dt;
     escolherAcaoTecnico(t);
     // Anda na área técnica: escolhe um ponto (até 1,6 m para cada lado), vai devagar e para.
@@ -23034,7 +23058,7 @@ const ehSociety = (P) => !!(P || PARTIDA) && ((P || PARTIDA).campo.estadio || 'a
 const ASSENTOS_SOCIETY = 3;
 function assentoBanco(team, i) {
   if (ehSociety()) return { x: bancoX(team) + (i - 1) * 0.95, z: -BOARD_ZN + 0.5 };
-  return { x: bancoX(team) + (i - 2) * (BANCO_REACAO.r ? 1.12 : 0.95), z: -(HALF_W + LADO_BANCO.banco) - 0.08 };   // (8.0.17) na cena do banco, mais espaço entre eles (as reações mexem os braços)
+  return { x: bancoX(team) + (i - (BANCO_LUG - 1) / 2) * BANCO_PASSO, z: -(HALF_W + LADO_BANCO.banco) - 0.08 };   // (8.0.17) na cena do banco, mais espaço entre eles (as reações mexem os braços)
 }
 function esperaDe(d, k) {                          // onde o reserva "d" espera (aquecendo) quando é chamado
   if (ehSociety()) { const a = assentoBanco(d.team, d.assento); return { x: a.x, z: a.z + 1.3 }; }
@@ -23052,11 +23076,11 @@ function bonecoDoBanco(P, team, j, role, numero, isUser, noVestiario) {   // (8.
   return m;
 }
 function montarReservasBanco(P) {
-  for (const d of reservasBanco) descartarBoneco(d.mesh.raiz);
+  for (const d of reservasBanco) { if (window.Banco) window.Banco.semPecas(d); descartarBoneco(d.mesh.raiz); }
   reservasBanco.length = 0;
   const soc = ehSociety(P);
   for (const team of [0, 1]) {
-    P.reservas[team].slice(0, soc ? ASSENTOS_SOCIETY : 5).forEach((j, i) => {
+    P.reservas[team].slice(0, soc ? ASSENTOS_SOCIETY : BANCO_LUG).forEach((j, i) => {
       const a = assentoBanco(team, i);
       reservasBanco.push({ team, j, assento: i, mesh: bonecoDoBanco(P, team, j, 'MID', '', false), x: a.x, z: a.z, ang: Math.PI / 2, sentado: 1,
         pose: Math.random() < 0.7 ? 'joelhos' : 'cruzados', anim: Math.random() * 6, fase: Math.random() * 6 });
@@ -23069,7 +23093,7 @@ function sentarNoBanco(sai, team, direto) {
   // Lugar livre = nenhum boneco com esse lugar, a não ser quem já está entrando em campo (saiu da
   // lista de reservas: o boneco dele some no próximo quadro e o lugar fica para quem sai).
   const ocup = new Set(reservasBanco.filter((d) => d.team === team && (d.saiu || PARTIDA.reservas[team].includes(d.j))).map((d) => d.assento));
-  let i = [0, 1, 2, 3, 4].slice(0, ehSociety() ? ASSENTOS_SOCIETY : 5).find((k) => !ocup.has(k));
+  let i = [0, 1, 2, 3, 4, 5].slice(0, ehSociety() ? ASSENTOS_SOCIETY : BANCO_LUG).find((k) => !ocup.has(k));
   if (i === undefined) return;
   const j = sai.voce ? Object.assign({ pele: '#946042', cabelo: '#1C140F', estilo: 0, nome: PARTIDA.controleTime ? PARTIDA.usuario.nome : 'VOCÊ' }, PARTIDA.usuario.aparencia || {}) : sai.dados || { pele: '#BF8159', cabelo: '#111', estilo: 0, nome: sai.name };
   const lado = Math.sign(sai.x - bancoX(team)) || 1;
@@ -23078,6 +23102,7 @@ function sentarNoBanco(sai, team, direto) {
     x: direto ? a.x : clamp(sai.x, bancoX(team) - 6, bancoX(team) + 6), z: direto ? a.z : Math.min(sai.z, -(HALF_W + 0.8)), ang: direto ? Math.PI / 2 : Math.atan2(-1, 0), sentado: direto ? 1 : 0, pose: 'joelhos', anim: 0, fase: Math.random() * 6 });
 }
 function atualizarBanco(dt) {
+  if (window.Banco) { window.Banco.atualizar(dt); return; }   // (9.6.1) o banco vivo (banco.js); o que vem abaixo é o simples, para quando o arquivo não veio
   if (!PARTIDA || !reservasBanco.length) return;
   // Quem está na fila de troca (por time, na ordem) vai para a linha esperar.
   // (7.4.11) quem já está na cena da troca ocupa as primeiras vagas da linha: os próximos esperam do lado, não dentro deles
@@ -23134,6 +23159,7 @@ const PLACA_SEG = 2.6, PLACA_BAIXA = 0.6;                              // cada p
 const postoDoQuarto = () => ({ x: 3.4, z: -(HALF_W + 2.7) });
 const meioDoQuarto = () => ({ x: 0, z: -(HALF_W + LADO_BANCO.placaTroca) });
 function atualizarQuarto(dt, alguemEsperando) {
+  if (window.Banco) { window.Banco.quarto(dt, alguemEsperando); return; }   // (9.6.1)
   const some = !PARTIDA || ehSociety() || G.state === 'menu' || (TUNEL.grupo && TUNEL.grupo.visible) || !!GANCHO_RENDER || !!(window.Socorro && window.Socorro.naBoca());   // (9.6.0) na várzea, alguém saindo pelo portão
   if (some) { if (quartoArbitro) quartoArbitro.raiz.visible = false; Q4.pronto = false; return; }
   const q = garantirQuartoArbitro();
@@ -23301,6 +23327,7 @@ function tecnicoOlhaCansaco() {
 }
 // Momento de trocar: bola fora (busca da bola) ou falta (depois do apito).
 function verificarSubstituicoes() {
+  if (G.state === 'play' && G.trocasParada) G.trocasParada = null;
   if (trocasVoadoras()) { verificarVoadoras(); return; }
   if (!G.subsFila.length || G.subst || G.pulando) {
     if (G.pulando && G.subsFila.length && (G.state === 'restart' || G.state === 'foul' || G.state === 'play')) executarTrocaDireto(G.subsFila.shift());   // pulando: a troca sai na hora (o pulo quase nunca para num 'restart')
@@ -23312,16 +23339,19 @@ function verificarSubstituicoes() {
   const item = G.subsFila[0];
   if (item.sai.out || !players.includes(item.sai) || !podeTrocar(item.team)) { G.subsFila.shift(); return; }
   if (S && S.taker === item.sai) return;           // é o cobrador: espera a próxima
+  if (window.Banco && !window.Banco.pronto(item)) return;   // (9.6.1) quem entra ainda está vindo do aquecimento ou ouvindo o técnico: na próxima parada (no máximo 14 s)
   // (7.4.11) as outras trocas do MESMO time que estão na fila saem juntas (até 3): os que entram ficam lado a lado
-  const itens = [G.subsFila.shift()];
-  while (itens.length < 3 && G.subsFila.length && !ehSociety()) {
-    const x = G.subsFila[0];
-    if (x.team !== item.team) break;
-    if (x.sai.out || !players.includes(x.sai) || (S && S.taker === x.sai)) break;
+  // (9.6.1) numa parada, uma cena por time (a segunda sai curta): o resto da fila espera a próxima. Lesão e troca escolhida à mão não esperam
+  const ja = G.trocasParada || (G.trocasParada = [0, 0]);
+  if (ja[item.team] && item.motivo !== 'lesão' && !item.entra) { const k = G.subsFila.findIndex((x) => !ja[x.team]); if (k > 0) G.subsFila.unshift(G.subsFila.splice(k, 1)[0]); return; }
+  const itens = [G.subsFila.shift()], seguida = ja[0] + ja[1] > 0; ja[item.team]++;
+  for (let k = 0; k < G.subsFila.length && itens.length < 3 && !ehSociety();) {   // (9.6.1) procura na fila inteira: o pedido do outro time no meio não separa mais as nossas trocas
+    const x = G.subsFila[k];
+    if (x.team !== item.team || x.sai.out || !players.includes(x.sai) || (S && S.taker === x.sai)) { k++; continue; }
     if (PARTIDA.reservas[x.team].length < itens.length + 1 || PARTIDA.subsUsadas[x.team] + itens.length >= PARTIDA.regras.substituicoes) break;
-    itens.push(G.subsFila.shift());
+    itens.push(G.subsFila.splice(k, 1)[0]);
   }
-  iniciarSubstituicao(itens);
+  iniciarSubstituicao(itens, seguida);
 }
 // ---------------------------------------------------------------------
 // AS TROCAS VOADORAS (futsal: PARTIDA.regras.trocasVoadoras). No futsal quem sai pode voltar e a troca é na hora, sem placa nem
@@ -23424,6 +23454,7 @@ function executarTrocaDireto(item) {
 
 // Placa eletrônica do quarto árbitro (sprite com canvas): vermelho sai, verde entra.
 // Com mais de uma troca de uma vez o quarto árbitro mostra uma de cada vez (atualizarQuarto): a placa recebe sempre uma troca só.
+const DIG_PLACA = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];   // (9.6.1) os números da placa em pontos de luz (3 x 5)
 const placaTroca = (() => {
   const c = document.createElement('canvas'); c.width = 64 * 3; c.height = 40;
   const tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
@@ -23437,12 +23468,9 @@ const placaTroca = (() => {
         chave = k;
         const g = c.getContext('2d');
         g.clearRect(0, 0, c.width, c.height);
-        g.fillStyle = '#111'; g.fillRect(0, 0, 64 * n, 40);
-        g.font = 'bold 17px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        pares.slice(0, 3).forEach((P, i) => {
-          g.fillStyle = '#ff3b30'; g.fillText('▼' + P.sai.numero, 32 + 64 * i, 11);
-          g.fillStyle = '#4cd964'; g.fillText('▲' + P.entra.numero, 32 + 64 * i, 29);
-        });
+        // (9.6.1) a placa de luzes: a moldura, o número que sai em vermelho e o que entra em verde, em pontos acesos (os apagados aparecem bem fraquinho)
+        g.fillStyle = '#2b2f35'; g.fillRect(0, 0, 64 * n, 40); g.fillStyle = '#0a0c10'; g.fillRect(2, 2, 64 * n - 4, 36);
+        pares.slice(0, 3).forEach((P, i) => { for (const [num, cor, fr, x0] of [[P.sai.numero, '#ff3b30', '#2a0f10', 3], [P.entra.numero, '#4ce070', '#0f2716', 34]]) { const s = String(num).slice(-2), w = s.length * 3 + (s.length - 1), ox = x0 + 64 * i + Math.round((27 - w * 3.4) / 2); g.fillStyle = fr; g.fillRect(x0 + 64 * i, 5, 28, 30); g.fillStyle = cor; [...s].forEach((d, k) => { const L = DIG_PLACA[d] || DIG_PLACA[0]; for (let q = 0; q < 15; q++) if (L[q] === '1') g.fillRect(Math.round(ox + (k * 4 + q % 3) * 3.4), 8 + Math.floor(q / 3) * 5, 3, 4); }); } g.fillStyle = '#5a6068'; g.fillRect(31 + 64 * i, 4, 2, 32); });
         tex.repeat.set(n / 3, 1); tex.offset.set(0, 0); tex.needsUpdate = true;
         sp.scale.set(1.0 * n, 0.62, 1);
       }
@@ -23455,7 +23483,7 @@ const placaTroca = (() => {
 let quartoArbitro = null;
 // (7.4.11) A CENA DA TROCA recebe uma lista de trocas do mesmo time (1 a 3): quem entra espera lado a lado no meio-campo
 //   (fora do campo, do lado do 4º árbitro), cada um que sai vem até a frente do seu, todos batem as mãos juntos e trocam.
-function iniciarSubstituicao(itens) {
+function iniciarSubstituicao(itens, seguida) {
   if (!Array.isArray(itens)) itens = [itens];
   if (controleDoTime()) for (const it of itens) if (it.sai && it.sai.isUser) trocarControle(proximoControlavel(it.sai, itens.map((x) => x.sai)), true);   // (7.4.13)
   const team = itens[0].team, soc = ehSociety();
@@ -23464,15 +23492,16 @@ function iniciarSubstituicao(itens) {
   itens.forEach((item, i) => {
     const sai = item.sai;
     const dEntra = soc ? reservasBanco.find((d) => !d.saiu && d.team === team && d.j === PARTIDA.reservas[team][0]) : null;   // o reserva que está levantado
+    const doBanco = !soc && window.Banco ? window.Banco.boneco(window.Banco.quemEntra(item, new Set())) : null;   // (9.6.1) o boneco dele do lado de fora: a cena começa de onde ele está
     const entra = trocarNasListas(item);
     const ep = soc ? (dEntra ? esperaDe(dEntra, 0) : { x: bx, z: assentoBanco(team, 1).z + 1.3 }) : esperaBanco(team, i);   // é onde o reserva estava esperando
     entra.x = ep.x; entra.z = ep.z; entra.angle = Math.PI / 2; entra.scripted = true;
     sai.scripted = true; sai.stun = 0; sai.fall = 0; sai.falling = false; sai.perda = null;
     if (soc) { linhaZ = ep.z + 0.9; bx = ep.x; }
-    pares.push({ item, sai, entra, alvoSai: { x: entra.x, z: linhaZ }, chegou: false, dEntra });
+    pares.push({ item, sai, entra, alvoSai: { x: entra.x, z: linhaZ }, chegou: false, dEntra, banco: doBanco });
   });
   const M = meioDoQuarto(), qx = soc ? pares[0].entra.x : M.x;
-  G.subst = { t: 0, fase: soc ? 'sai' : 'placa', soc, team, pares, item: pares[0].item, sai: pares[0].sai, entra: pares[0].entra, bx, qx, linhaZ, estadoAntes: G.state, tocou: false };
+  G.subst = { t: 0, fase: soc ? 'sai' : 'placa', soc, team, pares, item: pares[0].item, sai: pares[0].sai, entra: pares[0].entra, bx, qx, linhaZ, estadoAntes: G.state, tocou: false, seguida: !!seguida };
   if (soc) G.subst.corredorZ = assentoBanco(team, pares[0].dEntra ? pares[0].dEntra.assento : 1).z + 1.1;
   CORPOS = players.concat(officials, pares.map((P) => P.sai));   // quem sai continua sendo desenhado até sumir
   G.state = 'subst'; G.targetScale = 1;
@@ -23480,6 +23509,7 @@ function iniciarSubstituicao(itens) {
   $('skipBtn').hidden = false;
   const txt = pares.length > 1 ? pares.map((P) => (P.sai.voce ? T('você') : P.sai.name) + ' ▸ ' + P.entra.name).join(' · ')   // várias: curto, para caber
     : Tf('sai {0} ({1}), entra {2} ({3})', pares[0].sai.voce ? T('você') : pares[0].sai.name, pares[0].sai.numero, pares[0].entra.name, pares[0].entra.numero);
+  if (!soc && window.Banco) window.Banco.iniciar(G.subst);   // (9.6.1) a cena nova
   $('cineLabel').textContent = (pares.length > 1 ? Tf('SUBSTITUIÇÕES · {0}', PARTIDA.timesObj[team].sigla) : Tf('SUBSTITUIÇÃO · {0}', PARTIDA.timesObj[team].sigla)) + ' · ' + txt + (pares.some((P) => P.item.motivo === 'lesão') ? T(' · lesão') : '');
   Som.apito(0.25);
 }
@@ -23491,6 +23521,7 @@ function iniciarSubstituicao(itens) {
 function atualizarSubstituicao(rdt) {
   const S = G.subst;
   if (!S) return;
+  if (S.novo) { window.Banco.cena(rdt); return; }   // (9.6.1)
   S.t += rdt; S.tf = (S.tf || 0) + rdt;
   const andar = (p, alvo, v, dt) => {
     const dx = alvo.x - p.x, dz = alvo.z - p.z, d = Math.hypot(dx, dz);
@@ -23534,11 +23565,11 @@ function atualizarSubstituicao(rdt) {
 function terminarSubstituicao() {
   const S = G.subst;
   if (!S) return;
-  G.subst = null; G.substToque = null;
+  G.subst = null; G.substToque = null; if (S.novo) G.corteBanco = true;
   const pulouCena = S.fase !== 'troca';
+  if (S.novo) window.Banco.fimDaTroca(S, pulouCena);   // (9.6.1) o mesmo boneco vai para o banco
   for (const P of S.pares) {
-    descartarBoneco(P.sai.mesh.raiz);
-    sentarNoBanco(P.sai, P.item.team, pulouCena);    // quem saiu vai sentar no banco (pulou a cena: já sentado)
+    if (!S.novo) { descartarBoneco(P.sai.mesh.raiz); sentarNoBanco(P.sai, P.item.team, pulouCena); }    // quem saiu vai sentar no banco (pulou a cena: já sentado)
     if (P.sai.isUser) { P.sai.x = 999; P.sai.z = 999; }
     P.entra.scripted = false;
     if (pulouCena) { P.entra.z = -(HALF_W - 1); P.entra.angle = Math.PI / 2; }   // pulou: já entra em campo
@@ -23780,6 +23811,7 @@ const EventoRaro = (() => {
 // Câmera da troca: na placa; depois acompanha quem sai; no "toca aqui", todos com o banco atrás.
 function cameraSubstituicao() {
   const S = G.subst;
+  if (S.novo) return window.Banco.camera(S);           // (9.6.1)
   if (S.fase === 'placa') return { px: S.qx + 2.6, py: 2.0, pz: -(HALF_W) + 3.5, tx: S.qx, ty: 1.9, tz: -(HALF_W + LADO_BANCO.quarto) };
   const media = (L, f) => L.reduce((a, P) => a + f(P), 0) / L.length;
   if (S.fase === 'sai') {
@@ -27092,7 +27124,7 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('socorro mapasFotos mundialClubes mundialCarreira mundialTema mundialLivre mestreMundial comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar quadras '
+  const TODOS = ('banco socorro mapasFotos mundialClubes mundialCarreira mundialTema mundialLivre mestreMundial comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar quadras '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'sorteio esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
@@ -28841,6 +28873,7 @@ function ajustarCortePersonagem() {
   if (ap.chuteiraNome) { const i = CHUTEIRAS.findIndex((c) => (c.loja || c.cosmetico) && c.nome === ap.chuteiraNome); if (i >= 0) ap.chuteira = i; }   // (7.1.10) a chuteira premium da Golaço Esportes, pelo nome
 }
 Fases.carregar('cenario').catch((e) => console.warn('[Cenário] cenario.js não veio (fica o cenário simples):', e));   // (8.12.0) o campo, os arredores e o céu
+Fases.carregar('banco').catch((e) => console.warn('[Banco] banco.js não veio (fica o banco simples):', e));   // (9.6.1) os reservas, os técnicos e a cena da substituição
 Fases.carregar('estadiosA').catch((e) => console.warn('[Estádio A] estadiosA.js não veio:', e));   // os estádios do Brasileirão A (antes da 1ª partida de lá)
 Fases.carregar('uniformes').catch((e) => console.warn('[Uniformes] uniformes.js não veio:', e));   // o desenho das camisas dos times do Brasileirão A e B
 for (const f of ['comemoraGrupo', 'comemoraPassos']) Fases.carregar(f).catch((e) => console.warn('[Comemorações] ' + f + '.js não veio (ficam as solo):', e));   // (8.19.0) as 30 em grupo
