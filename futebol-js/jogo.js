@@ -69,7 +69,11 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.1.0';
+const VERSAO_JOGO = '9.2.0';
+// 9.2.0 (pedido do Herick): O SORTEIO DA SAÍDA, O AGREGADO E O MANDO DE CAMPO. Toda partida (história, carreira, livre, seleção, cidade e Mestre de Clube) começa com um sorteio de verdade, numa cena nova
+//   (sorteio.js: a moeda com o árbitro ou o par ou ímpar das peladas); o capitão escolhe, e no 2º tempo sai quem não saiu no 1º (SaidaBola, G.saida). A cena antiga, em que o seu time ganhava sempre, saiu.
+//   No jogo de volta, o agregado aparece no placar (atualizarAgregado) e as telas antes do jogo dizem o placar da ida e o que o seu time precisa (textoDaIda). A torcida da casa agora pesa na partida
+//   jogada (calcularMando, MANDO): companheiros e adversários rendem mais em casa e menos fora; o seu jogador nunca piora. No Mestre de Clube a conta do mando continua a dele.
 // 9.1.0 (pedido do Herick): TEXTURA PISCANDO NUNCA MAIS. Duas faces no mesmo plano disputavam cada ponto da tela (o tapete do banheiro da casa grande, móveis, balcões, prateleiras, a blusa de manga comprida com a
 //   mão, a regata, os cabelos, a rua, os estádios, a multidão, os mapas). O AntiPisca (aqui embaixo, antes do Lote) separa essas faces por 3 mm quando a peça ou o lugar fica pronto: em todo lugar que já existe e em todo
 //   lugar novo. As medidas iguais da roupa, da mão, da rede do gol, do ônibus, das calçadas das viagens, das portas e dos enfeites foram acertadas, e as sombras de chão ganharam folga fixa (polygonOffset).
@@ -1033,7 +1037,7 @@ const PAGA_EMPREGO = {
 const PARTIDA_PADRAO = {
   campo: 'estadio',                 // chave de CAMPOS ou um objeto de campo
   times: ['azulao', 'ataliba'],     // [o seu time, o adversário] (chaves de TIMES ou objetos)
-  mandante: 0,                      // de quem é o estádio (pesa na torcida)
+  mandante: 0,                      // de quem é o estádio (pesa na torcida e, com ela, no jogo: calcularMando)
   competicao: { tipo: 'amistoso', nome: 'Amistoso', rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null },
   dificuldade: 'normal',
   clima: 'seco',                    // 'seco' | 'chuva' | 'neve'
@@ -1232,10 +1236,22 @@ function gerarHabilidades(faixa, role, semente) {
   }
   return h;
 }
+// (9.2.0, pedido do Herick) O MANDO DE CAMPO NA PARTIDA JOGADA: antes a casa só mudava o estádio, a torcida e o uniforme. Agora a torcida empurra: MANDO[time] entra em
+//   todas as habilidades dos companheiros e dos adversários (passe, chute, defesa, desarme, goleiro, fôlego). A casa ganha e o visitante perde metade disso, conforme o
+//   estádio cheio, a parte da torcida que é da casa e o clássico. O SEU jogador nunca piora: em casa ele recupera o fôlego um pouco mais rápido (folegoDoMando).
+//   Vale zero no campo neutro, na pelada, nas crianças e no Mestre de Clube, que tem a conta dele (cfg.mandoProprio). A força foi medida com partidas simuladas (MANDO_MAX).
+//   Medido: com 1,8 (o triplo de 0,6), dois times iguais fizeram 0,67 gol em casa e 0,44 fora (220 partidas simuladas, 73 vitórias da casa, 108 empates e 39 do visitante). Fica em 1,0: uns 0,13 gol por jogo.
+const MANDO_MAX = 1.0; let MANDO = [0, 0];
+function calcularMando(cfg) {
+  MANDO = [0, 0]; const P = PARTIDA, C = P.competicao || {}; if (P.neutro || P.criancas || (cfg && cfg.mandoProprio) || P.campo.semTorcida || (P.campo.estadio === 'society' && (C.tipo || 'amistoso') === 'amistoso' && !C.rodada)) return;
+  const casa = P.mandante === 1 ? 1 : 0, cheio = crowd.lotacao(), dono = clamp((crowd.parte(casa) - 0.35) / 0.4, 0, 1), m = MANDO_MAX * (0.4 + 0.6 * cheio) * (0.4 + 0.6 * dono) * (P.eventosRaros && P.eventosRaros.rival ? 1.15 : 1);
+  MANDO[casa] = m; MANDO[1 - casa] = -m / 2;
+}
+const folegoDoMando = (time) => 1 + 0.12 * Math.max(0, MANDO[time] || 0);
 function hab(p, nome) {
   if (!p) return 7;
   if (p.voce) return Atributos.valor(nome) ?? 7;            // (7.4.13) o SEU personagem (no "time inteiro" você também controla os outros, com as habilidades deles)
-  return Math.max(0.4, ((p.hab && p.hab[nome]) ?? 7) + (p.difHab || 0));   // (8.3.0) nunca zero nem negativo: a força do passe é uma potência da habilidade e virava "não é número" (o jogo parava)
+  return Math.max(0.4, ((p.hab && p.hab[nome]) ?? 7) + (p.difHab || 0) + (MANDO[p.team] || 0));   // (8.3.0) nunca zero nem negativo: a força do passe é uma potência da habilidade e virava "não é número" (o jogo parava)
 }
 function fh(p, nome, exp) {
   return Math.pow(clamp(hab(p, nome) / 7, 0.15, 1.6), (exp ?? HAB_EXP[nome] ?? 1) * (nome === 'velocidade' ? 1 : HAB_PESO));
@@ -11175,7 +11191,7 @@ function updateStamina(u, dt) {
     if (u.stamina <= 0.005 && !u.exhausted) { u.stamina = 0; u.exhausted = true; u.cansadoT = 3.5; u.cansVar = Math.floor(Math.random() * 5); showToast('Sem fôlego!', 'bad'); if (u === user) G.stats.semFolego = (G.stats.semFolego | 0) + 1; }
   } else {
     u.regenWait -= dt;
-    if (u.regenWait <= 0) u.stamina = Math.min(u.staminaMax ?? 1, u.stamina + dt / (livre ? T * CONFIG.LIVRE_RECUPERA : CONFIG.STAMINA_REGEN_TIME));   // lesão leve: máximo 70%
+    if (u.regenWait <= 0) u.stamina = Math.min(u.staminaMax ?? 1, u.stamina + dt * folegoDoMando(u.team) / (livre ? T * CONFIG.LIVRE_RECUPERA : CONFIG.STAMINA_REGEN_TIME));   // lesão leve: máximo 70%
   }
   checarFadiga(u);                                  // em toda partida
   if (u.exhausted && u.stamina >= CONFIG.STAMINA_MIN_TO_RUN) u.exhausted = false;
@@ -18466,6 +18482,41 @@ function matchRating() {
   return clamp(notaPorPosicao(G.stats, pos, G.score[1]), 3, 10).toFixed(1);
 }
 
+// (9.2.0, pedido do Herick) QUEM SAI COM A BOLA. Antes o seu time saía sempre no 1º tempo e o outro no 2º. Agora toda partida tem um sorteio de verdade
+//   (a cena é do sorteio.js): G.saida = 0 (o seu time) ou 1 (o outro) no 1º tempo; no 2º sai o outro (fimDoIntervalo). G.sorteio = { feito }.
+//   · Historia.partida chama preparar() antes de a tela clarear e rodar() antes do apito. op.sorteio: 'abertura' = quem mostra a cena é a abertura
+//     (livre.js, cenaSorteio; se ela falhar, a cena roda depois) · 'manual' = quem chamou prepara (Mestre de Clube, que muda os jogadores antes) · false = sem sorteio.
+//   · Sem o sorteio.js (não baixou, deu erro): o resultado sai na hora, com um aviso. Treino e cena de festa não passam por aqui.
+const SaidaBola = (() => {
+  let C = null, panoEl = null; const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function pano(on, ms) {                                              // o preto por cima da cena, quando não há outra tela para cobrir
+    if (!panoEl) { if (!on) return; panoEl = document.createElement('div'); panoEl.id = 'saidaPreto'; panoEl.style.cssText = 'position:absolute;inset:0;z-index:47;background:#000;opacity:0;pointer-events:none'; ($('raizJogo') || document.body).appendChild(panoEl); void panoEl.offsetWidth; }
+    panoEl.style.transition = 'opacity ' + ms + 'ms linear'; panoEl.style.opacity = on ? '1' : '0'; await espera(ms + 20); if (!on && panoEl) { panoEl.remove(); panoEl = null; }
+  }
+  const feito = () => !G.sorteio || G.sorteio.feito;
+  const nova = () => { largar(); G.saida = 0; G.sorteio = { feito: false }; };
+  function largar() { if (C) { const c = C; C = null; setLetterbox(false); try { c.fechar(); } catch (e) { console.warn('[Sorteio]', e); } } if (panoEl) { panoEl.remove(); panoEl = null; } }
+  const guardar = (t) => { G.saida = t ? 1 : 0; if (G.sorteio) G.sorteio.feito = true; };
+  // os times no lugar para a saída de quem ganhou (o apito toca depois, com a tela já no jogo)
+  function aplicar() { const a = window.__semApito; window.__semApito = true; try { kickoff(G.saida | 0); } finally { window.__semApito = a; window.__apitoPendente = false; } snapCamera(); }
+  const sortear = () => guardar(Math.random() < 0.5 ? 0 : 1);
+  const avisar = () => { try { const n = T(PARTIDA.timesObj[G.saida | 0].nome); showBanner(Tf('{0} sai jogando', n), G.saida | 0, 1.6, true); } catch (e) { /* sem aviso */ } };
+  async function preparar(op) { if (feito() || C) return C; try { const m = await Fases.carregar('sorteio'); if (feito()) return null; C = await m.montar(op); } catch (e) { console.warn('[Sorteio] a cena não veio:', e); largar(); C = null; } return C; }
+  // op.preto: o preto de quem chamou (a abertura), que já está fechado; ela mesma arruma os jogadores e chama aplicar()
+  async function rodar(op) {
+    op = op || {}; if (feito()) return; const deFora = !!op.preto, S0 = G.sorteio; let pulou = false;
+    if (!C && !deFora) await pano(true, 200);
+    const c = C || await preparar(op); if (S0 !== G.sorteio) return;
+    if (c) { try { if (deFora) await op.preto(false, 260); else if (panoEl) await pano(false, 260); const r = await c.fim; if (S0 !== G.sorteio) return; pulou = r.pulou; guardar(r.sai); } catch (e) { console.warn('[Sorteio]', e); } }
+    if (!feito()) { sortear(); pulou = true; }
+    if (deFora) await op.preto(true, 220); else await pano(true, 200); if (S0 !== G.sorteio) return;
+    largarCena(); if (deFora) return pulou;
+    aplicar(); setLetterbox(false); await espera(60); await pano(false, 260); if (pulou) avisar();
+  }
+  const largarCena = () => { if (C) { const c = C; C = null; try { c.fechar(); } catch (e) { console.warn('[Sorteio]', e); } } };
+  return { nova, feito, preparar, rodar, aplicar, sortear, avisar, largar, escolheVoce: () => { const u = PARTIDA && PARTIDA.usuario || {}; return !!(user && !user.out && user.team === 0 && players.includes(user) && !G.espectador && u.capitao !== false); } };
+})();
+
 function resetMatch() {
   Torcida.reiniciar(); AvisoTatica.limpar();                             // (7.4.9)
   camPadraoDaPartida();                                                   // (7.4.14)
@@ -18492,6 +18543,7 @@ function resetMatch() {
   esconderRecepcao();
   hideKickUI();
   user.stamina = 1; user.exhausted = false; user.dribbleCd = 0;
+  SaidaBola.nova();                                                          // (9.2.0) quem sai com a bola é sorteado (SaidaBola, sorteio.js); até lá, os times ficam no lugar
   kickoff(0);
   snapCamera();
   preaquecerCena();
@@ -18782,16 +18834,16 @@ function fimDoIntervalo() {
   trocasDoIntervalo();
   aplicarLado(-1);                                                           // (8.0.32) os times trocam de lado
   showToast(T('Começa o 2º tempo'));
-  kickoff(1);
+  kickoff(1 - (G.saida | 0));                                                // (9.2.0) sai quem não saiu no 1º tempo (era sempre o adversário)
   snapCamera();
 }
 // (8.0.7) ENTRANDO DO BANCO: a partida começa no tempo e no relógio do minuto em que o jogador entra. Antes a partida inteira era
 //   encurtada e começava do 1º tempo mesmo quando ele entrava aos 70'. ini = { tempo: 1 | 2, clock: segundos que faltam nesse tempo };
-//   nunca menos de 30 s em campo. No 2º tempo a saída é do time de fora (como depois do intervalo).
+//   nunca menos de 30 s em campo. No 2º tempo sai quem não saiu no 1º (como depois do intervalo).
 function comecarNoMinuto(ini) {
-  if (!ini) return; const d = duracaoTempo(), c = clamp(+ini.clock || d, 30, d);
-  if (ini.tempo === 2 && nTempos() > 1) { aplicarLado(-1); G.tempo = 2; G.clock = c; G.paradas = 0; G.acrescimo = 0; G.acrescimoDado = false; G.fimPendente = false; kickoff(1); snapCamera(); }
-  else G.clock = c;
+  if (!ini) return; G.saida = Math.random() < 0.5 ? 0 : 1; if (G.sorteio) G.sorteio.feito = true; const d = duracaoTempo(), c = clamp(+ini.clock || d, 30, d);
+  if (ini.tempo === 2 && nTempos() > 1) { aplicarLado(-1); G.tempo = 2; G.clock = c; G.paradas = 0; G.acrescimo = 0; G.acrescimoDado = false; G.fimPendente = false; kickoff(1 - G.saida); snapCamera(); }   // (9.2.0) a saída foi sorteada; quem entra do banco não vê a cena
+  else { G.clock = c; if (G.saida) SaidaBola.aplicar(); }
 }
 // ---- SALVAR NO INTERVALO (7.4.10): o que precisa para recomeçar a MESMA partida no 2º tempo (o resto vem da configuração)
 const CHAVE_VOCE_INT = '__voce';
@@ -18799,7 +18851,7 @@ const chaveJog = (p) => (p.voce ? CHAVE_VOCE_INT : p.ficha || p.name);
 function estadoDoIntervalo() {
   const P = PARTIDA;
   return {
-    v: 1, placar: G.score.slice(), golsLog: (G.golsLog || []).slice(), stats: Object.assign({}, G.stats),
+    v: 1, saida: G.saida | 0, placar: G.score.slice(), golsLog: (G.golsLog || []).slice(), stats: Object.assign({}, G.stats),
     trocas: G.trocas.map((t) => Object.assign({}, t)),
     jogadores: P.participantes.map((p) => ({ team: p.team, k: chaveJog(p), nome: p.voce ? rotuloVoce() : p.name, am: !!p.yellow, vm: !!p.red, faltas: p.fouls | 0, folego: p.folego ?? 1, lesao: p.lesao || null })),
     tat: P.tat ? JSON.parse(JSON.stringify(P.tat)) : null, taticaManual: G.taticaManual || null,
@@ -18837,6 +18889,7 @@ function retomarNoIntervalo(S) {
   if (S.tat && P.tat) P.tat = S.tat;
   G.taticaManual = S.taticaManual || null;
   atualizarInfoTatica();
+  G.saida = S.saida | 0; if (G.sorteio) G.sorteio.feito = true;               // (9.2.0) quem saiu no 1º tempo (save de antes: o seu time, como era)
   G.state = 'intervalo'; G.intSaida = null;
   fimDoIntervalo();
   showToast(T('Partida retomada: começa o 2º tempo'));
@@ -20019,7 +20072,7 @@ $('startBtn').addEventListener('click', () => {
   telaCheiaNoCelular();
   comCarregamento(() => {                         // tela de carregando enquanto monta (sem apito antes da tela)
     montarPartida(lerTelaDeConfig());             // escolhas da tela (campo, times, clima...)
-    resetMatch();
+    resetMatch(); SaidaBola.rodar().then(() => { if (G.kickoffPending) Som.apito(0.5); }, (e) => console.warn('[Sorteio]', e));   // (9.2.0)
   });
 });
 
@@ -22611,7 +22664,19 @@ function atualizarPlacarFixo() {
   });
   atualizarInfoTatica();
 }
-function atualizarAgregado() {}              // a caixinha de texto embaixo do placar foi removida
+// (9.2.0, pedido do Herick) no jogo de volta, o agregado fica dentro da caixa do placar, depois do relógio (a caixinha de antes, embaixo do placar, tinha sido removida)
+let agrAntes = '';
+function atualizarAgregado() {
+  const a = agregado(), v = a ? a[0] + ':' + a[1] : ''; if (v === agrAntes) return; agrAntes = v;
+  let el = $('agrPlacar'); if (!el) { if (!v) return; const st = document.createElement('style'); st.textContent = '#agrPlacar{display:flex;align-items:center;gap:5px;padding-left:8px;border-left:2px solid var(--line);font-size:13px;white-space:nowrap}#agrPlacar[hidden]{display:none}#agrPlacar small{font-size:9px;letter-spacing:.04em;opacity:.85}'; document.head.appendChild(st); el = document.createElement('span'); el.id = 'agrPlacar'; $('score').appendChild(el); }
+  el.hidden = !v; if (v) { el.textContent = ''; const s = document.createElement('small'); s.textContent = T('AGREGADO'); el.append(s, v); }
+}
+// (9.2.0) a linha da ida nas telas antes do jogo: o placar dela (o mandante de lá primeiro) e o que o seu time precisa hoje. C: a competição; sigla do seu time e do outro; casa: hoje você é o mandante
+function textoDaIda(C, nos, eles, casa) {
+  const I = C && C.placarIda; if (!I) return ''; const d = I[0] - I[1], v = C.vantagem, n = (x) => Tf(x === 1 ? 'vitória por {0} gol' : 'vitória por {0} gols', x);
+  const prec = d > 0 || (d === 0 && v === 0) ? T('o empate classifica') : d === 0 ? T('quem vencer passa') : v === 0 ? Tf('{0} classifica', n(-d)) : v === 1 ? Tf('{0} classifica', n(1 - d)) : Tf('{0} leva aos pênaltis, por {1} classifica', n(-d), 1 - d);
+  return Tf('Ida: {0}', casa ? eles + ' ' + I[1] + ' x ' + I[0] + ' ' + nos : nos + ' ' + I[0] + ' x ' + I[1] + ' ' + eles) + ' · ' + prec;
+}
 function atualizarInfoTatica() {
   const el = $('taticaInfo');
   if (!el || !PARTIDA) return;
@@ -22624,7 +22689,7 @@ function atualizarInfoTatica() {
 // ---------------------------------------------------------------------
 function montarPartida(cfg) {
   PARTIDA = resolverPartida(cfg);
-  PARTIDA.criancas = cfg && cfg.criancas || null;
+  PARTIDA.criancas = cfg && cfg.criancas || null; PARTIDA.neutro = !!(cfg && cfg.neutro);   // (9.2.0) neutro: ninguém em casa (o mando não ajuda ninguém e o sorteio não tem visitante)
   PARTIDA.eventosRaros = cfg && !cfg.criancas && cfg.eventosRaros || null;   // (8.0.8) { final, rival }: só as partidas da carreira
   EventoRaro.novaPartida();
   { const D = DIF_ADV[PARTIDA.dificuldade] || DIF_ADV.normal, historia = !!(cfg && cfg.atributos);   // (a história tem o equilíbrio dela: lá não muda)
@@ -22635,6 +22700,7 @@ function montarPartida(cfg) {
   CONFIG.AI_TACKLE_CHANCE = PARTIDA.ajuste.desarme;
   CONFIG.BROKEN_PASS_CHANCE = PARTIDA.ajuste.passeQuebrado;
   montarEstadio({ mesmo: !!(cfg && cfg.mesmoEstadio) });   // (8.0.53) mesmoEstadio: o serieb.js pede ao trocar o uniforme na tela de enfrentamento
+  calcularMando(cfg);                              // (9.2.0) com a torcida já na arquibancada
   Object.assign(G, { subsFila: [], trocas: [], lesoes: [] });
   montarTimes(PARTIDA);                            // (resetMatch monta de novo a cada partida: suspensões/lesões novas)
   montarTecnicos(PARTIDA);
@@ -25021,6 +25087,15 @@ const Idioma = {
   '0 ponto': ['0 points', '0 puntos', '0 punti', '0 point'],
   'na rodada {0}': ['in round {0}', 'en la jornada {0}', 'alla giornata {0}', 'à la journée {0}'],
   'Jogo de ida: {0}x{1}. A decisão fica para a volta.': ['First leg: {0}-{1}. The decision is left for the second leg.', 'Partido de ida: {0}-{1}. La decisión queda para la vuelta.', 'Andata: {0}-{1}. La decisione è rimandata al ritorno.', 'Match aller : {0}-{1}. La décision se jouera au retour.'],
+  'AGREGADO': ['AGGREGATE', 'GLOBAL', 'AGGREGATO', 'CUMULÉ'],
+  'Ida: {0}': ['First leg: {0}', 'Ida: {0}', 'Andata: {0}', 'Aller : {0}'],
+  'o empate classifica': ['a draw is enough', 'el empate clasifica', 'basta un pareggio', 'le nul qualifie'],
+  'quem vencer passa': ['the winner goes through', 'el que gane pasa', 'chi vince passa', 'le vainqueur se qualifie'],
+  'vitória por {0} gol': ['a win by {0} goal', 'victoria por {0} gol', 'una vittoria con {0} gol di scarto', 'une victoire avec {0} but d’écart'],
+  'vitória por {0} gols': ['a win by {0} goals', 'victoria por {0} goles', 'una vittoria con {0} gol di scarto', 'une victoire avec {0} buts d’écart'],
+  '{0} classifica': ['{0} goes through', '{0} clasifica', '{0} qualifica', '{0} qualifie'],
+  '{0} leva aos pênaltis, por {1} classifica': ['{0} means penalties, by {1} goes through', '{0} lleva a penales, por {1} clasifica', '{0} porta ai rigori, con {1} si passa', '{0} mène aux tirs au but ; avec {1}, c’est la qualification'],
+  '{0} sai jogando': ['{0} will kick off', '{0} saca del medio', '{0} batte il calcio d’inizio', '{0} donne le coup d’envoi'],
   'Agregado {0}x{1}.': ['Aggregate {0}-{1}.', 'Global {0}-{1}.', 'Aggregato {0}-{1}.', 'Cumulé {0}-{1}.'],
   '{0} passa de fase!': ['{0} go through!', '¡{0} pasa de ronda!', '{0} passa il turno!', '{0} se qualifie !'],
   '{0} passa de fase — é campeão!': ['{0} go through — champions!', '¡{0} pasa de ronda — es campeón!', '{0} passa il turno — è campione!', '{0} se qualifie — champion !'],
@@ -26907,7 +26982,7 @@ const Fases = (() => {
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
   const TODOS = ('comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar quadras '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
-    + 'esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
+    + 'sorteio esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
@@ -27638,10 +27713,12 @@ const Historia = (() => {
   }
 
   // ---- partida de verdade ----------------------------------------------
+  let vezPartida = 0;
   async function partida(op) {
     montarUI();
     modo = 'jogo';
     pendente = null;                        // partida nova (ou refeita): começa sem nada pendente
+    const vez = ++vezPartida;                                                // (9.2.0) a partida desmontada no meio da espera (outro uniforme, sair) não roda o sorteio da outra
     G.podeSalvarIntervalo = !!(op && op.podeSalvar);   // (7.4.10) a tela do intervalo mostra "Salvar e sair"
     G.aoIntervalo = op && typeof op.aoIntervalo === 'function' ? op.aoIntervalo : null; G.intVest = false; G.intEf = null; G.intNotas = null;   // (8.1.4) o vestiário do intervalo
     const r = await new Promise((res) => {
@@ -27656,9 +27733,15 @@ const Historia = (() => {
       // o apito da saída de bola: o entrar() monta a partida em silêncio (o kickoff guarda o apito); ele toca quando a tela já
       //   mostra o jogo (depois da abertura da partida livre, ou logo depois de clarear)
       const apitoSaida = () => { try { if (G.kickoffPending && !G.pulando && modo === 'jogo') Som.apito(0.5); } catch (e) { /* sem som */ } };
-      if (op && op.aoPronto) Promise.resolve(op.aoPronto()).then(apitoSaida, (e) => { console.error(e); apitoSaida(); });   // a tela só clareia com a quadra pronta
-      else setTimeout(apitoSaida, 650);
-      setTimeout(() => showToast(outra ? (op.aviso || '') : T('Racha da escola: 5 contra 5!')), 900);
+      // (9.2.0) o SORTEIO da saída: a cena já está montada quando a tela clareia (o campo com os jogadores parados não aparece antes dela)
+      const quer = op && op.sorteio, valida = () => vez === vezPartida && modo === 'jogo', texto = outra ? (op.aviso || '') : T('Racha da escola: 5 contra 5!'), aviso = () => { if (texto && valida()) showToast(texto); };
+      if (quer === false || G.pulando) { if (G.sorteio) G.sorteio.feito = true; }
+      const comeco = async () => {
+        if (quer !== 'abertura' && quer !== 'manual') await SaidaBola.preparar();
+        if (valida() && op && op.aoPronto) await op.aoPronto();              // a tela só clareia com a quadra pronta
+        if (valida() && !SaidaBola.feito()) await SaidaBola.rodar();
+      };
+      comeco().catch((e) => { console.error(e); if (valida() && !SaidaBola.feito()) { SaidaBola.largar(); SaidaBola.sortear(); SaidaBola.aplicar(); } }).then(() => { if (!valida()) return; apitoSaida(); setTimeout(aviso, 900); });
     });
     modo = null; sair(); G.podeSalvarIntervalo = false; G.aoIntervalo = null;
     return r;
@@ -27761,7 +27844,7 @@ const Historia = (() => {
     G.state = 'menu'; modo = null; sair();
     return r;
   }
-  function abortar() { G.treinoGol = 0; G.fintaCerta = false; modo = null; esp = null; TT = null; fimResolve = null; pendente = null; if (UI) { UI.obj.hidden = true; UI.pula.hidden = true; } sair(); }
+  function abortar() { vezPartida++; SaidaBola.largar(); G.treinoGol = 0; G.fintaCerta = false; modo = null; esp = null; TT = null; fimResolve = null; pendente = null; if (UI) { UI.obj.hidden = true; UI.pula.hidden = true; } sair(); }
   // Gol no TREINO: só aparece o letreiro e a bola fica na rede por ~1,4 s; depois volta para o jogador (nada de comemoração, replay ou bola no meio do campo).
   const emTreino = () => modo === 'treino' && !!TT;
   function golNoTreino() { G.golsAula = (G.golsAula | 0) + 1;   // (8.12.2) todo gol da aula conta, mesmo se a bola tocou em alguém antes de entrar

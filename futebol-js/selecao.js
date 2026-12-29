@@ -347,7 +347,7 @@
         const modelo = tor ? estadioTorneio(tr, J) : SM.estadioDe(J.casa ? nosso : J.adv);
         const compNome = T(SM.NOME_COPA[J.comp]) + (tor ? ' ' + W.ano : '');
         const fase = J.mata ? T(SM.copa.FASES[J.fase]) : J.grupo ? Tf('Grupo {0}', J.grupo) : J.comp === 'elim' ? Tf('Rodada {0}', (J.r | 0) + 1) : '';
-        let r = null; try { r = await C.partida({ nosso, adv: J.adv, casa: J.casa, modelo, h: J.h, comp: compNome, fase, mata: !!J.mata, final: !!J.final, fogos: !!(J.final || J.fase === 'sf'), num: s.num, sede, mundial: W.tipo === 'mundial' }); } catch (e) { console.warn('[Seleção] partida:', e); }   // (8.0.39) mundial: a abertura e a festa próprias da Copa do Mundo (serieb.js)
+        let r = null; try { r = await C.partida({ nosso, adv: J.adv, casa: J.casa, neutro: !!J.neutro, modelo, h: J.h, comp: compNome, fase, mata: !!J.mata, final: !!J.final, fogos: !!(J.final || J.fase === 'sf'), num: s.num, sede, mundial: W.tipo === 'mundial' }); } catch (e) { console.warn('[Seleção] partida:', e); }   // (8.0.39) mundial: a abertura e a festa próprias da Copa do Mundo (serieb.js)
         if (r && r.placar) res = { nos: r.placar[0], eles: r.placar[1], pen: r.penaltis || null, nota: +r.nota || 6, gols: r.gols | 0, ass: (r.estatisticas && r.estatisticas.assist) | 0, df: (r.estatisticas && r.estatisticas.defesas) | 0, pd: (r.estatisticas && r.estatisticas.penDefendidos) | 0, comPlayer: true, jogou: true };
       }
       if (!res) res = simularNosso(J, true);

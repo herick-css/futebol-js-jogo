@@ -33,6 +33,8 @@
      com você, a torcida, a entrada, o hino e o extra, SEM o ônibus: você já chegou sozinho); a dificuldade pelas estrelas dos dois
      (difPorEstrelas); o livre.js baixa enquanto ele chega (prepararLeve, só os times); trocou o uniforme no enfrentamento: a partida é
      montada de novo logo (por trás da tela), não no "Jogar"; os pretos entre as telas mais curtos.
+   - (9.2.0, pedido do Herick) A VOLTA do mata-mata mostra o placar da ida e o que o time precisa na tela do dia e no enfrentamento (linhaIda). O sorteio da
+     saída entra no fim da abertura (sorteio: 'abertura'); nos jogos da seleção sem abertura, antes do apito. Campo neutro vai no cfg: sem mando.
    - (8.0.29) O MUNDO (mundo.js, pedido do Herick): MUg = o motor das ligas de fora (criado no fim do criar, com as peças daqui).
      · As temporadas têm T.pais e T.ano. Fora do Brasil a temporada vem do mundo (novaTemporadaPais: 1ª e 2ª divisão, a copa nacional
        'cn' e o calendário real; na Europa de agosto a maio, T.j1 = 1º de julho) e a virada é a de lá (virarPais: sobem e caem
@@ -4010,7 +4012,7 @@
         if (!esc.titular) cfg.competicao.nome = cfg.competicao.nome + ' · ' + Tf('você entra aos {0}\'', esc.entra);
         let solta = null; const H = { cfg, kits, antes: null, liberado: new Promise((ok) => { solta = ok; }) }; H.solta = () => solta();
         M.intRes = null; cfg.usuario.cobra = true;                        // (8.16.0) neste jogo o técnico cobra depois o que você prometeu (cobrarIntervalo, cobrarPenaltis): a mariposa avisa
-        H.p = Historia.partida({ cfg, espectros: 'clube', inicio, aviso: '', aoIntervalo: () => vestiarioIntervalo(cfg),   // (8.1.4) a conversa do vestiário no intervalo
+        H.p = Historia.partida({ sorteio: 'abertura',   /* (9.2.0) o sorteio da saída é a última cena da abertura */ cfg, espectros: 'clube', inicio, aviso: '', aoIntervalo: () => vestiarioIntervalo(cfg),   // (8.1.4) a conversa do vestiário no intervalo
           aoPronto: async () => {
             const st0 = G.state; G.state = 'paused';                       // parado até o jogador sair da tela de enfrentamento
             await H.liberado; G.state = st0 === 'paused' ? 'play' : st0;
@@ -4170,6 +4172,7 @@
 .sbTela{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#1d2a1c,#0c120b);color:#f4efe2;font:600 12px/1.3 var(--font-body,monospace);padding:calc(8px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));box-sizing:border-box}
 .sbCaixa{width:min(720px,100%);max-height:100%;overflow:auto;background:#1a1410;border:3px solid #f2c230;box-shadow:0 6px 0 rgba(0,0,0,.5);padding:10px 14px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px}
 .sbComp{font:700 12px/1 var(--font-display,monospace);letter-spacing:.08em;color:#f2c230;text-transform:uppercase;text-align:center}
+.sbIda{font:700 12px/1.25 var(--font-display,monospace);color:#fff;text-align:center;letter-spacing:.03em;flex:none}
 .sbVs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
 .sbLado{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;min-width:0}
 .sbLado img{width:64px;height:64px;image-rendering:pixelated}.sbLado b{font:700 13px/1.1 var(--font-display,monospace)}
@@ -4226,6 +4229,11 @@
       });
     }
     const TX_CAUSA = ['Hoje você assiste. No próximo eu quero contar com você.', 'Começa no banco. No segundo tempo eu vou precisar de você.'], t0Causa = (esc) => T(!esc.fora && souGoleiro() ? 'Fica no banco e presta atenção no jogo. Se precisar, eu te chamo no fim.' : TX_CAUSA[esc.fora ? 0 : 1]);   // (8.16.0) a fala do técnico quando o banco é por causa dos espectros
+    // (9.2.0, pedido do Herick) o jogo de volta: o placar da ida e o que o nosso time precisa hoje (textoDaIda, jogo.js)
+    function linhaIda(v, jn) {
+      try { const nosso = pro().clube, T0 = garantirLiga(temp()), Cj = T0.copas[v.comp], ida = Cj && (Cj.cont || Cj.po) ? idaDoNosso(T0, v, nosso) : null; if (!ida) return ''; const adv = jn.c === nosso ? jn.f : jn.c, j = Cj.po && jn.g && MUg.jogoAcesso(Cj, jn.g);
+        return '<div class="sbIda">' + escH(textoDaIda({ placarIda: ida, vantagem: j && j.vant ? (jn.c === nosso ? 0 : 1) : null }, TIME_DE[nosso].sigla, TIME_DE[adv].sigla, jn.c === nosso)) + '</div>'; } catch (e) { console.warn('[Brasileirão] ida:', e); return ''; }
+    }
     function telaPreJogo(v, jn, esc) {
       cssSb();
       return new Promise((ok) => {
@@ -4234,7 +4242,7 @@
           : c < 35 ? T('Fica no banco e presta atenção no jogo. Se precisar, eu te chamo no fim.') : T('Começa no banco. No segundo tempo eu vou precisar de você.');
         const el = document.createElement('div'); el.className = 'sbTela';
         el.innerHTML = '<div class="sbCaixa"><div class="sbComp">' + escH(nomeComp(T0, v)) + ' · ' + escH(T(DIAS[semanaDe(v.dia)])) + ' ' + escH(fmt(v.h)) + '</div>'
-          + '<div class="sbVs">' + ladoHtml(jn.c, T('CASA'), jn.f) + '<span class="sbX">X</span>' + ladoHtml(jn.f, T('FORA'), jn.c) + '</div>'
+          + linhaIda(v, jn) + '<div class="sbVs">' + ladoHtml(jn.c, T('CASA'), jn.f) + '<span class="sbX">X</span>' + ladoHtml(jn.f, T('FORA'), jn.c) + '</div>'
           + '<div class="sbInfo"><div class="sbCard"><h4>' + escH(T('Você')) + '</h4><p><span class="sbTag' + (esc.titular ? '' : ' banco') + '">' + escH(esc.titular ? T('TITULAR') : esc.fora ? T('FORA DO JOGO') : T('NO BANCO')) + '</span>' + (esc.causa ? '<button type="button" class="sbCausa" data-causa="1" aria-label="' + escH(S().esp ? S().esp.tit() : '') + '"></button>' : '') + '</p>'
           + '<p>' + escH(esc.titular ? T('Você joga os 90 minutos.') : esc.causa ? esc.causa.txt : souGoleiro() ? T('Você só entra se o goleiro titular se machucar.') : Tf('O técnico deve te colocar por volta dos {0} minutos.', esc.entra)) + '</p></div>'
           + '<div class="sbCard"><h4>' + escH(Tf('Confiança do técnico: {0}/100', c)) + '</h4>' + barraConf(c) + '</div></div>'
@@ -4365,7 +4373,7 @@
       const ld = (k, etq, lado) => '<div class="ld ' + lado + '"><img src="' + urlArte(k) + '" alt=""><b>' + escH(nomeT(k)) + '</b><small>' + escH(etq) + '</small></div>';
       const el = document.createElement('div'); el.className = 'sbTela sbEnf';
       el.innerHTML = '<div class="sbCaixa"><div class="sbComp">' + escH(nomeComp(T0, v)) + ' · ' + escH(T(DIAS[semanaDe(v.dia)])) + ' ' + escH(fmt(v.h)) + '</div>'
-        + '<div class="sbPalco"><canvas></canvas>' + ld(jn.c, T('CASA'), 'a') + ld(jn.f, T('FORA'), 'b') + '<div class="xx">' + escH(TIME_DE[jn.c].sigla + '  X  ' + TIME_DE[jn.f].sigla) + '</div></div>'
+        + linhaIda(v, jn) + '<div class="sbPalco"><canvas></canvas>' + ld(jn.c, T('CASA'), 'a') + ld(jn.f, T('FORA'), 'b') + '<div class="xx">' + escH(TIME_DE[jn.c].sigla + '  X  ' + TIME_DE[jn.f].sigla) + '</div></div>'
         + (Lt ? '<div class="sbKitsL"><div class="k a">' + kitsHtml(jn.c) + '</div><span>' + escH(T('Uniformes')) + '</span><div class="k b">' + kitsHtml(jn.f) + '</div></div>' : '')
         + '<div class="sbBtns"><button type="button" class="sbBtn" data-ir="1" aria-busy="true"><span class="lb">' + escH(esc.titular ? T('Jogar') : T('Ir para o banco')) + '</span><span class="bz">' + escH(T('Preparando a partida')) + '</span></button><button type="button" class="sbBtn sec" data-sim="1">' + escH(T('Simular (anúncio de 15 s)')) + '</button></div><div class="sbAvisoCar" aria-live="polite"></div></div>';   /* (8.0.53) enquanto monta, o botão diz que está preparando, com a faixa andando (a animação é do navegador: continua mesmo com o jogo ocupado) */
       (document.getElementById('raizJogo') || document.body).appendChild(el);
@@ -5347,13 +5355,13 @@
         const tA = timeMotor(TIME_DE[o.nosso], { voce: posJ() }), tB = timeMotor(TIME_DE[o.adv]); tA.torcidaA = 0.92; tB.torcidaA = 0.92; tA.popularidade = 0.95; tB.popularidade = 0.75;
         const eu = { nome: nomeJ(), posicao: posJ(), numero: o.num || numJ(), aparencia: api.aparenciaNaPartida(), confianca: 70, capitao: false, lugar: P0lugar() };
         const temA = typeof CAMPOS !== 'undefined' && CAMPOS.serieA, h = o.h || 20, horario = h < 15.5 ? 'dia' : h < 18.4 ? 'tarde' : 'noite';
-        const cfg = { eventosRaros: { final: !!o.final, rival: false }, campo: temA ? Object.assign({}, CAMPOS.serieA, { modelo: o.modelo || '' }) : 'oficial', fogos: !!o.fogos && !!temA, times: [tA, tB], mandante: o.casa ? 0 : 1,
+        const cfg = { neutro: !!o.neutro, eventosRaros: { final: !!o.final, rival: false }, campo: temA ? Object.assign({}, CAMPOS.serieA, { modelo: o.modelo || '' }) : 'oficial', fogos: !!o.fogos && !!temA, times: [tA, tB], mandante: o.casa ? 0 : 1,
           competicao: { tipo: o.mata ? 'copa' : 'liga', nome: o.comp || T('Seleção'), rodada: 0, fase: o.fase || '', mataMata: !!o.mata, jogo: 'unico', placarIda: null },
           dificuldade: difPorEstrelas(null, o.nosso, o.adv), difEstrelas: true, clima: 'seco', gramado: 'baixo', horario, duracao: DUR_JOGO, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };
         await api.preto(true, 500); api.sairParaPartida();
         if (o.devFesta) { await festaSelecao(o.nosso, cfg, o.num); return null; }   // (8.0.39) testes: direto para a festa da Copa do Mundo (metro.devFestaMundo)
         try { showToast(o.comp + (o.fase ? ' · ' + o.fase : '')); } catch (e) { /* nada */ }
-        r = await Historia.partida({ cfg, aviso: '', aoIntervalo: () => vestiarioIntervalo(cfg, { final: !!o.final, rival: false, base: 0, escudo: urlArte(o.nosso) }),   // (8.1.4) a seleção também conversa no intervalo
+        r = await Historia.partida({ sorteio: o.mundial ? 'abertura' : undefined, cfg, aviso: '', aoIntervalo: () => vestiarioIntervalo(cfg, { final: !!o.final, rival: false, base: 0, escudo: urlArte(o.nosso) }),   // (8.1.4) a seleção também conversa no intervalo
           aoPronto: async () => {
           if (o.mundial) { let ok = false; try { ok = await aberturaSelecao(cfg, o); } catch (e) { console.warn('[Seleção] abertura da Copa do Mundo:', e); } if (ok) return; }   // (8.0.39) a abertura própria da Copa do Mundo
           return api.preto(false, 500);

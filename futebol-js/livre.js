@@ -36,6 +36,8 @@
      finais num estádio GRANDE (o Anel, a Fachada ou a Concha) — se o dono dele estiver na final, vai para outro.
    - (8.0.32) O modo história usa a abertura daqui (serieb.js, aberturaHistoria): J.semOnibus tira o ônibus e J.voce põe o jogador no
      vestiário; _t.preto e _t.prepararLeve (só os times, sem a várzea, a Copa dos Campeões e a Libertadores) são para ele.
+   - (9.2.0, pedido do Herick) O SORTEIO DA SAÍDA é a última cena de toda abertura (cenaSorteio, sorteio.js) e vale de verdade; sem abertura, no sintético
+     e no futsal, só ele roda. Na volta de um mata-mata, a tela do confronto diz o placar da ida e o que falta (m.volta, textoDaIda do jogo.js).
    - (8.1.4, pedido do Herick) O VESTIÁRIO da abertura (10 cenas) e OS TÉCNICOS à beira do campo (4 jeitos) são do vestiario.js; o sorteio das
      cenas lembra as últimas mesmo fechando o jogo (futebolJs.aberturas.v1).
    - (8.23.0, pedido do Herick) FEMININO OU MASCULINO é a primeira pergunta (escolherGenero; a última escolha fica em cfg.genero). No feminino: o campeonato com o mata-mata do título onde ele existe
@@ -201,6 +203,7 @@
 #livre .lvMed { display: block; font: 600 10px/1.2 var(--font-body); opacity: .8; text-shadow: none; letter-spacing: .02em; }
 #lvPreto { position: fixed; inset: 0; z-index: 45; background: #000; opacity: 0; pointer-events: none; transition: opacity .4s linear; }
 #lvPreto.on { opacity: 1; pointer-events: auto; }
+#livre .lvIda { display: inline-block; margin-top: 3px; font: 700 12px/1.25 var(--font-display); color: #fff; opacity: 1; }
 #lvPular { position: fixed; z-index: 46; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: auto !important; min-width: 110px; --p: var(--p2, 2px) !important; min-height: 40px !important; font-size: 12px !important; }
 #lvLegenda { position: fixed; z-index: 44; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 160px); text-align: center;
   font: 700 clamp(12px, calc(2.6 * var(--avh, 1vh)), 17px)/1.25 var(--font-display); letter-spacing: .08em; color: #fff; text-shadow: 0 2px 0 #000, 0 0 6px #000; pointer-events: none; }
@@ -1368,7 +1371,7 @@
       const a = m.a, b = m.b, kc = m.casa ? a : b, kf = m.casa ? b : a, ta = TD(kc) || TV(kc), tb = TD(kf) || TV(kf);
       const ABAS = [T('Confronto'), T('Os times'), T('Escalações'), T('Desfalques')];
       const tem = m.liberta && LB() ? 'liberta' : m.champ && CP() ? 'champ' : m.mundial && window.CopaMundo ? 'mundial' : '', ch = !!tem, TMx = tem === 'liberta' ? LB() : tem === 'mundial' ? window.CopaMundo : CP();   // (8.0.39) e a Copa do Mundo   // o tema da copa (a Copa dos Campeões ou a Libertadores)
-      const el = tela('<div class="lvCaixa' + (ch ? ' ' + tem : '') + '">' + (tem === 'liberta' ? topoLib : tem === 'mundial' ? topoMundial : ch ? topoChamp : topo)(m.comp) + '<p class="lvSub">' + escH([m.info, m.estadio].filter(Boolean).join(' · ')) + '</p>' +
+      const el = tela('<div class="lvCaixa' + (ch ? ' ' + tem : '') + '">' + (tem === 'liberta' ? topoLib : tem === 'mundial' ? topoMundial : ch ? topoChamp : topo)(m.comp) + '<p class="lvSub">' + escH([m.info, m.estadio].filter(Boolean).join(' · ')) + (m.volta && m.volta.placarIda ? '<br><b class="lvIda">' + escH(textoDaIda(m.volta, siglaT(a), siglaT(b), m.casa)) + '</b>' : '') + '</p>' +
         '<div class="lvAbas">' + ABAS.map((x, i) => '<button type="button" class="pxBtn' + (i ? '' : ' on') + '" data-a="aba' + i + '">' + escH(x) + '</button>').join('') + '</div>' +
         '<div data-pag="0"><div class="lvPalco' + (ch ? ' ' + tem : '') + '" style="--c1:' + ta.uni[0] + ';--c2:' + tb.uni[0] + '">' + (ch ? '<img class="cpMarca" src="' + TMx.logoURL(128) + '" alt=""><i class="cpChao"></i>' + (tem === 'liberta' ? '<i class="lbPicado"></i><i class="lbPicado b"></i>' : '') : '') + '<canvas></canvas>' +
         '<div class="lado a"><img src="' + urlT(kc) + '" alt=""><b>' + escH(ta.nome) + '</b><span class="est">' + '★★★★★☆☆☆☆☆'.slice(5 - estrelasT(kc), 10 - estrelasT(kc)) + '</span><small class="lvMed">' + escH(Tf('média {0}', Math.round(forcaT(kc).media * 10))) + '</small><span class="lvTag' + (m.neutro ? ' neutro' : '') + '">' + escH(T(m.neutro ? 'NEUTRO' : 'CASA')) + '</span>' + htmlKits(kc, kits) + '</div>' +
@@ -1414,7 +1417,7 @@
     const campo = J.campo === 'society' ? 'society' : J.campo === 'futsal' ? 'futsal' : J.campo === 'varzea' ? 'varzeaCidade'
       : (typeof CAMPOS !== 'undefined' && CAMPOS.serieA && EA() ? Object.assign({}, CAMPOS.serieA, { modelo: J.modelo || modeloCasa(J.casa ? J.a : J.b) }, J.telao ? { telao: J.telao } : null) : 'oficial');
     const usuario = Object.assign({ posicao: c.pos || 'FWD' }, vc.aparencia ? { nome: vc.nome, numero: vc.numero, aparencia: vc.aparencia } : {});
-    return { campo, times: [tA, tB], mandante: J.casa ? 0 : 1, fogos: !!J.fogos && typeof campo === 'object',
+    return { neutro: !!J.neutro, campo, times: [tA, tB], mandante: J.casa ? 0 : 1, fogos: !!J.fogos && typeof campo === 'object',
       competicao: Object.assign({ tipo: 'amistoso', nome: T('Amistoso'), rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null }, J.comp || {}),
       dificuldade: c.dif || 'normal', clima: climaDe(c), gramado: 'baixo', horario: horarioDe(c, J.rodada), duracao: Number(c.dur) || 300, genero: FG() ? 'F' : 'M', usuario, taticas: [null, null], formacoes: [null, null],
       comemoracoes: [c.celeb1 || 'aviao', c.celeb2 || 'joelhada'], bola: c.bola || '', kits: J.kits || null, regras: J.campo === 'society' ? { tempos: 1 } : undefined,   // o sintético é um tempo só
@@ -1506,7 +1509,7 @@
     let r = null;
     const bola = (on) => { try { if (window.FutebolCosmeticos && FutebolCosmeticos.usarBola) FutebolCosmeticos.usarBola(on && cfgE.bola ? cfgE.bola : null); } catch (e) { /* bola padrão */ } };   // (7.4.10)
     try {
-      r = await Historia.partida({ cfg: cfgE, espectros: false,   /* (8.16.0) a partida livre não é da história */ aviso: '', podeSalvar: !retomar, retomar: retomar ? retomar.estado : null,
+      r = await Historia.partida({ sorteio: 'abertura', cfg: cfgE, espectros: false,   /* (8.16.0) a partida livre não é da história */ aviso: '', podeSalvar: !retomar, retomar: retomar ? retomar.estado : null,
         aoPronto: () => { bola(true); if (retomar) return preto(false, 450); return abertura(J, cfgE).catch((e) => { console.error('[Livre] abertura:', e); return preto(false, 400); }); } });
       if (r && r.salvo) r.salvo = { estado: r.salvo, clima: cfgE.clima, horario: cfgE.horario };
     } catch (e) { console.error('[Livre] partida:', e); try { Historia.abortar(); } catch (e2) { /* nada */ } }
@@ -1614,11 +1617,12 @@
   //                  recuando na frente do trio de arbitragem
   //     hino ....... 4 câmeras nos times perfilados
   //     campo ...... 10 depois do hino: o aquecimento, o alongamento, a roda, a oração, o incentivo...    (aquecimento.js: CENAS)
-  //     extra ...... 0 a foto oficial · 1 o destaque · 2 o sorteio · 3 os técnicos (8 cenas)              (vestiario.js: tecnicos)
+  //     extra ...... 0 a foto oficial · 1 o destaque · 2 os técnicos (8 cenas)                            (vestiario.js: tecnicos)
+  //     sorteio .... (9.2.0) sempre a última: quem sai com a bola, de verdade                            (sorteio.js, chamado pelo SaidaBola do jogo.js)
   //   Até a entrada ninguém do jogo aparece no campo (jogadores, trio, técnicos e reservas ficam escondidos).
   //   Um toque na tela passa para a próxima cena; o botão PULAR corta a abertura inteira.
   //   Abertura curta: o estádio, a entrada e o hino. Sem estádio do Brasileirão A (várzea): sem estádio, ônibus e torcida; society e futsal: sem abertura.
-  const VARIACOES = { estadio: 8, onibus: 1, vestiario: 16, torcida: 4, entrada: 4, hino: 4, extra: 4 };
+  const VARIACOES = { estadio: 8, onibus: 1, vestiario: 16, torcida: 4, entrada: 4, hino: 4, extra: 3 };
   const CHAVE_AB = 'futebolJs.aberturas.v1';
   function sortearAbertura() {                                          // (8.1.4) lembra as últimas metades de cada cena, mesmo fechando o jogo: o vestiário só repete depois de 5 jogos
     const v = {}, R = ler(CHAVE_AB, null) || {};
@@ -1653,7 +1657,7 @@
   const suave = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
   async function abertura(J, cfgE) {
     const modo = J.cfg.abertura || 'completa';
-    if (modo === 'nenhuma' || J.campo === 'society' || J.campo === 'futsal') { await preto(false, 600); return; }   // sintético e futsal: direto para o jogo
+    if (modo === 'nenhuma' || J.campo === 'society' || J.campo === 'futsal') { await SaidaBola.preparar(); await preto(false, 600); return; }   // sintético e futsal: direto para o jogo   // (9.2.0) só com o sorteio da saída (a Historia.partida roda a cena montada aqui)
     const E = EA(), A = E && typeof ESTADIO_A !== 'undefined' && ESTADIO_A ? E.atual() : null;
     const est0 = G.state, salvos = players.concat(officials).map((p) => ({ p, x: p.x, z: p.z, a: p.angle })), bolaV = ball.mesh.visible, bolaH = ball.hidden;
     G.state = 'menu'; G.semNomes = true; ball.mesh.visible = ball.shadow.visible = false; ball.hidden = true;   // sem os nomes em cima das cabeças, sem a bola (7.5.4: o "hidden" segura) e sem o círculo do jogador
@@ -1772,6 +1776,7 @@
           await tenta(() => cenaExtra(v));
         }
       }
+      if (!Array.isArray(J.soCenas) || J.soCenas.includes('sorteio')) await tenta(cenaSorteio);   // (9.2.0) sempre por último
     } finally {
       await preto(true, pretoEl && pretoEl.classList.contains('on') ? 0 : 220);   // (7.4.2) arruma tudo no escuro
       window.removeEventListener('pointerdown', aoToque, true);
@@ -1784,6 +1789,7 @@
       for (const s of salvos) { s.p.x = s.x; s.p.z = s.z; s.p.angle = s.a; s.p.vx = s.p.vz = 0; deP(s.p); }
       ball.hidden = bolaH; ball.mesh.visible = bolaV; ball.shadow.visible = bolaV;
       if (G.state === 'menu') G.state = est0;
+      if (G.sorteio && G.sorteio.feito) SaidaBola.aplicar();            // (9.2.0) os times no lugar para a saída de quem ganhou o sorteio
       setLetterbox(false); snapCamera();
       await esperar(120); await preto(false, 450);
     }
@@ -1942,11 +1948,10 @@
 
     // ------------------------------------------------------------------------ OS EXTRAS
     async function cenaExtra(v) {
-      if (v === 3 && !(typeof tecnicos !== 'undefined' && tecnicos.length >= 2)) v = 2;   // sem banco (society): o sorteio
+      if (v === 2 && !(typeof tecnicos !== 'undefined' && tecnicos.length >= 2)) v = 1;   // sem banco: o destaque
       if (v === 0) return fotoOficial();
       if (v === 1) return destaque();
-      if (v === 3) return osTecnicos();
-      return sorteio();
+      return osTecnicos();                                              // (9.2.0) o sorteio saiu daqui: agora é a última cena de todo jogo (cenaSorteio)
     }
     // A FOTO OFICIAL: depois do hino, os onze titulares do seu time posam em duas fileiras desencontradas (seis atrás, de braços
     //   cruzados; cinco na frente, com as mãos para trás) para os fotógrafos, com os flashes; a câmera um pouco alta, como a do
@@ -2008,70 +2013,15 @@
       });
       legenda('');
     }
-    // O SORTEIO: o juiz no círculo central entre os dois capitães, a moeda sobe girando e cai na mão dele. Ele olha a moeda e APONTA para
-    //   quem ganhou; o vencedor comemora (soco no ar, um pulinho) e a bola rola até o pé dele; quem perdeu põe as mãos na cintura e baixa
-    //   a cabeça. Ganha sempre o time que dá a saída (o time 0 começa com a bola: kickoff(0)), para a cena bater com o jogo.
-    async function sorteio() {
-      const juiz = officials.find((o) => o.role === 'REF') || juizes[0];
-      const capitao = (team) => { const L = TEAMS[team].filter((p) => !p.out && p.role !== 'GK'); return L.find((p) => p.isUser) || L.sort((x, y) => ((y.dados && y.dados.media) || 0) - ((x.dados && x.dados.media) || 0))[0]; };
-      const c0 = capitao(0), c1 = capitao(1);
-      if (!juiz || !c0 || !c1) return;
-      const moeda = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 14), new THREE.MeshLambertMaterial({ color: 0xe8c547 }));
-      const ganhou = c0, perdeu = c1, sg = ganhou.x < 0 ? -1 : 1;
-      let bolaC = null; try { bolaC = ball.mesh.clone(); bolaC.visible = false; } catch (e) { bolaC = null; }
-      const nomeT = (k) => { try { return (PARTIDA.timesObj[k] && PARTIDA.timesObj[k].nome) || ''; } catch (e) { return ''; } };
-      await corte(() => {
-        aoLugar();
-        for (const p of players) { if (p === c0 || p === c1) continue; if (Math.hypot(p.x, p.z) < 3.2) { p.x = Math.sign(p.x || 1) * 3.6; } }   // abre espaço no meio
-        juiz.x = 0; juiz.z = 0.9; juiz.angle = -Math.PI / 2; deP(juiz);
-        c0.x = -1.15; c0.z = 0.1; c0.angle = 0; c1.x = 1.15; c1.z = 0.1; c1.angle = Math.PI; deP(c0); deP(c1);
-        scene.add(moeda); lixo.push(moeda); moeda.position.set(0, 1.25, 0.6);
-        if (bolaC) { scene.add(bolaC); lixo.push(bolaC); }
-        G.torcidaCena = 0.55; legenda(T('O sorteio: cara ou coroa'));
-      });
-      const DUR = 6.6, T_CAI = 2.4, T_APONTA = 3.0, T_REAGE = 3.35;
-      let disse = false;
-      const giro = (p, alvo, k) => { const d = ((alvo - p.angle + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; p.angle += d * k; if (p.mesh) p.mesh.raiz.rotation.y = -p.angle; };
-      await plano1(DUR, (tt) => {
-        const voo = Math.max(0, Math.min(1, (tt - 1.2) / (T_CAI - 1.2))), alt = voo > 0 && voo < 1 ? 4 * 1.7 * voo * (1 - voo) : 0;
-        moeda.position.set(0, 1.25 + alt, 0.62); moeda.rotation.x = voo > 0 && voo < 1 ? voo * 22 : Math.PI / 2;
-        if (tt > T_APONTA) moeda.visible = false;                                   // o juiz guarda a moeda e aponta
-        const m = juiz.mesh;
-        if (m) {
-          if (tt < T_CAI) { m.bracoD.rotation.set(-0.2, 0, tt > 0.6 ? 1.25 : 0.2); m.bracoE.rotation.set(0.1, 0, 0.1); }
-          else if (tt < T_APONTA) { m.bracoD.rotation.set(-0.15, 0, 1.0); m.bracoE.rotation.set(0.15, 0, 0.95); try { usarCabeca(m, -0.3); } catch (e) { /* nada */ } }   // olha a moeda na mão
-          else {                                                                       // vira para o vencedor e aponta para ele
-            giro(juiz, Math.atan2(ganhou.z - juiz.z, ganhou.x - juiz.x), 0.18);
-            m.bracoD.rotation.set(-0.1, 0, 1.55); m.bracoE.rotation.set(0.08, 0, 0.05); try { usarCabeca(m, 0); } catch (e) { /* nada */ }
-          }
-        }
-        if (tt > T_APONTA && !disse) { disse = true; const n = nomeT(0); legenda(n ? Tf('{0} ganhou o sorteio e começa com a bola', n) : T('Ganhou o sorteio e começa com a bola')); }
-        if (tt > T_REAGE) {
-          const r = tt - T_REAGE, gm = ganhou.mesh, pm = perdeu.mesh;
-          if (gm) {                                                                    // o soco no ar (duas vezes) e o pulinho; depois aponta a bola no pé
-            if (r < 1.5) {                                                             // os dois braços para cima, abertos em V (de lado aparecem: a cabeça grande escondia um braço só)
-              const pulo = Math.max(0, Math.sin(Math.min(1, r / 0.45) * Math.PI)) * 0.3, b = Math.sin(r * 11) * 0.15;
-              gm.raiz.position.y = pulo; gm.bracoD.rotation.set(-0.62, 0, 2.55 + b); gm.bracoE.rotation.set(0.62, 0, 2.55 - b);
-            }
-            else { gm.raiz.position.y = 0; gm.bracoD.rotation.set(-0.1, 0, 0.75); gm.bracoE.rotation.set(0.1, 0, 0.1); try { usarCotovelos(gm, 0, 0); usarCabeca(gm, -0.3); } catch (e) { /* nada */ } }
-          }
-          if (pm) {                                                                    // mãos na cintura, cabeça baixa, um balanço de quem aceita
-            const k = Math.min(1, r / 0.4); pm.bracoE.rotation.set(1.16 * k, 0, 0); pm.bracoD.rotation.set(-1.16 * k, 0, 0); pm.corpo.rotation.z = -0.1 * k;   // (a pose 'cintura' de quem toma gol)
-            try { usarCotovelos(pm, -2.0 * k, 2.0 * k); usarCabeca(pm, -0.45 * k); } catch (e) { /* nada */ }
-            pm.raiz.rotation.y = -perdeu.angle + Math.sin(r * 2.2) * 0.12 * k;
-          }
-          if (bolaC) {                                                                 // a bola sai do pé do juiz e rola até o vencedor
-            const kb = suave((r - 0.5) / 1.1), x0 = 0, z0 = 0.75, x1 = ganhou.x + 0.42 * Math.cos(ganhou.angle), z1 = ganhou.z + 0.42 * Math.sin(ganhou.angle);
-            bolaC.visible = r > 0.5; bolaC.position.set(x0 + (x1 - x0) * kb, 0.11, z0 + (z1 - z0) * kb); bolaC.rotation.z -= 0.15 * (kb < 1 ? 1 : 0);
-          }
-        }
-        const k = suave(tt / T_APONTA), kz = suave((tt - T_APONTA) / 1.1);
-        // até a moeda cair, o plano de sempre; depois a câmera vai para a frente do vencedor (três quartos, do lado da câmera)
-        const ax = -0.5 + 1.0 * k, az = -4.4 + 0.5 * k, ay = 1.6 + (voo > 0 && voo < 1 ? 0.4 : 0);
-        const fa = ganhou.angle + sg * 0.95, bx = ganhou.x + Math.cos(fa) * 3.0, bz = ganhou.z + Math.sin(fa) * 3.0;
-        camOlha(ax + (bx - ax) * kz, ay + (1.5 - ay) * kz, az + (bz - az) * kz, ganhou.x * kz, 1.45 + alt * 0.5 * (1 - kz) - 0.2 * kz, 0.3 + (ganhou.z - 0.3) * kz);
-      });
-      legenda('');
+    // (9.2.0, pedido do Herick) O SORTEIO DA SAÍDA: a última cena, em todo jogo (sorteio.js; antes era um dos extras e o seu time ganhava sempre).
+    //   Quem pulou a abertura vai direto para a moeda se a escolha é dele; se não é, o resultado sai na hora, com um aviso.
+    async function cenaSorteio() {
+      const curto = pular; pular = false; if (SaidaBola.feito()) return;
+      if (curto && !SaidaBola.escolheVoce()) { SaidaBola.sortear(); setTimeout(SaidaBola.avisar, 900); return; }
+      await preto(true, pretoEl && pretoEl.classList.contains('on') ? 0 : 220); GANCHO_RENDER = () => {}; legenda(''); if (pularEl) pularEl.hidden = true;
+      for (const x of cenasVs.splice(0)) try { x.fechar(); } catch (e) { console.warn('[Livre] vestiário:', e); }   // o que uma cena cortada deixou montado
+      aoLugar(); for (const p of ocultos) if (p.mesh) p.mesh.raiz.visible = true;
+      const p1 = await SaidaBola.rodar({ preto, curto }); if (p1) setTimeout(SaidaBola.avisar, 900);
     }
     // OS TÉCNICOS À BEIRA DO CAMPO: a câmera vai de um técnico ao outro (cada um gesticulando na sua área), com o banco atrás
     //   (8.1.4, pedido do Herick: "uma animaçãozinha de andar deslizando, toda bugada") agora é do vestiario.js: o cumprimento, a mania de
@@ -2318,7 +2268,7 @@
     if (PZ && PZ.tipo === tipo && !retoma) apagarPausa();                     // (o jogo salvo não é mais o de hoje)
     const fora = retoma ? null : foraDe(S, S.nosso).find((x) => x.n === VOCE);
     const cfg = Object.assign(cfgSalva(), { estadio: 'casa' });
-    const res = retoma ? { cfg: retoma.J.cfg, kits: retoma.J.kits } : await confronto(Object.assign({}, J0, { cfg, comp: J0.comp.nome + (J0.comp.fase ? ' · ' + J0.comp.fase : ''), estadio: nomeEstadio(J0.modelo) + (J0.neutro ? ' (' + T('neutro') + ')' : ''), tabela: () => verTabela(S), tabelaNome: tipo === 'camp' ? 'Classificação' : tipo === 'champ' || tipo === 'liberta' ? 'Tabela' : 'Chave' }));
+    const res = retoma ? { cfg: retoma.J.cfg, kits: retoma.J.kits } : await confronto(Object.assign({}, J0, { cfg, volta: J0.comp,   /* (9.2.0) o placar da ida, para a linha do agregado */ comp: J0.comp.nome + (J0.comp.fase ? ' · ' + J0.comp.fase : ''), estadio: nomeEstadio(J0.modelo) + (J0.neutro ? ' (' + T('neutro') + ')' : ''), tabela: () => verTabela(S), tabelaNome: tipo === 'camp' ? 'Classificação' : tipo === 'champ' || tipo === 'liberta' ? 'Tabela' : 'Chave' }));
     if (!res) return;
     const J = Object.assign({}, J0, { cfg: res.cfg, kits: res.kits, cenas: res.cenas }); S.voceNome = voceDe(res.cfg).nome;
     let placarCF, r = null;
