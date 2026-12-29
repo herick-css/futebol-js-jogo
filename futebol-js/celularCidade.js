@@ -133,7 +133,7 @@
       const s = S(), d = s.dados, P = api.turno(), D = P ? P.dados() : null, z = d.zap || [];
       if (CT() && M.aba !== 'zap') CT().limparTela(el); if (M.aba === 'zap') { M.lidas = M.lidas || new Set(); for (const m of z) if (m.n) { m.n = 0; M.lidas.add(m); } document.querySelectorAll('#cdNotif .nt').forEach((e) => e.remove()); } else M.lidas = null;
       const nz = novas(), tz = nz ? String(nz) : ''; if (seloZ.textContent !== tz) seloZ.textContent = tz; seloZ.hidden = !tz;
-      const comMapa = !s.dentro && !api.longe() && !d.modoCarreira; if (BT.mapa.hidden === comMapa) BT.mapa.hidden = !comMapa; for (const a in BT) BT[a].classList.toggle('on', a === M.aba);
+      const comMapa = !s.dentro && !api.longe(); if (BT.mapa.hidden === comMapa) BT.mapa.hidden = !comMapa; for (const a in BT) BT[a].classList.toggle('on', a === M.aba);
       const n = api.nivelComida(), cf = api.cafeEfeito(), kst = [d.fakes, Math.round(n * 100), d.precisaBanho || '', cf ? cf.tier : ''].join('|');
       if (kst !== M.kst) {
         M.kst = kst; const e = (i, c, t, cl) => { const x = no('span', cl); x.append(ic(i, 15, c), document.createTextNode(t)); return x; }; st.replaceChildren(e('moeda', '#8a5a00', String(d.fakes), (d.fakes | 0) < 0 ? 'neg' : ''), e('coxa', '#b5521a', Math.round(n * 100) + '%'));
@@ -149,7 +149,7 @@
         const vai = r.x != null && !s.dentro, e = no(vai ? 'button' : 'div', 'li' + (naMarca(r) ? ' sel' : '')), t = no('div'); if (vai) e.type = 'button'; e.append(ic(r.ico || 'missao', 20, naMarca(r) ? '#a8601a' : '#2f6f9a'), t);
         if (r.tit) { const sm = no('small'); (r.foco ? [String(r.sub)] : String(r.sub).split(', ')).forEach((x, i, L) => { sm.append(i ? ' ' : '', no('span', '', x + (i < L.length - 1 ? ',' : ''))); }); t.append(no('b', '', r.tit), sm); }   // cada parte quebra inteira: a hora numa linha, o lugar na outra
         else t.appendChild(no('span', '', r.txt));
-        if (vai && d.modoCarreira) { e.onclick = () => { api.som(); fechar(); const f = r.foco || lugarNoMapa(r); if (f) s.carreira.focar(f); }; } else if (vai) { const o = no('span', 'on'), m = no('span', 'm'), sv = ic('seta', 14, naMarca(r) ? '#a8601a' : '#2f6f9a'); o.append(m, sv); e.appendChild(o); r.elM = m; r.elS = sv; if (naMarca(r)) e.setAttribute('aria-pressed', 'true'); e.onclick = () => { api.som(); marcar(r); }; }
+        if (vai && d.modoCarreira && s.carreira && s.carreira._M.vis) { e.onclick = () => { api.som(); fechar(); const f = r.foco || lugarNoMapa(r); if (f) s.carreira.focar(f); }; } else if (vai) { const o = no('span', 'on'), m = no('span', 'm'), sv = ic('seta', 14, naMarca(r) ? '#a8601a' : '#2f6f9a'); o.append(m, sv); e.appendChild(o); r.elM = m; r.elS = sv; if (naMarca(r)) e.setAttribute('aria-pressed', 'true'); e.onclick = () => { api.som(); marcar(r); }; }
         F.push(e);
       }
       if (!M.L.length) F.push(no('p', 'vz', T(TX.nada))); const BI = s.bilhetes; if (BI && BI.tem().length) { const e = no('button', 'li'), t = no('div'); e.type = 'button'; t.append(no('b', '', BI.rotulo()), no('small', '', BI.conta())); e.append(ic('missao', 20, '#2f6f9a'), t); e.onclick = () => { const L = BI.tem(); BI.abrir(L[L.length - 1]); }; F.push(e); }   // (8.13.0) os bilhetes pescados, sempre à mão
@@ -162,7 +162,7 @@
       const nm = D.mao && D.mao.no(24); if (nm) { const x = no('span', '', T(TX.mao)); x.appendChild(nm); it.appendChild(x); } for (const r of D.cores || []) { const x = no('span'), u = no('u'); u.style.background = r.cor; x.append(u, document.createTextNode(T(TX.repor) + ' ' + r.tx)); it.appendChild(x); }
       const b = no('button', '', T(TX.acel)); b.type = 'button'; b.onclick = () => { fechar(); P.acelerar(); }; e.append(it, b); return e;
     }
-    // (8.14.1) no modo carreira ele não anda na rua: tocar numa linha mostra o lugar no mapa. O pino certo é o que está mais perto do lugar da linha
+    // (8.14.1) no modo carreira, com o mapa na tela, tocar numa linha mostra o lugar nele (9.6.0: andando na rua, marca o destino, como na história). O pino certo é o que está mais perto do lugar da linha
     function lugarNoMapa(r) { const H = S().mapaIlha && S().mapaIlha._M.hud, L = H ? H._M.pins : []; let b = null, bd = 30; for (const p of L) { const l = r.id && lugar(r.id), k = Math.min(Math.hypot(p.l.x - r.x, p.l.z - r.z), l ? Math.hypot(p.l.x - l.x, p.l.z - l.z) : 1e9); if (k < bd) { bd = k; b = p.l.id; } } return b; }
     function marcar(r) {                                                 // o destino é escolha dele: o lugar da missão continua guardado (como no "Marcar destino" do mapa)
       const s = S(), mm = api.marcaDaMissao(), J = s.jog; if (Math.hypot(J.x - r.x, J.z - r.z) < 3) { fechar(); return; }

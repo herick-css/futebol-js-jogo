@@ -2781,6 +2781,8 @@
   const casaB = (k) => { prepararCasasB(); return MODELOS['b_' + k] ? 'b_' + k : ''; };
   const temCasa = (k) => !!(CASA_DO_CLUBE[k] || casaB(k));
   const modeloDoClube = (k) => (typeof Edicoes !== 'undefined' && MODELOS[Edicoes.estadio(k)] ? Edicoes.estadio(k) : '') || CASA_DO_CLUBE[k] || casaB(k) || (k ? DO_INTERIOR[(typeof sementeDe === 'function' ? sementeDe('casa|' + k) : String(k).length) % DO_INTERIOR.length] : '');
-  window.EstadiosA = { construir, modelos: () => Object.keys(MODELOS).filter((m) => m.slice(0, 2) !== 'b_'), temModelo: (m) => { prepararCasasB(); return !!MODELOS[m]; }, nome: (k) => { prepararCasasB(); return NOMES[k] || ''; }, modeloDoTime, modeloDoClube, temCasa, fogos, pararFogos, cena, atual: () => ULT && Object.assign({}, ULT) };
+  // (9.6.0) a foto de um estádio de clube da 2ª divisão ('b_...') é a do modelo em cima do qual ele foi feito (livre.js, a escolha do lugar)
+  const fotoDe = (m) => { const k = String(m || ''); if (k.slice(0, 2) !== 'b_') return k; const c = window.LigasB && window.LigasB.CASAS[k.slice(2)]; return c ? c[0] : k; };
+  window.EstadiosA = { fotoDe, construir, modelos: () => Object.keys(MODELOS).filter((m) => m.slice(0, 2) !== 'b_'), temModelo: (m) => { prepararCasasB(); return !!MODELOS[m]; }, nome: (k) => { prepararCasasB(); return NOMES[k] || ''; }, modeloDoTime, modeloDoClube, temCasa, fogos, pararFogos, cena, atual: () => ULT && Object.assign({}, ULT) };
   if (window.FutebolJS && window.FutebolJS.registrarFase) window.FutebolJS.registrarFase({ id: 'estadiosA', nome: 'Estádios do Brasileirão A', nucleoMinimo: '7.2', iniciar: async () => {}, EstadiosA: window.EstadiosA });
 })();

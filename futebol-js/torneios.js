@@ -1239,7 +1239,7 @@
       const eu = { nome: (typeof PERSONAGEM !== 'undefined' && (PERSONAGEM.apelido || PERSONAGEM.nome)) || T('Você'), posicao: posicaoJog(), numero: PERSONAGEM.numero, aparencia: api.aparenciaNaPartida() };
       const h = dados().hora, horario = h >= 6 && h < 15.5 ? 'dia' : h >= 15.5 && h < 18.4 ? 'tarde' : 'noite';
       const clima = s.clima && (s.clima.estado === 'chuva' || s.clima.chuva > 0.35) ? 'chuva' : 'seco', mm = g.r > 8;
-      return { campo: D.campo, times: [timeMotor(D, D.times[ni]), timeMotor(D, D.times[adv])], mandante: casa ? 0 : 1,
+      return { campo: D.campo, arredor: 'vila', times: [timeMotor(D, D.times[ni]), timeMotor(D, D.times[adv])], mandante: casa ? 0 : 1,
         competicao: { tipo: mm ? 'copa' : 'amistoso', nome: T(D.nome), rodada: mm ? 0 : g.r + 1, fase: mm ? (g.r === 10 ? (g.terceiro ? '3º lugar' : 'Final') : 'Semifinal') : '', mataMata: mm, jogo: 'unico', placarIda: null },
         dificuldade: 'normal', clima, gramado: 'baixo', horario, duracao: 300, usuario: eu, atributos: api.atributosJogador(), taticas: [null, null], formacoes: [null, null] };
     }

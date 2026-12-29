@@ -466,7 +466,7 @@
       XS.forEach((x, i) => ZS.forEach((z, j) => { if (x < -11 && z > 6) return; if (Math.abs(x) < 4 && j === 1) return; F.mesa2(x, z, { cor: MD, c1: (i + j) % 2 ? VM : '#b8860b', c2: (i + j) % 2 ? '#a82a22' : AM, jog: x === 7.6 && z === 7.0 }); bx(0.12, 0.1, 0.08, '#f8f6f0', x, 0.745, z - 0.2); if (j === 1) pendente(x, z, (i % 2) ? VM : AM); }));
       // ---- as paredes: o nome nas duas laterais, os cartazes dos lanches, o fliperama e as plantas
       letreiro('O', 2.4, 2.55, 3.6, 0.72, PR, AM, 'CHAPA 10', VM); letreiro('L', 3.2, 2.55, 3.6, 0.72, PR, AM, 'CHAPA 10', VM);
-      quadroItem(k, B, 'O', 6.0, 1.75, 1.1, 'duplo', AM, PR); quadroItem(k, B, 'O', -1.2, 1.75, 1.1, 'batata', CR, PR); quadroItem(k, B, 'L', 4.2, 1.75, 1.1, 'shake', '#9bd1f0', PR); quadroItem(k, B, 'L', -0.4, 1.75, 1.1, 'smash', AM, PR);
+      quadroItem(k, B, 'O', 6.0, 1.75, 1.1, 'duplo', AM, PR); quadroItem(k, B, 'O', -1.2, 1.75, 1.1, 'batata', CR, PR); quadroItem(k, B, 'L', 4.2, 1.58, 0.95, 'shake', '#9bd1f0', PR); quadroItem(k, B, 'L', -0.4, 1.75, 1.1, 'smash', AM, PR);
       bx(0.7, 1.7, 0.7, '#2a3f66', 13.5, 0, 6.2); bx(0.02, 0.4, 0.5, '#3fd0e8', 13.14, 1.1, 6.2); bx(0.72, 0.2, 0.72, AM, 13.5, 1.7, 6.2); bq(13.5, 6.2, 0.72, 0.72);
       k.planta(B, -4.4, 8.45, 1.2); k.planta(B, 4.4, 8.45, 1.2); k.planta(B, -13.4, 0.4, 1.3); k.planta(B, 13.4, 0.4, 1.3); k.planta(B, -13.4, -1.6, 1.1); k.planta(B, 13.4, 8.3, 1.2);
       dc({ x: 0, y: 0.012, z: 7.4, w: 2.2, h: 1.5, ry: 0, plano: 'h', ppm: 12, d: (g, w, h) => { pxl(g, nt(VM), 0, 0, w, h); pxl(g, nt(AM), 2, 2, w - 4, h - 4); pxl(g, nt(VM), 4, 4, w - 8, h - 8); } });

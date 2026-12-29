@@ -228,13 +228,16 @@ for (const A of s.npcs) if (A && !q.atores.includes(A) && Math.hypot(A.x - q.xc,
       talao: [(b) => { b(0.02, 0.1, 0.17, '#f4f0e4', 0, 0, 0); b(0.022, 0.1, 0.03, '#c8352b', 0, 0, -0.07); }, (A, m) => { braco(m.bracoD, 0.8, 0.12, 0.7); braco(m.bracoE, 0.7, -0.2, 0.9); }],
       caderno: [(b) => { b(0.03, 0.24, 0.18, '#2a64b8', 0, 0, 0); b(0.032, 0.2, 0.02, '#f4f4ec', 0, 0, 0.09); }, (A, m) => braco(m.bracoE, 0.5, 0.1, 1.3), 'E'],
       pao: [(b) => { b(0.16, 0.03, 0.26, '#f4f4ec', 0.03, -0.02, 0); b(0.13, 0.08, 0.2, '#c98e4a', 0.03, 0.03, 0); b(0.05, 0.012, 0.12, '#8a1f24', 0.03, 0.075, 0); }, (A, m) => { braco(m.bracoD, 1.0, 0.15, 0.55); braco(m.bracoE, 1.0, -0.15, 0.55); }],
+      carta: [(b) => { b(0.3, 0.22, 0.014, '#fbf9f1', 0.1, -0.1, 0); for (let i = 0; i < 4; i++) b(0.018, 0.15, 0.022, '#7d838d', 0.2 - i * 0.045, -0.1, 0); b(0.035, 0.035, 0.022, '#c8352b', 0.0, -0.15, 0); }, (A, m) => { braco(m.bracoD, 1.0, 0.12, 0.6); braco(m.bracoE, 0.35, -0.05, 0.2); }],   // (9.6.0) a carta de demissão (faltas.js)
       dinheiro: [(b) => { b(0.015, 0.09, 0.15, '#6fae6a', 0, 0, 0); b(0.017, 0.04, 0.04, '#e8f0d8', 0, 0, 0); }, (A, m) => braco(m.bracoD, 1.2, 0.05, 0.35)],
     };
     function segurar(A, k) {
       const D = PROP[k]; if (!D || !A) return null; const b = D[2] === 'E' ? A.m.bracoE : A.m.bracoD; if (typeof usarCotovelo === 'function') usarCotovelo(b, 0.001, 0.001);
       const G = new api.Geo(); D[0]((w, h, d, c, x, y, z) => G.box(w, h, d, c, x, y, z)); const m = G.malha(api.MAT); m.position.set(0.05, -0.4 - (b.cotovelo ? 0 : 0.28), 0); (b.cotovelo || b).add(m);
-      M.cena.objs.push(m); A.poseFn = D[1]; return m;
+      M.cena.objs.push(m); A.poseFn = D[1]; A.naMao = m; return m;
     }
+    // (9.6.0) o que a pessoa segurava vai para a mão do jogador
+    function passarCarta(A, J) { const m = A.naMao, b = J.m && J.m.bracoD; if (!m || !b) return; if (typeof usarCotovelo === 'function') usarCotovelo(b, 0.001, 0.001); m.position.set(0.05, -0.4 - (b.cotovelo ? 0 : 0.28), 0); (b.cotovelo || b).add(m); A.naMao = null; }
     // o número pintado a guache na camisa do Davi: torto e escorrido
     function numeroPintado(A) {
       const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); g.translate(32, 32); g.rotate(-0.16); g.fillStyle = '#c8352b'; g.font = 'bold 44px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(numero()), 0, 0); g.fillRect(-9, 14, 3, 12); g.fillRect(11, 13, 3, 8);
@@ -356,7 +359,7 @@ for (const A of s.npcs) if (A && !q.atores.includes(A) && Math.hypot(A.x - q.xc,
       V.rolou = hoje; if (Math.random() >= 0.45) { gravar(); return; }
       const L = elegiveis(); if (L.length) acontecer(pick(L)); else gravar();
     }
-    return { tick, _M: M, _fns: { despedida, acontecer, elegiveis, EV, ultimo, cobrarDivida, VB } };
+    return { tick, _M: M, _fns: { despedida, acontecer, elegiveis, EV, ultimo, cobrarDivida, VB, entrar, pessoa, apDe, segurar, soltar, passarCarta, braco, rodar } };
   }
 
   window.FutebolJS.registrarFase({ id: 'vidaB', nome: 'A vida na Série B', nucleoMinimo: '8.1.2', iniciar: async () => {}, criar, EV, _tx: TX });

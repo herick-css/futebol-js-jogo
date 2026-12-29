@@ -1240,7 +1240,7 @@
     // dá para começar tocando no caixa (ou no 2º caixa), sem precisar encostar no Cadu
     function podeComecar() {
       const s = S(), d = s.dados, h = hora();
-      return ehMeuEmprego() && !!dadosM().apresentou && !s.turnoMercado && (d.dia || 1) >= 2 && !fimDeSemana() && !d.trabalhouHoje && !d.precisaBanho && h >= H_TURNO - 0.25 && h < H_ULTIMO_CLIENTE && !!M.cadu;
+      return ehMeuEmprego() && !!dadosM().apresentou && !s.turnoMercado && (d.dia || 1) >= 2 && !fimDeSemana() && !d.trabalhouHoje && !d.precisaBanho && h >= H_TURNO - 0.25 && h < H_ULTIMO_CLIENTE && !!(M.cadu || M.rosa || M.subst);   // (9.6.0) o Cadu sai às 15h: com quem ficou no caixa também dá para começar (antes, chegar às 16h era falta sem saída)
     }
     async function comecarTurno() {
       const C = M.cadu; if (C) { C.conversando = true; C.andando = false; C.poseM = null; const J = S().jog; C.yawAlvo = Math.atan2(-(J.z - C.z), J.x - C.x); }
@@ -1258,7 +1258,7 @@
       if (R) {
         const C = M.cadu; if (C) C.yawAlvo = Math.atan2(-(R.z - C.z), R.x - C.x);
         R.poseM = null; R.conversando = true; R.yawAlvo = C ? Math.atan2(-(C.z - R.z), C.x - R.x) : R.yawAlvo;
-        await api.fala('cadu', R.generico ? T('Pode ir, tá liberada do expediente já.') : T('Rosa, você tá liberada do expediente já.'));
+        if (C) await api.fala('cadu', R.generico ? T('Pode ir, tá liberada do expediente já.') : T('Rosa, você tá liberada do expediente já.'));
         await api.fala('rosa', T('Beleza! Bom trabalho aí, viu?'));
         Dialogo.esconder(); R.conversando = false;
       }

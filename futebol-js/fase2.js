@@ -877,13 +877,6 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
     g.fillStyle = '#e6d9b0'; g.fillRect(0, 0, w, h); g.fillStyle = '#d9caa0'; for (let i = 0; i < 20; i++) g.fillRect((i * 29) % w, (i * 11) % 20, 2, 1);
     g.fillStyle = '#7d8c86'; g.fillRect(0, 22, w, 10); g.fillStyle = '#5f6c67'; g.fillRect(0, 22, w, 1);
   });
-  const texPortaRua = () => drawTexture(34, 43, (g, w, h) => {       // portão de ferro azul com grade: os vãos entre as barras ficam TRANSPARENTES (dá para ver o saguão por trás)
-    g.clearRect(0, 0, w, h);
-    g.fillStyle = '#243a57'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h); g.fillRect(w - 3, 0, 3, h); g.fillRect(0, h - 3, w, 3);       // moldura
-    g.fillStyle = '#2f4f74'; for (let x = 5; x < w - 4; x += 4) g.fillRect(x, 3, 2, h - 6);                                                  // barras
-    g.fillStyle = '#1c2d46'; g.fillRect(0, 14, w, 3); g.fillRect(0, 27, w, 3);                                                               // travessas
-    g.fillStyle = '#aab5c2'; g.fillRect(w - 8, 21, 3, 3);                                                                                    // fechadura
-  });
   const texPlaca = (txt, fundo, cor) => drawTexture(48, 24, (g, w, h) => { g.fillStyle = fundo; g.fillRect(0, 0, w, h); g.fillStyle = cor; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 2, w, 2); g.fillStyle = cor; g.font = 'bold 15px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 1); });
   const texCampo = () => drawTexture(48, 32, (g, w, h) => {       // pôster: campo de futebol visto de cima (listras no gramado, linhas brancas, áreas, círculo central, gols)
     for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#3f8f3a' : '#4aa043'; g.fillRect(0, Math.floor(i * h / 6), w, Math.ceil(h / 6)); }
@@ -1323,11 +1316,16 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
         for (let i = 0; i < 6; i++) { FT(0.06, 0.2, 0.28, i % 2 ? 0x8c9199 : 0x6c7279, -OUT + 0.06, 1.1 + (i >> 1) * 0.24, -4.2 + (i & 1) * 0.34 + 0.0); FT(0.02, 0.05, 0.1, 0xf2c230, -OUT + 0.1, 1.15 + (i >> 1) * 0.24, -4.2 + (i & 1) * 0.34); }
     FT(0.14, 0.62, OUT - IN, 0x9a9484, -IN, 0.31, -MID); FT(0.2, 0.06, OUT - IN, 0xb3ad9c, -IN, 0.65, -MID);               // mureta baixa no lugar do armário alto: o lado do saguão deixou de ser uma parede enorme
     T.add(LT.malha(MAT_CORES));
-    const vidroPorta = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.14), basic({ color: 0xeaf6ff })); vidroPorta.position.set(-MID, 1.07, -OUT + 0.015); T.add(vidroPorta);   // fundo claro atrás da grade, só visto de dentro (a parede interna fica em -OUT): a porta é a mesma grade azul dos dois lados
-    // a câmera do saguão fica do lado de fora, olhando para dentro: a porta da rua (portão de ferro azul com grade) fica virada para ela
-    const foraPorta = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.14), basic({ map: texPortaRua(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide })); foraPorta.rotation.y = Math.PI; foraPorta.position.set(-MID, 1.07, -OUT - 0.012); T.add(foraPorta);
-    const dentroPorta = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.14), basic({ map: texPortaRua(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide })); dentroPorta.position.set(-MID, 1.07, -OUT + 0.028); T.add(dentroPorta);   // a mesma grade azul vista de dentro
-    portas.rua = { vidro: vidroPorta, fora: foraPorta, dentro: dentroPorta };
+    const vidroPorta = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.14), basic({ color: 0x93a9b3 })); vidroPorta.position.set(-MID, 1.07, -OUT + 0.015); T.add(vidroPorta);   // fundo claro atrás da grade, só visto de dentro (a parede interna fica em -OUT): a porta é a mesma grade azul dos dois lados
+    // (9.6.0, defeito que o Herick mostrou: "fica um quadrado azul ou branco e a gente atravessa ele") O PORTÃO DA RUA. Eram dois desenhos parados no vão, que ficavam BRANCOS na saída, e o
+    //   jogador passava por dentro deles. Agora são duas folhas de grade com dobradiça, que abrem para a calçada antes de ele passar. A câmera do saguão fica do lado de fora, olhando para dentro
+    const folhas = []; for (const ld of [-1, 1]) {
+      const L = new Lote(), w = 0.82, c = -ld * w / 2, az = 0x2f5fa8, es = 0x24497f, barra = (lw, lh, lp, cor, x, y) => L.caixa(lw, lh, lp, cor, x, y, 0);
+      for (const y of [0.06, 0.74, 1.42, 2.1]) barra(w, 0.09, 0.05, es, c, y); for (const x of [-w / 2 + 0.035, w / 2 - 0.035]) barra(0.07, 2.12, 0.056, es, c + x, 1.08); for (let i = 1; i < 6; i++) barra(0.045, 2.0, 0.036, az, c - w / 2 + i * w / 6, 1.08); L.caixa(0.07, 0.12, 0.09, 0xaab5c2, c - ld * (w / 2 - 0.09), 1.12, 0);
+      const piv = new THREE.Group(); piv.position.set(-MID + ld * 0.85, 0, -OUT + 0.06); piv.add(L.malha(MAT_CORES)); T.add(piv); folhas.push({ piv, lado: ld });
+    }
+    { const L = new Lote(); L.caixa(3.6, 0.1, 1.7, 0x6b6964, -MID, -0.06, -OUT - 0.86); for (let i = 0; i < 4; i++) L.caixa(0.03, 0.012, 1.7, 0x56544f, -MID - 1.35 + i * 0.9, -0.008, -OUT - 0.86); L.caixa(3.6, 0.13, 0.12, 0x807d76, -MID, -0.07, -OUT - 1.77); T.add(L.malha(MAT_CORES)); }   // a calçada do lado de fora: quem sai pisa nela
+    portas.rua = { vidro: vidroPorta, k: 0, alvo: 0, tick(dt) { if (Math.abs(this.k - this.alvo) < 0.001) return; this.k += Math.max(-dt * 2.2, Math.min(dt * 2.2, this.alvo - this.k)); const e = this.k * this.k * (3 - 2 * this.k); for (const f of folhas) f.piv.rotation.y = -f.lado * e * 1.5; vidroPorta.visible = this.k < 0.02; } };
     const plM = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.2), basic({ map: texPlaca('LUZ', '#f2c230', '#2a1206') })); plM.rotation.y = Math.PI / 2; plM.position.set(-OUT + 0.04, 1.75, -4.03); T.add(plM);   // placa dos medidores, agora ao lado da porta
     const seta = fazSeta(); g.add(seta);
     scene.add(g);
@@ -2087,11 +2085,11 @@ body.f2Ativo #dialogo, body.f2Ativo #escolha { z-index: 21; }`;
         return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
       };
       const sair = (r) => { if (fechou) return; fechou = true; el.hidden = true; el.onclick = null; fim(r); };
-      const vagaPorId = (id) => VAGAS.find((v) => v.id === id);
-      const cardVaga = (v, botao) => '<button type="button" class="loCard loVaga" data-a="vaga" data-v="' + v.id + '"><span class="loIco">' + icoVaga(v.id) + '</span><span><h4>' + esc(tv(v.titulo)) + '</h4><p>' + esc(Tf('{0} respondeu à sua candidatura', T(v.emp))) + '</p><b class="loPaga">' + esc(v.paga()) + '</b><small>' + esc(T(v.hora)) + '</small></span></button>';
+      const vagaPorId = (id) => VAGAS.find((v) => v.id === id), fora = barrados(), abertas = VAGAS.filter((v) => !fora.includes(v.id)).length;   // (9.6.0) quem demitiu ele não contrata de novo
+      const cardVaga = (v, botao) => fora.includes(v.id) ? '<button type="button" disabled class="loCard loVaga"><span class="loIco" style="opacity:.45">' + icoVaga(v.id) + '</span><span><h4 style="opacity:.6">' + esc(tv(v.titulo)) + '</h4><p>' + esc(T(v.emp)) + '</p><small><b style="color:#8a2b20">' + esc(T(XV('Não contrata mais você', 'Won’t hire you again', 'Ya no te contrata', 'Non ti assume più', 'Ne t’embauche plus'))) + '</b></small></span></button>' : '<button type="button" class="loCard loVaga" data-a="vaga" data-v="' + v.id + '"><span class="loIco">' + icoVaga(v.id) + '</span><span><h4>' + esc(tv(v.titulo)) + '</h4><p>' + esc(Tf('{0} respondeu à sua candidatura', T(v.emp))) + '</p><b class="loPaga">' + esc(v.paga()) + '</b><small>' + esc(T(v.hora)) + '</small></span></button>';
 const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><span class="loIco">' + icoVaga(v.id) + '</span><div><h4>' + esc(tv(v.titulo)) + '</h4><p><b>' + esc(T(v.emp)) + '</b></p></div></div><p>' + esc(tv(v.desc, ...(v.descV ? v.descV() : []))) + '</p></div><div><div class="loPag"><small>' + esc(T(XV('Quanto você recebe', 'What you get paid', 'Cuánto recibes', 'Quanto guadagni', 'Ce que tu gagnes'))) + '</small><b class="loPaga">' + esc(v.paga()) + '</b><p>' + esc(v.regra()) + '</p></div><small>' + esc(T(v.hora)) + '</small>' + (btns || '') + '</div></div>';   // (8.1.2) o anúncio em duas colunas: o trabalho · o pagamento, o horário e os botões
       const janela = (url, corpo) => '<div class="pcJanela"><div class="pcAbas"><div class="pcAba">' + esc(url === 'buscador.net' ? T('Nova aba') : 'LoggedOn') + '</div></div><div class="pcUrl"><div>' + esc(url) + '</div></div><div class="pcPag">' + corpo + '</div></div>';
-      const topoLo = (sino) => '<div class="loTopo"><span class="loLogo">Logged<i>On</i></span><span class="loBusca">' + esc(T('Buscar vagas, empresas e pessoas')) + '</span>' + (sino ? '<button type="button" class="loSino pulsa" data-a="sino" aria-label="' + esc(T('Notificações')) + '">' + icoPc('sino', 20) + '<b>3</b></button>' : '<span class="loSino">' + icoPc('sino', 20) + '</span>') + '</div>';
+      const topoLo = (sino) => '<div class="loTopo"><span class="loLogo">Logged<i>On</i></span><span class="loBusca">' + esc(T('Buscar vagas, empresas e pessoas')) + '</span>' + (sino ? '<button type="button" class="loSino pulsa" data-a="sino" aria-label="' + esc(T('Notificações')) + '">' + icoPc('sino', 20) + (abertas ? '<b>' + abertas + '</b>' : '') + '</button>' : '<span class="loSino">' + icoPc('sino', 20) + '</span>') + '</div>';
       const render = () => {
         let tela = '';
         if (etapa === 'desktop') {
@@ -2103,9 +2101,9 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
         } else if (etapa === 'carrega') {
           tela = janela('loggedon.com', '<div class="pcCarrega">' + esc(T('Carregando...')) + '</div>');
         } else if (etapa === 'lo') {
-          tela = janela('loggedon.com/inicio', topoLo(true) + '<div class="loCorpo"><div class="loCard"><h4>' + esc(Tf('Olá, {0}!', nomeJog())) + '</h4><p>' + esc(T('Você tem 3 notificações novas: empresas responderam às suas candidaturas.')) + '</p><div class="loBtns"><button type="button" class="loBtn" data-a="sino">' + esc(T('Ver notificações')) + '</button></div></div><div class="loCard"><p><b>' + esc(T('Suas candidaturas')) + '</b></p><p>' + esc(T('3 enviadas · 3 respostas')) + '</p></div></div>');
+          tela = janela('loggedon.com/inicio', topoLo(true) + '<div class="loCorpo"><div class="loCard"><h4>' + esc(Tf('Olá, {0}!', nomeJog())) + '</h4><p>' + esc(fora.length ? Tf(XV('Você está procurando emprego de novo. Vagas abertas para você: {0}.', 'You’re job hunting again. Openings for you: {0}.', 'Estás buscando empleo de nuevo. Vacantes para ti: {0}.', 'Stai cercando di nuovo lavoro. Posti aperti per te: {0}.', 'Tu cherches de nouveau un emploi. Offres ouvertes pour toi : {0}.'), abertas) : T('Você tem 3 notificações novas: empresas responderam às suas candidaturas.')) + '</p><div class="loBtns"><button type="button" class="loBtn" data-a="sino">' + esc(T('Ver notificações')) + '</button></div></div><div class="loCard"><p><b>' + esc(T('Suas candidaturas')) + '</b></p><p>' + esc(fora.length ? VAGAS.filter((v) => !fora.includes(v.id)).map((v) => T(v.emp)).join(' · ') || T(XV('Nenhuma vaga na cidade agora.', 'No openings in town right now.', 'Ninguna vacante en el pueblo ahora.', 'Nessun posto in paese al momento.', 'Aucune offre en ville pour l’instant.')) : T('3 enviadas · 3 respostas')) + '</p></div></div>');
         } else if (etapa === 'notifs') {
-          tela = janela('loggedon.com/notificacoes', topoLo(false) + '<div class="loCorpo larga"><p style="margin:0"><b>' + esc(T('Notificações')) + '</b> · ' + esc(T('escolha UMA vaga para aceitar')) + '</p>' + '<div class="loVagas">' + VAGAS.map((v) => cardVaga(v)).join('') + '</div><div class="loBtns"><button type="button" class="loBtn sec" data-a="inicio">' + esc(T('Voltar')) + '</button></div></div>');
+          tela = janela('loggedon.com/notificacoes', topoLo(false) + '<div class="loCorpo larga"><p style="margin:0"><b>' + esc(T('Notificações')) + '</b> · ' + esc(abertas ? T('escolha UMA vaga para aceitar') : T(XV('Nenhuma vaga na cidade agora.', 'No openings in town right now.', 'Ninguna vacante en el pueblo ahora.', 'Nessun posto in paese al momento.', 'Aucune offre en ville pour l’instant.'))) + '</p>' + '<div class="loVagas">' + VAGAS.map((v) => cardVaga(v)).join('') + '</div><div class="loBtns"><button type="button" class="loBtn sec" data-a="inicio">' + esc(T('Voltar')) + '</button></div></div>');
         } else if (etapa === 'vaga') {
           const v = vagaPorId(sel);
           tela = janela('loggedon.com/vagas/' + v.id, topoLo(false) + '<div class="loCorpo larga"><div class="loCard">' + corpoVaga(v, '<div class="loBtns"><button type="button" class="loBtn" data-a="aceitar">' + esc(T('Aceitar esta vaga')) + '</button><button type="button" class="loBtn sec" data-a="notifs">' + esc(T('Voltar')) + '</button></div>') + '</div></div>');
@@ -2146,12 +2144,15 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
       render();
     });
   }
+  // (9.6.0, pedido do Herick) os empregos de onde ele foi demitido por faltas (faltas.js, salvo na cidade): fechados para sempre
+  const barrados = () => { try { const c = API.historia.ler('cidade') || {}; return (c.faltas && c.faltas.barrados) || []; } catch (e) { return []; } };
   async function usarPc() {
-    const J = S.jog, tinha = !!S.dados.emprego;
+    const J = S.jog, tinha = !!S.dados.emprego, jaTeve = !!S.dados.jaTeve;
     await andar(J, [[2.4, -1.5]], 1.8); J.yawAlvo = Math.PI / 2; J.pose = 'sentado'; J.digita = true; J.assento = 0.46; await esperar(500);
     const r = await abrirPc();
     J.digita = false; S.modo = 'cena'; await esperar(300);
     J.pose = 'pe'; await andar(J, [[2.4, -1.15]], 1.8);
+    if (r && !tinha && jaTeve) { gravar(S.dados.ponto || 'fim'); missao(''); await dizer(['jog', T(XV('Emprego novo. Desta vez eu não falto.', 'New job. This time I won’t skip it.', 'Empleo nuevo. Esta vez no falto.', 'Lavoro nuovo. Questa volta non manco.', 'Nouvel emploi. Cette fois, je ne manque pas.'))]); return; }   // (9.6.0) o segundo emprego, depois da demissão: não é o começo da história de novo
     if (r && !tinha) {
       // (8.16.0, defeito visto pelo Herick: "aparece uma tela única de mais 2 de tranquilo") o ganho entra na mesma pilha de avisos do resto do jogo. O primeiro emprego vale
       //   dados.tranquilo (que o Espectros lê daqui); se o jeito dele já tinha um valor guardado, esse contador não conta mais e o ganho vai direto para lá
@@ -2241,7 +2242,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
   async function sairQuarto() {
     const D = S.dados, J = S.jog;
     await andar(J, [[Q.pSaida.spot[0], Q.pSaida.spot[1]]], 2.0); J.yawAlvo = Math.PI;
-    if (!D.emprego) { await dizer(['jog', T('Antes de sair, eu preciso ver as candidaturas no computador.')]); return; }
+    if (!D.emprego && barrados().length < VAGAS.length) { await dizer(['jog', T('Antes de sair, eu preciso ver as candidaturas no computador.')]); return; }
     if (!D.roupa || D.roupa.id < 0) { await dizer(['jog', T('Eu não vou sair de pijama... Preciso me trocar.')]); return; }
     gravar('escada');
     const comer = precisaMissaoComer();                               // só no 1º dia (e enquanto ele ainda não comeu)
@@ -2844,8 +2845,8 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
   async function sairDoPredio() {
     const J = S.jog; S.fimDaFase = true; missao(''); aviso('');
     await andar(J, [[-MID, -OUT + 1.0]], 1.8); J.yawAlvo = Math.PI / 2; await esperar(300);
-    somPorta(false); { const R = S.esc.portas.rua; R.vidro.material.color.setHex(0xffffff); R.fora.material.map = null; R.fora.material.alphaTest = 0; R.fora.material.color.setHex(0xffffff); R.fora.material.needsUpdate = true; R.dentro.material.map = null; R.dentro.material.alphaTest = 0; R.dentro.material.color.setHex(0xffffff); R.dentro.material.needsUpdate = true; }
-    await andar(J, [[-MID, -OUT + 0.25]], 1.2);
+    somPorta(false); S.esc.portas.rua.alvo = 1; await esperar(620);           // (9.6.0) as duas folhas abrem para a calçada, e só então ele passa
+    await andar(J, [[-MID, -OUT - 0.75]], 1.5);
     salvarRelogio();                                              // a hora que passou aqui dentro vai junto para a cidade
     gravar('fim');
     await preto(true, 1400);
@@ -2966,7 +2967,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
       if (S.modo === 'livre') { if (S.travaPulo > 0) { S.jog.livreAndando = false; S.jog.correndo = false; } else mover(dt); }
       else if (S.jog && (S.jog.livreAndando || (S.jog.correndo && !(S.jog.rota && S.jog.rota.length)))) { S.jog.livreAndando = false; S.jog.correndo = false; }   // cena/gatilho tirou o controle: a corrida do controle livre não fica presa
       for (const A of S.elenco) tickAtor(A, S.t, dt);
-      tickViz(dt);
+      tickViz(dt); if (S.esc && S.esc.portas.rua) S.esc.portas.rua.tick(dt);   // (9.6.0) o portão da rua abre e fecha
       if (S.viz && !S.viz.oculto) { const p = !!S.viz.puxando; if (S.viz._p && !p) soltarFumaca(); S.viz._p = p; }
       fumacaTick(dt); if (S.agua) aguaTick(dt); bolaTick(dt); if (S.bicho && S.lugar === 'quarto') S.bicho.tick(dt);
       if (S.relogio && S.modo === 'livre' && !S.camEspecial && nPassos === 1) relogioTick(dt);   // o tempo anda no prédio (menos no banho, banheiro, guarda-roupa, computador...)
@@ -3099,7 +3100,7 @@ const corpoVaga = (v, btns) => '<div class="loDuas"><div><div class="loCab"><spa
         liberar();
       } else if (volta) {
         dados.luz = true; S.noTerreo = true; Musica.tocar('jazz');
-        mudarLugar('escada', -MID, -OUT + 1.1, -Math.PI / 2, 0); await preto(false, 900); liberar();
+        mudarLugar('escada', -MID, -OUT + 1.1, -Math.PI / 2, 0); { const R = S.esc.portas.rua; R.k = 0.98; R.alvo = 1; R.tick(1); R.alvo = 0; } await preto(false, 900); liberar();   // (9.6.0) o portão fecha atrás dele
       } else if (ponto === 'inicio') {
         Musica.tocar('jazz');
         const nome = nomeJog();

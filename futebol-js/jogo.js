@@ -69,7 +69,15 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.5.0';
+const VERSAO_JOGO = '9.6.0';
+// 9.6.0 (pedido do Herick): A SAÍDA DO EXPULSO, O JOGADOR CAÍDO, O ATENDIMENTO E O FAIR PLAY (socorro.js, novo; as regras e as cenas estão no cabeçalho dele). O expulso não atravessa mais a arquibancada: reclama, chora, joga a
+//   camisa no chão do lado de fora e sai pelo túnel. Quem se machuca pode não levantar (o jogo segue até a bola sair ou o ataque acabar) e sai com ajuda, de maca ou de ambulância; na falta pesada é atendido lá fora e volta. Lesão
+//   rara fora do lance (0,1%), que sobe até 33% com os maus hábitos. Fair play: a IA (50%), você ou o seu time põem a bola para fora e o adversário devolve.
+// 9.6.0 (pedidos do Herick): ANDAR NA HISTÓRIA, FALTAR AO TRABALHO E O ENTORNO DE VERDADE. Na história ninguém pula pelo mapa: ele só marca o destino. Na carreira o mapa leva até a porta do lugar e dali ele anda e
+//   interage como na história (carreira.js). "Esperar até" escolhe a hora, só no mapa (mapaIlha.js, ilhaBase.js). faltas.js (novo): cada falta custa 50 fakes, com mensagens de quem trabalha com ele, e dez seguidas dão a
+//   cena da demissão, que muda com os corações; aquele emprego fecha para sempre. A história começa com 500 fakes e a carreira com 1.000. O sintético e a quadra da cidadezinha têm em volta a cidade de verdade
+//   (cenario.js: vila) e o Amistoso escolhe o lugar pela foto (livre.js: escolherMapa; mapasFotos.js, novo). O portão do prédio é um portão (o quadrado azul saiu). As ruas voltaram ao mapa da cidadezinha, e as
+//   janelas acesas, ao da cidade grande.
 // 9.5.0 (pedido do Herick): NINGUÉM ATRAVESSA NINGUÉM NAS CENAS. A mão não entra mais na cabeça nem no tronco (o módulo Corpo confere todo boneco à vista a cada quadro: cenas, cidade, academias, comemorações e fim do
 //   jogo) e, nas cenas de gente, cada um fica no seu lugar (vestiario.js: lugares). Refeitas: a taça, a festa e a foto do título, o povo pelo mundo, a chegada, a torcida, o campo, os pênaltis, as cerimônias, a noite
 //   do Melhor do Mundo, as entrevistas, as academias, o Mestre de Clube e o sorteio da saída. Quem desce do ônibus ou do carro sai pela porta, e ninguém some antes do fim da cena.
@@ -7783,7 +7791,7 @@ function moverCamisaNaMao(p, m, t) {
 // a camisa volta no recomeço (e antes do replay: o replay mostra o lance com a camisa)
 function vestirCamisasSeAcabou() {
   if (G.state === 'celebrate' || G.state === 'goal' || G.state === 'cenaGol') return;
-  for (const p of players) if (p.semCamisa) trocarCamisa(p, false);
+  for (const p of players) if (p.semCamisa && !p.red) trocarCamisa(p, false);   // (9.6.0) o expulso que jogou a camisa fora não a veste de novo
 }
 // o AMARELO da comemoração (tirar a camisa / subir na torcida): o juiz vem até ele e mostra o cartão; segundo amarelo = vermelho
 //   (a expulsão acontece no recomeço, para não cortar a festa no meio)
@@ -8910,6 +8918,7 @@ const lamentandoNoChao = (p) => (p.lamento === 'sentado' || p.lamento === 'deita
 // A IA decide para onde ir (aiDecide) e o RITMO (andar ou correr) sai de quanto aquilo vale (querCorrer) e do fôlego.
 function aiThink(p, dt) {
   p.querCorrer = 0;
+  if (window.Socorro && G.state === 'play') { const o = window.Socorro.ia(p); if (o) return o; }   // (9.6.0) o fair play
   const des = semAmontoar(p, aiDecide(p, dt));
   // (7.6.5) quem está NA FRENTE de quem conduz, colado (no alcance do bote), tenta o desarme mesmo sem ser "o do bote" — antes
   //   ficava andando junto, de frente para ele, e ele seguia
@@ -10942,6 +10951,7 @@ function travaNoPiso(p, h, v) {
 
 function tryTackle(def, holder, dt) {
   const podeRoubar = G.state === 'play' || (KICK_STATES.includes(G.state) && holder === user);
+  if (window.Socorro && window.Socorro.intocavel(holder)) return;   // (9.6.0) fair play: ninguém dá o bote
   if (!podeRoubar || G.sp || G.kickoffPending || !holder || (holder.role === 'GK' && !holder.comPe) || holder.dash > 0 || holder.throwIn || holder.setPiece) return;
   if (holder.dribleIA && !holder.dribleIA.feito) return;   // no meio da finta da IA o marcador ainda está "comprando" o drible
   const dTk = dist2D(def, holder);
@@ -12959,6 +12969,7 @@ function kickoff(team) {
   Som.fimGol();                                    // a torcida do gol baixa quando volta para o meio
   setTimeout(Epico.montar, 600);                    // (8.1.11) o estilo e as camadas do aviso entram na página agora, não na hora do primeiro feito
   if (G.fimPendente) { fimDoTempo(); return; }     // gol no último lance: em vez da saída, o apito (do intervalo ou o final)
+  if (window.Socorro && window.Socorro.antes(() => kickoff(team))) return;   // (9.6.0) alguém caído ou expulso na comemoração: a cena vem antes da saída de bola
   G.golAutor = null; G.golGrupo = null; for (const p of players) p.celebFeita = false;
   pararGrupo(); G.celebGFeita = false; if (G.celebAuto) { user.scripted = false; G.celebAuto = null; }
   G.abracoFeito = false;
@@ -13027,6 +13038,8 @@ function foraDaArea(t, side) {
 function startRestart(kind, team, spot, motivo) {
   if (G.pen && motivo !== 'disputa') { registrarCobranca(false); return; }   // pênaltis: bola para fora = perdeu
   if (motivo !== 'disputa' && vantagemNaParada(kind, team, spot, motivo)) return;   // (8.1.5) a vantagem não veio (volta a falta) ou tem cartão guardado
+  if (motivo !== 'disputa' && window.Socorro && window.Socorro.antes(() => startRestart(kind, team, spot, motivo), kind, team)) return;   // (9.6.0)
+  const devolve = !!(window.Socorro && window.Socorro.devolvendo(team));   // (9.6.0) fair play: esta cobrança devolve a bola (não é você quem cobra)
   const aposPenalti = !!ball.penalti;             // o pênalti foi para fora: você está dentro da área
   ball.tocadaPor = null;                          // (7.6.10) quem tocou no lance anterior não vale para a reposição (o batedor marca de novo ao bater)
   if (kind === 'penalti') Torcida.pressao(team);   // (7.4.9) pênalti do visitante: a casa vaia e assobia
@@ -13081,13 +13094,13 @@ function startRestart(kind, team, spot, motivo) {
   }
   else {
     let best = null, bd = Infinity;
-    for (const p of TEAMS[team]) { if (p.role === 'GK') continue; const d = dist2D(p, S.stand); if (d < bd) { bd = d; best = p; } }
+    for (const p of TEAMS[team]) { if (p.role === 'GK' || (devolve && p === user)) continue; const d = dist2D(p, S.stand); if (d < bd) { bd = d; best = p; } }
     if (!best) best = TEAMS[team].find((p) => !p.out) || TEAMS[team][0] || null;   // time sem jogador de linha (tutorial: só o goleiro-fantasma): usa quem houver
     S.taker = best;
   }
   if (G.forcaCobrador) S.taker = G.forcaCobrador;  // disputa de pênaltis: a ordem decide
   if (!S.taker) { G.state = 'play'; return; }        // ninguém para cobrar: segue o jogo
-  if (controleDoTime() && team === 0 && S.taker.team === 0 && (S.taker.role !== 'GK' || kind === 'tiro de meta') && !G.forcaCobrador && S.taker !== user) trocarControle(S.taker, true, kind === 'tiro de meta');   // (7.4.13) time inteiro: você cobra; (7.4.16) o tiro de meta também
+  if (!devolve && controleDoTime() && team === 0 && S.taker.team === 0 && (S.taker.role !== 'GK' || kind === 'tiro de meta') && !G.forcaCobrador && S.taker !== user) trocarControle(S.taker, true, kind === 'tiro de meta');   // (7.4.13) time inteiro: você cobra; (7.4.16) o tiro de meta também
   S.taker.scripted = true;
   let ai = 0, di = 0, pi = 0;                      // vagas na área (escanteio) / fora da área (pênalti)
   for (const p of players) {
@@ -13793,6 +13806,7 @@ function aiSetPiece(p, dt) {
   if (!ready) return { vx: 0, vz: 0 };
   if (S.kind === 'penalti') { if (GOLK() && !G.pulando && GOLK().penaltiAdv(p, S, dt)) return { vx: 0, vz: 0 }; aiPenalti(p); return { vx: 0, vz: 0 }; }   // (8.14.0) contra você: a corrida até a bola e a sua defesa
   if (S.kind === 'falta' && S.dGoal < 30 && S.motivo !== 'impedimento') { aiChuteDeFalta(p); return { vx: 0, vz: 0 }; }
+  if (window.Socorro && window.Socorro.devolver(p, S)) return { vx: 0, vz: 0 };   // (9.6.0) o fair play: a bola volta para quem jogou para fora
   const R = escolherReposicao(p, S.kind === 'falta' ? 'goleiro' : S.kind);   // passe avaliado (ver escolherReposicao)
   const r = R.alvo;
   if (!r) return { vx: 0, vz: 0 };
@@ -13909,6 +13923,7 @@ function commitFoul(off, vic, info = {}) {
   G.possession = null;
   ball.vx *= 0.15; ball.vz *= 0.15; ball.vy = Math.min(ball.vy, 0);
   talvezLesionar(vic, info.tipo === 'carrinho' ? 2 : 1);   // falta pode machucar (carrinho: o dobro)
+  if (window.Socorro) window.Socorro.falta(off, vic, card, info);   // (9.6.0) falta pesada: atendido do lado de fora
   const spotF = { x: vic.x, z: vic.z };
   marcarComAtraso(() => {                           // 1,5 s para o juiz marcar: dá para ver a queda e o lance
     referee.refPose = 'apito'; referee.refPoseT = 1.3; Som.apito(0.4);
@@ -14152,17 +14167,20 @@ function expulsar(p) {
   p.out = true; p.red = true;
   const lista = TEAMS[p.team], i = lista.indexOf(p);
   if (i >= 0) lista.splice(i, 1);                   // a IA para de contar com ele
-  p.saida = { x: p.x, z: Math.sign(p.z || 1) * (HALF_W + 6) };
+  p.saida = { x: p.x, z: Math.sign(p.z || 1) * (HALF_W + Math.min(1.4, CONFIG.BOARD_GAP * 0.5)) };   // (9.6.0) até a beira do campo, do lado de dentro das placas (antes ele atravessava a arquibancada)
+  const cena = !!(window.Socorro && window.Socorro.expulso(p)); if (cena) p.saida = null;   // (9.6.0) a cena da saída vem antes de a bola voltar
+  if (cena && p.isUser && !controleDoTime()) { hideKickUI(); return; }   // (9.6.0) você: a partida acaba no fim da cena
   if (p.isUser && controleDoTime()) trocarControle(proximoControlavel(p), true);   // (7.4.13) time inteiro: o controle passa para outro
   else if (p.isUser) setTimeout(() => { if (G.state !== 'end') endMatch('expulso'); }, 1600);
 }
 
-// O expulso sai andando para fora do campo e some.
+// O expulso sai andando para fora do campo e some (9.6.0: só quando a cena do socorro.js não pode rodar).
+const _saiV = new THREE.Vector3();
 function updateExpulsos(dt) {
   for (const p of players) {
     if (!p.out || !p.saida) continue;
     p.scripted = true;
-    if (walkTo(p, p.saida.x, p.saida.z, 3, dt)) { p.mesh.raiz.visible = false; p.saida = null; p.x = 999; p.z = 999; }
+    if (walkTo(p, p.saida.x, p.saida.z, 3, dt)) { const v = _saiV.set(p.x, 1, p.z).project(camera); if (Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.2 || v.z > 1 || G.state === 'end') { p.mesh.raiz.visible = false; p.saida = null; p.x = 999; p.z = 999; } }   // (9.6.0) só some fora da tela
   }
 }
 
@@ -14180,6 +14198,7 @@ function iniciarCobrancaFalta(F) {
     iniciarReplayImpedimento(F.replayImp, () => iniciarCobrancaFalta(F));
     return;
   }
+  if (window.Socorro && window.Socorro.antes(() => iniciarCobrancaFalta(F))) return;   // (9.6.0) o expulso saindo, o atendimento: a cena vem antes da cobrança
   if (F.depois) { G.foul = null; F.depois(); return; }   // (8.1.5) o cartão da vantagem: mostra e segue a cobrança que já ia sair
   G.foul = null;
   Object.assign(ball, { x: F.spot.x, y: CONFIG.BALL_R, z: F.spot.z, vx: 0, vy: 0, vz: 0, spinSide: 0, spinVert: 0, hidden: false });
@@ -14226,7 +14245,7 @@ function cartaoDoCarrinho(p, vit) {
 // Ficou parado com a bola uns 5 s? O adversário mais perto vem e toma a bola com um desarme
 // limpo (sem falta). Mexer-se (ou tocar/chutar) zera o contador.
 function updateParadoComBola(dt) {
-  const u = user;
+  const u = user; if (window.Socorro && window.Socorro.intocavel(u)) { u.paradoT = 0; G.desarmeLimpo = null; return; }   // (9.6.0) parado com a bola porque há alguém caído: não é desarmado
   const conta = G.state === 'play' && G.possession === u && !G.sp && !G.kickoffPending && !u.throwIn && Math.hypot(u.vx, u.vz) < 0.6;
   u.paradoT = conta ? (u.paradoT || 0) + dt : 0;
   const L = G.desarmeLimpo;
@@ -16318,7 +16337,7 @@ function afastaDoGoleiro(p) {
 }
 // Seu carrinho: em direção a quem está com a bola (se perto) ou para a frente.
 function userCarrinho() {
-  if (G.state !== 'play' || user.tackleCd > 0 || user.stun > 0 || G.possession === user) return;
+  if (G.state !== 'play' || user.out || user.tackleCd > 0 || user.stun > 0 || G.possession === user) return;
   if (G.sp || (G.possession && G.possession.setPiece)) { showToast('Espere a cobrança'); return; }
   const h = G.possession;
   if (goleiroComBolaNaMao(h) && h.team === 1 && dist2D(user, h) < GK_AREA_LIVRE + 3) { showToast('Não dá para tirar agora'); return; }   // (7.2.0) bola na mão do goleiro
@@ -16345,7 +16364,7 @@ function requestBall() {
 }
 
 function tryUserTackle() {
-  if (G.state !== 'play' || user.tackleCd > 0 || user.stun > 0) return;
+  if (G.state !== 'play' || user.out || user.tackleCd > 0 || user.stun > 0) return;
   const h = G.possession;
   if (!h || h.team === 0) return;
   const d = dist2D(user, h);
@@ -18366,7 +18385,7 @@ function computeMode() {
   if (GOLK()) { const mg = GOLK().modo(); if (mg) return mg; }   // (8.14.0) ALTO/BAIXO, TOMAR A BOLA, AGARRAR/SOCAR, ORIENTAR...
   if (G.celebG && (G.state === 'celebrate' || G.state === 'goal')) return 'celebG';   // (8.19.0) só o PULAR
   if (G.state === 'celebrate') return G.celebAuto || G.celebGFeita ? 'none' : 'celebrate';
-  if (G.state !== 'play' || G.espectador) return 'none';
+  if (G.state !== 'play' || G.espectador || user.out) return 'none';   // (9.6.0) user.out: caído ou sendo atendido lá fora
   if (G.possession === user) return user.throwIn ? 'throw' : G.kickoffPending ? 'kickoff' : user.role === 'GK' && !user.comPe ? 'goleiro' : (G.sp ? 'setpiece' : 'ball');   // (7.4.16) goleiro: PASSAR / LANÇAR; (7.4.17) com a bola no pé: como jogador de linha
   if (G.possession && G.possession.team === 0) return 'team';
   if (G.possession && G.possession.team === 1) return goleiroComBolaNaMao(G.possession) ? 'none' : 'defend';   // (7.6.5) goleiro com a bola na mão: sem DESARMAR/CARRINHO (não dá para tomar dele)
@@ -18702,7 +18721,7 @@ function fimDoTempo() {
 //   no 1º tempo e os botões "Começar o 2º tempo" e, quando quem abriu a partida deixa (a partida livre: Historia.partida com
 //   podeSalvar), "Salvar e sair" — guarda a partida (estadoDoIntervalo) para continuar o 2º tempo depois.
 function intervalo() {
-  G.fimPendente = false;
+  G.fimPendente = false; if (window.Socorro) window.Socorro.resolver();   // (9.6.0) quem estava caído ou lá fora volta (ou é trocado) antes da saída para o vestiário
   G.state = 'intervalo'; G.intT = 0; G.intBanner = false; G.intCorte = true; G.intFase = 0; G.intTela = false;
   G.targetScale = G.timeScale = 1;
   if (G.kick) G.kick = null;
@@ -19065,7 +19084,7 @@ function lanceAcabou() {
 //            as poses de derrota (mão na cintura, sentado, deitado). Empate: todos dão tchau.
 // ---------------------------------------------------------------------
 function apitoFinal() {
-  G.fimPendente = false;
+  G.fimPendente = false; if (window.Socorro) window.Socorro.resolver(true);   // (9.6.0)
   G.fimPula = !!(PARTIDA && PARTIDA.campo.semTorcida);   // sem torcida: no lugar do tchau, quem ganha (ou todos, se empatar) fica pulando
   G.state = 'fim'; G.fimT = 0; G.fimCorte = true; G.fimFase = -1; G.fimBanner = false; G.fimModo = null; G.fimIni = null; G.fimTom = null;
   G.targetScale = G.timeScale = 1;
@@ -19575,6 +19594,7 @@ function atualizarMonte() {
 }
 
 function endMatch(motivo) {
+  if (window.Socorro) window.Socorro.resolver(true);   // (9.6.0)
   if (EventoRaro.ativo()) { EventoRaro.limpar(); $('cineLabel').textContent = ''; setLetterbox(false); }   // (8.0.8) o jogo acabou no meio do evento
   G.state = 'end';
   G.pulando = false;
@@ -20288,6 +20308,7 @@ function cameraGoal() {
     return { px: p.x + vx * 6.5, py: 2.8, pz: p.z + vz * 6.5, tx: p.x, ty: 1.0, tz: p.z };
   }
   if (cam.mode === 'tv' && G.state === 'celebrate' && user && !user.out) return cameraTVComemoracao();   // zoom em você a comemoração inteira, correndo ou já dançando
+  if (window.Socorro && window.Socorro.semCamera()) return cameraTV();   // (9.6.0) você caído ou sendo atendido lá fora: a câmera acompanha a bola
   if (cam.mode === 'tv' && !tvEmTerceira()) return cameraTV();   // (7.4.14); (7.4.15) bola parada: 3ª pessoa
   const fx = Math.cos(cam.yaw), fz = Math.sin(cam.yaw);
   let back = c.back * AJ.camDist, h = c.height * AJ.camAlt + (cam.mode === 'livre' ? cam.livreH || 0 : 0), ahead = c.ahead;   // distância e ângulo (altura relativa ao alvo) da câmera; camH = sobe/desce a câmera inteira (mantém o ângulo)
@@ -21098,6 +21119,7 @@ function syncMeshes(dt) {
   if (showDr) dribbleRing.position.set(G.dribbleOpp.x, 0.04, G.dribbleOpp.z);
   dribbleRing.visible = showDr;
   for (const o of officials) if (o.role === 'AR') balancoDeFora(o.mesh, o, dt);   // (8.0.32) bandeirinha esbarrado cambaleia
+  if (window.Socorro) window.Socorro.desenhar();   // (9.6.0) por último: quem está caído ou sendo atendido, e os atores da cena
 }
 
 // ---------------------------------------------------------------------
@@ -21122,7 +21144,7 @@ function stepGame(dt, rdt) {
   if (G.voando) andarVoadores(rdt || dt);
   atualizarPenaltis(dt);
   verificarFimDeTempo(dt);
-  EventoRaro.checar();                              // (8.0.8) o evento raro do jogo (se tiver e for a hora)
+  G.dtPasso = dt; EventoRaro.checar();              // (8.0.8) o evento raro do jogo (se tiver e for a hora)
   if (G.state === 'evento') return;                 // começou agora: o resto do passo fica para depois da cena
   if (G.userRequest > 0) G.userRequest -= dt;
   keyboardAim(rdt);
@@ -21971,7 +21993,7 @@ function construirQuadraFutsal(op) {
 
 // Estádio de novo (campo novo, cores de torcida novas, mais ou menos gente).
 let ESTADIO_CHAVE = '';                            // (8.0.53) o estádio que está montado agora (para reaproveitar na troca de uniforme)
-function chaveEstadio() { try { const c = PARTIDA.campo || {}, m = PARTIDA.timesObj && PARTIDA.timesObj[PARTIDA.mandante || 0]; return [c.estadio || 'arena', c.modelo || '', c.visual || '', c.nome || '', c.gramado || '', PARTIDA.horario || '', PARTIDA.clima || '', m ? m.nome : ''].join('|'); } catch (e) { return ''; } }
+function chaveEstadio() { try { const c = PARTIDA.campo || {}, m = PARTIDA.timesObj && PARTIDA.timesObj[PARTIDA.mandante || 0]; return [c.estadio || 'arena', c.modelo || '', c.visual || '', c.nome || '', PARTIDA.arredor || '', c.gramado || '', PARTIDA.horario || '', PARTIDA.clima || '', m ? m.nome : ''].join('|'); } catch (e) { return ''; } }
 function montarEstadio(op) {
   /* 'futsal' usa buildArredores('society') com visual próprio */
   // (8.0.53, pedido do Herick: "para sair da tela do uniforme está demorando muito") Na tela de enfrentamento, trocar o uniforme monta a
@@ -22181,7 +22203,7 @@ function buildArredores(tipo, op) {
   const postesM = Ep.malha(MAT_CORES); ESTADIO.add(postesM); freeze(postesM); POSTES_MESH = postesM;
   for (const s of [-1, 1]) { const m = EpF[s].malha(MAT_CORES); ESTADIO.add(m); freeze(m); FUNDO_GRADE[s].postes = m; }
   lampadasMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-  if (novo) try { const DX = { X, Z, Zn, ALT, Lp, compr, cidade, terra: !!(PARTIDA.campo.aparencia && PARTIDA.campo.aparencia.padrao === 'terra') }; if (varzea) window.Cenario.varzea(DX); else window.Cenario.urbano(DX); } catch (e) { console.warn('[Cenário] arredores:', e); }   // (8.12.0)
+  if (novo) try { const DX = { X, Z, Zn, ALT, Lp, compr, cidade, terra: !!(PARTIDA.campo.aparencia && PARTIDA.campo.aparencia.padrao === 'terra') }; if (varzea) window.Cenario.varzea(DX); else if (PARTIDA.arredor === 'vila' && window.Cenario.vila) window.Cenario.vila(DX); else window.Cenario.urbano(DX); } catch (e) { console.warn('[Cenário] arredores:', e); }   // (8.12.0)
   const lamp = Lp.malha(lampadasMat); ESTADIO.add(lamp); freeze(lamp);
   // Torcida em pé do lado de fora da tela (e sentada/em pé na arquibancadinha). Popularidade
   // decide quanta gente: na várzea bem menos que num estádio.
@@ -23069,7 +23091,7 @@ function atualizarBanco(dt) {
   let alguemEsperando = false;
   // (7.4.19) no INTERVALO e no FIM (as cenas da saída pelo túnel) quem esperava para entrar, aquecendo no meio-campo bem na boca
   //   do túnel, volta sentado ao banco na hora (não aparece aquecendo na cena); na volta do 2º tempo, se a troca continua na fila, volta à linha
-  const naCena = G.state === 'intervalo' || G.state === 'fim' || G.state === 'end';
+  const naCena = G.state === 'intervalo' || G.state === 'fim' || G.state === 'end' || (window.Socorro && window.Socorro.naBoca());   // (9.6.0) e quando alguém sai de maca ou expulso pelo túnel
   for (let n = reservasBanco.length - 1; n >= 0; n--) {
     const d = reservasBanco[n];
     // Já entrou em campo (saiu da lista de reservas): o boneco some (o jogador de verdade assume).
@@ -23112,7 +23134,7 @@ const PLACA_SEG = 2.6, PLACA_BAIXA = 0.6;                              // cada p
 const postoDoQuarto = () => ({ x: 3.4, z: -(HALF_W + 2.7) });
 const meioDoQuarto = () => ({ x: 0, z: -(HALF_W + LADO_BANCO.placaTroca) });
 function atualizarQuarto(dt, alguemEsperando) {
-  const some = !PARTIDA || ehSociety() || G.state === 'menu' || (TUNEL.grupo && TUNEL.grupo.visible) || !!GANCHO_RENDER;
+  const some = !PARTIDA || ehSociety() || G.state === 'menu' || (TUNEL.grupo && TUNEL.grupo.visible) || !!GANCHO_RENDER || !!(window.Socorro && window.Socorro.naBoca());   // (9.6.0) na várzea, alguém saindo pelo portão
   if (some) { if (quartoArbitro) quartoArbitro.raiz.visible = false; Q4.pronto = false; return; }
   const q = garantirQuartoArbitro();
   if (!Q4.pronto || Q4.campo !== PARTIDA) { const P0 = postoDoQuarto(); Q4.x = P0.x; Q4.z = P0.z; Q4.ang = Math.PI / 2; Q4.pronto = true; Q4.campo = PARTIDA; }
@@ -23233,9 +23255,11 @@ function lesionar(p, grav) {
   showToast((p.voce ? 'Você se machucou' : p.name + ' se machucou') + ' (lesão ' + L.tipo + ')', p.team === 0 ? 'bad' : '');
   if (L.tipo === 'leve') {
     if (p.voce) { p.staminaMax = 0.7; p.stamina = Math.min(p.stamina, 0.7); } else p.speedMul *= 0.92;
+    if (window.Socorro) window.Socorro.lesionou(p, L);   // (9.6.0) pode ficar no chão pedindo atendimento
     return;
   }
   p.speedMul *= 0.7; p.mancando = true;
+  if (window.Socorro && window.Socorro.lesionou(p, L)) return;   // (9.6.0) não levantou: a troca sai depois do atendimento (maca, ambulância...)
   pedirSubstituicao(p.team, p, 'lesão', true);
 }
 // Você correndo SEM FÔLEGO: lesão muscular (bem rara com autocuidado alto). O juiz para o jogo.
@@ -23749,7 +23773,9 @@ const EventoRaro = (() => {
     G.state = 'play';
     startRestart('falta', team, spot, 'evento');                              // a bola volta para quem tinha a posse
   }
-  return { novaPartida, forcar, checar, atualizar, depoisDoDesenho, camera: cameraAlvo, terminar, limpar, ativo, get estado() { return { pend, ev: ev ? { tipo: ev.tipo, fase: ev.fase, t: +ev.t.toFixed(2) } : null }; } };
+  // (9.6.0) as cenas do socorro.js (o expulso, o atendimento) usam este mesmo estado 'evento': com uma delas na tela, tudo passa para lá
+  const SOC = () => (window.Socorro && window.Socorro.ativo() ? window.Socorro : null), ou = (f, nome) => (...a) => { const s = SOC(); return s ? s[nome](...a) : f(...a); };
+  return { novaPartida: () => { novaPartida(); if (window.Socorro) window.Socorro.novaPartida(); }, forcar, checar: () => { if (window.Socorro) window.Socorro.passo(G.dtPasso || 0); if (G.state !== 'evento') checar(); }, atualizar: ou(atualizar, 'atualizar'), depoisDoDesenho: () => { if (!SOC()) depoisDoDesenho(); }, camera: ou(cameraAlvo, 'camera'), terminar: ou(terminar, 'terminar'), limpar: ou(limpar, 'limpar'), ativo: () => ativo() || !!SOC(), get estado() { return { pend, ev: ev ? { tipo: ev.tipo, fase: ev.fase, t: +ev.t.toFixed(2) } : null }; } };
 })();
 // Câmera da troca: na placa; depois acompanha quem sai; no "toca aqui", todos com o banco atrás.
 function cameraSubstituicao() {
@@ -27066,13 +27092,13 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('mundialClubes mundialCarreira mundialTema mundialLivre mestreMundial comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar quadras '
+  const TODOS = ('socorro mapasFotos mundialClubes mundialCarreira mundialTema mundialLivre mestreMundial comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar quadras '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
     + 'sorteio esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
-    + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest npcMotor irmaos violeta indigo breno '
+    + 'transferencias treino treinoCT treinoCampo uniformes valdemar penaltis varzea faltas vidaB vizinho vooMetro crimesMetro crimesFalas resenhaVest npcMotor irmaos violeta indigo breno '
     + 'cenario mestreCenarios mestreForaCampo mestreMiudezas mestre mestreNucleo mestreEventos mestreMapa mestrePredios mestreCidade mestreCenas mestrePaineis mestreJogo mestreVida mestreImprensa mestrePerguntas mestreHistorias mestreTreino mestreAnuncio mestreExtras mestreIntervalo mestrePrancheta mestreAvisos mestreLances mestrePerguntas2 mestreFalas mestreReacoes mestreVariantes mestreSituacoes mestreSituacoes2 mestreSituacoes3 mestreHumor mestreNegocio mestreCamisa mestreRoteiros mestreRoteiros2 mestreTitular veiculos concessionaria premiacao melhorMundo mdoReacoes presidente feminino femininoTextos').split(' ');
   async function guardarTudo() {
     if (!CacheArq.ativo || guardarTudo.on || (navigator.connection && navigator.connection.saveData)) return 0; guardarTudo.on = true; let n = 0;
@@ -28285,7 +28311,7 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
     if (emCena) return;
     emCena = true; salvar(); PERSONAGEM.ativo = true; Retomada.abrir(SLOT_HISTORIA);
     Cena.entrar();
-    const H0 = { cidade: { modoCarreira: { etapa: 'inicio', v: 1 }, ponto: 'chegada', fakes: 150, hora: 8 } };
+    const H0 = { cidade: { modoCarreira: { etapa: 'inicio', v: 1 }, ponto: 'chegada', fakes: 1000, hora: 8 } };
     try { HistoriaSave.limpar(); HistoriaSave.gravar('cidade', H0.cidade); } catch (err) { console.warn('[save inicial da carreira]', err); }
     if (SLOT_HISTORIA >= 1) {
       try {
@@ -28818,6 +28844,7 @@ Fases.carregar('cenario').catch((e) => console.warn('[Cenário] cenario.js não 
 Fases.carregar('estadiosA').catch((e) => console.warn('[Estádio A] estadiosA.js não veio:', e));   // os estádios do Brasileirão A (antes da 1ª partida de lá)
 Fases.carregar('uniformes').catch((e) => console.warn('[Uniformes] uniformes.js não veio:', e));   // o desenho das camisas dos times do Brasileirão A e B
 for (const f of ['comemoraGrupo', 'comemoraPassos']) Fases.carregar(f).catch((e) => console.warn('[Comemorações] ' + f + '.js não veio (ficam as solo):', e));   // (8.19.0) as 30 em grupo
+Fases.carregar('socorro').then(() => { if (PARTIDA) window.Socorro.novaPartida(); }).catch((e) => console.warn('[Socorro] socorro.js não veio (fica a saída simples):', e));   // (9.6.0) o expulso, o caído, o atendimento e o fair play
 Fases.carregar('arbitragem').then(() => { if (PARTIDA) Arbitragem.montarCabine(temVar()); }).catch((e) => console.warn('[VAR] arbitragem.js não veio (as decisões valem, sem a cena):', e));   // (8.1.5)
 const Cosmeticos = { pronto: Fases.carregar('cosmeticos').then(() => { ajustarCortePersonagem(); return Fases.carregar('bolasMetro').then(() => { FutebolCosmeticos.reaplicarBola(); }, (e) => console.warn('[Cosméticos] bolasMetro.js não veio (as bolas ficam nas de triângulos):', e)); /* (8.1.4) */ }, (e) => console.warn('[Cosméticos] cosmeticos.js não veio:', e)) };
 

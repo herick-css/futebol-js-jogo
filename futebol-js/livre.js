@@ -24,7 +24,8 @@
                       formato da de verdade: fases prévias em ida e volta, 8 grupos de 4 (turno e returno, os 2 primeiros passam),
                       mata-mata em ida e volta e a final em jogo único num estádio neutro. A vinheta, a música e a tela do confronto
                       com o tema da copa ficam no libertadores.js. Fica salva.
-       Amistoso ..... qualquer time do Brasil, da Europa ou da América do Sul contra qualquer outro, no estádio que você quiser.
+       Amistoso ..... qualquer time do Brasil, da Europa ou da América do Sul contra qualquer outro, no lugar que você quiser: (9.6.0) depois dos times, a escolha do
+                      mapa com a foto de cada um (escolherMapa; as fotos no mapasFotos.js). A várzea, o sintético e o futsal também escolhem entre os deles.
        Várzea ....... os 10 times do Campeonato de Várzea, no campo de terra da cidadezinha.
        Sintético .... os clubes do Brasil, da Europa e da América do Sul no society (6 x 6), num tempo só e sem a abertura.
        Futsal ....... os clubes do Brasil, da Europa e da América do Sul na quadra (6 x 6), sem a abertura.
@@ -123,6 +124,14 @@
 #livre .lvAbas { display: flex; gap: 6px; margin: 0 0 10px; flex-wrap: wrap; }
 #livre .lvAbas .pxBtn { width: auto; min-width: 110px; min-height: 36px; font-size: 12px; }
 #livre .pxBtn.on { border-image-source: var(--sp-grama); }
+#livre .lvAbasM { gap: 4px; } #livre .lvAbasM .pxBtn { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 6px; font-size: 11px; }
+#livre .lvFixo { position: sticky; top: -10px; z-index: 2; background: #2f150b; padding-top: 4px; }
+#livre .lvMapas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+#livre .lvMapas.poucos { grid-template-columns: repeat(3, 1fr); }
+#livre .lvMapa { position: relative; display: block; box-sizing: border-box; min-width: 0; aspect-ratio: 16 / 9; min-height: 84px; margin: 0; padding: 0; overflow: hidden; border: 2px solid var(--mx-ink); outline: 2px solid transparent; background: #2b3a22; color: #fff; cursor: pointer; touch-action: pan-y; }
+#livre .lvMapa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } #livre .lvMapa:active, #livre .lvMapa:focus-visible { outline-color: var(--mx-laranja); }
+#livre .lvMapa b { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 7px 5px; font: 700 12px/1.15 var(--font-body); text-align: left; overflow-wrap: anywhere; background: linear-gradient(rgba(12,8,4,0), rgba(12,8,4,.86) 55%); text-shadow: 0 1px 0 #000; }
+#livre .lvMapa .n { position: absolute; right: 5px; top: 5px; padding: 3px 5px; font: 700 12px/1 var(--font-body); font-style: normal; background: rgba(12,8,4,.72); } #livre .lvMapa .ca { position: absolute; left: 5px; top: 5px; padding: 4px; background: var(--mx-laranja); color: var(--mx-ink); line-height: 0; } #livre .lvMapa .ca svg { width: 12px; height: 12px; }
 #livre .lvCard { --p: var(--p2, 2px); box-sizing: border-box; padding: 6px 8px; margin: 0 0 10px; border: solid transparent; border-width: calc(var(--p) * 7);
   border-image: var(--sp-escuro) 7 fill / calc(var(--p) * 7) stretch; image-rendering: pixelated; }
 #livre .lvCard h3 { margin: 0 0 6px; font: 700 13px/1.2 var(--font-display); letter-spacing: .08em; color: var(--mx-laranja); display: flex; align-items: center; gap: 6px; }
@@ -1442,13 +1451,13 @@
   function montarCfg(J) {
     const c = J.cfg, vc = voceDe(c);
     const tA = motor(J.a, J.S, c.pos), tB = motor(J.b, J.S);
-    const campo = J.campo === 'society' ? 'society' : J.campo === 'futsal' ? 'futsal' : J.campo === 'varzea' ? 'varzeaCidade'
+    const campo = J.campo && J.campo !== 'serieA' ? campoDoMapa(J.campo)   // (9.6.0) o mapa escolhido na foto
       : (typeof CAMPOS !== 'undefined' && CAMPOS.serieA && EA() ? Object.assign({}, CAMPOS.serieA, { modelo: J.modelo || modeloCasa(J.casa ? J.a : J.b) }, J.telao ? { telao: J.telao } : null) : 'oficial');
     const usuario = Object.assign({ posicao: c.pos || 'FWD' }, vc.aparencia ? { nome: vc.nome, numero: vc.numero, aparencia: vc.aparencia } : {});
-    return { neutro: !!J.neutro, campo, times: [tA, tB], mandante: J.casa ? 0 : 1, fogos: !!J.fogos && typeof campo === 'object',
+    return { neutro: !!J.neutro, campo, arredor: J.arredor || null, times: [tA, tB], mandante: J.casa ? 0 : 1, fogos: !!J.fogos && typeof campo === 'object',
       competicao: Object.assign({ tipo: 'amistoso', nome: T('Amistoso'), rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null }, J.comp || {}),
       dificuldade: c.dif || 'normal', clima: climaDe(c), gramado: 'baixo', horario: horarioDe(c, J.rodada), duracao: Number(c.dur) || 300, genero: FG() ? 'F' : 'M', usuario, taticas: [null, null], formacoes: [null, null],
-      comemoracoes: [c.celeb1 || 'aviao', c.celeb2 || 'joelhada'], bola: c.bola || '', kits: J.kits || null, regras: J.campo === 'society' ? { tempos: 1 } : undefined,   // o sintético é um tempo só
+      comemoracoes: [c.celeb1 || 'aviao', c.celeb2 || 'joelhada'], bola: c.bola || '', kits: J.kits || null, regras: /^(society|futsalEscola)$/.test(J.campo || '') ? { tempos: 1 } : undefined,   // o sintético é um tempo só
       controleTime: c.controle === 'time',
       estTorneio: J.S && J.S.est ? { est: J.S.est, k: [J.a, J.b], copa: !!(J.comp && (J.comp.mataMata || /copa|champ|liberta/i.test(J.comp.tipo || ''))) } : null };   // (7.6.6) gols/assistências do campeonato na cena depois do gol   // (7.4.13) controlar o time inteiro (só aqui; o modo história nunca manda)   // (7.4.10) as comemorações, a bola e os uniformes escolhidos
   }
@@ -1530,6 +1539,7 @@
   }
   async function jogar(J, retomar) {
     try { await telaAnuncioHerick(); } catch (e) { console.warn('[Livre] tela do Herick:', e); }
+    if (J.arredor === 'vila') try { await Fases.carregar('ilhaBase'); await Fases.carregar('ilhaVila'); } catch (e) { console.warn('[Livre] a planta da cidadezinha:', e); }   // (9.6.0) o entorno de verdade usa a planta do mapa
     const cfgE = montarCfg(J);
     if (retomar) { if (retomar.clima) cfgE.clima = retomar.clima; if (retomar.horario) cfgE.horario = retomar.horario; }
     jogouNaSessao = true;
@@ -1688,7 +1698,7 @@
   const suave = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
   async function abertura(J, cfgE) {
     const modo = J.cfg.abertura || 'completa';
-    if (modo === 'nenhuma' || J.campo === 'society' || J.campo === 'futsal') { await SaidaBola.preparar(); await preto(false, 600); return; }   // sintético e futsal: direto para o jogo   // (9.2.0) só com o sorteio da saída (a Historia.partida roda a cena montada aqui)
+    if (modo === 'nenhuma' || /^(society|futsal|futsalEscola|varzeaBairro|terrao|estadio)$/.test(J.campo || '')) { await SaidaBola.preparar(); await preto(false, 600); return; }   // sintético e futsal: direto para o jogo   // (9.2.0) só com o sorteio da saída (a Historia.partida roda a cena montada aqui)
     const E = EA(), A = E && typeof ESTADIO_A !== 'undefined' && ESTADIO_A ? E.atual() : null;
     const est0 = G.state, salvos = players.concat(officials).map((p) => ({ p, x: p.x, z: p.z, a: p.angle })), bolaV = ball.mesh.visible, bolaH = ball.hidden;
     G.state = 'menu'; G.semNomes = true; ball.mesh.visible = ball.shadow.visible = false; ball.hidden = true;   // sem os nomes em cima das cabeças, sem a bola (7.5.4: o "hidden" segura) e sem o círculo do jogador
@@ -2111,6 +2121,42 @@
     return (await escolha(el)).a;
   }
 
+  // ============================================================================================ (9.6.0, pedido do Herick) ONDE VAI SER O JOGO: os mapas, com a foto de cada um
+  //   "Pegue todos os mapas que temos, todo tipo de quadra; na escolha, dê as opções com uma foto de como é o cenário. Minimalista, compacto, design clean."
+  //   - Depois dos dois times. No Amistoso, tudo (os estádios do mundo, os de 11 e de 7, a várzea, o sintético e a quadra); em Várzea, Sintético e Futsal, só os daquele tipo.
+  //   - Um toque na foto escolhe e segue. O campo do time da casa vem primeiro, com a casinha.
+  //   - As fotos ficam no mapasFotos.js (id do mapa: imagem), baixado aqui. Mapa sem foto aparece só com o nome.
+  //   - MAPAS: [id, aba, nome, jogadores, o campo do jogo (J.campo) e o que mais o J leva]. Os estádios vêm todos do estadiosA.js (id = o modelo dele).
+  const XM = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
+  const TXM = { onde: XM('Onde vai ser o jogo?', 'Where will you play?', '¿Dónde se juega?', 'Dove si gioca?', 'Où se joue le match ?'), casa: XM('Em casa', 'Home', 'En casa', 'In casa', 'À domicile'), br: XM('Brasil', 'Brazil', 'Brasil', 'Brasile', 'Brésil'), eu: XM('Europa', 'Europe', 'Europa', 'Europa', 'Europe'), sul: XM('América do Sul', 'South America', 'Sudamérica', 'Sudamerica', 'Amérique du Sud'), varzea: 'Várzea', sintetico: 'Sintético', futsal: 'Futsal' };
+  const MAPAS = [
+    ['oficial', 'br', XM('Estádio Oficial', 'Official Stadium', 'Estadio Oficial', 'Stadio Ufficiale', 'Stade Officiel'), 11, 'oficial'], ['serieB', 'br', XM('Estádio do Brasileirão B', 'Brasileirão B Stadium', 'Estadio del Brasileirão B', 'Stadio del Brasileirão B', 'Stade du Brasileirão B'), 11, 'serieB'], ['estadio', 'br', XM('Estádio de 7', '7-a-side Stadium', 'Estadio de 7', 'Stadio a 7', 'Stade à 7'), 7, 'estadio'],
+    ['varzeaCidade', 'varzea', XM('Campo da cidadezinha', 'Small-town pitch', 'Cancha del pueblo', 'Campo del paese', 'Terrain du village'), 7, 'varzea'], ['varzea', 'varzea', XM('Campo do bairro', 'Neighborhood pitch', 'Cancha del barrio', 'Campo del quartiere', 'Terrain du quartier'), 7, 'varzeaBairro'], ['terrao', 'varzea', XM('Terrão', 'Dirt pitch', 'Potrero', 'Campo di terra', 'Terrain en terre'), 7, 'terrao'],
+    ['sintBairro', 'sintetico', XM('Sintético da cidade', 'City turf', 'Sintético de la ciudad', 'Sintetico di città', 'Synthétique de la ville'), 6, 'society'], ['sintVila', 'sintetico', XM('Sintético da cidadezinha', 'Small-town turf', 'Sintético del pueblo', 'Sintetico del paese', 'Synthétique du village'), 6, 'society', { arredor: 'vila' }],
+    ['futBairro', 'futsal', XM('Quadra da cidade', 'City court', 'Cancha de la ciudad', 'Campetto di città', 'Terrain de la ville'), 6, 'futsal'], ['futVila', 'futsal', XM('Quadra da cidadezinha', 'Small-town court', 'Cancha del pueblo', 'Campetto del paese', 'Terrain du village (futsal)'), 6, 'futsal', { arredor: 'vila' }], ['futEscola', 'futsal', XM('Quadra da escola', 'School court', 'Cancha de la escuela', 'Campetto della scuola', 'Terrain de l’école'), 5, 'futsalEscola'],
+  ].map(([id, aba, nome, n, campo, mais]) => ({ id, aba, nome, n, campo, mais: mais || null }));
+  const EST_EU = ' castellana tresAneis olas arco vertical municipal theatre kop bowl masts wall towns brick parcCapitale velodrome grandStade stadeMunicipal stadeVille arenaIsar suedwand arenaRhein knappenArena stadtStadion altesStadion scala olimpicoRoma vulcano torinoArena comunale stadioCitta vecchioStadio ';
+  const EST_SUL = ' bombonera pista cilindro macul cordillera altiplano cerros valle caribe cancha diablo nuevoGasometro bosquePlatense coloso gigante kempes canchaAR arenaCruzada canchaCL canchaBO tahuichi potosino canchaCO pascual palmaseca galeras ';
+  const abaDoEstadio = (m) => (EST_EU.indexOf(' ' + m + ' ') >= 0 ? 'eu' : EST_SUL.indexOf(' ' + m + ' ') >= 0 ? 'sul' : 'br');
+  const estadioMapa = (m, aba) => ({ id: m, aba: aba || abaDoEstadio(m), nome: nomeEstadio(m), n: 11, campo: 'serieA', modelo: m });
+  const CASINHA = '<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v1h1v1h1v1h1v1h1v1h-1v4h-2v-3h-3v3h-2v-4h-1v-1h1v-1h1v-1h1v-1h1z"/></svg>';
+  async function escolherMapa(tipo, a) {                                  // devolve o mapa escolhido, ou null (Voltar)
+    let F = {}; try { F = (await Fases.carregar('mapasFotos')).FOTOS || {}; } catch (e) { console.warn('[Livre] mapasFotos.js:', e); }
+    const amistoso = tipo === 'amistoso', mc = amistoso && EA() ? modeloCasa(a) : '', abas = amistoso ? ['br', 'eu', 'sul', 'varzea', 'sintetico', 'futsal'] : [tipo], base = (m) => (EA() && EA().fotoDe ? EA().fotoDe(m) : m);
+    const L = MAPAS.filter((m) => abas.includes(m.aba)); let aba = abas[0];
+    if (amistoso && EA()) { const E = EA().modelos().map((m) => estadioMapa(m)); if (mc) { const i = E.findIndex((m) => m.id === mc), c = i >= 0 ? E.splice(i, 1)[0] : estadioMapa(mc, abaDoEstadio(base(mc))); c.casa = true; E.unshift(c); aba = c.aba; } L.unshift(...E.filter((m) => m.casa)); L.push(...E.filter((m) => !m.casa)); }
+    const cartao = (m) => { const f = F[m.id] || F[base(m.id)], n = T(m.nome); return '<button type="button" class="lvMapa" data-k="' + escH(m.id) + '" aria-label="' + escH(n + ', ' + m.n + ' x ' + m.n) + '">' + (f ? '<img src="' + f + '" alt="" decoding="async">' : '') + (m.casa ? '<i class="ca" title="' + escH(T(TXM.casa)) + '">' + CASINHA + '</i>' : '') + (m.n < 11 ? '<i class="n">' + m.n + ' x ' + m.n + '</i>' : '') + '<b>' + escH(n) + '</b></button>'; };
+    const el = tela('<div class="lvCaixa"><div class="lvFixo">' + topo(T(TXM.onde)) + (abas.length > 1 ? '<div class="lvAbas lvAbasM">' + abas.map((k) => '<button type="button" class="pxBtn" data-aba="' + k + '">' + escH(T(TXM[k])) + '</button>').join('') + '</div>' : '') + '</div><div class="lvMapas"></div></div>'), g = el.querySelector('.lvMapas');
+    const por = (k) => { aba = k; g.innerHTML = L.filter((m) => m.aba === k).map(cartao).join(''); g.classList.toggle('poucos', g.children.length < 5); el.scrollTop = 0; for (const b of el.querySelectorAll('[data-aba]')) b.classList.toggle('on', b.dataset.aba === k); }; por(aba);
+    for (const b of el.querySelectorAll('[data-aba]')) b.onclick = () => { clique(); por(b.dataset.aba); };
+    const r = await escolha(el); return r.a === 'voltar' ? null : L.find((m) => m.id === r.k) || null;
+  }
+  // o campo do motor de cada mapa que não é estádio do Brasileirão A
+  function campoDoMapa(c) {
+    if (c === 'varzea') return 'varzeaCidade'; if (c === 'varzeaBairro') return 'varzea'; if (typeof CAMPOS === 'undefined') return c === 'terrao' ? 'varzea' : c;
+    if (c === 'terrao') return Object.assign({ id: 'terrao' }, CAMPOS.varzea, { aparencia: Object.assign({}, CAMPOS.varzeaCidade.aparencia) }); return CAMPOS[c] ? c : 'oficial';
+  }
+
   // ============================================================================================ AMISTOSO, VÁRZEA, SINTÉTICO E FUTSAL
   const NOME_TIPO = { camp: 'Campeonato', copa: 'Copa', champ: 'Copa dos Campeões', liberta: 'Libertadores', amistoso: 'Amistoso', varzea: 'Várzea', sintetico: 'Sintético', futsal: 'Futsal' };
   async function modoAvulso(tipo) {
@@ -2126,14 +2172,13 @@
       if (!a) { a = await escolherTime(T('Escolha o seu time'), grupos, null, T(NOME_TIPO[tipo])); if (!a) return; }
       if (!b) { b = await escolherTime(T('Escolha o adversário'), grupos, [a], Tf('O seu time: {0}', nomeT(a))); if (!b) { a = null; continue; } }
       const cfg = Object.assign(cfgSalva(), { estadio: 'casa' });
-      const campo = tipo === 'amistoso' ? 'serieA' : tipo === 'sintetico' ? 'society' : tipo === 'futsal' ? 'futsal' : 'varzea';
-      const nomeCampo = campo === 'serieA' ? nomeEstadio(modeloCasa(a)) : T(campo === 'society' ? 'Campo society (6 x 6)' : campo === 'futsal' ? 'Quadra de futsal (6 x 6)' : 'Campo de várzea');
+      const mapa = await escolherMapa(tipo, a); if (!mapa) { b = null; continue; }                      // (9.6.0) onde vai ser, com foto
+      const campo = mapa.campo, nomeCampo = T(mapa.nome) + (mapa.n < 11 ? ' (' + mapa.n + ' x ' + mapa.n + ')' : '');
       for (;;) {
-        const res = await confronto({ a, b, casa: true, comp: T(NOME_TIPO[tipo]), info: T(campo === 'serieA' ? 'Amistoso' : NOME_TIPO[tipo]), estadio: nomeCampo, cfg, S: null, podeEstadio: tipo === 'amistoso' });
-        if (!res) { b = null; break; }
+        const res = await confronto({ a, b, casa: true, comp: T(NOME_TIPO[tipo]), info: T(NOME_TIPO[tipo]), estadio: nomeCampo, cfg, S: null });
+        if (!res) break;                                                   // (9.6.0) Voltar no confronto: de novo a escolha do lugar
         Object.assign(cfg, res.cfg);
-        const modelo = campo === 'serieA' ? (res.cfg.estadio && res.cfg.estadio !== 'casa' ? res.cfg.estadio : modeloCasa(a)) : null;
-        const J = { a, b, casa: true, campo, modelo, comp: { tipo: 'amistoso', nome: T(NOME_TIPO[tipo]) }, S: null, cfg: res.cfg, kits: res.kits, cenas: res.cenas, rodada: Math.floor(Math.random() * 7) };
+        const J = { a, b, casa: true, campo, modelo: mapa.modelo || null, arredor: mapa.mais ? mapa.mais.arredor : null, comp: { tipo: 'amistoso', nome: T(NOME_TIPO[tipo]) }, S: null, cfg: res.cfg, kits: res.kits, cenas: res.cenas, rodada: Math.floor(Math.random() * 7) };
         const r = await jogar(J);
         if (r && r.salvo) { guardarPausa(tipo, J, r.salvo); await avisoSalvo(); return; }   // (7.4.10) salvou no intervalo
         const pl = r ? r.placar : [0, 0];
@@ -2553,8 +2598,8 @@
       item('liberta', 'Libertadores', 'Os 44 melhores da América do Sul: fases prévias, 8 grupos, mata-mata em ida e volta e a final em campo neutro. Fica salva.', !!D0.liberta) +
       item('mundial', 'Copa do Mundo', 'As 48 seleções num país-sede sorteado: 12 grupos de 4, os 16 avos, as oitavas, as quartas, a semifinal e a final. Fica salva.', !!D0.mundial) +
       item('inter', window.MundialClubes ? window.MundialClubes.nomeDe('ic', FG()) : 'Copa Intercontinental', window.MundialLivre ? (FG() ? window.MundialLivre.TX.dInterF : window.MundialLivre.TX.dInter) : '', !!D0.inter) + item('mclub', window.MundialClubes ? window.MundialClubes.nomeDe('mc', FG()) : 'Mundial de Clubes', window.MundialLivre ? (FG() ? window.MundialLivre.TX.dMcF : window.MundialLivre.TX.dMc) : '', !!D0.mclub) +   // (9.4.0)
-      item('amistoso', 'Amistoso', 'Um jogo entre quaisquer clubes ou seleções, no estádio que você quiser.') +
-      item('varzea', 'Várzea', 'Os times do Campeonato de Várzea, no campo de terra da cidadezinha.') +
+      item('amistoso', 'Amistoso', XM('Um jogo entre quaisquer clubes ou seleções, no estádio, na várzea, no sintético ou na quadra.', 'A match between any clubs or national teams, in a stadium, on a dirt pitch, on turf or on a court.', 'Un partido entre cualquier club o selección, en el estadio, en la cancha de barrio, en el sintético o en la de futsal.', 'Una partita tra club o nazionali qualsiasi, allo stadio, sul campo di quartiere, sul sintetico o nel campetto.', 'Un match entre clubs ou sélections, au stade, sur un terrain de quartier, sur synthétique ou en salle.')) +
+      item('varzea', 'Várzea', XM('Os times do Campeonato de Várzea, no campo que você escolher.', 'The teams from the Sunday League, on the pitch you choose.', 'Los equipos del Campeonato de Barrio, en la cancha que elijas.', 'Le squadre del Campionato di quartiere, sul campo che scegli tu.', 'Les équipes du Championnat de quartier, sur le terrain de ton choix.')) +
       item('sintetico', 'Sintético', 'Os clubes do Brasil, da Europa e da América do Sul no society (6 x 6).') +
       item('futsal', 'Futsal', 'Os clubes do Brasil, da Europa e da América do Sul na quadra (6 x 6).') + '</div></div>');
     return (await escolha(el)).a;

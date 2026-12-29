@@ -241,7 +241,7 @@
        ponto de ônibus, casas (as do João e dos Alves também, sem nada de especial ainda), árvores e morros em volta.
      - Carros andando pela avenida nas duas mãos: entram por um lado, saem pelo outro (somem na névoa) e PARAM quando o
        jogador (ou outro carro) está na frente; buzinam se ele ficar parado na frente deles.
-     - Dinheiro: o ícone aparece ao sair de casa, com 150 fakes (salvo em historia.cidade.fakes).
+     - Dinheiro: o ícone aparece ao sair de casa, com 500 fakes, ou 1.000 no modo carreira (9.6.0, pedido do Herick; salvo em historia.cidade.fakes).
      - Câmera em terceira pessoa: arraste a tela (ou Q/E) para girar, roda do mouse para aproximar; ela chega mais perto quando
        um prédio fica entre ela e o jogador.
      - Correr: direcional na borda (ou Shift) corre a 5,76 m/s (velocidade 7 na cidade: VEL_CIDADE) e o fôlego nunca acaba aqui.
@@ -273,7 +273,7 @@
        e são sempre um pouco maiores ou menores que a parede, para nenhuma face coincidir.
 
    O QUE FICA SALVO (FutebolJS.historia.ler('cidade'))
-     { ponto: 'chegada', fakes: 150, visitas }  e um save no espaço da tela CARREGAR: { fase: 'cidade', ponto, autosave: true, ... }
+     { ponto: 'chegada', fakes: 500, visitas }  e um save no espaço da tela CARREGAR: { fase: 'cidade', ponto, autosave: true, ... }
    - (8.1.10) FRASES SOLTAS: S.soltas (falasSoltas.js) faz os figurantes falarem num segundo balão (criarBalao('cpSolta')); o das conversas continua sendo o #cpFala.
    - (8.4.22) A VIOLETA, O ÍNDIGO E O BRENO: o cidade.js só chama o npcMotor.js (rotina, conversa, convites, cenas) e o irmaos.js (os lugares e as
      vendas). Aqui ficam os prédios (o estúdio, a loja, as duas casas), as portas, os corações e namorandoVioleta/Indigo/Breno.
@@ -1855,11 +1855,11 @@
     const h = o.h, cor = o.cor;
     G.gt = o.parede || 4;                                             // (8.1.11) o corpo do prédio é parede. (8.3.1) 4 massa lisa (tijolo no avermelhado, tábua no marrom), 30 massa com frisos, 27 pastilha
     if (o.nicho) {                                                    // vão de verdade na frente (o balcão do lanche): o corpo é montado em pedaços em volta dele
-      const N = o.nicho, zf = d / 2 - N.prof / 2, xl = N.u - N.larg / 2, xr = N.u + N.larg / 2;
+      const N = o.nicho, zf = d / 2 - N.prof / 2, xl = N.u - N.larg / 2, xr = N.u + N.larg / 2, hF = h - (o.telhado ? 0.05 : 0);   // (9.6.0) hF: a frente para 5 cm abaixo do telhado (ela furava a telha depois que as faces ganharam folga)
       G.box(w, h, d - N.prof, cor, 0, 0, -N.prof / 2, '#9a968c');
-      if (xl > -w / 2 + 0.01) G.box(xl + w / 2, h, N.prof, cor, (-w / 2 + xl) / 2, 0, zf, '#9a968c');
-      if (xr < w / 2 - 0.01) G.box(w / 2 - xr, h, N.prof, cor, (xr + w / 2) / 2, 0, zf, '#9a968c');
-      G.box(N.larg, h - N.alt, N.prof, cor, N.u, N.alt, zf, '#9a968c');
+      if (xl > -w / 2 + 0.01) G.box(xl + w / 2, hF, N.prof, cor, (-w / 2 + xl) / 2, 0, zf, '#9a968c');
+      if (xr < w / 2 - 0.01) G.box(w / 2 - xr, hF, N.prof, cor, (xr + w / 2) / 2, 0, zf, '#9a968c');
+      G.box(N.larg, hF - N.alt, N.prof, cor, N.u, N.alt, zf, '#9a968c');
     } else G.box(w, h, d, cor, 0, 0, 0, '#9a968c');
     G.gt = o.base || (Math.round(cx * 3 + cz) % 2 ? 26 : 4);           // (8.3.1) o barrado: 26 filetes de pedra, 27 azulejo, 4 pintado
     { const bc = o.barrado || escurece(cor, 0.72);                      // com vão (o balcão) o barrado também é em pedaços: antes uma caixa inteira cobria o vão e escondia as pernas do seu Valdemar
@@ -2653,8 +2653,8 @@
       montar: (G, w, d) => {
         const zf = d / 2, zb = d / 2 - N.prof;                             // frente da casinha e parede do fundo do vão
         for (let y = 0.95; y < 2.7; y += 0.3) {                           // tábuas (frisos mais escuros) na frente e nos lados
-          naFace(G, w, d, 'f', (-w / 2 + (N.u - N.larg / 2)) / 2, y, 0.005, N.u - N.larg / 2 + w / 2, 0.035, 0.02, '#8a5e36');
-          naFace(G, w, d, 'f', (N.u + N.larg / 2 + w / 2) / 2, y, 0.005, w / 2 - N.u - N.larg / 2, 0.035, 0.02, '#8a5e36');
+          naFace(G, w, d, 'f', (-w / 2 + (N.u - N.larg / 2)) / 2, y, 0.02, N.u - N.larg / 2 + w / 2, 0.035, 0.02, '#8a5e36');
+          naFace(G, w, d, 'f', (N.u + N.larg / 2 + w / 2) / 2, y, 0.02, w / 2 - N.u - N.larg / 2, 0.035, 0.02, '#8a5e36');
           for (const f of ['l', 'r', 'b']) naFace(G, w, d, f, 0, y, 0.005, f === 'b' ? w : d, 0.035, 0.02, '#8a5e36');
         }
         G.box(2.5, 0.95, 0.42, '#7a5230', N.u, 0, zf - 0.21, '#7a5230'); G.box(2.7, 0.07, 0.62, '#d8b98a', N.u, 0.95, zf - 0.2);   // o balcão
@@ -3331,7 +3331,7 @@
       emblema: { forma: 'circulo', cor1: '#3a64b8', cor2: '#f2f2ee', letras: 'CA' }, tecnico: tec,
       elenco: [g('Marcos', 8181, 'M'), Object.assign({ nome: 'Caio' }, AP_CAIO), juliaNoJogo(), g('Dani', 9191, 'F'), g('Vitinho', 3131, 'M'), g('Lia', 9797, 'F')] };   // o Marcos no gol: o Caio e a Júlia jogam na linha
     const eu = { nome: PERSONAGEM.apelido || PERSONAGEM.nome || T('Você'), posicao: PERSONAGEM.posicaoHist || 'FWD', numero: PERSONAGEM.numero, aparencia: aparenciaNaPartida() };
-    return { campo: 'society', times: [t0, t1], mandante: 0, competicao: { tipo: 'amistoso', nome: T('Racha do sintético'), rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null },
+    return { campo: 'society', times: [t0, t1], mandante: 0, competicao: { tipo: 'amistoso', nome: T('Racha do sintético'), rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null }, arredor: 'vila',   // (9.6.0) em volta, a cidadezinha de verdade (cenario.js)
       dificuldade: 'normal', clima, gramado: 'baixo', horario, duracao, usuario: eu, atributos: atributosJogador(), taticas: [null, null], formacoes: [null, null] };
   }
   function sairParaPartida() {                                           // entrega a tela ao jogo de verdade (a cidade fica guardada, escondida)
@@ -3863,7 +3863,7 @@
       emblema: { forma: 'circulo', cor1: '#c8352b', cor2: '#f2f2ee', letras: 'QC' }, tecnico: tec,
       elenco: [g('Neto', 3434, 'M'), g('Paty', 3636, 'F'), g('Juninho', 3838, 'M'), g('Rafinha', 4040, 'M'), g('Gui', 4242, 'M'), g('Mel', 4646, 'F')] };   // (7.4.19) 6 x 6: + a Mel
     const eu = { nome: PERSONAGEM.apelido || PERSONAGEM.nome || T('Você'), posicao: PERSONAGEM.posicaoHist || 'FWD', numero: PERSONAGEM.numero, aparencia: aparenciaNaPartida() };
-    return { campo: 'futsal', times: [t0, t1], mandante: 0, competicao: { tipo: 'amistoso', nome: T('Futsal na quadra'), rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null },
+    return { campo: 'futsal', times: [t0, t1], mandante: 0, competicao: { tipo: 'amistoso', nome: T('Futsal na quadra'), rodada: 0, fase: '', mataMata: false, jogo: 'unico', placarIda: null }, arredor: 'vila',
       dificuldade: 'normal', clima, gramado: 'baixo', horario, duracao, usuario: eu, atributos: atributosJogador(), taticas: [null, null], formacoes: [null, null] };
   }
   async function jogarFutsal() {
@@ -4304,7 +4304,7 @@
     // (os lugares mudam a cada dia: antes eram sempre os mesmos e ele saía do prédio vendo sempre a pontinha do mesmo carro)
     let k = 0; for (const p of PISTAS) { const xs = []; for (let t = 0; xs.length < 3 && t < 40; t++) { const x = -250 + Math.random() * 500; if (xs.every((q) => Math.abs(q - x) > 30)) xs.push(x); } for (const x of xs) ativarCarro(S.carros[k++], p, x); }
   }
-  function ativarCarro(c, p, x) { c.ativo = true; c.dir = p.dir; c.z = p.z; c.x = x; c.vmax = 9 + Math.random() * 4; c.v = c.vmax; c.parado = 0; c.buzinou = false; c.pisca = null; c.piscou = false; c.paraFaixa = false; if (c.flash) c.flash.visible = false; c.m.visible = true; c.m.rotation.y = p.dir > 0 ? 0 : Math.PI; }
+  function ativarCarro(c, p, x) { c.ativo = true; c.dir = p.dir; c.z = p.z; c.x = x; c.vmax = 9 + Math.random() * 4; c.m.position.set(x, c.m.position.y, p.z); c.v = c.vmax; c.parado = 0; c.buzinou = false; c.pisca = null; c.piscou = false; c.paraFaixa = false; if (c.flash) c.flash.visible = false; c.m.visible = true; c.m.rotation.y = p.dir > 0 ? 0 : Math.PI; }
   // a faixa de pedestre: x de 7,7 a 11,9. linhaFaixa = quanto o carro ainda anda até parar antes dela (a frente tem 2,1 m)
   const linhaFaixa = (c) => (c.dir > 0 ? (7.2 - c.x) - 2.1 : (c.x - 12.4) - 2.1);
   // A FAIXA DE PEDESTRE (6.3.0) — quem anda pela rede: os pedestres e quem vai para um lugar ou volta para casa.
@@ -5286,7 +5286,7 @@
     if (T_.KeyQ) S.cam.yaw += dt * 1.8 * grafCidade('camSens'); if (T_.KeyE) S.cam.yaw -= dt * 1.8 * grafCidade('camSens');
     const corre = e.m > 0.12 && (T_.ShiftLeft || T_.ShiftRight || (UI.joy.id != null && e.m >= LIMIAR_CORRER));
     UI.pad.classList.toggle('corre', !!corre);
-    if (S.mapaAberto || (S.travaPasso && !S.dentro)) { J.andando = false; J.correndo = false; return; }   // (8.0.59) modo carreira: na rua ele não anda (o mapa e os pontos fixos)
+    if (S.mapaAberto || (S.travaPasso && !S.dentro)) { J.andando = false; J.correndo = false; return; }   // (8.0.59) modo carreira: com o mapa na tela ele não anda. (9.6.0) Fora do mapa, anda normalmente
     if (S.brinquedo) { S.brinquedo.joy(e.m); return; }                    // (8.6.2) no brinquedo, empurrar o direcional desce
     if (J.sentado) { if (e.m > 0.5 && !(J.comendo > 0) && !J.esperaPedido) levantar(); return; }      // (4.9.3) sentado: empurrar o direcional levanta; (6.1.0) esperando a pizza, não
     const V = S.veiculo;                                                // (6.1.0) na bicicleta (pizzaria.js): mais rápido e, se bater, cai
@@ -5626,7 +5626,7 @@
     g.moveTo(px + fx * 10, pz + fz * 10); g.lineTo(px - fx * 6 - fz * 6, pz - fz * 6 + fx * 6); g.lineTo(px - fx * 3, pz - fz * 3); g.lineTo(px - fx * 6 + fz * 6, pz - fz * 6 - fx * 6); g.closePath(); g.fill(); g.stroke();
   }
   function abrirMapa() {
-    if (!S || S.modo !== 'livre') return; som();
+    if (!S || S.modo !== 'livre') return; som(); if (S.carreira && S.dados.modoCarreira && !longeAgora()) { S.carreira.verMapa(); return; }   // (9.6.0) na carreira o mapa é o do carreira.js
     if (S.mapaIlha) { let ok = false; try { ok = S.mapaIlha.abrir(); } catch (e) { console.warn('[Cidade] mapa em ilha:', e); try { S.mapaIlha.fechar(true); } catch (e2) { /* nada */ } } if (ok) { S.pausado = !!(S.turno || S.turnoPizza || S.turnoMercado); return; } }   // (8.7.0) a cidadezinha em ilha flutuante (mapaIlha.js): o relógio continua correndo; no meio de um turno de trabalho, para. O mapa 2D daqui para baixo é a reserva
     S.pausado = true; UI.mapa.hidden = false; atualizarCoresMapa(); desenharMapa();
     // (7.6.14) o mapa (720 × 456) quase sempre aparece MENOR na tela; "pixelado" ao reduzir joga fora linhas inteiras e os nomes
@@ -7044,6 +7044,12 @@
   function apiVidaB() {
     return Object.assign(apiJulia(), apiSerieB(), { apPessoa, ROUPA_PAR, grupoCidade: () => S.grupoCidade, nomeJog, PORTAS, apFixa, empregoEscolhido, Amizade, altura, gastoNaTela, criarNPCFixo, andar, chovendo: () => { try { return !!(window.TempoCidade && window.TempoCidade.chovendo()); } catch (e) { return false; } }, longeAgora, camCena: (c) => { S.camCena = c; if (S.cam) S.cam.snap = true; } });
   }
+  // (9.6.0, pedido do Herick) o que o faltas.js (a multa, os avisos e a demissão) usa daqui
+  const ehBarrado = (k) => { try { const c = (S && S.dados) || API.historia.ler('cidade') || {}; return !!(c.faltas && c.faltas.barrados && c.faltas.barrados.includes(k)); } catch (e) { return false; } };
+  function apiFaltas() {
+    return Object.assign(apiVidaB(), { turnoDe: (k) => TURNOS[k] || [8, 16], diasDoEmprego: (k) => DIAS_TRABALHO_EMPREGO[k] || DIAS_UTEIS, recado, mostrarDinheiro, parAtual,
+      largarEmprego: () => { try { const h2 = API.historia.ler('fase2') || {}; API.historia.gravar('fase2', Object.assign({}, h2, { emprego: null, jaTeve: true })); S.cacheEmprego = null; } catch (e) { console.warn('[Cidade] demissão:', e); } } });
+  }
   function irParaFase2(args) {
     try { Dialogo.esconder(); } catch (e) { /* nada */ }
     S.camCena = null; gravar('predio'); UI.ctl.hidden = true;
@@ -7183,7 +7189,7 @@
   function apiCarreira() {
     return Object.assign({}, apiTorneios(), apiPesca(), apiJoao(), apiMetro(), { caminhoRede, turmaAgora, proximaTurma, empregoEscolhido, altura, alvos, alvoAtual, interagir, PORTAS, SPAWN, LIM, VZ, VARZEA, VARZEA_L, SOCIETY, FUTSAL, PRACA_C, LAGO, PIER, DEQUE_OESTE, CASA_PESCA, CEMITERIO,
       sintetico, reorganizarRua, entrarNoPredio, definirMarca, mostrarMissao, recolherMissao, textoMissoes, cafeAberto, lojaAberta, lojaAbertaMov, cinemaAberto, alternarPausa, madrugada, encontroMarcado, horaDoFutebol, NOME_LUGAR,
-      grupoCidade: () => S.grupoCidade, renderer: () => renderer, cena3d: () => scene, liberar, casaAlves, casaJoao, atualizarRelogioUI, luciaNoCafe });
+      grupoCidade: () => S.grupoCidade, renderer: () => renderer, cena3d: () => scene, liberar, casaAlves, casaJoao, atualizarRelogioUI, luciaNoCafe, pxHud });
   }
   // (7.6.23) o que o vizinho.js (o Seu Alcimar) usa daqui
   function apiVizinho() {
@@ -7603,6 +7609,7 @@
   }
   function falaAmizade(id) {
     const cm = !Amizade.cortado(id) && S && S.rel ? S.rel.comentario(id) : null; if (cm) { const e0 = Amizade.estado(id); return { est: e0 === 'neg' ? 'neg' : id === 'val' ? 'amigo' : 'coment', l: cm }; }   // (8.1.8) o escândalo ou o término que ele ficou sabendo (uma vez cada um)
+    { const l = S && S.faltas ? S.faltas.comentario(id) : null; if (l) { const e0 = Amizade.estado(id); return { est: e0 === 'neg' || e0 === 'corte' ? e0 : id === 'val' ? 'amigo' : 'coment', l }; } }   // (9.6.0) a primeira conversa depois da demissão
     if (S && S.contatos && !exFrio(id)) { let l = null; try { l = S.contatos.oferecer(id); if (!l && S.halloween) l = S.halloween.falaDoDia(id); if (!l && S.rasga) l = S.rasga.falaDoDia(id); if (!l && S.festasVila) l = S.festasVila.falaDoDia(id); } catch (e) { console.warn('[Cidade] contato ou data:', e); } if (l) { const e0 = Amizade.estado(id); if (e0 !== 'corte' && e0 !== 'neg') return { est: id === 'val' ? 'amigo' : 'coment', l }; } }   // (8.11.0) com 20 corações passa o contato; nas datas especiais comenta a festa (uma vez por festa)
     const rv = Amizade.cortado(id) ? null : reacaoVisual(id), est = Amizade.estado(id);
     if (rv && est !== 'corte') return { est: est || 'amigo', l: rv };   // (7.6.0) o visual novo entra no lugar da fala de abertura
@@ -8184,7 +8191,7 @@
     if (S.turno) { await fala('lucia', T('Bom trabalho! Anote os pedidos nas mesas e prepare na bancada.')); Dialogo.esconder(); return; }
     if (d.hora >= cafeFecha() && d.hora < luciaSai()) { await fala('lucia', T('Agora eu preciso fechar o caixa... Só saio daqui mais tarde. Até amanhã!')); Dialogo.esconder(); return; }
     const ab = d.luciaConheceu ? falaAmizade('lucia') : null;
-    if (ab && ab.est === 'corte') { if (ab.l) await fala('lucia', ab.l); Dialogo.esconder(); return; }   // -80: ela não perde mais tempo com você
+    if (ab && ab.est === 'corte') { if (ab.l) await fala('lucia', ab.l); if (funcionario) { await trabalhoComLucia(); return; } Dialogo.esconder(); return; }   // -80: ela não perde mais tempo com você (9.6.0: mas o turno de quem trabalha lá começa por ela; sem isso ele só acumulava falta)
     if (d.luciaBrava) { await luciaBrava(funcionario); return; }        // brava pelo bolo: atende seca, até você pedir desculpas
     // o que fazer com a Lúcia: comprar café, o trabalho (só para quem trabalha lá), conversar, convidar para jogar, chamar para sair
     const ops = [['cafe', T('Comprar um café')]]; if (d.confeitaria) ops.push(['bolo', T('Comprar um bolo')]); if (funcionario) ops.push(['trab', T('Sobre o trabalho')]);   // (6.6.17) os bolos da confeitaria
@@ -8584,7 +8591,7 @@
     // no fim (sem pular): quem não trabalha na cafeteria pode dizer que vai trabalhar com ela
     const fimTxt = io.final === 'comer' ? T('Enfim... vamos comer?') : T('Passar');
     let passou = pulou;
-    if (!pulou && !io.trabalha && io.emprego && io.emprego !== 'clube') {   // (8.1.2) jogador profissional não troca o clube pela cafeteria
+    if (!pulou && !io.trabalha && io.emprego && io.emprego !== 'clube' && !ehBarrado('cafeteria')) {   // (8.1.2) jogador profissional não troca o clube pela cafeteria
       const r4 = await io.escolha(T('O que você diz?'), [T('Eu vou trabalhar com você!'), fimTxt]);
       if (r4 !== 0) passou = true;
       if (r4 === 0) {
@@ -9477,13 +9484,13 @@
 #cdEsq.comTurno .cdFichinha { max-width: 178px; } #cdEsq .cdFichinha.mis { background: rgba(42, 18, 6, 0.96); border-color: #ffd25a; } #cdEsq .cdFichinha.entra { animation: cdFichaE 0.2s ease-out; } @keyframes cdFichaE { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
 #cdEsq .cdFichinha > div { min-width: 0; } #cdEsq .cdFichinha b, #cdEsq .cdFichinha span { display: block; overflow-wrap: anywhere; } #cdEsq .cdFichinha b { color: #9ff0b8; line-height: 1.15; } #cdEsq .cdFichinha.mis b { color: #ffd25a; }
 #cdEsq.comCel .cdMapaBtn { display: none; }
-#cdAviso { position: fixed; z-index: 10; left: 50%; bottom: 24%; transform: translateX(-50%); width: max-content; max-width: min(420px, 80%); box-sizing: border-box; padding: 7px 14px; font: 600 14px/1.25 var(--font-body); color: #fff0c8;
+#cdAviso { position: fixed; z-index: 10; left: 50%; bottom: max(24%, 104px); transform: translateX(-50%); width: max-content; max-width: min(440px, 80%); white-space: pre-line; box-sizing: border-box; padding: 7px 14px; font: 600 14px/1.25 var(--font-body); color: #fff0c8;
   background: rgba(42, 18, 6, 0.94); border: 2px solid #d8a860; pointer-events: none; text-align: center; }
 #cdSeta { position: fixed; z-index: 9; left: 50%; bottom: 16px; transform: translateX(-50%); height: 38px; box-sizing: border-box; padding: 0 13px; display: flex; align-items: center; gap: 9px; background: rgba(20, 32, 44, 0.92); border: 2px solid #7fa8d8; color: #fff; pointer-events: none; }
 #cdSeta .cdGira { width: 22px; height: 22px; display: grid; place-items: center; } #cdSeta .cdPonta { color: #f0a020; } #cdSeta .cdDist { font: 400 14px/1 var(--font-display); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { #cdEsq .cdCel.toca, #cdEsq .cdFichinha.entra, #cdHud .cdGrana.pop { animation: none; } }
 body.cdMapaOn #cdArrasto, body.cdMapaOn #cdCtl, body.cdMapaOn #cdHud, body.cdMapaOn #cdEsq, body.cdMapaOn #cdAviso, body.cdMapaOn #cdSeta { display: none !important; } body.cdMapaOn #cdNotif { right: 64px !important; }
-body.mtIlhaOn #cdHud, body.mtIlhaOn #cdEsq { display: none !important; } body.cenaOn #cdEsq, body.cenaOn #cdHud > *:not(.cdGrana), body.cenaOn #cdSeta { visibility: hidden !important; } body.ligandoOn .iv, body.ligandoOn .iv *, body.ligandoOn #cvHud, body.ligandoOn #cvHud *, body.ligandoOn #cvFixo, body.ligandoOn #cdHud, body.ligandoOn #cdHud *, body.ligandoOn #cdEsq, body.ligandoOn #cdEsq *, body.ligandoOn #cdCtl, body.ligandoOn #cdSeta, body.ligandoOn #cdAviso, body.ligandoOn #cdNotif, body.ligandoOn #cdNotif *, body.ligandoOn #efeitosHist, body.ligandoOn #efAv { visibility: hidden !important; } body.cenaOn #cdNotif, body.cenaOn #cdCelular, body.cenaOn #cdCelular + div { display: none !important; }   /* (8.20.0) no mapa da cidade grande só a HUD dele; numa cena, nada da rua na tela (só o dinheiro, quando ele muda) */
+body.ivEsp #cdHud, body.ivEsp #cdEsq { pointer-events: none; opacity: .35; } body.mtIlhaOn #cdHud, body.mtIlhaOn #cdEsq { display: none !important; } body.cenaOn #cdEsq, body.cenaOn #cdHud > *:not(.cdGrana), body.cenaOn #cdSeta { visibility: hidden !important; } body.ligandoOn .iv, body.ligandoOn .iv *, body.ligandoOn #cvHud, body.ligandoOn #cvHud *, body.ligandoOn #cvFixo, body.ligandoOn #cdHud, body.ligandoOn #cdHud *, body.ligandoOn #cdEsq, body.ligandoOn #cdEsq *, body.ligandoOn #cdCtl, body.ligandoOn #cdSeta, body.ligandoOn #cdAviso, body.ligandoOn #cdNotif, body.ligandoOn #cdNotif *, body.ligandoOn #efeitosHist, body.ligandoOn #efAv { visibility: hidden !important; } body.cenaOn #cdNotif, body.cenaOn #cdCelular, body.cenaOn #cdCelular + div { display: none !important; }   /* (8.20.0) no mapa da cidade grande só a HUD dele; numa cena, nada da rua na tela (só o dinheiro, quando ele muda) */
 #cdMapa, #cdPausa { position: fixed; inset: 0; z-index: 14; display: grid; place-items: center; background: rgba(6, 4, 2, 0.6); padding: 10px; box-sizing: border-box; }
 #cdMapa .cdCard, #cdPausa .cdCard { background: #2a1206; border: 4px solid #f0a020; color: #fff0c8; padding: 10px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; max-height: 96%; overflow: auto; --mx-ink: #2a1206; --mx-creme: #fff0c8; }
 #cdMapa .cdCard { width: min(760px, 100%); }
@@ -9879,7 +9886,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   function missaoBanho() { return S && S.dados && S.dados.precisaBanho && !S.dados.modoCarreira ? T('Missão: tomar banho em casa.') : ''; }
   function textoMissoes() {
     let tn = ''; try { tn = S.torneios ? S.torneios.missao() : ''; } catch (e) { tn = ''; }   // os jogos dos torneios de hoje
-    const L = longeAgora() ? [S.missao].filter(Boolean) : [S.missao, tn, missaoTrabalho(), missaoBanho()].filter(Boolean);   // (8.0.3) morando longe: sem o trabalho, o banho de casa e os torneios daqui
+    const L = longeAgora() ? [S.missao].filter(Boolean) : [S.missao, tn, missaoTrabalho(), S.faltas ? S.faltas.missao() : '', missaoBanho()].filter(Boolean);   // (8.0.3) morando longe: sem o trabalho, o banho de casa e os torneios daqui
     return L.length ? L.join('\n') : T('Nenhuma missão por enquanto.');
   }
   // mudou o trabalho ou o banho (novo dia, turno feito, jogou bola, tomou banho): mostra a lista de novo
@@ -9887,7 +9894,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     if ((S.tRotina = (S.tRotina || 0) - dt) > 0) return;
     S.tRotina = 0.5;
     let tn = ''; try { tn = S.torneios ? S.torneios.missao() : ''; } catch (e) { tn = ''; }
-    const k = missaoTrabalho() + '|' + missaoBanho() + '|' + tn;
+    const k = missaoTrabalho() + '|' + missaoBanho() + '|' + tn + (S.faltas ? S.faltas.missao() : '');
     if (k === S.rotinaK) return;
     const antes = S.rotinaK; S.rotinaK = k;
     if (antes !== undefined && S.modo === 'livre' && k !== '||') mostrarMissao();
@@ -11558,6 +11565,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if (longe && S.passeio && S.passeio._M.P) S.passeio.tick(dt); if (S.contatos) try { S.contatos.tick(dt); } catch (e) { if (!S.erroCont) { S.erroCont = true; console.warn('[Cidade] contatos:', e); } }
         if (S.esp) try { S.esp.tick(dt); } catch (e) { if (!S.erroEspec) { S.erroEspec = true; console.warn('[Cidade] espectros:', e); } }   // (8.16.0) os espectros na história
         if (S.metro) try { S.metro.tick(dt); } catch (e) { if (!S.erroMetro) { S.erroMetro = true; console.warn('[Cidade] metropole:', e); } }   // (8.0.0) a cidade grande
+        if (S.faltas) try { S.faltas.tick(dt); } catch (e) { if (!S.erroFaltas) { S.erroFaltas = true; console.warn('[Cidade] faltas:', e); } }   // (9.6.0)
         if (S.vidaB) try { S.vidaB.tick(dt); } catch (e) { if (!S.erroVidaB) { S.erroVidaB = true; console.warn('[Cidade] vida na Série B:', e); } }   // (8.1.2)
         if (S.metro && S.metro._M && S.metro._M.pen) try { S.metro._M.pen.tickRua(dt); } catch (e) { if (!S.erroPen) { S.erroPen = true; console.warn('[Cidade] pensão:', e); } }   // (8.1.11) a pensão também vence na cidadezinha
         if (S.metro && S.metro._M && S.metro._M.cri) try { S.metro._M.cri.tickRua(dt); } catch (e) { if (!S.erroCri) { S.erroCri = true; console.warn('[Cidade] crimes:', e); } }   // (8.1.15) a investigação e a saída da prisão também
@@ -11668,7 +11676,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     const f1p = document.getElementById('f1Preto'), f1Vis = !!(f1p && !f1p.hidden); if (f1p) f1p.hidden = true;   // o preto da Fase 1 (quando ela chamou a Fase 2) volta no fim
     if (!MAT) { MAT = new THREE.MeshLambertMaterial({ vertexColors: true }); MAT_DUPLO = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); MAT_PRE = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, depthWrite: true }); }
     const H = ctx.historia || {};
-    const dados = Object.assign({ ponto: 'chegada', fakes: 150, visitas: 0, corMarca: CORES_MARCA[0], hora: 8.5, avisouDormir: false, descobertos: {}, casasConhecidas: {}, luciaApresentou: false, trabalhouHoje: false }, H.cidade || {});
+    const dados = Object.assign({ ponto: 'chegada', fakes: 500, visitas: 0, corMarca: CORES_MARCA[0], hora: 8.5, avisouDormir: false, descobertos: {}, casasConhecidas: {}, luciaApresentou: false, trabalhouHoje: false }, H.cidade || {});
     S = { ativo: true, modo: 'cena', pausado: false, t: 0, dados, assentos: [], bancos: [], col: [], circ: [], camBox: [], oclusores: [], planta: [], pisos: [], telas: [], redes: [], carros: [], npcs: [], conversas: [], pedestres: [], meus: new Set(),
       clima: novoClima(), portao: { k: 1, alvo: 1, col: [], piv: [] }, cam: { yaw: 0.55, dist: 9.5, dAt: 9.5, snap: true }, marca: null, missao: '' };
     let paraFase2 = false;
@@ -11705,6 +11713,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       mods.push(Fases.carregar('casas').then((m) => { if (S && m && m.criar) S.casasMod = m.criar(apiCasas()); }, (e) => console.warn('[Cidade] casas.js não veio:', e)));   // (7.6.22) as casas por dentro (Valdemar, Carla, João, Rosa e a Dona Nazaré)
       mods.push(Fases.carregar('metropole').then((m) => { if (S && m && m.criar) S.metro = m.criar(apiMetro()); }, (e) => console.warn('[Cidade] metropole.js não veio:', e)));   // (8.0.0) a cidade grande (Brasileirão A)
       mods.push(Fases.carregar('vidaB').then((m) => { if (S && m && m.criar) S.vidaB = m.criar(apiVidaB()); }, (e) => console.warn('[Cidade] vidaB.js não veio:', e)));   // (8.1.2) a despedida do emprego e os acontecimentos da Série B
+      mods.push(Fases.carregar('faltas').then((m) => { if (S && m && m.criar) S.faltas = m.criar(apiFaltas()); }, (e) => console.warn('[Cidade] faltas.js não veio:', e)));   // (9.6.0) faltar ao trabalho e a demissão
       mods.push(Fases.carregar('relacoes').then((m) => { if (S && m && m.criar) S.rel = m.criar(apiRelacoes()); }, (e) => console.warn('[Cidade] relacoes.js não veio:', e)));   // (8.1.8) mais de um relacionamento
       mods.push(Fases.carregar('ilhaBase').then(() => Fases.carregar('ilhaVila')).then(() => Fases.carregar('mapaIlha')).then((m) => { if (S && m && m.criar) S.mapaIlha = m.criar(apiMapaIlha()); }, (e) => console.warn('[Cidade] a ilha do mapa não veio:', e)));   // (8.7.0) o mapa da cidadezinha em ilha flutuante
       UI.esq.classList.remove('comCel'); mods.push(Fases.carregar('ilhaBase').catch(() => null).then(() => Fases.carregar('celularCidade')).then((m) => { if (S && m && m.criar) { relIco = ''; S.celular = m.criar(apiCelular()); UI.esq.classList.add('comCel'); } }, (e) => { relIco = ''; console.warn('[Cidade] celularCidade.js não veio:', e); }));   // (8.9.0) a HUD da cidadezinha no celular (depois do ilhaBase.js, que tem os desenhos do tempo e dos lugares)

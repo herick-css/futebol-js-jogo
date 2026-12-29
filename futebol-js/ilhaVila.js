@@ -55,9 +55,9 @@
 
     // ---------------------------------------------------------------- 1. A ILHA: a grama, a terra em degraus e as pedras penduradas
     { const cam_ = [[LX * 2 + 3, LZ * 2 + 3, 2.4, '#74b24c', '#5f9a3e'], [LX * 2 + 1, LZ * 2 + 1, 6.5, '#a8743f', '#a8743f'], [LX * 2 - 8, LZ * 2 - 8, 7, '#8d5c33', '#8d5c33'], [LX * 2 - 34, LZ * 2 - 32, 8, '#774b2b', '#774b2b'], [LX * 2 - 74, LZ * 2 - 68, 9, '#623d25', '#623d25'], [LX * 2 - 124, LZ * 2 - 108, 9, '#50321f', '#50321f'], [LX * 2 - 180, LZ * 2 - 148, 8, '#422a1b', '#422a1b']]; let y = 0;
-      for (let i = 0; i < cam_.length; i++) { const [w, d, h, c] = cam_[i]; y -= h; G.box(w, h, d, c, 0, y, 0);
+      for (let i = 0; i < cam_.length; i++) { const [w, d, h, c] = cam_[i]; y -= h; G.box(w, i ? h : h - 0.4, d, c, 0, y, 0);   /* (9.6.0) a grama fica 40 cm abaixo da pintura das ruas: o AntiPisca da 9.1.0 separa faces próximas e tinha subido a grama para CIMA dela (o mapa ficou sem rua, sem terra e sem campo) */
         if (i) for (let k = 0; k < 46 - i * 5; k++) { const lado = k % 4, t = rnd() * 2 - 1, q = 5 + rnd() * 9, a = h * (0.5 + rnd() * 1.1), f = rnd() < 0.2 ? '#8a8478' : tom(c, 0.9 + rnd() * 0.22); const x = lado < 2 ? t * (w / 2 - 4) : (lado === 2 ? 1 : -1) * (w / 2 - 1 + rnd()), z = lado < 2 ? (lado ? 1 : -1) * (d / 2 - 1 + rnd()) : t * (d / 2 - 4); G.box(q, a, q * (0.7 + rnd() * 0.5), f, x, y + h - a - 0.4 - rnd() * 1.5, z); } }
-      for (let k = 0; k < 190; k++) { const lado = k % 4, t = rnd() * 2 - 1, w = 2 + rnd() * 6, h = 1.4 + rnd() * 3.4, c = pk(['#74b24c', '#6aa845', '#7fbc56']); G.box(lado < 2 ? w : 0.9, h, lado < 2 ? 0.9 : w, c, lado < 2 ? t * (LX - 3) : (lado === 2 ? 1 : -1) * (LX + 1.7), -h - 0.02, lado < 2 ? (lado ? 1 : -1) * (LZ + 1.7) : t * (LZ - 3)); }   // a grama que cai pela borda
+      for (let k = 0; k < 190; k++) { const lado = k % 4, t = rnd() * 2 - 1, w = 2 + rnd() * 6, h = 1.4 + rnd() * 3.4, c = pk(['#74b24c', '#6aa845', '#7fbc56']); G.box(lado < 2 ? w : 0.9, h, lado < 2 ? 0.9 : w, c, lado < 2 ? t * (LX - 3) : (lado === 2 ? 1 : -1) * (LX + 1.7), -h - 0.42, lado < 2 ? (lado ? 1 : -1) * (LZ + 1.7) : t * (LZ - 3)); }   // a grama que cai pela borda
     }
     // o chão pintado do jogo (o mesmo das ruas)
     let texChao = null; if (o.chao) { texChao = new THREE.CanvasTexture(o.chao); texChao.magFilter = THREE.NearestFilter; texChao.minFilter = THREE.LinearMipmapLinearFilter; texChao.anisotropy = 4; }
@@ -236,6 +236,6 @@
   }
 
   window.FutebolJS = window.FutebolJS || {};
-  const mod = { id: 'ilhaVila', nome: 'O mapa da cidadezinha em ilha', nucleoMinimo: '8.6.1', iniciar: async () => {}, criar, painel: IB.painel, LUGARES, PREDIOS, CASAS, LX, LZ };
+  const mod = { id: 'ilhaVila', nome: 'O mapa da cidadezinha em ilha', nucleoMinimo: '8.6.1', iniciar: async () => {}, criar, painel: IB.painel, LUGARES, PREDIOS, CASAS, LX, LZ, PLANTA: { LAGO, CASAS, PREDIOS, ARVORES } };   // (9.6.0) PLANTA: o cenario.js monta com ela o entorno das partidas da cidadezinha (vila)
   window.FutebolJS._ilhaVila = mod; if (window.FutebolJS.registrarFase) window.FutebolJS.registrarFase(mod);
 })();

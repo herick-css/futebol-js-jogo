@@ -7,20 +7,17 @@
    COMO FUNCIONA
      · O menu (jogo.js) tem "Modo carreira": o criador salva historia.cidade.modoCarreira = { etapa } e abre a fase da cidade com
        { carreira: 'inicio' }. A cidade (cidade.js) baixa este arquivo só nos saves do modo e chama criar(apiCarreira()).
-     · A CIDADEZINHA RODA POR BAIXO (rotinas, lojas, relógio, corações, convites), mas o jogador nunca anda na rua: S.travaPasso trava o
-       direcional fora dos interiores e, toda vez que ele fica livre na rua, este arquivo abre o MAPA. Ele está "parado" na porta do
-       último lugar; o desenho da cidade fica escondido enquanto o mapa está na tela (nada é desenhado por baixo).
+     · A CIDADEZINHA RODA POR BAIXO (rotinas, lojas, relógio, corações, convites). Com o MAPA na tela ele fica parado (S.travaPasso) e a cidade não é desenhada. (9.6.0, pedido do
+       Herick: "deixe eu poder andar para interagir com as coisas normalmente") O mapa é o jeito rápido de chegar: tocar em Ir leva até lá (30 minutos) e, fora do mapa, ele ANDA na rua como no
+       modo história. O botão do mapa (canto esquerdo), a tecla M e o celular voltam para o mapa. O mapa abre sozinho ao carregar o save, ao sair do apartamento e depois de uma cena que o fechou.
      · O MAPA: uma FOTO da própria cidadezinha (renderizada de cima, em ângulo, numa câmera ortográfica, com o céu, a luz e a chuva da
        hora) com os pinos no estilo da cidade grande (o 1º toque mostra o nome e o horário, o 2º vai). A foto é refeita quando o
        mapa abre depois de mais de 1 hora de jogo ou de um pulo de tempo. Arrastar move, pinça e rodinha dão zoom.
-     · OS LUGARES: as portas da cidade (cafeteria, mercado, pizzaria, restaurante, bar, academia, hospital, barbearia, Golaço, cinema,
-       o salão do seu Valdemar depois da reforma) usam o próprio alvo da porta (aberto, fechado, o horário de cada um); a casa é o
-       prédio (o apartamento do fase2.js); o que não tem interior vira PONTO FIXO: ele é colocado ali sem poder andar e interage com o
-       que estiver perto (o lago: píer, deque e a casinha do seu Bené; o balcão do lanche; os campos em dia de jogo; o treino do seu
-       Nonato; a praça na feira e no pagode). "Voltar ao mapa" encerra.
+     · OS LUGARES: as portas da cidade usam o próprio alvo da porta (aberta, ele já entra; fechada, fica na calçada); a casa é o prédio (o apartamento do fase2.js); os que não têm porta (o lago,
+       a praça, os campos, a chácara, o terreiro, o mirante, o campinho) deixam ele na entrada, andando. Quem está na rua tem pino próprio: tocar vai até a pessoa e já faz a ação.
      · OS ENCONTROS: a MISSÃO da cidade (S.missao + S.marca, que os NPCs já marcam quando chamam para uma cena dos corações) vira um pino
-       "Missão" no mapa; tocar leva até lá (ponto fixo) e a cena especial roda na rua de verdade.
-     · O DIA: o relógio anda com o mapa aberto (é a cidade que anda); "Avançar para o próximo dia" vai para casa e dorme (as mesmas
+       "Missão" no mapa; tocar leva até lá e a cena especial roda na rua de verdade.
+     · O DIA: o relógio anda com o mapa aberto (é a cidade que anda); o botão do relógio espera até a hora escolhida (mapaIlha.js, esperar: não existe mais o "Esperar 30 min" na rua); "Avançar para o próximo dia" vai para casa e dorme (as mesmas
        contas da cama do fase2.js: o sono, a hora de acordar, a sujeira); no Brasileirão B, "Ir para o dia do jogo" usa o pulo do
        serieb.js (dados.puloB), com o anúncio opcional.
      · O COMEÇO (etapa): 'inicio' → o Seu Damião no campo de várzea (a posição) e o treino no motor (Historia.treino com o mestre: as
@@ -55,7 +52,6 @@
     time: X('Time', 'Team', 'Equipo', 'Squadra', 'Équipe'),
     mapa: X('Cidadezinha', 'Hometown', 'Pueblo', 'Paesino', 'Petite ville'),
     sair: X('Voltar ao mapa', 'Back to the map', 'Volver al mapa', 'Torna alla mappa', 'Retour à la carte'),
-    esperar: X('Esperar 30 min', 'Wait 30 min', 'Esperar 30 min', 'Aspetta 30 min', 'Attendre 30 min'),
     ir: X('Ir', 'Go', 'Ir', 'Vai', 'Y aller'), cancelar: X('Cancelar', 'Cancel', 'Cancelar', 'Annulla', 'Annuler'), ok: X('Continuar', 'Continue', 'Continuar', 'Continua', 'Continuer'),
     irQ: X('Ir para: {0}', 'Go to: {0}', 'Ir a: {0}', 'Vai a: {0}', 'Aller à : {0}'),
     aPe: X('A pé: {0} min.', 'On foot: {0} min.', 'A pie: {0} min.', 'A piedi: {0} min.', 'À pied : {0} min.'),
@@ -68,7 +64,7 @@
     semMissao: X('Nenhuma missão por enquanto.', 'No mission for now.', 'Ninguna misión por ahora.', 'Nessuna missione per ora.', 'Aucune mission pour l’instant.'),
     zMais: X('Aproximar', 'Zoom in', 'Acercar', 'Ingrandisci', 'Zoomer'), zMenos: X('Afastar', 'Zoom out', 'Alejar', 'Rimpicciolisci', 'Dézoomer'),
     pausa: X('Pausa', 'Pause', 'Pausa', 'Pausa', 'Pause'),
-    dica: X('Este é o mapa da cidade. Toque num lugar para ver o que dá para fazer lá e toque em Ir. O ponto que pisca é uma sugestão do que fazer em seguida, mas você vai aonde quiser.', 'This is the town map. Tap a place to see what you can do there, then tap Go. The blinking spot is a suggestion for what to do next, but you go wherever you like.', 'Este es el mapa del pueblo. Toca un lugar para ver qué se puede hacer allí y toca Ir. El punto que parpadea es una sugerencia de qué hacer después, pero vas a donde quieras.', 'Questa è la mappa del paese. Tocca un posto per vedere cosa si può fare lì e tocca Vai. Il punto che lampeggia è un suggerimento su cosa fare dopo, ma vai dove vuoi.', 'Voici la carte de la ville. Touche un lieu pour voir ce qu’on peut y faire, puis touche Y aller. Le point qui clignote est une suggestion pour la suite, mais tu vas où tu veux.'),
+    dica: X('Este é o mapa da cidade. Toque num lugar e toque em Ir: chegando lá, você anda normalmente. O botão do mapa traz você de volta para cá. O ponto que pisca é uma sugestão, mas você vai aonde quiser.', 'This is the town map. Tap a place and tap Go: once there, you walk around normally. The map button brings you back here. The blinking spot is a suggestion, but you go wherever you like.', 'Este es el mapa del pueblo. Toca un lugar y toca Ir: al llegar, caminas normalmente. El botón del mapa te trae de vuelta aquí. El punto que parpadea es una sugerencia, pero vas a donde quieras.', 'Questa è la mappa del paese. Tocca un posto e tocca Vai: una volta lì, cammini normalmente. Il pulsante della mappa ti riporta qui. Il punto che lampeggia è un suggerimento, ma vai dove vuoi.', 'Voici le plan de la ville. Touche un lieu puis Y aller : sur place, tu marches normalement. Le bouton du plan te ramène ici. Le point qui clignote est une suggestion, mais tu vas où tu veux.'),
     // os lugares
     casa: X('Minha casa', 'Home', 'Mi casa', 'Casa mia', 'Maison'),
     cafeteria: X('Cafeteria', 'Café', 'Cafetería', 'Caffetteria', 'Café'), supermercado: X('Supermercado', 'Supermarket', 'Supermercado', 'Supermercato', 'Supermarché'),
@@ -96,16 +92,10 @@
       casaOdete: X('Casa da Dona Odete e do Ravi', 'Dona Odete and Ravi’s house', 'Casa de Doña Odete y Ravi', 'Casa di Dona Odete e Ravi', 'Maison de Dona Odete et Ravi'), casaQuiteria: X('Casa da Quitéria e da Estela', 'Quitéria and Estela’s house', 'Casa de Quitéria y Estela', 'Casa di Quitéria ed Estela', 'Maison de Quitéria et Estela'),
       casaFirmino: X('Casa do Seu Firmino e do Helinho', 'Seu Firmino and Helinho’s house', 'Casa de Don Firmino y Helinho', 'Casa di Seu Firmino e Helinho', 'Maison de Seu Firmino et Helinho'), casaZiza: X('Casa da Ziza e da Maitê', 'Ziza and Maitê’s house', 'Casa de Ziza y Maitê', 'Casa di Ziza e Maitê', 'Maison de Ziza et Maitê') },   // (8.6.0) o bairro   // (8.4.22)
     visitar: X('Visitar', 'Visit', 'Visitar', 'Fare visita', 'Rendre visite'),
-    oQue: X('O que você quer fazer aqui?', 'What do you want to do here?', '¿Qué quieres hacer aquí?', 'Cosa vuoi fare qui?', 'Que veux-tu faire ici ?'), soFicar: X('Só ficar por aqui', 'Just hang around', 'Solo quedarme por aquí', 'Solo restare qui', 'Juste rester ici'),
+    oQue: X('O que você quer fazer aqui?', 'What do you want to do here?', '¿Qué quieres hacer aquí?', 'Cosa vuoi fare qui?', 'Que veux-tu faire ici ?'),
     foiEmbora: X('Quando você chegou, não tinha mais ninguém ali.', 'By the time you got there, nobody was around.', 'Cuando llegaste, ya no había nadie.', 'Quando sei arrivato non c’era più nessuno.|Quando sei arrivata non c’era più nessuno.', 'À ton arrivée, il n’y avait plus personne.'),
     treinoAte: X('Treino hoje até {0}', 'Training today until {0}', 'Entrenamiento hoy hasta {0}', 'Allenamento oggi fino alle {0}', 'Entraînement aujourd’hui jusqu’à {0}'), treinoDia: X('Dia sim, dia não. Próximo: {0}, {1}', 'Every other day. Next: {0}, {1}', 'Un día sí, un día no. Próximo: {0}, {1}', 'Un giorno sì e uno no. Prossimo: {0}, {1}', 'Un jour sur deux. Prochain : {0}, {1}'),
     treinoHj: X('hoje', 'today', 'hoy', 'oggi', 'aujourd’hui'), treinoAm: X('amanhã', 'tomorrow', 'mañana', 'domani', 'demain'),
-    // o lago
-    lagoQ: X('Onde você quer ficar?', 'Where do you want to stay?', '¿Dónde quieres quedarte?', 'Dove vuoi stare?', 'Où veux-tu te mettre ?'),
-    pier: X('Ponta do píer', 'End of the pier', 'Punta del muelle', 'In fondo al molo', 'Bout du ponton'), pierS: X('pescar na parte funda', 'fish in the deep part', 'pescar en lo hondo', 'pescare nel profondo', 'pêcher dans le profond'),
-    deque: X('Deque oeste', 'West deck', 'Muelle oeste', 'Pontile ovest', 'Ponton ouest'), dequeS: X('pescar do deque baixo', 'fish from the low deck', 'pescar desde el muelle bajo', 'pescare dal pontile basso', 'pêcher du ponton bas'),
-    casinha: X('Casinha do seu Bené', 'Mr. Bené’s hut', 'Casita de don Bené', 'Casetta del signor Bené', 'Cabane de M. Bené'), casinhaS: X('iscas, varas e o catálogo', 'bait, rods and the catalog', 'carnadas, cañas y el catálogo', 'esche, canne e il catalogo', 'appâts, cannes et catalogue'),
-    caduLago: X('o Cadu está pescando', 'Cadu is fishing', 'Cadu está pescando', 'Cadu sta pescando', 'Cadu est en train de pêcher'),
     // o status dos pinos
     jogoHoje: X('Jogo hoje às {0}', 'Game today at {0}', 'Partido hoy a las {0}', 'Partita oggi alle {0}', 'Match aujourd’hui à {0}'),
     fechadoAgora: X('Fechado agora', 'Closed now', 'Cerrado ahora', 'Chiuso ora', 'Fermé'),
@@ -291,12 +281,12 @@
       // a HUD do mapa: o zoom e os botões do dia (madeira, como a HUD da cidadezinha)
       + '#cvHud{position:fixed;inset:0;z-index:9;pointer-events:none;font:700 12px/1.2 var(--font-display,monospace);color:#fff0c8}#cvHud[hidden]{display:none}'
       + '#cvHud .zm{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}'
-      + '#cvHud button,#cvFixo button{pointer-events:auto;cursor:pointer;min-height:44px;box-sizing:border-box;--p:var(--p2,2px);border:solid transparent;border-width:calc(var(--p) * 4);border-image:var(--sp-madeira) 4 fill / calc(var(--p) * 4) stretch;image-rendering:pixelated;background:#5a3618;color:#fff0c8;font:700 12px/1.1 var(--font-display,monospace);letter-spacing:.04em;text-shadow:0 2px 0 #2a1206;padding:2px 10px}'
+      + '#cvHud button{pointer-events:auto;cursor:pointer;min-height:44px;box-sizing:border-box;--p:var(--p2,2px);border:solid transparent;border-width:calc(var(--p) * 4);border-image:var(--sp-madeira) 4 fill / calc(var(--p) * 4) stretch;image-rendering:pixelated;background:#5a3618;color:#fff0c8;font:700 12px/1.1 var(--font-display,monospace);letter-spacing:.04em;text-shadow:0 2px 0 #2a1206;padding:2px 10px}'
       + '#cvHud .zm button{width:44px;height:44px;padding:0;font-size:20px}#cvHud button:active,#cvFixo button:active{transform:translateY(2px)}'
       + '#cvHud .base{position:absolute;right:max(54px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end}'
       + '#cvHud .base button[hidden]{display:none}'
-      + '#cvFixo{position:fixed;z-index:9;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;align-items:flex-start;pointer-events:none}#cvFixo[hidden]{display:none}'
-      + '#cvFixo button{min-width:132px;text-align:left}'
+      + '#cvFixo{position:fixed;z-index:9;left:8px;top:80px;pointer-events:none}#cvFixo[hidden]{display:none}'   // (9.6.0) um botão só, com o desenho do mapa, onde o mapa tem a agenda: o canto de baixo é do direcional
+      + '#cvFixo button{pointer-events:auto;cursor:pointer;width:44px;height:44px;padding:0;display:grid;place-items:center;background:#2a1206;border:3px solid #f0a020;box-sizing:border-box;box-shadow:0 3px 0 rgba(0,0,0,.4);touch-action:none}'
       // o cartão (perguntas e avisos): acima do preto da cidade, como o da cidade grande
       + '#cvCard{position:fixed;inset:0;z-index:22;display:flex;flex-direction:column;background:rgba(10,6,2,.62);padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));box-sizing:border-box}'
       + '#cvCard .cx{margin:auto;background:#2a1206;border:4px solid #f0a020;color:#fff0c8;width:min(460px,100%);max-height:100%;min-height:0;flex:none;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 0 rgba(0,0,0,.45)}'
@@ -333,7 +323,7 @@
   // ==================================================================== O MÓDULO
   function criar(api) {
     const S = api.S, dd = () => S().dados;
-    const M = { vis: false, foto: null, fotoH: -999, suja: true, fixo: null, ocupado: false, aberto: null, zoom: 1, pan: { x: 0, y: 0 }, tHud: 0, tSt: 0, st: {}, dom: null, hud: null, fixoEl: null, inicio: false, sbMod: null, padEscondido: false, pins: [] };
+    const M = { vis: false, foto: null, fotoH: -999, suja: true, querMapa: false, ocupado: false, aberto: null, zoom: 1, pan: { x: 0, y: 0 }, tHud: 0, tSt: 0, st: {}, dom: null, hud: null, fixoEl: null, inicio: false, sbMod: null, padEscondido: false, pins: [] };
     const car = () => { const d = dd(); return d.modoCarreira || (d.modoCarreira = { etapa: 'mapa', v: 1 }); };
     const t = (k, ...a) => { let s = T(k); if (s.indexOf('|') >= 0) { const q = s.split('|'); s = fem() ? (q[1] || q[0]) : q[0]; } a.forEach((v, i) => { s = s.split('{' + i + '}').join(String(v)); }); return s; };
     const hh = (h) => api.fmtHora(h);
@@ -354,7 +344,7 @@
     const yawOlhando = (dx, dz) => Math.atan2(-dz, dx);
     // (8.1.2) a marca da missão some quando ele chega a 2,2 m dela (cidade.js). Quem chegou cedo, voltou ao mapa e queria ir de novo ficava sem o
     //   pino: enquanto a mesma missão continua valendo, o lugar dela fica guardado aqui
-    function marcaAtual() { const s = S(), m = s.marca; if (m && s.missao) M.ultMarca = { x: m.x, z: m.z, txt: s.missao }; return m || (M.ultMarca && s.missao && M.ultMarca.txt === s.missao ? M.ultMarca : null); }
+    function marcaAtual() { const s = S(), mq = s.marcaMis && s.marcaMis.txt === s.missao ? s.marcaMis : null, m = s.marca && s.marca.mao ? (s.missao ? mq : null) : s.marca;   /* (9.6.0) o destino que ele marcou à mão (no celular) não é o lugar da missão */ if (m && s.missao) M.ultMarca = { x: m.x, z: m.z, txt: s.missao }; return m || (M.ultMarca && s.missao && M.ultMarca.txt === s.missao ? M.ultMarca : null); }
     function pontos() {
       const L = [], sp = api.SPAWN;
       { const c = centroPredio(sp.x, sp.z - 4); L.push({ k: 'casa', tipo: 'casa', nome: TX.casa, ic: 'casa', pos: { x: sp.x, z: -3.3, yaw: Math.PI / 2 }, pin: { x: c.x, z: c.z, y: 8 } }); }
@@ -371,11 +361,11 @@
       { const Lg = api.LAGO; L.push({ k: 'lago', tipo: 'lago', nome: TX.lago, ic: 'lago', pin: { x: Lg.cx, z: Lg.cz, y: 1 } }); }
       const socs = S().societys || [];
       if (socs[1]) { const F = socs[1]; L.push({ k: 'sintetico', tipo: 'fixo', nome: TX.sintetico, ic: 'sintetico', raio: 12, lista: true, pos: { x: F.gate.out.x, z: F.gate.out.z - 0.4, yaw: -Math.PI / 2 }, pin: { x: F.cx, z: F.cz, y: 1 } }); }
-      { const Tr = S().treino, V = api.VZ, b0 = Tr && Tr.bat && Tr.bat[0]; if (Tr && V) { const x0 = Tr.spot ? Tr.spot.x : V.portao.x + 20, z0 = Tr.spot ? Tr.spot.z : V.cz, ax = b0 && !b0.oculto ? b0.x : x0, az = b0 && !b0.oculto ? b0.z : z0;   // (8.1.2, pedido do Herick) dia sim, dia não, a turma treina no gol leste da VÁRZEA (o pino apontava para o society, onde nunca tinha ninguém)
+      { const Tr = S().treino, V = api.VZ, b0 = Tr && Tr.bat && Tr.bat[0]; if (Tr && V) { const x0 = Tr.spot ? Tr.spot.x : V.portao.x + 20, z0 = Tr.spot ? Tr.spot.z : V.cz, la = !!(b0 && !b0.oculto && Math.hypot(b0.x - x0, b0.z - z0) < 12), ax = la ? b0.x : x0, az = la ? b0.z : z0;   // (8.1.2, pedido do Herick) dia sim, dia não, a turma treina no gol leste da VÁRZEA (o pino apontava para o society, onde nunca tinha ninguém)
         L.push({ k: 'treino', tipo: 'fixo', nome: TX.treino, ic: 'treino', raio: 4, pos: { x: ax - 1.5, z: az + 1.0, yaw: yawOlhando(1.5, -1.0) }, pin: { x: x0, z: z0, y: 1 } }); } }
       { const r = api.FUTSAL; if (r) L.push({ k: 'quadra', tipo: 'fixo', nome: TX.quadra, ic: 'quadra', raio: 7, pos: { x: -39, z: r.z0 - 1.4, yaw: -Math.PI / 2 }, pin: { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, y: 1 } }); }
       { const V = api.VZ; if (V && V.portao) L.push({ k: 'varzea', tipo: 'fixo', nome: TX.varzea, ic: 'varzea', raio: 8, pos: { x: V.portao.x, z: V.portao.z - 0.3, yaw: Math.PI / 2 }, pin: { x: V.cx, z: V.cz, y: 1 } }); }
-      if (api.PRACA_C) L.push({ k: 'praca', tipo: 'fixo', nome: TX.praca, ic: 'praca', raio: 24, lista: true, so: true, pos: { x: api.PRACA_C.x, z: api.PRACA_C.z + 6, yaw: Math.PI / 2 }, pin: { x: api.PRACA_C.x, z: api.PRACA_C.z, y: 1 } });
+      if (api.PRACA_C) L.push({ k: 'praca', tipo: 'fixo', nome: TX.praca, ic: 'praca', raio: 24, lista: true, pos: { x: api.PRACA_C.x, z: api.PRACA_C.z + 6, yaw: Math.PI / 2 }, pin: { x: api.PRACA_C.x, z: api.PRACA_C.z, y: 1 } });
       if (S().bairro) {                                                  // (8.5.2) o lado de fora do bairro: os bichos, a festa do mês, o mirante e o campinho
         L.push({ k: 'chacara', tipo: 'fixo', nome: TX.chacara, ic: 'chacara', raio: 9, lista: true, pos: { x: -78.2, z: -82.4, yaw: Math.PI / 2 }, pin: { x: -101, z: -76, y: 2 } });
         L.push({ k: 'terreiro', tipo: 'fixo', nome: TX.terreiro, ic: 'terreiro', raio: 3, pos: { x: 3.2, z: 66.6, yaw: -Math.PI / 2 }, pin: { x: -1, z: 80, y: 3 } });
@@ -443,7 +433,7 @@
         if (p.k === 'sintetico' || p.k === 'quadra') { const tn = S().torneios, id = p.k === 'sintetico' ? 'sin' : 'fut', F = tn && tn._fns; const g = F ? F.jogoDeHoje(id) : null; if (g) { const C = F.camp(id), h = F.horaDa(C, g.r, F.DEF[id]); return { txt: t(TX.jogoHoje, hh(h)), jogo: true }; } }
         if (p.k === 'varzea') { const vz = S().varzea, F = vz && vz._fns, g = F ? F.jogoDeHoje() : null; if (g) return { txt: t(TX.jogoHoje, hh(g.r % 2 ? 10 : 14)), jogo: true }; }
         if (p.k === 'sintetico') { const f = api.fut ? api.fut() : null, A = f && f.agenda; if (A && !A.feito && A.dia === dd().dia) return { txt: t(TX.jogoHoje, hh(A.hora)), jogo: true }; }
-        if (p.raio) { let v = alvosPerto(p.pos.x, p.pos.z, p.raio); if (p.lista) { const L = listar(v); v = L.length ? L : v.filter((a) => !naPorta(a)); } return { off: !v.length, txt: v.length ? v[0].txt : T(TX.nada) }; }
+        if (p.raio) { let v = alvosPerto(p.pos.x, p.pos.z, p.raio); if (p.lista) { const L = listar(v); v = L.length ? L : v.filter((a) => !naPorta(a)); } return { txt: v.length ? v[0].txt : '' }; }   // (9.6.0) sem ninguém também dá para ir: ele anda por lá
       } catch (e) { /* sem status */ }
       return { txt: '' };
     }
@@ -456,9 +446,9 @@
     function lugaresIlha() {
       const aqui = car().onde || 'casa', A = S().mapaIlha.agenda(), L = [], usados = new Set(), PR = { missao: 4, jogo: 3, encontro: 2, evento: 1 };
       for (const p of pontos()) {
-        const st = M.st[p.k] || (M.st[p.k] = statusDe(p)), l = naIlha(p), id = l ? l.id : p.k, mine = A.filter((q) => q.id === id).sort((a, b) => PR[b.selo] - PR[a.selo]), a0 = mine[0]; mine.forEach((q) => usados.add(q)); if (p.so && st.off && !a0) continue;
+        const st = M.st[p.k] || (M.st[p.k] = statusDe(p)), l = naIlha(p), id = l ? l.id : p.k, mine = A.filter((q) => q.id === id).sort((a, b) => PR[b.selo] - PR[a.selo]), a0 = mine[0]; mine.forEach((q) => usados.add(q)); 
         const q = { id: p.k, p, nome: T(p.nome), ico: l ? l.ico : p.ic, x: l ? l.x : p.pin.x, z: l ? l.z : p.pin.z, y: l ? l.y : (p.pin.y || 1) + 4, pri: l ? l.pri : p.tipo === 'gente' ? 52 : 60, casa: p.tipo === 'moradia', detalhe: p.tipo === 'gente', faz: guia() ? guia().faz(p.k) : '', estado: p.tipo === 'missao' ? '' : st.txt || '', fechado: !!st.off, aqui: aqui === p.k };
-        if (a0) { q.selo = a0.selo; q.seloHora = a0.hora; q.seloTx = mine.map((m, i) => (i && m.hora ? m.hora + ' ' : '') + m.tx).join(' · '); } else if (st.jogo) { q.selo = 'jogo'; q.seloTx = st.txt; q.estado = ''; } else if (st.mis) { q.selo = 'missao'; q.seloTx = st.txt; }
+        if (a0) { q.horas = mine.map((m) => m.hora).filter(Boolean); q.selo = a0.selo; q.seloHora = a0.hora; q.seloTx = mine.map((m, i) => (i && m.hora ? m.hora + ' ' : '') + m.tx).join(' · '); } else if (st.jogo) { q.selo = 'jogo'; q.seloTx = st.txt; q.estado = ''; } else if (st.mis) { q.selo = 'missao'; q.seloTx = st.txt; }
         const sg = guia() ? guia().noPino(p.k) : ''; if (sg) { q.destaque = true; q.fechado = false; if (!q.selo || q.selo === 'evento') { q.selo = 'missao'; q.seloHora = ''; q.seloTx = sg; } } L.push(q);   // (8.14.1) a sugestão pisca
       }
       A.forEach((q, i) => { if (!usados.has(q) && q.id !== 'missao' && !(q.selo === 'missao' && L.some((l) => l.id === 'missao'))) L.push({ id: 'aviso' + i, semPino: true, nome: '', selo: q.selo, seloHora: q.hora, seloTx: q.tx }); });
@@ -467,7 +457,7 @@
     function pintarIlha() { const H = I_().hud; if (!H) return; const L = lugaresIlha(), k = L.map((l) => [l.id, l.x | 0, l.z | 0, l.fechado ? 1 : 0, l.aqui ? 1 : 0, l.estado, l.selo, l.seloTx, l.destaque ? 1 : 0].join()).join('|'); if (k !== M.kIlha) { M.kIlha = k; H.lugares(L); } }
     function mostrarIlha() {
       M.cartao = M.listaOn = false; semNota(); if (guia()) guia().bloquear(false);
-      const D = montarDom(); D.el.classList.add('ilha'); D.hud.classList.add('ilha'); M.kIlha = ''; S().mapaIlha.mostrar(D.el, { lugares: [], tempoIr: (l) => (l.p ? minutosDe(l.p) : null), rotuloIr: (l) => T(l.p && l.p.tipo === 'missao' ? TX.irEsperar : TX.ir), podeIr: (l) => !l.fechado || !!l.selo, aoIr: (l) => { if (l.p && !M.ocupado && S().modo === 'livre') tocar(l.p); }, aoEscolher: (l) => { const b = D.hud.querySelector('.base'); if (b) b.style.visibility = l ? 'hidden' : ''; M.cartao = !!l; if (guia()) guia().bloquear(M.cartao || M.listaOn); }, aoLista: (ab) => { M.listaOn = ab; if (guia()) guia().bloquear(M.cartao || ab); }, tema: 'sem', medidas: [40, 64, 40, 40] }); pintarIlha();
+      const D = montarDom(); D.el.classList.add('ilha'); D.hud.classList.add('ilha'); M.kIlha = ''; { const b = D.hud.querySelector('.base'); if (b) b.style.visibility = ''; document.body.classList.remove('ivEsp'); }   /* o painel do Esperar até pode ter sido fechado por uma cena */  S().mapaIlha.mostrar(D.el, { lugares: [], tempoIr: (l) => (l.p ? minutosDe(l.p) : null), rotuloIr: (l) => T(l.p && l.p.tipo === 'missao' ? TX.irEsperar : TX.ir), aoPainel: (sim) => { const b = D.hud.querySelector('.base'); if (b) b.style.visibility = sim ? 'hidden' : ''; document.body.classList.toggle('ivEsp', !!sim); if (guia()) guia().bloquear(sim); }, ateQuando: () => S().mapaIlha.ateQuando(), aoEsperar: async (h) => { if (M.ocupado || S().modo !== 'livre') return; M.ocupado = true; try { await S().mapaIlha.esperar(h); } finally { M.ocupado = false; M.suja = true; M.st = {}; M.tHud = 0; } }, aoIr: (l) => { if (l.p && !M.ocupado && S().modo === 'livre') tocar(l.p); }, aoEscolher: (l) => { const b = D.hud.querySelector('.base'); if (b) b.style.visibility = l ? 'hidden' : ''; M.cartao = !!l; if (guia()) guia().bloquear(M.cartao || M.listaOn); }, aoLista: (ab) => { M.listaOn = ab; if (guia()) guia().bloquear(M.cartao || ab); }, tema: 'sem', medidas: [40, 64, 40, 40] }); pintarIlha();
     }
     const minutosDe = (p) => { if (p.tipo === 'lago') return 30; const pos = p.pos || (p.alvos && p.alvos[0]); return pos ? minutosAte(pos) || null : null; };
     function fotografar() {
@@ -512,15 +502,14 @@
       const hud = document.createElement('div'); hud.id = 'cvHud'; hud.hidden = true;
       hud.innerHTML = '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><button type="button" class="tm" hidden></button><button type="button" class="pj" hidden></button><button type="button" class="av"></button></div>';
       const fx = document.createElement('div'); fx.id = 'cvFixo'; fx.hidden = true;
-      fx.innerHTML = '<button type="button" class="esp"></button><button type="button" class="vm"></button>';
+      fx.innerHTML = '<button type="button" class="vm">' + api.pxHud('mapa', 24) + '</button>';
       raiz().append(el, hud, fx);
       M.dom = { el, palco, noite, chuva, eu, cv: null, hud, fx };
       hud.querySelector('.zi').onclick = () => zoomar(M.zoom * 1.35); hud.querySelector('.zo').onclick = () => zoomar(M.zoom / 1.35);
       hud.querySelector('.av').onclick = () => { if (!M.ocupado) avancarDia(); };
       hud.querySelector('.pj').onclick = () => { if (!M.ocupado) irParaJogo(); };
       hud.querySelector('.tm').onclick = () => { if (!M.ocupado) gerenciarTime(); };
-      fx.querySelector('.vm').onclick = () => { if (M.ocupado) return; const s = S(); if (s.modo !== 'livre') return; try { if (typeof Som !== 'undefined' && Som.clique) Som.clique(); } catch (e) { /* sem som */ } sairFixo(); };
-      fx.querySelector('.esp').onclick = () => { if (!M.ocupado && S().modo === 'livre') esperarMeiaHora(); };
+      fx.querySelector('.vm').onclick = () => { if (M.ocupado) return; const s = S(); if (s.modo !== 'livre') return; try { if (typeof Som !== 'undefined' && Som.clique) Som.clique(); } catch (e) { /* sem som */ } verMapa(); };
       // arrastar move o mapa; pinça e rodinha dão zoom; um toque no vazio fecha o rótulo aberto
       const dedos = new Map(); let d0 = 0, z0 = 1, andou = 0;
       el.onpointerdown = (e) => { if (ilhaOn() || e.target.closest('.pin')) return; dedos.set(e.pointerId, [e.clientX, e.clientY]); try { el.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } andou = 0; if (dedos.size === 2) { const [a, c] = [...dedos.values()]; d0 = Math.hypot(a[0] - c[0], a[1] - c[1]) || 1; z0 = M.zoom; } };
@@ -622,7 +611,7 @@
       M.vis = !!sim; D.el.hidden = !sim; D.hud.hidden = !sim;
       if (ilhaOn()) { if (sim) mostrarIlha(); else S().mapaIlha.esconder(); document.body.classList.toggle('cvIlha', !!sim); }
       if (sim) { requestAnimationFrame(() => D.el.classList.add('on')); if (G) G.visible = false; }
-      else { D.el.classList.remove('on'); if (G && !S().dentro) G.visible = true; }
+      else { M.abreCtl = true; D.el.classList.remove('on'); if (G && !S().dentro) G.visible = true; }
     }
 
     // ------------------------------------------------------------------ ir a um lugar
@@ -632,6 +621,7 @@
       if (M.vis) mostrarMapa(false);
       await preto(true, 260);
       const s = S(), J = s.jog; if (J.sentado) try { api.levantar(); } catch (e) { /* nada */ }
+      if (s.mapaIlha && s.mapaIlha.arruma) pos = Object.assign({}, pos, s.mapaIlha.arruma(pos));   // (9.6.0) ele anda na chegada: nunca encostado numa cerca nem dentro de um banco
       J.rota = null; J.andando = false; J.correndo = false; J.x = pos.x; J.z = pos.z; J.yaw = J.yawAlvo = pos.yaw || 0; J.y = api.altura(J.x, J.z);
       if (min) api.tickHorario(min / 60 / api.H_POR_S);
       if (p) car().onde = p.k;
@@ -639,11 +629,15 @@
       M.suja = true; M.alvosT = 0;
     }
     // (8.7.0) a viagem na ilha: o boneco pelo caminho das ruas e o relógio correndo junto (um toque adianta). Devolve os minutos que ainda faltam gastar
+    const CANCELOU = { cancelou: true };
     async function andarNaIlha(pos, min) {
       const I = ilhaOn() && M.vis && I_().ilha; if (!I || !min) return min; const J = S().jog; let gasto = 0, pts = [[J.x, J.z]]; try { pts = pts.concat(api.caminhoRede(J.x, J.z, pos.x, pos.z).map((q) => [q.x, q.z])); } catch (e) { /* em linha reta */ }
       pts.push([pos.x, pos.z]); pts = pts.filter((q, i) => !i || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 0.5); let T0 = 0; for (let i = 1; i < pts.length; i++) T0 += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       const seg = Math.max(1.2, Math.min(3, T0 / 55)), id = setInterval(() => { const q = S(); if (!q || !q.ativo || q.modo !== 'livre' || gasto >= 10) return; gasto++; api.tickHorario(min / 600 / api.H_POR_S); }, seg * 100);
-      if (I_().hud) I_().hud.escolher(null); try { await I.viajar(pts, seg); } catch (e) { /* segue direto */ } finally { clearInterval(id); } return min * (10 - gasto) / 10;
+      if (I_().hud) I_().hud.escolher(null); let fim = false, parou = false;
+      // (9.6.0) uma cena, uma ligação ou a madrugada começou no meio da viagem: ela manda. A viagem é cancelada (antes o modo ficava preso esperando o boneco do mapa chegar) e o mapa volta depois
+      const vigia = (async () => { while (!fim) { const q = S(); if (!q || !q.ativo || q.modo !== 'livre' || !M.vis) { parou = true; return; } await api.esperar(120); } })();
+      try { await Promise.race([I.viajar(pts, seg), vigia]); } catch (e) { /* segue direto */ } finally { fim = true; clearInterval(id); } if (parou) { try { I.pularViagem(); } catch (e) { /* nada */ } M.querMapa = true; throw CANCELOU; } return min * (10 - gasto) / 10;
     }
     async function rodarAlvo(a) {                                         // o mesmo que o Interagir da cidade faz
       const s = S(); s.modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ } api.aviso('');
@@ -660,7 +654,7 @@
         else if (p.tipo === 'moradia') await irMoradia(p);
         else if (p.tipo === 'gente') await irGente(p);
         else await irFixo(p);
-      } catch (e) { console.warn('[Carreira] ponto:', e); try { await preto(false, 200); } catch (e2) { /* nada */ } }
+      } catch (e) { if (e === CANCELOU) return; console.warn('[Carreira] ponto:', e); try { await preto(false, 200); } catch (e2) { /* nada */ } }
       finally { M.ocupado = false; if (M.vis) pintarPins(); }
     }
     async function confirmar(p, pos, extra) {
@@ -669,13 +663,11 @@
       return r === 0 ? { min } : null;
     }
     async function irPorta(p) {
-      if (p.k === 'cinema' && guia() && guia().esperaHerick()) { M.alvosT = 0; const h = todosAlvos().find((x) => x && x.fn && x.txt === T('Falar com o Herick')); if (h) { await irAlvo(p, h); if (M.fixo) sairFixo(); return; } }   // (8.14.1) ele espera do lado de fora
-      const a = alvoDaPorta(p.P);
-      if (!a || !abertoTxt(a)) { await card({ tit: T(p.nome), txt: a ? a.txt : T(TX.fechadoAgora) }); return; }
+      if (p.k === 'cinema' && guia() && guia().esperaHerick()) { M.alvosT = 0; const h = todosAlvos().find((x) => x && x.fn && x.txt === T('Falar com o Herick')); if (h) { await irAlvo(p, h); return; } }   // (8.14.1) ele espera do lado de fora
       const c = await confirmar(p, p.pos); if (!c) return;
       await viajar(p, p.pos, c.min);
-      const a2 = alvoDaPorta(p.P);                                        // o tempo andou: pode ter fechado no caminho
-      if (!a2 || !abertoTxt(a2)) { M.fixo = { k: p.k, x: p.pos.x, z: p.pos.z }; await preto(false, 300); await card({ tit: T(p.nome), txt: a2 ? a2.txt : T(TX.fechadoAgora) }); M.fixo = null; return; }
+      const a2 = alvoDaPorta(p.P);
+      if (!a2 || !abertoTxt(a2)) { await preto(false, 300); api.aviso(a2 ? a2.txt : T(TX.fechadoAgora)); setTimeout(() => { if (S() && S().modo === 'livre') api.aviso(''); }, 2600); return; }   // (9.6.0) fechado: ele fica na porta e anda por ali
       if (guia()) guia().chegou(p.k);
       await rodarAlvo(a2);                                                // a porta abre o lugar (entrarEm: a própria cidade clareia a tela)
       if (!S().dentro) await preto(false, 300);
@@ -684,36 +676,13 @@
       const c = await confirmar(p, p.pos); if (!c) return;
       await viajar(p, p.pos, c.min);
       const v = alvosPerto(p.pos.x, p.pos.z, 2.5).filter((a) => a.pri);    // a Lúcia esperando no portão (o encontro no prédio): fica ali para escolher
-      if (v.length) { M.fixo = { k: p.k, x: p.pos.x, z: p.pos.z }; await preto(false, 300); return; }
+      if (v.length) { await preto(false, 300); return; }
       if (guia()) guia().chegou('casa');
       try { await api.entrarNoPredio(); } catch (e) { console.warn('[Carreira] prédio:', e); await preto(false, 300); }
     }
-    async function irLago(p) {
-      const Pi = api.PIER, D = api.DEQUE_OESTE, C = api.CASA_PESCA, Lg = api.LAGO, zP = (Pi.z0 + Pi.z1) / 2, zD = (D.z0 + D.z1) / 2;
-      const spots = [
-        { k: 'pier', t: T(TX.pier), sub: T(TX.pierS), pos: { x: Pi.x0 + 1.0, z: zP, yaw: Lg.cx < Pi.x0 ? Math.PI : 0 } },
-        { k: 'deque', t: T(TX.deque), sub: T(TX.dequeS), pos: { x: D.x1 - 1.3, z: zD, yaw: 0 } },
-        { k: 'casinha', t: T(TX.casinha), sub: T(TX.casinhaS), pos: { x: (C.x0 + C.x1) / 2, z: C.z1 + 1.3, yaw: Math.PI / 2 } },
-      ];
-      const ops = spots.map((q) => ({ t: q.t, sub: q.sub + (minutosAte(q.pos) ? ' · ' + t(TX.aPe, minutosAte(q.pos)) : '') })).concat([{ t: T(TX.cancelar) }]);
-      const r = await card({ tit: T(TX.lago), txt: T(TX.lagoQ), ops }); const q = spots[r]; if (!q) return;
-      await viajar(p, q.pos, minutosAte(q.pos));
-      entrarFixo(p.k, q.pos); await preto(false, 350);
-    }
-    async function irFixo(p) {
-      const v = alvosPerto(p.pos.x, p.pos.z, p.raio || 6);
-      if (!v.length) { const st = statusDe(p); await card({ tit: T(p.nome), txt: st.jogo ? st.txt + '\n' + T(TX.nada) : T(TX.nada) }); return; }
-      const L = p.lista ? listar(v) : [];                                  // (8.1.2) a praça na feira e o sintético cheio: escolhe com quem falar ou em que barraca parar
-      if (L.length > 1) {
-        const r = await card({ tit: T(p.nome), txt: T(TX.oQue), duas: L.length > 3, ops: L.map((a) => ({ t: a.txt })).concat([{ t: T(TX.soFicar) }, { t: T(TX.cancelar) }]) });
-        if (r > L.length) return;
-        if (r < L.length) { await irAlvo(p, L[r]); return; }
-        await viajar(p, p.pos, minutosAte(p.pos)); entrarFixo(p.k, p.pos); await preto(false, 350); return;
-      }
-      const c = await confirmar(p, p.pos, v[0].txt); if (!c) return;
-      await viajar(p, p.pos, c.min);
-      entrarFixo(p.k, p.pos); await preto(false, 350);
-    }
+    // (9.6.0, pedido do Herick) chegou, ele ANDA: o lago, a praça, os campos e o resto da rua não perguntam mais onde ficar nem com quem falar. O lugar abre com ele na entrada
+    async function irLago(p) { const Pi = api.PIER, pos = { x: Pi.x1 + 1.4, z: (Pi.z0 + Pi.z1) / 2, yaw: Math.PI }; await viajar(p, pos, minutosAte(pos)); chegou(p.k); await preto(false, 350); }
+    async function irFixo(p) { const c = await confirmar(p, p.pos); if (!c) return; await viajar(p, p.pos, c.min); chegou(p.k); await preto(false, 350); }
     const naPorta = (a) => (api.PORTAS || []).some((P) => Math.hypot(P.x - a.x, P.z - a.z) < 1.2);   // as lojas têm o próprio pino
     const listar = (v) => { const L = []; for (const a of v) if (![T('Sentar'), T('Sentar no balcão')].includes(a.txt) && !naPorta(a) && !L.some((q) => q.txt === a.txt)) L.push(a); return L.slice(0, 10); };
     // (8.1.2) vai até um alvo da rua e já faz a ação dele. Quem anda pode ter saído do lugar: procura de novo na chegada
@@ -721,9 +690,9 @@
       let pos = aoLado(a, S().jog); const min = minutosAte(pos);
       await viajar(p.tipo === 'gente' ? null : p, pos, min);
       const b = acharAlvo(a.txt, a.x, a.z);
-      if (!b) { entrarFixo(p.k, pos); await preto(false, 300); await card({ txt: t(TX.foiEmbora) }); sairFixo(); return; }
+      if (!b) { chegou(p.k); await preto(false, 300); await card({ txt: t(TX.foiEmbora) }); return; }
       pos = aoLado(b, S().jog); const J = S().jog; J.x = pos.x; J.z = pos.z; J.y = api.altura(J.x, J.z); J.yaw = J.yawAlvo = pos.yaw; S().cam.yaw = Math.atan2(-Math.cos(J.yaw), Math.sin(J.yaw)); S().cam.snap = true;
-      entrarFixo(p.k, pos); await preto(false, 350);
+      chegou(p.k); await preto(false, 350);
       const cam = S().cam, d0 = cam.dist; cam.dist = Math.min(d0, 5.2);     // de perto: quem fala aparece mesmo no meio da feira
       try { await rodarAlvo(b); } finally { if (S() && S().cam) S().cam.dist = d0; }
     }
@@ -735,12 +704,10 @@
     }
     async function irMoradia(p) {
       const c = await confirmar(p, p.pos); if (!c) return;
-      await viajar(p, p.pos, c.min); entrarFixo(p.k, p.pos); await preto(false, 300);
+      await viajar(p, p.pos, c.min); chegou(p.k); await preto(false, 300);
       const s = S(); s.modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ }
       try { await s.casasMod.entrar(p.k); } catch (e) { console.warn('[Carreira] casa:', e); }   // (a casa decide: o convite, o interfone, "ainda não")
       const q = S(); if (q && q.ativo && q.modo === 'cena') api.liberar();
-      if (q && !q.dentro) { try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ } await api.esperar(2600); }                         // dá para ler o recado da porta antes de o mapa voltar
-      if (M.fixo && !S().dentro) sairFixo();
     }
     async function irMissao(p) {
       const mk = marcaAtual(); if (!mk) return;
@@ -756,23 +723,13 @@
         if (r !== 0) return;
         await viajar(p, pos, minutosAte(pos));
       }
-      entrarFixo(p.k, pos); await preto(false, 350);
+      chegou(p.k); await preto(false, 350);
     }
     // ------------------------------------------------------------------ o PONTO FIXO: parado num lugar da rua, sem andar, com o Interagir
-    function entrarFixo(k, pos) { M.fixo = { k, x: pos.x, z: pos.z }; if (guia() && !(k === 'cinema')) guia().chegou(k); const G = api.grupoCidade(); if (G) G.visible = true; }
-    function sairFixo() { M.fixo = null; mostrarPad(true); if (M.dom) M.dom.fx.hidden = true; }
-    async function esperarMeiaHora() {
-      M.ocupado = true;
-      try { await preto(true, 220); api.tickHorario(0.5 / api.H_POR_S); try { api.reorganizarRua(); } catch (e) { /* nada */ } M.suja = true; await api.esperar(120); await preto(false, 260); }
-      finally { M.ocupado = false; }
-    }
-    function mostrarPad(sim) { const U = api.UI(); if (!U || !U.pad) return; if (sim && M.padEscondido) { U.pad.style.display = ''; M.padEscondido = false; } else if (!sim && !M.padEscondido) { U.pad.style.display = 'none'; M.padEscondido = true; } }
-    function manterFixo() {
-      const s = S(), U = api.UI(), D = montarDom();
-      if (Math.hypot(s.jog.x - M.fixo.x, s.jog.z - M.fixo.z) > 8) { sairFixo(); return; }   // uma cena levou ele para outro lugar: volta ao mapa
-      U.ctl.hidden = false; mostrarPad(false); U.arrasto.hidden = false; U.seta.hidden = true; if (U.btnMapa) U.btnMapa.hidden = true; U.hud.hidden = false;
-      D.fx.hidden = false; D.fx.querySelector('.vm').textContent = T(TX.sair); D.fx.querySelector('.esp').textContent = T(TX.esperar);
-    }
+    function chegou(k) { if (guia() && !(k === 'cinema')) guia().chegou(k); const G = api.grupoCidade(); if (G) G.visible = true; }
+    function verMapa() { if (M.vis) return true; if (M.ocupado || !S() || S().modo !== 'livre' || S().dentro) return false; M.querMapa = true; return true; }   // (9.6.0) o botão do mapa, a tecla M e o celular. O tick abre
+    // (9.6.0, pedido do Herick: "deixe eu poder andar para interagir com as coisas normalmente") NA RUA: o direcional, a câmera, a seta e o Interagir são os da cidade; daqui é só o botão do mapa
+    function naRua() { const s = S(), U = api.UI(), D = montarDom(); s.travaPasso = false; if (M.abreCtl) { M.abreCtl = false; U.ctl.hidden = U.arrasto.hidden = false; } D.fx.hidden = !(s.modo === 'livre' && !s.mapaAberto && !U.ctl.hidden); D.fx.firstChild.setAttribute('aria-label', T(TX.sair)); if (U.btnMapa) U.btnMapa.hidden = true; U.hud.hidden = false; U.esq.hidden = false; }
 
     // ------------------------------------------------------------------ o dia: dormir em casa (as contas da cama do fase2.js) e o pulo para o jogo
     // (8.14.1) a missão de ontem ("futebol hoje às 18:00") ficava na lista: no modo história a cidade é aberta de novo depois de dormir, aqui não. O virarDia chama a agenda do dia novo.
@@ -833,21 +790,20 @@
     // ------------------------------------------------------------------ o quadro: quem aparece (o mapa, o ponto fixo, a cidade numa cena)
     function tick(dt) {
       const s = S(); if (!s || !s.dados || !s.dados.modoCarreira) return;
-      if (s.turnoPizza && !s.dentro) { s.travaPasso = false; if (M.vis) mostrarMapa(false); if (M.fixo) sairFixo(); mostrarPad(true); if (M.dom) M.dom.fx.hidden = true; M.suja = true; return; }   // (8.1.2) as entregas da pizzaria são de bicicleta na rua de verdade: aqui ele pedala
-      if (longe()) { s.travaPasso = false; if (M.vis) mostrarMapa(false); if (M.fixo) sairFixo(); if (M.dom) M.dom.fx.hidden = true; return; }
-      s.travaPasso = true; if (s.marca) marcaAtual();
-      if (M.inicio) return;                                               // o começo (o Damião, o treino, a partida, o João) cuida da tela
+      if (s.turnoPizza && !s.dentro) { s.travaPasso = false; if (M.vis) mostrarMapa(false); if (M.dom) M.dom.fx.hidden = true; M.suja = true; return; }   // (8.1.2) as entregas da pizzaria são de bicicleta na rua de verdade: aqui ele pedala
+      if (longe()) { s.travaPasso = false; if (M.vis) mostrarMapa(false); if (M.dom) M.dom.fx.hidden = true; return; }
+      if (s.marca) marcaAtual(); if (M.inicio) { s.travaPasso = true; return; }                                               // o começo (o Damião, o treino, a partida, o João) cuida da tela
       const U = api.UI(), D = M.dom;
       if (M.semHud && (s.dentro || s.modo === 'livre')) { M.semHud = false; U.hud.hidden = U.esq.hidden = false; }
-      if (s.dentro) { if (M.vis) mostrarMapa(false); if (M.fixo) sairFixo(); mostrarPad(true); if (D) D.fx.hidden = true; return; }   // nos interiores a cidade cuida de tudo
+      if (s.dentro) { if (M.vis) mostrarMapa(false); M.querMapa = false; if (D) D.fx.hidden = true; return; }   // nos interiores a cidade cuida de tudo
       if (s.modo !== 'livre') {                                           // uma cena: o mapa sai quando ela precisa da rua (câmera de cena ou tela preta)
         if (D) D.fx.hidden = true; const bp = document.getElementById('cenaPular'); if (bp && !bp.hidden && !M.semHud) { M.semHud = true; U.hud.hidden = U.esq.hidden = true; }   // (8.14.1) o relógio e a pausa ficavam por baixo do PULAR CENA
-        if (M.vis && !M.ocupado && (s.camCena || pretoNaTela())) mostrarMapa(false);
+        if (M.vis && !M.ocupado && (s.camCena || pretoNaTela())) { mostrarMapa(false); M.querMapa = true; }   // (9.6.0) a cena começou com o mapa aberto: ele volta no fim
         return;
       }
-      if (M.ocupado) return;
-      if (M.fixo) { manterFixo(); return; }
-      if (!M.vis) { mostrarPad(true); abrirMapa(); return; }
+      if (M.ocupado) { if (D) D.fx.hidden = true; return; }
+      if (!M.vis) { if (M.querMapa) { M.querMapa = false; if (D) D.fx.hidden = true; abrirMapa(); } else naRua(); return; }
+      s.travaPasso = true;
       U.ctl.hidden = true; U.arrasto.hidden = true; U.seta.hidden = true; if (U.btnMapa) U.btnMapa.hidden = true; if (D) D.fx.hidden = true;
       U.hud.hidden = false; U.esq.hidden = false;                       // o dinheiro, o relógio, a fome, a pausa e as missões da cidade ficam por cima do mapa
       if ((M.tHud -= dt) <= 0) { M.tHud = 0.5; if (!document.getElementById('cvCard')) pintarHud(); }
@@ -1011,11 +967,10 @@
     }
     function limpar() {
       document.body.classList.remove('cvIlha');
-      try { mostrarPad(true); } catch (e) { /* nada */ }
       M.guia = null; for (const k of ['cvMapa', 'cvHud', 'cvFixo', 'cvCard']) { const e = document.getElementById(k); if (e) e.remove(); }
-      M.dom = null; M.foto = null; M.vis = false; M.fixo = null; M.pins = [];
+      M.dom = null; M.foto = null; M.vis = false; M.querMapa = false; M.pins = [];
     }
-    return { tick, abrirDeInicio, limpar, _M: M, get guia() { return guia(); }, focar, _fns: { abrirMapa, mostrarMapa, fotografar, pontos, tocar, statusDe, alvosPerto, dormir, comeco, aulaTroca, cfgTreino, cfgJogoTreino, entrarFixo, sairFixo } };
+    return { tick, abrirDeInicio, limpar, _M: M, get guia() { return guia(); }, focar, verMapa, _fns: { abrirMapa, mostrarMapa, fotografar, pontos, tocar, statusDe, alvosPerto, dormir, comeco, aulaTroca, cfgTreino, cfgJogoTreino } };
   }
 
   window.FutebolJS.registrarFase({ id: 'carreira', nome: 'Modo carreira', nucleoMinimo: '8.0.59', iniciar: async () => {}, criar, _tx: TX });
