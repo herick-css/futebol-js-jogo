@@ -65,11 +65,11 @@
 
   let SBD = null, VZD = null, jogouNaSessao = false;
   const TD = (k) => (SBD && SBD.TIME_DE[k]) || null;
-  const TV = (k) => (VZD ? VZD.TIMES_VZ.find((t) => t.k === k) : null);
+  const TV = (k) => { const q = String(k).startsWith('vz_') ? k.slice(3) : k; return VZD ? VZD.TIMES_VZ.find((t) => t.k === q) : null; };   // (9.6.4) 'vz_galo': o Galo Doido da várzea; 'galo' é o do Brasileirão
   const ehVz = (k) => !TD(k) && !!TV(k);
   const nomeT = (k) => (TD(k) || TV(k) || { nome: k }).nome;
   const siglaT = (k) => (TD(k) || TV(k) || { sigla: '?' }).sigla;
-  const urlT = (k) => { try { return ehVz(k) ? VZD.urlArte(k) : SBD.urlArte(k); } catch (e) { return ''; } };
+  const urlT = (k) => { try { return ehVz(k) ? VZD.urlArte(TV(k).k) : SBD.urlArte(k); } catch (e) { return ''; } };
   const estrelasT = (k) => { const t = TD(k); if (t) return t.estrelas || 3; const v = TV(k); return v ? VZD.estrelas(v) : 3; };
   const forcaT = (k) => { const t = TD(k); if (t) return SBD.forcaTime(t); const v = TV(k); return v ? VZD.forcaTime(v) : { media: 6, gk: 6, def: 6, mid: 6, fwd: 6 }; };
   const elencoT = (k) => { const t = TD(k); if (t) return t.pequeno ? [] : SBD.elencoB(t); const v = TV(k); return v ? VZD.elencoVz(v) : []; };
@@ -79,7 +79,7 @@
   const LISTA_DIV = { A: 'TIMES_A', B: 'TIMES_B', ES: 'TIMES_ES', EN: 'TIMES_EN', FR: 'TIMES_FR', DE: 'TIMES_DE', IT: 'TIMES_IT', AR: 'TIMES_AR', CL: 'TIMES_CL', BO: 'TIMES_BO', CO: 'TIMES_CO' };
   // (8.1.14, pedido do Herick) 'ES2', 'EN2'...: as segundas divisões; 'ES3'...: os 4 reservas da terceira; 'FORA': os convidados das continentais (Portugal, Uruguai...)
   const div2 = (div) => /^[A-Z]{2}2$/.test(div || ''), paisDiv = (div) => (/^[A-Z]{2}[23]?$/.test(div || '') ? div.slice(0, 2) : 'BR');
-  const timesDiv = (div) => (LISTA_DIV[div] ? SBD[LISTA_DIV[div]] || [] : /^[A-Z]{2}[23]$/.test(div) ? (div[2] === '2' ? SBD.LIGAS_B : SBD.LIGAS_C)[div.slice(0, 2)] || [] : div === 'C' ? SBD.TIMES_C : div === 'FORA' ? SBD.TIMES_FORA || [] : VZD ? VZD.TIMES_VZ : []).map((t) => t.k);
+  const timesDiv = (div) => (LISTA_DIV[div] ? SBD[LISTA_DIV[div]] || [] : /^[A-Z]{2}[23]$/.test(div) ? (div[2] === '2' ? SBD.LIGAS_B : SBD.LIGAS_C)[div.slice(0, 2)] || [] : div === 'C' ? SBD.TIMES_C : div === 'FORA' ? SBD.TIMES_FORA || [] : VZD ? VZD.TIMES_VZ.map((t) => (TD(t.k) ? { k: 'vz_' + t.k } : t)) : []).map((t) => t.k);
   const timesResto = () => (FG() ? Object.keys(SBD.TIME_DE).filter((k) => { const t = SBD.TIME_DE[k]; return t.div0 === 'R' && !t.pequeno && !t.gerado; }) : []);   // (8.23.0) os clubes sem time feminino nas divisões: dá para jogar com eles também
   const NOME_DIV = { A: 'Brasileirão A', B: 'Brasileirão B', ES: 'Liga Espanhola', EN: 'Liga Inglesa', FR: 'Liga Francesa', DE: 'Liga Alemã', IT: 'Liga Italiana',
     AR: 'Liga Argentina', CL: 'Liga Chilena', BO: 'Liga Boliviana', CO: 'Liga Colombiana', C: 'Times reservas', R: 'Times reservas', FORA: 'Outros países' };
@@ -439,7 +439,7 @@
   async function escolherFrente(tipo, div, grupos, sub) {
     const E = await telasNovas(); if (!E) return escolherTime(T('Escolha o seu time'), grupos, null, sub ? T(sub) : '');
     const pais = (k) => (TD(k) && TD(k).pais) || 'BR', porLiga = (L) => { const o = []; for (const k of L) { const n = nomeDiv(divT(k)), fora = divT(k) === 'FORA' || !LISTA_DIV[divT(k)] && !div2(divT(k)), id = fora ? pais(k) : n; let g = o.find((x) => x.id === id); if (!g) o.push(g = { id, p: pais(k), nome: fora ? nomePaisT(pais(k)) : n, times: [] }); g.times.push(k); } for (const g of o) g.times.sort((a, b) => forcaT(b).media - forcaT(a).media); return o; };
-    return E.frente({ titulo: tipo === 'camp' ? 'Campeonato' : tipo === 'copa' ? 'Copa do Brasil' : NOME_TIPO[tipo], n: (grupos[0].times.forEach(forcaT), participantes(tipo, grupos[0].times[0], div).length), meu: tipo !== 'camp', regra: tipo === 'camp' ? '' : tipo + (FG() && tipo !== 'copa' ? 'F' : ''),   /* o forEach monta a primeira divisão antes de tudo, como a tela antiga: os nomes dos jogadores saem na ordem em que os times são montados, e as suspensões do save vão pelo nome */ ligas: grupos.map((g) => ({ p: pais(g.times[0]), nome: g.nome, times: g.times.slice().sort((a, b) => forcaT(b).media - forcaT(a).media) })), rivais: (k) => porLiga(participantes(tipo, k, div)) });
+    return E.frente({ titulo: tipo === 'camp' ? 'Campeonato' : tipo === 'copa' ? 'Copa do Brasil' : NOME_TIPO[tipo], n: participantes(tipo, grupos[0].times[0], div).length, meu: tipo !== 'camp', regra: tipo === 'camp' ? '' : tipo + (FG() && tipo !== 'copa' ? 'F' : ''), ligas: grupos.map((g) => ({ p: pais(g.times[0]), nome: g.nome, times: g.times.slice().sort((a, b) => forcaT(b).media - forcaT(a).media) })), rivais: (k) => porLiga(participantes(tipo, k, div)) });
   }
   const nomePaisT = (p) => { const L = window.LigasB; return L && L.PAISES && L.PAISES[p] ? L.PAISES[p][0] : p; };
   // quem joga cada copa com o seu time dentro: as mesmas contas do novaCopa, do novaChamp e do novaLiberta (sem o sorteio)
@@ -2226,6 +2226,16 @@
   }
   function apagarPausa() { const D0 = salvos(); delete D0.pausa; gravar(FG() ? CHAVE_F : CHAVE_M, D0); }
   const placarPausa = (P) => { const pl = (P.ret && P.ret.estado && P.ret.estado.placar) || [0, 0]; return P.J.casa ? pl : [pl[1], pl[0]]; };   // [casa, fora]
+  // (9.6.4) OS TIMES DE UM TORNEIO, MONTADOS SEMPRE NA MESMA ORDEM: os nomes dos jogadores são os mesmos ao criar e ao reabrir, seja o que for que ele tenha aberto antes. É a ordem em que a tela de escolha
+  //   os montava, para os torneios já salvos voltarem com os nomes de quando nasceram. Chame antes de mostrar qualquer time do torneio; quem chama o modoTorneio devolve os elencos de antes (comElencos)
+  function elencosDo(tipo, S, div) {
+    if (!SBD.montarElencos) return; const fora = (P) => timesDiv('FORA').filter((k) => TD(k).pais === P);
+    const L = tipo === 'camp' ? timesDiv(div || (S && S.div) || 'A') : tipo === 'copa' ? timesDiv('A').concat(timesDiv('B')) : tipo === 'champ' ? Object.keys(COTA_CHAMP).flatMap(timesDiv).concat(FG() ? timesDiv('FORA') : [])
+      : tipo === 'liberta' ? Object.values(LIGA_PAIS).flatMap(timesDiv).concat(FG() ? ['EC', 'PY', 'PE', 'UY', 'VE'].flatMap(fora) : []) : tipo === 'mundial' ? (SELM ? GRUPOS_SEL()[0].times.concat(SELM.SEDES.map((x) => x[0]), timesCopa()) : [])
+      : timesDiv('A').concat(GRUPOS_EU().concat(GRUPOS_SUL()).flatMap((g) => g.times), timesDiv('FORA'));
+    SBD.montarElencos(Array.from(new Set(L.concat((S && S.times) || []))));
+  }
+  async function comElencos(fn) { const f = SBD.fotoElencos ? SBD.fotoElencos() : null; try { return await fn(); } finally { if (f) SBD.porElencos(f); } }
   async function modoTorneio(tipo) {
     if (ehMC(tipo) && !(await garantirMC())) return;   // (9.4.0)
     let S = salvos()[tipo];
@@ -2238,6 +2248,7 @@
       if (r.a === 'voltar') return;
       if (r.a === 'novo') { if (!(await confirmar(T('Começar um novo?'), T('O jogo salvo será apagado. Tem certeza?'), T('Sim, começar um novo'), T('Não')))) return modoTorneio(tipo); S = null; }
     } else S = null;
+    elencosDo(tipo, S);
     if (ehMC(tipo)) { if (!S) S = await MLv.comecar(tipo); return S ? MLv.hub(S) : undefined; }   // (9.4.0)
     if (!S && tipo === 'mundial') {                                       // (8.0.33)
       if (!SELM) return;
@@ -2294,6 +2305,7 @@
           '<button type="button" class="pxBtn lvTipo" data-a="rapido"><b>' + escH(T('Rápido')) + '</b><small>' + escH(Tf('{0} rodadas: todos se enfrentam uma vez', nR)) + '</small></button>' +
           '<button type="button" class="pxBtn lvTipo" data-a="padrao"><b>' + escH(T('Padrão')) + '</b><small>' + escH(Tf(FG() ? '{0} rodadas: turno e returno' : '{0} rodadas: turno e returno, como o de verdade', nR * 2)) + '</small></button></div></div>');
         const fmt = (await escolha(e3)).a; if (fmt !== 'rapido' && fmt !== 'padrao') return;
+        elencosDo('camp', null, div);
         const k = await escolherFrente('camp', div, [{ nome: nomeDiv(div), times: timesDiv(div) }]); if (!k) return;
         S = novoCampeonato(div, fmt, k);
       } else {
@@ -2593,9 +2605,9 @@
   }
   async function retomarPausa() {
     const PZ = pausa(); if (!PZ || !PZ.J) return;
-    if (ehMC(PZ.tipo)) { const S = salvos()[PZ.tipo]; if (!S || !(await garantirMC())) { if (!S) apagarPausa(); return; } return MLv.hub(S); }   // (9.4.0)
+    if (ehMC(PZ.tipo)) { const S = salvos()[PZ.tipo]; if (!S || !(await garantirMC())) { if (!S) apagarPausa(); return; } elencosDo(PZ.tipo, S); return MLv.hub(S); }   // (9.4.0)
     if (PZ.tipo === 'camp' || PZ.tipo === 'copa' || PZ.tipo === 'champ' || PZ.tipo === 'liberta' || PZ.tipo === 'mundial') {   // o campeonato/a copa: o hub joga o jogo salvo
-      const S = salvos()[PZ.tipo]; if (!S) { apagarPausa(); return; }
+      const S = salvos()[PZ.tipo]; if (!S) { apagarPausa(); return; } elencosDo(PZ.tipo, S);
       return PZ.tipo === 'camp' ? hubCamp(S) : PZ.tipo === 'champ' ? hubChamp(S) : PZ.tipo === 'liberta' ? hubLib(S) : PZ.tipo === 'mundial' ? hubMundial(S) : hubCopa(S);
     }
     const J = Object.assign({}, PZ.J, { S: null });
@@ -2675,7 +2687,7 @@
         if (a === 'voltar') { gen = null; continue; }
         if (a === 'descartar') { if (await confirmar(T('Descartar a partida salva?'), T('O 2º tempo dela não vai poder ser jogado.'), T('Sim, descartar'), T('Não'))) apagarPausa(); continue; }
         if (a !== 'retomar' && !(await escolherControle(a))) continue;   // (7.4.13) um jogador ou o time inteiro
-        try { if (a === 'retomar') await retomarPausa(); else if (a === 'camp' || a === 'copa' || a === 'champ' || a === 'liberta' || a === 'mundial' || ehMC(a)) await modoTorneio(a); else await modoAvulso(a); }
+        try { if (a === 'retomar') await comElencos(retomarPausa); else if (a === 'camp' || a === 'copa' || a === 'champ' || a === 'liberta' || a === 'mundial' || ehMC(a)) await comElencos(() => modoTorneio(a)); else await modoAvulso(a); }
         catch (e) { console.error('[Livre]', e); try { await preto(false, 200); } catch (e2) { /* nada */ } }
       }
     } finally { aberto = false; }

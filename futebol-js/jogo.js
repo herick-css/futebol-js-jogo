@@ -69,7 +69,9 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.6.3';
+const VERSAO_JOGO = '9.6.4';
+// 9.6.4 (pedido do Herick): OS NOMES DOS JOGADORES NÃO MUDAM MAIS AO REABRIR um campeonato ou uma copa da partida livre: cada torneio monta os seus times sempre na mesma ordem (elencosDo no livre.js, montarElencos no
+//   serieb.js), e a artilharia, os cartões e as lesões continuam com o dono certo. NA VÁRZEA, o Galo Doido voltou: ele e o Galo do Brasileirão A têm a mesma chave, e o do Brasileirão entrava no lugar dele.
 // 9.6.3 (pedido do Herick): A ESCOLHA DOS TIMES NA PARTIDA LIVRE (escolhaTime.js, novo). No amistoso, no sintético e no futsal, o MAPA-MÚNDI em sete regiões (América do Norte, Central e do Sul, Europa, África, Ásia e
 //   Oceania), cada uma com a sua cor: o time da casa com o menu na esquerda, o de fora com o menu na direita, e o escudo voando para o lugar dele. Na Copa do Mundo, no Mundial de Clubes e na Intercontinental, o mesmo mapa só
 //   com o seu time. No campeonato, na Copa do Brasil, na Libertadores e na Copa dos Campeões, o FRENTE A FRENTE: o seu time de um lado, quem você pode enfrentar do outro e as forças comparadas.

@@ -1681,6 +1681,15 @@
     out._chave = chave; if (cm) aplicarMov(t, out);   // (8.0.54) as transferências que já aconteceram (save carregado)
     return (ELENCOS[t.k] = out);
   }
+  // (9.6.4, pedido do Herick) OS ELENCOS DE UM TORNEIO DA PARTIDA LIVRE. O nome de um jogador nunca repete, então ele depende de quais times foram montados antes (USADOS): o campeonato salvo voltava com
+  //   outros jogadores, e a artilharia, os cartões e as lesões, guardados pelo nome, ficavam órfãos. Agora cada torneio monta os seus times numa ordem fixa, do zero (montarElencos), e o que estava montado antes
+  //   volta quando ele sai de lá (fotoElencos e porElencos).
+  const fotoElencos = () => ({ E: Object.assign({}, ELENCOS), B: Object.assign({}, BASE_EL), U: Array.from(USADOS) });
+  function porElencos(f) {
+    for (const k of Object.keys(ELENCOS)) delete ELENCOS[k]; for (const k of Object.keys(BASE_EL)) delete BASE_EL[k]; USADOS.clear();
+    if (f) { Object.assign(ELENCOS, f.E); Object.assign(BASE_EL, f.B); for (const n of f.U) USADOS.add(n); }
+  }
+  function montarElencos(ks) { porElencos(null); for (const k of ks) { const t = TIME_DE[k]; if (t && !t.pequeno) elencoB(t); } }
   // ============================================================================================ (8.1.9, pedido do Herick) O QUE FOI EDITADO
   //   A tela Editar (editar.js) guarda no Edicoes (jogo.js); aqui os times ganham o que mudou. aplicarEdicoes() volta tudo para o de fábrica
   //   (FAB) e aplica de novo: roda ao carregar este arquivo, quando as seleções entram e a cada mudança na tela Editar.
@@ -6300,7 +6309,7 @@
 
   window.FutebolJS.registrarFase({ id: 'serieb', nome: 'Brasileirão B', nucleoMinimo: '7.1', iniciar: async () => {}, criar, carta, aceitarOferta, fraseOferta,
     dados: { posicao: { estado: (c, PT) => { const P = c && c.pro, tm = P && TIME_DE[P.clube]; if (!tm) return null; const ps = (typeof PERSONAGEM !== 'undefined' && PERSONAGEM.posicaoHist) || 'FWD'; return PT.estado(P, { formacao: tm.formacao, posicao: ps, elenco: timeMotor(tm, { voce: ps }).elenco, hoje: c.dia | 0, conf: P.conf == null ? CONF0 : P.conf }); }, cores: (c) => { const u = TIME_DE[c.pro.clube].uni; return [u[0], u[1]]; } },   /* (8.1.4) o computador da cidadezinha (fase2.js) */
-      puloB: { info: puloInfo, fazer: puloFazer }, nomeClube: (k) => (TIME_DE[k] ? TIME_DE[k].nome : ''), _t: { gerarOfertas, tabelaLiga, FINAL_26, /* (9.4.0) */ simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_B, LIGAS_C, TIMES_FORA, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, registrarExtras, definirGenero, genero: () => mundoG, TIMES_R, campeaoDiv, nomeNovo, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, forcaTime, timeMotor, SALARIOS,
+      puloB: { info: puloInfo, fazer: puloFazer }, nomeClube: (k) => (TIME_DE[k] ? TIME_DE[k].nome : ''), _t: { gerarOfertas, tabelaLiga, FINAL_26, /* (9.4.0) */ simularRodada, proximaFase, simularPlacar, penaltis, forcaNum, mediaSet, EMPRESARIOS, fimDoContrato, montarCalendario3, novaTemporada, rankingTimes }, TIMES_B, TIMES_C, TIMES_A, TIMES_ES, TIMES_EN, TIMES_FR, TIMES_DE, TIMES_IT, TIMES_AR, TIMES_CL, TIMES_BO, TIMES_CO, LIGAS_B, LIGAS_C, TIMES_FORA, LIGAS_EU, LIGAS_SA, garantirLiga, virarTemporada, aplicarNiveis, montarCopa, htmlTabela, estrelasNoJogo, premiosSerieB, artilheiros, TIME_DE, classificacao, urlArte, arte, registrarExtras, definirGenero, genero: () => mundoG, TIMES_R, campeaoDiv, nomeNovo, estrelasTxt, carreiraHtml, FAIXAS_POP, desempenhoPeneira, faixaPeneira, gerarOfertas, novaTemporada, elencoB, fotoElencos, porElencos, montarElencos, forcaTime, timeMotor, SALARIOS,
       editar: { aplicar: aplicarEdicoes, sessao: sessaoEditar, LISTAS: LISTAS_ED, FAB, FAB_L, baseElenco, gerarHab, mediaPos, papeis11, gerarBrasao, SIMBOLOS, HABS, NOMES_PAIS, nomeNovo, semDe, rndDe, acertarSave, estrelasDaForca, REG_UF, emblema: (k) => EMB_B[k] || null } } });   // (8.1.9) para o editar.js
   try { aplicarEdicoes(); } catch (e) { console.warn('[Editar] edições guardadas:', e); }   // (8.1.9)
   if (typeof MundoGenero !== 'undefined') MundoGenero.ligar({ definirGenero });   // (8.23.0) se o futebol feminino já estiver ligado, os times entram vestidos dele
